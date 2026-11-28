@@ -473,7 +473,6 @@ const LY_ECHOES = [
     new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
   new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
   // worn for the shield, which Jingran's Trace the Vestige feeds on
-  new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR),
 ];
 
 /** One loadout per Resonance Mode, the same way Lucilla ships an Echo and a Chafe build — the mode

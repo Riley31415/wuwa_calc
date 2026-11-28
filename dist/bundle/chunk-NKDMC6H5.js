@@ -66,7 +66,7 @@ import {
   teamAt,
   teamKey,
   weaponBase
-} from "./chunk-RLABIZFI.js";
+} from "./chunk-TCYAAHAZ.js";
 
 // dist/src/page/display.js
 var shown = (s, i) => s.shownAfter?.[i] ?? [s.energy, s.concerto, s.offtune, ...s.forte][i];
@@ -140,8 +140,10 @@ var keysFor = (action, ...stats) => stats.flatMap((stat) => [
   ...[action.lastDamage?.element ?? null, action.lastDamage?.type ?? null, action.lastDamage?.subtype ?? null].filter((tag) => tag !== null).map((tag) => scopedStat(tag, stat))
 ]);
 var sub = (action) => action.lastDamage?.subtype ?? null;
-var special = (action) => action.scaling === 3 || action.scaling === 4 || action.scaling === 5;
+var tune = (action) => action.scaling === 4 || action.scaling === 6;
+var special = (action) => action.scaling === 3 || tune(action) || action.scaling === 5;
 var fixed = (action) => action.scaling === 5;
+var concord = (action) => action.scaling === 6;
 var SCALERS = {
   [
     0
@@ -180,6 +182,10 @@ var CONSTANT_SCALERS = {
   [
     4
     /* Scaling.Tune */
+  ]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
+  [
+    6
+    /* Scaling.Concord */
   ]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` }
 };
 var constantScalerOf = (action) => action.scaling === null ? void 0 : CONSTANT_SCALERS[action.scaling];
@@ -217,7 +223,7 @@ var FEEDS = {
     18
     /* Stat.DmgBonus */
   ),
-  amp: (a) => a.scaling === 4 || fixed(a) ? [] : a.scaling !== 3 ? keysFor(
+  amp: (a) => tune(a) || fixed(a) ? [] : a.scaling !== 3 ? keysFor(
     a,
     19
     /* Stat.Amp */
@@ -226,7 +232,7 @@ var FEEDS = {
     19
     /* Stat.Amp */
   )],
-  dealt: (a) => fixed(a) ? [] : a.scaling === 4 ? keysFor(
+  dealt: (a) => fixed(a) ? [] : tune(a) ? keysFor(
     a,
     20,
     21,
@@ -246,7 +252,7 @@ var FEEDS = {
     21
     /* Stat.DamageTaken */
   )],
-  effDef: (a) => fixed(a) ? [] : a.scaling === 3 ? keysFor(
+  effDef: (a) => fixed(a) || concord(a) ? [] : a.scaling === 3 ? keysFor(
     a,
     28
     /* EnemyStat.DefReduce */
@@ -261,7 +267,7 @@ var FEEDS = {
     a,
     27
     /* EnemyStat.ResReduce */
-  ) : fixed(a) ? [] : keysFor(
+  ) : fixed(a) || concord(a) ? [] : keysFor(
     a,
     22,
     27
@@ -520,7 +526,7 @@ function rowValues(snap, { mv, avg }, members = []) {
     mv: dealsDamage && !fixed(snap.action) ? mv / MV_UNIT : null,
     // what a dot/tune/fixed hit doesn't read is blank, matching `FEEDS`
     dmgBonus: special(snap.action) ? null : snap.dmgBonus,
-    amp: fixed(snap.action) ? null : snap.action.scaling === 4 ? null : snap.action.scaling === 3 ? snap.subtypeAmp : snap.amp,
+    amp: fixed(snap.action) ? null : tune(snap.action) ? null : snap.action.scaling === 3 ? snap.subtypeAmp : snap.amp,
     cr: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritRate : snap.stat(
       9
       /* Stat.CritRate */
@@ -537,12 +543,12 @@ function rowValues(snap, { mv, avg }, members = []) {
     ) / 100) * (1 + snap.stat(
       21
       /* Stat.DamageTaken */
-    ) / 100) * (snap.action.scaling === 4 ? 1 + snap.stat(
+    ) / 100) * (tune(snap.action) ? 1 + snap.stat(
       12
       /* Stat.TBB */
     ) / 100 : 1) - 1) * 100,
-    effDef: fixed(snap.action) ? null : effectiveShred(snap) * 100,
-    effRes: fixed(snap.action) ? null : effectiveRes(snap),
+    effDef: fixed(snap.action) || concord(snap.action) ? null : effectiveShred(snap) * 100,
+    effRes: fixed(snap.action) || concord(snap.action) ? null : effectiveRes(snap),
     energy: shown(snap, 0) / RESOURCE_SCALE.energy,
     concerto: shown(snap, 1) / RESOURCE_SCALE.concerto,
     offtune: shown(snap, 2) / RESOURCE_SCALE.offtune,
@@ -574,7 +580,7 @@ function rowValues(snap, { mv, avg }, members = []) {
   if (constant)
     raw["empty:scaler"] = constant.label;
   sources.effRes = (sources.effRes ?? []).map((r) => ({ ...r, value: -r.value }));
-  if (!fixed(snap.action)) {
+  if (!fixed(snap.action) && !concord(snap.action)) {
     const dot = snap.action.scaling === 3;
     const pct = (v) => `${fmtPct(v)}%`;
     const ignoreNew = dot ? 0 : snap.stat(
@@ -784,7 +790,7 @@ function rowValues(snap, { mv, avg }, members = []) {
       below("dealt", "Total Damage Multiplier", f.dealtFactor);
     if (f.takenFactor !== 1)
       below("dealt", "Damage Taken Multiplier", f.takenFactor);
-    if (snap.action.scaling === 4)
+    if (tune(snap.action))
       below("dealt", "Tune Break Boost Multiplier", f.tbbFactor);
     below("effRes", "Resistance Factor", f.resFactor, false);
     below("cr", "Average Crit Multiplier", f.critFactor);
@@ -1514,7 +1520,7 @@ function energyNeeds(run) {
     return [m.name, { bar: worst > 0 ? worst : null, minEr: m.loadout.minEr, constant, gen }];
   }));
 }
-function memberLabel(m, combo, inCell, showMode = m.mainDps) {
+function memberLabel(m, combo, inCell, showMode = true) {
   return [showMode ? loadoutName(m.loadout) : m.name, `${seqToken(m, combo)}${rankToken(m, combo, inCell)}`].filter(Boolean).join(" ");
 }
 var seqToken = (m, combo) => combo.sequence > 0 || axisOpen(m, filters, "sequences") ? `S${combo.sequence}` : "";
@@ -1581,6 +1587,8 @@ function solveFits(key, solved, f) {
   const team = teamAt(key.split("|")[0]);
   if (!team)
     return false;
+  if (!solved.picks.length && !solved.rows.length)
+    return true;
   const members = team.loadouts.map((l, i) => member(l, team.mdps[i]));
   f ??= filtersOfKey(key, members);
   if (!picksFit(key, solved.picks) || !solved.rows.every((r) => picksFit(key, r)) || !(solved.hidden ?? []).every((r) => picksFit(key, r)))

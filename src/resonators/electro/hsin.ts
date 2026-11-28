@@ -1016,7 +1016,7 @@ const HS_ROTATION_FLARE_S2 = new Rotation([
 // Leading, the Intro's 68 Answering Heart and its stages 1-2 are a full chain and then Stage 1-2
 // again, so the section's own Stage 3-4 continue it: 126 Heart into Realm Protector's 100.
 const HS_ROTATION_UNISON = new Rotation([
-  UIntro.doubleIntro(), ManifoldAnswering.doubleIntro(), BA34.holdCancel(),
+  UIntro.previsit(), ManifoldAnswering.previsit(), BA34.holdCancel(),
   RealmProtector, Lib1,
   IBA1.instaCancel(), ISkill.instaSwap(), OutroUnison,
 
@@ -1026,11 +1026,11 @@ const HS_ROTATION_UNISON = new Rotation([
 ]);
 // her first pre-visit skips the Stage 3-4 the loop's opens on
 const HS_ROTATION_UNISON_S2 = new Rotation([
-  UIntro.firstDoubleIntro(), ManifoldAnswering.firstDoubleIntro(),
+  UIntro.firstPrevisit(), ManifoldAnswering.firstPrevisit(),
   RealmProtector, Lib1, 
   IBA1.instaCancel(), ISkill.instaSwap(), OutroUnison,
 
-  UIntro.doubleIntro(), ManifoldAnswering.doubleIntro(), BA34.holdCancel(),
+  UIntro.previsit(), ManifoldAnswering.previsit(), BA34.holdCancel(),
   RealmProtector, Lib1, 
   IBA1.instaCancel(), ISkill.instaSwap(), OutroUnison,
 

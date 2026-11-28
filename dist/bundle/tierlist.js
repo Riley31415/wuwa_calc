@@ -7,7 +7,7 @@ import {
   openHelp,
   pageOf,
   wireHelp
-} from "./chunk-YHTK2HAI.js";
+} from "./chunk-7YP55VIS.js";
 import {
   FALLBACK_HUE,
   MATRIX_RESONATORS,
@@ -28,12 +28,12 @@ import {
   saveSolves,
   showError,
   syncHash
-} from "./chunk-DU4TDG6K.js";
+} from "./chunk-NKDMC6H5.js";
 import {
   bestKey,
   defaultFilters,
   hasBuild
-} from "./chunk-RLABIZFI.js";
+} from "./chunk-TCYAAHAZ.js";
 
 // dist/src/page/tierlist.js
 var app = document.getElementById("app");

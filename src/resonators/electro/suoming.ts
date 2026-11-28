@@ -564,7 +564,7 @@ const UBA123 = new ActionGroup("Basic - Unfurled Canopy 123", [UBA1, UBA2, UBA3]
 const SM_ROTATION = new Rotation([
  
   SWAPIN, BA12.dodgeCancel(), BA12.dodgeCancel(), BA1.dodgeCancel(), BA1.cancel(), SealedDelusion,
-  IntroFlashRift.doubleIntro(), IntroSealedDelusion.doubleIntro(), IntroThunderRending.doubleIntro(), IntroWhirlingThunder.doubleIntro(),
+  IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), IntroThunderRending.previsit(), IntroWhirlingThunder.previsit(),
   Liberation, OutroUnison,
 
   IntroFlashRift, IntroSealedDelusion, IntroThunderRending, IntroWhirlingThunder, 
@@ -598,7 +598,7 @@ const SM_ROTATION_MDPS_SIMPLE = new Rotation([
   Outro,
 ]);
 const SM_ROTATION_MDPS_DOUBLE = new Rotation([
-  IntroFlashRift.doubleIntro(), IntroSealedDelusion.doubleIntro(), IntroThunderRending.doubleIntro(), IntroWhirlingThunder.doubleIntro(), UBA1.instaSwap(),
+  IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), IntroThunderRending.previsit(), IntroWhirlingThunder.previsit(), UBA1.instaSwap(),
 
   IntroFlashRift, IntroSealedDelusion, IntroThunderRending, IntroWhirlingThunder, UHA2.cancel(),
   Liberation,

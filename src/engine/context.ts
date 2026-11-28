@@ -506,7 +506,7 @@ const ALL_ATTRIBUTES: Attribute[] = [
 ];
 const ALL_TYPES: Type[] = [
   Type.Basic, Type.Heavy, Type.Skill, Type.Liberation, Type.Intro, Type.Outro,
-  Type.Echo, Type.Status, Type.Break, Type.Rupture, Type.Hack, Type.Utility,
+  Type.Echo, Type.Status, Type.Break, Type.Rupture, Type.Concord, Type.Hack, Type.Utility,
 ];
 const ALL_SUBTYPES: Subtype[] = [
   Subtype.Coordinated, Subtype.SpectroFrazzle, Subtype.AeroErosion,

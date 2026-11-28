@@ -140,9 +140,12 @@ const keysFor = (action: Action, ...stats: (Stat | EnemyStat)[]): StatKey[] =>
 
 /** The subtype a row's stats were read under: its last damaging hit's. */
 const sub = (action: Action): Subtype | null => action.lastDamage?.subtype ?? null;
+/** Tune Concord is the Tune formula with RES and DEF left out (damage.ts), so it reads as tune here. */
+const tune = (action: Action): boolean => action.scaling === Scaling.Tune || action.scaling === Scaling.Concord;
 const special = (action: Action): boolean =>
-  action.scaling === Scaling.Dot || action.scaling === Scaling.Tune || action.scaling === Scaling.Fixed;
+  action.scaling === Scaling.Dot || tune(action) || action.scaling === Scaling.Fixed;
 const fixed = (action: Action): boolean => action.scaling === Scaling.Fixed;
+const concord = (action: Action): boolean => action.scaling === Scaling.Concord;
 
 /** The stat the SCALER column reads for an action — its scaling's own. Dot/Tune scale off a
  *  constant instead (`CONSTANT_SCALERS`), and Fixed off nothing at all. */
@@ -160,6 +163,7 @@ const scalerOf = (action: Action) => (action.scaling === null ? undefined : SCAL
 const CONSTANT_SCALERS: Partial<Record<Scaling, { value: number; label: string }>> = {
   [Scaling.Dot]: { value: LEVEL_90_DOT, label: `Negative Status constant at resonator level ${RESONATOR_LEVEL}` },
   [Scaling.Tune]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
+  [Scaling.Concord]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
 };
 const constantScalerOf = (action: Action) => (action.scaling === null ? undefined : CONSTANT_SCALERS[action.scaling]);
 
@@ -172,18 +176,18 @@ const FEEDS: Record<string, (action: Action) => StatKey[]> = {
   cr: (a) => (fixed(a) ? [] : !special(a) ? keysFor(a, Stat.CritRate) : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.CritRate)]),
   cd: (a) => (fixed(a) ? [] : !special(a) ? keysFor(a, Stat.CritDmg) : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.CritDmg)]),
   dmgBonus: (a) => (special(a) ? [] : keysFor(a, Stat.DmgBonus)),
-  amp: (a) => (a.scaling === Scaling.Tune || fixed(a) ? []
+  amp: (a) => (tune(a) || fixed(a) ? []
     : a.scaling !== Scaling.Dot ? keysFor(a, Stat.Amp)
     : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.Amp)]),
   dealt: (a) => (fixed(a) ? []
-    : a.scaling === Scaling.Tune ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken, Stat.TBB)
+    : tune(a) ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken, Stat.TBB)
     : a.scaling !== Scaling.Dot ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken)
     : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.TotalDmg), scopedStat(sub(a)!, Stat.DamageTaken)]),
-  effDef: (a) => (fixed(a) ? []
+  effDef: (a) => (fixed(a) || concord(a) ? []
     : a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.DefReduce)
     : keysFor(a, Stat.DefIgnoreNew, Stat.DefIgnoreOld, EnemyStat.DefReduce)),
   effRes: (a) => (a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.ResReduce)
-    : fixed(a) ? []
+    : fixed(a) || concord(a) ? []
     : keysFor(a, Stat.ResIgnore, EnemyStat.ResReduce)),
   // energy/concerto/offtune are running totals — `rowValues()` builds their panels by hand
 };
@@ -255,7 +259,7 @@ const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
 
 const STAT_SOURCE: Partial<Record<Scaling, string>> = {
   [Scaling.Atk]: "ATK", [Scaling.Hp]: "HP", [Scaling.Def]: "DEF",
-  [Scaling.Dot]: "dot constant", [Scaling.Tune]: "tune constant",
+  [Scaling.Dot]: "dot constant", [Scaling.Tune]: "tune constant", [Scaling.Concord]: "tune constant",
 };
 
 /** Sort rank: unscoped first, then element-, type-, subtype-scoped. */
@@ -431,7 +435,7 @@ function rowValues(
     mv: dealsDamage && !fixed(snap.action) ? mv / MV_UNIT : null,
     // what a dot/tune/fixed hit doesn't read is blank, matching `FEEDS`
     dmgBonus: special(snap.action) ? null : snap.dmgBonus,
-    amp: fixed(snap.action) ? null : snap.action.scaling === Scaling.Tune ? null
+    amp: fixed(snap.action) ? null : tune(snap.action) ? null
       : snap.action.scaling === Scaling.Dot ? snap.subtypeAmp : snap.amp,
     cr: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritRate : snap.stat(Stat.CritRate),
     cd: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritDmg : snap.stat(Stat.CritDmg),
@@ -440,9 +444,9 @@ function rowValues(
     dealt: fixed(snap.action) ? null
       : snap.action.scaling === Scaling.Dot ? ((1 + snap.subtypeTotalDmg / 100) * (1 + snap.subtypeDamageTaken / 100) - 1) * 100
       : ((1 + snap.stat(Stat.TotalDmg) / 100) * (1 + snap.stat(Stat.DamageTaken) / 100)
-        * (snap.action.scaling === Scaling.Tune ? 1 + snap.stat(Stat.TBB) / 100 : 1) - 1) * 100,
-    effDef: fixed(snap.action) ? null : effectiveShred(snap) * 100,
-    effRes: fixed(snap.action) ? null : effectiveRes(snap),
+        * (tune(snap.action) ? 1 + snap.stat(Stat.TBB) / 100 : 1) - 1) * 100,
+    effDef: fixed(snap.action) || concord(snap.action) ? null : effectiveShred(snap) * 100,
+    effRes: fixed(snap.action) || concord(snap.action) ? null : effectiveRes(snap),
     energy: shown(snap, 0) / RESOURCE_SCALE.energy,
     concerto: shown(snap, 1) / RESOURCE_SCALE.concerto,
     offtune: shown(snap, 2) / RESOURCE_SCALE.offtune,
@@ -479,7 +483,7 @@ function rowValues(
   // res shows what's *left*, so every feeding row is negated to add up to it
   sources.effRes = (sources.effRes ?? []).map((r) => ({ ...r, value: -r.value }));
   // the defense factor's own formula with this row's figures in (a zero term left out), then what it comes to
-  if (!fixed(snap.action)) {
+  if (!fixed(snap.action) && !concord(snap.action)) {
     const dot = snap.action.scaling === Scaling.Dot;
     const pct = (v: number): string => `${fmtPct(v)}%`;
     const ignoreNew = dot ? 0 : snap.stat(Stat.DefIgnoreNew), ignoreOld = dot ? 0 : snap.stat(Stat.DefIgnoreOld);
@@ -669,7 +673,7 @@ function rowValues(
     below("amp", "Amplification Multiplier", f.ampFactor);
     if (f.dealtFactor !== 1) below("dealt", "Total Damage Multiplier", f.dealtFactor);
     if (f.takenFactor !== 1) below("dealt", "Damage Taken Multiplier", f.takenFactor);
-    if (snap.action.scaling === Scaling.Tune) below("dealt", "Tune Break Boost Multiplier", f.tbbFactor);
+    if (tune(snap.action)) below("dealt", "Tune Break Boost Multiplier", f.tbbFactor);
     below("effRes", "Resistance Factor", f.resFactor, false);
     below("cr", "Average Crit Multiplier", f.critFactor);
     below("cd", "Average Crit Multiplier", f.critFactor);

@@ -1,378 +1,433 @@
 /**
- * Anna — a Fusion copy of Suoming's main-DPS kit (src/resonators/electro/suoming.ts): the same
- * presses, frames, gauges and Delusion (forte 1, 800 cap), every Electro buff made Fusion. Where
- * Suoming's Liberation grants Unison, Anna's first Liberation hit applies Tune Rupture - Shifting �
- * as do both Intros' first hits, Unforsaken Mind and Engraved Heart's last hit, so a Shifting is
- * back up after every break;
- * the Liberation still opens a Seal window that Rift Cleaver spends for Seal Master, as Suoming's
- * Unison does. Everything that only exists for Unison is gone: the Unison Intro forms, the Unison
- * outro with Aligned Seals and Blight Rain, and every Unison Boon grant or Boon-scaled bonus.
+ * Anna — a Fusion Rectifier main DPS and the first kit on Tune Concord (see tunebreak.ts). Text only:
+ * no frames, so every press is 60f with its hits on its last frame (docs/betakit.md).
  *
- * - **Awakened Mind** (from combat start): Furled Canopy basics build Delusion; Intro Flash Rift
- *   sends her into Deep Mind, clearing it.
- * - **Deep Mind**: Unfurled Canopy basics and Whirling Thunder build Delusion; the Liberation is
- *   only available here (+200 Delusion), Intro Thunder Rending grants +200 too. At a full bar the
- *   Resonance Skill is Unforsaken Mind, after which the Basic Attack is Engraved Heart, which
- *   clears the bar and leaves her in Awakened Mind.
- * - **Seal Master**: Rift Cleaver inside the Liberation's Seal window spends it, 20 Concerto and
- *   every point of Delusion for +100% DMG Multiplier on the Unfurled chain and Whirling Thunder,
- *   +5 Concerto a stage on hit, +100% Crit. DMG, 12s or until switched out.
+ * - **Rosed Silverthorn** (from combat start): Thornrose Prelude, its Dodge Counter and Rosette
+ *   Voracity build Gluttony; at 100 the Resonance Skill is Pyre of Desire, which sends her into
+ *   Eclipse Phantom. Her Intro clears Gluttony and Blood Frenzy, ends Eclipse Phantom and gives 70.
+ * - **Eclipse Phantom**: Crescent Moon Waltz, its Dodge Counter and Thorncage turn Gluttony into
+ *   Blood Frenzy; at 100 the Resonance Skill is Voracity: Eclipse (Evernight while that is on
+ *   cooldown), spending Blood Frenzy and up to 100 Bloodthirst for +2% DMG Bonus a stack.
+ * - **Bloodthirst**: +40 off the Liberation, more off every response to the Interfered state her
+ *   mode answers; Stage 4 spends up to 40 for Bloodbathed on her next Outro within 8s.
+ * - **Resonance Mode**: one loadout each. Either one makes her a Tune Concord responder; Rupture also
+ *   answers Rupture breaks.
+ *
+ * PREDICTED, no source gives them: Gluttony on hit (Prelude 15/25/30 — the string's 70 matching her
+ * Intro's — its Dodge Counter 10, Overture 80, all on the press's last frame); Blood Frenzy, each
+ * converting press turning up to 40 Gluttony into as much Blood Frenzy, or 10 from an empty bar ("only
+ * a small amount"). Overture is what refills Eclipse Phantom on an arrival with nothing banked.
+ *
+ * MVs, energy, concerto and off-tune off nanoka.cc (character 1213, 4.0.0 data). Pyre of Desire is
+ * Resonance Skill DMG there (type 4); the two Voracity skills are Basic Attack DMG, as the text says.
  */
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Sequence, Resonator, Loadout, EchoLoadout } from "../../engine/gear.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position } from "../../engine/stats.js";
+import { Buff, Talent, Inherent, ResonanceMode, Sequence, Resonator, Loadout, EchoLoadout } from "../../engine/gear.js";
 import {
   addStat,
-  applyCurrent,
-  casting,
-  runningAction,
-  isHeld,
-  queueQTE,
-  resetCooldown,
-  revokeCurrent,
-  setForte1,
-  onCast,
-  runningAnyOf,
+  addStatAs,
   addGain,
-  saveChain,
+  applyCurrent,
+  applyEnemy,
+  appliedByMe,
+  currentCast,
+  currentHit,
+  currentTeam,
+  forte1,
+  frozenStacks,
+  getStat,
+  isCast,
+  isHeld,
+  isType,
+  lastHit,
+  queueQTE,
+  removeStack,
+  revokeCurrent,
+  runningAction,
+  runningAnyOf,
+  setStacksSelf,
+  stacksOf,
 } from "../../engine/context.js";
-import { Action, ActionGroup, Rotation, START, SUCCESSFUL_DODGE } from "../../engine/rotation.js";
-import { applyRupture } from "../tunebreak.js";
-import { ANNA_SIG, LETHEAN_ELEGY, STRINGMASTER, WHISPERS_OF_SIRENS } from "../../weapons/rectifier.js";
+import { Action, ActionGroup, Rotation, SUCCESSFUL_DODGE, SWAPIN } from "../../engine/rotation.js";
+import type { TeamMember } from "../../engine/state.js";
+import { HEALS } from "../status.js";
+import {
+  applyConcord, applyRupture, concordLockout, tuneConcordResponse, tuneRuptureResponse,
+  concordResponseField, TUNE_CONCORD_RESPONDER, TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_SHIFTABLE,
+} from "../tunebreak.js";
+import { NIGHTMARES_DESIRE, LETHEAN_ELEGY, STRINGMASTER, WHISPERS_OF_SIRENS } from "../../weapons/rectifier.js";
 import { NEW_STD_RECTIFIER, COSMIC_RIPPLES } from "../../weapons/standard.js";
 import { AUGMENT, RADIANT_DAWN } from "../../weapons/battlepass.js";
-import { COLLAPSAR_BLADE_MAINSLOT, TRAILBLAZING_STAR_5PC } from "../../echoes/lahairoi.js";
+import {
+  POLEMOS, POLEMOS_MAINSLOT, THORNS_OF_AMBITION_5PC, COLLAPSAR_BLADE_MAINSLOT, TRAILBLAZING_STAR_5PC,
+  NEONLIGHT_LEAP_5PC,
+  HYVATIA_MAINSLOT,
+  REEL_5PC,
+  VOIDWING_MOTH_MAINSLOT,
+  HYVATIA,
+  VOIDWING_MOTH,
+} from "../../echoes/lahairoi.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { JINGRAN_RESONATOR } from "./jingran.js";
+import { HERON, HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, STONEWALL_BRACER_MAINSLOT } from "../../echoes/jinzhou.js";
+import { AEMEATH_RESONATOR } from "./aemeath.js";
+import { LUUK_RESONATOR } from "../spectro/luuk.js";
+import { QINGXIAO_RESONATOR } from "../aero/qingxiao.js";
 
 /* ----------------------------------------------------------------------------------- states */
 
-/** The Deep Mind marker, no stat of its own. */
-const DEEP_MIND = new Buff({ name: "Anna: Deep Mind" });
-/** Awakened Mind: held from combat start, left for Deep Mind, back once Engraved Heart ends. */
-const AWAKENED_MIND = new Buff({ name: "Anna: Awakened Mind" });
-/** Unforsaken Mind's window: Basic Attack and Resonance Skill are Engraved Heart until it is cast. */
-const ENGRAVED_HEART_READY = new Buff({ name: "Anna: Engraved Heart Ready" });
-/** The Liberation's Seal window, standing in for Suoming's Unison: held until Rift Cleaver spends
- *  it or her Outro is cast. */
-const SEAL_WINDOW: Buff = new Buff({
-  name: "Anna: Seal Window",
-  updateBuffs: () => { if (casting(Cast.Outro)) revokeCurrent(SEAL_WINDOW); },
-});
+/** Eclipse Phantom: entered by Pyre of Desire, ended by her Intro. Rosed Silverthorn is its absence. */
+const ECLIPSE = new Buff({ name: "Anna: Eclipse Phantom" });
+/** Bud of Desire: off Prelude Stage 3 or Rosette Voracity, spent by Efflorescent or Pyre of Desire. */
+const BUD = new Buff({ name: "Anna: Bud of Desire" });
+/** Voracity: Eclipse's own 25s cooldown as a state: Evernight is the press while it stands. */
+const ECLIPSE_SPENT = new Buff({ name: "Anna: Voracity: Eclipse Cooldown", duration: 60 * 25 });
+/** Bloodthirst, 100 stacks at most. */
+const BLOODTHIRST = new Buff({ name: "Anna: Bloodthirst", maxStacks: 100 });
 
 /* ----------------------------------------------------------------------------------- actions */
 
-// every hit of hers applies Tune Rupture - Shifting
 function annaAction(id: string, def: object): Action {
-  return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, updateDebuffs: applyRupture, ...def });
+  return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, ...def });
 }
 
-// --- Furled Canopy, the Awakened Mind chain
-const BA1 = annaAction("Basic - Furled Canopy 1", { notAfter: () => [BA1, BA2, RiftCleaver, DC, CrimsonGleamParry], requireBuff: AWAKENED_MIND, animFrames: 24, castPriority: 2, bullets: [{ hitFrame: 10, mv: 3155, energy: 191, concerto: 159, offtune: 3174, forte1: 120 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
-const BA2 = annaAction("Basic - Furled Canopy 2", { after: () => [BA1, RiftCleaver], requireBuff: AWAKENED_MIND, animFrames: 47, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 14, mv: 1573, energy: 95, concerto: 80, offtune: 1583, forte1: 40 },
-    { hitFrame: 19, commitFrame: 14, mv: 1573, energy: 95, concerto: 80, offtune: 1583, forte1: 40 },
-    { hitFrame: 31, mv: 3146, energy: 190, concerto: 159, offtune: 3165, forte1: 80 },
-  ]});
-const BA3 = annaAction("Basic - Furled Canopy 3", { after: () => [BA2, DC, CrimsonGleamParry], requireBuff: AWAKENED_MIND, animFrames: 82, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 16, mv: 2201, energy: 133, concerto: 111, offtune: 2214, forte1: 36 },
-    { hitFrame: 21, commitFrame: 16, mv: 2201, energy: 133, concerto: 111, offtune: 2214, forte1: 36 },
-    { hitFrame: 27, commitFrame: 16, mv: 2201, energy: 133, concerto: 111, offtune: 2214, forte1: 36 },
-    { hitFrame: 63, mv: 4402, energy: 266, concerto: 222, offtune: 4428, forte1: 72 },
-  ]});
-const MA = annaAction("Mid-air - Furled Canopy Plunge", { castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 41, animPriority: { 40: 2 }, castPriority: 4, bullets: [{ hitFrame: 29, mv: 8420, energy: 509, concerto: 424, offtune: 8470 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
-const DC = annaAction("Dodge Counter - Furled Canopy", { after: [SUCCESSFUL_DODGE], requireBuff: AWAKENED_MIND, animFrames: 47, animPriority: { 0: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
-    { hitFrame: 14, mv: 2766, energy: 167, concerto: 140, offtune: 2783, forte1: 40 },
-    { hitFrame: 19, commitFrame: 14, mv: 2766, energy: 167, concerto: 140, offtune: 2783, forte1: 40 },
-    { hitFrame: 31, mv: 5532, energy: 334, concerto: 279, offtune: 5565, forte1: 80 },
-  ], castConcerto: 1000});
+/** Rows of `[mv, energy, concerto, offtune, count?]`, every hit on frame 60 (docs/betakit.md). */
+const atEnd = (...rows: [number, number, number, number, number?][]): object[] =>
+  rows.flatMap(([mv, energy, concerto, offtune, n = 1]) => Array.from({ length: n }, () => ({ hitFrame: 60, mv, energy, concerto, offtune })));
+/** A press's Gluttony on hit, PREDICTED, as a marker bullet on its last frame. */
+const gluttony = (n: number): object => ({ hitFrame: 60, element: null, type: null, subtype: null, forte1: n });
 
-// --- Unfurled Canopy, the Deep Mind chain, and Whirling Thunder held out of its stage 2
-const UBA1 = annaAction("Basic - Unfurled Canopy 1", { forbidBuff: ENGRAVED_HEART_READY, notAfter: () => [UBA1, UBA2, UBA3, RiftCleaver, UDC, CrimsonGleamParry, UHA1, IntroThunderRending], requireBuff: DEEP_MIND, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 23, mv: 6542, energy: 158, concerto: 132, offtune: 3949, forte1: 60 },
-    { hitFrame: 31, mv: 3271, energy: 79, concerto: 66, offtune: 1975, forte1: 30 },
-    { hitFrame: 35, commitFrame: 31, mv: 3271, energy: 79, concerto: 66, offtune: 1975, forte1: 30 },
-  ]});
-const UBA2 = annaAction("Basic - Unfurled Canopy 2", { forbidBuff: ENGRAVED_HEART_READY, after: [UBA1], requireBuff: DEEP_MIND, animFrames: 68, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 12, mv: 11440, energy: 277, concerto: 231, offtune: 6905, forte1: 80 },
-    { hitFrame: 37, mv: 3814, energy: 93, concerto: 77, offtune: 2302, forte1: 27 },
-    { hitFrame: 43, commitFrame: 37, mv: 3814, energy: 93, concerto: 77, offtune: 2302, forte1: 27 },
-    { hitFrame: 49, commitFrame: 37, mv: 3814, energy: 93, concerto: 77, offtune: 2302, forte1: 27 },
-  ]});
-const UBA3 = annaAction("Basic - Unfurled Canopy 3", { forbidBuff: ENGRAVED_HEART_READY, after: () => [UBA2, RiftCleaver, UDC], requireBuff: DEEP_MIND, animFrames: 70, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 30, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
-    { hitFrame: 35, commitFrame: 30, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
-    { hitFrame: 50, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
-    { hitFrame: 60, commitFrame: 50, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
-  ]});
-const UBA4 = annaAction("Basic - Unfurled Canopy 4", { forbidBuff: ENGRAVED_HEART_READY, after: () => [UBA3, CrimsonGleamParry], requireBuff: DEEP_MIND, animFrames: 115, animPriority: { 0: 4, 103: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 15, mv: 10725, energy: 259, concerto: 216, offtune: 6474, forte1: 54 },
-    { hitFrame: 53, mv: 10725, energy: 259, concerto: 216, offtune: 6474, forte1: 54 },
-    { hitFrame: 95, mv: 4767, energy: 116, concerto: 96, offtune: 2878, forte1: 24 },
-    { hitFrame: 102, mv: 4767, energy: 116, concerto: 96, offtune: 2878, forte1: 24 },
-    { hitFrame: 109, mv: 4767, energy: 116, concerto: 96, offtune: 2878, forte1: 24 },
-  ]});
-const UHA1 = annaAction("Heavy - Unfurled Canopy: Whirling Thunder 1", { forbidBuff: ENGRAVED_HEART_READY, after: () => [UBA2, UDC], requireBuff: DEEP_MIND, animFrames: 88, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 11, mv: 7332, energy: 177, concerto: 148, offtune: 4425, forte1: 45 },
-    { hitFrame: 27, mv: 3666, energy: 89, concerto: 74, offtune: 2213, forte1: 23 },
-    { hitFrame: 30, commitFrame: 27, mv: 3666, energy: 89, concerto: 74, offtune: 2213, forte1: 23 },
-    { hitFrame: 38, mv: 7332, energy: 177, concerto: 148, offtune: 4425, forte1: 45 },
-    { hitFrame: 63, mv: 7332, energy: 177, concerto: 148, offtune: 4425, forte1: 45 },
-  ]});
-const UHA2 = annaAction("Heavy - Unfurled Canopy: Whirling Thunder 2", { forbidBuff: ENGRAVED_HEART_READY, after: () => [UHA1, IntroThunderRending], requireBuff: DEEP_MIND, animFrames: 85, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
-    { hitFrame: 38, commitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
-    { hitFrame: 43, commitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
-    { hitFrame: 48, commitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
-    { hitFrame: 52, commitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
-  ]});
-const UDC = annaAction("Dodge Counter - Unfurled Canopy", { after: [SUCCESSFUL_DODGE], requireBuff: DEEP_MIND, animFrames: 68, animPriority: { 0: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
-    { hitFrame: 12, mv: 17404, energy: 421, concerto: 351, offtune: 7004, forte1: 80 },
-    { hitFrame: 37, mv: 5802, energy: 141, concerto: 117, offtune: 2335, forte1: 27 },
-    { hitFrame: 43, commitFrame: 37, mv: 5802, energy: 141, concerto: 117, offtune: 2335, forte1: 27 },
-    { hitFrame: 49, commitFrame: 37, mv: 5802, energy: 141, concerto: 117, offtune: 2335, forte1: 27 },
-  ], castConcerto: 1000});
+/** Gluttony into Blood Frenzy, PREDICTED: up to 40 a press, or 10 off an empty bar. */
+function devour(): void {
+  const g = Math.min(40, Math.max(0, forte1()));
+  addGain(g > 0 ? { forte1: -g, forte2: g } : { forte2: 10 });
+}
+const devourHit = (): object => ({ hitFrame: 60, element: null, type: null, subtype: null, updateDebuffs: devour });
 
-// --- Rift Cleaver, the plain Resonance Skill in either state; inside the Seal window it spends
-//     it, 20 Concerto and every point of Delusion for Seal Master
-const RiftCleaver = annaAction("Skill - Furled Canopy: Rift Cleaver", { forbidBuff: ENGRAVED_HEART_READY, maxForte1: 799, animFrames: 42, animPriority: { 40: 2 }, castPriority: 4, bullets: [{ hitFrame: 21, commitFrame: 0, mv: 10661, energy: 368, concerto: 307, offtune: 6128 }], cooldown: 60 * 8,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+// --- Rosed Silverthorn: Thornrose Prelude
+const BA1 = annaAction("Basic - Thornrose Prelude 1", { notAfter: () => [BA1, BA2, DC], forbidBuff: ECLIPSE, animFrames: 1, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [...atEnd([3830, 81, 161, 2568]), gluttony(15)] });
+const BA2 = annaAction("Basic - Thornrose Prelude 2", { after: () => [BA1], forbidBuff: ECLIPSE, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [...atEnd([4734, 100, 199, 3175], [3550, 75, 149, 2381, 2]), gluttony(25)] });
+const BA3 = annaAction("Basic - Thornrose Prelude 3", { after: () => [BA2, DC], forbidBuff: ECLIPSE, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [...atEnd([1790, 38, 75, 1200, 20]), gluttony(30)],
+  updateBuffs: () => applyCurrent(BUD, 1) });
+const Efflorescent = annaAction("Basic - Thornrose Prelude: Efflorescent", { castPosition: Position.Grounded, requireBuff: BUD, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: atEnd([1093, 23, 46, 733, 4], [10196, 214, 428, 6838]),
+  updateBuffs: () => revokeCurrent(BUD) });
+// "Holding Resonance Liberation ends the Eclipse Phantom form and casts ... Efflorescent": her way back
+// to Rosed Silverthorn without an Intro
+const EfflorescentHold = annaAction("Basic - Thornrose Prelude: Efflorescent (Hold Liberation)", { requireBuff: ECLIPSE, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: atEnd([1093, 23, 46, 733, 4], [10196, 214, 428, 6838]),
+  updateBuffs: () => revokeCurrent(ECLIPSE) });
+const MA = annaAction("Mid-air - Rosed Silverthorn Plunge", { castPosition: Position.Midair, endPosition: Position.Grounded, forbidBuff: ECLIPSE, animFrames: 60, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: atEnd([10152, 213, 426, 6808]) });
+const DC = annaAction("Dodge Counter - Rosed Silverthorn", { after: [SUCCESSFUL_DODGE], forbidBuff: ECLIPSE, animFrames: 60, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
+  bullets: [...atEnd([7597, 100, 199, 3175], [5698, 75, 149, 2381, 2]), gluttony(10)], castConcerto: 1000 });
+// at full Gluttony the button is Pyre of Desire instead
+const RosetteVoracity = annaAction("Skill - Rosette Voracity", { forbidBuff: ECLIPSE, maxForte1: 99, animFrames: 60, castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  bullets: atEnd([4656, 117, 196, 3122], [6983, 176, 293, 4683]), castForte1: 30,
+  updateBuffs: () => applyCurrent(BUD, 1) });
+
+// --- Eclipse Phantom: Crescent Moon Waltz
+const CBA1 = annaAction("Basic - Crescent Moon Waltz 1", { notAfter: () => [CBA1, CBA2, Overture, CBA3, Thorncage, EDC], requireBuff: ECLIPSE, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [...atEnd([5905, 124, 248, 3960]), devourHit()] });
+// Thorncage leads into Stage 2
+const CBA2 = annaAction("Basic - Crescent Moon Waltz 2", { after: () => [CBA1, Thorncage], requireBuff: ECLIPSE, animFrames: 1, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [...atEnd([3883, 82, 163, 2604, 2], [2589, 55, 109, 1736, 2]), devourHit()] });
+// timed off Stage 2 or the Dodge Counter, and leads into Stage 3
+const Overture = annaAction("Basic - Crescent Moon Waltz: Overture", { after: () => [CBA2, EDC], requireBuff: ECLIPSE, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [...atEnd([785, 17, 33, 527, 5], [9152, 192, 384, 6138]), gluttony(80)] });
+const CBA3 = annaAction("Basic - Crescent Moon Waltz 3", { after: () => [CBA2, Overture, EDC], requireBuff: ECLIPSE, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [...atEnd([1098, 23, 46, 736, 4], [6585, 138, 276, 4416]), devourHit()] });
+// spends up to 40 Bloodthirst: the next Outro within 8s hands Bloodbathed over on it
+const CBA4 = annaAction("Basic - Crescent Moon Waltz 4", { after: () => [CBA3], requireBuff: ECLIPSE, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [...atEnd([900, 19, 38, 603, 4], [8392, 176, 352, 5628]), devourHit()],
   updateBuffs: () => {
-    if (!isHeld(SEAL_WINDOW)) return;
-    addGain({ concerto: -2000 });
-    setForte1(0);
-    revokeCurrent(SEAL_WINDOW);
-    applyCurrent(SEAL_MASTER, 1);
+    const n = Math.min(40, stacksOf(BLOODTHIRST));
+    if (!n) return;
+    removeStack(BLOODTHIRST, n);
+    revokeCurrent(BLOODBATHED_READY);
+    applyCurrent(BLOODBATHED_READY, n);
   },
 });
-const CrimsonGleamParry = annaAction("Skill - Unfurled Canopy: Crimson Gleam", { after: [RiftCleaver], animFrames: 67, animPriority: { 67: 0 }, castPriority: 5, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
-    { hitFrame: 2, mv: 4725, energy: 163, concerto: 136, offtune: 2717, forte1: 48 },
-    { hitFrame: 10, mv: 2363, energy: 82, concerto: 68, offtune: 1359, forte1: 24 },
-    { hitFrame: 19, commitFrame: 10, mv: 2363, energy: 82, concerto: 68, offtune: 1359, forte1: 24 },
-    { hitFrame: 31, mv: 6300, energy: 218, concerto: 182, offtune: 3622, forte1: 64 },
-  ]});
+// timed off Stage 3; spends no Bloodthirst
+const Finale = annaAction("Basic - Crescent Moon Waltz: Finale", { after: () => [CBA3], requireBuff: ECLIPSE, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [...atEnd([4470, 94, 188, 2998, 2], [5960, 125, 250, 3997]), devourHit()] });
+const EMA = annaAction("Mid-air - Eclipse Phantom Plunge", { castPosition: Position.Midair, endPosition: Position.Grounded, requireBuff: ECLIPSE, animFrames: 60, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: atEnd([20058, 281, 561, 8968]) });
+const EDC = annaAction("Dodge Counter - Eclipse Phantom", { after: [SUCCESSFUL_DODGE], requireBuff: ECLIPSE, animFrames: 60, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
+  bullets: [...atEnd([9045, 82, 163, 2604, 2], [6030, 55, 109, 1736, 2]), devourHit()], castConcerto: 1000 });
+// "Casting Thorncage ... converts Gluttony", so on its cast; its 12s cooldown is its own
+const Thorncage = annaAction("Skill - Voracity: Thorncage", { requireBuff: ECLIPSE, animFrames: 60, castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  bullets: atEnd([1454, 37, 61, 975, 3], [6542, 166, 275, 4388]),
+  updateBuffs: devour });
 
-// --- Umbral Canopy: Miasma Lock, Deep Mind only: its first hit applies Tune Rupture - Shifting
-//     (Suoming's Unison grant), and the cast opens the Seal window and 200 Delusion
-const Liberation = annaAction("Liberation - Umbral Canopy: Miasma Lock", { requireBuff: DEEP_MIND,
-  animFrames: 335, noSwapFrames: 332, animPriority: { 332: 0 }, castPriority: 10, timestop: [0, 332], motionStop: [0, 332],
-  cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
-    { hitFrame: 193, mv: 6089, offtune: 7350 },
-    { hitFrame: 199, commitFrame: 193, mv: 6089, offtune: 7350 },
-    { hitFrame: 205, commitFrame: 193, mv: 6089, offtune: 7350 },
-    { hitFrame: 211, commitFrame: 193, mv: 6089, offtune: 7350 },
-    { hitFrame: 217, commitFrame: 193, mv: 6089, offtune: 7350 },
-    { hitFrame: 223, commitFrame: 193, mv: 6089, offtune: 7350 },
-    { hitFrame: 229, commitFrame: 193, mv: 6089, offtune: 7350 },
-    { hitFrame: 235, commitFrame: 193, mv: 6089, offtune: 7350 },
-    { hitFrame: 254, mv: 20876, offtune: 25200 },
-  ], castConcerto: 2000, castForte1: 200, castEnergy: -12500,
-  updateBuffs: () => { applyCurrent(SEAL_WINDOW, 1); },
-});
-
-// --- the two Intros, both Basic Attack DMG: Flash Rift from Awakened Mind (into Deep Mind,
-//     Delusion cleared), Thunder Rending from Deep Mind (+200 Delusion)
-const IntroFlashRift = annaAction("Intro - Furled Canopy: Flash Rift", {
-  endPosition: Position.Grounded, animFrames: 103, noSwapFrames: 90, motionStop: [0, 90], animPriority: { 88: 2 }, castPriority: 11,
-  requireBuff: AWAKENED_MIND, node: Node.Intro, cast: Cast.Intro, resetForte1: true, type: Type.Basic,
-  bullets: [
-    { hitFrame: 61, mv: 11089, energy: 300, offtune: 5578 },
-    { hitFrame: 67, commitFrame: 61, mv: 11089, energy: 300, offtune: 5578 },
-    { hitFrame: 85, mv: 3697, energy: 100, offtune: 1860 },
-    { hitFrame: 91, commitFrame: 85, mv: 3697, energy: 100, offtune: 1860 },
-    { hitFrame: 97, commitFrame: 85, mv: 3697, energy: 100, offtune: 1860 },
-    { hitFrame: 103, commitFrame: 85, mv: 3697, energy: 100, offtune: 1860 },
-  ], castConcerto: 1000,
-  // entering Deep Mind resets Rift Cleaver's cooldown
+// --- Forte Circuit. Pyre and both Voracity skills can't be switched out of, so no swap inside them
+const Pyre = annaAction("Forte Skill - Pyre of Desire", { forbidBuff: ECLIPSE, minForte1: 100, animFrames: 60, noSwapFrames: 60, castPriority: 5, node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
+  bullets: atEnd([2148, 150, 240, 1440], [307, 22, 35, 206, 7], [17178, 1200, 1920, 11520]),
+  // "clears all Blood Frenzy"
+  resetForte2: true,
   updateBuffs: () => {
-    applyCurrent(DEEP_MIND, 1);
-    revokeCurrent(AWAKENED_MIND);
-    resetCooldown(RiftCleaver);
+    revokeCurrent(BUD);
+    applyCurrent(ECLIPSE, 1);
   },
 });
-const IntroThunderRending = annaAction("Intro - Unfurled Canopy: Thunder Rending", {
-  endPosition: Position.Grounded, requireBuff: DEEP_MIND, animFrames: 83, motionStop: [0, 68], animPriority: { 66: 2 }, castPriority: 11, noSwapFrames: 68, node: Node.Intro, cast: Cast.Intro, type: Type.Basic, bullets: [
-    { hitFrame: 11, mv: 13143, energy: 250, offtune: 4407 },
-    { hitFrame: 26, mv: 6572, energy: 125, offtune: 2204 },
-    { hitFrame: 29, commitFrame: 26, mv: 6572, energy: 125, offtune: 2204 },
-    { hitFrame: 36, mv: 13143, energy: 250, offtune: 4407 },
-    { hitFrame: 59, mv: 13143, energy: 250, offtune: 4407 },
-  ], castConcerto: 1000, castForte1: 200,
-});
-
-const INTROS = new Set<Action>([IntroFlashRift, IntroThunderRending]);
-
-// --- Forte Circuit: the two full-bar skills and Engraved Heart behind them, all Basic Attack DMG
-const SealedDelusion = annaAction("Forte Skill - Furled Canopy: Sealed Delusion", { minForte1: 800, requireBuff: AWAKENED_MIND,
-  animFrames: 107, animPriority: { 104: 2 }, castPriority: 5,
-  node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [
-    { hitFrame: 61, mv: 6278, energy: 217, concerto: 181, offtune: 3609 },
-    { hitFrame: 67, mv: 6278, energy: 217, concerto: 181, offtune: 3609 },
-    { hitFrame: 89, mv: 3139, energy: 109, concerto: 91, offtune: 1805 },
-    { hitFrame: 95, mv: 3139, energy: 109, concerto: 91, offtune: 1805 },
-    { hitFrame: 101, mv: 3139, energy: 109, concerto: 91, offtune: 1805 },
-    { hitFrame: 107, mv: 3139, energy: 109, concerto: 91, offtune: 1805 },
-  ],
-  castForte1: -800,
-  // entering Deep Mind resets Rift Cleaver's cooldown
+const Eclipse = annaAction("Forte Skill - Voracity: Eclipse", { requireBuff: ECLIPSE, minForte2: 100, cooldown: 60 * 25, animFrames: 60, noSwapFrames: 60, castPriority: 5, node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
+  bullets: atEnd([6362, 100, 100, 2400, 4], [8483, 134, 134, 3200, 3], [76344, 1200, 1200, 28800]),
+  resetForte2: true,
+  // up to 100 Bloodthirst, each +2% DMG Bonus on this cast alone
   updateBuffs: () => {
-    applyCurrent(DEEP_MIND, 1);
-    revokeCurrent(AWAKENED_MIND);
-    resetCooldown(RiftCleaver);
+    applyCurrent(ECLIPSE_SPENT, 1);
+    const n = Math.min(100, stacksOf(BLOODTHIRST));
+    if (!n) return;
+    removeStack(BLOODTHIRST, n);
+    applyCurrent(ECLIPSE_FEAST, n);
   },
 });
-const UnforsakenMind = annaAction("Skill - Unfurled Canopy: Unforsaken Mind", { forbidBuff: ENGRAVED_HEART_READY, minForte1: 800, requireBuff: DEEP_MIND, animFrames: 68, castPriority: 5, bullets: [{ hitFrame: 59, mv: 15267, offtune: 8776 }], node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
-  updateBuffs: () => {
-    applyCurrent(ENGRAVED_HEART_READY, 1);
-    // Engraved Heart is "within a certain period after", not only next
-    saveChain(UnforsakenMind);
-  },
-});
-/** Calamity Mind for its own duration, Awakened Mind once it ends: Deep Mind is simply over. */
-const EngravedHeart = annaAction("Forte Basic - Umbral Canopy: Engraved Heart", { after: [UnforsakenMind], requireBuff: ENGRAVED_HEART_READY,
-  animFrames: 308, noSwapFrames: 256, timestop: [107, 240], motionStop: [107, 240], animPriority: { 108: 12, 263: 2 }, castPriority: 12,
-  node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 11, mv: 15514, energy: 205, offtune: 2602 },
-    { hitFrame: 19, mv: 7757, energy: 103, offtune: 1301 },
-    { hitFrame: 25, commitFrame: 19, mv: 7757, energy: 103, offtune: 1301 },
-    { hitFrame: 29, mv: 15514, energy: 205, offtune: 2602 },
-    { hitFrame: 90, mv: 15514, energy: 205, offtune: 2602 },
-    { hitFrame: 98, mv: 7757, energy: 103, offtune: 1301 },
-    { hitFrame: 104, commitFrame: 98, mv: 7757, energy: 103, offtune: 1301 },
-    { hitFrame: 108, mv: 3879, energy: 52, offtune: 651 },
-    { hitFrame: 116, commitFrame: 108, mv: 3879, energy: 52, offtune: 651 },
-    { hitFrame: 124, commitFrame: 108, mv: 3879, energy: 52, offtune: 651 },
-    { hitFrame: 131, commitFrame: 108, mv: 3879, energy: 52, offtune: 651 },
-    { hitFrame: 140, mv: 1940 },
-    { hitFrame: 146, commitFrame: 140, mv: 1940 },
-    { hitFrame: 152, commitFrame: 140, mv: 1940 },
-    { hitFrame: 158, commitFrame: 140, mv: 1940 },
-    { hitFrame: 164, commitFrame: 140, mv: 1940 },
-    { hitFrame: 172, mv: 1940 },
-    { hitFrame: 178, commitFrame: 172, mv: 1940 },
-    { hitFrame: 184, commitFrame: 172, mv: 1940 },
-    { hitFrame: 190, commitFrame: 172, mv: 1940 },
-    { hitFrame: 196, commitFrame: 172, mv: 1940 },
-    { hitFrame: 204, mv: 2424 },
-    { hitFrame: 209, commitFrame: 204, mv: 2424 },
-    { hitFrame: 214, mv: 2424 },
-    { hitFrame: 219, commitFrame: 214, mv: 2424 },
-    { hitFrame: 224, mv: 2424 },
-    { hitFrame: 229, commitFrame: 224, mv: 2424 },
-    { hitFrame: 234, mv: 2424 },
-    { hitFrame: 239, commitFrame: 234, mv: 2424 },
-    { hitFrame: 250, mv: 62055, energy: 818, concerto: 4000, offtune: 10405 },
-  ], resetForte1: true,
-  updateBuffs: () => {
-    revokeCurrent(DEEP_MIND);
-    revokeCurrent(ENGRAVED_HEART_READY);
-  },
-  afterAction: () => applyCurrent(AWAKENED_MIND, 1),
+const Evernight = annaAction("Forte Skill - Voracity: Evernight", { requireBuff: ECLIPSE_SPENT, minForte2: 100, animFrames: 60, noSwapFrames: 60, castPriority: 5, node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
+  bullets: atEnd([1591, 100, 100, 2400, 4], [2121, 134, 134, 3200, 3], [19086, 1200, 1200, 28800]),
+  resetForte2: true });
+
+const Liberation = annaAction("Liberation - Moonlit Kiss", {
+  animFrames: 60, noSwapFrames: 60, castPriority: 10, timestop: [0, 60], motionStop: [0, 60], cooldown: 60 * 25,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
+  bullets: atEnd([95429, 0, 0, 48000]), castConcerto: 2000, castEnergy: -12500,
+  updateBuffs: () => applyCurrent(BLOODTHIRST, 40),
 });
 
-/** Canopy Rumble: the incoming resonator's Fusion DMG Amplification handoff. */
-const Outro = annaAction("Outro - Canopy Rumble", {
+// clears both gauges and Eclipse Phantom, then gives 70 Gluttony
+const Intro = annaAction("Intro - Thornrose Bloodrite", { endPosition: Position.Grounded, animFrames: 60, castPriority: 11, node: Node.Intro, cast: Cast.Intro, type: Type.Intro,
+  bullets: atEnd([1003, 22, 43, 673, 4], [9361, 197, 393, 6278]), castConcerto: 1000,
+  resetForte1: true, castForte1: 70, resetForte2: true,
+  updateBuffs: () => revokeCurrent(ECLIPSE),
+});
+
+/** Lingering Scent, by mode, and Bloodbathed when Stage 4 has armed it. */
+const Outro = annaAction("Outro - Lingering Scent", {
   animFrames: 0,
   cast: Cast.Outro, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => queueQTE(CANOPY_RUMBLE),
+  updateBuffs: () => {
+    queueQTE(isHeld(MODE_CONCORD) ? LINGERING_CONCORD : LINGERING_RUPTURE);
+    if (!isHeld(BLOODBATHED_READY)) return;
+    setStacksSelf(BLOODBATHED_SOURCE, stacksOf(BLOODBATHED_READY));
+    revokeCurrent(BLOODBATHED_READY);
+    queueQTE(BLOODBATHED);
+    if (isHeld(AN_S6)) queueQTE(EVERNIGHT_REVELRY_AMP);
+  },
+});
+
+const BloomConcord = annaAction("Tune Concord Response - Bloom of Voracity", {
+  animFrames: 0, field: concordResponseField("Anna: Bloom of Voracity"),
+  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Concord, scaling: Scaling.Concord, bullets: [{ hitFrame: 0, mv: 19881 }],
+});
+const BloomRupture = annaAction("Tune Rupture Response - Bloom of Voracity", {
+  animFrames: 0,
+  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Rupture, scaling: Scaling.Tune, bullets: [{ hitFrame: 0, mv: 225894 }],
+});
+
+/* ------------------------------------------------------------------------------------- modes */
+
+/** The presses whose damage lays her mode's Shifting, 25s — longer than a loop, so it simply stays. */
+const SHIFTERS = new Set<Action>([Intro, CBA3, CBA4, Pyre, Thorncage, Eclipse, Evernight, Liberation]);
+const shifts = (): boolean => runningAnyOf(SHIFTERS) && currentHit().mv > 0;
+
+/** A response's first hit, of `type` — what a Bloodthirst gain off "responds to X" reads. */
+const responding = (type: Type): boolean =>
+  isCast(currentCast(), Cast.TuneBreak) && isType(type) && currentHit().index === 0;
+
+const BLOOM_LOCKOUT = concordLockout();
+
+/** Tune Concord: she lays Concord - Shifting, answers Concord - Interfered, and +2 Bloodthirst off
+ *  every teammate's response to it (each once a second, as the responses already are). */
+const MODE_CONCORD = new ResonanceMode({
+  name: "Resonance Mode - Tune Concord",
+  combatStart: () => {
+    applyEnemy(TUNE_SHIFTABLE, 1);
+    applyCurrent(TUNE_CONCORD_RESPONDER, 1);
+  },
+  updateDebuffs: () => { if (shifts()) applyConcord(); },
+  hitGlobal: () => {
+    tuneConcordResponse(BloomConcord, BLOOM_LOCKOUT);
+    if (responding(Type.Concord)) applyCurrent(BLOODTHIRST, 2);
+  },
+});
+/** Tune Rupture: she lays Rupture - Shifting, answers both Interfered states, and +10 Bloodthirst
+ *  off every Rupture response (each once a break). */
+const MODE_RUPTURE = new ResonanceMode({
+  name: "Resonance Mode - Tune Rupture",
+  combatStart: () => {
+    applyEnemy(TUNE_SHIFTABLE, 1);
+    applyCurrent(TUNE_CONCORD_RESPONDER, 1);
+  },
+  updateDebuffs: () => { if (shifts()) applyRupture(); },
+  hitGlobal: () => {
+    tuneRuptureResponse(BloomRupture);
+    tuneConcordResponse(BloomConcord, BLOOM_LOCKOUT);
+    if (responding(Type.Rupture)) applyCurrent(BLOODTHIRST, 10);
+  },
 });
 
 /* ------------------------------------------------------------------------------------- buffs */
 
-/** Rain-Soaked Covenant (Inherent Skill): any Intro is +50% Fusion DMG Bonus for 15s, ended early
- *  by switching out. */
-const RAIN_SOAKED_COVENANT = new Buff({
-  name: "Anna: Rain-Soaked Covenant",
-  duration: 60 * 15,
-  lostOnSwap: true,
-  stats: [[Stat.DmgBonus, 50, Attribute.Fusion]],
-});
-const RAIN_SOAKED_INHERENT = new Inherent({
-  name: "Inherent: Rain-Soaked Covenant",
-  grants: [{ on: () => runningAnyOf(INTROS), buff: RAIN_SOAKED_COVENANT }],
-});
+/** Her own slot, for a buff a teammate holds that reads her gear. */
+const her = (): TeamMember | undefined => currentTeam().slots.find((m) => m.resonator === ANNA_RESONATOR);
 
-/** The stages Seal Master pays: the whole Unfurled Canopy chain and both Whirling Thunder stages. */
-const SEAL_MASTER_STAGES = new Set<Action>([UBA1, UBA2, UBA3, UBA4, UHA1, UHA2]);
-/** Seal Master: +100% DMG Multiplier on the Unfurled Canopy chain and Whirling Thunder, +5 Concerto
- *  a stage on hit, +100% Crit. DMG, 12s or until switched out; the next Liberation ends it. */
-const SEAL_MASTER: Buff = new Buff({
-  name: "Anna: Seal Master",
-  duration: 60 * 12,
-  updateBuffs: () => {
-    if (casting(Cast.Liberation)) revokeCurrent(SEAL_MASTER);
-    else if (runningAnyOf(SEAL_MASTER_STAGES)) addGain({ concerto: 500 });
-    // "shortly after casting Basic Attack - Unfurled Canopy Stage 4 ... chain into ... Stage 2"
-    if (runningAction(UBA4)) saveChain(UBA1);
-  },
+/** Voracity: Eclipse's Bloodthirst, +2% DMG Bonus a stack (S6 +2% more), revoked by its last hit. */
+const ECLIPSE_FEAST: Buff = new Buff({
+  name: "Anna: Voracity: Eclipse (Bloodthirst)", maxStacks: 100,
   applyStats: () => {
-    addStat(Stat.CritDmg, 100);
-    if (!runningAnyOf(SEAL_MASTER_STAGES)) return;
-    addStat(Stat.MulMv, 100);
-    addStat(Stat.OfftuneMult, 40);
+    if (!runningAction(Eclipse)) return;
+    addStat(Stat.DmgBonus, 2 * frozenStacks());
+    if (isHeld(AN_S6)) addStatAs(AN_S6, Stat.DmgBonus, 2 * frozenStacks());
   },
-  lostOnSwap: true,
+  afterHit: () => { if (runningAction(Eclipse) && lastHit()) revokeCurrent(ECLIPSE_FEAST); },
 });
-const SUNKEN_SEAL = new Inherent({ name: "Inherent: Sunken Seal, Forged Lock" });
 
-/** Canopy Rumble's handoff: +20% Fusion DMG Amplification, 8s or until switched out. */
-const CANOPY_RUMBLE = new Buff({
+/** The Bloodthirst Stage 4 spent, held 8s for her next Outro. */
+const BLOODBATHED_READY = new Buff({ name: "Anna: Bloodbathed Ready", maxStacks: 40, duration: 60 * 8 });
+/** The count the last Bloodbathed was handed, kept on her for its 14s so the holder can read it. */
+const BLOODBATHED_SOURCE = new Buff({ maxStacks: 40, duration: 60 * 14 });
+
+/** Bloodbathed: 1% DMG Bonus a stack Stage 4 spent, up to 40% (S2 in Rupture mode, as much again),
+ *  14s or until switched out; the first Shifting of her mode the holder lays starts the Tune Break
+ *  Boost below. */
+const BLOODBATHED: Buff = new Buff({
+  name: "Anna: Bloodbathed",
+  duration: 60 * 14,
+  lostOnSwap: true,
+  applyStats: () => {
+    const anna = her();
+    const n = Math.min(40, anna?.stacksOf(BLOODBATHED_SOURCE) ?? 0);
+    addStat(Stat.DmgBonus, n);
+    if (anna?.isHeld(AN_S2) && anna.isHeld(MODE_RUPTURE)) addStatAs(AN_S2, Stat.DmgBonus, n);
+  },
+  updateDebuffs: () => {
+    if (isHeld(BLOODBATHED_SHIFTED)) return;
+    const shifting = her()?.isHeld(MODE_CONCORD) ? TUNE_CONCORD_SHIFTING : TUNE_RUPTURE_SHIFTING;
+    if (!appliedByMe(shifting)) return;
+    applyCurrent(BLOODBATHED_SHIFTED, 1);
+    applyCurrent(BLOODBATHED_TBB, 1);
+  },
+});
+const BLOODBATHED_SHIFTED = new Buff({ lostWith: BLOODBATHED });
+/** +8 Tune Break Boost a full 10% of the holder's Off-Tune Buildup Rate past 100%, up to 40, for 30s
+ *  (S2 in Concord mode, as much again). In convertStats, once every Buildup Rate source has landed and
+ *  before the late readers of Tune Break Boost (Pact of Neonlight Leap's handoff) look. */
+const BLOODBATHED_TBB = new Buff({
+  name: "Anna: Bloodbathed (Tune Break Boost)",
+  duration: 60 * 30,
+  convertStats: () => {
+    const tbb = Math.min(40, 8 * Math.floor((getStat(Stat.OfftuneBuildup) - 100) / 10));
+    if (tbb <= 0) return;
+    addStat(Stat.TBB, tbb);
+    const anna = her();
+    if (anna?.isHeld(AN_S2) && anna.isHeld(MODE_CONCORD)) addStatAs(AN_S2, Stat.TBB, tbb);
+  },
+});
+
+/** Lingering Scent under Tune Concord: +15% All DMG and +25% Basic Attack DMG Amplification, 14s. */
+const LINGERING_CONCORD = new Buff({
   name: "Anna: Outro",
   duration: 60 * 14,
   lostOnSwap: true,
   stats: [[Stat.Amp, 15], [Stat.Amp, 25, Type.Basic]],
 });
+/** ...under Tune Rupture: +15% All DMG Amplification, 40% once the holder lays Rupture - Shifting. */
+const LINGERING_RUPTURE: Buff = new Buff({
+  name: "Anna: Outro",
+  duration: 60 * 14,
+  lostOnSwap: true,
+  updateDebuffs: () => { if (appliedByMe(TUNE_RUPTURE_SHIFTING)) applyCurrent(LINGERING_SHIFTED, 1); },
+  applyStats: () => addStat(Stat.Amp, isHeld(LINGERING_SHIFTED) ? 40 : 15),
+});
+const LINGERING_SHIFTED = new Buff({ lostWith: LINGERING_RUPTURE });
+
+/* --------------------------------------------------------------------------------- inherents */
+
+/** Abloom: 40 Tune Break Boost for 30s and +40% Basic Attack DMG Bonus for 8s (ended by switching
+ *  out), off a Liberation cast in Eclipse Phantom, or one cast in Rosed Silverthorn once she enters
+ *  Eclipse Phantom within the 8s after. */
+const ABLOOM_TBB = new Buff({ name: "Inherent: Abloom (Tune Break Boost)", duration: 60 * 30, stats: [[Stat.TBB, 40]] });
+const ABLOOM_BASIC = new Buff({ name: "Inherent: Abloom", duration: 60 * 8, lostOnSwap: true, stats: [[Stat.DmgBonus, 40, Type.Basic]] });
+const ABLOOM_WINDOW = new Buff({ name: "Inherent: Abloom (window)", duration: 60 * 8 });
+function bloom(): void {
+  applyCurrent(ABLOOM_TBB, 1);
+  applyCurrent(ABLOOM_BASIC, 1);
+}
+const ABLOOM = new Inherent({
+  name: "Inherent: Abloom",
+  updateBuffs: () => {
+    if (runningAction(Liberation)) {
+      if (isHeld(ECLIPSE)) bloom();
+      else applyCurrent(ABLOOM_WINDOW, 1);
+    } else if (runningAction(Pyre) && isHeld(ABLOOM_WINDOW)) {
+      revokeCurrent(ABLOOM_WINDOW);
+      bloom();
+    }
+  },
+});
+/** First Embrace: the Liberation heals her 3000 HP, and Pyre of Desire 2000 once every 25s — her
+ *  healing marker (status.ts), for every "on heal" piece she wears. The revive reaches nothing. */
+const FIRST_EMBRACE_LOCK = new Buff({ duration: 60 * 25 });
+const FIRST_EMBRACE = new Inherent({
+  name: "Inherent: First Embrace",
+  updateBuffs: () => {
+    if (runningAction(Liberation)) applyCurrent(HEALS, 1);
+    else if (runningAction(Pyre) && !isHeld(FIRST_EMBRACE_LOCK)) {
+      applyCurrent(FIRST_EMBRACE_LOCK, 1);
+      applyCurrent(HEALS, 1);
+    }
+  },
+});
 
 /* --------------------------------------------------------------------------------- sequences */
 
-/** S1: +60% DMG Multiplier on both Intros. */
+/** Every Crescent Moon Waltz press. */
+const WALTZ = new Set<Action>([CBA1, CBA2, CBA3, CBA4, Overture, Finale]);
+
+/** S1: +100% DMG Multiplier on Crescent Moon Waltz; the rest is interruption and pull. */
 const AN_S1 = new Sequence({
-  name: "Anna S1: Into the Blight Rain",
-  applyStats: () => { if (runningAnyOf(INTROS)) addStat(Stat.MulMv, 60); },
+  name: "Anna S1: Scarlet Verdict",
+  applyStats: () => { if (runningAnyOf(WALTZ)) addStat(Stat.MulMv, 100); },
 });
-
-/** S2's handoff: the incoming resonator's Crit. DMG +10%, 30s or until switched out. */
-const BREAKING_THUNDER_HANDOFF = new Buff({
-  name: "Anna S2: Outro",
-  duration: 60 * 30,
-  lostOnSwap: true,
-  stats: [[Stat.CritDmg, 10]],
-});
-/** S2: +40% Crit. DMG, and her Outro carries the handoff above on top of Canopy Rumble. */
-const AN_S2 = new Sequence({
-  name: "Anna S2: Breaking Thunder, Slaying Evil",
-  stats: [[Stat.CritDmg, 40]],
-  grants: [{ on: onCast(Cast.Outro), buff: BREAKING_THUNDER_HANDOFF, to: BuffTarget.Next }],
-});
-
-/** S3: +30% Basic Attack DMG Amplification off a Liberation, 25s — permanent. */
-const LONE_CANOPY = new Buff({
-  name: "Anna S3: Lone Canopy, Solitary Road",
-  duration: 60 * 25,
-  stats: [[Stat.Amp, 30, Type.Basic]],
-});
+/** S2: read by Bloodbathed and its Tune Break Boost, which the holder carries. */
+const AN_S2 = new Sequence({ name: "Anna S2: New Moon Eclipsed" });
+/** S3: +80% DMG Multiplier on both Voracity skills; Finale grants 20 Bloodthirst. */
 const AN_S3 = new Sequence({
-  name: "Anna S3: Lone Canopy, Solitary Road",
-  grants: [{ on: onCast(Cast.Liberation), buff: LONE_CANOPY }],
+  name: "Anna S3: Full Moon Crowned",
+  updateBuffs: () => { if (runningAction(Finale)) applyCurrent(BLOODTHIRST, 20); },
+  applyStats: () => { if (runningAction(Eclipse) || runningAction(Evernight)) addStat(Stat.MulMv, 80); },
 });
-
-const AN_S4 = new Sequence({
-  name: "Anna S4: Covenant Borne Upon the Heart",
-  stats: [[Stat.BonusAtk, 20]],
-});
-
+const AN_S4 = new Sequence({ name: "Anna S4: Beyond the Sun, Within the Shade", stats: [[Stat.BonusAtk, 20]] });
 const AN_S5 = new Sequence({
-  name: "Anna S5: Seal Deep, Never Forgotten",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 40); },
+  name: "Anna S5: Flawed Justice",
+  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 50); },
 });
 
-/** S6: Engraved Heart's multiplier +50%, and Seal Master's Crit. DMG another +200%. */
+/** S6: Pyre of Desire, once every 25s, gives Crescent Moon Waltz and Voracity: Eclipse +300% Crit.
+ *  DMG for 8s; Eclipse's Bloodthirst pays +2% more a stack (ECLIPSE_FEAST); Bloodbathed carries
+ *  +25% All DMG Amplification for 14s. */
+const EVERNIGHT_REVELRY = new Buff({
+  name: "Anna S6: Evernight Revelry",
+  duration: 60 * 8,
+  applyStats: () => { if (runningAnyOf(WALTZ) || runningAction(Eclipse)) addStat(Stat.CritDmg, 300); },
+});
+const EVERNIGHT_REVELRY_LOCK = new Buff({ duration: 60 * 25 });
+const EVERNIGHT_REVELRY_AMP = new Buff({
+  name: "Anna S6: Evernight Revelry (Bloodbathed)",
+  duration: 60 * 14,
+  lostOnSwap: true,
+  stats: [[Stat.Amp, 25]],
+});
 const AN_S6 = new Sequence({
-  name: "Anna S6: Nine Shadows at Her Side",
-  applyStats: () => {
-    if (runningAction(EngravedHeart)) addStat(Stat.MulMv, 50);
-    if (isHeld(SEAL_MASTER)) addStat(Stat.CritDmg, 200);
+  name: "Anna S6: Evernight Revelry",
+  updateBuffs: () => {
+    if (!runningAction(Pyre) || isHeld(EVERNIGHT_REVELRY_LOCK)) return;
+    applyCurrent(EVERNIGHT_REVELRY, 1);
+    applyCurrent(EVERNIGHT_REVELRY_LOCK, 1);
   },
 });
 
@@ -382,55 +437,120 @@ const AN_SEQUENCES = [AN_S1, AN_S2, AN_S3, AN_S4, AN_S5, AN_S6];
 
 const ANNA_TALENTS = new Talent({
   name: "Anna: Talents",
-  stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritRate, 8]],
+  stats: [[Stat.BonusAtk, 12], [Stat.CritRate, 8]],
 });
 
 export const ANNA_RESONATOR = new Resonator({
   id: 1213,
   name: "Anna",
-  stats: [[Stat.BaseHp, 10300], [Stat.BaseAtk, 462.5], [Stat.BaseDef, 1112.2202]],
   talent: ANNA_TALENTS,
-  inherent1: RAIN_SOAKED_INHERENT,
-  inherent2: SUNKEN_SEAL,
+  inherent1: ABLOOM,
+  inherent2: FIRST_EMBRACE,
   element: Attribute.Fusion,
   weapon: WeaponType.Rectifier,
-  color: "#ff3d77",
-  intro: () => (isHeld(DEEP_MIND) ? IntroThunderRending : IntroFlashRift),
-  swapIn: () => (isHeld(DEEP_MIND) ? UBA1 : BA1),
-  swapInAir: MA,
+  color: "#972c49",
+  intro: Intro,
+  swapIn: () => (isHeld(ECLIPSE) ? CBA1 : BA1),
+  swapInAir: () => (isHeld(ECLIPSE) ? EMA : MA),
   maxEnergy: 12500,
-  maxForte1: 800,
-  combatStart: () => applyCurrent(AWAKENED_MIND, 1),
+  maxForte1: 100,
+  maxForte2: 100,
+  stats: [
+    [Stat.BaseHp, 12237.5], [Stat.BaseAtk, 375], [Stat.BaseDef, 1197.7756],
+    // the flat 10 every tune-break-era resonator carries (nanoka's own weakness_mastery)
+    [Stat.TBB, 10],
+  ],
 });
 
 /* ---------------------------------------------------------------------------------- rotation */
 
-const UBA12UHA12 = new ActionGroup("Basic - Unfurled 12 + Whirling Thunder 12", [UBA1, UBA2, UHA1, UHA2]);
+/** Her sub-DPS visit: Intro and Rosette Voracity fill Gluttony (on a swap-in, Thornrose Prelude 1-3
+ *  in the Intro's place, its 70 the Intro's); the Liberation, cast in Rosed
+ *  Silverthorn, opens Abloom's window for Pyre of Desire; Thorncage, Stage 2, Stage 3 and Stage 4 turn
+ *  all 100 Gluttony into Blood Frenzy for Voracity: Eclipse, and Stage 4 (Stage 3's plain follow-up,
+ *  where Finale is its timed one) spends the Liberation's Bloodthirst to arm Bloodbathed for the Outro.
+ *  One echo cast per mainslot she may wear. Every hit lands on its press's last frame, so nothing is
+ *  cut. */
+const CBA234 = new ActionGroup("Basic - Crescent Moon Waltz 234", [CBA2, CBA3, CBA4]);
+const CBA1234 = new ActionGroup("Basic - Crescent Moon Waltz 1234", [CBA1, CBA2, CBA3, CBA4]);
+const CBA123finale = new ActionGroup("Basic - Crescent Moon Waltz 123 Finale", [CBA1, CBA2, CBA3, Finale]);
+const CBA12Overture34 = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 34", [CBA1, CBA2, Overture, CBA3, CBA4]);
+const CBA12Overture3finale = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 3 Finale", [CBA1, CBA2, Overture, CBA3, Finale]);
+const BA123 = new ActionGroup("Basic - Thornrose Prelude 123", [BA1, BA2, BA3]);
 
-/** Suoming's Seal Master main-DPS loop: the Intro drops her into Deep Mind, the Liberation lays
- *  Tune Rupture and opens the Seal window, Rift Cleaver spends it for Seal Master, the Unfurled
- *  chain rebuilds the 800 Delusion for Unforsaken Mind, and Engraved Heart spends the bar. */
-const AN_ROTATION = new Rotation([
-  START, BA1.instaSwap(),
-  IntroFlashRift.mashCancel(), IntroThunderRending.mashCancel(),
-  Liberation,
-  RiftCleaver.instaDodge(),
-  UBA12UHA12.dodgeCancel(),
-  UBA12UHA12.cancel(),
-  UnforsakenMind, EngravedHeart,
+const ANNA_ROT_SUBDPS = new Rotation([
+  SWAPIN, BA123, RosetteVoracity, Pyre, Liberation, 
+  CBA1234, Eclipse,
+  POLEMOS.instaSwap(), HYVATIA.instaSwap(), HERON.instaSwap(), VOIDWING_MOTH.instaSwap(), Outro,
+
+  Intro, RosetteVoracity, Pyre, Liberation, 
+  CBA1234, Eclipse,
+  POLEMOS.instaSwap(), HYVATIA.instaSwap(), HERON.instaSwap(), VOIDWING_MOTH.instaSwap(), Outro,
+]);
+
+const ANNA_ROT_MDPS = new Rotation([
+  Intro, RosetteVoracity, Pyre, 
+  CBA123finale, 
+  Liberation, Eclipse, 
+  CBA12Overture3finale, Evernight,
   Outro,
 ]);
 
-export const ANNA = new Loadout({
+export const ANNA_RUPTURE = new Loadout({
   id: 12131,
   resonator: ANNA_RESONATOR,
-  weapons: [ANNA_SIG, COSMIC_RIPPLES, NEW_STD_RECTIFIER, LETHEAN_ELEGY, WHISPERS_OF_SIRENS, STRINGMASTER, AUGMENT, RADIANT_DAWN],
+  weapons: [NIGHTMARES_DESIRE, COSMIC_RIPPLES, NEW_STD_RECTIFIER, WHISPERS_OF_SIRENS, STRINGMASTER, AUGMENT, RADIANT_DAWN],
   echoes: new Echoes({
-    sets: [new EchoLoadout(COLLAPSAR_BLADE_MAINSLOT, TRAILBLAZING_STAR_5PC)],
+  sets: [
+    new EchoLoadout(COLLAPSAR_BLADE_MAINSLOT, TRAILBLAZING_STAR_5PC),
+    // Reel's team Tune Break Boost only pays a Tune DMG dealer
+    new EchoLoadout(VOIDWING_MOTH_MAINSLOT, REEL_5PC).requires(AEMEATH_RESONATOR, LUUK_RESONATOR, QINGXIAO_RESONATOR),
+    new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
+    new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
+  ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Fusion3, Mainstat.ATK1),
     substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation),
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation, Substat.Skill),
   }),
+  rotation: ANNA_ROT_SUBDPS,
   sequences: AN_SEQUENCES,
-  rotation: AN_ROTATION,
+  mode: MODE_RUPTURE,
+});
+
+export const ANNA_CONCORD = new Loadout({
+  id: 12132,
+  resonator: ANNA_RESONATOR,
+  weapons: [NIGHTMARES_DESIRE, COSMIC_RIPPLES, NEW_STD_RECTIFIER, WHISPERS_OF_SIRENS, STRINGMASTER, AUGMENT, RADIANT_DAWN],
+  echoes: new Echoes({
+  sets: [
+    new EchoLoadout(POLEMOS_MAINSLOT, THORNS_OF_AMBITION_5PC),
+    // Reel's team Tune Break Boost only pays a Tune DMG dealer
+    new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
+    new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
+  ],
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Fusion3, Mainstat.ATK1),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation, Substat.Skill),
+  }),
+  rotation: ANNA_ROT_SUBDPS,
+  sequences: AN_SEQUENCES,
+  mode: MODE_CONCORD,
+});
+
+export const ANNA_RUPTURE_MDPS = new Loadout({
+  id: 12133,
+  resonator: ANNA_RESONATOR,
+  weapons: [NIGHTMARES_DESIRE, COSMIC_RIPPLES, WHISPERS_OF_SIRENS, STRINGMASTER, AUGMENT, RADIANT_DAWN],
+  echoes: new Echoes({
+  sets: [
+    new EchoLoadout(COLLAPSAR_BLADE_MAINSLOT, TRAILBLAZING_STAR_5PC),
+    
+  ],
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Fusion3, Mainstat.ATK1),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation, Substat.Skill),
+  }),
+  rotation: ANNA_ROT_MDPS,
+  sequences: AN_SEQUENCES,
+  mode: MODE_RUPTURE,
 });

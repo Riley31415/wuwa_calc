@@ -321,7 +321,7 @@ const ATTRIBUTE_SCOPES = [
 const CORE_TYPE_SCOPES = [Type.Basic, Type.Heavy, Type.Skill, Type.Liberation];
 const OTHER_SCOPES = [
   Type.Intro, Type.Outro, Type.Echo, Type.Status, Type.Break, Type.Rupture,
-  Type.Hack, Type.Utility,
+  Type.Concord, Type.Hack, Type.Utility,
   Subtype.Coordinated, Subtype.SpectroFrazzle, Subtype.AeroErosion, Subtype.FusionBurst,
   Subtype.GlacioChafe, Subtype.ElectroFlare,
 ];
@@ -412,14 +412,24 @@ function buffStats(run: TeamRun, keep: (root: Gear, e: StatEntry, slot: string) 
   // per buff, per stat, the entry that gave the most — Map order is first-seen, so the rows come
   // out in the order the fight put the buffs up
   const peak = new Map<Gear, Map<StatKey, StatEntry>>();
+  // one hit's worth of a buff's stat is every entry it wrote there summed: a buff paying the same stat
+  // in two parts (Pact of Neonlight Leap's flat ATK and its Tune Break Boost share) peaks as the whole
+  const hit = new Map<Gear, Map<StatKey, StatEntry>>();
   for (const section of run.rotationLines) {
     for (const line of section) {
       for (const snap of hitsOf(line)) {
+        hit.clear();
         for (const e of snap.entries) {
           if (!e.gear || e.value === 0 || !keep(rootOf(e.gear), e, snap.slot)) continue;
-          let byStat = peak.get(e.gear!);
-          if (!byStat) peak.set(e.gear!, byStat = new Map());
-          if (e.value > (byStat.get(e.stat)?.value ?? 0)) byStat.set(e.stat, e);
+          let byStat = hit.get(e.gear);
+          if (!byStat) hit.set(e.gear, byStat = new Map());
+          const had = byStat.get(e.stat);
+          byStat.set(e.stat, had ? { ...had, value: had.value + e.value } : e);
+        }
+        for (const [gear, stats] of hit) {
+          let byStat = peak.get(gear);
+          if (!byStat) peak.set(gear, byStat = new Map());
+          for (const [stat, e] of stats) if (e.value > (byStat.get(stat)?.value ?? 0)) byStat.set(stat, e);
         }
       }
     }

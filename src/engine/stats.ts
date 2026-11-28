@@ -132,6 +132,7 @@ export const enum Type {
   Status = 8 << 12,
   Break = 9 << 12,
   Rupture = 10 << 12,
+  Concord = 11 << 12,
   Hack = 12 << 12,
   Utility = 13 << 12,
 }
@@ -163,7 +164,7 @@ export const TAG_NAME: Record<Tag, string> = {
   [Attribute.Physical]: "Physical",
   [Type.Basic]: "Basic", [Type.Heavy]: "Heavy", [Type.Skill]: "Skill", [Type.Liberation]: "Liberation",
   [Type.Intro]: "Intro", [Type.Outro]: "Outro", [Type.Echo]: "Echo", [Type.Status]: "Status",
-  [Type.Break]: "Tune Break", [Type.Rupture]: "Tune Rupture",
+  [Type.Break]: "Tune Break", [Type.Rupture]: "Tune Rupture", [Type.Concord]: "Tune Concord",
   [Type.Hack]: "Tune Hack", [Type.Utility]: "Utility",
   [Subtype.Coordinated]: "Coordinated", [Subtype.SpectroFrazzle]: "Spectro Frazzle",
   [Subtype.AeroErosion]: "Aero Erosion", [Subtype.FusionBurst]: "Fusion Burst",
@@ -348,11 +349,13 @@ export const enum Scaling {
   Dot,
   Tune,
   Fixed,
+  /** Tune Concord: the Tune formula with the enemy's RES and DEF left out. */
+  Concord,
 }
 
 export const SCALING_NAME: Record<Scaling, string> = {
   [Scaling.Atk]: "ATK", [Scaling.Hp]: "HP", [Scaling.Def]: "DEF", [Scaling.Dot]: "DOT", [Scaling.Tune]: "TUNE",
-  [Scaling.Fixed]: "FIXED",
+  [Scaling.Fixed]: "FIXED", [Scaling.Concord]: "CONCORD",
 };
 
 /* ------------------------------------------------------------------- metadata */

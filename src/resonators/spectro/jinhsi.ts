@@ -467,7 +467,7 @@ const IncBA123 = new ActionGroup("Basic - Incarnation 123", [IncBA1, IncBA2, Inc
 const JX_ROTATION_FULL = new Rotation([
   START_LAST, BA1.instaCancel(), Liberation, Skill.instaSwap(),
 
-  Intro.doubleIntro(), Skill2, 
+  Intro.previsit(), Skill2, 
   IncBA12.cancel(), Skill3, IncBA34.instaCancel(),
   JUE, SUHSIN, Skill4_Unison, OutroUnison,
 
@@ -488,7 +488,7 @@ const JX_ROTATION_EVERY_OTHER = new Rotation([
   IncBA1, IncBA2.instaJump(), IncBA3.instaJump(), IncBA4.instaCancel(), 
   Skill4_Unison, OutroUnison,
 
-  Intro.doubleIntro(), Skill2.instaDodge(), 
+  Intro.previsit(), Skill2.instaDodge(), 
   IncBA12.cancel(), Skill3, IncBA34.instaCancel(),
   JUE, SUHSIN, Skill4_Unison, Liberation.everyOther(), OutroUnison,
 

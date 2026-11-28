@@ -592,8 +592,14 @@ export function optimizeTeam(teamKey: string, members: Member[], filters: Filter
         + `no weapon, echo and main stat on their list shows that much on the character screen`);
     }
     const asked = l.minEr ? ` (their kit asks for ${l.minEr}% at least)` : "";
-    throw new Error(`${members[i]!.name} on ${teamKey} (${built}) cannot fill their Energy bar${asked}: ${rolls} ER rolls wanted, `
-      + `${l.substat.tiers[l.substat.tiers.length - 1]!.rolls} is all a spread carries, and no ER 3-cost main stat is on their list`);
+    const why = `${members[i]!.name} on ${teamKey} (${built}) cannot fill their Energy bar${asked}: ${rolls} ER rolls wanted, `
+      + `${l.substat.tiers[l.substat.tiers.length - 1]!.rolls} is all a spread carries, and no ER 3-cost main stat is on their list`;
+    // a team only `orSupport()` adds (not shown by default) has the named support to stand in, so it is dropped, not fatal
+    if (teamAt(teamKey)?.shown === false) {
+      // silenced for now: console.warn(`${why}; the team is only orSupport()-added, so it is dropped`);
+      return null;
+    }
+    throw new Error(why);
   }
   return picks;
 }

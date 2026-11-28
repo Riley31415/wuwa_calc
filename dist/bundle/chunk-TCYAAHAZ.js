@@ -197,6 +197,10 @@ var TAG_NAME = {
     /* Type.Rupture */
   ]: "Tune Rupture",
   [
+    45056
+    /* Type.Concord */
+  ]: "Tune Concord",
+  [
     49152
     /* Type.Hack */
   ]: "Tune Hack",
@@ -380,7 +384,11 @@ var SCALING_NAME = {
   [
     5
     /* Scaling.Fixed */
-  ]: "FIXED"
+  ]: "FIXED",
+  [
+    6
+    /* Scaling.Concord */
+  ]: "CONCORD"
 };
 var PERCENT_STATS = /* @__PURE__ */ new Set([
   6,
@@ -767,8 +775,8 @@ function damageFactors(snapshot) {
     };
   }
   const notDot = scaling !== 3 ? 1 : 0;
-  const notTune = scaling !== 4 ? 1 : 0;
-  const finalStat2 = Math.floor(scaling === 0 ? snapshot.atk : scaling === 1 ? snapshot.hp : scaling === 2 ? snapshot.def : scaling === 3 ? LEVEL_90_DOT : scaling === 4 ? LEVEL_90_TUNE : NaN);
+  const notTune = scaling !== 4 && scaling !== 6 ? 1 : 0;
+  const finalStat2 = Math.floor(scaling === 0 ? snapshot.atk : scaling === 1 ? snapshot.hp : scaling === 2 ? snapshot.def : scaling === 3 ? LEVEL_90_DOT : notTune === 0 ? LEVEL_90_TUNE : NaN);
   const finalMv = mvPercent(snapshot) / (100 * MV_UNIT);
   const ampFactor = 1 + (notDot ? snapshot.amp : snapshot.subtypeAmp) / 100 * notTune;
   const bonusFactor = 1 + snapshot.dmgBonus / 100 * notDot * notTune;
@@ -776,8 +784,8 @@ function damageFactors(snapshot) {
     12
     /* Stat.TBB */
   ] / 100 * (1 - notTune);
-  const resFactor = resFactorOf(snapshot);
-  const defFactor = defFactorOf(snapshot);
+  const resFactor = scaling === 6 ? 1 : resFactorOf(snapshot);
+  const defFactor = scaling === 6 ? 1 : defFactorOf(snapshot);
   const dealtFactor = 1 + (notDot ? s(
     20
     /* Stat.TotalDmg */
@@ -835,8 +843,8 @@ function damageFactorsInto(out, at, scaling, stats, atk, hp2, def2, amp, subtype
   if (scaling === null || scaling === 5)
     return;
   const notDot = scaling !== 3 ? 1 : 0;
-  const notTune = scaling !== 4 ? 1 : 0;
-  out[at + F_STAT] = Math.floor(scaling === 0 ? atk : scaling === 1 ? hp2 : scaling === 2 ? def2 : scaling === 3 ? LEVEL_90_DOT : scaling === 4 ? LEVEL_90_TUNE : NaN);
+  const notTune = scaling !== 4 && scaling !== 6 ? 1 : 0;
+  out[at + F_STAT] = Math.floor(scaling === 0 ? atk : scaling === 1 ? hp2 : scaling === 2 ? def2 : scaling === 3 ? LEVEL_90_DOT : notTune === 0 ? LEVEL_90_TUNE : NaN);
   out[at + F_ADD_MV] = stats[
     16
     /* Stat.AddMv */
@@ -851,8 +859,8 @@ function damageFactorsInto(out, at, scaling, stats, atk, hp2, def2, amp, subtype
     12
     /* Stat.TBB */
   ] / 100 * (1 - notTune);
-  out[at + F_RES] = resFactorFrom(resOf(stats, notDot, enemyRes2) / 100);
-  out[at + F_DEF] = defFactorFrom((1 - shredOf(stats, notDot, enemyDef2)) * enemyDef2);
+  out[at + F_RES] = scaling === 6 ? 1 : resFactorFrom(resOf(stats, notDot, enemyRes2) / 100);
+  out[at + F_DEF] = scaling === 6 ? 1 : defFactorFrom((1 - shredOf(stats, notDot, enemyDef2)) * enemyDef2);
   out[at + F_DEALT] = 1 + (notDot ? stats[
     20
     /* Stat.TotalDmg */
@@ -2590,6 +2598,7 @@ var ALL_TYPES = [
   32768,
   36864,
   40960,
+  45056,
   49152,
   53248
 ];
@@ -4261,11 +4270,11 @@ var Action = class _Action extends Gear {
     return markIntro(this, "last");
   }
   /** ...opening the double-Intro pre-visit: a second Intro needed before the real one. */
-  doubleIntro() {
+  previsit() {
     return markIntro(this, "double");
   }
   /** ...opening the double-Intro pre-visit played on the resonator's first arrival instead. */
-  firstDoubleIntro() {
+  firstPrevisit() {
     return markIntro(this, "firstDouble");
   }
   /** This cast cancelled the moment it is pressed — its own effects (the hooks, the cast tags) with
@@ -4777,7 +4786,7 @@ function resolvedIntro() {
     throw new Error(`${currentMember().name}: ${intro.name} resolves to no Intro`);
   return out;
 }
-var INTRO_HELPER = { main: "", opener: ".firstIntro()", first: ".inFirstSlot()", last: ".inLastSlot()", double: ".doubleIntro()", firstDouble: ".firstDoubleIntro()" };
+var INTRO_HELPER = { main: "", opener: ".firstIntro()", first: ".inFirstSlot()", last: ".inLastSlot()", double: ".previsit()", firstDouble: ".firstPrevisit()" };
 var IntroEntry = class extends Action {
   kind;
   intros;
@@ -4990,7 +4999,10 @@ var Rotation = class _Rotation {
   /** The double-Intro pre-visits: each `exit` SWAP_EXIT for the swap-back form (its last cast's
    *  `.swap()`, running into the Intro) or its outro for the outro-back form, all alike. */
   doubles = [];
-  /** The pre-visits' first-arrival forms (`.firstDoubleIntro()`), played in place of one on this
+  /** The pre-visits' swap-in entries: a SWAPIN chain run into a `.previsit()` chain, played when the
+   *  pre-visit is reached on a swap rather than an outro. */
+  preOpeners = [];
+  /** The pre-visits' first-arrival forms (`.firstPrevisit()`), played in place of one on this
    *  resonator's first arrival. */
   firstDoubles = [];
   /** The first-arrival chains (`.firstIntro()`), played in place of an every-visit one on this
@@ -5086,9 +5098,11 @@ var Rotation = class _Rotation {
         entries.unshift(action);
       } else if (action === SWAPIN || action === SWAPIN_OPENER) {
         const kind = action === SWAPIN ? "noIntro" : "noIntroOpener";
-        if (now)
+        if (now && now.kind !== kind)
           throw new Error(`rotation: ${action.name} opens a chain while one is still open`);
-        begin(kind);
+        const b = begin(kind);
+        if (now)
+          now.into = b;
       } else if (entry) {
         const kind = entry.kind, pre2 = kind === "double" || kind === "firstDouble";
         if (now && (now.kind === "intro" || now.kind === "preVisit")) {
@@ -5138,7 +5152,7 @@ var Rotation = class _Rotation {
     if (!this.mains.length)
       throw new Error("rotation: every rotation needs an Intro chain closed by an outro");
     if (this.firstDoubles.length && !this.doubles.length)
-      throw new Error("rotation: a .firstDoubleIntro() pre-visit stands in for a .doubleIntro() one, and there is none");
+      throw new Error("rotation: a .firstPrevisit() pre-visit stands in for a .previsit() one, and there is none");
     const pre = [...this.doubles, ...this.firstDoubles];
     if (pre.some((c) => c.exit === SWAP_EXIT !== (pre[0].exit === SWAP_EXIT))) {
       throw new Error("rotation: every double-Intro pre-visit leaves the same way \u2014 all on a cast's .swap(), or all on an outro");
@@ -5160,20 +5174,29 @@ var Rotation = class _Rotation {
         }
       }
     }
+    const resolved = (b) => {
+      const into = b.into;
+      if (!into)
+        return { body: b.body, exit: b.exit };
+      if (into.kind === "noIntro" || into.kind === "noIntroOpener") {
+        const r = resolved(into);
+        return { body: [...b.body, ...r.body], exit: b.exit ?? r.exit };
+      }
+      return { body: [...b.body, ...tail(into, 0)], exit: b.exit ?? into.exit };
+    };
+    const target = (b) => !b.into ? null : b.into.kind === "noIntro" || b.into.kind === "noIntroOpener" ? target(b.into) : b.into;
     for (const b of built) {
       if (b.kind !== "noIntro" && b.kind !== "noIntroOpener")
         continue;
-      const into = b.into;
-      if (into?.kind === "preVisit" && (!into.exit || into.exit === SWAP_EXIT)) {
-        throw new Error("rotation: a SWAPIN chain shared with a double-Intro pre-visit needs that pre-visit closed by an outro, not run into the Intro");
-      }
-      const body = into ? [...b.body, ...tail(into, 0)] : b.body;
+      const into = target(b);
+      const pre2 = into?.kind === "preVisit" && (!into.exit || into.exit === SWAP_EXIT);
+      const { body, exit } = resolved(b);
       if (!body.length)
         throw new Error("rotation: a SWAPIN chain with no press to open on");
-      const chain = { entry: SWAPIN, swapIn: pressOf(body[0]), body, exit: b.exit ?? into.exit };
-      const list = b.kind === "noIntro" ? this.openers : this.firstOpeners;
+      const chain = { entry: SWAPIN, swapIn: pressOf(body[0]), body, exit, ...pre2 ? { pre: true } : {} };
+      const list = pre2 ? this.preOpeners : b.kind === "noIntro" ? this.openers : this.firstOpeners;
       if (list.some((c) => c.swapIn === chain.swapIn))
-        throw new Error(`rotation: two ${b.kind === "noIntro" ? "SWAPIN" : "SWAPIN_OPENER"} chains both open on ${chain.swapIn.name}`);
+        throw new Error(`rotation: two ${pre2 ? "pre-visit SWAPIN" : b.kind === "noIntro" ? "SWAPIN" : "SWAPIN_OPENER"} chains both open on ${chain.swapIn.name}`);
       list.push(chain);
     }
   }
@@ -5284,8 +5307,20 @@ function staysOnField(a) {
 }
 function teamPlayable(rotations, names) {
   const openerChain = (i) => rotations[i].openers[0] ?? rotations[i].firstOpeners[0] ?? null;
-  if (!openerChain(0))
+  const leaderPre = rotations[0].doubles.length > 0;
+  if (!openerChain(0) && !(leaderPre && rotations[0].preOpeners.length))
     return `${names[0]} leads the team but declares no SWAPIN chain`;
+  if (leaderPre) {
+    for (let i = 0; i < rotations.length; i++) {
+      const r = rotations[i], nxt = (i + 1) % rotations.length;
+      const leaves = [...r.mains, ...r.doubles, ...r.firstDoubles, ...r.preOpeners, ...r.openers];
+      const into = rotations[nxt];
+      if (leaves.some((c) => c.exit === SWAP_EXIT) && !openerChain(nxt) && !into.preOpeners.length) {
+        return `${names[nxt]} follows ${names[i]}'s swap-out but declares no SWAPIN chain`;
+      }
+    }
+    return null;
+  }
   for (let i = 0; i < rotations.length; i++) {
     const r = rotations[i], nxt = (i + 1) % rotations.length;
     const at = slotPosition(rotations, i);
@@ -5301,10 +5336,6 @@ function teamPlayable(rotations, names) {
       return `${names[prev]} plays during ${names[i]}'s double Intro but declares no SWAPIN chain`;
     if (d.exit === SWAP_EXIT && rotations[0].doubles.length)
       return `${names[i]}: a swap-form double Intro can't play in a team whose leader has a double Intro`;
-    const third = rotations[2]?.doubles[0];
-    if (d.exit !== SWAP_EXIT && i === 1 && !rotations[0].doubles.length && !(third && third.exit !== SWAP_EXIT)) {
-      return `${names[i]}'s double Intro has nobody to hand back to: ${names[0]} has already played, and ${names[2]} declares no double Intro to pair with`;
-    }
   }
   return null;
 }
@@ -5389,6 +5420,15 @@ function playRotations(state, rotations, count) {
       return only[0];
     const listed = [...new Set(lists.flat().flatMap((c) => c.intros.map((a) => a.name)))];
     throw new Error(`${state.slots[i].name} arrives on ${intro.name}, but their rotation has no chain opening on it here (only ${listed.join(", ")}) \u2014 list it`);
+  };
+  const preOpenerChain = (i) => {
+    const list = rotations[i].preOpeners;
+    if (!list.length)
+      throw new Error(`${state.slots[i].name} is swapped into for a pre-visit but declares no SWAPIN chain running into it`);
+    const want = arrivingSwapIn(i);
+    return list.find((c) => c.swapIn === want) ?? (list.length === 1 ? list[0] : (() => {
+      throw new Error(`${state.slots[i].name} swaps in on ${want?.name ?? "nothing"} for a pre-visit, but no pre-visit SWAPIN chain opens on it`);
+    })());
   };
   const doubleChain = (i) => {
     const r = rotations[i];
@@ -5523,16 +5563,17 @@ function playRotations(state, rotations, count) {
     }
     if (!state.slots[i].resonator)
       throw new Error(`${state.slots[i].name} outros but has no Resonator equipped`);
-    state.outroDir = chain.entry === DOUBLE_ENTRY ? -1 : 1;
+    const preVisit = chain.entry === DOUBLE_ENTRY || !!chain.pre;
+    state.outroDir = preVisit ? -1 : 1;
     visited.add(i);
     const casts = chain.body;
-    if (chain.entry !== DOUBLE_ENTRY) {
+    if (!preVisit) {
       if (!mained.size)
         cycleStart = i;
       mained.add(i);
     }
     swapped2 = chain.exit === SWAP_EXIT;
-    const closes = i === closer && chain.entry !== DOUBLE_ENTRY && !awaiting;
+    const closes = i === closer && !preVisit && !awaiting;
     const final = closes && section + 1 >= count;
     const exit = swapped2 ? [] : [chain.exit];
     const list = keepOnForEcho(state.slots[i].mainslot, chain.entry === INTRO_ENTRY || chain.entry === DOUBLE_ENTRY ? [chain.cast, ...casts, ...exit] : [...casts, ...exit]);
@@ -5558,7 +5599,10 @@ function playRotations(state, rotations, count) {
         snaps.push(...run(state, [short.cd.wait(short.frames, short.press)]));
     }
     if (swapped2) {
-      const to = (i + 1) % rotations.length;
+      let to = (i + 1) % rotations.length;
+      for (let k = 0; k < rotations.length && mained.has(to) && !(to === cycleStart && mained.size >= rotations.length) && to !== i; k++) {
+        to = (to + 1) % rotations.length;
+      }
       const seen = state.successor ? state.successorOf(chain) : null;
       const from = Math.max(state.real, state.playsTo);
       const short = !resolvedSwap && (!state.successor || seen?.slot === to) && state.handoffWaits ? state.slots[to].handoffShortfall(chain, state.gameOf(from), planned(to, true, seen?.visit ?? null)) : null;
@@ -5590,7 +5634,7 @@ function playRotations(state, rotations, count) {
       return;
     }
     place(snaps);
-    if (i === closer && chain.entry !== DOUBLE_ENTRY) {
+    if (i === closer && !preVisit) {
       if (section + 1 >= count && !final && !swapped2) {
         const name2 = state.slots[i].name;
         for (let k = snaps.length - 1; k >= 0 && !fightEnd; k--)
@@ -5648,7 +5692,7 @@ function playRotations(state, rotations, count) {
   }
   state.inStart = false;
   state.toOpener = false;
-  const opener = openerChain(0);
+  const opener = rotations[0].doubles.length && rotations[0].preOpeners.length ? preOpenerChain(0) : openerChain(0);
   runChain(0, opener);
   let handedBack = null;
   const visit = (i) => {
@@ -5665,7 +5709,8 @@ function playRotations(state, rotations, count) {
     let giver = from ?? (i + rotations.length - 1) % rotations.length;
     const preVisitDue = (at) => !mained.has(at) && !doubled2.has(at) && !!rotations[at].doubles.length && rotations[at].doubles[0].exit !== SWAP_EXIT;
     const paired = !!mained.size && preVisitDue(i) && preVisitDue(nxt);
-    const d = mained.size && !mained.has(nxt) && !paired ? doubleChain(nxt) : void 0;
+    const ahead = !mained.has(nxt) && !paired ? doubleChain(nxt) : void 0;
+    const d = ahead && (mained.size || ahead.exit === SWAP_EXIT) ? ahead : void 0;
     if (d && !doubled2.has(nxt)) {
       doubled2.add(nxt);
       if (d.exit !== SWAP_EXIT) {
@@ -5684,13 +5729,25 @@ function playRotations(state, rotations, count) {
         return;
       }
     }
+    const ownSwap = doubleChain(i);
+    if (ownSwap && ownSwap.exit === SWAP_EXIT && !doubled2.has(i) && !mained.has(i)) {
+      doubled2.add(i);
+      state.outroDir = -1;
+      const body = keepOnForEcho(state.slots[i].mainslot, [ownSwap.cast, ...ownSwap.body]);
+      checkSwapOuts(state.slots[i].name, body);
+      place(run(state, [...body, SWAP]));
+      state.outroDir = 1;
+      state.slots[giver].swappedInto(Math.max(state.real, state.playsTo));
+      state.active = giver;
+      runChain(giver, openerChain(giver));
+    }
     const own = mained.size ? doubleChain(i) : void 0;
     let waited = false;
     if (own && own.exit !== SWAP_EXIT && !doubled2.has(i)) {
       doubled2.add(i);
       runChain(i, own);
       handedBack = i;
-      state.active = paired ? nxt : giver;
+      state.active = paired || mained.has(giver) && giver !== nxt ? nxt : giver;
       mained.delete(i);
       awaiting++;
       waited = true;
@@ -5721,8 +5778,9 @@ function playRotations(state, rotations, count) {
     while (going()) {
       if (++trips > 1e3)
         throw new Error("rotation scheduler never closed its sections");
-      for (let i = first ? 1 : 0; i < rotations.length && going(); i++)
-        runChain(i, doubleChain(i) ?? arrival(i));
+      for (let i = first ? 1 : 0; i < rotations.length && going(); i++) {
+        runChain(i, !rotations[i].doubles.length ? arrival(i) : swapped2 ? (swapped2 = false, preOpenerChain(i)) : doubleChain(i));
+      }
       first = false;
       for (let i = 0; i < rotations.length && going(); i++) {
         if (rotations[i].doubles.length)
@@ -7812,7 +7870,8 @@ var DAMAGE_READS = (() => {
     reads2(...atk, ...hp2),
     reads2(...atk, ...hp2, ...def2),
     reads2(...atk, ...hp2, ...def2),
-    Array.from(ZERO_STATS, () => false)
+    Array.from(ZERO_STATS, () => false),
+    reads2(...atk, ...hp2, ...def2)
   ];
 })();
 var patchAt = [];
@@ -8314,7 +8373,7 @@ function breakReady(behind, dodged = false) {
     return false;
   if (stacksOfEnemy(TUNE_SHIFTABLE) && !anyShifting())
     return false;
-  if (stacksOfEnemy(TUNE_RUPTURE_INTERFERED) > 0 || stacksOfEnemy(TUNE_HACK_INTERFERED) > 0)
+  if (stacksOfEnemy(TUNE_RUPTURE_INTERFERED) > 0 || stacksOfEnemy(TUNE_HACK_INTERFERED) > 0 || stacksOfEnemy(TUNE_CONCORD_INTERFERED) > 0)
     return false;
   if (isCast(
     behind,
@@ -8544,14 +8603,23 @@ var tuneStrainPayout = () => {
   ) * stacks);
 };
 var TUNE_HACK_INTERFERED = interferedWindow({ name: "Tune Hack - Interfered" });
-function shifting(name, interfered) {
+var TUNE_CONCORD_INTERFERED = interferedWindow({ name: "Tune Concord - Interfered", maxStacks: 5 });
+var TUNE_CONCORD_WINDOWS = [];
+function concordResponseField(name) {
+  const field = new ActionField(name);
+  TUNE_CONCORD_WINDOWS.push(new Debuff({ field }));
+  return field;
+}
+function shifting(name, interfered, stacks = 1, windows = []) {
   const self2 = new Debuff({
     name,
     updateDebuffs: () => {
       if (!runningAction(TUNE_BREAK))
         return;
       revokeEnemy(self2);
-      applyEnemy(interfered, 1);
+      applyEnemy(interfered, stacks);
+      for (const w of windows)
+        applyEnemy(w, 1);
     }
   });
   return self2;
@@ -8559,7 +8627,8 @@ function shifting(name, interfered) {
 var TUNE_RUPTURE_SHIFTING = shifting("Tune Rupture - Shifting", TUNE_RUPTURE_INTERFERED);
 var TUNE_STRAIN_SHIFTING = shifting("Tune Strain - Shifting", TUNE_STRAIN_INTERFERED);
 var TUNE_HACK_SHIFTING = shifting("Tune Hack - Shifting", TUNE_HACK_INTERFERED);
-var SHIFTINGS = [TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING, TUNE_HACK_SHIFTING];
+var TUNE_CONCORD_SHIFTING = shifting("Tune Concord - Shifting", TUNE_CONCORD_INTERFERED, 5, TUNE_CONCORD_WINDOWS);
+var SHIFTINGS = [TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING, TUNE_HACK_SHIFTING, TUNE_CONCORD_SHIFTING];
 function applyShifting(shifting2) {
   for (const other of SHIFTINGS)
     if (other !== shifting2)
@@ -8569,6 +8638,7 @@ function applyShifting(shifting2) {
 var applyRupture = () => applyShifting(TUNE_RUPTURE_SHIFTING);
 var applyStrain = () => applyShifting(TUNE_STRAIN_SHIFTING);
 var applyHack = () => applyShifting(TUNE_HACK_SHIFTING);
+var applyConcord = () => applyShifting(TUNE_CONCORD_SHIFTING);
 var tuneRuptureResponse = (action) => {
   if (runningAction(TUNE_BREAK) && applied2(TUNE_RUPTURE_INTERFERED))
     queue(action);
@@ -8577,6 +8647,20 @@ var tuneHackResponse = (action) => {
   if (runningAction(TUNE_BREAK) && applied2(TUNE_HACK_INTERFERED))
     queue(action);
 };
+var TUNE_CONCORD_RESPONDER = new Buff({});
+var concordLockout = () => new Debuff({ duration: 60 });
+function tuneConcordResponse(response, lockout) {
+  if (!stacksOfEnemy(TUNE_CONCORD_INTERFERED) || stacksOfEnemy(lockout) || currentHit().mv <= 0)
+    return;
+  if (!currentTeam().slot.isHeld(TUNE_CONCORD_RESPONDER) || isType(
+    45056
+    /* Type.Concord */
+  ) || runningAction(TUNE_BREAK))
+    return;
+  applyEnemy(lockout, 1);
+  consume(TUNE_CONCORD_INTERFERED, 1);
+  queue(response);
+}
 
 // dist/src/solve/teamrun.js
 var hitsOf = (line) => line.members?.length ? line.members : [line.snap];
@@ -8685,7 +8769,7 @@ function collapseFields(sections) {
   });
   if (!fields.size)
     return sections;
-  const keyOf = /* @__PURE__ */ new Map();
+  const keyOf2 = /* @__PURE__ */ new Map();
   const after = /* @__PURE__ */ new Map(), before = /* @__PURE__ */ new Map();
   const file = (map, at, summary) => {
     const list = map.get(at);
@@ -8713,7 +8797,7 @@ function collapseFields(sections) {
     for (const [open, hits] of groups) {
       const key = `f${nextFieldKey++}`;
       for (const i2 of hits)
-        keyOf.set(i2, key);
+        keyOf2.set(i2, key);
       const parts = hits.flatMap((i2) => {
         const l = lines[i2];
         return l.members?.length ? l.parts : [{ snap: l.snap, dmg: { avg: l.avg } }];
@@ -8745,7 +8829,7 @@ function collapseFields(sections) {
     for (const l of section) {
       for (const summary of before.get(i) ?? [])
         out[sec].push(summary);
-      const key = keyOf.get(i);
+      const key = keyOf2.get(i);
       out[sec].push(key === void 0 ? l : { ...l, fieldKey: key });
       for (const summary of after.get(i) ?? [])
         out[sec].push(summary);
@@ -9304,6 +9388,14 @@ function gainShield() {
   setStacksSelf(SHIELD_READY, now + 30);
 }
 var HEALS = new Buff({ name: "Healed", maxStacks: 9999 });
+var HP_LOSS = new Buff({ name: "Lost HP", maxStacks: 9999 });
+var HP_LOSS_MOMENT = new Action("Lose HP");
+function loseHp() {
+  withMoment(HP_LOSS_MOMENT, () => {
+    applyCurrent(HP_LOSS, 1);
+    fireHeldGrants();
+  });
+}
 var HEAL_MOMENT = new Action("Heal");
 function heal() {
   withMoment(HEAL_MOMENT, () => {
@@ -13356,6 +13448,38 @@ var LULLABY = refinements((r, rank) => {
         /* BuffTarget.Team */
       }
     ]
+  });
+});
+var MEOW = refinements((r, rank) => {
+  const TEAM = new Buff({
+    name: `Meow: Final Blaze${rank} (team)`,
+    duration: 60 * 30,
+    stats: [[6, [20, 25, 30, 35, 40][r]]]
+  });
+  const FINAL_BLAZE = new Buff({
+    name: `Meow: Final Blaze${rank}`,
+    maxStacks: 3,
+    duration: 60 * 10,
+    afterHit: () => {
+      if (stacksOf(FINAL_BLAZE) < 3)
+        return;
+      revokeCurrent(FINAL_BLAZE);
+      applyTeam(TEAM, 1);
+    }
+  });
+  return new Weapon({
+    id: 21030086,
+    weaponType: 2,
+    name: `Meow${rank}`,
+    stats: [[0, 412.5], [11, 77.04], [7, [12, 15, 18, 21, 24][r]]],
+    updateBuffs: () => {
+      if (casting(
+        4
+        /* Cast.Liberation */
+      ))
+        addGain({ concerto: [800, 1e3, 1200, 1400, 1600][r] });
+    },
+    grants: [{ on: onApplied(HP_LOSS), buff: FINAL_BLAZE }]
   });
 });
 
@@ -18341,6 +18465,91 @@ var SIGILLUM = new SummonEcho("Echo - Sigillum", {
   type: 28672,
   bullets: [{ hitFrame: 25, commitFrame: 0, mv: 6840, energy: 23 }, { hitFrame: 55, commitFrame: 0, mv: 20520, energy: 213 }]
 });
+var POLEMOS_MAINSLOT = new Mainslot({
+  id: 6000244,
+  name: "Polemos",
+  cost: 4
+});
+var POLEMOS = new SummonEcho("Echo - Polemos", {
+  mainslot: POLEMOS_MAINSLOT,
+  cooldown: 60 * 20,
+  element: 192,
+  scaling: 0,
+  type: 28672,
+  bullets: [
+    { hitFrame: 60, commitFrame: 0, mv: 4104, energy: 57 },
+    ...Array.from({ length: 6 }, () => ({ hitFrame: 60, commitFrame: 0, mv: 1094, energy: 15 })),
+    { hitFrame: 60, commitFrame: 0, mv: 17784, energy: 247 }
+  ],
+  updateBuffs: () => queueOutro(POLEMOS_HANDOFF)
+});
+var POLEMOS_HANDOFF = handoff("Polemos: Outro", () => addStat(6, 10));
+var THORNS_OF_AMBITION_2PC = new Sonata2pc({ id: 39, name: "Thorns of Ambition 2pc", echoes: () => [POLEMOS_MAINSLOT], stats: [[
+  18,
+  10,
+  192
+  /* Attribute.Fusion */
+]] });
+var THORNS_TRUCE = new Buff({ name: "Thorns of Ambition: Truce", duration: 60 * 10 });
+var THORNS_GREED = new Buff({ name: "Thorns of Ambition: Greed", duration: 60 * 10 });
+var THORNS_OF_AMBITION_5PC = new Sonata({
+  id: 39,
+  name: "Thorns of Ambition 5pc",
+  sonata2pc: THORNS_OF_AMBITION_2PC,
+  grants: [{ on: onApplied(HEALS), buff: THORNS_TRUCE }, { on: onInflict(TUNE_CONCORD_SHIFTING), buff: THORNS_GREED }],
+  updateBuffs: () => {
+    if (!casting(
+      6
+      /* Cast.Outro */
+    ) || !isHeld(THORNS_TRUCE) || !isHeld(THORNS_GREED))
+      return;
+    revokeCurrent(THORNS_TRUCE);
+    revokeCurrent(THORNS_GREED);
+    queueOutro(THORNS_OF_AMBITION_HANDOFF);
+  }
+});
+var THORNS_OF_AMBITION_HANDOFF = new Buff({
+  name: "Thorns of Ambition 5pc (outro)",
+  lostOnSwap: true,
+  duration: 60 * 15,
+  stats: [[6, 40]]
+});
+var VOW_FOR_TOMORROW_ECHO_MAINSLOT = new Mainslot({
+  id: 6000245,
+  name: "Vow for Tomorrow Echo",
+  cost: 4,
+  stats: [[11, 10]]
+});
+var VOW_FOR_TOMORROW_ECHO = new SummonEcho("Echo - Vow for Tomorrow Echo", {
+  mainslot: VOW_FOR_TOMORROW_ECHO_MAINSLOT,
+  cooldown: 60 * 20,
+  element: 320,
+  scaling: 1,
+  type: 28672,
+  bullets: [
+    { hitFrame: 60, commitFrame: 0, mv: 940, energy: 209 },
+    ...Array.from({ length: 6 }, () => ({ hitFrame: 60, commitFrame: 0, mv: 128, energy: 28 }))
+  ]
+});
+var VOW_FOR_TOMORROW_2PC = new Sonata2pc({ id: 40, name: "Vow for Tomorrow 2pc", echoes: () => [VOW_FOR_TOMORROW_ECHO_MAINSLOT], stats: [[25, 10]] });
+var VOW_DUSK = new Buff({ name: "Vow for Tomorrow: Dusk", duration: 60 * 3 });
+var VOW_DAWN = new Buff({ name: "Vow for Tomorrow: Dawn", duration: 60 * 3 });
+var VOW_FOR_TOMORROW_TEAM = new Buff({ name: "Vow for Tomorrow 5pc", duration: 60 * 30, stats: [[18, 25]] });
+function vowDawnAndDusk() {
+  if (!isHeld(VOW_DUSK) || !isHeld(VOW_DAWN))
+    return;
+  revokeCurrent(VOW_DUSK);
+  revokeCurrent(VOW_DAWN);
+  applyTeam(VOW_FOR_TOMORROW_TEAM, 1);
+}
+var VOW_FOR_TOMORROW_5PC = new Sonata({
+  id: 40,
+  name: "Vow for Tomorrow 5pc",
+  sonata2pc: VOW_FOR_TOMORROW_2PC,
+  grants: [{ on: onApplied(HEALS), buff: VOW_DUSK }, { on: onApplied(HP_LOSS), buff: VOW_DAWN }],
+  afterHit: vowDawnAndDusk,
+  afterAction: vowDawnAndDusk
+});
 
 // dist/src/resonators/aero/sigrika.js
 function sigrikaAction(id, def2) {
@@ -18827,7 +19036,7 @@ var SR_ROTATION = new Rotation([
   FSkill,
   Skill9,
   BA343,
-  EBASIC,
+  EBASIC.cancel(),
   Outro10
 ]);
 var SR_ROTATION_DOUBLE = new Rotation([
@@ -19658,7 +19867,7 @@ var JX_ROTATION_FULL = new Rotation([
   BA112.instaCancel(),
   Liberation11,
   Skill11.instaSwap(),
-  Intro12.doubleIntro(),
+  Intro12.previsit(),
   Skill22,
   IncBA12.cancel(),
   Skill32,
@@ -19693,7 +19902,7 @@ var JX_ROTATION_EVERY_OTHER = new Rotation([
   IncBA4.instaCancel(),
   Skill4_Unison,
   OutroUnison,
-  Intro12.doubleIntro(),
+  Intro12.previsit(),
   Skill22.instaDodge(),
   IncBA12.cancel(),
   Skill32,
@@ -20347,10 +20556,10 @@ var SM_ROTATION = new Rotation([
   BA113.dodgeCancel(),
   BA113.cancel(),
   SealedDelusion,
-  IntroFlashRift.doubleIntro(),
-  IntroSealedDelusion.doubleIntro(),
-  IntroThunderRending.doubleIntro(),
-  IntroWhirlingThunder.doubleIntro(),
+  IntroFlashRift.previsit(),
+  IntroSealedDelusion.previsit(),
+  IntroThunderRending.previsit(),
+  IntroWhirlingThunder.previsit(),
   Liberation12,
   OutroUnison2,
   IntroFlashRift,
@@ -20402,10 +20611,10 @@ var SM_ROTATION_MDPS_SIMPLE = new Rotation([
   Outro13
 ]);
 var SM_ROTATION_MDPS_DOUBLE = new Rotation([
-  IntroFlashRift.doubleIntro(),
-  IntroSealedDelusion.doubleIntro(),
-  IntroThunderRending.doubleIntro(),
-  IntroWhirlingThunder.doubleIntro(),
+  IntroFlashRift.previsit(),
+  IntroSealedDelusion.previsit(),
+  IntroThunderRending.previsit(),
+  IntroWhirlingThunder.previsit(),
   UBA1.instaSwap(),
   IntroFlashRift,
   IntroSealedDelusion,
@@ -20902,19 +21111,19 @@ var BLOOMING_JADEHAVEN = refinements((r, rank) => {
     ]
   });
 });
-var ANNA_SIG = refinements((r, rank) => {
-  const LOCKED_THUNDER = new Buff({
-    name: `Anna Sig: Locked Thunder, Trapped Rain${rank}`,
-    duration: 60 * 30,
+var NIGHTMARES_DESIRE = refinements((r, rank) => {
+  const BASIC = new Buff({
+    name: `Nightmare's Desire: Basic${rank}`,
+    duration: 60 * 8,
     stats: [[
       18,
-      [30, 37.5, 45, 52.5, 60][r],
-      192
-      /* Attribute.Fusion */
+      [12, 15, 18, 21, 24][r],
+      4096
+      /* Type.Basic */
     ]]
   });
-  const BINDING_MIND = new Buff({
-    name: `Anna Sig: Binding Mind${rank}`,
+  const FUSION = new Buff({
+    name: `Nightmare's Desire: Fusion${rank}`,
     duration: 60 * 30,
     stats: [[
       18,
@@ -20923,36 +21132,29 @@ var ANNA_SIG = refinements((r, rank) => {
       /* Attribute.Fusion */
     ]]
   });
-  const YEARNING_MIND = new Buff({
-    name: `Anna Sig: Yearning Mind${rank}`,
-    lostOnSwap: true,
-    duration: 60 * 14,
-    stats: [[
-      18,
-      [40, 50, 60, 70, 80][r],
-      192
-      /* Attribute.Fusion */
-    ]]
+  const TEAM = new Buff({
+    name: `Nightmare's Desire: Team${rank}`,
+    duration: 60 * 30,
+    stats: [[18, [24, 30, 36, 42, 48][r]]]
   });
   return new Weapon({
     id: 21050126,
     weaponType: 4,
-    name: `Anna Sig${rank}`,
+    name: `Nightmare's Desire${rank}`,
     stats: [[0, 587.5], [9, 24.3], [6, [12, 15, 18, 21, 24][r]]],
-    updateBuffs: () => {
-      if (casting(
-        4
-        /* Cast.Liberation */
-      )) {
-        applyCurrent(LOCKED_THUNDER, 1);
-        applyTeam(BINDING_MIND, 1);
-        revokeCurrent(YEARNING_MIND);
+    grants: [
+      { on: onCast(
+        3
+        /* Cast.Skill */
+      ), buff: BASIC },
+      { on: onInflict(TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING), buff: FUSION },
+      {
+        on: onInflict(TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING),
+        buff: TEAM,
+        to: 1
+        /* BuffTarget.Team */
       }
-      if (consumedConcerto()) {
-        applyCurrent(YEARNING_MIND, 1);
-        revokeTeam(BINDING_MIND);
-      }
-    }
+    ]
   });
 });
 
@@ -22050,8 +22252,8 @@ var HS_ROTATION_FLARE_S2 = new Rotation([
   Outro14
 ]);
 var HS_ROTATION_UNISON = new Rotation([
-  UIntro.doubleIntro(),
-  ManifoldAnswering.doubleIntro(),
+  UIntro.previsit(),
+  ManifoldAnswering.previsit(),
   BA344.holdCancel(),
   RealmProtector,
   Lib12,
@@ -22068,15 +22270,15 @@ var HS_ROTATION_UNISON = new Rotation([
   Outro14
 ]);
 var HS_ROTATION_UNISON_S2 = new Rotation([
-  UIntro.firstDoubleIntro(),
-  ManifoldAnswering.firstDoubleIntro(),
+  UIntro.firstPrevisit(),
+  ManifoldAnswering.firstPrevisit(),
   RealmProtector,
   Lib12,
   IBA1.instaCancel(),
   ISkill.instaSwap(),
   OutroUnison3,
-  UIntro.doubleIntro(),
-  ManifoldAnswering.doubleIntro(),
+  UIntro.previsit(),
+  ManifoldAnswering.previsit(),
   BA344.holdCancel(),
   RealmProtector,
   Lib12,
@@ -25925,748 +26127,6 @@ var AEMEATH_BURST = new Loadout({
   mode: MODE_BURST
 });
 
-// dist/src/resonators/fusion/brant.js
-function brantAction(id, def2) {
-  return new Action(id, { element: 192, scaling: 0, ...def2 });
-}
-var Intro21 = brantAction("Intro - Applaud for Me!", {
-  endPosition: 1,
-  updateBuffs: () => saveChain(MA110),
-  qteFrames: 40,
-  animFrames: 108,
-  noSwapFrames: 107,
-  castPriority: 11,
-  motionStop: [0, 71],
-  node: 4,
-  cast: 5,
-  type: 20480,
-  bullets: [
-    { hitFrame: 77, mv: 20279, offtune: 9600, forte1: 2e3, updateDebuffs: () => applyCurrent(HEALS, 1) },
-    { hitFrame: 89, mv: 5070, offtune: 2400, forte1: 500 }
-  ],
-  castConcerto: 1e3
-});
-var Outro23 = brantAction("Outro - The Course is Set!", { cast: 6, minConcerto: 1e4, castConcerto: -1e4, updateBuffs: () => queueQTE(BRANT_OUTRO) });
-var Skill19 = brantAction("Skill - Anchors Aweigh!", { castPosition: 0, endPosition: 1, animFrames: 40, castPriority: 4, cooldown: 60 * 4, node: 1, cast: 3, type: 12288, bullets: [
-  { hitFrame: 9, mv: 20035, energy: 431, offtune: 6096, forte1: 473 },
-  { hitFrame: 23, mv: 13357, energy: 287, offtune: 4064, forte1: 315 }
-], castConcerto: 1e3 });
-var Liberation16 = brantAction("Liberation - To the Horizon", {
-  animFrames: 236,
-  timestop: [0, 236],
-  motionStop: [0, 144],
-  castPriority: 10,
-  cooldown: 60 * 24,
-  endPosition: 1,
-  node: 3,
-  cast: 4,
-  type: 16384,
-  bullets: [
-    { hitFrame: 120, commitFrame: 0, mv: 8506, offtune: 6e3 },
-    { hitFrame: 125, commitFrame: 0, mv: 8506, offtune: 6e3 },
-    { hitFrame: 130, commitFrame: 0, mv: 8506, offtune: 6e3 },
-    { hitFrame: 135, commitFrame: 0, mv: 8506, offtune: 6e3 },
-    { hitFrame: 146, commitFrame: 0, mv: 34021, offtune: 24e3 }
-  ],
-  castConcerto: 2e3,
-  castEnergy: -17500,
-  // Aflame opens as the Liberation ends, swapping his conversion up to its "My" Moment rate
-  afterAction: () => {
-    applyCurrent(AFLAME, 1);
-    revokeCurrent(THEATRICAL_MOMENT);
-    applyCurrent(MY_MOMENT, 1);
-  }
-});
-var FSkill5 = brantAction("Forte Skill - Returned from Ashes", {
-  minForte1: 1e4,
-  animFrames: 138,
-  animPriority: { 141: 2 },
-  castPriority: 6,
-  endPosition: 0,
-  node: 2,
-  cast: 3,
-  type: 4096,
-  bullets: [
-    {
-      hitFrame: 15,
-      mv: 4722,
-      energy: 75,
-      concerto: 75,
-      offtune: 1580,
-      updateDebuffs: () => {
-        gainShield();
-        if (isHeld(BR_S4))
-          applyCurrent(HEALS, 1);
-      }
-    },
-    { hitFrame: 29, mv: 4722, energy: 75, concerto: 75, offtune: 1580 },
-    { hitFrame: 49, mv: 9444, energy: 150, concerto: 150, offtune: 3160 },
-    { hitFrame: 107, mv: 18887, energy: 300, concerto: 300, offtune: 6320 },
-    { hitFrame: 110, commitFrame: 107, mv: 18887, energy: 300, concerto: 300, offtune: 6320 },
-    { hitFrame: 115, mv: 132209, energy: 2100, concerto: 2100, offtune: 44240 }
-  ],
-  castConcerto: 2e3,
-  castForte1: -1e4,
-  // S6's secondary blast, 158f from the cast and committed there
-  updateBuffs: () => {
-    if (isHeld(BR_S6))
-      queue(AshesBlast, 158);
-  },
-  // its own end, not Aflame's: behind a swap it can run out after Aflame's 12s already has
-  afterAction: () => {
-    revokeCurrent(AFLAME);
-    revokeCurrent(MY_MOMENT);
-    applyCurrent(THEATRICAL_MOMENT, 1);
-  }
-});
-var BA121 = brantAction("Basic - Captain's Rhapsody 1", { notAfter: () => [BA121, BA221, BA322, MA42], animFrames: 19, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 12, mv: 5053, energy: 75, concerto: 150, offtune: 2392, forte1: 130 }] });
-var BA221 = brantAction("Basic - Captain's Rhapsody 2", { after: [BA121], animFrames: 37, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 9, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: 131 },
-  { hitFrame: 24, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: 131 }
-] });
-var BA322 = brantAction("Basic - Captain's Rhapsody 3", { after: [BA221], animFrames: 55, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 13, mv: 2206, energy: 33, concerto: 66, offtune: 1044, forte1: 57 },
-  { hitFrame: 19, commitFrame: 13, mv: 2206, energy: 33, concerto: 66, offtune: 1044, forte1: 57 },
-  { hitFrame: 25, commitFrame: 13, mv: 2206, energy: 33, concerto: 66, offtune: 1044, forte1: 57 },
-  { hitFrame: 38, mv: 3308, energy: 49, concerto: 98, offtune: 1566, forte1: 85 },
-  { hitFrame: 46, mv: 3308, energy: 49, concerto: 98, offtune: 1566, forte1: 85 }
-] });
-var BA418 = brantAction("Basic - Captain's Rhapsody 4", { after: [BA322], animFrames: 70, animPriority: { 92: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 34, mv: 2802, energy: 42, concerto: 83, offtune: 1326, forte1: 72 },
-  { hitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 },
-  { hitFrame: 55, commitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 },
-  { hitFrame: 59, commitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 },
-  { hitFrame: 62, commitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 },
-  { hitFrame: 65, commitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 }
-] });
-var HA17 = brantAction("Heavy - Captain's Rhapsody", { notAfter: () => [BA221, BA418, MA42], animFrames: 47, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 14, mv: 19755, energy: 293, concerto: 585, offtune: 9352, forte1: 725 }] });
-var HARiff = brantAction("Heavy - Rhapsodic Riff", { after: () => [BA221, BA418, MA42], animFrames: 66, animPriority: { 60: 2 }, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 53, mv: 16899, energy: 250, concerto: 500, offtune: 8e3, forte1: 620 }] });
-var DC19 = brantAction("Dodge Counter - Captain's Rhapsody", { after: [SUCCESSFUL_DODGE], castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
-  { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
-  { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
-  { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
-  { hitFrame: 0, mv: 5704, energy: 85, concerto: 169, offtune: 2700 },
-  { hitFrame: 0, mv: 5704, energy: 85, concerto: 169, offtune: 2700 }
-], castConcerto: 1e3 });
-var Plunge5 = brantAction("Skill - Plunging Attack", { castPosition: 1, endPosition: 0, maxForte1: 9999, animFrames: 45, castPriority: 4, node: 1, cast: 3, type: 4096, bullets: [{ hitFrame: 32, mv: 10478, energy: 155, concerto: 310, offtune: 4960, forte1: 383 }] });
-var MA110 = brantAction("Mid-air - Captain's Rhapsody 1", {
-  notAfter: () => [MA110, MA1C, MAFlip1, MA25, MA2C, MAFlip2, MA34, MAFlip3, DODGE],
-  castPosition: 1,
-  afterAction: () => {
-    if (!pressCut())
-      queue(MAFlip1);
-  },
-  animFrames: 16,
-  castPriority: 3,
-  bullets: [{ hitFrame: 13, mv: 12286, energy: 182, concerto: 364, offtune: 5816, forte1: 451 }],
-  node: 0,
-  cast: 1,
-  type: 4096
-  /* Type.Basic */
-});
-var MA1C = brantAction("Mid-air - Captain's Rhapsody 1 (Charged)", { notAfter: () => [MA110, MA1C, MAFlip1, MA25, MA2C, MAFlip2, MA34, MAFlip3, DODGE], castPosition: 1, afterAction: () => {
-  if (!pressCut())
-    queue(MAFlip1);
-}, animFrames: 155, animPriority: { 16: 2 }, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 13, mv: 12286, energy: 182, concerto: 364, offtune: 5816, forte1: 451 },
-  { hitFrame: 51, mv: 3325, energy: 50, concerto: 99, offtune: 1574, forte1: 122 },
-  { hitFrame: 66, mv: 4987, energy: 74, concerto: 148, offtune: 2360, forte1: 183 },
-  { hitFrame: 86, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-  { hitFrame: 96, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-  { hitFrame: 109, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-  { hitFrame: 121, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-  { hitFrame: 133, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-  { hitFrame: 146, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 }
-] });
-var MAFlip1 = brantAction("Mid-air - Captain's Rhapsody 1 (Flip)", { after: [MA110, MA1C], castPosition: 1, animFrames: 31, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
-  { hitFrame: 20, mv: 5915, energy: 88, concerto: 175, offtune: 2800, forte1: 326 }
-] });
-var MA25 = brantAction("Mid-air - Captain's Rhapsody 2", { after: [MA110, MA1C, MAFlip1], castPosition: 1, afterAction: () => {
-  if (!pressCut())
-    queue(MAFlip2);
-}, animFrames: 54, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 27, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
-  { hitFrame: 46, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 }
-] });
-var MA2C = brantAction("Mid-air - Captain's Rhapsody 2 (Charged)", { after: [MA110, MA1C, MAFlip1], castPosition: 1, afterAction: () => {
-  if (!pressCut())
-    queue(MAFlip2);
-}, animFrames: 114, animPriority: { 54: 2 }, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 27, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
-  { hitFrame: 46, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
-  { hitFrame: 56, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-  { hitFrame: 65, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-  { hitFrame: 75, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-  { hitFrame: 86, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-  { hitFrame: 96, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-  { hitFrame: 106, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 }
-] });
-var MAFlip2 = brantAction("Mid-air - Captain's Rhapsody 2 (Flip)", { after: [MA25, MA2C], castPosition: 1, animFrames: 29, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
-  { hitFrame: 20, mv: 5915, energy: 88, concerto: 175, offtune: 2800, forte1: 326 }
-] });
-var MA34 = brantAction("Mid-air - Captain's Rhapsody 3", { after: [MA25, MA2C, MAFlip2, DODGE], castPosition: 1, afterAction: () => {
-  if (!pressCut())
-    queue(MAFlip3);
-}, animFrames: 55, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 14, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
-  { hitFrame: 20, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
-  { hitFrame: 26, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
-  { hitFrame: 32, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
-  { hitFrame: 38, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
-  { hitFrame: 44, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 }
-] });
-var MAFlip3 = brantAction("Mid-air - Captain's Rhapsody 3 (Flip)", { after: [MA34], castPosition: 1, animFrames: 29, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
-  { hitFrame: 20, mv: 5915, energy: 88, concerto: 175, offtune: 2800, forte1: 326 }
-] });
-var MASlash = brantAction("Mid-air - Captain's Rhapsody 1 Slash", { castPosition: 1, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 0, mv: 2817, energy: 42, concerto: 84, offtune: 1333 },
-  { hitFrame: 0, mv: 2817, energy: 42, concerto: 84, offtune: 1333 },
-  { hitFrame: 0, mv: 2817, energy: 42, concerto: 84, offtune: 1333 }
-] });
-var MA42 = brantAction("Mid-air - Captain's Rhapsody 4", { after: [MA34, MAFlip3], castPosition: 1, endPosition: 0, animFrames: 73, animPriority: { 73: 2 }, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 42, mv: 10153, energy: 151, concerto: 301, offtune: 4806, forte1: 373 },
-  { hitFrame: 66, commitFrame: 42, mv: 2539, energy: 38, concerto: 76, offtune: 1202, forte1: 94 },
-  { hitFrame: 71, commitFrame: 42, mv: 2539, energy: 38, concerto: 76, offtune: 1202, forte1: 94 },
-  { hitFrame: 76, commitFrame: 42, mv: 2539, energy: 38, concerto: 76, offtune: 1202, forte1: 94 },
-  { hitFrame: 91, commitFrame: 42, mv: 7615, energy: 113, concerto: 226, offtune: 3605, forte1: 280 }
-] });
-var flip = () => runningAction(MAFlip1) || runningAction(MAFlip2) || runningAction(MAFlip3);
-var midAir = () => runningAction(MA110) || runningAction(MA1C) || runningAction(MA25) || runningAction(MA2C) || runningAction(MA34) || flip() || runningAction(MASlash) || runningAction(MA42) || runningAction(Plunge5);
-var AFLAME = new Buff({
-  name: "Brant: Aflame",
-  duration: 60 * 12,
-  updateDebuffs: () => {
-    const node = currentCast().node;
-    if (node === 0 || node === 1)
-      addGain({ forte1: currentHit().forte1 });
-  }
-  // ...and Returned from Ashes hands the conversion back down once it runs out (its own
-  // afterAction), so every hit of it still gets the Aflame rate.
-});
-var THEATRICAL_MOMENT = new Buff({
-  name: "Brant: Theatrical Moment",
-  convertStats: () => addStat(3, Math.min(1560, 12 * Math.max(0, getStat(
-    11
-    /* Stat.ER */
-  ) - 150)))
-});
-var MY_MOMENT = new Buff({
-  name: 'Brant: "My" Moment',
-  convertStats: () => addStat(3, Math.min(2600, 20 * Math.max(0, getStat(
-    11
-    /* Stat.ER */
-  ) - 150)))
-});
-var BRANT_OUTRO = new Buff({
-  name: "Brant: Outro",
-  duration: 60 * 14,
-  stats: [[
-    19,
-    20,
-    192
-    /* Attribute.Fusion */
-  ], [
-    19,
-    25,
-    12288
-    /* Type.Skill */
-  ]],
-  lostOnSwap: true
-});
-var BR_TRIAL_INHERENT = new Inherent({
-  name: "Inherent: Trial by Fire and Tide",
-  stats: [[
-    18,
-    15,
-    192
-    /* Attribute.Fusion */
-  ]]
-});
-var BR_VOYAGE_INHERENT = new Inherent({
-  name: "Inherent: Voyager's Blaze",
-  stats: [[25, 20]]
-});
-var BY_CURRENTS = new Buff({
-  name: "Brant S1: By Currents and Winds",
-  maxStacks: 3,
-  duration: 60 * 5,
-  stats: [[18, 20]],
-  perStack: true
-});
-var BR_S1 = new Sequence({
-  name: "Brant S1: By Currents and Winds",
-  updateBuffs: () => {
-    if (flip())
-      applyCurrent(BY_CURRENTS, 1);
-  },
-  afterAction: () => {
-    if (runningAction(Intro21))
-      applyCurrent(BY_CURRENTS, 1);
-  }
-});
-var CourseBlast = brantAction("Outro - The Course is Set! (S2 Blast)", { node: 0, type: 4096, bullets: [{ hitFrame: 3, commitFrame: 0, mv: 44e3 }] });
-var COURSE_BLAST = new Buff({
-  name: "Brant S2: The Course is Set!",
-  maxStacks: 2,
-  duration: 60 * 20,
-  updateBuffs: () => {
-    if (!elapsed() || !casting(
-      3
-      /* Cast.Skill */
-    ))
-      return;
-    queueOn(BRANT_RESONATOR, CourseBlast);
-    removeStack(COURSE_BLAST, 1);
-  }
-});
-var BR_S2 = new Sequence({
-  name: "Brant S2: For Smiles and Cheers",
-  // +30% Crit Rate on the mid-air presses and Returned from Ashes itself; the blast rides the outro
-  applyStats: () => {
-    if (midAir() || runningAction(FSkill5))
-      addStat(9, 30);
-  },
-  updateBuffs: () => {
-    if (runningAction(Outro23)) {
-      queueOutro(COURSE_BLAST);
-      queueOutro(COURSE_BLAST);
-    }
-  }
-});
-var BR_S3 = new Sequence({
-  name: "Brant S3: Through Storms I Sail",
-  applyStats: () => {
-    if (runningAction(FSkill5) || runningAction(AshesBlast))
-      addStat(17, 42);
-  }
-});
-var BR_S4 = new Sequence({ name: "Brant S4: To Freedom I Sing" });
-var ACTORS_STAGE = new Buff({
-  name: "Brant S5: All the World's an Actor's Stage",
-  duration: 60 * 10,
-  stats: [[
-    18,
-    15,
-    4096
-    /* Type.Basic */
-  ]]
-});
-var BR_S5 = new Sequence({
-  name: "Brant S5: All the World's an Actor's Stage",
-  grants: [{ on: onType(
-    4096
-    /* Type.Basic */
-  ), buff: ACTORS_STAGE, onHit: true }]
-});
-var AshesBlast = brantAction("Forte - Returned from Ashes (S6 Blast)", { node: 2, type: 4096, bullets: [{ hitFrame: 0, mv: 56661 }] });
-var BR_S6 = new Sequence({
-  name: "Brant S6: All the World's a Captain's Carnevale",
-  applyStats: () => {
-    if (midAir())
-      addStat(17, 30);
-  }
-});
-var BRANT_TALENTS = new Talent({
-  name: "Brant: Talents",
-  stats: [[9, 8], [6, 11.9999997]]
-});
-var BRANT_RESONATOR = new Resonator({
-  id: 1206,
-  name: "Brant",
-  matrix: matrix("Brant", 25),
-  talent: BRANT_TALENTS,
-  inherent1: BR_TRIAL_INHERENT,
-  inherent2: BR_VOYAGE_INHERENT,
-  element: 192,
-  weapon: 0,
-  // the sword's break, but it leaves him in mid-air
-  tuneBreak: midairBreak(tuneBreak(90, 90, [0, 90], [0, 70], SWORD_BREAK)),
-  color: "#d1257f",
-  intro: Intro21,
-  swapIn: BA121,
-  swapInAir: MA110,
-  maxEnergy: 17500,
-  forteScale: [0.01, 1, 1, 1, 1],
-  maxForte1: 1e4,
-  combatStart: () => applyCurrent(THEATRICAL_MOMENT, 1),
-  stats: [[1, 11675], [0, 375], [2, 1307.7754]]
-});
-var BR_ROTATION = new Rotation([
-  Intro21,
-  Liberation16,
-  MA2C,
-  MA34,
-  FSkill5.swapCancel(),
-  Outro23
-]);
-var BR_ROTATION_MDPS = new Rotation([
-  Intro21.doubleIntro(),
-  MA2C,
-  MA34.hitCancel(),
-  DRAGON_OF_DIRGE.instaDodge(),
-  NM_INFERNO_RIDER.instaDodge(),
-  MA34,
-  MA42,
-  SWAP,
-  Intro21,
-  MA25.instaCancel(),
-  FSkill5.cancel(),
-  Liberation16,
-  MA110,
-  MA2C,
-  MA34,
-  MA42.hitCancel(),
-  FSkill5.swapCancel(),
-  Outro23
-]);
-var BRANT = new Loadout({
-  id: 12061,
-  resonator: BRANT_RESONATOR,
-  sequences: [BR_S1, BR_S2, BR_S3, BR_S4, BR_S5, BR_S6],
-  weapons: [UNFLICKERING_VALOR, EMERALD_OF_GENESIS, NEW_STD_SWORD, BLOODPACTS_PLEDGE[4], LUMINGLOSS, FEATHER_EDGE],
-  // the craftable at its real R5
-  echoes: new Echoes({
-    sets: [
-      new EchoLoadout(DRAGON_OF_DIRGE_MAINSLOT, TIDEBREAKING_5PC),
-      new EchoLoadout(NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC)
-    ],
-    mainstats: mainstatOptions(
-      0,
-      1,
-      5,
-      10,
-      15
-      /* Mainstat.ATK1 */
-    ),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk, Substat.Liberation)
-  }),
-  rotation: BR_ROTATION
-});
-var BRANT_MDPS = new Loadout({
-  id: 12062,
-  resonator: BRANT_RESONATOR,
-  sequences: [BR_S1, BR_S2, BR_S3, BR_S4, BR_S5, BR_S6],
-  weapons: [UNFLICKERING_VALOR, EMERALD_OF_GENESIS, NEW_STD_SWORD, BLOODPACTS_PLEDGE[4], LUMINGLOSS, FEATHER_EDGE],
-  // the craftable at its real R5
-  echoes: new Echoes({
-    sets: [
-      new EchoLoadout(DRAGON_OF_DIRGE_MAINSLOT, TIDEBREAKING_5PC),
-      new EchoLoadout(NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC)
-    ],
-    mainstats: mainstatOptions(
-      0,
-      1,
-      5,
-      10,
-      15
-      /* Mainstat.ATK1 */
-    ),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk, Substat.Liberation)
-  }),
-  rotation: BR_ROTATION_MDPS
-});
-
-// dist/src/resonators/fusion/changli.js
-function changliAction(id, def2) {
-  return new Action(id, { element: 192, scaling: 0, ...def2 });
-}
-var TRUE_SIGHT = new Buff({
-  name: "Changli: True Sight",
-  duration: 60 * 12
-});
-var BA126 = changliAction("Basic - Blazing Enlightenment 1", { forbidBuff: TRUE_SIGHT, notAfter: () => [BA126, BA222, BA323, MHA], animFrames: 27, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 12, mv: 2949, energy: 44, concerto: 88, offtune: 1396 },
-  { hitFrame: 21, mv: 2949, energy: 44, concerto: 88, offtune: 1396 }
-] });
-var BA222 = changliAction("Basic - Blazing Enlightenment 2", { forbidBuff: TRUE_SIGHT, after: [BA126], animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 14, mv: 3549, energy: 53, concerto: 105, offtune: 1680 },
-  { hitFrame: 21, mv: 3549, energy: 53, concerto: 105, offtune: 1680 }
-] });
-var BA323 = changliAction("Basic - Blazing Enlightenment 3", { forbidBuff: TRUE_SIGHT, after: () => [BA222, MHA], animFrames: 39, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 11, mv: 3645, energy: 54, concerto: 108, offtune: 1726 },
-  { hitFrame: 21, mv: 3645, energy: 54, concerto: 108, offtune: 1726 },
-  { hitFrame: 29, mv: 3645, energy: 54, concerto: 108, offtune: 1726 }
-] });
-var BA419 = changliAction("Basic - Blazing Enlightenment 4", { forbidBuff: TRUE_SIGHT, after: [BA323], animFrames: 68, animPriority: { 68: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 14, mv: 5070, energy: 75, concerto: 150, offtune: 2400 },
-  { hitFrame: 23, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
-  { hitFrame: 32, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
-  { hitFrame: 36, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
-  { hitFrame: 40, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
-  { hitFrame: 44, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 }
-] });
-var DC20 = changliAction("Dodge Counter - Blazing Enlightenment 3", { after: [SUCCESSFUL_DODGE], animFrames: 39, animPriority: { 39: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
-  { hitFrame: 11, mv: 8264, energy: 104, concerto: 208, offtune: 3326 },
-  { hitFrame: 21, mv: 8264, energy: 104, concerto: 208, offtune: 3326 },
-  { hitFrame: 29, mv: 8264, energy: 104, concerto: 208, offtune: 3326 }
-], castConcerto: 1e3 });
-var HA18 = changliAction("Heavy - Blazing Enlightenment", { castPosition: 0, endPosition: 1, animFrames: 47, animPriority: { 47: 2 }, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [
-  { hitFrame: 14, mv: 2899, energy: 43, concerto: 86, offtune: 1372 },
-  { hitFrame: 20, commitFrame: 14, mv: 2899, energy: 43, concerto: 86, offtune: 1372 },
-  { hitFrame: 26, commitFrame: 14, mv: 2899, energy: 43, concerto: 86, offtune: 1372 },
-  { hitFrame: 35, mv: 3727, energy: 56, concerto: 111, offtune: 1764 }
-] });
-var MA111 = changliAction("Mid-air - Blazing Enlightenment 1", { forbidBuff: TRUE_SIGHT, notAfter: () => [MA111, MA26, MA35, HA18], castPosition: 1, animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 13, mv: 6135, energy: 91, concerto: 182, offtune: 2904 }] });
-var MA26 = changliAction("Mid-air - Blazing Enlightenment 2", { forbidBuff: TRUE_SIGHT, after: [MA111], castPosition: 1, animFrames: 39, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 17, mv: 5087, energy: 76, concerto: 151, offtune: 2408 },
-  { hitFrame: 27, mv: 5087, energy: 76, concerto: 151, offtune: 2408 }
-] });
-var MA35 = changliAction("Mid-air - Blazing Enlightenment 3", { forbidBuff: TRUE_SIGHT, after: [MA26, HA18], castPosition: 1, animFrames: 47, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 16, mv: 4400, energy: 66, concerto: 131, offtune: 2083 },
-  { hitFrame: 25, mv: 4400, energy: 66, concerto: 131, offtune: 2083 },
-  { hitFrame: 35, mv: 4400, energy: 66, concerto: 131, offtune: 2083 }
-] });
-var MA43 = changliAction("Mid-air - Blazing Enlightenment 4", { forbidBuff: TRUE_SIGHT, after: [MA35], castPosition: 1, animFrames: 53, animPriority: { 53: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
-  { hitFrame: 6, mv: 3803, energy: 57, concerto: 113, offtune: 1800, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
-  { hitFrame: 18, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
-  { hitFrame: 24, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
-  { hitFrame: 29, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
-  { hitFrame: 35, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 }
-] });
-var MHA = changliAction("Heavy - Blazing Enlightenment (Mid-Air)", { castPosition: 1, endPosition: 0, animFrames: 54, animPriority: { 49: 2 }, castPriority: 6, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 42, mv: 12327, energy: 155, concerto: 100, offtune: 4960 }] });
-var SBA = changliAction("Basic - True Sight: Conquest", { castPosition: 0, requireBuff: TRUE_SIGHT, animFrames: 73, animPriority: { 78: 2 }, castPriority: 3, node: 1, cast: 1, type: 12288, bullets: [
-  { hitFrame: 26, mv: 5895, energy: 81, offtune: 1797, forte1: 1 },
-  { hitFrame: 51, mv: 5895, energy: 81, offtune: 1797 },
-  { hitFrame: 60, mv: 8252, energy: 113, offtune: 2516 },
-  { hitFrame: 68, mv: 9431, energy: 129, offtune: 2875 }
-], castConcerto: 700 });
-var SMA = changliAction("Basic - True Sight: Charge", { castPosition: 1, requireBuff: TRUE_SIGHT, animFrames: 40, animPriority: { 40: 2 }, castPriority: 2, node: 1, cast: 1, type: 12288, bullets: [
-  { hitFrame: 13, mv: 7268, energy: 103, offtune: 1741, forte1: 1 },
-  { hitFrame: 26, mv: 10902, energy: 154, offtune: 2612 }
-], castConcerto: 600 });
-var Skill20 = changliAction("Skill - Tripartite Flames", { animFrames: 89, animPriority: { 0: 7, 88: 2 }, castPriority: 4, cooldown: new Cooldown({ frames: 60 * 12, charges: 2 }), node: 1, cast: 3, type: 12288, bullets: [
-  { hitFrame: 10, mv: 8188, energy: 160, offtune: 2496 },
-  { hitFrame: 18, commitFrame: 10, mv: 8188, energy: 160, offtune: 2496 },
-  { hitFrame: 27, commitFrame: 10, mv: 8188, energy: 160, offtune: 2496 },
-  { hitFrame: 47, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
-  { hitFrame: 74, mv: 16376, energy: 320, offtune: 4992 }
-], castConcerto: 1400 });
-var FlamingSacrifice = changliAction("Forte Heavy - Flaming Sacrifice", { castPosition: 0, minForte1: 4, animFrames: 76, castPriority: 5, node: 2, cast: 2, type: 12288, bullets: [
-  { hitFrame: 9, mv: 3925, energy: 40, offtune: 1869 },
-  { hitFrame: 15, mv: 3925, energy: 40, offtune: 1869 },
-  { hitFrame: 21, mv: 3925, energy: 40, offtune: 1869 },
-  { hitFrame: 27, mv: 3925, energy: 40, offtune: 1869 },
-  { hitFrame: 33, mv: 3925, energy: 40, offtune: 1869 },
-  { hitFrame: 52, mv: 45785, energy: 461, offtune: 21796 }
-], castConcerto: 1e3, castForte1: -4 });
-var Liberation17 = changliAction("Liberation - Radiance of Fealty", {
-  animFrames: 191,
-  animPriority: { 191: 2 },
-  castPriority: 10,
-  timestop: [0, 189],
-  motionStop: [0, 158],
-  cooldown: 60 * 20,
-  node: 3,
-  cast: 4,
-  type: 16384,
-  bullets: [{ hitFrame: 163, mv: 121275, offtune: 100800 }],
-  castConcerto: 2e3,
-  castForte1: 4,
-  castEnergy: -12500,
-  updateBuffs: () => applyCurrent(FIERY_FEATHER, 1)
-});
-var Intro22 = changliAction("Intro - Obedience of Rules", { endPosition: 1, qteFrames: 12, animFrames: 45, noSwapFrames: 46, animPriority: { 45: 2 }, castPriority: 11, motionStop: [5, 44], node: 4, cast: 5, type: 20480, bullets: [
-  { hitFrame: 6, mv: 4450, energy: 300, offtune: 1791, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
-  { hitFrame: 18, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 },
-  { hitFrame: 24, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 },
-  { hitFrame: 29, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 },
-  { hitFrame: 35, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 }
-], castConcerto: 1e3 });
-var Outro24 = changliAction("Outro - Strategy of Duality", {
-  animFrames: 0,
-  cast: 6,
-  minConcerto: 1e4,
-  castConcerto: -1e4,
-  updateBuffs: () => queueQTE(CHANGLI_OUTRO)
-});
-var CH_INHERENT_1 = new Inherent({
-  name: "Inherent: Secret Strategist",
-  applyStats: () => {
-    if (runningAction(SBA) || runningAction(SMA))
-      addStat(
-        18,
-        5 * forte1(),
-        192
-        /* Attribute.Fusion */
-      );
-  }
-});
-var CH_INHERENT_2 = new Inherent({
-  name: "Inherent: Sweeping Force",
-  applyStats: () => {
-    if (runningAction(FlamingSacrifice) || runningAction(Liberation17)) {
-      addStat(
-        18,
-        20,
-        192
-        /* Attribute.Fusion */
-      );
-      addStat(24, 15);
-    }
-  }
-});
-var FIERY_FEATHER = new Buff({
-  name: "Changli: Fiery Feather",
-  duration: 60 * 10,
-  applyStats: () => {
-    if (runningAction(FlamingSacrifice))
-      addStat(6, 25);
-  },
-  afterAction: () => {
-    if (runningAction(FlamingSacrifice))
-      revokeCurrent(FIERY_FEATHER);
-  }
-});
-var CHANGLI_OUTRO = new Buff({
-  name: "Changli: Outro",
-  duration: 60 * 10,
-  stats: [[
-    19,
-    20,
-    192
-    /* Attribute.Fusion */
-  ], [
-    19,
-    25,
-    16384
-    /* Type.Liberation */
-  ]],
-  lostOnSwap: true
-});
-var tripartite = () => runningAction(Skill20) || runningAction(SBA) || runningAction(SMA);
-var CH_S1 = new Sequence({
-  name: "Changli S1: Hidden Thoughts",
-  applyStats: () => {
-    if (tripartite() || runningAction(FlamingSacrifice))
-      addStat(18, 10);
-  }
-});
-var PURSUIT_OF_DESIRES = new Buff({
-  name: "Changli S2: Pursuit of Desires",
-  duration: 60 * 8,
-  stats: [[9, 25]]
-});
-var CH_S2 = new Sequence({
-  name: "Changli S2: Pursuit of Desires",
-  updateBuffs: () => {
-    if (runningAction(SBA) || runningAction(SMA) || runningAction(Liberation17))
-      applyCurrent(PURSUIT_OF_DESIRES, 1);
-  }
-});
-var CH_S3 = new Sequence({
-  name: "Changli S3: Learned Secrets",
-  applyStats: () => {
-    if (runningAction(Liberation17))
-      addStat(18, 80);
-  }
-});
-var POLISHED_WORDS = new Buff({
-  name: "Changli S4: Polished Words",
-  duration: 60 * 30,
-  stats: [[6, 20]]
-});
-var CH_S4 = new Sequence({
-  name: "Changli S4: Polished Words",
-  grants: [{
-    on: onAction(Intro22),
-    buff: POLISHED_WORDS,
-    to: 1
-    /* BuffTarget.Team */
-  }]
-});
-var CH_S5 = new Sequence({
-  name: "Changli S5: Sacrificed Gains",
-  applyStats: () => {
-    if (runningAction(FlamingSacrifice)) {
-      addStat(17, 50);
-      addStat(18, 50);
-    }
-  }
-});
-var CH_S6 = new Sequence({
-  name: "Changli S6: Realized Plans",
-  applyStats: () => {
-    if (tripartite() || runningAction(FlamingSacrifice) || runningAction(Liberation17))
-      addStat(24, 40);
-  }
-});
-var CHANGLI_TALENTS = new Talent({
-  name: "Changli: Talents",
-  stats: [[9, 8], [6, 11.9999997]]
-});
-var CHANGLI_RESONATOR = new Resonator({
-  id: 1205,
-  name: "Changli",
-  stats: [[1, 10387.5], [0, 462.5], [2, 1099.998]],
-  matrix: matrix("Changli", 25),
-  talent: CHANGLI_TALENTS,
-  inherent1: CH_INHERENT_1,
-  inherent2: CH_INHERENT_2,
-  element: 192,
-  weapon: 0,
-  color: "#f38b68",
-  intro: Intro22,
-  // True Sight turns the Basic Attack into Conquest on the ground, Charge in mid-air
-  swapIn: () => isHeld(TRUE_SIGHT) ? SBA : BA126,
-  swapInAir: () => isHeld(TRUE_SIGHT) ? SMA : MA111,
-  maxEnergy: 12500,
-  maxForte1: 4,
-  // True Sight is armed on the bullets wuwalab's gain_true_sight lands on; the two Sword-of-Fealty
-  // casts spend it
-  updateBuffs: () => {
-    if (runningAction(SBA) || runningAction(SMA))
-      revokeCurrent(TRUE_SIGHT);
-  }
-});
-var BA12346 = new ActionGroup("Basic - Blazing Enlightenment 1234", [BA126, BA222, BA323, BA419]);
-var BA345 = new ActionGroup("Basic - Blazing Enlightenment 34", [BA323, BA419]);
-var CH_ROTATION = new Rotation([
-  START_LAST,
-  BA126.instaCancel(),
-  Skill20.hitCancel(),
-  Liberation17,
-  FlamingSacrifice.instaSwap(),
-  Intro22,
-  SMA,
-  MHA,
-  BA345.dodgeCancel(),
-  SBA,
-  Skill20,
-  SBA,
-  Skill20,
-  SBA,
-  // cance?
-  FlamingSacrifice.cancel(),
-  Liberation17,
-  FlamingSacrifice.swapCancel(),
-  Outro24
-]);
-var CHANGLI = new Loadout({
-  id: 12051,
-  resonator: CHANGLI_RESONATOR,
-  sequences: [CH_S1, CH_S2, CH_S3, CH_S4, CH_S5, CH_S6],
-  weapons: [BLAZING_BRILLIANCE, EMERALD_OF_GENESIS, LUMINGLOSS, FEATHER_EDGE],
-  echoes: new Echoes({
-    sets: [new EchoLoadout(NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC)],
-    mainstats: mainstatOptions(
-      0,
-      1,
-      6,
-      10,
-      15
-      /* Mainstat.ATK1 */
-    ),
-    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation, Substat.Basic)
-  }),
-  rotation: CH_ROTATION
-});
-
 // dist/src/resonators/spectro/luuk.js
 var BREACH_NEXT = new Buff({ name: "Luuk: Aureole Breach Next", lostOnSwap: true });
 var GLARE_NEXT = new Buff({ name: "Luuk: Aureole Glare Next", lostOnSwap: true });
@@ -26686,15 +26146,15 @@ var GAVEL_READY = new Buff({ name: "Luuk: Gavel of Earthshaker Ready", lostOnSwa
 function luukAction(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA127 = luukAction("Basic - Such is Light 1", { notAfter: () => [BA127, BA223, BA324, DC21, Ring, Breach], animFrames: 31, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA121 = luukAction("Basic - Such is Light 1", { notAfter: () => [BA121, BA221, BA322, DC19, Ring, Breach], animFrames: 31, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 10, mv: 4056, energy: 60, concerto: 120, offtune: 1920, forte1: 600 },
   { hitFrame: 21, mv: 4056, energy: 60, concerto: 120, offtune: 1920, forte1: 600 }
 ] });
-var BA223 = luukAction("Basic - Such is Light 2", { after: [BA127], animFrames: 56, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA221 = luukAction("Basic - Such is Light 2", { after: [BA121], animFrames: 56, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 8, mv: 6016, energy: 89, concerto: 178, offtune: 2848, forte1: 890 },
   { hitFrame: 51, mv: 9024, energy: 134, concerto: 267, offtune: 4272, forte1: 1335 }
 ] });
-var BA324 = luukAction("Basic - Such is Light 3", { after: () => [BA223, DC21], animFrames: 56, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA322 = luukAction("Basic - Such is Light 3", { after: () => [BA221, DC19], animFrames: 56, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 33, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
   { hitFrame: 35, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
   { hitFrame: 40, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
@@ -26726,16 +26186,16 @@ var BA324 = luukAction("Basic - Such is Light 3", { after: () => [BA223, DC21], 
   { hitFrame: 196, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
   { hitFrame: 202, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 }
 ] });
-var BA420 = luukAction("Basic - Such is Light 4", { after: [BA324], ...ARM_AUREOLE, animFrames: 39, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 21, mv: 9633, energy: 143, concerto: 285, offtune: 4560, forte1: 1425 }] });
-var HA19 = luukAction("Heavy - Such is Light", { castPosition: 0, endPosition: 1, animFrames: 60, animPriority: { 34: 0 }, castPriority: 2, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 24, mv: 9126, energy: 135, concerto: 270, offtune: 4320, forte1: 1350 }] });
-var DC21 = luukAction("Dodge Counter - Such is Light", { after: [SUCCESSFUL_DODGE], castPosition: 0, animFrames: 56, animPriority: { 0: 5 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 50, mv: 25180, energy: 224, concerto: 1746, offtune: 7120, forte1: 1113 }] });
-var MA112 = luukAction("Mid-air - Such is Light 1", { notAfter: () => [MA112, MA27, MA2R, MA36, MA3R, Intro23, Ring, Breach, Glare], castPosition: 1, animFrames: 37, animPriority: { 25: 0 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 5746, energy: 85, concerto: 170, offtune: 2720, forte1: 850 }] });
-var MA27 = luukAction("Mid-air - Scythe: Dissection 2", { after: () => [MA112, Intro23], castPosition: 1, animFrames: 27, animPriority: { 32: 0 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA418 = luukAction("Basic - Such is Light 4", { after: [BA322], ...ARM_AUREOLE, animFrames: 39, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 21, mv: 9633, energy: 143, concerto: 285, offtune: 4560, forte1: 1425 }] });
+var HA17 = luukAction("Heavy - Such is Light", { castPosition: 0, endPosition: 1, animFrames: 60, animPriority: { 34: 0 }, castPriority: 2, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 24, mv: 9126, energy: 135, concerto: 270, offtune: 4320, forte1: 1350 }] });
+var DC19 = luukAction("Dodge Counter - Such is Light", { after: [SUCCESSFUL_DODGE], castPosition: 0, animFrames: 56, animPriority: { 0: 5 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 50, mv: 25180, energy: 224, concerto: 1746, offtune: 7120, forte1: 1113 }] });
+var MA110 = luukAction("Mid-air - Such is Light 1", { notAfter: () => [MA110, MA25, MA2R, MA34, MA3R, Intro21, Ring, Breach, Glare], castPosition: 1, animFrames: 37, animPriority: { 25: 0 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 5746, energy: 85, concerto: 170, offtune: 2720, forte1: 850 }] });
+var MA25 = luukAction("Mid-air - Scythe: Dissection 2", { after: () => [MA110, Intro21], castPosition: 1, animFrames: 27, animPriority: { 32: 0 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 11, mv: 2823, energy: 42, concerto: 75, offtune: 1200, forte1: 375 },
   { hitFrame: 17, mv: 2823, energy: 42, concerto: 75, offtune: 1200, forte1: 375 },
   { hitFrame: 27, mv: 3763, energy: 56, concerto: 100, offtune: 1600, forte1: 500 }
 ] });
-var MA36 = luukAction("Mid-air - Scythe: Dissection 3", { after: () => [MA27, MA2R], castPosition: 1, animFrames: 72, animPriority: { 0: 5, 52: 0 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var MA34 = luukAction("Mid-air - Scythe: Dissection 3", { after: () => [MA25, MA2R], castPosition: 1, animFrames: 72, animPriority: { 0: 5, 52: 0 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 8, mv: 4293, energy: 82, concerto: 119, offtune: 1896, forte1: 593 },
   { hitFrame: 18, mv: 4293, energy: 82, concerto: 119, offtune: 1896, forte1: 593 },
   { hitFrame: 64, mv: 5724, energy: 109, concerto: 158, offtune: 2528, forte1: 790 }
@@ -26756,15 +26216,15 @@ var aureole = (next, impale) => ({
       applyCurrent(IMPALE_READY, 1);
   }
 });
-var MA2R = luukAction("Mid-air - Scythe: Resection 2", { after: () => [MA112, Intro23], castPosition: 1, animFrames: 30, animPriority: { 34: 0 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var MA2R = luukAction("Mid-air - Scythe: Resection 2", { after: () => [MA110, Intro21], castPosition: 1, animFrames: 30, animPriority: { 34: 0 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 13, mv: 5042, energy: 75, concerto: 135, offtune: 2160, forte1: 675 },
   { hitFrame: 30, mv: 5042, energy: 75, concerto: 135, offtune: 2160, forte1: 675 }
 ], ...STRAIN });
-var MA3R = luukAction("Mid-air - Scythe: Resection 3", { after: [MA27, MA2R], castPosition: 1, animFrames: 66, animPriority: { 0: 5, 55: 2, 66: 0 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var MA3R = luukAction("Mid-air - Scythe: Resection 3", { after: [MA25, MA2R], castPosition: 1, animFrames: 66, animPriority: { 0: 5, 55: 2, 66: 0 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 14, mv: 7492, energy: 141, concerto: 208, offtune: 3320, forte1: 1038 },
   { hitFrame: 47, mv: 7492, energy: 141, concerto: 208, offtune: 3320, forte1: 1038 }
 ], ...STRAIN, ...ARM_AUREOLE });
-var MA44 = luukAction("Mid-air - Such is Light 4 Plunge", { castPosition: 1, endPosition: 0, animFrames: 60, animPriority: { 2: 3, 38: 3 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 40, mv: 10478, energy: 155, concerto: 100, offtune: 4960, forte1: 1550 }] });
+var MA42 = luukAction("Mid-air - Such is Light 4 Plunge", { castPosition: 1, endPosition: 0, animFrames: 60, animPriority: { 2: 3, 38: 3 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 40, mv: 10478, energy: 155, concerto: 100, offtune: 4960, forte1: 1550 }] });
 var MDC5 = luukAction("Dodge Counter - Such is Light (Mid-Air)", {
   animFrames: 69,
   after: [SUCCESSFUL_DODGE],
@@ -26779,7 +26239,7 @@ var MDC5 = luukAction("Dodge Counter - Such is Light (Mid-Air)", {
   updateBuffs: () => revokeCurrent(IMPALE_READY)
 });
 var SKILL_CD6 = new Cooldown({ frames: () => isHeld(LK_S5) ? 60 * 6 : 60 * 8, charges: () => isHeld(LK_S5) ? 3 : 2 });
-var Skill21 = luukAction("Skill - Golden Reflux", { endPosition: 1, animFrames: 68, animPriority: { 68: 0 }, castPriority: 5, cooldown: SKILL_CD6, node: 1, cast: 3, type: 12288, bullets: [{ hitFrame: 46, mv: 20120, energy: 230, concerto: 460, offtune: 7360, forte1: 2300 }], ...STRAIN });
+var Skill19 = luukAction("Skill - Golden Reflux", { endPosition: 1, animFrames: 68, animPriority: { 68: 0 }, castPriority: 5, cooldown: SKILL_CD6, node: 1, cast: 3, type: 12288, bullets: [{ hitFrame: 46, mv: 20120, energy: 230, concerto: 460, offtune: 7360, forte1: 2300 }], ...STRAIN });
 var Ring = luukAction("Skill - Aureole of Execution: Ring", { animFrames: 81, castPriority: 5, node: 1, cast: 3, type: 4096, bullets: [
   { hitFrame: 15, mv: 2656, energy: 96, concerto: 120, offtune: 1248, forte1: 390 },
   { hitFrame: 21, mv: 2656, energy: 96, concerto: 120, offtune: 1248, forte1: 390 },
@@ -26849,7 +26309,7 @@ var IchorBlade = luukAction("Forte - Ichor Blade", { animFrames: 357, node: 2, t
   { hitFrame: 348, mv: 970 },
   { hitFrame: 357, mv: 970 }
 ] });
-var Liberation18 = luukAction("Liberation - Rewritten in Winter's Margins", {
+var Liberation16 = luukAction("Liberation - Rewritten in Winter's Margins", {
   endPosition: 1,
   animFrames: 247,
   animPriority: { 250: 0 },
@@ -26872,7 +26332,7 @@ var Liberation18 = luukAction("Liberation - Rewritten in Winter's Margins", {
   castEnergy: -12500,
   updateBuffs: () => revokeCurrent(GAVEL_READY)
 });
-var Intro23 = luukAction("Intro - Before Injection of Dawn", {
+var Intro21 = luukAction("Intro - Before Injection of Dawn", {
   endPosition: 1,
   qteFrames: 23,
   animFrames: 75,
@@ -26892,7 +26352,7 @@ var Intro23 = luukAction("Intro - Before Injection of Dawn", {
   ...STRAIN
   // updateBuffs: () => applyCurrent(DAWNLIT_KEEP, 1),  // DAWNLIT_KEEP grants no stat and nothing reads it
 });
-var Outro25 = luukAction("Outro - Bow to the Last Light", {
+var Outro23 = luukAction("Outro - Bow to the Last Light", {
   animFrames: 0,
   cast: 6,
   type: 24576,
@@ -26901,7 +26361,7 @@ var Outro25 = luukAction("Outro - Bow to the Last Light", {
   castConcerto: -1e4,
   updateBuffs: () => applyCurrent(GOLDEN_RULE)
 });
-var MIDAIR_CYCLE = /* @__PURE__ */ new Set([MA112, MA27, MA36, MA2R, MA3R]);
+var MIDAIR_CYCLE = /* @__PURE__ */ new Set([MA110, MA25, MA34, MA2R, MA3R]);
 var isAureole = () => runningAction(Ring) || runningAction(Breach) || runningAction(Glare);
 var AUREATE_JUDGE = new Buff({
   name: "Luuk: Aureate Judge",
@@ -26931,12 +26391,12 @@ var ENDNOTES = new Buff({
   name: "Luuk: Endnotes on the Endgame",
   maxStacks: 3,
   applyStats: () => {
-    if (runningAction(Liberation18))
+    if (runningAction(Liberation16))
       addStat(17, 25 * frozenStacks());
   },
   updateBuffs: () => lostOnSwap(),
   afterAction: () => {
-    if (runningAction(Liberation18))
+    if (runningAction(Liberation16))
       revokeCurrent(ENDNOTES);
   }
 });
@@ -26989,9 +26449,9 @@ var LUUK_RESONATOR = new Resonator({
   element: 320,
   weapon: 3,
   color: "#ddb246",
-  intro: Intro23,
-  swapIn: BA127,
-  swapInAir: MA112,
+  intro: Intro21,
+  swapIn: BA121,
+  swapInAir: MA110,
   // his break leaves him in mid-air
   tuneBreak: midairBreak(tuneBreak(94, 94, [0, 94], [0, 70], [[72, 16e4]], { 0: 11, 90: 0 })),
   maxEnergy: 12500,
@@ -27023,18 +26483,18 @@ var LUUK_RESONATOR = new Resonator({
     [12, 10]
   ]
 });
-var midAir2 = () => runningAction(MA112) || runningAction(MA27) || runningAction(MA36) || runningAction(MA2R) || runningAction(MA3R) || runningAction(MA44) || runningAction(Gavel);
+var midAir = () => runningAction(MA110) || runningAction(MA25) || runningAction(MA34) || runningAction(MA2R) || runningAction(MA3R) || runningAction(MA42) || runningAction(Gavel);
 var LK_S1 = new Sequence({
   name: "Luuk S1: Gold Kindled in Ash",
   applyStats: () => {
-    if (midAir2())
+    if (midAir())
       addStat(18, 150);
   }
 });
 var LK_S2 = new Sequence({
   name: "Luuk S2: Avalanche Roaring in Eyes",
   applyStats: () => {
-    if (runningAction(Liberation18))
+    if (runningAction(Liberation16))
       addStat(17, 60);
   },
   lateConvertStats: () => {
@@ -27065,9 +26525,9 @@ var LK_S4 = new Sequence({
 var LK_S5 = new Sequence({
   name: "Luuk S5: Through the Stillness of Snowstorm",
   applyStats: () => {
-    if (runningAction(Intro23) || runningAction(Outro25))
+    if (runningAction(Intro21) || runningAction(Outro23))
       addStat(18, 80);
-    if (runningAction(Skill21))
+    if (runningAction(Skill19))
       addStat(17, 50);
   }
 });
@@ -27091,18 +26551,18 @@ var LK_S6 = new Sequence({
       applyEnemy(TUNE_STRAIN_INTERFERED, 2);
   },
   applyStats: () => {
-    if (runningAction(Liberation18))
+    if (runningAction(Liberation16))
       addStat(18, Math.min(120, 40 * stacksOf(ENDNOTES)));
   }
 });
 var LK_SEQUENCES = [LK_S1, LK_S2, LK_S3, LK_S4, LK_S5, LK_S6];
-var MA1233 = new ActionGroup("Mid-air - Scythe: Dissection 123", [MA112, MA27, MA36]);
-var Jump123 = new ActionGroup("Mid-air - Scythe: Resection 123", [MA112, MA2R, MA3R]);
-var MA232 = new ActionGroup("Mid-air - Scythe: Dissection 23", [MA27, MA36]);
+var MA1233 = new ActionGroup("Mid-air - Scythe: Dissection 123", [MA110, MA25, MA34]);
+var Jump123 = new ActionGroup("Mid-air - Scythe: Resection 123", [MA110, MA2R, MA3R]);
+var MA232 = new ActionGroup("Mid-air - Scythe: Dissection 23", [MA25, MA34]);
 var Jump23 = new ActionGroup("Mid-air - Scythe: Resection 23", [MA2R, MA3R]);
 var LK_ROTATION = new Rotation([
   // start lib costs too much ER
-  Intro23,
+  Intro21,
   Jump23.mashCancel(),
   Ring,
   GoldenImpale,
@@ -27112,12 +26572,12 @@ var LK_ROTATION = new Rotation([
   Jump123.mashCancel(),
   Glare.mashCancel(),
   Gavel.cancel(),
-  Liberation18,
-  Skill21.instaSwap(),
-  Outro25
+  Liberation16,
+  Skill19.instaSwap(),
+  Outro23
 ]);
 var LK_ROTATION_16s = new Rotation([
-  Intro23,
+  Intro21,
   Jump23.mashCancel(),
   Ring,
   GoldenImpale,
@@ -27127,10 +26587,10 @@ var LK_ROTATION_16s = new Rotation([
   Jump123.mashCancel(),
   Glare.mashCancel(),
   Gavel.cancel(),
-  Liberation18,
+  Liberation16,
   Jump123.mashCancel(),
   Ring.instaSwap(),
-  Outro25
+  Outro23
 ]);
 var LUUK = new Loadout({
   id: 15101,
@@ -27175,6 +26635,1479 @@ var LUUK_16s = new Loadout({
   }),
   rotation: LK_ROTATION_16s,
   sequences: LK_SEQUENCES
+});
+
+// dist/src/resonators/fusion/anna.js
+var ECLIPSE = new Buff({ name: "Anna: Eclipse Phantom" });
+var BUD = new Buff({ name: "Anna: Bud of Desire" });
+var ECLIPSE_SPENT = new Buff({ name: "Anna: Voracity: Eclipse Cooldown", duration: 60 * 25 });
+var BLOODTHIRST = new Buff({ name: "Anna: Bloodthirst", maxStacks: 100 });
+function annaAction(id, def2) {
+  return new Action(id, { element: 192, scaling: 0, ...def2 });
+}
+var atEnd = (...rows) => rows.flatMap(([mv, energy, concerto2, offtune, n = 1]) => Array.from({ length: n }, () => ({ hitFrame: 60, mv, energy, concerto: concerto2, offtune })));
+var gluttony = (n) => ({ hitFrame: 60, element: null, type: null, subtype: null, forte1: n });
+function devour() {
+  const g = Math.min(40, Math.max(0, forte1()));
+  addGain(g > 0 ? { forte1: -g, forte2: g } : { forte2: 10 });
+}
+var devourHit = () => ({ hitFrame: 60, element: null, type: null, subtype: null, updateDebuffs: devour });
+var BA126 = annaAction("Basic - Thornrose Prelude 1", {
+  notAfter: () => [BA126, BA222, DC20],
+  forbidBuff: ECLIPSE,
+  animFrames: 1,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd([3830, 81, 161, 2568]), gluttony(15)]
+});
+var BA222 = annaAction("Basic - Thornrose Prelude 2", {
+  after: () => [BA126],
+  forbidBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd([4734, 100, 199, 3175], [3550, 75, 149, 2381, 2]), gluttony(25)]
+});
+var BA323 = annaAction("Basic - Thornrose Prelude 3", {
+  after: () => [BA222, DC20],
+  forbidBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd([1790, 38, 75, 1200, 20]), gluttony(30)],
+  updateBuffs: () => applyCurrent(BUD, 1)
+});
+var Efflorescent = annaAction("Basic - Thornrose Prelude: Efflorescent", {
+  castPosition: 0,
+  requireBuff: BUD,
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: atEnd([1093, 23, 46, 733, 4], [10196, 214, 428, 6838]),
+  updateBuffs: () => revokeCurrent(BUD)
+});
+var EfflorescentHold = annaAction("Basic - Thornrose Prelude: Efflorescent (Hold Liberation)", {
+  requireBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: atEnd([1093, 23, 46, 733, 4], [10196, 214, 428, 6838]),
+  updateBuffs: () => revokeCurrent(ECLIPSE)
+});
+var MA21 = annaAction("Mid-air - Rosed Silverthorn Plunge", {
+  castPosition: 1,
+  endPosition: 0,
+  forbidBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 6,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: atEnd([10152, 213, 426, 6808])
+});
+var DC20 = annaAction("Dodge Counter - Rosed Silverthorn", {
+  after: [SUCCESSFUL_DODGE],
+  forbidBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 8,
+  node: 0,
+  cast: 0,
+  type: 4096,
+  bullets: [...atEnd([7597, 100, 199, 3175], [5698, 75, 149, 2381, 2]), gluttony(10)],
+  castConcerto: 1e3
+});
+var RosetteVoracity = annaAction("Skill - Rosette Voracity", {
+  forbidBuff: ECLIPSE,
+  maxForte1: 99,
+  animFrames: 60,
+  castPriority: 4,
+  cooldown: 60 * 12,
+  node: 1,
+  cast: 3,
+  type: 12288,
+  bullets: atEnd([4656, 117, 196, 3122], [6983, 176, 293, 4683]),
+  castForte1: 30,
+  updateBuffs: () => applyCurrent(BUD, 1)
+});
+var CBA1 = annaAction("Basic - Crescent Moon Waltz 1", {
+  notAfter: () => [CBA1, CBA2, Overture, CBA3, Thorncage, EDC4],
+  requireBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd([5905, 124, 248, 3960]), devourHit()]
+});
+var CBA2 = annaAction("Basic - Crescent Moon Waltz 2", {
+  after: () => [CBA1, Thorncage],
+  requireBuff: ECLIPSE,
+  animFrames: 1,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd([3883, 82, 163, 2604, 2], [2589, 55, 109, 1736, 2]), devourHit()]
+});
+var Overture = annaAction("Basic - Crescent Moon Waltz: Overture", {
+  after: () => [CBA2, EDC4],
+  requireBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd([785, 17, 33, 527, 5], [9152, 192, 384, 6138]), gluttony(80)]
+});
+var CBA3 = annaAction("Basic - Crescent Moon Waltz 3", {
+  after: () => [CBA2, Overture, EDC4],
+  requireBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd([1098, 23, 46, 736, 4], [6585, 138, 276, 4416]), devourHit()]
+});
+var CBA4 = annaAction("Basic - Crescent Moon Waltz 4", {
+  after: () => [CBA3],
+  requireBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd([900, 19, 38, 603, 4], [8392, 176, 352, 5628]), devourHit()],
+  updateBuffs: () => {
+    const n = Math.min(40, stacksOf(BLOODTHIRST));
+    if (!n)
+      return;
+    removeStack(BLOODTHIRST, n);
+    revokeCurrent(BLOODBATHED_READY);
+    applyCurrent(BLOODBATHED_READY, n);
+  }
+});
+var Finale2 = annaAction("Basic - Crescent Moon Waltz: Finale", {
+  after: () => [CBA3],
+  requireBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd([4470, 94, 188, 2998, 2], [5960, 125, 250, 3997]), devourHit()]
+});
+var EMA2 = annaAction("Mid-air - Eclipse Phantom Plunge", {
+  castPosition: 1,
+  endPosition: 0,
+  requireBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 6,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: atEnd([20058, 281, 561, 8968])
+});
+var EDC4 = annaAction("Dodge Counter - Eclipse Phantom", {
+  after: [SUCCESSFUL_DODGE],
+  requireBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 8,
+  node: 0,
+  cast: 0,
+  type: 4096,
+  bullets: [...atEnd([9045, 82, 163, 2604, 2], [6030, 55, 109, 1736, 2]), devourHit()],
+  castConcerto: 1e3
+});
+var Thorncage = annaAction("Skill - Voracity: Thorncage", {
+  requireBuff: ECLIPSE,
+  animFrames: 60,
+  castPriority: 4,
+  cooldown: 60 * 12,
+  node: 1,
+  cast: 3,
+  type: 12288,
+  bullets: atEnd([1454, 37, 61, 975, 3], [6542, 166, 275, 4388]),
+  updateBuffs: devour
+});
+var Pyre = annaAction("Forte Skill - Pyre of Desire", {
+  forbidBuff: ECLIPSE,
+  minForte1: 100,
+  animFrames: 60,
+  noSwapFrames: 60,
+  castPriority: 5,
+  node: 2,
+  cast: 3,
+  type: 12288,
+  bullets: atEnd([2148, 150, 240, 1440], [307, 22, 35, 206, 7], [17178, 1200, 1920, 11520]),
+  // "clears all Blood Frenzy"
+  resetForte2: true,
+  updateBuffs: () => {
+    revokeCurrent(BUD);
+    applyCurrent(ECLIPSE, 1);
+  }
+});
+var Eclipse = annaAction("Forte Skill - Voracity: Eclipse", {
+  requireBuff: ECLIPSE,
+  minForte2: 100,
+  cooldown: 60 * 25,
+  animFrames: 60,
+  noSwapFrames: 60,
+  castPriority: 5,
+  node: 2,
+  cast: 3,
+  type: 4096,
+  bullets: atEnd([6362, 100, 100, 2400, 4], [8483, 134, 134, 3200, 3], [76344, 1200, 1200, 28800]),
+  resetForte2: true,
+  // up to 100 Bloodthirst, each +2% DMG Bonus on this cast alone
+  updateBuffs: () => {
+    applyCurrent(ECLIPSE_SPENT, 1);
+    const n = Math.min(100, stacksOf(BLOODTHIRST));
+    if (!n)
+      return;
+    removeStack(BLOODTHIRST, n);
+    applyCurrent(ECLIPSE_FEAST, n);
+  }
+});
+var Evernight = annaAction("Forte Skill - Voracity: Evernight", {
+  requireBuff: ECLIPSE_SPENT,
+  minForte2: 100,
+  animFrames: 60,
+  noSwapFrames: 60,
+  castPriority: 5,
+  node: 2,
+  cast: 3,
+  type: 4096,
+  bullets: atEnd([1591, 100, 100, 2400, 4], [2121, 134, 134, 3200, 3], [19086, 1200, 1200, 28800]),
+  resetForte2: true
+});
+var Liberation17 = annaAction("Liberation - Moonlit Kiss", {
+  animFrames: 60,
+  noSwapFrames: 60,
+  castPriority: 10,
+  timestop: [0, 60],
+  motionStop: [0, 60],
+  cooldown: 60 * 25,
+  node: 3,
+  cast: 4,
+  type: 16384,
+  bullets: atEnd([95429, 0, 0, 48e3]),
+  castConcerto: 2e3,
+  castEnergy: -12500,
+  updateBuffs: () => applyCurrent(BLOODTHIRST, 40)
+});
+var Intro22 = annaAction("Intro - Thornrose Bloodrite", {
+  endPosition: 0,
+  animFrames: 60,
+  castPriority: 11,
+  node: 4,
+  cast: 5,
+  type: 20480,
+  bullets: atEnd([1003, 22, 43, 673, 4], [9361, 197, 393, 6278]),
+  castConcerto: 1e3,
+  resetForte1: true,
+  castForte1: 70,
+  resetForte2: true,
+  updateBuffs: () => revokeCurrent(ECLIPSE)
+});
+var Outro24 = annaAction("Outro - Lingering Scent", {
+  animFrames: 0,
+  cast: 6,
+  minConcerto: 1e4,
+  castConcerto: -1e4,
+  updateBuffs: () => {
+    queueQTE(isHeld(MODE_CONCORD) ? LINGERING_CONCORD : LINGERING_RUPTURE);
+    if (!isHeld(BLOODBATHED_READY))
+      return;
+    setStacksSelf(BLOODBATHED_SOURCE, stacksOf(BLOODBATHED_READY));
+    revokeCurrent(BLOODBATHED_READY);
+    queueQTE(BLOODBATHED);
+    if (isHeld(AN_S6))
+      queueQTE(EVERNIGHT_REVELRY_AMP);
+  }
+});
+var BloomConcord = annaAction("Tune Concord Response - Bloom of Voracity", {
+  animFrames: 0,
+  field: concordResponseField("Anna: Bloom of Voracity"),
+  node: 2,
+  cast: 8,
+  type: 45056,
+  scaling: 6,
+  bullets: [{ hitFrame: 0, mv: 19881 }]
+});
+var BloomRupture = annaAction("Tune Rupture Response - Bloom of Voracity", {
+  animFrames: 0,
+  node: 2,
+  cast: 8,
+  type: 40960,
+  scaling: 4,
+  bullets: [{ hitFrame: 0, mv: 225894 }]
+});
+var SHIFTERS = /* @__PURE__ */ new Set([Intro22, CBA3, CBA4, Pyre, Thorncage, Eclipse, Evernight, Liberation17]);
+var shifts = () => runningAnyOf(SHIFTERS) && currentHit().mv > 0;
+var responding = (type) => isCast(
+  currentCast(),
+  8
+  /* Cast.TuneBreak */
+) && isType(type) && currentHit().index === 0;
+var BLOOM_LOCKOUT = concordLockout();
+var MODE_CONCORD = new ResonanceMode({
+  name: "Resonance Mode - Tune Concord",
+  combatStart: () => {
+    applyEnemy(TUNE_SHIFTABLE, 1);
+    applyCurrent(TUNE_CONCORD_RESPONDER, 1);
+  },
+  updateDebuffs: () => {
+    if (shifts())
+      applyConcord();
+  },
+  hitGlobal: () => {
+    tuneConcordResponse(BloomConcord, BLOOM_LOCKOUT);
+    if (responding(
+      45056
+      /* Type.Concord */
+    ))
+      applyCurrent(BLOODTHIRST, 2);
+  }
+});
+var MODE_RUPTURE2 = new ResonanceMode({
+  name: "Resonance Mode - Tune Rupture",
+  combatStart: () => {
+    applyEnemy(TUNE_SHIFTABLE, 1);
+    applyCurrent(TUNE_CONCORD_RESPONDER, 1);
+  },
+  updateDebuffs: () => {
+    if (shifts())
+      applyRupture();
+  },
+  hitGlobal: () => {
+    tuneRuptureResponse(BloomRupture);
+    tuneConcordResponse(BloomConcord, BLOOM_LOCKOUT);
+    if (responding(
+      40960
+      /* Type.Rupture */
+    ))
+      applyCurrent(BLOODTHIRST, 10);
+  }
+});
+var her = () => currentTeam().slots.find((m) => m.resonator === ANNA_RESONATOR);
+var ECLIPSE_FEAST = new Buff({
+  name: "Anna: Voracity: Eclipse (Bloodthirst)",
+  maxStacks: 100,
+  applyStats: () => {
+    if (!runningAction(Eclipse))
+      return;
+    addStat(18, 2 * frozenStacks());
+    if (isHeld(AN_S6))
+      addStatAs(AN_S6, 18, 2 * frozenStacks());
+  },
+  afterHit: () => {
+    if (runningAction(Eclipse) && lastHit())
+      revokeCurrent(ECLIPSE_FEAST);
+  }
+});
+var BLOODBATHED_READY = new Buff({ name: "Anna: Bloodbathed Ready", maxStacks: 40, duration: 60 * 8 });
+var BLOODBATHED_SOURCE = new Buff({ maxStacks: 40, duration: 60 * 14 });
+var BLOODBATHED = new Buff({
+  name: "Anna: Bloodbathed",
+  duration: 60 * 14,
+  lostOnSwap: true,
+  applyStats: () => {
+    const anna = her();
+    const n = Math.min(40, anna?.stacksOf(BLOODBATHED_SOURCE) ?? 0);
+    addStat(18, n);
+    if (anna?.isHeld(AN_S2) && anna.isHeld(MODE_RUPTURE2))
+      addStatAs(AN_S2, 18, n);
+  },
+  updateDebuffs: () => {
+    if (isHeld(BLOODBATHED_SHIFTED))
+      return;
+    const shifting2 = her()?.isHeld(MODE_CONCORD) ? TUNE_CONCORD_SHIFTING : TUNE_RUPTURE_SHIFTING;
+    if (!appliedByMe(shifting2))
+      return;
+    applyCurrent(BLOODBATHED_SHIFTED, 1);
+    applyCurrent(BLOODBATHED_TBB, 1);
+  }
+});
+var BLOODBATHED_SHIFTED = new Buff({ lostWith: BLOODBATHED });
+var BLOODBATHED_TBB = new Buff({
+  name: "Anna: Bloodbathed (Tune Break Boost)",
+  duration: 60 * 30,
+  convertStats: () => {
+    const tbb = Math.min(40, 8 * Math.floor((getStat(
+      13
+      /* Stat.OfftuneBuildup */
+    ) - 100) / 10));
+    if (tbb <= 0)
+      return;
+    addStat(12, tbb);
+    const anna = her();
+    if (anna?.isHeld(AN_S2) && anna.isHeld(MODE_CONCORD))
+      addStatAs(AN_S2, 12, tbb);
+  }
+});
+var LINGERING_CONCORD = new Buff({
+  name: "Anna: Outro",
+  duration: 60 * 14,
+  lostOnSwap: true,
+  stats: [[19, 15], [
+    19,
+    25,
+    4096
+    /* Type.Basic */
+  ]]
+});
+var LINGERING_RUPTURE = new Buff({
+  name: "Anna: Outro",
+  duration: 60 * 14,
+  lostOnSwap: true,
+  updateDebuffs: () => {
+    if (appliedByMe(TUNE_RUPTURE_SHIFTING))
+      applyCurrent(LINGERING_SHIFTED, 1);
+  },
+  applyStats: () => addStat(19, isHeld(LINGERING_SHIFTED) ? 40 : 15)
+});
+var LINGERING_SHIFTED = new Buff({ lostWith: LINGERING_RUPTURE });
+var ABLOOM_TBB = new Buff({ name: "Inherent: Abloom (Tune Break Boost)", duration: 60 * 30, stats: [[12, 40]] });
+var ABLOOM_BASIC = new Buff({ name: "Inherent: Abloom", duration: 60 * 8, lostOnSwap: true, stats: [[
+  18,
+  40,
+  4096
+  /* Type.Basic */
+]] });
+var ABLOOM_WINDOW = new Buff({ name: "Inherent: Abloom (window)", duration: 60 * 8 });
+function bloom() {
+  applyCurrent(ABLOOM_TBB, 1);
+  applyCurrent(ABLOOM_BASIC, 1);
+}
+var ABLOOM = new Inherent({
+  name: "Inherent: Abloom",
+  updateBuffs: () => {
+    if (runningAction(Liberation17)) {
+      if (isHeld(ECLIPSE))
+        bloom();
+      else
+        applyCurrent(ABLOOM_WINDOW, 1);
+    } else if (runningAction(Pyre) && isHeld(ABLOOM_WINDOW)) {
+      revokeCurrent(ABLOOM_WINDOW);
+      bloom();
+    }
+  }
+});
+var FIRST_EMBRACE_LOCK = new Buff({ duration: 60 * 25 });
+var FIRST_EMBRACE = new Inherent({
+  name: "Inherent: First Embrace",
+  updateBuffs: () => {
+    if (runningAction(Liberation17))
+      applyCurrent(HEALS, 1);
+    else if (runningAction(Pyre) && !isHeld(FIRST_EMBRACE_LOCK)) {
+      applyCurrent(FIRST_EMBRACE_LOCK, 1);
+      applyCurrent(HEALS, 1);
+    }
+  }
+});
+var WALTZ = /* @__PURE__ */ new Set([CBA1, CBA2, CBA3, CBA4, Overture, Finale2]);
+var AN_S1 = new Sequence({
+  name: "Anna S1: Scarlet Verdict",
+  applyStats: () => {
+    if (runningAnyOf(WALTZ))
+      addStat(17, 100);
+  }
+});
+var AN_S2 = new Sequence({ name: "Anna S2: New Moon Eclipsed" });
+var AN_S3 = new Sequence({
+  name: "Anna S3: Full Moon Crowned",
+  updateBuffs: () => {
+    if (runningAction(Finale2))
+      applyCurrent(BLOODTHIRST, 20);
+  },
+  applyStats: () => {
+    if (runningAction(Eclipse) || runningAction(Evernight))
+      addStat(17, 80);
+  }
+});
+var AN_S4 = new Sequence({ name: "Anna S4: Beyond the Sun, Within the Shade", stats: [[6, 20]] });
+var AN_S5 = new Sequence({
+  name: "Anna S5: Flawed Justice",
+  applyStats: () => {
+    if (runningAction(Liberation17))
+      addStat(17, 50);
+  }
+});
+var EVERNIGHT_REVELRY = new Buff({
+  name: "Anna S6: Evernight Revelry",
+  duration: 60 * 8,
+  applyStats: () => {
+    if (runningAnyOf(WALTZ) || runningAction(Eclipse))
+      addStat(10, 300);
+  }
+});
+var EVERNIGHT_REVELRY_LOCK = new Buff({ duration: 60 * 25 });
+var EVERNIGHT_REVELRY_AMP = new Buff({
+  name: "Anna S6: Evernight Revelry (Bloodbathed)",
+  duration: 60 * 14,
+  lostOnSwap: true,
+  stats: [[19, 25]]
+});
+var AN_S6 = new Sequence({
+  name: "Anna S6: Evernight Revelry",
+  updateBuffs: () => {
+    if (!runningAction(Pyre) || isHeld(EVERNIGHT_REVELRY_LOCK))
+      return;
+    applyCurrent(EVERNIGHT_REVELRY, 1);
+    applyCurrent(EVERNIGHT_REVELRY_LOCK, 1);
+  }
+});
+var AN_SEQUENCES = [AN_S1, AN_S2, AN_S3, AN_S4, AN_S5, AN_S6];
+var ANNA_TALENTS = new Talent({
+  name: "Anna: Talents",
+  stats: [[6, 12], [9, 8]]
+});
+var ANNA_RESONATOR = new Resonator({
+  id: 1213,
+  name: "Anna",
+  talent: ANNA_TALENTS,
+  inherent1: ABLOOM,
+  inherent2: FIRST_EMBRACE,
+  element: 192,
+  weapon: 4,
+  color: "#972c49",
+  intro: Intro22,
+  swapIn: () => isHeld(ECLIPSE) ? CBA1 : BA126,
+  swapInAir: () => isHeld(ECLIPSE) ? EMA2 : MA21,
+  maxEnergy: 12500,
+  maxForte1: 100,
+  maxForte2: 100,
+  stats: [
+    [1, 12237.5],
+    [0, 375],
+    [2, 1197.7756],
+    // the flat 10 every tune-break-era resonator carries (nanoka's own weakness_mastery)
+    [12, 10]
+  ]
+});
+var CBA234 = new ActionGroup("Basic - Crescent Moon Waltz 234", [CBA2, CBA3, CBA4]);
+var CBA1234 = new ActionGroup("Basic - Crescent Moon Waltz 1234", [CBA1, CBA2, CBA3, CBA4]);
+var CBA123finale = new ActionGroup("Basic - Crescent Moon Waltz 123 Finale", [CBA1, CBA2, CBA3, Finale2]);
+var CBA12Overture34 = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 34", [CBA1, CBA2, Overture, CBA3, CBA4]);
+var CBA12Overture3finale = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 3 Finale", [CBA1, CBA2, Overture, CBA3, Finale2]);
+var BA1232 = new ActionGroup("Basic - Thornrose Prelude 123", [BA126, BA222, BA323]);
+var ANNA_ROT_SUBDPS = new Rotation([
+  SWAPIN,
+  BA1232,
+  RosetteVoracity,
+  Pyre,
+  Liberation17,
+  CBA1234,
+  Eclipse,
+  POLEMOS.instaSwap(),
+  HYVATIA.instaSwap(),
+  HERON.instaSwap(),
+  VOIDWING_MOTH.instaSwap(),
+  Outro24,
+  Intro22,
+  RosetteVoracity,
+  Pyre,
+  Liberation17,
+  CBA1234,
+  Eclipse,
+  POLEMOS.instaSwap(),
+  HYVATIA.instaSwap(),
+  HERON.instaSwap(),
+  VOIDWING_MOTH.instaSwap(),
+  Outro24
+]);
+var ANNA_ROT_MDPS = new Rotation([
+  Intro22,
+  RosetteVoracity,
+  Pyre,
+  CBA123finale,
+  Liberation17,
+  Eclipse,
+  CBA12Overture3finale,
+  Evernight,
+  Outro24
+]);
+var ANNA_RUPTURE = new Loadout({
+  id: 12131,
+  resonator: ANNA_RESONATOR,
+  weapons: [NIGHTMARES_DESIRE, COSMIC_RIPPLES, NEW_STD_RECTIFIER, WHISPERS_OF_SIRENS, STRINGMASTER, AUGMENT, RADIANT_DAWN],
+  echoes: new Echoes({
+    sets: [
+      new EchoLoadout(COLLAPSAR_BLADE_MAINSLOT, TRAILBLAZING_STAR_5PC),
+      // Reel's team Tune Break Boost only pays a Tune DMG dealer
+      new EchoLoadout(VOIDWING_MOTH_MAINSLOT, REEL_5PC).requires(AEMEATH_RESONATOR, LUUK_RESONATOR, QINGXIAO_RESONATOR),
+      new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
+      new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC)
+    ],
+    mainstats: mainstatOptions(
+      0,
+      1,
+      6,
+      10,
+      15
+      /* Mainstat.ATK1 */
+    ),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation, Substat.Skill)
+  }),
+  rotation: ANNA_ROT_SUBDPS,
+  sequences: AN_SEQUENCES,
+  mode: MODE_RUPTURE2
+});
+var ANNA_CONCORD = new Loadout({
+  id: 12132,
+  resonator: ANNA_RESONATOR,
+  weapons: [NIGHTMARES_DESIRE, COSMIC_RIPPLES, NEW_STD_RECTIFIER, WHISPERS_OF_SIRENS, STRINGMASTER, AUGMENT, RADIANT_DAWN],
+  echoes: new Echoes({
+    sets: [
+      new EchoLoadout(POLEMOS_MAINSLOT, THORNS_OF_AMBITION_5PC),
+      // Reel's team Tune Break Boost only pays a Tune DMG dealer
+      new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
+      new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC)
+    ],
+    mainstats: mainstatOptions(
+      0,
+      1,
+      6,
+      10,
+      15
+      /* Mainstat.ATK1 */
+    ),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation, Substat.Skill)
+  }),
+  rotation: ANNA_ROT_SUBDPS,
+  sequences: AN_SEQUENCES,
+  mode: MODE_CONCORD
+});
+var ANNA_RUPTURE_MDPS = new Loadout({
+  id: 12133,
+  resonator: ANNA_RESONATOR,
+  weapons: [NIGHTMARES_DESIRE, COSMIC_RIPPLES, WHISPERS_OF_SIRENS, STRINGMASTER, AUGMENT, RADIANT_DAWN],
+  echoes: new Echoes({
+    sets: [
+      new EchoLoadout(COLLAPSAR_BLADE_MAINSLOT, TRAILBLAZING_STAR_5PC)
+    ],
+    mainstats: mainstatOptions(
+      0,
+      1,
+      6,
+      10,
+      15
+      /* Mainstat.ATK1 */
+    ),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation, Substat.Skill)
+  }),
+  rotation: ANNA_ROT_MDPS,
+  sequences: AN_SEQUENCES,
+  mode: MODE_RUPTURE2
+});
+
+// dist/src/resonators/fusion/brant.js
+function brantAction(id, def2) {
+  return new Action(id, { element: 192, scaling: 0, ...def2 });
+}
+var Intro23 = brantAction("Intro - Applaud for Me!", {
+  endPosition: 1,
+  updateBuffs: () => saveChain(MA111),
+  qteFrames: 40,
+  animFrames: 108,
+  noSwapFrames: 107,
+  castPriority: 11,
+  motionStop: [0, 71],
+  node: 4,
+  cast: 5,
+  type: 20480,
+  bullets: [
+    { hitFrame: 77, mv: 20279, offtune: 9600, forte1: 2e3, updateDebuffs: () => applyCurrent(HEALS, 1) },
+    { hitFrame: 89, mv: 5070, offtune: 2400, forte1: 500 }
+  ],
+  castConcerto: 1e3
+});
+var Outro25 = brantAction("Outro - The Course is Set!", { cast: 6, minConcerto: 1e4, castConcerto: -1e4, updateBuffs: () => queueQTE(BRANT_OUTRO) });
+var Skill20 = brantAction("Skill - Anchors Aweigh!", { castPosition: 0, endPosition: 1, animFrames: 40, castPriority: 4, cooldown: 60 * 4, node: 1, cast: 3, type: 12288, bullets: [
+  { hitFrame: 9, mv: 20035, energy: 431, offtune: 6096, forte1: 473 },
+  { hitFrame: 23, mv: 13357, energy: 287, offtune: 4064, forte1: 315 }
+], castConcerto: 1e3 });
+var Liberation18 = brantAction("Liberation - To the Horizon", {
+  animFrames: 236,
+  timestop: [0, 236],
+  motionStop: [0, 144],
+  castPriority: 10,
+  cooldown: 60 * 24,
+  endPosition: 1,
+  node: 3,
+  cast: 4,
+  type: 16384,
+  bullets: [
+    { hitFrame: 120, commitFrame: 0, mv: 8506, offtune: 6e3 },
+    { hitFrame: 125, commitFrame: 0, mv: 8506, offtune: 6e3 },
+    { hitFrame: 130, commitFrame: 0, mv: 8506, offtune: 6e3 },
+    { hitFrame: 135, commitFrame: 0, mv: 8506, offtune: 6e3 },
+    { hitFrame: 146, commitFrame: 0, mv: 34021, offtune: 24e3 }
+  ],
+  castConcerto: 2e3,
+  castEnergy: -17500,
+  // Aflame opens as the Liberation ends, swapping his conversion up to its "My" Moment rate
+  afterAction: () => {
+    applyCurrent(AFLAME, 1);
+    revokeCurrent(THEATRICAL_MOMENT);
+    applyCurrent(MY_MOMENT, 1);
+  }
+});
+var FSkill5 = brantAction("Forte Skill - Returned from Ashes", {
+  minForte1: 1e4,
+  animFrames: 138,
+  animPriority: { 141: 2 },
+  castPriority: 6,
+  endPosition: 0,
+  node: 2,
+  cast: 3,
+  type: 4096,
+  bullets: [
+    {
+      hitFrame: 15,
+      mv: 4722,
+      energy: 75,
+      concerto: 75,
+      offtune: 1580,
+      updateDebuffs: () => {
+        gainShield();
+        if (isHeld(BR_S4))
+          applyCurrent(HEALS, 1);
+      }
+    },
+    { hitFrame: 29, mv: 4722, energy: 75, concerto: 75, offtune: 1580 },
+    { hitFrame: 49, mv: 9444, energy: 150, concerto: 150, offtune: 3160 },
+    { hitFrame: 107, mv: 18887, energy: 300, concerto: 300, offtune: 6320 },
+    { hitFrame: 110, commitFrame: 107, mv: 18887, energy: 300, concerto: 300, offtune: 6320 },
+    { hitFrame: 115, mv: 132209, energy: 2100, concerto: 2100, offtune: 44240 }
+  ],
+  castConcerto: 2e3,
+  castForte1: -1e4,
+  // S6's secondary blast, 158f from the cast and committed there
+  updateBuffs: () => {
+    if (isHeld(BR_S6))
+      queue(AshesBlast, 158);
+  },
+  // its own end, not Aflame's: behind a swap it can run out after Aflame's 12s already has
+  afterAction: () => {
+    revokeCurrent(AFLAME);
+    revokeCurrent(MY_MOMENT);
+    applyCurrent(THEATRICAL_MOMENT, 1);
+  }
+});
+var BA127 = brantAction("Basic - Captain's Rhapsody 1", { notAfter: () => [BA127, BA223, BA324, MA43], animFrames: 19, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 12, mv: 5053, energy: 75, concerto: 150, offtune: 2392, forte1: 130 }] });
+var BA223 = brantAction("Basic - Captain's Rhapsody 2", { after: [BA127], animFrames: 37, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 9, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: 131 },
+  { hitFrame: 24, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: 131 }
+] });
+var BA324 = brantAction("Basic - Captain's Rhapsody 3", { after: [BA223], animFrames: 55, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 13, mv: 2206, energy: 33, concerto: 66, offtune: 1044, forte1: 57 },
+  { hitFrame: 19, commitFrame: 13, mv: 2206, energy: 33, concerto: 66, offtune: 1044, forte1: 57 },
+  { hitFrame: 25, commitFrame: 13, mv: 2206, energy: 33, concerto: 66, offtune: 1044, forte1: 57 },
+  { hitFrame: 38, mv: 3308, energy: 49, concerto: 98, offtune: 1566, forte1: 85 },
+  { hitFrame: 46, mv: 3308, energy: 49, concerto: 98, offtune: 1566, forte1: 85 }
+] });
+var BA419 = brantAction("Basic - Captain's Rhapsody 4", { after: [BA324], animFrames: 70, animPriority: { 92: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 34, mv: 2802, energy: 42, concerto: 83, offtune: 1326, forte1: 72 },
+  { hitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 },
+  { hitFrame: 55, commitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 },
+  { hitFrame: 59, commitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 },
+  { hitFrame: 62, commitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 },
+  { hitFrame: 65, commitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 }
+] });
+var HA18 = brantAction("Heavy - Captain's Rhapsody", { notAfter: () => [BA223, BA419, MA43], animFrames: 47, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 14, mv: 19755, energy: 293, concerto: 585, offtune: 9352, forte1: 725 }] });
+var HARiff = brantAction("Heavy - Rhapsodic Riff", { after: () => [BA223, BA419, MA43], animFrames: 66, animPriority: { 60: 2 }, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 53, mv: 16899, energy: 250, concerto: 500, offtune: 8e3, forte1: 620 }] });
+var DC21 = brantAction("Dodge Counter - Captain's Rhapsody", { after: [SUCCESSFUL_DODGE], castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
+  { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
+  { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
+  { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
+  { hitFrame: 0, mv: 5704, energy: 85, concerto: 169, offtune: 2700 },
+  { hitFrame: 0, mv: 5704, energy: 85, concerto: 169, offtune: 2700 }
+], castConcerto: 1e3 });
+var Plunge5 = brantAction("Skill - Plunging Attack", { castPosition: 1, endPosition: 0, maxForte1: 9999, animFrames: 45, castPriority: 4, node: 1, cast: 3, type: 4096, bullets: [{ hitFrame: 32, mv: 10478, energy: 155, concerto: 310, offtune: 4960, forte1: 383 }] });
+var MA111 = brantAction("Mid-air - Captain's Rhapsody 1", {
+  notAfter: () => [MA111, MA1C, MAFlip1, MA26, MA2C, MAFlip2, MA35, MAFlip3, DODGE],
+  castPosition: 1,
+  afterAction: () => {
+    if (!pressCut())
+      queue(MAFlip1);
+  },
+  animFrames: 16,
+  castPriority: 3,
+  bullets: [{ hitFrame: 13, mv: 12286, energy: 182, concerto: 364, offtune: 5816, forte1: 451 }],
+  node: 0,
+  cast: 1,
+  type: 4096
+  /* Type.Basic */
+});
+var MA1C = brantAction("Mid-air - Captain's Rhapsody 1 (Charged)", { notAfter: () => [MA111, MA1C, MAFlip1, MA26, MA2C, MAFlip2, MA35, MAFlip3, DODGE], castPosition: 1, afterAction: () => {
+  if (!pressCut())
+    queue(MAFlip1);
+}, animFrames: 155, animPriority: { 16: 2 }, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 13, mv: 12286, energy: 182, concerto: 364, offtune: 5816, forte1: 451 },
+  { hitFrame: 51, mv: 3325, energy: 50, concerto: 99, offtune: 1574, forte1: 122 },
+  { hitFrame: 66, mv: 4987, energy: 74, concerto: 148, offtune: 2360, forte1: 183 },
+  { hitFrame: 86, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
+  { hitFrame: 96, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
+  { hitFrame: 109, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
+  { hitFrame: 121, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
+  { hitFrame: 133, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
+  { hitFrame: 146, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 }
+] });
+var MAFlip1 = brantAction("Mid-air - Captain's Rhapsody 1 (Flip)", { after: [MA111, MA1C], castPosition: 1, animFrames: 31, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
+  { hitFrame: 20, mv: 5915, energy: 88, concerto: 175, offtune: 2800, forte1: 326 }
+] });
+var MA26 = brantAction("Mid-air - Captain's Rhapsody 2", { after: [MA111, MA1C, MAFlip1], castPosition: 1, afterAction: () => {
+  if (!pressCut())
+    queue(MAFlip2);
+}, animFrames: 54, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 27, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
+  { hitFrame: 46, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 }
+] });
+var MA2C = brantAction("Mid-air - Captain's Rhapsody 2 (Charged)", { after: [MA111, MA1C, MAFlip1], castPosition: 1, afterAction: () => {
+  if (!pressCut())
+    queue(MAFlip2);
+}, animFrames: 114, animPriority: { 54: 2 }, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 27, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
+  { hitFrame: 46, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
+  { hitFrame: 56, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
+  { hitFrame: 65, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
+  { hitFrame: 75, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
+  { hitFrame: 86, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
+  { hitFrame: 96, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
+  { hitFrame: 106, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 }
+] });
+var MAFlip2 = brantAction("Mid-air - Captain's Rhapsody 2 (Flip)", { after: [MA26, MA2C], castPosition: 1, animFrames: 29, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
+  { hitFrame: 20, mv: 5915, energy: 88, concerto: 175, offtune: 2800, forte1: 326 }
+] });
+var MA35 = brantAction("Mid-air - Captain's Rhapsody 3", { after: [MA26, MA2C, MAFlip2, DODGE], castPosition: 1, afterAction: () => {
+  if (!pressCut())
+    queue(MAFlip3);
+}, animFrames: 55, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 14, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
+  { hitFrame: 20, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
+  { hitFrame: 26, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
+  { hitFrame: 32, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
+  { hitFrame: 38, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
+  { hitFrame: 44, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 }
+] });
+var MAFlip3 = brantAction("Mid-air - Captain's Rhapsody 3 (Flip)", { after: [MA35], castPosition: 1, animFrames: 29, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
+  { hitFrame: 20, mv: 5915, energy: 88, concerto: 175, offtune: 2800, forte1: 326 }
+] });
+var MASlash = brantAction("Mid-air - Captain's Rhapsody 1 Slash", { castPosition: 1, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 0, mv: 2817, energy: 42, concerto: 84, offtune: 1333 },
+  { hitFrame: 0, mv: 2817, energy: 42, concerto: 84, offtune: 1333 },
+  { hitFrame: 0, mv: 2817, energy: 42, concerto: 84, offtune: 1333 }
+] });
+var MA43 = brantAction("Mid-air - Captain's Rhapsody 4", { after: [MA35, MAFlip3], castPosition: 1, endPosition: 0, animFrames: 73, animPriority: { 73: 2 }, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 42, mv: 10153, energy: 151, concerto: 301, offtune: 4806, forte1: 373 },
+  { hitFrame: 66, commitFrame: 42, mv: 2539, energy: 38, concerto: 76, offtune: 1202, forte1: 94 },
+  { hitFrame: 71, commitFrame: 42, mv: 2539, energy: 38, concerto: 76, offtune: 1202, forte1: 94 },
+  { hitFrame: 76, commitFrame: 42, mv: 2539, energy: 38, concerto: 76, offtune: 1202, forte1: 94 },
+  { hitFrame: 91, commitFrame: 42, mv: 7615, energy: 113, concerto: 226, offtune: 3605, forte1: 280 }
+] });
+var flip = () => runningAction(MAFlip1) || runningAction(MAFlip2) || runningAction(MAFlip3);
+var midAir2 = () => runningAction(MA111) || runningAction(MA1C) || runningAction(MA26) || runningAction(MA2C) || runningAction(MA35) || flip() || runningAction(MASlash) || runningAction(MA43) || runningAction(Plunge5);
+var AFLAME = new Buff({
+  name: "Brant: Aflame",
+  duration: 60 * 12,
+  updateDebuffs: () => {
+    const node = currentCast().node;
+    if (node === 0 || node === 1)
+      addGain({ forte1: currentHit().forte1 });
+  }
+  // ...and Returned from Ashes hands the conversion back down once it runs out (its own
+  // afterAction), so every hit of it still gets the Aflame rate.
+});
+var THEATRICAL_MOMENT = new Buff({
+  name: "Brant: Theatrical Moment",
+  convertStats: () => addStat(3, Math.min(1560, 12 * Math.max(0, getStat(
+    11
+    /* Stat.ER */
+  ) - 150)))
+});
+var MY_MOMENT = new Buff({
+  name: 'Brant: "My" Moment',
+  convertStats: () => addStat(3, Math.min(2600, 20 * Math.max(0, getStat(
+    11
+    /* Stat.ER */
+  ) - 150)))
+});
+var BRANT_OUTRO = new Buff({
+  name: "Brant: Outro",
+  duration: 60 * 14,
+  stats: [[
+    19,
+    20,
+    192
+    /* Attribute.Fusion */
+  ], [
+    19,
+    25,
+    12288
+    /* Type.Skill */
+  ]],
+  lostOnSwap: true
+});
+var BR_TRIAL_INHERENT = new Inherent({
+  name: "Inherent: Trial by Fire and Tide",
+  stats: [[
+    18,
+    15,
+    192
+    /* Attribute.Fusion */
+  ]]
+});
+var BR_VOYAGE_INHERENT = new Inherent({
+  name: "Inherent: Voyager's Blaze",
+  stats: [[25, 20]]
+});
+var BY_CURRENTS = new Buff({
+  name: "Brant S1: By Currents and Winds",
+  maxStacks: 3,
+  duration: 60 * 5,
+  stats: [[18, 20]],
+  perStack: true
+});
+var BR_S1 = new Sequence({
+  name: "Brant S1: By Currents and Winds",
+  updateBuffs: () => {
+    if (flip())
+      applyCurrent(BY_CURRENTS, 1);
+  },
+  afterAction: () => {
+    if (runningAction(Intro23))
+      applyCurrent(BY_CURRENTS, 1);
+  }
+});
+var CourseBlast = brantAction("Outro - The Course is Set! (S2 Blast)", { node: 0, type: 4096, bullets: [{ hitFrame: 3, commitFrame: 0, mv: 44e3 }] });
+var COURSE_BLAST = new Buff({
+  name: "Brant S2: The Course is Set!",
+  maxStacks: 2,
+  duration: 60 * 20,
+  updateBuffs: () => {
+    if (!elapsed() || !casting(
+      3
+      /* Cast.Skill */
+    ))
+      return;
+    queueOn(BRANT_RESONATOR, CourseBlast);
+    removeStack(COURSE_BLAST, 1);
+  }
+});
+var BR_S2 = new Sequence({
+  name: "Brant S2: For Smiles and Cheers",
+  // +30% Crit Rate on the mid-air presses and Returned from Ashes itself; the blast rides the outro
+  applyStats: () => {
+    if (midAir2() || runningAction(FSkill5))
+      addStat(9, 30);
+  },
+  updateBuffs: () => {
+    if (runningAction(Outro25)) {
+      queueOutro(COURSE_BLAST);
+      queueOutro(COURSE_BLAST);
+    }
+  }
+});
+var BR_S3 = new Sequence({
+  name: "Brant S3: Through Storms I Sail",
+  applyStats: () => {
+    if (runningAction(FSkill5) || runningAction(AshesBlast))
+      addStat(17, 42);
+  }
+});
+var BR_S4 = new Sequence({ name: "Brant S4: To Freedom I Sing" });
+var ACTORS_STAGE = new Buff({
+  name: "Brant S5: All the World's an Actor's Stage",
+  duration: 60 * 10,
+  stats: [[
+    18,
+    15,
+    4096
+    /* Type.Basic */
+  ]]
+});
+var BR_S5 = new Sequence({
+  name: "Brant S5: All the World's an Actor's Stage",
+  grants: [{ on: onType(
+    4096
+    /* Type.Basic */
+  ), buff: ACTORS_STAGE, onHit: true }]
+});
+var AshesBlast = brantAction("Forte - Returned from Ashes (S6 Blast)", { node: 2, type: 4096, bullets: [{ hitFrame: 0, mv: 56661 }] });
+var BR_S6 = new Sequence({
+  name: "Brant S6: All the World's a Captain's Carnevale",
+  applyStats: () => {
+    if (midAir2())
+      addStat(17, 30);
+  }
+});
+var BRANT_TALENTS = new Talent({
+  name: "Brant: Talents",
+  stats: [[9, 8], [6, 11.9999997]]
+});
+var BRANT_RESONATOR = new Resonator({
+  id: 1206,
+  name: "Brant",
+  matrix: matrix("Brant", 25),
+  talent: BRANT_TALENTS,
+  inherent1: BR_TRIAL_INHERENT,
+  inherent2: BR_VOYAGE_INHERENT,
+  element: 192,
+  weapon: 0,
+  // the sword's break, but it leaves him in mid-air
+  tuneBreak: midairBreak(tuneBreak(90, 90, [0, 90], [0, 70], SWORD_BREAK)),
+  color: "#d1257f",
+  intro: Intro23,
+  swapIn: BA127,
+  swapInAir: MA111,
+  maxEnergy: 17500,
+  forteScale: [0.01, 1, 1, 1, 1],
+  maxForte1: 1e4,
+  combatStart: () => applyCurrent(THEATRICAL_MOMENT, 1),
+  stats: [[1, 11675], [0, 375], [2, 1307.7754]]
+});
+var BR_ROTATION = new Rotation([
+  Intro23,
+  Liberation18,
+  MA2C,
+  MA35,
+  FSkill5.swapCancel(),
+  Outro25
+]);
+var BR_ROTATION_MDPS = new Rotation([
+  Intro23.previsit(),
+  MA2C,
+  MA35.hitCancel(),
+  DRAGON_OF_DIRGE.instaDodge(),
+  NM_INFERNO_RIDER.instaDodge(),
+  MA35,
+  MA43,
+  SWAP,
+  Intro23,
+  MA26.instaCancel(),
+  FSkill5.cancel(),
+  Liberation18,
+  MA111,
+  MA2C,
+  MA35,
+  MA43.hitCancel(),
+  FSkill5.swapCancel(),
+  Outro25
+]);
+var BR_ROTATION_MDPS_REVERSE = new Rotation([
+  // single anchor
+  Intro23.firstPrevisit(),
+  Liberation18,
+  MA2C,
+  MA35,
+  FSkill5,
+  Outro25,
+  // double anchor
+  Intro23.previsit(),
+  MA26.instaCancel(),
+  FSkill5.cancel(),
+  Liberation18,
+  MA111,
+  MA2C,
+  MA35,
+  MA43.hitCancel(),
+  FSkill5.swapCancel(),
+  Outro25,
+  // build 75 forte
+  Intro23,
+  MA2C,
+  MA35.hitCancel(),
+  DRAGON_OF_DIRGE.instaDodge(),
+  NM_INFERNO_RIDER.instaDodge(),
+  MA35,
+  MA43,
+  SWAP
+]);
+var BRANT = new Loadout({
+  id: 12061,
+  resonator: BRANT_RESONATOR,
+  sequences: [BR_S1, BR_S2, BR_S3, BR_S4, BR_S5, BR_S6],
+  weapons: [UNFLICKERING_VALOR, EMERALD_OF_GENESIS, NEW_STD_SWORD, BLOODPACTS_PLEDGE[4], LUMINGLOSS, FEATHER_EDGE],
+  // the craftable at its real R5
+  echoes: new Echoes({
+    sets: [
+      new EchoLoadout(DRAGON_OF_DIRGE_MAINSLOT, TIDEBREAKING_5PC),
+      new EchoLoadout(NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC)
+    ],
+    mainstats: mainstatOptions(
+      0,
+      1,
+      5,
+      10,
+      15
+      /* Mainstat.ATK1 */
+    ),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk, Substat.Liberation)
+  }),
+  rotation: BR_ROTATION
+});
+var BRANT_MDPS = new Loadout({
+  id: 12062,
+  resonator: BRANT_RESONATOR,
+  sequences: [BR_S1, BR_S2, BR_S3, BR_S4, BR_S5, BR_S6],
+  weapons: [UNFLICKERING_VALOR, EMERALD_OF_GENESIS, NEW_STD_SWORD, BLOODPACTS_PLEDGE[4], LUMINGLOSS, FEATHER_EDGE],
+  // the craftable at its real R5
+  echoes: new Echoes({
+    sets: [
+      new EchoLoadout(DRAGON_OF_DIRGE_MAINSLOT, TIDEBREAKING_5PC),
+      new EchoLoadout(NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC)
+    ],
+    mainstats: mainstatOptions(
+      0,
+      1,
+      5,
+      10,
+      15
+      /* Mainstat.ATK1 */
+    ),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk, Substat.Liberation)
+  }),
+  rotation: BR_ROTATION_MDPS
+});
+var BRANT_MDPS_REVERSE = new Loadout({
+  id: 12063,
+  resonator: BRANT_RESONATOR,
+  sequences: [BR_S1, BR_S2, BR_S3, BR_S4, BR_S5, BR_S6],
+  weapons: [UNFLICKERING_VALOR, EMERALD_OF_GENESIS, NEW_STD_SWORD, BLOODPACTS_PLEDGE[4], LUMINGLOSS, FEATHER_EDGE],
+  // the craftable at its real R5
+  echoes: new Echoes({
+    sets: [
+      new EchoLoadout(DRAGON_OF_DIRGE_MAINSLOT, TIDEBREAKING_5PC),
+      new EchoLoadout(NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC)
+    ],
+    mainstats: mainstatOptions(
+      0,
+      1,
+      5,
+      10,
+      15
+      /* Mainstat.ATK1 */
+    ),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk, Substat.Liberation)
+  }),
+  rotation: BR_ROTATION_MDPS_REVERSE
+});
+
+// dist/src/resonators/fusion/changli.js
+function changliAction(id, def2) {
+  return new Action(id, { element: 192, scaling: 0, ...def2 });
+}
+var TRUE_SIGHT = new Buff({
+  name: "Changli: True Sight",
+  duration: 60 * 12
+});
+var BA128 = changliAction("Basic - Blazing Enlightenment 1", { forbidBuff: TRUE_SIGHT, notAfter: () => [BA128, BA224, BA325, MHA], animFrames: 27, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 12, mv: 2949, energy: 44, concerto: 88, offtune: 1396 },
+  { hitFrame: 21, mv: 2949, energy: 44, concerto: 88, offtune: 1396 }
+] });
+var BA224 = changliAction("Basic - Blazing Enlightenment 2", { forbidBuff: TRUE_SIGHT, after: [BA128], animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 14, mv: 3549, energy: 53, concerto: 105, offtune: 1680 },
+  { hitFrame: 21, mv: 3549, energy: 53, concerto: 105, offtune: 1680 }
+] });
+var BA325 = changliAction("Basic - Blazing Enlightenment 3", { forbidBuff: TRUE_SIGHT, after: () => [BA224, MHA], animFrames: 39, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 11, mv: 3645, energy: 54, concerto: 108, offtune: 1726 },
+  { hitFrame: 21, mv: 3645, energy: 54, concerto: 108, offtune: 1726 },
+  { hitFrame: 29, mv: 3645, energy: 54, concerto: 108, offtune: 1726 }
+] });
+var BA420 = changliAction("Basic - Blazing Enlightenment 4", { forbidBuff: TRUE_SIGHT, after: [BA325], animFrames: 68, animPriority: { 68: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 14, mv: 5070, energy: 75, concerto: 150, offtune: 2400 },
+  { hitFrame: 23, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
+  { hitFrame: 32, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
+  { hitFrame: 36, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
+  { hitFrame: 40, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
+  { hitFrame: 44, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 }
+] });
+var DC22 = changliAction("Dodge Counter - Blazing Enlightenment 3", { after: [SUCCESSFUL_DODGE], animFrames: 39, animPriority: { 39: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
+  { hitFrame: 11, mv: 8264, energy: 104, concerto: 208, offtune: 3326 },
+  { hitFrame: 21, mv: 8264, energy: 104, concerto: 208, offtune: 3326 },
+  { hitFrame: 29, mv: 8264, energy: 104, concerto: 208, offtune: 3326 }
+], castConcerto: 1e3 });
+var HA19 = changliAction("Heavy - Blazing Enlightenment", { castPosition: 0, endPosition: 1, animFrames: 47, animPriority: { 47: 2 }, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [
+  { hitFrame: 14, mv: 2899, energy: 43, concerto: 86, offtune: 1372 },
+  { hitFrame: 20, commitFrame: 14, mv: 2899, energy: 43, concerto: 86, offtune: 1372 },
+  { hitFrame: 26, commitFrame: 14, mv: 2899, energy: 43, concerto: 86, offtune: 1372 },
+  { hitFrame: 35, mv: 3727, energy: 56, concerto: 111, offtune: 1764 }
+] });
+var MA112 = changliAction("Mid-air - Blazing Enlightenment 1", { forbidBuff: TRUE_SIGHT, notAfter: () => [MA112, MA27, MA36, HA19], castPosition: 1, animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 13, mv: 6135, energy: 91, concerto: 182, offtune: 2904 }] });
+var MA27 = changliAction("Mid-air - Blazing Enlightenment 2", { forbidBuff: TRUE_SIGHT, after: [MA112], castPosition: 1, animFrames: 39, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 17, mv: 5087, energy: 76, concerto: 151, offtune: 2408 },
+  { hitFrame: 27, mv: 5087, energy: 76, concerto: 151, offtune: 2408 }
+] });
+var MA36 = changliAction("Mid-air - Blazing Enlightenment 3", { forbidBuff: TRUE_SIGHT, after: [MA27, HA19], castPosition: 1, animFrames: 47, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 16, mv: 4400, energy: 66, concerto: 131, offtune: 2083 },
+  { hitFrame: 25, mv: 4400, energy: 66, concerto: 131, offtune: 2083 },
+  { hitFrame: 35, mv: 4400, energy: 66, concerto: 131, offtune: 2083 }
+] });
+var MA44 = changliAction("Mid-air - Blazing Enlightenment 4", { forbidBuff: TRUE_SIGHT, after: [MA36], castPosition: 1, animFrames: 53, animPriority: { 53: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+  { hitFrame: 6, mv: 3803, energy: 57, concerto: 113, offtune: 1800, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
+  { hitFrame: 18, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
+  { hitFrame: 24, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
+  { hitFrame: 29, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
+  { hitFrame: 35, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 }
+] });
+var MHA = changliAction("Heavy - Blazing Enlightenment (Mid-Air)", { castPosition: 1, endPosition: 0, animFrames: 54, animPriority: { 49: 2 }, castPriority: 6, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 42, mv: 12327, energy: 155, concerto: 100, offtune: 4960 }] });
+var SBA = changliAction("Basic - True Sight: Conquest", { castPosition: 0, requireBuff: TRUE_SIGHT, animFrames: 73, animPriority: { 78: 2 }, castPriority: 3, node: 1, cast: 1, type: 12288, bullets: [
+  { hitFrame: 26, mv: 5895, energy: 81, offtune: 1797, forte1: 1 },
+  { hitFrame: 51, mv: 5895, energy: 81, offtune: 1797 },
+  { hitFrame: 60, mv: 8252, energy: 113, offtune: 2516 },
+  { hitFrame: 68, mv: 9431, energy: 129, offtune: 2875 }
+], castConcerto: 700 });
+var SMA = changliAction("Basic - True Sight: Charge", { castPosition: 1, requireBuff: TRUE_SIGHT, animFrames: 40, animPriority: { 40: 2 }, castPriority: 2, node: 1, cast: 1, type: 12288, bullets: [
+  { hitFrame: 13, mv: 7268, energy: 103, offtune: 1741, forte1: 1 },
+  { hitFrame: 26, mv: 10902, energy: 154, offtune: 2612 }
+], castConcerto: 600 });
+var Skill21 = changliAction("Skill - Tripartite Flames", { animFrames: 89, animPriority: { 0: 7, 88: 2 }, castPriority: 4, cooldown: new Cooldown({ frames: 60 * 12, charges: 2 }), node: 1, cast: 3, type: 12288, bullets: [
+  { hitFrame: 10, mv: 8188, energy: 160, offtune: 2496 },
+  { hitFrame: 18, commitFrame: 10, mv: 8188, energy: 160, offtune: 2496 },
+  { hitFrame: 27, commitFrame: 10, mv: 8188, energy: 160, offtune: 2496 },
+  { hitFrame: 47, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
+  { hitFrame: 74, mv: 16376, energy: 320, offtune: 4992 }
+], castConcerto: 1400 });
+var FlamingSacrifice = changliAction("Forte Heavy - Flaming Sacrifice", { castPosition: 0, minForte1: 4, animFrames: 76, castPriority: 5, node: 2, cast: 2, type: 12288, bullets: [
+  { hitFrame: 9, mv: 3925, energy: 40, offtune: 1869 },
+  { hitFrame: 15, mv: 3925, energy: 40, offtune: 1869 },
+  { hitFrame: 21, mv: 3925, energy: 40, offtune: 1869 },
+  { hitFrame: 27, mv: 3925, energy: 40, offtune: 1869 },
+  { hitFrame: 33, mv: 3925, energy: 40, offtune: 1869 },
+  { hitFrame: 52, mv: 45785, energy: 461, offtune: 21796 }
+], castConcerto: 1e3, castForte1: -4 });
+var Liberation19 = changliAction("Liberation - Radiance of Fealty", {
+  animFrames: 191,
+  animPriority: { 191: 2 },
+  castPriority: 10,
+  timestop: [0, 189],
+  motionStop: [0, 158],
+  cooldown: 60 * 20,
+  node: 3,
+  cast: 4,
+  type: 16384,
+  bullets: [{ hitFrame: 163, mv: 121275, offtune: 100800 }],
+  castConcerto: 2e3,
+  castForte1: 4,
+  castEnergy: -12500,
+  updateBuffs: () => applyCurrent(FIERY_FEATHER, 1)
+});
+var Intro24 = changliAction("Intro - Obedience of Rules", { endPosition: 1, qteFrames: 12, animFrames: 45, noSwapFrames: 46, animPriority: { 45: 2 }, castPriority: 11, motionStop: [5, 44], node: 4, cast: 5, type: 20480, bullets: [
+  { hitFrame: 6, mv: 4450, energy: 300, offtune: 1791, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
+  { hitFrame: 18, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 },
+  { hitFrame: 24, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 },
+  { hitFrame: 29, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 },
+  { hitFrame: 35, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 }
+], castConcerto: 1e3 });
+var Outro26 = changliAction("Outro - Strategy of Duality", {
+  animFrames: 0,
+  cast: 6,
+  minConcerto: 1e4,
+  castConcerto: -1e4,
+  updateBuffs: () => queueQTE(CHANGLI_OUTRO)
+});
+var CH_INHERENT_1 = new Inherent({
+  name: "Inherent: Secret Strategist",
+  applyStats: () => {
+    if (runningAction(SBA) || runningAction(SMA))
+      addStat(
+        18,
+        5 * forte1(),
+        192
+        /* Attribute.Fusion */
+      );
+  }
+});
+var CH_INHERENT_2 = new Inherent({
+  name: "Inherent: Sweeping Force",
+  applyStats: () => {
+    if (runningAction(FlamingSacrifice) || runningAction(Liberation19)) {
+      addStat(
+        18,
+        20,
+        192
+        /* Attribute.Fusion */
+      );
+      addStat(24, 15);
+    }
+  }
+});
+var FIERY_FEATHER = new Buff({
+  name: "Changli: Fiery Feather",
+  duration: 60 * 10,
+  applyStats: () => {
+    if (runningAction(FlamingSacrifice))
+      addStat(6, 25);
+  },
+  afterAction: () => {
+    if (runningAction(FlamingSacrifice))
+      revokeCurrent(FIERY_FEATHER);
+  }
+});
+var CHANGLI_OUTRO = new Buff({
+  name: "Changli: Outro",
+  duration: 60 * 10,
+  stats: [[
+    19,
+    20,
+    192
+    /* Attribute.Fusion */
+  ], [
+    19,
+    25,
+    16384
+    /* Type.Liberation */
+  ]],
+  lostOnSwap: true
+});
+var tripartite = () => runningAction(Skill21) || runningAction(SBA) || runningAction(SMA);
+var CH_S1 = new Sequence({
+  name: "Changli S1: Hidden Thoughts",
+  applyStats: () => {
+    if (tripartite() || runningAction(FlamingSacrifice))
+      addStat(18, 10);
+  }
+});
+var PURSUIT_OF_DESIRES = new Buff({
+  name: "Changli S2: Pursuit of Desires",
+  duration: 60 * 8,
+  stats: [[9, 25]]
+});
+var CH_S2 = new Sequence({
+  name: "Changli S2: Pursuit of Desires",
+  updateBuffs: () => {
+    if (runningAction(SBA) || runningAction(SMA) || runningAction(Liberation19))
+      applyCurrent(PURSUIT_OF_DESIRES, 1);
+  }
+});
+var CH_S3 = new Sequence({
+  name: "Changli S3: Learned Secrets",
+  applyStats: () => {
+    if (runningAction(Liberation19))
+      addStat(18, 80);
+  }
+});
+var POLISHED_WORDS = new Buff({
+  name: "Changli S4: Polished Words",
+  duration: 60 * 30,
+  stats: [[6, 20]]
+});
+var CH_S4 = new Sequence({
+  name: "Changli S4: Polished Words",
+  grants: [{
+    on: onAction(Intro24),
+    buff: POLISHED_WORDS,
+    to: 1
+    /* BuffTarget.Team */
+  }]
+});
+var CH_S5 = new Sequence({
+  name: "Changli S5: Sacrificed Gains",
+  applyStats: () => {
+    if (runningAction(FlamingSacrifice)) {
+      addStat(17, 50);
+      addStat(18, 50);
+    }
+  }
+});
+var CH_S6 = new Sequence({
+  name: "Changli S6: Realized Plans",
+  applyStats: () => {
+    if (tripartite() || runningAction(FlamingSacrifice) || runningAction(Liberation19))
+      addStat(24, 40);
+  }
+});
+var CHANGLI_TALENTS = new Talent({
+  name: "Changli: Talents",
+  stats: [[9, 8], [6, 11.9999997]]
+});
+var CHANGLI_RESONATOR = new Resonator({
+  id: 1205,
+  name: "Changli",
+  stats: [[1, 10387.5], [0, 462.5], [2, 1099.998]],
+  matrix: matrix("Changli", 25),
+  talent: CHANGLI_TALENTS,
+  inherent1: CH_INHERENT_1,
+  inherent2: CH_INHERENT_2,
+  element: 192,
+  weapon: 0,
+  color: "#f38b68",
+  intro: Intro24,
+  // True Sight turns the Basic Attack into Conquest on the ground, Charge in mid-air
+  swapIn: () => isHeld(TRUE_SIGHT) ? SBA : BA128,
+  swapInAir: () => isHeld(TRUE_SIGHT) ? SMA : MA112,
+  maxEnergy: 12500,
+  maxForte1: 4,
+  // True Sight is armed on the bullets wuwalab's gain_true_sight lands on; the two Sword-of-Fealty
+  // casts spend it
+  updateBuffs: () => {
+    if (runningAction(SBA) || runningAction(SMA))
+      revokeCurrent(TRUE_SIGHT);
+  }
+});
+var BA12346 = new ActionGroup("Basic - Blazing Enlightenment 1234", [BA128, BA224, BA325, BA420]);
+var BA345 = new ActionGroup("Basic - Blazing Enlightenment 34", [BA325, BA420]);
+var CH_ROTATION = new Rotation([
+  START_LAST,
+  BA128.instaCancel(),
+  Skill21.hitCancel(),
+  Liberation19,
+  FlamingSacrifice.instaSwap(),
+  Intro24,
+  SMA,
+  MHA,
+  BA345.dodgeCancel(),
+  SBA,
+  Skill21,
+  SBA,
+  Skill21,
+  SBA,
+  // cance?
+  FlamingSacrifice.cancel(),
+  Liberation19,
+  FlamingSacrifice.swapCancel(),
+  Outro26
+]);
+var CHANGLI = new Loadout({
+  id: 12051,
+  resonator: CHANGLI_RESONATOR,
+  sequences: [CH_S1, CH_S2, CH_S3, CH_S4, CH_S5, CH_S6],
+  weapons: [BLAZING_BRILLIANCE, EMERALD_OF_GENESIS, LUMINGLOSS, FEATHER_EDGE],
+  echoes: new Echoes({
+    sets: [new EchoLoadout(NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC)],
+    mainstats: mainstatOptions(
+      0,
+      1,
+      6,
+      10,
+      15
+      /* Mainstat.ATK1 */
+    ),
+    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation, Substat.Basic)
+  }),
+  rotation: CH_ROTATION
 });
 
 // dist/src/resonators/fusion/denia.js
@@ -27245,26 +28178,26 @@ function laysEvery2s(skill, n) {
 }
 var LAYS_BREAKDOWN_3 = laysEvery2s("Breakdown Form Stage 3", 1);
 var LAYS_MIDAIR_3 = laysEvery2s("Mid-air Breakdown Form Stage 3", 1);
-var BA128 = deniaAction("Basic - Stagecraft Form 1", { notAfter: () => [BA128, BA224, BA325, DC22, Intro24], ...STAGE, animFrames: 16, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 9, commitFrame: 3, mv: 3269, energy: 69, concerto: 137, offtune: 2192, forte1: 4 }] });
-var BA224 = deniaAction("Basic - Stagecraft Form 2", { after: [BA128], ...STAGE, animFrames: 33, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA129 = deniaAction("Basic - Stagecraft Form 1", { notAfter: () => [BA129, BA225, BA326, DC23, Intro25], ...STAGE, animFrames: 16, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 9, commitFrame: 3, mv: 3269, energy: 69, concerto: 137, offtune: 2192, forte1: 4 }] });
+var BA225 = deniaAction("Basic - Stagecraft Form 2", { after: [BA129], ...STAGE, animFrames: 33, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 16, commitFrame: 4, mv: 3018, energy: 64, concerto: 127, offtune: 2024, forte1: 4 },
   { hitFrame: 24, commitFrame: 4, mv: 3018, energy: 64, concerto: 127, offtune: 2024, forte1: 4 }
 ] });
-var BA325 = deniaAction("Basic - Stagecraft Form 3", { ...laysEvery2s("Stagecraft Form Stage 3", 1), after: [BA224], ...STAGE, animFrames: 38, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA326 = deniaAction("Basic - Stagecraft Form 3", { ...laysEvery2s("Stagecraft Form Stage 3", 1), after: [BA225], ...STAGE, animFrames: 38, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 20, commitFrame: 4, mv: 2549, energy: 54, concerto: 107, offtune: 1710, forte1: 3 },
   { hitFrame: 29, commitFrame: 4, mv: 2549, energy: 54, concerto: 107, offtune: 1710, forte1: 3 },
   { hitFrame: 38, commitFrame: 4, mv: 2549, energy: 54, concerto: 107, offtune: 1710, forte1: 3 }
 ] });
-var BA421 = deniaAction("Basic - Stagecraft Form 4", { ...laysEvery2s("Stagecraft Form Stage 4", 1), after: () => [BA325, DC22, Intro24], ...STAGE, animFrames: 57, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 18, commitFrame: 0, mv: 12800, energy: 69, concerto: 537, offtune: 8584, forte1: 30 }] });
+var BA421 = deniaAction("Basic - Stagecraft Form 4", { ...laysEvery2s("Stagecraft Form Stage 4", 1), after: () => [BA326, DC23, Intro25], ...STAGE, animFrames: 57, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 18, commitFrame: 0, mv: 12800, energy: 69, concerto: 537, offtune: 8584, forte1: 30 }] });
 var HA20 = deniaAction("Heavy - Stagecraft Form", { ...STAGE, animFrames: 94, castPriority: 2, node: 0, cast: 2, type: 8192, bullets: [
   { hitFrame: 42, mv: 8076, energy: 170, concerto: 339, offtune: 5416, forte1: 10 },
   { hitFrame: 54, commitFrame: 42, mv: 8076, energy: 170, concerto: 339, offtune: 5416, forte1: 10 }
 ] });
-var MA21 = deniaAction("Mid-air - Stagecraft Form Plunge", { castPosition: 1, endPosition: 0, ...STAGE, animFrames: 41, animPriority: { 32: 2 }, castPriority: 4, node: 0, cast: 1, type: 4096, bullets: [
+var MA28 = deniaAction("Mid-air - Stagecraft Form Plunge", { castPosition: 1, endPosition: 0, ...STAGE, animFrames: 41, animPriority: { 32: 2 }, castPriority: 4, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 22, mv: 2959, energy: 62, concerto: 124, offtune: 1984, forte1: 4 },
   { hitFrame: 37, mv: 4438, energy: 93, concerto: 186, offtune: 2976, forte1: 6 }
 ] });
-var DC22 = deniaAction("Dodge Counter - Stagecraft Form 3", { after: [SUCCESSFUL_DODGE], ...STAGE, animFrames: 38, animPriority: { 33: 2 }, castPriority: 4, node: 0, cast: 0, type: 4096, bullets: [
+var DC23 = deniaAction("Dodge Counter - Stagecraft Form 3", { after: [SUCCESSFUL_DODGE], ...STAGE, animFrames: 38, animPriority: { 33: 2 }, castPriority: 4, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 20, commitFrame: 4, mv: 4935, energy: 104, concerto: 207, offtune: 1710, forte1: 6 },
   { hitFrame: 29, commitFrame: 4, mv: 4935, energy: 104, concerto: 207, offtune: 1710, forte1: 6 },
   { hitFrame: 38, commitFrame: 4, mv: 4935, energy: 104, concerto: 207, offtune: 1710, forte1: 6 }
@@ -27401,7 +28334,7 @@ var ErosionFieldS4 = ErosionField.variant("Forte - Erosion Field", { bullets: er
 ErosionFieldS4.formOf = ErosionField;
 var FIELDS = /* @__PURE__ */ new Set([ErosionField]);
 var EROSION_SET = new Buff({ name: "Denia: Erosion Field" });
-var Intro24 = deniaAction("Intro - It's Been A While!", {
+var Intro25 = deniaAction("Intro - It's Been A While!", {
   ...laysEvery2s("It's Been A While!", 2),
   endPosition: 0,
   qteFrames: 25,
@@ -27445,7 +28378,7 @@ var EIntro3 = deniaAction("Intro - Knock Knock", {
     applyCurrent(DARK_CORE);
   }
 });
-var Outro26 = deniaAction("Outro - Unfinished Lies", {
+var Outro27 = deniaAction("Outro - Unfinished Lies", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -27743,10 +28676,10 @@ var DENIA_RESONATOR = new Resonator({
   // is the Intro she enters with; Knock Knock (the Breakdown-form one) is kept for completeness
   color: "#ecabe3",
   // resolved when its row is reached: whichever Intro the kit's state calls for there
-  intro: () => stacksOf(BREAKDOWN_FORM) ? EIntro3 : Intro24,
+  intro: () => stacksOf(BREAKDOWN_FORM) ? EIntro3 : Intro25,
   // Stagecraft's mid-air attack is its plunge; Breakdown has a mid-air string
-  swapIn: () => stacksOf(BREAKDOWN_FORM) ? UBA14 : BA128,
-  swapInAir: () => stacksOf(BREAKDOWN_FORM) ? UMBA1 : MA21,
+  swapIn: () => stacksOf(BREAKDOWN_FORM) ? UBA14 : BA129,
+  swapInAir: () => stacksOf(BREAKDOWN_FORM) ? UMBA1 : MA28,
   maxEnergy: 12500,
   maxForte1: 100,
   maxForte2: 100,
@@ -27769,7 +28702,7 @@ var UMBA12 = new ActionGroup("Mid-air - Breakdown Form 12", [UMBA1, UMBA2]);
 var USkill12 = new ActionGroup("Skill - Banish 12", [Banish1, Banish2]);
 var DN_ROTATION_BURST = new Rotation([
   SWAPIN,
-  BA128.instaCancel(),
+  BA129.instaCancel(),
   Skill25.instaCancel(),
   Lib15,
   UBA122.jumpCancel(),
@@ -27781,8 +28714,8 @@ var DN_ROTATION_BURST = new Rotation([
   SIGILLUM.instaSwap(),
   VOIDWING_MOTH.instaSwap(),
   HYVATIA.instaSwap(),
-  Outro26,
-  Intro24,
+  Outro27,
+  Intro25,
   BA421.instaCancel(),
   Skill25.instaCancel(),
   Lib15,
@@ -27794,12 +28727,12 @@ var DN_ROTATION_BURST = new Rotation([
   SIGILLUM.instaSwap(),
   VOIDWING_MOTH.instaSwap(),
   HYVATIA.instaSwap(),
-  Outro26
+  Outro27
 ]);
 var DN_ROTATION_BURST_S3 = new Rotation([
   SWAPIN,
-  BA128.instaCancel(),
-  Intro24,
+  BA129.instaCancel(),
+  Intro25,
   Lib15,
   UBA12342.cancel(),
   USkill12.mashCancel(),
@@ -27809,7 +28742,7 @@ var DN_ROTATION_BURST_S3 = new Rotation([
   SIGILLUM.instaSwap(),
   VOIDWING_MOTH.instaSwap(),
   HYVATIA.instaSwap(),
-  Outro26
+  Outro27
 ]);
 var DENIA_BURST = new Loadout({
   id: 12111,
@@ -27839,7 +28772,7 @@ var DENIA_BURST = new Loadout({
 });
 var DN_ROTATION_STRAIN = new Rotation([
   SWAPIN,
-  BA128.instaCancel(),
+  BA129.instaCancel(),
   Skill25.instaCancel(),
   Lib15,
   UBA122.dodgeCancel(),
@@ -27852,8 +28785,8 @@ var DN_ROTATION_STRAIN = new Rotation([
   SIGILLUM.instaSwap(),
   VOIDWING_MOTH.instaSwap(),
   HYVATIA.instaSwap(),
-  Outro26,
-  Intro24,
+  Outro27,
+  Intro25,
   BA421.instaCancel(),
   Skill25.instaCancel(),
   Lib15,
@@ -27866,12 +28799,12 @@ var DN_ROTATION_STRAIN = new Rotation([
   SIGILLUM.instaSwap(),
   VOIDWING_MOTH.instaSwap(),
   HYVATIA.instaSwap(),
-  Outro26
+  Outro27
 ]);
 var DN_ROTATION_STRAIN_S3 = new Rotation([
   SWAPIN,
-  BA128.instaCancel(),
-  Intro24,
+  BA129.instaCancel(),
+  Intro25,
   Lib15,
   UBA122.jumpCancel(),
   UMBA12.cancel(),
@@ -27882,7 +28815,7 @@ var DN_ROTATION_STRAIN_S3 = new Rotation([
   SIGILLUM.instaSwap(),
   VOIDWING_MOTH.instaSwap(),
   HYVATIA.instaSwap(),
-  Outro26
+  Outro27
 ]);
 var DENIA_STRAIN = new Loadout({
   id: 12112,
@@ -27915,13 +28848,13 @@ var DENIA_STRAIN = new Loadout({
 function encoreAction(id, def2) {
   return new Action(id, { element: 192, scaling: 0, ...def2 });
 }
-var BA129 = encoreAction("Basic - Wooly Attack 1", { notAfter: () => [BA129, BA225, BA326, BA422], animFrames: 18, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 5566, energy: 70, concerto: 140, offtune: 3360, forte1: 3 }] });
-var BA225 = encoreAction("Basic - Wooly Attack 2", { after: [BA129], animFrames: 22, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 11, mv: 6620, energy: 83, concerto: 166, offtune: 3996, forte1: 5 }] });
-var BA326 = encoreAction("Basic - Wooly Attack 3", { after: [BA225], animFrames: 45, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA130 = encoreAction("Basic - Wooly Attack 1", { notAfter: () => [BA130, BA226, BA327, BA422], animFrames: 18, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 5566, energy: 70, concerto: 140, offtune: 3360, forte1: 3 }] });
+var BA226 = encoreAction("Basic - Wooly Attack 2", { after: [BA130], animFrames: 22, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 11, mv: 6620, energy: 83, concerto: 166, offtune: 3996, forte1: 5 }] });
+var BA327 = encoreAction("Basic - Wooly Attack 3", { after: [BA226], animFrames: 45, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 29, commitFrame: 5, mv: 6630, energy: 83, concerto: 166, offtune: 4002, forte1: 3 },
   { hitFrame: 34, commitFrame: 5, mv: 6630, energy: 83, concerto: 166, offtune: 4002, forte1: 3 }
 ] });
-var BA422 = encoreAction("Basic - Wooly Attack 4", { after: [BA326], animFrames: 46, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA422 = encoreAction("Basic - Wooly Attack 4", { after: [BA327], animFrames: 46, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 13, mv: 3827, energy: 48, concerto: 96, offtune: 2310, forte1: 1 },
   { hitFrame: 25, mv: 3827, energy: 48, concerto: 96, offtune: 2310, forte1: 1 },
   { hitFrame: 37, mv: 3827, energy: 48, concerto: 96, offtune: 2310, forte1: 1 },
@@ -27929,8 +28862,8 @@ var BA422 = encoreAction("Basic - Wooly Attack 4", { after: [BA326], animFrames:
 ] });
 var WoolyStrike = encoreAction("Basic - Wooly Strike", { after: [BA422], animFrames: 76, castPriority: 4, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 34, commitFrame: 0, mv: 23857, energy: 300, concerto: 600, offtune: 14400, forte1: 25 }] });
 var HA21 = encoreAction("Heavy - Wooly Attack", { animFrames: 56, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 24, mv: 18708, energy: 235, concerto: 470, offtune: 11292, forte1: 5 }] });
-var MA28 = encoreAction("Mid-air - Wooly Attack Plunge", { castPosition: 1, endPosition: 0, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 0, mv: 12326, energy: 51, concerto: 100, offtune: 14400, forte1: 11 }] });
-var DC23 = encoreAction("Dodge Counter - Wooly Attack", { after: [SUCCESSFUL_DODGE], castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 0, mv: 25188, energy: 316, concerto: 1332, offtune: 8004, forte1: 6 }] });
+var MA29 = encoreAction("Mid-air - Wooly Attack Plunge", { castPosition: 1, endPosition: 0, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 0, mv: 12326, energy: 51, concerto: 100, offtune: 14400, forte1: 11 }] });
+var DC24 = encoreAction("Dodge Counter - Wooly Attack", { after: [SUCCESSFUL_DODGE], castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 0, mv: 25188, energy: 316, concerto: 1332, offtune: 8004, forte1: 6 }] });
 var Skill110 = encoreAction("Skill - Flaming Woolies", { notAfter: () => [Skill110], animFrames: 110, castPriority: 5, cooldown: 60 * 10, node: 1, cast: 3, type: 12288, bullets: [
   { hitFrame: 30, mv: 7661, energy: 191, offtune: 3200, forte1: 4 },
   { hitFrame: 42, mv: 7661, energy: 191, offtune: 3200, forte1: 4 },
@@ -27953,7 +28886,7 @@ var COSMOS_RAVE = new Buff({
   }
 });
 var RAVE = { requireBuff: COSMOS_RAVE };
-var Liberation19 = encoreAction("Liberation - Cosmos Rave", {
+var Liberation20 = encoreAction("Liberation - Cosmos Rave", {
   animFrames: 140,
   castPriority: 10,
   timestop: [0, 140],
@@ -28002,8 +28935,8 @@ var FHA9 = encoreAction("Forte Heavy - Cosmos Rupture", { ...RAVE, animFrames: 2
   { hitFrame: 192, commitFrame: 42, mv: 4642, offtune: 2803 },
   { hitFrame: 203, mv: 49521, offtune: 29891 }
 ], castConcerto: 1e3, ...SPEND_MAYHEM, castForte1: -100 });
-var Intro25 = encoreAction("Intro - Woolies Helpers", { endPosition: 0, qteFrames: 60, animFrames: 80, noSwapFrames: 75, animPriority: { 92: 1 }, castPriority: 11, motionStop: [0, 56], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 60, mv: 19881, energy: 1e3, offtune: 15132, forte1: 40 }], castConcerto: 1e3 });
-var Outro27 = encoreAction("Outro - Thermal Field", { animFrames: 0, cast: 6, type: 24576, bullets: [{ hitFrame: 0, mv: 17676 }, { hitFrame: 90, mv: 17676 }, { hitFrame: 180, mv: 17676 }, { hitFrame: 270, mv: 17676 }], minConcerto: 1e4, castConcerto: -1e4 });
+var Intro26 = encoreAction("Intro - Woolies Helpers", { endPosition: 0, qteFrames: 60, animFrames: 80, noSwapFrames: 75, animPriority: { 92: 1 }, castPriority: 11, motionStop: [0, 56], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 60, mv: 19881, energy: 1e3, offtune: 15132, forte1: 40 }], castConcerto: 1e3 });
+var Outro28 = encoreAction("Outro - Thermal Field", { animFrames: 0, cast: 6, type: 24576, bullets: [{ hitFrame: 0, mv: 17676 }, { hitFrame: 90, mv: 17676 }, { hitFrame: 180, mv: 17676 }, { hitFrame: 270, mv: 17676 }], minConcerto: 1e4, castConcerto: -1e4 });
 var WOOLIES_CHEER_DANCE = new Buff({
   name: "Inherent: Woolies Cheer Dance",
   duration: 60 * 10,
@@ -28032,7 +28965,7 @@ var ANGRY_COSMOS = new Buff({
 });
 var EN_INHERENT_1 = new Inherent({
   name: "Inherent: Angry Cosmos",
-  grants: [{ on: onAction(Liberation19), buff: ANGRY_COSMOS }]
+  grants: [{ on: onAction(Liberation20), buff: ANGRY_COSMOS }]
 });
 var S1_STACKS = new Buff({
   name: "Encore S1: Wooly's Fairy Tale",
@@ -28126,27 +29059,26 @@ var ENCORE_RESONATOR = new Resonator({
   element: 192,
   weapon: 4,
   color: "#e56b9a",
-  intro: Intro25,
+  intro: Intro26,
   // Cosmos Rave replaces the Basic Attack; her only mid-air press is the plunge
-  swapIn: () => isHeld(COSMOS_RAVE) ? UBA15 : BA129,
-  swapInAir: MA28,
+  swapIn: () => isHeld(COSMOS_RAVE) ? UBA15 : BA130,
+  swapInAir: MA29,
   maxEnergy: 12500,
   maxForte1: 100,
   stats: [[1, 10512.5], [0, 425], [2, 1246.6644]]
 });
 var UBA12343 = new ActionGroup("Basic - Cosmos: Frolicking 1234", [UBA15, UBA24, UBA35, UBA43]);
 var EN_ROTATION = new Rotation([
-  Intro25,
-  NM_INFERNO_RIDER,
+  Intro26,
   Skill110,
-  Liberation19,
+  Liberation20,
   UBA12343.cancel(),
   USkill2,
   UBA12343.dodgeCancel(),
   UBA12343.cancel(),
   USkill2.cancel(),
   FHA9.instaSwap(),
-  Outro27
+  Outro28
 ]);
 var ENCORE = new Loadout({
   id: 12031,
@@ -28186,8 +29118,8 @@ var DEMON_HYPOSTASIS = new Buff({
     revokeCurrent(DEMON_HYPOSTASIS);
   }
 });
-var BA130 = galbrenaAction("Basic - Slayer's Trigger 1", {
-  notAfter: () => [BA130, BA226, BA327, BA423, HA110, Liberation20, Intro26, HA24, HA33, MA29, DC24],
+var BA131 = galbrenaAction("Basic - Slayer's Trigger 1", {
+  notAfter: () => [BA131, BA227, BA328, BA423, HA110, Liberation21, Intro27, HA24, HA33, MA30, DC25],
   animFrames: 18,
   castPriority: 2,
   bullets: [{ hitFrame: 12, mv: 5918, energy: 83, concerto: 116, offtune: 2646, forte1: 5 }],
@@ -28196,19 +29128,19 @@ var BA130 = galbrenaAction("Basic - Slayer's Trigger 1", {
   type: 8192
   /* Type.Heavy */
 });
-var BA226 = galbrenaAction("Basic - Slayer's Trigger 2", { after: () => [BA130, BA423, HA110, Liberation20, Intro26], animFrames: 42, castPriority: 2, node: 0, cast: 1, type: 8192, bullets: [
+var BA227 = galbrenaAction("Basic - Slayer's Trigger 2", { after: () => [BA131, BA423, HA110, Liberation21, Intro27], animFrames: 42, castPriority: 2, node: 0, cast: 1, type: 8192, bullets: [
   { hitFrame: 10, mv: 2631, energy: 37, concerto: 52, offtune: 1176, forte1: 5 },
   { hitFrame: 16, mv: 2631, energy: 37, concerto: 52, offtune: 1176, forte1: 5 },
   { hitFrame: 32, mv: 7891, energy: 111, concerto: 155, offtune: 3528, forte1: 9 }
 ] });
-var BA327 = galbrenaAction("Basic - Slayer's Trigger 3", { after: () => [BA226, HA24, HA33, MA29], animFrames: 48, castPriority: 2, node: 0, cast: 1, type: 8192, bullets: [
+var BA328 = galbrenaAction("Basic - Slayer's Trigger 3", { after: () => [BA227, HA24, HA33, MA30], animFrames: 48, castPriority: 2, node: 0, cast: 1, type: 8192, bullets: [
   { hitFrame: 16, mv: 2860, energy: 40, concerto: 56, offtune: 1279, forte1: 5 },
   { hitFrame: 22, mv: 4289, energy: 60, concerto: 84, offtune: 1918, forte1: 5 },
   { hitFrame: 28, mv: 2860, energy: 40, concerto: 56, offtune: 1279, forte1: 5 },
   { hitFrame: 37, mv: 4289, energy: 60, concerto: 84, offtune: 1918, forte1: 5 }
 ] });
 var BA423 = galbrenaAction("Basic - Slayer's Trigger 4", {
-  after: () => [BA327, DC24],
+  after: () => [BA328, DC25],
   animFrames: 59,
   castPriority: 2,
   bullets: [{ hitFrame: 30, mv: 17786, energy: 249, concerto: 348, offtune: 7952, forte1: 15 }],
@@ -28217,13 +29149,13 @@ var BA423 = galbrenaAction("Basic - Slayer's Trigger 4", {
   type: 28672
   /* Type.Echo */
 });
-var DC24 = galbrenaAction("Dodge Counter - Blood for Blood", { after: [SUCCESSFUL_DODGE], animFrames: 48, animPriority: { 39: 2 }, castPriority: 8, node: 0, cast: 0, type: 8192, bullets: [
+var DC25 = galbrenaAction("Dodge Counter - Blood for Blood", { after: [SUCCESSFUL_DODGE], animFrames: 48, animPriority: { 39: 2 }, castPriority: 8, node: 0, cast: 0, type: 8192, bullets: [
   { hitFrame: 16, mv: 4105, energy: 40, concerto: 56, offtune: 1279, forte1: 3 },
   { hitFrame: 22, mv: 6157, energy: 60, concerto: 84, offtune: 1918, forte1: 5 },
   { hitFrame: 28, mv: 4105, energy: 40, concerto: 56, offtune: 1279, forte1: 2 },
   { hitFrame: 37, mv: 6157, energy: 60, concerto: 84, offtune: 1918, forte1: 3 }
 ], castConcerto: 1e3 });
-var MA29 = galbrenaAction("Mid-air - Ashfall Barrage (Plunge)", {
+var MA30 = galbrenaAction("Mid-air - Ashfall Barrage (Plunge)", {
   castPosition: 1,
   endPosition: 0,
   animFrames: 52,
@@ -28235,17 +29167,17 @@ var MA29 = galbrenaAction("Mid-air - Ashfall Barrage (Plunge)", {
 });
 var MASustained = galbrenaAction("Mid-air - Ashfall Barrage (Sustained Fire)", { castPosition: 1, castPriority: 2, node: 0, cast: 1, type: 8192, bullets: [{ hitFrame: 0, mv: 2684, energy: 38, concerto: 53, offtune: 1200 }] });
 var HA110 = galbrenaAction("Heavy - Volley of Death 1", { after: () => [
-  BA130,
-  BA226,
-  BA327,
+  BA131,
+  BA227,
+  BA328,
   BA423,
-  DC24,
-  MA29,
+  DC25,
+  MA30,
   MASustained,
   HA33,
   Encroach,
   AscentOfMalice,
-  Liberation20,
+  Liberation21,
   Ravage,
   PurgatoryScourge,
   HellsentBarrage,
@@ -28262,7 +29194,7 @@ var HA110 = galbrenaAction("Heavy - Volley of Death 1", { after: () => [
   { hitFrame: 10, mv: 5330, energy: 75, concerto: 105, offtune: 2383 },
   { hitFrame: 16, mv: 5330, energy: 75, concerto: 105, offtune: 2383, forte1: 10 }
 ] });
-var HA24 = galbrenaAction("Heavy - Volley of Death 2", { after: () => [HA110, Intro26], animFrames: 22, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [
+var HA24 = galbrenaAction("Heavy - Volley of Death 2", { after: () => [HA110, Intro27], animFrames: 22, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [
   { hitFrame: 2, mv: 3459, energy: 49, concerto: 68, offtune: 1547, forte1: 7 },
   { hitFrame: 13, mv: 3459, energy: 49, concerto: 68, offtune: 1547, forte1: 7 }
 ] });
@@ -28310,7 +29242,7 @@ var SeraphicExecution1 = galbrenaAction("Forte Basic - Seraphic Execution 1", {
     SeraphicExecution5,
     AscentOfMalice,
     FlamewingVerdict1,
-    Liberation20,
+    Liberation21,
     DemonIntro,
     FlamewingVerdict2,
     FlamewingVerdict3,
@@ -28326,7 +29258,7 @@ var SeraphicExecution1 = galbrenaAction("Forte Basic - Seraphic Execution 1", {
   type: 8192
   /* Type.Heavy */
 });
-var SeraphicExecution2 = galbrenaAction("Forte Basic - Seraphic Execution 2", { after: () => [SeraphicExecution1, AscentOfMalice, FlamewingVerdict1, Liberation20, DemonIntro], requireBuff: DEMON_HYPOSTASIS, animFrames: 42, castPriority: 2, node: 2, cast: 1, type: 8192, bullets: [
+var SeraphicExecution2 = galbrenaAction("Forte Basic - Seraphic Execution 2", { after: () => [SeraphicExecution1, AscentOfMalice, FlamewingVerdict1, Liberation21, DemonIntro], requireBuff: DEMON_HYPOSTASIS, animFrames: 42, castPriority: 2, node: 2, cast: 1, type: 8192, bullets: [
   { hitFrame: 19, mv: 2784, energy: 40, concerto: 139, offtune: 1120, forte2: -3 },
   { hitFrame: 28, mv: 2784, energy: 40, concerto: 139, offtune: 1120, forte2: -3 },
   { hitFrame: 38, mv: 8351, energy: 120, concerto: 417, offtune: 3360, forte2: -3 }
@@ -28395,7 +29327,7 @@ var HellsentBarrage = galbrenaAction("Forte Mid-air - Hellsent Barrage (Plunge)"
   bullets: [{ hitFrame: 46, mv: 15905, energy: 200, concerto: 280, offtune: 6400, forte2: -12 }]
 });
 var demonForm = () => runningAction(SeraphicExecution1) || runningAction(SeraphicExecution2) || runningAction(SeraphicExecution3) || runningAction(SeraphicExecution4) || runningAction(SeraphicExecution5) || runningAction(FlamewingVerdict1) || runningAction(FlamewingVerdict2) || runningAction(FlamewingVerdict3) || runningAction(HellsentBarrage) || runningAction(PurgatoryScourge);
-var Liberation20 = galbrenaAction("Liberation - Hellfire Absolution", {
+var Liberation21 = galbrenaAction("Liberation - Hellfire Absolution", {
   animFrames: 195,
   timestop: [0, 210],
   motionStop: [0, 210],
@@ -28422,9 +29354,9 @@ var Liberation20 = galbrenaAction("Liberation - Hellfire Absolution", {
   castEnergy: -12500,
   updateBuffs: () => applyCurrent(HELLFIRE_WINDOW, 1)
 });
-var Intro26 = galbrenaAction("Intro - Hellflare Overload", { endPosition: 0, qteFrames: 38, animFrames: 66, noSwapFrames: 47, animPriority: { 41: 2 }, castPriority: 11, motionStop: [0, 29], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 33, mv: 9412, energy: 1e3, offtune: 4208, forte1: 10 }], castConcerto: 1e3, ...DRIVE });
-var DemonIntro = Intro26.variant("Intro - Hellflare Overload (Demon Hypostasis)", { bullets: [{ hitFrame: 33, mv: 9412, energy: 1e3, offtune: 4208 }] });
-var Outro28 = galbrenaAction("Outro - Ashen Pursuit", { castPriority: 11, cast: 6, type: 24576, bullets: [
+var Intro27 = galbrenaAction("Intro - Hellflare Overload", { endPosition: 0, qteFrames: 38, animFrames: 66, noSwapFrames: 47, animPriority: { 41: 2 }, castPriority: 11, motionStop: [0, 29], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 33, mv: 9412, energy: 1e3, offtune: 4208, forte1: 10 }], castConcerto: 1e3, ...DRIVE });
+var DemonIntro = Intro27.variant("Intro - Hellflare Overload (Demon Hypostasis)", { bullets: [{ hitFrame: 33, mv: 9412, energy: 1e3, offtune: 4208 }] });
+var Outro29 = galbrenaAction("Outro - Ashen Pursuit", { castPriority: 11, cast: 6, type: 24576, bullets: [
   { hitFrame: 0, mv: 7950 },
   { hitFrame: 9, commitFrame: 0, mv: 7950 },
   { hitFrame: 19, commitFrame: 0, mv: 7950 },
@@ -28491,7 +29423,7 @@ var GB_S2 = new Sequence({ name: "Galbrena S2: Hellbound Dive of Fire and Abyss"
 var GB_S3 = new Sequence({
   name: "Galbrena S3: Hunter's Blood Oath Rekindled",
   applyStats: () => {
-    if (runningAction(Liberation20))
+    if (runningAction(Liberation21))
       addStat(17, 130);
   }
 });
@@ -28541,10 +29473,10 @@ var GALBRENA_RESONATOR = new Resonator({
   weapon: 2,
   dodge: Hellstride,
   color: "#3454ac",
-  intro: () => isHeld(DEMON_HYPOSTASIS) ? DemonIntro : Intro26,
+  intro: () => isHeld(DEMON_HYPOSTASIS) ? DemonIntro : Intro27,
   // Demon Hypostasis replaces Basic Attack with Seraphic Execution; she has no mid-air chain, only the plunge
-  swapIn: () => isHeld(DEMON_HYPOSTASIS) ? SeraphicExecution1 : BA130,
-  swapInAir: () => isHeld(DEMON_HYPOSTASIS) ? HellsentBarrage : MA29,
+  swapIn: () => isHeld(DEMON_HYPOSTASIS) ? SeraphicExecution1 : BA131,
+  swapInAir: () => isHeld(DEMON_HYPOSTASIS) ? HellsentBarrage : MA30,
   maxEnergy: 12500,
   maxForte1: 100,
   maxForte2: 100,
@@ -28570,34 +29502,34 @@ var SeraphicExecution345 = new ActionGroup("Forte Basic - Seraphic Execution 345
 var SeraphicExecution45 = new ActionGroup("Forte Basic - Seraphic Execution 45", [SeraphicExecution4, SeraphicExecution5]);
 var HA232 = new ActionGroup("Heavy - Volley of Death 23", [HA24, HA33]);
 var HA123 = new ActionGroup("Heavy - Volley of Death 123", [HA110, HA24, HA33]);
-var BA2347 = new ActionGroup("Basic - Slayer's Trigger 234", [BA226, BA327, BA423]);
-var BA1210 = new ActionGroup("Basic - Slayer's Trigger 12", [BA130, BA226]);
-var BA346 = new ActionGroup("Basic - Slayer's Trigger 34", [BA327, BA423]);
-var BA232 = new ActionGroup("Basic - Slayer's Trigger 23", [BA226, BA327]);
+var BA2347 = new ActionGroup("Basic - Slayer's Trigger 234", [BA227, BA328, BA423]);
+var BA1210 = new ActionGroup("Basic - Slayer's Trigger 12", [BA131, BA227]);
+var BA346 = new ActionGroup("Basic - Slayer's Trigger 34", [BA328, BA423]);
+var BA232 = new ActionGroup("Basic - Slayer's Trigger 23", [BA227, BA328]);
 var GB_ROTATION = new Rotation([
-  Intro26.holdCancel(),
+  Intro27.holdCancel(),
   HA232,
-  BA327,
+  BA328,
   Encroach.cancel(),
-  MA29,
-  BA327.mashCancel(),
+  MA30,
+  BA328.mashCancel(),
   AscentOfMalice.cancel(),
   CORROSAURUS.instaCancel(),
-  Liberation20,
+  Liberation21,
   SeraphicExecution2345.dodgeCancel(),
   SeraphicExecution345,
-  Outro28
+  Outro29
 ]);
 var GB_ROTATION_ECHO = new Rotation([
-  Intro26.holdCancel(),
+  Intro27.holdCancel(),
   HA232,
-  BA327,
+  BA328,
   Encroach.cancel(),
-  MA29,
-  BA327.mashCancel(),
+  MA30,
+  BA328.mashCancel(),
   AscentOfMalice.cancel(),
   CORROSAURUS.instaCancel(),
-  Liberation20,
+  Liberation21,
   SeraphicExecution2.hitDodge(),
   SeraphicExecution3.instaDodge(),
   SeraphicExecution45.dodgeCancel(),
@@ -28605,7 +29537,7 @@ var GB_ROTATION_ECHO = new Rotation([
   SeraphicExecution45.dodgeCancel(),
   SeraphicExecution3.instaDodge(),
   SeraphicExecution45,
-  Outro28
+  Outro29
 ]);
 var GB_WEAPONS = [LUX_UMBRA, NEW_STD_PISTOL, STATIC_MIST, THUNDERBOLT, SOLAR_FLAME];
 var GB_ECHOES = [new EchoLoadout(CORROSAURUS_MAINSLOT, FLAMEWING_SHADOW_3PC, CLAWPRINT_2PC)];
@@ -28672,13 +29604,13 @@ var BURNING_MATCHPOINT = new Buff({
       revokeCurrent(BURNING_MATCHPOINT);
   }
 });
-var BA131 = lupaAction("Basic - Flaming Star 1", { castPosition: 0, notAfter: () => [BA131, BA227, BA328, DC25, EBA5, Skill111, Skill27, MA30, Liberation21], animFrames: 42, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA132 = lupaAction("Basic - Flaming Star 1", { castPosition: 0, notAfter: () => [BA132, BA228, BA329, DC26, EBA5, Skill111, Skill27, MA31, Liberation22], animFrames: 42, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 10, mv: 2252, energy: 34, concerto: 67, offtune: 1066, forte1: 16700 },
   { hitFrame: 23, mv: 2252, energy: 34, concerto: 67, offtune: 1066, forte1: 16700 },
   { hitFrame: 34, mv: 4504, energy: 67, concerto: 134, offtune: 2132, forte1: 33400 }
 ] });
-var BA227 = lupaAction("Basic - Flaming Star 2", { castPosition: 0, after: () => [BA131, DC25, EBA5, Skill111, Skill27], animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 9008, energy: 134, concerto: 267, offtune: 4264, forte1: 66700 }] });
-var BA328 = lupaAction("Basic - Flaming Star 3", { castPosition: 0, after: [BA227], endPosition: 1, animFrames: 67, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA228 = lupaAction("Basic - Flaming Star 2", { castPosition: 0, after: () => [BA132, DC26, EBA5, Skill111, Skill27], animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 9008, energy: 134, concerto: 267, offtune: 4264, forte1: 66700 }] });
+var BA329 = lupaAction("Basic - Flaming Star 3", { castPosition: 0, after: [BA228], endPosition: 1, animFrames: 67, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 20, mv: 7884, energy: 117, concerto: 234, offtune: 3732, forte1: 58400 },
   { hitFrame: 24, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
   { hitFrame: 30, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
@@ -28687,32 +29619,32 @@ var BA328 = lupaAction("Basic - Flaming Star 3", { castPosition: 0, after: [BA22
   { hitFrame: 46, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
   { hitFrame: 51, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 }
 ] });
-var BA424 = lupaAction("Basic - Flaming Star 4", { castPosition: 0, after: [BA328], animFrames: 89, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA424 = lupaAction("Basic - Flaming Star 4", { castPosition: 0, after: [BA329], animFrames: 89, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 10, mv: 7387, energy: 110, concerto: 219, offtune: 3497, forte1: 54700 },
   { hitFrame: 47, mv: 7387, energy: 110, concerto: 219, offtune: 3497, forte1: 54700 },
   { hitFrame: 66, mv: 4925, energy: 73, concerto: 146, offtune: 2331, forte1: 36500 },
   { hitFrame: 73, mv: 4925, energy: 73, concerto: 146, offtune: 2331, forte1: 36500 }
 ] });
-var EBA5 = lupaAction("Basic - Flaming Star: Starfall", { castPosition: 0, after: () => [MA30], animFrames: 73, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var EBA5 = lupaAction("Basic - Flaming Star: Starfall", { castPosition: 0, after: () => [MA31], animFrames: 73, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 6, mv: 1265, energy: 19, concerto: 38, offtune: 599, forte1: 9400 },
   { hitFrame: 13, commitFrame: 6, mv: 1265, energy: 19, concerto: 38, offtune: 599, forte1: 9400 },
   { hitFrame: 20, commitFrame: 6, mv: 1265, energy: 19, concerto: 38, offtune: 599, forte1: 9400 },
   { hitFrame: 28, commitFrame: 6, mv: 1265, energy: 19, concerto: 38, offtune: 599, forte1: 9400 },
   { hitFrame: 42, mv: 11806, energy: 175, concerto: 350, offtune: 5589, forte1: 87400 }
 ] });
-var MA30 = lupaAction("Mid-air - Flaming Star: Plunge", { castPosition: 1, endPosition: 0, animFrames: 69, animPriority: { 0: 6, 40: 2 }, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
+var MA31 = lupaAction("Mid-air - Flaming Star: Plunge", { castPosition: 1, endPosition: 0, animFrames: 69, animPriority: { 0: 6, 40: 2 }, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 26, mv: 2620, energy: 39, concerto: 78, offtune: 1240, forte1: 12500 },
   { hitFrame: 40, mv: 5239, energy: 78, concerto: 155, offtune: 2480, forte1: 25e3 },
   { hitFrame: 55, mv: 2620, energy: 39, concerto: 78, offtune: 1240, forte1: 12500 }
 ] });
-var DC25 = lupaAction("Dodge Counter - Flaming Star", { after: [SUCCESSFUL_DODGE], animFrames: 73, animPriority: { 63: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
+var DC26 = lupaAction("Dodge Counter - Flaming Star", { after: [SUCCESSFUL_DODGE], animFrames: 73, animPriority: { 63: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
   { hitFrame: 23, commitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
   { hitFrame: 30, commitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
   { hitFrame: 37, commitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
   { hitFrame: 49, mv: 13672, energy: 203, concerto: 405, offtune: 6472, forte1: 101200 }
 ], castConcerto: 1e3 });
-var MA113 = lupaAction("Mid-air - Flaming Star 1", { notAfter: () => [MA113, MA210, Intro27], castPosition: 1, animFrames: 30, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 14, mv: 7673, energy: 114, concerto: 227, offtune: 3632, forte1: 56800 }] });
+var MA113 = lupaAction("Mid-air - Flaming Star 1", { notAfter: () => [MA113, MA210, Intro28], castPosition: 1, animFrames: 30, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 14, mv: 7673, energy: 114, concerto: 227, offtune: 3632, forte1: 56800 }] });
 var MA210 = lupaAction("Mid-air - Flaming Star 2", { after: [MA113], castPosition: 1, animFrames: 56, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 10, mv: 7723, energy: 115, concerto: 229, offtune: 3656, forte1: 57200 },
   { hitFrame: 23, mv: 1931, energy: 29, concerto: 58, offtune: 914, forte1: 14300 },
@@ -28720,7 +29652,7 @@ var MA210 = lupaAction("Mid-air - Flaming Star 2", { after: [MA113], castPositio
   { hitFrame: 32, commitFrame: 23, mv: 1931, energy: 29, concerto: 58, offtune: 914, forte1: 14300 },
   { hitFrame: 36, commitFrame: 23, mv: 1931, energy: 29, concerto: 58, offtune: 914, forte1: 14300 }
 ] });
-var MA37 = lupaAction("Mid-air - Flaming Star 3", { after: () => [MA210, Intro27], castPosition: 1, maxForte1: 499999, animFrames: 71, animPriority: { 0: 6, 46: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var MA37 = lupaAction("Mid-air - Flaming Star 3", { after: () => [MA210, Intro28], castPosition: 1, maxForte1: 499999, animFrames: 71, animPriority: { 0: 6, 46: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 19, mv: 2848, energy: 43, concerto: 85, offtune: 1348, forte1: 21100 },
   { hitFrame: 50, mv: 2848, energy: 43, concerto: 85, offtune: 1348, forte1: 21100 }
 ] });
@@ -28728,7 +29660,7 @@ var HA25 = lupaAction("Heavy - Flaming Star", { maxForte1: 499999, animFrames: 5
   { hitFrame: 18, mv: 5636, energy: 84, concerto: 167, offtune: 2668, forte1: 41700 },
   { hitFrame: 28, mv: 5636, energy: 84, concerto: 167, offtune: 2668, forte1: 41700 }
 ] });
-var EMA3 = lupaAction("Mid-air - Firestrike", { after: () => [MA210, Intro27], castPosition: 1, endPosition: 0, minForte1: 5e5, animFrames: 71, animPriority: { 0: 6, 46: 2 }, castPriority: 2, node: 0, cast: 1, type: 8192, bullets: [
+var EMA3 = lupaAction("Mid-air - Firestrike", { after: () => [MA210, Intro28], castPosition: 1, endPosition: 0, minForte1: 5e5, animFrames: 71, animPriority: { 0: 6, 46: 2 }, castPriority: 2, node: 0, cast: 1, type: 8192, bullets: [
   { hitFrame: 32, mv: 2848, energy: 43, concerto: 500, offtune: 1348 },
   { hitFrame: 50, mv: 2848, energy: 43, concerto: 500, offtune: 1348 }
 ], castForte1: -5e5, castForte2: 1 });
@@ -28745,7 +29677,7 @@ var EHA4 = lupaAction("Heavy - Wolf's Claw", { castPosition: 0, minForte1: 5e5, 
   { hitFrame: 75, mv: 9619, energy: 143, concerto: 400, offtune: 4554 }
 ], castForte1: -5e5, castForte2: 1 });
 var Skill111 = lupaAction("Skill - Shewolf's Hunt", {
-  notAfter: () => [Skill111, Liberation21],
+  notAfter: () => [Skill111, Liberation22],
   animFrames: 56,
   animPriority: { 0: 4, 38: 2 },
   castPriority: 4,
@@ -28757,10 +29689,10 @@ var Skill111 = lupaAction("Skill - Shewolf's Hunt", {
   updateBuffs: () => applyCurrent(FERAL_FANG_READY, 1),
   updateDebuffs: () => applyEnemy(LUPA_MARK, 1)
 });
-var Skill27 = lupaAction("Skill - Feral Fang", { notAfter: () => [Liberation21], requireBuff: FERAL_FANG_READY, updateBuffs: () => revokeCurrent(FERAL_FANG_READY), animFrames: 63, animPriority: { 57: 0 }, castPriority: 4, node: 1, cast: 3, type: 12288, bullets: [{ hitFrame: 44, mv: 31361, energy: 1367, offtune: 5328, forte1: 15e4 }] });
+var Skill27 = lupaAction("Skill - Feral Fang", { notAfter: () => [Liberation22], requireBuff: FERAL_FANG_READY, updateBuffs: () => revokeCurrent(FERAL_FANG_READY), animFrames: 63, animPriority: { 57: 0 }, castPriority: 4, node: 1, cast: 3, type: 12288, bullets: [{ hitFrame: 44, mv: 31361, energy: 1367, offtune: 5328, forte1: 15e4 }] });
 var USkill3 = lupaAction("Skill - Foebreaker", {
   endPosition: 1,
-  after: () => [Liberation21],
+  after: () => [Liberation22],
   animFrames: 58,
   animPriority: { 10: 6, 54: 2 },
   castPriority: 4,
@@ -28775,7 +29707,7 @@ var USkill3 = lupaAction("Skill - Foebreaker", {
     applyCurrent(BURNING_MATCHPOINT, 1);
   }
 });
-var Liberation21 = lupaAction("Liberation - Fire-Kissed Glory", {
+var Liberation22 = lupaAction("Liberation - Fire-Kissed Glory", {
   endPosition: 0,
   animFrames: 220,
   animPriority: { 200: 4, 210: 2 },
@@ -28820,7 +29752,7 @@ var UFSkill = lupaAction("Forte Skill - Dance With the Wolf: Climax", { minForte
   { hitFrame: 102, mv: 45375, energy: 1800, concerto: 1800, offtune: 32650 }
 ], castForte2: -2, ...BACKUP });
 var fskillFUA = lupaAction("Forte Skill - Set the Arena Ablaze", { tag: ActionTag.OffField, animFrames: 96, node: 2, type: 12288, bullets: [{ hitFrame: 57, mv: 4235, offtune: 1920 }, { hitFrame: 70, mv: 16940, offtune: 7680 }] });
-var Intro27 = lupaAction("Intro - Try Focusing, Eh?", { endPosition: 1, qteFrames: 10, animFrames: 70, noSwapFrames: 60, animPriority: { 60: 2 }, castPriority: 11, motionStop: [6, 60], node: 4, cast: 5, type: 20480, bullets: [
+var Intro28 = lupaAction("Intro - Try Focusing, Eh?", { endPosition: 1, qteFrames: 10, animFrames: 70, noSwapFrames: 60, animPriority: { 60: 2 }, castPriority: 11, motionStop: [6, 60], node: 4, cast: 5, type: 20480, bullets: [
   { hitFrame: 24, mv: 2976, energy: 150, offtune: 1409 },
   { hitFrame: 34, mv: 4216, energy: 213, offtune: 1996 },
   { hitFrame: 38, commitFrame: 34, mv: 4216, energy: 213, offtune: 1996 },
@@ -28855,7 +29787,7 @@ var EIntro4 = lupaAction("Intro - Nowhere to Run!", {
   ],
   castConcerto: 1e3
 });
-var Outro29 = lupaAction("Outro - Stand by Me, Warrior", {
+var Outro30 = lupaAction("Outro - Stand by Me, Warrior", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -28966,7 +29898,7 @@ var LP_INHERENT_1 = new Inherent({ name: "Inherent: Remember My Name" });
 var LP_INHERENT_2 = new Inherent({
   name: "Inherent: Applause of Victory",
   updateBuffs: () => {
-    if (runningAction(Liberation21)) {
+    if (runningAction(Liberation22)) {
       revokeTeam(GLORY);
       applyTeam(GLORY, currentTeam().slots.filter(
         (s) => s.resonator?.element === 192
@@ -28983,7 +29915,7 @@ var LUPA_MARK = new Debuff({
       addStat(17, 50);
   },
   afterAction: () => {
-    if (runningAction(Skill27) || runningAction(Liberation21))
+    if (runningAction(Skill27) || runningAction(Liberation22))
       revokeEnemy(LUPA_MARK);
   }
 });
@@ -29007,9 +29939,9 @@ var NAMELESS_ONE = new Buff({
 });
 var LP_S1 = new Sequence({
   name: "Lupa S1: Behold the Nameless One",
-  grants: [{ on: onAction(Liberation21), buff: NAMELESS_ONE }],
+  grants: [{ on: onAction(Liberation22), buff: NAMELESS_ONE }],
   updateDebuffs: () => {
-    if (runningAction(Liberation21))
+    if (runningAction(Liberation22))
       addGain({ concerto: 1e3 });
   }
 });
@@ -29028,7 +29960,7 @@ var HER_HUNTING_FIELD = new Buff({
 var LP_S2 = new Sequence({
   name: "Lupa S2: Every Ground, Her Hunting Field",
   updateBuffs: () => {
-    if (runningAction(Liberation21) || runningAction(EHA3) || runningAction(EHA4) || runningAction(EMA3))
+    if (runningAction(Liberation22) || runningAction(EHA3) || runningAction(EHA4) || runningAction(EMA3))
       applyTeam(HER_HUNTING_FIELD, 1);
   }
 });
@@ -29059,14 +29991,14 @@ var THUNDEROUS_TRIUMPH = new Buff({
 var LP_S5 = new Sequence({
   name: "Lupa S5: Embrace the Thunderous Triumph",
   updateBuffs: () => {
-    if (runningAction(Intro27) || runningAction(EIntro4))
+    if (runningAction(Intro28) || runningAction(EIntro4))
       applyCurrent(THUNDEROUS_TRIUMPH, 1);
   }
 });
 var LP_S6 = new Sequence({
   name: "Lupa S6: To the Brightest Flaming Star",
   applyStats: () => {
-    if (runningAction(UFSkill) || runningAction(Liberation21) || runningAction(EIntro4))
+    if (runningAction(UFSkill) || runningAction(Liberation22) || runningAction(EIntro4))
       addStat(24, 30);
   },
   updateDebuffs: () => {
@@ -29090,8 +30022,8 @@ var LUPA_RESONATOR = new Resonator({
   weapon: 1,
   color: "#e8483a",
   // resolved when its row is reached: whichever Intro the kit's state calls for there
-  intro: () => stacksOfTeam(WILD_HUNT) ? EIntro4 : Intro27,
-  swapIn: BA131,
+  intro: () => stacksOfTeam(WILD_HUNT) ? EIntro4 : Intro28,
+  swapIn: BA132,
   swapInAir: MA113,
   maxEnergy: 12500,
   forteScale: [1e-4, 1, 1, 1, 1],
@@ -29107,7 +30039,7 @@ var LUPA_RESONATOR = new Resonator({
   },
   // every cast that arms Set the Arena Ablaze
   updateBuffs: () => {
-    if (runningAction(Skill27) || runningAction(EHA3) || runningAction(EHA4) || runningAction(EMA3) || runningAction(Liberation21) || runningAction(FSkill6) || runningAction(UFSkill)) {
+    if (runningAction(Skill27) || runningAction(EHA3) || runningAction(EHA4) || runningAction(EMA3) || runningAction(Liberation22) || runningAction(FSkill6) || runningAction(UFSkill)) {
       applyCurrent(WILDFIRE_BANNER, 1);
     }
     if (runningAction(MA210) || runningAction(MA37) || runningAction(EMA3))
@@ -29121,19 +30053,19 @@ var LUPA_RESONATOR = new Resonator({
 var MA122 = new ActionGroup("Mid-air - Flaming Star 12", [MA113, MA210]);
 var LP_LOOP = new Rotation([
   SWAPIN,
-  BA131.instaCancel(),
+  BA132.instaCancel(),
   Skill111.cancel(),
   EIntro4.mashCancel(),
   HERON.instaDodge(),
-  Intro27.mashCancel(),
+  Intro28.mashCancel(),
   LIONESS_OF_GLORY.instaCancel(),
-  Liberation21,
+  Liberation22,
   USkill3,
   MA122,
   EMA3,
   EHA4.mashCancel(),
   UFSkill.swapCancel(),
-  Outro29
+  Outro30
 ]);
 var LUPA = new Loadout({
   id: 12071,
@@ -29166,12 +30098,12 @@ function mornyeAction(id, def2) {
 }
 var WIDE_FIELD = new Buff({ name: "Mornye: Wide Field Observation Mode", duration: 60 * 30, lostOnSwap: true });
 var PARRY = new Buff({ name: "Mornye: Parry", lostOnSwap: true });
-var BA132 = mornyeAction("Basic - Ground State Calibration 1", { notAfter: () => [BA132, BA228, BA329, DC26, Skill28, MA31], animFrames: 25, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA133 = mornyeAction("Basic - Ground State Calibration 1", { notAfter: () => [BA133, BA229, BA330, DC27, Skill28, MA38], animFrames: 25, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 10, mv: 1671, energy: 27, concerto: 84, offtune: 840 },
   { hitFrame: 13, mv: 2227, energy: 35, concerto: 112, offtune: 1120 },
   { hitFrame: 25, mv: 1671, energy: 27, concerto: 84, offtune: 840 }
 ], castForte1: 2e3 });
-var BA228 = mornyeAction("Basic - Ground State Calibration 2", { after: () => [BA132, DC26, Skill28], updateBuffs: () => revokeCurrent(PARRY), animFrames: 49, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA229 = mornyeAction("Basic - Ground State Calibration 2", { after: () => [BA133, DC27, Skill28], updateBuffs: () => revokeCurrent(PARRY), animFrames: 49, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 11, mv: 2386, energy: 38, concerto: 120, offtune: 1200 },
   { hitFrame: 26, mv: 2386, energy: 38, concerto: 120, offtune: 1200 },
   { hitFrame: 40, commitFrame: 34, mv: 1790, energy: 29, concerto: 90, offtune: 900 },
@@ -29179,7 +30111,7 @@ var BA228 = mornyeAction("Basic - Ground State Calibration 2", { after: () => [B
   { hitFrame: 58, commitFrame: 34, mv: 1790, energy: 29, concerto: 90, offtune: 900 },
   { hitFrame: 67, commitFrame: 34, mv: 1790, energy: 29, concerto: 90, offtune: 900 }
 ], castForte1: 4300 });
-var BA329 = mornyeAction("Basic - Ground State Calibration 3", { after: () => [BA228, MA31], animFrames: 49, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA330 = mornyeAction("Basic - Ground State Calibration 3", { after: () => [BA229, MA38], animFrames: 49, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 24, mv: 4136, energy: 65, concerto: 208, offtune: 2080 },
   { hitFrame: 40, mv: 1034, energy: 17, concerto: 52, offtune: 520 },
   { hitFrame: 49, commitFrame: 40, mv: 1034, energy: 17, concerto: 52, offtune: 520 },
@@ -29188,14 +30120,14 @@ var BA329 = mornyeAction("Basic - Ground State Calibration 3", { after: () => [B
   { hitFrame: 76, commitFrame: 40, mv: 1034, energy: 17, concerto: 52, offtune: 520 },
   { hitFrame: 85, commitFrame: 40, mv: 1034, energy: 17, concerto: 52, offtune: 520 }
 ], castForte1: 3700 });
-var BA425 = mornyeAction("Basic - Ground State Calibration 4", { after: [BA329], animFrames: 116, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 51, mv: 13520, energy: 213, concerto: 680, offtune: 6800 }], castForte1: 1e4 });
+var BA425 = mornyeAction("Basic - Ground State Calibration 4", { after: [BA330], animFrames: 116, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 51, mv: 13520, energy: 213, concerto: 680, offtune: 6800 }], castForte1: 1e4 });
 var HA26 = mornyeAction("Heavy - Ground State Calibration", { maxForte1: 9999, animFrames: 95, castPriority: 2, node: 0, cast: 2, type: 8192, bullets: [
   { hitFrame: 19, mv: 1110, energy: 24, concerto: 75, offtune: 744 },
   { hitFrame: 40, mv: 1110, energy: 24, concerto: 75, offtune: 744 },
   { hitFrame: 70, mv: 1480, energy: 31, concerto: 100, offtune: 992 }
 ], castForte1: 2e3 });
-var MA31 = mornyeAction("Mid-air - Ground State Calibration Plunge", { castPosition: 1, endPosition: 0, animFrames: 42, animPriority: { 42: 2 }, castPriority: 5, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 36, mv: 9861, energy: 155, concerto: 496, offtune: 4960 }] });
-var DC26 = mornyeAction("Dodge Counter - Ground State Calibration", { after: [SUCCESSFUL_DODGE], animFrames: 26, animPriority: { 0: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 9, mv: 16223, energy: 255, concerto: 816, offtune: 8160 }], castForte1: 2e3, castConcerto: 1e3 });
+var MA38 = mornyeAction("Mid-air - Ground State Calibration Plunge", { castPosition: 1, endPosition: 0, animFrames: 42, animPriority: { 42: 2 }, castPriority: 5, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 36, mv: 9861, energy: 155, concerto: 496, offtune: 4960 }] });
+var DC27 = mornyeAction("Dodge Counter - Ground State Calibration", { after: [SUCCESSFUL_DODGE], animFrames: 26, animPriority: { 0: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 9, mv: 16223, energy: 255, concerto: 816, offtune: 8160 }], castForte1: 2e3, castConcerto: 1e3 });
 var WBA1 = mornyeAction("Basic - Wide Field Observation 1", { notAfter: () => [WBA1, WBA2, WDC], castPosition: 1, requireBuff: WIDE_FIELD, maxForte2: 9999, animFrames: 21, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 26, commitFrame: 14, mv: 1392, energy: 22, concerto: 35, offtune: 700, forte2: 250 },
   { hitFrame: 34, commitFrame: 14, mv: 1392, energy: 22, concerto: 35, offtune: 700, forte2: 250 },
@@ -29312,7 +30244,7 @@ var DistributedArray = mornyeAction("Skill - Distributed Array", { castPosition:
   { hitFrame: 60, commitFrame: 36, mv: 3977, energy: 463, offtune: 2e3, forte2: 1500 },
   { hitFrame: 60, commitFrame: 36, mv: 3977, energy: 463, offtune: 2e3, forte2: 1500 }
 ], castConcerto: 1e3 });
-var Liberation22 = mornyeAction("Liberation - Critical Protocol", {
+var Liberation23 = mornyeAction("Liberation - Critical Protocol", {
   animFrames: 300,
   castPriority: 10,
   timestop: [0, 300],
@@ -29335,7 +30267,7 @@ var Liberation22 = mornyeAction("Liberation - Critical Protocol", {
     }
   }
 });
-var Intro28 = mornyeAction("Intro - Convergence", {
+var Intro29 = mornyeAction("Intro - Convergence", {
   endPosition: 1,
   qteFrames: 35,
   animFrames: 105,
@@ -29354,7 +30286,7 @@ var Intro28 = mornyeAction("Intro - Convergence", {
   resetForte1: true,
   updateBuffs: () => applyCurrent(WIDE_FIELD, 1)
 });
-var Outro30 = mornyeAction("Outro - Recursion", {
+var Outro31 = mornyeAction("Outro - Recursion", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -29391,7 +30323,7 @@ var RECURSION = new Buff({
 var CRITICAL_PROTOCOL = new Buff({
   name: "Mornye: Critical Protocol",
   convertStats: () => {
-    if (!runningAction(Liberation22))
+    if (!runningAction(Liberation23))
       return;
     const converted2 = getStat(
       11
@@ -29402,7 +30334,7 @@ var CRITICAL_PROTOCOL = new Buff({
   },
   // the Liberation's own hits only, so it goes once that press runs out
   afterAction: () => {
-    if (runningAction(Liberation22))
+    if (runningAction(Liberation23))
       revokeCurrent(CRITICAL_PROTOCOL);
   }
 });
@@ -29426,13 +30358,13 @@ var INTERFERED_MARKER = new Debuff({
   // pays out on whoever's active; both sequences are her own local gear, so they are read off her
   // own slot specifically, found by resonator identity
   applyStats: () => {
-    const her2 = currentTeam().slots.find((m) => m.resonator === MORNYE_RESONATOR);
+    const her3 = currentTeam().slots.find((m) => m.resonator === MORNYE_RESONATOR);
     const interfered = stacksOfEnemy(TUNE_RUPTURE_INTERFERED) > 0 || stacksOfEnemy(TUNE_STRAIN_INTERFERED) > 0;
     if (interfered)
       addStat(18, 40);
-    else if (her2?.isHeld(MO_S1))
+    else if (her3?.isHeld(MO_S1))
       addStatAs(MO_S1, 18, 40);
-    if (her2?.isHeld(MO_S2))
+    if (her3?.isHeld(MO_S2))
       addStatAs(MO_S2, 10, 32);
   }
 });
@@ -29457,7 +30389,7 @@ var MO_S4 = new Sequence({ name: "Mornye S4: Latent Variables of the Cosmos" });
 var MO_S5 = new Sequence({
   name: "Mornye S5: Time Dilation Effect",
   applyStats: () => {
-    if (runningAction(Liberation22))
+    if (runningAction(Liberation23))
       addStat(17, 40);
     if (runningAction(ParticleJet))
       addStat(17, 160);
@@ -29466,7 +30398,7 @@ var MO_S5 = new Sequence({
 var MO_S6 = new Sequence({
   name: "Mornye S6: To the Far Shores of the Stars",
   applyStats: () => {
-    if (runningAction(Liberation22))
+    if (runningAction(Liberation23))
       addStat(18, 400);
   }
 });
@@ -29475,7 +30407,7 @@ var MO_INHERENT_1 = new Inherent({
   name: "Inherent: Blueprint",
   stats: [[11, 10]],
   updateBuffs: () => {
-    if (runningAction(Intro28) || runningAction(WBA3))
+    if (runningAction(Intro29) || runningAction(WBA3))
       addGain({ concerto: 2e3 });
   }
 });
@@ -29494,10 +30426,10 @@ var MORNYE_RESONATOR = new Resonator({
   element: 192,
   weapon: 1,
   color: "#d2d4ff",
-  intro: Intro28,
+  intro: Intro29,
   // Wide Field Observation Mode ends on a swap, so she always arrives in Baseline Mode; no mid-air chain, only the plunge
-  swapIn: BA132,
-  swapInAir: MA31,
+  swapIn: BA133,
+  swapInAir: MA38,
   maxEnergy: 17500,
   forteScale: [0.01, 0.01, 1, 1, 1],
   maxForte1: 1e4,
@@ -29515,38 +30447,38 @@ var MORNYE_RESONATOR = new Resonator({
     [12, 10]
   ]
 });
-var BA1232 = new ActionGroup("Basic - Ground State Calibration 123", [BA132, BA228, BA329]);
+var BA1233 = new ActionGroup("Basic - Ground State Calibration 123", [BA133, BA229, BA330]);
 var WBA123 = new ActionGroup("Basic - Wide Field Observation 123", [WBA1, WBA2, WBA3]);
 var MO_ROTATION = new Rotation([
   START_LAST,
-  BA132.instaCancel(),
+  BA133.instaCancel(),
   Skill28.instaSwap(),
   SWAPIN,
-  BA1232,
+  BA1233,
   GeopotentialShift,
-  Intro28.mashCancel(),
-  Liberation22,
+  Intro29.mashCancel(),
+  Liberation23,
   WBA123.cancel(),
   DistributedArray,
   Inversion,
   REACTOR_HUSK.instaSwap(),
   SPACETREK_EXPLORER.instaSwap(),
-  Outro30
+  Outro31
 ]);
 var MO_ROTATION_S3 = new Rotation([
   START_LAST,
-  BA132.instaCancel(),
+  BA133.instaCancel(),
   Skill28.instaSwap(),
   SWAPIN,
-  BA1232,
+  BA1233,
   GeopotentialShift,
-  Intro28.mashCancel(),
-  Liberation22,
+  Intro29.mashCancel(),
+  Liberation23,
   DistributedArray,
   Inversion,
   REACTOR_HUSK.instaSwap(),
   SPACETREK_EXPLORER.instaSwap(),
-  Outro30
+  Outro31
 ]);
 var MO_ECHOES = [
   new EchoLoadout(REACTOR_HUSK_MAINSLOT, STARRY_RADIANCE_5PC),
@@ -29583,13 +30515,13 @@ var MORNYE = new Loadout({
 function mortefiAction(id, def2) {
   return new Action(id, { element: 192, scaling: 0, ...def2 });
 }
-var BA133 = mortefiAction("Basic - Impromptu Show 1", { notAfter: () => [BA133, BA229, BA330], animFrames: 21, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 12, mv: 4830, energy: 86, concerto: 277, offtune: 2800, forte1: 5 }] });
-var BA229 = mortefiAction("Basic - Impromptu Show 2", { after: [BA133], animFrames: 35, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA134 = mortefiAction("Basic - Impromptu Show 1", { notAfter: () => [BA134, BA230, BA331], animFrames: 21, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 12, mv: 4830, energy: 86, concerto: 277, offtune: 2800, forte1: 5 }] });
+var BA230 = mortefiAction("Basic - Impromptu Show 2", { after: [BA134], animFrames: 35, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 10, mv: 4078, energy: 73, concerto: 234, offtune: 2360, forte1: 5 },
   { hitFrame: 18, mv: 4078, energy: 73, concerto: 234, offtune: 2360, forte1: 5 }
 ] });
-var BA330 = mortefiAction("Basic - Impromptu Show 3", { after: [BA229], animFrames: 40, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 24, mv: 10730, energy: 192, concerto: 616, offtune: 6160, forte1: 10 }] });
-var BA426 = mortefiAction("Basic - Impromptu Show 4", { after: [BA330], animFrames: 91, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA331 = mortefiAction("Basic - Impromptu Show 3", { after: [BA230], animFrames: 40, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 24, mv: 10730, energy: 192, concerto: 616, offtune: 6160, forte1: 10 }] });
+var BA426 = mortefiAction("Basic - Impromptu Show 4", { after: [BA331], animFrames: 91, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 18, mv: 2102, energy: 37, concerto: 120, offtune: 1200, forte1: 2 },
   { hitFrame: 24, mv: 2102, energy: 37, concerto: 120, offtune: 1200, forte1: 2 },
   { hitFrame: 30, mv: 2102, energy: 37, concerto: 120, offtune: 1200, forte1: 2 },
@@ -29599,7 +30531,7 @@ var BA426 = mortefiAction("Basic - Impromptu Show 4", { after: [BA330], animFram
 var HA27 = mortefiAction("Heavy - Impromptu Show", { castPriority: 2, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 0, mv: 16701, energy: 240, concerto: 768, offtune: 9600 }] });
 var MA114 = mortefiAction("Mid-air - Impromptu Show 1", { notAfter: () => [MA114], castPosition: 1, animFrames: 11, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 0, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }] });
 var MA211 = mortefiAction("Mid-air - Impromptu Show 2", { after: [MA114], castPosition: 1, animFrames: 11, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 0, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }] });
-var DC27 = mortefiAction("Dodge Counter - Impromptu Show", { after: [SUCCESSFUL_DODGE], animFrames: 48, animPriority: { 7: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 32, mv: 19498, energy: 350, concerto: 640, offtune: 6400, forte1: 20 }], castConcerto: 1e3 });
+var DC28 = mortefiAction("Dodge Counter - Impromptu Show", { after: [SUCCESSFUL_DODGE], animFrames: 48, animPriority: { 7: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 32, mv: 19498, energy: 350, concerto: 640, offtune: 6400, forte1: 20 }], castConcerto: 1e3 });
 var Skill29 = mortefiAction("Skill - Passionate Variation", {
   maxForte1: 99,
   animFrames: 46,
@@ -29614,7 +30546,7 @@ var Skill29 = mortefiAction("Skill - Passionate Variation", {
   updateBuffs: () => applyCurrent(PASSIONATE_TAIL, 1)
 });
 var FSkill7 = mortefiAction("Forte Skill - Fury Fugue", { minForte1: 100, animFrames: 67, animPriority: { 41: 3 }, castPriority: 4, node: 2, cast: 3, type: 12288, bullets: [{ hitFrame: 20, mv: 32605, energy: 1e3, offtune: 8e3 }], castConcerto: 1800, castForte1: -100 });
-var Liberation23 = mortefiAction("Liberation - Violent Finale", {
+var Liberation24 = mortefiAction("Liberation - Violent Finale", {
   animFrames: 120,
   castPriority: 10,
   timestop: [0, 120],
@@ -29649,8 +30581,8 @@ var ACTION_S5_MARCATO = mortefiAction("Liberation - Marcato (S5 Funerary Quartet
   updateBuffs: () => applyCurrent(VIBRATO, 1),
   applyStats: () => addStat(18, -50)
 });
-var Intro29 = mortefiAction("Intro - Dissonance", { endPosition: 0, qteFrames: 50, animFrames: 90, noSwapFrames: 90, castPriority: 11, motionStop: [4, 49], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 44, mv: 16899, energy: 1e3, offtune: 8e3, forte1: 60 }], castConcerto: 1e3 });
-var Outro31 = mortefiAction("Outro - Rage Transposition", {
+var Intro30 = mortefiAction("Intro - Dissonance", { endPosition: 0, qteFrames: 50, animFrames: 90, noSwapFrames: 90, castPriority: 11, motionStop: [4, 49], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 44, mv: 16899, energy: 1e3, offtune: 8e3, forte1: 60 }], castConcerto: 1e3 });
+var Outro32 = mortefiAction("Outro - Rage Transposition", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -29740,7 +30672,7 @@ var S6_TEAM_ATK2 = new Buff({
   stats: [[6, 20]],
   // his Intro still pays it, so it goes once that press runs out
   afterAction: () => {
-    if (runningAction(Intro29))
+    if (runningAction(Intro30))
       revokeTeam(S6_TEAM_ATK2);
   }
 });
@@ -29778,7 +30710,7 @@ var MORTEFI_S3 = new Sequence({
 var MORTEFI_S4 = new Sequence({
   name: "Mortefi S4: Cathartic Waltz",
   grants: [{
-    on: onAction(Liberation23),
+    on: onAction(Liberation24),
     buff: BURNING_RHAPSODY,
     stacks: 20,
     to: 1
@@ -29796,7 +30728,7 @@ var MORTEFI_S5 = new Sequence({
 var MORTEFI_S6 = new Sequence({
   name: "Mortefi S6: Apoplectic Instrumental",
   grants: [{
-    on: onAction(Liberation23),
+    on: onAction(Liberation24),
     buff: S6_TEAM_ATK2,
     to: 1
     /* BuffTarget.Team */
@@ -29820,26 +30752,26 @@ var MORTEFI_RESONATOR = new Resonator({
   element: 192,
   weapon: 2,
   color: "#d7370f",
-  intro: Intro29,
-  swapIn: BA133,
+  intro: Intro30,
+  swapIn: BA134,
   swapInAir: MA114,
   maxEnergy: 12500,
   maxForte1: 100,
   tier: 1,
   stats: [[1, 10025], [0, 250], [2, 1136.6646]]
 });
-var BA12347 = new ActionGroup("Basic - Impromptu Show 1234", [BA133, BA229, BA330, BA426]);
+var BA12347 = new ActionGroup("Basic - Impromptu Show 1234", [BA134, BA230, BA331, BA426]);
 var MO_ROTATION2 = new Rotation([
-  Intro29,
+  Intro30,
   Skill29,
   FSkill7,
   BA12347.cancel(),
   FSkill7.cancel(),
-  Liberation23,
+  Liberation24,
   HERON.instaSwap(),
   STONEWALL_BRACER_1.instaSwap(),
   HECATE.instaSwap(),
-  Outro31
+  Outro32
 ]);
 var MORTEFI = new Loadout({
   id: 12041,
@@ -29890,8 +30822,8 @@ var TWILIGHT_TANGO = new Buff({
 var MOLDABLE_CRYSTALS = new Buff({ name: "Carlotta: Moldable Crystals" });
 var DECONSTRUCT = { updateDebuffs: () => applyEnemy(DECONSTRUCTION, 1) };
 var DISPERSE = { updateDebuffs: () => applyEnemy(DISPERSION, 1) };
-var BA134 = carlottaAction("Basic - Silent Execution 1", { notAfter: () => [BA134], forbidBuff: [MOLDABLE_CRYSTALS, TWILIGHT_TANGO], animFrames: 16, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 13, mv: 5408, energy: 80, concerto: 160, offtune: 2560 }] });
-var BA230 = carlottaAction("Basic - Silent Execution 2", { after: [BA134], forbidBuff: [MOLDABLE_CRYSTALS, TWILIGHT_TANGO], animFrames: 44, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA135 = carlottaAction("Basic - Silent Execution 1", { notAfter: () => [BA135], forbidBuff: [MOLDABLE_CRYSTALS, TWILIGHT_TANGO], animFrames: 16, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 13, mv: 5408, energy: 80, concerto: 160, offtune: 2560 }] });
+var BA231 = carlottaAction("Basic - Silent Execution 2", { after: [BA135], forbidBuff: [MOLDABLE_CRYSTALS, TWILIGHT_TANGO], animFrames: 44, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 16, mv: 3955, energy: 59, concerto: 117, offtune: 1872, forte1: 3 },
   { hitFrame: 30, mv: 3955, energy: 59, concerto: 117, offtune: 1872 },
   { hitFrame: 38, mv: 5273, energy: 78, concerto: 156, offtune: 2496 }
@@ -29925,7 +30857,7 @@ var MA212 = carlottaAction("Basic - Silent Execution: Customary Greetings", {
   castForte1: 3,
   updateBuffs: () => revokeCurrent(CUSTOMARY_GREETINGS_READY)
 });
-var DC28 = carlottaAction("Dodge Counter - Silent Execution", { after: [SUCCESSFUL_DODGE], minForte1: 1, node: 0, cast: 0, type: 4096, bullets: [
+var DC29 = carlottaAction("Dodge Counter - Silent Execution", { after: [SUCCESSFUL_DODGE], minForte1: 1, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 12, mv: 10377, energy: 154, concerto: 308, offtune: 4913, forte1: -1 },
   { hitFrame: 42, mv: 13755, energy: 204, concerto: 407, offtune: 6512, forte2: 10 }
 ], animFrames: 50, castPriority: 8, castConcerto: 1e3 });
@@ -30096,7 +31028,7 @@ var FatalFinale = carlottaAction("Liberation - Fatal Finale", {
 });
 var FatalFinaleS2 = FatalFinale.variant("Liberation - Fatal Finale (S2)", { bullets: [{ hitFrame: 138, mv: 145617, offtune: 50400 }] });
 var FatalFinaleResolver = new Action("Fatal Finale Resolver", { resolve: () => isHeld(CL_S2) ? FatalFinaleS2 : FatalFinale });
-var Intro30 = carlottaAction("Intro - Wintertime Aria", {
+var Intro31 = carlottaAction("Intro - Wintertime Aria", {
   endPosition: 0,
   qteFrames: 58,
   animFrames: 84,
@@ -30117,7 +31049,7 @@ var Intro30 = carlottaAction("Intro - Wintertime Aria", {
   castForte2: 30
 });
 var SuccessfulDodge = carlottaAction("Dodge - Successful Dodge", { cast: 9, animFrames: 25, animPriority: { 25: 2 }, castPriority: 8, castForte1: 3 });
-var Outro32 = carlottaAction("Outro - Closing Remark", { animFrames: 0, castPriority: 11, cast: 6, type: 24576, bullets: [
+var Outro33 = carlottaAction("Outro - Closing Remark", { animFrames: 0, castPriority: 11, cast: 6, type: 24576, bullets: [
   { hitFrame: 0, mv: 79420 },
   // S3's Kaleidoscope Sparks, queued where wuwalab sets it off
   { hitFrame: 9, commitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
@@ -30213,9 +31145,9 @@ var CARLOTTA_RESONATOR = new Resonator({
   element: 256,
   weapon: 2,
   color: "#8fb3d9",
-  intro: Intro30,
+  intro: Intro31,
   // Necessary Measures replaces her Basic Attack while she holds Moldable Crystals
-  swapIn: () => forte1() > 0 ? NM1 : BA134,
+  swapIn: () => forte1() > 0 ? NM1 : BA135,
   swapInAir: MA115,
   maxEnergy: 12500,
   maxForte1: 6,
@@ -30244,9 +31176,9 @@ var Skill123 = new ActionGroup("Skill - Art of Violence + Chromatic Splendor", [
 var NM123 = new ActionGroup("Silent Execution: Necessary Measures 123", [NM1, NM2, NM3]);
 var CL_ROTATION = new Rotation([
   START,
-  BA134.instaCancel(),
+  BA135.instaCancel(),
   Skill123.instaSwap(),
-  Intro30,
+  Intro31,
   Skill123,
   MA115.holdCancel(),
   FHA10.cancel(),
@@ -30255,13 +31187,13 @@ var CL_ROTATION = new Rotation([
   FatalFinaleResolver,
   Skill123.cancel(),
   SENTRY_CONSTRUCT.instaSwap(),
-  Outro32
+  Outro33
 ]);
 var CL_ROTATION_FAST = new Rotation([
   START,
-  BA134.instaCancel(),
+  BA135.instaCancel(),
   Skill123.instaSwap(),
-  Intro30,
+  Intro31,
   Skill123,
   MA115.holdCancel(),
   FHA10.cancel(),
@@ -30269,7 +31201,7 @@ var CL_ROTATION_FAST = new Rotation([
   DeathKnellx4,
   FatalFinaleResolver,
   Skill123.instaSwap(),
-  Outro32
+  Outro33
 ]);
 var CARLOTTA = new Loadout({
   id: 11071,
@@ -30341,12 +31273,12 @@ var IAI_STANCE = new Buff({
       revokeCurrent(IAI_STANCE);
   }
 });
-var BA135 = hiyukiAction("Basic - Present Self 1", { notAfter: () => [BA135, BA231, DC29, Skill30, Intro31, TUNE_BREAK], requireBuff: PRESENT_SELF, animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA136 = hiyukiAction("Basic - Present Self 1", { notAfter: () => [BA136, BA233, DC30, Skill30, Intro32, TUNE_BREAK], requireBuff: PRESENT_SELF, animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 10, mv: 3772, energy: 64, concerto: 122, offtune: 2168 },
   { hitFrame: 25, mv: 3772, energy: 64, concerto: 122, offtune: 2168 }
 ] });
-var BA231 = hiyukiAction("Basic - Present Self 2", { after: [BA135], requireBuff: PRESENT_SELF, animFrames: 38, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 20, mv: 9025, energy: 153, concerto: 292, offtune: 5188 }] });
-var BA331 = hiyukiAction("Basic - Present Self 3", { after: () => [BA231, DC29, Skill30, Intro31, TUNE_BREAK], requireBuff: PRESENT_SELF, animFrames: 53, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA233 = hiyukiAction("Basic - Present Self 2", { after: [BA136], requireBuff: PRESENT_SELF, animFrames: 38, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 20, mv: 9025, energy: 153, concerto: 292, offtune: 5188 }] });
+var BA332 = hiyukiAction("Basic - Present Self 3", { after: () => [BA233, DC30, Skill30, Intro32, TUNE_BREAK], requireBuff: PRESENT_SELF, animFrames: 53, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 9, mv: 492, energy: 9, concerto: 16, offtune: 283 },
   { hitFrame: 15, mv: 492, energy: 9, concerto: 16, offtune: 283 },
   { hitFrame: 21, mv: 492, energy: 9, concerto: 16, offtune: 283 },
@@ -30361,8 +31293,8 @@ var BA331 = hiyukiAction("Basic - Present Self 3", { after: () => [BA231, DC29, 
     ...CHAFE
   }
 ], castForte1: 100 });
-var MA38 = hiyukiAction("Mid-air - Present Self Plunge", { castPosition: 1, endPosition: 0, requireBuff: PRESENT_SELF, animFrames: 52, animPriority: { 33: 5, 52: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 37, mv: 12818, energy: 217, concerto: 415, offtune: 7368 }] });
-var DC29 = hiyukiAction("Dodge Counter - Present Self 2", { after: [SUCCESSFUL_DODGE], requireBuff: PRESENT_SELF, animFrames: 38, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 20, mv: 17375, energy: 294, concerto: 562, offtune: 9988 }], castConcerto: 1e3 });
+var MA39 = hiyukiAction("Mid-air - Present Self Plunge", { castPosition: 1, endPosition: 0, requireBuff: PRESENT_SELF, animFrames: 52, animPriority: { 33: 5, 52: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 37, mv: 12818, energy: 217, concerto: 415, offtune: 7368 }] });
+var DC30 = hiyukiAction("Dodge Counter - Present Self 2", { after: [SUCCESSFUL_DODGE], requireBuff: PRESENT_SELF, animFrames: 38, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 20, mv: 17375, energy: 294, concerto: 562, offtune: 9988 }], castConcerto: 1e3 });
 var FrostSplinter = hiyukiAction("Heavy - Frost Splinter: Present Self", {
   minForte1: 300,
   requireBuff: PRESENT_SELF,
@@ -30656,7 +31588,7 @@ var FROSTEDGE = {
     applyCurrent(FINE_SNOW_WINDOW, 1);
   }
 };
-var Intro31 = hiyukiAction("Intro - Frostedge: Present Self", {
+var Intro32 = hiyukiAction("Intro - Frostedge: Present Self", {
   endPosition: 0,
   qteFrames: 30,
   requireBuff: PRESENT_SELF,
@@ -30689,7 +31621,7 @@ var FIntro2 = hiyukiAction("Intro - Frostedge: Foreclaimed Self", {
   castConcerto: 1e3,
   ...FROSTEDGE
 });
-var Outro33 = hiyukiAction("Outro - Snowlight Blessing", {
+var Outro34 = hiyukiAction("Outro - Snowlight Blessing", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -30735,11 +31667,11 @@ var FROSTBLIGHT_ENHANCED = new Buff({
   name: "Hiyuki: Frostblight (Stage 3)",
   lostOnSwap: true,
   updateBuffs: () => {
-    if (runningAction(BA331))
+    if (runningAction(BA332))
       addGain({ forte1: 100 });
   },
   afterAction: () => {
-    if (runningAction(BA331))
+    if (runningAction(BA332))
       revokeCurrent(FROSTBLIGHT_ENHANCED);
   }
 });
@@ -30851,7 +31783,7 @@ var LATE_BITE = new Debuff({
       queueOn(team.slot.resonator, rung);
   }
 });
-var IaiFlash = hiyukiAction("Dodge - Iai Stance", { after: [UBA16, UBA25, UBA36, FBA44, FBA52, UHA3, FMA13, FMA23, FMA33, FDC3, USkill1, USkill22, Iai, Intro31, FIntro2], cast: 9, animFrames: 30, castPriority: 6, animPriority: { 0: 9 }, updateBuffs: () => applyCurrent(IAI_STANCE, 1) });
+var IaiFlash = hiyukiAction("Dodge - Iai Stance", { after: [UBA16, UBA25, UBA36, FBA44, FBA52, UHA3, FMA13, FMA23, FMA33, FDC3, USkill1, USkill22, Iai, Intro32, FIntro2], cast: 9, animFrames: 30, castPriority: 6, animPriority: { 0: 9 }, updateBuffs: () => applyCurrent(IAI_STANCE, 1) });
 var HIYUKI_RESONATOR = new Resonator({
   id: 1108,
   name: "Hiyuki",
@@ -30866,9 +31798,9 @@ var HIYUKI_RESONATOR = new Resonator({
   // the flash out of her mid-air presses is an air dodge
   airDodge: (after) => forte2() >= 100 && IaiFlash.follows(after) ? IaiFlash : null,
   color: "#87e6e6",
-  intro: () => isHeld(FORECLAIMED_SELF) ? FIntro2 : Intro31,
-  swapIn: () => isHeld(FORECLAIMED_SELF) ? UBA16 : BA135,
-  swapInAir: () => isHeld(FORECLAIMED_SELF) ? FMA13 : MA38,
+  intro: () => isHeld(FORECLAIMED_SELF) ? FIntro2 : Intro32,
+  swapIn: () => isHeld(FORECLAIMED_SELF) ? UBA16 : BA136,
+  swapInAir: () => isHeld(FORECLAIMED_SELF) ? FMA13 : MA39,
   maxEnergy: 12500,
   maxForte1: 300,
   maxForte2: 300,
@@ -31000,12 +31932,12 @@ var HY_S6 = new Sequence({
 var HY_SEQUENCES = [HY_S1, HY_S2, HY_S3, HY_S4, HY_S5, HY_S6];
 var UBA1233 = new ActionGroup("Basic - Foreclaimed Self 123", [UBA16, UBA25, UBA36]);
 var UHAUBA23 = new ActionGroup("Heavy - Foreclaimed Self + Basic 23", [UHA3, UBA25, UBA36]);
-var BA1233 = new ActionGroup("Basic - Present Self 123", [BA135, BA231, BA331]);
+var BA1235 = new ActionGroup("Basic - Present Self 123", [BA136, BA233, BA332]);
 var HY_ROTATION = new Rotation([
   SWAPIN_OPENER,
-  BA1233.instaCancel(),
+  BA1235.instaCancel(),
   Skill30,
-  BA331,
+  BA332,
   FrostSplinter.mashCancel(),
   Lib17,
   UBA1233.dodgeCancel(),
@@ -31018,9 +31950,9 @@ var HY_ROTATION = new Rotation([
   FHA11,
   VOIDBORNE_CONSTRUCT.instaCancel(),
   Lib2Tap,
-  Outro33,
-  Intro31.firstIntro(),
-  BA331,
+  Outro34,
+  Intro32.firstIntro(),
+  BA332,
   FrostSplinter.mashCancel(),
   Lib17,
   UBA1233.dodgeCancel(),
@@ -31034,12 +31966,12 @@ var HY_ROTATION = new Rotation([
   VOIDBORNE_CONSTRUCT.instaCancel(),
   Lib2Tap,
   Skill30.instaSwap(),
-  Outro33,
+  Outro34,
   SWAPIN,
-  BA1233.instaCancel(),
+  BA1235.instaCancel(),
   Skill30,
-  Intro31,
-  BA331,
+  Intro32,
+  BA332,
   FrostSplinter.mashCancel(),
   Lib17,
   UBA1233.dodgeCancel(),
@@ -31053,13 +31985,13 @@ var HY_ROTATION = new Rotation([
   VOIDBORNE_CONSTRUCT.instaCancel(),
   Lib2Hold,
   Skill30.instaSwap(),
-  Outro33
+  Outro34
 ]);
 var HY_ROTATION_S2 = new Rotation([
   SWAPIN_OPENER,
-  BA1233.instaCancel(),
+  BA1235.instaCancel(),
   Skill30,
-  BA331,
+  BA332,
   FrostSplinter.mashCancel(),
   Lib17,
   UBA1233.dodgeCancel(),
@@ -31074,9 +32006,9 @@ var HY_ROTATION_S2 = new Rotation([
   FHA11,
   VOIDBORNE_CONSTRUCT.instaCancel(),
   Lib2Tap,
-  Outro33,
-  Intro31.firstIntro(),
-  BA331,
+  Outro34,
+  Intro32.firstIntro(),
+  BA332,
   FrostSplinter.mashCancel(),
   Lib17,
   UBA1233.dodgeCancel(),
@@ -31092,12 +32024,12 @@ var HY_ROTATION_S2 = new Rotation([
   VOIDBORNE_CONSTRUCT.instaCancel(),
   Lib2Tap,
   Skill30.instaSwap(),
-  Outro33,
+  Outro34,
   SWAPIN,
-  BA1233.instaCancel(),
+  BA1235.instaCancel(),
   Skill30,
-  Intro31,
-  BA331,
+  Intro32,
+  BA332,
   FrostSplinter.mashCancel(),
   Lib17,
   UBA1233.dodgeCancel(),
@@ -31111,7 +32043,7 @@ var HY_ROTATION_S2 = new Rotation([
   VOIDBORNE_CONSTRUCT.instaCancel(),
   Lib2Hold,
   Skill30.instaSwap(),
-  Outro33
+  Outro34
 ]);
 var HY_ECHOES = [
   new EchoLoadout(VOIDBORNE_CONSTRUCT_MAINSLOT, QUIET_SNOWFALL_5PC)
@@ -31177,7 +32109,7 @@ var startDrain = () => {
 var furiousReady = () => {
   applyCurrent(FURIOUS_READY, 1);
 };
-var Intro32 = lingyangAction("Intro - Lion Awakens", {
+var Intro33 = lingyangAction("Intro - Lion Awakens", {
   endPosition: 0,
   qteFrames: 67,
   animFrames: 101,
@@ -31208,7 +32140,7 @@ var Intro32 = lingyangAction("Intro - Lion Awakens", {
       addStat(17, 50);
   }
 });
-var Outro34 = lingyangAction("Outro - Frosty Marks", {
+var Outro35 = lingyangAction("Outro - Frosty Marks", {
   animFrames: 0,
   cast: 6,
   type: 24576,
@@ -31216,17 +32148,17 @@ var Outro34 = lingyangAction("Outro - Frosty Marks", {
   castConcerto: -1e4,
   bullets: [{ hitFrame: 0, mv: 58794 }]
 });
-var BA136 = lingyangAction("Basic - Majestic Fists 1", { notAfter: () => [BA136, BA233, BA332, BA427], animFrames: 18, animPriority: { 0: 2, 6: 3, 18: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA137 = lingyangAction("Basic - Majestic Fists 1", { notAfter: () => [BA137, BA235, BA333, BA427], animFrames: 18, animPriority: { 0: 2, 6: 3, 18: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 11, mv: 5965, energy: 75, concerto: 150, offtune: 2400 }
 ] });
-var BA233 = lingyangAction("Basic - Majestic Fists 2", { after: [BA136], animFrames: 24, animPriority: { 0: 2, 8: 3, 24: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA235 = lingyangAction("Basic - Majestic Fists 2", { after: [BA137], animFrames: 24, animPriority: { 0: 2, 8: 3, 24: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 12, mv: 7953, energy: 100, concerto: 200, offtune: 3200 }
 ] });
-var BA332 = lingyangAction("Basic - Majestic Fists 3", { after: [BA233], animFrames: 48, animPriority: { 0: 2, 6: 3, 38: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA333 = lingyangAction("Basic - Majestic Fists 3", { after: [BA235], animFrames: 48, animPriority: { 0: 2, 6: 3, 38: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 12, mv: 7287, energy: 91, concerto: 183, offtune: 2920 },
   { hitFrame: 29, mv: 7287, energy: 91, concerto: 183, offtune: 2920, updateDebuffs: furiousReady }
 ] });
-var BA427 = lingyangAction("Basic - Majestic Fists 4", { after: [BA332], animFrames: 58, animPriority: { 0: 2, 2: 3, 54: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA427 = lingyangAction("Basic - Majestic Fists 4", { after: [BA333], animFrames: 58, animPriority: { 0: 2, 2: 3, 54: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 10, mv: 2041, energy: 25, concerto: 51, offtune: 818 },
   { hitFrame: 16, mv: 2041, energy: 25, concerto: 51, offtune: 818 },
   { hitFrame: 22, mv: 2041, energy: 25, concerto: 51, offtune: 818 },
@@ -31255,10 +32187,10 @@ var FeralRoars = lingyangAction("Basic - Feral Roars", {
 var HA29 = lingyangAction("Heavy - Majestic Fists", { maxForte1: 99, animFrames: 51, animPriority: { 0: 3 }, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [
   { hitFrame: 22, mv: 14573, energy: 183, concerto: 366, offtune: 5840 }
 ] });
-var MA39 = lingyangAction("Mid-air - Majestic Fists Plunge", { castPosition: 1, endPosition: 0, animFrames: 38, animPriority: { 0: 3, 2: 9, 36: 2 }, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
+var MA40 = lingyangAction("Mid-air - Majestic Fists Plunge", { castPosition: 1, endPosition: 0, animFrames: 38, animPriority: { 0: 3, 2: 9, 36: 2 }, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 28, mv: 12327, energy: 51, concerto: 100, offtune: 4960 }
 ] });
-var DC30 = lingyangAction("Dodge Counter - Majestic Fists", { after: [SUCCESSFUL_DODGE], animFrames: 49, animPriority: { 0: 8, 45: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
+var DC31 = lingyangAction("Dodge Counter - Majestic Fists", { after: [SUCCESSFUL_DODGE], animFrames: 49, animPriority: { 0: 8, 45: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 8, mv: 12605, energy: 158, concerto: 167, offtune: 2672 },
   { hitFrame: 28, mv: 12605, energy: 158, concerto: 167, offtune: 2672 }
 ], castConcerto: 1e3 });
@@ -31292,12 +32224,12 @@ var FuriousPunches = lingyangAction("Skill - Furious Punches", {
   ],
   updateBuffs: () => {
     const prev = previousPress();
-    saveChain((prev?.cancelOf ?? prev?.formOf ?? prev) === FeralRoars ? BA233 : prev);
+    saveChain((prev?.cancelOf ?? prev?.formOf ?? prev) === FeralRoars ? BA235 : prev);
     revokeCurrent(FURIOUS_READY);
     applyCurrent(ROARS_READY, 1);
   }
 });
-var Liberation24 = lingyangAction("Liberation - Strive: Lion's Vigor", {
+var Liberation25 = lingyangAction("Liberation - Strive: Lion's Vigor", {
   animFrames: 182,
   animPriority: { 0: 10, 180: 2 },
   castPriority: 10,
@@ -31337,7 +32269,7 @@ var GloriousPlunge = lingyangAction("Heavy - Glorious Plunge", {
   }
 });
 var StridingLionEntry = lingyangAction("Basic - Striding Lion", {
-  after: () => [Intro32, Liberation24],
+  after: () => [Intro33, Liberation25],
   minForte1: 100,
   endPosition: 1,
   animFrames: 54,
@@ -31533,7 +32465,7 @@ var IMMORTALS_BOW = new Buff({
 var LY_S4 = new Sequence({
   name: "Lingyang S4: Immortals Bow, in Reverence Flawed",
   grants: [{
-    on: onAction(Outro34),
+    on: onAction(Outro35),
     buff: IMMORTALS_BOW,
     to: 1
     /* BuffTarget.Team */
@@ -31583,9 +32515,9 @@ var LINGYANG_RESONATOR = new Resonator({
   element: 256,
   weapon: 3,
   color: "#a89a8e",
-  intro: Intro32,
-  swapIn: BA136,
-  swapInAir: () => isHeld(STRIDING_LION) ? forte1() < 10 ? StormyKicks : FMA14 : MA39,
+  intro: Intro33,
+  swapIn: BA137,
+  swapInAir: () => isHeld(STRIDING_LION) ? forte1() < 10 ? StormyKicks : FMA14 : MA40,
   tuneBreak: LY_TUNE_BREAK,
   jump: () => isHeld(STRIDING_LION) ? Dismount : null,
   maxEnergy: 12500,
@@ -31595,13 +32527,13 @@ var LINGYANG_RESONATOR = new Resonator({
 });
 var FMA122 = new ActionGroup("Mid-air - Feral Gyrate 12", [FMA14, FMA24]);
 var LY_ROTATION_BASIC = new Rotation([
-  Intro32,
+  Intro33,
   MECH_ABOMINATION,
   SENTRY_CONSTRUCT,
   LAMPYLUMEN_MYRIAD_1,
   LAMPYLUMEN_MYRIAD_2,
   LAMPYLUMEN_MYRIAD_3.dodgeCancel(),
-  Liberation24,
+  Liberation25,
   StridingLionEntry,
   // best Striding Lion fill for Sanhua + Shorekeeper (window search, 31068 team DPS)
   FMA14.hitCancel(),
@@ -31624,7 +32556,7 @@ var LY_ROTATION_BASIC = new Rotation([
   MountainRoamer,
   //FMA2.instaCancel(), MountainRoamer, // best is 9 skill in practice?
   StormyKicks.swapCancel(),
-  Outro34
+  Outro35
 ]);
 var LINGYANG = new Loadout({
   id: 11041,
@@ -31661,7 +32593,7 @@ var CHAFE_FIELD = new ActionField("Lucilla: Glacio Chafe");
 var CHAFE_WINDOW = new Buff({ field: CHAFE_FIELD });
 var CHAFE_RUNGS = GLACIO_CHAFE_ACTIONS.map((a) => a?.variant(a.name, { field: CHAFE_FIELD }) ?? null);
 var REMINISCENCE = new Buff({ name: "Lucilla: Reminiscence" });
-var Intro33 = lucillaAction("Intro - Clip It", {
+var Intro34 = lucillaAction("Intro - Clip It", {
   forbidBuff: REMINISCENCE,
   endPosition: 0,
   animFrames: 81,
@@ -31691,7 +32623,7 @@ var HardCut = lucillaAction("Intro - Clip It: Hard Cut", {
   castConcerto: 1e3,
   updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1)
 });
-var Outro35 = lucillaAction("Outro - Montage", {
+var Outro36 = lucillaAction("Outro - Montage", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -31703,14 +32635,14 @@ var Outro35 = lucillaAction("Outro - Montage", {
       queueQTE(MONTAGE_HANDOFF);
   }
 });
-var BA137 = lucillaAction("Basic - Snapshot 1", { notAfter: () => [BA137, BA235, MA40, Compensate, Spotlight, DC31], forbidBuff: REMINISCENCE, animFrames: 30, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 14, mv: 5929, energy: 107, concerto: 171, offtune: 3408 }] });
-var BA235 = lucillaAction("Basic - Snapshot 2", { after: () => [BA137, MA40, Compensate, Spotlight], animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA138 = lucillaAction("Basic - Snapshot 1", { notAfter: () => [BA138, BA236, MA41, Compensate, Spotlight, DC32], forbidBuff: REMINISCENCE, animFrames: 30, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 14, mv: 5929, energy: 107, concerto: 171, offtune: 3408 }] });
+var BA236 = lucillaAction("Basic - Snapshot 2", { after: () => [BA138, MA41, Compensate, Spotlight], animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 14, mv: 2689, energy: 49, concerto: 78, offtune: 1546 },
   { hitFrame: 24, mv: 4034, energy: 73, concerto: 116, offtune: 2319 }
 ] });
-var BA333 = lucillaAction("Basic - Snapshot 3 - Commendable", { after: () => [BA235, DC31], animFrames: 106, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 50, mv: 23527, energy: 423, concerto: 677, offtune: 13524, forte1: 50 }] });
-var MA40 = lucillaAction("Mid-air - Snapshot Plunge", { castPosition: 1, endPosition: 0, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 0, mv: 8629, energy: 155, concerto: 366, offtune: 4960 }] });
-var DC31 = lucillaAction("Dodge Counter - Snapshot", { after: [SUCCESSFUL_DODGE], forbidBuff: REMINISCENCE, animFrames: 32, animPriority: { 0: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
+var BA334 = lucillaAction("Basic - Snapshot 3 - Commendable", { after: () => [BA236, DC32], animFrames: 106, castPriority: 3, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 50, mv: 23527, energy: 423, concerto: 677, offtune: 13524, forte1: 50 }] });
+var MA41 = lucillaAction("Mid-air - Snapshot Plunge", { castPosition: 1, endPosition: 0, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 0, mv: 8629, energy: 155, concerto: 366, offtune: 4960 }] });
+var DC32 = lucillaAction("Dodge Counter - Snapshot", { after: [SUCCESSFUL_DODGE], forbidBuff: REMINISCENCE, animFrames: 32, animPriority: { 0: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 14, mv: 6783, energy: 122, concerto: 288, offtune: 3899 },
   { hitFrame: 24, mv: 8290, energy: 149, concerto: 352, offtune: 4766 }
 ], castConcerto: 1e3 });
@@ -31762,7 +32694,7 @@ var Spotlight = lucillaAction("Skill - Spotlight", {
     { hitFrame: 143, commitFrame: 101, mv: 10980, energy: 558, concerto: 136, offtune: 1841 }
   ]
 });
-var Liberation25 = lucillaAction("Liberation - Clear As Day", {
+var Liberation26 = lucillaAction("Liberation - Clear As Day", {
   minForte1: 150,
   forbidBuff: REMINISCENCE,
   animFrames: 266,
@@ -31851,7 +32783,7 @@ var MODE_CHAFE = new ResonanceMode({
   name: "Resonance Mode - Glacio Chafe",
   // the retag has to land in the hit's first phase, before anything there reads the type
   updateDebuffs: () => {
-    if (runningAction(Liberation25) || runningAction(LettingGo))
+    if (runningAction(Liberation26) || runningAction(LettingGo))
       typeOverride(
         4096
         /* Type.Basic */
@@ -31976,10 +32908,10 @@ var LUCILLA_RESONATOR = new Resonator({
   element: 256,
   weapon: 4,
   color: "#4f74c2",
-  intro: () => isHeld(REMINISCENCE) ? HardCut : Intro33,
+  intro: () => isHeld(REMINISCENCE) ? HardCut : Intro34,
   // Reminiscence replaces her Basic Attack; its own plunge has no action, so the plain one
-  swapIn: () => isHeld(REMINISCENCE) ? UBA17 : BA137,
-  swapInAir: MA40,
+  swapIn: () => isHeld(REMINISCENCE) ? UBA17 : BA138,
+  swapInAir: MA41,
   maxEnergy: 0,
   maxForte1: 150,
   stats: [[1, 12237.5], [0, 375], [2, 1197.7756]]
@@ -32015,7 +32947,7 @@ var SLUMBERING_ECHO = new Buff({
 var LC_S22 = new Sequence({
   name: "Lucilla S2: Slumbering Moonlight",
   updateBuffs: () => {
-    if (!runningAction(Liberation25))
+    if (!runningAction(Liberation26))
       return;
     applyTeam(isHeld(MODE_CHAFE) ? SLUMBERING_CHAFE : SLUMBERING_ECHO, 1);
   }
@@ -32070,30 +33002,30 @@ var LC_S62 = new Sequence({
 var LC_SEQUENCES = [LC_S12, LC_S22, LC_S32, LC_S42, LC_S52, LC_S62];
 var UBA1235 = new ActionGroup("Basic - Tracing Forms 123", [UBA17, UBA26, UBA37]);
 var LC_ROTATION2 = new Rotation([
-  Intro33.holdCancel(),
+  Intro34.holdCancel(),
   Spotlight.mashCancel(),
-  Liberation25,
+  Liberation26,
   UBA1235,
   LettingGo,
   BELL_BORNE_GEOCHELONE.instaSwap(),
   HERON.instaSwap(),
   FALLACY.instaSwap(),
   GLOMMOTH.instaSwap(),
-  Outro35,
+  Outro36,
   START_LAST,
-  BA137.instaCancel(),
+  BA138.instaCancel(),
   Spotlight,
   SWAP,
-  Intro33.inLastSlot().mashCancel(),
+  Intro34.inLastSlot().mashCancel(),
   BELL_BORNE_GEOCHELONE.instaCancel(),
   HERON.instaDodge(),
   FALLACY.instaCancel(),
   GLOMMOTH.instaCancel(),
-  Liberation25,
+  Liberation26,
   UBA1235,
   LettingGo.cancel(),
   Spotlight,
-  Outro35
+  Outro36
 ]);
 var LC_ECHOES2 = [
   new EchoLoadout(BELL_BORNE_GEOCHELONE_MAINSLOT, DREAM_OF_THE_LOST_3PC, MOONLIT_CLOUDS_2PC),
@@ -32156,7 +33088,7 @@ var LUCILLA_CHAFE = new Loadout({
 function sanhuaAction(id, def2) {
   return new Action(id, { element: 256, scaling: 0, ...def2 });
 }
-var Intro34 = sanhuaAction("Intro - Freezing Thorns", {
+var Intro35 = sanhuaAction("Intro - Freezing Thorns", {
   endPosition: 0,
   qteFrames: 52,
   animFrames: 60,
@@ -32171,7 +33103,7 @@ var Intro34 = sanhuaAction("Intro - Freezing Thorns", {
   castConcerto: 1e3,
   updateBuffs: () => applyCurrent(THORN_BUFF, 1)
 });
-var Outro36 = sanhuaAction("Outro - Silversnow", {
+var Outro37 = sanhuaAction("Outro - Silversnow", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -32190,7 +33122,7 @@ var Skill31 = sanhuaAction("Skill - Eternal Frost", {
   castConcerto: 1500,
   updateBuffs: () => applyCurrent(PRISM_BUFF, 1)
 });
-var Liberation26 = sanhuaAction("Liberation - Glacial Gaze", {
+var Liberation27 = sanhuaAction("Liberation - Glacial Gaze", {
   animFrames: 97,
   animPriority: { 93: 0 },
   castPriority: 10,
@@ -32205,29 +33137,29 @@ var Liberation26 = sanhuaAction("Liberation - Glacial Gaze", {
   castEnergy: -12500,
   updateBuffs: () => applyCurrent(GLACIER_BUFF, 1)
 });
-var BA138 = sanhuaAction("Basic - Frigid Light 1", { notAfter: () => [BA138, BA236, BA334, BA428], animFrames: 23, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 13, mv: 4871, energy: 87, concerto: 200, offtune: 2800 }] });
-var BA236 = sanhuaAction("Basic - Frigid Light 2", { after: [BA138], animFrames: 33, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 24, mv: 7376, energy: 132, concerto: 400, offtune: 4240 }] });
-var BA334 = sanhuaAction("Basic - Frigid Light 3", { after: [BA236], animFrames: 36, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA139 = sanhuaAction("Basic - Frigid Light 1", { notAfter: () => [BA139, BA237, BA335, BA428], animFrames: 23, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 13, mv: 4871, energy: 87, concerto: 200, offtune: 2800 }] });
+var BA237 = sanhuaAction("Basic - Frigid Light 2", { after: [BA139], animFrames: 33, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 24, mv: 7376, energy: 132, concerto: 400, offtune: 4240 }] });
+var BA335 = sanhuaAction("Basic - Frigid Light 3", { after: [BA237], animFrames: 36, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 18, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
   { hitFrame: 24, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
   { hitFrame: 30, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
   { hitFrame: 36, mv: 2158, energy: 38, concerto: 200, offtune: 1240 }
 ] });
-var BA428 = sanhuaAction("Basic - Frigid Light 4", { after: [BA334], animFrames: 36, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA428 = sanhuaAction("Basic - Frigid Light 4", { after: [BA335], animFrames: 36, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 12, mv: 3967, energy: 71, concerto: 400, offtune: 2280 },
   { hitFrame: 24, mv: 3967, energy: 71, concerto: 400, offtune: 2280 }
 ] });
 var BA54 = sanhuaAction("Basic - Frigid Light 5", { after: [BA428], animFrames: 109, animPriority: { 6: 4, 41: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 32, mv: 23381, energy: 420, concerto: 1e3, offtune: 13440 }] });
-var HA30 = sanhuaAction("Heavy - Frigid Light", { notAfter: () => [BA54, Skill31, Intro34, Liberation26], animFrames: 50, animPriority: { 47: 2 }, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [
+var HA30 = sanhuaAction("Heavy - Frigid Light", { notAfter: () => [BA54, Skill31, Intro35, Liberation27], animFrames: 50, animPriority: { 47: 2 }, castPriority: 3, node: 0, cast: 2, type: 8192, bullets: [
   { hitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
   { hitFrame: 14, commitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
   { hitFrame: 18, commitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
   { hitFrame: 22, commitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
   { hitFrame: 36, mv: 2227, energy: 40, concerto: 160, offtune: 1600 }
 ] });
-var MA41 = sanhuaAction("Mid-air - Frigid Light Plunge", { castPosition: 1, endPosition: 0, animFrames: 60, animPriority: { 44: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 34, mv: 8629, energy: 51, concerto: 100, offtune: 9520 }] });
-var BA237 = new ActionGroup("Basic - Frigid Light 23", [BA236, BA334]);
-var BA2348 = new ActionGroup("Basic - Frigid Light 234", [BA236, BA334, BA428]);
+var MA45 = sanhuaAction("Mid-air - Frigid Light Plunge", { castPosition: 1, endPosition: 0, animFrames: 60, animPriority: { 44: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 34, mv: 8629, energy: 51, concerto: 100, offtune: 9520 }] });
+var BA238 = new ActionGroup("Basic - Frigid Light 23", [BA237, BA335]);
+var BA2348 = new ActionGroup("Basic - Frigid Light 234", [BA237, BA335, BA428]);
 var FHA13 = sanhuaAction("Forte Heavy - Detonate", {
   animFrames: 101,
   castPriority: 3,
@@ -32276,7 +33208,7 @@ var CONDENSATION = new Buff({
 });
 var SH_INHERENT_1 = new Inherent({
   name: "Inherent: Condensation",
-  grants: [{ on: onAction(Intro34), buff: CONDENSATION }]
+  grants: [{ on: onAction(Intro35), buff: CONDENSATION }]
 });
 var AVALANCHE = new Buff({
   name: "Inherent: Avalanche",
@@ -32356,7 +33288,7 @@ var SANHUA_S3 = new Sequence({
 });
 var SANHUA_S4 = new Sequence({
   name: "Sanhua S4: Blade Mastery",
-  grants: [{ on: onAction(Liberation26), buff: S4_WINDOW }]
+  grants: [{ on: onAction(Liberation27), buff: S4_WINDOW }]
 });
 var SANHUA_S5 = new Sequence({
   name: "Sanhua S5: Unraveling Fate",
@@ -32364,7 +33296,7 @@ var SANHUA_S5 = new Sequence({
     if (runningAction(DETONATE_THORN) || runningAction(DETONATE_PRISM) || runningAction(DETONATE_GLACIER))
       addStat(10, 100);
   },
-  grants: [{ on: onAction(Liberation26), buff: GLACIER_BUFF }]
+  grants: [{ on: onAction(Liberation27), buff: GLACIER_BUFF }]
 });
 var SANHUA_S6 = new Sequence({
   name: "Sanhua S6: Daybreak Radiance",
@@ -32391,10 +33323,10 @@ var SANHUA_RESONATOR = new Resonator({
   element: 256,
   weapon: 0,
   color: "#5fc9e8",
-  intro: Intro34,
+  intro: Intro35,
   // her no-Intro chains open on Basic 2; no mid-air string, so the plunge
-  swapIn: BA236,
-  swapInAir: MA41,
+  swapIn: BA237,
+  swapInAir: MA45,
   tuneBreak: tuneBreak(92, 92, [0, 92], [0, 70], SWORD_BREAK),
   maxEnergy: 12500,
   tier: 1,
@@ -32402,29 +33334,29 @@ var SANHUA_RESONATOR = new Resonator({
 });
 var SH_ROTATION_S5 = new Rotation([
   SWAPIN,
-  BA237,
-  Intro34,
+  BA238,
+  Intro35,
   Skill31.cancel(),
-  Liberation26,
+  Liberation27,
   FHA13,
   HERON.instaSwap(),
-  Outro36
+  Outro37
 ]);
 var SH_ROTATION = new Rotation([
   SWAPIN,
   BA2348.cancel(),
   Skill31,
-  Liberation26,
+  Liberation27,
   FHA13,
   HERON.instaSwap(),
-  Outro36,
-  Intro34,
+  Outro37,
+  Intro35,
   FHA13,
   Skill31.cancel(),
-  Liberation26,
+  Liberation27,
   FHA13,
   HERON.instaSwap(),
-  Outro36
+  Outro37
 ]);
 var SANHUA = new Loadout({
   id: 11021,
@@ -32452,17 +33384,17 @@ function suisuiAction(id, def2) {
   return new Action(id, { element: 256, scaling: 0, ...def2 });
 }
 var DRIZZLE_STANCE = new Buff({ name: "Suisui: Drizzle Stance", duration: 60 * 15 });
-var BA139 = suisuiAction("Basic - Zephyr Stance 1", { notAfter: () => [BA139, BA238, BA335, DC32], forbidBuff: DRIZZLE_STANCE, animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 8, commitFrame: 2, mv: 6315, energy: 100, concerto: 318, offtune: 3176, forte1: 24 }] });
-var BA238 = suisuiAction("Basic - Zephyr Stance 2", { after: [BA139], animFrames: 46, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA140 = suisuiAction("Basic - Zephyr Stance 1", { notAfter: () => [BA140, BA239, BA336, DC33], forbidBuff: DRIZZLE_STANCE, animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 8, commitFrame: 2, mv: 6315, energy: 100, concerto: 318, offtune: 3176, forte1: 24 }] });
+var BA239 = suisuiAction("Basic - Zephyr Stance 2", { after: [BA140], animFrames: 46, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 12, commitFrame: 9, mv: 6100, energy: 96, concerto: 307, offtune: 3068, forte1: 23 },
   { hitFrame: 30, commitFrame: 27, mv: 6100, energy: 96, concerto: 307, offtune: 3068, forte1: 23 }
 ] });
-var BA335 = suisuiAction("Basic - Zephyr Stance 3", { after: [BA238], animFrames: 51, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA336 = suisuiAction("Basic - Zephyr Stance 3", { after: [BA239], animFrames: 51, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 22, commitFrame: 16, mv: 4180, energy: 66, concerto: 211, offtune: 2103, forte1: 16 },
   { hitFrame: 29, commitFrame: 23, mv: 4180, energy: 66, concerto: 211, offtune: 2103, forte1: 16 },
   { hitFrame: 41, commitFrame: 35, mv: 5574, energy: 88, concerto: 281, offtune: 2804, forte1: 21 }
 ] });
-var BA429 = suisuiAction("Basic - Zephyr Stance 4", { after: () => [BA335, DC32], animFrames: 60, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA429 = suisuiAction("Basic - Zephyr Stance 4", { after: () => [BA336, DC33], animFrames: 60, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 2, commitFrame: 0, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte1: 6 },
   { hitFrame: 8, commitFrame: 0, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte1: 6 },
   { hitFrame: 14, commitFrame: 0, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte1: 6 },
@@ -32470,8 +33402,8 @@ var BA429 = suisuiAction("Basic - Zephyr Stance 4", { after: () => [BA335, DC32]
   { hitFrame: 26, commitFrame: 0, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte1: 6 },
   { hitFrame: 41, commitFrame: 0, mv: 7953, energy: 125, concerto: 400, offtune: 4e3, forte1: 30 }
 ] });
-var MA45 = suisuiAction("Mid-air - Zephyr Stance Plunge", { animFrames: 45, animPriority: { 0: 5, 45: 2 }, forbidBuff: DRIZZLE_STANCE, castPosition: 1, endPosition: 0, castPriority: 5, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 37, mv: 7072, energy: 186, concerto: 761, offtune: 5928 }] });
-var DC32 = suisuiAction("Dodge Counter - Zephyr Stance 3", { after: [SUCCESSFUL_DODGE], forbidBuff: DRIZZLE_STANCE, animFrames: 35, animPriority: { 34: 2 }, castPriority: 5, node: 0, cast: 0, type: 4096, bullets: [
+var MA46 = suisuiAction("Mid-air - Zephyr Stance Plunge", { animFrames: 45, animPriority: { 0: 5, 45: 2 }, forbidBuff: DRIZZLE_STANCE, castPosition: 1, endPosition: 0, castPriority: 5, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 37, mv: 7072, energy: 186, concerto: 761, offtune: 5928 }] });
+var DC33 = suisuiAction("Dodge Counter - Zephyr Stance 3", { after: [SUCCESSFUL_DODGE], forbidBuff: DRIZZLE_STANCE, animFrames: 35, animPriority: { 34: 2 }, castPriority: 5, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 13, mv: 5120, energy: 81, concerto: 258, offtune: 2576, forte1: 9 },
   { hitFrame: 17, mv: 5120, energy: 81, concerto: 258, offtune: 2576, forte1: 9 },
   { hitFrame: 26, mv: 6827, energy: 108, concerto: 344, offtune: 3434, forte1: 12 }
@@ -32601,7 +33533,7 @@ var FSkill8 = suisuiAction("Skill - Vernal Screen: Drizzle Stance", {
     { hitFrame: 57, commitFrame: 26, mv: 7158, energy: 113, concerto: 360, offtune: 3600 }
   ]
 });
-var Liberation27 = suisuiAction("Liberation - Song of Thoroughfare", {
+var Liberation28 = suisuiAction("Liberation - Song of Thoroughfare", {
   animFrames: 264,
   castPriority: 10,
   timestop: [0, 264],
@@ -32634,7 +33566,7 @@ var JADE = {
     applyTeam(ENRICHMENT, 2);
   }
 };
-var Intro35 = suisuiAction("Intro - Tinkling Jade", {
+var Intro36 = suisuiAction("Intro - Tinkling Jade", {
   ...JADE,
   bullets: [{ hitFrame: 60, mv: 2863, energy: 1e3, concerto: 960, offtune: 9600 }]
 });
@@ -32658,7 +33590,7 @@ var ENRICHMENT = new Buff({
 });
 var SKY_FORMS = /* @__PURE__ */ new Set([ESkillSky, IntroSky]);
 var SPRINGS_BIRTH = coordinatedBuff("Suisui: Spring's Birth", 20, () => SUISUI_RESONATOR, heal, { every: 2 });
-var Outro37 = suisuiAction("Outro - Rippling Waters", {
+var Outro38 = suisuiAction("Outro - Rippling Waters", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -32889,7 +33821,7 @@ var SS_S5 = new Sequence({
 var SS_S6 = new Sequence({
   name: "Suisui S6: Staying True To This Splendid Realm",
   applyStats: () => {
-    if (runningAnyOf(SKY_FORMS) || runningAction(Intro35) || runningAction(ESkill4))
+    if (runningAnyOf(SKY_FORMS) || runningAction(Intro36) || runningAction(ESkill4))
       addStat(10, 500);
   }
 });
@@ -32928,8 +33860,8 @@ var SUISUI_RESONATOR = new Resonator({
   color: "#e8e6a6",
   intro: IntroSky,
   // Drizzle Stance replaces her basics; there, Swallow's Cut is the press made in mid-air
-  swapIn: () => isHeld(DRIZZLE_STANCE) ? FBA14 : BA139,
-  swapInAir: () => isHeld(DRIZZLE_STANCE) ? FMA : MA45,
+  swapIn: () => isHeld(DRIZZLE_STANCE) ? FBA14 : BA140,
+  swapInAir: () => isHeld(DRIZZLE_STANCE) ? FMA : MA46,
   maxEnergy: 17500,
   maxForte1: 120,
   maxForte2: 600,
@@ -32941,20 +33873,20 @@ var SUISUI_RESONATOR = new Resonator({
   }
 });
 var FBA12343 = new ActionGroup("Basic - Drizzle Stance 1234", [FBA14, FBA24, FBA34, FBA45]);
-var BA1235 = new ActionGroup("Basic - Zephyr Stance 123", [BA139, BA238, BA335]);
+var BA1236 = new ActionGroup("Basic - Zephyr Stance 123", [BA140, BA239, BA336]);
 var FBA1232 = new ActionGroup("Basic - Drizzle Stance 123", [FBA14, FBA24, FBA34]);
 var FBA124 = new ActionGroup("Basic - Drizzle Stance 12", [FBA14, FBA24]);
 var SS_ROTATION = new Rotation([
   SWAPIN,
-  BA1235.cancel(),
+  BA1236.cancel(),
   ESkillSky,
   FHA14.hitCancel(),
   FSkill8,
   FBA124.cancel(),
   FHA14.hitCancel(),
-  Liberation27,
+  Liberation28,
   FORBIDDEN_BASTION.instaSwap(),
-  Outro37,
+  Outro38,
   IntroSky,
   //FHA.hitCancel(), FSkill, FBA12.cancel(), FHA.hitCancel(), // needs r3 weapon, 4.33s loop
   FHA14.hitCancel(),
@@ -32963,13 +33895,13 @@ var SS_ROTATION = new Rotation([
   FHA14.hitCancel(),
   FMA.cancel(),
   // needs r1 weapons, 5.03 loop
-  Liberation27,
+  Liberation28,
   FORBIDDEN_BASTION.instaSwap(),
-  Outro37
+  Outro38
 ]);
 var SS_ROTATION_S3 = new Rotation([
   SWAPIN,
-  BA1235.cancel(),
+  BA1236.cancel(),
   ESkillSky,
   IntroSky,
   //FSkill, FBA4.cancel(),
@@ -32978,8 +33910,8 @@ var SS_ROTATION_S3 = new Rotation([
   FBA1232.cancel(),
   // filler for s0 er match: Drizzle Stance replaces the Zephyr basics
   FORBIDDEN_BASTION.instaCancel(),
-  Liberation27,
-  Outro37
+  Liberation28,
+  Outro38
 ]);
 var SUISUI = new Loadout({
   id: 11101,
@@ -33013,20 +33945,20 @@ var PHANTASMIC_IMPRINT = new Buff({ name: "Zhezhi: Phantasmic Imprint", maxStack
 function zhezhiAction(id, def2) {
   return new Action(id, { element: 256, scaling: 0, ...def2 });
 }
-var BA140 = zhezhiAction("Basic - Dimming Brush 1", { notAfter: () => [BA140, BA239], animFrames: 36, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA141 = zhezhiAction("Basic - Dimming Brush 1", { notAfter: () => [BA141, BA240], animFrames: 36, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 18, commitFrame: 12, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 },
   { hitFrame: 34, commitFrame: 28, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 }
 ] });
-var BA239 = zhezhiAction("Basic - Dimming Brush 2", { after: [BA140], animFrames: 44, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA240 = zhezhiAction("Basic - Dimming Brush 2", { after: [BA141], animFrames: 44, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 30, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
   { hitFrame: 34, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
   { hitFrame: 38, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
   { hitFrame: 42, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
   { hitFrame: 46, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 }
 ] });
-var BA336 = zhezhiAction("Basic - Dimming Brush 3", { after: [BA239], animFrames: 60, animPriority: { 1: 3 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 44, commitFrame: 40, mv: 13361, energy: 240, concerto: 768, offtune: 7680, forte1: 2500 }] });
-var MA46 = zhezhiAction("Mid-air - Dimming Brush 12", { castPosition: 1, animFrames: 66, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 39, commitFrame: 36, mv: 22953, energy: 340, concerto: 1091, offtune: 10865, forte1: 2500 }] });
-var DC33 = zhezhiAction("Dodge Counter - Dimming Brush", { after: [SUCCESSFUL_DODGE], animFrames: 34, animPriority: { 32: 2 }, castPriority: 5, node: 0, cast: 0, type: 4096, bullets: [
+var BA337 = zhezhiAction("Basic - Dimming Brush 3", { after: [BA240], animFrames: 60, animPriority: { 1: 3 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 44, commitFrame: 40, mv: 13361, energy: 240, concerto: 768, offtune: 7680, forte1: 2500 }] });
+var MA47 = zhezhiAction("Mid-air - Dimming Brush 12", { castPosition: 1, animFrames: 66, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 39, commitFrame: 36, mv: 22953, energy: 340, concerto: 1091, offtune: 10865, forte1: 2500 }] });
+var DC34 = zhezhiAction("Dodge Counter - Dimming Brush", { after: [SUCCESSFUL_DODGE], animFrames: 34, animPriority: { 32: 2 }, castPriority: 5, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 18, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
   { hitFrame: 23, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
   { hitFrame: 26, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
@@ -33063,7 +33995,7 @@ var Skill35 = zhezhiAction("Skill - Manifestation", {
   }
 });
 var FHA15 = zhezhiAction("Forte Heavy - Conjuration", {
-  after: () => [BA336, Skill35, FSkill9, FSkill32, DODGE, JUMP, MA46],
+  after: () => [BA337, Skill35, FSkill9, FSkill32, DODGE, JUMP, MA47],
   animFrames: 75,
   animPriority: { 2: 6, 36: 2 },
   castPriority: 3,
@@ -33124,7 +34056,7 @@ var FSkill32 = zhezhiAction("Forte Skill - Creation's Zenith", {
     applyCurrent(IVORY_HERALD, 1);
   }
 });
-var Liberation28 = zhezhiAction("Liberation - Living Canvas", {
+var Liberation29 = zhezhiAction("Liberation - Living Canvas", {
   animFrames: 166,
   castPriority: 10,
   timestop: [0, 166],
@@ -33156,7 +34088,7 @@ var ACTION_HERALD_S6 = zhezhiAction("Skill - Ivory Herald (S6)", {
   type: 4096,
   bullets: [{ hitFrame: 0, mv: 35786 }]
 });
-var Intro36 = zhezhiAction("Intro - Radiant Ruin", {
+var Intro37 = zhezhiAction("Intro - Radiant Ruin", {
   endPosition: 0,
   qteFrames: 60,
   animFrames: 80,
@@ -33174,7 +34106,7 @@ var Intro36 = zhezhiAction("Intro - Radiant Ruin", {
   castConcerto: 1e3,
   castForte1: 4500
 });
-var Outro38 = zhezhiAction("Outro - Carve and Draw", {
+var Outro39 = zhezhiAction("Outro - Carve and Draw", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -33249,7 +34181,7 @@ var ZZ_FLOURISH = new Buff({
 var ZZ_INHERENT_2 = new Inherent({
   name: "Inherent: Flourish",
   updateBuffs: () => {
-    if (runningAction(Outro38)) {
+    if (runningAction(Outro39)) {
       queueOutro(ZZ_FLOURISH);
     }
   }
@@ -33277,30 +34209,30 @@ var ZHEZHI_RESONATOR = new Resonator({
   element: 256,
   weapon: 4,
   color: "#8fd3e8",
-  intro: Intro36,
-  swapIn: BA140,
-  swapInAir: MA46,
+  intro: Intro37,
+  swapIn: BA141,
+  swapInAir: MA47,
   maxEnergy: 12500,
   forteScale: [0.01, 1, 1, 1, 1],
   maxForte1: 9e3,
   maxForte2: 2,
   stats: [[1, 12250], [0, 375], [2, 1197.7756]]
 });
-var BA1236 = new ActionGroup("Basic - Dimming Brush 123", [BA140, BA239, BA336]);
+var BA1237 = new ActionGroup("Basic - Dimming Brush 123", [BA141, BA240, BA337]);
 var ZZ_ROTATION = new Rotation([
   SWAPIN,
-  BA1236,
-  Intro36,
-  BA1236.cancel(),
+  BA1237,
+  Intro37,
+  BA1237.cancel(),
   NM_LAMPY.instaCancel(),
   HERON.instaDodge(),
-  Liberation28,
+  Liberation29,
   Skill35,
   FHA15.mashCancel(),
   FSkill9.jumpCancel(),
   FSkill9.jumpCancel(),
   FSkill32.instaSwap(),
-  Outro38
+  Outro39
 ]);
 var BRUSHWORKS_FINISH = new Buff({
   name: "Zhezhi S1: Brushwork's Finish",
@@ -33338,7 +34270,7 @@ var HUES_SPECTRUM = new Buff({
 var ZZ_S4 = new Sequence({
   name: "Zhezhi S4: Hue's Spectrum",
   grants: [{
-    on: onAction(Liberation28),
+    on: onAction(Liberation29),
     buff: HUES_SPECTRUM,
     to: 1
     /* BuffTarget.Team */
@@ -33394,17 +34326,17 @@ var BLOSSOM_MODE = new Buff({
 });
 var TWINING = new Buff({ name: "Camellya: Twining" });
 var PERENNIAL_WINDOW = new Buff({ name: "Camellya S6: Perennial Window", duration: 60 * 15 });
-var BA141 = camellyaAction("Basic - Burgeoning 1", { notAfter: () => [BA141, BA240, BA337, BA430], forbidBuff: BLOSSOM_MODE, animFrames: 19, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 9, mv: 6253, energy: 93, concerto: 185, offtune: 2960, forte1: -615 }] });
-var BA240 = camellyaAction("Basic - Burgeoning 2", { after: [BA141], forbidBuff: BLOSSOM_MODE, animFrames: 33, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA142 = camellyaAction("Basic - Burgeoning 1", { notAfter: () => [BA142, BA241, BA338, BA430], forbidBuff: BLOSSOM_MODE, animFrames: 19, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 9, mv: 6253, energy: 93, concerto: 185, offtune: 2960, forte1: -615 }] });
+var BA241 = camellyaAction("Basic - Burgeoning 2", { after: [BA142], forbidBuff: BLOSSOM_MODE, animFrames: 33, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 8, mv: 4648, energy: 69, concerto: 138, offtune: 2200, forte1: -457 },
   { hitFrame: 21, mv: 4648, energy: 69, concerto: 138, offtune: 2200, forte1: -457 }
 ] });
-var BA337 = camellyaAction("Basic - Burgeoning 3", { after: [BA240], forbidBuff: BLOSSOM_MODE, animFrames: 62, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA338 = camellyaAction("Basic - Burgeoning 3", { after: [BA241], forbidBuff: BLOSSOM_MODE, animFrames: 62, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 6, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: -498 },
   { hitFrame: 33, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: -498 },
   { hitFrame: 45, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: -498 }
 ] });
-var BA430 = camellyaAction("Basic - Burgeoning 4 (Hold)", { heldInput: true, after: () => [BA337, HA34], forbidBuff: BLOSSOM_MODE, animFrames: 148, animPriority: { 51: 1 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA430 = camellyaAction("Basic - Burgeoning 4 (Hold)", { heldInput: true, after: () => [BA338, HA34], forbidBuff: BLOSSOM_MODE, animFrames: 148, animPriority: { 51: 1 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 14, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
   { hitFrame: 22, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
   { hitFrame: 30, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
@@ -33432,11 +34364,11 @@ var BA55 = camellyaAction("Basic - Burgeoning 5", { after: [BA430], forbidBuff: 
   { hitFrame: 50, mv: 4817, energy: 72, concerto: 143, offtune: 2280, forte1: -474 },
   { hitFrame: 83, commitFrame: 50, mv: 4817, energy: 72, concerto: 143, offtune: 2280, forte1: -474 }
 ] });
-var MA47 = camellyaAction("Mid-air - Plunging Attack", { castPosition: 1, endPosition: 0, animFrames: 63, animPriority: { 47: 5, 62: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
+var MA48 = camellyaAction("Mid-air - Plunging Attack", { castPosition: 1, endPosition: 0, animFrames: 63, animPriority: { 47: 5, 62: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 29, mv: 6561, energy: 83, concerto: 165, offtune: 2640 },
   { hitFrame: 38, mv: 6561, energy: 83, concerto: 165, offtune: 2640 }
 ], castForte1: -1096 });
-var DC34 = camellyaAction("Dodge Counter - Burgeoning", { after: [SUCCESSFUL_DODGE], forbidBuff: BLOSSOM_MODE, animFrames: 62, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [
+var DC35 = camellyaAction("Dodge Counter - Burgeoning", { after: [SUCCESSFUL_DODGE], forbidBuff: BLOSSOM_MODE, animFrames: 62, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 6, mv: 9940, energy: 75, concerto: 150, offtune: 2400, forte1: -830 },
   { hitFrame: 33, mv: 9940, energy: 75, concerto: 150, offtune: 2400, forte1: -830 },
   { hitFrame: 45, mv: 9940, energy: 75, concerto: 150, offtune: 2400, forte1: -830 }
@@ -33562,8 +34494,8 @@ var Perennial = camellyaAction("Forte Skill - Perennial (S6)", {
     revokeCurrent(PERENNIAL_WINDOW);
   }
 });
-var Liberation29 = camellyaAction("Liberation - Fervor Efflorescent", { animFrames: 264, animPriority: { 239: 0 }, castPriority: 10, timestop: [0, 240], motionStop: [0, 240], cooldown: 60 * 25, node: 3, cast: 4, type: 16384, bullets: [{ hitFrame: 176, mv: 120281, offtune: 84e3 }], castConcerto: 2e3, castEnergy: -12500 });
-var Intro37 = camellyaAction("Intro - Everblooming", {
+var Liberation30 = camellyaAction("Liberation - Fervor Efflorescent", { animFrames: 264, animPriority: { 239: 0 }, castPriority: 10, timestop: [0, 240], motionStop: [0, 240], cooldown: 60 * 25, node: 3, cast: 4, type: 16384, bullets: [{ hitFrame: 176, mv: 120281, offtune: 84e3 }], castConcerto: 2e3, castEnergy: -12500 });
+var Intro38 = camellyaAction("Intro - Everblooming", {
   endPosition: 0,
   qteFrames: 36,
   animPriority: { 77: 1 },
@@ -33579,14 +34511,14 @@ var Intro37 = camellyaAction("Intro - Everblooming", {
   resetForte1: true,
   castForte1: 1e4
 });
-var Outro39 = camellyaAction("Outro - Twining", { cast: 6, type: 24576, bullets: [{ hitFrame: 0, mv: 32924 }], minConcerto: 1e4, castConcerto: -1e4 });
-var OutroEphemeral = Outro39.variant("Outro - Twining (Ephemeral)", {
+var Outro40 = camellyaAction("Outro - Twining", { cast: 6, type: 24576, bullets: [{ hitFrame: 0, mv: 32924 }], minConcerto: 1e4, castConcerto: -1e4 });
+var OutroEphemeral = Outro40.variant("Outro - Twining (Ephemeral)", {
   bullets: [{ hitFrame: 0, mv: 32924 }, { hitFrame: 37, commitFrame: 0, mv: 45902 }],
   requireBuff: TWINING,
   updateBuffs: () => revokeCurrent(TWINING)
 });
 function inSweetDream() {
-  return runningAction(BA141) || runningAction(BA240) || runningAction(BA337) || runningAction(BA430) || runningAction(BA55) || runningAction(VW1) || runningAction(VW2) || runningAction(VW3) || runningAction(VW4) || runningAction(BlazingWaltz) || runningAction(ViningRonde) || runningAction(Atonement) || runningAction(CrimsonBlossom) || runningAction(FloralRavage);
+  return runningAction(BA142) || runningAction(BA241) || runningAction(BA338) || runningAction(BA430) || runningAction(BA55) || runningAction(VW1) || runningAction(VW2) || runningAction(VW3) || runningAction(VW4) || runningAction(BlazingWaltz) || runningAction(ViningRonde) || runningAction(Atonement) || runningAction(CrimsonBlossom) || runningAction(FloralRavage);
 }
 var BUDDING_MODE = new Buff({
   name: "Camellya: Sweet Dream",
@@ -33659,10 +34591,10 @@ var CAMELLYA_RESONATOR = new Resonator({
   weapon: 0,
   tuneBreak: tuneBreak(89, 91, [0, 91], [0, 70], SWORD_BREAK),
   color: "#891c2b",
-  intro: Intro37,
+  intro: Intro38,
   // Blossom Mode replaces Basic Attack with Vining Waltz, which can be used in mid-air too
-  swapIn: () => isHeld(BLOSSOM_MODE) ? VW1 : BA141,
-  swapInAir: () => isHeld(BLOSSOM_MODE) ? VW1 : MA47,
+  swapIn: () => isHeld(BLOSSOM_MODE) ? VW1 : BA142,
+  swapInAir: () => isHeld(BLOSSOM_MODE) ? VW1 : MA48,
   maxEnergy: 12500,
   forteScale: [0.01, 1, 1, 1, 1],
   maxForte1: 1e4,
@@ -33688,7 +34620,7 @@ var SOMEWHERE_NO_ONE_TRAVELLED = new Buff({
 });
 var CM_S1 = new Sequence({
   name: "Camellya S1: Somewhere No One Travelled",
-  grants: [{ on: onAction(Intro37), buff: SOMEWHERE_NO_ONE_TRAVELLED }]
+  grants: [{ on: onAction(Intro38), buff: SOMEWHERE_NO_ONE_TRAVELLED }]
 });
 var CM_S2 = new Sequence({
   name: "Camellya S2: Calling Upon the Silent Rose",
@@ -33700,7 +34632,7 @@ var CM_S2 = new Sequence({
 var CM_S3 = new Sequence({
   name: "Camellya S3: A Bud Adorned by Thorns",
   applyStats: () => {
-    if (runningAction(Liberation29))
+    if (runningAction(Liberation30))
       addStat(17, 50);
   }
 });
@@ -33717,7 +34649,7 @@ var ROOTS_SET_DEEP = new Buff({
 var CM_S4 = new Sequence({
   name: "Camellya S4: Roots Set Deep In Eternity",
   grants: [{
-    on: onAction(Intro37),
+    on: onAction(Intro38),
     buff: ROOTS_SET_DEEP,
     to: 1
     /* BuffTarget.Team */
@@ -33726,9 +34658,9 @@ var CM_S4 = new Sequence({
 var CM_S5 = new Sequence({
   name: "Camellya S5: Infinity Held in Your Palm",
   applyStats: () => {
-    if (runningAction(Intro37))
+    if (runningAction(Intro38))
       addStat(17, 303);
-    if (runningAction(Outro39) || runningAction(OutroEphemeral))
+    if (runningAction(Outro40) || runningAction(OutroEphemeral))
       addStat(17, 68);
   }
 });
@@ -33736,11 +34668,11 @@ var CM_S6 = new Sequence({ name: "Camellya S6: Bloom For You Thousand Times Over
 var CM_SEQUENCES = [CM_S1, CM_S2, CM_S3, CM_S4, CM_S5, CM_S6];
 var VW1234 = new ActionGroup("Basic - Vining Waltz 123H4", [VW1, VW2, VW3, BlazingWaltz, VW4]);
 var CM_ROTATION_16s = new Rotation([
-  Intro37,
+  Intro38,
   CrimsonBlossom.cancel(),
   NM_CROWNLESS.instaDodge(),
   VW1234,
-  Liberation29,
+  Liberation30,
   VW1,
   Ephemeral,
   VW1234,
@@ -33748,11 +34680,11 @@ var CM_ROTATION_16s = new Rotation([
   OutroEphemeral
 ]);
 var CM_ROTATION_16s_S6 = new Rotation([
-  Intro37,
+  Intro38,
   CrimsonBlossom.cancel(),
-  NM_CROWNLESS,
+  NM_CROWNLESS.instaDodge(),
   VW1234,
-  Liberation29,
+  Liberation30,
   VW1,
   Ephemeral,
   VW1234,
@@ -33804,20 +34736,20 @@ var MAESTRO = new Buff({
       /* Cast.Echo */
     ) || !isActive())
       return;
-    const word = her().stacksOf(NOTES);
+    const word = her2().stacksOf(NOTES);
     if (!(word >> 12 & 15))
       return;
-    her().setStacks(NOTES, word - (1 << 12));
+    her2().setStacks(NOTES, word - (1 << 12));
     queueEnhanced(1);
   }
 });
-var BA142 = phroAction("Basic - Movement of Life and Death 1", { notAfter: () => [BA142, BA241, Intro38, EIntro5, HA35, DC35], forbidBuff: REINCARNATE, animFrames: 44, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA143 = phroAction("Basic - Movement of Life and Death 1", { notAfter: () => [BA143, BA242, Intro39, EIntro5, HA35, DC36], forbidBuff: REINCARNATE, animFrames: 44, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 18, mv: 5345, energy: 84, concerto: 168, offtune: 2688 },
   { hitFrame: 35, mv: 5345, energy: 84, concerto: 168, offtune: 2688 }
 ] });
-var BA241 = phroAction("Basic - Movement of Life and Death 2", { after: () => [BA142, HA35], forbidBuff: REINCARNATE, animFrames: 36, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 12, mv: 9543, energy: 150, concerto: 300, offtune: 4800 }] });
-var BA338 = phroAction("Basic - Movement of Life and Death 3", {
-  after: () => [BA241, Intro38, EIntro5, DC35],
+var BA242 = phroAction("Basic - Movement of Life and Death 2", { after: () => [BA143, HA35], forbidBuff: REINCARNATE, animFrames: 36, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 12, mv: 9543, energy: 150, concerto: 300, offtune: 4800 }] });
+var BA339 = phroAction("Basic - Movement of Life and Death 3", {
+  after: () => [BA242, Intro39, EIntro5, DC36],
   forbidBuff: REINCARNATE,
   animFrames: 81,
   animPriority: { 0: 4, 81: 2 },
@@ -33847,7 +34779,7 @@ var HA35 = phroAction("Heavy - Movement of Life and Death", { animFrames: 62, an
   { hitFrame: 26, mv: 7985, energy: 126, concerto: 251, offtune: 4016 },
   { hitFrame: 49, mv: 7985, energy: 126, concerto: 251, offtune: 4016 }
 ] });
-var DC35 = phroAction("Dodge Counter - Movement of Life and Death", { after: [SUCCESSFUL_DODGE], animFrames: 50, animPriority: { 0: 8, 2: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
+var DC36 = phroAction("Dodge Counter - Movement of Life and Death", { after: [SUCCESSFUL_DODGE], animFrames: 50, animPriority: { 0: 8, 2: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 24, mv: 12199, energy: 192, concerto: 384, offtune: 1336 }
 ], castConcerto: 1e3 });
 var Skill36 = phroAction("Skill - Whispers in a Fleeting Dream", {
@@ -33953,7 +34885,7 @@ var ScarletCoda = phroAction("Forte Heavy - Scarlet Coda", {
   ],
   castConcerto: 4e3
 });
-var Liberation30 = phroAction("Liberation - Waltz of Forsaken Depths", {
+var Liberation31 = phroAction("Liberation - Waltz of Forsaken Depths", {
   endPosition: 1,
   animFrames: 255,
   noSwapFrames: 225,
@@ -33971,7 +34903,7 @@ var Liberation30 = phroAction("Liberation - Waltz of Forsaken Depths", {
   },
   // Hecate does nothing until the Waltz has played out, which a swap doesn't cut
   afterAction: () => {
-    her().revoke(HECATE_BUSY);
+    her2().revoke(HECATE_BUSY);
     hecateNext();
   }
 });
@@ -33989,7 +34921,7 @@ var CurtainCall = phroAction("Liberation - Curtain Call", {
     endMaestro();
   }
 });
-var Intro38 = phroAction("Intro - Suite of Quietus", {
+var Intro39 = phroAction("Intro - Suite of Quietus", {
   endPosition: 0,
   qteFrames: 36,
   animFrames: 80,
@@ -34021,7 +34953,7 @@ var EIntro5 = phroAction("Intro - Suite of Immortality", {
   // the Waltz ends here, and the notes it was playing through go with it
   updateBuffs: () => endMaestro()
 });
-var Outro40 = phroAction("Outro - Unfinished Piece", {
+var Outro41 = phroAction("Outro - Unfinished Piece", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -34093,28 +35025,28 @@ function gainNote(note) {
 var HECATE_QUEUE = new Buff({ maxStacks: 131071 });
 var ARRIVING = new Buff({ maxStacks: 1 << 24 });
 var HECATE_BUSY = new Buff({});
-var her = () => currentTeam().memberOf(PHROLOVA_RESONATOR);
-var queued = () => her().stacksOf(HECATE_QUEUE);
+var her2 = () => currentTeam().memberOf(PHROLOVA_RESONATOR);
+var queued = () => her2().stacksOf(HECATE_QUEUE);
 function setQueue(enhanced, playing) {
-  her().setStacks(HECATE_QUEUE, 1 << 16 | enhanced | playing << 6);
+  her2().setStacks(HECATE_QUEUE, 1 << 16 | enhanced | playing << 6);
 }
 function offField() {
   const team = currentTeam();
-  if (team.slots[team.onField] !== her())
+  if (team.slots[team.onField] !== her2())
     return true;
-  return team.slot === her() && currentCast().swapOut;
+  return team.slot === her2() && currentCast().swapOut;
 }
 function endsMaestro(a) {
   if (a.cast === null)
     return false;
   for (let x = a; x; x = x.cancelOf ?? x.formOf) {
-    if (HECATE_ACTIONS.has(x) || x === HecateDodge || x === Liberation30 || x === Outro40)
+    if (HECATE_ACTIONS.has(x) || x === HecateDodge || x === Liberation31 || x === Outro41)
       return false;
   }
   return true;
 }
 function hecateHold(next) {
-  if (!her().stacksOf(MAESTRO) || !endsMaestro(next) || (queued() >> 6 & 3) !== 3)
+  if (!her2().stacksOf(MAESTRO) || !endsMaestro(next) || (queued() >> 6 & 3) !== 3)
     return null;
   const team = currentTeam();
   let end = -1, playing = "Hecate";
@@ -34130,11 +35062,11 @@ function hecateHold(next) {
   }
   if (end < 0)
     return null;
-  const word = her().stacksOf(NOTES) & 4095;
+  const word = her2().stacksOf(NOTES) & 4095;
   let pairs = 0;
   for (let w = word; w; w >>= 2)
     pairs++;
-  const firstTick = team.realOf(team.frame + her().stacks.tickIn(MAESTRO));
+  const firstTick = team.realOf(team.frame + her2().stacks.tickIn(MAESTRO));
   const consumedBy = (t) => t < firstTick ? 0 : Math.floor((t - firstTick) / 240) + 1;
   const maestroEnds = pairs ? firstTick + (pairs - 1) * 240 : team.real;
   for (let k = queued() & 63; k > 0 && end < maestroEnds; k--) {
@@ -34149,7 +35081,7 @@ function hecateHold(next) {
   if (frames <= 0)
     return null;
   const wait = waitFor(frames, `${playing} to hit`);
-  return wait.variant(wait.name, { updateBuffs: () => her().setStacks(ARRIVING, end + 1) });
+  return wait.variant(wait.name, { updateBuffs: () => her2().setStacks(ARRIVING, end + 1) });
 }
 function playHecate(enhanced, playing, move, behind) {
   setQueue(enhanced, playing);
@@ -34164,14 +35096,14 @@ function hecateEnded() {
   hecateNext(now >> 6 & 3);
 }
 function hecateNext(ended = 0, behind = false) {
-  if (!her().stacksOf(MAESTRO) || !offField())
+  if (!her2().stacksOf(MAESTRO) || !offField())
     return;
-  if (her().stacksOf(HECATE_BUSY) || her().stacksOf(ARRIVING) === currentTeam().real + 1)
+  if (her2().stacksOf(HECATE_BUSY) || her2().stacksOf(ARRIVING) === currentTeam().real + 1)
     return;
   const w = queued();
   if (w >> 6 & 3)
     return;
-  const enhanced = w & 63, note = her().stacksOf(NOTES) & 3;
+  const enhanced = w & 63, note = her2().stacksOf(NOTES) & 3;
   if (enhanced && note)
     playHecate(enhanced - 1, 3, NOTE_MOVES[note - 1], behind);
   else if (ended === 1)
@@ -34182,7 +35114,7 @@ function hecateNext(ended = 0, behind = false) {
 function queueEnhanced(n, behind = false) {
   const w = queued(), playing = w >> 6 & 3;
   setQueue((w & 63) + n, playing);
-  if (!her().stacksOf(MAESTRO) || !offField())
+  if (!her2().stacksOf(MAESTRO) || !offField())
     return;
   if (playing === 1 || playing === 2) {
     cancelHits(BASIC_MOVES);
@@ -34195,27 +35127,27 @@ function startMaestro() {
   setStacksSelf(NOTES, stacksOf(NOTES) & ~(15 << 12) | 10 << 12);
   cancelHits(MOVES);
   setQueue(0, 0);
-  her().addStack(HECATE_BUSY, 1);
+  her2().addStack(HECATE_BUSY, 1);
 }
 function endMaestro(keepHits = false) {
-  if (!her().stacksOf(MAESTRO))
+  if (!her2().stacksOf(MAESTRO))
     return;
-  her().revoke(MAESTRO);
-  her().revoke(HECATE_BUSY);
+  her2().revoke(MAESTRO);
+  her2().revoke(HECATE_BUSY);
   if (!keepHits)
     cancelHits(MOVES);
   if (offField())
-    her().addStack(CURTAIN_CALL_READY, 1);
+    her2().addStack(CURTAIN_CALL_READY, 1);
   setQueue(0, 0);
-  her().setStacks(NOTES, 1 << 16);
+  her2().setStacks(NOTES, 1 << 16);
 }
 function consumeNotes(n) {
   for (let k = 0; k < n; k++) {
-    const word = her().stacksOf(NOTES);
+    const word = her2().stacksOf(NOTES);
     if (!(word & 3))
       break;
     const next = word & ~4095 | (word & 4095) >> 2;
-    her().setStacks(NOTES, next);
+    her2().setStacks(NOTES, next);
     if (!(next & 4095)) {
       endMaestro();
       return;
@@ -34249,7 +35181,7 @@ var ACCIDENTAL = new Buff({
 var PH_INHERENT_1 = new Inherent({
   name: "Inherent: Accidental",
   updateBuffs: () => {
-    if (runningAction(Intro38) || runningAction(EIntro5) || casting(
+    if (runningAction(Intro39) || runningAction(EIntro5) || casting(
       7
       /* Cast.Echo */
     ))
@@ -34377,14 +35309,14 @@ var PHROLOVA_RESONATOR = new Resonator({
   weapon: 4,
   color: "#a62c57",
   // resolved when its row is reached: whichever Intro the kit's state calls for there
-  intro: () => stacksOf(MAESTRO) ? EIntro5 : Intro38,
+  intro: () => stacksOf(MAESTRO) ? EIntro5 : Intro39,
   // switching to her in Maestro without an Intro casts Curtain Call; no Plunging Attack is modelled
-  swapIn: () => stacksOf(MAESTRO) || stacksOf(CURTAIN_CALL_READY) ? CurtainCall : BA241,
+  swapIn: () => stacksOf(MAESTRO) || stacksOf(CURTAIN_CALL_READY) ? CurtainCall : BA242,
   // Maestro still open means Suite of Immortality (EIntro) instead of plain Intro
   // in Maestro her dash is Hecate's, which keeps it standing
   dodge: () => stacksOf(MAESTRO) ? HecateDodge : null,
   // no break while she floats in Maestro commanding Hecate: the bar waits full for her to come down
-  tuneBreak: () => her().stacksOf(MAESTRO) ? null : CLASS_TUNE_BREAK[
+  tuneBreak: () => her2().stacksOf(MAESTRO) ? null : CLASS_TUNE_BREAK[
     4
     /* WeaponType.Rectifier */
   ],
@@ -34409,197 +35341,197 @@ var PHROLOVA_RESONATOR = new Resonator({
   sentOff: () => endMaestro(true),
   stats: [[1, 10775], [0, 437.5], [2, 1136.6646]]
 });
-var BA1237 = new ActionGroup("Basic - Movement of Life and Death 123", [BA142, BA241, BA338]);
-var BA2310 = new ActionGroup("Basic - Movement of Life and Death 23", [BA241, BA338]);
+var BA1238 = new ActionGroup("Basic - Movement of Life and Death 123", [BA143, BA242, BA339]);
+var BA2310 = new ActionGroup("Basic - Movement of Life and Death 23", [BA242, BA339]);
 var HBA122 = new ActionGroup("Basic - Hecate 12", [HBA12, HBA22]);
 var PHRO_3FBA_MANUAL = new Rotation([
   SWAPIN,
   BA2310.hitCancel(),
   NM_HECATE,
   FBA6.instaDodge(),
-  BA1237.hitDodge(),
+  BA1238.hitDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40,
-  Intro38,
+  Liberation31.mashSwap(),
+  Outro41,
+  Intro39,
   EIntro5,
-  BA338.hitDodge(),
+  BA339.hitDodge(),
   FBA6.instaCancel(),
   NM_HECATE,
-  BA1237.hitDodge(),
+  BA1238.hitDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30,
+  Liberation31,
   HBA122.instaDodge(),
   EnhancedHecate.instaSwap(),
-  Outro40
+  Outro41
 ]);
 var PHRO_3FBA = new Rotation([
   SWAPIN,
   BA2310.hitCancel(),
   NM_HECATE,
   FBA6.instaDodge(),
-  BA1237.hitDodge(),
+  BA1238.hitDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40,
-  Intro38,
+  Liberation31.mashSwap(),
+  Outro41,
+  Intro39,
   EIntro5,
-  BA338.hitDodge(),
+  BA339.hitDodge(),
   FBA6.instaCancel(),
   NM_HECATE,
-  BA1237.hitDodge(),
+  BA1238.hitDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40
+  Liberation31.mashSwap(),
+  Outro41
 ]);
 var PHRO_3FBA_S2 = new Rotation([
   SWAPIN,
   BA2310.instaCancel(),
   NM_HECATE,
   FBA6.instaDodge(),
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40,
-  Intro38,
+  Liberation31.mashSwap(),
+  Outro41,
+  Intro39,
   EIntro5,
-  BA338.hitDodge(),
+  BA339.hitDodge(),
   FBA6.instaCancel(),
   NM_HECATE,
-  BA1237.hitDodge(),
+  BA1238.hitDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40
+  Liberation31.mashSwap(),
+  Outro41
 ]);
 var PHRO_4FBA = new Rotation([
   SWAPIN,
   BA2310.hitCancel(),
   NM_HECATE,
   FBA6.instaDodge(),
-  BA1237.hitDodge(),
+  BA1238.hitDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40,
-  Intro38,
+  Liberation31.mashSwap(),
+  Outro41,
+  Intro39,
   EIntro5,
-  BA338.hitDodge(),
+  BA339.hitDodge(),
   FBA6.instaDodge(),
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   NM_HECATE,
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40
+  Liberation31.mashSwap(),
+  Outro41
 ]);
 var PHRO_4FBA_S2 = new Rotation([
   SWAPIN,
   BA2310.instaCancel(),
   NM_HECATE,
   FBA6.instaDodge(),
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40,
-  Intro38,
+  Liberation31.mashSwap(),
+  Outro41,
+  Intro39,
   EIntro5,
-  BA338.hitDodge(),
+  BA339.hitDodge(),
   FBA6.instaDodge(),
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   NM_HECATE,
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40
+  Liberation31.mashSwap(),
+  Outro41
 ]);
 var PHRO_5FBA = new Rotation([
   SWAPIN,
   BA2310.hitCancel(),
   NM_HECATE,
   FBA6.instaDodge(),
-  BA1237.hitDodge(),
+  BA1238.hitDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40,
-  Intro38,
+  Liberation31.mashSwap(),
+  Outro41,
+  Intro39,
   EIntro5,
-  BA338.instaDodge(),
+  BA339.instaDodge(),
   FBA6.instaDodge(),
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaDodge(),
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   NM_HECATE,
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40
+  Liberation31.mashSwap(),
+  Outro41
 ]);
 var PHRO_5FBA_S2 = new Rotation([
   SWAPIN,
   BA2310.instaCancel(),
   NM_HECATE,
   FBA6.instaDodge(),
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40,
-  Intro38,
+  Liberation31.mashSwap(),
+  Outro41,
+  Intro39,
   EIntro5,
-  BA338.instaDodge(),
+  BA339.instaDodge(),
   FBA6.instaDodge(),
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaDodge(),
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   NM_HECATE,
-  BA1237.instaDodge(),
+  BA1238.instaDodge(),
   FBA6.instaCancel(),
   Skill36,
   FBA6.holdCancel(),
   ScarletCoda.mashCancel(),
-  Liberation30.mashSwap(),
-  Outro40
+  Liberation31.mashSwap(),
+  Outro41
 ]);
 var PHRO_12s = new Loadout({
   id: 16081,
@@ -34691,19 +35623,19 @@ var MIRAGE = new Buff({
       revokeCurrent(MIRAGE);
   }
 });
-var BA143 = cantaAction("Basic - Illusion Collapse 1", { notAfter: () => [BA143, BA242, Intro39], animFrames: 27, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 14, mv: 7953, energy: 100, concerto: 200, offtune: 3200 }] });
-var BA242 = cantaAction("Basic - Illusion Collapse 2", { after: [BA143], animFrames: 45, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA144 = cantaAction("Basic - Illusion Collapse 1", { notAfter: () => [BA144, BA243, Intro40], animFrames: 27, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 14, mv: 7953, energy: 100, concerto: 200, offtune: 3200 }] });
+var BA243 = cantaAction("Basic - Illusion Collapse 2", { after: [BA144], animFrames: 45, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 16, mv: 3644, energy: 46, concerto: 92, offtune: 1466 },
   { hitFrame: 23, mv: 3644, energy: 46, concerto: 92, offtune: 1466 },
   { hitFrame: 29, mv: 3644, energy: 46, concerto: 92, offtune: 1466 },
   { hitFrame: 35, mv: 3644, energy: 46, concerto: 92, offtune: 1466 }
 ] });
-var BA339 = cantaAction("Basic - Illusion Collapse 3", { after: () => [BA242, Intro39], animFrames: 50, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA340 = cantaAction("Basic - Illusion Collapse 3", { after: () => [BA243, Intro40], animFrames: 50, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 4, mv: 7257, energy: 92, concerto: 183, offtune: 2920, forte1: 1 },
   { hitFrame: 19, mv: 7257, energy: 92, concerto: 183, offtune: 2920 }
 ] });
 var BA3hit1 = cantaAction("Basic - Illusion Collapse 3", {
-  after: () => [BA242, Intro39],
+  after: () => [BA243, Intro40],
   animFrames: 50,
   castPriority: 2,
   bullets: [{ hitFrame: 4, mv: 14514 / 2, energy: 184 / 2, concerto: 366 / 2, offtune: 5840 / 2, forte1: 1 }],
@@ -34811,7 +35743,7 @@ var FSkill11 = cantaAction("Forte Skill - Perception Drain", {
   updateBuffs: () => applyCurrent(HEALS, 1),
   afterAction: () => applyEnemy(HAZY_DREAM, 1)
 });
-var Liberation31 = cantaAction("Liberation - Beneath the Sea", {
+var Liberation32 = cantaAction("Liberation - Beneath the Sea", {
   animFrames: 214,
   castPriority: 10,
   timestop: [0, 214],
@@ -34843,7 +35775,7 @@ function dreamweavers(tick) {
   for (let i = 0; i < 3; i++)
     queue(tick);
 }
-var Intro39 = cantaAction("Intro - Ripple", {
+var Intro40 = cantaAction("Intro - Ripple", {
   endPosition: 0,
   qteFrames: 33,
   animFrames: 76,
@@ -34912,7 +35844,7 @@ var EIntro6 = cantaAction("Intro - Tidal Surge", {
     dreamweavers(IntroDreamweaver);
   }
 });
-var Outro41 = cantaAction("Outro - Gentle Tentacles", {
+var Outro42 = cantaAction("Outro - Gentle Tentacles", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -35014,9 +35946,9 @@ var CANTARELLA_RESONATOR = new Resonator({
   weapon: 4,
   color: "#896fd6",
   // resolved when its row is reached: whichever Intro the kit's state calls for there
-  intro: () => isHeld(MIRAGE) ? EIntro6 : Intro39,
+  intro: () => isHeld(MIRAGE) ? EIntro6 : Intro40,
   // Mirage makes Basic Attack Phantom Sting; no Plunging Attack is modelled for a swapInAir
-  swapIn: () => isHeld(MIRAGE) ? FBA15 : BA143,
+  swapIn: () => isHeld(MIRAGE) ? FBA15 : BA144,
   maxEnergy: 12500,
   maxForte1: 5,
   maxForte2: 3
@@ -35034,7 +35966,7 @@ var CA_S1 = new Sequence({
 });
 var CA_S2 = new Sequence({
   name: "Cantarella S2: Surrender to the Illusive Reverie",
-  grants: [{ on: onAction(Liberation31), buff: HAZY_DREAM, to: 2, onHit: true }],
+  grants: [{ on: onAction(Liberation32), buff: HAZY_DREAM, to: 2, onHit: true }],
   applyStats: () => {
     if (runningAction(ESKILL_JOLT))
       addStat(17, 245);
@@ -35043,10 +35975,10 @@ var CA_S2 = new Sequence({
 var CA_S3 = new Sequence({
   name: "Cantarella S3: Gaze into the Abyss",
   applyStats: () => {
-    if (runningAction(Liberation31))
+    if (runningAction(Liberation32))
       addStat(17, 370);
   },
-  grants: [{ on: onAction(Liberation31), buff: MIRAGE }]
+  grants: [{ on: onAction(Liberation32), buff: MIRAGE }]
 });
 var CA_S4 = new Sequence({ name: "Cantarella S4: Behold Your Own Soul" });
 var CA_S5 = new Sequence({ name: "Cantarella S5: Rest in Your Reflection" });
@@ -35061,13 +35993,13 @@ var CA_S6 = new Sequence({
     if (runningAction(FBA15) || runningAction(FBA25) || runningAction(FBA35))
       addStat(17, 80);
   },
-  grants: [{ on: onAction(Liberation31), buff: FALL_DEEPER }]
+  grants: [{ on: onAction(Liberation32), buff: FALL_DEEPER }]
 });
 var CA_SEQUENCES = [CA_S1, CA_S2, CA_S3, CA_S4, CA_S5, CA_S6];
 var FBA1233 = new ActionGroup("Forte Basic - Phantom Sting 123", [FBA15, FBA25, FBA35]);
-var BA1238 = new ActionGroup("Basic - Illusion Collapse 123", [BA143, BA242, BA339]);
+var BA1239 = new ActionGroup("Basic - Illusion Collapse 123", [BA144, BA243, BA340]);
 var CA_ROTATION = new Rotation([
-  Intro39,
+  Intro40,
   BA3hit1.instaCancel(),
   Skill37.instaCancel(),
   NM_HERON.instaDodge(),
@@ -35075,7 +36007,7 @@ var CA_ROTATION = new Rotation([
   HERON.instaDodge(),
   HECATE.instaCancel(),
   NM_CROWNLESS.instaDodge(),
-  Liberation31,
+  Liberation32,
   EHA5,
   FBA15.mashCancel(),
   ESkill5,
@@ -35084,10 +36016,10 @@ var CA_ROTATION = new Rotation([
   FSkill11,
   FBA15,
   FBA25.instaSwap(),
-  Outro41
+  Outro42
 ]);
 var CA_ROTATION_MDPS = new Rotation([
-  Intro39,
+  Intro40,
   BA3hit1.instaCancel(),
   Skill37.instaCancel(),
   NM_HERON,
@@ -35095,7 +36027,7 @@ var CA_ROTATION_MDPS = new Rotation([
   HERON,
   HECATE.instaCancel(),
   NM_CROWNLESS,
-  Liberation31,
+  Liberation32,
   EHA5,
   FBA1233.cancel(),
   FSkill11,
@@ -35108,9 +36040,9 @@ var CA_ROTATION_MDPS = new Rotation([
   // TODO check if fskill cancelled by echo
   FBA15,
   FBA25,
-  BA1238.cancel(),
+  BA1239.cancel(),
   Skill37.instaSwap(),
-  Outro41
+  Outro42
 ]);
 var CANTARELLA = new Loadout({
   id: 16071,
@@ -35173,7 +36105,7 @@ function chisaAction(id, def2) {
 var CHAINSAW_MODE = new Buff({ name: "Chisa: Chainsaw Mode" });
 var RENDING_LUNGE_READY = new Buff({ name: "Chisa: Rending Lunge Ready" });
 var READY_LUNGE = { updateBuffs: () => applyCurrent(RENDING_LUNGE_READY, 1) };
-var Intro40 = chisaAction("Intro - Reverberance - Return", {
+var Intro41 = chisaAction("Intro - Reverberance - Return", {
   endPosition: 0,
   qteFrames: 34,
   animFrames: 55,
@@ -35188,7 +36120,7 @@ var Intro40 = chisaAction("Intro - Reverberance - Return", {
   castConcerto: 1e3,
   castForte1: 20
 });
-var Outro42 = chisaAction("Outro - Unraveling - Law Zero", {
+var Outro43 = chisaAction("Outro - Unraveling - Law Zero", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -35202,11 +36134,11 @@ var blitz = () => ({
 });
 var MARK_SNARE = { updateDebuffs: () => applyEnemy(UNSEEN_SNARE, 1) };
 var SNIP_HEAL = { updateDebuffs: () => applyCurrent(HEALS, 1) };
-var BA144 = chisaAction("Basic - Reign of Silence 1", { notAfter: () => [BA144, BA243, RendingLunge, DeathSnip, DeathSnipSpread, ReignOfSilenceMidAir, Liberation32, Intro40, DodgeCounterBA2, Skill38, HangingFinality, HA36, SeveredFacet], animFrames: 23, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA145 = chisaAction("Basic - Reign of Silence 1", { notAfter: () => [BA145, BA244, RendingLunge, DeathSnip, DeathSnipSpread, ReignOfSilenceMidAir, Liberation33, Intro41, DodgeCounterBA2, Skill38, HangingFinality, HA36, SeveredFacet], animFrames: 23, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 8, mv: 1671, energy: 35, concerto: 70, offtune: 1120, forte1: 2 },
   { hitFrame: 17, mv: 1671, energy: 35, concerto: 70, offtune: 1120, forte1: 2 }
 ] });
-var BA243 = chisaAction("Basic - Reign of Silence 2", { after: () => [BA144, ReignOfSilenceMidAir, Liberation32, Intro40], animFrames: 55, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA244 = chisaAction("Basic - Reign of Silence 2", { after: () => [BA145, ReignOfSilenceMidAir, Liberation33, Intro41], animFrames: 55, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 11, mv: 955, energy: 20, concerto: 40, offtune: 640, forte1: 2 },
   { hitFrame: 21, mv: 1909, energy: 40, concerto: 80, offtune: 1280, forte1: 3 },
   { hitFrame: 38, mv: 6681, energy: 140, concerto: 280, offtune: 4480, forte1: 9 }
@@ -35217,7 +36149,7 @@ var DodgeCounterBA2 = chisaAction("Dodge Counter - Reign of Silence 2", { after:
   { hitFrame: 40, mv: 16701, energy: 350, concerto: 700, offtune: 7840, forte1: 15 }
 ], castConcerto: 1e3, ...READY_LUNGE });
 var RendingLunge = chisaAction("Basic - Rending Lunge", {
-  after: () => [BA243, DodgeCounterBA2, Skill38],
+  after: () => [BA244, DodgeCounterBA2, Skill38],
   requireBuff: RENDING_LUNGE_READY,
   animFrames: 80,
   animPriority: { 0: 2 },
@@ -35341,7 +36273,7 @@ var SerratedLoopHold = chisaAction("Forte Skill - Serrated Loop (Hold)", { heldI
   { hitFrame: 169, mv: 746, energy: 16, concerto: 32, offtune: 501 },
   { hitFrame: 174, mv: 746, energy: 16, concerto: 32, offtune: 501, forte1: 100 }
 ], castForte1: -100, ...MARK_SNARE, ...ENTER_CHAINSAW });
-var Liberation32 = chisaAction("Liberation - Moment of Nihility", {
+var Liberation33 = chisaAction("Liberation - Moment of Nihility", {
   animFrames: 220,
   animPriority: { 220: 1 },
   castPriority: 10,
@@ -35668,7 +36600,7 @@ var CS_S4 = new Sequence({
 var CS_S5 = new Sequence({
   name: "Chisa S5: Thousands of Lights to Guide the Way Home",
   applyStats: () => {
-    if (runningAction(Liberation32))
+    if (runningAction(Liberation33))
       addStat(18, 100);
   }
 });
@@ -35701,7 +36633,7 @@ var CS_INHERENT_1 = new Inherent({ name: "Inherent: Inescapable Fate" });
 var CS_INHERENT_2 = new Inherent({
   name: "Inherent: All Ends Here",
   updateBuffs: () => {
-    if (runningAction(Intro40) || runningAction(Liberation32))
+    if (runningAction(Intro41) || runningAction(Liberation33))
       applyCurrent(ALL_ENDS_HERE, 1);
   }
 });
@@ -35718,8 +36650,8 @@ var CHISA_RESONATOR = new Resonator({
   element: 384,
   weapon: 1,
   color: "#8a3b47",
-  intro: Intro40,
-  swapIn: () => isHeld(CHAINSAW_MODE) ? Blitz1 : BA144,
+  intro: Intro41,
+  swapIn: () => isHeld(CHAINSAW_MODE) ? Blitz1 : BA145,
   swapInAir: ReignOfSilenceMidAir,
   maxEnergy: 12500,
   maxForte1: 100,
@@ -35727,8 +36659,8 @@ var CHISA_RESONATOR = new Resonator({
 });
 var CS_ROTATION = new Rotation([
   SWAPIN,
-  BA144,
-  BA243.cancel(),
+  BA145,
+  BA244.cancel(),
   Skill38,
   RendingLunge,
   DeathSnipSpread,
@@ -35737,13 +36669,13 @@ var CS_ROTATION = new Rotation([
   FALLACY.instaCancel(),
   HERON.instaDodge(),
   BELL_BORNE_GEOCHELONE.instaCancel(),
-  Liberation32,
+  Liberation33,
   SerratedLoop,
   Blitz2Hold,
   Blitz3Hold,
   Eradication.instaSwap(),
-  Outro42,
-  Intro40,
+  Outro43,
+  Intro41,
   Skill38,
   RendingLunge,
   DeathSnipSpread,
@@ -35751,12 +36683,12 @@ var CS_ROTATION = new Rotation([
   FALLACY.instaCancel(),
   HERON.instaDodge(),
   BELL_BORNE_GEOCHELONE.instaCancel(),
-  Liberation32,
+  Liberation33,
   SerratedLoop,
   Blitz2Hold,
   Blitz3Hold,
   Eradication.instaSwap(),
-  Outro42
+  Outro43
 ]);
 var CS_ECHOES = [
   new EchoLoadout(THRENODIAN_LEVIATHAN_MAINSLOT, THREAD_OF_SEVERED_FATE_3PC, HAVOC_ECLIPSE_2PC),
@@ -35801,7 +36733,7 @@ var EROSION_READY = new Buff({
       /* Cast.TuneBreak */
     ))
       return;
-    if (!runningAction(BA244) && !runningAction(DC36) && !runningAction(Intro41) && !runningAction(CrimsonErosion1))
+    if (!runningAction(BA245) && !runningAction(DC37) && !runningAction(Intro42) && !runningAction(CrimsonErosion1))
       revokeCurrent(EROSION_READY);
   }
 });
@@ -35813,15 +36745,15 @@ var SANGUINE_READY = new Buff({
       /* Cast.TuneBreak */
     ))
       return;
-    if (!runningAction(BA340) && !runningAction(SanguinePulse1) && !runningAction(SanguinePulse2))
+    if (!runningAction(BA341) && !runningAction(SanguinePulse1) && !runningAction(SanguinePulse2))
       revokeCurrent(SANGUINE_READY);
   }
 });
 var READY_EROSION = { updateBuffs: () => applyCurrent(EROSION_READY, 1) };
-var BA145 = danjinAction("Basic - Execution 1", { notAfter: () => [BA145, BA244, Chaoscleave, FullChaoscleave], animFrames: 16, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 9, mv: 5726, energy: 90, concerto: 108, offtune: 1680 }] });
-var BA244 = danjinAction("Basic - Execution 2", { after: [BA145], animFrames: 25, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 5885, energy: 92, concerto: 111, offtune: 2960 }], ...READY_EROSION });
-var BA340 = danjinAction("Basic - Execution 3", {
-  after: [BA244],
+var BA146 = danjinAction("Basic - Execution 1", { notAfter: () => [BA146, BA245, Chaoscleave, FullChaoscleave], animFrames: 16, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 9, mv: 5726, energy: 90, concerto: 108, offtune: 1680 }] });
+var BA245 = danjinAction("Basic - Execution 2", { after: [BA146], animFrames: 25, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 5885, energy: 92, concerto: 111, offtune: 2960 }], ...READY_EROSION });
+var BA341 = danjinAction("Basic - Execution 3", {
+  after: [BA245],
   animFrames: 28,
   castPriority: 2,
   node: 0,
@@ -35830,13 +36762,13 @@ var BA340 = danjinAction("Basic - Execution 3", {
   bullets: [{ hitFrame: 12, mv: 7953, energy: 125, concerto: 150, offtune: 3120 }],
   updateBuffs: () => applyCurrent(SANGUINE_READY, 1)
 });
-var MA48 = danjinAction("Mid-air - Execution Plunge", { castPosition: 1, endPosition: 0, animFrames: 62, animPriority: { 50: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 36, mv: 9861, energy: 51, concerto: 100, offtune: 9600 }] });
+var MA49 = danjinAction("Mid-air - Execution Plunge", { castPosition: 1, endPosition: 0, animFrames: 62, animPriority: { 50: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 36, mv: 9861, energy: 51, concerto: 100, offtune: 9600 }] });
 var HA37 = danjinAction("Heavy - Execution", { animFrames: 40, castPriority: 2, node: 0, cast: 2, type: 8192, bullets: [
   { hitFrame: 9, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
   { hitFrame: 13, commitFrame: 12, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
   { hitFrame: 17, commitFrame: 16, mv: 3712, energy: 58, concerto: 70, offtune: 1786 }
 ] });
-var DC36 = danjinAction("Dodge Counter - Ruby Shades", { after: [SUCCESSFUL_DODGE], animFrames: 43, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [
+var DC37 = danjinAction("Dodge Counter - Ruby Shades", { after: [SUCCESSFUL_DODGE], animFrames: 43, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 6, mv: 6362, energy: 100, concerto: 60, offtune: 1600 },
   { hitFrame: 15, mv: 6362, energy: 100, concerto: 60, offtune: 1600 },
   { hitFrame: 29, mv: 6362, energy: 100, concerto: 60, offtune: 1600 }
@@ -35847,7 +36779,7 @@ var CarmineGleam = danjinAction("Skill - Carmine Gleam", { animFrames: 29, castP
   { hitFrame: 21, mv: 3818, energy: 60, offtune: 1480 },
   { hitFrame: 25, element: null, type: null, subtype: null, forte1: 5 }
 ] });
-var CrimsonErosion1 = danjinAction("Skill - Crimson Erosion 1", { after: () => [BA244, DC36, Intro41], requireBuff: EROSION_READY, animFrames: 37, castPriority: 2, node: 1, cast: 3, type: 12288, bullets: [
+var CrimsonErosion1 = danjinAction("Skill - Crimson Erosion 1", { after: () => [BA245, DC37, Intro42], requireBuff: EROSION_READY, animFrames: 37, castPriority: 2, node: 1, cast: 3, type: 12288, bullets: [
   { hitFrame: 10, mv: 6442, energy: 125, concerto: 800, offtune: 2120, forte1: 5 },
   { hitFrame: 18, mv: 6442, energy: 125, offtune: 2120, forte1: 5 }
 ] });
@@ -35864,7 +36796,7 @@ var CrimsonErosion2 = danjinAction("Skill - Crimson Erosion 2", {
     { hitFrame: 20, mv: 5965, energy: 125, offtune: 2e3 }
   ]
 });
-var SanguinePulse1 = danjinAction("Skill - Sanguine Pulse 1", { after: [BA340], requireBuff: SANGUINE_READY, animFrames: 33, castPriority: 2, node: 1, cast: 3, type: 12288, bullets: [
+var SanguinePulse1 = danjinAction("Skill - Sanguine Pulse 1", { after: [BA341], requireBuff: SANGUINE_READY, animFrames: 33, castPriority: 2, node: 1, cast: 3, type: 12288, bullets: [
   { hitFrame: 8, mv: 5607, energy: 150, concerto: 800, offtune: 1880, forte1: 5 },
   { hitFrame: 20, mv: 5607, energy: 150, offtune: 1880, forte1: 5 }
 ] });
@@ -35946,7 +36878,7 @@ var FullChaoscleave = danjinAction("Forte Heavy - Chaoscleave (Full Energy)", {
   castConcerto: 5e3
 });
 var FullScatterbloom = danjinAction("Heavy - Scatterbloom (Full Energy)", { after: [FullChaoscleave], animFrames: 49, castPriority: 2, node: 2, cast: 2, type: 8192, bullets: [{ hitFrame: 19, mv: 42943, energy: 600, offtune: 5360 }] });
-var Liberation33 = danjinAction("Liberation - Crimson Bloom", { animFrames: 192, castPriority: 10, timestop: [0, 195], motionStop: [0, 180], cooldown: 60 * 16, node: 3, cast: 4, type: 16384, bullets: [
+var Liberation34 = danjinAction("Liberation - Crimson Bloom", { animFrames: 192, castPriority: 10, timestop: [0, 195], motionStop: [0, 180], cooldown: 60 * 16, node: 3, cast: 4, type: 16384, bullets: [
   { hitFrame: 74, mv: 4909, offtune: 3840 },
   { hitFrame: 80, mv: 4909, offtune: 3840 },
   { hitFrame: 91, mv: 4909, offtune: 3840 },
@@ -35957,13 +36889,13 @@ var Liberation33 = danjinAction("Liberation - Crimson Bloom", { animFrames: 192,
   { hitFrame: 128, mv: 4909, offtune: 3840 },
   { hitFrame: 169, mv: 39265, offtune: 30720 }
 ], castConcerto: 2e3, castEnergy: -1e4 });
-var Intro41 = danjinAction("Intro - Vindication", { endPosition: 0, qteFrames: 62, animFrames: 103, noSwapFrames: 92, animPriority: { 99: 1 }, castPriority: 11, motionStop: [4, 51], node: 4, cast: 5, type: 20480, bullets: [
+var Intro42 = danjinAction("Intro - Vindication", { endPosition: 0, qteFrames: 62, animFrames: 103, noSwapFrames: 92, animPriority: { 99: 1 }, castPriority: 11, motionStop: [4, 51], node: 4, cast: 5, type: 20480, bullets: [
   { hitFrame: 54, mv: 4971, energy: 250, offtune: 3060 },
   { hitFrame: 64, mv: 4971, energy: 250, offtune: 3060 },
   { hitFrame: 73, mv: 4971, energy: 250, offtune: 3060 },
   { hitFrame: 81, mv: 4971, energy: 250, offtune: 3060 }
 ], castEnergy: 1e3, castConcerto: 1e3, ...READY_EROSION });
-var Outro43 = danjinAction("Outro - Duality", {
+var Outro44 = danjinAction("Outro - Duality", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -36010,7 +36942,7 @@ var CRIMSON_LIGHT = new Buff({
 });
 var DJ_INHERENT_CRIMSON_LIGHT = new Inherent({
   name: "Inherent: Crimson Light",
-  grants: [{ on: onAction(DC36), buff: CRIMSON_LIGHT }]
+  grants: [{ on: onAction(DC37), buff: CRIMSON_LIGHT }]
 });
 var DANJIN_OUTRO = new Buff({
   name: "Danjin: Outro",
@@ -36041,9 +36973,9 @@ var DANJIN_RESONATOR = new Resonator({
   element: 384,
   weapon: 0,
   color: "#a83250",
-  intro: Intro41,
-  swapIn: BA145,
-  swapInAir: MA48,
+  intro: Intro42,
+  swapIn: BA146,
+  swapInAir: MA49,
   tuneBreak: tuneBreak(91, 90, [0, 91], [0, 70], SWORD_BREAK),
   maxEnergy: 1e4,
   maxForte1: 120,
@@ -36122,23 +37054,23 @@ var DJ_S6 = new Sequence({
       applyTeam(DJ_S6_TEAM, 1);
   }
 });
-var BA1239 = new ActionGroup("Basic - Execution 123", [BA145, BA244, BA340]);
+var BA12310 = new ActionGroup("Basic - Execution 123", [BA146, BA245, BA341]);
 var Crimson12 = new ActionGroup("Skill - Crimson Erosion 12", [CrimsonErosion1, CrimsonErosion2]);
 var Sanguine123 = new ActionGroup("Skill - Sanguine Pulse 123", [SanguinePulse1, SanguinePulse2, SanguinePulse3]);
 var Forte12 = new ActionGroup("Forte Heavy - Chaoscleave + Scatterbloom", [Chaoscleave, Scatterbloom]);
 var DJ_ROTATION = new Rotation([
-  Intro41,
+  Intro42,
   Crimson12.cancel(),
-  Liberation33,
+  Liberation34,
   CarmineGleam,
-  BA1239,
+  BA12310,
   Sanguine123,
   Forte12,
   NM_HERON.instaSwap(),
   HERON.instaSwap(),
   FALLACY.instaSwap(),
   CROWNLESS_1.instaSwap(),
-  Outro43
+  Outro44
 ]);
 var DANJIN = new Loadout({
   id: 16021,
@@ -36171,23 +37103,23 @@ function rocciaAction(id, def2) {
   return new Action(id, { element: 384, scaling: 0, ...def2 });
 }
 var BEYOND_IMAGINATION = new Buff({ name: "Roccia: Beyond Imagination", lostOnSwap: true });
-var BA146 = rocciaAction("Basic - Pero, Easy 1", { notAfter: () => [BA146, BA245, BA341, Intro42], animFrames: 27, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 7318, energy: 109, concerto: 347, offtune: 3464, forte1: 19 }] });
-var BA245 = rocciaAction("Basic - Pero, Easy 2", { after: [BA146], animFrames: 45, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA147 = rocciaAction("Basic - Pero, Easy 1", { notAfter: () => [BA147, BA246, BA347, Intro43], animFrames: 27, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 7318, energy: 109, concerto: 347, offtune: 3464, forte1: 19 }] });
+var BA246 = rocciaAction("Basic - Pero, Easy 2", { after: [BA147], animFrames: 45, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 11, mv: 3814, energy: 57, concerto: 181, offtune: 1806, forte1: 11 },
   { hitFrame: 14, mv: 3814, energy: 57, concerto: 181, offtune: 1806, forte1: 11 },
   { hitFrame: 18, mv: 3814, energy: 57, concerto: 181, offtune: 1806, forte1: 11 }
 ] });
-var BA341 = rocciaAction("Basic - Pero, Easy 3", { after: [BA245], animFrames: 64, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA347 = rocciaAction("Basic - Pero, Easy 3", { after: [BA246], animFrames: 64, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 9, mv: 3380, energy: 50, concerto: 160, offtune: 1600, forte1: 10 },
   { hitFrame: 22, mv: 3380, energy: 50, concerto: 160, offtune: 1600, forte1: 10 },
   { hitFrame: 43, mv: 10140, energy: 150, concerto: 480, offtune: 4800, forte1: 29 }
 ] });
-var BA431 = rocciaAction("Basic - Pero, Easy 4", { after: () => [BA341, Intro42], animFrames: 87, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA431 = rocciaAction("Basic - Pero, Easy 4", { after: () => [BA347, Intro43], animFrames: 87, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 24, mv: 10419, energy: 155, concerto: 494, offtune: 4932, forte1: 50 },
   { hitFrame: 34, mv: 10419, energy: 155, concerto: 494, offtune: 4932, forte1: 50 }
 ] });
-var MA49 = rocciaAction("Mid-air - Pero, Easy Plunge", { castPosition: 1, endPosition: 0, animFrames: 66, animPriority: { 66: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 36, mv: 10478, energy: 155, concerto: 496, offtune: 4960, forte1: 38 }] });
-var DC37 = rocciaAction("Dodge Counter - Pero, Easy", { after: [SUCCESSFUL_DODGE], animFrames: 45, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [
+var MA50 = rocciaAction("Mid-air - Pero, Easy Plunge", { castPosition: 1, endPosition: 0, animFrames: 66, animPriority: { 66: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 36, mv: 10478, energy: 155, concerto: 496, offtune: 4960, forte1: 38 }] });
+var DC38 = rocciaAction("Dodge Counter - Pero, Easy", { after: [SUCCESSFUL_DODGE], animFrames: 45, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 11, mv: 6890, energy: 52, concerto: 167, offtune: 1662, forte1: 13 },
   { hitFrame: 14, mv: 6890, energy: 52, concerto: 167, offtune: 1662, forte1: 13 },
   { hitFrame: 18, mv: 6890, energy: 52, concerto: 167, offtune: 1662, forte1: 13 }
@@ -36260,7 +37192,7 @@ var RealityRecreation = rocciaAction("Basic - Reality Recreation (S6)", { after:
   { hitFrame: 55, element: null, type: null, subtype: null, updateDebuffs: relaunchInGoldenWings }
 ] });
 var RealityRecreationFail = RealityRecreation.variant("Basic - Reality Recreation (S6 Fail)", { endPosition: 0, animFrames: 86, animPriority: { 43: 2 }, castPriority: 6, bullets: RealityRecreation.def.bullets.slice(0, 1) });
-var Liberation34 = rocciaAction("Liberation - Commedia Improvviso!", {
+var Liberation35 = rocciaAction("Liberation - Commedia Improvviso!", {
   animFrames: 200,
   castPriority: 10,
   timestop: [0, 200],
@@ -36278,8 +37210,8 @@ var Liberation34 = rocciaAction("Liberation - Commedia Improvviso!", {
   castEnergy: -12500,
   updateBuffs: () => applyTeam(COMMEDIA_TEAM_ATK)
 });
-var Intro42 = rocciaAction("Intro - Pero, Help", { endPosition: 0, qteFrames: 48, animFrames: 68, noSwapFrames: 84, animPriority: { 68: 2 }, castPriority: 11, motionStop: [6, 32], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 52, mv: 16899, energy: 1e3, offtune: 10824 }], castConcerto: 1e3, castForte1: 100 });
-var Outro44 = rocciaAction("Outro - Applause, Please!", {
+var Intro43 = rocciaAction("Intro - Pero, Help", { endPosition: 0, qteFrames: 48, animFrames: 68, noSwapFrames: 84, animPriority: { 68: 2 }, castPriority: 11, motionStop: [6, 32], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 52, mv: 16899, energy: 1e3, offtune: 10824 }], castConcerto: 1e3, castForte1: 100 });
+var Outro45 = rocciaAction("Outro - Applause, Please!", {
   cast: 6,
   minConcerto: 1e4,
   castConcerto: -1e4,
@@ -36366,9 +37298,9 @@ var ROCCIA_RESONATOR = new Resonator({
   element: 384,
   weapon: 3,
   color: "#9634b2",
-  intro: Intro42,
-  swapIn: BA146,
-  swapInAir: MA49,
+  intro: Intro43,
+  swapIn: BA147,
+  swapInAir: MA50,
   maxEnergy: 12500,
   maxForte1: 300,
   // her Tune Break Skill runs 2 frames past the gauntlet default
@@ -36415,7 +37347,7 @@ var HEART_SEES = new Buff({
 });
 var RC_S3 = new Sequence({
   name: "Roccia S3: When the Heart Sees and Hands Feel",
-  grants: [{ on: onAction(Intro42), buff: HEART_SEES }]
+  grants: [{ on: onAction(Intro43), buff: HEART_SEES }]
 });
 var WONDERS_GATHER = new Buff({
   name: "Roccia S4: When Wonders Gather in the Box",
@@ -36432,7 +37364,7 @@ var RC_S4 = new Sequence({
 var RC_S5 = new Sequence({
   name: "Roccia S5: When Dreams Are Reborn on Stage",
   applyStats: () => {
-    if (runningAction(Liberation34))
+    if (runningAction(Liberation35))
       addStat(17, 20);
     if (runningAction(HAEnd))
       addStat(17, 80);
@@ -36448,17 +37380,17 @@ var GOLDEN_WINGS = new Buff({
 });
 var RC_S6 = new Sequence({
   name: "Roccia S6: When the Golden Wings Fly",
-  grants: [{ on: onAction(Liberation34), buff: GOLDEN_WINGS }]
+  grants: [{ on: onAction(Liberation35), buff: GOLDEN_WINGS }]
 });
 var RC_SEQUENCES = [RC_S1, RC_S2, RC_S3, RC_S4, RC_S5, RC_S6];
-var BA12310 = new ActionGroup("Basic - Pero, Easy 123", [BA146, BA245, BA341]);
-var BA12348 = new ActionGroup("Basic - Pero, Easy 1234", [BA146, BA245, BA341, BA431]);
+var BA12311 = new ActionGroup("Basic - Pero, Easy 123", [BA147, BA246, BA347]);
+var BA12348 = new ActionGroup("Basic - Pero, Easy 1234", [BA147, BA246, BA347, BA431]);
 var FBA1235 = new ActionGroup("Forte Basic - Real Fantasy 123", [FBA16, FBA26, FBA36]);
 var FBA123Success = new ActionGroup("Forte Basic - Real Fantasy 123 (Success)", [FBA16, FBA26, FBA3Success]);
 var RC_ROTATION = new Rotation([
   SWAPIN,
   BA12348.cancel(),
-  Liberation34,
+  Liberation35,
   Skill39.instaDodge(),
   JUMP,
   FBA1235,
@@ -36466,10 +37398,10 @@ var RC_ROTATION = new Rotation([
   HERON.instaSwap(),
   BELL_BORNE_GEOCHELONE.instaSwap(),
   NM_CROWNLESS.instaSwap(),
-  Outro44,
-  Intro42,
+  Outro45,
+  Intro43,
   BA431.cancel(),
-  Liberation34,
+  Liberation35,
   Skill39.instaDodge(),
   JUMP,
   FBA1235,
@@ -36477,35 +37409,35 @@ var RC_ROTATION = new Rotation([
   HERON.instaSwap(),
   BELL_BORNE_GEOCHELONE.instaSwap(),
   NM_CROWNLESS.instaSwap(),
-  Outro44
+  Outro45
 ]);
 var RC_ROTATION_S1 = new Rotation([
   SWAPIN,
-  BA12310,
+  BA12311,
   Skill39.instaDodge(),
   JUMP,
   FBA1235,
-  Liberation34,
+  Liberation35,
   NM_HERON.instaSwap(),
   HERON.instaSwap(),
   BELL_BORNE_GEOCHELONE.instaSwap(),
   NM_CROWNLESS.instaSwap(),
-  Outro44,
-  Intro42,
+  Outro45,
+  Intro43,
   Skill39.instaDodge(),
   JUMP,
   FBA1235,
-  Liberation34,
+  Liberation35,
   NM_HERON.instaSwap(),
   HERON.instaSwap(),
   BELL_BORNE_GEOCHELONE.instaSwap(),
   NM_CROWNLESS.instaSwap(),
-  Outro44
+  Outro45
 ]);
 var RC_ROTATION_S6_MDPS = new Rotation([
-  Intro42,
+  Intro43,
   BA431.cancel(),
-  Liberation34,
+  Liberation35,
   Skill39.instaDodge(),
   JUMP,
   FBA123Success,
@@ -36516,7 +37448,7 @@ var RC_ROTATION_S6_MDPS = new Rotation([
   RealityRecreation,
   RealityRecreation,
   RealityRecreationFail,
-  Outro44
+  Outro45
 ]);
 var ROCCIA_MATRIX_TEAM = new Buff({
   name: "Roccia: Matrix Buff",
@@ -36923,7 +37855,7 @@ var INTRO = {
 var IntroAzure = yangyangAction2("Intro - Skybound Feather (Azure)", { qteFrames: 32, ...INTRO, requireBuff: AZURE_STANCE });
 var IntroFeather = yangyangAction2("Intro - Skybound Feather (Feather)", { qteFrames: 32, ...INTRO, requireBuff: FEATHER_STANCE });
 var INTROS2 = /* @__PURE__ */ new Set([IntroAzure, IntroFeather]);
-var Outro45 = yangyangAction2("Outro - As the Wind Wills", {
+var Outro46 = yangyangAction2("Outro - As the Wind Wills", {
   animFrames: 0,
   cast: 6,
   type: 24576,
@@ -37183,7 +38115,7 @@ var XUANLING_ROTATION = new Rotation([
   HeavyFeather,
   FeatherFall,
   HiB123.swapCancel(),
-  Outro45
+  Outro46
 ]);
 var XUANLING_ROTATION_S2 = new Rotation([
   START_LAST,
@@ -37202,7 +38134,7 @@ var XUANLING_ROTATION_S2 = new Rotation([
   HeavyFeather,
   FeatherFall,
   HiB123.swapCancel(),
-  Outro45
+  Outro46
 ]);
 var XUANLING_ECHOES = [
   new EchoLoadout(THOUSAND_PUPPET_PAVILION_MAINSLOT, FEATHERED_TRACE_5PC)
@@ -37234,11 +38166,11 @@ var ETERNAL_READY = new Buff({ name: "Lily: Eternal Bloom Ready" });
 function lilyAction(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA147 = lilyAction("Basic - Mend and Cleanse 1", { notAfter: () => [BA147, BA246, BA347, IntroBase, IntroEternalPhantasm, IntroEternalFairytale, DC38], animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA148 = lilyAction("Basic - Mend and Cleanse 1", { notAfter: () => [BA148, BA247, BA348, IntroBase, IntroEternalPhantasm, IntroEternalFairytale, DC39], animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 16, mv: 6362, energy: 100, concerto: 260, offtune: 3200, forte1: 49 }
 ] });
-var BA246 = lilyAction("Basic - Mend and Cleanse 2", {
-  after: [BA147],
+var BA247 = lilyAction("Basic - Mend and Cleanse 2", {
+  after: [BA148],
   animFrames: 44,
   castPriority: 2,
   node: 0,
@@ -37246,11 +38178,11 @@ var BA246 = lilyAction("Basic - Mend and Cleanse 2", {
   type: 4096,
   bullets: [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 2915, energy: 46, concerto: 120, offtune: 1466, forte1: 22 }))
 });
-var BA347 = lilyAction("Basic - Mend and Cleanse 3", { after: () => [BA246, IntroBase, IntroEternalPhantasm, IntroEternalFairytale], animFrames: 36, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA348 = lilyAction("Basic - Mend and Cleanse 3", { after: () => [BA247, IntroBase, IntroEternalPhantasm, IntroEternalFairytale], animFrames: 36, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 29, commitFrame: 14, mv: 9543, energy: 150, concerto: 390, offtune: 4800, forte1: 72 }
 ] });
 var BA432 = lilyAction("Basic - Mend and Cleanse 4", {
-  after: () => [BA347, DC38],
+  after: () => [BA348, DC39],
   animFrames: 72,
   castPriority: 2,
   node: 0,
@@ -37258,10 +38190,10 @@ var BA432 = lilyAction("Basic - Mend and Cleanse 4", {
   type: 4096,
   bullets: [26, 39, 48, 57].map((hitFrame) => ({ hitFrame, commitFrame: 26, mv: 3845, energy: 61, concerto: 158, offtune: 1934, forte1: 28 }))
 });
-var MA50 = lilyAction("Mid-air - Plunging Attack", { castPosition: 1, endPosition: 0, animFrames: 56, animPriority: { 0: 6, 36: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
+var MA51 = lilyAction("Mid-air - Plunging Attack", { castPosition: 1, endPosition: 0, animFrames: 56, animPriority: { 0: 6, 36: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 43, commitFrame: 37, mv: 11452, energy: 180, concerto: 468, offtune: 5760, forte1: 81 }
 ] });
-var DC38 = lilyAction("Dodge Counter - Mend and Cleanse", { after: [SUCCESSFUL_DODGE], animFrames: 60, animPriority: { 0: 7, 60: 2 }, castPriority: 7, node: 0, cast: 0, type: 4096, bullets: [
+var DC39 = lilyAction("Dodge Counter - Mend and Cleanse", { after: [SUCCESSFUL_DODGE], animFrames: 60, animPriority: { 0: 7, 60: 2 }, castPriority: 7, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 29, commitFrame: 14, mv: 23858, energy: 300, concerto: 780, offtune: 9600, forte1: 133 }
 ], castConcerto: 1e3 });
 var BLEND_CD = new Cooldown({ frames: 60 * 13 });
@@ -37389,7 +38321,7 @@ var PhantasmsEnd = lilyAction("Heavy - Phantasm's End", {
 });
 var ER_CRIT_HITS = /* @__PURE__ */ new Set([FairytalesFinale, PhantasmsEnd]);
 var FINALES = /* @__PURE__ */ new Set([FairytalesFinale, PhantasmsEnd]);
-var Liberation35 = lilyAction("Liberation - Into the Dream Cradle", {
+var Liberation36 = lilyAction("Liberation - Into the Dream Cradle", {
   animFrames: 3302,
   noSwapFrames: 302,
   animPriority: { 0: 10, 302: 2 },
@@ -37407,7 +38339,7 @@ var Liberation35 = lilyAction("Liberation - Into the Dream Cradle", {
   },
   bullets: Array.from({ length: 17 }, (_, k) => event2(290 + 180 * k, { updateDebuffs: () => applyCurrent(HEALS, 1) }))
 });
-var SLUMBERLAND = /* @__PURE__ */ new Set([Liberation35]);
+var SLUMBERLAND = /* @__PURE__ */ new Set([Liberation36]);
 var INTRO2 = { endPosition: 0, castPriority: 11, node: 4, cast: 5, type: 20480, castConcerto: 1e3 };
 var IntroBase = lilyAction("Intro - First Bloom", {
   ...INTRO2,
@@ -37438,7 +38370,7 @@ var IntroEternalFairytale = lilyAction("Intro - Eternal Bloom", ETERNAL);
 ER_CRIT_HITS.add(IntroEternalPhantasm);
 ER_CRIT_HITS.add(IntroEternalFairytale);
 var ETERNALS = /* @__PURE__ */ new Set([IntroEternalPhantasm, IntroEternalFairytale]);
-var Outro46 = lilyAction("Outro - Blooming Fragrance", {
+var Outro47 = lilyAction("Outro - Blooming Fragrance", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -37530,7 +38462,7 @@ var SL_S3 = new Sequence({
   updateBuffs: () => {
     if (runningAnyOf(ETERNALS))
       addGain({ forte1: 170 });
-    if (runningAction(Liberation35))
+    if (runningAction(Liberation36))
       addGain({ concerto: 1e3 });
   },
   updateDebuffs: () => {
@@ -37592,8 +38524,8 @@ var LILY_RESONATOR = new Resonator({
   weapon: 2,
   color: "#d9b8e8",
   intro: () => !isHeld(ETERNAL_READY) ? IntroBase : isHeld(PHANTASM_MODE) ? IntroEternalPhantasm : IntroEternalFairytale,
-  swapIn: BA147,
-  swapInAir: MA50,
+  swapIn: BA148,
+  swapInAir: MA51,
   maxEnergy: 17500,
   maxForte1: 300,
   // Dreambell Chime, built by the Woven channel and spent whole by its Finale
@@ -37611,44 +38543,44 @@ var LILY_RESONATOR = new Resonator({
     addStat(10, Math.min(160, converted2));
   }
 });
-var BA1211 = new ActionGroup("Basic - Mend and Cleanse 12", [BA147, BA246]);
-var BA12311 = new ActionGroup("Basic - Mend and Cleanse 123", [BA147, BA246, BA347]);
+var BA1211 = new ActionGroup("Basic - Mend and Cleanse 12", [BA148, BA247]);
+var BA12312 = new ActionGroup("Basic - Mend and Cleanse 123", [BA148, BA247, BA348]);
 var SL_ROTATION = new Rotation([
   SWAPIN,
   BA1211.cancel(),
   SkillPhantasm,
-  BA147,
+  BA148,
   WovenPhantasm.holdCancel(),
   PhantasmsEnd.cancel(),
   FALLACY.instaCancel(),
   FORMRENDER.instaCancel(),
   SPACETREK_EXPLORER.instaCancel(),
-  Liberation35.mashSwap(),
-  Outro46,
+  Liberation36.mashSwap(),
+  Outro47,
   // ba3 c skill is barely faster than skill ba1
   IntroEternalPhantasm,
-  BA347.cancel(),
+  BA348.cancel(),
   SkillFairytale,
   WovenFairytale.holdCancel(),
   FairytalesFinale.cancel(),
   FALLACY.instaCancel(),
   FORMRENDER.instaCancel(),
   SPACETREK_EXPLORER.instaCancel(),
-  Liberation35.mashSwap(),
-  Outro46,
+  Liberation36.mashSwap(),
+  Outro47,
   IntroEternalFairytale,
-  BA347.cancel(),
+  BA348.cancel(),
   SkillPhantasm,
   WovenPhantasm.holdCancel(),
   PhantasmsEnd.cancel(),
   FALLACY.instaCancel(),
   FORMRENDER.instaCancel(),
   SPACETREK_EXPLORER.instaCancel(),
-  Liberation35.mashSwap(),
-  Outro46,
+  Liberation36.mashSwap(),
+  Outro47,
   // unenhanced intro, untested
   IntroBase,
-  BA347,
+  BA348,
   BA432.cancel(),
   SkillPhantasm,
   WovenPhantasm.holdCancel(),
@@ -37656,8 +38588,8 @@ var SL_ROTATION = new Rotation([
   FALLACY.instaCancel(),
   FORMRENDER.instaCancel(),
   SPACETREK_EXPLORER.instaCancel(),
-  Liberation35.mashSwap(),
-  Outro46
+  Liberation36.mashSwap(),
+  Outro47
 ]);
 var LILY = new Loadout({
   id: 15121,
@@ -37692,24 +38624,24 @@ var VIVID_TOMORROW_READY = new Buff({ name: "Lynae: To a Vivid Tomorrow! Ready" 
 function lynaeAction(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA148 = lynaeAction("Basic - Chroma Drift 1", { notAfter: () => [BA148, BA247, Skill40, Liberation36], animFrames: 31, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA149 = lynaeAction("Basic - Chroma Drift 1", { notAfter: () => [BA149, BA248, Skill40, Liberation37], animFrames: 31, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 16, mv: 8619, energy: 128, concerto: 459, offtune: 4080 },
   { hitFrame: 19, element: null, type: null, subtype: null, forte1: 12 }
 ] });
-var BA247 = lynaeAction("Basic - Chroma Drift 2", { after: () => [BA148, Skill40], animFrames: 66, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA248 = lynaeAction("Basic - Chroma Drift 2", { after: () => [BA149, Skill40], animFrames: 66, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 15, mv: 5239, energy: 78, concerto: 279, offtune: 2480, forte1: 21 },
   { hitFrame: 29, mv: 5239, energy: 78, concerto: 279, offtune: 2480 },
   { hitFrame: 39, mv: 5239, energy: 78, concerto: 279, offtune: 2480 }
 ] });
-var BA348 = lynaeAction("Basic - Chroma Drift 3", { after: [BA247], animFrames: 44, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA349 = lynaeAction("Basic - Chroma Drift 3", { after: [BA248], animFrames: 44, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 28, mv: 12337, energy: 183, concerto: 657, offtune: 5840 },
   { hitFrame: 33, element: null, type: null, subtype: null, forte1: 17 }
 ] });
-var DC39 = lynaeAction("Dodge Counter - Chroma Drift", { after: [SUCCESSFUL_DODGE], animFrames: 49, animPriority: { 0: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
+var DC40 = lynaeAction("Dodge Counter - Chroma Drift", { after: [SUCCESSFUL_DODGE], animFrames: 49, animPriority: { 0: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 30, element: null, type: null, subtype: null, forte1: 19 },
   { hitFrame: 31, mv: 23997, energy: 205, concerto: 738, offtune: 6560 }
 ], castConcerto: 1e3 });
-var MA51 = lynaeAction("Mid-air - Chroma Drift Plunge", { castPosition: 1, endPosition: 0, animFrames: 54, animPriority: { 48: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
+var MA52 = lynaeAction("Mid-air - Chroma Drift Plunge", { castPosition: 1, endPosition: 0, animFrames: 54, animPriority: { 48: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 26, mv: 1437, energy: 22, concerto: 77, offtune: 680 },
   { hitFrame: 41, mv: 12928, energy: 192, concerto: 689, offtune: 6120 },
   { hitFrame: 45, element: null, type: null, subtype: null, forte1: 20 }
@@ -37731,7 +38663,7 @@ var SparkCollision = lynaeAction("Basic - Spark Collision Lv. 3", {
   castForte2: 12e3,
   updateBuffs: () => applyCurrent(KALEIDOSCOPIC_PARADE, 1)
 });
-var KBA1 = lynaeAction("Basic - Kaleidoscopic Parade 1", { notAfter: () => [KBA1, KBA2, KBA3, KBA4, AdditiveColor, VividTomorrow, PolychromeLeap1, IridescentSplash, VisualImpact, Liberation36], requireBuff: KALEIDOSCOPIC_PARADE, animFrames: 35, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 13, mv: 8281, energy: 123, concerto: 441, offtune: 3920 }] });
+var KBA1 = lynaeAction("Basic - Kaleidoscopic Parade 1", { notAfter: () => [KBA1, KBA2, KBA3, KBA4, AdditiveColor, VividTomorrow, PolychromeLeap1, IridescentSplash, VisualImpact, Liberation37], requireBuff: KALEIDOSCOPIC_PARADE, animFrames: 35, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 13, mv: 8281, energy: 123, concerto: 441, offtune: 3920 }] });
 var KBA2 = lynaeAction("Basic - Kaleidoscopic Parade 2", { after: () => [KBA1, AdditiveColor, VividTomorrow, PolychromeLeap1, IridescentSplash, VisualImpact], requireBuff: KALEIDOSCOPIC_PARADE, animFrames: 28, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 10, mv: 3887, energy: 58, concerto: 207, offtune: 1840 },
   { hitFrame: 21, mv: 3887, energy: 58, concerto: 207, offtune: 1840 }
@@ -37817,7 +38749,7 @@ var AdditiveColor = lynaeAction("Skill - Additive Color", { castPosition: 0, req
   { hitFrame: 16, mv: 11631, energy: 346, concerto: 410, offtune: 3640 },
   { hitFrame: 30, mv: 11631, energy: 346, concerto: 410, offtune: 3640 }
 ] });
-var Liberation36 = lynaeAction("Liberation - Prismatic Overblast", {
+var Liberation37 = lynaeAction("Liberation - Prismatic Overblast", {
   animFrames: 240,
   animPriority: { 238: 2 },
   castPriority: 10,
@@ -37846,7 +38778,7 @@ var Liberation36 = lynaeAction("Liberation - Prismatic Overblast", {
     applyCurrent(VIVID_TOMORROW_READY, 1);
   }
 });
-var VividTomorrow = lynaeAction("Basic - To a Vivid Tomorrow!", { after: [Liberation36], requireBuff: VIVID_TOMORROW_READY, updateBuffs: () => revokeCurrent(VIVID_TOMORROW_READY), animFrames: 159, animPriority: { 157: 2 }, castPriority: 9, node: 0, cast: 1, type: 4096, bullets: [
+var VividTomorrow = lynaeAction("Basic - To a Vivid Tomorrow!", { after: [Liberation37], requireBuff: VIVID_TOMORROW_READY, updateBuffs: () => revokeCurrent(VIVID_TOMORROW_READY), animFrames: 159, animPriority: { 157: 2 }, castPriority: 9, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 52, mv: 838, energy: 23, concerto: 81, offtune: 714 },
   { hitFrame: 56, mv: 838, energy: 23, concerto: 81, offtune: 714 },
   { hitFrame: 60, mv: 838, energy: 23, concerto: 81, offtune: 714 },
@@ -37870,7 +38802,7 @@ var VividTomorrow = lynaeAction("Basic - To a Vivid Tomorrow!", { after: [Libera
   { hitFrame: 166, commitFrame: 118, mv: 1005, energy: 27, concerto: 97, offtune: 856 },
   { hitFrame: 172, commitFrame: 118, mv: 1005, energy: 27, concerto: 97, offtune: 856 }
 ] });
-var Intro43 = lynaeAction("Intro - Time to Show Some Colors!", { endPosition: 0, animFrames: 76, noSwapFrames: 62, animPriority: { 44: 3 }, castPriority: 11, motionStop: [4, 66], node: 4, cast: 5, type: 20480, bullets: [
+var Intro44 = lynaeAction("Intro - Time to Show Some Colors!", { endPosition: 0, animFrames: 76, noSwapFrames: 62, animPriority: { 44: 3 }, castPriority: 11, motionStop: [4, 66], node: 4, cast: 5, type: 20480, bullets: [
   { hitFrame: 44, mv: 2248, energy: 134, concerto: 120, offtune: 1064 },
   { hitFrame: 50, commitFrame: 44, mv: 2248, energy: 134, concerto: 120, offtune: 1064 },
   { hitFrame: 56, commitFrame: 44, mv: 2248, energy: 134, concerto: 120, offtune: 1064 },
@@ -37882,7 +38814,7 @@ var Intro43 = lynaeAction("Intro - Time to Show Some Colors!", { endPosition: 0,
   { hitFrame: 92, commitFrame: 44, mv: 2248, energy: 134, concerto: 120, offtune: 1064 },
   { hitFrame: 98, commitFrame: 44, mv: 2248, energy: 134, concerto: 120, offtune: 1064 }
 ], castConcerto: 1e3, castForte1: 100 });
-var Outro47 = lynaeAction("Outro - Let's Hit the Road!", {
+var Outro48 = lynaeAction("Outro - Let's Hit the Road!", {
   animFrames: 159,
   animPriority: { 0: 9, 157: 2 },
   castPriority: 9,
@@ -37929,8 +38861,8 @@ var SpectralAnalysis = lynaeAction("Tune Rupture Response - Spectral Analysis", 
   scaling: 4
   /* Scaling.Tune */
 });
-var inflictsFlux = () => runningAction(PolychromeLeap1) || runningAction(PolychromeLeap2) || runningAction(PolychromeLeap3) || runningAction(IridescentSplash) || runningAction(VisualImpact) || runningAction(Intro43);
-var MODE_RUPTURE2 = new ResonanceMode({
+var inflictsFlux = () => runningAction(PolychromeLeap1) || runningAction(PolychromeLeap2) || runningAction(PolychromeLeap3) || runningAction(IridescentSplash) || runningAction(VisualImpact) || runningAction(Intro44);
+var MODE_RUPTURE3 = new ResonanceMode({
   name: "Resonance Mode - Tune Rupture",
   combatStart: () => applyEnemy(TUNE_SHIFTABLE, 1),
   updateDebuffs: () => {
@@ -37993,7 +38925,7 @@ var SPECTRAL_ANALYSIS_TBB = new Buff({
 var LY_INHERENT_12 = new Inherent({ name: "Inherent: Colors Never Fade!" });
 var LY_INHERENT_22 = new Inherent({
   name: 'Inherent: "Adaptive Optics: Everyday Applications"',
-  grants: [{ on: onAction(Intro43), buff: ADAPTIVE_OPTICS }]
+  grants: [{ on: onAction(Intro44), buff: ADAPTIVE_OPTICS }]
 });
 var LYNAE_TALENTS = new Talent({
   name: "Lynae: Talents",
@@ -38008,10 +38940,10 @@ var LYNAE_RESONATOR = new Resonator({
   element: 320,
   weapon: 2,
   color: "#eae477",
-  intro: Intro43,
+  intro: Intro44,
   // Kaleidoscopic Parade replaces the Basic Attack; its own Mid-air Attack has no action here
-  swapIn: () => isHeld(KALEIDOSCOPIC_PARADE) ? KBA1 : BA148,
-  swapInAir: MA51,
+  swapIn: () => isHeld(KALEIDOSCOPIC_PARADE) ? KBA1 : BA149,
+  swapInAir: MA52,
   maxEnergy: 12500,
   forteScale: [1, 0.01, 1, 1, 1],
   maxForte1: 120,
@@ -38046,7 +38978,7 @@ var LY_S42 = new Sequence({ name: "Lynae S4: Shadows of a Wind Racer", stats: [[
 var LY_S52 = new Sequence({
   name: "Lynae S5: Visions of a Future Unbound",
   applyStats: () => {
-    if (runningAction(Liberation36))
+    if (runningAction(Liberation37))
       addStat(17, 70);
   }
 });
@@ -38072,25 +39004,24 @@ var LY_S62 = new Sequence({
 var LY_SEQUENCES = [LY_S12, LY_S22, LY_S32, LY_S42, LY_S52, LY_S62];
 var PolychromeLeap123 = new ActionGroup("Forte - Polychrome Leap 123", [PolychromeLeap1, PolychromeLeap2, PolychromeLeap3]);
 var LY_ROTATION = new Rotation([
-  Intro43.mashCancel(),
+  Intro44.mashCancel(),
   Skill40.cancel(),
   VOIDWING_MOTH.instaDodge(),
   HYVATIA.instaCancel(),
   HERON.instaDodge(),
   STONEWALL_BRACER_1.instaDodge(),
-  Liberation36,
+  Liberation37,
   SparkCollision.cancel(),
   PolychromeLeap123,
   VisualImpact.cancel(),
-  Outro47
+  Outro48
 ]);
 var LY_ECHOES = [
   // Reel's team Tune Break Boost only pays a Tune DMG dealer
   new EchoLoadout(VOIDWING_MOTH_MAINSLOT, REEL_5PC).requires(AEMEATH_RESONATOR, LUUK_RESONATOR, QINGXIAO_RESONATOR),
   new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
-  new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
+  new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC)
   // worn for the shield, which Jingran's Trace the Vestige feeds on
-  new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR)
 ];
 var build2 = (mode) => new Loadout({
   id: 15091,
@@ -38114,8 +39045,528 @@ var build2 = (mode) => new Loadout({
   sequences: LY_SEQUENCES,
   mode
 });
-var LYNAE_RUPTURE = build2(MODE_RUPTURE2);
+var LYNAE_RUPTURE = build2(MODE_RUPTURE3);
 var LYNAE_STRAIN = build2(MODE_STRAIN2);
+
+// dist/src/resonators/spectro/lucielle.js
+var STORM = new Buff({ name: "Lucielle: Simulated Storm Season" });
+var EVERBRIGHT = new Buff({ name: "Lucielle: Everbright Heart", duration: 60 * 3 });
+var FORGE_HOLD = new Buff({ duration: 60 * 4 });
+function lucielleAction(id, def2) {
+  return new Action(id, { element: 320, scaling: 0, ...def2 });
+}
+var atEnd2 = (...rows) => rows.flatMap(([mv, energy, concerto2, offtune, n = 1]) => Array.from({ length: n }, () => ({ hitFrame: 60, mv, energy, concerto: concerto2, offtune })));
+function forge(n) {
+  if (!isHeld(STORM))
+    addGain({ forte1: n });
+}
+var forgeHit = (n) => ({ hitFrame: 60, element: null, type: null, subtype: null, updateDebuffs: () => forge(n) });
+function fillWatch(n) {
+  const room = 3600 - Math.max(0, forte3());
+  if (room > 0)
+    addGain({ forte3: Math.min(n, room) });
+}
+function restoreHeartforge(costsHp) {
+  if (forte2() >= 4)
+    return;
+  addGain({ forte2: 1 });
+  applyCurrent(EVERBRIGHT, 1);
+  if (!costsHp)
+    return;
+  applyCurrent(HP_LOSS, 1);
+  fillWatch(1200);
+}
+var heartforgeHit = (costsHp) => ({ hitFrame: 60, element: null, type: null, subtype: null, updateDebuffs: () => restoreHeartforge(costsHp) });
+var BA150 = lucielleAction("Basic - Rod Technique 1", {
+  notAfter: () => [BA150, BA249, DC41],
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd2([3911, 71, 225, 2248], [1956, 36, 113, 1124, 2]), forgeHit(10)]
+});
+var BA249 = lucielleAction("Basic - Rod Technique 2", {
+  after: () => [BA150],
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd2([2763, 50, 159, 1589, 4]), forgeHit(15)]
+});
+var BA350 = lucielleAction("Basic - Rod Technique 3", {
+  after: () => [BA249, DC41],
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd2([1698, 31, 98, 976, 4], [6792, 122, 391, 3904]), forgeHit(25)],
+  updateBuffs: () => applyCurrent(HEALS, 1)
+});
+var MA53 = lucielleAction("Mid-air - Rod Technique Plunge", {
+  castPosition: 1,
+  endPosition: 0,
+  animFrames: 60,
+  castPriority: 6,
+  node: 0,
+  cast: 1,
+  type: 4096,
+  bullets: atEnd2([8888, 160, 511, 5109])
+});
+var DC41 = lucielleAction("Dodge Counter - Rod Technique", {
+  after: [SUCCESSFUL_DODGE],
+  animFrames: 60,
+  castPriority: 8,
+  node: 0,
+  cast: 0,
+  type: 4096,
+  bullets: [...atEnd2([4851, 88, 279, 2789, 4]), forgeHit(15)],
+  castConcerto: 1e3
+});
+var QuickDrawFlash = lucielleAction("Heavy - Quick Draw: Flash", {
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 2,
+  type: 8192,
+  bullets: atEnd2([12247, 220, 704, 7040])
+});
+var QuickDrawPerfect = lucielleAction("Heavy - Quick Draw: Perfect", {
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 2,
+  type: 8192,
+  bullets: atEnd2([24494, 220, 704, 7040], [7349, 66, 212, 2112, 5]),
+  updateBuffs: () => {
+    if (!isHeld(QUICK_DRAW_DUEL))
+      return;
+    revokeCurrent(QUICK_DRAW_DUEL);
+    queue(QuickDrawDuel);
+  }
+});
+var QuickDrawOvercharge = lucielleAction("Heavy - Quick Draw: Overcharge", {
+  animFrames: 60,
+  castPriority: 2,
+  node: 0,
+  cast: 2,
+  type: 8192,
+  bullets: atEnd2([12247, 220, 704, 7040], [3675, 66, 212, 2112, 5])
+});
+var Skill41 = lucielleAction("Skill - Rod Technique", {
+  forbidBuff: STORM,
+  cooldown: 60 * 20,
+  animFrames: 60,
+  castPriority: 4,
+  node: 1,
+  cast: 3,
+  type: 12288,
+  bullets: atEnd2([1248, 103, 95, 717, 6], [17461, 1434, 1319, 10038]),
+  castConcerto: 1600,
+  updateBuffs: () => {
+    forge(50);
+    applyCurrent(HEALS, 1);
+  }
+});
+var WC1 = lucielleAction("Basic - Wave Chaser 1", {
+  notAfter: () => [WC1, WC2],
+  requireBuff: STORM,
+  scaling: 1,
+  animFrames: 60,
+  castPriority: 2,
+  node: 2,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd2([81, 24, 75, 743, 4], [324, 93, 298, 2972]), heartforgeHit(true)]
+});
+var WC2 = lucielleAction("Basic - Wave Chaser 2", {
+  after: () => [WC1],
+  requireBuff: STORM,
+  scaling: 1,
+  animFrames: 60,
+  castPriority: 2,
+  node: 2,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd2([170, 49, 156, 1557, 5]), heartforgeHit(true)]
+});
+var WC3 = lucielleAction("Basic - Wave Chaser 3", {
+  after: () => [WC2],
+  requireBuff: STORM,
+  scaling: 1,
+  animFrames: 60,
+  castPriority: 2,
+  node: 2,
+  cast: 1,
+  type: 4096,
+  bullets: [...atEnd2([153, 44, 141, 1402, 5], [762, 219, 701, 7008]), heartforgeHit(false), heartforgeHit(true)]
+});
+var WAVE_CHASER = /* @__PURE__ */ new Set([WC1, WC2, WC3]);
+var Liberation38 = lucielleAction("Liberation - Reel in the Big One", {
+  animFrames: 60,
+  noSwapFrames: 60,
+  castPriority: 10,
+  timestop: [0, 60],
+  motionStop: [0, 60],
+  cooldown: 60 * 25,
+  node: 3,
+  cast: 4,
+  type: 16384,
+  scaling: 1,
+  bullets: atEnd2([544, 0, 0, 9e3, 4], [2175, 0, 0, 36e3]),
+  castConcerto: 2e3,
+  castEnergy: -17500,
+  // "consumes all Tacetite Forge Energy", which ends Storm Season
+  resetForte1: true,
+  updateBuffs: () => {
+    revokeCurrent(STORM);
+    let heartforge2 = forte2();
+    if (isHeld(WATCH_AT_STORMS_END)) {
+      revokeCurrent(WATCH_AT_STORMS_END);
+      addGain({ concerto: 5500 });
+      fillWatch(3600);
+      const restored = Math.max(0, 4 - heartforge2);
+      if (restored) {
+        addGain({ forte2: restored });
+        applyCurrent(HP_LOSS, 1);
+        if (restored > 1)
+          applyCurrent(WATCH_DRAIN, restored - 1);
+        heartforge2 = 4;
+      }
+    }
+    if (heartforge2 < 4)
+      return;
+    addGain({ forte2: -heartforge2 });
+    applyTeam(REEL_IN_READY, 1);
+  },
+  convertStats: () => {
+    const over = Math.max(0, getStat(
+      11
+      /* Stat.ER */
+    ) - 100);
+    addStat(9, Math.min(80, 0.5 * over));
+    addStat(20, Math.min(120, 0.75 * over));
+    if (isHeld(LU_S6))
+      addStatAs(LU_S6, 10, Math.min(500, 3.125 * over));
+  }
+});
+var Intro45 = lucielleAction("Intro - High Noon", {
+  endPosition: 0,
+  animFrames: 60,
+  castPriority: 11,
+  node: 4,
+  cast: 5,
+  type: 20480,
+  bullets: atEnd2([5184, 500, 298, 2980], [2592, 250, 149, 1490, 2]),
+  castConcerto: 1e3,
+  updateBuffs: () => {
+    forge(50);
+    applyCurrent(HEALS, 1);
+  }
+});
+var Outro49 = lucielleAction("Outro - Justice Calls", {
+  animFrames: 0,
+  cast: 6,
+  minConcerto: 1e4,
+  castConcerto: -1e4,
+  updateBuffs: () => {
+    applyTeam(JUSTICE_CALLS, 1);
+    revokeCurrent(MOBY_AID);
+    applyCurrent(MOBY_AID, MOBY_AID.maxStacks);
+  }
+});
+var MOBY_AID_FIELD = new ActionField("Lucielle: Moby Jr.'s Aid");
+var MobyAid = lucielleAction("Outro - Moby Jr.'s Aid", {
+  animFrames: 0,
+  field: MOBY_AID_FIELD,
+  type: 24576,
+  bullets: [{ hitFrame: 0, mv: 1989, updateDebuffs: () => {
+    const spent = Math.min(612, Math.max(0, forte3()));
+    if (!spent)
+      return;
+    addGain({ forte3: -spent });
+    applyCurrent(HEALS, 1);
+  } }]
+});
+var ChamberedConcord = lucielleAction("Tune Concord Response - Chambered Round", {
+  animFrames: 0,
+  field: concordResponseField("Lucielle: Chambered Round"),
+  node: 2,
+  cast: 8,
+  type: 45056,
+  scaling: 6,
+  bullets: [{ hitFrame: 0, mv: 2983 }]
+});
+var ChamberedRupture = lucielleAction("Tune Rupture Response - Chambered Round", {
+  animFrames: 0,
+  node: 2,
+  cast: 8,
+  type: 40960,
+  scaling: 4,
+  bullets: [{ hitFrame: 0, mv: 29822 }]
+});
+var CHAMBERED_LOCKOUT = concordLockout();
+var FORGE_HOLDERS = /* @__PURE__ */ new Set([BA150, BA249, BA350, DC41, Skill41, Intro45]);
+var FORGE_CLOCK = new Buff({
+  tick: {
+    every: 60,
+    fire: () => {
+      const left = forte1();
+      if (left <= 0)
+        return;
+      const team = currentTeam(), onField = team.slots[team.onField] === currentMember();
+      const storm = isHeld(STORM);
+      const loss = storm ? isHeld(EVERBRIGHT) ? 0 : 10 : onField && isHeld(FORGE_HOLD) ? 0 : 5;
+      if (!loss)
+        return;
+      addGain({ forte1: -Math.min(left, loss) });
+      if (storm && left <= loss)
+        revokeCurrent(STORM);
+    }
+  },
+  updateBuffs: () => {
+    if (runningAnyOf(FORGE_HOLDERS))
+      applyCurrent(FORGE_HOLD, 1);
+    if (currentCast().swapOut) {
+      revokeCurrent(HEARTFORGE_CLOCK);
+      applyCurrent(HEARTFORGE_CLOCK, 1);
+    } else if (isActive())
+      revokeCurrent(HEARTFORGE_CLOCK);
+  },
+  afterAction: () => {
+    if (isHeld(STORM) || forte1() < 100)
+      return;
+    applyCurrent(STORM, 1);
+    const watch = forte3();
+    if (watch <= 0)
+      return;
+    addGain({ forte3: -watch });
+    heal();
+  }
+});
+var HEARTFORGE_CLOCK = new Buff({
+  tick: {
+    every: 60 * 3,
+    fire: () => {
+      if (forte2() > 0)
+        addGain({ forte2: -1 });
+    }
+  }
+});
+var REEL_IN_READY = new Buff({ name: "Lucielle: Reel-In Ready", duration: 60 * 30, stats: [[13, 50]] });
+var heartforge = (name) => new Buff({
+  name,
+  duration: 60 * 30,
+  applyStats: () => {
+    if (stacksOfTeam(REEL_IN_READY))
+      addStat(6, 20);
+  }
+});
+var SYNCHRONY = heartforge("Lucielle: Heartforge - Synchrony");
+var PURSUIT = heartforge("Lucielle: Heartforge - Pursuit");
+var AMBUSH = new Buff({
+  name: "Lucielle S2: Heartforge - Ambush",
+  duration: 60 * 30,
+  applyStats: () => {
+    if (!stacksOfTeam(REEL_IN_READY))
+      return;
+    addStat(10, 40);
+    addStat(13, 20);
+  }
+});
+function heartforgeGrants() {
+  const team = currentTeam(), actor = team.slot;
+  const concord = appliedByMember(TUNE_CONCORD_SHIFTING, actor) > 0;
+  if (!concord && !appliedByMember(TUNE_RUPTURE_SHIFTING, actor))
+    return;
+  const resonator = actor.resonator;
+  addBuff(resonator, SYNCHRONY);
+  addBuff(resonator, PURSUIT);
+  if (isHeld(LU_S2))
+    addBuff(resonator, AMBUSH);
+  if (!concord)
+    return;
+  for (const m of team.slots)
+    if (m.resonator)
+      addBuff(m.resonator, SYNCHRONY);
+}
+var JUSTICE_CALLS = new Buff({ name: "Lucielle: Outro", duration: 60 * 30, stats: [[19, 25]] });
+var MOBY_COOLDOWN = new Buff({ duration: 60 * 4 });
+var MOBY_AID = new Buff({
+  name: "Lucielle: Moby Jr.'s Aid",
+  maxStacks: 8,
+  duration: 60 * 30,
+  field: MOBY_AID_FIELD,
+  hitGlobal: () => {
+    const team = currentTeam();
+    if (team.slot === currentMember() || team.slot !== team.slots[team.onField])
+      return;
+    if (currentHit().mv <= 0 || isHeld(MOBY_COOLDOWN))
+      return;
+    applyCurrent(MOBY_COOLDOWN, 1);
+    removeStack(MOBY_AID, 1);
+    queue(MobyAid);
+  }
+});
+var QUICK_DRAW_DUEL = new Buff({ name: "Lucielle S1: Quick-Draw Duel" });
+var QuickDrawDuel = lucielleAction("Heavy - Quick Draw: Perfect (S1)", {
+  animFrames: 0,
+  type: 45056,
+  scaling: 6,
+  bullets: [{ hitFrame: 0, mv: 72e3 }]
+});
+var LU_S1 = new Sequence({
+  name: "Lucielle S1: Quick-Draw Duel",
+  combatStart: () => applyCurrent(QUICK_DRAW_DUEL, 1),
+  updateBuffs: () => {
+    if (!runningAction(Liberation38))
+      return;
+    for (const m of currentTeam().slots) {
+      if (!m.resonator)
+        continue;
+      addBuff(m.resonator, SYNCHRONY);
+      addBuff(m.resonator, PURSUIT);
+    }
+  }
+});
+var LU_S2 = new Sequence({
+  name: "Lucielle S2: Mind and Heart",
+  updateBuffs: () => {
+    if (runningAction(Intro45) || runningAction(Liberation38))
+      applyCurrent(AMBUSH, 1);
+  }
+});
+var WATCH_AT_STORMS_END = new Buff({ name: "Lucielle S3: A Watch at Storm's End" });
+var WATCH_DRAIN = new Buff({
+  maxStacks: 3,
+  tick: {
+    every: 30,
+    fire: () => {
+      loseHp();
+      removeStack(WATCH_DRAIN, 1);
+    }
+  }
+});
+var LU_S3 = new Sequence({
+  name: "Lucielle S3: A Watch at Storm's End",
+  combatStart: () => applyCurrent(WATCH_AT_STORMS_END, 1)
+});
+var LU_S4 = new Sequence({ name: "Lucielle S4: Beyond the Sunset" });
+var LU_S5 = new Sequence({
+  name: "Lucielle S5: Unspoken Understanding",
+  convertStats: () => {
+    if (!runningAnyOf(WAVE_CHASER))
+      return;
+    const over = Math.max(0, getStat(
+      11
+      /* Stat.ER */
+    ) - 100);
+    addStat(9, Math.min(80, 0.5 * over));
+    addStat(20, Math.min(40, 0.25 * over));
+  }
+});
+var LU_S6 = new Sequence({
+  name: "Lucielle S6: What I Believe In",
+  applyStats: () => {
+    if (runningAction(Liberation38))
+      addStat(17, 40);
+  }
+});
+var LU_SEQUENCES = [LU_S1, LU_S2, LU_S3, LU_S4, LU_S5, LU_S6];
+var LU_INHERENT_1 = new Inherent({ name: "Inherent: Second Heartbeat" });
+var LU_INHERENT_2 = new Inherent({ name: "Inherent: Moby Jr.'s Blessing" });
+var LUCIELLE_TALENTS = new Talent({
+  name: "Lucielle: Talents",
+  stats: [[7, 12], [25, 12]]
+});
+var LUCIELLE_RESONATOR = new Resonator({
+  id: 1513,
+  name: "Lucielle",
+  talent: LUCIELLE_TALENTS,
+  inherent1: LU_INHERENT_1,
+  inherent2: LU_INHERENT_2,
+  element: 320,
+  weapon: 2,
+  color: "#e8b66a",
+  intro: Intro45,
+  swapIn: () => isHeld(STORM) ? WC1 : BA150,
+  swapInAir: MA53,
+  maxEnergy: 17500,
+  maxForte1: 100,
+  maxForte2: 4,
+  forteScale: [1, 1, 0.01, 1, 1],
+  maxForte3: 3600,
+  combatStart: () => {
+    applyCurrent(TUNE_CONCORD_RESPONDER, 1);
+    applyCurrent(FORGE_CLOCK, 1);
+  },
+  hitGlobal: () => {
+    tuneRuptureResponse(ChamberedRupture);
+    tuneConcordResponse(ChamberedConcord, CHAMBERED_LOCKOUT);
+    heartforgeGrants();
+  },
+  stats: [
+    [1, 16712.5],
+    [0, 287.5],
+    [2, 1099.998],
+    // the flat 10 every tune-break-era resonator carries (nanoka's own weakness_mastery)
+    [12, 10]
+  ]
+});
+var BA12313 = new ActionGroup("Basic - Rod Technique 123", [BA150, BA249, BA350]);
+var WC123 = new ActionGroup("Basic - Wave Chaser 123", [WC1, WC2, WC3]);
+var LU_ROTATION = new Rotation([
+  SWAPIN,
+  BA12313,
+  Skill41,
+  WC123,
+  Liberation38,
+  VOW_FOR_TOMORROW_ECHO,
+  FALLACY,
+  FORMRENDER,
+  SPACETREK_EXPLORER,
+  Outro49,
+  Intro45,
+  Skill41,
+  WC123,
+  Liberation38,
+  VOW_FOR_TOMORROW_ECHO,
+  FALLACY,
+  FORMRENDER,
+  SPACETREK_EXPLORER,
+  Outro49
+]);
+var LU_ECHOES = [
+  new EchoLoadout(VOW_FOR_TOMORROW_ECHO_MAINSLOT, VOW_FOR_TOMORROW_5PC),
+  new EchoLoadout(FALLACY_MAINSLOT, REJUV_5PC),
+  // worn for Spacetrek's shield, which Jingran's Trace the Vestige feeds on; Tinged Yearning for a Unison
+  new EchoLoadout(SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC).requires(JINGRAN_RESONATOR),
+  new EchoLoadout(FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC).requires(JINHSI_RESONATOR, SUOMING_RESONATOR, HSIN_RESONATOR)
+];
+var LUCIELLE = new Loadout({
+  id: 15131,
+  // every Energy Regen scaling she has caps at 260%
+  minEr: 260,
+  resonator: LUCIELLE_RESONATOR,
+  weapons: [MEOW, CADENZA, STATIC_MIST, NEW_STD_PISTOL],
+  echoes: new Echoes({
+    sets: LU_ECHOES,
+    mainstats: [mainstats(
+      3,
+      5,
+      5,
+      16,
+      16
+      /* Mainstat.HP1 */
+    )],
+    substats: substats(Substat.Er, Substat.HpPct, Substat.CritRate, Substat.CritDmg, Substat.Liberation, Substat.FlatHp),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.HpPct, Substat.Liberation, Substat.FlatHp, Substat.Basic)
+  }),
+  rotation: LU_ROTATION,
+  sequences: LU_SEQUENCES
+});
 
 // dist/src/resonators/spectro/phoebe.js
 var ABSOLUTION = new Buff({ name: "Phoebe: Absolution" });
@@ -38129,12 +39580,12 @@ function readyStarflash() {
 function phoebeAction(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA149 = phoebeAction("Basic - O Come Divine Light 1", { notAfter: () => [BA149, BA248], animFrames: 26, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 16, mv: 2953, energy: 100, concerto: 199, offtune: 3184 }] });
-var BA248 = phoebeAction("Basic - O Come Divine Light 2", { after: [BA149], animFrames: 33, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA151 = phoebeAction("Basic - O Come Divine Light 1", { notAfter: () => [BA151, BA250], animFrames: 26, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 16, mv: 2953, energy: 100, concerto: 199, offtune: 3184 }] });
+var BA250 = phoebeAction("Basic - O Come Divine Light 2", { after: [BA151], animFrames: 33, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 16, mv: 2237, energy: 60, concerto: 120, offtune: 1920 },
   { hitFrame: 26, mv: 2734, energy: 74, concerto: 147, offtune: 2347 }
 ] });
-var BA349 = phoebeAction("Basic - O Come Divine Light 3", { after: [BA248], animFrames: 60, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA351 = phoebeAction("Basic - O Come Divine Light 3", { after: [BA250], animFrames: 60, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
   { hitFrame: 42, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
   { hitFrame: 48, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
@@ -38144,7 +39595,7 @@ var BA349 = phoebeAction("Basic - O Come Divine Light 3", { after: [BA248], anim
   { hitFrame: 72, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
   { hitFrame: 78, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 }
 ], updateBuffs: () => readyStarflash() });
-var DC40 = phoebeAction("Dodge Counter - O Come Divine Light", { after: [SUCCESSFUL_DODGE], animFrames: 60, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [
+var DC42 = phoebeAction("Dodge Counter - O Come Divine Light", { after: [SUCCESSFUL_DODGE], animFrames: 60, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
   { hitFrame: 42, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
   { hitFrame: 48, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
@@ -38154,7 +39605,7 @@ var DC40 = phoebeAction("Dodge Counter - O Come Divine Light", { after: [SUCCESS
   { hitFrame: 72, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
   { hitFrame: 78, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 }
 ], castConcerto: 1e3, updateBuffs: () => readyStarflash() });
-var MA52 = phoebeAction("Mid-air - O Come Divine Light", { castPosition: 1, endPosition: 0, animFrames: 111, animPriority: { 8: 3 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
+var MA54 = phoebeAction("Mid-air - O Come Divine Light", { castPosition: 1, endPosition: 0, animFrames: 111, animPriority: { 8: 3 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 37, mv: 4623, energy: 150, concerto: 300, offtune: 4800 },
   { hitFrame: 62, mv: 4623, energy: 150, concerto: 300, offtune: 4800 }
 ] });
@@ -38164,12 +39615,12 @@ var HA39 = phoebeAction("Heavy - O Come Divine Light", { animFrames: 61, castPri
   { hitFrame: 58, commitFrame: 40, mv: 4135, energy: 70, concerto: 139, offtune: 2218 },
   { hitFrame: 67, commitFrame: 40, mv: 4135, energy: 70, concerto: 139, offtune: 2218 }
 ] });
-var CBA1 = phoebeAction("Basic - Chamuel's Star 1", { notAfter: () => [CBA1, CBA2], requireBuff: RING_OF_MIRRORS, animFrames: 22, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 18, mv: 5935, energy: 100, concerto: 199, offtune: 3184 }] });
-var CBA2 = phoebeAction("Basic - Chamuel's Star 2", { after: [CBA1], requireBuff: RING_OF_MIRRORS, animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var CBA12 = phoebeAction("Basic - Chamuel's Star 1", { notAfter: () => [CBA12, CBA22], requireBuff: RING_OF_MIRRORS, animFrames: 22, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 18, mv: 5935, energy: 100, concerto: 199, offtune: 3184 }] });
+var CBA22 = phoebeAction("Basic - Chamuel's Star 2", { after: [CBA12], requireBuff: RING_OF_MIRRORS, animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 12, commitFrame: 0, mv: 3977, energy: 67, concerto: 134, offtune: 2134 },
   { hitFrame: 120, commitFrame: 0, mv: 3977, energy: 67, concerto: 134, offtune: 2134 }
 ] });
-var CBA3 = phoebeAction("Basic - Chamuel's Star 3", { after: [CBA2], requireBuff: RING_OF_MIRRORS, animFrames: 61, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var CBA32 = phoebeAction("Basic - Chamuel's Star 3", { after: [CBA22], requireBuff: RING_OF_MIRRORS, animFrames: 61, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 36, commitFrame: 0, mv: 2893, energy: 49, concerto: 97, offtune: 1552 },
   { hitFrame: 42, commitFrame: 0, mv: 2893, energy: 49, concerto: 97, offtune: 1552 },
   { hitFrame: 48, commitFrame: 0, mv: 2893, energy: 49, concerto: 97, offtune: 1552 },
@@ -38185,8 +39636,8 @@ var CDC = phoebeAction("Dodge Counter - Chamuel's Star", { after: [SUCCESSFUL_DO
   { hitFrame: 60, commitFrame: 0, mv: 4384, energy: 74, concerto: 147, offtune: 2352 },
   { hitFrame: 66, commitFrame: 0, mv: 4384, energy: 74, concerto: 147, offtune: 2352 }
 ], castConcerto: 1e3, updateBuffs: () => readyStarflash() });
-var CBA123 = new ActionGroup("Basic - Chamuel's Star 123", [CBA1, CBA2, CBA3]);
-var Skill41 = phoebeAction("Skill - To Where Light Shines", {
+var CBA123 = new ActionGroup("Basic - Chamuel's Star 123", [CBA12, CBA22, CBA32]);
+var Skill43 = phoebeAction("Skill - To Where Light Shines", {
   animFrames: 70,
   castPriority: 3,
   cooldown: 60 * 12,
@@ -38201,7 +39652,7 @@ var Skill41 = phoebeAction("Skill - To Where Light Shines", {
   updateBuffs: () => applyCurrent(RING_OF_MIRRORS, 1)
 });
 var SkillTeleport = phoebeAction("Skill - To Where Light Shines (Teleport)", {
-  after: [Skill41],
+  after: [Skill43],
   requireBuff: RING_OF_MIRRORS,
   cooldown: 42,
   animFrames: 91,
@@ -38343,7 +39794,7 @@ var LibAbsolution = LibPlain.variant("Liberation - Dawn of Enlightenment (Absolu
 var LibAbsolutionS1 = LibPlain.variant("Liberation - Dawn of Enlightenment (Absolution S1)", { bullets: libHit(232926, 48e3) });
 var LibConfession = LibPlain.variant("Liberation - Dawn of Enlightenment (Confession)", {});
 var LibConfessionS1 = LibPlain.variant("Liberation - Dawn of Enlightenment (Confession S1)", { bullets: libHit(76304, 84e3) });
-var Liberation37 = new Action("Liberation Resolver", {
+var Liberation39 = new Action("Liberation Resolver", {
   cast: 4,
   resolve: () => {
     if (isHeld(ABSOLUTION))
@@ -38353,7 +39804,7 @@ var Liberation37 = new Action("Liberation Resolver", {
     return isHeld(PHOEBE_S1) ? LibConfessionS1 : LibConfession;
   }
 });
-var Intro44 = phoebeAction("Intro - Golden Grace", {
+var Intro46 = phoebeAction("Intro - Golden Grace", {
   endPosition: 0,
   qteFrames: 53,
   animFrames: 98,
@@ -38367,7 +39818,7 @@ var Intro44 = phoebeAction("Intro - Golden Grace", {
   bullets: [{ hitFrame: 45, mv: 19881, energy: 1e3, offtune: 8e3 }],
   castConcerto: 1e3
 });
-var Outro48 = phoebeAction("Outro - Attentive Heart", {
+var Outro50 = phoebeAction("Outro - Attentive Heart", {
   animFrames: 180,
   animPriority: { 0: 10 },
   castPriority: 10,
@@ -38458,7 +39909,7 @@ var S4_SPECTRO_RES = new Debuff({
 var PHOEBE_S4 = new Sequence({
   name: "Phoebe S4: Ringing Bells on Wings Aloft",
   grants: [{
-    on: onAction(BA149, BA248, BA349, DC40, CBA1, CBA2, CBA3, CDC),
+    on: onAction(BA151, BA250, BA351, DC42, CBA12, CBA22, CBA32, CDC),
     buff: () => S4_SPECTRO_RES,
     to: 2
     /* BuffTarget.Enemy */
@@ -38476,7 +39927,7 @@ var S5_SPECTRO = new Buff({
 });
 var PHOEBE_S5 = new Sequence({
   name: "Phoebe S5: Prayer to the Distant Light",
-  grants: [{ on: onAction(Intro44), buff: S5_SPECTRO }]
+  grants: [{ on: onAction(Intro46), buff: S5_SPECTRO }]
 });
 var S6_ATK2 = new Buff({
   name: "Phoebe S6: Whispering Chirps in Silence",
@@ -38486,7 +39937,7 @@ var S6_ATK2 = new Buff({
 var PHOEBE_S6 = new Sequence({
   name: "Phoebe S6: Whispering Chirps in Silence",
   updateBuffs: () => {
-    if (!runningAction(Skill41) || !(isHeld(ABSOLUTION) || isHeld(CONFESSION)))
+    if (!runningAction(Skill43) || !(isHeld(ABSOLUTION) || isHeld(CONFESSION)))
       return;
     applyCurrent(S6_ATK2, 1);
     if (isHeld(ABSOLUTION))
@@ -38509,10 +39960,10 @@ var PHOEBE_RESONATOR = new Resonator({
   element: 320,
   weapon: 4,
   color: "#f2e5c0",
-  intro: Intro44,
+  intro: Intro46,
   // inside the Ring of Mirrors her Basic Attack is Chamuel's Star
-  swapIn: () => isHeld(RING_OF_MIRRORS) ? CBA1 : BA149,
-  swapInAir: MA52,
+  swapIn: () => isHeld(RING_OF_MIRRORS) ? CBA12 : BA151,
+  swapInAir: MA54,
   maxEnergy: 12500,
   maxForte2: 60,
   stats: [[1, 10825], [0, 412.5], [2, 1258.8866]]
@@ -38520,34 +39971,34 @@ var PHOEBE_RESONATOR = new Resonator({
 var PHOEBE_CONFESSION_ROTATION = new Rotation([
   // leading, she has no Intro's 10 Concerto: one more chains make up the OUTRO's 100
   SWAPIN,
-  BA149.instaCancel(),
+  BA151.instaCancel(),
   SkillConf.instaCancel(),
-  Liberation37,
-  Skill41.instaDodge(),
+  Liberation39,
+  Skill43.instaDodge(),
   CBA123.instaDodge(),
   Starflash,
   CBA123.instaDodge(),
   CBA123.instaDodge(),
   Starflash.cancel(),
   HERON.instaCancel(),
-  Outro48,
-  Intro44.mashCancel(),
-  Liberation37,
+  Outro50,
+  Intro46.mashCancel(),
+  Liberation39,
   SkillConf.instaDodge(),
-  Skill41.instaDodge(),
+  Skill43.instaDodge(),
   CBA123.instaDodge(),
   Starflash,
   CBA123.instaDodge(),
   Starflash.cancel(),
   HERON.instaCancel(),
-  Outro48
+  Outro50
 ]);
 var PHOEBE_ABSOLUTION_ROTATION = new Rotation([
-  Intro44.mashCancel(),
+  Intro46.mashCancel(),
   CAPITANEUS.instaCancel(),
-  Liberation37,
+  Liberation39,
   HeavyAbs.instaDodge(),
-  Skill41.instaDodge(),
+  Skill43.instaDodge(),
   CBA123.instaDodge(),
   Starflash,
   CBA123.instaDodge(),
@@ -38556,7 +40007,7 @@ var PHOEBE_ABSOLUTION_ROTATION = new Rotation([
   Starflash,
   CBA123.instaDodge(),
   Starflash.cancel(),
-  Outro48
+  Outro50
 ]);
 var PHOEBE_BUILD = {
   resonator: PHOEBE_RESONATOR,
@@ -38592,18 +40043,18 @@ var ECHOES_READY = new Buff({ name: "Spectro Rover: Resonating Echoes Ready" });
 function roverAction3(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA150 = roverAction3("Basic - Vibration Manifestation 1", { notAfter: () => [BA150, BA249, BA350, HA111, HA210, DC41, FSkill13], animFrames: 21, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 5915, energy: 50, concerto: 200, offtune: 2800, forte1: 3 }] });
-var BA249 = roverAction3("Basic - Vibration Manifestation 2", { after: [BA150], animFrames: 25, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 12, mv: 7605, energy: 100, concerto: 400, offtune: 3600, forte1: 5 }] });
-var BA350 = roverAction3("Basic - Vibration Manifestation 3", { after: [BA249], animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA152 = roverAction3("Basic - Vibration Manifestation 1", { notAfter: () => [BA152, BA251, BA352, HA111, HA210, DC43, FSkill13], animFrames: 21, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 5915, energy: 50, concerto: 200, offtune: 2800, forte1: 3 }] });
+var BA251 = roverAction3("Basic - Vibration Manifestation 2", { after: [BA152], animFrames: 25, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 12, mv: 7605, energy: 100, concerto: 400, offtune: 3600, forte1: 5 }] });
+var BA352 = roverAction3("Basic - Vibration Manifestation 3", { after: [BA251], animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
   { hitFrame: 20, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
   { hitFrame: 26, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
   { hitFrame: 32, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
   { hitFrame: 38, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 }
 ], updateBuffs: () => applyCurrent(RESONANCE_READY, 1) });
-var BA433 = roverAction3("Basic - Vibration Manifestation 4", { after: [BA350], animFrames: 49, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 20, mv: 13013, energy: 200, concerto: 600, offtune: 6160, forte1: 7 }] });
-var MA53 = roverAction3("Mid-air - Vibration Manifestation Plunge", { castPosition: 1, endPosition: 0, animFrames: 54, animPriority: { 43: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 39, mv: 10478, energy: 51, concerto: 100, offtune: 4960, forte1: 5 }] });
-var DC41 = roverAction3("Dodge Counter - Vibration Manifestation", { after: [SUCCESSFUL_DODGE], animFrames: 27, animPriority: { 17: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
+var BA433 = roverAction3("Basic - Vibration Manifestation 4", { after: [BA352], animFrames: 49, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 20, mv: 13013, energy: 200, concerto: 600, offtune: 6160, forte1: 7 }] });
+var MA55 = roverAction3("Mid-air - Vibration Manifestation Plunge", { castPosition: 1, endPosition: 0, animFrames: 54, animPriority: { 43: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 39, mv: 10478, energy: 51, concerto: 100, offtune: 4960, forte1: 5 }] });
+var DC43 = roverAction3("Dodge Counter - Vibration Manifestation", { after: [SUCCESSFUL_DODGE], animFrames: 27, animPriority: { 17: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 17, mv: 19534, energy: 262, concerto: 360, offtune: 3600, updateDebuffs: () => applyCurrent(AFTERTUNE_READY, 1) }
 ], castConcerto: 1e3 });
 var HA111 = roverAction3("Heavy - Vibration Manifestation", { animFrames: 33, castPriority: 2, node: 0, cast: 2, type: 8192, bullets: [
@@ -38614,7 +40065,7 @@ var HA111 = roverAction3("Heavy - Vibration Manifestation", { animFrames: 33, ca
   { hitFrame: 36, commitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 }
 ], updateBuffs: () => applyCurrent(RESONANCE_READY, 1) });
 var HA210 = roverAction3("Heavy - Resonance", {
-  after: [BA350, HA111],
+  after: [BA352, HA111],
   requireBuff: RESONANCE_READY,
   updateBuffs: () => revokeCurrent(RESONANCE_READY),
   animFrames: 27,
@@ -38626,10 +40077,10 @@ var HA210 = roverAction3("Heavy - Resonance", {
     { hitFrame: 17, mv: 7605, energy: 112, concerto: 360, offtune: 3600, updateDebuffs: () => applyCurrent(AFTERTUNE_READY, 1) }
   ]
 });
-var HA310 = roverAction3("Heavy - Aftertune", { after: [HA210, DC41], requireBuff: AFTERTUNE_READY, updateBuffs: () => revokeCurrent(AFTERTUNE_READY), animFrames: 41, castPriority: 2, node: 0, cast: 1, type: 8192, bullets: [{ hitFrame: 12, commitFrame: 0, mv: 12675, energy: 187, concerto: 600, offtune: 6e3, forte1: 45 }] });
+var HA310 = roverAction3("Heavy - Aftertune", { after: [HA210, DC43], requireBuff: AFTERTUNE_READY, updateBuffs: () => revokeCurrent(AFTERTUNE_READY), animFrames: 41, castPriority: 2, node: 0, cast: 1, type: 8192, bullets: [{ hitFrame: 12, commitFrame: 0, mv: 12675, energy: 187, concerto: 600, offtune: 6e3, forte1: 45 }] });
 var HA1232 = new ActionGroup("Heavy - Attack + Resonance + Aftertune", [HA111, HA210, HA310]);
 var SKILL_CD10 = new Cooldown({ frames: 60 * 6 });
-var Skill43 = roverAction3("Skill - Resonating Slashes", { animFrames: 41, animPriority: { 33: 1 }, castPriority: 4, cooldown: SKILL_CD10, node: 1, cast: 3, type: 12288, bullets: [{ hitFrame: 16, mv: 23619, energy: 1e3, offtune: 4800 }], castConcerto: 1e3 });
+var Skill44 = roverAction3("Skill - Resonating Slashes", { animFrames: 41, animPriority: { 33: 1 }, castPriority: 4, cooldown: SKILL_CD10, node: 1, cast: 3, type: 12288, bullets: [{ hitFrame: 16, mv: 23619, energy: 1e3, offtune: 4800 }], castConcerto: 1e3 });
 var FSkill13 = roverAction3("Forte Skill - Resonating Spin", {
   cooldown: SKILL_CD10,
   // "If Diminutive Sound exceeds 50 when Resonance Skill is used"
@@ -38665,7 +40116,7 @@ var FBA7 = roverAction3("Basic - Resonating Echoes", { after: [FSkill13], requir
   { hitFrame: 9, mv: 7953, energy: 50, concerto: 300, offtune: 2400 },
   { hitFrame: 36, mv: 15905, energy: 200, concerto: 500, offtune: 4800 }
 ] });
-var Liberation38 = roverAction3("Liberation - Echoing Orchestra", {
+var Liberation40 = roverAction3("Liberation - Echoing Orchestra", {
   animFrames: 129,
   castPriority: 10,
   timestop: [0, 129],
@@ -38689,8 +40140,8 @@ var Liberation38 = roverAction3("Liberation - Echoing Orchestra", {
   castConcerto: 2e3,
   castEnergy: -12500
 });
-var Intro45 = roverAction3("Intro - Waveshock", { endPosition: 0, qteFrames: 56, animFrames: 72, noSwapFrames: 71, animPriority: { 72: 1 }, castPriority: 11, motionStop: [4, 51], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 56, mv: 16899, energy: 1e3, offtune: 4880 }], castConcerto: 1e3, castForte1: 50 });
-var Outro49 = roverAction3("Outro - Instant", { animFrames: 0, cast: 6, minConcerto: 1e4, castConcerto: -1e4 });
+var Intro47 = roverAction3("Intro - Waveshock", { endPosition: 0, qteFrames: 56, animFrames: 72, noSwapFrames: 71, animPriority: { 72: 1 }, castPriority: 11, motionStop: [4, 51], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 56, mv: 16899, energy: 1e3, offtune: 4880 }], castConcerto: 1e3, castForte1: 50 });
+var Outro51 = roverAction3("Outro - Instant", { animFrames: 0, cast: 6, minConcerto: 1e4, castConcerto: -1e4 });
 var SPR_INHERENT_1 = new Inherent({
   name: "Inherent: Reticence",
   applyStats: () => {
@@ -38733,7 +40184,7 @@ var S6_RES_SHRED = new Debuff({
 var SPR_S1 = new Sequence({
   name: "Spectro Rover S1: Odyssey of Beginnings",
   updateBuffs: () => {
-    if (runningAction(Skill43) || runningAction(FSkill13))
+    if (runningAction(Skill44) || runningAction(FSkill13))
       applyCurrent(S1_CRIT2, 1);
   }
 });
@@ -38763,7 +40214,7 @@ var SPR_S5 = new Sequence({
 var SPR_S6 = new Sequence({
   name: "Spectro Rover S6: Echoes of Wanderlust",
   afterAction: () => {
-    if (runningAction(Skill43) || runningAction(FSkill13))
+    if (runningAction(Skill44) || runningAction(FSkill13))
       applyEnemy(S6_RES_SHRED, 1);
   }
 });
@@ -38785,9 +40236,9 @@ var ROVER_SPECTRO_RESONATOR = new Resonator({
   element: 320,
   weapon: 0,
   color: "#e8d98f",
-  intro: Intro45,
-  swapIn: BA150,
-  swapInAir: MA53,
+  intro: Intro47,
+  swapIn: BA152,
+  swapInAir: MA55,
   tuneBreak: tuneBreak(91, 91, [0, 91], [0, 70], SWORD_BREAK),
   maxEnergy: 12500,
   maxForte1: 100,
@@ -38796,26 +40247,26 @@ var ROVER_SPECTRO_RESONATOR = new Resonator({
 });
 var SPR_ROTATION = new Rotation([
   SWAPIN,
-  BA150,
+  BA152,
   HA1232,
   FSkill13,
-  Liberation38,
+  Liberation40,
   HA1232,
   HA1232,
   FSkill13,
   FALLACY.instaSwap(),
   HERON.instaSwap(),
-  Outro49,
-  Intro45,
+  Outro51,
+  Intro47,
   FSkill13,
   FBA7.cancel(),
-  Liberation38,
+  Liberation40,
   HA1232,
   HA1232,
   FSkill13,
   FALLACY.instaSwap(),
   HERON.instaSwap(),
-  Outro49
+  Outro51
 ]);
 var ROVER_SPECTRO = new Loadout({
   id: 15011,
@@ -38913,31 +40364,31 @@ var collapseCore = () => {
   else
     queue(Butterfly);
 };
-var BA151 = skAction("Basic - Origin Calculus 1", { notAfter: () => [BA151, BA250, BA351, MA54, Transmutation, Skill44], animFrames: 23, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA153 = skAction("Basic - Origin Calculus 1", { notAfter: () => [BA153, BA252, BA353, MA56, Transmutation, Skill45], animFrames: 23, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: collapseCore },
   // its core, on the cast
   { hitFrame: 15, mv: 3178, energy: 50, concerto: 160, offtune: 2664, forte1: 1 }
 ] });
-var BA250 = skAction("Basic - Origin Calculus 2", { after: () => [BA151, MA54, Transmutation, Skill44], animFrames: 33, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA252 = skAction("Basic - Origin Calculus 2", { after: () => [BA153, MA56, Transmutation, Skill45], animFrames: 33, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 8, mv: 2386, energy: 38, concerto: 120, offtune: 2e3, forte1: 1, updateDebuffs: collapseCore },
   { hitFrame: 20, mv: 2386, energy: 38, concerto: 120, offtune: 2e3, updateDebuffs: collapseCore }
 ] });
-var BA351 = skAction("Basic - Origin Calculus 3", { after: [BA250], animFrames: 47, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA353 = skAction("Basic - Origin Calculus 3", { after: [BA252], animFrames: 47, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, updateDebuffs: collapseCore },
   { hitFrame: 29, commitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, forte1: 1 },
   { hitFrame: 38, commitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, forte1: 1 }
 ] });
-var BA434 = skAction("Basic - Origin Calculus 4", { after: [BA351], animFrames: 51, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA434 = skAction("Basic - Origin Calculus 4", { after: [BA353], animFrames: 51, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 25, mv: 7272, energy: 115, concerto: 366, offtune: 6096, forte1: 1, updateDebuffs: collapseCore }
 ] });
-var DC42 = skAction("Dodge Counter - Origin Calculus", { after: [SUCCESSFUL_DODGE], animFrames: 33, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [
+var DC44 = skAction("Dodge Counter - Origin Calculus", { after: [SUCCESSFUL_DODGE], animFrames: 33, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 8, mv: 8748, energy: 138, concerto: 440, offtune: 4400, forte1: 1, updateDebuffs: collapseCore },
   { hitFrame: 20, mv: 8748, energy: 138, concerto: 440, offtune: 4400, updateDebuffs: collapseCore }
 ], castConcerto: 1e3 });
-var MA54 = skAction("Mid-air - Origin Calculus Plunge", { maxForte1: 4, castPosition: 1, endPosition: 0, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
+var MA56 = skAction("Mid-air - Origin Calculus Plunge", { maxForte1: 4, castPosition: 1, endPosition: 0, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 46, mv: 7396, energy: 155, concerto: 500, offtune: 4960, forte1: 1, updateDebuffs: collapseCore }
 ] });
-var Skill44 = skAction("Skill - Chaos Theory", { animFrames: 39, animPriority: { 0: 4, 39: 2 }, castPriority: 5, cooldown: 60 * 16, node: 1, cast: 3, type: 12288, bullets: [
+var Skill45 = skAction("Skill - Chaos Theory", { animFrames: 39, animPriority: { 0: 4, 39: 2 }, castPriority: 5, cooldown: 60 * 16, node: 1, cast: 3, type: 12288, bullets: [
   { hitFrame: 16, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
   // its heal, ahead of the hits
   { hitFrame: 55, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
@@ -38958,7 +40409,7 @@ var Transmutation = skAction("Forte Mid-air - Transmutation", { minForte1: 5, ca
 ], castConcerto: 600, castForte1: -5, updateBuffs: turnCores });
 var FHA17 = new ActionGroup("Forte Heavy - Illation", [Illation]);
 var FMA4 = new ActionGroup("Forte Mid-air - Transmutation", [Transmutation]);
-var Liberation39 = skAction("Liberation - End Loop", {
+var Liberation41 = skAction("Liberation - End Loop", {
   animFrames: 207,
   castPriority: 10,
   timestop: [0, 207],
@@ -38979,7 +40430,7 @@ var Liberation39 = skAction("Liberation - End Loop", {
     applyTeam(REALM_HEALS, 1);
   }
 });
-var Intro46 = skAction("Intro - Enlightenment", { endPosition: 0, qteFrames: 40, animFrames: 85, noSwapFrames: 65, animPriority: { 85: 2 }, castPriority: 10, motionStop: [6, 34], node: 4, cast: 5, type: 12288, bullets: [
+var Intro48 = skAction("Intro - Enlightenment", { endPosition: 0, qteFrames: 40, animFrames: 85, noSwapFrames: 65, animPriority: { 85: 2 }, castPriority: 10, motionStop: [6, 34], node: 4, cast: 5, type: 12288, bullets: [
   { hitFrame: 38, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
   // its heal, ahead of the hits
   { hitFrame: 83, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
@@ -39022,7 +40473,7 @@ var EIntro7 = skAction("Intro - Discernment", {
       revokeBuff(rover, SK_ROVER_GRAVITATION);
   }
 });
-var Outro50 = skAction("Outro - Binary Butterfly", {
+var Outro52 = skAction("Outro - Binary Butterfly", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -39073,14 +40524,14 @@ var SK_S2 = new Sequence({
 var SK_S3 = new Sequence({
   name: "Shorekeeper S3: Infinity Awaits Me",
   updateBuffs: () => {
-    if (runningAction(Liberation39))
+    if (runningAction(Liberation41))
       addGain({ concerto: 2e3 });
   }
 });
 var SK_S4 = new Sequence({
   name: "Shorekeeper S4: Overflowing Quietude",
   applyStats: () => {
-    if (runningAction(Skill44))
+    if (runningAction(Skill45))
       addStat(25, 70);
   }
 });
@@ -39114,62 +40565,62 @@ var SHOREKEEPER_RESONATOR = new Resonator({
   color: "#728cf3",
   // resolved when its row is reached: whichever Intro the kit's state calls for there
   // planned ahead of the handoff's Outro, the realm reads a stage on from where it stands
-  intro: () => realmStage() + (handoffPending() && realmStage() ? 1 : 0) >= 3 ? EIntro7 : Intro46,
-  swapIn: BA151,
+  intro: () => realmStage() + (handoffPending() && realmStage() ? 1 : 0) >= 3 ? EIntro7 : Intro48,
+  swapIn: BA153,
   // no mid-air string: her Mid-air Attack is the Plunging Attack
-  swapInAir: MA54,
+  swapInAir: MA56,
   maxEnergy: 17500,
   maxForte1: 5,
   // reads the realm as it stands, already stepped by the preceding outro
   updateBuffs: () => {
-    if (runningAction(Liberation39))
+    if (runningAction(Liberation41))
       applyCurrent(HEALS, 1);
   }
 });
-var BA12349 = new ActionGroup("Basic - Origin Calculus 1234", [BA151, BA250, BA351, BA434]);
-var BA12312 = new ActionGroup("Basic - Origin Calculus 123", [BA151, BA250, BA351]);
-var BA2311 = new ActionGroup("Basic - Origin Calculus 23", [BA250, BA351]);
-var BA1212 = new ActionGroup("Basic - Origin Calculus 12", [BA151, BA250]);
+var BA12349 = new ActionGroup("Basic - Origin Calculus 1234", [BA153, BA252, BA353, BA434]);
+var BA12314 = new ActionGroup("Basic - Origin Calculus 123", [BA153, BA252, BA353]);
+var BA2311 = new ActionGroup("Basic - Origin Calculus 23", [BA252, BA353]);
+var BA1212 = new ActionGroup("Basic - Origin Calculus 12", [BA153, BA252]);
 var SK_LOOP = new Rotation([
   SWAPIN,
   BA1212.cancel(),
   FALLACY.instaCancel(),
   SPACETREK_EXPLORER.instaCancel(),
   FORMRENDER.instaCancel(),
-  Liberation39,
-  BA12312.jumpCancel(),
+  Liberation41,
+  BA12314.jumpCancel(),
   FMA4,
   BA2311.cancel(),
-  Skill44,
-  BA250.holdCancel(),
+  Skill45,
+  BA252.holdCancel(),
   FHA17.instaJump(),
-  MA54.instaSwap(),
-  Outro50,
-  Intro46,
+  MA56.instaSwap(),
+  Outro52,
+  Intro48,
   EIntro7,
   BA1212.cancel(),
-  Skill44.cancel(),
+  Skill45.cancel(),
   FALLACY.instaCancel(),
   SPACETREK_EXPLORER.instaCancel(),
   FORMRENDER.instaCancel(),
-  Liberation39,
+  Liberation41,
   // Illation's butterflies land after the swap, into the next Intro's Concerto
   BA1212.holdCancel(),
   FHA17.instaJump(),
-  MA54.instaSwap(),
-  Outro50,
+  MA56.instaSwap(),
+  Outro52,
   // a first arrival with no opener before it carries no forte in: Basic 3 makes up the 1
-  Intro46.firstIntro(),
-  BA12312.cancel(),
-  Skill44.cancel(),
+  Intro48.firstIntro(),
+  BA12314.cancel(),
+  Skill45.cancel(),
   FALLACY.instaCancel(),
   SPACETREK_EXPLORER.instaCancel(),
   FORMRENDER.instaCancel(),
-  Liberation39,
+  Liberation41,
   BA1212.holdCancel(),
   FHA17.instaJump(),
-  MA54.instaSwap(),
-  Outro50
+  MA56.instaSwap(),
+  Outro52
 ]);
 var SHOREKEEPER = new Loadout({
   id: 15051,
@@ -39210,13 +40661,13 @@ var SHOREKEEPER = new Loadout({
 function verinaAction(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA152 = verinaAction("Basic - Cultivation 1", { notAfter: () => [BA152, BA251, BA352, BA435], animFrames: 29, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 14, mv: 3786, energy: 95, concerto: 304, offtune: 7600 }] });
-var BA251 = verinaAction("Basic - Cultivation 2", { after: [BA152], animFrames: 35, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 20, mv: 5116, energy: 128, concerto: 411, offtune: 10200 }] });
-var BA352 = verinaAction("Basic - Cultivation 3", { after: [BA251], animFrames: 43, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA154 = verinaAction("Basic - Cultivation 1", { notAfter: () => [BA154, BA253, BA354, BA435], animFrames: 29, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 14, mv: 3786, energy: 95, concerto: 304, offtune: 7600 }] });
+var BA253 = verinaAction("Basic - Cultivation 2", { after: [BA154], animFrames: 35, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 20, mv: 5116, energy: 128, concerto: 411, offtune: 10200 }] });
+var BA354 = verinaAction("Basic - Cultivation 3", { after: [BA253], animFrames: 43, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 20, mv: 2558, energy: 64, concerto: 205, offtune: 5100 },
   { hitFrame: 24, commitFrame: 20, mv: 2558, energy: 64, concerto: 205, offtune: 5100 }
 ] });
-var BA435 = verinaAction("Basic - Cultivation 4", { after: [BA352], animFrames: 43, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 6732, energy: 169, concerto: 541, offtune: 13600 }] });
+var BA435 = verinaAction("Basic - Cultivation 4", { after: [BA354], animFrames: 43, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 6732, energy: 169, concerto: 541, offtune: 13600 }] });
 var BA56 = verinaAction("Basic - Cultivation 5", { after: [BA435], animFrames: 58, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 10, mv: 7162, energy: 180, concerto: 576, offtune: 14400, forte1: 1 }] });
 var HA40 = verinaAction("Heavy - Cultivation", { animFrames: 54, animPriority: { 24: 1 }, castPriority: 5, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 38, mv: 9941, energy: 250, concerto: 800, offtune: 2e4 }] });
 var MA116 = verinaAction("Mid-air - Cultivation 1", { notAfter: () => [MA116, MA213, ForteMidair1, ForteMidair2], castPosition: 1, animFrames: 21, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 15, mv: 5637, energy: 141, concerto: 453, offtune: 11340 }] });
@@ -39227,8 +40678,8 @@ var MA310 = verinaAction("Mid-air - Cultivation 3", { after: () => [MA213, Forte
   { hitFrame: 32, commitFrame: 24, mv: 2542, energy: 63, concerto: 204, offtune: 5114 }
 ] });
 var MHA3 = verinaAction("Heavy - Cultivation (Mid-air)", { castPosition: 1, endPosition: 0, animFrames: 39, animPriority: { 29: 3 }, castPriority: 6, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 31, mv: 6164, energy: 51, concerto: 100, offtune: 12400 }] });
-var DC43 = verinaAction("Dodge Counter - Cultivation", { after: [SUCCESSFUL_DODGE], animFrames: 20, animPriority: { 18: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 14, mv: 12923, energy: 325, concerto: 560, offtune: 14e3 }], castConcerto: 1e3 });
-var Skill45 = verinaAction("Skill - Botany Experiment", { animFrames: 65, animPriority: { 64: 2 }, castPriority: 4, cooldown: 60 * 12, node: 1, cast: 3, type: 12288, bullets: [
+var DC45 = verinaAction("Dodge Counter - Cultivation", { after: [SUCCESSFUL_DODGE], animFrames: 20, animPriority: { 18: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 14, mv: 12923, energy: 325, concerto: 560, offtune: 14e3 }], castConcerto: 1e3 });
+var Skill46 = verinaAction("Skill - Botany Experiment", { animFrames: 65, animPriority: { 64: 2 }, castPriority: 4, cooldown: 60 * 12, node: 1, cast: 3, type: 12288, bullets: [
   { hitFrame: 24, mv: 3579, energy: 300, offtune: 5320 },
   { hitFrame: 27, commitFrame: 24, mv: 3579, energy: 300, offtune: 5320 },
   { hitFrame: 30, commitFrame: 24, mv: 3579, energy: 300, offtune: 5320 },
@@ -39260,7 +40711,7 @@ var ForteMidair3 = verinaAction("Forte Mid-air - Starflower Blooms 3", { after: 
   { hitFrame: 28, commitFrame: 24, mv: 3050, energy: 63, concerto: 204, offtune: 5114 },
   { hitFrame: 32, commitFrame: 24, mv: 3050, energy: 63, concerto: 204, offtune: 5114 }
 ], castForte1: -1 });
-var Liberation40 = verinaAction("Liberation - Arboreal Flourish", {
+var Liberation42 = verinaAction("Liberation - Arboreal Flourish", {
   animFrames: 150,
   noSwapFrames: 138,
   castPriority: 10,
@@ -39291,8 +40742,8 @@ var S6Tick = PhotosynthesisTick.variant("Liberation - Photosynthesis Mark (S6)",
   field: null,
   bullets: [{ hitFrame: 32, commitFrame: 0, mv: 995, updateDebuffs: () => applyCurrent(HEALS, 1) }]
 });
-var Intro47 = verinaAction("Intro - Verdant Growth", { endPosition: 0, qteFrames: 52, animFrames: 98, noSwapFrames: 83, animPriority: { 52: 4, 76: 1 }, castPriority: 11, motionStop: [4, 54], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 62, mv: 9941, energy: 1e3, offtune: 11230 }], castConcerto: 1e3, castForte1: 1 });
-var Outro51 = verinaAction("Outro - Blossom", {
+var Intro49 = verinaAction("Intro - Verdant Growth", { endPosition: 0, qteFrames: 52, animFrames: 98, noSwapFrames: 83, animPriority: { 52: 4, 76: 1 }, castPriority: 11, motionStop: [4, 54], node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 62, mv: 9941, energy: 1e3, offtune: 11230 }], castConcerto: 1e3, castForte1: 1 });
+var Outro53 = verinaAction("Outro - Blossom", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -39324,7 +40775,7 @@ var GIFT_OF_NATURE = new Buff({
 var VR_INHERENT_1 = new Inherent({
   name: "Inherent: Gift of Nature",
   updateBuffs: () => {
-    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(Liberation40) || runningAction(Outro51))
+    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(Liberation42) || runningAction(Outro53))
       applyTeam(GIFT_OF_NATURE, 1);
   }
 });
@@ -39338,14 +40789,14 @@ var PHOTOSYNTHESIS_MARK = coordinatedBuff("Verina: Photosynthesis Mark", 12, () 
 var VERINA_S2 = new Sequence({
   name: "Verina S2: Sprouting Reflections",
   updateBuffs: () => {
-    if (runningAction(Skill45))
+    if (runningAction(Skill46))
       addGain({ forte1: 1, concerto: 1e3 });
   }
 });
 var VERINA_S4 = new Sequence({
   name: "Verina S4: Blossoming Embrace",
   updateBuffs: () => {
-    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(Liberation40) || runningAction(Outro51))
+    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(Liberation42) || runningAction(Outro53))
       applyTeam(S4_TEAM2, 1);
   }
 });
@@ -39389,9 +40840,9 @@ var VERINA_RESONATOR = new Resonator({
   element: 320,
   weapon: 4,
   color: "#cfee7a",
-  intro: Intro47,
+  intro: Intro49,
   // her no-Intro chain opens on Basic 3
-  swapIn: BA352,
+  swapIn: BA354,
   swapInAir: MA116,
   maxEnergy: 17500,
   // her own real 175%, not the generic 125% default — matches Shorekeeper's own
@@ -39400,52 +40851,52 @@ var VERINA_RESONATOR = new Resonator({
   // her healing marker, read by every healing sonata and weapon (statuses.ts): every Starflower press
   // heals on its cast (wuwalab 0f), the Outro too; the Liberation's and the mark's sit on their bullets
   updateBuffs: () => {
-    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(ForteMidair2) || runningAction(ForteMidair3) || runningAction(Outro51))
+    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(ForteMidair2) || runningAction(ForteMidair3) || runningAction(Outro53))
       applyCurrent(HEALS, 1);
   }
 });
-var BA3452 = new ActionGroup("Basic - Cultivation 345", [BA352, BA435, BA56]);
+var BA3452 = new ActionGroup("Basic - Cultivation 345", [BA354, BA435, BA56]);
 var VR_LOOP = new Rotation([
   SWAPIN,
   BA3452.cancel(),
-  Liberation40,
-  Skill45.jumpCancel(),
+  Liberation42,
+  Skill46.jumpCancel(),
   ForteMidair1,
   ForteMidair2,
   FALLACY.instaSwap(),
   SPACETREK_EXPLORER.instaSwap(),
   FORMRENDER.instaSwap(),
-  Outro51,
-  Intro47,
-  Liberation40,
-  Skill45.jumpCancel(),
+  Outro53,
+  Intro49,
+  Liberation42,
+  Skill46.jumpCancel(),
   ForteMidair1,
   ForteMidair2,
   FALLACY.instaSwap(),
   SPACETREK_EXPLORER.instaSwap(),
   FORMRENDER.instaSwap(),
-  Outro51
+  Outro53
 ]);
 var VR_S2 = new Rotation([
   SWAPIN,
-  BA352.instaCancel(),
-  Liberation40,
-  Skill45.jumpCancel(),
+  BA354.instaCancel(),
+  Liberation42,
+  Skill46.jumpCancel(),
   ForteMidair1,
   ForteMidair2,
   FALLACY.instaSwap(),
   SPACETREK_EXPLORER.instaSwap(),
   FORMRENDER.instaSwap(),
-  Outro51,
-  Intro47,
-  Liberation40,
-  Skill45.jumpCancel(),
+  Outro53,
+  Intro49,
+  Liberation42,
+  Skill46.jumpCancel(),
   ForteMidair1,
   ForteMidair2,
   FALLACY.instaSwap(),
   SPACETREK_EXPLORER.instaSwap(),
   FORMRENDER.instaSwap(),
-  Outro51
+  Outro53
 ]);
 var VERINA = new Loadout({
   id: 15031,
@@ -39485,13 +40936,13 @@ var healAt = (frame, also) => ({ hitFrame: frame, element: null, type: null, sub
   applyCurrent(HEALS, 1);
   also?.();
 } });
-var BA153 = baizhiAction("Basic - Destined Promise 1", { notAfter: () => [BA153, BA252, BA353], animFrames: 30, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA155 = baizhiAction("Basic - Destined Promise 1", { notAfter: () => [BA155, BA254, BA355], animFrames: 30, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 12, mv: 6548, energy: 102, concerto: 385, offtune: 10200, forte1: 1 }
 ] });
-var BA252 = baizhiAction("Basic - Destined Promise 2", { after: [BA153], animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA254 = baizhiAction("Basic - Destined Promise 2", { after: [BA155], animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 16, mv: 7857, energy: 123, concerto: 463, offtune: 12400, forte1: 1 }
 ] });
-var BA353 = baizhiAction("Basic - Destined Promise 3", { after: [BA252], animFrames: 42, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA355 = baizhiAction("Basic - Destined Promise 3", { after: [BA254], animFrames: 42, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 4, mv: 1310, energy: 20, concerto: 77, offtune: 2058 },
   { hitFrame: 6, mv: 1310, energy: 20, concerto: 77, offtune: 2058 },
   { hitFrame: 9, mv: 1310, energy: 20, concerto: 77, offtune: 2058 },
@@ -39500,16 +40951,16 @@ var BA353 = baizhiAction("Basic - Destined Promise 3", { after: [BA252], animFra
   { hitFrame: 17, mv: 1310, energy: 20, concerto: 77, offtune: 2058 },
   { hitFrame: 18, mv: 1310, energy: 20, concerto: 77, offtune: 2058, forte1: 1 }
 ] });
-var BA436 = baizhiAction("Basic - Destined Promise 4", { after: [BA353], animFrames: 45, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA436 = baizhiAction("Basic - Destined Promise 4", { after: [BA355], animFrames: 45, animPriority: { 0: 2 }, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 16, mv: 7857, energy: 123, concerto: 463, offtune: 12400, forte1: 1 }
 ] });
 var SwapInBasic = baizhiAction("Basic - Destined Promise (Swap-In)", { animFrames: 70, animPriority: { 0: 6, 48: 4 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 10, mv: 11032, energy: 173, concerto: 650, offtune: 17400 }
 ] });
-var MA55 = baizhiAction("Mid-air - Destined Promise", { castPosition: 1, endPosition: 0, animFrames: 60, animPriority: { 0: 4 }, castPriority: 4, node: 0, cast: 1, type: 4096, bullets: [
+var MA57 = baizhiAction("Mid-air - Destined Promise", { castPosition: 1, endPosition: 0, animFrames: 60, animPriority: { 0: 4 }, castPriority: 4, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 13, mv: 7889, energy: 41, concerto: 100, offtune: 12400 }
 ] });
-var DC44 = baizhiAction("Dodge Counter - Destined Promise", { after: [SUCCESSFUL_DODGE], animFrames: 55, animPriority: { 0: 8, 46: 4 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
+var DC46 = baizhiAction("Dodge Counter - Destined Promise", { after: [SUCCESSFUL_DODGE], animFrames: 55, animPriority: { 0: 8, 46: 4 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 16, mv: 17865, energy: 280, concerto: 603, offtune: 16080 }
 ], castConcerto: 1e3 });
 var CONCENTRATION_HEALS = coordinatedBuff("Baizhi: Concentration (heals)", 8, () => BAIZHI_RESONATOR, heal, { every: 2 });
@@ -39546,7 +40997,7 @@ var HAEnd2 = baizhiAction("Heavy - Destined Promise (End)", {
   cast: 2
   /* Cast.Heavy */
 });
-var Skill46 = baizhiAction("Skill - Emergency Plan", {
+var Skill47 = baizhiAction("Skill - Emergency Plan", {
   animFrames: 57,
   animPriority: { 0: 4, 49: 1 },
   castPriority: 4,
@@ -39587,7 +41038,7 @@ var Remnant = baizhiAction("Liberation - Remnant Entities", {
   bullets: [{ hitFrame: 0, mv: 407, updateDebuffs: () => applyCurrent(HEALS, 1) }]
 });
 var REMNANTS = coordinatedBuff("Baizhi: Remnant Entities", 12.5, () => BAIZHI_RESONATOR, Remnant, { every: 2.5 });
-var Liberation41 = baizhiAction("Liberation - Momentary Union", {
+var Liberation43 = baizhiAction("Liberation - Momentary Union", {
   animFrames: 132,
   animPriority: { 0: 10, 133: 0 },
   castPriority: 10,
@@ -39606,7 +41057,7 @@ var Liberation41 = baizhiAction("Liberation - Momentary Union", {
   castConcerto: 2e3,
   castEnergy: -17500
 });
-var Intro48 = baizhiAction("Intro - Overflowing Frost", {
+var Intro50 = baizhiAction("Intro - Overflowing Frost", {
   endPosition: 0,
   qteFrames: 46,
   animFrames: 98,
@@ -39627,7 +41078,7 @@ var Intro48 = baizhiAction("Intro - Overflowing Frost", {
       applyCurrent(S3_VERITAS, 1);
   }
 });
-var Outro52 = baizhiAction("Outro - Rejuvenating Flow", {
+var Outro54 = baizhiAction("Outro - Rejuvenating Flow", {
   animFrames: 0,
   cast: 6,
   minConcerto: 1e4,
@@ -39713,32 +41164,35 @@ var BAIZHI_RESONATOR = new Resonator({
   element: 256,
   weapon: 4,
   color: "#9fdcd2",
-  intro: Intro48,
-  swapIn: BA153,
-  swapInAir: MA55,
+  intro: Intro50,
+  swapIn: BA155,
+  swapInAir: MA57,
   maxEnergy: 17500,
   maxForte1: 4,
   tier: 1
 });
-var BA12313 = new ActionGroup("Basic - Destined Promise 123", [BA153, BA252, BA353]);
-var BA1213 = new ActionGroup("Basic - Destined Promise 12", [BA153, BA252]);
+var BA12315 = new ActionGroup("Basic - Destined Promise 123", [BA155, BA254, BA355]);
+var BA1213 = new ActionGroup("Basic - Destined Promise 12", [BA155, BA254]);
 var BZ_ROTATION = new Rotation([
   // opener: Ultimate, Skill and a Heavy off Basic 2s, swapping out as the Heavy's Concerto lands
   SWAPIN,
   BA1213.cancel(),
-  Liberation41,
+  Liberation43,
   BA1213.cancel(),
-  Skill46,
+  Skill47,
   BA1213.cancel(),
   HA41.instaSwap(),
-  Outro52,
+  FALLACY,
+  SPACETREK_EXPLORER,
+  FORMRENDER,
+  Outro54,
   // loop
-  Intro48,
+  Intro50,
   BA1213.cancel(),
-  Liberation41,
-  BA12313.cancel(),
-  Skill46.swapCancel(),
-  Outro52
+  Liberation43,
+  BA12315.cancel(),
+  Skill47.swapCancel(),
+  Outro54
 ]);
 var BAIZHI = new Loadout({
   id: 11031,
@@ -39780,15 +41234,15 @@ var INFERNO_MODE = new Buff({
   ]]
 });
 var BLOCK_STANCE = new Buff({ name: "Zani: Block Stance", lostOnSwap: true });
-var BA154 = zaniAction("Basic - Routine Negotiation 1", { notAfter: () => [BA154, BA253, BA354, BA3Follow, HA42, MA56, Skill47, Breakthrough], animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 16, mv: 5885, energy: 93, concerto: 185, offtune: 2960, forte1: 5 }] });
-var BA253 = zaniAction("Basic - Routine Negotiation 2", { after: [BA154], animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 18, mv: 7953, energy: 125, concerto: 250, offtune: 4e3, forte1: 5 }] });
-var BA354 = zaniAction("Basic - Routine Negotiation 3", { after: () => [BA253, HA42, MA56], animFrames: 60, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA156 = zaniAction("Basic - Routine Negotiation 1", { notAfter: () => [BA156, BA255, BA356, BA3Follow, HA42, MA58, Skill48, Breakthrough], animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 16, mv: 5885, energy: 93, concerto: 185, offtune: 2960, forte1: 5 }] });
+var BA255 = zaniAction("Basic - Routine Negotiation 2", { after: [BA156], animFrames: 32, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 18, mv: 7953, energy: 125, concerto: 250, offtune: 4e3, forte1: 5 }] });
+var BA356 = zaniAction("Basic - Routine Negotiation 3", { after: () => [BA255, HA42, MA58], animFrames: 60, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 12, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
   { hitFrame: 33, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
   { hitFrame: 51, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 10 }
 ] });
 var BA3Follow = zaniAction("Basic - Routine Negotiation 3 (Follow-Up)", {
-  after: () => [Skill47],
+  after: () => [Skill48],
   requireBuff: BLOCK_STANCE,
   updateBuffs: () => revokeCurrent(BLOCK_STANCE),
   animFrames: 57,
@@ -39803,13 +41257,13 @@ var BA3Follow = zaniAction("Basic - Routine Negotiation 3 (Follow-Up)", {
   type: 4096
   /* Type.Basic */
 });
-var BA437 = zaniAction("Basic - Routine Negotiation 4", { after: () => [BA354, BA3Follow, Breakthrough], animFrames: 103, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA437 = zaniAction("Basic - Routine Negotiation 4", { after: () => [BA356, BA3Follow, Breakthrough], animFrames: 103, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 26, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
   { hitFrame: 42, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
   { hitFrame: 69, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
   { hitFrame: 77, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 10 }
 ] });
-var Breakthrough = zaniAction("Basic - Breakthrough", { after: () => [BA354, BA3Follow, DC45], animFrames: 110, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var Breakthrough = zaniAction("Basic - Breakthrough", { after: () => [BA356, BA3Follow, DC47], animFrames: 110, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 26, mv: 6150, energy: 97, concerto: 194, offtune: 3094, forte1: 15 },
   { hitFrame: 50, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
   { hitFrame: 60, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
@@ -39819,19 +41273,19 @@ var Breakthrough = zaniAction("Basic - Breakthrough", { after: () => [BA354, BA3
   { hitFrame: 100, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
   { hitFrame: 110, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 }
 ] });
-var MA56 = zaniAction("Mid-air - Routine Negotiation", { castPosition: 1, endPosition: 0, animFrames: 60, animPriority: { 56: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 48, mv: 10498, energy: 165, concerto: 330, offtune: 5280, forte1: 5 }] });
+var MA58 = zaniAction("Mid-air - Routine Negotiation", { castPosition: 1, endPosition: 0, animFrames: 60, animPriority: { 56: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 48, mv: 10498, energy: 165, concerto: 330, offtune: 5280, forte1: 5 }] });
 var HA42 = zaniAction("Heavy - Routine Negotiation", { animFrames: 63, castPriority: 2, node: 0, cast: 2, type: 8192, bullets: [
   { hitFrame: 12, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
   { hitFrame: 35, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
   { hitFrame: 41, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
   { hitFrame: 47, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 }
 ] });
-var DC45 = zaniAction("Dodge Counter - Routine Negotiation", { after: [SUCCESSFUL_DODGE], animFrames: 57, animPriority: { 2: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
+var DC47 = zaniAction("Dodge Counter - Routine Negotiation", { after: [SUCCESSFUL_DODGE], animFrames: 57, animPriority: { 2: 2 }, castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [
   { hitFrame: 12, mv: 7423, energy: 117, concerto: 234, offtune: 2134, forte1: 5 },
   { hitFrame: 33, mv: 7423, energy: 117, concerto: 234, offtune: 2134, forte1: 5 },
   { hitFrame: 51, mv: 7423, energy: 117, concerto: 234, offtune: 2134, forte1: 10 }
 ], castConcerto: 1e3 });
-var Skill47 = zaniAction("Skill - Standard Defense Protocol", {
+var Skill48 = zaniAction("Skill - Standard Defense Protocol", {
   animFrames: 18,
   animPriority: { 0: 2 },
   castPriority: 7,
@@ -39966,7 +41420,7 @@ var Lib27 = zaniAction("Liberation - The Last Stand", {
     addGain({ forte2: -over });
   }
 });
-var Intro49 = zaniAction("Intro - Immediate Execution", {
+var Intro51 = zaniAction("Intro - Immediate Execution", {
   endPosition: 0,
   qteFrames: 74,
   animFrames: 90,
@@ -39990,7 +41444,7 @@ var Intro49 = zaniAction("Intro - Immediate Execution", {
   // her own 20s team handoff is lost here, the standing rule for a team buff that short
   updateBuffs: () => revokeTeam(BEACON)
 });
-var Outro53 = zaniAction("Outro - Beacon For the Future", {
+var Outro55 = zaniAction("Outro - Beacon For the Future", {
   animFrames: 0,
   cast: 6,
   type: 24576,
@@ -40025,7 +41479,7 @@ var QUICK_RESPONSE = new Buff({
 });
 var ZANI_INHERENT_1 = new Inherent({
   name: "Inherent: Quick Response",
-  grants: [{ on: onAction(Intro49), buff: QUICK_RESPONSE }]
+  grants: [{ on: onAction(Intro51), buff: QUICK_RESPONSE }]
 });
 var ZANI_INHERENT_2 = new Inherent({ name: "Inherent: Fear No Pain" });
 var BLAZE = new Buff({
@@ -40103,7 +41557,7 @@ var S4_ATK = new Buff({ name: "Zani S4: More Efficiency, Less Drama", stats: [[6
 var ZANI_S4 = new Sequence({
   name: "Zani S4: More Efficiency, Less Drama",
   grants: [{
-    on: onAction(Intro49),
+    on: onAction(Intro51),
     buff: S4_ATK,
     to: 1
     /* BuffTarget.Team */
@@ -40151,10 +41605,10 @@ var ZANI_RESONATOR = new Resonator({
   element: 320,
   weapon: 3,
   color: "#b8a897",
-  intro: Intro49,
+  intro: Intro51,
   // "When Blaze is no less than 30, Basic Attack is replaced with Heavy Slash - Daybreak" in Inferno Mode
-  swapIn: () => isHeld(INFERNO_MODE) && forte2() >= 30 ? Daybreak : BA154,
-  swapInAir: MA56,
+  swapIn: () => isHeld(INFERNO_MODE) && forte2() >= 30 ? Daybreak : BA156,
+  swapInAir: MA58,
   tuneBreak: tuneBreak(94, 94, [0, 94], [0, 70], [[72, 16e4]]),
   maxEnergy: 12500,
   maxForte1: 100,
@@ -40190,8 +41644,8 @@ var ZANI_RESONATOR = new Resonator({
   }
 });
 var ZANI_ROTATION = new Rotation([
-  Intro49,
-  Skill47,
+  Intro51,
+  Skill48,
   BA3Follow,
   TargetedAction,
   Lib18,
@@ -40200,11 +41654,11 @@ var ZANI_ROTATION = new Rotation([
   Lib27,
   CAPITANEUS.instaSwap(),
   NM_MOURNING_AIX.instaSwap(),
-  Outro53
+  Outro55
 ]);
 var ZANI_ROTATION_S6 = new Rotation([
-  Intro49,
-  Skill47,
+  Intro51,
+  Skill48,
   BA3Follow,
   TargetedAction,
   Lib18,
@@ -40214,7 +41668,7 @@ var ZANI_ROTATION_S6 = new Rotation([
   Lib27,
   CAPITANEUS.instaSwap(),
   NM_MOURNING_AIX.instaSwap(),
-  Outro53
+  Outro55
 ]);
 var ZANI = new Loadout({
   id: 15071,
@@ -40249,13 +41703,13 @@ var DARK_SURGE = new Buff({
   // UNKNOWN: the kit states no duration; 12s is a stand-in
   duration: 60 * 12
 });
-var BA155 = roverAction4("Basic - Tuneslayer 1", { notAfter: () => [BA155, BA254, BA355, BA438, HA43], animFrames: 18, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 18, mv: 5667, energy: 60, concerto: 74, offtune: 2400, forte1: 3 }] });
-var BA254 = roverAction4("Basic - Tuneslayer 2", { after: [BA155], animFrames: 33, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA157 = roverAction4("Basic - Tuneslayer 1", { notAfter: () => [BA157, BA256, BA357, BA438, HA43], animFrames: 18, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 18, mv: 5667, energy: 60, concerto: 74, offtune: 2400, forte1: 3 }] });
+var BA256 = roverAction4("Basic - Tuneslayer 2", { after: [BA157], animFrames: 33, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 33, mv: 5667, energy: 60, concerto: 74, offtune: 2400 },
   { hitFrame: 33, mv: 5667, energy: 60, concerto: 74, offtune: 2400, forte1: 6 }
 ] });
-var BA355 = roverAction4("Basic - Tuneslayer 3", {
-  after: [BA254],
+var BA357 = roverAction4("Basic - Tuneslayer 3", {
+  after: [BA256],
   animFrames: 33,
   castPriority: 2,
   bullets: [{ hitFrame: 27, mv: 8500, energy: 90, concerto: 111, offtune: 2800, forte1: 4 }],
@@ -40264,7 +41718,7 @@ var BA355 = roverAction4("Basic - Tuneslayer 3", {
   type: 4096
   /* Type.Basic */
 });
-var BA438 = roverAction4("Basic - Tuneslayer 4", { after: () => [BA355, HA43], castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA438 = roverAction4("Basic - Tuneslayer 4", { after: () => [BA357, HA43], castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 0, mv: 4030, energy: 42, concerto: 52, offtune: 1707 },
   { hitFrame: 0, mv: 4030, energy: 42, concerto: 52, offtune: 1707 },
   { hitFrame: 0, mv: 4030, energy: 42, concerto: 52, offtune: 1707, forte1: 9 }
@@ -40273,8 +41727,8 @@ var BA57 = roverAction4("Basic - Tuneslayer 5", { after: [BA438], castPriority: 
   { hitFrame: 0, mv: 9444, energy: 100, concerto: 124, offtune: 4e3 },
   { hitFrame: 0, mv: 9444, energy: 100, concerto: 124, offtune: 4e3, forte1: 10 }
 ] });
-var MA57 = roverAction4("Mid-air - Plunging Attack", { castPosition: 1, endPosition: 0, animFrames: 37, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 37, mv: 11710, energy: 41, concerto: 100, offtune: 9600, forte1: 9 }] });
-var DC46 = roverAction4("Dodge Counter - Tuneslayer", { after: [SUCCESSFUL_DODGE], castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 0, mv: 17943, energy: 190, concerto: 86, offtune: 4640 }], castConcerto: 1e3 });
+var MA59 = roverAction4("Mid-air - Plunging Attack", { castPosition: 1, endPosition: 0, animFrames: 37, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [{ hitFrame: 37, mv: 11710, energy: 41, concerto: 100, offtune: 9600, forte1: 9 }] });
+var DC48 = roverAction4("Dodge Counter - Tuneslayer", { after: [SUCCESSFUL_DODGE], castPriority: 8, node: 0, cast: 0, type: 4096, bullets: [{ hitFrame: 0, mv: 17943, energy: 190, concerto: 86, offtune: 4640 }], castConcerto: 1e3 });
 var HA43 = roverAction4("Heavy - Attack", { castPriority: 2, node: 0, cast: 2, type: 8192, bullets: [{ hitFrame: 0, mv: 9543, energy: 96, concerto: 119, offtune: 5360 }] });
 var FHA18 = roverAction4("Forte Heavy - Devastation", {
   minForte1: 100,
@@ -40288,7 +41742,7 @@ var FHA18 = roverAction4("Forte Heavy - Devastation", {
   updateBuffs: () => {
     applyCurrent(DARK_SURGE, 1);
     if (isHeld(ROVER_S2))
-      resetCooldown(Skill48);
+      resetCooldown(Skill49);
   }
 });
 var EBA15 = roverAction4("Basic - Umbra 1", { notAfter: () => [EBA15, EBA24, EBA35, EBA44, EHA22, EHA6], castPriority: 2, requireBuff: DARK_SURGE, node: 2, cast: 1, type: 4096, bullets: [{ hitFrame: 0, mv: 5637, energy: 42, concerto: 72, offtune: 1440 }] });
@@ -40323,8 +41777,8 @@ var EBA52 = roverAction4("Basic - Umbra 5", {
     { hitFrame: 24, mv: 11407, energy: 85, concerto: 90.48, offtune: 28158.7656 }
   ]
 });
-var EMA2 = roverAction4("Mid-air - Umbra Plunge", { castPosition: 1, endPosition: 0, castPriority: 6, requireBuff: DARK_SURGE, node: 2, cast: 1, type: 4096, bullets: [{ hitFrame: 0, mv: 12327, energy: 41, concerto: 100, offtune: 9600 }] });
-var EDC4 = roverAction4("Dodge Counter - Umbra", { after: [SUCCESSFUL_DODGE], castPriority: 8, requireBuff: DARK_SURGE, node: 2, cast: 0, type: 4096, bullets: [{ hitFrame: 0, mv: 31671, energy: 236, concerto: 198, offtune: 4640 }], castConcerto: 1e3 });
+var EMA4 = roverAction4("Mid-air - Umbra Plunge", { castPosition: 1, endPosition: 0, castPriority: 6, requireBuff: DARK_SURGE, node: 2, cast: 1, type: 4096, bullets: [{ hitFrame: 0, mv: 12327, energy: 41, concerto: 100, offtune: 9600 }] });
+var EDC5 = roverAction4("Dodge Counter - Umbra", { after: [SUCCESSFUL_DODGE], castPriority: 8, requireBuff: DARK_SURGE, node: 2, cast: 0, type: 4096, bullets: [{ hitFrame: 0, mv: 31671, energy: 236, concerto: 198, offtune: 4640 }], castConcerto: 1e3 });
 var EHA6 = roverAction4("Heavy - Umbra", { requireBuff: DARK_SURGE, animFrames: 43, castPriority: 6, node: 2, cast: 2, type: 8192, bullets: [{ hitFrame: 43, mv: 12883, energy: 96, concerto: 164, offtune: 6400 }] });
 var EHA22 = roverAction4("Heavy - Umbra: Thwackblade", { after: [EHA6], requireBuff: DARK_SURGE, animFrames: 42, castPriority: 6, node: 2, cast: 2, type: 8192, bullets: [
   { hitFrame: 42, mv: 12665, energy: 94.35, concerto: 161.31, offtune: 6622.7792 },
@@ -40334,7 +41788,7 @@ var EHA22 = roverAction4("Heavy - Umbra: Thwackblade", { after: [EHA6], requireB
   { hitFrame: 42, mv: 995, energy: 7.42, concerto: 12.68, offtune: 520.3052 }
 ] });
 var SKILL_CD11 = new Cooldown({ frames: 60 * 12 });
-var Skill48 = roverAction4("Skill - Wingblade", { animFrames: 66, castPriority: 4, cooldown: SKILL_CD11, node: 1, cast: 3, type: 12288, bullets: [
+var Skill49 = roverAction4("Skill - Wingblade", { animFrames: 66, castPriority: 4, cooldown: SKILL_CD11, node: 1, cast: 3, type: 12288, bullets: [
   { hitFrame: 66, mv: 28629, energy: 600, offtune: 4320 },
   { hitFrame: 66, mv: 28629, energy: 600, offtune: 4320, forte1: 39 }
 ], castConcerto: 1500 });
@@ -40346,9 +41800,9 @@ var ESkill6 = roverAction4("Skill - Umbra: Lifetaker", { requireBuff: DARK_SURGE
   { hitFrame: 66, mv: 995, energy: 13.43, offtune: 195.8765 },
   { hitFrame: 66, mv: 995, energy: 13.45, offtune: 195.8763, forte1: 39 }
 ], castConcerto: 1500 });
-var Liberation42 = roverAction4("Liberation - Deadening Abyss", { animFrames: 139, timestop: [0, 139], motionStop: [0, 139], castPriority: 10, cooldown: 60 * 16, node: 3, cast: 4, type: 16384, bullets: [{ hitFrame: 139, mv: 152090, offtune: 53760 }], castConcerto: 2e3, castEnergy: -12500 });
-var Intro50 = roverAction4("Intro - Instant of Annihilation", { endPosition: 1, animFrames: 60, castPriority: 11, node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 60, mv: 19881, energy: 1e3, offtune: 1867, forte1: 29 }], castConcerto: 1e3 });
-var Outro54 = roverAction4("Outro - Soundweaver", { cast: 6, type: 24576, bullets: [{ hitFrame: 0, mv: 42990 }], minConcerto: 1e4, castConcerto: -1e4 });
+var Liberation44 = roverAction4("Liberation - Deadening Abyss", { animFrames: 139, timestop: [0, 139], motionStop: [0, 139], castPriority: 10, cooldown: 60 * 16, node: 3, cast: 4, type: 16384, bullets: [{ hitFrame: 139, mv: 152090, offtune: 53760 }], castConcerto: 2e3, castEnergy: -12500 });
+var Intro52 = roverAction4("Intro - Instant of Annihilation", { endPosition: 1, animFrames: 60, castPriority: 11, node: 4, cast: 5, type: 20480, bullets: [{ hitFrame: 60, mv: 19881, energy: 1e3, offtune: 1867, forte1: 29 }], castConcerto: 1e3 });
+var Outro56 = roverAction4("Outro - Soundweaver", { cast: 6, type: 24576, bullets: [{ hitFrame: 0, mv: 42990 }], minConcerto: 1e4, castConcerto: -1e4 });
 var RH_INHERENT_1 = new Inherent({
   name: "Inherent: Metamorph",
   applyStats: () => {
@@ -40399,9 +41853,9 @@ var ROVER_HAVOC_RESONATOR = new Resonator({
   element: 384,
   weapon: 0,
   color: "#823ac6",
-  intro: Intro50,
-  swapIn: () => isHeld(DARK_SURGE) ? EBA15 : BA155,
-  swapInAir: () => isHeld(DARK_SURGE) ? EMA2 : MA57,
+  intro: Intro52,
+  swapIn: () => isHeld(DARK_SURGE) ? EBA15 : BA157,
+  swapInAir: () => isHeld(DARK_SURGE) ? EMA4 : MA59,
   maxEnergy: 12500,
   maxForte1: 100,
   tier: 1,
@@ -40421,7 +41875,7 @@ var ROVER_S3 = new Sequence({ name: "Havoc Rover S3: Surging Resonance" });
 var ROVER_S4 = new Sequence({
   name: "Havoc Rover S4: Annihilated Silence",
   afterAction: () => {
-    if (runningAction(FHA18) || runningAction(Liberation42))
+    if (runningAction(FHA18) || runningAction(Liberation44))
       applyEnemy(S4_RES_SHRED, 1);
   }
 });
@@ -40439,24 +41893,24 @@ var ROVER_S6 = new Sequence({
       addStat(9, 25);
   }
 });
-var BA12314 = new ActionGroup("Basic - Tuneslayer 123", [BA155, BA254, BA355]);
+var BA12316 = new ActionGroup("Basic - Tuneslayer 123", [BA157, BA256, BA357]);
 var EBA12345 = new ActionGroup("Forte Basic - Umbra 12345", [EBA15, EBA24, EBA35, EBA44, EBA52]);
-var OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: 6, resolve: () => concerto() >= 1e4 ? Outro54 : SWAP });
+var OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: 6, resolve: () => concerto() >= 1e4 ? Outro56 : SWAP });
 var RH_ROTATION = new Rotation([
   START,
-  BA155.instaCancel(),
-  Liberation42,
-  Skill48.instaSwap(),
-  Intro50,
-  MA57,
-  Skill48,
+  BA157.instaCancel(),
+  Liberation44,
+  Skill49.instaSwap(),
+  Intro52,
+  MA59,
+  Skill49,
   NM_CROWNLESS.instaDodge(),
-  BA12314,
+  BA12316,
   FHA18,
   NM_CROWNLESS.instaDodge(),
   EBA12345.cancel(),
   ESkill6,
-  Liberation42,
+  Liberation44,
   EBA12345.swapCancel(),
   OutroOrSwap
 ]);
@@ -40483,143 +41937,137 @@ var ROVER_HAVOC = new Loadout({
 });
 
 // dist/src/resonators/teams.js
-var INTERCHANGEABLE = /* @__PURE__ */ new Set([SHOREKEEPER, MORNYE, SUISUI, BULING, VERINA, LILY, BAIZHI]);
+var INTERCHANGEABLE = /* @__PURE__ */ new Set([SHOREKEEPER, MORNYE, SUISUI, BULING, VERINA, LILY, BAIZHI, LUCIELLE]);
+var SHOWN = /* @__PURE__ */ new WeakMap();
+Object.defineProperty(Array.prototype, "orSupport", {
+  configurable: true,
+  value() {
+    if (!this.some((l) => INTERCHANGEABLE.has(l))) {
+      throw new Error(`[${this.map((l) => l.resonator.name).join(", ")}].orSupport() names no interchangeable support`);
+    }
+    const out = [...this, ...[...INTERCHANGEABLE].filter((l) => !this.includes(l))];
+    SHOWN.set(out, new Set(this));
+    return out;
+  }
+});
 var TEAMS = [
-  // anna: fusion basic, tune rupture
-  //[[MORNYE, SHOREKEEPER, DENIA_BURST], [SANHUA, LUPA, LYNAE_RUPTURE], ANNA],
-  //[[LUPA], ANNA, BRANT],
-  //[PHRO_9s,[MORNYE], ANNA ],
+  /*
+  // anna mdps, fusion basic concord
+  [[LUCIELLE, DENIA_BURST], [LUPA, LYNAE_RUPTURE, SANHUA], ANNA_RUPTURE_MDPS],
+  [[MORNYE, DENIA_BURST], [LUPA, LYNAE_RUPTURE, SANHUA], ANNA_RUPTURE_MDPS],
+  [[DENIA_BURST], [LUPA], ANNA_RUPTURE_MDPS],
+  [[LUCIELLE], [MORNYE], ANNA_RUPTURE_MDPS],
+  [[LUPA], ANNA_RUPTURE_MDPS, BRANT],
+  */
   // suoming mdps, electro basic unison
-  [[SHOREKEEPER], [JINHSI_SUPPORT], SUOMING_MDPS],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE], [SANHUA], SUOMING_MDPS_DOUBLE],
-  [[LILY], [SANHUA], SUOMING_MDPS_DOUBLE],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE], [JINHSI_SUPPORT], SUOMING_MDPS],
-  [[LILY], [JINHSI_SUPPORT], SUOMING_MDPS],
-  [[MORNYE, SHOREKEEPER, VERINA, BAIZHI], [LYNAE_RUPTURE, REBECCA], SUOMING_MDPS],
-  [[LILY], [LYNAE_RUPTURE, REBECCA], SUOMING_MDPS],
+  [[SHOREKEEPER].orSupport(), [SANHUA], SUOMING_MDPS_DOUBLE],
+  [[LILY].orSupport(), [JINHSI_SUPPORT], SUOMING_MDPS],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], SUOMING_MDPS],
+  [[LUCIELLE].orSupport(), [ANNA_CONCORD], SUOMING_MDPS],
   // hsin, Unison mode: Suoming or Jinhsi behind her hands over the Unison her Intro answers
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, SUISUI], [SUOMING], HSIN_UNISON],
+  [[SHOREKEEPER].orSupport(), [SUOMING], HSIN_UNISON],
   [[LILY], [SUOMING], HSIN_UNISON],
   [[BULING], [SUOMING], HSIN_UNISON],
   [[SUOMING], HSIN_UNISON, [JINHSI_SUPPORT]],
   //[[SUOMING], HSIN_UNISON, [SANHUA]], // missing 10 concerto suoming no unison intro
   [[LILY], [JINHSI], HSIN_UNISON],
   [[BULING], [JINHSI], HSIN_UNISON],
-  [[SHOREKEEPER, MORNYE, SUISUI, VERINA, BAIZHI], [JINHSI], HSIN_UNISON],
+  [[SHOREKEEPER].orSupport(), [JINHSI], HSIN_UNISON],
   // hsin (Electro Flare mode): electro skill flare
-  [[SUISUI, CHISA, LILY, SHOREKEEPER, MORNYE, VERINA], [ROVER_ELECTRO, CHISA], HSIN_FLARE],
+  [[SUISUI, CHISA].orSupport(), [ROVER_ELECTRO, CHISA], HSIN_FLARE],
   // Baizhi shares too little Energy for Electro Rover or Hsin to fill their bars at higher sequences
   [[BAIZHI], [CHISA], HSIN_FLARE],
   [[BULING], [CHISA, ROVER_ELECTRO], HSIN_FLARE],
-  [[SUISUI, MORNYE, LILY, SHOREKEEPER, VERINA, BAIZHI], [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
+  [[SUISUI].orSupport(), [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
   [[BULING], [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
   // electro rover mdps: Apex Resonance, the Thrum of All Sounds chains
-  [[MORNYE, SHOREKEEPER, LILY, CHISA, BULING, VERINA, BAIZHI, SUISUI], [LYNAE_RUPTURE], ROVER_ELECTRO_MDPS],
-  [[MORNYE], [REBECCA], ROVER_ELECTRO_MDPS],
+  [[MORNYE, CHISA].orSupport(), [LYNAE_RUPTURE, REBECCA], ROVER_ELECTRO_MDPS],
+  [[LUCIELLE, CHISA].orSupport(), [ANNA_CONCORD], ROVER_ELECTRO_MDPS],
   // jingran: fusion heavy shielder
   [[LUPA], [MORTEFI, BRANT], JINGRAN],
-  [[SHOREKEEPER, VERINA, BAIZHI, LILY, MORNYE, SUISUI, LUPA], [IUNO, MORTEFI], JINGRAN],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, SUISUI, LUPA], [LUPA, REBECCA], JINGRAN],
+  [[SHOREKEEPER, LUPA].orSupport(), [IUNO, MORTEFI], JINGRAN],
+  [[MORNYE, LUPA].orSupport(), [LUPA, REBECCA], JINGRAN],
   [[MORNYE], [LYNAE_RUPTURE], JINGRAN],
   // qingxiao: aero heavy/basic/liberation on tune strain
   // Baizhi shares too little Energy for Qingxiao to fill his bar beside Ciaccona or Jianxin
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, CIACCONA], [CIACCONA, JIANXIN], QINGXIAO],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, CIACCONA], [DENIA_STRAIN, LYNAE_STRAIN, SANHUA, MORTEFI, REBECCA], QINGXIAO],
+  [[MORNYE, CIACCONA].orSupport(), [CIACCONA, JIANXIN], QINGXIAO],
+  [[MORNYE, CIACCONA].orSupport(), [DENIA_STRAIN, LYNAE_STRAIN, SANHUA, MORTEFI, REBECCA], QINGXIAO],
   // xuanling: havoc heavy attack on Havoc Bane — Chisa's +3 to every Negative Status cap is what
   // takes Unbroken Vow off its 3-stack 30% tier onto the 4-6 stack 36% one
-  [[SUISUI, CHISA, LILY, VERINA, BAIZHI, SHOREKEEPER], [MORTEFI, REBECCA, IUNO, CHISA], XUANLING],
-  [[SUISUI, CHISA, LILY, VERINA, BAIZHI, SHOREKEEPER], [PHRO_9s], XUANLING],
+  [[SUISUI, CHISA].orSupport(), [MORTEFI, REBECCA, IUNO, CHISA], XUANLING],
+  [[SUISUI, CHISA].orSupport(), [PHRO_9s], XUANLING],
   // lucy: spectro heavy on tune hack, with rebecca feeding her the outro
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI], [REBECCA, LYNAE_RUPTURE, MORTEFI], LUCY],
+  [[MORNYE].orSupport(), [REBECCA, LYNAE_RUPTURE, MORTEFI], LUCY],
   // hiyuki: glacio chafe/bite — every stack the team lands calculates at the target's own limit,
   // which is why Chisa (+3 to it) and Lucilla's Chafe build stand behind her
   [[SUISUI], [PHRO_9s], HIYUKI],
   [[SUISUI], CARLOTTA_FAST, HIYUKI],
   [[PHRO_9s], [LUCILLA], HIYUKI],
   [HIYUKI, CARLOTTA_FAST, [LUCILLA_CHAFE]],
-  [[SUISUI, CHISA, LILY, MORNYE, VERINA, BAIZHI, SHOREKEEPER], [LUCILLA_CHAFE, LYNAE_RUPTURE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
+  [[SUISUI, CHISA].orSupport(), [LUCILLA_CHAFE, LYNAE_RUPTURE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
   // geeek double dont publish
   //[[SHOREKEEPER], [QIUYUAN, LUCILLA], SIGRIKA_DOUBLE],
   //[[LILY], [QIUYUAN, LUCILLA], SIGRIKA_DOUBLE],
   // sigrika: aero + echo
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE], [QIUYUAN, CIACCONA, CANTARELLA], SIGRIKA_EBA],
-  [[LILY], [QIUYUAN, CIACCONA, CANTARELLA], SIGRIKA_EBA],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE], [LUCILLA], SIGRIKA_EBA],
-  [[LILY], [LUCILLA], SIGRIKA_FAST],
+  [[SHOREKEEPER, LILY].orSupport(), [CIACCONA, CANTARELLA, QIUYUAN], SIGRIKA_EBA],
+  [[SHOREKEEPER, LILY].orSupport(), [LUCILLA], SIGRIKA_FAST],
   [[QIUYUAN], [LUCILLA], SIGRIKA_FAST],
-  //[[SHOREKEEPER], [QIUYUAN], SIGRIKA_DOUBLE],
   [[LILY], [PHRO_9s], SIGRIKA_FAST],
   [[PHRO_9s], [QIUYUAN, LUCILLA], SIGRIKA_FAST],
-  [[MORNYE, SHOREKEEPER, VERINA, BAIZHI], [LYNAE_RUPTURE], SIGRIKA_FAST],
-  [[LILY], [LYNAE_RUPTURE], SIGRIKA_FAST],
+  [[MORNYE, LILY], [LYNAE_RUPTURE], SIGRIKA_FAST],
   [[CIACCONA], [QIUYUAN, LUCILLA], SIGRIKA_FAST],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE], [ROVER_AERO], SIGRIKA_FAST],
-  [[LILY], [ROVER_AERO], SIGRIKA_FAST],
+  [[SHOREKEEPER].orSupport(), [ROVER_AERO], SIGRIKA_FAST],
   [[QIUYUAN], SIGRIKA_FAST, [IUNO]],
   // luuk: spectro basic, tune strain
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI], [SANHUA, DENIA_STRAIN], LUUK_16s],
+  [[MORNYE].orSupport(), [SANHUA, DENIA_STRAIN], LUUK_16s],
   // Baizhi shares too little Energy for Luuk to fill his bar beside Lynae
-  [[MORNYE, SHOREKEEPER, VERINA], [LYNAE_STRAIN], LUUK],
-  // aemeath: fusion liberation on tune rupture — Mornye and Lynae answer the break beside her
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI], [
-    LYNAE_RUPTURE,
-    //CHANGLI, 
-    LUPA
-  ], AEMEATH_RUPTURE],
-  [[MORNYE], [JIANXIN, DENIA_BURST], AEMEATH_RUPTURE],
-  [[LUPA], [
-    LYNAE_RUPTURE,
-    //CHANGLI, 
-    JIANXIN,
-    BRANT
-  ], AEMEATH_RUPTURE],
-  [[DENIA_BURST], [LYNAE_RUPTURE], AEMEATH_RUPTURE],
+  [[MORNYE].orSupport(), [LYNAE_STRAIN], LUUK],
+  // aemeath (amy): fusion liberation on tune rupture — Mornye and Lynae answer the break beside her
+  [[LUCIELLE].orSupport(), [LYNAE_RUPTURE, ANNA_RUPTURE], AEMEATH_RUPTURE],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, LUPA, ANNA_RUPTURE], AEMEATH_RUPTURE],
+  [[LUPA], [LYNAE_RUPTURE, ANNA_RUPTURE], AEMEATH_RUPTURE],
+  [[DENIA_BURST], [ANNA_RUPTURE], AEMEATH_RUPTURE],
+  [[ANNA_RUPTURE], [LYNAE_RUPTURE], AEMEATH_RUPTURE],
+  [[MORNYE], [LUCIELLE], AEMEATH_RUPTURE],
   // aemeath: fusion liberation on fusion burst — Denia's Burst mode feeds the stacks and amplifies
   [[SUISUI, CHISA], [DENIA_BURST], AEMEATH_BURST],
-  [[DENIA_BURST], [
-    LYNAE_RUPTURE,
-    //CHANGLI, 
-    LUPA
-  ], AEMEATH_BURST],
-  [[LUPA], [
-    BRANT
-  ], AEMEATH_BURST],
-  [[SUISUI, SHOREKEEPER, LILY, VERINA, BAIZHI, DENIA_BURST, CHISA, MORNYE], [DENIA_BURST], AEMEATH_BURST],
+  [[DENIA_BURST], [LYNAE_RUPTURE, LUPA], AEMEATH_BURST],
+  [[LUPA], [BRANT], AEMEATH_BURST],
+  [[SUISUI, DENIA_BURST, CHISA].orSupport(), [DENIA_BURST], AEMEATH_BURST],
   // Baizhi shares too little Energy for Aemeath to fill her bar beside Jianxin or Electro Rover
-  [[SUISUI, SHOREKEEPER, VERINA, LUPA, DENIA_BURST, CHISA], [JIANXIN, ROVER_ELECTRO], AEMEATH_BURST],
-  [[SUISUI, SHOREKEEPER, VERINA, BAIZHI, LUPA, DENIA_BURST, CHISA], [LUPA], AEMEATH_BURST],
-  [[LILY], [LUPA, JIANXIN], AEMEATH_BURST],
+  [[SUISUI, LUPA, DENIA_BURST, CHISA].orSupport(), [ROVER_ELECTRO], AEMEATH_BURST],
+  [[LUPA, DENIA_BURST, CHISA], [LUPA], AEMEATH_BURST],
   // qiuyuan: aero heavy echo
-  [[SHOREKEEPER, VERINA, BAIZHI, CIACCONA, MORNYE, SUISUI], [MORTEFI, IUNO, CIACCONA, LUCILLA], QIUYUAN_MDPS],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [MORTEFI, IUNO, CIACCONA, LUCILLA], QIUYUAN_MDPS],
   [[LILY], [MORTEFI, IUNO, CIACCONA, LUCILLA], QIUYUAN_MDPS],
-  [[MORNYE, SHOREKEEPER, VERINA, BAIZHI, CIACCONA, SUISUI], [REBECCA, LYNAE_RUPTURE], QIUYUAN_MDPS],
+  [[MORNYE, CIACCONA].orSupport(), [REBECCA, LYNAE_RUPTURE], QIUYUAN_MDPS],
   [[LILY], [REBECCA, LYNAE_RUPTURE], QIUYUAN_MDPS],
-  [[SHOREKEEPER, VERINA, BAIZHI], [PHRO_9s], QIUYUAN_MDPS],
+  [[SHOREKEEPER].orSupport(), [PHRO_9s], QIUYUAN_MDPS],
   [[LILY], [PHRO_9s], QIUYUAN_MDPS],
   // galbrena: fusion echo focused
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, SUISUI, LUPA], [QIUYUAN, LUCILLA], GALBRENA_ECHO],
+  [[SHOREKEEPER, LUPA].orSupport(), [QIUYUAN, LUCILLA], GALBRENA_ECHO],
   [[LILY], [QIUYUAN, LUCILLA], GALBRENA_ECHO],
   [[QIUYUAN], [LUCILLA], GALBRENA],
   [[PHRO_9s], [QIUYUAN], GALBRENA],
   // galbrena: fusion echo heavy mix
   [[LILY, LUPA, SHOREKEEPER], [PHRO_9s], GALBRENA],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, SUISUI, LUPA], [MORTEFI, IUNO], GALBRENA],
+  [[SHOREKEEPER, LUPA].orSupport(), [MORTEFI, IUNO], GALBRENA],
   [[LILY], [MORTEFI, IUNO], GALBRENA],
   [[LUPA], [BRANT], GALBRENA],
-  [[MORNYE, SHOREKEEPER, VERINA, BAIZHI, SUISUI, DENIA_BURST], [LUPA], GALBRENA],
+  [[MORNYE, DENIA_BURST].orSupport(), [LUPA], GALBRENA],
   [[LILY], [LUPA], GALBRENA],
-  [[MORNYE, SHOREKEEPER, VERINA, BAIZHI, SUISUI, DENIA_BURST], [REBECCA], GALBRENA],
+  [[MORNYE, DENIA_BURST].orSupport(), [REBECCA], GALBRENA],
   [[LILY], [REBECCA], GALBRENA],
   [[MORNYE], [LYNAE_RUPTURE], GALBRENA],
   // iuno mdps: aero + echo
   [[CIACCONA], [JIANXIN], IUNO_MDPS],
-  [[SHOREKEEPER, CIACCONA, VERINA, BAIZHI, MORNYE, SUISUI], [CIACCONA, JIANXIN], IUNO_MDPS],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [CIACCONA, JIANXIN], IUNO_MDPS],
   [[LILY], [CIACCONA, JIANXIN], IUNO_MDPS],
-  [[MORNYE, SHOREKEEPER, CIACCONA, VERINA, BAIZHI, SUISUI], [LYNAE_RUPTURE], IUNO_MDPS],
+  [[MORNYE, CIACCONA].orSupport(), [LYNAE_RUPTURE], IUNO_MDPS],
   [[LILY], [LYNAE_RUPTURE], IUNO_MDPS],
   // augusta: electro heavy shielder
-  [[SHOREKEEPER, VERINA, BAIZHI, LILY, MORNYE, SUISUI], [IUNO, MORTEFI, YINLIN], AUGUSTA],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, SUISUI], [REBECCA], AUGUSTA],
+  [[SHOREKEEPER].orSupport(), [IUNO, MORTEFI, YINLIN], AUGUSTA],
+  [[MORNYE].orSupport(), [REBECCA], AUGUSTA],
   [[MORNYE], [LYNAE_RUPTURE], AUGUSTA],
   // phrolova: havoc, echo, skill
   // each team on the loadout that beats the other two at both S0 and S2: 3 Forte Basics (PHRO_9s),
@@ -40634,101 +42082,99 @@ var TEAMS = [
   [PHRO_11s, [LYNAE_RUPTURE], [LUCILLA, QIUYUAN, CANTARELLA]],
   [PHRO_12s, [QIUYUAN, ROCCIA], [CANTARELLA]],
   [PHRO_11s, [ROCCIA], [QIUYUAN]],
-  [PHRO_12s, [SHOREKEEPER, BULING, MORNYE, SUISUI, VERINA, BAIZHI], [QIUYUAN, CANTARELLA, ROCCIA]],
+  [PHRO_12s, [SHOREKEEPER].orSupport(), [QIUYUAN, CANTARELLA, ROCCIA]],
   [PHRO_12s, [LILY], [QIUYUAN, CANTARELLA, ROCCIA]],
-  [PHRO_12s, [SHOREKEEPER, BULING, SUISUI], [DANJIN]],
+  [PHRO_12s, [SHOREKEEPER].orSupport(), [DANJIN]],
   [PHRO_12s, [LILY], [DANJIN]],
-  [PHRO_12s, [SHOREKEEPER, MORNYE, VERINA, BAIZHI], [LUCILLA]],
+  [PHRO_12s, [SHOREKEEPER].orSupport(), [LUCILLA]],
   [PHRO_12s, [LILY], [LUCILLA]],
-  [PHRO_11s, [BULING, SUISUI], [LUCILLA]],
-  [PHRO_11s, [LILY], [LUCILLA]],
-  [PHRO_11s, [MORNYE, VERINA, BAIZHI], [DANJIN]],
-  [PHRO_11s, [LILY], [DANJIN]],
-  [PHRO_12s, [QIUYUAN, ROCCIA], [SHOREKEEPER, SUISUI, MORNYE, VERINA, BAIZHI]],
+  [PHRO_12s, [QIUYUAN, ROCCIA], [SHOREKEEPER].orSupport()],
   [PHRO_12s, [QIUYUAN, ROCCIA], [LILY]],
-  [PHRO_12s, [DANJIN], [MORNYE]],
-  [PHRO_11s, [DANJIN], [SHOREKEEPER, VERINA, BAIZHI]],
+  [PHRO_11s, [DANJIN], [SHOREKEEPER].orSupport()],
   [PHRO_11s, [DANJIN], [LILY]],
-  [PHRO_9s, [DANJIN], [SUISUI]],
-  [PHRO_12s, [MORNYE], [LYNAE_RUPTURE]],
+  [PHRO_11s, [MORNYE, LYNAE_RUPTURE], [ANNA_RUPTURE, LYNAE_RUPTURE]],
+  [PHRO_11s, [LUCIELLE], [ANNA_CONCORD]],
   // cartethyia: aero HP-scaling basic attack on Aero Erosion — Aero Rover and Chisa both raise the
   // status's own cap, which is what her Erosion ticks and her Blade's amplification both read
   [[CHISA, ROVER_AERO, CIACCONA], [SANHUA, ROVER_AERO], CARTETHYIA],
-  [[SUISUI, CHISA, LILY, CIACCONA, SHOREKEEPER, MORNYE], [SANHUA, ROVER_AERO, CHISA], CARTETHYIA],
-  [[SUISUI, MORNYE, LILY, SHOREKEEPER], [CIACCONA], CARTETHYIA],
+  [[SUISUI, CHISA, CIACCONA].orSupport(), [SANHUA, ROVER_AERO, CHISA], CARTETHYIA],
+  [[SUISUI].orSupport(), [CIACCONA], CARTETHYIA],
   // zani: spectro frazzle heavy
   // Baizhi shares too little Energy for Zani (beside Spectro Rover) or Phoebe to fill their bar
-  [[SHOREKEEPER, CHISA, LILY, SUISUI, VERINA, MORNYE], [ROVER_SPECTRO, PHOEBE_CONFESSION], ZANI],
+  [[SHOREKEEPER, CHISA].orSupport(), [ROVER_SPECTRO, PHOEBE_CONFESSION], ZANI],
   [[ROVER_SPECTRO, CIACCONA_YELLOW, PHOEBE_CONFESSION], [LYNAE_RUPTURE, MORTEFI, REBECCA], ZANI],
   [[CIACCONA_YELLOW, ROVER_SPECTRO], [ROVER_SPECTRO, PHOEBE_CONFESSION], ZANI],
-  // phoebe - spectro frazzle heavy
-  [[SHOREKEEPER, CHISA, LILY, SUISUI, VERINA, BAIZHI, MORNYE], [ROVER_SPECTRO, CIACCONA_YELLOW], PHOEBE_ABSOLUTION],
-  [[ROVER_SPECTRO, CIACCONA_YELLOW], [LYNAE_RUPTURE, MORTEFI, REBECCA], PHOEBE_ABSOLUTION],
-  [[CIACCONA_YELLOW], [ROVER_SPECTRO], PHOEBE_ABSOLUTION],
-  // brant: fusion basic
-  [[SHOREKEEPER, DENIA_BURST, LILY, MORNYE, VERINA, BAIZHI, SUISUI], [SANHUA, DENIA_BURST], BRANT_MDPS],
-  [[MORNYE, SHOREKEEPER, LILY, DENIA_BURST, VERINA, BAIZHI, SUISUI], [LUPA], BRANT_MDPS],
-  [[LUPA], BRANT, CHANGLI],
-  //[[LUPA], BRANT, ENCORE],
   // cantarella: havoc basic, echo
   [[SHOREKEEPER], [SANHUA, ROCCIA], CANTARELLA_MDPS],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, SUISUI], [SANHUA, ROCCIA], CANTARELLA_MDPS],
+  [[SHOREKEEPER].orSupport(), [SANHUA, ROCCIA], CANTARELLA_MDPS],
   [[LILY], [SANHUA, ROCCIA], CANTARELLA_MDPS],
   [[MORNYE], [REBECCA], CANTARELLA_MDPS],
   [[MORNYE], [LYNAE_RUPTURE], CANTARELLA_MDPS],
+  [[LUCIELLE].orSupport(), [ANNA_CONCORD], CANTARELLA_MDPS],
+  // brant: fusion basic
+  [[SHOREKEEPER].orSupport(), [DENIA_BURST], BRANT_MDPS],
+  [[SHOREKEEPER, DENIA_BURST].orSupport(), [SANHUA], BRANT_MDPS],
+  [[MORNYE, SANHUA, DENIA_BURST].orSupport(), [LUPA], BRANT_MDPS],
+  [[LUPA], [ANNA_CONCORD], BRANT_MDPS_REVERSE],
+  // phoebe - spectro frazzle heavy
+  [[SHOREKEEPER, CHISA].orSupport(), [ROVER_SPECTRO, CIACCONA_YELLOW], PHOEBE_ABSOLUTION],
+  [[ROVER_SPECTRO, CIACCONA_YELLOW], [LYNAE_RUPTURE, MORTEFI, REBECCA], PHOEBE_ABSOLUTION],
+  [[CIACCONA_YELLOW], [ROVER_SPECTRO], PHOEBE_ABSOLUTION],
+  // roccia: havoc heavy
+  [[SHOREKEEPER].orSupport(), [MORTEFI, IUNO], ROCCIA_MDPS],
+  [[MORNYE].orSupport(), [REBECCA], ROCCIA_MDPS],
+  [[MORNYE], [LYNAE_RUPTURE], ROCCIA_MDPS],
   // carlotta: glacio skill
   // Baizhi shares too little Energy for Carlotta to fill her bar beside Brant (4 ER rolls wanted)
-  [[SHOREKEEPER, BULING, LILY, VERINA, MORNYE, SUISUI], [BRANT], CARLOTTA],
-  [[SHOREKEEPER, BULING, LILY, VERINA, BAIZHI, MORNYE, SUISUI], [ZHEZHI, LUCILLA_CHAFE, YANGYANG], CARLOTTA],
-  [[MORNYE, SHOREKEEPER, BULING, LILY, VERINA, BAIZHI, SUISUI], [LYNAE_RUPTURE, REBECCA], CARLOTTA],
-  // roccia: havoc heavy
-  [[SHOREKEEPER, VERINA, BAIZHI, LILY, MORNYE, SUISUI], [MORTEFI, IUNO], ROCCIA_MDPS],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, SUISUI], [REBECCA], ROCCIA_MDPS],
-  [[MORNYE], [LYNAE_RUPTURE], ROCCIA_MDPS],
+  [[SHOREKEEPER].orSupport(), [BRANT], CARLOTTA],
+  [[SHOREKEEPER].orSupport(), [ZHEZHI, LUCILLA_CHAFE, YANGYANG], CARLOTTA],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], CARLOTTA],
   // camellya: havoc basic
-  [[VERINA, BAIZHI], [SANHUA], CAMELLYA_123_ALWAYS_OUTRO],
-  [[SHOREKEEPER], [SANHUA], CAMELLYA_123_ALWAYS_OUTRO],
-  [[VERINA, BAIZHI], [ROCCIA], CAMELLYA_123_ALWAYS_OUTRO],
-  [[SHOREKEEPER], [ROCCIA], CAMELLYA_123_ALWAYS_OUTRO],
+  [[SHOREKEEPER].orSupport(), [SANHUA, ROCCIA], CAMELLYA_123_ALWAYS_OUTRO],
   [[MORNYE], [LYNAE_RUPTURE], CAMELLYA_123_ALWAYS_OUTRO],
+  [[LUCIELLE], [ANNA_CONCORD], CAMELLYA_123_ALWAYS_OUTRO],
   // xiangli yao: electro liberation
   [[SHOREKEEPER], [YINLIN], XIANGLI_YAO],
   // Baizhi shares too little Energy for Xiangli Yao to fill his bar beside Jianxin
-  [[SHOREKEEPER, VERINA, LILY, MORNYE, SUISUI], [JIANXIN], XIANGLI_YAO],
-  [[SHOREKEEPER, VERINA, BAIZHI, LILY, MORNYE, SUISUI], [YINLIN, YANGYANG], XIANGLI_YAO],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, SUISUI], [LYNAE_RUPTURE, REBECCA], XIANGLI_YAO],
+  [[SHOREKEEPER].orSupport(), [JIANXIN], XIANGLI_YAO],
+  [[SHOREKEEPER].orSupport(), [YINLIN, YANGYANG], XIANGLI_YAO],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], XIANGLI_YAO],
   // jinhsi: spectro skill
-  [[SHOREKEEPER, MORNYE, SUISUI, VERINA, BAIZHI, BULING], [CANTARELLA, YINLIN, SUOMING], JINHSI],
+  [[SHOREKEEPER].orSupport(), [CANTARELLA, YINLIN, SUOMING], JINHSI],
   [[LILY], [CANTARELLA, YINLIN, SUOMING], JINHSI],
-  [[MORNYE, SHOREKEEPER, SUISUI, VERINA, BAIZHI, BULING], [LYNAE_RUPTURE], JINHSI],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE], JINHSI],
   [[LILY], [LYNAE_RUPTURE], JINHSI],
-  [[MORNYE, SHOREKEEPER, SUISUI, VERINA, BAIZHI, BULING], [REBECCA], JINHSI],
+  [[MORNYE].orSupport(), [REBECCA], JINHSI],
   [[LILY], [REBECCA], JINHSI],
-  [[SHOREKEEPER, MORNYE, SUISUI, VERINA, BAIZHI, BULING], [ZHEZHI], JINHSI],
+  [[SHOREKEEPER].orSupport(), [ZHEZHI], JINHSI],
   [[LILY], [ZHEZHI], JINHSI],
   // changli: fusion skill+liberation
   [[DENIA_BURST], [LUPA], CHANGLI],
+  [[LUPA], BRANT, CHANGLI],
   //[[MORNYE, LUPA, SHOREKEEPER, DENIA_BURST, VERINA, SUISUI], [LUPA], CHANGLI],
   //[[MORNYE, LUPA, SHOREKEEPER, DENIA_BURST, VERINA, SUISUI], [LYNAE_RUPTURE], CHANGLI],
   // jiyan: aero heavy
   [[CIACCONA], [IUNO], JIYAN],
-  [[SHOREKEEPER, VERINA, BAIZHI, CIACCONA, MORNYE, SUISUI], [MORTEFI, IUNO, CIACCONA, YANGYANG], JIYAN],
-  [[SHOREKEEPER, VERINA, BAIZHI, CIACCONA, MORNYE, SUISUI], [PHRO_9s], JIYAN],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, CIACCONA, SUISUI], [REBECCA], JIYAN],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [MORTEFI, IUNO, CIACCONA, YANGYANG], JIYAN],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [PHRO_9s], JIYAN],
+  [[MORNYE, CIACCONA].orSupport(), [REBECCA], JIYAN],
   [[MORNYE], [LYNAE_RUPTURE], JIYAN],
   // lingyang: glacio basic+skill
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, BULING, SUISUI, LILY], [SANHUA, ZHEZHI, YANGYANG], LINGYANG],
-  [[MORNYE, VERINA, BAIZHI, LILY, BULING, SUISUI, SHOREKEEPER], [LYNAE_RUPTURE, REBECCA], LINGYANG],
+  [[SHOREKEEPER].orSupport(), [SANHUA, ZHEZHI, YANGYANG], LINGYANG],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], LINGYANG],
+  [[LUCIELLE].orSupport(), [ANNA_CONCORD], LINGYANG],
   // encore: fusion basic
-  [[SHOREKEEPER, VERINA, BAIZHI, DENIA_BURST, LUPA], [LUPA, SANHUA, DENIA_BURST], ENCORE],
-  [[SHOREKEEPER, VERINA, BAIZHI], [YANGYANG], ENCORE],
+  [[SHOREKEEPER].orSupport(), [SANHUA, YANGYANG], ENCORE],
+  [[MORNYE, DENIA_BURST].orSupport(), [LUPA], ENCORE],
+  [[LUCIELLE, LUPA].orSupport(), [ANNA_CONCORD], ENCORE],
   [[LUPA], ENCORE, [BRANT]],
   // havoc rover: havoc, mixed
   // beside Roccia, Cantarella or Yangyang, Havoc Rover's loop leaves Baizhi too little Energy for her own Liberation
-  [[SHOREKEEPER, VERINA, MORNYE, BULING, SUISUI, LILY], [ROCCIA, CANTARELLA, YANGYANG], ROVER_HAVOC],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, BULING, SUISUI, LILY], [DANJIN, SANHUA], ROVER_HAVOC],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, BULING, SUISUI, LILY], [PHRO_9s], ROVER_HAVOC],
-  [[MORNYE, VERINA, BAIZHI, LILY, BULING, SUISUI, SHOREKEEPER], [LYNAE_RUPTURE, REBECCA], ROVER_HAVOC]
+  [[SHOREKEEPER].orSupport(), [ROCCIA, CANTARELLA, YANGYANG], ROVER_HAVOC],
+  [[SHOREKEEPER].orSupport(), [DANJIN, SANHUA], ROVER_HAVOC],
+  [[SHOREKEEPER].orSupport(), [PHRO_9s], ROVER_HAVOC],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], ROVER_HAVOC],
+  [[LUCIELLE].orSupport(), [ANNA_CONCORD], ROVER_HAVOC]
 ];
 var UNPLAYABLE_TEAMS = [];
 var LOADOUT_ID = /* @__PURE__ */ new Map();
@@ -40741,6 +42187,8 @@ var idOf = (l) => {
 };
 var EXPANDED = TEAMS.flatMap((slots, from) => {
   const mdps = slots.map((s) => !Array.isArray(s));
+  const shown = slots.map((s) => (Array.isArray(s) ? SHOWN.get(s) : null) ?? null);
+  const visible = (l, slot) => !INTERCHANGEABLE.has(l) || !shown[slot] || shown[slot].has(l);
   const [a, b, c] = slots.map((s) => Array.isArray(s) ? [...new Set(s)] : [s]);
   if (!mdps.some(Boolean)) {
     const names = [a, b, c].map((s) => s.map((l) => l.resonator.name).join("/")).join(", ");
@@ -40750,7 +42198,7 @@ var EXPANDED = TEAMS.flatMap((slots, from) => {
     loadouts: [x, y, z],
     mdps,
     from,
-    lead: [[x, i], [y, j], [z, k]].find(([l]) => INTERCHANGEABLE.has(l))?.[1] ?? -1
+    shown: visible(x, 0) && visible(y, 1) && visible(z, 2)
   })))).filter((team) => new Set(team.loadouts.map((l) => l.resonator)).size === team.loadouts.length).filter((team) => {
     const names = team.loadouts.map((l) => l.resonator.name);
     const [x, y, z] = team.loadouts.map((l) => l.rotations);
@@ -40764,41 +42212,41 @@ var EXPANDED = TEAMS.flatMap((slots, from) => {
     return why === null;
   });
 });
-var skeleton = ({ loadouts, mdps }) => loadouts.map((l, i) => INTERCHANGEABLE.has(l) ? "*" : `${idOf(l)}${mdps[i] ? "m" : ""}`).join(".");
-var FOLDED = /* @__PURE__ */ new Map();
+var keyOf = (team) => `${team.loadouts.map(idOf).join(".")}|${team.mdps.map(Number).join("")}`;
 var ALL_TEAMS = [...EXPANDED.reduce((by, team) => {
-  const key = `${team.loadouts.map(idOf).join(".")}|${team.mdps.map(Number).join("")}`;
+  const key = keyOf(team);
   const seen = by.get(key);
   if (!seen) {
     by.set(key, team);
     return by;
   }
-  seen.lead = Math.min(seen.lead, team.lead);
-  if (seen.from !== team.from)
-    FOLDED.set(`${team.from}|${skeleton(team)}`, `${seen.from}|${skeleton(team)}`);
+  seen.shown ||= team.shown;
   return by;
 }, /* @__PURE__ */ new Map()).values()];
+{
+  const label2 = (l) => `${l.resonator.name}${l.mode ? ` (${l.mode.name.replace(/^Resonance Mode - /, "")})` : ""} #${l.id}`;
+  const alike = /* @__PURE__ */ new Map();
+  for (const team of ALL_TEAMS) {
+    for (let s = 0; s < team.loadouts.length; s++) {
+      const key = `${s}|${team.loadouts.map((l, j) => j === s ? l.resonator.name : `${idOf(l)}${team.mdps[j] ? "m" : ""}`).join(".")}`;
+      const list = alike.get(key);
+      if (list)
+        list.push(team);
+      else
+        alike.set(key, [team]);
+    }
+  }
+  const pairs = [...alike].filter(([key, list]) => new Set(list.map((t) => t.loadouts[Number(key.split("|")[0])])).size > 1).map(([, list]) => list.map((t) => `${t.loadouts.map(label2).join(" / ")} (TEAMS[${t.from}])`).join("  vs  "));
+  if (pairs.length) {
+    console.warn(`teams.ts lists ${pairs.length} team(s) twice with one resonator on two loadouts:
+  ${pairs.join("\n  ")}`);
+  }
+}
 if (UNPLAYABLE_TEAMS.length) {
   throw new Error(`teams.ts lists ${UNPLAYABLE_TEAMS.length} team(s) the scheduler can't play:
 ` + UNPLAYABLE_TEAMS.map((t) => `  ${t.names.join(" / ")} \u2014 ${t.why}`).join("\n"));
 }
-var SUPPORT_GROUP = ALL_TEAMS.map((team) => {
-  let key = `${team.from}|${skeleton(team)}`;
-  while (FOLDED.has(key))
-    key = FOLDED.get(key);
-  return key;
-});
-var PRIMARY_TEAM = ALL_TEAMS.map(() => false);
-{
-  const best = /* @__PURE__ */ new Map();
-  ALL_TEAMS.forEach((team, i) => {
-    const held = best.get(SUPPORT_GROUP[i]);
-    if (!held || team.lead < held.lead)
-      best.set(SUPPORT_GROUP[i], { lead: team.lead, index: i });
-  });
-  for (const { index } of best.values())
-    PRIMARY_TEAM[index] = true;
-}
+var PRIMARY_TEAM = ALL_TEAMS.map((team) => team.shown);
 var teamKey = (index) => `t${index}`;
 var teamAt = (key) => /^t\d+$/.test(key) ? ALL_TEAMS[Number(key.slice(1))] : void 0;
 
@@ -41218,7 +42666,11 @@ function optimizeTeam(teamKey2, members, filters) {
       throw new Error(`${members[i].name} on ${teamKey2} (${built}) cannot reach their ${l.minCritRate}% Crit Rate: no weapon, echo and main stat on their list shows that much on the character screen`);
     }
     const asked = l.minEr ? ` (their kit asks for ${l.minEr}% at least)` : "";
-    throw new Error(`${members[i].name} on ${teamKey2} (${built}) cannot fill their Energy bar${asked}: ${rolls} ER rolls wanted, ${l.substat.tiers[l.substat.tiers.length - 1].rolls} is all a spread carries, and no ER 3-cost main stat is on their list`);
+    const why = `${members[i].name} on ${teamKey2} (${built}) cannot fill their Energy bar${asked}: ${rolls} ER rolls wanted, ${l.substat.tiers[l.substat.tiers.length - 1].rolls} is all a spread carries, and no ER 3-cost main stat is on their list`;
+    if (teamAt(teamKey2)?.shown === false) {
+      return null;
+    }
+    throw new Error(why);
   }
   return picks;
 }

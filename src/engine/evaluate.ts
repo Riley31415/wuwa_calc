@@ -2331,8 +2331,9 @@ const DAMAGE_READS: boolean[][] = (() => {
     for (const i of [...never, ...skip]) row[i] = false;
     return row;
   };
+  // Atk, Hp, Def, Dot, Tune, Fixed, Concord (Tune's reads; the RES/DEF it skips still move nothing else)
   return [reads(...hp, ...def), reads(...atk, ...def), reads(...atk, ...hp), reads(...atk, ...hp, ...def), reads(...atk, ...hp, ...def),
-    Array.from(ZERO_STATS, () => false)];
+    Array.from(ZERO_STATS, () => false), reads(...atk, ...hp, ...def)];
 })();
 
 const patchAt: number[] = [], patchWas: number[] = [];

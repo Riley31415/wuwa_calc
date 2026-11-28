@@ -42,7 +42,7 @@ import {
   weaponIconByName,
   weaponOwner,
   weaponTag
-} from "./chunk-DU4TDG6K.js";
+} from "./chunk-NKDMC6H5.js";
 import {
   AXES,
   ActionTag,
@@ -86,7 +86,7 @@ import {
   substatRollBuffs,
   tierRoll,
   weaponBase
-} from "./chunk-RLABIZFI.js";
+} from "./chunk-TCYAAHAZ.js";
 
 // dist/src/page/substatvalue.js
 var SUBSTAT_LABEL = {
@@ -349,6 +349,7 @@ var OTHER_SCOPES = [
   32768,
   36864,
   40960,
+  45056,
   49152,
   53248,
   262144,
@@ -460,17 +461,27 @@ function buffStats(run, keep) {
     return [];
   const rootOf = (g) => grantedBy.get(g) ?? g.mainslot ?? g;
   const peak = /* @__PURE__ */ new Map();
+  const hit = /* @__PURE__ */ new Map();
   for (const section of run.rotationLines) {
     for (const line of section) {
       for (const snap of hitsOf(line)) {
+        hit.clear();
         for (const e of snap.entries) {
           if (!e.gear || e.value === 0 || !keep(rootOf(e.gear), e, snap.slot))
             continue;
-          let byStat = peak.get(e.gear);
+          let byStat = hit.get(e.gear);
           if (!byStat)
-            peak.set(e.gear, byStat = /* @__PURE__ */ new Map());
-          if (e.value > (byStat.get(e.stat)?.value ?? 0))
-            byStat.set(e.stat, e);
+            hit.set(e.gear, byStat = /* @__PURE__ */ new Map());
+          const had = byStat.get(e.stat);
+          byStat.set(e.stat, had ? { ...had, value: had.value + e.value } : e);
+        }
+        for (const [gear, stats] of hit) {
+          let byStat = peak.get(gear);
+          if (!byStat)
+            peak.set(gear, byStat = /* @__PURE__ */ new Map());
+          for (const [stat, e] of stats)
+            if (e.value > (byStat.get(stat)?.value ?? 0))
+              byStat.set(stat, e);
         }
       }
     }

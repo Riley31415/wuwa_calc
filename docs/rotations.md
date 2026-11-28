@@ -24,7 +24,7 @@ Rotation markers, Intro chains and press order — read before writing or changi
   arrival plays the chain listing the Intro `intro:` picks, and throws where none does: a rotation
   may give each Intro a chain of its own or list several in one, but never one in two chains of a
   kind. `.firstIntro()` (the first arrival), `.inFirstSlot()` / `.inLastSlot()` (a team position),
-  `.doubleIntro()` (the pre-visit) and `.firstDoubleIntro()` (the first pre-visit) on an Intro open
+  `.previsit()` (the pre-visit) and `.firstPrevisit()` (the first pre-visit) on an Intro open
   the special chains, each Intro of a run marked alike (`Intro.inLastSlot().mashCancel()`); a
   first-arrival or position chain stands in only for the Intros it lists
 

@@ -40,7 +40,7 @@ import {
   teamFromKey,
   weaponBase,
   weaponOptions
-} from "./chunk-RLABIZFI.js";
+} from "./chunk-TCYAAHAZ.js";
 export {
   AXES,
   TEAM_COSTS,

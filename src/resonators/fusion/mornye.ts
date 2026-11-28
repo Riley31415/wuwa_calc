@@ -447,8 +447,8 @@ const WBA123 = new ActionGroup("Basic - Wide Field Observation 123", [WBA1, WBA2
 
 const MO_ROTATION = new Rotation([
   START_LAST, BA1.instaCancel(), Skill.instaSwap(),
-  SWAPIN, BA123, GeopotentialShift, 
 
+  SWAPIN, BA123, GeopotentialShift,
   Intro.mashCancel(), Liberation, 
   WBA123.cancel(), DistributedArray, Inversion,
   REACTOR_HUSK.instaSwap(), SPACETREK_EXPLORER.instaSwap(), Outro,

@@ -255,7 +255,7 @@ const ENCORE_RESONATOR = new Resonator({
 const UBA1234 = new ActionGroup("Basic - Cosmos: Frolicking 1234", [UBA1, UBA2, UBA3, UBA4]);
 
 const EN_ROTATION = new Rotation([
-  Intro, NM_INFERNO_RIDER,
+  Intro,
   Skill1,
   Liberation,
   UBA1234.cancel(),

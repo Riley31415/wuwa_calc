@@ -27,12 +27,12 @@ import { Action, ActionField, ActionGroup, Rotation, SWAPIN, SUCCESSFUL_DODGE } 
 import type { BulletDef } from "../../engine/rotation.js";
 import { HEALS, heal } from "../status.js";
 import { VARIATION } from "../../weapons/standard.js";
-import { REJUV_5PC, FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
+import { REJUV_5PC, FALLACY_MAINSLOT, FALLACY } from "../../echoes/jinzhou.js";
 import { mainstats, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC } from "../../echoes/lahairoi.js";
-import { FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC } from "../../echoes/mengzhou.js";
+import { SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC } from "../../echoes/lahairoi.js";
+import { FORMRENDER, FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC } from "../../echoes/mengzhou.js";
 import { JINGRAN_RESONATOR } from "../fusion/jingran.js";
 import { JINHSI_RESONATOR } from "../spectro/jinhsi.js";
 import { SUOMING_RESONATOR } from "../electro/suoming.js";
@@ -255,7 +255,7 @@ const BZ_ROTATION = new Rotation([
   // opener: Ultimate, Skill and a Heavy off Basic 2s, swapping out as the Heavy's Concerto lands
   SWAPIN, BA12.cancel(), Liberation,
   BA12.cancel(), Skill,
-  BA12.cancel(), HA.instaSwap(), Outro,
+  BA12.cancel(), HA.instaSwap(), FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
 
   // loop
   Intro, BA12.cancel(), Liberation,

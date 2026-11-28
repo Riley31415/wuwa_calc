@@ -450,7 +450,7 @@ const CM_ROTATION_16s = new Rotation([
   FloralRavage.instaSwap(), OutroEphemeral,
 ]);
 const CM_ROTATION_16s_S6 = new Rotation([
-  Intro, CrimsonBlossom.cancel(), NM_CROWNLESS, VW1234, 
+  Intro, CrimsonBlossom.cancel(), NM_CROWNLESS.instaDodge(), VW1234, 
   Liberation, VW1, Ephemeral, VW1234,
   FloralRavage, Perennial.instaSwap(),
 ]);
@@ -458,7 +458,7 @@ const CM_ROTATION_16s_S6 = new Rotation([
 // disabled: the pre-visit casts Heavy and Burgeoning 4 inside Blossom Mode
 /*
 const CM_ROTATION_DOUBLE = new Rotation([
-  Intro.doubleIntro(), CrimsonBlossom.cancel(), NM_CROWNLESS,
+  Intro.previsit(), CrimsonBlossom.cancel(), NM_CROWNLESS,
   HA, BA4, FloralRavage.instaSwap(),
 
   Intro, 
@@ -467,7 +467,7 @@ const CM_ROTATION_DOUBLE = new Rotation([
   OutroEphemeral,
 ]);
 const CM_ROTATION_DOUBLE_FAST_SUP = new Rotation([
-  Intro.doubleIntro(), CrimsonBlossom.cancel(), NM_CROWNLESS,
+  Intro.previsit(), CrimsonBlossom.cancel(), NM_CROWNLESS,
   HA, BA4, FloralRavage.instaSwap(),
 
   Intro, 
@@ -476,7 +476,7 @@ const CM_ROTATION_DOUBLE_FAST_SUP = new Rotation([
   OutroEphemeral,
 ]);
 const CM_ROTATION_DOUBLE_S6 = new Rotation([
-  Intro.doubleIntro(), CrimsonBlossom.cancel(), NM_CROWNLESS,
+  Intro.previsit(), CrimsonBlossom.cancel(), NM_CROWNLESS,
   HA, BA4, FloralRavage.instaSwap(),
   
   Intro, 

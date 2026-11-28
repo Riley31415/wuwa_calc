@@ -571,8 +571,8 @@ function energyNeeds(run: TeamRun): Map<string, EnergyNeed> {
 
 /** A member's name cell: the resonator, then `S?R?` — the name cell's menu offers the level and
  *  rank as filter lines of its own (`openNameMenu`). `inCell`: a Weapon cell on this row carries the rank;
- *  `showMode`: the Resonance Mode follows the name, the table's own main DPS alone. */
-export function memberLabel(m: Member, combo: Combo, inCell: boolean, showMode = m.mainDps): string {
+ *  `showMode`: the Resonance Mode follows the name, for every member who has one. */
+export function memberLabel(m: Member, combo: Combo, inCell: boolean, showMode = true): string {
   return [showMode ? loadoutName(m.loadout) : m.name, `${seqToken(m, combo)}${rankToken(m, combo, inCell)}`]
     .filter(Boolean).join(" ");
 }
@@ -657,6 +657,8 @@ function picksFit(key: string, picks: Pick[]): boolean {
 export function solveFits(key: string, solved: Solved, f?: Filters): boolean {
   const team = teamAt(key.split("|")[0]!);
   if (!team) return false;
+  // a team the solver dropped (an orSupport()-added one short on ER) is saved empty, and stands as solved
+  if (!solved.picks.length && !solved.rows.length) return true;
   const members = team.loadouts.map((l, i) => member(l, team.mdps[i]!));
   f ??= filtersOfKey(key, members);
   if (!picksFit(key, solved.picks) || !solved.rows.every((r) => picksFit(key, r)) || !(solved.hidden ?? []).every((r) => picksFit(key, r))) return false;

@@ -29,8 +29,9 @@ import {
   replaceCut,
   saveChain,
   nextPresses,
+  consume,
 } from "../engine/context.js";
-import { Action } from "../engine/rotation.js";
+import { Action, ActionField } from "../engine/rotation.js";
 import { currentMember } from "../engine/context.js";
 
 /* ---------------------------------------------------------------------------- the enemy */
@@ -105,7 +106,7 @@ function breakReady(behind: Readonly<Action>, dodged = false): boolean {
   // not while the last break's own Rupture/Hack Interfered is still up: a target already
   // interfered with can't be broken again until that window is out. The bar just stays full
   // meanwhile, so the break lands on the first action after the window ends.
-  if (stacksOfEnemy(TUNE_RUPTURE_INTERFERED) > 0 || stacksOfEnemy(TUNE_HACK_INTERFERED) > 0) return false;
+  if (stacksOfEnemy(TUNE_RUPTURE_INTERFERED) > 0 || stacksOfEnemy(TUNE_HACK_INTERFERED) > 0 || stacksOfEnemy(TUNE_CONCORD_INTERFERED) > 0) return false;
   // ...and never behind an Intro or a Liberation: the bar waits for the press after it
   if (isCast(behind, Cast.Intro) || isCast(behind, Cast.Liberation)) return false;
   // ...nor behind a wait (`waitFor()`'s rows, every one named "Wait ..."): it is no press at all
@@ -295,18 +296,30 @@ const tuneStrainPayout = (): void => {
   addStat(Stat.TotalDmg, 0.12 * getStat(Stat.TBB) * stacks);
 };
 export const TUNE_HACK_INTERFERED = interferedWindow({ name: "Tune Hack - Interfered" });
+/** Tune Concord - Interfered: a break leaves 5 stacks, 5 its baseline cap, each response spending one.
+ *  Its length is PREDICTED: no source gives one, so it runs Rupture's 8s window. */
+export const TUNE_CONCORD_INTERFERED = interferedWindow({ name: "Tune Concord - Interfered", maxStacks: 5 });
+/** Report-only: each responder's Concord responses read as one group under the break that laid
+ *  the stacks. Each kit makes its own with `concordResponseField()`; every Concord break opens them all. */
+const TUNE_CONCORD_WINDOWS: Debuff[] = [];
+export function concordResponseField(name: string): ActionField {
+  const field = new ActionField(name);
+  TUNE_CONCORD_WINDOWS.push(new Debuff({ field }));
+  return field;
+}
 
 /** What a kit puts on the target to steer the next break — and where every Interfered comes from:
  *  on the break, the Shifting steering it spends itself and applies its own, through the same
  *  `applyEnemy()` a kit uses, so `applied()` sees it like any other inflicted debuff. Enemy-pool
  *  gear runs last in the phase, so a kit adding its own Interfered still sees the Shifting up. */
-function shifting(name: string, interfered: Debuff): Debuff {
+function shifting(name: string, interfered: Debuff, stacks = 1, windows: Debuff[] = []): Debuff {
   const self: Debuff = new Debuff({
     name,
     updateDebuffs: () => {
       if (!runningAction(TUNE_BREAK)) return;
       revokeEnemy(self);
-      applyEnemy(interfered, 1);
+      applyEnemy(interfered, stacks);
+      for (const w of windows) applyEnemy(w, 1);
     },
   });
   return self;
@@ -314,10 +327,11 @@ function shifting(name: string, interfered: Debuff): Debuff {
 export const TUNE_RUPTURE_SHIFTING = shifting("Tune Rupture - Shifting", TUNE_RUPTURE_INTERFERED);
 export const TUNE_STRAIN_SHIFTING = shifting("Tune Strain - Shifting", TUNE_STRAIN_INTERFERED);
 export const TUNE_HACK_SHIFTING = shifting("Tune Hack - Shifting", TUNE_HACK_INTERFERED);
+export const TUNE_CONCORD_SHIFTING = shifting("Tune Concord - Shifting", TUNE_CONCORD_INTERFERED, 5, TUNE_CONCORD_WINDOWS);
 
 /** Only one Shifting on the target at a time: applying one clears the others. Nothing backs these
  *  but the debuff itself — there is no engine-side field for which variant is up. */
-const SHIFTINGS = [TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING, TUNE_HACK_SHIFTING];
+const SHIFTINGS = [TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING, TUNE_HACK_SHIFTING, TUNE_CONCORD_SHIFTING];
 function applyShifting(shifting: Debuff): void {
   for (const other of SHIFTINGS) if (other !== shifting) revokeEnemy(other);
   applyEnemy(shifting, 1);
@@ -325,6 +339,7 @@ function applyShifting(shifting: Debuff): void {
 export const applyRupture = (): void => applyShifting(TUNE_RUPTURE_SHIFTING);
 export const applyStrain = (): void => applyShifting(TUNE_STRAIN_SHIFTING);
 export const applyHack = (): void => applyShifting(TUNE_HACK_SHIFTING);
+export const applyConcord = (): void => applyShifting(TUNE_CONCORD_SHIFTING);
 
 /** A kit's answer to the break resolving as this variant, queued off the Interfered it just left.
  *  Call from the kit's own updateGlobal(), which is what pins the follow-up to the kit's holder.
@@ -337,3 +352,23 @@ export const tuneRuptureResponse = (action: Action): void => {
 export const tuneHackResponse = (action: Action): void => {
   if (runningAction(TUNE_BREAK) && applied(TUNE_HACK_INTERFERED)) queue(action);
 };
+
+/* ------------------------------------------------------------------------------ tune concord */
+
+/** Held by every resonator who can respond to Tune Concord - Interfered: only their damaging hits on
+ *  an Interfered target set responses off, and every responder on the team answers each one. */
+export const TUNE_CONCORD_RESPONDER = new Buff({});
+
+/** One response's own once-a-second limit on the target, made by the kit beside its response. */
+export const concordLockout = (): Debuff => new Debuff({ duration: 60 });
+
+/** A Concord responder's answer, called from its kit's own hitGlobal: a responder's damaging hit on an
+ *  Interfered target queues `response` and spends a stack. Neither the break laying the stacks nor a
+ *  Tune Concord hit (every response is one) sets a response off. */
+export function tuneConcordResponse(response: Action, lockout: Debuff): void {
+  if (!stacksOfEnemy(TUNE_CONCORD_INTERFERED) || stacksOfEnemy(lockout) || currentHit().mv <= 0) return;
+  if (!currentTeam().slot.isHeld(TUNE_CONCORD_RESPONDER) || isType(Type.Concord) || runningAction(TUNE_BREAK)) return;
+  applyEnemy(lockout, 1);
+  consume(TUNE_CONCORD_INTERFERED, 1);
+  queue(response);
+}

@@ -389,10 +389,29 @@ const BR_ROTATION = new Rotation([
 ]);
 
 const BR_ROTATION_MDPS = new Rotation([
-  Intro.doubleIntro(), MA2C, MA3.hitCancel(), DRAGON_OF_DIRGE.instaDodge(), NM_INFERNO_RIDER.instaDodge(), MA3, MA4, SWAP,
+  Intro.previsit(), MA2C, MA3.hitCancel(), DRAGON_OF_DIRGE.instaDodge(), NM_INFERNO_RIDER.instaDodge(), MA3, MA4, SWAP,
+
   Intro, MA2.instaCancel(), FSkill.cancel(), Liberation, 
   MA1, MA2C, MA3, MA4.hitCancel(), 
   FSkill.swapCancel(), Outro,
+]);
+
+
+/** The double Intro the other way round: his damage visit is the pre-visit, left on its Outro (the
+ *  slot ahead then plays its whole visit), and his main visit builds 75 Bravo and swaps out, so the
+ *  next pre-visit's Intro tops it to 100 for Returned from Ashes at once and the Liberation's Aflame
+ *  builds the second. The opening pre-visit, with nothing banked, opens on the Liberation instead. */
+const BR_ROTATION_MDPS_REVERSE = new Rotation([
+  // single anchor
+  Intro.firstPrevisit(), Liberation, MA2C, MA3, FSkill, Outro,
+
+  // double anchor
+  Intro.previsit(), MA2.instaCancel(), FSkill.cancel(), Liberation,
+  MA1, MA2C, MA3, MA4.hitCancel(),
+  FSkill.swapCancel(), Outro,
+
+  // build 75 forte
+  Intro, MA2C, MA3.hitCancel(), DRAGON_OF_DIRGE.instaDodge(), NM_INFERNO_RIDER.instaDodge(), MA3, MA4, SWAP,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */
@@ -415,6 +434,7 @@ export const BRANT = new Loadout({
   }),
     rotation: BR_ROTATION,
 });
+/* ----------------------------------------------------------------------------------- loadout */
 
 
 /* ----------------------------------------------------------------------------------- loadout */
@@ -436,4 +456,22 @@ export const BRANT_MDPS = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk, Substat.Liberation),
   }),
     rotation: BR_ROTATION_MDPS,
+});
+
+/** BRANT_MDPS on the reversed double Intro (BR_ROTATION_MDPS_REVERSE). */
+export const BRANT_MDPS_REVERSE = new Loadout({
+  id: 12063,
+  resonator: BRANT_RESONATOR,
+  sequences: [BR_S1, BR_S2, BR_S3, BR_S4, BR_S5, BR_S6],
+  weapons: [UNFLICKERING_VALOR, EMERALD_OF_GENESIS, NEW_STD_SWORD, BLOODPACTS_PLEDGE[4]!, LUMINGLOSS, FEATHER_EDGE], // the craftable at its real R5
+  echoes: new Echoes({
+    sets: [
+    new EchoLoadout(DRAGON_OF_DIRGE_MAINSLOT, TIDEBREAKING_5PC),
+    new EchoLoadout(NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC),
+  ],
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.Fusion3, Mainstat.ATK1),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk, Substat.Liberation),
+  }),
+    rotation: BR_ROTATION_MDPS_REVERSE,
 });
