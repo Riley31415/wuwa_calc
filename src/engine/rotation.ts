@@ -867,7 +867,11 @@ export class Action extends Gear {
    *  an unwritten press means once the solver plays the whole fight. */
   lastCommit(): Action { return withTiming(this, Timing.LastCommit); }
   /** Meant to hand over at exactly `INPUT_PRECISION` — the engine solves the cut (`Timing.Instant`). */
-  insta(): Action { return withTiming(this, Timing.Instant); }
+  insta(): Action {
+    // a resolver stands for the press it gives, so only a real press's bullets are read
+    if (!this.resolveFn && !this.bullets.length) throw new Error(`${this.name}: .insta() on a press with no bullets — it has no commit to cut inside; leave it at last commit`);
+    return withTiming(this, Timing.Instant);
+  }
   /** Meant to hand over at its first bullet's hit + `INPUT_PRECISION` (`Timing.FirstHit`). */
   firstHit(): Action { return withTiming(this, Timing.FirstHit); }
   /** Meant to hand over at animation frame `frame` exactly (`Timing.Timed`). */

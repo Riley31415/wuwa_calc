@@ -4578,6 +4578,8 @@ var Action = class _Action extends Gear {
   }
   /** Meant to hand over at exactly `INPUT_PRECISION` — the engine solves the cut (`Timing.Instant`). */
   insta() {
+    if (!this.resolveFn && !this.bullets.length)
+      throw new Error(`${this.name}: .insta() on a press with no bullets \u2014 it has no commit to cut inside; leave it at last commit`);
     return withTiming(this, Timing.Instant);
   }
   /** Meant to hand over at its first bullet's hit + `INPUT_PRECISION` (`Timing.FirstHit`). */
@@ -39792,10 +39794,11 @@ var XUANLING = new Loadout({
 // dist/src/resonators/spectro/lily.js
 var PHANTASM_MODE = new Buff({ name: "Lily: Woven Phantasm" });
 var ETERNAL_READY = new Buff({ name: "Lily: Eternal Bloom Ready" });
+var SLUMBERLAND_STATE = new Buff({ name: "Lily: Slumberland", duration: 60 * 50 });
 function lilyAction(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA150 = lilyAction("Basic - Mend and Cleanse 1", { input: 0, castPosition: 0, animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
+var BA150 = lilyAction("Basic - Mend and Cleanse 1", { input: 0, castPosition: 0, lacks: SLUMBERLAND_STATE, animFrames: 24, castPriority: 2, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 16, mv: 6362, energy: 100, concerto: 260, offtune: 3200, forte1: 49 }
 ] });
 var BA248 = lilyAction("Basic - Mend and Cleanse 2", {
@@ -39809,7 +39812,7 @@ var BA248 = lilyAction("Basic - Mend and Cleanse 2", {
   type: 4096,
   bullets: [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 2915, energy: 46, concerto: 120, offtune: 1466, forte1: 22 }))
 });
-var MA53 = lilyAction("Mid-air - Plunging Attack", { input: 0, castPosition: 1, endPosition: 0, animFrames: 56, animPriority: { 0: 6, 36: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
+var MA53 = lilyAction("Mid-air - Plunging Attack", { input: 0, castPosition: 1, lacks: SLUMBERLAND_STATE, endPosition: 0, animFrames: 56, animPriority: { 0: 6, 36: 2 }, castPriority: 6, node: 0, cast: 1, type: 4096, bullets: [
   { hitFrame: 43, commitFrame: 37, mv: 11452, energy: 180, concerto: 468, offtune: 5760, forte1: 81 }
 ] });
 var DC41 = lilyAction("Dodge Counter - Mend and Cleanse", { input: 0, after: [SUCCESSFUL_DODGE], animFrames: 60, animPriority: { 0: 7, 60: 2 }, castPriority: 7, node: 0, cast: 0, type: 4096, bullets: [
@@ -39920,6 +39923,7 @@ var FINALE = {
 var FINALE_HIT = { mv: 3579, energy: 2e3, concerto: 1e3, offtune: 4e3, updateDebuffs: () => applyCurrent(SILLAGE, 1) };
 var Liberation38 = lilyAction("Liberation - Into the Dream Cradle", {
   input: 4,
+  lacks: SLUMBERLAND_STATE,
   animFrames: 3302,
   noSwapFrames: 302,
   animPriority: { 0: 10, 302: 2 },
@@ -39934,10 +39938,25 @@ var Liberation38 = lilyAction("Liberation - Into the Dream Cradle", {
   updateBuffs: () => {
     applyTeam(CRADLE_LULLABY, 1);
     applyCurrent(ETERNAL_READY, 1);
+    applyCurrent(SLUMBERLAND_STATE, 1);
   },
   bullets: Array.from({ length: 17 }, (_, k) => event2(290 + 180 * k, { updateDebuffs: () => applyCurrent(HEALS, 1) }))
 });
 var SLUMBERLAND = /* @__PURE__ */ new Set([Liberation38]);
+var WAKE_UP = {
+  input: 4,
+  inputPriority: 1,
+  animFrames: 30,
+  animPriority: { 0: 4 },
+  castPriority: 10,
+  cast: 11,
+  bullets: [event2(0, { updateDebuffs: () => {
+    revokeCurrent(SLUMBERLAND_STATE);
+    cancelHits(SLUMBERLAND);
+  } })]
+};
+var WakeUpPhantasm = lilyAction("Liberation - Wake Up", { ...WAKE_UP, holds: [SLUMBERLAND_STATE, PHANTASM_MODE] });
+var WakeUpFairytale = lilyAction("Liberation - Wake Up", { ...WAKE_UP, holds: SLUMBERLAND_STATE, lacks: PHANTASM_MODE });
 var INTRO2 = { endPosition: 0, castPriority: 11, node: 4, cast: 5, type: 20480, castConcerto: 1e3 };
 var IntroBase = lilyAction("Intro - First Bloom", {
   input: 11,
@@ -39961,6 +39980,7 @@ var ETERNAL = {
   updateBuffs: () => {
     revokeCurrent(ETERNAL_READY);
     applyCurrent(DEEP_DREAM, 1);
+    revokeCurrent(SLUMBERLAND_STATE);
     cancelHits(SLUMBERLAND);
   }
 };
@@ -40168,7 +40188,7 @@ var LILY_RESONATOR = new Resonator({
   element: 320,
   weapon: 2,
   color: "#d9b8e8",
-  actions: [BA150, BA150.swapIn(), BA248, BA350, BA434, MA53, MA53.swapIn(), DC41, SkillPhantasm, SkillFairytale, WovenFairytaleBase, WovenFairytaleS3, WovenPhantasmBase, WovenPhantasmS3, FairytalesFinale, PhantasmsEnd, Liberation38, IntroBase, Outro49, IntroEternalPhantasm, IntroEternalFairytale],
+  actions: [BA150, BA150.swapIn(), BA248, BA350, BA434, MA53, MA53.swapIn(), DC41, SkillPhantasm, SkillFairytale, WovenFairytaleBase, WovenFairytaleS3, WovenPhantasmBase, WovenPhantasmS3, FairytalesFinale, PhantasmsEnd, Liberation38, IntroBase, Outro49, IntroEternalPhantasm, IntroEternalFairytale, WakeUpPhantasm, WakeUpPhantasm.swapIn(), WakeUpFairytale, WakeUpFairytale.swapIn()],
   maxEnergy: 17500,
   maxForte1: 300,
   // Dreambell Chime, built by the Woven channel and spent whole by its Finale
@@ -40226,6 +40246,31 @@ var SL_ROTATION = new Rotation([
   BA350,
   BA434,
   SkillPhantasm,
+  WovenPhantasm.firstHit(),
+  PhantasmsEnd,
+  FALLACY,
+  FORMRENDER,
+  SPACETREK_EXPLORER,
+  Liberation38.insta(),
+  Outro49,
+  // swapped back in during Slumberland (no Outro handed her the field): Wake Up, then the opener's string, untested
+  SWAPIN,
+  WakeUpPhantasm,
+  BA1211,
+  SkillFairytale,
+  BA150,
+  WovenFairytale.firstHit(),
+  FairytalesFinale,
+  FALLACY,
+  FORMRENDER,
+  SPACETREK_EXPLORER,
+  Liberation38.insta(),
+  Outro49,
+  SWAPIN,
+  WakeUpFairytale,
+  BA1211,
+  SkillPhantasm,
+  BA150,
   WovenPhantasm.firstHit(),
   PhantasmsEnd,
   FALLACY,
@@ -42380,7 +42425,20 @@ var BA12315 = new ActionGroup("Basic - Origin Calculus 123", [BA155, BA253, BA35
 var BA2312 = new ActionGroup("Basic - Origin Calculus 23", [BA253, BA355]);
 var BA1212 = new ActionGroup("Basic - Origin Calculus 12", [BA155, BA253]);
 var SK_LOOP = new Rotation([
-  // the fastest opener leaving 1 forte (313 game frames to the Outro): Basic 3's overcap carries 2 past the first Illation
+  // the fastest opener leaving 1 forte with the Liberation inside 3s (PRELOAD=1 LIB_BY=179: 5.60s, Liberation at 1.43s)
+  SWAPIN_OPENER,
+  BA12315,
+  Liberation43,
+  BA12315,
+  FHA17,
+  Skill46.dash(),
+  BA12315,
+  FHA17,
+  FALLACY,
+  SPACETREK_EXPLORER,
+  FORMRENDER,
+  Outro54,
+  // swapped in mid-fight (no Outro handed her the field): the fastest opener leaving 1 forte with no Liberation deadline
   SWAPIN,
   BA12315,
   Skill46,
@@ -43861,7 +43919,7 @@ var TEAMS = [
   [PHRO_12s, [QIUYUAN, ROCCIA], [LILY]],
   [PHRO_11s, [DANJIN], [SHOREKEEPER].orSupport()],
   [PHRO_11s, [DANJIN], [LILY]],
-  [PHRO_11s, [MORNYE, LYNAE_RUPTURE], [ANNA_RUPTURE, LYNAE_RUPTURE]],
+  [PHRO_11s, [MORNYE, ANNA_RUPTURE], [LYNAE_RUPTURE]],
   [PHRO_11s, [LUCIELLE], [ANNA_CONCORD]],
   // cartethyia: aero HP-scaling basic attack on Aero Erosion — Aero Rover and Chisa both raise the
   // status's own cap, which is what her Erosion ticks and her Blade's amplification both read

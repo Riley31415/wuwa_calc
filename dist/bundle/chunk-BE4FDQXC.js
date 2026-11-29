@@ -76,7 +76,7 @@ import {
   teamAt,
   teamKey,
   weaponBase
-} from "./chunk-3ZNKLAHO.js";
+} from "./chunk-XCSCO7JQ.js";
 
 // dist/src/page/display.js
 var shown = (s, i) => s.shownAfter?.[i] ?? [s.energy, s.concerto, s.offtune, ...s.forte][i];

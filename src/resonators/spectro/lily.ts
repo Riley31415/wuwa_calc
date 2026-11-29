@@ -81,6 +81,8 @@ import { SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC } 
 const PHANTASM_MODE = new Buff({ name: "Lily: Woven Phantasm" });
 /** Set by the Liberation, spent by the Intro it turns into Eternal Bloom. */
 const ETERNAL_READY = new Buff({ name: "Lily: Eternal Bloom Ready" });
+/** Slumberland, 50s off the Liberation: she stays on the field through swaps, ended by Wake Up or Eternal Bloom. */
+const SLUMBERLAND_STATE = new Buff({ name: "Lily: Slumberland", duration: 60 * 50 });
 
 /* ----------------------------------------------------------------------------------- actions */
 
@@ -90,13 +92,13 @@ function lilyAction(id: string, def: object): Action {
 
 // --- Mend and Cleanse. Frames, priorities, per-hit gains and events off wuwalab (2026-11-20, the release
 //     kit); the MVs agree with encore's level-10 rows hit for hit
-const BA1 = lilyAction("Basic - Mend and Cleanse 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = lilyAction("Basic - Mend and Cleanse 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: SLUMBERLAND_STATE, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 6362, energy: 100, concerto: 260, offtune: 3200, forte1: 49 },
   ]});
 const BA2 = lilyAction("Basic - Mend and Cleanse 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets:
     [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 2915, energy: 46, concerto: 120, offtune: 1466, forte1: 22 })),
   });
-const MA = lilyAction("Mid-air - Plunging Attack", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 56, animPriority: { 0: 6, 36: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = lilyAction("Mid-air - Plunging Attack", { input: Input.Basic, castPosition: Position.Midair, lacks: SLUMBERLAND_STATE, endPosition: Position.Grounded, animFrames: 56, animPriority: { 0: 6, 36: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 43, commitFrame: 37, mv: 11452, energy: 180, concerto: 468, offtune: 5760, forte1: 81 },
   ]});
 const DC = lilyAction("Dodge Counter - Mend and Cleanse", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 60, animPriority: { 0: 7, 60: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
@@ -182,15 +184,26 @@ const FINALE_HIT = { mv: 3579, energy: 2000, concerto: 1000, offtune: 4000, upda
 //     where she can do nothing but swap out or end it, so a rotation mash-swaps it into the Outro the moment its
 //     302-frame time stop ends, and the heals play on behind the swap
 const Liberation = lilyAction("Liberation - Into the Dream Cradle", {
-  input: Input.Liberation, animFrames: 3302, noSwapFrames: 302, animPriority: { 0: 10, 302: 2 }, castPriority: 10, timestop: [0, 302], motionStop: [0, 302], cooldown: 60 * 25,
+  input: Input.Liberation, lacks: SLUMBERLAND_STATE, animFrames: 3302, noSwapFrames: 302, animPriority: { 0: 10, 302: 2 }, castPriority: 10, timestop: [0, 302], motionStop: [0, 302], cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, castConcerto: 2000, castEnergy: -17500,
   updateBuffs: () => {
     applyTeam(CRADLE_LULLABY, 1);
     applyCurrent(ETERNAL_READY, 1);
+    applyCurrent(SLUMBERLAND_STATE, 1);
   },
   bullets: Array.from({ length: 17 }, (_, k) => event(290 + 180 * k, { updateDebuffs: () => applyCurrent(HEALS, 1) })),
 });
 const SLUMBERLAND = new Set<Action>([Liberation]);
+// "Press Resonance Liberation again during Slumberland to end it early" (wuwalab's Liberation: Wake up); no
+// Liberation cast. Written twice like Eternal Bloom, so a swap-in picks its chain off her Woven form
+const WAKE_UP = { input: Input.Liberation, inputPriority: 1, animFrames: 30, animPriority: { 0: 4 }, castPriority: 10, cast: Cast.None,
+  bullets: [event(0, { updateDebuffs: () => {
+    revokeCurrent(SLUMBERLAND_STATE);
+    cancelHits(SLUMBERLAND);
+  } })],
+};
+const WakeUpPhantasm = lilyAction("Liberation - Wake Up", { ...WAKE_UP, holds: [SLUMBERLAND_STATE, PHANTASM_MODE] });
+const WakeUpFairytale = lilyAction("Liberation - Wake Up", { ...WAKE_UP, holds: SLUMBERLAND_STATE, lacks: PHANTASM_MODE });
 
 // --- Blooming Dream: First Bloom, or Eternal Bloom on the first Intro after a Liberation, each
 //     with the Intro's flat Concerto Regen 10
@@ -205,6 +218,7 @@ const ETERNAL = { ...INTRO, scaling: Scaling.Hp,
     revokeCurrent(ETERNAL_READY);
     applyCurrent(DEEP_DREAM, 1);
     // "Casting Intro Skill - Eternal Bloom also ends Slumberland immediately": its heals still to come go
+    revokeCurrent(SLUMBERLAND_STATE);
     cancelHits(SLUMBERLAND);
   },
 };
@@ -402,7 +416,7 @@ export const LILY_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Pistols,
   color: "#d9b8e8",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, MA, MA.swapIn(), DC, SkillPhantasm, SkillFairytale, WovenFairytaleBase, WovenFairytaleS3, WovenPhantasmBase, WovenPhantasmS3, FairytalesFinale, PhantasmsEnd, Liberation, IntroBase, Outro, IntroEternalPhantasm, IntroEternalFairytale],
+  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, MA, MA.swapIn(), DC, SkillPhantasm, SkillFairytale, WovenFairytaleBase, WovenFairytaleS3, WovenPhantasmBase, WovenPhantasmS3, FairytalesFinale, PhantasmsEnd, Liberation, IntroBase, Outro, IntroEternalPhantasm, IntroEternalFairytale, WakeUpPhantasm, WakeUpPhantasm.swapIn(), WakeUpFairytale, WakeUpFairytale.swapIn()],
   maxEnergy: 17500,
   maxForte1: 300,
   // Dreambell Chime, built by the Woven channel and spent whole by its Finale
@@ -440,6 +454,13 @@ const SL_ROTATION = new Rotation([
 
   // unenhanced intro, untested
   IntroBase, BA3, BA4, SkillPhantasm, WovenPhantasm.firstHit(), PhantasmsEnd,
+  FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
+
+  // swapped back in during Slumberland (no Outro handed her the field): Wake Up, then the opener's string, untested
+  SWAPIN, WakeUpPhantasm, BA12, SkillFairytale, BA1, WovenFairytale.firstHit(), FairytalesFinale,
+  FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
+
+  SWAPIN, WakeUpFairytale, BA12, SkillPhantasm, BA1, WovenPhantasm.firstHit(), PhantasmsEnd,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 ]);
 

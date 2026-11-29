@@ -6,7 +6,7 @@ import {
   pageUrl,
   solvedRows,
   watchTeamLinks
-} from "./chunk-QOIYFZWO.js";
+} from "./chunk-BE4FDQXC.js";
 
 // dist/src/page/roster.js
 watchTeamLinks();

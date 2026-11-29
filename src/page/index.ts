@@ -19,7 +19,6 @@ import {
 import type { TeamRow } from "./model.js";
 import { wireSourcePanels } from "./panels.js";
 import { renderComparison, onRefresh } from "./table.js";
-import { focusSearch } from "./filterbar.js";
 import { watchTeamLinks } from "./banners.js";
 import { overlayPhase, overlayHide, showError, barReset, barProgress, ensureBestPicks, redrawWaits } from "./loading.js";
 
@@ -61,17 +60,14 @@ const route = (): void => {
   renderComparison();
 };
 
-/** A mid-pass redraw: every row in hand that the filters keep. Held back while a click, menu, panel
- *  or typed search is under way, which a redraw would lose; the pass's last draw catches up either way. */
+/** A mid-pass redraw: every row in hand that the filters keep. It swaps the table alone and leaves the
+ *  filter aside as it stands (`drawPage`); held back while a click, menu or panel is under way. */
 function drawInHand(): void {
-  const search = document.querySelector<HTMLInputElement>("#optionSearch");
-  const typing = !!search && document.activeElement === search;
-  if (redrawWaits() || (typing && search.value)) return;
+  if (redrawWaits()) return;
   const rows = teamRows().filter((row) => results.has(row.key));
   if (rows.length === visibleRows.length && rows.every((row, i) => row.key === visibleRows[i]!.key)) return;
   setVisibleRows(rows);
   route();
-  if (typing) focusSearch();
 }
 
 /**

@@ -270,7 +270,7 @@ const TEAMS: Slot[][] = [
   [PHRO_11s, [DANJIN], [SHOREKEEPER].orSupport()],
   [PHRO_11s, [DANJIN], [LILY]],
 
-  [PHRO_11s, [MORNYE, LYNAE_RUPTURE], [ANNA_RUPTURE, LYNAE_RUPTURE]],
+  [PHRO_11s, [MORNYE, ANNA_RUPTURE], [LYNAE_RUPTURE]],
   [PHRO_11s, [LUCIELLE], [ANNA_CONCORD]],
 
   // cartethyia: aero HP-scaling basic attack on Aero Erosion — Aero Rover and Chisa both raise the

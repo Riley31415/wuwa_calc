@@ -36,7 +36,7 @@ import {
   concerto,
   grounded,
 } from "../../engine/context.js";
-import { ActionGroup, Action, Rotation, START_LAST, SWAPIN, SUCCESSFUL_DODGE, JUMP } from "../../engine/rotation.js";
+import { ActionGroup, Action, Rotation, START_LAST, SWAPIN, SWAPIN_OPENER, SUCCESSFUL_DODGE, JUMP } from "../../engine/rotation.js";
 import { HEALS, heal } from "../status.js";
 import { STELLAR_SYMPHONY } from "../../weapons/rectifier.js";
 import { VARIATION } from "../../weapons/standard.js";
@@ -389,9 +389,14 @@ const BA12 = new ActionGroup("Basic - Origin Calculus 12", [BA1, BA2]);
  *  2. search the fastest steady loop behind it
  *  3. try that loop behind each of those openers: the fastest it plays behind as fast is the opener here */
 const SK_LOOP = new Rotation([
-  // the fastest opener leaving 1 forte (313 game frames to the Outro): Basic 3's overcap carries 2 past the first Illation
+  // the fastest opener leaving 1 forte with the Liberation inside 3s (PRELOAD=1 LIB_BY=179: 5.60s, Liberation at 1.43s)
+  SWAPIN_OPENER,
+  BA123, Liberation, BA123, FHA, Skill.dash(), BA123, FHA,
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
+
+  // swapped in mid-fight (no Outro handed her the field): the fastest opener leaving 1 forte with no Liberation deadline
   SWAPIN,
-  BA123, Skill, BA23, FHA.dash(), BA123, FHA, 
+  BA123, Skill, BA23, FHA.dash(), BA123, FHA,
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, Outro,
 
   Intro, EIntro,

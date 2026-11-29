@@ -1,9 +1,8 @@
 import {
-  focusSearch,
   onRefresh,
   renderComparison,
   wireSourcePanels
-} from "./chunk-MGNKKD4J.js";
+} from "./chunk-YN34QJTB.js";
 import {
   TEAMS,
   applyHash,
@@ -32,11 +31,11 @@ import {
   visibleRows,
   watchTeamLinks,
   workerPool
-} from "./chunk-QOIYFZWO.js";
+} from "./chunk-BE4FDQXC.js";
 import {
   bestKey,
   runTeam
-} from "./chunk-3ZNKLAHO.js";
+} from "./chunk-XCSCO7JQ.js";
 
 // dist/src/page/index.js
 var app = document.getElementById("app");
@@ -69,17 +68,13 @@ var route = () => {
   renderComparison();
 };
 function drawInHand() {
-  const search = document.querySelector("#optionSearch");
-  const typing = !!search && document.activeElement === search;
-  if (redrawWaits() || typing && search.value)
+  if (redrawWaits())
     return;
   const rows = teamRows().filter((row) => results.has(row.key));
   if (rows.length === visibleRows.length && rows.every((row, i) => row.key === visibleRows[i].key))
     return;
   setVisibleRows(rows);
   route();
-  if (typing)
-    focusSearch();
 }
 async function refresh() {
   const gen = ++generation;

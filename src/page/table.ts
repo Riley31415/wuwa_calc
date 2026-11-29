@@ -48,7 +48,7 @@ import { memberOfId, BANNERS } from "./banners.js";
 
 const app = document.getElementById("app")!;
 
-import { focusSearch, clearSearch, searchHits, searchChoice, cycleSearch, comparisonFilters, AXIS_LABEL, scopedLabel } from "./filterbar.js";
+import { focusSearch, clearSearch, searchHits, searchChoice, cycleSearch, drawSearch, comparisonFilters, AXIS_LABEL, scopedLabel } from "./filterbar.js";
 
 /** Set by index.ts: the re-expand-and-redraw every committed filter change ends in. */
 let refresh: () => Promise<void> = async () => {};
@@ -1315,6 +1315,32 @@ for (const type of ["pointerdown", "keydown", "wheel"]) {
   addEventListener(type, () => { openingFocus = false; }, { capture: true, once: true });
 }
 
+/** The filter aside's markup as last drawn, the search bar's text and results left out: a redraw that leaves it
+ *  the same (rows arriving mid-load) swaps the table alone, so focus, caret, chip and scroll stay. */
+let sideDrawn: string | null = null;
+const sideSig = (side: Element): string => {
+  const copy = side.cloneNode(true) as Element;
+  copy.querySelector("#searchResults")!.innerHTML = "";
+  copy.querySelector("#optionSearch")!.removeAttribute("value");
+  return copy.outerHTML;
+};
+function drawPage(html: string): void {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const fresh = tpl.content.querySelector(".tcside"), freshBody = tpl.content.querySelector(".tcbody");
+  const live = app.querySelector(".tcside"), liveBody = app.querySelector(".tcbody");
+  const sig = fresh ? sideSig(fresh) : null;
+  if (live && liveBody && freshBody && sig !== null && sig === sideDrawn) {
+    liveBody.replaceWith(freshBody);
+    // the hits read the rows on screen, so the list alone follows them
+    if (document.querySelector<HTMLInputElement>("#optionSearch")?.value.trim()) drawSearch();
+    return;
+  }
+  sideDrawn = sig;
+  // the Team Cost select stays put, so its open list survives a redraw that changes the aside
+  drawKeeping(app, html);
+}
+
 /** The <main> elements whose scroll already redraws the window. */
 const scrollWired = new WeakSet<HTMLElement>();
 
@@ -1322,8 +1348,7 @@ export function renderComparison(): void {
   clearPops();
   const scrollTop = app.querySelector(".tgrid") ? (app.querySelector("main")?.scrollTop ?? 0) : tableScrollTop;
   clearBlock();
-  // the Team Cost select stays put, so its open list survives the redraws a load makes
-  drawKeeping(app, comparisonTable(visibleRows));
+  drawPage(comparisonTable(visibleRows));
   app.className = "";
   measured = false;
   drawnFrom = drawnTo = -1;

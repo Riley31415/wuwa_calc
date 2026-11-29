@@ -32,7 +32,8 @@ remove all of the huge comments at the top of resonator files. only add the expl
 try to clean up extraneous or oneoff/workaround fields added to various classes/interfaces
 make sure all team results are identical after cleaning
 
-after cleaning, work on optimization of the engine, especially all of the new transition and input system and auto cancel system
+after cleaning, work on optimization of the engine, especially all of the new transition and input system and auto cancel system.
+lets also try to optimize the precompute proccess, serving, and size of data.
 keep investigating optimizations in different parts of the website and engine. do not ask questions as the user is not present,
 just keep working and report possibilites you are unsure about at the end.
 

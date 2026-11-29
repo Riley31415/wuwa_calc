@@ -48,7 +48,7 @@ import {
   weaponHue,
   weaponIconByName,
   weaponPart
-} from "./chunk-QOIYFZWO.js";
+} from "./chunk-BE4FDQXC.js";
 import {
   AXES,
   Echo,
@@ -94,7 +94,7 @@ import {
   substatRollBuffs,
   tierRoll,
   weaponBase
-} from "./chunk-3ZNKLAHO.js";
+} from "./chunk-XCSCO7JQ.js";
 
 // dist/src/page/substatvalue.js
 var SUBSTAT_LABEL = {
@@ -1195,281 +1195,6 @@ function wireDistribution(root) {
     wireBarHover(body);
 }
 
-// dist/src/page/filterbar.js
-var app = document.getElementById("app");
-var searchText = "";
-var searchAt = -1;
-function focusSearch() {
-  const search = document.querySelector("#optionSearch");
-  if (!search)
-    return;
-  search.focus({ preventScroll: true });
-  search.setSelectionRange(search.value.length, search.value.length);
-}
-function clearSearch() {
-  searchText = "";
-  searchAt = -1;
-  const input = document.querySelector("#optionSearch");
-  if (input)
-    input.value = "";
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.innerHTML = "";
-}
-function searchCandidates() {
-  const seen = /* @__PURE__ */ new Set();
-  const out = [];
-  const add = (kind, value, rest = {}) => {
-    if (value && !seen.has(`${kind}|${value}`)) {
-      seen.add(`${kind}|${value}`);
-      out.push({ kind, value, ...rest });
-    }
-  };
-  for (const members of Object.values(TEAMS)) {
-    for (const m of members) {
-      const seqs = axisOpen(m, filters, "sequences"), weapons = axisOpen(m, filters, "weapons"), ranks = axisUsed(m, filters, "refines");
-      for (const holds of [true, false]) {
-        const b = costBuild(m, filters.cost, holds);
-        if (!b)
-          continue;
-        for (const level of seqs ? memberLevels(m) : [b.sequence])
-          for (const i of weapons ? eligibleWeapons(m, filters) : [b.weapon]) {
-            const list = m.loadout.refinements[i];
-            for (const w of ranks ? list : [list[costRefine(m, i, filters.cost, holds)]])
-              add("resonator", joinTag(m.name, level, weaponPart(m, w)));
-          }
-      }
-      if (axisOpen(m, filters, "echoes"))
-        for (const e of echoPicks(m, members))
-          add("echo", echoLabel(m.loadout, m.loadout.echoLoadouts[e]));
-    }
-  }
-  for (const row of visibleRows)
-    row.members.forEach((m, i) => add("resonator", memberTag(m, row.combo[i])));
-  for (const name of new Set([...resonatorFilters].filter(([, mode]) => mode === "include").map(([key]) => tagOwner(key)))) {
-    for (const axis of AXES) {
-      if (axis === "refines" || filters[axis].includes(name) || !comparable(name, axis))
-        continue;
-      add("compare", `${name} ${AXIS_LABEL[axis]}`, { axis, resonator: name });
-    }
-  }
-  return out;
-}
-function searchRank(value, text) {
-  const name = value.toLowerCase();
-  const at = name.indexOf(text);
-  if (at !== -1)
-    return [0, 0, at];
-  let hit = 0, i = -1, from = -1, to = -1;
-  for (const ch of text) {
-    const found = name.indexOf(ch, i + 1);
-    if (found < 0)
-      continue;
-    [i, to, hit] = [found, found, hit + 1];
-    if (from < 0)
-      from = found;
-  }
-  return hit < 2 ? null : [1, text.length - hit, to - from];
-}
-function searchHits() {
-  const text = searchText.trim().toLowerCase();
-  if (!text)
-    return [];
-  return searchCandidates().map((c) => ({ ...c, rank: searchRank(c.value, text) })).filter((c) => c.rank !== null).sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2] || a.value.localeCompare(b.value)).slice(0, 10);
-}
-function cycleSearch(step) {
-  const n = searchHits().length;
-  if (!n)
-    return;
-  searchAt = (searchAt + 1 + step + n + 1) % (n + 1) - 1;
-  drawSearch();
-  document.querySelector(".sresult.sel")?.scrollIntoView({ block: "nearest" });
-}
-var searchChoice = () => searchHits()[searchAt < 0 ? 0 : searchAt];
-function drawSearch() {
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.innerHTML = searchResults();
-}
-function searchResults() {
-  if (!searchText.trim())
-    return "";
-  const KIND_LABEL = {
-    resonator: "Resonator",
-    echo: "Echo",
-    compare: "Compare"
-  };
-  const hits = searchHits();
-  if (!hits.length)
-    return `<div class="sresult none">no matches</div>`;
-  return hits.map(({ kind, value, axis, resonator }, i) => {
-    const hue = (kind === "resonator" ? RESONATOR_HUE.get(tagOwner(value)) : kind === "compare" ? RESONATOR_HUE.get(resonator ?? "") : void 0) ?? TUNE_BREAK_ENEMY.color;
-    return `<button type="button" class="sresult${i === searchAt ? " sel" : ""}" data-kind="${kind}" data-value="${esc(value)}"` + (axis ? ` data-axis="${axis}"` : "") + (resonator ? ` data-resonator="${esc(resonator)}"` : "") + ` style="--mem:${hue}" title="${kind === "compare" ? `Compare ${esc(resonator ?? "")}'s ${esc(AXIS_LABEL[axis].toLowerCase())}` : `Add ${esc(value)} to the filters`}. The chip it makes is where it comes back off."><span class="sact inc"><span class="sname">${filterHtml(kind, value, resonator)}<span class="skind">${KIND_LABEL[kind]}</span></span></span></button>`;
-  }).join("");
-}
-var openHelp = /* @__PURE__ */ new Set(["readme"]);
-function comparisonFilters() {
-  const note = (id, label, lines) => {
-    const open = openHelp.has(id);
-    return `<div class="tcopt note${open ? " open" : ""}" data-note="${id}"><div class="tcopt-head"><button type="button" class="tcopt-name" data-help="${id}" aria-expanded="${open}">${esc(label)}<span class="arrow">\u203A</span></button></div><div class="tcopt-desc"${open ? "" : " hidden"}><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
-  };
-  return `<div class="tcfilters">
-    <div class="tcfilter-row note">
-      ${note("readme", "README", README)}
-      ${matrixBox(filters.matrix.length > 0, openHelp.has("matrix"))}
-      ${costBox(filters.cost, openHelp.has("cost"))}
-      <div class="tcsearchrow">
-        <div class="tcsearch">
-          <input id="optionSearch" type="search" placeholder="Add resonator or comparison..."
-            autocomplete="off" spellcheck="false" value="${esc(searchText)}">
-          <div class="tcsearch-results" id="searchResults">${searchResults()}</div>
-        </div>
-        ${resonatorChips()}
-        ${bannersHtml()}
-      </div>
-    </div>
-  </div>`;
-}
-function bannersHtml() {
-  const unfiltered = [...Object.values(OPTION_FILTER_MAPS), resonatorFilters].every((m) => m.size === 0) && filters.scoped.length === 0 && AXES.every((a) => !filters[a].length);
-  if (!unfiltered)
-    return "";
-  const tabs = BANNERS.flatMap(({ id, title, subs = [] }) => {
-    const m = memberOfId(id);
-    const url = m && bannerUrl(m.loadout.resonator);
-    if (!m || !url)
-      return [];
-    const arrow = `<span class="arrow">\u203A</span>`;
-    return [`<div class="bannerset" style="--mem:${m.color};--art:url('${url}')"><button type="button" class="banner" data-banner="${id}" title="${CLICK} to show ${esc(m.name)}'s teams"><span class="banner-title">${esc(title)}${arrow}</span></button>` + subs.map((s, k) => `<button type="button" class="banner sub" data-banner="${id}" data-sub="${k}" title="${CLICK} to compare ${esc(m.name)}'s ${esc(AXIS_LABEL[s.compare])}"><span class="banner-title">${esc(s.title)}${arrow}</span></button>`).join("") + `</div>`];
-  });
-  return tabs.length ? `<div class="banners">${tabs.join("")}</div>` : "";
-}
-var AXIS_LABEL = {
-  weapons: "Weapons",
-  echoes: "Sonatas",
-  mainstats: "Mainstats",
-  substats: "Substat Investment",
-  sequences: "Sequences",
-  refines: "Weapon Refines"
-};
-var scopedLabel = (s) => s.on === "sequence" ? `${s.resonator} S${s.value}` : s.on === "refine" ? `${s.resonator} R${s.value}` : s.value;
-function filterHtml(kind, value, resonator = "") {
-  if (kind === "echo")
-    return echoLabelHtml(value, esc);
-  if (kind === "compare")
-    return iconNamed(resonator) + esc(value);
-  const t = parseTag(value);
-  if (!t.part || /^R\d$/.test(t.part))
-    return iconNamed(t.owner) + esc(value);
-  return `${iconNamed(t.owner)}${esc(joinTag(t.owner, t.sequence, ""))}${weaponIconByName(t.part)}${esc(t.part)}`;
-}
-function resonatorChips() {
-  const inc = [], exc = [];
-  const bucket = (mode) => mode === "include" ? inc : exc;
-  const MODE_TITLE = { include: "these", exclude: "none of these" };
-  for (const [name, mode] of resonatorFilters) {
-    bucket(mode).push(`<button type="button" class="rchip" data-resonator="${esc(name)}" style="--mem:${RESONATOR_HUE.get(tagOwner(name)) ?? TUNE_BREAK_ENEMY.color}" title="${esc(name)} \u2014 teams fielding ${MODE_TITLE[mode]}. ${CLICK} to remove.">${filterHtml("resonator", name)}</button>`);
-  }
-  for (const [kind, map] of Object.entries(OPTION_FILTER_MAPS)) {
-    for (const [name, mode] of map) {
-      bucket(mode).push(`<button type="button" class="rchip" data-kind="${kind}" data-value="${esc(name)}" title="${esc(name)} \u2014 rows using ${MODE_TITLE[mode]}. ${CLICK} to remove.">${filterHtml(kind, name)}</button>`);
-    }
-  }
-  for (const s of filters.scoped) {
-    if (isTagShow(s))
-      continue;
-    if (s.on === "rank") {
-      inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}" style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}" title="Showing ${esc(s.resonator)} ${esc(s.value)} beside their own rank. ${CLICK} to remove.">${iconNamed(s.resonator)}${esc(joinTag(s.resonator, rankShown(s.value).sequence, ""))}${weaponIconByName(rankShown(s.value).weapon)}${esc(rankShown(s.value).weapon)}</button>`);
-      continue;
-    }
-    const weaponRefines = s.on === "weapon" && s.axis === "refines";
-    inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}" style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}" title="Comparing ${esc(weaponRefines ? `${s.resonator}'s ${s.value}` : scopedLabel(s))}'s ${AXIS_LABEL[s.axis].toLowerCase()}. ${CLICK} to remove.">` + (weaponRefines ? `${iconNamed(s.resonator)}${esc(s.resonator)} ${weaponIconByName(s.value)}${esc(s.value)} Refinements</button>` : `${iconNamed(s.resonator)}${esc(scopedLabel(s))} ${AXIS_LABEL[s.axis]}</button>`));
-  }
-  for (const axis of AXES) {
-    for (const name of filters[axis]) {
-      inc.push(`<button type="button" class="rchip" data-axis="${axis}" data-resonator="${esc(name)}" style="--mem:${RESONATOR_HUE.get(name) ?? TUNE_BREAK_ENEMY.color}" title="Comparing ${esc(name)}'s ${AXIS_LABEL[axis].toLowerCase()}. ${CLICK} to remove.">${iconNamed(name)}${esc(name)} ${AXIS_LABEL[axis]}</button>`);
-    }
-  }
-  const pins = [];
-  for (const key of pinnedRows) {
-    const row = rowFromKey(key);
-    if (!row)
-      continue;
-    const lead = row.members.find((m) => m.mainDps) ?? row.members[0];
-    const builds = row.members.map((m, i) => {
-      const c = row.combo[i];
-      return `${m.name} S${c.sequence}: ${weaponBase(c.weapon)} R${c.weapon.refinement}, ${echoLabel(m.loadout, c.echo)}`;
-    });
-    pins.push(`<button type="button" class="rchip" data-pin="${esc(key)}" style="--mem:${lead.color}" title="${esc(builds.join("\n"))}
-Shown whatever the other filters say. ${CLICK} to unpin.">${row.members.map((m) => iconOf(m.loadout.resonator) + esc(m.name)).join(" / ")}</button>`);
-  }
-  const section = (label, chips2) => chips2.length ? `<div class="chipsec"><span class="chiplabel">${label}</span><div class="chiprow">${chips2.join("")}</div></div>` : "";
-  const chips = section("Shown", inc) + section("Hidden", exc);
-  return (chips ? `<div class="tcchips">${chips}<button type="button" class="clearall"><span>Clear Filters</span></button></div>` : "") + (pins.length ? `<div class="tcpins">${section("Pinned", pins)}<button type="button" class="clearpins"><span>Clear Pins</span></button></div>` : "");
-}
-document.addEventListener("click", (e) => {
-  const btn = e.target.closest(".tcopt-name");
-  const id = btn?.dataset.help;
-  if (!btn || !id)
-    return;
-  const box = btn.closest(".tcopt");
-  const open = !openHelp.has(id);
-  if (open)
-    openHelp.add(id);
-  else
-    openHelp.delete(id);
-  box.classList.toggle("open", open);
-  btn.setAttribute("aria-expanded", String(open));
-  box.querySelector(".tcopt-desc").hidden = !open;
-});
-document.addEventListener("input", (e) => {
-  const input = e.target;
-  if (input.id !== "optionSearch")
-    return;
-  searchText = input.value;
-  searchAt = -1;
-  drawSearch();
-});
-document.addEventListener("focusin", (e) => {
-  if (!e.target.closest?.(".tcsearch"))
-    return;
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.hidden = false;
-});
-var pressing = false;
-document.addEventListener("pointerdown", () => {
-  pressing = true;
-}, true);
-document.addEventListener("pointerup", () => {
-  pressing = false;
-}, true);
-document.addEventListener("click", (e) => {
-  if (e.target.closest?.(".tcsearch"))
-    return;
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.hidden = true;
-}, true);
-app.addEventListener("scroll", (e) => {
-  if (!e.target.classList?.contains("tcside"))
-    return;
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.hidden = true;
-}, true);
-document.addEventListener("focusout", (e) => {
-  if (!e.target.closest?.(".tcsearch"))
-    return;
-  if (e.relatedTarget?.closest?.(".tcsearch"))
-    return;
-  if (pressing)
-    return;
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.hidden = true;
-});
-
 // dist/src/page/cellpick.js
 var HOLD = 500;
 var touching = false;
@@ -1804,6 +1529,281 @@ async function snapshotCells(cells, bg) {
   });
   return new Promise((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error("no image")), "image/png"));
 }
+
+// dist/src/page/filterbar.js
+var app = document.getElementById("app");
+var searchText = "";
+var searchAt = -1;
+function focusSearch() {
+  const search = document.querySelector("#optionSearch");
+  if (!search)
+    return;
+  search.focus({ preventScroll: true });
+  search.setSelectionRange(search.value.length, search.value.length);
+}
+function clearSearch() {
+  searchText = "";
+  searchAt = -1;
+  const input = document.querySelector("#optionSearch");
+  if (input)
+    input.value = "";
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.innerHTML = "";
+}
+function searchCandidates() {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  const add = (kind, value, rest = {}) => {
+    if (value && !seen.has(`${kind}|${value}`)) {
+      seen.add(`${kind}|${value}`);
+      out.push({ kind, value, ...rest });
+    }
+  };
+  for (const members of Object.values(TEAMS)) {
+    for (const m of members) {
+      const seqs = axisOpen(m, filters, "sequences"), weapons = axisOpen(m, filters, "weapons"), ranks = axisUsed(m, filters, "refines");
+      for (const holds of [true, false]) {
+        const b = costBuild(m, filters.cost, holds);
+        if (!b)
+          continue;
+        for (const level of seqs ? memberLevels(m) : [b.sequence])
+          for (const i of weapons ? eligibleWeapons(m, filters) : [b.weapon]) {
+            const list = m.loadout.refinements[i];
+            for (const w of ranks ? list : [list[costRefine(m, i, filters.cost, holds)]])
+              add("resonator", joinTag(m.name, level, weaponPart(m, w)));
+          }
+      }
+      if (axisOpen(m, filters, "echoes"))
+        for (const e of echoPicks(m, members))
+          add("echo", echoLabel(m.loadout, m.loadout.echoLoadouts[e]));
+    }
+  }
+  for (const row of visibleRows)
+    row.members.forEach((m, i) => add("resonator", memberTag(m, row.combo[i])));
+  for (const name of new Set([...resonatorFilters].filter(([, mode]) => mode === "include").map(([key]) => tagOwner(key)))) {
+    for (const axis of AXES) {
+      if (axis === "refines" || filters[axis].includes(name) || !comparable(name, axis))
+        continue;
+      add("compare", `${name} ${AXIS_LABEL[axis]}`, { axis, resonator: name });
+    }
+  }
+  return out;
+}
+function searchRank(value, text) {
+  const name = value.toLowerCase();
+  const at = name.indexOf(text);
+  if (at !== -1)
+    return [0, 0, at];
+  let hit = 0, i = -1, from = -1, to = -1;
+  for (const ch of text) {
+    const found = name.indexOf(ch, i + 1);
+    if (found < 0)
+      continue;
+    [i, to, hit] = [found, found, hit + 1];
+    if (from < 0)
+      from = found;
+  }
+  return hit < 2 ? null : [1, text.length - hit, to - from];
+}
+function searchHits() {
+  const text = searchText.trim().toLowerCase();
+  if (!text)
+    return [];
+  return searchCandidates().map((c) => ({ ...c, rank: searchRank(c.value, text) })).filter((c) => c.rank !== null).sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2] || a.value.localeCompare(b.value)).slice(0, 10);
+}
+function cycleSearch(step) {
+  const n = searchHits().length;
+  if (!n)
+    return;
+  searchAt = (searchAt + 1 + step + n + 1) % (n + 1) - 1;
+  drawSearch();
+  document.querySelector(".sresult.sel")?.scrollIntoView({ block: "nearest" });
+}
+var searchChoice = () => searchHits()[searchAt < 0 ? 0 : searchAt];
+function drawSearch() {
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.innerHTML = searchResults();
+}
+function searchResults() {
+  if (!searchText.trim())
+    return "";
+  const KIND_LABEL = {
+    resonator: "Resonator",
+    echo: "Echo",
+    compare: "Compare"
+  };
+  const hits = searchHits();
+  if (!hits.length)
+    return `<div class="sresult none">no matches</div>`;
+  return hits.map(({ kind, value, axis, resonator }, i) => {
+    const hue = (kind === "resonator" ? RESONATOR_HUE.get(tagOwner(value)) : kind === "compare" ? RESONATOR_HUE.get(resonator ?? "") : void 0) ?? TUNE_BREAK_ENEMY.color;
+    return `<button type="button" class="sresult${i === searchAt ? " sel" : ""}" data-kind="${kind}" data-value="${esc(value)}"` + (axis ? ` data-axis="${axis}"` : "") + (resonator ? ` data-resonator="${esc(resonator)}"` : "") + ` style="--mem:${hue}" title="${kind === "compare" ? `Compare ${esc(resonator ?? "")}'s ${esc(AXIS_LABEL[axis].toLowerCase())}` : `Add ${esc(value)} to the filters`}. The chip it makes is where it comes back off."><span class="sact inc"><span class="sname">${filterHtml(kind, value, resonator)}<span class="skind">${KIND_LABEL[kind]}</span></span></span></button>`;
+  }).join("");
+}
+var openHelp = /* @__PURE__ */ new Set(["readme"]);
+function comparisonFilters() {
+  const note = (id, label, lines) => {
+    const open = openHelp.has(id);
+    return `<div class="tcopt note${open ? " open" : ""}" data-note="${id}"><div class="tcopt-head"><button type="button" class="tcopt-name" data-help="${id}" aria-expanded="${open}">${esc(label)}<span class="arrow">\u203A</span></button></div><div class="tcopt-desc"${open ? "" : " hidden"}><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
+  };
+  return `<div class="tcfilters">
+    <div class="tcfilter-row note">
+      ${note("readme", "README", README)}
+      ${matrixBox(filters.matrix.length > 0, openHelp.has("matrix"))}
+      ${costBox(filters.cost, openHelp.has("cost"))}
+      <div class="tcsearchrow">
+        <div class="tcsearch">
+          <input id="optionSearch" type="search" placeholder="Add resonator or comparison..."
+            autocomplete="off" spellcheck="false" value="${esc(searchText)}">
+          <div class="tcsearch-results" id="searchResults">${searchResults()}</div>
+        </div>
+        ${resonatorChips()}
+        ${bannersHtml()}
+      </div>
+    </div>
+  </div>`;
+}
+function bannersHtml() {
+  const unfiltered = [...Object.values(OPTION_FILTER_MAPS), resonatorFilters].every((m) => m.size === 0) && filters.scoped.length === 0 && AXES.every((a) => !filters[a].length);
+  if (!unfiltered)
+    return "";
+  const tabs = BANNERS.flatMap(({ id, title, subs = [] }) => {
+    const m = memberOfId(id);
+    const url = m && bannerUrl(m.loadout.resonator);
+    if (!m || !url)
+      return [];
+    const arrow = `<span class="arrow">\u203A</span>`;
+    return [`<div class="bannerset" style="--mem:${m.color};--art:url('${url}')"><button type="button" class="banner" data-banner="${id}" title="${CLICK} to show ${esc(m.name)}'s teams"><span class="banner-title">${esc(title)}${arrow}</span></button>` + subs.map((s, k) => `<button type="button" class="banner sub" data-banner="${id}" data-sub="${k}" title="${CLICK} to compare ${esc(m.name)}'s ${esc(AXIS_LABEL[s.compare])}"><span class="banner-title">${esc(s.title)}${arrow}</span></button>`).join("") + `</div>`];
+  });
+  return tabs.length ? `<div class="banners">${tabs.join("")}</div>` : "";
+}
+var AXIS_LABEL = {
+  weapons: "Weapons",
+  echoes: "Sonatas",
+  mainstats: "Mainstats",
+  substats: "Substat Investment",
+  sequences: "Sequences",
+  refines: "Weapon Refines"
+};
+var scopedLabel = (s) => s.on === "sequence" ? `${s.resonator} S${s.value}` : s.on === "refine" ? `${s.resonator} R${s.value}` : s.value;
+function filterHtml(kind, value, resonator = "") {
+  if (kind === "echo")
+    return echoLabelHtml(value, esc);
+  if (kind === "compare")
+    return iconNamed(resonator) + esc(value);
+  const t = parseTag(value);
+  if (!t.part || /^R\d$/.test(t.part))
+    return iconNamed(t.owner) + esc(value);
+  return `${iconNamed(t.owner)}${esc(joinTag(t.owner, t.sequence, ""))}${weaponIconByName(t.part)}${esc(t.part)}`;
+}
+function resonatorChips() {
+  const inc = [], exc = [];
+  const bucket = (mode) => mode === "include" ? inc : exc;
+  const MODE_TITLE = { include: "these", exclude: "none of these" };
+  for (const [name, mode] of resonatorFilters) {
+    bucket(mode).push(`<button type="button" class="rchip" data-resonator="${esc(name)}" style="--mem:${RESONATOR_HUE.get(tagOwner(name)) ?? TUNE_BREAK_ENEMY.color}" title="${esc(name)} \u2014 teams fielding ${MODE_TITLE[mode]}. ${CLICK} to remove.">${filterHtml("resonator", name)}</button>`);
+  }
+  for (const [kind, map] of Object.entries(OPTION_FILTER_MAPS)) {
+    for (const [name, mode] of map) {
+      bucket(mode).push(`<button type="button" class="rchip" data-kind="${kind}" data-value="${esc(name)}" title="${esc(name)} \u2014 rows using ${MODE_TITLE[mode]}. ${CLICK} to remove.">${filterHtml(kind, name)}</button>`);
+    }
+  }
+  for (const s of filters.scoped) {
+    if (isTagShow(s))
+      continue;
+    if (s.on === "rank") {
+      inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}" style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}" title="Showing ${esc(s.resonator)} ${esc(s.value)} beside their own rank. ${CLICK} to remove.">${iconNamed(s.resonator)}${esc(joinTag(s.resonator, rankShown(s.value).sequence, ""))}${weaponIconByName(rankShown(s.value).weapon)}${esc(rankShown(s.value).weapon)}</button>`);
+      continue;
+    }
+    const weaponRefines = s.on === "weapon" && s.axis === "refines";
+    inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}" style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}" title="Comparing ${esc(weaponRefines ? `${s.resonator}'s ${s.value}` : scopedLabel(s))}'s ${AXIS_LABEL[s.axis].toLowerCase()}. ${CLICK} to remove.">` + (weaponRefines ? `${iconNamed(s.resonator)}${esc(s.resonator)} ${weaponIconByName(s.value)}${esc(s.value)} Refinements</button>` : `${iconNamed(s.resonator)}${esc(scopedLabel(s))} ${AXIS_LABEL[s.axis]}</button>`));
+  }
+  for (const axis of AXES) {
+    for (const name of filters[axis]) {
+      inc.push(`<button type="button" class="rchip" data-axis="${axis}" data-resonator="${esc(name)}" style="--mem:${RESONATOR_HUE.get(name) ?? TUNE_BREAK_ENEMY.color}" title="Comparing ${esc(name)}'s ${AXIS_LABEL[axis].toLowerCase()}. ${CLICK} to remove.">${iconNamed(name)}${esc(name)} ${AXIS_LABEL[axis]}</button>`);
+    }
+  }
+  const pins = [];
+  for (const key of pinnedRows) {
+    const row = rowFromKey(key);
+    if (!row)
+      continue;
+    const lead = row.members.find((m) => m.mainDps) ?? row.members[0];
+    const builds = row.members.map((m, i) => {
+      const c = row.combo[i];
+      return `${m.name} S${c.sequence}: ${weaponBase(c.weapon)} R${c.weapon.refinement}, ${echoLabel(m.loadout, c.echo)}`;
+    });
+    pins.push(`<button type="button" class="rchip" data-pin="${esc(key)}" style="--mem:${lead.color}" title="${esc(builds.join("\n"))}
+Shown whatever the other filters say. ${CLICK} to unpin.">${row.members.map((m) => iconOf(m.loadout.resonator) + esc(m.name)).join(" / ")}</button>`);
+  }
+  const section = (label, chips2) => chips2.length ? `<div class="chipsec"><span class="chiplabel">${label}</span><div class="chiprow">${chips2.join("")}</div></div>` : "";
+  const chips = section("Shown", inc) + section("Hidden", exc);
+  return (chips ? `<div class="tcchips">${chips}<button type="button" class="clearall"><span>Clear Filters</span></button></div>` : "") + (pins.length ? `<div class="tcpins">${section("Pinned", pins)}<button type="button" class="clearpins"><span>Clear Pins</span></button></div>` : "");
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".tcopt-name");
+  const id = btn?.dataset.help;
+  if (!btn || !id)
+    return;
+  const box = btn.closest(".tcopt");
+  const open = !openHelp.has(id);
+  if (open)
+    openHelp.add(id);
+  else
+    openHelp.delete(id);
+  box.classList.toggle("open", open);
+  btn.setAttribute("aria-expanded", String(open));
+  box.querySelector(".tcopt-desc").hidden = !open;
+});
+document.addEventListener("input", (e) => {
+  const input = e.target;
+  if (input.id !== "optionSearch")
+    return;
+  searchText = input.value;
+  searchAt = -1;
+  drawSearch();
+});
+document.addEventListener("focusin", (e) => {
+  if (!e.target.closest?.(".tcsearch"))
+    return;
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.hidden = false;
+});
+var pressing = false;
+document.addEventListener("pointerdown", () => {
+  pressing = true;
+}, true);
+document.addEventListener("pointerup", () => {
+  pressing = false;
+}, true);
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.(".tcsearch"))
+    return;
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.hidden = true;
+}, true);
+app.addEventListener("scroll", (e) => {
+  if (!e.target.classList?.contains("tcside"))
+    return;
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.hidden = true;
+}, true);
+document.addEventListener("focusout", (e) => {
+  if (!e.target.closest?.(".tcsearch"))
+    return;
+  if (e.relatedTarget?.closest?.(".tcsearch"))
+    return;
+  if (pressing)
+    return;
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.hidden = true;
+});
 
 // dist/src/page/table.js
 var app2 = document.getElementById("app");
@@ -2852,12 +2852,34 @@ for (const type of ["pointerdown", "keydown", "wheel"]) {
     openingFocus = false;
   }, { capture: true, once: true });
 }
+var sideDrawn = null;
+var sideSig = (side) => {
+  const copy = side.cloneNode(true);
+  copy.querySelector("#searchResults").innerHTML = "";
+  copy.querySelector("#optionSearch").removeAttribute("value");
+  return copy.outerHTML;
+};
+function drawPage(html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const fresh = tpl.content.querySelector(".tcside"), freshBody = tpl.content.querySelector(".tcbody");
+  const live = app2.querySelector(".tcside"), liveBody = app2.querySelector(".tcbody");
+  const sig = fresh ? sideSig(fresh) : null;
+  if (live && liveBody && freshBody && sig !== null && sig === sideDrawn) {
+    liveBody.replaceWith(freshBody);
+    if (document.querySelector("#optionSearch")?.value.trim())
+      drawSearch();
+    return;
+  }
+  sideDrawn = sig;
+  drawKeeping(app2, html);
+}
 var scrollWired = /* @__PURE__ */ new WeakSet();
 function renderComparison() {
   clearPops();
   const scrollTop = app2.querySelector(".tgrid") ? app2.querySelector("main")?.scrollTop ?? 0 : tableScrollTop;
   clearBlock();
-  drawKeeping(app2, comparisonTable(visibleRows));
+  drawPage(comparisonTable(visibleRows));
   app2.className = "";
   measured = false;
   drawnFrom = drawnTo = -1;
@@ -3301,7 +3323,6 @@ export {
   grabDot,
   makeDot,
   snapshotCells,
-  focusSearch,
   onRefresh,
   rowCapWarning,
   showMenu,
