@@ -4,7 +4,7 @@
  * `Weapon`/`Resonator`), plus `EchoLoadout` and `Loadout`. Definitions only — what a piece
  * *does* is the hooks it declares, which `evaluate.ts` runs.
  */
-import { Stat, EnemyStat, Attribute, WeaponType, Rarity, Cast, BuffTarget, Transition, FULL_CONCERTO, Input } from "./stats.js";
+import { Stat, EnemyStat, Attribute, WeaponType, Rarity, Cast, BuffTarget, FULL_CONCERTO, Input } from "./stats.js";
 import type { Tag } from "./stats.js";
 import type { Rotation, Action, ActionField } from "./rotation.js";
 import { ctx } from "./runtime.js";
@@ -297,7 +297,7 @@ export interface BuffDef extends GearDef {
   /** `stats` pay only while this holds (`() => isActive()`, say). */
   when?: Trigger;
   /** "Lost on switching out": revoked by the action that takes its holder off field — before that
-   *  action pays, bar a swap form, whose hit lands on field and pays first (`lostOnSwap()`). */
+   *  action pays (`lostOnSwap()`). */
   lostOnSwap?: boolean;
   /** How long this stands once granted, in frames at 60 a second (`60 * 30` for thirty seconds).
    *  Every grant refreshes it, and it is dropped ahead of the first action that starts at or past
@@ -794,14 +794,11 @@ export interface ResonatorDef extends GearDef {
   /** Made to leave the field by a teammate (Augusta's Everbright Protector, `sendOthersOff()`):
    *  whatever this resonator still has going beside the fight ends, hits already out landing. */
   sentOff?: () => void;
-  /** The enemy's own, on the frame `behind` is cut by `cut` (a dodge, swap, plain, on-hit or insta
-   *  cancel), ahead of its bullets still to land: what is ready there for `takesCut` to act on, the
-   *  cut's delay after it being only the input. Returns whether it is; `open` false keeps it shut. */
-  atCut?: (behind: Action, cut: Transition, open?: boolean) => boolean | void;
-  /** The enemy's own: read on the frame a plain dodge would be cast, or the rotation's next step
-   *  after a swap form or a plain, on-hit or insta cancel, `behind` the press its `cut` cut short
-   *  — it may `replaceCut()` and queue what plays there (tunebreak.ts's ready break). */
-  takesCut?: (behind: Action, cut: Transition) => void;
+  /** The enemy's own: the break that could come out behind `behind` on this frame (every gate but
+   *  the press's priority, which the watch reads), null for none. Only reads. */
+  breakFor?: (behind: Action) => Action | null;
+  /** The enemy's own: the break the watch cut for, queued to play ahead of the rotation's next step. */
+  takeBreak?: () => void;
   /** How hard this resonator is to own, which is what sets the resonance-chain level their build
    *  is costed at — see stats.ts's own `Tier` and `baseSequence()`. Unset means `Tier.Limited`. */
   tier?: Rarity;
@@ -852,8 +849,8 @@ export class Resonator extends Gear {
   actions: readonly Action[];
   holdFn?: (next: Action) => Action | null;
   sentOff?: () => void;
-  atCut?: (behind: Action, cut: Transition, open?: boolean) => boolean | void;
-  takesCut?: (behind: Action, cut: Transition) => void;
+  breakFor?: (behind: Action) => Action | null;
+  takeBreak?: () => void;
   tier: Rarity;
   constructor(def: ResonatorDef) {
     super({
@@ -907,12 +904,12 @@ export class Resonator extends Gear {
     if (!def.enemy && !def.actions?.length) throw new Error(`${def.name}: a resonator lists its presses in \`actions\``);
     this.actions = def.actions ?? [];
     for (const a of this.actions) {
-      if (a.input === Input.None) throw new Error(`${def.name}: ${a.name} is listed in actions but declares no input`);
+      if (a.input === Input.Background) throw new Error(`${def.name}: ${a.name} is listed in actions but declares no input`);
     }
     this.holdFn = def.holdBefore;
     this.sentOff = def.sentOff;
-    this.atCut = def.atCut;
-    this.takesCut = def.takesCut;
+    this.breakFor = def.breakFor;
+    this.takeBreak = def.takeBreak;
     this.tier = def.tier ?? Rarity.Limited;
   }
   /** The presses every resonator makes without listing them: their weapon class's Tune Break, the plain

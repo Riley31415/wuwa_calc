@@ -90,13 +90,13 @@ function lilyAction(id: string, def: object): Action {
 
 // --- Mend and Cleanse. Frames, priorities, per-hit gains and events off wuwalab (2026-11-20, the release
 //     kit); the MVs agree with encore's level-10 rows hit for hit
-const BA1 = lilyAction("Basic - Mend and Cleanse 1", { input: Input.Basic, position: Position.Grounded, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = lilyAction("Basic - Mend and Cleanse 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 6362, energy: 100, concerto: 260, offtune: 3200, forte1: 49 },
   ]});
 const BA2 = lilyAction("Basic - Mend and Cleanse 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets:
     [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 2915, energy: 46, concerto: 120, offtune: 1466, forte1: 22 })),
   });
-const MA = lilyAction("Mid-air - Plunging Attack", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 56, animPriority: { 0: 6, 36: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = lilyAction("Mid-air - Plunging Attack", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 56, animPriority: { 0: 6, 36: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 43, commitFrame: 37, mv: 11452, energy: 180, concerto: 468, offtune: 5760, forte1: 81 },
   ]});
 const DC = lilyAction("Dodge Counter - Mend and Cleanse", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 60, animPriority: { 0: 7, 60: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
@@ -226,7 +226,7 @@ const ETERNALS = new Set<Action>([IntroEternalPhantasm, IntroEternalFairytale]);
  *  still stands. */
 const Outro = lilyAction("Outro - Blooming Fragrance", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     applyTeam(BLOOMING_FRAGRANCE, 1);
     if (!isHeld(SILLAGE)) return;
@@ -429,18 +429,18 @@ const BA123 = new ActionGroup("Basic - Mend and Cleanse 123", [BA1, BA2, BA3]);
  *  Cradle Lullaby open on the teammates' visits. */
 const SL_ROTATION = new Rotation([
   SWAPIN, BA12, SkillPhantasm, BA1, WovenPhantasm.firstHit(), PhantasmsEnd,
-  FALLACY.instant(), FORMRENDER.instant(), SPACETREK_EXPLORER.instant(), Liberation.instant(), Outro,
+  FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
   // ba3 c skill is barely faster than skill ba1
   IntroEternalPhantasm, BA3, SkillFairytale, WovenFairytale.firstHit(), FairytalesFinale,
-  FALLACY.instant(), FORMRENDER.instant(), SPACETREK_EXPLORER.instant(), Liberation.instant(), Outro,
+  FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
   IntroEternalFairytale, BA3, SkillPhantasm, WovenPhantasm.firstHit(), PhantasmsEnd,
-  FALLACY.instant(), FORMRENDER.instant(), SPACETREK_EXPLORER.instant(), Liberation.instant(), Outro,
+  FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
   // unenhanced intro, untested
   IntroBase, BA3, BA4, SkillPhantasm, WovenPhantasm.firstHit(), PhantasmsEnd,
-  FALLACY.instant(), FORMRENDER.instant(), SPACETREK_EXPLORER.instant(), Liberation.instant(), Outro,
+  FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 ]);
 
 /** Her presses the rotation explorer's bench stands her in with (src/explorer/skbench.ts). */

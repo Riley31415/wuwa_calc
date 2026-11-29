@@ -115,10 +115,10 @@ function def(): number {
 
 // --- basics and mid-air. Stages 3/4 restore Qi. Unprefixed = Yang Font's own basic combo
 //     (Devil's Bane); "Drink Soul" is Yin Vessel's.
-const BA1 = jingranAction("Basic - Devil's Bane 1", { input: Input.Basic, position: Position.Grounded, holds: YANG_FONT, animFrames: 20, animPriority: { 20: 0 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 3982, energy: 67, concerto: 134, offtune: 2136 }]});
-const MA = jingranAction("Mid-air - Edge of Life and Death Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 9245, energy: 155, concerto: 310, offtune: 4960 }] });
+const BA1 = jingranAction("Basic - Devil's Bane 1", { input: Input.Basic, castPosition: Position.Grounded, holds: YANG_FONT, animFrames: 20, animPriority: { 20: 0 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 3982, energy: 67, concerto: 134, offtune: 2136 }]});
+const MA = jingranAction("Mid-air - Edge of Life and Death Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 9245, energy: 155, concerto: 310, offtune: 4960 }] });
 
-const EBA1 = jingranAction("Basic - Drink Soul 1", { input: Input.Basic, inputPriority: 1, position: Position.Grounded, holds: YIN_VESSEL, animFrames: 20, animPriority: { 20: 0 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 4474, energy: 75, concerto: 150, offtune: 2400 }]});
+const EBA1 = jingranAction("Basic - Drink Soul 1", { input: Input.Basic, inputPriority: 1, castPosition: Position.Grounded, holds: YIN_VESSEL, animFrames: 20, animPriority: { 20: 0 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 4474, energy: 75, concerto: 150, offtune: 2400 }]});
 
 // --- dodge counters: Light Watch (Yang Font), Nether Dive (Yin Vessel), 100 Qi each
 const DC = jingranAction("Dodge Counter - Light Watch", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: YANG_FONT, animFrames: 67, animPriority: { 67: 0 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Heavy, bullets: [
@@ -136,25 +136,26 @@ const EDC = jingranAction("Dodge Counter - Nether Dive", { input: Input.Basic, i
 // --- resonance skill. Scorching Yang/Afterlife's Guide are Yang Font's own tap+hold pair;
 //     Encroaching Yin/Netherworld Traverse are Yin Vessel's.
 // Afterlife's Guide is "[E]+[LeftMouseButton]", pressed "in mid-air": Scorching Yang leaves him airborne
-const Skill1 = jingranAction("Skill - Scorching Yang", { endPosition: Position.Midair, input: Input.Skill, holds: YANG_FONT, position: Position.Grounded, animFrames: 47, animPriority: { 47: 0 }, castPriority: 4, cooldown: 60 * 15, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill1 = jingranAction("Skill - Scorching Yang", { endPosition: Position.Midair, input: Input.Skill, holds: YANG_FONT, castPosition: Position.Grounded, animFrames: 47, animPriority: { 47: 0 }, castPriority: 4, cooldown: 60 * 15, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 14, mv: 6561, energy: 70, concerto: 140, offtune: 2240 },
     { hitFrame: 24, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
     { hitFrame: 37, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
     { hitFrame: 47, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
   ], updateBuffs: () => applyCurrent(YANG_CLEANSE, 1) });
-const Skill2 = jingranAction("Skill - Afterlife's Guide", { input: Input.Skill, inputPriority: 1, position: Position.Midair, holds: YANG_CLEANSE, animFrames: 79, animPriority: { 79: 0 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [
+// "Press or hold Normal Attack shortly after casting this skill to cast Basic Attack ... Stage 2": it lands him
+const Skill2 = jingranAction("Skill - Afterlife's Guide", { input: Input.Skill, inputPriority: 1, castPosition: Position.Midair, endPosition: Position.Grounded, holds: YANG_CLEANSE, animFrames: 79, animPriority: { 79: 0 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [
     { hitFrame: 12, mv: 6587, energy: 86, concerto: 125, offtune: 2734 },
     { hitFrame: 30, mv: 6587, energy: 86, concerto: 125, offtune: 2734 },
     { hitFrame: 71, mv: 13174, energy: 171, concerto: 250, offtune: 5468 },
   ], castForte1: 100, updateBuffs: () => revokeCurrent(YANG_CLEANSE) });
 // the same for Netherworld Traverse
-const ESkill1 = jingranAction("Skill - Encroaching Yin", { endPosition: Position.Midair, input: Input.Skill, holds: YIN_VESSEL, position: Position.Grounded, animFrames: 48, animPriority: { 48: 0 }, castPriority: 4, cooldown: 60 * 15, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const ESkill1 = jingranAction("Skill - Encroaching Yin", { endPosition: Position.Midair, input: Input.Skill, holds: YIN_VESSEL, castPosition: Position.Grounded, animFrames: 48, animPriority: { 48: 0 }, castPriority: 4, cooldown: 60 * 15, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 14, mv: 6561, energy: 70, concerto: 140, offtune: 2240 },
     { hitFrame: 24, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
     { hitFrame: 37, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
     { hitFrame: 47, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
   ], updateBuffs: () => applyCurrent(YIN_CLEANSE, 1) });
-const ESkill2 = jingranAction("Skill - Netherworld Traverse", { input: Input.Skill, inputPriority: 1, position: Position.Midair, holds: YIN_CLEANSE, animFrames: 80, animPriority: { 74: 0 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [
+const ESkill2 = jingranAction("Skill - Netherworld Traverse", { input: Input.Skill, inputPriority: 1, castPosition: Position.Midair, endPosition: Position.Grounded, holds: YIN_CLEANSE, animFrames: 80, animPriority: { 74: 0 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [
     { hitFrame: 8, mv: 5169, energy: 67, concerto: 100, offtune: 2133 },
     { hitFrame: 24, mv: 2585, energy: 34, concerto: 50, offtune: 1067 },
     { hitFrame: 32, mv: 2585, energy: 34, concerto: 50, offtune: 1067 },
@@ -192,9 +193,10 @@ const Intro = jingranAction("Intro - Question the Tombs", {
     if (shroud) { revokeTeam(JINGRAN_GHOST_SHROUD); applyCurrent(JINGRAN_FORTUNE, shroud); }
   },
 });
+// castPriority lowered from 11 to 10: the swap input caps at 10, or an Outro would cut into a Liberation holding 10
 const Outro = jingranAction("Outro - Rising Fortune and Ebbing Evil", {
-  animFrames: 0, castPriority: 11,
-  cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 79500 }], input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  animFrames: 0, castPriority: 10,
+  cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 79500 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   resetForte2: true,
   updateBuffs: () => revokeCurrent(JINGRAN_FORTUNE),
 });
@@ -433,7 +435,7 @@ const JINGRAN_TALENTS = new Talent({
 
 /** Shadow Step: every dodge she makes on the ground in combat — a fixed 30 + 25 Fusion, Basic
  *  Attack DMG. */
-const ShadowStep = jingranAction("Dash - Shadow Step", { input: Input.Dash, position: Position.Grounded, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, cast: Cast.Dash, animFrames: 20, animPriority: { 20: 0 }, castPriority: 6, type: Type.Basic, scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 3000 }, { hitFrame: 16, mv: 2500 }]});
+const ShadowStep = jingranAction("Dash - Shadow Step", { input: Input.Dash, castPosition: Position.Grounded, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, cast: Cast.Dash, animFrames: 20, animPriority: { 20: 0 }, castPriority: 6, type: Type.Basic, scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 3000 }, { hitFrame: 16, mv: 2500 }]});
 // "press or hold Normal Attack shortly after" the plunge, Shadow Step, Afterlife's Guide, Soul Raid or the Intro
 // his Tune Break: "press or hold Normal Attack shortly after casting this skill to Basic Attack - ... Stage 2"
 const BA2 = jingranAction("Basic - Devil's Bane 2", { input: Input.Basic, inputPriority: 2, after: [BA1, MA, ShadowStep, Skill2, EFHA, Intro, TUNE_BREAK], holds: YANG_FONT, animFrames: 43, animPriority: { 43: 0 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -522,18 +524,18 @@ const JR_ROTATION = new Rotation([
   EBA234, EFHA,
   Skill12, FHA,
   ESkill12, EFHA,
-  MYRIAD_SNARE.instant(), Outro,
+  MYRIAD_SNARE, Outro,
 ]);
 
 const JR_ROTATION_S2 = new Rotation([
-  START, BA1.instant(), FHA.instant(), SWAP,
+  START, BA1.insta(), FHA.insta(), SWAP,
 
   Intro,
   Lib, EFHA,
   BA234, FHA,
   ESkill12, EFHA,
   Skill12, FHA,
-  MYRIAD_SNARE.instant(), Outro,
+  MYRIAD_SNARE, Outro,
 ]);
 
 

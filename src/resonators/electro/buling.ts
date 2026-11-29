@@ -99,7 +99,7 @@ const THUNDER = { updateDebuffs: () => gainTrigram(2) };
 
 // --- basics, mid-air, dodge counter (Hexagram Calls, Lightning Falls) — Stage 2 banks Trigram:
 //     Mountain, Stage 4 and Mid-air bank Trigram: Thunder
-const BA1 = bulingAction("Basic - Hexagram Calls, Lightning Falls 1", { input: Input.Basic, position: Position.Grounded, animFrames: 28, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = bulingAction("Basic - Hexagram Calls, Lightning Falls 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 28, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, commitFrame: 8, mv: 2073, energy: 53, concerto: 167, offtune: 1668 },
     { hitFrame: 20, commitFrame: 8, mv: 2073, energy: 53, concerto: 167, offtune: 1668 },
   ]});
@@ -113,7 +113,7 @@ const BA3 = bulingAction("Basic - Hexagram Calls, Lightning Falls 3", { input: I
     { hitFrame: 10, commitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
   ]});
 // the kit text calls it a plain "Mid-air Attack", no Plunging Attack, so it lands her nowhere
-const MA = bulingAction("Mid-air - Hexagram Calls, Lightning Falls Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 46, animPriority: { 41: 3 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, mv: 7396, energy: 124, concerto: 496, offtune: 4960 }], ...THUNDER });
+const MA = bulingAction("Mid-air - Hexagram Calls, Lightning Falls Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 46, animPriority: { 41: 3 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, mv: 7396, energy: 124, concerto: 496, offtune: 4960 }], ...THUNDER });
 const DC = bulingAction("Dodge Counter - Hexagram Calls, Lightning Falls 3", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 31, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
     { hitFrame: 10, commitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
@@ -264,7 +264,7 @@ const Intro = bulingAction("Intro - Summon and Smite", {
 });
 const Outro = bulingAction("Outro - Exorcism Spell", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     applyTeam(BULING_OUTRO, 1);
     applyTeam(EXORCISM_HEALS, 16);
@@ -424,7 +424,7 @@ const BULING_RESONATOR = new Resonator({
 const BL_ROTATION = new Rotation([
   SWAPIN, BA1,
   Intro,
-  Skill, BA4, JUMP, MA, BA12, HA, HA, FALLACY.instant(), FORMRENDER.instant(), // TODO maybe cancel HA?
+  Skill, BA4.jump(), MA, BA12, HA, HA, FALLACY, FORMRENDER, // TODO maybe cancel HA?
   LIB, Outro,
 ]);
 

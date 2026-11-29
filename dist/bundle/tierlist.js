@@ -8,7 +8,7 @@ import {
   openHelp,
   pageOf,
   wireHelp
-} from "./chunk-SHHQXDBN.js";
+} from "./chunk-U5ZZ7MX3.js";
 import {
   FALLBACK_HUE,
   MATRIX_RESONATORS,
@@ -22,20 +22,21 @@ import {
   fmt,
   loadSolves,
   matrixBox,
-  overlay,
+  overlayHide,
   overlayPhase,
   paint,
   portraitNamed,
+  redrawWaits,
   saveSolves,
   showError,
   syncHash,
   weaponPart
-} from "./chunk-PF5NFSRD.js";
+} from "./chunk-QOIYFZWO.js";
 import {
   bestKey,
   defaultFilters,
   hasBuild
-} from "./chunk-IJUQLX43.js";
+} from "./chunk-3ZNKLAHO.js";
 
 // dist/src/page/tierlist.js
 var app = document.getElementById("app");
@@ -53,24 +54,54 @@ var tierOf = (dpr) => {
   const at = cuts.findIndex((from) => dpr >= from);
   return at < 0 ? TIERS.length - 1 : at;
 };
-function cutsOf(entries) {
-  const dprs = entries.map((e) => e.dpr).sort((a, b) => b - a);
-  const out = [];
-  for (let t = 1; t < TIERS.length; t++) {
-    const share = dprs.length * t / TIERS.length;
-    const at = Math.min(dprs.length - 1, Math.max(1, Math.round(share)));
-    const step = CUT_STEP;
-    const mid = Math.sqrt(dprs[at - 1] * dprs[at]) / step;
-    const off = (cut2) => Math.abs(dprs.filter((d) => d >= cut2).length - share);
-    const [down, up] = [Math.floor(mid) * step, Math.ceil(mid) * step];
-    let cut = off(up) <= off(down) ? up : down;
-    if (out.length && cut >= out[out.length - 1])
-      cut = out[out.length - 1] - step;
-    out.push(cut);
+function cutsOf(main, sub) {
+  const cutsNeeded = TIERS.length - 1;
+  const lists = [main, sub].map((b) => b.map((e) => e.dpr)).filter((d) => d.length);
+  const all = lists.flat();
+  if (all.length < 2)
+    return [];
+  const top = Math.floor(Math.max(...all) / CUT_STEP), bottom = Math.ceil(Math.min(...all) / CUT_STEP);
+  const grid = [];
+  for (let k = top; k >= bottom; k--)
+    grid.push(k * CUT_STEP);
+  if (grid.length < cutsNeeded)
+    return grid;
+  const above = grid.map((cut) => lists.map((d) => d.filter((x) => x >= cut).length));
+  const sizes = lists.map((d) => d.length);
+  const miss = (a, b) => lists.reduce((sum, _, i) => {
+    const count = (b < grid.length ? above[b][i] : sizes[i]) - (a < 0 ? 0 : above[a][i]);
+    return sum + (count / sizes[i] - 1 / TIERS.length) ** 2;
+  }, 0);
+  const best = Array.from({ length: cutsNeeded }, () => new Array(grid.length).fill(Infinity));
+  const from = Array.from({ length: cutsNeeded }, () => new Array(grid.length).fill(-1));
+  for (let j = 0; j < grid.length; j++)
+    best[0][j] = miss(-1, j);
+  for (let t = 1; t < cutsNeeded; t++) {
+    for (let j = t; j < grid.length; j++) {
+      for (let i = t - 1; i < j; i++) {
+        const v = best[t - 1][i] + miss(i, j);
+        if (v < best[t][j]) {
+          best[t][j] = v;
+          from[t][j] = i;
+        }
+      }
+    }
   }
+  let end = -1, least = Infinity;
+  for (let j = cutsNeeded - 1; j < grid.length; j++) {
+    const v = best[cutsNeeded - 1][j] + miss(j, grid.length);
+    if (v < least) {
+      least = v;
+      end = j;
+    }
+  }
+  const out = [];
+  for (let t = cutsNeeded - 1, j = end; t >= 0; j = from[t][j], t--)
+    out.unshift(grid[j]);
   return out;
 }
 var blocks = [];
+var ranked = false;
 var tierFilters = () => ({ ...defaultFilters(), cost: filters.cost, matrix: [...filters.matrix] });
 var plainFilters = () => ({ ...defaultFilters(), cost: filters.cost });
 function blocksOf(f) {
@@ -91,7 +122,8 @@ function blocksOf(f) {
   return best.map((block) => [...block.values()].sort((a, b) => b.dpr - a.dpr || a.name.localeCompare(b.name)));
 }
 function compute() {
-  cuts = cutsOf(blocksOf(plainFilters()).flat());
+  const [main, sub] = blocksOf(plainFilters());
+  cuts = cutsOf(main, sub);
   blocks = blocksOf(tierFilters());
 }
 function costOf(e) {
@@ -113,8 +145,8 @@ function render() {
     return `<${tag} class="tcard"${href ? ` href="${esc(href)}"` : ""} style="--mem:${hue}" title="${esc(e.name)}${cost ? ` ${cost}` : ""}"><span class="tcard-art">${portraitNamed(e.name, "tcard-img")}${cost ? `<span class="tcard-cost">${esc(cost)}</span>` : ""}</span><span class="tcard-dpr">${fmt(e.dpr)}${mx}</span></${tag}>`;
   };
   const body = TIERS.map((tier, t) => {
-    const inTier = blocks.map((b) => b.filter((e) => tierOf(e.dpr) === t));
-    if (!inTier.some((b) => b.length))
+    const inTier = BLOCKS.map((_, i) => (blocks[i] ?? []).filter((e) => tierOf(e.dpr) === t));
+    if (ranked && !inTier.some((b) => b.length))
       return "";
     const band = t > 0 ? " bandstart" : "";
     return `<div class="trow"><div class="c tier${band}" style="--tier:${tier.color}">${tier.name}</div>` + inTier.map((b) => `<div class="c tiergap${band}"></div><div class="c tiercards${band}">${b.map(card).join("")}</div>`).join("") + `</div>`;
@@ -139,23 +171,36 @@ app.addEventListener("change", (e) => {
 var generation = 0;
 async function load() {
   const gen = ++generation;
-  for (const f of filters.matrix.length ? [plainFilters(), tierFilters()] : [plainFilters()]) {
-    const teams = Object.entries(TEAMS).filter(([, members]) => members.every((m) => hasBuild(m, f)));
-    await ensureBestPicks(teams, f, () => gen !== generation);
-    if (gen !== generation)
+  ranked = false;
+  const filling = setInterval(() => {
+    if (gen !== generation || redrawWaits())
       return;
+    compute();
+    render();
+  }, 250);
+  try {
+    for (const f of filters.matrix.length ? [plainFilters(), tierFilters()] : [plainFilters()]) {
+      const teams = Object.entries(TEAMS).filter(([, members]) => members.every((m) => hasBuild(m, f)));
+      await ensureBestPicks(teams, f, () => gen !== generation);
+      if (gen !== generation)
+        return;
+    }
+  } finally {
+    clearInterval(filling);
   }
   saveSolves();
   await paint();
+  ranked = true;
   compute();
   render();
-  overlay.hidden = true;
+  overlayHide();
 }
 async function boot() {
   overlayPhase("Initializing\u2026", true);
   applyHash();
   syncHash(null);
   addEventListener("hashchange", () => location.reload());
+  render();
   await loadSolves();
   await load();
 }

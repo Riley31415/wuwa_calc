@@ -85,8 +85,8 @@ const LEAP_WINDOW = new Buff({ name: "Augusta: Undying Sunlight: Leap Window" })
 const PLUNGE_WINDOW = new Buff({ name: "Augusta: Undying Sunlight: Plunge Window" });
 
 // --- basics, mid-air, dodge counter (Hunter's Path)
-const BA1 = augustaAction("Basic - Hunter's Path 1", { input: Input.Basic, position: Position.Grounded, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 5746, energy: 73, concerto: 145, offtune: 2312, forte1: 99, forte2: 74 }]});
-const MA = augustaAction("Mid-air - Hunter's Path Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 66, animPriority: { 0: 6, 66: 2 }, castPriority: 4, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = augustaAction("Basic - Hunter's Path 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 5746, energy: 73, concerto: 145, offtune: 2312, forte1: 99, forte2: 74 }]});
+const MA = augustaAction("Mid-air - Hunter's Path Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 66, animPriority: { 0: 6, 66: 2 }, castPriority: 4, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 26, mv: 5965, energy: 75, concerto: 150, offtune: 2400, forte1: 25, forte2: 77 },
     { hitFrame: 45, mv: 5965, energy: 75, concerto: 150, offtune: 2400, forte1: 25, forte2: 77 },
   ]});
@@ -94,7 +94,7 @@ const DC = augustaAction("Dodge Counter - Hunter's Path 2", { input: Input.Basic
     { hitFrame: 14, mv: 6700, energy: 85, concerto: 169, offtune: 2696, forte1: 115, forte2: 86 },
     { hitFrame: 33, mv: 6700, energy: 85, concerto: 169, offtune: 2696, forte1: 115, forte2: 86 },
   ], castConcerto: 1000});
-const MDC = augustaAction("Dodge Counter - Hunter's Path (Mid-Air)", { input: Input.Basic, after: [SUCCESSFUL_DODGE], position: Position.Midair, endPosition: Position.Grounded, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 11930, energy: 150, concerto: 1200, offtune: 7200, forte1: 50, forte2: 154 }] });
+const MDC = augustaAction("Dodge Counter - Hunter's Path (Mid-Air)", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPosition: Position.Midair, endPosition: Position.Grounded, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 11930, energy: 150, concerto: 1200, offtune: 7200, forte1: 50, forte2: 154 }] });
 
 // heavy attack: Steelclash, base cast; at full Prowess it's replaced by Backstep -> Spinslash
 const HA = augustaAction("Heavy - Hunter's Path", { input: Input.BasicHold, animFrames: 45, animPriority: { 0: 4, 45: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
@@ -144,7 +144,7 @@ const FSkill1 = augustaAction("Forte Skill - Undying Sunlight: Strike", { endPos
     { hitFrame: 27, mv: 13917, energy: 250, concerto: 350, offtune: 9120 },
     { hitFrame: 39, mv: 13917, energy: 250, concerto: 350, offtune: 9120 },
   ], updateBuffs: () => applyCurrent(LEAP_WINDOW, 1) });
-const FSkill2 = augustaAction("Forte Skill - Undying Sunlight: Leap", { input: Input.Skill, inputPriority: 2, after: [FSkill1], position: Position.Midair, holds: LEAP_WINDOW, animFrames: 66, animPriority: { 66: 4 }, castPriority: 6, node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
+const FSkill2 = augustaAction("Forte Skill - Undying Sunlight: Leap", { input: Input.Skill, inputPriority: 2, after: [FSkill1], castPosition: Position.Midair, holds: LEAP_WINDOW, animFrames: 66, animPriority: { 66: 4 }, castPriority: 6, node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 6, mv: 22267, energy: 400, concerto: 560, offtune: 8960 },
     { hitFrame: 17, mv: 2784, energy: 50, concerto: 70, offtune: 1120 },
     { hitFrame: 58, mv: 2784, energy: 50, concerto: 70, offtune: 1120 },
@@ -156,7 +156,7 @@ const FSkill2 = augustaAction("Forte Skill - Undying Sunlight: Leap", { input: I
 });
 /** Consumes all Ascendancy, counts as Heavy Attack DMG; its last hit grants a stack of Majesty. */
 const FSkill3 = augustaAction("Forte Skill - Undying Sunlight: Plunge", {
-  input: Input.Skill, inputPriority: 2, after: [FSkill2], position: Position.Midair, holds: PLUNGE_WINDOW, endPosition: Position.Grounded,
+  input: Input.Skill, inputPriority: 2, after: [FSkill2], castPosition: Position.Midair, holds: PLUNGE_WINDOW, endPosition: Position.Grounded,
   animFrames: 80, castPriority: 6,
   node: Node.Forte, cast: Cast.Skill, type: Type.Heavy, bullets: [{ hitFrame: 38, mv: 8659, energy: 110, offtune: 2400 }, { hitFrame: 69, mv: 77924, energy: 990, offtune: 21600, forte3: 1 }], castConcerto: 700, resetForte2: true,
   updateBuffs: () => revokeCurrent(PLUNGE_WINDOW),
@@ -214,7 +214,7 @@ const Intro = augustaAction("Intro - Stride of Goldenflare", { input: Input.Intr
  *  grant is earned later, off the recipient's own Outro. */
 const Outro = augustaAction("Outro - Battlesong of the Unyielding", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(BATTLESONG),
 });
 
@@ -373,7 +373,7 @@ const AG_SEQUENCES = [AG_S1, AG_S2, AG_S3, AG_S4, AG_S5, AG_S6];
 
 const AG_ROTATION = new Rotation([
   Intro, FHA1, FHA2, Skill, FHA1, FHA2, HA, Lib1, HA,
-  FSkill1, FSkill2, FSkill3, Lib2, FJump, FALSE_SOVEREIGN.instant(), Outro,
+  FSkill1, FSkill2, FSkill3, Lib2, FJump, FALSE_SOVEREIGN.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

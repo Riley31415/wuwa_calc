@@ -9,13 +9,16 @@ the site.
   fastest loop behind that (every loop steady, leaving the forte it arrived with). It's a shortest-path search on
   worker threads (`skworker.ts` playing each candidate through `skbench.ts`, untraced, on a fresh State). The
   Liberation goes anywhere once, the echoes right before it or as the swap, and every string runs to an Outro
-  with 100 Concerto. The presses are the kit's own (`SHOREKEEPER_PRESSES`), the Concerto and forte it prunes on
-  are read off her bars by hooks, and a string with a press cast outside its condition is dropped.
+  with 100 Concerto. The presses are the kit's own (`SHOREKEEPER_PRESSES`), each tried at every engine timing
+  (last commit, instant, first hit, and each with a dash or jump after; never `.full()`), and the engine decides
+  what may follow what: a timing it refuses, a cut it finds no frame for or a press cast outside its condition
+  drops the string. The Concerto, forte and Collapsed Cores it prunes on are read off her state by hooks.
   - loops are searched behind the 5 fastest openers for each forte left (`SEEDS`), the 200 fastest openers
     (`OPENERS`) each get every loop found tried behind them, and loops are searched again behind the 3
     winning openers until they hold
-  - `PRELOAD=1`: the opener leaves 1 forte; `START=ba123 | ba1`: the opener starts on Basic 1-3 or Basic 1,
-    cancelled into the Liberation; `WEAPON`/`REFINE`: her weapon (an index into her loadout's) and its rank
+  - `PRELOAD=1`: the opener leaves 1 forte; `LIB_BY=n`: the opener casts its Liberation by game frame n of
+    her first press (4.3s = 258); `START=ba123 | ba1`: the opener starts on Basic 1-3 or Basic 1
+    into the Liberation; `WEAPON`/`REFINE`: her weapon (an index into her loadout's) and its rank
   - `KEEP`, `WORKERS`, `BATCH`: how many results to show, threads, strings grown a round
 - `skcheck.ts`: her shipped rotation over an opener and two loops, with each visit's time and energy
 

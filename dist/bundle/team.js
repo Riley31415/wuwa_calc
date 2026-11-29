@@ -1,10 +1,11 @@
 import {
+  COPY_ITEMS,
   HOLD,
-  bannerUrl,
   buffsPopover,
   cachedGains,
   clearPops,
   copyBlock,
+  copyModeNow,
   distributionTable,
   dprTable,
   drivePanel,
@@ -16,6 +17,7 @@ import {
   hitsPopover,
   holdPanels,
   infoPopover,
+  keepCopyMode,
   lazyPop,
   loadoutTable,
   makeDot,
@@ -27,15 +29,17 @@ import {
   rememberTableScroll,
   rowCapWarning,
   showMenu,
+  snapshotCells,
   substatGains,
   substatValueTable,
+  summaryTable,
   swallowClick,
   teamFigure,
   watchTouch,
   wireDistribution,
   wireSourcePanels,
   zoom
-} from "./chunk-EXNDPST4.js";
+} from "./chunk-MGNKKD4J.js";
 import {
   FALLBACK_HUE,
   GROUPED_COLUMNS,
@@ -47,6 +51,7 @@ import {
   admitBuild,
   admitTeam,
   applyHash,
+  backdropArt,
   barReset,
   buildReport,
   cancelQueued,
@@ -60,8 +65,10 @@ import {
   fmtPct,
   fmtPctCell,
   gearShut,
+  hashParams,
   hashTeam,
   iconOf,
+  keepBackdrop,
   loadSolves,
   overlayHide,
   overlayNow,
@@ -81,11 +88,12 @@ import {
   solveQuiet,
   solvedRows,
   syncHash,
+  syncPageError,
   tagFilters,
   tagTeam,
   weaponHue,
   workerPool
-} from "./chunk-PF5NFSRD.js";
+} from "./chunk-QOIYFZWO.js";
 import {
   CONCERTO_UNIT,
   ENEMY_MAX_OFFTUNE,
@@ -103,12 +111,12 @@ import {
   loadoutName,
   mainstatRanking,
   menuStats,
-  runTeam,
+  runTeamTraced,
   scopedOpen,
   sequenceLevels,
   statLabel,
   weaponBase
-} from "./chunk-IJUQLX43.js";
+} from "./chunk-3ZNKLAHO.js";
 
 // dist/src/page/pickmenu.js
 var FIELDS = ["weapon", "echo", "mainstat", "sequence", "refine", "highSubs"];
@@ -677,6 +685,7 @@ function loopReport(run) {
   const seen = loopReports.get(run);
   if (seen)
     return seen;
+  detailFor(run);
   const [, loop = [], ...later] = run.rotationLines;
   const opened2 = new Set(loop.filter((l) => l.aggregate).map((l) => l.fieldKey));
   const lines = [
@@ -698,12 +707,21 @@ function page(run) {
   const erRolls = erRollsFor(run.teamKey, run.members, run.combo);
   const gearByMember = new Map(members.map((m, i) => [m.name, equippedGear(m, run.combo[i], erRolls[i]).map(([, g]) => g)]));
   const starts = /* @__PURE__ */ new Map();
-  if (rotView === "full")
-    lines.reduce((n, sec, k) => {
-      if (k)
-        starts.set(n, k);
-      return n + sec.length;
-    }, 0);
+  if (rotView === "full") {
+    const sectionOf = /* @__PURE__ */ new Map();
+    lines.forEach((sec, k) => {
+      for (const l of sec)
+        sectionOf.set(l.snap, k);
+    });
+    let at = 0;
+    report.rows.forEach((row, i) => {
+      const k = sectionOf.get(row.line.snap) ?? at;
+      if (k <= at)
+        return;
+      at = k;
+      starts.set(i, k);
+    });
+  }
   const panes = {
     team: loadoutTable(run, energyRequirements(run), (slot, kind) => canPick(run, slot, kind)),
     contribution: dprTable(run, lines),
@@ -715,6 +733,8 @@ function page(run) {
   <div class="rtables">
     <div class="rtabs" role="tablist">${tabs}</div>
     <div class="rpanes">${TABS.map(([key]) => `<div class="rpane${key === tab ? " on" : ""}" data-pane="${key}">${panes[key]}</div>`).join("")}</div>
+    ${summaryTable(run)}
+    ${run.error !== void 0 ? `<div class="runerr-banner">The fight stopped here, so the log ends where it threw and every figure is 0:<br>${esc(run.error)}</div>` : ""}
   </div>
   <div class="rotation-block">
     <div class="logbar">
@@ -779,14 +799,17 @@ function barsOf(run, report) {
 }
 var shownKey = "";
 function previewBackdrop(members) {
-  const art = members.filter((m) => bannerUrl(m.loadout.resonator));
-  showBackdrop(art.find((m) => m.mainDps) ?? art[0]);
+  const art = backdropArt(members);
+  const code = hashParams().get("t");
+  if (code)
+    keepBackdrop(code, art);
+  showBackdrop(art);
 }
 var setBackdrop = (run) => previewBackdrop(run.members);
-function showBackdrop(best) {
+function showBackdrop(art) {
   let el = document.querySelector("body > .backdrop");
-  document.body.classList.toggle("backdropped", !!best);
-  if (!best) {
+  document.body.classList.toggle("backdropped", !!art);
+  if (!art) {
     el?.remove();
     return;
   }
@@ -794,7 +817,17 @@ function showBackdrop(best) {
     el = document.body.appendChild(document.createElement("div"));
     el.className = "backdrop";
   }
-  el.style.backgroundImage = `url('${bannerUrl(best.loadout.resonator)}')`;
+  const url = `url('${art}')`, now = el.style.backgroundImage;
+  if (now !== url && now !== `url("${art}")`)
+    el.style.backgroundImage = url;
+}
+var played = false;
+function play(el) {
+  if (!el)
+    return;
+  el.classList.remove("play");
+  void el.offsetWidth;
+  el.classList.add("play");
 }
 function renderDetail(key) {
   shownKey = key;
@@ -804,6 +837,22 @@ function renderDetail(key) {
   setBackdrop(run);
   app.innerHTML = page(run);
   app.className = "";
+  const logBar = app.querySelector(".logbar"), main = app.querySelector("main");
+  if (logBar) {
+    const pinned = app.insertBefore(logBar.cloneNode(true), main);
+    pinned.classList.add("pinned");
+    const pin = () => {
+      const at = logBar.getBoundingClientRect(), box = app.getBoundingClientRect();
+      const on = at.top < main.getBoundingClientRect().top;
+      app.classList.toggle("logpinned", on);
+      if (on) {
+        pinned.style.left = `${(at.left - box.left) / zoom()}px`;
+        pinned.style.width = `${at.width / zoom()}px`;
+      }
+    };
+    main.addEventListener("scroll", pin, { passive: true });
+    pin();
+  }
   wireColumnDrag(app, shownColumns(run));
   wireCellSelect(app);
   wireDistribution(app);
@@ -820,19 +869,52 @@ function renderDetail(key) {
         t.style.gridTemplateColumns = cols;
     });
   }
+  sizeSummary(app, heads[1]);
   fitPies(app);
+  if (!played) {
+    played = true;
+    play(app.querySelector(".rpane.on"));
+    play(app.querySelector(".rtable.tsum"));
+  }
   if (tab === "substats")
     fillSubstats();
+  syncPageError();
 }
 function fillSubstats() {
   const key = shownKey, run = results.get(key);
-  if (!run || cachedGains(run))
+  if (!run || run.error !== void 0 || cachedGains(run))
     return;
   void substatGains(run, () => shownKey !== key || results.get(key) !== run).then((gains) => {
     const pane = app.querySelector('.rpane[data-pane="substats"]');
     if (gains && pane && shownKey === key && results.get(key) === run)
       pane.innerHTML = substatValueTable(run, gains);
   }).catch(showError);
+}
+function sizeSummary(root, col) {
+  const sum = root.querySelector(".rtable.tsum");
+  const rows = [...root.querySelectorAll(".rtable.dpr > .rtrow:not(.dist) > .c:first-child")];
+  if (!sum || !col || rows.length < 3)
+    return;
+  const h = (a, b) => (b.getBoundingClientRect().bottom - a.getBoundingClientRect().top) / zoom();
+  const total = rows[rows.length - 1];
+  sum.style.width = `${col.getBoundingClientRect().width / zoom()}px`;
+  sum.style.gridTemplateRows = `${h(rows[0], rows[0])}px ${h(rows[1], rows[rows.length - 2])}px ${h(total, total)}px 1fr`;
+  const pen = document.createElement("canvas").getContext("2d");
+  for (const [sel, width, height] of [[".big", 80, 60], [".mid", 70, 60]]) {
+    const el = sum.querySelector(sel), [fig, unit] = el ? [...el.children] : [];
+    if (!el || !fig || !unit)
+      continue;
+    const family = getComputedStyle(el).fontFamily;
+    const wide = (text, px2) => {
+      pen.font = `700 ${px2}px ${family}`;
+      return pen.measureText(text).width;
+    };
+    const line = wide(fig.textContent ?? "", 100) + wide(unit.textContent ?? "", 50) + 15;
+    el.style.fontSize = `min(${(width / line * 100).toFixed(4)}cqw, ${height}cqh)`;
+    const over = el.parentElement.querySelector(".over");
+    if (over)
+      over.style.fontSize = `calc(${el.style.fontSize} / 2)`;
+  }
 }
 function fitPies(root) {
   const pies = [...root.querySelectorAll(".rtable.distpies svg.pie")].map((svg) => {
@@ -859,11 +941,14 @@ app.addEventListener("click", (e) => {
   clearTableSel();
   for (const el of app.querySelectorAll(".rtab[data-tab], .rpane"))
     el.classList.toggle("on", (el.dataset.tab ?? el.dataset.pane) === tab);
+  play(app.querySelector(".rpane.on"));
   if (tab === "substats")
     fillSubstats();
 });
 var tableSel = null;
 function clearTableSel() {
+  if (tableSel)
+    dropCopyMenu();
   tableSel?.box.remove();
   tableSel = null;
 }
@@ -886,12 +971,89 @@ function aimTableSel(r, c) {
   const t = rect(sel.table), a = rect(sel.cells[sel.r0][sel.c0]), b = rect(sel.cells[sel.r1][sel.c1]);
   Object.assign(sel.box.style, { left: `${a.left - t.left}px`, top: `${a.top - t.top}px`, width: `${b.right - a.left}px`, height: `${b.bottom - a.top}px` });
 }
+var copyMenu = null;
+var copyFor = null;
+var placeMenu = null;
+var MENU_GAP = 4;
+function dropCopyMenu() {
+  copyMenu?.remove();
+  copyMenu = null;
+  copyFor = null;
+  placeMenu = null;
+}
+function showCopyMenu(box, copy, after) {
+  dropCopyMenu();
+  const menu = document.body.appendChild(document.createElement("div"));
+  menu.className = "copymenu teamcopy";
+  menu.innerHTML = COPY_ITEMS;
+  copyMenu = menu;
+  copyFor = copy;
+  placeMenu = () => {
+    if (!box.isConnected) {
+      dropCopyMenu();
+      return;
+    }
+    const b = rect(box);
+    menu.style.left = `${b.right - menu.offsetWidth}px`;
+    menu.style.top = `${b.bottom + MENU_GAP}px`;
+    after?.(menu);
+  };
+  placeMenu();
+}
+document.addEventListener("click", (e) => {
+  const mode = e.target.closest(".teamcopy .ctxitem")?.dataset.copy;
+  if (!mode || !copyFor)
+    return;
+  keepCopyMode(mode);
+  copyFor(mode);
+  dropCopyMenu();
+});
+addEventListener("pointerdown", (e) => {
+  if (copyMenu && !copyMenu.contains(e.target))
+    dropCopyMenu();
+}, true);
+var menuRaf = 0;
+addEventListener("scroll", () => {
+  if (!placeMenu || menuRaf)
+    return;
+  menuRaf = requestAnimationFrame(() => {
+    menuRaf = 0;
+    placeMenu?.();
+  });
+}, true);
+function backdropOf(el) {
+  for (let at = el; at; at = at.parentElement) {
+    const bg = getComputedStyle(at).backgroundColor;
+    if (bg !== "transparent" && !/^rgba\(.*,\s*0\)$/.test(bg))
+      return bg;
+  }
+  return getComputedStyle(document.body).backgroundColor;
+}
+function copyAs(mode, rows, cells) {
+  if (mode !== "image") {
+    copyBlock(rows(), mode);
+    return;
+  }
+  const clip = navigator.clipboard, shot = cells();
+  if (!clip || typeof ClipboardItem === "undefined" || !shot.length)
+    return;
+  const png = snapshotCells(shot, backdropOf(shot[0]));
+  clip.write([new ClipboardItem({ "image/png": png })]).catch(() => {
+  });
+}
+var tableCells = (sel) => sel.cells.slice(sel.r0, sel.r1 + 1).flatMap((row) => row.slice(sel.c0, sel.c1 + 1));
+var copyTable = (sel, mode) => copyAs(mode, () => sel.copy(sel), () => tableCells(sel));
 function wireBlockSelect(table, copy) {
   clearTableSel();
   if (!table)
     return;
   const cells = [...table.querySelectorAll(":scope > .rtrow:not(.dist)")].map((r) => [...r.children]);
-  let dragging = false;
+  let dragging = false, moved2 = false, pressedAt = 0;
+  const buttons = () => {
+    const sel = tableSel;
+    if (sel)
+      showCopyMenu(sel.box, (mode) => copyTable(sel, mode));
+  };
   const start = (r, c) => {
     dropPanel();
     clearBlock();
@@ -906,29 +1068,42 @@ function wireBlockSelect(table, copy) {
     if (e.button !== 0 || !at)
       return;
     if (e.pointerType === "touch") {
-      watchTouch(e, cells[at[0]][at[1]], () => start(...at), () => start(...at));
+      watchTouch(e, cells[at[0]][at[1]], () => start(...at), () => {
+        start(...at);
+        buttons();
+      });
       return;
     }
     e.preventDefault();
     table.setPointerCapture(e.pointerId);
     start(...at);
     dragging = true;
+    moved2 = false;
+    pressedAt = performance.now();
   });
   table.addEventListener("pointermove", (e) => {
     if (!dragging)
       return;
     const at = cellAt(cells, document.elementFromPoint(e.clientX, e.clientY)?.closest(".c") ?? null);
-    if (at)
-      aimTableSel(...at);
+    if (!at)
+      return;
+    if (tableSel && (at[0] !== tableSel.ar || at[1] !== tableSel.ac))
+      moved2 = true;
+    aimTableSel(...at);
   });
   const end = () => {
+    if (!dragging)
+      return;
     dragging = false;
+    if (moved2 || performance.now() - pressedAt >= HOLD)
+      buttons();
   };
   table.addEventListener("pointerup", end);
   table.addEventListener("pointercancel", end);
 }
 addEventListener("pointerdown", (e) => {
-  if (tableSel && !tableSel.table.contains(e.target))
+  const target = e.target;
+  if (tableSel && !tableSel.table.contains(target) && !target.closest?.(".teamcopy"))
     clearTableSel();
 }, true);
 function distCopy(sel) {
@@ -956,7 +1131,7 @@ addEventListener("keydown", (e) => {
   if (loose && !loose.isCollapsed)
     return;
   e.preventDefault();
-  copyBlock(tableSel.copy(tableSel));
+  copyTable(tableSel, copyModeNow());
 });
 var COLUMN_ORDER_KEY = "wuwa.logColumns";
 var savedOrder = () => {
@@ -1098,6 +1273,8 @@ var px = 0;
 var py = 0;
 var pressScale = 1;
 function clearBlock() {
+  if (cellSel)
+    dropCopyMenu();
   cellSel = null;
   cellSelBox?.remove();
   cellSelBox = null;
@@ -1162,6 +1339,7 @@ function grabCellDot(e) {
   if (!sel)
     return;
   dropPanel();
+  dropCopyMenu();
   const rows = [...sel.grid.querySelectorAll(".r:not(.head)")].filter((r) => r.offsetParent);
   const r0 = rows.indexOf(sel.rows[sel.r0]), r1 = rows.indexOf(sel.rows[sel.r1]);
   if (r0 < 0 || r1 < 0) {
@@ -1189,9 +1367,7 @@ function grabCellDot(e) {
       sel.dot = void 0;
       const gridTop = rect(sel.grid).top;
       paintCellDot(sel, gridTop);
-      const html = sel.r0 === sel.r1 ? "" : blockPanel(sel);
-      if (html)
-        drivePanel(sel.rows[sel.r1].children[sel.cols[sel.c1].nth], html);
+      logButtons(sel);
     }
   });
 }
@@ -1282,11 +1458,27 @@ addEventListener("keydown", (e) => {
   if (loose && !loose.isCollapsed)
     return;
   e.preventDefault();
-  const sel = cellSel, head = sel.grid.querySelector(":scope > .r.head").children;
-  const heads = barOf(sel) ? [head[sel.cols[sel.c0].nth]] : sel.cols.slice(sel.c0, sel.c1 + 1).map((c) => head[c.nth]);
-  const rows = blockCells(sel).filter((row) => !row[0]?.parentElement?.classList.contains("loop")).map((row) => row.map(copyText));
-  copyBlock([heads.map(copyText), ...rows]);
+  copyLog(cellSel, copyModeNow());
 });
+function logHeads(sel) {
+  const head = sel.grid.querySelector(":scope > .r.head").children;
+  return barOf(sel) ? [head[sel.cols[sel.c0].nth]] : sel.cols.slice(sel.c0, sel.c1 + 1).map((c) => head[c.nth]);
+}
+function copyLog(sel, mode) {
+  const heads = logHeads(sel);
+  copyAs(mode, () => [heads.map(copyText), ...blockCells(sel).filter((row) => !row[0]?.parentElement?.classList.contains("loop")).map((row) => row.map(copyText))], () => {
+    const body = blockCells(sel).flat();
+    const h = heads[0], first = body[0];
+    return h && first && Math.abs(rect(h).bottom - rect(first).top) < 2 ? [...heads, ...body] : body;
+  });
+}
+function logButtons(sel) {
+  if (!cellSelBox)
+    return;
+  const html = sel.r0 === sel.r1 ? "" : blockPanel(sel);
+  const corner = sel.rows[sel.r1].children[sel.cols[sel.c1].nth];
+  showCopyMenu(cellSelBox, (mode) => copyLog(sel, mode), html ? (menu) => drivePanel(corner, html, menu) : void 0);
+}
 function wireCellSelect(root) {
   clearBlock();
   holding = false;
@@ -1334,6 +1526,7 @@ function wireCellSelect(root) {
     if (one)
       dropPanel();
     swallowClick();
+    logButtons(sel);
   };
   grid.addEventListener("pointerdown", (e) => {
     const target = e.target;
@@ -1351,7 +1544,10 @@ function wireCellSelect(root) {
         if (closing)
           swallowClick(600);
       };
-      watchTouch(e, cell2, tap, () => pick(at, true, bar));
+      watchTouch(e, cell2, tap, () => {
+        pick(at, true, bar);
+        logButtons(cellSel);
+      });
       return;
     }
     e.preventDefault();
@@ -1694,14 +1890,42 @@ async function bootDetail() {
     return false;
   overlayPhase("Running Rotation\u2026", true);
   await paint();
-  results.set(key, runTeam(row.teamKey, row.members, row.combo, true));
+  results.set(key, runTeamTraced(row.teamKey, row.members, row.combo));
   renderDetail(key);
   overlayHide();
   return true;
 }
+var BANNERS_KEY = "wuwa.banners";
+function wireBannerToggle() {
+  const toggle = document.getElementById("bannerToggle");
+  toggle.style.width = `${backLink.offsetWidth}px`;
+  toggle.style.height = `${backLink.offsetHeight}px`;
+  const set = (on) => {
+    toggle.setAttribute("aria-checked", String(on));
+    document.body.classList.toggle("nobanners", !on);
+  };
+  set(!document.body.classList.contains("nobanners"));
+  toggle.addEventListener("click", () => {
+    const on = toggle.getAttribute("aria-checked") !== "true";
+    set(on);
+    try {
+      localStorage.setItem(BANNERS_KEY, on ? "on" : "off");
+    } catch {
+    }
+  });
+}
 async function boot() {
   onSwitch(switchTo2);
   onSolve(solveQuiet);
+  wireBannerToggle();
+  backLink.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (came === "value" || came === "table" && !moved) {
+      history.back();
+      return;
+    }
+    location.assign(pageUrl(null));
+  });
   applyHash();
   const named = hashTeam();
   const teamKey = named && (TEAMS[named.split("-")[0]] ? named.split("-")[0] : tagTeam(named));
@@ -1727,13 +1951,5 @@ async function boot() {
   });
   addEventListener("hashchange", () => location.reload());
   wireSourcePanels(app2);
-  backLink.addEventListener("click", (e) => {
-    e.preventDefault();
-    if (came === "value" || came === "table" && !moved) {
-      history.back();
-      return;
-    }
-    location.assign(pageUrl(null));
-  });
 }
 boot().catch(showError);

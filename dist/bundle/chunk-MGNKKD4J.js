@@ -1,4 +1,5 @@
 import {
+  BANNERS,
   FALLBACK_HUE,
   ICON_SLOT,
   MATRIX_RESONATORS,
@@ -7,10 +8,12 @@ import {
   RESONATOR_HUE,
   ROW_CAP,
   TEAMS,
+  bannerUrl,
   carryTags,
   comparable,
   costBox,
   costTag,
+  drawKeeping,
   echoLabelHtml,
   filters,
   fmt,
@@ -24,6 +27,7 @@ import {
   matrixBox,
   memberLabel,
   memberLevels,
+  memberOfId,
   memberTag,
   parseTag,
   pinnedRows,
@@ -44,18 +48,16 @@ import {
   weaponHue,
   weaponIconByName,
   weaponPart
-} from "./chunk-PF5NFSRD.js";
+} from "./chunk-QOIYFZWO.js";
 import {
   AXES,
   Echo,
   Gear,
-  KIND_OF,
   NODE_NAME,
   Sonata,
   Substat,
   TAG_NAME,
   TUNE_BREAK_ENEMY,
-  Transition,
   Weapon,
   addStat,
   atDelays,
@@ -63,14 +65,15 @@ import {
   axisUsed,
   compares,
   costBuild,
+  costRefine,
   echoLabel,
   echoLines,
   echoPicks,
   eligibleWeapons,
   erRollsFor,
   hitsOf,
+  isHeldInput,
   isPercent,
-  isSwapTransition,
   litStats,
   loadoutName,
   mainstatSlotBuffs,
@@ -91,7 +94,7 @@ import {
   substatRollBuffs,
   tierRoll,
   weaponBase
-} from "./chunk-IJUQLX43.js";
+} from "./chunk-3ZNKLAHO.js";
 
 // dist/src/page/substatvalue.js
 var SUBSTAT_LABEL = {
@@ -157,6 +160,23 @@ var rect = (el) => {
   const r = el.getBoundingClientRect(), z = zoom();
   return z === 1 ? r : new DOMRect(r.x / z, r.y / z, r.width / z, r.height / z);
 };
+var COPY_MODE_KEY = "wuwa.copyMode";
+function copyModeNow() {
+  try {
+    const kept = localStorage.getItem(COPY_MODE_KEY);
+    if (kept === "sheets" || kept === "discord")
+      return kept;
+  } catch {
+  }
+  return "image";
+}
+function keepCopyMode(mode) {
+  try {
+    localStorage.setItem(COPY_MODE_KEY, mode);
+  } catch {
+  }
+}
+var COPY_ITEMS = [["image", "Copy as Image"], ["sheets", "Copy to Sheets"], ["discord", "Copy to Discord"]].map(([mode, label]) => `<button type="button" class="ctxitem" data-copy="${mode}">${label}</button>`).join("");
 function copyBlock(rows, mode = "discord") {
   const wide = rows[0]?.map((_, c) => Math.max(...rows.map((r) => r[c].length))) ?? [];
   const text = rows.map((r) => r.map((t, c) => t.padEnd(wide[c])).join("  ").trimEnd()).join("\n");
@@ -245,32 +265,27 @@ function framesPopover(snaps) {
     if (!s.active)
       continue;
     const press = s.hitAt !== void 0 ? s.action.castPart() : s.action;
-    const t = KIND_OF[s.tag];
-    const fast = t === "mash" && s.tag !== Transition.MashSwap;
-    const hold = (t === "hold" || fast) && s.holdPaid >= 0;
-    const solved = t === "temporary" && s.cutAt >= 0 && s.cutAt !== press.animFrames;
-    const cost = atDelays(s.delays, () => hold ? press.holdCost(s.holdCut) : solved ? press.holdCost(s.cutAt) : press.cost(s.tag));
+    const solved = s.cutAt >= 0 && s.cutAt !== press.animFrames;
+    const cost = atDelays(s.delays, () => solved ? press.holdCost(s.cutAt) : press.cost());
     total += cost.total - s.timestopBanked;
-    const insta = t === "instant";
-    const cut = t !== "temporary" && t !== "chain" && !insta || solved;
-    if (hold) {
-      const own = Math.min(s.holdPaid, cost.action);
-      if (own)
-        rows.push(line(`${s.action.name} (c)`, own));
-      if (cost.action > own)
-        rows.push(line(fast ? "Mash Input" : "Hold Input", cost.action - own));
-    } else if (s.tag === Transition.MashSwap) {
-      const own = Math.min(s.action.noSwapFrames, cost.action);
-      rows.push(line(`${s.action.name} (c)`, own));
-      if (cost.action > own)
-        rows.push(line("Swap Delay", cost.action - own));
-    } else if (!insta)
-      rows.push(line(`${s.action.name}${cut ? " (c)" : ""}`, cost.action));
+    const delay = solved ? Math.min(s.inputDelay ?? 0, cost.action + cost.global) : 0;
+    const delayPast = Math.min(delay, cost.global);
+    if (solved) {
+      const name = s.cutAt < press.animFrames ? `${s.action.name} (c)` : s.action.name;
+      if (cost.action - (delay - delayPast))
+        rows.push(line(name, cost.action - (delay - delayPast)));
+    } else
+      rows.push(line(s.action.name, cost.action));
     if (cost.timestop)
       rows.push(line("Timestop", -cost.timestop));
-    const swaps = isSwapTransition(s.tag);
-    if (cost.global)
-      rows.push(line(swaps ? "Swap Delay" : insta ? "Input Delay" : fast ? "Mash Input" : "Cancel Timing", cost.global));
+    if (cost.global - delayPast)
+      rows.push(line("Cancel Timing", cost.global - delayPast));
+    const held = isHeldInput(s.nextInput);
+    if (delay && !held)
+      rows.push(line("Input Delay", Math.min(delay, s.delays.precision)));
+    const hold = held ? delay : delay - s.delays.precision;
+    if (hold > 0)
+      rows.push(line("Hold Input", hold));
     if (s.timestopBanked)
       rows.push(line("Banked Timestop", -s.timestopBanked));
     if (s.swapFrames)
@@ -355,6 +370,7 @@ var OTHER_SCOPES = [
   32768,
   36864,
   40960,
+  45056,
   49152,
   53248,
   262144,
@@ -466,17 +482,27 @@ function buffStats(run, keep) {
     return [];
   const rootOf = (g) => grantedBy.get(g) ?? g.mainslot ?? g;
   const peak = /* @__PURE__ */ new Map();
+  const hit = /* @__PURE__ */ new Map();
   for (const section of run.rotationLines) {
     for (const line of section) {
       for (const snap of hitsOf(line)) {
+        hit.clear();
         for (const e of snap.entries) {
           if (!e.gear || e.value === 0 || !keep(rootOf(e.gear), e, snap.slot))
             continue;
-          let byStat = peak.get(e.gear);
+          let byStat = hit.get(e.gear);
           if (!byStat)
-            peak.set(e.gear, byStat = /* @__PURE__ */ new Map());
-          if (e.value > (byStat.get(e.stat)?.value ?? 0))
-            byStat.set(e.stat, e);
+            hit.set(e.gear, byStat = /* @__PURE__ */ new Map());
+          const had = byStat.get(e.stat);
+          byStat.set(e.stat, had ? { ...had, value: had.value + e.value } : e);
+        }
+        for (const [gear, stats] of hit) {
+          let byStat = peak.get(gear);
+          if (!byStat)
+            peak.set(gear, byStat = /* @__PURE__ */ new Map());
+          for (const [stat, e] of stats)
+            if (e.value > (byStat.get(stat)?.value ?? 0))
+              byStat.set(stat, e);
         }
       }
     }
@@ -575,8 +601,21 @@ function loadoutTable(run, needs, pickable2) {
   return `<div class="rtable loadout" style="--cols:${builds.length}">${head}${rows.join("")}</div>`;
 }
 function dprTable(run, lines) {
-  const grand = run.fightTotal;
-  const whole = Math.min(run.sectionTotals.length, 4);
+  const errored = run.error !== void 0 && lines ? lines : null;
+  const sectionBySlot = errored ? errored.map((sec, k) => {
+    const by2 = /* @__PURE__ */ new Map();
+    if (k < errored.length - 1)
+      eachHit(sec, null, (snap, avg) => by2.set(snap.slot, (by2.get(snap.slot) ?? 0) + avg));
+    return by2;
+  }) : run.sectionBySlot;
+  const sectionTotals = errored ? sectionBySlot.map((by2) => [...by2.values()].reduce((a, b) => a + b, 0)) : run.sectionTotals;
+  const fightBySlot = errored ? /* @__PURE__ */ new Map() : run.fightBySlot;
+  if (errored)
+    for (const by2 of sectionBySlot)
+      for (const [slot, v] of by2)
+        fightBySlot.set(slot, (fightBySlot.get(slot) ?? 0) + v);
+  const grand = errored ? sectionTotals.reduce((a, b) => a + b, 0) : run.fightTotal;
+  const whole = Math.min(sectionTotals.length, 4);
   const slotHue = new Map([
     ...run.members.map((m) => [m.name, m.color]),
     [TUNE_BREAK_ENEMY.name, TUNE_BREAK_ENEMY.color]
@@ -585,16 +624,46 @@ function dprTable(run, lines) {
   const head = `<div class="rtrow rthead"><div class="c"></div>` + sections.map((n) => `<div class="c num">${n}</div>`).join("") + `<div class="c num tot">Total</div></div>`;
   const valueCell = (value, cls = "") => `<div class="c num${cls}">${fmt(value)}</div>`;
   const rowLabel = (slot, mem) => `<div class="c name"${mem}>${iconNamed(slot)}${esc(slot)}</div>`;
-  const dataRow = (slot, color) => `<div class="rtrow">` + rowLabel(slot, ` style="--mem:${color}"`) + run.sectionBySlot.slice(0, whole).map((by2) => valueCell(by2.get(slot) ?? 0)).join("") + valueCell(run.fightBySlot.get(slot) ?? 0, " tot") + `</div>`;
+  const dataRow = (slot, color) => `<div class="rtrow">` + rowLabel(slot, ` style="--mem:${color}"`) + sectionBySlot.slice(0, whole).map((by2) => valueCell(by2.get(slot) ?? 0)).join("") + valueCell(fightBySlot.get(slot) ?? 0, " tot") + `</div>`;
   const memberRows = run.members.map((m) => dataRow(m.name, m.color)).join("");
   const tuneBreakRow = dataRow(TUNE_BREAK_ENEMY.name, TUNE_BREAK_ENEMY.color);
-  const totalRow = `<div class="rtrow total">` + rowLabel(TEAM_ROW, "") + run.sectionTotals.slice(0, whole).map((v) => valueCell(v)).join("") + valueCell(grand, " tot") + `</div>`;
+  const totalRow = `<div class="rtrow total">` + rowLabel(TEAM_ROW, "") + sectionTotals.slice(0, whole).map((v) => valueCell(v)).join("") + valueCell(grand, " tot") + `</div>`;
   const chartRow = lines ? `<div class="rtrow dist"><div class="c distbody">${teamChart(teamCell(lines, slotHue))}</div></div>` : "";
   const rowsCss = lines ? `;grid-template-rows:repeat(${run.members.length + 3}, max-content) 1fr` : "";
   return `<div class="rtable dpr" style="--secs:${whole + 1}${rowsCss}">${head}${memberRows}${tuneBreakRow}${totalRow}${chartRow}</div>`;
 }
+function summaryTable(run) {
+  const dpr = Math.floor(run.sectionTotals.reduce((a, b) => a + b, 0) / Math.max(1, run.sectionTotals.length));
+  const by2 = run.sectionBySlot.slice(0, 4);
+  const share = (slot) => by2.reduce((a, s) => a + (s.get(slot) ?? 0), 0);
+  const slices = [
+    ...run.members.map((m) => ({ value: share(m.name), color: m.color })),
+    { value: share(TUNE_BREAK_ENEMY.name), color: TUNE_BREAK_ENEMY.color }
+  ].filter((s) => s.value > 0);
+  const total = slices.reduce((a, s) => a + s.value, 0);
+  return `<div class="rtable tsum"><div class="rtrow rthead"><div class="c">Summary</div></div><div class="tdps"><span class="fig big"><b>${fmt(Math.floor(run.total))}</b><span>DPS</span></span><span class="over">${fmt(run.seconds / 60, 1)}min</span></div><div class="tdpr"><span class="fig mid"><b>${fmt(dpr)}</b><span>AVG DPR</span></span></div><div class="tpie">${total > 0 ? donutSvg(slices, total) : `<p class="nodist">No damage.</p>`}</div></div>`;
+}
+function donutSvg(slices, total) {
+  const r = 116, w = 50, pad = 62, size = 2 * (r + pad), c = size / 2, f = (n) => n.toFixed(2);
+  const at = (turn2, rad) => [c + rad * Math.sin(turn2 * 2 * Math.PI), c - rad * Math.cos(turn2 * 2 * Math.PI)];
+  let turn = 0;
+  const parts = slices.map(({ value, color }, i) => {
+    const from = turn, share = value / total;
+    turn += share;
+    const mid = from + share / 2, [lx, ly] = at(mid, r + 24);
+    const anchor = Math.abs(Math.sin(mid * 2 * Math.PI)) < 0.2 ? "middle" : Math.sin(mid * 2 * Math.PI) > 0 ? "start" : "end";
+    const label = `<text class="pc" style="--i:${i}" x="${f(lx)}" y="${f(ly)}" fill="${color}" text-anchor="${anchor}" dominant-baseline="middle">${Math.ceil(share * 100)}%</text>`;
+    if (share > 0.999)
+      return `<circle class="seg" style="--i:${i}" cx="${c}" cy="${c}" r="${r - w / 2}" fill="none" stroke="${color}" stroke-width="${w}"/>${label}`;
+    const [ox0, oy0] = at(from, r), [ox1, oy1] = at(turn, r), [ix1, iy1] = at(turn, r - w), [ix0, iy0] = at(from, r - w);
+    const big = share > 0.5 ? 1 : 0;
+    const [dx, dy] = at(mid, 7);
+    return `<path class="seg" style="--i:${i};--ox:${f(dx - c)}px;--oy:${f(dy - c)}px" d="M${f(ox0)},${f(oy0)} A${r},${r} 0 ${big},1 ${f(ox1)},${f(oy1)} L${f(ix1)},${f(iy1)} A${r - w},${r - w} 0 ${big},0 ${f(ix0)},${f(iy0)} Z" fill="${color}" stroke="${color}"/>${label}`;
+  }).join("");
+  return `<svg class="donut" viewBox="0 0 ${size} ${size}" font-size="20" role="img" style="--c:${c}px ${c}px">${parts}</svg>`;
+}
 var driver = null;
-var drivePanel = (cell, html) => driver?.show(cell, html);
+var drivePanel = (cell, html, beside) => driver?.show(cell, html, beside);
 var dropPanel = () => driver?.hide();
 var holdPanels = (on) => driver?.hold(on);
 var panelOpenOn = (cell) => driver?.pinnedOn(cell) ?? false;
@@ -611,7 +680,7 @@ function wireSourcePanels(root) {
     openHome = null;
     pinned = false;
   };
-  const place = (cell, pop) => {
+  const place = (cell, pop, beside) => {
     if (pop.parentElement !== document.body)
       document.body.appendChild(pop);
     pop.style.visibility = "hidden";
@@ -629,8 +698,9 @@ function wireSourcePanels(root) {
     const below = c.bottom + GAP;
     const fitsBelow = below + p.height <= winH - EDGE2;
     const top = fitsBelow ? below : Math.max(EDGE2, above);
-    pop.style.left = `${left}px`;
-    pop.style.top = `${top}px`;
+    const by2 = beside ? rect(beside) : null;
+    pop.style.left = `${by2 ? Math.max(EDGE2, by2.left - GAP - p.width) : left}px`;
+    pop.style.top = `${by2 ? by2.top : top}px`;
     pop.style.visibility = "";
     open = pop;
     openHome = cell;
@@ -668,14 +738,14 @@ function wireSourcePanels(root) {
   let driven = false;
   let held = false;
   driver = {
-    show: (cell, html) => {
+    show: (cell, html, beside) => {
       close();
       driven = true;
       const box = document.createElement("div");
       box.innerHTML = html;
       const pop = box.firstElementChild;
       if (pop)
-        place(cell, pop);
+        place(cell, pop, beside);
     },
     hide: () => {
       driven = false;
@@ -886,16 +956,16 @@ function pieSvg(slices, total) {
     const curve = (dx, dy) => `M${f(px + dx)},${f(py + dy)} C${f(bx2 + dx)},${f(by2 + dy)} ${tail}`;
     return `<path class="leader" d="${curve(0, 0)}" style="--d-out:path('${curve(ox, oy)}')" fill="none" stroke="${s.color ?? "var(--faint)"}" stroke-width="2" stroke-linecap="round"/>`;
   };
-  const groups = arcs.map((arc) => `<g class="slice" style="--ox:${f(arc.ox)}px;--oy:${f(arc.oy)}px">${wedge(arc)}${leader(arc)}</g>`).join("");
-  const labels = arcs.map(({ s, side, y }) => {
+  const groups = arcs.map((arc, i) => `<g class="slice" style="--ox:${f(arc.ox)}px;--oy:${f(arc.oy)}px;--i:${i}">${wedge(arc)}${leader(arc)}</g>`).join("");
+  const labels = arcs.map(({ s, side, y }, i) => {
     const at = cx + side * (r + lead);
     const x = f(at + side * 7);
     const lines = linesFor(s);
     const last = lines.length - 1;
     const top = y - last * lh / 2;
-    return `<text text-anchor="${side > 0 ? "start" : "end"}" dominant-baseline="middle">` + lines.map((t, i) => `<tspan class="${i === last ? "pc" : "nm"}" x="${x}" y="${f(top + i * lh)}">${esc(t)}</tspan>`).join("") + `</text>`;
+    return `<text text-anchor="${side > 0 ? "start" : "end"}" dominant-baseline="middle" style="--i:${i}">` + lines.map((t, i2) => `<tspan class="${i2 === last ? "pc" : "nm"}" x="${x}" y="${f(top + i2 * lh)}">${esc(t)}</tspan>`).join("") + `</text>`;
   }).join("");
-  return `<svg class="pie" viewBox="0 0 ${width} ${f(height)}" font-size="${font}" role="img">${groups}${labels}</svg>`;
+  return `<svg class="pie" viewBox="0 0 ${width} ${f(height)}" font-size="${font}" role="img" style="--c:${cx}px ${f(cy)}px">${groups}${labels}</svg>`;
 }
 function teamCell(sections, slotHue) {
   const bars = [];
@@ -907,15 +977,15 @@ function teamCell(sections, slotHue) {
     const field = /* @__PURE__ */ new Map();
     eachHit(lines, null, (snap, avg) => {
       own += avg;
-      if (!snap.action.offField && snap.action.cast !== 6)
+      if (snap.action.input !== 14 && snap.action.cast !== 6)
         return;
       const key = `${snap.slot} ${snap.action.name}`;
       field.set(key, (field.get(key) ?? 0) + avg);
     });
     const actOf = (snap, dmg) => {
       let act = snap.action;
-      while (act.cancelOf ?? act.formOf)
-        act = act.cancelOf ?? act.formOf;
+      while (act.formOf)
+        act = act.formOf;
       const key = `${snap.slot} ${act.name}`;
       let at = by2.get(key);
       if (at === void 0) {
@@ -943,12 +1013,12 @@ function teamCell(sections, slotHue) {
         if ((field.get(`${snap.slot} ${snap.action.name}`) ?? Infinity) < own * 0.02)
           return;
         const at = actOf(snap, avg);
-        const off = !snap.active || snap.action.offField;
-        const cost = atDelays(snap.delays, () => snap.action.cost(snap.tag));
+        const off = !snap.active || snap.action.input === 14;
+        const cost = atDelays(snap.delays, () => snap.action.cost());
         let root = snap.action;
-        while (root.cancelOf ?? root.formOf)
-          root = root.cancelOf ?? root.formOf;
-        const frames = off ? root.animFrames : snap.holdCut >= 0 ? snap.holdCut : cost.action + cost.global;
+        while (root.formOf)
+          root = root.formOf;
+        const frames = off ? root.animFrames : cost.action + cost.global;
         bars.push({ dmg: avg, frames, color: acts[at].color, act: at });
       });
     }
@@ -983,6 +1053,8 @@ var memberHead = (run) => `<div class="rtrow rthead"><div class="c lbl">Resonato
 function substatValueTable(run, gains) {
   const wrap = (body) => `<div class="rtable memcols substatval" style="--cols:${run.members.length}">${memberHead(run)}${body}</div>`;
   const note = (text) => wrap(`<div class="rtrow"><div class="c tbdbody"><p class="nodist">${text}</p></div></div>`);
+  if (run.error !== void 0)
+    return note("No values: this team's fight stops before it finishes.");
   if (!gains)
     return note("Calculating\u2026");
   const shown = gains.map((own) => own.filter((g) => Math.abs(g.dmg) >= 1));
@@ -1007,7 +1079,7 @@ function substatValueTable(run, gains) {
       const name = SUBSTAT_LABEL[g.sub];
       const pop = lazyPop(`<span class="pop note">${esc(`${name} (${fmt(g.value, 1)}${flat.has(g.sub) ? "" : "%"}): ${fmt(g.pct, 2, true)}% of team total, ${fmt(g.dmg)} dmg`)}</span>`);
       const from = at(Math.min(0, g.pct)), to = at(Math.max(0, g.pct));
-      return `<span class="svbar has"${pop}><i style="bottom:${from}%;height:${to - from}%"></i></span>`;
+      return `<span class="svbar has"${pop}><i${g.pct < 0 ? ` class="neg"` : ""} style="bottom:${from}%;height:${to - from}%"></i></span>`;
     }).join("");
     const labels = own.map((g) => `<span><b>${esc(SUBSTAT_LABEL[g.sub])}</b></span>`).join("");
     return `<div class="c svcell" style="--mem:${m.color}"><div class="svplot">${grid}<div class="svbars">${bars}</div></div><div class="svx">${labels}</div></div>`;
@@ -1122,6 +1194,281 @@ function wireDistribution(root) {
   if (body)
     wireBarHover(body);
 }
+
+// dist/src/page/filterbar.js
+var app = document.getElementById("app");
+var searchText = "";
+var searchAt = -1;
+function focusSearch() {
+  const search = document.querySelector("#optionSearch");
+  if (!search)
+    return;
+  search.focus({ preventScroll: true });
+  search.setSelectionRange(search.value.length, search.value.length);
+}
+function clearSearch() {
+  searchText = "";
+  searchAt = -1;
+  const input = document.querySelector("#optionSearch");
+  if (input)
+    input.value = "";
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.innerHTML = "";
+}
+function searchCandidates() {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  const add = (kind, value, rest = {}) => {
+    if (value && !seen.has(`${kind}|${value}`)) {
+      seen.add(`${kind}|${value}`);
+      out.push({ kind, value, ...rest });
+    }
+  };
+  for (const members of Object.values(TEAMS)) {
+    for (const m of members) {
+      const seqs = axisOpen(m, filters, "sequences"), weapons = axisOpen(m, filters, "weapons"), ranks = axisUsed(m, filters, "refines");
+      for (const holds of [true, false]) {
+        const b = costBuild(m, filters.cost, holds);
+        if (!b)
+          continue;
+        for (const level of seqs ? memberLevels(m) : [b.sequence])
+          for (const i of weapons ? eligibleWeapons(m, filters) : [b.weapon]) {
+            const list = m.loadout.refinements[i];
+            for (const w of ranks ? list : [list[costRefine(m, i, filters.cost, holds)]])
+              add("resonator", joinTag(m.name, level, weaponPart(m, w)));
+          }
+      }
+      if (axisOpen(m, filters, "echoes"))
+        for (const e of echoPicks(m, members))
+          add("echo", echoLabel(m.loadout, m.loadout.echoLoadouts[e]));
+    }
+  }
+  for (const row of visibleRows)
+    row.members.forEach((m, i) => add("resonator", memberTag(m, row.combo[i])));
+  for (const name of new Set([...resonatorFilters].filter(([, mode]) => mode === "include").map(([key]) => tagOwner(key)))) {
+    for (const axis of AXES) {
+      if (axis === "refines" || filters[axis].includes(name) || !comparable(name, axis))
+        continue;
+      add("compare", `${name} ${AXIS_LABEL[axis]}`, { axis, resonator: name });
+    }
+  }
+  return out;
+}
+function searchRank(value, text) {
+  const name = value.toLowerCase();
+  const at = name.indexOf(text);
+  if (at !== -1)
+    return [0, 0, at];
+  let hit = 0, i = -1, from = -1, to = -1;
+  for (const ch of text) {
+    const found = name.indexOf(ch, i + 1);
+    if (found < 0)
+      continue;
+    [i, to, hit] = [found, found, hit + 1];
+    if (from < 0)
+      from = found;
+  }
+  return hit < 2 ? null : [1, text.length - hit, to - from];
+}
+function searchHits() {
+  const text = searchText.trim().toLowerCase();
+  if (!text)
+    return [];
+  return searchCandidates().map((c) => ({ ...c, rank: searchRank(c.value, text) })).filter((c) => c.rank !== null).sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2] || a.value.localeCompare(b.value)).slice(0, 10);
+}
+function cycleSearch(step) {
+  const n = searchHits().length;
+  if (!n)
+    return;
+  searchAt = (searchAt + 1 + step + n + 1) % (n + 1) - 1;
+  drawSearch();
+  document.querySelector(".sresult.sel")?.scrollIntoView({ block: "nearest" });
+}
+var searchChoice = () => searchHits()[searchAt < 0 ? 0 : searchAt];
+function drawSearch() {
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.innerHTML = searchResults();
+}
+function searchResults() {
+  if (!searchText.trim())
+    return "";
+  const KIND_LABEL = {
+    resonator: "Resonator",
+    echo: "Echo",
+    compare: "Compare"
+  };
+  const hits = searchHits();
+  if (!hits.length)
+    return `<div class="sresult none">no matches</div>`;
+  return hits.map(({ kind, value, axis, resonator }, i) => {
+    const hue = (kind === "resonator" ? RESONATOR_HUE.get(tagOwner(value)) : kind === "compare" ? RESONATOR_HUE.get(resonator ?? "") : void 0) ?? TUNE_BREAK_ENEMY.color;
+    return `<button type="button" class="sresult${i === searchAt ? " sel" : ""}" data-kind="${kind}" data-value="${esc(value)}"` + (axis ? ` data-axis="${axis}"` : "") + (resonator ? ` data-resonator="${esc(resonator)}"` : "") + ` style="--mem:${hue}" title="${kind === "compare" ? `Compare ${esc(resonator ?? "")}'s ${esc(AXIS_LABEL[axis].toLowerCase())}` : `Add ${esc(value)} to the filters`}. The chip it makes is where it comes back off."><span class="sact inc"><span class="sname">${filterHtml(kind, value, resonator)}<span class="skind">${KIND_LABEL[kind]}</span></span></span></button>`;
+  }).join("");
+}
+var openHelp = /* @__PURE__ */ new Set(["readme"]);
+function comparisonFilters() {
+  const note = (id, label, lines) => {
+    const open = openHelp.has(id);
+    return `<div class="tcopt note${open ? " open" : ""}" data-note="${id}"><div class="tcopt-head"><button type="button" class="tcopt-name" data-help="${id}" aria-expanded="${open}">${esc(label)}<span class="arrow">\u203A</span></button></div><div class="tcopt-desc"${open ? "" : " hidden"}><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
+  };
+  return `<div class="tcfilters">
+    <div class="tcfilter-row note">
+      ${note("readme", "README", README)}
+      ${matrixBox(filters.matrix.length > 0, openHelp.has("matrix"))}
+      ${costBox(filters.cost, openHelp.has("cost"))}
+      <div class="tcsearchrow">
+        <div class="tcsearch">
+          <input id="optionSearch" type="search" placeholder="Add resonator or comparison..."
+            autocomplete="off" spellcheck="false" value="${esc(searchText)}">
+          <div class="tcsearch-results" id="searchResults">${searchResults()}</div>
+        </div>
+        ${resonatorChips()}
+        ${bannersHtml()}
+      </div>
+    </div>
+  </div>`;
+}
+function bannersHtml() {
+  const unfiltered = [...Object.values(OPTION_FILTER_MAPS), resonatorFilters].every((m) => m.size === 0) && filters.scoped.length === 0 && AXES.every((a) => !filters[a].length);
+  if (!unfiltered)
+    return "";
+  const tabs = BANNERS.flatMap(({ id, title, subs = [] }) => {
+    const m = memberOfId(id);
+    const url = m && bannerUrl(m.loadout.resonator);
+    if (!m || !url)
+      return [];
+    const arrow = `<span class="arrow">\u203A</span>`;
+    return [`<div class="bannerset" style="--mem:${m.color};--art:url('${url}')"><button type="button" class="banner" data-banner="${id}" title="${CLICK} to show ${esc(m.name)}'s teams"><span class="banner-title">${esc(title)}${arrow}</span></button>` + subs.map((s, k) => `<button type="button" class="banner sub" data-banner="${id}" data-sub="${k}" title="${CLICK} to compare ${esc(m.name)}'s ${esc(AXIS_LABEL[s.compare])}"><span class="banner-title">${esc(s.title)}${arrow}</span></button>`).join("") + `</div>`];
+  });
+  return tabs.length ? `<div class="banners">${tabs.join("")}</div>` : "";
+}
+var AXIS_LABEL = {
+  weapons: "Weapons",
+  echoes: "Sonatas",
+  mainstats: "Mainstats",
+  substats: "Substat Investment",
+  sequences: "Sequences",
+  refines: "Weapon Refines"
+};
+var scopedLabel = (s) => s.on === "sequence" ? `${s.resonator} S${s.value}` : s.on === "refine" ? `${s.resonator} R${s.value}` : s.value;
+function filterHtml(kind, value, resonator = "") {
+  if (kind === "echo")
+    return echoLabelHtml(value, esc);
+  if (kind === "compare")
+    return iconNamed(resonator) + esc(value);
+  const t = parseTag(value);
+  if (!t.part || /^R\d$/.test(t.part))
+    return iconNamed(t.owner) + esc(value);
+  return `${iconNamed(t.owner)}${esc(joinTag(t.owner, t.sequence, ""))}${weaponIconByName(t.part)}${esc(t.part)}`;
+}
+function resonatorChips() {
+  const inc = [], exc = [];
+  const bucket = (mode) => mode === "include" ? inc : exc;
+  const MODE_TITLE = { include: "these", exclude: "none of these" };
+  for (const [name, mode] of resonatorFilters) {
+    bucket(mode).push(`<button type="button" class="rchip" data-resonator="${esc(name)}" style="--mem:${RESONATOR_HUE.get(tagOwner(name)) ?? TUNE_BREAK_ENEMY.color}" title="${esc(name)} \u2014 teams fielding ${MODE_TITLE[mode]}. ${CLICK} to remove.">${filterHtml("resonator", name)}</button>`);
+  }
+  for (const [kind, map] of Object.entries(OPTION_FILTER_MAPS)) {
+    for (const [name, mode] of map) {
+      bucket(mode).push(`<button type="button" class="rchip" data-kind="${kind}" data-value="${esc(name)}" title="${esc(name)} \u2014 rows using ${MODE_TITLE[mode]}. ${CLICK} to remove.">${filterHtml(kind, name)}</button>`);
+    }
+  }
+  for (const s of filters.scoped) {
+    if (isTagShow(s))
+      continue;
+    if (s.on === "rank") {
+      inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}" style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}" title="Showing ${esc(s.resonator)} ${esc(s.value)} beside their own rank. ${CLICK} to remove.">${iconNamed(s.resonator)}${esc(joinTag(s.resonator, rankShown(s.value).sequence, ""))}${weaponIconByName(rankShown(s.value).weapon)}${esc(rankShown(s.value).weapon)}</button>`);
+      continue;
+    }
+    const weaponRefines = s.on === "weapon" && s.axis === "refines";
+    inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}" style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}" title="Comparing ${esc(weaponRefines ? `${s.resonator}'s ${s.value}` : scopedLabel(s))}'s ${AXIS_LABEL[s.axis].toLowerCase()}. ${CLICK} to remove.">` + (weaponRefines ? `${iconNamed(s.resonator)}${esc(s.resonator)} ${weaponIconByName(s.value)}${esc(s.value)} Refinements</button>` : `${iconNamed(s.resonator)}${esc(scopedLabel(s))} ${AXIS_LABEL[s.axis]}</button>`));
+  }
+  for (const axis of AXES) {
+    for (const name of filters[axis]) {
+      inc.push(`<button type="button" class="rchip" data-axis="${axis}" data-resonator="${esc(name)}" style="--mem:${RESONATOR_HUE.get(name) ?? TUNE_BREAK_ENEMY.color}" title="Comparing ${esc(name)}'s ${AXIS_LABEL[axis].toLowerCase()}. ${CLICK} to remove.">${iconNamed(name)}${esc(name)} ${AXIS_LABEL[axis]}</button>`);
+    }
+  }
+  const pins = [];
+  for (const key of pinnedRows) {
+    const row = rowFromKey(key);
+    if (!row)
+      continue;
+    const lead = row.members.find((m) => m.mainDps) ?? row.members[0];
+    const builds = row.members.map((m, i) => {
+      const c = row.combo[i];
+      return `${m.name} S${c.sequence}: ${weaponBase(c.weapon)} R${c.weapon.refinement}, ${echoLabel(m.loadout, c.echo)}`;
+    });
+    pins.push(`<button type="button" class="rchip" data-pin="${esc(key)}" style="--mem:${lead.color}" title="${esc(builds.join("\n"))}
+Shown whatever the other filters say. ${CLICK} to unpin.">${row.members.map((m) => iconOf(m.loadout.resonator) + esc(m.name)).join(" / ")}</button>`);
+  }
+  const section = (label, chips2) => chips2.length ? `<div class="chipsec"><span class="chiplabel">${label}</span><div class="chiprow">${chips2.join("")}</div></div>` : "";
+  const chips = section("Shown", inc) + section("Hidden", exc);
+  return (chips ? `<div class="tcchips">${chips}<button type="button" class="clearall"><span>Clear Filters</span></button></div>` : "") + (pins.length ? `<div class="tcpins">${section("Pinned", pins)}<button type="button" class="clearpins"><span>Clear Pins</span></button></div>` : "");
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".tcopt-name");
+  const id = btn?.dataset.help;
+  if (!btn || !id)
+    return;
+  const box = btn.closest(".tcopt");
+  const open = !openHelp.has(id);
+  if (open)
+    openHelp.add(id);
+  else
+    openHelp.delete(id);
+  box.classList.toggle("open", open);
+  btn.setAttribute("aria-expanded", String(open));
+  box.querySelector(".tcopt-desc").hidden = !open;
+});
+document.addEventListener("input", (e) => {
+  const input = e.target;
+  if (input.id !== "optionSearch")
+    return;
+  searchText = input.value;
+  searchAt = -1;
+  drawSearch();
+});
+document.addEventListener("focusin", (e) => {
+  if (!e.target.closest?.(".tcsearch"))
+    return;
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.hidden = false;
+});
+var pressing = false;
+document.addEventListener("pointerdown", () => {
+  pressing = true;
+}, true);
+document.addEventListener("pointerup", () => {
+  pressing = false;
+}, true);
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.(".tcsearch"))
+    return;
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.hidden = true;
+}, true);
+app.addEventListener("scroll", (e) => {
+  if (!e.target.classList?.contains("tcside"))
+    return;
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.hidden = true;
+}, true);
+document.addEventListener("focusout", (e) => {
+  if (!e.target.closest?.(".tcsearch"))
+    return;
+  if (e.relatedTarget?.closest?.(".tcsearch"))
+    return;
+  if (pressing)
+    return;
+  const box = document.getElementById("searchResults");
+  if (box)
+    box.hidden = true;
+});
 
 // dist/src/page/cellpick.js
 var HOLD = 500;
@@ -1458,298 +1805,6 @@ async function snapshotCells(cells, bg) {
   return new Promise((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error("no image")), "image/png"));
 }
 
-// dist/src/page/banners.js
-var BANNER_ART = /* @__PURE__ */ new Set(["anna", "lucielle", 1103, 1104, 1105, 1107, 1108, 1109, 1110, 1205, 1206, 1207, 1208, 1209, 1210, 1211, 1212, 1304, 1306, 1308, 1309, 1311, 1312, 1406, 1407, 1409, 1410, 1411, 1412, 1413, 1501, 1505, 1506, 1507, 1508, 1509, 1510, 1511, 1512, 1601, 1603, 1606, 1607, 1608, 1610]);
-var BANNERS = [
-  { id: 1512, title: "Lily Calcs Released" }
-];
-function bannerUrl(r) {
-  const key = BANNER_ART.has(r.id) ? r.id : BANNER_ART.has(r.name.toLowerCase()) ? r.name.toLowerCase() : null;
-  return key === null ? null : `./images/banners/${key}.webp`;
-}
-function memberOfId(id) {
-  for (const ms of Object.values(TEAMS))
-    for (const m of ms)
-      if (m.loadout.resonator.id === id)
-        return m;
-  return void 0;
-}
-
-// dist/src/page/filterbar.js
-var app = document.getElementById("app");
-var searchText = "";
-var searchAt = -1;
-function focusSearch() {
-  const search = document.querySelector("#optionSearch");
-  if (!search)
-    return;
-  search.focus({ preventScroll: true });
-  search.setSelectionRange(search.value.length, search.value.length);
-}
-function clearSearch() {
-  searchText = "";
-  searchAt = -1;
-  const input = document.querySelector("#optionSearch");
-  if (input)
-    input.value = "";
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.innerHTML = "";
-}
-function searchCandidates() {
-  const seen = /* @__PURE__ */ new Set();
-  const out = [];
-  const add = (kind, value, rest = {}) => {
-    if (value && !seen.has(`${kind}|${value}`)) {
-      seen.add(`${kind}|${value}`);
-      out.push({ kind, value, ...rest });
-    }
-  };
-  for (const members of Object.values(TEAMS)) {
-    for (const m of members) {
-      for (const holds of [true, false]) {
-        const b = costBuild(m, filters.cost, holds);
-        if (b)
-          add("resonator", joinTag(m.name, b.sequence, weaponPart(m, m.loadout.refinements[b.weapon][b.refine])));
-      }
-      if (axisOpen(m, filters, "weapons") || axisUsed(m, filters, "refines")) {
-        for (const level of memberLevels(m))
-          for (const i of eligibleWeapons(m, filters)) {
-            for (const w of m.loadout.refinements[i])
-              add("resonator", joinTag(m.name, level, weaponPart(m, w)));
-          }
-      }
-      if (axisOpen(m, filters, "echoes"))
-        for (const e of echoPicks(m, members))
-          add("echo", echoLabel(m.loadout, m.loadout.echoLoadouts[e]));
-    }
-  }
-  for (const row of visibleRows)
-    row.members.forEach((m, i) => add("resonator", memberTag(m, row.combo[i])));
-  for (const name of new Set([...resonatorFilters].filter(([, mode]) => mode === "include").map(([key]) => tagOwner(key)))) {
-    for (const axis of AXES) {
-      if (axis === "refines" || filters[axis].includes(name) || !comparable(name, axis))
-        continue;
-      add("compare", `${name} ${AXIS_LABEL[axis]}`, { axis, resonator: name });
-    }
-  }
-  return out;
-}
-function searchRank(value, text) {
-  const name = value.toLowerCase();
-  const at = name.indexOf(text);
-  if (at !== -1)
-    return [0, 0, at];
-  let hit = 0, i = -1, from = -1, to = -1;
-  for (const ch of text) {
-    const found = name.indexOf(ch, i + 1);
-    if (found < 0)
-      continue;
-    [i, to, hit] = [found, found, hit + 1];
-    if (from < 0)
-      from = found;
-  }
-  return hit < 2 ? null : [1, text.length - hit, to - from];
-}
-function searchHits() {
-  const text = searchText.trim().toLowerCase();
-  if (!text)
-    return [];
-  return searchCandidates().map((c) => ({ ...c, rank: searchRank(c.value, text) })).filter((c) => c.rank !== null).sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2] || a.value.localeCompare(b.value)).slice(0, 10);
-}
-function cycleSearch(step) {
-  const n = searchHits().length;
-  if (!n)
-    return;
-  searchAt = (searchAt + 1 + step + n + 1) % (n + 1) - 1;
-  drawSearch();
-  document.querySelector(".sresult.sel")?.scrollIntoView({ block: "nearest" });
-}
-var searchChoice = () => searchHits()[searchAt < 0 ? 0 : searchAt];
-function drawSearch() {
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.innerHTML = searchResults();
-}
-function searchResults() {
-  if (!searchText.trim())
-    return "";
-  const KIND_LABEL = {
-    resonator: "Resonator",
-    echo: "Echo",
-    compare: "Compare"
-  };
-  const hits = searchHits();
-  if (!hits.length)
-    return `<div class="sresult none">no matches</div>`;
-  return hits.map(({ kind, value, axis, resonator }, i) => {
-    const hue = (kind === "resonator" ? RESONATOR_HUE.get(tagOwner(value)) : kind === "compare" ? RESONATOR_HUE.get(resonator ?? "") : void 0) ?? TUNE_BREAK_ENEMY.color;
-    return `<button type="button" class="sresult${i === searchAt ? " sel" : ""}" data-kind="${kind}" data-value="${esc(value)}"` + (axis ? ` data-axis="${axis}"` : "") + (resonator ? ` data-resonator="${esc(resonator)}"` : "") + ` style="--mem:${hue}" title="${kind === "compare" ? `Compare ${esc(resonator ?? "")}'s ${esc(AXIS_LABEL[axis].toLowerCase())}` : `Add ${esc(value)} to the filters`}. The chip it makes is where it comes back off."><span class="sact inc"><span class="sname">${filterHtml(kind, value, resonator)}<span class="skind">${KIND_LABEL[kind]}</span></span></span></button>`;
-  }).join("");
-}
-var openHelp = /* @__PURE__ */ new Set(["readme"]);
-function comparisonFilters() {
-  const note = (id, label, lines) => {
-    const open = openHelp.has(id);
-    return `<div class="tcopt note${open ? " open" : ""}" data-note="${id}"><div class="tcopt-head"><button type="button" class="tcopt-name" data-help="${id}" aria-expanded="${open}">${esc(label)}<span class="arrow">\u203A</span></button></div><div class="tcopt-desc"${open ? "" : " hidden"}><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
-  };
-  return `<div class="tcfilters">
-    <div class="tcfilter-row note">
-      ${note("readme", "README", README)}
-      ${matrixBox(filters.matrix.length > 0, openHelp.has("matrix"))}
-      ${costBox(filters.cost, openHelp.has("cost"))}
-      <div class="tcsearchrow">
-        <div class="tcsearch">
-          <input id="optionSearch" type="search" placeholder="Add resonator or comparison..."
-            autocomplete="off" spellcheck="false" value="${esc(searchText)}">
-          <div class="tcsearch-results" id="searchResults">${searchResults()}</div>
-        </div>
-        ${resonatorChips()}
-        ${bannersHtml()}
-      </div>
-    </div>
-  </div>`;
-}
-function bannersHtml() {
-  const unfiltered = [...Object.values(OPTION_FILTER_MAPS), resonatorFilters].every((m) => m.size === 0) && filters.scoped.length === 0 && AXES.every((a) => !filters[a].length);
-  if (!unfiltered)
-    return "";
-  const tabs = BANNERS.flatMap(({ id, title, subs = [] }) => {
-    const m = memberOfId(id);
-    const url = m && bannerUrl(m.loadout.resonator);
-    if (!m || !url)
-      return [];
-    const arrow = `<span class="arrow">\u203A</span>`;
-    return [`<div class="bannerset" style="--mem:${m.color};--art:url('${url}')"><button type="button" class="banner" data-banner="${id}" title="${CLICK} to show ${esc(m.name)}'s teams"><span class="banner-title">${esc(title)}${arrow}</span></button>` + subs.map((s, k) => `<button type="button" class="banner sub" data-banner="${id}" data-sub="${k}" title="${CLICK} to compare ${esc(m.name)}'s ${esc(AXIS_LABEL[s.compare])}"><span class="banner-title">${esc(s.title)}${arrow}</span></button>`).join("") + `</div>`];
-  });
-  return tabs.length ? `<div class="banners">${tabs.join("")}</div>` : "";
-}
-var AXIS_LABEL = {
-  weapons: "Weapons",
-  echoes: "Sonatas",
-  mainstats: "Mainstats",
-  substats: "Substat Investment",
-  sequences: "Sequences",
-  refines: "Weapon Refines"
-};
-var scopedLabel = (s) => s.on === "sequence" ? `${s.resonator} S${s.value}` : s.on === "refine" ? `${s.resonator} R${s.value}` : s.value;
-function filterHtml(kind, value, resonator = "") {
-  if (kind === "echo")
-    return echoLabelHtml(value, esc);
-  if (kind === "compare")
-    return iconNamed(resonator) + esc(value);
-  const t = parseTag(value);
-  if (!t.part || /^R\d$/.test(t.part))
-    return iconNamed(t.owner) + esc(value);
-  return `${iconNamed(t.owner)}${esc(joinTag(t.owner, t.sequence, ""))}${weaponIconByName(t.part)}${esc(t.part)}`;
-}
-function resonatorChips() {
-  const inc = [], exc = [];
-  const bucket = (mode) => mode === "include" ? inc : exc;
-  const MODE_TITLE = { include: "these", exclude: "none of these" };
-  for (const [name, mode] of resonatorFilters) {
-    bucket(mode).push(`<button type="button" class="rchip" data-resonator="${esc(name)}" style="--mem:${RESONATOR_HUE.get(tagOwner(name)) ?? TUNE_BREAK_ENEMY.color}" title="${esc(name)} \u2014 teams fielding ${MODE_TITLE[mode]}. ${CLICK} to remove.">${filterHtml("resonator", name)}</button>`);
-  }
-  for (const [kind, map] of Object.entries(OPTION_FILTER_MAPS)) {
-    for (const [name, mode] of map) {
-      bucket(mode).push(`<button type="button" class="rchip" data-kind="${kind}" data-value="${esc(name)}" title="${esc(name)} \u2014 rows using ${MODE_TITLE[mode]}. ${CLICK} to remove.">${filterHtml(kind, name)}</button>`);
-    }
-  }
-  for (const s of filters.scoped) {
-    if (isTagShow(s))
-      continue;
-    if (s.on === "rank") {
-      inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}" style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}" title="Showing ${esc(s.resonator)} ${esc(s.value)} beside their own rank. ${CLICK} to remove.">${iconNamed(s.resonator)}${esc(joinTag(s.resonator, rankShown(s.value).sequence, ""))}${weaponIconByName(rankShown(s.value).weapon)}${esc(rankShown(s.value).weapon)}</button>`);
-      continue;
-    }
-    const weaponRefines = s.on === "weapon" && s.axis === "refines";
-    inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}" style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}" title="Comparing ${esc(weaponRefines ? `${s.resonator}'s ${s.value}` : scopedLabel(s))}'s ${AXIS_LABEL[s.axis].toLowerCase()}. ${CLICK} to remove.">` + (weaponRefines ? `${iconNamed(s.resonator)}${esc(s.resonator)} ${weaponIconByName(s.value)}${esc(s.value)} Refinements</button>` : `${iconNamed(s.resonator)}${esc(scopedLabel(s))} ${AXIS_LABEL[s.axis]}</button>`));
-  }
-  for (const axis of AXES) {
-    for (const name of filters[axis]) {
-      inc.push(`<button type="button" class="rchip" data-axis="${axis}" data-resonator="${esc(name)}" style="--mem:${RESONATOR_HUE.get(name) ?? TUNE_BREAK_ENEMY.color}" title="Comparing ${esc(name)}'s ${AXIS_LABEL[axis].toLowerCase()}. ${CLICK} to remove.">${iconNamed(name)}${esc(name)} ${AXIS_LABEL[axis]}</button>`);
-    }
-  }
-  const pins = [];
-  for (const key of pinnedRows) {
-    const row = rowFromKey(key);
-    if (!row)
-      continue;
-    const lead = row.members.find((m) => m.mainDps) ?? row.members[0];
-    const builds = row.members.map((m, i) => {
-      const c = row.combo[i];
-      return `${m.name} S${c.sequence}: ${weaponBase(c.weapon)} R${c.weapon.refinement}, ${echoLabel(m.loadout, c.echo)}`;
-    });
-    pins.push(`<button type="button" class="rchip" data-pin="${esc(key)}" style="--mem:${lead.color}" title="${esc(builds.join("\n"))}
-Shown whatever the other filters say. ${CLICK} to unpin.">${row.members.map((m) => iconOf(m.loadout.resonator) + esc(m.name)).join(" / ")}</button>`);
-  }
-  const section = (label, chips2) => chips2.length ? `<div class="chipsec"><span class="chiplabel">${label}</span><div class="chiprow">${chips2.join("")}</div></div>` : "";
-  const chips = section("Shown", inc) + section("Hidden", exc);
-  return (chips ? `<div class="tcchips">${chips}<button type="button" class="clearall"><span>Clear Filters</span></button></div>` : "") + (pins.length ? `<div class="tcpins">${section("Pinned", pins)}<button type="button" class="clearpins"><span>Clear Pins</span></button></div>` : "");
-}
-document.addEventListener("click", (e) => {
-  const btn = e.target.closest(".tcopt-name");
-  const id = btn?.dataset.help;
-  if (!btn || !id)
-    return;
-  const box = btn.closest(".tcopt");
-  const open = !openHelp.has(id);
-  if (open)
-    openHelp.add(id);
-  else
-    openHelp.delete(id);
-  box.classList.toggle("open", open);
-  btn.setAttribute("aria-expanded", String(open));
-  box.querySelector(".tcopt-desc").hidden = !open;
-});
-document.addEventListener("input", (e) => {
-  const input = e.target;
-  if (input.id !== "optionSearch")
-    return;
-  searchText = input.value;
-  searchAt = -1;
-  drawSearch();
-});
-document.addEventListener("focusin", (e) => {
-  if (!e.target.closest?.(".tcsearch"))
-    return;
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.hidden = false;
-});
-var pressing = false;
-document.addEventListener("pointerdown", () => {
-  pressing = true;
-}, true);
-document.addEventListener("pointerup", () => {
-  pressing = false;
-}, true);
-document.addEventListener("click", (e) => {
-  if (e.target.closest?.(".tcsearch"))
-    return;
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.hidden = true;
-}, true);
-app.addEventListener("scroll", (e) => {
-  if (!e.target.classList?.contains("tcside"))
-    return;
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.hidden = true;
-}, true);
-document.addEventListener("focusout", (e) => {
-  if (!e.target.closest?.(".tcsearch"))
-    return;
-  if (e.relatedTarget?.closest?.(".tcsearch"))
-    return;
-  if (pressing)
-    return;
-  const box = document.getElementById("searchResults");
-  if (box)
-    box.hidden = true;
-});
-
 // dist/src/page/table.js
 var app2 = document.getElementById("app");
 var refresh = async () => {
@@ -2035,8 +2090,8 @@ var TEAM_HEAD = { dpr: "Team Avg DPR", dps: "Team DPS" };
 var teamFigure = (run) => Math.floor(teamMode === "dpr" ? run.sectionTotals.reduce((a, b) => a + b, 0) / Math.max(1, run.sectionTotals.length) : run.fightTotal / run.seconds);
 var personalFigure = (run, name) => Math.floor(run.sectionBySlot.reduce((a, by2) => a + (by2.get(name) ?? 0), 0) / Math.max(1, run.sectionTotals.length));
 var loopTime = (run) => `${(run.sectionSeconds[1] ?? run.sectionSeconds[0] ?? 0).toFixed(1)}s`;
-var teamText = (run) => fmt(teamFigure(run)) + (teamMode === "dpr" ? loopTime(run) : "");
-var teamHtml = (run) => fmt(teamFigure(run)) + (teamMode === "dpr" ? `<sub class="looptime">${loopTime(run)}</sub>` : "");
+var teamText = (run) => run.error !== void 0 ? "error" : fmt(teamFigure(run)) + (teamMode === "dpr" ? loopTime(run) : "");
+var teamHtml = (run) => run.error !== void 0 ? `<span class="runerr" title="${esc(run.error)}">error</span>` : fmt(teamFigure(run)) + (teamMode === "dpr" ? `<sub class="looptime">${loopTime(run)}</sub>` : "");
 var pctTrunc = (ratio) => `${fmt(Math.trunc(ratio * 1e3) / 10, 1, true)}%`;
 var tableView = null;
 function comparisonTable(rows) {
@@ -2432,14 +2487,6 @@ var blocking = false;
 var bx = 0;
 var by = 0;
 var copyMenu = null;
-var COPY_MODE_KEY = "wuwa.copyMode";
-var copyMode = "image";
-try {
-  const kept = localStorage.getItem(COPY_MODE_KEY);
-  if (kept === "sheets" || kept === "discord")
-    copyMode = kept;
-} catch {
-}
 var rowTopOf = (i) => i * rowHeight + tableView.extra[i] * lineHeight;
 function clearBlock() {
   block = null;
@@ -2522,8 +2569,9 @@ function paintBlock() {
     blockDot.style.top = `${g.top - w.top + y(r)}px`;
   }
   if (copyMenu) {
-    copyMenu.style.left = `${heads[block.c1].right - w.left - copyMenu.offsetWidth}px`;
-    copyMenu.style.top = `${g.top - w.top + y(block.r1 + 1) + MENU_GAP + (block.touch ? DOT_CLEAR : 0)}px`;
+    const h = rect(copyMenu.parentElement);
+    copyMenu.style.left = `${heads[block.c1].right - h.left - copyMenu.offsetWidth}px`;
+    copyMenu.style.top = `${g.top - h.top + y(block.r1 + 1) + MENU_GAP + (block.touch ? DOT_CLEAR : 0)}px`;
   }
 }
 function showCopyMenu() {
@@ -2532,10 +2580,9 @@ function showCopyMenu() {
   if (!block || !wrap || block.c0 > tracks - 3)
     return;
   copyMenu?.remove();
-  const item = (mode, label) => `<button type="button" class="ctxitem" data-copy="${mode}">${label}</button>`;
-  copyMenu = wrap.appendChild(document.createElement("div"));
+  copyMenu = wrap.parentElement.appendChild(document.createElement("div"));
   copyMenu.className = "copymenu";
-  copyMenu.innerHTML = item("image", "Copy as Image") + item("sheets", "Copy to Sheets") + item("discord", "Copy to Discord");
+  copyMenu.innerHTML = COPY_ITEMS;
   paintBlock();
 }
 function measureFromBlock(grid) {
@@ -2688,7 +2735,7 @@ function copyTableBlock(mode) {
   }
   const tpl = document.createElement("template");
   const lines = [];
-  for (let i = block.r0; i <= block.r1; i++) {
+  for (let i = Math.min(block.r0, -1); i <= block.r1; i = i < 0 ? Math.max(block.r0, 0) : i + 1) {
     const at = view.sorted[i];
     tpl.innerHTML = i < 0 ? view.head : view.rowHtml(at[0], at[1], view.ranks[i]);
     const cells = [...tpl.content.firstElementChild.children].slice(c0, c1 + 1);
@@ -2712,10 +2759,10 @@ function copyTableImage(r0, r1, c0, c1) {
   if (!view || !grid || !clip || typeof ClipboardItem === "undefined")
     return;
   const copy = grid.cloneNode(false);
-  let html = view.ghost();
-  for (let i = Math.min(r0, -1); i <= r1; i++) {
+  let html = view.ghost() + view.head;
+  for (let i = Math.max(r0, 0); i <= r1; i++) {
     const at = view.sorted[i];
-    html += i < 0 ? view.head : view.rowHtml(at[0], at[1], view.ranks[i]);
+    html += view.rowHtml(at[0], at[1], view.ranks[i]);
   }
   copy.innerHTML = html;
   copy.querySelectorAll("img").forEach((img) => {
@@ -2741,17 +2788,13 @@ addEventListener("keydown", (e) => {
   if (loose && !loose.isCollapsed)
     return;
   e.preventDefault();
-  copyTableBlock(copyMode);
+  copyTableBlock(copyModeNow());
 });
 document.addEventListener("click", (e) => {
-  const mode = e.target.closest(".copymenu .ctxitem")?.dataset.copy;
+  const mode = e.target.closest(".copymenu:not(.teamcopy) .ctxitem")?.dataset.copy;
   if (!mode)
     return;
-  copyMode = mode;
-  try {
-    localStorage.setItem(COPY_MODE_KEY, mode);
-  } catch {
-  }
+  keepCopyMode(mode);
   copyTableBlock(mode);
   copyMenu?.remove();
   copyMenu = null;
@@ -2809,11 +2852,12 @@ for (const type of ["pointerdown", "keydown", "wheel"]) {
     openingFocus = false;
   }, { capture: true, once: true });
 }
+var scrollWired = /* @__PURE__ */ new WeakSet();
 function renderComparison() {
   clearPops();
   const scrollTop = app2.querySelector(".tgrid") ? app2.querySelector("main")?.scrollTop ?? 0 : tableScrollTop;
   clearBlock();
-  app2.innerHTML = comparisonTable(visibleRows);
+  drawKeeping(app2, comparisonTable(visibleRows));
   app2.className = "";
   measured = false;
   drawnFrom = drawnTo = -1;
@@ -2832,16 +2876,19 @@ function renderComparison() {
     else
       focusSearch();
   }
-  let queued = false;
-  main.addEventListener("scroll", () => {
-    if (queued)
-      return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      drawWindow();
-    });
-  }, { passive: true });
+  if (!scrollWired.has(main)) {
+    scrollWired.add(main);
+    let queued = false;
+    main.addEventListener("scroll", () => {
+      if (queued)
+        return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        drawWindow();
+      });
+    }, { passive: true });
+  }
 }
 addEventListener("resize", () => {
   fitSide();
@@ -3226,6 +3273,9 @@ export {
   lazyPop,
   zoom,
   rect,
+  copyModeNow,
+  keepCopyMode,
+  COPY_ITEMS,
   copyBlock,
   clearPops,
   popover,
@@ -3236,6 +3286,7 @@ export {
   equippedGear,
   loadoutTable,
   dprTable,
+  summaryTable,
   drivePanel,
   dropPanel,
   holdPanels,
@@ -3249,7 +3300,8 @@ export {
   watchTouch,
   grabDot,
   makeDot,
-  bannerUrl,
+  snapshotCells,
+  focusSearch,
   onRefresh,
   rowCapWarning,
   showMenu,

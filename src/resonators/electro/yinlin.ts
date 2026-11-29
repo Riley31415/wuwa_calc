@@ -56,7 +56,7 @@ import {
 import { ActionGroup, Action, Rotation, ActionField, SUCCESSFUL_DODGE } from "../../engine/rotation.js";
 import { LETHEAN_ELEGY, STRINGMASTER } from "../../weapons/rectifier.js";
 import { NEW_STD_RECTIFIER, COSMIC_RIPPLES } from "../../weapons/standard.js";
-import { AUGMENT, RADIANT_DAWN } from "../../weapons/battlepass.js";
+import { AUGMENT } from "../../weapons/battlepass.js";
 import { EMPYREAN_ANTHEM_5PC } from "../../echoes/rinascita.js";
 import { NM_TEMPEST_MEPHIS_MAINSLOT, HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, NM_TEMPEST_MEPHIS, HERON } from "../../echoes/jinzhou.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
@@ -70,7 +70,7 @@ function yinlinAction(id: string, def: object): Action {
 }
 
 // --- basics, mid-air, dodge counter, heavy (Zapstring's Dance)
-const BA1 = yinlinAction("Basic - Zapstring's Dance 1", { input: Input.Basic, position: Position.Grounded, animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 2881, energy: 60, concerto: 200, offtune: 3144, forte1: 250 }] });
+const BA1 = yinlinAction("Basic - Zapstring's Dance 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 2881, energy: 60, concerto: 200, offtune: 3144, forte1: 250 }] });
 // PLACEHOLDER FRAMES
 const BA2 = yinlinAction("Basic - Zapstring's Dance 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 45, mv: 3382, energy: 75, concerto: 250, offtune: 3076 },
@@ -93,7 +93,7 @@ const HA = yinlinAction("Heavy - Zapstring's Dance", { input: Input.BasicHold, a
     { hitFrame: 40, mv: 2983, energy: 90, concerto: 225, offtune: 4696 },
     { hitFrame: 40, mv: 2983, energy: 90, concerto: 225, offtune: 4696, forte1: 2000 },
   ]});
-const MA = yinlinAction("Mid-air - Zapstring's Dance Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 30, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 30, mv: 12327, energy: 51, concerto: 500, offtune: 4960, forte1: 500 }] });
+const MA = yinlinAction("Mid-air - Zapstring's Dance Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 30, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 30, mv: 12327, energy: 51, concerto: 500, offtune: 4960, forte1: 500 }] });
 // PLACEHOLDER FRAMES
 const DC = yinlinAction("Dodge Counter - Zapstring's Dance", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
@@ -185,7 +185,7 @@ const Intro = yinlinAction("Intro - Raging Storm", { input: Input.Intro, endPosi
     { hitFrame: 76, mv: 1432, energy: 20, offtune: 952, forte1: 3000 },
   ], castEnergy: 800, castConcerto: 1000});
 const Outro = yinlinAction("Outro - Strategist", {
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(YINLIN_OUTRO),
 });
 
@@ -357,7 +357,7 @@ const YL_SEQUENCES = [YL_S1, YL_S2, YL_S3, YL_S4, YL_S5, YL_S6];
 const BA1234 = new ActionGroup("Basic - Zapstring's Dance 1234", [BA1, BA2, BA3, BA4]);
 
 const YL_ROTATION = new Rotation([
-  Intro, Skill1, Liberation, BA1234, Skill2, FHA, NM_TEMPEST_MEPHIS.instant(), HERON.instant(),
+  Intro, Skill1, Liberation, BA1234, Skill2, FHA, NM_TEMPEST_MEPHIS.insta(), HERON.insta(),
   Outro,
 ]);
 
@@ -374,7 +374,7 @@ const YINLIN_MATRIX_TEAM = new Buff({
 export const YINLIN = new Loadout({
   id: 13021,
   resonator: YINLIN_RESONATOR,
-  weapons: [STRINGMASTER, COSMIC_RIPPLES, LETHEAN_ELEGY, NEW_STD_RECTIFIER, AUGMENT, RADIANT_DAWN],
+  weapons: [STRINGMASTER, COSMIC_RIPPLES, LETHEAN_ELEGY, NEW_STD_RECTIFIER, AUGMENT],
   echoes: new Echoes({
     sets: [
     new EchoLoadout(NM_TEMPEST_MEPHIS_MAINSLOT, EMPYREAN_ANTHEM_5PC),

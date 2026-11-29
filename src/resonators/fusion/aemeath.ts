@@ -76,7 +76,7 @@ import { TUNE_RUPTURE_SHIFTING, TUNE_SHIFTABLE, TUNE_BREAK, applyRupture, tuneRu
 import { FUSION_BURST, FUSION_BURST_ACTIONS, queueOnApplier } from "../status.js";
 import { EVERBRIGHT_POLESTAR } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
-import { LUMINGLOSS, FEATHER_EDGE } from "../../weapons/battlepass.js";
+import { FEATHER_EDGE } from "../../weapons/battlepass.js";
 import { SIGILLUM_MAINSLOT, TRAILBLAZING_STAR_5PC, SIGILLUM } from "../../echoes/lahairoi.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -138,7 +138,7 @@ const MECH = {  };
 
 // --- Aemeath form. forte2 is the Synchronization Rate each hit recovers; heavies recover none.
 //     The dodge counter carries the hidden +10 Concerto every dodge counter gets (CLAUDE.md).
-const ABA1 = aemeathAction("Basic - Aemeath 1", { input: Input.Basic, position: Position.Grounded, holds: AEMEATH_FORM, lacks: MECH_FORM, ...AE, animFrames: 23, animPriority: { 25: 1 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 4635, energy: 84, concerto: 167, offtune: 2664, forte2: 329 }]});
+const ABA1 = aemeathAction("Basic - Aemeath 1", { input: Input.Basic, castPosition: Position.Grounded, holds: AEMEATH_FORM, lacks: MECH_FORM, ...AE, animFrames: 23, animPriority: { 25: 1 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 4635, energy: 84, concerto: 167, offtune: 2664, forte2: 329 }]});
 /** "Inflict Tune Rupture - Shifting/Fusion Burst when the following skills deal damage. The same
  *  skill can only trigger this effect on the same target once every 3s": each listed skill lays
  *  off any of its hits through its own 3s window, 5f behind the hit (`aemeathAction`'s `lays`). */
@@ -154,7 +154,7 @@ function laysEvery3s(skill: string): { lays: () => void } {
 }
 // Charged I outside Instant Response, Charged II inside it
 const AHA1 = aemeathAction("Heavy - Aemeath: Charged I", { input: Input.BasicHold, holds: AEMEATH_FORM, castPriority: 2, ...AE, node: Node.Normal, cast: Cast.Heavy, type: Type.Liberation, bullets: [{ hitFrame: 0, mv: 9283, energy: 168, concerto: 334, offtune: 5337 }], updateDebuffs: () => { if (isHeld(AE_S3) && isHeld(INSTANT_RESPONSE)) aemeathLays(); } });
-const AMA = aemeathAction("Mid-air - Aemeath Plunge", { input: Input.Basic, position: Position.Midair, holds: AEMEATH_FORM, lacks: MECH_FORM, endPosition: Position.Grounded, ...AE, animFrames: 53, animPriority: { 49: 2, 53: 1 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 42, mv: 8629, energy: 155, concerto: 310, offtune: 4960, forte2: 1171 }]});
+const AMA = aemeathAction("Mid-air - Aemeath Plunge", { input: Input.Basic, castPosition: Position.Midair, holds: AEMEATH_FORM, lacks: MECH_FORM, endPosition: Position.Grounded, ...AE, animFrames: 53, animPriority: { 49: 2, 53: 1 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 42, mv: 8629, energy: 155, concerto: 310, offtune: 4960, forte2: 1171 }]});
 const ADC = aemeathAction("Dodge Counter - Aemeath", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: AEMEATH_FORM, ...AE, animFrames: 54, animPriority: { 0: 2, 54: 1 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 4, mv: 2602, energy: 32, concerto: 64, offtune: 1016, forte2: 290 },
     { hitFrame: 12, mv: 2602, energy: 32, concerto: 64, offtune: 1016, forte2: 290 },
@@ -234,7 +234,7 @@ const EIntro = aemeathAction("Intro - Debut of Meteoric Radiance", { input: Inpu
  *  member's old one comes off before the fresh grant rather than stacking. */
 const Outro = aemeathAction("Outro - Silent Protection", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     const buff = isHeld(MODE_BURST) ? SILENT_PROTECTION_BURST : SILENT_PROTECTION_RUPTURE;
     for (const m of currentTeam().slots) {
@@ -353,7 +353,11 @@ const BRILLIANCE = new Buff({
  *  Brilliance window above. Sealed Trail is a kill effect, and this calculator fights one boss. */
 const AE_S1 = new Sequence({
   name: "Aemeath S1: Gilded Glimmer of the First Dawn",
-  combatStart: () => applyCurrent(BRILLIANCE, 1),
+  // Brilliance inherits Instant Response, so the opening Charged II can be pressed on it
+  combatStart: () => {
+    applyCurrent(BRILLIANCE, 1);
+    applyCurrent(INSTANT_RESPONSE, 1);
+  },
   applyStats: () => {
     if ((isHeld(INSTANT_RESPONSE) || isHeld(BRILLIANCE)) && casting(Cast.Heavy)) addStat(Stat.CritDmg, 300);
   },
@@ -745,7 +749,7 @@ const AE_ROTATION_BURST = new Rotation([
 // S1: Brilliance stands at the opening, so the Charged II ahead of Overdrive is amplified and
 // hands back the whole 100 Synchronization Rate it would otherwise take a chain to rebuild
 const AE_ROTATION_S1_BURST = new Rotation([
-  START, ABA1.instant(), AHA2.instant(), SWAP,
+  START, ABA1.insta(), AHA2.insta(), SWAP,
 
   Intro, SIGILLUM, ABA34, Lib1,
   MBA234, Duet,
@@ -762,7 +766,7 @@ const AE_ROTATION_RUPTURE = new Rotation([
   Outro,
 ]);
 const AE_ROTATION_S1_RUPTURE = new Rotation([
-  START, ABA1.instant(), AHA2.instant(), SWAP,
+  START, ABA1.insta(), AHA2.insta(), SWAP,
 
   Intro, SIGILLUM, ABA34, Lib1,
   MBA234, Duet,
@@ -774,7 +778,7 @@ const AE_ROTATION_S1_RUPTURE = new Rotation([
 export const AEMEATH_RUPTURE = new Loadout({
   id: 12101,
   resonator: AEMEATH_RESONATOR,
-  weapons: [EVERBRIGHT_POLESTAR, EMERALD_OF_GENESIS, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [EVERBRIGHT_POLESTAR, EMERALD_OF_GENESIS, FEATHER_EDGE],
   echoes: new Echoes({
     sets: [new EchoLoadout(SIGILLUM_MAINSLOT, TRAILBLAZING_STAR_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Fusion3, Mainstat.ATK1),
@@ -789,7 +793,7 @@ export const AEMEATH_RUPTURE = new Loadout({
 export const AEMEATH_BURST = new Loadout({
   id: 12102,
   resonator: AEMEATH_RESONATOR,
-  weapons: [EVERBRIGHT_POLESTAR, EMERALD_OF_GENESIS, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [EVERBRIGHT_POLESTAR, EMERALD_OF_GENESIS, FEATHER_EDGE],
   echoes: new Echoes({
     sets: [
     new EchoLoadout(SIGILLUM_MAINSLOT, TRAILBLAZING_STAR_5PC),

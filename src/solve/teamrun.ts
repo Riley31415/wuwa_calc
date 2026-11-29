@@ -9,7 +9,7 @@ import { withTeam, equip, equipEnemy, setTracing, menuStats, isCast } from "../e
 import type { ChainGroup, Result, ResolvedSnapshot } from "../engine/evaluate.js";
 import { ER_SHORT, settleGauges } from "../engine/evaluate.js";
 import { runRotations } from "../engine/rotation.js";
-import type { ActionField } from "../engine/rotation.js";
+import type { ActionField, FightError } from "../engine/rotation.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
 import { erRollValue, ER_TOLERANCE } from "../echoes/substats.js";
 import type { Spread } from "../echoes/substats.js";
@@ -23,6 +23,8 @@ import type { Loadout } from "../engine/gear.js";
 export interface TeamRun {
   /** The fight itself — null on a row rebuilt from a worker's score (`runFromScore`). */
   state: State | null;
+  /** What a fight that threw said: its figures are 0, its log as far as it got (`runTeamTraced()`). */
+  error?: string;
   teamKey: string;
   members: Member[];
   combo: Combo[];
@@ -818,7 +820,13 @@ function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace:
 export interface RowScore {
   total: number; bySlot: [string, number][]; sectionTotals: number[]; sectionBySlot: [string, number][][];
   fightTotal: number; fightBySlot: [string, number][]; seconds: number; sectionSeconds?: number[];
+  /** A solve that threw: every figure 0, the row kept so its team can still be opened. */
+  error?: string;
 }
+/** The score a team whose solve threw stands on. */
+export const errorScore = (error: string): RowScore => ({
+  total: 0, bySlot: [], sectionTotals: [], sectionBySlot: [], fightTotal: 0, fightBySlot: [], seconds: 0, sectionSeconds: [], error,
+});
 
 export const scoreOf = (run: TeamRun): RowScore => ({
   total: run.total, bySlot: [...run.bySlot], sectionTotals: run.sectionTotals, sectionBySlot: run.sectionBySlot.map((by) => [...by]),
@@ -832,4 +840,24 @@ export const runFromScore = (teamKey: string, members: Member[], combo: Combo[],
   fightTotal: score.fightTotal, fightBySlot: new Map(score.fightBySlot), seconds: score.seconds,
   // a score saved before it: each rotation the average of the time they took
   sectionSeconds: score.sectionSeconds ?? score.sectionTotals.map(() => score.seconds / Math.max(1, score.sectionTotals.length)),
+  ...(score.error !== undefined ? { error: score.error } : {}),
 });
+
+/** `runTeam()` traced, for the detail page: a fight that throws still hands back its log as far as it
+ *  got, its figures 0 and the error kept. One that threw before any rotation played throws as before. */
+export function runTeamTraced(teamKey: string, members: Member[], combo: Combo[]): TeamRun {
+  try {
+    return runTeam(teamKey, members, combo, true);
+  } catch (e) {
+    const fight = (e as FightError).fight;
+    if (!fight) throw e;
+    const sections = fight.sections as ResolvedSnapshot[][];
+    settleGauges(sections.flat());
+    console.warn(`${teamKey}: the fight threw; showing its log as far as it got\n${(e as Error).stack ?? e}`);
+    return {
+      state: fight.state, teamKey, members, combo, rotationLines: collapseFields(sections.map(toLines) as ChainGroup[][]),
+      total: 0, bySlot: new Map(), sectionTotals: [], sectionBySlot: [], fightTotal: 0, fightBySlot: new Map(), seconds: 0,
+      sectionSeconds: [], variantRuns: [], error: e instanceof Error ? e.message : String(e),
+    };
+  }
+}

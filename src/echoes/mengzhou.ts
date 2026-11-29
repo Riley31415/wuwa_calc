@@ -102,7 +102,7 @@ export const THOUSAND_PUPPET_PAVILION_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Heavy]],
 });
 export const THOUSAND_PUPPET_PAVILION = new PseudoTransformEcho("Echo - Thousand-Puppet Pavilion", {
-  mainslot: THOUSAND_PUPPET_PAVILION_MAINSLOT, position: Position.Grounded, endPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 4,
+  mainslot: THOUSAND_PUPPET_PAVILION_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 4,
   // its own hit; the blades' 41.04% ticks are BLADE_OF_THOUSAND_MEMORIES below
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 47, commitFrame: 0, mv: 10944, energy: 152 }],
   // one set of blades at a time: a fresh summon cuts off whatever the last had left
@@ -207,7 +207,7 @@ export const SOULFRAYER_MAINSLOT = new Mainslot({
   cost: 3,
 });
 export const SOULFRAYER = new SummonEcho("Echo - Soulfrayer", {
-  mainslot: SOULFRAYER_MAINSLOT, position: Position.Grounded, endPosition: Position.Grounded, cooldown: 60 * 20,
+  mainslot: SOULFRAYER_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo, bullets: [0, 1, 2].map(() => ({ hitFrame: 0, mv: 9118, energy: 126 })),
   updateBuffs: () => queueOutro(SOULFRAYER_OUTRO),
 });

@@ -3,7 +3,7 @@
  * beside the filters it was opened under. A page with no team, or one this roster doesn't have,
  * goes to the comparison page.
  */
-import { runTeam } from "../solve/teamrun.js";
+import { runTeamTraced } from "../solve/teamrun.js";
 import {
   TEAMS, filters, results, discardRestoredSolves, loadSolves, saveSolves, applyHash, syncHash, hashTeam, pageUrl,
   rowFromKey, solvedRows, admitBuild, reopenDetail, tagTeam, gearShut, tagFilters,
@@ -83,15 +83,50 @@ async function bootDetail(): Promise<boolean> {
   if (!key || !row) return false;
   overlayPhase("Running Rotation…", true);
   await paint();
-  results.set(key, runTeam(row.teamKey, row.members, row.combo, true));
+  // a fight that throws still opens, on its log as far as it got
+  results.set(key, runTeamTraced(row.teamKey, row.members, row.combo));
   renderDetail(key);
   overlayHide();
   return true;
 }
 
+/** The banner switch: on shows the team's backdrop, off hides it (team.html reads the same key at
+ *  first paint). Sized to the Back button. */
+const BANNERS_KEY = "wuwa.banners";
+function wireBannerToggle(): void {
+  const toggle = document.getElementById("bannerToggle")!;
+  toggle.style.width = `${backLink.offsetWidth}px`;
+  toggle.style.height = `${backLink.offsetHeight}px`;
+  const set = (on: boolean): void => {
+    toggle.setAttribute("aria-checked", String(on));
+    document.body.classList.toggle("nobanners", !on);
+  };
+  set(!document.body.classList.contains("nobanners"));
+  toggle.addEventListener("click", () => {
+    const on = toggle.getAttribute("aria-checked") !== "true";
+    set(on);
+    try {
+      localStorage.setItem(BANNERS_KEY, on ? "on" : "off");
+    } catch {
+      // no storage: the switch holds for this page only
+    }
+  });
+}
+
 async function boot(): Promise<void> {
   onSwitch(switchTo);
   onSolve(solveQuiet);
+  wireBannerToggle();
+  // Back works from the first frame, while the solves still load
+  backLink.addEventListener("click", (e) => {
+    e.preventDefault();
+    // the page it came from is still there to go back to, unless a pick moved the filters it was on
+    if (came === "value" || (came === "table" && !moved)) {
+      history.back();
+      return;
+    }
+    location.assign(pageUrl(null));
+  });
   applyHash();
   // the art up while the solves load and the team runs, off the members the link already names
   const named = hashTeam();
@@ -117,15 +152,6 @@ async function boot(): Promise<void> {
   // only a real navigation gets here — `syncHash()` writes fire nothing: another team's link was typed in
   addEventListener("hashchange", () => location.reload());
   wireSourcePanels(app);
-  backLink.addEventListener("click", (e) => {
-    e.preventDefault();
-    // the page it came from is still there to go back to, unless a pick moved the filters it was on
-    if (came === "value" || (came === "table" && !moved)) {
-      history.back();
-      return;
-    }
-    location.assign(pageUrl(null));
-  });
 }
 
 boot().catch(showError);

@@ -127,7 +127,7 @@ const EROSION_BURST = {
 
 // --- Cartethyia: basics, heavy, dodge counter (Sword to Carve My Forms). Stage 4 lays the Aero
 //     Erosion and the Sword of Divinity's Shadow; the Heavy is considered Basic Attack DMG.
-const BA1 = cartethyiaAction("Basic - Sword to Carve My Forms 1", { input: Input.Basic, position: Position.Grounded, lacks: MANIFEST, animFrames: 20, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 478, energy: 70, concerto: 98, offtune: 2240 }]});
+const BA1 = cartethyiaAction("Basic - Sword to Carve My Forms 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: MANIFEST, animFrames: 20, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 478, energy: 70, concerto: 98, offtune: 2240 }]});
 const DC = cartethyiaAction("Dodge Counter - Sword to Carve My Forms", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 60, animPriority: { 3: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 685, energy: 63, concerto: 141, offtune: 2004 },
     { hitFrame: 20, mv: 685, energy: 63, concerto: 141, offtune: 2004 },
@@ -160,14 +160,14 @@ const RECALL = {
 };
 // "Release Normal Attack button while airborne to perform Plunging Attack": it lands
 const PLUNGE = { endPosition: Position.Grounded, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, subtype: Subtype.AeroErosion, ...RECALL };
-const Plunge = cartethyiaAction("Mid-air - Plunging Attack", { input: Input.Basic, position: Position.Midair, lacks: MANIFEST, animFrames: 45, castPriority: 5, ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133, concerto: 186, offtune: 4248 }]});
-const Plunge1 = cartethyiaAction("Mid-air - Plunging Attack (1 Sword Shadow)", { input: Input.Basic, position: Position.Midair, inputPriority: 1, holds: SHADOWS[0]!, lacks: MANIFEST, animFrames: 45, castPriority: 5, ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133, concerto: 186, offtune: 4248 }]});
-const Plunge2 = cartethyiaAction("Mid-air - Plunging Attack (2 Sword Shadows)", { input: Input.Basic, position: Position.Midair, inputPriority: 1, holds: SHADOWS[1]!, lacks: MANIFEST, animFrames: 51, castPriority: 5, ...PLUNGE, bullets: [
+const Plunge = cartethyiaAction("Mid-air - Plunging Attack", { input: Input.Basic, castPosition: Position.Midair, lacks: MANIFEST, animFrames: 45, castPriority: 5, ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133, concerto: 186, offtune: 4248 }]});
+const Plunge1 = cartethyiaAction("Mid-air - Plunging Attack (1 Sword Shadow)", { input: Input.Basic, castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[0]!, lacks: MANIFEST, animFrames: 45, castPriority: 5, ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133, concerto: 186, offtune: 4248 }]});
+const Plunge2 = cartethyiaAction("Mid-air - Plunging Attack (2 Sword Shadows)", { input: Input.Basic, castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[1]!, lacks: MANIFEST, animFrames: 51, castPriority: 5, ...PLUNGE, bullets: [
     { hitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
     { hitFrame: 41, commitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
     { hitFrame: 48, commitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
   ]});
-const Plunge3 = cartethyiaAction("Mid-air - Plunging Attack (3 Sword Shadows)", { input: Input.Basic, position: Position.Midair, inputPriority: 1, holds: SHADOWS[2]!, lacks: MANIFEST, animFrames: 51, castPriority: 5, ...PLUNGE, bullets: [
+const Plunge3 = cartethyiaAction("Mid-air - Plunging Attack (3 Sword Shadows)", { input: Input.Basic, castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[2]!, lacks: MANIFEST, animFrames: 51, castPriority: 5, ...PLUNGE, bullets: [
     { hitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
     { hitFrame: 42, commitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
     { hitFrame: 52, commitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
@@ -241,7 +241,7 @@ const BA234 = new ActionGroup("Basic - Sword to Carve My Forms 234", [BA2, BA3, 
 
 // --- Fleurdelys (the Tempest forte circuit): every press banks Conviction, nothing spends it but
 //     the Blade. Her Heavy and Enhanced Heavy are considered Basic Attack DMG.
-const FBA1 = cartethyiaAction("Basic - Tempest 1", { input: Input.Basic, position: Position.Grounded, holds: MANIFEST, animFrames: 21, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 649, energy: 75, concerto: 105, offtune: 2400, forte2: 4 }]});
+const FBA1 = cartethyiaAction("Basic - Tempest 1", { input: Input.Basic, castPosition: Position.Grounded, holds: MANIFEST, animFrames: 21, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 649, energy: 75, concerto: 105, offtune: 2400, forte2: 4 }]});
 const FDC = cartethyiaAction("Dodge Counter - Tempest", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: MANIFEST, animFrames: 61, animPriority: { 0: 8 }, castPriority: 8, node: Node.Forte, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 20, mv: 320, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
     { hitFrame: 28, mv: 320, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
@@ -249,23 +249,23 @@ const FDC = cartethyiaAction("Dodge Counter - Tempest", { input: Input.Basic, af
     { hitFrame: 51, mv: 639, energy: 90, concerto: 126, offtune: 2880, forte2: 8 },
   ], castConcerto: 1000});
 // "While Fleurdelys is on the ground, Jump to cast this skill": a jump, so it leaves her airborne
-const UpwardCut = cartethyiaAction("Basic - Tempest Upward Cut", { input: Input.Jump, position: Position.Grounded, holds: MANIFEST, endPosition: Position.Midair, animFrames: 39, animPriority: { 0: 6 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UpwardCut = cartethyiaAction("Basic - Tempest Upward Cut", { input: Input.Jump, castPosition: Position.Grounded, holds: MANIFEST, endPosition: Position.Midair, animFrames: 39, animPriority: { 0: 6 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 454, energy: 76, concerto: 106, offtune: 2420, forte2: 4 },
     { hitFrame: 32, commitFrame: 24, mv: 454, energy: 76, concerto: 106, offtune: 2420, forte2: 4 },
   ]});
-const FMA1 = cartethyiaAction("Mid-air - Tempest 1", { input: Input.Basic, position: Position.Midair, holds: MANIFEST, animFrames: 48, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const FMA1 = cartethyiaAction("Mid-air - Tempest 1", { input: Input.Basic, castPosition: Position.Midair, holds: MANIFEST, animFrames: 48, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 299, energy: 66, concerto: 93, offtune: 2107, forte2: 3 },
     { hitFrame: 23, mv: 299, energy: 66, concerto: 93, offtune: 2107, forte2: 3 },
     { hitFrame: 37, mv: 308, energy: 68, concerto: 95, offtune: 2171, forte2: 2 },
   ]});
-const FMA2 = cartethyiaAction("Mid-air - Tempest 2", { input: Input.Basic, inputPriority: 1, after: [FMA1], position: Position.Midair, holds: MANIFEST, animFrames: 71, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const FMA2 = cartethyiaAction("Mid-air - Tempest 2", { input: Input.Basic, inputPriority: 1, after: [FMA1], castPosition: Position.Midair, holds: MANIFEST, animFrames: 71, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 739, energy: 52, concerto: 72, offtune: 1644, updateDebuffs: () => fleurdelysErosion(), forte2: 5 },
     { hitFrame: 25, commitFrame: 16, mv: 739, energy: 52, concerto: 72, offtune: 1644, forte2: 5 },
     { hitFrame: 53, mv: 1477, energy: 103, concerto: 144, offtune: 3288, forte2: 5, ...EROSION_BURST },
   ]});
 // "While airborne, hold Normal Attack to cast Mid-air Attack - Fleurdelys Stage 3" at any point of the
 // string; Basic Attack - Fleurdelys Stage 3 follows it, so it leaves her on the ground
-const FMA3 = cartethyiaAction("Mid-air - Tempest 3", { input: Input.Basic, position: Position.Midair, holds: MANIFEST, endPosition: Position.Grounded, animFrames: 48, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 38, mv: 220, energy: 48, concerto: 67, offtune: 1528, forte2: 10 }]});
+const FMA3 = cartethyiaAction("Mid-air - Tempest 3", { input: Input.Basic, castPosition: Position.Midair, holds: MANIFEST, endPosition: Position.Grounded, animFrames: 48, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 38, mv: 220, energy: 48, concerto: 67, offtune: 1528, forte2: 10 }]});
 const FHA = cartethyiaAction("Heavy - Tempest", { input: Input.BasicHold, inputPriority: 1, holds: MANIFEST, animFrames: 51, animPriority: { 1: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Heavy, type: Type.Basic, bullets: [
     { hitFrame: 34, mv: 428, energy: 53, concerto: 74, offtune: 1685, forte2: 4 },
     { hitFrame: 45, mv: 997, energy: 123, concerto: 172, offtune: 3932, forte2: 4 },
@@ -380,7 +380,7 @@ const Lib2 = cartethyiaAction("Liberation - Blade of Howling Squall", { input: I
 });
 const Outro = cartethyiaAction("Outro - Wind's Divine Blessing", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => applyTeam(WINDS_DIVINE_BLESSING, 1),
 });
 
@@ -578,7 +578,7 @@ export const CARTETHYIA_RESONATOR = new Resonator({
 
 const CT_ROTATION = new Rotation([
   Intro, BA234,
-  Skill, PlungeResolver, FLEURDELYS.instant(),
+  Skill, PlungeResolver, FLEURDELYS,
   Liberation, FBA12345,
   FSkill1, FSkill2, FBA345,
   Lib2, Outro,

@@ -68,7 +68,7 @@ function zhezhiAction(id: string, def: object): Action {
 }
 
 // --- basics, mid-air, dodge counter (Dimming Brush)
-const BA1 = zhezhiAction("Basic - Dimming Brush 1", { input: Input.Basic, position: Position.Grounded, animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = zhezhiAction("Basic - Dimming Brush 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, commitFrame: 12, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 },
     { hitFrame: 34, commitFrame: 28, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 },
   ]});
@@ -81,7 +81,7 @@ const BA2 = zhezhiAction("Basic - Dimming Brush 2", { input: Input.Basic, inputP
   ]});
 const BA3 = zhezhiAction("Basic - Dimming Brush 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 60, animPriority: { 1: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 44, commitFrame: 40, mv: 13361, energy: 240, concerto: 768, offtune: 7680, forte1: 2500 }]});
 
-const MA = zhezhiAction("Mid-air - Dimming Brush 12", { input: Input.Basic, position: Position.Midair, animFrames: 66, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, commitFrame: 36, mv: 22953, energy: 340, concerto: 1091, offtune: 10865, forte1: 2500 }]});
+const MA = zhezhiAction("Mid-air - Dimming Brush 12", { input: Input.Basic, castPosition: Position.Midair, animFrames: 66, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, commitFrame: 36, mv: 22953, energy: 340, concerto: 1091, offtune: 10865, forte1: 2500 }]});
 const DC = zhezhiAction("Dodge Counter - Dimming Brush", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 34, animPriority: { 32: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 18, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
     { hitFrame: 23, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
@@ -175,7 +175,7 @@ const Intro = zhezhiAction("Intro - Radiant Ruin", {
 });
 const Outro = zhezhiAction("Outro - Carve and Draw", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(ZHEZHI_OUTRO),
 });
 
@@ -278,8 +278,8 @@ const ZZ_ROTATION = new Rotation([
   SWAPIN, BA123,
 
   Intro,
-  BA123, NM_LAMPY.instant(), HERON.instant(), DASH, Liberation,
-  Skill, FHA, FSkill, JUMP, FSkill, JUMP, FSkill3.instant(),
+  BA123, NM_LAMPY, HERON.instaDash(), Liberation,
+  Skill, FHA, FSkill.jump(), FSkill.jump(), FSkill3.insta(),
   Outro,
 ]);
 

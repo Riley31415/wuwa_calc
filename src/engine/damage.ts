@@ -158,14 +158,14 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
   }
 
   const notDot = scaling !== Scaling.Dot ? 1 : 0;
-  const notTune = scaling !== Scaling.Tune ? 1 : 0;
+  const notTune = scaling !== Scaling.Tune && scaling !== Scaling.Concord ? 1 : 0;
 
   const finalStat = Math.floor(
     scaling === Scaling.Atk ? snapshot.atk
     : scaling === Scaling.Hp ? snapshot.hp
     : scaling === Scaling.Def ? snapshot.def
     : scaling === Scaling.Dot ? LEVEL_90_DOT
-    : scaling === Scaling.Tune ? LEVEL_90_TUNE
+    : notTune === 0 ? LEVEL_90_TUNE
     : NaN
   );
 
@@ -184,8 +184,9 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
   // ...and it divides its own points down rather than going through `s()`: Tune Break Boost is
   // not a ratio stat (see stats.ts's own PERCENT_STATS), it is a count that happens to buy 1% each.
   const tbbFactor = 1 + (snapshot.stats[Stat.TBB]! / 100) * (1 - notTune);
-  const resFactor = resFactorOf(snapshot);
-  const defFactor = defFactorOf(snapshot);
+  // Tune Concord reads neither the enemy's RES nor its DEF
+  const resFactor = scaling === Scaling.Concord ? 1 : resFactorOf(snapshot);
+  const defFactor = scaling === Scaling.Concord ? 1 : defFactorOf(snapshot);
   // Total Damage and Damage Taken read like amplification on a dot: only the part scoped to the
   // Negative Status it is, never plain or element-scoped — a status's own damage is the target's,
   // and nothing the attacker stacks onto their own hits carries into it. Damage Taken is the
@@ -238,13 +239,13 @@ export function damageFactorsInto(
 ): void {
   if (scaling === null || scaling === Scaling.Fixed) return;
   const notDot = scaling !== Scaling.Dot ? 1 : 0;
-  const notTune = scaling !== Scaling.Tune ? 1 : 0;
+  const notTune = scaling !== Scaling.Tune && scaling !== Scaling.Concord ? 1 : 0;
   out[at + F_STAT] = Math.floor(
     scaling === Scaling.Atk ? atk
     : scaling === Scaling.Hp ? hp
     : scaling === Scaling.Def ? def
     : scaling === Scaling.Dot ? LEVEL_90_DOT
-    : scaling === Scaling.Tune ? LEVEL_90_TUNE
+    : notTune === 0 ? LEVEL_90_TUNE
     : NaN
   );
   out[at + F_ADD_MV] = stats[Stat.AddMv]!;
@@ -252,8 +253,8 @@ export function damageFactorsInto(
   out[at + F_AMP] = 1 + ((notDot ? amp : subtypeAmp) / 100) * notTune;
   out[at + F_BONUS] = 1 + (dmgBonus / 100) * notDot * notTune;
   out[at + F_TBB] = 1 + (stats[Stat.TBB]! / 100) * (1 - notTune);
-  out[at + F_RES] = resFactorFrom(resOf(stats, notDot, enemyRes) / 100);
-  out[at + F_DEF] = defFactorFrom((1 - shredOf(stats, notDot, enemyDef)) * enemyDef);
+  out[at + F_RES] = scaling === Scaling.Concord ? 1 : resFactorFrom(resOf(stats, notDot, enemyRes) / 100);
+  out[at + F_DEF] = scaling === Scaling.Concord ? 1 : defFactorFrom((1 - shredOf(stats, notDot, enemyDef)) * enemyDef);
   out[at + F_DEALT] = 1 + (notDot ? stats[Stat.TotalDmg]! : subtypeTotalDmg) / 100;
   out[at + F_TAKEN] = 1 + (notDot ? stats[Stat.DamageTaken]! : subtypeDamageTaken) / 100;
   const special = !(notDot * notTune);

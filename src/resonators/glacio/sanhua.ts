@@ -32,7 +32,7 @@ import {
 import { Action, Rotation, SWAPIN, ActionGroup } from "../../engine/rotation.js";
 import { tuneBreak, SWORD_BREAK } from "../tunebreak.js";
 import { EMERALD_OF_GENESIS, OVERTURE } from "../../weapons/standard.js";
-import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON, BELL_BORNE_GEOCHELONE_MAINSLOT } from "../../echoes/jinzhou.js";
+import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON, BELL_BORNE_GEOCHELONE_MAINSLOT, BELL_BORNE_GEOCHELONE } from "../../echoes/jinzhou.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
@@ -55,7 +55,7 @@ const Intro = sanhuaAction("Intro - Freezing Thorns", {
 });
 const Outro = sanhuaAction("Outro - Silversnow", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(SANHUA_OUTRO),
 });
 
@@ -70,8 +70,8 @@ const Liberation = sanhuaAction("Liberation - Glacial Gaze", {
   updateBuffs: () => applyCurrent(GLACIER_BUFF, 1),
 });
 
-const BA1 = sanhuaAction("Basic - Frigid Light 1", { input: Input.Basic, position: Position.Grounded, animFrames: 23, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 4871, energy: 87, concerto: 200, offtune: 2800 }]});
-const BA2 = sanhuaAction("Basic - Frigid Light 2", { input: Input.Basic, inputPriority: 1, after: [BA1], position: Position.Grounded, animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 24, mv: 7376, energy: 132, concerto: 400, offtune: 4240 }]});
+const BA1 = sanhuaAction("Basic - Frigid Light 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 23, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 4871, energy: 87, concerto: 200, offtune: 2800 }]});
+const BA2 = sanhuaAction("Basic - Frigid Light 2", { input: Input.Basic, inputPriority: 1, after: [BA1], castPosition: Position.Grounded, animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 24, mv: 7376, energy: 132, concerto: 400, offtune: 4240 }]});
 const BA3 = sanhuaAction("Basic - Frigid Light 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
     { hitFrame: 24, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
@@ -91,7 +91,7 @@ const HA = sanhuaAction("Heavy - Frigid Light", { input: Input.BasicHold, animFr
     { hitFrame: 22, commitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
     { hitFrame: 36, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
   ]});
-const MA = sanhuaAction("Mid-air - Frigid Light Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 60, animPriority: { 44: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 8629, energy: 51, concerto: 100, offtune: 9520 }]});
+const MA = sanhuaAction("Mid-air - Frigid Light Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 60, animPriority: { 44: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 8629, energy: 51, concerto: 100, offtune: 9520 }]});
 const BA23 = new ActionGroup("Basic - Frigid Light 23", [BA2, BA3]);
 const BA234 = new ActionGroup("Basic - Frigid Light 234", [BA2, BA3, BA4]);
 
@@ -258,11 +258,11 @@ const SANHUA_RESONATOR = new Resonator({
 
 const SH_ROTATION_S5 = new Rotation([
   SWAPIN, BA23,
-  Intro, Skill, Liberation, FHA, HERON.instant(), Outro,
+  Intro, Skill, Liberation, FHA, HERON.insta(), BELL_BORNE_GEOCHELONE, Outro,
 ]);
 const SH_ROTATION = new Rotation([
-  SWAPIN, BA234, Skill, Liberation, FHA, HERON.instant(), Outro,
-  Intro, FHA, Skill, Liberation, FHA, HERON.instant(), Outro,
+  SWAPIN, BA234, Skill, Liberation, FHA, HERON.insta(), BELL_BORNE_GEOCHELONE, Outro,
+  Intro, FHA, Skill, Liberation, FHA, HERON.insta(), BELL_BORNE_GEOCHELONE, Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

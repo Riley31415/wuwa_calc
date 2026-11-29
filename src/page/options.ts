@@ -34,6 +34,49 @@ export function costBox(cost: TeamCost, open: boolean): string {
     + `</div>`;
 }
 
+/**
+ * `host.innerHTML = html`, but the Team Cost select (`#cost`) on the page now stays the same element:
+ * a native select's open list shuts the moment its element leaves the document, and the pages redraw
+ * many times while they load. Everything around it is swapped for the new markup, level by level down
+ * from `host`: each ancestor stays and takes the new one's attributes, its other children are replaced,
+ * and the select takes the new value only where the cost changed. Its handlers are delegated
+ * (`change` on the document), so nothing is wired twice.
+ */
+export function drawKeeping(host: HTMLElement, html: string): void {
+  const live = host.querySelector<HTMLSelectElement>("select#cost");
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const fresh = tpl.content.querySelector<HTMLSelectElement>("select#cost");
+  if (!live || !fresh) {
+    host.innerHTML = html;
+    return;
+  }
+  // the two paths from the host down to each select
+  const liveChain: Node[] = [], freshChain: Node[] = [];
+  for (let n: Node | null = live; n && n !== host; n = n.parentNode) liveChain.unshift(n);
+  for (let n: Node | null = fresh; n && n !== tpl.content; n = n.parentNode) freshChain.unshift(n);
+  if (liveChain.length !== freshChain.length) {
+    host.innerHTML = html;
+    return;
+  }
+  let liveAt: Node = host, freshAt: Node = tpl.content;
+  for (let i = 0; i < liveChain.length; i++) {
+    const keep = liveChain[i]!, next = freshChain[i]!;
+    for (const c of [...liveAt.childNodes]) if (c !== keep) liveAt.removeChild(c);
+    const kids = [...freshAt.childNodes], at = kids.indexOf(next as ChildNode);
+    for (const c of kids.slice(0, at)) liveAt.insertBefore(c, keep);
+    for (const c of kids.slice(at + 1)) liveAt.appendChild(c);
+    if (keep !== live) {
+      const el = keep as Element, now = next as Element;
+      for (const a of [...el.attributes]) if (!now.hasAttribute(a.name)) el.removeAttribute(a.name);
+      for (const a of [...now.attributes]) if (el.getAttribute(a.name) !== a.value) el.setAttribute(a.name, a.value);
+    }
+    liveAt = keep;
+    freshAt = next;
+  }
+  if (live.value !== fresh.value) live.value = fresh.value;
+}
+
 /** The Matrix Buffs box: one toggle for every kit's Matrix (`#matrixToggle`). */
 export function matrixBox(on: boolean, open: boolean): string {
   return `<div class="tcopt${open ? " open" : ""}">`

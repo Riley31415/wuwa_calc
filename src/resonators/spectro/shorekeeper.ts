@@ -136,7 +136,7 @@ const collapseCore = (): void => {
 };
 
 // Empirical Data (forte1): 1 a stage (2 on Stage 3), capped at 5; Illation/Transmutation spend it whole.
-const BA1 = skAction("Basic - Origin Calculus 1", { input: Input.Basic, position: Position.Grounded, animFrames: 23, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = skAction("Basic - Origin Calculus 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 23, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: collapseCore }, // its core, on the cast
     { hitFrame: 15, mv: 3178, energy: 50, concerto: 160, offtune: 2664, forte1: 1 },
   ]});
@@ -147,7 +147,7 @@ const DC = skAction("Dodge Counter - Origin Calculus", { input: Input.Basic, aft
   ], castConcerto: 1000});
 
 // at 5 Empirical Data the Mid-air Attack comes out as Transmutation instead
-const MA = skAction("Mid-air - Origin Calculus Plunge", { input: Input.Basic, position: Position.Midair, maxForte1: 4, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = skAction("Mid-air - Origin Calculus Plunge", { input: Input.Basic, castPosition: Position.Midair, maxForte1: 4, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 46, mv: 7396, energy: 155, concerto: 500, offtune: 4960, forte1: 1, updateDebuffs: collapseCore },
   ]});
 
@@ -169,11 +169,11 @@ const Illation = skAction("Forte Heavy - Illation", { input: Input.BasicHold, mi
     { hitFrame: 64, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
   ], castConcerto: 600, castForte1: -5, updateBuffs: turnCores});
 
-const Transmutation = skAction("Forte Mid-air - Transmutation", { input: Input.Basic, position: Position.Midair, minForte1: 5, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const Transmutation = skAction("Forte Mid-air - Transmutation", { input: Input.Basic, castPosition: Position.Midair, minForte1: 5, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 46, mv: 7396, energy: 155, concerto: 500, offtune: 4960 },
   ], castConcerto: 600, castForte1: -5, updateBuffs: turnCores});
 // after the Plunging Attack, Transmutation or Chaos Theory, Basic Attack starts at Stage 2
-const BA2 = skAction("Basic - Origin Calculus 2", { input: Input.Basic, inputPriority: 1, after: [BA1, MA, Transmutation, Skill], position: Position.Grounded, animFrames: 33, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA2 = skAction("Basic - Origin Calculus 2", { input: Input.Basic, inputPriority: 1, after: [BA1, MA, Transmutation, Skill], castPosition: Position.Grounded, animFrames: 33, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 2386, energy: 38, concerto: 120, offtune: 2000, forte1: 1, updateDebuffs: collapseCore },
     { hitFrame: 20, mv: 2386, energy: 38, concerto: 120, offtune: 2000, updateDebuffs: collapseCore },
   ]});
@@ -245,7 +245,7 @@ const EIntro = skAction("Intro - Discernment", { endPosition: Position.Grounded,
 /** Puts Binary Butterfly on the team, so amplification starts with whoever she hands the field to. */
 const Outro = skAction("Outro - Binary Butterfly", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => applyTeam(SK_OUTRO, 1),
 });
 
@@ -389,19 +389,22 @@ const BA12 = new ActionGroup("Basic - Origin Calculus 12", [BA1, BA2]);
  *  2. search the fastest steady loop behind it
  *  3. try that loop behind each of those openers: the fastest it plays behind as fast is the opener here */
 const SK_LOOP = new Rotation([
+  // the fastest opener leaving 1 forte (313 game frames to the Outro): Basic 3's overcap carries 2 past the first Illation
   SWAPIN,
-  BA12, FALLACY.instant(), SPACETREK_EXPLORER.instant(), FORMRENDER.instant(), Liberation,
-  BA123, JUMP, FMA, BA23, Skill, BA2.firstHit(), FHA, JUMP, MA.instant(), Outro,
+  BA123, Skill, BA23, FHA.dash(), BA123, FHA, 
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, Outro,
 
   Intro, EIntro,
-  BA12, Skill, FALLACY.instant(), SPACETREK_EXPLORER.instant(), FORMRENDER.instant(), Liberation,
+  BA12, Skill, 
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation,
   // Illation's butterflies land after the swap, into the next Intro's Concerto
-  BA12.firstHit(), FHA, JUMP, MA.instant(), Outro,
+  BA12.firstHit(), FHA.jump(), MA.insta(), Outro,
 
   // a first arrival with no opener before it carries no forte in: Basic 3 makes up the 1
   Intro.firstIntro(),
-  BA123, Skill, FALLACY.instant(), SPACETREK_EXPLORER.instant(), FORMRENDER.instant(), Liberation,
-  BA12.firstHit(), FHA, JUMP, MA.instant(), Outro,
+  BA123, Skill, 
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation,
+  BA12.firstHit(), FHA.jump(), MA.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */
@@ -428,11 +431,6 @@ export const SHOREKEEPER = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Liberation, Substat.HpPct, Substat.Heavy, Substat.Basic),
   }),
   sequences: [SK_S1, SK_S2, SK_S3, SK_S4, SK_S5, SK_S6],
-    // S3 loop disabled for now: it drops a whole Basic line and cuts her Intro chain to one press,
-    // which costs her ~7.2 Energy a window and half of that to whoever she is standing in front of
-    // — enough to put twelve teams' Liberations out of reach. Re-point this at SK_LOOP_S3 once that
-    // rotation is settled.
-    // TEMPORARY: the 1f rotations on view (SK_OPENER_PERFECT the other); back to SK_LOOP after
     rotation: SK_LOOP,
 });
 

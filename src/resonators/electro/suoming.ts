@@ -100,8 +100,8 @@ function suomingAction(id: string, def: object): Action {
 }
 
 // --- Furled Canopy, the Awakened Mind chain
-const BA1 = suomingAction("Basic - Furled Canopy 1", { input: Input.Basic, position: Position.Grounded, holds: AWAKENED_MIND, lacks: DEEP_MIND, animFrames: 24, castPriority: 2, bullets: [{ hitFrame: 10, mv: 3155, energy: 191, concerto: 159, offtune: 3174, forte1: 120 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
-const MA = suomingAction("Mid-air - Furled Canopy Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 41, animPriority: { 40: 2 }, castPriority: 4, bullets: [{ hitFrame: 29, mv: 8420, energy: 509, concerto: 424, offtune: 8470 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
+const BA1 = suomingAction("Basic - Furled Canopy 1", { input: Input.Basic, castPosition: Position.Grounded, holds: AWAKENED_MIND, lacks: DEEP_MIND, animFrames: 24, castPriority: 2, bullets: [{ hitFrame: 10, mv: 3155, energy: 191, concerto: 159, offtune: 3174, forte1: 120 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
+const MA = suomingAction("Mid-air - Furled Canopy Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 41, animPriority: { 40: 2 }, castPriority: 4, bullets: [{ hitFrame: 29, mv: 8420, energy: 509, concerto: 424, offtune: 8470 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
 const DC = suomingAction("Dodge Counter - Furled Canopy", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: AWAKENED_MIND, animFrames: 47, animPriority: { 0: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 2766, energy: 167, concerto: 140, offtune: 2783, forte1: 40 },
     { hitFrame: 19, commitFrame: 14, mv: 2766, energy: 167, concerto: 140, offtune: 2783, forte1: 40 },
@@ -301,7 +301,7 @@ const EngravedHeart = suomingAction("Forte Basic - Umbral Canopy: Engraved Heart
  *  updateBuffs, after these hooks. */
 const Outro = suomingAction("Outro - Canopy Rumble", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     queueQTE(CANOPY_RUMBLE);
     queueQTE(CANOPY_RUMBLE_SKILL);
@@ -483,7 +483,7 @@ const SM_ECHOES = [
 ];
 
 // --- Unfurled Canopy, the Deep Mind chain, and Whirling Thunder held out of its stage 2
-const UBA1 = suomingAction("Basic - Unfurled Canopy 1", { input: Input.Basic, position: Position.Grounded, holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA1 = suomingAction("Basic - Unfurled Canopy 1", { input: Input.Basic, castPosition: Position.Grounded, holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 23, mv: 6542, energy: 158, concerto: 132, offtune: 3949, forte1: 60 },
     { hitFrame: 31, mv: 3271, energy: 79, concerto: 66, offtune: 1975, forte1: 30 },
     { hitFrame: 35, commitFrame: 31, mv: 3271, energy: 79, concerto: 66, offtune: 1975, forte1: 30 },
@@ -567,13 +567,13 @@ const UBA123 = new ActionGroup("Basic - Unfurled Canopy 123", [UBA1, UBA2, UBA3]
 
 const SM_ROTATION = new Rotation([
  
-  SWAPIN, BA12, DASH, BA12, DASH, BA1, DASH, BA1, SealedDelusion,
-  IntroFlashRift.doubleIntro(), IntroSealedDelusion.doubleIntro(), IntroThunderRending.doubleIntro(), IntroWhirlingThunder.doubleIntro(),
+  SWAPIN, BA12.dash(), BA12.dash(), BA1.dash(), BA1, SealedDelusion,
+  IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), IntroThunderRending.previsit(), IntroWhirlingThunder.previsit(),
   Liberation, OutroUnison,
 
   IntroFlashRift, IntroSealedDelusion, IntroThunderRending, IntroWhirlingThunder,
-  UHA2, DASH, UBA12,
-  UnforsakenMind, EngravedHeart, HERON.instant(), SUHSIN.instant(), SOULFRAYER.instant(), Outro,
+  UHA2.dash(), UBA12,
+  UnforsakenMind, EngravedHeart, HERON.insta(), SUHSIN, SOULFRAYER, Outro,
 ]);
 
 /** The Seal Master main-DPS loop, the kit's other way to spend a Unison. Her Intro drops her into
@@ -584,39 +584,37 @@ const SM_ROTATION = new Rotation([
  *  Engraved Heart spends the bar and leaves her in Awakened Mind, which is the state the next
  *  loop's Flash Rift is written for. */
 const SM_ROTATION_MDPS = new Rotation([
-
-  IntroFlashRift, IntroSealedDelusion, IntroThunderRending.instant(), IntroWhirlingThunder.instant(),
+  IntroFlashRift, IntroSealedDelusion, IntroThunderRending.insta(), IntroWhirlingThunder.insta(),
   Liberation,
-  RiftCleaver, DASH,
-  UBA12UHA12, DASH,
+  RiftCleaver.dash(),
+  UBA12UHA12.dash(),
   UBA12UHA12,
-  UnforsakenMind, EngravedHeart, HERON.instant(), SUHSIN.instant(), SOULFRAYER.instant(),
+  UnforsakenMind, EngravedHeart, SUHSIN,
   Outro,
 ]);
-const SM_ROTATION_MDPS_SIMPLE = new Rotation([
 
-  IntroFlashRift, IntroSealedDelusion, IntroThunderRending.instant(), IntroWhirlingThunder.instant(),
-  Liberation,
-  RiftCleaver, UBA3, UBA4, UBA2, UBA3, UBA4,
-  UnforsakenMind, EngravedHeart, HERON.instant(), SUHSIN.instant(), SOULFRAYER.instant(),
-  Outro,
-]);
+
 const SM_ROTATION_MDPS_DOUBLE = new Rotation([
-  IntroFlashRift.doubleIntro(), IntroSealedDelusion.doubleIntro(), IntroThunderRending.doubleIntro(), IntroWhirlingThunder.doubleIntro(), UBA1.instant(), SWAP,
+  IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), 
+  UBA12, SWAP,
 
-  IntroFlashRift, IntroSealedDelusion, IntroThunderRending, IntroWhirlingThunder, UHA2,
+  IntroThunderRending.previsit(), IntroWhirlingThunder.previsit(), 
+  UHA2.insta(), SWAP,
+
+  IntroFlashRift, IntroSealedDelusion, IntroThunderRending, IntroWhirlingThunder,
   Liberation,
-  RiftCleaver, DASH,
-  UBA12UHA12, DASH,
+  RiftCleaver.dash(),
+  UBA12UHA12.dash(),
   UBA12UHA12,
-  UnforsakenMind, EngravedHeart, HERON.instant(), SUHSIN.instant(), SOULFRAYER.instant(),
+  UnforsakenMind, EngravedHeart, SUHSIN,
   Outro,
 ]);
+
 
 export const SUOMING = new Loadout({
   id: 13121,
   resonator: SUOMING_RESONATOR,
-  weapons: [UNSPOKEN_RUE, EMERALD_OF_GENESIS, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [UNSPOKEN_RUE, EMERALD_OF_GENESIS, RED_SPRING, FEATHER_EDGE],
   echoes: new Echoes({
     sets: SM_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),
@@ -630,7 +628,7 @@ export const SUOMING = new Loadout({
 export const SUOMING_MDPS = new Loadout({
   id: 13122,
   resonator: SUOMING_RESONATOR,
-  weapons: [UNSPOKEN_RUE, EMERALD_OF_GENESIS, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [UNSPOKEN_RUE, EMERALD_OF_GENESIS, RED_SPRING, LUMINGLOSS],
   echoes: new Echoes({
     sets: [new EchoLoadout(SUHSIN_MAINSLOT, SWORN_VIGIL_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),
@@ -640,23 +638,10 @@ export const SUOMING_MDPS = new Loadout({
   sequences: SM_SEQUENCES,
   rotation: SM_ROTATION_MDPS,
 });
-export const SUOMING_MDPS_SIMPLE = new Loadout({
-  id: 13123,
-  resonator: SUOMING_RESONATOR,
-  weapons: [UNSPOKEN_RUE, EMERALD_OF_GENESIS, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
-  echoes: new Echoes({
-    sets: [new EchoLoadout(SUHSIN_MAINSLOT, SWORN_VIGIL_5PC)],
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation, Substat.Skill),
-  }),
-  sequences: SM_SEQUENCES,
-  rotation: SM_ROTATION_MDPS_SIMPLE,
-});
 export const SUOMING_MDPS_DOUBLE = new Loadout({
   id: 13124,
   resonator: SUOMING_RESONATOR,
-  weapons: [UNSPOKEN_RUE, EMERALD_OF_GENESIS, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [UNSPOKEN_RUE, EMERALD_OF_GENESIS, RED_SPRING, LUMINGLOSS],
   echoes: new Echoes({
     sets: [new EchoLoadout(SUHSIN_MAINSLOT, SWORN_VIGIL_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),

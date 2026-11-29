@@ -95,7 +95,7 @@ import { TUNE_BREAK } from "../tunebreak.js";
 import { GLACIO_CHAFE, GLACIO_CHAFE_ACTIONS, HAVOC_BANE, HEALS, OWN_CHAFE_RUNGS } from "../status.js";
 import { FROSTBURN } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
-import { LUMINGLOSS, FEATHER_EDGE } from "../../weapons/battlepass.js";
+import { FEATHER_EDGE } from "../../weapons/battlepass.js";
 import { QUIET_SNOWFALL_5PC, VOIDBORNE_CONSTRUCT_MAINSLOT, VOIDBORNE_CONSTRUCT } from "../../echoes/lahairoi.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -159,12 +159,12 @@ const IAI_STANCE: Buff = new Buff({
 });
 
 // --- Present Self: the chain she opens from, and the only ordinary Basic Attack DMG she has.
-const BA1 = hiyukiAction("Basic - Present Self 1", { input: Input.Basic, position: Position.Grounded, holds: PRESENT_SELF, lacks: FORECLAIMED_SELF, animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = hiyukiAction("Basic - Present Self 1", { input: Input.Basic, castPosition: Position.Grounded, holds: PRESENT_SELF, lacks: FORECLAIMED_SELF, animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 3772, energy: 64, concerto: 122, offtune: 2168 },
     { hitFrame: 25, mv: 3772, energy: 64, concerto: 122, offtune: 2168 },
   ]});
 const BA2 = hiyukiAction("Basic - Present Self 2", { input: Input.Basic, inputPriority: 1, after: [BA1], holds: PRESENT_SELF, animFrames: 38, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 20, mv: 9025, energy: 153, concerto: 292, offtune: 5188 }]});
-const MA = hiyukiAction("Mid-air - Present Self Plunge", { input: Input.Basic, position: Position.Midair, holds: PRESENT_SELF, lacks: FORECLAIMED_SELF, endPosition: Position.Grounded, animFrames: 52, animPriority: { 33: 5, 52: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 37, mv: 12818, energy: 217, concerto: 415, offtune: 7368 }]});
+const MA = hiyukiAction("Mid-air - Present Self Plunge", { input: Input.Basic, castPosition: Position.Midair, holds: PRESENT_SELF, lacks: FORECLAIMED_SELF, endPosition: Position.Grounded, animFrames: 52, animPriority: { 33: 5, 52: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 37, mv: 12818, energy: 217, concerto: 415, offtune: 7368 }]});
 const DC = hiyukiAction("Dodge Counter - Present Self 2", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: PRESENT_SELF, animFrames: 38, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 20, mv: 17375, energy: 294, concerto: 562, offtune: 9988 }], castConcerto: 1000});
 /** Three arrows, considered Resonance Liberation DMG, and what opens Inward Vision. */
 const FrostSplinter = hiyukiAction("Heavy - Frost Splinter: Present Self", { input: Input.BasicHold, minForte1: 300, holds: PRESENT_SELF,
@@ -186,17 +186,17 @@ const FrostSplinter = hiyukiAction("Heavy - Frost Splinter: Present Self", { inp
 
 // --- Foreclaimed Self: the same buttons, five stages instead of three, all Resonance Liberation
 //     DMG, and every hit but Bitterfrost refills Frostheart.
-const UBA1 = hiyukiAction("Basic - Foreclaimed Self 1", { input: Input.Basic, position: Position.Grounded, holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [{ hitFrame: 10, mv: 4927, energy: 84, concerto: 160, offtune: 2832, forte2: 10, updateDebuffs: () => { if (isHeld(SPRINGLESS)) applyEnemy(GLACIO_CHAFE, 1); } }]});
+const UBA1 = hiyukiAction("Basic - Foreclaimed Self 1", { input: Input.Basic, castPosition: Position.Grounded, holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [{ hitFrame: 10, mv: 4927, energy: 84, concerto: 160, offtune: 2832, forte2: 10, updateDebuffs: () => { if (isHeld(SPRINGLESS)) applyEnemy(GLACIO_CHAFE, 1); } }]});
 const FDC = hiyukiAction("Dodge Counter - Foreclaimed Self 2", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: FORECLAIMED_SELF, animFrames: 34, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Liberation, bullets: [
     { hitFrame: 10, mv: 8177, energy: 139, concerto: 265, offtune: 4700, forte2: 16 },
     { hitFrame: 25, commitFrame: 15, mv: 8177, energy: 139, concerto: 265, offtune: 4700, forte2: 16 },
   ], castConcerto: 1000});
-const FMA1 = hiyukiAction("Mid-air - Foreclaimed Self 1", { input: Input.Basic, position: Position.Midair, holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 46, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [
+const FMA1 = hiyukiAction("Mid-air - Foreclaimed Self 1", { input: Input.Basic, castPosition: Position.Midair, holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 46, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 20, mv: 2883, energy: 49, concerto: 94, offtune: 1657, forte2: 6 },
     { hitFrame: 30, mv: 2883, energy: 49, concerto: 94, offtune: 1657, forte2: 6 },
     { hitFrame: 38, mv: 3843, energy: 65, concerto: 125, offtune: 2209, forte2: 7 },
   ]});
-const FMA2 = hiyukiAction("Mid-air - Foreclaimed Self 2", { input: Input.Basic, inputPriority: 1, after: [FMA1], position: Position.Midair, holds: FORECLAIMED_SELF, animFrames: 50, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [
+const FMA2 = hiyukiAction("Mid-air - Foreclaimed Self 2", { input: Input.Basic, inputPriority: 1, after: [FMA1], castPosition: Position.Midair, holds: FORECLAIMED_SELF, animFrames: 50, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 4, mv: 2609, energy: 45, concerto: 85, offtune: 1500, forte2: 5 },
     { hitFrame: 17, mv: 2609, energy: 45, concerto: 85, offtune: 1500, forte2: 5 },
     { hitFrame: 32, mv: 2609, energy: 45, concerto: 85, offtune: 1500, forte2: 5 },
@@ -204,7 +204,7 @@ const FMA2 = hiyukiAction("Mid-air - Foreclaimed Self 2", { input: Input.Basic, 
       ...CHAFE },
   ]});
 // "Stage 3 is a Plunging Attack"
-const FMA3 = hiyukiAction("Mid-air - Foreclaimed Self 3", { input: Input.Basic, inputPriority: 1, after: [FMA2], position: Position.Midair, holds: FORECLAIMED_SELF, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [{ hitFrame: 35, mv: 11160, energy: 189, concerto: 361, offtune: 6416, forte2: 22, ...CHAFE }]});
+const FMA3 = hiyukiAction("Mid-air - Foreclaimed Self 3", { input: Input.Basic, inputPriority: 1, after: [FMA2], castPosition: Position.Midair, holds: FORECLAIMED_SELF, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [{ hitFrame: 35, mv: 11160, energy: 189, concerto: 361, offtune: 6416, forte2: 22, ...CHAFE }]});
 /** Hold Breath into the thrust — the Heavy she has before Whiteout Bitterfrost fills. */
 const UHA = hiyukiAction("Heavy - Foreclaimed Self", { input: Input.BasicHold, holds: FORECLAIMED_SELF, animFrames: 47, animPriority: { 47: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Liberation, bullets: [{ hitFrame: 34, mv: 10716, energy: 181, concerto: 347, offtune: 6160, forte2: 21 }]});
 /** Bitterfrost: trades all 3 Whiteout for a Snowforged Blade. Restores no Frostheart — the kit
@@ -241,13 +241,13 @@ const Skill = hiyukiAction("Skill - Frostblight: Present Self", {
   updateBuffs: () => applyCurrent(FROSTBLIGHT_ENHANCED, 1),
 });
 const USKILL_CD = new Cooldown({ frames: 60 * 12, charges: 2 });
-const USkill1 = hiyukiAction("Skill - Frostblight: Jade Cleave", { input: Input.Skill, position: Position.Grounded, holds: FORECLAIMED_SELF, animFrames: 39, animPriority: { 39: 2 }, castPriority: 4, cooldown: USKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const USkill1 = hiyukiAction("Skill - Frostblight: Jade Cleave", { input: Input.Skill, castPosition: Position.Grounded, holds: FORECLAIMED_SELF, animFrames: 39, animPriority: { 39: 2 }, castPriority: 4, cooldown: USKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 18, mv: 6601, energy: 250, concerto: 75, offtune: 1328, forte2: 75 },
     { hitFrame: 23, mv: 6601, energy: 250, concerto: 75, offtune: 1328 },
     { hitFrame: 29, mv: 6601, energy: 250, concerto: 75, offtune: 1328 },
     { hitFrame: 34, mv: 6601, energy: 250, concerto: 75, offtune: 1328 },
   ]});
-const USkill2 = hiyukiAction("Skill - Frostblight: Petalfall", { input: Input.Skill, position: Position.Midair, endPosition: Position.Grounded, holds: FORECLAIMED_SELF, animFrames: 55, animPriority: { 57: 2 }, castPriority: 4, cooldown: USKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const USkill2 = hiyukiAction("Skill - Frostblight: Petalfall", { input: Input.Skill, castPosition: Position.Midair, endPosition: Position.Grounded, holds: FORECLAIMED_SELF, animFrames: 55, animPriority: { 57: 2 }, castPriority: 4, cooldown: USKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 16, mv: 6402, energy: 206, concerto: 73, offtune: 1288, forte2: 75 },
     { hitFrame: 20, mv: 6402, energy: 206, concerto: 73, offtune: 1288 },
     { hitFrame: 26, mv: 6402, energy: 206, concerto: 73, offtune: 1288 },
@@ -365,7 +365,7 @@ const FBA5 = hiyukiAction("Basic - Foreclaimed Self 5", { input: Input.Basic, in
   ]});
 const Outro = hiyukiAction("Outro - Snowlight Blessing", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => applyTeam(SNOWLIGHT_BLESSING, 1)
 });
 
@@ -742,17 +742,17 @@ export const HIYUKI_RESONATOR = new Resonator({
 
 const HY_ROTATION = new Rotation([
   SWAPIN_OPENER, BA123.firstHit(), Skill, BA3, FrostSplinter, Lib1,
-  UBA123, DASH, UBA123, DASH, Iai, JUMP, USkill2, DASH, Iai, JUMP, USkill2, DASH, Iai, DASH,
-  FHA, VOIDBORNE_CONSTRUCT.instant(), Lib2Tap, Outro,
+  UBA123.dash(), UBA123.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai.dash(),
+  FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Outro,
 
   Intro.firstIntro(), BA3, FrostSplinter, Lib1,
-  UBA123, DASH, UBA123, DASH, Iai, JUMP, USkill2, DASH, Iai, JUMP, USkill2, DASH, Iai, DASH,
-  FHA, VOIDBORNE_CONSTRUCT.instant(), Lib2Tap, Skill.instant(), Outro,
+  UBA123.dash(), UBA123.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai.dash(),
+  FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Skill.insta(), Outro,
 
   SWAPIN, BA123.firstHit(), Skill,
   Intro, BA3, FrostSplinter, Lib1,
-  UBA123, DASH, UBA123, DASH, Iai, JUMP, USkill2, DASH, Iai, JUMP, USkill2, DASH, Iai, DASH,
-  FHA, VOIDBORNE_CONSTRUCT, Lib2Hold, Skill.instant(), Outro,
+  UBA123.dash(), UBA123.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai.dash(),
+  FHA, VOIDBORNE_CONSTRUCT, Lib2Hold, Skill.insta(), Outro,
 ]);
 
 /** From S2 on, the first visit alone has the Frostheart for a fourth Iai: the two Frostblight casts
@@ -761,25 +761,25 @@ const HY_ROTATION = new Rotation([
  *  by then, so it is the bare hit. Every later visit runs the ordinary line. */
 const HY_ROTATION_S2 = new Rotation([
   SWAPIN_OPENER, BA123.firstHit(), Skill, BA3, FrostSplinter, Lib1,
-  UBA123, DASH, UBA123, DASH, Iai, JUMP, USkill2, DASH, Iai, JUMP, USkill2, DASH, Iai,
-  Iai, DASH, // extra from s2
-  FHA, VOIDBORNE_CONSTRUCT.instant(), Lib2Tap, Outro,
+  UBA123.dash(), UBA123.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai,
+  Iai.dash(), // extra from s2
+  FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Outro,
 
   Intro.firstIntro(), BA3, FrostSplinter, Lib1,
-  UBA123, DASH, UBA123, DASH, Iai, JUMP, USkill2, DASH, Iai, JUMP, USkill2, DASH, Iai,
-  Iai, DASH, // extra from s2
-  FHA, VOIDBORNE_CONSTRUCT.instant(), Lib2Tap, Skill.instant(), Outro,
+  UBA123.dash(), UBA123.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai,
+  Iai.dash(), // extra from s2
+  FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Skill.insta(), Outro,
 
   SWAPIN, BA123.firstHit(), Skill,
   Intro, BA3, FrostSplinter, Lib1,
-  UBA123, DASH, UBA123, DASH, Iai, JUMP, USkill2, DASH, Iai, JUMP, USkill2, DASH, Iai, DASH,
-  FHA, VOIDBORNE_CONSTRUCT, Lib2Hold, Skill.instant(), Outro,
+  UBA123.dash(), UBA123.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai.dash(),
+  FHA, VOIDBORNE_CONSTRUCT, Lib2Hold, Skill.insta(), Outro,
 ]);
 
 export const HIYUKI = new Loadout({
   id: 11081,
   resonator: HIYUKI_RESONATOR,
-  weapons: [FROSTBURN, EMERALD_OF_GENESIS, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [FROSTBURN, EMERALD_OF_GENESIS, FEATHER_EDGE],
   echoes: new Echoes({
     sets: HY_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.ATK4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Glacio3, Mainstat.ATK1),

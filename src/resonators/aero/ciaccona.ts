@@ -50,7 +50,7 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
-import { THUNDERBOLT, SOLAR_FLAME } from "../../weapons/battlepass.js";
+import { SOLAR_FLAME } from "../../weapons/battlepass.js";
 import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON } from "../../echoes/jinzhou.js";
 
 /* ----------------------------------------------------------------------------------- actions */
@@ -61,7 +61,7 @@ function ciacconaAction(id: string, def: object): Action {
 
 // --- basics, heavy/aimed, mid-air, dodge counter. Stage 4 is the one that matters: it banks a
 //     segment of Musical Essence (forte1), inflicts Aero Erosion, and opens the Solo Concert.
-const BA1 = ciacconaAction("Basic - Quadruple Time Steps 1", { input: Input.Basic, position: Position.Grounded, animFrames: 18, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 10, mv: 5706, energy: 88, concerto: 280, offtune: 2800 }]});
+const BA1 = ciacconaAction("Basic - Quadruple Time Steps 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 18, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 10, mv: 5706, energy: 88, concerto: 280, offtune: 2800 }]});
 // Stage 4, Harmonic Allegro, Quadruple Downbeat and the Intro each lay one Aero Erosion
 const EROSION = { updateDebuffs: () => applyEnemy(AERO_EROSION, 1) };
 
@@ -74,11 +74,11 @@ const HA = ciacconaAction("Heavy - Attack", { input: Input.BasicHold, endPositio
 // the aimed shots are the hold's length, not a state: disabled
 // const AimedShot = ciacconaAction("Heavy - Aimed Shot", { input: Input.BasicHold, valid: () => false, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 3261, energy: 50, concerto: 160, offtune: 1600 }] });
 // const ChargedShot = ciacconaAction("Heavy - Fully Charged Aimed Shot", { input: Input.BasicHold, valid: () => false, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 7337, energy: 113, concerto: 360, offtune: 3600 }] });
-const MA1 = ciacconaAction("Mid-air - Attack 1", { input: Input.Basic, position: Position.Midair, animFrames: 33, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA1 = ciacconaAction("Mid-air - Attack 1", { input: Input.Basic, castPosition: Position.Midair, animFrames: 33, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 5543, energy: 85, concerto: 272, offtune: 2720 },
     { hitFrame: 26, mv: 5543, energy: 85, concerto: 272, offtune: 2720 },
   ] });
-const MA2 = ciacconaAction("Mid-air - Attack 2", { input: Input.Basic, inputPriority: 1, after: [MA1], position: Position.Midair, endPosition: Position.Grounded, animFrames: 43, animPriority: { 3: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA2 = ciacconaAction("Mid-air - Attack 2", { input: Input.Basic, inputPriority: 1, after: [MA1], castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 43, animPriority: { 3: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 41, commitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 48, commitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
@@ -129,8 +129,10 @@ const Downbeat = ciacconaAction("Forte Heavy - Quadruple Downbeat", { input: Inp
  *  of which ends Recital (nanoka's "6.12%*20"; off-tune the row's split the same way). */
 function cadenza(name: string, input: Input, inflict: () => void): Action {
   const TONIC = { updateDebuffs: inflict };
+  // holds 10 only through the time stop, then 2 (as Lily's Slumberland): a swap or Outro cuts in at 10, so a
+  // whole-animation 10 would keep her on field for all 2240 frames of Recital
   return ciacconaAction(name, {
-    input, animFrames: 2240, castPriority: 10, timestop: [0, 220], motionStop: [0, 215], cooldown: 60 * 20,
+    input, animFrames: 2240, animPriority: { 0: 10, 220: 2 }, castPriority: 10, timestop: [0, 220], motionStop: [0, 215], cooldown: 60 * 20,
     node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
       { hitFrame: 200, mv: 110042, offtune: 48000, updateDebuffs: () => gainShield() }, // Interlude Tune
       { hitFrame: 246, commitFrame: 220, mv: 612, offtune: 2182, ...TONIC },
@@ -202,7 +204,7 @@ const BA4 = ciacconaAction("Basic - Quadruple Time Steps 4", {
 });
 const Outro = ciacconaAction("Outro - Windcalling Tune", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => applyTeam(WINDCALLING_TUNE, 1),
 });
 
@@ -283,7 +285,7 @@ export const CIACCONA_RESONATOR = new Resonator({
   // the attack cycle": the dodge keeps the stage it cut for the next Basic
   updateBuffs: () => {
     if (!casting(Cast.Dash)) return;
-    for (let p = previousPress(); p; p = p.cancelOf ?? p.formOf) {
+    for (let p = previousPress(); p; p = p.formOf) {
       if (p === BA1 || p === BA2 || p === BA3) chainAs(p);
     }
   },
@@ -358,34 +360,34 @@ const BA234 = new ActionGroup("Basic - Quadruple Time Steps 234", [BA2, BA3, BA4
 
 const CI_ROTATION = new Rotation([
   SWAPIN, BA1,
-  Skill, BA234, JUMP, MA12, BA4, JUMP, MA12, BA4,
-  Downbeat, NM_KELPIE.instant(), DASH, HERON.instant(), DASH, Liberation, Outro,
+  Skill, BA234.jump(), MA12, BA4.jump(), MA12, BA4,
+  Downbeat, NM_KELPIE.instaDash(), HERON.instaDash(), Liberation, Outro,
 
-  Intro, BA34, JUMP,
+  Intro, BA34.jump(),
   MA12, BA4,
-  Skill, Downbeat, NM_KELPIE.instant(), DASH, HERON.instant(), DASH, Liberation, Outro,
+  Skill, Downbeat, NM_KELPIE.instaDash(), HERON.instaDash(), Liberation, Outro,
 ]);
 
 /** The same loop with the yellow Tonic picked, for a Spectro Frazzle team. */
 const CI_ROTATION_YELLOW = new Rotation([
   SWAPIN, BA1,
-  Skill, BA234, JUMP, MA12, BA4, JUMP, MA12, BA4,
-  Downbeat, NM_KELPIE.instant(), DASH, HERON.instant(), DASH, LiberationYellow, Outro,
+  Skill, BA234.jump(), MA12, BA4.jump(), MA12, BA4,
+  Downbeat, NM_KELPIE.instaDash(), HERON.instaDash(), LiberationYellow, Outro,
 
-  Intro, BA34, JUMP,
+  Intro, BA34.jump(),
   MA12, BA4,
-  Skill, Downbeat, NM_KELPIE.instant(), DASH, HERON.instant(), DASH, LiberationYellow, Outro,
+  Skill, Downbeat, NM_KELPIE.instaDash(), HERON.instaDash(), LiberationYellow, Outro,
 ]);
 
 /** From S3 on Harmonic Allegro has two charges, so both go before the Downbeat; the second
  *  segment Stage 4 banks changes nothing here, the Downbeat spends the capped three either way. */
 const CI_ROTATION_S3 = new Rotation([
   SWAPIN, BA1,
-  Skill, BA234, JUMP, MA12, BA4,
-  Skill, Downbeat, NM_KELPIE.instant(), DASH, HERON.instant(), DASH, Liberation, Outro,
+  Skill, BA234.jump(), MA12, BA4,
+  Skill, Downbeat, NM_KELPIE.instaDash(), HERON.instaDash(), Liberation, Outro,
 
   Intro, BA34,
-  Skill, Downbeat, Skill, NM_KELPIE.instant(), DASH, HERON.instant(), DASH, Liberation, Outro,
+  Skill, Downbeat, Skill, NM_KELPIE.instaDash(), HERON.instaDash(), Liberation, Outro,
 ]);
 /* ----------------------------------------------------------------------------------- loadout */
 
@@ -393,7 +395,7 @@ const CI_ROTATION_S3 = new Rotation([
 // echo and the one sonata that pays for the Aero Erosion she frozenStacks, mainstat/substat
 const CIACCONA_BUILD = {
   resonator: CIACCONA_RESONATOR,
-  weapons: [WOODLAND_ARIA, NEW_STD_PISTOL, STATIC_MIST, THUNDERBOLT, SOLAR_FLAME],
+  weapons: [WOODLAND_ARIA, NEW_STD_PISTOL, STATIC_MIST, SOLAR_FLAME],
   echoes: new Echoes({
     sets: [new EchoLoadout(NM_KELPIE_MAINSLOT, GUSTS_OF_WELKIN_5PC), new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.ER3, Mainstat.Aero3, Mainstat.ATK1),

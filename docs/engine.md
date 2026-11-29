@@ -15,39 +15,53 @@ where the press runs out. a bullet's `commitFrame` (default `hitFrame`) is where
 after it can't stop it. the action itself has no element/type/subtype: a def's own are only what its
 bullets share. no `bullets` = a cast alone that deals as nothing. an action has no `mv` of its own:
 every motion value is a bullet's
-- solved transitions (being verified; the old written cancels below still play the fight): a rotation writes a
-  press's intended `Timing` — `LastCommit` unwritten, `.instant()`, `.firstHit()`, `.timed(n)` — and any DASH/JUMP/SWAP
-  itself; the engine solves the cut into the next written press, "valid at f" meaning that press comes out at
-  frame f of this one (past its priority, transform and no-swap frames, its conditions met on the bars banked by
-  f, buffs as they stand when it is reached). with `TRANSITION_CHECK.on` each solve lands in `TRANSITION_CHECK.found`
-  beside the cut that played (`Result.cutAt`); an old cancel reads as instant, on hit and timed as written, every other
-  as last commit.
-  - every press with no old cancel is watched as the fight plays (`TransitionWatch`), at its timing or, none written,
-    last commit (never written: `.lastCommit()` is the default): it holds the field for as long as any timing could cut it, and each frame, everything due
-    there played, records what the fight shows — the next press available, castable, mashing its input safe — then
-    cuts on the first frame the timing's rules (`cutsAt()`) are met on frames already seen, with no look-ahead: buffs its own hits
-    grant, gauges its hooks fill, all read as they really land. none by its horizon: it throws; the fight ending first
-    ends the watch. it ends where its animation runs out (its `afterAction`, the chain), or at its cut where that is
-    sooner: from its last frame on, nothing it holds keeps the next press out. the next press is read as following
-    the chain the cast left (`chainAs()`, a press that keeps it). a resolver written next is resolved again each frame
-    (its form may change as the hits land). every other press plays its old cancel; the check of an old cut (`TRANSITION_CHECK`) still
-    predicts, since past that cut the fight no longer shows what would have come. to what still reads an old cut (the Tune Break's openings) it stands for the instant cancel inside
-    `INPUT_PRECISION`, else the plain one — through a dash or jump where that is the next press
+- transitions: a rotation writes each press's intended `Timing` — `LastCommit` unwritten (instant into a swap, see
+  below), `.instant()`, `.firstHit()`, `.timed(n)`, `.full()` (to the animation's end); `.dash()`, `.instantDash()`, ... for the press then a DASH or JUMP — and any DASH/JUMP/SWAP itself. the
+  engine finds the cut into the next written press as the fight plays, "valid at f" meaning that press comes out at frame
+  f of this one (past its priority, transform and no-swap frames, its conditions met as the fight stands then).
+  `INPUT_PRECISION` (10), `HOLD_BUFFER` (12)
+  - every press its owner makes off the rotation that splits and animates is watched (`TransitionWatch`), at its timing:
+    it holds the field for as long as any timing could cut it, and each frame, everything due there played, records
+    what the fight shows — the next press available, castable, mashing its input safe — then cuts on the first frame the
+    timing's rules (`cutsAt()`) are met on frames already seen, with no look-ahead: buffs its own hits grant, gauges its
+    hooks fill, all read as they really land. none by its horizon: it throws; the fight ending first ends the watch. it
+    ends where its animation runs out (its `afterAction`, the chain), or at its cut where that is sooner: from its last
+    frame on, nothing it holds keeps the next press out. the next press is read as following the chain the cast left
+    (`chainAs()`, a press that keeps it). a resolver written next is resolved again each frame (its form may change as
+    the hits land). a cut drops the bullets not committed by its frame; `pressCut()` reads, on a press's end, whether
+    its watch cut it short or it left on a swap
   - a DASH or JUMP is a press like any other, watched at last commit (frame 0: cut `INPUT_PRECISION` on, or where
     the next press opens): its member's own valid there, else the plain one where they declare none; none valid,
     they can't dash — it resolves to `NO_VALID_DASH`/`NO_VALID_JUMP`, never castable ahead, refused where reached.
-    a ready Tune Break may take a written DASH's place. a watched press's break (in a dash's place or ahead of
-    the next press) is solved as any other press: it comes out at the cut only where the press's timing would bring
-    it out there (`cutsAt()`: ready on every frame of a precise cut's `INPUT_PRECISION`, or buffered)
-  - a DASH or JUMP written right after a press that is skipped (`SKIP`) is skipped with it
+  - the Tune Break is a candidate press of the watch's own: each frame the enemy's `breakFor()` says whether it could
+    come out (full bar and every gate of tunebreak.ts) and the press's priority and transform frames must let it
+    out. tested first each frame by the press's timing (`cutsAt()`), it cuts there and plays as the next step comes
+    up (`breakTaken()`): in a written plain DASH's place, else ahead of the step. ahead of a swap (SWAP, an Outro
+    with no animation) only at last commit, so nothing the swap would have kept is dropped; ahead of an Outro with
+    an animation at any timing. a press nothing watched breaks on its end (`afterAction`, `watchedPress()` false)
+  - a press on `Input.Auto` (no button: Brant's flips) plays itself the frame the press before it finishes its
+    animation, nothing else read, then plays to its own animation's end (`Timing.Full`); any timing on the press before
+    it but last commit throws
+  - a press's own move (`.dash()`, `.instantDash()`, ...) is a `MoveAfter`: it resolves to `SKIP` wherever its press is
+    skipped (an echo not worn), so it goes with it in play and in every look-ahead; a bare DASH/JUMP always plays.
+    `everyOther()` takes no move (its count moves on as reached). the look-ahead (`StepQueue.ahead()`) passes every
+    written step resolving to `SKIP`
+  - a Tune Break only comes out where what follows can still be cast: the press after it follows it (chain and stand),
+    the first press after it that requires a position stands where the break leaves its owner (presses with no
+    position requirement passed over, one that moves them ending the check), and ahead of a swap or Outro the break may
+    not move them (the arrival takes their position)
   - a plan ahead of play (`chainGates()`: an Outro waiting on the next visit's cooldowns) reads a press written with a
-    timing as the cut it last played this fight (`State.playedCuts`); not played yet, as the old cut its timing
-    stands for (`PLANNED_CUT`), or into a held press where that press can follow it from its target
-  - a swap (a written SWAP, or an Outro with no animation) cuts nothing: the press plays on behind it, every hit
-    landing, so it is solved over the hits still to come past the animation's end. a swap is never buffered: it is
-    always precise, `INPUT_PRECISION` after its target or after it opens there (no-swap frames ending, an Outro's
-    Concerto banked); a solved swap pays the swap: the SWAP after it waits nothing more. rotations write
-    `X.instant(), SWAP` (or `, Outro`); a run of mainslot echoes takes one SWAP after it
+    timing as the cut it last played this fight (`State.playedCuts`); not played yet, where the next press can follow
+    it (`freeForNext()` from its target — into a held press its hold buffer and the bars paying for it read too — else
+    its target + `INPUT_PRECISION`; a timed one at its frame), the last press of a chain at its timing's cost
+    (`cancelCost()`)
+  - a swap (a written SWAP, an Outro with no animation, or any `Timing.Background` cast; `swapsOut()`) cuts nothing:
+    the press plays on behind it, every hit landing, so it is solved over the hits still to come past the animation's
+    end. a swap is never buffered: it is always precise, `INPUT_PRECISION` after its target or after it opens there
+    (no-swap frames ending, an Outro's Concerto banked); a solved swap pays the swap: the SWAP after it waits nothing
+    more. an unwritten press into a swap goes instant (first hit, else last commit, where `timingProblem()` refuses
+    instant; `impliedTiming()`), so `X, SWAP` / `X, Outro` needs no `.instant()`; a written timing stands, and
+    `.full()` plays it to its end. a run of mainslot echoes takes one SWAP after it
   - compile time: instant throws where the last commit is at `INPUT_PRECISION` or sooner (use last commit), else where
     the first hit is (use first hit): either lands `INPUT_PRECISION` after it
   - available (`Action.available()`/`availableOn()`): every condition a press declares is met, and no press above it on
@@ -59,7 +73,7 @@ every motion value is a bullet's
     (to the last hit still landing): precise, aimed at f - `INPUT_PRECISION` (from the target on), castable through
     every frame from the aim to f (instant's aim at frame 0 need only be available); buffered (never a swap), castable at f after
     `INPUT_PRECISION` frames (from the cast on) it wasn't, its input giving no other press through them (that press
-    would come out). none: "cancel automation failed"
+    would come out). none by its horizon: it throws
   - a held input never reads what its tap would give: pressed `INPUT_PRECISION + HOLD_BUFFER` (22) before it comes
     out, from that long before the target on (target 100: pressed at 78, out at 100 where castable, else the first
     castable frame after), and never sooner than `INPUT_PRECISION` before this press's cast, so out at 12 at the
@@ -67,73 +81,55 @@ every motion value is a bullet's
   - each throws where it cuts later than another timing aims: first hit or instant at or past the last commit (use
     last commit), instant past the first hit where first hit is allowed (use first hit)
   - the row's tag box reads the cut (`cutAt`) and the next press's input alone: none where it played out; red at or
-    inside `INPUT_PRECISION`, yellow short of the last commit, blue past it; DASH/JUMP/SWAP for a next press on Dash
-    (or Successful Dodge), Jump or Outro, else CANCEL; `@ Nf`. its panel names the old written cancel
-- off field: a press with no input but a cast or a bullet plays beside the fight (a wait has neither), and so does
-  the swap; `onField: true` keeps one on field (its owner's own animation carrying on, Brant's flips). the log dims
-  those and Outros by input
-- transitions: every press hands over to the next by a `Transition` (`.cancel()`, `.mashSwap()`, ...): a
-  timing (`TIMING_OF`) through the next press itself or a dash, jump or swap the transition puts in
-  (`VIA_OF`, which must be valid there or it throws). the next press starts at the frame the cut aims at plus
-  its delay; past the animation's end that delay plays with nothing animating. `INPUT_PRECISION` (10),
-  `HOLD_BUFFER` (12):
-  - lastcommit (`cancel`, `dashCancel`, `jumpCancel`, `swapCancel`): aims at `cutFrame` (the last commit), + precision
-  - instant (`instaCancel`/`instaDash`/`instaJump`/`instaSwap`): aims at 0, + precision, keeping the bullets committed by then
-  - onhit (`hitCancel`/`hitDash`/`hitJump`/`hitSwap`): aims at the first hit, + precision, keeping what commits by then
-  - mash (`mashCancel`/`mashDash`/`mashJump`/`mashSwap`): the first frame the next press can come out, no
-    sooner than precision, no delay; into a swap or an Outro (a mash swap's included) it is never buffered: precision
-    after the frame it opens (its `noSwapFrames` ending, its Concerto banked)
-  - hold (`holdCancel`): the first frame the next press can come out, no sooner than precision + `HOLD_BUFFER`, no delay
-  - timed (`cancelAt(n)`): frame n exactly, no delay. `OffField`: beside the fight. `Chain`: not detected yet
-  - `Temporary` (nothing written): the next press starts as this one ends, no delay
-- what a transition throws: a lastcommit, onhit or mash transition aiming at frame 0 (write the instant one); a plain
-  or instant cut into a held input (write a hold cancel), a hold into one that isn't, a mash into one that is;
-  a mash whose next press can't come out before the animation ends, a hold letting go at its end or later.
-  the swap forms are `swapCancel`, `instaSwap`, `mashSwap` and `hitSwap`; one swapping inside `noSwapFrames` throws (write
-  the mash swap). a swap form goes last in its chain or section, or right before an Outro with no
-  animation frames — before one with any it throws: write the plain cut (`.cancel()`, which keeps
-  every hit an insta swap did); a plain cut into an Outro with none throws: write a swap form. where no Outro follows, the scheduler plays `SWAP` after it — no frames, no
-  cast, a dimmed row, read as `Swap - Grounded` / `Swap - Mid-air` for where the one swapped in will stand; the swap form's own delay is the handoff; an Outro
-  otherwise hands over with no delay at all (a test overrides any delay with `setDelays()` before the kits load). a rotation may write `SWAP` itself after a press it plays out
-  (`MA4, SWAP`): it waits out `INPUT_PRECISION` on a `Wait … for Swap` row first, and closes its chain or section like a swap form; never right
-  before an Outro. the cast of a `SWAP` or of an Outro is the only thing that takes
-  a resonator off the field (lost on swap, the field handed on); the swap form itself never does, and
-  plays on behind the swap to its own end — until its owner presses again, which ends it there (its
-  hits a hold kept past their own frame landing first). any cut into an Outro inside `noSwapFrames`
-  or under its priority throws, a hold or mash aside, which waits out both. a hold or mash lets go once the next press can come out —
-  it valid (its conditions read on the bars its cast and bullets bank, an earlier press's still-landing ones included,
-  else as the fight plays — a buff landing) and the window below open; bullets not committed by then are lost.
-- a transform echo casts and holds at 5 (wuwalab's `skill_priority`) with `transformFrames` over its whole animation: inside them only a Dodge-input press cuts it — a mash or hold cancel into anything else waits them out, a plain cut throws — while a swap or an Outro is free. it holds its owner through them: a swap-in or Intro into them before then throws (`Slot.arrive`); their own next press ends it
+    inside `INPUT_PRECISION`, yellow short of the last commit, blue past it; DASH/JUMP/SWAP/BREAK for a next press on
+    Dash (or Successful Dodge), Jump, Outro or the Tune Break, else CANCEL; `@ Nf`, its note the timing it was written at
+- a written SWAP: no frames, no cast, a dimmed row, read as `Swap - Grounded` / `Swap - Mid-air` for where the one
+  swapped in will stand. after a watched swap it pays nothing more (that press's own delay is the handoff); else it
+  waits out `INPUT_PRECISION` on a `Wait … for Swap` row first. it closes its chain or section, never right before an
+  Outro. the cast of a SWAP or of an Outro is the only thing that takes a resonator off the field (lost on swap, the
+  field handed on); the press before it plays on behind the swap to its own end — until its owner presses again, which
+  ends it there. an Outro otherwise hands over with no delay at all (a test overrides any delay with `setDelays()`
+  before the kits load)
+- every action has an input; one that names none is `Input.Background`. off field: an `Input.Background` press with a
+  cast or a bullet plays beside the fight (a wait has neither), and so does the swap. a press's `timing` (a `Timing`,
+  never null) is the rotation's written one, else set by its constructor: `Resolver` on a resolver (never cast; `run()`
+  resolves until a press comes out), `LastCommit` on an ordinary press, and off its input alone, which nothing else can
+  set: `Input.Background` (with a cast or a bullet: no wait, marker or resolver) and an Outro with no animation are
+  `Timing.Background`; `Input.Auto` is `Timing.Full`: a press nobody presses that brings
+  its owner onto the field or plays on it (Brant's flips, Lupa's Set the Arena Ablaze, Hecate's own attacks), written
+  in the rotation (played to its animation's end) or queued. only those two kinds may be queued (`queue()` and the rest
+  throw for anything else; the Tune Break is the engine's); a written timing (`.instant()`, ...) on either throws. an
+  Auto press's cast, like a background one's, takes none of the clock (`castsInstantly`); the log dims both kinds' rows
+- a transform echo casts and holds at 5 (wuwalab's `skill_priority`) with `transformFrames` over its whole animation: inside them a press on the swap input (a SWAP, an Outro), a Dodge input or no input (`Input.Background`) is free — every other input waits them out, an Intro and a swap-in included (`transformFor()`). it holds its owner through them: a swap-in or Intro into them before then throws (`Slot.arrive`); their own next press ends it
 - dodge lockout, on the dodge definitions alone (rotation.ts): every press on Dodge, a kit's own and a successful dodge included, `grants: DODGE_GRANTS` and `lacks: GROUND_DODGE_LACKS` (`AIR_DODGE_LACKS` for a mid-air one). a ground one starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s, no dash of any kind); an air one gives `No Air Dash/Dodge` until grounded or a transform echo
-- swap cooldown: leaving the field (a swap or an Outro) starts 60 real frames (they run through time stop) before a swap may bring that member back, else it throws (`TeamMember.swappedInto`); an Intro into them bypasses and clears it, and leaving during their own Intro starts none. An exit resolver that plays a plain `SWAP` hands over as a swap form: the next member opens on their SWAPIN chain
+- swap cooldown: leaving the field (a swap or an Outro) starts 60 real frames (they run through time stop) before a swap may bring that member back, else it throws (`TeamMember.swappedInto`); an Intro into them bypasses and clears it, and leaving during their own Intro starts none. An exit resolver that plays a plain `SWAP` hands over as a written SWAP does: the next member opens on their SWAPIN chain
 - priority: a press's `animPriority` (`{ 0: 5, 10: 2 }`, frame -> tier) is what it holds while it
   plays, its `castPriority` what it cuts in at; one press cuts another only with a `castPriority`
-  above the other's `animPriority` at the frame it starts on (the cut and its delay played), and every
-  press beats the floor of 0, so a press cast at 0 (or declaring none) throws — a cast-less one with
-  hits included; what the engine queues aside, and a wait, never does. a plain, on-hit, instant or timed cut that fails it throws
-  (nothing holds past the animation's end) — a dodge or jump cut
-  weighs the dash (the plain dodge casts at 6, the jump at 8, both holding 9, the jump 6 frames long; after any `cast:
-  Cast.Echo` press, never a subcast, the dodge is `Dodge - Out of echo`, casting at 14), the rest the
-  next press. a hold or mash waits for it
-  instead — into an Outro for the press's `noSwapFrames` too — a hold letting go the frame the
-  window opens, a mash too (see transitions). an OFF_FIELD hit and an Outro with no animation carry no priority; an Outro with
-  animation frames is cut into like any press
-- echo casts: a summon casts at 10 as the next press starts and never cuts the press before it (`castsWithNext`: that press's cut, hold or mash is made by, and weighed against, the press past the summon), holding 8 (a Liberation cuts it); a transform ("Transform into ...") at 5, holding 13; a
+  above the other's `animPriority` at the frame it comes out (`freeForNext()`, read by the watch every frame; nothing
+  holds past the animation's end), into an Outro past the press's `noSwapFrames` too, and every press beats the floor
+  of 0, so a press cast at 0 (or declaring none) throws — a cast-less one with hits included; what the engine queues
+  aside, and a wait, never does. a DASH or JUMP is weighed like any press (the plain dodge casts at 6, the jump at 8,
+  both holding 9, the jump 6 frames long; after any `cast: Cast.Echo` press, never a subcast, the dodge is
+  `Dodge - Out of echo`, casting at 14). a press on no input (`Input.Background`) is weighed by no priority. the swap
+  input (SWAP, every Outro) cuts in at `castPriority` 10 unless set, and above 10 throws — set it to 10, or an Outro
+  cuts into a Liberation holding 10; so a swap waits out a Liberation's 10 the same as its no-swap frames. an Outro
+  with animation frames is cut into like any press
+- echo casts: a summon (`Timing.Summon`, set by its definition) is cast where the press before it is cut into the press past it (that cut is
+  watched into that press), playing its own animation out (8 frames), the press past it cast as it ends, never
+  checked again for the summon's frames; it takes no timing (written
+  bare, a timing throws) and wants no dash after it; a transform ("Transform into ...") at 5, holding 13; a
   pseudo-transform (wuwalab's `semi_transform`: Bell-Borne Geochelone, Mech Abomination, Chisa's
   Threnodian - Leviathan, Thousand-Puppet Pavilion) at 5, holding 4; the class follows wuwalab's `type`. an echo's cast is a `SummonEcho` (8 frames), `TransformEcho` (60) or
   `PseudoTransformEcho` (8) from `src/echoes/echo.ts`, which fills in its cast, frames and
   priorities; its def only overrides what differs. the cast takes the echo's own name (`FALLACY`), its Mainslot the same with `_MAINSLOT` (`FALLACY_MAINSLOT`). it names its `mainslot:` (the Mainslot names no
-  action) and is a resolver: it plays only while that mainslot is worn, skipped with its cut and dash
-  otherwise. there is no ECHO marker — a rotation writes one cast per mainslot the character may wear,
-  side by side, each cut its own way (`HERON.instaSwap(), FALLACY.instaSwap(), Outro`); a run
-  of them all swaps out or none does. echo frames are wuwalab's (`/api/app/echoes/<slug>`); a transform's
+  action) and is a resolver: it plays only while that mainslot is worn, skipped with its timing and its own move
+  (`.dash()`) otherwise. there is no ECHO marker — a rotation writes one cast per mainslot the character may wear,
+  side by side, each timed its own way (`HERON, FALLACY, Outro`: the one worn goes instant into the Outro). echo frames are wuwalab's (`/api/app/echoes/<slug>`); a transform's
   hits commit at wuwalab's own `commit_frame`, which already lands ahead of the hit (the transform staying on
   field to finish its attack), so its def lists that `commitFrame` (left out where it is the hit's).
-  wuwalab's `airCastable: false` = `position: Position.Grounded`. a multi-stage echo (wuwalab's
+  wuwalab's `airCastable: false` = `castPosition: Position.Grounded`. a multi-stage echo (wuwalab's
   "X 1", "X 2", ...) is an action a stage, all on one mainslot, each chaining off the last (`after(X_1.press)`),
   the cooldown on the first; a rotation writes as many stages as it presses.
-  a timed cut (CANCEL @ Nf) keeps the bullets committed by n; the next press still has to out-prioritise it there.
-  a dash a cut puts in that the next press out-prioritises is itself cut instant
 - an Intro's `qteFrames` (default 0, Intros only, wuwalab's `qte_tag_frame`) is where the Outro's own
   buffs land (`queueQTE`), their durations starting there. every other handoff — a sonata's, an echo's,
   a sequence's or inherent's riding the outro, a marker — is `queueOutro`, landing as the Intro is cast
@@ -163,8 +159,8 @@ every motion value is a bullet's
   what a press does once (a status it lays, a heal marker, a queued follow-up) goes on the hit that
   does it (`bullets: [{ hitFrame, ..., updateDebuffs }]`) — a held Gear's effect on one action goes there too,
   reading the Gear (`isHeld(S3)`), rather than the Gear asking `runningAction(X)` on every hit
-- end: `afterAction`, where the press stops — a cut one at its cut frame plus the cut's delay, ahead of
-  any committed bullet still to land; a swap form at its animation's end (or its owner's next press);
+- end: `afterAction`, where the press stops — a watched one at its cut, ahead of any committed bullet still to
+  land; one left on a swap at its animation's end (or its owner's next press);
   an uncut one past its last bullet. state the press ends (a stance, a window it closes) goes here, and
   a hit landing behind it no longer finds it. `runningAction(X)` stays true on every bullet of X
 - stats pay into hits only: a cast runs no stat hook, so what it banks (`castEnergy`, `castOfftune`, a

@@ -68,7 +68,7 @@ import {
 import { ActionGroup, Action, Rotation, SUCCESSFUL_DODGE, DASH, SWAP } from "../../engine/rotation.js";
 import { RED_SPRING } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
-import { LUMINGLOSS, FEATHER_EDGE } from "../../weapons/battlepass.js";
+import { LUMINGLOSS } from "../../weapons/battlepass.js";
 import { NM_CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC, NM_CROWNLESS } from "../../echoes/jinzhou.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -103,7 +103,7 @@ const TWINING = new Buff({ name: "Camellya: Twining" });
 const PERENNIAL_WINDOW = new Buff({ name: "Camellya S6: Perennial Window", duration: 60 * 15 });
  // 48.17% x4
 
-const MA = camellyaAction("Mid-air - Plunging Attack", { input: Input.Basic, position: Position.Midair, lacks: BLOSSOM_MODE, endPosition: Position.Grounded, animFrames: 63, animPriority: { 47: 5, 62: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = camellyaAction("Mid-air - Plunging Attack", { input: Input.Basic, castPosition: Position.Midair, lacks: BLOSSOM_MODE, endPosition: Position.Grounded, animFrames: 63, animPriority: { 47: 5, 62: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 29, mv: 6561, energy: 83, concerto: 165, offtune: 2640 },
     { hitFrame: 38, mv: 6561, energy: 83, concerto: 165, offtune: 2640 },
   ], castForte1: -1096 });
@@ -245,7 +245,7 @@ const Intro = camellyaAction("Intro - Everblooming", { input: Input.Intro, endPo
 });
 /** No handoff buff is described on her own kit page, unlike most other kits' outros — left as a
  *  plain damage hit. The Ephemeral-boosted variant isn't separately placed. */
-const Outro = camellyaAction("Outro - Twining", { cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 32924 }], input: Input.Outro, minConcerto: 10000, castConcerto: -10000 });
+const Outro = camellyaAction("Outro - Twining", { cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 32924 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000 });
 /** After Ephemeral the next Twining deals 459.02% more, its second hit 37 frames in (wuwalab). */
 const OutroEphemeral = Outro.variant("Outro - Twining (Ephemeral)", {
   inputPriority: 1, bullets: [{ hitFrame: 0, mv: 32924 }, { hitFrame: 37, commitFrame: 0, mv: 45902 }], minConcerto: 10000, holds: TWINING,
@@ -385,19 +385,21 @@ const CM_SEQUENCES = [CM_S1, CM_S2, CM_S3, CM_S4, CM_S5, CM_S6];
 const VW1234 = new ActionGroup("Basic - Vining Waltz 123H4", [VW1, VW2, VW3, BlazingWaltz, VW4]);
 
 const CM_ROTATION_16s = new Rotation([
-  Intro, CrimsonBlossom, NM_CROWNLESS, DASH, VW1234,
+  Intro, CrimsonBlossom, NM_CROWNLESS.dash(), VW1234,
   Liberation, VW1, Ephemeral, VW1234,
-  FloralRavage.instant(), OutroEphemeral,
+  // one more Vining Waltz 1: the string above leaves her 3.45 Concerto short of the Outro
+  VW1, FloralRavage.insta(), OutroEphemeral,
 ]);
 const CM_ROTATION_16s_S6 = new Rotation([
   Intro, CrimsonBlossom, NM_CROWNLESS, VW1234,
   Liberation, VW1, Ephemeral, VW1234,
-  FloralRavage, Perennial.instant(), SWAP,
+  // one more Vining Waltz 1, as above: Perennial needs the full Concerto
+  VW1, FloralRavage, Perennial.insta(), SWAP,
 ]);
 
 // --- basics, mid-air, dodge counter (Burgeoning), outside Blossom Mode: "Basic Attack and Heavy Attack
 // Pruning are replaced by ... Vining Waltz", "Dodge Counter is replaced by Dodge Counter Atonement"
-const BA1 = camellyaAction("Basic - Burgeoning 1", { input: Input.Basic, position: Position.Grounded, lacks: BLOSSOM_MODE, animFrames: 19, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 9, mv: 6253, energy: 93, concerto: 185, offtune: 2960, forte1: -615 }], });
+const BA1 = camellyaAction("Basic - Burgeoning 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: BLOSSOM_MODE, animFrames: 19, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 9, mv: 6253, energy: 93, concerto: 185, offtune: 2960, forte1: -615 }], });
 const BA2 = camellyaAction("Basic - Burgeoning 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 4648, energy: 69, concerto: 138, offtune: 2200, forte1: -457 },
     { hitFrame: 21, mv: 4648, energy: 69, concerto: 138, offtune: 2200, forte1: -457 },
@@ -475,7 +477,7 @@ const CAMELLYA_RESONATOR = new Resonator({
 // disabled: the pre-visit casts Heavy and Burgeoning 4 inside Blossom Mode
 /*
 const CM_ROTATION_DOUBLE = new Rotation([
-  Intro.doubleIntro(), CrimsonBlossom, NM_CROWNLESS,
+  Intro.previsit(), CrimsonBlossom, NM_CROWNLESS,
   HA, BA4, FloralRavage.instant(), SWAP,
 
   Intro,
@@ -484,7 +486,7 @@ const CM_ROTATION_DOUBLE = new Rotation([
   OutroEphemeral,
 ]);
 const CM_ROTATION_DOUBLE_FAST_SUP = new Rotation([
-  Intro.doubleIntro(), CrimsonBlossom, NM_CROWNLESS,
+  Intro.previsit(), CrimsonBlossom, NM_CROWNLESS,
   HA, BA4, FloralRavage.instant(), SWAP,
 
   Intro,
@@ -493,7 +495,7 @@ const CM_ROTATION_DOUBLE_FAST_SUP = new Rotation([
   OutroEphemeral,
 ]);
 const CM_ROTATION_DOUBLE_S6 = new Rotation([
-  Intro.doubleIntro(), CrimsonBlossom, NM_CROWNLESS,
+  Intro.previsit(), CrimsonBlossom, NM_CROWNLESS,
   HA, BA4, FloralRavage.instant(), SWAP,
   
   Intro,
@@ -514,7 +516,7 @@ const CM_ROTATION_DOUBLE_S6 = new Rotation([
 export const CAMELLYA_DOUBLE_ALWAYS = new Loadout({
   id: 16031,
   resonator: CAMELLYA_RESONATOR,
-  weapons: [RED_SPRING, EMERALD_OF_GENESIS, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [RED_SPRING, EMERALD_OF_GENESIS, LUMINGLOSS],
   echoes: new Echoes({
     sets: [new EchoLoadout(NM_CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
@@ -533,7 +535,7 @@ export const CAMELLYA_DOUBLE_ALWAYS = new Loadout({
 export const CAMELLYA_DOUBLE_123S6 = new Loadout({
   id: 16032,
   resonator: CAMELLYA_RESONATOR,
-  weapons: [RED_SPRING, EMERALD_OF_GENESIS, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [RED_SPRING, EMERALD_OF_GENESIS, LUMINGLOSS],
   echoes: new Echoes({
     sets: [new EchoLoadout(NM_CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
@@ -551,7 +553,7 @@ export const CAMELLYA_DOUBLE_123S6 = new Loadout({
 export const CAMELLYA_123_ALWAYS_OUTRO = new Loadout({
   id: 16033,
   resonator: CAMELLYA_RESONATOR,
-  weapons: [RED_SPRING, EMERALD_OF_GENESIS, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [RED_SPRING, EMERALD_OF_GENESIS, LUMINGLOSS],
   echoes: new Echoes({
     sets: [new EchoLoadout(NM_CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),

@@ -37,8 +37,6 @@ import {
   isHeld,
   forte2,
   currentHit,
-  previousPress,
-  chainAs,
   addStatAs,
   notAfter,
   after,
@@ -52,7 +50,6 @@ import {
 import { ActionGroup, Action, Cooldown, Rotation, SUCCESSFUL_DODGE, DASH, DODGE_GRANTS, GROUND_DODGE_LACKS } from "../../engine/rotation.js";
 import { LUX_UMBRA } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
-import { THUNDERBOLT, SOLAR_FLAME } from "../../weapons/battlepass.js";
 import { CLAWPRINT_2PC, CORROSAURUS_MAINSLOT, FLAMEWING_SHADOW_3PC, CORROSAURUS } from "../../echoes/septimont.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -81,7 +78,7 @@ const DEMON_HYPOSTASIS: Buff = new Buff({
 // energy/concerto/off-tune agree with the kit's. Its Encroach and Ravage rows are one row twice
 // (each banks Sinflame and spends Purging Flame): Encroach keeps the gain, Ravage the spend.
 // --- Threshold State basics: Slayer's Trigger. Stages 1-3 Heavy Attack DMG, Stage 4 Echo Skill.
-const BA1 = galbrenaAction("Basic - Slayer's Trigger 1", { input: Input.Basic, position: Position.Grounded, lacks: DEMON_HYPOSTASIS, animFrames: 18, castPriority: 2, bullets: [{ hitFrame: 12, mv: 5918, energy: 83, concerto: 116, offtune: 2646, forte1: 5 }], node: Node.Normal, cast: Cast.Basic, type: Type.Heavy});
+const BA1 = galbrenaAction("Basic - Slayer's Trigger 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: DEMON_HYPOSTASIS, animFrames: 18, castPriority: 2, bullets: [{ hitFrame: 12, mv: 5918, energy: 83, concerto: 116, offtune: 2646, forte1: 5 }], node: Node.Normal, cast: Cast.Basic, type: Type.Heavy});
 
 const DC = galbrenaAction("Dodge Counter - Blood for Blood", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 48, animPriority: { 39: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Heavy, bullets: [
     { hitFrame: 16, mv: 4105, energy: 40, concerto: 56, offtune: 1279, forte1: 3 },
@@ -89,10 +86,10 @@ const DC = galbrenaAction("Dodge Counter - Blood for Blood", { input: Input.Basi
     { hitFrame: 28, mv: 4105, energy: 40, concerto: 56, offtune: 1279, forte1: 2 },
     { hitFrame: 37, mv: 6157, energy: 60, concerto: 84, offtune: 1918, forte1: 3 },
   ], castConcerto: 1000});
-const MA = galbrenaAction("Mid-air - Ashfall Barrage (Plunge)", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded,
+const MA = galbrenaAction("Mid-air - Ashfall Barrage (Plunge)", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded,
   animFrames: 52, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets:
    [{ hitFrame: 46, mv: 14315, energy: 200, concerto: 280, offtune: 6400, forte1: 10 }] });
-const MASustained = galbrenaAction("Mid-air - Ashfall Barrage (Sustained Fire)", { input: Input.BasicHold, position: Position.Midair, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 2684, energy: 38, concerto: 53, offtune: 1200 }] });
+const MASustained = galbrenaAction("Mid-air - Ashfall Barrage (Sustained Fire)", { input: Input.BasicHold, castPosition: Position.Midair, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 2684, energy: 38, concerto: 53, offtune: 1200 }] });
 
 // Threshold State resonance skill: Encroach (base), Ascent of Malice (100 Sinflame, opens Demon
 // Hypostasis)
@@ -126,7 +123,7 @@ const AscentOfMalice = galbrenaAction("Skill - Ascent of Malice", { input: Input
 // Mid-air/Dodge Counter enhanced forms aren't placed in the rotation below, kept for
 // completeness. Burning Drive is Seraphic Execution's own Stage 4 specifically, not Threshold
 // State's Slayer's Trigger Stage 4.
-const SeraphicExecution1 = galbrenaAction("Forte Basic - Seraphic Execution 1", { input: Input.Basic, inputPriority: 2, position: Position.Grounded, holds: DEMON_HYPOSTASIS, animFrames: 18, castPriority: 2, bullets: [{ hitFrame: 14, mv: 5899, energy: 100, concerto: 554, offtune: 2374, forte2: -5 }], node: Node.Forte, cast: Cast.Basic, type: Type.Heavy});
+const SeraphicExecution1 = galbrenaAction("Forte Basic - Seraphic Execution 1", { input: Input.Basic, inputPriority: 2, castPosition: Position.Grounded, holds: DEMON_HYPOSTASIS, animFrames: 18, castPriority: 2, bullets: [{ hitFrame: 14, mv: 5899, energy: 100, concerto: 554, offtune: 2374, forte2: -5 }], node: Node.Forte, cast: Cast.Basic, type: Type.Heavy});
 
 const FlamewingVerdict1 = galbrenaAction("Forte Heavy - Flamewing Verdict 1", { input: Input.BasicHold, inputPriority: 1, holds: DEMON_HYPOSTASIS, animFrames: 35, castPriority: 3, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 10, mv: 5922, energy: 87, concerto: 330, offtune: 2383, forte2: -5 },
@@ -152,7 +149,7 @@ const PurgatoryScourge = galbrenaAction("Forte Dodge Counter - Purgatory Scourge
   ], castConcerto: 1000});
  // 32.10%*3+224.70%
 // "Press Normal Attack after the Plunging Attack to cast Basic Attack - Seraphic Execution Stage 3"
-const HellsentBarrage = galbrenaAction("Forte Mid-air - Hellsent Barrage (Plunge)", { input: Input.Basic, inputPriority: 2, position: Position.Midair, holds: DEMON_HYPOSTASIS, endPosition: Position.Grounded,
+const HellsentBarrage = galbrenaAction("Forte Mid-air - Hellsent Barrage (Plunge)", { input: Input.Basic, inputPriority: 2, castPosition: Position.Midair, holds: DEMON_HYPOSTASIS, endPosition: Position.Grounded,
   animFrames: 52, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets:
    [{ hitFrame: 46, mv: 15905, energy: 200, concerto: 280, offtune: 6400, forte2: -12 }] });
 
@@ -205,12 +202,13 @@ const FlamewingVerdict3 = galbrenaAction("Forte Heavy - Flamewing Verdict 3", { 
   ]});
 /** Unlike most outros, this one deals real damage (795% MV) on top of the handoff concerto
  *  reset; its OFF-FIELD tag still marks it as her leaving the field for lostOnSwap purposes. */
-const Outro = galbrenaAction("Outro - Ashen Pursuit", { castPriority: 11, cast: Cast.Outro, type: Type.Outro, bullets: [
+// castPriority lowered from 11 to 10: the swap input caps at 10, or an Outro would cut into a Liberation holding 10
+const Outro = galbrenaAction("Outro - Ashen Pursuit", { castPriority: 10, cast: Cast.Outro, type: Type.Outro, bullets: [
     { hitFrame: 0, mv: 7950 },
     { hitFrame: 9, commitFrame: 0, mv: 7950 },
     { hitFrame: 19, commitFrame: 0, mv: 7950 },
     { hitFrame: 34, commitFrame: 0, mv: 55650 },
-  ], input: Input.Outro, minConcerto: 10000, castConcerto: -10000});
+  ], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
 
 /* ------------------------------------------------------------------------------------ buffs */
 
@@ -332,13 +330,14 @@ const GALBRENA_TALENTS = new Talent({
 
 /** Hellstride: a dodge on the ground during any of her own casts — a fixed 666 Fusion, Basic
  *  Attack DMG no DMG buff touches. */
-const Hellstride = galbrenaAction("Dash - Hellstride", { input: Input.Dash, position: Position.Grounded, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, cast: Cast.Dash, animFrames: 24, animPriority: { 19: 2 }, castPriority: 7, type: Type.Basic, scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 66600 }], ...DRIVE });
+// "does not reset the attack cycles": the press it cut is still the one the next follows
+const Hellstride = galbrenaAction("Dash - Hellstride", { input: Input.Dash, castPosition: Position.Grounded, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.Dash, animFrames: 24, animPriority: { 19: 2 }, castPriority: 7, type: Type.Basic, scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 66600 }], ...DRIVE });
 
 /* ----------------------------------------------------------------------------------- loadout */
 
 // her real 43311 build: resonator + talents + both Inherent Skills, viable weapons, mainslot echo,
 // sonata pieces, mainstat/substat
-const GB_WEAPONS = [LUX_UMBRA, NEW_STD_PISTOL, STATIC_MIST, THUNDERBOLT, SOLAR_FLAME];
+const GB_WEAPONS = [LUX_UMBRA, NEW_STD_PISTOL, STATIC_MIST];
 const GB_ECHOES = [new EchoLoadout(CORROSAURUS_MAINSLOT, FLAMEWING_SHADOW_3PC, CLAWPRINT_2PC)];
 // "Press Normal Attack right after" Stage 4, Volley of Death Stage 1, the Liberation or the Intro "to perform Basic Attack Stage 2"
 const BA2 = galbrenaAction("Basic - Slayer's Trigger 2", { input: Input.Basic, inputPriority: 1, animFrames: 42, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
@@ -364,7 +363,7 @@ const BA23 = new ActionGroup("Basic - Slayer's Trigger 23", [BA2, BA3]);
 
 // Threshold State heavy: Volley of Death, 3 held stages. Holding on after Stage 1, Stage 2 or the
 // Intro comes out as the next stage, so Stage 1 follows anything else
-const HA1 = galbrenaAction("Heavy - Volley of Death 1", { input: Input.BasicHold, position: Position.Grounded, animFrames: 35, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA1 = galbrenaAction("Heavy - Volley of Death 1", { input: Input.BasicHold, castPosition: Position.Grounded, animFrames: 35, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 10, mv: 5330, energy: 75, concerto: 105, offtune: 2383 },
     { hitFrame: 16, mv: 5330, energy: 75, concerto: 105, offtune: 2383, forte1: 10 },
   ]});
@@ -423,11 +422,6 @@ const GALBRENA_RESONATOR = new Resonator({
   updateGlobal: () => {
     if (casting(Cast.Echo) && !isHeld(DEMON_HYPOSTASIS)) applyTeam(AFTERFLAME, 8);
   },
-
-  // Hellstride "does not reset the attack cycles": the press it cut is still the one the next follows
-  updateBuffs: () => {
-    if (casting(Cast.Dash)) chainAs(previousPress());
-  },
 });
 
 // a kit-valid line: Intro, Encroach opens Burning Drive and banks Sinflame, Ascent of Malice
@@ -441,20 +435,20 @@ const SeraphicExecution45 = new ActionGroup("Forte Basic - Seraphic Execution 45
 
 const GB_ROTATION = new Rotation([
   Intro, HA23, BA3, Encroach, MA, BA3,
-  AscentOfMalice, CORROSAURUS.instant(), Liberation,
-  SeraphicExecution2345, DASH,
+  AscentOfMalice, CORROSAURUS, Liberation,
+  SeraphicExecution2345.dash(),
   SeraphicExecution345,
   Outro,
 ]);
 
 const GB_ROTATION_ECHO = new Rotation([
   Intro, HA23, BA3, Encroach, MA, BA3,
-  AscentOfMalice, CORROSAURUS.instant(), Liberation,
-  SeraphicExecution2.firstHit(), DASH,SeraphicExecution3.instant(), DASH,
-  SeraphicExecution45, DASH,
-  SeraphicExecution3.firstHit(), DASH,
-  SeraphicExecution45, DASH,
-  SeraphicExecution3.instant(), DASH,
+  AscentOfMalice, CORROSAURUS, Liberation,
+  SeraphicExecution2.hitDash(),SeraphicExecution3.instaDash(),
+  SeraphicExecution45.dash(),
+  SeraphicExecution3.hitDash(),
+  SeraphicExecution45.dash(),
+  SeraphicExecution3.instaDash(),
   SeraphicExecution45,
   Outro,
 ]);

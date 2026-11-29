@@ -2,13 +2,7 @@
  * Turns evaluated lines into the report the detail page renders: columns, per-row formatted
  * values, and the hover-trace panel data behind each cell. Columns nobody moved are dropped.
  */
-import {
-  Stat, EnemyStat, Resource, Scaling,
-  scopedStat, splitStat, statLabel, tagKind,
-  TAG_NAME, CAST_NAME, NODE_NAME, SCALING_NAME, RESOURCE_NAME,
-  Transition, Cast, Input, POSITION_NAME, INPUT_NAME, KIND_OF, Timing,
-  statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT,
-} from "../engine/stats.js";
+import { Stat, EnemyStat, Resource, Scaling, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, CAST_NAME, NODE_NAME, SCALING_NAME, RESOURCE_NAME, Cast, Input, POSITION_NAME, INPUT_NAME, Timing, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "../engine/stats.js";
 import type { Type, Subtype, StatKey, Tag } from "../engine/stats.js";
 import { effectiveShred, defFactorOf, OWN_DEF, effectiveRes, damageFactors, RESONATOR_LEVEL, LEVEL_90_DOT, LEVEL_90_TUNE } from "../engine/damage.js";
 import type { DamageFactors } from "../engine/damage.js";
@@ -140,9 +134,12 @@ const keysFor = (action: Action, ...stats: (Stat | EnemyStat)[]): StatKey[] =>
 
 /** The subtype a row's stats were read under: its last damaging hit's. */
 const sub = (action: Action): Subtype | null => action.lastDamage?.subtype ?? null;
+/** Tune Concord is the Tune formula with RES and DEF left out (damage.ts), so it reads as tune here. */
+const tune = (action: Action): boolean => action.scaling === Scaling.Tune || action.scaling === Scaling.Concord;
 const special = (action: Action): boolean =>
-  action.scaling === Scaling.Dot || action.scaling === Scaling.Tune || action.scaling === Scaling.Fixed;
+  action.scaling === Scaling.Dot || tune(action) || action.scaling === Scaling.Fixed;
 const fixed = (action: Action): boolean => action.scaling === Scaling.Fixed;
+const concord = (action: Action): boolean => action.scaling === Scaling.Concord;
 
 /** The stat the SCALER column reads for an action — its scaling's own. Dot/Tune scale off a
  *  constant instead (`CONSTANT_SCALERS`), and Fixed off nothing at all. */
@@ -160,6 +157,7 @@ const scalerOf = (action: Action) => (action.scaling === null ? undefined : SCAL
 const CONSTANT_SCALERS: Partial<Record<Scaling, { value: number; label: string }>> = {
   [Scaling.Dot]: { value: LEVEL_90_DOT, label: `Negative Status constant at resonator level ${RESONATOR_LEVEL}` },
   [Scaling.Tune]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
+  [Scaling.Concord]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
 };
 const constantScalerOf = (action: Action) => (action.scaling === null ? undefined : CONSTANT_SCALERS[action.scaling]);
 
@@ -172,18 +170,18 @@ const FEEDS: Record<string, (action: Action) => StatKey[]> = {
   cr: (a) => (fixed(a) ? [] : !special(a) ? keysFor(a, Stat.CritRate) : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.CritRate)]),
   cd: (a) => (fixed(a) ? [] : !special(a) ? keysFor(a, Stat.CritDmg) : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.CritDmg)]),
   dmgBonus: (a) => (special(a) ? [] : keysFor(a, Stat.DmgBonus)),
-  amp: (a) => (a.scaling === Scaling.Tune || fixed(a) ? []
+  amp: (a) => (tune(a) || fixed(a) ? []
     : a.scaling !== Scaling.Dot ? keysFor(a, Stat.Amp)
     : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.Amp)]),
   dealt: (a) => (fixed(a) ? []
-    : a.scaling === Scaling.Tune ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken, Stat.TBB)
+    : tune(a) ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken, Stat.TBB)
     : a.scaling !== Scaling.Dot ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken)
     : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.TotalDmg), scopedStat(sub(a)!, Stat.DamageTaken)]),
-  effDef: (a) => (fixed(a) ? []
+  effDef: (a) => (fixed(a) || concord(a) ? []
     : a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.DefReduce)
     : keysFor(a, Stat.DefIgnoreNew, Stat.DefIgnoreOld, EnemyStat.DefReduce)),
   effRes: (a) => (a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.ResReduce)
-    : fixed(a) ? []
+    : fixed(a) || concord(a) ? []
     : keysFor(a, Stat.ResIgnore, EnemyStat.ResReduce)),
   // energy/concerto/offtune are running totals — `rowValues()` builds their panels by hand
 };
@@ -209,6 +207,11 @@ const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
   const { action, type, source } = snap;
   const info: InfoEntry[] = [];
   const push = (label: string, value: string | null) => { if (value) info.push({ label, value }); };
+  // the frames are the whole press's, however it was cut or swapped out of
+  let press = action;
+  // a kit's own Tune Break is a form of the placeholder one: stop on the kit's
+  while (press.formOf && press.formOf !== TUNE_BREAK) press = press.formOf!;
+  push("Input", press.input === Input.Background ? null : INPUT_NAME[press.input]);
   push("Node", action.node === null ? null : NODE_NAME[action.node]);
   push("Cast", action.cast === Cast.None ? null : CAST_NAME[action.cast]);
   push("Subcast", action.subcast === Cast.None ? null : CAST_NAME[action.subcast]);
@@ -219,17 +222,13 @@ const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
     return seen.size ? [...seen].map((v) => TAG_NAME[v]).join(", ") : null;
   };
   push("Attribute", kinds((h) => h.element));
-  push("Scaling", action.scaling === null ? null : SCALING_NAME[action.scaling]);
+  // a press with no bullets scales nothing
+  push("Scaling", action.scaling === null || !press.bullets.length ? null : SCALING_NAME[action.scaling]);
   push("Type", kinds((h) => h.type, type));
   push("Subtype", kinds((h) => h.subtype));
-  // the frames are the whole press's, however it was cut or swapped out of
-  let press = action;
-  // a kit's own Tune Break is a form of the placeholder one: stop on the kit's
-  while ((press.cancelOf ?? press.formOf) && (press.cancelOf ?? press.formOf) !== TUNE_BREAK) press = (press.cancelOf ?? press.formOf)!;
-  push("Input", press.input === Input.None ? null : INPUT_NAME[press.input]);
   push("End Position", press.endPosition === null ? null : POSITION_NAME[press.endPosition]);
-  push("Animation", `${press.animFrames}f`);
   push("Cast Priority", press.castPriority === null ? null : String(press.castPriority));
+  push("Animation", `${press.animFrames}f`);
   // its own windows only: the cast priority holding until the first is the row above
   push("Anim Priority", press.animPriority.length ? press.animPriority.map(([f, t]) => `${f}f: ${t}`).join(", ") : null);
   push("No Swap", press.noSwapFrames ? `${press.noSwapFrames}f` : null);
@@ -248,7 +247,7 @@ const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
 
 const STAT_SOURCE: Partial<Record<Scaling, string>> = {
   [Scaling.Atk]: "ATK", [Scaling.Hp]: "HP", [Scaling.Def]: "DEF",
-  [Scaling.Dot]: "dot constant", [Scaling.Tune]: "tune constant",
+  [Scaling.Dot]: "dot constant", [Scaling.Tune]: "tune constant", [Scaling.Concord]: "tune constant",
 };
 
 /** Sort rank: unscoped first, then element-, type-, subtype-scoped. */
@@ -377,34 +376,34 @@ export const MV_MULTIPLIER = "MV Multiplier";
  *  out; red inside `INPUT_PRECISION`, yellow short of its last commit, blue past it. `note`: the old written cancel. */
 function tagOf(snap: ResolvedSnapshot): { text: string; kind: string; note: string } | null {
   let press = snap.action;
-  while (press.cancelOf) press = press.cancelOf;
   const cut = snap.cutAt;
-  if (cut < 0 || press.offField || cut >= press.animFrames) return null;
+  if (cut < 0 || press.input === Input.Background || cut >= press.animFrames) return null;
   const word = NEXT_WORD[snap.nextInput] ?? "cancel";
   // a swap is always purple, whatever its timing
   const kind = word === "swap" ? "swap" : cut <= snap.delays.precision ? "insta" : cut < press.cutFrame ? "hit" : "cancel";
-  return { text: `${word} @ ${cut}f`, kind, note: intentNote(snap, cut) };
+  return { text: `${word} @ ${cut}f`, kind, note: intentNote(snap) };
 }
-/** What the rotation meant the cut as: its written timing, else the old cut's kind, else the last-commit default. */
-function intentNote(snap: ResolvedSnapshot, cut: number): string {
-  const t = snap.timing;
-  const old = KIND_OF[snap.tag] ?? "temporary";
-  const kind = t ? t.kind : old === "instant" || old === "mash" || old === "hold" ? Timing.Instant
-    : old === "onhit" ? Timing.FirstHit : old === "timed" ? Timing.Timed : Timing.LastCommit;
-  if (kind === Timing.Timed) return `Cancel at exactly ${t?.kind === Timing.Timed ? t.frame : cut}f`;
+/** What the rotation meant the cut as: its timing, else the last-commit default. */
+function intentNote(snap: ResolvedSnapshot): string {
+  const kind = snap.timing ?? Timing.LastCommit;
+  if (kind === Timing.Timed) return `Cancel at exactly ${snap.timedFrame}f`;
   return INTENT_NOTE[kind];
 }
 const INTENT_NOTE: Record<Exclude<Timing, Timing.Timed>, string> = {
   [Timing.Instant]: "Cancel as soon as possible",
   [Timing.FirstHit]: "Cancel after first hit",
   [Timing.LastCommit]: "Cancel endlag after lastcommit",
+  [Timing.Full]: "Plays its whole animation (no button)",
+  [Timing.Summon]: "Plays its animation as the press before it is cut",
+  [Timing.Background]: "Plays behind the field",
+  [Timing.Resolver]: "Stands for the press it gives",
 };
 /** A press an arrival with no Intro opened on (evaluate.ts's `checkPress()`): its row's SWAP IN tag. */
 const swappedIn = (snap: ResolvedSnapshot): boolean => snap.swapIn;
 /** The SWAP IN tag's text, drawn left of a row's cancel tag (detail.ts). */
 export const SWAP_IN_TAG = "SWAP IN";
 /** The word a tag box names its next press by: a dash, jump or swap, else a plain cancel. */
-const NEXT_WORD: Partial<Record<Input, string>> = { [Input.Dash]: "dash", [Input.SuccessfulDodge]: "dash", [Input.Jump]: "jump", [Input.Outro]: "swap" };
+const NEXT_WORD: Partial<Record<Input, string>> = { [Input.Dash]: "dash", [Input.SuccessfulDodge]: "dash", [Input.Jump]: "jump", [Input.SwapOut]: "swap", [Input.TuneBreak]: "break" };
 /** `raw`'s tag box fields off `snap`. */
 function putTag(raw: RawRow, snap: ResolvedSnapshot, swapIn = swappedIn(snap)): void {
   if (swapIn) raw["swapin:action"] = 1;
@@ -426,14 +425,12 @@ function ownShares(snap: ResolvedSnapshot, cast: number, hit: number): TraceEntr
   }
   return cast + hit ? [{ source: snap.action.name, value: cast + hit, owner: snap.member }] : [];
 }
-/** The bullets a row's press lands: all of them, but a hold or mash cancel's not committed by the
- *  frame it let go (`holdCut`), which never land. */
-export const landedBullets = (s: ResolvedSnapshot): readonly Bullet[] =>
-  s.holdCut < 0 ? s.action.bullets : s.action.bullets.filter((b) => b.commitFrame <= s.holdCut);
+/** The bullets a row's press lands. */
+export const landedBullets = (s: ResolvedSnapshot): readonly Bullet[] => s.action.bullets;
 /** What a press's landed bullets bank of `key` between them — its hits' own share, the cast's aside. */
 const hitsBank = (s: ResolvedSnapshot, key: "energy" | "concerto" | "offtune" | "mv" | "forte1" | "forte2" | "forte3" | "forte4" | "forte5"): number =>
   landedBullets(s).reduce((n, b) => n + b[key], 0);
-/** `mvPercent` over the bullets the press landed: where a hold cut every one, it dealt nothing. */
+/** `mvPercent` over the bullets the press landed. */
 const landedMv = (s: ResolvedSnapshot): number => {
   const base = hitsBank(s, "mv");
   return base || !s.action.mv ? (base + s.stats[Stat.AddMv]!) * (1 + s.stats[Stat.MulMv]! / 100) : 0;
@@ -461,7 +458,7 @@ function rowValues(
     mv: dealsDamage && !fixed(snap.action) ? mv / MV_UNIT : null,
     // what a dot/tune/fixed hit doesn't read is blank, matching `FEEDS`
     dmgBonus: special(snap.action) ? null : snap.dmgBonus,
-    amp: fixed(snap.action) ? null : snap.action.scaling === Scaling.Tune ? null
+    amp: fixed(snap.action) ? null : tune(snap.action) ? null
       : snap.action.scaling === Scaling.Dot ? snap.subtypeAmp : snap.amp,
     cr: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritRate : snap.stat(Stat.CritRate),
     cd: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritDmg : snap.stat(Stat.CritDmg),
@@ -470,9 +467,9 @@ function rowValues(
     dealt: fixed(snap.action) ? null
       : snap.action.scaling === Scaling.Dot ? ((1 + snap.subtypeTotalDmg / 100) * (1 + snap.subtypeDamageTaken / 100) - 1) * 100
       : ((1 + snap.stat(Stat.TotalDmg) / 100) * (1 + snap.stat(Stat.DamageTaken) / 100)
-        * (snap.action.scaling === Scaling.Tune ? 1 + snap.stat(Stat.TBB) / 100 : 1) - 1) * 100,
-    effDef: fixed(snap.action) ? null : effectiveShred(snap) * 100,
-    effRes: fixed(snap.action) ? null : effectiveRes(snap),
+        * (tune(snap.action) ? 1 + snap.stat(Stat.TBB) / 100 : 1) - 1) * 100,
+    effDef: fixed(snap.action) || concord(snap.action) ? null : effectiveShred(snap) * 100,
+    effRes: fixed(snap.action) || concord(snap.action) ? null : effectiveRes(snap),
     energy: shown(snap, 0) / RESOURCE_SCALE.energy,
     concerto: shown(snap, 1) / RESOURCE_SCALE.concerto,
     offtune: shown(snap, 2) / RESOURCE_SCALE.offtune,
@@ -508,7 +505,7 @@ function rowValues(
   // res shows what's *left*, so every feeding row is negated to add up to it
   sources.effRes = (sources.effRes ?? []).map((r) => ({ ...r, value: -r.value }));
   // the defense factor's own formula with this row's figures in (a zero term left out), then what it comes to
-  if (!fixed(snap.action)) {
+  if (!fixed(snap.action) && !concord(snap.action)) {
     const dot = snap.action.scaling === Scaling.Dot;
     const pct = (v: number): string => `${fmtPct(v)}%`;
     const ignoreNew = dot ? 0 : snap.stat(Stat.DefIgnoreNew), ignoreOld = dot ? 0 : snap.stat(Stat.DefIgnoreOld);
@@ -698,7 +695,7 @@ function rowValues(
     below("amp", "Amplification Multiplier", f.ampFactor);
     if (f.dealtFactor !== 1) below("dealt", "Total Damage Multiplier", f.dealtFactor);
     if (f.takenFactor !== 1) below("dealt", "Damage Taken Multiplier", f.takenFactor);
-    if (snap.action.scaling === Scaling.Tune) below("dealt", "Tune Break Boost Multiplier", f.tbbFactor);
+    if (tune(snap.action)) below("dealt", "Tune Break Boost Multiplier", f.tbbFactor);
     below("effRes", "Resistance Factor", f.resFactor, false);
     below("cr", "Average Crit Multiplier", f.critFactor);
     below("cd", "Average Crit Multiplier", f.critFactor);
@@ -871,11 +868,9 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     })),
   ];
 
-  // a short row is one the engine queued rather than a rotation beat — the Tune Break itself excepted
-  // (the cast that drains the bar), a press of the fight's own; a folded row is short only if every member is
-  // dimmed: a press beside the fight (no input) or an Outro, read off its input, as well as anything queued
-  const isShort = (snap: ResolvedSnapshot) => (snap.triggered || snap.action.offField || snap.action.input === Input.Outro)
-    && !(snap.action.cast === Cast.TuneBreak && snap.action.castOfftune < 0);
+  // a short (dimmed) row is a press nobody presses: background (`Timing.Background`: a coordinated hit, a field tick, an
+  // Outro, a swap) or one that plays itself (`Timing.Full`, `Input.Auto`); a folded row is short only if every member is
+  const isShort = (snap: ResolvedSnapshot) => snap.action.timing === Timing.Background || snap.action.timing === Timing.Full;
   const isShortLine = (line: ChainGroup) => (line.members?.length ? line.members.every(isShort) : isShort(line.snap));
 
   // a press ends where its animation ran out, or was cut or swapped out of (the swap delay a swap out

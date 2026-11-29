@@ -104,7 +104,7 @@ const ASCENDANT_WINDOW = new Buff({
 //     chain and the dodge counter are Drawn Stance (Sword Cadence, forte2). Gauge gains at their
 //     plain rate, doubled by HEAVENS_CLARITY; everything else is the same row either way.
 //     Sword Flight is airborne ("Exit ... by returning to the ground"): what enters it leaves her mid-air.
-const BA1 = qxAction("Basic - Stringblade 1", { input: Input.Basic, position: Position.Grounded, lacks: EPHEMERAL, animFrames: 29, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = qxAction("Basic - Stringblade 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: EPHEMERAL, animFrames: 29, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 3013, energy: 55, concerto: 109, offtune: 1732, forte1: 487 },
     { hitFrame: 22, mv: 3013, energy: 55, concerto: 109, offtune: 1732, forte1: 487 },
   ]});
@@ -112,7 +112,7 @@ const BA2 = qxAction("Basic - Stringblade 2", { input: Input.Basic, inputPriorit
     { hitFrame: 12, mv: 3709, energy: 67, concerto: 134, offtune: 2132, forte2: 356 },
     { hitFrame: 28, mv: 3709, energy: 67, concerto: 134, offtune: 2132, forte2: 356 },
   ]});
-const MA1 = qxAction("Mid-air - Stringblade 1", { input: Input.Basic, position: Position.Midair, animFrames: 42, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA1 = qxAction("Mid-air - Stringblade 1", { input: Input.Basic, castPosition: Position.Midair, animFrames: 42, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 724, energy: 13, concerto: 26, offtune: 416, forte2: 70 },
     { hitFrame: 6, commitFrame: 0, mv: 724, energy: 13, concerto: 26, offtune: 416, forte2: 70 },
     { hitFrame: 12, commitFrame: 0, mv: 724, energy: 13, concerto: 26, offtune: 416, forte2: 70 },
@@ -120,14 +120,14 @@ const MA1 = qxAction("Mid-air - Stringblade 1", { input: Input.Basic, position: 
     { hitFrame: 24, commitFrame: 0, mv: 724, energy: 13, concerto: 26, offtune: 416, forte2: 70 },
     { hitFrame: 30, commitFrame: 0, mv: 5428, energy: 98, concerto: 195, offtune: 3120, forte2: 521 },
   ]});
-const MA2 = qxAction("Mid-air - Stringblade 2", { input: Input.Basic, inputPriority: 1, after: [MA1], position: Position.Midair, animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA2 = qxAction("Mid-air - Stringblade 2", { input: Input.Basic, inputPriority: 1, after: [MA1], castPosition: Position.Midair, animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 4489, energy: 81, concerto: 162, offtune: 2580, forte2: 431 },
     { hitFrame: 18, mv: 2245, energy: 41, concerto: 81, offtune: 1290, forte2: 216 },
     { hitFrame: 23, mv: 2245, energy: 41, concerto: 81, offtune: 1290, forte2: 216 },
   ]});
 // "While in mid-air, Resonance Skill is replaced by Mid-air Attack - Stringblade Stage 3", so it needs
 // no Stage 2 before it; "After landing from Mid-air Attack - Stringblade Stage 3"
-const MA3 = qxAction("Mid-air - Stringblade 3", { input: Input.Skill, position: Position.Midair, endPosition: Position.Grounded, animFrames: 86, animPriority: { 68: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA3 = qxAction("Mid-air - Stringblade 3", { input: Input.Skill, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 86, animPriority: { 68: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 1114, energy: 20, concerto: 40, offtune: 640, forte2: 107 },
     { hitFrame: 24, commitFrame: 18, mv: 1114, energy: 20, concerto: 40, offtune: 640, forte2: 107 },
     { hitFrame: 30, commitFrame: 18, mv: 1114, energy: 20, concerto: 40, offtune: 640, forte2: 107 },
@@ -136,7 +136,7 @@ const MA3 = qxAction("Mid-air - Stringblade 3", { input: Input.Skill, position: 
     { hitFrame: 70, mv: 8351, energy: 150, concerto: 300, offtune: 4800, forte2: 802 },
   ]});
 // "While in the Sword Flight state, Jump is replaced by Plunging Attack"
-const Plunge = qxAction("Mid-air - Plunging Attack", { input: Input.Jump, position: Position.Midair, endPosition: Position.Grounded, animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, mv: 8629, energy: 155, concerto: 310, offtune: 4960 }]});
+const Plunge = qxAction("Mid-air - Plunging Attack", { input: Input.Jump, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, mv: 8629, energy: 155, concerto: 310, offtune: 4960 }]});
 // Stage 3 also follows landing from Mid-air Stage 3, the Plunging Attack and her Tune Break
 const BA3 = qxAction("Basic - Stringblade 3", { input: Input.Basic, inputPriority: 1, after: [BA2, MA3, Plunge, TUNE_BREAK], animFrames: 48, castPriority: 2, updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1), node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 2436, energy: 44, concerto: 88, offtune: 1400, forte2: 234 },
@@ -175,7 +175,7 @@ const HA = qxAction("Heavy - Stringblade", { endPosition: Position.Midair, input
 //     past its last hit; Resonant Chime adds 30 after an Intro. Ascendant is the Drawn-stance
 //     skill inside a basic chain.
 // in mid-air her Resonance Skill is Mid-air Attack Stage 3 instead
-const Skill = qxAction("Skill - Severing Note: Judgement", { input: Input.Skill, position: Position.Grounded, animFrames: 81, castPriority: 5, cooldown: 60 * 20, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = qxAction("Skill - Severing Note: Judgement", { input: Input.Skill, castPosition: Position.Grounded, animFrames: 81, castPriority: 5, cooldown: 60 * 20, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 4, mv: 2088, energy: 38, concerto: 75, offtune: 1200 },
     { hitFrame: 13, mv: 2088, energy: 38, concerto: 75, offtune: 1200 },
     { hitFrame: 72, mv: 9742, energy: 175, concerto: 350, offtune: 5600 },
@@ -190,7 +190,7 @@ const BA4 = qxAction("Basic - Stringblade 4", { input: Input.Basic, inputPriorit
     { hitFrame: 42, mv: 543, energy: 10, concerto: 20, offtune: 312, forte1: 88 },
   ]});
 // "While casting Basic Attack - Stringblade Stage 2, Stage 3, or Dodge Counter - Stringblade"
-const Ascendant = qxAction("Skill - Severing Note: Ascendant", { input: Input.Skill, inputPriority: 1, after: [BA2, BA3, DC], position: Position.Grounded, holds: ASCENDANT_WINDOW, endPosition: Position.Midair, animFrames: 64, animPriority: { 49: 0 }, castPriority: 5, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Ascendant = qxAction("Skill - Severing Note: Ascendant", { input: Input.Skill, inputPriority: 1, after: [BA2, BA3, DC], castPosition: Position.Grounded, holds: ASCENDANT_WINDOW, endPosition: Position.Midair, animFrames: 64, animPriority: { 49: 0 }, castPriority: 5, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 16, mv: 3313, energy: 60, concerto: 119, offtune: 1904, forte2: 318 },
     { hitFrame: 16, mv: 2840, energy: 51, concerto: 102, offtune: 1632, forte2: 273 },
     { hitFrame: 25, commitFrame: 16, mv: 3313, energy: 60, concerto: 119, offtune: 1904, forte2: 318 },
@@ -307,7 +307,7 @@ const JuquePerdition = qxAction("Basic - Juque Perdition (S1)", {
 });
 
 /** Lingering Song: a real 800% Aero hit on the way out. */
-const Outro = qxAction("Outro - Lingering Song", { animFrames: 0, cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 80000 }], input: Input.Outro, minConcerto: 10000, castConcerto: -10000});
+const Outro = qxAction("Outro - Lingering Song", { animFrames: 0, cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 80000 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
 
 /* ------------------------------------------------------------------------------------- buffs */
 
@@ -563,10 +563,10 @@ const MA123 = new ActionGroup("Mid-air - Stringblade 123", [MA1, MA2, MA3]);
 const BA34 = new ActionGroup("Basic - Stringblade 34", [BA3, BA4]);
 
 const QX_ROTATION = new Rotation([
-  START_LAST, BA1.instant(), Liberation, CALAMITY_EFFIGY.instant(), SWAP,
+  START_LAST, BA1.insta(), Liberation, CALAMITY_EFFIGY.insta(), SWAP,
   Intro, MA123, BA34, Skill, HA,
   FBA1234, FHA,
-  Liberation, CALAMITY_EFFIGY.instant(), Outro,
+  Liberation, CALAMITY_EFFIGY.insta(), Outro,
 ]);
 
 export const QINGXIAO = new Loadout({

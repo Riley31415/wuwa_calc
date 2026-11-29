@@ -6,39 +6,38 @@
  * constructor splits apart:
  *
  *   new Rotation([
- *     START_LAST, Skill.swap(),                             // the fight's own first seconds
+ *     START_LAST, Skill, SWAP,                              // the fight's own first seconds
  *     SWAPIN, BA1, BA2, GeopotentialShift,                  // leading the team, with no Intro to cast
- *     Intro, Liberation, WBA1, WBA2, HERON.instaSwap(), Outro, // every visit after
+ *     Intro, Liberation, WBA1, WBA2, HERON.instant(), Outro, // every visit after
  *   ])
  *
  * An Intro chain opens on the kit's own Intro, or on every Intro it may open on written back to
  * back (`Intro, EIntro, ...`), and any Intro written further in is another place it starts: the
  * arrival starts on the Intro their `intro` picks, passing every other one it reaches by, and one
  * with no chain listing it throws. A rotation can give each Intro a chain of its own or share one.
- * `.firstIntro()`, `.inFirstSlot()`, `.inLastSlot()` and `.doubleIntro()` on an Intro open the
+ * `.firstIntro()`, `.inFirstSlot()`, `.inLastSlot()` and `.previsit()` on an Intro open the
  * first arrival's chain, a team position's, or a double-Intro pre-visit instead (`IntroEntry`).
  *
  * The SWAPIN chain runs *through* the Intro without casting it and carries on into the same
  * tail, so the body a resonator repeats is written once — the opener is that body plus whatever
  * prefix it declares, minus the Intro nobody could have handed them at the start of a fight. Give
  * the opener its own Outro before the Intro instead and the two stop sharing, for a kit whose
- * opener genuinely isn't its loop. A SWAPIN chain that runs into a `.doubleIntro()` pre-visit
+ * opener genuinely isn't its loop. A SWAPIN chain that runs into a `.previsit()` pre-visit
  * shares *that* instead: leading, the opener is the prefix and then the pre-visit's casts and outro.
  *
  * Markers are `Action`s so a kit can keep writing one plain array, but none of them is a cast:
  * an Intro entry and every mainslot echo's cast (echoes/echo.ts) stand for one and resolve through
  * `Action.resolve` at run time, and the rest are read by the compiler here and never reach `evaluate()`. A resonator
- * leaves the field on its Outro, on a cast's swap form (`.swapCancel()`, `.instaSwap()`), which the
- * scheduler follows with SWAP unless an Outro comes next, or on a SWAP written after a press played out.
+ * leaves the field on its Outro or on a SWAP written after its last press.
  */
 import { Gear, Buff, NO_CAPS, DEFAULT_PRESSES } from "./gear.js";
-import { run } from "./evaluate.js";
+import { run, PLAYING } from "./evaluate.js";
 import { currentMember, currentTeam, isCast, grounded, midair, concerto, forte1, forte2, forte3, forte4, forte5, after, notAfter, holds, lacks, revokeCurrent } from "./context.js";
 import { ctx, resolving } from "./runtime.js";
 import type { GearDef, Mainslot, Grant } from "./gear.js";
 import type { State, TeamMember, VisitGate } from "./state.js";
 import type { Result } from "./evaluate.js";
-import { Cast, Input, INPUTS, isHeldInput, Transition, Timing, KIND_OF, VIA_OF, Via, isSwapTransition, waitsForNext, instaOf, INPUT_PRECISION, HOLD_BUFFER, DESPAWN_TIME, Position, splitStop, DELAYS, delaysWith, useDelays, atDelays } from "./stats.js";
+import { Cast, Input, INPUTS, isHeldInput, Timing, INPUT_PRECISION, HOLD_BUFFER, DESPAWN_TIME, Position, splitStop, DELAYS, delaysWith, useDelays, atDelays } from "./stats.js";
 import { INPUT_NAME } from "./stats.js";
 import type { Delays } from "./stats.js";
 import type { Attribute, Type, Subtype, Node, Scaling } from "./stats.js";
@@ -60,8 +59,8 @@ export interface ActionDef extends GearDef {
   scaling?: Scaling | null;
   /** What the *cast* banks, the moment it is pressed: a spend (an outro's -100 Concerto, a forte
    *  drain), and the flat regen a kit grants on the press rather than on a landed hit. A hit's own
-   *  gains are its bullet's, so a press whose hit lands later (an outro, an insta swap, a summon)
-   *  or never (an insta cut) still pays its cast share then. evaluate() banks both. A cast runs no
+   *  gains are its bullet's, so a press whose hit lands later (an outro, a summon) or never (cut
+   *  before it commits) still pays its cast share then. evaluate() banks both. A cast runs no
    *  stat, so its energy is flat: neither ER nor the Hit Energy Multiplier scales it, and none of it
    *  is shared. */
   castEnergy?: number;
@@ -88,7 +87,7 @@ export interface ActionDef extends GearDef {
   resetForte3?: boolean;
   resetForte4?: boolean;
   resetForte5?: boolean;
-  /** What leads to it, one input: what a search walks and a marker picks by. Unset, `Input.None` (nobody's
+  /** What leads to it, one input: what a search walks and a marker picks by. Unset, `Input.Background` (nobody's
    *  press); an echo's press is `Input.Echo`. On a second input it is a copy (`swapIn()`, `held()`, `onInput()`). */
   input?: Input;
   /** Its conditions, all of which must hold to press it (`Action.validFn` joins them with AND): it follows one
@@ -100,7 +99,7 @@ export interface ActionDef extends GearDef {
    *  replaces on its input ("Resonance Skill is replaced with...") is outranked by `inputPriority`, not negated. */
   after?: ActionList;
   notAfter?: ActionList;
-  position?: Position;
+  castPosition?: Position;
   holds?: GearList;
   lacks?: GearList;
   minConcerto?: number;
@@ -123,9 +122,10 @@ export interface ActionDef extends GearDef {
   inputPriority?: number;
   /** It doesn't break its owner's chain: the next press follows the one before it (`chainAs()`) — a summon echo. */
   keepsChain?: boolean;
-  /** Cast at the start of the press after it, never cutting the one before (a summon echo): that
-   *  press's cut, hold or mash is made by the press past it, and weighed against that one. */
-  castsWithNext?: boolean;
+  /** `Timing.Summon` on a summon echo, the one timing a definition sets: cast where the press before it is cut into
+   *  the press after it (the cut is watched into that press, past the summon), its own animation played out, the press
+   *  after it cast as it ends. Every other timing is written on a rotation step or set by the constructor. */
+  timing?: Timing.Summon;
   /** Where it leaves its owner; unset, where they stood. */
   endPosition?: Position;
   /** A rotation marker rather than a real cast: `run()` calls this to get whichever action to
@@ -152,13 +152,13 @@ export interface ActionDef extends GearDef {
    *  `noSwapFrames` instead. */
   animPriority?: Readonly<Record<number, number>>;
   /** The tier this press cuts in at (wuwalab's `skill_priority`), against the `animPriority` of
-   *  the press it cuts. Unset, nothing checks it — nor does anything for an OFF_FIELD hit or an Outro. */
+   *  the press it cuts. Unset, nothing checks it — nor does anything for an OFF_FIELD hit.
+   *  On the swap input (`Input.Outro`) it is 10 unless set, and above 10 throws. */
   castPriority?: number;
-  /** The frames the resonator can't swap out for (wuwalab's `no_swap`): a swap form, or a cut
-   *  into an Outro, inside them throws; a mash swap and a mash cancel into an Outro wait them out. */
+  /** The frames the resonator can't swap out for (wuwalab's `no_swap`): a swap or an Outro after it waits them out. */
   noSwapFrames?: number;
-  /** The frames only a Dodge-input press can cut it (a transform echo's whole animation): any other waits
-   *  them out on a mash or hold cancel, and a plain cut inside them throws; a swap or an Outro is free. */
+  /** The frames only a Dodge-input press can cut it (a transform echo's whole animation): any other waits them out;
+   *  a swap or an Outro is free. */
   transformFrames?: number;
   /** An Intro's frame the Outro buffs queued for it land on, their durations starting there. */
   qteFrames?: number;
@@ -186,16 +186,12 @@ export interface ActionDef extends GearDef {
   /** The length this cast puts a shared `cooldown` on, where the casts sharing it differ (Jinhsi's
    *  Trailing Lights 3s, Crescent Divinity 10s). The Cooldown's own `frames` otherwise. */
   cooldownFrames?: number;
-  /** How this action hands over to the next (an old written cancel): `Temporary` unless it says otherwise. */
-  transition?: Transition;
-  /** A press with no input that still plays on field: its owner's own animation carrying on (Brant's flips). */
-  onField?: boolean;
   /** A wait on the game timer (`Cooldown.wait()`): `animFrames` are game frames, and it plays
    *  however many real ones that takes, time stop landing inside it included. */
   gameWait?: boolean;
 }
 
-export { Transition, Timing };
+export { Timing };
 
 /** One bullet of a press: the frame it hits from the press's start (time stop included), the frame
  *  it commits by (a cut after that can't stop it), what it deals and banks, what it deals as (the
@@ -241,27 +237,20 @@ export interface Bullet extends Readonly<BulletDef> {
   readonly index: number;
 }
 
-/** A press's frames as the clock charges them, by its transition: `action` the frames to the frame its
- *  cut aims at, `global` the input delay after it; the next press starts at their sum. */
-export function cancelCost(a: Action, cut: Transition | null): { action: number; timestop: number; global: number; total: number } {
+/** A press's frames as the clock charges them, planned at timing `t` (null: played out): `action` the frames to the frame
+ *  its cut aims at, `global` the input delay after it; the next press starts at their sum. */
+export function cancelCost(a: Action, t: Timing | null): { action: number; timestop: number; global: number; total: number } {
   const full = a.animFrames;
-  const kind = cut ?? a.transition, t = KIND_OF[kind];
   // the whole press's frames, a cast part holding none of its bullets
   const whole = a.half === "cast" ? a.formOf ?? a : a;
-  let aim: number, delay = 0;
-  // an Outro is cast on the way off, and plays its animation behind the incoming Intro
-  if (a.offField || a.cast === Cast.Outro) aim = 0;
-  else if (t === "instant") [aim, delay] = [0, INPUT_PRECISION];
-  else if (t === "lastcommit") [aim, delay] = [whole.cutFrame, INPUT_PRECISION];
-  // a press with no on-hit cut of its own (one planned at first hit) aims at its first bullet's hit
-  else if (t === "onhit") [aim, delay] = [whole.onHitAt ?? (whole.bullets.length ? Math.min(...whole.bullets.map((h) => h.hitFrame)) : whole.cutFrame), INPUT_PRECISION];
-  else if (t === "timed") aim = whole.timedAt ?? a.timedAt ?? full;
-  // a swap is never buffered: pressed as its no-swap frames end, `INPUT_PRECISION` later
-  else if (kind === Transition.MashSwap) [aim, delay] = [whole.noSwapFrames, INPUT_PRECISION];
-  // a hold or mash lets go where the next press can come out (`holdAt()`), here at its least
-  else if (t === "hold") aim = INPUT_PRECISION + HOLD_BUFFER;
-  else if (t === "mash") aim = INPUT_PRECISION;
-  else aim = full;
+  let aim = full, delay = 0;
+  // a background press (an Outro, a swap, a hit beside the fight) takes none of the clock; a summon, or a press on
+  // no button, plays its animation out
+  if (whole.timing === Timing.Background) aim = 0;
+  else if (whole.timing === Timing.Summon || whole.timing === Timing.Full) aim = full;
+  else if (t === Timing.Instant) [aim, delay] = [0, INPUT_PRECISION];
+  else if (t === Timing.LastCommit) [aim, delay] = [whole.cutFrame, INPUT_PRECISION];
+  else if (t === Timing.FirstHit) [aim, delay] = [whole.bullets.length ? Math.min(...whole.bullets.map((h) => h.hitFrame)) : whole.cutFrame, INPUT_PRECISION];
   // never past its end: what the cut runs on past it is delay with nothing playing
   const action = Math.min(aim, full), global = aim - action + delay;
   const timestop = splitStop(a.timestopFrom, a.timestop, action, action + global).own;
@@ -319,9 +308,9 @@ export class Cooldown {
 const PAID_AT_ONCE: { at: number; ready: boolean } = Object.freeze({ at: 0, ready: true });
 
 /** Condition fields that are gone, refused wherever a def still carries one. */
-const GONE_CONDITIONS = ["requireBuff", "forbidBuff", "castPosition", "heldInput", "minEnergy", "maxEnergy", "yieldsTo", "valid"];
+const GONE_CONDITIONS = ["requireBuff", "forbidBuff", "position", "heldInput", "minEnergy", "maxEnergy", "yieldsTo", "valid"];
 /** Every `ActionDef` key that is a condition: what a variant setting any of them drops from its base. */
-const CONDITIONS = ["after", "notAfter", "position", "holds", "lacks", "minConcerto", "maxConcerto", "minForte1", "maxForte1",
+const CONDITIONS = ["after", "notAfter", "castPosition", "holds", "lacks", "minConcerto", "maxConcerto", "minForte1", "maxForte1",
   "minForte2", "maxForte2", "minForte3", "maxForte3", "minForte4", "maxForte4", "minForte5", "maxForte5", "minOfftune"] as const;
 /** Presses a condition names: declared above it, or set late where they loop (`Action.setAfter()`). */
 export type ActionList = readonly Action[];
@@ -330,35 +319,47 @@ export type GearList = Gear | readonly Gear[];
 const listOf = <T>(l: T | readonly T[]): (() => readonly T[]) =>
   Array.isArray(l) ? () => l as readonly T[] : () => [l as T];
 const BARS = [["Concerto", concerto], ["Forte1", forte1], ["Forte2", forte2], ["Forte3", forte3], ["Forte4", forte4], ["Forte5", forte5]] as const;
-/** `def`'s conditions as one handler, null where it has none: chain, stand, buffs, bars, off-tune. */
-function buildValid(def: ActionDef): (() => boolean) | null {
-  const terms: (() => boolean)[] = [];
+/** One condition of a def: its test, and what it asks for as it reads now (`Action.unmetOn()`). */
+interface Term { test: () => boolean; why: () => string }
+const names = (l: readonly { name: string }[]): string => l.map((g) => g.name).join(", ");
+/** `def`'s conditions one by one: chain, stand, buffs, bars, off-tune. */
+function buildTerms(def: ActionDef): Term[] {
+  const terms: Term[] = [];
+  const prev = (): string => (ctx.validPrev !== undefined ? ctx.validPrev : ctx.slot!.lastPress)?.name ?? "nothing";
   if (def.after) {
     const l = listOf(def.after);
-    terms.push(() => after(...l()));
+    terms.push({ test: () => after(...l()), why: () => `after ${names(l())}, not ${prev()}` });
   }
   if (def.notAfter) {
     const l = listOf(def.notAfter);
-    terms.push(() => notAfter(...l()));
+    terms.push({ test: () => notAfter(...l()), why: () => `not after ${prev()}` });
   }
-  if (def.position !== undefined) terms.push(def.position === Position.Grounded ? grounded : midair);
+  if (def.castPosition !== undefined) {
+    const ground = def.castPosition === Position.Grounded;
+    terms.push({ test: ground ? grounded : midair, why: () => (ground ? "grounded, not mid-air" : "mid-air, not grounded") });
+  }
   if (def.holds) {
     const l = listOf(def.holds);
-    terms.push(() => holds(...l()));
+    terms.push({ test: () => holds(...l()), why: () => `holding ${names(l().filter((g) => !holds(g)))}` });
   }
   if (def.lacks) {
     const l = listOf(def.lacks);
-    terms.push(() => lacks(...l()));
+    terms.push({ test: () => lacks(...l()), why: () => `not holding ${names(l().filter((g) => !lacks(g)))}` });
   }
   for (const [bar, read] of BARS) {
     const lo = (def as Record<string, unknown>)[`min${bar}`] as number | undefined, hi = (def as Record<string, unknown>)[`max${bar}`] as number | undefined;
-    if (lo !== undefined) terms.push(() => read() >= lo);
-    if (hi !== undefined) terms.push(() => read() <= hi);
+    if (lo !== undefined) terms.push({ test: () => read() >= lo, why: () => `${bar} at least ${lo} (at ${read()})` });
+    if (hi !== undefined) terms.push({ test: () => read() <= hi, why: () => `${bar} at most ${hi} (at ${read()})` });
   }
   if (def.minOfftune !== undefined) {
     const lo = def.minOfftune;
-    terms.push(() => currentTeam().offtune >= lo);
+    terms.push({ test: () => currentTeam().offtune >= lo, why: () => `off-tune at least ${lo} (at ${currentTeam().offtune})` });
   }
+  return terms;
+}
+/** `def`'s conditions as one handler, null where it has none. */
+function buildValid(def: ActionDef): (() => boolean) | null {
+  const terms = buildTerms(def).map((t) => t.test);
   if (!terms.length) return null;
   if (terms.length === 1) return terms[0]!;
   return () => {
@@ -410,7 +411,7 @@ export class Action extends Gear {
   castOfftune: number;
   castForte: readonly number[];
   slot: string | null;
-  /** `ActionDef.input` (`Input.None` on a press nobody makes). */
+  /** `ActionDef.input` (`Input.Background` on a press nobody makes). */
   input: Input;
   /** Its own condition fields joined, null where it has none; `available()` adds
    *  whether a press above it on its input takes the input (`outranked()`). */
@@ -422,10 +423,7 @@ export class Action extends Gear {
   /** `ActionDef.endPosition`, null where unset, and `keepsChain`. */
   endPosition: Position | null;
   keepsChain: boolean;
-  /** `ActionDef.castsWithNext`. */
-  castsWithNext: boolean;
-  /** A held input (`Input.BasicHold`, `SkillHold`, `LiberationHold`): what a hold cancel holds into,
-   *  and what a mash cancel may never go into. */
+  /** A held input (`Input.BasicHold`, `SkillHold`, `LiberationHold`): one held into, pressed `HOLD_BUFFER` before it is out. */
   heldInput: boolean;
   /** `resetForte1`-`resetForte5` as one array, indexed the way `TeamMember.forte` is. */
   resetForte: [boolean, boolean, boolean, boolean, boolean];
@@ -447,10 +445,6 @@ export class Action extends Gear {
   noSwapFrames: number;
   transformFrames: number;
   qteFrames: number;
-  /** Where an on-hit cut cuts (its first bullet's hit); null on every other press. Engine-owned. */
-  onHitAt: number | null = null;
-  /** Where a timed cut cuts (`timedCancel()`); null on every other press. Engine-owned. */
-  timedAt: number | null = null;
   /** The stops' lengths, and the animation frame each starts on (`ActionDef.timestop`/`motionStop`). */
   timestop: number;
   timestopFrom: number;
@@ -459,21 +453,19 @@ export class Action extends Gear {
   cooldown: Cooldown | null;
   cooldownFrames: number;
   gameWait: boolean;
-  /** How this press hands over to the next (`ActionDef.transition`). */
-  transition: Transition;
   /** What this was built from, kept so `variant()` can rebuild it with a change or two. */
   readonly def: ActionDef;
-  /** The cast this is the dash- or jump-cancelled form of; null on every ordinary one. A cancel is
-   *  a fresh Action carrying the original's hooks and cast tags, so a bare `===` against the cast a
-   *  kit named would miss it — context.ts's own `runningAction()` is what reads this. Engine-owned:
-   *  set by the insta forms below, never by a kit. */
-  cancelOf: Action | null = null;
-  /** The cast this is a *renamed* form of — a swap-out (`swap()`), a Unison outro. To anything
-   *  that ranks casts the two are one press, told apart only by how it ended; `cancelOf` above is
-   *  the same link for a cancel. A form that keeps its cast's own name (`paired()`, a kit's
+  /** The cast this is a *renamed* form of — a Unison outro, a part of a press. To anything
+   *  that ranks casts the two are one press, told apart only by how it ended. A form that keeps its cast's own name (`paired()`, a kit's
    *  same-named `variant()`) needs none, being already indistinguishable by name. Engine-owned:
    *  never set by a kit. */
   formOf: Action | null = null;
+  /** How it hands over: a written timing (`TimedStep`), else set here alone — `Resolver` on a resolver, `Full` on
+   *  `Input.Auto`, `Summon` where the definition sets it (a summon echo, its mainslot resolver too), `Background` on `Input.Background` (a cast or a bullet: no
+   *  wait or marker), an Outro or a swap, `LastCommit` for the rest. A part of a press (`castPart()` and the rest) reads its press's. */
+  timing: Timing = Timing.LastCommit;
+  /** The frame `.timed(n)` was written at (`TimedStep`), 0 otherwise. */
+  timedFrame = 0;
   /** Lazily-filled cache for runtime.ts's `tagWordOf()` — this action's own element/type/subtype, as the
    *  one word every scoped stat contribution tests against. Engine-owned; never set by a kit. */
   _tagWord?: number;
@@ -499,7 +491,7 @@ export class Action extends Gear {
       if (k in def) throw new Error(`${name}: an action has no \`${k}\` of its own — declare it on a bullet, or as \`cast${k[0]!.toUpperCase()}${k.slice(1)}\``);
     }
     const tag = <T>(own: T | null | undefined, shared: T | null | undefined): T | null => (own !== undefined ? own : shared ?? null);
-    // a resolved bullet keeps the index it had in its press (a hit part's one, an insta cut's kept);
+    // a resolved bullet keeps the index it had in its press (a hit part's one);
     // every field written in one order, so every bullet is one shape to the hooks reading them
     this.bullets = (def.bullets ?? []).map((h, i) => Object.freeze({
       hitFrame: h.hitFrame, commitFrame: h.commitFrame ?? h.hitFrame,
@@ -524,14 +516,25 @@ export class Action extends Gear {
     for (const k of GONE_CONDITIONS) if (k in def) throw new Error(`${name}: \`${k}\` is gone — ${k === "yieldsTo" ? "give the press that takes the input a higher `inputPriority`" : k === "valid" ? "write it as condition fields, a state kept in a hidden marker buff" : "write it as condition fields"}`);
     // a def typed loosely may still carry the old list
     if (Array.isArray(def.input)) throw new Error(`${name}: an action has one input — copy it onto another with .swapIn(), .held() or .onInput()`);
-    this.input = def.input ?? (def.mainslot ? Input.Echo : Input.None);
+    this.input = def.input ?? (def.mainslot ? Input.Echo : Input.Background);
+    // the swap input (SWAP, every Outro) cuts in at 10 unless set; above 10 an Outro would cut into a Liberation holding 10
+    if (this.input === Input.SwapOut && (this.castPriority ?? 0) > 10) {
+      throw new Error(`${name}: castPriority ${this.castPriority} on the swap input — change it to 10 (above it, an Outro cuts into a Liberation)`);
+    }
+    if (this.input === Input.SwapOut) this.castPriority ??= 10;
     this.validFn = buildValid(def);
     this.inputPriority = def.inputPriority ?? 0;
-    this.chainBound = !!def.after || !!def.notAfter || def.position !== undefined;
+    this.chainBound = !!def.after || !!def.notAfter || def.castPosition !== undefined;
     this.endPosition = def.endPosition ?? null;
+    // a press that ends where it must start leaves its member as it found them: no endPosition to write
+    if (def.castPosition !== undefined && def.endPosition === def.castPosition) {
+      throw new Error(`${name}: endPosition is its castPosition — leave endPosition unset, it stays where it started`);
+    }
     this.keepsChain = def.keepsChain ?? false;
-    this.castsWithNext = def.castsWithNext ?? false;
     this.heldInput = isHeldInput(this.input);
+    const background = this.cast === Cast.Outro || (this.input === Input.Background && (this.cast !== Cast.None || this.bullets.length > 0));
+    this.timing = def.timing ?? (def.resolve ? Timing.Resolver : this.input === Input.Auto ? Timing.Full
+      : background ? Timing.Background : Timing.LastCommit);
     this.castForte = [def.castForte1 ?? 0, def.castForte2 ?? 0, def.castForte3 ?? 0, def.castForte4 ?? 0, def.castForte5 ?? 0];
     const banks = [this.castEnergy, this.castConcerto, ...this.castForte, this.castOfftune];
     for (const h of this.bullets) {
@@ -572,8 +575,7 @@ export class Action extends Gear {
     this.timestop = ts1 - ts0;
     this.motionStopFrom = ms0;
     this.motionStop = ms1 - ms0;
-    if ("tag" in def || "cut" in def) throw new Error(`${name}: \`tag\`/\`cut\` are gone — a press with no input plays beside the fight`);    this.transition = def.transition ?? Transition.Temporary;
-    // a bare frame count becomes this cast's own Cooldown, written back so every variant and
+    if ("tag" in def || "cut" in def) throw new Error(`${name}: \`tag\`/\`cut\` are gone — a press with no input plays beside the fight`);    // a bare frame count becomes this cast's own Cooldown, written back so every variant and
     // cancelled form of it draws on the same one
     this.cooldown = typeof def.cooldown === "number" ? new Cooldown({ frames: def.cooldown }) : def.cooldown ?? null;
     this.def = typeof def.cooldown === "number" ? { ...def, cooldown: this.cooldown! } : def;
@@ -583,16 +585,10 @@ export class Action extends Gear {
 
   /** Where a cancel cuts this press: its last bullet committed. */
   readonly cutFrame: number;
-  /** The priority this press cuts in at, null where nothing checks it: an OFF_FIELD hit, an Outro
-   *  (the press before it gates it by its no-swap frames), or a press declaring none. */
+  /** The priority this press cuts in at, null where nothing checks it: a press on no input or declaring none.
+   *  A swap and an Outro cut in at theirs (10 by default) on top of the no-swap frames. */
   get cutIn(): number | null {
-    return this.offField || this.cast === Cast.Outro ? null : this.castPriority;
-  }
-  /** A press beside the fight (a summon, a coordinated hit, the swap itself): no input, but a cast or a bullet —
-   *  a wait has neither — unless it says `onField`. A part of a press (`half`) reads the press it is part of. */
-  get offField(): boolean {
-    const w = this.half !== null ? this.formOf ?? this : this;
-    return (w.input === Input.None && !w.def.onField && (w.cast !== Cast.None || w.bullets.length > 0)) || isSwap(w);
+    return this.input === Input.Background ? null : this.castPriority;
   }
   /** Is it available now, read through the "current" pointers as they stand: every condition it declares met
    *  (`validFn`), and no press above it on its input (`inputPriority`) with its own met — what its input gives. */
@@ -617,7 +613,7 @@ export class Action extends Gear {
     if (!out) {
       // another form of this same press is no rival
       const root = (a: Action): Action => {
-        while (a.cancelOf ?? a.formOf) a = (a.cancelOf ?? a.formOf)!;
+        while (a.formOf) a = a.formOf;
         return a;
       };
       const base = root(this);
@@ -685,6 +681,22 @@ export class Action extends Gear {
       }
     }
   }
+  /** What `availableOn(owner, null, prev)` reads false on, each condition as it stands now ("holding X",
+   *  "Concerto at least 100 (at 40)"), and the presses above it on its input that come out instead. */
+  unmetOn(owner: TeamMember, prev: Action | null): string[] {
+    const slot = ctx.slot, wasPrev = ctx.validPrev;
+    ctx.slot = owner;
+    ctx.validPrev = prev;
+    try {
+      const out = buildTerms(this.def).filter((t) => !resolving(t.test)).map((t) => t.why());
+      const over = resolving(() => this.rivals(owner).filter((r) => r.inputPriority > this.inputPriority && (r.validFn === null || r.validFn()) && r.ready(owner)));
+      if (over.length) out.push(`${INPUT_NAME[this.input]} to give it, not ${names(over)} (inputPriority ${over.map((r) => r.inputPriority).join(", ")} over its ${this.inputPriority})`);
+      return out;
+    } finally {
+      ctx.slot = slot;
+      ctx.validPrev = wasPrev;
+    }
+  }
   /** This press's priority at animation frame `frame` (`animPriority`), its cast priority ahead of
    *  its first window. */
   priorityAt(frame: number): number {
@@ -702,27 +714,22 @@ export class Action extends Gear {
     for (const [f, t] of this.animPriority) if (f > from && t < cast) return f;
     return Infinity;
   }
-  /** What the clock charges this press cut short by `kind` (`cancelCost()`) — a method, so
+  /** What the clock charges this press planned at timing `t`, played out for none (`cancelCost()`) — a method, so
    *  evaluate.ts reaches it through the type-only import it keeps on this module. */
-  cost(cut: Transition | null): ReturnType<typeof cancelCost> {
+  cost(t: Timing | null = null): ReturnType<typeof cancelCost> {
     // made at other delays (a rotation of its own's): made again at these
     if (this.costAt !== DELAYS) {
       this.costAt = DELAYS;
-      this.costNull = this.costDefault = undefined;
-      this.costs?.clear();
+      this.costs = undefined;
     }
-    // the two keys nearly every call asks, as fields
-    if (cut === null) return (this.costNull ??= cancelCost(this, null));
-    if (cut === Transition.Temporary) return (this.costDefault ??= cancelCost(this, cut));
-    let out = this.costs?.get(cut);
-    if (!out) (this.costs ??= new Map()).set(cut, (out = cancelCost(this, cut)));
+    const k = t ?? "";
+    let out = this.costs?.[k];
+    if (!out) (this.costs ??= {})[k] = out = cancelCost(this, t);
     return out;
   }
   private costAt?: Delays;
-  private costNull?: ReturnType<typeof cancelCost>;
-  private costDefault?: ReturnType<typeof cancelCost>;
-  /** `cost()` by cut, made once: an action's frames never change once built. */
-  private costs?: Map<Transition | null, ReturnType<typeof cancelCost>>;
+  /** `cost()` by timing, made once: an action's frames never change once built. */
+  private costs?: Record<string, ReturnType<typeof cancelCost>>;
   /** What the clock charges this press let go at frame `frame` by a hold or mash: past its end, delay with nothing playing. */
   holdCost(frame: number): ReturnType<typeof cancelCost> {
     const action = this.animFrames ? Math.min(frame, this.animFrames) : frame, global = frame - action;
@@ -813,30 +820,17 @@ export class Action extends Gear {
     // played out, nothing holds it off
     return this.animFrames && start >= this.animFrames ? start : this.freeFor(next?.cutIn ?? null, start);
   }
-  /** The frame its transform window holds `next` off to: none for a dash or a successful dodge, a swap or an Outro. */
+  /** The frame its transform window holds `next` off to: none for the swap input (a swap, an Outro), a dodge input or a
+   *  press on no input; every other input waits it out, an Intro and a swap-in included. */
   transformFor(next: Action | null): number {
-    if (!this.transformFrames || !next || next.cutIn === null || next.input === Input.Dash || next.input === Input.SuccessfulDodge) return 0;
+    if (!this.transformFrames || !next || next.input === Input.Background) return 0;
+    if (next.input === Input.SwapOut || next.input === Input.Dash || next.input === Input.SuccessfulDodge) return 0;
     return this.transformFrames;
   }
-  /** Where a hold (or `mash`) cancel paid at `paid` (`holdPays()`) lets go: a hold the frame `next` can follow
-   *  it, no sooner than `INPUT_PRECISION + HOLD_BUFFER`; a mash the frame it can, no sooner than `INPUT_PRECISION`
-   *  (into a swap, never buffered: `INPUT_PRECISION` after it opens). */
-  letGo(paid: number, mash = false, next: Action | null = null): number {
-    if (!mash) return Math.min(this.freeForNext(next, Math.max(INPUT_PRECISION + HOLD_BUFFER, paid)), this.animFrames);
-    const swaps = !!next && (next.cast === Cast.Outro || isSwap(next));
-    // past its end, the input lands with nothing playing
-    const at = this.freeForNext(next, swaps ? paid : Math.max(INPUT_PRECISION, paid));
-    return at === Infinity ? this.animFrames : swaps ? at + INPUT_PRECISION : at;
-  }
-  /** `letGo()` of `holdPays()`: where a hold (or `mash`) cancel of this press lets go. */
-  holdAt(owner: TeamMember, bars: readonly number[], cap: readonly number[], next: Action | null, castGain: readonly number[] | null = null,
-    pending: readonly { at: number; bullet: Bullet }[] = [], mash = false): number {
-    return this.letGo(this.holdPays(owner, bars, cap, next, castGain, pending).at, mash, next);
-  }
   /** Does this take its owner off the field — what "lost on swap" reads: an Outro or the SWAP
-   *  marker after a swap form, never the swap form itself. An OFF_FIELD press (a summon, a
+   *  marker. An OFF_FIELD press (a summon, a
    *  coordinated hit) lands beside the fight but moves nobody. */
-  get swapOut(): boolean { return this.cast === Cast.Outro || isSwap(this); }
+  get swapOut(): boolean { return this.cast === Cast.Outro || this.input === Input.SwapOut; }
 
   /** The same cast again under `overrides` — every hook and number shared, but a new Action, so
    *  the two are told apart by identity wherever it matters (a Mainslot's off-field copy of its
@@ -871,26 +865,30 @@ export class Action extends Gear {
 
   /** Meant to hand over at its last commit + `INPUT_PRECISION`, the engine solving the cut (`Timing.LastCommit`) — what
    *  an unwritten press means once the solver plays the whole fight. */
-  lastCommit(): Action { return withTiming(this, { kind: Timing.LastCommit, frame: 0 }); }
+  lastCommit(): Action { return withTiming(this, Timing.LastCommit); }
   /** Meant to hand over at exactly `INPUT_PRECISION` — the engine solves the cut (`Timing.Instant`). */
-  instant(): Action { return withTiming(this, { kind: Timing.Instant, frame: 0 }); }
+  insta(): Action { return withTiming(this, Timing.Instant); }
   /** Meant to hand over at its first bullet's hit + `INPUT_PRECISION` (`Timing.FirstHit`). */
-  firstHit(): Action { return withTiming(this, { kind: Timing.FirstHit, frame: 0 }); }
+  firstHit(): Action { return withTiming(this, Timing.FirstHit); }
   /** Meant to hand over at animation frame `frame` exactly (`Timing.Timed`). */
-  timed(frame: number): Action { return withTiming(this, { kind: Timing.Timed, frame }); }
+  timed(frame: number): Action { return withTiming(this, Timing.Timed, frame); }
+  /** Meant to play to its animation's end (`Timing.Full`) — into a swap or background cast, where it would otherwise go instant. */
+  full(): Action { return withTiming(this, Timing.Full); }
+  /** The press at a timing, then a DASH or JUMP: a rotation writes `X.instantDash()` for `X.instant(), DASH`. */
+  dash(): Action { return new ThenMove(this, DASH); }
+  jump(): Action { return new ThenMove(this, JUMP); }
+  instaDash(): Action { return new ThenMove(this.insta(), DASH); }
+  instantJump(): Action { return new ThenMove(this.insta(), JUMP); }
+  hitDash(): Action { return new ThenMove(this.firstHit(), DASH); }
+  hitJump(): Action { return new ThenMove(this.firstHit(), JUMP); }
+  timedDash(frame: number): Action { return new ThenMove(this.timed(frame), DASH); }
+  timedJump(frame: number): Action { return new ThenMove(this.timed(frame), JUMP); }
 
-  /** This cast cut at its cancel frame — its hit lands, and the clock charges `cancelCost()`.
-   *  The same Action runs, so every `===` a kit makes against it still holds. */
-  cancel(): Action { return new CancelledStep(this, Transition.Cancel); }
   /** This press every other time its member reaches one, skipped in between (`EveryOther`). */
   everyOther(): Action {
-    if (leavesField(this)) throw new Error(`${this.name}: a swap form can't be skipped — the visit would no longer leave on it`);
+    if (leavesField(this)) throw new Error(`${this.name}: a SWAP can't be skipped — the visit would no longer leave on it`);
     return new EveryOther(this);
   }
-  /** The same, a press that isn't held mashed in: out the moment it can be cast (`holdAt()`). */
-  mashCancel(): Action { return new CancelledStep(this, Transition.MashCancel); }
-  /** The same, held into the next press, a held one: let go the moment it can be cast (`holdAt()`). */
-  holdCancel(): Action { return new CancelledStep(this, Transition.HoldCancel); }
 
   /** This Intro, cut or not, opening the chain played on the resonator's first arrival instead of
    *  every visit's (`IntroEntry`). */
@@ -900,55 +898,29 @@ export class Action extends Gear {
   /** ...opening the chain played while they stand last. */
   inLastSlot(): Action { return markIntro(this, "last"); }
   /** ...opening the double-Intro pre-visit: a second Intro needed before the real one. */
-  doubleIntro(): Action { return markIntro(this, "double"); }
+  previsit(): Action { return markIntro(this, "double"); }
   /** ...opening the double-Intro pre-visit played on the resonator's first arrival instead. */
-  firstDoubleIntro(): Action { return markIntro(this, "firstDouble"); }
+  firstPrevisit(): Action { return markIntro(this, "firstDouble"); }
 
-  /** This cast cancelled the moment it is pressed — its own effects (the hooks, the cast tags) with
-   *  none of its hit: no motion value, element, types, scaling, or energy/concerto/off-tune/forte. */
-  instaCancel(): Action { return this.instaForm(Transition.InstaCancel); }
 
-  /** The insta forms, pointed back at the cast they cancel so `runningAction()` still reads the two
-   *  as one: the cast's own effects and the bullets committed inside `INPUT_PRECISION`. */
-  instaForm(kind: Transition): Action {
-    // a marker has no hit of its own to strip yet: the step carries the cut to whatever it resolves to
-    if (this.resolveFn) return new CancelledStep(this, kind);
-    return this.hitless(kind);
-  }
-  private hitlessForms?: Map<string, Action>;
-  /** The copy an insta cut plays, one per kind and input precision. */
-  private hitless(kind: Transition): Action {
-    const key = `${kind}|${INPUT_PRECISION}`;
-    const seen = this.hitlessForms?.get(key);
-    if (seen) return seen;
-    // only the bullets committed by the time the next press comes out land
-    const kept = this.bullets.filter((h) => h.commitFrame <= INPUT_PRECISION);
-    // every hit lost, the cast's own banking stands
-    const out = kept.length === this.bullets.length ? this.variant(this.name, { transition: kind }) : this.variant(this.name, { transition: kind, bullets: kept });
-    out.cancelOf = this;
-    // an insta cut that lost every hit is its cast alone
-    if (!kept.length && this.bullets.length) out.half = "cast";
-    (this.hitlessForms ??= new Map()).set(key, out);
-    return out;
-  }
 
   /** Does this press queue its hits and its end: any press that takes time, and always an Outro's or
    *  an insta swap's (its hits land after the swap). One taking no time plays whole. */
-  splitsHit(cut: Transition | null): boolean {
+  splitsHit(): boolean {
     if (this.half !== null) return false;
-    if (!this.bullets.length) return !this.castsInstantly && this.cost(cut).total > 0;
-    if (this.cast === Cast.Outro || this.transition === Transition.InstaSwap || this.bullets.length > 1) return true;
-    return this.hitDelay(0) > 0 || (!this.castsInstantly && this.cost(cut).total > 0);
+    if (!this.bullets.length) return !this.castsInstantly && this.cost().total > 0;
+    if (this.cast === Cast.Outro || this.bullets.length > 1) return true;
+    return this.hitDelay(0) > 0 || (!this.castsInstantly && this.cost().total > 0);
   }
-  /** Do the queued hits land with their owner off the field — an Outro's. A swap form's land
+  /** Do the queued hits land with their owner off the field — an Outro's. A swapped-out press's land
    *  wherever the field stands by then (its SWAP may come first), a summon's the same. */
-  hitsAway(_cut: Transition | null): boolean {
+  hitsAway(): boolean {
     return this.cast === Cast.Outro;
   }
-  /** Does the cast take none of the clock — an Outro, an OFF_FIELD hit (its frames are only the time its
-   *  hits take). */
+  /** Does the cast take none of the clock — a background press (an Outro, a swap, a coordinated hit) or one that
+   *  plays itself (`Input.Auto`): its frames are only the time its hits take. */
   get castsInstantly(): boolean {
-    return this.cast === Cast.Outro || this.offField;
+    return this.timing === Timing.Background || this.input === Input.Auto;
   }
   /** Real frames from the cast to bullet `k`'s hit — its own frame, time stop or not. A committed
    *  bullet lands whatever cuts the animation after the cast. */
@@ -977,6 +949,7 @@ export class Action extends Gear {
       this.castCopy = this.variant(this.name, { bullets: [], ...instant });
       this.castCopy.formOf = this;
       this.castCopy.half = "cast";
+      this.castCopy.timing = this.timing;
     }
     return this.castCopy;
   }
@@ -991,12 +964,11 @@ export class Action extends Gear {
         animFrames: 0, animPriority: undefined, noSwapFrames: 0, transformFrames: 0, timestop: undefined, motionStop: undefined, cooldown: undefined,
         castEnergy: 0, castConcerto: 0, castOfftune: 0, castForte1: 0, castForte2: 0, castForte3: 0, castForte4: 0, castForte5: 0,
         resetForte1: false, resetForte2: false, resetForte3: false, resetForte4: false, resetForte5: false,
-        // the swap was the cast's; the hit is no transition of its own
-        transition: Transition.Temporary,
       });
       copy.formOf = this;
       copy.half = "hit";
       copy.hitIndex = k;
+      copy.timing = this.timing;
       copies[k] = copy;
     }
     return copies[k]!;
@@ -1010,22 +982,14 @@ export class Action extends Gear {
         animFrames: 0, animPriority: undefined, noSwapFrames: 0, transformFrames: 0, timestop: undefined, motionStop: undefined, cooldown: undefined,
         castEnergy: 0, castConcerto: 0, castOfftune: 0, castForte1: 0, castForte2: 0, castForte3: 0, castForte4: 0, castForte5: 0,
         resetForte1: false, resetForte2: false, resetForte3: false, resetForte4: false, resetForte5: false,
-        transition: Transition.Temporary,
       });
       this.endCopy.formOf = this;
       this.endCopy.half = "end";
+      this.endCopy.timing = this.timing;
     }
     return this.endCopy;
   }
 
-  /** This press as a step's `kind` plays it: an insta cut is its insta form, which carries the
-   *  cut itself; any other cut is this press, cut. */
-  cutAs(kind: Transition | null): [Action, Transition | null] {
-    // an action has one cut: a swap, an outro or a field hit can't be cut as well
-    if (kind && this.transition !== Transition.Temporary) throw new Error(`${this.name}: already ${this.transition}, can't also be ${kind}`);
-    if (kind && KIND_OF[kind] === "instant" && kind !== Transition.InstaSwap) return [this.hitless(kind), null];
-    return [this, kind];
-  }
 
 
   /** The follow-up hit of a multi-hit coordinated attack — the same hit under the same name,
@@ -1034,79 +998,7 @@ export class Action extends Gear {
     return this.variant(this.name, { updateBuffs: undefined });
   }
 
-  /** The press cut `INPUT_PRECISION` after its first bullet hits, the bullets committed by then landing: HIT CANCEL. */
-  hitCancel(): Action {
-    if (this.resolveFn) return this.swapResolver((a) => a.hitCancel());
-    return this.cutOnHit(Transition.HitCancel);
-  }
-  /** The press cut at animation frame `frames` exactly, no delay after it — the bullets committed by
-   *  then landing: CANCEL @ Nf. The next press must still out-prioritise it there. */
-  cancelAt(frames: number): Action {
-    if (this.resolveFn) return this.swapResolver((a) => a.cancelAt(frames));
-    if (!Number.isInteger(frames) || frames < 0) throw new Error(`${this.name}: a timed cancel needs a whole frame, not ${frames}`);
-    const kept = this.bullets.filter((h) => h.commitFrame <= frames);
-    const out = this.variant(this.name, { transition: Transition.TimedCancel, bullets: kept });
-    out.timedAt = frames;
-    out.cancelOf = this;
-    return out;
-  }
-  /** The same cast swapped out of at its last commit, `INPUT_PRECISION` later: SWAP CANCEL. It plays on
-   *  behind the swap, and the SWAP after it (or a 0-MV Outro) takes it off the field. */
-  swapCancel(): Action { return this.swapForm(Transition.SwapCancel, (a) => a.swapCancel()); }
-  /** This press cut on its first bullet's hit: the bullets committed by the time the next press
-   *  comes out, `INPUT_PRECISION` on, still land. */
-  private cutOnHit(kind: Transition): Action {
-    if (!this.bullets.length) throw new Error(`${this.name}: a ${kind} needs a bullet to hit`);
-    const first = Math.min(...this.bullets.map((h) => h.hitFrame));
-    if (first === 0) throw new Error(`${this.name}: its ${kind} aims at frame 0, its first hit — write ${instaOf(kind)} instead`);
-    const out = this.variant(this.name, { transition: kind, bullets: this.bullets.filter((h) => h.commitFrame <= first + INPUT_PRECISION) });
-    out.onHitAt = first;
-    out.cancelOf = this;
-    return out;
-  }
 
-  /** The same cast swapped out as its no-swap frames end (no sooner than `INPUT_PRECISION`): MASH SWAP. */
-  mashSwap(): Action { return this.swapForm(Transition.MashSwap, (a) => a.mashSwap()); }
-  /** The same cast swapped out of `INPUT_PRECISION` after it is pressed: INSTANT SWAP. Its hits still land
-   *  once the press would have reached them (`splitsHit()`). */
-  instaSwap(): Action { return this.swapForm(Transition.InstaSwap, (a) => a.instaSwap()); }
-  /** The same cast swapped out of `INPUT_PRECISION` after its first bullet hits: HIT SWAP. */
-  hitSwap(): Action {
-    const out = this.swapForm(Transition.HitSwap, (a) => a.hitSwap());
-    if (this.resolveFn) return out;
-    if (!this.bullets.length) throw new Error(`${this.name}: a ${Transition.HitSwap} needs a bullet to hit`);
-    const first = Math.min(...this.bullets.map((h) => h.hitFrame));
-    if (first === 0) throw new Error(`${this.name}: its ${Transition.HitSwap} aims at frame 0, its first hit — write .instaSwap() instead`);
-    out.onHitAt = first;
-    return out;
-  }
-  /** A swap form, `kind`, of this press — every field its own, so it plays on behind the swap. */
-  private swapForm(kind: Transition, again: (a: Action) => Action): Action {
-    if (this.resolveFn) return this.swapResolver(again, kind);
-    const out = this.variant(this.name, { transition: kind });
-    out.formOf = this;
-    return out;
-  }
-  /** A marker's swap form: a marker resolving to the swap form of whatever it resolves to, each
-   *  made once. */
-  private swapResolver(swap: (a: Action) => Action, cut?: Transition): Action {
-    const resolve = this.resolveFn!, made = new Map<Action, Action>();
-    const marker = new Action(this.name, {
-      // a swap form's transition, so the compiler reads it as leaving the field (`leavesField()`)
-      transition: cut,
-      mainslot: this.def.mainslot,
-      resolve: () => {
-        const a = resolve();
-        // nothing, or a skip (an echo whose mainslot isn't worn), has no form to take
-        if (!a || a === SKIP) return a;
-        let out = made.get(a);
-        if (!out) made.set(a, (out = swap(a)));
-        return out;
-      },
-    });
-    if (cut) marker.formOf = this;
-    return marker;
-  }
 }
 
 /** A run of casts a rotation presses as one beat: `new ActionGroup("Ba123", [BA1, BA2, BA3])`
@@ -1130,24 +1022,13 @@ export class ActionGroup extends Action {
     this.actions = actions;
     this.trailing = trailing;
   }
-  // a group is cut where its last press is
-  override cancel(): Action { return this.withLast((a) => a.cancel()); }
-  override mashCancel(): Action { return this.withLast((a) => a.mashCancel()); }
-  override holdCancel(): Action { return this.withLast((a) => a.holdCancel()); }
-  override hitSwap(): Action { return this.withLast((a) => a.hitSwap()); }
   override lastCommit(): Action { return this.withLast((a) => a.lastCommit()); }
-  override instant(): Action { return this.withLast((a) => a.instant()); }
+  override insta(): Action { return this.withLast((a) => a.insta()); }
   override firstHit(): Action { return this.withLast((a) => a.firstHit()); }
   override timed(frame: number): Action { return this.withLast((a) => a.timed(frame)); }
-  override instaCancel(): Action { return this.withLast((a) => a.instaCancel()); }
-  override swapCancel(): Action { return this.withLast((a) => a.swapCancel()); }
-  override mashSwap(): Action { return this.withLast((a) => a.mashSwap()); }
-  override hitCancel(): Action { return this.withLast((a) => a.hitCancel()); }
-  override cancelAt(frames: number): Action { return this.withLast((a) => a.cancelAt(frames)); }
-  override instaSwap(): Action { return this.withLast((a) => a.instaSwap()); }
   // a group is skipped where its first press is, the rest going with it (`run()`)
   override everyOther(): Action {
-    if (leavesField(this)) throw new Error(`${this.name}: a swap form can't be skipped — the visit would no longer leave on it`);
+    if (leavesField(this)) throw new Error(`${this.name}: a SWAP can't be skipped — the visit would no longer leave on it`);
     return new ActionGroup(this.name, [this.actions[0]!.everyOther(), ...this.actions.slice(1)], this.trailing);
   }
   private withLast(cut: (a: Action) => Action): ActionGroup {
@@ -1172,7 +1053,7 @@ export const NO_AIR_DASH: Buff = new Buff({
 });
 /** Is `a` (or what it is a part or cut of) a transform echo's press (`transformFrames`)? */
 const transforms = (a: Action): boolean => {
-  while (a.formOf ?? a.cancelOf) a = (a.formOf ?? a.cancelOf)!;
+  while (a.formOf) a = a.formOf;
   return a.transformFrames > 0;
 };
 /** Where the dodge was pressed: its owner's stand as the cast finds it, before its `endPosition`. */
@@ -1191,19 +1072,19 @@ export const AIR_DODGE_LACKS: readonly Gear[] = [NO_DASH, NO_AIR_DASH];
 /** The plain dash and jump — what a resonator makes on Dodge (or Jump) where none of its own presses there is
  *  valid (`Resonator.defaultActions`, `inputPriority` -1). The grounded dash and the mid-air one split by `position`. */
 export const DEFAULT_DASH = new Action("Dash - Grounded", { input: Input.Dash, inputPriority: -1, animFrames: 20, cast: Cast.Dash, animPriority: { 0: 9 }, castPriority: 6,
-  endPosition: Position.Grounded, position: Position.Grounded, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS,
+  castPosition: Position.Grounded, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS,
 });
 
 /** The plain dash made in mid-air: the grounded one's frames, cast at 7. */
 export const DEFAULT_AIR_DASH = DEFAULT_DASH.variant("Dash - Mid-air", { castPriority: 7,
-  endPosition: Position.Midair, position: Position.Midair, lacks: AIR_DODGE_LACKS,
+  castPosition: Position.Midair, lacks: AIR_DODGE_LACKS,
 });
 
 /** A dash that dodged an attack, the one press every dodge counter follows: a rotation writes it where a
  *  counter comes next, on its own input (`Input.SuccessfulDodge`), always valid — no attack is modelled to read.
  *  Pressed either way up, so only `NO_DASH` locks it out; it still grants by where it was pressed. */
 // TODO possibly has time dilation making it slower?
-export const SUCCESSFUL_DODGE = DEFAULT_DASH.variant("Dodge - Successful", { input: Input.SuccessfulDodge, castPriority: 8, position: undefined, lacks: GROUND_DODGE_LACKS });
+export const SUCCESSFUL_DODGE = DEFAULT_DASH.variant("Dodge - Successful", { input: Input.SuccessfulDodge, castPriority: 8, castPosition: undefined, lacks: GROUND_DODGE_LACKS });
 
 
 // jump from ground, backflip, or glider (need to verify backflip and glider prio)
@@ -1299,7 +1180,7 @@ export const NO_VALID_JUMP = new Action("No Valid Jump", { input: Input.Jump, ma
 const lastPress = (): Action => {
   const last = ctx.state?.lastOwn;
   let a: Action | null = last && last.member === currentMember().name ? last.action : null;
-  while (a && (a.cancelOf ?? a.formOf)) a = a.cancelOf ?? a.formOf;
+  while (a && a.formOf) a = a.formOf;
   return a ?? (inputActions(currentMember(), Input.Intro).length ? resolvedIntro() : ANY_INTRO);
 };
 /** A dodge or jump written on its own: the member's press on that input valid after the press it follows
@@ -1307,62 +1188,94 @@ const lastPress = (): Action => {
 export const DASH = new Action("Dash Marker", { resolve: () => dashFor(false, lastPress()) });
 export const JUMP = new Action("Jump Marker", { resolve: () => dashFor(true, lastPress()) });
 
+/** `X.instantDash()` and the like: two rotation entries, the press then its DASH/JUMP, split apart where the rotation compiles. */
+export class ThenMove extends Action {
+  constructor(readonly first: Action, readonly then: Action) {
+    super(`${first.name}, ${then.name}`);
+    // an everyOther() count moves on as it is reached, so no move after it can read whether it played
+    let a = first;
+    while (a instanceof TimedStep) a = a.of;
+    if (a instanceof EveryOther) throw new Error(`${first.name}: an everyOther() press takes no .dash()/.jump() — write the move bare after it`);
+  }
+  private refuse(): never { throw new Error(`${this.first.name}: already followed by its ${this.then === DASH ? "dash" : "jump"} — write any timing or everyOther() on the press itself`); }
+  override everyOther(): Action { return this.refuse(); }
+  override lastCommit(): Action { return this.refuse(); }
+  override insta(): Action { return this.refuse(); }
+  override firstHit(): Action { return this.refuse(); }
+  override timed(): Action { return this.refuse(); }
+  override dash(): Action { return this.refuse(); }
+  override jump(): Action { return this.refuse(); }
+}
+
+/** The move a `ThenMove` puts after its press: `SKIP` wherever that press is skipped (an echo not worn, a group opening
+ *  on one), else the DASH or JUMP it stands for. */
+export class MoveAfter extends Action {
+  constructor(readonly press: Action, readonly move: Action) {
+    super(move.name, { resolve: () => (skippedNow(press) ? SKIP : move.resolveFn!()) });
+  }
+}
+/** Whether `a`, written in a rotation, resolves to `SKIP` here: the press under a timing, a group's first press. */
+function skippedNow(a: Action): boolean {
+  while (a instanceof TimedStep) a = a.of;
+  if (a instanceof ActionGroup) return skippedNow(a.actions[0]!);
+  return !!a.resolveFn && a.resolveFn() === SKIP;
+}
+/** The DASH or JUMP a step stands for: a `MoveAfter`'s move, else the step itself. */
+export const moveOf = (a: Action): Action => (a instanceof MoveAfter ? a.move : a);
+
+/** A free dash a watch found (`AUTO_DASH`), or a DASH a rotation wrote (`written`): `press` cut `dashAt` frames in for
+ *  `dash`, `next` out `outAt` frames after the dash, no later than without it. `at`: the press's real cast frame. */
+export interface DashFinding { member: string; press: string; next: string; at: number; dashAt: number; outAt: number; dash: string; written: boolean; inserted: boolean }
+/** Free dashes: `on` watches for a dash that fits between a watched press and the next without the next coming out
+ *  later, `insert` plays the ones found, `strip` leaves out every DASH written in a rotation built after it is set (or,
+ *  as a test on the entry before it and every one after, those it passes). */
+export const AUTO_DASH: { on: boolean; insert: boolean; strip: boolean | ((before: Action, after: readonly Action[]) => boolean); found: DashFinding[] } =
+  { on: false, insert: false, strip: false, found: [] };
+
 
 /** A bullet's gain on bar `k` — energy, concerto, forte 1-5. */
 const barGain = (b: Bullet, k: number): number =>
   (k === 0 ? b.energy : k === 1 ? b.concerto : k === 2 ? b.forte1 : k === 3 ? b.forte2 : k === 4 ? b.forte3 : k === 5 ? b.forte4 : b.forte5);
 
-/** A rotation step that plays `of` itself cut short by `kind` — `run()` unwraps it, so the press
- *  is the very Action the kit declared and only its frames and its row's tag differ. */
-export class CancelledStep extends Action {
-  constructor(readonly of: Action, readonly kind: Transition) {
-    super(of.name);
-  }
-  override everyOther(): Action { return new CancelledStep(this.of.everyOther(), this.kind); }
-  /** The same step around `of` instead — an Intro entry standing in for the Intro written. */
-  rewrap(of: Action): Action { return new CancelledStep(of, this.kind); }
-}
-
-/** When a step means to hand over to the next press (`Timing`), and at which frame for `Timed`. */
-export interface StepTiming { kind: Timing; frame: number }
 
 /** A rotation step playing `of` with an intended timing (`instant()`, `firstHit()`, `timed()`): the engine solves
  *  its cut. No old cancel of its own (`Temporary`). */
-export class TimedStep extends CancelledStep {
-  constructor(of: Action, readonly timing: StepTiming) {
-    if (of instanceof CancelledStep) throw new Error(`${of.name}: a timing goes on the press itself, not on a cut of it`);
-    super(of, Transition.Temporary);
+export class TimedStep extends Action {
+  constructor(readonly of: Action, timing: Timing, frame = 0) {
+    if (of instanceof TimedStep) throw new Error(`${of.name}: a timing goes on the press itself, not on a timed step of it`);
+    super(of.name);
+    this.timing = timing;
+    this.timedFrame = frame;
   }
-  override everyOther(): Action { return new TimedStep(this.of.everyOther(), this.timing); }
-  override rewrap(of: Action): Action { return new TimedStep(of, this.timing); }
+  override everyOther(): Action { return new TimedStep(this.of.everyOther(), this.timing, this.timedFrame); }
+  /** The same step around `of` instead — an Intro entry standing in for the Intro written. */
+  rewrap(of: Action): Action { return new TimedStep(of, this.timing, this.timedFrame); }
 }
-/** The frame timing `t` aims `a` at: 0, its first hit, its last commit, or the frame written. */
-const timingTarget = (a: Action, t: StepTiming): number =>
-  t.kind === Timing.Instant ? 0 : t.kind === Timing.Timed ? t.frame
-    : t.kind === Timing.FirstHit && a.bullets.length ? Math.min(...a.bullets.map((h) => h.hitFrame)) : a.cutFrame;
-/** The timing a press with none written is planned at. */
-const PLAN_LAST_COMMIT: StepTiming = { kind: Timing.LastCommit, frame: 0 };
-/** The old cut a timing is planned as ahead of play (`chainGates()`); timed plays its animation out. */
-const PLANNED_CUT: Partial<Record<Timing, Transition>> = {
-  [Timing.LastCommit]: Transition.Cancel, [Timing.Instant]: Transition.InstaCancel, [Timing.FirstHit]: Transition.HitCancel,
-};
+/** The frame timing `t` (`frame` for timed) aims `a` at: 0, its first hit, its last commit, or the frame written. */
+const timingTarget = (a: Action, t: Timing, frame: number): number =>
+  t === Timing.Instant ? 0 : t === Timing.Timed ? frame
+    : t === Timing.FirstHit && a.bullets.length ? Math.min(...a.bullets.map((h) => h.hitFrame)) : a.cutFrame;
 
 /** The compile-time rules on `a` meaning to hand over at `t`, null where it may: an instant timing past a last
  *  commit inside `INPUT_PRECISION`, a first-hit one no later than instant. */
-export function timingProblem(a: Action, t: StepTiming): string | null {
+export function timingProblem(a: Action, t: Timing, frame = 0): string | null {
   const lc = a.cutFrame;
   const first = a.bullets.length ? Math.min(...a.bullets.map((h) => h.hitFrame)) : null;
-  if (t.kind === Timing.Instant && lc <= INPUT_PRECISION) return `its last commit is at frame ${lc}, inside INPUT_PRECISION — leave it at last commit`;
-  if (t.kind === Timing.Instant && first !== null && first <= INPUT_PRECISION) return `its first hit is at frame ${first}, inside INPUT_PRECISION — write .firstHit() instead`;
-  if (t.kind === Timing.FirstHit && first === null) return "it has no bullet to hit";
-  if (t.kind === Timing.Timed && (!Number.isInteger(t.frame) || t.frame < 0)) return `a timed cut needs a whole frame, not ${t.frame}`;
+  // instant comes out INPUT_PRECISION on, a last commit or first hit inside it that much later; at frame 0 the same, so either stands
+  if (t === Timing.Instant && lc > 0 && lc <= INPUT_PRECISION) return `its last commit is at frame ${lc}, inside INPUT_PRECISION — leave it at last commit`;
+  if (t === Timing.Instant && first !== null && first > 0 && first <= INPUT_PRECISION) return `its first hit is at frame ${first}, inside INPUT_PRECISION — write .firstHit() instead`;
+  if (t === Timing.FirstHit && first === null) return "it has no bullet to hit";
+  if (t === Timing.Timed && (!Number.isInteger(frame) || frame < 0)) return `a timed cut needs a whole frame, not ${frame}`;
   return null;
 }
 /** `a` at timing `t` as a rotation step, refused at compile time where `timingProblem()` says (a marker is read when reached). */
-function withTiming(a: Action, t: StepTiming): Action {
-  const why = a.resolveFn ? null : timingProblem(a, t);
-  if (why) throw new Error(`${a.name}: ${t.kind} timing — ${why}`);
-  return new TimedStep(a, t);
+function withTiming(a: Action, t: Timing, frame = 0): Action {
+  if (a.timing === Timing.Full || a.timing === Timing.Summon || a.timing === Timing.Background) {
+    throw new Error(`${a.name}: its timing is set (${a.timing}) — none can be written on it`);
+  }
+  const why = a.resolveFn ? null : timingProblem(a, t, frame);
+  if (why) throw new Error(`${a.name}: ${t} timing — ${why}`);
+  return new TimedStep(a, t, frame);
 }
 
 /** What a marker resolves to where its press is skipped (`everyOther()`): `run()` drops it, and the
@@ -1374,7 +1287,7 @@ export const SKIP = new Action("Skip");
  *  rather than per row, so a START section's copy takes the first play and the loops alternate on
  *  from there. `run()` moves it on as one is reached, never as one is peeked at. For a cast a
  *  rotation lists every visit that the kit can only pay for on half of them. A cut on it is the
- *  gated press's own, gated (`X.everyOther().cancel()` is `X.cancel().everyOther()`). */
+ *  gated press's own, gated (`X.everyOther().instant()` is `X.instant().everyOther()`). */
 export class EveryOther extends Action {
   constructor(readonly gated: Action) {
     super(gated.name, {
@@ -1382,20 +1295,10 @@ export class EveryOther extends Action {
     });
   }
   override everyOther(): Action { throw new Error(`${this.name}: already every other`); }
-  override cancel(): Action { return this.gated.cancel().everyOther(); }
-  override mashCancel(): Action { return this.gated.mashCancel().everyOther(); }
-  override holdCancel(): Action { return this.gated.holdCancel().everyOther(); }
-  override hitSwap(): Action { return this.gated.hitSwap().everyOther(); }
   override lastCommit(): Action { return this.gated.lastCommit().everyOther(); }
-  override instant(): Action { return this.gated.instant().everyOther(); }
+  override insta(): Action { return this.gated.insta().everyOther(); }
   override firstHit(): Action { return this.gated.firstHit().everyOther(); }
   override timed(frame: number): Action { return this.gated.timed(frame).everyOther(); }
-  override instaCancel(): Action { return this.gated.instaCancel().everyOther(); }
-  override hitCancel(): Action { return this.gated.hitCancel().everyOther(); }
-  override cancelAt(frames: number): Action { return this.gated.cancelAt(frames).everyOther(); }
-  override swapCancel(): Action { return this.gated.swapCancel().everyOther(); }
-  override mashSwap(): Action { return this.gated.mashSwap().everyOther(); }
-  override instaSwap(): Action { return this.gated.instaSwap().everyOther(); }
 }
 
 /**
@@ -1433,10 +1336,10 @@ export class ActionField {
  *
  *  The three ignore each other: a marker opens a section alongside whatever is already open rather
  *  than closing it, so markers written back to back share one body — `START_FIRST, START_LAST,
- *  Skill.swap()` is one section that reads the same from either position — and one written
+ *  Skill, SWAP` is one section that reads the same from either position — and one written
  *  part-way through takes only the casts after it.
  *
- *  A section closes on a cast's `.swap()`, and sits on its own ahead of the chains — never inside
+ *  A section closes on a written SWAP, and sits on its own ahead of the chains — never inside
  *  one. */
 export const START_FIRST = new Action("Start of Combat (First)");
 export const START_LAST = new Action("Start of Combat (Last)");
@@ -1468,15 +1371,14 @@ function resolvedIntro(): Action {
 }
 
 /** Which chain an Intro opens: every visit's, the first arrival's (`firstIntro()`), a team
- *  position's (`inFirstSlot()` / `inLastSlot()`), the double-Intro pre-visit (`doubleIntro()`), or
- *  that pre-visit's first-arrival form (`firstDoubleIntro()`). */
+ *  position's (`inFirstSlot()` / `inLastSlot()`), the double-Intro pre-visit (`previsit()`), or
+ *  that pre-visit's first-arrival form (`firstPrevisit()`). */
 export type IntroKind = "main" | "opener" | "first" | "last" | "double" | "firstDouble";
-const INTRO_HELPER: Record<IntroKind, string> = { main: "", opener: ".firstIntro()", first: ".inFirstSlot()", last: ".inLastSlot()", double: ".doubleIntro()", firstDouble: ".firstDoubleIntro()" };
+const INTRO_HELPER: Record<IntroKind, string> = { main: "", opener: ".firstIntro()", first: ".inFirstSlot()", last: ".inLastSlot()", double: ".previsit()", firstDouble: ".firstPrevisit()" };
 
 /** A chain's opening Intro as a rotation writes it: the kit's own Intros it may open on — one, or
  *  several written back to back (`Intro, EIntro`) — resolved when reached to whichever the
- *  resonator's `intro` picks, which has to be one of them. Transition like any press (`Intro.mashCancel()`,
- *  `Intro.cancel(), EIntro.cancel()`). */
+ *  resonator's `intro` picks, which has to be one of them. Timed like any press (`Intro.instant(), EIntro.instant()`). */
 export class IntroEntry extends Action {
   constructor(readonly kind: IntroKind, readonly intros: readonly Action[]) {
     super(intros.map((a) => a.name).join(" / "), {
@@ -1490,27 +1392,20 @@ export class IntroEntry extends Action {
       },
     });
   }
-  // a cut on its first hit is its resolved Intro's own, which no marker can make
-  override hitCancel(): Action { throw new Error(`${this.name}: an Intro opening a chain can't be cut on hit`); }
-  override hitSwap(): Action { throw new Error(`${this.name}: an Intro opening a chain can't be cut on hit`); }
 }
 
-/** A written Intro as its parts: the Intros it opens on, the chain it opens, and how it is cut —
- *  `apply` puts that same cut on an entry. Null for anything that isn't an Intro. */
-interface IntroForm { kind: IntroKind; intros: readonly Action[]; cut: string; apply: (entry: Action) => Action }
-const FORM_OF: Partial<Record<Transition, (a: Action) => Action>> = {
-  [Transition.InstaCancel]: (a) => a.instaCancel(), [Transition.SwapCancel]: (a) => a.swapCancel(),
-  [Transition.InstaSwap]: (a) => a.instaSwap(), [Transition.MashSwap]: (a) => a.mashSwap(),
-};
+/** A written Intro as its parts: the Intros it opens on, the chain it opens, and how it is written —
+ *  `apply` puts that same timing (or dash/jump group) on an entry. Null for anything that isn't an Intro. */
+interface IntroForm { kind: IntroKind; intros: readonly Action[]; apply: (entry: Action) => Action }
 function introForm(a: Action): IntroForm | null {
   const core = (x: Action | null): { kind: IntroKind; intros: readonly Action[] } | null =>
     !x ? null : x instanceof IntroEntry ? { kind: x.kind, intros: x.intros }
-      : x.cast === Cast.Intro && !x.resolveFn && x.transition === Transition.Temporary ? { kind: "main", intros: [x] } : null;
-  const form = (x: Action | null, cut: string, apply: (e: Action) => Action): IntroForm | null => {
+      : x.cast === Cast.Intro && !x.resolveFn ? { kind: "main", intros: [x] } : null;
+  const form = (x: Action | null, apply: (e: Action) => Action): IntroForm | null => {
     const c = core(x);
-    return c && { ...c, cut, apply };
+    return c && { ...c, apply };
   };
-  if (a instanceof CancelledStep) return form(a.of, a.kind, (e) => a.rewrap(e));
+  if (a instanceof TimedStep) return form(a.of, (e) => a.rewrap(e));
   // an Intro and the DASH or JUMP written after it in one group
   if (a instanceof ActionGroup) {
     const dash = a.actions[1];
@@ -1518,9 +1413,7 @@ function introForm(a: Action): IntroForm | null {
     const f = introForm(a.actions[0]!);
     return f && { ...f, apply: (e) => new ActionGroup(a.name, [f.apply(e), dash], a.trailing) };
   }
-  const base = a.cancelOf ?? a.formOf;
-  if (base && FORM_OF[a.transition]) return form(base, a.transition, FORM_OF[a.transition]!);
-  return form(a, "", (e) => e);
+  return form(a, (e) => e);
 }
 /** `.firstIntro()` and the rest: the same Intro, cut as it was, opening `kind`'s chain. */
 function markIntro(a: Action, kind: IntroKind): Action {
@@ -1530,7 +1423,7 @@ function markIntro(a: Action, kind: IntroKind): Action {
   return f.apply(new IntroEntry(kind, f.intros));
 }
 /** A kit's own Outro, written bare. */
-const bareOutro = (a: Action): boolean => a.cast === Cast.Outro && !a.resolveFn && !(a instanceof CancelledStep);
+const bareOutro = (a: Action): boolean => a.cast === Cast.Outro && !a.resolveFn && !(a instanceof TimedStep);
 /** A rotation's entries with each run of Intros written back to back (`Intro, EIntro`) made one
  *  entry: the Intros its chain may open on, each cut alike and opening the same kind of chain. */
 function mergeIntros(written: readonly Action[]): Action[] {
@@ -1549,7 +1442,7 @@ function mergeIntros(written: readonly Action[]): Action[] {
     const intros: Action[] = [];
     for (let g: IntroForm | null; k < written.length && (g = introForm(written[k]!)); k++) {
       run.push(written[k]!);
-      if (g.kind !== f.kind || g.cut !== f.cut) throw new Error(`rotation: ${run.map((a) => a.name).join(", ")} — Intros written together are cut alike and open the same chain`);
+      if (g.kind !== f.kind) throw new Error(`rotation: ${run.map((a) => a.name).join(", ")} — Intros written together open the same chain`);
       for (const a of g.intros) {
         if (intros.includes(a)) throw new Error(`rotation: ${a.name} written twice in one run of Intros`);
         intros.push(a);
@@ -1562,7 +1455,7 @@ function mergeIntros(written: readonly Action[]): Action[] {
 /** The Intro entry a written press opens on, cut or grouped — null for any other press. */
 function entryOf(a: Action): IntroEntry | null {
   const first = unstep(a instanceof ActionGroup ? a.actions[0]! : a)[0];
-  const x = first.formOf ?? first.cancelOf ?? first;
+  const x = first.formOf ?? first;
   return first instanceof IntroEntry ? first : x instanceof IntroEntry ? x : null;
 }
 
@@ -1584,10 +1477,10 @@ ctx.castMarker = (a) => castMarkers().get(a) ?? Cast.None;
 
 
 /** The double-Intro pre-visit's entry, as the scheduler reads it. Opened by an Intro's
- *  `.doubleIntro()`: a second Intro this resonator needs *before* their real one — usually a main DPS
+ *  `.previsit()`: a second Intro this resonator needs *before* their real one — usually a main DPS
  *  banking Intro effects twice. It takes the outro that would have opened the previous
  *  resonator's visit: the owner's Intro is cast, the section's casts play, and it leaves on its
- *  last cast's `.swap()` back — the previous resonator's visit is then their SWAPIN chain, whose outro
+ *  written SWAP back — the previous resonator's visit is then their SWAPIN chain, whose outro
  *  hands forward for the main Intro chain. Closed by an Outro of its own instead, the handback
  *  is that real outro, the previous resonator plays their whole normal visit in between, and no
  *  SWAPIN chain is needed. */
@@ -1603,28 +1496,27 @@ const DOUBLE_ENTRY = new Action("Double Intro");
 export const SWAPIN_OPENER = new Action("Swap In (Opener)");
 
 
-/** A chain's exit when it leaves on its last cast's `.swap()` rather than an Outro — never
+/** A chain's exit when it leaves on a written SWAP rather than an Outro — never
  *  written or played, only compared: SWAP plays in its place, and the next slot plays their
  *  SWAPIN chain, which they must declare. */
 const SWAP_EXIT = new Action("Swap Exit");
 
 /** The swap out, as it plays: named for where the resonator swapped in will stand. */
-const SWAP_GROUNDED = new Action("Swap - Grounded");
-const SWAP_MIDAIR = new Action("Swap - Mid-air");
-/** The swap out: after a swap form unless an Outro follows (`runRotations()` puts it in), or written
- *  after a press played out. No frames, no delay, no cast — an OFF_FIELD row, dimmed. Its cast and
+const SWAP_GROUNDED = new Action("Swap - Grounded", { input: Input.SwapOut });
+const SWAP_MIDAIR = new Action("Swap - Mid-air", { input: Input.SwapOut });
+/** The swap out, written after a visit's last press. No frames, no delay, no cast — an OFF_FIELD row, dimmed. Its cast and
  *  an Outro's are the only things that take a resonator off the field. It resolves to where the one
  *  swapped in will stand: inside the start sections on the ground, else where the one leaving stands.
  *  On every resonator's Outro input below a full Concerto, picked where none of its own Outros is valid. */
 export const SWAP = new Action("Swap", {
-  input: Input.Outro, inputPriority: -1, maxConcerto: 9999,
+  input: Input.SwapOut, inputPriority: -1, maxConcerto: 9999,
   resolve: () => {
     const s = ctx.state!;
     return (!s.inStart || s.toOpener) && currentMember().position === Position.Midair ? SWAP_MIDAIR : SWAP_GROUNDED;
   },
 });
-/** The swap out as written or as it plays. */
-export const isSwap = (a: Action): boolean => a === SWAP || a === SWAP_GROUNDED || a === SWAP_MIDAIR;
+// the swap a SWAP gives takes none of the clock
+SWAP_GROUNDED.timing = SWAP_MIDAIR.timing = Timing.Background;
 // the presses every resonator has on these inputs, below its own (`inputPriority` -1)
 DEFAULT_PRESSES.fallbacks = [DEFAULT_DASH, DEFAULT_AIR_DASH, DEFAULT_JUMP, SWAP];
 
@@ -1636,7 +1528,7 @@ DEFAULT_PRESSES.fallbacks = [DEFAULT_DASH, DEFAULT_AIR_DASH, DEFAULT_JUMP, SWAP]
  *  on a first visit, everything between them (see `runRotations()`). */
 export interface Chain {
   entry: Action;
-  /** The Intro an entry casts, as the rotation wrote it (`Intro.cancel()`) — unused by a SWAPIN
+  /** The Intro an entry casts, as the rotation wrote it (`Intro.instant()`) — unused by a SWAPIN
    *  chain. */
   cast?: Action;
   /** The Intros it opens on — the arrival whose `intro` picks one of them plays it. */
@@ -1644,8 +1536,10 @@ export interface Chain {
   /** A SWAPIN chain's first press — the arrival whose `swapIn` picks it plays the chain. */
   swapIn?: Action;
   body: Action[];
-  /** The outro the rotation wrote, or SWAP_EXIT for a chain that leaves on its last cast's `.swap()`. */
+  /** The outro the rotation wrote, or SWAP_EXIT for a chain that leaves on a written SWAP. */
   exit: Action;
+  /** A pre-visit's swap-in entry (`Rotation.preOpeners`): a SWAPIN chain, but a pre-visit all the same. */
+  pre?: boolean;
 }
 
 /** A visit's cooldown-gated presses and how many frames after its handoff each comes up, off what
@@ -1656,8 +1550,8 @@ export interface Chain {
  *  press takes no time. Leaves out the engine's own follow-ups, so a press can come up later than
  *  this says, never earlier. */
 export function chainGates(chain: Chain, owner: TeamMember, hasIntro: boolean, resolve: (marker: Action, bars: readonly number[]) => Action | null, bars: readonly number[], cap: readonly number[], played: ReadonlyMap<object, number> = new Map()): VisitGate[] {
-  // every press as it will play: a marker resolved, a hold cancel reading the press after it
-  const presses: { pressed: Action; a: Action; cut: Transition | null; at?: number; timing?: StepTiming }[] = [];
+  // every press as it will play: a marker resolved
+  const presses: { pressed: Action; a: Action; at?: number; timing?: Timing; frame?: number }[] = [];
   const { members, lastMarker } = chainMembers(chain);
   // the bars each marker resolves on: every press before it banked whole (Sigrika's Skill reads
   // the Full Stop her Schemata banked)
@@ -1667,48 +1561,61 @@ export function chainGates(chain: Chain, owner: TeamMember, hasIntro: boolean, r
     const m = members[n]!;
     // the Intro as written, cut and all — its entry resolves to the arriving member's own
     if (m === chain.cast && !hasIntro) break;
-    const stepped = m instanceof CancelledStep, marked = stepped ? m.of : m;
+    const stepped = m instanceof TimedStep, marked = stepped ? m.of : m;
     const pressed = marked.resolveFn ? resolve(marked, seen) : marked;
     // a marker resolving to no press at all (a summon echo's dash), or a dash none of theirs makes there, takes no time
     if (!pressed || pressed === SKIP || pressed === NO_VALID_DASH || pressed === NO_VALID_JUMP) continue;
     if (pressed.resolveFn) break;
-    // a watched press (a timing written, else last commit) is planned as the old cut its timing stands for
-    const watched = pressed.transition === Transition.Temporary && pressed.animFrames > 0 && !pressed.castsWithNext && pressed.cast !== Cast.Outro && !(stepped && m.kind);
-    const timing = m instanceof TimedStep ? m.timing : watched ? PLAN_LAST_COMMIT : undefined;
-    const kind = timing ? PLANNED_CUT[timing.kind] ?? null : stepped ? m.kind || null : null;
-    const [a, cut] = kind ? pressed.cutAs(kind) : [pressed, null];
+    // a watched press (a timing written, else last commit) is planned at its timing
+    const watched = pressed.animFrames > 0 && pressed.timing !== Timing.Summon && pressed.cast !== Cast.Outro;
+    const timing = m instanceof TimedStep ? m.timing : watched ? Timing.LastCommit : undefined;
+    // an instant one banks only the bullets committed inside `INPUT_PRECISION`
+    const a = timing === Timing.Instant ? committedBy(pressed, INPUT_PRECISION) : pressed;
     // ...or as it last played this fight, where it has
-    presses.push({ pressed, a, cut, ...(timing ? { at: played.get(m), timing } : {}) });
+    presses.push({ pressed, a, ...(timing ? { at: played.get(m), timing, frame: m.timedFrame } : {}) });
     if (a.cooldown) gated = true;
     if (n < lastMarker) bankPress(seen, a, cap, -1);
   }
   if (!gated) return [];
   // the bars run through the visit, each press banking its cast and the bullets it keeps — read
-  // only by a hold cancel, so banked up to the last one and no further
+  // only by a timing into a held press, so banked up to the last one and no further
   let lastHold = -1;
   for (let n = 0; n < presses.length; n++) {
-    const { cut, timing } = presses[n]!;
-    if ((cut && waitsForNext(cut)) || (timing && presses[n + 1]?.pressed.heldInput)) lastHold = n;
+    const { timing } = presses[n]!;
+    if (timing && presses[n + 1]?.pressed.heldInput) lastHold = n;
   }
   const out: VisitGate[] = [];
   const g = [...bars];
   let t = 0;
   for (let n = 0; n < presses.length; n++) {
-    const { pressed, a, cut, at, timing } = presses[n]!;
+    const { pressed, a, at, timing, frame } = presses[n]!;
     if (a.cooldown) out.push({ cd: a.cooldown, offset: t, press: pressed.name });
     const next = presses[n + 1]?.pressed ?? null;
     let hold = at ?? -1;
     // a timing into a held press not played yet: out where that press can follow it, from its target and the hold buffer
     if (hold < 0 && timing && next?.heldInput) {
       const paid = pressed.holdPays(owner, g, cap, next).at;
-      hold = Math.min(pressed.freeForNext(next, Math.max(HOLD_BUFFER, paid, timingTarget(pressed, timing))), pressed.animFrames);
-    } else if (hold < 0 && cut && waitsForNext(cut)) hold = a.holdAt(owner, g, cap, next, null, [], KIND_OF[cut] === "mash");
-    t += (hold >= 0 ? (timing ? pressed : a).holdCost(hold) : a.cost(cut ?? a.transition)).total;
+      hold = Math.min(pressed.freeForNext(next, Math.max(HOLD_BUFFER, paid, timingTarget(pressed, timing, frame ?? 0))), pressed.animFrames);
+    } else if (hold < 0 && timing && next && timing !== Timing.Full) {
+      // a timing not played yet: where the next press can follow it, its target and this press's priority read
+      const target = timingTarget(pressed, timing, frame ?? 0), open = pressed.freeForNext(next, target);
+      hold = Math.min(timing === Timing.Timed ? target : open > target ? open : target + INPUT_PRECISION, pressed.animFrames);
+    }
+    t += (hold >= 0 ? (timing ? pressed : a).holdCost(hold) : a.cost(timing === Timing.Timed ? null : timing ?? null)).total;
     if (n < lastHold) bankPress(g, a, cap, hold);
   }
   return out;
 }
 
+/** `a` with only the bullets committed by frame `frames` (the planner's instant press), made once per frame count. */
+const COMMITTED = new WeakMap<Action, Map<number, Action>>();
+function committedBy(a: Action, frames: number): Action {
+  let byFrames = COMMITTED.get(a);
+  if (!byFrames) COMMITTED.set(a, (byFrames = new Map()));
+  let out = byFrames.get(frames);
+  if (!out) byFrames.set(frames, (out = a.variant(a.name, { bullets: a.bullets.filter((h) => h.commitFrame <= frames) })));
+  return out;
+}
 /** A chain's presses as written, its Intro first and every group opened, and the position of the
  *  last one that is a marker — what `chainGates()` walks, made once per chain. */
 const CHAIN_MEMBERS = new WeakMap<Chain, { members: Action[]; lastMarker: number }>();
@@ -1717,7 +1624,7 @@ function chainMembers(chain: Chain): { members: Action[]; lastMarker: number } {
   if (!known) {
     const members = (chain.cast ? [chain.cast, ...chain.body] : chain.body).flatMap((entry) => (entry as ActionGroup).actions ?? [entry]);
     let lastMarker = -1;
-    members.forEach((m, n) => { if ((m instanceof CancelledStep ? m.of : m).resolveFn) lastMarker = n; });
+    members.forEach((m, n) => { if ((m instanceof TimedStep ? m.of : m).resolveFn) lastMarker = n; });
     CHAIN_MEMBERS.set(chain, (known = { members, lastMarker }));
   }
   return known;
@@ -1765,10 +1672,13 @@ export class Rotation {
   openers: Chain[] = [];
   /** The every-visit Intro chains. */
   mains: Chain[] = [];
-  /** The double-Intro pre-visits: each `exit` SWAP_EXIT for the swap-back form (its last cast's
-   *  `.swap()`, running into the Intro) or its outro for the outro-back form, all alike. */
+  /** The double-Intro pre-visits: each `exit` SWAP_EXIT for the swap-back form (a written
+   *  SWAP, running into the Intro) or its outro for the outro-back form, all alike. */
   doubles: Chain[] = [];
-  /** The pre-visits' first-arrival forms (`.firstDoubleIntro()`), played in place of one on this
+  /** The pre-visits' swap-in entries: a SWAPIN chain run into a `.previsit()` chain, played when the
+   *  pre-visit is reached on a swap rather than an outro. */
+  preOpeners: Chain[] = [];
+  /** The pre-visits' first-arrival forms (`.firstPrevisit()`), played in place of one on this
    *  resonator's first arrival. */
   firstDoubles: Chain[] = [];
   /** The first-arrival chains (`.firstIntro()`), played in place of an every-visit one on this
@@ -1810,7 +1720,7 @@ export class Rotation {
   private compile(written: readonly Action[]): void {
     // which positions' start-of-combat sections are open — more than one where the markers were
     // written back to back, which is how a section that reads the same from two positions is
-    // spelled (`START_FIRST, START_LAST, Skill.swap()`) — and what each has collected
+    // spelled (`START_FIRST, START_LAST, Skill, SWAP`) — and what each has collected
     let inStart: number[] = [];
     const starts: (Action[] | null)[] = [null, null, null];
     const built: Building[] = [];
@@ -1827,12 +1737,13 @@ export class Rotation {
       open.exit = exit;
       open = null;
     };
-    // the chain open, its last cast leaving on a `.swap()` — what closes it without an outro
+    // the chain open, its last entry a group ending on SWAP — what closes it without an outro
     const leftOnSwap = (): boolean => {
       const b = open as Building | null;
       return !!b && !inStart.length && b.body.length > 0 && leavesField(b.body[b.body.length - 1]!);
     };
-    const entries = mergeIntros(written);
+    const entries = mergeIntros(written.flatMap((a) => (a instanceof ThenMove ? [a.first, new MoveAfter(a.first, a.then)] : [a]))
+      .filter((a, i, all) => !AUTO_DASH.strip || moveOf(a) !== DASH || (AUTO_DASH.strip !== true && !AUTO_DASH.strip(all[i - 1]!, all.slice(i + 1)))));
     checkEchoRuns(entries);
     while (entries.length) {
       const action = entries.shift()!;
@@ -1861,26 +1772,29 @@ export class Rotation {
         inStart.push(at);
       } else if (inStart.length) {
         if (isOutro(action) || opensChain(action)) {
-          throw new Error(`rotation: the ${inStart.map((at) => STARTS[at]!.name).join(" / ")} section is never closed by a cast's .swap()`);
+          throw new Error(`rotation: the ${inStart.map((at) => STARTS[at]!.name).join(" / ")} section is never closed by a SWAP`);
         }
         for (const at of inStart) starts[at]!.push(action);
         // the cast that leaves the field is the section's last, the other mainslots' beside it included
         if (leavesField(action) && !besideEcho(action, entries[0])) inStart = [];
       } else if (opensChain(action) && leftOnSwap()) {
-        // a chain whose last cast left on its `.swap()` is closed by it: the entry opens the next
+        // a chain whose last entry left on its SWAP is closed by it: the entry opens the next
         close(SWAP_EXIT);
         entries.unshift(action);
       } else if (action === SWAPIN || action === SWAPIN_OPENER) {
         const kind = action === SWAPIN ? "noIntro" : "noIntroOpener";
-        if (now) throw new Error(`rotation: ${action.name} opens a chain while one is still open`);
-        begin(kind);
+        // a no-Intro chain still open runs into the next of its kind, sharing its tail: a grounded
+        // swap-in's lead-in into the mid-air one (`SWAPIN, BA1.instaJump(), SWAPIN, MA12, ...`)
+        if (now && now.kind !== kind) throw new Error(`rotation: ${action.name} opens a chain while one is still open`);
+        const b = begin(kind);
+        if (now) now.into = b;
       } else if (entry) {
         const kind = entry.kind, pre = kind === "double" || kind === "firstDouble";
         // an Intro inside an open Intro chain is another place it starts: an arrival on it opens
         // there, and one opening earlier passes it by
         if (now && (now.kind === "intro" || now.kind === "preVisit")) {
           if ((now.kind === "preVisit") !== pre) {
-            throw new Error(pre ? `rotation: ${entry.name}${INTRO_HELPER[kind]} opens a pre-visit inside an every-visit chain` : "rotation: a double-Intro pre-visit runs into the Intro without leaving on a cast's .swap()");
+            throw new Error(pre ? `rotation: ${entry.name}${INTRO_HELPER[kind]} opens a pre-visit inside an every-visit chain` : "rotation: a double-Intro pre-visit runs into the Intro without leaving on a SWAP");
           }
           now.body.push(action);
           continue;
@@ -1901,9 +1815,9 @@ export class Rotation {
       }
     }
 
-    if (inStart.length) throw new Error(`rotation: the ${inStart.map((at) => STARTS[at]!.name).join(" / ")} section is never closed by a cast's .swap()`);
+    if (inStart.length) throw new Error(`rotation: the ${inStart.map((at) => STARTS[at]!.name).join(" / ")} section is never closed by a SWAP`);
     if (open && leftOnSwap()) close(SWAP_EXIT);
-    if (open) throw new Error("rotation: a chain is left open with neither an outro nor a .swap() to close it");
+    if (open) throw new Error("rotation: a chain is left open with neither an outro nor a SWAP to close it");
     this.startCombat = starts.map((cast) => (cast && cast.length ? cast : null));
 
     // what an arrival starting at `k` plays: the casts after it, every other Intro entry passed by
@@ -1924,10 +1838,10 @@ export class Rotation {
     // position written stands in wherever no chain is named
     if (!this.mains.length) this.mains = [...(this.slotIntros.find((c) => c.length) ?? [])];
     if (!this.mains.length) throw new Error("rotation: every rotation needs an Intro chain closed by an outro");
-    if (this.firstDoubles.length && !this.doubles.length) throw new Error("rotation: a .firstDoubleIntro() pre-visit stands in for a .doubleIntro() one, and there is none");
+    if (this.firstDoubles.length && !this.doubles.length) throw new Error("rotation: a .firstPrevisit() pre-visit stands in for a .previsit() one, and there is none");
     const pre = [...this.doubles, ...this.firstDoubles];
     if (pre.some((c) => (c.exit === SWAP_EXIT) !== (pre[0]!.exit === SWAP_EXIT))) {
-      throw new Error("rotation: every double-Intro pre-visit leaves the same way — all on a cast's .swap(), or all on an outro");
+      throw new Error("rotation: every double-Intro pre-visit leaves the same way — all on a SWAP, or all on an outro");
     }
     for (const [what, chains] of [["Intro", this.mains], ["first-arrival", this.firstIntros], ["first-slot", this.slotIntros[0]], ["last-slot", this.slotIntros[1]],
       ["double-Intro", this.doubles], ["first double-Intro", this.firstDoubles]] as const) {
@@ -1942,18 +1856,31 @@ export class Rotation {
 
     // a no-Intro chain: its own casts, then whatever the Intro chain it ran into does, minus the
     // Intro nobody could have handed them — leaving as that chain does, or on an outro of its own
+    // a no-Intro chain whole: its own casts, then whatever it ran into — another no-Intro chain's
+    // whole body, or an Intro chain's tail minus the Intro nobody could have handed them
+    const resolved = (b: Building): { body: Action[]; exit: Action | null } => {
+      const into = b.into;
+      if (!into) return { body: b.body, exit: b.exit };
+      if (into.kind === "noIntro" || into.kind === "noIntroOpener") {
+        const r = resolved(into);
+        return { body: [...b.body, ...r.body], exit: b.exit ?? r.exit };
+      }
+      return { body: [...b.body, ...tail(into, 0)], exit: b.exit ?? into.exit };
+    };
+    // the chain a no-Intro chain finally runs into, past any other no-Intro chains on the way
+    const target = (b: Building): Building | null =>
+      !b.into ? null : b.into.kind === "noIntro" || b.into.kind === "noIntroOpener" ? target(b.into) : b.into;
     for (const b of built) {
       if (b.kind !== "noIntro" && b.kind !== "noIntroOpener") continue;
-      const into = b.into;
-      // the swap-back form hands to the previous slot's SWAPIN chain, and a leader has none to hand to
-      if (into?.kind === "preVisit" && (!into.exit || into.exit === SWAP_EXIT)) {
-        throw new Error("rotation: a SWAPIN chain shared with a double-Intro pre-visit needs that pre-visit closed by an outro, not run into the Intro");
-      }
-      const body = into ? [...b.body, ...tail(into, 0)] : b.body;
+      // run into a pre-visit leaving on a swap, it is that pre-visit's swap-in entry rather than a visit
+      // of its own; one run into an outro-form pre-visit stays the plain SWAPIN chain it always was
+      const into = target(b);
+      const pre = into?.kind === "preVisit" && (!into.exit || into.exit === SWAP_EXIT);
+      const { body, exit } = resolved(b);
       if (!body.length) throw new Error("rotation: a SWAPIN chain with no press to open on");
-      const chain: Chain = { entry: SWAPIN, swapIn: pressOf(body[0]!), body, exit: b.exit ?? into!.exit! };
-      const list = b.kind === "noIntro" ? this.openers : this.firstOpeners;
-      if (list.some((c) => c.swapIn === chain.swapIn)) throw new Error(`rotation: two ${b.kind === "noIntro" ? "SWAPIN" : "SWAPIN_OPENER"} chains both open on ${chain.swapIn!.name}`);
+      const chain: Chain = { entry: SWAPIN, swapIn: pressOf(body[0]!), body, exit: exit!, ...(pre ? { pre: true } : {}) };
+      const list = pre ? this.preOpeners : b.kind === "noIntro" ? this.openers : this.firstOpeners;
+      if (list.some((c) => c.swapIn === chain.swapIn)) throw new Error(`rotation: two ${pre ? "pre-visit SWAPIN" : b.kind === "noIntro" ? "SWAPIN" : "SWAPIN_OPENER"} chains both open on ${chain.swapIn!.name}`);
       list.push(chain);
     }
   }
@@ -1962,7 +1889,7 @@ export class Rotation {
 /** The press a written entry makes, whatever its cut — a group's first: what a swap-in opens on. */
 function pressOf(a: Action): Action {
   let x = unstep(a instanceof ActionGroup ? a.actions[0]! : a)[0];
-  while (x.cancelOf ?? x.formOf) x = (x.cancelOf ?? x.formOf)!;
+  while (x.formOf) x = x.formOf;
   return x;
 }
 /** The Intro-cast press a written entry holds — cut or not, or a group's first. */
@@ -1976,17 +1903,15 @@ const isIntro = (a: Action): boolean => introOf(a).cast === Cast.Intro;
 /** Is it an outro — the kit's Outro or its Outro Resolver? What closes a chain. */
 const isOutro = (a: Action): boolean => a.cast === Cast.Outro;
 /** Does it open a chain — an Intro or an entry marker — what a chain left
- *  open on a `.swap()` runs into. */
+ *  open on a SWAP runs into. */
 const opensChain = (a: Action): boolean =>
   isIntro(a) || [SWAPIN, SWAPIN_OPENER].includes(a);
-const unstep = (a: Action): [Action, CancelledStep | null] => (a instanceof CancelledStep ? [a.of, a] : [a, null]);
+const unstep = (a: Action): [Action, TimedStep | null] => (a instanceof TimedStep ? [a.of, a] : [a, null]);
 
 /** Does this entry leave the field — a written SWAP, a cast's `swap()` / `instaSwap()` form, or a
  *  group ending on one? What closes a start-of-combat section. */
 function leavesField(a: Action): boolean {
-  const last = a instanceof ActionGroup ? a.actions[a.actions.length - 1]! : a;
-  if (last === SWAP) return true;
-  return isSwapTransition(last.transition) && (last.formOf ?? last.cancelOf) !== null;
+  return (a instanceof ActionGroup ? a.actions[a.actions.length - 1]! : a) === SWAP;
 }
 /** The mainslot an entry's echo cast plays for, cut or grouped, or null for no echo's. */
 function echoOf(a: Action): Mainslot | null {
@@ -2018,12 +1943,12 @@ function checkEchoRuns(list: readonly Action[]): void {
     // a mainslot's earlier stages: only its last press can leave
     if (next && echoOf(next) === own) continue;
     if (lead && leavesField(lead) !== leavesField(a)) {
-      throw new Error(`rotation: ${lead.name} and ${a.name} stand in for each other, but only one of them swaps out — write both as swap forms, or neither`);
+      throw new Error(`rotation: ${lead.name} and ${a.name} stand in for each other, but only one of them swaps out — write a SWAP after both, or neither`);
     }
     lead ??= a;
   }
 }
-/** A swap form goes last in its chain or section, or right before its Outro — `list` as `who`
+/** A SWAP goes last in its chain or section — `list` as `who`
  *  plays it. The other mainslots' echoes written beside it never play with it. */
 function checkSwapOuts(who: string, list: Action[]): void {
   list.forEach((a, k) => {
@@ -2032,44 +1957,8 @@ function checkSwapOuts(who: string, list: Action[]): void {
     const next = list[n];
     const inner = a instanceof ActionGroup && a.actions.slice(0, -1).some(leavesField);
     if (!inner && !(leavesField(a) && next && !isOutro(next))) return;
-    throw new Error(`${who}: ${a.name} swaps out with ${next?.name ?? "its own group"} still to play — a swap form goes last in its chain, or right before its Outro`);
+    throw new Error(`${who}: ${a.name} swaps out with ${next?.name ?? "its own group"} still to play — a SWAP goes last in its chain`);
   });
-}
-/** A swap form written ahead of a mainslot echo the member wears is that press cut without leaving:
- *  a swap cancel or mash swap its plain/mash cancel, an insta swap its insta cancel. */
-const UNSWAPPED = new Map<Action, Action>();
-function unswap(a: Action): Action {
-  let out = UNSWAPPED.get(a);
-  if (out) return out;
-  if (a instanceof ActionGroup) out = new ActionGroup(a.name, [...a.actions.slice(0, -1), unswap(a.actions[a.actions.length - 1]!)]);
-  else {
-    const base = (a.formOf ?? a.cancelOf)!;
-    out = a.transition === Transition.InstaSwap ? base.instaCancel() : a.transition === Transition.MashSwap ? base.mashCancel() : a.transition === Transition.HitSwap ? base.hitCancel() : base.cancel();
-  }
-  UNSWAPPED.set(a, out);
-  return out;
-}
-function keepOnForEcho(worn: Mainslot | null, list: Action[]): Action[] {
-  if (!worn) return list;
-  let out: Action[] | null = null;
-  for (let k = 0; k < list.length - 1; k++) {
-    const a = list[k]!;
-    if (a === SWAP || echoOf(a) || !leavesField(a)) continue;
-    let n = k + 1, plays = false;
-    for (; n < list.length && echoOf(list[n]!); n++) if (echoOf(list[n]!) === worn) plays = true;
-    if (n === k + 1) continue;
-    out ??= list.slice();
-    // an echo it won't wear is skipped anyway: the swap stands, right before what follows
-    if (plays) out[out.length - list.length + k] = unswap(a);
-    else out.splice(out.length - list.length + k + 1, n - k - 1);
-  }
-  return out ?? list;
-}
-/** The same entry pressed without leaving: what a start section's closing cast plays when there
- *  is nobody to swap to, and its owner stays on field. */
-function staysOnField(a: Action): Action {
-  if (a instanceof ActionGroup) return new ActionGroup(a.name, [...a.actions.slice(0, -1), staysOnField(a.actions[a.actions.length - 1]!)]);
-  return a.formOf ?? a.cancelOf ?? a;
 }
 
 /* ----------------------------------------------------------------------------- the scheduler */
@@ -2103,17 +1992,29 @@ function staysOnField(a: Action): Action {
  *  what teams.ts asks before listing a team: one that can't play is left out of the roster.
  *
  *  - the leader needs a no-Intro chain to open on;
- *  - a chain closed by a `.swap()` rather than an outro hands to the next slot's no-Intro chain;
- *  - a swap-form double Intro bounces to the previous slot's no-Intro chain;
- *  - a leader with a double Intro takes the whole team through pre-visits first, which has no
- *    place for a swap-back form;
- *  - a lone outro-form double Intro right after a leader without one has nobody to hand back
- *    to: the leader has already played, so the field would come straight back for a second
- *    Intro off the owner's own outro. Paired with an outro-form double Intro in the third slot
- *    (Hsin and Suoming, Suoming and Jinhsi) the two pre-visits play in turn and it is fine. */
+ *  - a chain closed by a SWAP rather than an outro hands to the next slot's no-Intro chain;
+ *  - a swap-form double Intro bounces to the previous slot's no-Intro chain — unless the leader has
+ *    one too: then every pre-visit plays in team order and then every main visit, and a swap out of
+ *    either hands forward to the next slot's no-Intro chain;
+ *  A lone outro-form double Intro right after a leader without one is playable: the leader has
+ *  already played, so its outro hands forward to the third slot, whose visit runs between the
+ *  owner's two (Lupa > Brant > Denia > Brant). */
 export function teamPlayable(rotations: Rotation[], names: string[]): string | null {
   const openerChain = (i: number): Chain | null => rotations[i]!.openers[0] ?? rotations[i]!.firstOpeners[0] ?? null;
-  if (!openerChain(0)) return `${names[0]} leads the team but declares no SWAPIN chain`;
+  const leaderPre = rotations[0]!.doubles.length > 0;
+  if (!openerChain(0) && !(leaderPre && rotations[0]!.preOpeners.length)) return `${names[0]} leads the team but declares no SWAPIN chain`;
+  // a leader with a pre-visit: pre-visits in team order, then main visits — every swap hands forward
+  if (leaderPre) {
+    for (let i = 0; i < rotations.length; i++) {
+      const r = rotations[i]!, nxt = (i + 1) % rotations.length;
+      const leaves = [...r.mains, ...r.doubles, ...r.firstDoubles, ...r.preOpeners, ...r.openers];
+      const into = rotations[nxt]!;
+      if (leaves.some((c) => c.exit === SWAP_EXIT) && !openerChain(nxt) && !into.preOpeners.length) {
+        return `${names[nxt]} follows ${names[i]}'s swap-out but declares no SWAPIN chain`;
+      }
+    }
+    return null;
+  }
   for (let i = 0; i < rotations.length; i++) {
     const r = rotations[i]!, nxt = (i + 1) % rotations.length;
     const at = slotPosition(rotations, i);
@@ -2126,10 +2027,8 @@ export function teamPlayable(rotations: Rotation[], names: string[]): string | n
     const prev = (i + rotations.length - 1) % rotations.length;
     if (d.exit === SWAP_EXIT && !openerChain(prev)) return `${names[prev]} plays during ${names[i]}'s double Intro but declares no SWAPIN chain`;
     if (d.exit === SWAP_EXIT && rotations[0]!.doubles.length) return `${names[i]}: a swap-form double Intro can't play in a team whose leader has a double Intro`;
-    const third = rotations[2]?.doubles[0];
-    if (d.exit !== SWAP_EXIT && i === 1 && !rotations[0]!.doubles.length && !(third && third.exit !== SWAP_EXIT)) {
-      return `${names[i]}'s double Intro has nobody to hand back to: ${names[0]} has already played, and ${names[2]} declares no double Intro to pair with`;
-    }
+    // a lone outro-form double Intro right behind a leader without one hands forward instead of back
+    // (`visit()`), so the slot after it plays between its two visits
   }
   return null;
 }
@@ -2149,6 +2048,8 @@ const ROTATION_ID_NEXT = { n: 0 };
  *  many sections closed (all of them but a cut one), and `blind`: a handoff found no successor learned
  *  yet (see `State.successorMissed`) — the caller plays the fight again, every successor now known. */
 export interface Fight { sections: Result[][]; starts: number[]; end: number; complete: number; blind: boolean }
+/** A fight that threw: the sections it had played, the chain it threw in last, and its state there. */
+export interface FightError extends Error { fight?: { sections: Result[][]; state: State } }
 
 export function runRotations(state: State, rotations: Rotation[], count: number, limit = Infinity): Fight {
   // each member presses at their own rotation's delays (run() puts them in effect), the defaults after
@@ -2156,15 +2057,28 @@ export function runRotations(state: State, rotations: Rotation[], count: number,
     state.slots[i]!.delays = r.delays;
   });
   state.fightEnd = limit;
+  const out: Result[][] = [[]], depth = PLAYING.length;
   try {
-    return playRotations(state, rotations, count, limit);
+    return playRotations(state, rotations, count, limit, out);
+  } catch (e) {
+    // the log as far as it got: the chain it threw in (the outermost run still playing) on the last section
+    if (e instanceof Error && !(e as FightError).fight) {
+      const sections = out.map((rows) => rows.slice());
+      sections[sections.length - 1]!.push(...(PLAYING[depth] ?? []));
+      sections.forEach((rows, k) => {
+        for (const r of rows) r.section = k;
+      });
+      (e as FightError).fight = { sections, state };
+    }
+    throw e;
   } finally {
+    PLAYING.length = depth;
     useDelays(null);
     state.fightEnd = Infinity;
   }
 }
 
-function playRotations(state: State, rotations: Rotation[], count: number, limit: number): Fight {
+function playRotations(state: State, rotations: Rotation[], count: number, limit: number, out: Result[][]): Fight {
   const why = teamPlayable(rotations, state.slots.map((s) => s.name));
   if (why) throw new Error(why);
   // Whoever has already played, and so which of the two forms of a chain an arrival takes: the
@@ -2220,6 +2134,15 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     const listed = [...new Set(lists.flat().flatMap((c) => c.intros!.map((a) => a.name)))];
     throw new Error(`${state.slots[i]!.name} arrives on ${intro.name}, but their rotation has no chain opening on it here (only ${listed.join(", ")}) — list it`);
   };
+  // a pre-visit's swap-in entry, opening on the press they swap in on
+  const preOpenerChain = (i: number): Chain => {
+    const list = rotations[i]!.preOpeners;
+    if (!list.length) throw new Error(`${state.slots[i]!.name} is swapped into for a pre-visit but declares no SWAPIN chain running into it`);
+    const want = arrivingSwapIn(i);
+    return list.find((c) => c.swapIn === want) ?? (list.length === 1 ? list[0]! : (() => {
+      throw new Error(`${state.slots[i]!.name} swaps in on ${want?.name ?? "nothing"} for a pre-visit, but no pre-visit SWAPIN chain opens on it`);
+    })());
+  };
   // ...and its double-Intro pre-visit the same way, undefined where it declares none
   const doubleChain = (i: number): Chain | undefined => {
     const r = rotations[i]!;
@@ -2230,7 +2153,6 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
   // the slot whose own visit ends a trip round the team: the last, unless a double-Intro leader
   // moves it (see that branch below)
   let closer = last;
-  const out: Result[][] = [[]];
   // the frame each section opens on: its last member's swap out, where the next opens (see `place()`)
   const starts: number[] = [0];
   let opensAt = 0;
@@ -2276,7 +2198,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
       rows.length = rows.indexOf(outro) + 1;
       cutoff = endReal = outro.realStarts;
     } else {
-      // the last member's swap out: its delay is already the swap form's own, and SWAP played
+      // the last member's swap out: SWAP played
       cutoff = endReal = Math.max(state.real, state.playsTo);
     }
     end = state.gameOf(endReal);
@@ -2404,28 +2326,29 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     if (!state.slots[i]!.resonator) throw new Error(`${state.slots[i]!.name} outros but has no Resonator equipped`);
     // a DOUBLE_INTRO section's own outro hands the field *backward*, to whoever plays while its
     // owner waits on their main Intro; every other outro advances
-    state.outroDir = chain.entry === DOUBLE_ENTRY ? -1 : 1;
+    const preVisit = chain.entry === DOUBLE_ENTRY || !!chain.pre;
+    state.outroDir = preVisit ? -1 : 1;
     visited.add(i);
     const casts = chain.body;
     // a trip round the team is its members' own visits; a pre-visit is an extra, not one of them
-    if (chain.entry !== DOUBLE_ENTRY) { if (!mained.size) cycleStart = i; mained.add(i); }
+    if (!preVisit) { if (!mained.size) cycleStart = i; mained.add(i); }
     // the outro is the one its chain wrote: a kit's Unison form
     // depends on what the visit granted by then
-    // a chain leaving on its last cast's `.swap()` has no exit row: the cast already left
+    // a chain leaving on a written SWAP has no exit row: the SWAP played in the chain
     swapped = chain.exit === SWAP_EXIT;
     // the visit that closes the fight leaves on its Outro too, into the incoming Intro the fight
     // ends on (`finish()`); one leaving on a swap ends there
-    const closes = i === closer && chain.entry !== DOUBLE_ENTRY && !awaiting;
+    const closes = i === closer && !preVisit && !awaiting;
     const final = closes && section + 1 >= count;
     const exit = swapped ? [] : [chain.exit];
-    const list = keepOnForEcho(state.slots[i]!.mainslot, chain.entry === INTRO_ENTRY || chain.entry === DOUBLE_ENTRY ? [chain.cast!, ...casts, ...exit] : [...casts, ...exit]);
+    const list = chain.entry === INTRO_ENTRY || chain.entry === DOUBLE_ENTRY ? [chain.cast!, ...casts, ...exit] : [...casts, ...exit];
     state.slots[i]!.visitChain = chain;
     checkSwapOuts(state.slots[i]!.name, list);
     const snaps = run(state, list);
     state.outroDir = 1;
-    // an exit resolver that played a plain swap (no Outro, so no Intro) hands over as a swap form does
+    // an exit resolver that played a plain swap (no Outro, so no Intro) hands over as a written SWAP does
     const name = state.slots[i]!.name;
-    const resolvedSwap = !swapped && !!chain.exit?.resolveFn && snaps.some((r) => r.member === name && isSwap(r.action) && !r.queued);
+    const resolvedSwap = !swapped && !!chain.exit?.resolveFn && snaps.some((r) => r.member === name && r.action.input === Input.SwapOut && r.action.cast !== Cast.Outro && !r.queued);
     if (resolvedSwap) swapped = true;
     // an Outro row advances the field itself (evaluate.ts); a swap hands it forward here — held
     // first, on the one swapping out, until the incoming visit's cooldown-gated press would land ready
@@ -2444,7 +2367,12 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
       if (short) snaps.push(...run(state, [short.cd.wait(short.frames, short.press)]));
     }
     if (swapped) {
-      const to = (i + 1) % rotations.length;
+      // to whoever an outro would bring in: the next slot that hasn't played this trip, or the one
+      // that opened it once everyone has (`visit()` passes the rest straight through)
+      let to = (i + 1) % rotations.length;
+      for (let k = 0; k < rotations.length && mained.has(to) && !(to === cycleStart && mained.size >= rotations.length) && to !== i; k++) {
+        to = (to + 1) % rotations.length;
+      }
       const seen = state.successor ? state.successorOf(chain) : null;
       const from = Math.max(state.real, state.playsTo);
       const short = !resolvedSwap && (!state.successor || seen?.slot === to) && state.handoffWaits ? state.slots[to]!.handoffShortfall(chain, state.gameOf(from), planned(to, true, seen?.visit ?? null)) : null;
@@ -2475,7 +2403,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     // one full trip round the team is done — the section ends on this outro, and the Intro it
     // hands into opens the next (see `place()`). A double-Intro visit never closes one: its
     // owner's main outro does.
-    if (i === closer && chain.entry !== DOUBLE_ENTRY) {
+    if (i === closer && !preVisit) {
       if (section + 1 >= count && !final && !swapped) {
         const name = state.slots[i]!.name;
         for (let k = snaps.length - 1; k >= 0 && !fightEnd; k--) if (snaps[k]!.member === name && isCast(snaps[k]!.action, Cast.Outro) && !snaps[k]!.queued) fightEnd = snaps[k]!;
@@ -2508,16 +2436,14 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     const next = starters[k + 1] ?? 0;
     state.active = i;
     state.toOpener = k === starters.length - 1;
-    // the section leaves on its own last cast's swap form; with nobody to swap to, the resonator
-    // carries straight on and that cast stays on field
+    // the section leaves on its written SWAP; with nobody to swap to, the resonator carries straight on
     const opening = startOf(i)!;
     const last = opening[opening.length - 1]!;
     checkSwapOuts(state.slots[i]!.name, opening);
     const stays = next === i && leavesField(last);
-    // ...a written SWAP its own swap, dropped where nobody is swapped to; a run of echoes, every one
+    // ...the SWAP dropped where nobody is swapped to (a run of echoes before it with it)
     const tail = trailingRun(opening);
-    const kept = last === SWAP ? [] : opening.slice(tail).map(staysOnField);
-    const chain = stays ? [...opening.slice(0, tail), ...kept] : leavesField(last) && last !== SWAP ? [...opening, SWAP] : opening;
+    const chain = stays ? [...opening.slice(0, tail), ...(last === SWAP ? [] : opening.slice(tail))] : opening;
     out[section]!.push(...run(state, chain));
     if (!stays) state.slots[next]!.swappedInto(Math.max(state.real, state.playsTo));
     state.active = next;
@@ -2525,7 +2451,8 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
   state.inStart = false;
   state.toOpener = false;
 
-  const opener = openerChain(0)!;
+  // a leader whose pre-visit has a swap-in entry opens the fight on it: the opener is that first pre-visit
+  const opener = rotations[0]!.doubles.length && rotations[0]!.preOpeners.length ? preOpenerChain(0) : openerChain(0)!;
   runChain(0, opener);
 
   // Whose double-Intro pre-visit has already run this cycle — set when it plays, cleared by the
@@ -2562,10 +2489,13 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     // block below, which hands the field *forward* to the partner rather than back the way it
     // came). The look-ahead stands down for it — the partner runs theirs on their own arrival.
     const paired = !!mained.size && preVisitDue(i) && preVisitDue(nxt);
-    // Pre-visits belong behind the trip's own opening visit — a fresh trip plays that first, and
-    // only then does the pair fire. A lone one still fires from the slot ahead (a 3rd member's
-    // pre-visit hands to the 2nd, whose whole visit runs before the 3rd's main Intro).
-    const d = mained.size && !mained.has(nxt) && !paired ? doubleChain(nxt) : undefined;
+    // Outro-form pre-visits belong behind the trip's own opening visit — a fresh trip plays that
+    // first, and only then does the pair fire. A lone one still fires from the slot ahead (a 3rd
+    // member's pre-visit hands to the 2nd, whose whole visit runs before the 3rd's main Intro). A
+    // swap-form one takes the outro into the slot before its owner wherever that falls, a trip's
+    // opening visit included (a slot-2 owner's, off the last slot's outro): no slot is special.
+    const ahead = !mained.has(nxt) && !paired ? doubleChain(nxt) : undefined;
+    const d = ahead && (mained.size || ahead.exit === SWAP_EXIT) ? ahead : undefined;
     if (d && !doubled.has(nxt)) {
       doubled.add(nxt);
       if (d.exit !== SWAP_EXIT) {
@@ -2573,9 +2503,9 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
         giver = nxt;
       } else {
         state.active = nxt;
-        // the section's last cast leaves on its `.swap()`, back to the slot it came from
+        // the section leaves on its SWAP, back to the slot it came from
         state.outroDir = -1;
-        const body = keepOnForEcho(state.slots[nxt]!.mainslot, [d.cast!, ...d.body]);
+        const body = [d.cast!, ...d.body];
         checkSwapOuts(state.slots[nxt]!.name, body);
         place(run(state, [...body, SWAP]));
         state.outroDir = 1;
@@ -2584,6 +2514,22 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
         runChain(i, openerChain(i)!); // the SWAPIN fill; its outro hands forward
         return;
       }
+    }
+    // A swap-form pre-visit nobody's outro could carry ahead of this slot (a slot-2 owner on the
+    // fight's first trip, behind the leader's opener): it plays off the outro that brought this
+    // slot in, swaps back to the giver, whose SWAPIN fill hands forward for the main Intro below.
+    const ownSwap = doubleChain(i);
+    if (ownSwap && ownSwap.exit === SWAP_EXIT && !doubled.has(i) && !mained.has(i)) {
+      doubled.add(i);
+      state.outroDir = -1;
+      const body = [ownSwap.cast!, ...ownSwap.body];
+      checkSwapOuts(state.slots[i]!.name, body);
+      place(run(state, [...body, SWAP]));
+      state.outroDir = 1;
+      state.slots[giver]!.swappedInto(Math.max(state.real, state.playsTo));
+      state.active = giver;
+      runChain(giver, openerChain(giver)!);
+      // the fill's outro hands forward, back to this slot, for the main Intro
     }
     // A pre-visit of this slot's own, still to play — either arrived at directly (the first cycle,
     // before anyone has arrived *before* them: Jinhsi leading off slot 2 behind a Suoming who
@@ -2602,7 +2548,9 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
       // ordinary Jinhsi shape) or hand it on around the rest of the team first; this waits for it
       // rather than assuming.
       handedBack = i;
-      state.active = paired ? nxt : giver;
+      // the giver already played this trip (a slot-2 owner behind the leader): the slot ahead plays
+      // between instead — the order is the same whether the visits leave on outros or swaps
+      state.active = paired || (mained.has(giver) && giver !== nxt) ? nxt : giver;
       mained.delete(i);
       awaiting++;
       waited = true;
@@ -2637,8 +2585,11 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     let first = true, trips = 0;
     while (going()) {
       if (++trips > 1000) throw new Error("rotation scheduler never closed its sections");
-      // the opener already stood in for the leader's first pre-visit
-      for (let i = first ? 1 : 0; i < rotations.length && going(); i++) runChain(i, doubleChain(i) ?? arrival(i));
+      // the opener already stood in for the leader's first pre-visit; a pre-visit reached on a swap
+      // plays its swap-in entry
+      for (let i = first ? 1 : 0; i < rotations.length && going(); i++) {
+        runChain(i, !rotations[i]!.doubles.length ? arrival(i) : swapped ? (swapped = false, preOpenerChain(i)) : doubleChain(i)!);
+      }
       first = false;
       for (let i = 0; i < rotations.length && going(); i++) {
         if (rotations[i]!.doubles.length) runChain(i, arrival(i));

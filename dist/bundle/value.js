@@ -10,7 +10,7 @@ import {
   pageOf,
   setBuildFilters,
   wireHelp
-} from "./chunk-SHHQXDBN.js";
+} from "./chunk-U5ZZ7MX3.js";
 import {
   FALLBACK_HUE,
   MATRIX_RESONATORS,
@@ -24,18 +24,18 @@ import {
   fmt,
   iconNamed,
   loadSolves,
-  overlay,
+  overlayHide,
   overlayPhase,
   paint,
   saveSolves,
   showError,
   syncCost
-} from "./chunk-PF5NFSRD.js";
+} from "./chunk-QOIYFZWO.js";
 import {
   bestKey,
   defaultFilters,
   hasBuild
-} from "./chunk-IJUQLX43.js";
+} from "./chunk-3ZNKLAHO.js";
 
 // dist/src/solve/packing.js
 var TIE = 0.5;
@@ -584,6 +584,8 @@ app.addEventListener("click", (e) => {
     localStorage.removeItem(OWNED_KEY);
   } catch {
   }
+  if (!world)
+    return;
   compute();
   render();
 });
@@ -624,7 +626,7 @@ async function load() {
   prepare(teams);
   compute();
   render();
-  overlay.hidden = true;
+  overlayHide();
 }
 async function boot() {
   overlayPhase("Initializing\u2026", true);
@@ -633,6 +635,7 @@ async function boot() {
   setBuildFilters(valueFilters);
   syncCost();
   addEventListener("hashchange", () => location.reload());
+  render();
   await loadSolves();
   await load();
 }

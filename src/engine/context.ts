@@ -3,7 +3,7 @@
  * `addStat`, the `applied`/`consumed` questions, the forte gauges and concerto, every
  * grant/spend/revoke path, and the queues. All of it reads `ctx` for whose turn it is.
  */
-import { Stat, EnemyStat, Attribute, Type, Subtype, Cast, Position, scopedStat, tagBand, SUBTYPE_BITS } from "./stats.js";
+import { Stat, EnemyStat, Attribute, Type, Subtype, Cast, Position, Timing, INPUT_NAME, scopedStat, tagBand, SUBTYPE_BITS } from "./stats.js";
 import type { Tag, StatKey } from "./stats.js";
 import { foldStat } from "./damage.js";
 import type { Action, Bullet, Cooldown } from "./rotation.js";
@@ -66,13 +66,10 @@ export const midActionGroup = (): boolean => ctx.insideGroup;
  *  or event, a summon echo's own hit, or an outro handoff. The same answer the snapshot reports
  *  (`ResolvedSnapshot.triggered`), readable mid-action by gear that must not fire off one. */
 export const triggeredAction = (): boolean => ctx.triggered;
-/** The tag the press being evaluated was cut short by (`Transition`), "" where it played out. */
-export const pressCut = (): string => ctx.pressCut;
-/** From `ResonatorDef.takesCut`: drop the plain dodge or the swap being reached, and relabel the
- *  press it cut as `cut` instead — what takes its place (an auto Tune Break) is queued by the caller. */
-export function replaceCut(cut: string): void {
-  if (!ctx.dryRun) ctx.cutReplaced = cut;
-}
+/** Whether the press closing (its afterAction) was cut short by its watch or left on a swap; false where it played out. */
+export const pressCut = (): boolean => ctx.pressCut;
+/** The press closing (its afterAction) was watched for its cut: whatever cut it, the watch already decided. */
+export const watchedPress = (): boolean => ctx.pressWatched;
 export const currentTeam = (): State => ctx.state!;
 /** Whichever member the engine is mid-call for — the acting slot in every ordinary phase, and the
  *  gear's *own holder* inside updateGlobal() (see `evaluate()`). What a rotation marker's own
@@ -108,10 +105,10 @@ export function dropCast(cast: Cast): void {
  *  so `currentCast() === X` silently reads false on one and a kit's node quietly stops paying.
  *  Always prefer this to comparing `currentCast()` by identity. */
 export function runningAction(action: Action): boolean {
-  // a cancel, a swap-out form or a Unison outro is the cast a kit named, told apart only by how
-  // it ended (rotation.ts's `cancelOf`/`formOf`) — followed all the way down, since an off-field
+  // a Unison outro or a part of a press is the cast a kit named, told apart only by how
+  // it ended (rotation.ts's `formOf`) — followed all the way down, since an off-field
   // outro is a form of a Unison outro that is a form of the plain one
-  for (let a: Action | null = ctx.act!; a; a = a.cancelOf ?? a.formOf) if (a === action) return true;
+  for (let a: Action | null = ctx.act!; a; a = a.formOf) if (a === action) return true;
   return false;
 }
 
@@ -123,7 +120,7 @@ export function runningBullet(action: Action, index: number): boolean {
 
 /** `runningAction()` over a set: is the acting press any of `actions`, cut or swapped out or not? */
 export function runningAnyOf(actions: ReadonlySet<Action>): boolean {
-  for (let a: Action | null = ctx.act!; a; a = a.cancelOf ?? a.formOf) if (actions.has(a)) return true;
+  for (let a: Action | null = ctx.act!; a; a = a.formOf) if (actions.has(a)) return true;
   return false;
 }
 
@@ -174,7 +171,7 @@ function formOfAny(prev: Action | null, presses: readonly Action[]): boolean {
   if (!prev) return false;
   for (const entry of presses) {
     const cast = ctx.castMarker(entry);
-    for (let a: Action | null = prev; a; a = a.cancelOf ?? a.formOf) if (cast !== Cast.None ? a.cast === cast : a === entry) return true;
+    for (let a: Action | null = prev; a; a = a.formOf) if (cast !== Cast.None ? a.cast === cast : a === entry) return true;
   }
   return false;
 }
@@ -540,7 +537,7 @@ const ALL_ATTRIBUTES: Attribute[] = [
 ];
 const ALL_TYPES: Type[] = [
   Type.Basic, Type.Heavy, Type.Skill, Type.Liberation, Type.Intro, Type.Outro,
-  Type.Echo, Type.Status, Type.Break, Type.Rupture, Type.Hack, Type.Utility,
+  Type.Echo, Type.Status, Type.Break, Type.Rupture, Type.Concord, Type.Hack, Type.Utility,
 ];
 const ALL_SUBTYPES: Subtype[] = [
   Subtype.Coordinated, Subtype.SpectroFrazzle, Subtype.AeroErosion,
@@ -765,9 +762,12 @@ export function setConcerto(value: number): number {
   return value;
 }
 /** A bar (energy, concerto, forte 1-5) set or added on a member outside any row of theirs: their
- *  next row carries it (`noteBackground`). */
+ *  next row carries it (`noteBackground`). On the row's own member it is a line of that row, as
+ *  `addGain()`'s is (Suoming's Rift Cleaver setting Delusion to 0). */
 function noteLoose(bar: number, delta: number): void {
-  if (!ctx.tracing || ctx.dryRun || !delta || ctx.slot === ctx.rowSlot) return;
+  if (!ctx.tracing || ctx.dryRun || !delta) return;
+  // `bar` indexes `GAIN_KEYS` alike: energy, concerto, forte 1-5
+  if (ctx.slot === ctx.rowSlot) return traceGain({ [GAIN_KEYS[bar]!]: delta });
   const moved = [0, 0, 0, 0, 0, 0, 0];
   moved[bar] = delta;
   noteBackground(ctx.slot!, moved);
@@ -851,7 +851,7 @@ export function extendCurrent(buff: Buff, frames: number): void {
 export function currentGear(): Gear { return ctx.buff!; }
 
 /** Shortcut for a buff whose own kit text says "lost on swap" — revokes itself on the action that
- *  takes its holder off the field (`Action.swapOut`: an Outro, or the SWAP after a swap form).
+ *  takes its holder off the field (`Action.swapOut`: an Outro or a SWAP).
  *  Call it from `updateBuffs()` if it should stop contributing before that same action's own
  *  stats apply, or from `convertStats()` if it should still pay out on it first — same choice as any
  *  other revoke, just this one condition spelled out once instead of copied at every call site. */
@@ -1016,10 +1016,20 @@ const queuedBy = (): HeldBuff | null => {
   if (!gear?.name) return null;
   return { name: gear.name, source: ctx.state!.sourceOf.get(gear) ?? ctx.slot!.name, left: 0 };
 };
+/** A kit may only queue a press nobody presses: `Input.Background` (`Timing.Background`) or `Input.Auto` (`Timing.Full`).
+ *  A press on a button is written in the rotation; the Tune Break (the engine's own, through its placeholder) aside. */
+const queueable = (a: Action): boolean => a.timing === Timing.Background || a.timing === Timing.Full;
+function backgroundOnly(action: Action): void {
+  if (queueable(action)) return;
+  const a = action.resolveFn ? action.resolveFn() : action;
+  if (!a || a.cast === Cast.TuneBreak || queueable(a)) return;
+  throw new Error(`${ctx.buff?.name ?? "a hook"} queued ${action.name}, a press on ${INPUT_NAME[a.input]} — only an Input.Background or Input.Auto press may be queued; write it in the rotation`);
+}
 /** `delay` frames on puts it on the clock instead, cast that many frames into this press's own
  *  animation — its time stop standing still for it, as for the press's own bullets — or after the
  *  tick queuing it. It lands behind the press's own hits on that frame. */
 export function queue(action: Action, delay = 0): void {
+  backgroundOnly(action);
   inheritPiece(action);
   noteMutation(action.engineId, 4e6);
   if (ctx.dryRun) return;
@@ -1046,6 +1056,7 @@ function queueOnSlot(slot: number, action: Action): void {
  *  finishes on the incoming resonator's time). Pinned to the queuing slot the same way `queue()`
  *  is, so it lands on its own owner however far the field has moved on by then. */
 export function queueOnIntro(action: Action): void {
+  backgroundOnly(action);
   inheritPiece(action);
   noteMutation(action.engineId, 7e6);
   if (ctx.dryRun) return;
@@ -1064,6 +1075,7 @@ export function queueOnIntro(action: Action): void {
  *  - *after the press playing*, never part-way through it: cast once it has run out, wherever the
  *    clock then stands, and at the fight's end one already cast holds the end back until it plays. */
 export function queueEvent(action: Action): void {
+  backgroundOnly(action);
   inheritPiece(action);
   noteMutation(action.engineId, 5e6);
   if (ctx.dryRun) return;
@@ -1076,6 +1088,7 @@ export function queueEvent(action: Action): void {
  *  whoever it's actually for. Resolved via `State.memberOf()`, same "throws rather than silently
  *  no-opping" contract as `addBuff()`. */
 export function queueOn(resonator: Resonator, action: Action): void {
+  backgroundOnly(action);
   inheritPiece(action);
   noteMutation(action.engineId, 6e6);
   if (ctx.dryRun) return;
@@ -1086,6 +1099,7 @@ export function queueOn(resonator: Resonator, action: Action): void {
  *  frame, but cast — and listed — after that press, whether or not it is an Intro (the Hecate
  *  attack Phrolova's own swap-out sets going plays behind whoever comes in). */
 export function queueOnBehindNext(resonator: Resonator, action: Action): void {
+  backgroundOnly(action);
   inheritPiece(action);
   noteMutation(action.engineId, 9e6);
   if (ctx.dryRun) return;
@@ -1121,7 +1135,9 @@ export function sendOthersOff(): void {
         state.timed = state.timed.filter((h) => {
           if (h === end || h.into === null || h.into !== end.into || h.action?.half !== "hit") return true;
           const b = h.action.formOf!.bullets[h.action.hitIndex]!;
-          return h.at! - b.hitFrame + b.commitFrame <= now;
+          if (h.at! - b.hitFrame + b.commitFrame <= now) return true;
+          if (h.into.pending) h.into.pending--;
+          return false;
         });
         end.due = now;
       }
@@ -1141,10 +1157,15 @@ export function cancelHits(presses: Set<Action>): void {
   if (ctx.dryRun) return;
   const state = ctx.state!;
   const cut = (a: Action | null): boolean => {
-    for (let x = a; x; x = x.cancelOf ?? x.formOf) if (presses.has(x)) return true;
+    for (let x = a; x; x = x.formOf) if (presses.has(x)) return true;
     return false;
   };
-  state.timed = state.timed.filter((h) => !cut(h.action));
+  state.timed = state.timed.filter((h) => {
+    if (!cut(h.action)) return true;
+    // a hit taken back is no hit still to come: the last that landed read `lastHit()` or none will
+    if (h.action?.half === "hit" && h.into?.pending) h.into.pending--;
+    return false;
+  });
 }
 
 /** Run `fn` as a moment of its own, outside any press: `act` stands in for the action (one with no

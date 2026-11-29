@@ -30,13 +30,13 @@ Rotation markers, Intro chains and press order — read before writing or changi
   arrival plays the chain listing the Intro it casts, and throws where none does: a rotation
   may give each Intro a chain of its own or list several in one, but never one in two chains of a
   kind. `.firstIntro()` (the first arrival), `.inFirstSlot()` / `.inLastSlot()` (a team position),
-  `.doubleIntro()` (the pre-visit) and `.firstDoubleIntro()` (the first pre-visit) on an Intro open
+  `.previsit()` (the pre-visit) and `.firstPrevisit()` (the first pre-visit) on an Intro open
   the special chains, each Intro of a run marked alike (`Intro.inLastSlot().mashCancel()`); a
   first-arrival or position chain stands in only for the Intros it lists
 
 # chains and positions
 every press's whole condition is its condition fields, ANDed, the chain and the stand read first:
-`after: () => [BA1], position: Position.Grounded, holds: STANCE, minForte1: 300` (see resonators.md). a press cast where it
+`after: () => [BA1], castPosition: Position.Grounded, holds: STANCE, minForte1: 300` (see resonators.md). a press cast where it
 reads false reads red and warns once per team; OFF_FIELD presses neither check nor count
 - `after(X, ...)` — the press directly follows one of these: its owner's last own press this
   visit, any form of it (cuts, swap forms); DASH/JUMP stand for any press of that cast. left out, it
@@ -54,7 +54,7 @@ reads false reads red and warns once per team; OFF_FIELD presses neither check n
   next press (Suoming's Engraved Heart) is the window's buff (`holds`), not a chain. the auto Tune Break stands
   itself in (`chainAs(TUNE_BREAK)`): a press the text says follows a Tune Break lists `TUNE_BREAK`. a press the
   text says follows a dodge as such (Brant's mid-air Stage 3) lists `DASH`
-- `position: Position.Grounded`/`Midair`, and `endPosition` (`Position.Grounded`/`Midair`): mid-air presses need
+- `castPosition: Position.Grounded`/`Midair`, and `endPosition` (`Position.Grounded`/`Midair`): mid-air presses need
   `midair()`, a plunge lands GROUNDED, every jump lifts to MIDAIR, dodges change nothing; a stand only where
   the text restricts a press. a press cut within 6f (an insta cut, a mash at 6) leaves them where they stood, a jump aside. every Intro declares `endPosition` (GROUNDED unless its text leaves them in the air)
 - 18f (`DESPAWN_TIME`) past its last press a resonator off field despawns. an arrival still standing keeps

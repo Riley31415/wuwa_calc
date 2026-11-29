@@ -122,7 +122,7 @@ const HardCut = lucillaAction("Intro - Clip It: Hard Cut", { endPosition: Positi
 // mutually exclusive: Echo hands off MONTAGE_HANDOFF, Chafe grants MONTAGE_CHAFE team-wide
 const Outro = lucillaAction("Outro - Montage", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     if (isHeld(MODE_CHAFE)) applyTeam(MONTAGE_CHAFE, 1);
     else queueQTE(MONTAGE_HANDOFF);
@@ -130,8 +130,8 @@ const Outro = lucillaAction("Outro - Montage", {
 });
 
 // normal attacks: Basic 1/2, Basic 3 (Focus Ring, always assumed Perfect/Commendable)
-const BA1 = lucillaAction("Basic - Snapshot 1", { input: Input.Basic, position: Position.Grounded, lacks: REMINISCENCE, animFrames: 30, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 5929, energy: 107, concerto: 171, offtune: 3408 }]});
-const MA = lucillaAction("Mid-air - Snapshot Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 8629, energy: 155, concerto: 366, offtune: 4960 }] });
+const BA1 = lucillaAction("Basic - Snapshot 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: REMINISCENCE, animFrames: 30, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 5929, energy: 107, concerto: 171, offtune: 3408 }]});
+const MA = lucillaAction("Mid-air - Snapshot Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 8629, energy: 155, concerto: 366, offtune: 4960 }] });
 const DC = lucillaAction("Dodge Counter - Snapshot", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 32, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 6783, energy: 122, concerto: 288, offtune: 3899 },
     { hitFrame: 24, mv: 8290, energy: 149, concerto: 352, offtune: 4766 },
@@ -190,7 +190,7 @@ const Liberation = lucillaAction("Liberation - Clear As Day", { input: Input.Lib
 
 // Reminiscence: Basic Attack - Tracing Forms (unconditionally Basic Attack DMG) and Letting It Go
 // (mode-typed). Stage 3 itself triggers Oblivion once per Photo actually banked (forte1, max 3).
-const UBA1 = lucillaAction("Basic - Tracing Forms 1", { input: Input.Basic, inputPriority: 1, position: Position.Grounded, holds: REMINISCENCE, animFrames: 27, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA1 = lucillaAction("Basic - Tracing Forms 1", { input: Input.Basic, inputPriority: 1, castPosition: Position.Grounded, holds: REMINISCENCE, animFrames: 27, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 3064, energy: 43, concerto: 83, offtune: 1370 },
     { hitFrame: 19, mv: 4595, energy: 65, concerto: 124, offtune: 2055 },
   ]});
@@ -447,13 +447,13 @@ const UBA123 = new ActionGroup("Basic - Tracing Forms 123", [UBA1, UBA2, UBA3]);
 
 const LC_ROTATION = new Rotation([
   Intro, Spotlight, Liberation,
-  UBA123, LettingGo, BELL_BORNE_GEOCHELONE, HERON.instant(), FALLACY.instant(), GLOMMOTH.instant(), Outro,
+  UBA123, LettingGo, BELL_BORNE_GEOCHELONE.insta(), HERON.insta(), FALLACY, GLOMMOTH, Outro,
 
-  START_LAST, BA1.instant(), Spotlight, SWAP,
+  START_LAST, BA1.insta(), Spotlight, SWAP,
 
   Intro.inLastSlot(),
-  BELL_BORNE_GEOCHELONE, HERON.instant(), DASH, FALLACY.instant(), GLOMMOTH.instant(),
-  Liberation, UBA123, LettingGo, BA1.instant(),
+  BELL_BORNE_GEOCHELONE.insta(), HERON.instaDash(), FALLACY, GLOMMOTH,
+  Liberation, UBA123, LettingGo, BA1.insta(),
   Spotlight,
   Outro,
 ]);

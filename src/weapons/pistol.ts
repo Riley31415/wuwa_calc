@@ -2,8 +2,8 @@
  *  own `refinements()`); a number that grows with rank is written as its five values. */
 import { WeaponType, Stat, EnemyStat, Attribute, Type, Cast, BuffTarget } from "../engine/stats.js";
 import { Buff, Debuff, Weapon, refinements } from "../engine/gear.js";
-import { addStat, addGain, casting, isActive, isHeld, onCast, onType, onInflict, onApplied, both, either } from "../engine/context.js";
-import { AERO_EROSION, HEALS } from "../resonators/status.js";
+import { addStat, addGain, casting, isActive, isHeld, onCast, onType, onInflict, onApplied, both, either, stacksOf, revokeCurrent, applyTeam } from "../engine/context.js";
+import { AERO_EROSION, HEALS, HP_LOSS } from "../resonators/status.js";
 import { gainedUnison, unisonResponse } from "../resonators/unison.js";
 import { TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
 
@@ -190,5 +190,33 @@ export const LULLABY = refinements((r, rank) => {
       { on: onApplied(HEALS), buff: SOOTHED_SOUL, to: BuffTarget.Team },
       { on: onApplied(HEALS), buff: DREAMLAND_ECHO, to: BuffTarget.Team },
     ],
+  });
+});
+
+/** Meow, Lucielle's sig. +12% Max HP flat. A Liberation restores 8 Concerto, once every 20s — under
+ *  her 25s cooldown, so on every cast. Losing at least 10% of Max HP to her own skills is a Final
+ *  Blaze stack for 10s, three at most; the third spends them all for +20% ATK to the team for 30s. */
+export const MEOW = refinements((r, rank) => {
+  const TEAM = new Buff({
+    name: `Meow: Final Blaze${rank} (team)`,
+    duration: 60 * 30,
+    stats: [[Stat.BonusAtk, [20, 25, 30, 35, 40][r]!]],
+  });
+  // every HP loss Lucielle's kit marks is 15% of her Max HP, past the 10% this asks
+  const FINAL_BLAZE: Buff = new Buff({
+    name: `Meow: Final Blaze${rank}`, maxStacks: 3,
+    duration: 60 * 10,
+    afterHit: () => {
+      if (stacksOf(FINAL_BLAZE) < 3) return;
+      revokeCurrent(FINAL_BLAZE);
+      applyTeam(TEAM, 1);
+    },
+  });
+  return new Weapon({
+    id: 21030086,
+    weaponType: WeaponType.Pistols, name: `Meow${rank}`,
+    stats: [[Stat.BaseAtk, 412.5], [Stat.ER, 77.04], [Stat.BonusHp, [12, 15, 18, 21, 24][r]!]],
+    updateBuffs: () => { if (casting(Cast.Liberation)) addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! }); },
+    grants: [{ on: onApplied(HP_LOSS), buff: FINAL_BLAZE }],
   });
 });

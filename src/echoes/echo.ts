@@ -1,6 +1,6 @@
 /** The three kinds of echo cast, with their kind's default frames and priority (CLAUDE.md's "echo
  *  casts"), each a resolver playing only while its mainslot is worn — a rotation writes one per mainslot. */
-import { Cast, Input } from "../engine/stats.js";
+import { Cast, Input, Timing } from "../engine/stats.js";
 import { Action, SKIP } from "../engine/rotation.js";
 import type { ActionDef } from "../engine/rotation.js";
 import type { Mainslot } from "../engine/gear.js";
@@ -15,7 +15,8 @@ export class EchoAction extends Action {
   constructor(name: string, def: EchoDef) {
     const press = new Action(name, def);
     const { mainslot } = def;
-    super(name, { cast: Cast.Echo, mainslot, resolve: () => (currentMember().mainslot === mainslot ? press : SKIP) });
+    // a summon's resolver carries its timing, so one written on it is refused as on the summon
+    super(name, { cast: Cast.Echo, mainslot, timing: def.timing, resolve: () => (currentMember().mainslot === mainslot ? press : SKIP) });
     this.press = press;
     // its wearer's Echo input, for a search walking what they can press
     mainslot.actions.push(press);
@@ -41,10 +42,10 @@ export class PseudoTransformEcho extends EchoAction {
   }
 }
 
-/** An echo that summons its own attack: 8 frames, cast at 10 as the next press starts, never cutting
- *  the one before (`castsWithNext`), held at 8 (a Liberation cuts it), and no break in its wearer's chain. */
+/** An echo that summons its own attack: cast where the press before it is cut into the next, its 8 frames played out,
+ *  the next press as they end (`Timing.Summon`), and no break in its wearer's chain. */
 export class SummonEcho extends EchoAction {
   constructor(name: string, def: EchoDef) {
-    super(name, { input: Input.Echo, cast: Cast.Echo, animFrames: 8, animPriority: { 0: 8 }, castPriority: 1, keepsChain: true, castsWithNext: true, ...def });
+    super(name, { input: Input.Echo, cast: Cast.Echo, animFrames: 8, animPriority: { 0: 8 }, castPriority: 1, keepsChain: true, timing: Timing.Summon, ...def });
   } // timestop moves can "cancel" it aka remov ethe time dilation
 }

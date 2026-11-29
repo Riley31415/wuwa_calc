@@ -14,8 +14,10 @@ import {
   onType,
   onApplied,
   addGain,
+  isType,
+  isHeld,
 } from "../engine/context.js";
-import { HEALS } from "../resonators/status.js";
+import { HEALS, SPECTRO_FRAZZLE } from "../resonators/status.js";
 import { TUNE_STRAIN_INTERFERED } from "../resonators/tunebreak.js";
 
 /* ---------------------------------------------------------------- Ceaseless Aria (4-star, 5) */
@@ -258,5 +260,50 @@ export const NEW_STD_PISTOL = refinements((r, rank) => {
     weaponType: WeaponType.Pistols, tier: Rarity.FreeS0, name: `Phasic Homogenizer${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     hitGlobal: () => { if (casting(Cast.TuneBreak)) applyCurrent(INSIGHT_BEARER_BUFF, 1); },
+  });
+});
+
+/* ------------------------------------------------------------------- free event 4-stars */
+
+/** Old Fang: Bone Grip, +12% Liberation DMG Bonus flat. Calcharo's own (the text names him as the
+ *  wielder; only his loadout lists it): a Liberation DMG hit stacks +12% Crit. DMG on his Liberation
+ *  DMG, up to 3, 30s, once every 0.5s. */
+export const OLD_FANG = refinements((r, rank) => {
+  const BONE_GRIP_STACKS = new Buff({
+    name: `Old Fang: Bone Grip${rank}`, maxStacks: 3, duration: 60 * 30,
+    stats: [[Stat.CritDmg, [12, 15, 18, 21, 24][r]!, Type.Liberation]], perStack: true,
+  });
+  const BONE_GRIP_CD = new Buff({ duration: 30 });
+  // region-locked: "While in the Lawless Zone, Calcharo's Crit. DMG is increased by 100%" (CN: Crit. Rate)
+  // const LAWLESS_ZONE = new Buff({ name: `Old Fang: Lawless Zone${rank}`, stats: [[Stat.CritRate, 100]] });
+  return new Weapon({
+    id: 21010114,
+    weaponType: WeaponType.Broadblade, tier: Rarity.FreeS6, name: `Old Fang${rank}`,
+    stats: [[Stat.BaseAtk, 462.5], [Stat.CritRate, 12.15], [Stat.DmgBonus, [12, 15, 18, 21, 24][r]!, Type.Liberation]],
+    afterHit: () => {
+      if (!isType(Type.Liberation) || isHeld(BONE_GRIP_CD)) return;
+      applyCurrent(BONE_GRIP_STACKS, 1);
+      applyCurrent(BONE_GRIP_CD, 1);
+    },
+  });
+});
+
+/** Ocean's Gift: Fish Catch. Hitting a Spectro Frazzle target gains +6% Spectro DMG Bonus a stack,
+ *  one a second, up to 4, each run lasting 6s. */
+export const OCEANS_GIFT = refinements((r, rank) => {
+  const FISH_CATCH_STACKS = new Buff({
+    name: `Ocean's Gift: Fish Catch${rank}`, maxStacks: 4, duration: 60 * 6,
+    stats: [[Stat.DmgBonus, [6, 7, 8, 9, 10][r]!, Attribute.Spectro]], perStack: true,
+  });
+  const FISH_CATCH_CD = new Buff({ duration: 60 });
+  return new Weapon({
+    id: 21050027,
+    weaponType: WeaponType.Rectifier, tier: Rarity.FreeS6, name: `Ocean's Gift${rank}`,
+    stats: [[Stat.BaseAtk, 462.5], [Stat.BonusAtk, 18.225]],
+    afterHit: () => {
+      if (stacksOfEnemy(SPECTRO_FRAZZLE) === 0 || isHeld(FISH_CATCH_CD)) return;
+      applyCurrent(FISH_CATCH_STACKS, 1);
+      applyCurrent(FISH_CATCH_CD, 1);
+    },
   });
 });

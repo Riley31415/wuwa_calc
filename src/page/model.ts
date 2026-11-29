@@ -11,9 +11,9 @@ import { teamCode, readTeamCode } from "./teamcode.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
 import { buildReport } from "./display.js";
 import type { Report } from "./display.js";
-import { member, comboOf, eligibleWeapons, refineLevels, shownRanks, shownWeapons, sequenceLevels, grantToOne, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, defaultFilters, bestKey, picksKey, axisOpen, filterSignature, loadoutName, compares, AXES, costBuild, costRefine, grantHolders, hasBuild, isSignature, standardWeapon, rankValue, shownExtraLevels } from "../solve/solver.js";
+import { member, comboOf, eligibleWeapons, refineLevels, shownRanks, shownWeapons, sequenceLevels, grantToOne, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, defaultFilters, bestKey, picksKey, axisOpen, filterSignature, loadoutName, compares, AXES, costBuild, costLevel, costRefine, grantHolders, hasBuild, isSignature, standardWeapon, rankValue, shownExtraLevels } from "../solve/solver.js";
 import type { Member, Combo, Pick, Filters, Solved, SolveSave, Axis, TeamCost, ScopedCompare } from "../solve/solver.js";
-import { runTeam, runFromScore, erRollsFor } from "../solve/teamrun.js";
+import { runTeam, runTeamTraced, runFromScore, erRollsFor } from "../solve/teamrun.js";
 import type { TeamRun } from "../solve/teamrun.js";
 import { teamKey, teamAt, ALL_TEAMS, PRIMARY_TEAM, INTERCHANGEABLE } from "../resonators/teams.js";
 
@@ -237,7 +237,8 @@ export const memberLevels = (m: Member, f: Filters = filters): number[] =>
 export const included = (name: string): boolean =>
   [...resonatorFilters].some(([key, mode]) => mode === "include" && tagOwner(key) === name);
 /** Whether include `tag` holds for this member: its level unless their Sequences are compared, its
- *  weapon unless their Weapons are, its rank unless their refines are. */
+ *  weapon unless their Weapons are, its rank unless their refines are — while their includes are only
+ *  their cost builds. Any other include of theirs narrows every compare to the builds named. */
 function tagHolds(tag: string, m: Member, combo: Combo, f: Filters = filters): boolean {
   // a cost-tier build (with or without the grant) stands for the other too: "Phrolova R1" under s3m
   // is also her S3R1 where she holds it
@@ -246,10 +247,11 @@ function tagHolds(tag: string, m: Member, combo: Combo, f: Filters = filters): b
   // a row a "Show" entry put there (another rank or level) stands beside the build the tag names
   if (shownRanks(m, f).some(([w, r, s]) => s === combo.sequence && m.loadout.refinements[w]?.[r]?.name === combo.weapon.name)) return true;
   const t = parseTag(tag);
-  if (t.sequence !== combo.sequence && !axisOpen(m, f, "sequences")) return false;
-  if (axisOpen(m, f, "weapons")) return true;
+  const all = [...resonatorFilters].every(([key, mode]) => mode !== "include" || tagOwner(key) !== m.name || tiers.includes(key));
+  if (t.sequence !== combo.sequence && !(all && axisOpen(m, f, "sequences"))) return false;
+  if (all && axisOpen(m, f, "weapons")) return true;
   const part = weaponPart(m, combo.weapon, f.cost), unranked = (p: string): string => p.replace(/ ?R\d$/, "");
-  return part === t.part || (axisUsed(m, f, "refines") && unranked(part) === unranked(t.part));
+  return part === t.part || (all && axisUsed(m, f, "refines") && unranked(part) === unranked(t.part));
 }
 
 /** Each resonator's tags carried from cost `from` to `to` by role. A tag that was their build holding
@@ -358,7 +360,8 @@ function tagsHold(row: TeamRow): boolean {
  *  trio shows the teams it actually forms rather than every team any pair of them appears on. */
 let poolAdded: string[] = [];
 let poolNeeds = new Map<string, number>();
-/** The added names who share no team with anyone else added: each opens every team fielding them. */
+/** The added names who share no team with anyone else added, where one of them is its main DPS:
+ *  each opens every team fielding them. */
 let poolAlone = new Set<string>();
 let poolKey: string | null = null;
 function leaderNeeds(): Map<string, number> {
@@ -369,13 +372,15 @@ function leaderNeeds(): Map<string, number> {
   poolAlone = new Set(added);
   for (const ms of Object.values(TEAMS)) {
     const here = added.filter((o) => ms.some((x) => x.name === o));
-    if (here.length > 1) for (const o of here) poolAlone.delete(o);
+    // added names share a team only where one of them leads it: two supports on one team are no pair
+    if (here.length > 1 && ms.some((x) => x.mainDps && here.includes(x.name))) for (const o of here) poolAlone.delete(o);
     // a team every one of whose slots is added: it counts for each of the three, not just whoever leads
     const whole = ms.every((x) => added.includes(x.name));
     for (const m of ms) {
       if (!MDPS_NAMES.has(m.name) || !added.includes(m.name)) continue;
       const held = m.mainDps || whole ? added.filter((o) => o !== m.name && ms.some((x) => x.name === o)).length : 0;
-      poolNeeds.set(m.name, Math.max(poolNeeds.get(m.name) ?? 0, held));
+      // at least one partner, never all of them: a leader shows beside any one of the others added
+      poolNeeds.set(m.name, Math.max(poolNeeds.get(m.name) ?? 0, Math.min(1, held)));
     }
   }
   return poolNeeds;
@@ -387,9 +392,8 @@ function leaderNeeds(): Map<string, number> {
  * team they *lead* at all, which is the count their best one manages (a team they only support
  * behind another leader is that leader's, and asks nothing of them):
  *
- * - can their best team field two of the others added? then only their teams fielding two survive;
- * - one? then their teams fielding at least one — any one, so two of the pool who never share a
- *   team with each other both still open rows beside them;
+ * - can their best team field one or more of the others added? then their teams fielding at least
+ *   one — any one, so naming two partners shows the leader beside either or both;
  * - none? then all of their teams stand, so a second leader added alongside the first never costs
  *   the first any rows.
  *
@@ -629,9 +633,10 @@ export function rowFromKey(key: string): TeamRow | null {
 export function detailFor(run: TeamRun): { report: Report; needs: Map<string, EnergyNeed> } {
   if (run.detail) return run.detail;
   if (!run.rotationLines || !run.state) {
-    const traced = runTeam(run.teamKey, run.members, run.combo, true);
+    const traced = runTeamTraced(run.teamKey, run.members, run.combo);
     run.rotationLines = traced.rotationLines;
     run.state = traced.state;
+    if (traced.error !== undefined) run.error = traced.error;
   }
   run.detail = { report: buildReport(run.rotationLines!.flat()), needs: energyNeeds(run) };
   return run.detail;
@@ -670,8 +675,8 @@ function energyNeeds(run: TeamRun): Map<string, EnergyNeed> {
 
 /** A member's name cell: the resonator, then `S?R?` — the name cell's menu offers the level and
  *  rank as filter lines of its own (`openNameMenu`). `inCell`: a Weapon cell on this row carries the rank;
- *  `showMode`: the Resonance Mode follows the name, the table's own main DPS alone. */
-export function memberLabel(m: Member, combo: Combo, inCell: boolean, showMode = m.mainDps): string {
+ *  `showMode`: the Resonance Mode follows the name, for every member who has one. */
+export function memberLabel(m: Member, combo: Combo, inCell: boolean, showMode = true): string {
   return [showMode ? loadoutName(m.loadout) : m.name, `${seqToken(m, combo)}${rankToken(m, combo, inCell)}`]
     .filter(Boolean).join(" ");
 }
@@ -754,18 +759,49 @@ function picksFit(key: string, picks: Pick[]): boolean {
   });
 }
 
+/** Whether no pick sits above the chain level its key's cost can give that member (held grant or an
+ *  S6-only build's floor): a pick carried over from a team now at another slot (a Rover's S6) does. */
+function levelsFit(key: string, picks: Pick[]): boolean {
+  const [slot, cost] = key.split("|");
+  const team = teamAt(slot!);
+  return !!team && picks.every((p, i) => {
+    const l = team.loadouts[i]!;
+    return p.sequence <= Math.max(costLevel(member(l, team.mdps[i]!), cost as TeamCost, true) ?? 0, l.minSequence);
+  });
+}
+
+/** Whether a solve's scores name this team: every slot one of its members (or the tune break),
+ *  every main DPS among them. A solve saved before teams were added names whoever sat there then. */
+function namesFit(key: string, solved: Solved): boolean {
+  const team = teamAt(key.split("|")[0]!);
+  if (!team) return false;
+  // a solve that threw names nobody: nothing to check it against
+  if (solved.scores.some((s) => s.error !== undefined)) return true;
+  const members = team.loadouts.map((l, i) => member(l, team.mdps[i]!));
+  const names = new Set([...members.map((m) => m.name), TUNE_BREAK_ENEMY.name]);
+  const dps = members.filter((m) => m.mainDps).map((m) => m.name);
+  return solved.scores.every((s) => s.bySlot.every(([n]) => names.has(n)) && dps.every((d) => s.bySlot.some(([n]) => n === d)));
+}
+
+/** The team slots a save's solves show to have moved (`namesFit`): every solve and pick it filed under
+ *  them belongs to another team, the picks too, which carry no names of their own. */
+const movedTeams = (solves: [string, Solved][]): Set<string> =>
+  new Set(solves.filter(([k, v]) => !namesFit(k, v)).map(([k]) => k.split("|")[0]!));
+
 /** Does a solve made by other code (shipped, localStorage, a stale worker) fit this build: every
  *  pick indexes inside its loadout, every score names this team, and the rows carry exactly the
  *  sequence x rank cross `sequenceLevels()`/`refineLevels()` open now. */
 export function solveFits(key: string, solved: Solved, f?: Filters): boolean {
   const team = teamAt(key.split("|")[0]!);
   if (!team) return false;
+  // a team the solver dropped (an orSupport()-added one short on ER) is saved empty, and stands as solved
+  if (!solved.picks.length && !solved.rows.length) return true;
   const members = team.loadouts.map((l, i) => member(l, team.mdps[i]!));
   f ??= filtersOfKey(key, members);
   if (!picksFit(key, solved.picks) || !solved.rows.every((r) => picksFit(key, r)) || !(solved.hidden ?? []).every((r) => picksFit(key, r))) return false;
-  const names = new Set([...members.map((m) => m.name), TUNE_BREAK_ENEMY.name]);
-  const dps = members.filter((m) => m.mainDps).map((m) => m.name);
-  if (!solved.scores.every((s) => s.bySlot.every(([n]) => names.has(n)) && dps.every((d) => s.bySlot.some(([n]) => n === d)))) return false;
+  if (!levelsFit(key, solved.picks) || !namesFit(key, solved)) return false;
+  // a solve that threw is one row on the cost's own build, whatever the compares open
+  if (solved.scores.some((s) => s.error !== undefined)) return true;
   const expected = members.reduce((n, m, i) => {
     const pairs = new Set<string>();
     const weapons = axisOpen(m, f, "weapons") ? eligibleWeapons(m, f) : [solved.picks[i]!.weapon];
@@ -797,8 +833,9 @@ export async function loadShipped(f: Filters): Promise<void> {
       const res = await fetch(`./dist/solves/${file}`, { cache: "no-store" });
       if (!res.ok) continue;
       const saved = (await res.json()) as { solves: [string, Solved][]; picks: [string, Pick[]][] };
-      for (const [k, v] of saved.solves) if (!bestPicks.has(k) && solveFits(k, v)) { bestPicks.set(k, v); shippedKeys.add(k); restoredSolves = true; }
-      for (const [k, v] of saved.picks) if (!picksCache.has(k) && picksFit(k, v)) { picksCache.set(k, v); restoredSolves = true; }
+      const moved = movedTeams(saved.solves);
+      for (const [k, v] of saved.solves) if (!bestPicks.has(k) && !moved.has(k.split("|")[0]!) && solveFits(k, v)) { bestPicks.set(k, v); shippedKeys.add(k); restoredSolves = true; }
+      for (const [k, v] of saved.picks) if (!picksCache.has(k) && !moved.has(k.split("|")[0]!) && picksFit(k, v) && levelsFit(k, v)) { picksCache.set(k, v); restoredSolves = true; }
     } catch { /* missing or stale — that state solves here */ }
   }
 }
@@ -809,8 +846,17 @@ export async function loadSolves(): Promise<void> {
     // under dev.py, a team is kept only while every member's kit hashes as it did when it was saved
     const kitsSame = (key: string): boolean => !kitStamps || !!teamAt(key.split("|")[0]!)?.loadouts
       .every((l) => saved.kits?.[l.resonator.name] === kitStamps![l.resonator.name]);
-    for (const [k, v] of saved.solves) if (kitsSame(k) && solveFits(k, v)) { bestPicks.set(k, v); restoredSolves = true; }
-    for (const [k, v] of saved.picks) if (kitsSame(k) && picksFit(k, v)) { picksCache.set(k, v); restoredSolves = true; }
+    // kit hashes miss a team list that grew around unchanged kits: the solves' names catch that
+    const moved = movedTeams(saved.solves);
+    for (const [k, v] of saved.solves) {
+      // one saved before errored solves were left out is dropped here too
+      if (v.scores.some((s) => s.error !== undefined)) continue;
+      if (kitsSame(k) && !moved.has(k.split("|")[0]!) && solveFits(k, v)) {
+        bestPicks.set(k, v);
+        restoredSolves = true;
+      }
+    }
+    for (const [k, v] of saved.picks) if (kitsSame(k) && !moved.has(k.split("|")[0]!) && picksFit(k, v) && levelsFit(k, v)) { picksCache.set(k, v); restoredSolves = true; }
   };
   try {
     const live = await fetch("/__solvestamp", { cache: "no-store" }).catch(() => null);
@@ -837,7 +883,8 @@ export function saveSolves(): void {
   try {
     const save: DevSave = {
       stamp: buildStamp,
-      solves: [...bestPicks].filter(([k]) => !shippedKeys.has(k)),
+      // a solve that threw is solved again next load: what threw may sit outside every stamp
+      solves: [...bestPicks].filter(([k, v]) => !shippedKeys.has(k) && !v.scores.some((s) => s.error !== undefined)),
       picks: [...picksCache],
       ...(kitStamps ? { kits: kitStamps } : {}),
     };
@@ -1020,7 +1067,7 @@ export function tagTeam(tag: string): string | null {
 /** A team code back to its row key: the gear it names where the loadout offers it, the solver's own
  *  pick for the rest. The value as written for a plain-key link, and for a code naming what the
  *  roster doesn't have, or leaving gear to a solve that isn't to hand. */
-function keyOfTag(tag: string): string {
+export function keyOfTag(tag: string): string {
   const read = readTeamCode(tag);
   const teamKey = tagTeam(tag);
   if (!read || !teamKey) return tag;

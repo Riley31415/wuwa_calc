@@ -7,7 +7,6 @@ import {
   ENERGY_UNIT,
   INPUT_NAME,
   INTERCHANGEABLE,
-  KIND_OF,
   LEVEL_90_DOT,
   LEVEL_90_TUNE,
   MV_UNIT,
@@ -36,6 +35,7 @@ import {
   comboOf,
   compares,
   costBuild,
+  costLevel,
   costRefine,
   damageFactors,
   defFactorOf,
@@ -60,7 +60,7 @@ import {
   rankValue,
   refineLevels,
   runFromScore,
-  runTeam,
+  runTeamTraced,
   scopedKey,
   scopedStat,
   sequenceLevels,
@@ -76,7 +76,7 @@ import {
   teamAt,
   teamKey,
   weaponBase
-} from "./chunk-IJUQLX43.js";
+} from "./chunk-3ZNKLAHO.js";
 
 // dist/src/page/display.js
 var shown = (s, i) => s.shownAfter?.[i] ?? [s.energy, s.concerto, s.offtune, ...s.forte][i];
@@ -150,8 +150,10 @@ var keysFor = (action, ...stats) => stats.flatMap((stat) => [
   ...[action.lastDamage?.element ?? null, action.lastDamage?.type ?? null, action.lastDamage?.subtype ?? null].filter((tag) => tag !== null).map((tag) => scopedStat(tag, stat))
 ]);
 var sub = (action) => action.lastDamage?.subtype ?? null;
-var special = (action) => action.scaling === 3 || action.scaling === 4 || action.scaling === 5;
+var tune = (action) => action.scaling === 4 || action.scaling === 6;
+var special = (action) => action.scaling === 3 || tune(action) || action.scaling === 5;
 var fixed = (action) => action.scaling === 5;
+var concord = (action) => action.scaling === 6;
 var SCALERS = {
   [
     0
@@ -190,6 +192,10 @@ var CONSTANT_SCALERS = {
   [
     4
     /* Scaling.Tune */
+  ]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
+  [
+    6
+    /* Scaling.Concord */
   ]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` }
 };
 var constantScalerOf = (action) => action.scaling === null ? void 0 : CONSTANT_SCALERS[action.scaling];
@@ -227,7 +233,7 @@ var FEEDS = {
     18
     /* Stat.DmgBonus */
   ),
-  amp: (a) => a.scaling === 4 || fixed(a) ? [] : a.scaling !== 3 ? keysFor(
+  amp: (a) => tune(a) || fixed(a) ? [] : a.scaling !== 3 ? keysFor(
     a,
     19
     /* Stat.Amp */
@@ -236,7 +242,7 @@ var FEEDS = {
     19
     /* Stat.Amp */
   )],
-  dealt: (a) => fixed(a) ? [] : a.scaling === 4 ? keysFor(
+  dealt: (a) => fixed(a) ? [] : tune(a) ? keysFor(
     a,
     20,
     21,
@@ -256,7 +262,7 @@ var FEEDS = {
     21
     /* Stat.DamageTaken */
   )],
-  effDef: (a) => fixed(a) ? [] : a.scaling === 3 ? keysFor(
+  effDef: (a) => fixed(a) || concord(a) ? [] : a.scaling === 3 ? keysFor(
     a,
     28
     /* EnemyStat.DefReduce */
@@ -271,7 +277,7 @@ var FEEDS = {
     a,
     27
     /* EnemyStat.ResReduce */
-  ) : fixed(a) ? [] : keysFor(
+  ) : fixed(a) || concord(a) ? [] : keysFor(
     a,
     22,
     27
@@ -356,6 +362,10 @@ var actionInfo = (snap) => {
     if (value)
       info.push({ label, value });
   };
+  let press = action;
+  while (press.formOf && press.formOf !== TUNE_BREAK)
+    press = press.formOf;
+  push("Input", press.input === 14 ? null : INPUT_NAME[press.input]);
   push("Node", action.node === null ? null : NODE_NAME[action.node]);
   push("Cast", action.cast === 11 ? null : CAST_NAME[action.cast]);
   push("Subcast", action.subcast === 11 ? null : CAST_NAME[action.subcast]);
@@ -366,16 +376,12 @@ var actionInfo = (snap) => {
     return seen.size ? [...seen].map((v) => TAG_NAME[v]).join(", ") : null;
   };
   push("Attribute", kinds((h) => h.element));
-  push("Scaling", action.scaling === null ? null : SCALING_NAME[action.scaling]);
+  push("Scaling", action.scaling === null || !press.bullets.length ? null : SCALING_NAME[action.scaling]);
   push("Type", kinds((h) => h.type, type));
   push("Subtype", kinds((h) => h.subtype));
-  let press = action;
-  while ((press.cancelOf ?? press.formOf) && (press.cancelOf ?? press.formOf) !== TUNE_BREAK)
-    press = press.cancelOf ?? press.formOf;
-  push("Input", press.input === 14 ? null : INPUT_NAME[press.input]);
   push("End Position", press.endPosition === null ? null : POSITION_NAME[press.endPosition]);
-  push("Animation", `${press.animFrames}f`);
   push("Cast Priority", press.castPriority === null ? null : String(press.castPriority));
+  push("Animation", `${press.animFrames}f`);
   push("Anim Priority", press.animPriority.length ? press.animPriority.map(([f, t]) => `${f}f: ${t}`).join(", ") : null);
   push("No Swap", press.noSwapFrames ? `${press.noSwapFrames}f` : null);
   push("Outro Buff", press.qteFrames ? `${press.qteFrames}f` : null);
@@ -485,27 +491,27 @@ var ENERGY_REGEN = "Energy Regen";
 var MV_MULTIPLIER = "MV Multiplier";
 function tagOf(snap) {
   let press = snap.action;
-  while (press.cancelOf)
-    press = press.cancelOf;
   const cut = snap.cutAt;
-  if (cut < 0 || press.offField || cut >= press.animFrames)
+  if (cut < 0 || press.input === 14 || cut >= press.animFrames)
     return null;
   const word = NEXT_WORD[snap.nextInput] ?? "cancel";
   const kind = word === "swap" ? "swap" : cut <= snap.delays.precision ? "insta" : cut < press.cutFrame ? "hit" : "cancel";
-  return { text: `${word} @ ${cut}f`, kind, note: intentNote(snap, cut) };
+  return { text: `${word} @ ${cut}f`, kind, note: intentNote(snap) };
 }
-function intentNote(snap, cut) {
-  const t = snap.timing;
-  const old = KIND_OF[snap.tag] ?? "temporary";
-  const kind = t ? t.kind : old === "instant" || old === "mash" || old === "hold" ? Timing.Instant : old === "onhit" ? Timing.FirstHit : old === "timed" ? Timing.Timed : Timing.LastCommit;
+function intentNote(snap) {
+  const kind = snap.timing ?? Timing.LastCommit;
   if (kind === Timing.Timed)
-    return `Cancel at exactly ${t?.kind === Timing.Timed ? t.frame : cut}f`;
+    return `Cancel at exactly ${snap.timedFrame}f`;
   return INTENT_NOTE[kind];
 }
 var INTENT_NOTE = {
   [Timing.Instant]: "Cancel as soon as possible",
   [Timing.FirstHit]: "Cancel after first hit",
-  [Timing.LastCommit]: "Cancel endlag after lastcommit"
+  [Timing.LastCommit]: "Cancel endlag after lastcommit",
+  [Timing.Full]: "Plays its whole animation (no button)",
+  [Timing.Summon]: "Plays its animation as the press before it is cut",
+  [Timing.Background]: "Plays behind the field",
+  [Timing.Resolver]: "Stands for the press it gives"
 };
 var swappedIn = (snap) => snap.swapIn;
 var SWAP_IN_TAG = "SWAP IN";
@@ -520,8 +526,11 @@ var NEXT_WORD = { [
   /* Input.Jump */
 ]: "jump", [
   12
-  /* Input.Outro */
-]: "swap" };
+  /* Input.SwapOut */
+]: "swap", [
+  9
+  /* Input.TuneBreak */
+]: "break" };
 function putTag(raw, snap, swapIn = swappedIn(snap)) {
   if (swapIn)
     raw["swapin:action"] = 1;
@@ -541,7 +550,7 @@ function ownShares(snap, cast, hit) {
   }
   return cast + hit ? [{ source: snap.action.name, value: cast + hit, owner: snap.member }] : [];
 }
-var landedBullets = (s) => s.holdCut < 0 ? s.action.bullets : s.action.bullets.filter((b) => b.commitFrame <= s.holdCut);
+var landedBullets = (s) => s.action.bullets;
 var hitsBank = (s, key) => landedBullets(s).reduce((n, b) => n + b[key], 0);
 var landedMv = (s) => {
   const base = hitsBank(s, "mv");
@@ -568,7 +577,7 @@ function rowValues(snap, { mv, avg }, members = []) {
     mv: dealsDamage && !fixed(snap.action) ? mv / MV_UNIT : null,
     // what a dot/tune/fixed hit doesn't read is blank, matching `FEEDS`
     dmgBonus: special(snap.action) ? null : snap.dmgBonus,
-    amp: fixed(snap.action) ? null : snap.action.scaling === 4 ? null : snap.action.scaling === 3 ? snap.subtypeAmp : snap.amp,
+    amp: fixed(snap.action) ? null : tune(snap.action) ? null : snap.action.scaling === 3 ? snap.subtypeAmp : snap.amp,
     cr: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritRate : snap.stat(
       9
       /* Stat.CritRate */
@@ -585,12 +594,12 @@ function rowValues(snap, { mv, avg }, members = []) {
     ) / 100) * (1 + snap.stat(
       21
       /* Stat.DamageTaken */
-    ) / 100) * (snap.action.scaling === 4 ? 1 + snap.stat(
+    ) / 100) * (tune(snap.action) ? 1 + snap.stat(
       12
       /* Stat.TBB */
     ) / 100 : 1) - 1) * 100,
-    effDef: fixed(snap.action) ? null : effectiveShred(snap) * 100,
-    effRes: fixed(snap.action) ? null : effectiveRes(snap),
+    effDef: fixed(snap.action) || concord(snap.action) ? null : effectiveShred(snap) * 100,
+    effRes: fixed(snap.action) || concord(snap.action) ? null : effectiveRes(snap),
     energy: shown(snap, 0) / RESOURCE_SCALE.energy,
     concerto: shown(snap, 1) / RESOURCE_SCALE.concerto,
     offtune: shown(snap, 2) / RESOURCE_SCALE.offtune,
@@ -621,7 +630,7 @@ function rowValues(snap, { mv, avg }, members = []) {
   if (constant)
     raw["empty:scaler"] = constant.label;
   sources.effRes = (sources.effRes ?? []).map((r) => ({ ...r, value: -r.value }));
-  if (!fixed(snap.action)) {
+  if (!fixed(snap.action) && !concord(snap.action)) {
     const dot = snap.action.scaling === 3;
     const pct = (v) => `${fmtPct(v)}%`;
     const ignoreNew = dot ? 0 : snap.stat(
@@ -831,7 +840,7 @@ function rowValues(snap, { mv, avg }, members = []) {
       below("dealt", "Total Damage Multiplier", f.dealtFactor);
     if (f.takenFactor !== 1)
       below("dealt", "Damage Taken Multiplier", f.takenFactor);
-    if (snap.action.scaling === 4)
+    if (tune(snap.action))
       below("dealt", "Tune Break Boost Multiplier", f.tbbFactor);
     below("effRes", "Resistance Factor", f.resFactor, false);
     below("cr", "Average Crit Multiplier", f.critFactor);
@@ -957,7 +966,7 @@ function buildReport(lines, origin = 0) {
       full: RESOURCE_NAME[key]
     }))
   ];
-  const isShort = (snap) => (snap.triggered || snap.action.offField || snap.action.input === 12) && !(snap.action.cast === 8 && snap.action.castOfftune < 0);
+  const isShort = (snap) => snap.action.timing === Timing.Background || snap.action.timing === Timing.Full;
   const isShortLine = (line) => line.members?.length ? line.members.every(isShort) : isShort(line.snap);
   const endOf = (s) => s.action.cast === 6 ? s.frame + s.action.animFrames : s.triggered && s.hitAt !== void 0 ? s.hitAt : s.frame + s.frames + (s.swapFrames ?? 0);
   const partOf = (snap, avg, shown3) => {
@@ -1393,12 +1402,13 @@ function tagHolds(tag, m, combo, f = filters) {
   if (shownRanks(m, f).some(([w, r, s]) => s === combo.sequence && m.loadout.refinements[w]?.[r]?.name === combo.weapon.name))
     return true;
   const t = parseTag(tag);
-  if (t.sequence !== combo.sequence && !axisOpen(m, f, "sequences"))
+  const all = [...resonatorFilters].every(([key, mode]) => mode !== "include" || tagOwner(key) !== m.name || tiers.includes(key));
+  if (t.sequence !== combo.sequence && !(all && axisOpen(m, f, "sequences")))
     return false;
-  if (axisOpen(m, f, "weapons"))
+  if (all && axisOpen(m, f, "weapons"))
     return true;
   const part = weaponPart(m, combo.weapon, f.cost), unranked = (p) => p.replace(/ ?R\d$/, "");
-  return part === t.part || axisUsed(m, f, "refines") && unranked(part) === unranked(t.part);
+  return part === t.part || all && axisUsed(m, f, "refines") && unranked(part) === unranked(t.part);
 }
 function carryTags(from, to) {
   const roles = (name, cost) => {
@@ -1502,7 +1512,7 @@ function leaderNeeds() {
   poolAlone = new Set(added);
   for (const ms of Object.values(TEAMS)) {
     const here = added.filter((o) => ms.some((x) => x.name === o));
-    if (here.length > 1)
+    if (here.length > 1 && ms.some((x) => x.mainDps && here.includes(x.name)))
       for (const o of here)
         poolAlone.delete(o);
     const whole = ms.every((x) => added.includes(x.name));
@@ -1510,7 +1520,7 @@ function leaderNeeds() {
       if (!MDPS_NAMES.has(m.name) || !added.includes(m.name))
         continue;
       const held = m.mainDps || whole ? added.filter((o) => o !== m.name && ms.some((x) => x.name === o)).length : 0;
-      poolNeeds.set(m.name, Math.max(poolNeeds.get(m.name) ?? 0, held));
+      poolNeeds.set(m.name, Math.max(poolNeeds.get(m.name) ?? 0, Math.min(1, held)));
     }
   }
   return poolNeeds;
@@ -1684,9 +1694,11 @@ function detailFor(run) {
   if (run.detail)
     return run.detail;
   if (!run.rotationLines || !run.state) {
-    const traced = runTeam(run.teamKey, run.members, run.combo, true);
+    const traced = runTeamTraced(run.teamKey, run.members, run.combo);
     run.rotationLines = traced.rotationLines;
     run.state = traced.state;
+    if (traced.error !== void 0)
+      run.error = traced.error;
   }
   run.detail = { report: buildReport(run.rotationLines.flat()), needs: energyNeeds(run) };
   return run.detail;
@@ -1708,7 +1720,7 @@ function energyNeeds(run) {
     return [m.name, { bar: worst > 0 ? worst : null, minEr: m.loadout.minEr, constant, gen }];
   }));
 }
-function memberLabel(m, combo, inCell, showMode = m.mainDps) {
+function memberLabel(m, combo, inCell, showMode = true) {
   return [showMode ? loadoutName(m.loadout) : m.name, `${seqToken(m, combo)}${rankToken(m, combo, inCell)}`].filter(Boolean).join(" ");
 }
 var seqToken = (m, combo) => combo.sequence > 0 || axisOpen(m, filters, "sequences") ? `S${combo.sequence}` : "";
@@ -1772,18 +1784,40 @@ function picksFit(key, picks) {
     return p.weapon < l.weapons.length && p.refine < (l.refinements[p.weapon]?.length ?? 0) && !!l.echoLoadouts[p.echo]?.fits(roster) && p.mainstat < l.mainstats.length && l.fits(p.echo, p.mainstat) && p.sequence >= l.minSequence;
   });
 }
+function levelsFit(key, picks) {
+  const [slot, cost] = key.split("|");
+  const team = teamAt(slot);
+  return !!team && picks.every((p, i) => {
+    const l = team.loadouts[i];
+    return p.sequence <= Math.max(costLevel(member(l, team.mdps[i]), cost, true) ?? 0, l.minSequence);
+  });
+}
+function namesFit(key, solved) {
+  const team = teamAt(key.split("|")[0]);
+  if (!team)
+    return false;
+  if (solved.scores.some((s) => s.error !== void 0))
+    return true;
+  const members = team.loadouts.map((l, i) => member(l, team.mdps[i]));
+  const names = /* @__PURE__ */ new Set([...members.map((m) => m.name), TUNE_BREAK_ENEMY.name]);
+  const dps = members.filter((m) => m.mainDps).map((m) => m.name);
+  return solved.scores.every((s) => s.bySlot.every(([n]) => names.has(n)) && dps.every((d) => s.bySlot.some(([n]) => n === d)));
+}
+var movedTeams = (solves) => new Set(solves.filter(([k, v]) => !namesFit(k, v)).map(([k]) => k.split("|")[0]));
 function solveFits(key, solved, f) {
   const team = teamAt(key.split("|")[0]);
   if (!team)
     return false;
+  if (!solved.picks.length && !solved.rows.length)
+    return true;
   const members = team.loadouts.map((l, i) => member(l, team.mdps[i]));
   f ??= filtersOfKey(key, members);
   if (!picksFit(key, solved.picks) || !solved.rows.every((r) => picksFit(key, r)) || !(solved.hidden ?? []).every((r) => picksFit(key, r)))
     return false;
-  const names = /* @__PURE__ */ new Set([...members.map((m) => m.name), TUNE_BREAK_ENEMY.name]);
-  const dps = members.filter((m) => m.mainDps).map((m) => m.name);
-  if (!solved.scores.every((s) => s.bySlot.every(([n]) => names.has(n)) && dps.every((d) => s.bySlot.some(([n]) => n === d))))
+  if (!levelsFit(key, solved.picks) || !namesFit(key, solved))
     return false;
+  if (solved.scores.some((s) => s.error !== void 0))
+    return true;
   const expected = members.reduce((n, m, i) => {
     const pairs = /* @__PURE__ */ new Set();
     const weapons = axisOpen(m, f, "weapons") ? eligibleWeapons(m, f) : [solved.picks[i].weapon];
@@ -1818,14 +1852,15 @@ async function loadShipped(f) {
       if (!res.ok)
         continue;
       const saved = await res.json();
+      const moved = movedTeams(saved.solves);
       for (const [k, v] of saved.solves)
-        if (!bestPicks.has(k) && solveFits(k, v)) {
+        if (!bestPicks.has(k) && !moved.has(k.split("|")[0]) && solveFits(k, v)) {
           bestPicks.set(k, v);
           shippedKeys.add(k);
           restoredSolves = true;
         }
       for (const [k, v] of saved.picks)
-        if (!picksCache.has(k) && picksFit(k, v)) {
+        if (!picksCache.has(k) && !moved.has(k.split("|")[0]) && picksFit(k, v) && levelsFit(k, v)) {
           picksCache.set(k, v);
           restoredSolves = true;
         }
@@ -1838,13 +1873,17 @@ async function loadSolves() {
     if (saved.stamp !== buildStamp)
       return;
     const kitsSame = (key) => !kitStamps || !!teamAt(key.split("|")[0])?.loadouts.every((l) => saved.kits?.[l.resonator.name] === kitStamps[l.resonator.name]);
-    for (const [k, v] of saved.solves)
-      if (kitsSame(k) && solveFits(k, v)) {
+    const moved = movedTeams(saved.solves);
+    for (const [k, v] of saved.solves) {
+      if (v.scores.some((s) => s.error !== void 0))
+        continue;
+      if (kitsSame(k) && !moved.has(k.split("|")[0]) && solveFits(k, v)) {
         bestPicks.set(k, v);
         restoredSolves = true;
       }
+    }
     for (const [k, v] of saved.picks)
-      if (kitsSame(k) && picksFit(k, v)) {
+      if (kitsSame(k) && !moved.has(k.split("|")[0]) && picksFit(k, v) && levelsFit(k, v)) {
         picksCache.set(k, v);
         restoredSolves = true;
       }
@@ -1877,7 +1916,8 @@ function saveSolves() {
   try {
     const save = {
       stamp: buildStamp,
-      solves: [...bestPicks].filter(([k]) => !shippedKeys.has(k)),
+      // a solve that threw is solved again next load: what threw may sit outside every stamp
+      solves: [...bestPicks].filter(([k, v]) => !shippedKeys.has(k) && !v.scores.some((s) => s.error !== void 0)),
       picks: [...picksCache],
       ...kitStamps ? { kits: kitStamps } : {}
     };
@@ -2327,8 +2367,115 @@ var COST_LABEL = [
 function costBox(cost, open) {
   return `<div class="tcopt${open ? " open" : ""}"><div class="tcopt-head"><button type="button" class="tcopt-name" data-help="cost" aria-expanded="${open}">Team Cost<span class="arrow">\u203A</span></button><select id="cost" class="tcselect" aria-label="Team Cost" title="Team Cost">` + COST_LABEL.map(([value, label]) => `<option value="${value}"${cost === value ? " selected" : ""}>${label}</option>`).join("") + `</select></div><div class="tcopt-desc"${open ? "" : " hidden"}><ul>${COST_HELP.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div></div>`;
 }
+function drawKeeping(host, html) {
+  const live = host.querySelector("select#cost");
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const fresh = tpl.content.querySelector("select#cost");
+  if (!live || !fresh) {
+    host.innerHTML = html;
+    return;
+  }
+  const liveChain = [], freshChain = [];
+  for (let n = live; n && n !== host; n = n.parentNode)
+    liveChain.unshift(n);
+  for (let n = fresh; n && n !== tpl.content; n = n.parentNode)
+    freshChain.unshift(n);
+  if (liveChain.length !== freshChain.length) {
+    host.innerHTML = html;
+    return;
+  }
+  let liveAt = host, freshAt = tpl.content;
+  for (let i = 0; i < liveChain.length; i++) {
+    const keep = liveChain[i], next = freshChain[i];
+    for (const c of [...liveAt.childNodes])
+      if (c !== keep)
+        liveAt.removeChild(c);
+    const kids = [...freshAt.childNodes], at = kids.indexOf(next);
+    for (const c of kids.slice(0, at))
+      liveAt.insertBefore(c, keep);
+    for (const c of kids.slice(at + 1))
+      liveAt.appendChild(c);
+    if (keep !== live) {
+      const el = keep, now = next;
+      for (const a of [...el.attributes])
+        if (!now.hasAttribute(a.name))
+          el.removeAttribute(a.name);
+      for (const a of [...now.attributes])
+        if (el.getAttribute(a.name) !== a.value)
+          el.setAttribute(a.name, a.value);
+    }
+    liveAt = keep;
+    freshAt = next;
+  }
+  if (live.value !== fresh.value)
+    live.value = fresh.value;
+}
 function matrixBox(on, open) {
   return `<div class="tcopt${open ? " open" : ""}"><div class="tcopt-head"><button type="button" class="tcopt-name" data-help="matrix" aria-expanded="${open}">Matrix Buffs<span class="arrow">\u203A</span></button><input type="checkbox" id="matrixToggle" aria-label="Matrix Buffs" title="Matrix Buffs"${on ? " checked" : ""}></div><div class="tcopt-desc"${open ? "" : " hidden"}><ul><li>Enables Endstate Matrix exclusive resonator buffs</li><li>Neutral Matrix Score is calculated ignoring elements and using only a 20% general damage enhancement.</li></ul></div></div>`;
+}
+
+// dist/src/page/banners.js
+var BANNER_ART = /* @__PURE__ */ new Set(["anna", "lucielle", 1103, 1104, 1105, 1107, 1108, 1109, 1110, 1205, 1206, 1207, 1208, 1209, 1210, 1211, 1212, 1301, 1304, 1306, 1308, 1309, 1311, 1312, 1406, 1407, 1409, 1410, 1411, 1412, 1413, 1501, 1503, 1505, 1506, 1507, 1508, 1509, 1510, 1511, 1512, 1601, 1603, 1606, 1607, 1608, 1610]);
+var BANNERS = [
+  { id: 1213, title: "Anna Calcs" },
+  { id: 1513, title: "Lucielle Calcs" }
+];
+function bannerUrl(r) {
+  const key = BANNER_ART.has(r.id) ? r.id : BANNER_ART.has(r.name.toLowerCase()) ? r.name.toLowerCase() : null;
+  return key === null ? null : `./images/banners/${key}.webp`;
+}
+function backdropArt(members) {
+  const art = members.filter((m) => bannerUrl(m.loadout.resonator));
+  const best = art.find((m) => m.mainDps) ?? art[0];
+  return best ? bannerUrl(best.loadout.resonator) : null;
+}
+var BACKDROP_KEY = "wuwa.backdrops";
+function keepBackdrop(code, art) {
+  try {
+    const kept = JSON.parse(localStorage.getItem(BACKDROP_KEY) ?? "{}");
+    if (kept[code] === (art ?? ""))
+      return;
+    delete kept[code];
+    kept[code] = art ?? "";
+    const codes = Object.keys(kept);
+    for (const old of codes.slice(0, Math.max(0, codes.length - 300)))
+      delete kept[old];
+    localStorage.setItem(BACKDROP_KEY, JSON.stringify(kept));
+  } catch {
+  }
+}
+function stashBackdrop(href) {
+  const code = new URLSearchParams(new URL(href, location.href).hash.slice(1)).get("t");
+  if (!code)
+    return;
+  const key = keyOfTag(code), members = rowFromKey(key)?.members ?? TEAMS[key.split("-")[0]];
+  if (!members)
+    return;
+  const art = backdropArt(members);
+  keepBackdrop(code, art);
+  if (art)
+    new Image().src = art;
+}
+function watchTeamLinks() {
+  addEventListener("pointerdown", (e) => {
+    const target = e.target;
+    const row = target?.closest?.(".gotodetail[data-team]");
+    if (row) {
+      stashBackdrop(pageUrl(row.dataset.team));
+      return;
+    }
+    const link = target?.closest?.("a[href]");
+    if (link && /(^|\/)team(\.html)?#/.test(link.getAttribute("href") ?? ""))
+      stashBackdrop(link.href);
+  }, true);
+}
+function memberOfId(id) {
+  for (const ms of Object.values(TEAMS))
+    for (const m of ms)
+      if (m.loadout.resonator.id === id)
+        return m;
+  return void 0;
 }
 
 // dist/src/page/loading.js
@@ -2358,21 +2505,70 @@ async function overlayNow(text, rows = Infinity) {
   overlayPhase(text, rows >= OVERLAY_ROWS);
   await paint();
 }
+var pressing = false;
+addEventListener("pointerdown", () => {
+  pressing = true;
+}, true);
+addEventListener("pointerup", () => {
+  pressing = false;
+}, true);
+addEventListener("pointercancel", () => {
+  pressing = false;
+}, true);
+var redrawWaits = () => pressing || !!document.querySelector("body > .pop, .ctxmenu, .pickbox");
 function overlayHide() {
   clearTimeout(overlayTimer);
   overlayTimer = void 0;
+  if (overlay.querySelector(".loading-error")?.hidden === false)
+    return;
   overlay.hidden = true;
+}
+var reported = /* @__PURE__ */ new Set();
+function reportErrored(inPlay, f) {
+  for (const [key, members] of inPlay) {
+    const bk = bestKey(key, members, f);
+    const error = bestPicks.get(bk)?.scores.find((s) => s.error !== void 0)?.error;
+    if (error === void 0 || reported.has(bk))
+      continue;
+    reported.add(bk);
+    showError(`${members.map((m) => m.name).join(" / ")}: ${error}`);
+  }
 }
 function showError(err) {
   console.error(err);
+  errorText += `${errorText ? "\n\n" : ""}${err instanceof Error ? err.stack ?? err.message : String(err)}`;
+  if (document.querySelector(".rtables")) {
+    syncPageError();
+    return;
+  }
   const box = overlay.querySelector(".loading-error");
   if (!box)
     return;
   box.hidden = false;
-  box.textContent += `${box.textContent ? "\n\n" : ""}${err instanceof Error ? err.stack ?? err.message : String(err)}`;
+  box.textContent = errorText;
   clearTimeout(overlayTimer);
   overlayTimer = void 0;
   overlay.hidden = false;
+}
+var errorText = "";
+addEventListener("error", (e) => {
+  if (document.querySelector(".rtables"))
+    showError(e.error ?? e.message);
+});
+addEventListener("unhandledrejection", (e) => {
+  if (document.querySelector(".rtables"))
+    showError(e.reason);
+});
+function syncPageError() {
+  const tables = document.querySelector(".rtables");
+  if (!tables || !errorText)
+    return;
+  let box = tables.querySelector(":scope > .pageerror");
+  if (!box) {
+    box = tables.appendChild(document.createElement("pre"));
+    box.className = "loading-error pageerror";
+  }
+  box.textContent = errorText;
 }
 function barReset() {
   overlayFill.style.width = "0%";
@@ -2383,6 +2579,12 @@ function barProgress(done, total) {
   overlayCount.textContent = `${fmt(done)} / ${fmt(total)}`;
 }
 async function ensureBestPicks(inPlay, f, stale) {
+  const solved = await solveMissing(inPlay, f, stale);
+  if (!stale())
+    reportErrored(inPlay, f);
+  return solved;
+}
+async function solveMissing(inPlay, f, stale) {
   await loadShipped(f);
   if (stale())
     return false;
@@ -2434,7 +2636,6 @@ async function solveQuiet(teamKey2, f) {
 // dist/src/page/readme.js
 var README = [
   `<span class="readme-beta">Beta calculations are subject to change!</span>`,
-  `<span class="readme-warn">DPR comparisons do not account for rotation time!</span>`,
   `Feedback: join <a href="https://discord.gg/fracturedshores" target="_blank" rel="noopener">discord.gg/fracturedshores</a>, ping @rileyy._.`,
   `Frame data sourced from <a href="https://wuwalab.com/" target="_blank" rel="noopener">wuwalab.com</a>`,
   "Enemy lv 100, 20% resistance, Resonator lv 90, Nodes lv 10"
@@ -2516,14 +2717,22 @@ export {
   ICON_SLOT,
   weaponIconByName,
   echoLabelHtml,
-  README,
   costBox,
+  drawKeeping,
   matrixBox,
-  overlay,
+  BANNERS,
+  bannerUrl,
+  backdropArt,
+  keepBackdrop,
+  watchTeamLinks,
+  memberOfId,
+  README,
   overlayPhase,
   overlayNow,
+  redrawWaits,
   overlayHide,
   showError,
+  syncPageError,
   barReset,
   barProgress,
   ensureBestPicks,

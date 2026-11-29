@@ -3,7 +3,7 @@
  * enemy states around it. The engine owns nothing but the off-tune bar as a counter — the rest is
  * here, equipped onto `State.enemy` the way a member's own kit is equipped onto them.
  */
-import { Transition, Attribute, Cast, EnemyStat, Input, Position, Scaling, Stat, Type, WeaponType } from "../engine/stats.js";
+import { Attribute, Cast, EnemyStat, Input, Position, Scaling, Stat, Type, WeaponType } from "../engine/stats.js";
 import { Buff, BuffDef, Debuff, Gear, Resonator, DEFAULT_PRESSES } from "../engine/gear.js";
 import {
   addEnemyStat,
@@ -25,12 +25,12 @@ import {
   stacksOfEnemy,
   triggeredAction,
   isActive,
-  pressCut,
-  replaceCut,
+  watchedPress,
   chainAs,
   nextPresses,
+  consume,
 } from "../engine/context.js";
-import { Action, pickInput } from "../engine/rotation.js";
+import { Action, ActionField, pickInput, isPlainDash } from "../engine/rotation.js";
 import type { ActionDef } from "../engine/rotation.js";
 import { currentMember } from "../engine/context.js";
 
@@ -60,20 +60,6 @@ export const TUNE_BREAK_COOLDOWN: Debuff = new Debuff({
   lateConvertStats: () => addStat(Stat.OfftuneBuildup, -getStat(Stat.OfftuneBuildup)),
 });
 
-/** The cuts a break may come out behind at the press's end: none at all, or a press beside the
- *  fight. A plain, on-hit or insta cancel is read on its cut frame instead (`atCut`), where the break
- *  has to be castable; a hold or mash cancel gives it no opening at all. */
-const BREAK_AFTER = new Set<string>([Transition.Temporary]);
-
-/** The cuts a break may go in behind on the frame what follows would start — taking a plain dodge's
- *  or a swap form's swap's place, or ahead of the next press after a plain one — and the cut each
- *  becomes. */
-const BREAK_CUTS = new Map<string, string>([
-  [Transition.DashCancel, Transition.Cancel], [Transition.InstaDash, Transition.InstaCancel], [Transition.HitDash, Transition.HitCancel],
-  [Transition.SwapCancel, Transition.Cancel], [Transition.HitSwap, Transition.HitCancel],
-  [Transition.Cancel, Transition.Cancel], [Transition.HitCancel, Transition.HitCancel], [Transition.InstaCancel, Transition.InstaCancel],
-]);
-
 /** A break queued and waiting for the press playing to run out (`queueEvent()`): the bar
  *  stays full until it is cast, and this keeps a second one from queuing behind it meanwhile. */
 const TUNE_BREAK_QUEUED: Debuff = new Debuff({});
@@ -87,18 +73,14 @@ export const TUNE_SHIFTABLE: Debuff = new Debuff({});
  *  while it stands. */
 const BREAK_HELD: Debuff = new Debuff({});
 
-/** A break was castable on the frame the press behind it was cut (`atCut`): what the takeover after
- *  the cut's delay acts on, that delay being only the input. */
-const READY_AT_CUT: Debuff = new Debuff({});
-
 /** Is any Shifting on the target — a loop, as this is read on every hit's end. */
 function anyShifting(): boolean {
   for (const s of SHIFTINGS) if (stacksOfEnemy(s) > 0) return true;
   return false;
 }
 
-/** Whether a full bar breaks behind `behind`, whatever cut it: every gate but the cut's own, which
- *  a press's end and a plain dodge's place each read their own way (`dodged`: it takes a dodge's). Only reads. */
+/** Whether a full bar breaks behind `behind`: every gate but the press's own priority (`dodged`: it takes the
+ *  place of a dodge written next). Only reads. */
 function breakReady(behind: Readonly<Action>, dodged = false): boolean {
   if (currentTeam().offtune < ENEMY_MAX_OFFTUNE || stacksOfEnemy(TUNE_BREAK_QUEUED) || stacksOfEnemy(BREAK_HELD)) return false;
   // a team that can shift the target waits for one of theirs to be on it
@@ -106,7 +88,7 @@ function breakReady(behind: Readonly<Action>, dodged = false): boolean {
   // not while the last break's own Rupture/Hack Interfered is still up: a target already
   // interfered with can't be broken again until that window is out. The bar just stays full
   // meanwhile, so the break lands on the first action after the window ends.
-  if (stacksOfEnemy(TUNE_RUPTURE_INTERFERED) > 0 || stacksOfEnemy(TUNE_HACK_INTERFERED) > 0) return false;
+  if (stacksOfEnemy(TUNE_RUPTURE_INTERFERED) > 0 || stacksOfEnemy(TUNE_HACK_INTERFERED) > 0 || stacksOfEnemy(TUNE_CONCORD_INTERFERED) > 0) return false;
   // ...and never behind an Intro or a Liberation: the bar waits for the press after it
   if (isCast(behind, Cast.Intro) || isCast(behind, Cast.Liberation)) return false;
   // ...nor behind a wait (`waitFor()`'s rows, every one named "Wait ..."): it is no press at all
@@ -118,16 +100,28 @@ function breakReady(behind: Readonly<Action>, dodged = false): boolean {
   // ...nor while the on-field resonator's own break is barred (none of theirs valid)
   const tb = breakPress();
   if (!tb) return false;
-  // ...nor where the press after it can't follow a break, or stand where the break leaves them (in a
-  // dodge's place, the press after the dodge: the dodge is no press after it)
-  const member = currentMember(), at = tb.endPosition ?? member.position;
-  let skipped = false;
+  // ...nor where the press after it can't follow a break (in a plain dodge's place, the press after the dodge: the break
+  // takes only a plain one's place, `breakTaken()`), nor where the next press that stands somewhere can't stand where
+  // the break leaves them
+  const member = currentMember(), stood = member.position, at = tb.endPosition ?? stood;
+  let skipped = false, first = true;
   for (const next of nextPresses()) {
-    if (dodged && !skipped && isCast(next, Cast.Dash)) {
+    if (dodged && !skipped && isCast(next, Cast.Dash) && isPlainDash(next)) {
       skipped = true;
       continue;
     }
-    return !next.missesOn(member, tb, at);
+    if (first && next.missesOn(member, tb, at)) return false;
+    // a press that keeps the chain (`keepsChain`: a summon, a dodge that doesn't reset it) hands the break on to the next,
+    // its own stand read on the way
+    const keeps: boolean = first && next.keepsChain;
+    first = keeps;
+    // a swap hands the field on where its owner stands: the break may not move them
+    if (next.swapOut) return at === stood;
+    if (next.def.castPosition !== undefined && next.def.castPosition !== at) return false;
+    if (keeps) continue;
+    if (next.def.castPosition !== undefined) return true;
+    // past a press that moves them, where the break left them no longer matters
+    if (next.endPosition !== null) return true;
   }
   return true;
 }
@@ -162,7 +156,7 @@ export const TUNE_BREAK_ENEMY = new Resonator({
   afterHit: () => {
     if (!stacksOfEnemy(BREAK_HELD) || !isActive() || currentHit().mv <= 0) return;
     const press = currentCast();
-    if (press.offField || isCast(press, Cast.Intro) || isCast(press, Cast.Liberation)) return;
+    if (press.input === Input.Background || press.input === Input.SwapOut || isCast(press, Cast.Intro) || isCast(press, Cast.Liberation)) return;
     revokeEnemy(BREAK_HELD);
   },
   afterAction: () => {
@@ -170,34 +164,17 @@ export const TUNE_BREAK_ENEMY = new Resonator({
     // not part-way through an ActionGroup, which the rotation presses as one beat: the bar can fill
     // on any cast in it, but the break lands on the one that ends the group (evaluate.ts)
     if (midActionGroup()) return;
-    // ...and only behind a press that played out: a cut one is read on its cut frame (`atCut`,
-    // `takesCut` below), and a hold, mash or jump gives the break no opening at all
-    if (!BREAK_AFTER.has(pressCut()) || !breakReady(currentCast())) return;
+    // ...and only behind a press nothing watched: a watched one's break is a cut of its own (`breakFor`)
+    if (watchedPress() || !breakReady(currentCast())) return;
     applyEnemy(TUNE_BREAK_QUEUED, 1);
     queueEvent(TUNE_BREAK_PRESS);
   },
-  // whether a break is castable on the frame a press is cut, ahead of its bullets still to land
-  atCut: (behind, cut, open = true) => {
-    revokeEnemy(READY_AT_CUT);
-    const dodged = cut === Transition.DashCancel || cut === Transition.InstaDash || cut === Transition.HitDash;
-    const ready = BREAK_CUTS.has(cut) && breakReady(behind, dodged);
-    if (ready && open) applyEnemy(READY_AT_CUT, 1);
-    return ready;
-  },
-  // A break castable on that cut frame plays once the cut's delay is out — in a plain dodge's place,
-  // or ahead of the next step after a swap form or a plain cancel — mid-group or not: the cut
-  // becomes a plain one, and a swap form's Outro still comes after the break
-  takesCut: (behind, cut) => {
-    const plain = BREAK_CUTS.get(cut), ready = stacksOfEnemy(READY_AT_CUT) > 0;
-    revokeEnemy(READY_AT_CUT);
-    if (!plain || !ready || stacksOfEnemy(TUNE_BREAK_QUEUED) || currentTeam().offtune < ENEMY_MAX_OFFTUNE) return;
-    // ...where it cuts in over what the press still holds on that frame
-    const c = behind.cost(cut as Transition), tb = breakPress();
-    if (!tb || (tb.castPriority ?? 0) <= behind.priorityAt(c.action + c.global)) return;
-    // never inside a transform's window, which only a dodge cuts
-    if (c.action + c.global < behind.transformFor(tb)) return;
+  // the break that could come out behind a watched press on this frame: in a dodge written next's place, or ahead
+  // of the next press (the watch reads the press's own priority and transform frames)
+  breakFor: (behind) => (breakReady(behind, true) ? breakPress() : null),
+  // the watch cut for it: it plays ahead of the next step, mid-group or not, a swap's Outro still after it
+  takeBreak: () => {
     applyEnemy(TUNE_BREAK_QUEUED, 1);
-    replaceCut(plain);
     queueEvent(TUNE_BREAK_PRESS);
   },
 });
@@ -311,18 +288,30 @@ const tuneStrainPayout = (): void => {
   addStat(Stat.TotalDmg, 0.12 * getStat(Stat.TBB) * stacks);
 };
 export const TUNE_HACK_INTERFERED = interferedWindow({ name: "Tune Hack - Interfered" });
+/** Tune Concord - Interfered: a break leaves 5 stacks, 5 its baseline cap, each response spending one.
+ *  Its length is PREDICTED: no source gives one, so it runs Rupture's 8s window. */
+export const TUNE_CONCORD_INTERFERED = interferedWindow({ name: "Tune Concord - Interfered", maxStacks: 5 });
+/** Report-only: each responder's Concord responses read as one group under the break that laid
+ *  the stacks. Each kit makes its own with `concordResponseField()`; every Concord break opens them all. */
+const TUNE_CONCORD_WINDOWS: Debuff[] = [];
+export function concordResponseField(name: string): ActionField {
+  const field = new ActionField(name);
+  TUNE_CONCORD_WINDOWS.push(new Debuff({ field }));
+  return field;
+}
 
 /** What a kit puts on the target to steer the next break — and where every Interfered comes from:
  *  on the break, the Shifting steering it spends itself and applies its own, through the same
  *  `applyEnemy()` a kit uses, so `applied()` sees it like any other inflicted debuff. Enemy-pool
  *  gear runs last in the phase, so a kit adding its own Interfered still sees the Shifting up. */
-function shifting(name: string, interfered: Debuff): Debuff {
+function shifting(name: string, interfered: Debuff, stacks = 1, windows: Debuff[] = []): Debuff {
   const self: Debuff = new Debuff({
     name,
     updateDebuffs: () => {
       if (!runningAction(TUNE_BREAK)) return;
       revokeEnemy(self);
-      applyEnemy(interfered, 1);
+      applyEnemy(interfered, stacks);
+      for (const w of windows) applyEnemy(w, 1);
     },
   });
   return self;
@@ -330,10 +319,11 @@ function shifting(name: string, interfered: Debuff): Debuff {
 export const TUNE_RUPTURE_SHIFTING = shifting("Tune Rupture - Shifting", TUNE_RUPTURE_INTERFERED);
 export const TUNE_STRAIN_SHIFTING = shifting("Tune Strain - Shifting", TUNE_STRAIN_INTERFERED);
 export const TUNE_HACK_SHIFTING = shifting("Tune Hack - Shifting", TUNE_HACK_INTERFERED);
+export const TUNE_CONCORD_SHIFTING = shifting("Tune Concord - Shifting", TUNE_CONCORD_INTERFERED, 5, TUNE_CONCORD_WINDOWS);
 
 /** Only one Shifting on the target at a time: applying one clears the others. Nothing backs these
  *  but the debuff itself — there is no engine-side field for which variant is up. */
-const SHIFTINGS = [TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING, TUNE_HACK_SHIFTING];
+const SHIFTINGS = [TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING, TUNE_HACK_SHIFTING, TUNE_CONCORD_SHIFTING];
 function applyShifting(shifting: Debuff): void {
   for (const other of SHIFTINGS) if (other !== shifting) revokeEnemy(other);
   applyEnemy(shifting, 1);
@@ -341,6 +331,7 @@ function applyShifting(shifting: Debuff): void {
 export const applyRupture = (): void => applyShifting(TUNE_RUPTURE_SHIFTING);
 export const applyStrain = (): void => applyShifting(TUNE_STRAIN_SHIFTING);
 export const applyHack = (): void => applyShifting(TUNE_HACK_SHIFTING);
+export const applyConcord = (): void => applyShifting(TUNE_CONCORD_SHIFTING);
 
 /** A kit's answer to the break resolving as this variant, queued off the Interfered it just left.
  *  Call from the kit's own updateGlobal(), which is what pins the follow-up to the kit's holder.
@@ -353,3 +344,23 @@ export const tuneRuptureResponse = (action: Action): void => {
 export const tuneHackResponse = (action: Action): void => {
   if (runningAction(TUNE_BREAK) && applied(TUNE_HACK_INTERFERED)) queue(action);
 };
+
+/* ------------------------------------------------------------------------------ tune concord */
+
+/** Held by every resonator who can respond to Tune Concord - Interfered: only their damaging hits on
+ *  an Interfered target set responses off, and every responder on the team answers each one. */
+export const TUNE_CONCORD_RESPONDER = new Buff({});
+
+/** One response's own once-a-second limit on the target, made by the kit beside its response. */
+export const concordLockout = (): Debuff => new Debuff({ duration: 60 });
+
+/** A Concord responder's answer, called from its kit's own hitGlobal: a responder's damaging hit on an
+ *  Interfered target queues `response` and spends a stack. Neither the break laying the stacks nor a
+ *  Tune Concord hit (every response is one) sets a response off. */
+export function tuneConcordResponse(response: Action, lockout: Debuff): void {
+  if (!stacksOfEnemy(TUNE_CONCORD_INTERFERED) || stacksOfEnemy(lockout) || currentHit().mv <= 0) return;
+  if (!currentTeam().slot.isHeld(TUNE_CONCORD_RESPONDER) || isType(Type.Concord) || runningAction(TUNE_BREAK)) return;
+  applyEnemy(lockout, 1);
+  consume(TUNE_CONCORD_INTERFERED, 1);
+  queue(response);
+}

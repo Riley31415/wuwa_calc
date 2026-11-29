@@ -11,7 +11,6 @@ import {
   applyCurrent,
   applyTeam,
   revokeCurrent,
-  revokeTeam,
   casting,
   isType,
   isActive,
@@ -27,8 +26,8 @@ import {
   addGain,
 } from "../engine/context.js";
 import { GLACIO_CHAFE, FUSION_BURST, HEALS, ELECTRO_FLARE, SPECTRO_FRAZZLE } from "../resonators/status.js";
-import { TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
-import { unisonResponse, consumedConcerto } from "../resonators/unison.js";
+import { TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
+import { unisonResponse } from "../resonators/unison.js";
 
 /** Rime-Draped Sprouts, Zhezhi's sig. +12% ATK flat. On field, Resonance Skill grants +12%
  *  Basic Attack DMG Bonus a stack, up to 3, 6s. At 3+ stacks, her Outro spends them all for
@@ -304,3 +303,33 @@ export const BLOOMING_JADEHAVEN = refinements((r, rank) => {
   });
 });
 
+/** Nightmare's Desire, Anna's sig. +12% ATK flat. Resonance Skill grants +12% Basic Attack DMG Bonus
+ *  for 8s; inflicting Tune Concord/Rupture - Shifting grants the wielder +24% Fusion DMG Bonus and the
+ *  team 24% more DMG dealt, both 30s. */
+export const NIGHTMARES_DESIRE = refinements((r, rank) => {
+  const BASIC = new Buff({
+    name: `Nightmare's Desire: Basic${rank}`,
+    duration: 60 * 8,
+    stats: [[Stat.DmgBonus, [12, 15, 18, 21, 24][r]!, Type.Basic]],
+  });
+  const FUSION = new Buff({
+    name: `Nightmare's Desire: Fusion${rank}`,
+    duration: 60 * 30,
+    stats: [[Stat.DmgBonus, [24, 30, 36, 42, 48][r]!, Attribute.Fusion]],
+  });
+  const TEAM = new Buff({
+    name: `Nightmare's Desire: Team${rank}`,
+    duration: 60 * 30,
+    stats: [[Stat.DmgBonus, [24, 30, 36, 42, 48][r]!]],
+  });
+  return new Weapon({
+    id: 21050126,
+    weaponType: WeaponType.Rectifier, name: `Nightmare's Desire${rank}`,
+    stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
+    grants: [
+      { on: onCast(Cast.Skill), buff: BASIC },
+      { on: onInflict(TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING), buff: FUSION },
+      { on: onInflict(TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING), buff: TEAM, to: BuffTarget.Team },
+    ],
+  });
+});

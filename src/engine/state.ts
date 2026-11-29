@@ -6,7 +6,7 @@
 import { STAT_COUNT } from "./stats.js";
 import type { StatKey, Position, Delays } from "./stats.js";
 import type { Action, ActionField, Cooldown } from "./rotation.js";
-import type { Result, HoldWatch } from "./evaluate.js";
+import type { Result } from "./evaluate.js";
 import { ctx, dryLog, undoDry, noteMutation, recordApplied, MEMBERS } from "./runtime.js";
 import type { GainAdd } from "./runtime.js";
 import { Gear, Buff, Resonator, Mainslot, PHASE_COUNT } from "./gear.js";
@@ -918,15 +918,15 @@ export class TeamMember {
  *  known — teamrun.ts drops it once binned. */
 export interface HitRecord { at: number; slot: string; member: string; avg: number; variantAvg: number[] | null; res: Result | null }
 
-/** `cut`: on a press's end, the tag it was cut short by (`Transition`, "" for none) — what `pressWasCut()` reads there. */
-export interface Timed { due: number; action: Action | null; slot: number; into: Result | null; by: HeldBuff | null; away?: boolean; apply?: () => void; frames?: number; closes?: boolean; triggered?: boolean; cut?: string; check?: () => void; behind?: boolean; at?: number }
+/** `cut`: on a press's end, whether its watch cut it short or it left on a swap — what `pressCut()` reads there. */
+export interface Timed { due: number; action: Action | null; slot: number; into: Result | null; by: HeldBuff | null; away?: boolean; apply?: () => void; frames?: number; closes?: boolean; triggered?: boolean; cut?: boolean; watched?: boolean; behind?: boolean; at?: number }
 
 /** A clock entry with every field set, in one order — the queue's readers then see one shape. */
 export function timedEntry(
   due: number, action: Action | null, slot: number, by: HeldBuff | null, away: boolean | undefined, apply: (() => void) | undefined,
   frames: number | undefined, closes: boolean | undefined, triggered: boolean | undefined,
 ): Timed {
-  return { due, action, slot, into: null, by, away, apply, frames, closes, triggered, cut: undefined, check: undefined, behind: undefined, at: undefined };
+  return { due, action, slot, into: null, by, away, apply, frames, closes, triggered, cut: undefined, watched: undefined, behind: undefined, at: undefined };
 }
 
 /** `list` sorted by `due`, ties kept in order — the order a stable `sort()` leaves, without its call. */
@@ -964,11 +964,17 @@ export class State {
   presser = -1;
   /** The last press the on-field member made of their own — what an Outro's swap delay is charged
    *  to, the Outro itself never carrying it — and whether that delay is already on the clock (a
-   *  swap form's own, or the one charged ahead of the Outro). */
+   *  watched swap's own, or the one charged ahead of the Outro). */
   lastOwn: Result | null = null;
   swapPaid = false;
-  /** The cut `lastOwn` was pressed with — what tells a swap form's swap still to come. */
-  lastOwnCut = "";
+  /** The watch cut `lastOwn` for the enemy's break (`applyCut()`): it plays as the rotation's next step comes up. */
+  breakCut = false;
+  /** The watch cut `lastOwn` for a free dash (`AUTO_DASH`): cast at real frame `at` as the next step comes up, the next
+   *  press `out` frames after it, that cut's input delay `delay`. */
+  dashCut: { action: Action; at: number; out: number; delay: number } | null = null;
+  /** The watch cut `lastOwn` later than its animation's end and the input it took (`applyCut()`): the rest, `frames`
+   *  real frames waiting on `forPress` from real frame `at`, plays as a row of its own as the next step comes up. */
+  waitCut: { frames: number; forPress: string; at: number } | null = null;
   /** The member whose press the chain and position checks last read (`run()`), -1 before any:
    *  another's press after it is an arrival. */
   lastActor = -1;
@@ -1004,8 +1010,6 @@ export class State {
   /** Where the last press (or the handoff's swap frames) ends, on the real timer: `run()` walks
    *  there, landing every queued hit due on the way. */
   playsTo = 0;
-  /** A hold or mash cancel waiting on its next press's buffs (`run()`'s `settleHold()`). */
-  holdWatch: HoldWatch | null = null;
   /** Which way the next Outro hands the field over: +1 for the ordinary handoff to the next
    *  resonator in team order, -1 for the outro closing a DOUBLE_INTRO section (rotation.ts). The scheduler
    *  sets it right before the outro is evaluated and puts it back to +1 straight after, so a
@@ -1026,6 +1030,9 @@ export class State {
   private frozen = 0;
   /** Where off-field time stops being held by motion stop, on the real timer, and where that hold began. */
   motionUntil = 0;
+  /** Real frame nobody on the field swaps out before: a press's no-swap frames from its cast, banked like a time stop —
+   *  the next press with no-swap frames of its own replaces it, one with none (a dash) leaves it standing. */
+  noSwapUntil = -Infinity;
   motionFrom = 0;
   /** Hold off-field time from real frame `from` for a press's motion stop, the way `freeze()` stops
    *  the game timer: it cuts off whatever of the hold standing was still to run. The real frames it

@@ -90,7 +90,7 @@ const SANGUINE_READY: Buff = new Buff({
 });
 const READY_EROSION = { updateBuffs: () => applyCurrent(EROSION_READY, 1) };
 
-const MA = danjinAction("Mid-air - Execution Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 62, animPriority: { 50: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 9861, energy: 51, concerto: 100, offtune: 9600 }]});
+const MA = danjinAction("Mid-air - Execution Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 62, animPriority: { 50: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 9861, energy: 51, concerto: 100, offtune: 9600 }]});
 const HA = danjinAction("Heavy - Execution", { input: Input.BasicHold, animFrames: 40, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 9, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
     { hitFrame: 13, commitFrame: 12, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
@@ -151,7 +151,7 @@ const FullChaoscleave = danjinAction("Forte Heavy - Chaoscleave (Full Energy)", 
 });
 
 // --- basics, mid-air, dodge counter (Execution)
-const BA1 = danjinAction("Basic - Execution 1", { input: Input.Basic, position: Position.Grounded, animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 9, mv: 5726, energy: 90, concerto: 108, offtune: 1680 }]});
+const BA1 = danjinAction("Basic - Execution 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 9, mv: 5726, energy: 90, concerto: 108, offtune: 1680 }]});
 const BA2 = danjinAction("Basic - Execution 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 25, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 10, mv: 5885, energy: 92, concerto: 111, offtune: 2960 }], ...READY_EROSION });
 const BA3 = danjinAction("Basic - Execution 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 28, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 7953, energy: 125, concerto: 150, offtune: 3120 }],
   updateBuffs: () => applyCurrent(SANGUINE_READY, 1),
@@ -218,7 +218,7 @@ const CrimsonErosion2 = danjinAction("Skill - Crimson Erosion 2", {
  // 49.71% x4
 const Outro = danjinAction("Outro - Duality", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(DANJIN_OUTRO),
 });
 
@@ -375,7 +375,7 @@ const DJ_ROTATION = new Rotation([
   CarmineGleam, BA123,
   Sanguine123,
   Forte12,
-  NM_HERON.instant(), HERON.instant(), FALLACY.instant(), CROWNLESS_1, Outro,
+  NM_HERON.insta(), HERON.insta(), FALLACY, CROWNLESS_1, Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

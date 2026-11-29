@@ -97,7 +97,7 @@ import { UNISON, UNISON_BOON, UNISON_RESPONSE, BOON_REACTOR, grantBoon, respondT
 import { ELECTRO_FLARE, ELECTRO_RAGE, FLARE_RETAINED, inflictElectroFlare } from "../status.js";
 import { BLOOMING_JADEHAVEN, FREEZE_FRAME, LETHEAN_ELEGY, STRINGMASTER } from "../../weapons/rectifier.js";
 import { COSMIC_RIPPLES } from "../../weapons/standard.js";
-import { AUGMENT, RADIANT_DAWN } from "../../weapons/battlepass.js";
+import { AUGMENT } from "../../weapons/battlepass.js";
 import { SUHSIN_MAINSLOT, SWORN_VIGIL_5PC } from "../../echoes/mengzhou.js";
 import { SummonEcho } from "../../echoes/echo.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
@@ -147,7 +147,7 @@ const flareHit = (name: string, mul: () => number, def: object = {}, source: (()
 
 // --- Answering Form: basics, heavy, mid-air, dodge counter, skill (Manifold Bloom). Every hit
 //     banks Answering Heart, and only these do.
-const BA1 = hsinAction("Basic - Answering Form 1", { input: Input.Basic, position: Position.Grounded, holds: ANSWERING_FORM, lacks: [MECHANISM_DOMINION, ILLUMINING_FORM], animFrames: 30, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = hsinAction("Basic - Answering Form 1", { input: Input.Basic, castPosition: Position.Grounded, holds: ANSWERING_FORM, lacks: [MECHANISM_DOMINION, ILLUMINING_FORM], animFrames: 30, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 2784, energy: 50, concerto: 80, offtune: 1600, forte1: 283 },
     { hitFrame: 16, mv: 4176, energy: 75, concerto: 120, offtune: 2400, forte1: 425 },
   ]});
@@ -159,9 +159,9 @@ const HA = hsinAction("Heavy - Answering Form", { input: Input.BasicHold, holds:
     { hitFrame: 39, commitFrame: 0, mv: 2055, energy: 37, concerto: 60, offtune: 1181, forte1: 209 },
     { hitFrame: 43, commitFrame: 0, mv: 2055, energy: 37, concerto: 60, offtune: 1181, forte1: 209 },
   ]});
-const MA = hsinAction("Mid-air - Answering Form Plunge", { input: Input.Basic, position: Position.Midair, holds: ANSWERING_FORM, lacks: [MECHANISM_DOMINION, ILLUMINING_FORM], endPosition: Position.Grounded, animFrames: 58, animPriority: { 38: 5, 58: 2 }, castPriority: 6, bullets: [{ hitFrame: 40, mv: 2244, energy: 41, concerto: 65, offtune: 2080, forte1: 228 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
+const MA = hsinAction("Mid-air - Answering Form Plunge", { input: Input.Basic, castPosition: Position.Midair, holds: ANSWERING_FORM, lacks: [MECHANISM_DOMINION, ILLUMINING_FORM], endPosition: Position.Grounded, animFrames: 58, animPriority: { 38: 5, 58: 2 }, castPriority: 6, bullets: [{ hitFrame: 40, mv: 2244, energy: 41, concerto: 65, offtune: 2080, forte1: 228 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
 // PLACEHOLDER FRAMES
-const ReignHold = hsinAction("Heavy - Answering Form: Reign at Ease (Mid-Air)", { input: Input.BasicHold, position: Position.Midair, holds: ANSWERING_FORM, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const ReignHold = hsinAction("Heavy - Answering Form: Reign at Ease (Mid-Air)", { input: Input.BasicHold, castPosition: Position.Midair, holds: ANSWERING_FORM, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 0, mv: 2784, energy: 50, concerto: 80, offtune: 1600 },
     { hitFrame: 0, mv: 2784, energy: 50, concerto: 80, offtune: 1600 },
     { hitFrame: 0, mv: 2784, energy: 50, concerto: 80, offtune: 1600 },
@@ -189,7 +189,7 @@ const ReignHold = hsinAction("Heavy - Answering Form: Reign at Ease (Mid-Air)", 
     { hitFrame: 0, mv: 2784, energy: 50, concerto: 80, offtune: 1600, forte1: 7650 },
   ]});
 // released out of the hold: a Plunging Attack, "transforming into the Moon Fox upon landing"
-const ReignPlunge = hsinAction("Mid-air - Answering Form: Reign at Ease Plunge", { animFrames: 58, cooldown: 60 * 1.5, animPriority: { 0: 6, 38: 5, 58: 2 }, input: Input.Basic, after: [ReignHold], position: Position.Midair, holds: ANSWERING_FORM, endPosition: Position.Grounded, castPriority: 9, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 40, mv: 2244, energy: 41, concerto: 65, offtune: 2080, forte1: 228 }] });
+const ReignPlunge = hsinAction("Mid-air - Answering Form: Reign at Ease Plunge", { animFrames: 58, cooldown: 60 * 1.5, animPriority: { 0: 6, 38: 5, 58: 2 }, input: Input.Basic, after: [ReignHold], castPosition: Position.Midair, holds: ANSWERING_FORM, endPosition: Position.Grounded, castPriority: 9, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 40, mv: 2244, energy: 41, concerto: 65, offtune: 2080, forte1: 228 }] });
 // the Heavy and both Answering plunges each lead "within a short time" into Stage 2
 const BA2 = hsinAction("Basic - Answering Form 2", { input: Input.Basic, inputPriority: 1, after: [BA1, HA, MA, ReignPlunge], holds: ANSWERING_FORM, animFrames: 64, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 1515, energy: 28, concerto: 44, offtune: 871, forte1: 154 },
@@ -264,12 +264,12 @@ const Heartlock = hsinAction("Basic - Illumining Form: Modular Heartlock", { ani
     { hitFrame: 7, commitFrame: 0, mv: 2092, energy: 38, concerto: 61, offtune: 1203, forte2: 952 },
   ]});
 // "While in Illumining Form and on the ground, press Jump to cast this skill"
-const UpwardCut = hsinAction("Basic - Illumining Form: Upward Cut", { input: Input.Jump, position: Position.Grounded, holds: ILLUMINING_FORM, animFrames: 38, animPriority: { 38: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UpwardCut = hsinAction("Basic - Illumining Form: Upward Cut", { input: Input.Jump, castPosition: Position.Grounded, holds: ILLUMINING_FORM, animFrames: 38, animPriority: { 38: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 22, mv: 3503, energy: 63, concerto: 101, offtune: 2014, forte2: 1594 },
     { hitFrame: 34, mv: 5254, energy: 95, concerto: 152, offtune: 3021, forte2: 2390 },
   ]});
 // "in mid-air, Resonance Skill - Illumining Form is replaced with Mid-air Attack - Illumining Form"
-const IMA = hsinAction("Mid-air - Illumining Form Plunge", { input: Input.Skill, position: Position.Midair, holds: ILLUMINING_FORM, endPosition: Position.Grounded, cooldown: 60 * 1.5, animFrames: 53, animPriority: { 0: 6, 29: 5, 53: 2 }, castPriority: 9, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const IMA = hsinAction("Mid-air - Illumining Form Plunge", { input: Input.Skill, castPosition: Position.Midair, holds: ILLUMINING_FORM, endPosition: Position.Grounded, cooldown: 60 * 1.5, animFrames: 53, animPriority: { 0: 6, 29: 5, 53: 2 }, castPriority: 9, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 31, mv: 1347, energy: 25, concerto: 39, offtune: 1248, forte2: 613 },
     { hitFrame: 47, mv: 898, energy: 17, concerto: 26, offtune: 832, forte2: 409 },
   ]});
@@ -292,7 +292,7 @@ const pillarFlare = (): void => {
   if (!isHeld(MODE_FLARE) || !stacksOf(PILLAR_CHARGES)) return;
   inflictElectroFlare(1); removeStack(PILLAR_CHARGES, 1);
 };
-const PillarsAligned = hsinAction("Forte Skill - Illumining Form: Pillars Aligned", { input: Input.Skill, inputPriority: 1, position: Position.Grounded, minForte2: 30000, holds: ILLUMINING_FORM,
+const PillarsAligned = hsinAction("Forte Skill - Illumining Form: Pillars Aligned", { input: Input.Skill, inputPriority: 1, castPosition: Position.Grounded, minForte2: 30000, holds: ILLUMINING_FORM,
   animFrames: 152, animPriority: { 152: 2 }, castPriority: 10, timestop: [0, 30], motionStop: [0, 152],
   cooldown: 60 * 12,
   node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
@@ -422,7 +422,7 @@ const MANIFOLD = {
 };
 const Outro = hsinAction("Outro - Herself a Thousand Lanterns", {
   animFrames: 0,
-  cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 5000 }, { hitFrame: 5, commitFrame: 0, mv: 5000 }], input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 5000 }, { hitFrame: 5, commitFrame: 0, mv: 5000 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     if (!isHeld(NIGHTGLOW)) return;
     revokeCurrent(NIGHTGLOW); 
@@ -653,7 +653,7 @@ const IBA3 = hsinAction("Basic - Illumining Form 3", { input: Input.Basic, input
   ]});
 
 /** Skill - Illumining Form (Heartward by Moon): the Heart of Thunder instance above, and a collapse. */
-const ISkill = hsinAction("Skill - Illumining Form", { input: Input.Skill, position: Position.Grounded, holds: ILLUMINING_FORM, animFrames: 100, animPriority: { 100: 2 }, castPriority: 4, cooldown: 60 * 20,
+const ISkill = hsinAction("Skill - Illumining Form", { input: Input.Skill, castPosition: Position.Grounded, holds: ILLUMINING_FORM, animFrames: 100, animPriority: { 100: 2 }, castPriority: 4, cooldown: 60 * 20,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 20, mv: 1114, energy: 20, concerto: 32, offtune: 640, forte2: 573, ...COLLAPSE },
     { hitFrame: 29, mv: 1114, energy: 20, concerto: 32, offtune: 640, forte2: 573 },
@@ -999,30 +999,30 @@ const FBA12 = new ActionGroup("Basic - Illumining Form: Pillars Aligned 12", [FB
 
 const HS_ROTATION_FLARE = new Rotation([
   FlareIntro, BA4,
-  RealmProtector, SUHSIN_HSIN.instant(), Lib1,
+  RealmProtector, SUHSIN_HSIN, Lib1,
   IBA1, ISkill,
   //IBA123.instaCancel(), ISkill.holdCancel(),
   PillarsAligned,
   //FBA1234.holdCancel(), FHA,
   //FBA12.dashCancel(), FBA12.dashCancel(), FBA1.holdCancel(),FHA,
-  FBA12, DASH, FBA123.firstHit(),FHA,
-  Lib2, BA1.instant(), Outro,
+  FBA12.dash(), FBA123.firstHit(),FHA,
+  Lib2, BA1.insta(), Outro,
 ]);
 // her first arrival skips the Stage 4 the loop opens on
 const HS_ROTATION_FLARE_S2 = new Rotation([
   FlareIntro.firstIntro(),
-  RealmProtector, SUHSIN_HSIN.instant(), Lib1,
+  RealmProtector, SUHSIN_HSIN, Lib1,
   IBA1, ISkill,
   PillarsAligned,
-  FBA12, DASH, FBA123.firstHit(),FHA,
-  Lib2, BA1.instant(), Outro,
+  FBA12.dash(), FBA123.firstHit(),FHA,
+  Lib2, BA1.insta(), Outro,
 
   FlareIntro, BA4,
-  RealmProtector, SUHSIN_HSIN.instant(), Lib1,
+  RealmProtector, SUHSIN_HSIN, Lib1,
   IBA1, ISkill,
   PillarsAligned,
-  FBA12, DASH, FBA123.firstHit(),FHA,
-  Lib2, BA1.instant(), Outro,
+  FBA12.dash(), FBA123.firstHit(),FHA,
+  Lib2, BA1.insta(), Outro,
 ]);
 
 // The Unison-mode loop, Jinhsi's double-Intro shape. The Answering pre-visit: the Intro (its
@@ -1033,27 +1033,27 @@ const HS_ROTATION_FLARE_S2 = new Rotation([
 // Leading, the Intro's 68 Answering Heart and its stages 1-2 are a full chain and then Stage 1-2
 // again, so the section's own Stage 3-4 continue it: 126 Heart into Realm Protector's 100.
 const HS_ROTATION_UNISON = new Rotation([
-  UIntro.doubleIntro(), ManifoldAnswering.doubleIntro(), ManifoldAnsweringSI.doubleIntro(), BA34,
+  UIntro.previsit(), ManifoldAnswering.previsit(), ManifoldAnsweringSI.previsit(), BA34,
   RealmProtector, Lib1,
   IBA1, ISkill, OutroUnison,
 
   ManifoldIllumining, ManifoldIlluminingSI,
-  FBA12, DASH, FBA123.firstHit(), SUHSIN_HSIN, FHA,
-  Lib2, Skill.instant(), Outro,
+  FBA12.dash(), FBA123.firstHit(), SUHSIN_HSIN, FHA,
+  Lib2, Skill.insta(), Outro,
 ]);
 // her first pre-visit skips the Stage 3-4 the loop's opens on
 const HS_ROTATION_UNISON_S2 = new Rotation([
-  UIntro.firstDoubleIntro(), ManifoldAnswering.firstDoubleIntro(), ManifoldAnsweringSI.firstDoubleIntro(),
+  UIntro.firstPrevisit(), ManifoldAnswering.firstPrevisit(), ManifoldAnsweringSI.firstPrevisit(),
   RealmProtector, Lib1,
   IBA1, ISkill, OutroUnison,
 
-  UIntro.doubleIntro(), ManifoldAnswering.doubleIntro(), ManifoldAnsweringSI.doubleIntro(), BA34,
+  UIntro.previsit(), ManifoldAnswering.previsit(), ManifoldAnsweringSI.previsit(), BA34,
   RealmProtector, Lib1,
   IBA1, ISkill, OutroUnison,
 
   ManifoldIllumining, ManifoldIlluminingSI,
-  FBA12, DASH, FBA123.firstHit(), SUHSIN_HSIN, FHA,
-  Lib2, Skill.instant(), Outro,
+  FBA12.dash(), FBA123.firstHit(), SUHSIN_HSIN, FHA,
+  Lib2, Skill.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */
@@ -1063,7 +1063,7 @@ const HS_ROTATION_UNISON_S2 = new Rotation([
 export const HSIN_FLARE = new Loadout({
   id: 13111,
   resonator: HSIN_RESONATOR,
-  weapons: [BLOOMING_JADEHAVEN, COSMIC_RIPPLES, STRINGMASTER, LETHEAN_ELEGY, FREEZE_FRAME, AUGMENT, RADIANT_DAWN],
+  weapons: [BLOOMING_JADEHAVEN, COSMIC_RIPPLES, STRINGMASTER, LETHEAN_ELEGY, FREEZE_FRAME, AUGMENT],
   echoes: new Echoes({
     sets: [new EchoLoadout(SUHSIN_MAINSLOT, SWORN_VIGIL_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),
@@ -1078,7 +1078,7 @@ export const HSIN_FLARE = new Loadout({
 export const HSIN_UNISON = new Loadout({
   id: 13112,
   resonator: HSIN_RESONATOR,
-  weapons: [BLOOMING_JADEHAVEN, COSMIC_RIPPLES, STRINGMASTER, LETHEAN_ELEGY, FREEZE_FRAME, AUGMENT, RADIANT_DAWN],
+  weapons: [BLOOMING_JADEHAVEN, COSMIC_RIPPLES, STRINGMASTER, LETHEAN_ELEGY, FREEZE_FRAME, AUGMENT],
   echoes: new Echoes({
     sets: [new EchoLoadout(SUHSIN_MAINSLOT, SWORN_VIGIL_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),

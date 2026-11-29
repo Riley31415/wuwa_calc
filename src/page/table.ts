@@ -39,10 +39,11 @@ import {
 } from "./model.js";
 import type { ResonatorFilter, OptionKind, TeamRow } from "./model.js";
 import type { SearchKind, SearchHit } from "./filterbar.js";
-import { esc, deferredPop, rect, zoom, clearPops, subsLabel, CLICK, dropPanel, holdPanels, copyBlock } from "./panels.js";
+import { esc, deferredPop, rect, zoom, clearPops, subsLabel, CLICK, dropPanel, holdPanels, copyBlock, copyModeNow, keepCopyMode, COPY_ITEMS } from "./panels.js";
 import { HOLD, watchTouch, swallowClick, grabDot, makeDot } from "./cellpick.js";
 import type { CopyMode } from "./panels.js";
 import { snapshotCells } from "./snapshot.js";
+import { drawKeeping } from "./options.js";
 import { memberOfId, BANNERS } from "./banners.js";
 
 const app = document.getElementById("app")!;
@@ -402,9 +403,10 @@ export const personalFigure = (run: TeamRun, name: string): number =>
 /** Beside DPR, Loop 1's length (the log's LOOP 1, the rotation after the opening one) as a dimmed
  *  subscript — plain for the sizing row. DPS reads alone. */
 const loopTime = (run: TeamRun): string => `${(run.sectionSeconds[1] ?? run.sectionSeconds[0] ?? 0).toFixed(1)}s`;
-const teamText = (run: TeamRun): string => fmt(teamFigure(run)) + (teamMode === "dpr" ? loopTime(run) : "");
-const teamHtml = (run: TeamRun): string =>
-  fmt(teamFigure(run)) + (teamMode === "dpr" ? `<sub class="looptime">${loopTime(run)}</sub>` : "");
+const teamText = (run: TeamRun): string => (run.error !== undefined ? "error" : fmt(teamFigure(run)) + (teamMode === "dpr" ? loopTime(run) : ""));
+// a team whose solve threw reads "error", the message on hover; its row still opens to the log so far
+const teamHtml = (run: TeamRun): string => (run.error !== undefined ? `<span class="runerr" title="${esc(run.error)}">error</span>`
+  : fmt(teamFigure(run)) + (teamMode === "dpr" ? `<sub class="looptime">${loopTime(run)}</sub>` : ""));
 /** A compare's share, one decimal truncated — never rounded up to a gain it didn't make. */
 export const pctTrunc = (ratio: number): string => `${fmt(Math.trunc(ratio * 1000) / 10, 1, true)}%`;
 
@@ -919,14 +921,6 @@ let blocking = false;
 let bx = 0, by = 0;
 /** The copy buttons under a finished block (`showCopyMenu`). */
 let copyMenu: HTMLElement | null = null;
-/** What Ctrl+C copies as: the last of those buttons pressed, kept across reloads — an image
- *  until one is. */
-const COPY_MODE_KEY = "wuwa.copyMode";
-let copyMode: CopyMode = "image";
-try {
-  const kept = localStorage.getItem(COPY_MODE_KEY);
-  if (kept === "sheets" || kept === "discord") copyMode = kept;
-} catch { /* no storage */ }
 
 const rowTopOf = (i: number): number => i * rowHeight + tableView!.extra[i]! * lineHeight;
 
@@ -1014,9 +1008,11 @@ function paintBlock(): void {
     blockDot.style.top = `${g.top - w.top + y(r)}px`;
   }
   // the copy buttons hang under the block's bottom edge, flush with its right one
+  // they sit in `.tcbody`, outside the wrap's clip, so they can hang past the table's bottom
   if (copyMenu) {
-    copyMenu.style.left = `${heads[block.c1]!.right - w.left - copyMenu.offsetWidth}px`;
-    copyMenu.style.top = `${g.top - w.top + y(block.r1 + 1) + MENU_GAP + (block.touch ? DOT_CLEAR : 0)}px`;
+    const h = rect(copyMenu.parentElement!);
+    copyMenu.style.left = `${heads[block.c1]!.right - h.left - copyMenu.offsetWidth}px`;
+    copyMenu.style.top = `${g.top - h.top + y(block.r1 + 1) + MENU_GAP + (block.touch ? DOT_CLEAR : 0)}px`;
   }
 }
 
@@ -1028,11 +1024,9 @@ function showCopyMenu(): void {
   // the rotation link and Pin are the last two tracks, and neither is ever copied
   if (!block || !wrap || block.c0 > tracks - 3) return;
   copyMenu?.remove();
-  const item = (mode: CopyMode, label: string): string =>
-    `<button type="button" class="ctxitem" data-copy="${mode}">${label}</button>`;
-  copyMenu = wrap.appendChild(document.createElement("div"));
+  copyMenu = wrap.parentElement!.appendChild(document.createElement("div"));
   copyMenu.className = "copymenu";
-  copyMenu.innerHTML = item("image", "Copy as Image") + item("sheets", "Copy to Sheets") + item("discord", "Copy to Discord");
+  copyMenu.innerHTML = COPY_ITEMS;
   paintBlock();
 }
 
@@ -1191,7 +1185,8 @@ function copyTableBlock(mode: CopyMode): void {
   }
   const tpl = document.createElement("template");
   const lines: string[][] = [];
-  for (let i = block.r0; i <= block.r1; i++) {
+  // the heading leads every copy, the block's own rows after it
+  for (let i = Math.min(block.r0, -1); i <= block.r1; i = i < 0 ? Math.max(block.r0, 0) : i + 1) {
     const at = view.sorted[i];
     tpl.innerHTML = i < 0 ? view.head : view.rowHtml(at![0], at![1], view.ranks[i]!);
     const cells = [...tpl.content.firstElementChild!.children].slice(c0, c1 + 1);
@@ -1215,10 +1210,11 @@ function copyTableImage(r0: number, r1: number, c0: number, c1: number): void {
   const clip = navigator.clipboard;
   if (!view || !grid || !clip || typeof ClipboardItem === "undefined") return;
   const copy = grid.cloneNode(false) as HTMLElement;
-  let html = view.ghost();
-  for (let i = Math.min(r0, -1); i <= r1; i++) {
-    const at = view.sorted[i];
-    html += i < 0 ? view.head : view.rowHtml(at![0], at![1], view.ranks[i]!);
+  // the heading, then the block's own rows: none of the rows above it
+  let html = view.ghost() + view.head;
+  for (let i = Math.max(r0, 0); i <= r1; i++) {
+    const at = view.sorted[i]!;
+    html += view.rowHtml(at[0], at[1], view.ranks[i]!);
   }
   copy.innerHTML = html;
   copy.querySelectorAll("img").forEach((img) => { img.loading = "eager"; });
@@ -1239,15 +1235,13 @@ addEventListener("keydown", (e) => {
   const loose = getSelection();
   if (loose && !loose.isCollapsed) return;
   e.preventDefault();
-  copyTableBlock(copyMode);
+  copyTableBlock(copyModeNow());
 });
 document.addEventListener("click", (e) => {
-  const mode = (e.target as Element).closest<HTMLElement>(".copymenu .ctxitem")?.dataset.copy as CopyMode | undefined;
+  // the team page's buttons are detail.ts's own (`.teamcopy`)
+  const mode = (e.target as Element).closest<HTMLElement>(".copymenu:not(.teamcopy) .ctxitem")?.dataset.copy as CopyMode | undefined;
   if (!mode) return;
-  copyMode = mode;
-  try {
-    localStorage.setItem(COPY_MODE_KEY, mode);
-  } catch { /* no storage */ }
+  keepCopyMode(mode);
   copyTableBlock(mode);
   copyMenu?.remove();
   copyMenu = null;
@@ -1321,11 +1315,15 @@ for (const type of ["pointerdown", "keydown", "wheel"]) {
   addEventListener(type, () => { openingFocus = false; }, { capture: true, once: true });
 }
 
+/** The <main> elements whose scroll already redraws the window. */
+const scrollWired = new WeakSet<HTMLElement>();
+
 export function renderComparison(): void {
   clearPops();
   const scrollTop = app.querySelector(".tgrid") ? (app.querySelector("main")?.scrollTop ?? 0) : tableScrollTop;
   clearBlock();
-  app.innerHTML = comparisonTable(visibleRows);
+  // the Team Cost select stays put, so its open list survives the redraws a load makes
+  drawKeeping(app, comparisonTable(visibleRows));
   app.className = "";
   measured = false;
   drawnFrom = drawnTo = -1;
@@ -1344,12 +1342,16 @@ export function renderComparison(): void {
       : [...app.querySelectorAll<HTMLElement>(CHIP_RING)].find((el) => chipSig(el) === back);
     if (chip) chip.focus({ preventScroll: true }); else focusSearch();
   }
-  let queued = false;
-  main.addEventListener("scroll", () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => { queued = false; drawWindow(); });
-  }, { passive: true });
+  // <main> outlives a redraw now (`drawKeeping` keeps the select's ancestors): wired once
+  if (!scrollWired.has(main)) {
+    scrollWired.add(main);
+    let queued = false;
+    main.addEventListener("scroll", () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; drawWindow(); });
+    }, { passive: true });
+  }
 }
 
 /* ------------------------------------------------------------------------------- handlers */

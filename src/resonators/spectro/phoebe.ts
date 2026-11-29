@@ -65,7 +65,7 @@ import {
 import { Action, ActionGroup, Rotation, SWAPIN, SUCCESSFUL_DODGE, DASH } from "../../engine/rotation.js";
 import { FRAZZLE_SLOWED, SPECTRO_FRAZZLE } from "../status.js";
 import { LUMINOUS_HYMN, STRINGMASTER } from "../../weapons/rectifier.js";
-import { NEW_STD_RECTIFIER, COSMIC_RIPPLES } from "../../weapons/standard.js";
+import { NEW_STD_RECTIFIER, COSMIC_RIPPLES, OCEANS_GIFT } from "../../weapons/standard.js";
 import { AUGMENT, RADIANT_DAWN } from "../../weapons/battlepass.js";
 import { ETERNAL_RADIANCE_5PC, CAPITANEUS_MAINSLOT, CAPITANEUS } from "../../echoes/rinascita.js";
 import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON } from "../../echoes/jinzhou.js";
@@ -100,7 +100,7 @@ function phoebeAction(id: string, def: object): Action {
 }
 
 // --- O Come Divine Light: her chain outside the Ring of Mirrors.
-const BA1 = phoebeAction("Basic - O Come Divine Light 1", { input: Input.Basic, position: Position.Grounded, lacks: RING_OF_MIRRORS, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 2953, energy: 100, concerto: 199, offtune: 3184 }]});
+const BA1 = phoebeAction("Basic - O Come Divine Light 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: RING_OF_MIRRORS, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 2953, energy: 100, concerto: 199, offtune: 3184 }]});
 const BA2 = phoebeAction("Basic - O Come Divine Light 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 2237, energy: 60, concerto: 120, offtune: 1920 },
     { hitFrame: 26, mv: 2734, energy: 74, concerto: 147, offtune: 2347 },
@@ -126,7 +126,7 @@ const DC = phoebeAction("Dodge Counter - O Come Divine Light", { input: Input.Ba
     { hitFrame: 78, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
   ], castConcerto: 1000, updateBuffs: () => readyStarflash()});
 // "dive down from mid-air"
-const MA = phoebeAction("Mid-air - O Come Divine Light", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 111, animPriority: { 8: 3 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = phoebeAction("Mid-air - O Come Divine Light", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 111, animPriority: { 8: 3 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 37, mv: 4623, energy: 150, concerto: 300, offtune: 4800 },
     { hitFrame: 62, mv: 4623, energy: 150, concerto: 300, offtune: 4800 },
   ]});
@@ -139,7 +139,7 @@ const HA = phoebeAction("Heavy - O Come Divine Light", { input: Input.BasicHold,
 
 // --- Chamuel's Star: the same chain while she stands inside the Ring of Mirrors. Basic Attack
 //     DMG, and only castable while the ring stands.
-const CBA1 = phoebeAction("Basic - Chamuel's Star 1", { input: Input.Basic, position: Position.Grounded, holds: RING_OF_MIRRORS, animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 18, mv: 5935, energy: 100, concerto: 199, offtune: 3184 }]});
+const CBA1 = phoebeAction("Basic - Chamuel's Star 1", { input: Input.Basic, castPosition: Position.Grounded, holds: RING_OF_MIRRORS, animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 18, mv: 5935, energy: 100, concerto: 199, offtune: 3184 }]});
 const CBA2 = phoebeAction("Basic - Chamuel's Star 2", { input: Input.Basic, inputPriority: 1, after: [CBA1], holds: RING_OF_MIRRORS, animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, commitFrame: 0, mv: 3977, energy: 67, concerto: 134, offtune: 2134 },
     { hitFrame: 120, commitFrame: 0, mv: 3977, energy: 67, concerto: 134, offtune: 2134 },
@@ -253,7 +253,7 @@ const libHit = (mv: number, offtune: number) => [{ hitFrame: 186, mv, offtune, u
   applyEnemy(SPECTRO_FRAZZLE, isHeld(PHOEBE_S1) ? currentTeam().enemyMax(SPECTRO_FRAZZLE) : 8);
 } }];
 const LibPlain = phoebeAction("Liberation - Dawn of Enlightenment", {
-  input: Input.Liberation, position: Position.Grounded, animFrames: 220, castPriority: 10, timestop: [0, 220], motionStop: [0, 218],
+  input: Input.Liberation, castPosition: Position.Grounded, animFrames: 220, castPriority: 10, timestop: [0, 220], motionStop: [0, 218],
   cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
   bullets: libHit(40160, 48000), castConcerto: 2000, castEnergy: -12500,
@@ -286,7 +286,7 @@ const Outro = phoebeAction("Outro - Attentive Heart", {
     { hitFrame: 105, mv: 6606 },
     { hitFrame: 120, mv: 6606 },
     { hitFrame: 135, mv: 6606 },
-  ], input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  ], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   applyStats: () => {
     if (isHeld(ABSOLUTION)) addStat(Stat.MulMv, 255);
     if (isHeld(PHOEBE_S2) && isHeld(ABSOLUTION) && stacksOfEnemy(SPECTRO_FRAZZLE) > 0) addStat(Stat.Amp, 120);
@@ -339,10 +339,10 @@ const SILENT_PRAYER_S2 = new Buff({
 /** S1: the Liberation's own multipliers and the Confession Frazzle cap — paid out on the cast
  *  itself, which is where both halves are read. */
 const PHOEBE_S1 = new Sequence({ name: "Phoebe S1: Warm Light and Bedside Wishes" });
-const LibAbsolution = LibPlain.variant("Liberation - Dawn of Enlightenment (Absolution)", { inputPriority: 2, position: Position.Grounded, holds: ABSOLUTION, lacks: PHOEBE_S1, bullets: libHit(142567, 84000) });
-const LibAbsolutionS1 = LibPlain.variant("Liberation - Dawn of Enlightenment (Absolution S1)", { inputPriority: 2, position: Position.Grounded, holds: [ABSOLUTION, PHOEBE_S1], bullets: libHit(232926, 48000) });
-const LibConfession = LibPlain.variant("Liberation - Dawn of Enlightenment (Confession)", { inputPriority: 1, position: Position.Grounded, holds: CONFESSION, lacks: PHOEBE_S1,});
-const LibConfessionS1 = LibPlain.variant("Liberation - Dawn of Enlightenment (Confession S1)", { inputPriority: 1, position: Position.Grounded, holds: [CONFESSION, PHOEBE_S1], bullets: libHit(76304, 84000) });
+const LibAbsolution = LibPlain.variant("Liberation - Dawn of Enlightenment (Absolution)", { inputPriority: 2, castPosition: Position.Grounded, holds: ABSOLUTION, lacks: PHOEBE_S1, bullets: libHit(142567, 84000) });
+const LibAbsolutionS1 = LibPlain.variant("Liberation - Dawn of Enlightenment (Absolution S1)", { inputPriority: 2, castPosition: Position.Grounded, holds: [ABSOLUTION, PHOEBE_S1], bullets: libHit(232926, 48000) });
+const LibConfession = LibPlain.variant("Liberation - Dawn of Enlightenment (Confession)", { inputPriority: 1, castPosition: Position.Grounded, holds: CONFESSION, lacks: PHOEBE_S1,});
+const LibConfessionS1 = LibPlain.variant("Liberation - Dawn of Enlightenment (Confession S1)", { inputPriority: 1, castPosition: Position.Grounded, holds: [CONFESSION, PHOEBE_S1], bullets: libHit(76304, 84000) });
 
 /** S2: Absolution amplifies her Outro against a Frazzled target; Confession pays into Silent
  *  Prayer. Both halves live on the casts that grant them (the Outro above). */
@@ -449,25 +449,25 @@ const PHOEBE_RESONATOR = new Resonator({
  *  that hands Silent Prayer on. 101.5 Concerto over the visit, so the Outro fires. */
 const PHOEBE_CONFESSION_ROTATION = new Rotation([
   // leading, she has no Intro's 10 Concerto: one more chains make up the OUTRO's 100
-  SWAPIN, BA1.instant(), SkillConf, Liberation, Skill, DASH,
-  CBA123, DASH, Starflash,
-  CBA123, DASH,
-  CBA123, DASH, Starflash, HERON.instant(), Outro,
+  SWAPIN, BA1.insta(), SkillConf, Liberation, Skill.dash(),
+  CBA123, Starflash,
+  CBA123.dash(),
+  CBA123, Starflash, HERON.insta(), Outro,
 
-  Intro, Liberation, SkillConf, DASH, Skill, DASH,
-  CBA123, DASH, Starflash,
-  CBA123, DASH, Starflash, HERON.instant(), Outro,
+  Intro, Liberation, SkillConf.dash(), Skill.dash(),
+  CBA123, Starflash,
+  CBA123, Starflash, HERON.insta(), Outro,
 ]);
 
 /** Absolution: Starflash costs 15 instead of 30, so the same bar pays for four of them, and it is
  *  those four the stance is built around. Absolution Litany banks only 10 Concerto against Utter
  *  Confession's 40, which is exactly why this loop needs the two extra chains to reach 100. */
 const PHOEBE_ABSOLUTION_ROTATION = new Rotation([
-  Intro, CAPITANEUS.instant(), Liberation, HeavyAbs, DASH, Skill, DASH,
-  CBA123, DASH, Starflash,
-  CBA123, DASH, Starflash,
-  CBA123, DASH, Starflash,
-  CBA123, DASH, Starflash,
+  Intro, CAPITANEUS, Liberation, HeavyAbs.dash(), Skill.dash(),
+  CBA123, Starflash,
+  CBA123, Starflash,
+  CBA123, Starflash,
+  CBA123, Starflash,
   Outro,
 ]);
 
@@ -475,7 +475,7 @@ const PHOEBE_ABSOLUTION_ROTATION = new Rotation([
 
 const PHOEBE_BUILD = {
   resonator: PHOEBE_RESONATOR,
-  weapons: [LUMINOUS_HYMN, COSMIC_RIPPLES, NEW_STD_RECTIFIER, STRINGMASTER, AUGMENT, RADIANT_DAWN],
+  weapons: [LUMINOUS_HYMN, COSMIC_RIPPLES, NEW_STD_RECTIFIER, STRINGMASTER, AUGMENT, RADIANT_DAWN, OCEANS_GIFT[4]!],
   sequences: PHOEBE_SEQUENCES,
 };
 const PEEB_ROLLS = {

@@ -7,9 +7,14 @@ import { solvedRows, pageUrl, memberLabel, filters } from "./model.js";
 import type { TeamRow } from "./model.js";
 import type { Filters } from "../solve/solver.js";
 import { README } from "./readme.js";
+import { watchTeamLinks } from "./banners.js";
+import { drawKeeping } from "./options.js";
+
+// the Tier List's and Value page's team links keep their art for the team page to fetch first
+watchTeamLinks();
 
 /** The resonators that may stand in two teams (2 vigor); everyone else has 1. */
-export const TWO_VIGOR = new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi"]);
+export const TWO_VIGOR = new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi", "Lucielle"]);
 /** The four Rover forms share one vigor, so an account fields one of them. */
 export const isRover = (name: string): boolean => name.endsWith(" Rover");
 
@@ -57,12 +62,13 @@ export function drawPage(app: HTMLElement, boxes: string, heading: string, colum
   const readme = `<div class="tcopt note${open ? " open" : ""}" data-note="readme"><div class="tcopt-head">`
     + `<button type="button" class="tcopt-name" data-help="readme" aria-expanded="${open}">README<span class="arrow">›</span></button></div>`
     + `<div class="tcopt-desc"${open ? "" : " hidden"}><ul>${README.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
-  app.innerHTML = `<main><div class="tclayout">`
+  // the Team Cost select stays put, so its open list survives the redraws a load makes
+  drawKeeping(app, `<main><div class="tclayout">`
     + `<aside class="tcside"><div class="tcfilters"><div class="tcfilter-row note">${readme}${boxes}</div></div></aside>`
     + `<div class="tcbody">`
     + `<h2 class="summary-label" id="teamCount">${heading}</h2>`
     + `<div class="tcwrap"><div class="tgrid" style="grid-template-columns:repeat(${columns}, max-content)">`
-    + `<div class="trow thead">${head}</div>${body}</div></div></div></div></main>`;
+    + `<div class="trow thead">${head}</div>${body}</div></div></div></div></main>`);
   const main = app.querySelector<HTMLElement>("main")!;
   const label = app.querySelector<HTMLElement>(".tcbody > .summary-label")!;
   main.style.setProperty("--headtop", `${label.offsetHeight}px`);

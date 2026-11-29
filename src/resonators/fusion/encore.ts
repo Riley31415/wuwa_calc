@@ -58,7 +58,7 @@ function encoreAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, ...def });
 }
 const HA = encoreAction("Heavy - Wooly Attack", { input: Input.BasicHold, animFrames: 56, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 24, mv: 18708, energy: 235, concerto: 470, offtune: 11292, forte1: 5 }]});
-const MA = encoreAction("Mid-air - Wooly Attack Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 12326, energy: 51, concerto: 100, offtune: 14400, forte1: 11 }] });
+const MA = encoreAction("Mid-air - Wooly Attack Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 12326, energy: 51, concerto: 100, offtune: 14400, forte1: 11 }] });
 const DC = encoreAction("Dodge Counter - Wooly Attack", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 25188, energy: 316, concerto: 1332, offtune: 8004, forte1: 6 }] });
 
 // Flaming Woolies, then Energetic Welcome (press again shortly after)
@@ -91,7 +91,7 @@ const COSMOS_RAVE = new Buff({
 // energy/concerto come off the old reference file's own numbers (÷100 — see file header); offtune
 // carries over unscaled, same as everywhere else in this project.
 // --- basics, mid-air, dodge counter, heavy (Wooly Attack)
-const BA1 = encoreAction("Basic - Wooly Attack 1", { input: Input.Basic, position: Position.Grounded, lacks: COSMOS_RAVE, animFrames: 18, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 10, mv: 5566, energy: 70, concerto: 140, offtune: 3360, forte1: 3 }]});
+const BA1 = encoreAction("Basic - Wooly Attack 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: COSMOS_RAVE, animFrames: 18, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 10, mv: 5566, energy: 70, concerto: 140, offtune: 3360, forte1: 3 }]});
 const BA2 = encoreAction("Basic - Wooly Attack 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 11, mv: 6620, energy: 83, concerto: 166, offtune: 3996, forte1: 5 }]});
 const BA3 = encoreAction("Basic - Wooly Attack 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 29, commitFrame: 5, mv: 6630, energy: 83, concerto: 166, offtune: 4002, forte1: 3 },
@@ -113,7 +113,7 @@ const Liberation = encoreAction("Liberation - Cosmos Rave", { input: Input.Liber
 
 // Cosmos Rave's own moveset: Frolicking (Basic), Cosmos Heavy Attack, Cosmos - Rampage (Skill),
 // Cosmos Dodge Counter, Cosmos Rupture (Forte) — all "considered" their Threshold-state damage type
-const UBA1 = encoreAction("Basic - Cosmos: Frolicking 1", { input: Input.Basic, position: Position.Grounded, holds: COSMOS_RAVE, ...RAVE, animFrames: 29, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA1 = encoreAction("Basic - Cosmos: Frolicking 1", { input: Input.Basic, castPosition: Position.Grounded, holds: COSMOS_RAVE, ...RAVE, animFrames: 29, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 5, mv: 9018, energy: 66, concerto: 133, offtune: 3198, forte1: 4 },
     { hitFrame: 22, mv: 9018, energy: 66, concerto: 133, offtune: 3198, forte1: 4 },
   ]});
@@ -155,7 +155,7 @@ const FHA = encoreAction("Forte Heavy - Cosmos Rupture", { input: Input.BasicHol
 const Intro = encoreAction("Intro - Woolies Helpers", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 60, animFrames: 80, noSwapFrames: 75, animPriority: { 92: 1 }, castPriority: 11, motionStop: [0, 56], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 60, mv: 19881, energy: 1000, offtune: 15132, forte1: 40 }], castConcerto: 1000});
 /** A burn zone, 4 ticks over 6s, lumped into one action same as every other periodic effect
  *  elsewhere. No handoff buff is described on her own kit page — left as a plain hit. */
-const Outro = encoreAction("Outro - Thermal Field", { animFrames: 0, cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 17676 }, { hitFrame: 90, mv: 17676 }, { hitFrame: 180, mv: 17676 }, { hitFrame: 270, mv: 17676 }], input: Input.Outro, minConcerto: 10000, castConcerto: -10000});
+const Outro = encoreAction("Outro - Thermal Field", { animFrames: 0, cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 17676 }, { hitFrame: 90, mv: 17676 }, { hitFrame: 180, mv: 17676 }, { hitFrame: 270, mv: 17676 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
 
 /* ------------------------------------------------------------------------------------ buffs */
 
@@ -260,15 +260,15 @@ const ENCORE_RESONATOR = new Resonator({
 const UBA1234 = new ActionGroup("Basic - Cosmos: Frolicking 1234", [UBA1, UBA2, UBA3, UBA4]);
 
 const EN_ROTATION = new Rotation([
-  Intro, NM_INFERNO_RIDER,
+  Intro,
   Skill1,
   Liberation,
   UBA1234,
   USkill,
-  UBA1234, DASH,
+  UBA1234.dash(),
   UBA1234,
   USkill,
-  FHA.instant(), Outro,
+  FHA.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

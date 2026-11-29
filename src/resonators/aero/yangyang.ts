@@ -50,11 +50,11 @@ const Intro = yangyangAction("Intro - Cerulean Song", {
 });
 const Outro = yangyangAction("Outro - Whispering Breeze", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(WHISPERING_BREEZE),
 });
 
-const BA1 = yangyangAction("Basic - Feather as Blade 1", { input: Input.Basic, position: Position.Grounded, animFrames: 21, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 10, mv: 4473, energy: 75, concerto: 240, offtune: 2400 }]});
+const BA1 = yangyangAction("Basic - Feather as Blade 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 21, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 10, mv: 4473, energy: 75, concerto: 240, offtune: 2400 }]});
 const BA2 = yangyangAction("Basic - Feather as Blade 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 27, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 5964, energy: 100, concerto: 320, offtune: 3200 }]});
 const BA3 = yangyangAction("Basic - Feather as Blade 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 13, mv: 4681, energy: 78, concerto: 251, offtune: 2520 },
@@ -82,7 +82,7 @@ const DC = yangyangAction("Dodge Counter - Feather as Blade", { input: Input.Bas
 const ZephyrSong = yangyangAction("Basic - Zephyr Song", { input: Input.Basic, inputPriority: 1, after: [HA, DC], animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 11, commitFrame: 2, mv: 10661, energy: 178, concerto: 572, offtune: 5760, forte1: 1 },
   ]});
-const MA = yangyangAction("Mid-air - Feather as Blade Plunge", { input: Input.Basic, position: Position.Midair, maxForte1: 2, endPosition: Position.Grounded, animFrames: 57, animPriority: { 0: 6, 45: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = yangyangAction("Mid-air - Feather as Blade Plunge", { input: Input.Basic, castPosition: Position.Midair, maxForte1: 2, endPosition: Position.Grounded, animFrames: 57, animPriority: { 0: 6, 45: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 33, mv: 9244, energy: 51, concerto: 100, offtune: 4960 },
   ]});
 
@@ -104,7 +104,7 @@ const StormyDC = yangyangAction("Dodge Counter - Stormy Strike", { input: Input.
     { hitFrame: 54, mv: 3802, energy: 63, concerto: 204, offtune: 2040 },
   ], castConcerto: 1000});
 // "cast Basic Attack in mid-air to consume all Melodies", the last hit the sheathe as she lands
-const FeatherRelease = yangyangAction("Forte Mid-air - Feather Release", { input: Input.Basic, inputPriority: 1, position: Position.Midair, minForte1: 3, endPosition: Position.Grounded, resetForte1: true,
+const FeatherRelease = yangyangAction("Forte Mid-air - Feather Release", { input: Input.Basic, inputPriority: 1, castPosition: Position.Midair, minForte1: 3, endPosition: Position.Grounded, resetForte1: true,
   animFrames: 119, animPriority: { 0: 6, 62: 2 }, castPriority: 6,
   node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 2173, energy: 36, concerto: 100, offtune: 1167 },
@@ -256,14 +256,14 @@ const YY_ROTATION = new Rotation([
   HA12,
   Liberation,
   HA12,
-  Skill, JUMP, FeatherRelease,
-  HERON.instant(), Outro,
+  Skill.jump(), FeatherRelease,
+  HERON.insta(), Outro,
 
   Intro, MA,
   Liberation, BA1,
   HA12,
-  Skill, JUMP, FeatherRelease,
-  HERON.instant(), Outro,
+  Skill.jump(), FeatherRelease,
+  HERON.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

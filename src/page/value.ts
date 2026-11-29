@@ -12,7 +12,7 @@ import type { TeamCost } from "../solve/solver.js";
 import { costBox } from "./options.js";
 import { Rarity } from "../engine/stats.js";
 import { paint } from "./pool.js";
-import { overlay, overlayPhase, showError, ensureBestPicks } from "./loading.js";
+import { overlayPhase, overlayHide, showError, ensureBestPicks } from "./loading.js";
 import { accountGains } from "../solve/packing.js";
 import type { PackTeam } from "../solve/packing.js";
 import { TWO_VIGOR, isRover, esc, dprOf, pageOf, labelIn, drawPage, wireHelp, openHelp, clearBuilds, setBuildFilters } from "./roster.js";
@@ -183,6 +183,8 @@ app.addEventListener("click", (e) => {
   try {
     localStorage.removeItem(OWNED_KEY);
   } catch { /* nothing was kept */ }
+  // pressed before the first load has packed anything: that load reads the reset set
+  if (!world) return;
   compute();
   render();
 });
@@ -224,7 +226,7 @@ async function load(): Promise<void> {
   prepare(teams);
   compute();
   render();
-  overlay.hidden = true;
+  overlayHide();
 }
 
 async function boot(): Promise<void> {
@@ -237,6 +239,8 @@ async function boot(): Promise<void> {
   syncCost();
   // a link typed in over the page is a page of its own
   addEventListener("hashchange", () => location.reload());
+  // the box and the table's headings up first, the table empty until the solves are in
+  render();
   await loadSolves();
   await load();
 }

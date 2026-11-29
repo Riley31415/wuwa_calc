@@ -2,7 +2,7 @@
  * Hover panels: the markup every popover is built from (stat traces, action info, held buffs,
  * damage breakdowns, loadouts, the DPR table) and `wireSourcePanels`, which opens them.
  */
-import { Stat, Attribute, Type, Subtype, Cast, scopedStat, splitStat, isPercent, statLabel, TAG_NAME, NODE_NAME, statDisplayScale, splitStop, atDelays, KIND_OF, isSwapTransition } from "../engine/stats.js";
+import { Stat, Attribute, Type, Subtype, Cast, Input, scopedStat, splitStat, isPercent, statLabel, TAG_NAME, NODE_NAME, statDisplayScale, splitStop, atDelays, isHeldInput } from "../engine/stats.js";
 import type { StatKey, Tag } from "../engine/stats.js";
 import { iconOf, iconNamed } from "./icons.js";
 import type { StatEntry } from "../engine/state.js";
@@ -25,7 +25,6 @@ import type { TeamRun } from "../solve/teamrun.js";
 import { results, FALLBACK_HUE, weaponHue } from "./model.js";
 import { SUBSTAT_LABEL } from "./substatvalue.js";
 import type { SubstatGain } from "./substatvalue.js";
-import { Transition } from "../engine/rotation.js";
 import type { Action } from "../engine/rotation.js";
 
 export const esc = (s: unknown): string => String(s)
@@ -67,6 +66,25 @@ export const rect = (el: Element): DOMRect => {
 
 /** Where a copied block is headed: a picture of it, Discord's plain text, or a spreadsheet's cells. */
 export type CopyMode = "image" | "discord" | "sheets";
+
+/** What Ctrl+C copies a block as on every page: the copy button pressed last, kept across reloads —
+ *  an image until one is. */
+const COPY_MODE_KEY = "wuwa.copyMode";
+export function copyModeNow(): CopyMode {
+  try {
+    const kept = localStorage.getItem(COPY_MODE_KEY);
+    if (kept === "sheets" || kept === "discord") return kept;
+  } catch { /* no storage */ }
+  return "image";
+}
+export function keepCopyMode(mode: CopyMode): void {
+  try {
+    localStorage.setItem(COPY_MODE_KEY, mode);
+  } catch { /* no storage */ }
+}
+/** The copy buttons under a finished block, each `data-copy` its mode. */
+export const COPY_ITEMS = ([["image", "Copy as Image"], ["sheets", "Copy to Sheets"], ["discord", "Copy to Discord"]] as const)
+  .map(([mode, label]) => `<button type="button" class="ctxitem" data-copy="${mode}">${label}</button>`).join("");
 
 /** Copy a block of cells, with an HTML table for spreadsheets and rich editors, which split it into
  *  cells. Its plain text is, for Discord, padded to each column's longest in a ``` block, which lines
@@ -197,38 +215,31 @@ export function framesPopover(snaps: ResolvedSnapshot[]): string {
   for (const s of snaps) {
     // an off-field press is on nobody's clock: it lists nothing
     if (!s.active) continue;
-    // a split press's row shows its cast, which played none of the hit's frames; a hold cancel's
-    // frames are where it let go
+    // a split press's row shows its cast, which played none of the hit's frames
     const press = s.hitAt !== undefined ? s.action.castPart() : s.action;
-    const t = KIND_OF[s.tag];
-    const fast = t === "mash" && s.tag !== Transition.MashSwap;
-    const hold = (t === "hold" || fast) && s.holdPaid >= 0;
-    // at the delays it played at: its own rotation's, not the defaults standing now
-    // a press written with a timing played the cut the engine solved for it
-    const solved = t === "temporary" && s.cutAt >= 0 && s.cutAt !== press.animFrames;
-    const cost = atDelays(s.delays, () => (hold ? press.holdCost(s.holdCut) : solved ? press.holdCost(s.cutAt) : press.cost(s.tag)));
+    // at the delays it played at: its own rotation's, not the defaults standing now; a press its watch cut played the
+    // cut the engine solved for it
+    const solved = s.cutAt >= 0 && s.cutAt !== press.animFrames;
+    const cost = atDelays(s.delays, () => (solved ? press.holdCost(s.cutAt) : press.cost()));
     total += cost.total - s.timestopBanked;
-    const insta = t === "instant";
-    // every press is listed at the frames it played but an insta cut, which lists only what it cost;
-    // "(c)" where it played to its cancel frame rather than its whole length
-    const cut = (t !== "temporary" && t !== "chain" && !insta) || solved;
-    // a hold cancel plays to the hit that paid for the next press, or until its priority gave way to
-    // that press if later (`holdPaid` reads both), then holds out what is left of its minimum
-    if (hold) {
-      const own = Math.min(s.holdPaid, cost.action);
-      if (own) rows.push(line(`${s.action.name} (c)`, own));
-      if (cost.action > own) rows.push(line(fast ? "Mash Input" : "Hold Input", cost.action - own));
-    } else if (s.tag === Transition.MashSwap) {
-      // a mash swap is charged as one stretch: its no-swap frames played, then the swap's own delay
-      const own = Math.min(s.action.noSwapFrames, cost.action);
-      rows.push(line(`${s.action.name} (c)`, own));
-      if (cost.action > own) rows.push(line("Swap Delay", cost.action - own));
-    } else if (!insta) rows.push(line(`${s.action.name}${cut ? " (c)" : ""}`, cost.action));
+    // a solved cut's last frames are the next press's input coming out (`inputDelay`), off the end of what it played
+    const delay = solved ? Math.min(s.inputDelay ?? 0, cost.action + cost.global) : 0;
+    const delayPast = Math.min(delay, cost.global);
+    // "(c)" only where the cut, its input delay in, ends short of the whole animation
+    if (solved) {
+      const name = s.cutAt < press.animFrames ? `${s.action.name} (c)` : s.action.name;
+      if (cost.action - (delay - delayPast)) rows.push(line(name, cost.action - (delay - delayPast)));
+    } else rows.push(line(s.action.name, cost.action));
     // the world stood still for part of it: the clock takes it back off
     if (cost.timestop) rows.push(line("Timestop", -cost.timestop));
     // the cut it paid, right under it
-    const swaps = isSwapTransition(s.tag);
-    if (cost.global) rows.push(line(swaps ? "Swap Delay" : insta ? "Input Delay" : fast ? "Mash Input" : "Cancel Timing", cost.global));
+    if (cost.global - delayPast) rows.push(line("Cancel Timing", cost.global - delayPast));
+    // ...and the input it waited out: its precision, then a held input's buffer — all of it the hold's
+    // where the next press is a held input
+    const held = isHeldInput(s.nextInput);
+    if (delay && !held) rows.push(line("Input Delay", Math.min(delay, s.delays.precision)));
+    const hold = held ? delay : delay - s.delays.precision;
+    if (hold > 0) rows.push(line("Hold Input", hold));
     // ...all of it played inside an earlier press's time stop, as far as that still stood
     if (s.timestopBanked) rows.push(line("Banked Timestop", -s.timestopBanked));
     // the next resonator coming in, charged to the row that handed the field over
@@ -314,7 +325,7 @@ const ATTRIBUTE_SCOPES = [
 const CORE_TYPE_SCOPES = [Type.Basic, Type.Heavy, Type.Skill, Type.Liberation];
 const OTHER_SCOPES = [
   Type.Intro, Type.Outro, Type.Echo, Type.Status, Type.Break, Type.Rupture,
-  Type.Hack, Type.Utility,
+  Type.Concord, Type.Hack, Type.Utility,
   Subtype.Coordinated, Subtype.SpectroFrazzle, Subtype.AeroErosion, Subtype.FusionBurst,
   Subtype.GlacioChafe, Subtype.ElectroFlare,
 ];
@@ -405,14 +416,24 @@ function buffStats(run: TeamRun, keep: (root: Gear, e: StatEntry, slot: string) 
   // per buff, per stat, the entry that gave the most — Map order is first-seen, so the rows come
   // out in the order the fight put the buffs up
   const peak = new Map<Gear, Map<StatKey, StatEntry>>();
+  // one hit's worth of a buff's stat is every entry it wrote there summed: a buff paying the same stat
+  // in two parts (Pact of Neonlight Leap's flat ATK and its Tune Break Boost share) peaks as the whole
+  const hit = new Map<Gear, Map<StatKey, StatEntry>>();
   for (const section of run.rotationLines) {
     for (const line of section) {
       for (const snap of hitsOf(line)) {
+        hit.clear();
         for (const e of snap.entries) {
           if (!e.gear || e.value === 0 || !keep(rootOf(e.gear), e, snap.slot)) continue;
-          let byStat = peak.get(e.gear!);
-          if (!byStat) peak.set(e.gear!, byStat = new Map());
-          if (e.value > (byStat.get(e.stat)?.value ?? 0)) byStat.set(e.stat, e);
+          let byStat = hit.get(e.gear);
+          if (!byStat) hit.set(e.gear, byStat = new Map());
+          const had = byStat.get(e.stat);
+          byStat.set(e.stat, had ? { ...had, value: had.value + e.value } : e);
+        }
+        for (const [gear, stats] of hit) {
+          let byStat = peak.get(gear);
+          if (!byStat) peak.set(gear, byStat = new Map());
+          for (const [stat, e] of stats) if (e.value > (byStat.get(stat)?.value ?? 0)) byStat.set(stat, e);
         }
       }
     }
@@ -594,9 +615,20 @@ export function loadoutTable(run: TeamRun, needs?: Map<string, Map<string, strin
  *  many more the 2 minutes fit), then the whole fight. With `lines` (the detail page) the team's damage
  *  over the whole fight fills a row under it; the comparison table's Total DPR hover passes none. */
 export function dprTable(run: TeamRun, lines?: ChainGroup[][]): string {
-  const grand = run.fightTotal;
+  // An errored fight has no figures of its own: every rotation it reached is read off its log, hit by
+  // hit, the one it stopped in standing at 0 since it never finished
+  const errored = run.error !== undefined && lines ? lines : null;
+  const sectionBySlot = errored ? errored.map((sec, k) => {
+    const by = new Map<string, number>();
+    if (k < errored.length - 1) eachHit(sec, null, (snap, avg) => by.set(snap.slot, (by.get(snap.slot) ?? 0) + avg));
+    return by;
+  }) : run.sectionBySlot;
+  const sectionTotals = errored ? sectionBySlot.map((by) => [...by.values()].reduce((a, b) => a + b, 0)) : run.sectionTotals;
+  const fightBySlot = errored ? new Map<string, number>() : run.fightBySlot;
+  if (errored) for (const by of sectionBySlot) for (const [slot, v] of by) fightBySlot.set(slot, (fightBySlot.get(slot) ?? 0) + v);
+  const grand = errored ? sectionTotals.reduce((a, b) => a + b, 0) : run.fightTotal;
   // the opener and loops 1-3 shown
-  const whole = Math.min(run.sectionTotals.length, 4);
+  const whole = Math.min(sectionTotals.length, 4);
   const slotHue = new Map([...run.members.map((m): [string, string] => [m.name, m.color]),
     [TUNE_BREAK_ENEMY.name, TUNE_BREAK_ENEMY.color]]);
   const sections = ["Opener", ...Array.from({ length: whole - 1 }, (_, i) => `Loop ${i + 1}`)];
@@ -610,15 +642,15 @@ export function dprTable(run: TeamRun, lines?: ChainGroup[][]): string {
 
   const dataRow = (slot: string, color: string): string => `<div class="rtrow">`
     + rowLabel(slot, ` style="--mem:${color}"`)
-    + run.sectionBySlot.slice(0, whole).map((by) => valueCell(by.get(slot) ?? 0)).join("")
-    + valueCell(run.fightBySlot.get(slot) ?? 0, " tot")
+    + sectionBySlot.slice(0, whole).map((by) => valueCell(by.get(slot) ?? 0)).join("")
+    + valueCell(fightBySlot.get(slot) ?? 0, " tot")
     + `</div>`;
 
   const memberRows = run.members.map((m) => dataRow(m.name, m.color)).join("");
   const tuneBreakRow = dataRow(TUNE_BREAK_ENEMY.name, TUNE_BREAK_ENEMY.color);
   const totalRow = `<div class="rtrow total">`
     + rowLabel(TEAM_ROW, "")
-    + run.sectionTotals.slice(0, whole).map((v) => valueCell(v)).join("")
+    + sectionTotals.slice(0, whole).map((v) => valueCell(v)).join("")
     + valueCell(grand, " tot")
     + `</div>`;
 
@@ -629,17 +661,59 @@ export function dprTable(run: TeamRun, lines?: ChainGroup[][]): string {
     + `${head}${memberRows}${tuneBreakRow}${totalRow}${chartRow}</div>`;
 }
 
+/** The team's headline beside the tabbed tables: DPS, DPR, and each member's share of the first 4
+ *  rotations, under a heading. Its rows take Contribution's heights (detail.ts's `sizeSummary`). */
+export function summaryTable(run: TeamRun): string {
+  const dpr = Math.floor(run.sectionTotals.reduce((a, b) => a + b, 0) / Math.max(1, run.sectionTotals.length));
+  const by = run.sectionBySlot.slice(0, 4);
+  const share = (slot: string): number => by.reduce((a, s) => a + (s.get(slot) ?? 0), 0);
+  const slices = [...run.members.map((m) => ({ value: share(m.name), color: m.color })),
+    { value: share(TUNE_BREAK_ENEMY.name), color: TUNE_BREAK_ENEMY.color }].filter((s) => s.value > 0);
+  const total = slices.reduce((a, s) => a + s.value, 0);
+  return `<div class="rtable tsum">`
+    + `<div class="rtrow rthead"><div class="c">Summary</div></div>`
+    + `<div class="tdps"><span class="fig big"><b>${fmt(Math.floor(run.total))}</b><span>DPS</span></span><span class="over">${fmt(run.seconds / 60, 1)}min</span></div>`
+    + `<div class="tdpr"><span class="fig mid"><b>${fmt(dpr)}</b><span>AVG DPR</span></span></div>`
+    + `<div class="tpie">${total > 0 ? donutSvg(slices, total) : `<p class="nodist">No damage.</p>`}</div>`
+    + `</div>`;
+}
+
+/** Ring segments clockwise from twelve o'clock, painted as the pies' wedges, each share's % set just
+ *  outside it in its colour. */
+function donutSvg(slices: { value: number; color: string }[], total: number): string {
+  const r = 116, w = 50, pad = 62, size = 2 * (r + pad), c = size / 2, f = (n: number): string => n.toFixed(2);
+  const at = (turn: number, rad: number): [number, number] =>
+    [c + rad * Math.sin(turn * 2 * Math.PI), c - rad * Math.cos(turn * 2 * Math.PI)];
+  let turn = 0;
+  const parts = slices.map(({ value, color }, i) => {
+    const from = turn, share = value / total;
+    turn += share;
+    const mid = from + share / 2, [lx, ly] = at(mid, r + 24);
+    const anchor = Math.abs(Math.sin(mid * 2 * Math.PI)) < 0.2 ? "middle" : Math.sin(mid * 2 * Math.PI) > 0 ? "start" : "end";
+    const label = `<text class="pc" style="--i:${i}" x="${f(lx)}" y="${f(ly)}" fill="${color}" text-anchor="${anchor}" dominant-baseline="middle">${Math.ceil(share * 100)}%</text>`;
+    if (share > 0.999) return `<circle class="seg" style="--i:${i}" cx="${c}" cy="${c}" r="${r - w / 2}" fill="none" stroke="${color}" stroke-width="${w}"/>${label}`;
+    const [ox0, oy0] = at(from, r), [ox1, oy1] = at(turn, r), [ix1, iy1] = at(turn, r - w), [ix0, iy0] = at(from, r - w);
+    const big = share > 0.5 ? 1 : 0;
+    // slides out along its own middle on hover, as a pie's wedge does
+    const [dx, dy] = at(mid, 7);
+    return `<path class="seg" style="--i:${i};--ox:${f(dx - c)}px;--oy:${f(dy - c)}px" d="M${f(ox0)},${f(oy0)} A${r},${r} 0 ${big},1 ${f(ox1)},${f(oy1)} L${f(ix1)},${f(iy1)}`
+      + ` A${r - w},${r - w} 0 ${big},0 ${f(ix0)},${f(iy0)} Z" fill="${color}" stroke="${color}"/>${label}`;
+  }).join("");
+  return `<svg class="donut" viewBox="0 0 ${size} ${size}" font-size="20" role="img" style="--c:${c}px ${c}px">${parts}</svg>`;
+}
+
 /* ----------------------------------------------------------------------------- wiring */
 
 /** The one panel the page drives itself rather than leaving to the click: the action log's
  *  avg-cell sum, shown while a block of them is dragged over (detail.ts's `wireCellSelect`).
  *  Installed by `wireSourcePanels`, which owns the placing and the single open panel. */
-let driver: { show: (cell: Element, html: string) => void; hide: () => void; hold: (on: boolean) => void; pinnedOn: (cell: Element) => boolean } | null = null;
+let driver: { show: (cell: Element, html: string, beside?: Element) => void; hide: () => void; hold: (on: boolean) => void; pinnedOn: (cell: Element) => boolean } | null = null;
 
 /** Show `html` over `cell` in place of whatever that cell carries, until `dropPanel()` or the next
  *  click anywhere. Safe to call on every pointer move: it rebuilds and re-places, which is how the
- *  sum keeps up with the drag. */
-export const drivePanel = (cell: Element, html: string): void => driver?.show(cell, html);
+ *  sum keeps up with the drag. With `beside` (a block's copy buttons) it stands to that one's left
+ *  instead, a small gap off it and level with its top. */
+export const drivePanel = (cell: Element, html: string, beside?: Element): void => driver?.show(cell, html, beside);
 export const dropPanel = (): void => driver?.hide();
 /** Shut the panels for as long as a press is down — nothing the pointer crosses mid-drag opens one
  *  (detail.ts's `wireCellSelect`), and a driven panel is still free to stand. */
@@ -669,7 +743,7 @@ export function wireSourcePanels(root: HTMLElement): void {
     pinned = false;
   };
 
-  const place = (cell: Element, pop: HTMLElement): void => {
+  const place = (cell: Element, pop: HTMLElement, beside?: Element): void => {
     if (pop.parentElement !== document.body) document.body.appendChild(pop);
     pop.style.visibility = "hidden";
     pop.style.display = "block";
@@ -688,8 +762,9 @@ export function wireSourcePanels(root: HTMLElement): void {
     const below = c.bottom + GAP;
     const fitsBelow = below + p.height <= winH - EDGE;
     const top = fitsBelow ? below : Math.max(EDGE, above);
-    pop.style.left = `${left}px`;
-    pop.style.top = `${top}px`;
+    const by = beside ? rect(beside) : null;
+    pop.style.left = `${by ? Math.max(EDGE, by.left - GAP - p.width) : left}px`;
+    pop.style.top = `${by ? by.top : top}px`;
     pop.style.visibility = "";
     open = pop;
     openHome = cell;
@@ -731,13 +806,13 @@ export function wireSourcePanels(root: HTMLElement): void {
   let driven = false;
   let held = false;
   driver = {
-    show: (cell, html) => {
+    show: (cell, html, beside) => {
       close();
       driven = true;
       const box = document.createElement("div");
       box.innerHTML = html;
       const pop = box.firstElementChild as HTMLElement | null;
-      if (pop) place(cell, pop);
+      if (pop) place(cell, pop, beside);
     },
     hide: () => {
       driven = false;
@@ -1010,8 +1085,7 @@ function pieSvg(slices: Slice[], total: number): string {
 
   const wedge = ({ s, from, share }: (typeof arcs)[number]): string => {
     if (s.color === null) return "";
-    // stroked in its own colour as well as filled: the fill is faint, and index.css lights that
-    // stroke up when the wedge is hovered
+    // stroked in its own colour as well as filled: the fill is faint, the edge is what reads
     const paint = ` fill="${s.color}" stroke="${s.color}"`;
     if (share > 0.999) return `<circle class="wedge" cx="${cx}" cy="${f(cy)}" r="${r}"${paint}/>`;
     const [x0, y0] = point(angle(from), r);
@@ -1039,24 +1113,24 @@ function pieSvg(slices: Slice[], total: number): string {
       + ` fill="none" stroke="${s.color ?? "var(--faint)"}" stroke-width="2" stroke-linecap="round"/>`;
   };
 
-  const groups = arcs.map((arc) => `<g class="slice" style="--ox:${f(arc.ox)}px;--oy:${f(arc.oy)}px">`
+  const groups = arcs.map((arc, i) => `<g class="slice" style="--ox:${f(arc.ox)}px;--oy:${f(arc.oy)}px;--i:${i}">`
     + `${wedge(arc)}${leader(arc)}</g>`).join("");
 
   // Every line carries the rail's own `x`, which is what starts it as a chunk of its own — without
   // it a second line would run on from where the first ended rather than sitting under it.
-  const labels = arcs.map(({ s, side, y }) => {
+  const labels = arcs.map(({ s, side, y }, i) => {
     const at = cx + side * (r + lead);
     const x = f(at + side * 7);
     const lines = linesFor(s);
     const last = lines.length - 1;
     const top = y - (last * lh) / 2;
-    return `<text text-anchor="${side > 0 ? "start" : "end"}" dominant-baseline="middle">`
+    return `<text text-anchor="${side > 0 ? "start" : "end"}" dominant-baseline="middle" style="--i:${i}">`
       + lines.map((t, i) => `<tspan class="${i === last ? "pc" : "nm"}" x="${x}"`
         + ` y="${f(top + i * lh)}">${esc(t)}</tspan>`).join("")
       + `</text>`;
   }).join("");
 
-  return `<svg class="pie" viewBox="0 0 ${width} ${f(height)}" font-size="${font}" role="img">${groups}${labels}</svg>`;
+  return `<svg class="pie" viewBox="0 0 ${width} ${f(height)}" font-size="${font}" role="img" style="--c:${cx}px ${f(cy)}px">${groups}${labels}</svg>`;
 }
 
 
@@ -1076,7 +1150,7 @@ function teamCell(sections: ChainGroup[][], slotHue: Map<string, string>): TeamC
     const field = new Map<string, number>();
     eachHit(lines, null, (snap, avg) => {
       own += avg;
-      if (!snap.action.offField && snap.action.cast !== Cast.Outro) return;
+      if (snap.action.input !== Input.Background && snap.action.cast !== Cast.Outro) return;
       const key = `${snap.slot} ${snap.action.name}`;
       field.set(key, (field.get(key) ?? 0) + avg);
     });
@@ -1084,7 +1158,7 @@ function teamCell(sections: ChainGroup[][], slotHue: Map<string, string>): TeamC
     // as the cast they came from, so they fold with it rather than as a form of their own
     const actOf = (snap: ResolvedSnapshot, dmg: number): number => {
       let act = snap.action;
-      while (act.cancelOf ?? act.formOf) act = act.cancelOf ?? act.formOf!;
+      while (act.formOf) act = act.formOf;
       const key = `${snap.slot} ${act.name}`;
       let at = by.get(key);
       if (at === undefined) {
@@ -1114,12 +1188,12 @@ function teamCell(sections: ChainGroup[][], slotHue: Map<string, string>): TeamC
         if ((field.get(`${snap.slot} ${snap.action.name}`) ?? Infinity) < own * 0.02) return;
         const at = actOf(snap, avg);
         // real frames, time stop and all: a press played off field (an Outro, a summon) runs its whole
-        // animation, the rest their time on field — a swap form to its swap, a hold or mash where it let go
-        const off = !snap.active || snap.action.offField;
-        const cost = atDelays(snap.delays, () => snap.action.cost(snap.tag));
+        // animation, the rest their time on field
+        const off = !snap.active || snap.action.input === Input.Background;
+        const cost = atDelays(snap.delays, () => snap.action.cost());
         let root = snap.action;
-        while (root.cancelOf ?? root.formOf) root = root.cancelOf ?? root.formOf!;
-        const frames = off ? root.animFrames : snap.holdCut >= 0 ? snap.holdCut : cost.action + cost.global;
+        while (root.formOf) root = root.formOf;
+        const frames = off ? root.animFrames : cost.action + cost.global;
         bars.push({ dmg: avg, frames, color: acts[at]!.color, act: at });
       });
     }
@@ -1185,6 +1259,7 @@ export function substatValueTable(run: TeamRun, gains: SubstatGain[][] | null): 
   const wrap = (body: string): string =>
     `<div class="rtable memcols substatval" style="--cols:${run.members.length}">${memberHead(run)}${body}</div>`;
   const note = (text: string): string => wrap(`<div class="rtrow"><div class="c tbdbody"><p class="nodist">${text}</p></div></div>`);
+  if (run.error !== undefined) return note("No values: this team's fight stops before it finishes.");
   if (!gains) return note("Calculating…");
   // a stat moving the total by under a point of damage is the sum's own rounding, not a gain
   const shown = gains.map((own) => own.filter((g) => Math.abs(g.dmg) >= 1));
@@ -1214,7 +1289,7 @@ export function substatValueTable(run: TeamRun, gains: SubstatGain[][] | null): 
       const name = SUBSTAT_LABEL[g.sub];
       const pop = lazyPop(`<span class="pop note">${esc(`${name} (${fmt(g.value, 1)}${flat.has(g.sub) ? "" : "%"}): ${fmt(g.pct, 2, true)}% of team total, ${fmt(g.dmg)} dmg`)}</span>`);
       const from = at(Math.min(0, g.pct)), to = at(Math.max(0, g.pct));
-      return `<span class="svbar has"${pop}><i style="bottom:${from}%;height:${to - from}%"></i></span>`;
+      return `<span class="svbar has"${pop}><i${g.pct < 0 ? ` class="neg"` : ""} style="bottom:${from}%;height:${to - from}%"></i></span>`;
     }).join("");
     const labels = own.map((g) => `<span><b>${esc(SUBSTAT_LABEL[g.sub])}</b></span>`).join("");
     return `<div class="c svcell" style="--mem:${m.color}"><div class="svplot">${grid}<div class="svbars">${bars}</div></div>`

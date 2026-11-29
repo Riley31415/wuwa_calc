@@ -60,7 +60,7 @@ import {
 import { ActionGroup, Action, Rotation, START, SUCCESSFUL_DODGE, SWAP, DODGE_GRANTS, GROUND_DODGE_LACKS } from "../../engine/rotation.js";
 import { THE_LAST_DANCE } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
-import { THUNDERBOLT, SOLAR_FLAME } from "../../weapons/battlepass.js";
+import { THUNDERBOLT } from "../../weapons/battlepass.js";
 import { FROSTY_RESOLVE_5PC, SENTRY_CONSTRUCT_MAINSLOT, SENTRY_CONSTRUCT } from "../../echoes/rinascita.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -106,14 +106,14 @@ const DECONSTRUCT = { updateDebuffs: () => applyEnemy(DECONSTRUCTION, 1) };
 const DISPERSE = { updateDebuffs: () => applyEnemy(DISPERSION, 1) };
 
 // --- basics, mid-air, dodge counter (Silent Execution)
-const BA1 = carlottaAction("Basic - Silent Execution 1", { input: Input.Basic, position: Position.Grounded, maxForte1: 0, lacks: [TWILIGHT_TANGO], animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 5408, energy: 80, concerto: 160, offtune: 2560 }]});
+const BA1 = carlottaAction("Basic - Silent Execution 1", { input: Input.Basic, castPosition: Position.Grounded, maxForte1: 0, lacks: [TWILIGHT_TANGO], animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 5408, energy: 80, concerto: 160, offtune: 2560 }]});
 const BA2 = carlottaAction("Basic - Silent Execution 2", { input: Input.Basic, inputPriority: 1, after: [BA1], lacks: [TWILIGHT_TANGO], animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 3955, energy: 59, concerto: 117, offtune: 1872, forte1: 3 },
     { hitFrame: 30, mv: 3955, energy: 59, concerto: 117, offtune: 1872 },
     { hitFrame: 38, mv: 5273, energy: 78, concerto: 156, offtune: 2496 },
   ]});
 // the landing opens Customary Greetings
-const MA1 = carlottaAction("Mid-air - Silent Execution Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 47, animPriority: { 41: 2 }, castPriority: 6, bullets: [
+const MA1 = carlottaAction("Mid-air - Silent Execution Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 47, animPriority: { 41: 2 }, castPriority: 6, bullets: [
     { hitFrame: 36, mv: 10478, energy: 300, concerto: 600, offtune: 9600, updateDebuffs: () => applyCurrent(CUSTOMARY_GREETINGS_READY, 1) },
   ], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
 // "Using Basic Attack shortly after the landing will cast Customary Greetings"
@@ -130,7 +130,7 @@ const DC = carlottaAction("Dodge Counter - Silent Execution", { input: Input.Bas
 
 // Necessary Measures: Basic Attack replaced while holding Moldable Crystals, each stage spending
 // one; "Cannot perform Basic Attack Necessary Measures ... while in Twilight Tango".
-const NM1 = carlottaAction("Basic - Silent Execution: Necessary Measures 1", { input: Input.Basic, inputPriority: 2, position: Position.Grounded, minForte1: 1, holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const NM1 = carlottaAction("Basic - Silent Execution: Necessary Measures 1", { input: Input.Basic, inputPriority: 2, castPosition: Position.Grounded, minForte1: 1, holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 6591, energy: 98, concerto: 195, offtune: 3120, forte1: -1, forte2: 10 },
   ]});
 const NM2 = carlottaAction("Basic - Silent Execution: Necessary Measures 2", { input: Input.Basic, inputPriority: 3, after: [NM1], holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 46, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -239,11 +239,12 @@ const Intro = carlottaAction("Intro - Wintertime Aria", {
  *  writes before a Dodge Counter rather than every dash. */
 const SuccessfulDodge = carlottaAction("Dodge - Successful Dodge", { input: Input.SuccessfulDodge, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, cast: Cast.Dash, animFrames: 25, animPriority: { 25: 2 }, castPriority: 8, castForte1: 3 });
 /** No handoff buff of any kind is described on her own kit page — left as a plain damage hit. */
-const Outro = carlottaAction("Outro - Closing Remark", { animFrames: 0, castPriority: 11, cast: Cast.Outro, type: Type.Outro, bullets: [
+// castPriority lowered from 11 to 10: the swap input caps at 10, or an Outro would cut into a Liberation holding 10
+const Outro = carlottaAction("Outro - Closing Remark", { animFrames: 0, castPriority: 10, cast: Cast.Outro, type: Type.Outro, bullets: [
     { hitFrame: 0, mv: 79420 },
     // S3's Kaleidoscope Sparks, queued where wuwalab sets it off
     { hitFrame: 9, commitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => { if (isHeld(CL_S3)) queue(Sparks); } },
-  ], input: Input.Outro, minConcerto: 10000, castConcerto: -10000});
+  ], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
 
 /* ------------------------------------------------------------------------------------ buffs */
 
@@ -411,16 +412,16 @@ const Skill12 = new ActionGroup("Skill - Art of Violence + Chromatic Splendor", 
 const NM123 = new ActionGroup("Silent Execution: Necessary Measures 123", [NM1, NM2, NM3]);
 
 const CL_ROTATION = new Rotation([
-  START, BA1.instant(), Skill12.instant(), SWAP,
+  START, BA1.insta(), Skill12.insta(), SWAP,
   Intro, Skill12, MA1, FHA,
   Lib1, DeathKnellx4, FatalFinaleResolver,
-  Skill12, SENTRY_CONSTRUCT.instant(), Outro,
+  Skill12, SENTRY_CONSTRUCT.insta(), Outro,
 ]);
 const CL_ROTATION_FAST = new Rotation([
-  START, BA1.instant(), Skill12.instant(), SWAP,
+  START, BA1.insta(), Skill12.insta(), SWAP,
   Intro, Skill12, MA1, FHA,
   Lib1, DeathKnellx4, FatalFinaleResolver,
-  Skill12.instant(), Outro,
+  Skill12.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */
@@ -431,7 +432,7 @@ export const CARLOTTA = new Loadout({
   id: 11071,
   resonator: CARLOTTA_RESONATOR,
   sequences: [CL_S1, CL_S2, CL_S3, CL_S4, CL_S5, CL_S6],
-  weapons: [THE_LAST_DANCE, NEW_STD_PISTOL, STATIC_MIST, THUNDERBOLT, SOLAR_FLAME],
+  weapons: [THE_LAST_DANCE, NEW_STD_PISTOL, STATIC_MIST, THUNDERBOLT],
   echoes: new Echoes({
     sets: [new EchoLoadout(SENTRY_CONSTRUCT_MAINSLOT, FROSTY_RESOLVE_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Glacio3, Mainstat.ATK1),
@@ -444,7 +445,7 @@ export const CARLOTTA_FAST = new Loadout({
   id: 11072,
   resonator: CARLOTTA_RESONATOR,
   sequences: [CL_S1, CL_S2, CL_S3, CL_S4, CL_S5, CL_S6],
-  weapons: [THE_LAST_DANCE, NEW_STD_PISTOL, STATIC_MIST, THUNDERBOLT, SOLAR_FLAME],
+  weapons: [THE_LAST_DANCE, NEW_STD_PISTOL, STATIC_MIST, THUNDERBOLT],
   echoes: new Echoes({
     sets: [new EchoLoadout(SENTRY_CONSTRUCT_MAINSLOT, FROSTY_RESOLVE_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Glacio3, Mainstat.ATK1),

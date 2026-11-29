@@ -34,10 +34,33 @@ export async function overlayNow(text: string, rows = Infinity): Promise<void> {
   overlayPhase(text, rows >= OVERLAY_ROWS);
   await paint();
 }
+
+/** Whether a redraw mid-load should wait: a press still down, whose click it would land between (the
+ *  row under it replaced), or a menu or panel open that it would take down. */
+let pressing = false;
+addEventListener("pointerdown", () => { pressing = true; }, true);
+addEventListener("pointerup", () => { pressing = false; }, true);
+addEventListener("pointercancel", () => { pressing = false; }, true);
+export const redrawWaits = (): boolean => pressing || !!document.querySelector("body > .pop, .ctxmenu, .pickbox");
+
+/** The overlay down, unless an error is up on it: that stays, the page loading on and usable behind. */
 export function overlayHide(): void {
   clearTimeout(overlayTimer);
   overlayTimer = undefined;
+  if (overlay.querySelector<HTMLElement>(".loading-error")?.hidden === false) return;
   overlay.hidden = true;
+}
+
+/** Each team whose solve threw, by solve key, once: its error goes up on the loading screen. */
+const reported = new Set<string>();
+function reportErrored(inPlay: [string, Member[]][], f: Filters): void {
+  for (const [key, members] of inPlay) {
+    const bk = bestKey(key, members, f);
+    const error = bestPicks.get(bk)?.scores.find((s) => s.error !== undefined)?.error;
+    if (error === undefined || reported.has(bk)) continue;
+    reported.add(bk);
+    showError(`${members.map((m) => m.name).join(" / ")}: ${error}`);
+  }
 }
 
 /** Anything that goes wrong lands in the one box on the loading screen — the same box the boot
@@ -46,13 +69,39 @@ export function overlayHide(): void {
  *  front of it did not. */
 export function showError(err: unknown): void {
   console.error(err);
+  errorText += `${errorText ? "\n\n" : ""}${err instanceof Error ? err.stack ?? err.message : String(err)}`;
+  // a team already on screen takes it in a box of its own under its tables instead (`syncPageError`)
+  if (document.querySelector(".rtables")) {
+    syncPageError();
+    return;
+  }
   const box = overlay.querySelector<HTMLElement>(".loading-error");
   if (!box) return;
   box.hidden = false;
-  box.textContent += `${box.textContent ? "\n\n" : ""}${err instanceof Error ? err.stack ?? err.message : String(err)}`;
+  box.textContent = errorText;
   clearTimeout(overlayTimer);
   overlayTimer = undefined;
   overlay.hidden = false;
+}
+let errorText = "";
+// one nothing caught, over a team on screen, goes there too: team.html's own handler leaves it be
+addEventListener("error", (e) => {
+  if (document.querySelector(".rtables")) showError(e.error ?? e.message);
+});
+addEventListener("unhandledrejection", (e) => {
+  if (document.querySelector(".rtables")) showError(e.reason);
+});
+
+/** The team page's errors, under its tables and as wide as them: put back after every redraw (detail.ts). */
+export function syncPageError(): void {
+  const tables = document.querySelector<HTMLElement>(".rtables");
+  if (!tables || !errorText) return;
+  let box = tables.querySelector<HTMLElement>(":scope > .pageerror");
+  if (!box) {
+    box = tables.appendChild(document.createElement("pre"));
+    box.className = "loading-error pageerror";
+  }
+  box.textContent = errorText;
 }
 
 /** The bar counts teams while they solve and rows while they run — two phases, two units, so it
@@ -64,9 +113,16 @@ export function barProgress(done: number, total: number): void {
 }
 
 /** Solve every team in play whose answer isn't in hand — the bar counts the rows this phase is
- *  opening, the same unit `runMissing()` then counts. Stops where a newer pass has started.
+ *  opening, the same unit `runMissing()` then counts. Stops where a newer pass has started. Every
+ *  team in play whose solve threw, saved or new, has its error put up (`reportErrored`).
  *  @returns whether anything was solved. */
 export async function ensureBestPicks(inPlay: [string, Member[]][], f: Filters, stale: () => boolean): Promise<boolean> {
+  const solved = await solveMissing(inPlay, f, stale);
+  if (!stale()) reportErrored(inPlay, f);
+  return solved;
+}
+
+async function solveMissing(inPlay: [string, Member[]][], f: Filters, stale: () => boolean): Promise<boolean> {
   await loadShipped(f);
   if (stale()) return false;
   const teams = inPlay.filter(([key, members]) => !bestPicks.has(bestKey(key, members, f)));

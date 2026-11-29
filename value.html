@@ -75,23 +75,25 @@
 <!-- The loading state lives here rather than being written by the script, so it is on screen
      while the module is still being fetched and parsed. It is an overlay over #app, not a page
      of its own: boot() draws the empty table (filters, header, no rows) underneath first and
-     this floats above it, blurring it, while the teams actually run. boot() drives the fill and
+     this floats above it, left sharp, while the teams actually run. boot() drives the fill and
      the count in place and hides the whole thing when there is nothing left to run; it never
      replaces this markup. -->
 <div id="loading">
-  <p class="loading-status">
-    <span class="status-text">Initializing…</span>
-    <span class="progress-count"></span>
-  </p>
-  <div class="progress-track"><div class="progress-fill"></div></div>
-  <!-- the sticker the favicon is cut from, whole, at its own size -->
-  <img class="loading-gif" src="./images/loading.gif" alt="" width="110" height="79">
-  <!-- and the one that takes its place the moment anything lands in the error box below. Empty,
-       with the sticker as its background: a page that comes up clean never fetches it. -->
-  <div class="error-gif" aria-hidden="true"></div>
-  <!-- anything that goes wrong while the page loads lands here, in full, rather than only in a
-       console nobody has open (the handlers below) -->
-  <pre class="loading-error" hidden></pre>
+  <div class="loading-box">
+    <p class="loading-status">
+      <span class="status-text">Initializing…</span>
+      <span class="progress-count"></span>
+    </p>
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <!-- the sticker the favicon is cut from, whole, at its own size -->
+    <img class="loading-gif" src="./images/loading.gif" alt="" width="110" height="79">
+    <!-- and the one that takes its place the moment anything lands in the error box below. Empty,
+         with the sticker as its background: a page that comes up clean never fetches it. -->
+    <div class="error-gif" aria-hidden="true"></div>
+    <!-- anything that goes wrong while the page loads lands here, in full, rather than only in a
+         console nobody has open (the handlers below) -->
+    <pre class="loading-error" hidden></pre>
+  </div>
 </div>
 
 <script>

@@ -183,7 +183,7 @@ const EIntro = cantaAction("Intro - Tidal Surge", { endPosition: Position.Ground
 });
 const Outro = cantaAction("Outro - Gentle Tentacles", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(CANTARELLA_OUTRO),
 });
 
@@ -212,7 +212,7 @@ const ABYSSAL_REBIRTH = new Buff({
     if (!casting(Cast.Echo) || frozenStacks() <= 0) return;
     removeStack(ABYSSAL_REBIRTH, 1);
     if (currentTeam().slot === currentMember()) addGain({ concerto: 600 });
-    else setConcerto(concerto() + 6);
+    else setConcerto(concerto() + 600);
   },
 });
 
@@ -341,8 +341,9 @@ const BA123 = new ActionGroup("Basic - Illusion Collapse 123", [BA1, BA2, BA3]);
 // Liberation lays and leaves its own for Phantom Sting, two Jolts a loop
 
 const CA_ROTATION = new Rotation([
-  Intro, BA3, Skill.instant(), LORELEI, DASH, FALLACY.instant(), HERON.instant(), DASH, HECATE.instant(), NM_CROWNLESS.instant(), DASH, Liberation,
-  EHA, FBA1, ESkill, FBA1, FBA2.firstHit(), FSkill, Outro,
+  Intro, BA3, Skill.insta(), LORELEI.dash(), 
+  FALLACY, HERON.instaDash(), NM_CROWNLESS.instaDash(), HECATE, Liberation,
+  EHA, FBA1, ESkill, FBA1, FBA2, FSkill, Outro,
 ]);
 
 

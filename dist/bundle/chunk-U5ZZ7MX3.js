@@ -1,13 +1,16 @@
 import {
   README,
+  drawKeeping,
   filters,
   memberLabel,
   pageUrl,
-  solvedRows
-} from "./chunk-PF5NFSRD.js";
+  solvedRows,
+  watchTeamLinks
+} from "./chunk-QOIYFZWO.js";
 
 // dist/src/page/roster.js
-var TWO_VIGOR = /* @__PURE__ */ new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi"]);
+watchTeamLinks();
+var TWO_VIGOR = /* @__PURE__ */ new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi", "Lucielle"]);
 var isRover = (name) => name.endsWith(" Rover");
 var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var dprOf = (sectionTotals) => Math.floor(sectionTotals.reduce((a, b) => a + b, 0) / Math.max(1, sectionTotals.length));
@@ -37,7 +40,7 @@ function drawPage(app, boxes, heading, columns, head, body) {
   const scroll = app.querySelector("main")?.scrollTop ?? 0;
   const open = openHelp.has("readme");
   const readme = `<div class="tcopt note${open ? " open" : ""}" data-note="readme"><div class="tcopt-head"><button type="button" class="tcopt-name" data-help="readme" aria-expanded="${open}">README<span class="arrow">\u203A</span></button></div><div class="tcopt-desc"${open ? "" : " hidden"}><ul>${README.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
-  app.innerHTML = `<main><div class="tclayout"><aside class="tcside"><div class="tcfilters"><div class="tcfilter-row note">${readme}${boxes}</div></div></aside><div class="tcbody"><h2 class="summary-label" id="teamCount">${heading}</h2><div class="tcwrap"><div class="tgrid" style="grid-template-columns:repeat(${columns}, max-content)"><div class="trow thead">${head}</div>${body}</div></div></div></div></main>`;
+  drawKeeping(app, `<main><div class="tclayout"><aside class="tcside"><div class="tcfilters"><div class="tcfilter-row note">${readme}${boxes}</div></div></aside><div class="tcbody"><h2 class="summary-label" id="teamCount">${heading}</h2><div class="tcwrap"><div class="tgrid" style="grid-template-columns:repeat(${columns}, max-content)"><div class="trow thead">${head}</div>${body}</div></div></div></div></main>`);
   const main = app.querySelector("main");
   const label = app.querySelector(".tcbody > .summary-label");
   main.style.setProperty("--headtop", `${label.offsetHeight}px`);

@@ -2,9 +2,9 @@
  * Running an action: the phase order, the snapshot each one resolves into, and `run()`, which
  * walks a rotation and drains whatever the casts queued behind them.
  */
-import { Stat, EnemyStat, Type, Cast, Transition, Timing, KIND_OF, VIA_OF, Via, isSwapTransition, waitsForNext, instaOf, Scaling, INPUT_PRECISION, HOLD_BUFFER, DESPAWN_TIME, Position, POSITION_NAME, splitStop, useDelays, DELAYS, Input } from "./stats.js";
-import type { Action, ActionGroup, ActionField, CancelledStep, TimedStep, StepTiming, Bullet, Cooldown } from "./rotation.js";
-import { SWAP, SKIP, DASH, JUMP, EveryOther, ANY_INTRO, DEFAULT_DASH, DEFAULT_AIR_DASH, bank, bankBar, isSwap, isPlainDash, pickInput, inputActions, swapInPress, timingProblem, dashFor, NO_VALID_DASH, NO_VALID_JUMP } from "./rotation.js";
+import { Stat, EnemyStat, Type, Cast, Timing, Scaling, INPUT_PRECISION, HOLD_BUFFER, DESPAWN_TIME, Position, POSITION_NAME, splitStop, useDelays, DELAYS, Input } from "./stats.js";
+import type { Action, ActionGroup, ActionField, TimedStep, Bullet, Cooldown } from "./rotation.js";
+import { SWAP, SKIP, DASH, JUMP, moveOf, EveryOther, ANY_INTRO, DEFAULT_DASH, DEFAULT_AIR_DASH, bank, bankBar, isPlainDash, pickInput, inputActions, swapInPress, timingProblem, dashFor, NO_VALID_DASH, NO_VALID_JUMP, AUTO_DASH } from "./rotation.js";
 import type { GainAdd } from "./runtime.js";
 import { ctx, pendingQueue, tagWordOf, RESOURCE_STATS, replay, readAny, READ_APPLY, READ_CONVERT, READ_AFTER, applied as appliedRecord, resolving, hookReads, moved, noteBackground } from "./runtime.js";
 import { Gear, PHASE_COUNT, NO_CAPS } from "./gear.js";
@@ -80,9 +80,16 @@ export interface Result {
   /** Real frames from its cast to where the next written press started (-1: none followed it), and that press's
    *  input: what its row's tag box reads. */
   cutAt: number;
+  /** Of `cutAt`, the frames between the next press's input and its coming out (`cutsAt()`): `INPUT_PRECISION` on a precise
+   *  cut, that and `HOLD_BUFFER` into a held input, 0 buffered or timed; unset on a press nothing watched. */
+  inputDelay?: number;
   nextInput: Input;
-  /** The timing the rotation wrote on the press (`.instant()`, `.firstHit()`, `.timed(n)`); null where none was. */
-  timing: StepTiming | null;  /** This action's own average damage under each of the acting member's main-stat variants (see
+  /** How the press handed over: the timing the rotation wrote (`.instant()`, `.firstHit()`, `.timed(n)`), else its own
+   *  (`Action.timing`); null on a row that is no press of the rotation's. */
+  timing: Timing | null;
+  /** The frame `.timed(n)` was written at, 0 otherwise. */
+  timedFrame: number;
+  /** This action's own average damage under each of the acting member's main-stat variants (see
    *  `TeamMember.variants`), in their order — `null` on every action of a member without any, and
    *  on every traced run. Its hit record carries it (`State.hits`), which teamrun.ts sums the way it
    *  sums the real `avg`; a split press's row keeps its cast's. */
@@ -178,17 +185,11 @@ export interface ResolvedSnapshot extends Result, Snapshot {
    *  the press charged the clock — its `animFrames` or its cut when it was an on-field press, else 0. */
   frame: number;
   frames: number;
-  /** The press's old written cut, where the rotation cut it. */
-  tag: Transition;
   /** Was its owner the resonator on field (`State.onField`) — what dims a row whose owner was off it. */
   active: boolean;
   /** Real frames of this press the game timer stood still for past its own time stop — another
    *  press's time stop still standing (`State.freeze()`). */
   timestopBanked: number;
-  /** A hold cancel's frame the bars paid for the press it held into (`Action.holdPaid()`), and the
-   *  frame it let go (`Action.letGo()`); -1 otherwise. */
-  holdPaid: number;
-  holdCut: number;
   /** Every Buff actually held once this action resolved — local (this slot's own), global
    *  (team-wide), and enemy (debuffs on the target — `State.enemyStacks`) kept apart, since
    *  that's a real distinction to a resonator popover, not just a formatting detail. Equipped
@@ -251,7 +252,8 @@ export interface ChainGroup<S extends Result = ResolvedSnapshot> {
  *  The action itself is a Gear too, and its own hook for a phase runs first in that phase, ahead
  *  of every held Gear's (see `actionHook`) — so a cast's own effect is in place before anything
  *  reacting to it looks. */
-export function evaluate(state: State, action: Action, triggered = false, source: HeldBuff | null = null, cut: Transition | null = null): Result {
+export function evaluate(state: State, action: Action, triggered = false, source: HeldBuff | null = null): Result {
+  if (action.timing === Timing.Resolver) throw new Error(`${action.name}: a resolver is never cast — it stands for the press it gives`);
   // always whoever is on field. A Negative Status's own damage used to be diverted onto a
   // resonator-less slot of its own, which meant no attacker's gear reached it and the one
   // amplification a dot row does read (`Subtype`-scoped, see damage.ts) could only ever be granted
@@ -273,23 +275,15 @@ export function evaluate(state: State, action: Action, triggered = false, source
   // a bullet dealing nothing (an event's marker) runs its own hooks but sets off no onHit
   const lands = hitSide && action.mv > 0;
   phaseMask = (castSide ? CAST_PHASES : 0) | (hitSide ? HIT_PHASES : 0) | (lands ? ON_HIT_PHASES : 0) | (half === null ? END_PHASES : 0);
-  // a step's own cut, else the form's (an insta cancel, a swap)
-  const tag = cut ?? action.transition;
-  if (castSide) ctx.pressCut = tag;
-  // a hold cancel lets go where the bars pay for the press it holds into: read ahead of the cast
-  // for its hooks, then again on what the cast really added
-  const held = waitsForNext(tag) && castSide ? action.formOf ?? action : null;
-  const mash = KIND_OF[tag] === "mash";
+  if (castSide) ctx.pressCut = false;
+  if (half === null) ctx.pressWatched = false;
   const cap = slot.resonator?.caps ?? NO_CAPS;
   // the press's own `valid`, read as it was pressed (`checkPress()`)
   const invalid = castSide && pressInvalid;
   const swapIn = castSide && pressSwapIn;
   pressInvalid = pressSwapIn = false;
   const realStart = state.real;
-  // its owner's hits already on the clock (an earlier press's committed bullets) bank while it holds;
-  // its own split hits are queued there too, and `holdPaid()` walks those itself
-  const pending = held ? pendingHits(state, slot, held, realStart) : NO_PENDING;
-  let charged = held ? action.holdCost(held.holdAt(slot, barsOf(slot), cap, ctx.holdNext, null, pending, mash)) : action.cost(tag);
+  let charged = action.cost();
   // a wait on the game timer plays the real frames that take, held on by any time stop landing
   // inside it (`State.freeze()`); any other press the field moves on to ends one
   if (castSide && action.gameWait) {
@@ -370,12 +364,6 @@ export function evaluate(state: State, action: Action, triggered = false, source
     runPhase(1, true);
     ctx.inCast = false;
   }
-  let holdPaid = -1;
-  if (held) {
-    holdPaid = letGo(state, slot, held, tag, held.holdPays(slot, barsOf(slot), cap, ctx.holdNext, gain, pending), realStart);
-    charged = action.holdCost(ctx.holdCut);
-  }
-  const holdCut = held ? ctx.holdCut : -1;
   // a press with no written cut is let go where the engine solves it: its length is set once its cast has run and
   // banked (below), so the solve reads its buffs and bars as the cast leaves them
   const drive = castSide && !hitSide ? ctx.driveCut : null;
@@ -644,7 +632,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   // mid-action reads them, unlike `triggered`, so none has to be threaded through this call
   const result: Result = {
     action, member: slot.name, slot: action.slot ?? slot.name, triggered, source,
-    group: null, groupEnd: false, groupSpill: null, queued: false, cutAt: -1, nextInput: Input.None, timing: null, mv, avg, variantAvg, starts: frameStart,
+    group: null, groupEnd: false, groupSpill: null, queued: false, cutAt: -1, nextInput: Input.Background, timing: null, timedFrame: 0, mv, avg, variantAvg, starts: frameStart,
     gain: anyNonZero(gain) ? gain.slice() : null,
     // the last hit is in at its own frame, not at the press's end or after the delay a cut costs
     realStarts: realStart,
@@ -681,7 +669,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
     invalid, swapIn,
     delays: DELAYS,
     endsLoop,
-    frame: frameStart, frames, tag, active, timestopBanked, holdPaid, holdCut,
+    frame: frameStart, frames, active, timestopBanked,
     heldLocal, heldGlobal, heldEnemy,
     opensFields,
   };
@@ -825,43 +813,7 @@ function pressLength(state: State, action: Action, charged: ReturnType<Action["c
 }
 const NO_LENGTH = { realLen: 0, timestopBanked: 0, frames: 0 };
 
-/** A hold cancel's let-go (`ctx.holdCut`) from `pays` (`Action.holdPays()`), watched where the next press waits
- *  on a buff and let go where it stands; returns the frame its row reads as paid. */
-function letGo(state: State, slot: TeamMember, held: Action, tag: Transition, pays: { at: number; ready: boolean }, realStart: number): number {
-  const mash = KIND_OF[tag] === "mash";
-  // it holds on until the next press can cut in as well: its priority, and into an Outro the press's no-swap frames
-  const next = ctx.holdNext;
-  let paid = pays.at;
-  // a buff the next press needs and doesn't find yet: held to its last bullet, and let go where it
-  // stands instead (`settleHold()`)
-  const watched = !pays.ready && !!next;
-  if (watched) {
-    state.holdWatch = {
-      press: held, owner: slot, next: next!, kind: tag, start: realStart, least: realStart + held.letGo(paid, mash, next),
-      paid: Math.min(held.freeForNext(next, paid), held.animFrames), cut: 0, playsToBefore: state.playsTo, result: null,
-    };
-    paid = held.bullets.length ? Math.max(paid, held.lastHitDelay()) : held.animFrames;
-  }
-  ctx.holdCut = held.letGo(paid, mash, next);
-  if (watched) state.holdWatch!.cut = ctx.holdCut;
-  else checkLetGo(held, tag, next, held.freeForNext(next, paid), ctx.holdCut);
-  // what the press played before holding out its least, or its mash input: to where the bars paid
-  // and the next press could follow
-  return Math.min(held.freeForNext(next, paid), held.animFrames);
-}
 
-/** A hold cancel's owner's hits already on the clock (an earlier press's committed bullets), which
- *  bank while it holds; its own split hits are queued there too, and `holdPaid()` walks those itself. */
-function pendingHits(state: State, slot: TeamMember, held: Action, realStart: number): { at: number; bullet: Bullet }[] {
-  const pending: { at: number; bullet: Bullet }[] = [];
-  for (const h of state.timed) {
-    const a = h.action;
-    if (!a || a.formOf === held || state.slots[h.slot] !== slot || (a.half !== "hit" && a.half !== null)) continue;
-    for (const bullet of a.bullets) pending.push({ at: h.due - realStart + (a.half === null ? bullet.hitFrame : 0), bullet });
-  }
-  return pending;
-}
-const NO_PENDING: readonly { at: number; bullet: Bullet }[] = [];
 
 /** An Intro's cast: what an outro handed over lands, the Outro's own buffs on its QTE frame (their
  *  durations starting there), and whatever waited on this Intro right behind it (`queueOnIntro()`). */
@@ -882,14 +834,50 @@ function heldPoolsOf(state: State, slot: TeamMember): (readonly [Gear, number, n
   return [slot.stacks, state.globalStacks, state.enemyStacks].map((pool) => pool.gears().map((g) => [g, pool.get(g) ?? 0, pool.left(g)] as const));
 }
 
+/* Traced only: a written step's row shows the buffs held where its press ends — the frame the next
+ * written step is cast on, its cut and any delay in — not at its last hit. */
+/** The last written step's row, waiting on that frame; null untraced. */
+let endRow: Result | null = null;
+let endState: State | null = null;
+/** The pools as each frame walked meanwhile left them, by real frame: for a next step cast at a frame
+ *  the clock has already passed (a free dash, a cut's wait row). */
+const endPools = new Map<number, (readonly [Gear, number, number])[][]>();
+const endsAside = new WeakMap<State, [Result, Map<number, (readonly [Gear, number, number])[][]>]>();
+/** Rows whose buffs are their press's end's: a hit landing after keeps its own out (`landHit()`). */
+const endHeld = new WeakSet<Result>();
+
+/** `endRow`'s buffs as held at real frame `at`: live, or off the walked frame at or before it. */
+function pressEnd(state: State, at: number): void {
+  const row = endRow!;
+  endRow = null;
+  let pools: (readonly [Gear, number, number])[][] | null = null, from = at;
+  if (at < state.real) {
+    for (const [f, p] of endPools) {
+      if (f > at || (pools !== null && f <= from)) continue;
+      pools = p;
+      from = f;
+    }
+  }
+  endPools.clear();
+  const slot = state.slots.find((s) => s.name === row.slot);
+  if (!slot) return;
+  // a walked frame's timers run on to `at`
+  const gone = state.gameOf(at) - state.gameOf(from);
+  if (pools && gone) pools = pools.map((pool) => pool.map(([g, n, left]) => [g, n, left === 0 ? 0 : left - gone] as const).filter(([, , left]) => left >= 0));
+  const was = ctx.slot, wasState = ctx.state;
+  ctx.state = state;
+  ctx.slot = slot;
+  const shown = row as unknown as ResolvedSnapshot;
+  [shown.heldLocal, shown.heldGlobal, shown.heldEnemy] = heldRosters(state, slot, pools ?? heldPoolsOf(state, slot), false);
+  ctx.buff = null;
+  ctx.stacks = -1;
+  ctx.slot = was;
+  ctx.state = wasState;
+  endHeld.add(row);
+}
+
 /** `slot`'s bars — energy, concerto, forte 1-5 — in one scratch array, read before anything banks again. */
 const BARS = [0, 0, 0, 0, 0, 0, 0];
-function barsOf(slot: TeamMember): number[] {
-  BARS[0] = slot.energy;
-  BARS[1] = slot.concerto;
-  for (let i = 0; i < 5; i++) BARS[2 + i] = slot.forte[i]!;
-  return BARS;
-}
 
 /** A press's motion stop on every inactive resonator's queued hits (`ctx.offFieldShift`, the real
  *  frames it held them past the hold already standing): each due after its cast at `from` comes
@@ -905,12 +893,13 @@ function shiftOffField(state: State, shift: number, from: number): void {
 
 /** The end of a split press, where its animation (or its cut) runs out: afterAction() alone, over
  *  the roster as it stands, with no row of its own. */
-function closePress(state: State, action: Action, triggered: boolean, cut: string): void {
+function closePress(state: State, action: Action, triggered: boolean, cut: boolean, watched = false): void {
   const slot = state.slot;
   ctx.state = state;
   ctx.slot = slot;
   ctx.act = action;
   ctx.pressCut = cut;
+  ctx.pressWatched = watched;
   phaseMask = END_PHASES;
   ctx.actFrames = 0;
   ctx.triggered = triggered;
@@ -934,7 +923,7 @@ function closePress(state: State, action: Action, triggered: boolean, cut: strin
  *  Outro evaluated between the queue() call and the follow-up actually running); a plain
  *  rotation entry always runs on whichever slot is active when its turn comes. */
 /** One step `run()` plays. */
-interface Step { action: Action; slot: number; by: HeldBuff | null; group: ActionGroup | null; end: boolean; spill: ActionGroup | null; queued: boolean; event: boolean; cut: Transition | null; timing?: StepTiming | null; source?: object; at?: number; into?: Result | null; away?: boolean; frames?: number; closes?: boolean; triggered?: boolean; hold?: boolean; waited?: boolean; holdShift?: number; endCut?: string; check?: () => void }
+interface Step { action: Action; slot: number; by: HeldBuff | null; group: ActionGroup | null; end: boolean; spill: ActionGroup | null; queued: boolean; event: boolean; timing?: Timing | null; timedFrame?: number; source?: object; at?: number; into?: Result | null; away?: boolean; frames?: number; closes?: boolean; triggered?: boolean; hold?: boolean; waited?: boolean; holdShift?: number; endCut?: boolean; endWatched?: boolean; dash?: { out: number; delay: number } }
 
 /** The steps still to play: whatever was put in front (a stack, its top playing next) ahead of the
  *  rest of the written list, walked by index — so putting a follow-up in front of the rest moves
@@ -948,17 +937,17 @@ class StepQueue {
   take(): Step { return this.front.length ? this.front.pop()! : this.list[this.at++]!; }
   /** `steps` next, in order, ahead of everything left. */
   unshift(steps: Step[]): void { for (let k = steps.length - 1; k >= 0; k--) this.front.push(steps[k]!); }
-  /** The next step to play, past the echoes written for mainslots `state`'s acting member doesn't
-   *  wear (and the rest of their groups) — the press that really comes next. */
+  /** The next step to play, past every written one resolving to `SKIP` (an echo not worn, a skipped `everyOther()`,
+   *  the move of a skipped press) and the rest of their groups — the press that really comes next. */
   ahead(state: State): Step | undefined {
     let skipping: ActionGroup | null = null;
     for (const step of this.upcoming()) {
       if (skipping && step.group === skipping) continue;
       skipping = null;
-      if (step.queued || step.slot >= 0 || !step.action.mainslot) return step;
+      if (step.queued || step.slot >= 0 || !step.action.resolveFn) return step;
       ctx.state = state;
       ctx.slot = state.slot;
-      if (resolving(step.action.resolveFn!) !== SKIP) return step;
+      if (resolving(step.action.resolveFn) !== SKIP) return step;
       skipping = step.group;
     }
     return undefined;
@@ -974,10 +963,10 @@ class StepQueue {
   }
 }
 
-/** The first press the rotation wrote past the `castsWithNext` ones ahead (a summon echo cuts nothing:
+/** The first press the rotation wrote past the summons ahead (a summon echo cuts nothing:
  *  it is cast as the press past it starts, and that press makes the cut), null where none is. */
-function pastCastsWithNext(steps: StepQueue): Action | null {
-  for (const a of pressesOf(steps.written())) if (!a.castsWithNext) return a;
+function pastSummons(steps: StepQueue): Action | null {
+  for (const a of pressesOf(steps.written())) if (a.timing !== Timing.Summon) return a;
   return null;
 }
 
@@ -992,7 +981,19 @@ function* pressesOf(steps: Iterable<Step>): Generator<Action> {
 /** `until`: a flush's end — what would land after that real frame, queued on the way included, never does. */
 export function run(state: State, rotation: Action[], flush = false, until = Infinity): Result[] {
   if (flush) state.drainUntil = until;
+  // a row waiting is its own fight's: another's run in between (a probe) sets it aside till it is back
+  if (endState !== state) {
+    if (endState && endRow) endsAside.set(endState, [endRow, new Map(endPools)]);
+    const back = endsAside.get(state);
+    endsAside.delete(state);
+    endRow = back?.[0] ?? null;
+    endPools.clear();
+    if (back) for (const [f, p] of back[1]) endPools.set(f, p);
+    endState = state;
+  }
   const out: Result[] = [];
+  // held until this run returns: one that throws leaves its rows here for the fight's log so far
+  PLAYING.push(out);
   // The steps to play (`StepQueue`): each rotation entry (`slot` -1: run on whoever is active when
   // its turn comes), and each queued follow-up put in right behind whatever queued it. An
   // ActionGroup is expanded here, before anything runs: from this point down only real casts
@@ -1008,9 +1009,10 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       const m = members[k]!;
       // a group expands one level: a cut group inside another is written cut on the outer one
       if ((m as ActionGroup).actions !== undefined) throw new Error(`${group!.name}: holds the group ${m.name} — cut the outer group instead`);
-      const [a, cut] = unwrap(m);
-      const s = newStep(a, -1, null, group, group !== null && k === members.length - 1, null, false, cut);
-      s.timing = (m as TimedStep).timing ?? null;
+      const a = unwrap(m);
+      const s = newStep(a, -1, null, group, group !== null && k === members.length - 1, null, false);
+      s.timing = m.timing;
+      s.timedFrame = m.timedFrame;
       s.source = m;
       written.push(s);
     }
@@ -1027,7 +1029,6 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
   while (steps.size || (flush && (state.timed.length || state.behindNext.length))) {
     // a watched transition walks a frame at a time
     if (++guard > 200000) throw new Error("action queue did not drain");
-    settleHold(state);
     // the fight's end: nothing is coming to cast behind, so what waited for it is cast now — and
     // whatever would land past the end is dropped as it is queued
     if (flush && until < Infinity) {
@@ -1035,7 +1036,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       if (!steps.size && !state.timed.length && !state.behindNext.length) break;
     }
     if (flush && !steps.size && state.behindNext.length) {
-      steps.unshift(state.behindNext.splice(0).map((b) => newStep(b.action, b.slot, b.by, null, false, null, true, null, b.at)));
+      steps.unshift(state.behindNext.splice(0).map((b) => newStep(b.action, b.slot, b.by, null, false, null, true, b.at)));
     }
     // whatever is already queued plays before the clock moves on, but an engine event, which
     // waits out the press playing (`queueEvent()`)
@@ -1056,15 +1057,13 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     // the fight is over at its end: nothing is cast past it (a break queued behind the last outro) —
     // but one cast by then that can't be swapped out of plays out, and the end waits for it
     if (step.at === undefined ? state.real > until : step.at > until) continue;
-    if (step.check) {
-      runCheck(state, step);
-      continue;
-    }
     const unswappable = flush && until < Infinity && step.event;
     if (step.closes) {
       runEnd(state, steps, step, spillGroup);
       continue;
     }
+    // the last written step's press ends where this one is cast
+    if (endRow && !step.queued && step.slot < 0) pressEnd(state, step.at ?? state.real);
     // a member pressing again is done with any press of theirs still playing on behind a swap: its end
     // lands now, ahead of the new cast, behind the hits a hold kept past their own frame — the hits
     // still to come stay where they are, the kit's to cut (an Outro or SWAP is the swap-out itself)
@@ -1099,6 +1098,8 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       ctx.state = state;
       ctx.slot = state.slot;
       action = resolving(step.action.resolveFn);
+      // a resolver may give another (Havoc Rover's Outro-or-swap gives `SWAP`): resolved down to the press it plays
+      while (action && action !== SKIP && action.resolveFn) action = resolving(action.resolveFn);
       // an `everyOther()` reached for real, not peeked at: its count moves on, play or skip
       if (step.action instanceof EveryOther) state.slot.everyOther++;
       // resolved to no cast at all this step (deferred onto a later one — see `queueOnIntro()`)
@@ -1113,51 +1114,68 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
           while (steps.size && steps.peek()!.group === step.group) steps.take();
           ctx.insideGroup = false;
         }
-        // ...and the DASH or JUMP written right after it, which was its own
-        const after = steps.size ? steps.peek()! : null;
-        if (after && after.slot < 0 && !after.queued && (after.action === DASH || after.action === JUMP)) steps.take();
         continue;
       }
     }
     // a written Outro of the kit's own that isn't valid gives way to whichever of its Outros is (its Unison
     // form while Unison is held), else plays as written
-    if (step.slot < 0 && !step.queued && action.input === Input.Outro && action.transition === Transition.Temporary) {
+    if (step.slot < 0 && !step.queued && action.input === Input.SwapOut) {
       ctx.state = state;
       ctx.slot = state.slot;
-      if (inputActions(state.slot, Input.Outro).includes(action) && !action.available()) {
-        action = inputActions(state.slot, Input.Outro).find((a) => a !== SWAP && a.available()) ?? action;
+      if (inputActions(state.slot, Input.SwapOut).includes(action) && !action.available()) {
+        action = inputActions(state.slot, Input.SwapOut).find((a) => a !== SWAP && a.available()) ?? action;
       }
     }
-    // a plain dodge something takes the place of on the frame it would be cast (the enemy's
-    // `takesCut`, a ready Tune Break): the press it cut reads the cut it became, and what
-    // replaces it plays here instead — the group the dodge closed closing on that press
-    const behind = state.lastOwn;
-    // (a written DASH after a solved cut reads the cut that press stood for)
-    const writtenDash = step.action === DASH && step.slot < 0 && !step.queued;
-    if (writtenDash && isPlainDash(action) && action.cast === Cast.Dash
-      && behind && behind.member === state.slot.name && state.enemy.resonator?.takesCut
-      && dashTaken(state, steps, step, action, behind, state.lastOwnCut as Transition, spillGroup)) continue;
-    // ...and the same behind a swap form or a plain, on-hit or insta cancel, read once on the frame
-    // the rotation's next step would be cast: the cut's delay already played, what goes in plays
-    // there ahead of that step — a swap form's Outro or SWAP still after it
-    if (step.slot < 0 && !step.queued && STEP_CUTS.has(state.lastOwnCut)
-      && behind && behind.member === state.slot.name && state.enemy.resonator?.takesCut
-      && cutTaken(state, steps, step, behind, spillGroup)) continue;
+    // what the watch cut past the animation and an input (`applyCut()`): waited out on a row of its own
+    if (state.waitCut && step.slot < 0 && !step.queued) {
+      const { frames, forPress, at } = state.waitCut;
+      state.waitCut = null;
+      // played at the frame the press stopped, which the clock has already passed (as the free dash is)
+      steps.unshift([newStep(ctx.waitFor(frames, forPress), -1, null, null, false, null, false, at), step]);
+      continue;
+    }
+    // the free dash the watch cut for (`applyCut()`): cast where it cut, unwatched, the step behind it
+    if (state.dashCut && step.slot < 0 && !step.queued) {
+      const { action: move, at, out, delay } = state.dashCut;
+      state.dashCut = null;
+      const free = newStep(move, -1, null, null, false, null, false, at);
+      free.dash = { out, delay };
+      steps.unshift([free, step]);
+      continue;
+    }
+    // the break the watch cut for (`applyCut()`) plays as the rotation's next step comes up: in a written
+    // dodge's place, else ahead of the step — a swap's Outro or SWAP still after it
+    if (state.breakCut && step.slot < 0 && !step.queued) {
+      state.breakCut = false;
+      const behind = state.lastOwn;
+      if (behind && behind.member === state.slot.name && state.enemy.resonator?.takeBreak) {
+        breakTaken(state, steps, step, action, behind, spillGroup);
+        continue;
+      }
+    }
     // An Outro waits, on the outgoing member and as one row, for whichever is longer: a kit that
     // keeps the field waiting (`ResonatorDef.holdBefore`), or the incoming visit reaching a cooldown
     // not back yet — so the press it gates lands ready rather than idling inside that visit. The
     // Outro comes round again after it, the cooldowns never asked twice — what the wait plays can
     // shift what the incoming visit would reach, and one wait is the whole hold — but a kit's hold
     // is, for whatever started behind what it waited out (Hecate's next enhanced attack).
+    // a swap or an Outro waits out the banked no-swap frames (`State.noSwapUntil`), on a row of its own
+    if (step.slot < 0 && (isCast(action, Cast.Outro) || action.input === Input.SwapOut)) {
+      const castAt = Math.max(state.real, state.playsTo);
+      if (castAt < state.noSwapUntil) {
+        steps.unshift([newStep(ctx.waitFor(Math.ceil(state.noSwapUntil - castAt), "No-swap frames"), -1, null, null, false, null, false), step]);
+        continue;
+      }
+    }
     if (step.slot < 0 && isCast(action, Cast.Outro) && outroWaits(state, steps, step, action)) continue;
-    // a SWAP is the swap itself: after a swap form, the form's own delay is the handoff; written after a
-    // press played out, the swap delay is waited out on a row of its own first, as a swap cancel's would be
-    if (step.slot < 0 && isSwap(action) && !state.swapPaid && !step.waited && DELAYS.precision > 0) {
+    // a SWAP is the swap itself: after a watched swap, that press's own delay is the handoff; else the swap
+    // delay is waited out on a row of its own first
+    if (step.slot < 0 && action.input === Input.SwapOut && action.cast !== Cast.Outro && !state.swapPaid && !step.waited && DELAYS.precision > 0) {
       step.waited = true;
-      steps.unshift([newStep(ctx.waitFor(DELAYS.precision, "Swap"), -1, null, null, false, null, false, null), step]);
+      steps.unshift([newStep(ctx.waitFor(DELAYS.precision, "Swap"), -1, null, null, false, null, false), step]);
       continue;
     }
-    if (step.slot < 0 && isSwap(action)) {
+    if (step.slot < 0 && action.input === Input.SwapOut && action.cast !== Cast.Outro) {
       state.swapPaid = true;
       leaveField(state, state.slot);
     }
@@ -1167,7 +1185,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (pendingQueue.length) pendingQueue.length = 0;
     // "not really this resonator's own turn" rows the report dims: a follow-up the engine itself
     // queued (Phrolova's Hecate procs, Cantarella's Jolt, ...), a rotation marker or a cast that
-    // declares itself one (a `.swap()` form), and an outro (a handoff, not an attack).
+    // declares itself one, and an outro (a handoff, not an attack).
     // An engine-level event is not one by virtue of being an event — `queueEvent` says where a cast
     // lands and on whom, not whose press it is (Hiyuki's Stage 3 is an event *and* a press of her
     // own). A Tune Break declares itself one instead, the way the markers do, so every per-action
@@ -1177,57 +1195,33 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     // A summon echo is a press of its wearer like any other, its own 8 frames.
     const by = step.by;
     // an OFF_FIELD press, an Outro (a handoff), or anything with a source to name, is nobody's press
-    const triggered = action.offField || action.cast === Cast.Outro || by !== null;
-    let cut = step.cut;
+    const triggered = action.timing === Timing.Background || by !== null;
     const pressed = action;
-    if (cut) [action, cut] = action.cutAs(cut);
-    const kind = cut ?? action.transition;
-    const checked = action.half === null;
-    // a plain cut aiming at frame 0 is an instant one; a marker resolving to presses of either kind
-    // can't be written instant for the hitless one alone, an echo's stands for its one press
-    const aimsLast = checked && (!step.action.resolveFn || !!step.action.mainslot) && KIND_OF[kind] === "lastcommit";
-    if (aimsLast && action.cutFrame === 0) {
-      throw new Error(`${action.name}: its ${kind} aims at frame 0, its last commit — write ${instaOf(kind)} instead`);
-    }
+    // the timing the step wrote, else (a resolver's place, a queued press) the press's own
+    const written = !!step.timing && step.timing !== Timing.Resolver;
+    const timing = written ? step.timing! : pressed.timing, timedFrame = written ? step.timedFrame ?? 0 : pressed.timedFrame;
     // nothing is cast at priority 0, the floor any press has to beat; what the engine queues aside is no
     // press, nor a wait (no cast, no hits)
     if (step.slot < 0 && !step.queued && !triggered && (action.cast !== Cast.None || action.bullets.length > 0) && !((action.castPriority ?? 0) >= 1)) {
       throw new Error(`${action.name}: pressed at cast priority ${action.castPriority ?? 0} — a press needs 1 or more`);
     }
     // a member's own press off the rotation, OFF_FIELD ones aside: what it follows and where they stand
-    const mover = step.slot < 0 && !step.queued && by === null && !pressed.offField
+    const mover = step.slot < 0 && !step.queued && by === null && pressed.input !== Input.Background
       && (pressed.cast !== Cast.None || pressed.bullets.length > 0) ? state.slot : null;
     if (mover) checkPress(state, pressed, step.at ?? state.real);
-    // the next written press reached: the open transition is solved into it (a swap too), the fight's buffs as they
-    // stand; one beside the fight closes it unsolved
-    if (openTransition && step.slot < 0 && !step.queued && by === null && !pressed.castsWithNext && (mover || pressed.offField)) {
-      if (openTransition.owner === state.slot && (mover || isSwap(pressed))) checkTransition(state, openTransition, pressed);
-      openTransition = null;
+    // the press after a written dash comes out: as soon without the dash, it throws (`checkWrittenDash()`)
+    if (dashCheck && dashCheck.state === state && mover === dashCheck.owner) {
+      if (pressed.cast === Cast.Dash) dashCheck.dashed = isPlainDash(pressed);
+      else checkWrittenDash(state, pressed, step.at ?? state.real);
     }
     const breaker = pressed.cast === Cast.TuneBreak && pressed.half === null ? state.slot : null;
-    // a written cut lands only where what cuts in beats the press's priority: its dash or jump, the
-    // press a cut-short dash gives way to, else the next press
-    if (step.slot < 0 && !step.queued && weighed(kind)) {
-      ctx.state = state;
-      ctx.slot = state.slot;
-      const ahead = steps.ahead(state);
-      const after = !ahead || ahead.queued || ahead.slot >= 0 ? null : ahead.action.resolveFn ? resolving(ahead.action.resolveFn) : ahead.action;
-      const by = after?.castsWithNext ? pastCastsWithNext(steps) : after;
-      // a held input comes out only on a hold: a plain or instant cut can't make one
-      const precise = KIND_OF[kind] === "lastcommit" || KIND_OF[kind] === "instant";
-      if (precise && VIA_OF[kind] === Via.Next && by && by !== SKIP && by.heldInput) {
-        throw new Error(`${action.name}: its ${kind} goes into ${by.name}, a held input — write a hold cancel instead`);
-      }
-      checkPriority(action, cut, by);
-    }
-    if (step.slot < 0 && !step.queued && checked) checkSwap(state, action, kind, steps.ahead(state));
     // a press that takes time casts now and queues each hit on the time-ordered queue at its own
     // frame, and its end where it runs out
     const whole = action;
-    const splits = whole.splitsHit(cut);
-    const castAt = step.at ?? state.real, away = splits && whole.hitsAway(cut);
+    const splits = whole.splitsHit();
+    const castAt = step.at ?? state.real, away = splits && whole.hitsAway();
     // a transform holds its owner through its window, even swapped out; their own next press ends it
-    if (step.slot < 0 && !step.queued && !isSwap(whole) && whole.cast !== Cast.Outro) {
+    if (step.slot < 0 && !step.queued && whole.input !== Input.SwapOut && whole.cast !== Cast.Outro) {
       const held = whole.transformFrames - 1;
       const slot = state.slot;
       if (held >= 0) slot.transformUntil = state.gameOf(castAt + held + 1);
@@ -1256,36 +1250,17 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (step.away) state.onField = -1;
     ctx.pressFrames = step.frames ?? 0;
     ctx.pressStart = step.into?.realStarts ?? state.real;
-    // a hold cancel holds into the next press, read as it stands now
-    if (cut && waitsForNext(cut)) {
-      const after = steps.ahead(state)?.action ?? ctx.holdBeyond;
-      ctx.holdNext = after?.resolveFn ? resolving(after.resolveFn) : after;
-      if (ctx.holdNext?.castsWithNext) ctx.holdNext = pastCastsWithNext(steps) ?? ctx.holdBeyond;
-      const next = ctx.holdNext;
-      // a hold holds the next press's own input, a mash taps one: a held press is the one, any other the other
-      if (next && next !== SKIP && cut === Transition.HoldCancel && !next.heldInput) {
-        throw new Error(`${action.name}: its hold cancel goes into ${next.name}, which isn't a held input — write a mash cancel instead`);
-      }
-      if (next && next !== SKIP && KIND_OF[cut] === "mash" && next.heldInput) {
-        throw new Error(`${action.name}: its ${cut} goes into ${next.name}, a held input — write a hold cancel instead`);
-      }
-    }
-    // the transition check reads the next press's bars off the owner's as this one is cast
-    const barsBefore = mover && TRANSITION_CHECK.on && !step.into ? [...barsOf(mover)] : null;
-    const pendingBefore = barsBefore ? pendingHits(state, mover!, whole, castAt) : NO_PENDING;
-    // a press written with a timing (and no old cut) plays the cut the engine finds into the next written press,
+    // a press plays the cut the engine finds from its timing into the next written press,
     // watched as the fight plays (`TransitionWatch`): it holds the field until that cut comes
-    const watch = mover && !step.into && kind === Transition.Temporary && splits && whole.animFrames > 0 && !pressed.castsWithNext && whole.cast !== Cast.Outro
-      ? openWatch(state, steps, mover, pressed, whole, castAt, step.timing ?? LAST_COMMIT, step.source ?? step) : null;
+    const watch = mover && !step.into && !step.dash && splits && whole.animFrames > 0 && pressed.timing !== Timing.Summon && whole.cast !== Cast.Outro
+      ? openWatch(state, steps, mover, pressed, whole, castAt, timing, timedFrame, step.source ?? step, written) : null;
     // held one frame past its horizon, so the walk reaches the horizon itself
     if (watch) ctx.driveCut = () => watch.horizon + 1;
     ctx.hitsLeft = step.into?.pending ?? 1;
-    drivenAs = watch?.label ?? null;
-    if (watch) ctx.pressCut = watch.label;
-    const result = evaluate(state, action, triggered, by, cut);
+    const result = evaluate(state, action, triggered, by);
     ctx.driveCut = null;
-    const asCut = drivenAs;
-    drivenAs = null;
+    // a watched swap cuts nothing: its press plays on behind it to its end
+    const swapsOut = !!watch?.swaps;
     if (watch) {
       watch.row = result;
       watch.playsToBefore = state.playsTo;
@@ -1294,15 +1269,13 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (step.into?.pending) step.into.pending--;
     ctx.hitsLeft = 1;
     // SWAP takes its owner off the field, as an Outro does: whoever presses next takes it
-    if (isSwap(action)) state.onField = -1;
-    ctx.holdNext = null;
-    if (state.holdWatch?.result === null) state.holdWatch.result = result;
+    if (action.input === Input.SwapOut && action.cast !== Cast.Outro) state.onField = -1;
     if (unswappable) state.drainUntil = until = Math.max(until, state.playsTo);
     const motionAdd = ctx.offFieldShift, stamp = ctx.actionStamp;
     // ...and a bullet it let go of before its commit never lands
     if (ctx.holdCut >= 0) {
       // a solved swap cuts nothing: its press plays on behind it
-      if (split && !(asCut && isSwapTransition(asCut))) split = dropUncommitted(state, split, whole, ctx.holdCut);
+      if (split && !swapsOut) split = dropUncommitted(state, split, whole, ctx.holdCut);
       ctx.holdCut = -1;
     }
     // cast behind a press that stopped motion on its frame, it is held by that the way everything
@@ -1316,7 +1289,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (ctx.offFieldShift !== 0) shiftOffField(state, ctx.offFieldShift, Math.max(now, ctx.offFieldFrom));
     // each hit carries its press's length, and the end (afterAction) is where the press stops: a cut
     // one at its cut and delay, ahead of any committed hit still to land, else past its last hit
-    if (split) splitEnd = queueEnd(state, whole, split, castAt, cut, asCut ?? kind, away, triggered, step.holdShift ?? 0, !!watch);
+    if (split) splitEnd = queueEnd(state, whole, split, castAt, swapsOut, away, triggered, step.holdShift ?? 0, !!watch);
     // where its member stood as it was cast — one off field this long past their last press has
     // despawned (null), as an arrival would find them
     const stander = mover ?? breaker ?? state.slot;
@@ -1333,25 +1306,27 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       mover.lastPress = mover.chainKept ?? (pressed.keepsChain && mover.lastPress ? mover.lastPress : pressed);
       mover.lastCast = pressed;
       mover.chainKept = null;
-      // cut within an insta cut's frames (an insta swap leaving as it is pressed), a press never gets where it goes;
-      // a jump always lifts
-      const own = asCut ?? kind;
-      const short = own !== Transition.Temporary && (own === Transition.InstaSwap || ctx.actReal <= INPUT_PRECISION) && pressed.cast !== Cast.Jump;
-      if (pressed.endPosition !== null && !short) mover.position = pressed.endPosition;
-      // where the press itself stops — a swap form plays on to its animation's end, a cut at its cut —
+      // where it leaves its owner; a watched press cut within an input's precision is put back (`applyCut()`)
+      if (pressed.endPosition !== null) mover.position = pressed.endPosition;
+      // where the press itself stops — a swap plays it on to its animation's end, a cut at its cut —
       // whatever of its hits lands after: past that they are no longer standing there
-      mover.endsAt = castAt + (isSwapTransition(own) ? whole.animFrames : ctx.actReal) + (step.holdShift ?? 0);
+      mover.endsAt = castAt + (swapsOut ? whole.animFrames : ctx.actReal) + (step.holdShift ?? 0);
+      // its no-swap frames bank, past any cut out of it
+      if (whole.noSwapFrames > 0) state.noSwapUntil = castAt + whole.noSwapFrames + (step.holdShift ?? 0);
     }
     // where the next written press started, and its input: what the row's tag box reads
     if (mover && !step.into) {
       result.cutAt = ctx.actReal;
-      result.nextInput = nextWritten(state, steps)?.input ?? Input.None;
-      result.timing = step.timing ?? null;
-      // solved once that press is reached; the bars as cast: read back off a split press's cast, banked here on a whole one
-      if (barsBefore && !pressed.castsWithNext) {
-        const cap = mover.resonator?.caps ?? NO_CAPS;
-        const bars = split ? [...barsOf(mover)] : barsBefore.map((v, k) => bankBar(k, v, whole.castGains[k]!, whole.resetBars[k]!, cap));
-        openTransition = { owner: mover, pressed, kind, timing: step.timing ?? null, bars, pending: pendingBefore, row: result };
+      result.nextInput = nextWritten(state, steps)?.input ?? Input.Background;
+      result.timing = timing;
+      result.timedFrame = timedFrame;
+      // a free dash hands over where the watch found the next press comes out behind it
+      if (step.dash) {
+        result.cutAt = step.dash.out;
+        result.inputDelay = step.dash.delay;
+        const shown = result as Partial<ResolvedSnapshot>;
+        if (shown.frames !== undefined) shown.frames = step.dash.out;
+        mover.endsAt = castAt + step.dash.out;
       }
     }
     if (step.at !== undefined) {
@@ -1373,21 +1348,15 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
         result.action = whole;
       }
       out.push(result);
-      if (TRANSITION_CHECK.on) TRANSITION_CHECK.rows.push(result);
-      // a swap form's own delay is the swap's: the Outro or SWAP after it pays none
-      const tag = asCut ?? cut ?? action.transition;
-      if (isSwapTransition(tag)) state.swapPaid = true;
+      if (ctx.tracing && !step.queued && step.slot < 0) {
+        endRow = result;
+        endPools.clear();
+      }
+      // a watched swap's own delay is the swap's: the Outro or SWAP after it pays none
+      if (swapsOut) state.swapPaid = true;
       if (!step.queued && !triggered && !isCast(action, Cast.Outro)) {
         state.lastOwn = result;
-        state.lastOwnCut = tag;
-        // a cut something may follow is read on its own cut frame (the enemy's `atCut`), behind
-        // whatever lands by then: the cut's delay after it is only the input
-        const enemy = state.enemy.resonator;
-        if (enemy?.atCut && TAKEN_CUTS.has(tag)) {
-          const entry = timedEntry(castAt + whole.cost(tag).action, null, state.active, null, false, undefined, undefined, undefined, undefined);
-          entry.check = atCutCheck(enemy, whole, tag);
-          insertByDue(state.timed, entry);
-        }
+        state.breakCut = false;
       }
     }
     // a queued follow-up's own turn doesn't stick — restore whoever was actually active,
@@ -1411,8 +1380,12 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     }
   }
   ctx.nextPresses = nextWas;
+  PLAYING.pop();
   return out;
 }
+/** The rows of every `run()` still playing, outermost first: a run that threw never takes its own off,
+ *  so `runRotations()` reads the chain it threw in here, then trims the stack back. */
+export const PLAYING: Result[][] = [];
 
 /* `run()`'s rarer turns, each a function of its own so the loop itself stays small; the ones
  * returning true have queued what plays first, and the loop moves on. */
@@ -1442,15 +1415,8 @@ function landDue(state: State, steps: StepQueue, spillGroup: ActionGroup | null,
   const spill = ctx.insideGroup ? spillGroup : null;
   const landed: Step[] = [];
   for (const h of due) {
-    // a check on the clock runs in its place among what lands, behind everything due before it
-    if (h.check) {
-      const check = newStep(SKIP, h.slot, null, null, false, spill, true, null, h.due);
-      check.check = h.check;
-      landed.push(check);
-      continue;
-    }
     if (h.action) {
-      landed.push(newStep(h.action, h.slot, h.by, null, false, spill, true, null, h.due, h));
+      landed.push(newStep(h.action, h.slot, h.by, null, false, spill, true, h.due, h));
       continue;
     }
     // a function on the clock (a heal tick's, a kit's scheduled one) runs on its slot at its
@@ -1467,16 +1433,6 @@ function landDue(state: State, steps: StepQueue, spillGroup: ActionGroup | null,
   steps.unshift(landed);
 }
 
-/** A check on the clock (the enemy's `atCut`), run at its own frame. */
-function runCheck(state: State, step: Step): void {
-  const now = state.real;
-  state.setReal(step.at!);
-  ctx.state = state;
-  ctx.slot = state.slots[step.slot]!;
-  step.check!();
-  state.setReal(Math.max(now, state.real));
-}
-
 /** A split press's end, at its own frame on its owner: afterAction, then what it queued. */
 function runEnd(state: State, steps: StepQueue, step: Step, spillGroup: ActionGroup | null): void {
   const now = state.real, field = state.onField, before = state.active;
@@ -1485,14 +1441,14 @@ function runEnd(state: State, steps: StepQueue, step: Step, spillGroup: ActionGr
   if (step.away) state.onField = -1;
   ctx.pressFrames = step.frames ?? 0;
   ctx.pressStart = step.into?.realStarts ?? state.real;
-  closePress(state, step.action, !!step.triggered, step.endCut ?? "");
+  closePress(state, step.action, !!step.triggered, !!step.endCut, !!step.endWatched);
   state.setReal(Math.max(now, state.real));
   state.onField = field;
   state.active = before;
   if (pendingQueue.length) takeQueued(steps, spillGroup, step.at);
 }
 
-/** A new resonator's first press takes the field: a plain handoff costs nothing (a swap form paid its own
+/** A new resonator's first press takes the field: a plain handoff costs nothing (a watched swap paid its own
  *  delay already), and the row that handed the field over carries none. The buff clocks run through them, and what a tick queues there plays
  *  ahead of the press, which comes round again. */
 function paySwap(state: State, steps: StepQueue, step: Step): void {
@@ -1504,12 +1460,12 @@ function paySwap(state: State, steps: StepQueue, step: Step): void {
     ctx.slot = state.slot;
     const hold = holdFn(step.action);
     if (hold) {
-      steps.unshift([newStep(hold, state.presser, null, null, false, null, false, null, undefined, null, true), step]);
+      steps.unshift([newStep(hold, state.presser, null, null, false, null, false, undefined, null, true), step]);
       return;
     }
   }
   if (state.swapPaid) {
-    // an Outro or a swap form handed over: the swap was paid before it
+    // an Outro or a watched swap handed over: the swap was paid before it
     state.swapPaid = false;
     state.presser = state.active;
     steps.unshift([step]);
@@ -1520,41 +1476,21 @@ function paySwap(state: State, steps: StepQueue, step: Step): void {
   steps.unshift([step]);
 }
 
-/** A plain dodge the enemy's `takesCut` takes the place of: the press it cut (`behind`) reads the cut
- *  it became, what replaces it plays here, and the group the dodge closed closes on that press. */
-function dashTaken(state: State, steps: StepQueue, step: Step, dash: Action, behind: Result, kind: Transition, spillGroup: ActionGroup | null): boolean {
+/** The break the watch cut `behind` for, played as `step` comes up: in a written plain dodge's place (the dodge
+ *  still what the next press follows, the group it closed closing on `behind`), else ahead of `step`. */
+function breakTaken(state: State, steps: StepQueue, step: Step, action: Action, behind: Result, spillGroup: ActionGroup | null): void {
   ctx.state = state;
   ctx.slot = state.slot;
-  askTakesCut(state.enemy.resonator!, behind.action, kind);
-  if (!ctx.cutReplaced) return false;
-  (behind as unknown as { tag: string }).tag = ctx.cutReplaced;
-  // the dodge the rotation wrote is still what the next press follows
-  state.slot.lastPress = state.slot.lastCast = dash;
-  if (step.end) {
-    behind.groupEnd = true;
-    behind.dashDropped = true;
-  }
-  ctx.cutReplaced = "";
+  const enemy = state.enemy.resonator!;
+  asSource(enemy, () => enemy.takeBreak!());
+  if (moveOf(step.action) === DASH && isPlainDash(action) && action.cast === Cast.Dash) {
+    state.slot.lastPress = state.slot.lastCast = action;
+    if (step.end) {
+      behind.groupEnd = true;
+      behind.dashDropped = true;
+    }
+  } else steps.unshift([step]);
   if (pendingQueue.length) takeQueued(steps, spillGroup, undefined);
-  return true;
-}
-
-/** The same behind a swap form or a plain, on-hit or insta cancel, asked once as `step` comes up. */
-function cutTaken(state: State, steps: StepQueue, step: Step, behind: Result, spillGroup: ActionGroup | null): boolean {
-  const cutBehind = state.lastOwnCut;
-  state.lastOwnCut = "";
-  ctx.state = state;
-  ctx.slot = state.slot;
-  // the step reached is the press after the cut
-  ctx.nextPresses = presentPresses(step, steps);
-  askTakesCut(state.enemy.resonator!, behind.action, cutBehind as Transition);
-  ctx.nextPresses = writtenPresses(steps);
-  if (!ctx.cutReplaced) return false;
-  (behind as unknown as { tag: string }).tag = ctx.cutReplaced;
-  ctx.cutReplaced = "";
-  steps.unshift([step]);
-  if (pendingQueue.length) takeQueued(steps, spillGroup, undefined);
-  return true;
 }
 
 /** An Outro waits, on the outgoing member and as one row, for whichever is longer: a kit that keeps
@@ -1590,7 +1526,7 @@ function outroWaits(state: State, steps: StepQueue, step: Step, outro: Action): 
     : short && (!hold || short.frames + bank > hold.animFrames) ? short.cd.wait(short.frames, short.press) : hold;
   if (wait) {
     step.waited = true;
-    steps.unshift([newStep(wait, -1, null, null, false, null, false, null), step]);
+    steps.unshift([newStep(wait, -1, null, null, false, null, false), step]);
     return true;
   }
   // short of its Concerto, the Outro waits for the outgoing member's own hits still to land (a summoned
@@ -1598,7 +1534,7 @@ function outroWaits(state: State, steps: StepQueue, step: Step, outro: Action): 
   // press before it ends. One that never fills it is cast as it stands
   const fill = concertoFilledAt(state, outro);
   if (fill !== null && fill > castAt) {
-    steps.unshift([newStep(ctx.waitFor(fill - castAt, "Concerto"), -1, null, null, false, null, false, null), step]);
+    steps.unshift([newStep(ctx.waitFor(fill - castAt, "Concerto"), -1, null, null, false, null, false), step]);
     return true;
   }
   // the swap out is paid on the way off, by the outgoing member's own last press, and the
@@ -1632,7 +1568,7 @@ function cooldownWaits(state: State, steps: StepQueue, step: Step, action: Actio
   state.slot.noteGate(cd, state.gameOf(Math.max(state.real, state.playsTo)), action.name, step);
   const s = state.slot.cooldownAt(cd, state.frame);
   if (s.charges <= 0) {
-    steps.unshift([newStep(cd.wait(s.next - state.frame, action.name), -1, null, null, false, null, false, null), step]);
+    steps.unshift([newStep(cd.wait(s.next - state.frame, action.name), -1, null, null, false, null, false), step]);
     return true;
   }
   state.slot.spendCooldown(cd, state.frame, action.cooldownFrames || undefined);
@@ -1656,7 +1592,7 @@ function queueHits(state: State, whole: Action, castAt: number, away: boolean): 
 /** Each hit carries its press's length, and the end (afterAction) is where the press stops: a cut one at
  *  its cut and delay, ahead of any committed hit still to land, else past its last hit — a watched one where its
  *  animation runs out, until its cut comes (`applyCut()`). */
-function queueEnd(state: State, whole: Action, split: Timed[], castAt: number, cut: Transition | null, kind: Transition, away: boolean,
+function queueEnd(state: State, whole: Action, split: Timed[], castAt: number, swaps: boolean, away: boolean,
   triggered: boolean, holdShift: number, watched = false): Timed {
   for (const h of split) {
     h.frames = ctx.actFrames;
@@ -1664,16 +1600,15 @@ function queueEnd(state: State, whole: Action, split: Timed[], castAt: number, c
   }
   let last = castAt;
   for (const h of split) last = Math.max(last, h.due);
-  // a swap form cuts nothing: the press plays on behind the swap to its own end
-  const plays = whole.castsInstantly || isSwapTransition(kind);
+  // a swap cuts nothing: the press plays on behind it to its own end
+  const plays = whole.castsInstantly || swaps;
   const stops = castAt + (plays || watched ? whole.animFrames : ctx.actReal) + holdShift;
-  const end = timedEntry(
-    cut && !plays ? stops : Math.max(last, stops), whole.endPart(), state.active, null, away, undefined,
-    ctx.actFrames, true, triggered,
-  );
-  end.cut = kind;
-  // ...and a swap form's plays on behind the swap, until its owner presses again
-  end.behind = isSwapTransition(kind);
+  const end = timedEntry(Math.max(last, stops), whole.endPart(), state.active, null, away, undefined, ctx.actFrames, true, triggered);
+  // a swap leaves it cut from its cast; any other press is cut once its watch cuts it (`applyCut()`)
+  end.cut = swaps;
+  end.watched = watched;
+  // ...and a swap's plays on behind it, until its owner presses again
+  end.behind = swaps;
   insertByDue(state.timed, end);
   return end;
 }
@@ -1712,17 +1647,8 @@ function landBehind(state: State, steps: StepQueue, step: Step): boolean {
   if (!open.length) return false;
   state.timed = state.timed.filter((h) => !open.includes(h));
   open.sort((a, b) => Number(!!a.closes) - Number(!!b.closes) || a.due - b.due);
-  steps.unshift([...open.map((h) => newStep(h.action!, h.slot, h.by, null, false, null, true, null, now, h)), step]);
+  steps.unshift([...open.map((h) => newStep(h.action!, h.slot, h.by, null, false, null, true, now, h)), step]);
   return true;
-}
-
-/** The enemy's `takesCut`, asked behind `behind` cut by `kind`. */
-function askTakesCut(enemy: Resonator, behind: Action, kind: Transition): void {
-  asSource(enemy, () => enemy.takesCut!(behind, kind));
-}
-/** The clock check reading the enemy's `atCut` behind `whole` cut by `tag`. */
-function atCutCheck(enemy: Resonator, whole: Action, tag: Transition, open = true): () => void {
-  return () => void asSource(enemy, () => enemy.atCut!(whole, tag, open));
 }
 
 /** `split`'s hits a hold let go of at `cut` before their commit, off the clock: the ones still landing. */
@@ -1739,7 +1665,7 @@ function takeBehindNext(state: State, stamp: number, motionAdd: number): Step[] 
   const held: Step[] = [];
   state.behindNext = state.behindNext.filter((b) => {
     if (b.stamp >= stamp) return true;
-    const s = newStep(b.action, b.slot, b.by, null, false, null, true, null, b.at);
+    const s = newStep(b.action, b.slot, b.by, null, false, null, true, b.at);
     s.holdShift = motionAdd;
     held.push(s);
     return false;
@@ -1747,74 +1673,18 @@ function takeBehindNext(state: State, stamp: number, motionAdd: number): Step[] 
   return held;
 }
 
-/** What a swap form is written as in front of an Outro with an animation, which it can't be — a
- *  plain cancel keeping the hits an instant swap let land, where an instant cancel would drop them. */
-const PLAIN_OF: Partial<Record<Transition, string>> = {
-  [Transition.SwapCancel]: ".cancel()", [Transition.InstaSwap]: ".cancel()", [Transition.MashSwap]: ".mashCancel()", [Transition.HitSwap]: ".hitCancel()",
-};
-/** ...and what a plain cut is written as in front of one with none, which only a swap reaches. */
-const SWAP_OF: Partial<Record<Transition, string>> = {
-  [Transition.Cancel]: ".swapCancel()", [Transition.InstaCancel]: ".instaSwap()", [Transition.MashCancel]: ".mashSwap()",
-  [Transition.HoldCancel]: ".mashSwap()", [Transition.HitCancel]: ".hitSwap()", [Transition.TimedCancel]: ".swapCancel()",
-};
 
 /** `slot` leaving the field: 60 real frames before a swap may bring them back — none where they left
  *  during their own Intro (a swap cancel out of it). */
 function leaveField(state: State, slot: TeamMember): void {
   let left = state.lastOwn && state.lastOwn.member === slot.name ? state.lastOwn.action : null;
-  while (left && (left.cancelOf ?? left.formOf)) left = left.cancelOf ?? left.formOf;
+  while (left && left.formOf) left = left.formOf;
   slot.swapReadyAt = left && isCast(left, Cast.Intro) ? -Infinity : Math.max(state.real, state.playsTo) + 60;
 }
 
 
-/** The swap rules on `press` cut by `kind`, the next written press `ahead` read as it resolves: a swap
- *  form swaps only past its no-swap frames; in front of an Outro, a swap form where it has no animation
- *  and a plain cut where it has one, never inside them either. */
-function checkSwap(state: State, press: Action, kind: Transition, ahead: Step | null | undefined): void {
-  const c = press.cost(kind), at = c.action + c.global, block = press.noSwapFrames;
-  if (kind === Transition.MashSwap) {
-    if (!block) throw new Error(`${press.name}: its mash swap can swap at frame 0 — write .instaSwap() instead`);
-    if (press.animFrames && block >= press.animFrames) {
-      throw new Error(`${press.name}: its mash swap can't swap before its ${press.animFrames} frames end — swap after it plays out instead`);
-    }
-  } else if (isSwapTransition(kind) && at < block) {
-    throw new Error(`${press.name}: its ${kind} swaps at frame ${at}, inside its ${block} no-swap frames — write .mashSwap() instead`);
-  }
-  if (!ahead || ahead.queued || ahead.slot >= 0) return;
-  ctx.state = state;
-  ctx.slot = state.slot;
-  const next = ahead.action.resolveFn ? resolving(ahead.action.resolveFn) : ahead.action;
-  // a press played out swaps into whatever Outro follows
-  if (next?.cast !== Cast.Outro || kind === Transition.Temporary || press.offField) return;
-  if (isSwapTransition(kind) && next.animFrames) {
-    throw new Error(`${press.name}: a ${kind} into ${next.name}, an Outro with an animation — write ${PLAIN_OF[kind]} instead`);
-  }
-  if (!isSwapTransition(kind) && !next.animFrames) {
-    throw new Error(`${press.name}: a ${kind} into ${next.name}, an Outro with no animation — write ${SWAP_OF[kind] ?? "a swap form"} instead`);
-  }
-  // a hold or mash waits them out (`Action.letGo()`)
-  if (!isSwapTransition(kind) && !waitsForNext(kind) && at < block) {
-    throw new Error(`${press.name}: its ${kind} into ${next.name} comes out at frame ${at}, inside its ${block} no-swap frames`);
-  }
-}
 
-/** The cuts weighed against the priority of the press they cut (`checkPriority()`): a precise or timed
- *  one; a hold or a mash waits for it instead (`Action.letGo()`), and a swap answers to no-swap frames. */
-const weighed = (kind: Transition): boolean => {
-  const t = KIND_OF[kind];
-  return (t === "lastcommit" || t === "instant" || t === "onhit" || t === "timed") && !isSwapTransition(kind);
-};
 
-/** `by` cuts `press` only with a cast priority above `press`'s own at the frame `by` starts on —
- *  the cut and its delay played. Nothing is checked where either side declares none, or past its end. */
-function checkPriority(press: Action, cut: Transition | null, by: Action | null): void {
-  const cast = by?.cutIn ?? null;
-  if (cast === null) return;
-  const c = press.cost(cut), at = c.action + c.global, tier = press.priorityAt(at);
-  if (press.animFrames && at >= press.animFrames) return;
-  if (at < press.transformFor(by)) throw new Error(`${press.name}: ${cut ?? press.transition} into ${by!.name} at frame ${at}, inside its ${press.transformFrames} transform frames — only a dodge cuts it there; mash or hold it instead`);
-  if (cast <= tier) throw new Error(`${press.name}: ${cut ?? press.transition} into ${by!.name} at frame ${at} — its cast priority ${cast} doesn't beat ${tier} there`);
-}
 
 /** `press` by the acting member at real frame `at`: an arrival restarts their chain and spawns them, then its
  *  swap-in is checked and its `valid` read — a saved chain it followed spent, a false one warned. */
@@ -1837,8 +1707,8 @@ function checkPress(state: State, press: Action, at: number): void {
     if (!want) throw new Error(`${slot.name}: swaps in ${POSITION_NAME[slot.position!]} but none of their actions on Input.SwapIn is valid`);
     // the swap-in press is a copy of the written one on `Input.SwapIn` (`swapIn()`)
     let base: Action = want;
-    while (base.formOf ?? base.cancelOf) base = (base.formOf ?? base.cancelOf)!;
-    for (let a: Action | null = press; a && !opens; a = a.cancelOf ?? a.formOf) opens = a === want || a === base;
+    while (base.formOf) base = base.formOf;
+    for (let a: Action | null = press; a && !opens; a = a.formOf) opens = a === want || a === base;
     if (!opens) throw new Error(`${slot.name}: swaps in ${POSITION_NAME[slot.position!]} on ${press.name} — a swap-in opens on ${want.name}`);
   }
   // `after()`/`notAfter()` read what the press follows; a swap-in's opening press waives them
@@ -1859,35 +1729,7 @@ function checkPress(state: State, press: Action, at: number): void {
   if (press.cast === Cast.Intro && press.endPosition === null) throw new Error(`${slot.name}: ${press.name} declares no endPosition — every Intro places its owner`);
 }
 
-/** Where a hold or mash cancel lets go (`at`), the next press able to come out from `open`: a mash aiming
- *  at frame 0 is an instant cut, and neither may wait out the whole press. */
-function checkLetGo(press: Action, kind: Transition, next: Action | null, open: number, at: number): void {
-  if (!press.animFrames) return;
-  const into = next ? ` into ${next.name}` : "";
-  if (KIND_OF[kind] === "mash") {
-    if (open <= 0) throw new Error(`${press.name}: its ${kind}${into} can go at frame 0 — write ${instaOf(kind)} instead`);
-    if (open >= press.animFrames) {
-      throw new Error(`${press.name}: its ${kind}${into} can't come out before its ${press.animFrames} frames end — mash the next press after it plays out instead`);
-    }
-  } else if (at >= press.animFrames) {
-    throw new Error(`${press.name}: its ${kind}${into} lets go at frame ${at} of ${press.animFrames} — hold the next press through its end instead (hold buffer)`);
-  }
-}
 
-/** The cuts the enemy's `takesCut` is asked behind on the rotation's next step — a dodge cut is
- *  asked on its own dash instead. */
-const STEP_CUTS = new Set<string>([Transition.SwapCancel, Transition.HitSwap, Transition.Cancel, Transition.HitCancel, Transition.InstaCancel, Transition.TimedCancel]);
-/** Every cut the enemy's `takesCut` is asked behind, each read first on its own cut frame (`atCut`). */
-const TAKEN_CUTS = new Set<string>([...STEP_CUTS, Transition.DashCancel, Transition.InstaDash, Transition.HitDash]);
-
-/** One written press's transition as the engine solves it, beside the cut that played (`row.cutAt`, read once the run is done). */
-export interface TransitionFinding {
-  member: string; press: string; next: string; timing: string; written: string; solved: number | null; error: string | null; row: Result;
-  /** The same solved at last commit, where its timing is another (null: it is, or that throws too). */
-  asLastCommit: number | null;
-}
-/** The transition check, off by default: on, every written press's solved cut lands in `found` (the old cuts still play). */
-export const TRANSITION_CHECK: { on: boolean; found: TransitionFinding[]; trace: string | null; traced: string[]; rows: Result[] } = { on: false, found: [], trace: null, traced: [], rows: [] };
 
 /** The written press after the one just played, as it resolves — null where none is, or it is queued. */
 function nextWritten(state: State, steps: StepQueue): Action | null {
@@ -1896,56 +1738,8 @@ function nextWritten(state: State, steps: StepQueue): Action | null {
   const ahead = steps.ahead(state);
   if (!ahead || ahead.queued || ahead.slot >= 0) return null;
   let next = ahead.action.resolveFn ? resolving(ahead.action.resolveFn) : ahead.action;
-  if (next?.castsWithNext) next = pastCastsWithNext(steps);
+  if (next?.timing === Timing.Summon) next = pastSummons(steps);
   return next && next !== SKIP ? next : null;
-}
-
-/** The timing an old written cut stands for: instant, on hit and timed as they are, every other last commit — instant
- *  stepping up to first hit or last commit, where `root`'s frames refuse it (`timingProblem()`). */
-function timingOfOld(kind: Transition, pressed: Action, root: Action): StepTiming {
-  const k = KIND_OF[kind];
-  if (k === "timed") return { kind: Timing.Timed, frame: pressed.timedAt ?? 0 };
-  const hit = { kind: Timing.FirstHit, frame: 0 }, insta = { kind: Timing.Instant, frame: 0 }, last = { kind: Timing.LastCommit, frame: 0 };
-  if (k === "onhit" && !timingProblem(root, hit)) return hit;
-  if (k !== "onhit" && k !== "instant") return last;
-  if (!timingProblem(root, insta)) return insta;
-  return root.cutFrame > INPUT_PRECISION && !timingProblem(root, hit) ? hit : last;
-}
-
-/** A written press whose transition is solved once the next written press is reached, the fight's buffs read there:
- *  its owner's bars as it was cast (its cast and the cast's hooks banked), and their earlier hits still to land. */
-interface OpenTransition {
-  owner: TeamMember; pressed: Action; kind: Transition; timing: StepTiming | null; bars: number[]; pending: readonly { at: number; bullet: Bullet }[]; row: Result;
-}
-let openTransition: OpenTransition | null = null;
-
-/** Solve `open`'s transition into `next` and keep it beside the cut that played. */
-function checkTransition(state: State, open: OpenTransition, next: Action): void {
-  const { owner, pressed, kind, row } = open;
-  let root = pressed;
-  while (root.cancelOf) root = root.cancelOf;
-  const t = open.timing ?? timingOfOld(kind, pressed, root);
-  // an old dash or jump cut hands over to the dash or jump it puts in, not the press after it
-  const via = VIA_OF[kind];
-  if ((via === Via.Dash || via === Via.Jump) && next.input !== Input.Dash && next.input !== Input.Jump) {
-    ctx.state = state;
-    ctx.slot = owner;
-    next = dashFor(via === Via.Jump, root);
-  }
-  let solved: number | null = null, error: string | null = null;
-  try {
-    solved = solveCut(state, owner, root, pressed, next, t, open.bars, open.pending);
-  } catch (e) {
-    error = e instanceof Error ? e.message : String(e);
-  }
-  let asLastCommit: number | null = null;
-  if (t.kind !== Timing.LastCommit) {
-    try {
-      asLastCommit = solveCut(state, owner, root, pressed, next, { kind: Timing.LastCommit, frame: 0 }, open.bars, open.pending);
-    } catch { /* it throws at last commit too */ }
-  }
-  const timing = t.kind === Timing.Timed ? `timed(${t.frame})` : t.kind;
-  TRANSITION_CHECK.found.push({ member: owner.name, press: pressed.name, next: next.name, timing, written: kind || "(none)", solved, error, row, asLastCommit });
 }
 
 /** A press written with a timing, watched as the fight plays until the frame its transition into `next` comes:
@@ -1953,19 +1747,37 @@ function checkTransition(state: State, open: OpenTransition, next: Action): void
  *  cut is the first frame the timing's rules (`cutsAt()`) are met on frames already seen.
  *  It holds the field (`horizon` frames on the clock) until then. */
 interface TransitionWatch {
-  state: State; owner: TeamMember; pressed: Action; x: Action; whole: Action; next: Action; timing: StepTiming;
-  start: number; horizon: number; swaps: boolean; label: Transition; standBefore: Position | null; source: object;
+  state: State; owner: TeamMember; pressed: Action; x: Action; whole: Action; next: Action; timing: Timing; timedFrame: number;
+  start: number; horizon: number; swaps: boolean; standBefore: Position | null; source: object;
   row: Result | null; playsToBefore: number; resolve: (() => Action | null) | null;
   castable: boolean[]; mashSafe: boolean[]; available: boolean[];
-  /** Where the enemy's break (a Tune Break) is ready to come out in the next press's place, or ahead of it (`atCut`). */
+  /** Where the enemy's break (a Tune Break) could come out on each frame (`breakFor()`, past this press's priority and
+   *  transform frames): a candidate cut of its own, ahead of the next press. */
   breaks: boolean[] | null;
+  /** The frame the watch cut for the break, -1 where it cut for the next press. */
+  breakAt: number;
+  /** The input delay of the cut it found (`cutsAt()`). */
+  inputDelay: number;
+  /** Free dashes (`AUTO_DASH`), null where none is looked for: on each frame the member's dash where it could come out
+   *  (null where none), its input giving no other press, and behind a dash the next press given and mash-safe. */
+  dashes: (Action | null)[] | null;
+  dashMash: boolean[]; afterDash: boolean[]; afterMash: boolean[];
+  /** The dash the watch cut for (null: none), the frames from it to the next press, and that cut's input delay; and
+   *  whether the first one found is logged. */
+  dash: Action | null; dashOut: number; dashDelay: number; dashLogged: boolean;
 }
 let watching: TransitionWatch | null = null;
-/** The timing a press with none written plays at. */
-const LAST_COMMIT: StepTiming = { kind: Timing.LastCommit, frame: 0 };
+
+/** The timing an unwritten last-commit press plays at into `next`: into a background press (a swap, an Outro with no
+ *  animation, any `Timing.Background` cast) nothing is cut, so the soonest of instant, first hit, last commit its
+ *  frames allow (`timingProblem()`); a written `.full()` or any other timing stands as written. */
+function impliedTiming(x: Action, next: Action): Timing | null {
+  if (!swapsOut(next)) return null;
+  return [Timing.Instant, Timing.FirstHit].find((t) => timingProblem(x, t) === null) ?? Timing.LastCommit;
+}
 
 /** The watch for `pressed`, cast at `castAt`, into the next written press — null where none follows. */
-function openWatch(state: State, steps: StepQueue, owner: TeamMember, pressed: Action, whole: Action, castAt: number, timing: StepTiming, source: object): TransitionWatch | null {
+function openWatch(state: State, steps: StepQueue, owner: TeamMember, pressed: Action, whole: Action, castAt: number, timing: Timing, timedFrame: number, source: object, timed: boolean): TransitionWatch | null {
   // the next press reads this one as what it follows, and stands where it leaves its owner
   const stood = owner.position;
   const asNext = <T,>(read: () => T): T => {
@@ -1986,34 +1798,58 @@ function openWatch(state: State, steps: StepQueue, owner: TeamMember, pressed: A
   const written = asNext(() => {
     const ahead = steps.ahead(state);
     const a = ahead && (ahead.action.resolveFn ? resolving(ahead.action.resolveFn) : ahead.action);
-    if (!a?.castsWithNext) return ahead;
+    if (a?.timing !== Timing.Summon) return ahead;
     for (const s of steps.written()) {
       const b = s.action.resolveFn ? resolving(s.action.resolveFn) : s.action;
-      if (b && b !== SKIP && !b.castsWithNext) return s;
+      if (b && b !== SKIP && b.timing !== Timing.Summon) return s;
     }
     return undefined;
   })?.action;
-  const resolveFn = written?.resolveFn && !next.castsWithNext ? written.resolveFn : null;
+  const resolveFn = written?.resolveFn && next.timing !== Timing.Summon ? written.resolveFn : null;
   // ...read as the fight stands once cast: what it follows is the owner's chain by then
   const resolve = resolveFn ? () => resolving(resolveFn) : null;
   let x = pressed;
-  while (x.cancelOf) x = x.cancelOf;
   const fail = (why: string): never => {
     throw new Error(`${owner.name}: ${pressed.name}: ${why}`);
   };
-  const why = timingProblem(x, timing);
+  if (!timed && timing === Timing.LastCommit) timing = impliedTiming(x, next) ?? timing;
+  const why = timingProblem(x, timing, timedFrame);
   if (why) fail(why);
-  if (next.heldInput && timing.kind === Timing.Timed && timing.frame < HOLD_BUFFER) {
-    fail(`a hold into ${next.name} can't make frame ${timing.frame}: it is out ${HOLD_BUFFER} frames at the soonest`);
+  if (next.input === Input.Auto && timing !== Timing.LastCommit && timing !== Timing.Full) {
+    fail(`${timing} timing into ${next.name}, which plays itself as the animation ends — leave it at last commit`);
+  }
+  if (next.heldInput && timing === Timing.Timed && timedFrame < HOLD_BUFFER) {
+    fail(`a hold into ${next.name} can't make frame ${timedFrame}: it is out ${HOLD_BUFFER} frames at the soonest`);
   }
   // as far as any timing could cut: the animation, its no-swap frames and every hit, then a hold or a precise input
   let last = Math.max(whole.animFrames, whole.noSwapFrames, whole.lastHitDelay());
   for (const h of state.timed) if (state.slots[h.slot] === owner && h.due > castAt) last = Math.max(last, h.due - castAt);
+  // ...and a swap or an Outro the banked no-swap frames
+  if (next.cast === Cast.Outro || next.input === Input.SwapOut) last = Math.max(last, state.noSwapUntil - castAt);
   const swaps = swapsOut(next);
+  // a dash written next: what comes after it, read as if the dash weren't there (`DashCheck`), and logged against the
+  // free dashes found (`AUTO_DASH`)
+  if (next.cast === Cast.Dash) {
+    const after = asNext(() => {
+      let k = 0;
+      for (const a of pressesOf(steps.written())) if (k++ === 1) return a;
+      return null;
+    });
+    if (AUTO_DASH.on) {
+      AUTO_DASH.found.push({ member: owner.name, press: pressed.name, next: after?.name ?? "(none)", at: castAt, dashAt: -1, outAt: -1, dash: next.name, written: true, inserted: false });
+    }
+    dashCheck = after && after !== SKIP && timing !== Timing.Timed && after.timing !== Timing.Summon && after.cast !== Cast.Dash && after.cast !== Cast.Jump
+      ? { state, owner, pressed, x, y: after, start: castAt, timing, castable: [], available: [], mashSafe: [], dashed: false } : null;
+  }
+  // none behind a press that moves its member (an `endPosition` other than where they stood as it was cast: on which
+  // frame isn't known, so neither is the dash it allows)
+  const looks = AUTO_DASH.on && timing !== Timing.Timed && next.input !== Input.Auto && next.cast !== Cast.Dash && next.cast !== Cast.Jump
+    && x.cast !== Cast.Dash && x.cast !== Cast.Jump && (x.endPosition === null || x.endPosition === stood);
   return {
-    state, owner, pressed, x, whole, next, timing, source, start: castAt, horizon: last + INPUT_PRECISION + HOLD_BUFFER + 1,
-    swaps, label: swaps ? Transition.InstaSwap : Transition.Temporary, standBefore: stood, row: null, playsToBefore: 0, resolve,
-    castable: [], mashSafe: [], available: [], breaks: state.enemy.resonator?.atCut ? [] : null,
+    state, owner, pressed, x, whole, next, timing, timedFrame, source, start: castAt, horizon: last + INPUT_PRECISION + HOLD_BUFFER + 1,
+    swaps, standBefore: stood, row: null, playsToBefore: 0, resolve,
+    castable: [], mashSafe: [], available: [], breaks: state.enemy.resonator?.breakFor ? [] : null, breakAt: -1, inputDelay: 0,
+    dashes: looks ? [] : null, dashMash: [], afterDash: [], afterMash: [], dash: null, dashOut: 0, dashDelay: 0, dashLogged: false,
   };
 }
 
@@ -2040,8 +1876,8 @@ function settleTransition(state: State): void {
   }
   if (now >= w.horizon) {
     watching = null;
-    const target = w.timing.kind === Timing.Timed ? w.timing.frame : targetOf(w);
-    throw new Error(`${w.owner.name}: ${w.pressed.name}: ${w.timing.kind} timing into ${w.next.name} found no frame to cut on — ${whyNoCut(w, target)}`);
+    const target = w.timing === Timing.Timed ? w.timedFrame : targetOf(w);
+    throw new Error(`${w.owner.name}: ${w.pressed.name}: ${w.timing} timing into ${w.next.name} found no frame to cut on — ${whyNoCut(w, target)}`);
   }
 }
 
@@ -2056,7 +1892,12 @@ function whyNoCut(w: TransitionWatch, target: number): string {
     return out;
   }, []).map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(", ");
   const avail = frames(w.available), cast = frames(w.castable);
-  if (!avail.length) return `${w.next.name} never became castable over ${span} (its conditions never held: a buff, a gauge, a cooldown or its position)`;
+  if (!avail.length) {
+    // what it still lacks at the horizon, read as recordFrame() reads it: following the owner's last press
+    ctx.state = w.state;
+    const unmet = w.next.unmetOn(w.owner, w.owner.lastPress ?? w.pressed);
+    return `${w.next.name} never became castable over ${span}: it needs ${unmet.length ? unmet.join("; ") : "conditions none of its own reads false (a kit handler)"}`;
+  }
   if (!cast.length) {
     return `${w.next.name} was available on frames ${runs(avail)}, but ${w.x.name} never let it out there `
       + `(its priority${w.swaps ? ", no-swap frames" : ""} or its input giving another press)`;
@@ -2069,7 +1910,7 @@ function whyNoCut(w: TransitionWatch, target: number): string {
 /** The frame a watched timing aims at: 0, the first hit, or the last commit. */
 const targetOf = (w: TransitionWatch): number => {
   const first = w.x.bullets.length ? Math.min(...w.x.bullets.map((b) => b.hitFrame)) : 0;
-  return w.timing.kind === Timing.Instant ? 0 : w.timing.kind === Timing.FirstHit ? first : w.x.cutFrame;
+  return w.timing === Timing.Instant ? 0 : w.timing === Timing.FirstHit ? first : w.x.cutFrame;
 };
 
 /** What frame `f` of the watched press shows, read off the fight as it stands now. */
@@ -2082,234 +1923,270 @@ function recordFrame(w: TransitionWatch, f: number): void {
   // what the next press follows: the chain as the cast left it (`chainAs()`, a press that keeps it)
   const prev = owner.lastPress ?? w.pressed;
   const root = (a: Action): Action => {
-    while (a.cancelOf ?? a.formOf) a = (a.cancelOf ?? a.formOf)!;
+    while (a.formOf) a = a.formOf;
     return a;
   };
   // what an input gives: the press itself where it is available, else its highest available one, a charge ready first
-  const givesOn = (input: Input): Action | null => {
-    const valid = inputActions(owner, input).filter((a) => a.availableOn(owner, null, prev));
+  const givesOn = (input: Input, after: Action = prev): Action | null => {
+    const valid = inputActions(owner, input).filter((a) => a.availableOn(owner, null, after));
     return valid.find((a) => a.ready(owner)) ?? valid[0] ?? null;
   };
   const available = next.availableOn(owner, null, prev);
   const listed = inputActions(owner, next.input).some((a) => root(a) === root(next));
   const given = available ? next : listed ? givesOn(next.input) : null;
   const isNext = !!given && root(given) === root(next);
-  // where x lets `next` out: its priority, transform and no-swap frames
-  const gate = x.freeForNext(next, f) === f && (!isSwap(next) || f >= x.noSwapFrames);
+  // where x lets `next` out: its priority and transform, and a swap the banked no-swap frames
+  const swapsOff = next.cast === Cast.Outro || next.input === Input.SwapOut;
+  const gate = x.freeForNext(next, f) === f && (!swapsOff || w.start + f >= w.state.noSwapUntil);
   w.available[f] = available;
   w.castable[f] = gate && isNext;
   w.mashSafe[f] = given === null || isNext;
-  // the break is a press of its own, ready or not on each frame as the fight stands (read, never opened here)
+  // a free dash: the member's own valid one, let out by this press; behind it, the next press as its input gives it
+  if (w.dashes) {
+    const dash = dashFor(false, prev);
+    const valid = dash !== NO_VALID_DASH;
+    w.dashes[f] = valid && dash.ready(owner) && x.freeForNext(dash, f) === f ? dash : null;
+    const other = valid ? givesOn(dash.input) : null;
+    w.dashMash[f] = !valid || other === null || root(other) === root(dash);
+    // a dash that keeps its member's chain (`keepsChain`) leaves the next press following what it cut
+    const by = !valid ? DEFAULT_DASH : dash.keepsChain ? prev : dash;
+    const behind = next.availableOn(owner, null, by) ? next : listed ? givesOn(next.input, by) : null;
+    w.afterDash[f] = !!behind && root(behind) === root(next);
+    w.afterMash[f] = behind === null || w.afterDash[f]!;
+  }
+  // the break is a press of its own: ready as the fight stands, and let out by this press's priority and transform
   const enemy = w.state.enemy.resonator;
-  if (w.breaks && enemy?.atCut) w.breaks[f] = asSource(enemy, () => enemy.atCut!(w.whole, Transition.DashCancel, false)) === true;
+  if (w.breaks && enemy?.breakFor) {
+    const tb = asSource(enemy, () => enemy.breakFor!(w.whole));
+    w.breaks[f] = !!tb && x.freeForNext(tb, f) === f;
+  }
 }
 
 /** The cut on frame `f` (null: none yet) from the frames seen up to it (`cutsAt()`). */
 function decideCut(w: TransitionWatch, f: number): number | null {
   const t = w.timing, c = w.castable;
-  const what = `${t.kind} timing into ${w.next.name}`;
+  const what = `${t} timing into ${w.next.name}`;
   const fail = (why: string): never => {
     throw new Error(`${w.owner.name}: ${w.pressed.name}: ${why}`);
   };
-  if (t.kind === Timing.Timed) {
-    if (f !== t.frame) return null;
-    if (!c[f]) fail(`${what}: ${w.next.name} isn't castable at frame ${f}`);
+  // a press on no button plays itself the frame the animation ends, and one (`Timing.Full`) plays to its own end: nothing
+  // else read
+  if (w.next.input === Input.Auto || t === Timing.Full) {
+    w.inputDelay = 0;
+    return f >= w.whole.animFrames ? f : null;
+  }
+  // the break first: where the press's own timing brings it out, it cuts there, ahead of the next press — ahead of a
+  // swap (which lets the press play on) only at last commit, so nothing the swap would have kept is dropped
+  const b = w.swaps && t !== Timing.LastCommit ? null : w.breaks;
+  const breakDelay = !b ? null : t === Timing.Timed ? (f === w.timedFrame && b[f] ? 0 : null)
+    : cutsAt(f, t, targetOf(w), false, false, (g) => !!b[g], (g) => !!b[g], () => true);
+  if (breakDelay !== null) {
+    w.breakAt = f;
+    w.inputDelay = breakDelay;
     return f;
   }
-  if (!cutsAt(f, t, targetOf(w), w.next.heldInput, w.swaps, (g) => c[g]!, (g) => w.available[g]!, (g) => w.mashSafe[g]!)) return null;
+  if (t === Timing.Timed) {
+    if (f !== w.timedFrame) return null;
+    if (!c[f]) fail(`${what}: ${w.next.name} isn't castable at frame ${f}`);
+    w.inputDelay = 0;
+    return f;
+  }
+  const delay = cutsAt(f, t, targetOf(w), w.next.heldInput, w.swaps, (g) => c[g]!, (g) => w.available[g]!, (g) => w.mashSafe[g]!);
+  // a free dash: the next press out behind it by this frame, sooner than on its own (a tie goes to the press on its own)
+  if (delay === null && w.dashes && !w.dashLogged) {
+    const free = freeDash(w, f);
+    if (free) {
+      w.dashLogged = true;
+      AUTO_DASH.found.push({ member: w.owner.name, press: w.pressed.name, next: w.next.name, at: w.start, dashAt: free.at, outAt: f - free.at,
+        dash: free.dash.name, written: false, inserted: AUTO_DASH.insert });
+      if (AUTO_DASH.insert) {
+        w.dash = free.dash;
+        w.dashOut = f - free.at;
+        w.dashDelay = free.after;
+        w.inputDelay = free.delay;
+        return free.at;
+      }
+    }
+  }
+  if (delay === null) return null;
+  w.inputDelay = delay;
   if (w.swaps) return f;
   // cutting later than another timing aims refuses it for that one
   const lc = w.x.cutFrame, first = w.x.bullets.length ? Math.min(...w.x.bullets.map((b) => b.hitFrame)) : 0;
-  if (t.kind !== Timing.LastCommit && f >= lc) fail(`${what} cuts at frame ${f}, at or past its last commit (${lc}) — leave it at last commit`);
-  if (t.kind === Timing.Instant && first > INPUT_PRECISION && f > first) fail(`${what} cuts at frame ${f}, past its first hit (${first}) — write .firstHit() instead`);
+  // a last commit at frame 0 cuts where instant does: any timing stands there
+  if (t !== Timing.LastCommit && f >= lc && lc > 0) fail(`${what} cuts at frame ${f}, at or past its last commit (${lc}) — leave it at last commit`);
+  if (t === Timing.Instant && first > INPUT_PRECISION && f > first) fail(`${what} cuts at frame ${f}, past its first hit (${first}) — write .firstHit() instead`);
   return f;
 }
 
+/** A dash cut into on frame `at` of the watched press, as its own timing would cut there, with the next press out
+ *  behind it on frame `f` (its `after` input delay): null where none fits by then. Nothing of the press may have
+ *  landed by `f` that commits past the dash: the cut would drop it, yet it has already hit. */
+function freeDash(w: TransitionWatch, f: number): { at: number; dash: Action; delay: number; after: number } | null {
+  const P = INPUT_PRECISION, t = w.timing, target = targetOf(w), lc = w.x.cutFrame, ds = w.dashes!;
+  // a swap behind the dash still waits out the banked no-swap frames
+  const swapsOff = w.next.cast === Cast.Outro || w.next.input === Input.SwapOut;
+  const first = w.x.bullets.length ? Math.min(...w.x.bullets.map((b) => b.hitFrame)) : 0;
+  for (let d = target; d <= f - P; d++) {
+    // the press's own timing refuses a cut at or past its last commit, and an instant one past its first hit
+    if (t !== Timing.LastCommit && d >= lc && lc > 0) break;
+    if (t === Timing.Instant && first > P && d > first) break;
+    const dash = ds[d];
+    if (!dash) continue;
+    const delay = cutsAt(d, t, target, false, false, (g) => !!ds[g], (g) => !!ds[g], (g) => w.dashMash[g]!);
+    if (delay === null || w.x.bullets.some((b) => b.commitFrame > d && b.hitFrame <= f)) continue;
+    const after = cutsAt(f - d, Timing.LastCommit, dash.cutFrame, w.next.heldInput, w.swaps,
+      (g) => w.afterDash[d + g]! && dash.freeForNext(w.next, g) === g && (!swapsOff || w.start + d + g >= w.state.noSwapUntil),
+      (g) => w.afterDash[d + g]!, (g) => w.afterMash[d + g]!);
+    if (after !== null) return { at: d, dash, delay, after };
+  }
+  return null;
+}
+
+/** A DASH written between `pressed` and `y`: from `pressed`'s cast on, frame by frame, `y` as if no dash were there
+ *  (following `pressed`, let out by `x`), read until `y` comes out behind the dash (`checkWrittenDash()`). */
+interface DashCheck {
+  state: State; owner: TeamMember; pressed: Action; x: Action; y: Action; start: number; timing: Timing;
+  castable: boolean[]; available: boolean[]; mashSafe: boolean[];
+  /** The dash was cast, and a default one: a break that took its place (`breakTaken()`) leaves nothing to judge, nor
+   *  does a kit's own dodge (an attack of its own, Rebecca's or Galbrena's). */
+  dashed: boolean;
+}
+let dashCheck: DashCheck | null = null;
+const rootPress = (a: Action): Action => {
+  while (a.formOf) a = a.formOf;
+  return a;
+};
+
+/** Record every frame of a written dash's check played since the last, the fight as it stands now. */
+function settleDashCheck(state: State): void {
+  const c = dashCheck;
+  if (!c || c.state !== state) return;
+  const now = state.real - c.start;
+  ctx.state = state;
+  ctx.slot = c.owner;
+  const { owner, pressed, x, y } = c;
+  const swapsOff = y.cast === Cast.Outro || y.input === Input.SwapOut;
+  while (c.castable.length <= now) {
+    const f = c.castable.length;
+    const available = y.availableOn(owner, null, pressed);
+    const valid = available ? [] : inputActions(owner, y.input).filter((a) => a.availableOn(owner, null, pressed));
+    const given = available ? y : valid.find((a) => a.ready(owner)) ?? valid[0] ?? null;
+    const isY = !!given && rootPress(given) === rootPress(y);
+    c.available[f] = available;
+    // ...with a charge ready: one waiting on its cooldown waits it out whether the dash is there or not
+    c.castable[f] = isY && y.ready(owner) && x.freeForNext(y, f) === f && (!swapsOff || c.start + f >= state.noSwapUntil);
+    c.mashSafe[f] = given === null || isY;
+  }
+}
+
+/** `pressed` comes out at real frame `at` behind a written dash: where the press after the dash would have come out
+ *  by then without it, under the press before it's own timing, the dash is no use — refused. */
+function checkWrittenDash(state: State, pressed: Action, at: number): void {
+  const c = dashCheck!;
+  dashCheck = null;
+  if (!c.dashed || rootPress(pressed) !== rootPress(c.y)) return;
+  settleDashCheck(state);
+  const first = c.x.bullets.length ? Math.min(...c.x.bullets.map((b) => b.hitFrame)) : 0;
+  const target = c.timing === Timing.Instant ? 0 : c.timing === Timing.FirstHit ? first : c.x.cutFrame;
+  const out = Math.round(at - c.start), swaps = swapsOut(c.y);
+  for (let f = target; f <= out && f < c.castable.length; f++) {
+    if (cutsAt(f, c.timing, target, c.y.heldInput, swaps, (g) => c.castable[g]!, (g) => c.available[g]!, (g) => c.mashSafe[g]!) === null) continue;
+    throw new Error(`${c.owner.name}: ${c.pressed.name}, DASH, ${c.y.name}: ${c.y.name} comes out at frame ${f} without the dash, `
+      + `${out} with it — the dash isn't needed: leave it out`);
+  }
+}
+
 /** Does a transition into a press at untimed `t`, aimed at `target`, come out at frame `f` (`castable` read up to f),
- *  castable there and from the target on:
+ *  castable there and from the target on — the frames from its input to f where it does (null where it doesn't):
  *  - held: pressed `INPUT_PRECISION + HOLD_BUFFER` before it comes out, from that long before the target on but never
  *    sooner than `INPUT_PRECISION` before the cast
  *  - precise: aimed at f - `INPUT_PRECISION` (from the target on), castable through every frame to f (instant's aim at
  *    0 only available); the one way into a swap
  *  - buffered (never a swap): castable at none of the `INPUT_PRECISION` frames before f (from the cast on), its input
  *    giving no other press through them */
-function cutsAt(f: number, t: StepTiming, target: number, held: boolean, swaps: boolean,
-  castable: (g: number) => boolean, available: (g: number) => boolean, mashSafe: (g: number) => boolean): boolean {
+function cutsAt(f: number, t: Timing, target: number, held: boolean, swaps: boolean,
+  castable: (g: number) => boolean, available: (g: number) => boolean, mashSafe: (g: number) => boolean): number | null {
   const P = INPUT_PRECISION;
-  if (f < target || !castable(f)) return false;
-  if (held) return f - P - HOLD_BUFFER >= Math.max(-P, target - P - HOLD_BUFFER);
+  if (f < target || !castable(f)) return null;
+  // a hold pressed before the cast is on the press's clock only from the cast
+  if (held) return f - P - HOLD_BUFFER >= Math.max(-P, target - P - HOLD_BUFFER) ? Math.min(f, P + HOLD_BUFFER) : null;
   const p = f - P;
-  if (p < 0) return false;
+  if (p < 0) return null;
   let precise = p >= target, buffered = !swaps;
   for (let g = p; g < f && (precise || buffered); g++) {
-    const open = g === 0 && t.kind === Timing.Instant ? available(0) : castable(g);
+    const open = g === 0 && t === Timing.Instant ? available(0) : castable(g);
     if (!open) precise = false;
     if (castable(g) || !mashSafe(g)) buffered = false;
   }
-  return precise || buffered;
+  return precise ? P : buffered ? 0 : null;
 }
 
 /** Let the watched press go at frame `cut`: the clock gives back the rest of its horizon, its bullets not committed by
  *  then never land (a swap's all do), its end comes there, and its row reads the cut. */
 function applyCut(state: State, w: TransitionWatch, cut: number): void {
-  const row = w.row!, at = w.start + cut, held = w.start + w.horizon + 1;
+  // a cut for the break cuts like any press's, even ahead of a swap: the swap comes after the break
+  const brk = w.breakAt === cut, swaps = w.swaps && !brk;
+  // one past the animation's end and the input it took (`INPUT_PRECISION` precise, none buffered, a hold's lead)
+  // stops the press at its animation's end (a summon's own frames stay its): the rest, that input included, is a
+  // wait row of its own, its bullets kept or dropped by the whole cut
+  const anim = w.whole.animFrames;
+  const wait = !swaps && !brk && !w.dash && cut > anim + w.inputDelay ? cut - anim : 0, stop = cut - wait;
+  const row = w.row!, at = w.start + stop, held = w.start + w.horizon + 1;
   if (state.playsTo === held) state.playsTo = Math.max(w.playsToBefore === held ? w.start : w.playsToBefore, at);
   let last = at;
   state.timed = state.timed.filter((h) => {
     if (h.into !== row || h.action?.half !== "hit") return true;
-    if (!w.swaps && w.whole.bullets[h.action.hitIndex]!.commitFrame > cut) return false;
+    if (!swaps && w.whole.bullets[h.action.hitIndex]!.commitFrame > cut) {
+      // a bullet that never lands is no hit still to come: the last that does reads `lastHit()`
+      if (row.pending) row.pending--;
+      return false;
+    }
     last = Math.max(last, h.due);
     return true;
   });
-  const frames = cut - Math.min(cut, state.frozenWithin(w.start, at));
-  // the old cut it stands for, to what still reads one (the Tune Break's openings)
-  const swap = !w.swaps ? null : cut <= INPUT_PRECISION ? Transition.InstaSwap
-    : cut === w.x.cutFrame + INPUT_PRECISION ? Transition.SwapCancel : Transition.MashSwap;
-  const label = oldCutFor(cut, w.next.input, swap);
+  const frames = stop - Math.min(stop, state.frozenWithin(w.start, at));
   for (const h of state.timed) {
     if (h.into !== row) continue;
     if (h.action?.half === "end") {
-      if (!w.swaps) h.due = last;
-      h.cut = label;
+      if (!swaps) h.due = last;
+      // its end reads it cut (`pressCut()`)
+      h.cut = true;
     }
     h.frames = frames;
   }
   sortByDue(state.timed);
   const shown = row as Partial<ResolvedSnapshot>;
   if (shown.frames !== undefined) shown.frames = frames;
-  row.cutAt = cut;
+  row.cutAt = stop;
+  row.inputDelay = w.inputDelay;
+  if (brk) row.nextInput = Input.TuneBreak;
+  // the free dash plays as the rotation's next step comes up, at its own frame
+  if (w.dash) {
+    row.nextInput = w.dash.input;
+    state.dashCut = { action: w.dash, at, out: w.dashOut, delay: w.dashDelay };
+  }
   state.playedCuts.set(w.source, cut);
-  w.owner.endsAt = w.start + (w.swaps ? w.whole.animFrames : cut);
-  // cut within an input's precision, a press never gets where it goes; a jump always lifts
-  if (cut <= INPUT_PRECISION && !w.swaps && w.pressed.cast !== Cast.Jump) w.owner.position = w.standBefore;
-  if (state.lastOwn === row) {
-    state.lastOwnCut = label;
-    const enemy = state.enemy.resonator;
-    // the break comes out there only where the cut's own timing would bring it out, as any other press (`cutsAt()`)
-    const b = w.breaks, t = w.timing;
-    const open = !b || (t.kind === Timing.Timed ? !!b[cut] : cutsAt(cut, t, targetOf(w), false, false, (g) => !!b[g], (g) => !!b[g], () => true));
-    if (enemy?.atCut && TAKEN_CUTS.has(label)) atCutCheck(enemy, w.whole, label, open)();
-  }
+  w.owner.endsAt = w.start + (swaps ? w.whole.animFrames : stop);
+  if (wait) state.waitCut = { frames: wait, forPress: w.next.name, at };
+  // cut within an input's precision (an insta swap too), a press never gets where it goes; a jump always lifts
+  if (cut <= INPUT_PRECISION && w.pressed.cast !== Cast.Jump) w.owner.position = w.standBefore;
+  // the break plays as the rotation's next step comes up (`breakTaken()`)
+  if (brk && state.lastOwn === row) state.breakCut = true;
 }
 
-/** The old cut a solved one at `cut` into a press on `next` stands for: instant inside `INPUT_PRECISION`, through a
- *  dash or jump where that is the next press. Read by the Tune Break's openings until they read the cut itself. */
-function oldCutFor(cut: number, next: Input, swap: Transition | null): Transition {
-  if (swap) return swap;
-  const insta = cut <= INPUT_PRECISION;
-  if (next === Input.Dash || next === Input.SuccessfulDodge) return insta ? Transition.InstaDash : Transition.DashCancel;
-  if (next === Input.Jump) return insta ? Transition.InstaJump : Transition.JumpCancel;
-  return insta ? Transition.InstaCancel : Transition.Cancel;
-}
-/** Set by `run()` around a watched press's cast for the press's end: the old cut it stands for, fixed once it is cut. */
-let drivenAs: Transition | null = null;
 
-/** A bullet's gain on bar `k` — energy, concerto, forte 1-5. */
-const gainOn = (b: Bullet, k: number): number => [b.energy, b.concerto, b.forte1, b.forte2, b.forte3, b.forte4, b.forte5][k]!;
 
-/** The frame of `x` (its cast banked on `bars`, `pending` still to land) that hands over to `next` at timing `t` —
- *  `next` valid there on the bars banked by then — or a throw saying why none does. */
-function solveCut(state: State, owner: TeamMember, x: Action, prev: Action, next: Action, t: StepTiming,
-  bars: readonly number[], pending: readonly { at: number; bullet: Bullet }[]): number {
-  if (t.kind !== Timing.LastCommit) {
-    const why = timingProblem(x, t);
-    if (why) throw new Error(why);
-  }
-  const P = INPUT_PRECISION, HB = HOLD_BUFFER, anim = x.animFrames, lc = x.cutFrame;
-  const first = x.bullets.length ? Math.min(...x.bullets.map((b) => b.hitFrame)) : 0;
-  const cap = owner.resonator?.caps ?? NO_CAPS;
-  // the bars by frame: the cast's, then each bullet and earlier hit as it lands
-  const lands = [...x.bullets.map((b) => ({ at: b.hitFrame, b })), ...pending.map((p) => ({ at: p.at, b: p.bullet }))].sort((a, b) => a.at - b.at);
-  const cast = bars;
-  const barsAt = (f: number): number[] => {
-    const g = [...cast];
-    for (const e of lands) {
-      if (e.at > f) break;
-      for (let k = 0; k < 7; k++) g[k] = bankBar(k, g[k]!, gainOn(e.b, k), false, cap);
-    }
-    return g;
-  };
-  // a swap cuts nothing: the press plays on behind it, its hits still landing past the animation's end — and its
-  // no-swap frames may run past that end too
-  const swaps = swapsOut(next);
-  const end = swaps ? Math.max(anim, x.noSwapFrames, ...lands.map((e) => e.at)) : anim;
-  // where x lets `next` out: its priority, transform and no-swap frames
-  const gate = (f: number): boolean => x.freeForNext(next, f) === f && (!isSwap(next) || f >= x.noSwapFrames);
-  // what an input gives at frame f: its press available there (`availableOn()`), one with a charge ready first
-  const root = (a: Action): Action => {
-    while (a.cancelOf ?? a.formOf) a = (a.cancelOf ?? a.formOf)!;
-    return a;
-  };
-  const listed = inputActions(owner, next.input).some((a) => root(a) === root(next));
-  const givesOn = (input: Input, f: number): Action | null => {
-    ctx.state = state;
-    ctx.slot = owner;
-    const g = barsAt(f), valid = inputActions(owner, input).filter((a) => a.availableOn(owner, g, prev));
-    return valid.find((a) => a.ready(owner)) ?? valid[0] ?? null;
-  };
-  // the press itself where it is available (a tie at its priority throws), else whatever else its input gives
-  const givenAt = (f: number): Action | null => {
-    ctx.state = state;
-    ctx.slot = owner;
-    if (next.availableOn(owner, barsAt(f), prev)) return next;
-    return listed ? givesOn(next.input, f) : null;
-  };
-  const isNext = (a: Action | null): boolean => !!a && root(a) === root(next);
-  // castable: its input gives it, and x's priority, transform and no-swap frames let it out
-  const once = (fn: (f: number) => boolean): ((f: number) => boolean) => {
-    const seen = new Map<number, boolean>();
-    return (f) => seen.get(f) ?? (seen.set(f, fn(f)), seen.get(f)!);
-  };
-  const castable = once((f: number): boolean => gate(f) && isNext(givenAt(f)));
-  const available = (f: number): boolean => {
-    ctx.state = state;
-    ctx.slot = owner;
-    return next.availableOn(owner, barsAt(f), prev);
-  };
-  // mashing its input is safe where it gives this press, or nothing at all
-  const mashSafe = once((f: number): boolean => {
-    const g = givenAt(f);
-    return g === null || isNext(g);
-  });
-  const target = t.kind === Timing.Instant ? 0 : t.kind === Timing.FirstHit ? first : lc;
-  // searched to the animation's end, or to the last hit still landing past it (a gauge it fills)
-  const until = Math.max(end, ...lands.map((e) => e.at));
-  const what = `${t.kind} timing into ${next.name}`;
-  // cutting later than another timing aims refuses it for that one
-  const laterThan = (cut: number): number => {
-    // a swap cuts nothing, so swapping past a hit loses none
-    if (swaps) return cut;
-    if (t.kind !== Timing.LastCommit && cut >= lc) throw new Error(`${what} cuts at frame ${cut}, at or past its last commit (${lc}) — leave it at last commit`);
-    if (t.kind === Timing.Instant && first > P && cut > first) throw new Error(`${what} cuts at frame ${cut}, past its first hit (${first}) — write .firstHit() instead`);
-    return cut;
-  };
-  if (t.kind === Timing.Timed) {
-    if (next.heldInput && t.frame < HB) throw new Error(`a hold into ${next.name} can't make frame ${t.frame}: it is out ${HB} frames at the soonest`);
-    if (!castable(t.frame)) throw new Error(`${what}: ${next.name} isn't castable at frame ${t.frame}`);
-    return t.frame;
-  }
-  // a debugging trace of what each frame shows: C castable, a available only, ! its input gives another press
-  if (TRANSITION_CHECK.trace && x.name.includes(TRANSITION_CHECK.trace)) {
-    let line = "";
-    for (let f = 0; f <= until + P; f++) line += castable(f) ? "C" : available(f) ? "a" : !mashSafe(f) ? "!" : ".";
-    TRANSITION_CHECK.traced.push(`${x.name} -> ${next.name} (${t.kind}, target ${target}, last commit ${lc}, anim ${anim}):
-${line}`);
-  }
-  for (let f = target; f <= until + P + 1; f++) {
-    if (cutsAt(f, t, target, next.heldInput, swaps, castable, available, mashSafe)) return laterThan(f);
-  }
-  throw new Error(`cancel automation failed: ${what} finds no frame from ${target} on where it can come out`);
-}
+/** Is `next` a background press the one before plays on behind — a SWAP, an Outro with no animation of its own, or
+ *  any `Timing.Background` cast. */
+const swapsOut = (next: Action): boolean => (next.input === Input.SwapOut && next.cast !== Cast.Outro) || (next.cast === Cast.Outro && !next.animFrames) || next.timing === Timing.Background;
 
-/** Is `next` the swap out — a SWAP, or an Outro with no animation of its own. */
-const swapsOut = (next: Action): boolean => isSwap(next) || (next.cast === Cast.Outro && !next.animFrames);
-
-/** What a queued hit's row keeps of its cast when a hit lands: who pressed it, how and when, and
- *  the gauges it walked in with. The damage and motion value sum across its hits; the stats, buffs
- *  and gauge readings are the last one's — what the bars held once its last bullet was in. */
+/** What a queued hit's row keeps of its cast when a hit lands: who pressed it, how and when, the
+ *  gauges it walked in with, and its count of hits still to land (`lastHit()`). The damage and motion
+ *  value sum across its hits; the stats, buffs and gauge readings are the last one's. */
 const CAST_KEEPS = new Set(["action", "member", "slot", "triggered", "group", "groupEnd", "groupSpill", "source", "queued",
-  "frame", "realStarts", "frames", "tag", "cutAt", "nextInput", "timing", "active", "timestopBanked", "holdPaid", "holdCut", "endsLoop", "invalid", "swapIn", "delays",
-  "energyBefore", "concertoBefore", "offtuneBefore", "forteBefore", "gain", "adds", "seq", "gaugeLog", "position"]);
+  "frame", "realStarts", "frames", "cutAt", "nextInput", "timing", "timedFrame", "active", "timestopBanked", "endsLoop", "invalid", "swapIn", "delays",
+  "energyBefore", "concertoBefore", "offtuneBefore", "forteBefore", "gain", "adds", "seq", "gaugeLog", "position", "pending"]);
 
 /** One hit's damage: on average, on a crit, and on none. */
 export interface HitDamage { avg: number; crit: number; noCrit: number }
@@ -2365,60 +2242,8 @@ export function settleGauges(rows: ResolvedSnapshot[]): void {
   }
 }
 
-/** A hold or mash cancel whose next press needs (or can't have) a buff it found wrong at the cast: `press` (the
- *  whole press) held from real frame `start` for `cut` frames at the most, let go no sooner than `least` —
- *  `paid` frames in, where its bars and window let the next press follow. */
-export interface HoldWatch {
-  press: Action; owner: TeamMember; next: Action; kind: Transition; start: number; least: number; paid: number; cut: number; playsToBefore: number; result: Result | null;
-}
 
-/** Let a watched hold go (`HoldWatch`) once its next press's buffs stand: the next press starts
- *  there, and its bullets not committed by then never land. */
-function settleHold(state: State): void {
-  const w = state.holdWatch;
-  if (!w?.result) return;
-  settleWatch(state, w);
-}
 
-/** `settleHold()` once its watch has a row to settle. */
-function settleWatch(state: State, w: HoldWatch): void {
-  const end = w.start + w.cut;
-  if (state.real >= end) {
-    state.holdWatch = null;
-    checkLetGo(w.press, w.kind, w.next, w.paid, w.cut);
-    return;
-  }
-  if (!w.next.standsOn(w.owner, null)) return;
-  state.holdWatch = null;
-  // the buff landing is the last thing to give way where it lands after the bars and the window (a mash into a swap
-  // is pressed there and lands `INPUT_PRECISION` later)
-  const paid = Math.max(w.paid, state.real - w.start);
-  const late = KIND_OF[w.kind] === "mash" && (w.next.cast === Cast.Outro || isSwap(w.next)) ? INPUT_PRECISION : 0;
-  const at = Math.min(end, Math.max(w.least, state.real + late)), cut = at - w.start;
-  checkLetGo(w.press, w.kind, w.next, paid, cut);
-  if (state.playsTo === end) state.playsTo = Math.max(w.playsToBefore, at);
-  let last = at;
-  state.timed = state.timed.filter((h) => {
-    if (h.into !== w.result || h.action?.half !== "hit") return true;
-    if (w.press.bullets[h.action.hitIndex]!.commitFrame > cut) return false;
-    last = Math.max(last, h.due);
-    return true;
-  });
-  const frames = cut - Math.min(cut, state.frozenWithin(w.start, at));
-  for (const h of state.timed) {
-    if (h.into !== w.result) continue;
-    if (h.action?.half === "end") h.due = last;
-    h.frames = frames;
-  }
-  sortByDue(state.timed);
-  const row = w.result as Partial<ResolvedSnapshot>;
-  if (row.frames !== undefined) {
-    row.frames = frames;
-    row.holdPaid = paid;
-    row.holdCut = cut;
-    row.cutAt = cut;
-  }
-}
 
 /** Presses already warned cast where their `valid` read false: one line per team, member and press. */
 const warned = new Set<string>();
@@ -2442,6 +2267,7 @@ function walk(state: State, steps: StepQueue, spillGroup: ActionGroup | null): b
   while (state.real < state.playsTo) {
     // a watched transition reads the frame it stands on, everything due there played: it may cut there
     settleTransition(state);
+    settleDashCheck(state);
     if (state.real >= state.playsTo) break;
     // the earliest due: the clock is kept in due order
     const next = state.timed.length ? state.timed[0]!.due : Infinity;
@@ -2461,7 +2287,10 @@ function walk(state: State, steps: StepQueue, spillGroup: ActionGroup | null): b
     state.setReal(to);
     // what runs out on `to` itself stays for the hits and ends landing there
     state.expireBuffs(state.frame, false);
-    settleHold(state);
+    if (endRow) {
+      const slot = state.slots.find((s) => s.name === endRow!.slot);
+      if (slot) endPools.set(to, heldPoolsOf(state, slot));
+    }
     if (pendingQueue.length) takeQueued(steps, spillGroup, undefined);
     if (to < state.playsTo) return true;
   }
@@ -2479,7 +2308,7 @@ function takeQueued(steps: StepQueue, spillGroup: ActionGroup | null, at: number
 /** A step for one queued cast: an engine event (`queueEvent()`) is nobody's spill, and waits out the
  *  press playing to go where the clock then is. */
 function queuedStep(q: (typeof pendingQueue)[number], spillGroup: ActionGroup | null, at: number | undefined): Step {
-  const step = newStep(q.action, q.slot, q.by, null, false, q.event ? null : spillGroup, true, null, q.event ? undefined : at);
+  const step = newStep(q.action, q.slot, q.by, null, false, q.event ? null : spillGroup, true, q.event ? undefined : at);
   step.event = q.event;
   return step;
 }
@@ -2488,19 +2317,19 @@ function queuedStep(q: (typeof pendingQueue)[number], spillGroup: ActionGroup | 
  *  lands off, whose own fields it carries. */
 function newStep(
   action: Action, slot: number, by: HeldBuff | null, group: ActionGroup | null, end: boolean, spill: ActionGroup | null, queued: boolean,
-  cut: Transition | null, at: number | undefined = undefined, from: Timed | null = null, hold = false,
+  at: number | undefined = undefined, from: Timed | null = null, hold = false,
 ): Step {
   return {
-    action, slot, by, group, end, spill, queued, event: false, cut, at,
+    action, slot, by, group, end, spill, queued, event: false, at,
     into: from ? from.into : undefined, away: from ? from.away : undefined,
     frames: from ? from.frames : undefined, closes: from ? from.closes : undefined, triggered: from ? from.triggered : undefined, endCut: from?.cut,
-    hold, waited: false, holdShift: undefined, check: undefined,
+    endWatched: from?.watched, hold, waited: false, holdShift: undefined,
   };
 }
 
 /** A cancelled step plays its own Action (duck-checked, the class being rotation.ts's). */
-function unwrap(a: Action): [Action, Transition | null] {
-  return (a as CancelledStep).of !== undefined ? [(a as CancelledStep).of, (a as CancelledStep).kind || null] : [a, null];
+function unwrap(a: Action): Action {
+  return (a as TimedStep).of ?? a;
 }
 
 /** The clock entry that lands an Outro's own buffs (`queueQTE`) on the Intro's QTE frame `due`. */
@@ -2512,9 +2341,10 @@ function qteLanding(state: State, slot: TeamMember, due: number): Timed {
 }
 
 /** The popover's three rosters (`heldPools`), named at the counts the stat phases ran with. */
-function heldRosters(state: State, slot: TeamMember, heldPools: (readonly [Gear, number, number])[][]): [HeldBuff[], HeldBuff[], HeldBuff[]] {
+function heldRosters(state: State, slot: TeamMember, heldPools: (readonly [Gear, number, number])[][], frozenCounts = true): [HeldBuff[], HeldBuff[], HeldBuff[]] {
   const frozen = new Map<Gear, number>();
-  for (let q = 0; q < 3; q++) {
+  // a press's end reads the pools as they stand, no phase having run on them
+  for (let q = 0; q < (frozenCounts ? 3 : 0); q++) {
     const list = capList[q]!, counts = capCounts[q]!, hooks = capHooks[q]!;
     for (let p = 0; p < PHASE_COUNT; p++) for (const k of hooks[p]!) frozen.set(list[k]!, counts[k]!);
   }
@@ -2680,6 +2510,9 @@ function factorsOf(out: Float64Array, k: number, scaling: Scaling | null, eff: S
 const DAMAGE_KEEPS = new Set(["type", "stat", "stats", "atk", "hp", "def", "amp", "subtypeAmp", "subtypeCritRate", "subtypeCritDmg",
   "subtypeTotalDmg", "subtypeDamageTaken", "dmgBonus", "enemyRes", "enemyDef", "entries", "heldLocal", "heldGlobal", "heldEnemy"]);
 
+/** What a row whose press has ended keeps of its own against a hit landing after (`pressEnd()`). */
+const END_KEEPS = new Set(["heldLocal", "heldGlobal", "heldEnemy"]);
+
 /** Add one of a split press's hits, landed at `at`, into its cast row. */
 function landHit(row: Result, hit: Result, at: number): void {
   // the first hit replaces what the cast dealt; each after it adds on
@@ -2690,7 +2523,10 @@ function landHit(row: Result, hit: Result, at: number): void {
     const steps = (r.gaugeLog as GaugeStep[] | undefined) ?? [{ seq: r.seq as number, delta: gaugeDelta(row as ResolvedSnapshot) }];
     steps.push({ seq: h.seq as number, delta: gaugeDelta(hit as ResolvedSnapshot) });
     const marker = hit.action.mv === 0 && summed && mv !== 0;
-    for (const k of Object.keys(h)) if (!CAST_KEEPS.has(k) && !(marker && DAMAGE_KEEPS.has(k))) r[k] = h[k];
+    const ended = endHeld.has(row);
+    for (const k of Object.keys(h)) {
+      if (!CAST_KEEPS.has(k) && !(marker && DAMAGE_KEEPS.has(k)) && !(ended && END_KEEPS.has(k))) r[k] = h[k];
+    }
     r.gaugeLog = steps;
     if (hit.action.mv > 0) r.hitLog = [...(r.hitLog as HitDamage[] | undefined) ?? [], hitDamage(hit as ResolvedSnapshot)];
     // what hooks added sums over the press, every part's own
@@ -2761,8 +2597,9 @@ const DAMAGE_READS: boolean[][] = (() => {
     for (const i of [...never, ...skip]) row[i] = false;
     return row;
   };
+  // Atk, Hp, Def, Dot, Tune, Fixed, Concord (Tune's reads; the RES/DEF it skips still move nothing else)
   return [reads(...hp, ...def), reads(...atk, ...def), reads(...atk, ...hp), reads(...atk, ...hp, ...def), reads(...atk, ...hp, ...def),
-    Array.from(ZERO_STATS, () => false)];
+    Array.from(ZERO_STATS, () => false), reads(...atk, ...hp, ...def)];
 })();
 
 const patchAt: number[] = [], patchWas: number[] = [];

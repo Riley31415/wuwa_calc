@@ -7,7 +7,7 @@
  * A candidate is a list of `Step`s: a press of `PRESSES` and the cut it takes. The workers are handed the
  * same list as indices (`toWire`), the one place a press travels as a number.
  */
-import { Action, ActionGroup, Rotation, SWAPIN, JUMP, runRotations, waitFor } from "../engine/rotation.js";
+import { Action, Rotation, SWAPIN, runRotations, waitFor } from "../engine/rotation.js";
 import type { Result, ResolvedSnapshot } from "../engine/evaluate.js";
 import { landedBullets } from "../page/display.js";
 import { Cast, setDelays } from "../engine/stats.js";
@@ -30,33 +30,35 @@ console.warn = (): void => {};
 const env = (k: string): number | undefined => (process.env[k] === undefined ? undefined : Number(process.env[k]));
 setDelays({ precision: env("PRECISION"), holdBuffer: env("HOLD_BUFFER") });
 
-/** How a press is cut into what follows it. `CancelOrNone` is a cancel where the engine takes it, and
- *  played out where it refuses one (into the Skill or the Liberation). */
-export const enum Cut { None, Cancel, CancelOrNone, Insta, Dash, Jump, Hold, Swap, InstaJump, PlainJump }
+/** How a press hands over to what follows it: one of the engine's own timings, the engine solving the cut
+ *  (`Last` is the unwritten last commit; into a swap the engine goes instant itself), or that timing then a
+ *  DASH or JUMP. Nothing is ever played out by hand (`.full()`). */
+export const enum Cut { Last, Insta, Hit, Dash, Jump, InstaJump, HitJump }
 const CUT: Record<Cut, (a: Action) => Action> = {
-  [Cut.None]: (a) => a,
-  [Cut.Cancel]: (a) => a.cancel(),
-  [Cut.CancelOrNone]: (a) => a.cancel(),
-  [Cut.Insta]: (a) => a.instaCancel(),
-  [Cut.Dash]: (a) => a.dashCancel(),
-  [Cut.Jump]: (a) => a.jumpCancel(),
-  [Cut.Hold]: (a) => a.holdCancel(),
-  [Cut.Swap]: (a) => a.instaSwap(),
-  [Cut.InstaJump]: (a) => a.instaJump(),
-  // played out, the jump a press of its own after it (`write()` adds it)
-  [Cut.PlainJump]: (a) => a,
+  [Cut.Last]: (a) => a,
+  [Cut.Insta]: (a) => a.insta(),
+  [Cut.Hit]: (a) => a.firstHit(),
+  [Cut.Dash]: (a) => a.dash(),
+  [Cut.Jump]: (a) => a.jump(),
+  [Cut.InstaJump]: (a) => a.instantJump(),
+  [Cut.HitJump]: (a) => a.hitJump(),
 };
+/** Every cut, for the search to try each press at. */
+export const CUTS: readonly Cut[] = [Cut.Last, Cut.Insta, Cut.Hit, Cut.Dash, Cut.Jump, Cut.InstaJump, Cut.HitJump];
 
 /** A press the search writes: Shorekeeper's own, the echoes then the Liberation (`echoesFirst`), her Intro
  *  (both, cut alike), the echoes as the swap, the Outro, or the probe. */
 export interface Press { action: Action; echoesFirst?: true; intro?: true; echoSwap?: true; probe?: true }
 export type Step = readonly [Press, Cut];
 
-// read on the probe's cast: the Concerto and forte the string has banked, every hit still to come landed first
-let probed = NaN, probedForte = NaN;
+// read on the probe's cast: the Concerto, forte and Collapsed Cores the string has banked, every hit still to
+// come landed first — all off her state in the engine
+let probed = NaN, probedForte = NaN, probedCores = NaN;
 const PROBE_ACTION = new Action("Probe - Concerto", { animFrames: 1, castPriority: 100, updateBuffs: () => {
-  probed = currentMember().concerto / 100;
-  probedForte = currentMember().forte[0]!;
+  const m = currentMember();
+  probed = m.concerto / 100;
+  probedForte = m.forte[0]!;
+  probedCores = m.stacks.gears().filter((g) => g.name.startsWith("Collapsed Core")).length;
 } });
 const LANDING = waitFor(60, "hits to land");
 
@@ -73,21 +75,21 @@ export const PRESSES: readonly Press[] = Object.values(P);
 const echoes = (cut: (a: Action) => Action): Action[] => [cut(FALLACY), cut(SPACETREK_EXPLORER), cut(FORMRENDER)];
 function write(steps: readonly Step[]): Action[] {
   return steps.flatMap(([p, cut]): Action[] => {
-    if (p.echoesFirst) return [...echoes((a) => a.instaCancel()), SK.Liberation];
-    const jump = cut === Cut.PlainJump ? [JUMP] : [];
-    if (p.intro) return [CUT[cut](SK.Intro), CUT[cut](SK.EIntro), ...jump];
-    if (p.echoesFirst && jump.length) return [...echoes((a) => a.instaCancel()), SK.Liberation, ...jump];
-    if (p.echoSwap) return echoes((a) => a.instaSwap());
+    // the Intro the engine resolves (Enlightenment or Discernment) takes the cut; the other is skipped with it
+    if (p.intro) return [CUT[cut](SK.Intro), CUT[cut](SK.EIntro)];
+    if (p.echoesFirst) return [...echoes((a) => a), CUT[cut](SK.Liberation)];
+    if (p.echoSwap) return echoes((a) => a);
     if (p.probe) return [LANDING, PROBE_ACTION];
-    return [CUT[cut](p.action), ...jump];
+    // the Outro is a background press: its timing is fixed
+    return [p === P.Outro ? p.action : CUT[cut](p.action)];
   });
 }
 
 // the stand-in, and what every visit she hands back to arrives on
 const STAND_IN = new Rotation([LILY_PRESSES.IntroBase, waitFor(60 * 19, "teammates", true), LILY_PRESSES.Outro]);
 // an opener needs an Intro chain to stand: the kit's loop, never reached in its one rotation
-const SOME_LOOP: Step[] = [[P.Intro, Cut.None], [P.BA1, Cut.None], [P.BA2, Cut.Hold], [P.Illation, Cut.Insta], [P.Skill, Cut.Cancel],
-  [P.EchoesLiberation, Cut.None], [P.BA1, Cut.Swap], [P.Outro, Cut.None]];
+const SOME_LOOP: Step[] = [[P.Intro, Cut.Last], [P.BA1, Cut.Last], [P.BA2, Cut.Last], [P.Illation, Cut.Last], [P.Skill, Cut.Last],
+  [P.EchoesLiberation, Cut.Last], [P.BA1, Cut.Last], [P.Outro, Cut.Last]];
 const PICK: Pick = { weapon: 0, echo: 0, mainstat: 0, sequence: 0, refine: 0, matrix: false, highSubs: false };
 // Shorekeeper's weapon off WEAPON (an index into her loadout's weapons) and REFINE (its rank, 1-5)
 const SK_PICK: Pick = { ...PICK, weapon: +(process.env.WEAPON ?? 0), refine: +(process.env.REFINE ?? 1) - 1 };
@@ -106,7 +108,8 @@ const WATCH = new Buff({ name: "Explorer: Outro Concerto", updateBuffs: () => {
     outroConcerto = Math.min(outroConcerto, m.concerto);
     return;
   }
-  if (unmetCast === null && !currentCast().available()) unmetCast = currentCast().name;
+  // an Intro is the engine's own pick, and Discernment's hook has ended the realm it needs by now
+  if (unmetCast === null && !casting(Cast.Intro) && !currentCast().available()) unmetCast = currentCast().name;
 } });
 
 /** `rotation` played in the duo for `sections` rotations; traced where a caller reads the rows' hits. `extra`
@@ -133,42 +136,35 @@ export function fight(rotation: Rotation, sections: number, traced = false, extr
 export interface Job { loop: boolean; opener: readonly Step[]; steps: readonly Step[]; close: readonly Step[]; repeat?: boolean }
 /** `carried`: the Concerto an opener leaves her next Intro (its hits landed in the meantime included). */
 /** `concertoNow`: on her bar as the last press is cast, ahead of its own gain; `concerto` once every hit landed. */
-export interface Reading { error?: string; steps: Step[]; lastStart: number; outroAt: number | null; concOk: boolean; concerto: number; concertoNow: number; forte: number; forteLeft: number; carried: number }
+export interface Reading { error?: string; steps: Step[]; lastStart: number; outroAt: number | null; libAt: number | null; concOk: boolean; concerto: number; concertoNow: number; forte: number; cores: number; forteLeft: number; carried: number }
+const failed = (error: string, steps: Step[]): Reading => ({ error, steps, lastStart: NaN, outroAt: null, libAt: null, concOk: false, concerto: NaN, concertoNow: NaN, forte: NaN, cores: NaN, forteLeft: NaN, carried: NaN });
 
-/** Plays a candidate: the opener (a loop's) and the steps, then the close. A `CancelOrNone` the engine
- *  refuses is played out and tried again. */
+/** Plays a candidate: the opener (a loop's) and the steps, then the close. Whatever the engine refuses —
+ *  a timing as it is written, a cut it finds no frame for — is the candidate's error. */
 export function play(job: Job): Reading {
-  let steps = job.steps.slice();
-  for (;;) {
+  const steps = job.steps.slice();
+  probed = NaN;
+  probedForte = NaN;
+  probedCores = NaN;
+  castConcerto = NaN;
+  outroConcerto = Infinity;
+  unmetCast = null;
+  introConcerto = NaN;
+  try {
     const list = job.loop ? [SWAPIN, ...write(job.opener), ...write(steps), ...write(job.close)]
       : [SWAPIN, ...write(steps), ...write(job.close), ...write(SOME_LOOP)];
     const rotation = new Rotation(list);
-    let error = rotation.error?.message;
-    let reading: Reading | null = null;
-    if (!error) {
-      probed = NaN;
-      probedForte = NaN;
-      castConcerto = NaN;
-      outroConcerto = Infinity;
-      unmetCast = null;
-      introConcerto = NaN;
-      try {
-        const played = fight(rotation, job.loop ? (job.repeat ? 3 : 2) : 1);
-        reading = read(played, job.loop ? (job.repeat ? 2 : 1) : 0, steps);
-        // a repeated loop is as slow as the slower of its two: the first behind the opener, the second behind itself
-        if (job.repeat && reading.outroAt !== null) {
-          const first = read(played, 1, steps).outroAt;
-          reading.outroAt = first === null ? null : Math.max(first, reading.outroAt);
-        }
-      } catch (e) {
-        error = String((e as Error).message);
-      }
+    if (rotation.error) return failed(rotation.error.message, steps);
+    const played = fight(rotation, job.loop ? (job.repeat ? 3 : 2) : 1);
+    const reading = read(played, job.loop ? (job.repeat ? 2 : 1) : 0, steps);
+    // a repeated loop is as slow as the slower of its two: the first behind the opener, the second behind itself
+    if (job.repeat && reading.outroAt !== null) {
+      const first = read(played, 1, steps).outroAt;
+      reading.outroAt = first === null ? null : Math.max(first, reading.outroAt);
     }
-    if (reading) return reading;
-    // the press a refused cancel names, played out instead
-    const k = steps.findIndex(([p, c], j) => c === Cut.CancelOrNone && job.steps[j]![1] === Cut.CancelOrNone && error!.startsWith(`${(p.action as ActionGroup).actions?.[0]?.name ?? p.action.name}:`) && /cancel/.test(error!));
-    if (k < 0) return { error, steps, lastStart: NaN, outroAt: null, concOk: false, concerto: NaN, concertoNow: NaN, forte: NaN, forteLeft: NaN, carried: NaN };
-    steps = steps.map((s, j) => (j === k ? [s[0], Cut.None] as const : s));
+    return reading;
+  } catch (e) {
+    return failed(String((e as Error).message), steps);
   }
 }
 
@@ -207,12 +203,12 @@ function read({ state, rows }: { state: State; rows: Result[] }, visitNo: number
       break;
     }
   }
-  if (from < 0) return { error: "no Intro visit", steps, lastStart: NaN, outroAt: null, concOk: false, concerto: NaN, concertoNow: NaN, forte: NaN, forteLeft: NaN, carried: NaN };
+  if (from < 0) return failed("no Intro visit", steps);
   const visit = own.slice(from), zero = game(visit[0]!);
   const outro = visit.findIndex((r) => r.action.cast === Cast.Outro);
   const upTo = outro < 0 ? visit.length : outro;
   // a press cast outside its condition (an Illation short of 5 forte) is no string at all; the Outro's is concOk
-  if (unmetCast) return { error: `${unmetCast}: cast outside its condition`, steps, lastStart: NaN, outroAt: null, concOk: false, concerto: NaN, concertoNow: NaN, forte: NaN, forteLeft: NaN, carried: NaN };
+  if (unmetCast) return failed(`${unmetCast}: cast outside its condition`, steps);
   const benchWait = (k: number): number => {
     let w = 0;
     for (let j = 0; j < k; j++) if (visit[j]!.action.gameWait) w += game(visit[j + 1]!) - game(visit[j]!);
@@ -221,14 +217,18 @@ function read({ state, rows }: { state: State; rows: Result[] }, visitNo: number
   // her last press: not a wait, an echo or the probe
   let last = upTo - 1;
   while (last > 0 && (visit[last]!.action.cast === Cast.None || visit[last]!.action.cast === Cast.Echo)) last--;
+  // where her Liberation is cast in the visit, if it is before the Outro
+  const lib = visit.slice(0, upTo).findIndex((r) => r.action.cast === Cast.Liberation);
   return {
     steps,
     lastStart: game(visit[last]!) - zero - benchWait(last),
     outroAt: outro < 0 ? null : game(visit[outro]!) - zero - benchWait(outro),
+    libAt: lib < 0 ? null : game(visit[lib]!) - zero - benchWait(lib),
     concOk: outroConcerto >= 10000,
     concerto: probed,
     concertoNow: castConcerto,
     forte: probedForte,
+    cores: probedCores,
     forteLeft: state.slots[0]!.forte[0]!,
     carried: introConcerto,
   };

@@ -68,7 +68,7 @@ const SPECIAL_CHI_COUNTER_READY = new Buff({ name: "Jianxin S6: Special Chi Coun
 
 // --- Fengyiquan. forte1 is the Chi each cast's hits bank. The dodge counter carries the hidden
 //     +10 Concerto every dodge counter gets (CLAUDE.md).
-const BA1 = jianxinAction("Basic - Fengyiquan 1", { input: Input.Basic, position: Position.Grounded, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 26, mv: 6946, energy: 102, concerto: 328, offtune: 3280, forte1: 6 }] });
+const BA1 = jianxinAction("Basic - Fengyiquan 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 26, mv: 6946, energy: 102, concerto: 328, offtune: 3280, forte1: 6 }] });
 // PLACEHOLDER FRAMES
 const BA2 = jianxinAction("Basic - Fengyiquan 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 32, mv: 2664, energy: 40, concerto: 126, offtune: 1264 },
@@ -85,7 +85,7 @@ const BA3 = jianxinAction("Basic - Fengyiquan 3", { input: Input.Basic, inputPri
 const BA4 = jianxinAction("Basic - Fengyiquan 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 60, mv: 11340, energy: 168, concerto: 537, offtune: 5360, forte1: 12 }] });
 const HA = jianxinAction("Heavy - Fengyiquan", { input: Input.BasicHold, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 12607, energy: 187, concerto: 596, offtune: 6000, forte1: 9 }] });
 // "consumes STA to plunge and unleash a powerful kick": it lands
-const MA = jianxinAction("Mid-air - Fengyiquan Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 12327, energy: 52, concerto: 100, offtune: 4960, forte1: 6 }] });
+const MA = jianxinAction("Mid-air - Fengyiquan Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 12327, energy: 52, concerto: 100, offtune: 4960, forte1: 6 }] });
 // PLACEHOLDER FRAMES
 const DC = jianxinAction("Dodge Counter - Fengyiquan", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 4083, energy: 52, concerto: 162, offtune: 3286 },
@@ -167,7 +167,7 @@ const Intro = jianxinAction("Intro - Essence of Tao", { input: Input.Intro, endP
     { hitFrame: 60, mv: 6760, energy: 400, offtune: 1600, forte1: 40 },
   ], castConcerto: 1000});
 const Outro = jianxinAction("Outro - Transcendence", {
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(TRANSCENDENCE),
 });
 
@@ -307,7 +307,7 @@ const JIANXIN_RESONATOR = new Resonator({
  *  Concerto and the swap costs 100, and two more presses are 9.58 — BA1234 again would be 22.9,
  *  far more than the bar needs. */
 const JX_ROTATION_S2 = new Rotation([
-  Intro, ChiParry, ChiParry, Liberation, ZHOUTIAN_4, HERON.instant(), Outro,
+  Intro, ChiParry, ChiParry, Liberation, ZHOUTIAN_4, HERON.insta(), Outro,
 ]);
 
 export const JIANXIN = new Loadout({

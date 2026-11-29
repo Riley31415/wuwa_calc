@@ -19,7 +19,9 @@ import {
 import type { TeamRow } from "./model.js";
 import { wireSourcePanels } from "./panels.js";
 import { renderComparison, onRefresh } from "./table.js";
-import { overlayPhase, overlayNow, overlayHide, showError, barReset, barProgress, ensureBestPicks } from "./loading.js";
+import { focusSearch } from "./filterbar.js";
+import { watchTeamLinks } from "./banners.js";
+import { overlayPhase, overlayHide, showError, barReset, barProgress, ensureBestPicks, redrawWaits } from "./loading.js";
 
 const app = document.getElementById("app")!;
 
@@ -59,6 +61,19 @@ const route = (): void => {
   renderComparison();
 };
 
+/** A mid-pass redraw: every row in hand that the filters keep. Held back while a click, menu, panel
+ *  or typed search is under way, which a redraw would lose; the pass's last draw catches up either way. */
+function drawInHand(): void {
+  const search = document.querySelector<HTMLInputElement>("#optionSearch");
+  const typing = !!search && document.activeElement === search;
+  if (redrawWaits() || (typing && search.value)) return;
+  const rows = teamRows().filter((row) => results.has(row.key));
+  if (rows.length === visibleRows.length && rows.every((row, i) => row.key === visibleRows[i]!.key)) return;
+  setVisibleRows(rows);
+  route();
+  if (typing) focusSearch();
+}
+
 /**
  * Re-expand every team under the current filters, solve and run whatever that opened, redraw. A
  * change that opened nothing new still redraws under the overlay — building the markup isn't free,
@@ -72,11 +87,20 @@ async function refresh(): Promise<void> {
   cancelQueued();
   const f = structuredClone(filters);
   barReset();
+  // the table fills in as teams land, at most every 250ms, rather than all at once at the end
+  const filling = setInterval(() => {
+    if (!stale()) drawInHand();
+  }, 250);
   try {
     const inPlay = Object.entries(TEAMS).filter(([key, members]) => teamWanted(key, members));
-    // workers come up while the empty table draws, but only if there is something to solve
-    if (inPlay.some(([key, members]) => !bestPicks.has(bestKey(key, members, f)))) workerPool();
-    if (!visibleRows.length) route();
+    // workers come up while the table draws, but only if there is something to solve
+    const solving = inPlay.some(([key, members]) => !bestPicks.has(bestKey(key, members, f)));
+    if (solving) workerPool();
+    // the rows the new filters drop go at once, the ones they keep stay up
+    if (solving || !visibleRows.length) {
+      setVisibleRows(teamRows().filter((row) => results.has(row.key)));
+      route();
+    }
 
     await ensureBestPicks(inPlay, f, stale);
     if (stale()) return;
@@ -84,10 +108,8 @@ async function refresh(): Promise<void> {
     const rows = teamRows();
     const cached = rows.filter((row) => results.has(row.key));
     const missing = cached.length !== rows.length;
+    // drawn as it loads, so the last draw is no phase of its own
     if (!missing && cached.length) {
-      await overlayNow("Rendering Table...", rows.length);
-      if (stale()) return;
-      barProgress(rows.length, rows.length);
       setVisibleRows(cached);
       route();
     } else if (!missing) {
@@ -97,8 +119,6 @@ async function refresh(): Promise<void> {
     await runMissing(rows, stale);
     if (stale()) return;
     if (missing) {
-      await overlayNow("Rendering Table…", rows.length);
-      if (stale()) return;
       setVisibleRows(rows);
       route();
     }
@@ -113,6 +133,8 @@ async function refresh(): Promise<void> {
     }
     showError(err);
     return;
+  } finally {
+    clearInterval(filling);
   }
   overlayHide();
 }
@@ -122,6 +144,15 @@ async function boot(): Promise<void> {
   // listening from the first moment: a link typed in over a table still loading is no less a team's
   addEventListener("hashchange", leaveForTeam);
   onRefresh(refresh);
+  // the rows' panels and links work from the first rows drawn, while the rest still load
+  wireSourcePanels(app);
+  // a team link pressed keeps its art for the team page to fetch first
+  watchTeamLinks();
+  // a team's rotation is a page of its own, opened with the filters the table is on
+  document.addEventListener("click", (e) => {
+    const el = (e.target as Element).closest<HTMLElement>(".gotodetail");
+    if (el?.dataset.team) location.assign(pageUrl(el.dataset.team));
+  });
   applyHash();
   await loadSolves();
   await refresh();
@@ -140,12 +171,6 @@ async function boot(): Promise<void> {
     // a hash that moved nothing is written back as it reads
     syncHash();
     route();
-  });
-  wireSourcePanels(app);
-  // a team's rotation is a page of its own, opened with the filters the table is on
-  document.addEventListener("click", (e) => {
-    const el = (e.target as Element).closest<HTMLElement>(".gotodetail");
-    if (el?.dataset.team) location.assign(pageUrl(el.dataset.team));
   });
 }
 

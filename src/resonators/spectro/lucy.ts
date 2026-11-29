@@ -76,7 +76,7 @@ import { applied } from "../../engine/context.js";
 import { applyHack, tuneHackResponse, TUNE_HACK_SHIFTING, TUNE_HACK_INTERFERED, TUNE_SHIFTABLE } from "../tunebreak.js";
 import { SPECTRAL_TRIGGER } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
-import { THUNDERBOLT, SOLAR_FLAME } from "../../weapons/battlepass.js";
+import { SOLAR_FLAME } from "../../weapons/battlepass.js";
 import { CELESTIAL_LIGHT_2PC, LINGERING_TUNES_2PC, MOONLIT_CLOUDS_2PC } from "../../echoes/jinzhou.js";
 import { ADAM_SMASHER_MAINSLOT, SHATTERED_DREAMS_1PC, NEONLIGHT_LEAP_2PC, REEL_2PC } from "../../echoes/lahairoi.js";
 import { SummonEcho } from "../../echoes/echo.js";
@@ -114,11 +114,11 @@ function lucyAction(id: string, def: object): Action {
 }
 
 // --- Locked Thread, the ordinary chain. Everything here banks TCP.
-const BA1 = lucyAction("Basic - Locked Thread 1", { input: Input.Basic, position: Position.Grounded, lacks: ALGORITHM_COMPACTION, animFrames: 31, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = lucyAction("Basic - Locked Thread 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: ALGORITHM_COMPACTION, animFrames: 31, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 2430, energy: 38, concerto: 124, offtune: 1504, forte1: 320 },
     { hitFrame: 19, mv: 9719, energy: 152, concerto: 493, offtune: 6016, forte1: 1280 },
   ]});
-const MA = lucyAction("Mid-air - Locked Thread Plunge", { input: Input.Basic, position: Position.Midair, lacks: ALGORITHM_COMPACTION, endPosition: Position.Grounded, animFrames: 97, animPriority: { 85: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = lucyAction("Mid-air - Locked Thread Plunge", { input: Input.Basic, castPosition: Position.Midair, lacks: ALGORITHM_COMPACTION, endPosition: Position.Grounded, animFrames: 97, animPriority: { 85: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 74, mv: 5816, energy: 113, concerto: 293, offtune: 3600, forte1: 400 },
     { hitFrame: 79, mv: 5816, energy: 113, concerto: 293, offtune: 3600, forte1: 400 },
   ]});
@@ -132,7 +132,7 @@ const HA1 = lucyAction("Heavy - Locked Thread 1", { input: Input.BasicHold, anim
     { hitFrame: 30, mv: 2210, energy: 43, concerto: 112, offtune: 1368, forte1: 300 },
     { hitFrame: 43, mv: 2947, energy: 57, concerto: 149, offtune: 1824, forte1: 400 },
   ]});
-const EMA = lucyAction("Mid-air - Algorithm Compaction Plunge", { input: Input.Basic, position: Position.Midair, holds: ALGORITHM_COMPACTION, endPosition: Position.Grounded, animFrames: 67, animPriority: { 0: 5, 30: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const EMA = lucyAction("Mid-air - Algorithm Compaction Plunge", { input: Input.Basic, castPosition: Position.Midair, holds: ALGORITHM_COMPACTION, endPosition: Position.Grounded, animFrames: 67, animPriority: { 0: 5, 30: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 34, mv: 6263, energy: 113, concerto: 293, offtune: 3600, forte1: 1661 },
     { hitFrame: 43, mv: 6263, energy: 113, concerto: 293, offtune: 3600, forte2: 3322, forte1: 1661 },
   ]});
@@ -163,7 +163,7 @@ const DualThreading = lucyAction("Heavy - Dual Threading", { input: Input.BasicH
 
 // --- Algorithm Compaction replaces the whole chain. Thread Shredding is Basic-cast but Heavy
 //     Attack DMG; the mid-air and dodge counter forms stay Basic. All of it banks Root Access.
-const EBA1 = lucyAction("Basic - Thread Shredding 1", { input: Input.Basic, position: Position.Grounded, holds: ALGORITHM_COMPACTION, animFrames: 34, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const EBA1 = lucyAction("Basic - Thread Shredding 1", { input: Input.Basic, castPosition: Position.Grounded, holds: ALGORITHM_COMPACTION, animFrames: 34, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 14, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
     { hitFrame: 19, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
     { hitFrame: 21, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
@@ -301,7 +301,7 @@ const HA2 = lucyAction("Heavy - Locked Thread 2", { input: Input.BasicHold, inpu
   ]});
 const Outro = lucyAction("Outro - Countermeasure Program", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => { queueQTE(COUNTERMEASURE_HANDOFF); applyTeam(COUNTERMEASURE_MARKER, 1); }
 });
 
@@ -591,7 +591,7 @@ const BA234 = new ActionGroup("Basic - Locked Thread 234", [BA2, BA3, BA4]);
 const EBA234 = new ActionGroup("Basic - Thread Shredding 234", [EBA2, EBA3, EBA4]);
 
 const LC_ROTATION = new Rotation([
-  START_LAST, BA1.instant(), Lib, ADAM_SMASHER_LUCY, HA1.instant(), SWAP,
+  START_LAST, BA1.insta(), Lib, ADAM_SMASHER_LUCY, HA1.insta(), SWAP,
 
   Intro.inLastSlot(), BA234, Skill1, Skill3,
   Deadlock, EBA234,
@@ -632,7 +632,7 @@ const NETWORK_BACKDOOR = new Buff({
 export const LUCY = new Loadout({
   id: 15111,
   resonator: LUCY_RESONATOR,
-  weapons: [SPECTRAL_TRIGGER, NEW_STD_PISTOL, STATIC_MIST, THUNDERBOLT, SOLAR_FLAME],
+  weapons: [SPECTRAL_TRIGGER, NEW_STD_PISTOL, STATIC_MIST, SOLAR_FLAME],
   echoes: new Echoes({
     sets: LC_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),

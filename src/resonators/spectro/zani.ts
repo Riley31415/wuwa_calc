@@ -82,7 +82,6 @@ import {
 } from "../status.js";
 import { BLAZING_JUSTICE, TRAGICOMEDY } from "../../weapons/gauntlet.js";
 import { ABYSS_SURGES, NEW_STD_GAUNTLET } from "../../weapons/standard.js";
-import { STONARD, AETHER_STRIKE } from "../../weapons/battlepass.js";
 import { CAPITANEUS_MAINSLOT, NM_MOURNING_AIX_MAINSLOT, ETERNAL_RADIANCE_5PC, CAPITANEUS, NM_MOURNING_AIX } from "../../echoes/rinascita.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -113,7 +112,7 @@ const BLOCK_STANCE = new Buff({ name: "Zani: Block Stance", lostOnSwap: true });
 //     { hitFrame: 69, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
 //     { hitFrame: 77, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 10 },
 //   ]});
-const MA = zaniAction("Mid-air - Routine Negotiation", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 60, animPriority: { 56: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 48, mv: 10498, energy: 165, concerto: 330, offtune: 5280, forte1: 5 }]});
+const MA = zaniAction("Mid-air - Routine Negotiation", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 60, animPriority: { 56: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 48, mv: 10498, energy: 165, concerto: 330, offtune: 5280, forte1: 5 }]});
 const HA = zaniAction("Heavy - Routine Negotiation", { input: Input.BasicHold, animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 12, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
     { hitFrame: 35, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
@@ -168,7 +167,7 @@ const blazeSlash = (name: string, def: { [k: string]: unknown }): Action =>
   zaniAction(name, { input: Input.Basic, ...HEAVY_SLASH, ...def, holds: INFERNO_MODE });
 
 // "When Blaze is no less than 30, Basic Attack is replaced with Heavy Slash - Daybreak"
-const Daybreak = blazeSlash("Forte Basic - Heavy Slash: Daybreak", { input: Input.Basic, inputPriority: 1, minForte2: 30, position: Position.Grounded, animFrames: 31, animPriority: { 31: 2 }, castPriority: 4, bullets: [
+const Daybreak = blazeSlash("Forte Basic - Heavy Slash: Daybreak", { input: Input.Basic, inputPriority: 1, minForte2: 30, castPosition: Position.Grounded, animFrames: 31, animPriority: { 31: 2 }, castPriority: 4, bullets: [
     { hitFrame: 20, mv: 4971, energy: 57, concerto: 75, offtune: 1000 },
     { hitFrame: 29, mv: 11929, energy: 135, concerto: 180, offtune: 2400, forte2: -10 },
     { hitFrame: 31, mv: 2983, energy: 34, concerto: 45, offtune: 600 },
@@ -257,7 +256,7 @@ const Intro = zaniAction("Intro - Immediate Execution", {
  *  afterAction, so this cast pays for the ones it is about to clear. */
 const Outro = zaniAction("Outro - Beacon For the Future", {
   animFrames: 0,
-  cast: Cast.Outro, type: Type.Outro, subtype: Subtype.SpectroFrazzle, bullets: [{ hitFrame: 0, mv: 15000 }], input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, type: Type.Outro, subtype: Subtype.SpectroFrazzle, bullets: [{ hitFrame: 0, mv: 15000 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   // +10% a stack, sourced to the Embers themselves so the row says which of them paid for it
   applyStats: () => addStatAs(HELIACAL_EMBER, Stat.TotalDmg, 10 * stacksOfEnemy(HELIACAL_EMBER)),
   updateBuffs: () => applyTeam(BEACON, 1),
@@ -420,18 +419,18 @@ const ZANI_ROTATION = new Rotation([
   Intro, Skill, BA3Follow, TargetedAction,
   Lib1,
   UBA123, UBA123,
-  Lib2, CAPITANEUS.instant(), NM_MOURNING_AIX.instant(), Outro,
+  Lib2, CAPITANEUS, NM_MOURNING_AIX, Outro,
 ]);
 const ZANI_ROTATION_S6 = new Rotation([
   Intro, Skill, BA3Follow, TargetedAction,
   Lib1,
   UBA123, UBA123, UBA123,
-  Lib2, CAPITANEUS.instant(), NM_MOURNING_AIX.instant(), Outro,
+  Lib2, CAPITANEUS, NM_MOURNING_AIX, Outro,
 ]);
 
 // --- Routine Negotiation: the ordinary chain, every hit of which banks Redundant Energy. Stage 3
 //     has a second form, the one the block stance hands back — the same press for 10 more.
-const BA1 = zaniAction("Basic - Routine Negotiation 1", { input: Input.Basic, position: Position.Grounded, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 5885, energy: 93, concerto: 185, offtune: 2960, forte1: 5 }]});
+const BA1 = zaniAction("Basic - Routine Negotiation 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 5885, energy: 93, concerto: 185, offtune: 2960, forte1: 5 }]});
 const BA2 = zaniAction("Basic - Routine Negotiation 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 18, mv: 7953, energy: 125, concerto: 250, offtune: 4000, forte1: 5 }]});
 // the Heavy and the plunge each "Press Normal Attack within a certain time to perform Basic Attack Stage 3"
 const BA3 = zaniAction("Basic - Routine Negotiation 3", { input: Input.Basic, inputPriority: 1, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -479,7 +478,7 @@ const ZANI_RESONATOR = new Resonator({
   // keeps the Nightfall that Dawning or Lightsmash readied
   updateBuffs: () => {
     if (!casting(Cast.Dash)) return;
-    for (let p = previousPress(); p; p = p.cancelOf ?? p.formOf) {
+    for (let p = previousPress(); p; p = p.formOf) {
       if (p === Dawning || p === Lightsmash) chainAs(p);
     }
   },
@@ -505,7 +504,7 @@ const ZANI_RESONATOR = new Resonator({
 export const ZANI = new Loadout({
   id: 15071,
   resonator: ZANI_RESONATOR,
-  weapons: [BLAZING_JUSTICE, NEW_STD_GAUNTLET, ABYSS_SURGES, TRAGICOMEDY, STONARD, AETHER_STRIKE],
+  weapons: [BLAZING_JUSTICE, NEW_STD_GAUNTLET, ABYSS_SURGES, TRAGICOMEDY],
   echoes: new Echoes({
     sets: [
     new EchoLoadout(CAPITANEUS_MAINSLOT, ETERNAL_RADIANCE_5PC),

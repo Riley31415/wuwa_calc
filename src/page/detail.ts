@@ -2,7 +2,7 @@
  * The detail page: the DPR and energy tables, the action log grid, and the log's draggable
  * column order (kept in localStorage) with its pointer handlers.
  */
-import { Stat, Cast, SCALING_NAME, Transition, statLabel, ENERGY_UNIT, CONCERTO_UNIT, Resource, RESOURCE_NAME } from "../engine/stats.js";
+import { Stat, Cast, SCALING_NAME, statLabel, ENERGY_UNIT, CONCERTO_UNIT, Resource, RESOURCE_NAME } from "../engine/stats.js";
 import type { Gear } from "../engine/gear.js";
 import { menuStats } from "../engine/context.js";
 import { TUNE_BREAK_ENEMY, ENEMY_MAX_OFFTUNE } from "../resonators/tunebreak.js";
@@ -13,14 +13,16 @@ import type { TeamRun } from "../solve/teamrun.js";
 import type { Member } from "../solve/solver.js";
 import { hitsOf, erRollsFor } from "../solve/teamrun.js";
 import { ER_TOLERANCE } from "../echoes/substats.js";
-import { results, detailFor, FALLBACK_HUE } from "./model.js";
-import { bannerUrl } from "./banners.js";
-import { esc, lazyPop, rect, zoom, clearPops, popover, hitsPopover, infoPopover, buffsPopover, framesPopover, equippedGear, dprTable, loadoutTable, distributionTable, substatValueTable, wireDistribution, drivePanel, dropPanel, holdPanels, panelOpenOn, copyBlock } from "./panels.js";
+import { results, detailFor, FALLBACK_HUE, hashParams } from "./model.js";
+import { backdropArt, keepBackdrop } from "./banners.js";
+import { esc, lazyPop, rect, zoom, clearPops, popover, hitsPopover, infoPopover, buffsPopover, framesPopover, equippedGear, dprTable, summaryTable, loadoutTable, distributionTable, substatValueTable, wireDistribution, drivePanel, dropPanel, holdPanels, panelOpenOn, copyBlock, copyModeNow, keepCopyMode, COPY_ITEMS } from "./panels.js";
+import type { CopyMode } from "./panels.js";
+import { snapshotCells } from "./snapshot.js";
 import { HOLD, watchTouch, swallowClick, grabDot, makeDot } from "./cellpick.js";
 import { rememberTableScroll } from "./table.js";
 import { canPick } from "./pickmenu.js";
 import { substatGains, cachedGains } from "./substatvalue.js";
-import { showError } from "./loading.js";
+import { showError, syncPageError } from "./loading.js";
 
 const app = document.getElementById("app")!;
 
@@ -398,6 +400,8 @@ const loopReports = new WeakMap<TeamRun, Report>();
 function loopReport(run: TeamRun): Report {
   const seen = loopReports.get(run);
   if (seen) return seen;
+  // a run fresh off a pick is untraced: detailFor re-runs it for the lines
+  detailFor(run);
   const [, loop = [], ...later] = run.rotationLines!;
   const opened = new Set(loop.filter((l) => l.aggregate).map((l) => l.fieldKey));
   const lines = [
@@ -422,9 +426,22 @@ function page(run: TeamRun): string {
   const slotHue = new Map([...members.map((m): [string, string] => [m.name, m.color]), [TUNE_BREAK_ENEMY.name, TUNE_BREAK_ENEMY.color]]);
   const erRolls = erRollsFor(run.teamKey, run.members, run.combo);
   const gearByMember = new Map(members.map((m, i): [string, Gear[]] => [m.name, equippedGear(m, run.combo[i]!, erRolls[i]!).map(([, g]) => g)]));
-  // where each loop begins in the log, by loop number; the loop view has none
+  // where each loop begins in the log, by loop number: the first row of a press of that section's, read
+  // off the rows themselves since a cut dash folds into its press (`foldCutDashes`); the loop view has none
   const starts = new Map<number, number>();
-  if (rotView === "full") lines.reduce((n, sec, k) => { if (k) starts.set(n, k); return n + sec.length; }, 0);
+  if (rotView === "full") {
+    const sectionOf = new Map<ResolvedSnapshot, number>();
+    lines.forEach((sec, k) => {
+      for (const l of sec) sectionOf.set(l.snap, k);
+    });
+    let at = 0;
+    report.rows.forEach((row, i) => {
+      const k = sectionOf.get(row.line.snap) ?? at;
+      if (k <= at) return;
+      at = k;
+      starts.set(i, k);
+    });
+  }
 
   const panes: Record<Tab, string> = {
     team: loadoutTable(run, energyRequirements(run), (slot, kind) => canPick(run, slot, kind)),
@@ -438,6 +455,8 @@ function page(run: TeamRun): string {
   <div class="rtables">
     <div class="rtabs" role="tablist">${tabs}</div>
     <div class="rpanes">${TABS.map(([key]) => `<div class="rpane${key === tab ? " on" : ""}" data-pane="${key}">${panes[key]}</div>`).join("")}</div>
+    ${summaryTable(run)}
+    ${run.error !== undefined ? `<div class="runerr-banner">The fight stopped here, so the log ends where it threw and every figure is 0:<br>${esc(run.error)}</div>` : ""}
   </div>
   <div class="rotation-block">
     <div class="logbar">
@@ -516,14 +535,17 @@ let shownKey = "";
 /** The page's backdrop, fixed and blurred under the tables: the first main DPS's banner art, else the
  *  first member with any; none having art leaves the plain background. Shown before the run too. */
 export function previewBackdrop(members: Member[]): void {
-  const art = members.filter((m) => bannerUrl(m.loadout.resonator));
-  showBackdrop(art.find((m) => m.mainDps) ?? art[0]);
+  const art = backdropArt(members);
+  // kept for team.html's head script, which fetches it first on this team's next load
+  const code = hashParams().get("t");
+  if (code) keepBackdrop(code, art);
+  showBackdrop(art);
 }
 const setBackdrop = (run: TeamRun): void => previewBackdrop(run.members);
-function showBackdrop(best: Member | undefined): void {
+function showBackdrop(art: string | null): void {
   let el = document.querySelector<HTMLElement>("body > .backdrop");
-  document.body.classList.toggle("backdropped", !!best);
-  if (!best) {
+  document.body.classList.toggle("backdropped", !!art);
+  if (!art) {
     el?.remove();
     return;
   }
@@ -531,7 +553,20 @@ function showBackdrop(best: Member | undefined): void {
     el = document.body.appendChild(document.createElement("div"));
     el.className = "backdrop";
   }
-  el.style.backgroundImage = `url('${bannerUrl(best.loadout.resonator)}')`;
+  // set only where it changes: the head script may have it up already
+  const url = `url('${art}')`, now = el.style.backgroundImage;
+  if (now !== url && now !== `url("${art}")`) el.style.backgroundImage = url;
+}
+
+/** Has the page drawn once yet: the first draw plays the open pane's and the summary's charts in. */
+let played = false;
+
+/** Replay a box's chart animations (index.css `.play`): off, a reflow, and back on. */
+function play(el: Element | null): void {
+  if (!el) return;
+  el.classList.remove("play");
+  void (el as HTMLElement).offsetWidth;
+  el.classList.add("play");
 }
 
 export function renderDetail(key: string): void {
@@ -542,6 +577,24 @@ export function renderDetail(key: string): void {
   setBackdrop(run);
   app.innerHTML = page(run);
   app.className = "";
+  // Scrolled past, the log's tabs stand in a copy outside <main> while <main> is masked off under it:
+  // the mask holds still as the page scrolls, so no row ever shows behind the tabs (index.css)
+  const logBar = app.querySelector<HTMLElement>(".logbar"), main = app.querySelector<HTMLElement>("main")!;
+  if (logBar) {
+    const pinned = app.insertBefore(logBar.cloneNode(true) as HTMLElement, main);
+    pinned.classList.add("pinned");
+    const pin = (): void => {
+      const at = logBar.getBoundingClientRect(), box = app.getBoundingClientRect();
+      const on = at.top < main.getBoundingClientRect().top;
+      app.classList.toggle("logpinned", on);
+      if (on) {
+        pinned.style.left = `${(at.left - box.left) / zoom()}px`;
+        pinned.style.width = `${at.width / zoom()}px`;
+      }
+    };
+    main.addEventListener("scroll", pin, { passive: true });
+    pin();
+  }
   wireColumnDrag(app, shownColumns(run));
   wireCellSelect(app);
   wireDistribution(app);
@@ -560,18 +613,55 @@ export function renderDetail(key: string): void {
       if (t.querySelector(":scope > .rtrow:first-child")?.children.length === heads.length) t.style.gridTemplateColumns = cols;
     });
   }
+  sizeSummary(app, heads[1]);
   fitPies(app);
+  if (!played) {
+    played = true;
+    play(app.querySelector(".rpane.on"));
+    play(app.querySelector(".rtable.tsum"));
+  }
   if (tab === "substats") fillSubstats();
+  syncPageError();
 }
 
 /** Substat Value's runs, made the first time its tab opens on a team, then drawn into it. */
 function fillSubstats(): void {
   const key = shownKey, run = results.get(key);
-  if (!run || cachedGains(run)) return;
+  // an errored team's fight stops short: nothing to run it against
+  if (!run || run.error !== undefined || cachedGains(run)) return;
   void substatGains(run, () => shownKey !== key || results.get(key) !== run).then((gains) => {
     const pane = app.querySelector<HTMLElement>('.rpane[data-pane="substats"]');
     if (gains && pane && shownKey === key && results.get(key) === run) pane.innerHTML = substatValueTable(run, gains);
   }).catch(showError);
+}
+
+/** The summary one member column wide, its heading as tall as Contribution's, its DPS cell as the
+ *  member and Tune Break rows together and its DPR cell as its Total row; the donut takes the rest. */
+function sizeSummary(root: HTMLElement, col: HTMLElement | undefined): void {
+  const sum = root.querySelector<HTMLElement>(".rtable.tsum");
+  const rows = [...root.querySelectorAll<HTMLElement>(".rtable.dpr > .rtrow:not(.dist) > .c:first-child")];
+  if (!sum || !col || rows.length < 3) return;
+  const h = (a: HTMLElement, b: HTMLElement): number => (b.getBoundingClientRect().bottom - a.getBoundingClientRect().top) / zoom();
+  const total = rows[rows.length - 1]!;
+  sum.style.width = `${col.getBoundingClientRect().width / zoom()}px`;
+  sum.style.gridTemplateRows = `${h(rows[0]!, rows[0]!)}px ${h(rows[1]!, rows[rows.length - 2]!)}px ${h(total, total)}px 1fr`;
+  // the DPS and DPR lines a share of their cell's width (container units): figure measured at 100px,
+  // its half-size label at 50px, and the .15em gap between (index.css `.fig`)
+  const pen = document.createElement("canvas").getContext("2d")!;
+  for (const [sel, width, height] of [[".big", 80, 60], [".mid", 70, 60]] as const) {
+    const el = sum.querySelector<HTMLElement>(sel), [fig, unit] = el ? [...el.children] : [];
+    if (!el || !fig || !unit) continue;
+    const family = getComputedStyle(el).fontFamily;
+    const wide = (text: string, px: number): number => {
+      pen.font = `700 ${px}px ${family}`;
+      return pen.measureText(text).width;
+    };
+    const line = wide(fig.textContent ?? "", 100) + wide(unit.textContent ?? "", 50) + 15;
+    el.style.fontSize = `min(${(width / line * 100).toFixed(4)}cqw, ${height}cqh)`;
+    // the fight length under DPS at the label's half size
+    const over = el.parentElement!.querySelector<HTMLElement>(".over");
+    if (over) over.style.fontSize = `calc(${el.style.fontSize} / 2)`;
+  }
 }
 
 /** A pie's frame keeps room round it for any label: cut it to what its own labels reach, then draw
@@ -603,6 +693,7 @@ app.addEventListener("click", (e) => {
   dropPanel();
   clearTableSel();
   for (const el of app.querySelectorAll<HTMLElement>(".rtab[data-tab], .rpane")) el.classList.toggle("on", (el.dataset.tab ?? el.dataset.pane) === tab);
+  play(app.querySelector(".rpane.on"));
   if (tab === "substats") fillSubstats();
 });
 
@@ -618,6 +709,7 @@ interface TableSel {
 let tableSel: TableSel | null = null;
 
 function clearTableSel(): void {
+  if (tableSel) dropCopyMenu();
   tableSel?.box.remove();
   tableSel = null;
 }
@@ -642,13 +734,101 @@ function aimTableSel(r: number, c: number): void {
   Object.assign(sel.box.style, { left: `${a.left - t.left}px`, top: `${a.top - t.top}px`, width: `${b.right - a.left}px`, height: `${b.bottom - a.top}px` });
 }
 
+/* ------------------------------------------------------------------- copy buttons */
+
+/** The copy buttons under a finished block, any table's (`.teamcopy`, so table.ts's own handler leaves
+ *  them be): `copyFor` copies the block they stand under, `placeMenu` hangs them back under it, flush
+ *  with its right edge, and stands the sum to their left. */
+let copyMenu: HTMLElement | null = null;
+let copyFor: ((mode: CopyMode) => void) | null = null;
+let placeMenu: (() => void) | null = null;
+const MENU_GAP = 4;
+
+function dropCopyMenu(): void {
+  copyMenu?.remove();
+  copyMenu = null;
+  copyFor = null;
+  placeMenu = null;
+}
+
+/** Hang the buttons under `box`, the block's outline; `after` runs on each placing with them in place. */
+function showCopyMenu(box: HTMLElement, copy: (mode: CopyMode) => void, after?: (menu: HTMLElement) => void): void {
+  dropCopyMenu();
+  const menu = document.body.appendChild(document.createElement("div"));
+  menu.className = "copymenu teamcopy";
+  menu.innerHTML = COPY_ITEMS;
+  copyMenu = menu;
+  copyFor = copy;
+  placeMenu = () => {
+    if (!box.isConnected) {
+      dropCopyMenu();
+      return;
+    }
+    const b = rect(box);
+    menu.style.left = `${b.right - menu.offsetWidth}px`;
+    menu.style.top = `${b.bottom + MENU_GAP}px`;
+    after?.(menu);
+  };
+  placeMenu();
+}
+
+document.addEventListener("click", (e) => {
+  const mode = (e.target as Element).closest<HTMLElement>(".teamcopy .ctxitem")?.dataset.copy as CopyMode | undefined;
+  if (!mode || !copyFor) return;
+  keepCopyMode(mode);
+  copyFor(mode);
+  dropCopyMenu();
+});
+// a press off the buttons puts them down (the block stays); a scroll carries them with their block
+addEventListener("pointerdown", (e) => {
+  if (copyMenu && !copyMenu.contains(e.target as Node)) dropCopyMenu();
+}, true);
+let menuRaf = 0;
+addEventListener("scroll", () => {
+  if (!placeMenu || menuRaf) return;
+  menuRaf = requestAnimationFrame(() => {
+    menuRaf = 0;
+    placeMenu?.();
+  });
+}, true);
+
+/** The page's colour under `el`: the first ancestor painting one. */
+function backdropOf(el: Element): string {
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    const bg = getComputedStyle(at).backgroundColor;
+    if (bg !== "transparent" && !/^rgba\(.*,\s*0\)$/.test(bg)) return bg;
+  }
+  return getComputedStyle(document.body).backgroundColor;
+}
+
+/** Copy a block as `mode`: its text rows, or a picture of its cells as they stand on the page. */
+function copyAs(mode: CopyMode, rows: () => string[][], cells: () => HTMLElement[]): void {
+  if (mode !== "image") {
+    copyBlock(rows(), mode);
+    return;
+  }
+  const clip = navigator.clipboard, shot = cells();
+  if (!clip || typeof ClipboardItem === "undefined" || !shot.length) return;
+  const png = snapshotCells(shot, backdropOf(shot[0]!));
+  clip.write([new ClipboardItem({ "image/png": png })]).catch(() => { /* nowhere to put it */ });
+}
+
+/** A table block's own cells, a row at a time. */
+const tableCells = (sel: TableSel): HTMLElement[] =>
+  sel.cells.slice(sel.r0, sel.r1 + 1).flatMap((row) => row.slice(sel.c0, sel.c1 + 1));
+const copyTable = (sel: TableSel, mode: CopyMode): void => copyAs(mode, () => sel.copy(sel), () => tableCells(sel));
+
 /** A press and drag picks a block of the table's cells, a tap one cell on a finger. Contribution's
- *  chart row is no cell of the grid. */
+ *  chart row is no cell of the grid. A hold, a drag or a long press hangs the copy buttons under it. */
 function wireBlockSelect(table: HTMLElement | null, copy: (sel: TableSel) => string[][]): void {
   clearTableSel();
   if (!table) return;
   const cells = [...table.querySelectorAll<HTMLElement>(":scope > .rtrow:not(.dist)")].map((r) => [...r.children] as HTMLElement[]);
-  let dragging = false;
+  let dragging = false, moved = false, pressedAt = 0;
+  const buttons = (): void => {
+    const sel = tableSel;
+    if (sel) showCopyMenu(sel.box, (mode) => copyTable(sel, mode));
+  };
   const start = (r: number, c: number): void => {
     dropPanel();
     clearBlock();
@@ -662,27 +842,40 @@ function wireBlockSelect(table: HTMLElement | null, copy: (sel: TableSel) => str
     const at = cellAt(cells, (e.target as Element).closest(".c"));
     if (e.button !== 0 || !at) return;
     if (e.pointerType === "touch") {
-      watchTouch(e, cells[at[0]]![at[1]]!, () => start(...at), () => start(...at));
+      watchTouch(e, cells[at[0]]![at[1]]!, () => start(...at), () => {
+        start(...at);
+        buttons();
+      });
       return;
     }
     e.preventDefault();
     table.setPointerCapture(e.pointerId);
     start(...at);
     dragging = true;
+    moved = false;
+    pressedAt = performance.now();
   });
   table.addEventListener("pointermove", (e) => {
     if (!dragging) return;
     const at = cellAt(cells, document.elementFromPoint(e.clientX, e.clientY)?.closest(".c") ?? null);
-    if (at) aimTableSel(...at);
+    if (!at) return;
+    if (tableSel && (at[0] !== tableSel.ar || at[1] !== tableSel.ac)) moved = true;
+    aimTableSel(...at);
   });
-  const end = (): void => { dragging = false; };
+  const end = (): void => {
+    if (!dragging) return;
+    dragging = false;
+    // a quick press that stayed on its cell was a click
+    if (moved || performance.now() - pressedAt >= HOLD) buttons();
+  };
   table.addEventListener("pointerup", end);
   table.addEventListener("pointercancel", end);
 }
 
-// a press anywhere off the table puts its block down
+// a press anywhere off the table (or its copy buttons) puts its block down
 addEventListener("pointerdown", (e) => {
-  if (tableSel && !tableSel.table.contains(e.target as Node)) clearTableSel();
+  const target = e.target as Element;
+  if (tableSel && !tableSel.table.contains(target) && !target.closest?.(".teamcopy")) clearTableSel();
 }, true);
 
 /** Distribution's block as text rows: a member's column is two (each slice's name, then its share),
@@ -710,7 +903,7 @@ addEventListener("keydown", (e) => {
   const loose = getSelection();
   if (loose && !loose.isCollapsed) return;
   e.preventDefault();
-  copyBlock(tableSel.copy(tableSel));
+  copyTable(tableSel, copyModeNow());
 });
 
 /* ------------------------------------------------------------------------- column order */
@@ -935,6 +1128,7 @@ let py = 0;
 let pressScale = 1;
 
 function clearBlock(): void {
+  if (cellSel) dropCopyMenu();
   cellSel = null;
   cellSelBox?.remove();
   cellSelBox = null;
@@ -1007,6 +1201,7 @@ function grabCellDot(e: PointerEvent): void {
   const sel = cellSel;
   if (!sel) return;
   dropPanel();
+  dropCopyMenu();
   // groups may have opened since: the block's rows are found again by element
   const rows = [...sel.grid.querySelectorAll<HTMLElement>(".r:not(.head)")].filter((r) => r.offsetParent);
   const r0 = rows.indexOf(sel.rows[sel.r0]!), r1 = rows.indexOf(sel.rows[sel.r1]!);
@@ -1035,9 +1230,7 @@ function grabCellDot(e: PointerEvent): void {
       sel.dot = undefined;
       const gridTop = rect(sel.grid).top;
       paintCellDot(sel, gridTop);
-      // the sum rides the block's bottom-right cell
-      const html = sel.r0 === sel.r1 ? "" : blockPanel(sel);
-      if (html) drivePanel(sel.rows[sel.r1]!.children[sel.cols[sel.c1]!.nth]!, html);
+      logButtons(sel);
     },
   });
 }
@@ -1156,11 +1349,36 @@ addEventListener("keydown", (e) => {
   const loose = getSelection();
   if (loose && !loose.isCollapsed) return;
   e.preventDefault();
-  const sel = cellSel, head = sel.grid.querySelector<HTMLElement>(":scope > .r.head")!.children;
-  const heads = barOf(sel) ? [head[sel.cols[sel.c0]!.nth] as HTMLElement] : sel.cols.slice(sel.c0, sel.c1 + 1).map((c) => head[c.nth] as HTMLElement);
-  const rows = blockCells(sel).filter((row) => !row[0]?.parentElement?.classList.contains("loop")).map((row) => row.map(copyText));
-  copyBlock([heads.map(copyText), ...rows]);
+  copyLog(cellSel, copyModeNow());
 });
+
+/** The block's column headings, as its first line copies them. */
+function logHeads(sel: CellSel): HTMLElement[] {
+  const head = sel.grid.querySelector<HTMLElement>(":scope > .r.head")!.children;
+  return barOf(sel) ? [head[sel.cols[sel.c0]!.nth] as HTMLElement] : sel.cols.slice(sel.c0, sel.c1 + 1).map((c) => head[c.nth] as HTMLElement);
+}
+
+/** Copy the log's block as `mode`. As text the loop bars are left out; as a picture they stand as the
+ *  log draws them, under the headings where the block starts right below them (a scrolled-away
+ *  heading would leave a gap in the picture, so then it goes without). */
+function copyLog(sel: CellSel, mode: CopyMode): void {
+  const heads = logHeads(sel);
+  copyAs(mode,
+    () => [heads.map(copyText), ...blockCells(sel).filter((row) => !row[0]?.parentElement?.classList.contains("loop")).map((row) => row.map(copyText))],
+    () => {
+      const body = blockCells(sel).flat();
+      const h = heads[0], first = body[0];
+      return h && first && Math.abs(rect(h).bottom - rect(first).top) < 2 ? [...heads, ...body] : body;
+    });
+}
+
+/** Hang the copy buttons under the log's block, its sum standing to their left. */
+function logButtons(sel: CellSel): void {
+  if (!cellSelBox) return;
+  const html = sel.r0 === sel.r1 ? "" : blockPanel(sel);
+  const corner = sel.rows[sel.r1]!.children[sel.cols[sel.c1]!.nth]!;
+  showCopyMenu(cellSelBox, (mode) => copyLog(sel, mode), html ? (menu) => drivePanel(corner, html, menu) : undefined);
+}
 
 /** Pick a block of log cells with the table's gestures (cellpick.ts): a click or tap opens the cell's
  *  panel, a hold or drag is a block, whose sum (`blockPanel`) stands once the press lets go. */
@@ -1219,6 +1437,7 @@ function wireCellSelect(root: HTMLElement): void {
     // a hold or a drag: its click would open a panel over the sum, or the group it set out from
     if (one) dropPanel();
     swallowClick();
+    logButtons(sel);
   };
 
   grid.addEventListener("pointerdown", (e) => {
@@ -1239,7 +1458,10 @@ function wireCellSelect(root: HTMLElement): void {
         // a tap's click comes after the finger lifts, so it is waited for as a long press's is
         if (closing) swallowClick(600);
       };
-      watchTouch(e, cell, tap, () => pick(at, true, bar));
+      watchTouch(e, cell, tap, () => {
+        pick(at, true, bar);
+        logButtons(cellSel!);
+      });
       return;
     }
     e.preventDefault();

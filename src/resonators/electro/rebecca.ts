@@ -58,8 +58,6 @@ import {
   setForte2,
   isActive,
   addGain,
-  chainAs,
-  previousPress,
   notAfter,
   holds,
   after,
@@ -74,7 +72,6 @@ import { applied, inflicting } from "../../engine/context.js";
 import { applyHack, tuneHackResponse, TUNE_HACK_SHIFTING, TUNE_SHIFTABLE } from "../tunebreak.js";
 import { SKULL_THRASHER } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
-import { THUNDERBOLT, SOLAR_FLAME } from "../../weapons/battlepass.js";
 import { HERON_MAINSLOT, STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC, LINGERING_TUNES_2PC, VOID_THUNDER_2PC, MOONLIT_CLOUDS_2PC, HERON, STONEWALL_BRACER_1 } from "../../echoes/jinzhou.js";
 import { ADAM_SMASHER_MAINSLOT, SHATTERED_DREAMS_1PC, HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC, REEL_2PC, HYVATIA } from "../../echoes/lahairoi.js";
 import { SummonEcho } from "../../echoes/echo.js";
@@ -103,7 +100,7 @@ const MK31_HMG = new Buff({ name: "Rebecca: Mk. 31 HMG", duration: 60 * 9.5 });
 
 // --- Mix-'n'-Match, the Huntress half. Heavy Attack - Huntress is the held burst, which counts as
 //     Basic Attack DMG; releasing it turns into Eat Lead!, which does not.
-const HBA1 = rebeccaAction("Basic - Huntress 1", { input: Input.Basic, position: Position.Grounded, holds: HUNTRESS, lacks: GUTS, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const HBA1 = rebeccaAction("Basic - Huntress 1", { input: Input.Basic, castPosition: Position.Grounded, holds: HUNTRESS, lacks: GUTS, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 3676, energy: 55, concerto: 109, offtune: 1740, forte1: 353 },
     { hitFrame: 22, mv: 3676, energy: 55, concerto: 109, offtune: 1740, forte1: 353 },
   ]});
@@ -124,11 +121,11 @@ const EatLead = rebeccaAction("Heavy - Eat Lead!: Huntress", { input: Input.Basi
     { hitFrame: 0, mv: 6084, energy: 90, concerto: 180, offtune: 2880, forte1: 584 },
     { hitFrame: 13, mv: 6084, energy: 90, concerto: 180, offtune: 2880, forte1: 584 },
   ]});
-const HMA = rebeccaAction("Mid-air - Huntress Plunge", { input: Input.Basic, position: Position.Midair, holds: HUNTRESS, endPosition: Position.Grounded, animFrames: 43, animPriority: { 0: 6, 32: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 13604, energy: 202, concerto: 403, offtune: 6440, forte1: 1305 }]});
+const HMA = rebeccaAction("Mid-air - Huntress Plunge", { input: Input.Basic, castPosition: Position.Midair, holds: HUNTRESS, endPosition: Position.Grounded, animFrames: 43, animPriority: { 0: 6, 32: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 13604, energy: 202, concerto: 403, offtune: 6440, forte1: 1305 }]});
 
 // --- the Guts half: fewer, heavier shots, and its Heavy Attack is a real Heavy.
 // custom frames for first hit
-const GBA1 = rebeccaAction("Basic - Guts 1", { input: Input.Basic, position: Position.Grounded, holds: GUTS, animFrames: 56, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const GBA1 = rebeccaAction("Basic - Guts 1", { input: Input.Basic, castPosition: Position.Grounded, holds: GUTS, animFrames: 56, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 6169, energy: 92, concerto: 183, offtune: 2920, forte1: 681 },
     { hitFrame: 31, mv: 6169, energy: 92, concerto: 183, offtune: 2920, forte1: 681 },
   ]});
@@ -139,7 +136,7 @@ const GBA3 = rebeccaAction("Basic - Guts 3", { input: Input.Basic, inputPriority
     { hitFrame: 58, mv: 15757, energy: 234, concerto: 467, offtune: 7460, forte1: 1738 },
   ]});
 const GHA = rebeccaAction("Heavy - Guts", { input: Input.BasicHold, holds: GUTS, animFrames: 68, animPriority: { 69: 2 }, castPriority: 4, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 50, mv: 20279, energy: 300, concerto: 600, offtune: 9600, forte1: 1945 }]});
-const GMA = rebeccaAction("Mid-air - Guts Plunge", { input: Input.Basic, inputPriority: 1, position: Position.Midair, holds: GUTS, endPosition: Position.Grounded, animFrames: 57, animPriority: { 0: 6, 32: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 10478, energy: 155, concerto: 310, offtune: 4960, forte1: 1005 }]});
+const GMA = rebeccaAction("Mid-air - Guts Plunge", { input: Input.Basic, inputPriority: 1, castPosition: Position.Midair, holds: GUTS, endPosition: Position.Grounded, animFrames: 57, animPriority: { 0: 6, 32: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 10478, energy: 155, concerto: 310, offtune: 4960, forte1: 1005 }]});
 
 // --- Tactical Tweaks: one Resonance Skill per mode, each ending in the other one.
 // the mode swap lands in convertStats(), after the cast that made it has already paid out under
@@ -275,10 +272,10 @@ const EIntro = rebeccaAction("Intro - Hey, Leadhead, Come 'n' Get Me!", { endPos
 // the somersault: no damage row of its own on nanoka and no gauges anywhere, and the one thing it
 // grants — the Heavy Attack - Huntress held out of it costing no STA — is stamina, which is unmodelled.
 // Pressed "when close to the ground" after Come 'n' Get Me!: "Somersault in mid-air and land"
-const CominInHot = rebeccaAction("Basic - Comin' in Hot!: Huntress", { input: Input.Basic, inputPriority: 1, after: [ESkill, EIntro], position: Position.Midair, holds: HUNTRESS, endPosition: Position.Grounded, castPriority: 2, node: Node.Normal, cast: Cast.Basic });
+const CominInHot = rebeccaAction("Basic - Comin' in Hot!: Huntress", { input: Input.Basic, inputPriority: 1, after: [ESkill, EIntro], castPosition: Position.Midair, holds: HUNTRESS, endPosition: Position.Grounded, castPriority: 2, node: Node.Normal, cast: Cast.Basic });
 // "Can be cast during the following actions (while on the ground)": those presses, any Skill or Intro
 const HTD: Action = rebeccaAction("Dash - Tactical Dodge: Huntress", {
-  input: Input.Dash, position: Position.Grounded, holds: HUNTRESS, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, animFrames: 36, animPriority: { 36: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.Dash, type: Type.Basic, bullets: [
+  input: Input.Dash, castPosition: Position.Grounded, holds: HUNTRESS, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, animFrames: 36, animPriority: { 36: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.Dash, type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 1690, energy: 25, concerto: 50, offtune: 800, forte1: 179 },
     { hitFrame: 10, mv: 1690, energy: 25, concerto: 50, offtune: 800, forte1: 179 },
     { hitFrame: 16, mv: 1690, energy: 25, concerto: 50, offtune: 800, forte1: 179 },
@@ -289,9 +286,9 @@ HTD.setAfter([HBA1, HBA2, HBA3, HHA, EatLead, CominInHot, HTD, Skill, ESkill, In
 // cast out of its own list of ground presses, and it "does not reset [the] Basic Attack ... attack
 // cycle": the Basic before it stays the one the next follows
 const GTD: Action = rebeccaAction("Dash - Tactical Dodge: Guts", {
-  input: Input.Dash, position: Position.Grounded, holds: GUTS, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS,
+  input: Input.Dash, castPosition: Position.Grounded, holds: GUTS, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS,
   animFrames: 40, animPriority: { 40: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.Dash, type: Type.Basic, bullets: [{ hitFrame: 6, mv: 10140, energy: 150, concerto: 300, offtune: 4800, forte1: 973 }],
-  updateBuffs: () => chainAs(previousPress()),
+  keepsChain: true,
 });
 GTD.setAfter([GBA1, GBA2, GBA3, GTD, Skill, ESkill, Intro, EIntro]);
 
@@ -307,7 +304,7 @@ const GUTS_DASHES = new Set<Action>([GBA1, GBA2, GBA3, GTD]);
 // what arms A Girl Gets What She Wants! on her next Intro
 const Outro = rebeccaAction("Outro - Preem Choom", {
   animFrames: 0,
-  cast: Cast.Outro, type: Type.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, type: Type.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     // whoever this outro hands the field to is who decides which turret stands — Lucy enhances it
     const st = currentTeam();
@@ -584,18 +581,18 @@ const ADAM_SMASHER_REBECCA = new SummonEcho("Echo - Adam Smasher", {
 const GBA23 = new ActionGroup("Basic - Guts 23", [GBA2, GBA3]);
 const Lib1234 = new ActionGroup("Liberation - Party 'til Dawn! + Mk. 31 HMG", [Lib1, Lib2, Lib3, Lib4]);
 const RB_ROTATION = new Rotation([
-  Intro.firstIntro(), EIntro.firstIntro(), GBA1.firstHit(), DASH, GBA23,
+  Intro.firstIntro(), EIntro.firstIntro(), GBA1.hitDash(), GBA23,
   GHA,
   FHAGuts,
   GHA,
-  ADAM_SMASHER_REBECCA.instant(), HYVATIA.instant(), HERON.instant(), DASH, STONEWALL_BRACER_1.instant(), DASH,Lib1234, Boom.instant(), Outro,
+  ADAM_SMASHER_REBECCA, HYVATIA, HERON.instaDash(), STONEWALL_BRACER_1.instaDash(),Lib1234, Boom.insta(), Outro,
 
-  Intro, EIntro, JUMP, HMA, // cancel is too slow
-  Skill, DASH,
+  Intro, EIntro.jump(), HMA, // cancel is too slow
+  Skill.dash(),
   GBA1,
   FHAGuts,
   GHA,
-  ADAM_SMASHER_REBECCA.instant(), HYVATIA.instant(), HERON.instant(), DASH, STONEWALL_BRACER_1.instant(), DASH,Lib1234, Boom.instant(), Outro,
+  ADAM_SMASHER_REBECCA, HYVATIA, HERON.instaDash(), STONEWALL_BRACER_1.instaDash(),Lib1234, Boom.insta(), Outro,
 ]);
 
 /** Adam Smasher carries its own 1pc set, so the other four echoes run two ordinary 2-piece sets
@@ -619,7 +616,7 @@ export const REBECCA = new Loadout({
   id: 13081,
   resonator: REBECCA_RESONATOR,
   sequences: [RB_S1, RB_S2, RB_S3, RB_S4, RB_S5, RB_S6],
-  weapons: [SKULL_THRASHER, NEW_STD_PISTOL, STATIC_MIST, THUNDERBOLT, SOLAR_FLAME],
+  weapons: [SKULL_THRASHER, NEW_STD_PISTOL, STATIC_MIST],
   echoes: new Echoes({
     sets: RB_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),

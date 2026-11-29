@@ -27,12 +27,12 @@ import { Action, ActionField, ActionGroup, Rotation, SWAPIN, SUCCESSFUL_DODGE } 
 import type { BulletDef } from "../../engine/rotation.js";
 import { HEALS, heal } from "../status.js";
 import { VARIATION } from "../../weapons/standard.js";
-import { REJUV_5PC, FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
+import { REJUV_5PC, FALLACY_MAINSLOT, FALLACY } from "../../echoes/jinzhou.js";
 import { mainstats, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC } from "../../echoes/lahairoi.js";
-import { FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC } from "../../echoes/mengzhou.js";
+import { SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC } from "../../echoes/lahairoi.js";
+import { FORMRENDER, FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC } from "../../echoes/mengzhou.js";
 import { JINGRAN_RESONATOR } from "../fusion/jingran.js";
 import { JINHSI_RESONATOR } from "../spectro/jinhsi.js";
 import { SUOMING_RESONATOR } from "../electro/suoming.js";
@@ -49,7 +49,7 @@ const healAt = (frame: number, also?: () => void): BulletDef =>
   ({ hitFrame: frame, element: null, type: null, subtype: null, updateDebuffs: () => { applyCurrent(HEALS, 1); also?.(); } });
 
 // --- Normal Attack: 4 stages, a Concentration off each press's last hit (wuwalab's forte_1)
-const BA1 = baizhiAction("Basic - Destined Promise 1", { input: Input.Basic, position: Position.Grounded, animFrames: 30, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = baizhiAction("Basic - Destined Promise 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 30, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 6548, energy: 102, concerto: 385, offtune: 10200, forte1: 1 },
   ]});
 const BA2 = baizhiAction("Basic - Destined Promise 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -72,7 +72,7 @@ const BA4 = baizhiAction("Basic - Destined Promise 4", { input: Input.Basic, inp
 //     { hitFrame: 10, mv: 11032, energy: 173, concerto: 650, offtune: 17400 },
 //   ]});
 // a Plunging Attack: You'tan comes down, and so does she
-const MA = baizhiAction("Mid-air - Destined Promise", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 60, animPriority: { 0: 4 }, castPriority: 4, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = baizhiAction("Mid-air - Destined Promise", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 60, animPriority: { 0: 4 }, castPriority: 4, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 13, mv: 7889, energy: 41, concerto: 100, offtune: 12400 },
   ]});
 // the hidden +10 Concerto every dodge counter carries
@@ -157,7 +157,7 @@ const Intro = baizhiAction("Intro - Overflowing Frost", { input: Input.Intro, en
 
 /** Rejuvenating Flow: no damage, just the team's heals and amplification for 30s. */
 const Outro = baizhiAction("Outro - Rejuvenating Flow", {
-  animFrames: 0, cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  animFrames: 0, cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     // a fresh Outro starts its own 3s cadence: the last one's window comes off first
     revokeTeam(REJUV_HEALS);
@@ -254,7 +254,7 @@ const BZ_ROTATION = new Rotation([
   // opener: Ultimate, Skill and a Heavy off Basic 2s, swapping out as the Heavy's Concerto lands
   SWAPIN, BA12, Liberation,
   BA12, Skill,
-  BA12, HA.instant(), Outro,
+  BA12, HA.insta(), FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
 
   // loop
   Intro, BA12, Liberation,

@@ -70,7 +70,7 @@ const NEW_MOON = new Buff({ name: "Iuno: New Moon", lostWith: LUNAR_CYCLE });
 const CLOSING_REFRAIN_READY = new Buff({ name: "Iuno: Closing Refrain Ready", duration: 60 * 5 });
 
 // --- basics and dodge counter, all shielding
-const BA1 = iunoAction("Basic - Moonring 1", { input: Input.Basic, position: Position.Grounded, lacks: NEW_MOON, animFrames: 29, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 8768, energy: 123, concerto: 123, offtune: 3920, forte1: 5 }]});
+const BA1 = iunoAction("Basic - Moonring 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: NEW_MOON, animFrames: 29, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 8768, energy: 123, concerto: 123, offtune: 3920, forte1: 5 }]});
 const BA2 = iunoAction("Basic - Moonring 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 51, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 25, mv: 4606, energy: 65, concerto: 65, offtune: 2060 },
     { hitFrame: 32, mv: 4606, energy: 65, concerto: 65, offtune: 2060 },
@@ -94,7 +94,7 @@ const BA123 = new ActionGroup("Basic - Moonring 123", [BA1, BA2, BA3]);
 
 // --- Moonbow basics (Lunar Cycle - New Moon), considered liberation damage; also shield. A stage
 //     follows the one before it plain or Sentience-enhanced (FMA1-3), the same string either way
-const MA1 = iunoAction("Basic - Moonbow 1", { input: Input.Basic, maxForte1: 0, position: Position.Grounded, holds: NEW_MOON, animFrames: 34, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [{ hitFrame: 15, mv: 12645, energy: 233, concerto: 265, offtune: 4240 }]});
+const MA1 = iunoAction("Basic - Moonbow 1", { input: Input.Basic, maxForte1: 0, castPosition: Position.Grounded, holds: NEW_MOON, animFrames: 34, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [{ hitFrame: 15, mv: 12645, energy: 233, concerto: 265, offtune: 4240 }]});
 const MDC = iunoAction("Dodge Counter - Moonbow", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: NEW_MOON, animFrames: 45, animPriority: { 0: 5, 45: 1 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Liberation, bullets: [
     { hitFrame: 10, mv: 10339, energy: 59, concerto: 117, offtune: 1867 },
     { hitFrame: 17, mv: 10339, energy: 59, concerto: 117, offtune: 1867 },
@@ -161,7 +161,7 @@ const Intro = iunoAction("Intro - Illuminated Manifestation", {
 });
 const Outro = iunoAction("Outro - From Gloom to Gleam", {
   animFrames: 0,
-  cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 10000 }], input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 10000 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(IUNO_OUTRO),
 });
 
@@ -177,7 +177,7 @@ const FJump = iunoAction("Heavy - Flux: Moonring", { input: Input.BasicHold, inp
   ],
   updateBuffs: () => revokeCurrent(NEW_MOON),
 });
-const FMA1 = iunoAction("Forte Basic - Enhanced Moonbow 1", { input: Input.Basic, minForte1: 1, position: Position.Grounded, holds: NEW_MOON, animFrames: 34, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [{ hitFrame: 15, mv: 20597, energy: 233, concerto: 265, offtune: 4240 }], castConcerto: 400, castForte1: -10});
+const FMA1 = iunoAction("Forte Basic - Enhanced Moonbow 1", { input: Input.Basic, minForte1: 1, castPosition: Position.Grounded, holds: NEW_MOON, animFrames: 34, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [{ hitFrame: 15, mv: 20597, energy: 233, concerto: 265, offtune: 4240 }], castConcerto: 400, castForte1: -10});
 const MA2 = iunoAction("Basic - Moonbow 2", { input: Input.Basic, inputPriority: 1, maxForte1: 0, after: [MA1, FMA1], holds: NEW_MOON, animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 10, mv: 5567, energy: 109, concerto: 117, offtune: 1867 },
     { hitFrame: 17, mv: 5567, energy: 109, concerto: 117, offtune: 1867 },
@@ -333,7 +333,7 @@ const IO_S3 = new Sequence({
   // press before the Arc stays the one the next Moonbow press follows
   updateBuffs: () => {
     if (!runningAction(MSkill) && !runningAction(FMSkill)) return;
-    for (let p = previousPress(); p; p = p.cancelOf ?? p.formOf) {
+    for (let p = previousPress(); p; p = p.formOf) {
       if (MOONBOW_CYCLE.has(p)) chainAs(p);
     }
   },
@@ -369,20 +369,20 @@ const IO_S6 = new Sequence({
 const IO_SEQUENCES = [IO_S1, IO_S2, IO_S3, IO_S4, IO_S5, IO_S6];
 
 const IO_ROTATION = new Rotation([
-  Intro, MYA.instant(), HERON.instant(), DASH, FALLACY.instant(), NM_KELPIE.instant(), DASH,
+  Intro, MYA, HERON.instaDash(), FALLACY, NM_KELPIE.instaDash(),
   Liberation, JumpHeavy,
   FMA123, FMSkill, FMSkill,
-  FHA.instant(), Outro,
+  FHA.insta(), Outro,
 ]);
 
 const IO_ROTATION_MDPS = new Rotation([
   Intro, ESkill,
   JumpHeavy,
   FMSkill,
-  FMA123, MYA.instant(), Liberation,
+  FMA123, MYA, Liberation,
   FMA123, FMSkill,
   MA123,
-  FHA.instant(), Outro,
+  FHA.insta(), Outro,
 ]);
 
 /** The same at S6 — see IO_ROTATION_S6. */

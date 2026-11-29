@@ -116,13 +116,10 @@ export const ctx: {
   pressStart: number;
   /** The real frames the press being evaluated plays: its animation to its cut, and the cut's delay. */
   actReal: number;
-  /** The tag the press being evaluated was cut short by (`Transition`, "" for none, "field" for a
-   *  press beside the fight) — its cast's, and carried to its end (`pressWasCut()`). */
-  pressCut: string;
-  /** Set by `replaceCut()`: the cut the press is relabelled as, its dodge or swap dropped; "" for none. */
-  cutReplaced: string;
-  /** The press a hold cancel holds into, set by `run()` for evaluate() to read where it lets go. */
-  holdNext: Action | null;
+  /** The press being closed was cut short by its watch (`applyCut()`) or left on a swap (`pressCut()`). */
+  pressCut: boolean;
+  /** The press closing was watched for its cut (`TransitionWatch`), its break a cut of its own (`watchedPress()`). */
+  pressWatched: boolean;
   /** Set by `run()` on a press with no written cut: its solved cut, read once its cast has run and banked (-1: it
    *  plays out). */
   driveCut: (() => number) | null;
@@ -133,13 +130,10 @@ export const ctx: {
   bankLoose: (state: State, slot: TeamMember, gain: Gain) => void;
   /** rotation.ts's `waitFor()`, set where it is defined: evaluate.ts may only reference rotation.ts as types. */
   waitFor: (frames: number, what: string, gameWait?: boolean) => Action;
-  /** What a hold cancel holds into once the steps run out: the press the next loop would cast after
-   *  the Intro a fight ends on, which it never plays (rotation.ts's `finish()`). */
-  holdBeyond: Action | null;
   /** The member whose row `evaluate()` is building, null outside one: a gauge moved on anyone else is
    *  theirs to carry to their next row (`TeamMember.background`). */
   rowSlot: TeamMember | null;
-  /** Where the hold cancel just evaluated let go, in animation frames; -1 for any other press. */
+  /** Where the watched press just evaluated is held to (its watch's horizon), in animation frames; -1 for any other press. */
   holdCut: number;
   /** Bumped at the top of every `evaluate()`: what stamps this action's grant records (`applied`,
    *  `consumed`) as current, so neither is ever cleared. */
@@ -200,9 +194,8 @@ export const ctx: {
   droppedCast: null,
   pressFrames: 0,
   actReal: 0,
-  pressCut: "",
-  cutReplaced: "",
-  holdNext: null,
+  pressCut: false,
+  pressWatched: false,
   driveCut: null,
   nextPresses: () => [],
   bankLoose: () => {
@@ -211,7 +204,6 @@ export const ctx: {
   waitFor: () => {
     throw new Error("waitFor() before rotation.ts loaded");
   },
-  holdBeyond: null,
   rowSlot: null,
   holdCut: -1,
   offFieldShift: 0,

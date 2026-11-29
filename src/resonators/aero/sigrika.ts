@@ -51,7 +51,6 @@ import { ActionGroup, Action, Rotation, START_LAST, SUCCESSFUL_DODGE, SWAP, DASH
 import type { ActionDef } from "../../engine/rotation.js";
 import { SOLSWORN_CIPHERS } from "../../weapons/gauntlet.js";
 import { NEW_STD_GAUNTLET, ABYSS_SURGES } from "../../weapons/standard.js";
-import { STONARD, AETHER_STRIKE } from "../../weapons/battlepass.js";
 import { NAMELESS_EXPLORER_MAINSLOT, SOUND_OF_TRUE_NAME_5PC, NAMELESS_EXPLORER } from "../../echoes/lahairoi.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -79,12 +78,12 @@ const RUNE_ANSWER = { forte1: 1, updateDebuffs: () => gainRune(2, null) };
 
 // --- basics, mid-air, dodge counter (One, Two, Three) — Stage 4 opens Decipher
 // "with at least 50 points of Full Stop, her Basic Attack cycle starts from Stage 2"
-const BA1 = sigrikaAction("Basic - One, Two, Three 1", { input: Input.Basic, position: Position.Grounded, lacks: DECIPHER, animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 5297, energy: 84, concerto: 167, offtune: 2664 }]});
-const MA = sigrikaAction("Mid-air - One, Two, Three Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 44, animPriority: { 36: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 38, mv: 10478, energy: 155, concerto: 310, offtune: 4960 }]});
+const BA1 = sigrikaAction("Basic - One, Two, Three 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: DECIPHER, animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 5297, energy: 84, concerto: 167, offtune: 2664 }]});
+const MA = sigrikaAction("Mid-air - One, Two, Three Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 44, animPriority: { 36: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 38, mv: 10478, energy: 155, concerto: 310, offtune: 4960 }]});
 // "after a successful Dodge in mid-air"; Basic Attack Stage 2 follows it, so it lands
-const MDC = sigrikaAction("Dodge Counter - One, Two, Three (Mid-Air)", { input: Input.Basic, after: [SUCCESSFUL_DODGE], position: Position.Midair, endPosition: Position.Grounded, animFrames: 44, animPriority: { 0: 6, 36: 2 }, castPriority: 8, bullets: [{ hitFrame: 38, mv: 20617, energy: 305, concerto: 610, offtune: 9920 }], node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, castConcerto: 1000});
+const MDC = sigrikaAction("Dodge Counter - One, Two, Three (Mid-Air)", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 44, animPriority: { 0: 6, 36: 2 }, castPriority: 8, bullets: [{ hitFrame: 38, mv: 20617, energy: 305, concerto: 610, offtune: 9920 }], node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, castConcerto: 1000});
 // "after a successful Dodge on the ground"
-const DC = sigrikaAction("Dodge Counter - One, Two, Three", { input: Input.Basic, after: [SUCCESSFUL_DODGE], position: Position.Grounded, animFrames: 42, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = sigrikaAction("Dodge Counter - One, Two, Three", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPosition: Position.Grounded, animFrames: 42, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 6591, energy: 98, concerto: 195, offtune: 3008 },
     { hitFrame: 16, mv: 6591, energy: 98, concerto: 195, offtune: 3008 },
     { hitFrame: 34, mv: 8788, energy: 130, concerto: 260, offtune: 4010 },
@@ -97,14 +96,14 @@ const HA = sigrikaAction("Heavy - One, Two, Three", { input: Input.BasicHold, an
 // --- Decipher-gated finishers: both grant a Rune: Trust and exit Decipher, both Echo Skill DMG
 //     (the migrated sheet only carries one row for the pair — same numbers used for both here)
 // the Decipher presses are all cast "on the ground"
-const EBA = sigrikaAction("Basic - Elucidated", { input: Input.Basic, inputPriority: 3, position: Position.Grounded, holds: DECIPHER, animFrames: 66, animPriority: { 66: 2 }, castPriority: 1, node: Node.Normal, cast: Cast.Basic, type: Type.Echo, bullets: [
+const EBA = sigrikaAction("Basic - Elucidated", { input: Input.Basic, inputPriority: 3, castPosition: Position.Grounded, holds: DECIPHER, animFrames: 66, animPriority: { 66: 2 }, castPriority: 1, node: Node.Normal, cast: Cast.Basic, type: Type.Echo, bullets: [
     { hitFrame: 8, mv: 6156, energy: 52, concerto: 104, offtune: 1652, ...RUNE_TRUST ,
        },
     { hitFrame: 16, mv: 6156, energy: 52, concerto: 104, offtune: 1652 },
     { hitFrame: 24, mv: 6156, energy: 52, concerto: 104, offtune: 1652 },
     { hitFrame: 66, commitFrame: 26, mv: 12311, energy: 104, concerto: 207, offtune: 3303 },
   ]});
-const EDC = sigrikaAction("Dodge Counter - Decipher", { input: Input.Basic, after: [SUCCESSFUL_DODGE], position: Position.Grounded, holds: DECIPHER, animFrames: 66, animPriority: { 66: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Echo, bullets: [
+const EDC = sigrikaAction("Dodge Counter - Decipher", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPosition: Position.Grounded, holds: DECIPHER, animFrames: 66, animPriority: { 66: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Echo, bullets: [
     { hitFrame: 8, mv: 6156, energy: 52, concerto: 104, offtune: 1652, ...RUNE_TRUST ,
        },
     { hitFrame: 16, mv: 6156, energy: 52, concerto: 104, offtune: 1652 },
@@ -120,14 +119,14 @@ const Skill = sigrikaAction("Skill - BOOMY BOOM!", { input: Input.Skill, animFra
     { hitFrame: 36, mv: 2863, energy: 45, concerto: 90, offtune: 1440 },
     { hitFrame: 48, mv: 5726, energy: 90, concerto: 180, offtune: 2880 },
   ]});
-const ESkill = sigrikaAction("Skill - BIG BOOMY BOOM!", { input: Input.Skill, inputPriority: 1, position: Position.Grounded, holds: DECIPHER, animFrames: 56, animPriority: { 56: 2 }, castPriority: 2, node: Node.Skill, cast: Cast.Skill, type: Type.Echo, bullets: [
+const ESkill = sigrikaAction("Skill - BIG BOOMY BOOM!", { input: Input.Skill, inputPriority: 1, castPosition: Position.Grounded, holds: DECIPHER, animFrames: 56, animPriority: { 56: 2 }, castPriority: 2, node: Node.Skill, cast: Cast.Skill, type: Type.Echo, bullets: [
     { hitFrame: 6, mv: 2881, energy: 25, concerto: 49, offtune: 773, ...RUNE_ANSWER,},
     { hitFrame: 18, mv: 2881, energy: 25, concerto: 49, offtune: 773 },
     { hitFrame: 30, mv: 2881, energy: 25, concerto: 49, offtune: 773 },
     { hitFrame: 42, mv: 2881, energy: 25, concerto: 49, offtune: 773 },
     { hitFrame: 54, mv: 17285, energy: 145, concerto: 290, offtune: 4637, ...RUNE_ANSWER }, // TODO unknown if this late
   ]});
-const ESkill50 = sigrikaAction("Skill - Soliskin to the Aid", { input: Input.Skill, inputPriority: 2, position: Position.Grounded, minForte2: 50, holds: DECIPHER, animFrames: 54, animPriority: { 54: 2 }, castPriority: 2, node: Node.Skill, cast: Cast.Skill, type: Type.Echo, bullets: [
+const ESkill50 = sigrikaAction("Skill - Soliskin to the Aid", { input: Input.Skill, inputPriority: 2, castPosition: Position.Grounded, minForte2: 50, holds: DECIPHER, animFrames: 54, animPriority: { 54: 2 }, castPriority: 2, node: Node.Skill, cast: Cast.Skill, type: Type.Echo, bullets: [
     { hitFrame: 6, mv: 2783, energy: 24, concerto: 47, offtune: 747, ...RUNE_ANSWER,},
     { hitFrame: 16, mv: 2783, energy: 24, concerto: 47, offtune: 747 },
     { hitFrame: 24, mv: 2783, energy: 24, concerto: 47, offtune: 747 },
@@ -275,7 +274,8 @@ const FSkill = sigrikaAction("Forte Skill - Learn My True Name", { input: Input.
 });
 
 const Liberation = sigrikaAction("Liberation - Where Trust Leads Me!", {
-  input: Input.Liberation, animFrames: 228, animPriority: { 206: 2 }, castPriority: 10, timestop: [0, 228], motionStop: [0, 228], cooldown: 60 * 25,
+  // needs testing: animPriority { 206: 2 } let a dash cut it at 206, inside its time stop (to 228)
+  input: Input.Liberation, animFrames: 228, /* animPriority: { 206: 2 }, */ castPriority: 10, timestop: [0, 228], motionStop: [0, 228], cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Echo, bullets: [{ hitFrame: 176, mv: 86143, offtune: 50400 }], castConcerto: 2000, castEnergy: -12500,
   updateBuffs: () => applyCurrent(DIVERGENT),
 });
@@ -284,13 +284,13 @@ const Intro = sigrikaAction("Intro - Solsworn Etymology", { input: Input.Intro, 
 // "Press Normal Attack shortly after casting" the Heavy, the Plunging Attack, the Mid-air Dodge Counter
 // or the Intro "to cast Basic Attack Stage 2" (at 50 Full Stop the cycle starts here: SIGRIKA_RESONATOR)
 const BA2 = sigrikaAction("Basic - One, Two, Three 2", { input: Input.Basic, inputPriority: 2,
-  position: Position.Grounded, after: [BA1, HA, MA, MDC, Intro], animFrames: 41, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPosition: Position.Grounded, after: [BA1, HA, MA, MDC, Intro], animFrames: 41, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 5034, energy: 80, concerto: 159, offtune: 2532 },
     { hitFrame: 30, mv: 5034, energy: 80, concerto: 159, offtune: 2532 },
   ]});
 // "with at least 50 points of Full Stop, her Basic Attack cycle starts from Stage 2": a fresh press, and the
 // swap-in opener there (below 50 Basic 1 opens) — untested
-const BA2Start = BA2.variant(BA2.name, { input: Input.Basic, inputPriority: 1, position: Position.Grounded, lacks: DECIPHER, minForte2: 50 });
+const BA2Start = BA2.variant(BA2.name, { input: Input.Basic, inputPriority: 1, castPosition: Position.Grounded, lacks: DECIPHER, minForte2: 50 });
 BA2Start.formOf = BA2;
 // BOOMY BOOM!: "Press Normal Attack shortly after casting BOOMY BOOM! to cast Basic Attack Stage 3"
 const BA3 = sigrikaAction("Basic - One, Two, Three 3", { input: Input.Basic, inputPriority: 2, after: [BA2, Skill], animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -313,7 +313,7 @@ const BA4 = sigrikaAction("Basic - One, Two, Three 4", {
 
 /** In This Very Moment carries no team buff on her own page (unlike most other kits' outros). */
 // wuwalab's priority is all 0 (missing): an Outro's usual 10, held its whole length
-const Outro = sigrikaAction("Outro - In This Very Moment", { animFrames: 48, castPriority: 10, cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 18, mv: 79500 }], input: Input.Outro, minConcerto: 10000, castConcerto: -10000});
+const Outro = sigrikaAction("Outro - In This Very Moment", { animFrames: 48, castPriority: 10, cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 18, mv: 79500 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
 
 /* ------------------------------------------------------------------------------------ buffs */
 
@@ -554,10 +554,10 @@ const SR_ROTATION = new Rotation([
 ]);
 
 const SR_ROTATION_DOUBLE = new Rotation([
-  START_LAST, BA1.instant(), Liberation,
-  Skill, BA34, EBASIC.instant(), SWAP,
+  START_LAST, BA1.insta(), Liberation,
+  Skill, BA34, EBASIC.insta(), SWAP,
 
-  Intro.inLastSlot(), NAMELESS_EXPLORER, FHA, DASH,
+  Intro.inLastSlot(), NAMELESS_EXPLORER, FHA.dash(),
   BA234, ESKILL, BA234, EBASIC,
   FHA, FSkill, Liberation,
   Skill, BA34, EBASIC,
@@ -580,7 +580,7 @@ const SR_ROTATION_FAST = new Rotation([
 export const SIGRIKA_EBA = new Loadout({
   id: 14121,
   resonator: SIGRIKA_RESONATOR,
-  weapons: [SOLSWORN_CIPHERS, NEW_STD_GAUNTLET, ABYSS_SURGES, STONARD, AETHER_STRIKE],
+  weapons: [SOLSWORN_CIPHERS, NEW_STD_GAUNTLET, ABYSS_SURGES],
   echoes: new Echoes({
     sets: [new EchoLoadout(NAMELESS_EXPLORER_MAINSLOT, SOUND_OF_TRUE_NAME_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ER3, Mainstat.ATK1),
@@ -593,7 +593,7 @@ export const SIGRIKA_EBA = new Loadout({
 export const SIGRIKA_DOUBLE = new Loadout({
   id: 14122,
   resonator: SIGRIKA_RESONATOR,
-  weapons: [SOLSWORN_CIPHERS, NEW_STD_GAUNTLET, ABYSS_SURGES, STONARD, AETHER_STRIKE],
+  weapons: [SOLSWORN_CIPHERS, NEW_STD_GAUNTLET, ABYSS_SURGES],
   echoes: new Echoes({
     sets: [new EchoLoadout(NAMELESS_EXPLORER_MAINSLOT, SOUND_OF_TRUE_NAME_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ER3, Mainstat.ATK1),
@@ -608,7 +608,7 @@ export const SIGRIKA_DOUBLE = new Loadout({
 export const SIGRIKA_FAST = new Loadout({
   id: 14123,
   resonator: SIGRIKA_RESONATOR,
-  weapons: [SOLSWORN_CIPHERS, NEW_STD_GAUNTLET, ABYSS_SURGES, STONARD, AETHER_STRIKE],
+  weapons: [SOLSWORN_CIPHERS, NEW_STD_GAUNTLET, ABYSS_SURGES],
   echoes: new Echoes({
     sets: [new EchoLoadout(NAMELESS_EXPLORER_MAINSLOT, SOUND_OF_TRUE_NAME_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ER3, Mainstat.ATK1),

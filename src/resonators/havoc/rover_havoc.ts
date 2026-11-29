@@ -34,7 +34,7 @@ import { ActionGroup, Action, Cooldown, Rotation, START, SUCCESSFUL_DODGE, pickI
 import { HEALS } from "../status.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
 import { BLAZING_BRILLIANCE, RED_SPRING } from "../../weapons/sword.js";
-import { LUMINGLOSS, FEATHER_EDGE } from "../../weapons/battlepass.js";
+import { LUMINGLOSS } from "../../weapons/battlepass.js";
 import { NM_CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC, NM_CROWNLESS } from "../../echoes/jinzhou.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -56,7 +56,7 @@ const DARK_SURGE = new Buff({
 // --- basics, mid-air, dodge counter (Tuneslayer), outside Dark Surge. forte1 (Umbra) gains are
 //     nanoka's own per-action list, resolved to a per-stage delta by differencing against shorter
 //     combos sharing a prefix (cross-checked two ways, all consistent).
-const BA1 = roverAction("Basic - Tuneslayer 1", { input: Input.Basic, position: Position.Grounded, lacks: DARK_SURGE, animFrames: 18, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 18, mv: 5667, energy: 60, concerto: 74, offtune: 2400, forte1: 3 }] });
+const BA1 = roverAction("Basic - Tuneslayer 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: DARK_SURGE, animFrames: 18, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 18, mv: 5667, energy: 60, concerto: 74, offtune: 2400, forte1: 3 }] });
 // PLACEHOLDER FRAMES
 const BA2 = roverAction("Basic - Tuneslayer 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 33, mv: 5667, energy: 60, concerto: 74, offtune: 2400 },
@@ -64,7 +64,7 @@ const BA2 = roverAction("Basic - Tuneslayer 2", { input: Input.Basic, inputPrior
   ]});
 const BA3 = roverAction("Basic - Tuneslayer 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 33, castPriority: 2, bullets: [{ hitFrame: 27, mv: 8500, energy: 90, concerto: 111, offtune: 2800, forte1: 4 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
 
-const MA = roverAction("Mid-air - Plunging Attack", { input: Input.Basic, position: Position.Midair, lacks: DARK_SURGE, endPosition: Position.Grounded, animFrames: 37, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 37, mv: 11710, energy: 41, concerto: 100, offtune: 9600, forte1: 9 }] });
+const MA = roverAction("Mid-air - Plunging Attack", { input: Input.Basic, castPosition: Position.Midair, lacks: DARK_SURGE, endPosition: Position.Grounded, animFrames: 37, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 37, mv: 11710, energy: 41, concerto: 100, offtune: 9600, forte1: 9 }] });
 const DC = roverAction("Dodge Counter - Tuneslayer", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 17943, energy: 190, concerto: 86, offtune: 4640 }], castConcerto: 1000 });
 const HA = roverAction("Heavy - Attack", { input: Input.BasicHold, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 9543, energy: 96, concerto: 119, offtune: 5360 }] });
 // PLACEHOLDER FRAMES. "Use Basic Attack after casting Heavy Attack to cast Basic Attack 4"
@@ -91,7 +91,7 @@ const FHA = roverAction("Forte Heavy - Devastation", { input: Input.BasicHold, i
   },
 });
 
-const EMA = roverAction("Mid-air - Umbra Plunge", { input: Input.Basic, position: Position.Midair, holds: DARK_SURGE, endPosition: Position.Grounded, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 12327, energy: 41, concerto: 100, offtune: 9600 }] });
+const EMA = roverAction("Mid-air - Umbra Plunge", { input: Input.Basic, castPosition: Position.Midair, holds: DARK_SURGE, endPosition: Position.Grounded, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 12327, energy: 41, concerto: 100, offtune: 9600 }] });
 const EDC = roverAction("Dodge Counter - Umbra", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: DARK_SURGE, castPriority: 8, node: Node.Forte, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 31671, energy: 236, concerto: 198, offtune: 4640 }], castConcerto: 1000 });
 
 const EHA = roverAction("Heavy - Umbra", { input: Input.BasicHold, inputPriority: 2, holds: DARK_SURGE, animFrames: 43, castPriority: 6, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 43, mv: 12883, energy: 96, concerto: 164, offtune: 6400 }] });
@@ -99,7 +99,7 @@ const EHA = roverAction("Heavy - Umbra", { input: Input.BasicHold, inputPriority
 // --- Dark Surge: Enhanced Basic 1-5, Enhanced Heavy -> Thwackblade -> re-entry into Enhanced
 //     Basic 3, Enhanced Mid-air/Dodge Counter — all their own base damage types (only the
 //     Heavy/Thwackblade pair counts as Heavy Attack DMG; basics stay Basic Attack DMG).
-const EBA1 = roverAction("Basic - Umbra 1", { input: Input.Basic, position: Position.Grounded, holds: DARK_SURGE, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 5637, energy: 42, concerto: 72, offtune: 1440 }] });
+const EBA1 = roverAction("Basic - Umbra 1", { input: Input.Basic, castPosition: Position.Grounded, holds: DARK_SURGE, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 5637, energy: 42, concerto: 72, offtune: 1440 }] });
 const EBA2 = roverAction("Basic - Umbra 2", { input: Input.Basic, inputPriority: 1, after: [EBA1], holds: DARK_SURGE, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 9394, energy: 70, concerto: 120, offtune: 2560 }] });
 // PLACEHOLDER FRAMES
 const EHA2 = roverAction("Heavy - Umbra: Thwackblade", { input: Input.BasicHold, inputPriority: 10, after: [EHA], holds: DARK_SURGE, animFrames: 42, castPriority: 6, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
@@ -159,7 +159,7 @@ const Liberation = roverAction("Liberation - Deadening Abyss", { input: Input.Li
 const Intro = roverAction("Intro - Instant of Annihilation", { input: Input.Intro, endPosition: Position.Midair, animFrames: 60, castPriority: 11, node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 60, mv: 19881, energy: 1000, offtune: 1867, forte1: 29 }], castConcerto: 1000 });
 /** Soundweaver: a Havoc Field, 3 ticks over 6s, lumped into one action. No Skill Attributes/
  *  Damage Data table on the page at all, so energy/concerto/offtune stay 0 — a real absence. */
-const Outro = roverAction("Outro - Soundweaver", { cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 42990 }], input: Input.Outro, minConcerto: 10000, castConcerto: -10000});
+const Outro = roverAction("Outro - Soundweaver", { cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 42990 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
 
 /* ------------------------------------------------------------------------------------ buffs */
 
@@ -249,13 +249,13 @@ const BA123 = new ActionGroup("Basic - Tuneslayer 123", [BA1, BA2, BA3]);
 const EBA12345 = new ActionGroup("Forte Basic - Umbra 12345", [EBA1, EBA2, EBA3, EBA4, EBA5]);
 
 // whichever Outro-input press is valid: the Outro with a full bar, else the Swap, keeping the bar for the next visit
-const OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: Cast.Outro, resolve: () => pickInput(currentMember(), Input.Outro)! });
+const OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: Cast.Outro, resolve: () => pickInput(currentMember(), Input.SwapOut)! });
 
 const RH_ROTATION = new Rotation([
-  START, BA1.instant(), Liberation, Skill.instant(), SWAP,
+  START, BA1.insta(), Liberation, Skill.insta(), SWAP,
 
-  Intro, MA, Skill, NM_CROWNLESS, DASH,
-  BA123, FHA, NM_CROWNLESS, DASH,
+  Intro, MA, Skill, NM_CROWNLESS.dash(),
+  BA123, FHA, NM_CROWNLESS.dash(),
   EBA12345, ESkill, Liberation,
   EBA12345, OutroOrSwap,
 ]);
@@ -268,7 +268,7 @@ const RH_ROTATION = new Rotation([
 export const ROVER_HAVOC = new Loadout({
   id: 16041,
   resonator: ROVER_HAVOC_RESONATOR,
-  weapons: [RED_SPRING, EMERALD_OF_GENESIS, BLAZING_BRILLIANCE, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [RED_SPRING, EMERALD_OF_GENESIS, BLAZING_BRILLIANCE, LUMINGLOSS],
   echoes: new Echoes({
     sets: [new EchoLoadout(NM_CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.ER3, Mainstat.Havoc3, Mainstat.ATK1),

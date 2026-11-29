@@ -22,10 +22,37 @@
 <meta name="theme-color" content="#f2074a">
 
 <link rel="icon" type="image/png" sizes="192x192" href="./images/favicon.png">
+<!-- the team's backdrop art, fetched ahead of the stylesheet and the bundle: banners.ts keeps each team
+     code's art (`keepBackdrop`) as the page shows it and as a link into it is pressed -->
+<script>
+  try {
+    var code = new URLSearchParams(location.hash.slice(1)).get("t");
+    var art = code && JSON.parse(localStorage.getItem("wuwa.backdrops") || "{}")[code];
+    if (art) {
+      var pre = document.head.appendChild(document.createElement("link"));
+      pre.rel = "preload";
+      pre.as = "image";
+      pre.href = art;
+      pre.fetchPriority = "high";
+      window.__backdropArt = art;
+    }
+  } catch (e) { /* no storage */ }
+</script>
 <!-- fetched fresh each load like the bundle: Pages caches a bare index.css for 10 min, and new scripts on an old sheet break the layout -->
 <script>document.write(`<link rel="stylesheet" href="./index.css?v=${Date.now()}">`);</script>
 </head>
-<body>
+<body class="teampage">
+<!-- the backdrop up from the first paint; detail.ts's `previewBackdrop` takes it over. The banner
+     switch's off (`wuwa.banners`, team.ts) is read here too, so a page with banners off never flashes one -->
+<script>
+  try { if (localStorage.getItem("wuwa.banners") === "off") document.body.classList.add("nobanners"); } catch (e) { /* no storage */ }
+  if (window.__backdropArt) {
+    document.body.classList.add("backdropped");
+    var backdrop = document.body.appendChild(document.createElement("div"));
+    backdrop.className = "backdrop";
+    backdrop.style.backgroundImage = "url('" + window.__backdropArt + "')";
+  }
+</script>
 
 <!--
   The engine is TypeScript. tsc compiles src/**/*.ts into dist/src/ (mirroring this project one
@@ -46,6 +73,8 @@
 -->
 
 <a id="backLink" class="backbtn" href="#"><span class="arrow">‹</span>Back</a>
+<!-- top right: the banner backdrop on (sun, right) or off (moon, left): team.ts keeps it in localStorage -->
+<button id="bannerToggle" class="bannertoggle" type="button" role="switch" aria-checked="true" aria-label="Banner background"><span class="knob"></span><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
 
 <script>
   // Hot reload, the page's half: poll dev.py's /__livereload endpoint and reload the moment it
@@ -77,23 +106,25 @@
 <!-- The loading state lives here rather than being written by the script, so it is on screen
      while the module is still being fetched and parsed. It is an overlay over #app, not a page
      of its own: boot() draws the empty table (filters, header, no rows) underneath first and
-     this floats above it, blurring it, while the teams actually run. boot() drives the fill and
+     this floats above it, left sharp, while the teams actually run. boot() drives the fill and
      the count in place and hides the whole thing when there is nothing left to run; it never
      replaces this markup. -->
 <div id="loading">
-  <p class="loading-status">
-    <span class="status-text">Initializing…</span>
-    <span class="progress-count"></span>
-  </p>
-  <div class="progress-track"><div class="progress-fill"></div></div>
-  <!-- the sticker the favicon is cut from, whole, at its own size -->
-  <img class="loading-gif" src="./images/loading.gif" alt="" width="110" height="79">
-  <!-- and the one that takes its place the moment anything lands in the error box below. Empty,
-       with the sticker as its background: a page that comes up clean never fetches it. -->
-  <div class="error-gif" aria-hidden="true"></div>
-  <!-- anything that goes wrong while the page loads lands here, in full, rather than only in a
-       console nobody has open (the handlers below) -->
-  <pre class="loading-error" hidden></pre>
+  <div class="loading-box">
+    <p class="loading-status">
+      <span class="status-text">Initializing…</span>
+      <span class="progress-count"></span>
+    </p>
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <!-- the sticker the favicon is cut from, whole, at its own size -->
+    <img class="loading-gif" src="./images/loading.gif" alt="" width="110" height="79">
+    <!-- and the one that takes its place the moment anything lands in the error box below. Empty,
+         with the sticker as its background: a page that comes up clean never fetches it. -->
+    <div class="error-gif" aria-hidden="true"></div>
+    <!-- anything that goes wrong while the page loads lands here, in full, rather than only in a
+         console nobody has open (the handlers below) -->
+    <pre class="loading-error" hidden></pre>
+  </div>
 </div>
 
 <script>
@@ -102,6 +133,8 @@
   // Wired here, ahead of the module, so the module failing to load at all is caught too.
   (function () {
     function show(text) {
+      // a team already on screen shows it under its tables instead (loading.ts)
+      if (document.querySelector(".rtables")) return;
       var box = document.querySelector("#loading .loading-error");
       if (!box) return;
       box.hidden = false;

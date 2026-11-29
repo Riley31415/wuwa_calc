@@ -108,11 +108,11 @@ const Intro = lingyangAction("Intro - Lion Awakens", {
 });
 const Outro = lingyangAction("Outro - Frosty Marks", {
   animFrames: 0,
-  cast: Cast.Outro, type: Type.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, type: Type.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   bullets: [{ hitFrame: 0, mv: 58794 }],
 });
 
-const BA1 = lingyangAction("Basic - Majestic Fists 1", { input: Input.Basic, position: Position.Grounded, animFrames: 18, animPriority: { 0: 2, 6: 3, 18: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = lingyangAction("Basic - Majestic Fists 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 18, animPriority: { 0: 2, 6: 3, 18: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 5965, energy: 75, concerto: 150, offtune: 2400 },
   ]});
 const BA2 = lingyangAction("Basic - Majestic Fists 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 24, animPriority: { 0: 2, 8: 3, 24: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -144,7 +144,7 @@ const FeralRoars = lingyangAction("Basic - Feral Roars", { input: Input.Basic, i
 const HA = lingyangAction("Heavy - Majestic Fists", { input: Input.BasicHold, animFrames: 51, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 22, mv: 14573, energy: 183, concerto: 366, offtune: 5840 },
   ]});
-const MA = lingyangAction("Mid-air - Majestic Fists Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 38, animPriority: { 0: 3, 2: 9, 36: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = lingyangAction("Mid-air - Majestic Fists Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 38, animPriority: { 0: 3, 2: 9, 36: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 28, mv: 12327, energy: 51, concerto: 100, offtune: 4960 },
   ]});
 const DC = lingyangAction("Dodge Counter - Majestic Fists", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 49, animPriority: { 0: 8, 45: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
@@ -165,7 +165,7 @@ const FuriousPunches = lingyangAction("Skill - Furious Punches", { input: Input.
   ],
   updateBuffs: () => {
     const prev = previousPress();
-    chainAs((prev?.cancelOf ?? prev?.formOf ?? prev) === FeralRoars ? BA2 : prev);
+    chainAs((prev?.formOf ?? prev) === FeralRoars ? BA2 : prev);
     revokeCurrent(FURIOUS_READY);
     applyCurrent(ROARS_READY, 1);
   },
@@ -203,14 +203,14 @@ const StridingLionEntry = lingyangAction("Basic - Striding Lion", { input: Input
   },
 });
 
-const FMA1 = lingyangAction("Mid-air - Feral Gyrate 1", { input: Input.Basic, inputPriority: 2, position: Position.Midair, minForte1: 10, holds: STRIDING_LION, animFrames: 73, animPriority: { 0: 3, 61: 3 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const FMA1 = lingyangAction("Mid-air - Feral Gyrate 1", { input: Input.Basic, inputPriority: 2, castPosition: Position.Midair, minForte1: 10, holds: STRIDING_LION, animFrames: 73, animPriority: { 0: 3, 61: 3 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 20, mv: 8708, energy: 175, concerto: 175, offtune: 2808 },
     { hitFrame: 32, mv: 8708, energy: 175, concerto: 175, offtune: 2808 },
     { hitFrame: 56, mv: 11611, energy: 233, concerto: 233, offtune: 3744 },
   ],
   updateBuffs: () => { if (isHeld(LY_INHERENT_2)) applyCurrent(DILIGENT_WINDOW, 1); },
 });
-const FMA2 = lingyangAction("Mid-air - Feral Gyrate 2", { input: Input.Basic, inputPriority: 3, after: [FMA1], position: Position.Midair, minForte1: 10, holds: STRIDING_LION, animFrames: 72, animPriority: { 0: 3, 62: 3 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const FMA2 = lingyangAction("Mid-air - Feral Gyrate 2", { input: Input.Basic, inputPriority: 3, after: [FMA1], castPosition: Position.Midair, minForte1: 10, holds: STRIDING_LION, animFrames: 72, animPriority: { 0: 3, 62: 3 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 3177, energy: 63, concerto: 63, offtune: 1027 },
     { hitFrame: 22, mv: 3177, energy: 63, concerto: 63, offtune: 1027 },
     { hitFrame: 30, mv: 3177, energy: 63, concerto: 63, offtune: 1027 },
@@ -221,7 +221,7 @@ const FMA2 = lingyangAction("Mid-air - Feral Gyrate 2", { input: Input.Basic, in
   updateBuffs: () => { if (isHeld(LY_INHERENT_2)) applyCurrent(DILIGENT_WINDOW, 1); },
 });
 // below 10 Lion's Spirit the Basic is Stormy Kicks, which ends the stance (the drain runs on)
-const StormyKicks = lingyangAction("Mid-air - Stormy Kicks", { input: Input.Basic, inputPriority: 1, position: Position.Midair, holds: STRIDING_LION, maxForte1: 9, animFrames: 128, animPriority: { 0: 6, 126: 0 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const StormyKicks = lingyangAction("Mid-air - Stormy Kicks", { input: Input.Basic, inputPriority: 1, castPosition: Position.Midair, holds: STRIDING_LION, maxForte1: 9, animFrames: 128, animPriority: { 0: 6, 126: 0 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 36, mv: 3603, energy: 72, concerto: 72, offtune: 1158 },
     { hitFrame: 44, mv: 3603, energy: 72, concerto: 72, offtune: 1158 },
     { hitFrame: 48, mv: 3603, energy: 72, concerto: 72, offtune: 1158 },
@@ -253,7 +253,7 @@ const ROAMER_HIT = { mv: 8288, energy: 166, concerto: 166, offtune: 2680 };
 const roamerCast = (): void => {
   let p = previousPress();
   for (let n = 0; n < 2; n++) {
-    while (p && (p.cancelOf ?? p.formOf)) p = p.cancelOf ?? p.formOf;
+    while (p && p.formOf) p = p.formOf;
     if (p instanceof ActionGroup) p = p.actions[p.actions.length - 1]!;
   }
   if (p === FMA1) chainAs(FMA1);
@@ -316,13 +316,13 @@ const DEMONS_TREMBLE: Buff = new Buff({
   afterAction: () => { if (casting(Cast.Basic)) revokeCurrent(DEMONS_TREMBLE); },
 });
 const LY_S6 = new Sequence({ name: "Lingyang S6: Demons Tremble, Divine Power Nigh" });
-const Roamer = lingyangAction("Skill - Mountain Roamer", { input: Input.Skill, inputPriority: 1, position: Position.Midair, holds: STRIDING_LION, animFrames: 46, animPriority: { 0: 4, 33: 3 }, castPriority: 4, node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Roamer = lingyangAction("Skill - Mountain Roamer", { input: Input.Skill, inputPriority: 1, castPosition: Position.Midair, holds: STRIDING_LION, animFrames: 46, animPriority: { 0: 4, 33: 3 }, castPriority: 4, node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 18, ...ROAMER_HIT, updateDebuffs: s6Grant },
     { hitFrame: 30, commitFrame: 18, ...ROAMER_HIT },
   ],
   updateBuffs: roamerCast,
 });
-const RoamerDiligent = lingyangAction("Skill - Mountain Roamer (Diligent Practice)", { input: Input.Skill, inputPriority: 2, position: Position.Midair, holds: DILIGENT_WINDOW, animFrames: 46, animPriority: { 0: 4, 33: 3 }, castPriority: 4, node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
+const RoamerDiligent = lingyangAction("Skill - Mountain Roamer (Diligent Practice)", { input: Input.Skill, inputPriority: 2, castPosition: Position.Midair, holds: DILIGENT_WINDOW, animFrames: 46, animPriority: { 0: 4, 33: 3 }, castPriority: 4, node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 18, ...ROAMER_HIT, updateDebuffs: s6Grant },
     { hitFrame: 25, mv: 24864, energy: 100, concerto: 100 },
     { hitFrame: 30, commitFrame: 18, ...ROAMER_HIT },
@@ -363,15 +363,15 @@ const LINGYANG_RESONATOR = new Resonator({
 const FMA12 = new ActionGroup("Mid-air - Feral Gyrate 12", [FMA1, FMA2]);
 
 const LY_ROTATION_BASIC = new Rotation([
-  Intro, MECH_ABOMINATION, SENTRY_CONSTRUCT, LAMPYLUMEN_MYRIAD_1, LAMPYLUMEN_MYRIAD_2, LAMPYLUMEN_MYRIAD_3, DASH,
+  Intro, MECH_ABOMINATION, SENTRY_CONSTRUCT.dash(), LAMPYLUMEN_MYRIAD_1, LAMPYLUMEN_MYRIAD_2, LAMPYLUMEN_MYRIAD_3.dash(),
   Liberation, StridingLionEntry,
   // best Striding Lion fill for Sanhua + Shorekeeper (window search, 31068 team DPS)
-  FMA1.firstHit(), MountainRoamer, FMA2.instant(), MountainRoamer,
-  FMA1.firstHit(), MountainRoamer, FMA2.instant(), MountainRoamer,
-  FMA1.instant(), MountainRoamer, FMA2.instant(), MountainRoamer,
-  FMA1.instant(), MountainRoamer, FMA2.instant(), MountainRoamer,
+  FMA1.firstHit(), MountainRoamer, FMA2.insta(), MountainRoamer,
+  FMA1.firstHit(), MountainRoamer, FMA2.insta(), MountainRoamer,
+  FMA1.insta(), MountainRoamer, FMA2.insta(), MountainRoamer,
+  FMA1.insta(), MountainRoamer, FMA2.insta(), MountainRoamer,
   FMA1.firstHit(), MountainRoamer, //FMA2.instant(), MountainRoamer, // best is 9 skill in practice?
-  StormyKicks.instant(),
+  StormyKicks.insta(),
   Outro,
 ]);
 

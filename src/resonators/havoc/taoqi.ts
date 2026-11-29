@@ -34,7 +34,7 @@ function taoqiAction(id: string, def: object): Action {
 }
 
 // --- Normal Attack: 4 stages; Basic 4's hit turns every Rocksteady Shield into Resolving Caliber
-const BA1 = taoqiAction("Basic - Concealed Edge 1", { input: Input.Basic, position: Position.Grounded, animFrames: 29, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = taoqiAction("Basic - Concealed Edge 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 29, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 9013, energy: 116, concerto: 350, offtune: 4534 },
   ]});
 const BA2 = taoqiAction("Basic - Concealed Edge 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 35, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -48,7 +48,7 @@ const BA4 = taoqiAction("Basic - Concealed Edge 4", { input: Input.Basic, inputP
     { hitFrame: 36, mv: 27039, energy: 296, concerto: 810, offtune: 13600, updateDebuffs: () => convertShields() },
   ]});
 // a Plunging Attack
-const MA = taoqiAction("Mid-air - Concealed Edge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 72, animPriority: { 0: 6, 63: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = taoqiAction("Mid-air - Concealed Edge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 72, animPriority: { 0: 6, 63: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 42, mv: 12327, energy: 51, concerto: 100, offtune: 4960 },
   ]});
 // the hidden +10 Concerto every dodge counter carries
@@ -82,7 +82,8 @@ const Skill = taoqiAction("Skill - Fortified Defense", { input: Input.Skill, ani
 
 // --- Resonance Liberation: off her DEF
 const Liberation = taoqiAction("Liberation - Unmovable", {
-  input: Input.Liberation, animFrames: 145, animPriority: { 0: 10, 124: 2 }, castPriority: 10, timestop: [0, 145], motionStop: [0, 103], cooldown: 60 * 16,
+  // needs testing: the drop to 2 at 124 let a dash cut it there, inside its time stop (to 145)
+  input: Input.Liberation, animFrames: 145, animPriority: { 0: 10 /* , 124: 2 */ }, castPriority: 10, timestop: [0, 145], motionStop: [0, 103], cooldown: 60 * 16,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, scaling: Scaling.Def, bullets: [
     { hitFrame: 100, mv: 44971, offtune: 61440 },
   ], castConcerto: 2000, castEnergy: -12500,
@@ -96,7 +97,7 @@ const Intro = taoqiAction("Intro - Defense Formation", { input: Input.Intro, end
 
 /** Iron Will: no damage, the incoming Resonator's Skill amplification. */
 const Outro = taoqiAction("Outro - Iron Will", {
-  animFrames: 0, cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  animFrames: 0, cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(IRON_WILL),
 });
 
@@ -212,10 +213,10 @@ const BA123 = new ActionGroup("Basic - Concealed Edge 123", [BA1, BA2, BA3]);
 // Concerto Iron Will needs on any weapon (Discord's +8 aside)
 const TQ_ROTATION = new Rotation([
   // opener: the shields, Basic 4 turning them into Caliber, then the Liberation
-  SWAPIN, Skill, BA1234, BA123, Liberation, BA1234, HERON.instant(), Outro,
+  SWAPIN, Skill, BA1234, BA123, Liberation, BA1234, HERON.insta(), Outro,
 
   // loop: Timed Counters off the Intro's Caliber, the shields, Basic 4 to bank them for the next Intro
-  Intro, TC123, Skill, BA1234, Liberation, BA1, HERON.instant(), Outro,
+  Intro, TC123, Skill, BA1234, Liberation, BA1, HERON.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

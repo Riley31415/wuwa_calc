@@ -1,8 +1,9 @@
 import {
+  focusSearch,
   onRefresh,
   renderComparison,
   wireSourcePanels
-} from "./chunk-EXNDPST4.js";
+} from "./chunk-MGNKKD4J.js";
 import {
   TEAMS,
   applyHash,
@@ -17,10 +18,10 @@ import {
   hashParams,
   loadSolves,
   overlayHide,
-  overlayNow,
   overlayPhase,
   pageUrl,
   paint,
+  redrawWaits,
   results,
   saveSolves,
   setVisibleRows,
@@ -29,12 +30,13 @@ import {
   teamRows,
   teamWanted,
   visibleRows,
+  watchTeamLinks,
   workerPool
-} from "./chunk-PF5NFSRD.js";
+} from "./chunk-QOIYFZWO.js";
 import {
   bestKey,
   runTeam
-} from "./chunk-IJUQLX43.js";
+} from "./chunk-3ZNKLAHO.js";
 
 // dist/src/page/index.js
 var app = document.getElementById("app");
@@ -66,18 +68,38 @@ var generation = 0;
 var route = () => {
   renderComparison();
 };
+function drawInHand() {
+  const search = document.querySelector("#optionSearch");
+  const typing = !!search && document.activeElement === search;
+  if (redrawWaits() || typing && search.value)
+    return;
+  const rows = teamRows().filter((row) => results.has(row.key));
+  if (rows.length === visibleRows.length && rows.every((row, i) => row.key === visibleRows[i].key))
+    return;
+  setVisibleRows(rows);
+  route();
+  if (typing)
+    focusSearch();
+}
 async function refresh() {
   const gen = ++generation;
   const stale = () => gen !== generation;
   cancelQueued();
   const f = structuredClone(filters);
   barReset();
+  const filling = setInterval(() => {
+    if (!stale())
+      drawInHand();
+  }, 250);
   try {
     const inPlay = Object.entries(TEAMS).filter(([key, members]) => teamWanted(key, members));
-    if (inPlay.some(([key, members]) => !bestPicks.has(bestKey(key, members, f))))
+    const solving = inPlay.some(([key, members]) => !bestPicks.has(bestKey(key, members, f)));
+    if (solving)
       workerPool();
-    if (!visibleRows.length)
+    if (solving || !visibleRows.length) {
+      setVisibleRows(teamRows().filter((row) => results.has(row.key)));
       route();
+    }
     await ensureBestPicks(inPlay, f, stale);
     if (stale())
       return;
@@ -86,10 +108,6 @@ async function refresh() {
     const cached = rows.filter((row) => results.has(row.key));
     const missing = cached.length !== rows.length;
     if (!missing && cached.length) {
-      await overlayNow("Rendering Table...", rows.length);
-      if (stale())
-        return;
-      barProgress(rows.length, rows.length);
       setVisibleRows(cached);
       route();
     } else if (!missing) {
@@ -100,9 +118,6 @@ async function refresh() {
     if (stale())
       return;
     if (missing) {
-      await overlayNow("Rendering Table\u2026", rows.length);
-      if (stale())
-        return;
       setVisibleRows(rows);
       route();
     }
@@ -117,6 +132,8 @@ async function refresh() {
     }
     showError(err);
     return;
+  } finally {
+    clearInterval(filling);
   }
   overlayHide();
 }
@@ -125,6 +142,13 @@ async function boot() {
     return;
   addEventListener("hashchange", leaveForTeam);
   onRefresh(refresh);
+  wireSourcePanels(app);
+  watchTeamLinks();
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest(".gotodetail");
+    if (el?.dataset.team)
+      location.assign(pageUrl(el.dataset.team));
+  });
   applyHash();
   await loadSolves();
   await refresh();
@@ -140,12 +164,6 @@ async function boot() {
     }
     syncHash();
     route();
-  });
-  wireSourcePanels(app);
-  document.addEventListener("click", (e) => {
-    const el = e.target.closest(".gotodetail");
-    if (el?.dataset.team)
-      location.assign(pageUrl(el.dataset.team));
   });
 }
 boot().catch(showError);

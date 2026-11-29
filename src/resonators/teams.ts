@@ -19,14 +19,16 @@ import { YANGYANG } from "./aero/yangyang.js";
 import { SIGRIKA_DOUBLE, SIGRIKA_EBA, SIGRIKA_FAST } from "./aero/sigrika.js";
 import { AUGUSTA } from "./electro/augusta.js";
 import { BULING } from "./electro/buling.js";
+import { CALCHARO } from "./electro/calcharo.js";
 import { HSIN_FLARE, HSIN_UNISON } from "./electro/hsin.js";
 import { REBECCA } from "./electro/rebecca.js";
 import { ROVER_ELECTRO, ROVER_ELECTRO_MDPS } from "./electro/rover_electro.js";
-import { SUOMING, SUOMING_MDPS, SUOMING_MDPS_DOUBLE, SUOMING_MDPS_SIMPLE } from "./electro/suoming.js";
+import { SUOMING, SUOMING_MDPS, SUOMING_MDPS_DOUBLE } from "./electro/suoming.js";
 import { XIANGLI_YAO } from "./electro/xiangli_yao.js";
 import { YINLIN } from "./electro/yinlin.js";
-import { AEMEATH_BURST, AEMEATH_RUPTURE } from "./fusion/aemeath.js";
-import { BRANT, BRANT_MDPS } from "./fusion/brant.js";
+import { AEMEATH_BURST as AMY_BURST, AEMEATH_RUPTURE as AMY_RUPTURE } from "./fusion/aemeath.js";
+import { ANNA_CONCORD, ANNA_RUPTURE, ANNA_RUPTURE_MDPS } from "./fusion/anna.js";
+import { BRANT, BRANT_MDPS, BRANT_MDPS_REVERSE } from "./fusion/brant.js";
 import { CHANGLI } from "./fusion/changli.js";
 import { DENIA_BURST, DENIA_STRAIN } from "./fusion/denia.js";
 import { ENCORE } from "./fusion/encore.js";
@@ -51,10 +53,11 @@ import { PHRO_12s, PHRO_11s, PHRO_9s } from "./havoc/phrolova.js";
 import { ROCCIA, ROCCIA_MDPS } from "./havoc/roccia.js";
 import { XUANLING,  } from "./havoc/xuanling.js";
 import { JINHSI, JINHSI_FULL, JINHSI_SUPPORT } from "./spectro/jinhsi.js";
-import { LILY } from "./spectro/lily.js";
+import { LILY, LILY_PRESSES } from "./spectro/lily.js";
 import { LUCY } from "./spectro/lucy.js";
 import { LUUK, LUUK_16s } from "./spectro/luuk.js";
 import { LYNAE_RUPTURE, LYNAE_STRAIN } from "./spectro/lynae.js";
+import { LUCIELLE } from "./spectro/lucielle.js";
 import { PHOEBE_ABSOLUTION, PHOEBE_CONFESSION } from "./spectro/phoebe.js";
 import { ROVER_SPECTRO } from "./spectro/rover_spectro.js";
 import { SHOREKEEPER } from "./spectro/shorekeeper.js";
@@ -67,62 +70,93 @@ import { ROVER_HAVOC } from "./havoc/rover_havoc.js";
 type Slot = Loadout | Loadout[];
 
 /** Supports that fill one another's slot: with the rest of the team held, swapping one of these for
- *  another is the same fight behind a different buffer, so only one of them stands on the table
- *  until the group is opened up (page/model.ts's own `teamWanted()`). Which one is the slot list's
- *  own doing — whichever of them it names first is the one that runs, so a team leaning on Suisui
- *  or Mornye rather than Shorekeeper simply lists them in that order. */
-export const INTERCHANGEABLE = new Set<Loadout>([SHOREKEEPER, MORNYE, SUISUI, BULING, VERINA, LILY, BAIZHI]);
+ *  another is the same fight behind a different buffer. A slot list shows every one it names by
+ *  default; the ones `orSupport()` adds behind them stay hidden until the group is opened up
+ *  (page/model.ts's own `teamWanted()`). */
+export const INTERCHANGEABLE = new Set<Loadout>([SHOREKEEPER, MORNYE, SUISUI, BULING, VERINA, LILY, BAIZHI, LUCIELLE]);
+// TODO make interchangeable and 2 vigor auto generate from resonator
+
+declare global {
+  interface Array<T> {
+    /** This slot list (at least one interchangeable support in it), then the rest of
+     *  `INTERCHANGEABLE` behind it, hidden by default. */
+    orSupport(this: Loadout[]): Loadout[];
+  }
+}
+/** Per slot list `orSupport()` made, the loadouts it shows by default: the ones written in it. */
+const SHOWN = new WeakMap<Loadout[], Set<Loadout>>();
+Object.defineProperty(Array.prototype, "orSupport", {
+  configurable: true,
+  value(this: Loadout[]): Loadout[] {
+    if (!this.some((l) => INTERCHANGEABLE.has(l))) {
+      throw new Error(`[${this.map((l) => l.resonator.name).join(", ")}].orSupport() names no interchangeable support`);
+    }
+    const out = [...this, ...[...INTERCHANGEABLE].filter((l) => !this.includes(l))];
+    SHOWN.set(out, new Set(this));
+    return out;
+  },
+});
 
 
 const TEAMS: Slot[][] = [
 
+  /*
+  // anna mdps, fusion basic concord
+  [[LUCIELLE, DENIA_BURST], [LUPA, LYNAE_RUPTURE, SANHUA], ANNA_RUPTURE_MDPS],
+  [[MORNYE, DENIA_BURST], [LUPA, LYNAE_RUPTURE, SANHUA], ANNA_RUPTURE_MDPS],
+  [[DENIA_BURST], [LUPA], ANNA_RUPTURE_MDPS],
+  [[LUCIELLE], [MORNYE], ANNA_RUPTURE_MDPS],
+  [[LUPA], ANNA_RUPTURE_MDPS, BRANT],
+  */
+
   // suoming mdps, electro basic unison
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, LILY], [SANHUA], SUOMING_MDPS_DOUBLE],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, LILY], [JINHSI_SUPPORT], SUOMING_MDPS],
-  [[MORNYE, SHOREKEEPER, VERINA, BAIZHI, LILY], [LYNAE_RUPTURE, REBECCA], SUOMING_MDPS],
+  [[SHOREKEEPER].orSupport(), [SANHUA], SUOMING_MDPS_DOUBLE],
+  [[LILY].orSupport(), [JINHSI_SUPPORT], SUOMING_MDPS],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], SUOMING_MDPS],
+  [[LUCIELLE].orSupport(), [ANNA_CONCORD], SUOMING_MDPS],
 
   // hsin, Unison mode: Suoming or Jinhsi behind her hands over the Unison her Intro answers
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, SUISUI], [SUOMING], HSIN_UNISON],
+  [[SHOREKEEPER].orSupport(), [SUOMING], HSIN_UNISON],
   [[LILY], [SUOMING], HSIN_UNISON],
   [[BULING], [SUOMING], HSIN_UNISON],
   [[SUOMING], HSIN_UNISON, [JINHSI_SUPPORT],],
   //[[SUOMING], HSIN_UNISON, [SANHUA]], // missing 10 concerto suoming no unison intro
   [[LILY],[JINHSI], HSIN_UNISON, ],
   [[BULING],[JINHSI], HSIN_UNISON, ],
-  [[SHOREKEEPER, MORNYE, SUISUI, VERINA, BAIZHI],[JINHSI], HSIN_UNISON, ],
+  [[SHOREKEEPER].orSupport(),[JINHSI], HSIN_UNISON, ],
 
 
   // hsin (Electro Flare mode): electro skill flare
-  [[SUISUI, CHISA, LILY, SHOREKEEPER, MORNYE, VERINA], [ROVER_ELECTRO, CHISA], HSIN_FLARE],
-  // Baizhi shares too little Energy for Electro Rover or Hsin to fill their bars at higher sequences
+  [[SUISUI, CHISA].orSupport(), [ROVER_ELECTRO, CHISA], HSIN_FLARE],
   [[BAIZHI], [CHISA], HSIN_FLARE],
   [[BULING], [CHISA, ROVER_ELECTRO], HSIN_FLARE],
-
-  [[SUISUI, MORNYE, LILY, SHOREKEEPER, VERINA, BAIZHI], [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
+  [[SUISUI].orSupport(), [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
   [[BULING], [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
 
   // electro rover mdps: Apex Resonance, the Thrum of All Sounds chains
-  [[MORNYE, SHOREKEEPER, LILY, CHISA, BULING, VERINA, BAIZHI, SUISUI], [LYNAE_RUPTURE], ROVER_ELECTRO_MDPS],
-  [[MORNYE], [REBECCA], ROVER_ELECTRO_MDPS],
+  [[MORNYE, CHISA].orSupport(), [LYNAE_RUPTURE, REBECCA], ROVER_ELECTRO_MDPS],
+  [[LUCIELLE, CHISA].orSupport(), [ANNA_CONCORD], ROVER_ELECTRO_MDPS],
 
   // jingran: fusion heavy shielder
   [[LUPA], [MORTEFI, BRANT], JINGRAN],
-  [[SHOREKEEPER, VERINA, BAIZHI, LILY, MORNYE, SUISUI, LUPA], [IUNO, MORTEFI], JINGRAN],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, SUISUI, LUPA], [LUPA, REBECCA], JINGRAN],
+  [[SHOREKEEPER, LUPA].orSupport(), [IUNO, MORTEFI], JINGRAN],
+  [[MORNYE, LUPA].orSupport(), [LUPA, REBECCA], JINGRAN],
   [[MORNYE], [LYNAE_RUPTURE], JINGRAN],
 
   // qingxiao: aero heavy/basic/liberation on tune strain
   // Baizhi shares too little Energy for Qingxiao to fill his bar beside Ciaccona or Jianxin
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, CIACCONA], [CIACCONA, JIANXIN], QINGXIAO],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, CIACCONA], [DENIA_STRAIN, LYNAE_STRAIN, SANHUA, MORTEFI, REBECCA], QINGXIAO],
+  [[MORNYE, CIACCONA].orSupport(), [CIACCONA, JIANXIN], QINGXIAO],
+  [[MORNYE, CIACCONA].orSupport(), [DENIA_STRAIN, LYNAE_STRAIN, SANHUA, MORTEFI, REBECCA], QINGXIAO],
 
   // xuanling: havoc heavy attack on Havoc Bane — Chisa's +3 to every Negative Status cap is what
   // takes Unbroken Vow off its 3-stack 30% tier onto the 4-6 stack 36% one
-  [[SUISUI, CHISA, LILY, VERINA, BAIZHI, SHOREKEEPER], [MORTEFI, REBECCA, IUNO, CHISA], XUANLING],
-  [[SUISUI, CHISA, LILY, VERINA, BAIZHI, SHOREKEEPER], [PHRO_9s], XUANLING],
+  [[SUISUI, CHISA].orSupport(), [MORTEFI, REBECCA, IUNO, CHISA], XUANLING],
+  [[SUISUI, CHISA].orSupport(), [PHRO_9s], XUANLING],
 
   // lucy: spectro heavy on tune hack, with rebecca feeding her the outro
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI], [REBECCA, LYNAE_RUPTURE, MORTEFI], LUCY],
+  [[MORNYE].orSupport(), [REBECCA], LUCY],
+  [[SHOREKEEPER].orSupport(), [REBECCA, MORTEFI], LUCY],
+  // TODO add lucielle as another default when combined with rebecca only
 
   // hiyuki: glacio chafe/bite — every stack the team lands calculates at the target's own limit,
   // which is why Chisa (+3 to it) and Lucilla's Chafe build stand behind her
@@ -131,15 +165,7 @@ const TEAMS: Slot[][] = [
   [[SUISUI], [LINGYANG], HIYUKI],
   [[PHRO_9s], [LUCILLA], HIYUKI],
   [HIYUKI, [CARLOTTA_FAST], [LUCILLA_CHAFE]],
-  [[SUISUI, CHISA, LILY, MORNYE, VERINA, BAIZHI, SHOREKEEPER], [LUCILLA_CHAFE, LYNAE_RUPTURE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
-
-
-  // sigrika: aero + echo
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE], [QIUYUAN, CIACCONA, CANTARELLA], SIGRIKA_EBA],
-  [[LILY], [QIUYUAN, CIACCONA,  CANTARELLA], SIGRIKA_EBA],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE], [LUCILLA], SIGRIKA_EBA],
-  [[LILY], [LUCILLA], SIGRIKA_FAST],
-  [[QIUYUAN], [LUCILLA], SIGRIKA_FAST],
+  [[SUISUI, CHISA].orSupport(), [LUCILLA_CHAFE, LYNAE_RUPTURE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
 
   // geeek double dont publish
   //[[SHOREKEEPER], [QIUYUAN, LUCILLA], SIGRIKA_DOUBLE],
@@ -147,50 +173,52 @@ const TEAMS: Slot[][] = [
   //[[SHOREKEEPER], [QIUYUAN], SIGRIKA_DOUBLE],
   //[[VERINA], [QIUYUAN], SIGRIKA_DOUBLE],
 
+
+  // sigrika: aero + echo
+  [[SHOREKEEPER, LILY].orSupport(), [CIACCONA, CANTARELLA, QIUYUAN], SIGRIKA_EBA],
+  [[SHOREKEEPER, LILY].orSupport(), [LUCILLA], SIGRIKA_FAST],
+  [[QIUYUAN], [LUCILLA], SIGRIKA_FAST],
   [[LILY], [PHRO_9s], SIGRIKA_FAST],
   [[PHRO_9s], [QIUYUAN, LUCILLA], SIGRIKA_FAST],
-  [[MORNYE, SHOREKEEPER, VERINA, BAIZHI], [LYNAE_RUPTURE], SIGRIKA_FAST],
-  [[LILY], [LYNAE_RUPTURE], SIGRIKA_FAST],
+  [[MORNYE, LILY], [LYNAE_RUPTURE], SIGRIKA_FAST],
   [[CIACCONA], [QIUYUAN, LUCILLA], SIGRIKA_FAST],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE], [ROVER_AERO], SIGRIKA_FAST],
-  [[LILY], [ROVER_AERO], SIGRIKA_FAST],
+  [[SHOREKEEPER].orSupport(), [ROVER_AERO], SIGRIKA_FAST],
   [[QIUYUAN], SIGRIKA_FAST, [IUNO]],
 
   // luuk: spectro basic, tune strain
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI], [SANHUA, DENIA_STRAIN], LUUK_16s],
+  [[MORNYE].orSupport(), [SANHUA, DENIA_STRAIN], LUUK_16s],
   // Baizhi shares too little Energy for Luuk to fill his bar beside Lynae
-  [[MORNYE, SHOREKEEPER, VERINA], [LYNAE_STRAIN], LUUK],
+  [[MORNYE].orSupport(), [LYNAE_STRAIN], LUUK],
+  [[LUCIELLE].orSupport(), [ANNA_CONCORD], LUUK],
 
-  // aemeath: fusion liberation on tune rupture — Mornye and Lynae answer the break beside her
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI], [LYNAE_RUPTURE, //CHANGLI,
-    LUPA], AEMEATH_RUPTURE],
-  [[MORNYE], [JIANXIN, DENIA_BURST], AEMEATH_RUPTURE],
-  [[LUPA], [LYNAE_RUPTURE,//CHANGLI,
-    JIANXIN, BRANT], AEMEATH_RUPTURE],
-  [[DENIA_BURST], [LYNAE_RUPTURE], AEMEATH_RUPTURE],
+  // aemeath (amy): fusion liberation on tune rupture — Mornye and Lynae answer the break beside her
+  [[LUCIELLE].orSupport(), [LYNAE_RUPTURE, ANNA_RUPTURE], AMY_RUPTURE],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE,LUPA, ANNA_RUPTURE], AMY_RUPTURE],
+
+  [[LUPA], [LYNAE_RUPTURE, ANNA_RUPTURE], AMY_RUPTURE],
+  [[DENIA_BURST], [ANNA_RUPTURE], AMY_RUPTURE],
+  [[ANNA_RUPTURE], [LYNAE_RUPTURE], AMY_RUPTURE],
+  [[MORNYE], [LUCIELLE], AMY_RUPTURE],
 
   // aemeath: fusion liberation on fusion burst — Denia's Burst mode feeds the stacks and amplifies
-  [[SUISUI, CHISA], [DENIA_BURST], AEMEATH_BURST],
-  [[DENIA_BURST], [LYNAE_RUPTURE, //CHANGLI,
-    LUPA], AEMEATH_BURST],
-  [[LUPA], [//CHANGLI,
-     BRANT], AEMEATH_BURST],
-  [[SUISUI, SHOREKEEPER, LILY, VERINA, BAIZHI, DENIA_BURST, CHISA, MORNYE], [DENIA_BURST], AEMEATH_BURST],
+  [[SUISUI, CHISA], [DENIA_BURST], AMY_BURST],
+  [[DENIA_BURST], [LYNAE_RUPTURE, LUPA], AMY_BURST],
+  [[LUPA], [ BRANT], AMY_BURST],
+  [[SUISUI, DENIA_BURST, CHISA].orSupport(), [DENIA_BURST], AMY_BURST],
   // Baizhi shares too little Energy for Aemeath to fill her bar beside Jianxin or Electro Rover
-  [[SUISUI, SHOREKEEPER, VERINA, LUPA, DENIA_BURST, CHISA], [JIANXIN, ROVER_ELECTRO], AEMEATH_BURST],
-  [[SUISUI, SHOREKEEPER, VERINA, BAIZHI, LUPA, DENIA_BURST, CHISA], [LUPA], AEMEATH_BURST],
-  [[LILY], [LUPA, JIANXIN], AEMEATH_BURST],
+  [[SUISUI, LUPA, DENIA_BURST, CHISA].orSupport(), [ROVER_ELECTRO], AMY_BURST],
+  [[LUPA, DENIA_BURST, CHISA], [LUPA], AMY_BURST],
 
   // qiuyuan: aero heavy echo
-  [[SHOREKEEPER, VERINA, BAIZHI, CIACCONA, MORNYE, SUISUI], [MORTEFI, IUNO, CIACCONA, LUCILLA], QIUYUAN_MDPS],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [MORTEFI, IUNO, CIACCONA, LUCILLA], QIUYUAN_MDPS],
   [[LILY], [MORTEFI, IUNO, CIACCONA, LUCILLA], QIUYUAN_MDPS],
-  [[MORNYE, SHOREKEEPER, VERINA, BAIZHI, CIACCONA, SUISUI], [REBECCA,LYNAE_RUPTURE], QIUYUAN_MDPS],
+  [[MORNYE, CIACCONA].orSupport(), [REBECCA,LYNAE_RUPTURE], QIUYUAN_MDPS],
   [[LILY], [REBECCA,LYNAE_RUPTURE], QIUYUAN_MDPS],
-  [[SHOREKEEPER, VERINA, BAIZHI], [PHRO_9s], QIUYUAN_MDPS],
+  [[SHOREKEEPER].orSupport(), [PHRO_9s], QIUYUAN_MDPS],
   [[LILY], [PHRO_9s], QIUYUAN_MDPS],
 
   // galbrena: fusion echo focused
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, SUISUI, LUPA], [QIUYUAN, LUCILLA], GALBRENA_ECHO],
+  [[SHOREKEEPER, LUPA].orSupport(), [QIUYUAN, LUCILLA], GALBRENA_ECHO],
   [[LILY], [QIUYUAN, LUCILLA], GALBRENA_ECHO],
 
   [[QIUYUAN], [LUCILLA], GALBRENA],
@@ -198,32 +226,28 @@ const TEAMS: Slot[][] = [
 
   // galbrena: fusion echo heavy mix
   [[LILY, LUPA, SHOREKEEPER], [PHRO_9s], GALBRENA],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, SUISUI, LUPA], [MORTEFI, IUNO], GALBRENA],
+  [[SHOREKEEPER, LUPA].orSupport(), [MORTEFI, IUNO], GALBRENA],
   [[LILY], [MORTEFI, IUNO], GALBRENA],
   [[LUPA], [BRANT], GALBRENA],
-  [[MORNYE, SHOREKEEPER, VERINA, BAIZHI, SUISUI, DENIA_BURST], [LUPA], GALBRENA],
+  [[MORNYE, DENIA_BURST].orSupport(), [LUPA], GALBRENA],
   [[LILY], [LUPA], GALBRENA],
-  [[MORNYE, SHOREKEEPER, VERINA, BAIZHI, SUISUI, DENIA_BURST], [REBECCA], GALBRENA],
+  [[MORNYE, DENIA_BURST].orSupport(), [REBECCA], GALBRENA],
   [[LILY], [REBECCA], GALBRENA],
   [[MORNYE], [LYNAE_RUPTURE], GALBRENA],
 
   // iuno mdps: aero + echo
-  [[CIACCONA], [JIANXIN], IUNO_MDPS],
-  [[SHOREKEEPER, CIACCONA, VERINA, BAIZHI, MORNYE, SUISUI], [CIACCONA, JIANXIN], IUNO_MDPS],
-  [[LILY], [CIACCONA, JIANXIN], IUNO_MDPS],
-  [[MORNYE, SHOREKEEPER, CIACCONA, VERINA, BAIZHI, SUISUI], [LYNAE_RUPTURE], IUNO_MDPS],
-  [[LILY], [LYNAE_RUPTURE], IUNO_MDPS],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [CIACCONA, JIANXIN], IUNO_MDPS],
+  [[MORNYE, CIACCONA, ANNA_RUPTURE].orSupport(), [LYNAE_RUPTURE], IUNO_MDPS],
 
   // augusta: electro heavy shielder
-  [[SHOREKEEPER, VERINA, BAIZHI, LILY, MORNYE, SUISUI], [IUNO, MORTEFI, YINLIN], AUGUSTA],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, SUISUI], [REBECCA], AUGUSTA],
+  [[SHOREKEEPER].orSupport(), [IUNO, MORTEFI, YINLIN], AUGUSTA],
+  [[MORNYE].orSupport(), [REBECCA], AUGUSTA],
   [[MORNYE], [LYNAE_RUPTURE], AUGUSTA],
 
   // phrolova: havoc, echo, skill
   // each team on the loadout that beats the other two at both S0 and S2: 3 Forte Basics (PHRO_9s),
   // 4 (PHRO_11s) or 5 (PHRO_12s)
   [PHRO_12s, [JINHSI_SUPPORT], [CANTARELLA]],
-  [PHRO_9s, [LUCILLA], [QIUYUAN]],
   [PHRO_9s, [DANJIN], [LYNAE_RUPTURE, LUCILLA]],
   [PHRO_11s, [QIUYUAN], [LUCILLA]],
   [PHRO_12s, [QIUYUAN], [LYNAE_RUPTURE]],
@@ -234,127 +258,123 @@ const TEAMS: Slot[][] = [
   [PHRO_12s, [QIUYUAN, ROCCIA], [CANTARELLA]],
   [PHRO_11s, [ROCCIA], [QIUYUAN]],
 
-  [PHRO_12s, [SHOREKEEPER, BULING, MORNYE, SUISUI, VERINA, BAIZHI], [QIUYUAN, CANTARELLA, ROCCIA]],
-  [PHRO_12s, [LILY], [QIUYUAN, CANTARELLA, ROCCIA]],
-  [PHRO_12s, [SHOREKEEPER, BULING, SUISUI], [DANJIN]],
-  [PHRO_12s, [LILY], [DANJIN]],
-  [PHRO_12s, [SHOREKEEPER, MORNYE, VERINA, BAIZHI], [LUCILLA]],
-  [PHRO_12s, [LILY], [LUCILLA]],
-  [PHRO_11s, [BULING, SUISUI], [LUCILLA]],
-  [PHRO_11s, [LILY], [LUCILLA]],
-  [PHRO_11s, [MORNYE, VERINA, BAIZHI], [DANJIN]],
-  [PHRO_11s, [LILY], [DANJIN]],
-  [PHRO_12s, [QIUYUAN, ROCCIA], [SHOREKEEPER, SUISUI, MORNYE, VERINA, BAIZHI]],
-  [PHRO_12s, [QIUYUAN, ROCCIA], [LILY]],
-  [PHRO_12s, [DANJIN], [MORNYE]],
-  [PHRO_11s, [DANJIN], [SHOREKEEPER, VERINA, BAIZHI]],
-  [PHRO_11s, [DANJIN], [LILY]],
-  [PHRO_9s, [DANJIN], [SUISUI]],
 
-  [PHRO_12s, [MORNYE], [LYNAE_RUPTURE]],
+  [PHRO_12s, [SHOREKEEPER].orSupport(), [QIUYUAN, CANTARELLA, ROCCIA]],
+  [PHRO_12s, [LILY], [QIUYUAN, CANTARELLA, ROCCIA]],
+  [PHRO_12s, [SHOREKEEPER].orSupport(), [DANJIN]],
+  [PHRO_12s, [LILY], [DANJIN]],
+  [PHRO_12s, [SHOREKEEPER].orSupport(), [LUCILLA]],
+  [PHRO_12s, [LILY], [LUCILLA]],
+  [PHRO_12s, [QIUYUAN, ROCCIA], [SHOREKEEPER].orSupport()],
+  [PHRO_12s, [QIUYUAN, ROCCIA], [LILY]],
+  [PHRO_11s, [DANJIN], [SHOREKEEPER].orSupport()],
+  [PHRO_11s, [DANJIN], [LILY]],
+
+  [PHRO_11s, [MORNYE, LYNAE_RUPTURE], [ANNA_RUPTURE, LYNAE_RUPTURE]],
+  [PHRO_11s, [LUCIELLE], [ANNA_CONCORD]],
 
   // cartethyia: aero HP-scaling basic attack on Aero Erosion — Aero Rover and Chisa both raise the
   // status's own cap, which is what her Erosion ticks and her Blade's amplification both read
+  [[CHISA, ROVER_AERO, CIACCONA, LUCIELLE], [ANNA_CONCORD], CARTETHYIA],
   [[CHISA, ROVER_AERO, CIACCONA], [SANHUA, ROVER_AERO], CARTETHYIA],
-  [[SUISUI, CHISA, LILY, CIACCONA, SHOREKEEPER, MORNYE], [SANHUA, ROVER_AERO, CHISA], CARTETHYIA],
-  [[SUISUI, MORNYE, LILY, SHOREKEEPER], [CIACCONA], CARTETHYIA],
+  [[SUISUI, CHISA, CIACCONA].orSupport(), [SANHUA, ROVER_AERO, CHISA], CARTETHYIA],
+  [[SUISUI].orSupport(), [CIACCONA], CARTETHYIA],
 
   // zani: spectro frazzle heavy
   // Baizhi shares too little Energy for Zani (beside Spectro Rover) or Phoebe to fill their bar
-  [[SHOREKEEPER, CHISA, LILY, SUISUI, VERINA, MORNYE], [ROVER_SPECTRO, PHOEBE_CONFESSION], ZANI],
+  [[SHOREKEEPER, CHISA].orSupport(), [ROVER_SPECTRO, PHOEBE_CONFESSION], ZANI],
   [[ROVER_SPECTRO, CIACCONA_YELLOW, PHOEBE_CONFESSION], [LYNAE_RUPTURE, MORTEFI, REBECCA], ZANI],
   [[CIACCONA_YELLOW, ROVER_SPECTRO], [ROVER_SPECTRO, PHOEBE_CONFESSION], ZANI],
 
-  // phoebe - spectro frazzle heavy
-  [[SHOREKEEPER, CHISA, LILY, SUISUI, VERINA, BAIZHI, MORNYE], [ROVER_SPECTRO, CIACCONA_YELLOW], PHOEBE_ABSOLUTION],
-  [[ROVER_SPECTRO, CIACCONA_YELLOW], [LYNAE_RUPTURE, MORTEFI, REBECCA], PHOEBE_ABSOLUTION],
-  [[CIACCONA_YELLOW], [ROVER_SPECTRO ], PHOEBE_ABSOLUTION],
-
-  // brant: fusion basic
-  [[SHOREKEEPER, DENIA_BURST, LILY, MORNYE, VERINA, BAIZHI, SUISUI], [SANHUA, DENIA_BURST], BRANT_MDPS],
-  [[MORNYE, SHOREKEEPER, LILY, DENIA_BURST, VERINA, BAIZHI, SUISUI], [LUPA], BRANT_MDPS],
-  [[LUPA], [BRANT], CHANGLI],
-  //[[LUPA], [BRANT], ENCORE],
-
   // cantarella: havoc basic, echo
   //[[SHOREKEEPER], [SANHUA, ROCCIA], CANTARELLA_MDPS],
-  //[[SHOREKEEPER, VERINA, BAIZHI, MORNYE, SUISUI], [SANHUA, ROCCIA], CANTARELLA_MDPS],
+  //[[SHOREKEEPER].orSupport(), [SANHUA, ROCCIA], CANTARELLA_MDPS],
   //[[LILY], [SANHUA, ROCCIA], CANTARELLA_MDPS],
   //[[MORNYE], [REBECCA], CANTARELLA_MDPS],
   //[[MORNYE], [LYNAE_RUPTURE], CANTARELLA_MDPS],
+  //[[LUCIELLE].orSupport(), [ANNA_CONCORD], CANTARELLA_MDPS],
+
+  // brant: fusion basic
+  [[SHOREKEEPER].orSupport(), [DENIA_BURST], BRANT_MDPS],
+  [[SHOREKEEPER, DENIA_BURST].orSupport(), [SANHUA], BRANT_MDPS],
+  [[MORNYE, SANHUA, DENIA_BURST].orSupport(), [LUPA], BRANT_MDPS],
+  [[LUPA], [ANNA_CONCORD], BRANT_MDPS_REVERSE],
+  
+  // phoebe - spectro frazzle heavy
+  [[SHOREKEEPER, CHISA].orSupport(), [ROVER_SPECTRO, CIACCONA_YELLOW], PHOEBE_ABSOLUTION],
+  [[ROVER_SPECTRO, CIACCONA_YELLOW], [LYNAE_RUPTURE, MORTEFI, REBECCA], PHOEBE_ABSOLUTION],
+  [[CIACCONA_YELLOW], [ROVER_SPECTRO ], PHOEBE_ABSOLUTION],
+
+  // roccia: havoc heavy
+  [[SHOREKEEPER].orSupport(), [MORTEFI, IUNO], ROCCIA_MDPS],
+  [[MORNYE].orSupport(), [REBECCA], ROCCIA_MDPS],
+  [[MORNYE], [LYNAE_RUPTURE], ROCCIA_MDPS],
 
   // carlotta: glacio skill
   // Baizhi shares too little Energy for Carlotta to fill her bar beside Brant (4 ER rolls wanted)
-  [[SHOREKEEPER, BULING, LILY, VERINA, MORNYE, SUISUI], [BRANT], CARLOTTA],
-  [[SHOREKEEPER, BULING, LILY, VERINA, BAIZHI, MORNYE, SUISUI], [ZHEZHI, LUCILLA_CHAFE, YANGYANG], CARLOTTA],
-  [[MORNYE, SHOREKEEPER, BULING, LILY, VERINA, BAIZHI, SUISUI], [LYNAE_RUPTURE, REBECCA], CARLOTTA],
+  [[SHOREKEEPER].orSupport(), [BRANT], CARLOTTA],
+  [[SHOREKEEPER].orSupport(), [ZHEZHI, LUCILLA_CHAFE, YANGYANG], CARLOTTA],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], CARLOTTA],
   [[SHOREKEEPER], [TAOQI], CARLOTTA],
 
-  // roccia: havoc heavy
-  [[SHOREKEEPER, VERINA, BAIZHI, LILY, MORNYE, SUISUI], [MORTEFI, IUNO], ROCCIA_MDPS],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, SUISUI], [REBECCA], ROCCIA_MDPS],
-  [[MORNYE], [LYNAE_RUPTURE], ROCCIA_MDPS],
-
   // camellya: havoc basic
-  [[VERINA, BAIZHI], [SANHUA], CAMELLYA_123_ALWAYS],
-  [[SHOREKEEPER], [SANHUA], CAMELLYA_123_ALWAYS],
-  [[VERINA, BAIZHI], [ROCCIA], CAMELLYA_123_ALWAYS],
-  [[SHOREKEEPER], [ROCCIA], CAMELLYA_123_ALWAYS],
+  [[SHOREKEEPER].orSupport(), [SANHUA,ROCCIA], CAMELLYA_123_ALWAYS],
   [[MORNYE], [LYNAE_RUPTURE], CAMELLYA_123_ALWAYS],
+  [[LUCIELLE], [ANNA_CONCORD], CAMELLYA_123_ALWAYS],
 
   // xiangli yao: electro liberation
-  [[SHOREKEEPER], [YINLIN], XIANGLI_YAO],
-  // Baizhi shares too little Energy for Xiangli Yao to fill his bar beside Jianxin
-  [[SHOREKEEPER, VERINA, LILY, MORNYE, SUISUI], [JIANXIN], XIANGLI_YAO],
-  [[SHOREKEEPER, VERINA, BAIZHI, LILY, MORNYE, SUISUI], [YINLIN, YANGYANG], XIANGLI_YAO],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, SUISUI], [LYNAE_RUPTURE, REBECCA], XIANGLI_YAO],
+  [[SHOREKEEPER].orSupport(), [YINLIN, JIANXIN], XIANGLI_YAO],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], XIANGLI_YAO],
+
+  // calcharo: electro liberation
+  [[SHOREKEEPER].orSupport(), [YINLIN], CALCHARO],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], CALCHARO],
 
   // jinhsi: spectro skill
-  [[SHOREKEEPER, MORNYE, SUISUI, VERINA, BAIZHI, BULING], [CANTARELLA, YINLIN, SUOMING], JINHSI],
+  [[SHOREKEEPER].orSupport(), [CANTARELLA, YINLIN, SUOMING], JINHSI],
   [[LILY], [CANTARELLA, YINLIN, SUOMING], JINHSI],
-  [[MORNYE, SHOREKEEPER, SUISUI, VERINA, BAIZHI, BULING], [LYNAE_RUPTURE], JINHSI],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE], JINHSI],
   [[LILY], [LYNAE_RUPTURE], JINHSI],
-  [[MORNYE, SHOREKEEPER, SUISUI, VERINA, BAIZHI, BULING], [REBECCA], JINHSI],
+  [[MORNYE].orSupport(), [REBECCA], JINHSI],
   [[LILY], [REBECCA], JINHSI],
 
-  [[SHOREKEEPER, MORNYE, SUISUI, VERINA, BAIZHI, BULING], [ZHEZHI], JINHSI],
+  [[SHOREKEEPER].orSupport(), [ZHEZHI], JINHSI],
   [[LILY], [ZHEZHI], JINHSI],
 
   // changli: fusion skill+liberation
   [[DENIA_BURST], [LUPA], CHANGLI],
-  //[[MORNYE, LUPA, SHOREKEEPER, DENIA_BURST, VERINA, SUISUI], [LUPA], CHANGLI],
-  //[[MORNYE, LUPA, SHOREKEEPER, DENIA_BURST, VERINA, SUISUI], [LYNAE_RUPTURE], CHANGLI],
+  [[LUPA], [BRANT], CHANGLI],
 
   // jiyan: aero heavy
-  [[SHOREKEEPER, VERINA, BAIZHI, CIACCONA, MORNYE, SUISUI], [MORTEFI, IUNO, CIACCONA, YANGYANG], JIYAN],
-  [[SHOREKEEPER, VERINA, BAIZHI, CIACCONA, MORNYE, SUISUI], [PHRO_9s], JIYAN],
-  [[MORNYE, SHOREKEEPER, LILY, VERINA, BAIZHI, CIACCONA, SUISUI], [REBECCA], JIYAN],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [MORTEFI, IUNO, CIACCONA], JIYAN],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [PHRO_9s], JIYAN],
+  [[MORNYE, CIACCONA].orSupport(), [REBECCA], JIYAN],
   [[MORNYE], [LYNAE_RUPTURE], JIYAN],
 
   // lingyang: glacio basic+skill
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, BULING, SUISUI, LILY], [SANHUA, ZHEZHI, YANGYANG], LINGYANG],
-  [[MORNYE, VERINA, BAIZHI, LILY, BULING, SUISUI, SHOREKEEPER], [LYNAE_RUPTURE, REBECCA], LINGYANG],
+  [[SHOREKEEPER].orSupport(), [SANHUA, ZHEZHI], LINGYANG],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], LINGYANG],
+  [[LUCIELLE].orSupport(), [ANNA_CONCORD], LINGYANG],
 
   // encore: fusion basic
-  [[SHOREKEEPER, VERINA, BAIZHI, DENIA_BURST, LUPA], [LUPA, SANHUA, DENIA_BURST], ENCORE],
-  [[SHOREKEEPER, VERINA, BAIZHI], [YANGYANG], ENCORE],
+  [[SHOREKEEPER].orSupport(), [SANHUA], ENCORE],
+  [[MORNYE, DENIA_BURST].orSupport(), [LUPA], ENCORE],
+  [[LUCIELLE, LUPA].orSupport(), [ANNA_CONCORD], ENCORE],
   [[LUPA], ENCORE, [BRANT]],
 
   // havoc rover: havoc, mixed
-  // beside Roccia, Cantarella or Yangyang, Havoc Rover's loop leaves Baizhi too little Energy for her own Liberation
-  [[SHOREKEEPER, VERINA, MORNYE, BULING, SUISUI, LILY], [ROCCIA, CANTARELLA], ROVER_HAVOC],
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, BULING, SUISUI, LILY], [DANJIN, SANHUA], ROVER_HAVOC],
-  [[MORNYE, VERINA, BAIZHI, LILY, BULING, SUISUI, SHOREKEEPER], [LYNAE_RUPTURE, REBECCA], ROVER_HAVOC],
-  
-  [[SHOREKEEPER, VERINA, BAIZHI, MORNYE, BULING, SUISUI, LILY], PHRO_9s, [ROVER_HAVOC]],
+  [[SHOREKEEPER].orSupport(), [ROCCIA, CANTARELLA], ROVER_HAVOC],
+  [[SHOREKEEPER].orSupport(), [DANJIN, SANHUA], ROVER_HAVOC],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], ROVER_HAVOC],
+  [[LUCIELLE].orSupport(), [ANNA_CONCORD], ROVER_HAVOC],
+
+  [[SHOREKEEPER].orSupport(), PHRO_9s, [ROVER_HAVOC]],
 ];
 
 /** `mdps[i]`: whether slot i is the team's one main DPS — per team, never stamped on the shared
- *  Loadout. `lead`: where this team's interchangeable support stood in the slot list it was picked
- *  from, so the list's own order says which of them the group runs (`PRIMARY_TEAM`); -1 for a team
- *  with no interchangeable support at all. `from`: which line of `TEAMS` named it, which is as far
- *  as a support group reaches (`SUPPORT_GROUP`). */
-export interface TeamEntry { loadouts: Loadout[]; mdps: boolean[]; lead: number; from: number }
+ *  Loadout. `shown`: whether some slot list names every interchangeable support on it outright,
+ *  rather than through `orSupport()` (`PRIMARY_TEAM`). `from`: which line of `TEAMS` named it first. */
+export interface TeamEntry { loadouts: Loadout[]; mdps: boolean[]; shown: boolean; from: number }
 
 /** Teams the scheduler can't play — thrown below so the roster's mistake shows on the loading screen. */
 const UNPLAYABLE_TEAMS: { names: string[]; why: string }[] = [];
@@ -373,6 +393,9 @@ const idOf = (l: Loadout): number => {
 const EXPANDED: TeamEntry[] = TEAMS.flatMap((slots, from) => {
   // a bare loadout is a main DPS; a list is a support position, however many choices it holds
   const mdps = slots.map((s) => !Array.isArray(s));
+  // a plain list shows everyone in it; an `orSupport()` list only those written in it
+  const shown = slots.map((s) => (Array.isArray(s) ? SHOWN.get(s) : null) ?? null);
+  const visible = (l: Loadout, slot: number): boolean => !INTERCHANGEABLE.has(l) || !shown[slot] || shown[slot]!.has(l);
   const [a, b, c] = slots.map((s) => (Array.isArray(s) ? [...new Set(s)] : [s]));
   // exactly one main DPS per team: the cost modes' grant goes to them alone
   if (mdps.filter(Boolean).length !== 1) {
@@ -381,7 +404,7 @@ const EXPANDED: TeamEntry[] = TEAMS.flatMap((slots, from) => {
   }
   return a!.flatMap((x, i) => b!.flatMap((y, j) => c!.map((z, k) => ({
     loadouts: [x, y, z], mdps, from,
-    lead: ([[x, i], [y, j], [z, k]] as const).find(([l]) => INTERCHANGEABLE.has(l))?.[1] ?? -1,
+    shown: visible(x, 0) && visible(y, 1) && visible(z, 2),
   }))))
     .filter((team) => new Set(team.loadouts.map((l) => l.resonator)).size === team.loadouts.length)
     // every chain level its members declare rotations for must be playable (rotation.ts `teamPlayable()`)
@@ -394,62 +417,51 @@ const EXPANDED: TeamEntry[] = TEAMS.flatMap((slots, from) => {
       return why === null;
     });
 });
-/** What a team is besides its interchangeable supports — those slots blanked, the rest kept in
- *  place, since a support two positions apart opens a different rotation. */
-const skeleton = ({ loadouts, mdps }: TeamEntry): string => loadouts
-  .map((l, i) => (INTERCHANGEABLE.has(l) ? "*" : `${idOf(l)}${mdps[i] ? "m" : ""}`))
-  .join(".");
-
-/** A later line's bench by the earlier line's it turned out to be naming, for the lines that reach
- *  one of the same teams — `${from}|${skeleton}` either side (see `SUPPORT_GROUP`). */
-const FOLDED = new Map<string, string>();
+const keyOf = (team: TeamEntry): string => `${team.loadouts.map(idOf).join(".")}|${team.mdps.map(Number).join("")}`;
 
 /** One row per distinct team. The same three loadouts, in the same three positions, with the same
  *  main-DPS slots, is the same fight however many entries produced it — the rosters overlap
  *  constantly. First occurrence keeps its place. */
 export const ALL_TEAMS: TeamEntry[] = [...EXPANDED.reduce((by, team) => {
-  const key = `${team.loadouts.map(idOf).join(".")}|${team.mdps.map(Number).join("")}`;
+  const key = keyOf(team);
   const seen = by.get(key);
-  // the earliest list that named it wins: two entries can reach the same team from lists that
-  // disagree about its support's place, and the table runs the one some list puts first
   if (!seen) {
     by.set(key, team);
     return by;
   }
-  seen.lead = Math.min(seen.lead, team.lead);
-  if (seen.from !== team.from) FOLDED.set(`${team.from}|${skeleton(team)}`, `${seen.from}|${skeleton(team)}`);
+  // shown if any line names it outright
+  seen.shown ||= team.shown;
   return by;
 }, new Map<string, TeamEntry>()).values()];
+
+// two teams alike but for one slot holding two loadouts of the same resonator (Sigrika FAST vs EBA)
+{
+  const label = (l: Loadout): string => `${l.resonator.name}${l.mode ? ` (${l.mode.name.replace(/^Resonance Mode - /, "")})` : ""} #${l.id}`;
+  const alike = new Map<string, TeamEntry[]>();
+  for (const team of ALL_TEAMS) {
+    for (let s = 0; s < team.loadouts.length; s++) {
+      const key = `${s}|${team.loadouts.map((l, j) => (j === s ? l.resonator.name : `${idOf(l)}${team.mdps[j] ? "m" : ""}`)).join(".")}`;
+      const list = alike.get(key);
+      if (list) list.push(team);
+      else alike.set(key, [team]);
+    }
+  }
+  const pairs = [...alike].filter(([key, list]) => new Set(list.map((t) => t.loadouts[Number(key.split("|")[0])])).size > 1)
+    .map(([, list]) => list.map((t) => `${t.loadouts.map(label).join(" / ")} (TEAMS[${t.from}])`).join("  vs  "));
+  if (pairs.length) {
+    console.warn(`teams.ts lists ${pairs.length} team(s) twice with one resonator on two loadouts:\n  ${pairs.join("\n  ")}`);
+  }
+}
 
 if (UNPLAYABLE_TEAMS.length) {
   throw new Error(`teams.ts lists ${UNPLAYABLE_TEAMS.length} team(s) the scheduler can't play:\n`
     + UNPLAYABLE_TEAMS.map((t) => `  ${t.names.join(" / ")} — ${t.why}`).join("\n"));
 }
 
-/** Per team, the bench it stands in: the line of `TEAMS` that named it and what the team is
- *  *besides* its interchangeable supports. Teams sharing one of these are the same line on the
- *  table. A slot list stands its own supports in front of one another and never another list's, so
- *  a team written out on a line of its own shows however much some other line's bench looks like
- *  it — unless the two lines named one of the same teams (`FOLDED`), where they are the one bench
- *  after all and only its first support stands. */
-const SUPPORT_GROUP: string[] = ALL_TEAMS.map((team) => {
-  let key = `${team.from}|${skeleton(team)}`;
-  while (FOLDED.has(key)) key = FOLDED.get(key)!;
-  return key;
-});
-
-/** The one team of each group that runs by default — the rest are never solved until the group is
- *  opened (page/model.ts's own `teamWanted()`). A team with no interchangeable support is its own
- *  group and always stands. */
-export const PRIMARY_TEAM: boolean[] = ALL_TEAMS.map(() => false);
-{
-  const best = new Map<string, { lead: number; index: number }>();
-  ALL_TEAMS.forEach((team, i) => {
-    const held = best.get(SUPPORT_GROUP[i]!);
-    if (!held || team.lead < held.lead) best.set(SUPPORT_GROUP[i]!, { lead: team.lead, index: i });
-  });
-  for (const { index } of best.values()) PRIMARY_TEAM[index] = true;
-}
+/** The teams the table runs by default: every one some line names outright (`TeamEntry.shown`).
+ *  The ones only `orSupport()` reaches are never solved until the group is opened (page/model.ts's
+ *  own `teamWanted()`). */
+export const PRIMARY_TEAM: boolean[] = ALL_TEAMS.map((team) => team.shown);
 
 /** A team's key: its slot in `ALL_TEAMS`. No dash — a row key is this plus per-member combo keys. */
 export const teamKey = (index: number): string => `t${index}`;

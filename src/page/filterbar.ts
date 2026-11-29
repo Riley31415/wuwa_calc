@@ -6,7 +6,7 @@ import { iconNamed, iconOf, weaponIconByName, echoLabelHtml } from "./icons.js";
 import { README } from "./readme.js";
 import { costBox, matrixBox } from "./options.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
-import { eligibleWeapons, sequenceLevels, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, axisOpen, costBuild, rankShown, AXES } from "../solve/solver.js";
+import { eligibleWeapons, sequenceLevels, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, axisOpen, costBuild, costRefine, rankShown, AXES } from "../solve/solver.js";
 import type { Axis, TeamCost, ScopedCompare } from "../solve/solver.js";
 import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, weaponPart, memberTag, isTagShow, comparable, pinnedRows, rowFromKey, memberLevels, visibleRows } from "./model.js";
 import type { ResonatorFilter, OptionKind } from "./model.js";
@@ -53,15 +53,15 @@ function searchCandidates(): SearchHit[] {
   };
   for (const members of Object.values(TEAMS)) {
     for (const m of members) {
-      // their builds under the cost, holding its grant or not, named as the table names them
+      // their builds under the cost, holding its grant or not, named as the table names them — each
+      // compared axis widened to its every option, the rest kept at the cost's own
+      const seqs = axisOpen(m, filters, "sequences"), weapons = axisOpen(m, filters, "weapons"), ranks = axisUsed(m, filters, "refines");
       for (const holds of [true, false]) {
         const b = costBuild(m, filters.cost, holds);
-        if (b) add("resonator", joinTag(m.name, b.sequence, weaponPart(m, m.loadout.refinements[b.weapon]![b.refine]!)));
-      }
-      // ...and every weapon and rank they can wear while their Weapons or refines are compared
-      if (axisOpen(m, filters, "weapons") || axisUsed(m, filters, "refines")) {
-        for (const level of memberLevels(m)) for (const i of eligibleWeapons(m, filters)) {
-          for (const w of m.loadout.refinements[i]!) add("resonator", joinTag(m.name, level, weaponPart(m, w)));
+        if (!b) continue;
+        for (const level of seqs ? memberLevels(m) : [b.sequence]) for (const i of weapons ? eligibleWeapons(m, filters) : [b.weapon]) {
+          const list = m.loadout.refinements[i]!;
+          for (const w of ranks ? list : [list[costRefine(m, i, filters.cost, holds)]!]) add("resonator", joinTag(m.name, level, weaponPart(m, w)));
         }
       }
       if (axisOpen(m, filters, "echoes")) for (const e of echoPicks(m, members)) add("echo", echoLabel(m.loadout, m.loadout.echoLoadouts[e]!));

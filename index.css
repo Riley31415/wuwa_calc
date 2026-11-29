@@ -117,17 +117,70 @@ body {
 .backbtn .arrow { position: relative; top: -1px; color: var(--faint); transition: color .12s, transform .12s; }
 .backbtn:hover { background: color-mix(in srgb, var(--bg) 35%, transparent); border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
 .backbtn:hover .arrow { color: var(--accent); transform: translateX(-2px); }
+/* the banner switch: the Back button's glass in the top right, level with it and sized to it (team.ts); the knob sits
+   under the lit end's icon, sun on the right for on */
+.bannertoggle {
+  position: fixed;
+  top: 14px;
+  right: 22px;
+  z-index: 50;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  backdrop-filter: blur(10px) saturate(1.3);
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .85);
+  cursor: pointer;
+  transition: border-color .12s;
+}
+/* hovered, the rim lights in the mode it is in: blue off (moon), white on (sun) */
+.bannertoggle:hover { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
+.bannertoggle[aria-checked="true"]:hover { border-color: rgba(255, 255, 255, .75); }
+.bannertoggle .knob {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-3);
+  transition: left .18s ease-out, transform .18s ease-out, background .18s;
+}
+/* on: the knob under the sun, light grey */
+.bannertoggle[aria-checked="true"] .knob {
+  left: calc(100% - 3px);
+  transform: translateX(-100%);
+  background: #8f99a8;
+}
+.bannertoggle svg {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  margin: 0 6px;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke .18s;
+}
+/* the lit end's icon: the moon blue, the sun white */
+.bannertoggle[aria-checked="false"] .moon { stroke: var(--accent); }
+.bannertoggle[aria-checked="true"] .sun { stroke: #fff; }
 
 /* ------------------------------------------------------------------- loading */
 
-/* An overlay over #app rather than a page in its own right (see index.html): the empty table —
-   filters, header, whatever rows are already cached — is drawn underneath first and stays
-   readable through the blur, so the page has visible structure the whole way through a run
-   instead of a bare centered bar on nothing. The wash over the blur keeps the status line and
-   bar legible against a table that is mostly light-on-dark text. */
+/* An overlay over #app rather than a page in its own right (see index.html): the page's shell —
+   filters, header, empty tiers or table, a team's art — is drawn underneath first and left sharp. */
 #loading {
   position: fixed;
-  inset: 0;
+  /* tucked into the bottom right corner on every page; an error takes the whole screen (below) */
+  right: 22px;
+  bottom: 18px;
   /* over everything: the pinned headers (40), the search results and popovers (41), the stacked
      aside (41) and the hover panels (200) all paint under a run in progress. Paints over them
      only: clicks and keys go through to the page, so the boxes and the search bar keep working
@@ -136,13 +189,26 @@ body {
   pointer-events: none;
   display: grid;
   place-content: center;
+  color: var(--dim);
+}
+#loading[hidden] { display: none; }
+/* the team page has nothing to show until its run lands: loading sits in the middle of the screen */
+.teampage #loading { inset: 0; }
+/* the bar, its text and the gif stacked, no box of their own */
+.loading-box {
+  display: grid;
   justify-items: center;
   gap: 16px;
-  color: var(--dim);
+}
+#loading:has(.loading-error:not([hidden])) {
+  /* the whole screen, centred, blurred */
+  inset: 0;
+  place-content: center;
   background: color-mix(in srgb, var(--bg) 55%, transparent);
   backdrop-filter: blur(3px);
 }
-#loading[hidden] { display: none; }
+/* a team already on screen shows its errors under its tables instead, as wide as them (loading.ts) */
+.loading-error.pageerror { max-width: none; margin: 12px 0 0; }
 /* the <p> tags carry the browser's own default margin, which would stack on top of the grid's
    gap above and give the bar/count an oversized, uneven-looking space above them */
 #loading p { margin: 0; }
@@ -191,7 +257,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .progress-track {
-  width: 320px;
+  width: 214px;
   height: 14px;
   border: 1px solid var(--line-2);
   background: var(--surface);
@@ -269,6 +335,24 @@ body {
   display: grid;
   justify-content: safe center;
 }
+/* the team summary stands right of the tabbed panes, as tall as Team & Gear */
+.rtables { grid-template-columns: auto auto; column-gap: 12px; }
+.rtables > :not(.tsum) { grid-column: 1; }
+.rtable.tsum { grid-column: 2; grid-row: 2; display: grid; min-width: 0; box-shadow: var(--sh-drop); overflow: hidden; }
+.tsum .tdps { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.tsum .rthead .c { text-align: center; }
+/* a figure and its label at half its size, baselines level */
+.tsum .fig { display: flex; align-items: baseline; gap: .15em; white-space: nowrap; line-height: 1; font-family: var(--mono); font-weight: 700; color: var(--ink); }
+.tsum .fig > span { font-size: .5em; }
+.tsum .over { line-height: 1; font-family: var(--mono); font-weight: 700; color: var(--dim); }
+.tsum .tdpr { display: flex; align-items: center; justify-content: center; }
+.tsum .tdps, .tsum .tdpr { container-type: size; }
+.tsum .tpie { position: relative; min-height: 0; }
+.tsum svg.donut { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); font-family: var(--mono); font-weight: 700; }
+/* painted and hovered as the pies' wedges are (`svg.pie .wedge`) */
+.tsum svg.donut .seg { fill-opacity: .55; stroke-width: 2; transition: transform .12s ease-out; will-change: transform; }
+.tsum svg.donut .seg:hover { transform: translate(var(--ox, 0px), var(--oy, 0px)); }
+.tsum svg.donut text { pointer-events: none; }
 /* the tabs read as the section label they replace, the open one in ink over an accent rule */
 .rtabs { display: flex; gap: 18px; margin-bottom: 8px; }
 .rtab {
@@ -496,17 +580,17 @@ svg.pie .pc { fill: var(--dim); font-family: var(--mono); }
 /* The wedges sit back off the page so the labels lead: a faint fill inside an edge drawn at full
    strength in the wedge's own colour — the same colour, at the same strength, as the leader running
    off it, so a slice and its label are one mark. The edge is already fully opaque, so it is width
-   that carries how hard it reads; a hovered wedge thickens it further on its way out.
+   that carries how hard it reads; a hovered wedge only slides out, its edge unchanged.
 
    `will-change` is what keeps the move to itself: without it the whole <svg> is re-rasterised for
    the animation, and every label and seam in it shimmers a subpixel as it re-snaps. */
 svg.pie .wedge {
-  fill-opacity: .4;
-  stroke-width: 1.5;
-  transition: transform .12s ease-out, stroke-width .12s ease-out;
+  fill-opacity: .55;
+  stroke-width: 2;
+  transition: transform .12s ease-out;
   will-change: transform;
 }
-svg.pie .slice:hover .wedge { stroke-width: 2.5; transform: translate(var(--ox, 0px), var(--oy, 0px)); }
+svg.pie .slice:hover .wedge { transform: translate(var(--ox, 0px), var(--oy, 0px)); }
 /* The leader does not move with it — it redraws to the curve pieSvg parked on it, which is the same
    curve with only its rim end carried out. Its far end stays where the label is. */
 svg.pie .leader { transition: d .12s ease-out; }
@@ -515,6 +599,19 @@ svg.pie .leader, svg.pie text { pointer-events: none; }
 /* glyphs positioned at full precision rather than snapped to the device pixel, so a repaint of the
    box they sit in can never land them anywhere else */
 svg.pie text { text-rendering: geometricPrecision; }
+/* Charts play in when their pane opens (detail.ts `play`): wedges swirl out of the centre (`--c`, the
+   pie's own) one after another (`--i`), each label fading in behind its own, bars grow off their axis. Individual `rotate`/`scale`
+   so the hover's `transform` is left alone. */
+svg.pie .wedge, svg.donut .seg { transform-origin: var(--c); }
+.play svg.pie .wedge, .play svg.donut .seg { animation: swirl .4s cubic-bezier(.2, .7, .2, 1) calc(var(--i, 0) * .12s) backwards; }
+.play svg.pie .leader, .play svg.pie text, .play svg.donut text { animation: fadein .25s ease-out calc(var(--i, 0) * .12s + .25s) backwards; }
+.play svg.bars rect, .play .svbar > i { animation: grow .6s cubic-bezier(.2, .7, .2, 1) backwards; }
+.svbar > i { transform-origin: bottom; }
+.svbar > i.neg { transform-origin: top; }
+@keyframes swirl { from { rotate: -90deg; scale: 0; } }
+@keyframes fadein { from { opacity: 0; } }
+@keyframes grow { from { scale: 1 0; } }
+@media (prefers-reduced-motion: reduce) { .play * { animation: none !important; } }
 svg.bars .axis { stroke: var(--line-2); }
 /* every bar of the hovered action lit, a touch taller off the axis it stands on */
 svg.bars rect { transform-box: fill-box; transform-origin: bottom; }
@@ -622,13 +719,28 @@ main {
 /* a role's own checkbox with its name at its left, the pair sitting hard right of the axis name */
 .tcopt-role { display: flex; align-items: center; gap: 5px; color: var(--dim); cursor: pointer; white-space: nowrap; }
 .tcopt-role:hover { color: var(--ink); }
+/* drawn as the site's own square controls rather than the browser's: a sunk box ruled in the line
+   colour, filled with the accent and a white tick when on */
 .tcopt input[type="checkbox"] {
   flex: none;
+  appearance: none;
   width: 15px;
   height: 15px;
-  accent-color: var(--accent);
+  margin: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  background: var(--surface-3) center / 13px no-repeat;
   cursor: pointer;
+  transition: background-color .12s, border-color .12s, box-shadow .12s;
 }
+.tcopt input[type="checkbox"]:hover { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
+.tcopt input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  box-shadow: 0 0 8px -1px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.tcopt input[type="checkbox"]:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
 /* what the name opens, ruled off from it rather than floating under it */
 .tcopt-desc {
   margin-top: 7px;
@@ -1201,9 +1313,25 @@ main {
 /* the log and its own label as one block, centred on the page while the log is narrower than the
    scrollport — and, once it is wider, left where it is, since `auto` margins have nothing to hand
    out (which is also what keeps the label level with the log's left edge either way) */
-.rotation-block { width: max-content; margin-inline: auto; }
-/* the log's two tab pairs, rows on the left and columns on the right */
-.logbar { display: flex; justify-content: space-between; gap: 24px; margin-top: 22px; }
+.rotation-block { width: max-content; margin-inline: auto; --logbar: 40px; }
+/* the log's two tab pairs, rows on the left and columns on the right; pinned to the top of <main>
+   with the column headings under it, so the tabs stay in reach down a long log */
+.logbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin-top: 12px;
+  height: var(--logbar);
+  box-sizing: border-box;
+}
+/* its copy at the top of the page once it scrolls past (detail.ts), over a strip <main> is masked
+   off under, so the rows and the column box never show behind it */
+#app:has(> .logbar.pinned) { position: relative; --logbar: 40px; }
+.logbar.pinned { position: absolute; top: 0; margin: 0; z-index: 42; }
+#app:not(.logpinned) > .logbar.pinned { display: none; }
+#app.logpinned > main { mask-image: linear-gradient(transparent var(--logbar), #000 var(--logbar)); }
+.rotation-block .head { top: var(--logbar); }
 .gridwrap {
   margin-top: 22px;
   /* no surface of its own: every row paints its own, and a box a fraction of a pixel wide painted
@@ -1263,11 +1391,24 @@ main::-webkit-scrollbar-thumb:hover { background: var(--faint); }
 .celldot::before { content: ""; position: absolute; inset: -16px; }
 /* the copy buttons under a table block (table.ts's `showCopyMenu`): a `.ctxmenu` card laid in the
    table's wrap so it scrolls with the block */
+/* hung in `.tcbody`, not the clipped `.tcwrap`: over the table (0), under the pinned heading (5) */
+.tcbody { position: relative; }
 .copymenu {
-  position: absolute; z-index: 42;
+  position: absolute; z-index: 4;
   border-radius: var(--r); overflow: hidden;
   background: var(--surface-3); box-shadow: var(--sh-2);
   display: flex; flex-direction: column;
+}
+/* the team page's (detail.ts's `showCopyMenu`): in <body>, placed as its panels are, above them */
+.copymenu.teamcopy { position: fixed; z-index: 201; }
+/* a team whose fight threw: "error" in the table's figure, and the message over its partial log */
+.runerr { color: #e5484d; }
+/* under the loadout table and exactly its width: 0 wide to the grid's column, then stretched across it */
+.runerr-banner, .loading-error.pageerror { width: 0; min-width: 100%; box-sizing: border-box; }
+.runerr-banner {
+  margin: 12px 0 0; padding: 10px 14px; border-radius: var(--r);
+  border: 1px solid #e5484d; color: #e5484d; background: color-mix(in srgb, #e5484d 8%, var(--surface));
+  white-space: pre-wrap; overflow-wrap: anywhere;
 }
 
 .r {
@@ -1768,6 +1909,8 @@ body.coldrag { user-select: none; }
      stacked the aside is narrowed to the table's own width and centred with it (`fitSide()`), so
      the boxes and the search bar still keep the line the table keeps */
   .tcbody { margin-left: auto; margin-right: auto; }
+  /* beside the table the boxes start level with its top edge, under the count heading (`--headtop`) */
+  .tclayout:not(.stack) .tcfilters { margin-top: var(--headtop, 12px); }
   .tcside {
     order: 1;
     flex: none;
@@ -1852,7 +1995,7 @@ main.stack { padding: 0 12px 420px; }
 
 /* The README's styled lines, each its own class on the line and never the bullet beside it: the beta
    notice in the table's own red (`.c.underspent`), the rotation-time warning in yellow. */
-.readme-beta { color: #e5484d; text-decoration: underline; }
+.readme-beta { color: #f5d042; text-decoration: underline; }
 .readme-warn { color: #f5d042; text-decoration: underline; }
 
 /* ------------------------------------------------------------------ banners */
@@ -1917,17 +2060,31 @@ main.stack { padding: 0 12px 420px; }
   pointer-events: none;
 }
 body.backdropped { background: transparent; }
+/* banners switched off (team.ts's switch): no backdrop, the page's own ground back under it */
+body.nobanners .backdrop { display: none; }
+body.nobanners.backdropped { background: var(--bg); }
 
 /* ------------------------------------------------------------------ tier list cards */
 
 /* The Tier List (tierlist.ts's `render`): the table spans all the room left of the aside, a tier per
    row, and each block's cards wrap inside a column a third of what is left. */
-.tierpage .tclayout::before { display: none; }
+/* beside the aside, an empty band its width on the left, so the tiers sit as far in from the left as
+   the README takes on the right; none stacked, where it would only be height */
+.tierpage .tclayout::before { flex: 0 0 370px; }
+.tierpage .tclayout.stack::before { display: none; }
+/* none of the other pages' 420px run-out: the page scrolls only once the tiers outgrow the window */
+.tierpage main { padding-bottom: 26px; }
 .tierpage .tcbody { flex: 1 1 0; margin-left: 0; }
-.tierpage .tcwrap { width: 100%; }
-.tierpage .tgrid { grid-template-columns: max-content 6px 1fr 6px 1fr 6px 1fr !important; }
+/* the tier names stand out in the band on the left: the table reaches back over it by the name column
+   and its gap, so the cards keep the band's edge */
+.tierpage { --tiercol: 64px; }
+.tierpage .tclayout:not(.stack) .tcbody { margin-left: calc(-1 * (var(--tiercol) + 6px)); }
+.tierpage .tcwrap { width: 100%; transition: filter .15s; }
+/* the tier table alone blurred under the bar while it fills in; the aside stays sharp */
+.tierpage:has(#loading:not([hidden])) .tcwrap { filter: blur(3px) brightness(.75); }
+.tierpage .tgrid { grid-template-columns: var(--tiercol) 6px 1fr 6px 1fr 6px 1fr !important; }
 .tierpage .trow.thead .c.tierhead { text-align: center; }
-.tierpage .trow .c.tier { font-size: 18px; padding: 6px 18px; }
+.tierpage .trow .c.tier { font-size: 18px; padding: 6px 0; text-align: center; }
 .tierpage .trow:not(.thead):hover .c { background: transparent; }
 .tierpage .trow:not(.thead):hover .c.tier { background: color-mix(in srgb, var(--tier) 16%, var(--surface)); }
 .tierpage .trow .c.tiercards {

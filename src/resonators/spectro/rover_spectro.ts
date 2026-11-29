@@ -62,7 +62,7 @@ function roverAction(id: string, def: object): Action {
 // --- basics, heavies, mid-air, dodge counter. Every Normal Attack banks a little Diminutive
 //     Sound (forte1); Heavy Attack Aftertune is the big one at 45.
 // Resonance and Aftertune are Basic-button presses, so they (and Resonating Echoes) bar Stage 1
-const BA1 = roverAction("Basic - Vibration Manifestation 1", { input: Input.Basic, position: Position.Grounded, animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 10, mv: 5915, energy: 50, concerto: 200, offtune: 2800, forte1: 3 }]});
+const BA1 = roverAction("Basic - Vibration Manifestation 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 10, mv: 5915, energy: 50, concerto: 200, offtune: 2800, forte1: 3 }]});
 const BA2 = roverAction("Basic - Vibration Manifestation 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 25, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 7605, energy: 100, concerto: 400, offtune: 3600, forte1: 5 }]});
 const BA3 = roverAction("Basic - Vibration Manifestation 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
@@ -72,7 +72,7 @@ const BA3 = roverAction("Basic - Vibration Manifestation 3", { input: Input.Basi
     { hitFrame: 38, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
   ], updateBuffs: () => applyCurrent(RESONANCE_READY, 1)});
 const BA4 = roverAction("Basic - Vibration Manifestation 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 49, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 20, mv: 13013, energy: 200, concerto: 600, offtune: 6160, forte1: 7 }]});
-const MA = roverAction("Mid-air - Vibration Manifestation Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 54, animPriority: { 43: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, mv: 10478, energy: 51, concerto: 100, offtune: 4960, forte1: 5 }]});
+const MA = roverAction("Mid-air - Vibration Manifestation Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 54, animPriority: { 43: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, mv: 10478, energy: 51, concerto: 100, offtune: 4960, forte1: 5 }]});
 const DC = roverAction("Dodge Counter - Vibration Manifestation", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 27, animPriority: { 17: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 17, mv: 19534, energy: 262, concerto: 360, offtune: 3600, updateDebuffs: () => applyCurrent(AFTERTUNE_READY, 1) },
   ], castConcerto: 1000});
@@ -145,7 +145,7 @@ const Liberation = roverAction("Liberation - Echoing Orchestra", {
   ], castConcerto: 2000, castEnergy: -12500,
 });
 const Intro = roverAction("Intro - Waveshock", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 56, animFrames: 72, noSwapFrames: 71, animPriority: { 72: 1 }, castPriority: 11, motionStop: [4, 51], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 56, mv: 16899, energy: 1000, offtune: 4880 }], castConcerto: 1000, castForte1: 50});
-const Outro = roverAction("Outro - Instant", { animFrames: 0, cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000});
+const Outro = roverAction("Outro - Instant", { animFrames: 0, cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
 
 /* ------------------------------------------------------------------------------------ buffs */
 
@@ -251,11 +251,11 @@ const ROVER_SPECTRO_RESONATOR = new Resonator({
 const SPR_ROTATION = new Rotation([
   SWAPIN, BA1, HA123, FSkill1, Liberation,
   HA123, HA123, FSkill1,
-  FALLACY.instant(), HERON.instant(), Outro,
+  FALLACY, HERON.insta(), Outro,
 
   Intro, FSkill1, FBA, Liberation,
   HA123, HA123, FSkill1,
-  FALLACY.instant(), HERON.instant(), Outro,
+  FALLACY, HERON.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

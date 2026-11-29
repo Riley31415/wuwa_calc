@@ -132,6 +132,7 @@ export const enum Type {
   Status = 8 << 12,
   Break = 9 << 12,
   Rupture = 10 << 12,
+  Concord = 11 << 12,
   Hack = 12 << 12,
   Utility = 13 << 12,
 }
@@ -163,7 +164,7 @@ export const TAG_NAME: Record<Tag, string> = {
   [Attribute.Physical]: "Physical",
   [Type.Basic]: "Basic", [Type.Heavy]: "Heavy", [Type.Skill]: "Skill", [Type.Liberation]: "Liberation",
   [Type.Intro]: "Intro", [Type.Outro]: "Outro", [Type.Echo]: "Echo", [Type.Status]: "Status",
-  [Type.Break]: "Tune Break", [Type.Rupture]: "Tune Rupture",
+  [Type.Break]: "Tune Break", [Type.Rupture]: "Tune Rupture", [Type.Concord]: "Tune Concord",
   [Type.Hack]: "Tune Hack", [Type.Utility]: "Utility",
   [Subtype.Coordinated]: "Coordinated", [Subtype.SpectroFrazzle]: "Spectro Frazzle",
   [Subtype.AeroErosion]: "Aero Erosion", [Subtype.FusionBurst]: "Fusion Burst",
@@ -270,80 +271,14 @@ export const FULL_CONCERTO = 100 * CONCERTO_UNIT;
  *  1 for every other. */
 export const statDisplayScale = (stat: Stat | EnemyStat): number => (stat === Stat.AddMv ? MV_UNIT : 1);
 
-/** How one press hands over to the next — what a rotation writes (`.cancel()`, `.mashSwap()`, ...) and its row's
- *  tag box reads: a kind (`KIND_OF`) through an input (`VIA_OF`). Every press has one (`Action.transition`). */
-export enum Transition {
-  /** No transition written: the next press starts once this one ends, no delay — until transitions are detected. */
-  Temporary = "",
-  /** Played out into a press it chains into, no delay: invisible. Not detected yet (`Temporary`). */
-  Chain = "chain",
 
-  // aimed at the last bullet's commit, `INPUT_PRECISION` later
-  Cancel = "cancel",
-  DashCancel = "dash cancel",
-  JumpCancel = "jump cancel",
-  SwapCancel = "swap cancel",
-
-  // aimed at frame 0, `INPUT_PRECISION` later
-  InstaCancel = "instant cancel",
-  InstaDash = "instant dash",
-  InstaJump = "instant jump",
-  InstaSwap = "instant swap",
-
-  // out the moment the next press can be cast (no sooner than `INPUT_PRECISION`)
-  MashCancel = "mash cancel",
-  MashDash = "mash dash",
-  MashJump = "mash jump",
-  MashSwap = "mash swap",
-
-  // held into a held input, out the moment it can be cast (no sooner than `INPUT_PRECISION + HOLD_BUFFER`), no delay
-  HoldCancel = "hold cancel",
-
-  // aimed at the first bullet's hit, `INPUT_PRECISION` later
-  HitCancel = "hit cancel",
-  HitDash = "hit dash",
-  HitJump = "hit jump",
-  HitSwap = "hit swap",
-
-  // at a written frame exactly, no delay
-  TimedCancel = "timed cancel",
-}
-
-/** When a press means to hand over to the next (`.instant()`, `.firstHit()`, `.timed(n)`; `LastCommit` unwritten):
- *  the engine solves the cut from it and the next press. */
-export enum Timing { LastCommit = "lastcommit", Instant = "instant", FirstHit = "firsthit", Timed = "timed" }
-
-/** When an old written transition's next press starts: what its frame aims at, and the delay after. */
-export type TransitionKind = "temporary" | "chain" | "lastcommit" | "instant" | "mash" | "hold" | "onhit" | "timed";
-export const KIND_OF: Record<Transition, TransitionKind> = {
-  [Transition.Temporary]: "temporary", [Transition.Chain]: "chain",
-  [Transition.Cancel]: "lastcommit", [Transition.DashCancel]: "lastcommit", [Transition.JumpCancel]: "lastcommit", [Transition.SwapCancel]: "lastcommit",
-  [Transition.InstaCancel]: "instant", [Transition.InstaDash]: "instant", [Transition.InstaJump]: "instant", [Transition.InstaSwap]: "instant",
-  [Transition.MashCancel]: "mash", [Transition.MashDash]: "mash", [Transition.MashJump]: "mash", [Transition.MashSwap]: "mash",
-  [Transition.HoldCancel]: "hold",
-  [Transition.HitCancel]: "onhit", [Transition.HitDash]: "onhit", [Transition.HitJump]: "onhit", [Transition.HitSwap]: "onhit",
-  [Transition.TimedCancel]: "timed",
-};
-
-/** The input a transition's next press comes out on: the next press itself, or a dash, jump or swap put in ahead of it. */
-export const enum Via { Next, Dash, Jump, Swap }
-export const VIA_OF: Record<Transition, Via> = {
-  [Transition.Temporary]: Via.Next, [Transition.Chain]: Via.Next,
-  [Transition.Cancel]: Via.Next, [Transition.DashCancel]: Via.Dash, [Transition.JumpCancel]: Via.Jump, [Transition.SwapCancel]: Via.Swap,
-  [Transition.InstaCancel]: Via.Next, [Transition.InstaDash]: Via.Dash, [Transition.InstaJump]: Via.Jump, [Transition.InstaSwap]: Via.Swap,
-  [Transition.MashCancel]: Via.Next, [Transition.MashDash]: Via.Dash, [Transition.MashJump]: Via.Jump, [Transition.MashSwap]: Via.Swap,
-  [Transition.HoldCancel]: Via.Next,
-  [Transition.HitCancel]: Via.Next, [Transition.HitDash]: Via.Dash, [Transition.HitJump]: Via.Jump, [Transition.HitSwap]: Via.Swap,
-  [Transition.TimedCancel]: Via.Next,
-};
-/** A swap form: the press swapped out of, playing on behind the swap. */
-export const isSwapTransition = (t: string): boolean => VIA_OF[t as Transition] === Via.Swap;
-/** A transition that waits for the next press (a dash or jump included) to come out — a hold, or a mash that isn't a swap. */
-export const waitsForNext = (t: string): boolean =>
-  KIND_OF[t as Transition] === "hold" || (KIND_OF[t as Transition] === "mash" && t !== Transition.MashSwap);
-/** The instant transition through the same input as `t`, as a rotation writes it. */
-export const instaOf = (t: Transition): string =>
-  [".instaCancel()", ".instaDash()", ".instaJump()", ".instaSwap()"][VIA_OF[t]]!;
+/** How a press hands over to the next (`Action.timing`): written (`.instant()`, `.firstHit()`, `.timed(n)`;
+ *  `LastCommit` unwritten), the engine solving the cut from it and the next press. The last four are set by the
+ *  constructor alone and never written: `Full` on an `Input.Auto` press (it plays to its animation's end), `Summon` on a
+ *  summon echo (it plays its animation out, cut into from the press before it), `Background` on an `Input.Background`
+ *  press, an Outro or a swap (none of the clock: the only kind a kit may queue, dimmed on the page), `Resolver` on a
+ *  resolver (never cast: it stands for the press it gives). */
+export enum Timing { LastCommit = "lastcommit", Instant = "instant", FirstHit = "firsthit", Timed = "timed", Full = "full", Summon = "summon", Background = "background", Resolver = "resolver" }
 
 /** Cast identities with no damage type of their own (a Dodge Counter deals whatever `type` says);
  *  kept out of `Type` so they can't be reached for `type`/`subtype` by mistake. */
@@ -379,20 +314,25 @@ export const enum Input {
   TuneBreak,
   Jump,
   Intro,
-  Outro,
+  SwapOut,
   SwapIn,
-  None,
+  /** Nobody's press: a summon, a coordinated hit, a field tick, the engine's own markers (`Timing.Background` where it
+   *  casts or hits). */
+  Background,
+  /** No button: the press plays itself the frame the press before it finishes its animation (Brant's flips), which
+   *  hands over at last commit and no other timing. */
+  Auto,
 }
 export const INPUT_NAME: Record<Input, string> = {
   [Input.Basic]: "Basic", [Input.BasicHold]: "Basic (Hold)", [Input.Skill]: "Skill", [Input.SkillHold]: "Skill (Hold)",
   [Input.Liberation]: "Liberation", [Input.LiberationHold]: "Liberation (Hold)", [Input.Echo]: "Echo", [Input.Dash]: "Dash", [Input.SuccessfulDodge]: "Successful Dodge",
-  [Input.TuneBreak]: "Tune Break", [Input.Jump]: "Jump", [Input.Intro]: "Intro", [Input.Outro]: "Outro", [Input.SwapIn]: "Swap In",
-  [Input.None]: "None",
+  [Input.TuneBreak]: "Tune Break", [Input.Jump]: "Jump", [Input.Intro]: "Intro", [Input.SwapOut]: "Outro", [Input.SwapIn]: "Swap In",
+  [Input.Background]: "Background", [Input.Auto]: "Auto",
 };
 /** Every input a press can be made on, in enum order (`None` aside). */
 export const INPUTS: readonly Input[] = [Input.Basic, Input.BasicHold, Input.Skill, Input.SkillHold, Input.Liberation, Input.LiberationHold,
-  Input.Echo, Input.Dash, Input.SuccessfulDodge, Input.TuneBreak, Input.Jump, Input.Intro, Input.Outro, Input.SwapIn];
-/** The held inputs: what a hold cancel holds into and a mash cancel may never go into. */
+  Input.Echo, Input.Dash, Input.SuccessfulDodge, Input.TuneBreak, Input.Jump, Input.Intro, Input.SwapOut, Input.SwapIn];
+/** The held inputs: pressed `HOLD_BUFFER` before they come out (`cutsAt()`). */
 export const isHeldInput = (input: Input): boolean =>
   input === Input.BasicHold || input === Input.SkillHold || input === Input.LiberationHold;
 
@@ -426,11 +366,13 @@ export const enum Scaling {
   Dot,
   Tune,
   Fixed,
+  /** Tune Concord: the Tune formula with the enemy's RES and DEF left out. */
+  Concord,
 }
 
 export const SCALING_NAME: Record<Scaling, string> = {
   [Scaling.Atk]: "ATK", [Scaling.Hp]: "HP", [Scaling.Def]: "DEF", [Scaling.Dot]: "DOT", [Scaling.Tune]: "TUNE",
-  [Scaling.Fixed]: "FIXED",
+  [Scaling.Fixed]: "FIXED", [Scaling.Concord]: "CONCORD",
 };
 
 /* ------------------------------------------------------------------- metadata */

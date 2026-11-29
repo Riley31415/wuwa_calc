@@ -70,7 +70,7 @@ function xlyAction(id: string, def: object): Action {
 
 // --- basics, heavy, mid-air, dodge counter (Probe) — every hit feeds Capacity
 // PLACEHOLDER FRAMES
-const BA1 = xlyAction("Basic - Probe 1", { input: Input.Basic, position: Position.Grounded, lacks: INTUITION, animFrames: 20, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = xlyAction("Basic - Probe 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: INTUITION, animFrames: 20, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 20, mv: 3311, energy: 42, concerto: 84, offtune: 1332 },
     { hitFrame: 20, mv: 3311, energy: 42, concerto: 84, offtune: 1332, forte1: 8 },
   ]});
@@ -94,7 +94,7 @@ const HA = xlyAction("Heavy - Probe", { input: Input.BasicHold, animFrames: 58, 
     { hitFrame: 58, mv: 8281, energy: 105, concerto: 209, offtune: 3332 },
     { hitFrame: 58, mv: 8281, energy: 105, concerto: 209, offtune: 3332, forte1: 18 },
   ]});
-const MA = xlyAction("Mid-air - Probe Plunge", { input: Input.Basic, position: Position.Midair, endPosition: Position.Grounded, animFrames: 60, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 60, mv: 12327, energy: 52, concerto: 100, offtune: 4960, forte1: 13 }] });
+const MA = xlyAction("Mid-air - Probe Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 60, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 60, mv: 12327, energy: 52, concerto: 100, offtune: 4960, forte1: 13 }] });
 const DC = xlyAction("Dodge Counter - Probe", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 23858, energy: 275, concerto: 250, offtune: 4000, forte1: 26 }], castConcerto: 1000 });
 
 // PLACEHOLDER FRAMES
@@ -112,7 +112,7 @@ const Liberation = xlyAction("Liberation - Cogitation Model", { input: Input.Lib
 
 // Intuition's own moveset — Pivot - Impale basics, Divergence, Unfathomed; Performance Capacity
 // (forte2) deltas are the kit text's own numbers
-const UBA1 = xlyAction("Basic - Pivot: Impale 1", { input: Input.Basic, position: Position.Grounded, holds: INTUITION, animFrames: 60, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 60, mv: 11967, energy: 131, concerto: 262, offtune: 4192, forte2: 1 }] });
+const UBA1 = xlyAction("Basic - Pivot: Impale 1", { input: Input.Basic, castPosition: Position.Grounded, holds: INTUITION, animFrames: 60, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 60, mv: 11967, energy: 131, concerto: 262, offtune: 4192, forte2: 1 }] });
 // PLACEHOLDER FRAMES
 const UBA2 = xlyAction("Basic - Pivot: Impale 2", { input: Input.Basic, inputPriority: 1, after: [UBA1], holds: INTUITION, animFrames: 60, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 60, mv: 6092, energy: 67, concerto: 134, offtune: 2134 },
@@ -155,7 +155,7 @@ const UForte = xlyAction("Forte Skill - Law of Reigns", { input: Input.Skill, in
 });
 /** Revamp, the mid-air follow-up to Decipher/Divergence — considered Liberation DMG. */
 // PLACEHOLDER FRAMES
-const FBA = xlyAction("Mid-air - Revamp", { input: Input.Basic, inputPriority: 1, after: [FSkill, USkill], position: Position.Midair, endPosition: Position.Grounded, animFrames: 95, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [
+const FBA = xlyAction("Mid-air - Revamp", { input: Input.Basic, inputPriority: 1, after: [FSkill, USkill], castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 95, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 67, mv: 2187, energy: 28, offtune: 880 },
     { hitFrame: 67, mv: 2187, energy: 28, offtune: 880 },
     { hitFrame: 67, mv: 2187, energy: 28, offtune: 880 },
@@ -176,7 +176,7 @@ const Intro = xlyAction("Intro - Principle", { input: Input.Intro, endPosition: 
   ], castConcerto: 1000});
 /** Chain Rule: no damage of its own, just the handoff — its lasers are ACTION_OUTRO_COORD. */
 const Outro = xlyAction("Outro - Chain Rule", {
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   // queued three times so the adopter picks the buff up at all three charges
   updateBuffs: () => { queueQTE(XLY_OUTRO); queueQTE(XLY_OUTRO); queueQTE(XLY_OUTRO); },
 });
@@ -316,7 +316,7 @@ const XLY_ROTATION = new Rotation([
   USkill, FBA, UForte,
   UBA123, UForte,
   USkill, FBA, UForte,
-  NM_MEPHIS.instant(), Outro,
+  NM_MEPHIS.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

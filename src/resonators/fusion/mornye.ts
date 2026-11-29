@@ -81,7 +81,7 @@ const WIDE_FIELD = new Buff({ name: "Mornye: Wide Field Observation Mode", durat
 const PARRY = new Buff({ name: "Mornye: Parry", lostOnSwap: true });
 
 // --- Baseline Mode, the ground chain she opens from
-const BA1 = mornyeAction("Basic - Ground State Calibration 1", { input: Input.Basic, position: Position.Grounded, animFrames: 25, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = mornyeAction("Basic - Ground State Calibration 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 25, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 1671, energy: 27, concerto: 84, offtune: 840 },
     { hitFrame: 13, mv: 2227, energy: 35, concerto: 112, offtune: 1120 },
     { hitFrame: 25, mv: 1671, energy: 27, concerto: 84, offtune: 840 },
@@ -91,31 +91,31 @@ const HA = mornyeAction("Heavy - Ground State Calibration", { input: Input.Basic
     { hitFrame: 40, mv: 1110, energy: 24, concerto: 75, offtune: 744 },
     { hitFrame: 70, mv: 1480, energy: 31, concerto: 100, offtune: 992 },
   ], castForte1: 2000});
-const MA = mornyeAction("Mid-air - Ground State Calibration Plunge", { input: Input.Basic, position: Position.Midair, lacks: WIDE_FIELD, endPosition: Position.Grounded, animFrames: 42, animPriority: { 42: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 9861, energy: 155, concerto: 496, offtune: 4960 }]});
+const MA = mornyeAction("Mid-air - Ground State Calibration Plunge", { input: Input.Basic, castPosition: Position.Midair, lacks: WIDE_FIELD, endPosition: Position.Grounded, animFrames: 42, animPriority: { 42: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 9861, energy: 155, concerto: 496, offtune: 4960 }]});
 const DC = mornyeAction("Dodge Counter - Ground State Calibration", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 26, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 9, mv: 16223, energy: 255, concerto: 816, offtune: 8160 }], castForte1: 2000, castConcerto: 1000});
 
 // --- Wide Field Observation Mode, the airborne state the Syntony Field lives in: "The state also ends
 //     when Mornye is no longer airborne", so every press cast in it is cast in mid-air
-const WBA1 = mornyeAction("Basic - Wide Field Observation 1", { input: Input.Basic, position: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const WBA1 = mornyeAction("Basic - Wide Field Observation 1", { input: Input.Basic, castPosition: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 26, commitFrame: 14, mv: 1392, energy: 22, concerto: 35, offtune: 700, forte2: 250 },
     { hitFrame: 34, commitFrame: 14, mv: 1392, energy: 22, concerto: 35, offtune: 700, forte2: 250 },
     { hitFrame: 42, commitFrame: 14, mv: 1392, energy: 22, concerto: 35, offtune: 700, forte2: 250 },
     { hitFrame: 49, commitFrame: 14, mv: 1392, energy: 22, concerto: 35, offtune: 700, forte2: 250 },
   ]});
-const WBA2 = mornyeAction("Basic - Wide Field Observation 2", { input: Input.Basic, inputPriority: 1, after: [WBA1], position: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const WBA2 = mornyeAction("Basic - Wide Field Observation 2", { input: Input.Basic, inputPriority: 1, after: [WBA1], castPosition: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte2: 300 },
     { hitFrame: 33, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte2: 300 },
     { hitFrame: 49, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte2: 300 },
     { hitFrame: 65, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte2: 300 },
   ]});
-const WDC = mornyeAction("Dodge Counter - Wide Field Observation", { input: Input.Basic, after: [SUCCESSFUL_DODGE], position: Position.Midair, holds: WIDE_FIELD, animFrames: 41, animPriority: { 0: 5, 38: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const WDC = mornyeAction("Dodge Counter - Wide Field Observation", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPosition: Position.Midair, holds: WIDE_FIELD, animFrames: 41, animPriority: { 0: 5, 38: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte1: 300 },
     { hitFrame: 33, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte1: 300 },
     { hitFrame: 49, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte1: 300 },
     { hitFrame: 65, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte2: 1200, forte1: 300 },
   ], castConcerto: 1000});
 // and its Dodge Counter: "Within a certain time afterward, press Normal Attack to cast ... Stage 3"
-const WBA3 = mornyeAction("Basic - Wide Field Observation 3", { input: Input.Basic, inputPriority: 1, after: [WBA2, WDC], position: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 41, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const WBA3 = mornyeAction("Basic - Wide Field Observation 3", { input: Input.Basic, inputPriority: 1, after: [WBA2, WDC], castPosition: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 41, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 31, commitFrame: 13, mv: 931, energy: 15, concerto: 23, offtune: 468, forte2: 900 },
     { hitFrame: 34, commitFrame: 13, mv: 931, energy: 15, concerto: 23, offtune: 468, forte2: 450 },
     { hitFrame: 41, commitFrame: 13, mv: 931, energy: 15, concerto: 23, offtune: 468, forte2: 450 },
@@ -123,7 +123,7 @@ const WBA3 = mornyeAction("Basic - Wide Field Observation 3", { input: Input.Bas
     { hitFrame: 67, commitFrame: 13, mv: 931, energy: 15, concerto: 23, offtune: 468 },
     { hitFrame: 100, commitFrame: 13, mv: 3309, energy: 52, concerto: 82, offtune: 1664 },
   ]});
-const Inversion = mornyeAction("Forte Heavy - Inversion", { input: Input.BasicHold, inputPriority: 1, position: Position.Midair, minForte2: 10000, holds: WIDE_FIELD,
+const Inversion = mornyeAction("Forte Heavy - Inversion", { input: Input.BasicHold, inputPriority: 1, castPosition: Position.Midair, minForte2: 10000, holds: WIDE_FIELD,
   animFrames: 76, castPriority: 6, noSwapFrames: 76, motionStop: [0, 76],
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 76, mv: 25846, energy: 325, concerto: 1196, offtune: 10400 }], castForte2: -10000,
   updateDebuffs: () => applyEnemy(OBSERVATION_MARKER, 1),
@@ -215,7 +215,7 @@ const OptimalSolution = mornyeAction("Skill - Optimal Solution", {
     reduceCooldown(Skill, 60 * 2);
   },
 });
-const DistributedArray = mornyeAction("Skill - Distributed Array", { input: Input.Skill, inputPriority: 1, position: Position.Midair, holds: WIDE_FIELD, animFrames: 60, castPriority: 4, cooldown: 60 * 16, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const DistributedArray = mornyeAction("Skill - Distributed Array", { input: Input.Skill, inputPriority: 1, castPosition: Position.Midair, holds: WIDE_FIELD, animFrames: 60, castPriority: 4, cooldown: 60 * 16, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     // wuwalab heals at 0f, ahead of the first damage
     { hitFrame: 0, element: null, type: null, subtype: null, ...SKILL_HEAL },
     { hitFrame: 46, commitFrame: 22, mv: 3977, energy: 463, offtune: 2000, forte2: 1500 },
@@ -251,7 +251,7 @@ const Intro = mornyeAction("Intro - Convergence", { input: Input.Intro, endPosit
 });
 const Outro = mornyeAction("Outro - Recursion", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => applyTeam(RECURSION)
 });
 
@@ -460,20 +460,7 @@ const MO_ROTATION = new Rotation([
 
   Intro, Liberation,
   WBA123, DistributedArray, Inversion,
-  REACTOR_HUSK.instant(), SPACETREK_EXPLORER.instant(), Outro,
-]);
-
-/** From S3 on, Distributed Array alone fills Relative Momentum, so every loop drops the Wide Field
- *  chain and goes straight from it into Inversion — the Concerto that chain carried comes back off
- *  S3. The opener alone ends 1.4 Concerto short of its Outro — it has no Intro paying it 30. */
-const MO_ROTATION_S3 = new Rotation([
-  START_LAST, BA1.firstHit(), Skill, SWAP,
-
-  SWAPIN, BA123, GeopotentialShift,
-
-  Intro, Liberation,
-  DistributedArray, Inversion,
-  REACTOR_HUSK.instant(), SPACETREK_EXPLORER.instant(), Outro,
+  REACTOR_HUSK.insta(), SPACETREK_EXPLORER, Outro,
 ]);
 
 /** ER is the build: her Liberation converts everything past 100% into crit, so the sig's 77% and
@@ -497,8 +484,6 @@ export const MORNYE = new Loadout({
   }),
   // the two ER 3-costs are the build, not a pick: Critical Protocol pays out of ER, and so does
   // the Liberation she needs back every loop — the same fixed spread every ER support here runs
-  // S3 loop disabled for now: dropping Wide Field out of the looping window costs her 8.4 ER and
-  // ~2 more on each teammate for less damage than S2. Re-point at MO_ROTATION_S3 once it settles.
   rotation: MO_ROTATION,
   sequences: MO_SEQUENCES,
 });

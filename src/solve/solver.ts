@@ -6,7 +6,7 @@
 import { Loadout, EchoLoadout, Weapon, baseSequence } from "../engine/gear.js";
 import { Rarity } from "../engine/stats.js";
 import type { Matrix } from "../engine/gear.js";
-import { runTeam, scoreOf, erRollsFor, shortOf, deriveRun } from "./teamrun.js";
+import { runTeam, scoreOf, erRollsFor, shortOf, deriveRun, errorScore } from "./teamrun.js";
 import type { TeamRun, RowScore, VariantRun } from "./teamrun.js";
 import type { State } from "../engine/state.js";
 import { teamAt } from "../resonators/teams.js";
@@ -237,14 +237,13 @@ export const costRefine = (m: Member, weapon: number, cost: TeamCost, holds: boo
   Math.min(costGrant(cost, holds).refine, m.loadout.refinements[weapon]!.length - 1);
 
 /** Ranks a row at `p` runs its weapon at: every listed rank while refines are compared there, else
- *  the build's own and any shown beside it. An open Sequences box runs its whole ladder at R1
- *  whatever the cost hands out, so the levels read against each other. `listed` false is a weapon
- *  only a shown rank brought in (`shownWeapons`): those ranks alone. */
+ *  the build's own (the cost's rank, an open Sequences box's whole ladder included) and any shown
+ *  beside it. `listed` false is a weapon only a shown rank brought in (`shownWeapons`): those ranks alone. */
 export function refineLevels(m: Member, filters: Filters, p: Pick, listed = true): number[] {
   const ranks = m.loadout.refinements[p.weapon]!;
   if (compares(m, filters, "refines", gateOf(m.loadout, p))) return ranks.map((_, i) => i);
   const shown = shownRanks(m, filters).filter(([w, , s]) => w === p.weapon && s === p.sequence).map(([, r]) => r);
-  const own = listed ? [axisOpen(m, filters, "sequences") ? 0 : Math.min(p.refine, ranks.length - 1)] : [];
+  const own = listed ? [Math.min(p.refine, ranks.length - 1)] : [];
   return [...new Set([...own, ...shown])].sort((a, b) => a - b);
 }
 
@@ -356,6 +355,12 @@ class VariantScore implements TeamRun {
   get fightBySlot(): Map<string, number> { return this.variant.fightBySlot; }
 }
 
+/** What the solver ranks by: DPR, the average of the first 4 complete rotations (0 for a run that threw). */
+const dpr = (run: TeamRun): number => {
+  const first = run.sectionTotals.slice(0, 4);
+  return first.reduce((a, b) => a + b, 0) / Math.max(1, first.length);
+};
+
 /** `scoreMainstats()` answers, keyed the same plus which members were scored. */
 let scoreCache = new Map<string, Map<number, TeamRun[]>>();
 
@@ -434,7 +439,7 @@ function scoreMainstatsRun(teamKey: string, members: Member[], picks: Pick[], wh
     });
     const total = (k: number): number => {
       if (!scores[k]) scores[k] = trialRun(teamKey, members, picks.map((p, j) => (j === i ? { ...p, mainstat: k } : p)));
-      return scores[k]!.total;
+      return dpr(scores[k]!);
     };
     const skip = prune ? pruneMainstats(members[i]!.loadout, picks[i]!.echo, scores, total) : new Set<number>();
     for (const k of unsafe) if (!skip.has(k)) total(k);
@@ -491,7 +496,7 @@ function pruneMainstats(l: Loadout, echo: number, scores: TeamRun[], total: (k: 
  *  whoever their Outro hands off to, and ranking on their own damage is what used to pass it over. */
 function rankedMainstats(scores: TeamRun[]): { mainstat: number; total: number }[] {
   const ranked: { mainstat: number; total: number }[] = [];
-  scores.forEach((run, k) => ranked.push({ mainstat: k, total: run.total }));
+  scores.forEach((run, k) => ranked.push({ mainstat: k, total: dpr(run) }));
   return ranked.sort((a, b) => b.total - a.total);
 }
 
@@ -579,7 +584,7 @@ export function optimizeTeam(teamKey: string, members: Member[], filters: Filter
         if (next.every((p, i) => p.mainstat === picks[i]!.mainstat)) break;
         picks = next;
       }
-      const total = trialRun(teamKey, members, picks).total;
+      const total = dpr(trialRun(teamKey, members, picks));
       const fills = fillsAll(picks);
       if (!best || (fills && !best.fills) || (fills === best.fills && total > best.total)) best = { picks, total, fills };
     }
@@ -609,8 +614,14 @@ export function optimizeTeam(teamKey: string, members: Member[], filters: Filter
         + `no weapon, echo and main stat on their list shows that much on the character screen`);
     }
     const asked = l.minEr ? ` (their kit asks for ${l.minEr}% at least)` : "";
-    throw new Error(`${members[i]!.name} on ${teamKey} (${built}) cannot fill their Energy bar${asked}: ${rolls} ER rolls wanted, `
-      + `${l.substat.tiers[l.substat.tiers.length - 1]!.rolls} is all a spread carries, and no ER 3-cost main stat is on their list`);
+    const why = `${members[i]!.name} on ${teamKey} (${built}) cannot fill their Energy bar${asked}: ${rolls} ER rolls wanted, `
+      + `${l.substat.tiers[l.substat.tiers.length - 1]!.rolls} is all a spread carries, and no ER 3-cost main stat is on their list`;
+    // a team only `orSupport()` adds (not shown by default) has the named support to stand in, so it is dropped, not fatal
+    if (teamAt(teamKey)?.shown === false) {
+      // silenced for now: console.warn(`${why}; the team is only orSupport()-added, so it is dropped`);
+      return null;
+    }
+    throw new Error(why);
   }
   return picks;
 }
@@ -692,7 +703,7 @@ function rowPicks(
     // every closed member is re-rolled per trial: the hidden rows are compare baselines
     const reroll = (trial: Pick[], i: number): { picks: Pick[]; total: number } => {
       const rolled = bestMainstats(teamKey, members, trial, members.map((_, k) => k).filter((k) => !mainstatsOpen(trial).includes(k)));
-      return { picks: rolled, total: trialRun(teamKey, members, rolled).total };
+      return { picks: rolled, total: dpr(trialRun(teamKey, members, rolled)) };
     };
     for (const i of closedEchoes) {
       const echoes = echoPicks(members[i]!, members);
@@ -802,19 +813,30 @@ export function solveTeam(
   onProgress?: (share: number) => void,
 ): Solved {
   useTeam(teamKey);
-  const picks = known ?? optimizeTeam(teamKey, members, filters);
-  if (!picks) return { picks: [], rows: [], scores: [], hidden: [], hiddenScores: [] };
-  const { rows, hidden } = rowPicks(teamKey, members, picks, filters, (s) => onProgress?.(s / 2));
-  const score = (row: Pick[]): RowScore => {
-    const combo = members.map((m, i) => comboOf(m.loadout, row[i]!));
-    return scoreOf(trialCache.get(trialKey(teamKey, combo)) ?? runTeam(teamKey, members, combo));
-  };
-  const scores = rows.map((row, i) => {
-    onProgress?.(0.5 + i / 2 / rows.length);
-    return score(row);
-  });
-  const hiddenScores = hidden.map(score);
-  return { picks, rows, scores, hidden, hiddenScores };
+  try {
+    const picks = known ?? optimizeTeam(teamKey, members, filters);
+    if (!picks) return { picks: [], rows: [], scores: [], hidden: [], hiddenScores: [] };
+    const { rows, hidden } = rowPicks(teamKey, members, picks, filters, (s) => onProgress?.(s / 2));
+    const score = (row: Pick[]): RowScore => {
+      const combo = members.map((m, i) => comboOf(m.loadout, row[i]!));
+      return scoreOf(trialCache.get(trialKey(teamKey, combo)) ?? runTeam(teamKey, members, combo));
+    };
+    const scores = rows.map((row, i) => {
+      onProgress?.(0.5 + i / 2 / rows.length);
+      return score(row);
+    });
+    const hiddenScores = hidden.map(score);
+    return { picks, rows, scores, hidden, hiddenScores };
+  } catch (e) {
+    // a team that throws keeps one row, on the cost's own build, so it can be opened to its log so far
+    console.warn(`${teamKey}: the solve threw; kept as one errored row\n${(e as Error).stack ?? e}`);
+    const holder = grantToOne(filters.cost) ? grantHolders(members, filters)[0] ?? null : null;
+    const picks = members.map((m, i) => {
+      const own = costBuild(m, filters.cost, !grantToOne(filters.cost) || holder === i)!;
+      return fitPick(m.loadout, { ...own, echo: echoPicks(m, members)[0] ?? 0, mainstat: 0, matrix: matrixOn(m, filters), highSubs: false });
+    });
+    return { picks, rows: [picks], scores: [errorScore(e instanceof Error ? e.message : String(e))], hidden: [], hiddenScores: [] };
+  }
 }
 
 /* ------------------------------------------------------------------ worker protocol */

@@ -28,7 +28,7 @@ numbers come from and how to import them — read before adding, changing or re-
   Normal Attack in the air", a held Liberation), a press "the next Normal Attack triggers" `Basic` whatever
   it is cast as. a follow-up nobody presses (a coordinated hit, a queued Oblivion) has none. the
   Resonator lists every pressed action in `actions` (an echo's are its mainslot's)
-- a cast's *condition* is its condition fields, ANDed (`after`, `notAfter`, `position`, `holds`, `lacks`,
+- a cast's *condition* is its condition fields, ANDed (`after`, `notAfter`, `castPosition`, `holds`, `lacks`,
   `minConcerto`/`maxConcerto`, `minForteN`/`maxForteN` inclusive, `minOfftune` (the target's bar: a Tune Break's
   full one); there is no `valid` function), always plain arrays — declare what they name above, and
   where presses follow each other in a loop set the later one's `after` once both exist (`X.setAfter([...])`).
@@ -59,6 +59,8 @@ numbers come from and how to import them — read before adding, changing or re-
   length, a parry, a hit landing) is listed for the user, not guessed — or, told so, commented out (a press the game does on its own, like a successful dodge, gets an input of its own: `Input.SuccessfulDodge`). energy is never read there. a row cast
   where it is false reads red and warns once per team, and a hold or mash cancel holds until the next
   press is valid
+- implement every Sequence, S1-S6, whatever the kit's `tier` (`Limited`, `FreeS0`, `FreeS2`, `FreeS6`): a free or
+  costed-from-S0 kit still lists all six in `sequences`, an effect with nothing to read a named do-nothing `Sequence`
 - an inherent that applies only to specific actions = a buff added and removed on just those actions
 - flat, unconditional equipment stats go in `stats: [[Stat.X, n, tag?], ...]` (a Buff's `stats` pay while held; `perStack`, `when`, `duration`, `lostOnSwap: true`); a trigger that grants a buff is `grants: [{ on: onCast(...) | onType(...) | onInflict(...) | onApplied(...), buff, stacks?, to?: BuffTarget.Team | BuffTarget.Enemy | BuffTarget.Next }]`; anything the form doesn't fit stays a closure (`applyStats`, `updateBuffs`, ...)
 - a loadout's `weapons` list its best signature first and its best standard weapon second — with the weapons box closed the solver runs only that one
@@ -98,6 +100,24 @@ Wolflame). a value that needs decimals means the gauge needs a finer scale, neve
   two hits) and leaves out folded-in hits (Shorekeeper's Illation butterflies). a mismatch keeps the
   kit's values. an all-zero resource there is missing, not zero; a Liberation's negative cast energy
   and an Outro's -100 concerto are the engine's own spends
+
+# iriscalcs
+`iriscalcs.moe/characters/<id>` is a client app; its frame data is a TanStack server function the page calls
+as a GET, `https://iriscalcs.moe/_serverFn/<fn id>?payload=<json>` with header `x-tsr-serverFn: true`. the
+payload is seroval JSON of `{ data: { roleId } }` —
+`{"t":{"t":10,"i":0,"p":{"k":["data"],"v":[{"t":10,"i":1,"p":{"k":["roleId"],"v":[{"t":0,"s":1301}]},"o":0}]},"o":0},"f":63,"m":[]}`
+— and the answer is seroval too (`t:0` number/`t:1` string/`t:9` array/`t:10` object, `p.k`/`p.v` its keys
+and values). the fn id (`c2cf44c5...`, Nov 29 2026) is the `character-frame-data` query's in the
+`character-queries-*.js` chunk, and changes with a deploy. `skills[*]` is one ability:
+- `animFrames` = the frame of its priority-0 mark, else `totalFrame`; `castPriority` = `priority`;
+  `marks[*]` (`kind: "priority"`) are the rest of `animPriority` (`{ 0: priority, frame: p }`)
+- one bullet per `hits[*]` at its `frame` (the real one, not `gameFrame`), `commitFrame` = `keptFrom`
+  where they differ; each hit's `damage.motionValue`/`offTune` must agree with the kit's row (a mismatch
+  keeps the kit's)
+- `windows[*]` `time-stop`/`motion-stop` are `timestop`/`motionStop` `[start, end]`, `no-swap` is `noSwapFrames`
+- `totals.forte[*]` per `attribute` (one per `forteGauges` entry, in `maxForteN` order) is the press's
+  gain/spend; `totals.onCast` its cast energy/concerto (×100 here); `cooldown` is seconds
+- `reach` says what a press follows (`after`), `swap: true` marks a swap-in press of its own
 
 # nanoka data
 the CDN json below 404s now (ww.nanoka.cc is a client app). encore.moe carries the same game data:
@@ -166,8 +186,9 @@ table the user pastes (the same columns). with neither, list the nanoka row's bu
   differs lists `tuneBreak(animFrames, noSwapFrames, [ts0, ts1], [ms0, ms1], [[frame, mv, commit?], ...])` in its
   `actions` (every break is `Input.TuneBreak`, valid only on a full bar), one a form with `breakWhen(tb, () => ...)`
   where it depends on form (Aemeath's Mech, Cartethyia's Fleurdelys)
-- a press nobody makes (a field's hit, a status tick, a queued follow-up) declares no input: `Input.None`,
-  and stays out of `actions`
+- a press nobody makes (a field's hit, a status tick, a summon) declares no input: `Input.Background`, and stays out
+  of `actions`; one that brings its owner onto the field or plays on it by itself (Brant's flips, Lupa's Set the Arena
+  Ablaze, Hecate's own attacks) is `input: Input.Auto`
 - cooldowns: `cooldown: 60 * s` off the ability's `cooldown` (frames) or nanoka's "... Cooldown" row;
   two presses on one button share a `new Cooldown({ frames })`
 - an effect's "once every Ns" that enhances a cast with its own nanoka entries (Suisui's Sky Over

@@ -1,20 +1,21 @@
 /** Mainslot echoes and sonatas from Lahairoi (versions 2.8-3.4), plus the 3.5-3.6 pieces that
  *  have no region file of their own yet (Hyvatia, Reactor Husk, Spacetrek Explorer, Hiyuki's own
  *  Voidborne Construct/Glommoth/Wishes of Quiet Snowfall, the sonatas in the middle, and the
- *  Cyberpunk collab echo at the bottom) — split them out when that region gets a name. Buling and
+ *  Cyberpunk collab echo, then 4.0's Polemos and Vow for Tomorrow at the bottom) — split them out when
+ *  that region gets a name. Buling and
  *  Lucilla, also Lahairoi-era, own no mainslot echo/sonata of their own — Lucilla reuses
  *  Bell-Borne Geochelone/Moonlit Clouds from jinzhou.ts and Dream of the Lost from septimont.ts. */
 import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/stats.js";
 import { Buff, Sonata, Sonata2pc, Sonata1pc, Mainslot, handoff } from "../engine/gear.js";
 import {
   isType, addStat, applyCurrent, casting, getStat, queueOutro, revokeCurrent, frozenStacks, isHeld, currentMember, wears,
-  extendCurrent, stacksOf,
+  extendCurrent, stacksOf, applyTeam,
   onType, onCast, onApplied, onInflict, both,
   grounded,
 } from "../engine/context.js";
 import { Action, Cooldown } from "../engine/rotation.js";
-import { FUSION_BURST, HEALS, GLACIO_CHAFE, gainShield } from "../resonators/status.js";
-import { TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
+import { FUSION_BURST, HEALS, HP_LOSS, GLACIO_CHAFE, gainShield } from "../resonators/status.js";
+import { TUNE_CONCORD_SHIFTING, TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
 import { SummonEcho, TransformEcho } from "./echo.js";
 
 /* ------------------------------------------------------------------------------ Sigrika, 3.2 */
@@ -125,7 +126,7 @@ export const GLOMMOTH_MAINSLOT = new Mainslot({
   cost: 3,
 });
 export const GLOMMOTH = new SummonEcho("Echo - Glommoth", {
-  mainslot: GLOMMOTH_MAINSLOT, position: Position.Grounded, endPosition: Position.Grounded, cooldown: 60 * 20,
+  mainslot: GLOMMOTH_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 54, commitFrame: 0, mv: 27360, energy: 380 }],
   updateBuffs: () => queueOutro(GLOMMOTH_HANDOFF),
 });
@@ -429,4 +430,90 @@ export const SIGILLUM = new SummonEcho("Echo - Sigillum", {
   mainslot: SIGILLUM_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [{ hitFrame: 25, commitFrame: 0, mv: 6840, energy: 23 }, { hitFrame: 55, commitFrame: 0, mv: 20520, energy: 213 }],
+});
+
+/* ------------------------------------------------------------------------- Anna and Lucielle, 4.0 */
+
+/** Polemos (6000244), Anna's mainslot echo: 41.04% then six 10.94% Fusion hits from the air and a
+ *  177.84% dive — the damage rows, where the text's own 9.12% disagrees. An Outro within 15s hands the
+ *  incoming resonator +10% ATK for 15s. No frame data: every hit at 60f, as docs/betakit.md predicts. */
+export const POLEMOS_MAINSLOT = new Mainslot({
+  id: 6000244,
+  name: "Polemos",
+  cost: 4,
+});
+export const POLEMOS = new SummonEcho("Echo - Polemos", {
+  mainslot: POLEMOS_MAINSLOT, cooldown: 60 * 20,
+  element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [
+    { hitFrame: 60, commitFrame: 0, mv: 4104, energy: 57 },
+    ...Array.from({ length: 6 }, () => ({ hitFrame: 60, commitFrame: 0, mv: 1094, energy: 15 })),
+    { hitFrame: 60, commitFrame: 0, mv: 17784, energy: 247 },
+  ],
+  updateBuffs: () => queueOutro(POLEMOS_HANDOFF),
+});
+export const POLEMOS_HANDOFF = handoff("Polemos: Outro", () => addStat(Stat.BonusAtk, 10));
+
+/** Thorns of Ambition, Polemos's sonata. 2pc: +10% Fusion DMG Bonus. 5pc (read off the CN text, which
+ *  the English garbles): healing herself is Truce for 10s and inflicting Tune Concord - Shifting is
+ *  Greed for 10s; an Outro cast holding both spends them for +40% ATK to the incoming resonator, 15s
+ *  or until switched out. */
+export const THORNS_OF_AMBITION_2PC = new Sonata2pc({ id: 39, name: "Thorns of Ambition 2pc", echoes: () => [POLEMOS_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Fusion]] });
+const THORNS_TRUCE = new Buff({ name: "Thorns of Ambition: Truce", duration: 60 * 10 });
+const THORNS_GREED = new Buff({ name: "Thorns of Ambition: Greed", duration: 60 * 10 });
+export const THORNS_OF_AMBITION_5PC = new Sonata({
+  id: 39,
+  name: "Thorns of Ambition 5pc",
+  sonata2pc: THORNS_OF_AMBITION_2PC,
+  grants: [{ on: onApplied(HEALS), buff: THORNS_TRUCE }, { on: onInflict(TUNE_CONCORD_SHIFTING), buff: THORNS_GREED }],
+  updateBuffs: () => {
+    if (!casting(Cast.Outro) || !isHeld(THORNS_TRUCE) || !isHeld(THORNS_GREED)) return;
+    revokeCurrent(THORNS_TRUCE);
+    revokeCurrent(THORNS_GREED);
+    queueOutro(THORNS_OF_AMBITION_HANDOFF);
+  },
+});
+export const THORNS_OF_AMBITION_HANDOFF = new Buff({
+  name: "Thorns of Ambition 5pc (outro)", lostOnSwap: true,
+  duration: 60 * 15,
+  stats: [[Stat.BonusAtk, 40]],
+});
+
+/** 6000245, Lucielle's mainslot echo — unnamed in every source ("Stay tuned"), so it goes by its
+ *  sonata: 9.40% of Max HP, then six 1.28% thunderbolts, all Spectro; +10% Energy Regen in the main
+ *  slot. Every hit at 60f, predicted. */
+export const VOW_FOR_TOMORROW_ECHO_MAINSLOT = new Mainslot({
+  id: 6000245,
+  name: "Vow for Tomorrow Echo",
+  cost: 4,
+  stats: [[Stat.ER, 10]],
+});
+export const VOW_FOR_TOMORROW_ECHO = new SummonEcho("Echo - Vow for Tomorrow Echo", {
+  mainslot: VOW_FOR_TOMORROW_ECHO_MAINSLOT, cooldown: 60 * 20,
+  element: Attribute.Spectro, scaling: Scaling.Hp, type: Type.Echo, bullets: [
+    { hitFrame: 60, commitFrame: 0, mv: 940, energy: 209 },
+    ...Array.from({ length: 6 }, () => ({ hitFrame: 60, commitFrame: 0, mv: 128, energy: 28 })),
+  ],
+});
+
+/** Vow for Tomorrow. 2pc: +10% Healing Bonus. 5pc: healing a teammate is Dusk for 3s and losing HP
+ *  Dawn for 3s; holding both trades them for +0.01% All-Attribute DMG Bonus a 0.1% of the wearer's
+ *  Energy Regen, up to 25%, to the whole team for 30s — taken at the cap (the wearer's own stats). */
+export const VOW_FOR_TOMORROW_2PC = new Sonata2pc({ id: 40, name: "Vow for Tomorrow 2pc", echoes: () => [VOW_FOR_TOMORROW_ECHO_MAINSLOT], stats: [[Stat.HealingBonus, 10]] });
+const VOW_DUSK = new Buff({ name: "Vow for Tomorrow: Dusk", duration: 60 * 3 });
+const VOW_DAWN = new Buff({ name: "Vow for Tomorrow: Dawn", duration: 60 * 3 });
+export const VOW_FOR_TOMORROW_TEAM = new Buff({ name: "Vow for Tomorrow 5pc", duration: 60 * 30, stats: [[Stat.DmgBonus, 25]] });
+/** Both halves held: spent for the team's bonus. Read once the press's grants have landed. */
+function vowDawnAndDusk(): void {
+  if (!isHeld(VOW_DUSK) || !isHeld(VOW_DAWN)) return;
+  revokeCurrent(VOW_DUSK);
+  revokeCurrent(VOW_DAWN);
+  applyTeam(VOW_FOR_TOMORROW_TEAM, 1);
+}
+export const VOW_FOR_TOMORROW_5PC = new Sonata({
+  id: 40,
+  name: "Vow for Tomorrow 5pc",
+  sonata2pc: VOW_FOR_TOMORROW_2PC,
+  grants: [{ on: onApplied(HEALS), buff: VOW_DUSK }, { on: onApplied(HP_LOSS), buff: VOW_DAWN }],
+  afterHit: vowDawnAndDusk,
+  afterAction: vowDawnAndDusk,
 });

@@ -73,6 +73,22 @@ export function gainShield(): void {
  *  many this cast granted. Never a stat. */
 export const HEALS = new Buff({ name: "Healed", maxStacks: 9999 });
 
+/** Losing HP to one's own skill or effect, on whoever lost it — what an "each time they lose HP"
+ *  piece reads (`applied()`). Never a stat, and never taken off. */
+export const HP_LOSS = new Buff({ name: "Lost HP", maxStacks: 9999 });
+
+/** The moment an HP loss lands in, outside any press. */
+const HP_LOSS_MOMENT = new Action("Lose HP");
+
+/** One HP loss on the current slot, landing on its own (a drain's tick): the marker, and every "on
+ *  HP loss" grant the loser's gear declares answering it. */
+export function loseHp(): void {
+  withMoment(HP_LOSS_MOMENT, () => {
+    applyCurrent(HP_LOSS, 1);
+    fireHeldGrants();
+  });
+}
+
 /** The moment a heal tick lands in, outside any press: no cast, no type, nothing but the heal. */
 const HEAL_MOMENT = new Action("Heal");
 

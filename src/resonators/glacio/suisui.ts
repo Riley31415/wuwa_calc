@@ -116,7 +116,7 @@ const DRIZZLE_STANCE = new Buff({ name: "Suisui: Drizzle Stance", duration: 60 *
 //     Awakening Spring. Resonance Skill - Zephyr Stance's own 40 is the kit page's, not the
 //     per-hit table's — wuwalab carries no gauge on those six hits either.
 // Drizzle Stance replaces her Basic, Mid-air, Dodge Counter and Skill presses
-const BA1 = suisuiAction("Basic - Zephyr Stance 1", { input: Input.Basic, position: Position.Grounded, lacks: DRIZZLE_STANCE, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 8, commitFrame: 2, mv: 6315, energy: 100, concerto: 318, offtune: 3176, forte1: 24 }]});
+const BA1 = suisuiAction("Basic - Zephyr Stance 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: DRIZZLE_STANCE, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 8, commitFrame: 2, mv: 6315, energy: 100, concerto: 318, offtune: 3176, forte1: 24 }]});
 const BA2 = suisuiAction("Basic - Zephyr Stance 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 46, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, commitFrame: 9, mv: 6100, energy: 96, concerto: 307, offtune: 3068, forte1: 23 },
     { hitFrame: 30, commitFrame: 27, mv: 6100, energy: 96, concerto: 307, offtune: 3068, forte1: 23 },
@@ -126,7 +126,7 @@ const BA3 = suisuiAction("Basic - Zephyr Stance 3", { input: Input.Basic, inputP
     { hitFrame: 29, commitFrame: 23, mv: 4180, energy: 66, concerto: 211, offtune: 2103, forte1: 16 },
     { hitFrame: 41, commitFrame: 35, mv: 5574, energy: 88, concerto: 281, offtune: 2804, forte1: 21 },
   ]});
-const MA = suisuiAction("Mid-air - Zephyr Stance Plunge", { animFrames: 45, animPriority: { 0: 5, 45: 2 }, input: Input.Basic, position: Position.Midair, lacks: DRIZZLE_STANCE, endPosition: Position.Grounded, castPriority: 5, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 37, mv: 7072, energy: 186, concerto: 761, offtune: 5928 }] });
+const MA = suisuiAction("Mid-air - Zephyr Stance Plunge", { animFrames: 45, animPriority: { 0: 5, 45: 2 }, input: Input.Basic, castPosition: Position.Midair, lacks: DRIZZLE_STANCE, endPosition: Position.Grounded, castPriority: 5, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 37, mv: 7072, energy: 186, concerto: 761, offtune: 5928 }] });
 const DC = suisuiAction("Dodge Counter - Zephyr Stance 3", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 35, animPriority: { 34: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 13, mv: 5120, energy: 81, concerto: 258, offtune: 2576, forte1: 9 },
     { hitFrame: 17, mv: 5120, energy: 81, concerto: 258, offtune: 2576, forte1: 9 },
@@ -177,7 +177,7 @@ const ESkillSky = suisuiAction("Skill - Awakening Spring (Sky Over Water)", { in
 
 // --- Drizzle Stance: the same buttons, banking Floral Epistle (forte2) for the Outro. Illuminating
 //     Dew and Swallow's Cut are the two ways out of the Heavy, so a chain only ever takes one.
-const FBA1 = suisuiAction("Basic - Drizzle Stance 1", { input: Input.Basic, inputPriority: 1, position: Position.Grounded, holds: DRIZZLE_STANCE, animFrames: 31, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const FBA1 = suisuiAction("Basic - Drizzle Stance 1", { input: Input.Basic, inputPriority: 1, castPosition: Position.Grounded, holds: DRIZZLE_STANCE, animFrames: 31, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 20, commitFrame: 17, mv: 1957, energy: 31, concerto: 99, offtune: 984, forte2: 21 },
     { hitFrame: 24, commitFrame: 17, mv: 1957, energy: 31, concerto: 99, offtune: 984, forte2: 21 },
     { hitFrame: 31, commitFrame: 28, mv: 1957, energy: 31, concerto: 99, offtune: 984, forte2: 21 },
@@ -228,7 +228,7 @@ const FHA = suisuiAction("Heavy - Drizzle Stance", { animFrames: 97, castPriorit
 const FHA2 = suisuiAction("Basic - Illuminating Dew", { input: Input.BasicHold, inputPriority: 1, after: [FHA], holds: DRIZZLE_STANCE, endPosition: Position.Grounded, animFrames: 64, animPriority: { 64: 2 }, castPriority: 5, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 30, mv: 10498, energy: 275, concerto: 880, offtune: 8800 }]});
 // a Plunging Attack, out of the Heavy or from mid-air, so no `after()` or stand can say which
 const FMA = suisuiAction("Basic - Swallow's Cut", { 
-  input: Input.Basic, inputPriority: 1, position: Position.Midair, holds: DRIZZLE_STANCE,
+  input: Input.Basic, inputPriority: 1, castPosition: Position.Midair, holds: DRIZZLE_STANCE,
   endPosition: Position.Grounded, animFrames: 60, animPriority: { 58: 2 }, castPriority: 5,
   node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 33, mv: 10765, energy: 282, concerto: 903, offtune: 9024 }]});
 const FSkill = suisuiAction("Skill - Vernal Screen: Drizzle Stance", {
@@ -288,7 +288,7 @@ const SPRINGS_BIRTH = coordinatedBuff("Suisui: Spring's Birth", 20, () => SUISUI
  *  nothing here tests what it held: 600 consumed — the top tier — is simply taken as read. */
 const Outro = suisuiAction("Outro - Rippling Waters", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000, resetForte2: true,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000, resetForte2: true,
   updateBuffs: () => {
     revokeCurrent(DRIZZLE_STANCE);
     applyTeam(RIPPLING_WATERS, 1);
@@ -611,12 +611,12 @@ const SS_ROTATION = new Rotation([
   FSkill,
   FBA12,
   FHA.firstHit(),
-  Liberation, FORBIDDEN_BASTION.instant(), Outro,
+  Liberation, FORBIDDEN_BASTION, Outro,
   //FHA.hitCancel(), FSkill, FBA12.lastCommit(), FHA.hitCancel(), // needs r3 weapon, 4.33s loop
 
   IntroSky,
   FHA.firstHit(), FSkill, FBA12, FHA.firstHit(), FMA, // needs r1 weapons, 5.03 loop
-  Liberation, FORBIDDEN_BASTION.instant(), Outro,
+  Liberation, FORBIDDEN_BASTION, Outro,
 ]);
 
 /** From S3 the Drizzle skill chains straight into a Stage 4 that spends Kingfisher — +20 Concerto
@@ -626,7 +626,7 @@ const SS_ROTATION_S3 = new Rotation([
   IntroSky,
   //FSkill, FBA4.cancel(),
   FSkill, FBA4, FBA123, // filler for s0 er match: Drizzle Stance replaces the Zephyr basics
-  FORBIDDEN_BASTION.instant(), Liberation, Outro,
+  FORBIDDEN_BASTION, Liberation, Outro,
 ]);
 
 export const SUISUI = new Loadout({

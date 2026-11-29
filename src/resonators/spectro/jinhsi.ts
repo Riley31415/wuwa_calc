@@ -72,7 +72,6 @@ import {
 import { ActionGroup, Action, Cooldown, Rotation, START_LAST, SWAPIN, SUCCESSFUL_DODGE, SWAP, JUMP, DASH } from "../../engine/rotation.js";
 import { AGES_OF_HARVEST } from "../../weapons/broadblade.js";
 import { NEW_STD_BRAUDBLADE, LUSTROUS_RAZOR } from "../../weapons/standard.js";
-import { AUTUMNTRACE, AUREATE_ZENITH } from "../../weapons/battlepass.js";
 import { JUE_MAINSLOT, CELESTIAL_LIGHT_5PC, JUE } from "../../echoes/jinzhou.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -94,8 +93,8 @@ const ORDINATION_GLOW = new Buff({ name: "Jinhsi: Ordination Glow", duration: 60
 
 // --- Slash of Breaking Dawn, the chain she plays only outside Incarnation. Her real loop enters
 //     Incarnation off the Intro, so none of these are placed below.
-const BA1 = jinhsiAction("Basic - Slash of Breaking Dawn 1", { input: Input.Basic, position: Position.Grounded, lacks: [ORDINATION_GLOW], animFrames: 28, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 17, mv: 6647, energy: 124, concerto: 248, offtune: 3960 }]});
-const BA2 = jinhsiAction("Basic - Slash of Breaking Dawn 2", { input: Input.Basic, inputPriority: 1, after: [BA1], position: Position.Grounded, lacks: [ORDINATION_GLOW], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = jinhsiAction("Basic - Slash of Breaking Dawn 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: [ORDINATION_GLOW], animFrames: 28, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 17, mv: 6647, energy: 124, concerto: 248, offtune: 3960 }]});
+const BA2 = jinhsiAction("Basic - Slash of Breaking Dawn 2", { input: Input.Basic, inputPriority: 1, after: [BA1], castPosition: Position.Grounded, lacks: [ORDINATION_GLOW], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 3899, energy: 73, concerto: 146, offtune: 2324 },
     { hitFrame: 27, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
     { hitFrame: 34, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
@@ -126,7 +125,7 @@ const HA = jinhsiAction("Heavy - Slash of Breaking Dawn", { input: Input.BasicHo
     { hitFrame: 75, mv: 3579, energy: 60, concerto: 120, offtune: 1920 },
     { hitFrame: 90, mv: 8351, energy: 140, concerto: 280, offtune: 4480 },
   ]});
-const MA = jinhsiAction("Mid-air - Slash of Breaking Dawn Plunge", { input: Input.Basic, position: Position.Midair, lacks: [ORDINATION_GLOW], endPosition: Position.Grounded, animFrames: 95, animPriority: { 71: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = jinhsiAction("Mid-air - Slash of Breaking Dawn Plunge", { input: Input.Basic, castPosition: Position.Midair, lacks: [ORDINATION_GLOW], endPosition: Position.Grounded, animFrames: 95, animPriority: { 71: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 7, mv: 1233, energy: 6, concerto: 10, offtune: 496 },
     { hitFrame: 38, mv: 2466, energy: 11, concerto: 20, offtune: 992 },
     { hitFrame: 52, mv: 8629, energy: 37, concerto: 70, offtune: 3472 },
@@ -268,7 +267,7 @@ const Intro = jinhsiAction("Intro - Loong's Halo", {
  *  window is re-opened twice a rotation. */
 const Outro = jinhsiAction("Outro - Temporal Bender", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => applyCurrent(TEMPORAL_BENDER, 1),
 });
 const OutroUnison = unisonOutro(Outro);
@@ -438,7 +437,7 @@ export const JINHSI_RESONATOR = new Resonator({
   // the stage before it for the next one to follow
   updateBuffs: () => {
     if (runningAnyOf(INCARNATION_CYCLE)) return;
-    for (let p = previousPress(); p; p = p.cancelOf ?? p.formOf) {
+    for (let p = previousPress(); p; p = p.formOf) {
       if (INCARNATION_CYCLE.has(p)) chainAs(p);
     }
   },
@@ -472,9 +471,9 @@ const IncBA123 = new ActionGroup("Basic - Incarnation 123", [IncBA1, IncBA2, Inc
  *  kit's state calls for there (a kit with more than one). */
 
 const JX_ROTATION_FULL = new Rotation([
-  START_LAST, BA1.instant(), Liberation, Skill.instant(), SWAP,
+  START_LAST, BA1.insta(), Liberation, Skill.insta(), SWAP,
 
-  Intro.doubleIntro(), Skill2,
+  Intro.previsit(), Skill2,
   IncBA12, Skill3, IncBA34,
   JUE, SUHSIN, Skill4_Unison, OutroUnison,
 
@@ -489,29 +488,29 @@ const JX_ROTATION_FULL = new Rotation([
 // only fills every other time it comes round, so the cast alternates rather than being listed
 // every loop and paid for on credit
 const JX_ROTATION_EVERY_OTHER = new Rotation([
-  START_LAST, BA2.instant(), Liberation.everyOther(), Skill.instant(), SWAP,
+  START_LAST, BA2.insta(), Liberation.everyOther(), Skill.insta(), SWAP,
 
-  SWAPIN, BA234.instant(), Skill2.instant(), JUE, SUHSIN, Liberation.everyOther(),
-  IncBA1, IncBA2.instant(), JUMP, IncBA3.instant(), JUMP, IncBA4,
+  SWAPIN, BA234.insta(), Skill2.insta(), JUE, SUHSIN, Liberation.everyOther(),
+  IncBA1, IncBA2.instantJump(), IncBA3.instantJump(), IncBA4,
   Skill4_Unison, OutroUnison,
 
-  Intro.doubleIntro(), Skill2.instant(), DASH,
+  Intro.previsit(), Skill2.instaDash(),
   IncBA12, Skill3, IncBA34,
   JUE, SUHSIN, Skill4_Unison, Liberation.everyOther(), OutroUnison,
 
-  Intro, Skill2.instant(), DASH,
+  Intro, Skill2.instaDash(),
   IncBA12, Skill3, IncBA34,
   Skill4, Outro,
 ]);
 
 const JX_ROTATION_SUPPORT = new Rotation([
-  START_LAST, BA2.instant(), Liberation.everyOther(), Skill.instant(), SWAP,
+  START_LAST, BA2.insta(), Liberation.everyOther(), Skill.insta(), SWAP,
 
-  SWAPIN, BA234.instant(), Skill2.instant(), JUE, SUHSIN, Liberation.everyOther(),
-  IncBA1, IncBA2.instant(), JUMP, IncBA3.instant(), JUMP, IncBA4,
+  SWAPIN, BA234.insta(), Skill2.insta(), JUE, SUHSIN, Liberation.everyOther(),
+  IncBA1, IncBA2.instantJump(), IncBA3.instantJump(), IncBA4,
   Skill4_Unison, OutroUnison,
 
-  Intro, Skill2.instant(), DASH, JUE, SUHSIN,
+  Intro, Skill2.instaDash(), JUE, SUHSIN,
   IncBA12, Skill3, IncBA34,
   Skill4_Unison, Liberation.everyOther(), OutroUnison,
 ]);
@@ -526,7 +525,7 @@ const JX_ECHOES = [
 export const JINHSI = new Loadout({
   id: 13041,
   resonator: JINHSI_RESONATOR,
-  weapons: [AGES_OF_HARVEST, NEW_STD_BRAUDBLADE, LUSTROUS_RAZOR, AUTUMNTRACE, AUREATE_ZENITH],
+  weapons: [AGES_OF_HARVEST, NEW_STD_BRAUDBLADE, LUSTROUS_RAZOR],
   echoes: new Echoes({
     sets: JX_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),
@@ -539,7 +538,7 @@ export const JINHSI = new Loadout({
 export const JINHSI_FULL = new Loadout({
   id: 13042,
   resonator: JINHSI_RESONATOR,
-  weapons: [AGES_OF_HARVEST, NEW_STD_BRAUDBLADE, LUSTROUS_RAZOR, AUTUMNTRACE, AUREATE_ZENITH],
+  weapons: [AGES_OF_HARVEST, NEW_STD_BRAUDBLADE, LUSTROUS_RAZOR],
   echoes: new Echoes({
     sets: JX_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),
@@ -552,7 +551,7 @@ export const JINHSI_FULL = new Loadout({
 export const JINHSI_SUPPORT = new Loadout({
   id: 13043,
   resonator: JINHSI_RESONATOR,
-  weapons: [AGES_OF_HARVEST, NEW_STD_BRAUDBLADE, LUSTROUS_RAZOR, AUTUMNTRACE, AUREATE_ZENITH],
+  weapons: [AGES_OF_HARVEST, NEW_STD_BRAUDBLADE, LUSTROUS_RAZOR],
   echoes: new Echoes({
     sets: JX_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),

@@ -43,7 +43,7 @@ import {
 import { ActionGroup, Action, Cooldown, Rotation, START_LAST, SWAPIN, DASH } from "../../engine/rotation.js";
 import { EMERALD_SENTENCE } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
-import { LUMINGLOSS, FEATHER_EDGE } from "../../weapons/battlepass.js";
+import { LUMINGLOSS } from "../../weapons/battlepass.js";
 import { REJUV_2PC, HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, MOONLIT_CLOUDS_2PC, SIERRA_GALE_2PC, BELL_BORNE_GEOCHELONE_MAINSLOT, HERON, BELL_BORNE_GEOCHELONE, FALLACY } from "../../echoes/jinzhou.js";
 import { FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
 import { LAW_OF_HARMONY_3PC, FENRICO_MAINSLOT, FENRICO } from "../../echoes/septimont.js";
@@ -82,7 +82,7 @@ const QY_S3 = new Sequence({
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.AddMv, 50000); },
 });
 
-const BA1 = qiuyuanAction("Basic - Inkwash 1", { input: Input.Basic, position: Position.Grounded, animFrames: 19, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 4176, energy: 75, concerto: 240, offtune: 2400 }]});
+const BA1 = qiuyuanAction("Basic - Inkwash 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 19, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 4176, energy: 75, concerto: 240, offtune: 2400 }]});
 const BA2 = qiuyuanAction("Basic - Inkwash 2", { input: Input.Basic, inputPriority: 2, after: [BA1], animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 3480, energy: 63, concerto: 200, offtune: 2000 },
     { hitFrame: 29, mv: 3480, energy: 63, concerto: 200, offtune: 2000 },
@@ -100,7 +100,7 @@ const HA = qiuyuanAction("Heavy - Inkwash", { input: Input.BasicHold, animFrames
 
 // "when Qiuyuan reaches 200 points of Swordster's Soliloquy, his Basic Attack is replaced"; Stages
 // 3-4 also open off the Heavy, the Intro and Straw Cape at any gauge, so they carry no condition
-const EBA1 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 1", { input: Input.Basic, inputPriority: 1, minForte1: 200, position: Position.Grounded, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const EBA1 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 1", { input: Input.Basic, inputPriority: 1, minForte1: 200, castPosition: Position.Grounded, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 10, mv: 5965, energy: 75, concerto: 240, offtune: 2400 },
     { hitFrame: 21, mv: 5965, energy: 75, concerto: 240, offtune: 2400 },
   ], castForte1: 100});
@@ -159,7 +159,7 @@ const EBA4 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 4", { input: I
   bullets: [{ hitFrame: 6, mv: 17237, energy: 434, concerto: 833, offtune: 6936 }], castForte1: 100});
 const Outro = qiuyuanAction("Outro - Strike Before Ready", {
   animFrames: 65, animPriority: { 0: 10, 65: 1 }, castPriority: 10,
-  cast: Cast.Outro, type: Type.Echo, bullets: [{ hitFrame: 82, commitFrame: 40, mv: 10000 }], input: Input.Outro, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, type: Type.Echo, bullets: [{ hitFrame: 82, commitFrame: 40, mv: 10000 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(QIUYUAN_OUTRO),
 });
 
@@ -186,7 +186,7 @@ const StrawCape = qiuyuanAction("Skill - Straw Cape in Drizzly Rain (S3)", {
 /** The Outro Straw Cape leaves him: 500% as Echo Skill DMG (its own chain row) in place of Strike
  *  Before Ready's 100%, the handoff unchanged. */
 const OutroS3 = qiuyuanAction("Outro - Sheath Fallen, New Shoots Revealed (S3)", {
-  animFrames: 65, animPriority: { 0: 10, 65: 1 }, castPriority: 10, input: Input.Outro, inputPriority: 1, minConcerto: 10000, holds: STRAW_CAPE,
+  animFrames: 65, animPriority: { 0: 10, 65: 1 }, castPriority: 10, input: Input.SwapOut, inputPriority: 1, minConcerto: 10000, holds: STRAW_CAPE,
   cast: Cast.Outro, type: Type.Echo, bullets: [{ hitFrame: 82, commitFrame: 40, mv: 50000 }], castConcerto: -10000,
   updateBuffs: () => { queueQTE(QIUYUAN_OUTRO); revokeCurrent(STRAW_CAPE); },
 });
@@ -379,21 +379,21 @@ const QY_ROTATION = new Rotation([
 
   SWAPIN, BA1,
   HA, EBA4,
-  FENRICO.instant(), HERON.instant(), DASH, BELL_BORNE_GEOCHELONE, FALLACY.instant(),
-  Liberation, HA, EBA4, DASH,
-  EBA12.instant(), DASH, EBA12.instant(),
+  FENRICO, HERON.instaDash(), BELL_BORNE_GEOCHELONE, FALLACY,
+  Liberation, HA, EBA4.dash(),
+  EBA12.instaDash(), EBA12.insta(),
   FHA123,
   Outro,
 
   /* 
   Intro,SkillHold.instant(),
-  FENRICO.instant(), HERON.instant(), DASH, BELL_BORNE_GEOCHELONE, FALLACY.instant(),
+  FENRICO, HERON.instant(), DASH, BELL_BORNE_GEOCHELONE, FALLACY,
   Liberation,  EBA12.instant(),
   FHA123,
   */
 
   Intro, EBA34,
-  FENRICO.instant(), HERON.instant(), DASH, BELL_BORNE_GEOCHELONE, FALLACY.instant(),
+  FENRICO, HERON.instaDash(), BELL_BORNE_GEOCHELONE, FALLACY,
   Liberation, SkillHold,
   FHA123,
   Outro,
@@ -404,16 +404,16 @@ const QY_ROTATION = new Rotation([
  *  Outro that follows is Sheath Fallen. The opener has no full bar before its first Outro, so it
  *  stays as it is. */
 const QY_ROTATION_MDPS = new Rotation([
-  Intro, EBA34, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY, SkillHold.instant(),
+  Intro, EBA34, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY, SkillHold.insta(),
   FHA123,
-  HA, EBA4, Liberation, HA, EBA4, DASH,
-  EBA12.instant(), DASH, EBA12.instant(),
+  HA, EBA4, Liberation, HA, EBA4.dash(),
+  EBA12.instaDash(), EBA12.insta(),
   FHA123,
   Outro,
 ]);
 
 const QY_ROTATION_MDPS_S3 = new Rotation([
-  Intro, EBA34, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY, SkillHold.instant(),
+  Intro, EBA34, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY, SkillHold.insta(),
   FHA123, Liberation,
   StrawCape, EBA34,
   FHA123,
@@ -429,7 +429,7 @@ export const QIUYUAN = new Loadout({
   id: 14111,
   minCritRate: 65,
   resonator: QIUYUAN_RESONATOR,
-  weapons: [EMERALD_SENTENCE, EMERALD_OF_GENESIS, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [EMERALD_SENTENCE, EMERALD_OF_GENESIS, LUMINGLOSS],
   echoes: new Echoes({
     sets: [
     new EchoLoadout(FENRICO_MAINSLOT, LAW_OF_HARMONY_3PC, SIERRA_GALE_2PC),
@@ -455,7 +455,7 @@ export const QIUYUAN_MDPS = new Loadout({
   id: 14112,
   minCritRate: 65,
   resonator: QIUYUAN_RESONATOR,
-  weapons: [EMERALD_SENTENCE, EMERALD_OF_GENESIS, LUMINGLOSS, FEATHER_EDGE],
+  weapons: [EMERALD_SENTENCE, EMERALD_OF_GENESIS, LUMINGLOSS],
   echoes: new Echoes({
     sets: [
     new EchoLoadout(FENRICO_MAINSLOT, LAW_OF_HARMONY_3PC, SIERRA_GALE_2PC),
