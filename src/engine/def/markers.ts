@@ -1,5 +1,5 @@
 /** The rotation markers that are never cast (START sections, SWAPIN, the entries the compiler compares) and the
- *  free-dash switches. */
+ *  free-dash and free-Intro switches. */
 import { Action } from "./action.js";
 
 /** A free dash a watch found (`AUTO_DASH`), or a DASH a rotation wrote (`written`): `press` cut `dashAt` frames in for
@@ -19,6 +19,9 @@ export const AUTO_DASH: {
   on: false, insert: false, log: false,
   strip: false, found: []
 };
+/** `on`: the fight opens on the leader's Intro chain, cast as though an Outro had brought them in, so a leader
+ *  needs no SWAPIN chain. Off for every listed team; the clones tool (tools/clones) turns it on. */
+export const FREE_INTRO = { on: false };
 /* ------------------------------------------------------------------------------- the markers */
 /** Opens the fight's own first seconds — the opening scramble, where a support fires their
  *  baseline skill purely to get their heals and buffs up, or somebody spends the bar they walked

@@ -5,7 +5,7 @@ import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { applied, currentCast, currentHit, onAction, runningAction, isType, currentTeam, appliedByMember, runningAnyOf, queue, applyCurrent, applyTeam, applyEnemy, maxStackIncrease, revokeCurrent, revokeTeam, stacksOfEnemy, stacksOf, isHeld, addBuff, forte1, addGain, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE, JUMP } from "../../engine/def/action.js";
-import { START_LAST } from "../../engine/def/markers.js";
+import { START, START_LAST } from "../../engine/def/markers.js";
 import { applyStrain, TUNE_BREAK, TUNE_STRAIN_SHIFTING, TUNE_STRAIN_INTERFERED, TUNE_SHIFTABLE, strainPayout, tuneBreak } from "../tunebreak.js";
 import { GLINT_OF_CLOUDS, RED_SPRING } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS, NEW_STD_SWORD } from "../../weapons/standard.js";
@@ -554,6 +554,9 @@ const BA123 = new ActionGroup("Basic - Stringblade 123", [BA1, BA2, BA3]);
 const BA1234 = new ActionGroup("Basic - Stringblade 1234", [BA1, BA2, BA3, BA4]);
 
 const QX_ROTATION = new Rotation([
+  START, BA1234.firstHit(), 
+  CALAMITY_EFFIGY.insta(), SWAP,
+  
   START_LAST, BA1, Liberation, BA123,
   CALAMITY_EFFIGY.insta(), SWAP,
 
@@ -564,6 +567,9 @@ const QX_ROTATION = new Rotation([
   CALAMITY_EFFIGY.insta(), Outro,
 ]);
 const QX_ROTATION_16s = new Rotation([
+  START, BA1234.firstHit(), 
+  CALAMITY_EFFIGY.insta(), SWAP,
+
   START_LAST, BA1, Liberation, BA123,
   CALAMITY_EFFIGY.insta(), SWAP,
 

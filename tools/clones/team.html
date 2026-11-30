@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- the site's stylesheet, images and script paths are all written from the repo root -->
+<base href="../../">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- A plain static host may cache aggressively enough to serve a stale stylesheet or bundle off
+     an ordinary reload — which looks exactly like "the edit did nothing". dev.py sends no-store
+     itself; this covers every other host. -->
+<meta http-equiv="Cache-Control" content="no-store">
+<title>Riley Calcs - Clone Team</title>
+<meta name="description" content="One clone team's rotation, loadout and damage breakdown.">
+<meta name="robots" content="noindex">
+
+<meta name="theme-color" content="#f2074a">
+
+<link rel="icon" type="image/png" sizes="192x192" href="./images/favicon.png">
+<!-- the team's backdrop art, fetched ahead of the stylesheet and the bundle: banners.ts keeps each team
+     code's art (`keepBackdrop`) as the page shows it and as a link into it is pressed -->
+<script>
+  try {
+    var code = new URLSearchParams(location.hash.slice(1)).get("t");
+    var art = code && JSON.parse(localStorage.getItem("wuwa.backdrops") || "{}")[code];
+    if (art) {
+      var pre = document.head.appendChild(document.createElement("link"));
+      pre.rel = "preload";
+      pre.as = "image";
+      pre.href = art;
+      pre.fetchPriority = "high";
+      window.__backdropArt = art;
+    }
+  } catch (e) { /* no storage */ }
+</script>
+<link rel="stylesheet" href="./index.css">
+<script>
+  // this tool's solves keep to a store of their own: the key is the site's, whose saved roster they would replace
+  (function () {
+    var p = Storage.prototype, get = p.getItem, set = p.setItem, drop = p.removeItem;
+    var own = function (k) { return /^wuwa\.solves/.test(k) ? "clones2." + k : k; };
+    p.getItem = function (k) { return get.call(this, own(k)); };
+    p.setItem = function (k, v) { return set.call(this, own(k), v); };
+    p.removeItem = function (k) { return drop.call(this, own(k)); };
+    // off disk no dev.py stamps the solves: the bundle's own id (out/stamp.js) stands in, so they keep until a rebuild
+    if (location.protocol !== "file:") return;
+    var real = window.fetch;
+    window.fetch = function (url, options) {
+      if (url !== "/__solvestamp") return real.call(this, url, options);
+      return Promise.resolve(new Response(JSON.stringify({ global: window.__clonesStamp || "0", kits: {} })));
+    };
+  })();
+</script>
+<script src="tools/clones/out/stamp.js"></script>
+</head>
+<body class="teampage">
+<!-- the backdrop up from the first paint; detail.ts's `previewBackdrop` takes it over. The banner
+     switch's off (`wuwa.banners`, team.ts) is read here too, so a page with banners off never flashes one -->
+<script>
+  try { if (localStorage.getItem("wuwa.banners") === "off") document.body.classList.add("nobanners"); } catch (e) { /* no storage */ }
+  try { if (localStorage.getItem("wuwa.peebs") === "on") document.body.classList.add("peebs"); } catch (e) { /* no storage */ }
+  if (window.__backdropArt) {
+    document.body.classList.add("backdropped");
+    var backdrop = document.body.appendChild(document.createElement("div"));
+    backdrop.className = "backdrop";
+    backdrop.style.backgroundImage = "url('" + window.__backdropArt + "')";
+  }
+</script>
+
+<!--
+  Built by `npm run clones` (tsc, then tools/clones/build.mjs) into tools/clones/out/: plain scripts, so this file opens
+  straight off disk, where the page solves on its own thread; served (dev.py) it gets the worker pool and hot reload.
+-->
+
+<a id="backLink" class="backbtn" href="#"><span class="arrow">‹</span>Back</a>
+<script>
+  // Back is the clones table, at the cost and Matrix this team was opened under
+  document.getElementById("backLink").addEventListener("click", function (e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var from = new URLSearchParams(location.hash.slice(1));
+    var keep = ["mx", "tc"].filter(function (k) { return from.get(k); }).map(function (k) { return k + "=" + from.get(k); });
+    location.assign("tools/clones/clones.html" + (keep.length ? "#" + keep.join("&") : ""));
+  });
+</script>
+<!-- top right: the banner backdrop on (sun, left) or off (moon, right): team.ts keeps it in localStorage -->
+<button id="bannerToggle" class="bannertoggle" type="button" role="switch" aria-checked="true" aria-label="Banner background"><span class="knob"></span><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
+
+<script>
+  // Hot reload, the page's half: poll dev.py's /__livereload endpoint and reload the moment it
+  // reports any watched .html/.css/.js file changed, so a fix on disk (or a `tsc` run finishing)
+  // reaches the screen with no manual refresh. Talks to that one path only; the first answer that
+  // isn't a stamp (a 404 off GitHub Pages, say) means "not on dev.py", and the polling stops.
+  (function poll() {
+    if (location.protocol === "file:") return;
+    let last = null;
+    const tick = async () => {
+      try {
+        const res = await fetch("/__livereload", { cache: "no-store" });
+        // only a 404 means "not on dev.py"; any other miss is the server mid-restart, and one
+        // of those must not stop the tab polling for good
+        if (res.status === 404) { clearInterval(timer); return; }
+        if (!res.ok) return;
+        const v = await res.text();
+        if (last === null) { last = v; return; } // baseline on first successful poll, not a reload
+        if (v !== last) location.reload();
+      } catch { /* server mid-restart — try again next tick */ }
+    };
+    const timer = setInterval(tick, 500);
+    // a background tab's timers are throttled to once a minute; check the moment it is looked at
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  })();
+</script>
+
+<div id="app"></div>
+
+<!-- The loading state lives here rather than being written by the script, so it is on screen
+     while the module is still being fetched and parsed. It is an overlay over #app, not a page
+     of its own: boot() draws the empty table (filters, header, no rows) underneath first and
+     this floats above it, left sharp, while the teams actually run. boot() drives the fill and
+     the count in place and hides the whole thing when there is nothing left to run; it never
+     replaces this markup. -->
+<div id="loading">
+  <div class="loading-box">
+    <p class="loading-status">
+      <span class="status-text">Initializing…</span>
+      <span class="progress-count"></span>
+    </p>
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <!-- the sticker the favicon is cut from, whole, at its own size -->
+    <img class="loading-gif" src="./images/loading.gif" alt="" width="110" height="79">
+    <!-- and the one that takes its place the moment anything lands in the error box below. Empty,
+         with the sticker as its background: a page that comes up clean never fetches it. -->
+    <div class="error-gif" aria-hidden="true"></div>
+    <!-- anything that goes wrong while the page loads lands here, in full, rather than only in a
+         console nobody has open (the handlers below) -->
+    <pre class="loading-error" hidden></pre>
+  </div>
+</div>
+
+<script>
+  // Every error on the way up — a chunk that failed to fetch, a kit that threw at import, the
+  // boot itself — is written onto the loading screen, which is put back up if it had gone.
+  // Wired here, ahead of the module, so the module failing to load at all is caught too.
+  (function () {
+    function show(text) {
+      // a team already on screen shows it under its tables instead (loading.ts)
+      if (document.querySelector(".rtables")) return;
+      var box = document.querySelector("#loading .loading-error");
+      if (!box) return;
+      box.hidden = false;
+      box.textContent += (box.textContent ? "\n\n" : "") + text;
+      document.getElementById("loading").hidden = false;
+    }
+    addEventListener("error", function (e) {
+      var err = e.error;
+      show(err && err.stack ? err.stack : e.message ? e.message + (e.filename ? " (" + e.filename + ":" + e.lineno + ")" : "") : String(e));
+    });
+    addEventListener("unhandledrejection", function (e) {
+      var r = e.reason;
+      show(r && r.stack ? r.stack : String(r));
+    });
+    // A press anywhere on an error box takes the whole thing — selected, and on the clipboard, so
+    // a stack goes straight into a bug report. Delegated from here, ahead of the module, for the
+    // same reason the handlers above are: the module is what may have failed. It reaches the
+    // detail page's own `.error` box the same way, whenever the module renders one later.
+    // A selection the reader dragged out for themselves is left as it is.
+    document.addEventListener("click", function (e) {
+      var box = e.target && e.target.closest && e.target.closest(".loading-error, .error");
+      if (!box) return;
+      var sel = getSelection();
+      if (sel && !sel.isCollapsed) return;
+      var range = document.createRange();
+      range.selectNodeContents(box);
+      if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+      // execCommand is the fallback off a secure context, where there is no clipboard API at all
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(box.innerText).catch(function () { document.execCommand("copy"); });
+      } else {
+        document.execCommand("copy");
+      }
+    });
+  })();
+</script>
+
+<script src="tools/clones/out/team.js"></script>
+</body>
+</html>

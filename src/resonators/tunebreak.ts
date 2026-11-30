@@ -13,11 +13,11 @@ import { Action, isPlainDash } from "../engine/def/action.js";
 import { ActionField } from "../engine/def/field.js";
 import { pickInput } from "../engine/play/inputs.js";
 import type { ActionDef } from "../engine/def/actiondef.js";
+import { ENEMY_MAX_OFFTUNE } from "../engine/score/damage.js";
 
 /* ---------------------------------------------------------------------------- the enemy */
 
-/** The bar's own ceiling, x10000 like every `offtune` an action declares */
-export const ENEMY_MAX_OFFTUNE = 392_000;
+export { ENEMY_MAX_OFFTUNE };
 
 /** The enemy's own 20% resistance to every attribute, as seven scoped RES Reduce entries of -20 —
  *  so the res column's own trace lists it beside every shred and ignore and foots to the total. */

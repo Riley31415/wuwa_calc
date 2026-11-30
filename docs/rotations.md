@@ -6,7 +6,8 @@ Rotation markers, Intro chains and press order — read before writing or changi
   (Hsin's Flare/Unison, Lucilla's Echo/Chafe, Denia's, Aemeath's) — it stands from combat start. a stance
   a cast actually enters is an ordinary Buff that cast grants and the opposite cast revokes (Phoebe's
   Absolution/Confession), so she is in neither until it lands, opening visit included
-- slot 1 of a team leads, so its loadout must declare a `SWAPIN` chain or the team is unplayable; writing
+- slot 1 of a team leads, so its loadout must declare a `SWAPIN` chain or the team is unplayable (`FREE_INTRO.on`,
+  the clones tool's, opens the fight on the leader's Intro chain instead); writing
   `SWAPIN,` immediately before the Intro shares the whole body with no second copy. like Intros, a rotation
   may write one SWAPIN chain per press a swap-in can open on (`SWAPIN, BA23..., Outro, SWAPIN, CurtainCall,
   ..., Outro`): an arrival with no Intro picks its `Input.SwapIn` press and plays the chain opening on

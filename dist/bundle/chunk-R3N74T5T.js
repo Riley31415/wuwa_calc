@@ -3,10 +3,11 @@ import {
   drawKeeping,
   filters,
   memberLabel,
+  overlay,
   pageUrl,
   solvedRows,
   watchTeamLinks
-} from "./chunk-G2DQTGK5.js";
+} from "./chunk-U4E5NBRS.js";
 
 // dist/src/page/roster.js
 watchTeamLinks();
@@ -40,6 +41,10 @@ function drawPage(app, boxes, heading, columns, head, body) {
   const open = openHelp.has("readme");
   const readme = `<div class="tcopt note${open ? " open" : ""}" data-note="readme"><div class="tcopt-head"><button type="button" class="tcopt-name" data-help="readme" aria-expanded="${open}">README<span class="arrow">\u203A</span></button></div><div class="tcopt-desc"${open ? "" : " hidden"}><ul>${README.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
   drawKeeping(app, `<main><div class="tclayout"><aside class="tcside"><div class="tcfilters"><div class="tcfilter-row note">${readme}${boxes}</div></div></aside><div class="tcbody"><h2 class="summary-label" id="teamCount">${heading}</h2><div class="tcwrap"><div class="tgrid" style="grid-template-columns:repeat(${columns}, max-content)"><div class="trow thead">${head}</div>${body}</div></div></div></div></main>`);
+  const row = app.querySelector(".tcfilter-row");
+  if (row && overlay.parentElement !== row && overlay.querySelector(".loading-error")?.hidden) {
+    row.append(overlay);
+  }
   const main = app.querySelector("main");
   const label = app.querySelector(".tcbody > .summary-label");
   main.style.setProperty("--headtop", `${label.offsetHeight}px`);

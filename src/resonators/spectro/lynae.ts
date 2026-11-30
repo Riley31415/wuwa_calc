@@ -380,8 +380,8 @@ const LY_ECHOES = [
 
 /** One loadout per Resonance Mode, the same way Lucilla ships an Echo and a Chafe build — the mode
  *  is the only thing that differs, and it decides which Tune Break variant the team gets. */
-const build = (mode: ResonanceMode): Loadout => new Loadout({
-  id: 15091,
+const build = (id: number, mode: ResonanceMode): Loadout => new Loadout({
+  id,
   resonator: LYNAE_RESONATOR,
   weapons: [SPECTRUM_BLASTER, NEW_STD_PISTOL, STATIC_MIST],
   echoes: new Echoes({
@@ -534,5 +534,5 @@ const LY_ROTATION_S6 = new Rotation([
   VisualImpact, Outro,
 ]);
 
-export const LYNAE_RUPTURE = build(MODE_RUPTURE);
-export const LYNAE_STRAIN = build(MODE_STRAIN);
+export const LYNAE_RUPTURE = build(15091, MODE_RUPTURE);
+export const LYNAE_STRAIN = build(15092, MODE_STRAIN);

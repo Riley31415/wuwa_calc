@@ -26,6 +26,8 @@ const shippedFetched = new Set<string>();
 const shippedFiles = new Set<string>();
 /** Keys that came from shipped files — never re-saved to localStorage (tens of MB). */
 const shippedKeys = new Set<string>();
+/** Did solve key `k` come from a shipped file. */
+export const isShipped = (k: string): boolean => shippedKeys.has(k);
 let restoredSolves = false;
 /** Throw away every solve not computed this session, for a restored solve that blew up past the
  *  checks. `false` if nothing was restored — the error was ours. */
@@ -216,6 +218,9 @@ export function saveSolves(): void {
 }
 export function storeSolved(teamKey: string, solved: Solved, f: Filters = filters): void {
   bestPicks.set(bestKey(teamKey, TEAMS[teamKey]!, f), solved);
-  picksCache.set(picksKey(teamKey, TEAMS[teamKey]!, f), solved.picks);
+  // a solve that threw has no best build: kept as one, its picks would be handed back as known and skip the
+  // search that throws, and the team would read as solved
+  if (solved.scores.some((s) => s.error !== undefined)) picksCache.delete(picksKey(teamKey, TEAMS[teamKey]!, f));
+  else picksCache.set(picksKey(teamKey, TEAMS[teamKey]!, f), solved.picks);
   solvesDirty = true;
 }

@@ -276,6 +276,8 @@ export class Gear {
    *  (Tune Strain - Interfered under its responders), and that count is what the reader wants. */
   toString(): string {
     if (this.displayFn) return this.displayFn();
+    // nameless gear is engine machinery, kept out of every buff list (evaluate.ts's `heldRosters`)
+    if (!this.name) return "";
     const n = frozenStacks();
     return this.maxStacks > 1 || n > 1 ? `${this.name} x${n}` : this.name;
   }

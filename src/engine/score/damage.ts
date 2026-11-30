@@ -38,13 +38,46 @@ export interface Snapshot {
   enemyDef: number;
 }
 
-/** Every fight in this calculator runs at level 90 — the resonator's own level, plus the only
- *  two figures a dot/tune hit needs that don't come off the resonator's own stats, taken
- *  straight from `data/levels.json`'s own level-90 row rather than looked up out of the whole
- *  table at runtime. */
+/** Every fight in this calculator runs at level 90: the resonator's own level */
 export const RESONATOR_LEVEL = 90;
-export const LEVEL_90_DOT = 3674;
-export const LEVEL_90_TUNE = 10027;
+
+/** The enemy off-tune bar's own ceiling, x10000 like every `offtune` an action declares */
+export const ENEMY_MAX_OFFTUNE = 392_000;
+
+/** Negative Status damage's level constant, by resonator level (index 0 = level 1) */
+const DOT_BY_LEVEL = [
+  11, 11, 12, 12, 13, 14, 14, 15, 15, 16, 17, 17, 18, 19, 20, 20, 21, 22, 23, 24,
+  27, 31, 35, 38, 42, 45, 49, 53, 56, 60, 63, 65, 68, 70, 73, 75, 78, 80, 83, 85,
+  99, 114, 128, 143, 157, 172, 186, 200, 215, 229, 245, 259, 275, 290, 305, 320, 335, 350, 365, 380,
+  443, 505, 568, 630, 693, 755, 818, 880, 943, 1005, 1105, 1205, 1305, 1405, 1505, 1605, 1705, 1805, 1905, 2005,
+  2171, 2338, 2505, 2672, 2839, 3006, 3173, 3340, 3507, 3674, 3715, 3755, 3796, 3837, 3878, 3919, 3959, 4000, 4041,
+  4082,
+];
+
+/** Tune damage's level factor by resonator level (index 0 = level 1), times the enemy's max off-tune */
+const TUNE_BY_LEVEL = [
+  0.000079477599, 0.000084438532, 0.000089340976, 0.000089771389, 0.000089712757,
+  0.000094505245, 0.000099726371, 0.000104890178, 0.000109998241, 0.000115052083,
+  0.000125232136, 0.000130153036, 0.000137818172, 0.000143089339, 0.000148308886,
+  0.000155768935, 0.000163611726, 0.00016865827, 0.000178620511, 0.000211824688,
+  0.0002527404, 0.000267931112, 0.000283423567, 0.000296134553, 0.000334570451,
+  0.0003495518, 0.000398241082, 0.000454263326, 0.000484854374, 0.000533581431,
+  0.000584442305, 0.000630203019, 0.000678957212, 0.000729828774, 0.000780701229,
+  0.000831995298, 0.00088287934, 0.000936255787, 0.000992509271, 0.001048738612,
+  0.00106125634, 0.001140399864, 0.001216918907, 0.00129851653, 0.001400815288,
+  0.00153599567, 0.001678958625, 0.0018343942, 0.002000192932, 0.002176250307,
+  0.002364822726, 0.002566568766, 0.002778237024, 0.003005177757, 0.003244918086,
+  0.003500040655, 0.003770785253, 0.004053938945, 0.004354741549, 0.004673793314,
+  0.005007892219, 0.005362582738, 0.005735041589, 0.006125115496, 0.006536027269,
+  0.006969466407, 0.007421145687, 0.007897968969, 0.008395655414, 0.008918463698,
+  0.009464350412, 0.01003606575, 0.01063267337, 0.01125798866, 0.0119110599,
+  0.01258949951, 0.01329853744, 0.01403830191, 0.01480892225, 0.01560981234,
+  0.01644396755, 0.01731399621, 0.01821430927, 0.01915319941, 0.02012756472,
+  0.02114033041, 0.02218912119, 0.02327824995, 0.02440849083, 0.025579218,
+];
+
+export const DOT_CONSTANT = DOT_BY_LEVEL[RESONATOR_LEVEL - 1]!;
+export const TUNE_CONSTANT = Math.floor(TUNE_BY_LEVEL[RESONATOR_LEVEL - 1]! * ENEMY_MAX_OFFTUNE);
 
 /**
  * The action's motion value after everything that changes it, in percent:
@@ -163,8 +196,8 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
     scaling === Scaling.Atk ? snapshot.atk
     : scaling === Scaling.Hp ? snapshot.hp
     : scaling === Scaling.Def ? snapshot.def
-    : scaling === Scaling.Dot ? LEVEL_90_DOT
-    : notTune === 0 ? LEVEL_90_TUNE
+    : scaling === Scaling.Dot ? DOT_CONSTANT
+    : notTune === 0 ? TUNE_CONSTANT
     : NaN
   );
 
@@ -244,8 +277,8 @@ export function damageFactorsInto(
     scaling === Scaling.Atk ? atk
     : scaling === Scaling.Hp ? hp
     : scaling === Scaling.Def ? def
-    : scaling === Scaling.Dot ? LEVEL_90_DOT
-    : notTune === 0 ? LEVEL_90_TUNE
+    : scaling === Scaling.Dot ? DOT_CONSTANT
+    : notTune === 0 ? TUNE_CONSTANT
     : NaN
   );
   out[at + F_ADD_MV] = stats[Stat.AddMv]!;

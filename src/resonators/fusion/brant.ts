@@ -476,7 +476,7 @@ export const BRANT_MDPS = new Loadout({
 });
 
 export const BRANT_MDPS_DOUBLE = new Loadout({
-  id: 12062,
+  id: 12063,
   resonator: BRANT_RESONATOR,
   sequences: [BR_S1, BR_S2, BR_S3, BR_S4, BR_S5, BR_S6],
   // the craftable at its real R5

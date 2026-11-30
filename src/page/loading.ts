@@ -6,7 +6,7 @@ import { fmt } from "./display.js";
 import { hasBuild, bestKey } from "../solve/solver.js";
 import type { Member, Filters } from "../solve/solver.js";
 import { TEAMS, bestPicks, estimatedRowCount } from "./model.js";
-import { loadShipped, saveSolves } from "./solvestore.js";
+import { loadShipped, saveSolves, isShipped } from "./solvestore.js";
 import { paint, workerPool, solveAll } from "./pool.js";
 
 /* ---------------------------------------------------------------------------------- overlay */
@@ -55,13 +55,14 @@ export function overlayHide(): void {
   overlay.hidden = true;
 }
 
-/** Each team whose solve threw, by solve key, once: its error goes up on the loading screen. */
+/** Each team whose solve threw here, by solve key, once: its error goes up on the loading screen. A shipped one
+ *  only keeps its error row: precompute already reported it. */
 const reported = new Set<string>();
 function reportErrored(inPlay: [string, Member[]][], f: Filters): void {
   for (const [key, members] of inPlay) {
     const bk = bestKey(key, members, f);
     const error = bestPicks.get(bk)?.scores.find((s) => s.error !== undefined)?.error;
-    if (error === undefined || reported.has(bk)) continue;
+    if (error === undefined || reported.has(bk) || isShipped(bk)) continue;
     reported.add(bk);
     showError(`${members.map((m) => m.name).join(" / ")}: ${error}`);
   }

@@ -1,7 +1,7 @@
 /** The scheduler: plays every member's rotation round the team until the fight ends (`runRotations`). */
 import { resolvedIntro, INTRO_ENTRY, SWAP, leavesField } from "../def/action.js";
 import type { Action } from "../def/action.js";
-import { DOUBLE_ENTRY, SWAP_EXIT } from "../def/markers.js";
+import { DOUBLE_ENTRY, SWAP_EXIT, FREE_INTRO } from "../def/markers.js";
 import { isCast } from "../hooks/reads.js";
 import { PLAYING, run } from "./run.js";
 import type { Result } from "../score/result.js";
@@ -357,7 +357,17 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
       : [...casts, ...exit];
     state.slots[i]!.visitChain = chain;
     checkSwapOuts(state.slots[i]!.name, list);
+    // whoever a swap out of this visit brings in: the next slot that hasn't played this trip, or the one that
+    // opened it once everyone has (`visit()` passes the rest straight through)
+    let to = (i + 1) % rotations.length;
+    for (let k = 0; k < rotations.length && mained.has(to) && !(to === cycleStart &&
+        mained.size >= rotations.length) && to !== i; k++) {
+      to = (to + 1) % rotations.length;
+    }
+    // an exit resolver may play a plain swap in the list itself
+    state.swapTo = to;
     const snaps = run(state, list);
+    state.swapTo = -1;
     state.outroDir = 1;
     // an exit resolver that played a plain swap (no Outro, so no Intro) hands over as a written SWAP does
     const name = state.slots[i]!.name;
@@ -381,20 +391,15 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
       if (short) snaps.push(...run(state, [short.cd.wait(short.frames, short.press)]));
     }
     if (swapped) {
-      // to whoever an outro would bring in: the next slot that hasn't played this trip, or the one
-      // that opened it once everyone has (`visit()` passes the rest straight through)
-      let to = (i + 1) % rotations.length;
-      for (let k = 0; k < rotations.length && mained.has(to) && !(to === cycleStart &&
-          mained.size >= rotations.length) && to !== i; k++) {
-        to = (to + 1) % rotations.length;
-      }
       const seen = state.successor ? state.successorOf(chain) : null;
       const from = Math.max(state.real, state.playsTo);
       const short = !resolvedSwap && (!state.successor || seen?.slot === to) && state.handoffWaits ? state.slots[to]!
         .handoffShortfall(chain, state.gameOf(from), planned(to, true, seen?.visit ?? null)) : null;
       if (short) snaps.push(...run(state, [short.cd.wait(short.frames, short.press)]));
       // the swap itself, once every wait the one leaving holds for is played (a resolved one already has)
+      state.swapTo = to;
       if (!resolvedSwap) snaps.push(...run(state, [SWAP]));
+      state.swapTo = -1;
       const handoff = state.gameOf(Math.max(state.real, state.playsTo));
       state.slots[to]!.swappedInto(Math.max(state.real, state.playsTo));
       state.active = to;
@@ -464,7 +469,9 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     // ...the SWAP dropped where nobody is swapped to (a run of echoes before it with it)
     const tail = trailingRun(opening);
     const chain = stays ? [...opening.slice(0, tail), ...(last === SWAP ? [] : opening.slice(tail))] : opening;
+    state.swapTo = stays ? -1 : next;
     out[section]!.push(...run(state, chain));
+    state.swapTo = -1;
     if (!stays) state.slots[next]!.swappedInto(Math.max(state.real, state.playsTo));
     state.active = next;
   }
@@ -472,7 +479,9 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
   state.toOpener = false;
 
   // a leader whose pre-visit has a swap-in entry opens the fight on it: the opener is that first pre-visit
-  const opener = rotations[0]!.doubles.length && rotations[0]!.preOpeners.length ? preOpenerChain(0) : openerChain(0)!;
+  // under `FREE_INTRO` it opens on the leader's Intro chain instead, their pre-visit's where they have one
+  const opener = FREE_INTRO.on ? doubleChain(0) ?? introChain(0)
+    : rotations[0]!.doubles.length && rotations[0]!.preOpeners.length ? preOpenerChain(0) : openerChain(0)!;
   runChain(0, opener);
 
   // Whose double-Intro pre-visit has already run this cycle — set when it plays, cleared by the
@@ -527,7 +536,9 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
         state.outroDir = -1;
         const body = [d.cast!, ...d.body];
         checkSwapOuts(state.slots[nxt]!.name, body);
+        state.swapTo = i;
         place(run(state, [...body, SWAP]));
+        state.swapTo = -1;
         state.outroDir = 1;
         state.slots[i]!.swappedInto(Math.max(state.real, state.playsTo));
         state.active = i;
@@ -544,7 +555,9 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
       state.outroDir = -1;
       const body = [ownSwap.cast!, ...ownSwap.body];
       checkSwapOuts(state.slots[i]!.name, body);
+      state.swapTo = giver;
       place(run(state, [...body, SWAP]));
+      state.swapTo = -1;
       state.outroDir = 1;
       state.slots[giver]!.swappedInto(Math.max(state.real, state.playsTo));
       state.active = giver;

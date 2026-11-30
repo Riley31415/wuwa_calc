@@ -399,7 +399,8 @@ const IO_ROTATION_MDPS_S6 = new Rotation([
   FMSkill.dash(),
   FMA123, FMSkill,
   FHA, MYA,
-  FMSkill.dash(), FMA123, FMSkill, Outro,
+  FMSkill, //.dash() if we can do 2
+  FMA123, FMSkill, Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

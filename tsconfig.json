@@ -40,5 +40,7 @@
     "tools/explorer/**/*.mjs", "tools/explorer/build", "tools/explorer/out", "tools/tuning/out",
     /* the source checks are plain node scripts, run as they are */
     "tools/check.mjs", "tools/wrap.cjs", "tools/stamp.mjs",
+    /* the clones tool's node scripts too, and the bundle it builds (tools/clones/build.mjs) */
+    "tools/clones/*.mjs", "tools/clones/out",
   ]
 }

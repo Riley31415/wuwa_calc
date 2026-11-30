@@ -2,7 +2,7 @@ import {
   onRefresh,
   renderComparison,
   wireSourcePanels
-} from "./chunk-JYJGBE7T.js";
+} from "./chunk-PKVMYSGM.js";
 import {
   TEAMS,
   applyHash,
@@ -32,11 +32,11 @@ import {
   watchTeamLinks,
   wirePeebToggle,
   workerPool
-} from "./chunk-G2DQTGK5.js";
+} from "./chunk-U4E5NBRS.js";
 import {
   bestKey,
   runTeam
-} from "./chunk-WJYNEJW2.js";
+} from "./chunk-DLWJI57A.js";
 
 // dist/src/page/index.js
 var app = document.getElementById("app");

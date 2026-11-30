@@ -1334,8 +1334,203 @@ function fireHeldGrants() {
 
 // dist/src/engine/score/damage.js
 var RESONATOR_LEVEL = 90;
-var LEVEL_90_DOT = 3674;
-var LEVEL_90_TUNE = 10027;
+var ENEMY_MAX_OFFTUNE = 392e3;
+var DOT_BY_LEVEL = [
+  11,
+  11,
+  12,
+  12,
+  13,
+  14,
+  14,
+  15,
+  15,
+  16,
+  17,
+  17,
+  18,
+  19,
+  20,
+  20,
+  21,
+  22,
+  23,
+  24,
+  27,
+  31,
+  35,
+  38,
+  42,
+  45,
+  49,
+  53,
+  56,
+  60,
+  63,
+  65,
+  68,
+  70,
+  73,
+  75,
+  78,
+  80,
+  83,
+  85,
+  99,
+  114,
+  128,
+  143,
+  157,
+  172,
+  186,
+  200,
+  215,
+  229,
+  245,
+  259,
+  275,
+  290,
+  305,
+  320,
+  335,
+  350,
+  365,
+  380,
+  443,
+  505,
+  568,
+  630,
+  693,
+  755,
+  818,
+  880,
+  943,
+  1005,
+  1105,
+  1205,
+  1305,
+  1405,
+  1505,
+  1605,
+  1705,
+  1805,
+  1905,
+  2005,
+  2171,
+  2338,
+  2505,
+  2672,
+  2839,
+  3006,
+  3173,
+  3340,
+  3507,
+  3674,
+  3715,
+  3755,
+  3796,
+  3837,
+  3878,
+  3919,
+  3959,
+  4e3,
+  4041,
+  4082
+];
+var TUNE_BY_LEVEL = [
+  79477599e-12,
+  84438532e-12,
+  89340976e-12,
+  89771389e-12,
+  89712757e-12,
+  94505245e-12,
+  99726371e-12,
+  104890178e-12,
+  109998241e-12,
+  115052083e-12,
+  125232136e-12,
+  130153036e-12,
+  137818172e-12,
+  143089339e-12,
+  148308886e-12,
+  155768935e-12,
+  163611726e-12,
+  16865827e-11,
+  178620511e-12,
+  211824688e-12,
+  2527404e-10,
+  267931112e-12,
+  283423567e-12,
+  296134553e-12,
+  334570451e-12,
+  3495518e-10,
+  398241082e-12,
+  454263326e-12,
+  484854374e-12,
+  533581431e-12,
+  584442305e-12,
+  630203019e-12,
+  678957212e-12,
+  729828774e-12,
+  780701229e-12,
+  831995298e-12,
+  88287934e-11,
+  936255787e-12,
+  992509271e-12,
+  0.001048738612,
+  0.00106125634,
+  0.001140399864,
+  0.001216918907,
+  0.00129851653,
+  0.001400815288,
+  0.00153599567,
+  0.001678958625,
+  0.0018343942,
+  0.002000192932,
+  0.002176250307,
+  0.002364822726,
+  0.002566568766,
+  0.002778237024,
+  0.003005177757,
+  0.003244918086,
+  0.003500040655,
+  0.003770785253,
+  0.004053938945,
+  0.004354741549,
+  0.004673793314,
+  0.005007892219,
+  0.005362582738,
+  0.005735041589,
+  0.006125115496,
+  0.006536027269,
+  0.006969466407,
+  0.007421145687,
+  0.007897968969,
+  0.008395655414,
+  0.008918463698,
+  0.009464350412,
+  0.01003606575,
+  0.01063267337,
+  0.01125798866,
+  0.0119110599,
+  0.01258949951,
+  0.01329853744,
+  0.01403830191,
+  0.01480892225,
+  0.01560981234,
+  0.01644396755,
+  0.01731399621,
+  0.01821430927,
+  0.01915319941,
+  0.02012756472,
+  0.02114033041,
+  0.02218912119,
+  0.02327824995,
+  0.02440849083,
+  0.025579218
+];
+var DOT_CONSTANT = DOT_BY_LEVEL[RESONATOR_LEVEL - 1];
+var TUNE_CONSTANT = Math.floor(TUNE_BY_LEVEL[RESONATOR_LEVEL - 1] * ENEMY_MAX_OFFTUNE);
 var mvPercent = (snapshot) => (snapshot.action.mv + snapshot.stats[
   16
   /* Stat.AddMv */
@@ -1420,7 +1615,7 @@ function damageFactors(snapshot) {
   }
   const notDot = scaling !== 3 ? 1 : 0;
   const notTune = scaling !== 4 && scaling !== 6 ? 1 : 0;
-  const finalStat2 = Math.floor(scaling === 0 ? snapshot.atk : scaling === 1 ? snapshot.hp : scaling === 2 ? snapshot.def : scaling === 3 ? LEVEL_90_DOT : notTune === 0 ? LEVEL_90_TUNE : NaN);
+  const finalStat2 = Math.floor(scaling === 0 ? snapshot.atk : scaling === 1 ? snapshot.hp : scaling === 2 ? snapshot.def : scaling === 3 ? DOT_CONSTANT : notTune === 0 ? TUNE_CONSTANT : NaN);
   const finalMv = mvPercent(snapshot) / (100 * MV_UNIT);
   const ampFactor = 1 + (notDot ? snapshot.amp : snapshot.subtypeAmp) / 100 * notTune;
   const bonusFactor = 1 + snapshot.dmgBonus / 100 * notDot * notTune;
@@ -1488,7 +1683,7 @@ function damageFactorsInto(out, at, scaling, stats, atk, hp2, def2, amp, subtype
     return;
   const notDot = scaling !== 3 ? 1 : 0;
   const notTune = scaling !== 4 && scaling !== 6 ? 1 : 0;
-  out[at + F_STAT] = Math.floor(scaling === 0 ? atk : scaling === 1 ? hp2 : scaling === 2 ? def2 : scaling === 3 ? LEVEL_90_DOT : notTune === 0 ? LEVEL_90_TUNE : NaN);
+  out[at + F_STAT] = Math.floor(scaling === 0 ? atk : scaling === 1 ? hp2 : scaling === 2 ? def2 : scaling === 3 ? DOT_CONSTANT : notTune === 0 ? TUNE_CONSTANT : NaN);
   out[at + F_ADD_MV] = stats[
     16
     /* Stat.AddMv */
@@ -1836,6 +2031,8 @@ var Gear = class {
   toString() {
     if (this.displayFn)
       return this.displayFn();
+    if (!this.name)
+      return "";
     const n = frozenStacks();
     return this.maxStacks > 1 || n > 1 ? `${this.name} x${n}` : this.name;
   }
@@ -2955,6 +3152,9 @@ var State = class {
   /** Real frame nobody on the field swaps out before: a press's no-swap frames from its cast, banked like a time stop —
    *  the next press with no-swap frames of its own replaces it, one with none (a dash) leaves it standing. */
   noSwapUntil = -Infinity;
+  /** The slot a plain SWAP being played hands the field to, -1 for none known: the SWAP waits out their swap
+   *  cooldown first (`run()`). Set by the scheduler around each run that swaps; an Outro's Intro needs none. */
+  swapTo = -1;
   motionFrom = 0;
   /** Hold off-field time from real frame `from` for a press's motion stop, the way `freeze()` stops
    *  the game timer: it cuts off whatever of the hold standing was still to run. The real frames it
@@ -5261,6 +5461,7 @@ var AUTO_DASH = {
   strip: false,
   found: []
 };
+var FREE_INTRO = { on: false };
 var START_FIRST = new Action("Start of Combat (First)");
 var START_LAST = new Action("Start of Combat (Last)");
 var START = new Action("Start of Combat");
@@ -7529,6 +7730,18 @@ function run(state, rotation, flush = false, until = Infinity) {
         steps.unshift([newStep(waitFor(Math.ceil(state.noSwapUntil - castAt2), "No-swap frames"), -1, null, null, false, null, false), step]);
         continue;
       }
+      const ready = !isCast(
+        action,
+        6
+        /* Cast.Outro */
+      ) && state.swapTo >= 0 ? state.slots[state.swapTo].swapReadyAt : -1;
+      if (castAt2 < ready) {
+        steps.unshift([
+          newStep(waitFor(Math.ceil(ready - castAt2), "Swap cooldown"), -1, null, null, false, null, false),
+          step
+        ]);
+        continue;
+      }
     }
     if (step.slot < 0 && isCast(
       action,
@@ -8348,7 +8561,7 @@ function checkSwapOuts(who, list) {
 function teamPlayable(rotations, names2) {
   const openerChain = (i) => rotations[i].openers[0] ?? rotations[i].firstOpeners[0] ?? null;
   const leaderPre = rotations[0].doubles.length > 0;
-  if (!openerChain(0) && !(leaderPre && rotations[0].preOpeners.length))
+  if (!FREE_INTRO.on && !openerChain(0) && !(leaderPre && rotations[0].preOpeners.length))
     return `${names2[0]} leads the team but declares no SWAPIN chain`;
   if (leaderPre) {
     for (let i = 0; i < rotations.length; i++) {
@@ -8655,7 +8868,13 @@ function playRotations(state, rotations, count, limit, out) {
     const list = chain.entry === INTRO_ENTRY || chain.entry === DOUBLE_ENTRY ? [chain.cast, ...casts, ...exit] : [...casts, ...exit];
     state.slots[i].visitChain = chain;
     checkSwapOuts(state.slots[i].name, list);
+    let to = (i + 1) % rotations.length;
+    for (let k = 0; k < rotations.length && mained.has(to) && !(to === cycleStart && mained.size >= rotations.length) && to !== i; k++) {
+      to = (to + 1) % rotations.length;
+    }
+    state.swapTo = to;
     const snaps = run(state, list);
+    state.swapTo = -1;
     state.outroDir = 1;
     const name = state.slots[i].name;
     const resolvedSwap = !swapped2 && !!chain.exit?.resolveFn && snaps.some((r) => r.member === name && r.action.input === 12 && r.action.cast !== 6 && !r.queued);
@@ -8675,17 +8894,15 @@ function playRotations(state, rotations, count, limit, out) {
         snaps.push(...run(state, [short.cd.wait(short.frames, short.press)]));
     }
     if (swapped2) {
-      let to = (i + 1) % rotations.length;
-      for (let k = 0; k < rotations.length && mained.has(to) && !(to === cycleStart && mained.size >= rotations.length) && to !== i; k++) {
-        to = (to + 1) % rotations.length;
-      }
       const seen = state.successor ? state.successorOf(chain) : null;
       const from = Math.max(state.real, state.playsTo);
       const short = !resolvedSwap && (!state.successor || seen?.slot === to) && state.handoffWaits ? state.slots[to].handoffShortfall(chain, state.gameOf(from), planned(to, true, seen?.visit ?? null)) : null;
       if (short)
         snaps.push(...run(state, [short.cd.wait(short.frames, short.press)]));
+      state.swapTo = to;
       if (!resolvedSwap)
         snaps.push(...run(state, [SWAP]));
+      state.swapTo = -1;
       const handoff2 = state.gameOf(Math.max(state.real, state.playsTo));
       state.slots[to].swappedInto(Math.max(state.real, state.playsTo));
       state.active = to;
@@ -8760,14 +8977,16 @@ function playRotations(state, rotations, count, limit, out) {
     const stays = next === i && leavesField(last2);
     const tail = trailingRun(opening);
     const chain = stays ? [...opening.slice(0, tail), ...last2 === SWAP ? [] : opening.slice(tail)] : opening;
+    state.swapTo = stays ? -1 : next;
     out[section].push(...run(state, chain));
+    state.swapTo = -1;
     if (!stays)
       state.slots[next].swappedInto(Math.max(state.real, state.playsTo));
     state.active = next;
   }
   state.inStart = false;
   state.toOpener = false;
-  const opener = rotations[0].doubles.length && rotations[0].preOpeners.length ? preOpenerChain(0) : openerChain(0);
+  const opener = FREE_INTRO.on ? doubleChain(0) ?? introChain(0) : rotations[0].doubles.length && rotations[0].preOpeners.length ? preOpenerChain(0) : openerChain(0);
   runChain(0, opener);
   let handedBack = null;
   const visit = (i) => {
@@ -8796,7 +9015,9 @@ function playRotations(state, rotations, count, limit, out) {
         state.outroDir = -1;
         const body = [d.cast, ...d.body];
         checkSwapOuts(state.slots[nxt].name, body);
+        state.swapTo = i;
         place(run(state, [...body, SWAP]));
+        state.swapTo = -1;
         state.outroDir = 1;
         state.slots[i].swappedInto(Math.max(state.real, state.playsTo));
         state.active = i;
@@ -8810,7 +9031,9 @@ function playRotations(state, rotations, count, limit, out) {
       state.outroDir = -1;
       const body = [ownSwap.cast, ...ownSwap.body];
       checkSwapOuts(state.slots[i].name, body);
+      state.swapTo = giver;
       place(run(state, [...body, SWAP]));
+      state.swapTo = -1;
       state.outroDir = 1;
       state.slots[giver].swappedInto(Math.max(state.real, state.playsTo));
       state.active = giver;
@@ -8882,7 +9105,6 @@ var ActionField = class {
 };
 
 // dist/src/resonators/tunebreak.js
-var ENEMY_MAX_OFFTUNE = 392e3;
 var BASE_RESISTANCE = new Gear({
   name: "Base Resistance",
   constantStats: () => {
@@ -10208,6 +10430,7 @@ var EchoLoadout = class {
     return !this.prerequisite.length || this.prerequisite.some((r) => team.includes(r));
   }
 };
+var LOADOUT_OWNERS = /* @__PURE__ */ new Map();
 var Loadout = class {
   /** `LoadoutDef.id`. */
   id;
@@ -10237,6 +10460,10 @@ var Loadout = class {
   minEr;
   minCritRate;
   constructor(def2) {
+    const owner = LOADOUT_OWNERS.get(def2.id);
+    if (owner && (owner === def2.resonator || owner.id !== def2.resonator.id))
+      throw new Error(`${def2.resonator.name}: loadout id ${def2.id} is already ${owner.name}'s \u2014 every loadout takes its own`);
+    LOADOUT_OWNERS.set(def2.id, def2.resonator);
     this.id = def2.id;
     this.resonator = def2.resonator;
     this.refinements = def2.weapons.map((w) => Array.isArray(w) ? w : [w]);
@@ -10681,6 +10908,8 @@ var inflictedNegativeStatusBy = (member2) => {
 var UNISON = new Buff({
   name: "Unison",
   updateBuffs: () => {
+    if (!stacksOfTeam(UNISON_HANDOFF))
+      applyTeam(UNISON_HANDOFF, 1);
     if (!casting(
       6
       /* Cast.Outro */
@@ -10688,7 +10917,6 @@ var UNISON = new Buff({
       return;
     revokeCurrent(UNISON);
     queueOutro(UNISON_INTRO);
-    applyTeam(UNISON_HANDOFF, 1);
   }
 });
 var UNISON_HANDOFF = new Buff({});
@@ -17349,7 +17577,8 @@ var IO_ROTATION_MDPS_S6 = new Rotation([
   FMSkill,
   FHA2,
   MYA,
-  FMSkill.dash(),
+  FMSkill,
+  //.dash() if we can do 2
   FMA123,
   FMSkill,
   Outro4
@@ -19779,6 +20008,10 @@ var BA124 = new ActionGroup("Basic - Stringblade 12", [BA17, BA27]);
 var BA1232 = new ActionGroup("Basic - Stringblade 123", [BA17, BA27, BA38]);
 var BA12342 = new ActionGroup("Basic - Stringblade 1234", [BA17, BA27, BA38, BA46]);
 var QX_ROTATION = new Rotation([
+  START,
+  BA12342.firstHit(),
+  CALAMITY_EFFIGY.insta(),
+  SWAP,
   START_LAST,
   BA17,
   Liberation7,
@@ -19798,6 +20031,10 @@ var QX_ROTATION = new Rotation([
   Outro7
 ]);
 var QX_ROTATION_16s = new Rotation([
+  START,
+  BA12342.firstHit(),
+  CALAMITY_EFFIGY.insta(),
+  SWAP,
   START_LAST,
   BA17,
   Liberation7,
@@ -35237,7 +35474,7 @@ var BRANT_MDPS = new Loadout({
   rotation: BR_ROTATION_MDPS
 });
 var BRANT_MDPS_DOUBLE = new Loadout({
-  id: 12062,
+  id: 12063,
   resonator: BRANT_RESONATOR,
   sequences: [BR_S1, BR_S2, BR_S3, BR_S4, BR_S5, BR_S6],
   // the craftable at its real R5
@@ -50193,11 +50430,11 @@ var BA_A1234 = new ActionGroup("Basic - Azure Sword Stance 1234", [BA_A1, BA_A2,
 var HiB123 = new ActionGroup("Forte Basic: Havoc in Bloom 123", [HiB1, HiB2, HiB3]);
 var XUANLING_ROTATION = new Rotation([
   // start in feather stance, so the first cast is a switch to Azure
-  START_LAST,
+  START,
   BA_A1.insta(),
   SwitchFeather.insta(),
   SWAP,
-  IntroFeather.inLastSlot(),
+  IntroFeather,
   BA_F1234,
   FlowAzure,
   HeavyAzure,
@@ -50211,13 +50448,13 @@ var XUANLING_ROTATION = new Rotation([
 ]);
 var XUANLING_ROTATION_S2 = new Rotation([
   // start in feather stance, so the first cast is a switch to Azure
-  START_LAST,
+  START,
   BA_A1.insta(),
   HeavyAzure,
   BA_A1.insta(),
   SwitchFeather.insta(),
   SWAP,
-  IntroFeather.inLastSlot(),
+  IntroFeather,
   BA_F1234,
   FlowAzure,
   HeavyAzure,
@@ -51328,8 +51565,8 @@ var LY_ECHOES = [
   new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR)
   // worn for the shield, which Jingran's Trace the Vestige feeds on
 ];
-var build2 = (mode) => new Loadout({
-  id: 15091,
+var build2 = (id, mode) => new Loadout({
+  id,
   resonator: LYNAE_RESONATOR,
   weapons: [SPECTRUM_BLASTER, NEW_STD_PISTOL, STATIC_MIST],
   echoes: new Echoes({
@@ -51617,8 +51854,8 @@ var LY_ROTATION_S6 = new Rotation([
   VisualImpact,
   Outro50
 ]);
-var LYNAE_RUPTURE = build2(MODE_RUPTURE3);
-var LYNAE_STRAIN = build2(MODE_STRAIN2);
+var LYNAE_RUPTURE = build2(15091, MODE_RUPTURE3);
+var LYNAE_STRAIN = build2(15092, MODE_STRAIN2);
 
 // dist/src/resonators/spectro/lucielle.js
 var STORM = new Buff({ name: "Lucielle: Simulated Storm Season" });
@@ -55772,6 +56009,9 @@ var RH_ROTATION = new Rotation([
   Liberation46,
   Skill50.insta(),
   SWAP,
+  SWAPIN,
+  BA12318,
+  JUMP,
   Intro53,
   MA61,
   Skill50,
@@ -56820,8 +57060,9 @@ export {
   atDelays,
   splitStop,
   RESONATOR_LEVEL,
-  LEVEL_90_DOT,
-  LEVEL_90_TUNE,
+  ENEMY_MAX_OFFTUNE,
+  DOT_CONSTANT,
+  TUNE_CONSTANT,
   OWN_DEF,
   effectiveShred,
   effectiveRes,
@@ -56841,7 +57082,6 @@ export {
   menuStats,
   panelStats,
   hitDamage,
-  ENEMY_MAX_OFFTUNE,
   BASE_RESISTANCE,
   TUNE_BREAK_ENEMY,
   TUNE_BREAK,

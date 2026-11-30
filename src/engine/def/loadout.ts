@@ -48,6 +48,8 @@ export class EchoLoadout {
     return !this.prerequisite.length || this.prerequisite.some((r) => team.includes(r));
   }
 }
+/** Whose loadout each id is, as they are built: an id names one loadout (a team code reads it back). */
+const LOADOUT_OWNERS = new Map<number, Resonator>();
 /** Everything a `Loadout` is built from, labeled — see the class itself for what each field is.
  *  `sequences` is the resonance chain S1 up, as many nodes as the kit actually declares: six for
  *  anything that isn't a limited 5-star (see `Tier`), left unset for most limited kits. `mode` is
@@ -118,6 +120,11 @@ export class Loadout {
   minCritRate: number;
 
   constructor(def: LoadoutDef) {
+    // the same kit built again on a Resonator of its own (the clones tool's copies) may reuse the id
+    const owner = LOADOUT_OWNERS.get(def.id);
+    if (owner && (owner === def.resonator || owner.id !== def.resonator.id)) throw new Error(
+      `${def.resonator.name}: loadout id ${def.id} is already ${owner.name}'s — every loadout takes its own`);
+    LOADOUT_OWNERS.set(def.id, def.resonator);
     this.id = def.id;
     this.resonator = def.resonator;
     this.refinements = def.weapons.map((w) => (Array.isArray(w) ? w : [w]));

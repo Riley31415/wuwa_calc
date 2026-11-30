@@ -10,6 +10,7 @@ import type { Filters } from "../solve/solver.js";
 import { README } from "./readme.js";
 import { watchTeamLinks } from "./banners.js";
 import { drawKeeping } from "./options.js";
+import { overlay } from "./loading.js";
 
 // the Tier List's and Value page's team links keep their art for the team page to fetch first
 watchTeamLinks();
@@ -73,6 +74,11 @@ export function drawPage(app: HTMLElement, boxes: string, heading: string, colum
     + `<h2 class="summary-label" id="teamCount">${heading}</h2>`
     + `<div class="tcwrap"><div class="tgrid" style="grid-template-columns:repeat(${columns}, max-content)">`
     + `<div class="trow thead">${head}</div>${body}</div></div></div></div></main>`);
+  // the loading sits under the README and the boxes, put back where the aside was redrawn; an error keeps the screen
+  const row = app.querySelector(".tcfilter-row");
+  if (row && overlay.parentElement !== row && overlay.querySelector<HTMLElement>(".loading-error")?.hidden) {
+    row.append(overlay);
+  }
   const main = app.querySelector<HTMLElement>("main")!;
   const label = app.querySelector<HTMLElement>(".tcbody > .summary-label")!;
   main.style.setProperty("--headtop", `${label.offsetHeight}px`);

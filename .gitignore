@@ -13,6 +13,8 @@ dist/bundle/*.map
 !dist/solves/
 
 tools/tuning/out/
+# the clones tool's bundle (tools/clones/build.mjs)
+tools/clones/out/
 # the explorer's patched copy of dist/ and its results
 tools/explorer/build/
 tools/explorer/out/

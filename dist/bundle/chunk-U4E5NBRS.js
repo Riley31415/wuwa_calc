@@ -4,10 +4,9 @@ import {
   BASE_RESISTANCE,
   CAST_NAME,
   CONCERTO_UNIT,
+  DOT_CONSTANT,
   ENERGY_UNIT,
   INPUT_NAME,
-  LEVEL_90_DOT,
-  LEVEL_90_TUNE,
   MV_UNIT,
   Mainslot,
   NODE_NAME,
@@ -25,6 +24,7 @@ import {
   TAG_NAME,
   TUNE_BREAK,
   TUNE_BREAK_ENEMY,
+  TUNE_CONSTANT,
   Timing,
   Weapon,
   axisOpen,
@@ -75,7 +75,7 @@ import {
   teamAt,
   teamKey,
   weaponBase
-} from "./chunk-WJYNEJW2.js";
+} from "./chunk-DLWJI57A.js";
 
 // dist/src/page/display.js
 var shown = (s, i) => s.shownAfter?.[i] ?? [
@@ -196,15 +196,15 @@ var CONSTANT_SCALERS = {
   [
     3
     /* Scaling.Dot */
-  ]: { value: LEVEL_90_DOT, label: `Negative Status constant at resonator level ${RESONATOR_LEVEL}` },
+  ]: { value: DOT_CONSTANT, label: `Negative Status constant at resonator level ${RESONATOR_LEVEL}` },
   [
     4
     /* Scaling.Tune */
-  ]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
+  ]: { value: TUNE_CONSTANT, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
   [
     6
     /* Scaling.Concord */
-  ]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` }
+  ]: { value: TUNE_CONSTANT, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` }
 };
 var constantScalerOf = (action) => action.scaling === null ? void 0 : CONSTANT_SCALERS[action.scaling];
 var FEEDS = {
@@ -1761,6 +1761,7 @@ var shippedStates = null;
 var shippedFetched = /* @__PURE__ */ new Set();
 var shippedFiles = /* @__PURE__ */ new Set();
 var shippedKeys = /* @__PURE__ */ new Set();
+var isShipped = (k) => shippedKeys.has(k);
 var restoredSolves = false;
 function discardRestoredSolves() {
   if (!restoredSolves)
@@ -1955,7 +1956,10 @@ function saveSolves() {
 }
 function storeSolved(teamKey2, solved, f = filters) {
   bestPicks.set(bestKey(teamKey2, TEAMS[teamKey2], f), solved);
-  picksCache.set(picksKey(teamKey2, TEAMS[teamKey2], f), solved.picks);
+  if (solved.scores.some((s) => s.error !== void 0))
+    picksCache.delete(picksKey(teamKey2, TEAMS[teamKey2], f));
+  else
+    picksCache.set(picksKey(teamKey2, TEAMS[teamKey2], f), solved.picks);
   solvesDirty = true;
 }
 
@@ -2858,7 +2862,7 @@ function reportErrored(inPlay, f) {
   for (const [key, members] of inPlay) {
     const bk = bestKey(key, members, f);
     const error = bestPicks.get(bk)?.scores.find((s) => s.error !== void 0)?.error;
-    if (error === void 0 || reported.has(bk))
+    if (error === void 0 || reported.has(bk) || isShipped(bk))
       continue;
     reported.add(bk);
     showError(`${members.map((m) => m.name).join(" / ")}: ${error}`);

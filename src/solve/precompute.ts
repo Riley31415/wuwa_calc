@@ -79,6 +79,8 @@ if (isMainThread && process.argv[2] === "repack") {
   const solves = new Map(Object.keys(STATES).map((s) => [s, new Map<string, Solved>()]));
   const picks = new Map(Object.keys(STATES).map((s) => [s, new Map<string, Pick[]>()]));
   const rows: Record<string, number> = {};
+  // every shipped row that threw, by error message: team and state each
+  const errored = new Map<string, string[]>();
 
   // which state solves each key, and so which files a state has to be sent to
   const owner = new Map<string, string>();
@@ -133,6 +135,11 @@ if (isMainThread && process.argv[2] === "repack") {
           const pk = picksKey(key, members, f);
           if (owner.get(pk) === state) picks.get(state)!.set(pk, solved.picks);
           rows[state] = (rows[state] ?? 0) + solved.rows.length;
+          const error = [...solved.scores, ...(solved.hiddenScores ?? [])].find((s) => s.error !== undefined)?.error;
+          if (error !== undefined) {
+            const team = `${members.map((m) => m.name).join(" / ")} (${state})`;
+            errored.set(error, [...(errored.get(error) ?? []), team]);
+          }
           if (++done % 100 === 0 || done === count) {
             process.stdout.write(`\r${done}/${count} solves  ${((Date.now() - started) / 1000).toFixed(0)}s   `);
           }
@@ -171,4 +178,19 @@ if (isMainThread && process.argv[2] === "repack") {
   const total = sizes.reduce((s, [, b]) => s + b, 0);
   console.log(`  ${"total".padEnd(10)} ${String(Object.values(rows).reduce((a, b) => a + b, 0)).padStart(7)} rows  `
     + `${mb(total).padStart(9)}`);
+  if (!errored.size) console.log("\nno errored rows");
+  else {
+    // written and shipped as error rows all the same, but the run exits 1 and says so last, in red
+    const threw = [...errored.values()].reduce((n, t) => n + t.length, 0);
+    const bar = "!".repeat(100);
+    const lines = [bar, `${threw} SOLVE(S) THREW — shipped as error rows, ${errored.size} distinct error(s):`, ""];
+    for (const [error, teams] of errored) {
+      lines.push(`${teams.length}x  ${error}`);
+      for (const t of teams) lines.push(`      ${t}`);
+      lines.push("");
+    }
+    lines.push(bar);
+    console.error(`\n\x1b[31m${lines.join("\n")}\x1b[0m`);
+    process.exitCode = 1;
+  }
 }

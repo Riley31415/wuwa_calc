@@ -49,7 +49,7 @@ import {
   weaponHue,
   weaponIconByName,
   weaponPart
-} from "./chunk-G2DQTGK5.js";
+} from "./chunk-U4E5NBRS.js";
 import {
   AXES,
   Echo,
@@ -94,7 +94,7 @@ import {
   substatRollBuffs,
   tierRoll,
   weaponBase
-} from "./chunk-WJYNEJW2.js";
+} from "./chunk-DLWJI57A.js";
 
 // dist/src/page/dom.js
 var esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

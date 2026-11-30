@@ -7,7 +7,7 @@ import type { HitDamage, ResolvedSnapshot } from "../engine/score/result.js";
 import { Stat, EnemyStat, Resource, Scaling, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, CAST_NAME, NODE_NAME, SCALING_NAME, RESOURCE_NAME, Cast, Input, POSITION_NAME, INPUT_NAME, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "../engine/def/stats.js";
 import { Timing } from "../engine/def/actiondef.js";
 import type { Subtype, StatKey, Tag } from "../engine/def/stats.js";
-import { effectiveShred, defFactorOf, OWN_DEF, effectiveRes, damageFactors, RESONATOR_LEVEL, LEVEL_90_DOT, LEVEL_90_TUNE } from "../engine/score/damage.js";
+import { effectiveShred, defFactorOf, OWN_DEF, effectiveRes, damageFactors, RESONATOR_LEVEL, DOT_CONSTANT, TUNE_CONSTANT } from "../engine/score/damage.js";
 import { BASE_RESISTANCE, TUNE_BREAK } from "../resonators/tunebreak.js";
 import type { Action } from "../engine/def/action.js";
 import type { Bullet } from "../engine/def/actiondef.js";
@@ -164,9 +164,9 @@ const scalerOf = (action: Action) => (action.scaling === null ? undefined : SCAL
  *  the one line its SCALER panel says instead of a source trace — there is nothing to trace, the
  *  number is the resonator's level and nothing else. */
 const CONSTANT_SCALERS: Partial<Record<Scaling, { value: number; label: string }>> = {
-  [Scaling.Dot]: { value: LEVEL_90_DOT, label: `Negative Status constant at resonator level ${RESONATOR_LEVEL}` },
-  [Scaling.Tune]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
-  [Scaling.Concord]: { value: LEVEL_90_TUNE, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
+  [Scaling.Dot]: { value: DOT_CONSTANT, label: `Negative Status constant at resonator level ${RESONATOR_LEVEL}` },
+  [Scaling.Tune]: { value: TUNE_CONSTANT, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
+  [Scaling.Concord]: { value: TUNE_CONSTANT, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
 };
 const constantScalerOf = (action: Action) => (action.scaling === null ? undefined : CONSTANT_SCALERS[action.scaling]);
 

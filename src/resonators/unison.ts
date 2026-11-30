@@ -31,15 +31,16 @@ import { applied, casting, currentCast, currentTeam, hitting, inflicting, lastHi
 export const UNISON = new Buff({
   name: "Unison",
   updateBuffs: () => {
+    // up from the holder's first press with it, not the Outro: the Intro it hands to is picked ahead of that Outro
+    if (!stacksOfTeam(UNISON_HANDOFF)) applyTeam(UNISON_HANDOFF, 1);
     if (!casting(Cast.Outro)) return;
     revokeCurrent(UNISON);
     queueOutro(UNISON_INTRO);
-    applyTeam(UNISON_HANDOFF, 1);
   },
 });
 
-/** Hidden marker, team-wide: a Unison Outro was cast and its handoff not yet spent — what a responder's
- *  Unison Intro holds. Off with UNISON_INTRO once the Intro row pays out. */
+/** Hidden marker, team-wide: a Unison is held for the Outro it pays, or that Outro was cast and its handoff not
+ *  yet spent — what a responder's Unison Intro holds. Off with UNISON_INTRO once the Intro row pays out. */
 export const UNISON_HANDOFF = new Buff({});
 
 /** The Unison form of a kit's Outro: the same cast with no Concerto spend and no full-bar

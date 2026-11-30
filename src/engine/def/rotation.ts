@@ -11,7 +11,7 @@ import { Timing, INPUT_PRECISION, HOLD_BUFFER, delaysWith, useDelays } from "./a
 import type { Delays } from "./actiondef.js";
 import { ActionGroup, DASH, INTRO_ENTRY, INTRO_HELPER, IntroEntry, introForm, leavesField, MoveAfter, moveOf, NO_VALID_DASH, NO_VALID_JUMP, SKIP, SWAP, ThenMove, TimedStep } from "./action.js";
 import type { Action, IntroForm } from "./action.js";
-import { DOUBLE_ENTRY, SWAP_EXIT, SWAPIN_OPENER, startPosition, STARTS, SWAPIN, AUTO_DASH } from "./markers.js";
+import { DOUBLE_ENTRY, SWAP_EXIT, SWAPIN_OPENER, startPosition, STARTS, SWAPIN, AUTO_DASH, FREE_INTRO } from "./markers.js";
 
 export { Timing };
 
@@ -543,7 +543,7 @@ export function checkSwapOuts(who: string, list: Action[]): void {
  *  up front, per team, so a failure names the composition rather than surfacing mid-fight. Also
  *  what teams.ts asks before listing a team: one that can't play is left out of the roster.
  *
- *  - the leader needs a no-Intro chain to open on;
+ *  - the leader needs a no-Intro chain to open on (none under `FREE_INTRO`);
  *  - a chain closed by a SWAP rather than an outro hands to the next slot's no-Intro chain;
  *  - a swap-form double Intro bounces to the previous slot's no-Intro chain — unless the leader has
  *    one too: then every pre-visit plays in team order and then every main visit, and a swap out of
@@ -554,7 +554,7 @@ export function checkSwapOuts(who: string, list: Action[]): void {
 export function teamPlayable(rotations: Rotation[], names: string[]): string | null {
   const openerChain = (i: number): Chain | null => rotations[i]!.openers[0] ?? rotations[i]!.firstOpeners[0] ?? null;
   const leaderPre = rotations[0]!.doubles.length > 0;
-  if (!openerChain(0) && !(leaderPre && rotations[0]! .preOpeners.length))
+  if (!FREE_INTRO.on && !openerChain(0) && !(leaderPre && rotations[0]! .preOpeners.length))
     return `${names[0]} leads the team but declares no SWAPIN chain`;
   // a leader with a pre-visit: pre-visits in team order, then main visits — every swap hands forward
   if (leaderPre) {

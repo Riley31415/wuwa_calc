@@ -5,7 +5,7 @@ import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { applied, casting, currentCast, triggeredAction, runningAction, currentTeam, isActive, runningAnyOf, both, onInflict, onApplied, chainAs, previousPress, queue, queueOn, applyCurrent, applyEnemy, applyTeam, consume, isHeld, maxStackIncrease, removeStack, revokeCurrent, stacksOfEnemy, leftOnTeam, forte1, setForte1, setForte2, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
-import { START_LAST } from "../../engine/def/markers.js";
+import { START, START_LAST } from "../../engine/def/markers.js";
 import { tuneBreak, SWORD_BREAK } from "../tunebreak.js";
 import { HAVOC_BANE, anyNegativeStatusInflicted } from "../status.js";
 import { AZURE_OATH, EMERALD_SENTENCE } from "../../weapons/sword.js";
@@ -614,18 +614,18 @@ const HiB123 = new ActionGroup("Forte Basic: Havoc in Bloom 123", [HiB1, HiB2, H
  *  always the team's main DPS, so this covers the loop and there is no opener chain. */
 const XUANLING_ROTATION = new Rotation([
   // start in feather stance, so the first cast is a switch to Azure
-  START_LAST, BA_A1.insta(), SwitchFeather.insta(), SWAP,
+  START, BA_A1.insta(), SwitchFeather.insta(), SWAP,
 
-  IntroFeather.inLastSlot(), BA_F1234, FlowAzure, HeavyAzure,
+  IntroFeather, BA_F1234, FlowAzure, HeavyAzure,
   Lib, FlowFeather, THOUSAND_PUPPET_PAVILION, HeavyFeather, FeatherFall, HiB123,
   Outro,
 ]);
 
 const XUANLING_ROTATION_S2 = new Rotation([
   // start in feather stance, so the first cast is a switch to Azure
-  START_LAST, BA_A1.insta(), HeavyAzure, BA_A1.insta(), SwitchFeather.insta(), SWAP,
+  START, BA_A1.insta(), HeavyAzure, BA_A1.insta(), SwitchFeather.insta(), SWAP,
 
-  IntroFeather.inLastSlot(), BA_F1234, FlowAzure, HeavyAzure,
+  IntroFeather, BA_F1234, FlowAzure, HeavyAzure,
   Lib, FlowFeather, THOUSAND_PUPPET_PAVILION, HeavyFeather, FeatherFall, HiB123,
   Outro,
 ]);

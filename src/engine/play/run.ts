@@ -287,6 +287,13 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
           null, false), step]);
         continue;
       }
+      // ...and a plain SWAP the swap cooldown of whoever it brings in (`State.swapTo`), on a row of its own too
+      const ready = !isCast(action, Cast.Outro) && state.swapTo >= 0 ? state.slots[state.swapTo]!.swapReadyAt : -1;
+      if (castAt < ready) {
+        steps.unshift([newStep(waitFor(Math.ceil(ready - castAt), "Swap cooldown"), -1, null, null, false, null, false),
+          step]);
+        continue;
+      }
     }
     if (step.slot < 0 && isCast(action, Cast.Outro) && outroWaits(state, steps, step, action)) continue;
     // a SWAP is the swap itself: after a watched swap, that press's own delay is the handoff; else the swap

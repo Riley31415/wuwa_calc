@@ -4,8 +4,8 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { casting, runningAction, resetCooldown, currentMember, applyCurrent, applyEnemy, isHeld, addGain, addStat, addEnemyStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { SWAP, ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
-import { START } from "../../engine/def/markers.js";
+import { SWAP, ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE, JUMP } from "../../engine/def/action.js";
+import { START, SWAPIN } from "../../engine/def/markers.js";
 import { pickInput } from "../../engine/play/inputs.js";
 import { HEALS } from "../status.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
@@ -266,7 +266,8 @@ const OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: Cast.Outro, res
 
 const RH_ROTATION = new Rotation([
   START, BA1.insta(), Liberation, Skill.insta(), SWAP,
-
+  
+  SWAPIN, BA123, JUMP,
   Intro, MA, Skill, NM_CROWNLESS.dash(),
   BA123, FHA, NM_CROWNLESS.dash(),
   EBA12345, ESkill, Liberation,

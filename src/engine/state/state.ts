@@ -118,6 +118,9 @@ export class State {
   /** Real frame nobody on the field swaps out before: a press's no-swap frames from its cast, banked like a time stop —
    *  the next press with no-swap frames of its own replaces it, one with none (a dash) leaves it standing. */
   noSwapUntil = -Infinity;
+  /** The slot a plain SWAP being played hands the field to, -1 for none known: the SWAP waits out their swap
+   *  cooldown first (`run()`). Set by the scheduler around each run that swaps; an Outro's Intro needs none. */
+  swapTo = -1;
   motionFrom = 0;
   /** Hold off-field time from real frame `from` for a press's motion stop, the way `freeze()` stops
    *  the game timer: it cuts off whatever of the hold standing was still to run. The real frames it

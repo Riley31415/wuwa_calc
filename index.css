@@ -262,7 +262,7 @@ a[href^="http"]::after {
    filters, header, empty tiers or table, a team's art — is drawn underneath first and left sharp. */
 #loading {
   position: fixed;
-  /* the middle of the screen; the comparison page moves it under its search and banners (table.ts) */
+  /* the middle of the screen; the table pages move it into their aside (table.ts, roster.ts) */
   inset: 0;
   /* over everything: the pinned headers (40), the search results and popovers (41), the stacked
      aside (41) and the hover panels (200) all paint under a run in progress. Paints over them
@@ -275,8 +275,10 @@ a[href^="http"]::after {
   color: var(--dim);
 }
 #loading[hidden] { display: none; }
-/* in the search column it takes its place in flow, centred under the banners */
-.tcsearchrow > #loading { position: static; padding-top: 8px; }
+/* in the search column it takes its place in flow, centred under the banners; on a roster page, under the boxes */
+.tcsearchrow > #loading, .tcfilter-row > #loading { position: static; padding-top: 8px; }
+/* a line of its own in the roster pages' wrapping row of boxes */
+.tcfilter-row > #loading { width: 100%; }
 /* the bar, its text and the gif stacked, no box of their own */
 .loading-box {
   display: grid;
