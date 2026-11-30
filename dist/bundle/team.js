@@ -39,7 +39,7 @@ import {
   wireDistribution,
   wireSourcePanels,
   zoom
-} from "./chunk-YN34QJTB.js";
+} from "./chunk-DXAHW7RQ.js";
 import {
   FALLBACK_HUE,
   GROUPED_COLUMNS,
@@ -55,6 +55,7 @@ import {
   barReset,
   buildReport,
   cancelQueued,
+  clockAt,
   detailFor,
   digitsOf,
   discardRestoredSolves,
@@ -93,7 +94,7 @@ import {
   tagTeam,
   weaponHue,
   workerPool
-} from "./chunk-BE4FDQXC.js";
+} from "./chunk-WTGONZQC.js";
 import {
   CONCERTO_UNIT,
   ENEMY_MAX_OFFTUNE,
@@ -116,288 +117,9 @@ import {
   sequenceLevels,
   statLabel,
   weaponBase
-} from "./chunk-XCSCO7JQ.js";
+} from "./chunk-WELTDLY4.js";
 
-// dist/src/page/pickmenu.js
-var FIELDS = ["weapon", "echo", "mainstat", "sequence", "refine", "highSubs"];
-var picksOf = (run) => picksOfKey(`${run.teamKey}-${run.combo.map((c) => c.key).join("-")}`);
-var switchTo = async () => {
-};
-var onSwitch = (fn) => {
-  switchTo = fn;
-};
-var solveQuiet2 = async () => {
-};
-var onSolve = (fn) => {
-  solveQuiet2 = fn;
-};
-function choices(run, i, kind) {
-  const m = run.members[i], l = m.loadout;
-  const cur = picksOf(run)[i];
-  const choice = (label, axis, pick, is, free) => ({ label, axis, pick, is, free, current: is(cur) });
-  const regear = ["echo", "mainstat"];
-  if (kind === "sequences") {
-    return sequenceLevels(m, { ...filters, sequences: [...filters.sequences, m.name] }).map((n) => choice(loadoutName(l, n), "sequences", { ...cur, sequence: n }, (p) => p.sequence === n, regear));
-  }
-  if (kind === "weapons") {
-    const ranks = l.refinements[cur.weapon];
-    return [
-      ...l.weapons.map((w, k) => choice(weaponBase(w), "weapons", { ...cur, weapon: k, refine: Math.min(cur.refine, l.refinements[k].length - 1) }, (p) => p.weapon === k, regear)),
-      // the worn weapon's other ranks, by their own names ("Discord R2")
-      ...ranks.length > 1 ? ranks.map((w, r) => choice(w.name, "refines", { ...cur, refine: r }, (p) => p.weapon === cur.weapon && p.refine === r, regear)) : []
-    ];
-  }
-  if (kind === "sonata" || kind === "mainslot") {
-    const setsOf = (e) => l.echoLoadouts[e].sets.map((g) => g.name).join(" + ");
-    const slotOf = (e) => l.echoLoadouts[e].mainslot.name;
-    const [labelOf, otherOf] = kind === "sonata" ? [setsOf, slotOf] : [slotOf, setsOf];
-    const echoes = echoPicks(m, run.members);
-    return [...new Set(echoes.map(labelOf))].map((label) => {
-      const wearing = echoes.filter((e) => labelOf(e) === label);
-      const held = wearing.find((e) => otherOf(e) === otherOf(cur.echo));
-      return choice(label, "echoes", { ...cur, echo: held ?? wearing[0] }, (p) => labelOf(p.echo) === label, held === void 0 ? regear : ["mainstat"]);
-    });
-  }
-  if (kind === "mainstats") {
-    return mainstatRanking(run.teamKey, run.members, picksOf(run), i).map(({ mainstat: k, run: ranked }) => ({ ...choice(l.mainstats[k].name, "mainstats", { ...cur, mainstat: k }, (p) => p.mainstat === k, []), run: ranked }));
-  }
-  return [false, true].map((h) => {
-    const combo = run.combo.map((c, j) => j === i ? comboOf(l, { ...cur, highSubs: h }) : c);
-    const name = l.spread(h, erRollsFor(run.teamKey, run.members, combo)[i]).name;
-    return choice(name, "substats", { ...cur, highSubs: h }, (p) => p.highSubs === h, regear);
-  });
-}
-function canPick(run, i, kind) {
-  if (kind === "mainstats")
-    return run.members[i].loadout.mainstats.length > 1;
-  return choices(run, i, kind).length > 1;
-}
-function closest(rows, cur, i, c) {
-  let best = null;
-  let score = [];
-  for (const row of rows) {
-    const picks = picksOfKey(row.key);
-    const off = picks.reduce((n, p, j) => n + FIELDS.filter((f) => j === i ? !c.free.includes(f) && p[f] !== c.pick[f] : p[f] !== cur[j][f]).length, 0);
-    const s = [Number(!c.is(picks[i])), off, -teamFigure(results.get(row.key))];
-    const at = s.findIndex((v, k) => v !== score[k]);
-    if (!best || at >= 0 && s[at] < score[at]) {
-      best = row;
-      score = s;
-    }
-  }
-  return best;
-}
-function opened(m, axis, gate, from = filters) {
-  const f = structuredClone(from);
-  if (compares(m, f, axis, gate))
-    return f;
-  if (axis === "refines")
-    f.scoped.push({ resonator: m.name, on: "weapon", value: weaponBase(gate.weapon), axis: "refines" });
-  else
-    f[axis].push(m.name);
-  return f;
-}
-function shutCompare(m, axis, gate) {
-  for (const a of axis === "weapons" ? ["weapons", "refines"] : [axis])
-    filters[a] = filters[a].filter((n) => n !== m.name);
-  filters.scoped = filters.scoped.filter((s) => s.resonator !== m.name || s.axis !== axis || !scopedOpen(m, { ...filters, scoped: [s] }, axis, gate));
-  pruneGearFilters();
-}
-function take(run, i, c) {
-  const m = run.members[i];
-  const cur = picksOf(run);
-  const gate = gateOf(m.loadout, c.pick);
-  const undo = snapshotFilters();
-  const admit = () => {
-    admitTeam(run.teamKey);
-    admitBuild(run.members, cur.map((p, j) => comboOf(run.members[j].loadout, j === i ? c.pick : p)));
-    return prospectiveRows();
-  };
-  const shut = {
-    setUp: () => {
-      undo();
-      shutCompare(m, c.axis, gate);
-      return admit() <= ROW_CAP;
-    },
-    choose: (rows) => {
-      const row = closest(rows, cur, i, c);
-      return row && c.is(picksOfKey(row.key)[i]) ? row : null;
-    }
-  };
-  const open = {
-    setUp: () => {
-      undo();
-      Object.assign(filters, opened(m, c.axis, gate));
-      const total = admit();
-      rowCapWarning(total > ROW_CAP ? total : null);
-      return total <= ROW_CAP;
-    },
-    choose: (rows) => closest(rows, cur, i, c)
-  };
-  void switchTo(run.teamKey, [shut, open], undo);
-}
-var LOOK = [
-  "font-family",
-  "font-size",
-  "font-weight",
-  "font-variant-numeric",
-  "line-height",
-  "letter-spacing",
-  "text-transform",
-  "text-align",
-  "white-space",
-  "padding-top",
-  "padding-right",
-  "padding-bottom",
-  "padding-left",
-  "border-top-width",
-  "border-top-style",
-  "border-top-color"
-];
-function ratios(m, owns) {
-  const l = m.loadout, axis = owns[0]?.[0].axis;
-  const low = Math.min(...owns.map(([c]) => c.pick.sequence));
-  const ranked = owns.some(([c]) => c.axis === "refines");
-  const keep = axis === "weapons" ? (c) => l.weapons[c.pick.weapon].tier !== 0 && (!ranked || c.pick.refine === 0) : axis === "refines" ? (c) => c.pick.refine === 0 : axis === "sequences" ? (c) => c.pick.sequence === low : axis === "substats" ? (c) => !c.pick.highSubs : () => true;
-  const pool = owns.filter(([c]) => keep(c)).map(([, v]) => v);
-  const base = pool.length ? Math.max(...pool) : Math.min(...owns.map(([, v]) => v));
-  return base > 0 ? owns.map(([c, v]) => [c, v / base]) : [];
-}
-async function showRatios(run, i, list, boxes, cell2) {
-  const m = run.members[i];
-  const cur = picksOf(run);
-  const gate = gateOf(m.loadout, cur[i]);
-  const axes = [...new Set(list.map((c) => c.axis))];
-  const groups = axes.includes("refines") ? [axes] : axes.map((a) => [a]);
-  for (const group of groups) {
-    const axis = group[0];
-    const own = list.filter((c) => group.includes(c.axis));
-    let owns;
-    if (axis === "mainstats")
-      owns = own.map((c) => [c, personalFigure(c.run, m.name)]);
-    else {
-      const f = group.reduce((at, a) => opened(m, a, gate, at), filters);
-      await solveQuiet2(run.teamKey, f);
-      const rows = solvedRows(run.teamKey, f);
-      owns = own.flatMap((c) => {
-        const row = closest(rows, cur, i, c);
-        return row && c.is(picksOfKey(row.key)[i]) ? [[c, personalFigure(results.get(row.key), m.name)]] : [];
-      });
-    }
-    if (!cell2.classList.contains("picking"))
-      return;
-    for (const [c, ratio] of ratios(m, owns)) {
-      const box = c.current ? c.axis === axes[0] ? cell2 : void 0 : boxes.get(c);
-      if (!box)
-        continue;
-      const tag = box.appendChild(document.createElement("span"));
-      tag.className = "pickpct";
-      tag.textContent = pctTrunc(ratio);
-      scrollIfCut(box, tag);
-    }
-  }
-}
-function scrollIfCut(box, tag) {
-  const name = document.createElement("span");
-  name.className = "pickname";
-  for (const node of [...box.childNodes])
-    if (node !== tag)
-      name.appendChild(node);
-  box.insertBefore(name, tag);
-  const cs = getComputedStyle(box);
-  const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - tag.offsetWidth;
-  const over = name.scrollWidth - room;
-  if (over <= 0)
-    return;
-  name.style.setProperty("--shift", `${-over}px`);
-  name.style.setProperty("--dur", `${Math.max(1.5, over / 30) / 0.6}s`);
-  name.classList.add("scrolls");
-}
-function dressAs(menu, cell2) {
-  const cs = getComputedStyle(cell2);
-  let ground = "";
-  for (let at = cell2; at && !ground; at = at.parentElement) {
-    const bg = getComputedStyle(at).backgroundColor;
-    if (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent")
-      ground = bg;
-  }
-  const look = LOOK.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";");
-  const r = cell2.getBoundingClientRect();
-  menu.classList.add("pickdrop");
-  menu.style.setProperty("--pickground", ground);
-  cell2.style.setProperty("--pickground", ground);
-  menu.style.left = `${r.left}px`;
-  menu.style.width = `${r.width}px`;
-  for (const box of menu.querySelectorAll(".ctxitem")) {
-    box.style.cssText += `;${look};color:${cs.color};background-color:${ground};box-shadow:${cs.boxShadow}`;
-    if (box.scrollWidth > box.clientWidth)
-      box.title = box.textContent ?? "";
-  }
-}
-var openPickMenu = (e) => {
-  const el = e.target.closest(".rtable.loadout .c[data-pick]");
-  const key = el ? routeTeam() : null;
-  const run = key ? results.get(key) : void 0;
-  if (!el || !run)
-    return;
-  e.preventDefault();
-  if (reopened === el)
-    return;
-  openCell = el;
-  const i = Number(el.dataset.slot);
-  const list = choices(run, i, el.dataset.pick);
-  const offered = list.filter((c) => !c.current);
-  const items = offered.map((c) => ({ label: c.label, run: () => take(run, i, c) }));
-  const r = el.getBoundingClientRect();
-  dropPanel();
-  holdPanels(true);
-  const box = document.body.appendChild(document.createElement("div"));
-  box.className = "pickbox";
-  const frame = (at) => {
-    const b = at.getBoundingClientRect();
-    box.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
-  };
-  frame(el);
-  el.classList.add("picking");
-  const menu = showMenu(r.left, r.bottom - 1, items, () => {
-    holdPanels(false);
-    box.remove();
-    el.classList.remove("picking");
-    openCell = null;
-    el.querySelector(".pickpct")?.remove();
-    const name = el.querySelector(".pickname");
-    if (name)
-      name.replaceWith(...name.childNodes);
-    el.style.removeProperty("--pickground");
-  });
-  dressAs(menu, el);
-  const boxes = new Map(offered.map((c, n) => [c, menu.querySelectorAll(".ctxitem")[n]]));
-  const l = run.members[i].loadout;
-  for (const [c, b] of boxes) {
-    if (c.axis === "echoes")
-      b.innerHTML = echoLabelHtml(b.textContent ?? "", esc);
-    if (c.axis !== "weapons" && c.axis !== "refines")
-      continue;
-    const w = l.refinements[c.pick.weapon][c.pick.refine];
-    b.style.color = weaponHue(w);
-    b.insertAdjacentHTML("afterbegin", iconOf(w));
-  }
-  void showRatios(run, i, list, boxes, el);
-  menu.addEventListener("mouseover", (ev) => frame(ev.target.closest(".ctxitem") ?? el));
-  menu.addEventListener("mouseleave", () => frame(el));
-};
-var openCell = null;
-var reopened = null;
-for (const type of ["click", "contextmenu"]) {
-  addEventListener(type, (e) => {
-    reopened = openCell?.contains(e.target) ? openCell : null;
-  }, true);
-}
-document.addEventListener("click", openPickMenu);
-document.addEventListener("contextmenu", openPickMenu);
-
-// dist/src/page/detail.js
-var app = document.getElementById("app");
+// dist/src/page/detailrows.js
 var BUFF_UNDERLINE_COLUMNS = /* @__PURE__ */ new Set(["mv", "energy", "concerto", "offtune"]);
 var RUNNING_COLUMNS = /* @__PURE__ */ new Set(["concerto", "energy", "offtune"]);
 var isRunning = (key) => RUNNING_COLUMNS.has(key) || key.startsWith("gauge:");
@@ -419,15 +141,28 @@ function stepRow(columns, row, slotHue, gearByMember, { part = false, caret = tr
     if (col.key !== FORTE_KEY) {
       const p = cellParts(col, row, slotHue, gearByMember, part, caret);
       const cap = col.key === "energy" ? bars.energyCap.get(snap.member) ?? 0 : col.key === "concerto" ? CONCERTO_CAP : OFFTUNE_CAP;
-      return cell(col, { cls: ["barcell"], attr: p.attr, pop: p.pop, html: barHtml([{ color: BAR_COLOR[col.key], fill: Number(row.raw[col.key]) / cap, text: p.html, cls: p.cls }]) });
+      return cell(col, {
+        cls: ["barcell"],
+        attr: p.attr,
+        pop: p.pop,
+        html: barHtml([{
+          color: BAR_COLOR[col.key],
+          fill: Number(row.raw[col.key]) / cap,
+          text: p.html,
+          cls: p.cls
+        }])
+      });
     }
     const hue = slotHue.get(snap.member) ?? FALLBACK_HUE;
     const gauges = bars.forte.get(snap.member) ?? [];
-    return cell(col, { cls: ["barcell"], html: barHtml(gauges.map(({ key, cap }) => {
-      const name = key.slice("gauge:".length);
-      const p = cellParts({ ...bars.gauge, key, label: name, full: name }, row, slotHue, gearByMember, part, caret);
-      return { color: hue, fill: Number(row.raw[key]) / cap, text: p.html, cls: p.cls, pop: p.pop };
-    })) });
+    return cell(col, {
+      cls: ["barcell"],
+      html: barHtml(gauges.map(({ key, cap }) => {
+        const name = key.slice("gauge:".length);
+        const p = cellParts({ ...bars.gauge, key, label: name, full: name }, row, slotHue, gearByMember, part, caret);
+        return { color: hue, fill: Number(row.raw[key]) / cap, text: p.html, cls: p.cls, pop: p.pop };
+      }))
+    });
   }).join("");
 }
 function cellParts(col, row, slotHue, gearByMember, part, caret) {
@@ -481,6 +216,7 @@ function cellParts(col, row, slotHue, gearByMember, part, caret) {
       html = `<span class="ctag ctag-${kind}"${tagPop}>${esc(tag.toUpperCase())}</span>${html}`;
     }
     const suffix = col.key === "mv" && row.scaling !== null ? ` ${SCALING_NAME[row.scaling]}` : "";
+    const start = Math.min(...("line" in row ? row.line.members?.length ? row.line.members : [row.line.snap] : [row.snap]).map((s) => s.frame));
     let pop = "";
     if (col.key === "action") {
       const group = "parts" in row && row.parts.length > 0;
@@ -493,9 +229,9 @@ function cellParts(col, row, slotHue, gearByMember, part, caret) {
       const gear = gearByMember.get(snap.member) ?? [];
       pop = buffsPopover(snap.member, gear, snap.heldLocal, snap.heldGlobal, snap.heldEnemy, slotHue);
     } else if (col.key === "avg") {
-      pop = text ? hitsPopover(row.hits) : "";
+      pop = text ? hitsPopover(row.hits, slotHue, start) : "";
     } else if (text) {
-      pop = popover(col, sources, row.raw[`moved:${col.key}`] ?? v, slotHue, suffix, String(row.raw[`empty:${col.key}`] ?? ""));
+      pop = popover(col, sources, row.raw[`moved:${col.key}`] ?? v, slotHue, suffix, String(row.raw[`empty:${col.key}`] ?? ""), start);
     }
     const mem = col.key === "member" ? rowHue("line" in row ? row.line.snap : row.snap, slotHue) : slotHue.get(String(v)) ?? FALLBACK_HUE;
     const style = col.key === "member" ? `--mem:${mem};color:${mem}` : col.key === "avg" ? `--mem:${slotHue.get(String(row.raw["member"] ?? "")) ?? FALLBACK_HUE}` : "";
@@ -698,253 +434,330 @@ function loopReport(run) {
   loopReports.set(run, report);
   return report;
 }
-var shownReport = (run) => rotView === "loop" ? { ...loopReport(run), columns: detailFor(run).report.columns } : detailFor(run).report;
-function page(run) {
-  const report = shownReport(run);
-  const lines = run.rotationLines;
-  const { members } = run;
-  const slotHue = new Map([...members.map((m) => [m.name, m.color]), [TUNE_BREAK_ENEMY.name, TUNE_BREAK_ENEMY.color]]);
-  const erRolls = erRollsFor(run.teamKey, run.members, run.combo);
-  const gearByMember = new Map(members.map((m, i) => [m.name, equippedGear(m, run.combo[i], erRolls[i]).map(([, g]) => g)]));
-  const starts = /* @__PURE__ */ new Map();
-  if (rotView === "full") {
-    const sectionOf = /* @__PURE__ */ new Map();
-    lines.forEach((sec, k) => {
-      for (const l of sec)
-        sectionOf.set(l.snap, k);
-    });
-    let at = 0;
-    report.rows.forEach((row, i) => {
-      const k = sectionOf.get(row.line.snap) ?? at;
-      if (k <= at)
-        return;
-      at = k;
-      starts.set(i, k);
-    });
-  }
-  const panes = {
-    team: loadoutTable(run, energyRequirements(run), (slot, kind) => canPick(run, slot, kind)),
-    contribution: dprTable(run, lines),
-    distribution: distributionTable(run, lines),
-    substats: substatValueTable(run, cachedGains(run) ?? null)
-  };
-  const tabs = TABS.map(([key, label]) => `<button type="button" class="rtab${key === tab ? " on" : ""}" data-tab="${key}">${label}</button>`).join("");
-  return `<main>
-  <div class="rtables">
-    <div class="rtabs" role="tablist">${tabs}</div>
-    <div class="rpanes">${TABS.map(([key]) => `<div class="rpane${key === tab ? " on" : ""}" data-pane="${key}">${panes[key]}</div>`).join("")}</div>
-    ${summaryTable(run)}
-    ${run.error !== void 0 ? `<div class="runerr-banner">The fight stopped here, so the log ends where it threw and every figure is 0:<br>${esc(run.error)}</div>` : ""}
-  </div>
-  <div class="rotation-block">
-    <div class="logbar">
-      <div class="rtabs" role="tablist">${[["full", "Full Rotation"], ["loop", "Loop Rotation"]].map(([key, label]) => `<button type="button" class="rtab${key === rotView ? " on" : ""}" data-rot="${key}">${label}</button>`).join("")}</div>
-      <div class="rtabs" role="tablist">${[["resources", "Resources"], ["stats", "Stats"]].map(([key, label]) => `<button type="button" class="rtab${key === logView ? " on" : ""}" data-log="${key}">${label}</button>`).join("")}</div>
-    </div>
-    ${rotationTable({ ...report, columns: shownColumns(run) }, slotHue, gearByMember, starts, logView === "resources" ? barsOf(run, report) : null)}
-  </div>
-</main>`;
-}
-var TABS = [["team", "Team & Gear"], ["distribution", "Node Priority"], ["substats", "Substat Value"], ["contribution", "Contribution"]];
-var VIEW_KEY = "wuwa.teamViews";
-var savedViews = (() => {
-  try {
-    return JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-})();
-var saveViews = () => {
-  try {
-    localStorage.setItem(VIEW_KEY, JSON.stringify({ tab, log: logView, rot: rotView }));
-  } catch {
-  }
-};
-var tab = TABS.find(([k]) => k === savedViews.tab)?.[0] ?? "team";
-var logView = savedViews.log === "stats" ? "stats" : "resources";
-var rotView = savedViews.rot === "loop" ? "loop" : "full";
 var STAT_COLUMNS = /* @__PURE__ */ new Set(["mv", "scaler", "dmgBonus", "amp", "cr", "cd", "effDef", "effRes", "dealt"]);
 var RESOURCE_COLUMN = (key) => key === "concerto" || key === "energy" || key === "offtune" || key.startsWith("gauge:");
-function shownColumns(run) {
-  const report = shownReport(run), full = detailFor(run).report;
-  const own = viewColumns(report, full, logView), other = viewColumns(report, full, logView === "stats" ? "resources" : "stats");
-  const sum = (cs) => ({ cw: cs.reduce((n, c) => n + (c.width ?? 0), 0), cpad: cs.length, npad: cs.filter((c) => c.align !== "left").length });
-  const a = sum(own), b = sum(other);
-  const pad = { cw: b.cw - a.cw, cpad: b.cpad - a.cpad, npad: b.npad - a.npad };
-  const css = getComputedStyle(document.documentElement), v = (k) => parseFloat(css.getPropertyValue(k)) || 0;
-  const px2 = pad.cw * v("--cw") + pad.cpad * v("--cpad") + pad.npad * v("--npad");
-  return px2 > 0 ? own.map((c) => c.key === "action" ? { ...c, pad } : c) : own;
-}
-function viewColumns(report, full, view) {
-  if (view === "stats")
-    return report.columns.filter((c) => !RESOURCE_COLUMN(c.key));
-  const gauges = report.columns.filter((c) => c.key.startsWith("gauge:"));
-  const slots = Math.max(0, ...[...forteUse(full).values()].map((g) => g.length));
-  const width = Math.max(...gauges.map((c) => c.width ?? 0), 6);
-  const cells = Math.max(slots, 1.5);
-  const forte = { ...gauges[0], key: FORTE_KEY, label: "forte", full: "Forte", width: width * cells + (cells - 1) };
-  const after = report.columns.some((c) => c.key === "concerto") ? "concerto" : gauges[0]?.key;
-  return report.columns.flatMap((c) => [
-    ...STAT_COLUMNS.has(c.key) || c.key.startsWith("gauge:") ? [] : RUNNING_COLUMNS.has(c.key) ? [{ ...c, width: width * 1.5 + 0.5 }] : [c],
-    ...c.key === after && slots ? [forte] : []
-  ]);
-}
-function barsOf(run, report) {
-  const gauge = report.columns.find((c) => c.key.startsWith("gauge:")) ?? { key: GAUGE_KEYS[0], label: "", digits: 2 };
-  return {
-    energyCap: new Map(run.members.map((m) => [m.name, (m.loadout.resonator.maxEnergy ?? 0) / ENERGY_UNIT])),
-    forte: forteUse(report),
-    gauge
-  };
-}
-var shownKey = "";
-function previewBackdrop(members) {
-  const art = backdropArt(members);
-  const code = hashParams().get("t");
-  if (code)
-    keepBackdrop(code, art);
-  showBackdrop(art);
-}
-var setBackdrop = (run) => previewBackdrop(run.members);
-function showBackdrop(art) {
-  let el = document.querySelector("body > .backdrop");
-  document.body.classList.toggle("backdropped", !!art);
-  if (!art) {
-    el?.remove();
-    return;
+
+// dist/src/page/detailcolumns.js
+var COLUMN_ORDER_KEY = "wuwa.logColumns";
+var savedOrder = () => {
+  try {
+    return JSON.parse(localStorage.getItem(COLUMN_ORDER_KEY) ?? "[]");
+  } catch {
+    return [];
   }
-  if (!el) {
-    el = document.body.appendChild(document.createElement("div"));
-    el.className = "backdrop";
-  }
-  const url = `url('${art}')`, now = el.style.backgroundImage;
-  if (now !== url && now !== `url("${art}")`)
-    el.style.backgroundImage = url;
-}
-var played = false;
-function play(el) {
-  if (!el)
-    return;
-  el.classList.remove("play");
-  void el.offsetWidth;
-  el.classList.add("play");
-}
-function renderDetail(key) {
-  shownKey = key;
-  rememberTableScroll();
-  clearPops();
-  const run = results.get(key);
-  setBackdrop(run);
-  app.innerHTML = page(run);
-  app.className = "";
-  const logBar = app.querySelector(".logbar"), main = app.querySelector("main");
-  if (logBar) {
-    const pinned = app.insertBefore(logBar.cloneNode(true), main);
-    pinned.classList.add("pinned");
-    const pin = () => {
-      const at = logBar.getBoundingClientRect(), box = app.getBoundingClientRect();
-      const on = at.top < main.getBoundingClientRect().top;
-      app.classList.toggle("logpinned", on);
-      if (on) {
-        pinned.style.left = `${(at.left - box.left) / zoom()}px`;
-        pinned.style.width = `${at.width / zoom()}px`;
-      }
-    };
-    main.addEventListener("scroll", pin, { passive: true });
-    pin();
-  }
-  wireColumnDrag(app, shownColumns(run));
-  wireCellSelect(app);
-  wireDistribution(app);
-  wireBlockSelect(app.querySelector(".rtable.distpies"), distCopy);
-  wireBlockSelect(app.querySelector(".rtable.dpr"), (sel) => sel.cells.slice(sel.r0, sel.r1 + 1).map((row) => row.slice(sel.c0, sel.c1 + 1).map((c) => (c.textContent ?? "").trim())));
-  const lbl = app.querySelector(".rtable.loadout .c.lbl");
-  if (lbl)
-    app.querySelector(".rpanes")?.style.setProperty("--lblw", `${lbl.getBoundingClientRect().width / zoom()}px`);
-  const heads = [...app.querySelectorAll(".rpanes .rtable.loadout > .rtrow:first-child > .c")];
-  if (heads.length) {
-    const cols = heads.map((c) => `${c.getBoundingClientRect().width / zoom()}px`).join(" ");
-    app.querySelectorAll(".rpanes .rtable:not(.loadout)").forEach((t) => {
-      if (t.querySelector(":scope > .rtrow:first-child")?.children.length === heads.length)
-        t.style.gridTemplateColumns = cols;
-    });
-  }
-  sizeSummary(app, heads[1]);
-  fitPies(app);
-  if (!played) {
-    played = true;
-    play(app.querySelector(".rpane.on"));
-    play(app.querySelector(".rtable.tsum"));
-  }
-  if (tab === "substats")
-    fillSubstats();
-  syncPageError();
-}
-function fillSubstats() {
-  const key = shownKey, run = results.get(key);
-  if (!run || run.error !== void 0 || cachedGains(run))
-    return;
-  void substatGains(run, () => shownKey !== key || results.get(key) !== run).then((gains) => {
-    const pane = app.querySelector('.rpane[data-pane="substats"]');
-    if (gains && pane && shownKey === key && results.get(key) === run)
-      pane.innerHTML = substatValueTable(run, gains);
-  }).catch(showError);
-}
-function sizeSummary(root, col) {
-  const sum = root.querySelector(".rtable.tsum");
-  const rows = [...root.querySelectorAll(".rtable.dpr > .rtrow:not(.dist) > .c:first-child")];
-  if (!sum || !col || rows.length < 3)
-    return;
-  const h = (a, b) => (b.getBoundingClientRect().bottom - a.getBoundingClientRect().top) / zoom();
-  const total = rows[rows.length - 1];
-  sum.style.width = `${col.getBoundingClientRect().width / zoom()}px`;
-  sum.style.gridTemplateRows = `${h(rows[0], rows[0])}px ${h(rows[1], rows[rows.length - 2])}px ${h(total, total)}px 1fr`;
-  const pen = document.createElement("canvas").getContext("2d");
-  for (const [sel, width, height] of [[".big", 80, 60], [".mid", 70, 60]]) {
-    const el = sum.querySelector(sel), [fig, unit] = el ? [...el.children] : [];
-    if (!el || !fig || !unit)
-      continue;
-    const family = getComputedStyle(el).fontFamily;
-    const wide = (text, px2) => {
-      pen.font = `700 ${px2}px ${family}`;
-      return pen.measureText(text).width;
-    };
-    const line = wide(fig.textContent ?? "", 100) + wide(unit.textContent ?? "", 50) + 15;
-    el.style.fontSize = `min(${(width / line * 100).toFixed(4)}cqw, ${height}cqh)`;
-    const over = el.parentElement.querySelector(".over");
-    if (over)
-      over.style.fontSize = `calc(${el.style.fontSize} / 2)`;
-  }
-}
-function fitPies(root) {
-  const pies = [...root.querySelectorAll(".rtable.distpies svg.pie")].map((svg) => {
-    const vb = svg.viewBox.baseVal, b = svg.getBBox();
-    const left = Math.max(vb.x, b.x - 6), right = Math.min(vb.x + vb.width, b.x + b.width + 6);
-    const top = Math.max(vb.y, b.y - 9), bottom = Math.min(vb.y + vb.height, b.y + b.height + 9);
-    svg.setAttribute("viewBox", `${left} ${top} ${right - left} ${bottom - top}`);
-    const wrap = svg.parentElement, cell2 = wrap.parentElement;
-    return { wrap, w: right - left, h: bottom - top, room: [cell2.clientWidth - 8, cell2.clientHeight - 8] };
+};
+function orderedKeys(columns) {
+  const out = savedOrder().filter((k) => columns.some((c) => c.key === k));
+  columns.forEach((c, i) => {
+    if (out.includes(c.key))
+      return;
+    const prev = columns.slice(0, i).reverse().find((p) => out.includes(p.key));
+    out.splice(prev ? out.indexOf(prev.key) + 1 : 0, 0, c.key);
   });
-  const scale = Math.min(0.6, ...pies.map((p) => Math.min(p.room[0] / p.w, p.room[1] / p.h)));
-  for (const p of pies) {
-    p.wrap.style.width = `${Math.floor(p.w * scale)}px`;
-    p.wrap.style.height = `${Math.floor(p.h * scale)}px`;
+  return out;
+}
+var logColumns = [];
+var logOrder = [];
+var logStyle = null;
+function applyColumnOrder(root) {
+  const grid = root.querySelector(".gridwrap .grid");
+  if (!grid || !logColumns.length)
+    return;
+  const at = new Map(logOrder.map((k, i) => [k, i]));
+  const visual = [...logColumns].sort((a, b) => at.get(a.key) - at.get(b.key));
+  grid.style.setProperty("--cols", visual.map(colWidth).join(" "));
+  const rules = logColumns.map((c, i) => `.grid .r>.c:nth-child(${i + 1}){order:${at.get(c.key)}}`);
+  if (!logStyle)
+    logStyle = document.head.appendChild(document.createElement("style"));
+  logStyle.textContent = rules.join("");
+}
+function offsetsOf(order, width) {
+  const out = /* @__PURE__ */ new Map();
+  let x = 0;
+  for (const key of order) {
+    out.set(key, x);
+    x += width.get(key) ?? 0;
+  }
+  return out;
+}
+function columnBox(grid, left, width) {
+  const box = grid.appendChild(document.createElement("div"));
+  box.className = "colbox";
+  box.style.left = `${left}px`;
+  box.style.width = `${width}px`;
+  return box;
+}
+var selected = null;
+var selBox = null;
+function trackBox(grid, key) {
+  const cell2 = grid.querySelector(`:scope > .r.head > .c[data-col="${CSS.escape(key)}"]`);
+  if (!cell2)
+    return null;
+  const g = rect(grid);
+  const c = rect(cell2);
+  return { left: c.left - g.left, width: c.width };
+}
+function clearColumn() {
+  selected = null;
+  selBox?.remove();
+  selBox = null;
+}
+function paintSelection(root, clearBlock2) {
+  selBox?.remove();
+  selBox = null;
+  if (!selected)
+    return;
+  clearBlock2();
+  const grid = root.querySelector(".gridwrap .grid");
+  const track = grid && trackBox(grid, selected);
+  if (grid && track)
+    selBox = columnBox(grid, track.left, track.width);
+}
+function cellBox(grid) {
+  const box = grid.appendChild(document.createElement("div"));
+  box.className = "cellbox";
+  return box;
+}
+function doubled(row, held) {
+  return openedOnto(row).some((r) => held.has(r));
+}
+function openedOnto(row) {
+  const chain = row.parentElement;
+  const tgl = chain?.classList.contains("chain") ? chain.querySelector(":scope > .tgl") : null;
+  if (!tgl?.checked)
+    return [];
+  const field = tgl.id.startsWith("fg") ? tgl.id.slice(2) : "";
+  const opened2 = field ? chain.closest(".grid").querySelectorAll(`.r[data-fh="${field}"], [data-fh="${field}"] .r`) : chain.querySelectorAll(":scope > .parts .r");
+  return [...opened2];
+}
+var dragStyle = null;
+var liftRule = null;
+var liftBox = null;
+var slideRules = /* @__PURE__ */ new Map();
+var slideNow = /* @__PURE__ */ new Map();
+var slideTo = /* @__PURE__ */ new Map();
+var slideRaf = 0;
+function stepSlides() {
+  slideRaf = 0;
+  let moving = false;
+  for (const [key, rule] of slideRules) {
+    const to = slideTo.get(key) ?? 0;
+    const at = slideNow.get(key) ?? 0;
+    if (at === to)
+      continue;
+    const next = Math.abs(to - at) < 0.5 ? to : at + (to - at) * 0.3;
+    slideNow.set(key, next);
+    rule.style.transform = `translateX(${next}px)`;
+    if (next !== to)
+      moving = true;
+  }
+  if (moving)
+    slideRaf = requestAnimationFrame(stepSlides);
+}
+function openDrag(grid, d, clearBlock2) {
+  const nth = (key) => logColumns.findIndex((c) => c.key === key) + 1;
+  const others = d.order.filter((k) => k !== d.key);
+  const rules = [
+    `.grid .r>.c:nth-child(${d.nth}){transform:translateX(0px);transition:none;z-index:6;background-color:color-mix(in srgb, var(--m, var(--surface)) 4%, var(--surface))}`,
+    `.grid .r>.c.member:nth-child(${d.nth}){background-color:color-mix(in srgb, var(--mem, var(--surface)) 10%, var(--surface))}`,
+    `.grid .r.head>.c:nth-child(${d.nth}),.grid .r.totalrow>.c:nth-child(${d.nth}){background-color:var(--surface-3)}`
+  ];
+  const slideAt = rules.length;
+  for (const key of others)
+    rules.push(`.grid .r>.c:nth-child(${nth(key)}){transform:translateX(0px)}`);
+  if (!dragStyle)
+    dragStyle = document.head.appendChild(document.createElement("style"));
+  dragStyle.textContent = rules.join("");
+  const sheet = dragStyle.sheet;
+  liftRule = sheet?.cssRules[0] ?? null;
+  slideRules.clear();
+  slideNow.clear();
+  slideTo.clear();
+  others.forEach((key, i) => {
+    const rule = sheet?.cssRules[slideAt + i];
+    if (rule)
+      slideRules.set(key, rule);
+  });
+  clearBlock2();
+  const track = trackBox(grid, d.key);
+  liftBox = columnBox(grid, track?.left ?? d.home, track?.width ?? d.width.get(d.key));
+  liftBox.style.transition = "none";
+  if (selBox && selected === d.key)
+    selBox.style.display = "none";
+}
+function slideDrag(d) {
+  const from = offsetsOf(d.order, d.width);
+  const rest = d.order.filter((k) => k !== d.key);
+  rest.splice(d.at, 0, d.key);
+  const to = offsetsOf(rest, d.width);
+  for (const key of slideRules.keys())
+    slideTo.set(key, to.get(key) - from.get(key));
+  if (!slideRaf)
+    slideRaf = requestAnimationFrame(stepSlides);
+  if (selBox && selected && selected !== d.key) {
+    selBox.style.transform = `translateX(${to.get(selected) - from.get(selected)}px)`;
   }
 }
-app.addEventListener("click", (e) => {
-  const btn = e.target.closest(".rtab[data-tab]");
-  if (!btn)
+function closeDrag() {
+  if (slideRaf)
+    cancelAnimationFrame(slideRaf);
+  slideRaf = 0;
+  dragStyle?.remove();
+  dragStyle = null;
+  liftRule = null;
+  liftBox?.remove();
+  liftBox = null;
+  slideRules.clear();
+}
+function wireColumnDrag(root, columns, clearBlock2) {
+  logColumns = columns;
+  logOrder = orderedKeys(columns);
+  closeDrag();
+  selected = null;
+  selBox = null;
+  applyColumnOrder(root);
+  const head = root.querySelector(".gridwrap .grid > .r.head");
+  if (!head)
     return;
-  tab = btn.dataset.tab;
-  saveViews();
-  dropPanel();
-  clearTableSel();
-  for (const el of app.querySelectorAll(".rtab[data-tab], .rpane"))
-    el.classList.toggle("on", (el.dataset.tab ?? el.dataset.pane) === tab);
-  play(app.querySelector(".rpane.on"));
-  if (tab === "substats")
-    fillSubstats();
-});
+  const cells = [...head.querySelectorAll(":scope > .c")];
+  cells.forEach((el, i) => {
+    el.dataset.col = columns[i].key;
+  });
+  let drag = null;
+  let lifted = false;
+  let settling = false;
+  let moveX = 0;
+  let moveRaf = 0;
+  const LIFT_AT = 3;
+  head.addEventListener("pointerdown", (e) => {
+    const cell2 = e.target.closest(".c[data-col]");
+    if (e.button !== 0 || drag || settling || !cell2)
+      return;
+    e.preventDefault();
+    cell2.setPointerCapture(e.pointerId);
+    const width = new Map(cells.map((c) => [c.dataset.col, rect(c).width]));
+    const key = cell2.dataset.col;
+    const offsets = offsetsOf(logOrder, width);
+    const scale = zoom();
+    drag = {
+      key,
+      nth: cells.indexOf(cell2) + 1,
+      order: logOrder,
+      width,
+      home: offsets.get(key),
+      span: [...width.values()].reduce((n, w) => n + w, 0),
+      startX: e.clientX / scale,
+      scale,
+      at: logOrder.indexOf(key)
+    };
+    lifted = false;
+  });
+  const aimDrag = () => {
+    moveRaf = 0;
+    if (!drag)
+      return;
+    const w = drag.width.get(drag.key);
+    const dx = Math.min(drag.span - w - drag.home, Math.max(-drag.home, moveX - drag.startX));
+    const { width, key } = drag;
+    const rest = drag.order.filter((k) => k !== key);
+    const edge = drag.home + dx;
+    let at = drag.at;
+    let slot = rest.slice(0, at).reduce((n, k) => n + width.get(k), 0);
+    for (; ; ) {
+      const after = rest[at];
+      if (after !== void 0 && edge - slot > width.get(after) / 2) {
+        slot += width.get(after);
+        at++;
+        continue;
+      }
+      const before = rest[at - 1];
+      if (before !== void 0 && slot - edge > width.get(before) / 2) {
+        slot -= width.get(before);
+        at--;
+        continue;
+      }
+      break;
+    }
+    if (at !== drag.at) {
+      drag.at = at;
+      slideDrag(drag);
+    }
+    if (liftRule)
+      liftRule.style.transform = `translateX(${dx}px)`;
+    if (liftBox)
+      liftBox.style.transform = `translateX(${dx}px)`;
+  };
+  head.addEventListener("pointermove", (e) => {
+    if (!drag)
+      return;
+    moveX = e.clientX / drag.scale;
+    if (!lifted) {
+      if (Math.abs(moveX - drag.startX) < LIFT_AT)
+        return;
+      lifted = true;
+      document.body.classList.add("coldrag");
+      openDrag(head.parentElement, drag, clearBlock2);
+    }
+    if (!moveRaf)
+      moveRaf = requestAnimationFrame(aimDrag);
+  });
+  const drop = () => {
+    if (!drag)
+      return;
+    if (moveRaf) {
+      cancelAnimationFrame(moveRaf);
+      aimDrag();
+    }
+    const d = drag;
+    drag = null;
+    document.body.classList.remove("coldrag");
+    const next = d.order.filter((k) => k !== d.key);
+    next.splice(d.at, 0, d.key);
+    logOrder = next;
+    const full = savedOrder(), shown = new Set(next);
+    let j = 0;
+    const merged = full.filter((k) => shown.has(k)).length === next.length ? full.map((k) => shown.has(k) ? next[j++] : k) : [...next, ...full.filter((k) => !shown.has(k))];
+    try {
+      localStorage.setItem(COLUMN_ORDER_KEY, JSON.stringify(merged));
+    } catch {
+    }
+    const rest = offsetsOf(next, d.width).get(d.key) - offsetsOf(d.order, d.width).get(d.key);
+    settling = true;
+    if (liftRule) {
+      liftRule.style.transition = "transform .16s ease";
+      liftRule.style.transform = `translateX(${rest}px)`;
+    }
+    if (liftBox) {
+      liftBox.style.transition = "";
+      liftBox.style.transform = `translateX(${rest}px)`;
+    }
+    setTimeout(() => {
+      settling = false;
+      closeDrag();
+      applyColumnOrder(root);
+      paintSelection(root, clearBlock2);
+    }, 170);
+  };
+  head.addEventListener("pointerup", () => {
+    if (!drag)
+      return;
+    if (lifted) {
+      drop();
+      return;
+    }
+    selected = selected === drag.key ? null : drag.key;
+    drag = null;
+    paintSelection(root, clearBlock2);
+  });
+  head.addEventListener("pointercancel", () => {
+    if (lifted)
+      drop();
+    else
+      drag = null;
+  });
+}
+
+// dist/src/page/detailcopy.js
 var tableSel = null;
 function clearTableSel() {
   if (tableSel)
@@ -969,7 +782,12 @@ function aimTableSel(r, c) {
   sel.c0 = Math.min(sel.ac, c);
   sel.c1 = Math.max(sel.ac, c);
   const t = rect(sel.table), a = rect(sel.cells[sel.r0][sel.c0]), b = rect(sel.cells[sel.r1][sel.c1]);
-  Object.assign(sel.box.style, { left: `${a.left - t.left}px`, top: `${a.top - t.top}px`, width: `${b.right - a.left}px`, height: `${b.bottom - a.top}px` });
+  Object.assign(sel.box.style, {
+    left: `${a.left - t.left}px`,
+    top: `${a.top - t.top}px`,
+    width: `${b.right - a.left}px`,
+    height: `${b.bottom - a.top}px`
+  });
 }
 var copyMenu = null;
 var copyFor = null;
@@ -1043,7 +861,7 @@ function copyAs(mode, rows, cells) {
 }
 var tableCells = (sel) => sel.cells.slice(sel.r0, sel.r1 + 1).flatMap((row) => row.slice(sel.c0, sel.c1 + 1));
 var copyTable = (sel, mode) => copyAs(mode, () => sel.copy(sel), () => tableCells(sel));
-function wireBlockSelect(table, copy) {
+function wireBlockSelect(table, copy, clearBlock2) {
   clearTableSel();
   if (!table)
     return;
@@ -1056,7 +874,7 @@ function wireBlockSelect(table, copy) {
   };
   const start = (r, c) => {
     dropPanel();
-    clearBlock();
+    clearBlock2();
     clearTableSel();
     const box = table.appendChild(document.createElement("div"));
     box.className = "cellbox";
@@ -1133,93 +951,10 @@ addEventListener("keydown", (e) => {
   e.preventDefault();
   copyTable(tableSel, copyModeNow());
 });
-var COLUMN_ORDER_KEY = "wuwa.logColumns";
-var savedOrder = () => {
-  try {
-    return JSON.parse(localStorage.getItem(COLUMN_ORDER_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-};
-function orderedKeys(columns) {
-  const out = savedOrder().filter((k) => columns.some((c) => c.key === k));
-  columns.forEach((c, i) => {
-    if (out.includes(c.key))
-      return;
-    const prev = columns.slice(0, i).reverse().find((p) => out.includes(p.key));
-    out.splice(prev ? out.indexOf(prev.key) + 1 : 0, 0, c.key);
-  });
-  return out;
-}
-var logColumns = [];
-var logOrder = [];
-var logStyle = null;
-function applyColumnOrder(root) {
-  const grid = root.querySelector(".gridwrap .grid");
-  if (!grid || !logColumns.length)
-    return;
-  const at = new Map(logOrder.map((k, i) => [k, i]));
-  const visual = [...logColumns].sort((a, b) => at.get(a.key) - at.get(b.key));
-  grid.style.setProperty("--cols", visual.map(colWidth).join(" "));
-  const rules = logColumns.map((c, i) => `.grid .r>.c:nth-child(${i + 1}){order:${at.get(c.key)}}`);
-  if (!logStyle)
-    logStyle = document.head.appendChild(document.createElement("style"));
-  logStyle.textContent = rules.join("");
-}
-function offsetsOf(order, width) {
-  const out = /* @__PURE__ */ new Map();
-  let x = 0;
-  for (const key of order) {
-    out.set(key, x);
-    x += width.get(key) ?? 0;
-  }
-  return out;
-}
-function columnBox(grid, left, width) {
-  const box = grid.appendChild(document.createElement("div"));
-  box.className = "colbox";
-  box.style.left = `${left}px`;
-  box.style.width = `${width}px`;
-  return box;
-}
-var selected = null;
-var selBox = null;
-function trackBox(grid, key) {
-  const cell2 = grid.querySelector(`:scope > .r.head > .c[data-col="${CSS.escape(key)}"]`);
-  if (!cell2)
-    return null;
-  const g = rect(grid);
-  const c = rect(cell2);
-  return { left: c.left - g.left, width: c.width };
-}
-function paintSelection(root) {
-  selBox?.remove();
-  selBox = null;
-  if (!selected)
-    return;
-  clearBlock();
-  const grid = root.querySelector(".gridwrap .grid");
-  const track = grid && trackBox(grid, selected);
-  if (grid && track)
-    selBox = columnBox(grid, track.left, track.width);
-}
-function cellBox(grid) {
-  const box = grid.appendChild(document.createElement("div"));
-  box.className = "cellbox";
-  return box;
-}
-function doubled(row, held) {
-  const chain = row.parentElement;
-  const tgl = chain?.classList.contains("chain") ? chain.querySelector(":scope > .tgl") : null;
-  if (!tgl?.checked)
-    return false;
-  const field = tgl.id.startsWith("fg") ? tgl.id.slice(2) : "";
-  const opened2 = field ? chain.closest(".grid").querySelectorAll(`.r[data-fh="${field}"], [data-fh="${field}"] .r`) : chain.querySelectorAll(":scope > .parts .r");
-  return [...opened2].some((r) => held.has(r));
-}
+
+// dist/src/page/detailcells.js
 function blockPanel(sel) {
   let dmg = 0, dmgCells = 0;
-  let frames = 0, timeCells = 0;
   let gained = 0, tuneCells = 0, tuneDigits = 2;
   let energy = 0, energyCells = 0, energyDigits = 2;
   const held = new Set(sel.rows.slice(sel.r0, sel.r1 + 1));
@@ -1231,11 +966,6 @@ function blockPanel(sel) {
       if (c.dataset.avg !== void 0) {
         dmg += Number(c.dataset.avg) || 0;
         dmgCells++;
-        continue;
-      }
-      if (c.dataset.frames !== void 0) {
-        frames += Number(c.dataset.frames) || 0;
-        timeCells++;
         continue;
       }
       if (c.dataset.val === void 0)
@@ -1255,8 +985,6 @@ function blockPanel(sel) {
     }
   }
   const lines = dmgCells > 1 ? [["Total Dmg", fmt(dmg, 0)]] : [];
-  if (timeCells > 1)
-    lines.push(["Selection Time", `${(frames / 60).toFixed(2)}s`]);
   if (energyCells)
     lines.push(["Energy Generated", fmt(energy, energyDigits, true, false)]);
   if (tuneCells)
@@ -1275,11 +1003,46 @@ var pressScale = 1;
 function clearBlock() {
   if (cellSel)
     dropCopyMenu();
+  restoreTimes();
   cellSel = null;
   cellSelBox?.remove();
   cellSelBox = null;
   cellSelDot?.remove();
   cellSelDot = null;
+}
+var retimed = /* @__PURE__ */ new Map();
+var retimedKey = "";
+function restoreTimes() {
+  for (const [cell2, html] of retimed)
+    cell2.innerHTML = html;
+  retimed.clear();
+  retimedKey = "";
+}
+function retimeBlock(sel) {
+  const t = sel.cols.findIndex((c) => c.key === "time");
+  const on = !barOf(sel) && sel.r0 !== sel.r1 && t >= sel.c0 && t <= sel.c1;
+  const key = on ? String(sel.r0) : "";
+  if (key === retimedKey)
+    return;
+  restoreTimes();
+  if (!on)
+    return;
+  retimedKey = key;
+  const nth = sel.cols[t].nth, rows = sel.rows, held = new Set(rows);
+  const skip = rows.map((r) => doubled(r, held));
+  let run = 0;
+  const upTo = rows.map((r, i) => run += skip[i] ? 0 : Number(r.children[nth].dataset.frames) || 0);
+  const at = new Map(rows.map((r, i) => [r, i]));
+  const base = sel.r0 ? upTo[sel.r0 - 1] : 0;
+  rows.forEach((r, i) => {
+    const cell2 = r.children[nth];
+    if (cell2?.dataset.frames === void 0)
+      return;
+    const last = skip[i] ? Math.max(i, ...openedOnto(r).map((o) => at.get(o) ?? -1)) : i;
+    const frames = upTo[last] - base;
+    retimed.set(cell2, cell2.innerHTML);
+    cell2.textContent = frames < 0 ? `-${clockAt(-frames)}` : clockAt(frames);
+  });
 }
 function rowSpan(sel, i, gridTop) {
   const seen = sel.span[i];
@@ -1305,6 +1068,7 @@ function aimBlock(sel, row, col, gridTop) {
   box.style.top = `${top}px`;
   box.style.width = `${b ? b.width + 6 : sel.cols[sel.c1].right - left}px`;
   box.style.height = `${rowSpan(sel, sel.r1, gridTop)[1] - top}px`;
+  retimeBlock(sel);
   paintCellDot(sel, gridTop);
 }
 var edgeTop = (sel, r, gridTop) => r < sel.rows.length ? rowSpan(sel, r, gridTop)[0] : rowSpan(sel, sel.rows.length - 1, gridTop)[1];
@@ -1487,6 +1251,7 @@ function wireCellSelect(root) {
     return;
   let pressedAt = 0;
   let closing = false;
+  let again = false;
   const measure = (cell2) => {
     const g = rect(grid);
     const cols = [...grid.querySelectorAll(":scope > .r.head > .c[data-col]")].map((h, nth) => {
@@ -1502,9 +1267,7 @@ function wireCellSelect(root) {
   const pick = (at, touch, bar) => {
     dropPanel();
     clearTableSel();
-    selected = null;
-    selBox?.remove();
-    selBox = null;
+    clearColumn();
     clearBlock();
     cellSel = { grid, ...at, span: [], fr: at.ar, r0: at.ar, r1: at.ar, c0: at.ac, c1: at.ac, touch, bar };
     aimBlock(cellSel, at.ar, at.ac, rect(grid).top);
@@ -1519,8 +1282,10 @@ function wireCellSelect(root) {
     const one = sel.r0 === sel.r1 && sel.c0 === sel.c1;
     if (one && performance.now() - pressedAt < HOLD) {
       dropPanel();
-      if (closing)
+      if (closing || again)
         swallowClick();
+      if (again)
+        clearBlock();
       return;
     }
     if (one)
@@ -1538,8 +1303,16 @@ function wireCellSelect(root) {
       return;
     const bar = cell2.querySelectorAll(".rbar").length > 1 ? target.closest(".rbar:not(.empty)") ?? void 0 : void 0;
     closing = panelOpenOn(cell2);
+    const was = cellSel;
+    again = !!was && was.r0 === was.r1 && was.c0 === was.c1 && was.rows[was.r0] === at.rows[at.ar] && was.cols[was.c0].nth === at.cols[at.ac].nth && was.bar === bar;
     if (e.pointerType === "touch") {
       const tap = () => {
+        if (again) {
+          dropPanel();
+          clearBlock();
+          swallowClick(600);
+          return;
+        }
         pick(at, true, bar);
         if (closing)
           swallowClick(600);
@@ -1587,232 +1360,565 @@ function wireCellSelect(root) {
   grid.addEventListener("pointerup", end);
   grid.addEventListener("pointercancel", end);
 }
-var dragStyle = null;
-var liftRule = null;
-var liftBox = null;
-var slideRules = /* @__PURE__ */ new Map();
-var slideNow = /* @__PURE__ */ new Map();
-var slideTo = /* @__PURE__ */ new Map();
-var slideRaf = 0;
-function stepSlides() {
-  slideRaf = 0;
-  let moving = false;
-  for (const [key, rule] of slideRules) {
-    const to = slideTo.get(key) ?? 0;
-    const at = slideNow.get(key) ?? 0;
-    if (at === to)
-      continue;
-    const next = Math.abs(to - at) < 0.5 ? to : at + (to - at) * 0.3;
-    slideNow.set(key, next);
-    rule.style.transform = `translateX(${next}px)`;
-    if (next !== to)
-      moving = true;
+
+// dist/src/page/pickmenu.js
+var FIELDS = ["weapon", "echo", "mainstat", "sequence", "refine", "highSubs"];
+var picksOf = (run) => picksOfKey(`${run.teamKey}-${run.combo.map((c) => c.key).join("-")}`);
+var switchTo = async () => {
+};
+var onSwitch = (fn) => {
+  switchTo = fn;
+};
+var solveQuiet2 = async () => {
+};
+var onSolve = (fn) => {
+  solveQuiet2 = fn;
+};
+function choices(run, i, kind) {
+  const m = run.members[i], l = m.loadout;
+  const cur = picksOf(run)[i];
+  const choice = (label, axis, pick, is, free) => ({ label, axis, pick, is, free, current: is(cur) });
+  const regear = ["echo", "mainstat"];
+  if (kind === "sequences") {
+    return sequenceLevels(m, { ...filters, sequences: [...filters.sequences, m.name] }).map((n) => choice(loadoutName(l, n), "sequences", { ...cur, sequence: n }, (p) => p.sequence === n, regear));
   }
-  if (moving)
-    slideRaf = requestAnimationFrame(stepSlides);
-}
-function openDrag(grid, d) {
-  const nth = (key) => logColumns.findIndex((c) => c.key === key) + 1;
-  const others = d.order.filter((k) => k !== d.key);
-  const rules = [
-    `.grid .r>.c:nth-child(${d.nth}){transform:translateX(0px);transition:none;z-index:6;background-color:color-mix(in srgb, var(--m, var(--surface)) 4%, var(--surface))}`,
-    `.grid .r>.c.member:nth-child(${d.nth}){background-color:color-mix(in srgb, var(--mem, var(--surface)) 10%, var(--surface))}`,
-    `.grid .r.head>.c:nth-child(${d.nth}),.grid .r.totalrow>.c:nth-child(${d.nth}){background-color:var(--surface-3)}`
-  ];
-  const slideAt = rules.length;
-  for (const key of others)
-    rules.push(`.grid .r>.c:nth-child(${nth(key)}){transform:translateX(0px)}`);
-  if (!dragStyle)
-    dragStyle = document.head.appendChild(document.createElement("style"));
-  dragStyle.textContent = rules.join("");
-  const sheet = dragStyle.sheet;
-  liftRule = sheet?.cssRules[0] ?? null;
-  slideRules.clear();
-  slideNow.clear();
-  slideTo.clear();
-  others.forEach((key, i) => {
-    const rule = sheet?.cssRules[slideAt + i];
-    if (rule)
-      slideRules.set(key, rule);
+  if (kind === "weapons") {
+    const ranks = l.refinements[cur.weapon];
+    return [
+      ...l.weapons.map((w, k) => choice(weaponBase(w), "weapons", { ...cur, weapon: k, refine: Math.min(cur.refine, l.refinements[k].length - 1) }, (p) => p.weapon === k, regear)),
+      // the worn weapon's other ranks, by their own names ("Discord R2")
+      ...ranks.length > 1 ? ranks.map((w, r) => choice(w.name, "refines", { ...cur, refine: r }, (p) => p.weapon === cur.weapon && p.refine === r, regear)) : []
+    ];
+  }
+  if (kind === "sonata" || kind === "mainslot") {
+    const setsOf = (e) => l.echoLoadouts[e].sets.map((g) => g.name).join(" + ");
+    const slotOf = (e) => l.echoLoadouts[e].mainslot.name;
+    const [labelOf, otherOf] = kind === "sonata" ? [setsOf, slotOf] : [slotOf, setsOf];
+    const echoes = echoPicks(m, run.members);
+    return [...new Set(echoes.map(labelOf))].map((label) => {
+      const wearing = echoes.filter((e) => labelOf(e) === label);
+      const held = wearing.find((e) => otherOf(e) === otherOf(cur.echo));
+      return choice(label, "echoes", { ...cur, echo: held ?? wearing[0] }, (p) => labelOf(p.echo) === label, held === void 0 ? regear : ["mainstat"]);
+    });
+  }
+  if (kind === "mainstats") {
+    return mainstatRanking(run.teamKey, run.members, picksOf(run), i).map(({ mainstat: k, run: ranked }) => ({
+      ...choice(l.mainstats[k].name, "mainstats", { ...cur, mainstat: k }, (p) => p.mainstat === k, []),
+      run: ranked
+    }));
+  }
+  return [false, true].map((h) => {
+    const combo = run.combo.map((c, j) => j === i ? comboOf(l, { ...cur, highSubs: h }) : c);
+    const name = l.spread(h, erRollsFor(run.teamKey, run.members, combo)[i]).name;
+    return choice(name, "substats", { ...cur, highSubs: h }, (p) => p.highSubs === h, regear);
   });
-  clearBlock();
-  const track = trackBox(grid, d.key);
-  liftBox = columnBox(grid, track?.left ?? d.home, track?.width ?? d.width.get(d.key));
-  liftBox.style.transition = "none";
-  if (selBox && selected === d.key)
-    selBox.style.display = "none";
 }
-function slideDrag(d) {
-  const from = offsetsOf(d.order, d.width);
-  const rest = d.order.filter((k) => k !== d.key);
-  rest.splice(d.at, 0, d.key);
-  const to = offsetsOf(rest, d.width);
-  for (const key of slideRules.keys())
-    slideTo.set(key, to.get(key) - from.get(key));
-  if (!slideRaf)
-    slideRaf = requestAnimationFrame(stepSlides);
-  if (selBox && selected && selected !== d.key) {
-    selBox.style.transform = `translateX(${to.get(selected) - from.get(selected)}px)`;
+function canPick(run, i, kind) {
+  if (kind === "mainstats")
+    return run.members[i].loadout.mainstats.length > 1;
+  return choices(run, i, kind).length > 1;
+}
+function closest(rows, cur, i, c) {
+  let best = null;
+  let score = [];
+  for (const row of rows) {
+    const picks = picksOfKey(row.key);
+    const off = picks.reduce((n, p, j) => n + FIELDS.filter((f) => j === i ? !c.free.includes(f) && p[f] !== c.pick[f] : p[f] !== cur[j][f]).length, 0);
+    const s = [Number(!c.is(picks[i])), off, -teamFigure(results.get(row.key))];
+    const at = s.findIndex((v, k) => v !== score[k]);
+    if (!best || at >= 0 && s[at] < score[at]) {
+      best = row;
+      score = s;
+    }
+  }
+  return best;
+}
+function opened(m, axis, gate, from = filters) {
+  const f = structuredClone(from);
+  if (compares(m, f, axis, gate))
+    return f;
+  if (axis === "refines")
+    f.scoped.push({
+      resonator: m.name,
+      on: "weapon",
+      value: weaponBase(gate.weapon),
+      axis: "refines"
+    });
+  else
+    f[axis].push(m.name);
+  return f;
+}
+function shutCompare(m, axis, gate) {
+  for (const a of axis === "weapons" ? ["weapons", "refines"] : [axis])
+    filters[a] = filters[a].filter((n) => n !== m.name);
+  filters.scoped = filters.scoped.filter((s) => s.resonator !== m.name || s.axis !== axis || !scopedOpen(m, { ...filters, scoped: [s] }, axis, gate));
+  pruneGearFilters();
+}
+function take(run, i, c) {
+  const m = run.members[i];
+  const cur = picksOf(run);
+  const gate = gateOf(m.loadout, c.pick);
+  const undo = snapshotFilters();
+  const admit = () => {
+    admitTeam(run.teamKey);
+    admitBuild(run.members, cur.map((p, j) => comboOf(run.members[j].loadout, j === i ? c.pick : p)));
+    return prospectiveRows();
+  };
+  const shut = {
+    setUp: () => {
+      undo();
+      shutCompare(m, c.axis, gate);
+      return admit() <= ROW_CAP;
+    },
+    choose: (rows) => {
+      const row = closest(rows, cur, i, c);
+      return row && c.is(picksOfKey(row.key)[i]) ? row : null;
+    }
+  };
+  const open = {
+    setUp: () => {
+      undo();
+      Object.assign(filters, opened(m, c.axis, gate));
+      const total = admit();
+      rowCapWarning(total > ROW_CAP ? total : null);
+      return total <= ROW_CAP;
+    },
+    choose: (rows) => closest(rows, cur, i, c)
+  };
+  void switchTo(run.teamKey, [shut, open], undo);
+}
+var LOOK = [
+  "font-family",
+  "font-size",
+  "font-weight",
+  "font-variant-numeric",
+  "line-height",
+  "letter-spacing",
+  "text-transform",
+  "text-align",
+  "white-space",
+  "padding-top",
+  "padding-right",
+  "padding-bottom",
+  "padding-left",
+  "border-top-width",
+  "border-top-style",
+  "border-top-color"
+];
+function ratios(m, owns) {
+  const l = m.loadout, axis = owns[0]?.[0].axis;
+  const low = Math.min(...owns.map(([c]) => c.pick.sequence));
+  const ranked = owns.some(([c]) => c.axis === "refines");
+  const keep = axis === "weapons" ? (c) => l.weapons[c.pick.weapon].tier !== 0 && (!ranked || c.pick.refine === 0) : axis === "refines" ? (c) => c.pick.refine === 0 : axis === "sequences" ? (c) => c.pick.sequence === low : axis === "substats" ? (c) => !c.pick.highSubs : () => true;
+  const pool = owns.filter(([c]) => keep(c)).map(([, v]) => v);
+  const base = pool.length ? Math.max(...pool) : Math.min(...owns.map(([, v]) => v));
+  return base > 0 ? owns.map(([c, v]) => [c, v / base]) : [];
+}
+async function showRatios(run, i, list, boxes, cell2) {
+  const m = run.members[i];
+  const cur = picksOf(run);
+  const gate = gateOf(m.loadout, cur[i]);
+  const axes = [...new Set(list.map((c) => c.axis))];
+  const groups = axes.includes("refines") ? [axes] : axes.map((a) => [a]);
+  for (const group of groups) {
+    const axis = group[0];
+    const own = list.filter((c) => group.includes(c.axis));
+    let owns;
+    if (axis === "mainstats")
+      owns = own.map((c) => [c, personalFigure(c.run, m.name)]);
+    else {
+      const f = group.reduce((at, a) => opened(m, a, gate, at), filters);
+      await solveQuiet2(run.teamKey, f);
+      const rows = solvedRows(run.teamKey, f);
+      owns = own.flatMap((c) => {
+        const row = closest(rows, cur, i, c);
+        return row && c.is(picksOfKey(row.key)[i]) ? [[c, personalFigure(results.get(row.key), m.name)]] : [];
+      });
+    }
+    if (!cell2.classList.contains("picking"))
+      return;
+    for (const [c, ratio] of ratios(m, owns)) {
+      const box = c.current ? c.axis === axes[0] ? cell2 : void 0 : boxes.get(c);
+      if (!box)
+        continue;
+      const tag = box.appendChild(document.createElement("span"));
+      tag.className = "pickpct";
+      tag.textContent = pctTrunc(ratio);
+      scrollIfCut(box, tag);
+    }
   }
 }
-function closeDrag() {
-  if (slideRaf)
-    cancelAnimationFrame(slideRaf);
-  slideRaf = 0;
-  dragStyle?.remove();
-  dragStyle = null;
-  liftRule = null;
-  liftBox?.remove();
-  liftBox = null;
-  slideRules.clear();
-}
-function wireColumnDrag(root, columns) {
-  logColumns = columns;
-  logOrder = orderedKeys(columns);
-  closeDrag();
-  selected = null;
-  selBox = null;
-  applyColumnOrder(root);
-  const head = root.querySelector(".gridwrap .grid > .r.head");
-  if (!head)
+function scrollIfCut(box, tag) {
+  const name = document.createElement("span");
+  name.className = "pickname";
+  for (const node of [...box.childNodes])
+    if (node !== tag)
+      name.appendChild(node);
+  box.insertBefore(name, tag);
+  const cs = getComputedStyle(box);
+  const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - tag.offsetWidth;
+  const over = name.scrollWidth - room;
+  if (over <= 0)
     return;
-  const cells = [...head.querySelectorAll(":scope > .c")];
-  cells.forEach((el, i) => {
-    el.dataset.col = columns[i].key;
-  });
-  let drag = null;
-  let lifted = false;
-  let settling = false;
-  let moveX = 0;
-  let moveRaf = 0;
-  const LIFT_AT = 3;
-  head.addEventListener("pointerdown", (e) => {
-    const cell2 = e.target.closest(".c[data-col]");
-    if (e.button !== 0 || drag || settling || !cell2)
-      return;
-    e.preventDefault();
-    cell2.setPointerCapture(e.pointerId);
-    const width = new Map(cells.map((c) => [c.dataset.col, rect(c).width]));
-    const key = cell2.dataset.col;
-    const offsets = offsetsOf(logOrder, width);
-    const scale = zoom();
-    drag = {
-      key,
-      nth: cells.indexOf(cell2) + 1,
-      order: logOrder,
-      width,
-      home: offsets.get(key),
-      span: [...width.values()].reduce((n, w) => n + w, 0),
-      startX: e.clientX / scale,
-      scale,
-      at: logOrder.indexOf(key)
-    };
-    lifted = false;
-  });
-  const aimDrag = () => {
-    moveRaf = 0;
-    if (!drag)
-      return;
-    const w = drag.width.get(drag.key);
-    const dx = Math.min(drag.span - w - drag.home, Math.max(-drag.home, moveX - drag.startX));
-    const { width, key } = drag;
-    const rest = drag.order.filter((k) => k !== key);
-    const edge = drag.home + dx;
-    let at = drag.at;
-    let slot = rest.slice(0, at).reduce((n, k) => n + width.get(k), 0);
-    for (; ; ) {
-      const after = rest[at];
-      if (after !== void 0 && edge - slot > width.get(after) / 2) {
-        slot += width.get(after);
-        at++;
-        continue;
-      }
-      const before = rest[at - 1];
-      if (before !== void 0 && slot - edge > width.get(before) / 2) {
-        slot -= width.get(before);
-        at--;
-        continue;
-      }
-      break;
-    }
-    if (at !== drag.at) {
-      drag.at = at;
-      slideDrag(drag);
-    }
-    if (liftRule)
-      liftRule.style.transform = `translateX(${dx}px)`;
-    if (liftBox)
-      liftBox.style.transform = `translateX(${dx}px)`;
-  };
-  head.addEventListener("pointermove", (e) => {
-    if (!drag)
-      return;
-    moveX = e.clientX / drag.scale;
-    if (!lifted) {
-      if (Math.abs(moveX - drag.startX) < LIFT_AT)
-        return;
-      lifted = true;
-      document.body.classList.add("coldrag");
-      openDrag(head.parentElement, drag);
-    }
-    if (!moveRaf)
-      moveRaf = requestAnimationFrame(aimDrag);
-  });
-  const drop = () => {
-    if (!drag)
-      return;
-    if (moveRaf) {
-      cancelAnimationFrame(moveRaf);
-      aimDrag();
-    }
-    const d = drag;
-    drag = null;
-    document.body.classList.remove("coldrag");
-    const next = d.order.filter((k) => k !== d.key);
-    next.splice(d.at, 0, d.key);
-    logOrder = next;
-    const full = savedOrder(), shown = new Set(next);
-    let j = 0;
-    const merged = full.filter((k) => shown.has(k)).length === next.length ? full.map((k) => shown.has(k) ? next[j++] : k) : [...next, ...full.filter((k) => !shown.has(k))];
-    try {
-      localStorage.setItem(COLUMN_ORDER_KEY, JSON.stringify(merged));
-    } catch {
-    }
-    const rest = offsetsOf(next, d.width).get(d.key) - offsetsOf(d.order, d.width).get(d.key);
-    settling = true;
-    if (liftRule) {
-      liftRule.style.transition = "transform .16s ease";
-      liftRule.style.transform = `translateX(${rest}px)`;
-    }
-    if (liftBox) {
-      liftBox.style.transition = "";
-      liftBox.style.transform = `translateX(${rest}px)`;
-    }
-    setTimeout(() => {
-      settling = false;
-      closeDrag();
-      applyColumnOrder(root);
-      paintSelection(root);
-    }, 170);
-  };
-  head.addEventListener("pointerup", () => {
-    if (!drag)
-      return;
-    if (lifted) {
-      drop();
-      return;
-    }
-    selected = selected === drag.key ? null : drag.key;
-    drag = null;
-    paintSelection(root);
-  });
-  head.addEventListener("pointercancel", () => {
-    if (lifted)
-      drop();
-    else
-      drag = null;
-  });
+  name.style.setProperty("--shift", `${-over}px`);
+  name.style.setProperty("--dur", `${Math.max(1.5, over / 30) / 0.8}s`);
+  name.classList.add("scrolls");
 }
+function dressAs(menu, cell2) {
+  const cs = getComputedStyle(cell2);
+  let ground = "";
+  for (let at = cell2; at && !ground; at = at.parentElement) {
+    const bg = getComputedStyle(at).backgroundColor;
+    if (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent")
+      ground = bg;
+  }
+  const look = LOOK.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";");
+  const r = cell2.getBoundingClientRect();
+  menu.classList.add("pickdrop");
+  menu.style.setProperty("--pickground", ground);
+  cell2.style.setProperty("--pickground", ground);
+  menu.style.left = `${r.left}px`;
+  menu.style.width = `${r.width}px`;
+  for (const box of menu.querySelectorAll(".ctxitem")) {
+    box.style.cssText += `;${look};color:${cs.color};background-color:${ground};box-shadow:${cs.boxShadow}`;
+    if (box.scrollWidth > box.clientWidth)
+      box.title = box.textContent ?? "";
+  }
+}
+var openPickMenu = (e) => {
+  const el = e.target.closest(".rtable.loadout .c[data-pick]");
+  const key = el ? routeTeam() : null;
+  const run = key ? results.get(key) : void 0;
+  if (!el || !run)
+    return;
+  e.preventDefault();
+  if (reopened === el)
+    return;
+  openCell = el;
+  const i = Number(el.dataset.slot);
+  const list = choices(run, i, el.dataset.pick);
+  const offered = list.filter((c) => !c.current);
+  const items = offered.map((c) => ({ label: c.label, run: () => take(run, i, c) }));
+  const r = el.getBoundingClientRect();
+  dropPanel();
+  holdPanels(true);
+  const box = document.body.appendChild(document.createElement("div"));
+  box.className = "pickbox";
+  const frame = (at) => {
+    const b = at.getBoundingClientRect();
+    box.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
+  };
+  frame(el);
+  el.classList.add("picking");
+  const menu = showMenu(r.left, r.bottom - 1, items, () => {
+    holdPanels(false);
+    box.remove();
+    el.classList.remove("picking");
+    openCell = null;
+    el.querySelector(".pickpct")?.remove();
+    const name = el.querySelector(".pickname");
+    if (name)
+      name.replaceWith(...name.childNodes);
+    el.style.removeProperty("--pickground");
+  });
+  dressAs(menu, el);
+  const boxes = new Map(offered.map((c, n) => [
+    c,
+    menu.querySelectorAll(".ctxitem")[n]
+  ]));
+  const l = run.members[i].loadout;
+  for (const [c, b] of boxes) {
+    if (c.axis === "echoes")
+      b.innerHTML = echoLabelHtml(b.textContent ?? "", esc);
+    if (c.axis !== "weapons" && c.axis !== "refines")
+      continue;
+    const w = l.refinements[c.pick.weapon][c.pick.refine];
+    b.style.color = weaponHue(w);
+    b.insertAdjacentHTML("afterbegin", iconOf(w));
+  }
+  void showRatios(run, i, list, boxes, el);
+  menu.addEventListener("mouseover", (ev) => frame(ev.target.closest(".ctxitem") ?? el));
+  menu.addEventListener("mouseleave", () => frame(el));
+};
+var openCell = null;
+var reopened = null;
+for (const type of ["click", "contextmenu"]) {
+  addEventListener(type, (e) => {
+    reopened = openCell?.contains(e.target) ? openCell : null;
+  }, true);
+}
+document.addEventListener("click", openPickMenu);
+document.addEventListener("contextmenu", openPickMenu);
+
+// dist/src/page/detail.js
+var app = document.getElementById("app");
+var shownReport = (run) => rotView === "loop" ? { ...loopReport(run), columns: detailFor(run).report.columns } : detailFor(run).report;
+function page(run) {
+  const report = shownReport(run);
+  const lines = run.rotationLines;
+  const { members } = run;
+  const slotHue = new Map([...members.map((m) => [m.name, m.color]), [
+    TUNE_BREAK_ENEMY.name,
+    TUNE_BREAK_ENEMY.color
+  ]]);
+  const erRolls = erRollsFor(run.teamKey, run.members, run.combo);
+  const gearByMember = new Map(members.map((m, i) => [m.name, equippedGear(m, run.combo[i], erRolls[i]).map(([, g]) => g)]));
+  const starts = /* @__PURE__ */ new Map();
+  if (rotView === "full") {
+    const sectionOf = /* @__PURE__ */ new Map();
+    lines.forEach((sec, k) => {
+      for (const l of sec)
+        sectionOf.set(l.snap, k);
+    });
+    let at = 0;
+    report.rows.forEach((row, i) => {
+      const k = sectionOf.get(row.line.snap) ?? at;
+      if (k <= at)
+        return;
+      at = k;
+      starts.set(i, k);
+    });
+  }
+  const panes = {
+    team: loadoutTable(run, energyRequirements(run), (slot, kind) => canPick(run, slot, kind)),
+    contribution: dprTable(run, lines),
+    distribution: distributionTable(run, lines),
+    substats: substatValueTable(run, cachedGains(run) ?? null)
+  };
+  const tabs = TABS.map(([key, label]) => `<button type="button" class="rtab${key === tab ? " on" : ""}" data-tab="${key}">${label}</button>`).join("");
+  return `<main>
+  <div class="rtables">
+    <div class="rtabs" role="tablist">${tabs}</div>
+    <div class="rpanes">${TABS.map(([key]) => `<div class="rpane${key === tab ? " on" : ""}" data-pane="${key}">${panes[key]}</div>`).join("")}</div>
+    ${summaryTable(run)}
+    ${run.error !== void 0 ? `<div class="runerr-banner">The fight stopped here, so the log ends where it threw and every figure is 0:<br>${esc(run.error)}</div>` : ""}
+  </div>
+  <div class="rotation-block">
+    <div class="logbar">
+      <div class="rtabs" role="tablist">${[["full", "Full Rotation"], ["loop", "Loop Rotation"]].map(([key, label]) => `<button type="button" class="rtab${key === rotView ? " on" : ""}" data-rot="${key}">${label}</button>`).join("")}</div>
+      <div class="rtabs" role="tablist">${[["resources", "Resources"], ["stats", "Stats"]].map(([key, label]) => `<button type="button" class="rtab${key === logView ? " on" : ""}" data-log="${key}">${label}</button>`).join("")}</div>
+    </div>
+    ${rotationTable({ ...report, columns: shownColumns(run) }, slotHue, gearByMember, starts, logView === "resources" ? barsOf(run, report) : null)}
+  </div>
+</main>`;
+}
+var TABS = [
+  ["team", "Team & Gear"],
+  ["distribution", "Node Priority"],
+  ["substats", "Substat Value"],
+  ["contribution", "Contribution"]
+];
+var VIEW_KEY = "wuwa.teamViews";
+var savedViews = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+})();
+var saveViews = () => {
+  try {
+    localStorage.setItem(VIEW_KEY, JSON.stringify({ tab, log: logView, rot: rotView }));
+  } catch {
+  }
+};
+var tab = TABS.find(([k]) => k === savedViews.tab)?.[0] ?? "team";
+var logView = savedViews.log === "stats" ? "stats" : "resources";
+var rotView = savedViews.rot === "loop" ? "loop" : "full";
+function shownColumns(run) {
+  const report = shownReport(run), full = detailFor(run).report;
+  const own = viewColumns(report, full, logView), other = viewColumns(report, full, logView === "stats" ? "resources" : "stats");
+  const sum = (cs) => ({
+    cw: cs.reduce((n, c) => n + (c.width ?? 0), 0),
+    cpad: cs.length,
+    npad: cs.filter((c) => c.align !== "left").length
+  });
+  const a = sum(own), b = sum(other);
+  const pad = { cw: b.cw - a.cw, cpad: b.cpad - a.cpad, npad: b.npad - a.npad };
+  const css = getComputedStyle(document.documentElement), v = (k) => parseFloat(css.getPropertyValue(k)) || 0;
+  const px2 = pad.cw * v("--cw") + pad.cpad * v("--cpad") + pad.npad * v("--npad");
+  return px2 > 0 ? own.map((c) => c.key === "action" ? { ...c, pad } : c) : own;
+}
+function viewColumns(report, full, view) {
+  if (view === "stats")
+    return report.columns.filter((c) => !RESOURCE_COLUMN(c.key));
+  const gauges = report.columns.filter((c) => c.key.startsWith("gauge:"));
+  const slots = Math.max(0, ...[...forteUse(full).values()].map((g) => g.length));
+  const width = Math.max(...gauges.map((c) => c.width ?? 0), 6);
+  const cells = Math.max(slots, 1.5);
+  const forte = {
+    ...gauges[0],
+    key: FORTE_KEY,
+    label: "forte",
+    full: "Forte",
+    width: width * cells + (cells - 1)
+  };
+  const after = report.columns.some((c) => c.key === "concerto") ? "concerto" : gauges[0]?.key;
+  return report.columns.flatMap((c) => [
+    ...STAT_COLUMNS.has(c.key) || c.key.startsWith("gauge:") ? [] : RUNNING_COLUMNS.has(c.key) ? [{ ...c, width: width * 1.5 + 0.5 }] : [c],
+    ...c.key === after && slots ? [forte] : []
+  ]);
+}
+function barsOf(run, report) {
+  const gauge = report.columns.find((c) => c.key.startsWith("gauge:")) ?? { key: GAUGE_KEYS[0], label: "", digits: 2 };
+  return {
+    energyCap: new Map(run.members.map((m) => [m.name, (m.loadout.resonator.maxEnergy ?? 0) / ENERGY_UNIT])),
+    forte: forteUse(report),
+    gauge
+  };
+}
+var shownKey = "";
+function previewBackdrop(members) {
+  const art = backdropArt(members);
+  const code = hashParams().get("t");
+  if (code)
+    keepBackdrop(code, art);
+  showBackdrop(art);
+}
+var setBackdrop = (run) => previewBackdrop(run.members);
+function showBackdrop(art) {
+  let el = document.querySelector("body > .backdrop");
+  document.body.classList.toggle("backdropped", !!art);
+  if (!art) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.body.appendChild(document.createElement("div"));
+    el.className = "backdrop";
+  }
+  const url = `url('${art}')`, now = el.style.backgroundImage;
+  if (now !== url && now !== `url("${art}")`)
+    el.style.backgroundImage = url;
+}
+var played = false;
+function play(el) {
+  if (!el)
+    return;
+  el.classList.remove("play");
+  void el.offsetWidth;
+  el.classList.add("play");
+}
+function renderDetail(key) {
+  shownKey = key;
+  rememberTableScroll();
+  clearPops();
+  const run = results.get(key);
+  setBackdrop(run);
+  app.innerHTML = page(run);
+  app.className = "";
+  const logBar = app.querySelector(".logbar"), main = app.querySelector("main");
+  if (logBar) {
+    const pinned = app.insertBefore(logBar.cloneNode(true), main);
+    pinned.classList.add("pinned");
+    const pin = () => {
+      const at = logBar.getBoundingClientRect(), box = app.getBoundingClientRect();
+      const on = at.top < main.getBoundingClientRect().top;
+      app.classList.toggle("logpinned", on);
+      if (on) {
+        pinned.style.left = `${(at.left - box.left) / zoom()}px`;
+        pinned.style.width = `${at.width / zoom()}px`;
+      }
+    };
+    main.addEventListener("scroll", pin, { passive: true });
+    pin();
+  }
+  wireColumnDrag(app, shownColumns(run), clearBlock);
+  wireCellSelect(app);
+  wireDistribution(app);
+  wireBlockSelect(app.querySelector(".rtable.distpies"), distCopy, clearBlock);
+  wireBlockSelect(app.querySelector(".rtable.dpr"), (sel) => sel.cells.slice(sel.r0, sel.r1 + 1).map((row) => row.slice(sel.c0, sel.c1 + 1).map((c) => (c.textContent ?? "").trim())), clearBlock);
+  const lbl = app.querySelector(".rtable.loadout .c.lbl");
+  if (lbl)
+    app.querySelector(".rpanes")?.style.setProperty("--lblw", `${lbl.getBoundingClientRect().width / zoom()}px`);
+  const heads = [...app.querySelectorAll(".rpanes .rtable.loadout > .rtrow:first-child > .c")];
+  if (heads.length) {
+    const cols = heads.map((c) => `${c.getBoundingClientRect().width / zoom()}px`).join(" ");
+    app.querySelectorAll(".rpanes .rtable:not(.loadout)").forEach((t) => {
+      if (t.querySelector(":scope > .rtrow:first-child")?.children.length === heads.length)
+        t.style.gridTemplateColumns = cols;
+    });
+  }
+  sizeSummary(app, heads[1]);
+  fitPies(app);
+  if (!played) {
+    played = true;
+    play(app.querySelector(".rpane.on"));
+    play(app.querySelector(".rtable.tsum"));
+  }
+  if (tab === "substats")
+    fillSubstats();
+  syncPageError();
+}
+function fillSubstats() {
+  const key = shownKey, run = results.get(key);
+  if (!run || run.error !== void 0 || cachedGains(run))
+    return;
+  void substatGains(run, () => shownKey !== key || results.get(key) !== run).then((gains) => {
+    const pane = app.querySelector('.rpane[data-pane="substats"]');
+    if (gains && pane && shownKey === key && results.get(key) === run)
+      pane.innerHTML = substatValueTable(run, gains);
+  }).catch(showError);
+}
+function sizeSummary(root, col) {
+  const sum = root.querySelector(".rtable.tsum");
+  const rows = [...root.querySelectorAll(".rtable.dpr > .rtrow:not(.dist) > .c:first-child")];
+  if (!sum || !col || rows.length < 3)
+    return;
+  const h = (a, b) => (b.getBoundingClientRect().bottom - a.getBoundingClientRect().top) / zoom();
+  const total = rows[rows.length - 1];
+  sum.style.width = `${col.getBoundingClientRect().width / zoom()}px`;
+  const half = h(rows[1], total) / 2;
+  sum.style.gridTemplateRows = `${h(rows[0], rows[0])}px ${half}px ${half}px 1fr`;
+  const pen = document.createElement("canvas").getContext("2d");
+  const figs = [...sum.querySelectorAll(".fig")];
+  const lines = figs.map((el) => {
+    const [fig, unit] = [...el.children];
+    const family = getComputedStyle(el).fontFamily;
+    const wide = (text2, px2) => {
+      pen.font = `700 ${px2}px ${family}`;
+      return pen.measureText(text2).width;
+    };
+    const text = fig?.textContent ?? "", commas = text.split(",").length - 1;
+    return wide(text.replace(/,/g, ""), 100) + commas * wide(",", 60) + wide(unit?.textContent ?? "", 50) + 15;
+  });
+  if (!lines.length)
+    return;
+  const size = `min(${(80 / Math.max(...lines) * 100).toFixed(4)}cqw, 60cqh)`;
+  for (const el of figs)
+    el.style.fontSize = size;
+  for (const over of sum.querySelectorAll(".over"))
+    over.style.fontSize = `calc(${size} / 2)`;
+}
+function fitPies(root) {
+  const pies = [...root.querySelectorAll(".rtable.distpies svg.pie")].map((svg) => {
+    const vb = svg.viewBox.baseVal, b = svg.getBBox();
+    const left = Math.max(vb.x, b.x - 6), right = Math.min(vb.x + vb.width, b.x + b.width + 6);
+    const top = Math.max(vb.y, b.y - 9), bottom = Math.min(vb.y + vb.height, b.y + b.height + 9);
+    svg.setAttribute("viewBox", `${left} ${top} ${right - left} ${bottom - top}`);
+    const wrap = svg.parentElement, cell2 = wrap.parentElement;
+    return { wrap, w: right - left, h: bottom - top, room: [cell2.clientWidth - 8, cell2.clientHeight - 8] };
+  });
+  const scale = Math.min(0.6, ...pies.map((p) => Math.min(p.room[0] / p.w, p.room[1] / p.h)));
+  for (const p of pies) {
+    p.wrap.style.width = `${Math.floor(p.w * scale)}px`;
+    p.wrap.style.height = `${Math.floor(p.h * scale)}px`;
+  }
+}
+app.addEventListener("click", (e) => {
+  const btn = e.target.closest(".rtab[data-tab]");
+  if (!btn)
+    return;
+  tab = btn.dataset.tab;
+  saveViews();
+  dropPanel();
+  clearTableSel();
+  for (const el of app.querySelectorAll(".rtab[data-tab], .rpane"))
+    el.classList.toggle("on", (el.dataset.tab ?? el.dataset.pane) === tab);
+  play(app.querySelector(".rpane.on"));
+  if (tab === "substats")
+    fillSubstats();
+});
 app.addEventListener("click", (e) => {
   const btn = e.target.closest(".rtab[data-log], .rtab[data-rot]");
   if (!btn || !shownKey)

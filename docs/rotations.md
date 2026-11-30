@@ -41,7 +41,7 @@ reads false reads red and warns once per team; OFF_FIELD presses neither check n
 - `after(X, ...)` — the press directly follows one of these: its owner's last own press this
   visit, any form of it (cuts, swap forms); DASH/JUMP stand for any press of that cast. left out, it
   follows anything (a Basic 1). read them off the kit text: stage n follows n−1, plus whatever the text
-  leads into it ("follow up with Basic Attack to start the cycle from Stage 2"); every dodge counter `after(SUCCESSFUL_DODGE)` (engine/rotation.ts), which nothing inserts: a rotation writes it right before the counter.
+  leads into it ("follow up with Basic Attack to start the cycle from Stage 2"); every dodge counter `after(SUCCESSFUL_DODGE)` (engine/def/action.ts), which nothing inserts: a rotation writes it right before the counter.
 - `notAfter(X, ...)` — the press may *not* directly follow these, read the same way, only where no other
   press takes its button there. a string needs none: stage n `after(stage n−1)` sits one `inputPriority`
   above the stage before it, so stage 1 is outranked wherever a later stage follows. it reads what the

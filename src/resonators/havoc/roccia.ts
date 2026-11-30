@@ -1,45 +1,11 @@
-/**
- * Roccia, ported to the new engine — sequence-0 core loop, a limited 5-star
- * (`Tier.Limited`). A havoc gauntlets support/sub-DPS. Imagination (forte1, max 300) builds
- * off normal attack hits; at 100+ a held Heavy Attack — or Resonance Skill: Acrobatic Trick,
- * unconditionally — launches her into Beyond Imagination, unlocking Basic Attack: Real Fantasy
- * (a 3-stage Heavy Attack DMG combo, spending the 100 Imagination on its own first hit).
- * Liberation: Commedia Improvviso! scales the whole team's ATK off her own Crit Rate past 50%.
- *
- * Super Attractive Magic Box (Inherent Skill): her Outro swaps the incoming resonator's own Echo
- * Skill for a flat, DMG-bonus-immune "Magic Box" hit for 14s. Full move-replacement needs
- * per-resonator state this engine doesn't have, so it's simplified to one queued cast on the
- * recipient's own next Intro instead, through ROCCIA_RESONATOR's own updateGlobal() below.
- *
- * MVs from nanoka.cc (character 1606); frames, energy/concerto/off-tune and Imagination from
- * wuwalab, cross-checked against encore.moe's per-hit rows.
- */
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Resonator, Loadout, EchoLoadout, Sequence, matrix } from "../../engine/gear.js";
-import {
-  applyCurrent,
-  applyTeam,
-  casting,
-  onAction,
-  runningAction,
-  currentTeam,
-  addStat,
-  frozenStacks,
-  queueQTE,
-  queueOn,
-  addGain,
-  forte1,
-  isHeld,
-  revokeCurrent,
-  notAfter,
-  after,
-  midair,
-  holds,
-  concerto,
-  grounded,
-  lacks,
-} from "../../engine/context.js";
-import { ActionGroup, Action, Rotation, SWAPIN, JUMP, SUCCESSFUL_DODGE, DASH } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { casting, onAction, runningAction, currentTeam, queueQTE, queueOn, applyCurrent, applyTeam, isHeld, revokeCurrent, addGain, forte1, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { ActionGroup, Action, JUMP, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { SWAPIN } from "../../engine/def/markers.js";
 import { TRAGICOMEDY } from "../../weapons/gauntlet.js";
 import { NEW_STD_GAUNTLET, ABYSS_SURGES } from "../../weapons/standard.js";
 import { NM_HERON_MAINSLOT, MIDNIGHT_VEIL_5PC, NM_HERON } from "../../echoes/rinascita.js";
@@ -60,19 +26,27 @@ function rocciaAction(id: string, def: object): Action {
 const BEYOND_IMAGINATION = new Buff({ name: "Roccia: Beyond Imagination", lostOnSwap: true });
 
 // --- basics, mid-air, dodge counter (Pero, Easy)
-const BA1 = rocciaAction("Basic - Pero, Easy 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 27, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 10, mv: 7318, energy: 109, concerto: 347, offtune: 3464, forte1: 19 }] });
-const BA2 = rocciaAction("Basic - Pero, Easy 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = rocciaAction("Basic - Pero, Easy 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 27,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 10, mv: 7318, energy: 109, concerto: 347, offtune: 3464, forte1: 19 }] });
+const BA2 = rocciaAction("Basic - Pero, Easy 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 45,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 3814, energy: 57, concerto: 181, offtune: 1806, forte1: 11 },
     { hitFrame: 14, mv: 3814, energy: 57, concerto: 181, offtune: 1806, forte1: 11 },
     { hitFrame: 18, mv: 3814, energy: 57, concerto: 181, offtune: 1806, forte1: 11 },
   ]});
-const BA3 = rocciaAction("Basic - Pero, Easy 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 64, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = rocciaAction("Basic - Pero, Easy 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 64,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 9, mv: 3380, energy: 50, concerto: 160, offtune: 1600, forte1: 10 },
     { hitFrame: 22, mv: 3380, energy: 50, concerto: 160, offtune: 1600, forte1: 10 },
     { hitFrame: 43, mv: 10140, energy: 150, concerto: 480, offtune: 4800, forte1: 29 },
   ]});
-const MA = rocciaAction("Mid-air - Pero, Easy Plunge", { input: Input.Basic, castPosition: Position.Midair, lacks: BEYOND_IMAGINATION, endPosition: Position.Grounded, animFrames: 66, animPriority: { 66: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 10478, energy: 155, concerto: 496, offtune: 4960, forte1: 38 }] });
-const DC = rocciaAction("Dodge Counter - Pero, Easy", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const MA = rocciaAction("Mid-air - Pero, Easy Plunge", { input: Input.Basic, castPosition: Position.Midair,
+  lacks: BEYOND_IMAGINATION, endPosition: Position.Grounded, animFrames: 66, animPriority: { 66: 2 }, castPriority: 6,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 10478, energy: 155,
+  concerto: 496, offtune: 4960, forte1: 38 }] });
+const DC = rocciaAction("Dodge Counter - Pero, Easy", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 45,
+  castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 6890, energy: 52, concerto: 167, offtune: 1662, forte1: 13 },
     { hitFrame: 14, mv: 6890, energy: 52, concerto: 167, offtune: 1662, forte1: 13 },
     { hitFrame: 18, mv: 6890, energy: 52, concerto: 167, offtune: 1662, forte1: 13 },
@@ -80,10 +54,14 @@ const DC = rocciaAction("Dodge Counter - Pero, Easy", { input: Input.Basic, afte
 
 // the held Heavy as wuwalab plays it: the press, a 12f loop per beat held (+19 Imagination each),
 // and the release — which, at 100+ Imagination, launches Beyond Imagination at 30f (End Success)
-const HA = rocciaAction("Heavy - Pero, Easy", { input: Input.BasicHold, animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Heavy });
-const HALoop = rocciaAction("Heavy - Pero, Easy (Loop)", { input: Input.BasicHold, animFrames: 12, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, bullets: [{ hitFrame: 1, element: null, type: null, subtype: null, forte1: 19 }] });
+const HA = rocciaAction("Heavy - Pero, Easy", { input: Input.BasicHold, animFrames: 16, castPriority: 2,
+  node: Node.Normal, cast: Cast.Heavy });
+const HALoop = rocciaAction("Heavy - Pero, Easy (Loop)", { input: Input.BasicHold, animFrames: 12, castPriority: 2,
+  node: Node.Normal, cast: Cast.Heavy, bullets: [{ hitFrame: 1, element: null, type: null, subtype: null,
+  forte1: 19 }] });
 HALoop.setAfter([HA, HALoop]);
-const HAEnd = rocciaAction("Heavy - Pero, Easy (End)", { input: Input.BasicHold, after: [HA, HALoop], animFrames: 44, animPriority: { 0: 4, 44: 2 }, castPriority: 4, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HAEnd = rocciaAction("Heavy - Pero, Easy (End)", { input: Input.BasicHold, after: [HA, HALoop], animFrames: 44,
+  animPriority: { 0: 4, 44: 2 }, castPriority: 4, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 25, mv: 16899, energy: 250, concerto: 800, offtune: 8000, forte1: 100 },
     // the release's own +100 is banked by now, so 100+ at release reads 200+ here
     { hitFrame: 30, element: null, type: null, subtype: null, updateDebuffs: () => {
@@ -92,7 +70,9 @@ const HAEnd = rocciaAction("Heavy - Pero, Easy (End)", { input: Input.BasicHold,
   ] });
 
 // pulls in targets and always launches Beyond Imagination: "She then launches into mid-air"
-const Skill = rocciaAction("Skill - Acrobatic Trick", { input: Input.Skill, endPosition: Position.Midair, animFrames: 95, animPriority: { 0: 4, 26: 6 }, castPriority: 4, cooldown: 60 * 10, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = rocciaAction("Skill - Acrobatic Trick", { input: Input.Skill, endPosition: Position.Midair,
+  animFrames: 95, animPriority: { 0: 4, 26: 6 }, castPriority: 4, cooldown: 60 * 10, node: Node.Skill, cast: Cast.Skill,
+  type: Type.Skill, bullets: [
     { hitFrame: 23, mv: 6147, energy: 175, offtune: 1374 },
     { hitFrame: 31, mv: 6147, energy: 175, offtune: 1374 },
     { hitFrame: 38, mv: 6147, energy: 175, offtune: 1374 },
@@ -115,20 +95,32 @@ const relaunchInGoldenWings = (): void => {
   if (isHeld(GOLDEN_WINGS)) applyCurrent(BEYOND_IMAGINATION, 1);
 };
 // Beyond Imagination ends "when she is not airborne": every stage is cast in mid-air
-const FBA1 = rocciaAction("Forte Basic - Real Fantasy 1", { input: Input.Basic, castPosition: Position.Midair, minForte1: 100, holds: BEYOND_IMAGINATION, animFrames: 63, animPriority: { 69: 5 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const FBA1 = rocciaAction("Forte Basic - Real Fantasy 1", { input: Input.Basic, castPosition: Position.Midair,
+  minForte1: 100, holds: BEYOND_IMAGINATION, animFrames: 63, animPriority: { 69: 5 }, castPriority: 6, node: Node.Forte,
+  cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 35, mv: 32208, energy: 800, concerto: 1000, offtune: 7200, forte1: -100, updateDebuffs: landed },
     { hitFrame: 54, element: null, type: null, subtype: null, updateDebuffs: relaunchOnImagination },
   ],  });
-const FBA2 = rocciaAction("Forte Basic - Real Fantasy 2", { input: Input.Basic, inputPriority: 1, after: [FBA1], castPosition: Position.Midair, minForte1: 100, holds: BEYOND_IMAGINATION, animFrames: 63, animPriority: { 69: 5 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const FBA2 = rocciaAction("Forte Basic - Real Fantasy 2", { input: Input.Basic, inputPriority: 1, after: [FBA1],
+  castPosition: Position.Midair, minForte1: 100, holds: BEYOND_IMAGINATION, animFrames: 63, animPriority: { 69: 5 },
+  castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 34, mv: 33997, energy: 800, concerto: 1600, offtune: 7600, forte1: -100, updateDebuffs: landed },
     { hitFrame: 52, element: null, type: null, subtype: null, updateDebuffs: relaunchOnImagination },
   ],  });
 // the S6 window (Golden Wings) relaunches her off Stage 3: the Success form there, this one outside it
-const FBA3 = rocciaAction("Forte Basic - Real Fantasy 3", { input: Input.Basic, inputPriority: 1, after: [FBA2], castPosition: Position.Midair, minForte1: 100, holds: BEYOND_IMAGINATION, endPosition: Position.Grounded, animFrames: 86, animPriority: { 43: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [{ hitFrame: 34, mv: 35786, energy: 800, concerto: 2500, offtune: 8000, forte1: -100, updateDebuffs: landed }],  });
+const FBA3 = rocciaAction("Forte Basic - Real Fantasy 3", { input: Input.Basic, inputPriority: 1, after: [FBA2],
+  castPosition: Position.Midair, minForte1: 100, holds: BEYOND_IMAGINATION, endPosition: Position.Grounded,
+  animFrames: 86, animPriority: { 43: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy,
+  bullets: [{ hitFrame: 34, mv: 35786, energy: 800, concerto: 2500, offtune: 8000, forte1: -100,
+  updateDebuffs: landed }],  });
 /** Stages 1-2 landing under 100 Imagination: no relaunch, the chain ends on the ground (wuwalab's Fail rows). */
 // the Fail rows are an outcome, not a state: disabled
-// const FBA1Fail = FBA1.variant("Forte Basic - Real Fantasy 1 (Fail)", { valid: () => false, endPosition: Position.Grounded, animFrames: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA1.def.bullets!.slice(0, 1) });
-// const FBA2Fail = FBA2.variant("Forte Basic - Real Fantasy 2 (Fail)", { valid: () => false, endPosition: Position.Grounded, animFrames: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA2.def.bullets!.slice(0, 1) });
+// const FBA1Fail = FBA1.variant("Forte Basic - Real Fantasy 1 (Fail)", { valid: () => false, endPosition:
+// Position.Grounded, animFrames: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA1.def.bullets!.slice(0, 1)
+// });
+// const FBA2Fail = FBA2.variant("Forte Basic - Real Fantasy 2 (Fail)", { valid: () => false, endPosition:
+// Position.Grounded, animFrames: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA2.def.bullets!.slice(0, 1)
+// });
 
 // Resonance Cost 125 (maxEnergy below) is nanoka's own declared cost, not the migrated sheet's 0
 const Liberation = rocciaAction("Liberation - Commedia Improvviso!", {
@@ -142,9 +134,13 @@ const Liberation = rocciaAction("Liberation - Commedia Improvviso!", {
   updateBuffs: () => applyTeam(COMMEDIA_TEAM_ATK),
 });
 
-const Intro = rocciaAction("Intro - Pero, Help", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 48, animFrames: 68, noSwapFrames: 84, animPriority: { 68: 2 }, castPriority: 11, motionStop: [6, 32], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 52, mv: 16899, energy: 1000, offtune: 10824 }], castConcerto: 1000, castForte1: 100 });
+const Intro = rocciaAction("Intro - Pero, Help", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 48,
+  animFrames: 68, noSwapFrames: 84, animPriority: { 68: 2 }, castPriority: 11, motionStop: [6, 32], node: Node.Intro,
+  cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 52, mv: 16899, energy: 1000, offtune: 10824 }],
+  castConcerto: 1000, castForte1: 100 });
 // Pero, Help: "Use Basic Attack right after casting this skill to cast Basic Attack Stage 4"
-const BA4 = rocciaAction("Basic - Pero, Easy 4", { input: Input.Basic, inputPriority: 1, after: [BA3, Intro], animFrames: 87, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA4 = rocciaAction("Basic - Pero, Easy 4", { input: Input.Basic, inputPriority: 1, after: [BA3, Intro],
+  animFrames: 87, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 10419, energy: 155, concerto: 494, offtune: 4932, forte1: 50 },
     { hitFrame: 34, mv: 10419, energy: 155, concerto: 494, offtune: 4932, forte1: 50 },
   ]});
@@ -255,7 +251,10 @@ const RC_S3 = new Sequence({
 const WONDERS_GATHER = new Buff({
   name: "Roccia S4: When Wonders Gather in the Box",
   duration: 60 * 12,
-  applyStats: () => { if (realFantasy() || runningAction(RealityRecreation) || runningAction(RealityRecreationFail)) addStat(Stat.MulMv, 60); },
+  applyStats: () => {
+    if (realFantasy() || runningAction(RealityRecreation) || runningAction(RealityRecreationFail)) addStat(Stat.MulMv,
+      60);
+  },
 });
 const RC_S4 = new Sequence({
   name: "Roccia S4: When Wonders Gather in the Box",
@@ -284,7 +283,9 @@ const GOLDEN_WINGS = new Buff({
  *  while the wings still stand (hidden; granted with them, 55 frames shorter). */
 const GOLDEN_WINGS_RELAUNCH = new Buff({ name: "Roccia S6: Golden Wings (relaunch)", duration: 60 * 12 - 55 });
 /** S6: the Stage 3 that relaunches her into Beyond Imagination for Reality Recreation (wuwalab's Success row). */
-const FBA3Success = FBA3.variant("Forte Basic - Real Fantasy 3 (Success)", { inputPriority: 2, after: [FBA2], castPosition: Position.Midair, minForte1: 100, holds: [BEYOND_IMAGINATION, GOLDEN_WINGS], endPosition: undefined, animFrames: 66, animPriority: { 72: 5 }, castPriority: 6, bullets: [
+const FBA3Success = FBA3.variant("Forte Basic - Real Fantasy 3 (Success)", { inputPriority: 2, after: [FBA2],
+  castPosition: Position.Midair, minForte1: 100, holds: [BEYOND_IMAGINATION, GOLDEN_WINGS], endPosition: undefined,
+  animFrames: 66, animPriority: { 72: 5 }, castPriority: 6, bullets: [
     ...FBA3.def.bullets!,
     { hitFrame: 56, element: null, type: null, subtype: null, updateDebuffs: relaunchInGoldenWings },
   ] });
@@ -292,7 +293,9 @@ const FBA3Success = FBA3.variant("Forte Basic - Real Fantasy 3 (Success)", { inp
 /** S6: the Basic in Beyond Imagination after Stage 3 lands within 12s of the Liberation — 100% of
  *  Stage 3's DMG, Heavy DMG, its own nanoka row (357.86%, energy 1.2, off-tune 8000; no Concerto
  *  Regen row, so none), no Imagination spent — she relaunches off every landing. */
-const RealityRecreation = rocciaAction("Basic - Reality Recreation (S6)", { input: Input.Basic, inputPriority: 1, castPosition: Position.Midair, holds: GOLDEN_WINGS_RELAUNCH, animFrames: 68, animPriority: { 72: 5 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const RealityRecreation = rocciaAction("Basic - Reality Recreation (S6)", { input: Input.Basic, inputPriority: 1,
+  castPosition: Position.Midair, holds: GOLDEN_WINGS_RELAUNCH, animFrames: 68, animPriority: { 72: 5 }, castPriority: 6,
+  node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 34, mv: 35786, energy: 120, offtune: 8000, updateDebuffs: landed },
     { hitFrame: 55, element: null, type: null, subtype: null, updateDebuffs: relaunchInGoldenWings },
   ] });
@@ -300,8 +303,10 @@ RealityRecreation.setAfter([FBA3Success, RealityRecreation]);
 /** The last one: cast inside the S6 window but landing after it, so no relaunch (wuwalab's Fail row) — inside Golden
  *  Wings with under 55 frames of it left. */
 // a variant setting a condition drops its base's: the chain and stand are written again
-const RealityRecreationFail = RealityRecreation.variant("Basic - Reality Recreation (S6 Fail)", { after: [FBA3Success, RealityRecreation], castPosition: Position.Midair,
-  holds: GOLDEN_WINGS, lacks: GOLDEN_WINGS_RELAUNCH, endPosition: Position.Grounded, animFrames: 86, animPriority: { 43: 2 }, castPriority: 6, bullets: RealityRecreation.def.bullets!.slice(0, 1) });
+const RealityRecreationFail = RealityRecreation.variant("Basic - Reality Recreation (S6 Fail)",
+  { after: [FBA3Success, RealityRecreation], castPosition: Position.Midair,
+  holds: GOLDEN_WINGS, lacks: GOLDEN_WINGS_RELAUNCH, endPosition: Position.Grounded, animFrames: 86,
+    animPriority: { 43: 2 }, castPriority: 6, bullets: RealityRecreation.def.bullets!.slice(0, 1) });
 
 const ROCCIA_RESONATOR = new Resonator({
   id: 1606,
@@ -313,7 +318,9 @@ const ROCCIA_RESONATOR = new Resonator({
   element: Attribute.Havoc,
   weapon: WeaponType.Gauntlets,
   color: "#9634b2",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, MA, MA.swapIn(), DC, HA, HALoop, HAEnd, Skill, FBA1, FBA2, FBA3, RealityRecreation, Liberation, Intro, Outro, FBA3Success, RealityRecreationFail, tuneBreak(94, 94, [0, 94], [0, 70], [[72, 160000]])],
+  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, MA, MA.swapIn(), DC, HA, HALoop, HAEnd, Skill, FBA1, FBA2, FBA3,
+    RealityRecreation, Liberation, Intro, Outro, FBA3Success, RealityRecreationFail, tuneBreak(94, 94, [0, 94], [0, 70],
+    [[72, 160000]])],
   maxEnergy: 12500,
   maxForte1: 300,
 
@@ -361,12 +368,12 @@ const RC_ROTATION_S1 = new Rotation([
   Outro,
 ]);
 
-// S6: six Reality Recreations land inside the Liberation's 12s after the Skill and the chain; the
-// seventh is cast in it but lands after, so it relaunches nothing and ends the loop
+// S6: seven Reality Recreations are cast with 55f+ of the Liberation's 12s left after the Skill and the chain, so
+// each relaunches; the eighth is cast in it but lands after, so it relaunches nothing and ends the loop
 const RC_ROTATION_S6_MDPS = new Rotation([
   Intro, BA4, Liberation,
   Skill.instaDash(), JUMP, FBA123Success,
-  RealityRecreation, RealityRecreation, RealityRecreation,
+  RealityRecreation, RealityRecreation, RealityRecreation, RealityRecreation,
   RealityRecreation, RealityRecreation, RealityRecreation,
   RealityRecreationFail,
   Outro,
@@ -395,8 +402,10 @@ export const ROCCIA = new Loadout({
     new EchoLoadout(BELL_BORNE_GEOCHELONE_MAINSLOT, MOONLIT_CLOUDS_5PC),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk, Substat.Skill),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk, Substat.Skill, Substat.Basic),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
+      Substat.Skill),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
+      Substat.Skill, Substat.Basic),
   }),
   rotation: { 0: RC_ROTATION, 1: RC_ROTATION_S1 },
   sequences: RC_SEQUENCES,
@@ -412,8 +421,10 @@ export const ROCCIA_MDPS = new Loadout({
     new EchoLoadout(NM_CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk, Substat.Skill),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk, Substat.Skill, Substat.Basic),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
+      Substat.Skill),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
+      Substat.Skill, Substat.Basic),
   }),
   rotation: { 6: RC_ROTATION_S6_MDPS },
   sequences: RC_SEQUENCES,

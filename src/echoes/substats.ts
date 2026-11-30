@@ -1,10 +1,10 @@
 /** An echo build's substats: five echoes, five rolls each, twenty-five total. Every roll is
  *  valued at a percentile of the value spread Kuro discloses for it; the whole spread is one
  *  `Spread`, which echoes.ts deals out over the five echoes. */
-import { Buff } from "../engine/gear.js";
-import type { StatLine } from "../engine/gear.js";
-import { Stat, Type, scopedStat, statLabel } from "../engine/stats.js";
-import type { StatKey, Tag } from "../engine/stats.js";
+import { Buff } from "../engine/def/gear.js";
+import type { StatLine } from "../engine/def/gear.js";
+import { Stat, Type, scopedStat, statLabel } from "../engine/def/stats.js";
+import type { StatKey, Tag } from "../engine/def/stats.js";
 
 /** The spread's rolls as one buff apiece: each named for the spread and the stat it rolls as that
  *  stat is named everywhere else ("ChemX32 - Crit Rate", "ChemX32 - Flat
@@ -25,7 +25,8 @@ const rollBuffsOf = (prefix: string, counts: Map<Substat, number>, p: number): B
     });
 
 /** The thirteen stats a substat can roll. */
-export enum Substat { CritRate, CritDmg, Er, AtkPct, FlatAtk, HpPct, FlatHp, DefPct, FlatDef, Basic, Heavy, Skill, Liberation }
+export enum Substat { CritRate, CritDmg, Er, AtkPct, FlatAtk, HpPct, FlatHp, DefPct, FlatDef, Basic, Heavy, Skill,
+  Liberation }
 
 /** The value spread ATK%, HP% and the four dmg bonuses share, and the two weightings behind every
  *  spread: eight values out of 103, or crit's own eight out of 300 (Kuro's KR product info). */
@@ -36,22 +37,27 @@ const CRIT_WEIGHTS = [70, 70, 70, 24, 24, 24, 9, 9];
 /** Every value each one can roll, low to high, against how often it rolls there, and how its
  *  line reads. */
 const ROLL: Record<Substat, { stat: Stat; tag?: Tag; values: number[]; weights: number[]; label: string }> = {
-  [Substat.CritRate]: { stat: Stat.CritRate, values: [6.3, 6.9, 7.5, 8.1, 8.7, 9.3, 9.9, 10.5], weights: CRIT_WEIGHTS, label: "Crit Rate" },
-  [Substat.CritDmg]: { stat: Stat.CritDmg, values: [12.6, 13.8, 15, 16.2, 17.4, 18.6, 19.8, 21], weights: CRIT_WEIGHTS, label: "Crit Dmg" },
+  [Substat.CritRate]: { stat: Stat.CritRate, values: [6.3, 6.9, 7.5, 8.1, 8.7, 9.3, 9.9, 10.5], weights: CRIT_WEIGHTS,
+    label: "Crit Rate" },
+  [Substat.CritDmg]: { stat: Stat.CritDmg, values: [12.6, 13.8, 15, 16.2, 17.4, 18.6, 19.8, 21], weights: CRIT_WEIGHTS,
+    label: "Crit Dmg" },
   [Substat.Er]: { stat: Stat.ER, values: [6.8, 7.6, 8.4, 9.2, 10, 10.8, 11.6, 12.4], weights: WEIGHTS, label: "ER" },
   [Substat.AtkPct]: { stat: Stat.BonusAtk, values: PCT, weights: WEIGHTS, label: "ATK" },
   [Substat.FlatAtk]: { stat: Stat.FlatAtk, values: [30, 40, 50, 60], weights: [7, 54, 39, 3], label: "ATK" },
   [Substat.HpPct]: { stat: Stat.BonusHp, values: PCT, weights: WEIGHTS, label: "HP" },
-  [Substat.FlatHp]: { stat: Stat.FlatHp, values: [320, 360, 390, 430, 470, 510, 540, 580], weights: WEIGHTS, label: "HP" },
-  [Substat.DefPct]: { stat: Stat.BonusDef, values: [8.1, 9, 10, 10.9, 11.8, 12.8, 13.8, 14.7], weights: WEIGHTS, label: "DEF" },
+  [Substat.FlatHp]: { stat: Stat.FlatHp, values: [320, 360, 390, 430, 470, 510, 540, 580], weights: WEIGHTS,
+    label: "HP" },
+  [Substat.DefPct]: { stat: Stat.BonusDef, values: [8.1, 9, 10, 10.9, 11.8, 12.8, 13.8, 14.7], weights: WEIGHTS,
+    label: "DEF" },
   [Substat.FlatDef]: { stat: Stat.FlatDef, values: [40, 50, 60, 70], weights: [15, 46, 33, 9], label: "DEF" },
   [Substat.Basic]: { stat: Stat.DmgBonus, tag: Type.Basic, values: PCT, weights: WEIGHTS, label: "Basic" },
   [Substat.Heavy]: { stat: Stat.DmgBonus, tag: Type.Heavy, values: PCT, weights: WEIGHTS, label: "Heavy" },
   [Substat.Skill]: { stat: Stat.DmgBonus, tag: Type.Skill, values: PCT, weights: WEIGHTS, label: "Skill" },
-  [Substat.Liberation]: { stat: Stat.DmgBonus, tag: Type.Liberation, values: PCT, weights: WEIGHTS, label: "Liberation" },
+  [Substat.Liberation]: { stat: Stat.DmgBonus, tag: Type.Liberation, values: PCT, weights: WEIGHTS,
+    label: "Liberation" },
 };
 
-/** A substat's stat, value spread and line label, for the tuning simulator (src/tuning). */
+/** A substat's stat, value spread and line label, for the tuning simulator (tools/tuning). */
 export const rollSpread = (s: Substat): Readonly<typeof ROLL[Substat]> => ROLL[s];
 
 /** One roll of `s` worth `value` as a stat line. */
@@ -72,7 +78,8 @@ const rollsAt = (counts: Map<Substat, number>, p: number): [Substat, number][] =
 
 /** A spread of exactly these rolled lines, `[stat, value]` each — the tuning simulator's echoes,
  *  where every line has its own value rather than a percentile's. */
-export const rolledPiece = (name: string, lines: readonly (readonly [Substat, number])[]): Spread => new Spread(name, lines);
+export const rolledPiece = (name: string, lines: readonly (readonly [Substat, number])[]): Spread => new Spread(name,
+  lines);
 
 /** What a roll of `s` is worth at percentile `p` of its own spread: the lowest value its weights
  *  carry `p` up to, so 0.5 is the median roll and 0.8 the one four rolls in five come under. */
@@ -169,22 +176,12 @@ function spreadPiece(named: Substat[], shape: number[] = SHAPE, ownEr = false): 
  *  else at a single roll is the spread's small change and dims, the named sixth included. */
 export const litStats = (maxEnergy: number): StatKey[] => (maxEnergy ? [Stat.ER] : []);
 
-/** ER points a build is allowed to come up short by with nothing backing them. A bar that misses
- *  by a hair misses on the worst single window of the run, and buying a whole roll — 9.2 points, a
- *  crit roll's worth of damage off the spread — to cover two of them is a trade nobody would make.
- *  Both halves of it have to move together: `evaluate.ts`'s requirement guard forgives this much,
- *  and `teamrun.ts`'s `erRollsWanted` discounts the same much off what it asks for. Forgive without
- *  discounting and the count still buys the roll; discount without forgiving and the run keeps
- *  failing on a bar the count has already declared paid for, which never converges.
- *
- *  Never a `Stat.Er`: the kits that read Energy Regen back as damage (Sigrika, Brant, Mornye) would
- *  be paid for slack the build does not actually carry. */
-export const ER_TOLERANCE = 0.0;
  // tolerance removed for now.
 
 /** The percentile every high-investment line rolls at: the highest at which an ER roll still lands
  *  on 10%, the weight of every ER value up to 10 over the whole. */
-const HIGH_PERCENTILE = ROLL[Substat.Er].weights.filter((_, i) => ROLL[Substat.Er].values[i]! <= 10).reduce((a, b) => a + b, 0)
+const HIGH_PERCENTILE = ROLL[Substat.Er].weights.filter((_, i) => ROLL[Substat.Er].values[i]! <= 10)
+  .reduce((a, b) => a + b, 0)
   / ROLL[Substat.Er].weights.reduce((a, b) => a + b, 0);
 
 /** What one ER roll is worth on the spread a build wears — ChemX32's median, or the high-investment
@@ -200,7 +197,8 @@ export const tierRoll = (s: Substat, highSubs: boolean): number => rollAt(s, hig
  *  names it, so every spread carries a roll of it either way — name it where the kit wants it (first
  *  for a support living on its Liberation, third for an ER scaler) and the solve promotes it
  *  further only if the rotation cannot fill the bar without. */
-export function substats(sub1: Substat, sub2: Substat, sub3: Substat, sub4: Substat, sub5: Substat, sub6: Substat): ErSpread {
+export function substats(sub1: Substat, sub2: Substat, sub3: Substat, sub4: Substat, sub5: Substat,
+    sub6: Substat): ErSpread {
   const named = [sub1, sub2, sub3, sub4, sub5, sub6];
   if (new Set(named).size !== 6) throw new Error(`substats(${named.join(", ")}): six distinct stats`);
   const own = named.indexOf(Substat.Er);
@@ -208,7 +206,8 @@ export function substats(sub1: Substat, sub2: Substat, sub3: Substat, sub4: Subs
   const rest = named.filter((s) => s !== Substat.Er);
   const tiers = [{ rolls: held, piece: spreadPiece(named, SHAPE, own >= 0) }];
   for (const [rolls, place, shape] of PROMOTIONS) {
-    if (rolls > held) tiers.push({ rolls, piece: spreadPiece([...rest.slice(0, place), Substat.Er, ...rest.slice(place)].slice(0, 5), shape, own >= 0) });
+    if (rolls > held) tiers.push({ rolls, piece: spreadPiece([...rest.slice(0, place), Substat.Er,
+      ...rest.slice(place)].slice(0, 5), shape, own >= 0) });
   }
   return new ErSpread(named, tiers);
 }
@@ -227,10 +226,12 @@ const HIGH_PROMOTIONS: [number, number][] = [[1, 6], [2, 5], [3, 4], [4, 3]];
 function highPiece(named: Substat[], extras: Substat[], ownEr = false): Spread {
   const counts = new Map<Substat, number>();
   named.forEach((s, i) => counts.set(s, HIGH_SHAPE[i] ?? 1));
-  for (const [s, n] of counts) if (n > 5) throw new Error(`highSubs(): ${ROLL[s].label} rolls ${n} times, a build has five echoes`);
+  for (const [s, n] of counts)
+    if (n > 5) throw new Error(`highSubs(): ${ROLL[s].label} rolls ${n} times, a build has five echoes`);
   // ER reads as part of the build's name only where the kit named it, however few rolls that is;
   // promoted in for the bar it is the Energy tax the spread pays, not what the spread is
-  const labels = [...new Set(named.filter((s) => s > Substat.CritDmg && !extras.includes(s) && (s !== Substat.Er || ownEr))
+  const labels = [...new Set(named.filter((s) => s > Substat.CritDmg && !extras.includes(s) && (s !== Substat.Er ||
+    ownEr))
     .map((s) => ROLL[s].label))];
   const piece = new Spread(`High Invest - ${labels.join(" ")}`, rollsAt(counts, HIGH_PERCENTILE));
   ROLL_BUFFS.set(piece, rollBuffsOf("High Invest", counts, HIGH_PERCENTILE));
@@ -247,7 +248,8 @@ function highPiece(named: Substat[], extras: Substat[], ownEr = false): Spread {
  * (none where the Liberation costs nothing), promoted to two, three or four only where the rotation
  * cannot fill without; ER is inserted at its place and every stat below shifts down, the seventh off.
  */
-export function highSubs(sub1: Substat, sub2: Substat, sub3: Substat, sub4: Substat, sub5: Substat, sub6: Substat, sub7: Substat): ErSpread {
+export function highSubs(sub1: Substat, sub2: Substat, sub3: Substat, sub4: Substat, sub5: Substat, sub6: Substat,
+    sub7: Substat): ErSpread {
   const named = [sub1, sub2, sub3, sub4, sub5, sub6, sub7];
   if (new Set(named).size !== 7) throw new Error(`highSubs(${named.join(", ")}): seven distinct stats`);
   const own = named.indexOf(Substat.Er);

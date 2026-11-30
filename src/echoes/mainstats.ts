@@ -3,10 +3,10 @@
  * alone decides. Values are the 5-star level-25 numbers. A 3-cost's elemental damage is scoped
  * per element rather than generic, so a mismatched slot doesn't silently pay full price.
  */
-import { Buff } from "../engine/gear.js";
-import type { StatLine } from "../engine/gear.js";
-import { Stat, Attribute, scopedStat, statLabel, STAT_NAME, TAG_NAME } from "../engine/stats.js";
-import type { Tag } from "../engine/stats.js";
+import { Buff } from "../engine/def/gear.js";
+import type { StatLine } from "../engine/def/gear.js";
+import { Stat, Attribute, scopedStat, statLabel, STAT_NAME, TAG_NAME } from "../engine/def/stats.js";
+import type { Tag } from "../engine/def/stats.js";
 
 /** Every main stat an echo can roll, one entry per stat *and* cost — ATK/HP/DEF exist at every
  *  cost, crit only at 4, ER and an element only at 3, and no physical 3-cost exists in-game. */
@@ -195,4 +195,5 @@ for (const c4 of C4_KEYS) for (const c1 of ones(4)) build(c4, ...c1);
 for (const c1 of ones(SLOTS)) build(...c1);
 
 /** DEF scaling, kept short until somebody on the team uses it. */
-for (const c4 of [Mainstat.CR4, Mainstat.CD4, Mainstat.DEF4]) build(c4, Mainstat.ER3, Mainstat.ER3, Mainstat.DEF1, Mainstat.DEF1);
+for (const c4 of [Mainstat.CR4, Mainstat.CD4, Mainstat.DEF4]) build(c4, Mainstat.ER3, Mainstat.ER3, Mainstat.DEF1,
+  Mainstat.DEF1);

@@ -4,10 +4,9 @@
  * goes to the comparison page.
  */
 import { runTeamTraced } from "../solve/teamrun.js";
-import {
-  TEAMS, filters, results, discardRestoredSolves, loadSolves, saveSolves, applyHash, syncHash, hashTeam, pageUrl,
-  rowFromKey, solvedRows, admitBuild, reopenDetail, tagTeam, gearShut, tagFilters,
-} from "./model.js";
+import { TEAMS, filters, results, rowFromKey, solvedRows, admitBuild } from "./model.js";
+import { applyHash, syncHash, hashTeam, pageUrl, reopenDetail, tagTeam, gearShut, tagFilters } from "./hash.js";
+import { discardRestoredSolves, loadSolves, saveSolves } from "./solvestore.js";
 import { wireSourcePanels } from "./panels.js";
 import { renderDetail, previewBackdrop } from "./detail.js";
 import { onSwitch, onSolve } from "./pickmenu.js";
@@ -18,7 +17,8 @@ import { overlayPhase, overlayNow, overlayHide, showError, barReset, ensureBestP
 const app = document.getElementById("app")!;
 const backLink = document.getElementById("backLink")!;
 
-/** Where the reader came from, when it was a page of this site: Back goes there rather than to a table they didn't ask for. */
+/** Where the reader came from, when it was a page of this site: Back goes there rather than to a table they didn't ask
+ *  for. */
 const came = (() => {
   const from = document.referrer ? new URL(document.referrer) : null;
   if (!from || from.origin !== location.origin) return null;

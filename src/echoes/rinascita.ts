@@ -1,15 +1,12 @@
 /** Mainslot echoes and sonatas from Rinascita (versions 2.0-2.4). */
-import { Stat, Attribute, Type, Subtype, Cast, Scaling, BuffTarget, Position } from "../engine/stats.js";
-import { Buff, Sonata, Sonata2pc, Mainslot } from "../engine/gear.js";
+import { Stat, Attribute, Type, Subtype, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
+import { Mainslot } from "../engine/def/resonator.js";
 import { NM_TEMPEST_MEPHIS_MAINSLOT } from "./jinzhou.js";
-import {
-  addStat, casting, hitting, getStat, queue, queueOutro, stacksOfEnemy, currentMember, isActive,
-  onApplied, onCast, onType, onInflict, inflicting,
-  grounded,
-} from "../engine/context.js";
-import { Action } from "../engine/rotation.js";
+import { casting, hitting, currentMember, isActive, onApplied, onCast, onType, onInflict, inflicting, queue, queueOutro, stacksOfEnemy, addStat, getStat } from "../engine/hooks/context.js";
+import { Action } from "../engine/def/action.js";
 import { AERO_EROSION, HELIACAL_EMBER, SPECTRO_FRAZZLE } from "../resonators/status.js";
-import { PseudoTransformEcho, SummonEcho, TransformEcho } from "./echo.js";
+import { SummonEcho, TransformEcho } from "./echo.js";
 
 /* ----------------------------------------------------------------------------- Carlotta, 2.0 */
 
@@ -31,7 +28,8 @@ export const SENTRY_CONSTRUCT = new TransformEcho("Echo - Sentry Construct", {
  *  echoes). 2pc: +12% Resonance Skill DMG Bonus flat. 5pc: Resonance Skill grants +22.5% Glacio
  *  DMG Bonus for 15s; Resonance Liberation grants +18% Resonance Skill DMG Bonus for 5s, up to
  *  2 stacks. */
-export const FROSTY_RESOLVE_2PC = new Sonata2pc({ id: 10, name: "Frosty Resolve 2pc", echoes: () => [SENTRY_CONSTRUCT_MAINSLOT, NM_LAMPY_MAINSLOT], stats: [[Stat.DmgBonus, 12, Type.Skill]] });
+export const FROSTY_RESOLVE_2PC = new Sonata2pc({ id: 10, name: "Frosty Resolve 2pc",
+  echoes: () => [SENTRY_CONSTRUCT_MAINSLOT, NM_LAMPY_MAINSLOT], stats: [[Stat.DmgBonus, 12, Type.Skill]] });
 export const FROSTY_RESOLVE_GLACIO = new Buff({
   name: "Frosty Resolve 5pc: Glacio",
   duration: 60 * 15,
@@ -64,7 +62,8 @@ export const NM_HERON_MAINSLOT = new Mainslot({
 export const NM_HERON = new TransformEcho("Echo - Nightmare: Impermanence Heron", {
   mainslot: NM_HERON_MAINSLOT, castPosition: Position.Grounded, animFrames: 122,
   // wuwalab commits each hit 19 frames ahead of it
-  bullets: [11, 17, 23, 29, 35, 41, 47, 53, 59, 65].map((f) => ({ hitFrame: f, commitFrame: Math.max(0, f - 19), mv: 4050, energy: 56 })),
+  bullets: [11, 17, 23, 29, 35, 41, 47, 53, 59, 65].map((f) => ({ hitFrame: f, commitFrame: Math.max(0, f - 19),
+    mv: 4050, energy: 56 })),
   cooldown: 60 * 25,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
 });
@@ -88,7 +87,8 @@ export const LORELEI = new TransformEcho("Echo - Lorelei", {
 /** Midnight Veil, Cantarella's own sonata — also reused by Roccia and Phrolova. 2pc: +10% Havoc
  *  DMG Bonus flat. 5pc: her outro also fires a 480% Havoc burst and hands the incoming
  *  resonator +15% Havoc DMG Bonus for 15s. */
-export const MIDNIGHT_VEIL_2PC = new Sonata2pc({ id: 12, name: "Midnight Veil 2pc", echoes: [LORELEI_MAINSLOT, NM_HERON_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Havoc]] });
+export const MIDNIGHT_VEIL_2PC = new Sonata2pc({ id: 12, name: "Midnight Veil 2pc", echoes: [LORELEI_MAINSLOT,
+  NM_HERON_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Havoc]] });
 export const MIDNIGHT_VEIL_BURST = new Action("Outro - Midnight Veil", {
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 48000 }],
 });
@@ -118,12 +118,14 @@ export const DRAGON_OF_DIRGE_MAINSLOT = new Mainslot({
 export const DRAGON_OF_DIRGE = new TransformEcho("Echo - Dragon of Dirge", {
   mainslot: DRAGON_OF_DIRGE_MAINSLOT, endPosition: Position.Midair, animFrames: 108,
   // the rift's eleven ticks (wuwalab's), all committed with the first
-  bullets: [46, 76, 106, 137, 167, 197, 226, 256, 287, 317, 346].map((f) => ({ hitFrame: f, commitFrame: 27, mv: 3681, energy: 51 })),
+  bullets: [46, 76, 106, 137, 167, 197, 226, 256, 287, 317, 346].map((f) => ({ hitFrame: f, commitFrame: 27, mv: 3681,
+    energy: 51 })),
   cooldown: 60 * 25,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
 });
 
-export const TIDEBREAKING_2PC = new Sonata2pc({ id: 14, name: "Tidebreaking Courage 2pc", echoes: [DRAGON_OF_DIRGE_MAINSLOT], stats: [[Stat.ER, 10]] });
+export const TIDEBREAKING_2PC = new Sonata2pc({ id: 14, name: "Tidebreaking Courage 2pc",
+  echoes: [DRAGON_OF_DIRGE_MAINSLOT], stats: [[Stat.ER, 10]] });
 
 /** +15% ATK flat, and +30% (unscoped) DMG Bonus once Energy Regen reaches 250% — read via
  *  convertStats() so every ER contribution has already landed this action. */
@@ -163,7 +165,8 @@ export const NM_LAMPY_MAINSLOT = new Mainslot({
 });
 export const NM_LAMPY = new SummonEcho("Echo - Nightmare: Lampylumen Myriad", {
   mainslot: NM_LAMPY_MAINSLOT, cooldown: 60 * 20,
-  element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 68, commitFrame: 0, mv: 27360, energy: 380 }],
+  element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 68, commitFrame: 0, mv: 27360,
+    energy: 380 }],
 });
 
 export const HECATE_MAINSLOT = new Mainslot({
@@ -175,13 +178,15 @@ export const HECATE_MAINSLOT = new Mainslot({
 // the three Crescent Servants' blades, three rounds of them (wuwalab's nine)
 export const HECATE = new SummonEcho("Echo - Hecate", {
   mainslot: HECATE_MAINSLOT, cooldown: 60 * 20,
-  element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [0, 0, 0, 30, 30, 30, 60, 60, 60].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 4559, energy: 63 })),
+  element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [0, 0, 0, 30, 30, 30, 60, 60,
+    60].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 4559, energy: 63 })),
 });
 
 /** Empyrean Anthem, Zhezhi's own sonata. 2pc: +10% ER flat. 5pc: +80% Coordinated Attack DMG
  *  Bonus, self only. A Coordinated Attack crit also grants the whole team +20% ATK for 4s,
  *  assumed permanent uptime once one lands (a real source re-triggers well past 21s). */
-export const EMPYREAN_ANTHEM_2PC = new Sonata2pc({ id: 13, name: "Empyrean Anthem 2pc", echoes: [HECATE_MAINSLOT, NM_TEMPEST_MEPHIS_MAINSLOT, NM_LAMPY_MAINSLOT], stats: [[Stat.ER, 10]] });
+export const EMPYREAN_ANTHEM_2PC = new Sonata2pc({ id: 13, name: "Empyrean Anthem 2pc", echoes: [HECATE_MAINSLOT,
+  NM_TEMPEST_MEPHIS_MAINSLOT, NM_LAMPY_MAINSLOT], stats: [[Stat.ER, 10]] });
 export const EMPYREAN_ANTHEM_5PC = new Sonata({
   id: 13,
   name: "Empyrean Anthem 5pc",
@@ -233,7 +238,9 @@ export const GUSTS_OF_WELKIN_SELF = new Buff({
   duration: 60 * 20,
   stats: [[Stat.DmgBonus, 15, Attribute.Aero]],
 });
-export const GUSTS_OF_WELKIN_2PC = new Sonata2pc({ id: 16, name: "Gusts of Welkin 2pc", echoes: () => [FLEURDELYS_MAINSLOT, NM_KELPIE_MAINSLOT, CAPITANEUS_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Aero]] });
+export const GUSTS_OF_WELKIN_2PC = new Sonata2pc({ id: 16, name: "Gusts of Welkin 2pc",
+  echoes: () => [FLEURDELYS_MAINSLOT, NM_KELPIE_MAINSLOT, CAPITANEUS_MAINSLOT],
+  stats: [[Stat.DmgBonus, 10, Attribute.Aero]] });
 export const GUSTS_OF_WELKIN_5PC = new Sonata({
   id: 16,
   name: "Gusts of Welkin 5pc",
@@ -264,7 +271,8 @@ export const FLEURDELYS_MAINSLOT = new Mainslot({
 export const FLEURDELYS = new SummonEcho("Echo - Reminiscence: Fleurdelys", {
   mainslot: FLEURDELYS_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Aero, scaling: Scaling.Atk, type: Type.Echo,
-  bullets: [...[24, 33, 42, 51, 60, 69, 78, 87].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736, energy: 38 })), { hitFrame: 108, commitFrame: 0, mv: 13680, energy: 190 }],
+  bullets: [...[24, 33, 42, 51, 60, 69, 78, 87].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736, energy: 38 })),
+    { hitFrame: 108, commitFrame: 0, mv: 13680, energy: 190 }],
 });
 
 /** Windward Pilgrimage, the other Aero Erosion sonata. 2pc: +10% Aero DMG Bonus flat. 5pc:
@@ -272,7 +280,8 @@ export const FLEURDELYS = new SummonEcho("Echo - Reminiscence: Fleurdelys", {
  *  Bonus for 10s. Unlike Gusts of Welkin above the
  *  trigger is the hit, not the inflict: `stacksOfEnemy`, so any hit while the status stands pays,
  *  including on Erosion a teammate put there. */
-export const WINDWARD_2PC = new Sonata2pc({ id: 17, name: "Windward Pilgrimage 2pc", echoes: () => [FLEURDELYS_MAINSLOT, NM_KELPIE_MAINSLOT, CAPITANEUS_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Aero]] });
+export const WINDWARD_2PC = new Sonata2pc({ id: 17, name: "Windward Pilgrimage 2pc", echoes: () => [FLEURDELYS_MAINSLOT,
+  NM_KELPIE_MAINSLOT, CAPITANEUS_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Aero]] });
 export const WINDWARD_5PC = new Sonata({
   id: 17,
   name: "Windward Pilgrimage 5pc",
@@ -306,7 +315,8 @@ export const CAPITANEUS_MAINSLOT = new Mainslot({
 export const CAPITANEUS = new SummonEcho("Echo - Capitaneus", {
   mainslot: CAPITANEUS_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo,
-  bullets: [{ hitFrame: 41, commitFrame: 0, mv: 11880, energy: 165 }, ...[0, 1, 2, 3].map(() => ({ hitFrame: 43, commitFrame: 0, mv: 5940, energy: 82 }))],
+  bullets: [{ hitFrame: 41, commitFrame: 0, mv: 11880, energy: 165 },
+    ...[0, 1, 2, 3].map(() => ({ hitFrame: 43, commitFrame: 0, mv: 5940, energy: 82 }))],
 });
 
 /** Nightmare: Mourning Aix, the Eternal Radiance set's only Overlord-class echo and so the only
@@ -324,7 +334,8 @@ export const NM_MOURNING_AIX_MAINSLOT = new Mainslot({
 });
 export const NM_MOURNING_AIX = new SummonEcho("Echo - Nightmare: Mourning Aix", {
   mainslot: NM_MOURNING_AIX_MAINSLOT, cooldown: 60 * 20,
-  element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 80, commitFrame: 0, mv: 27360, energy: 380 }],
+  element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 80, commitFrame: 0,
+    mv: 27360, energy: 380 }],
   applyStats: () => { if (stacksOfEnemy(SPECTRO_FRAZZLE) > 0) addStat(Stat.TotalDmg, 100); },
 });
 
@@ -342,7 +353,8 @@ export const NM_MOURNING_AIX = new SummonEcho("Echo - Nightmare: Mourning Aix", 
  *
  *  `applied`, not `appliedByMe`: the set is worn locally, so its wearer is always the acting slot,
  *  and a marker re-sourcing the status must not hide it (see the Film Roll case in status.ts). */
-export const ETERNAL_RADIANCE_2PC = new Sonata2pc({ id: 11, name: "Eternal Radiance 2pc", echoes: [NM_MOURNING_AIX_MAINSLOT, CAPITANEUS_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Spectro]] });
+export const ETERNAL_RADIANCE_2PC = new Sonata2pc({ id: 11, name: "Eternal Radiance 2pc",
+  echoes: [NM_MOURNING_AIX_MAINSLOT, CAPITANEUS_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Spectro]] });
 export const ETERNAL_RADIANCE_CRIT = new Buff({
   name: "Eternal Radiance 5pc (frazzle)", duration: 60 * 15,
   stats: [[Stat.CritRate, 20]],

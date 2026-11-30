@@ -30,7 +30,8 @@ export interface AccountGains {
   chosen: number[];
   /** Per resonator: owned, what `total` loses without them (0 off the packing); not, what it gains with them. */
   gains: number[];
-  /** Per resonator: the index of the team they stand in — the one the account fields them in, or the one that earns what adding them gains (the higher DPR one of two) — else -1. */
+  /** Per resonator: the index of the team they stand in — the one the account fields them in, or the one that earns
+   *  what adding them gains (the higher DPR one of two) — else -1. */
   via: number[];
   /** LP solves spent, for measuring. */
   lps: number;
@@ -158,9 +159,11 @@ class Packer {
   private ceiling = Infinity;
   private readonly picked: number[] = [];
 
-  constructor(readonly teams: PackTeam[], readonly groupOf: readonly number[], readonly capacity: readonly number[], owned: readonly boolean[]) {
+  constructor(readonly teams: PackTeam[], readonly groupOf: readonly number[], readonly capacity: readonly number[],
+      owned: readonly boolean[]) {
     this.groups = teams.map((team) => [...new Set(team.members.map((v) => groupOf[v]!))]);
-    this.counts = teams.map((team, i) => this.groups[i]!.map((g) => team.members.filter((v) => groupOf[v] === g).length));
+    this.counts = teams.map((team, i) => this.groups[i]!.map((g) => team.members.filter((v) => groupOf[v] === g)
+      .length));
     this.lookup = capacity.map(() => []);
     this.groups.forEach((groups, i) => {
       for (const g of groups) this.lookup[g]!.push(i);
@@ -182,7 +185,8 @@ class Packer {
     for (const v of this.teams[i]!.members) if (this.dead[v]) return false;
     const groups = this.groups[i]!;
     const counts = this.counts[i]!;
-    for (let k = 0; k < groups.length; k++) if (used[groups[k]!]! + counts[k]! > this.capacity[groups[k]!]!) return false;
+    for (let k = 0; k < groups.length; k++)
+      if (used[groups[k]!]! + counts[k]! > this.capacity[groups[k]!]!) return false;
     return true;
   }
 
@@ -224,7 +228,8 @@ class Packer {
       const used = new Int32Array(this.used);
       for (const i of cur.set) this.groups[i]!.forEach((g, k) => (used[g] = used[g]! + this.counts[i]![k]!));
       for (const t of this.byWeight) {
-        if (cur.set.includes(t) || !this.live(t) || !this.groups[t]!.some((g) => used[g]! < this.capacity[g]!)) continue;
+        if (cur.set.includes(t) || !this.live(t) || !this.groups[t]!.some((g) => used[g]! < this.capacity[g]!))
+          continue;
         const next = this.seed([t, ...cur.set]);
         if (next.weight <= cur.weight) continue;
         cur = next;
@@ -280,12 +285,14 @@ class Packer {
     if (add >= 0) this.dead[add] = 0;
     const asked = remove >= 0 || add >= 0;
     const seeded = asked
-      ? this.improve([floorSet, ...this.known].map((set) => this.seed(set)).reduce((a, b) => (b.weight > a.weight ? b : a)).set)
+      ? this.improve([floorSet, ...this.known].map((set) => this.seed(set)).reduce((a, b) => (b.weight > a.weight ? b
+        : a)).set)
       : this.seed(floorSet);
     this.best = seeded.weight;
     this.bestSet = seeded.set;
     // someone added who opens no team changes nothing
-    if (add >= 0 && !this.lookup[this.groupOf[add]!]!.some((i) => this.teams[i]!.members.includes(add) && this.live(i))) return seeded;
+    if (add >= 0 && !this.lookup[this.groupOf[add]!]!.some((i) => this.teams[i]!.members.includes(add) && this.live(i)))
+      return seeded;
     // the prices stay feasible with teams dropped, and with one more resonator once its own is raised
     const price = add >= 0 ? this.raised(add) : this.rootPrice;
     const cap = asked ? this.priced(price) : Infinity;
@@ -423,7 +430,8 @@ class Packer {
  * is worth to it. `groupOf` names the vigor group of each resonator and `capacity` how many teams
  * a group may stand in.
  */
-export function accountGains(teams: PackTeam[], groupOf: readonly number[], capacity: readonly number[], owned: readonly boolean[]): AccountGains {
+export function accountGains(teams: PackTeam[], groupOf: readonly number[], capacity: readonly number[],
+    owned: readonly boolean[]): AccountGains {
   const packer = new Packer(teams, groupOf, capacity, owned);
   const root = packer.solve(-1, -1, [], Infinity);
   const gains = new Array<number>(groupOf.length).fill(0);

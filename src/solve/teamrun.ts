@@ -2,23 +2,27 @@
  * One engine run of a team under one combo, and the lines/totals read off it. DOM-free: the
  * solver's worker, precompute.ts and the scratch A/B scripts all import `runTeam` from here.
  */
-import type { Gear } from "../engine/gear.js";
-import { State } from "../engine/state.js";
-import type { HitRecord, PieceSwap } from "../engine/state.js";
-import { withTeam, equip, equipEnemy, setTracing, menuStats, isCast } from "../engine/context.js";
-import type { ChainGroup, Result, ResolvedSnapshot } from "../engine/evaluate.js";
-import { ER_SHORT, settleGauges } from "../engine/evaluate.js";
-import { runRotations } from "../engine/rotation.js";
-import type { ActionField, FightError } from "../engine/rotation.js";
+import type { Gear } from "../engine/def/gear.js";
+import type { Loadout } from "../engine/def/loadout.js";
+import { State } from "../engine/state/state.js";
+import type { HitRecord } from "../engine/state/state.js";
+import type { PieceSwap } from "../engine/state/member.js";
+import { withTeam, setTracing, isCast } from "../engine/hooks/context.js";
+import { equip, equipEnemy, menuStats } from "../engine/state/setup.js";
+import { settleGauges } from "../engine/score/result.js";
+import type { ChainGroup, Result, ResolvedSnapshot } from "../engine/score/result.js";
+import { ER_SHORT, ER_TOLERANCE } from "../engine/state/gauges.js";
+import { runRotations } from "../engine/play/fight.js";
+import type { FightError } from "../engine/play/fight.js";
+import type { ActionField } from "../engine/def/field.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
-import { erRollValue, ER_TOLERANCE } from "../echoes/substats.js";
+import { erRollValue } from "../echoes/substats.js";
 import type { Spread } from "../echoes/substats.js";
-import { Stat, Cast } from "../engine/stats.js";
-import { ctx } from "../engine/runtime.js";
-import type { Report } from "../page/display.js";
+import { Stat, Cast } from "../engine/def/stats.js";
+import { ctx } from "../engine/state/runtime.js";
+import type { Report } from "../page/report.js";
 import type { EnergyNeed } from "../page/model.js";
 import type { Member, Combo } from "./solver.js";
-import type { Loadout } from "../engine/gear.js";
 
 export interface TeamRun {
   /** The fight itself — null on a row rebuilt from a worker's score (`runFromScore`). */
@@ -45,7 +49,7 @@ export interface TeamRun {
   seconds: number;
   /** How long each complete rotation took, in seconds — first cast to the next rotation's. */
   sectionSeconds: number[];
-  /** Per member, per main-stat variant scored alongside this run (state.ts's `TeamMember.variants`). */
+  /** Per member, per main-stat variant scored alongside this run (member.ts's `TeamMember.variants`). */
   variantRuns: VariantRun[][];
   /** The detail page's report, built on first open (page/model.ts's `detailFor`). */
   detail?: { report: Report; needs: Map<string, EnergyNeed> };
@@ -80,7 +84,8 @@ export interface VariantRun {
 }
 
 /** The snapshots a line's own totals fold: a group's members, or the lone cast. */
-export const hitsOf = <S extends Result>(line: ChainGroup<S>): S[] => (line.members?.length ? line.members : [line.snap]);
+export const hitsOf = <S extends Result>(line: ChainGroup<S>): S[] => (line.members?.length ? line.members
+  : [line.snap]);
 
 const toLine = (snap: Result, spill = false): ChainGroup<Result> =>
   ({ id: snap.action.name, isChain: false, parts: [], snap, mv: snap.mv, avg: snap.avg, spill });
@@ -134,7 +139,8 @@ function toLines(snaps: Result[]): ChainGroup<Result>[] {
     const shown = members[Math.max(0, members.length - 1 - trailing)]!;
     // a group left with one press (a summon echo's dash group, whose dash never came) is just that press
     if (members.length === 1 && !folded.length) lines.push(toLine(shown));
-    else lines.push({ id: head.group.name || shown.action.name, isChain: true, parts, members: [...members, ...folded], snap: shown, mv, avg });
+    else lines.push({ id: head.group.name || shown.action.name, isChain: true, parts, members: [...members, ...folded],
+      snap: shown, mv, avg });
     for (const snap of extras) lines.push(toLine(snap, true));
   }
   return collapseRepeats(lines);
@@ -174,8 +180,6 @@ function collapseRepeats(lines: ChainGroup<Result>[]): ChainGroup<Result>[] {
   return out;
 }
 
-let nextFieldKey = 0;
-
 /**
  * Display-only: one `aggregate` summary line per field opening, placed under the cast that opened
  * it (or ahead of the first hit for a field carried in from an earlier section). The hits stay
@@ -192,6 +196,8 @@ export function collapseFields(sections: ChainGroup[][]): ChainGroup[][] {
   });
   if (!fields.size) return sections;
 
+  // a key names one opening inside this run: the same run reads the same every time
+  let nextFieldKey = 0;
   const keyOf = new Map<number, string>();
   const after = new Map<number, ChainGroup[]>(), before = new Map<number, ChainGroup[]>();
   const file = (map: Map<number, ChainGroup[]>, at: number, summary: ChainGroup): void => {
@@ -217,7 +223,8 @@ export function collapseFields(sections: ChainGroup[][]): ChainGroup[][] {
       });
       const one = parts[0]!.snap.action.name;
       const summary: ChainGroup = {
-        id: parts.every((p) => p.snap.action.name === one) ? `${one} x${parts.length}` : `${field.name} x${parts.length}`,
+        id: parts.every((p) => p.snap.action.name === one) ? `${one} x${parts.length}`
+          : `${field.name} x${parts.length}`,
         isChain: true, aggregate: true, fieldKey: key, parts,
         members: parts.map((p) => p.snap),
         // the opening hit's: the row sits under the cast that opened the window, and a window
@@ -250,13 +257,16 @@ const perSecond = (damage: number, frames: number): number => (damage * 60) / fr
 
 /** A run's figures: each complete rotation (the first `complete` sections) on its own, and every hit of
  *  the fight, the cut section's included, as DPS over its frames and as its whole damage. */
-type RunSums = Pick<TeamRun, "total" | "bySlot" | "sectionTotals" | "sectionBySlot" | "fightTotal" | "fightBySlot" | "seconds">;
+type RunSums = Pick<TeamRun, "total" | "bySlot" | "sectionTotals" | "sectionBySlot" | "fightTotal" | "fightBySlot"
+  | "seconds">;
 
 /** One walk over a fight's hits (all whole numbers): the run's figures off each member's own hits, or where
  *  `pick` names one, member i's variant `pick[i]`'s; member i's variants with their own hits at `src[i][v]`
  *  (-1 the run's own). `quiet` drops what a run wouldn't record. */
-function sumHits(sections: HitRecord[][], complete: number, frames: number, members: Member[], pick: readonly number[] | null,
-  src: number[][], unsafe: (i: number, v: number) => boolean, quiet: boolean): RunSums & { variantRuns: VariantRun[][] } {
+function sumHits(sections: HitRecord[][], complete: number, frames: number, members: Member[], pick: readonly number[]
+  | null,
+  src: number[][], unsafe: (i: number, v: number) => boolean,
+      quiet: boolean): RunSums & { variantRuns: VariantRun[][] } {
   const nameIndex = new Map(members.map((m, i) => [m.name, i]));
   const slotIndex = new Map<string, number>(), slotNames: string[] = [];
   // per member, variant v's delta on slot k sits at `v * stride + k`: every member and the enemy fit
@@ -356,7 +366,8 @@ function sumHits(sections: HitRecord[][], complete: number, frames: number, memb
   };
   return {
     ...figures(-1, -1),
-    variantRuns: src.map((own, i) => own.map((_, v) => new VariantFigures(variantTotal(i, v), frames / 60, unsafe(i, v), () => figures(i, v)))),
+    variantRuns: src.map((own, i) => own.map((_, v) => new VariantFigures(variantTotal(i, v), frames / 60, unsafe(i, v),
+      () => figures(i, v)))),
   };
 }
 
@@ -364,7 +375,8 @@ type VariantDetail = Pick<VariantRun, "bySlot" | "sectionTotals" | "sectionBySlo
 /** One variant's `VariantRun`, its breakdown built on first read (`sumHits`). */
 class VariantFigures implements VariantRun {
   private made: VariantDetail | null = null;
-  constructor(public total: number, public seconds: number, public unsafe: boolean, private readonly make: () => VariantDetail) {}
+  constructor(public total: number, public seconds: number, public unsafe: boolean,
+    private readonly make: () => VariantDetail) {}
   private get detail(): VariantDetail { return (this.made ??= this.make()); }
   get bySlot(): Map<string, number> { return this.detail.bySlot; }
   get sectionTotals(): number[] { return this.detail.sectionTotals; }
@@ -405,7 +417,8 @@ const ER_HELD = new WeakMap<Loadout, Map<string, number[]>>();
  *  that run and becomes the guess every combo after starts from. */
 export function erNeedFor(teamKey: string, members: Member[], combo: Combo[]): number[] {
   const last = ER_LAST.get(teamKey), seen = ER_SEEN.get(teamKey);
-  return members.map((m, i) => seen?.[i]?.get(combo[i]!.build) ?? last?.[i] ?? ER_PRIOR.get(m.loadout)?.get(combo[i]!.build) ?? 0);
+  return members.map((m, i) => seen?.[i]?.get(combo[i]!.build) ?? last?.[i] ?? ER_PRIOR.get(m.loadout)
+    ?.get(combo[i]!.build) ?? 0);
 }
 
 /** Bank what a run of `combo` measured (or, with `member`, what one cast of theirs asked for). */
@@ -439,7 +452,8 @@ function erHeld(m: Member, c: Combo, rolls: number): number {
   if (hit !== undefined) return hit;
   // constant stats are one piece's own, so the pieces' ER sums — and each is priced once (`gearEr`)
   let held = 0;
-  for (const g of m.loadout.pieces(c.weapon, c.echo, c.mainstat, c.sequence, c.matrix !== null, c.highSubs, rolls)) held += gearEr(g);
+  for (const g of m.loadout.pieces(c.weapon, c.echo, c.mainstat, c.sequence, c.matrix !== null, c.highSubs,
+    rolls)) held += gearEr(g);
   byRolls[rolls] = held;
   return held;
 }
@@ -482,7 +496,8 @@ function crHeld(m: Member, c: Combo, rolls: number): number {
   if (!byRolls) per.set(c.key, (byRolls = []));
   const hit = byRolls[rolls];
   if (hit !== undefined) return hit;
-  const held = menuStats(m.loadout.pieces(c.weapon, c.echo, c.mainstat, c.sequence, c.matrix !== null, c.highSubs, rolls))
+  const held = menuStats(m.loadout.pieces(c.weapon, c.echo, c.mainstat, c.sequence, c.matrix !== null, c.highSubs,
+    rolls))
     .reduce((n, e) => n + (e.stat === Stat.CritRate ? e.value : 0), 0);
   byRolls[rolls] = held;
   return held;
@@ -514,14 +529,16 @@ function measureNeed(members: Member[], _combo: Combo[], state: State): number[]
  *  variant of the other. */
 function swapsOf(l: Loadout, c: Combo, alt: Combo, spread: Spread, altSpread: Spread): PieceSwap[] {
   const from = l.echoes.pieces(c.echo, c.mainstat, spread), to = l.echoes.pieces(alt.echo, alt.mainstat, altSpread);
-  const same = from.length === to.length && c.weapon === alt.weapon && c.sequence === alt.sequence && c.matrix === alt.matrix && c.highSubs === alt.highSubs;
+  const same = from.length === to.length && c.weapon === alt.weapon && c.sequence === alt.sequence &&
+    c.matrix === alt.matrix && c.highSubs === alt.highSubs;
   const swaps: PieceSwap[] = [];
   for (let k = 0; same && k < from.length; k++) {
     if (from[k] === to[k]) continue;
     if (!from[k]!.constantOnly || !to[k]!.constantOnly) break;
     swaps.push([from[k]!, to[k]!]);
   }
-  if (!same || swaps.length !== from.filter((g, k) => g !== to[k]).length) throw new Error(`teamrun.ts: ${alt.key} is no constant-stat variant of ${c.key}`);
+  if (!same || swaps.length !== from.filter((g, k) => g !== to[k]) .length)
+    throw new Error(`teamrun.ts: ${alt.key} is no constant-stat variant of ${c.key}`);
   return swaps;
 }
 
@@ -530,7 +547,8 @@ const variantCombo = (combo: Combo[], i: number, alt: Combo): Combo[] => combo.m
 
 /** The ER rolls member `i` would be asked on `alt` in place of their pick — `erRollsFor()`'s own figure
  *  for them, the alt combo's requirement first set to `measured` where none is on record. */
-function askedOf(teamKey: string, members: Member[], combo: Combo[], i: number, alt: Combo, measured: number[]): number {
+function askedOf(teamKey: string, members: Member[], combo: Combo[], i: number, alt: Combo,
+    measured: number[]): number {
   const altKey = needKey(teamKey, variantCombo(combo, i, alt));
   let need = ER_NEED_AT.get(altKey);
   if (!need) ER_NEED_AT.set(altKey, (need = measured));
@@ -542,9 +560,11 @@ function askedOf(teamKey: string, members: Member[], combo: Combo[], i: number, 
  *  score as engine variants of it (not with `trace`).
  *  @param sections  how many rotations the fight plays: 1 is the opener alone (a timing bench); left
  *  out, they play on until the fight is cut at 2 minutes (`FIGHT_FRAMES`). */
-export function runTeam(teamKey: string, members: Member[], combo: Combo[], trace = false, variants: (Combo[] | null)[] | null = null, sections = Infinity): TeamRun {
+export function runTeam(teamKey: string, members: Member[], combo: Combo[], trace = false, variants: (Combo[] | null)[]
+    | null = null, sections = Infinity): TeamRun {
   // a solo team only benches an opener: past it, its Outro hands back to someone who never left
-  if (members.length < 2 && sections > 1) throw new Error(`${teamKey}: a team of one plays its opener alone, not ${sections} rotations`);
+  if (members.length < 2 && sections > 1)
+    throw new Error(`${teamKey}: a team of one plays its opener alone, not ${sections} rotations`);
   // restored, not cleared: `erRollsFor` probes a team by running it, and that run sits *inside* the
   // traced one that triggered it — clearing here would leave the outer run untraced from then on
   const outer = ctx.tracing;
@@ -589,7 +609,8 @@ export function runTeam(teamKey: string, members: Member[], combo: Combo[], trac
       }
       if (measured) {
         const asked = erRollsFor(teamKey, members, combo);
-        const over = members.some((m, i) => !combo[i]!.highSubs && m.loadout.substat.at(Math.max(asked[i]!, floor[i]!)) !== m.loadout.substat.at(worn[i]!));
+        const over = members.some((m, i) => !combo[i]!.highSubs && m.loadout.substat.at(Math.max(asked[i]!,
+          floor[i]!)) !== m.loadout.substat.at(worn[i]!));
         if (over) continue;
         // an Energy column read off a guess at the requirement runs once more on the measured one
         const stale = run.state!.slots.some((s, i) => s.shownEr !== shownErOf(members[i]!, measured[i]!, s.constEr));
@@ -610,7 +631,8 @@ export function runTeam(teamKey: string, members: Member[], combo: Combo[], trac
           const slot = run.state!.slots[i]!;
           alts.forEach((alt, v) => {
             const asked = askedOf(teamKey, members, combo, i, alt, measured);
-            if (!alt.highSubs && m.loadout.substat.at(asked) !== m.loadout.substat.at(slot.variantRolls[v]!)) run.variantRuns[i]![v]!.unsafe = true;
+            if (!alt.highSubs && m.loadout.substat.at(asked) !== m.loadout.substat.at(slot.variantRolls[v]!))
+              run.variantRuns[i]![v]!.unsafe = true;
           });
         });
       }
@@ -633,7 +655,8 @@ export function runTeam(teamKey: string, members: Member[], combo: Combo[], trac
  * `variants`: what the run would carry, as `runTeam` takes them. Null where it must be fought — after
  * the bookkeeping of a first attempt that would be run again lower, which `runTeam` then picks up.
  */
-export function deriveRun(teamKey: string, members: Member[], combo: Combo[], from: TeamRun, variants: (Combo[] | null)[] | null): TeamRun | null {
+export function deriveRun(teamKey: string, members: Member[], combo: Combo[], from: TeamRun,
+    variants: (Combo[] | null)[] | null): TeamRun | null {
   const b = from.base;
   if (!b || !b.measured) return null;
   // each member on `from`'s own pick (-1), else the variant it carried for this one
@@ -680,7 +703,8 @@ export function deriveRun(teamKey: string, members: Member[], combo: Combo[], fr
       source.push([]);
       variantRolls.push([]);
       for (const alt of alts) {
-        const rolls = erRollsWanted(m, alt, (ER_NEED_AT.get(needKey(teamKey, variantCombo(combo, i, alt))) ?? own)[i] ?? 0);
+        const rolls = erRollsWanted(m, alt, (ER_NEED_AT.get(needKey(teamKey, variantCombo(combo, i, alt))) ?? own)[i] ??
+          0);
         const src = alt.key === from.combo[i]!.key ? -1 : b.alts[i]?.findIndex((a) => a.key === alt.key) ?? -1;
         if (src < 0 && alt.key !== from.combo[i]!.key) return null;
         const piece = combo[i]!.highSubs ? m.loadout.spread(true, worn[i]!) : m.loadout.substat.at(rolls);
@@ -697,19 +721,23 @@ export function deriveRun(teamKey: string, members: Member[], combo: Combo[], fr
     remember(teamKey, members, combo, measured);
   }
   const asked = erRollsFor(teamKey, members, combo);
-  if (members.some((m, i) => !combo[i]!.highSubs && m.loadout.substat.at(asked[i]!) !== m.loadout.substat.at(worn[i]!))) return null;
+  if (members.some((m, i) => !combo[i]!.highSubs && m.loadout.substat.at(asked[i]!) !== m.loadout.substat.at(worn[i]!)))
+    return null;
 
   // judged as `runTeam` judges a variant after the run: the engine's verdict on the rows it reads,
   // and the tier its own combo asks for against the one it wore
   const unsafe = members.map((m, i) => (variants?.[i] ?? []).map((alt, v) => {
     const askedAlt = askedOf(teamKey, members, combo, i, alt, measured);
     const src = source[i]![v]!;
-    return (src >= 0 && b.engineUnsafe[i]![src]!) || (!alt.highSubs && m.loadout.substat.at(askedAlt) !== m.loadout.substat.at(variantRolls[i]![v]!));
+    return (src >= 0 && b.engineUnsafe[i]![src]!) ||
+      (!alt.highSubs && m.loadout.substat.at(askedAlt) !== m.loadout.substat.at(variantRolls[i]![v]!));
   }));
-  const { variantRuns, ...sums } = sumHits(b.hits, b.complete, b.frames, members, pick, members.map((_, i) => (variants?.[i]?.length ? source[i]! : [])),
+  const { variantRuns, ...sums } = sumHits(b.hits, b.complete, b.frames, members, pick,
+    members.map((_, i) => (variants?.[i]?.length ? source[i]! : [])),
     (i, v) => unsafe[i]![v]!, true);
   return {
-    state: from.state, teamKey, members, combo, rotationLines: null, ...sums, sectionSeconds: from.sectionSeconds, variantRuns,
+    state: from.state, teamKey, members, combo, rotationLines: null, ...sums, sectionSeconds: from.sectionSeconds,
+      variantRuns,
   };
 }
 
@@ -729,7 +757,8 @@ export function runFixed(teamKey: string, members: Member[], combo: Combo[], ext
   const outer = ctx.tracing;
   setTracing(false);
   try {
-    return runTeamInner(teamKey, members, combo, false, null, erRollsFor(teamKey, members, combo), [], false, Infinity, extra);
+    return runTeamInner(teamKey, members, combo, false, null, erRollsFor(teamKey, members, combo), [], false, Infinity,
+      extra);
   } finally {
     setTracing(outer);
   }
@@ -738,7 +767,9 @@ export function runFixed(teamKey: string, members: Member[], combo: Combo[], ext
 /** The fight's length, in game frames: every rotation it fits plays, and it is cut at 2 minutes. */
 const FIGHT_FRAMES = 120 * 60;
 
-function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace: boolean, variants: (Combo[] | null)[] | null, erRolls = erRollsFor(teamKey, members, combo), guard: boolean[] = [], replay = false, count = Infinity, extra: Gear[][] = []): TeamRun {
+function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace: boolean, variants: (Combo[] | null)[]
+    | null, erRolls = erRollsFor(teamKey, members, combo), guard: boolean[] = [], replay = false, count = Infinity,
+    extra: Gear[][] = []): TeamRun {
   const state = new State(members.map((m) => m.name));
   // this combo's requirement as known now, read once for every member's variants
   let own: number[] | undefined;
@@ -746,7 +777,8 @@ function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace:
     state.active = i;
     const c = combo[i]!;
     withTeam(state, () => {
-      for (const g of m.loadout.pieces(c.weapon, c.echo, c.mainstat, c.sequence, c.matrix !== null, c.highSubs, erRolls[i])) equip(g, 1);
+      for (const g of m.loadout.pieces(c.weapon, c.echo, c.mainstat, c.sequence, c.matrix !== null, c.highSubs,
+        erRolls[i])) equip(g, 1);
       for (const g of extra[i] ?? []) equip(g, 1);
     });
     state.slots[i]!.constEr = erHeld(m, c, erRolls[i]!);
@@ -767,8 +799,10 @@ function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace:
       const worn = m.loadout.spread(c.highSubs, erRolls[i]!);
       own ??= ER_NEED_AT.get(needKey(teamKey, combo)) ?? erNeedFor(teamKey, members, combo);
       const known = own;
-      slot.variantRolls = alts.map((alt) => erRollsWanted(m, alt, (ER_NEED_AT.get(needKey(teamKey, variantCombo(combo, i, alt))) ?? known)[i] ?? 0));
-      slot.variants = alts.map((alt, v) => swapsOf(m.loadout, c, alt, worn, c.highSubs ? worn : m.loadout.substat.at(slot.variantRolls[v]!)));
+      slot.variantRolls = alts.map((alt) => erRollsWanted(m, alt,
+        (ER_NEED_AT.get(needKey(teamKey, variantCombo(combo, i, alt))) ?? known)[i] ?? 0));
+      slot.variants = alts.map((alt, v) => swapsOf(m.loadout, c, alt, worn, c.highSubs ? worn
+        : m.loadout.substat.at(slot.variantRolls[v]!)));
     }
   });
   state.active = 0;
@@ -776,10 +810,12 @@ function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace:
   withTeam(state, () => equipEnemy(TUNE_BREAK_ENEMY));
 
   // one continuous fight, the opener first: `count` rotations, or as many as fit before the 2 minute cut
-  const { sections, starts, end: frames, complete, blind } = runRotations(state, members.map((m, i) => m.loadout.rotationAt(combo[i]!.sequence)), count,
+  const { sections, starts, end: frames, complete, blind } = runRotations(state,
+    members.map((m, i) => m.loadout.rotationAt(combo[i]!.sequence)), count,
     count === Infinity ? FIGHT_FRAMES : Infinity);
   // a handoff that went blind is played again, every visit's successor known by now
-  if (blind && !replay) return runTeamInner(teamKey, members, combo, trace, variants, erRolls, guard, true, count, extra);
+  if (blind && !replay) return runTeamInner(teamKey, members, combo, trace, variants, erRolls, guard, true, count,
+    extra);
   if (trace) settleGauges(sections.flat() as ResolvedSnapshot[]);
   // the report's lines, which only a traced run hands back: the whole 2 minutes
   const rotationLines = trace ? sections.map(toLines) : null;
@@ -801,10 +837,13 @@ function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace:
     h.res = null;
     hits[k]!.push(h);
   }
-  const { total, bySlot, sectionTotals, sectionBySlot, fightTotal, fightBySlot, seconds, variantRuns } = sumHits(hits, complete, frames, members,
-    null, members.map((_, i) => (variants?.[i] ?? []).map((_, v) => v)), (i, v) => state.slots[i]!.variantUnsafe[v]!, false);
+  const { total, bySlot, sectionTotals, sectionBySlot, fightTotal, fightBySlot, seconds, variantRuns } = sumHits(hits,
+    complete, frames, members,
+    null, members.map((_, i) => (variants?.[i] ?? []).map((_, v) => v)), (i, v) => state.slots[i]!.variantUnsafe[v]!,
+      false);
   const base: VariantBase | undefined = variants ? {
-    hits, complete, frames, worn: erRolls.slice(), alts: variants, measured: null, wants: state.slots.map((s) => s.erWants),
+    hits, complete, frames, worn: erRolls.slice(), alts: variants, measured: null,
+      wants: state.slots.map((s) => s.erWants),
     rolls: state.slots.map((s, i) => (variants[i]?.length ? s.variantRolls.slice() : [])),
     engineUnsafe: state.slots.map((s, i) => (variants[i]?.length ? s.variantUnsafe.slice() : [])),
   } : undefined;
@@ -825,12 +864,15 @@ export interface RowScore {
 }
 /** The score a team whose solve threw stands on. */
 export const errorScore = (error: string): RowScore => ({
-  total: 0, bySlot: [], sectionTotals: [], sectionBySlot: [], fightTotal: 0, fightBySlot: [], seconds: 0, sectionSeconds: [], error,
+  total: 0, bySlot: [], sectionTotals: [], sectionBySlot: [], fightTotal: 0, fightBySlot: [], seconds: 0,
+    sectionSeconds: [], error,
 });
 
 export const scoreOf = (run: TeamRun): RowScore => ({
-  total: run.total, bySlot: [...run.bySlot], sectionTotals: run.sectionTotals, sectionBySlot: run.sectionBySlot.map((by) => [...by]),
-  fightTotal: run.fightTotal, fightBySlot: [...run.fightBySlot], seconds: run.seconds, sectionSeconds: run.sectionSeconds,
+  total: run.total, bySlot: [...run.bySlot], sectionTotals: run.sectionTotals,
+    sectionBySlot: run.sectionBySlot.map((by) => [...by]),
+  fightTotal: run.fightTotal, fightBySlot: [...run.fightBySlot], seconds: run.seconds,
+    sectionSeconds: run.sectionSeconds,
 });
 
 export const runFromScore = (teamKey: string, members: Member[], combo: Combo[], score: RowScore): TeamRun => ({
@@ -839,7 +881,8 @@ export const runFromScore = (teamKey: string, members: Member[], combo: Combo[],
   sectionBySlot: score.sectionBySlot.map((by) => new Map(by)),
   fightTotal: score.fightTotal, fightBySlot: new Map(score.fightBySlot), seconds: score.seconds,
   // a score saved before it: each rotation the average of the time they took
-  sectionSeconds: score.sectionSeconds ?? score.sectionTotals.map(() => score.seconds / Math.max(1, score.sectionTotals.length)),
+  sectionSeconds: score.sectionSeconds ?? score.sectionTotals.map(() => score.seconds / Math.max(1,
+    score.sectionTotals.length)),
   ...(score.error !== undefined ? { error: score.error } : {}),
 });
 
@@ -855,8 +898,10 @@ export function runTeamTraced(teamKey: string, members: Member[], combo: Combo[]
     settleGauges(sections.flat());
     console.warn(`${teamKey}: the fight threw; showing its log as far as it got\n${(e as Error).stack ?? e}`);
     return {
-      state: fight.state, teamKey, members, combo, rotationLines: collapseFields(sections.map(toLines) as ChainGroup[][]),
-      total: 0, bySlot: new Map(), sectionTotals: [], sectionBySlot: [], fightTotal: 0, fightBySlot: new Map(), seconds: 0,
+      state: fight.state, teamKey, members, combo,
+        rotationLines: collapseFields(sections.map(toLines) as ChainGroup[][]),
+      total: 0, bySlot: new Map(), sectionTotals: [], sectionBySlot: [], fightTotal: 0, fightBySlot: new Map(),
+        seconds: 0,
       sectionSeconds: [], variantRuns: [], error: e instanceof Error ? e.message : String(e),
     };
   }

@@ -5,7 +5,8 @@
 import { fmt } from "./display.js";
 import { hasBuild, bestKey } from "../solve/solver.js";
 import type { Member, Filters } from "../solve/solver.js";
-import { TEAMS, bestPicks, loadShipped, saveSolves, estimatedRowCount } from "./model.js";
+import { TEAMS, bestPicks, estimatedRowCount } from "./model.js";
+import { loadShipped, saveSolves } from "./solvestore.js";
 import { paint, workerPool, solveAll } from "./pool.js";
 
 /* ---------------------------------------------------------------------------------- overlay */
@@ -22,7 +23,10 @@ export function overlayPhase(text: string, now = false): void {
   overlayStatus.textContent = text;
   if (!overlay.hidden) return;
   if (now) { clearTimeout(overlayTimer); overlayTimer = undefined; overlay.hidden = false; return; }
-  if (overlayTimer === undefined) overlayTimer = setTimeout(() => { overlayTimer = undefined; overlay.hidden = false; }, 100);
+  if (overlayTimer === undefined) overlayTimer = setTimeout(() => {
+    overlayTimer = undefined;
+    overlay.hidden = false;
+  }, 100);
 }
 /** Put a phase up and let the browser actually draw it: `overlayPhase()` only sets the flag, and a
  *  phase that blocks the thread on the next line never gives the 100ms timer a frame to fire in —
@@ -116,7 +120,8 @@ export function barProgress(done: number, total: number): void {
  *  opening, the same unit `runMissing()` then counts. Stops where a newer pass has started. Every
  *  team in play whose solve threw, saved or new, has its error put up (`reportErrored`).
  *  @returns whether anything was solved. */
-export async function ensureBestPicks(inPlay: [string, Member[]][], f: Filters, stale: () => boolean): Promise<boolean> {
+export async function ensureBestPicks(inPlay: [string, Member[]][], f: Filters,
+    stale: () => boolean): Promise<boolean> {
   const solved = await solveMissing(inPlay, f, stale);
   if (!stale()) reportErrored(inPlay, f);
   return solved;
@@ -131,7 +136,8 @@ async function solveMissing(inPlay: [string, Member[]][], f: Filters, stale: () 
   // a role with no weapon it may hold, or no chain level its rotation covers, has no build, and
   // its teams drop out; the heaviest teams (most rows to open) go first so the pool's tail isn't
   // one worker on a 5x team
-  const rowsOf = (members: Member[]): number => (members.every((m) => hasBuild(m, f)) ? estimatedRowCount(members, f) : 0);
+  const rowsOf = (members: Member[]): number => (members.every((m) => hasBuild(m, f)) ? estimatedRowCount(members, f)
+    : 0);
   const solvable = teams.filter(([, members]) => members.every((m) => hasBuild(m, f)))
     .map((t) => [t, rowsOf(t[1])] as const).sort((a, b) => b[1] - a[1]).map(([t]) => t);
   if (!solvable.length) return false;

@@ -6,11 +6,12 @@
 import { iconNamed } from "./icons.js";
 import { fmt } from "./display.js";
 import { defaultFilters, hasBuild, bestKey } from "../solve/solver.js";
-import type { Member, Filters } from "../solve/solver.js";
-import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, loadSolves, saveSolves, filters, MATRIX_RESONATORS, applyHash, syncCost } from "./model.js";
-import type { TeamCost } from "../solve/solver.js";
+import type { Member, Filters, TeamCost } from "../solve/solver.js";
+import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS } from "./model.js";
+import { applyHash, syncCost } from "./hash.js";
+import { loadSolves, saveSolves } from "./solvestore.js";
 import { costBox } from "./options.js";
-import { Rarity } from "../engine/stats.js";
+import { Rarity } from "../engine/def/stats.js";
 import { paint } from "./pool.js";
 import { overlayPhase, overlayHide, showError, ensureBestPicks } from "./loading.js";
 import { accountGains } from "../solve/packing.js";
@@ -93,7 +94,8 @@ function prepare(teams: [string, Member[]][]): void {
   const id = new Map(names.map((name, i) => [name, i]));
   const rover = names.findIndex(isRover);
   const free = new Set(teams.flatMap(([, members]) => members
-    .filter((m) => m.loadout.resonator.tier === Rarity.FreeS6 || m.loadout.resonator.tier === Rarity.FreeS2 || m.loadout.resonator.tier === Rarity.FreeS0).map((m) => m.name)));
+    .filter((m) => m.loadout.resonator.tier === Rarity.FreeS6 || m.loadout.resonator.tier === Rarity.FreeS2 ||
+      m.loadout.resonator.tier === Rarity.FreeS0).map((m) => m.name)));
   const best = new Map<string, { team: PackTeam; teamKey: string }>();
   for (const [teamKey, members] of teams) {
     const score = bestPicks.get(bestKey(teamKey, members, f))?.scores[0];
@@ -129,7 +131,8 @@ function saveOwned(): void {
 }
 
 function compute(): void {
-  const result = accountGains(world.packTeams, world.groupOf, world.capacity, world.names.map((name) => owned.has(name)));
+  const result = accountGains(world.packTeams, world.groupOf, world.capacity,
+    world.names.map((name) => owned.has(name)));
   total = result.total;
   // a resonator is written in the team they stand in, with its mode; else in the team that does most with them
   rows = world.names.map((name, v) => {
@@ -152,8 +155,11 @@ function render(): void {
     const hue = RESONATOR_HUE.get(r.name) ?? FALLBACK_HUE;
     const figure = r.href ? `<a href="${esc(r.href)}">${fmt(gain)}</a>` : fmt(gain);
     // each half of a row its own box-less group, so a hover lights that half alone (index.css `.sec`)
-    return `<div class="sec"><label class="c check${start}"><input type="checkbox" data-name="${esc(r.name)}" aria-label="Owned: ${esc(r.name)}"${r.owned ? " checked" : ""}></label>`
-      + `<div class="c name res" style="--mem:${hue};color:${hue}">${iconNamed(r.name)}<span class="res-label">${esc(r.label)}</span></div>`
+    return `<div class="sec"><label class="c `
+      + `check${start}"><input type="checkbox" `
+        + `data-name="${esc(r.name)}" aria-label="Owned: ${esc(r.name)}"${r.owned ? " checked" : ""}></label>`
+      + `<div class="c name res" `
+          + `style="--mem:${hue};color:${hue}">${iconNamed(r.name)}<span class="res-label">${esc(r.label)}</span></div>`
       + `<div class="c num total">${figure}</div></div>`;
   };
   // the unowned in the three columns on the left, the owned in the three on the right
@@ -162,10 +168,13 @@ function render(): void {
   const body = Array.from({ length: Math.max(...sides.map((side) => side.length)) }, (_, k) =>
     `<div class="trow">${sides.map((side, i) => cell(side[k], i)).join("")}</div>`).join("");
   // the unowned side reads what owning them gains, the owned side what they have gained the account
-  const head = sides.map((_, i) => `<div class="c${i ? " blockstart" : ""}">${i ? "Owned" : "Unowned"}</div><div class="c">Resonator</div>`
-    + `<div class="c num modehead" title="Click to switch between Neutral Matrix Score and Account DPR">${scoreMode ? "Neutral Score" : "Account DPR"} ${i ? "Gained" : "Gain"}</div>`).join("");
+  const head = sides.map((_,
+    i) => `<div class="c${i ? " blockstart" : ""}">${i ? "Owned" : "Unowned"}</div><div class="c">Resonator</div>`
+    + `<div class="c num modehead" title="Click to switch between Neutral Matrix Score and Account `
+      + `DPR">${scoreMode ? "Neutral Score" : "Account DPR"} ${i ? "Gained" : "Gain"}</div>`).join("");
   const heading = `<button type="button" class="resetlink">Reset Account</button>`
-    + `<span class="hint">${scoreMode ? `Neutral Matrix Score: ${fmt(scoreOf(total))}` : `Account DPR: ${fmt(total)}`}</span>`;
+    + `<span class="hint">${scoreMode ? `Neutral Matrix Score: ${fmt(scoreOf(total))}` : `Account DPR: `
+      + `${fmt(total)}`}</span>`;
   drawPage(app, costBox(filters.cost, openHelp.has("cost")), heading, 6, head, body);
 }
 

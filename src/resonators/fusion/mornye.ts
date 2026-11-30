@@ -1,63 +1,14 @@
-/**
- * Mornye, ported to the new engine — a Fusion Broadblade support/sub-DPS, and the second kit built
- * on the Tune Break variants (see tunebreak.ts).
- *
- * Unlike Lynae she never *inflicts* a Shifting; she only answers one, so she wants a Shifter beside
- * her. Both halves of Decoupling are the same shape as Lynae's Spectral Analysis:
- *
- * - **Rupture**: any teammate's break resolving as a Rupture queues her Particle Jet (298.22%).
- * - **Strain**: each stack of Tune Strain - Interfered turns every point of her Tune Break Boost
- *   into +0.12% of her total damage. She carries only the flat 10 every tune-break-era resonator
- *   has (nanoka's own `stats_weakness.weakness_mastery`) — her kit adds none of its own.
- *
- * Her real contribution is the **Syntony Field**: +50% Off-Tune Buildup Rate to the whole team,
- * which is what fills the shared bar faster and so lands more breaks for everyone (the engine banks
- * off-tune through `Stat.OfftuneBuildup`, see evaluate()). The Liberation upgrades it to a High
- * Syntony Field, which keeps that and adds +20% team DEF.
- *
- * Her Liberation and her healing scale off DEF; everything else is ATK (nanoka's own
- * `related_property` per hit). MVs and energy/concerto/off-tune off nanoka.cc (character 1209,
- * https://ww.nanoka.cc/character/1209), read the way CLAUDE.md describes.
- */
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Resonator, Loadout, EchoLoadout, Debuff, Sequence, coordinatedBuff } from "../../engine/gear.js";
-import {
-  cancelHits,
-  addStat,
-  getStat,
-  applyCurrent,
-  applyTeam,
-  runningAction,
-  queue,
-  revokeCurrent,
-  stacksOfTeam,
-  maxStackIncrease,
-  applyEnemy,
-  revokeEnemy,
-  stacksOfEnemy,
-  currentTeam,
-  revokeTeam,
-  reduceCooldown,
-  addGain,
-  addStatAs,
-  notAfter,
-  after,
-  forte1,
-  midair,
-  holds,
-  forte2,
-  concerto,
-  grounded,
-  lacks,
-} from "../../engine/context.js";
-import { ActionGroup, Action, Rotation, SWAPIN, START_LAST, SUCCESSFUL_DODGE, SWAP } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Debuff, Sequence } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { coordinatedBuff } from "../../engine/hooks/buffs.js";
+import { runningAction, currentTeam, reduceCooldown, cancelHits, queue, applyCurrent, applyTeam, revokeCurrent, stacksOfTeam, maxStackIncrease, applyEnemy, revokeEnemy, stacksOfEnemy, revokeTeam, addGain, addStatAs, addStat, getStat } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { SWAPIN, START_LAST } from "../../engine/def/markers.js";
 import { HEALS, heal } from "../status.js";
-import {
-  TUNE_BREAK, TUNE_RUPTURE_INTERFERED, TUNE_STRAIN_INTERFERED, tuneRuptureResponse, strainPayout,
-  BROADBLADE_BREAK,
-  tuneBreak,
-  midairBreak,
-} from "../tunebreak.js";
+import { TUNE_BREAK, TUNE_RUPTURE_INTERFERED, TUNE_STRAIN_INTERFERED, tuneRuptureResponse, strainPayout, BROADBLADE_BREAK, tuneBreak, midairBreak } from "../tunebreak.js";
 import { STARFIELD_CALIBRATOR } from "../../weapons/broadblade.js";
 import { DISCORD } from "../../weapons/standard.js";
 import { REACTOR_HUSK_MAINSLOT, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC, REACTOR_HUSK, SPACETREK_EXPLORER } from "../../echoes/lahairoi.js";
@@ -81,41 +32,57 @@ const WIDE_FIELD = new Buff({ name: "Mornye: Wide Field Observation Mode", durat
 const PARRY = new Buff({ name: "Mornye: Parry", lostOnSwap: true });
 
 // --- Baseline Mode, the ground chain she opens from
-const BA1 = mornyeAction("Basic - Ground State Calibration 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 25, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = mornyeAction("Basic - Ground State Calibration 1", { input: Input.Basic, castPosition: Position.Grounded,
+  animFrames: 25, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 1671, energy: 27, concerto: 84, offtune: 840 },
     { hitFrame: 13, mv: 2227, energy: 35, concerto: 112, offtune: 1120 },
     { hitFrame: 25, mv: 1671, energy: 27, concerto: 84, offtune: 840 },
   ], castForte1: 2000});
-const HA = mornyeAction("Heavy - Ground State Calibration", { input: Input.BasicHold, animFrames: 95, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = mornyeAction("Heavy - Ground State Calibration", { input: Input.BasicHold, animFrames: 95, castPriority: 2,
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 19, mv: 1110, energy: 24, concerto: 75, offtune: 744 },
     { hitFrame: 40, mv: 1110, energy: 24, concerto: 75, offtune: 744 },
     { hitFrame: 70, mv: 1480, energy: 31, concerto: 100, offtune: 992 },
   ], castForte1: 2000});
-const MA = mornyeAction("Mid-air - Ground State Calibration Plunge", { input: Input.Basic, castPosition: Position.Midair, lacks: WIDE_FIELD, endPosition: Position.Grounded, animFrames: 42, animPriority: { 42: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 9861, energy: 155, concerto: 496, offtune: 4960 }]});
-const DC = mornyeAction("Dodge Counter - Ground State Calibration", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 26, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 9, mv: 16223, energy: 255, concerto: 816, offtune: 8160 }], castForte1: 2000, castConcerto: 1000});
+const MA = mornyeAction("Mid-air - Ground State Calibration Plunge", { input: Input.Basic,
+  castPosition: Position.Midair, lacks: WIDE_FIELD, endPosition: Position.Grounded, animFrames: 42,
+  animPriority: { 42: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 36, mv: 9861, energy: 155, concerto: 496, offtune: 4960 }]});
+const DC = mornyeAction("Dodge Counter - Ground State Calibration", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  animFrames: 26, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
+  bullets: [{ hitFrame: 9, mv: 16223, energy: 255, concerto: 816, offtune: 8160 }], castForte1: 2000,
+  castConcerto: 1000});
 
 // --- Wide Field Observation Mode, the airborne state the Syntony Field lives in: "The state also ends
 //     when Mornye is no longer airborne", so every press cast in it is cast in mid-air
-const WBA1 = mornyeAction("Basic - Wide Field Observation 1", { input: Input.Basic, castPosition: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const WBA1 = mornyeAction("Basic - Wide Field Observation 1", { input: Input.Basic, castPosition: Position.Midair,
+  maxForte2: 9999, holds: WIDE_FIELD, animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [
     { hitFrame: 26, commitFrame: 14, mv: 1392, energy: 22, concerto: 35, offtune: 700, forte2: 250 },
     { hitFrame: 34, commitFrame: 14, mv: 1392, energy: 22, concerto: 35, offtune: 700, forte2: 250 },
     { hitFrame: 42, commitFrame: 14, mv: 1392, energy: 22, concerto: 35, offtune: 700, forte2: 250 },
     { hitFrame: 49, commitFrame: 14, mv: 1392, energy: 22, concerto: 35, offtune: 700, forte2: 250 },
   ]});
-const WBA2 = mornyeAction("Basic - Wide Field Observation 2", { input: Input.Basic, inputPriority: 1, after: [WBA1], castPosition: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const WBA2 = mornyeAction("Basic - Wide Field Observation 2", { input: Input.Basic, inputPriority: 1, after: [WBA1],
+  castPosition: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 39, castPriority: 2, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte2: 300 },
     { hitFrame: 33, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte2: 300 },
     { hitFrame: 49, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte2: 300 },
     { hitFrame: 65, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte2: 300 },
   ]});
-const WDC = mornyeAction("Dodge Counter - Wide Field Observation", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPosition: Position.Midair, holds: WIDE_FIELD, animFrames: 41, animPriority: { 0: 5, 38: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const WDC = mornyeAction("Dodge Counter - Wide Field Observation", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  castPosition: Position.Midair, holds: WIDE_FIELD, animFrames: 41, animPriority: { 0: 5, 38: 2 }, castPriority: 8,
+  node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte1: 300 },
     { hitFrame: 33, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte1: 300 },
     { hitFrame: 49, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte1: 300 },
     { hitFrame: 65, commitFrame: 17, mv: 2585, energy: 41, concerto: 64, offtune: 1300, forte2: 1200, forte1: 300 },
   ], castConcerto: 1000});
 // and its Dodge Counter: "Within a certain time afterward, press Normal Attack to cast ... Stage 3"
-const WBA3 = mornyeAction("Basic - Wide Field Observation 3", { input: Input.Basic, inputPriority: 1, after: [WBA2, WDC], castPosition: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 41, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const WBA3 = mornyeAction("Basic - Wide Field Observation 3", { input: Input.Basic, inputPriority: 1,
+  after: [WBA2, WDC], castPosition: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, animFrames: 41,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 31, commitFrame: 13, mv: 931, energy: 15, concerto: 23, offtune: 468, forte2: 900 },
     { hitFrame: 34, commitFrame: 13, mv: 931, energy: 15, concerto: 23, offtune: 468, forte2: 450 },
     { hitFrame: 41, commitFrame: 13, mv: 931, energy: 15, concerto: 23, offtune: 468, forte2: 450 },
@@ -123,19 +90,21 @@ const WBA3 = mornyeAction("Basic - Wide Field Observation 3", { input: Input.Bas
     { hitFrame: 67, commitFrame: 13, mv: 931, energy: 15, concerto: 23, offtune: 468 },
     { hitFrame: 100, commitFrame: 13, mv: 3309, energy: 52, concerto: 82, offtune: 1664 },
   ]});
-const Inversion = mornyeAction("Forte Heavy - Inversion", { input: Input.BasicHold, inputPriority: 1, castPosition: Position.Midair, minForte2: 10000, holds: WIDE_FIELD,
+const Inversion = mornyeAction("Forte Heavy - Inversion", { input: Input.BasicHold, inputPriority: 1,
+  castPosition: Position.Midair, minForte2: 10000, holds: WIDE_FIELD,
   animFrames: 76, castPriority: 6, noSwapFrames: 76, motionStop: [0, 76],
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 76, mv: 25846, energy: 325, concerto: 1196, offtune: 10400 }], castForte2: -10000,
+  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 76, mv: 25846, energy: 325,
+    concerto: 1196, offtune: 10400 }], castForte2: -10000,
   updateDebuffs: () => applyEnemy(OBSERVATION_MARKER, 1),
 });
 
-/** The field's own damage, counted as Resonance Liberation DMG by the kit page: 5 ticks of 39.77%,
- *  all certain once it is raised — queued by the bullet that raises it, so the first lands at once. */
 /** One field at a time: a fresh one cuts off whatever hits the last had left. */
 function raiseSyntonyField(): void {
   cancelHits(SYNTONY_FIELDS);
   queue(SyntonyFieldHit);
 }
+/** The field's own damage, counted as Resonance Liberation DMG by the kit page: 5 ticks of 39.77%,
+ *  all certain once it is raised — queued by the bullet that raises it, so the first lands at once. */
 const SyntonyFieldHit = mornyeAction("Forte - Syntony Field", {
   animFrames: 0,
   node: Node.Forte, type: Type.Liberation, bullets: [
@@ -159,7 +128,9 @@ const SYNTONY_FIELDS = new Set<Action>([SyntonyFieldHit]);
 // her Intro is what puts her airborne; the field comes up where wuwalab's generate_syntony_field
 // does — 70f into the Intro (sure from 38f), 58f into the Heavy, which spends Rest Mass Energy there
 // "Afterward, Mornye jumps into mid-air"
-const GeopotentialShift = mornyeAction("Forte Heavy - Geopotential Shift", { endPosition: Position.Midair, input: Input.BasicHold, inputPriority: 1, minForte1: 10000, animFrames: 92, castPriority: 5, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const GeopotentialShift = mornyeAction("Forte Heavy - Geopotential Shift", { endPosition: Position.Midair,
+  input: Input.BasicHold, inputPriority: 1, minForte1: 10000, animFrames: 92, castPriority: 5, node: Node.Forte,
+  cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 22, mv: 4414, energy: 93, concerto: 296, offtune: 2960 },
     { hitFrame: 58, element: null, type: null, subtype: null, forte1: -10000, updateDebuffs: raiseSyntonyField },
     { hitFrame: 80, mv: 9902, energy: 208, concerto: 665, offtune: 6640 },
@@ -167,7 +138,7 @@ const GeopotentialShift = mornyeAction("Forte Heavy - Geopotential Shift", { end
   updateBuffs: () => applyCurrent(WIDE_FIELD, 1),
 });
 
-/** The field's heal, once every 3s for its 25s — her healing marker (statuses.ts), landed on her
+/** The field's heal, once every 3s for its 25s — her healing marker (status.ts), landed on her
  *  own slot the way her Skill's is, so every "on heal" piece she wears sees each tick. */
 const SYNTONY_HEALS = coordinatedBuff("Mornye: Syntony Field (heals)", 25, () => MORNYE_RESONATOR, heal, { every: 3 });
 
@@ -177,17 +148,20 @@ const SYNTONY_HEALS = coordinatedBuff("Mornye: Syntony Field (heals)", 25, () =>
 //     and being attacked out of it is what casts Optimal Solution, which this calculator has no
 //     incoming attacks to trigger, so a rotation names that directly.
 // updateDebuffs on both skills is her own healing marker, read by every healing sonata and weapon
-// (statuses.ts) — applied to the healer alone, never the team
+// (status.ts) — applied to the healer alone, never the team
 const SKILL_HEAL = { updateDebuffs: () => applyCurrent(HEALS, 1) };
 // no hit of its own to heal on: the cast does
-const Skill = mornyeAction("Skill - Expectation Error", { input: Input.Skill, animFrames: 21, animPriority: { 17: 2 }, castPriority: 5, cooldown: 60 * 5, node: Node.Skill, cast: Cast.Skill,
+const Skill = mornyeAction("Skill - Expectation Error", { input: Input.Skill, animFrames: 21, animPriority: { 17: 2 },
+  castPriority: 5, cooldown: 60 * 5, node: Node.Skill, cast: Cast.Skill,
   updateBuffs: () => {
     applyCurrent(PARRY, 1);
     applyCurrent(HEALS, 1);
   },
 });
 // the Dodge Counter, and Expectation Error's "press Normal Attack to exit the state and cast Basic Attack Stage 2"
-const BA2 = mornyeAction("Basic - Ground State Calibration 2", { input: Input.Basic, inputPriority: 1, after: [BA1, DC, Skill], updateBuffs: () => revokeCurrent(PARRY), animFrames: 49, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA2 = mornyeAction("Basic - Ground State Calibration 2", { input: Input.Basic, inputPriority: 1,
+  after: [BA1, DC, Skill], updateBuffs: () => revokeCurrent(PARRY), animFrames: 49, castPriority: 2, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 2386, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 26, mv: 2386, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 40, commitFrame: 34, mv: 1790, energy: 29, concerto: 90, offtune: 900 },
@@ -196,7 +170,8 @@ const BA2 = mornyeAction("Basic - Ground State Calibration 2", { input: Input.Ba
     { hitFrame: 67, commitFrame: 34, mv: 1790, energy: 29, concerto: 90, offtune: 900 },
   ], castForte1: 4300});
 // the plunge: "Press Normal Attack within a certain time afterward to cast Basic Attack Stage 3"
-const BA3 = mornyeAction("Basic - Ground State Calibration 3", { input: Input.Basic, inputPriority: 1, after: [BA2, MA], animFrames: 49, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = mornyeAction("Basic - Ground State Calibration 3", { input: Input.Basic, inputPriority: 1, after: [BA2, MA],
+  animFrames: 49, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 4136, energy: 65, concerto: 208, offtune: 2080 },
     { hitFrame: 40, mv: 1034, energy: 17, concerto: 52, offtune: 520 },
     { hitFrame: 49, commitFrame: 40, mv: 1034, energy: 17, concerto: 52, offtune: 520 },
@@ -205,17 +180,22 @@ const BA3 = mornyeAction("Basic - Ground State Calibration 3", { input: Input.Ba
     { hitFrame: 76, commitFrame: 40, mv: 1034, energy: 17, concerto: 52, offtune: 520 },
     { hitFrame: 85, commitFrame: 40, mv: 1034, energy: 17, concerto: 52, offtune: 520 },
   ], castForte1: 3700});
-const BA4 = mornyeAction("Basic - Ground State Calibration 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 116, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 51, mv: 13520, energy: 213, concerto: 680, offtune: 6800 }], castForte1: 10000});
+const BA4 = mornyeAction("Basic - Ground State Calibration 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
+  animFrames: 116, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 51, mv: 13520, energy: 213, concerto: 680, offtune: 6800 }], castForte1: 10000});
 // takes 2s off Expectation Error's cooldown
 const OptimalSolution = mornyeAction("Skill - Optimal Solution", {
-  animFrames: 110, animPriority: { 0: 5, 47: 1 }, castPriority: 6, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 44, mv: 17973, energy: 396, concerto: 904, offtune: 9040, forte1: 10000 }],
+  animFrames: 110, animPriority: { 0: 5, 47: 1 }, castPriority: 6, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+    bullets: [{ hitFrame: 44, mv: 17973, energy: 396, concerto: 904, offtune: 9040, forte1: 10000 }],
   input: Input.Skill, holds: PARRY,
   updateBuffs: () => {
     revokeCurrent(PARRY);
     reduceCooldown(Skill, 60 * 2);
   },
 });
-const DistributedArray = mornyeAction("Skill - Distributed Array", { input: Input.Skill, inputPriority: 1, castPosition: Position.Midair, holds: WIDE_FIELD, animFrames: 60, castPriority: 4, cooldown: 60 * 16, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const DistributedArray = mornyeAction("Skill - Distributed Array", { input: Input.Skill, inputPriority: 1,
+  castPosition: Position.Midair, holds: WIDE_FIELD, animFrames: 60, castPriority: 4, cooldown: 60 * 16,
+  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     // wuwalab heals at 0f, ahead of the first damage
     { hitFrame: 0, element: null, type: null, subtype: null, ...SKILL_HEAL },
     { hitFrame: 46, commitFrame: 22, mv: 3977, energy: 463, offtune: 2000, forte2: 1500 },
@@ -226,7 +206,8 @@ const DistributedArray = mornyeAction("Skill - Distributed Array", { input: Inpu
 
 /** Critical Protocol scales off DEF, not ATK. */
 const Liberation = mornyeAction("Liberation - Critical Protocol", {
-  input: Input.Liberation, animFrames: 300, castPriority: 10, timestop: [0, 300], motionStop: [0, 300], cooldown: 60 * 25,
+  input: Input.Liberation, animFrames: 300, castPriority: 10, timestop: [0, 300], motionStop: [0, 300],
+    cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, scaling: Scaling.Def,
   bullets: [{ hitFrame: 272, mv: 52233, offtune: 72000 }], castConcerto: 2000, castEnergy: -17500,
   // trades the field up to its High stage, if one is standing
@@ -241,7 +222,9 @@ const Liberation = mornyeAction("Liberation - Critical Protocol", {
 });
 
 // "Attack the target to deal Fusion DMG, then jump into mid-air"
-const Intro = mornyeAction("Intro - Convergence", { input: Input.Intro, endPosition: Position.Midair, qteFrames: 35, animFrames: 105, animPriority: { 80: 6 }, castPriority: 11, motionStop: [4, 79], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+const Intro = mornyeAction("Intro - Convergence", { input: Input.Intro, endPosition: Position.Midair, qteFrames: 35,
+  animFrames: 105, animPriority: { 80: 6 }, castPriority: 11, motionStop: [4, 79], node: Node.Intro, cast: Cast.Intro,
+  type: Type.Intro, bullets: [
     { hitFrame: 38, mv: 20279, energy: 1000, offtune: 13600 },
     { hitFrame: 70, commitFrame: 38, element: null, type: null, subtype: null, updateDebuffs: raiseSyntonyField },
   ], castConcerto: 1000,
@@ -261,7 +244,8 @@ const Outro = mornyeAction("Outro - Recursion", {
  *  the moment a break went off. */
 const ParticleJet = mornyeAction("Tune Rupture Response - Particle Jet", {
   animFrames: 0,
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 29822 }], scaling: Scaling.Tune,
+  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 29822 }],
+    scaling: Scaling.Tune,
 });
 
 /* ------------------------------------------------------------------------------------- buffs */
@@ -335,7 +319,8 @@ const OBSERVATION_MARKER = new Debuff({
  *  — written out here instead of through `interferedWindow()` because S1 both stretches that
  *  window to 20s and drops the Interfered requirement. */
 const INTERFERED_MARKER: Debuff = new Debuff({
-  name: "Mornye: Interfered Marker", duration: () => (currentTeam().slots.find((m) => m.resonator === MORNYE_RESONATOR)?.isHeld(MO_S1) ? 60 * 20 : 60 * 8),
+  name: "Mornye: Interfered Marker", duration: () => (currentTeam().slots.find((m) => m.resonator === MORNYE_RESONATOR)
+    ?.isHeld(MO_S1) ? 60 * 20 : 60 * 8),
   // pays out on whoever's active; both sequences are her own local gear, so they are read off her
   // own slot specifically, found by resonator identity
   applyStats: () => {
@@ -433,7 +418,9 @@ const MORNYE_RESONATOR = new Resonator({
   element: Attribute.Fusion,
   weapon: WeaponType.Broadblade,
   color: "#d2d4ff",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, HA, MA, MA.swapIn(), DC, WBA1, WBA2, WBA3, WDC, GeopotentialShift, Inversion, Skill, OptimalSolution, DistributedArray, Liberation, Intro, Outro, midairBreak(tuneBreak(94, 94, [0, 94], [0, 64], BROADBLADE_BREAK))],
+  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, HA, MA, MA.swapIn(), DC, WBA1, WBA2, WBA3, WDC, GeopotentialShift,
+    Inversion, Skill, OptimalSolution, DistributedArray, Liberation, Intro, Outro,
+    midairBreak(tuneBreak(94, 94, [0, 94], [0, 64], BROADBLADE_BREAK))],
   maxEnergy: 17500,
   forteScale: [0.01, 0.01, 1, 1, 1],
   maxForte1: 10000,
@@ -479,8 +466,10 @@ export const MORNYE = new Loadout({
   echoes: new Echoes({
     sets: MO_ECHOES,
     mainstats: [mainstats(Mainstat.DEF4, Mainstat.ER3, Mainstat.ER3, Mainstat.DEF1, Mainstat.DEF1)],
-    substats: substats(Substat.Er, Substat.CritDmg, Substat.CritRate, Substat.Liberation, Substat.DefPct, Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Liberation, Substat.DefPct, Substat.Basic, Substat.Heavy),
+    substats: substats(Substat.Er, Substat.CritDmg, Substat.CritRate, Substat.Liberation, Substat.DefPct,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Liberation, Substat.DefPct,
+      Substat.Basic, Substat.Heavy),
   }),
   // the two ER 3-costs are the build, not a pick: Critical Protocol pays out of ER, and so does
   // the Liberation she needs back every loop — the same fixed spread every ER support here runs

@@ -118,12 +118,16 @@ body {
 .backbtn:hover { background: color-mix(in srgb, var(--bg) 35%, transparent); border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
 .backbtn:hover .arrow { color: var(--accent); transform: translateX(-2px); }
 /* the banner switch: the Back button's glass in the top right, level with it and sized to it (team.ts); the knob sits
-   under the lit end's icon, sun on the right for on */
+   under the lit end's icon, sun on the right for on. Its state reads the body's `nobanners`, which team.html's head
+   sets before the first paint, so it is right while the page still loads; the size is the Back button's own
+   (`.backbtn`: 9px padding round a 21px line, 1px border) until team.ts measures it */
 .bannertoggle {
   position: fixed;
   top: 14px;
   right: 22px;
   z-index: 50;
+  width: 83px;
+  height: 41px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -139,7 +143,7 @@ body {
 }
 /* hovered, the rim lights in the mode it is in: blue off (moon), white on (sun) */
 .bannertoggle:hover { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
-.bannertoggle[aria-checked="true"]:hover { border-color: rgba(255, 255, 255, .75); }
+body:not(.nobanners) .bannertoggle:hover { border-color: rgba(255, 255, 255, .75); }
 .bannertoggle .knob {
   position: absolute;
   top: 3px;
@@ -151,7 +155,7 @@ body {
   transition: left .18s ease-out, transform .18s ease-out, background .18s;
 }
 /* on: the knob under the sun, light grey */
-.bannertoggle[aria-checked="true"] .knob {
+body:not(.nobanners) .bannertoggle .knob {
   left: calc(100% - 3px);
   transform: translateX(-100%);
   background: #8f99a8;
@@ -169,8 +173,8 @@ body {
   transition: stroke .18s;
 }
 /* the lit end's icon: the moon blue, the sun white */
-.bannertoggle[aria-checked="false"] .moon { stroke: var(--accent); }
-.bannertoggle[aria-checked="true"] .sun { stroke: #fff; }
+.nobanners .bannertoggle .moon { stroke: var(--accent); }
+body:not(.nobanners) .bannertoggle .sun { stroke: #fff; }
 
 /* ------------------------------------------------------------------- loading */
 
@@ -339,13 +343,14 @@ body {
 .rtables { grid-template-columns: auto auto; column-gap: 12px; }
 .rtables > :not(.tsum) { grid-column: 1; }
 .rtable.tsum { grid-column: 2; grid-row: 2; display: grid; min-width: 0; box-shadow: var(--sh-drop); overflow: hidden; }
-.tsum .tdps { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.tsum .tdps, .tsum .tdpr { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
 .tsum .rthead .c { text-align: center; }
 /* a figure and its label at half its size, baselines level */
 .tsum .fig { display: flex; align-items: baseline; gap: .15em; white-space: nowrap; line-height: 1; font-family: var(--mono); font-weight: 700; color: var(--ink); }
 .tsum .fig > span { font-size: .5em; }
-.tsum .over { line-height: 1; font-family: var(--mono); font-weight: 700; color: var(--dim); }
-.tsum .tdpr { display: flex; align-items: center; justify-content: center; }
+.tsum .fig .sep { font-size: .6em; }
+/* set as the column headings and the chart's caption are, not as the figure above it */
+.tsum .over { margin-top: .4em; line-height: 1; font-family: var(--sans); font-weight: 650; color: var(--dim); }
 .tsum .tdps, .tsum .tdpr { container-type: size; }
 .tsum .tpie { position: relative; min-height: 0; }
 .tsum svg.donut { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); font-family: var(--mono); font-weight: 700; }
@@ -480,6 +485,14 @@ body {
    on the band's own ground: the first column is one unbroken strip from the corner cell down,
    the way the other two tables wash their name column (`.c.name` above). */
 .rtable.loadout .c.lbl, .rtable.memcols .c.lbl { background: var(--surface-3); color: var(--dim); }
+/* Loadouts' and Node Priority's label column, its corner "Resonator" too, set as the action log's own column
+   headings are (`.head .c`) */
+.rtable.loadout .rtrow .c.lbl, .rtable.distpies .rtrow .c.lbl {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+}
 /* Distribution: Equipment's member columns, its two pie rows sharing whatever height the pane leaves */
 /* the label column as wide as Team & Gear's (`--lblw`, measured by detail.ts) */
 .rtable.memcols { grid-template-columns: var(--lblw, max-content) repeat(var(--cols), minmax(max-content, 1fr)); }
@@ -958,10 +971,10 @@ main {
    name under it where the name runs that far (pickmenu.ts's `showRatios`) */
 .pickdrop .ctxitem { position: relative; }
 .pickpct { position: absolute; top: 1px; bottom: 1px; right: 1px; display: flex; align-items: center; padding: 0 9px 0 8px; color: var(--dim); background: var(--pickground, var(--surface)); }
-/* a name running under the figure scrolls to its end and back, always, so the whole of it is read */
+/* a name running under the figure scrolls to its end and back while its box is hovered, back at its start after */
 .pickname { display: inline-block; white-space: nowrap; vertical-align: top; }
-.pickname.scrolls { animation: pickscroll var(--dur) ease-in-out infinite alternate; }
-@keyframes pickscroll { 0%, 20% { transform: none; } 80%, 100% { transform: translateX(var(--shift)); } }
+:hover > .pickname.scrolls { animation: pickscroll var(--dur) ease-in-out infinite alternate; }
+@keyframes pickscroll { 0% { transform: none; } 80%, 100% { transform: translateX(var(--shift)); } }
 /* the blue box the log's own picks wear, on the cell or the option under the pointer — laid over the
    menu as well, so nothing covers an edge of it */
 .pickbox { position: fixed; z-index: 151; box-sizing: border-box; border: 1px solid var(--accent); pointer-events: none; }
@@ -991,6 +1004,19 @@ main {
   /* `clip`, not `hidden`: `hidden` is a scroll container, and the header sticks to its nearest
      scrollable ancestor — which would be this box, which never scrolls, rather than <main>. */
   overflow: clip;
+}
+/* the README box's own edge (`.tcopt`), drawn inside the box: a border would move every cell (and the block outline,
+   `paintBlock`, measured off this box) a pixel, and anything outside it is the stray line above. A layer of its own
+   over the pinned header cells (z-index 5), which would paint over an outline on the box itself; inside this box's
+   own stacking context, so it rises over nothing else on the page */
+.tcwrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border: 1px solid var(--line-2);
+  border-radius: inherit;
+  pointer-events: none;
 }
 /* One grid for the whole table, not one per row: `max-content` columns can only line up across
    rows if every row's cells are tracks of the same grid, which is what `display: contents` on
@@ -1260,7 +1286,6 @@ main {
   margin-left: 6px;
   padding: 0 4px;
   border: 1px solid var(--tag);
-  border-radius: 3px;
   background: color-mix(in srgb, var(--tag) 14%, transparent);
   color: var(--tag);
   font-size: 10px;
@@ -1696,6 +1721,8 @@ body.coldrag { user-select: none; }
 .parts > .r:hover { background: color-mix(in srgb, var(--m, transparent) 8%, var(--surface)); }
 .parts .c { padding-top: 4px; padding-bottom: 4px; }
 .parts .name { padding-left: calc(var(--lead) + 18px); }
+/* ...bar the first, which carries the ▾ in the group row's place and so sits where that row's name did */
+.parts .c.name:has(> .uncaret) { padding-left: 8px; }
 
 /* A triggered follow-up, a zero-damage hit, or an outro isn't a rotation beat of its own —
    thinner and dimmer, so scanning the table isn't slowed reading past them. Only the text fades:
@@ -1774,6 +1801,8 @@ body.coldrag { user-select: none; }
 
 /* label and value differ by colour and alignment only — the type is `.pop`'s, for all three */
 .pop td.k { color: var(--dim); padding-right: 14px; }
+/* the frame a row's gain or hit fell on, counted from its press's (or group's) start */
+.pop td.f { color: var(--dim); text-align: right; padding-right: 14px; font-variant-numeric: tabular-nums; }
 .pop td.v {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -2066,23 +2095,23 @@ body.nobanners.backdropped { background: var(--bg); }
 
 /* ------------------------------------------------------------------ tier list cards */
 
-/* The Tier List (tierlist.ts's `render`): the table spans all the room left of the aside, a tier per
-   row, and each block's cards wrap inside a column a third of what is left. */
-/* beside the aside, an empty band its width on the left, so the tiers sit as far in from the left as
-   the README takes on the right; none stacked, where it would only be height */
-.tierpage .tclayout::before { flex: 0 0 370px; }
-.tierpage .tclayout.stack::before { display: none; }
+/* The Tier List (tierlist.ts's `render`): the table stands against the aside, a tier per row, and each block's
+   cards wrap inside a column a third of the room left of it, three cards wide at most. */
 /* none of the other pages' 420px run-out: the page scrolls only once the tiers outgrow the window */
 .tierpage main { padding-bottom: 26px; }
 .tierpage .tcbody { flex: 1 1 0; margin-left: 0; }
-/* the tier names stand out in the band on the left: the table reaches back over it by the name column
-   and its gap, so the cards keep the band's edge */
+/* none of the other pages' empty band on the left: the tiers stand against the aside, reaching left only as far
+   as their capped columns need (`justify-content: end` below) */
+.tierpage .tclayout::before { display: none; }
 .tierpage { --tiercol: 64px; }
-.tierpage .tclayout:not(.stack) .tcbody { margin-left: calc(-1 * (var(--tiercol) + 6px)); }
-.tierpage .tcwrap { width: 100%; transition: filter .15s; }
+/* only as wide as its capped columns (never past the room it has), against the aside */
+.tierpage .tcwrap { width: fit-content; max-width: 100%; margin-left: auto; transition: filter .15s; }
 /* the tier table alone blurred under the bar while it fills in; the aside stays sharp */
 .tierpage:has(#loading:not([hidden])) .tcwrap { filter: blur(3px) brightness(.75); }
-.tierpage .tgrid { grid-template-columns: var(--tiercol) 6px 1fr 6px 1fr 6px 1fr !important; }
+/* three cards and their gaps (`.tcard` 82px, `.tiercards` 6px gap and 10px padding a side) */
+.tierpage { --tiermax: calc(3 * 82px + 2 * 6px + 20px); }
+.tierpage .tgrid { grid-template-columns: var(--tiercol) 6px minmax(0, var(--tiermax)) 6px minmax(0, var(--tiermax))
+  6px minmax(0, var(--tiermax)) !important; justify-content: end; }
 .tierpage .trow.thead .c.tierhead { text-align: center; }
 .tierpage .trow .c.tier { font-size: 18px; padding: 6px 0; text-align: center; }
 .tierpage .trow:not(.thead):hover .c { background: transparent; }

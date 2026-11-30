@@ -45,7 +45,7 @@ import {
   teamFromKey,
   weaponBase,
   weaponOptions
-} from "./chunk-XCSCO7JQ.js";
+} from "./chunk-WELTDLY4.js";
 export {
   AXES,
   TEAM_COSTS,

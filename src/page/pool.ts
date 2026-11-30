@@ -4,7 +4,8 @@
  */
 import { solveTeam, bestKey, picksKey, isProgress } from "../solve/solver.js";
 import type { Member, Solved, SolveRequest, SolveResponse, SolveProgress, Filters, Pick } from "../solve/solver.js";
-import { picksCache, storeSolved, solveFits } from "./model.js";
+import { picksCache } from "./model.js";
+import { storeSolved, solveFits } from "./solvestore.js";
 
 /** Two frames, not one: the first rAF callback runs before the frame is committed. */
 export const paint = (): Promise<void> =>
@@ -56,10 +57,11 @@ export function workerPool(): Worker[] | null {
   poolTried = true;
   const want = Math.max(1, Math.min(WORKER_LIMIT, (navigator.hardwareConcurrency || 4) - 1));
   try {
-    // ./solver.js is the bundled sibling; the query string dodges the site's ten-minute cache, so
-    // no worker solves on last build's kits
+    // ./solver.js is the bundled sibling, loaded under the page's own build id (tools/stamp.mjs): cached with the
+    // page, and no worker solves on another build's kits
+    const build = document.documentElement.dataset.build || Date.now();
     pool = Array.from({ length: want }, () =>
-      new Worker(new URL(`./solver.js?v=${Date.now()}`, import.meta.url), { type: "module" }));
+      new Worker(new URL(`./solver.js?v=${build}`, import.meta.url), { type: "module" }));
     for (const w of pool) listen(w);
   } catch (err) {
     console.warn("Workers unavailable, optimizing on the main thread instead:", err);
@@ -78,7 +80,8 @@ function listen(w: Worker): void {
       job.onShare(data.share);
       return;
     }
-    const solved: Solved = { picks: data.picks, rows: data.rows, scores: data.scores, hidden: data.hidden ?? [], hiddenScores: data.hiddenScores ?? [] };
+    const solved: Solved = { picks: data.picks, rows: data.rows, scores: data.scores, hidden: data.hidden ?? [],
+      hiddenScores: data.hiddenScores ?? [] };
     if (solveFits(bestKey(job.key, job.members, job.f), solved)) {
       settle(w, job, solved);
       return;
@@ -130,7 +133,8 @@ export function cancelQueued(): void {
 }
 
 /** Solve `teams` under `f` — on the pool when there is one — waiting on any already out. */
-export function solveAll(teams: [string, Member[]][], f: Filters, share: (members: Member[], part: number) => void): Promise<void> {
+export function solveAll(teams: [string, Member[]][], f: Filters, share: (members: Member[],
+    part: number) => void): Promise<void> {
   const waits = teams.map(([key, members]) => {
     const bk = bestKey(key, members, f);
     const out = inFlight.get(bk);

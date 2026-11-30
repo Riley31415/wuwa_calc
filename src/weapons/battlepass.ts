@@ -1,8 +1,9 @@
 /** Pioneer Podcast (battle pass) 4-star weapons: the original five and the Oath of Tide Hunters five.
- *  Each export is the weapon's five refinements, R1 first (gear.ts's own `refinements()`). */
-import { WeaponType, Stat, Type, Cast, Rarity } from "../engine/stats.js";
-import { Buff, Weapon, refinements } from "../engine/gear.js";
-import { applyCurrent, isHeld, isType, onCast } from "../engine/context.js";
+ *  Each export is the weapon's five refinements, R1 first (resonator.ts's own `refinements()`). */
+import { WeaponType, Stat, Type, Cast, Rarity } from "../engine/def/stats.js";
+import { Buff } from "../engine/def/gear.js";
+import { Weapon, refinements } from "../engine/def/resonator.js";
+import { isType, onCast, applyCurrent, isHeld } from "../engine/hooks/context.js";
 
 /* ------------------------------------------------------------------ Pioneer Podcast (original) */
 

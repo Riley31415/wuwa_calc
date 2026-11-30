@@ -1,58 +1,19 @@
-/**
- * Cantarella, ported to the new engine. Sequence-0 core loop. Healing is out of scope, same as
- * the old engine — "Cure" and Trance-consuming heals are left out entirely.
- *
- * Trance (forte1) and Shiver (forte2) are genuine forte gauges — every action that moves either
- * declares its own delta directly. Perception Drain (FSkill) requires a full 3 Shiver, so its own
- * `forte2: -3` (maxForte2 below) is the whole cost: the engine clamps an overrun back to that cap
- * before the spend lands, same as Electro Rover's own Overshock.
- */
-import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/stats.js";
-import { Buff, Debuff, Talent, Inherent, Resonator, Loadout, EchoLoadout, Sequence, coordinatedBuff, matrix } from "../../engine/gear.js";
-import {
-  isType,
-  stacksOfEnemy,
-  applyEnemy,
-  revokeEnemy,
-  isHeld,
-  applyCurrent,
-  applyTeam,
-  currentCast,
-  currentHit,
-  onAction,
-  runningAction,
-  runningAnyOf,
-  casting,
-  queue,
-  queueQTE,
-  removeStack,
-  revokeCurrent,
-  addStat,
-  frozenStacks,
-  forte1,
-  currentTeam,
-  currentMember,
-  concerto,
-  setConcerto,
-  onCast,
-  addGain,
-  addStatAs,
-  notAfter,
-  after,
-  holds,
-  lacks,
-  forte2,
-  grounded,
-} from "../../engine/context.js";
-import { ActionGroup, Action, Rotation, ActionField, DASH } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Debuff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { coordinatedBuff } from "../../engine/hooks/buffs.js";
+import { isType, currentCast, currentHit, onAction, runningAction, runningAnyOf, casting, currentTeam, currentMember, onCast, queue, queueQTE, stacksOfEnemy, applyEnemy, revokeEnemy, isHeld, applyCurrent, applyTeam, removeStack, revokeCurrent, forte1, concerto, setConcerto, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { ActionGroup, Action } from "../../engine/def/action.js";
+import { ActionField } from "../../engine/def/field.js";
 import { HEALS } from "../status.js";
 import { HECATE_ACTIONS } from "./phrolova.js";
 import { LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER, WHISPERS_OF_SIRENS } from "../../weapons/rectifier.js";
 import { NEW_STD_RECTIFIER, COSMIC_RIPPLES } from "../../weapons/standard.js";
 import { AUGMENT, RADIANT_DAWN } from "../../weapons/battlepass.js";
-import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, REJUV_5PC, NM_CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC, FALLACY, HERON, NM_CROWNLESS } from "../../echoes/jinzhou.js";
-import { FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
-import { MIDNIGHT_VEIL_5PC, EMPYREAN_ANTHEM_5PC, NM_HERON_MAINSLOT, HECATE_MAINSLOT, NM_HERON, HECATE, LORELEI, LORELEI_MAINSLOT } from "../../echoes/rinascita.js";
+import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, REJUV_5PC, FALLACY, HERON, NM_CROWNLESS, FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
+import { MIDNIGHT_VEIL_5PC, EMPYREAN_ANTHEM_5PC, HECATE_MAINSLOT, HECATE, LORELEI, LORELEI_MAINSLOT } from "../../echoes/rinascita.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
@@ -72,8 +33,11 @@ const MIRAGE: Buff = new Buff({
   afterAction: () => { if (forte1() <= 0) revokeCurrent(MIRAGE); },
 });
 
-const BA1 = cantaAction("Basic - Illusion Collapse 1", { input: Input.Basic, animFrames: 27, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 7953, energy: 100, concerto: 200, offtune: 3200 }]});
-const BA2 = cantaAction("Basic - Illusion Collapse 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = cantaAction("Basic - Illusion Collapse 1", { input: Input.Basic, animFrames: 27, castPriority: 2,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 7953, energy: 100, concerto: 200,
+  offtune: 3200 }]});
+const BA2 = cantaAction("Basic - Illusion Collapse 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
+  animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 3644, energy: 46, concerto: 92, offtune: 1466 },
     { hitFrame: 23, mv: 3644, energy: 46, concerto: 92, offtune: 1466 },
     { hitFrame: 29, mv: 3644, energy: 46, concerto: 92, offtune: 1466 },
@@ -83,7 +47,8 @@ const BA2 = cantaAction("Basic - Illusion Collapse 2", { input: Input.Basic, inp
 
 // "When Cantarella has Trance, Heavy Attack becomes Delusive Dive"
 const EHA = cantaAction("Heavy - Delusive Dive", {
-  endPosition: Position.Midair, input: Input.BasicHold, minForte1: 1, animFrames: 43, animPriority: { 43: 1 }, castPriority: 5,
+  endPosition: Position.Midair, input: Input.BasicHold, minForte1: 1, animFrames: 43, animPriority: { 43: 1 },
+    castPriority: 5,
   node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 10, mv: 5305, energy: 84, concerto: 167, offtune: 2668 },
     { hitFrame: 20, mv: 5305, energy: 84, concerto: 167, offtune: 2668 },
@@ -91,19 +56,28 @@ const EHA = cantaAction("Heavy - Delusive Dive", {
   updateBuffs: () => applyCurrent(MIRAGE, 1),
 });
 
-const FBA1 = cantaAction("Forte Basic - Phantom Sting 1", { input: Input.Basic, inputPriority: 2, minForte1: 1, holds: MIRAGE, animFrames: 47, animPriority: { 0: 5, 34: 4, 37: 2 }, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 10, mv: 3533, energy: 45, concerto: 89, offtune: 1422, forte2: 1, updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1 },
+const FBA1 = cantaAction("Forte Basic - Phantom Sting 1", { input: Input.Basic, inputPriority: 2, minForte1: 1,
+  holds: MIRAGE, animFrames: 47, animPriority: { 0: 5, 34: 4, 37: 2 }, castPriority: 2, node: Node.Forte,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 10, mv: 3533, energy: 45, concerto: 89, offtune: 1422, forte2: 1,
+      updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1 },
     { hitFrame: 21, mv: 3533, energy: 45, concerto: 89, offtune: 1422 },
     { hitFrame: 28, mv: 3533, energy: 45, concerto: 89, offtune: 1422 },
   ]});
  // 35.33%x3
-const FBA2 = cantaAction("Forte Basic - Phantom Sting 2", { input: Input.Basic, inputPriority: 3, after: [FBA1], minForte1: 1, holds: MIRAGE, animFrames: 41, animPriority: { 0: 5, 24: 4, 30: 2 }, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 16, mv: 6293, energy: 80, concerto: 159, offtune: 2532, forte2: 1, updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1 },
+const FBA2 = cantaAction("Forte Basic - Phantom Sting 2", { input: Input.Basic, inputPriority: 3, after: [FBA1],
+  minForte1: 1, holds: MIRAGE, animFrames: 41, animPriority: { 0: 5, 24: 4, 30: 2 }, castPriority: 2, node: Node.Forte,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 16, mv: 6293, energy: 80, concerto: 159, offtune: 2532, forte2: 1,
+      updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1 },
     { hitFrame: 32, mv: 6293, energy: 80, concerto: 159, offtune: 2532 },
   ]});
  // 62.93%x2
-const FBA3 = cantaAction("Forte Basic - Phantom Sting 3", { input: Input.Basic, inputPriority: 3, after: [FBA2], minForte1: 1, holds: MIRAGE, animFrames: 82, animPriority: { 0: 5, 48: 2 }, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 19, commitFrame: 0, mv: 6462, energy: 82, concerto: 163, offtune: 2600, forte2: 1, subtype: Subtype.Coordinated, updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1 },
+const FBA3 = cantaAction("Forte Basic - Phantom Sting 3", { input: Input.Basic, inputPriority: 3, after: [FBA2],
+  minForte1: 1, holds: MIRAGE, animFrames: 82, animPriority: { 0: 5, 48: 2 }, castPriority: 2, node: Node.Forte,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 19, commitFrame: 0, mv: 6462, energy: 82, concerto: 163, offtune: 2600, forte2: 1,
+      subtype: Subtype.Coordinated, updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1 },
     { hitFrame: 25, commitFrame: 8, mv: 6462, energy: 82, concerto: 163, offtune: 2600, subtype: Subtype.Coordinated },
     { hitFrame: 27, commitFrame: 15, mv: 6462, energy: 82, concerto: 163, offtune: 2600, subtype: Subtype.Coordinated },
     { hitFrame: 45, mv: 6462, energy: 82, concerto: 163, offtune: 2600, subtype: null },
@@ -112,16 +86,22 @@ const FBA3 = cantaAction("Forte Basic - Phantom Sting 3", { input: Input.Basic, 
 });
  // 64.62%x4
 
-const Skill = cantaAction("Skill - Graceful Step", { input: Input.Skill, animFrames: 38, animPriority: { 37: 1 }, castPriority: 3, cooldown: 60 * 6, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 14, mv: 7360, energy: 78, offtune: 2468 }, { hitFrame: 22, mv: 7360, energy: 78, offtune: 2468 }], castConcerto: 1000, castForte1: 1});
+const Skill = cantaAction("Skill - Graceful Step", { input: Input.Skill, animFrames: 38, animPriority: { 37: 1 },
+  castPriority: 3, cooldown: 60 * 6, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  bullets: [{ hitFrame: 14, mv: 7360, energy: 78, offtune: 2468 }, { hitFrame: 22, mv: 7360, energy: 78,
+  offtune: 2468 }], castConcerto: 1000, castForte1: 1});
  // 73.60%x2
 const ESkill = cantaAction("Skill - Flickering Reverie", {
-  input: Input.Skill, inputPriority: 1, holds: MIRAGE, animFrames: 28, animPriority: { 28: 2 }, castPriority: 4, cooldown: 60 * 12,
-  node: Node.Skill, cast: Cast.Skill, subcast: Cast.Echo, type: Type.Skill, bullets: [{ hitFrame: 12, mv: 19623, energy: 165, offtune: 5264 }], castConcerto: 1000,
+  input: Input.Skill, inputPriority: 1, holds: MIRAGE, animFrames: 28, animPriority: { 28: 2 }, castPriority: 4,
+    cooldown: 60 * 12,
+  node: Node.Skill, cast: Cast.Skill, subcast: Cast.Echo, type: Type.Skill,
+    bullets: [{ hitFrame: 12, mv: 19623, energy: 165, offtune: 5264 }], castConcerto: 1000,
   // laid behind its own hit, which Jolts any Hazy Dream already standing
   afterAction: () => applyEnemy(HAZY_DREAM, 1),
 });
 /** At 3 Shiver, spending all of it. */
-const FSkill = cantaAction("Forte Skill - Perception Drain", { input: Input.Skill, inputPriority: 2, minForte2: 3, holds: MIRAGE,
+const FSkill = cantaAction("Forte Skill - Perception Drain", { input: Input.Skill, inputPriority: 2, minForte2: 3,
+  holds: MIRAGE,
   animFrames: 80, animPriority: { 0: 5 }, castPriority: 8, cooldown: 60 * 18,
   node: Node.Forte, cast: Cast.Skill, subcast: Cast.Echo, type: Type.Basic, bullets: [
     { hitFrame: 41, mv: 66799, energy: 1055, offtune: 28932 },
@@ -133,14 +113,18 @@ const FSkill = cantaAction("Forte Skill - Perception Drain", { input: Input.Skil
 });
 
 const Liberation = cantaAction("Liberation - Beneath the Sea", {
-  input: Input.Liberation, animFrames: 214, castPriority: 10, timestop: [0, 214], motionStop: [0, 170], cooldown: 60 * 25, // Flowing Suffocation Cooldown
-  node: Node.Liberation, cast: Cast.Liberation, subcast: Cast.Echo, type: Type.Basic, bullets: [{ hitFrame: 170, mv: 37600, offtune: 48000 }], castConcerto: 2000, castForte1: 3, castEnergy: -12500,
+  // Flowing Suffocation Cooldown
+  input: Input.Liberation, animFrames: 214, castPriority: 10, timestop: [0, 214], motionStop: [0, 170],
+    cooldown: 60 * 25,
+  node: Node.Liberation, cast: Cast.Liberation, subcast: Cast.Echo, type: Type.Basic,
+    bullets: [{ hitFrame: 170, mv: 37600, offtune: 48000 }], castConcerto: 2000, castForte1: 3, castEnergy: -12500,
   updateBuffs: () => applyTeam(DIFFUSION_WINDOW, isHeld(CA_S5) ? 26 : 21), // S5: five more Dreamweavers
 });
 /** One Diffusion tick — a real Coordinated Attack, summoned one per qualifying action by
  *  DIFFUSION_WINDOW below, always on her own slot however far the field has moved on. */
 const DIFFUSION_FIELD = new ActionField("Cantarella: Diffusion");
-const ACTION_DIFFUSION = cantaAction("Liberation - Diffusion", { node: Node.Liberation, type: Type.Basic, subtype: Subtype.Coordinated, bullets: [{ hitFrame: 0, mv: 1454 }], field: DIFFUSION_FIELD });
+const ACTION_DIFFUSION = cantaAction("Liberation - Diffusion", { node: Node.Liberation, type: Type.Basic,
+  subtype: Subtype.Coordinated, bullets: [{ hitFrame: 0, mv: 1454 }], field: DIFFUSION_FIELD });
  // no energy/concerto/off-tune of its own
 
 /** The three Coordinated Attacks Tidal Surge and Phantom Sting Stage 3 each set off on hit — one
@@ -148,12 +132,15 @@ const ACTION_DIFFUSION = cantaAction("Liberation - Diffusion", { node: Node.Libe
  *  press's follow-up rather than that window's, so they carry neither its field nor its stacks;
  *  one action per trigger, so the report names each run after the cast it came off. */
 const DREAMWEAVER = { type: Type.Basic, subtype: Subtype.Coordinated };
-const IntroDreamweaver = cantaAction("Intro - Dreamweaver", { animFrames: 5, node: Node.Liberation, ...DREAMWEAVER, bullets: [{ hitFrame: 5, commitFrame: 0, mv: 1454 }] });
-const StingDreamweaver = cantaAction("Basic - Dreamweaver", { animFrames: 5, node: Node.Liberation, ...DREAMWEAVER, bullets: [{ hitFrame: 5, commitFrame: 0, mv: 1454 }] });
+const IntroDreamweaver = cantaAction("Intro - Dreamweaver", { animFrames: 5, node: Node.Liberation, ...DREAMWEAVER,
+  bullets: [{ hitFrame: 5, commitFrame: 0, mv: 1454 }] });
+const StingDreamweaver = cantaAction("Basic - Dreamweaver", { animFrames: 5, node: Node.Liberation, ...DREAMWEAVER,
+  bullets: [{ hitFrame: 5, commitFrame: 0, mv: 1454 }] });
 function dreamweavers(tick: Action): void { for (let i = 0; i < 3; i++) queue(tick); }
 
 const Intro = cantaAction("Intro - Ripple", {
-  input: Input.Intro, lacks: MIRAGE, endPosition: Position.Grounded, qteFrames: 33, animFrames: 76, noSwapFrames: 80, animPriority: { 76: 2 }, castPriority: 11, motionStop: [4, 30],
+  input: Input.Intro, lacks: MIRAGE, endPosition: Position.Grounded, qteFrames: 33, animFrames: 76, noSwapFrames: 80,
+    animPriority: { 76: 2 }, castPriority: 11, motionStop: [4, 30],
   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 36, mv: 4225, energy: 250, offtune: 2528 },
     { hitFrame: 42, mv: 4225, energy: 250, offtune: 2528 },
@@ -163,8 +150,10 @@ const Intro = cantaAction("Intro - Ripple", {
   updateBuffs: () => applyCurrent(ABYSSAL_REBIRTH, 6),
 });
  // 36.44%x4
-// Ripple: "Press Normal Attack shortly after casting this skill to start the Basic Attack combo from Basic Attack Stage 3"
-const BA3 = cantaAction("Basic - Illusion Collapse 3", { input: Input.Basic, inputPriority: 1, after: [BA2, Intro], animFrames: 50, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+// Ripple: "Press Normal Attack shortly after casting this skill to start the Basic Attack combo from Basic Attack Stage
+// 3"
+const BA3 = cantaAction("Basic - Illusion Collapse 3", { input: Input.Basic, inputPriority: 1, after: [BA2, Intro],
+  animFrames: 50, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 4, mv: 7257, energy: 92, concerto: 183, offtune: 2920, forte1: 1 },
     { hitFrame: 19, mv: 7257, energy: 92, concerto: 183, offtune: 2920 },
   ]});
@@ -172,7 +161,8 @@ const BA3 = cantaAction("Basic - Illusion Collapse 3", { input: Input.Basic, inp
  *  three Coordinated Attacks on top. Her Mirage runs 8s and is gone by her own outro, so nothing
  *  in the loop below actually reaches this — it is what a quicker swap back in would cast. */
 const EIntro = cantaAction("Intro - Tidal Surge", { endPosition: Position.Grounded, qteFrames: 36,
-  input: Input.Intro, holds: MIRAGE, animFrames: 83, noSwapFrames: 80, animPriority: { 83: 2 }, castPriority: 11, motionStop: [4, 49],
+  input: Input.Intro, holds: MIRAGE, animFrames: 83, noSwapFrames: 80, animPriority: { 83: 2 }, castPriority: 11,
+    motionStop: [4, 49],
   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 26, mv: 1690, energy: 100, offtune: 1064, subtype: Subtype.Coordinated },
     { hitFrame: 32, mv: 1690, energy: 100, offtune: 1064, subtype: Subtype.Coordinated },
@@ -187,7 +177,8 @@ const Outro = cantaAction("Outro - Gentle Tentacles", {
   updateBuffs: () => queueQTE(CANTARELLA_OUTRO),
 });
 
-const ESKILL_JOLT = new Action("Jolt", { animFrames: 0, node: Node.Skill, element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 19881 }]});
+const ESKILL_JOLT = new Action("Jolt", { animFrames: 0, node: Node.Skill, element: Attribute.Havoc,
+  scaling: Scaling.Atk, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 19881 }]});
 
 /* ------------------------------------------------------------------------------------ buffs */
 
@@ -229,7 +220,8 @@ const HAZY_DREAM = new Debuff({
     if (stacksOfEnemy(HAZY_DREAM) <= 0) return;
     // never the Jolt's own damage, a Coordinated Attack, a Utility's, or a summon firing from a
     // field beside the fight; nor Hecate's, which her own kit exempts by name
-    if (runningAction(ESKILL_JOLT) || currentCast().field || isType(Subtype.Coordinated) || isType(Type.Utility) || !currentHit().mv) return;
+    if (runningAction(ESKILL_JOLT) || currentCast().field || isType(Subtype.Coordinated) || isType(Type.Utility) ||
+      !currentHit().mv) return;
     if (runningAnyOf(HECATE_ACTIONS)) return;
     revokeEnemy(HAZY_DREAM);
     if (currentTeam().slot.resonator === CANTARELLA_RESONATOR) queue(ESKILL_JOLT);
@@ -260,6 +252,7 @@ const CANTARELLA_TALENTS = new Talent({
   stats: [[Stat.CritRate, 8], [Stat.BonusAtk, 11.9999997]],
 });
 
+// healing ("Cure", the Trance-consuming heals) is left out
 const CANTARELLA_RESONATOR = new Resonator({
   id: 1607,
   name: "Cantarella",
@@ -271,7 +264,8 @@ const CANTARELLA_RESONATOR = new Resonator({
   element: Attribute.Havoc,
   weapon: WeaponType.Rectifier,
   color: "#896fd6",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, EHA, FBA1, FBA1.swapIn(), FBA2, FBA3, Skill, ESkill, FSkill, Liberation, Intro, EIntro, Outro],
+  actions: [BA1, BA1.swapIn(), BA2, BA3, EHA, FBA1, FBA1.swapIn(), FBA2, FBA3, Skill, ESkill, FSkill, Liberation, Intro,
+    EIntro, Outro],
   maxEnergy: 12500,
   maxForte1: 5,
   maxForte2: 3,
@@ -286,7 +280,8 @@ const CANTARELLA_RESONATOR = new Resonator({
 const CA_S1 = new Sequence({
   name: "Cantarella S1: Embrace the Endless Waves",
   updateBuffs: () => {
-    if (runningAction(Skill) || runningAction(ESkill) || runningAction(FSkill)) addGain({ forte1: 1 }); // TODO all skills gain 1 forte?
+    // TODO all skills gain 1 forte?
+    if (runningAction(Skill) || runningAction(ESkill) || runningAction(FSkill)) addGain({ forte1: 1 });
   },
   applyStats: () => {
     if (runningAction(Skill) || runningAction(ESkill) || runningAction(FSkill)) addStat(Stat.MulMv, 50);
@@ -346,7 +341,6 @@ const CA_ROTATION = new Rotation([
   EHA, FBA1, ESkill, FBA1, FBA2, FSkill, Outro,
 ]);
 
-
 /* ----------------------------------------------------------------------------------- loadout */
 
 // her real 43311 build: resonator + talents + both Inherent Skills, viable weapons, and three real
@@ -355,7 +349,8 @@ const CA_ROTATION = new Rotation([
 export const CANTARELLA = new Loadout({
   id: 16071,
   resonator: CANTARELLA_RESONATOR,
-  weapons: [WHISPERS_OF_SIRENS, COSMIC_RIPPLES, NEW_STD_RECTIFIER, STRINGMASTER, LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, AUGMENT, RADIANT_DAWN],
+  weapons: [WHISPERS_OF_SIRENS, COSMIC_RIPPLES, NEW_STD_RECTIFIER, STRINGMASTER, LETHEAN_ELEGY, RIME_DRAPED_SPROUTS,
+    AUGMENT, RADIANT_DAWN],
   echoes: new Echoes({
     sets: [
     new EchoLoadout(LORELEI_MAINSLOT, MIDNIGHT_VEIL_5PC),
@@ -364,8 +359,10 @@ export const CANTARELLA = new Loadout({
     new EchoLoadout(HECATE_MAINSLOT, EMPYREAN_ANTHEM_5PC),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
-    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Skill),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Skill, Substat.Heavy),
+    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
+      Substat.Skill),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
+      Substat.Skill, Substat.Heavy),
   }),
   // an ER 3-cost is on the table as a support: her Liberation is what the team is waiting on, and
   // the rolls it frees off the spread often outweigh the elemental bonus it gives up
@@ -373,21 +370,24 @@ export const CANTARELLA = new Loadout({
   sequences: CA_SEQUENCES,
 });
 
-
 // her real 43311 build: resonator + talents + both Inherent Skills, viable weapons, and three real
 // echo choices sharing Impermanence Heron as mainslot — Midnight Veil, Rejuvenating Glow, Moonlit
 // Clouds — all automatically iterated (see gear.ts's own EchoLoadout)
 // export const CANTARELLA_MDPS = new Loadout({
 //   id: 16072,
 //   resonator: CANTARELLA_RESONATOR,
-//   weapons: [WHISPERS_OF_SIRENS, COSMIC_RIPPLES, NEW_STD_RECTIFIER, STRINGMASTER, LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, AUGMENT, RADIANT_DAWN],
+//   weapons: [WHISPERS_OF_SIRENS, COSMIC_RIPPLES, NEW_STD_RECTIFIER, STRINGMASTER, LETHEAN_ELEGY, RIME_DRAPED_SPROUTS,
+//   AUGMENT, RADIANT_DAWN],
 //   echoes: new Echoes({
 //     sets: [
 //     new EchoLoadout(NM_CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC),
 //   ],
-//     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
-//     substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Skill),
-//     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Skill, Substat.Heavy),
+//     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Havoc3,
+//     Mainstat.ATK1),
+//     substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
+//     Substat.Skill),
+//     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
+//     Substat.Skill, Substat.Heavy),
 //   }),
 //   // same ER 3-cost her support build carries: her own bar wants more than a spread holds
 //   rotation: {},

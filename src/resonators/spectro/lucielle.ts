@@ -1,72 +1,17 @@
-/**
- * Lucielle — a Spectro Pistols support who answers both Tune Rupture and Tune Concord (see
- * tunebreak.ts) and shifts nothing herself. Frames, hits, priorities and Forge Energy off iriscalcs.moe
- * (Nov 29 2026, its simulator's timelines, not client recordings); Quick Draw Flash/Perfect have none.
- *
- * - **Tacetite Forge Energy** (100): her Intro and Resonance Skill give 50 each, so the pair deploys
- *   Simulated Storm Season. In it the Skill button is Wave Chaser, which builds Heartforge (4).
- *   Out of it she drains 5 a second (paused 4s after a Rod Technique press, Skill or Intro on
- *   field), in it 10 (paused by Everbright Heart, 3s off every Heartforge restored).
- * - **Liberation**: spends all Tacetite Forge Energy, ending Storm Season, and at 4 Heartforge spends
- *   them for Reel-In Ready: +50% Off-Tune Buildup Rate to the team for 30s.
- * - **Heartforge - Synchrony / Pursuit**: whoever lays a Rupture or Concord Shifting gets both (a
- *   Concord one gives everyone Synchrony); each is +20% ATK beside Reel-In Ready.
- * - **Outro**: +25% All DMG Amplification to the team, and Moby Jr.'s Aid off teammates' hits.
- * - **Moby Jr.'s Watch** (36% of Max HP, a stack per hundredth of a percent): 80% of every Wave Chaser HP
- *   cost; Moby Jr.'s Aid spends 17% of its cap healing the on-field teammate, and deploying Storm
- *   Season spends the rest healing her. Every heal and HP loss is marked (status.ts) for the gear
- *   that answers one; Second Heartbeat's needs a fatal blow and never happens here.
- *
- * Every buff scaled by her Energy Regen is read at its cap for the team (260% ER, the loadout's
- * floor) and off her real ER for her own Liberation and Wave Chaser.
- *
- * Tacetite Forge Energy off Rod Technique Stages 1/2/3 and its Dodge Counter is 12/16/22/32 on cast
- * (iris); the string's 50 and her Skill's fill the bar on a swap-in, as her Intro's and Skill's do.
- *
- * MVs, energy, concerto and off-tune off nanoka.cc (character 1513, 4.0.0 data). Wave Chaser and
- * the Liberation scale off HP, everything else off ATK.
- */
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Sequence, Resonator, Loadout, EchoLoadout } from "../../engine/gear.js";
-import {
-  addBuff,
-  addGain,
-  addStat,
-  addStatAs,
-  appliedByMember,
-  applyCurrent,
-  applyTeam,
-  currentHit,
-  currentMember,
-  currentTeam,
-  forte1,
-  forte2,
-  isActive,
-  currentCast,
-  getStat,
-  isHeld,
-  queue,
-  removeStack,
-  revokeCurrent,
-  runningAction,
-  runningAnyOf,
-  stacksOf,
-  stacksOfTeam,
-} from "../../engine/context.js";
-import { Action, ActionGroup, ActionField, Rotation, SUCCESSFUL_DODGE, SWAPIN } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { appliedByMember, currentHit, currentMember, currentTeam, isActive, currentCast, runningAction, runningAnyOf, queue, addBuff, applyCurrent, applyTeam, isHeld, removeStack, revokeCurrent, stacksOf, stacksOfTeam, addGain, forte1, forte2, addStatAs, addStat, getStat } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { SWAPIN } from "../../engine/def/markers.js";
+import { ActionField } from "../../engine/def/field.js";
 import { HEALS, HP_LOSS, heal, loseHp } from "../status.js";
-import {
-  concordLockout, tuneBreak, tuneConcordResponse, tuneRuptureResponse,
-  concordResponseField, TUNE_CONCORD_RESPONDER, TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING,
-} from "../tunebreak.js";
+import { concordLockout, tuneBreak, tuneConcordResponse, tuneRuptureResponse, concordResponseField, TUNE_CONCORD_RESPONDER, TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING } from "../tunebreak.js";
 import { MEOW } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST, CADENZA } from "../../weapons/standard.js";
-import {
-  VOW_FOR_TOMORROW_ECHO, VOW_FOR_TOMORROW_ECHO_MAINSLOT, VOW_FOR_TOMORROW_5PC,
-  REACTOR_HUSK, REACTOR_HUSK_MAINSLOT, STARRY_RADIANCE_5PC,
-  SPACETREK_EXPLORER_MAINSLOT,
-  SPACETREK_EXPLORER,
-} from "../../echoes/lahairoi.js";
+import { VOW_FOR_TOMORROW_ECHO, VOW_FOR_TOMORROW_ECHO_MAINSLOT, VOW_FOR_TOMORROW_5PC, STARRY_RADIANCE_5PC, SPACETREK_EXPLORER_MAINSLOT, SPACETREK_EXPLORER } from "../../echoes/lahairoi.js";
 import { mainstats, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
@@ -96,7 +41,8 @@ function lucielleAction(id: string, def: object): Action {
 
 /** Rows of `[mv, energy, concerto, offtune, count?]`, every hit on frame 60 (docs/betakit.md). */
 const atEnd = (...rows: [number, number, number, number, number?][]): object[] =>
-  rows.flatMap(([mv, energy, concerto, offtune, n = 1]) => Array.from({ length: n }, () => ({ hitFrame: 60, mv, energy, concerto, offtune })));
+  rows.flatMap(([mv, energy, concerto, offtune, n = 1]) => Array.from({ length: n },
+    () => ({ hitFrame: 60, mv, energy, concerto, offtune })));
 
 /** Tacetite Forge Energy outside Storm Season, from a cast. */
 function forge(n: number): void {
@@ -113,10 +59,12 @@ function restoreHeartforge(costsHp: boolean): void {
   applyCurrent(HP_LOSS, 1);
   applyCurrent(WATCH, 1200);
 }
-const heartforgeHit = (costsHp: boolean, at: number): object => ({ hitFrame: at, element: null, type: null, subtype: null, updateDebuffs: () => restoreHeartforge(costsHp) });
+const heartforgeHit = (costsHp: boolean, at: number): object => ({ hitFrame: at, element: null, type: null,
+  subtype: null, updateDebuffs: () => restoreHeartforge(costsHp) });
 
 // --- Rod Technique, each cast banking its Forge Energy; Stage 3 heals the team
-const DC = lucielleAction("Dodge Counter - Rod Technique", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 44, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
+const DC = lucielleAction("Dodge Counter - Rod Technique", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  animFrames: 44, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
   bullets: [
     { hitFrame: 16, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
     { hitFrame: 23, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
@@ -124,14 +72,16 @@ const DC = lucielleAction("Dodge Counter - Rod Technique", { input: Input.Basic,
     { hitFrame: 36, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
   ], castConcerto: 1000,
   updateBuffs: () => forge(32) });
-const BA1 = lucielleAction("Basic - Rod Technique 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 28, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA1 = lucielleAction("Basic - Rod Technique 1", { input: Input.Basic, castPosition: Position.Grounded,
+  animFrames: 28, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 16, mv: 3911, energy: 71, concerto: 225, offtune: 2248 },
     { hitFrame: 23, mv: 1956, energy: 36, concerto: 113, offtune: 1124 },
     { hitFrame: 28, mv: 1956, energy: 36, concerto: 113, offtune: 1124 },
   ],
   updateBuffs: () => forge(12) });
-const BA2 = lucielleAction("Basic - Rod Technique 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 44, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA2 = lucielleAction("Basic - Rod Technique 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
+  animFrames: 44, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 16, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
     { hitFrame: 23, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
@@ -139,7 +89,8 @@ const BA2 = lucielleAction("Basic - Rod Technique 2", { input: Input.Basic, inpu
     { hitFrame: 36, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
   ],
   updateBuffs: () => forge(16) });
-const BA3 = lucielleAction("Basic - Rod Technique 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC], animFrames: 100, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA3 = lucielleAction("Basic - Rod Technique 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC],
+  animFrames: 100, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 10, mv: 1698, energy: 31, concerto: 98, offtune: 976 },
     { hitFrame: 18, mv: 1698, energy: 31, concerto: 98, offtune: 976 },
@@ -152,14 +103,18 @@ const BA3 = lucielleAction("Basic - Rod Technique 3", { input: Input.Basic, inpu
     applyCurrent(HEALS, 1);
   },
 });
-const MA = lucielleAction("Mid-air - Rod Technique Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 60, animPriority: { 0: 6 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const MA = lucielleAction("Mid-air - Rod Technique Plunge", { input: Input.Basic, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 60, animPriority: { 0: 6 }, castPriority: 6, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 36, mv: 8888, energy: 160, concerto: 511, offtune: 5109 }] });
 
 // --- Quick Draw, by how long the Heavy is charged. Only Overcharge (the hold's own end) has frames;
 //     Flash and Perfect keep their PLACEHOLDER FRAMES, so for now the hold is Overcharge
-const QuickDrawFlash = lucielleAction("Heavy - Quick Draw: Flash", { animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+const QuickDrawFlash = lucielleAction("Heavy - Quick Draw: Flash", { animFrames: 60, castPriority: 2, node: Node.Normal,
+  cast: Cast.Heavy, type: Type.Heavy,
   bullets: atEnd([12247, 220, 704, 7040]) });
-const QuickDrawPerfect = lucielleAction("Heavy - Quick Draw: Perfect", { animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+const QuickDrawPerfect = lucielleAction("Heavy - Quick Draw: Perfect", { animFrames: 60, castPriority: 2,
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
   bullets: atEnd([24494, 220, 704, 7040], [7349, 66, 212, 2112, 5]),
   updateBuffs: () => {
     if (!isHeld(QUICK_DRAW_DUEL)) return;
@@ -168,7 +123,9 @@ const QuickDrawPerfect = lucielleAction("Heavy - Quick Draw: Perfect", { animFra
   },
 });
 // the five small hits come first, the 122.47% one a frame past the animation
-const QuickDrawOvercharge = lucielleAction("Heavy - Quick Draw: Overcharge", { input: Input.BasicHold, castPosition: Position.Grounded, animFrames: 187, animPriority: { 0: 4 }, castPriority: 4, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+const QuickDrawOvercharge = lucielleAction("Heavy - Quick Draw: Overcharge", { input: Input.BasicHold,
+  castPosition: Position.Grounded, animFrames: 187, animPriority: { 0: 4 }, castPriority: 4, node: Node.Normal,
+  cast: Cast.Heavy, type: Type.Heavy,
   bullets: [
     { hitFrame: 153, commitFrame: 152, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
     { hitFrame: 160, commitFrame: 159, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
@@ -179,7 +136,8 @@ const QuickDrawOvercharge = lucielleAction("Heavy - Quick Draw: Overcharge", { i
   ] });
 
 // heals her and the team; in Storm Season the button is Wave Chaser instead
-const Skill = lucielleAction("Skill - Rod Technique", { input: Input.Skill, lacks: STORM, cooldown: 60 * 20, animFrames: 94, animPriority: { 0: 4 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+const Skill = lucielleAction("Skill - Rod Technique", { input: Input.Skill, lacks: STORM, cooldown: 60 * 20,
+  animFrames: 94, animPriority: { 0: 4 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [
     { hitFrame: 10, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
     { hitFrame: 16, commitFrame: 10, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
@@ -197,7 +155,9 @@ const Skill = lucielleAction("Skill - Rod Technique", { input: Input.Skill, lack
 
 // --- Wave Chaser, riding Moby Jr. in Storm Season: Stages 1 and 2 restore a Heartforge each at 15%
 //     of Max HP off their first hit, Stage 3 one off its middle hit (free) and one off its last (15%)
-const WC1 = lucielleAction("Basic - Wave Chaser 1", { input: Input.Skill, inputPriority: 1, holds: STORM, scaling: Scaling.Hp, animFrames: 42, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
+const WC1 = lucielleAction("Basic - Wave Chaser 1", { input: Input.Skill, inputPriority: 1, holds: STORM,
+  scaling: Scaling.Hp, animFrames: 42, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
+  type: Type.Basic,
   bullets: [
     { hitFrame: 13, mv: 81, energy: 24, concerto: 75, offtune: 743 },
     { hitFrame: 22, commitFrame: 13, mv: 81, energy: 24, concerto: 75, offtune: 743 },
@@ -206,7 +166,9 @@ const WC1 = lucielleAction("Basic - Wave Chaser 1", { input: Input.Skill, inputP
     { hitFrame: 54, commitFrame: 13, mv: 324, energy: 93, concerto: 298, offtune: 2972 },
     heartforgeHit(true, 13),
   ] });
-const WC2 = lucielleAction("Basic - Wave Chaser 2", { input: Input.Skill, inputPriority: 2, after: [WC1], holds: STORM, scaling: Scaling.Hp, animFrames: 56, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
+const WC2 = lucielleAction("Basic - Wave Chaser 2", { input: Input.Skill, inputPriority: 2, after: [WC1], holds: STORM,
+  scaling: Scaling.Hp, animFrames: 56, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
+  type: Type.Basic,
   bullets: [
     { hitFrame: 20, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
     { hitFrame: 29, commitFrame: 20, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
@@ -215,7 +177,9 @@ const WC2 = lucielleAction("Basic - Wave Chaser 2", { input: Input.Skill, inputP
     { hitFrame: 56, commitFrame: 20, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
     heartforgeHit(true, 20),
   ] });
-const WC3 = lucielleAction("Basic - Wave Chaser 3", { input: Input.Skill, inputPriority: 2, after: [WC2], holds: STORM, scaling: Scaling.Hp, animFrames: 110, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
+const WC3 = lucielleAction("Basic - Wave Chaser 3", { input: Input.Skill, inputPriority: 2, after: [WC2], holds: STORM,
+  scaling: Scaling.Hp, animFrames: 110, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
+  type: Type.Basic,
   bullets: [
     { hitFrame: 21, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
     { hitFrame: 30, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
@@ -230,8 +194,9 @@ const WAVE_CHASER = new Set<Action>([WC1, WC2, WC3]);
 
 /** Her own Crit. Rate and Spectro DMG off Energy Regen past 100% (S6's Crit. DMG too). */
 const Liberation = lucielleAction("Liberation - Reel in the Big One", {
-  // not in the kit text: held to a full Heartforge so the rotation never Liberates past Reel-In Ready
-  input: Input.Liberation, minForte2: 4, animFrames: 276, noSwapFrames: 276, animPriority: { 0: 10 }, castPriority: 10, timestop: [0, 276], motionStop: [0, 276], cooldown: 60 * 25,
+  // not in the kit text: held to 3 Heartforge, the 4th left to come in before frame 101's check
+  input: Input.Liberation, minForte2: 3, animFrames: 276, noSwapFrames: 276, animPriority: { 0: 10 }, castPriority: 10,
+    timestop: [0, 276], motionStop: [0, 276], cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, scaling: Scaling.Hp,
   bullets: [
     { hitFrame: 141, mv: 544, offtune: 9000 },
@@ -239,29 +204,28 @@ const Liberation = lucielleAction("Liberation - Reel in the Big One", {
     { hitFrame: 159, mv: 544, offtune: 9000 },
     { hitFrame: 169, mv: 544, offtune: 9000 },
     { hitFrame: 197, mv: 2175, offtune: 36000 },
+    // a full 4 Heartforge on frame 101: all spent, Reel-In Ready
+    { hitFrame: 101, element: null, type: null, subtype: null, updateDebuffs: () => {
+      if (forte2() < 4) return;
+      addGain({ forte2: -forte2() });
+      applyTeam(REEL_IN_READY, 1);
+    } },
   ], castConcerto: 2000, castEnergy: -17500,
   // "consumes all Tacetite Forge Energy", which ends Storm Season
   resetForte1: true,
   updateBuffs: () => {
     revokeCurrent(STORM);
-    let heartforge = forte2();
     // S3's first Liberation: 55 Concerto, and Heartforge filled first, each point 15% of Max HP
-    if (isHeld(WATCH_AT_STORMS_END)) {
-      revokeCurrent(WATCH_AT_STORMS_END);
-      addGain({ concerto: 5500 });
-      applyCurrent(WATCH, 3600);
-      // one HP loss now, the rest one every 0.5s
-      const restored = Math.max(0, 4 - heartforge);
-      if (restored) {
-        addGain({ forte2: restored });
-        applyCurrent(HP_LOSS, 1);
-        if (restored > 1) applyCurrent(WATCH_DRAIN, restored - 1);
-        heartforge = 4;
-      }
-    }
-    if (heartforge < 4) return;
-    addGain({ forte2: -heartforge });
-    applyTeam(REEL_IN_READY, 1);
+    if (!isHeld(WATCH_AT_STORMS_END)) return;
+    revokeCurrent(WATCH_AT_STORMS_END);
+    addGain({ concerto: 5500 });
+    applyCurrent(WATCH, 3600);
+    // one HP loss now, the rest one every 0.5s
+    const restored = Math.max(0, 4 - forte2());
+    if (!restored) return;
+    addGain({ forte2: restored });
+    applyCurrent(HP_LOSS, 1);
+    if (restored > 1) applyCurrent(WATCH_DRAIN, restored - 1);
   },
   convertStats: () => {
     const over = Math.max(0, getStat(Stat.ER) - 100);
@@ -272,7 +236,9 @@ const Liberation = lucielleAction("Liberation - Reel in the Big One", {
 });
 
 // heals her 30% of Max HP
-const Intro = lucielleAction("Intro - High Noon", { input: Input.Intro, endPosition: Position.Grounded, animFrames: 80, noSwapFrames: 80, animPriority: { 0: 11 }, castPriority: 11, timestop: [0, 48], motionStop: [0, 80], node: Node.Intro, cast: Cast.Intro, type: Type.Intro,
+const Intro = lucielleAction("Intro - High Noon", { input: Input.Intro, endPosition: Position.Grounded, animFrames: 80,
+  noSwapFrames: 80, animPriority: { 0: 11 }, castPriority: 11, timestop: [0, 48], motionStop: [0, 80], node: Node.Intro,
+  cast: Cast.Intro, type: Type.Intro,
   bullets: [
     { hitFrame: 61, mv: 5184, energy: 500, concerto: 298, offtune: 2980 },
     { hitFrame: 67, mv: 2592, energy: 250, concerto: 149, offtune: 1490 },
@@ -308,11 +274,13 @@ const MobyAid = lucielleAction("Outro - Moby Jr.'s Aid", {
 
 const ChamberedConcord = lucielleAction("Tune Concord Response - Chambered Round", {
   animFrames: 0, field: concordResponseField("Lucielle: Chambered Round"),
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Concord, scaling: Scaling.Concord, bullets: [{ hitFrame: 0, mv: 2983 }],
+  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Concord, scaling: Scaling.Concord,
+    bullets: [{ hitFrame: 0, mv: 2983 }],
 });
 const ChamberedRupture = lucielleAction("Tune Rupture Response - Chambered Round", {
   animFrames: 0,
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Rupture, scaling: Scaling.Tune, bullets: [{ hitFrame: 0, mv: 29822 }],
+  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Rupture, scaling: Scaling.Tune,
+    bullets: [{ hitFrame: 0, mv: 29822 }],
 });
 const CHAMBERED_LOCKOUT = concordLockout();
 
@@ -364,7 +332,8 @@ const HEARTFORGE_CLOCK = new Buff({
 });
 
 /** Reel-In Ready: +50% Off-Tune Buildup Rate to the team for 30s. */
-const REEL_IN_READY = new Buff({ name: "Lucielle: Reel-In Ready", duration: 60 * 30, stats: [[Stat.OfftuneBuildup, 50]] });
+const REEL_IN_READY = new Buff({ name: "Lucielle: Reel-In Ready", duration: 60 * 30,
+  stats: [[Stat.OfftuneBuildup, 50]] });
 /** Synchrony and Pursuit: +20% ATK each beside Reel-In Ready, 30s — taken at the cap (260% ER). */
 const heartforge = (name: string): Buff => new Buff({
   name, duration: 60 * 30,
@@ -490,6 +459,8 @@ const LUCIELLE_TALENTS = new Talent({
   stats: [[Stat.BonusHp, 12], [Stat.HealingBonus, 12]],
 });
 
+// every buff scaled by her Energy Regen reads its cap for the team (260% ER, the loadout's floor), and her real
+// ER for her own Liberation and Wave Chaser
 export const LUCIELLE_RESONATOR = new Resonator({
   id: 1513,
   name: "Lucielle",
@@ -542,7 +513,8 @@ const LU_ECHOES = [
   new EchoLoadout(FALLACY_MAINSLOT, REJUV_5PC),
   // worn for Spacetrek's shield, which Jingran's Trace the Vestige feeds on; Tinged Yearning for a Unison
   new EchoLoadout(SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC).requires(JINGRAN_RESONATOR),
-  new EchoLoadout(FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC).requires(JINHSI_RESONATOR, SUOMING_RESONATOR, HSIN_RESONATOR),
+  new EchoLoadout(FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC).requires(JINHSI_RESONATOR, SUOMING_RESONATOR,
+    HSIN_RESONATOR),
 ];
 
 export const LUCIELLE = new Loadout({
@@ -550,12 +522,14 @@ export const LUCIELLE = new Loadout({
   // every Energy Regen scaling she has caps at 260%
   minEr: 260,
   resonator: LUCIELLE_RESONATOR,
-  weapons: [MEOW, CADENZA, STATIC_MIST, NEW_STD_PISTOL],
+  weapons: [MEOW, CADENZA],
   echoes: new Echoes({
     sets: LU_ECHOES,
     mainstats: [mainstats(Mainstat.HP4, Mainstat.ER3, Mainstat.ER3, Mainstat.HP1, Mainstat.HP1)],
-    substats: substats(Substat.Er, Substat.HpPct, Substat.CritRate, Substat.CritDmg, Substat.Liberation, Substat.FlatHp),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.HpPct, Substat.Liberation, Substat.FlatHp, Substat.Basic),
+    substats: substats(Substat.Er, Substat.HpPct, Substat.CritRate, Substat.CritDmg, Substat.Liberation,
+      Substat.FlatHp),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.HpPct, Substat.Liberation,
+      Substat.FlatHp, Substat.Basic),
   }),
   rotation: LU_ROTATION,
   sequences: LU_SEQUENCES,

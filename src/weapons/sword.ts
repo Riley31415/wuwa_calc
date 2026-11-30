@@ -1,26 +1,10 @@
 /** Signature Sword weapons. Every piece works if equipped on any resonator, not just its own.
- *  Each export is the weapon's five refinements, R1 first (gear.ts's own `refinements()`); a
+ *  Each export is the weapon's five refinements, R1 first (resonator.ts's own `refinements()`); a
  *  number that grows with rank is written as its five values. */
-import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/stats.js";
-import { Buff, Weapon, refinements } from "../engine/gear.js";
-import {
-  addStat,
-  frozenStacks,
-  casting,
-  isType,
-  revokeCurrent,
-  applyCurrent,
-  applyTeam,
-  stacksOfEnemy,
-  revokeTeam,
-  isActive,
-  onCast,
-  onType,
-  onInflict,
-  isHeld,
-  stacksOf,
-  lostOnSwap,
-} from "../engine/context.js";
+import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/def/stats.js";
+import { Buff } from "../engine/def/gear.js";
+import { Weapon, refinements } from "../engine/def/resonator.js";
+import { casting, isType, isActive, onCast, onType, onInflict, revokeCurrent, applyCurrent, applyTeam, stacksOfEnemy, revokeTeam, isHeld, stacksOf, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { consumedConcerto, gainedUnison } from "../resonators/unison.js";
 import { TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
 import { AERO_EROSION, FUSION_BURST, GLACIO_CHAFE, HAVOC_BANE } from "../resonators/status.js";
@@ -138,7 +122,9 @@ export const GLINT_OF_CLOUDS = refinements((r, rank) => {
     name: `Glint of Clouds: Evil's Scourge${rank}`, maxStacks: 5,
     duration: () => (stacksOf(EVILS_SCOURGE) >= 5 ? 60 * 30 : 60 * 2),
     stats: [[Stat.DmgBonus, [11.2, 14, 16.8, 19.6, 22.4][r]!, Attribute.Aero]], perStack: true,
-    applyStats: () => { if (frozenStacks() >= 5) addStat(Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!, Attribute.Aero); },
+    applyStats: () => {
+      if (frozenStacks() >= 5) addStat(Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!, Attribute.Aero);
+    },
   });
   return new Weapon({
     id: 21020106,
@@ -157,7 +143,8 @@ export const GLINT_OF_CLOUDS = refinements((r, rank) => {
 export const FROSTBURN = refinements((r, rank) => {
   const SELF_NO_MORE = new Buff({
     name: `Frostburn: Self No More${rank}`,
-    stats: [[Stat.Amp, [28, 35, 42, 49, 56][r]!, Attribute.Glacio], [Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!, Type.Liberation]],
+    stats: [[Stat.Amp, [28, 35, 42, 49, 56][r]!, Attribute.Glacio], [Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!,
+      Type.Liberation]],
   });
   const SELF_NO_MORE_CHAFE = new Buff({
     name: `Frostburn: Self No More${rank} (chafe)`, duration: 60 * 6,
@@ -185,7 +172,8 @@ export const AZURE_OATH = refinements((r, rank) => {
   const UNBENDING = new Buff({
     name: `Azure Oath: Unbending${rank}`,
     duration: 60 * 8,
-    stats: [[Stat.Amp, [36, 45, 54, 63, 72][r]!, Type.Heavy], [Stat.DefIgnoreNew, [12, 15, 18, 21, 24][r]!, Type.Heavy]],
+    stats: [[Stat.Amp, [36, 45, 54, 63, 72][r]!, Type.Heavy], [Stat.DefIgnoreNew, [12, 15, 18, 21, 24][r]!,
+      Type.Heavy]],
   });
   return new Weapon({
     id: 21020096,
@@ -204,7 +192,9 @@ export const EVERBRIGHT_POLESTAR = refinements((r, rank) => {
     name: `Everbright Polestar: Starchaser${rank}`,
     duration: 60 * 8,
     stats: [[Stat.DefIgnoreNew, [32, 40, 48, 56, 64][r]!, Type.Liberation]],
-    applyStats: () => { if (isType(Type.Liberation)) addStat(Stat.ResIgnore, [10, 15, 20, 25, 30][r]!, Attribute.Fusion); },
+    applyStats: () => {
+      if (isType(Type.Liberation)) addStat(Stat.ResIgnore, [10, 15, 20, 25, 30][r]!, Attribute.Fusion);
+    },
   });
   return new Weapon({
     id: 21020076,

@@ -1,56 +1,13 @@
-/**
- * Phrolova. Her Volatile Notes are one packed Buff word (NOTES): six two-bit slots oldest-first —
- * Strings off Basic 3 or Movement of Fate and Finality, Winds off Whispers or Murmurs, a Cadenza
- * only by Accidental turning the next gain into one — plus four bits for the ten Echo-cast chances
- * a Waltz opens with.
- *
- * Maestro plays them through Hecate on her own clock: every 240 frames the leftmost note is
- * consumed, and consuming the last ends Maestro. Hecate's queue is a count of enhanced attacks
- * (one per Echo cast, two from her Outro); off field she plays them back to back, each on the note
- * in front when it is cast, and with none queued loops Hecate 1, 2 — cut the moment one is queued.
- * Any cast of hers but Hecate's ends Maestro, taking the queue, Hecate's hits in flight and her notes.
- * wuwalab imports: Aftersound (its forte_1) is the stacking buff AFTERSOUND here (S6's Apparition grants 8);
- *  Volatile Notes are forte1, off the kit text — wuwalab lists no Note gains.
- */
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Resonator, Loadout, EchoLoadout, Sequence, matrix } from "../../engine/gear.js";
-import {
-  applyCurrent,
-  stacksOf,
-  currentCast, onAction,
-  runningAction,
-  casting,
-  queue,
-  queueQTE,
-  revokeCurrent,
-  addStat,
-  frozenStacks,
-  isHeld,
-  setStacksSelf,
-  currentMember,
-  currentTeam,
-  queueOn,
-  queueOnBehindNext,
-  asSource,
-  isActive,
-  onCast,
-  addForte1,
-  lostOnSwap,
-  addBuff,
-  cancelHits,
-  runningAnyOf,
-  triggeredAction,
-  runningBullet,
-  notAfter,
-  holds,
-  lacks,
-  after,
-  grounded,
-  forte1,
-  concerto,
-} from "../../engine/context.js";
-import type { TeamMember } from "../../engine/state.js";
-import { ActionGroup, Action, Rotation, SWAPIN, waitFor, DEFAULT_DASH, SUCCESSFUL_DODGE, DASH, GROUND_DODGE_LACKS } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { currentCast, onAction, runningAction, casting, currentMember, currentTeam, isActive, onCast, runningAnyOf, triggeredAction, runningBullet, queue, queueQTE, queueOn, queueOnBehindNext, cancelHits, applyCurrent, stacksOf, revokeCurrent, isHeld, setStacksSelf, asSource, lostOnSwap, addBuff, addForte1, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import type { TeamMember } from "../../engine/state/member.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { ActionGroup, Action, waitFor, DEFAULT_DASH, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { SWAPIN } from "../../engine/def/markers.js";
+import { GROUND_DODGE_LACKS } from "../../engine/def/dodge.js";
 import { CLASS_TUNE_BREAK, breakWhen } from "../tunebreak.js";
 import { LETHEAN_ELEGY, STRINGMASTER } from "../../weapons/rectifier.js";
 import { COSMIC_RIPPLES } from "../../weapons/standard.js";
@@ -78,8 +35,10 @@ const RESOLVING_CHORD = new Buff({ name: "Phrolova: Resolving Chord" });
 const CURTAIN_CALL_READY = new Buff({ name: "Phrolova: Curtain Call Ready" });
 /** Hidden marker: Maestro or Curtain Call Ready held — when Curtain Call can be cast (`syncCurtainCall()`). */
 const CURTAIN_CALL_OPEN = new Buff({ /* name: "Phrolova: Curtain Call Open" */ });
-/** Hidden markers: the leftmost note held (1 Strings, 2 Winds, 3 Cadenza) — which command Hecate 2 leads into (`syncNotes()`). */
-const NOTE_LEFT = [new Buff({ /* name: "Phrolova: Strings Leftmost" */ }), new Buff({ /* name: "Phrolova: Winds Leftmost" */ }), new Buff({ /* name: "Phrolova: Cadenza Leftmost" */ })];
+/** Hidden markers: the leftmost note held (1 Strings, 2 Winds, 3 Cadenza) — which command Hecate 2 leads into
+ *  (`syncNotes()`). */
+const NOTE_LEFT = [new Buff({ /* name: "Phrolova: Strings Leftmost" */ }),
+  new Buff({ /* name: "Phrolova: Winds Leftmost" */ }), new Buff({ /* name: "Phrolova: Cadenza Leftmost" */ })];
 /** `m`'s note markers to its store's leftmost note. */
 function syncNotes(m: TeamMember): void {
   const note = m.stacksOf(NOTES) & 3;
@@ -113,22 +72,31 @@ export const MAESTRO = new Buff({
 // energy/concerto come off the migrated sheet's combined BA12/BA23/BA123 rows — BA1/BA2 are
 // derived by subtraction, cross-checked both ways against BA12 and BA23.
 // "When in Reincarnate, press Normal Attack on the ground" casts Movement of Fate and Finality instead
-const BA1 = phroAction("Basic - Movement of Life and Death 1", { input: Input.Basic, animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = phroAction("Basic - Movement of Life and Death 1", { input: Input.Basic, animFrames: 44, castPriority: 2,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 5345, energy: 84, concerto: 168, offtune: 2688 },
     { hitFrame: 35, mv: 5345, energy: 84, concerto: 168, offtune: 2688 },
   ]});
-const HA = phroAction("Heavy - Movement of Life and Death", { input: Input.BasicHold, animFrames: 62, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = phroAction("Heavy - Movement of Life and Death", { input: Input.BasicHold, animFrames: 62,
+  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 26, mv: 7985, energy: 126, concerto: 251, offtune: 4016 },
     { hitFrame: 49, mv: 7985, energy: 126, concerto: 251, offtune: 4016 },
   ]});
 // "Press Normal Attack shortly after casting [Heavy Attack] to cast Basic Attack Stage 2"
-const BA2 = phroAction("Basic - Movement of Life and Death 2", { input: Input.Basic, inputPriority: 1, after: [BA1, HA], castPosition: Position.Grounded, lacks: [REINCARNATE, MAESTRO, CURTAIN_CALL_READY], animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 9543, energy: 150, concerto: 300, offtune: 4800 }]});
+const BA2 = phroAction("Basic - Movement of Life and Death 2", { input: Input.Basic, inputPriority: 1, after: [BA1, HA],
+  castPosition: Position.Grounded, lacks: [REINCARNATE, MAESTRO, CURTAIN_CALL_READY], animFrames: 36, castPriority: 2,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 9543, energy: 150, concerto: 300,
+  offtune: 4800 }]});
 // "Press Normal Attack shortly after casting this skill to cast Basic Attack Stage 3"
-const DC = phroAction("Dodge Counter - Movement of Life and Death", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 50, animPriority: { 0: 8, 2: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = phroAction("Dodge Counter - Movement of Life and Death", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  animFrames: 50, animPriority: { 0: 8, 2: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
+  type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 12199, energy: 192, concerto: 384, offtune: 1336 },
   ], castConcerto: 1000 });
 
-const Skill = phroAction("Skill - Whispers in a Fleeting Dream", { input: Input.Skill, animFrames: 34, animPriority: { 32: 2 }, castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = phroAction("Skill - Whispers in a Fleeting Dream", { input: Input.Skill, animFrames: 34,
+  animPriority: { 32: 2 }, castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  bullets: [
     { hitFrame: 10, mv: 10597, energy: 667, offtune: 2132, forte1: 1,
       updateDebuffs: () => gainNote(2) },
     { hitFrame: 48, commitFrame: 18, mv: 10597, energy: 667, offtune: 2132 },
@@ -137,7 +105,9 @@ const Skill = phroAction("Skill - Whispers in a Fleeting Dream", { input: Input.
 });
 
 // both Forte casts: "When in Reincarnate, press ... on the ground"
-const FBA = phroAction("Forte Basic - Movement of Fate and Finality", { input: Input.Basic, inputPriority: 2, castPosition: Position.Grounded, holds: REINCARNATE, animFrames: 92, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Skill,
+const FBA = phroAction("Forte Basic - Movement of Fate and Finality", { input: Input.Basic, inputPriority: 2,
+  castPosition: Position.Grounded, holds: REINCARNATE, animFrames: 92, castPriority: 2, node: Node.Forte,
+  cast: Cast.Basic, type: Type.Skill,
   updateBuffs: () => revokeCurrent(REINCARNATE), bullets: [
     { hitFrame: 8, commitFrame: 2, mv: 3788, energy: 24, concerto: 75, offtune: 762, forte1: 1,
       updateDebuffs: () => gainNote(1) },
@@ -148,7 +118,9 @@ const FBA = phroAction("Forte Basic - Movement of Fate and Finality", { input: I
     { hitFrame: 60, commitFrame: 2, mv: 11783, energy: 75, concerto: 234, offtune: 2371 },
     { hitFrame: 67, commitFrame: 2, mv: 11783, energy: 75, concerto: 234, offtune: 2371 },
   ]});
-const FSkill = phroAction("Forte Skill - Murmurs in a Haunting Dream", { input: Input.Skill, inputPriority: 1, castPosition: Position.Grounded, holds: REINCARNATE, animFrames: 79, animPriority: { 79: 2 }, castPriority: 4, node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
+const FSkill = phroAction("Forte Skill - Murmurs in a Haunting Dream", { input: Input.Skill, inputPriority: 1,
+  castPosition: Position.Grounded, holds: REINCARNATE, animFrames: 79, animPriority: { 79: 2 }, castPriority: 4,
+  node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
   updateBuffs: () => revokeCurrent(REINCARNATE), bullets: [
     { hitFrame: 10, mv: 2321, energy: 15, concerto: 50, offtune: 467, forte1: 1,
       updateDebuffs: () => gainNote(2) },
@@ -182,7 +154,8 @@ const ScarletCoda = phroAction("Forte Heavy - Scarlet Coda", { input: Input.Basi
 // Opens Maestro and banks the ten auto-cast chances (NOTES' own bits 12-15). In Maestro "Phrolova
 // floats in the air and commands Hecate".
 const Liberation = phroAction("Liberation - Waltz of Forsaken Depths", {
-  endPosition: Position.Midair, animFrames: 255, noSwapFrames: 225, castPriority: 10, timestop: [0, 225], motionStop: [0, 225],
+  endPosition: Position.Midair, animFrames: 255, noSwapFrames: 225, castPriority: 10, timestop: [0, 225],
+    motionStop: [0, 225],
   node: Node.Liberation, cast: Cast.Liberation, castConcerto: 2000, resetForte1: true,
   input: Input.Liberation, holds: RESOLVING_CHORD,
   updateBuffs: () => {
@@ -197,7 +170,9 @@ const Liberation = phroAction("Liberation - Waltz of Forsaken Depths", {
 });
 /** Recast during Maestro: ends it (and with it Suite of Immortality's replacement). */
 export const CurtainCall = phroAction("Liberation - Curtain Call", {
-  input: Input.Liberation, castPosition: Position.Grounded, holds: CURTAIN_CALL_OPEN, animFrames: 83, animPriority: { 47: 5, 83: 2 }, castPriority: 10, bullets: [{ hitFrame: 42, mv: 46522, energy: 293, concerto: 585, offtune: 9360 }],
+  input: Input.Liberation, castPosition: Position.Grounded, holds: CURTAIN_CALL_OPEN, animFrames: 83,
+    animPriority: { 47: 5, 83: 2 }, castPriority: 10, bullets: [{ hitFrame: 42, mv: 46522, energy: 293, concerto: 585,
+    offtune: 9360 }],
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
   // its Resolving Chord form (held Liberation) ends that state too; either way it ends Maestro
   updateBuffs: () => {
@@ -207,20 +182,27 @@ export const CurtainCall = phroAction("Liberation - Curtain Call", {
 });
 
 const Intro = phroAction("Intro - Suite of Quietus", {
-  input: Input.Intro, lacks: MAESTRO, endPosition: Position.Grounded, qteFrames: 36, animFrames: 80, noSwapFrames: 76, animPriority: { 80: 1 }, castPriority: 11, motionStop: [6, 38],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 43, commitFrame: 40, mv: 8061, energy: 400, offtune: 4055 }, { hitFrame: 62, commitFrame: 59, mv: 12091, energy: 600, offtune: 6082 }], castConcerto: 1000,
+  input: Input.Intro, lacks: MAESTRO, endPosition: Position.Grounded, qteFrames: 36, animFrames: 80, noSwapFrames: 76,
+    animPriority: { 80: 1 }, castPriority: 11, motionStop: [6, 38],
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 43, commitFrame: 40, mv: 8061,
+    energy: 400, offtune: 4055 }, { hitFrame: 62, commitFrame: 59, mv: 12091, energy: 600, offtune: 6082 }],
+    castConcerto: 1000,
 });
 /** Maestro-replaced Intro — used whenever she re-enters with Maestro still open. Playing it is
  *  also what closes Maestro back out. */
 const EIntro = phroAction("Intro - Suite of Immortality", {
-  endPosition: Position.Grounded, qteFrames: 10, animFrames: 93, noSwapFrames: 90, animPriority: { 93: 1 }, castPriority: 11, motionStop: [6, 56],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Skill, bullets: [{ hitFrame: 60, mv: 59643, energy: 1000, offtune: 9600 }], castConcerto: 1000,resetForte1: true,
+  endPosition: Position.Grounded, qteFrames: 10, animFrames: 93, noSwapFrames: 90, animPriority: { 93: 1 },
+    castPriority: 11, motionStop: [6, 56],
+  node: Node.Intro, cast: Cast.Intro, type: Type.Skill, bullets: [{ hitFrame: 60, mv: 59643, energy: 1000,
+    offtune: 9600 }], castConcerto: 1000,resetForte1: true,
   input: Input.Intro, holds: MAESTRO,
   // the Waltz ends here, and the notes it was playing through go with it
   updateBuffs: () => endMaestro(),
 });
 // "When performing Basic Attack Stage 3, enter Reincarnate state"; either Intro leads into it too
-const BA3 = phroAction("Basic - Movement of Life and Death 3", { input: Input.Basic, inputPriority: 1, after: [BA2, Intro, EIntro, DC], animFrames: 81, animPriority: { 0: 4, 81: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA3 = phroAction("Basic - Movement of Life and Death 3", { input: Input.Basic, inputPriority: 1,
+  after: [BA2, Intro, EIntro, DC], animFrames: 81, animPriority: { 0: 4, 81: 2 }, castPriority: 2, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic,
   updateBuffs: () => applyCurrent(REINCARNATE, 1), bullets: [
     { hitFrame: 30, mv: 3269, energy: 52, concerto: 103, offtune: 1644, forte1: 1,
       updateDebuffs: () => gainNote(1) },
@@ -241,13 +223,16 @@ const Outro = phroAction("Outro - Unfinished Piece", {
 });
 
 function hecateAction(id: string, def: object): Action {
-  return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, node: Node.Liberation, type: Type.Echo, ...def });
+  return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, node: Node.Liberation, type: Type.Echo,
+    ...def });
 }
 /** One Hecate attack beside the fight: its bullets on their frames (wuwalab), and its end playing
  *  whatever she has queued next (`hecateEnded()`). Its priority is for its pressed form, below. */
-const hecateMove = (id: string, animFrames: number, bullets: [number, number, object?][], animPriority: Record<number, number>, castPriority: number): Action => hecateAction(id, {
+const hecateMove = (id: string, animFrames: number, bullets: [number, number, object?][], animPriority: Record<number,
+    number>, castPriority: number): Action => hecateAction(id, {
   // she casts it herself (`Input.Auto`); a pressed form gives its own input
-  input: Input.Auto, animFrames, animPriority, castPriority, bullets: bullets.map(([hitFrame, mv, extra]) => ({ hitFrame, mv, ...extra })), afterAction: () => hecateEnded(),
+  input: Input.Auto, animFrames, animPriority, castPriority,
+    bullets: bullets.map(([hitFrame, mv, extra]) => ({ hitFrame, mv, ...extra })), afterAction: () => hecateEnded(),
 });
 // Hecate 2's frames include the idle before the loop's next Hecate 1
 const HECATE_1 = hecateMove("Basic - Hecate 1", 40, [[10, 2784]], { 0: 2, 35: 0 }, 2);
@@ -263,13 +248,17 @@ const NOTE_MOVES = [
 // The manual command, pressed on field: Hecate 1-2 by hand, then the leftmost note's attack as
 // an instant swap (`EnhancedHecate.instant(), SWAP`), Hecate carrying on from its end once Phrolova is out.
 // the cues only exist in Maestro
-const HBA1 = HECATE_1.variant(HECATE_1.name, { input: Input.Basic, inputPriority: 1, holds: MAESTRO, cast: Cast.Basic, afterAction: undefined,  });
-const HBA2 = HECATE_2.variant(HECATE_2.name, { input: Input.Basic, inputPriority: 2, after: [HBA1], holds: MAESTRO, cast: Cast.Basic, afterAction: undefined,  });
+const HBA1 = HECATE_1.variant(HECATE_1.name, { input: Input.Basic, inputPriority: 1, holds: MAESTRO, cast: Cast.Basic,
+  afterAction: undefined,  });
+const HBA2 = HECATE_2.variant(HECATE_2.name, { input: Input.Basic, inputPriority: 2, after: [HBA1], holds: MAESTRO,
+  cast: Cast.Basic, afterAction: undefined,  });
 const COMMANDS = NOTE_MOVES.map((move, i) => move.variant(`${move.name} (Command)`, {
-  input: Input.Basic, inputPriority: 2, cast: Cast.Basic, after: [HBA2], holds: [MAESTRO, NOTE_LEFT[i]!], updateBuffs: () => startEnhanced(),
+  input: Input.Basic, inputPriority: 2, cast: Cast.Basic, after: [HBA2], holds: [MAESTRO, NOTE_LEFT[i]!],
+    updateBuffs: () => startEnhanced(),
 }));
 /** Her dash while she commands Hecate in Maestro: the plain one under Hecate's name, ending nothing. */
-const HecateDash = DEFAULT_DASH.variant("Dash - Hecate", { inputPriority: 0, castPosition: Position.Grounded, holds: MAESTRO, lacks: GROUND_DODGE_LACKS });
+const HecateDash = DEFAULT_DASH.variant("Dash - Hecate", { inputPriority: 0, castPosition: Position.Grounded,
+  holds: MAESTRO, lacks: GROUND_DODGE_LACKS });
 /** Her Tune Break: none while she commands Hecate in Maestro (the bar waits full). */
 const PHRO_TUNE_BREAK = breakWhen(CLASS_TUNE_BREAK[WeaponType.Rectifier], { lacks: MAESTRO });
 /** The leftmost note's attack, commanded — resolved when reached. */
@@ -310,7 +299,8 @@ function gainNote(note: number): void {
   for (let shift = 0; shift < 12; shift += 2) {
     if (((word >> shift) & 3) === 3) continue;
     const notes = word & 0xfff;
-    setStacksSelf(NOTES, (word & ~0xfff) | (notes & ((1 << shift) - 1)) | (((notes >> (shift + 2)) << shift) & 0xfff) | (note << 10));
+    setStacksSelf(NOTES, (word & ~0xfff) | (notes & ((1 << shift) - 1)) | (((notes >> (shift + 2)) << shift) & 0xfff) |
+      (note << 10));
     syncNotes(currentMember());
     return;
   }
@@ -511,7 +501,9 @@ const ACCIDENTAL = new Buff({
 /** Accidental's own trigger: casting Suite of Quietus, Suite of Immortality, or an Echo Skill. */
 const PH_INHERENT_1 = new Inherent({
   name: "Inherent: Accidental",
-  updateBuffs: () => { if (runningAction(Intro) || runningAction(EIntro) || casting(Cast.Echo)) applyCurrent(ACCIDENTAL, 1); },
+  updateBuffs: () => {
+    if (runningAction(Intro) || runningAction(EIntro) || casting(Cast.Echo)) applyCurrent(ACCIDENTAL, 1);
+  },
 });
 /** No combat-formula effect this engine models — still equipped, just doesn't hand out a stat. */
 const PH_INHERENT_2 = new Inherent({ name: "Inherent: Octet" ,
@@ -532,7 +524,8 @@ const PHROLOVA_OUTRO = new Buff({
 
 /** S6's own Hecate cast, queued out of her two Forte actions — she's on the field for those, so
  *  unlike the Maestro notes this is an active action. */
-const Apparition = phroAction("Hecate - Apparition of Beyond", { type: Type.Echo, bullets: [{ hitFrame: 70, commitFrame: 0, mv: 21642 }] });
+const Apparition = phroAction("Hecate - Apparition of Beyond",
+  { type: Type.Echo, bullets: [{ hitFrame: 70, commitFrame: 0, mv: 21642 }] });
 HECATE_ACTIONS.add(Apparition);
 
 /** S1: the out-of-combat top-up only ever reads, in a rotation, as opening the fight holding 2
@@ -593,7 +586,8 @@ const PH_S6 = new Sequence({
     if (runningAction(FBA) || runningAction(FSkill)) queue(Apparition);
   },
   afterAction: () => {
-    if (runningAction(Apparition)) applyCurrent(AFTERSOUND, 8); // TODO check if the apparition gains the 8 stacks for its damage
+    // TODO check if the apparition gains the 8 stacks for its damage
+    if (runningAction(Apparition)) applyCurrent(AFTERSOUND, 8);
   },
   applyStats: () => {
     if (runningAnyOf(NOTE_ATTACKS)) addStat(Stat.MulMv, 24);
@@ -622,7 +616,8 @@ export const PHROLOVA_RESONATOR = new Resonator({
   element: Attribute.Havoc,
   weapon: WeaponType.Rectifier,
   color: "#a62c57",
-  actions: [BA1, BA2, BA2.swapIn(), BA3, HA, DC, Skill, FBA, FSkill, ScarletCoda, Liberation, CurtainCall, CurtainCall.swapIn(), Intro, EIntro, Outro, HBA1, HBA2, ...COMMANDS, HecateDash, PHRO_TUNE_BREAK],
+  actions: [BA1, BA2, BA2.swapIn(), BA3, HA, DC, Skill, FBA, FSkill, ScarletCoda, Liberation, CurtainCall,
+    CurtainCall.swapIn(), Intro, EIntro, Outro, HBA1, HBA2, ...COMMANDS, HecateDash, PHRO_TUNE_BREAK],
   maxEnergy: 0,
   maxForte1: 6,
   holdBefore: (next) => hecateHold(next),
@@ -734,8 +729,10 @@ export const PHRO_12s = new Loadout({
   echoes: new Echoes({
     sets: [new EchoLoadout(NM_HECATE_MAINSLOT, DREAM_OF_THE_LOST_3PC, HAVOC_ECLIPSE_2PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Basic, Substat.Liberation),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Basic, Substat.Liberation),
   }),
     rotation: { 0: PHRO_5FBA, 2: PHRO_5FBA_S2 
       
@@ -752,15 +749,16 @@ export const PHRO_11s = new Loadout({
     new EchoLoadout(NM_HECATE_MAINSLOT, DREAM_OF_THE_LOST_3PC, HAVOC_ECLIPSE_2PC),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Basic, Substat.Liberation),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Basic, Substat.Liberation),
   }),
     rotation: { 0: PHRO_4FBA, 2: PHRO_4FBA_S2 
 
     },
   sequences: [PH_S1, PH_S2, PH_S3, PH_S4, PH_S5, PH_S6],
 });
-
 
 export const PHRO_9s = new Loadout({
   id: 16082,
@@ -771,8 +769,10 @@ export const PHRO_9s = new Loadout({
     new EchoLoadout(NM_HECATE_MAINSLOT, DREAM_OF_THE_LOST_3PC, HAVOC_ECLIPSE_2PC),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Basic, Substat.Liberation),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Basic, Substat.Liberation),
   }),
     rotation: { 0: PHRO_3FBA, 2: PHRO_3FBA_S2 
 

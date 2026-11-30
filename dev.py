@@ -59,6 +59,8 @@ DEFAULT_PORT = 8731
 ESBUILD_ARGS = [
     "dist/src/page/index.js", "dist/src/page/value.js", "dist/src/page/team.js", "dist/src/page/tierlist.js", "dist/src/solve/solver.js", "--bundle", "--splitting", "--format=esm",
     "--outdir=dist/bundle", "--entry-names=[name]", "--log-level=warning",
+    # what the site ships: minified (the worker chunk is parsed nine times a page), its maps left out of git
+    "--minify", "--sourcemap",
 ]
 
 WATCH_EXTS = {".html", ".css", ".js"}
@@ -167,22 +169,28 @@ def _solve_stamps() -> bytes:
             continue  # mid-rebuild or not built yet: hashed as absent, the next bundle change rehashes
         deps[p] = [(p.parent / m).resolve() for m in _IMPORT.findall(texts[p])]
         todo.extend(deps[p])
-    kits = {}
-    for p, text in texts.items():
-        if p.parent.parent == KITS_DIR and (m := _KIT_NAME.search(text)):
-            kits[p] = m.group(1)
+    # every file in an element folder is kit code; one that builds a Resonator names a kit, and a kit's
+    # second file (its rotations) is stamped with every kit that reaches it
+    kit_files = {p for p in texts if p.parent.parent == KITS_DIR}
+    kits = {p: m.group(1) for p in kit_files if (m := _KIT_NAME.search(texts[p]))}
+    importers = {}
+    for p in kit_files:
+        for d in deps.get(p, []):
+            importers.setdefault(d, []).append(p)
     digest = lambda files: hashlib.sha1("".join(hashlib.sha1(texts[f].encode()).hexdigest() for f in sorted(files)).encode()).hexdigest()[:12]
     stamps = {}
     for p, name in kits.items():
         seen, todo = set(), [p]
         while todo:
             q = todo.pop()
-            if q in seen or q not in kits:
+            if q in seen or q not in kit_files:
                 continue
             seen.add(q)
             todo.extend(deps.get(q, []))
+            # the kit's own extra files import it, not the other way round
+            todo.extend(f for f in importers.get(q, []) if f not in kits)
         stamps[name] = digest(seen)
-    out = {"global": digest(f for f in texts if f not in kits), "kits": stamps}
+    out = {"global": digest(f for f in texts if f not in kit_files), "kits": stamps}
     return json.dumps(out, sort_keys=True).encode()
 
 def _snapshot() -> dict:
@@ -219,8 +227,19 @@ def _sweep_chunks() -> None:
         try:
             if p.name not in named and p.stat().st_mtime <= newest:
                 p.unlink()
+                p.with_name(p.name + ".map").unlink(missing_ok=True)
         except OSError:
             pass  # raced with esbuild's own write; the next sweep gets it
+
+
+def _stamp_pages() -> None:
+    """Write the build id into the pages (tools/stamp.mjs), so the committed HTML always names the committed bundle.
+    Before the snapshot the page reloads onto: its own write is part of that reload, not a second one."""
+    try:
+        subprocess.run(["node", str(ROOT / "tools" / "stamp.mjs")], cwd=ROOT, capture_output=True, timeout=30,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError):
+        pass  # no bundle yet, or node missing: the pages keep the id they have
 
 
 def _watch_loop() -> None:
@@ -235,6 +254,7 @@ def _watch_loop() -> None:
         if cur != last:
             # before the stamp, so the deletions are already in the snapshot the page reloads onto
             _sweep_chunks()
+            _stamp_pages()
             cur = _snapshot()
             # rehashed only as the bundle changes, so a page never pairs new hashes with an old bundle
             solve = _solve_stamps()

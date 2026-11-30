@@ -5,6 +5,8 @@
 - read web pages as a human would; never screenshot them
 - DO NOT stage changes, commit changes, or push changes to git
 - use LF for newlines not CRLF
+- `.ts` code: no line over 120 columns (an import stays on one line, however long), no file over 1000 lines, no cycle of value imports — `npm run check` tests all three, `npm run wrap` breaks long lines
+- no header comment on a resonator file: what explains a buff or action goes above it
 
 # where the rest lives
 - `docs/resonators.md` — implementing a kit: reading its text, gauges and conditions, buff wording, naming, units, and sourcing/importing its numbers (wuwalab, nanoka, encore, frames, concerto): before adding, changing or re-syncing a kit or an echo

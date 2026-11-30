@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-build="c12062b037">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -22,8 +22,8 @@
 <meta name="theme-color" content="#f2074a">
 
 <link rel="icon" type="image/png" sizes="192x192" href="./images/favicon.png">
-<!-- fetched fresh each load like the bundle: Pages caches a bare index.css for 10 min, and new scripts on an old sheet break the layout -->
-<script>document.write(`<link rel="stylesheet" href="./index.css?v=${Date.now()}">`);</script>
+<!-- ?v= is the build id (tools/stamp.mjs): cached until a build changes it, and never a new script on an old sheet -->
+<link rel="stylesheet" href="./index.css?v=c12062b037">
 </head>
 <body class="valuepage tierpage">
 
@@ -139,11 +139,10 @@
   })();
 </script>
 
-<!-- Loaded by hand with a fresh query string rather than a plain src: GitHub Pages serves every
-     file with max-age=600, and a bundle fetched under a name that never changes can be handed
-     back stale for ten minutes after a deploy — half a page on the new engine, half on the old.
-     A string nothing cached, and the chunks the bundle imports carry a content hash of their
-     own. index.ts busts the worker's own entry the same way. -->
-<script type="module">import(`./dist/bundle/tierlist.js?v=${Date.now()}`);</script>
+<!-- Loaded under the build id (tools/stamp.mjs, run after every bundle) rather than a plain src: GitHub
+     Pages serves every file with max-age=600, and a bundle fetched under a name that never changes can be
+     handed back stale after a deploy — half a page on the new engine, half on the old. The chunks it
+     imports carry a content hash of their own, and pool.ts loads the worker's entry under the same id. -->
+<script type="module">import("./dist/bundle/tierlist.js?v=c12062b037");</script>
 </body>
 </html>

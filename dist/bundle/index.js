@@ -2,7 +2,7 @@ import {
   onRefresh,
   renderComparison,
   wireSourcePanels
-} from "./chunk-YN34QJTB.js";
+} from "./chunk-DXAHW7RQ.js";
 import {
   TEAMS,
   applyHash,
@@ -31,11 +31,11 @@ import {
   visibleRows,
   watchTeamLinks,
   workerPool
-} from "./chunk-BE4FDQXC.js";
+} from "./chunk-WTGONZQC.js";
 import {
   bestKey,
   runTeam
-} from "./chunk-XCSCO7JQ.js";
+} from "./chunk-WELTDLY4.js";
 
 // dist/src/page/index.js
 var app = document.getElementById("app");
@@ -136,7 +136,7 @@ async function boot() {
   if (leaveForTeam())
     return;
   addEventListener("hashchange", leaveForTeam);
-  onRefresh(refresh);
+  onRefresh(refresh, renderComparison);
   wireSourcePanels(app);
   watchTeamLinks();
   document.addEventListener("click", (e) => {

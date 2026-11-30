@@ -1,75 +1,11 @@
-/**
- * Jinhsi — a Spectro Broadblade main DPS whose whole loop is one burst window, and whose damage is
- * almost all Resonance Skill DMG: Incarnation - Basic Attack is "considered as Resonance Skill
- * DMG" by her own Forte Circuit text, so only the out-of-Incarnation chain below is really Basic.
- *
- * The state machine, named rather than tracked as live combo state (same treatment as Camellya's
- * Blossom Mode):
- *
- * - Intro Loong's Halo (or Basic Attack 4) opens a 5s window in which Resonance Skill becomes
- *   **Overflowing Radiance**, which is what sends her into **Incarnation** (10s).
- * - In Incarnation: Incarnation - Basic Attack 1-4, with Crescent Divinity as the Resonance Skill
- *   (10s cooldown, and it does not reset the basic cycle).
- * - Incarnation - Basic Attack 4 ends Incarnation and opens **Ordination Glow** (5s), in which the
- *   Resonance Skill is **Illuminous Epiphany**: Solar Flare's six taps, and Stella Glamor's
- *   detonation as its last hit, 128 frames into its animation.
- * - Casting Illuminous Epiphany grants **Unison**, once every 25s (resonators/unison.ts — swapping out
- *   spends it in place of the Concerto bar, handed back on the outro row itself).
- *
- * That free outro is why she visits the field **twice a loop**, written as an outro-form
- * DOUBLE_INTRO section (rotation.ts): the first visit ends on the Unison outro and hands the field
- * *backward*, the resonator behind her plays their own rotation, and their outro brings it round
- * again for her main Intro chain — which ends on a real outro off a genuinely full bar (~116). The
- * grant's 25s limit is what stops the second Illuminous Epiphany handing over a second free one:
- * her first Epiphany of a rotation grants, and JX_UNISON_SPENT below holds the rest off until her
- * Liberation — the once-a-rotation cast — comes round again.
- *
- * **Incandescence** is a 50-stack buff of her own (not a forte gauge), fed by Eras in Unity (see
- * ERAS_IN_UNITY below): +1 whenever anyone in the party inflicts Attribute DMG, +2 on a
- * Coordinated Attack, each rate-limited per attribute — once per 3s on the fight clock, once per
- * 1s while her Outro's Temporal Bender stands. The stacks pay out on Stella Glamor and are consumed
- * by it: +44.54% DMG
- * Multiplier apiece on its 347.92% base, more than doubling it off a decently fed bar.
- *
- * MVs and energy/concerto/off-tune off nanoka.cc (character 1304,
- * https://ww.nanoka.cc/character/1304), read the way CLAUDE.md describes. The second, larger row
- * on Purge of Light, Solar Flare and Stella Glamor is that same hit re-shown at its sequence tier,
- * and the nodes below reproduce each as a multiplier off the base row: 1666.03% x 2.2 = 3665.27%
- * is S5, 19.89% and 347.92% x 1.45 are S6. Loong's Halo's own second row is not a sequence: its
- * 238.58% is the base 159.05% with Converged Flash's +50% already folded in, which is why that
- * inherent contributes the multiplier below instead.
- */
-import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Sequence, Resonator, Loadout, EchoLoadout, matrix } from "../../engine/gear.js";
-import {
-  addStat,
-  applyCurrent,
-  applyTeam,
-  currentCast, currentHit,
-  onAction,
-  runningAction,
-  runningAnyOf,
-  runningBullet,
-  frozenStacks,
-  isHeld,
-  isType,
-  queue,
-  revokeCurrent,
-  revokeTeam,
-  currentTeam,
-  setStacksSelf,
-  stacksOf,
-  previousPress,
-  chainAs,
-  notAfter,
-  after,
-  midair,
-  holds,
-  lacks,
-  concerto,
-  grounded,
-} from "../../engine/context.js";
-import { ActionGroup, Action, Cooldown, Rotation, START_LAST, SWAPIN, SUCCESSFUL_DODGE, SWAP, JUMP, DASH } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { currentCast, currentHit, onAction, runningAction, runningAnyOf, runningBullet, isType, currentTeam, previousPress, chainAs, applyCurrent, applyTeam, isHeld, revokeCurrent, revokeTeam, setStacksSelf, stacksOf, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { SWAP, ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { START_LAST, SWAPIN } from "../../engine/def/markers.js";
 import { AGES_OF_HARVEST } from "../../weapons/broadblade.js";
 import { NEW_STD_BRAUDBLADE, LUSTROUS_RAZOR } from "../../weapons/standard.js";
 import { JUE_MAINSLOT, CELESTIAL_LIGHT_5PC, JUE } from "../../echoes/jinzhou.js";
@@ -93,14 +29,19 @@ const ORDINATION_GLOW = new Buff({ name: "Jinhsi: Ordination Glow", duration: 60
 
 // --- Slash of Breaking Dawn, the chain she plays only outside Incarnation. Her real loop enters
 //     Incarnation off the Intro, so none of these are placed below.
-const BA1 = jinhsiAction("Basic - Slash of Breaking Dawn 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: [ORDINATION_GLOW], animFrames: 28, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 17, mv: 6647, energy: 124, concerto: 248, offtune: 3960 }]});
-const BA2 = jinhsiAction("Basic - Slash of Breaking Dawn 2", { input: Input.Basic, inputPriority: 1, after: [BA1], castPosition: Position.Grounded, lacks: [ORDINATION_GLOW], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = jinhsiAction("Basic - Slash of Breaking Dawn 1", { input: Input.Basic, castPosition: Position.Grounded,
+  lacks: [ORDINATION_GLOW], animFrames: 28, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 17, mv: 6647, energy: 124, concerto: 248, offtune: 3960 }]});
+const BA2 = jinhsiAction("Basic - Slash of Breaking Dawn 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
+  castPosition: Position.Grounded, lacks: [ORDINATION_GLOW], animFrames: 45, castPriority: 2, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 3899, energy: 73, concerto: 146, offtune: 2324 },
     { hitFrame: 27, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
     { hitFrame: 34, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
     { hitFrame: 42, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
   ]});
-const BA3 = jinhsiAction("Basic - Slash of Breaking Dawn 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 47, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = jinhsiAction("Basic - Slash of Breaking Dawn 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
+  animFrames: 47, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
     { hitFrame: 18, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
     { hitFrame: 21, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
@@ -110,13 +51,15 @@ const BA3 = jinhsiAction("Basic - Slash of Breaking Dawn 3", { input: Input.Basi
     { hitFrame: 33, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
     { hitFrame: 39, mv: 3194, energy: 60, concerto: 119, offtune: 1904 },
   ]});
-const BA4 = jinhsiAction("Basic - Slash of Breaking Dawn 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 74, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA4 = jinhsiAction("Basic - Slash of Breaking Dawn 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
+  animFrames: 74, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 25, mv: 6309, energy: 118, concerto: 236, offtune: 3760 },
     { hitFrame: 33, mv: 9463, energy: 177, concerto: 353, offtune: 5640 },
   ],
   updateBuffs: () => applyCurrent(RADIANCE_WINDOW, 1),
 });
-const HA = jinhsiAction("Heavy - Slash of Breaking Dawn", { input: Input.BasicHold, animFrames: 106, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = jinhsiAction("Heavy - Slash of Breaking Dawn", { input: Input.BasicHold, animFrames: 106, castPriority: 2,
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
     { hitFrame: 22, commitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
     { hitFrame: 29, commitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
@@ -125,12 +68,15 @@ const HA = jinhsiAction("Heavy - Slash of Breaking Dawn", { input: Input.BasicHo
     { hitFrame: 75, mv: 3579, energy: 60, concerto: 120, offtune: 1920 },
     { hitFrame: 90, mv: 8351, energy: 140, concerto: 280, offtune: 4480 },
   ]});
-const MA = jinhsiAction("Mid-air - Slash of Breaking Dawn Plunge", { input: Input.Basic, castPosition: Position.Midair, lacks: [ORDINATION_GLOW], endPosition: Position.Grounded, animFrames: 95, animPriority: { 71: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = jinhsiAction("Mid-air - Slash of Breaking Dawn Plunge", { input: Input.Basic, castPosition: Position.Midair,
+  lacks: [ORDINATION_GLOW], endPosition: Position.Grounded, animFrames: 95, animPriority: { 71: 2 }, castPriority: 6,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 7, mv: 1233, energy: 6, concerto: 10, offtune: 496 },
     { hitFrame: 38, mv: 2466, energy: 11, concerto: 20, offtune: 992 },
     { hitFrame: 52, mv: 8629, energy: 37, concerto: 70, offtune: 3472 },
   ]});
-const DC = jinhsiAction("Dodge Counter - Slash of Breaking Dawn", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 48, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = jinhsiAction("Dodge Counter - Slash of Breaking Dawn", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  animFrames: 48, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
     { hitFrame: 18, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
     { hitFrame: 21, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
@@ -144,7 +90,9 @@ const DC = jinhsiAction("Dodge Counter - Slash of Breaking Dawn", { input: Input
 // --- Trailing Lights of Eons, and the alternative skill that opens Incarnation. Trailing Lights
 //     (3s) and Crescent Divinity (10s) share one cooldown, each setting it to its own length
 const SKILL_CD = new Cooldown({ frames: 60 * 3 });
-const Skill = jinhsiAction("Skill - Trailing Lights of Eons", { input: Input.Skill, animFrames: 64, animPriority: { 64: 2 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = jinhsiAction("Skill - Trailing Lights of Eons", { input: Input.Skill, animFrames: 64,
+  animPriority: { 64: 2 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  bullets: [
     { hitFrame: 11, mv: 1946, energy: 28, concerto: 55, offtune: 870 },
     { hitFrame: 16, mv: 1946, energy: 28, concerto: 55, offtune: 870 },
     { hitFrame: 21, mv: 1946, energy: 28, concerto: 55, offtune: 870 },
@@ -172,14 +120,18 @@ const Skill2 = jinhsiAction("Skill - Overflowing Radiance", {
 
 // --- Forte Circuit (Luminal Synthesis). The Incarnation basic chain is Resonance Skill DMG by its
 //     own text, so it is tagged Skill and cast Basic; the Heavy and the Dodge Counter are not.
-const IncBA1 = jinhsiAction("Basic - Incarnation 1", { input: Input.Basic, inputPriority: 2, holds: INCARNATION, lacks: ORDINATION_GLOW, animFrames: 26, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [{ hitFrame: 15, commitFrame: 12, mv: 8862, energy: 124, concerto: 124, offtune: 3960 }]});
-const IncBA2 = jinhsiAction("Basic - Incarnation 2", { input: Input.Basic, inputPriority: 3, after: [IncBA1], holds: INCARNATION, animFrames: 41, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [
+const IncBA1 = jinhsiAction("Basic - Incarnation 1", { input: Input.Basic, inputPriority: 2, holds: INCARNATION,
+  lacks: ORDINATION_GLOW, animFrames: 26, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Skill,
+  bullets: [{ hitFrame: 15, commitFrame: 12, mv: 8862, energy: 124, concerto: 124, offtune: 3960 }]});
+const IncBA2 = jinhsiAction("Basic - Incarnation 2", { input: Input.Basic, inputPriority: 3, after: [IncBA1],
+  holds: INCARNATION, animFrames: 41, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [
     { hitFrame: 16, commitFrame: 13, mv: 7797, energy: 109, concerto: 109, offtune: 3485 },
     { hitFrame: 25, commitFrame: 13, mv: 2599, energy: 37, concerto: 37, offtune: 1162 },
     { hitFrame: 29, commitFrame: 13, mv: 2599, energy: 37, concerto: 37, offtune: 1162 },
   ]});
   // theoretical commit from 18-24, but window is small
-const IncBA3 = jinhsiAction("Basic - Incarnation 3", { input: Input.Basic, inputPriority: 3, after: [IncBA2], holds: INCARNATION, animFrames: 54, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [
+const IncBA3 = jinhsiAction("Basic - Incarnation 3", { input: Input.Basic, inputPriority: 3, after: [IncBA2],
+  holds: INCARNATION, animFrames: 54, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [
     { hitFrame: 26, commitFrame: 18, mv: 9944, energy: 139, concerto: 139, offtune: 4445 },
     { hitFrame: 31, mv: 6630, energy: 93, concerto: 93, offtune: 2964 },
   ]});
@@ -200,17 +152,22 @@ const IncBA4 = jinhsiAction("Basic - Incarnation 4", {
     applyCurrent(ORDINATION_GLOW, 1);
   },
 });
-const IncHeavy = jinhsiAction("Heavy - Incarnation", { input: Input.Basic, holds: ORDINATION_GLOW, animFrames: 78, animPriority: { 0: 6, 67: 2 }, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const IncHeavy = jinhsiAction("Heavy - Incarnation", { input: Input.Basic, holds: ORDINATION_GLOW, animFrames: 78,
+  animPriority: { 0: 6, 67: 2 }, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 36, mv: 4772, energy: 60, concerto: 60, offtune: 1920 },
     { hitFrame: 48, mv: 11134, energy: 140, concerto: 140, offtune: 4480 },
   ]});
-const IncDodge = jinhsiAction("Dodge Counter - Incarnation", { input: Input.Basic, inputPriority: 1, after: [SUCCESSFUL_DODGE], holds: INCARNATION, animFrames: 87, castPriority: 2, node: Node.Forte, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const IncDodge = jinhsiAction("Dodge Counter - Incarnation", { input: Input.Basic, inputPriority: 1,
+  after: [SUCCESSFUL_DODGE], holds: INCARNATION, animFrames: 87, castPriority: 2, node: Node.Forte,
+  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 20, mv: 4389, concerto: 62, offtune: 1962 },
     { hitFrame: 48, mv: 3292, concerto: 46, offtune: 1472 },
     { hitFrame: 56, mv: 3292, concerto: 46, offtune: 1472 },
     { hitFrame: 71, mv: 10971, concerto: 154, offtune: 4904 },
   ], castConcerto: 1000});
-const Skill3 = jinhsiAction("Skill - Crescent Divinity", { input: Input.Skill, inputPriority: 1, holds: INCARNATION, animFrames: 87, castPriority: 4, cooldown: SKILL_CD, cooldownFrames: 60 * 10, node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill3 = jinhsiAction("Skill - Crescent Divinity", { input: Input.Skill, inputPriority: 1, holds: INCARNATION,
+  animFrames: 87, castPriority: 4, cooldown: SKILL_CD, cooldownFrames: 60 * 10, node: Node.Forte, cast: Cast.Skill,
+  type: Type.Skill, bullets: [
     { hitFrame: 20, commitFrame: 29, mv: 10076, energy: 64, offtune: 2028 },
     { hitFrame: 53, mv: 7557, energy: 48, offtune: 1521 },
     { hitFrame: 60, mv: 7557, energy: 48, offtune: 1521 },
@@ -220,7 +177,8 @@ const Skill3 = jinhsiAction("Skill - Crescent Divinity", { input: Input.Skill, i
 /** Illuminous Epiphany, the one press: Solar Flare's six taps, then Stella Glamor's detonation —
  *  the hit every Incandescence held pays out on (see INCANDESCENCE below). */
 const Skill4 = jinhsiAction("Forte Skill - Illuminous Epiphany", {
-  animFrames: 174, castPriority: 10, timestop: [0, 132], motionStop: [0, 174], input: Input.Skill, inputPriority: 1, holds: ORDINATION_GLOW,
+  animFrames: 174, castPriority: 10, timestop: [0, 132], motionStop: [0, 174], input: Input.Skill, inputPriority: 1,
+    holds: ORDINATION_GLOW,
   node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
     { hitFrame: 93, commitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
@@ -235,7 +193,8 @@ const Skill4 = jinhsiAction("Forte Skill - Illuminous Epiphany", {
 /** "After casting Illuminous Epiphany, Jinhsi gains Unison. This can be triggered once every 25s." */
 const UNISON_CD = new Cooldown({ frames: 60 * 25 });
 // the Unison form while its 25s is ready, the plain one only while it isn't
-const Skill4_Unison = Skill4.variant("Forte Skill - Illuminous Epiphany", { inputPriority: 2, cooldown: UNISON_CD, holds: ORDINATION_GLOW,
+const Skill4_Unison = Skill4.variant("Forte Skill - Illuminous Epiphany", { inputPriority: 2, cooldown: UNISON_CD,
+  holds: ORDINATION_GLOW,
   updateBuffs: () => {
     revokeCurrent(ORDINATION_GLOW);
     applyCurrent(UNISON, 1);
@@ -249,13 +208,18 @@ const EPIPHANY = new Set<Action>([Skill4, Skill4_Unison]);
 const stellaGlamor = (): boolean => runningBullet(Skill4, -1) || runningBullet(Skill4_Unison, -1);
 
 const Liberation = jinhsiAction("Liberation - Purge of Light", {
-  input: Input.Liberation, animFrames: 231, animPriority: { 203: 0 }, castPriority: 10, timestop: [0, 231], motionStop: [0, 231], cooldown: 60 * 24,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [{ hitFrame: 106, mv: 49981, offtune: 25200 }, { hitFrame: 114, mv: 116622, offtune: 58800 }], castConcerto: 2000, castEnergy: -15000,
+  input: Input.Liberation, animFrames: 231, animPriority: { 203: 0 }, castPriority: 10, timestop: [0, 231],
+    motionStop: [0, 231], cooldown: 60 * 24,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
+    bullets: [{ hitFrame: 106, mv: 49981, offtune: 25200 }, { hitFrame: 114, mv: 116622, offtune: 58800 }],
+    castConcerto: 2000, castEnergy: -15000,
 });
 
 const Intro = jinhsiAction("Intro - Loong's Halo", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 42, animFrames: 60, noSwapFrames: 78, animPriority: { 60: 1 }, castPriority: 11, motionStop: [4, 37],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 49, mv: 15905, energy: 1000, offtune: 8000 }], castConcerto: 1000,
+  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 42, animFrames: 60, noSwapFrames: 78,
+    animPriority: { 60: 1 }, castPriority: 11, motionStop: [4, 37],
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 49, mv: 15905, energy: 1000,
+    offtune: 8000 }], castConcerto: 1000,
   // "while not in Incarnation", it opens the Overflowing Radiance window
   updateBuffs: () => {
     if (!isHeld(INCARNATION)) applyCurrent(RADIANCE_WINDOW, 1);
@@ -277,6 +241,17 @@ const OutroUnison = unisonOutro(Outro);
 /* Unison itself is resonators/unison.ts's: whichever of her outros holds it is the free one, and the
  * other pays the real bar. */
 
+/** Temporal Bender's own 20s window, off either of her outros. Its only job is to speed Eras in
+ *  Unity's channels up, so it carries no stat of its own. */
+const TEMPORAL_BENDER = new Buff({ name: "Jinhsi: Temporal Bender", duration: 60 * 20 });
+
+/** The twelve channels, each held on her own slot as the fight frame it next opens at — read
+ *  against the frame being evaluated, so a hit landing at its own frame (a tick's) reads it true. */
+const ERAS_CHANNELS = new Map<Attribute, [Buff, Buff]>();
+for (const attribute of [Attribute.Aero, Attribute.Electro, Attribute.Fusion, Attribute.Glacio, Attribute.Spectro,
+    Attribute.Havoc]) {
+  ERAS_CHANNELS.set(attribute, [new Buff({ maxStacks: 1e9 }), new Buff({ maxStacks: 1e9 })]);
+}
 /**
  * Eras in Unity — the whole Incandescence economy, held on Jinhsi's own slot and watching every
  * hit from hitGlobal() (the Jingran shape: reacting to teammates' turns, paying onto her).
@@ -287,16 +262,6 @@ const OutroUnison = unisonOutro(Outro);
  * Bender stands (the kit's own 1s, which speeds both sides up). A DOT tick is ignored outright.
  * The 50 cap is INCANDESCENCE's own maxStacks.
  */
-/** Temporal Bender's own 20s window, off either of her outros. Its only job is to speed Eras in
- *  Unity's channels up, so it carries no stat of its own. */
-const TEMPORAL_BENDER = new Buff({ name: "Jinhsi: Temporal Bender", duration: 60 * 20 });
-
-/** The twelve channels, each held on her own slot as the fight frame it next opens at — read
- *  against the frame being evaluated, so a hit landing at its own frame (a tick's) reads it true. */
-const ERAS_CHANNELS = new Map<Attribute, [Buff, Buff]>();
-for (const attribute of [Attribute.Aero, Attribute.Electro, Attribute.Fusion, Attribute.Glacio, Attribute.Spectro, Attribute.Havoc]) {
-  ERAS_CHANNELS.set(attribute, [new Buff({ maxStacks: 1e9 }), new Buff({ maxStacks: 1e9 })]);
-}
 const ERAS_IN_UNITY = new Buff({
   name: "Jinhsi: Eras in Unity",
   hitGlobal: () => {
@@ -357,7 +322,8 @@ const HERALD_OF_REVIVAL = new Buff({
 const JX_S1 = new Sequence({
   name: "Jinhsi S1: Abyssal Ascension",
   updateBuffs: () => {
-    if (runningAction(IncBA1) || runningAction(IncBA2) || runningAction(IncBA3) || runningAction(IncBA4) || runningAction(Skill3)) {
+    if (runningAction(IncBA1) || runningAction(IncBA2) || runningAction(IncBA3) || runningAction(IncBA4) ||
+        runningAction(Skill3)) {
       applyCurrent(HERALD_OF_REVIVAL, 1);
     }
   },
@@ -430,7 +396,9 @@ export const JINHSI_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Broadblade,
   color: "#c2ecfb",
-  actions: [BA1, BA2, BA2.swapIn(), BA3, BA4, HA, MA, MA.swapIn(), DC, Skill, Skill2, IncBA1, IncBA1.swapIn(), IncBA2, IncBA3, IncBA4, IncHeavy, IncHeavy.swapIn(), IncDodge, Skill3, Skill4, Liberation, Intro, Outro, Skill4_Unison, OutroUnison],
+  actions: [BA1, BA2, BA2.swapIn(), BA3, BA4, HA, MA, MA.swapIn(), DC, Skill, Skill2, IncBA1, IncBA1.swapIn(), IncBA2,
+    IncBA3, IncBA4, IncHeavy, IncHeavy.swapIn(), IncDodge, Skill3, Skill4, Liberation, Intro, Outro, Skill4_Unison,
+    OutroUnison],
   maxEnergy: 15000,
 
   // "The basic attack cycle of this will not be reset": a press between Incarnation stages keeps
@@ -529,8 +497,10 @@ export const JINHSI = new Loadout({
   echoes: new Echoes({
     sets: JX_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),
-    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation, Substat.Basic),
+    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Liberation, Substat.Basic),
   }),
   sequences: [JX_S1, JX_S2, JX_S3, JX_S4, JX_S5, JX_S6],
   rotation: JX_ROTATION_EVERY_OTHER,
@@ -542,8 +512,10 @@ export const JINHSI_FULL = new Loadout({
   echoes: new Echoes({
     sets: JX_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),
-    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation, Substat.Basic),
+    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Liberation, Substat.Basic),
   }),
   sequences: [JX_S1, JX_S2, JX_S3, JX_S4, JX_S5, JX_S6],
   rotation: JX_ROTATION_FULL,
@@ -555,8 +527,10 @@ export const JINHSI_SUPPORT = new Loadout({
   echoes: new Echoes({
     sets: JX_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),
-    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation, Substat.Basic),
+    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Liberation, Substat.Basic),
   }),
   sequences: [JX_S1, JX_S2, JX_S3, JX_S4, JX_S5, JX_S6],
   rotation: JX_ROTATION_SUPPORT,

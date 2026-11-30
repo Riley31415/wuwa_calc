@@ -1,4 +1,5 @@
-
+#
+phrololab rebranding
 
 #
 create a "team building" filter system
@@ -20,22 +21,6 @@ add best sequences as a list
 tb preference as a timing cancel marker
 team level and section level
 find tb timeout frames (cant tb after lib/intro etc)
-
-# cleaning
-do a large scale cleanup of helper methods and things in the engine
-reorganize the file structure to reduce the number of circular import workarounds
-move helpers to be in seperate files from the actual engine
-move src/tuning and explorer to a tools/ in the main project directory
-set a maximum line length of 120 characters for code files (.ts)
-max file length: 1000 lines
-remove all of the huge comments at the top of resonator files. only add the explanatory comments above the relevant buffs or actions
-try to clean up extraneous or oneoff/workaround fields added to various classes/interfaces
-make sure all team results are identical after cleaning
-
-after cleaning, work on optimization of the engine, especially all of the new transition and input system and auto cancel system.
-lets also try to optimize the precompute proccess, serving, and size of data.
-keep investigating optimizations in different parts of the website and engine. do not ask questions as the user is not present,
-just keep working and report possibilites you are unsure about at the end.
 
 # to get from wuwalab
 all swap ins

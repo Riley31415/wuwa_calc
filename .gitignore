@@ -6,11 +6,13 @@ __pycache__/
 # GitHub Pages can serve the site straight off the branch with no CI step (see README).
 dist/*
 !dist/bundle/
+# ...but not its source maps: for the dev server's devtools only
+dist/bundle/*.map
 # the precomputed solve cache the published table opens on (src/precompute.ts), committed for
 # the same reason
 !dist/solves/
 
-src/tuning/out/
+tools/tuning/out/
 # the explorer's patched copy of dist/ and its results
-src/explorer/build/
-src/explorer/out/
+tools/explorer/build/
+tools/explorer/out/

@@ -1,12 +1,10 @@
 /** Mainslot echoes and sonatas from Mengzhou (versions 3.5-3.8). */
-import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/stats.js";
-import { Buff, Sonata, Sonata2pc, Mainslot, handoff } from "../engine/gear.js";
-import {
-  cancelHits,
-  addStat, frozenStacks, queue, queueOutro, applied, onApplied, onInflict, onCast, either,
-  grounded, wears,
-} from "../engine/context.js";
-import { Action } from "../engine/rotation.js";
+import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
+import { Mainslot } from "../engine/def/resonator.js";
+import { handoff } from "../engine/hooks/buffs.js";
+import { applied, onApplied, onInflict, onCast, either, cancelHits, queue, queueOutro, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { Action } from "../engine/def/action.js";
 import { SHIELD, HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, HEALS } from "../resonators/status.js";
 import { gainedUnison, unisonResponse } from "../resonators/unison.js";
 import { TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
@@ -26,7 +24,8 @@ export const MYRIAD_SNARE = new SummonEcho("Echo - Myriad Snare", {
   mainslot: MYRIAD_SNARE_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Hp, type: Type.Echo,
   // the impact, then wuwalab's five crushes (the text's "up to 19")
-  bullets: [{ hitFrame: 24, commitFrame: 0, mv: 1020, energy: 380 }, ...[24, 30, 36, 65, 67].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 37 }))],
+  bullets: [{ hitFrame: 24, commitFrame: 0, mv: 1020, energy: 380 },
+    ...[24, 30, 36, 65, 67].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 37 }))],
 });
 
 /** Lamp of Nether Road, Jingran's own sonata (paired directly with Myriad Snare above). 5pc: a
@@ -39,7 +38,8 @@ export const LAMP_STACKS = new Buff({
   stats: [[Stat.CritRate, 5]], perStack: true,
   applyStats: () => { if (frozenStacks() >= 4) addStat(Stat.DmgBonus, 15, Attribute.Fusion); },
 });
-export const LAMP_2PC = new Sonata2pc({ id: 35, name: "Lamp of Nether Road 2pc", echoes: () => [MYRIAD_SNARE_MAINSLOT, CALAMITY_EFFIGY_MAINSLOT, FORBIDDEN_BASTION_MAINSLOT], stats: [[Stat.BonusHp, 10]] });
+export const LAMP_2PC = new Sonata2pc({ id: 35, name: "Lamp of Nether Road 2pc", echoes: () => [MYRIAD_SNARE_MAINSLOT,
+  CALAMITY_EFFIGY_MAINSLOT, FORBIDDEN_BASTION_MAINSLOT], stats: [[Stat.BonusHp, 10]] });
 export const LAMP_5PC = new Sonata({
   id: 35,
   name: "Lamp of Nether Road 5pc",
@@ -74,7 +74,9 @@ export const CALAMITY_EFFIGY = new TransformEcho("Echo - Calamity Effigy", {
 /** Heart of Evil's Purge, Calamity Effigy's own sonata. 2pc: +10% Aero DMG Bonus flat. 5pc:
  *  inflicting Tune Strain - Shifting grants +20% Crit. DMG and +30% Aero DMG Bonus for 15s — the
  *  wearer's own short window. */
-export const HEART_OF_EVILS_PURGE_2PC = new Sonata2pc({ id: 34, name: "Heart of Evil's Purge 2pc", echoes: () => [MYRIAD_SNARE_MAINSLOT, CALAMITY_EFFIGY_MAINSLOT, FORBIDDEN_BASTION_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Aero]] });
+export const HEART_OF_EVILS_PURGE_2PC = new Sonata2pc({ id: 34, name: "Heart of Evil's Purge 2pc",
+  echoes: () => [MYRIAD_SNARE_MAINSLOT, CALAMITY_EFFIGY_MAINSLOT, FORBIDDEN_BASTION_MAINSLOT],
+  stats: [[Stat.DmgBonus, 10, Attribute.Aero]] });
 export const HEART_OF_EVILS_PURGE_5PC = new Sonata({
   id: 34,
   name: "Heart of Evil's Purge 5pc",
@@ -104,7 +106,8 @@ export const THOUSAND_PUPPET_PAVILION_MAINSLOT = new Mainslot({
 export const THOUSAND_PUPPET_PAVILION = new PseudoTransformEcho("Echo - Thousand-Puppet Pavilion", {
   mainslot: THOUSAND_PUPPET_PAVILION_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 4,
   // its own hit; the blades' 41.04% ticks are BLADE_OF_THOUSAND_MEMORIES below
-  element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 47, commitFrame: 0, mv: 10944, energy: 152 }],
+  element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 47, commitFrame: 0, mv: 10944,
+    energy: 152 }],
   // one set of blades at a time: a fresh summon cuts off whatever the last had left
   updateBuffs: () => {
     cancelHits(BLADES_OF_THOUSAND_MEMORIES);
@@ -127,7 +130,8 @@ const BLADES_OF_THOUSAND_MEMORIES = new Set<Action>([BLADE_OF_THOUSAND_MEMORIES]
  *  Starry Radiance takes its. Both branches are "when *you* inflict" payouts (`onInflict`), so a
  *  stack one of the markers that inflict off somebody else's cast adds (Chisa's Thread of Bane,
  *  Lucilla's Film Roll) belongs to that marker's owner, not to the wearer. */
-export const FEATHERED_TRACE_2PC = new Sonata2pc({ id: 33, name: "Song of Feathered Trace 2pc", echoes: () => [THOUSAND_PUPPET_PAVILION_MAINSLOT, FORBIDDEN_BASTION_MAINSLOT], stats: [[Stat.ER, 10]] });
+export const FEATHERED_TRACE_2PC = new Sonata2pc({ id: 33, name: "Song of Feathered Trace 2pc",
+  echoes: () => [THOUSAND_PUPPET_PAVILION_MAINSLOT, FORBIDDEN_BASTION_MAINSLOT], stats: [[Stat.ER, 10]] });
 export const FEATHERED_TRACE_5PC = new Sonata({
   id: 33,
   name: "Song of Feathered Trace 5pc",
@@ -152,7 +156,7 @@ export const CHONGMINGS_FEATHER = new Buff({
 
 /** Forbidden Bastion, Suisui's own mainslot echo: one 237.60% Glacio bash, and +10% Healing Bonus
  *  for whoever wears it — a healer's echo, so the flat half is a stat this calculator never reads
- *  (statuses.ts's own note on Healing Bonus). It carries no sonata of its own; Suisui pairs it
+ *  (status.ts's own note on Healing Bonus). It carries no sonata of its own; Suisui pairs it
  *  with Song of Feathered Trace above, whose Chongming's Feather branch is written for exactly her
  *  — Glacio Chafe into an Energy-Regen-scaled team ATK buff. */
 export const FORBIDDEN_BASTION_MAINSLOT = new Mainslot({
@@ -163,17 +167,12 @@ export const FORBIDDEN_BASTION_MAINSLOT = new Mainslot({
 });
 export const FORBIDDEN_BASTION = new SummonEcho("Echo - Forbidden Bastion", {
   mainslot: FORBIDDEN_BASTION_MAINSLOT, cooldown: 60 * 20,
-  element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 34, commitFrame: 0, mv: 23760, energy: 330 }],
+  element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 34, commitFrame: 0, mv: 23760,
+    energy: 330 }],
 });
 
 /* ------------------------------------------------------------------------ Suoming and Hsin, 3.7 */
 
-/** Reminiscence: Suhsin (encore's "Stay tuned" placeholder), the 3.7 Electro mainslot:
- *  4 x 27.36% + 164.16% Electro for anybody, and 5 x 8.20% + 232.56% "when equipped by Hsin" —
- *  a whole second cast rather than a bonus on the first, which Hsin's rotation names. Both carry +10% Electro
- *  DMG Bonus flat, and inflicting Electro Flare, obtaining Unison or triggering Unison Response
- *  adds another +10% for 30s, so permanent once granted. Summon/transform is unconfirmed — the
- *  text says only "Cast Echo Skill to deal", the same wording as Nameless Explorer. */
 /** Named apart from the echo it sits on: the mainslot's own +10% is flat and this one is earned,
  *  and two lines with the echo's own name said nothing about which was which. */
 export const SUHSIN_BUFF = new Buff({
@@ -182,6 +181,12 @@ export const SUHSIN_BUFF = new Buff({
   stats: [[Stat.DmgBonus, 10, Attribute.Electro]],
 });
 const SUHSIN_BUFF_GRANTS = [{ on: either(onInflict(ELECTRO_FLARE), gainedUnison, unisonResponse), buff: SUHSIN_BUFF }];
+/** Reminiscence: Suhsin (encore's "Stay tuned" placeholder), the 3.7 Electro mainslot:
+ *  4 x 27.36% + 164.16% Electro for anybody, and 5 x 8.20% + 232.56% "when equipped by Hsin" —
+ *  a whole second cast rather than a bonus on the first, which Hsin's rotation names. Both carry +10% Electro
+ *  DMG Bonus flat, and inflicting Electro Flare, obtaining Unison or triggering Unison Response
+ *  adds another +10% for 30s, so permanent once granted. Summon/transform is unconfirmed — the
+ *  text says only "Cast Echo Skill to deal", the same wording as Nameless Explorer. */
 export const SUHSIN_MAINSLOT = new Mainslot({
   id: 6000225,
   name: "Reminiscence: Suhsin",
@@ -192,14 +197,15 @@ export const SUHSIN_MAINSLOT = new Mainslot({
 export const SUHSIN = new SummonEcho("Echo - Reminiscence: Suhsin", {
   mainslot: SUHSIN_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
-  bullets: [...[14, 19, 23, 29].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736, energy: 38 })), { hitFrame: 48, commitFrame: 0, mv: 16416, energy: 228 }],
+  bullets: [...[14, 19, 23, 29].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736, energy: 38 })),
+    { hitFrame: 48, commitFrame: 0, mv: 16416, energy: 228 }],
 });
 // Hsin's own form lives in her kit (`holds` her Resonator, one inputPriority above this)
 
 /** Soulfrayer (6000224, the 3-cost "Stay tuned"), Electro Rover's own mainslot: three
  *  91.18% Electro hits, and the Impermanence Heron shape — its cast primes an Outro handoff, the
  *  incoming resonator's +12% Electro DMG Bonus for 15s, long enough to outlast their own visit
- *  (gear.ts's `handoff`). encore lists the hit once; wuwalab has all three, and a summon. Its
+ *  (buffs.ts's `handoff`). encore lists the hit once; wuwalab has all three, and a summon. Its
  *  frames and cooldown are blank there, so the 8f summon cast and 20s stay. */
 export const SOULFRAYER_MAINSLOT = new Mainslot({
   id: 6000224,
@@ -208,7 +214,8 @@ export const SOULFRAYER_MAINSLOT = new Mainslot({
 });
 export const SOULFRAYER = new SummonEcho("Echo - Soulfrayer", {
   mainslot: SOULFRAYER_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
-  element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo, bullets: [0, 1, 2].map(() => ({ hitFrame: 0, mv: 9118, energy: 126 })),
+  element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
+    bullets: [0, 1, 2].map(() => ({ hitFrame: 0, mv: 9118, energy: 126 })),
   updateBuffs: () => queueOutro(SOULFRAYER_OUTRO),
 });
 export const SOULFRAYER_OUTRO = handoff("Soulfrayer: Outro", () => addStat(Stat.DmgBonus, 12, Attribute.Electro));
@@ -217,7 +224,8 @@ export const SOULFRAYER_OUTRO = handoff("Soulfrayer: Outro", () => addStat(Stat.
  *  obtaining Unison or triggering Unison Response grants +15% Crit. Rate and +22.5% Electro DMG
  *  Bonus for 30s — permanent once granted. `onInflict`: a "when *you* inflict" payout, so a
  *  stack one of the markers adds off the wearer's swing pays nothing here. */
-export const SWORN_VIGIL_2PC = new Sonata2pc({ id: 36, name: "Heart of Sworn Vigil 2pc", echoes: () => [SUHSIN_MAINSLOT, FORMRENDER_MAINSLOT, SOULFRAYER_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Electro]] });
+export const SWORN_VIGIL_2PC = new Sonata2pc({ id: 36, name: "Heart of Sworn Vigil 2pc", echoes: () => [SUHSIN_MAINSLOT,
+  FORMRENDER_MAINSLOT, SOULFRAYER_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Electro]] });
 export const SWORN_VIGIL_5PC = new Sonata({
   id: 36,
   name: "Heart of Sworn Vigil 5pc",
@@ -234,7 +242,8 @@ export const SWORN_VIGIL_BUFF = new Buff({
  *  grants +10% Electro DMG Bonus for 15s — and an
  *  Outro cast while it stands hands the incoming resonator +25% Electro DMG Bonus for 15s, the
  *  Impermanence Heron-style handoff that outlasts their own visit. */
-export const ELECTRIC_REFLECTION_2PC = new Sonata2pc({ id: 37, name: "Flash of Electric Reflection 2pc", echoes: [SUHSIN_MAINSLOT, SOULFRAYER_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Electro]] });
+export const ELECTRIC_REFLECTION_2PC = new Sonata2pc({ id: 37, name: "Flash of Electric Reflection 2pc",
+  echoes: [SUHSIN_MAINSLOT, SOULFRAYER_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Electro]] });
 export const ELECTRIC_REFLECTION_5PC = new Sonata({
   id: 37,
   name: "Flash of Electric Reflection 5pc",
@@ -247,7 +256,8 @@ export const ELECTRIC_REFLECTION_BUFF = new Buff({
   stats: [[Stat.DmgBonus, 10, Attribute.Electro]],
   grants: [{ on: onCast(Cast.Outro), buff: () => ELECTRIC_REFLECTION_HANDOFF, to: BuffTarget.Next }],
 });
-export const ELECTRIC_REFLECTION_HANDOFF = handoff("Flash of Electric Reflection 5pc (outro)", () => addStat(Stat.DmgBonus, 25, Attribute.Electro));
+export const ELECTRIC_REFLECTION_HANDOFF = handoff("Flash of Electric Reflection 5pc (outro)",
+  () => addStat(Stat.DmgBonus, 25, Attribute.Electro));
 
 /** Formrender (6000223 — "Formless Demon" / "Sound Remains" in the CN text), the 3.7 healing
  *  mainslot: one 273.60% Fusion hit ("Molten" DMG in the CN translation — unconfirmed against EN
@@ -261,7 +271,8 @@ export const FORMRENDER_MAINSLOT = new Mainslot({
 });
 export const FORMRENDER = new SummonEcho("Echo - Formrender", {
   mainslot: FORMRENDER_MAINSLOT, cooldown: 60 * 20,
-  element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 39, commitFrame: 0, mv: 27360, energy: 380 }],
+  element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 39, commitFrame: 0, mv: 27360,
+    energy: 380 }],
 });
 
 /** Flower of Tinged Yearning. 2pc: +10% Healing Bonus flat. 5pc: healing a teammate grants the
@@ -270,7 +281,8 @@ export const FORMRENDER = new SummonEcho("Echo - Formrender", {
  *  Response gains a further +15% ATK of their own — watched from the team buff itself, so it
  *  lands on whoever is acting, not on the wearer; no duration of its own is stated, so it is
  *  taken as the team effect's — permanent once granted. */
-export const TINGED_YEARNING_2PC = new Sonata2pc({ id: 38, name: "Flower of Tinged Yearning 2pc", echoes: [THOUSAND_PUPPET_PAVILION_MAINSLOT, FORMRENDER_MAINSLOT], stats: [[Stat.HealingBonus, 10]] });
+export const TINGED_YEARNING_2PC = new Sonata2pc({ id: 38, name: "Flower of Tinged Yearning 2pc",
+  echoes: [THOUSAND_PUPPET_PAVILION_MAINSLOT, FORMRENDER_MAINSLOT], stats: [[Stat.HealingBonus, 10]] });
 export const TINGED_YEARNING_5PC = new Sonata({
   id: 38,
   name: "Flower of Tinged Yearning 5pc",

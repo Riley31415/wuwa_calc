@@ -1,47 +1,15 @@
-/**
- * Shorekeeper, ported to the new engine. Her damage barely matters; the Stellarealm is what she's
- * for, giving the team crit rate then crit damage scaled off her own energy regen.
- *
- * The realm's life: End Loop *generates* the Outer Stellarealm — a new one replaces whatever is
- * standing rather than evolving it — every Intro anyone casts inside it steps it a stage (modelled
- * on the outro that hands the field over), and Discernment, her replacement Intro at Supernal,
- * ends it — or, with S1, leaves it standing for her own next End Loop to replace.
- *
- * Numbers from nanoka.cc (character 1505); Base DEF (1100) confirmed there directly, since the
- * migrated sheet this was ported from didn't carry it. Her resonance chain is below the buffs.
- */
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Sequence, Resonator, Loadout, EchoLoadout } from "../../engine/gear.js";
-import {
-  applyTeam,
-  applyCurrent,
-  addBuff,
-  revokeBuff,
-  stacksOfTeam,
-  runningAction,
-  currentTeam,
-  isHeld,
-  revokeTeam,
-  addStat, addGain as addResource,
-  casting,
-  queue,
-  revokeCurrent,
-  handoffPending,
-  applyOn,
-  notAfter,
-  after,
-  midair,
-  forte1,
-  holds,
-  concerto,
-  grounded,
-} from "../../engine/context.js";
-import { ActionGroup, Action, Rotation, START_LAST, SWAPIN, SWAPIN_OPENER, SUCCESSFUL_DODGE, JUMP } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { runningAction, currentTeam, casting, queue, applyOn, applyTeam, applyCurrent, addBuff, revokeBuff, stacksOfTeam, isHeld, revokeTeam, revokeCurrent, addGain as addResource, addStat } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { SWAPIN_OPENER, SWAPIN } from "../../engine/def/markers.js";
 import { HEALS, heal } from "../status.js";
 import { STELLAR_SYMPHONY } from "../../weapons/rectifier.js";
 import { VARIATION } from "../../weapons/standard.js";
-import { REJUV_5PC, FALLACY } from "../../echoes/jinzhou.js";
-import { FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
+import { REJUV_5PC, FALLACY, FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
 import { mainstats, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
@@ -115,7 +83,8 @@ const CORES: Buff[] = [1, 2, 3, 4, 5].map((n) => {
 });
 
 // Illation/Transmutation turn every core at once, the k-th riding wuwalab's k-th butterfly frame
-const CONSUMED_STARS = [42, 45, 48, 53, 56].map((hitFrame, k) => skAction(`Forte - Flare Star Butterfly ${k + 1}`, { node: Node.Forte, type: Type.Basic, bullets: [
+const CONSUMED_STARS = [42, 45, 48, 53, 56].map((hitFrame, k) => skAction(`Forte - Flare Star Butterfly ${k + 1}`,
+  { node: Node.Forte, type: Type.Basic, bullets: [
     { hitFrame, commitFrame: 0, mv: 3729, energy: 59, concerto: 100 },
   ]}));
 
@@ -136,23 +105,29 @@ const collapseCore = (): void => {
 };
 
 // Empirical Data (forte1): 1 a stage (2 on Stage 3), capped at 5; Illation/Transmutation spend it whole.
-const BA1 = skAction("Basic - Origin Calculus 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 23, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = skAction("Basic - Origin Calculus 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 23,
+  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: collapseCore }, // its core, on the cast
     { hitFrame: 15, mv: 3178, energy: 50, concerto: 160, offtune: 2664, forte1: 1 },
   ]});
 
-const DC = skAction("Dodge Counter - Origin Calculus", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 33, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = skAction("Dodge Counter - Origin Calculus", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 33,
+  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 8748, energy: 138, concerto: 440, offtune: 4400, forte1: 1, updateDebuffs: collapseCore },
     { hitFrame: 20, mv: 8748, energy: 138, concerto: 440, offtune: 4400, updateDebuffs: collapseCore },
   ], castConcerto: 1000});
 
 // at 5 Empirical Data the Mid-air Attack comes out as Transmutation instead
-const MA = skAction("Mid-air - Origin Calculus Plunge", { input: Input.Basic, castPosition: Position.Midair, maxForte1: 4, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = skAction("Mid-air - Origin Calculus Plunge", { input: Input.Basic, castPosition: Position.Midair,
+  maxForte1: 4, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 46, mv: 7396, energy: 155, concerto: 500, offtune: 4960, forte1: 1, updateDebuffs: collapseCore },
   ]});
 
-const Skill = skAction("Skill - Chaos Theory", { input: Input.Skill, animFrames: 39, animPriority: { 0: 4, 39: 2 }, castPriority: 5, cooldown: 60 * 16, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
-    { hitFrame: 16, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) }, // its heal, ahead of the hits
+const Skill = skAction("Skill - Chaos Theory", { input: Input.Skill, animFrames: 39, animPriority: { 0: 4, 39: 2 },
+  castPriority: 5, cooldown: 60 * 16, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+    // its heal, ahead of the hits
+    { hitFrame: 16, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 55, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
     { hitFrame: 57, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
     { hitFrame: 60, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
@@ -161,7 +136,8 @@ const Skill = skAction("Skill - Chaos Theory", { input: Input.Skill, animFrames:
   ], castConcerto: 2000});
 
 // both spend all 5 Empirical Data and turn every core into a butterfly (CONSUMED_STARS)
-const Illation = skAction("Forte Heavy - Illation", { input: Input.BasicHold, minForte1: 5, animFrames: 48, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const Illation = skAction("Forte Heavy - Illation", { input: Input.BasicHold, minForte1: 5, animFrames: 48,
+  animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 22, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
     { hitFrame: 34, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
     { hitFrame: 46, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
@@ -169,20 +145,26 @@ const Illation = skAction("Forte Heavy - Illation", { input: Input.BasicHold, mi
     { hitFrame: 64, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
   ], castConcerto: 600, castForte1: -5, updateBuffs: turnCores});
 
-const Transmutation = skAction("Forte Mid-air - Transmutation", { input: Input.Basic, castPosition: Position.Midair, minForte1: 5, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const Transmutation = skAction("Forte Mid-air - Transmutation", { input: Input.Basic, castPosition: Position.Midair,
+  minForte1: 5, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6,
+  node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 46, mv: 7396, energy: 155, concerto: 500, offtune: 4960 },
   ], castConcerto: 600, castForte1: -5, updateBuffs: turnCores});
 // after the Plunging Attack, Transmutation or Chaos Theory, Basic Attack starts at Stage 2
-const BA2 = skAction("Basic - Origin Calculus 2", { input: Input.Basic, inputPriority: 1, after: [BA1, MA, Transmutation, Skill], castPosition: Position.Grounded, animFrames: 33, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA2 = skAction("Basic - Origin Calculus 2", { input: Input.Basic, inputPriority: 1,
+  after: [BA1, MA, Transmutation, Skill], castPosition: Position.Grounded, animFrames: 33, animPriority: { 0: 2 },
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 2386, energy: 38, concerto: 120, offtune: 2000, forte1: 1, updateDebuffs: collapseCore },
     { hitFrame: 20, mv: 2386, energy: 38, concerto: 120, offtune: 2000, updateDebuffs: collapseCore },
   ]});
-const BA3 = skAction("Basic - Origin Calculus 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 47, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = skAction("Basic - Origin Calculus 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 47,
+  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, updateDebuffs: collapseCore },
     { hitFrame: 29, commitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, forte1: 1 },
     { hitFrame: 38, commitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, forte1: 1 },
   ]});
-const BA4 = skAction("Basic - Origin Calculus 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 51, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA4 = skAction("Basic - Origin Calculus 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 51,
+  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 25, mv: 7272, energy: 115, concerto: 366, offtune: 6096, forte1: 1, updateDebuffs: collapseCore },
   ]});
 
@@ -191,7 +173,8 @@ const FHA = new ActionGroup("Forte Heavy - Illation", [Illation]);
 const FMA = new ActionGroup("Forte Mid-air - Transmutation", [Transmutation]);
 
 const Liberation = skAction("Liberation - End Loop", {
-  input: Input.Liberation, animFrames: 207, castPriority: 10, timestop: [0, 207], motionStop: [0, 207], cooldown: 60 * 25,
+  input: Input.Liberation, animFrames: 207, castPriority: 10, timestop: [0, 207], motionStop: [0, 207],
+    cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, castConcerto: 2000, castEnergy: -17500,
   // "Generate the Outer Stellarealm": a cast puts up a *new* realm rather than stepping the one
   // already standing, so whatever stage is up is replaced by Outer — which is what puts the realm
@@ -205,8 +188,11 @@ const Liberation = skAction("Liberation - End Loop", {
   },
 });
 
-const Intro = skAction("Intro - Enlightenment", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 40, animFrames: 85, noSwapFrames: 65, animPriority: { 85: 2 }, castPriority: 10, motionStop: [6, 34], node: Node.Intro, cast: Cast.Intro, type: Type.Skill, bullets: [
-    { hitFrame: 38, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) }, // its heal, ahead of the hits
+const Intro = skAction("Intro - Enlightenment", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 40,
+  animFrames: 85, noSwapFrames: 65, animPriority: { 85: 2 }, castPriority: 10, motionStop: [6, 34], node: Node.Intro,
+  cast: Cast.Intro, type: Type.Skill, bullets: [
+    // its heal, ahead of the hits
+    { hitFrame: 38, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 83, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
     { hitFrame: 85, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
     { hitFrame: 87, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
@@ -219,10 +205,12 @@ const Intro = skAction("Intro - Enlightenment", { input: Input.Intro, endPositio
 // (Inner standing, its Outro still to lift it): every run reads Supernal already held there.
 const EIntro = skAction("Intro - Discernment", { endPosition: Position.Grounded, qteFrames: 142,
   // "When a Supernal Stellarealm is generated, Shorekeeper's first Intro Skill ... is replaced"
-  input: Input.Intro, inputPriority: 1, holds: SUPERNAL_REALM, animFrames: 215, castPriority: 10, timestop: [6, 140], motionStop: [6, 140],
+  input: Input.Intro, inputPriority: 1, holds: SUPERNAL_REALM, animFrames: 215, castPriority: 10, timestop: [6, 140],
+    motionStop: [6, 140],
   node: Node.Intro, cast: Cast.Intro, type: Type.Liberation, scaling: Scaling.Hp, bullets: [
     { hitFrame: 143, mv: 1964, energy: 334, offtune: 24414 },
-    { hitFrame: 144, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) }, // its heal, a frame behind
+    // its heal, a frame behind
+    { hitFrame: 144, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 155, commitFrame: 143, mv: 1964, energy: 334, offtune: 24414 },
     { hitFrame: 167, commitFrame: 143, mv: 1964, energy: 334, offtune: 24414 },
   ], castConcerto: 2000,
@@ -250,7 +238,6 @@ const Outro = skAction("Outro - Binary Butterfly", {
 });
 
 /* ------------------------------------------------------------------------------------ buffs */
-
 
 /** Team-wide amplification her outro puts up — permanent uptime once granted, not a handoff. */
 const SK_OUTRO = new Buff({
@@ -349,7 +336,8 @@ const SHOREKEEPER_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Rectifier,
   color: "#728cf3",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, DC, MA, MA.swapIn(), Skill, Illation, Transmutation, Liberation, Intro, EIntro, Outro],
+  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, DC, MA, MA.swapIn(), Skill, Illation, Transmutation, Liberation, Intro,
+    EIntro, Outro],
   maxEnergy: 17500,
   maxForte1: 5,
   // reads the realm as it stands, already stepped by the preceding outro
@@ -371,11 +359,12 @@ const BA123 = new ActionGroup("Basic - Origin Calculus 123", [BA1, BA2, BA3]);
 const BA23 = new ActionGroup("Basic - Origin Calculus 23", [BA2, BA3]);
 const BA12 = new ActionGroup("Basic - Origin Calculus 12", [BA1, BA2]);
 
-/* How both rotations are optimized (src/explorer/sksearch.ts, `npx tsc && node dist/src/explorer/sksearch.js`):
+/* How both rotations are optimized (tools/explorer/sksearch.ts, `npx tsc && node dist/tools/explorer/sksearch.js`):
  * - every string is played through the engine at the default delays in a duo, Lily standing in for the team
  * - an opener starts on Basic 1, a loop on her Intro; the Liberation goes in once, the echoes right before it
  *   or as the swap, and the string runs to an Outro, which needs her 100 Concerto
- * - cuts (no mash cancels): into Illation a hold, or a cancel or insta cut no earlier than the hold would let go; into the
+ * - cuts (no mash cancels): into Illation a hold, or a cancel or insta cut no earlier than the hold would let go; into
+ * the
  *   Skill or the Liberation a cancel; Illation's own an insta cut (an insta jump into a plunge); a jump into
  *   a plunge or Transmutation; Basic 1 played out or dodged into; the Liberation played out
  * - a string is dropped where a press is cast outside its condition (forte read off her bar, not counted)
@@ -394,7 +383,8 @@ const SK_LOOP = new Rotation([
   BA123, Liberation, BA123, FHA, Skill.dash(), BA123, FHA,
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
 
-  // swapped in mid-fight (no Outro handed her the field): the fastest opener leaving 1 forte with no Liberation deadline
+  // swapped in mid-fight (no Outro handed her the field): the fastest opener leaving 1 forte with no Liberation
+  // deadline
   SWAPIN,
   BA123, Skill, BA23, FHA.dash(), BA123, FHA,
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, Outro,
@@ -427,17 +417,20 @@ export const SHOREKEEPER = new Loadout({
     new EchoLoadout(FALLACY_MAINSLOT, REJUV_5PC),
     // worn for Spacetrek's shield, which Jingran's Trace the Vestige feeds on; Tinged Yearning for a Unison
     new EchoLoadout(SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC).requires(JINGRAN_RESONATOR),
-    new EchoLoadout(FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC).requires(JINHSI_RESONATOR, SUOMING_RESONATOR, HSIN_RESONATOR),
+    new EchoLoadout(FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC).requires(JINHSI_RESONATOR, SUOMING_RESONATOR,
+      HSIN_RESONATOR),
     //new EchoLoadout(BELL_BORNE_GEOCHELONE_MAINSLOT, MOONLIT_CLOUDS_5PC),
     //new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
   ],
     mainstats: [mainstats(Mainstat.HP4, Mainstat.ER3, Mainstat.ER3, Mainstat.HP1, Mainstat.HP1)],
     substats: substats(Substat.Er, Substat.CritDmg, Substat.CritRate, Substat.Liberation, Substat.HpPct, Substat.Heavy),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Liberation, Substat.HpPct, Substat.Heavy, Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Liberation, Substat.HpPct,
+      Substat.Heavy, Substat.Basic),
   }),
   sequences: [SK_S1, SK_S2, SK_S3, SK_S4, SK_S5, SK_S6],
     rotation: SK_LOOP,
 });
 
-/** Her presses, for the rotation explorer (src/explorer/), which writes rotations out of them. */
-export const SHOREKEEPER_PRESSES = { BA1, BA2, BA3, BA4, MA, Skill, FHA, FMA, Liberation, Outro, Intro, EIntro, BA123, BA23, BA12 };
+/** Her presses, for the rotation explorer (tools/explorer/), which writes rotations out of them. */
+export const SHOREKEEPER_PRESSES = { BA1, BA2, BA3, BA4, MA, Skill, FHA, FMA, Liberation, Outro, Intro, EIntro, BA123,
+  BA23, BA12 };

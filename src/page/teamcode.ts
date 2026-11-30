@@ -6,7 +6,8 @@
  * the chunks, follows it: 19, 26 or 32 digits carry one, two or three. Every part is read
  * straight off the game's own ids, so the widths below are the format.
  */
-import type { Loadout, Weapon, EchoLoadout } from "../engine/gear.js";
+import type { Weapon } from "../engine/def/resonator.js";
+import type { Loadout, EchoLoadout } from "../engine/def/loadout.js";
 import { Mainstat } from "../echoes/mainstats.js";
 import type { MainstatBuild } from "../echoes/mainstats.js";
 
@@ -123,7 +124,8 @@ function gearOf(echo: EchoLoadout, build: MainstatBuild): bigint {
     if (id >= base && id < base + size) break;
     mainslot += BigInt(size);
   }
-  if (series === MAINSLOT_SERIES.length) throw new Error(`team code: ${echo.mainslot.name}'s id ${id} is in no echo series`);
+  if (series === MAINSLOT_SERIES.length)
+    throw new Error(`team code: ${echo.mainslot.name}'s id ${id} is in no echo series`);
   mainslot += BigInt(id - MAINSLOT_SERIES[series]![0]);
   const [a, b, c] = echo.sets.map((s) => fits(`${s.name}'s set`, s.id, 1, 64));
   const sonata = c !== undefined ? SETS + SETS ** 2n + (a! * SETS + b!) * SETS + c
@@ -185,9 +187,11 @@ export function teamCode(members: readonly CodeMember[], matrix: boolean): strin
     team = team * MEMBER_SPAN + member;
     if (highSubs) flags |= 2n << BigInt(i);
   });
-  const chunks = members.flatMap(({ gear }, slot) => (gear ? [gearOf(gear.echo, gear.mainstat) * 3n + BigInt(slot)] : []));
+  const chunks = members.flatMap(({ gear }, slot) => (gear ? [gearOf(gear.echo, gear.mainstat) * 3n + BigInt(slot)]
+    : []));
   const gear = chunks.reduceRight((rest, chunk) => rest * CHUNK_SPAN + chunk, 0n);
-  return digits(team * 16n + flags, Number(TEAM_BITS / 6n)) + digits(gear, LENGTHS[chunks.length]! - Number(TEAM_BITS / 6n));
+  return digits(team * 16n + flags, Number(TEAM_BITS / 6n)) + digits(gear,
+    LENGTHS[chunks.length]! - Number(TEAM_BITS / 6n));
 }
 
 /** A `teamCode()` read back — null where its team part isn't one. A gear part that doesn't read (a
@@ -217,7 +221,8 @@ export function readTeamCode(text: string): { members: DecodedMember[]; matrix: 
     const resonator = 1000 + Number(rSlot / SERIALS + 1n) * 100 + Number(rSlot % SERIALS + 1n);
     const weapon = 21000000 + Number(wSlot / (WEAPON_SERIALS * WEAPON_DIGITS) + 1n) * 10000
       + Number((wSlot / WEAPON_DIGITS) % WEAPON_SERIALS + 1n) * 10 + Number(wSlot % WEAPON_DIGITS + 4n);
-    members.unshift({ resonator, loadout: place, sequence, weapon, refinement, highSubs: (flags & (2n << BigInt(i))) !== 0n, gear: null });
+    members.unshift({ resonator, loadout: place, sequence, weapon, refinement,
+      highSubs: (flags & (2n << BigInt(i))) !== 0n, gear: null });
   }
   const gear: (DecodedGear | null)[] = [null, null, null];
   for (let k = 0; k < chunks; k++) {

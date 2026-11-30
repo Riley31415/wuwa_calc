@@ -1,8 +1,9 @@
 /** Signature Pistols weapons. Each export is the weapon's five refinements, R1 first (gear.ts's
  *  own `refinements()`); a number that grows with rank is written as its five values. */
-import { WeaponType, Stat, EnemyStat, Attribute, Type, Cast, BuffTarget } from "../engine/stats.js";
-import { Buff, Debuff, Weapon, refinements } from "../engine/gear.js";
-import { addStat, addGain, casting, isActive, isHeld, onCast, onType, onInflict, onApplied, both, either, stacksOf, revokeCurrent, applyTeam } from "../engine/context.js";
+import { WeaponType, Stat, EnemyStat, Attribute, Type, Cast, BuffTarget } from "../engine/def/stats.js";
+import { Buff, Debuff } from "../engine/def/gear.js";
+import { Weapon, refinements } from "../engine/def/resonator.js";
+import { casting, isActive, onCast, onType, onInflict, onApplied, both, either, isHeld, stacksOf, revokeCurrent, applyTeam, addGain, addStat } from "../engine/hooks/context.js";
 import { AERO_EROSION, HEALS, HP_LOSS } from "../resonators/status.js";
 import { gainedUnison, unisonResponse } from "../resonators/unison.js";
 import { TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
@@ -42,7 +43,8 @@ export const LUX_UMBRA = refinements((r, rank) => {
     weaponType: WeaponType.Pistols, name: `Lux & Umbra${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     applyStats: () => {
-      if (isHeld(TO_FIRE_SHE_RETURNS_ECHO) && isHeld(TO_FIRE_SHE_RETURNS_HEAVY)) addStat(Stat.DefIgnoreNew, [8, 10, 12, 14, 16][r]!);
+      if (isHeld(TO_FIRE_SHE_RETURNS_ECHO) && isHeld(TO_FIRE_SHE_RETURNS_HEAVY)) addStat(Stat.DefIgnoreNew,
+        [8, 10, 12, 14, 16][r]!);
     },
     grants: [
       { on: onType(Type.Echo), buff: TO_FIRE_SHE_RETURNS_ECHO, onHit: true },
@@ -99,7 +101,8 @@ export const SPECTRUM_BLASTER = refinements((r, rank) => {
     grants: [
       { on: onCast(Cast.Intro), buff: ATTENDANCE_EXEMPTION },
       { on: onType(Type.Basic), buff: ATTENDANCE_EXEMPTION, onHit: true },
-      { on: both(onCast(Cast.Basic), onInflict(TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING)), buff: SPECTRUM_CHORUS, to: BuffTarget.Team },
+      { on: both(onCast(Cast.Basic), onInflict(TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING)), buff: SPECTRUM_CHORUS,
+        to: BuffTarget.Team },
     ],
   });
 });
@@ -147,7 +150,8 @@ export const SPECTRAL_TRIGGER = refinements((r, rank) => {
   });
   const SUNKEN_DREAM_HACK = new Buff({
     name: `Spectral Trigger: Sunken Dream${rank} (hack)`, duration: 60 * 14,
-    stats: [[Stat.Amp, [30, 37.5, 45, 52.5, 60][r]!, Type.Heavy], [Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!, Type.Heavy]],
+    stats: [[Stat.Amp, [30, 37.5, 45, 52.5, 60][r]!, Type.Heavy], [Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!,
+      Type.Heavy]],
   });
   return new Weapon({
     id: 21030056,

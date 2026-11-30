@@ -5,8 +5,8 @@
  * a one-entry list. Position matters: slot 1 runs its opener. Workers are handed a team's index
  * into `ALL_TEAMS` (`teamKey`), which both threads build alike.
  */
-import type { Loadout } from "../engine/gear.js";
-import { teamPlayable } from "../engine/rotation.js";
+import type { Loadout } from "../engine/def/loadout.js";
+import { teamPlayable } from "../engine/def/rotation.js";
 import { CARTETHYIA } from "./aero/cartethyia.js";
 import { CIACCONA, CIACCONA_YELLOW } from "./aero/ciaccona.js";
 import { IUNO, IUNO_MDPS } from "./aero/iuno.js";
@@ -16,7 +16,7 @@ import { QINGXIAO } from "./aero/qingxiao.js";
 import { QIUYUAN, QIUYUAN_MDPS } from "./aero/qiuyuan.js";
 import { ROVER_AERO } from "./aero/rover_aero.js";
 import { YANGYANG } from "./aero/yangyang.js";
-import { SIGRIKA_DOUBLE, SIGRIKA_EBA, SIGRIKA_FAST } from "./aero/sigrika.js";
+import { SIGRIKA_EBA, SIGRIKA_FAST } from "./aero/sigrika.js";
 import { AUGUSTA } from "./electro/augusta.js";
 import { BULING } from "./electro/buling.js";
 import { CALCHARO } from "./electro/calcharo.js";
@@ -27,7 +27,7 @@ import { SUOMING, SUOMING_MDPS, SUOMING_MDPS_DOUBLE } from "./electro/suoming.js
 import { XIANGLI_YAO } from "./electro/xiangli_yao.js";
 import { YINLIN } from "./electro/yinlin.js";
 import { AEMEATH_BURST as AMY_BURST, AEMEATH_RUPTURE as AMY_RUPTURE } from "./fusion/aemeath.js";
-import { ANNA_CONCORD, ANNA_RUPTURE, ANNA_RUPTURE_MDPS } from "./fusion/anna.js";
+import { ANNA_CONCORD, ANNA_RUPTURE } from "./fusion/anna.js";
 import { BRANT, BRANT_MDPS, BRANT_MDPS_REVERSE } from "./fusion/brant.js";
 import { CHANGLI } from "./fusion/changli.js";
 import { DENIA_BURST, DENIA_STRAIN } from "./fusion/denia.js";
@@ -45,15 +45,15 @@ import { LUCILLA, LUCILLA_CHAFE } from "./glacio/lucilla.js";
 import { SANHUA } from "./glacio/sanhua.js";
 import { SUISUI } from "./glacio/suisui.js";
 import { ZHEZHI } from "./glacio/zhezhi.js";
-import { CAMELLYA_123_ALWAYS_OUTRO as CAMELLYA_123_ALWAYS, /* CAMELLYA_DOUBLE_123S6, CAMELLYA_DOUBLE_ALWAYS */ } from "./havoc/camellya.js";
+import { CAMELLYA_123_ALWAYS_OUTRO as CAMELLYA_123_ALWAYS } from "./havoc/camellya.js";
 import { CANTARELLA } from "./havoc/cantarella.js";
 import { CHISA } from "./havoc/chisa.js";
 import { DANJIN } from "./havoc/danjin.js";
 import { PHRO_12s, PHRO_11s, PHRO_9s } from "./havoc/phrolova.js";
 import { ROCCIA, ROCCIA_MDPS } from "./havoc/roccia.js";
-import { XUANLING,  } from "./havoc/xuanling.js";
-import { JINHSI, JINHSI_FULL, JINHSI_SUPPORT } from "./spectro/jinhsi.js";
-import { LILY, LILY_PRESSES } from "./spectro/lily.js";
+import { XUANLING } from "./havoc/xuanling.js";
+import { JINHSI, JINHSI_SUPPORT } from "./spectro/jinhsi.js";
+import { LILY } from "./spectro/lily.js";
 import { LUCY } from "./spectro/lucy.js";
 import { LUUK, LUUK_16s } from "./spectro/luuk.js";
 import { LYNAE_RUPTURE, LYNAE_STRAIN } from "./spectro/lynae.js";
@@ -64,7 +64,7 @@ import { SHOREKEEPER } from "./spectro/shorekeeper.js";
 import { VERINA } from "./spectro/verina.js";
 import { BAIZHI } from "./glacio/baizhi.js";
 import { ZANI } from "./spectro/zani.js";
-import { ROVER_HAVOC } from "./havoc/rover_havoc.js";
+import { ROVER_HAVOC, ROVER_HAVOC_SUB } from "./havoc/rover_havoc.js";
 
 /** One position in a team: the main DPS bare, or the list of loadouts a support position runs. */
 type Slot = Loadout | Loadout[];
@@ -97,7 +97,6 @@ Object.defineProperty(Array.prototype, "orSupport", {
   },
 });
 
-
 const TEAMS: Slot[][] = [
 
   /*
@@ -125,7 +124,6 @@ const TEAMS: Slot[][] = [
   [[BULING],[JINHSI], HSIN_UNISON, ],
   [[SHOREKEEPER].orSupport(),[JINHSI], HSIN_UNISON, ],
 
-
   // hsin (Electro Flare mode): electro skill flare
   [[SUISUI, CHISA].orSupport(), [ROVER_ELECTRO, CHISA], HSIN_FLARE],
   [[BAIZHI], [CHISA], HSIN_FLARE],
@@ -147,6 +145,7 @@ const TEAMS: Slot[][] = [
   // Baizhi shares too little Energy for Qingxiao to fill his bar beside Ciaccona or Jianxin
   [[MORNYE, CIACCONA].orSupport(), [CIACCONA, JIANXIN], QINGXIAO],
   [[MORNYE, CIACCONA].orSupport(), [DENIA_STRAIN, LYNAE_STRAIN, SANHUA, MORTEFI, REBECCA], QINGXIAO],
+  [[LUCIELLE].orSupport(), [ANNA_CONCORD], QINGXIAO],
 
   // xuanling: havoc heavy attack on Havoc Bane — Chisa's +3 to every Negative Status cap is what
   // takes Unbroken Vow off its 3-stack 30% tier onto the 4-6 stack 36% one
@@ -172,7 +171,6 @@ const TEAMS: Slot[][] = [
   //[[LILY], [QIUYUAN, LUCILLA], SIGRIKA_DOUBLE],
   //[[SHOREKEEPER], [QIUYUAN], SIGRIKA_DOUBLE],
   //[[VERINA], [QIUYUAN], SIGRIKA_DOUBLE],
-
 
   // sigrika: aero + echo
   [[SHOREKEEPER, LILY].orSupport(), [CIACCONA, CANTARELLA, QIUYUAN], SIGRIKA_EBA],
@@ -257,7 +255,6 @@ const TEAMS: Slot[][] = [
 
   [PHRO_12s, [QIUYUAN, ROCCIA], [CANTARELLA]],
   [PHRO_11s, [ROCCIA], [QIUYUAN]],
-
 
   [PHRO_12s, [SHOREKEEPER].orSupport(), [QIUYUAN, CANTARELLA, ROCCIA]],
   [PHRO_12s, [LILY], [QIUYUAN, CANTARELLA, ROCCIA]],
@@ -368,7 +365,7 @@ const TEAMS: Slot[][] = [
   [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], ROVER_HAVOC],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], ROVER_HAVOC],
 
-  [[SHOREKEEPER].orSupport(), PHRO_9s, [ROVER_HAVOC]],
+  [[SHOREKEEPER].orSupport(), PHRO_9s, [ROVER_HAVOC_SUB]],
 ];
 
 /** `mdps[i]`: whether slot i is the team's one main DPS — per team, never stamped on the shared
@@ -400,7 +397,8 @@ const EXPANDED: TeamEntry[] = TEAMS.flatMap((slots, from) => {
   // exactly one main DPS per team: the cost modes' grant goes to them alone
   if (mdps.filter(Boolean).length !== 1) {
     const names = [a, b, c].map((s) => s!.map((l) => l.resonator.name).join("/")).join(", ");
-    throw new Error(`the team [${names}] needs exactly one bare loadout naming its main DPS, has ${mdps.filter(Boolean).length}`);
+    throw new Error(
+      `the team [${names}] needs exactly one bare loadout naming its main DPS, has ${mdps.filter(Boolean).length}`);
   }
   return a!.flatMap((x, i) => b!.flatMap((y, j) => c!.map((z, k) => ({
     loadouts: [x, y, z], mdps, from,
@@ -436,20 +434,24 @@ export const ALL_TEAMS: TeamEntry[] = [...EXPANDED.reduce((by, team) => {
 
 // two teams alike but for one slot holding two loadouts of the same resonator (Sigrika FAST vs EBA)
 {
-  const label = (l: Loadout): string => `${l.resonator.name}${l.mode ? ` (${l.mode.name.replace(/^Resonance Mode - /, "")})` : ""} #${l.id}`;
+  const label = (l: Loadout): string =>
+    `${l.resonator.name}${l.mode ? ` (${l.mode.name.replace(/^Resonance Mode - /, "")})` : ""} #${l.id}`;
   const alike = new Map<string, TeamEntry[]>();
   for (const team of ALL_TEAMS) {
     for (let s = 0; s < team.loadouts.length; s++) {
-      const key = `${s}|${team.loadouts.map((l, j) => (j === s ? l.resonator.name : `${idOf(l)}${team.mdps[j] ? "m" : ""}`)).join(".")}`;
+      const key = `${s}|${team.loadouts.map((l, j) => (j === s ? l.resonator.name : `${idOf(l)}${team.mdps[j] ? "m"
+        : ""}`)).join(".")}`;
       const list = alike.get(key);
       if (list) list.push(team);
       else alike.set(key, [team]);
     }
   }
-  const pairs = [...alike].filter(([key, list]) => new Set(list.map((t) => t.loadouts[Number(key.split("|")[0])])).size > 1)
+  const pairs = [...alike].filter(([key,
+    list]) => new Set(list.map((t) => t.loadouts[Number(key.split("|")[0])])).size > 1)
     .map(([, list]) => list.map((t) => `${t.loadouts.map(label).join(" / ")} (TEAMS[${t.from}])`).join("  vs  "));
   if (pairs.length) {
-    console.warn(`teams.ts lists ${pairs.length} team(s) twice with one resonator on two loadouts:\n  ${pairs.join("\n  ")}`);
+    console.warn(
+      `teams.ts lists ${pairs.length} team(s) twice with one resonator on two loadouts:\n  ${pairs.join("\n  ")}`);
   }
 }
 

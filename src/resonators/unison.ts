@@ -19,33 +19,10 @@
  * itself from its own combatStart) can gain Unison Boon at all — so a Jinhsi beside Suoming never
  * holds it. Anybody else simply adopts and drops the Intro marker on their Intro row.
  */
-import { Cast, Stat, Position } from "../engine/stats.js";
-import { Buff } from "../engine/gear.js";
-import type { Action } from "../engine/rotation.js";
-import {
-  addStat,
-  applied,
-  applyCurrent,
-  applyOn,
-  casting,
-  gained,
-  currentCast,
-  currentTeam,
-  frozenStacks,
-  getStat,
-  hitting,
-  inflicting,
-  isHeld,
-  holds,
-  lacks,
-  lastHit,
-  queueOutro,
-  removeStack,
-  revokeCurrent,
-  revokeTeam,
-  applyTeam,
-  stacksOfTeam,
-} from "../engine/context.js";
+import { Cast, Stat } from "../engine/def/stats.js";
+import { Buff } from "../engine/def/gear.js";
+import type { Action } from "../engine/def/action.js";
+import { applied, casting, currentCast, currentTeam, hitting, inflicting, lastHit, applyOn, queueOutro, applyCurrent, isHeld, removeStack, revokeCurrent, revokeTeam, applyTeam, stacksOfTeam, gained, addStat, frozenStacks } from "../engine/hooks/context.js";
 
 /** Unison itself: spent by the outro it pays for, on its cast — ahead of the Intro it hands to —
  *  publishing the handoff the next Intro reads. The bar it stands in for is not paid back
@@ -71,7 +48,8 @@ export const UNISON_HANDOFF = new Buff({});
  *  off its plain Outro and lists both in its actions: this one is valid while Unison is held, and
  *  takes the Outro input from the plain one then (`inputPriority` one above it). */
 export const unisonOutro = (outro: Action): Action => {
-  const out = outro.variant(`${outro.name} (Unison)`, { castConcerto: 0, holds: UNISON, inputPriority: outro.inputPriority + 1 });
+  const out = outro.variant(`${outro.name} (Unison)`, { castConcerto: 0, holds: UNISON,
+    inputPriority: outro.inputPriority + 1 });
   out.formOf = outro;
   return out;
 };
@@ -143,7 +121,8 @@ export const UNISON_BOON = new Buff({
 });
 
 /** Every reactor on the team, each as the Resonator `applyOn` runs their own grants as. */
-const reactors = () => currentTeam().slots.filter((m) => m.isHeld(BOON_REACTOR) && m.resonator).map((m) => m.resonator!);
+const reactors = () => currentTeam().slots.filter((m) => m.isHeld(BOON_REACTOR) && m.resonator)
+  .map((m) => m.resonator!);
 
 /** One granter's stack of the Boon, to every reactor: theirs to give once while it stands, and
  *  every retrigger after that resets its 30s rather than adding a second ("Suoming can grant up to

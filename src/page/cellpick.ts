@@ -1,6 +1,7 @@
 /** The cell-block gestures both grids share: a finger's tap / long press / scroll (`watchTouch`),
  *  and the dot a finger's block wears to reshape it (`grabDot`). */
-import { zoom, dropPanel } from "./panels.js";
+import { dropPanel } from "./panels.js";
+import { zoom } from "./dom.js";
 
 /** How long (ms) a press is held before it is a hold rather than a click or a tap. */
 export const HOLD = 500;

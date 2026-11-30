@@ -1,35 +1,11 @@
-/**
- * Sanhua, ported to the new engine. `Tier.Free` — a 4-star, so all six sequence
- * nodes (SANHUA_S1-S6) are always-equipped gear pieces folded into her loadout unconditionally,
- * each owning its own trigger logic per the standing "sequence logic lives in the sequence piece"
- * rule. Her Forte Circuit (Detonate) bursts whichever Ice Creations are up — Ice Thorn (Intro),
- * Ice Prism (Skill), Glacier (Liberation, doubled by S5) — each a stackable marker buff Detonate's
- * own updateBuffs() reads and consumes.
- */
-import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Sequence, Resonator, Loadout, EchoLoadout } from "../../engine/gear.js";
-import {
-  applyCurrent,
-  applyTeam,
-  revokeTeam,
-  isHeld,
-  stacksOf,
-  removeStack,
-  revokeCurrent,
-  casting,
-  onAction,
-  runningAction,
-  addStat,
-  frozenStacks,
-  queue,
-  queueQTE,
-  concerto,
-  notAfter,
-  after,
-  midair,
-  grounded,
-} from "../../engine/context.js";
-import { Action, Rotation, SWAPIN, ActionGroup } from "../../engine/rotation.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { casting, onAction, runningAction, queue, queueQTE, applyCurrent, applyTeam, revokeTeam, isHeld, stacksOf, removeStack, revokeCurrent, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { Action, ActionGroup } from "../../engine/def/action.js";
+import { SWAPIN } from "../../engine/def/markers.js";
 import { tuneBreak, SWORD_BREAK } from "../tunebreak.js";
 import { EMERALD_OF_GENESIS, OVERTURE } from "../../weapons/standard.js";
 import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON, BELL_BORNE_GEOCHELONE_MAINSLOT, BELL_BORNE_GEOCHELONE } from "../../echoes/jinzhou.js";
@@ -49,8 +25,10 @@ function sanhuaAction(id: string, def: object): Action {
 // under S5) and arms Blade Mastery (S4) — each marker granted by the cast that makes it, for
 // Detonate to spend below.
 const Intro = sanhuaAction("Intro - Freezing Thorns", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 52, animFrames: 60, animPriority: { 0: 8 }, castPriority: 11, noSwapFrames: 70, motionStop: [0, 52],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 54, mv: 13917, energy: 1000, offtune: 7304 }], castConcerto: 1000,
+  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 52, animFrames: 60, animPriority: { 0: 8 },
+    castPriority: 11, noSwapFrames: 70, motionStop: [0, 52],
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 54, mv: 13917, energy: 1000,
+    offtune: 7304 }], castConcerto: 1000,
   updateBuffs: () => applyCurrent(THORN_BUFF, 1),
 });
 const Outro = sanhuaAction("Outro - Silversnow", {
@@ -61,37 +39,51 @@ const Outro = sanhuaAction("Outro - Silversnow", {
 
 const Skill = sanhuaAction("Skill - Eternal Frost", {
   input: Input.Skill, animFrames: 60, animPriority: { 59: 2 }, castPriority: 4, cooldown: 60 * 10,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 18, mv: 35985, energy: 1000, offtune: 8000 }], castConcerto: 1500,
+  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 18, mv: 35985, energy: 1000,
+    offtune: 8000 }], castConcerto: 1500,
   updateBuffs: () => applyCurrent(PRISM_BUFF, 1),
 });
 const Liberation = sanhuaAction("Liberation - Glacial Gaze", {
-  input: Input.Liberation, animFrames: 97, animPriority: { 93: 0 }, castPriority: 10, timestop: [0, 90], motionStop: [0, 90], cooldown: 60 * 16,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [{ hitFrame: 72, mv: 80948, offtune: 61440 }], castConcerto: 2000, castEnergy: -12500,
+  input: Input.Liberation, animFrames: 97, animPriority: { 93: 0 }, castPriority: 10, timestop: [0, 90],
+    motionStop: [0, 90], cooldown: 60 * 16,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
+    bullets: [{ hitFrame: 72, mv: 80948, offtune: 61440 }], castConcerto: 2000, castEnergy: -12500,
   updateBuffs: () => applyCurrent(GLACIER_BUFF, 1),
 });
 
-const BA1 = sanhuaAction("Basic - Frigid Light 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 23, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 4871, energy: 87, concerto: 200, offtune: 2800 }]});
-const BA2 = sanhuaAction("Basic - Frigid Light 2", { input: Input.Basic, inputPriority: 1, after: [BA1], castPosition: Position.Grounded, animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 24, mv: 7376, energy: 132, concerto: 400, offtune: 4240 }]});
-const BA3 = sanhuaAction("Basic - Frigid Light 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = sanhuaAction("Basic - Frigid Light 1", { input: Input.Basic, castPosition: Position.Grounded,
+  animFrames: 23, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 13, mv: 4871, energy: 87, concerto: 200, offtune: 2800 }]});
+const BA2 = sanhuaAction("Basic - Frigid Light 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
+  castPosition: Position.Grounded, animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [{ hitFrame: 24, mv: 7376, energy: 132, concerto: 400, offtune: 4240 }]});
+const BA3 = sanhuaAction("Basic - Frigid Light 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 36,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
     { hitFrame: 24, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
     { hitFrame: 30, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
     { hitFrame: 36, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
   ]});
-const BA4 = sanhuaAction("Basic - Frigid Light 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA4 = sanhuaAction("Basic - Frigid Light 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 36,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 3967, energy: 71, concerto: 400, offtune: 2280 },
     { hitFrame: 24, mv: 3967, energy: 71, concerto: 400, offtune: 2280 },
   ]});
-const BA5 = sanhuaAction("Basic - Frigid Light 5", { input: Input.Basic, inputPriority: 1, after: [BA4], animFrames: 109, animPriority: { 6: 4, 41: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 32, mv: 23381, energy: 420, concerto: 1000, offtune: 13440 }]});
+const BA5 = sanhuaAction("Basic - Frigid Light 5", { input: Input.Basic, inputPriority: 1, after: [BA4],
+  animFrames: 109, animPriority: { 6: 4, 41: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [{ hitFrame: 32, mv: 23381, energy: 420, concerto: 1000, offtune: 13440 }]});
 // after these presses the held Basic Attack is Detonate
-const HA = sanhuaAction("Heavy - Frigid Light", { input: Input.BasicHold, animFrames: 50, animPriority: { 47: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = sanhuaAction("Heavy - Frigid Light", { input: Input.BasicHold, animFrames: 50, animPriority: { 47: 2 },
+  castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
     { hitFrame: 14, commitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
     { hitFrame: 18, commitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
     { hitFrame: 22, commitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
     { hitFrame: 36, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
   ]});
-const MA = sanhuaAction("Mid-air - Frigid Light Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 60, animPriority: { 44: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 8629, energy: 51, concerto: 100, offtune: 9520 }]});
+const MA = sanhuaAction("Mid-air - Frigid Light Plunge", { input: Input.Basic, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 60, animPriority: { 44: 2 }, castPriority: 6, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 8629, energy: 51, concerto: 100, offtune: 9520 }]});
 const BA23 = new ActionGroup("Basic - Frigid Light 23", [BA2, BA3]);
 const BA234 = new ActionGroup("Basic - Frigid Light 234", [BA2, BA3, BA4]);
 
@@ -112,9 +104,12 @@ const FHA = sanhuaAction("Forte Heavy - Detonate", {
     { hitFrame: 101, mv: 18629, energy: 234, concerto: 750, offtune: 7496 },
   ],
 });
-const DETONATE_THORN = sanhuaAction("Forte - Ice Burst (Thorn)", { node: Node.Normal, type: Type.Skill, bullets: [{ hitFrame: 75, mv: 5965, energy: 200, concerto: 0 }] });
-const DETONATE_PRISM = sanhuaAction("Forte - Ice Burst (Prism)", { node: Node.Normal, type: Type.Skill, bullets: [{ hitFrame: 62, mv: 7953, energy: 700, concerto: 1500 }], });
-const DETONATE_GLACIER = sanhuaAction("Forte - Ice Burst (Glacier)", { node: Node.Normal, type: Type.Skill, bullets: [{ hitFrame: 75, mv: 13917, energy: 700, concerto: 1500 }], });
+const DETONATE_THORN = sanhuaAction("Forte - Ice Burst (Thorn)", { node: Node.Normal, type: Type.Skill,
+  bullets: [{ hitFrame: 75, mv: 5965, energy: 200, concerto: 0 }] });
+const DETONATE_PRISM = sanhuaAction("Forte - Ice Burst (Prism)", { node: Node.Normal, type: Type.Skill,
+  bullets: [{ hitFrame: 62, mv: 7953, energy: 700, concerto: 1500 }], });
+const DETONATE_GLACIER = sanhuaAction("Forte - Ice Burst (Glacier)", { node: Node.Normal, type: Type.Skill,
+  bullets: [{ hitFrame: 75, mv: 13917, energy: 700, concerto: 1500 }], });
 
 /* ------------------------------------------------------------------------------------ buffs */
 
@@ -136,7 +131,8 @@ const AVALANCHE = new Buff({
   name: "Inherent: Avalanche",
   duration: 60 * 8,
   applyStats: () => {
-    if (runningAction(DETONATE_THORN) || runningAction(DETONATE_PRISM) || runningAction(DETONATE_GLACIER)) addStat(Stat.DmgBonus, 20);
+    if (runningAction(DETONATE_THORN) || runningAction(DETONATE_PRISM) || runningAction(DETONATE_GLACIER))
+      addStat(Stat.DmgBonus, 20);
   },
 });
 /** Avalanche's own trigger — always-equipped Inherent Skill piece. */
@@ -216,7 +212,8 @@ const SANHUA_S4 = new Sequence({
 const SANHUA_S5 = new Sequence({
   name: "Sanhua S5: Unraveling Fate",
   applyStats: () => {
-    if (runningAction(DETONATE_THORN) || runningAction(DETONATE_PRISM) || runningAction(DETONATE_GLACIER)) addStat(Stat.CritDmg, 100);
+    if (runningAction(DETONATE_THORN) || runningAction(DETONATE_PRISM) || runningAction(DETONATE_GLACIER))
+      addStat(Stat.CritDmg, 100);
   },
   grants: [{ on: onAction(Liberation), buff: GLACIER_BUFF }],
 });
@@ -245,7 +242,8 @@ const SANHUA_RESONATOR = new Resonator({
   element: Attribute.Glacio,
   weapon: WeaponType.Sword,
   color: "#5fc9e8",
-  actions: [Intro, Outro, Skill, Liberation, BA1, BA2, BA2.swapIn(), BA3, BA4, BA5, HA, MA, MA.swapIn(), FHA, tuneBreak(92, 92, [0, 92], [0, 70], SWORD_BREAK)],
+  actions: [Intro, Outro, Skill, Liberation, BA1, BA2, BA2.swapIn(), BA3, BA4, BA5, HA, MA, MA.swapIn(), FHA,
+    tuneBreak(92, 92, [0, 92], [0, 70], SWORD_BREAK)],
   maxEnergy: 12500,
   tier: Rarity.FreeS6,
 
@@ -274,10 +272,13 @@ export const SANHUA = new Loadout({
   resonator: SANHUA_RESONATOR,
   weapons: [EMERALD_OF_GENESIS, BLAZING_BRILLIANCE, OVERTURE, LUMINGLOSS, FEATHER_EDGE],
   echoes: new Echoes({
-    sets: [new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC), new EchoLoadout(BELL_BORNE_GEOCHELONE_MAINSLOT, MOONLIT_CLOUDS_5PC)],
+    sets: [new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC), new EchoLoadout(BELL_BORNE_GEOCHELONE_MAINSLOT,
+      MOONLIT_CLOUDS_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Glacio3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation, Substat.Heavy),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Liberation, Substat.Heavy),
   }),
     rotation: { 0: SH_ROTATION, 5: SH_ROTATION_S5 },
   sequences: [SANHUA_S1, SANHUA_S2, SANHUA_S3, SANHUA_S4, SANHUA_S5, SANHUA_S6],

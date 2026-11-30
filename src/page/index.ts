@@ -11,14 +11,13 @@
 import { bestKey } from "../solve/solver.js";
 import { paint, breathe, workerPool, cancelQueued } from "./pool.js";
 import { runTeam } from "../solve/teamrun.js";
-import {
-  TEAMS, filters, results, bestPicks, teamWanted, teamRows,
-  setVisibleRows, visibleRows, discardRestoredSolves, loadSolves, saveSolves,
-  applyHash, syncHash, hashParams, pageUrl,
-} from "./model.js";
+import { TEAMS, filters, results, bestPicks, teamWanted, teamRows, setVisibleRows, visibleRows } from "./model.js";
 import type { TeamRow } from "./model.js";
+import { applyHash, syncHash, hashParams, pageUrl } from "./hash.js";
+import { discardRestoredSolves, loadSolves, saveSolves } from "./solvestore.js";
 import { wireSourcePanels } from "./panels.js";
-import { renderComparison, onRefresh } from "./table.js";
+import { renderComparison } from "./table.js";
+import { onRefresh } from "./tableactions.js";
 import { watchTeamLinks } from "./banners.js";
 import { overlayPhase, overlayHide, showError, barReset, barProgress, ensureBestPicks, redrawWaits } from "./loading.js";
 
@@ -139,7 +138,7 @@ async function boot(): Promise<void> {
   if (leaveForTeam()) return;
   // listening from the first moment: a link typed in over a table still loading is no less a team's
   addEventListener("hashchange", leaveForTeam);
-  onRefresh(refresh);
+  onRefresh(refresh, renderComparison);
   // the rows' panels and links work from the first rows drawn, while the rest still load
   wireSourcePanels(app);
   // a team link pressed keeps its art for the team page to fetch first

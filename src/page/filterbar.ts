@@ -6,11 +6,11 @@ import { iconNamed, iconOf, weaponIconByName, echoLabelHtml } from "./icons.js";
 import { README } from "./readme.js";
 import { costBox, matrixBox } from "./options.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
-import { eligibleWeapons, sequenceLevels, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, axisOpen, costBuild, costRefine, rankShown, AXES } from "../solve/solver.js";
-import type { Axis, TeamCost, ScopedCompare } from "../solve/solver.js";
+import { eligibleWeapons, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, axisOpen, costBuild, costRefine, rankShown, AXES } from "../solve/solver.js";
+import type { Axis, ScopedCompare } from "../solve/solver.js";
 import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, weaponPart, memberTag, isTagShow, comparable, pinnedRows, rowFromKey, memberLevels, visibleRows } from "./model.js";
 import type { ResonatorFilter, OptionKind } from "./model.js";
-import { esc, CLICK } from "./panels.js";
+import { esc, CLICK } from "./dom.js";
 import { BANNERS, bannerUrl, memberOfId } from "./banners.js";
 
 const app = document.getElementById("app")!;
@@ -55,23 +55,28 @@ function searchCandidates(): SearchHit[] {
     for (const m of members) {
       // their builds under the cost, holding its grant or not, named as the table names them — each
       // compared axis widened to its every option, the rest kept at the cost's own
-      const seqs = axisOpen(m, filters, "sequences"), weapons = axisOpen(m, filters, "weapons"), ranks = axisUsed(m, filters, "refines");
+      const seqs = axisOpen(m, filters, "sequences"), weapons = axisOpen(m, filters, "weapons"),
+        ranks = axisUsed(m, filters, "refines");
       for (const holds of [true, false]) {
         const b = costBuild(m, filters.cost, holds);
         if (!b) continue;
-        for (const level of seqs ? memberLevels(m) : [b.sequence]) for (const i of weapons ? eligibleWeapons(m, filters) : [b.weapon]) {
+        for (const level of seqs ? memberLevels(m) : [b.sequence]) for (const i of weapons ? eligibleWeapons(m, filters)
+            : [b.weapon]) {
           const list = m.loadout.refinements[i]!;
-          for (const w of ranks ? list : [list[costRefine(m, i, filters.cost, holds)]!]) add("resonator", joinTag(m.name, level, weaponPart(m, w)));
+          for (const w of ranks ? list : [list[costRefine(m, i, filters.cost, holds)]!]) add("resonator",
+            joinTag(m.name, level, weaponPart(m, w)));
         }
       }
-      if (axisOpen(m, filters, "echoes")) for (const e of echoPicks(m, members)) add("echo", echoLabel(m.loadout, m.loadout.echoLoadouts[e]!));
+      if (axisOpen(m, filters, "echoes")) for (const e of echoPicks(m, members)) add("echo", echoLabel(m.loadout,
+        m.loadout.echoLoadouts[e]!));
     }
   }
   // whatever the rows on screen run
   for (const row of visibleRows) row.members.forEach((m, i) => add("resonator", memberTag(m, row.combo[i]!)));
   // a shown resonator also offers every compare their own name menu would, worded as the chip it
   // makes ("Qingxiao Sequences") — one already open is left to that chip to close
-  for (const name of new Set([...resonatorFilters].filter(([, mode]) => mode === "include").map(([key]) => tagOwner(key)))) {
+  for (const name of new Set([...resonatorFilters].filter(([, mode]) => mode === "include")
+      .map(([key]) => tagOwner(key)))) {
     for (const axis of AXES) {
       // refines are the Weapon column's own, opened from a weapon cell rather than by name
       if (axis === "refines" || filters[axis].includes(name) || !comparable(name, axis)) continue;
@@ -145,16 +150,19 @@ function searchResults(): string {
       : kind === "compare" ? RESONATOR_HUE.get(resonator ?? "") : undefined) ?? TUNE_BREAK_ENEMY.color;
     // one target, not two halves: a result is only ever added to the pool, and the chip it makes
     // is where it is taken back off
-    return `<button type="button" class="sresult${i === searchAt ? " sel" : ""}" data-kind="${kind}" data-value="${esc(value)}"`
+    return `<button type="button" `
+      + `class="sresult${i === searchAt ? " sel" : ""}" data-kind="${kind}" data-value="${esc(value)}"`
       + (axis ? ` data-axis="${axis}"` : "")
       + (resonator ? ` data-resonator="${esc(resonator)}"` : "")
       + ` style="--mem:${hue}"`
-      + ` title="${kind === "compare" ? `Compare ${esc(resonator ?? "")}'s ${esc(AXIS_LABEL[axis!].toLowerCase())}`
-        : `Add ${esc(value)} to the filters`}. The chip it makes is where it comes back off.">`
-      + `<span class="sact inc"><span class="sname">${filterHtml(kind, value, resonator)}<span class="skind">${KIND_LABEL[kind]}</span></span></span></button>`;
+      + ` title="${kind === "compare" ? `Compare ${esc(resonator ?? "")}'s `
+        + `${esc(AXIS_LABEL[axis!].toLowerCase())}` : `Add ${esc(value)} to the filters`}. The chip it makes is where `
+          + `it comes back off.">`
+      + `<span class="sact inc"><span `
+        + `class="sname">${filterHtml(kind, value, resonator)}<span class="skind">`
+          + `${KIND_LABEL[kind]}</span></span></span></button>`;
   }).join("");
 }
-
 
 /* ---------------------------------------------------------------------------- filter aside */
 
@@ -193,7 +201,8 @@ export function comparisonFilters(): string {
 /** The banner tabs under the search bar while no filter is set: each resonator's art from its top edge, the title in
  *  their colour. A click shows their teams under the cost (table.ts, `costTag`). */
 function bannersHtml(): string {
-  const unfiltered = [...Object.values(OPTION_FILTER_MAPS), resonatorFilters].every((m) => m.size === 0) && filters.scoped.length === 0 && AXES.every((a) => !filters[a].length);
+  const unfiltered = [...Object.values(OPTION_FILTER_MAPS), resonatorFilters].every((m) => m.size === 0) &&
+    filters.scoped.length === 0 && AXES.every((a) => !filters[a].length);
   if (!unfiltered) return "";
   const tabs = BANNERS.flatMap(({ id, title, subs = [] }) => {
     const m = memberOfId(id);
@@ -205,7 +214,8 @@ function bannersHtml(): string {
       + `<button type="button" class="banner" data-banner="${id}" title="${CLICK} to show ${esc(m.name)}'s teams">`
       + `<span class="banner-title">${esc(title)}${arrow}</span></button>`
       + subs.map((s, k) => `<button type="button" class="banner sub" data-banner="${id}" data-sub="${k}"`
-        + ` title="${CLICK} to compare ${esc(m.name)}'s ${esc(AXIS_LABEL[s.compare])}"><span class="banner-title">${esc(s.title)}${arrow}</span></button>`).join("")
+        + ` title="${CLICK} to compare ${esc(m.name)}'s ${esc(AXIS_LABEL[s.compare])}"><span class="banner-title">`
+            + `${esc(s.title)}${arrow}</span></button>`).join("")
       + `</div>`];
   });
   return tabs.length ? `<div class="banners">${tabs.join("")}</div>` : "";
@@ -255,16 +265,19 @@ function resonatorChips(): string {
       inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}"`
         + ` style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}"`
         + ` title="Showing ${esc(s.resonator)} ${esc(s.value)} beside their own rank. ${CLICK} to remove.">`
-        + `${iconNamed(s.resonator)}${esc(joinTag(s.resonator, rankShown(s.value).sequence, ""))}${weaponIconByName(rankShown(s.value).weapon)}${esc(rankShown(s.value).weapon)}</button>`);
+        + `${iconNamed(s.resonator)}${esc(joinTag(s.resonator, rankShown(s.value).sequence,
+          ""))}${weaponIconByName(rankShown(s.value).weapon)}${esc(rankShown(s.value).weapon)}</button>`);
       continue;
     }
     // a weapon's refines compare reads as whose and which: "[icon] Phrolova [art] Lethean Elegy Refinements"
     const weaponRefines = s.on === "weapon" && s.axis === "refines";
     inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}"`
       + ` style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}"`
-      + ` title="Comparing ${esc(weaponRefines ? `${s.resonator}'s ${s.value}` : scopedLabel(s))}'s ${AXIS_LABEL[s.axis].toLowerCase()}. ${CLICK} to remove.">`
+      + ` title="Comparing ${esc(weaponRefines ? `${s.resonator}'s ${s.value}` : scopedLabel(s))}'s `
+        + `${AXIS_LABEL[s.axis].toLowerCase()}. ${CLICK} to remove.">`
       + (weaponRefines
-        ? `${iconNamed(s.resonator)}${esc(s.resonator)} ${weaponIconByName(s.value)}${esc(s.value)} Refinements</button>`
+        ? `${iconNamed(s.resonator)}${esc(s.resonator)} ${weaponIconByName(s.value)}${esc(s.value)} `
+          + `Refinements</button>`
         : `${iconNamed(s.resonator)}${esc(scopedLabel(s))} ${AXIS_LABEL[s.axis]}</button>`));
   }
   for (const axis of AXES) {
@@ -283,17 +296,23 @@ function resonatorChips(): string {
     const lead = row.members.find((m) => m.mainDps) ?? row.members[0]!;
     const builds = row.members.map((m, i) => {
       const c = row.combo[i]!;
-      return `${m.name} S${c.sequence}: ${weaponBase(c.weapon)} R${c.weapon.refinement}, ${echoLabel(m.loadout, c.echo)}`;
+      return `${m.name} S${c.sequence}: ${weaponBase(c.weapon)} R${c.weapon.refinement}, `
+        + `${echoLabel(m.loadout, c.echo)}`;
     });
     pins.push(`<button type="button" class="rchip" data-pin="${esc(key)}" style="--mem:${lead.color}"`
       + ` title="${esc(builds.join("\n"))}\nShown whatever the other filters say. ${CLICK} to unpin.">`
       + `${row.members.map((m) => iconOf(m.loadout.resonator) + esc(m.name)).join(" / ")}</button>`);
   }
   const section = (label: string, chips: string[]): string =>
-    (chips.length ? `<div class="chipsec"><span class="chiplabel">${label}</span><div class="chiprow">${chips.join("")}</div></div>` : "");
+    (chips.length
+      ? `<div class="chipsec"><span class="chiplabel">${label}</span><div class="chiprow">${chips.join("")}</div></div>`
+      : "");
   const chips = section("Shown", inc) + section("Hidden", exc);
-  return (chips ? `<div class="tcchips">${chips}<button type="button" class="clearall"><span>Clear Filters</span></button></div>` : "")
-    + (pins.length ? `<div class="tcpins">${section("Pinned", pins)}<button type="button" class="clearpins"><span>Clear Pins</span></button></div>` : "");
+  return (chips
+    ? `<div class="tcchips">${chips}<button type="button" class="clearall"><span>Clear Filters</span></button></div>`
+    : "")
+    + (pins.length ? `<div class="tcpins">${section("Pinned", pins)}<button type="button" `
+        + `class="clearpins"><span>Clear Pins</span></button></div>` : "");
 }
 
 /* ------------------------------------------------------------------------------- handlers */

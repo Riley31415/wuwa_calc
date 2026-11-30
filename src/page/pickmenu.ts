@@ -2,21 +2,26 @@
  *  opens that compare (or shuts it, for the cost's own default) and swaps to its row. */
 import { comboOf, compares, echoPicks, gateOf, loadoutName, mainstatRanking, scopedOpen, sequenceLevels, weaponBase } from "../solve/solver.js";
 import type { Axis, Filters, Gate, Member, Pick } from "../solve/solver.js";
-import type { TeamRun } from "../solve/teamrun.js";
 import { erRollsFor } from "../solve/teamrun.js";
-import { Rarity } from "../engine/stats.js";
+import type { TeamRun } from "../solve/teamrun.js";
+import { Rarity } from "../engine/def/stats.js";
 import { iconOf, echoLabelHtml } from "./icons.js";
-import { filters, results, routeTeam, picksOfKey, prospectiveRows, snapshotFilters, admitTeam, admitBuild, pruneGearFilters, solvedRows, ROW_CAP, weaponHue } from "./model.js";
+import { filters, results, picksOfKey, prospectiveRows, snapshotFilters, admitTeam, admitBuild, pruneGearFilters, solvedRows, ROW_CAP, weaponHue } from "./model.js";
 import type { TeamRow } from "./model.js";
-import { dropPanel, holdPanels, esc } from "./panels.js";
+import { routeTeam } from "./hash.js";
+import { dropPanel, holdPanels } from "./panels.js";
 import type { PickKind } from "./panels.js";
-import { showMenu, rowCapWarning, teamFigure, personalFigure, pctTrunc } from "./table.js";
-import type { MenuItem } from "./table.js";
+import { esc } from "./dom.js";
+import { teamFigure, personalFigure, pctTrunc } from "./tableview.js";
+import { showMenu } from "./tablemenus.js";
+import type { MenuItem } from "./tablemenus.js";
+import { rowCapWarning } from "./tableactions.js";
 
 /** One line of a menu: `pick` is the member's pick with it taken, `is` whether a row's pick wears
  *  it, `axis` the compare that lists it, `free` what of the member's pick re-picks at its best. A main
  *  stat carries the `run` that ranked it. */
-interface Choice { label: string; axis: Axis; pick: Pick; is: (p: Pick) => boolean; free: (keyof Pick)[]; current: boolean; run?: TeamRun }
+interface Choice { label: string; axis: Axis; pick: Pick; is: (p: Pick) => boolean; free: (keyof Pick)[];
+  current: boolean; run?: TeamRun }
 
 /** What a row is matched on — the Matrix is the filters', the same on every row. */
 const FIELDS = ["weapon", "echo", "mainstat", "sequence", "refine", "highSubs"] as const;
@@ -53,7 +58,8 @@ function choices(run: TeamRun, i: number, kind: PickKind): Choice[] {
   if (kind === "weapons") {
     const ranks = l.refinements[cur.weapon]!;
     return [
-      ...l.weapons.map((w, k) => choice(weaponBase(w), "weapons", { ...cur, weapon: k, refine: Math.min(cur.refine, l.refinements[k]!.length - 1) },
+      ...l.weapons.map((w, k) => choice(weaponBase(w), "weapons", { ...cur, weapon: k, refine: Math.min(cur.refine,
+        l.refinements[k]!.length - 1) },
         (p) => p.weapon === k, regear)),
       // the worn weapon's other ranks, by their own names ("Discord R2")
       ...(ranks.length > 1 ? ranks.map((w, r) => choice(w.name, "refines", { ...cur, refine: r },
@@ -75,7 +81,8 @@ function choices(run: TeamRun, i: number, kind: PickKind): Choice[] {
   }
   if (kind === "mainstats") {
     return mainstatRanking(run.teamKey, run.members, picksOf(run), i).map(({ mainstat: k, run: ranked }) =>
-      ({ ...choice(l.mainstats[k]!.name, "mainstats", { ...cur, mainstat: k }, (p) => p.mainstat === k, []), run: ranked }));
+      ({ ...choice(l.mainstats[k]!.name, "mainstats", { ...cur, mainstat: k }, (p) => p.mainstat === k, []),
+        run: ranked }));
   }
   // each spread named whole, as the cell names the one worn: at the ER rolls the team wants with it on
   return [false, true].map((h) => {
@@ -115,7 +122,8 @@ function opened(m: Member, axis: Axis, gate: Gate, from: Filters = filters): Fil
   const f = structuredClone(from);
   if (compares(m, f, axis, gate)) return f;
   // a rank opens on this weapon alone, as the table's own weapon cell offers it
-  if (axis === "refines") f.scoped.push({ resonator: m.name, on: "weapon", value: weaponBase(gate.weapon), axis: "refines" });
+  if (axis === "refines") f.scoped.push({ resonator: m.name, on: "weapon", value: weaponBase(gate.weapon),
+    axis: "refines" });
   else f[axis].push(m.name);
   return f;
 }
@@ -123,8 +131,10 @@ function opened(m: Member, axis: Axis, gate: Gate, from: Filters = filters): Fil
 /** Shut `m`'s compare on `axis` wherever it opens on `gate`: their own (a weapon compare taking the
  *  ranks with it, as the table's does) and any scoped to this pick. */
 function shutCompare(m: Member, axis: Axis, gate: Gate): void {
-  for (const a of axis === "weapons" ? ["weapons", "refines"] as const : [axis]) filters[a] = filters[a].filter((n) => n !== m.name);
-  filters.scoped = filters.scoped.filter((s) => s.resonator !== m.name || s.axis !== axis || !scopedOpen(m, { ...filters, scoped: [s] }, axis, gate));
+  for (const a of axis === "weapons" ? ["weapons", "refines"] as const
+    : [axis]) filters[a] = filters[a].filter((n) => n !== m.name);
+  filters.scoped = filters.scoped.filter((s) => s.resonator !== m.name || s.axis !== axis ||
+    !scopedOpen(m, { ...filters, scoped: [s] }, axis, gate));
   pruneGearFilters();
 }
 
@@ -166,7 +176,8 @@ function take(run: TeamRun, i: number, c: Choice): void {
 }
 
 /** What a dropdown box copies off the cell it hangs from, so each reads as one more cell of it. */
-const LOOK = ["font-family", "font-size", "font-weight", "font-variant-numeric", "line-height", "letter-spacing", "text-transform",
+const LOOK = ["font-family", "font-size", "font-weight", "font-variant-numeric", "line-height", "letter-spacing",
+  "text-transform",
   "text-align", "white-space", "padding-top", "padding-right", "padding-bottom", "padding-left",
   "border-top-width", "border-top-style", "border-top-color"];
 
@@ -177,7 +188,8 @@ function ratios(m: Member, owns: [Choice, number][]): [Choice, number][] {
   const low = Math.min(...owns.map(([c]) => c.pick.sequence));
   // weapons read with their ranks beside them measure against a standard weapon at R1
   const ranked = owns.some(([c]) => c.axis === "refines");
-  const keep = axis === "weapons" ? (c: Choice) => l.weapons[c.pick.weapon]!.tier !== Rarity.Limited && (!ranked || c.pick.refine === 0)
+  const keep = axis === "weapons" ? (c: Choice) => l.weapons[c.pick.weapon]!.tier !== Rarity.Limited &&
+    (!ranked || c.pick.refine === 0)
     : axis === "refines" ? (c: Choice) => c.pick.refine === 0
     : axis === "sequences" ? (c: Choice) => c.pick.sequence === low
     : axis === "substats" ? (c: Choice) => !c.pick.highSubs
@@ -189,7 +201,8 @@ function ratios(m: Member, owns: [Choice, number][]): [Choice, number][] {
 
 /** Write each option's Compare figure, and the cell's own, in grey at its right edge — filled in as each
  *  compare's rows come in, solved out of sight where they aren't yet. */
-async function showRatios(run: TeamRun, i: number, list: Choice[], boxes: Map<Choice, HTMLElement>, cell: HTMLElement): Promise<void> {
+async function showRatios(run: TeamRun, i: number, list: Choice[], boxes: Map<Choice, HTMLElement>,
+    cell: HTMLElement): Promise<void> {
   const m = run.members[i]!;
   const cur = picksOf(run);
   const gate = gateOf(m.loadout, cur[i]!);
@@ -224,8 +237,8 @@ async function showRatios(run: TeamRun, i: number, list: Choice[], boxes: Map<Ch
   }
 }
 
-/** Where `box`'s name runs under its Compare figure `tag`, wrap the name and scroll it to its end and
- *  back, over and over, so the whole of it is read (index.css `.pickname`). */
+/** Where `box`'s name runs under its Compare figure `tag`, wrap the name and, while it is hovered, scroll it
+ *  to its end and back so the whole of it is read (index.css `.pickname`). */
 function scrollIfCut(box: HTMLElement, tag: HTMLElement): void {
   const name = document.createElement("span");
   name.className = "pickname";
@@ -236,8 +249,8 @@ function scrollIfCut(box: HTMLElement, tag: HTMLElement): void {
   const over = name.scrollWidth - room;
   if (over <= 0) return;
   name.style.setProperty("--shift", `${-over}px`);
-  // 30px a second while it moves, which is 60% of each pass
-  name.style.setProperty("--dur", `${Math.max(1.5, over / 30) / 0.6}s`);
+  // 30px a second while it moves, which is 80% of each pass: it sets off at once and rests at the end
+  name.style.setProperty("--dur", `${Math.max(1.5, over / 30) / 0.8}s`);
   name.classList.add("scrolls");
 }
 
@@ -306,7 +319,8 @@ const openPickMenu = (e: MouseEvent): void => {
     el.style.removeProperty("--pickground");
   });
   dressAs(menu, el);
-  const boxes = new Map(offered.map((c, n): [Choice, HTMLElement] => [c, menu.querySelectorAll<HTMLElement>(".ctxitem")[n]!]));
+  const boxes = new Map(offered.map((c, n): [Choice, HTMLElement] => [c,
+    menu.querySelectorAll<HTMLElement>(".ctxitem")[n]!]));
   // a weapon option reads in its own weapon's colour, not the cell's (`weaponHue`)
   const l = run.members[i]!.loadout;
   for (const [c, b] of boxes) {

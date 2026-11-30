@@ -1,8 +1,9 @@
 /** Signature Gauntlets weapons. Each export is the weapon's five refinements, R1 first (gear.ts's
  *  own `refinements()`); a number that grows with rank is written as its five values. */
-import { WeaponType, Stat, Attribute, Type, Subtype, Cast } from "../engine/stats.js";
-import { Buff, Weapon, refinements } from "../engine/gear.js";
-import { setStacksSelf, casting, applied, onCast, onType, onInflict, onApplied } from "../engine/context.js";
+import { WeaponType, Stat, Attribute, Type, Subtype, Cast } from "../engine/def/stats.js";
+import { Buff } from "../engine/def/gear.js";
+import { Weapon, refinements } from "../engine/def/resonator.js";
+import { casting, applied, onCast, onType, onInflict, onApplied, setStacksSelf } from "../engine/hooks/context.js";
 import { SHIELD } from "../resonators/status.js";
 import { TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
 
@@ -124,7 +125,8 @@ export const DAYBREAKERS_SPINE = refinements((r, rank) => {
   });
   const SUTURING_DAYLINE_STRAIN = new Buff({
     name: `Daybreaker's Spine: Suturing Dayline${rank} (strain)`, duration: 60 * 6,
-    stats: [[Stat.Amp, [20, 25, 30, 35, 40][r]!, Type.Basic], [Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!, Type.Basic]],
+    stats: [[Stat.Amp, [20, 25, 30, 35, 40][r]!, Type.Basic], [Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!,
+      Type.Basic]],
   });
   return new Weapon({
     id: 21040056,

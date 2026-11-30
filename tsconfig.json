@@ -26,8 +26,8 @@
     "sourceMap": true,
     "declaration": false
   },
-  /* src/tuning/ is the substat tuning simulator: internal testing, built with src/ but never bundled */
-  "include": ["src/**/*"],
+  /* tools/ (the tuning simulator, the rotation explorer) is built with src/ but never bundled */
+  "include": ["src/**/*", "tools/**/*"],
   /* display.ts is restored — kit.ts now exports ResolvedSnapshot/StatEntry/ChainGroup so it
      compiles against the new engine unmodified (see kit.ts's own header on those types).
      optimize.ts/run.ts/team.ts (the old CLI/report-building harness for the OLD engine's
@@ -36,7 +36,9 @@
      break mechanic again, registered into the engine rather than seeded onto a State. */
   "exclude": [
     "node_modules", "dist",
-    /* the explorer's older .mjs scripts run against a patched copy of dist/ (src/explorer/README.md) */
-    "src/explorer/**/*.mjs", "src/explorer/build", "src/explorer/out",
+    /* the explorer's older .mjs scripts run against a patched copy of dist/ (tools/explorer/README.md) */
+    "tools/explorer/**/*.mjs", "tools/explorer/build", "tools/explorer/out", "tools/tuning/out",
+    /* the source checks are plain node scripts, run as they are */
+    "tools/check.mjs", "tools/wrap.cjs", "tools/stamp.mjs",
   ]
 }

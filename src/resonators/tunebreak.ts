@@ -3,36 +3,16 @@
  * enemy states around it. The engine owns nothing but the off-tune bar as a counter — the rest is
  * here, equipped onto `State.enemy` the way a member's own kit is equipped onto them.
  */
-import { Attribute, Cast, EnemyStat, Input, Position, Scaling, Stat, Type, WeaponType } from "../engine/stats.js";
-import { Buff, BuffDef, Debuff, Gear, Resonator, DEFAULT_PRESSES } from "../engine/gear.js";
-import {
-  addEnemyStat,
-  addStat,
-  applied,
-  applyEnemy,
-  currentCast,
-  currentHit,
-  runningAction,
-  currentTeam,
-  equip,
-  getStat,
-  isCast,
-  isType,
-  midActionGroup,
-  queue,
-  queueEvent,
-  revokeEnemy,
-  stacksOfEnemy,
-  triggeredAction,
-  isActive,
-  watchedPress,
-  chainAs,
-  nextPresses,
-  consume,
-} from "../engine/context.js";
-import { Action, ActionField, pickInput, isPlainDash } from "../engine/rotation.js";
-import type { ActionDef } from "../engine/rotation.js";
-import { currentMember } from "../engine/context.js";
+import { Attribute, Cast, EnemyStat, Input, Position, Scaling, Stat, Type, WeaponType } from "../engine/def/stats.js";
+import { Buff, Debuff, Gear } from "../engine/def/gear.js";
+import type { BuffDef } from "../engine/def/gear.js";
+import { Resonator, DEFAULT_PRESSES } from "../engine/def/resonator.js";
+import { applied, currentCast, currentHit, runningAction, currentTeam, isCast, isType, midActionGroup, triggeredAction, isActive, watchedPress, chainAs, nextPresses, currentMember, queue, queueEvent, applyEnemy, revokeEnemy, stacksOfEnemy, consume, addEnemyStat, addStat, getStat } from "../engine/hooks/context.js";
+import { equip } from "../engine/state/setup.js";
+import { Action, isPlainDash } from "../engine/def/action.js";
+import { ActionField } from "../engine/def/field.js";
+import { pickInput } from "../engine/play/inputs.js";
+import type { ActionDef } from "../engine/def/actiondef.js";
 
 /* ---------------------------------------------------------------------------- the enemy */
 
@@ -44,7 +24,8 @@ export const ENEMY_MAX_OFFTUNE = 392_000;
 export const BASE_RESISTANCE = new Gear({
   name: "Base Resistance",
   constantStats: () => {
-    for (const attribute of [Attribute.Aero, Attribute.Electro, Attribute.Fusion, Attribute.Glacio, Attribute.Spectro, Attribute.Havoc, Attribute.Physical]) {
+    for (const attribute of [Attribute.Aero, Attribute.Electro, Attribute.Fusion, Attribute.Glacio, Attribute.Spectro,
+        Attribute.Havoc, Attribute.Physical]) {
       addEnemyStat(EnemyStat.ResReduce, -20, attribute);
     }
   },
@@ -82,13 +63,15 @@ function anyShifting(): boolean {
 /** Whether a full bar breaks behind `behind`: every gate but the press's own priority (`dodged`: it takes the
  *  place of a dodge written next). Only reads. */
 function breakReady(behind: Readonly<Action>, dodged = false): boolean {
-  if (currentTeam().offtune < ENEMY_MAX_OFFTUNE || stacksOfEnemy(TUNE_BREAK_QUEUED) || stacksOfEnemy(BREAK_HELD)) return false;
+  if (currentTeam().offtune < ENEMY_MAX_OFFTUNE || stacksOfEnemy(TUNE_BREAK_QUEUED) || stacksOfEnemy(BREAK_HELD))
+    return false;
   // a team that can shift the target waits for one of theirs to be on it
   if (stacksOfEnemy(TUNE_SHIFTABLE) && !anyShifting()) return false;
   // not while the last break's own Rupture/Hack Interfered is still up: a target already
   // interfered with can't be broken again until that window is out. The bar just stays full
   // meanwhile, so the break lands on the first action after the window ends.
-  if (stacksOfEnemy(TUNE_RUPTURE_INTERFERED) > 0 || stacksOfEnemy(TUNE_HACK_INTERFERED) > 0 || stacksOfEnemy(TUNE_CONCORD_INTERFERED) > 0) return false;
+  if (stacksOfEnemy(TUNE_RUPTURE_INTERFERED) > 0 || stacksOfEnemy(TUNE_HACK_INTERFERED) > 0 ||
+    stacksOfEnemy(TUNE_CONCORD_INTERFERED) > 0) return false;
   // ...and never behind an Intro or a Liberation: the bar waits for the press after it
   if (isCast(behind, Cast.Intro) || isCast(behind, Cast.Liberation)) return false;
   // ...nor behind a wait (`waitFor()`'s rows, every one named "Wait ..."): it is no press at all
@@ -100,7 +83,8 @@ function breakReady(behind: Readonly<Action>, dodged = false): boolean {
   // ...nor while the on-field resonator's own break is barred (none of theirs valid)
   const tb = breakPress();
   if (!tb) return false;
-  // ...nor where the press after it can't follow a break (in a plain dodge's place, the press after the dodge: the break
+  // ...nor where the press after it can't follow a break (in a plain dodge's place, the press after the dodge: the
+  // break
   // takes only a plain one's place, `breakTaken()`), nor where the next press that stands somewhere can't stand where
   // the break leaves them
   const member = currentMember(), stood = member.position, at = tb.endPosition ?? stood;
@@ -111,7 +95,8 @@ function breakReady(behind: Readonly<Action>, dodged = false): boolean {
       continue;
     }
     if (first && next.missesOn(member, tb, at)) return false;
-    // a press that keeps the chain (`keepsChain`: a summon, a dodge that doesn't reset it) hands the break on to the next,
+    // a press that keeps the chain (`keepsChain`: a summon, a dodge that doesn't reset it) hands the break on to the
+    // next,
     // its own stand read on the way
     const keeps: boolean = first && next.keepsChain;
     first = keeps;
@@ -128,7 +113,7 @@ function breakReady(behind: Readonly<Action>, dodged = false): boolean {
 
 /** The enemy, as the dummy resonator every fight has: its name is the bucket the break's damage
  *  reports under (a break is nobody's turn) and its colour the hue that bucket wears, and it holds
- *  the machinery that fires the break. solver.ts `equipEnemy()`s it onto `State.enemy` as it
+ *  the machinery that fires the break. setup.ts `equipEnemy()`s it onto `State.enemy` as it
  *  builds a team — never onto a team slot, so it casts no Intro or Outro — and its own start of
  *  combat puts its Base Resistance on. */
 export const TUNE_BREAK_ENEMY = new Resonator({
@@ -139,9 +124,10 @@ export const TUNE_BREAK_ENEMY = new Resonator({
   combatStart: () => equip(BASE_RESISTANCE),
 
   // A break starts the cooldown as it is cast; its own `castOfftune` drain spends from the bar's
-  // ceiling (rotation.ts's `bank`), so it lands the bar on empty exactly.
+  // ceiling (gauges.ts's `bank`), so it lands the bar on empty exactly.
   updateBuffs: () => {
-    if (isActive() && (isCast(currentCast(), Cast.Intro) || isCast(currentCast(), Cast.Liberation))) applyEnemy(BREAK_HELD, 1);
+    if (isActive() && (isCast(currentCast(), Cast.Intro) || isCast(currentCast(), Cast.Liberation)))
+      applyEnemy(BREAK_HELD, 1);
     if (!runningAction(TUNE_BREAK)) return;
     revokeEnemy(TUNE_BREAK_QUEUED);
     applyEnemy(TUNE_BREAK_COOLDOWN, 1);
@@ -156,7 +142,8 @@ export const TUNE_BREAK_ENEMY = new Resonator({
   afterHit: () => {
     if (!stacksOfEnemy(BREAK_HELD) || !isActive() || currentHit().mv <= 0) return;
     const press = currentCast();
-    if (press.input === Input.Background || press.input === Input.SwapOut || isCast(press, Cast.Intro) || isCast(press, Cast.Liberation)) return;
+    if (press.input === Input.Background || press.input === Input.SwapOut || isCast(press, Cast.Intro) ||
+      isCast(press, Cast.Liberation)) return;
     revokeEnemy(BREAK_HELD);
   },
   afterAction: () => {
@@ -201,7 +188,6 @@ export const TUNE_BREAK = new Action("Tune Break (Auto Generated)", {
   updateBuffs: () => chainAs(currentCast() as Action),
 });
 
-
 /** A kit's break `tb`, castable only under `conditions` as well as on a full bar — still a form of
  *  `TUNE_BREAK` (a kit with two forms lists one for each), above the class's own. */
 export function breakWhen(tb: Action, conditions: ActionDef): Action {
@@ -212,14 +198,18 @@ export function breakWhen(tb: Action, conditions: ActionDef): Action {
 
 /** A sword's and a broadblade's break hits (wuwalab), [frame, mv, commit?]; the other classes land one. */
 export type TuneBreakHit = [hitFrame: number, mv: number, commitFrame?: number];
-export const SWORD_BREAK: TuneBreakHit[] = [[30, 10000], [36, 10000, 30], [42, 10000, 30], [48, 10000, 30], [72, 120000]];
+export const SWORD_BREAK: TuneBreakHit[] = [[30, 10000], [36, 10000, 30], [42, 10000, 30], [48, 10000, 30],
+  [72, 120000]];
 export const BROADBLADE_BREAK: TuneBreakHit[] = [[4, 17334], [26, 22666], [66, 120000]];
 
 /** The break as one resonator performs it: its bullets, played over their own frames — a form of
  *  `TUNE_BREAK`, so every `runningAction(TUNE_BREAK)` still reads it. Its priority holds to its end
  *  unless the kit's own break drops sooner (`animPriority`); `noSwapFrames` is wuwalab's `no_swap`. */
-export function tuneBreak(animFrames: number, noSwapFrames: number, timestop: readonly [number, number], motionStop: readonly [number, number], bullets: TuneBreakHit[], animPriority = TUNE_BREAK.def.animPriority): Action {
-  const out = TUNE_BREAK.variant(TUNE_BREAK.name, { animFrames, noSwapFrames, animPriority, timestop, motionStop, bullets: bullets.map(([hitFrame, mv, commitFrame]) => ({ hitFrame, mv, commitFrame })) });
+export function tuneBreak(animFrames: number, noSwapFrames: number, timestop: readonly [number, number],
+    motionStop: readonly [number, number], bullets: TuneBreakHit[],
+    animPriority = TUNE_BREAK.def.animPriority): Action {
+  const out = TUNE_BREAK.variant(TUNE_BREAK.name, { animFrames, noSwapFrames, animPriority, timestop, motionStop,
+    bullets: bullets.map(([hitFrame, mv, commitFrame]) => ({ hitFrame, mv, commitFrame })) });
   out.formOf = TUNE_BREAK;
   return out;
 }
@@ -276,7 +266,8 @@ export const TUNE_STRAIN_INTERFERED = new Debuff({ name: "Tune Strain - Interfer
 
 /** The Strain payout, for a responder's own kit to call from its `lateConvertStats`: every point of
  *  its own Tune Break Boost is +0.12% total damage a stack of Interfered — every hit but the Tune
- *  Break's own, which it does not raise. Late, by when every Tbb source has landed. Called by the piece that makes the kit a responder — Luuk's resonator,
+ *  Break's own, which it does not raise. Late, by when every Tbb source has landed. Called by the piece that makes the
+ *  kit a responder — Luuk's resonator,
  *  Denia's Strain mode — so the loadout hover files it under that piece. */
 export const strainPayout = (): Buff => new Buff({
   lateConvertStats: () => tuneStrainPayout(),
@@ -319,7 +310,8 @@ function shifting(name: string, interfered: Debuff, stacks = 1, windows: Debuff[
 export const TUNE_RUPTURE_SHIFTING = shifting("Tune Rupture - Shifting", TUNE_RUPTURE_INTERFERED);
 export const TUNE_STRAIN_SHIFTING = shifting("Tune Strain - Shifting", TUNE_STRAIN_INTERFERED);
 export const TUNE_HACK_SHIFTING = shifting("Tune Hack - Shifting", TUNE_HACK_INTERFERED);
-export const TUNE_CONCORD_SHIFTING = shifting("Tune Concord - Shifting", TUNE_CONCORD_INTERFERED, 5, TUNE_CONCORD_WINDOWS);
+export const TUNE_CONCORD_SHIFTING = shifting("Tune Concord - Shifting", TUNE_CONCORD_INTERFERED, 5,
+  TUNE_CONCORD_WINDOWS);
 
 /** Only one Shifting on the target at a time: applying one clears the others. Nothing backs these
  *  but the debuff itself — there is no engine-side field for which variant is up. */

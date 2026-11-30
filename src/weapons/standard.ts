@@ -1,22 +1,11 @@
 /** Standard/f2p weapons — no signature character, usable by anyone of the matching weapon type.
  *  Three generations, 5 weapons each: Ceaseless Aria (4-star), Stormy Resolution (5-star), and
  *  the "new standard" 5-star set. Each export is the weapon's five refinements, R1 first
- *  (gear.ts's own `refinements()`); a number that grows with rank is written as its five values. */
-import { WeaponType, Stat, Type, Cast, Attribute, Rarity, BuffTarget } from "../engine/stats.js";
-import { Buff, Weapon, refinements } from "../engine/gear.js";
-import {
-  applyCurrent,
-  casting,
-  stacksOfEnemy,
-  isActive,
-  revokeCurrent,
-  onCast,
-  onType,
-  onApplied,
-  addGain,
-  isType,
-  isHeld,
-} from "../engine/context.js";
+ *  (resonator.ts's own `refinements()`); a number that grows with rank is written as its five values. */
+import { WeaponType, Stat, Type, Cast, Attribute, Rarity, BuffTarget } from "../engine/def/stats.js";
+import { Buff } from "../engine/def/gear.js";
+import { Weapon, refinements } from "../engine/def/resonator.js";
+import { casting, isActive, onCast, onType, onApplied, isType, applyCurrent, stacksOfEnemy, revokeCurrent, isHeld, addGain } from "../engine/hooks/context.js";
 import { HEALS, SPECTRO_FRAZZLE } from "../resonators/status.js";
 import { TUNE_STRAIN_INTERFERED } from "../resonators/tunebreak.js";
 

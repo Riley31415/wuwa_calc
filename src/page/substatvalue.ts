@@ -6,9 +6,9 @@
  */
 import { runFixed } from "../solve/teamrun.js";
 import type { TeamRun } from "../solve/teamrun.js";
-import { Gear } from "../engine/gear.js";
-import { addStat } from "../engine/context.js";
-import { Stat } from "../engine/stats.js";
+import { Gear } from "../engine/def/gear.js";
+import { addStat } from "../engine/hooks/context.js";
+import type { Stat } from "../engine/def/stats.js";
 import { Substat, rollLine, tierRoll } from "../echoes/substats.js";
 
 /** Each substat's own name on the chart, % and flat told apart. */

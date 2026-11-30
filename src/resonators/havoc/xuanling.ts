@@ -1,88 +1,11 @@
-/**
- * Yangyang: Xuanling — a Havoc Sword main DPS built on Havoc Bane, and very nearly an all-Heavy
- * kit: only the two four-stage Basic Attack chains are Basic Attack DMG. Both Resonance Skill
- * forms, both Heavy Attacks, Feather Fall, the whole Havoc in Bloom chain and even the Liberation
- * are *considered Heavy Attack DMG* — which is what her sig, her sonata and her echo all pay into.
- * Filed under Mengzhou with her own echo and sonata, the version she arrives in, rather than under
- * Huanglong with the rest of the country she comes from.
- *
- * Her loop is two stances and two gauges:
- * - **Melody** (forte1, 0-100) starts full and is spent by Basic Attacks. A full four-stage chain
- *   costs 110, so it bottoms out inside stage 4 — the two stage-4 casts floor the bar themselves,
- *   since nothing in this engine does.
- * - Melody empty unlocks **Sword Stance Flow**, which switches to the other stance, refills Melody
- *   and banks a point of **Azure Plume** (forte2, 0-2).
- * - At 2 Azure Plume the stance's Heavy Attack opens. **Heavy - Azure Sword Stance** spends the
- *   plume outright; **Heavy - Feather Sword Stance** spends none and auto-casts **Mid-air Attack -
- *   Feather Fall**, which spends it instead and opens **Hark the Wind** — the 12s window where
- *   Feather basics become the far larger **Havoc in Bloom** chain.
- * - The Liberation spends all Melody for a 1988% hit, banks a plume of its own, and raises Havoc
- *   Bane on the target to its cap.
- *
- * Havoc Bane is the whole point. **Unbroken Vow** amplifies her damage by 10% a stack up to 3, and
- * by 12% a stack — so a flat 36% — from 4 to 6, and the target's base cap is 3: reaching that
- * second tier at all takes a kit that raises Negative Status caps, which is why Chisa stands
- * behind her. Two more passives ride on *anyone* on the team inflicting it: **Feathered Oath**
- * (Forte Circuit) at +25% Crit. DMG a stack to the six Heavy casts it names, and **Windbound**
- * (Inherent), which at 6 becomes **One with the Wind** and has her next Sword Stance Flow summon
- * Feather Release for 6 stacks at once.
- *
- * Two pieces are deliberately absent. **Refrain** propagates the highest Havoc Bane count across
- * targets in range, which does nothing to the single boss this calculator fights. **Wraith of
- * Sound** (a fixed 523 Havoc hit) only fires when a Sword Stance Flow resets the Basic chain,
- * which the rotation below never does. Every passive cooldown is a nameless buff lasting it: 1s on
- * Windbound, Feathered Oath and the S6 Shadow, 25s on the two Crit. DMG windows and on S6's window.
- *
- * MVs off nanoka.cc (character 1610) at level 10, per-hit x hit count as CLAUDE.md describes, with
- * the flat Concerto Regen rows folded in (the Liberation 20, the Intro 10) and the hidden +10 on
- * both dodge counters. Melody and Azure Plume are wuwalab's frame data
- * (api.wuwalab.com/api/app/characters/xuanling), which nanoka does not expose. Dodge Counter -
- * Havoc in Bloom shares Basic - Havoc in Bloom's own rows exactly, hit for hit, so the three
- * actions below stand for both. Her `weakness_mastery` is 0, so she carries no flat Tune Break
- * Boost of her own.
- */
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Resonator, Loadout, EchoLoadout, Sequence } from "../../engine/gear.js";
-import {
-  addStat,
-  applied,
-  applyCurrent,
-  applyEnemy,
-  applyTeam,
-  casting,
-  consume,
-  currentCast,
-  triggeredAction,
-  runningAction,
-  currentTeam,
-  forte1,
-  forte2,
-  frozenStacks,
-  isActive,
-  isHeld,
-  maxStackIncrease,
-  queue,
-  queueOn,
-  removeStack,
-  revokeCurrent,
-  setForte1,
-  setForte2,
-  stacksOfEnemy,
-  leftOnTeam,
-  runningAnyOf,
-  both,
-  onInflict,
-  onApplied,
-  chainAs,
-  previousPress,
-  notAfter,
-  holds,
-  after,
-  midair,
-  grounded,
-  concerto,
-} from "../../engine/context.js";
-import { ActionGroup, Action, Rotation, START_LAST, SUCCESSFUL_DODGE, SWAP } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { applied, casting, currentCast, triggeredAction, runningAction, currentTeam, isActive, runningAnyOf, both, onInflict, onApplied, chainAs, previousPress, queue, queueOn, applyCurrent, applyEnemy, applyTeam, consume, isHeld, maxStackIncrease, removeStack, revokeCurrent, stacksOfEnemy, leftOnTeam, forte1, setForte1, setForte2, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { START_LAST } from "../../engine/def/markers.js";
 import { tuneBreak, SWORD_BREAK } from "../tunebreak.js";
 import { HAVOC_BANE, anyNegativeStatusInflicted } from "../status.js";
 import { AZURE_OATH, EMERALD_SENTENCE } from "../../weapons/sword.js";
@@ -128,24 +51,36 @@ const FLOW_CONSUME = { updateDebuffs: () => consume(HAVOC_BANE, 1) };
 
 // --- Succor and Smite: the two four-stage Basic chains, the only ordinary Basic Attack DMG she
 //     has. Stage 4 of each lands a stack of Havoc Bane.
-const BA_A1 = yangyangAction("Basic - Azure Sword Stance 1", { input: Input.Basic, castPosition: Position.Grounded, holds: AZURE_STANCE, animFrames: 19, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 4772, energy: 75, concerto: 150, offtune: 2400, forte1: -1200 }]});
-const MA_A = yangyangAction("Mid-air - Azure Sword Stance Plunge", { input: Input.Basic, castPosition: Position.Midair, holds: AZURE_STANCE, endPosition: Position.Grounded, animFrames: 53, animPriority: { 53: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 9861, energy: 155, concerto: 310, offtune: 4960, forte1: -1200 }]});
+const BA_A1 = yangyangAction("Basic - Azure Sword Stance 1", { input: Input.Basic, castPosition: Position.Grounded,
+  holds: AZURE_STANCE, animFrames: 19, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 14, mv: 4772, energy: 75, concerto: 150, offtune: 2400, forte1: -1200 }]});
+const MA_A = yangyangAction("Mid-air - Azure Sword Stance Plunge", { input: Input.Basic, castPosition: Position.Midair,
+  holds: AZURE_STANCE, endPosition: Position.Grounded, animFrames: 53, animPriority: { 53: 2 }, castPriority: 6,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 9861, energy: 155, concerto: 310,
+  offtune: 4960, forte1: -1200 }]});
 // Stage 2 also follows the stance's Plunging Attack, Stage 3 its Dodge Counter (which "counts as" Stage 2)
-const BA_A2 = yangyangAction("Basic - Azure Sword Stance 2", { input: Input.Basic, inputPriority: 1, after: [BA_A1, MA_A], holds: AZURE_STANCE, animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA_A2 = yangyangAction("Basic - Azure Sword Stance 2", { input: Input.Basic, inputPriority: 1,
+  after: [BA_A1, MA_A], holds: AZURE_STANCE, animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 2014, energy: 32, concerto: 64, offtune: 1013, forte1: -480 },
     { hitFrame: 15, mv: 2014, energy: 32, concerto: 64, offtune: 1013, forte1: -480 },
     { hitFrame: 37, mv: 6041, energy: 95, concerto: 190, offtune: 3039, forte1: -1440 },
   ]});
-const DC_A = yangyangAction("Dodge Counter - Azure Sword Stance 2", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: AZURE_STANCE, animFrames: 44, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC_A = yangyangAction("Dodge Counter - Azure Sword Stance 2", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  holds: AZURE_STANCE, animFrames: 44, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal,
+  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 3923, energy: 62, concerto: 124, offtune: 1973, forte1: -480 },
     { hitFrame: 15, mv: 3923, energy: 62, concerto: 124, offtune: 1973, forte1: -480 },
     { hitFrame: 37, mv: 11767, energy: 185, concerto: 370, offtune: 5919, forte1: -1440 },
   ], castConcerto: 1000});
-const BA_A3 = yangyangAction("Basic - Azure Sword Stance 3", { input: Input.Basic, inputPriority: 1, after: [BA_A2, DC_A], holds: AZURE_STANCE, animFrames: 43, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA_A3 = yangyangAction("Basic - Azure Sword Stance 3", { input: Input.Basic, inputPriority: 1,
+  after: [BA_A2, DC_A], holds: AZURE_STANCE, animFrames: 43, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 3021, energy: 48, concerto: 95, offtune: 1520, forte1: -780 },
     { hitFrame: 35, mv: 7048, energy: 111, concerto: 222, offtune: 3545, forte1: -1820 },
   ]});
-const BA_A4 = yangyangAction("Basic - Azure Sword Stance 4", { input: Input.Basic, inputPriority: 1, after: [BA_A3], holds: AZURE_STANCE,
+const BA_A4 = yangyangAction("Basic - Azure Sword Stance 4", { input: Input.Basic, inputPriority: 1, after: [BA_A3],
+  holds: AZURE_STANCE,
   animFrames: 76, castPriority: 2,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 1857, energy: 30, concerto: 59, offtune: 934, forte1: -480 },
@@ -155,29 +90,41 @@ const BA_A4 = yangyangAction("Basic - Azure Sword Stance 4", { input: Input.Basi
   ],
 });
 
-const BA_F1 = yangyangAction("Basic - Feather Sword Stance 1", { input: Input.Basic, castPosition: Position.Grounded, holds: FEATHER_STANCE, lacks: [AZURE_STANCE, HARK_THE_WIND], animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA_F1 = yangyangAction("Basic - Feather Sword Stance 1", { input: Input.Basic, castPosition: Position.Grounded,
+  holds: FEATHER_STANCE, lacks: [AZURE_STANCE, HARK_THE_WIND], animFrames: 33, castPriority: 2, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 3977, energy: 63, concerto: 125, offtune: 2000, forte1: -600 },
     { hitFrame: 27, mv: 3977, energy: 63, concerto: 125, offtune: 2000, forte1: -600 },
   ]});
-const MA_F = yangyangAction("Mid-air - Feather Sword Stance Plunge", { input: Input.Basic, castPosition: Position.Midair, holds: FEATHER_STANCE, lacks: AZURE_STANCE, endPosition: Position.Grounded, animFrames: 53, animPriority: { 53: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 9861, energy: 155, concerto: 310, offtune: 4960, forte1: -1200 }]});
-const BA_F2 = yangyangAction("Basic - Feather Sword Stance 2", { input: Input.Basic, inputPriority: 1, after: [BA_F1, MA_F], holds: FEATHER_STANCE, animFrames: 42, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA_F = yangyangAction("Mid-air - Feather Sword Stance Plunge", { input: Input.Basic,
+  castPosition: Position.Midair, holds: FEATHER_STANCE, lacks: AZURE_STANCE, endPosition: Position.Grounded,
+  animFrames: 53, animPriority: { 53: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 34, mv: 9861, energy: 155, concerto: 310, offtune: 4960, forte1: -1200 }]});
+const BA_F2 = yangyangAction("Basic - Feather Sword Stance 2", { input: Input.Basic, inputPriority: 1,
+  after: [BA_F1, MA_F], holds: FEATHER_STANCE, animFrames: 42, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 3356, energy: 53, concerto: 106, offtune: 1688, forte1: -800 },
     { hitFrame: 20, commitFrame: 12, mv: 3356, energy: 53, concerto: 106, offtune: 1688, forte1: -800 },
     { hitFrame: 29, commitFrame: 12, mv: 3356, energy: 53, concerto: 106, offtune: 1688, forte1: -800 },
   ]});
-const DC_F = yangyangAction("Dodge Counter - Feather Sword Stance 2", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: FEATHER_STANCE, animFrames: 42, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC_F = yangyangAction("Dodge Counter - Feather Sword Stance 2", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  holds: FEATHER_STANCE, animFrames: 42, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal,
+  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 6537, energy: 103, concerto: 206, offtune: 3288, forte1: -800 },
     { hitFrame: 20, commitFrame: 12, mv: 6537, energy: 103, concerto: 206, offtune: 3288, forte1: -800 },
     { hitFrame: 29, commitFrame: 12, mv: 6537, energy: 103, concerto: 206, offtune: 3288, forte1: -800 },
   ], castConcerto: 1000});
-const BA_F3 = yangyangAction("Basic - Feather Sword Stance 3", { input: Input.Basic, inputPriority: 1, after: [BA_F2, DC_F], holds: FEATHER_STANCE, animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA_F3 = yangyangAction("Basic - Feather Sword Stance 3", { input: Input.Basic, inputPriority: 1,
+  after: [BA_F2, DC_F], holds: FEATHER_STANCE, animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 1486, energy: 24, concerto: 47, offtune: 748, forte1: -2600 },
     { hitFrame: 16, mv: 743, energy: 12, concerto: 24, offtune: 374 },
     { hitFrame: 25, commitFrame: 16, mv: 743, energy: 12, concerto: 24, offtune: 374 },
     { hitFrame: 34, commitFrame: 16, mv: 743, energy: 12, concerto: 24, offtune: 374 },
     { hitFrame: 54, commitFrame: 16, mv: 3714, energy: 59, concerto: 117, offtune: 1868 },
   ]});
-const BA_F4 = yangyangAction("Basic - Feather Sword Stance 4", { input: Input.Basic, inputPriority: 1, after: [BA_F3], holds: FEATHER_STANCE,
+const BA_F4 = yangyangAction("Basic - Feather Sword Stance 4", { input: Input.Basic, inputPriority: 1, after: [BA_F3],
+  holds: FEATHER_STANCE,
   animFrames: 93, castPriority: 2,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 50, mv: 7158, energy: 113, concerto: 225, offtune: 3600, forte1: -1440 },
@@ -191,7 +138,9 @@ const BA_F4 = yangyangAction("Basic - Feather Sword Stance 4", { input: Input.Ba
 //     hit — the Flow forms below replace it the moment Melody empties.
 // Melody empty replaces either Switch with its Flow. Each is pressed "within a short time after
 // casting Basic Attack" of the stance it leaves, whose Dodge Counter counts as its Stage 2
-const SwitchAzure = yangyangAction("Skill - Sword Stance Switch: Azure", { input: Input.Skill, after: [BA_F1, BA_F2, BA_F3, BA_F4, DC_F], minForte1: 1, holds: FEATHER_STANCE, animFrames: 59, animPriority: { 46: 2 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [
+const SwitchAzure = yangyangAction("Skill - Sword Stance Switch: Azure", { input: Input.Skill, after: [BA_F1, BA_F2,
+  BA_F3, BA_F4, DC_F], minForte1: 1, holds: FEATHER_STANCE, animFrames: 59, animPriority: { 46: 2 }, castPriority: 4,
+  node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [
     { hitFrame: 22, mv: 6995, energy: 110, concerto: 220, offtune: 3519 },
     { hitFrame: 41, mv: 1555, energy: 25, concerto: 49, offtune: 782 },
     { hitFrame: 50, commitFrame: 41, mv: 1555, energy: 25, concerto: 49, offtune: 782 },
@@ -202,7 +151,9 @@ const SwitchAzure = yangyangAction("Skill - Sword Stance Switch: Azure", { input
     applyCurrent(AZURE_STANCE, 1);
   },
 });
-const SwitchFeather = yangyangAction("Skill - Sword Stance Switch: Feather", { input: Input.Skill, after: [BA_A1, BA_A2, BA_A3, BA_A4, DC_A], minForte1: 1, holds: AZURE_STANCE, animFrames: 44, animPriority: { 44: 2 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [
+const SwitchFeather = yangyangAction("Skill - Sword Stance Switch: Feather", { input: Input.Skill, after: [BA_A1, BA_A2,
+  BA_A3, BA_A4, DC_A], minForte1: 1, holds: AZURE_STANCE, animFrames: 44, animPriority: { 44: 2 }, castPriority: 4,
+  node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [
     { hitFrame: 28, mv: 3356, energy: 53, concerto: 106, offtune: 1688 },
     { hitFrame: 36, commitFrame: 28, mv: 3356, energy: 53, concerto: 106, offtune: 1688 },
     { hitFrame: 44, commitFrame: 28, mv: 3356, energy: 53, concerto: 106, offtune: 1688 },
@@ -216,7 +167,8 @@ const SwitchFeather = yangyangAction("Skill - Sword Stance Switch: Feather", { i
 // --- The Way of Ten Thousand Voices. Sword Stance Flow refills Melody outright rather than
 //     adding to it, so the refill is a set (the bar is at 0 by the time either is castable).
 // "When Melody is depleted while in Feather Sword Stance" (Azure for the Feather Flow)
-const FlowAzure = yangyangAction("Skill - Sword Stance Flow: Azure", { input: Input.Skill, maxForte1: 0, holds: FEATHER_STANCE,
+const FlowAzure = yangyangAction("Skill - Sword Stance Flow: Azure", { input: Input.Skill, maxForte1: 0,
+  holds: FEATHER_STANCE,
   animFrames: 59, animPriority: { 46: 2 }, castPriority: 4,
   node: Node.Forte, cast: Cast.Skill, type: Type.Heavy, bullets: [
     { hitFrame: 22, mv: 6995, energy: 696, concerto: 600, offtune: 3519, ...FLOW_CONSUME },
@@ -232,7 +184,8 @@ const FlowAzure = yangyangAction("Skill - Sword Stance Flow: Azure", { input: In
   },
 });
 // wuwalab disagrees (15 Concerto against 10.02); encore's rows match these — to check another time
-const FlowFeather = yangyangAction("Skill - Sword Stance Flow: Feather", { input: Input.Skill, maxForte1: 0, holds: AZURE_STANCE,
+const FlowFeather = yangyangAction("Skill - Sword Stance Flow: Feather", { input: Input.Skill, maxForte1: 0,
+  holds: AZURE_STANCE,
   animFrames: 44, animPriority: { 44: 2 }, castPriority: 4,
   node: Node.Forte, cast: Cast.Skill, type: Type.Heavy, bullets: [
     { hitFrame: 28, mv: 3356, energy: 387, concerto: 334, offtune: 1688, ...FLOW_CONSUME },
@@ -248,7 +201,8 @@ const FlowFeather = yangyangAction("Skill - Sword Stance Flow: Feather", { input
 });
 
 // wuwalab disagrees (8.67 Concerto against 15); encore's rows match these — to check another time
-const HeavyAzure = yangyangAction("Forte Heavy - Azure Sword Stance", { input: Input.BasicHold, minForte2: 2, holds: AZURE_STANCE,
+const HeavyAzure = yangyangAction("Forte Heavy - Azure Sword Stance", { input: Input.BasicHold, minForte2: 2,
+  holds: AZURE_STANCE,
   animFrames: 105, animPriority: { 105: 2 }, castPriority: 4,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 50, element: null, type: null, subtype: null,
@@ -266,7 +220,8 @@ const HeavyAzure = yangyangAction("Forte Heavy - Azure Sword Stance", { input: I
   castForte2: -2,
 });
 // "if Yangyang: Xuanling is on the ground", and Mid-air Attack - Feather Fall is cast automatically after it
-const HeavyFeather = yangyangAction("Forte Heavy - Feather Sword Stance", { input: Input.BasicHold, castPosition: Position.Grounded, minForte2: 2, holds: FEATHER_STANCE, endPosition: Position.Midair,
+const HeavyFeather = yangyangAction("Forte Heavy - Feather Sword Stance", { input: Input.BasicHold,
+  castPosition: Position.Grounded, minForte2: 2, holds: FEATHER_STANCE, endPosition: Position.Midair,
   animFrames: 45, castPriority: 4,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 34, element: null, type: null, subtype: null,
@@ -281,7 +236,9 @@ const HeavyFeather = yangyangAction("Forte Heavy - Feather Sword Stance", { inpu
   },
 });
 // "while in Feather Sword Stance and airborne" it replaces her Plunging Attack, so it lands her
-const FeatherFall = yangyangAction("Forte Mid-air - Feather Fall", { input: Input.Basic, inputPriority: 1, castPosition: Position.Midair, minForte2: 2, holds: FEATHER_STANCE, lacks: AZURE_STANCE, endPosition: Position.Grounded,
+const FeatherFall = yangyangAction("Forte Mid-air - Feather Fall", { input: Input.Basic, inputPriority: 1,
+  castPosition: Position.Midair, minForte2: 2, holds: FEATHER_STANCE, lacks: AZURE_STANCE,
+  endPosition: Position.Grounded,
   animFrames: 76, animPriority: { 76: 2 }, castPriority: 6,
   node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 10, mv: 1480, energy: 17, concerto: 42, offtune: 662 },
@@ -293,18 +250,24 @@ const FeatherFall = yangyangAction("Forte Mid-air - Feather Fall", { input: Inpu
   castForte2: -2,
   updateBuffs: () => applyCurrent(HARK_THE_WIND, 1),
 });
-const HiB1 = yangyangAction("Basic - Havoc in Bloom 1", { input: Input.Basic, castPosition: Position.Grounded, holds: HARK_THE_WIND, lacks: AZURE_STANCE, animFrames: 38, animPriority: { 44: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const HiB1 = yangyangAction("Basic - Havoc in Bloom 1", { input: Input.Basic, castPosition: Position.Grounded,
+  holds: HARK_THE_WIND, lacks: AZURE_STANCE, animFrames: 38, animPriority: { 44: 2 }, castPriority: 6, node: Node.Forte,
+  cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 14, mv: 3979, energy: 45, concerto: 112, offtune: 1779 },
     { hitFrame: 20, commitFrame: 14, mv: 3979, energy: 45, concerto: 112, offtune: 1779 },
     { hitFrame: 26, commitFrame: 14, mv: 3979, energy: 45, concerto: 112, offtune: 1779 },
   ]});
-const HiB2 = yangyangAction("Basic - Havoc in Bloom 2", { input: Input.Basic, inputPriority: 1, after: [HiB1], holds: HARK_THE_WIND, animFrames: 69, animPriority: { 79: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const HiB2 = yangyangAction("Basic - Havoc in Bloom 2", { input: Input.Basic, inputPriority: 1, after: [HiB1],
+  holds: HARK_THE_WIND, animFrames: 69, animPriority: { 79: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic,
+  type: Type.Heavy, bullets: [
     { hitFrame: 36, mv: 8925, energy: 100, concerto: 250, offtune: 3991 },
     { hitFrame: 48, mv: 6694, energy: 75, concerto: 188, offtune: 2993 },
     { hitFrame: 60, mv: 6694, energy: 75, concerto: 188, offtune: 2993 },
   ]});
 // wuwalab disagrees (8.67 Concerto against 12.67); encore's rows match these — to check another time
-const HiB3 = yangyangAction("Basic - Havoc in Bloom 3", { input: Input.Basic, inputPriority: 1, after: [HiB2], holds: HARK_THE_WIND, animFrames: 108, animPriority: { 108: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const HiB3 = yangyangAction("Basic - Havoc in Bloom 3", { input: Input.Basic, inputPriority: 1, after: [HiB2],
+  holds: HARK_THE_WIND, animFrames: 108, animPriority: { 108: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic,
+  type: Type.Heavy, bullets: [
     { hitFrame: 6, mv: 2398, energy: 16, concerto: 76, offtune: 640 },
     { hitFrame: 15, commitFrame: 6, mv: 2398, energy: 16, concerto: 76, offtune: 640 },
     { hitFrame: 24, commitFrame: 6, mv: 2398, energy: 16, concerto: 76, offtune: 640 },
@@ -318,39 +281,49 @@ const HiB3 = yangyangAction("Basic - Havoc in Bloom 3", { input: Input.Basic, in
 // --- Hush of a Thousand Voices. Heavy Attack DMG despite the cast, and it ends holding a plume.
 // wuwalab disagrees (12.32 off-tune against 13.64); encore's row matches this — to check another time
 const Lib = yangyangAction("Liberation - Hush of a Thousand Voices", {
-  input: Input.Liberation, animFrames: 300, animPriority: { 294: 2 }, castPriority: 10, timestop: [0, 300], motionStop: [0, 300], cooldown: 60 * 25,
+  input: Input.Liberation, animFrames: 300, animPriority: { 294: 2 }, castPriority: 10, timestop: [0, 300],
+    motionStop: [0, 300], cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Heavy, bullets: [
     // One Life, One Blade's own first line: the hit raises Havoc Bane to the target's limit, which
     // is the fight's rather than the declared 3 (Chisa's +3 to every Negative Status cap)
-    { hitFrame: 252, mv: 198810, offtune: 136400, updateDebuffs: () => applyEnemy(HAVOC_BANE, currentTeam().enemyMax(HAVOC_BANE)) },
+    { hitFrame: 252, mv: 198810, offtune: 136400, updateDebuffs: () => applyEnemy(HAVOC_BANE, currentTeam()
+      .enemyMax(HAVOC_BANE)) },
   ], castConcerto: 2000, resetForte1: true,
   castForte2: 1, castEnergy: -12500,
   updateBuffs: () => applyCurrent(VOICE_UPON_VOICE, 1),
 });
 /** Voice upon Voice cashed on the next Sword Stance Flow. A summon, so it is queued rather than
  *  named by the rotation. */
-const ShadowOfXuanling = yangyangAction("Liberation - Shadow of Xuanling", { animFrames: 12, node: Node.Liberation, type: Type.Heavy, bullets: [{ hitFrame: 12, commitFrame: 0, mv: 33798 }]});
+const ShadowOfXuanling = yangyangAction("Liberation - Shadow of Xuanling", { animFrames: 12, node: Node.Liberation,
+  type: Type.Heavy, bullets: [{ hitFrame: 12, commitFrame: 0, mv: 33798 }]});
 /** The three sequence Shadows — the Liberation's own 337.98% row (no energy/concerto/off-tune of
  *  its own), Heavy DMG, each filed under the cast that summons it. */
-const ShadowUnfaltering = yangyangAction("Liberation - Shadow of Xuanling: Unfaltering (S1)", { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
-const ShadowStrungNotes = yangyangAction("Liberation - Shadow of Xuanling: Strung Notes (S2)", { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
-const ShadowWitheredWood = yangyangAction("Liberation - Shadow of Xuanling: Still as Withered Wood (S6)", { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
+const ShadowUnfaltering = yangyangAction("Liberation - Shadow of Xuanling: Unfaltering (S1)",
+  { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
+const ShadowStrungNotes = yangyangAction("Liberation - Shadow of Xuanling: Strung Notes (S2)",
+  { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
+const ShadowWitheredWood = yangyangAction("Liberation - Shadow of Xuanling: Still as Withered Wood (S6)",
+  { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
 
 /** Skybound Feather is one Intro with one animation per stance (nanoka's two identical damage
  *  entries; wuwalab's "Skytouch" and "Aria of the Feather"), picked by the stance she left in. */
 const INTRO = {
-  endPosition: Position.Grounded, animFrames: 47, animPriority: { 38: 2 }, castPriority: 11, noSwapFrames: 44, motionStop: [5, 35],
+  endPosition: Position.Grounded, animFrames: 47, animPriority: { 38: 2 }, castPriority: 11, noSwapFrames: 44,
+    motionStop: [5, 35],
   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 40, mv: 11659, energy: 1000, offtune: 5864, updateDebuffs: () => applyEnemy(HAVOC_BANE, 1) },
   ], castConcerto: 1000,
   castForte2: 1,
 };
-const IntroAzure = yangyangAction("Intro - Skybound Feather (Azure)", { qteFrames: 32, ...INTRO, input: Input.Intro, lacks: FEATHER_STANCE,  });
-const IntroFeather = yangyangAction("Intro - Skybound Feather (Feather)", { qteFrames: 32, ...INTRO, input: Input.Intro, holds: FEATHER_STANCE,  });
+const IntroAzure = yangyangAction("Intro - Skybound Feather (Azure)", { qteFrames: 32, ...INTRO, input: Input.Intro,
+  lacks: FEATHER_STANCE,  });
+const IntroFeather = yangyangAction("Intro - Skybound Feather (Feather)", { qteFrames: 32, ...INTRO, input: Input.Intro,
+  holds: FEATHER_STANCE,  });
 const INTROS = new Set<Action>([IntroAzure, IntroFeather]);
 const Outro = yangyangAction("Outro - As the Wind Wills", {
   animFrames: 0,
-  cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 30000 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 30000 }], input: Input.SwapOut, minConcerto: 10000,
+    castConcerto: -10000,
   updateBuffs: () => applyTeam(TONAL_SWITCH, 1),
 });
 
@@ -488,7 +461,8 @@ const A_LETTER_AND_MY_LONGING = new Buff({
 const XL_S4 = new Sequence({
   name: "Xuanling S4: Across the Miles, a Letter and My Longing",
   updateBuffs: () => {
-    if (runningAnyOf(INTROS) || runningAction(SwitchAzure) || runningAction(SwitchFeather) || isFlow()) applyTeam(A_LETTER_AND_MY_LONGING, 1);
+    if (runningAnyOf(INTROS) || runningAction(SwitchAzure) || runningAction(SwitchFeather) || isFlow())
+      applyTeam(A_LETTER_AND_MY_LONGING, 1);
   },
 });
 
@@ -516,7 +490,8 @@ const WITHERED_WOOD = new Buff({
     // ran out, which is the runaway the node's own 1s limiter stops in game
     // `triggeredAction()`, the row's own flag: a queued follow-up like the Pavilion's Blades is one,
     // so it never spends a charge off each Blade
-    if (!isActive() || isHeld(WITHERED_WOOD_ICD) || runningAction(ShadowWitheredWood) || !anyNegativeStatusInflicted() || triggeredAction()) return;
+    if (!isActive() || isHeld(WITHERED_WOOD_ICD) || runningAction(ShadowWitheredWood) ||
+      !anyNegativeStatusInflicted() || triggeredAction()) return;
     applyCurrent(WITHERED_WOOD_ICD, 1);
     removeStack(WITHERED_WOOD, 1);
     queueOn(XUANLING_RESONATOR, ShadowWitheredWood);
@@ -588,7 +563,10 @@ export const XUANLING_RESONATOR = new Resonator({
   element: Attribute.Havoc,
   weapon: WeaponType.Sword,
   color: "#6140e5",
-  actions: [BA_A1, BA_A1.swapIn(), BA_A2, BA_A3, BA_A4, MA_A, MA_A.swapIn(), DC_A, BA_F1, BA_F1.swapIn(), BA_F2, BA_F3, BA_F4, MA_F, MA_F.swapIn(), DC_F, SwitchAzure, SwitchFeather, FlowAzure, FlowFeather, HeavyAzure, HeavyFeather, FeatherFall, FeatherFall.swapIn(), HiB1, HiB1.swapIn(), HiB2, HiB3, Lib, IntroAzure, IntroFeather, Outro, tuneBreak(90, 89, [0, 90], [0, 70], SWORD_BREAK)],
+  actions: [BA_A1, BA_A1.swapIn(), BA_A2, BA_A3, BA_A4, MA_A, MA_A.swapIn(), DC_A, BA_F1, BA_F1.swapIn(), BA_F2, BA_F3,
+    BA_F4, MA_F, MA_F.swapIn(), DC_F, SwitchAzure, SwitchFeather, FlowAzure, FlowFeather, HeavyAzure, HeavyFeather,
+    FeatherFall, FeatherFall.swapIn(), HiB1, HiB1.swapIn(), HiB2, HiB3, Lib, IntroAzure, IntroFeather, Outro,
+    tuneBreak(90, 89, [0, 90], [0, 70], SWORD_BREAK)],
   maxEnergy: 12500,
   forteScale: [0.01, 1, 1, 1, 1],
   maxForte1: 10000,
@@ -635,7 +613,8 @@ const HiB123 = new ActionGroup("Forte Basic: Havoc in Bloom 123", [HiB1, HiB2, H
  *  one per Havoc Bane she inflicts, and the four casts that inflict one all come after it. She is
  *  always the team's main DPS, so this covers the loop and there is no opener chain. */
 const XUANLING_ROTATION = new Rotation([
-  START_LAST, BA_A1.insta(), SwitchFeather.insta(), SWAP, // start in feather stance, so the first cast is a switch to Azure
+  // start in feather stance, so the first cast is a switch to Azure
+  START_LAST, BA_A1.insta(), SwitchFeather.insta(), SWAP,
 
   IntroFeather.inLastSlot(), BA_F1234, FlowAzure, HeavyAzure,
   Lib, FlowFeather, THOUSAND_PUPPET_PAVILION, HeavyFeather, FeatherFall, HiB123,
@@ -643,7 +622,8 @@ const XUANLING_ROTATION = new Rotation([
 ]);
 
 const XUANLING_ROTATION_S2 = new Rotation([
-  START_LAST, BA_A1.insta(), HeavyAzure, BA_A1.insta(), SwitchFeather.insta(), SWAP, // start in feather stance, so the first cast is a switch to Azure
+  // start in feather stance, so the first cast is a switch to Azure
+  START_LAST, BA_A1.insta(), HeavyAzure, BA_A1.insta(), SwitchFeather.insta(), SWAP,
 
   IntroFeather.inLastSlot(), BA_F1234, FlowAzure, HeavyAzure,
   Lib, FlowFeather, THOUSAND_PUPPET_PAVILION, HeavyFeather, FeatherFall, HiB123,
@@ -661,8 +641,10 @@ export const XUANLING = new Loadout({
   echoes: new Echoes({
     sets: XUANLING_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Heavy, Substat.AtkPct, Substat.FlatAtk, Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Heavy, Substat.AtkPct, Substat.FlatAtk, Substat.Basic, Substat.Liberation),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Heavy, Substat.AtkPct, Substat.FlatAtk,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Heavy, Substat.AtkPct, Substat.FlatAtk,
+      Substat.Basic, Substat.Liberation),
   }),
   rotation: { 0: XUANLING_ROTATION, 2: XUANLING_ROTATION_S2 },
   sequences: XL_SEQUENCES,

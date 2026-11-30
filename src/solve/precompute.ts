@@ -9,6 +9,7 @@
  * whichever reaches it first, and `index.json` sends a state to each file its own keys landed in.
  *
  *     npm run build && npm run precompute
+ *     npm run precompute -- repack     (the files already there, written again in the packed format: nothing solved)
  */
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -18,10 +19,20 @@ import { fileURLToPath } from "node:url";
 import { ALL_TEAMS, teamKey } from "../resonators/teams.js";
 import { teamFromKey, solveTeam, defaultFilters, bestKey, picksKey, filterSignature, hasBuild, TEAM_COSTS } from "./solver.js";
 import type { Filters, Pick, Solved } from "./solver.js";
+import { pack, unpack } from "./shipped.js";
+
+/** One state's file, packed (`shipped.ts`) — refused where unpacking would not give the same solves back. */
+function packed(save: { solves: [string, Solved][]; picks: [string, Pick[]][] }): string {
+  const out = JSON.stringify(pack(save));
+  if (JSON.stringify(unpack(JSON.parse(out))) !== JSON.stringify(save))
+    throw new Error("a packed file did not unpack to its solves");
+  return out;
+}
 
 /** Every resonator whose kit carries a Matrix: the set the pages turn on all at once (`mx=true`, and
  *  the value page always) — page/model.ts's `MATRIX_RESONATORS`, built the same way. */
-const MATRIX = [...new Set(ALL_TEAMS.flatMap((t) => t.loadouts).filter((l) => l.resonator.matrix).map((l) => l.resonator.name))];
+const MATRIX = [...new Set(ALL_TEAMS.flatMap((t) => t.loadouts).filter((l) => l.resonator.matrix)
+  .map((l) => l.resonator.name))];
 
 /** The states the site ships: every Team Cost, each with no Matrix and with every Matrix on (`_mx`).
  *  Anything else a filter opens — a compare axis, one resonator's Matrix — solves in the browser.
@@ -38,9 +49,23 @@ const filtersFor = (state: string): Filters => ({ ...defaultFilters(), ...STATES
 interface Task { key: string; states: string[] }
 interface Done { key: string; solved: [string, Solved][] }
 
-if (!isMainThread) {
+if (isMainThread && process.argv[2] === "repack") {
+  const dir = new URL("../../solves/", import.meta.url);
+  let before = 0, after = 0;
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith(".json") || f === "index.json") continue;
+    const text = readFileSync(new URL(f, dir), "utf8");
+    const out = packed(unpack(JSON.parse(text)));
+    writeFileSync(new URL(f, dir), out);
+    before += text.length;
+    after += out.length;
+  }
+  console.log(
+    `repacked ${fileURLToPath(dir)}: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB`);
+} else if (!isMainThread) {
   parentPort!.on("message", ({ key, states }: Task) => {
-    const solved = states.map((state): [string, Solved] => [state, solveTeam(key, teamFromKey(key), filtersFor(state), null)]);
+    const solved = states.map((state): [string, Solved] => [state, solveTeam(key, teamFromKey(key), filtersFor(state),
+      null)]);
     parentPort!.postMessage({ key, solved });
   });
 } else {
@@ -129,17 +154,21 @@ if (!isMainThread) {
     const file = `${state}.json`;
     index.states[filterSignature(filtersFor(state))] = [...needs.get(state)!].map((s) => `${s}.json`);
     const path = new URL(file, dir);
-    writeFileSync(path, JSON.stringify({ solves: [...solves.get(state)!], picks: [...picks.get(state)!] }));
+    writeFileSync(path, packed({ solves: [...solves.get(state)!], picks: [...picks.get(state)!] }));
     sizes.push([state, readFileSync(path).length]);
   }
   writeFileSync(new URL("index.json", dir), JSON.stringify(index));
 
   const mb = (n: number): string => `${(n / 1024 / 1024).toFixed(1)} MB`;
-  console.log(`\n\nwrote ${fileURLToPath(dir)}  —  stamp ${stamp}, ${keys.length} teams per state, ${repeats} repeats skipped`);
+  console.log(
+    `\n\nwrote ${fileURLToPath(dir)}  —  stamp ${stamp}, ${keys.length} teams per state, ${repeats} repeats skipped`);
   for (const [state, bytes] of sizes) {
     const also = [...needs.get(state)!].filter((s) => s !== state);
-    console.log(`  ${state.padEnd(16)} ${String(solves.get(state)!.size).padStart(4)} solves ${String(rows[state] ?? 0).padStart(6)} rows  ${mb(bytes).padStart(9)}${also.length ? `   + ${also.join(", ")}` : ""}`);
+    console.log(`  ${state.padEnd(16)} ${String(solves.get(state)!.size).padStart(4)} solves `
+      + `${String(rows[state] ?? 0).padStart(6)} rows  `
+        + `${mb(bytes).padStart(9)}${also.length ? `   + ${also.join(", ")}` : ""}`);
   }
   const total = sizes.reduce((s, [, b]) => s + b, 0);
-  console.log(`  ${"total".padEnd(10)} ${String(Object.values(rows).reduce((a, b) => a + b, 0)).padStart(7)} rows  ${mb(total).padStart(9)}`);
+  console.log(`  ${"total".padEnd(10)} ${String(Object.values(rows).reduce((a, b) => a + b, 0)).padStart(7)} rows  `
+    + `${mb(total).padStart(9)}`);
 }

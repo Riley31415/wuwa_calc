@@ -1,30 +1,11 @@
 /** Signature Rectifier weapons. Stringmaster (Encore's own, standard/permanent-availability)
  *  lives here too since it isn't part of any named tier. Each export is the weapon's five
- *  refinements, R1 first (gear.ts's own `refinements()`); a number that grows with rank is
+ *  refinements, R1 first (resonator.ts's own `refinements()`); a number that grows with rank is
  *  written as its five values. */
-import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/stats.js";
-import { Buff, Debuff, Weapon, refinements } from "../engine/gear.js";
-import {
-  addStat,
-  frozenStacks,
-  isHeld,
-  applyCurrent,
-  applyTeam,
-  revokeCurrent,
-  casting,
-  isType,
-  isActive,
-  applied,
-  stacksOfEnemy,
-  onCast,
-  onType,
-  onInflict,
-  onApplied,
-  either,
-  both,
-  inflicting,
-  addGain,
-} from "../engine/context.js";
+import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/def/stats.js";
+import { Buff, Debuff } from "../engine/def/gear.js";
+import { Weapon, refinements } from "../engine/def/resonator.js";
+import { casting, isType, isActive, applied, onCast, onType, onInflict, onApplied, either, both, inflicting, isHeld, applyCurrent, applyTeam, revokeCurrent, stacksOfEnemy, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { GLACIO_CHAFE, FUSION_BURST, HEALS, ELECTRO_FLARE, SPECTRO_FRAZZLE } from "../resonators/status.js";
 import { TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
 import { unisonResponse } from "../resonators/unison.js";

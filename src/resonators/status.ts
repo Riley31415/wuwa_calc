@@ -20,38 +20,12 @@
  *
  * Caps are each Debuff's own `maxStacks`, raised for a fight with `maxStackIncrease()`.
  */
-import { Attribute, EnemyStat, Scaling, Stat, Type, Subtype } from "../engine/stats.js";
-import { Buff, Debuff } from "../engine/gear.js";
-import type { Resonator } from "../engine/gear.js";
-import {
-  addEnemyStat,
-  addStat,
-  applied,
-  appliedByMe,
-  appliedByMember,
-  applyEnemy,
-  applyCurrent,
-  currentHit,
-  currentTeam,
-  isType,
-  queue,
-  removeStackEnemy,
-  revokeEnemy,
-  consume,
-  frozenStacks,
-  stacksOfEnemy,
-  queueOn,
-  tickInEnemy,
-  addStatAs,
-  setStacksSelf,
-  stacksOf,
-  withMoment,
-  fireHeldGrants,
-  currentMember,
-  currentFrame,
-} from "../engine/context.js";
-import { Action } from "../engine/rotation.js";
-import type { TeamMember } from "../engine/state.js";
+import { Attribute, EnemyStat, Scaling, Stat, Type, Subtype } from "../engine/def/stats.js";
+import { Buff, Debuff } from "../engine/def/gear.js";
+import type { Resonator } from "../engine/def/resonator.js";
+import { applied, appliedByMe, appliedByMember, currentHit, currentTeam, isType, tickInEnemy, currentMember, currentFrame, queue, queueOn, withMoment, fireHeldGrants, applyEnemy, applyCurrent, removeStackEnemy, revokeEnemy, consume, stacksOfEnemy, setStacksSelf, stacksOf, addStatAs, addEnemyStat, frozenStacks } from "../engine/hooks/context.js";
+import { Action } from "../engine/def/action.js";
+import type { TeamMember } from "../engine/state/member.js";
 
 /** A shield going up, on the caster never applied to the team — `applied()` being how many this
  *  hit or cast granted. Display only: never a stat, and never taken off. */
@@ -117,8 +91,6 @@ const negativeStatusActions = (name: string, element: Attribute, subtype: Subtyp
 export const negativeStatusRung = (ladder: (Action | null)[], held: number): Action | null =>
   held < 1 ? null : ladder[Math.min(held, ladder.length - 1)]!;
 
-
-
 /** Void Annihilation: 25s a stack, cleared when it ends, cap 3 (+12 raisable). No damage of its
  *  own — each stack is 2% DEF reduce. */
 export const HAVOC_BANE = new Debuff({
@@ -154,7 +126,8 @@ export const GLACIO_CHAFE = new Debuff({
         const held = stacksOfEnemy(GLACIO_CHAFE);
         const team = currentTeam();
         const applier = memberNamed(team.sourceOf.get(GLACIO_CHAFE)) ?? currentMember();
-        const own = team.slots[team.onField] === applier && applier.resonator ? OWN_CHAFE_RUNGS.get(applier.resonator) : undefined;
+        const own = team.slots[team.onField] === applier && applier.resonator ? OWN_CHAFE_RUNGS.get(applier.resonator)
+          : undefined;
         const rungs = own ?? GLACIO_CHAFE_ACTIONS;
         for (let n = Math.max(1, held - applied(GLACIO_CHAFE) + 1); n <= held; n++) {
             queueOnApplier(GLACIO_CHAFE, rungs[n]!);
@@ -243,9 +216,11 @@ const SPECTRO_FRAZZLE_MVS = [
   33268, 41585, 49902,
   58219, 66536, 74853,
 ];
-export const SPECTRO_FRAZZLE_ACTIONS = negativeStatusActions("Spectro Frazzle", Attribute.Spectro, Subtype.SpectroFrazzle, SPECTRO_FRAZZLE_MVS);
+export const SPECTRO_FRAZZLE_ACTIONS = negativeStatusActions("Spectro Frazzle", Attribute.Spectro,
+  Subtype.SpectroFrazzle, SPECTRO_FRAZZLE_MVS);
 /** Phoebe's Silent Prayer, the half of it that reaches this file: "extend Spectro Frazzle's
- *  damage interval by 50%" — 3s between ticks becomes 4.5s on the clock below. Nameless, the same way Hsin's FLARE_RETAINED is: one
+ *  damage interval by 50%" — 3s between ticks becomes 4.5s on the clock below. Nameless, the same way Hsin's
+ *  FLARE_RETAINED is: one
  *  clause of one kit reaching the status machinery, not a debuff the target's popover lists. */
 export const FRAZZLE_SLOWED = new Debuff({});
 
@@ -286,7 +261,8 @@ export const HELIACAL_EMBER: Debuff = new Debuff({
   // `stacksOfEnemy`, not `frozenStacks()`: this Gear gets borrowed as a stat *source*
   // (`asSource` in zani.ts, for the Outro's per-stack payout) and outside the enemy pool walk
   // a frozen count reads 0, which had the hover claiming the bonus came from no stacks at all.
-  display: () => `Heliacal Ember x${stacksOfEnemy(HELIACAL_EMBER)} (next expires in ${Math.round(tickInEnemy(HELIACAL_EMBER) / 6) / 10}s)`,
+  display: () => `Heliacal Ember x${stacksOfEnemy(HELIACAL_EMBER)} (next expires in `
+    + `${Math.round(tickInEnemy(HELIACAL_EMBER) / 6) / 10}s)`,
   // 6s a stack, one stack at a time — no damage, no Blaze. A re-grant keeps the clock's progress,
   // so a stack falls off every 6s however often she re-applies
   tick: { every: 360, fire: () => removeStackEnemy(HELIACAL_EMBER, 1) },
@@ -388,13 +364,9 @@ export function inflictElectroFlare(n: number): void {
   if (over > 0) applyEnemy(ELECTRO_RAGE, over);
 }
 
-const NEGATIVE_STATUSES: Debuff[] = [HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, FUSION_BURST, AERO_EROSION, SPECTRO_FRAZZLE];
+const NEGATIVE_STATUSES: Debuff[] = [HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, FUSION_BURST, AERO_EROSION,
+  SPECTRO_FRAZZLE];
 
-/** Did *this kit* inflict any of the six Negative Statuses on the action being evaluated?
- *
- *  `appliedByMe`, not `applied`: every caller is an "on inflicting a Negative Status" passive, and
- *  a marker that inflicts one off a teammate's cast (Chisa's Unseen Snare) is that marker owner's
- *  doing, not the teammate's — their weapon/sonata must not pay out for it. */
 /** The member named `name`, if any — a loop, not a capturing `find`, for hooks run on every hit. */
 function memberNamed(name: string | undefined): TeamMember | undefined {
   for (const s of currentTeam().slots) if (s.name === name) return s;
@@ -410,6 +382,11 @@ export function queueOnApplier(status: Debuff, rung: Action): void {
   else queue(rung);
 }
 
+/** Did *this kit* inflict any of the six Negative Statuses on the action being evaluated?
+ *
+ *  `appliedByMe`, not `applied`: every caller is an "on inflicting a Negative Status" passive, and
+ *  a marker that inflicts one off a teammate's cast (Chisa's Unseen Snare) is that marker owner's
+ *  doing, not the teammate's — their weapon/sonata must not pay out for it. */
 export const inflictedNegativeStatus = (): boolean => {
   for (const d of NEGATIVE_STATUSES) if (appliedByMe(d) > 0) return true;
   return false;

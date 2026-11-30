@@ -1,51 +1,15 @@
-/**
- * Qiuyuan, ported to the new engine — Sequences 1-6 in their own block below; weapon/echo pieces
- * are real ports rather than a flat approximation, since this is the full-team test.
- *
- * Soliloquy is his own forte1 gauge — a declared `forte1: N` on every action that moves it
- * (100 a basic/enhanced-basic, 400 on Intro, -200 a Forte heavy), not a hand-rolled buff-stack.
- *
- * Energy/concerto/off-tune off the migrated sheet's own Qiuyuan rows (off-tune x10000 into this
- * engine's units, same as every other ported kit). The sheet also carries combined rows — BA123,
- * EBA1234, EBA34, FHA123 — which are just their parts summed; this file models the parts, so it
- * reads the individual rows. The Liberation spends its -125 Energy and the Outro its -100 Concerto
- * as their own cast gains.
- */
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Resonator, Loadout, EchoLoadout, Sequence } from "../../engine/gear.js";
-import {
-  applyCurrent,
-  casting,
-  dropCast,
-  forte1,
-  currentCast,
-  onAction,
-  runningAction,
-  queueQTE,
-  applyTeam,
-  revokeCurrent,
-  addStat,
-  isActive,
-  isHeld,
-  queue,
-  currentTeam,
-  addGain,
-  runningBullet,
-  chainAs,
-  addStatAs,
-  notAfter,
-  after,
-  concerto,
-  holds,
-  lacks,
-  grounded,
-} from "../../engine/context.js";
-import { ActionGroup, Action, Cooldown, Rotation, START_LAST, SWAPIN, DASH } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { casting, dropCast, currentCast, onAction, runningAction, isActive, currentTeam, runningBullet, chainAs, queueQTE, queue, applyCurrent, applyTeam, revokeCurrent, isHeld, forte1, addGain, addStatAs, addStat } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
+import { SWAPIN } from "../../engine/def/markers.js";
 import { EMERALD_SENTENCE } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
 import { LUMINGLOSS } from "../../weapons/battlepass.js";
-import { REJUV_2PC, HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, MOONLIT_CLOUDS_2PC, SIERRA_GALE_2PC, BELL_BORNE_GEOCHELONE_MAINSLOT, HERON, BELL_BORNE_GEOCHELONE, FALLACY } from "../../echoes/jinzhou.js";
-import { FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
+import { REJUV_2PC, HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, MOONLIT_CLOUDS_2PC, SIERRA_GALE_2PC, BELL_BORNE_GEOCHELONE_MAINSLOT, HERON, BELL_BORNE_GEOCHELONE, FALLACY, FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
 import { LAW_OF_HARMONY_3PC, FENRICO_MAINSLOT, FENRICO } from "../../echoes/septimont.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -82,12 +46,16 @@ const QY_S3 = new Sequence({
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.AddMv, 50000); },
 });
 
-const BA1 = qiuyuanAction("Basic - Inkwash 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 19, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 14, mv: 4176, energy: 75, concerto: 240, offtune: 2400 }]});
-const BA2 = qiuyuanAction("Basic - Inkwash 2", { input: Input.Basic, inputPriority: 2, after: [BA1], animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = qiuyuanAction("Basic - Inkwash 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 19,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 14, mv: 4176, energy: 75, concerto: 240, offtune: 2400 }]});
+const BA2 = qiuyuanAction("Basic - Inkwash 2", { input: Input.Basic, inputPriority: 2, after: [BA1], animFrames: 33,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 3480, energy: 63, concerto: 200, offtune: 2000 },
     { hitFrame: 29, mv: 3480, energy: 63, concerto: 200, offtune: 2000 },
   ]});
-const BA3 = qiuyuanAction("Basic - Inkwash 3", { input: Input.Basic, inputPriority: 2, after: [BA2], animFrames: 64, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = qiuyuanAction("Basic - Inkwash 3", { input: Input.Basic, inputPriority: 2, after: [BA2], animFrames: 64,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 24, commitFrame: 18, mv: 2464, energy: 45, concerto: 142, offtune: 1416 },
     { hitFrame: 34, commitFrame: 18, mv: 2464, energy: 45, concerto: 142, offtune: 1416 },
     { hitFrame: 40, commitFrame: 18, mv: 2464, energy: 45, concerto: 142, offtune: 1416 },
@@ -96,15 +64,21 @@ const BA3 = qiuyuanAction("Basic - Inkwash 3", { input: Input.Basic, inputPriori
   ], castForte1: 100});
 
 // grants no Soliloquy of its own; it exists to chain straight into Inkwash Stage 4
-const HA = qiuyuanAction("Heavy - Inkwash", { input: Input.BasicHold, animFrames: 51, animPriority: { 51: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 20, mv: 16561, energy: 209, concerto: 667, offtune: 6664 }]});
+const HA = qiuyuanAction("Heavy - Inkwash", { input: Input.BasicHold, animFrames: 51, animPriority: { 51: 2 },
+  castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+  bullets: [{ hitFrame: 20, mv: 16561, energy: 209, concerto: 667, offtune: 6664 }]});
 
 // "when Qiuyuan reaches 200 points of Swordster's Soliloquy, his Basic Attack is replaced"; Stages
 // 3-4 also open off the Heavy, the Intro and Straw Cape at any gauge, so they carry no condition
-const EBA1 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 1", { input: Input.Basic, inputPriority: 1, minForte1: 200, castPosition: Position.Grounded, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const EBA1 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 1", { input: Input.Basic, inputPriority: 1,
+  minForte1: 200, castPosition: Position.Grounded, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Heavy, bullets: [
     { hitFrame: 10, mv: 5965, energy: 75, concerto: 240, offtune: 2400 },
     { hitFrame: 21, mv: 5965, energy: 75, concerto: 240, offtune: 2400 },
   ], castForte1: 100});
-const EBA2 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 2", { input: Input.Basic, inputPriority: 2, after: [EBA1], minForte1: 200, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const EBA2 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 2", { input: Input.Basic, inputPriority: 2,
+  after: [EBA1], minForte1: 200, animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
+  bullets: [
     { hitFrame: 18, mv: 5565, energy: 70, concerto: 224, offtune: 2239 },
     { hitFrame: 27, mv: 5565, energy: 70, concerto: 224, offtune: 2239 },
     { hitFrame: 47, mv: 7420, energy: 94, concerto: 299, offtune: 2986 },
@@ -112,14 +86,17 @@ const EBA2 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 2", { input: I
 
 /** Through the Groves and Undaunted Wayfarer are one button, pressed or held: one 14s cooldown. */
 const SKILL_CD = new Cooldown({ frames: 60 * 14 });
-const Skill = qiuyuanAction("Skill - Through the Groves", { input: Input.Skill, animFrames: 74, animPriority: { 0: 4, 78: 2 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Echo, bullets: [
+const Skill = qiuyuanAction("Skill - Through the Groves", { input: Input.Skill, animFrames: 74, animPriority: { 0: 4,
+  78: 2 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Echo, bullets: [
     { hitFrame: 31, mv: 7184, energy: 503, offtune: 2891 },
     { hitFrame: 46, mv: 7184, energy: 503, offtune: 2891 },
     { hitFrame: 61, mv: 7184, energy: 503, offtune: 2891 },
   ], castConcerto: 1000});
 /** Undaunted Wayfarer: the held Skill's dash onto a target, considered as Echo Skill DMG (nanoka
  *  32.33%+32.33%*3+86.21%, wuwalab's frames) — the dash ends at 44, its hits landing on after. */
-const SkillHold = qiuyuanAction("Skill - Undaunted Wayfarer (Hold)", { input: Input.SkillHold, animFrames: 44, animPriority: { 35: 1 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Echo, bullets: [
+const SkillHold = qiuyuanAction("Skill - Undaunted Wayfarer (Hold)", { input: Input.SkillHold, animFrames: 44,
+  animPriority: { 35: 1 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Echo,
+  bullets: [
     { hitFrame: 14, mv: 3233, energy: 231, offtune: 641 },
     { hitFrame: 23, commitFrame: 0, mv: 3233, energy: 231, offtune: 641 },
     { hitFrame: 44, commitFrame: 0, mv: 3233, energy: 231, offtune: 641 },
@@ -128,13 +105,16 @@ const SkillHold = qiuyuanAction("Skill - Undaunted Wayfarer (Hold)", { input: In
   ], castConcerto: 1000});
 
 const Liberation = qiuyuanAction("Liberation - Sundering Strike", {
-  input: Input.Liberation, animFrames: 230, animPriority: { 230: 2 }, castPriority: 10, timestop: [0, 230], motionStop: [0, 230], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Echo, bullets: [{ hitFrame: 210, mv: 79524, offtune: 96000 }], castConcerto: 2000, castEnergy: -12500,
+  input: Input.Liberation, animFrames: 230, animPriority: { 230: 2 }, castPriority: 10, timestop: [0, 230],
+    motionStop: [0, 230], cooldown: 60 * 25,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Echo,
+    bullets: [{ hitFrame: 210, mv: 79524, offtune: 96000 }], castConcerto: 2000, castEnergy: -12500,
   updateBuffs: () => applyTeam(SUNDERING_STRIKE, 1),
 });
 
 const Intro = qiuyuanAction("Intro - Attack the Must-Defend", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 48, animFrames: 74, noSwapFrames: 70, castPriority: 11, motionStop: [6, 54],
+  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 48, animFrames: 74, noSwapFrames: 70, castPriority: 11,
+    motionStop: [6, 54],
   node: Node.Intro, cast: Cast.Intro, type: Type.Heavy, bullets: [
     { hitFrame: 68, mv: 14315, energy: 600, offtune: 5760 },
     { hitFrame: 73, commitFrame: 66, mv: 955, energy: 40, offtune: 384 },
@@ -146,7 +126,9 @@ const Intro = qiuyuanAction("Intro - Attack the Must-Defend", {
   ], castConcerto: 1000, castForte1: 400,
 });
 // the Intro: "Within a certain period of time after casting this skill, press Normal Attack" for Stage 3
-const EBA3 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 3", { input: Input.Basic, inputPriority: 2, after: [EBA2, Intro], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const EBA3 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 3", { input: Input.Basic, inputPriority: 2,
+  after: [EBA2, Intro], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
+  bullets: [
     { hitFrame: 20, mv: 1458, energy: 37, concerto: 71, offtune: 586 },
     { hitFrame: 56, commitFrame: 20, mv: 1458, energy: 37, concerto: 71, offtune: 586 },
     { hitFrame: 56, commitFrame: 20, mv: 1458, energy: 37, concerto: 71, offtune: 586 },
@@ -155,11 +137,13 @@ const EBA3 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 3", { input: I
     { hitFrame: 110, commitFrame: 20, mv: 7287, energy: 184, concerto: 352, offtune: 2932 },
   ], castForte1: 100});
 // the Heavy: "Press Normal Attack within a certain period of time after casting this skill" for Stage 4
-const EBA4 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 4", { input: Input.Basic, inputPriority: 2, after: [EBA3, HA], animFrames: 53, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
+const EBA4 = qiuyuanAction("Basic - Thus Spoke the Blade: Inkwash 4", { input: Input.Basic, inputPriority: 2,
+  after: [EBA3, HA], animFrames: 53, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
   bullets: [{ hitFrame: 6, mv: 17237, energy: 434, concerto: 833, offtune: 6936 }], castForte1: 100});
 const Outro = qiuyuanAction("Outro - Strike Before Ready", {
   animFrames: 65, animPriority: { 0: 10, 65: 1 }, castPriority: 10,
-  cast: Cast.Outro, type: Type.Echo, bullets: [{ hitFrame: 82, commitFrame: 40, mv: 10000 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, type: Type.Echo, bullets: [{ hitFrame: 82, commitFrame: 40, mv: 10000 }], input: Input.SwapOut,
+    minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(QIUYUAN_OUTRO),
 });
 
@@ -168,7 +152,8 @@ const Outro = qiuyuanAction("Outro - Strike Before Ready", {
  *  shape, whose energy and off-tune it carries) and 400 Soliloquy back. It ends Quietude Within and
  *  arms the state below for the next Inksplash and the next Outro. */
 const StrawCape = qiuyuanAction("Skill - Straw Cape in Drizzly Rain (S3)", {
-  animFrames: 44, animPriority: { 35: 1 }, castPriority: 4, cooldown: 60 * 20, input: Input.Skill, inputPriority: 1, minConcerto: 10000, holds: QY_S3, lacks: INKSPLASH,
+  animFrames: 44, animPriority: { 35: 1 }, castPriority: 4, cooldown: 60 * 20, input: Input.Skill, inputPriority: 1,
+    minConcerto: 10000, holds: QY_S3, lacks: INKSPLASH,
   node: Node.Skill, cast: Cast.Skill, type: Type.Echo, bullets: [
     { hitFrame: 14, mv: 7500, energy: 231, offtune: 641 },
     { hitFrame: 23, commitFrame: 0, mv: 7500, energy: 231, offtune: 641 },
@@ -186,13 +171,15 @@ const StrawCape = qiuyuanAction("Skill - Straw Cape in Drizzly Rain (S3)", {
 /** The Outro Straw Cape leaves him: 500% as Echo Skill DMG (its own chain row) in place of Strike
  *  Before Ready's 100%, the handoff unchanged. */
 const OutroS3 = qiuyuanAction("Outro - Sheath Fallen, New Shoots Revealed (S3)", {
-  animFrames: 65, animPriority: { 0: 10, 65: 1 }, castPriority: 10, input: Input.SwapOut, inputPriority: 1, minConcerto: 10000, holds: STRAW_CAPE,
+  animFrames: 65, animPriority: { 0: 10, 65: 1 }, castPriority: 10, input: Input.SwapOut, inputPriority: 1,
+    minConcerto: 10000, holds: STRAW_CAPE,
   cast: Cast.Outro, type: Type.Echo, bullets: [{ hitFrame: 82, commitFrame: 40, mv: 50000 }], castConcerto: -10000,
   updateBuffs: () => { queueQTE(QIUYUAN_OUTRO); revokeCurrent(STRAW_CAPE); },
 });
 /** S6: 600% as Echo Skill DMG (its own chain row) as Inksplash of Mind ends under him — To
  *  Sacrifice spends the last of the Soliloquy, so it fires off that. */
-const InksplashExit = qiuyuanAction("Forte - Inksplash of Mind (S6)", { node: Node.Forte, type: Type.Echo, bullets: [{ hitFrame: 0, mv: 60000 }] });
+const InksplashExit = qiuyuanAction("Forte - Inksplash of Mind (S6)", { node: Node.Forte, type: Type.Echo,
+  bullets: [{ hitFrame: 0, mv: 60000 }] });
 
 /** The Echo Skill half of Thus Spoke the Blade, spent once a visit (see BLADE_ECHO_SPENT): dropped
  *  on the cast here and on every hit by QIUYUAN_RESONATOR's updateDebuffs. */
@@ -203,7 +190,9 @@ const BLADE_ECHO = {
 };
 
 // cast: HEAVY (real heavy-attack identity) plus subcast: ECHO ("considered as performing Echo Skill")
-const FHA1 = qiuyuanAction("Forte Heavy - Thus Spoke the Blade: To Teach", { input: Input.BasicHold, inputPriority: 1, holds: INKSPLASH, animFrames: 103, animPriority: { 99: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Heavy, subcast: Cast.Echo, type: Type.Heavy, bullets: [
+const FHA1 = qiuyuanAction("Forte Heavy - Thus Spoke the Blade: To Teach", { input: Input.BasicHold, inputPriority: 1,
+  holds: INKSPLASH, animFrames: 103, animPriority: { 99: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Heavy,
+  subcast: Cast.Echo, type: Type.Heavy, bullets: [
     { hitFrame: 38, mv: 9144, energy: 154, concerto: 295, offtune: 2453 },
     { hitFrame: 46, mv: 9144, energy: 154, concerto: 295, offtune: 2453 },
     { hitFrame: 56, mv: 9144, energy: 154, concerto: 295, offtune: 2453 },
@@ -211,7 +200,9 @@ const FHA1 = qiuyuanAction("Forte Heavy - Thus Spoke the Blade: To Teach", { inp
     { hitFrame: 86, mv: 9144, energy: 154, concerto: 295, offtune: 2453 },
   ],  castForte1: -200, ...BLADE_ECHO });
 // "following Thus Spoke the Blade: To Teach, press [LeftMouseButton]" (and To Sacrifice after To Save)
-const FHA2 = qiuyuanAction("Forte Heavy - Thus Spoke the Blade: To Save", { input: Input.BasicHold, inputPriority: 2, after: [FHA1], holds: INKSPLASH, animFrames: 37, animPriority: { 0: 6, 38: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Heavy, subcast: Cast.Echo, type: Type.Heavy, bullets: [
+const FHA2 = qiuyuanAction("Forte Heavy - Thus Spoke the Blade: To Save", { input: Input.BasicHold, inputPriority: 2,
+  after: [FHA1], holds: INKSPLASH, animFrames: 37, animPriority: { 0: 6, 38: 2 }, castPriority: 6, node: Node.Forte,
+  cast: Cast.Heavy, subcast: Cast.Echo, type: Type.Heavy, bullets: [
     { hitFrame: 29, mv: 3844, energy: 65, concerto: 124, offtune: 1031 },
     { hitFrame: 29, mv: 3844, energy: 65, concerto: 124, offtune: 1031 },
     { hitFrame: 35, commitFrame: 29, mv: 3145, energy: 53, concerto: 102, offtune: 844 },
@@ -220,9 +211,11 @@ const FHA2 = qiuyuanAction("Forte Heavy - Thus Spoke the Blade: To Save", { inpu
     { hitFrame: 59, commitFrame: 29, mv: 3145, energy: 53, concerto: 102, offtune: 844 },
   ],  castForte1: -200, ...BLADE_ECHO });
 // "Inksplash of Mind ends when Swordster's Soliloquy is used up": this spends the last 200
-const FHA3 = qiuyuanAction("Forte Heavy - Thus Spoke the Blade: To Sacrifice", { input: Input.BasicHold, inputPriority: 2, after: [FHA2], holds: INKSPLASH, animFrames: 57, animPriority: { 0: 5, 32: 2 }, castPriority: 6,
+const FHA3 = qiuyuanAction("Forte Heavy - Thus Spoke the Blade: To Sacrifice", { input: Input.BasicHold,
+  inputPriority: 2, after: [FHA2], holds: INKSPLASH, animFrames: 57, animPriority: { 0: 5, 32: 2 }, castPriority: 6,
   updateBuffs: () => revokeCurrent(INKSPLASH), node: Node.Forte, cast: Cast.Heavy, subcast: Cast.Echo, type: Type.Heavy,
-   bullets: [{ hitFrame: 32, mv: 21770, energy: 365, concerto: 701, offtune: 5840 }],  castForte1: -200, ...BLADE_ECHO });
+   bullets: [{ hitFrame: 32, mv: 21770, energy: 365, concerto: 701, offtune: 5840 }],  castForte1: -200,
+     ...BLADE_ECHO });
 
 /** Thus Spoke the Blade counts as an Echo Skill the first time it is pressed each visit and not
  *  again: a second FHA123 in the same rotation is a plain Heavy chain, so nothing that pays out on
@@ -312,12 +305,14 @@ const QIUYUAN_RESONATOR = new Resonator({
   element: Attribute.Aero,
   weapon: WeaponType.Sword,
   color: "#4fae6b",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, HA, EBA1, EBA1.swapIn(), EBA2, EBA3, EBA4, Skill, SkillHold, Liberation, Intro, Outro, StrawCape, OutroS3, FHA1, FHA2, FHA3],
+  actions: [BA1, BA1.swapIn(), BA2, BA3, HA, EBA1, EBA1.swapIn(), EBA2, EBA3, EBA4, Skill, SkillHold, Liberation, Intro,
+    Outro, StrawCape, OutroS3, FHA1, FHA2, FHA3],
   maxEnergy: 12500,
   maxForte1: 600,
   // a spent Thus Spoke the Blade is no Echo Skill on any of its hits (see BLADE_ECHO)
   updateDebuffs: () => {
-    if (isHeld(BLADE_ECHO_SPENT) && (runningAction(FHA1) || runningAction(FHA2) || runningAction(FHA3))) dropCast(Cast.Echo);
+    if (isHeld(BLADE_ECHO_SPENT) && (runningAction(FHA1) || runningAction(FHA2) || runningAction(FHA3)))
+      dropCast(Cast.Echo);
   },
   // a new visit opens the Echo Skill half of Thus Spoke the Blade again (see BLADE_ECHO)
   updateBuffs: () => {
@@ -343,7 +338,8 @@ const QY_S2 = new Sequence({ name: "Qiuyuan S2: O Blade, I, Who Teach No More" }
 const QY_S4 = new Sequence({ name: "Qiuyuan S4: O Blade, I, Who Sacrifice No More", stats: [[Stat.BonusAtk, 20]] });
 
 /** S5: 15% of the target's DEF ignored — the new ignore, his being a 2.7 kit (stats.ts). */
-const QY_S5 = new Sequence({ name: "Qiuyuan S5: O Blade, I, Who Await to be Wielded", stats: [[Stat.DefIgnoreNew, 15]] });
+const QY_S5 = new Sequence({ name: "Qiuyuan S5: O Blade, I, Who Await to be Wielded",
+  stats: [[Stat.DefIgnoreNew, 15]] });
 
 /** S6's crit off a Straw Cape: +100% Crit. DMG for 6s, gone the moment he switches out. */
 const THUS_I_SPOKE = new Buff({
@@ -442,8 +438,10 @@ export const QIUYUAN = new Loadout({
     new EchoLoadout(BELL_BORNE_GEOCHELONE_MAINSLOT, MOONLIT_CLOUDS_5PC),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk, Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk, Substat.Basic, Substat.Liberation),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
+      Substat.Basic, Substat.Liberation),
   }),
   // an ER 3-cost is on the table: beside Phrolova her bar wants more Energy than her spread can
   // carry, and without it every sonata she owns falls out of reach rather than out of the running
@@ -461,8 +459,10 @@ export const QIUYUAN_MDPS = new Loadout({
     new EchoLoadout(FENRICO_MAINSLOT, LAW_OF_HARMONY_3PC, SIERRA_GALE_2PC),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk, Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk, Substat.Basic, Substat.Liberation),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
+      Substat.Basic, Substat.Liberation),
   }),
   // an ER 3-cost is on the table: beside Phrolova her bar wants more Energy than her spread can
   // carry, and without it every sonata she owns falls out of reach rather than out of the running

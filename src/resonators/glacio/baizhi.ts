@@ -1,30 +1,14 @@
-/**
- * Baizhi, a free 4-star Glacio Rectifier healer (`Rarity.FreeS6`: a 4-star, so every node is held). She
- * fights through You'tan, who shares her stats.
- *
- * Concentration (forte1, max 4): one per Basic Attack press that lands. Heavy Attack spends all of it
- * on cast for +4 Concerto and +2.5 Energy a point; Emergency Plan spends all of it on its hit for +8
- * Concerto a point (S1: +2.5 Energy a point too). Each point spent is one team heal, one every 2s.
- *
- * Momentary Union heals and leaves 4 Remnant Entities (6 at S4): Coordinated Attacks at 4.07% of her
- * Max HP, the first as the Liberation heals and the rest 2.5s apart, each a team heal.
- *
- * Harmonic Range: Emergency Plan leaves a 15s field of Euphonia, and whoever Intros inside it picks it
- * up for +15% ATK for 20s; at S6 each pickup also gives the team +12% Glacio DMG Bonus for 20s.
- *
- * Rejuvenating Flow (Outro): a team-wide 30s that heals whoever is on field every 3s, each heal
- * amplifying their DMG 15% for 6s — the first lands 3s in (wuwalab's heals, 180-1620f), so a
- * resonator swapped in later gets it from the next heal on.
- *
- * MVs, gauges and frames off wuwalab (`/api/app/characters/baizhi`), checked against encore.moe
- * (character 1103); the regen rows and per-point Concentration gains are encore's rows as wuwalab
- * reads them.
- */
-import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Sequence, Resonator, Loadout, EchoLoadout, coordinatedBuff } from "../../engine/gear.js";
-import { applyCurrent, applyTeam, isHeld, casting, runningAction, addStat, addGain, forte1, queue, stacksOfTeam, currentTeam, addBuff, revokeTeam, notAfter, after, midair, concerto, grounded } from "../../engine/context.js";
-import { Action, ActionField, ActionGroup, Rotation, SWAPIN, SUCCESSFUL_DODGE } from "../../engine/rotation.js";
-import type { BulletDef } from "../../engine/rotation.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { coordinatedBuff } from "../../engine/hooks/buffs.js";
+import { casting, runningAction, currentTeam, queue, applyCurrent, applyTeam, isHeld, stacksOfTeam, addBuff, revokeTeam, addGain, forte1, addStat } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { SWAPIN } from "../../engine/def/markers.js";
+import { ActionField } from "../../engine/def/field.js";
+import type { BulletDef } from "../../engine/def/actiondef.js";
 import { HEALS, heal } from "../status.js";
 import { VARIATION } from "../../weapons/standard.js";
 import { REJUV_5PC, FALLACY_MAINSLOT, FALLACY } from "../../echoes/jinzhou.js";
@@ -46,16 +30,25 @@ function baizhiAction(id: string, def: object): Action {
 }
 /** A heal at `frame` (wuwalab's `heals[*]`): a bullet dealing nothing, carrying her healing marker. */
 const healAt = (frame: number, also?: () => void): BulletDef =>
-  ({ hitFrame: frame, element: null, type: null, subtype: null, updateDebuffs: () => { applyCurrent(HEALS, 1); also?.(); } });
+  ({ hitFrame: frame, element: null, type: null, subtype: null, updateDebuffs: () => {
+    applyCurrent(HEALS, 1);
+    also?.();
+  } });
 
 // --- Normal Attack: 4 stages, a Concentration off each press's last hit (wuwalab's forte_1)
-const BA1 = baizhiAction("Basic - Destined Promise 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 30, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = baizhiAction("Basic - Destined Promise 1", { input: Input.Basic, castPosition: Position.Grounded,
+  animFrames: 30, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [
     { hitFrame: 12, mv: 6548, energy: 102, concerto: 385, offtune: 10200, forte1: 1 },
   ]});
-const BA2 = baizhiAction("Basic - Destined Promise 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA2 = baizhiAction("Basic - Destined Promise 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
+  animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [
     { hitFrame: 16, mv: 7857, energy: 123, concerto: 463, offtune: 12400, forte1: 1 },
   ]});
-const BA3 = baizhiAction("Basic - Destined Promise 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 42, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = baizhiAction("Basic - Destined Promise 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
+  animFrames: 42, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [
     { hitFrame: 4, mv: 1310, energy: 20, concerto: 77, offtune: 2058 },
     { hitFrame: 6, mv: 1310, energy: 20, concerto: 77, offtune: 2058 },
     { hitFrame: 9, mv: 1310, energy: 20, concerto: 77, offtune: 2058 },
@@ -64,31 +57,41 @@ const BA3 = baizhiAction("Basic - Destined Promise 3", { input: Input.Basic, inp
     { hitFrame: 17, mv: 1310, energy: 20, concerto: 77, offtune: 2058 },
     { hitFrame: 18, mv: 1310, energy: 20, concerto: 77, offtune: 2058, forte1: 1 },
   ]});
-const BA4 = baizhiAction("Basic - Destined Promise 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 45, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA4 = baizhiAction("Basic - Destined Promise 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
+  animFrames: 45, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [
     { hitFrame: 16, mv: 7857, energy: 123, concerto: 463, offtune: 12400, forte1: 1 },
   ]});
 // wuwalab's swap-in Basic Attack (110.32%, encore's own row); never valid, no rotation opens on it
-// const SwapInBasic = baizhiAction("Basic - Destined Promise (Swap-In)", { input: Input.Basic, valid: () => false, animFrames: 70, animPriority: { 0: 6, 48: 4 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+// const SwapInBasic = baizhiAction("Basic - Destined Promise (Swap-In)", { input: Input.Basic, valid: () => false,
+// animFrames: 70, animPriority: { 0: 6, 48: 4 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type:
+// Type.Basic, bullets: [
 //     { hitFrame: 10, mv: 11032, energy: 173, concerto: 650, offtune: 17400 },
 //   ]});
 // a Plunging Attack: You'tan comes down, and so does she
-const MA = baizhiAction("Mid-air - Destined Promise", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 60, animPriority: { 0: 4 }, castPriority: 4, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = baizhiAction("Mid-air - Destined Promise", { input: Input.Basic, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 60, animPriority: { 0: 4 }, castPriority: 4, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 13, mv: 7889, energy: 41, concerto: 100, offtune: 12400 },
   ]});
 // the hidden +10 Concerto every dodge counter carries
-const DC = baizhiAction("Dodge Counter - Destined Promise", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 55, animPriority: { 0: 8, 46: 4 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = baizhiAction("Dodge Counter - Destined Promise", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  animFrames: 55, animPriority: { 0: 8, 46: 4 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
+  type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 17865, energy: 280, concerto: 603, offtune: 16080 },
   ], castConcerto: 1000});
 
 /** Concentration's heals: one a point spent, every 2s, each her healing marker. */
-const CONCENTRATION_HEALS = coordinatedBuff("Baizhi: Concentration (heals)", 8, () => BAIZHI_RESONATOR, heal, { every: 2 });
+const CONCENTRATION_HEALS = coordinatedBuff("Baizhi: Concentration (heals)", 8, () => BAIZHI_RESONATOR, heal,
+  { every: 2 });
 
 // --- Heavy Attack: the press, then a hit every 18f while held, then its 50f wind-down. Stimulus
 //     Feedback heals off each hit; the press spends all the Concentration on cast (its own hook)
 const stimulus = (): void => {
   applyCurrent(HEALS, 1);
 };
-const HA = baizhiAction("Heavy - Destined Promise", { input: Input.BasicHold, animFrames: 66, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = baizhiAction("Heavy - Destined Promise", { input: Input.BasicHold, animFrames: 66, animPriority: { 0: 3 },
+  castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 66, mv: 4886, energy: 60, concerto: 240, offtune: 5808, updateDebuffs: stimulus },
   ],
   updateBuffs: () => {
@@ -100,14 +103,19 @@ const HA = baizhiAction("Heavy - Destined Promise", { input: Input.BasicHold, an
   },
 });
 // the hold's Loop and End are its length, not a state: disabled
-// const HALoop = baizhiAction("Heavy - Destined Promise (Loop)", { input: Input.BasicHold, valid: () => false, animFrames: 18, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+// const HALoop = baizhiAction("Heavy - Destined Promise (Loop)", { input: Input.BasicHold, valid: () => false,
+// animFrames: 18, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+// bullets: [
 //     { hitFrame: 18, mv: 4886, energy: 60, concerto: 249, offtune: 5808, updateDebuffs: stimulus },
 //   ]});
-// const HAEnd = baizhiAction("Heavy - Destined Promise (End)", { input: Input.BasicHold, valid: () => false, animFrames: 50, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy });
+// const HAEnd = baizhiAction("Heavy - Destined Promise (End)", { input: Input.BasicHold, valid: () => false,
+// animFrames: 50, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy });
 
 // --- Resonance Skill: heals at 18f, hits at 26f off her Max HP; the hit spends all the
 //     Concentration for 8 Concerto a point (S1: 2.5 Energy a point too)
-const Skill = baizhiAction("Skill - Emergency Plan", { input: Input.Skill, animFrames: 57, animPriority: { 0: 4, 49: 1 }, castPriority: 4, cooldown: 60 * 16, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, scaling: Scaling.Hp, bullets: [
+const Skill = baizhiAction("Skill - Emergency Plan", { input: Input.Skill, animFrames: 57, animPriority: { 0: 4,
+  49: 1 }, castPriority: 4, cooldown: 60 * 16, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  scaling: Scaling.Hp, bullets: [
     healAt(18),
     { hitFrame: 26, mv: 1594, energy: 700, offtune: 18000,
       updateDebuffs: () => {
@@ -136,7 +144,8 @@ const Remnant = baizhiAction("Liberation - Remnant Entities", {
 /** The Remnant Entities still to attack, 2.5s apart: 3 behind the first, 5 at S4. */
 const REMNANTS = coordinatedBuff("Baizhi: Remnant Entities", 12.5, () => BAIZHI_RESONATOR, Remnant, { every: 2.5 });
 const Liberation = baizhiAction("Liberation - Momentary Union", {
-  input: Input.Liberation, animFrames: 132, animPriority: { 0: 10, 133: 0 }, castPriority: 10, timestop: [0, 132], motionStop: [0, 133], cooldown: 60 * 25,
+  input: Input.Liberation, animFrames: 132, animPriority: { 0: 10, 133: 0 }, castPriority: 10, timestop: [0, 132],
+    motionStop: [0, 133], cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
     healAt(101, () => {
       queue(Remnant);
@@ -146,7 +155,9 @@ const Liberation = baizhiAction("Liberation - Momentary Union", {
 });
 
 // --- Intro: heals on cast, You'tan's plunge at 52f; S3's Max HP rides it
-const Intro = baizhiAction("Intro - Overflowing Frost", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 46, animFrames: 98, noSwapFrames: 99, animPriority: { 0: 11, 107: 1 }, castPriority: 11, motionStop: [4, 45], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+const Intro = baizhiAction("Intro - Overflowing Frost", { input: Input.Intro, endPosition: Position.Grounded,
+  qteFrames: 46, animFrames: 98, noSwapFrames: 99, animPriority: { 0: 11, 107: 1 }, castPriority: 11,
+  motionStop: [4, 45], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 52, mv: 7953, energy: 800, offtune: 32600 },
   ], castConcerto: 1000,
   updateBuffs: () => {
@@ -170,7 +181,8 @@ const Outro = baizhiAction("Outro - Rejuvenating Flow", {
 /* ------------------------------------------------------------------------------------ buffs */
 
 /** Rejuvenating Flow's heals: every 3s for 30s, the first 3s in — nine, her healing marker each. */
-const REJUV_HEALS = coordinatedBuff("Baizhi: Rejuvenating Flow (heals)", 27, () => BAIZHI_RESONATOR, heal, { every: 3 });
+const REJUV_HEALS = coordinatedBuff("Baizhi: Rejuvenating Flow (heals)", 27, () => BAIZHI_RESONATOR, heal,
+  { every: 3 });
 /** "The healed Resonator has their DMG Amplified by 15% for 6s", on each of those heals. */
 const REJUV_AMP = new Buff({ name: "Baizhi: Rejuvenating Flow", duration: 60 * 6, stats: [[Stat.Amp, 15]] });
 /** Held by the team: each of the nine heals amplifies whoever is on field at that moment. Nameless:
@@ -222,7 +234,8 @@ const BZ_S4 = new Sequence({
 const BZ_S5 = new Sequence({ name: "Baizhi S5: A Wish Answered" });
 /** S6 Seeker's Devotion: each Euphonia picked up — +12% Glacio DMG Bonus to the team for 20s (`EUPHONIA_FIELD`). */
 const BZ_S6 = new Sequence({ name: "Baizhi S6: Seeker's Devotion" });
-const S6_DEVOTION = new Buff({ name: "Baizhi S6: Seeker's Devotion", duration: 60 * 20, stats: [[Stat.DmgBonus, 12, Attribute.Glacio]] });
+const S6_DEVOTION = new Buff({ name: "Baizhi S6: Seeker's Devotion", duration: 60 * 20,
+  stats: [[Stat.DmgBonus, 12, Attribute.Glacio]] });
 
 const BAIZHI_TALENTS = new Talent({
   name: "Baizhi: Talents",
@@ -272,11 +285,14 @@ export const BAIZHI = new Loadout({
     sets: [
       new EchoLoadout(FALLACY_MAINSLOT, REJUV_5PC),
       new EchoLoadout(SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC).requires(JINGRAN_RESONATOR),
-      new EchoLoadout(FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC).requires(JINHSI_RESONATOR, SUOMING_RESONATOR, HSIN_RESONATOR),
+      new EchoLoadout(FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC).requires(JINHSI_RESONATOR, SUOMING_RESONATOR,
+        HSIN_RESONATOR),
     ],
     mainstats: [mainstats(Mainstat.ATK4, Mainstat.ER3, Mainstat.ER3, Mainstat.ATK1, Mainstat.ATK1)],
-    substats: substats(Substat.Er, Substat.CritRate, Substat.CritDmg, Substat.Liberation, Substat.AtkPct, Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Liberation, Substat.AtkPct, Substat.Basic, Substat.Heavy),
+    substats: substats(Substat.Er, Substat.CritRate, Substat.CritDmg, Substat.Liberation, Substat.AtkPct,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Liberation, Substat.AtkPct,
+      Substat.Basic, Substat.Heavy),
   }),
   rotation: BZ_ROTATION,
   sequences: [BZ_S1, BZ_S2, BZ_S3, BZ_S4, BZ_S5, BZ_S6],

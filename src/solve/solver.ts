@@ -3,12 +3,14 @@
  * the row set a solve opens, and `solveTeam`. DOM-free so a pool of Workers can run it — this file
  * is also the worker's own entry point (see the foot). The engine run it scores with is teamrun.ts.
  */
-import { Loadout, EchoLoadout, Weapon, baseSequence } from "../engine/gear.js";
-import { Rarity } from "../engine/stats.js";
-import type { Matrix } from "../engine/gear.js";
+import { baseSequence } from "../engine/def/gear.js";
+import type { Matrix } from "../engine/def/gear.js";
+import type { Weapon } from "../engine/def/resonator.js";
+import type { Loadout, EchoLoadout } from "../engine/def/loadout.js";
+import { Rarity } from "../engine/def/stats.js";
 import { runTeam, scoreOf, erRollsFor, shortOf, deriveRun, errorScore } from "./teamrun.js";
 import type { TeamRun, RowScore, VariantRun } from "./teamrun.js";
-import type { State } from "../engine/state.js";
+import type { State } from "../engine/state/state.js";
 import { teamAt } from "../resonators/teams.js";
 import { critLineOf, Mainstat } from "../echoes/mainstats.js";
 import type { MainstatBuild } from "../echoes/mainstats.js";
@@ -30,10 +32,11 @@ export const member = (loadout: Loadout, mainDps = false): Member =>
   ({ name: loadout.resonator.name, color: loadout.resonator.color, loadout, mainDps });
 
 /** `matrix` is the piece worn: the loadout's Matrix while that resonator's own Matrix filter is
- *  on (`matrixOn`), else null. */
-/** `build` is `key` without the main stat: what an ER requirement is guessed by (teamrun.ts).
+ *  on (`matrixOn`), else null.
+ *  `build` is `key` without the main stat: what an ER requirement is guessed by (teamrun.ts).
  *  `group` is `build` with the echo pick's group (`echoGroup()`): the builds one run scores together. */
-export interface Combo { weapon: Weapon; echo: EchoLoadout; mainstat: MainstatBuild; sequence: number; matrix: Matrix | null; highSubs: boolean; key: string; build: string; group: string; }
+export interface Combo { weapon: Weapon; echo: EchoLoadout; mainstat: MainstatBuild; sequence: number; matrix: Matrix
+  | null; highSubs: boolean; key: string; build: string; group: string; }
 
 /** The axes a resonator's rows can be opened up on. */
 export type Axis = "weapons" | "echoes" | "mainstats" | "substats" | "sequences" | "refines";
@@ -67,7 +70,8 @@ export interface Filters {
  *  cell reads (a level or rank number, a weapon name with or without rank, an `echoLabel()`).
  *  `on: "rank"` compares nothing: it puts the one weapon rank `value` names beside the member's
  *  rows at one chain level — "S6 Emerald of Genesis R3", and unprefixed at S0 (`shownRanks`). */
-export interface ScopedCompare { resonator: string; on: "sequence" | "refine" | "weapon" | "weaponRank" | "echo" | "rank"; value: string; axis: "refines" | "echoes" | "mainstats" }
+export interface ScopedCompare { resonator: string; on: "sequence" | "refine" | "weapon" | "weaponRank" | "echo"
+  | "rank"; value: string; axis: "refines" | "echoes" | "mainstats" }
 export const scopedKey = (s: ScopedCompare): string => `${s.resonator}~${s.on}~${s.value}~${s.axis}`;
 
 export const weaponBase = (w: Weapon): string => w.name.replace(/ R\d$/, "");
@@ -75,7 +79,8 @@ export const weaponBase = (w: Weapon): string => w.name.replace(/ R\d$/, "");
 export interface Gate { weapon: Weapon; sequence: number; echo: EchoLoadout }
 // the rank the pick actually runs, not the loadout's default: a compare scoped to a weapon at one
 // rank ("Blooming Jadehaven R5") has nothing to match otherwise
-export const gateOf = (l: Loadout, p: Pick): Gate => ({ weapon: l.refinements[p.weapon]![p.refine]!, sequence: p.sequence, echo: l.echoLoadouts[p.echo]! });
+export const gateOf = (l: Loadout, p: Pick): Gate => ({ weapon: l.refinements[p.weapon]![p.refine]!,
+  sequence: p.sequence, echo: l.echoLoadouts[p.echo]! });
 
 export function scopedOpen(m: Member, f: Filters, axis: Axis, gate: Gate): boolean {
   const l = m.loadout;
@@ -88,7 +93,8 @@ export function scopedOpen(m: Member, f: Filters, axis: Axis, gate: Gate): boole
 }
 /** Whether `axis` is compared on any of this member's rows (a column exists). */
 export const axisUsed = (m: Member, f: Filters, axis: Axis): boolean =>
-  axisOpen(m, f, axis) || f.scoped.some((s) => s.resonator === m.loadout.resonator.name && s.axis === axis && s.on !== "rank");
+  axisOpen(m, f, axis) || f.scoped.some((s) => s.resonator === m.loadout.resonator.name && s.axis === axis &&
+    s.on !== "rank");
 
 /** A shown rank's value read back: the weapon at its rank, and the chain level it stands at. */
 export function rankShown(value: string): { weapon: string; sequence: number } {
@@ -135,7 +141,8 @@ export function echoPicks(m: Member, members: Member[]): number[] {
 
 /** The page's opening state and what precompute.ts solves under — one definition so shipped keys match. */
 export const defaultFilters = (): Filters => ({
-  matrix: [], cost: "s0r1", weapons: [], echoes: [], mainstats: [], substats: [], sequences: [], refines: [], scoped: [],
+  matrix: [], cost: "s0r1", weapons: [], echoes: [], mainstats: [], substats: [], sequences: [], refines: [],
+    scoped: [],
 });
 
 export const axisOpen = (m: Member, filters: Filters, axis: Axis): boolean =>
@@ -147,13 +154,15 @@ export const matrixOn = (m: Member, filters: Filters): boolean =>
   m.loadout.resonator.matrix != null && filters.matrix.includes(m.loadout.resonator.name);
 
 export const filterSignature = (f: Filters): string =>
-  [[...f.matrix].sort().join("+"), f.cost, ...AXES.map((a) => [...f[a]].sort().join("+")), f.scoped.map(scopedKey).sort().join("+")].join(",");
+  [[...f.matrix].sort().join("+"), f.cost, ...AXES.map((a) => [...f[a]].sort().join("+")), f.scoped.map(scopedKey)
+    .sort().join("+")].join(",");
 
 /** A solve's cache key: the team under everything that changes its row set — cost, and each
  *  member's Matrix bit, six axis bits and scoped compares. */
 export const bestKey = (teamKey: string, members: Member[], filters: Filters): string => {
   const scoped = (m: Member): string => {
-    const own = filters.scoped.filter((s) => s.resonator === m.loadout.resonator.name).map((s) => `${s.on}~${s.value}~${s.axis}`).sort();
+    const own = filters.scoped.filter((s) => s.resonator === m.loadout.resonator.name)
+      .map((s) => `${s.on}~${s.value}~${s.axis}`).sort();
     return own.length ? `:${own.join(";")}` : "";
   };
   const one = (m: Member): string =>
@@ -164,11 +173,14 @@ export const bestKey = (teamKey: string, members: Member[], filters: Filters): s
 /** The best build's key: only what the *search* reads (weapons compared, each member's Matrix,
  *  cost) — every other axis changes which rows open, never which build wins. */
 export const picksKey = (teamKey: string, members: Member[], filters: Filters): string =>
-  `${teamKey}|${filters.cost}|${members.map((m) => (matrixOn(m, filters) ? "m" : "") + (axisOpen(m, filters, "weapons") ? "1" : "0")).join("")}`;
+  `${teamKey}|${filters.cost}|`
+    + `${members.map((m) => (matrixOn(m, filters) ? "m" : "") + (axisOpen(m, filters, "weapons") ? "1" : "0"))
+      .join("")}`;
 
 /** Indices into a loadout's gear lists plus chain level, rank (into `Loadout.refinements[weapon]`),
  *  matrix and substat spread. Only weapon/echo/mainstat are ever searched. */
-export interface Pick { weapon: number; echo: number; mainstat: number; sequence: number; refine: number; matrix: boolean; highSubs: boolean; }
+export interface Pick { weapon: number; echo: number; mainstat: number; sequence: number; refine: number;
+  matrix: boolean; highSubs: boolean; }
 
 /** `p` on a main stat its echo pick can wear: its own, else the first with a slot for the mainslot. */
 export const fitPick = (l: Loadout, p: Pick): Pick =>
@@ -179,7 +191,8 @@ const COMBOS = new WeakMap<Loadout, Map<number, Combo>>();
 export const comboOf = (l: Loadout, p: Pick): Combo => {
   let made = COMBOS.get(l);
   if (!made) COMBOS.set(l, (made = new Map()));
-  const id = ((((p.weapon * 64 + p.echo) * 1024 + p.mainstat) * 8 + p.sequence) * 8 + p.refine) * 4 + (p.matrix ? 2 : 0) + (p.highSubs ? 1 : 0);
+  const id = ((((p.weapon * 64 + p.echo) * 1024 + p.mainstat) * 8 + p.sequence) * 8 + p.refine) * 4 + (p.matrix ? 2
+    : 0) + (p.highSubs ? 1 : 0);
   let combo = made.get(id);
   if (!combo) made.set(id, (combo = makeCombo(l, p)));
   return combo;
@@ -189,9 +202,11 @@ function makeCombo(l: Loadout, p: Pick): Combo {
   return {
     weapon: l.refinements[p.weapon]![p.refine]!, echo: l.echoLoadouts[p.echo]!, mainstat: l.mainstats[p.mainstat]!,
     sequence: p.sequence, matrix, highSubs: p.highSubs,
-    key: `${p.weapon}.${p.echo}.${p.mainstat}.s${p.sequence}.r${p.refine}${matrix ? ".m" : ""}${p.highSubs ? ".h" : ""}`,
+    key: `${p.weapon}.${p.echo}.${p.mainstat}.s${p.sequence}.r`
+      + `${p.refine}${matrix ? ".m" : ""}${p.highSubs ? ".h" : ""}`,
     build: `${p.weapon}.${p.echo}.s${p.sequence}.r${p.refine}${matrix ? ".m" : ""}${p.highSubs ? ".h" : ""}`,
-    group: `${p.weapon}.e${echoGroup(l, p.echo)}.s${p.sequence}.r${p.refine}${matrix ? ".m" : ""}${p.highSubs ? ".h" : ""}`,
+    group: `${p.weapon}.e${echoGroup(l, p.echo)}.s${p.sequence}.r`
+      + `${p.refine}${matrix ? ".m" : ""}${p.highSubs ? ".h" : ""}`,
   };
 }
 
@@ -213,7 +228,8 @@ function echoGroup(l: Loadout, echo: number): number {
  *  most from (`optimizeTeam` hands it out the way it hands out the one signature). */
 const costGrant = (cost: TeamCost, holds: boolean): { sequence: number; refine: number } => {
   const [, sequence, rank, mdps, rest = "0", restRank = "1"] = /^s(\d)r(\d)(mdps)?(?:_s(\d)r(\d))?$/.exec(cost)!;
-  return mdps && !holds ? { sequence: +rest, refine: Math.max(0, +restRank - 1) } : { sequence: +sequence!, refine: Math.max(0, +rank! - 1) };
+  return mdps && !holds ? { sequence: +rest, refine: Math.max(0, +restRank - 1) } : { sequence: +sequence!,
+    refine: Math.max(0, +rank! - 1) };
 };
 
 /** Whether the grant goes to one member the search picks rather than to the whole team. */
@@ -268,11 +284,13 @@ export function sequenceLevels(m: Member, filters: Filters, holds = true): numbe
 /** Whether a member has any build under these filters: a weapon it may hold and a chain level
  *  its rotation covers. A team with a member that has none is not shown. */
 export const hasBuild = (m: Member, filters: Filters): boolean =>
-  eligibleWeapons(m, filters).length > 0 && sequenceLevels(m, filters, !grantToOne(filters.cost) || m.mainDps).length > 0;
+  eligibleWeapons(m, filters).length > 0 && sequenceLevels(m, filters, !grantToOne(filters.cost) || m.mainDps)
+    .length > 0;
 
 export const isSignature = (l: Loadout, i: number): boolean => l.weapons[i]!.tier === Rarity.Limited;
 /** A loadout lists its best signature first and its best standard right after (CLAUDE.md). */
-export const standardWeapon = (l: Loadout): number => Math.max(0, l.weapons.findIndex((w) => w.tier !== Rarity.Limited));
+export const standardWeapon = (l: Loadout): number => Math.max(0,
+  l.weapons.findIndex((w) => w.tier !== Rarity.Limited));
 
 /** Every weapon while comparing; otherwise the one the cost allows (`sig`: may wear a signature). */
 export function weaponOptions(m: Member, filters: Filters, sig: boolean): number[] {
@@ -311,7 +329,8 @@ let cachedTeam: string | null = null;
 let bases = new Map<string, TeamRun[]>();
 const groupKey = (teamKey: string, combo: Combo[]): string => `${teamKey}-${combo.map((c) => c.group).join("-")}`;
 /** `combo` off a base run of its group, where one stands for it. */
-function derived(teamKey: string, members: Member[], combo: Combo[], variants: (Combo[] | null)[] | null): TeamRun | null {
+function derived(teamKey: string, members: Member[], combo: Combo[], variants: (Combo[] | null)[] | null): TeamRun
+    | null {
   for (const from of bases.get(groupKey(teamKey, combo)) ?? []) {
     const run = deriveRun(teamKey, members, combo, from, variants);
     if (run) return run;
@@ -324,7 +343,8 @@ function groupAlts(m: Member, p: Pick, members: Member[]): Combo[] {
   const l = m.loadout, group = echoGroup(l, p.echo), out: Combo[] = [];
   for (const echo of echoPicks(m, members)) {
     if (echoGroup(l, echo) !== group) continue;
-    for (let k = 0; k < l.mainstats.length; k++) if ((echo !== p.echo || k !== p.mainstat) && l.fits(echo, k)) out.push(comboOf(l, { ...p, echo, mainstat: k }));
+    for (let k = 0; k < l.mainstats.length; k++)
+      if ((echo !== p.echo || k !== p.mainstat) && l.fits(echo, k)) out.push(comboOf(l, { ...p, echo, mainstat: k }));
   }
   return out;
 }
@@ -344,7 +364,8 @@ class VariantScore implements TeamRun {
   variantRuns: VariantRun[][] = [];
   total: number;
   seconds: number;
-  constructor(public teamKey: string, public members: Member[], public combo: Combo[], private readonly variant: VariantRun, public sectionSeconds: number[]) {
+  constructor(public teamKey: string, public members: Member[], public combo: Combo[],
+      private readonly variant: VariantRun, public sectionSeconds: number[]) {
     this.total = variant.total;
     this.seconds = variant.seconds;
   }
@@ -385,7 +406,8 @@ function trialRun(teamKey: string, members: Member[], picks: Pick[]): TeamRun {
  * the engine can't vouch for (`unsafe`) is scored with a real run instead.
  * @returns per member in `who`, a `TeamRun` per main-stat index
  */
-function scoreMainstats(teamKey: string, members: Member[], picks: Pick[], who: number[], prune = true): Map<number, TeamRun[]> {
+function scoreMainstats(teamKey: string, members: Member[], picks: Pick[], who: number[], prune = true): Map<number,
+    TeamRun[]> {
   const combo = members.map((m, i) => comboOf(m.loadout, picks[i]!));
   const key = `${trialKey(teamKey, combo)}|${who.join(",")}|${prune ? "p" : ""}`;
   let out = scoreCache.get(key);
@@ -395,9 +417,11 @@ function scoreMainstats(teamKey: string, members: Member[], picks: Pick[], who: 
 
 /** @param prune  leave unscored the builds a cheaper one proves can't win (see `pruneMainstats`) —
  *  off where every row is shown. */
-function scoreMainstatsRun(teamKey: string, members: Member[], picks: Pick[], who: number[], combo: Combo[], prune: boolean): Map<number, TeamRun[]> {
+function scoreMainstatsRun(teamKey: string, members: Member[], picks: Pick[], who: number[], combo: Combo[],
+    prune: boolean): Map<number, TeamRun[]> {
   const alts = members.map((m, i) => (who.includes(i)
-    ? m.loadout.mainstats.map((_, k) => k).filter((k) => k !== picks[i]!.mainstat && m.loadout.fits(picks[i]!.echo, k)) : null));
+    ? m.loadout.mainstats.map((_, k) => k).filter((k) => k !== picks[i]!.mainstat && m.loadout.fits(picks[i]!.echo, k))
+      : null));
   const variants = alts.map((a, i) => a && a.map((k) => comboOf(members[i]!.loadout, { ...picks[i]!, mainstat: k })));
   let run = derived(teamKey, members, combo, variants);
   // where a variant stands among what the run carried: the main stats asked for, or the whole group
@@ -438,7 +462,8 @@ function scoreMainstatsRun(teamKey: string, members: Member[], picks: Pick[], wh
       scores[k] = scored;
     });
     const total = (k: number): number => {
-      if (!scores[k]) scores[k] = trialRun(teamKey, members, picks.map((p, j) => (j === i ? { ...p, mainstat: k } : p)));
+      if (!scores[k]) scores[k] = trialRun(teamKey, members, picks.map((p, j) => (j === i ? { ...p, mainstat: k }
+        : p)));
       return dpr(scores[k]!);
     };
     const skip = prune ? pruneMainstats(members[i]!.loadout, picks[i]!.echo, scores, total) : new Set<number>();
@@ -456,9 +481,11 @@ function scoreMainstatsRun(teamKey: string, members: Member[], picks: Pick[], wh
  */
 function pruneMainstats(l: Loadout, echo: number, scores: TeamRun[], total: (k: number) => number): Set<number> {
   const skip = new Set<number>();
-  const lines = l.mainstats.map((build, k) => ({ k, line: critLineOf(build) })).filter((x) => x.line && l.fits(echo, x.k));
+  const lines = l.mainstats.map((build, k) => ({ k, line: critLineOf(build) })).filter((x) => x.line &&
+    l.fits(echo, x.k));
   const at = (four: Mainstat, atk: number, element: Mainstat | null, ones: string): number | undefined =>
-    lines.find(({ line }) => line!.four === four && line!.atk === atk && line!.element === element && line!.ones === ones)?.k;
+    lines.find(({ line }) => line!.four === four && line!.atk === atk && line!.element === element && line!
+      .ones === ones)?.k;
   // CR against CD, on the pair that costs the fewest real runs to compare
   const pairs = lines.filter(({ line }) => line!.four === Mainstat.CR4)
     .map(({ k, line }) => [k, at(Mainstat.CD4, line!.atk, line!.element, line!.ones)] as const)
@@ -530,7 +557,8 @@ export function grantHolders(members: Member[], filters: Filters): number[] {
 
 /** A member's build under `cost` with every box shut, holding its grant or not: the level, weapon and
  *  rank `optimizeTeam` gives them. Null below every level their rotation covers. */
-export function costBuild(m: Member, cost: TeamCost, holds: boolean): { sequence: number; weapon: number; refine: number } | null {
+export function costBuild(m: Member, cost: TeamCost, holds: boolean): { sequence: number; weapon: number;
+    refine: number } | null {
   const held = !grantToOne(cost) || holds;
   const sequence = costLevel(m, cost, held);
   if (sequence === null) return null;
@@ -570,7 +598,8 @@ export function optimizeTeam(teamKey: string, members: Member[], filters: Filter
       const list: Pick[] = [];
       for (const weapon of weaponOptions(m, filters, sigAllowed(i, holder, filters.cost))) {
         for (const echo of echoPicks(m, members)) {
-          list.push(fitPick(m.loadout, { weapon, echo, mainstat: 0, sequence, refine: costRefine(m, weapon, filters.cost, holds), matrix: matrixOn(m, filters), highSubs: false }));
+          list.push(fitPick(m.loadout, { weapon, echo, mainstat: 0, sequence, refine: costRefine(m, weapon,
+            filters.cost, holds), matrix: matrixOn(m, filters), highSubs: false }));
         }
       }
       return list;
@@ -586,18 +615,21 @@ export function optimizeTeam(teamKey: string, members: Member[], filters: Filter
       }
       const total = dpr(trialRun(teamKey, members, picks));
       const fills = fillsAll(picks);
-      if (!best || (fills && !best.fills) || (fills === best.fills && total > best.total)) best = { picks, total, fills };
+      if (!best || (fills && !best.fills) || (fills === best.fills && total > best.total)) best = { picks, total,
+        fills };
     }
   }
   // a member with no build here (a rotation only written from S3 up, with the box closed below it)
   // leaves nothing to search: expected, so the team just has no rows
   if (!best) {
     const without = members.filter((m) => !hasBuild(m, filters)).map((m) => m.name);
-    console.warn(`${teamKey}: no build for ${without.length ? without.join(", ") : "a member"} under these filters, so no rows`);
+    console.warn(
+      `${teamKey}: no build for ${without.length ? without.join(", ") : "a member"} under these filters, so no rows`);
     return null;
   }
   const picks = best.picks;
-  const canFill = (i: number): boolean => shortOf(teamKey, members, picks.map((p, j) => comboOf(members[j]!.loadout, p)))[i] === null;
+  const canFill = (i: number): boolean => shortOf(teamKey, members, picks.map((p, j) => comboOf(members[j]!.loadout,
+    p)))[i] === null;
   // Nothing this member owns fills their bar: three ER rolls is as far as a spread goes, so the
   // Energy has to come off an ER 3-cost main stat — and this kit has none to wear. The team is not
   // runnable as listed, and saying so beats reporting damage from a Liberation that never fires.
@@ -608,15 +640,19 @@ export function optimizeTeam(teamKey: string, members: Member[], filters: Filter
     const rolls = erRollsFor(teamKey, members, combo)[i]!;
     // the build each member settled on, since the requirement is a property of the whole team's
     // rotations and levels rather than of the one who came up short
-    const built = members.map((m, j) => `${m.name} s${picks[j]!.sequence}r${picks[j]!.refine + 1} ${m.loadout.refinements[picks[j]!.weapon]![picks[j]!.refine]!.name.replace(/ R\d$/, "")}`).join(", ");
+    const built = members.map((m, j) => `${m.name} s${picks[j]!.sequence}r${picks[j]!.refine + 1} `
+      + `${m.loadout.refinements[picks[j]!.weapon]![picks[j]!.refine]!.name.replace(/ R\d$/, "")}`).join(", ");
     if (shortOf(teamKey, members, combo)[i] === "cr") {
       throw new Error(`${members[i]!.name} on ${teamKey} (${built}) cannot reach their ${l.minCritRate}% Crit Rate: `
         + `no weapon, echo and main stat on their list shows that much on the character screen`);
     }
     const asked = l.minEr ? ` (their kit asks for ${l.minEr}% at least)` : "";
-    const why = `${members[i]!.name} on ${teamKey} (${built}) cannot fill their Energy bar${asked}: ${rolls} ER rolls wanted, `
-      + `${l.substat.tiers[l.substat.tiers.length - 1]!.rolls} is all a spread carries, and no ER 3-cost main stat is on their list`;
-    // a team only `orSupport()` adds (not shown by default) has the named support to stand in, so it is dropped, not fatal
+    const why =
+      `${members[i]!.name} on ${teamKey} (${built}) cannot fill their Energy bar${asked}: ${rolls} ER rolls wanted, `
+      + `${l.substat.tiers[l.substat.tiers.length - 1]!.rolls} is all a spread carries, and no ER 3-cost main stat is `
+        + `on their list`;
+    // a team only `orSupport()` adds (not shown by default) has the named support to stand in, so it is dropped, not
+    // fatal
     if (teamAt(teamKey)?.shown === false) {
       // silenced for now: console.warn(`${why}; the team is only orSupport()-added, so it is dropped`);
       return null;
@@ -652,7 +688,8 @@ function buildsOf(m: Member, members: Member[], home: Pick, f: Filters, sig: boo
   for (const weapon of [...weapons, ...shownWeapons(m, f, weapons)]) for (const sequence of sequences) {
     const at = { ...home, weapon, sequence, refine: Math.min(home.refine, l.refinements[weapon]!.length - 1) };
     const echoes = compares(m, f, "echoes", gateOf(l, at)) ? echoPicks(m, members) : [home.echo];
-    for (const refine of refineLevels(m, f, at, weapons.includes(weapon))) for (const echo of echoes) for (const highSubs of subs) {
+    for (const refine of refineLevels(m, f, at,
+        weapons.includes(weapon))) for (const echo of echoes) for (const highSubs of subs) {
       picks.push(fitPick(l, { ...at, refine, echo, highSubs }));
     }
   }
@@ -679,7 +716,8 @@ function rowPicks(
 ): { rows: Pick[][]; hidden: Pick[][] } {
   const hidden: Pick[][] = [];
   const mainstatsOpen = (picks: Pick[]): number[] =>
-    members.map((_, i) => i).filter((i) => compares(members[i]!, filters, "mainstats", gateOf(members[i]!.loadout, picks[i]!)));
+    members.map((_, i) => i).filter((i) => compares(members[i]!, filters, "mainstats", gateOf(members[i]!.loadout,
+      picks[i]!)));
 
   // a teammate's roll changes the buffs they hand over, so closed members settle over rounds
   const settle = (picks: Pick[]): Pick[] => {
@@ -699,10 +737,12 @@ function rowPicks(
   const compared = members.some((m) => AXES.some((a) => axisUsed(m, filters, a)) || shownRanks(m, filters).length > 0);
   const pinEchoes = (picks: Pick[]): Pick[] => {
     let out = picks;
-    const closedEchoes = members.map((_, i) => i).filter((i) => !compares(members[i]!, filters, "echoes", gateOf(members[i]!.loadout, picks[i]!)));
+    const closedEchoes = members.map((_, i) => i).filter((i) => !compares(members[i]!, filters, "echoes",
+      gateOf(members[i]!.loadout, picks[i]!)));
     // every closed member is re-rolled per trial: the hidden rows are compare baselines
     const reroll = (trial: Pick[], i: number): { picks: Pick[]; total: number } => {
-      const rolled = bestMainstats(teamKey, members, trial, members.map((_, k) => k).filter((k) => !mainstatsOpen(trial).includes(k)));
+      const rolled = bestMainstats(teamKey, members, trial, members.map((_, k) => k).filter((k) => !mainstatsOpen(trial)
+        .includes(k)));
       return { picks: rolled, total: dpr(trialRun(teamKey, members, rolled)) };
     };
     for (const i of closedEchoes) {
@@ -728,10 +768,12 @@ function rowPicks(
   };
 
   const holder = sigHolder(members, best);
-  const builds = cartesian(members.map((m, i) => buildsOf(m, members, best[i]!, filters, sigAllowed(i, holder, filters.cost))));
+  const builds = cartesian(members.map((m, i) => buildsOf(m, members, best[i]!, filters, sigAllowed(i, holder,
+    filters.cost))));
   const seen = new Map<string, Pick[]>();
   for (const picks of builds) {
-    const key = picks.map((p) => `${p.weapon}.${p.echo}.s${p.sequence}.r${p.refine}${p.highSubs ? ".h" : ""}`).join("-");
+    const key = picks.map((p) => `${p.weapon}.${p.echo}.s${p.sequence}.r${p.refine}${p.highSubs ? ".h" : ""}`)
+      .join("-");
     if (!seen.has(key)) seen.set(key, picks);
   }
 
@@ -750,7 +792,8 @@ function rowPicks(
     // default subs for a high-subs row
     const twinOf = (i: number, change: Partial<Pick>): void => {
       const twin = settled.map((q, j) => (j === i ? { ...q, ...change } : q));
-      const key = twin.map((q) => `${q.weapon}.${q.echo}.s${q.sequence}.r${q.refine}${q.highSubs ? ".h" : ""}`).join("-");
+      const key = twin.map((q) => `${q.weapon}.${q.echo}.s${q.sequence}.r${q.refine}${q.highSubs ? ".h" : ""}`)
+        .join("-");
       if (baselines.has(key)) return;
       baselines.add(key);
       hidden.push(settle(twin));
@@ -760,7 +803,8 @@ function rowPicks(
     members.forEach((m, i) => {
       const p = settled[i]!;
       const ranked = axisUsed(m, filters, "refines");
-      if (axisOpen(m, filters, "sequences") && p.sequence !== sequenceLevels(m, filters)[0]!) twinOf(i, { sequence: sequenceLevels(m, filters)[0]! });
+      if (axisOpen(m, filters, "sequences") && p.sequence !== sequenceLevels(m, filters)[0]!) twinOf(i,
+        { sequence: sequenceLevels(m, filters)[0]! });
       if (ranked && p.refine !== 0) twinOf(i, { refine: 0 });
       if (axisOpen(m, filters, "weapons")) {
         for (const w of eligibleWeapons(m, filters)) {
@@ -797,7 +841,8 @@ function useTeam(teamKey: string): void {
 
 /** Member `i`'s main stats ranked the way an open box ranks them on `picks` (`rowPicks()`), best
  *  first, the order its rows come in. */
-export function mainstatRanking(teamKey: string, members: Member[], picks: Pick[], i: number): { mainstat: number; run: TeamRun }[] {
+export function mainstatRanking(teamKey: string, members: Member[], picks: Pick[], i: number): { mainstat: number;
+    run: TeamRun }[] {
   useTeam(teamKey);
   const scores = scoreMainstats(teamKey, members, picks, [i], false).get(i)!;
   return rankedMainstats(scores).map((r) => ({ mainstat: r.mainstat, run: scores[r.mainstat]! }));
@@ -833,9 +878,12 @@ export function solveTeam(
     const holder = grantToOne(filters.cost) ? grantHolders(members, filters)[0] ?? null : null;
     const picks = members.map((m, i) => {
       const own = costBuild(m, filters.cost, !grantToOne(filters.cost) || holder === i)!;
-      return fitPick(m.loadout, { ...own, echo: echoPicks(m, members)[0] ?? 0, mainstat: 0, matrix: matrixOn(m, filters), highSubs: false });
+      // written in a Pick's own key order, so the row packs and unpacks to the same text (shipped.ts)
+      return fitPick(m.loadout, { weapon: own.weapon, echo: echoPicks(m, members)[0] ?? 0, mainstat: 0,
+        sequence: own.sequence, refine: own.refine, matrix: matrixOn(m, filters), highSubs: false });
     });
-    return { picks, rows: [picks], scores: [errorScore(e instanceof Error ? e.message : String(e))], hidden: [], hiddenScores: [] };
+    return { picks, rows: [picks], scores: [errorScore(e instanceof Error ? e.message : String(e))], hidden: [],
+      hiddenScores: [] };
   }
 }
 
@@ -844,14 +892,16 @@ export function solveTeam(
 export interface SolveRequest { id: number; teamKey: string; filters: Filters; picks: Pick[] | null }
 
 /** `hidden`/`hiddenScores` are absent on a solve saved before they existed. */
-export interface Solved { picks: Pick[]; rows: Pick[][]; scores: RowScore[]; hidden?: Pick[][]; hiddenScores?: RowScore[] }
+export interface Solved { picks: Pick[]; rows: Pick[][]; scores: RowScore[]; hidden?: Pick[][];
+  hiddenScores?: RowScore[] }
 
 export interface SolveResponse extends Solved { id: number }
 /** A half-finished solve saying how far in it is — `share` is 0 to 1 of that one team's work. */
 export interface SolveProgress { id: number; share: number }
 export const isProgress = (m: SolveResponse | SolveProgress): m is SolveProgress => "share" in m;
 
-/** A roster's solves at rest (localStorage, dist/solves/*.json). A `stamp` that doesn't match the running build means nothing in it is used. */
+/** A roster's solves at rest (localStorage, dist/solves/*.json). A `stamp` that doesn't match the running build means
+ *  nothing in it is used. */
 export interface SolveSave { stamp: string; solves: [string, Solved][]; picks: [string, Pick[]][] }
 
 // Worker entry: `document` is what a worker scope lacks; `self` keeps node (precompute) out.

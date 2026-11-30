@@ -3,19 +3,17 @@
  * the solve/run caches, the solves kept across reloads, and the URL hash the state round-trips
  * through. Everything that draws (table.ts, detail.ts) reads from here; index.ts drives it.
  */
-import { Rarity, Stat } from "../engine/stats.js";
-import { menuStats } from "../engine/context.js";
-import { baseSequence } from "../engine/gear.js";
-import type { Weapon } from "../engine/gear.js";
-import { teamCode, readTeamCode } from "./teamcode.js";
-import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
-import { buildReport } from "./display.js";
-import type { Report } from "./display.js";
-import { member, comboOf, eligibleWeapons, refineLevels, shownRanks, shownWeapons, sequenceLevels, grantToOne, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, defaultFilters, bestKey, picksKey, axisOpen, filterSignature, loadoutName, compares, AXES, costBuild, costLevel, costRefine, grantHolders, hasBuild, isSignature, standardWeapon, rankValue, shownExtraLevels } from "../solve/solver.js";
-import type { Member, Combo, Pick, Filters, Solved, SolveSave, Axis, TeamCost, ScopedCompare } from "../solve/solver.js";
-import { runTeam, runTeamTraced, runFromScore, erRollsFor } from "../solve/teamrun.js";
+import { Rarity, Stat } from "../engine/def/stats.js";
+import { menuStats } from "../engine/state/setup.js";
+import { baseSequence } from "../engine/def/gear.js";
+import type { Weapon } from "../engine/def/resonator.js";
+import { buildReport } from "./report.js";
+import type { Report } from "./report.js";
+import { member, comboOf, eligibleWeapons, shownRanks, sequenceLevels, grantToOne, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, defaultFilters, bestKey, axisOpen, filterSignature, loadoutName, compares, costBuild, costRefine, grantHolders, hasBuild, isSignature, standardWeapon, rankValue } from "../solve/solver.js";
+import type { Member, Combo, Pick, Filters, Solved, Axis, TeamCost, ScopedCompare } from "../solve/solver.js";
+import { runTeamTraced, runFromScore, erRollsFor } from "../solve/teamrun.js";
 import type { TeamRun } from "../solve/teamrun.js";
-import { teamKey, teamAt, ALL_TEAMS, PRIMARY_TEAM, INTERCHANGEABLE } from "../resonators/teams.js";
+import { teamKey, ALL_TEAMS, PRIMARY_TEAM, INTERCHANGEABLE } from "../resonators/teams.js";
 
 /* ------------------------------------------------------------------------------------ teams */
 
@@ -39,7 +37,7 @@ for (const members of Object.values(TEAMS)) for (const m of members) if (m.mainD
 
 /** Spaceless hash forms back to the plain name — the role-tagged forms an older link may carry
  *  (`ElectroRover(mdps)`) land on the same name, since a filter is by resonator now, not by role. */
-const RESONATOR_NAME_BY_COMPACT = new Map<string, string>();
+export const RESONATOR_NAME_BY_COMPACT = new Map<string, string>();
 for (const members of Object.values(TEAMS)) {
   for (const m of members) {
     for (const form of [m.name, `${m.name} (mdps)`, `${m.name} (support)`]) {
@@ -60,7 +58,8 @@ const SIGNATURE_HUE = new Map<string, string>([["Blazing Brilliance", "#f38b68"]
 for (const pass of [true, false]) {
   for (const l of ALL_TEAMS.flatMap((t) => t.loadouts)) {
     for (const w of pass ? l.weapons.slice(0, 1) : l.weapons) {
-      if (w.tier === Rarity.Limited && !SIGNATURE_HUE.has(weaponBase(w))) SIGNATURE_HUE.set(weaponBase(w), l.resonator.color);
+      if (w.tier === Rarity.Limited && !SIGNATURE_HUE.has(weaponBase(w))) SIGNATURE_HUE.set(weaponBase(w),
+        l.resonator.color);
     }
   }
 }
@@ -103,7 +102,8 @@ export function offeredGear(kind: GearKind, f: Filters = filters): Set<string> {
     const offered: Record<GearKind, Set<string>> = { echo: new Set() };
     for (const members of Object.values(TEAMS)) {
       for (const m of members) {
-        if (axisOpen(m, f, "echoes")) for (const e of echoPicks(m, members)) offered.echo.add(echoLabel(m.loadout, m.loadout.echoLoadouts[e]!));
+        if (axisOpen(m, f, "echoes")) for (const e of echoPicks(m, members)) offered.echo.add(echoLabel(m.loadout,
+          m.loadout.echoLoadouts[e]!));
       }
     }
     gearCache = { sig, offered };
@@ -147,7 +147,8 @@ export function comparable(name: string, axis: Axis): boolean {
       const n = axis === "weapons" ? l.weapons.length : axis === "echoes" ? echoPicks(m, members).length
         : axis === "mainstats" ? l.mainstats.length : axis === "substats" ? 2
         : axis === "refines" ? Math.max(...l.refinements.map((r) => r.length))
-        : (l.sequences.length ? l.sequences.length - Math.max(l.minSequence, l.resonator.tier === Rarity.FreeS6 ? 0 : Math.min(baseSequence(l.resonator), l.sequences.length)) + 1 : 1);
+        : (l.sequences.length ? l.sequences.length - Math.max(l.minSequence, l.resonator.tier === Rarity.FreeS6 ? 0
+          : Math.min(baseSequence(l.resonator), l.sequences.length)) + 1 : 1);
       if (n > 1) return true;
     }
   }
@@ -165,12 +166,6 @@ export const bestPicks = new Map<string, Solved>();
 export const picksCache = new Map<string, Pick[]>();
 /** Every combo run this session by `TeamRow.key` — a row is simulated once and never again. */
 export const results = new Map<string, TeamRun>();
-
-export function storeSolved(teamKey: string, solved: Solved, f: Filters = filters): void {
-  bestPicks.set(bestKey(teamKey, TEAMS[teamKey]!, f), solved);
-  picksCache.set(picksKey(teamKey, TEAMS[teamKey]!, f), solved.picks);
-  solvesDirty = true;
-}
 
 /** One team under one combo per member — the table's row unit. `key` is hash-safe by construction. */
 export interface TeamRow { key: string; teamKey: string; members: Member[]; combo: Combo[]; }
@@ -194,17 +189,19 @@ export function parseTag(tag: string): { owner: string; sequence: number; part: 
   return { owner, sequence: +(seq ?? 0), part: joined ?? sig ?? named ?? "" };
 }
 /** Any member of that name, for reading their loadout's weapons. */
-const memberNamed = (name: string): Member | undefined => {
+export const memberNamed = (name: string): Member | undefined => {
   for (const ms of Object.values(TEAMS)) for (const m of ms) if (m.name === name) return m;
   return undefined;
 };
-const signatureOf = (m: Member): string | null => (isSignature(m.loadout, 0) ? weaponBase(m.loadout.weapons[0]!) : null);
+const signatureOf = (m: Member): string | null => (isSignature(m.loadout, 0) ? weaponBase(m.loadout.weapons[0]!)
+  : null);
 /** A member's weapon as their tag names it: their signature by its rank alone, their standard bare at a
  *  rank the cost hands out, anything else by name and rank (which opens the Weapon column for it). */
 export function weaponPart(m: Member, weapon: Weapon, cost: TeamCost = filters.cost): string {
   const l = m.loadout, base = weaponBase(weapon), std = standardWeapon(l);
   if (base === signatureOf(m)) return `R${weapon.refinement}`;
-  if (base === weaponBase(l.weapons[std]!) && [true, false].some((h) => l.refinements[std]![costRefine(m, std, cost, h)]!.name === weapon.name)) return "";
+  if (base === weaponBase(l.weapons[std]!) && [true, false].some((h) => l.refinements[std]![costRefine(m, std, cost,
+    h)]!.name === weapon.name)) return "";
   return `${base} R${weapon.refinement}`;
 }
 /** A tag from its parts: the level joins a signature rank ("S2R1"), anything else follows a space. */
@@ -219,7 +216,8 @@ function buildTag(m: Member, cost: TeamCost, holds: boolean): string | null {
   return b ? joinTag(m.name, b.sequence, weaponPart(m, m.loadout.refinements[b.weapon]![b.refine]!, cost)) : null;
 }
 /** A member's tag as the current cost builds them: their build without its grant, else with it. */
-export const costTag = (m: Member): string => buildTag(m, filters.cost, false) ?? buildTag(m, filters.cost, true) ?? m.name;
+export const costTag = (m: Member): string => buildTag(m, filters.cost, false) ?? buildTag(m, filters.cost, true) ??
+  m.name;
 /** The weapon a tag's part names, off this member's loadout — the standard at `cost`'s rank for a bare one. */
 function tagWeapon(m: Member, part: string, cost: TeamCost): Weapon | undefined {
   const l = m.loadout, all = l.refinements.flat();
@@ -227,7 +225,8 @@ function tagWeapon(m: Member, part: string, cost: TeamCost): Weapon | undefined 
     const std = standardWeapon(l);
     return l.refinements[std]![costRefine(m, std, cost, false)];
   }
-  if (/^R\d$/.test(part)) return signatureOf(m) ? l.refinements[0]!.find((w) => `R${w.refinement}` === part) : undefined;
+  if (/^R\d$/.test(part)) return signatureOf(m) ? l.refinements[0]!.find((w) => `R${w.refinement}` === part)
+    : undefined;
   return all.find((w) => `${weaponBase(w)} R${w.refinement}` === part);
 }
 /** Every level a member can run on some row here: an `mdps` grant lands on the main DPS alone. */
@@ -245,9 +244,11 @@ function tagHolds(tag: string, m: Member, combo: Combo, f: Filters = filters): b
   const tiers = [true, false].map((h) => buildTag(m, f.cost, h));
   if (tiers.includes(tag) && tiers.includes(memberTag(m, combo, f.cost))) return true;
   // a row a "Show" entry put there (another rank or level) stands beside the build the tag names
-  if (shownRanks(m, f).some(([w, r, s]) => s === combo.sequence && m.loadout.refinements[w]?.[r]?.name === combo.weapon.name)) return true;
+  if (shownRanks(m, f).some(([w, r, s]) => s === combo.sequence &&
+    m.loadout.refinements[w]?.[r]?.name === combo.weapon.name)) return true;
   const t = parseTag(tag);
-  const all = [...resonatorFilters].every(([key, mode]) => mode !== "include" || tagOwner(key) !== m.name || tiers.includes(key));
+  const all = [...resonatorFilters].every(([key, mode]) => mode !== "include" || tagOwner(key) !== m.name ||
+    tiers.includes(key));
   if (t.sequence !== combo.sequence && !(all && axisOpen(m, f, "sequences"))) return false;
   if (all && axisOpen(m, f, "weapons")) return true;
   const part = weaponPart(m, combo.weapon, f.cost), unranked = (p: string): string => p.replace(/ ?R\d$/, "");
@@ -275,7 +276,8 @@ export function carryTags(from: TeamCost, to: TeamCost): void {
   };
   const reach = (name: string, cost: TeamCost): Set<number> => {
     const f = { ...filters, cost }, out = new Set<number>();
-    for (const ms of Object.values(TEAMS)) for (const m of ms) if (m.name === name) for (const n of memberLevels(m, f)) out.add(n);
+    for (const ms of Object.values(TEAMS)) for (const m of ms) if (m.name === name) for (const n of memberLevels(m,
+      f)) out.add(n);
     return out;
   };
   for (const name of new Set([...resonatorFilters.keys()].map(tagOwner))) {
@@ -306,7 +308,8 @@ export function syncTagShows(): void {
   const want = new Map<string, ScopedCompare>();
   for (const [tag, mode] of resonatorFilters) {
     const t = parseTag(tag), m = memberNamed(t.owner);
-    if (mode !== "include" || !t.part || !m || [true, false].some((h) => buildTag(m, filters.cost, h) === tag)) continue;
+    if (mode !== "include" || !t.part || !m || [true, false].some((h) => buildTag(m, filters.cost, h) === tag))
+      continue;
     const w = tagWeapon(m, t.part, filters.cost);
     if (!w) continue;
     const s: ScopedCompare = { resonator: t.owner, on: "rank", value: rankValue(w.name, t.sequence), axis: "refines" };
@@ -365,7 +368,8 @@ let poolNeeds = new Map<string, number>();
 let poolAlone = new Set<string>();
 let poolKey: string | null = null;
 function leaderNeeds(): Map<string, number> {
-  const added = [...new Set([...resonatorFilters].filter(([, mode]) => mode === "include").map(([key]) => tagOwner(key)))];
+  const added = [...new Set([...resonatorFilters].filter(([, mode]) => mode === "include")
+    .map(([key]) => tagOwner(key)))];
   const key = added.join("\0");
   if (key === poolKey) return poolNeeds;
   [poolKey, poolAdded, poolNeeds] = [key, added, new Map()];
@@ -373,7 +377,8 @@ function leaderNeeds(): Map<string, number> {
   for (const ms of Object.values(TEAMS)) {
     const here = added.filter((o) => ms.some((x) => x.name === o));
     // added names share a team only where one of them leads it: two supports on one team are no pair
-    if (here.length > 1 && ms.some((x) => x.mainDps && here.includes(x.name))) for (const o of here) poolAlone.delete(o);
+    if (here.length > 1 && ms.some((x) => x.mainDps && here.includes(x.name)))
+      for (const o of here) poolAlone.delete(o);
     // a team every one of whose slots is added: it counts for each of the three, not just whoever leads
     const whole = ms.every((x) => added.includes(x.name));
     for (const m of ms) {
@@ -417,20 +422,20 @@ export function teamWanted(key: string, members: Member[]): boolean {
   // it stands for cost nothing to leave out — except when the name added is an interchangeable
   // support themselves, which asks about them rather than about the pairing, and every group they
   // are the stood-down half of has to answer for them
-  if (!PRIMARY_TEAMS.has(key)
-    && !members.some((m) => INTERCHANGEABLE.has(m.loadout) && included(m.name))
-    && !members.every((m) => INTERCHANGEABLE.has(m.loadout) || included(m.name))) return false;
+  if (!PRIMARY_TEAMS.has(key) && !members.some((m) => INTERCHANGEABLE.has(m.loadout) && included(m.name)) &&
+    !members.every((m) => INTERCHANGEABLE.has(m.loadout) || included(m.name))) return false;
   // a tag strikes out a team only where it rules out every build that member can run there: both
   // their cost builds hidden with nothing compared, or no include of theirs at a level they reach
   for (const m of members) {
     const keys = [...resonatorFilters].filter(([key]) => tagOwner(key) === m.name);
     if (!keys.length) continue;
-    const open = axisOpen(m, filters, "sequences") || axisOpen(m, filters, "weapons") || axisUsed(m, filters, "refines") || shownRanks(m, filters).length > 0;
+    const open = axisOpen(m, filters, "sequences") || axisOpen(m, filters, "weapons") || axisUsed(m, filters,
+      "refines") || shownRanks(m, filters).length > 0;
     const builds = [true, false].map((h) => buildTag(m, filters.cost, h)).filter((t): t is string => t !== null);
     if (!open && builds.length && builds.every((t) => resonatorFilters.get(t) === "exclude")) return false;
     const levels = memberLevels(m);
-    if (!filters.sequences.includes(m.name) && keys.some(([, mode]) => mode === "include")
-      && !keys.some(([key, mode]) => mode === "include" && levels.includes(parseTag(key).sequence))) return false;
+    if (!filters.sequences.includes(m.name) && keys.some(([, mode]) => mode === "include") &&
+      !keys.some(([key, mode]) => mode === "include" && levels.includes(parseTag(key).sequence))) return false;
   }
   const needs = leaderNeeds();
   if (poolAdded.length > 1 && poolAdded.some((o) => poolAlone.has(o) && has(o))) return true;
@@ -535,12 +540,14 @@ export function teamRows(): TeamRow[] {
   return rows;
 }
 /** Every row one team's solve listed under `f`, whether the table would show it or not. */
-export const solvedRows = (teamKey: string, f: Filters = filters): TeamRow[] => expandTeam(teamKey, TEAMS[teamKey]!, true, f);
+export const solvedRows = (teamKey: string, f: Filters = filters): TeamRow[] => expandTeam(teamKey, TEAMS[teamKey]!,
+  true, f);
 
 /** Ways one axis can be filled across a team under its option filters. `null` = a closed box (one
  *  unknown pick). Excludes are exact per member; includes are counted by inclusion-exclusion;
  *  both are dropped (overcounting, the safe way) wherever a name can't be tested. */
-function axisWays(lists: (string[] | null)[], map: Map<string, ResonatorFilter>, cap = Infinity, tagged = false): number {
+function axisWays(lists: (string[] | null)[], map: Map<string, ResonatorFilter>, cap = Infinity,
+    tagged = false): number {
   const excluded = [...map].filter(([, mode]) => mode === "exclude").map(([n]) => n);
   const sizes = (drop: string[]): number[] =>
     lists.map((l) => (l === null ? 1 : l.filter((n) => !drop.includes(n)).length));
@@ -604,7 +611,8 @@ export function picksOfKey(key: string): Pick[] | null {
   for (const k of key.split("-").slice(1)) {
     const p = COMBO_KEY.exec(k);
     if (!p) return null;
-    picks.push({ weapon: +p[1]!, echo: +p[2]!, mainstat: +p[3]!, sequence: +p[4]!, refine: +p[5]!, matrix: !!p[6], highSubs: !!p[7] });
+    picks.push({ weapon: +p[1]!, echo: +p[2]!, mainstat: +p[3]!, sequence: +p[4]!, refine: +p[5]!, matrix: !!p[6],
+      highSubs: !!p[7] });
   }
   return picks;
 }
@@ -620,7 +628,9 @@ export function rowFromKey(key: string): TeamRow | null {
   for (let i = 0; i < members.length; i++) {
     const l = members[i]!.loadout;
     const pick = picks[i]!;
-    if (!l.refinements[pick.weapon]?.[pick.refine] || !echoPicks(members[i]!, members).includes(pick.echo) || !l.mainstats[pick.mainstat] || !l.fits(pick.echo, pick.mainstat) || (pick.matrix && !l.resonator.matrix) || pick.sequence < l.minSequence) return null;
+    if (!l.refinements[pick.weapon]?.[pick.refine] || !echoPicks(members[i]!, members).includes(pick.echo) ||
+      !l.mainstats[pick.mainstat] || !l.fits(pick.echo, pick.mainstat) || (pick.matrix && !l.resonator.matrix) ||
+      pick.sequence < l.minSequence) return null;
     combo.push(comboOf(l, pick));
   }
   return { key, teamKey, members, combo };
@@ -643,7 +653,7 @@ export function detailFor(run: TeamRun): { report: Report; needs: Map<string, En
 }
 
 /** One member's energy as the Energy Regen label reads it: the constant ER their energy spends ask
- *  for (evaluate.ts's `erWindow`, null where none asks any), the kit's own minimum, the constant
+ *  for (gauges.ts's `erWindow`, null where none asks any), the kit's own minimum, the constant
  *  ER the build wears, and what they banked going into the spend that asked the most — their own
  *  hits and each ally's half before any ER, their flat gains, and the spend itself. At the
  *  requirement `(hit + shared) x bar / 100 + flat` is the spend, less what ER buffs on their own
@@ -659,7 +669,8 @@ function energyNeeds(run: TeamRun): Map<string, EnergyNeed> {
   const erOf = erRollsFor(run.teamKey, run.members, run.combo);
   return new Map(run.members.map((m, idx) => {
     const combo = run.combo[idx]!;
-    const constant = menuStats(m.loadout.pieces(combo.weapon, combo.echo, combo.mainstat, combo.sequence, combo.matrix !== null, combo.highSubs, erOf[idx]!))
+    const constant = menuStats(m.loadout.pieces(combo.weapon, combo.echo, combo.mainstat, combo.sequence,
+      combo.matrix !== null, combo.highSubs, erOf[idx]!))
       .reduce((n, e) => n + (e.stat === Stat.ER ? e.value : 0), 0);
     const slot = run.state!.slots[idx]!;
     const worst = m.loadout.resonator.maxEnergy ? slot.erWorst : 0;
@@ -667,7 +678,8 @@ function energyNeeds(run: TeamRun): Map<string, EnergyNeed> {
     const parts = worst > 0 ? slot.erParts[slot.erWants.indexOf(worst)] : undefined;
     const gen = parts ? {
       hit: parts.hit, flat: parts.flat, spend: parts.spend,
-      shared: run.state!.slots.filter((s) => s !== slot).map((s): [string, number] => [s.name, parts.got[s.index] ?? 0]),
+      shared: run.state!.slots.filter((s) => s !== slot).map((s): [string, number] => [s.name, parts.got[s.index] ??
+        0]),
     } : null;
     return [m.name, { bar: worst > 0 ? worst : null, minEr: m.loadout.minEr, constant, gen }];
   }));
@@ -693,462 +705,3 @@ const rankToken = (m: Member, combo: Combo, inCell: boolean): string =>
       && s === combo.sequence) ? `R${combo.weapon.refinement}`
   : "";
 
-/* --------------------------------------------------------------- solves kept across reloads */
-
-/** Solves are kept in localStorage keyed on the build: under dev.py the build is `/__solvestamp`'s
- *  hash of everything the solver reaches bar the kits, plus a hash per kit checked team by team, so
- *  a kit edit re-solves only its teams and a UI edit none; on a static host it is the shipped
- *  `dist/solves/index.json` stamp (a hash of the bundle), whose files are loaded first and
- *  localStorage restored on top. Over quota, the save drops. */
-const SOLVES_KEY = "wuwa.solves.v1";
-let buildStamp: string | null = null;
-/** dev.py only: resonator name -> hash of their kit, as of this page load's bundle. */
-let kitStamps: Record<string, string> | null = null;
-type DevSave = SolveSave & { kits?: Record<string, string> };
-let solvesDirty = false;
-/** Shipped states as filter signature -> the files holding its keys, and what has been pulled in.
- *  More than one file when a state shares keys with another (precompute.ts solves each key once). */
-let shippedStates: Record<string, string | string[]> | null = null;
-const shippedFetched = new Set<string>();
-const shippedFiles = new Set<string>();
-/** Keys that came from shipped files — never re-saved to localStorage (tens of MB). */
-const shippedKeys = new Set<string>();
-let restoredSolves = false;
-
-/** Throw away every solve not computed this session, for a restored solve that blew up past the
- *  checks. `false` if nothing was restored — the error was ours. */
-export function discardRestoredSolves(): boolean {
-  if (!restoredSolves) return false;
-  restoredSolves = false;
-  bestPicks.clear(); picksCache.clear(); results.clear();
-  shippedKeys.clear(); shippedStates = null; shippedFiles.clear(); shippedFetched.clear();
-  try { localStorage.removeItem(SOLVES_KEY); } catch { /* no storage */ }
-  return true;
-}
-
-/** The filter state a `bestKey()` was made under, read back off the key. */
-function filtersOfKey(key: string, members: Member[]): Filters {
-  const [, cost, bits] = key.split("|");
-  const f = defaultFilters();
-  f.cost = cost as TeamCost;
-  (bits ?? "").split(",").forEach((entry, i) => {
-    const m = members[i];
-    if (!m) return;
-    const [head, scoped] = entry.split(":");
-    // the member's own Matrix bit leads their entry, the six axis bits follow
-    const b = head!.startsWith("m") ? head!.slice(1) : head!;
-    if (head!.startsWith("m")) f.matrix.push(m.loadout.resonator.name);
-    AXES.forEach((a, k) => { if (b[k] === "1") f[a].push(m.loadout.resonator.name); });
-    for (const s of (scoped ?? "").split(";").filter(Boolean)) {
-      const [on, value, axis] = s.split("~") as [ScopedCompare["on"], string, ScopedCompare["axis"]];
-      f.scoped.push({ resonator: m.loadout.resonator.name, on, value, axis });
-    }
-  });
-  return f;
-}
-
-function picksFit(key: string, picks: Pick[]): boolean {
-  const team = teamAt(key.split("|")[0]!);
-  if (!team) return false;
-  // a pick the team no longer meets the prerequisite of is stale too (`EchoLoadout.requires()`)
-  const roster = team.loadouts.map((l) => l.resonator);
-  return picks.length === team.loadouts.length && picks.every((p, i) => {
-    const l = team.loadouts[i]!;
-    return p.weapon < l.weapons.length && p.refine < (l.refinements[p.weapon]?.length ?? 0) && !!l.echoLoadouts[p.echo]?.fits(roster) && p.mainstat < l.mainstats.length && l.fits(p.echo, p.mainstat)
-      && p.sequence >= l.minSequence;
-  });
-}
-
-/** Whether no pick sits above the chain level its key's cost can give that member (held grant or an
- *  S6-only build's floor): a pick carried over from a team now at another slot (a Rover's S6) does. */
-function levelsFit(key: string, picks: Pick[]): boolean {
-  const [slot, cost] = key.split("|");
-  const team = teamAt(slot!);
-  return !!team && picks.every((p, i) => {
-    const l = team.loadouts[i]!;
-    return p.sequence <= Math.max(costLevel(member(l, team.mdps[i]!), cost as TeamCost, true) ?? 0, l.minSequence);
-  });
-}
-
-/** Whether a solve's scores name this team: every slot one of its members (or the tune break),
- *  every main DPS among them. A solve saved before teams were added names whoever sat there then. */
-function namesFit(key: string, solved: Solved): boolean {
-  const team = teamAt(key.split("|")[0]!);
-  if (!team) return false;
-  // a solve that threw names nobody: nothing to check it against
-  if (solved.scores.some((s) => s.error !== undefined)) return true;
-  const members = team.loadouts.map((l, i) => member(l, team.mdps[i]!));
-  const names = new Set([...members.map((m) => m.name), TUNE_BREAK_ENEMY.name]);
-  const dps = members.filter((m) => m.mainDps).map((m) => m.name);
-  return solved.scores.every((s) => s.bySlot.every(([n]) => names.has(n)) && dps.every((d) => s.bySlot.some(([n]) => n === d)));
-}
-
-/** The team slots a save's solves show to have moved (`namesFit`): every solve and pick it filed under
- *  them belongs to another team, the picks too, which carry no names of their own. */
-const movedTeams = (solves: [string, Solved][]): Set<string> =>
-  new Set(solves.filter(([k, v]) => !namesFit(k, v)).map(([k]) => k.split("|")[0]!));
-
-/** Does a solve made by other code (shipped, localStorage, a stale worker) fit this build: every
- *  pick indexes inside its loadout, every score names this team, and the rows carry exactly the
- *  sequence x rank cross `sequenceLevels()`/`refineLevels()` open now. */
-export function solveFits(key: string, solved: Solved, f?: Filters): boolean {
-  const team = teamAt(key.split("|")[0]!);
-  if (!team) return false;
-  // a team the solver dropped (an orSupport()-added one short on ER) is saved empty, and stands as solved
-  if (!solved.picks.length && !solved.rows.length) return true;
-  const members = team.loadouts.map((l, i) => member(l, team.mdps[i]!));
-  f ??= filtersOfKey(key, members);
-  if (!picksFit(key, solved.picks) || !solved.rows.every((r) => picksFit(key, r)) || !(solved.hidden ?? []).every((r) => picksFit(key, r))) return false;
-  if (!levelsFit(key, solved.picks) || !namesFit(key, solved)) return false;
-  // a solve that threw is one row on the cost's own build, whatever the compares open
-  if (solved.scores.some((s) => s.error !== undefined)) return true;
-  const expected = members.reduce((n, m, i) => {
-    const pairs = new Set<string>();
-    const weapons = axisOpen(m, f, "weapons") ? eligibleWeapons(m, f) : [solved.picks[i]!.weapon];
-    const levels = axisOpen(m, f, "sequences") ? sequenceLevels(m, f) : [solved.picks[i]!.sequence];
-    for (const sequence of levels) for (const weapon of [...weapons, ...shownWeapons(m, f, weapons)]) {
-      for (const refine of refineLevels(m, f, { ...solved.picks[i]!, weapon, sequence }, weapons.includes(weapon))) pairs.add(`${sequence}.${refine}`);
-    }
-    if (!axisOpen(m, f, "sequences")) for (const [, refine, sequence] of shownExtraLevels(m, f, solved.picks[i]!.sequence)) pairs.add(`${sequence}.${refine}`);
-    return n * pairs.size;
-  }, 1);
-  const patterns = new Set(solved.rows.map((r) => r.map((p) => `${p.sequence}.${p.refine}`).join(".")));
-  return patterns.size === expected;
-}
-
-/** Pull in the shipped solves for one filter state, once — every file its keys were written to, and
- *  each file only the first time any state names it. Never overwrites a live solve. Each entry is
- *  checked against the filters its own key was made under, since a shared file carries another
- *  state's keys too (`solveFits` reads them back off the key). */
-export async function loadShipped(f: Filters): Promise<void> {
-  const sig = filterSignature(f);
-  if (!shippedStates || shippedFetched.has(sig)) return;
-  shippedFetched.add(sig);
-  const entry = shippedStates[sig];
-  if (!entry) return;
-  for (const file of typeof entry === "string" ? [entry] : entry) {
-    if (shippedFiles.has(file)) continue;
-    shippedFiles.add(file);
-    try {
-      const res = await fetch(`./dist/solves/${file}`, { cache: "no-store" });
-      if (!res.ok) continue;
-      const saved = (await res.json()) as { solves: [string, Solved][]; picks: [string, Pick[]][] };
-      const moved = movedTeams(saved.solves);
-      for (const [k, v] of saved.solves) if (!bestPicks.has(k) && !moved.has(k.split("|")[0]!) && solveFits(k, v)) { bestPicks.set(k, v); shippedKeys.add(k); restoredSolves = true; }
-      for (const [k, v] of saved.picks) if (!picksCache.has(k) && !moved.has(k.split("|")[0]!) && picksFit(k, v) && levelsFit(k, v)) { picksCache.set(k, v); restoredSolves = true; }
-    } catch { /* missing or stale — that state solves here */ }
-  }
-}
-
-export async function loadSolves(): Promise<void> {
-  const restore = (saved: DevSave): void => {
-    if (saved.stamp !== buildStamp) return;
-    // under dev.py, a team is kept only while every member's kit hashes as it did when it was saved
-    const kitsSame = (key: string): boolean => !kitStamps || !!teamAt(key.split("|")[0]!)?.loadouts
-      .every((l) => saved.kits?.[l.resonator.name] === kitStamps![l.resonator.name]);
-    // kit hashes miss a team list that grew around unchanged kits: the solves' names catch that
-    const moved = movedTeams(saved.solves);
-    for (const [k, v] of saved.solves) {
-      // one saved before errored solves were left out is dropped here too
-      if (v.scores.some((s) => s.error !== undefined)) continue;
-      if (kitsSame(k) && !moved.has(k.split("|")[0]!) && solveFits(k, v)) {
-        bestPicks.set(k, v);
-        restoredSolves = true;
-      }
-    }
-    for (const [k, v] of saved.picks) if (kitsSame(k) && !moved.has(k.split("|")[0]!) && picksFit(k, v) && levelsFit(k, v)) { picksCache.set(k, v); restoredSolves = true; }
-  };
-  try {
-    const live = await fetch("/__solvestamp", { cache: "no-store" }).catch(() => null);
-    if (live?.ok) {
-      const dev = (await live.json()) as { global: string; kits: Record<string, string> };
-      buildStamp = `dev:${dev.global}`;
-      kitStamps = dev.kits;
-    } else {
-      const idx = await fetch("./dist/solves/index.json", { cache: "no-store" });
-      if (!idx.ok) return;
-      const meta = (await idx.json()) as { stamp: string; states: Record<string, string | string[]> };
-      buildStamp = meta.stamp;
-      shippedStates = meta.states;
-      await loadShipped(filters);
-    }
-    const raw = localStorage.getItem(SOLVES_KEY);
-    if (raw) restore(JSON.parse(raw) as SolveSave);
-  } catch { /* no stamp, no storage, or a stale shape */ }
-}
-
-export function saveSolves(): void {
-  if (buildStamp === null || !solvesDirty) return;
-  solvesDirty = false;
-  try {
-    const save: DevSave = {
-      stamp: buildStamp,
-      // a solve that threw is solved again next load: what threw may sit outside every stamp
-      solves: [...bestPicks].filter(([k, v]) => !shippedKeys.has(k) && !v.scores.some((s) => s.error !== undefined)),
-      picks: [...picksCache],
-      ...(kitStamps ? { kits: kitStamps } : {}),
-    };
-    localStorage.setItem(SOLVES_KEY, JSON.stringify(save));
-  } catch { /* over quota — solved again next load */ }
-}
-
-/* --------------------------------------------------------------------------- state in the URL */
-
-/** The whole page state lives in the hash as a query string: `mx=true` every Matrix on, `tc=` cost, `cw=`...
- *  compares, `cs=` scoped compares, `r`/`x` + `wr`/`wx`... include/exclude lists, `pin=` the pinned
- *  rows' tags, `t=` the row's
- *  own hex tag (`teamTag()`), `c=` its detail page's chosen figure. Absent params read as defaults, so an old bare `#team=` link still
- *  works and one carrying the Teams box's `ts=` is simply read without it. */
-export const hashParams = (): URLSearchParams => new URLSearchParams(location.hash.replace(/^#/, ""));
-
-const COMPARE_PARAM: Record<Axis, string> = { weapons: "cw", echoes: "ce", mainstats: "cm", substats: "cb", sequences: "cq", refines: "cr" };
-const SCOPED_PARAM = "cs";
-const COST_CODE: Record<TeamCost, string> = {
-  s0r0: "r0", s0r1mdps: "r1m", s0r1: "r1",
-  s2r1mdps: "s2m", s3r1mdps: "s3m", s6r1mdps: "s6m", s6r1mdps_s2r1: "s6ms2", s6r5mdps: "s6r5m", s6r5: "s6r5",
-};
-
-const FILTER_GROUPS: { include: string; exclude: string; map: Map<string, ResonatorFilter> }[] = [
-  { include: "r", exclude: "x", map: resonatorFilters },
-  { include: "er", exclude: "ex", map: echoFilters },
-];
-/** A tag in the hash: the resonator's name compact, the rest as it reads ("PhrolovaS2R1",
- *  "PhrolovaS2 Cosmic Ripples R3"). */
-const compactTag = (tag: string): string => {
-  const owner = tagOwner(tag);
-  return owner.replace(/ /g, "") + tag.slice(owner.length).replace(/^ /, "");
-};
-/** Compact names longest first, for reading a tag's owner back off the front of it. */
-const COMPACT_LONGEST = [...RESONATOR_NAME_BY_COMPACT.keys()].sort((a, b) => b.length - a.length);
-
-/** Pull the hash into `filters` and the maps; `true` if anything moved (the caller owes a `refresh()`). */
-export function applyHash(): boolean {
-  const params = hashParams();
-  let changed = false;
-
-  {
-    // `mx=true` runs every kit's Matrix. An older link naming resonators there, or carrying `f=x`
-    // (the box that once turned it on table-wide), reads the same.
-    const legacy = (params.get("f") ?? "").split(",").filter(Boolean);
-    const next = params.get("mx") || legacy.includes("x") || legacy.includes("matrix") ? [...MATRIX_RESONATORS] : [];
-    const cur = filters.matrix;
-    if (next.length !== cur.length || next.some((n) => !cur.includes(n))) { filters.matrix = next; changed = true; }
-  }
-  const code = params.get("tc");
-  const cost = (Object.keys(COST_CODE) as TeamCost[]).find((c) => COST_CODE[c] === code) ?? "s0r1";
-  if (filters.cost !== cost) { filters.cost = cost; changed = true; }
-  for (const axis of AXES) {
-    const next = (params.get(COMPARE_PARAM[axis]) ?? "").split(",").filter(Boolean)
-      .map((n) => RESONATOR_NAME_BY_COMPACT.get(n) ?? n);
-    const cur = filters[axis];
-    if (next.length !== cur.length || next.some((n) => !cur.includes(n))) { filters[axis] = next; changed = true; }
-  }
-  {
-    const next = (params.get(SCOPED_PARAM) ?? "").split(",").filter(Boolean).map((e): ScopedCompare => {
-      const [resonator, on, value, axis] = decodeURIComponent(e).split("~") as [string, ScopedCompare["on"], string, ScopedCompare["axis"]];
-      return { resonator, on, value, axis };
-    });
-    // a tag's own show is the tag's, never the link's
-    const cur = filters.scoped.filter((s) => !isTagShow(s)).map(scopedKey);
-    if (next.length !== cur.length || next.some((s) => !cur.includes(scopedKey(s)))) { filters.scoped = next; changed = true; }
-  }
-  // a tag travels with its resonator compact on the front (`compactTag`); an older link's level
-  // filters (`sr`/`sx`, "Phrolova S2") read as the same
-  const resonatorKey = (v: string): string => {
-    const compact = COMPACT_LONGEST.find((c) => v.startsWith(c)) ?? v;
-    const rest = v.slice(compact.length).trim();
-    return `${RESONATOR_NAME_BY_COMPACT.get(compact) ?? compact}${rest ? ` ${rest}` : ""}`;
-  };
-  // an older link's weapon filters ("Hsin S6 Blooming Jadehaven R5") become that member's tag
-  const weaponKey = (v: string): string | null => {
-    const owner = tagOwner(v), m = memberNamed(owner);
-    const [, seq, name] = /^(?: S(\d))? (.+)$/.exec(v.slice(owner.length)) ?? [];
-    const w = m && name ? m.loadout.refinements.flat().find((x) => x.name === name || weaponBase(x) === name) : undefined;
-    return m && w ? joinTag(owner, +(seq ?? 0), weaponPart(m, w, filters.cost)) : null;
-  };
-  const named = (v: string | null, mode: ResonatorFilter, resonators: boolean): [string, ResonatorFilter][] =>
-    (v ?? "").split(",").filter(Boolean).map((name) => [resonators ? resonatorKey(name) : name, mode]);
-  const legacy = (v: string | null, mode: ResonatorFilter): [string, ResonatorFilter][] =>
-    (v ?? "").split(",").filter(Boolean).flatMap((name) => { const tag = weaponKey(name); return tag ? [[tag, mode] as [string, ResonatorFilter]] : []; });
-  for (const { include, exclude, map } of FILTER_GROUPS) {
-    const resonators = map === resonatorFilters;
-    const read = (key: string, old: string): string | null =>
-      [params.get(key), resonators ? params.get(old) : null].filter(Boolean).join(",") || null;
-    const next = new Map([...named(read(exclude, "sx"), "exclude", resonators), ...named(read(include, "sr"), "include", resonators),
-      ...(resonators ? [...legacy(params.get("wx"), "exclude"), ...legacy(params.get("wr"), "include")] : [])]);
-    if (next.size !== map.size || [...next].some(([n, m]) => map.get(n) !== m)) {
-      map.clear();
-      for (const [name, mode] of next) map.set(name, mode);
-      changed = true;
-    }
-  }
-  if (changed) syncTagShows();
-  {
-    // a pin whose key no longer resolves (a roster change) is dropped
-    const next = (params.get("pin") ?? "").split(",").filter(Boolean).map(keyOfTag).filter((key) => rowFromKey(key));
-    if (next.length !== pinnedRows.size || next.some((key) => !pinnedRows.has(key))) {
-      pinnedRows.clear();
-      for (const key of next) pinnedRows.add(key);
-      changed = true;
-    }
-  }
-  return changed;
-}
-
-
-/** `f` with every gear compare shut — each member's echoes and main stats the solver's own pick. */
-export const gearShut = (f: Filters): Filters => ({
-  ...f, echoes: [], mainstats: [], scoped: f.scoped.filter((s) => s.axis !== "echoes" && s.axis !== "mainstats"),
-});
-
-/** Each member's echo set and main-stat build as the solver picks them for `picks`: its row with every
- *  gear compare shut and every other pick as `picks` has them. Null where that solve isn't to hand. */
-function optimalGear(teamKey: string, picks: Pick[], f: Filters = filters): Pick[] | null {
-  // a build wearing a Matrix the filters leave off (a Value page link, a code's own flag) reads the
-  // solve made with every Matrix on
-  const solved = bestPicks.get(bestKey(teamKey, TEAMS[teamKey]!, gearShut(picks.some((p) => p.matrix) ? withMatrix(f) : f)));
-  const same = (a: Pick, b: Pick): boolean => a.weapon === b.weapon && a.refine === b.refine && a.sequence === b.sequence
-    && a.highSubs === b.highSubs && a.matrix === b.matrix;
-  return solved?.rows.find((row) => row.every((p, i) => same(p, picks[i]!))) ?? null;
-}
-
-/** `f` with every Matrix on, where it hasn't already. */
-const withMatrix = (f: Filters): Filters => (f.matrix.length ? f : { ...f, matrix: [...MATRIX_RESONATORS] });
-/** The filters a team code's build is solved under: the page's own, with every Matrix on where the
- *  code carries its Matrix flag. */
-export const tagFilters = (tag: string, f: Filters = filters): Filters => (readTeamCode(tag)?.matrix ? withMatrix(f) : f);
-
-/** Every team by its loadouts' ids in slot order. */
-const TEAM_BY_LOADOUTS = new Map(ALL_TEAMS.map((t, i): [string, string] => [t.loadouts.map((l) => l.id).join("."), teamKey(i)]));
-
-/** The `t=` tag: a row key as its team code (teamcode.ts), each member's gear named only where it
- *  isn't the solver's own pick for the rest of the build — or always, `full`, for a pin that has to
- *  read back with nothing solved. A key the code can't hold is written out plain; `hashTeam()`
- *  reads both. */
-export function teamTag(key: string, full = false): string {
-  const team = teamAt(key.split("-")[0] ?? "");
-  const picks = picksOfKey(key);
-  if (!team || !picks || picks.length !== team.loadouts.length) return key;
-  const optimal = full ? null : optimalGear(key.split("-")[0]!, picks);
-  try {
-    return teamCode(team.loadouts.map((l, i) => {
-      const p = picks[i]!, best = optimal?.[i];
-      return {
-        loadout: l, sequence: p.sequence, weapon: l.refinements[p.weapon]![p.refine]!, highSubs: p.highSubs,
-        gear: best && best.echo === p.echo && best.mainstat === p.mainstat ? null : { echo: l.echoLoadouts[p.echo]!, mainstat: l.mainstats[p.mainstat]! },
-      };
-    }), picks.some((p) => p.matrix));
-  } catch {
-    return key;
-  }
-}
-
-/** The hash's team as a row key (`keyOfTag()`). */
-export function hashTeam(): string | null {
-  // `team=` is the name an older link gave it
-  const tag = hashParams().get("t") ?? hashParams().get("team");
-  return tag ? keyOfTag(tag) : tag;
-}
-
-/** The hash's team where it reads as a row the roster has — an unknown or broken tag as none, so
- *  the next `syncHash()` leaves it out of the URL. */
-export const knownTeam = (): string | null => {
-  const key = hashTeam();
-  return key && rowFromKey(key) ? key : null;
-};
-
-/** The team a team code names, where it names one this roster has — what a load waits on solving when
- *  the code leaves gear to the solver and no solve is to hand yet (index.ts's `bootDetail()`). */
-export function tagTeam(tag: string): string | null {
-  const read = readTeamCode(tag);
-  return read ? TEAM_BY_LOADOUTS.get(read.members.map((m) => m.resonator * 10 + m.loadout).join(".")) ?? null : null;
-}
-
-/** A team code back to its row key: the gear it names where the loadout offers it, the solver's own
- *  pick for the rest. The value as written for a plain-key link, and for a code naming what the
- *  roster doesn't have, or leaving gear to a solve that isn't to hand. */
-export function keyOfTag(tag: string): string {
-  const read = readTeamCode(tag);
-  const teamKey = tagTeam(tag);
-  if (!read || !teamKey) return tag;
-  const members = TEAMS[teamKey]!;
-  const picks: Pick[] = [];
-  for (const [i, m] of read.members.entries()) {
-    const l = members[i]!.loadout;
-    const weapon = l.refinements.findIndex((ranks) => ranks[0]!.id === m.weapon);
-    const refine = weapon < 0 ? -1 : l.refinements[weapon]!.findIndex((w) => w.refinement === m.refinement);
-    if (refine < 0) return tag;
-    const g = m.gear;
-    const sorted = (xs: readonly number[]): string => [...xs].sort((x, y) => x - y).join(",");
-    picks.push({
-      weapon, refine, sequence: m.sequence, highSubs: m.highSubs, matrix: read.matrix && !!l.resonator.matrix,
-      echo: g ? l.echoLoadouts.findIndex((e) => e.mainslot.id === g.mainslot && e.sets.map((x) => x.id).join(",") === g.sets.join(",")) : -1,
-      mainstat: g ? l.mainstats.findIndex((b) => sorted(b.slots) === sorted(g.mainstats)) : -1,
-    });
-  }
-  // gear the code leaves out, or names and the loadout doesn't offer, is the solver's own pick
-  if (picks.some((p) => p.echo < 0 || p.mainstat < 0)) {
-    const optimal = optimalGear(teamKey, picks);
-    if (!optimal) return tag;
-    picks.forEach((p, i) => {
-      if (p.echo >= 0 && p.mainstat >= 0) return;
-      p.echo = optimal[i]!.echo;
-      p.mainstat = optimal[i]!.mainstat;
-    });
-  }
-  return [teamKey, ...picks.map((p, i) => comboOf(members[i]!.loadout, p).key)].join("-");
-}
-
-/** Write the state back into the URL. `replaceState`, so a filter flip never fires `hashchange` and
- *  never buries the page under Back entries — every caller routes for itself. */
-export function syncHash(team: string | null = knownTeam()): void {
-  const next = hashOf(team);
-  if (next === location.hash) return;
-  history.replaceState(history.state, "", `${location.pathname}${location.search}${next}`);
-}
-
-/** The team page's own team swapped for another under new filters, in place of the entry it stands on. */
-export function reopenDetail(team: string): void {
-  history.replaceState(history.state, "", `${location.pathname}${location.search}${hashOf(team)}`);
-}
-
-/** The Team Cost alone into the URL (`#tc=`, none at s0r1), for a page whose other filters are its
- *  own fixed ones (value.ts). */
-export function syncCost(): void {
-  const hash = filters.cost === "s0r1" ? "" : `#tc=${COST_CODE[filters.cost]}`;
-  if (hash !== location.hash) history.replaceState(history.state, "", `${location.pathname}${location.search}${hash}`);
-}
-
-/** Where a page lives with the filters as they stand: the comparison page, or `team`'s own. */
-export const pageUrl = (team: string | null): string => `${team ? "./team" : "./"}${hashOf(team)}`;
-
-/** The whole page state as the hash `syncHash()` writes, `team` the detail page open over it. */
-function hashOf(team: string | null): string {
-  const named = (map: Map<string, ResonatorFilter>, mode: ResonatorFilter): string => [...map]
-    // a resonator's spaces are dropped (`ElectroRover`); gear names keep theirs
-    .filter(([, m]) => m === mode).map(([name]) => encodeURIComponent(map === resonatorFilters ? compactTag(name) : name)).join(",");
-  // the resonator and gear filters first, then the matrix and cost, then the compares
-  const parts: string[] = [];
-  for (const { include, exclude, map } of FILTER_GROUPS) {
-    if (named(map, "include")) parts.push(`${include}=${named(map, "include")}`);
-    if (named(map, "exclude")) parts.push(`${exclude}=${named(map, "exclude")}`);
-  }
-  if (filters.matrix.length) parts.push("mx=true");
-  if (filters.cost !== "s0r1") parts.push(`tc=${COST_CODE[filters.cost]}`);
-  for (const axis of AXES) {
-    if (filters[axis].length) parts.push(`${COMPARE_PARAM[axis]}=${filters[axis].map((n) => encodeURIComponent(n.replace(/ /g, ""))).join(",")}`);
-  }
-  // a tag's own rank show travels with the tag, not here
-  const scoped = filters.scoped.filter((s) => !isTagShow(s));
-  if (scoped.length) parts.push(`${SCOPED_PARAM}=${scoped.map((s) => encodeURIComponent(scopedKey(s))).join(",")}`);
-  if (team) parts.push(`t=${teamTag(team)}`);
-  // last of all, being the longest: a pin names its whole build, so it reads back with nothing solved
-  if (pinnedRows.size) parts.push(`pin=${[...pinnedRows].map((key) => teamTag(key, true)).join(",")}`);
-  return parts.length ? `#${parts.join("&")}` : "";
-}
-
-/** A detail route is valid iff `results` has actually run it. */
-export const routeTeam = (): string | null => {
-  const key = hashTeam();
-  return key && results.has(key) ? key : null;
-};

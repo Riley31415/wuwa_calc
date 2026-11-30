@@ -15,8 +15,8 @@ where the press runs out. a bullet's `commitFrame` (default `hitFrame`) is where
 after it can't stop it. the action itself has no element/type/subtype: a def's own are only what its
 bullets share. no `bullets` = a cast alone that deals as nothing. an action has no `mv` of its own:
 every motion value is a bullet's
-- transitions: a rotation writes each press's intended `Timing` — `LastCommit` unwritten (instant into a swap, see
-  below), `.instant()`, `.firstHit()`, `.timed(n)`, `.full()` (to the animation's end); `.dash()`, `.instantDash()`, ... for the press then a DASH or JUMP — and any DASH/JUMP/SWAP itself. the
+- transitions: a rotation writes each press's intended `Timing` — `Auto` unwritten (last commit, instant into a swap,
+  see below), `.lastCommit()`, `.instant()`, `.firstHit()`, `.timed(n)`, `.full()` (to the animation's end); `.dash()`, `.instantDash()`, ... for the press then a DASH or JUMP — and any DASH/JUMP/SWAP itself. the
   engine finds the cut into the next written press as the fight plays, "valid at f" meaning that press comes out at frame
   f of this one (past its priority, transform and no-swap frames, its conditions met as the fight stands then).
   `INPUT_PRECISION` (10), `HOLD_BUFFER` (12)
@@ -30,6 +30,13 @@ every motion value is a bullet's
     (`chainAs()`, a press that keeps it). a resolver written next is resolved again each frame (its form may change as
     the hits land). a cut drops the bullets not committed by its frame; `pressCut()` reads, on a press's end, whether
     its watch cut it short or it left on a swap
+  - the watch reads ahead (`readAhead()`): the frames after the one it stands on that nothing can change — up to the
+    next hit or end due, time stop boundary, buff running out, tick, or charge of the owner's coming back — are read
+    off that frame, only the press's own priority/no-swap gate moving with the frame, and the clock strides to the
+    first frame not read or to the cut found. it holds only because everything the watch asks reads the fight and
+    never the clock: a press's conditions, a resolver (`resolve`), the enemy's `breakFor()`. one that read a timer
+    (`elapsed()`, `leftOnTeam()`, `tickInEnemy()`) would be read once a stride, not once a frame. a tick fires on the
+    step that reaches its frame, with the clock (`state.frame`) on that frame: what it grants runs from there
   - a DASH or JUMP is a press like any other, watched at last commit (frame 0: cut `INPUT_PRECISION` on, or where
     the next press opens): its member's own valid there, else the plain one where they declare none; none valid,
     they can't dash — it resolves to `NO_VALID_DASH`/`NO_VALID_JUMP`, never castable ahead, refused where reached.
@@ -59,11 +66,12 @@ every motion value is a bullet's
     the press plays on behind it, every hit landing, so it is solved over the hits still to come past the animation's
     end. a swap is never buffered: it is always precise, `INPUT_PRECISION` after its target or after it opens there
     (no-swap frames ending, an Outro's Concerto banked); a solved swap pays the swap: the SWAP after it waits nothing
-    more. an unwritten press into a swap goes instant (first hit, else last commit, where `timingProblem()` refuses
-    instant; `impliedTiming()`), so `X, SWAP` / `X, Outro` needs no `.instant()`; a written timing stands, and
-    `.full()` plays it to its end. a run of mainslot echoes takes one SWAP after it
-  - compile time: instant throws where the last commit is at `INPUT_PRECISION` or sooner (use last commit), else where
-    the first hit is (use first hit): either lands `INPUT_PRECISION` after it
+    more. an unwritten press (`Timing.Auto`, resolved once in `openWatch()`) into a swap goes instant (first hit, else
+    last commit, where its last commit or first hit is inside `INPUT_PRECISION`; `impliedTiming()`), into anything else
+    last commit, so `X, SWAP` / `X, Outro` needs no `.instant()`; a written timing stands (`.lastCommit()` included),
+    and `.full()` plays it to its end. the row records the timing it played at. a run of mainslot echoes takes one SWAP after it
+  - a written instant stands even where the last commit or first hit is inside `INPUT_PRECISION`; an unwritten press
+    into a swap takes first hit (else last commit) there instead, as instant would come out no sooner
   - available (`Action.available()`/`availableOn()`): every condition a press declares is met, and no press above it on
     its input (`inputPriority`) has its own met — it is what its input gives. two at one priority with theirs met
     (a charge ready) is a tie, which throws. castable at f: available there, and this press's priority, transform and
@@ -72,8 +80,9 @@ every motion value is a bullet's
     the last commit and take the first frame f from the target either way makes, searched past the animation's end
     (to the last hit still landing): precise, aimed at f - `INPUT_PRECISION` (from the target on), castable through
     every frame from the aim to f (instant's aim at frame 0 need only be available); buffered (never a swap), castable at f after
-    `INPUT_PRECISION` frames (from the cast on) it wasn't, its input giving no other press through them (that press
-    would come out). none by its horizon: it throws
+    `INPUT_PRECISION` frames (from the cast on) it wasn't, its input giving no other press through them that would
+    come out (a charge ready and let out by this press's priority, transform and no-swap frames: a mash into one
+    on its cooldown is safe). none by its horizon: it throws
   - a held input never reads what its tap would give: pressed `INPUT_PRECISION + HOLD_BUFFER` (22) before it comes
     out, from that long before the target on (target 100: pressed at 78, out at 100 where castable, else the first
     castable frame after), and never sooner than `INPUT_PRECISION` before this press's cast, so out at 12 at the
@@ -93,7 +102,7 @@ every motion value is a bullet's
 - every action has an input; one that names none is `Input.Background`. off field: an `Input.Background` press with a
   cast or a bullet plays beside the fight (a wait has neither), and so does the swap. a press's `timing` (a `Timing`,
   never null) is the rotation's written one, else set by its constructor: `Resolver` on a resolver (never cast; `run()`
-  resolves until a press comes out), `LastCommit` on an ordinary press, and off its input alone, which nothing else can
+  resolves until a press comes out), `Auto` on an ordinary press, and off its input alone, which nothing else can
   set: `Input.Background` (with a cast or a bullet: no wait, marker or resolver) and an Outro with no animation are
   `Timing.Background`; `Input.Auto` is `Timing.Full`: a press nobody presses that brings
   its owner onto the field or plays on it (Brant's flips, Lupa's Set the Arena Ablaze, Hecate's own attacks), written
@@ -101,7 +110,7 @@ every motion value is a bullet's
   throw for anything else; the Tune Break is the engine's); a written timing (`.instant()`, ...) on either throws. an
   Auto press's cast, like a background one's, takes none of the clock (`castsInstantly`); the log dims both kinds' rows
 - a transform echo casts and holds at 5 (wuwalab's `skill_priority`) with `transformFrames` over its whole animation: inside them a press on the swap input (a SWAP, an Outro), a Dodge input or no input (`Input.Background`) is free — every other input waits them out, an Intro and a swap-in included (`transformFor()`). it holds its owner through them: a swap-in or Intro into them before then throws (`Slot.arrive`); their own next press ends it
-- dodge lockout, on the dodge definitions alone (rotation.ts): every press on Dodge, a kit's own and a successful dodge included, `grants: DODGE_GRANTS` and `lacks: GROUND_DODGE_LACKS` (`AIR_DODGE_LACKS` for a mid-air one). a ground one starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s, no dash of any kind); an air one gives `No Air Dash/Dodge` until grounded or a transform echo
+- dodge lockout, on the dodge definitions alone (dodge.ts): every press on Dodge, a kit's own and a successful dodge included, `grants: DODGE_GRANTS` and `lacks: GROUND_DODGE_LACKS` (`AIR_DODGE_LACKS` for a mid-air one). a ground one starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s, no dash of any kind); an air one gives `No Air Dash/Dodge` until grounded or a transform echo
 - swap cooldown: leaving the field (a swap or an Outro) starts 60 real frames (they run through time stop) before a swap may bring that member back, else it throws (`TeamMember.swappedInto`); an Intro into them bypasses and clears it, and leaving during their own Intro starts none. An exit resolver that plays a plain `SWAP` hands over as a written SWAP does: the next member opens on their SWAPIN chain
 - priority: a press's `animPriority` (`{ 0: 5, 10: 2 }`, frame -> tier) is what it holds while it
   plays, its `castPriority` what it cuts in at; one press cuts another only with a `castPriority`

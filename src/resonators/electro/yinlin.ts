@@ -1,59 +1,12 @@
-/**
- * Yinlin, ported to the new engine — Sequences 1-6 in their own block below, a limited 5-star
- * (`Tier.Limited`). An electro rectifier off-field Coordinated Attack sub-DPS, built around
- * her marks, all modelled as real enemy debuffs:
- *  - Sinner's Mark: applied on hit by her Basic Attacks (dodge counter included), Liberation and
- *    Intro; removed when she switches out (any inactive action of hers).
- *  - Execution Mode: opened by Magnetic Roar, 4 charges — each Basic/Dodge Counter cast against
- *    a Sinner-marked target consumes one and fires an Electromagnetic Blast on her own slot.
- *  - Punishment Mark: Chameleon Cipher hitting a Sinner-marked target upgrades the mark — 18
- *    stacks that are its 18s at the 1/s ceiling (`coordinatedBuff`): every active, non-triggered
- *    action at the marked target calls down one real Judgment Strike (Coordinated, Resonance
- *    Skill DMG) on her own slot and spends a stack.
- * Deadly Focus's Lightning Execution bonus is likewise gated on the target actually holding
- * Sinner's Mark rather than assumed.
- *
- * MV/energy/concerto/offtune resolved off nanoka.cc's own level-10 damage table (character
- * 1302); concerto and energy per action come from the user's sheet data. Judgement Points run on
- * the kit's own 0-100 scale, so Chameleon Cipher spends the whole 100 — the sheet's own figures
- * are that scale's two-fifths, and are carried here at their full size.
- *
- * Her two Inherent Skills, off the page's own "INHERENT SKILLS" section:
- *  - Pain Immersion: +15% Crit Rate for 5s after Magnetic Roar.
- *  - Deadly Focus: Lightning Execution +10% DMG against Sinner's Mark, and +10% ATK for 4s when
- *    triggered.
- */
-import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/stats.js";
-import { Buff, Debuff, Talent, Inherent, Resonator, Loadout, EchoLoadout, Sequence, coordinatedBuff, matrix } from "../../engine/gear.js";
-import {
-  applyCurrent,
-  setStacksSelf,
-  removeStack,
-  applyEnemy,
-  revokeEnemy,
-  revokeCurrent,
-  stacksOfEnemy,
-  isHeld,
-  currentCast, addGain,
-  onAction,
-  runningAction,
-  casting,
-  addStat,
-  queue,
-  queueQTE,
-  applyTeam,
-  frozenStacks,
-  chainAs,
-  notAfter,
-  after,
-  midair,
-  holds,
-  lacks,
-  forte1,
-  concerto,
-  grounded,
-} from "../../engine/context.js";
-import { ActionGroup, Action, Rotation, ActionField, SUCCESSFUL_DODGE } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Debuff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { coordinatedBuff } from "../../engine/hooks/buffs.js";
+import { currentCast, onAction, runningAction, casting, queue, queueQTE, applyCurrent, setStacksSelf, removeStack, applyEnemy, revokeEnemy, revokeCurrent, stacksOfEnemy, isHeld, applyTeam, addGain, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { ActionField } from "../../engine/def/field.js";
 import { LETHEAN_ELEGY, STRINGMASTER } from "../../weapons/rectifier.js";
 import { NEW_STD_RECTIFIER, COSMIC_RIPPLES } from "../../weapons/standard.js";
 import { AUGMENT } from "../../weapons/battlepass.js";
@@ -70,14 +23,18 @@ function yinlinAction(id: string, def: object): Action {
 }
 
 // --- basics, mid-air, dodge counter, heavy (Zapstring's Dance)
-const BA1 = yinlinAction("Basic - Zapstring's Dance 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 16, mv: 2881, energy: 60, concerto: 200, offtune: 3144, forte1: 250 }] });
+const BA1 = yinlinAction("Basic - Zapstring's Dance 1", { input: Input.Basic, castPosition: Position.Grounded,
+  animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 16, mv: 2881, energy: 60, concerto: 200, offtune: 3144, forte1: 250 }] });
 // PLACEHOLDER FRAMES
-const BA2 = yinlinAction("Basic - Zapstring's Dance 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA2 = yinlinAction("Basic - Zapstring's Dance 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
+  animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 45, mv: 3382, energy: 75, concerto: 250, offtune: 3076 },
     { hitFrame: 45, mv: 3382, energy: 75, concerto: 250, offtune: 3076, forte1: 250 },
   ]});
 // PLACEHOLDER FRAMES
-const BA3 = yinlinAction("Basic - Zapstring's Dance 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = yinlinAction("Basic - Zapstring's Dance 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
+  animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
     { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
     { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
@@ -86,16 +43,22 @@ const BA3 = yinlinAction("Basic - Zapstring's Dance 3", { input: Input.Basic, in
     { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
     { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021, forte1: 750 },
   ]});
-const BA4 = yinlinAction("Basic - Zapstring's Dance 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 58, castPriority: 2, bullets: [{ hitFrame: 24, mv: 7516, energy: 150, concerto: 600, offtune: 4976, forte1: 1000 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
+const BA4 = yinlinAction("Basic - Zapstring's Dance 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
+  animFrames: 58, castPriority: 2, bullets: [{ hitFrame: 24, mv: 7516, energy: 150, concerto: 600, offtune: 4976,
+  forte1: 1000 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
 
 // PLACEHOLDER FRAMES
-const HA = yinlinAction("Heavy - Zapstring's Dance", { input: Input.BasicHold, animFrames: 64, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = yinlinAction("Heavy - Zapstring's Dance", { input: Input.BasicHold, animFrames: 64, castPriority: 2,
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 40, mv: 2983, energy: 90, concerto: 225, offtune: 4696 },
     { hitFrame: 40, mv: 2983, energy: 90, concerto: 225, offtune: 4696, forte1: 2000 },
   ]});
-const MA = yinlinAction("Mid-air - Zapstring's Dance Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 30, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 30, mv: 12327, energy: 51, concerto: 500, offtune: 4960, forte1: 500 }] });
+const MA = yinlinAction("Mid-air - Zapstring's Dance Plunge", { input: Input.Basic, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 30, castPriority: 6, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [{ hitFrame: 30, mv: 12327, energy: 51, concerto: 500, offtune: 4960, forte1: 500 }] });
 // PLACEHOLDER FRAMES
-const DC = yinlinAction("Dodge Counter - Zapstring's Dance", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = yinlinAction("Dodge Counter - Zapstring's Dance", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
     { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
     { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
@@ -107,7 +70,8 @@ const DC = yinlinAction("Dodge Counter - Zapstring's Dance", { input: Input.Basi
 
 /** Lightning Execution's window off Magnetic Roar, ended by switching out; "not activated in a
  *  while" read as Execution Mode's own 10s. */
-const LIGHTNING_EXECUTION_READY = new Buff({ name: "Yinlin: Lightning Execution Ready", duration: 60 * 10, lostOnSwap: true });
+const LIGHTNING_EXECUTION_READY = new Buff({ name: "Yinlin: Lightning Execution Ready", duration: 60 * 10,
+  lostOnSwap: true });
 
 // Magnetic Roar opens Execution Mode; Lightning Execution is the follow-up Skill press
 // PLACEHOLDER FRAMES
@@ -124,7 +88,9 @@ const Skill1 = yinlinAction("Skill - Magnetic Roar", {
   },
 });
 // PLACEHOLDER FRAMES
-const Skill2 = yinlinAction("Skill - Lightning Execution", { input: Input.Skill, inputPriority: 1, holds: LIGHTNING_EXECUTION_READY, animFrames: 77, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+const Skill2 = yinlinAction("Skill - Lightning Execution", { input: Input.Skill, inputPriority: 1,
+  holds: LIGHTNING_EXECUTION_READY, animFrames: 77, castPriority: 4, node: Node.Skill, cast: Cast.Skill,
+  type: Type.Skill,
   updateBuffs: () => revokeCurrent(LIGHTNING_EXECUTION_READY), bullets: [
     { hitFrame: 38, mv: 8947, energy: 375, offtune: 1332 },
     { hitFrame: 38, mv: 8947, energy: 375, offtune: 1332 },
@@ -133,10 +99,13 @@ const Skill2 = yinlinAction("Skill - Lightning Execution", { input: Input.Skill,
   ], castConcerto: 1500});
 /** One Electromagnetic Blast — queued onto her own slot by EXECUTION_MODE below, once per charge
  *  her Basic/Dodge Counter casts against a Sinner-marked target consume. */
-const ACTION_BLAST = yinlinAction("Skill - Electromagnetic Blast", { node: Node.Skill, type: Type.Skill, bullets: [{ hitFrame: 0, mv: 1989, concerto: 500, forte1: 500 }] });
+const ACTION_BLAST = yinlinAction("Skill - Electromagnetic Blast", { node: Node.Skill, type: Type.Skill,
+  bullets: [{ hitFrame: 0, mv: 1989, concerto: 500, forte1: 500 }] });
 
 // PLACEHOLDER FRAMES
-const Liberation = yinlinAction("Liberation - Thundering Wrath", { input: Input.Liberation, animFrames: 191, timestop: [0, 191], motionStop: [0, 191], castPriority: 10, cooldown: 60 * 16, node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+const Liberation = yinlinAction("Liberation - Thundering Wrath", { input: Input.Liberation, animFrames: 191,
+  timestop: [0, 191], motionStop: [0, 191], castPriority: 10, cooldown: 60 * 16, node: Node.Liberation,
+  cast: Cast.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 191, mv: 11656, offtune: 5143 },
     { hitFrame: 191, mv: 11656, offtune: 5143 },
     { hitFrame: 191, mv: 11656, offtune: 5143 },
@@ -164,15 +133,18 @@ const FHA = yinlinAction("Forte Heavy - Chameleon Cipher", { input: Input.BasicH
 });
 /** One Judgment Strike — Resonance Skill DMG, drawn per qualifying action by PUNISHMENT_MARK. */
 const PUNISHMENT_FIELD = new ActionField("Yinlin: Punishment Mark");
-const ACTION_JUDGMENT_STRIKE = yinlinAction("Forte - Judgment Strike", { node: Node.Forte, type: Type.Skill, subtype: Subtype.Coordinated, bullets: [{ hitFrame: 0, mv: 7864 }], field: PUNISHMENT_FIELD });
+const ACTION_JUDGMENT_STRIKE = yinlinAction("Forte - Judgment Strike", { node: Node.Forte, type: Type.Skill,
+  subtype: Subtype.Coordinated, bullets: [{ hitFrame: 0, mv: 7864 }], field: PUNISHMENT_FIELD });
 
 /** S6's Furious Thunder: 419.59% of her ATK as Resonance Skill DMG off a Basic Attack that lands
  *  inside the window her Liberation opens. Not a row on the kit page, so no energy, concerto or
  *  off-tune of its own. */
-const FuriousThunder = yinlinAction("Skill - Furious Thunder (S6)", { node: Node.Skill, type: Type.Skill, bullets: [{ hitFrame: 0, mv: 41959 }] });
+const FuriousThunder = yinlinAction("Skill - Furious Thunder (S6)", { node: Node.Skill, type: Type.Skill,
+  bullets: [{ hitFrame: 0, mv: 41959 }] });
 
 // PLACEHOLDER FRAMES
-const Intro = yinlinAction("Intro - Raging Storm", { input: Input.Intro, endPosition: Position.Grounded, animFrames: 82, castPriority: 11, node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+const Intro = yinlinAction("Intro - Raging Storm", { input: Input.Intro, endPosition: Position.Grounded, animFrames: 82,
+  castPriority: 11, node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
     { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
     { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
@@ -314,7 +286,8 @@ const YL_S3 = new Sequence({
 /** S4: +20% ATK to the team for 12s off every Judgment Strike that lands — one falls on virtually
  *  every action while Punishment Mark stands, and the Cipher renews the mark each loop, so it
  *  never lapses. */
-const STEADFAST_CONVICTION = new Buff({ name: "Yinlin S4: Steadfast Conviction", duration: 60 * 12, stats: [[Stat.BonusAtk, 20]] });
+const STEADFAST_CONVICTION = new Buff({ name: "Yinlin S4: Steadfast Conviction", duration: 60 * 12,
+  stats: [[Stat.BonusAtk, 20]] });
 const YL_S4 = new Sequence({
   name: "Yinlin S4: Steadfast Conviction",
   grants: [{ on: onAction(ACTION_JUDGMENT_STRIKE), buff: STEADFAST_CONVICTION, to: BuffTarget.Team, onHit: true }],
@@ -381,8 +354,10 @@ export const YINLIN = new Loadout({
     new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Liberation, Substat.Heavy),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Liberation, Substat.Heavy),
   }),
   rotation: YL_ROTATION,
   sequences: YL_SEQUENCES,

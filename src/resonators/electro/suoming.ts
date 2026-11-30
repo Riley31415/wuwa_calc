@@ -1,79 +1,15 @@
-/**
- * Suoming — an Electro Sword main DPS whose damage is nearly all Basic Attack DMG: every Intro,
- * both Forte skills and Engraved Heart are "considered Basic Attack DMG" by her own text, so only
- * Rift Cleaver, Crimson Gleam and the Liberation are anything else.
- *
- * Three states, named rather than tracked as live combo state (the Jinhsi/Camellya shape), with
- * **Delusion** (forte 1, 800 cap) as the one gauge:
- *
- * - **Awakened Mind** (AWAKENED_MIND, from combat start): Furled Canopy basics build Delusion.
- *   Intro Flash Rift, or Sealed Delusion at a full bar, sends her into Deep Mind, clearing it.
- * - **Deep Mind**: Unfurled Canopy basics and Whirling Thunder build Delusion; the Liberation is
- *   only available here (+200 Delusion), and Intro Thunder Rending grants +200 too. At a full bar
- *   the Resonance Skill is Unforsaken Mind, after which the Basic Attack is Engraved Heart —
- *   **Calamity Mind** for its duration, cleared Delusion, and Awakened Mind the moment it ends
- *   (Calamity itself is never read, so it is just neither marker).
- * - The Rift Cleaver is the plain Resonance Skill in either state.
- *
- * **Unison** (resonators/unison.ts): the Liberation grants it, 5s, once every 25s — one Liberation a
- * loop, so always. Two ways to spend it, and a loadout takes one:
- *
- * - Rift Cleaver with Unison (Sunken Seal, Forged Lock) removes it and the Unison Boon stack she
- *   granted, spends 20 Concerto, clears Delusion and grants **Seal Master**: +100% DMG Multiplier on Unfurled Canopy and Whirling
- *   Thunder, +5 Concerto a stage on hit, +100% Crit. DMG, 12s or until switched out — the main-DPS
- *   way to play her, and the whole of SM_ROTATION_MDPS below.
- * - Swapping out with it (a Unison outro, the bar handed back) grants **Aligned Seals**, 30s, and
- *   with it her Outro hands the incoming resonator +30% Electro DMG Bonus, +20% a Unison Boon
- *   stack they hold up to +40%, 8s or until switched out; and Blight Rain, Miasmic Thunder summons
- *   a Thunder Crest coordinated attack a second off the active resonator's damage, six in all.
- *   Seal Master cannot be gained while Aligned Seals stands, and each ends the other. This is
- *   the one rotation written: a short sub-DPS visit that always leaves on the Unison outro.
- *
- * **Unison Response**: a teammate's Unison outro (Jinhsi's) makes her Intro its Unison form,
- * which hands the whole team Unison Boon — one stack from her this way, 30s refreshed, so
- * permanent — and a Unison Intro also pays +10 Concerto (Rain-Soaked Covenant, once every 25s).
- * Each stack is +3% DMG dealt to the team's responders, which is her alone. Sequences 1-6 are
- * modelled from the same file — see their own block below.
- *
- * MVs from nanoka (character 1312, read through encore.moe); frames, per-hit gains and Delusion
- * from wuwalab. The flat "Concerto Regen" rows are each Intro's 10 on cast and Engraved Heart's 40 on
- * its last hit, where wuwalab puts them, and the dodge counters carry the hidden +10. The larger twin rows on the Intros (x1.6) and Engraved
- * Heart (x1.5) are S1 and S6 re-shown; Seal Master's twins (x2 MV, ~1.4x off-tune) are paid by
- * SEAL_MASTER itself. Engraved
- * Heart is its tap row plus its "(Hold)" row: the rotation holds it, and holding adds the 19.40%x10
- * and 24.24%x8 ticks on top. Blight Rain's Thunder Crest window is the kit's own six crests over
- * eight presses as a coordinated window (gear.ts's `coordinatedBuff`, see BLIGHT_RAIN below).
- */
-import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Sequence, Resonator, Loadout, EchoLoadout, coordinatedBuff } from "../../engine/gear.js";
-import {
-  addStat,
-  applyCurrent,
-  applyTeam,
-  casting,
-  runningAction,
-  isHeld,
-  queueQTE,
-  resetCooldown,
-  revokeCurrent,
-  setForte1,
-  stacksOf,
-  onCast,
-  runningAnyOf,
-  addGain,
-  chainAs,
-  notAfter,
-  holds,
-  lacks,
-  after,
-  midair,
-  forte1,
-  concerto,
-  grounded,
-} from "../../engine/context.js";
-import { Action, ActionField, ActionGroup, Rotation, SWAPIN, SUCCESSFUL_DODGE, DASH, SWAP } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { coordinatedBuff } from "../../engine/hooks/buffs.js";
+import { casting, runningAction, resetCooldown, onCast, runningAnyOf, chainAs, queueQTE, applyCurrent, applyTeam, isHeld, revokeCurrent, stacksOf, setForte1, addGain, addStat } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { SWAP, Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { SWAPIN } from "../../engine/def/markers.js";
+import { ActionField } from "../../engine/def/field.js";
 import { tuneBreak, SWORD_BREAK } from "../tunebreak.js";
-import { NINE_SHADOWS, UNISON, UNISON_BOON, BOON_REACTOR, grantBoon, takeBoon, respondToUnison, unisonIntro, unisonOutro, unisonResponse, UNISON_HANDOFF } from "../unison.js";
+import { NINE_SHADOWS, UNISON, UNISON_BOON, BOON_REACTOR, grantBoon, takeBoon, respondToUnison, unisonOutro, unisonResponse, UNISON_HANDOFF } from "../unison.js";
 import { RED_SPRING, UNSPOKEN_RUE } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
 import { LUMINGLOSS, FEATHER_EDGE } from "../../weapons/battlepass.js";
@@ -100,14 +36,24 @@ function suomingAction(id: string, def: object): Action {
 }
 
 // --- Furled Canopy, the Awakened Mind chain
-const BA1 = suomingAction("Basic - Furled Canopy 1", { input: Input.Basic, castPosition: Position.Grounded, holds: AWAKENED_MIND, lacks: DEEP_MIND, animFrames: 24, castPriority: 2, bullets: [{ hitFrame: 10, mv: 3155, energy: 191, concerto: 159, offtune: 3174, forte1: 120 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
-const MA = suomingAction("Mid-air - Furled Canopy Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 41, animPriority: { 40: 2 }, castPriority: 4, bullets: [{ hitFrame: 29, mv: 8420, energy: 509, concerto: 424, offtune: 8470 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
-const DC = suomingAction("Dodge Counter - Furled Canopy", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: AWAKENED_MIND, animFrames: 47, animPriority: { 0: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const BA1 = suomingAction("Basic - Furled Canopy 1", { input: Input.Basic, castPosition: Position.Grounded,
+  holds: AWAKENED_MIND, lacks: DEEP_MIND, animFrames: 24, castPriority: 2,
+  bullets: [{ hitFrame: 10, mv: 3155, energy: 191, concerto: 159, offtune: 3174, forte1: 120 }], node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic});
+const MA = suomingAction("Mid-air - Furled Canopy Plunge", { input: Input.Basic, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 41, animPriority: { 40: 2 }, castPriority: 4,
+  bullets: [{ hitFrame: 29, mv: 8420, energy: 509, concerto: 424, offtune: 8470 }], node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic});
+const DC = suomingAction("Dodge Counter - Furled Canopy", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  holds: AWAKENED_MIND, animFrames: 47, animPriority: { 0: 2 }, castPriority: 7, node: Node.Normal,
+  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 2766, energy: 167, concerto: 140, offtune: 2783, forte1: 40 },
     { hitFrame: 19, commitFrame: 14, mv: 2766, energy: 167, concerto: 140, offtune: 2783, forte1: 40 },
     { hitFrame: 31, mv: 5532, energy: 334, concerto: 279, offtune: 5565, forte1: 80 },
   ], castConcerto: 1000});
-const UDC = suomingAction("Dodge Counter - Unfurled Canopy", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: DEEP_MIND, animFrames: 68, animPriority: { 0: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const UDC = suomingAction("Dodge Counter - Unfurled Canopy", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  holds: DEEP_MIND, animFrames: 68, animPriority: { 0: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.DodgeCounter,
+  type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 17404, energy: 421, concerto: 351, offtune: 7004, forte1: 80 },
     { hitFrame: 37, mv: 5802, energy: 141, concerto: 117, offtune: 2335, forte1: 27 },
     { hitFrame: 43, commitFrame: 37, mv: 5802, energy: 141, concerto: 117, offtune: 2335, forte1: 27 },
@@ -118,7 +64,9 @@ const UDC = suomingAction("Dodge Counter - Unfurled Canopy", { input: Input.Basi
 //     it, her Unison Boon stack, 20 Concerto, and every point of Delusion, for Seal Master (see SUNKEN_SEAL below).
 //     Crimson Gleam is the follow-up a counter-cast Rift Cleaver triggers, which needs the target
 //     to attack into it — left for a rotation to name.
-const RiftCleaver = suomingAction("Skill - Furled Canopy: Rift Cleaver", { input: Input.Skill, lacks: ENGRAVED_HEART_READY, animFrames: 42, animPriority: { 40: 2 }, castPriority: 4, bullets: [{ hitFrame: 21, commitFrame: 0, mv: 10661, energy: 368, concerto: 307, offtune: 6128 }], cooldown: 60 * 8,
+const RiftCleaver = suomingAction("Skill - Furled Canopy: Rift Cleaver", { input: Input.Skill,
+  lacks: ENGRAVED_HEART_READY, animFrames: 42, animPriority: { 40: 2 }, castPriority: 4,
+  bullets: [{ hitFrame: 21, commitFrame: 0, mv: 10661, energy: 368, concerto: 307, offtune: 6128 }], cooldown: 60 * 8,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   updateBuffs: () => {
     if (!isHeld(UNISON)) return;
@@ -131,20 +79,27 @@ const RiftCleaver = suomingAction("Skill - Furled Canopy: Rift Cleaver", { input
     if (!isHeld(ALIGNED_SEALS)) applyCurrent(SEAL_MASTER, 1);
   },
 });
-// Rift Cleaver: "While in the Awakened Mind state, press Normal Attack shortly after casting this skill to cast Basic Attack Stage 2"
-const BA2 = suomingAction("Basic - Furled Canopy 2", { input: Input.Basic, inputPriority: 1, after: [BA1, RiftCleaver], holds: AWAKENED_MIND, animFrames: 47, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+// Rift Cleaver: "While in the Awakened Mind state, press Normal Attack shortly after casting this skill to cast Basic
+// Attack Stage 2"
+const BA2 = suomingAction("Basic - Furled Canopy 2", { input: Input.Basic, inputPriority: 1, after: [BA1, RiftCleaver],
+  holds: AWAKENED_MIND, animFrames: 47, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [
     { hitFrame: 14, mv: 1573, energy: 95, concerto: 80, offtune: 1583, forte1: 40 },
     { hitFrame: 19, commitFrame: 14, mv: 1573, energy: 95, concerto: 80, offtune: 1583, forte1: 40 },
     { hitFrame: 31, mv: 3146, energy: 190, concerto: 159, offtune: 3165, forte1: 80 },
   ]});
-const CrimsonGleamParry = suomingAction("Skill - Unfurled Canopy: Crimson Gleam", { input: Input.Skill, after: [RiftCleaver], animFrames: 67, animPriority: { 67: 0 }, castPriority: 5, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const CrimsonGleamParry = suomingAction("Skill - Unfurled Canopy: Crimson Gleam", { input: Input.Skill,
+  after: [RiftCleaver], animFrames: 67, animPriority: { 67: 0 }, castPriority: 5, node: Node.Skill, cast: Cast.Skill,
+  type: Type.Skill, bullets: [
     { hitFrame: 2, mv: 4725, energy: 163, concerto: 136, offtune: 2717, forte1: 48 },
     { hitFrame: 10, mv: 2363, energy: 82, concerto: 68, offtune: 1359, forte1: 24 },
     { hitFrame: 19, commitFrame: 10, mv: 2363, energy: 82, concerto: 68, offtune: 1359, forte1: 24 },
     { hitFrame: 31, mv: 6300, energy: 218, concerto: 182, offtune: 3622, forte1: 64 },
   ]});
 // out of the Dodge Counter and Crimson Gleam as well, by their own text
-const BA3 = suomingAction("Basic - Furled Canopy 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC, CrimsonGleamParry], holds: AWAKENED_MIND, animFrames: 82, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = suomingAction("Basic - Furled Canopy 3", { input: Input.Basic, inputPriority: 1,
+  after: [BA2, DC, CrimsonGleamParry], holds: AWAKENED_MIND, animFrames: 82, castPriority: 2, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 2201, energy: 133, concerto: 111, offtune: 2214, forte1: 36 },
     { hitFrame: 21, commitFrame: 16, mv: 2201, energy: 133, concerto: 111, offtune: 2214, forte1: 36 },
     { hitFrame: 27, commitFrame: 16, mv: 2201, energy: 133, concerto: 111, offtune: 2214, forte1: 36 },
@@ -153,7 +108,8 @@ const BA3 = suomingAction("Basic - Furled Canopy 3", { input: Input.Basic, input
 
 // --- Umbral Canopy: Miasma Lock, Deep Mind only; grants Unison and 200 Delusion
 const Liberation = suomingAction("Liberation - Umbral Canopy: Miasma Lock", { input: Input.Liberation, holds: DEEP_MIND,
-  animFrames: 335, noSwapFrames: 332, animPriority: { 332: 0 }, castPriority: 10, timestop: [0, 332], motionStop: [0, 332],
+  animFrames: 335, noSwapFrames: 332, animPriority: { 332: 0 }, castPriority: 10, timestop: [0, 332],
+    motionStop: [0, 332],
   cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 193, mv: 6089, offtune: 7350 },
@@ -191,7 +147,8 @@ const INTRO_FURLED = {
   ], castConcerto: 1000,
 };
 const IntroFlashRift = suomingAction("Intro - Furled Canopy: Flash Rift", {
-  input: Input.Intro, lacks: DEEP_MIND, endPosition: Position.Grounded, animFrames: 103, noSwapFrames: 90, motionStop: [0, 90], animPriority: { 88: 2 }, castPriority: 11,
+  input: Input.Intro, lacks: DEEP_MIND, endPosition: Position.Grounded, animFrames: 103, noSwapFrames: 90,
+    motionStop: [0, 90], animPriority: { 88: 2 }, castPriority: 11,
   ...INTRO_FURLED,
   // entering Deep Mind resets Rift Cleaver's cooldown
   updateBuffs: () => {
@@ -201,7 +158,8 @@ const IntroFlashRift = suomingAction("Intro - Furled Canopy: Flash Rift", {
   },
 });
 const IntroSealedDelusion = suomingAction("Intro - Furled Canopy: Sealed Delusion (Unison)", {
-  input: Input.Intro, inputPriority: 1, holds: UNISON_HANDOFF, lacks: DEEP_MIND, endPosition: Position.Grounded, animFrames: 103, noSwapFrames: 90, motionStop: [0, 90], animPriority: { 88: 2 }, castPriority: 11,
+  input: Input.Intro, inputPriority: 1, holds: UNISON_HANDOFF, lacks: DEEP_MIND, endPosition: Position.Grounded,
+    animFrames: 103, noSwapFrames: 90, motionStop: [0, 90], animPriority: { 88: 2 }, castPriority: 11,
   ...INTRO_FURLED,
   // entering Deep Mind resets Rift Cleaver's cooldown
   updateBuffs: () => {
@@ -213,7 +171,8 @@ const IntroSealedDelusion = suomingAction("Intro - Furled Canopy: Sealed Delusio
 });
 
 const INTRO_UNFURLED = {
-  endPosition: Position.Grounded, animFrames: 83, motionStop: [0, 68], animPriority: { 66: 2 }, castPriority: 11, noSwapFrames: 68, node: Node.Intro, cast: Cast.Intro, type: Type.Basic, bullets: [
+  endPosition: Position.Grounded, animFrames: 83, motionStop: [0, 68], animPriority: { 66: 2 }, castPriority: 11,
+    noSwapFrames: 68, node: Node.Intro, cast: Cast.Intro, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 13143, energy: 250, offtune: 4407 },
     { hitFrame: 26, mv: 6572, energy: 125, offtune: 2204 },
     { hitFrame: 29, commitFrame: 26, mv: 6572, energy: 125, offtune: 2204 },
@@ -221,14 +180,16 @@ const INTRO_UNFURLED = {
     { hitFrame: 59, mv: 13143, energy: 250, offtune: 4407 },
   ], castConcerto: 1000, castForte1: 200,
 };
-const IntroThunderRending = suomingAction("Intro - Unfurled Canopy: Thunder Rending", { input: Input.Intro, holds: DEEP_MIND, ...INTRO_UNFURLED });
-const IntroWhirlingThunder = suomingAction("Intro - Unfurled Canopy: Whirling Thunder (Unison)", { input: Input.Intro, inputPriority: 1, holds: [DEEP_MIND, UNISON_HANDOFF], ...INTRO_UNFURLED, updateBuffs: respondToUnison });
-
+const IntroThunderRending = suomingAction("Intro - Unfurled Canopy: Thunder Rending", { input: Input.Intro,
+  holds: DEEP_MIND, ...INTRO_UNFURLED });
+const IntroWhirlingThunder = suomingAction("Intro - Unfurled Canopy: Whirling Thunder (Unison)", { input: Input.Intro,
+  inputPriority: 1, holds: [DEEP_MIND, UNISON_HANDOFF], ...INTRO_UNFURLED, updateBuffs: respondToUnison });
 
 const INTROS = new Set<Action>([IntroFlashRift, IntroThunderRending, IntroSealedDelusion, IntroWhirlingThunder]);
 
 // --- Forte Circuit: the two full-bar skills and Engraved Heart behind them, all Basic Attack DMG
-const SealedDelusion = suomingAction("Forte Skill - Furled Canopy: Sealed Delusion", { input: Input.Skill, inputPriority: 1, minForte1: 800, holds: AWAKENED_MIND,
+const SealedDelusion = suomingAction("Forte Skill - Furled Canopy: Sealed Delusion", { input: Input.Skill,
+  inputPriority: 1, minForte1: 800, holds: AWAKENED_MIND,
   animFrames: 107, animPriority: { 104: 2 }, castPriority: 5,
   node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [
     { hitFrame: 61, mv: 6278, energy: 217, concerto: 181, offtune: 3609 },
@@ -248,15 +209,19 @@ const SealedDelusion = suomingAction("Forte Skill - Furled Canopy: Sealed Delusi
     resetCooldown(RiftCleaver);
   },
 });
-const UnforsakenMind = suomingAction("Skill - Unfurled Canopy: Unforsaken Mind", { input: Input.Skill, inputPriority: 1, minForte1: 800, holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 68, castPriority: 5, bullets: [{ hitFrame: 59, mv: 15267, offtune: 8776 }], node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
+const UnforsakenMind = suomingAction("Skill - Unfurled Canopy: Unforsaken Mind", { input: Input.Skill, inputPriority: 1,
+  minForte1: 800, holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 68, castPriority: 5,
+  bullets: [{ hitFrame: 59, mv: 15267, offtune: 8776 }], node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
   updateBuffs: () => {
     applyCurrent(ENGRAVED_HEART_READY, 1);
   },
 });
 /** Calamity Mind for its own duration, Awakened Mind once it ends: Deep Mind is simply over. */
-const EngravedHeart = suomingAction("Forte Basic - Umbral Canopy: Engraved Heart", { input: Input.Basic, inputPriority: 2, holds: ENGRAVED_HEART_READY,
+const EngravedHeart = suomingAction("Forte Basic - Umbral Canopy: Engraved Heart", { input: Input.Basic,
+  inputPriority: 2, holds: ENGRAVED_HEART_READY,
   // 263 frames the prio drops to 2; the last hit is in at 250
-  animFrames: 308, noSwapFrames: 256, timestop: [107, 240], motionStop: [107, 240], animPriority: { 108: 12, 263: 2 }, castPriority: 12,
+  animFrames: 308, noSwapFrames: 256, timestop: [107, 240], motionStop: [107, 240], animPriority: { 108: 12, 263: 2 },
+    castPriority: 12,
   node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 15514, energy: 205, offtune: 2602 },
     { hitFrame: 19, mv: 7757, energy: 103, offtune: 1301 },
@@ -328,7 +293,9 @@ const RAIN_SOAKED_INHERENT = new Inherent({
   name: "Inherent: Rain-Soaked Covenant",
   grants: [{ on: () => runningAnyOf(INTROS), buff: RAIN_SOAKED_COVENANT }],
   // a gain the press makes once, so on its cast: the Intro now lands as its separate hits
-  updateBuffs: () => { if (runningAction(IntroSealedDelusion) || runningAction(IntroWhirlingThunder)) addGain({ concerto: 1000 }); },
+  updateBuffs: () => {
+    if (runningAction(IntroSealedDelusion) || runningAction(IntroWhirlingThunder)) addGain({ concerto: 1000 });
+  },
 });
 /** Seal Master: +100% DMG Multiplier on the Unfurled Canopy chain and Whirling Thunder, +5 Concerto
  *  a stage on hit, +100% Crit. DMG, 12s or until switched out. Gaining Unison ends it — the next
@@ -386,7 +353,8 @@ const ALIGNED_SEALS_HANDOFF = new Buff({
  *  presses, on her slot however far the field has moved on. The six come over eight presses at
  *  a 4/3s cadence, the first and fifth skipped (x 1 1 1 x 1 1 1), which is where the crests fall
  *  against Jinhsi's chain — five before her Stella Glamor, the sixth on the Intro after it. */
-const BLIGHT_RAIN = coordinatedBuff("Suoming: Blight Rain, Miasmic Thunder", 8, () => SUOMING_RESONATOR, ThunderCrest, { every: 4 / 3 });
+const BLIGHT_RAIN = coordinatedBuff("Suoming: Blight Rain, Miasmic Thunder", 8, () => SUOMING_RESONATOR, ThunderCrest,
+  { every: 4 / 3 });
 
 /** Unison Response: her Unison Intro hands the team one stack of Unison Boon — one from her this
  *  way, refreshed after that. The marker is what remembers she already has — no `name`, so it
@@ -483,26 +451,33 @@ const SM_ECHOES = [
 ];
 
 // --- Unfurled Canopy, the Deep Mind chain, and Whirling Thunder held out of its stage 2
-const UBA1 = suomingAction("Basic - Unfurled Canopy 1", { input: Input.Basic, castPosition: Position.Grounded, holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA1 = suomingAction("Basic - Unfurled Canopy 1", { input: Input.Basic, castPosition: Position.Grounded,
+  holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [
     { hitFrame: 23, mv: 6542, energy: 158, concerto: 132, offtune: 3949, forte1: 60 },
     { hitFrame: 31, mv: 3271, energy: 79, concerto: 66, offtune: 1975, forte1: 30 },
     { hitFrame: 35, commitFrame: 31, mv: 3271, energy: 79, concerto: 66, offtune: 1975, forte1: 30 },
   ]});
 // Seal Master's Stage 4 -> Stage 2 loop is a saved chain (SEAL_MASTER)
-const UBA2 = suomingAction("Basic - Unfurled Canopy 2", { input: Input.Basic, inputPriority: 1, after: [UBA1], holds: DEEP_MIND, animFrames: 68, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA2 = suomingAction("Basic - Unfurled Canopy 2", { input: Input.Basic, inputPriority: 1, after: [UBA1],
+  holds: DEEP_MIND, animFrames: 68, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 11440, energy: 277, concerto: 231, offtune: 6905, forte1: 80 },
     { hitFrame: 37, mv: 3814, energy: 93, concerto: 77, offtune: 2302, forte1: 27 },
     { hitFrame: 43, commitFrame: 37, mv: 3814, energy: 93, concerto: 77, offtune: 2302, forte1: 27 },
     { hitFrame: 49, commitFrame: 37, mv: 3814, energy: 93, concerto: 77, offtune: 2302, forte1: 27 },
   ]});
 // Deep Mind's Rift Cleaver and Dodge Counter "chain into Basic Attack - Unfurled Canopy Stage 3"
-const UBA3 = suomingAction("Basic - Unfurled Canopy 3", { input: Input.Basic, inputPriority: 1, after: [UBA2, RiftCleaver, UDC], holds: DEEP_MIND, animFrames: 70, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA3 = suomingAction("Basic - Unfurled Canopy 3", { input: Input.Basic, inputPriority: 1,
+  after: [UBA2, RiftCleaver, UDC], holds: DEEP_MIND, animFrames: 70, castPriority: 2, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 30, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
     { hitFrame: 35, commitFrame: 30, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
     { hitFrame: 50, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
     { hitFrame: 60, commitFrame: 50, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
   ]});
-const UBA4 = suomingAction("Basic - Unfurled Canopy 4", { input: Input.Basic, inputPriority: 1, after: [UBA3, CrimsonGleamParry], holds: DEEP_MIND, animFrames: 115, animPriority: { 0: 4, 103: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA4 = suomingAction("Basic - Unfurled Canopy 4", { input: Input.Basic, inputPriority: 1,
+  after: [UBA3, CrimsonGleamParry], holds: DEEP_MIND, animFrames: 115, animPriority: { 0: 4, 103: 2 }, castPriority: 2,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 10725, energy: 259, concerto: 216, offtune: 6474, forte1: 54 },
     { hitFrame: 53, mv: 10725, energy: 259, concerto: 216, offtune: 6474, forte1: 54 },
     { hitFrame: 95, mv: 4767, energy: 116, concerto: 96, offtune: 2878, forte1: 24 },
@@ -510,7 +485,9 @@ const UBA4 = suomingAction("Basic - Unfurled Canopy 4", { input: Input.Basic, in
     { hitFrame: 109, mv: 4767, energy: 116, concerto: 96, offtune: 2878, forte1: 24 },
   ]});
 // held out of Stage 2 or Dodge Counter - Unfurled Canopy
-const UHA1 = suomingAction("Heavy - Unfurled Canopy: Whirling Thunder 1", { input: Input.BasicHold, inputPriority: 1, after: [UBA2, UDC], holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 88, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UHA1 = suomingAction("Heavy - Unfurled Canopy: Whirling Thunder 1", { input: Input.BasicHold, inputPriority: 1,
+  after: [UBA2, UDC], holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 88, castPriority: 2, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 7332, energy: 177, concerto: 148, offtune: 4425, forte1: 45 },
     { hitFrame: 27, mv: 3666, energy: 89, concerto: 74, offtune: 2213, forte1: 23 },
     { hitFrame: 30, commitFrame: 27, mv: 3666, energy: 89, concerto: 74, offtune: 2213, forte1: 23 },
@@ -518,7 +495,9 @@ const UHA1 = suomingAction("Heavy - Unfurled Canopy: Whirling Thunder 1", { inpu
     { hitFrame: 63, mv: 7332, energy: 177, concerto: 148, offtune: 4425, forte1: 45 },
   ]});
 // both Unfurled Intros "chain into Basic Attack - Unfurled Canopy: Whirling Thunder Stage 2"
-const UHA2 = suomingAction("Heavy - Unfurled Canopy: Whirling Thunder 2", { input: Input.BasicHold, inputPriority: 1, after: [UHA1, IntroThunderRending, IntroWhirlingThunder], holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 85, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UHA2 = suomingAction("Heavy - Unfurled Canopy: Whirling Thunder 2", { input: Input.BasicHold, inputPriority: 1,
+  after: [UHA1, IntroThunderRending, IntroWhirlingThunder], holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY,
+  animFrames: 85, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
     { hitFrame: 38, commitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
     { hitFrame: 43, commitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
@@ -541,7 +520,10 @@ export const SUOMING_RESONATOR = new Resonator({
   // which state she is in, and whether the outro she answers was a Unison one — read off the
   // queue, since the handoff is adopted only once the Intro row itself is evaluated
   color: "#ea5d64",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, UBA1, UBA1.swapIn(), UBA2, UBA3, UBA4, UHA1, UHA2, UDC, RiftCleaver, CrimsonGleamParry, Liberation, IntroFlashRift, IntroSealedDelusion, IntroThunderRending, IntroWhirlingThunder, SealedDelusion, UnforsakenMind, EngravedHeart, Outro, OutroUnison, tuneBreak(90, 92, [0, 91], [0, 70], SWORD_BREAK)],
+  actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, UBA1, UBA1.swapIn(), UBA2, UBA3, UBA4, UHA1, UHA2, UDC,
+    RiftCleaver, CrimsonGleamParry, Liberation, IntroFlashRift, IntroSealedDelusion, IntroThunderRending,
+    IntroWhirlingThunder, SealedDelusion, UnforsakenMind, EngravedHeart, Outro, OutroUnison, tuneBreak(90, 92, [0, 91],
+    [0, 70], SWORD_BREAK)],
   maxEnergy: 12500,
   maxForte1: 800,
   // Unison Response: the team's Unison Boon, one stack from her, refreshed after the first
@@ -568,7 +550,8 @@ const UBA123 = new ActionGroup("Basic - Unfurled Canopy 123", [UBA1, UBA2, UBA3]
 const SM_ROTATION = new Rotation([
  
   SWAPIN, BA12.dash(), BA12.dash(), BA1.dash(), BA1, SealedDelusion,
-  IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), IntroThunderRending.previsit(), IntroWhirlingThunder.previsit(),
+  IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), IntroThunderRending.previsit(),
+    IntroWhirlingThunder.previsit(),
   Liberation, OutroUnison,
 
   IntroFlashRift, IntroSealedDelusion, IntroThunderRending, IntroWhirlingThunder,
@@ -593,7 +576,6 @@ const SM_ROTATION_MDPS = new Rotation([
   Outro,
 ]);
 
-
 const SM_ROTATION_MDPS_DOUBLE = new Rotation([
   IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), 
   UBA12, SWAP,
@@ -610,7 +592,6 @@ const SM_ROTATION_MDPS_DOUBLE = new Rotation([
   Outro,
 ]);
 
-
 export const SUOMING = new Loadout({
   id: 13121,
   resonator: SUOMING_RESONATOR,
@@ -618,8 +599,10 @@ export const SUOMING = new Loadout({
   echoes: new Echoes({
     sets: SM_ECHOES,
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation, Substat.Skill),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
+      Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
+      Substat.Liberation, Substat.Skill),
   }),
   sequences: SM_SEQUENCES,
   rotation: SM_ROTATION,
@@ -632,8 +615,10 @@ export const SUOMING_MDPS = new Loadout({
   echoes: new Echoes({
     sets: [new EchoLoadout(SUHSIN_MAINSLOT, SWORN_VIGIL_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation, Substat.Skill),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
+      Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
+      Substat.Liberation, Substat.Skill),
   }),
   sequences: SM_SEQUENCES,
   rotation: SM_ROTATION_MDPS,
@@ -645,8 +630,10 @@ export const SUOMING_MDPS_DOUBLE = new Loadout({
   echoes: new Echoes({
     sets: [new EchoLoadout(SUHSIN_MAINSLOT, SWORN_VIGIL_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk, Substat.Liberation, Substat.Skill),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
+      Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
+      Substat.Liberation, Substat.Skill),
   }),
   sequences: SM_SEQUENCES,
   rotation: SM_ROTATION_MDPS_DOUBLE,

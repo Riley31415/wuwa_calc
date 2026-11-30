@@ -1,63 +1,12 @@
-/**
- * Carlotta, ported to the new engine — sequence-0 core loop only. A glacio pistols main DPS,
- * almost everything she does "considered Resonance Skill DMG": Chromatic Splendor, Death Knell,
- * Fatal Finale and Imminent Oblivion all carry `type: Skill` for that reason, even though only
- * two of them are literal Resonance Skill button presses.
- *
- * Substance (forte2, 0-120) gates Heavy Attack - Containment Tactics and Forte Circuit -
- * Imminent Oblivion (both spend it all) and Final Bow: a state entered the moment it fills, held
- * through any spend after, and ended only by a swap-out while Twilight Tango is up — so Era of
- * New Wave and the whole Tango that follows (Death Knell, Fatal Finale) get +80% DMG Multiplier.
- * The rotation below fills it, spends it on Imminent Oblivion, then casts the Liberation.
- *
- * Meta Vector (forte3): each Death Knell grants 1, Fatal Finale requires and spends all 4 — a
- * declarative forte3 delta on those two actions.
- *
- * Moldable Crystal (forte1, 0-6): restored by several actions (+3 each, declarative) and spent 1
- * a strike by Necessary Measures/Dodge Counter (also declarative). The one genuinely dynamic
- * spend is Chromatic Splendor, which consumes *every* crystal held and converts each into 10
- * Substance — a ratio, not a fixed number, so its 70f marker bullet reads forte1() and spends it.
- *
- * Deconstruction (Ars Gratia Artis, Inherent Skill, always assumed known): several actions
- * inflict it. Modelled as a genuine enemy debuff (not a team buff) whose 18% DEF Shred only
- * takes effect while Carlotta herself is the active member, by explicit instruction. Lost after
- * her own outro action gains stats, by explicit instruction — not permanent uptime.
- *
- * Numbers from nanoka.cc (character 1107) — base stats confirmed there directly; every action's
- * own MV/energy/concerto/offtune/forte1 delta ported from the migrated (old-engine) sheet, with
- * one exception: the sheet's own Intro Substance gain (+60) disagreed with the page's explicit
- * "restore 30 points of Substance," so the page's own 30 is used. No Outro handoff buff is
- * described on her own page (unlike every other kit so far) — Closing Remark is left as a plain
- * damage hit, nothing invented.
- */
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Sequence, Resonator, Loadout, EchoLoadout, Debuff, matrix } from "../../engine/gear.js";
-import {
-  applyCurrent,
-  applyTeam,
-  applyEnemy,
-  stacksOfEnemy,
-  queue,
-  isHeld,
-  lostOnSwap,
-  runningAction,
-  revokeCurrent,
-  addStat,
-  forte1,
-  forte2,
-  reduceCooldown,
-  addGain,
-  runningBullet,
-  notAfter,
-  holds,
-  lacks,
-  after,
-  midair,
-  forte3,
-  concerto,
-  grounded,
-} from "../../engine/context.js";
-import { ActionGroup, Action, Rotation, START, SUCCESSFUL_DODGE, SWAP, DODGE_GRANTS, GROUND_DODGE_LACKS } from "../../engine/rotation.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence, Debuff, matrix } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { runningAction, reduceCooldown, runningBullet, queue, applyCurrent, applyTeam, applyEnemy, stacksOfEnemy, isHeld, lostOnSwap, revokeCurrent, forte1, forte2, addGain, addStat } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { START } from "../../engine/def/markers.js";
+import { DODGE_GRANTS, GROUND_DODGE_LACKS } from "../../engine/def/dodge.js";
 import { THE_LAST_DANCE } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
 import { THUNDERBOLT } from "../../weapons/battlepass.js";
@@ -106,38 +55,52 @@ const DECONSTRUCT = { updateDebuffs: () => applyEnemy(DECONSTRUCTION, 1) };
 const DISPERSE = { updateDebuffs: () => applyEnemy(DISPERSION, 1) };
 
 // --- basics, mid-air, dodge counter (Silent Execution)
-const BA1 = carlottaAction("Basic - Silent Execution 1", { input: Input.Basic, castPosition: Position.Grounded, maxForte1: 0, lacks: [TWILIGHT_TANGO], animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 5408, energy: 80, concerto: 160, offtune: 2560 }]});
-const BA2 = carlottaAction("Basic - Silent Execution 2", { input: Input.Basic, inputPriority: 1, after: [BA1], lacks: [TWILIGHT_TANGO], animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = carlottaAction("Basic - Silent Execution 1", { input: Input.Basic, castPosition: Position.Grounded,
+  maxForte1: 0, lacks: [TWILIGHT_TANGO], animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [{ hitFrame: 13, mv: 5408, energy: 80, concerto: 160, offtune: 2560 }]});
+const BA2 = carlottaAction("Basic - Silent Execution 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
+  lacks: [TWILIGHT_TANGO], animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [
     { hitFrame: 16, mv: 3955, energy: 59, concerto: 117, offtune: 1872, forte1: 3 },
     { hitFrame: 30, mv: 3955, energy: 59, concerto: 117, offtune: 1872 },
     { hitFrame: 38, mv: 5273, energy: 78, concerto: 156, offtune: 2496 },
   ]});
 // the landing opens Customary Greetings
-const MA1 = carlottaAction("Mid-air - Silent Execution Plunge", { input: Input.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 47, animPriority: { 41: 2 }, castPriority: 6, bullets: [
-    { hitFrame: 36, mv: 10478, energy: 300, concerto: 600, offtune: 9600, updateDebuffs: () => applyCurrent(CUSTOMARY_GREETINGS_READY, 1) },
+const MA1 = carlottaAction("Mid-air - Silent Execution Plunge", { input: Input.Basic, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 47, animPriority: { 41: 2 }, castPriority: 6, bullets: [
+    { hitFrame: 36, mv: 10478, energy: 300, concerto: 600, offtune: 9600,
+      updateDebuffs: () => applyCurrent(CUSTOMARY_GREETINGS_READY, 1) },
   ], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
 // "Using Basic Attack shortly after the landing will cast Customary Greetings"
-const MA2 = carlottaAction("Basic - Silent Execution: Customary Greetings", { input: Input.Basic, inputPriority: 1, after: [MA1], holds: CUSTOMARY_GREETINGS_READY, animFrames: 56, castPriority: 2, bullets: [
+const MA2 = carlottaAction("Basic - Silent Execution: Customary Greetings", { input: Input.Basic, inputPriority: 1,
+  after: [MA1], holds: CUSTOMARY_GREETINGS_READY, animFrames: 56, castPriority: 2, bullets: [
     { hitFrame: 8, mv: 10799, energy: 95, concerto: 189, offtune: 3024 },
     { hitFrame: 46, mv: 13199, energy: 116, concerto: 231, offtune: 3696 },
   ], node: Node.Normal, cast: Cast.Basic, type: Type.Basic, castForte1: 3,
   updateBuffs: () => revokeCurrent(CUSTOMARY_GREETINGS_READY),
 });
-const DC = carlottaAction("Dodge Counter - Silent Execution", { input: Input.Basic, after: [SUCCESSFUL_DODGE], minForte1: 1, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = carlottaAction("Dodge Counter - Silent Execution", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  minForte1: 1, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 10377, energy: 154, concerto: 308, offtune: 4913, forte1: -1 },
     { hitFrame: 42, mv: 13755, energy: 204, concerto: 407, offtune: 6512, forte2: 10 },
   ], animFrames: 50, castPriority: 8, castConcerto: 1000});
 
 // Necessary Measures: Basic Attack replaced while holding Moldable Crystals, each stage spending
 // one; "Cannot perform Basic Attack Necessary Measures ... while in Twilight Tango".
-const NM1 = carlottaAction("Basic - Silent Execution: Necessary Measures 1", { input: Input.Basic, inputPriority: 2, castPosition: Position.Grounded, minForte1: 1, holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const NM1 = carlottaAction("Basic - Silent Execution: Necessary Measures 1", { input: Input.Basic, inputPriority: 2,
+  castPosition: Position.Grounded, minForte1: 1, holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 24,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 6591, energy: 98, concerto: 195, offtune: 3120, forte1: -1, forte2: 10 },
   ]});
-const NM2 = carlottaAction("Basic - Silent Execution: Necessary Measures 2", { input: Input.Basic, inputPriority: 3, after: [NM1], holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 46, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const NM2 = carlottaAction("Basic - Silent Execution: Necessary Measures 2", { input: Input.Basic, inputPriority: 3,
+  after: [NM1], holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 46, castPriority: 2, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 16, mv: 6008, energy: 89, concerto: 178, offtune: 2844, forte1: -1 },
     { hitFrame: 36, mv: 7343, energy: 109, concerto: 218, offtune: 3476, forte2: 10 },
   ]});
-const NM3 = carlottaAction("Basic - Silent Execution: Necessary Measures 3", { input: Input.Basic, inputPriority: 3, after: [NM2], holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 80, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const NM3 = carlottaAction("Basic - Silent Execution: Necessary Measures 3", { input: Input.Basic, inputPriority: 3,
+  after: [NM2], holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 80, castPriority: 2, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 2333, energy: 35, concerto: 69, offtune: 1104 },
     { hitFrame: 8, mv: 2333, energy: 35, concerto: 69, offtune: 1104 },
     { hitFrame: 12, mv: 2333, energy: 35, concerto: 69, offtune: 1104 },
@@ -147,7 +110,8 @@ const NM3 = carlottaAction("Basic - Silent Execution: Necessary Measures 3", { i
   ]});
 
 // base cast, and Containment Tactics once Substance is full
-const HA = carlottaAction("Heavy - Silent Execution", { input: Input.BasicHold, animFrames: 54, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = carlottaAction("Heavy - Silent Execution", { input: Input.BasicHold, animFrames: 54, castPriority: 2,
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 15, mv: 2282, energy: 34, concerto: 68, offtune: 1080 },
     { hitFrame: 16, mv: 2282, energy: 34, concerto: 68, offtune: 1080 },
     { hitFrame: 18, mv: 2282, energy: 34, concerto: 68, offtune: 1080 },
@@ -155,7 +119,8 @@ const HA = carlottaAction("Heavy - Silent Execution", { input: Input.BasicHold, 
     { hitFrame: 38, mv: 6084, energy: 90, concerto: 180, offtune: 2880 },
   ], castForte1: 3});
 // Imminent Oblivion takes the button while its cooldown is ready
-const EHA = carlottaAction("Heavy - Silent Execution: Containment Tactics", { input: Input.BasicHold, inputPriority: 1, minForte2: 120,
+const EHA = carlottaAction("Heavy - Silent Execution: Containment Tactics", { input: Input.BasicHold, inputPriority: 1,
+  minForte2: 120,
   animFrames: 54, castPriority: 6, bullets: [
     { hitFrame: 15, mv: 3423, energy: 34, offtune: 1080 },
     { hitFrame: 16, mv: 3423, energy: 34, offtune: 1080 },
@@ -197,7 +162,8 @@ const Skill2 = carlottaAction("Skill - Chromatic Splendor", { // CHANGED PRIO TO
 });
 
 // considered Resonance Skill DMG, spends all Substance; Tinted Crystal's 22s cooldown is this cast's
-const FHA = carlottaAction("Forte Heavy - Imminent Oblivion", { input: Input.BasicHold, inputPriority: 2, minForte2: 120,
+const FHA = carlottaAction("Forte Heavy - Imminent Oblivion", { input: Input.BasicHold, inputPriority: 2,
+  minForte2: 120,
   animFrames: 124, animPriority: { 104: 4, 122: 2 }, castPriority: 6, cooldown: 60 * 22,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Skill, bullets: [
     { hitFrame: 18, mv: 6683, energy: 136, offtune: 7789 },
@@ -214,20 +180,25 @@ const FHA = carlottaAction("Forte Heavy - Imminent Oblivion", { input: Input.Bas
 // Fatal Finale (requires and spends all 4) close it out. Death Knell's shots are real presses of
 // about a second each, not a frozen-world cinematic, so they carry no time stop and count as time
 const Lib1 = carlottaAction("Liberation - Era of New Wave", {
-  input: Input.Liberation, animFrames: 182, animPriority: { 181: 2 }, castPriority: 10, timestop: [0, 182], motionStop: [0, 138],
+  input: Input.Liberation, animFrames: 182, animPriority: { 181: 2 }, castPriority: 10, timestop: [0, 182],
+    motionStop: [0, 138],
   cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Skill, bullets: [{ hitFrame: 130, mv: 40271, offtune: 33600, ...DECONSTRUCT }], castConcerto: 2000, castEnergy: -12500,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Skill, bullets: [{ hitFrame: 130, mv: 40271, offtune: 33600,
+    ...DECONSTRUCT }], castConcerto: 2000, castEnergy: -12500,
   resetForte2: true, // Twilight Tango removes all Substance on opening
   updateBuffs: () => applyCurrent(TWILIGHT_TANGO, 1),
   resetForte3: true,
 });
 /** The Death Knell a rotation writes: the S6 form once S6 is held. */
-const DeathKnellResolver = new Action("Death Knell Resolver", { resolve: () => (isHeld(CL_S6) ? DeathKnellS6 : DeathKnell) });
+const DeathKnellResolver = new Action("Death Knell Resolver", { resolve: () => (isHeld(CL_S6) ? DeathKnellS6
+  : DeathKnell) });
 /** The Fatal Finale a rotation writes: the S2 form once S2 is held. */
-const FatalFinaleResolver = new Action("Fatal Finale Resolver", { resolve: () => (isHeld(CL_S2) ? FatalFinaleS2 : FatalFinale) });
+const FatalFinaleResolver = new Action("Fatal Finale Resolver", { resolve: () => (isHeld(CL_S2) ? FatalFinaleS2
+  : FatalFinale) });
 
 const Intro = carlottaAction("Intro - Wintertime Aria", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 58, animFrames: 84, noSwapFrames: 70, animPriority: { 70: 2 }, castPriority: 11, motionStop: [0, 84],
+  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 58, animFrames: 84, noSwapFrames: 70,
+    animPriority: { 70: 2 }, castPriority: 11, motionStop: [0, 84],
   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 28, element: null, type: null, subtype: null, forte1: 3 },
     { hitFrame: 56, mv: 17893, energy: 600, offtune: 5601, ...DECONSTRUCT },
@@ -237,13 +208,18 @@ const Intro = carlottaAction("Intro - Wintertime Aria", {
 });
 /** "Restore 3 Moldable Crystals upon a successful Dodge" — a perfect dodge, so a press a rotation
  *  writes before a Dodge Counter rather than every dash. */
-const SuccessfulDodge = carlottaAction("Dodge - Successful Dodge", { input: Input.SuccessfulDodge, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, cast: Cast.Dash, animFrames: 25, animPriority: { 25: 2 }, castPriority: 8, castForte1: 3 });
+const SuccessfulDodge = carlottaAction("Dodge - Successful Dodge", { input: Input.SuccessfulDodge,
+  lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, cast: Cast.Dash, animFrames: 25, animPriority: { 25: 2 },
+  castPriority: 8, castForte1: 3 });
 /** No handoff buff of any kind is described on her own kit page — left as a plain damage hit. */
 // castPriority lowered from 11 to 10: the swap input caps at 10, or an Outro would cut into a Liberation holding 10
-const Outro = carlottaAction("Outro - Closing Remark", { animFrames: 0, castPriority: 10, cast: Cast.Outro, type: Type.Outro, bullets: [
+const Outro = carlottaAction("Outro - Closing Remark", { animFrames: 0, castPriority: 10, cast: Cast.Outro,
+  type: Type.Outro, bullets: [
     { hitFrame: 0, mv: 79420 },
     // S3's Kaleidoscope Sparks, queued where wuwalab sets it off
-    { hitFrame: 9, commitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => { if (isHeld(CL_S3)) queue(Sparks); } },
+    { hitFrame: 9, commitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
+      if (isHeld(CL_S3)) queue(Sparks);
+    } },
   ], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
 
 /* ------------------------------------------------------------------------------------ buffs */
@@ -278,7 +254,8 @@ const CL_INHERENT_2 = new Inherent({
 const FINAL_BOW = new Buff({
   name: "Carlotta: Final Bow",
   applyStats: () => {
-    if (runningAction(Lib1) || runningAction(DeathKnell) || runningAction(DeathKnellS6) || runningAction(FatalFinale) || runningAction(FatalFinaleS2)) {
+    if (runningAction(Lib1) || runningAction(DeathKnell) || runningAction(DeathKnellS6) || runningAction(FatalFinale) ||
+        runningAction(FatalFinaleS2)) {
       addStat(Stat.MulMv, 80);
     }
   },
@@ -303,17 +280,21 @@ const CL_S1 = new Sequence({
 
 /** S2: Fatal Finale's multiplier +126% — FatalFinaleS2, which the rotation's resolver plays. */
 const CL_S2 = new Sequence({ name: "Carlotta S2: Fallen Petals Give Life to New Blooms" });
-const FatalFinale = carlottaAction("Liberation - Fatal Finale", { input: Input.Liberation, inputPriority: 2, minForte3: 4, holds: TWILIGHT_TANGO, lacks: CL_S2,
+const FatalFinale = carlottaAction("Liberation - Fatal Finale", { input: Input.Liberation, inputPriority: 2,
+  minForte3: 4, holds: TWILIGHT_TANGO, lacks: CL_S2,
   animFrames: 170, animPriority: { 160: 2 }, castPriority: 2, timestop: [0, 170], motionStop: [0, 140],
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Skill, bullets: [{ hitFrame: 138, mv: 64433, offtune: 50400 }], castConcerto: 1000, castForte3: -4, resetForte2: true
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Skill,
+    bullets: [{ hitFrame: 138, mv: 64433, offtune: 50400 }], castConcerto: 1000, castForte3: -4, resetForte2: true
 });
 /** S2's Fatal Finale: nanoka's own S2 row (1456.17%, the base's +126%), which Final Bow's +80%
  *  then scales like any other row. */
-const FatalFinaleS2 = FatalFinale.variant("Liberation - Fatal Finale (S2)", { inputPriority: 2, minForte3: 4, holds: [TWILIGHT_TANGO, CL_S2], bullets: [{ hitFrame: 138, mv: 145617, offtune: 50400 }] });
+const FatalFinaleS2 = FatalFinale.variant("Liberation - Fatal Finale (S2)", { inputPriority: 2, minForte3: 4,
+  holds: [TWILIGHT_TANGO, CL_S2], bullets: [{ hitFrame: 138, mv: 145617, offtune: 50400 }] });
 
 /** S3: one more strike at the end of Closing Remark — 1032.18% ATK, queued by the outro's own late
  *  bullet on her slot — and +93% multiplier on Art of Violence and Chromatic Splendor. */
-const Sparks = carlottaAction("Outro - Kaleidoscope Sparks", { animFrames: 0, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 103218 }]});
+const Sparks = carlottaAction("Outro - Kaleidoscope Sparks", { animFrames: 0, type: Type.Outro,
+  bullets: [{ hitFrame: 0, mv: 103218 }]});
 const CL_S3 = new Sequence({
   name: "Carlotta S3: Adelante, Cortado, Spinning in Grace",
   applyStats: () => { if (runningAction(Skill1) || runningAction(Skill2)) addStat(Stat.MulMv, 93); },
@@ -341,7 +322,8 @@ const CL_S5 = new Sequence({
  *  Knell resolves to while this is held. Scattering's immobilize is nothing this engine models. */
 const CL_S6 = new Sequence({ name: "Carlotta S6: As the Curtain Falls, I Remain What I Am" });
 const DeathKnell = carlottaAction("Liberation - Death Knell", {
-  animFrames: 70, animPriority: { 68: 2 }, castPriority: 2, input: Input.Liberation, inputPriority: 1, holds: TWILIGHT_TANGO, lacks: CL_S6,
+  animFrames: 70, animPriority: { 68: 2 }, castPriority: 2, input: Input.Liberation, inputPriority: 1,
+    holds: TWILIGHT_TANGO, lacks: CL_S6,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Skill, bullets: [
     { hitFrame: 40, mv: 18364, energy: 500, offtune: 9600, ...DECONSTRUCT },
     { hitFrame: 81, commitFrame: 50, mv: 1450 },
@@ -352,7 +334,8 @@ const DeathKnell = carlottaAction("Liberation - Death Knell", {
 });
 /** S6's Death Knell: nanoka's own twin row (576.61% + 14.50%*8) — a harder shot and twice the
  *  shards, the S6 node's "+186.6% in total" as real hits. */
-const DeathKnellS6 = DeathKnell.variant("Liberation - Death Knell (S6)", { inputPriority: 1, holds: [TWILIGHT_TANGO, CL_S6], bullets: [
+const DeathKnellS6 = DeathKnell.variant("Liberation - Death Knell (S6)", { inputPriority: 1, holds: [TWILIGHT_TANGO,
+  CL_S6], bullets: [
     { hitFrame: 40, mv: 57661, energy: 500, offtune: 9600, ...DECONSTRUCT },
     { hitFrame: 81, commitFrame: 50, mv: 1450 },
     { hitFrame: 81, commitFrame: 50, mv: 1450 },
@@ -381,7 +364,8 @@ const CARLOTTA_RESONATOR = new Resonator({
   element: Attribute.Glacio,
   weapon: WeaponType.Pistols,
   color: "#8fb3d9",
-  actions: [BA1, BA1.swapIn(), BA2, MA1, MA1.swapIn(), MA2, DC, NM1, NM1.swapIn(), NM2, NM3, HA, EHA, Skill1, Skill2, FHA, Lib1, DeathKnell, FatalFinale, Intro, SuccessfulDodge, Outro, DeathKnellS6, FatalFinaleS2],
+  actions: [BA1, BA1.swapIn(), BA2, MA1, MA1.swapIn(), MA2, DC, NM1, NM1.swapIn(), NM2, NM3, HA, EHA, Skill1, Skill2,
+    FHA, Lib1, DeathKnell, FatalFinale, Intro, SuccessfulDodge, Outro, DeathKnellS6, FatalFinaleS2],
   maxEnergy: 12500,
   maxForte1: 6,
   maxForte2: 120,
@@ -407,7 +391,8 @@ const CARLOTTA_RESONATOR = new Resonator({
 // before Liberation opens Twilight Tango with the state still up.
 // She's never the team's own lead, so this covers both opener and loop.
 
-const DeathKnellx4 = new ActionGroup("Liberation - Death Knell x4", [DeathKnellResolver, DeathKnellResolver, DeathKnellResolver, DeathKnellResolver]);
+const DeathKnellx4 = new ActionGroup("Liberation - Death Knell x4", [DeathKnellResolver, DeathKnellResolver,
+  DeathKnellResolver, DeathKnellResolver]);
 const Skill12 = new ActionGroup("Skill - Art of Violence + Chromatic Splendor", [Skill1, Skill2]);
 const NM123 = new ActionGroup("Silent Execution: Necessary Measures 123", [NM1, NM2, NM3]);
 
@@ -436,8 +421,10 @@ export const CARLOTTA = new Loadout({
   echoes: new Echoes({
     sets: [new EchoLoadout(SENTRY_CONSTRUCT_MAINSLOT, FROSTY_RESOLVE_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Glacio3, Mainstat.ATK1),
-    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.Skill, Substat.AtkPct, Substat.FlatAtk, Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Basic, Substat.Heavy),
+    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.Skill, Substat.AtkPct, Substat.FlatAtk,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Basic, Substat.Heavy),
   }),
     rotation: CL_ROTATION,
 });
@@ -449,8 +436,10 @@ export const CARLOTTA_FAST = new Loadout({
   echoes: new Echoes({
     sets: [new EchoLoadout(SENTRY_CONSTRUCT_MAINSLOT, FROSTY_RESOLVE_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Glacio3, Mainstat.ATK1),
-    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.Skill, Substat.AtkPct, Substat.FlatAtk, Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk, Substat.Basic, Substat.Heavy),
+    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.Skill, Substat.AtkPct, Substat.FlatAtk,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Skill, Substat.FlatAtk,
+      Substat.Basic, Substat.Heavy),
   }),
     rotation: CL_ROTATION_FAST,
 });

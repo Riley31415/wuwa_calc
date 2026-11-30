@@ -9,7 +9,9 @@ import { portraitNamed } from "./icons.js";
 import { fmt } from "./display.js";
 import { defaultFilters, hasBuild, bestKey } from "../solve/solver.js";
 import type { Filters, TeamCost } from "../solve/solver.js";
-import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, loadSolves, saveSolves, filters, MATRIX_RESONATORS, applyHash, syncHash, weaponPart } from "./model.js";
+import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS, weaponPart } from "./model.js";
+import { applyHash, syncHash } from "./hash.js";
+import { loadSolves, saveSolves } from "./solvestore.js";
 import { costBox, matrixBox } from "./options.js";
 import { paint } from "./pool.js";
 import { overlayPhase, overlayHide, showError, ensureBestPicks, redrawWaits } from "./loading.js";
@@ -144,8 +146,10 @@ function render(): void {
     const cost = costOf(e);
     const mx = matrixOn && MATRIX_RESONATORS.has(e.name) ? `<span class="tcard-up" title="Matrix Buff">▲</span>` : "";
     const tag = href ? "a" : "div";
-    return `<${tag} class="tcard"${href ? ` href="${esc(href)}"` : ""} style="--mem:${hue}" title="${esc(e.name)}${cost ? ` ${cost}` : ""}">`
-      + `<span class="tcard-art">${portraitNamed(e.name, "tcard-img")}${cost ? `<span class="tcard-cost">${esc(cost)}</span>` : ""}</span>`
+    return `<${tag} class="tcard"${href ? ` href="${esc(href)}"` : ""} style="--mem:${hue}" title="`
+      + `${esc(e.name)}${cost ? ` ${cost}` : ""}">`
+      + `<span class="tcard-art">`
+        + `${portraitNamed(e.name, "tcard-img")}${cost ? `<span class="tcard-cost">${esc(cost)}</span>` : ""}</span>`
       + `<span class="tcard-dpr">${fmt(e.dpr)}${mx}</span></${tag}>`;
   };
   // a row per tier: its name down the first column, then each block's cards wrapping in its own column
@@ -155,11 +159,14 @@ function render(): void {
     if (ranked && !inTier.some((b) => b.length)) return "";
     const band = t > 0 ? " bandstart" : "";
     return `<div class="trow"><div class="c tier${band}" style="--tier:${tier.color}">${tier.name}</div>`
-      + inTier.map((b) => `<div class="c tiergap${band}"></div><div class="c tiercards${band}">${b.map(card).join("")}</div>`).join("")
+      + inTier.map((b) =>
+        `<div class="c tiergap${band}"></div><div class="c tiercards${band}">${b.map(card).join("")}</div>`).join("")
       + `</div>`;
   }).join("");
-  const head = `<div class="c"></div>` + BLOCKS.map((title) => `<div class="c tiergap"></div><div class="c tierhead">${title}</div>`).join("");
-  const boxes = matrixBox(filters.matrix.length > 0, openHelp.has("matrix")) + costBox(filters.cost, openHelp.has("cost"));
+  const head = `<div class="c"></div>` + BLOCKS.map((title) =>
+    `<div class="c tiergap"></div><div class="c tierhead">${title}</div>`).join("");
+  const boxes = matrixBox(filters.matrix.length > 0, openHelp.has("matrix")) + costBox(filters.cost,
+    openHelp.has("cost"));
   drawPage(app, boxes, "", BLOCKS.length * 2 + 1, head, body);
 }
 

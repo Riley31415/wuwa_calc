@@ -1,74 +1,13 @@
-/**
- * Rebecca — an Electro Pistols sub-DPS, and the first half of the Cyberpunk collab pair. Filed
- * under Lahairoi with Lucy and their shared echo, the era they released alongside, rather than
- * a region of their own.
- *
- * She is the first kit in the project built on the *Hack* branch of the Tune Break variants (see
- * tunebreak.ts), and she works both ends of it: her Intros, either Fervor finisher and BOOM!
- * Fireworks! all lay Hack - Shifting, and she answers Hack - Interfered with Meltdown, a
- * 2358.89% tune-scaled hit. Tune damage reads Tune Break Boost and nothing else, which is why her
- * own Tag, You're It! hands +30 of it to whoever laid the Shifting.
- *
- * Three gauges, all real numbers off the actions:
- * - **Fervor** (forte1, 0-120): banked by every Normal Attack and Resonance Skill, and by 50 the
- *   moment A Girl Gets What She Wants! triggers off an Intro. At 120 the plain Heavy Attack is
- *   replaced by its finisher — Rat-tat-tat!: Huntress or Bang-bang-bang!: Guts by mode — which
- *   spends the whole bar.
- * - **Hot Hand** (forte2, 0-120): regenerates 10/s on its own clock (HOT_HAND_REGEN), on field or
- *   off, and starts the fight full; A Girl Gets What She Wants! locks it and drains it 10/s instead.
- *   The finisher's own +40 is declared on the action.
- *
- * Overload is not tracked: it only ever gates BOOM! Fireworks!, which the mode fires by itself
- * either way. It caps late enough that the detonation lands after she has already swapped out, so
- * BOOM! is deferred behind the next resonator's Intro and is inactive — her hit, not her field time.
- *
- * **Switch Gears!** is the mode pair: Huntress (+30% Crit. DMG) and Guts (15% DEF ignore), swapped
- * by every Resonance Skill and Intro Skill — each of which exists in a Huntress form and a Guts
- * form, so which she casts *is* which mode she is in. She starts in Huntress. A Girl Gets What She
- * Wants! grants whichever of the two she is not currently in, for 12s.
- *
- * MVs off nanoka.cc (character 1308), per-hit x hit count as CLAUDE.md describes, with the flat
- * Concerto Regen rows folded in (Liberation 20, both Intros 10). Energy/concerto/off-tune and the
- * per-action Fervor are wuwalab's frame data (api.wuwalab.com/api/app/characters/rebecca) summed
- * the same way, cross-checked against the migrated sheet. The Mk. 31 HMG has no published fire
- * rate; the sheet's own 5 standard / 5 first-enhancement / 10 second-enhancement split is what
- * reaches 90 Overload exactly, so each tier is one action of that many shots, all on its frame 0. Her dodge counters are left
- * out: nanoka gives their motion values but no source gives their Fervor, and neither rotation
- * plays one.
- */
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/stats.js";
-import { Buff, Talent, Inherent, Sequence, Resonator, Loadout, EchoLoadout, coordinatedBuff } from "../../engine/gear.js";
-import {
-  addBuff,
-  addStat,
-  applyCurrent,
-  applyEnemy,
-  applyTeam,
-  basicDmgBonus,
-  casting,
-  currentHit,
-  onAction,
-  runningAction,
-  currentTeam,
-  isHeld,
-  queue,
-  queueQTE,
-  revokeCurrent,
-  forte2,
-  setForte2,
-  isActive,
-  addGain,
-  notAfter,
-  holds,
-  after,
-  midair,
-  grounded,
-  forte1,
-  concerto,
-  lacks,
-} from "../../engine/context.js";
-import { ActionGroup, Action, Cooldown, Rotation, ActionField, JUMP, DASH, DODGE_GRANTS, GROUND_DODGE_LACKS } from "../../engine/rotation.js";
-import { applied, inflicting } from "../../engine/context.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/def/stats.js";
+import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
+import { Resonator } from "../../engine/def/resonator.js";
+import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
+import { coordinatedBuff } from "../../engine/hooks/buffs.js";
+import { casting, currentHit, onAction, runningAction, currentTeam, isActive, applied, inflicting, queue, queueQTE, addBuff, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, stacksOf, forte2, setForte2, addGain, addStat, basicDmgBonus } from "../../engine/hooks/context.js";
+import { Rotation } from "../../engine/def/rotation.js";
+import { ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
+import { DODGE_GRANTS, GROUND_DODGE_LACKS } from "../../engine/def/dodge.js";
+import { ActionField } from "../../engine/def/field.js";
 import { applyHack, tuneHackResponse, TUNE_HACK_SHIFTING, TUNE_SHIFTABLE } from "../tunebreak.js";
 import { SKULL_THRASHER } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
@@ -100,43 +39,62 @@ const MK31_HMG = new Buff({ name: "Rebecca: Mk. 31 HMG", duration: 60 * 9.5 });
 
 // --- Mix-'n'-Match, the Huntress half. Heavy Attack - Huntress is the held burst, which counts as
 //     Basic Attack DMG; releasing it turns into Eat Lead!, which does not.
-const HBA1 = rebeccaAction("Basic - Huntress 1", { input: Input.Basic, castPosition: Position.Grounded, holds: HUNTRESS, lacks: GUTS, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const HBA1 = rebeccaAction("Basic - Huntress 1", { input: Input.Basic, castPosition: Position.Grounded, holds: HUNTRESS,
+  lacks: GUTS, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 3676, energy: 55, concerto: 109, offtune: 1740, forte1: 353 },
     { hitFrame: 22, mv: 3676, energy: 55, concerto: 109, offtune: 1740, forte1: 353 },
   ]});
-const HBA2 = rebeccaAction("Basic - Huntress 2", { input: Input.Basic, inputPriority: 1, after: [HBA1], holds: HUNTRESS, animFrames: 40, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const HBA2 = rebeccaAction("Basic - Huntress 2", { input: Input.Basic, inputPriority: 1, after: [HBA1], holds: HUNTRESS,
+  animFrames: 40, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 1913, energy: 29, concerto: 57, offtune: 906, forte1: 184 },
     { hitFrame: 13, commitFrame: 12, mv: 1913, energy: 29, concerto: 57, offtune: 906, forte1: 184 },
     { hitFrame: 14, commitFrame: 12, mv: 1913, energy: 29, concerto: 57, offtune: 906, forte1: 184 },
     { hitFrame: 16, commitFrame: 12, mv: 1913, energy: 29, concerto: 57, offtune: 906, forte1: 184 },
     { hitFrame: 30, mv: 1913, energy: 29, concerto: 57, offtune: 906, forte1: 184 },
   ]});
-const HBA3 = rebeccaAction("Basic - Huntress 3", { input: Input.Basic, inputPriority: 1, after: [HBA2], holds: HUNTRESS, animFrames: 42, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 18, mv: 10985, energy: 163, concerto: 325, offtune: 5200, forte1: 1054 }]});
-const HHA = rebeccaAction("Heavy - Huntress", { input: Input.BasicHold, holds: HUNTRESS, animFrames: 32, castPriority: 4, node: Node.Normal, cast: Cast.Heavy, type: Type.Basic, bullets: [
+const HBA3 = rebeccaAction("Basic - Huntress 3", { input: Input.Basic, inputPriority: 1, after: [HBA2], holds: HUNTRESS,
+  animFrames: 42, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 18, mv: 10985, energy: 163, concerto: 325, offtune: 5200, forte1: 1054 }]});
+const HHA = rebeccaAction("Heavy - Huntress", { input: Input.BasicHold, holds: HUNTRESS, animFrames: 32,
+  castPriority: 4, node: Node.Normal, cast: Cast.Heavy, type: Type.Basic, bullets: [
     { hitFrame: 26, mv: 1690, energy: 25, concerto: 50, offtune: 800, forte1: 179 },
     { hitFrame: 32, mv: 1690, energy: 25, concerto: 50, offtune: 800, forte1: 179 },
   ]});
 // released out of the held Heavy Attack - Huntress
-const EatLead = rebeccaAction("Heavy - Eat Lead!: Huntress", { input: Input.BasicHold, after: [HHA], holds: HUNTRESS, animFrames: 36, animPriority: { 36: 1 }, castPriority: 4, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const EatLead = rebeccaAction("Heavy - Eat Lead!: Huntress", { input: Input.BasicHold, after: [HHA], holds: HUNTRESS,
+  animFrames: 36, animPriority: { 36: 1 }, castPriority: 4, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+  bullets: [
     { hitFrame: 0, mv: 6084, energy: 90, concerto: 180, offtune: 2880, forte1: 584 },
     { hitFrame: 13, mv: 6084, energy: 90, concerto: 180, offtune: 2880, forte1: 584 },
   ]});
-const HMA = rebeccaAction("Mid-air - Huntress Plunge", { input: Input.Basic, castPosition: Position.Midair, holds: HUNTRESS, endPosition: Position.Grounded, animFrames: 43, animPriority: { 0: 6, 32: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 13604, energy: 202, concerto: 403, offtune: 6440, forte1: 1305 }]});
+const HMA = rebeccaAction("Mid-air - Huntress Plunge", { input: Input.Basic, castPosition: Position.Midair,
+  holds: HUNTRESS, endPosition: Position.Grounded, animFrames: 43, animPriority: { 0: 6, 32: 2 }, castPriority: 3,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 13604, energy: 202,
+  concerto: 403, offtune: 6440, forte1: 1305 }]});
 
 // --- the Guts half: fewer, heavier shots, and its Heavy Attack is a real Heavy.
 // custom frames for first hit
-const GBA1 = rebeccaAction("Basic - Guts 1", { input: Input.Basic, castPosition: Position.Grounded, holds: GUTS, animFrames: 56, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const GBA1 = rebeccaAction("Basic - Guts 1", { input: Input.Basic, castPosition: Position.Grounded, holds: GUTS,
+  animFrames: 56, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 6169, energy: 92, concerto: 183, offtune: 2920, forte1: 681 },
     { hitFrame: 31, mv: 6169, energy: 92, concerto: 183, offtune: 2920, forte1: 681 },
   ]});
-const GBA2 = rebeccaAction("Basic - Guts 2", { input: Input.Basic, inputPriority: 1, after: [GBA1], holds: GUTS, animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 11, mv: 8450, energy: 125, concerto: 250, offtune: 4000, forte1: 932 }]});
-const GBA3 = rebeccaAction("Basic - Guts 3", { input: Input.Basic, inputPriority: 1, after: [GBA2], holds: GUTS, animFrames: 85, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const GBA2 = rebeccaAction("Basic - Guts 2", { input: Input.Basic, inputPriority: 1, after: [GBA1], holds: GUTS,
+  animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 11, mv: 8450, energy: 125, concerto: 250, offtune: 4000, forte1: 932 }]});
+const GBA3 = rebeccaAction("Basic - Guts 3", { input: Input.Basic, inputPriority: 1, after: [GBA2], holds: GUTS,
+  animFrames: 85, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 13, mv: 3377, energy: 50, concerto: 100, offtune: 1599, forte1: 373 },
     { hitFrame: 23, mv: 3377, energy: 50, concerto: 100, offtune: 1599, forte1: 373 },
     { hitFrame: 58, mv: 15757, energy: 234, concerto: 467, offtune: 7460, forte1: 1738 },
   ]});
-const GHA = rebeccaAction("Heavy - Guts", { input: Input.BasicHold, holds: GUTS, animFrames: 68, animPriority: { 69: 2 }, castPriority: 4, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 50, mv: 20279, energy: 300, concerto: 600, offtune: 9600, forte1: 1945 }]});
-const GMA = rebeccaAction("Mid-air - Guts Plunge", { input: Input.Basic, inputPriority: 1, castPosition: Position.Midair, holds: GUTS, endPosition: Position.Grounded, animFrames: 57, animPriority: { 0: 6, 32: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 10478, energy: 155, concerto: 310, offtune: 4960, forte1: 1005 }]});
+const GHA = rebeccaAction("Heavy - Guts", { input: Input.BasicHold, holds: GUTS, animFrames: 68,
+  animPriority: { 69: 2 }, castPriority: 4, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+  bullets: [{ hitFrame: 50, mv: 20279, energy: 300, concerto: 600, offtune: 9600, forte1: 1945 }]});
+const GMA = rebeccaAction("Mid-air - Guts Plunge", { input: Input.Basic, inputPriority: 1,
+  castPosition: Position.Midair, holds: GUTS, endPosition: Position.Grounded, animFrames: 57, animPriority: { 0: 6,
+  32: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 34, mv: 10478, energy: 155, concerto: 310, offtune: 4960, forte1: 1005 }]});
 
 // --- Tactical Tweaks: one Resonance Skill per mode, each ending in the other one.
 // the mode swap lands in convertStats(), after the cast that made it has already paid out under
@@ -146,7 +104,9 @@ const TO_GUTS = { updateBuffs: () => { revokeCurrent(HUNTRESS); applyCurrent(GUT
 const TO_HUNTRESS = { updateBuffs: () => { revokeCurrent(GUTS); applyCurrent(HUNTRESS, 1); } };
 /** Both skill forms share one 1s cooldown. */
 const SKILL_CD = new Cooldown({ frames: 60 });
-const Skill = rebeccaAction("Skill - It's Big Boomin' Time!", { input: Input.Skill, holds: HUNTRESS, animFrames: 87, animPriority: { 87: 2 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = rebeccaAction("Skill - It's Big Boomin' Time!", { input: Input.Skill, holds: HUNTRESS, animFrames: 87,
+  animPriority: { 87: 2 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  bullets: [
     { hitFrame: 30, mv: 2366, energy: 35, concerto: 70, offtune: 1120, forte1: 227 },
     { hitFrame: 32, mv: 2366, energy: 35, concerto: 70, offtune: 1120, forte1: 227 },
     { hitFrame: 34, mv: 2366, energy: 35, concerto: 70, offtune: 1120, forte1: 227 },
@@ -157,7 +117,9 @@ const Skill = rebeccaAction("Skill - It's Big Boomin' Time!", { input: Input.Ski
     { hitFrame: 60, mv: 3549, energy: 53, concerto: 105, offtune: 1680, forte1: 341 },
   ], ...TO_GUTS });
 // the recoil leaves her airborne for Comin' in Hot! "when close to the ground"
-const ESkill = rebeccaAction("Skill - Come 'n' Get Me!", { endPosition: Position.Midair, input: Input.Skill, holds: GUTS, animFrames: 110, animPriority: { 90: 2 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const ESkill = rebeccaAction("Skill - Come 'n' Get Me!", { endPosition: Position.Midair, input: Input.Skill,
+  holds: GUTS, animFrames: 110, animPriority: { 90: 2 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill,
+  cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 12, mv: 2366, energy: 35, concerto: 70, offtune: 1120, forte1: 227 },
     { hitFrame: 36, mv: 474, energy: 7, concerto: 14, offtune: 224, forte1: 46 },
     { hitFrame: 62, mv: 2366, energy: 35, concerto: 70, offtune: 1120, forte1: 227 },
@@ -181,14 +143,19 @@ function hacksEvery3s(skill: string): { updateDebuffs: () => void } {
     },
   };
 }
-const FHAHunt = rebeccaAction("Forte Heavy - Rat-tat-tat!: Huntress", { input: Input.BasicHold, inputPriority: 1, minForte1: 12000, holds: HUNTRESS, animFrames: 110, animPriority: { 0: 5, 110: 1 }, castPriority: 6, node: Node.Forte, cast: Cast.Heavy, type: Type.Basic, bullets: [
+const FHAHunt = rebeccaAction("Forte Heavy - Rat-tat-tat!: Huntress", { input: Input.BasicHold, inputPriority: 1,
+  minForte1: 12000, holds: HUNTRESS, animFrames: 110, animPriority: { 0: 5, 110: 1 }, castPriority: 6, node: Node.Forte,
+  cast: Cast.Heavy, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 1989, energy: 75, concerto: 100, offtune: 2216 },
     { hitFrame: 46, mv: 1989, energy: 75, concerto: 100, offtune: 2216 },
     { hitFrame: 50, mv: 1989, energy: 75, concerto: 100, offtune: 2216 },
     { hitFrame: 56, mv: 1989, energy: 75, concerto: 100, offtune: 2216 },
     { hitFrame: 84, mv: 31810, energy: 1200, concerto: 1600, offtune: 35456, forte2: 40 },
   ], castForte1: -12000, ...hacksEvery3s("Rat-tat-tat!") });
-const FHAGuts = rebeccaAction("Forte Heavy - Bang-bang-bang!: Guts", { input: Input.BasicHold, inputPriority: 1, minForte1: 12000, holds: GUTS, animFrames: 90, animPriority: { 0: 5, 90: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Heavy, type: Type.Basic, bullets: [{ hitFrame: 64, mv: 27834, energy: 1500, concerto: 2000, offtune: 44320, forte2: 40 }], castForte1: -12000, ...hacksEvery3s("Bang-bang-bang!") });
+const FHAGuts = rebeccaAction("Forte Heavy - Bang-bang-bang!: Guts", { input: Input.BasicHold, inputPriority: 1,
+  minForte1: 12000, holds: GUTS, animFrames: 90, animPriority: { 0: 5, 90: 2 }, castPriority: 6, node: Node.Forte,
+  cast: Cast.Heavy, type: Type.Basic, bullets: [{ hitFrame: 64, mv: 27834, energy: 1500, concerto: 2000, offtune: 44320,
+  forte2: 40 }], castForte1: -12000, ...hacksEvery3s("Bang-bang-bang!") });
 
 // --- Party 'til Dawn!: the Liberation opens Mk. 31 HMG mode, which fires itself for 9.5s and
 //     banks Overload as it goes. The three tiers are one action apiece (see the file
@@ -198,7 +165,8 @@ const FHAGuts = rebeccaAction("Forte Heavy - Bang-bang-bang!: Guts", { input: In
 // firepower tiers, and BOOM! Fireworks! goes off once Overload caps — late enough that it lands
 // on the next resonator's time, so it is deferred behind their Intro (still on Rebecca's slot)
 const Lib1 = rebeccaAction("Liberation - Party 'til Dawn!", {
-  input: Input.Liberation, animFrames: 180, castPriority: 10, timestop: [0, 180], motionStop: [0, 180], cooldown: 60 * 25,
+  input: Input.Liberation, animFrames: 180, castPriority: 10, timestop: [0, 180], motionStop: [0, 180],
+    cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, castEnergy: -12500, castConcerto: 2000,
   updateBuffs: () => applyCurrent(MK31_HMG, 1),
 });
@@ -213,7 +181,8 @@ const Lib2 = rebeccaAction("Liberation - Mk. 31 HMG x5", { input: Input.Liberati
     { hitFrame: 0, mv: 2430, concerto: 56, offtune: 1609 },
   ],
 });
-const Lib3 = rebeccaAction("Liberation - Mk. 31 HMG 1st Enhancement x5", { input: Input.Liberation, after: [Lib2], holds: MK31_HMG,
+const Lib3 = rebeccaAction("Liberation - Mk. 31 HMG 1st Enhancement x5", { input: Input.Liberation, after: [Lib2],
+  holds: MK31_HMG,
   animFrames: 0, castPriority: 10,
   node: Node.Liberation, type: Type.Basic, cast: Cast.Liberation, bullets: [
     { hitFrame: 0, mv: 4860, concerto: 112, offtune: 3218 },
@@ -223,7 +192,8 @@ const Lib3 = rebeccaAction("Liberation - Mk. 31 HMG 1st Enhancement x5", { input
     { hitFrame: 0, mv: 4860, concerto: 112, offtune: 3218 },
   ],
 });
-const Lib4 = rebeccaAction("Liberation - Mk. 31 HMG 2nd Enhancement x10", { input: Input.Liberation, after: [Lib3], holds: MK31_HMG,
+const Lib4 = rebeccaAction("Liberation - Mk. 31 HMG 2nd Enhancement x10", { input: Input.Liberation, after: [Lib3],
+  holds: MK31_HMG,
   animFrames: 0, castPriority: 10,
   node: Node.Liberation, type: Type.Basic, cast: Cast.Liberation, bullets: [
     { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
@@ -250,7 +220,9 @@ const Boom = rebeccaAction("Liberation - BOOM! Fireworks!", { input: Input.Liber
 
 // --- My Turn!: one Intro per mode, each ending in the other one, each worth 50 Fervor through A
 //     Girl Gets What She Wants! (see A_GIRL) rather than on the action itself.
-const Intro = rebeccaAction("Intro - Yo, It's Big Boomin' Time!", { endPosition: Position.Grounded, input: Input.Intro, lacks: GUTS, animFrames: 96, noSwapFrames: 96, animPriority: { 96: 2 }, castPriority: 11, motionStop: [4, 93], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+const Intro = rebeccaAction("Intro - Yo, It's Big Boomin' Time!", { endPosition: Position.Grounded, input: Input.Intro,
+  lacks: GUTS, animFrames: 96, noSwapFrames: 96, animPriority: { 96: 2 }, castPriority: 11, motionStop: [4, 93],
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 44, mv: 2704, energy: 100, offtune: 1280 },
     { hitFrame: 46, mv: 2704, energy: 100, offtune: 1280 },
     { hitFrame: 48, mv: 2704, energy: 100, offtune: 1280 },
@@ -261,7 +233,9 @@ const Intro = rebeccaAction("Intro - Yo, It's Big Boomin' Time!", { endPosition:
     { hitFrame: 72, mv: 6760, energy: 250, offtune: 3200 },
   ], castConcerto: 1000, ...hacksEvery3s("Yo, It's Big Boomin' Time!"), ...TO_GUTS });
 // airborne like the Skill it mirrors: Comin' in Hot! follows it "when close to the ground"
-const EIntro = rebeccaAction("Intro - Hey, Leadhead, Come 'n' Get Me!", { endPosition: Position.Midair, input: Input.Intro, holds: GUTS, animFrames: 89, noSwapFrames: 63, animPriority: { 69: 2 }, castPriority: 11, motionStop: [4, 61], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+const EIntro = rebeccaAction("Intro - Hey, Leadhead, Come 'n' Get Me!", { endPosition: Position.Midair,
+  input: Input.Intro, holds: GUTS, animFrames: 89, noSwapFrames: 63, animPriority: { 69: 2 }, castPriority: 11,
+  motionStop: [4, 61], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 29, mv: 1014, energy: 50, offtune: 480 },
     { hitFrame: 53, mv: 3042, energy: 150, offtune: 1440 },
     { hitFrame: 54, mv: 4056, energy: 200, offtune: 1920 },
@@ -272,10 +246,14 @@ const EIntro = rebeccaAction("Intro - Hey, Leadhead, Come 'n' Get Me!", { endPos
 // the somersault: no damage row of its own on nanoka and no gauges anywhere, and the one thing it
 // grants — the Heavy Attack - Huntress held out of it costing no STA — is stamina, which is unmodelled.
 // Pressed "when close to the ground" after Come 'n' Get Me!: "Somersault in mid-air and land"
-const CominInHot = rebeccaAction("Basic - Comin' in Hot!: Huntress", { input: Input.Basic, inputPriority: 1, after: [ESkill, EIntro], castPosition: Position.Midair, holds: HUNTRESS, endPosition: Position.Grounded, castPriority: 2, node: Node.Normal, cast: Cast.Basic });
+const CominInHot = rebeccaAction("Basic - Comin' in Hot!: Huntress", { input: Input.Basic, inputPriority: 1,
+  after: [ESkill, EIntro], castPosition: Position.Midair, holds: HUNTRESS, endPosition: Position.Grounded,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic });
 // "Can be cast during the following actions (while on the ground)": those presses, any Skill or Intro
 const HTD: Action = rebeccaAction("Dash - Tactical Dodge: Huntress", {
-  input: Input.Dash, castPosition: Position.Grounded, holds: HUNTRESS, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, animFrames: 36, animPriority: { 36: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.Dash, type: Type.Basic, bullets: [
+  input: Input.Dash, castPosition: Position.Grounded, holds: HUNTRESS, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS,
+    animFrames: 36, animPriority: { 36: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.Dash, type: Type.Basic,
+    bullets: [
     { hitFrame: 6, mv: 1690, energy: 25, concerto: 50, offtune: 800, forte1: 179 },
     { hitFrame: 10, mv: 1690, energy: 25, concerto: 50, offtune: 800, forte1: 179 },
     { hitFrame: 16, mv: 1690, energy: 25, concerto: 50, offtune: 800, forte1: 179 },
@@ -287,7 +265,8 @@ HTD.setAfter([HBA1, HBA2, HBA3, HHA, EatLead, CominInHot, HTD, Skill, ESkill, In
 // cycle": the Basic before it stays the one the next follows
 const GTD: Action = rebeccaAction("Dash - Tactical Dodge: Guts", {
   input: Input.Dash, castPosition: Position.Grounded, holds: GUTS, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS,
-  animFrames: 40, animPriority: { 40: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.Dash, type: Type.Basic, bullets: [{ hitFrame: 6, mv: 10140, energy: 150, concerto: 300, offtune: 4800, forte1: 973 }],
+  animFrames: 40, animPriority: { 40: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.Dash, type: Type.Basic,
+    bullets: [{ hitFrame: 6, mv: 10140, energy: 150, concerto: 300, offtune: 4800, forte1: 973 }],
   keepsChain: true,
 });
 GTD.setAfter([GBA1, GBA2, GBA3, GTD, Skill, ESkill, Intro, EIntro]);
@@ -318,14 +297,16 @@ const Outro = rebeccaAction("Outro - Preem Choom", {
  *  row so the field grouping counts them — and the Lucy-enhanced shot beside it, the same
  *  shot at +250% DMG Multiplier. */
 const TURRET_FIELD = new ActionField("Rebecca: Outro Turret");
-const TurretTick = rebeccaAction("Outro - Preem Choom: Turret", { type: Type.Outro, bullets: [{ hitFrame: 0, mv: 250 }], field: TURRET_FIELD });
+const TurretTick = rebeccaAction("Outro - Preem Choom: Turret", { type: Type.Outro, bullets: [{ hitFrame: 0, mv: 250 }],
+  field: TURRET_FIELD });
 const TurretTickLucy = TurretTick.variant("Outro - Preem Choom: Turret (Enhanced)", {
   applyStats: () => addStat(Stat.MulMv, 250),
 });
 /** The turret itself: a team-held window of its seconds, firing a volley each of them — hers or
  *  anyone's turn, and never ended by a swap. */
 const REBECCA_TURRET = coordinatedBuff("Rebecca: Outro Turret", 14, () => REBECCA_RESONATOR, TurretTick, { hits: 5 });
-const REBECCA_TURRET_LUCY = coordinatedBuff("Rebecca: Outro Turret (Lucy)", 4, () => REBECCA_RESONATOR, TurretTickLucy, { hits: 5 });
+const REBECCA_TURRET_LUCY = coordinatedBuff("Rebecca: Outro Turret (Lucy)", 4, () => REBECCA_RESONATOR, TurretTickLucy,
+  { hits: 5 });
 
 /** Her answer to a Hack break — tune-scaled, so it reads Tune Break Boost and nothing else.
  *  Queued by the break rather than played, and capped in-game at one per target every 8s, which
@@ -334,7 +315,8 @@ const REBECCA_TURRET_LUCY = coordinatedBuff("Rebecca: Outro Turret (Lucy)", 4, (
  *  holds revoke itself the moment a break went off. */
 const Meltdown = rebeccaAction("Tune Hack Response - Meltdown", {
   animFrames: 0,
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Hack, scaling: Scaling.Tune, bullets: [{ hitFrame: 0, mv: 235889 }],
+  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Hack, scaling: Scaling.Tune,
+    bullets: [{ hitFrame: 0, mv: 235889 }],
 });
 
 /* ------------------------------------------------------------------------------------- buffs */
@@ -342,7 +324,8 @@ const Meltdown = rebeccaAction("Tune Hack Response - Meltdown", {
 /** A Girl Gets What She Wants!: at 120 Hot Hand, a Resonance Skill or Intro Skill grants both
  *  modes' stat bonuses at once for 12s — so it pays whichever of the two she is not already in.
  *  Hot Hand cannot be restored while it is up, so a finisher's own +40 is cancelled back out, and
- *  it is consumed 10 a second (a point every 6 frames), the full 120 over the 12s. The Intro that triggers it also restores
+ *  it is consumed 10 a second (a point every 6 frames), the full 120 over the 12s. The Intro that triggers it also
+ *  restores
  *  50 Fervor. */
 const A_GIRL = new Buff({
   name: "Rebecca: A Girl Gets What She Wants!",
@@ -367,8 +350,9 @@ const A_GIRL = new Buff({
  *  locked while A Girl Gets What She Wants! is up. */
 const HOT_HAND_REGEN = new Buff({
   name: "Rebecca: Hot Hand (regen)",
+  // the clock stands while there is nothing to restore; a stride's ticks are still each checked as they fire
   tick: {
-    every: 6,
+    every: () => (isHeld(A_GIRL) || forte2() >= 120 ? 0 : 6),
     fire: () => { if (!isHeld(A_GIRL) && forte2() < 120) addGain({ forte2: 1 }); },
   },
 });
@@ -406,7 +390,7 @@ const EDGERUNNER_BONDS = new Buff({
   duration: 60 * 14,
   stats: [[Stat.Amp, 15]],
   updateBuffs: () => { if (isHeld(LUCY_RESONATOR)) applyCurrent(OVERLIMIT, 70); },
-  tick: { every: 12, fire: () => applyCurrent(OVERLIMIT, 1) },
+  tick: { every: () => (stacksOf(OVERLIMIT) >= 70 ? 0 : 12), fire: () => applyCurrent(OVERLIMIT, 1) },
   lostOnSwap: true,
 });
 
@@ -424,7 +408,8 @@ const OVERLIMIT = new Buff({
 const RB_S1 = new Sequence({
   name: "Rebecca S1: Try Not to Get in the Way!",
   applyStats: () => {
-    if (runningAction(HBA1) || runningAction(HBA2) || runningAction(HBA3) || runningAction(HHA) || runningAction(HTD) || runningAction(GBA1) || runningAction(GBA2) || runningAction(GBA3) || runningAction(GTD)) addStat(Stat.MulMv, 50);
+    if (runningAction(HBA1) || runningAction(HBA2) || runningAction(HBA3) || runningAction(HHA) || runningAction(HTD) ||
+      runningAction(GBA1) || runningAction(GBA2) || runningAction(GBA3) || runningAction(GTD)) addStat(Stat.MulMv, 50);
   },
 });
 
@@ -448,7 +433,9 @@ const RB_S2 = new Sequence({
     const acting = currentTeam().slot.resonator;
     if (acting && applied(TUNE_HACK_SHIFTING)) addBuff(acting, OH_HEY_CHOOM_HACK, 1);
   },
-  updateBuffs: () => { if (runningAction(Intro) || runningAction(EIntro) || runningAction(Lib1)) applyTeam(OH_HEY_CHOOM_TEAM, 1); },
+  updateBuffs: () => {
+    if (runningAction(Intro) || runningAction(EIntro) || runningAction(Lib1)) applyTeam(OH_HEY_CHOOM_TEAM, 1);
+  },
 });
 
 /** S3: +60% multiplier on everything Party 'til Dawn! fires — the Mk. 31 HMG tiers and BOOM!
@@ -458,7 +445,8 @@ const RB_S2 = new Sequence({
 const RB_S3 = new Sequence({
   name: "Rebecca S3: Don't Sweat Your Six!",
   applyStats: () => {
-    if (runningAction(Lib2) || runningAction(Lib3) || runningAction(Lib4) || runningAction(Boom)) addStat(Stat.MulMv, 60);
+    if (runningAction(Lib2) || runningAction(Lib3) || runningAction(Lib4) || runningAction(Boom)) addStat(Stat.MulMv,
+      60);
   },
   // an Intro that didn't trigger A Girl Gets What She Wants! off a full bar
   updateBuffs: () => {
@@ -487,8 +475,10 @@ const RB_S5 = new Sequence({
  *  conversion has landed first. Either Fervor finisher also deals one more 900% ATK hit, Basic
  *  Attack DMG, queued behind it, and restores 20 more Hot Hand (blocked, like the finisher's own
  *  40, while A Girl Gets What She Wants! is up). The revive and out-of-combat Fervor carry nothing. */
-const S6Hunt = rebeccaAction("Forte Heavy - Rat-tat-tat!: Huntress (S6 Strike)", { node: Node.Forte, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 90000 }] });
-const S6Guts = rebeccaAction("Forte Heavy - Bang-bang-bang!: Guts (S6 Strike)", { node: Node.Forte, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 90000 }] });
+const S6Hunt = rebeccaAction("Forte Heavy - Rat-tat-tat!: Huntress (S6 Strike)", { node: Node.Forte, type: Type.Basic,
+  bullets: [{ hitFrame: 0, mv: 90000 }] });
+const S6Guts = rebeccaAction("Forte Heavy - Bang-bang-bang!: Guts (S6 Strike)", { node: Node.Forte, type: Type.Basic,
+  bullets: [{ hitFrame: 0, mv: 90000 }] });
 const RB_S6 = new Sequence({
   name: "Rebecca S6: Maybe, Just Maybe...",
   updateDebuffs: () => {
@@ -528,6 +518,8 @@ const REBECCA_TALENTS = new Talent({
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritRate, 8]],
 });
 
+// Overload is not tracked (it only gates BOOM! Fireworks!, which the mode fires either way); her dodge counters
+// are left out: no source gives their Fervor, and neither rotation plays one
 const REBECCA_RESONATOR = new Resonator({
   id: 1308,
   name: "Rebecca",
@@ -538,7 +530,9 @@ const REBECCA_RESONATOR = new Resonator({
   weapon: WeaponType.Pistols,
   // whichever mode she is in decides which Intro she has; her loop always ends in Huntress
   color: "#abebda",
-  actions: [HBA1, HBA1.swapIn(), HBA2, HBA3, HHA, EatLead, HMA, HMA.swapIn(), HTD, CominInHot, GBA1, GBA1.swapIn(), GBA2, GBA3, GHA, GMA, GMA.swapIn(), GTD, Skill, ESkill, FHAHunt, FHAGuts, Lib1, Lib2, Lib3, Lib4, Boom, Intro, EIntro, Outro],
+  actions: [HBA1, HBA1.swapIn(), HBA2, HBA3, HHA, EatLead, HMA, HMA.swapIn(), HTD, CominInHot, GBA1, GBA1.swapIn(),
+    GBA2, GBA3, GHA, GMA, GMA.swapIn(), GTD, Skill, ESkill, FHAHunt, FHAGuts, Lib1, Lib2, Lib3, Lib4, Boom, Intro,
+    EIntro, Outro],
   maxEnergy: 12500,
   forteScale: [0.01, 1, 1, 1, 1],
   maxForte1: 12000,
@@ -574,7 +568,8 @@ const REBECCA_RESONATOR = new Resonator({
 const ADAM_SMASHER_REBECCA = new SummonEcho("Echo - Adam Smasher", {
   mainslot: ADAM_SMASHER_MAINSLOT, cooldown: 60 * 20, inputPriority: 1, holds: REBECCA_RESONATOR,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
-  bullets: [32, 42, 48, 53, 56, 64, 70, 81, 84, 87, 95, 102, 106, 118, 123, 130].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 1710, energy: 23 })),
+  bullets: [32, 42, 48, 53, 56, 64, 70, 81, 84, 87, 95, 102, 106, 118, 123,
+    130].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 1710, energy: 23 })),
 });
 
 /* ---------------------------------------------------------------------------------- rotation */
@@ -619,9 +614,12 @@ export const REBECCA = new Loadout({
   weapons: [SKULL_THRASHER, NEW_STD_PISTOL, STATIC_MIST],
   echoes: new Echoes({
     sets: RB_ECHOES,
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),
-    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.Basic, Substat.AtkPct, Substat.FlatAtk, Substat.Heavy),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Basic, Substat.AtkPct, Substat.FlatAtk, Substat.Heavy, Substat.Skill),
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Electro3,
+      Mainstat.ATK1),
+    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.Basic, Substat.AtkPct, Substat.FlatAtk,
+      Substat.Heavy),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Basic, Substat.AtkPct, Substat.FlatAtk,
+      Substat.Heavy, Substat.Skill),
   }),
     rotation: RB_ROTATION,
 });

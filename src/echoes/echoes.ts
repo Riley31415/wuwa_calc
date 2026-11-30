@@ -3,13 +3,17 @@
  * substat spreads, and the five echoes one combination of them makes. Each echo is a piece of gear
  * of its own wearing its main stat, its secondary and the substats dealt to it.
  */
-import { Gear, EchoLoadout, Mainslot } from "../engine/gear.js";
-import type { StatLine } from "../engine/gear.js";
-import { addStat, asSource } from "../engine/context.js";
-import { scopedStat } from "../engine/stats.js";
-import type { Stat, StatKey, Tag } from "../engine/stats.js";
-import { MainstatBuild, costOf, mainLines, slotName } from "./mainstats.js";
-import { ErSpread, Spread, rollLine } from "./substats.js";
+import { Gear } from "../engine/def/gear.js";
+import type { StatLine } from "../engine/def/gear.js";
+import type { Mainslot } from "../engine/def/resonator.js";
+import type { EchoLoadout } from "../engine/def/loadout.js";
+import { asSource, addStat } from "../engine/hooks/context.js";
+import { scopedStat } from "../engine/def/stats.js";
+import type { Stat, StatKey, Tag } from "../engine/def/stats.js";
+import { costOf, mainLines, slotName } from "./mainstats.js";
+import type { MainstatBuild } from "./mainstats.js";
+import { rollLine } from "./substats.js";
+import type { ErSpread, Spread } from "./substats.js";
 
 /** One echo of a build: constant stats only, each line traced to the piece it belongs to — its main
  *  stat to the build, its substats to the spread, the mainslot's own to the mainslot. */
@@ -94,7 +98,8 @@ function echoesOf(build: MainstatBuild, spread: Spread, mainslot: Mainslot): Ech
   let next = 0;
   for (const s of order) {
     const rolls = spread.rolls.filter(([r]) => r === s);
-    if (rolls.length > subs.length) throw new Error(`${spread.name}: ${rolls.length} rolls of one substat over ${subs.length} echoes`);
+    if (rolls.length > subs.length)
+      throw new Error(`${spread.name}: ${rolls.length} rolls of one substat over ${subs.length} echoes`);
     for (const [, value] of rolls) subs[next++ % subs.length]!.push(rollLine(s, value));
   }
   const asMain = sourceOf(build), asSubs = sourceOf(spread);

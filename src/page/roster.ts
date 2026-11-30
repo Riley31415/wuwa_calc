@@ -3,8 +3,9 @@
  * page, a resonator's label in it, and the page around their tables — the README beside a heading
  * and one grid.
  */
-import { solvedRows, pageUrl, memberLabel, filters } from "./model.js";
+import { solvedRows, memberLabel, filters } from "./model.js";
 import type { TeamRow } from "./model.js";
+import { pageUrl } from "./hash.js";
 import type { Filters } from "../solve/solver.js";
 import { README } from "./readme.js";
 import { watchTeamLinks } from "./banners.js";
@@ -18,7 +19,8 @@ export const TWO_VIGOR = new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Ve
 /** The four Rover forms share one vigor, so an account fields one of them. */
 export const isRover = (name: string): boolean => name.endsWith(" Rover");
 
-export const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;");
 
 /** Team Avg DPR, the figure the main table ranks by. */
 export const dprOf = (sectionTotals: number[]): number =>
@@ -56,15 +58,19 @@ export const openHelp = new Set<string>(["readme"]);
 
 /** The page: the README aside with `boxes` under it, `heading`'s markup over the table, and a grid of
  *  `columns` tracks with `head` as its heading row and `body` its rows. Keeps the scroll where it was. */
-export function drawPage(app: HTMLElement, boxes: string, heading: string, columns: number, head: string, body: string): void {
+export function drawPage(app: HTMLElement, boxes: string, heading: string, columns: number, head: string,
+    body: string): void {
   const scroll = app.querySelector("main")?.scrollTop ?? 0;
   const open = openHelp.has("readme");
   const readme = `<div class="tcopt note${open ? " open" : ""}" data-note="readme"><div class="tcopt-head">`
-    + `<button type="button" class="tcopt-name" data-help="readme" aria-expanded="${open}">README<span class="arrow">›</span></button></div>`
-    + `<div class="tcopt-desc"${open ? "" : " hidden"}><ul>${README.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
+    + `<button type="button" class="tcopt-name" data-help="readme" `
+        + `aria-expanded="${open}">README<span class="arrow">›</span></button></div>`
+    + `<div class="tcopt-desc"${open ? "" : " hidden"}><ul>`
+      + `${README.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
   // the Team Cost select stays put, so its open list survives the redraws a load makes
   drawKeeping(app, `<main><div class="tclayout">`
-    + `<aside class="tcside"><div class="tcfilters"><div class="tcfilter-row note">${readme}${boxes}</div></div></aside>`
+    + `<aside class="tcside"><div class="tcfilters"><div class="tcfilter-row `
+        + `note">${readme}${boxes}</div></div></aside>`
     + `<div class="tcbody">`
     + `<h2 class="summary-label" id="teamCount">${heading}</h2>`
     + `<div class="tcwrap"><div class="tgrid" style="grid-template-columns:repeat(${columns}, max-content)">`

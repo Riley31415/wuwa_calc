@@ -1,14 +1,10 @@
 /** Signature Broadblade weapons. Every piece works if equipped on any resonator, not just its
- *  own. Each export is the weapon's five refinements, R1 first (gear.ts's own `refinements()`);
+ *  own. Each export is the weapon's five refinements, R1 first (resonator.ts's own `refinements()`);
  *  a number that grows with rank is written as its five values. */
-import { WeaponType, Stat, Attribute, Type, Cast, BuffTarget } from "../engine/stats.js";
-import { Buff, Weapon, refinements } from "../engine/gear.js";
-import {
-  addStat, frozenStacks, casting, currentTeam, currentMember, addBuff, applyCurrent, removeStack, revokeCurrent, applied,
-  onCast, onApplied, isActive, isType, setStacksSelf,
-  applyTeam, extendCurrent, isHeld,
-  addGain,
-} from "../engine/context.js";
+import { WeaponType, Stat, Attribute, Type, Cast, BuffTarget } from "../engine/def/stats.js";
+import { Buff } from "../engine/def/gear.js";
+import { Weapon, refinements } from "../engine/def/resonator.js";
+import { casting, currentTeam, currentMember, applied, onCast, onApplied, isActive, isType, addBuff, applyCurrent, removeStack, revokeCurrent, setStacksSelf, applyTeam, extendCurrent, isHeld, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { SHIELD, HEALS, inflictedNegativeStatusBy } from "../resonators/status.js";
 
 /** Jiyan's sig: Swordsworn. +12% Attribute DMG Bonus flat. Every Intro/Liberation cast
@@ -203,7 +199,8 @@ export const KUMOKIRI = refinements((r, rank) => {
     // on every hit, to each member credited with an inflict on it — whoever's hit it was
     hitGlobal() {
       if (frozenStacks() < 3) return;
-      for (const m of currentTeam().slots) if (m.resonator && inflictedNegativeStatusBy(m)) addBuff(m.resonator, THREAD_OF_FATE_BONUS, 1);
+      for (const m of currentTeam().slots) if (m.resonator && inflictedNegativeStatusBy(m)) addBuff(m.resonator,
+        THREAD_OF_FATE_BONUS, 1);
     },
   });
   return new Weapon({
