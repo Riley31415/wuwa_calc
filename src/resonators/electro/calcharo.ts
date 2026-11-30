@@ -345,7 +345,7 @@ const CA_ROTATION = new Rotation([
   Liberation, DeathMessenger, 
   HR12.hitDash(), HR12.hitDash(), HR1, DeathMessenger, 
   HR12.hitDash(), HR12.hitDash(), HR1, DeathMessenger, Mercy,
-  NM_MEPHIS, Outro,
+  NM_MEPHIS.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

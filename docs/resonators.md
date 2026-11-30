@@ -179,7 +179,8 @@ table the user pastes (the same columns). with neither, list the nanoka row's bu
   echo casts as above
 - priority never holds back a swap: `noSwapFrames` = `no_swap` does, gating a swap form or a cut into
   an Outro the way priority gates every other cut (Denia's Final Act - Breakdown 160); left out where it is 0. a kit
-  wuwalab lacks takes its `motionStop`'s end
+  wuwalab lacks takes its `motionStop`'s end. the engine raises it to the `timestop`'s end (capped at `animFrames`)
+  by itself, so a `no_swap` shorter than the stop needs no writing out
 - pair an engine action to its ability by name, then check off-tune/MV agree; a row the kit has no
   action for is left alone, and a kit action with no row keeps what it has — say which
 - Tune Break: each weapon class has its own default (tunebreak.ts); a kit whose "Tune Break Skill"

@@ -275,8 +275,9 @@ export const enum Input {
   Auto,
 }
 export const INPUT_NAME: Record<Input, string> = {
-  [Input.Basic]: "Basic", [Input.BasicHold]: "Basic (Hold)", [Input.Skill]: "Skill", [Input.SkillHold]: "Skill (Hold)",
-  [Input.Liberation]: "Liberation", [Input.LiberationHold]: "Liberation (Hold)", [Input.Echo]: "Echo",
+  [Input.Basic]: "Basic Attack", [Input.BasicHold]: "Hold Basic Attack", [Input.Skill]: "Skill",
+    [Input.SkillHold]: "Hold Skill",
+  [Input.Liberation]: "Liberation", [Input.LiberationHold]: "Hold Liberation", [Input.Echo]: "Echo",
     [Input.Dash]: "Dash", [Input.SuccessfulDodge]: "Successful Dodge",
   [Input.TuneBreak]: "Tune Break", [Input.Jump]: "Jump", [Input.Intro]: "Intro", [Input.SwapOut]: "Outro",
     [Input.SwapIn]: "Swap In",

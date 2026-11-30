@@ -5,7 +5,7 @@ import type { ResolvedSnapshot, ChainGroup } from "../engine/score/result.js";
 import type { StatEntry } from "../engine/state/row.js";
 import { menuStats, panelStats } from "../engine/state/setup.js";
 import type { HeldBuff } from "../engine/state/state.js";
-import { isPercent, statLabel, isHeldInput, Attribute, Type, Subtype, scopedStat, Stat, splitStat, statDisplayScale } from "../engine/def/stats.js";
+import { isPercent, statLabel, Attribute, Type, Subtype, scopedStat, Stat, splitStat, statDisplayScale } from "../engine/def/stats.js";
 import { atDelays, splitStop } from "../engine/def/actiondef.js";
 import type { StatKey, Tag } from "../engine/def/stats.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
@@ -154,11 +154,9 @@ export function framesPopover(snaps: ResolvedSnapshot[]): string {
     if (cost.timestop) rows.push(line("Timestop", -cost.timestop));
     // the cut it paid, right under it
     if (cost.global - delayPast) rows.push(line("Cancel Timing", cost.global - delayPast));
-    // ...and the input it waited out: its precision, then a held input's buffer — all of it the hold's
-    // where the next press is a held input
-    const held = isHeldInput(s.nextInput);
-    if (delay && !held) rows.push(line("Input Delay", Math.min(delay, s.delays.precision)));
-    const hold = held ? delay : delay - s.delays.precision;
+    // ...and the input it waited out: its precision first, then a held input's buffer
+    if (delay) rows.push(line("Input Delay", Math.min(delay, s.delays.precision)));
+    const hold = delay - s.delays.precision;
     if (hold > 0) rows.push(line("Hold Input", hold));
     // ...all of it played inside an earlier press's time stop, as far as that still stood
     if (s.timestopBanked) rows.push(line("Banked Timestop", -s.timestopBanked));

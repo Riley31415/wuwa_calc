@@ -5,17 +5,17 @@
  * Rows are banded into tiers holding roughly as many Main and Sub DPS each, cut per Team Cost on the
  * solves without Matrix; Supports fall in wherever their DPR lands.
  */
-import { portraitNamed } from "./icons.js";
+import { portraitNamed, wirePeebToggle } from "./icons.js";
 import { fmt } from "./display.js";
 import { defaultFilters, hasBuild, bestKey } from "../solve/solver.js";
 import type { Filters, TeamCost } from "../solve/solver.js";
-import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS, weaponPart } from "./model.js";
+import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS, weaponPart, roleOf } from "./model.js";
 import { applyHash, syncHash } from "./hash.js";
 import { loadSolves, saveSolves } from "./solvestore.js";
 import { costBox, matrixBox } from "./options.js";
 import { paint } from "./pool.js";
 import { overlayPhase, overlayHide, showError, ensureBestPicks, redrawWaits } from "./loading.js";
-import { TWO_VIGOR, esc, dprOf, pageOf, buildOf, drawPage, wireHelp, openHelp, clearBuilds } from "./roster.js";
+import { esc, dprOf, pageOf, buildOf, drawPage, wireHelp, openHelp, clearBuilds } from "./roster.js";
 
 const app = document.getElementById("app")!;
 
@@ -109,7 +109,7 @@ function blocksOf(f: Filters): Entry[][] {
     if (!score) continue;
     const dpr = dprOf(score.sectionTotals);
     for (const m of members) {
-      const block = best[m.mainDps ? 0 : TWO_VIGOR.has(m.name) ? 2 : 1]!;
+      const block = best[{ mdps: 0, subdps: 1, support: 2 }[roleOf(m)]]!;
       if ((block.get(m.name)?.dpr ?? -1) < dpr) block.set(m.name, { name: m.name, dpr, teamKey });
     }
   }
@@ -225,6 +225,7 @@ async function boot(): Promise<void> {
   addEventListener("hashchange", () => location.reload());
   // the boxes and the tier headings up first, every tier empty until the solves are in
   render();
+  wirePeebToggle(render);
   await loadSolves();
   await load();
 }

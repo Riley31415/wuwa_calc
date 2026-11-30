@@ -6,20 +6,18 @@ import type { ActionField } from "./field.js";
 import type { Attribute, Type, Subtype, Cast, Scaling, Input, Position, Node } from "./stats.js";
 
 /** How a press hands over to the next (`Action.timing`): written (`.lastCommit()`, `.instant()`, `.firstHit()`,
- *  `.timed(n)`; `Auto` unwritten: last commit, or into a swap the soonest its frames allow, `impliedTiming()`), the
- *  engine solving the cut from it and the next press. The last four are set by the constructor alone and never
- *  written: `Full` on an `Input.Auto` press (it plays to its animation's end), `Summon` on
- *  a
+ *  `.timed(n)`; `Implied` unwritten, played at last commit, into a swap too), the
+ *  engine solving the cut from it and the next press. The last three are set by the constructor alone and never
+ *  written: `Summon` on a
  *  summon echo (it plays its animation out, cut into from the press before it), `Background` on an `Input.Background`
  *  press, an Outro or a swap (none of the clock: the only kind a kit may queue, dimmed on the page), `Resolver` on a
  *  resolver (never cast: it stands for the press it gives). */
 export enum Timing { 
-  Auto = "auto",
+  Implied = "implied",
   LastCommit = "lastcommit",
   Instant = "instant",
   FirstHit = "firsthit",
   Timed = "timed",
-  Full = "full", 
   Summon = "summon", 
   Background = "background", 
   Resolver = "resolver", 
@@ -181,10 +179,11 @@ export interface ActionDef extends GearDef {
    *  `noSwapFrames` instead. */
   animPriority?: Readonly<Record<number, number>>;
   /** The tier this press cuts in at (wuwalab's `skill_priority`), against the `animPriority` of
-   *  the press it cuts. Unset, nothing checks it — nor does anything for an OFF_FIELD hit.
-   *  On the swap input (`Input.Outro`) it is 10 unless set, and above 10 throws. */
+   *  the press it cuts. Unset, nothing checks it — nor does anything for an OFF_FIELD hit or the swap input
+   *  (`Input.SwapOut`), which `noSwapFrames` alone gates; an animated Outro's own is what it holds. */
   castPriority?: number;
-  /** The frames the resonator can't swap out for (wuwalab's `no_swap`): a swap or an Outro after it waits them out. */
+  /** The frames the resonator can't swap out for (wuwalab's `no_swap`): a swap or an Outro after it waits them out.
+   *  At least to the `timestop`'s end, capped at `animFrames`. */
   noSwapFrames?: number;
   /** The frames only a Dodge-input press can cut it (a transform echo's whole animation): any other waits them out;
    *  a swap or an Outro is free. */

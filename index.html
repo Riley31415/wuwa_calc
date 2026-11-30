@@ -26,6 +26,9 @@
 <link rel="stylesheet" href="./index.css?v=c12062b037">
 </head>
 <body>
+<script>
+  try { if (localStorage.getItem("wuwa.peebs") === "on") document.body.classList.add("peebs"); } catch (e) { /* no storage */ }
+</script>
 
 <!--
   The engine is TypeScript. tsc compiles src/**/*.ts into dist/src/ (mirroring this project one
@@ -72,6 +75,13 @@
 </script>
 
 <div id="app"></div>
+
+<!-- bottom right: the resonator icons as their art (left) or as peebs (right), the peeb artist's credit sliding out
+     beside it while on; icons.ts keeps it in localStorage, and the script above reads it before the first paint -->
+<div class="peebbar">
+  <div class="peebcredit"><div><span>Icons by <a href="https://carrotbang.carrd.co/" target="_blank" rel="noopener">@yumetheyumyum</a></span></div></div>
+  <button id="peebToggle" class="peebtoggle" type="button" role="switch" aria-checked="false" aria-label="Peeb icons"><span class="knob"></span><img class="real" src="./images/resonators/80/1608.webp" alt="" width="22" height="22"><img class="peeb" src="./images/peebs/1608.png" alt="" width="22" height="22"></button>
+</div>
 
 <!-- The loading state lives here rather than being written by the script, so it is on screen
      while the module is still being fetched and parsed. It is an overlay over #app, not a page

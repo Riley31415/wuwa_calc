@@ -542,14 +542,14 @@ const Jump23 = new ActionGroup("Mid-air - Scythe: Resection 23", [MA2R, MA3R]);
 
 const LK_ROTATION = new Rotation([
   // start lib costs too much ER
-  Intro, Jump23, Ring, GoldenImpale,
+  Intro, Jump23, Ring.dash(), GoldenImpale,
   Jump123, Breach, GoldenImpale,
   Jump123, Glare, Gavel,
   Liberation, Skill.insta(), Outro,
 ]);
 
 const LK_ROTATION_16s = new Rotation([
-  Intro, Jump23, Ring, GoldenImpale,
+  Intro, Jump23, Ring.dash(), GoldenImpale,
   Jump123, Breach, GoldenImpale,
   Jump123, Glare, Gavel,
   Liberation, Jump123, Ring.insta(), Outro,

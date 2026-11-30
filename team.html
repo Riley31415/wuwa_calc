@@ -46,6 +46,7 @@
      switch's off (`wuwa.banners`, team.ts) is read here too, so a page with banners off never flashes one -->
 <script>
   try { if (localStorage.getItem("wuwa.banners") === "off") document.body.classList.add("nobanners"); } catch (e) { /* no storage */ }
+  try { if (localStorage.getItem("wuwa.peebs") === "on") document.body.classList.add("peebs"); } catch (e) { /* no storage */ }
   if (window.__backdropArt) {
     document.body.classList.add("backdropped");
     var backdrop = document.body.appendChild(document.createElement("div"));
@@ -73,8 +74,8 @@
 -->
 
 <a id="backLink" class="backbtn" href="#"><span class="arrow">‹</span>Back</a>
-<!-- top right: the banner backdrop on (sun, right) or off (moon, left): team.ts keeps it in localStorage -->
-<button id="bannerToggle" class="bannertoggle" type="button" role="switch" aria-checked="true" aria-label="Banner background"><span class="knob"></span><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+<!-- top right: the banner backdrop on (sun, left) or off (moon, right): team.ts keeps it in localStorage -->
+<button id="bannerToggle" class="bannertoggle" type="button" role="switch" aria-checked="true" aria-label="Banner background"><span class="knob"></span><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
 
 <script>
   // Hot reload, the page's half: poll dev.py's /__livereload endpoint and reload the moment it

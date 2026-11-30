@@ -1,5 +1,4 @@
 import {
-  TWO_VIGOR,
   buildOf,
   clearBuilds,
   dprOf,
@@ -8,7 +7,7 @@ import {
   openHelp,
   pageOf,
   wireHelp
-} from "./chunk-7LHKHRG5.js";
+} from "./chunk-Q67N72NT.js";
 import {
   FALLBACK_HUE,
   MATRIX_RESONATORS,
@@ -27,16 +26,18 @@ import {
   paint,
   portraitNamed,
   redrawWaits,
+  roleOf,
   saveSolves,
   showError,
   syncHash,
-  weaponPart
-} from "./chunk-WTGONZQC.js";
+  weaponPart,
+  wirePeebToggle
+} from "./chunk-G2DQTGK5.js";
 import {
   bestKey,
   defaultFilters,
   hasBuild
-} from "./chunk-WELTDLY4.js";
+} from "./chunk-WJYNEJW2.js";
 
 // dist/src/page/tierlist.js
 var app = document.getElementById("app");
@@ -114,7 +115,7 @@ function blocksOf(f) {
       continue;
     const dpr = dprOf(score.sectionTotals);
     for (const m of members) {
-      const block = best[m.mainDps ? 0 : TWO_VIGOR.has(m.name) ? 2 : 1];
+      const block = best[{ mdps: 0, subdps: 1, support: 2 }[roleOf(m)]];
       if ((block.get(m.name)?.dpr ?? -1) < dpr)
         block.set(m.name, { name: m.name, dpr, teamKey });
     }
@@ -201,6 +202,7 @@ async function boot() {
   syncHash(null);
   addEventListener("hashchange", () => location.reload());
   render();
+  wirePeebToggle(render);
   await loadSolves();
   await load();
 }

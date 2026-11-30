@@ -4,7 +4,7 @@
  */
 import { hitDamage } from "../engine/score/result.js";
 import type { HitDamage, ResolvedSnapshot } from "../engine/score/result.js";
-import { Stat, EnemyStat, Resource, Scaling, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, CAST_NAME, NODE_NAME, SCALING_NAME, RESOURCE_NAME, Cast, Input, isHeldInput, POSITION_NAME, INPUT_NAME, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "../engine/def/stats.js";
+import { Stat, EnemyStat, Resource, Scaling, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, CAST_NAME, NODE_NAME, SCALING_NAME, RESOURCE_NAME, Cast, Input, POSITION_NAME, INPUT_NAME, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "../engine/def/stats.js";
 import { Timing } from "../engine/def/actiondef.js";
 import type { Subtype, StatKey, Tag } from "../engine/def/stats.js";
 import { effectiveShred, defFactorOf, OWN_DEF, effectiveRes, damageFactors, RESONATOR_LEVEL, LEVEL_90_DOT, LEVEL_90_TUNE } from "../engine/score/damage.js";
@@ -391,16 +391,19 @@ export const ENERGY_REGEN = "Energy Regen";
 /** The MV panel's multiplying half (Stat.MulMv), kept out of the summing section. */
 export const MV_MULTIPLIER = "MV Multiplier";
 
-/** The tag box a row wears, read off where its press was cut and the next press's input: none where the next input
- *  came at or past its animation's end (the cut less its input delay); red inside `INPUT_PRECISION`, yellow short of
- *  its last commit, blue past it. `note`: the old written cancel. */
-export function tagOf(snap: ResolvedSnapshot): { text: string; kind: string; note: string } | null {
+/** The tag box a row wears, read off where its press was cut and the next press's input (`next`): none where the next
+ *  input came at or past its animation's end (the cut less its input delay); red inside `INPUT_PRECISION`, yellow short
+ *  of its last commit, blue past it. `note`: the old written cancel. */
+export function tagOf(snap: ResolvedSnapshot, next = snap.nextInput):
+    { text: string; kind: string; note: string } | null {
   let press = snap.action;
   const cut = snap.cutAt;
-  // a precise press counts from where it was pressed; a mashed or held one came out where the animation ran out
-  const pressed = isHeldInput(snap.nextInput) ? cut : cut - (snap.inputDelay ?? 0);
-  if (cut < 0 || press.input === Input.Background || pressed >= press.animFrames) return null;
-  const word = NEXT_WORD[snap.nextInput] ?? "cancel";
+  // counted from where the next input began, a hold's included; a mashed one came out where the animation ran out, and
+  // one out on its last frame played it out (no input charged, as the time hover reads it)
+  const pressed = cut - (snap.inputDelay ?? 0);
+  if (cut < 0 || press.input === Input.Background || cut === press.animFrames || pressed >= press.animFrames)
+    return null;
+  const word = NEXT_WORD[next] ?? "cancel";
   // a swap is always purple, whatever its timing
   const kind = word === "swap" ? "swap" : cut <= snap.delays.precision ? "insta" : cut < press.cutFrame ? "hit"
     : "cancel";
@@ -413,11 +416,10 @@ function intentNote(snap: ResolvedSnapshot): string {
   return INTENT_NOTE[kind];
 }
 const INTENT_NOTE: Record<Exclude<Timing, Timing.Timed>, string> = {
-  [Timing.Auto]: "Cancel endlag after lastcommit, or into a swap as soon as possible",
+  [Timing.Implied]: "Cancel endlag after lastcommit, or into a swap as soon as possible",
   [Timing.Instant]: "Cancel as soon as possible",
   [Timing.FirstHit]: "Cancel after first hit",
   [Timing.LastCommit]: "Cancel endlag after lastcommit",
-  [Timing.Full]: "Plays its whole animation (no button)",
   [Timing.Summon]: "Plays its animation as the press before it is cut",
   [Timing.Background]: "Plays behind the field",
   [Timing.Resolver]: "Stands for the press it gives",
@@ -429,10 +431,10 @@ export const SWAP_IN_TAG = "SWAP IN";
 /** The word a tag box names its next press by: a dash, jump or swap, else a plain cancel. */
 const NEXT_WORD: Partial<Record<Input, string>> = { [Input.Dash]: "dash", [Input.SuccessfulDodge]: "dash",
   [Input.Jump]: "jump", [Input.SwapOut]: "swap", [Input.TuneBreak]: "break" };
-/** `raw`'s tag box fields off `snap`. */
-export function putTag(raw: RawRow, snap: ResolvedSnapshot, swapIn = swappedIn(snap)): void {
+/** `raw`'s tag box fields off `snap`, its next press's input `next`. */
+export function putTag(raw: RawRow, snap: ResolvedSnapshot, swapIn = swappedIn(snap), next = snap.nextInput): void {
   if (swapIn) raw["swapin:action"] = 1;
-  const tag = tagOf(snap);
+  const tag = tagOf(snap, next);
   if (!tag) return;
   raw["tag:action"] = tag.text;
   raw["tagkind:action"] = tag.kind;

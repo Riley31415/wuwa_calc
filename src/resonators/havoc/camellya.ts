@@ -352,13 +352,13 @@ const VW1234 = new ActionGroup("Basic - Vining Waltz 123H4", [VW1, VW2, VW3, Bla
 
 const CM_ROTATION_16s = new Rotation([
   Intro, CrimsonBlossom, NM_CROWNLESS.dash(), VW1234,
-  Liberation, VW1, Ephemeral, VW1234,
+  Liberation, VW1, Ephemeral, VW1234.dash(),
   // one more Vining Waltz 1: the string above leaves her 3.45 Concerto short of the Outro
   VW1, FloralRavage.insta(), OutroEphemeral,
 ]);
 const CM_ROTATION_16s_S6 = new Rotation([
   Intro, CrimsonBlossom, NM_CROWNLESS, VW1234,
-  Liberation, VW1, Ephemeral, VW1234,
+  Liberation, VW1, Ephemeral, VW1234.dash(),
   // one more Vining Waltz 1, as above: Perennial needs the full Concerto
   VW1, FloralRavage, Perennial.insta(), SWAP,
 ]);

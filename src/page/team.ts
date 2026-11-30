@@ -91,12 +91,10 @@ async function bootDetail(): Promise<boolean> {
 }
 
 /** The banner switch: on shows the team's backdrop, off hides it (team.html reads the same key at
- *  first paint). Sized to the Back button. */
+ *  first paint). */
 const BANNERS_KEY = "wuwa.banners";
 function wireBannerToggle(): void {
   const toggle = document.getElementById("bannerToggle")!;
-  toggle.style.width = `${backLink.offsetWidth}px`;
-  toggle.style.height = `${backLink.offsetHeight}px`;
   const set = (on: boolean): void => {
     toggle.setAttribute("aria-checked", String(on));
     document.body.classList.toggle("nobanners", !on);

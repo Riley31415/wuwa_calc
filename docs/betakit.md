@@ -8,7 +8,7 @@ Swap the predictions below for real frames once wuwalab or a pasted table has th
 - every hit lands at the end of the animation: each bullet is `hitFrame: 60`, no `commitFrame` (it
   commits on the animation's last frame). a multi-hit press keeps one bullet per hit the text lists, all
   on frame 60; a summon echo's hits too (`commitFrame: 0`, as every summon)
-- a Liberation adds `timestop: [0, 60]`, `motionStop: [0, 60]` and `noSwapFrames: 60`; no other press
+- a Liberation adds `timestop: [0, 60]` and `motionStop: [0, 60]` (its 60 no-swap frames follow from the stop); no other press
   gets a time stop or motion stop. a press whose text says she "cannot be switched out" while casting
   it takes `noSwapFrames: 60` as well
 - an Outro with no animation of its own stays `animFrames: 0`, as in the released kits

@@ -13,7 +13,8 @@ import { LIONESS_OF_GLORY_MAINSLOT, CLAWPRINT_5PC, LIONESS_OF_GLORY } from "../.
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON } from "../../echoes/jinzhou.js";
+import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON, STONEWALL_BRACER_MAINSLOT, STONEWALL_BRACER_1 } from "../../echoes/jinzhou.js";
+import { JINGRAN_RESONATOR } from "./jingran.js";
 
 /* ----------------------------------------------------------------------------------- actions */
 
@@ -504,7 +505,7 @@ const MA12 = new ActionGroup("Mid-air - Flaming Star 12", [MA1, MA2]);
 const LP_LOOP = new Rotation([
   SWAPIN, BA1.firstHit(), Skill1,
   
-  EIntro, HERON.instaDash(), Intro, LIONESS_OF_GLORY, Liberation,
+  EIntro, HERON.instaDash(), STONEWALL_BRACER_1.instaDash(), Intro, LIONESS_OF_GLORY, Liberation,
   USkill, MA12, EMA3, EHA4, UFSkill, Outro,
 ]);
 
@@ -520,6 +521,8 @@ export const LUPA = new Loadout({
     sets: [
     new EchoLoadout(LIONESS_OF_GLORY_MAINSLOT, CLAWPRINT_5PC),
     new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
+      // worn for the shield, which Jingran's Trace the Vestige feeds on //STONEWALL_BRACER_1.instaDash(),
+      new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Fusion3,
       Mainstat.ATK1),

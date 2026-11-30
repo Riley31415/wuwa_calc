@@ -178,10 +178,13 @@ const edgeLeft = (sel: CellSel, c: number): number => (c < sel.cols.length ? sel
 /** A finger's block wears its dot on the corner being dragged, the bottom-right at rest. */
 function paintCellDot(sel: CellSel, gridTop: number): void {
   if (!sel.touch) return;
-  const dot = cellSelDot ?? (cellSelDot = makeDot(sel.grid, grabCellDot));
+  // in the log's block rather than its grid, so the log's clip never cuts it at the table's edge
+  const block = sel.grid.closest(".rotation-block") ?? sel.grid;
+  const dot = cellSelDot ?? (cellSelDot = makeDot(block, grabCellDot));
   const [r, c] = sel.dot ?? [sel.r1 + 1, sel.c1 + 1];
-  dot.style.left = `${edgeLeft(sel, c)}px`;
-  dot.style.top = `${edgeTop(sel, r, gridTop)}px`;
+  const g = rect(sel.grid), b = rect(block);
+  dot.style.left = `${g.left - b.left + edgeLeft(sel, c)}px`;
+  dot.style.top = `${g.top - b.top + edgeTop(sel, r, gridTop)}px`;
 }
 /** The edges nearest page point `x`/`y`, walked from the last row reached as `trackBlock` walks. */
 function edgeAt(sel: CellSel, x: number, y: number): [number, number] {

@@ -6,7 +6,6 @@ import {
   CONCERTO_UNIT,
   ENERGY_UNIT,
   INPUT_NAME,
-  INTERCHANGEABLE,
   LEVEL_90_DOT,
   LEVEL_90_TUNE,
   MV_UNIT,
@@ -51,7 +50,6 @@ import {
   grantToOne,
   hasBuild,
   hitDamage,
-  isHeldInput,
   isProgress,
   isSignature,
   loadoutName,
@@ -77,7 +75,7 @@ import {
   teamAt,
   teamKey,
   weaponBase
-} from "./chunk-WELTDLY4.js";
+} from "./chunk-WJYNEJW2.js";
 
 // dist/src/page/display.js
 var shown = (s, i) => s.shownAfter?.[i] ?? [
@@ -511,13 +509,13 @@ var BETWEEN = "Between Actions";
 var RATE_SECTIONS = /* @__PURE__ */ new Set([OFFTUNE_RATE, OFFTUNE_MULT, HIT_ENERGY_MULT]);
 var ENERGY_REGEN = "Energy Regen";
 var MV_MULTIPLIER = "MV Multiplier";
-function tagOf(snap) {
+function tagOf(snap, next = snap.nextInput) {
   let press = snap.action;
   const cut = snap.cutAt;
-  const pressed = isHeldInput(snap.nextInput) ? cut : cut - (snap.inputDelay ?? 0);
-  if (cut < 0 || press.input === 14 || pressed >= press.animFrames)
+  const pressed = cut - (snap.inputDelay ?? 0);
+  if (cut < 0 || press.input === 14 || cut === press.animFrames || pressed >= press.animFrames)
     return null;
-  const word = NEXT_WORD[snap.nextInput] ?? "cancel";
+  const word = NEXT_WORD[next] ?? "cancel";
   const kind = word === "swap" ? "swap" : cut <= snap.delays.precision ? "insta" : cut < press.cutFrame ? "hit" : "cancel";
   return { text: `${word} @ ${cut}f`, kind, note: intentNote(snap) };
 }
@@ -528,11 +526,10 @@ function intentNote(snap) {
   return INTENT_NOTE[kind];
 }
 var INTENT_NOTE = {
-  [Timing.Auto]: "Cancel endlag after lastcommit, or into a swap as soon as possible",
+  [Timing.Implied]: "Cancel endlag after lastcommit, or into a swap as soon as possible",
   [Timing.Instant]: "Cancel as soon as possible",
   [Timing.FirstHit]: "Cancel after first hit",
   [Timing.LastCommit]: "Cancel endlag after lastcommit",
-  [Timing.Full]: "Plays its whole animation (no button)",
   [Timing.Summon]: "Plays its animation as the press before it is cut",
   [Timing.Background]: "Plays behind the field",
   [Timing.Resolver]: "Stands for the press it gives"
@@ -561,10 +558,10 @@ var NEXT_WORD = {
     /* Input.TuneBreak */
   ]: "break"
 };
-function putTag(raw, snap, swapIn = swappedIn(snap)) {
+function putTag(raw, snap, swapIn = swappedIn(snap), next = snap.nextInput) {
   if (swapIn)
     raw["swapin:action"] = 1;
-  const tag = tagOf(snap);
+  const tag = tagOf(snap, next);
   if (!tag)
     return;
   raw["tag:action"] = tag.text;
@@ -1054,8 +1051,21 @@ function foldCutDashes(lines) {
   }
   return out;
 }
+function cutIntoBreak(lines) {
+  const pressed = lines.filter((line) => !line.aggregate).flatMap((line) => line.isChain ? line.parts.map((p) => p.snap) : [line.snap]).filter(
+    (s) => !s.triggered || s.action.cast === 8
+    /* Cast.TuneBreak */
+  );
+  const out = /* @__PURE__ */ new Set();
+  for (let i = 0; i + 1 < pressed.length; i++)
+    if (pressed[i + 1].action.cast === 8)
+      out.add(pressed[i]);
+  return out;
+}
 function buildReport(lines, origin = 0) {
   lines = foldCutDashes(lines);
+  const intoBreak = cutIntoBreak(lines);
+  const nextOf = (snap) => intoBreak.has(snap) ? 9 : snap.nextInput;
   const columns = [
     { key: "member", label: "member", align: "left" },
     { key: "action", label: "action", align: "left" },
@@ -1096,13 +1106,13 @@ function buildReport(lines, origin = 0) {
       full: RESOURCE_NAME[key]
     }))
   ];
-  const isShort = (snap) => snap.action.timing === Timing.Background || snap.action.timing === Timing.Full;
+  const isShort = (snap) => snap.action.timing === Timing.Background || snap.action.input === 15;
   const isShortLine = (line) => line.members?.length ? line.members.every(isShort) : isShort(line.snap);
   const endOf = (s) => s.action.cast === 6 ? s.frame + s.action.animFrames : s.triggered && s.hitAt !== void 0 ? s.hitAt : s.frame + s.frames + (s.swapFrames ?? 0);
   const partOf = (snap, avg, shown3) => {
     const part = rowValues(snap, { mv: landedMv(snap), avg });
     part.raw.action = snap.action.name;
-    putTag(part.raw, snap);
+    putTag(part.raw, snap, void 0, nextOf(snap));
     const end = endOf(snap);
     part.raw.time = clockAt(end - origin);
     part.raw["end:time"] = end;
@@ -1120,7 +1130,7 @@ function buildReport(lines, origin = 0) {
     const snap = line.snap;
     const { raw, sources, buffed, hits } = rowValues(snap, { mv: line.mv, avg: line.avg }, line.members ?? []);
     raw.action = line.id;
-    putTag(raw, snap, (line.members?.length ? line.members : [snap]).some(swappedIn));
+    putTag(raw, snap, (line.members?.length ? line.members : [snap]).some(swappedIn), nextOf(snap));
     const members = line.members?.length ? line.members : [snap];
     const pressed = members.filter((m) => !isShort(m));
     const end = pressed.length ? endOf(pressed[pressed.length - 1]) : Math.max(...members.map(endOf));
@@ -1191,6 +1201,8 @@ var TEAMS = Object.fromEntries(ALL_TEAMS.map(({ loadouts, mdps }, i) => [
   loadouts.map((l, j) => member(l, mdps[j]))
 ]));
 var PRIMARY_TEAMS = new Set(PRIMARY_TEAM.flatMap((primary, i) => primary ? [teamKey(i)] : []));
+var TWO_VIGOR = /* @__PURE__ */ new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi", "Lucielle"]);
+var roleOf = (m) => m.mainDps ? "mdps" : TWO_VIGOR.has(m.name) ? "support" : "subdps";
 var MDPS_NAMES = /* @__PURE__ */ new Set();
 for (const members of Object.values(TEAMS))
   for (const m of members)
@@ -1448,7 +1460,7 @@ var poolAdded = [];
 var poolNeeds = /* @__PURE__ */ new Map();
 var poolAlone = /* @__PURE__ */ new Set();
 var poolKey = null;
-function leaderNeeds() {
+function mdpsNeeds() {
   const added = [...new Set([...resonatorFilters].filter(([, mode]) => mode === "include").map(([key2]) => tagOwner(key2)))];
   const key = added.join("\0");
   if (key === poolKey)
@@ -1457,22 +1469,23 @@ function leaderNeeds() {
   poolAlone = new Set(added);
   for (const ms of Object.values(TEAMS)) {
     const here = added.filter((o) => ms.some((x) => x.name === o));
-    if (here.length > 1 && ms.some((x) => x.mainDps && here.includes(x.name)))
+    if (here.length > 1 && ms.some((x) => roleOf(x) === "mdps" && here.includes(x.name)))
       for (const o of here)
         poolAlone.delete(o);
     const whole = ms.every((x) => added.includes(x.name));
+    const exact2 = whole && ms.filter((x) => roleOf(x) === "support").length === 1;
     for (const m of ms) {
       if (!MDPS_NAMES.has(m.name) || !added.includes(m.name))
         continue;
-      const held = m.mainDps || whole ? added.filter((o) => o !== m.name && ms.some((x) => x.name === o)).length : 0;
-      poolNeeds.set(m.name, Math.max(poolNeeds.get(m.name) ?? 0, Math.min(1, held)));
+      const held = roleOf(m) === "mdps" || whole ? added.filter((o) => o !== m.name && ms.some((x) => x.name === o)).length : 0;
+      poolNeeds.set(m.name, Math.max(poolNeeds.get(m.name) ?? 0, exact2 ? held : Math.min(1, held)));
     }
   }
   return poolNeeds;
 }
 function teamWanted(key, members) {
   const has = (name) => members.some((m) => m.name === name);
-  if (!PRIMARY_TEAMS.has(key) && !members.some((m) => INTERCHANGEABLE.has(m.loadout) && included(m.name)) && !members.every((m) => INTERCHANGEABLE.has(m.loadout) || included(m.name)))
+  if (!PRIMARY_TEAMS.has(key) && !members.some((m) => roleOf(m) === "support" && included(m.name)) && !members.every((m) => roleOf(m) === "support" || included(m.name)))
     return false;
   for (const m of members) {
     const keys = [...resonatorFilters].filter(([key2]) => tagOwner(key2) === m.name);
@@ -1486,7 +1499,7 @@ function teamWanted(key, members) {
     if (!filters.sequences.includes(m.name) && keys.some(([, mode]) => mode === "include") && !keys.some(([key2, mode]) => mode === "include" && levels.includes(parseTag(key2).sequence)))
       return false;
   }
-  const needs = leaderNeeds();
+  const needs = mdpsNeeds();
   if (poolAdded.length > 1 && poolAdded.some((o) => poolAlone.has(o) && has(o)))
     return true;
   if (!needs.size)
@@ -1496,7 +1509,7 @@ function teamWanted(key, members) {
     if (need === void 0)
       continue;
     const others = poolAdded.filter((o) => o !== m.name && has(o)).length;
-    const wants = m.mainDps || poolAdded.length < 2 ? need : Math.max(need, 1);
+    const wants = roleOf(m) === "mdps" || poolAdded.length < 2 ? need : Math.max(need, 1);
     if (others >= wants)
       return true;
   }
@@ -2524,8 +2537,47 @@ function imageOf(g, cls) {
   const dir = g ? dirOf(g) : null;
   if (!dir)
     return "";
+  if (g.id && dir === "resonators") {
+    return `<img class="${cls}" data-res="${g.id}" ${resonatorSrc(g.id, false)} alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.srcset='';this.src='${UNKNOWN}'">`;
+  }
   const src = g.id ? `./images/${dir}/${g.id}.webp` : UNKNOWN;
   return `<img class="${cls}" src="${src}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${UNKNOWN}'">`;
+}
+var peebs = () => document.body.classList.contains("peebs");
+function resonatorSrc(id, portrait) {
+  if (peebs())
+    return `src="./images/peebs/${id}.png"`;
+  if (!portrait)
+    return `src="./images/resonators/${id}.webp"`;
+  return `src="./images/resonators/80/${id}.webp" srcset="./images/resonators/80/${id}.webp 1x, ./images/resonators/160/${id}.webp 2x"`;
+}
+function wirePeebToggle(redraw) {
+  const toggle = document.getElementById("peebToggle");
+  if (!toggle)
+    return;
+  toggle.setAttribute("aria-checked", String(peebs()));
+  toggle.addEventListener("click", () => {
+    const on = !peebs();
+    document.body.classList.toggle("peebs", on);
+    toggle.setAttribute("aria-checked", String(on));
+    try {
+      localStorage.setItem("wuwa.peebs", on ? "on" : "off");
+    } catch {
+    }
+    for (const img of document.querySelectorAll("img[data-res]")) {
+      const tpl = document.createElement("template");
+      tpl.innerHTML = `<img ${resonatorSrc(+img.dataset.res, img.hasAttribute("data-portrait"))}>`;
+      const fresh = tpl.content.firstElementChild;
+      img.onerror = () => {
+        img.onerror = null;
+        img.srcset = "";
+        img.src = UNKNOWN;
+      };
+      img.srcset = fresh.getAttribute("srcset") ?? "";
+      img.src = fresh.getAttribute("src");
+    }
+    redraw();
+  });
 }
 var named = null;
 function gearNamed() {
@@ -2556,7 +2608,7 @@ function portraitNamed(name, cls) {
   const id = gearNamed().get(name)?.id;
   if (!id)
     return imageOf(void 0, cls);
-  return `<img class="${cls}" src="./images/resonators/80/${id}.webp" srcset="./images/resonators/80/${id}.webp 1x, ./images/resonators/160/${id}.webp 2x" width="80" height="80" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.srcset='';this.src='${UNKNOWN}'">`;
+  return `<img class="${cls}" data-res="${id}" data-portrait ${resonatorSrc(id, true)} width="80" height="80" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.srcset='';this.src='${UNKNOWN}'">`;
 }
 var ICON_SLOT = `<span class="icon"></span>`;
 function weaponIconByName(tag) {
@@ -2824,6 +2876,8 @@ function showError(err) {
     return;
   box.hidden = false;
   box.textContent = errorText;
+  if (overlay.parentElement !== document.body)
+    document.body.append(overlay);
   clearTimeout(overlayTimer);
   overlayTimer = void 0;
   overlay.hidden = false;
@@ -2935,6 +2989,8 @@ export {
   SWAP_IN_TAG,
   buildReport,
   TEAMS,
+  TWO_VIGOR,
+  roleOf,
   RESONATOR_HUE,
   FALLBACK_HUE,
   weaponHue,
@@ -2994,6 +3050,7 @@ export {
   pageUrl,
   routeTeam,
   iconOf,
+  wirePeebToggle,
   iconNamed,
   portraitNamed,
   ICON_SLOT,
@@ -3009,6 +3066,7 @@ export {
   costBox,
   drawKeeping,
   matrixBox,
+  overlay,
   overlayPhase,
   overlayNow,
   redrawWaits,

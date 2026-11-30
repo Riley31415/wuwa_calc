@@ -80,10 +80,23 @@ function foldCutDashes(lines: ChainGroup[]): ChainGroup[] {
   }
   return out;
 }
+/** The presses the next press shown after is a Tune Break: their tags read BREAK, whatever the cut was taken for (a
+ *  swap's can come just ahead of the break a full bar queues, the swap played after it). */
+function cutIntoBreak(lines: ChainGroup[]): Set<ResolvedSnapshot> {
+  // a triggered hit between them aside; the auto-generated break is itself a triggered press
+  const pressed = lines.filter((line) => !line.aggregate)
+    .flatMap((line) => (line.isChain ? line.parts.map((p) => p.snap) : [line.snap]))
+    .filter((s) => !s.triggered || s.action.cast === Cast.TuneBreak);
+  const out = new Set<ResolvedSnapshot>();
+  for (let i = 0; i + 1 < pressed.length; i++) if (pressed[i + 1]!.action.cast === Cast.TuneBreak) out.add(pressed[i]!);
+  return out;
+}
 /** The forte gauges are shown under their generic names: the table holds a whole team. The clock
  *  reads from `origin`, the frame shown as 0.00s. */
 export function buildReport(lines: ChainGroup[], origin = 0): Report {
   lines = foldCutDashes(lines);
+  const intoBreak = cutIntoBreak(lines);
+  const nextOf = (snap: ResolvedSnapshot): Input => (intoBreak.has(snap) ? Input.TuneBreak : snap.nextInput);
   const columns: Column[] = [
     { key: "member", label: "member", align: "left" },
     { key: "action", label: "action", align: "left" },
@@ -117,12 +130,10 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     })),
   ];
 
-  // a short (dimmed) row is a press nobody presses: background (`Timing.Background`: a coordinated hit, a field tick,
-  // an
-  // Outro, a swap) or one that plays itself (`Timing.Full`, `Input.Auto`); a folded row is short only if every member
-  // is
+  // a short (dimmed) row is a press nobody presses: background (a coordinated hit, a field tick, an Outro, a swap) or
+  // one that plays itself (`Input.Auto`); a folded row is short only if every member is
   const isShort = (snap: ResolvedSnapshot) => snap.action.timing === Timing.Background ||
-    snap.action.timing === Timing.Full;
+    snap.action.input === Input.Auto;
   const isShortLine = (line: ChainGroup) => (line.members?.length ? line.members.every(isShort) : isShort(line.snap));
 
   // a press ends where its animation ran out, or was cut or swapped out of (the swap delay a swap out
@@ -132,7 +143,7 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
   const partOf = (snap: ResolvedSnapshot, avg: number, shown: ResolvedSnapshot): ReportPart => {
     const part = rowValues(snap, { mv: landedMv(snap), avg });
     part.raw.action = snap.action.name;
-    putTag(part.raw, snap);
+    putTag(part.raw, snap, undefined, nextOf(snap));
     const end = endOf(snap);
     part.raw.time = clockAt(end - origin);
     part.raw["end:time"] = end;
@@ -148,7 +159,7 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     const { raw, sources, buffed, hits } = rowValues(snap, { mv: line.mv, avg: line.avg }, line.members ?? []);
     raw.action = line.id;
     // a group is cut where its last press is, and swapped in on where any of its presses was
-    putTag(raw, snap, (line.members?.length ? line.members : [snap]).some(swappedIn));
+    putTag(raw, snap, (line.members?.length ? line.members : [snap]).some(swappedIn), nextOf(snap));
     // a group or a field's run ends when its last press does, whatever snap the row reads — its last
     // untriggered one, unless every press was triggered
     const members = line.members?.length ? line.members : [snap];
@@ -208,7 +219,7 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     const lens = [c.label.length];
     for (const r of rows) {
       lens.push(shown(r, c).length + tagLen(r, c));
-      // a part's name is indented in the grid (index.css `.parts .name`), so it needs the room
+      // an opened group's first part carries the ▾ beside its name, so it needs the room
       for (const p of r.parts) lens.push(shown(p, c).length + (c.key === "action" ? 3 : 0) + tagLen(p, c));
     }
     return { ...c, width: Math.max(...lens) + 1 };

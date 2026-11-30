@@ -537,7 +537,8 @@ export const SUOMING_RESONATOR = new Resonator({
   },
 });
 
-const UBA12UHA12 = new ActionGroup("Basic - Unfurled 12 + Whirling Thunder 12", [UBA1, UBA2, UHA1, UHA2]);
+const UBA12UHA12 = new ActionGroup("Basic - Unfurled Canopy 12 + Whirling Thunder 12", [UBA1, UBA2, UHA1, UHA2]);
+const UBA12UHA1 = new ActionGroup("Basic - Unfurled Canopy 12 + Whirling Thunder 1", [UBA1, UBA2, UHA1]);
 const UBA234 = new ActionGroup("Basic - Unfurled Canopy 234", [UBA2, UBA3, UBA4]);
 const UBA34 = new ActionGroup("Basic - Unfurled Canopy 34", [UBA3, UBA4]);
 const UBA12 = new ActionGroup("Basic - Unfurled Canopy 12", [UBA1, UBA2]);
@@ -550,8 +551,9 @@ const UBA123 = new ActionGroup("Basic - Unfurled Canopy 123", [UBA1, UBA2, UBA3]
 const SM_ROTATION = new Rotation([
  
   SWAPIN, BA12.dash(), BA12.dash(), BA1.dash(), BA1, SealedDelusion,
-  IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), IntroThunderRending.previsit(),
-    IntroWhirlingThunder.previsit(),
+
+  IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), 
+  IntroThunderRending.previsit(),IntroWhirlingThunder.previsit(),
   Liberation, OutroUnison,
 
   IntroFlashRift, IntroSealedDelusion, IntroThunderRending, IntroWhirlingThunder,
@@ -567,28 +569,31 @@ const SM_ROTATION = new Rotation([
  *  Engraved Heart spends the bar and leaves her in Awakened Mind, which is the state the next
  *  loop's Flash Rift is written for. */
 const SM_ROTATION_MDPS = new Rotation([
-  IntroFlashRift, IntroSealedDelusion, IntroThunderRending.insta(), IntroWhirlingThunder.insta(),
+  //IntroThunderRending.insta(), IntroWhirlingThunder.insta(),
+
+  IntroFlashRift, IntroSealedDelusion,
   Liberation,
   RiftCleaver.dash(),
   UBA12UHA12.dash(),
-  UBA12UHA12,
+  UBA12UHA1.timedDash(48),
+  UBA12.firstHit(),
   UnforsakenMind, EngravedHeart, SUHSIN,
   Outro,
 ]);
 
 const SM_ROTATION_MDPS_DOUBLE = new Rotation([
   IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), 
-  UBA12, SWAP,
+  UBA12.insta(), SWAP,
 
   IntroThunderRending.previsit(), IntroWhirlingThunder.previsit(), 
   UHA2.insta(), SWAP,
 
-  IntroFlashRift, IntroSealedDelusion, IntroThunderRending, IntroWhirlingThunder,
+  IntroThunderRending, IntroWhirlingThunder,
   Liberation,
   RiftCleaver.dash(),
   UBA12UHA12.dash(),
   UBA12UHA12,
-  UnforsakenMind, EngravedHeart, SUHSIN,
+  UnforsakenMind, EngravedHeart, BA1, 
   Outro,
 ]);
 

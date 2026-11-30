@@ -445,8 +445,8 @@ const MO_ROTATION = new Rotation([
   START_LAST, BA1.firstHit(), Skill, SWAP,
   SWAPIN, BA123, GeopotentialShift,
 
-  Intro, Liberation,
-  WBA123, DistributedArray, Inversion,
+  Intro,
+  WBA123, DistributedArray, Inversion, Liberation,
   REACTOR_HUSK.insta(), SPACETREK_EXPLORER, Outro,
 ]);
 

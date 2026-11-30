@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { appliedByMe, currentCast, currentHit, currentTeam, isCast, isType, lastHit, runningAction, runningAnyOf, queueQTE, applyCurrent, applyEnemy, isHeld, removeStack, revokeCurrent, setStacksSelf, stacksOf, addGain, forte1, addStatAs, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { Action, ActionGroup, SUCCESSFUL_DODGE, SWAP } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import type { BulletDef } from "../../engine/def/actiondef.js";
 import type { TeamMember } from "../../engine/state/member.js";
@@ -17,10 +17,11 @@ import { POLEMOS, POLEMOS_MAINSLOT, THORNS_OF_AMBITION_5PC, COLLAPSAR_BLADE_MAIN
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { HERON, HERON_MAINSLOT, MOONLIT_CLOUDS_5PC } from "../../echoes/jinzhou.js";
+import { HERON, HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT } from "../../echoes/jinzhou.js";
 import { AEMEATH_RESONATOR } from "./aemeath.js";
 import { LUUK_RESONATOR } from "../spectro/luuk.js";
 import { QINGXIAO_RESONATOR } from "../aero/qingxiao.js";
+import { JINGRAN_RESONATOR } from "./jingran.js";
 
 /* ----------------------------------------------------------------------------------- states */
 
@@ -85,7 +86,7 @@ const Efflorescent = annaAction("Basic - Thornrose Prelude: Efflorescent", { inp
   updateBuffs: () => revokeCurrent(BUD) });
 // "Holding Resonance Liberation ends the Eclipse Phantom form, clears both Gluttony and Blood Frenzy, and
 // casts ... Efflorescent": her way back to Rosed Silverthorn without an Intro
-const EfflorescentHold = annaAction("Basic - Thornrose Prelude: Efflorescent (Hold Liberation)",
+const EfflorescentHold = annaAction("Basic - Thornrose Prelude: Efflorescent (Liberation)",
   { input: Input.LiberationHold, holds: ECLIPSE, animFrames: 73, animPriority: { 0: 2 }, castPriority: 10,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [...hits([[5, 12, 17, 23], 1093, 23, 46, 733, 5], [49, 10196, 214, 428, 6838]), gluttony(23, 49)],
@@ -482,28 +483,36 @@ export const ANNA_RESONATOR = new Resonator({
  *  Eclipse Phantom, sets off Abloom; Stages 1-4 and Thorncage turn the 100 Gluttony into Blood Frenzy for
  *  Voracity: Eclipse, and Stage 4 spends the Liberation's Bloodthirst to arm Bloodbathed for the Outro.
  *  One echo cast per mainslot she may wear. */
+const CBA12 = new ActionGroup("Basic - Crescent Moon Waltz 12", [CBA1, CBA2]);
+const CBA123 = new ActionGroup("Basic - Crescent Moon Waltz 123", [CBA1, CBA2, CBA3]);
 const CBA234 = new ActionGroup("Basic - Crescent Moon Waltz 234", [CBA2, CBA3, CBA4]);
 const CBA1234 = new ActionGroup("Basic - Crescent Moon Waltz 1234", [CBA1, CBA2, CBA3, CBA4]);
 const CBA123finale = new ActionGroup("Basic - Crescent Moon Waltz 123 Finale", [CBA1, CBA2, CBA3, Finale]);
-const CBA12Overture34 = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 34", [CBA1, CBA2, Overture, CBA3,
-  CBA4]);
-const CBA12Overture3finale = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 3 Finale", [CBA1, CBA2, Overture,
-  CBA3, Finale]);
+const CBA23finale = new ActionGroup("Basic - Crescent Moon Waltz 23 Finale", [CBA2, CBA3, Finale]);
+const CBA12Overture34 = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 34", [CBA1, CBA2, Overture, CBA3,CBA4]);
+const CBA12Overture3 = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 3", [CBA1, CBA2, Overture, CBA3]);
+const CBA2Overture34 = new ActionGroup("Basic - Crescent Moon Waltz 2 Overture 34", [CBA2, Overture, CBA3,CBA4]);
+const CBA2Overture3 = new ActionGroup("Basic - Crescent Moon Waltz 2 Overture 3", [CBA2, Overture, CBA3]);
+const CBA23 = new ActionGroup("Basic - Crescent Moon Waltz 23", [CBA2, CBA3]);
+const CBA2Overture3finale = new ActionGroup("Basic - Crescent Moon Waltz 2 Overture 3 Finale", [CBA2, Overture, CBA3,Finale]);
+const CBA12Overture3finale = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 3 Finale", [CBA1, CBA2, Overture,CBA3, Finale]);
 
 const BA123 = new ActionGroup("Basic - Thornrose Prelude 123", [BA1, BA2, BA3]);
 
 const ANNA_ROT_SUBDPS = new Rotation([
   SWAPIN, BA123, 
-  Intro, RosetteVoracity.firstHit(), Liberation, Pyre, Thorncage,
-  CBA234, Eclipse,
-  POLEMOS, HYVATIA, HERON, VOIDWING_MOTH, Outro,
+  Intro, RosetteVoracity.firstHit(), 
+  Liberation, Pyre, 
+  Thorncage, CBA234, 
+  Eclipse, EfflorescentHold.insta(),
+  POLEMOS, HYVATIA, HERON.insta(),STONEWALL_BRACER_1.insta(), VOIDWING_MOTH.insta(), Outro,
 ]);
 
 const ANNA_ROT_MDPS = new Rotation([
-  Intro, RosetteVoracity.firstHit(), Pyre, 
-  CBA123finale, 
-  Liberation, Eclipse, 
-  CBA12Overture3finale, Evernight,
+  Intro, RosetteVoracity.firstHit(), 
+  Liberation, Pyre, 
+  Thorncage, CBA23finale, CBA123finale,
+  Eclipse, EfflorescentHold.insta(),
   Outro,
 ]);
 
@@ -519,6 +528,8 @@ export const ANNA_RUPTURE = new Loadout({
     new EchoLoadout(VOIDWING_MOTH_MAINSLOT, REEL_5PC).requires(AEMEATH_RESONATOR, LUUK_RESONATOR, QINGXIAO_RESONATOR),
     new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
     new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
+          // worn for the shield, which Jingran's Trace the Vestige feeds on //STONEWALL_BRACER_1.instaDash(),
+          new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Fusion3, Mainstat.ATK1),
     substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,

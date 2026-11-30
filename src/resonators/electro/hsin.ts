@@ -843,7 +843,7 @@ export const HSIN_RESONATOR = new Resonator({
   updateDebuffs: () => {
     if (!isActive() && runningAnyOf(ANSWERING_HEART_HITS)) addGain({ forte1: -currentHit().forte1 });
   },
-  color: "#f1a49b",
+  color: "#f1cf8a",
   actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, HA, MA, MA.swapIn(), ReignHold, ReignPlunge, DC, Skill, RealmWanderer,
     RealmProtector, IBA1, IBA1.swapIn(), IBA2, IBA3, IHA, UpwardCut, IMA, IDC, ISkill, PillarsAligned, FBA1,
     FBA1.swapIn(), FBA2, FBA3, FBA4, FADC, Beholding, FHA, Lib1, Lib2, UIntro, ManifoldAnswering, ManifoldAnsweringSI,
@@ -906,7 +906,7 @@ const HS_ROTATION_FLARE_S2 = new Rotation([
 const HS_ROTATION_UNISON = new Rotation([
   UIntro.previsit(), ManifoldAnswering.previsit(), ManifoldAnsweringSI.previsit(), BA34,
   RealmProtector, Lib1,
-  IBA1, ISkill, OutroUnison,
+  IBA1, ISkill.insta(), OutroUnison,
 
   ManifoldIllumining, ManifoldIlluminingSI,
   FBA12.dash(), FBA123.firstHit(), SUHSIN_HSIN, FHA,
@@ -916,11 +916,11 @@ const HS_ROTATION_UNISON = new Rotation([
 const HS_ROTATION_UNISON_S2 = new Rotation([
   UIntro.firstPrevisit(), ManifoldAnswering.firstPrevisit(), ManifoldAnsweringSI.firstPrevisit(),
   RealmProtector, Lib1,
-  IBA1, ISkill, OutroUnison,
+  IBA1, ISkill.insta(), OutroUnison,
 
   UIntro.previsit(), ManifoldAnswering.previsit(), ManifoldAnsweringSI.previsit(), BA34,
   RealmProtector, Lib1,
-  IBA1, ISkill, OutroUnison,
+  IBA1, ISkill.insta(), OutroUnison,
 
   ManifoldIllumining, ManifoldIlluminingSI,
   FBA12.dash(), FBA123.firstHit(), SUHSIN_HSIN, FHA,

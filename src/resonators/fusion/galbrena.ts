@@ -447,7 +447,7 @@ const SeraphicExecution45 = new ActionGroup("Forte Basic - Seraphic Execution 45
   SeraphicExecution5]);
 
 const GB_ROTATION = new Rotation([
-  Intro, HA23, BA3, Encroach, MA, BA3,
+  Intro, HA23.dash(), BA3, Encroach, MA, BA3,
   AscentOfMalice, CORROSAURUS, Liberation,
   SeraphicExecution2345.dash(),
   SeraphicExecution345,
@@ -455,7 +455,7 @@ const GB_ROTATION = new Rotation([
 ]);
 
 const GB_ROTATION_ECHO = new Rotation([
-  Intro, HA23, BA3, Encroach, MA, BA3,
+  Intro, HA23.dash(), BA3, Encroach, MA, BA3,
   AscentOfMalice, CORROSAURUS, Liberation,
   SeraphicExecution2.hitDash(),SeraphicExecution3.instaDash(),
   SeraphicExecution45.dash(),

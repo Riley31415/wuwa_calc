@@ -378,16 +378,18 @@ const BA12 = new ActionGroup("Basic - Origin Calculus 12", [BA1, BA2]);
  *  2. search the fastest steady loop behind it
  *  3. try that loop behind each of those openers: the fastest it plays behind as fast is the opener here */
 const SK_LOOP = new Rotation([
-  // the fastest opener leaving 1 forte with the Liberation inside 3s (PRELOAD=1 LIB_BY=179: 5.60s, Liberation at 1.43s)
+  // the opener leaving 1 forte under the precise hold (scratch search, Nov 29 2026): Mid-air's point lands past the
+  // swap, as the loop's does
   SWAPIN_OPENER,
-  BA123, Liberation, BA123, FHA, Skill.dash(), BA123, FHA,
-  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
+  BA123, Liberation, Skill, BA23, FHA.dash(),
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER,
+  BA123, FHA.jump(), MA.insta(), Outro,
 
-  // swapped in mid-fight (no Outro handed her the field): the fastest opener leaving 1 forte with no Liberation
-  // deadline
+  // swapped in mid-fight (no Outro handed her the field): leaving 1 forte under the precise hold (scratch search, Nov
+  // 29 2026), the jump keeping her mid-air through the Liberation for Mid-air's point past the swap
   SWAPIN,
-  BA123, Skill, BA23, FHA.dash(), BA123, FHA,
-  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, Outro,
+  BA12, Skill.dash(), BA123, FHA.dash(), BA123, FHA.jump(),
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, MA.insta(), Outro,
 
   Intro, EIntro,
   BA12, Skill, 

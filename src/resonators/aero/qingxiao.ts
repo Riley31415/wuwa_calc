@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { applied, currentCast, currentHit, onAction, runningAction, isType, currentTeam, appliedByMember, runningAnyOf, queue, applyCurrent, applyTeam, applyEnemy, maxStackIncrease, revokeCurrent, revokeTeam, stacksOfEnemy, stacksOf, isHeld, addBuff, forte1, addGain, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE, JUMP } from "../../engine/def/action.js";
 import { START_LAST } from "../../engine/def/markers.js";
 import { applyStrain, TUNE_BREAK, TUNE_STRAIN_SHIFTING, TUNE_STRAIN_INTERFERED, TUNE_SHIFTABLE, strainPayout, tuneBreak } from "../tunebreak.js";
 import { GLINT_OF_CLOUDS, RED_SPRING } from "../../weapons/sword.js";
@@ -69,9 +69,9 @@ const MA2 = qxAction("Mid-air - Stringblade 2", { input: Input.Basic, inputPrior
     { hitFrame: 18, mv: 2245, energy: 41, concerto: 81, offtune: 1290, forte2: 216 },
     { hitFrame: 23, mv: 2245, energy: 41, concerto: 81, offtune: 1290, forte2: 216 },
   ]});
-// "While in mid-air, Resonance Skill is replaced by Mid-air Attack - Stringblade Stage 3", so it needs
-// no Stage 2 before it; "After landing from Mid-air Attack - Stringblade Stage 3"
-const MA3 = qxAction("Mid-air - Stringblade 3", { input: Input.Skill, castPosition: Position.Midair,
+// the mid-air chain's third press, off Stage 2; "After landing from Mid-air Attack - Stringblade Stage 3"
+const MA3 = qxAction("Mid-air - Stringblade 3", { input: Input.Basic, inputPriority: 1, after: [MA2],
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 86, animPriority: { 68: 2 }, castPriority: 2, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 1114, energy: 20, concerto: 40, offtune: 640, forte2: 107 },
@@ -81,12 +81,17 @@ const MA3 = qxAction("Mid-air - Stringblade 3", { input: Input.Skill, castPositi
     { hitFrame: 42, commitFrame: 18, mv: 1114, energy: 20, concerto: 40, offtune: 640, forte2: 107 },
     { hitFrame: 70, mv: 8351, energy: 150, concerto: 300, offtune: 4800, forte2: 802 },
   ]});
+// "While in mid-air, Resonance Skill is replaced by Mid-air Attack - Stringblade Stage 3": the same press on the
+// Skill button, with no Stage 2 before it
+const MA3Skill = MA3.variant("Mid-air - Stringblade 3 (Skill)", { input: Input.Skill, inputPriority: 0, castPriority: 4,
+  castPosition: Position.Midair });
 // "While in the Sword Flight state, Jump is replaced by Plunging Attack"
 const Plunge = qxAction("Mid-air - Plunging Attack", { input: Input.Jump, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [{ hitFrame: 39, mv: 8629, energy: 155, concerto: 310, offtune: 4960 }]});
 // Stage 3 also follows landing from Mid-air Stage 3, the Plunging Attack and her Tune Break
-const BA3 = qxAction("Basic - Stringblade 3", { input: Input.Basic, inputPriority: 1, after: [BA2, MA3, Plunge,
+const BA3 = qxAction("Basic - Stringblade 3", { input: Input.Basic, inputPriority: 1, after: [BA2, MA3, MA3Skill,
+  Plunge,
   TUNE_BREAK], animFrames: 48, castPriority: 2, updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1), node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 2436, energy: 44, concerto: 88, offtune: 1400, forte2: 234 },
@@ -237,8 +242,10 @@ const FHA = qxAction("Forte Heavy - Heaven's Reckoning", { endPosition: Position
   resetForte2: true,
 });
 
+// it grounds her, wherever it was cast
 const Liberation = qxAction("Liberation - Billows Beneath Heaven", {
-  input: Input.Liberation, animFrames: 300, castPriority: 10, timestop: [0, 300], motionStop: [0, 300],
+  input: Input.Liberation, endPosition: Position.Grounded, animFrames: 300, castPriority: 10, timestop: [0, 300],
+    motionStop: [0, 300],
     cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 140, mv: 3341, offtune: 160 },
@@ -330,7 +337,7 @@ const RESONANT_CHIME = new Buff({
   },
 });
 
-const CLARITY_FORTE = new Set<Action>([BA1, BA2, BA3, BA4, MA1, MA2, MA3, DC, Ascendant]);
+const CLARITY_FORTE = new Set<Action>([BA1, BA2, BA3, BA4, MA1, MA2, MA3, MA3Skill, DC, Ascendant]);
 /** Heaven's Clarity: up from combat start and again off every Liberation, gone the moment
  *  Heaven's Reckoning is cast. While up, Sheathed/Drawn hits bank their gauges twice as fast, and
  *  Heavy Attack - Stringblade lays 3 Mindlock and enhances the next Heaven's Reckoning. */
@@ -404,7 +411,8 @@ export const QINGXIAO_RESONATOR = new Resonator({
   element: Attribute.Aero,
   weapon: WeaponType.Sword,
   color: "#6cc5b0",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, MA1, MA1.swapIn(), MA2, MA3, Plunge, DC, HA, Skill, Ascendant, FBA1,
+  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, MA1, MA1.swapIn(), MA2, MA3, MA3Skill, Plunge, DC, HA, Skill, Ascendant,
+    FBA1,
     FBA1.swapIn(), FBA2, FBA3, FBA4, FDC, FHA, Liberation, Intro, Outro, tuneBreak(120, 120, [0, 120], [0, 100],
     [[64, 10000], [70, 10000, 64], [76, 10000, 64], [82, 10000, 64], [101, 120000]])],
   maxEnergy: 12500,
@@ -443,7 +451,7 @@ export const QINGXIAO_RESONATOR = new Resonator({
  *  every Heavy Attack - Stringblade. The first Stringblade or Ephemeral basic to land while any is
  *  held spends the lot on a Juque Perdition. */
 const EXORCISING_SEAL = new Buff({ name: "Qingxiao S1: Exorcising Seal", maxStacks: 25 });
-const SEAL_SPENDERS = new Set<Action>([BA1, BA2, BA3, BA4, MA1, MA2, MA3, FBA1, FBA2, FBA3, FBA4]);
+const SEAL_SPENDERS = new Set<Action>([BA1, BA2, BA3, BA4, MA1, MA2, MA3, MA3Skill, FBA1, FBA2, FBA3, FBA4]);
 /** S1: +16% Crit. Rate, and the Seal above. Swordlight Ward is damage taken. */
 const QX_S1 = new Sequence({
   name: "Qingxiao S1: Like Clouds That Meet and Drift Apart",
@@ -536,15 +544,34 @@ function stringbladeBanks(): void {
  *  Liberation to bring Clarity back, the echo and out. Both opener and loop. */
 
 const FBA1234 = new ActionGroup("Forte - Ephemeral Transcendence 1234", [FBA1, FBA2, FBA3, FBA4]);
+const FBA123 = new ActionGroup("Forte - Ephemeral Transcendence 123", [FBA1, FBA2, FBA3]);
+const FBA12 = new ActionGroup("Forte - Ephemeral Transcendence 12", [FBA1, FBA2]);
 const MA123 = new ActionGroup("Mid-air - Stringblade 123", [MA1, MA2, MA3]);
 
 const BA34 = new ActionGroup("Basic - Stringblade 34", [BA3, BA4]);
+const BA12 = new ActionGroup("Basic - Stringblade 12", [BA1, BA2]);
+const BA123 = new ActionGroup("Basic - Stringblade 123", [BA1, BA2, BA3]);
+const BA1234 = new ActionGroup("Basic - Stringblade 1234", [BA1, BA2, BA3, BA4]);
 
 const QX_ROTATION = new Rotation([
-  START_LAST, BA1.insta(), Liberation, CALAMITY_EFFIGY.insta(), SWAP,
-  Intro, MA123, BA34, Skill, HA,
-  FBA1234, FHA,
-  Liberation, CALAMITY_EFFIGY.insta(), Outro,
+  START_LAST, BA1, Liberation, BA123,
+  CALAMITY_EFFIGY.insta(), SWAP,
+
+  Intro, MA1, MA3Skill, Skill,
+  HA, FBA1234,
+  FHA, Liberation, 
+  BA1234.firstHit(),
+  CALAMITY_EFFIGY.insta(), Outro,
+]);
+const QX_ROTATION_16s = new Rotation([
+  START_LAST, BA1, Liberation, BA123,
+  CALAMITY_EFFIGY.insta(), SWAP,
+
+  Intro, MA1, MA3Skill, Skill,
+  HA, FBA1234, FBA12,
+  FHA, Liberation, 
+  BA1234.firstHit(),
+  CALAMITY_EFFIGY.insta(), Outro,
 ]);
 
 export const QINGXIAO = new Loadout({
@@ -563,5 +590,23 @@ export const QINGXIAO = new Loadout({
       Substat.Liberation, Substat.Basic),
   }),
   rotation: QX_ROTATION,
+  sequences: QX_SEQUENCES,
+});
+export const QINGXIAO_16s = new Loadout({
+  id: 14132,
+  resonator: QINGXIAO_RESONATOR,
+  weapons: [GLINT_OF_CLOUDS, EMERALD_OF_GENESIS, NEW_STD_SWORD, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
+  echoes: new Echoes({
+    sets: [new EchoLoadout(CALAMITY_EFFIGY_MAINSLOT, HEART_OF_EVILS_PURGE_5PC),
+      // Windward's 5pc needs Aero Erosion on the target, which only these three inflict
+      new EchoLoadout(NM_KELPIE_MAINSLOT, WINDWARD_5PC).requires(CARTETHYIA_RESONATOR, CIACCONA_RESONATOR,
+        ROVER_AERO_RESONATOR),],
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ATK1),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.FlatAtk, Substat.Heavy,
+      Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.FlatAtk, Substat.Heavy,
+      Substat.Liberation, Substat.Basic),
+  }),
+  rotation: QX_ROTATION_16s,
   sequences: QX_SEQUENCES,
 });

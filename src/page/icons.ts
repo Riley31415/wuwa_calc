@@ -22,9 +22,56 @@ export const iconOf = (g: Gear | null | undefined): string => imageOf(g, "icon")
 function imageOf(g: Gear | null | undefined, cls: string): string {
   const dir = g ? dirOf(g) : null;
   if (!dir) return "";
+  if (g!.id && dir === "resonators") {
+    return `<img class="${cls}" data-res="${g!.id}" ${resonatorSrc(g!.id, false)} alt="" loading="lazy" `
+      + `decoding="async" onerror="this.onerror=null;this.srcset='';this.src='${UNKNOWN}'">`;
+  }
   const src = g!.id ? `./images/${dir}/${g!.id}.webp` : UNKNOWN;
   return `<img class="${cls}" src="${src}" alt="" loading="lazy" decoding="async" `
     + `onerror="this.onerror=null;this.src='${UNKNOWN}'">`;
+}
+
+/* ------------------------------------------------------------------------------ peeb icons */
+
+/** Peeb mode: every resonator drawn as their peeb (images/peebs, by @yumetheyumyum) rather than their art.
+ *  The body's `peebs`, which each page's own head script sets from localStorage before the first paint. */
+const peebs = (): boolean => document.body.classList.contains("peebs");
+/** A resonator's src (and srcset) in the mode the page is in; `portrait` the 80px copies (`portraitNamed`). */
+function resonatorSrc(id: number, portrait: boolean): string {
+  if (peebs()) return `src="./images/peebs/${id}.png"`;
+  if (!portrait) return `src="./images/resonators/${id}.webp"`;
+  return `src="./images/resonators/80/${id}.webp" `
+    + `srcset="./images/resonators/80/${id}.webp 1x, ./images/resonators/160/${id}.webp 2x"`;
+}
+/** The switch at the bottom right (`#peebToggle`): every resonator on the page swapped in place, then
+ *  `redraw` for whatever the page holds as markup. */
+export function wirePeebToggle(redraw: () => void): void {
+  const toggle = document.getElementById("peebToggle");
+  if (!toggle) return;
+  toggle.setAttribute("aria-checked", String(peebs()));
+  toggle.addEventListener("click", () => {
+    const on = !peebs();
+    document.body.classList.toggle("peebs", on);
+    toggle.setAttribute("aria-checked", String(on));
+    try {
+      localStorage.setItem("wuwa.peebs", on ? "on" : "off");
+    } catch {
+      // no storage: the switch holds for this page only
+    }
+    for (const img of document.querySelectorAll<HTMLImageElement>("img[data-res]")) {
+      const tpl = document.createElement("template");
+      tpl.innerHTML = `<img ${resonatorSrc(+img.dataset.res!, img.hasAttribute("data-portrait"))}>`;
+      const fresh = tpl.content.firstElementChild as HTMLImageElement;
+      img.onerror = () => {
+        img.onerror = null;
+        img.srcset = "";
+        img.src = UNKNOWN;
+      };
+      img.srcset = fresh.getAttribute("srcset") ?? "";
+      img.src = fresh.getAttribute("src")!;
+    }
+    redraw();
+  });
 }
 
 /** Every resonator, weapon (each rank's name and the bare one), mainslot and set piece the roster
@@ -57,8 +104,7 @@ export const iconNamed = (name: string, cls = "icon"): string => imageOf(gearNam
 export function portraitNamed(name: string, cls: string): string {
   const id = gearNamed().get(name)?.id;
   if (!id) return imageOf(undefined, cls);
-  return `<img class="${cls}" src="./images/resonators/80/${id}.webp" srcset="./images/resonators/80/${id}.webp 1x, `
-    + `./images/resonators/160/${id}.webp 2x"`
+  return `<img class="${cls}" data-res="${id}" data-portrait ${resonatorSrc(id, true)}`
     + ` width="80" height="80" alt="" loading="lazy" decoding="async" `
       + `onerror="this.onerror=null;this.srcset='';this.src='${UNKNOWN}'">`;
 }

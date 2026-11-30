@@ -19,6 +19,7 @@ import { wireSourcePanels } from "./panels.js";
 import { renderComparison } from "./table.js";
 import { onRefresh } from "./tableactions.js";
 import { watchTeamLinks } from "./banners.js";
+import { wirePeebToggle } from "./icons.js";
 import { overlayPhase, overlayHide, showError, barReset, barProgress, ensureBestPicks, redrawWaits } from "./loading.js";
 
 const app = document.getElementById("app")!;
@@ -139,6 +140,7 @@ async function boot(): Promise<void> {
   // listening from the first moment: a link typed in over a table still loading is no less a team's
   addEventListener("hashchange", leaveForTeam);
   onRefresh(refresh, renderComparison);
+  wirePeebToggle(renderComparison);
   // the rows' panels and links work from the first rows drawn, while the rest still load
   wireSourcePanels(app);
   // a team link pressed keeps its art for the team page to fetch first

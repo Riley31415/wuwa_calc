@@ -39,7 +39,7 @@ import {
   wireDistribution,
   wireSourcePanels,
   zoom
-} from "./chunk-DXAHW7RQ.js";
+} from "./chunk-JYJGBE7T.js";
 import {
   FALLBACK_HUE,
   GROUPED_COLUMNS,
@@ -94,7 +94,7 @@ import {
   tagTeam,
   weaponHue,
   workerPool
-} from "./chunk-WTGONZQC.js";
+} from "./chunk-G2DQTGK5.js";
 import {
   CONCERTO_UNIT,
   ENEMY_MAX_OFFTUNE,
@@ -117,7 +117,7 @@ import {
   sequenceLevels,
   statLabel,
   weaponBase
-} from "./chunk-WELTDLY4.js";
+} from "./chunk-WJYNEJW2.js";
 
 // dist/src/page/detailrows.js
 var BUFF_UNDERLINE_COLUMNS = /* @__PURE__ */ new Set(["mv", "energy", "concerto", "offtune"]);
@@ -1076,10 +1076,12 @@ var edgeLeft = (sel, c) => c < sel.cols.length ? sel.cols[c].left : sel.cols[sel
 function paintCellDot(sel, gridTop) {
   if (!sel.touch)
     return;
-  const dot = cellSelDot ?? (cellSelDot = makeDot(sel.grid, grabCellDot));
+  const block = sel.grid.closest(".rotation-block") ?? sel.grid;
+  const dot = cellSelDot ?? (cellSelDot = makeDot(block, grabCellDot));
   const [r, c] = sel.dot ?? [sel.r1 + 1, sel.c1 + 1];
-  dot.style.left = `${edgeLeft(sel, c)}px`;
-  dot.style.top = `${edgeTop(sel, r, gridTop)}px`;
+  const g = rect(sel.grid), b = rect(block);
+  dot.style.left = `${g.left - b.left + edgeLeft(sel, c)}px`;
+  dot.style.top = `${g.top - b.top + edgeTop(sel, r, gridTop)}px`;
 }
 function edgeAt(sel, x, y) {
   const g = rect(sel.grid);
@@ -1672,6 +1674,8 @@ function page(run) {
     });
     let at = 0;
     report.rows.forEach((row, i) => {
+      if (row.short)
+        return;
       const k = sectionOf.get(row.line.snap) ?? at;
       if (k <= at)
         return;
@@ -1870,25 +1874,6 @@ function sizeSummary(root, col) {
   sum.style.width = `${col.getBoundingClientRect().width / zoom()}px`;
   const half = h(rows[1], total) / 2;
   sum.style.gridTemplateRows = `${h(rows[0], rows[0])}px ${half}px ${half}px 1fr`;
-  const pen = document.createElement("canvas").getContext("2d");
-  const figs = [...sum.querySelectorAll(".fig")];
-  const lines = figs.map((el) => {
-    const [fig, unit] = [...el.children];
-    const family = getComputedStyle(el).fontFamily;
-    const wide = (text2, px2) => {
-      pen.font = `700 ${px2}px ${family}`;
-      return pen.measureText(text2).width;
-    };
-    const text = fig?.textContent ?? "", commas = text.split(",").length - 1;
-    return wide(text.replace(/,/g, ""), 100) + commas * wide(",", 60) + wide(unit?.textContent ?? "", 50) + 15;
-  });
-  if (!lines.length)
-    return;
-  const size = `min(${(80 / Math.max(...lines) * 100).toFixed(4)}cqw, 60cqh)`;
-  for (const el of figs)
-    el.style.fontSize = size;
-  for (const over of sum.querySelectorAll(".over"))
-    over.style.fontSize = `calc(${size} / 2)`;
 }
 function fitPies(root) {
   const pies = [...root.querySelectorAll(".rtable.distpies svg.pie")].map((svg) => {
@@ -2004,8 +1989,6 @@ async function bootDetail() {
 var BANNERS_KEY = "wuwa.banners";
 function wireBannerToggle() {
   const toggle = document.getElementById("bannerToggle");
-  toggle.style.width = `${backLink.offsetWidth}px`;
-  toggle.style.height = `${backLink.offsetHeight}px`;
   const set = (on) => {
     toggle.setAttribute("aria-checked", String(on));
     document.body.classList.toggle("nobanners", !on);

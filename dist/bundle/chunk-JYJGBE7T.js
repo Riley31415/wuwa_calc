@@ -29,6 +29,7 @@ import {
   memberLevels,
   memberOfId,
   memberTag,
+  overlay,
   parseTag,
   pinnedRows,
   prospectiveRows,
@@ -48,7 +49,7 @@ import {
   weaponHue,
   weaponIconByName,
   weaponPart
-} from "./chunk-WTGONZQC.js";
+} from "./chunk-G2DQTGK5.js";
 import {
   AXES,
   Echo,
@@ -72,7 +73,6 @@ import {
   eligibleWeapons,
   erRollsFor,
   hitsOf,
-  isHeldInput,
   isPercent,
   litStats,
   loadoutName,
@@ -94,7 +94,7 @@ import {
   substatRollBuffs,
   tierRoll,
   weaponBase
-} from "./chunk-WELTDLY4.js";
+} from "./chunk-WJYNEJW2.js";
 
 // dist/src/page/dom.js
 var esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -242,10 +242,9 @@ function framesPopover(snaps) {
       rows.push(line("Timestop", -cost.timestop));
     if (cost.global - delayPast)
       rows.push(line("Cancel Timing", cost.global - delayPast));
-    const held = isHeldInput(s.nextInput);
-    if (delay && !held)
+    if (delay)
       rows.push(line("Input Delay", Math.min(delay, s.delays.precision)));
-    const hold = held ? delay : delay - s.delays.precision;
+    const hold = delay - s.delays.precision;
     if (hold > 0)
       rows.push(line("Hold Input", hold));
     if (s.timestopBanked)
@@ -1017,7 +1016,7 @@ function summaryTable(run) {
   ].filter((s) => s.value > 0);
   const total = slices.reduce((a, s) => a + s.value, 0);
   const big = (n) => fmt(n).replace(/,/g, `<span class="sep">,</span>`);
-  return `<div class="rtable tsum"><div class="rtrow rthead"><div class="c">Summary</div></div><div class="tdps"><span class="fig big"><b>${big(Math.floor(run.total))}</b><span>DPS</span></span><span class="over">${fmt(run.seconds)} sec</span></div><div class="tdpr"><span class="fig mid"><b>${big(dpr)}</b><span>DPR</span></span><span class="over">Avg of ${run.sectionTotals.length} rots</span></div><div class="tpie">${total > 0 ? donutSvg(slices, total) : `<p class="nodist">No damage.</p>`}</div></div>`;
+  return `<div class="rtable tsum"><div class="rtrow rthead"><div class="c">Summary</div></div><div class="tdps"><span class="fig big"><b>${big(Math.floor(run.total))}</b><span>DPS</span></span><span class="over">${fmt(run.seconds, 1, true)} sec</span></div><div class="tdpr"><span class="fig mid"><b>${big(dpr)}</b><span>DPR</span></span><span class="over">${fmt(run.sectionSeconds[1] ?? run.sectionSeconds[0] ?? 0, 1, true)} sec</span></div><div class="tpie">${total > 0 ? donutSvg(slices, total) : ""}</div></div>`;
 }
 function donutSvg(slices, total) {
   const r = 116, w = 50, pad = 62, size = 2 * (r + pad), c = size / 2, f = (n) => n.toFixed(2);
@@ -3004,13 +3003,27 @@ function fitSide() {
     return;
   layout.classList.remove("stack");
   main.classList.remove("stack");
+  main.style.paddingRight = "";
+  main.style.paddingLeft = "";
+  side.style.width = "";
+  side.style.marginInline = "";
+  const row = getComputedStyle(layout).flexDirection === "row";
+  const bar = document.querySelector(".peebbar"), readme = side.querySelector(".tcopt");
+  const barCss = bar && getComputedStyle(bar);
+  if (row && barCss && readme && barCss.position === "fixed") {
+    const shift = document.documentElement.clientWidth - parseFloat(barCss.right) - rect(readme).right;
+    main.style.paddingRight = `${Math.max(0, parseFloat(getComputedStyle(main).paddingRight) - shift)}px`;
+    main.style.paddingLeft = barCss.right;
+  }
   const table = rect(last).right - rect(first).left;
   let room = layout.clientWidth;
   const beside = room - table - (parseFloat(getComputedStyle(layout).columnGap) || 0);
-  const stacked = !(getComputedStyle(layout).flexDirection === "row" && beside >= 370);
+  const stacked = !(row && beside >= 370);
   if (!stacked)
     room = beside;
   else {
+    main.style.paddingRight = "";
+    main.style.paddingLeft = "";
     layout.classList.add("stack");
     main.classList.add("stack");
     const cs = getComputedStyle(main);
@@ -3019,10 +3032,6 @@ function fitSide() {
     side.style.marginInline = table < room ? "auto" : "0";
   }
   side.style.maxHeight = stacked ? "" : `${main.clientHeight}px`;
-  if (!stacked) {
-    side.style.width = "";
-    side.style.marginInline = "";
-  }
   side.style.marginBottom = stacked ? "" : `-${side.offsetHeight}px`;
   const label = app.querySelector(".tcbody > .summary-label");
   if (label)
@@ -3069,6 +3078,10 @@ function renderComparison() {
   const scrollTop = app.querySelector(".tgrid") ? app.querySelector("main")?.scrollTop ?? 0 : tableScrollTop;
   clearBlock();
   drawPage(comparisonTable(visibleRows));
+  const row = app.querySelector(".tcsearchrow");
+  if (row && overlay.parentElement !== row && overlay.querySelector(".loading-error")?.hidden) {
+    row.append(overlay);
+  }
   app.className = "";
   resetWindow();
   fitSide();

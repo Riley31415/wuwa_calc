@@ -14,8 +14,6 @@ import { drawKeeping } from "./options.js";
 // the Tier List's and Value page's team links keep their art for the team page to fetch first
 watchTeamLinks();
 
-/** The resonators that may stand in two teams (2 vigor); everyone else has 1. */
-export const TWO_VIGOR = new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi", "Lucielle"]);
 /** The four Rover forms share one vigor, so an account fields one of them. */
 export const isRover = (name: string): boolean => name.endsWith(" Rover");
 

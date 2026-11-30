@@ -192,10 +192,10 @@ export function summaryTable(run: TeamRun): string {
   return `<div class="rtable tsum">`
     + `<div class="rtrow rthead"><div class="c">Summary</div></div>`
     + `<div class="tdps"><span class="fig big"><b>${big(Math.floor(run.total))}</b><span>DPS</span></span><span `
-        + `class="over">${fmt(run.seconds)} sec</span></div>`
+        + `class="over">${fmt(run.seconds, 1, true)} sec</span></div>`
     + `<div class="tdpr"><span class="fig mid"><b>${big(dpr)}</b><span>DPR</span></span><span `
-        + `class="over">Avg of ${run.sectionTotals.length} rots</span></div>`
-    + `<div class="tpie">${total > 0 ? donutSvg(slices, total) : `<p class="nodist">No damage.</p>`}</div>`
+        + `class="over">${fmt(run.sectionSeconds[1] ?? run.sectionSeconds[0] ?? 0, 1, true)} sec</span></div>`
+    + `<div class="tpie">${total > 0 ? donutSvg(slices, total) : ""}</div>`
     + `</div>`;
 }
 

@@ -13,7 +13,7 @@ import { member, comboOf, eligibleWeapons, shownRanks, sequenceLevels, grantToOn
 import type { Member, Combo, Pick, Filters, Solved, Axis, TeamCost, ScopedCompare } from "../solve/solver.js";
 import { runTeamTraced, runFromScore, erRollsFor } from "../solve/teamrun.js";
 import type { TeamRun } from "../solve/teamrun.js";
-import { teamKey, ALL_TEAMS, PRIMARY_TEAM, INTERCHANGEABLE } from "../resonators/teams.js";
+import { teamKey, ALL_TEAMS, PRIMARY_TEAM } from "../resonators/teams.js";
 
 /* ------------------------------------------------------------------------------------ teams */
 
@@ -23,14 +23,21 @@ export const TEAMS: Record<string, Member[]> = Object.fromEntries(ALL_TEAMS.map(
   loadouts.map((l, j) => member(l, mdps[j]!)),
 ]));
 
-/** The team keys that stand for their interchangeable group — the only ones solved until a group is
- *  opened (`groupOpen`). */
+/** The team keys whose support the teams list names outright — the only ones solved until the
+ *  supports `orSupport()` adds behind them are opened (`teamWanted()`). */
 const PRIMARY_TEAMS = new Set(PRIMARY_TEAM.flatMap((primary, i) => (primary ? [teamKey(i)] : [])));
+
+/** The resonators that may stand in two teams (2 vigor); everyone else has 1. */
+export const TWO_VIGOR = new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi", "Lucielle"]);
+/** A member's role on their team, the tier list's three blocks: `mdps` in the team's mdps slot, else
+ *  `support` where 2 vigor, else `subdps`. */
+export type Role = "mdps" | "subdps" | "support";
+export const roleOf = (m: Member): Role => (m.mainDps ? "mdps" : TWO_VIGOR.has(m.name) ? "support" : "subdps");
 
 export type ResonatorFilter = "include" | "exclude";
 // no main stats: a roll reaches nobody but its wearer, so it is read off the table, never filtered
 export type GearKind = "echo";
-/** Every resonator who leads some team — what decides whether picking them widens the pool or
+/** Every resonator who is mdps on some team — what decides whether picking them widens the pool or
  *  narrows it (see `teamWanted()`). */
 const MDPS_NAMES = new Set<string>();
 for (const members of Object.values(TEAMS)) for (const m of members) if (m.mainDps) MDPS_NAMES.add(m.name);
@@ -347,27 +354,28 @@ function tagsHold(row: TeamRow): boolean {
   return [...wanted].every(([at, tags]) => tags.some((tag) => tagHolds(tag, row.members[at]!, row.combo[at]!)));
 }
 
-/** The pool as each added leader answers for it: the others added, and how many of them the best
- *  team *they lead* manages to hold at once. Memoised on the pool itself, since it reads the whole
- *  roster and the pool changes far more rarely than this is asked.
+/** The pool as each added mdps answers for it: the others added, and how many of them the best
+ *  team *they are mdps on* manages to hold at once. Memoised on the pool itself, since it reads the
+ *  whole roster and the pool changes far more rarely than this is asked.
  *
- *  A team they only support is not one of theirs, so it never raises their need: two leaders where
- *  one plays support behind the other (Suoming behind Hsin) would otherwise each read the shared
- *  team as "my own teams can hold the other", and the one who merely supports there would lose
+ *  A team where they are subdps or support is not one of theirs, so it never raises their need: two
+ *  mdps where one plays subdps behind the other (Suoming behind Hsin) would otherwise each read the
+ *  shared team as "my own teams can hold the other", and the one who is only subdps there would lose
  *  every team of their own that hasn't got the other on it. They still get an entry from such a
- *  team — they answer for every team fielding them, led or not — it just stays at 0.
+ *  team — they answer for every team fielding them, mdps or not — it just stays at 0.
  *
- *  The exception is a team the pool fills outright: once three added resonators are a real team,
- *  that team is what the three of them were picked for, and each of them needs both of the others
- *  from then on — led or supported. Any two of the three stop opening teams of their own, so the
- *  trio shows the teams it actually forms rather than every team any pair of them appears on. */
+ *  The exception is a team the pool fills outright with exactly one support in it: naming that
+ *  support beside the mdps and subdps picks who fills the slot, so each of the three needs both of
+ *  the others from then on — whatever their role — and the trio shows that team, not every support
+ *  standing in beside the pair or every team any pair of them appears on. With two supports in it
+ *  neither pins a slot, so the trio still shows every combo. */
 let poolAdded: string[] = [];
 let poolNeeds = new Map<string, number>();
-/** The added names who share no team with anyone else added, where one of them is its main DPS:
+/** The added names who share no team with anyone else added, where one of them is its mdps:
  *  each opens every team fielding them. */
 let poolAlone = new Set<string>();
 let poolKey: string | null = null;
-function leaderNeeds(): Map<string, number> {
+function mdpsNeeds(): Map<string, number> {
   const added = [...new Set([...resonatorFilters].filter(([, mode]) => mode === "include")
     .map(([key]) => tagOwner(key)))];
   const key = added.join("\0");
@@ -376,54 +384,58 @@ function leaderNeeds(): Map<string, number> {
   poolAlone = new Set(added);
   for (const ms of Object.values(TEAMS)) {
     const here = added.filter((o) => ms.some((x) => x.name === o));
-    // added names share a team only where one of them leads it: two supports on one team are no pair
-    if (here.length > 1 && ms.some((x) => x.mainDps && here.includes(x.name)))
+    // added names share a team only where one of them is its mdps: its subdps and support are no pair
+    if (here.length > 1 && ms.some((x) => roleOf(x) === "mdps" && here.includes(x.name)))
       for (const o of here) poolAlone.delete(o);
-    // a team every one of whose slots is added: it counts for each of the three, not just whoever leads
+    // a team every one of whose slots is added: it counts for each of the three, not just its mdps
     const whole = ms.every((x) => added.includes(x.name));
+    // naming the one support of a whole team picks that slot's support: the trio alone
+    const exact = whole && ms.filter((x) => roleOf(x) === "support").length === 1;
     for (const m of ms) {
       if (!MDPS_NAMES.has(m.name) || !added.includes(m.name)) continue;
-      const held = m.mainDps || whole ? added.filter((o) => o !== m.name && ms.some((x) => x.name === o)).length : 0;
-      // at least one partner, never all of them: a leader shows beside any one of the others added
-      poolNeeds.set(m.name, Math.max(poolNeeds.get(m.name) ?? 0, Math.min(1, held)));
+      const held = roleOf(m) === "mdps" || whole ? added.filter((o) => o !== m.name && ms.some((x) => x.name === o))
+        .length : 0;
+      // otherwise at least one partner, never all of them: an mdps shows beside any one of the others
+      poolNeeds.set(m.name, Math.max(poolNeeds.get(m.name) ?? 0, exact ? held : Math.min(1, held)));
     }
   }
   return poolNeeds;
 }
 
 /**
- * Which teams the resonator pool opens. Each added resonator who leads somewhere (`MDPS_NAMES`)
- * brings in the teams they lead, and answers for them by how well the pool can be satisfied on a
- * team they *lead* at all, which is the count their best one manages (a team they only support
- * behind another leader is that leader's, and asks nothing of them):
+ * Which teams the resonator pool opens, by role on each team: `mdps` (its mdps slot), `support`
+ * (2 vigor) and `subdps` (anyone else — see `roleOf()`). Each added resonator who is mdps somewhere
+ * (`MDPS_NAMES`) brings in the teams they are mdps on, and answers for them by how well the pool can
+ * be satisfied on such a team at all, which is the count their best one manages (a team where they
+ * are subdps or support is its own mdps's, and asks nothing of them):
  *
  * - can their best team field one or more of the others added? then their teams fielding at least
- *   one — any one, so naming two partners shows the leader beside either or both;
- * - none? then all of their teams stand, so a second leader added alongside the first never costs
+ *   one — any one, so naming two partners shows the mdps beside either or both;
+ * - none? then all of their teams stand, so a second mdps added alongside the first never costs
  *   the first any rows.
  *
- * A team they only *support* is not theirs to bring in on its own once somebody else is added
+ * A team where they are *not* mdps is not theirs to bring in on its own once somebody else is added
  * beside them: it stands only while it pairs them with another name in the pool. Qiuyuan and Iuno
- * together are Qiuyuan's own teams holding Iuno and every team Iuno leads — not the Jiyan and
- * Jingran teams Iuno merely plays behind, which say nothing about the two of them. With a single
+ * together are Qiuyuan's own teams holding Iuno and every team Iuno is mdps on — not the Jiyan and
+ * Jingran teams Iuno is only subdps on, which say nothing about the two of them. With a single
  * name in the pool there is nobody to pair with and the rule would empty the table, so there it
  * still reads as "every team fielding them" — adding Phrolova alone reaches the Xuanling teams.
  *
- * Their sets are ORed, and anyone hidden strikes out every team they appear on. With none of them
- * added there is nothing to lead the narrowing, so it falls back to the whole roster narrowed by
- * everyone added: a lone support reads as "every team fielding them". And anyone added who shares
- * no team with any other name added reads the same, led or not — Sanhua beside Hsin, who never
+ * Their sets are ORed, and anyone hidden strikes out every team they appear on. With no mdps added
+ * there is nothing to lead the narrowing, so it falls back to the whole roster narrowed by everyone
+ * added: a lone subdps or support reads as "every team fielding them". And anyone added who shares
+ * no team with any other name added reads the same, mdps or not — Sanhua beside Hsin, who never
  * play together, still brings in every Sanhua team.
  */
 export function teamWanted(key: string, members: Member[]): boolean {
   const has = (name: string): boolean => members.some((m) => m.name === name);
-  // the bench behind one pairing: both teammates beside the interchangeable slot named, and every
-  // support who can stand in it is solved. Short of that only the group's own team is, so the ones
-  // it stands for cost nothing to leave out — except when the name added is an interchangeable
-  // support themselves, which asks about them rather than about the pairing, and every group they
-  // are the stood-down half of has to answer for them
-  if (!PRIMARY_TEAMS.has(key) && !members.some((m) => INTERCHANGEABLE.has(m.loadout) && included(m.name)) &&
-    !members.every((m) => INTERCHANGEABLE.has(m.loadout) || included(m.name))) return false;
+  // the bench behind one pairing: its mdps and subdps both named, and every support who can stand
+  // in beside them is solved. Short of that only the team the list names is, so the supports
+  // `orSupport()` adds cost nothing to leave out — except when the name added is a support
+  // themselves, which asks about them rather than about the pairing, and every team they stand in on
+  // has to answer for them
+  if (!PRIMARY_TEAMS.has(key) && !members.some((m) => roleOf(m) === "support" && included(m.name)) &&
+    !members.every((m) => roleOf(m) === "support" || included(m.name))) return false;
   // a tag strikes out a team only where it rules out every build that member can run there: both
   // their cost builds hidden with nothing compared, or no include of theirs at a level they reach
   for (const m of members) {
@@ -437,15 +449,15 @@ export function teamWanted(key: string, members: Member[]): boolean {
     if (!filters.sequences.includes(m.name) && keys.some(([, mode]) => mode === "include") &&
       !keys.some(([key, mode]) => mode === "include" && levels.includes(parseTag(key).sequence))) return false;
   }
-  const needs = leaderNeeds();
+  const needs = mdpsNeeds();
   if (poolAdded.length > 1 && poolAdded.some((o) => poolAlone.has(o) && has(o))) return true;
   if (!needs.size) return poolAdded.every(has);
   for (const m of members) {
     const need = needs.get(m.name);
     if (need === undefined) continue;
     const others = poolAdded.filter((o) => o !== m.name && has(o)).length;
-    // where they only support, the team has to pair them with somebody else added
-    const wants = m.mainDps || poolAdded.length < 2 ? need : Math.max(need, 1);
+    // where they are subdps or support, the team has to pair them with somebody else added
+    const wants = roleOf(m) === "mdps" || poolAdded.length < 2 ? need : Math.max(need, 1);
     if (others >= wants) return true;
   }
   return false;

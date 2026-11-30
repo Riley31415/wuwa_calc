@@ -481,11 +481,11 @@ var INPUT_NAME = {
   [
     0
     /* Input.Basic */
-  ]: "Basic",
+  ]: "Basic Attack",
   [
     1
     /* Input.BasicHold */
-  ]: "Basic (Hold)",
+  ]: "Hold Basic Attack",
   [
     2
     /* Input.Skill */
@@ -493,7 +493,7 @@ var INPUT_NAME = {
   [
     3
     /* Input.SkillHold */
-  ]: "Skill (Hold)",
+  ]: "Hold Skill",
   [
     4
     /* Input.Liberation */
@@ -501,7 +501,7 @@ var INPUT_NAME = {
   [
     5
     /* Input.LiberationHold */
-  ]: "Liberation (Hold)",
+  ]: "Hold Liberation",
   [
     6
     /* Input.Echo */
@@ -1084,12 +1084,11 @@ function applyOthers(buff, n = 1) {
 // dist/src/engine/def/actiondef.js
 var Timing;
 (function(Timing2) {
-  Timing2["Auto"] = "auto";
+  Timing2["Implied"] = "implied";
   Timing2["LastCommit"] = "lastcommit";
   Timing2["Instant"] = "instant";
   Timing2["FirstHit"] = "firsthit";
   Timing2["Timed"] = "timed";
-  Timing2["Full"] = "full";
   Timing2["Summon"] = "summon";
   Timing2["Background"] = "background";
   Timing2["Resolver"] = "resolver";
@@ -1184,7 +1183,7 @@ var queuedBy = () => {
     return null;
   return { name: gear.name, source: ctx.state.sourceOf.get(gear) ?? ctx.slot.name, left: 0 };
 };
-var queueable = (a) => a.timing === Timing.Background || a.timing === Timing.Full;
+var queueable = (a) => a.timing === Timing.Background || a.input === 15;
 function backgroundOnly(action) {
   if (queueable(action))
     return;
@@ -3687,11 +3686,11 @@ function cancelCost(a, t) {
   let aim = full, delay = 0;
   if (whole.timing === Timing.Background)
     aim = 0;
-  else if (whole.timing === Timing.Summon || whole.timing === Timing.Full)
+  else if (whole.timing === Timing.Summon)
     aim = full;
   else if (t === Timing.Instant)
     [aim, delay] = [0, INPUT_PRECISION];
-  else if (t === Timing.LastCommit || t === Timing.Auto)
+  else if (t === Timing.LastCommit || t === Timing.Implied)
     [aim, delay] = [whole.cutFrame, INPUT_PRECISION];
   else if (t === Timing.FirstHit)
     [aim, delay] = [whole.bullets.length ? Math.min(...whole.bullets.map((h) => h.hitFrame)) : whole.cutFrame, INPUT_PRECISION];
@@ -3976,12 +3975,11 @@ var Action = class _Action extends Gear {
    *  same-named `variant()`) needs none, being already indistinguishable by name. Engine-owned:
    *  never set by a kit. */
   formOf = null;
-  /** How it hands over: a written timing (`TimedStep`), else set here alone — `Resolver` on a resolver, `Full` on
-   *  `Input.Auto`, `Summon` where the definition sets it (a summon echo, its mainslot resolver too), `Background` on
-   *  `Input.Background` (a cast or a bullet: no
-   *  wait or marker), an Outro or a swap, `Auto` for the rest. A part of a press (`castPart()` and the rest)
-   *  reads its press's. */
-  timing = Timing.Auto;
+  /** How it hands over: a written timing (`TimedStep`), else set here alone — `Resolver` on a resolver, `Summon`
+   *  where the definition sets it (a summon echo, its mainslot resolver too), `Background` on `Input.Background` (a
+   *  cast or a bullet: no wait or marker), an Outro or a swap, `Implied` for the rest, an `Input.Auto` press included.
+   *  A part of a press (`castPart()` and the rest) reads its press's. */
+  timing = Timing.Implied;
   /** The frame `.timed(n)` was written at (`TimedStep`), 0 otherwise. */
   timedFrame = 0;
   /** Lazily-filled cache for runtime.ts's `tagWordOf()` — this action's own element/type/subtype, as the
@@ -4043,11 +4041,6 @@ var Action = class _Action extends Gear {
     if (Array.isArray(def2.input))
       throw new Error(`${name}: an action has one input \u2014 copy it onto another with .swapIn(), .held() or .onInput()`);
     this.input = def2.input ?? (def2.mainslot ? 6 : 14);
-    if (this.input === 12 && (this.castPriority ?? 0) > 10) {
-      throw new Error(`${name}: castPriority ${this.castPriority} on the swap input \u2014 change it to 10 (above it, an Outro cuts into a Liberation)`);
-    }
-    if (this.input === 12)
-      this.castPriority ??= 10;
     this.validFn = buildValid(def2);
     this.inputPriority = def2.inputPriority ?? 0;
     this.chainBound = !!def2.after || !!def2.notAfter || def2.castPosition !== void 0;
@@ -4058,7 +4051,7 @@ var Action = class _Action extends Gear {
     this.keepsChain = def2.keepsChain ?? false;
     this.heldInput = isHeldInput(this.input);
     const background = this.cast === 6 || this.input === 14 && (this.cast !== 11 || this.bullets.length > 0);
-    this.timing = def2.timing ?? (def2.resolve ? Timing.Resolver : this.input === 15 ? Timing.Full : background ? Timing.Background : Timing.Auto);
+    this.timing = def2.timing ?? (def2.resolve ? Timing.Resolver : background ? Timing.Background : Timing.Implied);
     this.castForte = [
       def2.castForte1 ?? 0,
       def2.castForte2 ?? 0,
@@ -4113,6 +4106,8 @@ var Action = class _Action extends Gear {
       throw new Error(`${name}: a stop's range ends before it starts`);
     this.timestopFrom = ts0;
     this.timestop = ts1 - ts0;
+    if (ts1 > ts0)
+      this.noSwapFrames = Math.max(this.noSwapFrames, Math.min(ts1, this.animFrames));
     this.motionStopFrom = ms0;
     this.motionStop = ms1 - ms0;
     if ("tag" in def2 || "cut" in def2)
@@ -4124,10 +4119,10 @@ var Action = class _Action extends Gear {
   }
   /** Where a cancel cuts this press: its last bullet committed. */
   cutFrame;
-  /** The priority this press cuts in at, null where nothing checks it: a press on no input or declaring none.
-   *  A swap and an Outro cut in at theirs (10 by default) on top of the no-swap frames. */
+  /** The priority this press cuts in at, null where nothing checks it: a press on no input or declaring none, and
+   *  the swap input (a swap, an Outro), which only the no-swap frames hold off. */
   get cutIn() {
-    return this.input === 14 ? null : this.castPriority;
+    return this.input === 14 || this.input === 12 ? null : this.castPriority;
   }
   /** Are this press's own conditions met, as the "current" pointers stand — off the watch's memo where one is lent
    *  for this owner and chain. */
@@ -4409,8 +4404,8 @@ var Action = class _Action extends Gear {
       throw new Error(`${this.name}: ${INPUT_NAME[this.input]} has no held form`);
     return this.onInput(to);
   }
-  /** Meant to hand over at its last commit + `INPUT_PRECISION`, the engine solving the cut (`Timing.LastCommit`) — into
-   *  a swap too, where an unwritten press (`Timing.Auto`) would go sooner. */
+  /** Meant to hand over at its last commit + `INPUT_PRECISION`, the engine solving the cut (`Timing.LastCommit`) — what
+   *  an unwritten press (`Timing.Auto`) plays at too. */
   lastCommit() {
     return withTiming(this, Timing.LastCommit);
   }
@@ -4427,11 +4422,6 @@ var Action = class _Action extends Gear {
   /** Meant to hand over at animation frame `frame` exactly (`Timing.Timed`). */
   timed(frame) {
     return withTiming(this, Timing.Timed, frame);
-  }
-  /** Meant to play to its animation's end (`Timing.Full`) — into a swap or background cast, where it would otherwise go
-   *  instant. */
-  full() {
-    return withTiming(this, Timing.Full);
   }
   /** The press at a timing, then a DASH or JUMP: a rotation writes `X.instantDash()` for `X.instant(), DASH`. */
   dash() {
@@ -4788,7 +4778,7 @@ var TimedStep = class _TimedStep extends Action {
   }
 };
 function withTiming(a, t, frame = 0) {
-  if (a.timing === Timing.Full || a.timing === Timing.Summon || a.timing === Timing.Background) {
+  if (a.timing === Timing.Summon || a.timing === Timing.Background) {
     throw new Error(`${a.name}: its timing is set (${a.timing}) \u2014 none can be written on it`);
   }
   const why = a.resolveFn ? null : timingProblem(a, t, frame);
@@ -5267,6 +5257,7 @@ function settleGauges(rows) {
 var AUTO_DASH = {
   on: false,
   insert: false,
+  log: false,
   strip: false,
   found: []
 };
@@ -5606,14 +5597,6 @@ var watching = null;
 var setWatching = (w) => {
   watching = w;
 };
-function impliedTiming(x, next) {
-  if (!swapsOut(next))
-    return Timing.LastCommit;
-  const lc = x.cutFrame, first = x.bullets.length ? Math.min(...x.bullets.map((h) => h.hitFrame)) : 0;
-  if (!(lc > 0 && lc <= INPUT_PRECISION) && !(first > 0 && first <= INPUT_PRECISION))
-    return Timing.Instant;
-  return x.bullets.length ? Timing.FirstHit : Timing.LastCommit;
-}
 function openWatch(state, steps, owner, pressed, whole, castAt, timing, timedFrame, source) {
   const stood = owner.position;
   const asNext = (read) => {
@@ -5649,12 +5632,12 @@ function openWatch(state, steps, owner, pressed, whole, castAt, timing, timedFra
   const fail = (why2) => {
     throw new Error(`${owner.name}: ${pressed.name}: ${why2}`);
   };
-  if (timing === Timing.Auto)
-    timing = impliedTiming(x, next);
+  if (timing === Timing.Implied)
+    timing = Timing.LastCommit;
   const why = timingProblem(x, timing, timedFrame);
   if (why)
     fail(why);
-  if (next.input === 15 && timing !== Timing.LastCommit && timing !== Timing.Full) {
+  if (next.input === 15 && timing !== Timing.LastCommit) {
     fail(`${timing} timing into ${next.name}, which plays itself as the animation ends \u2014 leave it at last commit`);
   }
   if (next.heldInput && timing === Timing.Timed && timedFrame < HOLD_BUFFER) {
@@ -5675,7 +5658,7 @@ function openWatch(state, steps, owner, pressed, whole, castAt, timing, timedFra
           return a;
       return null;
     });
-    if (AUTO_DASH.on) {
+    if (AUTO_DASH.on && AUTO_DASH.log) {
       AUTO_DASH.found.push({
         member: owner.name,
         press: pressed.name,
@@ -5728,12 +5711,10 @@ function openWatch(state, steps, owner, pressed, whole, castAt, timing, timedFra
     inputDelay: 0,
     dashes: looks ? [] : null,
     dashMash: [],
-    afterDash: [],
-    afterMash: [],
+    dashBy: null,
     dash: null,
     dashOut: 0,
     dashDelay: 0,
-    dashLogged: false,
     target: timing === Timing.Instant ? 0 : timing === Timing.FirstHit ? firstHit(x) : x.cutFrame,
     first: firstHit(x),
     listedFor: null,
@@ -5925,13 +5906,10 @@ function recordFrame(w, f) {
   if (w.dashes) {
     const dash = dashFor(false, prev);
     const valid = dash !== NO_VALID_DASH;
-    w.dashes[f] = valid && dash.ready(owner) && x.freeForNext(dash, f) === f ? dash : null;
+    w.dashBy = valid ? dash : null;
+    w.dashes[f] = valid && dash.ready(owner) && x.freeForNext(dash, f) === f;
     const other = valid ? givesOn(owner, dash.input, prev) : null;
     w.dashMash[f] = !valid || other === null || root(other) === root(dash) || !other.ready(owner) || x.freeForNext(other, f) !== f;
-    const by = !valid ? DEFAULT_DASH : dash.keepsChain ? prev : dash;
-    const behind = next.availableOn(owner, null, by) ? next : listed ? givesOn(owner, next.input, by) : null;
-    w.afterDash[f] = !!behind && root(behind) === root(next);
-    w.afterMash[f] = behind === null || w.afterDash[f] || !behind.ready(owner);
   }
   const enemy = w.state.enemy.resonator;
   if (w.breaks && enemy?.breakFor) {
@@ -5942,12 +5920,12 @@ function recordFrame(w, f) {
 }
 function decideCut(w, f) {
   const t = w.timing, c = w.castable;
-  if (w.next.input === 15 || t === Timing.Full) {
+  if (w.next.input === 15) {
     w.inputDelay = 0;
     return f >= w.whole.animFrames ? f : null;
   }
   const b = w.swaps && t !== Timing.LastCommit ? null : w.breaks;
-  const breakDelay = !b ? null : t === Timing.Timed ? f === w.timedFrame && b[f] ? 0 : null : cutsAt(f, t, w.target, false, false, b, b, null);
+  const breakDelay = !b ? null : t === Timing.Timed ? f === w.timedFrame && b[f] ? 0 : null : cutsAt(f, t, w.target, false, true, b, b, null);
   if (breakDelay !== null) {
     w.breakAt = f;
     w.inputDelay = breakDelay;
@@ -5962,30 +5940,8 @@ function decideCut(w, f) {
     return f;
   }
   const delay = cutsAt(f, t, w.target, w.next.heldInput, w.swaps, c, w.available, w.mashSafe);
-  if (delay === null && w.dashes && !w.dashLogged) {
-    const free = freeDash(w, f);
-    if (free) {
-      w.dashLogged = true;
-      AUTO_DASH.found.push({
-        member: w.owner.name,
-        press: w.pressed.name,
-        next: w.next.name,
-        at: w.start,
-        dashAt: free.at,
-        outAt: f - free.at,
-        dash: free.dash.name,
-        written: false,
-        inserted: AUTO_DASH.insert
-      });
-      if (AUTO_DASH.insert) {
-        w.dash = free.dash;
-        w.dashOut = f - free.at;
-        w.dashDelay = free.after;
-        w.inputDelay = free.delay;
-        return free.at;
-      }
-    }
-  }
+  if (delay === null && w.dashes && freeDash(w, f))
+    return f;
   if (delay === null)
     return null;
   w.inputDelay = delay;
@@ -6002,25 +5958,68 @@ function failCut(w, why) {
   throw new Error(`${w.owner.name}: ${w.pressed.name}: ${w.timing} timing into ${w.next.name}${why}`);
 }
 function freeDash(w, f) {
-  const P = INPUT_PRECISION, t = w.timing, target = w.target, lc = w.x.cutFrame, ds = w.dashes;
-  const swapsOff = w.next.cast === 6 || w.next.input === 12;
-  const first = w.first;
-  for (let d = target; d <= f - P; d++) {
-    if (t !== Timing.LastCommit && d >= lc && lc > 0)
-      break;
-    if (t === Timing.Instant && first > P && d > first)
-      break;
-    const dash = ds[d];
-    if (!dash)
-      continue;
-    const delay = cutsAtRead(d, t, target, false, false, (g) => !!ds[g], (g) => !!ds[g], (g) => w.dashMash[g]);
-    if (delay === null || w.x.bullets.some((b) => b.commitFrame > d && b.hitFrame <= f))
-      continue;
-    const after2 = cutsAtRead(f - d, Timing.LastCommit, dash.cutFrame, w.next.heldInput, w.swaps, (g) => w.afterDash[d + g] && dash.freeForNext(w.next, g) === g && (!swapsOff || w.start + d + g >= w.state.noSwapUntil), (g) => w.afterDash[d + g], (g) => w.afterMash[d + g]);
-    if (after2 !== null)
-      return { at: d, dash, delay, after: after2 };
+  const P = INPUT_PRECISION, t = w.timing, lc = w.x.cutFrame, dash = w.dashBy;
+  if (t !== Timing.LastCommit && f >= lc && lc > 0 || t === Timing.Instant && w.first > P && f > w.first) {
+    w.dashes = null;
+    return false;
   }
-  return null;
+  if (!dash || !w.dashes[f])
+    return false;
+  const delay = cutsAt(f, t, w.target, false, false, w.dashes, w.dashes, w.dashMash);
+  if (delay === null)
+    return false;
+  w.dashes = null;
+  const { state, owner, x, next } = w, swapsOff = next.cast === 6 || next.input === 12;
+  const c = w.castable.slice(0, f + 1), a = w.available.slice(0, f + 1), m = w.mashSafe.slice(0, f + 1);
+  let own = Infinity;
+  for (let g = f + 1; g <= w.horizon; g++) {
+    c[g] = w.given && x.freeForNext(next, g) === g && (!swapsOff || w.start + g >= state.noSwapUntil);
+    a[g] = a[f];
+    m[g] = m[f];
+    if (cutsAt(g, t, w.target, next.heldInput, w.swaps, c, a, m) !== null) {
+      own = g;
+      break;
+    }
+  }
+  if (own === Infinity)
+    return false;
+  const prev = owner.lastPress ?? w.pressed, by = dash.keepsChain ? prev : dash, root = rootPress;
+  const behind = next.availableOn(owner, null, by) ? next : w.listed ? givesOn(owner, next.input, by) : null;
+  const ok = !!behind && root(behind) === root(next), mash = behind === null || ok || !behind.ready(owner);
+  const dc = [], da = [], dm = [];
+  let out = -1, after2 = 0;
+  for (let g = 0; f + g < own && g <= dash.animFrames + P + HOLD_BUFFER; g++) {
+    dc[g] = ok && dash.freeForNext(next, g) === g && (!swapsOff || w.start + f + g >= state.noSwapUntil);
+    da[g] = ok;
+    dm[g] = mash;
+    const d = cutsAt(g, Timing.LastCommit, dash.cutFrame, next.heldInput, w.swaps, dc, da, dm);
+    if (d !== null) {
+      out = g;
+      after2 = d;
+      break;
+    }
+  }
+  if (out < 0)
+    return false;
+  if (AUTO_DASH.log)
+    AUTO_DASH.found.push({
+      member: owner.name,
+      press: w.pressed.name,
+      next: next.name,
+      at: w.start,
+      dashAt: f,
+      outAt: out,
+      dash: dash.name,
+      written: false,
+      inserted: AUTO_DASH.insert
+    });
+  if (!AUTO_DASH.insert)
+    return false;
+  w.dash = dash;
+  w.dashOut = out;
+  w.dashDelay = after2;
+  w.inputDelay = delay;
+  return true;
 }
 var dashCheck = null;
 var rootPress = (a) => {
@@ -6067,8 +6066,14 @@ function cutsAt(f, t, target, held, swaps, castable, available, mashSafe) {
   const P = INPUT_PRECISION;
   if (f < target || !castable[f])
     return null;
-  if (held)
-    return f - P - HOLD_BUFFER >= Math.max(-P, target - P - HOLD_BUFFER) ? Math.min(f, P + HOLD_BUFFER) : null;
+  if (held) {
+    if (f - P - HOLD_BUFFER < Math.max(-P, target - P - HOLD_BUFFER))
+      return null;
+    for (let g = Math.max(0, f - P); g < f; g++)
+      if (castable[g])
+        return f >= target + P ? P + HOLD_BUFFER : null;
+    return Math.min(f, P + HOLD_BUFFER);
+  }
   const p = f - P;
   if (p < 0)
     return null;
@@ -6078,25 +6083,6 @@ function cutsAt(f, t, target, held, swaps, castable, available, mashSafe) {
     if (!open)
       precise = false;
     if (castable[g] || mashSafe !== null && !mashSafe[g])
-      buffered = false;
-  }
-  return precise ? P : buffered ? 0 : null;
-}
-function cutsAtRead(f, t, target, held, swaps, castable, available, mashSafe) {
-  const P = INPUT_PRECISION;
-  if (f < target || !castable(f))
-    return null;
-  if (held)
-    return f - P - HOLD_BUFFER >= Math.max(-P, target - P - HOLD_BUFFER) ? Math.min(f, P + HOLD_BUFFER) : null;
-  const p = f - P;
-  if (p < 0)
-    return null;
-  let precise = p >= target, buffered = !swaps;
-  for (let g = p; g < f && (precise || buffered); g++) {
-    const open = g === 0 && t === Timing.Instant ? available(0) : castable(g);
-    if (!open)
-      precise = false;
-    if (castable(g) || !mashSafe(g))
       buffered = false;
   }
   return precise ? P : buffered ? 0 : null;
@@ -8018,7 +8004,7 @@ function chainGates(chain, owner, hasIntro, resolve, bars, cap, played = /* @__P
     if (hold < 0 && timing && next?.heldInput) {
       const paid = holdPays(pressed, owner, g, cap, next);
       hold = Math.min(pressed.freeForNext(next, Math.max(HOLD_BUFFER, paid, timingTarget(pressed, timing, frame ?? 0))), pressed.animFrames);
-    } else if (hold < 0 && timing && next && timing !== Timing.Full) {
+    } else if (hold < 0 && timing && next) {
       const target = timingTarget(pressed, timing, frame ?? 0), open = pressed.freeForNext(next, target);
       hold = Math.min(timing === Timing.Timed ? target : open > target ? open : target + INPUT_PRECISION, pressed.animFrames);
     }
@@ -8212,7 +8198,17 @@ var Rotation = class _Rotation {
     if (open)
       throw new Error("rotation: a chain is left open with neither an outro nor a SWAP to close it");
     this.startCombat = starts.map((cast) => cast && cast.length ? cast : null);
-    const tail = (b, k) => b.body.slice(k + 1).filter((a) => !entryOf(a));
+    const tail = (b, k, own = true) => {
+      const out = [];
+      let cast = own;
+      for (const a of b.body.slice(k + 1)) {
+        if (entryOf(a))
+          cast = false;
+        else if (!(a instanceof MoveAfter && introForm(a.press)) || cast)
+          out.push(a);
+      }
+      return out;
+    };
     for (const b of built) {
       if (b.kind !== "intro" && b.kind !== "preVisit")
         continue;
@@ -8273,7 +8269,7 @@ var Rotation = class _Rotation {
         const r = resolved(into);
         return { body: [...b.body, ...r.body], exit: b.exit ?? r.exit };
       }
-      return { body: [...b.body, ...tail(into, 0)], exit: b.exit ?? into.exit };
+      return { body: [...b.body, ...tail(into, 0, false)], exit: b.exit ?? into.exit };
     };
     const target = (b) => !b.into ? null : b.into.kind === "noIntro" || b.into.kind === "noIntroOpener" ? target(b.into) : b.into;
     for (const b of built) {
@@ -11985,15 +11981,17 @@ var STONEWALL_BRACER_1 = new TransformEcho("Echo - Stonewall Bracer 1", {
   bullets: [{ hitFrame: 32, commitFrame: 13, mv: 16896, energy: 264 }],
   element: 448,
   scaling: 0,
-  type: 28672
+  type: 28672,
+  // the shield goes up on the cast
+  updateBuffs: () => gainShield()
 });
 var STONEWALL_BRACER_2 = new TransformEcho("Echo - Stonewall Bracer 2", {
   mainslot: STONEWALL_BRACER_MAINSLOT,
   after: [STONEWALL_BRACER_1.press],
   castPosition: 0,
   animFrames: 0,
-  // the charge and the shield: wuwalab gives it no frames of its own
-  bullets: [{ hitFrame: 0, mv: 11264, energy: 176, updateDebuffs: () => gainShield() }],
+  // the charge: wuwalab gives it no frames of its own
+  bullets: [{ hitFrame: 0, mv: 11264, energy: 176 }],
   element: 448,
   scaling: 0,
   type: 28672
@@ -15457,7 +15455,7 @@ var CIACCONA_RESONATOR = new Resonator({
   inherent2: CI_INHERENT_2,
   element: 64,
   weapon: 2,
-  color: "#5ac46b",
+  color: "#5ac4a3",
   actions: [
     BA12,
     BA12.swapIn(),
@@ -16815,7 +16813,6 @@ var BA123 = new ActionGroup("Basic - Moonring 123", [BA14, BA24, BA35]);
 var MA13 = iunoAction("Basic - Moonbow 1", {
   input: 0,
   maxForte1: 0,
-  castPosition: 0,
   holds: NEW_MOON,
   animFrames: 34,
   castPriority: 2,
@@ -16973,8 +16970,9 @@ var Outro4 = iunoAction("Outro - From Gloom to Gleam", {
   updateBuffs: () => queueQTE(IUNO_OUTRO)
 });
 var JumpHeavy = iunoAction("Heavy - Flux: Moonbow", {
-  input: 1,
+  input: 10,
   holds: LUNAR_CYCLE,
+  endPosition: 1,
   animFrames: 86,
   animPriority: { 86: 2 },
   castPriority: 4,
@@ -16985,7 +16983,7 @@ var JumpHeavy = iunoAction("Heavy - Flux: Moonbow", {
   updateBuffs: () => applyCurrent(NEW_MOON, 1)
 });
 var FJump = iunoAction("Heavy - Flux: Moonring", {
-  input: 1,
+  input: 10,
   inputPriority: 1,
   holds: NEW_MOON,
   animFrames: 114,
@@ -17005,7 +17003,6 @@ var FJump = iunoAction("Heavy - Flux: Moonring", {
 var FMA12 = iunoAction("Forte Basic - Enhanced Moonbow 1", {
   input: 0,
   minForte1: 1,
-  castPosition: 0,
   holds: NEW_MOON,
   animFrames: 34,
   castPriority: 2,
@@ -17215,7 +17212,7 @@ var IUNO_RESONATOR = new Resonator({
   inherent2: IO_INHERENT_2,
   element: 64,
   weapon: 3,
-  color: "#2dd4c0",
+  color: "#2d8cd4",
   actions: [
     BA14,
     BA14.swapIn(),
@@ -17324,7 +17321,7 @@ var IO_ROTATION = new Rotation([
   Liberation4,
   JumpHeavy,
   FMA123,
-  FMSkill,
+  FMSkill.dash(),
   FMSkill,
   FHA2.insta(),
   Outro4
@@ -17333,7 +17330,7 @@ var IO_ROTATION_MDPS = new Rotation([
   Intro4,
   ESkill,
   JumpHeavy,
-  FMSkill,
+  FMSkill.dash(),
   FMA123,
   MYA,
   Liberation4,
@@ -17347,12 +17344,12 @@ var IO_ROTATION_MDPS_S6 = new Rotation([
   Intro4,
   Liberation4,
   JumpHeavy,
-  FMSkill,
+  FMSkill.dash(),
   FMA123,
   FMSkill,
   FHA2,
   MYA,
-  FMSkill,
+  FMSkill.dash(),
   FMA123,
   FMSkill,
   Outro4
@@ -18335,30 +18332,29 @@ var MA32 = jiyanAction("Basic - Banner of Triumph", {
   type: 4096,
   bullets: [{ hitFrame: 0, mv: 7952, energy: 100, concerto: 200, offtune: 3200 }]
 });
+var LIBERATION_CD = new Cooldown({ frames: 60 * 16 });
 var Liberation6 = jiyanAction("Liberation - Emerald Storm: Prelude", {
   input: 4,
   animFrames: 60,
   timestop: [0, 60],
   motionStop: [0, 60],
   castPriority: 10,
-  cooldown: 60 * 16,
+  cooldown: LIBERATION_CD,
   node: 3,
   cast: 4,
   castConcerto: 2e3,
   castEnergy: -12500,
-  updateBuffs: () => {
-    applyCurrent(QINGLOONG_MODE, 1);
-    if (forte1() >= 30)
-      queue(Finale);
-  }
+  updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1)
 });
 var Finale = jiyanAction("Liberation - Emerald Storm: Finale", {
-  input: 15,
+  input: 4,
+  inputPriority: 1,
   minForte1: 30,
   animFrames: 60,
   timestop: [0, 60],
   motionStop: [0, 60],
   castPriority: 10,
+  cooldown: LIBERATION_CD,
   node: 3,
   cast: 4,
   type: 8192,
@@ -18367,7 +18363,10 @@ var Finale = jiyanAction("Liberation - Emerald Storm: Finale", {
     { hitFrame: 60, mv: 14291, offtune: 21504 },
     { hitFrame: 60, mv: 42873, offtune: 64512 }
   ],
-  castForte1: -30
+  castForte1: -30,
+  castConcerto: 2e3,
+  castEnergy: -12500,
+  updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1)
 });
 var Lance1 = jiyanAction("Heavy - Lance of Qingloong 1", {
   input: 1,
@@ -18528,6 +18527,7 @@ var JIYAN_RESONATOR = new Resonator({
     DC6,
     Skill5,
     Liberation6,
+    Finale,
     Lance1,
     Lance1.swapIn(),
     Lance2,
@@ -18634,7 +18634,7 @@ var JY_ROTATION = new Rotation([
   SWAP,
   Intro6,
   NM_FEILIAN_BERINGAL,
-  Liberation6,
+  Finale,
   Lance1,
   Skill5,
   Lance1.dash(),
@@ -18653,7 +18653,7 @@ var JY_ROTATION_S6 = new Rotation([
   SWAP,
   Intro6,
   NM_FEILIAN_BERINGAL,
-  Liberation6,
+  Finale,
   Lance1,
   Skill5,
   Lance1.dash(),
@@ -19149,7 +19149,9 @@ var MA24 = qxAction("Mid-air - Stringblade 2", {
   ]
 });
 var MA33 = qxAction("Mid-air - Stringblade 3", {
-  input: 2,
+  input: 0,
+  inputPriority: 1,
+  after: [MA24],
   castPosition: 1,
   endPosition: 0,
   animFrames: 86,
@@ -19166,6 +19168,13 @@ var MA33 = qxAction("Mid-air - Stringblade 3", {
     { hitFrame: 42, commitFrame: 18, mv: 1114, energy: 20, concerto: 40, offtune: 640, forte2: 107 },
     { hitFrame: 70, mv: 8351, energy: 150, concerto: 300, offtune: 4800, forte2: 802 }
   ]
+});
+var MA3Skill = MA33.variant("Mid-air - Stringblade 3 (Skill)", {
+  input: 2,
+  inputPriority: 0,
+  castPriority: 4,
+  castPosition: 1
+  /* Position.Midair */
 });
 var Plunge4 = qxAction("Mid-air - Plunging Attack", {
   input: 10,
@@ -19184,6 +19193,7 @@ var BA38 = qxAction("Basic - Stringblade 3", {
   after: [
     BA27,
     MA33,
+    MA3Skill,
     Plunge4,
     TUNE_BREAK
   ],
@@ -19453,6 +19463,7 @@ var FHA4 = qxAction("Forte Heavy - Heaven's Reckoning", {
 });
 var Liberation7 = qxAction("Liberation - Billows Beneath Heaven", {
   input: 4,
+  endPosition: 0,
   animFrames: 300,
   castPriority: 10,
   timestop: [0, 300],
@@ -19547,7 +19558,7 @@ var RESONANT_CHIME = new Buff({
     revokeCurrent(RESONANT_CHIME);
   }
 });
-var CLARITY_FORTE = /* @__PURE__ */ new Set([BA17, BA27, BA38, BA46, MA14, MA24, MA33, DC7, Ascendant]);
+var CLARITY_FORTE = /* @__PURE__ */ new Set([BA17, BA27, BA38, BA46, MA14, MA24, MA33, MA3Skill, DC7, Ascendant]);
 var HEAVENS_CLARITY = new Buff({
   name: "Qingxiao: Heaven's Clarity",
   grants: [{ on: onAction(HA6), buff: () => RECKONING_ENHANCED }],
@@ -19625,6 +19636,7 @@ var QINGXIAO_RESONATOR = new Resonator({
     MA14.swapIn(),
     MA24,
     MA33,
+    MA3Skill,
     Plunge4,
     DC7,
     HA6,
@@ -19670,7 +19682,7 @@ var QINGXIAO_RESONATOR = new Resonator({
   }
 });
 var EXORCISING_SEAL = new Buff({ name: "Qingxiao S1: Exorcising Seal", maxStacks: 25 });
-var SEAL_SPENDERS = /* @__PURE__ */ new Set([BA17, BA27, BA38, BA46, MA14, MA24, MA33, FBA12, FBA22, FBA32, FBA42]);
+var SEAL_SPENDERS = /* @__PURE__ */ new Set([BA17, BA27, BA38, BA46, MA14, MA24, MA33, MA3Skill, FBA12, FBA22, FBA32, FBA42]);
 var QX_S1 = new Sequence({
   name: "Qingxiao S1: Like Clouds That Meet and Drift Apart",
   stats: [[9, 16]],
@@ -19759,22 +19771,49 @@ function stringbladeBanks() {
     applyCurrent(EXORCISING_SEAL, stacksOfEnemy(MINDLOCK));
 }
 var FBA1234 = new ActionGroup("Forte - Ephemeral Transcendence 1234", [FBA12, FBA22, FBA32, FBA42]);
+var FBA123 = new ActionGroup("Forte - Ephemeral Transcendence 123", [FBA12, FBA22, FBA32]);
+var FBA122 = new ActionGroup("Forte - Ephemeral Transcendence 12", [FBA12, FBA22]);
 var MA1232 = new ActionGroup("Mid-air - Stringblade 123", [MA14, MA24, MA33]);
 var BA342 = new ActionGroup("Basic - Stringblade 34", [BA38, BA46]);
+var BA124 = new ActionGroup("Basic - Stringblade 12", [BA17, BA27]);
+var BA1232 = new ActionGroup("Basic - Stringblade 123", [BA17, BA27, BA38]);
+var BA12342 = new ActionGroup("Basic - Stringblade 1234", [BA17, BA27, BA38, BA46]);
 var QX_ROTATION = new Rotation([
   START_LAST,
-  BA17.insta(),
+  BA17,
   Liberation7,
+  BA1232,
   CALAMITY_EFFIGY.insta(),
   SWAP,
   Intro7,
-  MA1232,
-  BA342,
+  MA14,
+  MA3Skill,
   Skill6,
   HA6,
   FBA1234,
   FHA4,
   Liberation7,
+  BA12342.firstHit(),
+  CALAMITY_EFFIGY.insta(),
+  Outro7
+]);
+var QX_ROTATION_16s = new Rotation([
+  START_LAST,
+  BA17,
+  Liberation7,
+  BA1232,
+  CALAMITY_EFFIGY.insta(),
+  SWAP,
+  Intro7,
+  MA14,
+  MA3Skill,
+  Skill6,
+  HA6,
+  FBA1234,
+  FBA122,
+  FHA4,
+  Liberation7,
+  BA12342.firstHit(),
   CALAMITY_EFFIGY.insta(),
   Outro7
 ]);
@@ -19800,6 +19839,30 @@ var QINGXIAO = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.FlatAtk, Substat.Heavy, Substat.Liberation, Substat.Basic)
   }),
   rotation: QX_ROTATION,
+  sequences: QX_SEQUENCES
+});
+var QINGXIAO_16s = new Loadout({
+  id: 14132,
+  resonator: QINGXIAO_RESONATOR,
+  weapons: [GLINT_OF_CLOUDS, EMERALD_OF_GENESIS, NEW_STD_SWORD, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
+  echoes: new Echoes({
+    sets: [
+      new EchoLoadout(CALAMITY_EFFIGY_MAINSLOT, HEART_OF_EVILS_PURGE_5PC),
+      // Windward's 5pc needs Aero Erosion on the target, which only these three inflict
+      new EchoLoadout(NM_KELPIE_MAINSLOT, WINDWARD_5PC).requires(CARTETHYIA_RESONATOR, CIACCONA_RESONATOR, ROVER_AERO_RESONATOR)
+    ],
+    mainstats: mainstatOptions(
+      0,
+      1,
+      6,
+      12,
+      15
+      /* Mainstat.ATK1 */
+    ),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.FlatAtk, Substat.Heavy, Substat.Liberation),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.FlatAtk, Substat.Heavy, Substat.Liberation, Substat.Basic)
+  }),
+  rotation: QX_ROTATION_16s,
   sequences: QX_SEQUENCES
 });
 
@@ -23554,7 +23617,7 @@ var JINHSI_RESONATOR = new Resonator({
   combatStart: () => applyCurrent(ERAS_IN_UNITY, 1),
   stats: [[1, 10825], [0, 412.5], [2, 1258.8866]]
 });
-var BA12342 = new ActionGroup("Basic - Slash of Breaking Dawn 1234", [BA112, BA212, BA313, BA410]);
+var BA12343 = new ActionGroup("Basic - Slash of Breaking Dawn 1234", [BA112, BA212, BA313, BA410]);
 var BA2344 = new ActionGroup("Basic - Slash of Breaking Dawn 234", [BA212, BA313, BA410]);
 var IncBA12 = new ActionGroup("Basic - Incarnation 12", [IncBA1, IncBA2]);
 var IncBA34 = new ActionGroup("Basic - Incarnation 34", [IncBA3, IncBA4]);
@@ -24249,7 +24312,7 @@ var SUOMING_TALENTS = new Talent({
   name: "Suoming: Talents",
   stats: [[6, 11.9999997], [9, 8]]
 });
-var BA124 = new ActionGroup("Basic - Furled Canopy 12", [BA113, BA213]);
+var BA125 = new ActionGroup("Basic - Furled Canopy 12", [BA113, BA213]);
 var SM_ECHOES = [
   new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
   new EchoLoadout(SUHSIN_MAINSLOT, SWORN_VIGIL_5PC),
@@ -24418,7 +24481,8 @@ var SUOMING_RESONATOR = new Resonator({
     applyCurrent(AWAKENED_MIND, 1);
   }
 });
-var UBA12UHA12 = new ActionGroup("Basic - Unfurled 12 + Whirling Thunder 12", [UBA1, UBA2, UHA1, UHA2]);
+var UBA12UHA12 = new ActionGroup("Basic - Unfurled Canopy 12 + Whirling Thunder 12", [UBA1, UBA2, UHA1, UHA2]);
+var UBA12UHA1 = new ActionGroup("Basic - Unfurled Canopy 12 + Whirling Thunder 1", [UBA1, UBA2, UHA1]);
 var UBA234 = new ActionGroup("Basic - Unfurled Canopy 234", [UBA2, UBA3, UBA4]);
 var UBA34 = new ActionGroup("Basic - Unfurled Canopy 34", [UBA3, UBA4]);
 var UBA12 = new ActionGroup("Basic - Unfurled Canopy 12", [UBA1, UBA2]);
@@ -24426,8 +24490,8 @@ var UBA1234 = new ActionGroup("Basic - Unfurled Canopy 1234", [UBA1, UBA2, UBA3,
 var UBA123 = new ActionGroup("Basic - Unfurled Canopy 123", [UBA1, UBA2, UBA3]);
 var SM_ROTATION = new Rotation([
   SWAPIN,
-  BA124.dash(),
-  BA124.dash(),
+  BA125.dash(),
+  BA125.dash(),
   BA113.dash(),
   BA113,
   SealedDelusion,
@@ -24451,14 +24515,14 @@ var SM_ROTATION = new Rotation([
   Outro13
 ]);
 var SM_ROTATION_MDPS = new Rotation([
+  //IntroThunderRending.insta(), IntroWhirlingThunder.insta(),
   IntroFlashRift,
   IntroSealedDelusion,
-  IntroThunderRending.insta(),
-  IntroWhirlingThunder.insta(),
   Liberation12,
   RiftCleaver.dash(),
   UBA12UHA12.dash(),
-  UBA12UHA12,
+  UBA12UHA1.timedDash(48),
+  UBA12.firstHit(),
   UnforsakenMind,
   EngravedHeart,
   SUHSIN,
@@ -24467,14 +24531,12 @@ var SM_ROTATION_MDPS = new Rotation([
 var SM_ROTATION_MDPS_DOUBLE = new Rotation([
   IntroFlashRift.previsit(),
   IntroSealedDelusion.previsit(),
-  UBA12,
+  UBA12.insta(),
   SWAP,
   IntroThunderRending.previsit(),
   IntroWhirlingThunder.previsit(),
   UHA2.insta(),
   SWAP,
-  IntroFlashRift,
-  IntroSealedDelusion,
   IntroThunderRending,
   IntroWhirlingThunder,
   Liberation12,
@@ -24483,7 +24545,7 @@ var SM_ROTATION_MDPS_DOUBLE = new Rotation([
   UBA12UHA12,
   UnforsakenMind,
   EngravedHeart,
-  SUHSIN,
+  BA113,
   Outro13
 ]);
 var SUOMING = new Loadout({
@@ -26215,7 +26277,7 @@ var HSIN_RESONATOR = new Resonator({
     if (!isActive() && runningAnyOf(ANSWERING_HEART_HITS))
       addGain({ forte1: -currentHit().forte1 });
   },
-  color: "#f1a49b",
+  color: "#f1cf8a",
   actions: [
     BA114,
     BA114.swapIn(),
@@ -26282,12 +26344,12 @@ var SUHSIN_HSIN = new SummonEcho("Echo - Reminiscence: Suhsin (Hsin)", {
   ]
 });
 var BA344 = new ActionGroup("Basic - Answering Form 34", [BA315, BA411]);
-var BA12343 = new ActionGroup("Basic - Answering Form 1234", [BA114, BA214, BA315, BA411]);
+var BA12344 = new ActionGroup("Basic - Answering Form 1234", [BA114, BA214, BA315, BA411]);
 var IBA12 = new ActionGroup("Basic - Illumining Form 12", [IBA1, IBA2]);
 var IBA123 = new ActionGroup("Basic - Illumining Form 123", [IBA1, IBA2, IBA3]);
 var FBA12342 = new ActionGroup("Basic - Illumining Form: Pillars Aligned 1234", [FBA13, FBA23, FBA33, FBA43]);
-var FBA123 = new ActionGroup("Basic - Illumining Form: Pillars Aligned 123", [FBA13, FBA23, FBA33]);
-var FBA122 = new ActionGroup("Basic - Illumining Form: Pillars Aligned 12", [FBA13, FBA23]);
+var FBA1232 = new ActionGroup("Basic - Illumining Form: Pillars Aligned 123", [FBA13, FBA23, FBA33]);
+var FBA124 = new ActionGroup("Basic - Illumining Form: Pillars Aligned 12", [FBA13, FBA23]);
 var HS_ROTATION_FLARE = new Rotation([
   FlareIntro,
   BA411,
@@ -26300,8 +26362,8 @@ var HS_ROTATION_FLARE = new Rotation([
   PillarsAligned,
   //FBA1234.holdCancel(), FHA,
   //FBA12.dashCancel(), FBA12.dashCancel(), FBA1.holdCancel(),FHA,
-  FBA122.dash(),
-  FBA123.firstHit(),
+  FBA124.dash(),
+  FBA1232.firstHit(),
   FHA6,
   Lib23,
   BA114.insta(),
@@ -26315,8 +26377,8 @@ var HS_ROTATION_FLARE_S2 = new Rotation([
   IBA1,
   ISkill,
   PillarsAligned,
-  FBA122.dash(),
-  FBA123.firstHit(),
+  FBA124.dash(),
+  FBA1232.firstHit(),
   FHA6,
   Lib23,
   BA114.insta(),
@@ -26329,8 +26391,8 @@ var HS_ROTATION_FLARE_S2 = new Rotation([
   IBA1,
   ISkill,
   PillarsAligned,
-  FBA122.dash(),
-  FBA123.firstHit(),
+  FBA124.dash(),
+  FBA1232.firstHit(),
   FHA6,
   Lib23,
   BA114.insta(),
@@ -26344,12 +26406,12 @@ var HS_ROTATION_UNISON = new Rotation([
   RealmProtector,
   Lib12,
   IBA1,
-  ISkill,
+  ISkill.insta(),
   OutroUnison3,
   ManifoldIllumining,
   ManifoldIlluminingSI,
-  FBA122.dash(),
-  FBA123.firstHit(),
+  FBA124.dash(),
+  FBA1232.firstHit(),
   SUHSIN_HSIN,
   FHA6,
   Lib23,
@@ -26363,7 +26425,7 @@ var HS_ROTATION_UNISON_S2 = new Rotation([
   RealmProtector,
   Lib12,
   IBA1,
-  ISkill,
+  ISkill.insta(),
   OutroUnison3,
   UIntro.previsit(),
   ManifoldAnswering.previsit(),
@@ -26372,12 +26434,12 @@ var HS_ROTATION_UNISON_S2 = new Rotation([
   RealmProtector,
   Lib12,
   IBA1,
-  ISkill,
+  ISkill.insta(),
   OutroUnison3,
   ManifoldIllumining,
   ManifoldIlluminingSI,
-  FBA122.dash(),
-  FBA123.firstHit(),
+  FBA124.dash(),
+  FBA1232.firstHit(),
   SUHSIN_HSIN,
   FHA6,
   Lib23,
@@ -26512,7 +26574,7 @@ var DC14 = bulingAction("Dodge Counter - Hexagram Calls, Lightning Falls 3", {
   ],
   castConcerto: 1e3
 });
-var BA125 = new ActionGroup("Basic - Hexagram Calls, Lightning Falls 12", [BA115, BA215]);
+var BA126 = new ActionGroup("Basic - Hexagram Calls, Lightning Falls 12", [BA115, BA215]);
 var banksMinor = (minor, other) => {
   spendTrigrams();
   applyCurrent(minor, 1);
@@ -26946,7 +27008,7 @@ var BL_ROTATION = new Rotation([
   Skill13,
   BA412.jump(),
   MA15,
-  BA125,
+  BA126,
   HA14,
   HA14,
   FALLACY,
@@ -27568,7 +27630,7 @@ var CA_ROTATION = new Rotation([
   HR1,
   DeathMessenger,
   Mercy,
-  NM_MEPHIS,
+  NM_MEPHIS.insta(),
   Outro16
 ]);
 var CALCHARO = new Loadout({
@@ -29502,7 +29564,7 @@ var Lib4 = rebeccaAction("Liberation - Mk. 31 HMG 2nd Enhancement x10", {
   ]
 });
 var Boom = rebeccaAction("Liberation - BOOM! Fireworks!", {
-  input: 4,
+  input: 15,
   after: [Lib4],
   holds: MK31_HMG,
   animFrames: 138,
@@ -29992,7 +30054,7 @@ var RB_ECHOES = [
   new EchoLoadout(ADAM_SMASHER_MAINSLOT, SHATTERED_DREAMS_1PC, MOONLIT_CLOUDS_2PC, VOID_THUNDER_2PC),
   new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
   new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
-  // worn for the shield, which Jingran's Trace the Vestige feeds on
+  // worn for the shield, which Jingran's Trace the Vestige feeds on //STONEWALL_BRACER_1.instaDash()
   new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR)
 ];
 var REBECCA = new Loadout({
@@ -30535,10 +30597,10 @@ var ROVER_ELECTRO_TALENTS = new Talent({
   name: "Electro Rover: Talents",
   stats: [[6, 11.9999997], [9, 8]]
 });
-var BA12344 = new ActionGroup("Basic - Deterrence 1234", [BA119, BA219, BA320, BA416]);
+var BA12345 = new ActionGroup("Basic - Deterrence 1234", [BA119, BA219, BA320, BA416]);
 var ER_ROTATION = new Rotation([
   Intro18,
-  BA12344,
+  BA12345,
   Skill16,
   Repel,
   Liberation14,
@@ -30560,7 +30622,7 @@ var THRUM_HAVOC = new ActionGroup("Skill - Thrum: Havoc 123", [
 ]);
 var ER_ROTATION_MDPS = new Rotation([
   Intro18,
-  BA12344,
+  BA12345,
   Skill16,
   Repel,
   OvershockHold,
@@ -31718,12 +31780,12 @@ var YL_S6 = new Sequence({
   grants: [{ on: onAction(Liberation16), buff: PURSUIT_OF_JUSTICE, stacks: 4 }]
 });
 var YL_SEQUENCES = [YL_S1, YL_S2, YL_S3, YL_S4, YL_S5, YL_S6];
-var BA12345 = new ActionGroup("Basic - Zapstring's Dance 1234", [BA121, BA221, BA322, BA418]);
+var BA12346 = new ActionGroup("Basic - Zapstring's Dance 1234", [BA121, BA221, BA322, BA418]);
 var YL_ROTATION = new Rotation([
   Intro20,
   Skill18,
   Liberation16,
-  BA12345,
+  BA12346,
   Skill24,
   FHA8,
   NM_TEMPEST_MEPHIS.insta(),
@@ -33014,7 +33076,7 @@ var Breach = luukAction("Skill - Aureole of Execution: Breach", {
   holds: BREACH_READY,
   ...aureole(GLARE_NEXT, true)
 });
-var BA126 = luukAction("Basic - Such is Light 1", {
+var BA127 = luukAction("Basic - Such is Light 1", {
   input: 0,
   castPosition: 0,
   animFrames: 31,
@@ -33030,7 +33092,7 @@ var BA126 = luukAction("Basic - Such is Light 1", {
 var BA222 = luukAction("Basic - Such is Light 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA126],
+  after: [BA127],
   animFrames: 56,
   castPriority: 2,
   node: 0,
@@ -33447,8 +33509,8 @@ var LUUK_RESONATOR = new Resonator({
   weapon: 3,
   color: "#ddb246",
   actions: [
-    BA126,
-    BA126.swapIn(),
+    BA127,
+    BA127.swapIn(),
     BA222,
     BA323,
     BA419,
@@ -33587,7 +33649,7 @@ var LK_ROTATION = new Rotation([
   // start lib costs too much ER
   Intro22,
   Jump23,
-  Ring,
+  Ring.dash(),
   GoldenImpale,
   Jump123,
   Breach,
@@ -33602,7 +33664,7 @@ var LK_ROTATION = new Rotation([
 var LK_ROTATION_16s = new Rotation([
   Intro22,
   Jump23,
-  Ring,
+  Ring.dash(),
   GoldenImpale,
   Jump123,
   Breach,
@@ -33702,7 +33764,7 @@ var DC21 = annaAction("Dodge Counter - Rosed Silverthorn", {
   bullets: [...hits([16, 7597, 100, 199, 3175], [[31, 39], 5698, 75, 149, 2381]), gluttony(19, 39)],
   castConcerto: 1e3
 });
-var BA127 = annaAction("Basic - Thornrose Prelude 1", {
+var BA128 = annaAction("Basic - Thornrose Prelude 1", {
   input: 0,
   castPosition: 0,
   lacks: ECLIPSE,
@@ -33717,7 +33779,7 @@ var BA127 = annaAction("Basic - Thornrose Prelude 1", {
 var BA223 = annaAction("Basic - Thornrose Prelude 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA127],
+  after: [BA128],
   lacks: ECLIPSE,
   animFrames: 60,
   animPriority: { 0: 2 },
@@ -33761,7 +33823,7 @@ var Efflorescent = annaAction("Basic - Thornrose Prelude: Efflorescent", {
   bullets: [...hits([[4, 11, 16, 22], 1093, 23, 46, 733, 4], [49, 10196, 214, 428, 6838]), gluttony(23, 49)],
   updateBuffs: () => revokeCurrent(BUD)
 });
-var EfflorescentHold = annaAction("Basic - Thornrose Prelude: Efflorescent (Hold Liberation)", {
+var EfflorescentHold = annaAction("Basic - Thornrose Prelude: Efflorescent (Liberation)", {
   input: 5,
   holds: ECLIPSE,
   animFrames: 73,
@@ -34306,8 +34368,8 @@ var ANNA_RESONATOR = new Resonator({
   color: "#972c49",
   // a swap-in opens on Prelude 1 or, in Eclipse Phantom, Waltz 1 (mid-air: the plunge of the form she is in)
   actions: [
-    BA127,
-    BA127.swapIn(),
+    BA128,
+    BA128.swapIn(),
     BA223,
     BA324,
     Efflorescent,
@@ -34346,27 +34408,23 @@ var ANNA_RESONATOR = new Resonator({
     [12, 10]
   ]
 });
+var CBA12 = new ActionGroup("Basic - Crescent Moon Waltz 12", [CBA1, CBA2]);
+var CBA123 = new ActionGroup("Basic - Crescent Moon Waltz 123", [CBA1, CBA2, CBA3]);
 var CBA234 = new ActionGroup("Basic - Crescent Moon Waltz 234", [CBA2, CBA3, CBA4]);
 var CBA1234 = new ActionGroup("Basic - Crescent Moon Waltz 1234", [CBA1, CBA2, CBA3, CBA4]);
 var CBA123finale = new ActionGroup("Basic - Crescent Moon Waltz 123 Finale", [CBA1, CBA2, CBA3, Finale2]);
-var CBA12Overture34 = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 34", [
-  CBA1,
-  CBA2,
-  Overture,
-  CBA3,
-  CBA4
-]);
-var CBA12Overture3finale = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 3 Finale", [
-  CBA1,
-  CBA2,
-  Overture,
-  CBA3,
-  Finale2
-]);
-var BA1232 = new ActionGroup("Basic - Thornrose Prelude 123", [BA127, BA223, BA324]);
+var CBA23finale = new ActionGroup("Basic - Crescent Moon Waltz 23 Finale", [CBA2, CBA3, Finale2]);
+var CBA12Overture34 = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 34", [CBA1, CBA2, Overture, CBA3, CBA4]);
+var CBA12Overture3 = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 3", [CBA1, CBA2, Overture, CBA3]);
+var CBA2Overture34 = new ActionGroup("Basic - Crescent Moon Waltz 2 Overture 34", [CBA2, Overture, CBA3, CBA4]);
+var CBA2Overture3 = new ActionGroup("Basic - Crescent Moon Waltz 2 Overture 3", [CBA2, Overture, CBA3]);
+var CBA23 = new ActionGroup("Basic - Crescent Moon Waltz 23", [CBA2, CBA3]);
+var CBA2Overture3finale = new ActionGroup("Basic - Crescent Moon Waltz 2 Overture 3 Finale", [CBA2, Overture, CBA3, Finale2]);
+var CBA12Overture3finale = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 3 Finale", [CBA1, CBA2, Overture, CBA3, Finale2]);
+var BA1233 = new ActionGroup("Basic - Thornrose Prelude 123", [BA128, BA223, BA324]);
 var ANNA_ROT_SUBDPS = new Rotation([
   SWAPIN,
-  BA1232,
+  BA1233,
   Intro23,
   RosetteVoracity.firstHit(),
   Liberation18,
@@ -34374,21 +34432,24 @@ var ANNA_ROT_SUBDPS = new Rotation([
   Thorncage,
   CBA234,
   Eclipse,
+  EfflorescentHold.insta(),
   POLEMOS,
   HYVATIA,
-  HERON,
-  VOIDWING_MOTH,
+  HERON.insta(),
+  STONEWALL_BRACER_1.insta(),
+  VOIDWING_MOTH.insta(),
   Outro25
 ]);
 var ANNA_ROT_MDPS = new Rotation([
   Intro23,
   RosetteVoracity.firstHit(),
-  Pyre,
-  CBA123finale,
   Liberation18,
+  Pyre,
+  Thorncage,
+  CBA23finale,
+  CBA123finale,
   Eclipse,
-  CBA12Overture3finale,
-  Evernight,
+  EfflorescentHold.insta(),
   Outro25
 ]);
 var ANNA_RUPTURE = new Loadout({
@@ -34409,7 +34470,9 @@ var ANNA_RUPTURE = new Loadout({
       // Reel's team Tune Break Boost only pays a Tune DMG dealer
       new EchoLoadout(VOIDWING_MOTH_MAINSLOT, REEL_5PC).requires(AEMEATH_RESONATOR, LUUK_RESONATOR, QINGXIAO_RESONATOR),
       new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
-      new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC)
+      new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
+      // worn for the shield, which Jingran's Trace the Vestige feeds on //STONEWALL_BRACER_1.instaDash(),
+      new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR)
     ],
     mainstats: mainstatOptions(
       0,
@@ -34491,7 +34554,7 @@ function brantAction(id, def2) {
 var Intro24 = brantAction("Intro - Applaud for Me!", {
   input: 11,
   endPosition: 1,
-  updateBuffs: () => chainAs(MA111),
+  updateBuffs: () => chainAs(MAFlip1),
   qteFrames: 40,
   animFrames: 108,
   noSwapFrames: 107,
@@ -34847,7 +34910,7 @@ var MAFlip1 = brantAction("Mid-air - Captain's Rhapsody 1 (Flip)", {
 var MA27 = brantAction("Mid-air - Captain's Rhapsody 2", {
   input: 0,
   inputPriority: 1,
-  after: [MA111, MA1C, MAFlip1],
+  after: [MAFlip1],
   castPosition: 1,
   animFrames: 54,
   castPriority: 3,
@@ -34862,7 +34925,7 @@ var MA27 = brantAction("Mid-air - Captain's Rhapsody 2", {
 var MA2C = brantAction("Mid-air - Captain's Rhapsody 2 (Charged)", {
   input: 1,
   inputPriority: 1,
-  after: [MA111, MA1C, MAFlip1],
+  after: [MAFlip1],
   castPosition: 1,
   animFrames: 114,
   animPriority: { 54: 2 },
@@ -34898,7 +34961,7 @@ var MAFlip2 = brantAction("Mid-air - Captain's Rhapsody 2 (Flip)", {
 var MA35 = brantAction("Mid-air - Captain's Rhapsody 3", {
   input: 0,
   inputPriority: 1,
-  after: [MA27, MA2C, MAFlip2, DASH],
+  after: [MAFlip2, DASH],
   castPosition: 1,
   animFrames: 55,
   castPriority: 3,
@@ -34931,7 +34994,7 @@ var MAFlip3 = brantAction("Mid-air - Captain's Rhapsody 3 (Flip)", {
 var MA43 = brantAction("Mid-air - Captain's Rhapsody 4", {
   input: 0,
   inputPriority: 1,
-  after: [MA35, MAFlip3],
+  after: [MAFlip3],
   castPosition: 1,
   endPosition: 0,
   animFrames: 73,
@@ -34948,7 +35011,7 @@ var MA43 = brantAction("Mid-air - Captain's Rhapsody 4", {
     { hitFrame: 91, commitFrame: 42, mv: 7615, energy: 113, concerto: 226, offtune: 3605, forte1: 280 }
   ]
 });
-var BA128 = brantAction("Basic - Captain's Rhapsody 1", {
+var BA129 = brantAction("Basic - Captain's Rhapsody 1", {
   input: 0,
   castPosition: 0,
   animFrames: 19,
@@ -34961,7 +35024,7 @@ var BA128 = brantAction("Basic - Captain's Rhapsody 1", {
 var BA224 = brantAction("Basic - Captain's Rhapsody 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA128],
+  after: [BA129],
   animFrames: 37,
   castPriority: 2,
   node: 0,
@@ -35037,15 +35100,15 @@ var BRANT_RESONATOR = new Resonator({
   inherent2: BR_VOYAGE_INHERENT,
   element: 192,
   weapon: 0,
-  color: "#2b40b9",
+  color: "#8f54d7",
   actions: [
     Intro24,
     Outro26,
     Skill20,
     Liberation19,
     FSkill5,
-    BA128,
-    BA128.swapIn(),
+    BA129,
+    BA129.swapIn(),
     BA224,
     BA325,
     BA420,
@@ -35082,6 +35145,24 @@ var BR_ROTATION = new Rotation([
   Outro26
 ]);
 var BR_ROTATION_MDPS = new Rotation([
+  Intro24,
+  MA27.insta(),
+  Liberation19,
+  MA1C,
+  MAFlip1,
+  MA2C,
+  MAFlip2,
+  MA35,
+  DRAGON_OF_DIRGE.instaDash(),
+  NM_INFERNO_RIDER.instaDash(),
+  MA35,
+  MAFlip3,
+  MA43,
+  FSkill5,
+  Outro26
+]);
+var BR_DOUBLE_ANCHOR = new Rotation([
+  // build 75 forte
   Intro24.previsit(),
   MA2C,
   MAFlip2,
@@ -35092,6 +35173,7 @@ var BR_ROTATION_MDPS = new Rotation([
   MAFlip3,
   MA43.lastCommit(),
   SWAP,
+  // double anchor
   Intro24,
   MA27.insta(),
   FSkill5,
@@ -35105,42 +35187,6 @@ var BR_ROTATION_MDPS = new Rotation([
   MA43,
   FSkill5,
   Outro26
-]);
-var BR_ROTATION_MDPS_REVERSE = new Rotation([
-  // single anchor
-  Intro24.firstPrevisit(),
-  Liberation19,
-  MA2C,
-  MAFlip2,
-  MA35,
-  MAFlip3,
-  FSkill5,
-  Outro26,
-  // double anchor
-  Intro24.previsit(),
-  MA27.insta(),
-  FSkill5,
-  Liberation19,
-  MA111,
-  MAFlip1,
-  MA2C,
-  MAFlip2,
-  MA35,
-  MAFlip3,
-  MA43,
-  FSkill5,
-  Outro26,
-  // build 75 forte
-  Intro24,
-  MA2C,
-  MAFlip2,
-  MA35.firstHit(),
-  DRAGON_OF_DIRGE.instaDash(),
-  NM_INFERNO_RIDER.instaDash(),
-  MA35,
-  MAFlip3,
-  MA43.lastCommit(),
-  SWAP
 ]);
 var BRANT = new Loadout({
   id: 12061,
@@ -35190,8 +35236,8 @@ var BRANT_MDPS = new Loadout({
   }),
   rotation: BR_ROTATION_MDPS
 });
-var BRANT_MDPS_REVERSE = new Loadout({
-  id: 12063,
+var BRANT_MDPS_DOUBLE = new Loadout({
+  id: 12062,
   resonator: BRANT_RESONATOR,
   sequences: [BR_S1, BR_S2, BR_S3, BR_S4, BR_S5, BR_S6],
   // the craftable at its real R5
@@ -35212,7 +35258,7 @@ var BRANT_MDPS_REVERSE = new Loadout({
     substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk),
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Basic, Substat.AtkPct, Substat.FlatAtk, Substat.Liberation)
   }),
-  rotation: BR_ROTATION_MDPS_REVERSE
+  rotation: BR_DOUBLE_ANCHOR
 });
 
 // dist/src/resonators/fusion/changli.js
@@ -35223,7 +35269,7 @@ var TRUE_SIGHT = new Buff({
   name: "Changli: True Sight",
   duration: 60 * 12
 });
-var BA129 = changliAction("Basic - Blazing Enlightenment 1", {
+var BA130 = changliAction("Basic - Blazing Enlightenment 1", {
   input: 0,
   castPosition: 0,
   lacks: TRUE_SIGHT,
@@ -35240,7 +35286,7 @@ var BA129 = changliAction("Basic - Blazing Enlightenment 1", {
 var BA225 = changliAction("Basic - Blazing Enlightenment 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA129],
+  after: [BA130],
   animFrames: 32,
   castPriority: 2,
   node: 0,
@@ -35648,8 +35694,8 @@ var CHANGLI_RESONATOR = new Resonator({
   weapon: 0,
   color: "#f38b68",
   actions: [
-    BA129,
-    BA129.swapIn(),
+    BA130,
+    BA130.swapIn(),
     BA225,
     BA326,
     BA421,
@@ -35681,11 +35727,11 @@ var CHANGLI_RESONATOR = new Resonator({
       revokeCurrent(TRUE_SIGHT);
   }
 });
-var BA12346 = new ActionGroup("Basic - Blazing Enlightenment 1234", [BA129, BA225, BA326, BA421]);
+var BA12347 = new ActionGroup("Basic - Blazing Enlightenment 1234", [BA130, BA225, BA326, BA421]);
 var BA345 = new ActionGroup("Basic - Blazing Enlightenment 34", [BA326, BA421]);
 var CH_ROTATION = new Rotation([
   START_LAST,
-  BA129.insta(),
+  BA130.insta(),
   Skill21.firstHit(),
   Liberation20,
   FlamingSacrifice.firstHit(),
@@ -35794,7 +35840,7 @@ function laysEvery2s(skill, n) {
 }
 var LAYS_BREAKDOWN_3 = laysEvery2s("Breakdown Form Stage 3", 1);
 var LAYS_MIDAIR_3 = laysEvery2s("Mid-air Breakdown Form Stage 3", 1);
-var BA130 = deniaAction("Basic - Stagecraft Form 1", {
+var BA131 = deniaAction("Basic - Stagecraft Form 1", {
   input: 0,
   castPosition: 0,
   holds: STAGECRAFT_FORM,
@@ -35818,7 +35864,7 @@ var BA130 = deniaAction("Basic - Stagecraft Form 1", {
 var BA226 = deniaAction("Basic - Stagecraft Form 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA130],
+  after: [BA131],
   holds: STAGECRAFT_FORM,
   ...STAGE,
   animFrames: 33,
@@ -36659,8 +36705,8 @@ var DENIA_RESONATOR = new Resonator({
   // is the Intro she enters with; Knock Knock (the Breakdown-form one) is kept for completeness
   color: "#ecabe3",
   actions: [
-    BA130,
-    BA130.swapIn(),
+    BA131,
+    BA131.swapIn(),
     BA226,
     BA327,
     BA422,
@@ -36718,7 +36764,7 @@ var UMBA12 = new ActionGroup("Mid-air - Breakdown Form 12", [UMBA1, UMBA2]);
 var USkill12 = new ActionGroup("Skill - Banish 12", [Banish1, Banish2]);
 var DN_ROTATION_BURST = new Rotation([
   SWAPIN,
-  BA130,
+  BA131,
   Skill25,
   Lib15,
   UBA122.jump(),
@@ -36747,7 +36793,7 @@ var DN_ROTATION_BURST = new Rotation([
 ]);
 var DN_ROTATION_BURST_S3 = new Rotation([
   SWAPIN,
-  BA130,
+  BA131,
   BA226,
   Intro26,
   Lib15,
@@ -36789,7 +36835,7 @@ var DENIA_BURST = new Loadout({
 });
 var DN_ROTATION_STRAIN = new Rotation([
   SWAPIN,
-  BA130,
+  BA131,
   Skill25,
   Lib15,
   UBA122.dash(),
@@ -36820,7 +36866,7 @@ var DN_ROTATION_STRAIN = new Rotation([
 ]);
 var DN_ROTATION_STRAIN_S3 = new Rotation([
   SWAPIN,
-  BA130,
+  BA131,
   Intro26,
   Lib15,
   UBA122.jump(),
@@ -36955,7 +37001,7 @@ var COSMOS_RAVE = new Buff({
       revokeCurrent(COSMOS_RAVE);
   }
 });
-var BA131 = encoreAction("Basic - Wooly Attack 1", {
+var BA132 = encoreAction("Basic - Wooly Attack 1", {
   input: 0,
   castPosition: 0,
   lacks: COSMOS_RAVE,
@@ -36969,7 +37015,7 @@ var BA131 = encoreAction("Basic - Wooly Attack 1", {
 var BA227 = encoreAction("Basic - Wooly Attack 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA131],
+  after: [BA132],
   animFrames: 22,
   castPriority: 2,
   node: 0,
@@ -37322,8 +37368,8 @@ var ENCORE_RESONATOR = new Resonator({
   weapon: 4,
   color: "#e56b9a",
   actions: [
-    BA131,
-    BA131.swapIn(),
+    BA132,
+    BA132.swapIn(),
     BA227,
     BA328,
     BA423,
@@ -37412,7 +37458,7 @@ var DEMON_HYPOSTASIS = new Buff({
     revokeCurrent(DEMON_HYPOSTASIS);
   }
 });
-var BA132 = galbrenaAction("Basic - Slayer's Trigger 1", {
+var BA133 = galbrenaAction("Basic - Slayer's Trigger 1", {
   input: 0,
   castPosition: 0,
   lacks: DEMON_HYPOSTASIS,
@@ -37822,7 +37868,7 @@ var BA228 = galbrenaAction("Basic - Slayer's Trigger 2", {
     { hitFrame: 32, mv: 7891, energy: 111, concerto: 155, offtune: 3528, forte1: 9 }
   ]
 });
-var BA1210 = new ActionGroup("Basic - Slayer's Trigger 12", [BA132, BA228]);
+var BA1210 = new ActionGroup("Basic - Slayer's Trigger 12", [BA133, BA228]);
 var BA329 = galbrenaAction("Basic - Slayer's Trigger 3", {
   input: 0,
   inputPriority: 1,
@@ -37866,7 +37912,7 @@ var HA110 = galbrenaAction("Heavy - Volley of Death 1", {
     { hitFrame: 16, mv: 5330, energy: 75, concerto: 105, offtune: 2383, forte1: 10 }
   ]
 });
-BA228.setAfter([BA132, BA424, HA110, Liberation22, Intro28]);
+BA228.setAfter([BA133, BA424, HA110, Liberation22, Intro28]);
 var HA25 = galbrenaAction("Heavy - Volley of Death 2", {
   input: 1,
   after: [HA110, Intro28],
@@ -37948,7 +37994,7 @@ var SeraphicExecution5 = galbrenaAction("Forte Basic - Seraphic Execution 5", {
   ]
 });
 HA110.setAfter([
-  BA132,
+  BA133,
   BA228,
   BA329,
   BA424,
@@ -37990,8 +38036,8 @@ var GALBRENA_RESONATOR = new Resonator({
   weapon: 2,
   color: "#3454ac",
   actions: [
-    BA132,
-    BA132.swapIn(),
+    BA133,
+    BA133.swapIn(),
     BA228,
     BA329,
     BA424,
@@ -38052,7 +38098,7 @@ var SeraphicExecution45 = new ActionGroup("Forte Basic - Seraphic Execution 45",
 ]);
 var GB_ROTATION = new Rotation([
   Intro28,
-  HA232,
+  HA232.dash(),
   BA329,
   Encroach,
   MA31,
@@ -38066,7 +38112,7 @@ var GB_ROTATION = new Rotation([
 ]);
 var GB_ROTATION_ECHO = new Rotation([
   Intro28,
-  HA232,
+  HA232.dash(),
   BA329,
   Encroach,
   MA31,
@@ -38310,7 +38356,7 @@ var Liberation23 = lupaAction("Liberation - Fire-Kissed Glory", {
     applyCurrent(FOEBREAKER_READY, 1);
   }
 });
-var BA133 = lupaAction("Basic - Flaming Star 1", {
+var BA134 = lupaAction("Basic - Flaming Star 1", {
   input: 0,
   castPosition: 0,
   animFrames: 42,
@@ -38481,7 +38527,7 @@ var BA229 = lupaAction("Basic - Flaming Star 2", {
   input: 0,
   inputPriority: 1,
   after: [
-    BA133,
+    BA134,
     DC27,
     EBA5,
     Skill111,
@@ -38838,8 +38884,8 @@ var LUPA_RESONATOR = new Resonator({
   weapon: 1,
   color: "#e8483a",
   actions: [
-    BA133,
-    BA133.swapIn(),
+    BA134,
+    BA134.swapIn(),
     BA229,
     BA330,
     BA425,
@@ -38896,10 +38942,11 @@ var LUPA_RESONATOR = new Resonator({
 var MA122 = new ActionGroup("Mid-air - Flaming Star 12", [MA113, MA210]);
 var LP_LOOP = new Rotation([
   SWAPIN,
-  BA133.firstHit(),
+  BA134.firstHit(),
   Skill111,
   EIntro4,
   HERON.instaDash(),
+  STONEWALL_BRACER_1.instaDash(),
   Intro29,
   LIONESS_OF_GLORY,
   Liberation23,
@@ -38917,7 +38964,9 @@ var LUPA = new Loadout({
   echoes: new Echoes({
     sets: [
       new EchoLoadout(LIONESS_OF_GLORY_MAINSLOT, CLAWPRINT_5PC),
-      new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC)
+      new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
+      // worn for the shield, which Jingran's Trace the Vestige feeds on //STONEWALL_BRACER_1.instaDash(),
+      new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR)
     ],
     mainstats: mainstatOptions(
       0,
@@ -38941,7 +38990,7 @@ function mornyeAction(id, def2) {
 }
 var WIDE_FIELD = new Buff({ name: "Mornye: Wide Field Observation Mode", duration: 60 * 30, lostOnSwap: true });
 var PARRY = new Buff({ name: "Mornye: Parry", lostOnSwap: true });
-var BA134 = mornyeAction("Basic - Ground State Calibration 1", {
+var BA135 = mornyeAction("Basic - Ground State Calibration 1", {
   input: 0,
   castPosition: 0,
   animFrames: 25,
@@ -39154,7 +39203,7 @@ var Skill28 = mornyeAction("Skill - Expectation Error", {
 var BA230 = mornyeAction("Basic - Ground State Calibration 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA134, DC28, Skill28],
+  after: [BA135, DC28, Skill28],
   updateBuffs: () => revokeCurrent(PARRY),
   animFrames: 49,
   castPriority: 2,
@@ -39425,8 +39474,8 @@ var MORNYE_RESONATOR = new Resonator({
   weapon: 1,
   color: "#d2d4ff",
   actions: [
-    BA134,
-    BA134.swapIn(),
+    BA135,
+    BA135.swapIn(),
     BA230,
     BA331,
     BA426,
@@ -39465,21 +39514,21 @@ var MORNYE_RESONATOR = new Resonator({
     [12, 10]
   ]
 });
-var BA1233 = new ActionGroup("Basic - Ground State Calibration 123", [BA134, BA230, BA331]);
+var BA1235 = new ActionGroup("Basic - Ground State Calibration 123", [BA135, BA230, BA331]);
 var WBA123 = new ActionGroup("Basic - Wide Field Observation 123", [WBA1, WBA2, WBA3]);
 var MO_ROTATION = new Rotation([
   START_LAST,
-  BA134.firstHit(),
+  BA135.firstHit(),
   Skill28,
   SWAP,
   SWAPIN,
-  BA1233,
+  BA1235,
   GeopotentialShift,
   Intro30,
-  Liberation24,
   WBA123,
   DistributedArray,
   Inversion,
+  Liberation24,
   REACTOR_HUSK.insta(),
   SPACETREK_EXPLORER,
   Outro32
@@ -39517,7 +39566,7 @@ var MORNYE = new Loadout({
 function mortefiAction(id, def2) {
   return new Action(id, { element: 192, scaling: 0, ...def2 });
 }
-var BA135 = mortefiAction("Basic - Impromptu Show 1", {
+var BA136 = mortefiAction("Basic - Impromptu Show 1", {
   input: 0,
   castPosition: 0,
   animFrames: 21,
@@ -39530,7 +39579,7 @@ var BA135 = mortefiAction("Basic - Impromptu Show 1", {
 var BA231 = mortefiAction("Basic - Impromptu Show 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA135],
+  after: [BA136],
   animFrames: 35,
   castPriority: 2,
   node: 0,
@@ -39871,18 +39920,18 @@ var MORTEFI_RESONATOR = new Resonator({
   element: 192,
   weapon: 2,
   color: "#d7370f",
-  actions: [BA135, BA135.swapIn(), BA231, BA332, BA427, HA28, MA114, MA114.swapIn(), MA211, DC29, Skill29, FSkill7, Liberation25, Intro31, Outro33],
+  actions: [BA136, BA136.swapIn(), BA231, BA332, BA427, HA28, MA114, MA114.swapIn(), MA211, DC29, Skill29, FSkill7, Liberation25, Intro31, Outro33],
   maxEnergy: 12500,
   maxForte1: 100,
   tier: 1,
   stats: [[1, 10025], [0, 250], [2, 1136.6646]]
 });
-var BA12347 = new ActionGroup("Basic - Impromptu Show 1234", [BA135, BA231, BA332, BA427]);
+var BA12348 = new ActionGroup("Basic - Impromptu Show 1234", [BA136, BA231, BA332, BA427]);
 var MO_ROTATION2 = new Rotation([
   Intro31,
   Skill29,
-  FSkill7,
-  BA12347,
+  FSkill7.dash(),
+  BA12348,
   FSkill7,
   Liberation25,
   HERON.insta(),
@@ -39939,7 +39988,7 @@ var TWILIGHT_TANGO = new Buff({
 var MOLDABLE_CRYSTALS = new Buff({ name: "Carlotta: Moldable Crystals" });
 var DECONSTRUCT = { updateDebuffs: () => applyEnemy(DECONSTRUCTION, 1) };
 var DISPERSE = { updateDebuffs: () => applyEnemy(DISPERSION, 1) };
-var BA136 = carlottaAction("Basic - Silent Execution 1", {
+var BA137 = carlottaAction("Basic - Silent Execution 1", {
   input: 0,
   castPosition: 0,
   maxForte1: 0,
@@ -39954,7 +40003,7 @@ var BA136 = carlottaAction("Basic - Silent Execution 1", {
 var BA233 = carlottaAction("Basic - Silent Execution 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA136],
+  after: [BA137],
   lacks: [TWILIGHT_TANGO],
   animFrames: 44,
   castPriority: 2,
@@ -40401,8 +40450,8 @@ var CARLOTTA_RESONATOR = new Resonator({
   weapon: 2,
   color: "#8fb3d9",
   actions: [
-    BA136,
-    BA136.swapIn(),
+    BA137,
+    BA137.swapIn(),
     BA233,
     MA115,
     MA115.swapIn(),
@@ -40458,7 +40507,7 @@ var Skill123 = new ActionGroup("Skill - Art of Violence + Chromatic Splendor", [
 var NM123 = new ActionGroup("Silent Execution: Necessary Measures 123", [NM1, NM2, NM3]);
 var CL_ROTATION = new Rotation([
   START,
-  BA136.insta(),
+  BA137.insta(),
   Skill123.insta(),
   SWAP,
   Intro32,
@@ -40474,7 +40523,7 @@ var CL_ROTATION = new Rotation([
 ]);
 var CL_ROTATION_FAST = new Rotation([
   START,
-  BA136.insta(),
+  BA137.insta(),
   Skill123.insta(),
   SWAP,
   Intro32,
@@ -40532,7 +40581,7 @@ var CARLOTTA_FAST = new Loadout({
 function taoqiAction(id, def2) {
   return new Action(id, { element: 384, scaling: 0, ...def2 });
 }
-var BA137 = taoqiAction("Basic - Concealed Edge 1", {
+var BA138 = taoqiAction("Basic - Concealed Edge 1", {
   input: 0,
   castPosition: 0,
   animFrames: 29,
@@ -40548,7 +40597,7 @@ var BA137 = taoqiAction("Basic - Concealed Edge 1", {
 var BA235 = taoqiAction("Basic - Concealed Edge 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA137],
+  after: [BA138],
   animFrames: 35,
   animPriority: { 0: 2 },
   castPriority: 2,
@@ -40835,31 +40884,31 @@ var TAOQI_RESONATOR = new Resonator({
   element: 384,
   weapon: 1,
   color: "#c97d90",
-  actions: [BA137, BA137.swapIn(), BA235, BA333, BA428, MA40, MA40.swapIn(), DC31, HA30, TC1, TC2, TC3, Skill30, Liberation26, Intro33, Outro35],
+  actions: [BA138, BA138.swapIn(), BA235, BA333, BA428, MA40, MA40.swapIn(), DC31, HA30, TC1, TC2, TC3, Skill30, Liberation26, Intro33, Outro35],
   maxEnergy: 12500,
   maxForte1: 3,
   tier: 1
 });
-var BA12348 = new ActionGroup("Basic - Concealed Edge 1234", [BA137, BA235, BA333, BA428]);
+var BA12349 = new ActionGroup("Basic - Concealed Edge 1234", [BA138, BA235, BA333, BA428]);
 var TC123 = new ActionGroup("Forte Basic - Timed Counters 123", [TC1, TC2, TC3]);
-var BA1235 = new ActionGroup("Basic - Concealed Edge 123", [BA137, BA235, BA333]);
+var BA1236 = new ActionGroup("Basic - Concealed Edge 123", [BA138, BA235, BA333]);
 var TQ_ROTATION = new Rotation([
   // opener: the shields, Basic 4 turning them into Caliber, then the Liberation
   SWAPIN,
   Skill30,
-  BA12348,
-  BA1235,
+  BA12349,
+  BA1236,
   Liberation26,
-  BA12348,
+  BA12349,
   HERON.insta(),
   Outro35,
   // loop: Timed Counters off the Intro's Caliber, the shields, Basic 4 to bank them for the next Intro
   Intro33,
   TC123,
   Skill30,
-  BA12348,
+  BA12349,
   Liberation26,
-  BA137,
+  BA138,
   HERON.insta(),
   Outro35
 ]);
@@ -40914,7 +40963,7 @@ var IAI_STANCE = new Buff({
       revokeCurrent(IAI_STANCE);
   }
 });
-var BA138 = hiyukiAction("Basic - Present Self 1", {
+var BA139 = hiyukiAction("Basic - Present Self 1", {
   input: 0,
   castPosition: 0,
   holds: PRESENT_SELF,
@@ -40932,7 +40981,7 @@ var BA138 = hiyukiAction("Basic - Present Self 1", {
 var BA236 = hiyukiAction("Basic - Present Self 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA138],
+  after: [BA139],
   holds: PRESENT_SELF,
   animFrames: 38,
   castPriority: 2,
@@ -41711,7 +41760,7 @@ var HY_S6 = new Sequence({
 var HY_SEQUENCES = [HY_S1, HY_S2, HY_S3, HY_S4, HY_S5, HY_S6];
 var UBA1233 = new ActionGroup("Basic - Foreclaimed Self 123", [UBA16, UBA25, UBA36]);
 var UHAUBA23 = new ActionGroup("Heavy - Foreclaimed Self + Basic 23", [UHA3, UBA25, UBA36]);
-var BA1236 = new ActionGroup("Basic - Present Self 123", [BA138, BA236, BA334]);
+var BA1237 = new ActionGroup("Basic - Present Self 123", [BA139, BA236, BA334]);
 var HY_ECHOES = [
   new EchoLoadout(VOIDBORNE_CONSTRUCT_MAINSLOT, QUIET_SNOWFALL_5PC)
 ];
@@ -41773,10 +41822,10 @@ var HIYUKI_RESONATOR = new Resonator({
   inherent2: HY_INHERENT_2,
   element: 256,
   weapon: 0,
-  color: "#cdeeee",
+  color: "#a2d0ff",
   actions: [
-    BA138,
-    BA138.swapIn(),
+    BA139,
+    BA139.swapIn(),
     BA236,
     BA334,
     MA41,
@@ -41867,7 +41916,7 @@ var HIYUKI_RESONATOR = new Resonator({
 });
 var HY_ROTATION = new Rotation([
   SWAPIN_OPENER,
-  BA1236.firstHit(),
+  BA1237.firstHit(),
   Skill31,
   BA334,
   FrostSplinter,
@@ -41900,7 +41949,7 @@ var HY_ROTATION = new Rotation([
   Skill31.insta(),
   Outro36,
   SWAPIN,
-  BA1236.firstHit(),
+  BA1237.firstHit(),
   Skill31,
   Intro34,
   BA334,
@@ -41921,7 +41970,7 @@ var HY_ROTATION = new Rotation([
 ]);
 var HY_ROTATION_S2 = new Rotation([
   SWAPIN_OPENER,
-  BA1236.firstHit(),
+  BA1237.firstHit(),
   Skill31,
   BA334,
   FrostSplinter,
@@ -41958,7 +42007,7 @@ var HY_ROTATION_S2 = new Rotation([
   Skill31.insta(),
   Outro36,
   SWAPIN,
-  BA1236.firstHit(),
+  BA1237.firstHit(),
   Skill31,
   Intro34,
   BA334,
@@ -42083,7 +42132,7 @@ var Outro37 = lingyangAction("Outro - Frosty Marks", {
   castConcerto: -1e4,
   bullets: [{ hitFrame: 0, mv: 58794 }]
 });
-var BA139 = lingyangAction("Basic - Majestic Fists 1", {
+var BA140 = lingyangAction("Basic - Majestic Fists 1", {
   input: 0,
   castPosition: 0,
   animFrames: 18,
@@ -42099,7 +42148,7 @@ var BA139 = lingyangAction("Basic - Majestic Fists 1", {
 var BA237 = lingyangAction("Basic - Majestic Fists 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA139],
+  after: [BA140],
   animFrames: 24,
   animPriority: { 0: 2, 8: 3, 24: 2 },
   castPriority: 2,
@@ -42571,8 +42620,8 @@ var LINGYANG_RESONATOR = new Resonator({
   actions: [
     Intro35,
     Outro37,
-    BA139,
-    BA139.swapIn(),
+    BA140,
+    BA140.swapIn(),
     BA237,
     BA335,
     BA429,
@@ -42731,7 +42780,7 @@ var Outro38 = lucillaAction("Outro - Montage", {
       queueQTE(MONTAGE_HANDOFF);
   }
 });
-var BA140 = lucillaAction("Basic - Snapshot 1", {
+var BA141 = lucillaAction("Basic - Snapshot 1", {
   input: 0,
   castPosition: 0,
   lacks: REMINISCENCE,
@@ -42817,7 +42866,7 @@ var Spotlight = lucillaAction("Skill - Spotlight", {
   ]
 });
 var BA238 = lucillaAction("Basic - Snapshot 2", { input: 0, inputPriority: 1, after: [
-  BA140,
+  BA141,
   MA46,
   Compensate,
   Spotlight
@@ -43097,8 +43146,8 @@ var LUCILLA_RESONATOR = new Resonator({
     Intro36,
     HardCut,
     Outro38,
-    BA140,
-    BA140.swapIn(),
+    BA141,
+    BA141.swapIn(),
     BA238,
     BA336,
     MA46,
@@ -43214,7 +43263,7 @@ var LC_ROTATION2 = new Rotation([
   GLOMMOTH,
   Outro38,
   START_LAST,
-  BA140.insta(),
+  BA141.insta(),
   Spotlight,
   SWAP,
   Intro36.inLastSlot(),
@@ -43225,7 +43274,7 @@ var LC_ROTATION2 = new Rotation([
   Liberation28,
   UBA1235,
   LettingGo,
-  BA140.insta(),
+  BA141.insta(),
   Spotlight,
   Outro38
 ]);
@@ -43353,7 +43402,7 @@ var Liberation29 = sanhuaAction("Liberation - Glacial Gaze", {
   castEnergy: -12500,
   updateBuffs: () => applyCurrent(GLACIER_BUFF, 1)
 });
-var BA141 = sanhuaAction("Basic - Frigid Light 1", {
+var BA142 = sanhuaAction("Basic - Frigid Light 1", {
   input: 0,
   castPosition: 0,
   animFrames: 23,
@@ -43366,7 +43415,7 @@ var BA141 = sanhuaAction("Basic - Frigid Light 1", {
 var BA239 = sanhuaAction("Basic - Frigid Light 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA141],
+  after: [BA142],
   castPosition: 0,
   animFrames: 33,
   castPriority: 2,
@@ -43630,7 +43679,7 @@ var SANHUA_RESONATOR = new Resonator({
     Outro39,
     Skill34,
     Liberation29,
-    BA141,
+    BA142,
     BA239,
     BA239.swapIn(),
     BA337,
@@ -43701,7 +43750,7 @@ function suisuiAction(id, def2) {
   return new Action(id, { element: 256, scaling: 0, ...def2 });
 }
 var DRIZZLE_STANCE = new Buff({ name: "Suisui: Drizzle Stance", duration: 60 * 15 });
-var BA142 = suisuiAction("Basic - Zephyr Stance 1", {
+var BA143 = suisuiAction("Basic - Zephyr Stance 1", {
   input: 0,
   castPosition: 0,
   lacks: DRIZZLE_STANCE,
@@ -43715,7 +43764,7 @@ var BA142 = suisuiAction("Basic - Zephyr Stance 1", {
 var BA240 = suisuiAction("Basic - Zephyr Stance 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA142],
+  after: [BA143],
   animFrames: 46,
   castPriority: 2,
   node: 0,
@@ -44333,8 +44382,8 @@ var SUISUI_RESONATOR = new Resonator({
   weapon: 4,
   color: "#e8e6a6",
   actions: [
-    BA142,
-    BA142.swapIn(),
+    BA143,
+    BA143.swapIn(),
     BA240,
     BA338,
     BA431,
@@ -44369,16 +44418,16 @@ var SUISUI_RESONATOR = new Resonator({
   }
 });
 var FBA12343 = new ActionGroup("Basic - Drizzle Stance 1234", [FBA14, FBA24, FBA34, FBA45]);
-var BA1237 = new ActionGroup("Basic - Zephyr Stance 123", [BA142, BA240, BA338]);
-var FBA1232 = new ActionGroup("Basic - Drizzle Stance 123", [FBA14, FBA24, FBA34]);
-var FBA124 = new ActionGroup("Basic - Drizzle Stance 12", [FBA14, FBA24]);
+var BA1238 = new ActionGroup("Basic - Zephyr Stance 123", [BA143, BA240, BA338]);
+var FBA1233 = new ActionGroup("Basic - Drizzle Stance 123", [FBA14, FBA24, FBA34]);
+var FBA125 = new ActionGroup("Basic - Drizzle Stance 12", [FBA14, FBA24]);
 var SS_ROTATION = new Rotation([
   SWAPIN,
-  BA1237,
+  BA1238,
   ESkillSky,
   FHA14.firstHit(),
   FSkill8,
-  FBA124,
+  FBA125,
   FHA14.firstHit(),
   Liberation30,
   FORBIDDEN_BASTION,
@@ -44387,7 +44436,7 @@ var SS_ROTATION = new Rotation([
   IntroSky,
   FHA14.firstHit(),
   FSkill8,
-  FBA124,
+  FBA125,
   FHA14.firstHit(),
   FMA,
   // needs r1 weapons, 5.03 loop
@@ -44397,13 +44446,13 @@ var SS_ROTATION = new Rotation([
 ]);
 var SS_ROTATION_S3 = new Rotation([
   SWAPIN,
-  BA1237,
+  BA1238,
   ESkillSky,
   IntroSky,
   //FSkill, FBA4.cancel(),
   FSkill8,
   FBA45,
-  FBA1232,
+  FBA1233,
   // filler for s0 er match: Drizzle Stance replaces the Zephyr basics
   FORBIDDEN_BASTION,
   Liberation30,
@@ -44441,7 +44490,7 @@ var PHANTASMIC_IMPRINT = new Buff({ name: "Zhezhi: Phantasmic Imprint", maxStack
 function zhezhiAction(id, def2) {
   return new Action(id, { element: 256, scaling: 0, ...def2 });
 }
-var BA143 = zhezhiAction("Basic - Dimming Brush 1", {
+var BA144 = zhezhiAction("Basic - Dimming Brush 1", {
   input: 0,
   castPosition: 0,
   animFrames: 36,
@@ -44457,7 +44506,7 @@ var BA143 = zhezhiAction("Basic - Dimming Brush 1", {
 var BA241 = zhezhiAction("Basic - Dimming Brush 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA143],
+  after: [BA144],
   animFrames: 44,
   castPriority: 2,
   node: 0,
@@ -44780,8 +44829,8 @@ var ZHEZHI_RESONATOR = new Resonator({
   weapon: 4,
   color: "#8fd3e8",
   actions: [
-    BA143,
-    BA143.swapIn(),
+    BA144,
+    BA144.swapIn(),
     BA241,
     BA339,
     MA49,
@@ -44802,12 +44851,12 @@ var ZHEZHI_RESONATOR = new Resonator({
   maxForte2: 2,
   stats: [[1, 12250], [0, 375], [2, 1197.7756]]
 });
-var BA1238 = new ActionGroup("Basic - Dimming Brush 123", [BA143, BA241, BA339]);
+var BA1239 = new ActionGroup("Basic - Dimming Brush 123", [BA144, BA241, BA339]);
 var ZZ_ROTATION = new Rotation([
   SWAPIN,
-  BA1238,
+  BA1239,
   Intro38,
-  BA1238,
+  BA1239,
   NM_LAMPY,
   HERON.instaDash(),
   Liberation31,
@@ -45240,7 +45289,7 @@ var OutroEphemeral = Outro42.variant("Outro - Twining (Ephemeral)", {
   updateBuffs: () => revokeCurrent(TWINING)
 });
 function inSweetDream() {
-  return runningAction(BA144) || runningAction(BA242) || runningAction(BA340) || runningAction(BA432) || runningAction(BA55) || runningAction(VW1) || runningAction(VW2) || runningAction(VW3) || runningAction(VW4) || runningAction(BlazingWaltz) || runningAction(ViningRonde) || runningAction(Atonement) || runningAction(CrimsonBlossom) || runningAction(FloralRavage);
+  return runningAction(BA145) || runningAction(BA242) || runningAction(BA340) || runningAction(BA432) || runningAction(BA55) || runningAction(VW1) || runningAction(VW2) || runningAction(VW3) || runningAction(VW4) || runningAction(BlazingWaltz) || runningAction(ViningRonde) || runningAction(Atonement) || runningAction(CrimsonBlossom) || runningAction(FloralRavage);
 }
 var BUDDING_MODE = new Buff({
   name: "Camellya: Sweet Dream",
@@ -45364,7 +45413,7 @@ var CM_ROTATION_16s = new Rotation([
   Liberation32,
   VW1,
   Ephemeral,
-  VW1234,
+  VW1234.dash(),
   // one more Vining Waltz 1: the string above leaves her 3.45 Concerto short of the Outro
   VW1,
   FloralRavage.insta(),
@@ -45378,14 +45427,14 @@ var CM_ROTATION_16s_S6 = new Rotation([
   Liberation32,
   VW1,
   Ephemeral,
-  VW1234,
+  VW1234.dash(),
   // one more Vining Waltz 1, as above: Perennial needs the full Concerto
   VW1,
   FloralRavage,
   Perennial.insta(),
   SWAP
 ]);
-var BA144 = camellyaAction("Basic - Burgeoning 1", {
+var BA145 = camellyaAction("Basic - Burgeoning 1", {
   input: 0,
   castPosition: 0,
   lacks: BLOSSOM_MODE,
@@ -45399,7 +45448,7 @@ var BA144 = camellyaAction("Basic - Burgeoning 1", {
 var BA242 = camellyaAction("Basic - Burgeoning 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA144],
+  after: [BA145],
   animFrames: 33,
   castPriority: 2,
   node: 0,
@@ -45485,8 +45534,8 @@ var CAMELLYA_RESONATOR = new Resonator({
   weapon: 0,
   color: "#891c2b",
   actions: [
-    BA144,
-    BA144.swapIn(),
+    BA145,
+    BA145.swapIn(),
     BA242,
     BA340,
     BA432,
@@ -45610,7 +45659,7 @@ var MAESTRO = new Buff({
     queueEnhanced(1);
   }
 });
-var BA145 = phroAction("Basic - Movement of Life and Death 1", {
+var BA146 = phroAction("Basic - Movement of Life and Death 1", {
   input: 0,
   animFrames: 44,
   castPriority: 2,
@@ -45638,7 +45687,7 @@ var HA37 = phroAction("Heavy - Movement of Life and Death", {
 var BA243 = phroAction("Basic - Movement of Life and Death 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA145, HA37],
+  after: [BA146, HA37],
   castPosition: 0,
   lacks: [REINCARNATE, MAESTRO, CURTAIN_CALL_READY],
   animFrames: 36,
@@ -46295,7 +46344,7 @@ var PHROLOVA_RESONATOR = new Resonator({
   weapon: 4,
   color: "#a62c57",
   actions: [
-    BA145,
+    BA146,
     BA243,
     BA243.swapIn(),
     BA341,
@@ -46340,7 +46389,7 @@ var PHROLOVA_RESONATOR = new Resonator({
   sentOff: () => endMaestro(true),
   stats: [[1, 10775], [0, 437.5], [2, 1136.6646]]
 });
-var BA1239 = new ActionGroup("Basic - Movement of Life and Death 123", [BA145, BA243, BA341]);
+var BA12310 = new ActionGroup("Basic - Movement of Life and Death 123", [BA146, BA243, BA341]);
 var BA2311 = new ActionGroup("Basic - Movement of Life and Death 23", [BA243, BA341]);
 var HBA122 = new ActionGroup("Basic - Hecate 12", [HBA12, HBA22]);
 var PHRO_3FBA_MANUAL = new Rotation([
@@ -46348,7 +46397,7 @@ var PHRO_3FBA_MANUAL = new Rotation([
   BA2311.firstHit(),
   NM_HECATE,
   FBA6.dash(),
-  BA1239.hitDash(),
+  BA12310.hitDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46360,7 +46409,7 @@ var PHRO_3FBA_MANUAL = new Rotation([
   BA341.hitDash(),
   FBA6,
   NM_HECATE,
-  BA1239.hitDash(),
+  BA12310.hitDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46375,7 +46424,7 @@ var PHRO_3FBA = new Rotation([
   BA2311.firstHit(),
   NM_HECATE,
   FBA6.dash(),
-  BA1239.hitDash(),
+  BA12310.hitDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46387,7 +46436,7 @@ var PHRO_3FBA = new Rotation([
   BA341.hitDash(),
   FBA6,
   NM_HECATE,
-  BA1239.hitDash(),
+  BA12310.hitDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46400,7 +46449,7 @@ var PHRO_3FBA_S2 = new Rotation([
   BA2311.insta(),
   NM_HECATE,
   FBA6.dash(),
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46412,7 +46461,7 @@ var PHRO_3FBA_S2 = new Rotation([
   BA341.hitDash(),
   FBA6,
   NM_HECATE,
-  BA1239.hitDash(),
+  BA12310.hitDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46425,7 +46474,7 @@ var PHRO_4FBA = new Rotation([
   BA2311.firstHit(),
   NM_HECATE,
   FBA6.dash(),
-  BA1239.hitDash(),
+  BA12310.hitDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46436,10 +46485,10 @@ var PHRO_4FBA = new Rotation([
   EIntro5,
   BA341.hitDash(),
   FBA6.dash(),
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   NM_HECATE,
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46452,7 +46501,7 @@ var PHRO_4FBA_S2 = new Rotation([
   BA2311.insta(),
   NM_HECATE,
   FBA6.dash(),
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46463,10 +46512,10 @@ var PHRO_4FBA_S2 = new Rotation([
   EIntro5,
   BA341.hitDash(),
   FBA6.dash(),
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   NM_HECATE,
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46479,7 +46528,7 @@ var PHRO_5FBA = new Rotation([
   BA2311.firstHit(),
   NM_HECATE,
   FBA6.dash(),
-  BA1239.hitDash(),
+  BA12310.hitDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46490,12 +46539,12 @@ var PHRO_5FBA = new Rotation([
   EIntro5,
   BA341.instaDash(),
   FBA6.dash(),
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6.dash(),
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   NM_HECATE,
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46508,7 +46557,7 @@ var PHRO_5FBA_S2 = new Rotation([
   BA2311.insta(),
   NM_HECATE,
   FBA6.dash(),
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46519,12 +46568,12 @@ var PHRO_5FBA_S2 = new Rotation([
   EIntro5,
   BA341.instaDash(),
   FBA6.dash(),
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6.dash(),
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   NM_HECATE,
-  BA1239.instaDash(),
+  BA12310.instaDash(),
   FBA6,
   Skill37,
   FBA6,
@@ -46622,7 +46671,7 @@ var MIRAGE = new Buff({
       revokeCurrent(MIRAGE);
   }
 });
-var BA146 = cantaAction("Basic - Illusion Collapse 1", {
+var BA147 = cantaAction("Basic - Illusion Collapse 1", {
   input: 0,
   animFrames: 27,
   castPriority: 2,
@@ -46640,7 +46689,7 @@ var BA146 = cantaAction("Basic - Illusion Collapse 1", {
 var BA244 = cantaAction("Basic - Illusion Collapse 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA146],
+  after: [BA147],
   animFrames: 45,
   castPriority: 2,
   node: 0,
@@ -47074,8 +47123,8 @@ var CANTARELLA_RESONATOR = new Resonator({
   weapon: 4,
   color: "#896fd6",
   actions: [
-    BA146,
-    BA146.swapIn(),
+    BA147,
+    BA147.swapIn(),
     BA244,
     BA347,
     EHA5,
@@ -47138,8 +47187,8 @@ var CA_S62 = new Sequence({
   grants: [{ on: onAction(Liberation34), buff: FALL_DEEPER }]
 });
 var CA_SEQUENCES = [CA_S12, CA_S22, CA_S32, CA_S42, CA_S52, CA_S62];
-var FBA1233 = new ActionGroup("Forte Basic - Phantom Sting 123", [FBA15, FBA25, FBA35]);
-var BA12310 = new ActionGroup("Basic - Illusion Collapse 123", [BA146, BA244, BA347]);
+var FBA1235 = new ActionGroup("Forte Basic - Phantom Sting 123", [FBA15, FBA25, FBA35]);
+var BA12311 = new ActionGroup("Basic - Illusion Collapse 123", [BA147, BA244, BA347]);
 var CA_ROTATION2 = new Rotation([
   Intro41,
   BA347,
@@ -47238,7 +47287,7 @@ var blitz = () => ({
 });
 var MARK_SNARE = { updateDebuffs: () => applyEnemy(UNSEEN_SNARE, 1) };
 var SNIP_HEAL = { updateDebuffs: () => applyCurrent(HEALS, 1) };
-var BA147 = chisaAction("Basic - Reign of Silence 1", {
+var BA148 = chisaAction("Basic - Reign of Silence 1", {
   input: 0,
   castPosition: 0,
   lacks: CHAINSAW_MODE,
@@ -47421,7 +47470,7 @@ var Liberation35 = chisaAction("Liberation - Moment of Nihility", {
 var BA245 = chisaAction("Basic - Reign of Silence 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA147, ReignOfSilenceMidAir, Liberation35, Intro42],
+  after: [BA148, ReignOfSilenceMidAir, Liberation35, Intro42],
   animFrames: 55,
   castPriority: 2,
   node: 0,
@@ -48040,8 +48089,8 @@ var CHISA_RESONATOR = new Resonator({
   actions: [
     Intro42,
     Outro45,
-    BA147,
-    BA147.swapIn(),
+    BA148,
+    BA148.swapIn(),
     BA245,
     DodgeCounterBA2,
     RendingLunge,
@@ -48075,7 +48124,7 @@ var CHISA_RESONATOR = new Resonator({
 });
 var CS_ROTATION = new Rotation([
   SWAPIN,
-  BA147,
+  BA148,
   BA245,
   Skill39,
   RendingLunge,
@@ -48296,7 +48345,7 @@ var FullChaoscleave = danjinAction("Forte Heavy - Chaoscleave (Full Energy)", {
   castForte1: -120,
   castConcerto: 5e3
 });
-var BA148 = danjinAction("Basic - Execution 1", {
+var BA149 = danjinAction("Basic - Execution 1", {
   input: 0,
   castPosition: 0,
   animFrames: 16,
@@ -48315,7 +48364,7 @@ var BA148 = danjinAction("Basic - Execution 1", {
 var BA246 = danjinAction("Basic - Execution 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA148],
+  after: [BA149],
   animFrames: 25,
   castPriority: 2,
   node: 0,
@@ -48562,8 +48611,8 @@ var DANJIN_RESONATOR = new Resonator({
   weapon: 0,
   color: "#a83250",
   actions: [
-    BA148,
-    BA148.swapIn(),
+    BA149,
+    BA149.swapIn(),
     BA246,
     BA348,
     MA51,
@@ -48666,7 +48715,7 @@ var DJ_S6 = new Sequence({
       applyTeam(DJ_S6_TEAM, 1);
   }
 });
-var BA12311 = new ActionGroup("Basic - Execution 123", [BA148, BA246, BA348]);
+var BA12312 = new ActionGroup("Basic - Execution 123", [BA149, BA246, BA348]);
 var Crimson12 = new ActionGroup("Skill - Crimson Erosion 12", [CrimsonErosion1, CrimsonErosion2]);
 var Sanguine123 = new ActionGroup("Skill - Sanguine Pulse 123", [SanguinePulse1, SanguinePulse2, SanguinePulse3]);
 var Forte12 = new ActionGroup("Forte Heavy - Chaoscleave + Scatterbloom", [Chaoscleave, Scatterbloom]);
@@ -48675,7 +48724,7 @@ var DJ_ROTATION = new Rotation([
   Crimson12,
   Liberation36,
   CarmineGleam,
-  BA12311,
+  BA12312,
   Sanguine123,
   Forte12,
   NM_HERON.insta(),
@@ -48715,7 +48764,7 @@ function rocciaAction(id, def2) {
   return new Action(id, { element: 384, scaling: 0, ...def2 });
 }
 var BEYOND_IMAGINATION = new Buff({ name: "Roccia: Beyond Imagination", lostOnSwap: true });
-var BA149 = rocciaAction("Basic - Pero, Easy 1", {
+var BA150 = rocciaAction("Basic - Pero, Easy 1", {
   input: 0,
   castPosition: 0,
   animFrames: 27,
@@ -48728,7 +48777,7 @@ var BA149 = rocciaAction("Basic - Pero, Easy 1", {
 var BA247 = rocciaAction("Basic - Pero, Easy 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA149],
+  after: [BA150],
   animFrames: 45,
   castPriority: 2,
   node: 0,
@@ -49175,8 +49224,8 @@ var ROCCIA_RESONATOR = new Resonator({
   weapon: 3,
   color: "#9634b2",
   actions: [
-    BA149,
-    BA149.swapIn(),
+    BA150,
+    BA150.swapIn(),
     BA247,
     BA349,
     BA433,
@@ -49207,17 +49256,17 @@ var RC_S6 = new Sequence({
   grants: [{ on: onAction(Liberation37), buff: GOLDEN_WINGS }, { on: onAction(Liberation37), buff: GOLDEN_WINGS_RELAUNCH }]
 });
 var RC_SEQUENCES = [RC_S1, RC_S2, RC_S3, RC_S4, RC_S5, RC_S6];
-var BA12312 = new ActionGroup("Basic - Pero, Easy 123", [BA149, BA247, BA349]);
-var BA12349 = new ActionGroup("Basic - Pero, Easy 1234", [BA149, BA247, BA349, BA433]);
-var FBA1235 = new ActionGroup("Forte Basic - Real Fantasy 123", [FBA16, FBA26, FBA36]);
+var BA12313 = new ActionGroup("Basic - Pero, Easy 123", [BA150, BA247, BA349]);
+var BA123410 = new ActionGroup("Basic - Pero, Easy 1234", [BA150, BA247, BA349, BA433]);
+var FBA1236 = new ActionGroup("Forte Basic - Real Fantasy 123", [FBA16, FBA26, FBA36]);
 var FBA123Success = new ActionGroup("Forte Basic - Real Fantasy 123 (Success)", [FBA16, FBA26, FBA3Success]);
 var RC_ROTATION = new Rotation([
   SWAPIN,
-  BA12349,
+  BA123410,
   Liberation37,
   Skill40.instaDash(),
   JUMP,
-  FBA1235,
+  FBA1236,
   NM_HERON.insta(),
   HERON.insta(),
   BELL_BORNE_GEOCHELONE,
@@ -49228,7 +49277,7 @@ var RC_ROTATION = new Rotation([
   Liberation37,
   Skill40.instaDash(),
   JUMP,
-  FBA1235,
+  FBA1236,
   NM_HERON.insta(),
   HERON.insta(),
   BELL_BORNE_GEOCHELONE,
@@ -49237,10 +49286,10 @@ var RC_ROTATION = new Rotation([
 ]);
 var RC_ROTATION_S1 = new Rotation([
   SWAPIN,
-  BA12312,
+  BA12313,
   Skill40.instaDash(),
   JUMP,
-  FBA1235,
+  FBA1236,
   Liberation37,
   NM_HERON.insta(),
   HERON.insta(),
@@ -49250,7 +49299,7 @@ var RC_ROTATION_S1 = new Rotation([
   Intro44,
   Skill40.instaDash(),
   JUMP,
-  FBA1235,
+  FBA1236,
   Liberation37,
   NM_HERON.insta(),
   HERON.insta(),
@@ -50211,7 +50260,7 @@ var SLUMBERLAND_STATE = new Buff({ name: "Lily: Slumberland", duration: 60 * 50 
 function lilyAction(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA150 = lilyAction("Basic - Mend and Cleanse 1", {
+var BA151 = lilyAction("Basic - Mend and Cleanse 1", {
   input: 0,
   castPosition: 0,
   lacks: SLUMBERLAND_STATE,
@@ -50227,7 +50276,7 @@ var BA150 = lilyAction("Basic - Mend and Cleanse 1", {
 var BA248 = lilyAction("Basic - Mend and Cleanse 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA150],
+  after: [BA151],
   animFrames: 44,
   castPriority: 2,
   node: 0,
@@ -50688,8 +50737,8 @@ var LILY_RESONATOR = new Resonator({
   weapon: 2,
   color: "#d9b8e8",
   actions: [
-    BA150,
-    BA150.swapIn(),
+    BA151,
+    BA151.swapIn(),
     BA248,
     BA350,
     BA434,
@@ -50731,13 +50780,13 @@ var LILY_RESONATOR = new Resonator({
     addStat(10, Math.min(160, converted2));
   }
 });
-var BA1211 = new ActionGroup("Basic - Mend and Cleanse 12", [BA150, BA248]);
-var BA12313 = new ActionGroup("Basic - Mend and Cleanse 123", [BA150, BA248, BA350]);
+var BA1211 = new ActionGroup("Basic - Mend and Cleanse 12", [BA151, BA248]);
+var BA12314 = new ActionGroup("Basic - Mend and Cleanse 123", [BA151, BA248, BA350]);
 var SL_ROTATION = new Rotation([
   SWAPIN,
   BA1211,
   SkillPhantasm,
-  BA150,
+  BA151,
   WovenPhantasm.firstHit(),
   PhantasmsEnd,
   FALLACY,
@@ -50783,7 +50832,7 @@ var SL_ROTATION = new Rotation([
   WakeUpPhantasm,
   BA1211,
   SkillFairytale,
-  BA150,
+  BA151,
   WovenFairytale.firstHit(),
   FairytalesFinale,
   FALLACY,
@@ -50795,7 +50844,7 @@ var SL_ROTATION = new Rotation([
   WakeUpFairytale,
   BA1211,
   SkillPhantasm,
-  BA150,
+  BA151,
   WovenPhantasm.firstHit(),
   PhantasmsEnd,
   FALLACY,
@@ -50837,7 +50886,7 @@ var VIVID_TOMORROW_READY = new Buff({ name: "Lynae: To a Vivid Tomorrow! Ready" 
 function lynaeAction(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA151 = lynaeAction("Basic - Chroma Drift 1", {
+var BA152 = lynaeAction("Basic - Chroma Drift 1", {
   input: 0,
   castPosition: 0,
   lacks: KALEIDOSCOPIC_PARADE,
@@ -50963,7 +51012,7 @@ var Skill41 = lynaeAction("Skill - Lynae-Style Palettes", {
 var BA249 = lynaeAction("Basic - Chroma Drift 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA151, Skill41],
+  after: [BA152, Skill41],
   animFrames: 66,
   castPriority: 2,
   node: 0,
@@ -51274,7 +51323,9 @@ var LY_ECHOES = [
   // Reel's team Tune Break Boost only pays a Tune DMG dealer
   new EchoLoadout(VOIDWING_MOTH_MAINSLOT, REEL_5PC).requires(AEMEATH_RESONATOR, LUUK_RESONATOR, QINGXIAO_RESONATOR),
   new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
-  new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC)
+  new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
+  // worn for the shield, which Jingran's Trace the Vestige feeds on //STONEWALL_BRACER_1.instaDash(),
+  new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR)
   // worn for the shield, which Jingran's Trace the Vestige feeds on
 ];
 var build2 = (mode) => new Loadout({
@@ -51482,8 +51533,8 @@ var LYNAE_RESONATOR = new Resonator({
   weapon: 2,
   color: "#eae477",
   actions: [
-    BA151,
-    BA151.swapIn(),
+    BA152,
+    BA152.swapIn(),
     BA249,
     BA351,
     DC42,
@@ -51617,7 +51668,7 @@ var DC43 = lucielleAction("Dodge Counter - Rod Technique", {
   castConcerto: 1e3,
   updateBuffs: () => forge(32)
 });
-var BA152 = lucielleAction("Basic - Rod Technique 1", {
+var BA153 = lucielleAction("Basic - Rod Technique 1", {
   input: 0,
   castPosition: 0,
   animFrames: 28,
@@ -51636,7 +51687,7 @@ var BA152 = lucielleAction("Basic - Rod Technique 1", {
 var BA250 = lucielleAction("Basic - Rod Technique 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA152],
+  after: [BA153],
   animFrames: 44,
   animPriority: { 0: 2 },
   castPriority: 2,
@@ -51940,7 +51991,7 @@ var ChamberedRupture = lucielleAction("Tune Rupture Response - Chambered Round",
 });
 var CHAMBERED_LOCKOUT = concordLockout();
 var TuneBreak2 = tuneBreak(97, 96, [0, 96], [0, 70], [[73, 16e4]]);
-var FORGE_HOLDERS = /* @__PURE__ */ new Set([BA152, BA250, BA352, DC43, Skill43, Intro46]);
+var FORGE_HOLDERS = /* @__PURE__ */ new Set([BA153, BA250, BA352, DC43, Skill43, Intro46]);
 var FORGE_CLOCK = new Buff({
   tick: {
     every: 60,
@@ -52127,8 +52178,8 @@ var LUCIELLE_RESONATOR = new Resonator({
   color: "#e8b66a",
   // a swap-in opens on Rod Technique 1, or Wave Chaser 1 in Storm Season
   actions: [
-    BA152,
-    BA152.swapIn(),
+    BA153,
+    BA153.swapIn(),
     BA250,
     BA352,
     MA55,
@@ -52165,11 +52216,11 @@ var LUCIELLE_RESONATOR = new Resonator({
     [12, 10]
   ]
 });
-var BA12314 = new ActionGroup("Basic - Rod Technique 123", [BA152, BA250, BA352]);
+var BA12315 = new ActionGroup("Basic - Rod Technique 123", [BA153, BA250, BA352]);
 var WC123 = new ActionGroup("Basic - Wave Chaser 123", [WC1, WC2, WC3]);
 var LU_ROTATION = new Rotation([
   SWAPIN,
-  BA12314,
+  BA12315,
   Skill43,
   WC123,
   Liberation40,
@@ -52230,7 +52281,7 @@ function readyStarflash() {
 function phoebeAction(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA153 = phoebeAction("Basic - O Come Divine Light 1", {
+var BA154 = phoebeAction("Basic - O Come Divine Light 1", {
   input: 0,
   castPosition: 0,
   lacks: RING_OF_MIRRORS,
@@ -52244,7 +52295,7 @@ var BA153 = phoebeAction("Basic - O Come Divine Light 1", {
 var BA251 = phoebeAction("Basic - O Come Divine Light 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA153],
+  after: [BA154],
   animFrames: 33,
   castPriority: 2,
   node: 0,
@@ -52328,7 +52379,7 @@ var HA41 = phoebeAction("Heavy - O Come Divine Light", {
     { hitFrame: 67, commitFrame: 40, mv: 4135, energy: 70, concerto: 139, offtune: 2218 }
   ]
 });
-var CBA12 = phoebeAction("Basic - Chamuel's Star 1", {
+var CBA13 = phoebeAction("Basic - Chamuel's Star 1", {
   input: 0,
   castPosition: 0,
   holds: RING_OF_MIRRORS,
@@ -52342,7 +52393,7 @@ var CBA12 = phoebeAction("Basic - Chamuel's Star 1", {
 var CBA22 = phoebeAction("Basic - Chamuel's Star 2", {
   input: 0,
   inputPriority: 1,
-  after: [CBA12],
+  after: [CBA13],
   holds: RING_OF_MIRRORS,
   animFrames: 32,
   castPriority: 2,
@@ -52394,7 +52445,7 @@ var CDC = phoebeAction("Dodge Counter - Chamuel's Star", {
   castConcerto: 1e3,
   updateBuffs: () => readyStarflash()
 });
-var CBA123 = new ActionGroup("Basic - Chamuel's Star 123", [CBA12, CBA22, CBA32]);
+var CBA1232 = new ActionGroup("Basic - Chamuel's Star 123", [CBA13, CBA22, CBA32]);
 var Skill44 = phoebeAction("Skill - To Where Light Shines", {
   input: 2,
   animFrames: 70,
@@ -52710,7 +52761,7 @@ var S4_SPECTRO_RES = new Debuff({
 var PHOEBE_S4 = new Sequence({
   name: "Phoebe S4: Ringing Bells on Wings Aloft",
   grants: [{
-    on: onAction(BA153, BA251, BA353, DC44, CBA12, CBA22, CBA32, CDC),
+    on: onAction(BA154, BA251, BA353, DC44, CBA13, CBA22, CBA32, CDC),
     buff: () => S4_SPECTRO_RES,
     to: 2
     /* BuffTarget.Enemy */
@@ -52762,16 +52813,16 @@ var PHOEBE_RESONATOR = new Resonator({
   weapon: 4,
   color: "#f2e5c0",
   actions: [
-    BA153,
-    BA153.swapIn(),
+    BA154,
+    BA154.swapIn(),
     BA251,
     BA353,
     DC44,
     MA56,
     MA56.swapIn(),
     HA41,
-    CBA12,
-    CBA12.swapIn(),
+    CBA13,
+    CBA13.swapIn(),
     CBA22,
     CBA32,
     CDC,
@@ -52798,14 +52849,14 @@ var PHOEBE_RESONATOR = new Resonator({
 var PHOEBE_CONFESSION_ROTATION = new Rotation([
   // leading, she has no Intro's 10 Concerto: one more chains make up the OUTRO's 100
   SWAPIN,
-  BA153.insta(),
+  BA154.insta(),
   SkillConf,
   Liberation41,
   Skill44.dash(),
-  CBA123,
+  CBA1232,
   Starflash,
-  CBA123.dash(),
-  CBA123,
+  CBA1232.dash(),
+  CBA1232,
   Starflash,
   HERON.insta(),
   Outro52,
@@ -52813,9 +52864,9 @@ var PHOEBE_CONFESSION_ROTATION = new Rotation([
   Liberation41,
   SkillConf.dash(),
   Skill44.dash(),
-  CBA123,
+  CBA1232,
   Starflash,
-  CBA123,
+  CBA1232,
   Starflash,
   HERON.insta(),
   Outro52
@@ -52826,13 +52877,13 @@ var PHOEBE_ABSOLUTION_ROTATION = new Rotation([
   Liberation41,
   HeavyAbs.dash(),
   Skill44.dash(),
-  CBA123,
+  CBA1232,
   Starflash,
-  CBA123,
+  CBA1232,
   Starflash,
-  CBA123,
+  CBA1232,
   Starflash,
-  CBA123,
+  CBA1232,
   Starflash,
   Outro52
 ]);
@@ -52880,7 +52931,7 @@ var ECHOES_READY = new Buff({ name: "Spectro Rover: Resonating Echoes Ready" });
 function roverAction3(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA154 = roverAction3("Basic - Vibration Manifestation 1", {
+var BA155 = roverAction3("Basic - Vibration Manifestation 1", {
   input: 0,
   castPosition: 0,
   animFrames: 21,
@@ -52893,7 +52944,7 @@ var BA154 = roverAction3("Basic - Vibration Manifestation 1", {
 var BA252 = roverAction3("Basic - Vibration Manifestation 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA154],
+  after: [BA155],
   animFrames: 25,
   castPriority: 2,
   node: 0,
@@ -53240,8 +53291,8 @@ var ROVER_SPECTRO_RESONATOR = new Resonator({
   weapon: 0,
   color: "#e8d98f",
   actions: [
-    BA154,
-    BA154.swapIn(),
+    BA155,
+    BA155.swapIn(),
     BA252,
     BA354,
     BA435,
@@ -53266,11 +53317,11 @@ var ROVER_SPECTRO_RESONATOR = new Resonator({
 });
 var SPR_ROTATION = new Rotation([
   SWAPIN,
-  BA154,
+  BA155,
   HA1232,
   FSkill13,
   Liberation42,
-  HA1232,
+  HA1232.dash(),
   HA1232,
   FSkill13,
   FALLACY,
@@ -53280,7 +53331,7 @@ var SPR_ROTATION = new Rotation([
   FSkill13,
   FBA7,
   Liberation42,
-  HA1232,
+  HA1232.dash(),
   HA1232,
   FSkill13,
   FALLACY,
@@ -53383,7 +53434,7 @@ var collapseCore = () => {
   else
     queue(Butterfly);
 };
-var BA155 = skAction("Basic - Origin Calculus 1", {
+var BA156 = skAction("Basic - Origin Calculus 1", {
   input: 0,
   castPosition: 0,
   animFrames: 23,
@@ -53489,7 +53540,7 @@ var Transmutation = skAction("Forte Mid-air - Transmutation", {
 var BA253 = skAction("Basic - Origin Calculus 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA155, MA58, Transmutation, Skill46],
+  after: [BA156, MA58, Transmutation, Skill46],
   castPosition: 0,
   animFrames: 33,
   animPriority: { 0: 2 },
@@ -53707,8 +53758,8 @@ var SHOREKEEPER_RESONATOR = new Resonator({
   weapon: 4,
   color: "#728cf3",
   actions: [
-    BA155,
-    BA155.swapIn(),
+    BA156,
+    BA156.swapIn(),
     BA253,
     BA355,
     BA436,
@@ -53731,37 +53782,40 @@ var SHOREKEEPER_RESONATOR = new Resonator({
       applyCurrent(HEALS, 1);
   }
 });
-var BA123410 = new ActionGroup("Basic - Origin Calculus 1234", [BA155, BA253, BA355, BA436]);
-var BA12315 = new ActionGroup("Basic - Origin Calculus 123", [BA155, BA253, BA355]);
+var BA123411 = new ActionGroup("Basic - Origin Calculus 1234", [BA156, BA253, BA355, BA436]);
+var BA12316 = new ActionGroup("Basic - Origin Calculus 123", [BA156, BA253, BA355]);
 var BA2312 = new ActionGroup("Basic - Origin Calculus 23", [BA253, BA355]);
-var BA1212 = new ActionGroup("Basic - Origin Calculus 12", [BA155, BA253]);
+var BA1212 = new ActionGroup("Basic - Origin Calculus 12", [BA156, BA253]);
 var SK_LOOP = new Rotation([
-  // the fastest opener leaving 1 forte with the Liberation inside 3s (PRELOAD=1 LIB_BY=179: 5.60s, Liberation at 1.43s)
+  // the opener leaving 1 forte under the precise hold (scratch search, Nov 29 2026): Mid-air's point lands past the
+  // swap, as the loop's does
   SWAPIN_OPENER,
-  BA12315,
+  BA12316,
   Liberation43,
-  BA12315,
-  FHA17,
-  Skill46.dash(),
-  BA12315,
-  FHA17,
-  FALLACY,
-  SPACETREK_EXPLORER,
-  FORMRENDER,
-  Outro54,
-  // swapped in mid-fight (no Outro handed her the field): the fastest opener leaving 1 forte with no Liberation
-  // deadline
-  SWAPIN,
-  BA12315,
   Skill46,
   BA2312,
   FHA17.dash(),
-  BA12315,
-  FHA17,
+  FALLACY,
+  SPACETREK_EXPLORER,
+  FORMRENDER,
+  BA12316,
+  FHA17.jump(),
+  MA58.insta(),
+  Outro54,
+  // swapped in mid-fight (no Outro handed her the field): leaving 1 forte under the precise hold (scratch search, Nov
+  // 29 2026), the jump keeping her mid-air through the Liberation for Mid-air's point past the swap
+  SWAPIN,
+  BA1212,
+  Skill46.dash(),
+  BA12316,
+  FHA17.dash(),
+  BA12316,
+  FHA17.jump(),
   FALLACY,
   SPACETREK_EXPLORER,
   FORMRENDER,
   Liberation43,
+  MA58.insta(),
   Outro54,
   Intro49,
   EIntro7,
@@ -53778,7 +53832,7 @@ var SK_LOOP = new Rotation([
   Outro54,
   // a first arrival with no opener before it carries no forte in: Basic 3 makes up the 1
   Intro49.firstIntro(),
-  BA12315,
+  BA12316,
   Skill46,
   FALLACY,
   SPACETREK_EXPLORER,
@@ -53823,7 +53877,7 @@ var SHOREKEEPER = new Loadout({
 function verinaAction(id, def2) {
   return new Action(id, { element: 320, scaling: 0, ...def2 });
 }
-var BA156 = verinaAction("Basic - Cultivation 1", {
+var BA157 = verinaAction("Basic - Cultivation 1", {
   input: 0,
   castPosition: 0,
   animFrames: 29,
@@ -53836,7 +53890,7 @@ var BA156 = verinaAction("Basic - Cultivation 1", {
 var BA254 = verinaAction("Basic - Cultivation 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA156],
+  after: [BA157],
   animFrames: 35,
   castPriority: 2,
   node: 0,
@@ -54219,7 +54273,7 @@ var VERINA_RESONATOR = new Resonator({
   weapon: 4,
   color: "#cfee7a",
   actions: [
-    BA156,
+    BA157,
     BA254,
     BA356,
     BA356.swapIn(),
@@ -54310,7 +54364,7 @@ var healAt = (frame, also) => ({ hitFrame: frame, element: null, type: null, sub
   applyCurrent(HEALS, 1);
   also?.();
 } });
-var BA157 = baizhiAction("Basic - Destined Promise 1", {
+var BA158 = baizhiAction("Basic - Destined Promise 1", {
   input: 0,
   castPosition: 0,
   animFrames: 30,
@@ -54326,7 +54380,7 @@ var BA157 = baizhiAction("Basic - Destined Promise 1", {
 var BA255 = baizhiAction("Basic - Destined Promise 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA157],
+  after: [BA158],
   animFrames: 43,
   animPriority: { 0: 2 },
   castPriority: 2,
@@ -54600,13 +54654,13 @@ var BAIZHI_RESONATOR = new Resonator({
   element: 256,
   weapon: 4,
   color: "#9fdcd2",
-  actions: [BA157, BA157.swapIn(), BA255, BA357, BA438, MA59, MA59.swapIn(), DC48, HA43, Skill48, Liberation45, Intro51, Outro56],
+  actions: [BA158, BA158.swapIn(), BA255, BA357, BA438, MA59, MA59.swapIn(), DC48, HA43, Skill48, Liberation45, Intro51, Outro56],
   maxEnergy: 17500,
   maxForte1: 4,
   tier: 1
 });
-var BA12316 = new ActionGroup("Basic - Destined Promise 123", [BA157, BA255, BA357]);
-var BA1213 = new ActionGroup("Basic - Destined Promise 12", [BA157, BA255]);
+var BA12317 = new ActionGroup("Basic - Destined Promise 123", [BA158, BA255, BA357]);
+var BA1213 = new ActionGroup("Basic - Destined Promise 12", [BA158, BA255]);
 var BZ_ROTATION = new Rotation([
   // opener: Ultimate, Skill and a Heavy off Basic 2s, swapping out as the Heavy's Concerto lands
   SWAPIN,
@@ -54624,7 +54678,7 @@ var BZ_ROTATION = new Rotation([
   Intro51,
   BA1213,
   Liberation45,
-  BA12316,
+  BA12317,
   Skill48,
   Outro56
 ]);
@@ -55107,7 +55161,7 @@ var ZANI_ROTATION_S6 = new Rotation([
   NM_MOURNING_AIX,
   Outro57
 ]);
-var BA158 = zaniAction("Basic - Routine Negotiation 1", {
+var BA159 = zaniAction("Basic - Routine Negotiation 1", {
   input: 0,
   castPosition: 0,
   animFrames: 24,
@@ -55120,7 +55174,7 @@ var BA158 = zaniAction("Basic - Routine Negotiation 1", {
 var BA256 = zaniAction("Basic - Routine Negotiation 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA158],
+  after: [BA159],
   animFrames: 32,
   castPriority: 2,
   node: 0,
@@ -55168,8 +55222,8 @@ var ZANI_RESONATOR = new Resonator({
   weapon: 3,
   color: "#b8a897",
   actions: [
-    BA158,
-    BA158.swapIn(),
+    BA159,
+    BA159.swapIn(),
     BA256,
     BA358,
     BA3Follow,
@@ -55257,7 +55311,7 @@ var DARK_SURGE = new Buff({
   // UNKNOWN: the kit states no duration; 12s is a stand-in
   duration: 60 * 12
 });
-var BA159 = roverAction4("Basic - Tuneslayer 1", {
+var BA160 = roverAction4("Basic - Tuneslayer 1", {
   input: 0,
   castPosition: 0,
   lacks: DARK_SURGE,
@@ -55271,7 +55325,7 @@ var BA159 = roverAction4("Basic - Tuneslayer 1", {
 var BA257 = roverAction4("Basic - Tuneslayer 2", {
   input: 0,
   inputPriority: 1,
-  after: [BA159],
+  after: [BA160],
   animFrames: 33,
   castPriority: 2,
   node: 0,
@@ -55636,8 +55690,8 @@ var ROVER_HAVOC_RESONATOR = new Resonator({
   weapon: 0,
   color: "#c63a9c",
   actions: [
-    BA159,
-    BA159.swapIn(),
+    BA160,
+    BA160.swapIn(),
     BA257,
     BA359,
     BA439,
@@ -55705,7 +55759,7 @@ var ROVER_S6 = new Sequence({
       addStat(9, 25);
   }
 });
-var BA12317 = new ActionGroup("Basic - Tuneslayer 123", [BA159, BA257, BA359]);
+var BA12318 = new ActionGroup("Basic - Tuneslayer 123", [BA160, BA257, BA359]);
 var EBA12345 = new ActionGroup("Forte Basic - Umbra 12345", [EBA15, EBA24, EBA35, EBA44, EBA52]);
 var OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: 6, resolve: () => pickInput(
   currentMember(),
@@ -55714,7 +55768,7 @@ var OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: 6, resolve: () =>
 ) });
 var RH_ROTATION = new Rotation([
   START,
-  BA159.insta(),
+  BA160.insta(),
   Liberation46,
   Skill50.insta(),
   SWAP,
@@ -55722,7 +55776,7 @@ var RH_ROTATION = new Rotation([
   MA61,
   Skill50,
   NM_CROWNLESS.dash(),
-  BA12317,
+  BA12318,
   FHA18,
   NM_CROWNLESS.dash(),
   EBA12345,
@@ -55789,14 +55843,10 @@ Object.defineProperty(Array.prototype, "orSupport", {
   }
 });
 var TEAMS = [
-  /*
   // anna mdps, fusion basic concord
-  [[LUCIELLE, DENIA_BURST], [LUPA, LYNAE_RUPTURE, SANHUA], ANNA_RUPTURE_MDPS],
-  [[MORNYE, DENIA_BURST], [LUPA, LYNAE_RUPTURE, SANHUA], ANNA_RUPTURE_MDPS],
-  [[DENIA_BURST], [LUPA], ANNA_RUPTURE_MDPS],
-  [[LUCIELLE], [MORNYE], ANNA_RUPTURE_MDPS],
-  [[LUPA], ANNA_RUPTURE_MDPS, BRANT],
-  */
+  [[LUCIELLE, MORNYE], [SANHUA, LYNAE_RUPTURE], ANNA_RUPTURE_MDPS],
+  [[DENIA_BURST, MORNYE, LUCIELLE], [LUPA], ANNA_RUPTURE_MDPS],
+  [[LUPA], ANNA_RUPTURE_MDPS, [LYNAE_RUPTURE]],
   // suoming mdps, electro basic unison
   [[SHOREKEEPER].orSupport(), [SANHUA], SUOMING_MDPS_DOUBLE],
   [[LILY].orSupport(), [JINHSI_SUPPORT], SUOMING_MDPS],
@@ -55825,10 +55875,12 @@ var TEAMS = [
   [[SHOREKEEPER, LUPA].orSupport(), [IUNO, MORTEFI], JINGRAN],
   [[MORNYE, LUPA].orSupport(), [LUPA, REBECCA], JINGRAN],
   [[MORNYE], [LYNAE_RUPTURE], JINGRAN],
+  [[MORNYE, LUCIELLE, LUPA], [ANNA_RUPTURE], JINGRAN],
   // qingxiao: aero heavy/basic/liberation on tune strain
   // Baizhi shares too little Energy for Qingxiao to fill his bar beside Ciaccona or Jianxin
   [[MORNYE, CIACCONA].orSupport(), [CIACCONA, JIANXIN], QINGXIAO],
-  [[MORNYE, CIACCONA].orSupport(), [DENIA_STRAIN, LYNAE_STRAIN, SANHUA, MORTEFI, REBECCA], QINGXIAO],
+  [[MORNYE, CIACCONA].orSupport(), [LYNAE_STRAIN, MORTEFI, REBECCA], QINGXIAO],
+  [[MORNYE, CIACCONA].orSupport(), [DENIA_STRAIN, SANHUA], QINGXIAO_16s],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], QINGXIAO],
   // xuanling: havoc heavy attack on Havoc Bane — Chisa's +3 to every Negative Status cap is what
   // takes Unbroken Vow off its 3-stack 30% tier onto the 4-6 stack 36% one
@@ -55841,9 +55893,9 @@ var TEAMS = [
   // hiyuki: glacio chafe/bite — every stack the team lands calculates at the target's own limit,
   // which is why Chisa (+3 to it) and Lucilla's Chafe build stand behind her
   [[SUISUI], [PHRO_9s], HIYUKI],
-  [[SUISUI], [CARLOTTA_FAST], HIYUKI],
   [[SUISUI], [LINGYANG], HIYUKI],
   [[PHRO_9s], [LUCILLA], HIYUKI],
+  [[SUISUI], [CARLOTTA_FAST], HIYUKI],
   [HIYUKI, [CARLOTTA_FAST], [LUCILLA_CHAFE]],
   [[SUISUI, CHISA].orSupport(), [LUCILLA_CHAFE, LYNAE_RUPTURE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
   // geeek double dont publish
@@ -55903,6 +55955,9 @@ var TEAMS = [
   [[MORNYE, DENIA_BURST].orSupport(), [REBECCA], GALBRENA],
   [[LILY], [REBECCA], GALBRENA],
   [[MORNYE], [LYNAE_RUPTURE], GALBRENA],
+  // mono fus galb
+  [[LUPA], [ANNA_RUPTURE], GALBRENA],
+  [[LUPA], GALBRENA, [ANNA_RUPTURE]],
   // iuno mdps: aero + echo
   [[SHOREKEEPER, CIACCONA].orSupport(), [CIACCONA, JIANXIN], IUNO_MDPS],
   [[MORNYE, CIACCONA, ANNA_RUPTURE].orSupport(), [LYNAE_RUPTURE], IUNO_MDPS],
@@ -55953,10 +56008,10 @@ var TEAMS = [
   //[[MORNYE], [LYNAE_RUPTURE], CANTARELLA_MDPS],
   //[[LUCIELLE].orSupport(), [ANNA_CONCORD], CANTARELLA_MDPS],
   // brant: fusion basic
-  [[SHOREKEEPER].orSupport(), [DENIA_BURST], BRANT_MDPS],
-  [[SHOREKEEPER, DENIA_BURST].orSupport(), [SANHUA], BRANT_MDPS],
-  [[MORNYE, SANHUA, DENIA_BURST].orSupport(), [LUPA], BRANT_MDPS],
-  [[LUPA], [ANNA_CONCORD], BRANT_MDPS_REVERSE],
+  [[SHOREKEEPER, DENIA_BURST].orSupport(), [SANHUA], BRANT_MDPS_DOUBLE],
+  [[MORNYE, DENIA_BURST].orSupport(), [LUPA], BRANT_MDPS],
+  [[LUPA], [ANNA_CONCORD], BRANT_MDPS],
+  [[LUPA], [ANNA_RUPTURE], BRANT_MDPS],
   // phoebe - spectro frazzle heavy
   [[SHOREKEEPER, CHISA].orSupport(), [ROVER_SPECTRO, CIACCONA_YELLOW], PHOEBE_ABSOLUTION],
   [[ROVER_SPECTRO, CIACCONA_YELLOW], [LYNAE_RUPTURE, MORTEFI, REBECCA], PHOEBE_ABSOLUTION],
@@ -55967,10 +56022,9 @@ var TEAMS = [
   [[MORNYE], [LYNAE_RUPTURE], ROCCIA_MDPS],
   // carlotta: glacio skill
   // Baizhi shares too little Energy for Carlotta to fill her bar beside Brant (4 ER rolls wanted)
-  [[SHOREKEEPER].orSupport(), [BRANT], CARLOTTA],
-  [[SHOREKEEPER].orSupport(), [ZHEZHI, LUCILLA_CHAFE, YANGYANG], CARLOTTA],
+  [[SHOREKEEPER].orSupport(), [ZHEZHI, LUCILLA_CHAFE, YANGYANG, BRANT, TAOQI], CARLOTTA],
   [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], CARLOTTA],
-  [[SHOREKEEPER], [TAOQI], CARLOTTA],
+  [[LUCIELLE].orSupport(), [ANNA_RUPTURE], CARLOTTA],
   // camellya: havoc basic
   [[SHOREKEEPER].orSupport(), [SANHUA, ROCCIA], CAMELLYA_123_ALWAYS_OUTRO],
   [[MORNYE], [LYNAE_RUPTURE], CAMELLYA_123_ALWAYS_OUTRO],
@@ -56756,7 +56810,6 @@ export {
   MV_UNIT,
   statDisplayScale,
   INPUT_NAME,
-  isHeldInput,
   CAST_NAME,
   NODE_NAME,
   SCALING_NAME,
@@ -56805,7 +56858,6 @@ export {
   runTeamTraced,
   mainstatSlotBuffs,
   Echo,
-  INTERCHANGEABLE,
   ALL_TEAMS,
   PRIMARY_TEAM,
   teamKey,

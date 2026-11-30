@@ -77,12 +77,14 @@ export const STONEWALL_BRACER_1 = new TransformEcho("Echo - Stonewall Bracer 1",
   cooldown: 60 * 15,
   bullets: [{ hitFrame: 32, commitFrame: 13, mv: 16896, energy: 264 }],
   element: Attribute.Physical, scaling: Scaling.Atk, type: Type.Echo,
+  // the shield goes up on the cast
+  updateBuffs: () => gainShield(),
 });
 export const STONEWALL_BRACER_2 = new TransformEcho("Echo - Stonewall Bracer 2", {
   mainslot: STONEWALL_BRACER_MAINSLOT, after: [STONEWALL_BRACER_1.press], castPosition: Position.Grounded,
     animFrames: 0,
-  // the charge and the shield: wuwalab gives it no frames of its own
-  bullets: [{ hitFrame: 0, mv: 11264, energy: 176, updateDebuffs: () => gainShield() }],
+  // the charge: wuwalab gives it no frames of its own
+  bullets: [{ hitFrame: 0, mv: 11264, energy: 176 }],
   element: Attribute.Physical, scaling: Scaling.Atk, type: Type.Echo,
 });
 

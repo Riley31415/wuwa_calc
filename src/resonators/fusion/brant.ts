@@ -32,7 +32,7 @@ function brantAction(id: string, def: object): Action {
 // Interlude Applause: "The next Mid-air Attack begins at Stage 2", ended "when Brant lands early",
 // so the Intro leaves him airborne
 const Intro = brantAction("Intro - Applaud for Me!", {
-  input: Input.Intro, endPosition: Position.Midair, updateBuffs: () => chainAs(MA1),
+  input: Input.Intro, endPosition: Position.Midair, updateBuffs: () => chainAs(MAFlip1),
   qteFrames: 40, animFrames: 108, noSwapFrames: 107, castPriority: 11, motionStop: [0, 71],
   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 77, mv: 20279, offtune: 9600, forte1: 2000, updateDebuffs: () => applyCurrent(HEALS, 1) },
@@ -293,7 +293,7 @@ const MAFlip1 = brantAction("Mid-air - Captain's Rhapsody 1 (Flip)", { input: In
  // 33.80%+59.15%
 // "Press Normal Attack after each flip to perform the next stage of Mid-air Attack."
 const MA2 = brantAction("Mid-air - Captain's Rhapsody 2", { input: Input.Basic, inputPriority: 1,
-  after: [MA1, MA1C, MAFlip1], castPosition: Position.Midair, animFrames: 54, castPriority: 3, node: Node.Normal,
+  after: [MAFlip1], castPosition: Position.Midair, animFrames: 54, castPriority: 3, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 27, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
     { hitFrame: 46, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
@@ -301,7 +301,7 @@ const MA2 = brantAction("Mid-air - Captain's Rhapsody 2", { input: Input.Basic, 
  // 84.92%x2
 // Stage 2 held: its two hits, then the continuous attacks
 const MA2C = brantAction("Mid-air - Captain's Rhapsody 2 (Charged)", { input: Input.BasicHold, inputPriority: 1,
-  after: [MA1, MA1C, MAFlip1], castPosition: Position.Midair, animFrames: 114, animPriority: { 54: 2 }, castPriority: 3,
+  after: [MAFlip1], castPosition: Position.Midair, animFrames: 114, animPriority: { 54: 2 }, castPriority: 3,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 27, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
     { hitFrame: 46, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
@@ -321,7 +321,7 @@ const MAFlip2 = brantAction("Mid-air - Captain's Rhapsody 2 (Flip)", { input: In
   ]});
  // 33.80%+59.15%
 const MA3 = brantAction("Mid-air - Captain's Rhapsody 3", { input: Input.Basic, inputPriority: 1,
-  after: [MA2, MA2C, MAFlip2, DASH], castPosition: Position.Midair, animFrames: 55, castPriority: 3, node: Node.Normal,
+  after: [MAFlip2, DASH], castPosition: Position.Midair, animFrames: 55, castPriority: 3, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
     { hitFrame: 20, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
@@ -340,7 +340,7 @@ const MAFlip3 = brantAction("Mid-air - Captain's Rhapsody 3 (Flip)", { input: In
   ]});
  // 28.17%x3
 // lands: Rhapsodic Riff is pressed "while landed following Mid-air Attack Stage 4"
-const MA4 = brantAction("Mid-air - Captain's Rhapsody 4", { input: Input.Basic, inputPriority: 1, after: [MA3, MAFlip3],
+const MA4 = brantAction("Mid-air - Captain's Rhapsody 4", { input: Input.Basic, inputPriority: 1, after: [MAFlip3],
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 73, animPriority: { 73: 2 },
   castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 42, mv: 10153, energy: 151, concerto: 301, offtune: 4806, forte1: 373 },
@@ -396,7 +396,7 @@ const BRANT_RESONATOR = new Resonator({
   inherent2: BR_VOYAGE_INHERENT,
   element: Attribute.Fusion,
   weapon: WeaponType.Sword,
-  color: "#2b40b9",
+  color: "#8f54d7",
   actions: [Intro, Outro, Skill, Liberation, FSkill, BA1, BA1.swapIn(), BA2, BA3, BA4, HA, HARiff, DC, Plunge, MA1,
     MA1.swapIn(), MA1C, MA2, MA2C, MA3, MA4, MAFlip1, MAFlip2, MAFlip3, midairBreak(tuneBreak(90, 90, [0, 90], [0, 70],
     SWORD_BREAK))],
@@ -417,33 +417,20 @@ const BR_ROTATION = new Rotation([
 ]);
 
 const BR_ROTATION_MDPS = new Rotation([
-  Intro.previsit(), MA2C, MAFlip2, MA3.firstHit(), DRAGON_OF_DIRGE.instaDash(), NM_INFERNO_RIDER.instaDash(), MA3,
-    MAFlip3, MA4.lastCommit(), SWAP,
+  Intro, MA2.insta(), Liberation, MA1C, MAFlip1, MA2C, MAFlip2, 
+  MA3, DRAGON_OF_DIRGE.instaDash(), NM_INFERNO_RIDER.instaDash(), MA3, MAFlip3, MA4, FSkill, Outro,
+]);
+
+const BR_DOUBLE_ANCHOR = new Rotation([
+  // build 75 forte
+  Intro.previsit(), MA2C, MAFlip2, 
+  MA3.firstHit(), DRAGON_OF_DIRGE.instaDash(), NM_INFERNO_RIDER.instaDash(), MA3, MAFlip3,
+  MA4.lastCommit(), SWAP,
+
+  // double anchor
   Intro, MA2.insta(), FSkill, Liberation,
   MA1, MAFlip1, MA2C, MAFlip2, MA3, MAFlip3, MA4,
   FSkill, Outro,
-]);
-
-/* ----------------------------------------------------------------------------------- loadout */
-
-// his real 43311 build: resonator + talents + both Inherent Skills, weapon, mainslot echo,
-// sonata pieces, mainstat/substat
-/** The double Intro the other way round: his damage visit is the pre-visit, left on its Outro (the
- *  slot ahead then plays its whole visit), and his main visit builds 75 Bravo and swaps out, so the
- *  next pre-visit's Intro tops it to 100 for Returned from Ashes at once and the Liberation's Aflame
- *  builds the second. The opening pre-visit, with nothing banked, opens on the Liberation instead. */
-const BR_ROTATION_MDPS_REVERSE = new Rotation([
-  // single anchor
-  Intro.firstPrevisit(), Liberation, MA2C, MAFlip2, MA3, MAFlip3, FSkill, Outro,
-
-  // double anchor
-  Intro.previsit(), MA2.insta(), FSkill, Liberation,
-  MA1, MAFlip1, MA2C, MAFlip2, MA3, MAFlip3, MA4,
-  FSkill, Outro,
-
-  // build 75 forte
-  Intro, MA2C, MAFlip2, MA3.firstHit(), DRAGON_OF_DIRGE.instaDash(), NM_INFERNO_RIDER.instaDash(), MA3, MAFlip3,
-    MA4.lastCommit(), SWAP,
 ]);
 
 export const BRANT = new Loadout({
@@ -488,9 +475,8 @@ export const BRANT_MDPS = new Loadout({
     rotation: BR_ROTATION_MDPS,
 });
 
-/** BRANT_MDPS on the reversed double Intro (BR_ROTATION_MDPS_REVERSE). */
-export const BRANT_MDPS_REVERSE = new Loadout({
-  id: 12063,
+export const BRANT_MDPS_DOUBLE = new Loadout({
+  id: 12062,
   resonator: BRANT_RESONATOR,
   sequences: [BR_S1, BR_S2, BR_S3, BR_S4, BR_S5, BR_S6],
   // the craftable at its real R5
@@ -505,5 +491,5 @@ export const BRANT_MDPS_REVERSE = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Basic, Substat.AtkPct,
       Substat.FlatAtk, Substat.Liberation),
   }),
-    rotation: BR_ROTATION_MDPS_REVERSE,
+    rotation: BR_DOUBLE_ANCHOR,
 });

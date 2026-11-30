@@ -252,11 +252,11 @@ const ROVER_SPECTRO_RESONATOR = new Resonator({
  *  that Resonating Spin needs either way. */
 const SPR_ROTATION = new Rotation([
   SWAPIN, BA1, HA123, FSkill1, Liberation,
-  HA123, HA123, FSkill1,
+  HA123.dash(), HA123, FSkill1,
   FALLACY, HERON.insta(), Outro,
 
   Intro, FSkill1, FBA, Liberation,
-  HA123, HA123, FSkill1,
+  HA123.dash(), HA123, FSkill1,
   FALLACY, HERON.insta(), Outro,
 ]);
 

@@ -65,8 +65,9 @@ const BA3 = iunoAction("Basic - Moonring 3", { input: Input.Basic, inputPriority
 const BA123 = new ActionGroup("Basic - Moonring 123", [BA1, BA2, BA3]);
 
 // --- Moonbow basics (Lunar Cycle - New Moon), considered liberation damage; also shield. A stage
-//     follows the one before it plain or Sentience-enhanced (FMA1-3), the same string either way
-const MA1 = iunoAction("Basic - Moonbow 1", { input: Input.Basic, maxForte1: 0, castPosition: Position.Grounded,
+//     follows the one before it plain or Sentience-enhanced (FMA1-3), the same string either way; "Can be cast in
+//     mid-air"
+const MA1 = iunoAction("Basic - Moonbow 1", { input: Input.Basic, maxForte1: 0,
   holds: NEW_MOON, animFrames: 34, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation,
   bullets: [{ hitFrame: 15, mv: 12645, energy: 233, concerto: 265, offtune: 4240 }]});
 const MDC = iunoAction("Dodge Counter - Moonbow", { input: Input.Basic, after: [SUCCESSFUL_DODGE], holds: NEW_MOON,
@@ -150,14 +151,17 @@ const Outro = iunoAction("Outro - From Gloom to Gleam", {
   updateBuffs: () => queueQTE(IUNO_OUTRO),
 });
 
-// --- forte (jump / Flux) casts, all liberation damage while in Lunar Cycle, same shielding
-const JumpHeavy = iunoAction("Heavy - Flux: Moonbow", { input: Input.BasicHold, holds: LUNAR_CYCLE, animFrames: 86,
+// --- forte (jump / Flux) casts, all liberation damage while in Lunar Cycle, same shielding; both off the Jump button
+// leaves her mid-air
+const JumpHeavy = iunoAction("Heavy - Flux: Moonbow", { input: Input.Jump, holds: LUNAR_CYCLE,
+  endPosition: Position.Midair, animFrames: 86,
   animPriority: { 86: 2 }, castPriority: 4, node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation,
   bullets: [{ hitFrame: 70, mv: 25051, energy: 350, concerto: 700, offtune: 11200 }],
   updateBuffs: () => applyCurrent(NEW_MOON, 1),
 });
-const FJump = iunoAction("Heavy - Flux: Moonring", { input: Input.BasicHold, inputPriority: 1, holds: NEW_MOON,
-  animFrames: 114, animPriority: { 114: 2 }, castPriority: 4, node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation,
+const FJump = iunoAction("Heavy - Flux: Moonring", { input: Input.Jump, inputPriority: 1, holds: NEW_MOON,
+  animFrames: 114, animPriority: { 114: 2 }, castPriority: 4, node: Node.Forte,
+    cast: Cast.Heavy, type: Type.Liberation,
   bullets: [
     { hitFrame: 66, mv: 7918, energy: 111, concerto: 222, offtune: 3540 },
     { hitFrame: 82, mv: 7918, energy: 111, concerto: 222, offtune: 3540 },
@@ -167,7 +171,7 @@ const FJump = iunoAction("Heavy - Flux: Moonring", { input: Input.BasicHold, inp
   updateBuffs: () => revokeCurrent(NEW_MOON),
 });
 const FMA1 = iunoAction("Forte Basic - Enhanced Moonbow 1", { input: Input.Basic, minForte1: 1,
-  castPosition: Position.Grounded, holds: NEW_MOON, animFrames: 34, castPriority: 2, node: Node.Forte, cast: Cast.Basic,
+  holds: NEW_MOON, animFrames: 34, castPriority: 2, node: Node.Forte, cast: Cast.Basic,
   type: Type.Liberation, bullets: [{ hitFrame: 15, mv: 20597, energy: 233, concerto: 265, offtune: 4240 }],
   castConcerto: 400, castForte1: -10});
 const MA2 = iunoAction("Basic - Moonbow 2", { input: Input.Basic, inputPriority: 1, maxForte1: 0, after: [MA1, FMA1],
@@ -289,7 +293,7 @@ const IUNO_RESONATOR = new Resonator({
   inherent2: IO_INHERENT_2,
   element: Attribute.Aero,
   weapon: WeaponType.Gauntlets,
-  color: "#2dd4c0",
+  color: "#2d8cd4",
   actions: [BA1, BA1.swapIn(), BA2, BA3, DC, MA1, MA1.swapIn(), MA2, MA3, MDC, Skill, ESkill, MSkill, Liberation, Intro,
     Outro, JumpHeavy, FJump, FMA1, FMA1.swapIn(), FMA2, FMA3, FMSkill, FHA],
   maxEnergy: 12500,
@@ -375,14 +379,14 @@ const IO_SEQUENCES = [IO_S1, IO_S2, IO_S3, IO_S4, IO_S5, IO_S6];
 const IO_ROTATION = new Rotation([
   Intro, MYA, HERON.instaDash(), FALLACY, NM_KELPIE.instaDash(),
   Liberation, JumpHeavy,
-  FMA123, FMSkill, FMSkill,
+  FMA123, FMSkill.dash(), FMSkill,
   FHA.insta(), Outro,
 ]);
 
 const IO_ROTATION_MDPS = new Rotation([
   Intro, ESkill,
   JumpHeavy,
-  FMSkill,
+  FMSkill.dash(),
   FMA123, MYA, Liberation,
   FMA123, FMSkill,
   MA123,
@@ -392,10 +396,10 @@ const IO_ROTATION_MDPS = new Rotation([
 /** The same at S6 — see IO_ROTATION_S6. */
 const IO_ROTATION_MDPS_S6 = new Rotation([
   Intro, Liberation, JumpHeavy,
-  FMSkill,
+  FMSkill.dash(),
   FMA123, FMSkill,
   FHA, MYA,
-  FMSkill, FMA123, FMSkill, Outro,
+  FMSkill.dash(), FMA123, FMSkill, Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

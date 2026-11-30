@@ -15,6 +15,7 @@ import { drawKeeping } from "./options.js";
 import { cellRun, MENU_AXES, sequenceItem, scopedItems, rankItems, showMenu } from "./tablemenus.js";
 import type { MenuItem } from "./tablemenus.js";
 import { clearBlock } from "./tableblock.js";
+import { overlay } from "./loading.js";
 
 /** Beside the table the aside must not set the page's height: its own height is taken back off
  *  as a negative bottom margin, so the table alone decides. */
@@ -36,13 +37,31 @@ export function fitSide(): void {
   if (!layout || !side || !first || !last || !main) return;
   layout.classList.remove("stack");
   main.classList.remove("stack");
+  main.style.paddingRight = "";
+  main.style.paddingLeft = "";
+  side.style.width = "";
+  side.style.marginInline = "";
+  const row = getComputedStyle(layout).flexDirection === "row";
+  // beside the table the README's right edge lines up with the icon switch's in the corner (index.css `.peebbar`),
+  // and the table may reach as near the left edge
+  const bar = document.querySelector<HTMLElement>(".peebbar"), readme = side.querySelector<HTMLElement>(".tcopt");
+  const barCss = bar && getComputedStyle(bar);
+  if (row && barCss && readme && barCss.position === "fixed") {
+    // off its stylesheet offset rather than its box, which may still be mid-move
+    const shift = document.documentElement.clientWidth - parseFloat(barCss.right) - rect(readme).right;
+    main.style.paddingRight = `${Math.max(0, parseFloat(getComputedStyle(main).paddingRight) - shift)}px`;
+    main.style.paddingLeft = barCss.right;
+  }
   // off the header's outer cells, not `scrollWidth`, which would chase the aside's own width
   const table = rect(last).right - rect(first).left;
   let room = layout.clientWidth;
+  // the table's gap from the aside: the centring band's own (`.tclayout::before`) comes off its width
   const beside = room - table - (parseFloat(getComputedStyle(layout).columnGap) || 0);
-  const stacked = !(getComputedStyle(layout).flexDirection === "row" && beside >= 370);
+  const stacked = !(row && beside >= 370);
   if (!stacked) room = beside;
   else {
+    main.style.paddingRight = "";
+    main.style.paddingLeft = "";
     layout.classList.add("stack");
     main.classList.add("stack");
     const cs = getComputedStyle(main);
@@ -55,10 +74,6 @@ export function fitSide(): void {
     side.style.marginInline = table < room ? "auto" : "0";
   }
   side.style.maxHeight = stacked ? "" : `${main.clientHeight}px`;
-  if (!stacked) {
-    side.style.width = "";
-    side.style.marginInline = "";
-  }
   side.style.marginBottom = stacked ? "" : `-${side.offsetHeight}px`;
   // the count heading pins to the top of <main> and the column headings pin under it, so they need
   // its height: the hint beside the count wraps on a narrow window, which no CSS rule can know
@@ -118,6 +133,11 @@ export function renderComparison(): void {
   const scrollTop = app.querySelector(".tgrid") ? (app.querySelector("main")?.scrollTop ?? 0) : tableScrollTop;
   clearBlock();
   drawPage(comparisonTable(visibleRows));
+  // the loading sits under the search and banners, put back where the aside was redrawn; an error keeps the screen
+  const row = app.querySelector(".tcsearchrow");
+  if (row && overlay.parentElement !== row && overlay.querySelector<HTMLElement>(".loading-error")?.hidden) {
+    row.append(overlay);
+  }
   app.className = "";
   resetWindow();
   fitSide();

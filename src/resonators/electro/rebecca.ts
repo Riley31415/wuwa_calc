@@ -208,7 +208,7 @@ const Lib4 = rebeccaAction("Liberation - Mk. 31 HMG 2nd Enhancement x10", { inpu
     { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
   ],
 });
-const Boom = rebeccaAction("Liberation - BOOM! Fireworks!", { input: Input.Liberation, after: [Lib4], holds: MK31_HMG,
+const Boom = rebeccaAction("Liberation - BOOM! Fireworks!", { input: Input.Auto, after: [Lib4], holds: MK31_HMG,
   animFrames: 138, animPriority: { 0: 11, 138: 2 }, castPriority: 11,
   node: Node.Liberation, type: Type.Basic, cast: Cast.Liberation, bullets: [
     { hitFrame: 70, mv: 6362, energy: 200, concerto: 100, offtune: 3103 },
@@ -324,7 +324,7 @@ const Meltdown = rebeccaAction("Tune Hack Response - Meltdown", {
 /** A Girl Gets What She Wants!: at 120 Hot Hand, a Resonance Skill or Intro Skill grants both
  *  modes' stat bonuses at once for 12s — so it pays whichever of the two she is not already in.
  *  Hot Hand cannot be restored while it is up, so a finisher's own +40 is cancelled back out, and
- *  it is consumed 10 a second (a point every 6 frames), the full 120 over the 12s. The Intro that triggers it also
+ *  it is consumed 10 a second (a point every 6 frames), the full 120 over the 12s. The Intro tSwapOutggers it also
  *  restores
  *  50 Fervor. */
 const A_GIRL = new Buff({
@@ -603,7 +603,7 @@ const RB_ECHOES = [
 
   new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
   new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
-  // worn for the shield, which Jingran's Trace the Vestige feeds on
+  // worn for the shield, which Jingran's Trace the Vestige feeds on //STONEWALL_BRACER_1.instaDash()
   new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR),
 ];
 

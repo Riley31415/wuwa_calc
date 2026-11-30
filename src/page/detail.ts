@@ -43,8 +43,8 @@ function page(run: TeamRun): string {
   const erRolls = erRollsFor(run.teamKey, run.members, run.combo);
   const gearByMember = new Map(members.map((m, i): [string, Gear[]] => [m.name, equippedGear(m, run.combo[i]!,
     erRolls[i]!).map(([, g]) => g)]));
-  // where each loop begins in the log, by loop number: the first row of a press of that section's, read
-  // off the rows themselves since a cut dash folds into its press (`foldCutDashes`); the loop view has none
+  // where each loop begins: its first press row, read off the rows as a cut dash folds into its press; short rows
+  // are skipped, since a follow-up fold wears its last hit's snap, maybe the next loop's. The loop view has none
   const starts = new Map<number, number>();
   if (rotView === "full") {
     const sectionOf = new Map<ResolvedSnapshot, number>();
@@ -53,6 +53,7 @@ function page(run: TeamRun): string {
     });
     let at = 0;
     report.rows.forEach((row, i) => {
+      if (row.short) return;
       const k = sectionOf.get(row.line.snap) ?? at;
       if (k <= at) return;
       at = k;
@@ -267,7 +268,7 @@ function fillSubstats(): void {
 }
 
 /** The summary one member column wide, its heading as tall as Contribution's, its DPS and DPR cells halving the
- *  member, Tune Break and Total rows between them; the donut takes the rest. */
+ *  member, Tune Break and Total rows between them; the donut takes the rest. Font sizes are fixed (index.css). */
 function sizeSummary(root: HTMLElement, col: HTMLElement | undefined): void {
   const sum = root.querySelector<HTMLElement>(".rtable.tsum");
   const rows = [...root.querySelectorAll<HTMLElement>(".rtable.dpr > .rtrow:not(.dist) > .c:first-child")];
@@ -278,27 +279,6 @@ function sizeSummary(root: HTMLElement, col: HTMLElement | undefined): void {
   sum.style.width = `${col.getBoundingClientRect().width / zoom()}px`;
   const half = h(rows[1]!, total) / 2;
   sum.style.gridTemplateRows = `${h(rows[0]!, rows[0]!)}px ${half}px ${half}px 1fr`;
-  // the DPS and DPR lines at one size, the one the longer of them fits 80% of its cell's width at (container
-  // units; the two cells are the same size): figure measured at 100px, its half-size label at 50px, and the
-  // .15em gap between (index.css `.fig`)
-  const pen = document.createElement("canvas").getContext("2d")!;
-  const figs = [...sum.querySelectorAll<HTMLElement>(".fig")];
-  const lines = figs.map((el) => {
-    const [fig, unit] = [...el.children];
-    const family = getComputedStyle(el).fontFamily;
-    const wide = (text: string, px: number): number => {
-      pen.font = `700 ${px}px ${family}`;
-      return pen.measureText(text).width;
-    };
-    // its commas at their own .6 size (index.css `.tsum .fig .sep`)
-    const text = fig?.textContent ?? "", commas = text.split(",").length - 1;
-    return wide(text.replace(/,/g, ""), 100) + commas * wide(",", 60) + wide(unit?.textContent ?? "", 50) + 15;
-  });
-  if (!lines.length) return;
-  const size = `min(${(80 / Math.max(...lines) * 100).toFixed(4)}cqw, 60cqh)`;
-  for (const el of figs) el.style.fontSize = size;
-  // the fight length under DPS, and the rotations averaged under DPR, at the label's half size
-  for (const over of sum.querySelectorAll<HTMLElement>(".over")) over.style.fontSize = `calc(${size} / 2)`;
 }
 
 /** A pie's frame keeps room round it for any label: cut it to what its own labels reach, then draw

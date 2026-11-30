@@ -144,7 +144,7 @@ export function chainGates(chain: Chain, owner: TeamMember, hasIntro: boolean, r
       const paid = holdPays(pressed, owner, g, cap, next);
       hold = Math.min(pressed.freeForNext(next, Math.max(HOLD_BUFFER, paid, timingTarget(pressed, timing, frame ?? 0))),
         pressed.animFrames);
-    } else if (hold < 0 && timing && next && timing !== Timing.Full) {
+    } else if (hold < 0 && timing && next) {
       // a timing not played yet: where the next press can follow it, its target and this press's priority read
       const target = timingTarget(pressed, timing, frame ?? 0), open = pressed.freeForNext(next, target);
       hold = Math.min(timing === Timing.Timed ? target : open > target ? open : target + INPUT_PRECISION,
@@ -381,8 +381,18 @@ export class Rotation {
     if (open) throw new Error("rotation: a chain is left open with neither an outro nor a SWAP to close it");
     this.startCombat = starts.map((cast) => (cast && cast.length ? cast : null));
 
-    // what an arrival starting at `k` plays: the casts after it, every other Intro entry passed by
-    const tail = (b: Building, k: number): Action[] => b.body.slice(k + 1).filter((a) => !entryOf(a));
+    // what an arrival starting at `k` plays: the casts after it, every other Intro entry passed by with the move
+    // written on it (`Intro.dash()`); `own` false where entry `k` itself is passed by (a no-Intro chain's walk-through)
+    const tail = (b: Building, k: number, own = true): Action[] => {
+      const out: Action[] = [];
+      // the move behind an Intro goes where its Intro does: kept behind the entry cast, dropped behind one passed by
+      let cast = own;
+      for (const a of b.body.slice(k + 1)) {
+        if (entryOf(a)) cast = false;
+        else if (!(a instanceof MoveAfter && introForm(a.press)) || cast) out.push(a);
+      }
+      return out;
+    };
     for (const b of built) {
       if (b.kind !== "intro" && b.kind !== "preVisit") continue;
       b.body.forEach((cast, k) => {
@@ -430,7 +440,7 @@ export class Rotation {
         const r = resolved(into);
         return { body: [...b.body, ...r.body], exit: b.exit ?? r.exit };
       }
-      return { body: [...b.body, ...tail(into, 0)], exit: b.exit ?? into.exit };
+      return { body: [...b.body, ...tail(into, 0, false)], exit: b.exit ?? into.exit };
     };
     // the chain a no-Intro chain finally runs into, past any other no-Intro chains on the way
     const target = (b: Building): Building | null =>

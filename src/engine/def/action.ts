@@ -135,12 +135,11 @@ export class Action extends Gear {
    *  same-named `variant()`) needs none, being already indistinguishable by name. Engine-owned:
    *  never set by a kit. */
   formOf: Action | null = null;
-  /** How it hands over: a written timing (`TimedStep`), else set here alone — `Resolver` on a resolver, `Full` on
-   *  `Input.Auto`, `Summon` where the definition sets it (a summon echo, its mainslot resolver too), `Background` on
-   *  `Input.Background` (a cast or a bullet: no
-   *  wait or marker), an Outro or a swap, `Auto` for the rest. A part of a press (`castPart()` and the rest)
-   *  reads its press's. */
-  timing: Timing = Timing.Auto;
+  /** How it hands over: a written timing (`TimedStep`), else set here alone — `Resolver` on a resolver, `Summon`
+   *  where the definition sets it (a summon echo, its mainslot resolver too), `Background` on `Input.Background` (a
+   *  cast or a bullet: no wait or marker), an Outro or a swap, `Implied` for the rest, an `Input.Auto` press included.
+   *  A part of a press (`castPart()` and the rest) reads its press's. */
+  timing: Timing = Timing.Implied;
   /** The frame `.timed(n)` was written at (`TimedStep`), 0 otherwise. */
   timedFrame = 0;
   /** Lazily-filled cache for runtime.ts's `tagWordOf()` — this action's own element/type/subtype, as the
@@ -204,14 +203,6 @@ export class Action extends Gear {
     if (Array.isArray(def.input)) throw new Error(
       `${name}: an action has one input — copy it onto another with .swapIn(), .held() or .onInput()`);
     this.input = def.input ?? (def.mainslot ? Input.Echo : Input.Background);
-    // the swap input (SWAP, every Outro) cuts in at 10 unless set; above 10 an Outro would cut into a Liberation
-    // holding 10
-    if (this.input === Input.SwapOut && (this.castPriority ?? 0) > 10) {
-      throw new Error(
-        `${name}: castPriority ${this.castPriority} on the swap input — change it to 10 (above it, an Outro cuts into `
-          + `a Liberation)`);
-    }
-    if (this.input === Input.SwapOut) this.castPriority ??= 10;
     this.validFn = buildValid(def);
     this.inputPriority = def.inputPriority ?? 0;
     this.chainBound = !!def.after || !!def.notAfter || def.castPosition !== undefined;
@@ -224,8 +215,7 @@ export class Action extends Gear {
     this.heldInput = isHeldInput(this.input);
     const background = this.cast === Cast.Outro || (this.input === Input.Background && (this.cast !== Cast.None ||
       this.bullets.length > 0));
-    this.timing = def.timing ?? (def.resolve ? Timing.Resolver : this.input === Input.Auto ? Timing.Full
-      : background ? Timing.Background : Timing.Auto);
+    this.timing = def.timing ?? (def.resolve ? Timing.Resolver : background ? Timing.Background : Timing.Implied);
     this.castForte = [def.castForte1 ?? 0, def.castForte2 ?? 0, def.castForte3 ?? 0, def.castForte4 ?? 0,
       def.castForte5 ?? 0];
     const banks = [this.castEnergy, this.castConcerto, ...this.castForte, this.castOfftune];
@@ -267,6 +257,8 @@ export class Action extends Gear {
     if (ts1 < ts0 || ms1 < ms0) throw new Error(`${name}: a stop's range ends before it starts`);
     this.timestopFrom = ts0;
     this.timestop = ts1 - ts0;
+    // no swap out of a time stop: the no-swap frames run at least to its end, capped at the animation's
+    if (ts1 > ts0) this.noSwapFrames = Math.max(this.noSwapFrames, Math.min(ts1, this.animFrames));
     this.motionStopFrom = ms0;
     this.motionStop = ms1 - ms0;
     // a bare frame count becomes this cast's own Cooldown, written back so every variant and
@@ -282,10 +274,10 @@ export class Action extends Gear {
 
   /** Where a cancel cuts this press: its last bullet committed. */
   readonly cutFrame: number;
-  /** The priority this press cuts in at, null where nothing checks it: a press on no input or declaring none.
-   *  A swap and an Outro cut in at theirs (10 by default) on top of the no-swap frames. */
+  /** The priority this press cuts in at, null where nothing checks it: a press on no input or declaring none, and
+   *  the swap input (a swap, an Outro), which only the no-swap frames hold off. */
   get cutIn(): number | null {
-    return this.input === Input.Background ? null : this.castPriority;
+    return this.input === Input.Background || this.input === Input.SwapOut ? null : this.castPriority;
   }
   /** Are this press's own conditions met, as the "current" pointers stand — off the watch's memo where one is lent
    *  for this owner and chain. */
@@ -544,8 +536,8 @@ export class Action extends Gear {
     return this.onInput(to);
   }
 
-  /** Meant to hand over at its last commit + `INPUT_PRECISION`, the engine solving the cut (`Timing.LastCommit`) — into
-   *  a swap too, where an unwritten press (`Timing.Auto`) would go sooner. */
+  /** Meant to hand over at its last commit + `INPUT_PRECISION`, the engine solving the cut (`Timing.LastCommit`) — what
+   *  an unwritten press (`Timing.Auto`) plays at too. */
   lastCommit(): Action { return withTiming(this, Timing.LastCommit); }
   /** Meant to hand over at exactly `INPUT_PRECISION` — the engine solves the cut (`Timing.Instant`). */
   insta(): Action {
@@ -558,9 +550,6 @@ export class Action extends Gear {
   firstHit(): Action { return withTiming(this, Timing.FirstHit); }
   /** Meant to hand over at animation frame `frame` exactly (`Timing.Timed`). */
   timed(frame: number): Action { return withTiming(this, Timing.Timed, frame); }
-  /** Meant to play to its animation's end (`Timing.Full`) — into a swap or background cast, where it would otherwise go
-   *  instant. */
-  full(): Action { return withTiming(this, Timing.Full); }
   /** The press at a timing, then a DASH or JUMP: a rotation writes `X.instantDash()` for `X.instant(), DASH`. */
   dash(): Action { return new ThenMove(this, DASH); }
   jump(): Action { return new ThenMove(this, JUMP); }
@@ -832,7 +821,7 @@ export class TimedStep extends Action {
 /** `a` at timing `t` as a rotation step, refused at compile time where `timingProblem()` says (a marker is read when
  *  reached). */
 function withTiming(a: Action, t: Timing, frame = 0): Action {
-  if (a.timing === Timing.Full || a.timing === Timing.Summon || a.timing === Timing.Background) {
+  if (a.timing === Timing.Summon || a.timing === Timing.Background) {
     throw new Error(`${a.name}: its timing is set (${a.timing}) — none can be written on it`);
   }
   const why = a.resolveFn ? null : timingProblem(a, t, frame);

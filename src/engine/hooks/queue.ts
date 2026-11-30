@@ -6,7 +6,7 @@ import type { Resonator } from "../def/resonator.js";
 import { noteMutation, ctx, pendingQueue } from "../state/runtime.js";
 import { attribute, inheritPiece, asSource } from "./stacks.js";
 import type { HeldBuff } from "../state/state.js";
-import { Cast, INPUT_NAME } from "../def/stats.js";
+import { Cast, Input, INPUT_NAME } from "../def/stats.js";
 import { Timing } from "../def/actiondef.js";
 import { insertByDue, timedEntry, sortByDue } from "../state/timed.js";
 
@@ -44,10 +44,9 @@ const queuedBy = (): HeldBuff | null => {
   if (!gear?.name) return null;
   return { name: gear.name, source: ctx.state!.sourceOf.get(gear) ?? ctx.slot!.name, left: 0 };
 };
-/** A kit may only queue a press nobody presses: `Input.Background` (`Timing.Background`) or `Input.Auto`
- *  (`Timing.Full`).
+/** A kit may only queue a press nobody presses: `Input.Background` (`Timing.Background`) or `Input.Auto`.
  *  A press on a button is written in the rotation; the Tune Break (the engine's own, through its placeholder) aside. */
-const queueable = (a: Action): boolean => a.timing === Timing.Background || a.timing === Timing.Full;
+const queueable = (a: Action): boolean => a.timing === Timing.Background || a.input === Input.Auto;
 function backgroundOnly(action: Action): void {
   if (queueable(action)) return;
   const a = action.resolveFn ? action.resolveFn() : action;

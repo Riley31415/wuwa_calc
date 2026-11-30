@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Positi
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { onAction, runningAction, casting, triggeredAction, isActive, onCast, queue, queueOn, queueQTE, applyCurrent, revokeCurrent, isHeld, removeStack, applyTeam, forte1, addGain, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { onAction, runningAction, casting, triggeredAction, isActive, onCast, queueOn, queueQTE, applyCurrent, revokeCurrent, isHeld, removeStack, applyTeam, forte1, addGain, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { START_LAST } from "../../engine/def/markers.js";
@@ -130,26 +130,25 @@ const MA3 = jiyanAction("Basic - Banner of Triumph", { input: Input.Basic, after
   castPosition: Position.Midair, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 0, mv: 7952, energy: 100, concerto: 200, offtune: 3200 }] });
 
+const LIBERATION_CD = new Cooldown({ frames: 60 * 16 });
 /** Emerald Storm - Prelude: no damage of its own, just opens Qingloong Mode. */
-// Prelude releases Finale itself whenever the 30 Resolve it spends is banked
 const Liberation = jiyanAction("Liberation - Emerald Storm: Prelude", {
   input: Input.Liberation, animFrames: 60, timestop: [0, 60], motionStop: [0, 60], castPriority: 10,
-  cooldown: 60 * 16,
+  cooldown: LIBERATION_CD,
   node: Node.Liberation, cast: Cast.Liberation, castConcerto: 2000, castEnergy: -12500,
-  updateBuffs: () => {
-    applyCurrent(QINGLOONG_MODE, 1);
-    if (forte1() >= 30) queue(Finale);
-  },
+  updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1),
 });
-/** Emerald Storm - Finale, released by Prelude at 30+ Resolve — considered Heavy Attack DMG. */
-// PLACEHOLDER FRAMES
-const Finale = jiyanAction("Liberation - Emerald Storm: Finale", { input: Input.Auto, minForte1: 30, animFrames: 60,
-  timestop: [0, 60], motionStop: [0, 60], castPriority: 10, node: Node.Liberation, cast: Cast.Liberation,
-  type: Type.Heavy, bullets: [
+/** Emerald Storm - Finale: the Liberation press at 30+ Resolve, spending 30 — considered Heavy Attack DMG. */
+// the same Liberation as Prelude otherwise: its cost, cooldown and Qingloong Mode. PLACEHOLDER FRAMES
+const Finale = jiyanAction("Liberation - Emerald Storm: Finale", { input: Input.Liberation, inputPriority: 1,
+  minForte1: 30, animFrames: 60, timestop: [0, 60], motionStop: [0, 60], castPriority: 10, cooldown: LIBERATION_CD,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Heavy, bullets: [
     { hitFrame: 60, mv: 14291, offtune: 21504 },
     { hitFrame: 60, mv: 14291, offtune: 21504 },
     { hitFrame: 60, mv: 42873, offtune: 64512 },
-  ], castForte1: -30});
+  ], castForte1: -30, castConcerto: 2000, castEnergy: -12500,
+  updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1),
+});
 
 // Lance of Qingloong, the mode's own three-stage Heavy Attack — 8 hits a stage
 // PLACEHOLDER FRAMES
@@ -263,14 +262,14 @@ const JIYAN_RESONATOR = new Resonator({
   weapon: WeaponType.Broadblade,
   color: "#4fc98f",
   actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, BA5, HA, HA2, HA3, MA, MA.swapIn(), MA2, MA3, DC, Skill, Liberation,
-    Lance1, Lance1.swapIn(), Lance2, Lance3, Intro, Outro],
+    Finale, Lance1, Lance1.swapIn(), Lance2, Lance3, Intro, Outro],
   maxEnergy: 12500,
   maxForte1: 60,
 
   stats: [[Stat.BaseHp, 10487.5], [Stat.BaseAtk, 437.5], [Stat.BaseDef, 1185.5534]],
 });
 
-// Intro banks the 30 Resolve Prelude's auto-queued Finale spends; the lances ride the mode with
+// Intro banks the 30 Resolve the Liberation press spends on Finale; the lances ride the mode with
 // the free in-mode Windqueller, and the closing Windqueller finds the gauge empty, so it neither
 // spends nor boosts. He's never the team's own lead, so this covers both opener and loop.
 
@@ -356,7 +355,7 @@ const JY_ROTATION = new Rotation([
   START_LAST, BA1.insta(), Skill.insta(), SWAP,
 
   Intro, NM_FEILIAN_BERINGAL,
-  Liberation,
+  Finale,
   Lance1, Skill,
   Lance1.dash(),
   Lance1.dash(),
@@ -371,7 +370,7 @@ const JY_ROTATION_S6 = new Rotation([
   START_LAST, BA1.insta(), Skill.insta(), SWAP,
 
   Intro, NM_FEILIAN_BERINGAL,
-  Liberation,
+  Finale,
   Lance1, Skill,
   Lance1.dash(),
   Lance1.dash(),

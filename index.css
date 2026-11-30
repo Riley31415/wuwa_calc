@@ -91,7 +91,7 @@ body {
 /* ------------------------------------------------------------------ back button */
 
 /* The team page's way back (team.ts), floating over its top left corner: it takes no row of its own.
-   A frosted pill, so it reads over the backdrop art without a flat box of its own. */
+   A solid pill in the page's own colour, so it reads the same over any backdrop art. */
 .backbtn {
   position: fixed;
   top: 14px;
@@ -99,13 +99,16 @@ body {
   z-index: 50;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 9px 20px 9px 16px;
+  /* the switches' own width (`.bannertoggle`, `.peebtoggle`), its "‹ Back" centred in it */
+  width: 72px;
+  box-sizing: border-box;
+  padding: 9px 0;
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 999px;
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
-  backdrop-filter: blur(10px) saturate(1.3);
+  background: var(--bg);
   box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .85);
   font-size: 14px;
   font-weight: 650;
@@ -115,18 +118,18 @@ body {
 }
 /* the "view rotation" chevron mirrored; the glyph sits low, so it is lifted to centre */
 .backbtn .arrow { position: relative; top: -1px; color: var(--faint); transition: color .12s, transform .12s; }
-.backbtn:hover { background: color-mix(in srgb, var(--bg) 35%, transparent); border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
+.backbtn:hover { background: var(--surface); border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
 .backbtn:hover .arrow { color: var(--accent); transform: translateX(-2px); }
-/* the banner switch: the Back button's glass in the top right, level with it and sized to it (team.ts); the knob sits
-   under the lit end's icon, sun on the right for on. Its state reads the body's `nobanners`, which team.html's head
-   sets before the first paint, so it is right while the page still loads; the size is the Back button's own
-   (`.backbtn`: 9px padding round a 21px line, 1px border) until team.ts measures it */
+/* the banner switch: the Back button's pill in the top right, level with it and its size (`.backbtn`: 72px, and
+   9px padding round a 21px line, 1px border); the knob sits under the lit end's icon, sun on the left for on. Its
+   state reads the body's `nobanners`, which team.html's head sets before the first paint, so it is right while the
+   page still loads */
 .bannertoggle {
   position: fixed;
   top: 14px;
   right: 22px;
   z-index: 50;
-  width: 83px;
+  width: 72px;
   height: 41px;
   box-sizing: border-box;
   display: flex;
@@ -135,8 +138,7 @@ body {
   padding: 0 4px;
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
-  backdrop-filter: blur(10px) saturate(1.3);
+  background: var(--bg);
   box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .85);
   cursor: pointer;
   transition: border-color .12s;
@@ -151,14 +153,14 @@ body:not(.nobanners) .bannertoggle:hover { border-color: rgba(255, 255, 255, .75
   left: 3px;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--surface-3);
+  background: #8f99a8;
   transition: left .18s ease-out, transform .18s ease-out, background .18s;
 }
-/* on: the knob under the sun, light grey */
-body:not(.nobanners) .bannertoggle .knob {
+/* off: the knob under the moon, dark */
+.nobanners .bannertoggle .knob {
   left: calc(100% - 3px);
   transform: translateX(-100%);
-  background: #8f99a8;
+  background: var(--surface-3);
 }
 .bannertoggle svg {
   position: relative;
@@ -176,15 +178,92 @@ body:not(.nobanners) .bannertoggle .knob {
 .nobanners .bannertoggle .moon { stroke: var(--accent); }
 body:not(.nobanners) .bannertoggle .sun { stroke: #fff; }
 
+/* the peeb switch: the banner switch's pill and knob in the bottom right, art (left) or peebs (right). While on,
+   the pill grows to its left with the artist's credit (`.peebcredit`), from nothing to its own width */
+.peebbar {
+  position: fixed;
+  right: 22px;
+  bottom: 18px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  height: 41px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .85);
+  transition: border-color .12s;
+}
+.peebbar:has(.peebtoggle:hover) { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
+/* a squeezed page has the table under the corner: the pill drops below <main> instead, as far off the right and
+   bottom edges as it stands in the corner */
+@media (max-width: 899px) {
+  .peebbar { position: static; align-self: flex-end; flex: none; margin: 8px 22px 18px; }
+}
+body:has(main.stack) .peebbar { position: static; align-self: flex-end; flex: none; margin: 8px 22px 18px; }
+.peebcredit {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition: grid-template-columns .28s ease-out, opacity .28s ease-out;
+}
+.peebs .peebcredit { grid-template-columns: 1fr; opacity: 1; }
+.peebcredit > div { min-width: 0; overflow: hidden; display: flex; align-items: center; white-space: nowrap; }
+/* one line of text, the link in it */
+.peebcredit span { margin-left: 14px; font-size: 12px; font-weight: 650; color: var(--ink-2); }
+.peebcredit a { color: var(--accent); text-decoration: none; }
+.peebcredit a:hover { text-decoration: underline; }
+.peebtoggle {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+.peebtoggle .knob {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-3);
+  transition: left .18s ease-out, transform .18s ease-out;
+}
+.peebs .peebtoggle .knob { left: calc(100% - 3px); transform: translateX(-100%); }
+/* the lit end's picture at full strength, the other faded */
+.peebtoggle img { position: relative; margin: 0 4px; opacity: .45; transition: opacity .18s; }
+body:not(.peebs) .peebtoggle .real, .peebs .peebtoggle .peeb { opacity: 1; }
+
+/* a link off the site (they all open a new tab): the usual square-and-arrow after it, in the link's own colour */
+a[href^="http"]::after {
+  content: "";
+  display: inline-block;
+  width: .8em;
+  height: .8em;
+  margin-left: .25em;
+  vertical-align: -.05em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 /* ------------------------------------------------------------------- loading */
 
 /* An overlay over #app rather than a page in its own right (see index.html): the page's shell —
    filters, header, empty tiers or table, a team's art — is drawn underneath first and left sharp. */
 #loading {
   position: fixed;
-  /* tucked into the bottom right corner on every page; an error takes the whole screen (below) */
-  right: 22px;
-  bottom: 18px;
+  /* the middle of the screen; the comparison page moves it under its search and banners (table.ts) */
+  inset: 0;
   /* over everything: the pinned headers (40), the search results and popovers (41), the stacked
      aside (41) and the hover panels (200) all paint under a run in progress. Paints over them
      only: clicks and keys go through to the page, so the boxes and the search bar keep working
@@ -196,8 +275,8 @@ body:not(.nobanners) .bannertoggle .sun { stroke: #fff; }
   color: var(--dim);
 }
 #loading[hidden] { display: none; }
-/* the team page has nothing to show until its run lands: loading sits in the middle of the screen */
-.teampage #loading { inset: 0; }
+/* in the search column it takes its place in flow, centred under the banners */
+.tcsearchrow > #loading { position: static; padding-top: 8px; }
 /* the bar, its text and the gif stacked, no box of their own */
 .loading-box {
   display: grid;
@@ -205,7 +284,8 @@ body:not(.nobanners) .bannertoggle .sun { stroke: #fff; }
   gap: 16px;
 }
 #loading:has(.loading-error:not([hidden])) {
-  /* the whole screen, centred, blurred */
+  /* the whole screen, centred, blurred: out of the search column too */
+  position: fixed;
   inset: 0;
   place-content: center;
   background: color-mix(in srgb, var(--bg) 55%, transparent);
@@ -345,13 +425,12 @@ body:not(.nobanners) .bannertoggle .sun { stroke: #fff; }
 .rtable.tsum { grid-column: 2; grid-row: 2; display: grid; min-width: 0; box-shadow: var(--sh-drop); overflow: hidden; }
 .tsum .tdps, .tsum .tdpr { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
 .tsum .rthead .c { text-align: center; }
-/* a figure and its label at half its size, baselines level */
-.tsum .fig { display: flex; align-items: baseline; gap: .15em; white-space: nowrap; line-height: 1; font-family: var(--mono); font-weight: 700; color: var(--ink); }
+/* a figure and its label at half its size, baselines level: one fixed size, whatever the figure's width */
+.tsum .fig { display: flex; align-items: baseline; gap: .15em; white-space: nowrap; line-height: 1; font-family: var(--mono); font-size: 30px; font-weight: 700; color: var(--ink); }
 .tsum .fig > span { font-size: .5em; }
 .tsum .fig .sep { font-size: .6em; }
 /* set as the column headings and the chart's caption are, not as the figure above it */
-.tsum .over { margin-top: .4em; line-height: 1; font-family: var(--sans); font-weight: 650; color: var(--dim); }
-.tsum .tdps, .tsum .tdpr { container-type: size; }
+.tsum .over { margin-top: 6px; line-height: 1; font-family: var(--sans); font-size: 12px; font-weight: 650; color: var(--dim); }
 .tsum .tpie { position: relative; min-height: 0; }
 .tsum svg.donut { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); font-family: var(--mono); font-weight: 700; }
 /* painted and hovered as the pies' wedges are (`svg.pie .wedge`) */
@@ -382,6 +461,17 @@ body:not(.nobanners) .bannertoggle .sun { stroke: #fff; }
 /* the upper tables wear no 1px ring (`--sh-2`): it showed as a stray grey edge where
    the cells stop short of the box */
 .rpanes .rtable { box-shadow: var(--sh-drop); }
+/* the comparison table's outline instead (`.tcwrap::after`), drawn inside the box over its cells */
+.rpanes .rtable, .rtable.tsum { position: relative; }
+.rpanes .rtable::after, .rtable.tsum::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1px solid var(--line-2);
+  border-radius: inherit;
+  pointer-events: none;
+}
 /* Team's member columns share out whatever width a wider pane sets, as Distribution's do */
 /* ...and Menu Stats, its last row, takes whatever height is left */
 .rpanes .rpane > .rtable.loadout { grid-template-columns: max-content repeat(var(--cols), minmax(max-content, 1fr)); grid-template-rows: repeat(6, max-content) 1fr; }
@@ -485,9 +575,9 @@ body:not(.nobanners) .bannertoggle .sun { stroke: #fff; }
    on the band's own ground: the first column is one unbroken strip from the corner cell down,
    the way the other two tables wash their name column (`.c.name` above). */
 .rtable.loadout .c.lbl, .rtable.memcols .c.lbl { background: var(--surface-3); color: var(--dim); }
-/* Loadouts' and Node Priority's label column, its corner "Resonator" too, set as the action log's own column
-   headings are (`.head .c`) */
-.rtable.loadout .rtrow .c.lbl, .rtable.distpies .rtrow .c.lbl {
+/* Loadouts', Node Priority's and Substat Value's label column, its corner "Resonator" too, set as the action
+   log's own column headings are (`.head .c`) */
+.rtable.loadout .rtrow .c.lbl, .rtable.distpies .rtrow .c.lbl, .rtable.substatval .rtrow .c.lbl {
   font-size: 11px;
   font-weight: 650;
   text-transform: uppercase;
@@ -744,14 +834,13 @@ main {
   border-radius: var(--r-s);
   background: var(--surface-3) center / 13px no-repeat;
   cursor: pointer;
-  transition: background-color .12s, border-color .12s, box-shadow .12s;
+  transition: background-color .12s, border-color .12s;
 }
 .tcopt input[type="checkbox"]:hover { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
 .tcopt input[type="checkbox"]:checked {
   border-color: var(--accent);
   background-color: var(--accent);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  box-shadow: 0 0 8px -1px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 .tcopt input[type="checkbox"]:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
 /* what the name opens, ruled off from it rather than floating under it */
@@ -869,8 +958,8 @@ main {
 .sresult .sact { display: flex; align-items: center; align-self: stretch; padding: 5px 10px; color: var(--ink); }
 .sresult .sact.inc { flex: 1; justify-content: space-between; gap: 12px; min-width: 0; }
 .sresult .sact:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
-.sresult .sname { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.sresult .skind { color: var(--dim); font-size: 11px; }
+.sresult .sname { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
+.sresult .skind { margin-left: auto; color: var(--dim); font-size: 11px; }
 .sresult.none { padding: 5px 10px; color: var(--dim); cursor: default; }
 
 
@@ -1160,7 +1249,7 @@ main {
   background: color-mix(in srgb, var(--tier) 16%, var(--surface));
 }
 .valuepage .trow:not(.thead):hover .c.tier { background: color-mix(in srgb, var(--tier) 16%, var(--surface)); }
-.valuepage .trow .c.bandstart { border-top: 1px solid var(--bg); }
+.valuepage .trow .c.bandstart { border-top: 1px solid var(--surface-3); }
 /* a roster page's row is several blocks side by side: a hover lights the block under the pointer
    (`.sec`, box-less like the row) rather than the whole row */
 .valuepage .trow .sec { display: contents; }
@@ -1338,7 +1427,8 @@ main {
 /* the log and its own label as one block, centred on the page while the log is narrower than the
    scrollport — and, once it is wider, left where it is, since `auto` margins have nothing to hand
    out (which is also what keeps the label level with the log's left edge either way) */
-.rotation-block { width: max-content; margin-inline: auto; --logbar: 40px; }
+/* positioned: a finger's block dot is placed in it, outside the log's clip (detailcells.ts) */
+.rotation-block { width: max-content; margin-inline: auto; --logbar: 40px; position: relative; }
 /* the log's two tab pairs, rows on the left and columns on the right; pinned to the top of <main>
    with the column headings under it, so the tabs stay in reach down a long log */
 .logbar {
@@ -1361,11 +1451,26 @@ main {
   margin-top: 22px;
   /* no surface of its own: every row paints its own, and a box a fraction of a pixel wide painted
      a 1px grey column past them (and under the see-through loop bars) */
-  /* the drop shadow alone: no 1px outline on any side */
+  /* the drop shadow alone: the 1px outline is drawn inside (`::after`) */
   box-shadow: var(--sh-drop);
   /* exactly its columns' own width (every track is a fixed calc(), see index.js's colWidth) —
      no stretching to the page, which left the last column trailing a run of empty surface */
   width: max-content;
+  /* the comparison table's box (`.tcwrap`): `clip` keeps the pinned heading sticking to <main>, and
+     at a fractional zoom it stops the rows painting a pixel past the heading's right edge */
+  position: relative;
+  border-radius: var(--r);
+  overflow: clip;
+}
+/* the comparison table's outline, over the pinned heading (40) and under a column's blue box (41) */
+.gridwrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  border: 1px solid var(--line-2);
+  border-radius: inherit;
+  pointer-events: none;
 }
 /* under its "action log" label the label's 8px is the gap — the 22px would collapse over it */
 .summary-label + .gridwrap, .logbar + .gridwrap { margin-top: 0; }
@@ -1704,8 +1809,7 @@ body.coldrag { user-select: none; }
    another group's spill, or as a copy among its parts — and no sibling selector reaches it from
    the field's row. */
 [data-fh] { display: none; }
-/* ...and once shown they read as the field's own, indented exactly as an opened group's parts are
-   (`.parts .name` below). A copy sitting among a group's parts is already indented as one. */
+/* ...and once shown they read as the field's own, indented under the field's row */
 [data-fh] .c.action { padding-left: calc(var(--lead) + 18px); }
 .spill > .r       { background: color-mix(in srgb, var(--m, transparent) 4%, var(--surface)); }
 .spill > .r:hover { background: color-mix(in srgb, var(--m, transparent) 8%, var(--surface)); }
@@ -1716,13 +1820,11 @@ body.coldrag { user-select: none; }
 
 /* An opened group reads as the rows it always was: the same wash at the same strength as a
    top-level row, off each row's *own* member colour (see partRows), not the group's and not a
-   flatter surface. Only the indent below marks them as sitting inside the group. */
+   flatter surface. Every part sits where the group row's name did, unindented. */
 .parts > .r       { background: color-mix(in srgb, var(--m, transparent) 4%, var(--surface)); }
 .parts > .r:hover { background: color-mix(in srgb, var(--m, transparent) 8%, var(--surface)); }
 .parts .c { padding-top: 4px; padding-bottom: 4px; }
-.parts .name { padding-left: calc(var(--lead) + 18px); }
-/* ...bar the first, which carries the ▾ in the group row's place and so sits where that row's name did */
-.parts .c.name:has(> .uncaret) { padding-left: 8px; }
+.parts .name { padding-left: 8px; }
 
 /* A triggered follow-up, a zero-damage hit, or an outro isn't a rotation beat of its own —
    thinner and dimmer, so scanning the table isn't slowed reading past them. Only the text fades:
@@ -1732,6 +1834,9 @@ body.coldrag { user-select: none; }
    the parent's colour, not the cell's. */
 .r.short .c { padding-top: 2px; padding-bottom: 2px; -webkit-text-fill-color: color-mix(in srgb, currentColor 50%, transparent); }
 .parts .r.short .c { padding-top: 1px; padding-bottom: 1px; }
+/* the first part stands in for the group row it replaced, so it keeps that row's full height */
+.tgl:checked ~ label.r:not(.short) ~ .parts > .r:first-child > .c { padding-top: 7px; padding-bottom: 7px; }
+.step > .tgl:checked ~ label.r:not(.short) ~ .parts > .r:first-child > .c { border-top: 1px solid transparent; }
 
 /* ------------------------------------------------------- hover source panels */
 
@@ -1927,8 +2032,9 @@ body.coldrag { user-select: none; }
   .tclayout { flex-direction: row; align-items: flex-start; gap: 20px; }
   /* An empty band the aside's own width, so the table reads as centred on the page rather than
      in what is left of the page: 370px and a 20px gap stand either side of it, and `.tcbody`'s
-     two auto margins split the remaining slack evenly between them. */
-  .tclayout::before { content: ""; flex: 0 1000 370px; }
+     two auto margins split the remaining slack evenly between them. Its own gap is taken back off
+     its width (390px less 20px), so shrunk away it leaves nothing and the table can reach the left edge. */
+  .tclayout::before { content: ""; flex: 0 1000 390px; margin-right: -20px; }
   /* the table's own column: `min-width: 0` so a wide table overflows `main` (which scrolls)
      rather than pushing the aside off the side of it. The auto margins are what centre it, and
      the huge shrink factor on the band above is what spends itself first: a table too wide to

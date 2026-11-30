@@ -9,13 +9,14 @@ export interface DashFinding {
   dash: string; written: boolean; inserted: boolean;
 }
 /** Free dashes: `on` watches for a dash that fits between a watched press and the next without the next coming out
- *  later, `insert` plays the ones found, `strip` leaves out every DASH written in a rotation built after it is set (or,
- *  as a test on the entry before it and every one after, those it passes). */
+ *  later, `insert` plays the ones found (both off: watching doubles a solve's time, so the dodges it found are written in the
+ *  rotations), `log` keeps each in `found`, `strip` leaves out every DASH written in a rotation
+ *  built after it is set (or, as a test on the entry before it and every one after, those it passes). */
 export const AUTO_DASH: {
-  on: boolean; insert: boolean; strip: boolean |
+  on: boolean; insert: boolean; log: boolean; strip: boolean |
     ((before: Action, after: readonly Action[]) => boolean); found: DashFinding[];
 } = {
-  on: false, insert: false,
+  on: false, insert: false, log: false,
   strip: false, found: []
 };
 /* ------------------------------------------------------------------------------- the markers */

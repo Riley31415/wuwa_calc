@@ -6,11 +6,10 @@ import {
   pageUrl,
   solvedRows,
   watchTeamLinks
-} from "./chunk-WTGONZQC.js";
+} from "./chunk-G2DQTGK5.js";
 
 // dist/src/page/roster.js
 watchTeamLinks();
-var TWO_VIGOR = /* @__PURE__ */ new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi", "Lucielle"]);
 var isRover = (name) => name.endsWith(" Rover");
 var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var dprOf = (sectionTotals) => Math.floor(sectionTotals.reduce((a, b) => a + b, 0) / Math.max(1, sectionTotals.length));
@@ -58,7 +57,6 @@ function wireHelp(app, redraw) {
 }
 
 export {
-  TWO_VIGOR,
   isRover,
   esc,
   dprOf,

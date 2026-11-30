@@ -656,7 +656,7 @@ export const HIYUKI_RESONATOR = new Resonator({
   inherent2: HY_INHERENT_2,
   element: Attribute.Glacio,
   weapon: WeaponType.Sword,
-  color: "#cdeeee",
+  color: "#a2d0ff",
   actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, FrostSplinter, UBA1, UBA1.swapIn(), UBA2, UBA3, FBA4,
     FBA5, FDC, FMA1, FMA1.swapIn(), FMA2, FMA3, UHA, FHA, Skill, USkill1, USkill2, Lib1, Lib2Tap, Lib2Hold, Iai, Intro,
     FIntro, Outro, IaiFlash],

@@ -83,6 +83,8 @@ export function showError(err: unknown): void {
   if (!box) return;
   box.hidden = false;
   box.textContent = errorText;
+  // out of the comparison page's search column, whose sticky aside would stack it under the page
+  if (overlay.parentElement !== document.body) document.body.append(overlay);
   clearTimeout(overlayTimer);
   overlayTimer = undefined;
   overlay.hidden = false;

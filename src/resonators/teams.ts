@@ -12,7 +12,7 @@ import { CIACCONA, CIACCONA_YELLOW } from "./aero/ciaccona.js";
 import { IUNO, IUNO_MDPS } from "./aero/iuno.js";
 import { JIANXIN } from "./aero/jianxin.js";
 import { JIYAN } from "./aero/jiyan.js";
-import { QINGXIAO } from "./aero/qingxiao.js";
+import { QINGXIAO, QINGXIAO_16s } from "./aero/qingxiao.js";
 import { QIUYUAN, QIUYUAN_MDPS } from "./aero/qiuyuan.js";
 import { ROVER_AERO } from "./aero/rover_aero.js";
 import { YANGYANG } from "./aero/yangyang.js";
@@ -27,8 +27,8 @@ import { SUOMING, SUOMING_MDPS, SUOMING_MDPS_DOUBLE } from "./electro/suoming.js
 import { XIANGLI_YAO } from "./electro/xiangli_yao.js";
 import { YINLIN } from "./electro/yinlin.js";
 import { AEMEATH_BURST as AMY_BURST, AEMEATH_RUPTURE as AMY_RUPTURE } from "./fusion/aemeath.js";
-import { ANNA_CONCORD, ANNA_RUPTURE } from "./fusion/anna.js";
-import { BRANT, BRANT_MDPS, BRANT_MDPS_REVERSE } from "./fusion/brant.js";
+import { ANNA_CONCORD, ANNA_RUPTURE, ANNA_RUPTURE_MDPS } from "./fusion/anna.js";
+import { BRANT, BRANT_MDPS, BRANT_MDPS_DOUBLE } from "./fusion/brant.js";
 import { CHANGLI } from "./fusion/changli.js";
 import { DENIA_BURST, DENIA_STRAIN } from "./fusion/denia.js";
 import { ENCORE } from "./fusion/encore.js";
@@ -99,14 +99,10 @@ Object.defineProperty(Array.prototype, "orSupport", {
 
 const TEAMS: Slot[][] = [
 
-  /*
   // anna mdps, fusion basic concord
-  [[LUCIELLE, DENIA_BURST], [LUPA, LYNAE_RUPTURE, SANHUA], ANNA_RUPTURE_MDPS],
-  [[MORNYE, DENIA_BURST], [LUPA, LYNAE_RUPTURE, SANHUA], ANNA_RUPTURE_MDPS],
-  [[DENIA_BURST], [LUPA], ANNA_RUPTURE_MDPS],
-  [[LUCIELLE], [MORNYE], ANNA_RUPTURE_MDPS],
-  [[LUPA], ANNA_RUPTURE_MDPS, BRANT],
-  */
+  [[LUCIELLE, MORNYE], [SANHUA, LYNAE_RUPTURE], ANNA_RUPTURE_MDPS],
+  [[DENIA_BURST, MORNYE, LUCIELLE], [LUPA], ANNA_RUPTURE_MDPS],
+  [[LUPA], ANNA_RUPTURE_MDPS, [LYNAE_RUPTURE]],
 
   // suoming mdps, electro basic unison
   [[SHOREKEEPER].orSupport(), [SANHUA], SUOMING_MDPS_DOUBLE],
@@ -141,10 +137,13 @@ const TEAMS: Slot[][] = [
   [[MORNYE, LUPA].orSupport(), [LUPA, REBECCA], JINGRAN],
   [[MORNYE], [LYNAE_RUPTURE], JINGRAN],
 
+  [[MORNYE, LUCIELLE, LUPA], [ANNA_RUPTURE], JINGRAN],
+
   // qingxiao: aero heavy/basic/liberation on tune strain
   // Baizhi shares too little Energy for Qingxiao to fill his bar beside Ciaccona or Jianxin
   [[MORNYE, CIACCONA].orSupport(), [CIACCONA, JIANXIN], QINGXIAO],
-  [[MORNYE, CIACCONA].orSupport(), [DENIA_STRAIN, LYNAE_STRAIN, SANHUA, MORTEFI, REBECCA], QINGXIAO],
+  [[MORNYE, CIACCONA].orSupport(), [LYNAE_STRAIN, MORTEFI, REBECCA], QINGXIAO],
+  [[MORNYE, CIACCONA].orSupport(), [DENIA_STRAIN, SANHUA], QINGXIAO_16s],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], QINGXIAO],
 
   // xuanling: havoc heavy attack on Havoc Bane — Chisa's +3 to every Negative Status cap is what
@@ -160,9 +159,9 @@ const TEAMS: Slot[][] = [
   // hiyuki: glacio chafe/bite — every stack the team lands calculates at the target's own limit,
   // which is why Chisa (+3 to it) and Lucilla's Chafe build stand behind her
   [[SUISUI], [PHRO_9s], HIYUKI],
-  [[SUISUI], [CARLOTTA_FAST], HIYUKI],
   [[SUISUI], [LINGYANG], HIYUKI],
   [[PHRO_9s], [LUCILLA], HIYUKI],
+  [[SUISUI], [CARLOTTA_FAST], HIYUKI],
   [HIYUKI, [CARLOTTA_FAST], [LUCILLA_CHAFE]],
   [[SUISUI, CHISA].orSupport(), [LUCILLA_CHAFE, LYNAE_RUPTURE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
 
@@ -232,6 +231,10 @@ const TEAMS: Slot[][] = [
   [[MORNYE, DENIA_BURST].orSupport(), [REBECCA], GALBRENA],
   [[LILY], [REBECCA], GALBRENA],
   [[MORNYE], [LYNAE_RUPTURE], GALBRENA],
+  
+  // mono fus galb
+  [[LUPA], [ANNA_RUPTURE], GALBRENA ],
+  [[LUPA], GALBRENA, [ANNA_RUPTURE] ],
 
   // iuno mdps: aero + echo
   [[SHOREKEEPER, CIACCONA].orSupport(), [CIACCONA, JIANXIN], IUNO_MDPS],
@@ -292,10 +295,10 @@ const TEAMS: Slot[][] = [
   //[[LUCIELLE].orSupport(), [ANNA_CONCORD], CANTARELLA_MDPS],
 
   // brant: fusion basic
-  [[SHOREKEEPER].orSupport(), [DENIA_BURST], BRANT_MDPS],
-  [[SHOREKEEPER, DENIA_BURST].orSupport(), [SANHUA], BRANT_MDPS],
-  [[MORNYE, SANHUA, DENIA_BURST].orSupport(), [LUPA], BRANT_MDPS],
-  [[LUPA], [ANNA_CONCORD], BRANT_MDPS_REVERSE],
+  [[SHOREKEEPER, DENIA_BURST].orSupport(), [SANHUA], BRANT_MDPS_DOUBLE],
+  [[MORNYE, DENIA_BURST].orSupport(), [LUPA], BRANT_MDPS],
+  [[LUPA], [ANNA_CONCORD], BRANT_MDPS],
+  [[LUPA], [ANNA_RUPTURE], BRANT_MDPS],
   
   // phoebe - spectro frazzle heavy
   [[SHOREKEEPER, CHISA].orSupport(), [ROVER_SPECTRO, CIACCONA_YELLOW], PHOEBE_ABSOLUTION],
@@ -309,10 +312,9 @@ const TEAMS: Slot[][] = [
 
   // carlotta: glacio skill
   // Baizhi shares too little Energy for Carlotta to fill her bar beside Brant (4 ER rolls wanted)
-  [[SHOREKEEPER].orSupport(), [BRANT], CARLOTTA],
-  [[SHOREKEEPER].orSupport(), [ZHEZHI, LUCILLA_CHAFE, YANGYANG], CARLOTTA],
+  [[SHOREKEEPER].orSupport(), [ZHEZHI, LUCILLA_CHAFE, YANGYANG, BRANT, TAOQI], CARLOTTA],
   [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], CARLOTTA],
-  [[SHOREKEEPER], [TAOQI], CARLOTTA],
+  [[LUCIELLE].orSupport(), [ANNA_RUPTURE], CARLOTTA],
 
   // camellya: havoc basic
   [[SHOREKEEPER].orSupport(), [SANHUA,ROCCIA], CAMELLYA_123_ALWAYS],

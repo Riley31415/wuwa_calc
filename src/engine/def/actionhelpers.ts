@@ -14,12 +14,12 @@ export function cancelCost(a: Action, t: Timing | null): { action: number; times
   // the whole press's frames, a cast part holding none of its bullets
   const whole = a.half === "cast" ? a.formOf ?? a : a;
   let aim = full, delay = 0;
-  // a background press (an Outro, a swap, a hit beside the fight) takes none of the clock; a summon, or a press on
-  // no button, plays its animation out
+  // a background press (an Outro, a swap, a hit beside the fight) takes none of the clock; a summon plays its
+  // animation out
   if (whole.timing === Timing.Background) aim = 0;
-  else if (whole.timing === Timing.Summon || whole.timing === Timing.Full) aim = full;
+  else if (whole.timing === Timing.Summon) aim = full;
   else if (t === Timing.Instant) [aim, delay] = [0, INPUT_PRECISION];
-  else if (t === Timing.LastCommit || t === Timing.Auto) [aim, delay] = [whole.cutFrame, INPUT_PRECISION];
+  else if (t === Timing.LastCommit || t === Timing.Implied) [aim, delay] = [whole.cutFrame, INPUT_PRECISION];
   else if (t === Timing.FirstHit) [aim, delay] = [whole.bullets.length
     ? Math.min(...whole.bullets.map((h) => h.hitFrame)) : whole.cutFrame, INPUT_PRECISION];
   // never past its end: what the cut runs on past it is delay with nothing playing

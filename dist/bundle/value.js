@@ -1,5 +1,4 @@
 import {
-  TWO_VIGOR,
   clearBuilds,
   dprOf,
   drawPage,
@@ -10,12 +9,13 @@ import {
   pageOf,
   setBuildFilters,
   wireHelp
-} from "./chunk-7LHKHRG5.js";
+} from "./chunk-Q67N72NT.js";
 import {
   FALLBACK_HUE,
   MATRIX_RESONATORS,
   RESONATOR_HUE,
   TEAMS,
+  TWO_VIGOR,
   applyHash,
   bestPicks,
   costBox,
@@ -29,13 +29,14 @@ import {
   paint,
   saveSolves,
   showError,
-  syncCost
-} from "./chunk-WTGONZQC.js";
+  syncCost,
+  wirePeebToggle
+} from "./chunk-G2DQTGK5.js";
 import {
   bestKey,
   defaultFilters,
   hasBuild
-} from "./chunk-WELTDLY4.js";
+} from "./chunk-WJYNEJW2.js";
 
 // dist/src/solve/packing.js
 var TIE = 0.5;
@@ -636,6 +637,7 @@ async function boot() {
   syncCost();
   addEventListener("hashchange", () => location.reload());
   render();
+  wirePeebToggle(render);
   await loadSolves();
   await load();
 }

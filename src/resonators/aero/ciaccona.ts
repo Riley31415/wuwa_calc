@@ -265,7 +265,7 @@ export const CIACCONA_RESONATOR = new Resonator({
   inherent2: CI_INHERENT_2,
   element: Attribute.Aero,
   weapon: WeaponType.Pistols,
-  color: "#5ac46b",
+  color: "#5ac4a3",
   actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, HA, MA1, MA1.swapIn(), MA2, DC, Skill, Downbeat, Liberation,
     LiberationYellow, Intro, Outro, tuneBreak(97, 96, [0, 97], [0, 70], [[72, 160000]], { 0: 11, 97: 3 })],
   maxEnergy: 12500,

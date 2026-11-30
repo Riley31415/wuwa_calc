@@ -3,11 +3,11 @@
  * is read off the solves at the link's Team Cost with every Matrix on (solved here, on the shared
  * pool, where they aren't), and solve/packing.ts packs the best account out of what is owned.
  */
-import { iconNamed } from "./icons.js";
+import { iconNamed, wirePeebToggle } from "./icons.js";
 import { fmt } from "./display.js";
 import { defaultFilters, hasBuild, bestKey } from "../solve/solver.js";
 import type { Member, Filters, TeamCost } from "../solve/solver.js";
-import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS } from "./model.js";
+import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS, TWO_VIGOR } from "./model.js";
 import { applyHash, syncCost } from "./hash.js";
 import { loadSolves, saveSolves } from "./solvestore.js";
 import { costBox } from "./options.js";
@@ -16,7 +16,7 @@ import { paint } from "./pool.js";
 import { overlayPhase, overlayHide, showError, ensureBestPicks } from "./loading.js";
 import { accountGains } from "../solve/packing.js";
 import type { PackTeam } from "../solve/packing.js";
-import { TWO_VIGOR, isRover, esc, dprOf, pageOf, labelIn, drawPage, wireHelp, openHelp, clearBuilds, setBuildFilters } from "./roster.js";
+import { isRover, esc, dprOf, pageOf, labelIn, drawPage, wireHelp, openHelp, clearBuilds, setBuildFilters } from "./roster.js";
 
 const app = document.getElementById("app")!;
 
@@ -250,6 +250,7 @@ async function boot(): Promise<void> {
   addEventListener("hashchange", () => location.reload());
   // the box and the table's headings up first, the table empty until the solves are in
   render();
+  wirePeebToggle(render);
   await loadSolves();
   await load();
 }

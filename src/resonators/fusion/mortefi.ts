@@ -287,7 +287,7 @@ const MORTEFI_RESONATOR = new Resonator({
 const BA1234 = new ActionGroup("Basic - Impromptu Show 1234", [BA1, BA2, BA3, BA4]);
 
 const MO_ROTATION = new Rotation([
-  Intro, Skill, FSkill,
+  Intro, Skill, FSkill.dash(),
   BA1234,
   FSkill,
   Liberation,

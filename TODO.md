@@ -1,15 +1,16 @@
 #
 phrololab rebranding
+add fan material disclaimer
+sheets light theme?
+rankings with a trophy icon (main page)
+tier list with a table icon
+matrix value has matrix icon
 
 #
 create a "team building" filter system
 make sure it still has search bars and keyboard shortcuts to access
 fix compare weapon in multiple slots table too large
 remove pins
-
-# tier list
-nav bar
-improve ui for gear change in loadout view
 
 # matrix
 much better ui
@@ -37,6 +38,9 @@ midair jump restriction
 
 # seq support rotations
 seq support rotations based on er
+
+# action group names
+automate action group naming
 
 # rankings
 rank teams by mdps sig gain
