@@ -58,9 +58,9 @@ export const teamFigure = (run: TeamRun): number => Math.floor(teamMode === "dpr
 export const personalFigure = (run: TeamRun, name: string): number => Math.floor(run.sectionBySlot.reduce((a,
   by) => a + (by.get(name) ?? 0), 0) / Math.max(1, run.sectionTotals.length));
 /** Beside DPR, the first 4 rotations' average length as a dimmed subscript — plain for the sizing
- *  row. DPS reads alone. */
-const loopTime = (run: TeamRun): string => `${(run.sectionSeconds.slice(0, 4).reduce((a, b) => a + b, 0)
-  / Math.max(1, Math.min(4, run.sectionSeconds.length))).toFixed(1)}s`;
+ *  row. DPS reads alone. Truncated like the summary card's (panels.ts), never rounded up. */
+const loopTime = (run: TeamRun): string => `${fmt(run.sectionSeconds.slice(0, 4).reduce((a, b) => a + b, 0)
+  / Math.max(1, Math.min(4, run.sectionSeconds.length)), 1, true)}s`;
 const teamText = (run: TeamRun): string => (run.error !== undefined ? "error"
   : fmt(teamFigure(run)) + (teamMode === "dpr" ? loopTime(run) : ""));
 // a team whose solve threw reads "error", the message on hover; its row still opens to the log so far
