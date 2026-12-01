@@ -364,7 +364,9 @@ export function inflictElectroFlare(n: number): void {
   if (over > 0) applyEnemy(ELECTRO_RAGE, over);
 }
 
-const NEGATIVE_STATUSES: Debuff[] = [HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, FUSION_BURST, AERO_EROSION,
+/** The six, as every "a Negative Status" check below reads them — exported for the clones tool, whose copies each
+ *  count every copy's as Negative Statuses too (tools/clones/teams.ts). */
+export const NEGATIVE_STATUSES: Debuff[] = [HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, FUSION_BURST, AERO_EROSION,
   SPECTRO_FRAZZLE];
 
 /** The member named `name`, if any — a loop, not a capturing `find`, for hooks run on every hit. */
@@ -411,5 +413,14 @@ export const hasNegativeStatus = (): boolean => {
  *  updateGlobal (Kumokiri's team half), where "me" is the holder rather than whoever is acting. */
 export const inflictedNegativeStatusBy = (member: TeamMember): boolean => {
   for (const d of NEGATIVE_STATUSES) if (appliedByMember(d, member) > 0) return true;
+  return false;
+};
+
+/** Every copy of one Negative Status, itself among them: only the clones tool has more than one (one per clone,
+ *  tools/clones/teams.ts fills it), and a "who inflicted X" passive counts any copy's X. */
+export const STATUS_KIN = new Map<Debuff, Debuff[]>();
+/** Did `member` inflict `d` (or a copy of it) on the action being evaluated — `appliedByMember` over its kin. */
+export const inflictedBy = (d: Debuff, member: TeamMember): boolean => {
+  for (const k of STATUS_KIN.get(d) ?? [d]) if (appliedByMember(k, member) > 0) return true;
   return false;
 };

@@ -185,7 +185,7 @@ const OblivionChafe = lucillaAction("Forte - Oblivion (Chafe)", { animFrames: 0,
 // Letting It Go "additionally restores" — both folded into the one number below.
 // Echo Skill DMG, retagged Basic Attack DMG by Chafe mode the same way the Liberation is
 // performed out of Tracing Forms Stage 3, released or finished
-const LettingGo = lucillaAction("Basic - Letting It Go", { input: Input.Basic, inputPriority: 2, after: [UBA3],
+const LettingGo = lucillaAction("Basic - Letting It Go", { input: Input.Auto, inputPriority: 2, after: [UBA3],
   holds: REMINISCENCE, animFrames: 77, animPriority: { 0: 4 }, castPriority: 2, noSwapFrames: 90, node: Node.Liberation,
   cast: Cast.Basic, type: Type.Echo, bullets: [
     { hitFrame: 0, mv: 8481, energy: 34, concerto: 79, offtune: 3652 },

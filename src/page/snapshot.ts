@@ -277,14 +277,22 @@ function underOf(el: Element, bg: string): string {
   return bg;
 }
 
-/** The picture of `cells` (each on screen and laid out), cropped to their bounds, each over its own row's colour. */
-export async function snapshotCells(cells: HTMLElement[], bg: string): Promise<Blob> {
+/** The picture of `cells` (each on screen and laid out), cropped to their bounds, each over its own row's colour;
+ *  `heads`, a row of column headings, laid right on top of them wherever it stands on the page. */
+export async function snapshotCells(cells: HTMLElement[], bg: string, heads: HTMLElement[] = []): Promise<Blob> {
   await document.fonts.ready;
-  const imgs = cells.flatMap((c) => [...c.querySelectorAll("img")]);
+  const all = [...heads, ...cells];
+  const imgs = all.flatMap((c) => [...c.querySelectorAll("img")]);
   await Promise.all(imgs.map((i) => i.decode().catch(() => undefined)));
   const z = zoom();
-  const box = (r: DOMRect): DOMRect => new DOMRect(r.x / z, r.y / z, r.width / z, r.height / z);
-  const rs = cells.map((c) => box(c.getBoundingClientRect()));
+  // a cell's boxes in page px, `dy` lower: what moves the headings onto the block
+  const at = (dy: number) => (r: DOMRect): DOMRect => new DOMRect(r.x / z, r.y / z + dy, r.width / z, r.height / z);
+  const own = cells.map((c) => at(0)(c.getBoundingClientRect()));
+  const heading = heads.map((c) => at(0)(c.getBoundingClientRect()));
+  const dy = own.length && heading.length
+    ? Math.min(...own.map((r) => r.top)) - Math.max(...heading.map((r) => r.bottom)) : 0;
+  const shift = all.map((_, i) => (i < heads.length ? dy : 0));
+  const rs = all.map((c, i) => at(shift[i]!)(c.getBoundingClientRect()));
   const left = Math.min(...rs.map((r) => r.left)), top = Math.min(...rs.map((r) => r.top));
   const width = Math.max(...rs.map((r) => r.right)) - left, height = Math.max(...rs.map((r) => r.bottom)) - top;
   const scale = Math.max(2, devicePixelRatio || 1);
@@ -296,7 +304,7 @@ export async function snapshotCells(cells: HTMLElement[], bg: string): Promise<B
   ctx.translate(-left, -top);
   ctx.fillStyle = bg;
   ctx.fillRect(left, top, width, height);
-  cells.forEach((c, i) => {
+  all.forEach((c, i) => {
     const r = rs[i]!;
     ctx.save();
     ctx.beginPath();
@@ -305,7 +313,7 @@ export async function snapshotCells(cells: HTMLElement[], bg: string): Promise<B
     ctx.fillStyle = underOf(c, bg);
     ctx.fillRect(r.left, r.top, r.width, r.height);
     paintBox(ctx, getComputedStyle(c), r);
-    paintInside(ctx, c, box, c);
+    paintInside(ctx, c, at(shift[i]!), c);
     ctx.restore();
   });
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))),

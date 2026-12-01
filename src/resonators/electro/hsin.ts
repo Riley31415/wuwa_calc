@@ -882,8 +882,8 @@ const HS_ROTATION_FLARE = new Rotation([
   PillarsAligned,
   //FBA1234.holdCancel(), FHA,
   //FBA12.dashCancel(), FBA12.dashCancel(), FBA1.holdCancel(),FHA,
-  FBA12.dash(), FBA123.firstHit(), FHA,
-  Lib2, BA1.insta(), Outro,
+  FBA12.dash(), FBA123.hit(), FHA,
+  Lib2, BA1.instaSwap(), Outro,
 ]);
 // her first arrival skips the Stage 4 the loop opens on
 const HS_ROTATION_FLARE_S2 = new Rotation([
@@ -891,40 +891,40 @@ const HS_ROTATION_FLARE_S2 = new Rotation([
   RealmProtector, SUHSIN_HSIN, Lib1,
   IBA1, ISkill,
   PillarsAligned,
-  FBA12.dash(), FBA123.firstHit(), FHA,
-  Lib2, BA1.insta(), Outro,
+  FBA12.dash(), FBA123.hit(), FHA,
+  Lib2, BA1.instaSwap(), Outro,
 
   FlareIntro, BA4,
   RealmProtector, SUHSIN_HSIN, Lib1,
   IBA1, ISkill,
   PillarsAligned,
-  FBA12.dash(), FBA123.firstHit(), FHA,
-  Lib2, BA1.insta(), Outro,
+  FBA12.dash(), FBA123.hit(), FHA,
+  Lib2, BA1.instaSwap(), Outro,
 ]);
 // The Unison-mode loop, Jinhsi's double-Intro shape: an Answering pre-visit (Intro, Stage 3-4, Realm Protector,
 // Formshift, Unison Outro), then the Illumining return straight into Dominion, Stilling and Pillars Across Heaven.
 const HS_ROTATION_UNISON = new Rotation([
   UIntro.previsit(), ManifoldAnswering.previsit(), ManifoldAnsweringSI.previsit(), BA34,
   RealmProtector, Lib1,
-  IBA1, ISkill.insta(), OutroUnison,
+  IBA1, ISkill.instaSwap(), OutroUnison,
 
   ManifoldIllumining, ManifoldIlluminingSI,
-  FBA12.dash(), FBA123.firstHit(), SUHSIN_HSIN, FHA,
-  Lib2, Skill.insta(), Outro,
+  FBA12.dash(), FBA123.hit(), SUHSIN_HSIN, FHA,
+  Lib2, Skill.instaSwap(), Outro,
 ]);
 // her first pre-visit skips the Stage 3-4 the loop's opens on
 const HS_ROTATION_UNISON_S2 = new Rotation([
   UIntro.firstPrevisit(), ManifoldAnswering.firstPrevisit(), ManifoldAnsweringSI.firstPrevisit(),
   RealmProtector, Lib1,
-  IBA1, ISkill.insta(), OutroUnison,
+  IBA1, ISkill.instaSwap(), OutroUnison,
 
   UIntro.previsit(), ManifoldAnswering.previsit(), ManifoldAnsweringSI.previsit(), BA34,
   RealmProtector, Lib1,
-  IBA1, ISkill.insta(), OutroUnison,
+  IBA1, ISkill.instaSwap(), OutroUnison,
 
   ManifoldIllumining, ManifoldIlluminingSI,
-  FBA12.dash(), FBA123.firstHit(), SUHSIN_HSIN, FHA,
-  Lib2, Skill.insta(), Outro,
+  FBA12.dash(), FBA123.hit(), SUHSIN_HSIN, FHA,
+  Lib2, Skill.instaSwap(), Outro,
 ]);
 /* ---------------------------------------------------------------------------------- loadouts */
 export const HSIN_FLARE = new Loadout({

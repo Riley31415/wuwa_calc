@@ -72,7 +72,7 @@ export interface Result {
    *  cut, that and `HOLD_BUFFER` into a held input, 0 buffered or timed; unset on a press nothing watched. */
   inputDelay?: number;
   nextInput: Input;
-  /** How the press handed over: the timing the rotation wrote (`.instant()`, `.firstHit()`, `.timed(n)`), else its own
+  /** How the press handed over: the timing the rotation wrote (`.instant()`, `.hit()`, `.timed(n)`), else its own
    *  (`Action.timing`); null on a row that is no press of the rotation's. */
   timing: Timing | null;
   /** The frame `.timed(n)` was written at, 0 otherwise. */

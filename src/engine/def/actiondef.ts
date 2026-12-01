@@ -5,8 +5,8 @@ import type { Action, Cooldown } from "./action.js";
 import type { ActionField } from "./field.js";
 import type { Attribute, Type, Subtype, Cast, Scaling, Input, Position, Node } from "./stats.js";
 
-/** How a press hands over to the next (`Action.timing`): written (`.lastCommit()`, `.instant()`, `.firstHit()`,
- *  `.timed(n)`; `Implied` unwritten, played at last commit, into a swap too), the
+/** How a press hands over to the next (`Action.timing`): written (`.commit(n)`, `.instant()`, `.hit(n)`,
+ *  `.timed(n)`; `Implied` unwritten, played at its last commit, into a swap too), the
  *  engine solving the cut from it and the next press. The last three are set by the constructor alone and never
  *  written: `Summon` on a
  *  summon echo (it plays its animation out, cut into from the press before it), `Background` on an `Input.Background`
@@ -14,9 +14,13 @@ import type { Attribute, Type, Subtype, Cast, Scaling, Input, Position, Node } f
  *  resolver (never cast: it stands for the press it gives). */
 export enum Timing { 
   Implied = "implied",
-  LastCommit = "lastcommit",
+  /** At its nth commit to land (`commit(n)`, the step's `timedFrame`), its last where 0 — the default. */
+  Commit = "commit",
   Instant = "instant",
-  FirstHit = "firsthit",
+  /** `Instant` into a swap or an Outro with no animation, and no Tune Break ahead of it (`instaSwap()`). */
+  InstaSwap = "instaswap",
+  /** At its nth hit to land (`hit(n)`, the step's `timedFrame`), its first where 0 or 1. */
+  Hit = "hit",
   Timed = "timed",
   Summon = "summon", 
   Background = "background", 

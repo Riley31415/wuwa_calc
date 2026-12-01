@@ -577,7 +577,7 @@ const LC_ROTATION = new Rotation([
   Intro.inLastSlot(), BA234, Skill1, Skill3,
   Deadlock, EBA234,
   DualThreading, MultiThreadingResolver, ADAM_SMASHER_LUCY,
-  ELib, HA1, HA2.firstHit(), Outro,
+  ELib, HA1, HA2.hit(), Outro,
 ]);
 
 /** Adam Smasher carries its own 1pc set, so the other four echoes run two ordinary 2-piece sets

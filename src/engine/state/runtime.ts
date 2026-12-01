@@ -14,7 +14,7 @@ import type { TeamMember } from "./member.js";
  *  off-tune, direct off-tune — and whether on the cast or a hit.
  *  A gain a hook made (`addGain()`), or one banked onto a member outside any row of theirs
  *  (`background`: a tick, a teammate's energy share), which their next row carries. */
-/** A hook's gain on the trace; `at` the game frame it banked on (trace-only, for the report). */
+/** A hook's gain on the trace; `at` the real frame it banked on (trace-only, for the report). */
 export interface GainAdd { source: string; owner: string | null; gains: number[]; onCast: boolean; background?: boolean;
   label?: string; at?: number }
 
@@ -120,8 +120,6 @@ export const ctx: {
   actReal: number;
   /** The press being closed was cut short by its watch (`applyCut()`) or left on a swap (`pressCut()`). */
   pressCut: boolean;
-  /** The press closing was watched for its cut (`TransitionWatch`), its break a cut of its own (`watchedPress()`). */
-  pressWatched: boolean;
   /** Set by `run()` on a press with no written cut: its solved cut, read once its cast has run and banked (-1: it
    *  plays out). */
   driveCut: (() => number) | null;
@@ -195,7 +193,6 @@ export const ctx: {
   pressFrames: 0,
   actReal: 0,
   pressCut: false,
-  pressWatched: false,
   driveCut: null,
   nextPresses: () => [],
   rowSlot: null,
@@ -379,7 +376,7 @@ export function noteBackground(slot: TeamMember, moved: readonly number[], sourc
   slot.background.push({
     source: source ?? by?.toString() ?? "", owner: owner !== undefined ? owner : (by && ctx.state!.sourceOf.get(by)) ??
       slot.name,
-    gains: [...moved, 0, 0], onCast: false, background: true, label, at: ctx.state?.frame,
+    gains: [...moved, 0, 0], onCast: false, background: true, label, at: ctx.tickAt ?? ctx.state?.real,
   });
 }
 

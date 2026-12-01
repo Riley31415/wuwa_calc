@@ -22,6 +22,7 @@ import { loopReport, energyRequirements, rotationTable, forteUse, FORTE_KEY, RUN
 import type { Bars } from "./detailrows.js";
 import { wireBlockSelect, distCopy, clearTableSel } from "./detailcopy.js";
 import { wireColumnDrag } from "./detailcolumns.js";
+import { tabButtons, selectTab } from "./tabs.js";
 /**
  * The detail page: the DPR and energy tables, the action log grid, and the log's draggable
  * column order (kept in localStorage) with its pointer handlers.
@@ -67,27 +68,21 @@ function page(run: TeamRun): string {
     distribution: distributionTable(run, lines),
     substats: substatValueTable(run, cachedGains(run) ?? null),
   };
-  const tabs = TABS.map(([key, label]) =>
-    `<button type="button" class="rtab${key === tab ? " on" : ""}" data-tab="${key}">${label}</button>`).join("");
   return `<main>
   <div class="rtables">
-    <div class="rtabs" role="tablist">${tabs}</div>
-    <div class="rpanes">${TABS.map(([key]) => `<div class="rpane${key === tab ? " on" : ""}" data-pane="${key}">`
-      + `${panes[key]}</div>`).join("")}</div>
+    <div class="rtabs" role="tablist">${tabButtons("tab", TABS, tab, true)}</div>
+    <div class="rpanes">${TABS.map(([key]) => `<div class="rpane${key === tab ? " on" : ""}" data-pane="${key}" `
+      + `id="pane-${key}" role="tabpanel" aria-labelledby="tab-${key}">${panes[key]}</div>`).join("")}</div>
     ${summaryTable(run)}
     ${run.error !== undefined ? `<div class="runerr-banner">The fight stopped here, so the log ends where it threw and `
       + `every figure is 0:<br>${esc(run.error)}</div>` : ""}
   </div>
   <div class="rotation-block">
     <div class="logbar">
-      <div class="rtabs" `
-        + `role="tablist">${([["full", "Full Rotation"], ["loop", "Loop Rotation"]] as const).map(([key, label]) =>
-        `<button type="button" `
-          + `class="rtab${key === rotView ? " on" : ""}" data-rot="${key}">${label}</button>`).join("")}</div>
-      <div class="rtabs" `
-        + `role="tablist">${([["resources", "Resources"], ["stats", "Stats"]] as const).map(([key, label]) =>
-        `<button type="button" `
-          + `class="rtab${key === logView ? " on" : ""}" data-log="${key}">${label}</button>`).join("")}</div>
+      <div class="rtabs" role="tablist">${tabButtons("rot", [["full", "Full Rotation"], ["loop", "Loop Rotation"]],
+        rotView)}</div>
+      <div class="rtabs" role="tablist">${tabButtons("log", [["resources", "Resources"], ["stats", "Stats"]],
+        logView)}</div>
     </div>
     ${rotationTable({ ...report, columns: shownColumns(run) }, slotHue, gearByMember, starts, logView === "resources"
       ? barsOf(run, report) : null)}
@@ -309,8 +304,8 @@ app.addEventListener("click", (e) => {
   saveViews();
   dropPanel();
   clearTableSel();
-  for (const el of app.querySelectorAll<HTMLElement>(".rtab[data-tab], .rpane")) el.classList.toggle("on",
-    (el.dataset.tab ?? el.dataset.pane) === tab);
+  selectTab(btn);
+  for (const el of app.querySelectorAll<HTMLElement>(".rpane")) el.classList.toggle("on", el.dataset.pane === tab);
   play(app.querySelector(".rpane.on"));
   if (tab === "substats") fillSubstats();
 });
@@ -328,4 +323,9 @@ app.addEventListener("click", (e) => {
   const y = app.querySelector("main")?.scrollTop ?? 0, x = app.querySelector("main")?.scrollLeft ?? 0;
   renderDetail(shownKey);
   app.querySelector("main")?.scrollTo(x, y);
+  // a key's choice (a click of no presses) keeps focus on its tab, in whichever copy of the bar it was: a frame on,
+  // once the scroll above has pinned the copy again
+  const sel = `${btn.closest(".pinned") ? ".logbar.pinned" : "main .logbar"} `
+    + `.rtab[data-${log ? "log" : "rot"}="${log ?? rot}"]`;
+  if (e.detail === 0) requestAnimationFrame(() => app.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true }));
 });

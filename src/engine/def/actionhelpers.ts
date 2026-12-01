@@ -8,7 +8,7 @@ import { Timing, INPUT_PRECISION, splitStop } from "./actiondef.js";
 /** A press's frames as the clock charges them, planned at timing `t` (null: played out): `action` the frames to the
  *  frame
  *  its cut aims at, `global` the input delay after it; the next press starts at their sum. */
-export function cancelCost(a: Action, t: Timing | null): { action: number; timestop: number; global: number;
+export function cancelCost(a: Action, t: Timing | null, n = 0): { action: number; timestop: number; global: number;
     total: number; } {
   const full = a.animFrames;
   // the whole press's frames, a cast part holding none of its bullets
@@ -18,10 +18,10 @@ export function cancelCost(a: Action, t: Timing | null): { action: number; times
   // animation out
   if (whole.timing === Timing.Background) aim = 0;
   else if (whole.timing === Timing.Summon) aim = full;
-  else if (t === Timing.Instant) [aim, delay] = [0, INPUT_PRECISION];
-  else if (t === Timing.LastCommit || t === Timing.Implied) [aim, delay] = [whole.cutFrame, INPUT_PRECISION];
-  else if (t === Timing.FirstHit) [aim, delay] = [whole.bullets.length
-    ? Math.min(...whole.bullets.map((h) => h.hitFrame)) : whole.cutFrame, INPUT_PRECISION];
+  else if (t === Timing.Instant || t === Timing.InstaSwap) [aim, delay] = [0, INPUT_PRECISION];
+  else if (t === Timing.Commit || t === Timing.Implied) [aim, delay] = [bulletTarget(whole, Timing.Commit, n),
+    INPUT_PRECISION];
+  else if (t === Timing.Hit) [aim, delay] = [bulletTarget(whole, Timing.Hit, n), INPUT_PRECISION];
   // never past its end: what the cut runs on past it is delay with nothing playing
   const action = Math.min(aim, full), global = aim - action + delay;
   const timestop = splitStop(a.timestopFrom, a.timestop, action, action + global).own;
@@ -38,14 +38,31 @@ export const transforms = (a: Action): boolean => {
 /** A bullet's gain on bar `k` — energy, concerto, forte 1-5. */
 export const barGain = (b: Bullet, k: number): number => (k === 0 ? b.energy : k === 1 ? b.concerto : k === 2 ? b.forte1
   : k === 3 ? b.forte2 : k === 4 ? b.forte3 : k === 5 ? b.forte4 : b.forte5);
-/** The frame timing `t` (`frame` for timed) aims `a` at: 0, its first hit, its last commit, or the frame written. */
-export const timingTarget = (a: Action, t: Timing, frame: number): number => t === Timing.Instant ? 0
+/** The bullets `.hit(n)` / `.commit(n)` count: a hit is a bullet dealing damage (a gauge event or a heal is none),
+ *  a commit any bullet's. */
+const counted = (a: Action, t: Timing.Hit | Timing.Commit): readonly Bullet[] =>
+  (t === Timing.Hit ? a.bullets.filter((h) => h.mv > 0) : a.bullets);
+/** The frame `.hit(n)` / `.commit(n)` aims `a` at: its nth hit or commit to land, each counted in frame order, -1 the
+ *  last, -2 the one before — `n` 0 the first hit, or the last commit (`cutFrame`). With none, its last commit. */
+export function bulletTarget(a: Action, t: Timing.Hit | Timing.Commit, n: number): number {
+  const of = counted(a, t);
+  if (!of.length || (t === Timing.Commit && (n === 0 || n === -1 || n === of.length))) return a.cutFrame;
+  const frames = of.map((h) => (t === Timing.Hit ? h.hitFrame : h.commitFrame)).sort((x, y) => x - y);
+  return frames[n < 0 ? frames.length + n : Math.max(1, n) - 1] ?? a.cutFrame;
+}
+/** The frame timing `t` (`frame` for timed, `n` for a hit or commit) aims `a` at: 0, its nth hit or commit, or the
+ *  frame written. */
+export const timingTarget = (a: Action, t: Timing, frame: number): number =>
+  t === Timing.Instant || t === Timing.InstaSwap ? 0
   : t === Timing.Timed ? frame
-  : t === Timing.FirstHit && a.bullets.length ? Math.min(...a.bullets.map((h) => h.hitFrame)) : a.cutFrame;
-/** The compile-time rules on `a` meaning to hand over at `t`, null where it may: a first-hit one with no bullet, a
- *  timed one off a whole frame. */
+  : t === Timing.Hit || t === Timing.Commit ? bulletTarget(a, t, frame) : a.cutFrame;
+/** The compile-time rules on `a` meaning to hand over at `t`, null where it may: a hit with no bullet, a hit or commit
+ *  past its last bullet, a timed one off a whole frame. */
 export function timingProblem(a: Action, t: Timing, frame = 0): string | null {
-  if (t === Timing.FirstHit && !a.bullets.length) return "it has no bullet to hit";
+  if (t === Timing.Hit && !counted(a, t).length) return "it has no bullet to hit";
+  const count = t === Timing.Hit || t === Timing.Commit ? counted(a, t).length : 0;
+  if (count && frame !== 0 && (!Number.isInteger(frame) || Math.abs(frame) > count))
+    return `.${t}(${frame}) names no ${t} — it has ${count}: 1 to ${count}, or -1 (the last) to -${count}`;
   if (t === Timing.Timed && (!Number.isInteger(frame) || frame < 0))
     return `a timed cut needs a whole frame, not ${frame}`;
   return null;

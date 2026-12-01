@@ -31,7 +31,11 @@
   --accent: #5b9cff;
   --violet: #a98bff;
   --amber:  #f0b444;
-  --mint:   #45d6a4;
+  --warning-yellow: #e3e32b;
+  /* the red and mint a figure or a box takes for what it says (short or broken, met), the neon a loop wears */
+  --red:    #e5484d;
+  --mint:   #3ddc7a;
+  --neon:   #39ff14;
 
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -81,6 +85,12 @@ body {
   background: var(--bg);
 }
 
+/* what floats in the top layer (layer.ts) keeps a plain box: the browser's own popover look undone */
+[popover] {
+  inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0;
+  overflow: visible; color: inherit; background: none;
+}
+
 #app {
   display: flex;
   flex-direction: column;
@@ -127,7 +137,8 @@ body {
 .bannertoggle {
   position: fixed;
   top: 14px;
-  right: 22px;
+  /* off <main>'s scrollbar, not the window edge (`--sbw`, layer.ts) */
+  right: calc(22px + var(--sbw, 0px));
   z-index: 50;
   width: 72px;
   height: 41px;
@@ -182,7 +193,7 @@ body:not(.nobanners) .bannertoggle .sun { stroke: #fff; }
    the pill grows to its left with the artist's credit (`.peebcredit`), from nothing to its own width */
 .peebbar {
   position: fixed;
-  right: 22px;
+  right: calc(22px + var(--sbw, 0px));
   bottom: 18px;
   z-index: 50;
   display: flex;
@@ -264,10 +275,9 @@ a[href^="http"]::after {
   position: fixed;
   /* the middle of the screen; the table pages move it into their aside (table.ts, roster.ts) */
   inset: 0;
-  /* over everything: the pinned headers (40), the search results and popovers (41), the stacked
-     aside (41) and the hover panels (200) all paint under a run in progress. Paints over them
-     only: clicks and keys go through to the page, so the boxes and the search bar keep working
-     mid-run (typing only redraws its own list, see index.ts) rather than waiting on the solve */
+  /* over everything: the page's own layers by this, the menus and hover panels by layer.ts's order.
+     Paints over them only: clicks and keys go through to the page, so the boxes and the search bar
+     keep working mid-run (typing only redraws its own list, see index.ts) rather than waiting on the solve */
   z-index: 300;
   pointer-events: none;
   display: grid;
@@ -320,9 +330,9 @@ a[href^="http"]::after {
   max-height: 40vh;
   overflow: auto;
   padding: 10px 12px;
-  border: 1px solid #ff5f56;
+  border: 1px solid var(--red);
   border-radius: var(--r);
-  background: color-mix(in srgb, #ff5f56 10%, var(--surface));
+  background: color-mix(in srgb, var(--red) 10%, var(--surface));
   color: var(--ink);
   font-family: var(--mono);
   font-size: 12px;
@@ -634,14 +644,14 @@ a[href^="http"]::after {
 /* The requirement the Energy Regen menu stat is read against, written into its label. The figure
    alone carries the colour — the "(need" around it stays the label's own tone — underlined either
    way, red where the build's own ER falls short of it (the action table's own
-   `.negative`/`.underspent` red) and green where it covers it. Amber between the two, where only
+   `.negative`/`.underspent` red) and mint where it covers it. Amber between the two, where only
    the run's own slack (`ER_TOLERANCE`) closes the gap — the bar fills, but on nothing the build
    actually wears, and one point more of requirement would cost it a roll. */
 .rtrow .erreq { text-decoration: underline; text-underline-offset: 3px; }
-.rtrow .erreq.er-under { color: #e5484d; }
-.rtrow .erreq.er-met { color: #3ddc7a; }
-.pop .need-met { color: #3ddc7a; }
-.pop .need-miss { color: #e5484d; }
+.rtrow .erreq.er-under { color: var(--red); }
+.rtrow .erreq.er-met { color: var(--mint); }
+.pop .need-met { color: var(--mint); }
+.pop .need-miss { color: var(--red); }
 
 /* Damage Contribution's two rules, both drawn on the cells rather than as boxes of their own (the
    rows are `display: contents`, so there is no row box to put a border on).
@@ -725,7 +735,6 @@ svg.bars rect.lit { fill: var(--lit); transform: scaleY(1.08); }
    name and its summed damage in full ink, its share of the figure dimmed. */
 .barpop {
   position: fixed;
-  z-index: 1000;
   pointer-events: none;
   display: flex;
   gap: 14px;
@@ -824,27 +833,7 @@ main {
 /* a role's own checkbox with its name at its left, the pair sitting hard right of the axis name */
 .tcopt-role { display: flex; align-items: center; gap: 5px; color: var(--dim); cursor: pointer; white-space: nowrap; }
 .tcopt-role:hover { color: var(--ink); }
-/* drawn as the site's own square controls rather than the browser's: a sunk box ruled in the line
-   colour, filled with the accent and a white tick when on */
-.tcopt input[type="checkbox"] {
-  flex: none;
-  appearance: none;
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-s);
-  background: var(--surface-3) center / 13px no-repeat;
-  cursor: pointer;
-  transition: background-color .12s, border-color .12s;
-}
-.tcopt input[type="checkbox"]:hover { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
-.tcopt input[type="checkbox"]:checked {
-  border-color: var(--accent);
-  background-color: var(--accent);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-.tcopt input[type="checkbox"]:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.tcopt input[type="checkbox"] { flex: none; margin: 0; accent-color: var(--accent); cursor: pointer; }
 /* what the name opens, ruled off from it rather than floating under it */
 .tcopt-desc {
   margin-top: 7px;
@@ -972,8 +961,8 @@ main {
 .ctxmenu.rowcap {
   max-width: min(320px, calc(100vw - 12px));
   padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, #ff5f56 45%, var(--line-2));
-  background: color-mix(in srgb, #ff5f56 12%, var(--surface-3));
+  border: 1px solid color-mix(in srgb, var(--red) 45%, var(--line-2));
+  background: color-mix(in srgb, var(--red) 12%, var(--surface-3));
   color: var(--ink);
   font-size: 12px;
   line-height: 1.45;
@@ -1026,10 +1015,10 @@ main {
   border-color: color-mix(in srgb, var(--mem, transparent) 80%, var(--faint));
   background: color-mix(in srgb, var(--mem, transparent) 24%, var(--surface-3));
 }
-/* the right-click menu over a table cell (index.ts's own `showMenu()`): a small card of rows,
-   over everything but the hover panels */
+/* the right-click menu over a table cell (tablemenus.ts's `showMenu()`): a small card of rows,
+   over everything but the hover panels (layer.ts's order) */
 .ctxmenu {
-  position: fixed; z-index: 150; min-width: 180px;
+  position: fixed; min-width: 180px;
   border-radius: var(--r); overflow: hidden;
   background: var(--surface-3); box-shadow: var(--sh-2);
   display: flex; flex-direction: column;
@@ -1068,7 +1057,7 @@ main {
 @keyframes pickscroll { 0% { transform: none; } 80%, 100% { transform: translateX(var(--shift)); } }
 /* the blue box the log's own picks wear, on the cell or the option under the pointer — laid over the
    menu as well, so nothing covers an edge of it */
-.pickbox { position: fixed; z-index: 151; box-sizing: border-box; border: 1px solid var(--accent); pointer-events: none; }
+.pickbox { position: fixed; box-sizing: border-box; border: 1px solid var(--accent); pointer-events: none; }
 
 /* a plain `hidden` attribute loses to `.trow`'s own `display: contents` on specificity otherwise
    (an attribute selector and a class selector tie, and author order decides the winner) */
@@ -1264,7 +1253,7 @@ main {
 .valuepage .trow .c.blockstart { border-left: 1px solid var(--line); padding-left: 9px; }
 /* the Tier List's sliver of gap between the tier names and the blocks */
 .valuepage .trow .c.tiergap { width: 6px; padding: 0; }
-.valuepage .resetlink:hover { color: #e5484d; }
+.valuepage .resetlink:hover { color: var(--red); }
 /* the Value page's gain heading switches the table between score and DPR */
 .valuepage .trow.thead .c.modehead { cursor: pointer; }
 .valuepage .trow.thead .c.modehead:hover { color: var(--ink); }
@@ -1369,9 +1358,8 @@ main {
 /* The Time hover: laid out like a stat panel, the frames right-aligned the way a stat's figures are. */
 .pop.frames td.v, .pop.frames .sec td { text-align: right; }
 
-/* A cancelled press's tag, boxed at the right of its name: outlined in the cancel's colour over a
-   faint wash of it — a plain cancel purple, a dash blue, a jump orange, an insta (swap included)
-   red, a swap cancel gold, every on-hit cut (cancel, dodge, jump) yellow, a mash or hold cancel green, and an off-field press gray. */
+/* A cancelled press's tag, outlined in its cancel's colour over a faint wash of it: a cancel, dash or jump blue,
+   an insta red, a swap or timed cut violet, a swap-in or easy press mint, an on-hit cut yellow, a field press gray. */
 .ctag {
   float: right;
   margin-left: 6px;
@@ -1384,20 +1372,20 @@ main {
   letter-spacing: .4px;
   line-height: 16px;
 }
-.ctag-cancel { --tag: #3e8ef7; }
-.ctag-dash { --tag: #3e8ef7; }
-.ctag-jump { --tag: #3e8ef7; }
-.ctag-insta { --tag: #e5484d; }
+.ctag-cancel { --tag: var(--accent); }
+.ctag-dash { --tag: var(--accent); }
+.ctag-jump { --tag: var(--accent); }
+.ctag-insta { --tag: var(--red); }
 .ctag-field { --tag: #8b8d98; }
 /* a swap, whatever its timing */
-.ctag-swap { --tag: #a970ff; }
+.ctag-swap { --tag: var(--violet); }
 /* a press a swap-in opened on */
-.ctag-swapin { --tag: #3ddc7a; }
-.ctag-easy { --tag: #3ddc7a; }
+.ctag-swapin { --tag: var(--mint); }
+.ctag-easy { --tag: var(--mint); }
 /* a hit cancel, cut 12 frames after its first hit */
-.ctag-hit { --tag: #e3e32b; }
+.ctag-hit { --tag: var(--warning-yellow); }
 /* a timed cancel, cut on its written frame */
-.ctag-timed { --tag: #a970ff; }
+.ctag-timed { --tag: var(--violet); }
 
 /* The comparison table's own Total DPR hover is the detail page's damage-per-rotation table
    whole, not a panel of rows — so the panel is only the frame around it: no padding of its own,
@@ -1476,13 +1464,6 @@ main {
 }
 /* under its "action log" label the label's 8px is the gap — the 22px would collapse over it */
 .summary-label + .gridwrap, .logbar + .gridwrap { margin-top: 0; }
-main::-webkit-scrollbar { width: 10px; height: 10px; }
-main::-webkit-scrollbar-track { background: transparent; }
-main::-webkit-scrollbar-thumb {
-  background: var(--line-2);
-  border: 3px solid var(--bg);
-}
-main::-webkit-scrollbar-thumb:hover { background: var(--faint); }
 
 .grid { min-width: max-content; position: relative; }
 
@@ -1531,15 +1512,15 @@ main::-webkit-scrollbar-thumb:hover { background: var(--faint); }
   background: var(--surface-3); box-shadow: var(--sh-2);
   display: flex; flex-direction: column;
 }
-/* the team page's (detail.ts's `showCopyMenu`): in <body>, placed as its panels are, above them */
-.copymenu.teamcopy { position: fixed; z-index: 201; }
+/* the team page's (detailcopy.ts's `showCopyMenu`): floated as its panels are, above them (layer.ts) */
+.copymenu.teamcopy { position: fixed; }
 /* a team whose fight threw: "error" in the table's figure, and the message over its partial log */
-.runerr { color: #e5484d; }
+.runerr { color: var(--red); }
 /* under the loadout table and exactly its width: 0 wide to the grid's column, then stretched across it */
 .runerr-banner, .loading-error.pageerror { width: 0; min-width: 100%; box-sizing: border-box; }
 .runerr-banner {
   margin: 12px 0 0; padding: 10px 14px; border-radius: var(--r);
-  border: 1px solid #e5484d; color: #e5484d; background: color-mix(in srgb, #e5484d 8%, var(--surface));
+  border: 1px solid var(--red); color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--surface));
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 
@@ -1658,16 +1639,16 @@ body.coldrag { user-select: none; }
 /* Where a loop begins (detail.ts's `loopBar`): a short row of the table's own columns with
    a dashed neon green outline on its top, right and bottom and a colour bar down its left like the member column's,
    LOOP n centred in the action column. Nothing in it takes a press (selections may still run over it). */
-.loopbar { --m: #39ff14; margin-top: 0; z-index: 1; contain-intrinsic-size: auto 12px; pointer-events: none; user-select: none; }
+.loopbar { --m: var(--neon); margin-top: 0; z-index: 1; contain-intrinsic-size: auto 12px; pointer-events: none; user-select: none; }
 .loopbar::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  box-shadow: inset 2px 0 #39ff14;
-  border: 1px dashed #39ff14; border-left: 0;
+  box-shadow: inset 2px 0 var(--neon);
+  border: 1px dashed var(--neon); border-left: 0;
 }
 /* half a short row: the 1px reserved border plus an 11px line */
 .loopbar .r.short .c { padding-top: 0; padding-bottom: 0; line-height: 11px; font-size: 9px; }
 .loopbar .r.short .c.action {
-  padding-left: 0; text-align: center; color: #39ff14; font-weight: 650; letter-spacing: .6px;
+  padding-left: 0; text-align: center; color: var(--neon); font-weight: 650; letter-spacing: .6px;
   -webkit-text-fill-color: currentColor;
 }
 .loopbar + .step { margin-top: 0; }
@@ -1710,11 +1691,11 @@ body.coldrag { user-select: none; }
 /* concerto only: an outro that fired without a full 100-point bar banked — a real "we didn't
    have enough" case, so it reads as an error, in red. The colour alone: the underline stays the
    `.buffed` note's, drawn only when a buff moved the cell, and takes the red with it then. */
-.c.underspent { color: #e5484d; }
+.c.underspent { color: var(--red); }
 
 /* any bar — energy, concerto, off-tune, forte — the cast found outside its condition, or a step
    of the press spent below empty: the same "ran out" story as underspent. */
-.c.negative { color: #e5484d; }
+.c.negative { color: var(--red); }
 
 .c.buffed.underspent, .c.buffed.negative { text-decoration-color: currentColor; }
 
@@ -1741,7 +1722,7 @@ body.coldrag { user-select: none; }
 }
 .rtext { position: relative; padding: 0 8px; color: var(--bar); overflow: hidden; text-overflow: ellipsis; }
 .rtext.buffed { text-decoration: underline solid currentColor; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.rtext.negative { color: #e5484d; }
+.rtext.negative { color: var(--red); }
 .rtext.buffed.negative { text-decoration-color: currentColor; }
 
 /* The member column: its own colour system, sourced from `--mem` (the member's own colour, set
@@ -1856,10 +1837,8 @@ body.coldrag { user-select: none; }
  */
 .pop {
   display: none;
+  /* in the top layer (layer.ts), so over the pinned column header and every row's own context */
   position: fixed;
-  /* Above the pinned column header. Nothing between the panel and the page root sets a
-     z-index, so this competes at the top level rather than inside a row's own context. */
-  z-index: 200;
   /* tighter top and bottom than sides: the rows inside already carry their own leading, so the
      box only needs enough to keep the first and last off the border */
   padding: 5px 11px;
@@ -1995,9 +1974,9 @@ body.coldrag { user-select: none; }
   margin: 26px;
   padding: 16px 18px;
   border: 1px solid #6b2a2a;
-  border-left: 3px solid #ff6b6b;
+  border-left: 3px solid var(--red);
   border-radius: var(--r-s);
-  background: rgba(255, 107, 107, .06);
+  background: color-mix(in srgb, var(--red) 6%, transparent);
 }
 .error h2 { margin: 0 0 6px; font-size: 14px; color: #ff8f8f; }
 .error p { margin: 0 0 12px; color: var(--ink-2); }
@@ -2032,11 +2011,12 @@ body.coldrag { user-select: none; }
 
 @media (min-width: 900px) {
   .tclayout { flex-direction: row; align-items: flex-start; gap: 20px; }
-  /* An empty band the aside's own width, so the table reads as centred on the page rather than
-     in what is left of the page: 370px and a 20px gap stand either side of it, and `.tcbody`'s
-     two auto margins split the remaining slack evenly between them. Its own gap is taken back off
-     its width (390px less 20px), so shrunk away it leaves nothing and the table can reach the left edge. */
-  .tclayout::before { content: ""; flex: 0 1000 390px; margin-right: -20px; }
+  /* an empty band the aside's width plus its 20px gap (taken back off), so the table centres on the page
+     rather than in what is left of it, and shrunk away the table can reach the left edge */
+  .tclayout::before { content: ""; flex: 0 1000 calc(380px + var(--sb, 17px)); margin-right: -20px; }
+  /* beside the table the README's right edge lines up with the corner switch's (`.peebbar`, 22px off <main>'s
+     scrollbar) past the aside's own scrollbar; the main page measures this itself (`fitSide()`) */
+  main:has(> .tclayout:not(.stack)) { padding-left: 22px; padding-right: calc(22px - var(--sb, 17px)); }
   /* the table's own column: `min-width: 0` so a wide table overflows `main` (which scrolls)
      rather than pushing the aside off the side of it. The auto margins are what centre it, and
      the huge shrink factor on the band above is what spends itself first: a table too wide to
@@ -2054,11 +2034,10 @@ body.coldrag { user-select: none; }
     position: sticky;
     top: 0;
     right: 0;
-    /* over the table's own pinned header (z-index 5), under the hover panels (200) */
+    /* over the table's own pinned header (z-index 5); the hover panels float over it (layer.ts) */
     z-index: 6;
-    /* the narrowest of the three, until `fitSide()` has measured which one this table can afford
-       (the 10px for its own scrollbar) */
-    width: 370px;
+    /* one column of boxes plus the browser's scrollbar (`--sb`, layer.ts) */
+    width: calc(360px + var(--sb, 17px));
     /* `0`, not `auto`: an auto margin here would take a third share of the slack and pull the
        table off centre. `.tcbody`'s own autos hand the aside the page's right edge instead. */
     margin-left: 0;
@@ -2067,19 +2046,10 @@ body.coldrag { user-select: none; }
        taller than the window scrolls on its own, and a wheel over it never reaches the table */
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* the scrollbar's 10px is always reserved, scrolling or not: taken out of the content width
-       only when the boxes grow taller than the window, it left the columns 544px to stand in and
-       the second one wrapped under the first — a 360px hole beside the boxes, and a scrollbar at
-       the far side of it */
+    /* the scrollbar is always reserved, scrolling or not, so opening boxes never rewraps the columns */
     scrollbar-gutter: stable;
   }
-  .tcside::-webkit-scrollbar { width: 10px; }
-  .tcside::-webkit-scrollbar-track { background: transparent; }
-  .tcside::-webkit-scrollbar-thumb { background: var(--line-2); border: 3px solid var(--bg); }
-  .tcside::-webkit-scrollbar-thumb:hover { background: var(--faint); }
 }
-/* One column of boxes, 360px (`.tcopt` above) plus the 10px its own scrollbar always has
-   reserved (`scrollbar-gutter` above), against the page's right edge (`margin-left: auto`). */
 /* Not even one column's worth of room beside the table, which only the page can know
    (index.ts's own `fitSide()`) — so the aside goes above it and spends the full width instead. */
 /* as wide as the table rather than the scrollport: a sticky aside can only slide within its own
@@ -2131,9 +2101,9 @@ main.stack { padding: 0 12px 420px; }
 }
 
 /* The README's styled lines, each its own class on the line and never the bullet beside it: the beta
-   notice in the table's own red (`.c.underspent`), the rotation-time warning in yellow. */
-.readme-beta { color: #f5d042; text-decoration: underline; }
-.readme-warn { color: #f5d042; text-decoration: underline; }
+   notice and the rotation-time warning both in warning yellow. */
+.readme-beta { color: var(--warning-yellow); text-decoration: underline; }
+.readme-warn { color: var(--warning-yellow); text-decoration: underline; }
 
 /* ------------------------------------------------------------------ banners */
 
@@ -2269,7 +2239,7 @@ body.nobanners.backdropped { background: var(--bg); }
   font-weight: 700;
   line-height: 13px;
 }
-.tcard-up { margin-left: 3px; color: #39ff14; font-size: 9px; }
+.tcard-up { margin-left: 3px; color: var(--neon); font-size: 9px; }
 .tcard-dpr { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
 a.tcard:hover .tcard-art { transform: translateY(-2px); }
 a.tcard:hover .tcard-dpr { color: var(--accent); }

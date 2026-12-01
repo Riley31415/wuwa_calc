@@ -8,7 +8,7 @@ import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.j
 import { SWAPIN } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
 import { HEALS, HP_LOSS, heal, loseHp } from "../status.js";
-import { concordLockout, tuneBreak, tuneConcordResponse, tuneRuptureResponse, concordResponseField, TUNE_CONCORD_RESPONDER, TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING } from "../tunebreak.js";
+import { tuneBreak, tuneConcordResponse, tuneRuptureResponse, concordResponseField, TUNE_CONCORD_RESPONDER, TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING } from "../tunebreak.js";
 import { MEOW } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST, CADENZA } from "../../weapons/standard.js";
 import { VOW_FOR_TOMORROW_ECHO, VOW_FOR_TOMORROW_ECHO_MAINSLOT, VOW_FOR_TOMORROW_5PC, STARRY_RADIANCE_5PC, SPACETREK_EXPLORER_MAINSLOT, SPACETREK_EXPLORER } from "../../echoes/lahairoi.js";
@@ -282,7 +282,6 @@ const ChamberedRupture = lucielleAction("Tune Rupture Response - Chambered Round
   node: Node.Forte, cast: Cast.TuneBreak, type: Type.Rupture, scaling: Scaling.Tune,
     bullets: [{ hitFrame: 0, mv: 29822 }],
 });
-const CHAMBERED_LOCKOUT = concordLockout();
 
 /** Her Tune Break Skill: the Pistols' own a frame longer, its hit on frame 73. */
 const TuneBreak = tuneBreak(97, 96, [0, 96], [0, 70], [[73, 160000]]);
@@ -482,7 +481,7 @@ export const LUCIELLE_RESONATOR = new Resonator({
   },
   hitGlobal: () => {
     tuneRuptureResponse(ChamberedRupture);
-    tuneConcordResponse(ChamberedConcord, CHAMBERED_LOCKOUT);
+    tuneConcordResponse(ChamberedConcord);
     heartforgeGrants();
   },
   stats: [
@@ -501,10 +500,10 @@ export const LUCIELLE_RESONATOR = new Resonator({
 const BA123 = new ActionGroup("Basic - Rod Technique 123", [BA1, BA2, BA3]);
 const WC123 = new ActionGroup("Basic - Wave Chaser 123", [WC1, WC2, WC3]);
 const LU_ROTATION = new Rotation([
-  SWAPIN, BA123, Skill, WC123, Liberation,
+  SWAPIN, BA123, Skill, WC123, Liberation, BA1.instaSwap(),
   VOW_FOR_TOMORROW_ECHO, FALLACY, FORMRENDER, SPACETREK_EXPLORER, Outro,
 
-  Intro, Skill, WC123, Liberation,
+  Intro, Skill, WC123, Liberation,  BA1.instaSwap(),
   VOW_FOR_TOMORROW_ECHO, FALLACY, FORMRENDER, SPACETREK_EXPLORER, Outro,
 ]);
 

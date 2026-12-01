@@ -341,7 +341,7 @@ const EOS123 = new ActionGroup("Skill - Extermination Order 123", [EOS, EOS2, EO
 const CA_ROTATION = new Rotation([
 
   Intro, NMIntro, 
-  EOS123.firstHit(),
+  EOS123.hit(),
   Liberation, DeathMessenger, 
   HR12.hitDash(), HR12.hitDash(), HR1, DeathMessenger, 
   HR12.hitDash(), HR12.hitDash(), HR1, DeathMessenger, Mercy,

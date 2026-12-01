@@ -75,7 +75,7 @@ for (const pass of [true, false]) {
 export function weaponHue(w: Weapon): string {
   if (w.tier === Rarity.Limited) return SIGNATURE_HUE.get(weaponBase(w)) ?? FALLBACK_HUE;
   const atk = w.decl.stats.find((line) => line[0] === Stat.BaseAtk)?.[1] ?? 0;
-  return atk >= 500 ? "#ffffff" : "#b07cff";
+  return atk >= 500 ? "#ffffff" : "var(--violet)";
 }
 
 /** Everyone whose kit carries a Matrix — the only names the Matrix filter offers, and what a

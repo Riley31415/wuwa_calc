@@ -655,12 +655,12 @@ const CHISA_RESONATOR = new Resonator({
 const CS_ROTATION = new Rotation([
   SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, ThreadWithdrawn,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
-  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.insta(),
+  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
   Outro,
 
   Intro, Skill, RendingLunge, DeathSnip, Spread,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
-  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.insta(),
+  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
   Outro,
 ]);
 

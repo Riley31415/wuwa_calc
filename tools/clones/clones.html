@@ -17,24 +17,32 @@
 
 <link rel="icon" type="image/png" sizes="192x192" href="./images/favicon.png">
 <link rel="stylesheet" href="./index.css">
+<script src="tools/clones/out/stamp.js"></script>
 <script>
-  // this tool's solves keep to a store of their own: the key is the site's, whose saved roster they would replace
+  // this tool's solves keep to a store of their own, under the bundle's id (out/stamp.js): the key is the site's,
+  // whose saved roster they would replace, and a rebuild of the clones (a new clone rule) is new solves
   (function () {
+    var stamp = window.__clonesStamp || "0", mine = "clones." + stamp + ".";
+    try {
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var key = localStorage.key(i);
+        if (/^clones/.test(key) && key.indexOf(mine) !== 0) localStorage.removeItem(key);
+      }
+    } catch (e) { /* no storage */ }
     var p = Storage.prototype, get = p.getItem, set = p.setItem, drop = p.removeItem;
-    var own = function (k) { return /^wuwa\.solves/.test(k) ? "clones2." + k : k; };
+    var own = function (k) { return /^wuwa\.solves/.test(k) ? mine + k : k; };
     p.getItem = function (k) { return get.call(this, own(k)); };
     p.setItem = function (k, v) { return set.call(this, own(k), v); };
     p.removeItem = function (k) { return drop.call(this, own(k)); };
-    // off disk no dev.py stamps the solves: the bundle's own id (out/stamp.js) stands in, so they keep until a rebuild
+    // off disk no dev.py stamps the solves: the bundle's own id stands in for it
     if (location.protocol !== "file:") return;
     var real = window.fetch;
     window.fetch = function (url, options) {
       if (url !== "/__solvestamp") return real.call(this, url, options);
-      return Promise.resolve(new Response(JSON.stringify({ global: window.__clonesStamp || "0", kits: {} })));
+      return Promise.resolve(new Response(JSON.stringify({ global: stamp, kits: {} })));
     };
   })();
 </script>
-<script src="tools/clones/out/stamp.js"></script>
 <style>
   /* the name cell opens no menu here */
   .clonespage .trow .c.name.res { cursor: default; }

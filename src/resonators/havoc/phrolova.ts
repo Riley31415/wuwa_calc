@@ -7,7 +7,7 @@ import type { TeamMember } from "../../engine/state/member.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, waitFor, DEFAULT_DASH, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
-import { GROUND_DODGE_LACKS } from "../../engine/def/dodge.js";
+import { DODGE_LACKS } from "../../engine/def/dodge.js";
 import { CLASS_TUNE_BREAK, breakWhen } from "../tunebreak.js";
 import { LETHEAN_ELEGY, STRINGMASTER } from "../../weapons/rectifier.js";
 import { COSMIC_RIPPLES } from "../../weapons/standard.js";
@@ -258,7 +258,7 @@ const COMMANDS = NOTE_MOVES.map((move, i) => move.variant(`${move.name} (Command
 }));
 /** Her dash while she commands Hecate in Maestro: the plain one under Hecate's name, ending nothing. */
 const HecateDash = DEFAULT_DASH.variant("Dash - Hecate", { inputPriority: 0, castPosition: Position.Grounded,
-  holds: MAESTRO, lacks: GROUND_DODGE_LACKS });
+  holds: MAESTRO, lacks: DODGE_LACKS });
 /** Her Tune Break: none while she commands Hecate in Maestro (the bar waits full). */
 const PHRO_TUNE_BREAK = breakWhen(CLASS_TUNE_BREAK[WeaponType.Rectifier], { lacks: MAESTRO });
 /** The leftmost note's attack, commanded — resolved when reached. */
@@ -650,7 +650,7 @@ const BA23 = new ActionGroup("Basic - Movement of Life and Death 23", [BA2, BA3]
 const HBA12 = new ActionGroup("Basic - Hecate 12", [HBA1, HBA2]);
 
 const PHRO_3FBA_MANUAL = new Rotation([
-  SWAPIN, BA23.firstHit(), NM_HECATE, FBA.dash(),
+  SWAPIN, BA23.hit(), NM_HECATE, FBA.dash(),
   BA123.hitDash(), FBA, Skill, FBA,
   ScarletCoda, Liberation, Outro,
   
@@ -660,7 +660,7 @@ const PHRO_3FBA_MANUAL = new Rotation([
 ]);
 
 const PHRO_3FBA = new Rotation([
-  SWAPIN, BA23.firstHit(), NM_HECATE, FBA.dash(),
+  SWAPIN, BA23.hit(), NM_HECATE, FBA.dash(),
   BA123.hitDash(), FBA, Skill, FBA,
   ScarletCoda, Liberation, Outro,
   
@@ -679,7 +679,7 @@ const PHRO_3FBA_S2 = new Rotation([
 ]);
 
 const PHRO_4FBA = new Rotation([
-  SWAPIN, BA23.firstHit(), NM_HECATE, FBA.dash(),
+  SWAPIN, BA23.hit(), NM_HECATE, FBA.dash(),
   BA123.hitDash(), FBA, Skill, FBA,
   ScarletCoda, Liberation, Outro,
 
@@ -700,7 +700,7 @@ const PHRO_4FBA_S2 = new Rotation([
 ]);
 
 const PHRO_5FBA = new Rotation([
-  SWAPIN, BA23.firstHit(), NM_HECATE, FBA.dash(),
+  SWAPIN, BA23.hit(), NM_HECATE, FBA.dash(),
   BA123.hitDash(), FBA, Skill, FBA,
   ScarletCoda, Liberation, Outro,
 

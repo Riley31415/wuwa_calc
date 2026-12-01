@@ -91,12 +91,36 @@ function cutIntoBreak(lines: ChainGroup[]): Set<ResolvedSnapshot> {
   for (let i = 0; i + 1 < pressed.length; i++) if (pressed[i + 1]!.action.cast === Cast.TuneBreak) out.add(pressed[i]!);
   return out;
 }
+/** The presses whose next own press is an Outro with an animation (Lynae's): that Outro cuts them as any press does
+ *  rather than swapping, so their tags read CANCEL, not SWAP. */
+function cutIntoAnimatedOutro(lines: ChainGroup[]): Set<ResolvedSnapshot> {
+  const snaps = lines.filter((line) => !line.aggregate)
+    .flatMap((line) => (line.isChain ? line.parts.map((p) => p.snap) : [line.snap]));
+  const out = new Set<ResolvedSnapshot>();
+  for (let i = 0; i < snaps.length; i++) {
+    const s = snaps[i]!;
+    if (s.triggered || s.action.cast === Cast.Outro) continue;
+    // past other members' rows, triggered hits and waits (`waitFor()`: no input, no cast) to their next press
+    const passed = (n: ResolvedSnapshot): boolean => n.member !== s.member || (n.action.cast !== Cast.Outro &&
+      (n.triggered || (n.action.input === Input.Background && n.action.cast === Cast.None)));
+    let k = i + 1;
+    while (k < snaps.length && passed(snaps[k]!)) k++;
+    let outro = snaps[k]?.action;
+    if (!outro || outro.cast !== Cast.Outro) continue;
+    // a cast part holds no frames of its own: the Outro's are its whole press's
+    while (outro.formOf) outro = outro.formOf;
+    if (outro.animFrames > 0) out.add(s);
+  }
+  return out;
+}
 /** The forte gauges are shown under their generic names: the table holds a whole team. The clock
  *  reads from `origin`, the frame shown as 0.00s. */
 export function buildReport(lines: ChainGroup[], origin = 0): Report {
   lines = foldCutDashes(lines);
-  const intoBreak = cutIntoBreak(lines);
-  const nextOf = (snap: ResolvedSnapshot): Input => (intoBreak.has(snap) ? Input.TuneBreak : snap.nextInput);
+  const intoBreak = cutIntoBreak(lines), intoOutro = cutIntoAnimatedOutro(lines);
+  // into an animated Outro the arrival's Intro follows, which has no word of its own: the tag reads CANCEL
+  const nextOf = (snap: ResolvedSnapshot): Input => (intoBreak.has(snap) ? Input.TuneBreak : intoOutro.has(snap)
+    ? Input.Intro : snap.nextInput);
   const columns: Column[] = [
     { key: "member", label: "member", align: "left" },
     { key: "action", label: "action", align: "left" },

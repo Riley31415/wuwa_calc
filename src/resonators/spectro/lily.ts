@@ -422,25 +422,25 @@ const BA123 = new ActionGroup("Basic - Mend and Cleanse 123", [BA1, BA2, BA3]);
  *  cooldown on the Finale waits where a loop runs short of it, and the Liberation goes last so Slumberland and
  *  Cradle Lullaby open on the teammates' visits. */
 const SL_ROTATION = new Rotation([
-  SWAPIN, BA12, SkillPhantasm, BA1, WovenPhantasm.firstHit(), PhantasmsEnd,
+  SWAPIN, BA12, SkillPhantasm, BA1, WovenPhantasm.hit(), PhantasmsEnd,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
   // ba3 c skill is barely faster than skill ba1
-  IntroEternalPhantasm, BA3, SkillFairytale, WovenFairytale.firstHit(), FairytalesFinale,
+  IntroEternalPhantasm, BA3, SkillFairytale, WovenFairytale.hit(), FairytalesFinale,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
-  IntroEternalFairytale, BA3, SkillPhantasm, WovenPhantasm.firstHit(), PhantasmsEnd,
+  IntroEternalFairytale, BA3, SkillPhantasm, WovenPhantasm.hit(), PhantasmsEnd,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
   // unenhanced intro, untested
-  IntroBase, BA3, BA4, SkillPhantasm, WovenPhantasm.firstHit(), PhantasmsEnd,
+  IntroBase, BA3, BA4, SkillPhantasm, WovenPhantasm.hit(), PhantasmsEnd,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
   // swapped back in during Slumberland (no Outro handed her the field): Wake Up, then the opener's string, untested
-  SWAPIN, WakeUpPhantasm, BA12, SkillFairytale, BA1, WovenFairytale.firstHit(), FairytalesFinale,
+  SWAPIN, WakeUpPhantasm, BA12, SkillFairytale, BA1, WovenFairytale.hit(), FairytalesFinale,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
-  SWAPIN, WakeUpFairytale, BA12, SkillPhantasm, BA1, WovenPhantasm.firstHit(), PhantasmsEnd,
+  SWAPIN, WakeUpFairytale, BA12, SkillPhantasm, BA1, WovenPhantasm.hit(), PhantasmsEnd,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 ]);
 

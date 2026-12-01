@@ -6,7 +6,7 @@ import { coordinatedBuff } from "../../engine/hooks/buffs.js";
 import { casting, currentHit, onAction, runningAction, currentTeam, isActive, applied, inflicting, queue, queueQTE, addBuff, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, stacksOf, forte2, setForte2, addGain, addStat, basicDmgBonus } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
-import { DODGE_GRANTS, GROUND_DODGE_LACKS } from "../../engine/def/dodge.js";
+import { DODGE_GRANTS, DODGE_LACKS } from "../../engine/def/dodge.js";
 import { ActionField } from "../../engine/def/field.js";
 import { applyHack, tuneHackResponse, TUNE_HACK_SHIFTING, TUNE_SHIFTABLE } from "../tunebreak.js";
 import { SKULL_THRASHER } from "../../weapons/pistol.js";
@@ -251,7 +251,7 @@ const CominInHot = rebeccaAction("Basic - Comin' in Hot!: Huntress", { input: In
   castPriority: 2, node: Node.Normal, cast: Cast.Basic });
 // "Can be cast during the following actions (while on the ground)": those presses, any Skill or Intro
 const HTD: Action = rebeccaAction("Dash - Tactical Dodge: Huntress", {
-  input: Input.Dash, castPosition: Position.Grounded, holds: HUNTRESS, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS,
+  input: Input.Dash, castPosition: Position.Grounded, holds: HUNTRESS, lacks: DODGE_LACKS, grants: DODGE_GRANTS,
     animFrames: 36, animPriority: { 36: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.Dash, type: Type.Basic,
     bullets: [
     { hitFrame: 6, mv: 1690, energy: 25, concerto: 50, offtune: 800, forte1: 179 },
@@ -264,7 +264,7 @@ HTD.setAfter([HBA1, HBA2, HBA3, HHA, EatLead, CominInHot, HTD, Skill, ESkill, In
 // cast out of its own list of ground presses, and it "does not reset [the] Basic Attack ... attack
 // cycle": the Basic before it stays the one the next follows
 const GTD: Action = rebeccaAction("Dash - Tactical Dodge: Guts", {
-  input: Input.Dash, castPosition: Position.Grounded, holds: GUTS, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS,
+  input: Input.Dash, castPosition: Position.Grounded, holds: GUTS, lacks: DODGE_LACKS, grants: DODGE_GRANTS,
   animFrames: 40, animPriority: { 40: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.Dash, type: Type.Basic,
     bullets: [{ hitFrame: 6, mv: 10140, energy: 150, concerto: 300, offtune: 4800, forte1: 973 }],
   keepsChain: true,

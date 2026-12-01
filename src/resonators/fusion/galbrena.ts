@@ -5,7 +5,7 @@ import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { casting, runningAction, currentHit, applyCurrent, applyTeam, revokeTeam, revokeCurrent, isHeld, forte2, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
-import { DODGE_GRANTS, GROUND_DODGE_LACKS } from "../../engine/def/dodge.js";
+import { DODGE_GRANTS, DODGE_LACKS } from "../../engine/def/dodge.js";
 import { LUX_UMBRA } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
 import { CLAWPRINT_2PC, CORROSAURUS_MAINSLOT, FLAMEWING_SHADOW_3PC, CORROSAURUS } from "../../echoes/septimont.js";
@@ -320,7 +320,7 @@ const GALBRENA_TALENTS = new Talent({
  *  Attack DMG no DMG buff touches. */
 // "does not reset the attack cycles": the press it cut is still the one the next follows
 const Hellstride = galbrenaAction("Dash - Hellstride", { input: Input.Dash, castPosition: Position.Grounded,
-  lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.Dash, animFrames: 24,
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.Dash, animFrames: 24,
   animPriority: { 19: 2 }, castPriority: 7, type: Type.Basic, scaling: Scaling.Fixed,
   bullets: [{ hitFrame: 4, mv: 66600 }], ...DRIVE });
 

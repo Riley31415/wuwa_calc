@@ -442,7 +442,16 @@ const BA123 = new ActionGroup("Basic - Ground State Calibration 123", [BA1, BA2,
 const WBA123 = new ActionGroup("Basic - Wide Field Observation 123", [WBA1, WBA2, WBA3]);
 
 const MO_ROTATION = new Rotation([
-  START_LAST, BA1.firstHit(), Skill, SWAP,
+  START_LAST, BA1.hit(), Skill, SWAP,
+  SWAPIN, BA123, GeopotentialShift,
+
+  Intro,Liberation,DistributedArray, 
+  WBA123, Inversion, 
+  REACTOR_HUSK.insta(), SPACETREK_EXPLORER, Outro,
+]);
+
+const MO_ROTATION_LATE_LIB = new Rotation([
+  START_LAST, BA1.hit(), Skill, SWAP,
   SWAPIN, BA123, GeopotentialShift,
 
   Intro,
@@ -473,6 +482,6 @@ export const MORNYE = new Loadout({
   }),
   // the two ER 3-costs are the build, not a pick: Critical Protocol pays out of ER, and so does
   // the Liberation she needs back every loop — the same fixed spread every ER support here runs
-  rotation: MO_ROTATION,
+  rotation: {0: MO_ROTATION, 3: MO_ROTATION_LATE_LIB},
   sequences: MO_SEQUENCES,
 });

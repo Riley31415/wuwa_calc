@@ -6,10 +6,10 @@ import { holdPays, timingTarget } from "./actionhelpers.js";
 import type { Mainslot } from "./resonator.js";
 import { bank } from "../state/gauges.js";
 import type { TeamMember, VisitGate } from "../state/member.js";
-import { Cast } from "./stats.js";
+import { Cast, Input } from "./stats.js";
 import { Timing, INPUT_PRECISION, HOLD_BUFFER, delaysWith, useDelays } from "./actiondef.js";
 import type { Delays } from "./actiondef.js";
-import { ActionGroup, DASH, INTRO_ENTRY, INTRO_HELPER, IntroEntry, introForm, leavesField, MoveAfter, moveOf, NO_VALID_DASH, NO_VALID_JUMP, SKIP, SWAP, ThenMove, TimedStep } from "./action.js";
+import { ActionGroup, DASH, EveryOther, INTRO_ENTRY, INTRO_HELPER, IntroEntry, introForm, leavesField, MoveAfter, moveOf, NO_VALID_DASH, NO_VALID_JUMP, SKIP, SWAP, ThenMove, TimedStep } from "./action.js";
 import type { Action, IntroForm } from "./action.js";
 import { DOUBLE_ENTRY, SWAP_EXIT, SWAPIN_OPENER, startPosition, STARTS, SWAPIN, AUTO_DASH, FREE_INTRO } from "./markers.js";
 
@@ -114,9 +114,10 @@ export function chainGates(chain: Chain, owner: TeamMember, hasIntro: boolean, r
     if (pressed.resolveFn) break;
     // a watched press (a timing written, else last commit) is planned at its timing
     const watched = pressed.animFrames > 0 && pressed.timing !== Timing.Summon && pressed.cast !== Cast.Outro;
-    const timing = m instanceof TimedStep ? m.timing : watched ? Timing.LastCommit : undefined;
+    const timing = m instanceof TimedStep ? m.timing : watched ? Timing.Commit : undefined;
     // an instant one banks only the bullets committed inside `INPUT_PRECISION`
-    const a = timing === Timing.Instant ? committedBy(pressed, INPUT_PRECISION) : pressed;
+    const instant = timing === Timing.Instant || timing === Timing.InstaSwap;
+    const a = instant ? committedBy(pressed, INPUT_PRECISION) : pressed;
     // ...or as it last played this fight, where it has
     presses.push({ pressed, a, ...(timing ? { at: played.get(m), timing, frame: m.timedFrame } : {}) });
     if (a.cooldown) gated = true;
@@ -299,6 +300,7 @@ export class Rotation {
       .filter((a, i, all) => !AUTO_DASH.strip || moveOf(a) !== DASH || (AUTO_DASH.strip !== true &&
         !AUTO_DASH.strip(all[i - 1]!, all.slice(i + 1)))));
     checkEchoRuns(entries);
+    checkNoBreaks(written);
     while (entries.length) {
       const action = entries.shift()!;
       const [bare, step] = unstep(action);
@@ -521,6 +523,21 @@ function checkEchoRuns(list: readonly Action[]): void {
           + `after both, or neither`);
     }
     lead ??= a;
+  }
+}
+/** The presses a written entry holds: a group's each, the press under a timing, `everyOther()` or `.dash()`. */
+function pressesIn(a: Action): Action[] {
+  if (a instanceof ActionGroup) return a.actions.flatMap(pressesIn);
+  if (a instanceof TimedStep) return pressesIn(a.of);
+  if (a instanceof EveryOther) return pressesIn(a.gated);
+  if (a instanceof ThenMove) return [...pressesIn(a.first), ...pressesIn(a.then)];
+  return [a];
+}
+/** A Tune Break is the engine's own, cast where a full bar lets it: no rotation writes a press on its input. */
+function checkNoBreaks(list: readonly Action[]): void {
+  for (const a of list.flatMap(pressesIn)) {
+    if (a.input === Input.TuneBreak) throw new Error(
+      `rotation: ${a.name} is a Tune Break — the engine casts it on a full bar, so no rotation writes one`);
   }
 }
 /** A SWAP goes last in its chain or section — `list` as `who`

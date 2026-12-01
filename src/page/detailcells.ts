@@ -353,19 +353,14 @@ function logHeads(sel: CellSel): HTMLElement[] {
   return barOf(sel) ? [head[sel.cols[sel.c0]!.nth] as HTMLElement] : sel.cols.slice(sel.c0, sel.c1 + 1)
     .map((c) => head[c.nth] as HTMLElement);
 }
-/** Copy the log's block as `mode`. As text the loop bars are left out; as a picture they stand as the
- *  log draws them, under the headings where the block starts right below them (a scrolled-away
- *  heading would leave a gap in the picture, so then it goes without). */
+/** Copy the log's block as `mode`, its column headings leading. As text the loop bars are left out; as a
+ *  picture they stand as the log draws them, the headings laid on top of the block wherever they are scrolled. */
 function copyLog(sel: CellSel, mode: CopyMode): void {
   const heads = logHeads(sel);
   copyAs(mode,
     () => [heads.map(copyText), ...blockCells(sel).filter((row) => !row[0]?.parentElement?.classList.contains("loop"))
       .map((row) => row.map(copyText))],
-    () => {
-      const body = blockCells(sel).flat();
-      const h = heads[0], first = body[0];
-      return h && first && Math.abs(rect(h).bottom - rect(first).top) < 2 ? [...heads, ...body] : body;
-    });
+    () => blockCells(sel).flat(), () => heads);
 }
 /** Hang the copy buttons under the log's block, its sum standing to their left. */
 function logButtons(sel: CellSel): void {
@@ -387,6 +382,8 @@ export function wireCellSelect(root: HTMLElement): void {
   let closing = false;
   /** ...on the one cell already picked alone: its click puts it down. */
   let again = false;
+  /** ...on a group name's right side, from its ▸ or ▾ on: the group opens or closes with nothing picked. */
+  let bare = false;
 
   /** The log's rows and columns as a press finds them (a group may have opened), and its cell among them. */
   const measure = (cell: HTMLElement): CellAt | null => {
@@ -438,6 +435,11 @@ export function wireCellSelect(root: HTMLElement): void {
   grid.addEventListener("pointerdown", (e) => {
     const target = e.target as HTMLElement;
     const cell = target.closest<HTMLElement>(".r:not(.head):not(.loop) > .c");
+    const caret = cell?.querySelector<HTMLElement>(":scope > .caret:not(.uncaret)");
+    // left uncaptured, its click reaches the row's label and opens the group, or the ▾'s and closes it
+    bare = e.button === 0 && !holding && (!!target.closest(".uncaret")
+      || !!caret && e.clientX / zoom() >= rect(caret).left);
+    if (bare) return;
     // a cut's tag box is a panel of its own, not the start of a block: left uncaptured, its click
     // lands on the tag rather than the cell
     // the ▾ is left uncaptured too, so its click reaches its label and closes the group
@@ -500,11 +502,23 @@ export function wireCellSelect(root: HTMLElement): void {
       firstRow(open)?.querySelector(".c.action, .c.name")
         ?.insertAdjacentHTML("beforeend", `<label class="caret uncaret" for="${open.id}">▾</label>`);
     }
+    // the rows moved under any block standing, so it goes rather than sit off its cells
+    if (bare) {
+      bare = false;
+      dropPanel();
+      clearBlock();
+      return;
+    }
     const cell = tgl.checked
       ? grid.querySelector<HTMLElement>(`.uncaret[for="${tgl.id}"]`)?.parentElement ?? null
       : grid.querySelector<HTMLElement>(`label.r[for="${tgl.id}"] > .c.action`);
     const at = cell && measure(cell);
     if (at) pick(at, false);
+  });
+
+  // a key toggling a group is never the bare press's
+  grid.addEventListener("keydown", () => {
+    bare = false;
   });
 
   grid.addEventListener("pointermove", (e) => {

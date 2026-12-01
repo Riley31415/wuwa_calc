@@ -12,6 +12,7 @@ import { routeTeam } from "./hash.js";
 import { dropPanel, holdPanels } from "./panels.js";
 import type { PickKind } from "./panels.js";
 import { esc } from "./dom.js";
+import { lift } from "./layer.js";
 import { teamFigure, personalFigure, pctTrunc } from "./tableview.js";
 import { showMenu } from "./tablemenus.js";
 import type { MenuItem } from "./tablemenus.js";
@@ -298,8 +299,9 @@ const openPickMenu = (e: MouseEvent): void => {
   holdPanels(true);
   // one box laid over everything, as the log's own picks are: on the cell, then on the option under
   // the pointer, and back on the cell once the pointer leaves the options
-  const box = document.body.appendChild(document.createElement("div"));
+  const box = document.createElement("div");
   box.className = "pickbox";
+  lift(box);
   const frame = (at: Element): void => {
     const b = at.getBoundingClientRect();
     box.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;

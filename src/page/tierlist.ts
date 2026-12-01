@@ -26,11 +26,11 @@ const CUT_STEP = 100_000;
 const BLOCKS = ["Main DPS", "Sub DPS", "Support"] as const;
 /** The tiers, best first. Where each starts is worked out per Team Cost (`cutsOf`). */
 const TIERS = [
-  { name: "T0", color: "#e5484d" },
+  { name: "T0", color: "var(--red)" },
   { name: "T1", color: "#f0883e" },
-  { name: "T2", color: "#f0b444" },
-  { name: "T3", color: "#45d6a4" },
-  { name: "T4", color: "#5b9cff" },
+  { name: "T2", color: "var(--amber)" },
+  { name: "T3", color: "var(--mint)" },
+  { name: "T4", color: "var(--accent)" },
 ];
 /** The lowest figure each tier but the last takes, best first, the same for every block: always a
  *  multiple of `CUT_STEP`. */

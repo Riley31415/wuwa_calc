@@ -3,6 +3,7 @@ import { weaponBase, scopedKey, rankShown, compares, rankValue, sequenceLevels }
 import type { Axis, ScopedCompare, Combo } from "../solve/solver.js";
 import type { TeamRun } from "../solve/teamrun.js";
 import { esc } from "./dom.js";
+import { lift, dismissOn } from "./layer.js";
 import { scopedLabel, AXIS_LABEL } from "./filterbar.js";
 import { TEAMS, filters, comparable, joinTag, results } from "./model.js";
 import { tableView } from "./tableview.js";
@@ -113,7 +114,7 @@ export function showMenu(x: number, y: number, items: MenuItem[], onClose?: () =
     + `<div class="ctxmenu ctxsub" data-of="${i}" hidden>${it.sub.map((s, k) => `<button type="button" class="ctxitem" `
       + `data-i="${i}" data-s="${k}">${esc(s.label)}</button>`).join("")}</div>`
     : `<button type="button" class="ctxitem" data-i="${i}">${esc(it.label)}</button>`)).join("");
-  document.body.appendChild(menu);
+  lift(menu);
   // the first line sits under the pointer, even where that runs the rest of the menu off the
   // bottom: lifting it to fit would put the pointer over a line the reader never aimed for
   menu.style.left = `${Math.max(6, Math.min(x, innerWidth - menu.getBoundingClientRect().width - 6))}px`;
@@ -138,10 +139,7 @@ export function showMenu(x: number, y: number, items: MenuItem[], onClose?: () =
   });
   const close = (): void => {
     menu.remove();
-    removeEventListener("click", onOutside, true);
-    removeEventListener("contextmenu", onOutside, true);
-    removeEventListener("keydown", onKey, true);
-    removeEventListener("scroll", close, true);
+    stop();
     onClose?.();
   };
   /** A press on one of the lines. Bound to the menu itself and live the moment it is on screen,
@@ -170,14 +168,8 @@ export function showMenu(x: number, y: number, items: MenuItem[], onClose?: () =
   menu.addEventListener("click", onItem);
   menu.addEventListener("contextmenu", onItem);
   const onOutside = (e: Event): void => { if (!(e.target as Element).closest(".ctxmenu")) close(); };
-  const onKey = (e: KeyboardEvent): void => { if (e.key === "Escape") close(); };
+  const stop = dismissOn([["click", onOutside], ["contextmenu", onOutside],
+    ["keydown", (e) => { if ((e as KeyboardEvent).key === "Escape") close(); }], ["scroll", close]]);
   menu.addEventListener("closemenu", close);
-  // deferred, or the press that opened it would close it in the same tick
-  setTimeout(() => {
-    addEventListener("click", onOutside, true);
-    addEventListener("contextmenu", onOutside, true);
-    addEventListener("keydown", onKey, true);
-    addEventListener("scroll", close, true);
-  });
   return menu;
 }

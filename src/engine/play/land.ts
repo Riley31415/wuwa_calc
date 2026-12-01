@@ -60,7 +60,6 @@ export function queueEnd(state: State, whole: Action, split: Timed[], castAt: nu
     true, triggered);
   // a swap leaves it cut from its cast; any other press is cut once its watch cuts it (`applyCut()`)
   end.cut = swaps;
-  end.watched = watched;
   // ...and a swap's plays on behind it, until its owner presses again
   end.behind = swaps;
   insertByDue(state.timed, end);
@@ -123,8 +122,10 @@ export function landHit(row: Result, hit: Result, at: number): void {
     const r = row as unknown as Record<string, unknown>, h = hit as unknown as Record<string, unknown>;
     const fields = r.opensFields as ActionField[] | undefined;
     const steps = (r.gaugeLog as GaugeStep[] | undefined) ??
-      [{ seq: r.seq as number, delta: gaugeDelta(row as ResolvedSnapshot), at: row.starts, hit: -1 }];
-    steps.push({ seq: h.seq as number, delta: gaugeDelta(hit as ResolvedSnapshot), at, hit: hit.action.hitIndex });
+      [{ seq: r.seq as number, delta: gaugeDelta(row as ResolvedSnapshot), at: row.realStarts, hit: -1 }];
+    // stamped on the real timer, so a hit inside a time stop still reads its own frame (the report's frame column)
+    steps.push({ seq: h.seq as number, delta: gaugeDelta(hit as ResolvedSnapshot), at: hit.realStarts,
+      hit: hit.action.hitIndex });
     const marker = hit.action.mv === 0 && summed && mv !== 0;
     const ended = endHeld.has(row);
     for (const k of Object.keys(h)) {
@@ -132,7 +133,7 @@ export function landHit(row: Result, hit: Result, at: number): void {
     }
     r.gaugeLog = steps;
     if (hit.action.mv > 0) r.hitLog = [...(r.hitLog as HitDamage[] | undefined) ?? [],
-      { ...hitDamage(hit as ResolvedSnapshot), at }];
+      { ...hitDamage(hit as ResolvedSnapshot), at: hit.realStarts }];
     // what hooks added sums over the press, every part's own
     const g = r.gain as number[] | null, hg = h.gain as number[] | null;
     if (hg) r.gain = g ? g.map((v, n) => v + hg[n]!) : hg.slice();

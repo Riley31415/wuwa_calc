@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Positi
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { currentCast, currentHit, onAction, runningAction, runningAnyOf, runningBullet, isType, currentTeam, previousPress, chainAs, applyCurrent, applyTeam, isHeld, revokeCurrent, revokeTeam, setStacksSelf, stacksOf, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { currentCast, currentHit, onAction, runningAction, runningAnyOf, runningBullet, isType, currentTeam, chainAs, applyCurrent, applyTeam, isHeld, revokeCurrent, revokeTeam, setStacksSelf, stacksOf, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { START_LAST, SWAPIN } from "../../engine/def/markers.js";
@@ -75,8 +75,9 @@ const MA = jinhsiAction("Mid-air - Slash of Breaking Dawn Plunge", { input: Inpu
     { hitFrame: 38, mv: 2466, energy: 11, concerto: 20, offtune: 992 },
     { hitFrame: 52, mv: 8629, energy: 37, concerto: 70, offtune: 3472 },
   ]});
-const DC = jinhsiAction("Dodge Counter - Slash of Breaking Dawn", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  animFrames: 48, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = jinhsiAction("Dodge Counter - Slash of Breaking Dawn", { input: Input.Basic, inputPriority: 1,
+  after: [SUCCESSFUL_DODGE], animFrames: 48, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter,
+  type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
     { hitFrame: 18, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
     { hitFrame: 21, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
@@ -157,7 +158,7 @@ const IncHeavy = jinhsiAction("Heavy - Incarnation", { input: Input.Basic, holds
     { hitFrame: 36, mv: 4772, energy: 60, concerto: 60, offtune: 1920 },
     { hitFrame: 48, mv: 11134, energy: 140, concerto: 140, offtune: 4480 },
   ]});
-const IncDodge = jinhsiAction("Dodge Counter - Incarnation", { input: Input.Basic, inputPriority: 1,
+const IncDodge = jinhsiAction("Dodge Counter - Incarnation", { input: Input.Basic, inputPriority: 4,
   after: [SUCCESSFUL_DODGE], holds: INCARNATION, animFrames: 87, castPriority: 2, node: Node.Forte,
   cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 20, mv: 4389, concerto: 62, offtune: 1962 },
@@ -200,8 +201,10 @@ const Skill4_Unison = Skill4.variant("Forte Skill - Illuminous Epiphany", { inpu
     applyCurrent(UNISON, 1);
   }
 });
-/** The Incarnation basic cycle, which "will not be reset" by the presses between its stages. */
-const INCARNATION_CYCLE = new Set<Action>([IncBA1, IncBA2, IncBA3, IncBA4]);
+/** The Incarnation basic cycle, which "will not be reset" by the presses between its stages, and the stage last cast
+ *  (1-3) while in it: Stage 4 ends the cycle, a swap-out restarts it. */
+const INCARNATION_STAGES = [IncBA1, IncBA2, IncBA3, IncBA4];
+const INCARNATION_STAGE = new Buff({ maxStacks: 3, lostOnSwap: true });
 
 /** Both forms of the press, and its last hit: Stella Glamor. */
 const EPIPHANY = new Set<Action>([Skill4, Skill4_Unison]);
@@ -401,13 +404,14 @@ export const JINHSI_RESONATOR = new Resonator({
     OutroUnison],
   maxEnergy: 15000,
 
-  // "The basic attack cycle of this will not be reset": a press between Incarnation stages keeps
-  // the stage before it for the next one to follow
+  // "The basic attack cycle of this will not be reset": any press between Incarnation stages (a skill, a dodge, a
+  // jump, a Tune Break) keeps the stage before it — save a successful dodge, which its dodge counter follows
   updateBuffs: () => {
-    if (runningAnyOf(INCARNATION_CYCLE)) return;
-    for (let p = previousPress(); p; p = p.formOf) {
-      if (INCARNATION_CYCLE.has(p)) chainAs(p);
-    }
+    const stage = INCARNATION_STAGES.findIndex((a) => runningAction(a));
+    if (stage === 3 || !isHeld(INCARNATION)) revokeCurrent(INCARNATION_STAGE);
+    else if (stage >= 0) setStacksSelf(INCARNATION_STAGE, stage + 1);
+    else if (isHeld(INCARNATION_STAGE) && !runningAction(SUCCESSFUL_DODGE))
+      chainAs(INCARNATION_STAGES[stacksOf(INCARNATION_STAGE) - 1]!);
   },
 
   // Eras in Unity is hers the moment she is on the team, well before her first turn

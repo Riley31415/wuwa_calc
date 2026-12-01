@@ -6,7 +6,7 @@ import { runningAction, reduceCooldown, runningBullet, queue, applyCurrent, appl
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { START } from "../../engine/def/markers.js";
-import { DODGE_GRANTS, GROUND_DODGE_LACKS } from "../../engine/def/dodge.js";
+import { DODGE_GRANTS, DODGE_LACKS } from "../../engine/def/dodge.js";
 import { THE_LAST_DANCE } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
 import { THUNDERBOLT } from "../../weapons/battlepass.js";
@@ -21,9 +21,10 @@ function carlottaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Glacio, scaling: Scaling.Atk, ...def });
 }
 
-/** "Press Resonance Skill again shortly after to cast Chromatic Splendor": opened by Art of
- *  Violence, spent by Chromatic Splendor, and gone if she is switched off the field first. */
-const CHROMATIC_SPLENDOR_READY = new Buff({ name: "Carlotta: Chromatic Splendor Ready", lostOnSwap: true });
+/** "Press Resonance Skill again shortly after to cast Chromatic Splendor": Art of Violence opens a 7s
+ *  window, spent by Chromatic Splendor, and gone if she is switched off the field first. */
+const CHROMATIC_SPLENDOR_READY = new Buff({ name: "Carlotta: Chromatic Splendor Ready", duration: 60 * 7,
+  lostOnSwap: true });
 
 /** "Using Basic Attack shortly after the landing will cast Customary Greetings": the plunge's
  *  landing opens it, and whatever she presses next closes it. */
@@ -146,7 +147,7 @@ const Skill1 = carlottaAction("Skill - Art of Violence", { input: Input.Skill,
 // "Press Resonance Skill again shortly after"; she ends it airborne (Flawless Purity: "After casting
 // Resonance Skill Chromatic Splendor, Carlotta can perform Mid-air Attacks")
 const Skill2 = carlottaAction("Skill - Chromatic Splendor", { // CHANGED PRIO TO 5 to enforce ingame echo cant cancell
-  input: Input.Skill, inputPriority: 1, after: [Skill1], holds: CHROMATIC_SPLENDOR_READY, endPosition: Position.Midair,
+  input: Input.Skill, inputPriority: 1, holds: CHROMATIC_SPLENDOR_READY, endPosition: Position.Midair,
   animFrames: 121, animPriority: { 0: 4, 101: 2 }, castPriority: 4,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 40, mv: 11273, energy: 60, offtune: 2400 },
@@ -209,7 +210,7 @@ const Intro = carlottaAction("Intro - Wintertime Aria", {
 /** "Restore 3 Moldable Crystals upon a successful Dodge" — a perfect dodge, so a press a rotation
  *  writes before a Dodge Counter rather than every dash. */
 const SuccessfulDodge = carlottaAction("Dodge - Successful Dodge", { input: Input.SuccessfulDodge,
-  lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, cast: Cast.Dash, animFrames: 25, animPriority: { 25: 2 },
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS, cast: Cast.Dash, animFrames: 25, animPriority: { 25: 2 },
   castPriority: 8, castForte1: 3 });
 /** No handoff buff of any kind is described on her own kit page — left as a plain damage hit. */
 // castPriority lowered from 11 to 10: the swap input caps at 10, or an Outro would cut into a Liberation holding 10
@@ -282,7 +283,8 @@ const CL_S1 = new Sequence({
 const CL_S2 = new Sequence({ name: "Carlotta S2: Fallen Petals Give Life to New Blooms" });
 const FatalFinale = carlottaAction("Liberation - Fatal Finale", { input: Input.Liberation, inputPriority: 2,
   minForte3: 4, holds: TWILIGHT_TANGO, lacks: CL_S2,
-  animFrames: 170, animPriority: { 160: 2 }, castPriority: 2, timestop: [0, 170], motionStop: [0, 140],
+  animFrames: 170, animPriority: { 0:10, // added to reflect ingame testing
+     160: 2 }, castPriority: 2, timestop: [0, 170], motionStop: [0, 140],
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Skill,
     bullets: [{ hitFrame: 138, mv: 64433, offtune: 50400 }], castConcerto: 1000, castForte3: -4, resetForte2: true
 });
@@ -391,22 +393,32 @@ const CARLOTTA_RESONATOR = new Resonator({
 // before Liberation opens Twilight Tango with the state still up.
 // She's never the team's own lead, so this covers both opener and loop.
 
-const DeathKnellx4 = new ActionGroup("Liberation - Death Knell x4", [DeathKnellResolver, DeathKnellResolver,
-  DeathKnellResolver, DeathKnellResolver]);
 const Skill12 = new ActionGroup("Skill - Art of Violence + Chromatic Splendor", [Skill1, Skill2]);
 const NM123 = new ActionGroup("Silent Execution: Necessary Measures 123", [NM1, NM2, NM3]);
 
 const CL_ROTATION = new Rotation([
   START, BA1.insta(), Skill12.insta(), SWAP,
   Intro, Skill12, MA1, FHA,
-  Lib1, DeathKnellx4, FatalFinaleResolver,
-  Skill12, SENTRY_CONSTRUCT.insta(), Outro,
+  Lib1,
+  DeathKnellResolver,
+  DeathKnellResolver,
+  DeathKnellResolver,
+  Skill1,
+  DeathKnellResolver,
+  FatalFinaleResolver,
+  Skill2, SENTRY_CONSTRUCT.insta(), Outro,
 ]);
 const CL_ROTATION_FAST = new Rotation([
   START, BA1.insta(), Skill12.insta(), SWAP,
   Intro, Skill12, MA1, FHA,
-  Lib1, DeathKnellx4, FatalFinaleResolver,
-  Skill12.insta(), Outro,
+  Lib1,
+  DeathKnellResolver,
+  DeathKnellResolver,
+  DeathKnellResolver,
+  Skill1,
+  DeathKnellResolver,
+  FatalFinaleResolver,
+  Skill2.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

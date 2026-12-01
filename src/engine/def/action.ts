@@ -14,7 +14,7 @@ import type { CooldownDef, Bullet, ActionDef, Delays } from "./actiondef.js";
 import { Cast, Input, Position, isHeldInput, INPUT_NAME } from "./stats.js";
 import { DELAYS, Timing, splitStop } from "./actiondef.js";
 import type { Scaling, Node } from "./stats.js";
-import { GROUND_DODGE_LACKS, DODGE_GRANTS, AIR_DODGE_LACKS } from "./dodge.js";
+import { DODGE_LACKS, DODGE_GRANTS } from "./dodge.js";
 
 /** Each button's held input (`Action.held()`). */
 export const HELD_OF: Partial<Record<Input, Input>> = { [Input.Basic]: Input.BasicHold, [Input.Skill]: Input.SkillHold,
@@ -402,7 +402,7 @@ export class Action extends Gear {
       const out = buildTerms(this.def).filter((t) => !resolving(t.test)).map((t) => t.why());
       const over = resolving(() => this.rivals(owner).filter((r) => r.inputPriority > this.inputPriority &&
         (r.validFn === null || r.validFn()) && r.ready(owner)));
-      if (over.length) out.push(`${INPUT_NAME[this.input]} to give it, not ${names(over)} (inputPriority `
+      if (over.length) out.push(`${INPUT_NAME[this.input]} press to give it, not ${names(over)} (inputPriority `
         + `${over.map((r) => r.inputPriority).join(", ")} over its ${this.inputPriority})`);
       return out;
     } finally {
@@ -427,16 +427,17 @@ export class Action extends Gear {
     for (const [f, t] of this.animPriority) if (f > from && t < cast) return f;
     return Infinity;
   }
-  /** What the clock charges this press planned at timing `t`, played out for none (`cancelCost()`), made once. */
-  cost(t: Timing | null = null): ReturnType<typeof cancelCost> {
+  /** What the clock charges this press planned at timing `t` (`n` its hit or commit), played out for none
+   *  (`cancelCost()`), made once. */
+  cost(t: Timing | null = null, n = 0): ReturnType<typeof cancelCost> {
     // made at other delays (a rotation of its own's): made again at these
     if (this.costAt !== DELAYS) {
       this.costAt = DELAYS;
       this.costs = undefined;
     }
-    const k = t ?? "";
+    const k = `${t ?? ""}${n || ""}`;
     let out = this.costs?.[k];
-    if (!out) (this.costs ??= {})[k] = out = cancelCost(this, t);
+    if (!out) (this.costs ??= {})[k] = out = cancelCost(this, t, n);
     return out;
   }
   private costAt?: Delays;
@@ -536,9 +537,10 @@ export class Action extends Gear {
     return this.onInput(to);
   }
 
-  /** Meant to hand over at its last commit + `INPUT_PRECISION`, the engine solving the cut (`Timing.LastCommit`) — what
-   *  an unwritten press (`Timing.Auto`) plays at too. */
-  lastCommit(): Action { return withTiming(this, Timing.LastCommit); }
+  /** Meant to hand over at its nth commit (1 to N in frame order, -1 the last, -2 the one before; its last unwritten) +
+   *  `INPUT_PRECISION`, the engine solving the cut (`Timing.Commit`) — the last is what an unwritten press plays at
+   *  too. */
+  commit(n = 0): Action { return withTiming(this, Timing.Commit, n); }
   /** Meant to hand over at exactly `INPUT_PRECISION` — the engine solves the cut (`Timing.Instant`). */
   insta(): Action {
     // a resolver stands for the press it gives, so only a real press's bullets are read
@@ -546,8 +548,17 @@ export class Action extends Gear {
       `${this.name}: .insta() on a press with no bullets — it has no commit to cut inside; leave it at last commit`);
     return withTiming(this, Timing.Instant);
   }
-  /** Meant to hand over at its first bullet's hit + `INPUT_PRECISION` (`Timing.FirstHit`). */
-  firstHit(): Action { return withTiming(this, Timing.FirstHit); }
+  /** `insta()` into a swap or an Outro with no animation, never cut by a Tune Break (`Timing.InstaSwap`): its
+   *  bullets play on behind the swap. Any other press after it throws where the watch opens. */
+  instaSwap(): Action {
+    if (!this.resolveFn && !this.bullets.length) throw new Error(
+      `${this.name}: .instaSwap() on a press with no bullets — it has no commit to cut inside; leave it at last `
+        + `commit`);
+    return withTiming(this, Timing.InstaSwap);
+  }
+  /** Meant to hand over at its nth hit — a bullet dealing damage — (1 to N in frame order, -1 the last, -2 the one
+   *  before; the first unwritten) + `INPUT_PRECISION` (`Timing.Hit`). */
+  hit(n = 1): Action { return withTiming(this, Timing.Hit, n); }
   /** Meant to hand over at animation frame `frame` exactly (`Timing.Timed`). */
   timed(frame: number): Action { return withTiming(this, Timing.Timed, frame); }
   /** The press at a timing, then a DASH or JUMP: a rotation writes `X.instantDash()` for `X.instant(), DASH`. */
@@ -555,8 +566,8 @@ export class Action extends Gear {
   jump(): Action { return new ThenMove(this, JUMP); }
   instaDash(): Action { return new ThenMove(this.insta(), DASH); }
   instantJump(): Action { return new ThenMove(this.insta(), JUMP); }
-  hitDash(): Action { return new ThenMove(this.firstHit(), DASH); }
-  hitJump(): Action { return new ThenMove(this.firstHit(), JUMP); }
+  hitDash(n = 1): Action { return new ThenMove(this.hit(n), DASH); }
+  hitJump(n = 1): Action { return new ThenMove(this.hit(n), JUMP); }
   timedDash(frame: number): Action { return new ThenMove(this.timed(frame), DASH); }
   timedJump(frame: number): Action { return new ThenMove(this.timed(frame), JUMP); }
 
@@ -683,11 +694,7 @@ export class Action extends Gear {
  *  casts it always saw, in the same order, with the same follow-ups queued off them. The grouping
  *  is a *reporting* fact: the report folds the members into one row (display.ts), and the fight is
  *  unchanged.
- *
- *  The one place the engine does treat it as a unit is the off-tune bar: a group is one beat, so a
- *  Tune Break can only land on its last cast, never part-way through (see context.ts's
- *  `midActionGroup()` and tunebreak.ts). The break itself is not part of the group — it is queued
- *  behind that last cast like any other follow-up. */
+ *  A Tune Break may come out between its members like between any two presses (the watch's own cut). */
 export class ActionGroup extends Action {
   actions: Action[];
   /** How many members after the one the folded row reads — a dash group's own trailing dash, so
@@ -698,9 +705,10 @@ export class ActionGroup extends Action {
     this.actions = actions;
     this.trailing = trailing;
   }
-  override lastCommit(): Action { return this.withLast((a) => a.lastCommit()); }
+  override commit(n = 0): Action { return this.withLast((a) => a.commit(n)); }
   override insta(): Action { return this.withLast((a) => a.insta()); }
-  override firstHit(): Action { return this.withLast((a) => a.firstHit()); }
+  override instaSwap(): Action { return this.withLast((a) => a.instaSwap()); }
+  override hit(n = 1): Action { return this.withLast((a) => a.hit(n)); }
   override timed(frame: number): Action { return this.withLast((a) => a.timed(frame)); }
   // a group is skipped where its first press is, the rest going with it (`run()`)
   override everyOther(): Action {
@@ -717,20 +725,19 @@ export class ActionGroup extends Action {
  *  */
 export const DEFAULT_DASH = new Action("Dash - Grounded", {
   input: Input.Dash, inputPriority: -1, animFrames: 20, cast: Cast.Dash, animPriority: { 0: 9 }, castPriority: 6,
-  castPosition: Position.Grounded, lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS,
+  castPosition: Position.Grounded, lacks: DODGE_LACKS, grants: DODGE_GRANTS,
 });
 /** The plain dash made in mid-air: the grounded one's frames, cast at 7. */
 export const DEFAULT_AIR_DASH = DEFAULT_DASH.variant("Dash - Mid-air", {
-  castPriority: 7,
-  castPosition: Position.Midair, lacks: AIR_DODGE_LACKS,
+  castPriority: 7, castPosition: Position.Midair,
 });
 /** A dash that dodged an attack, the one press every dodge counter follows: a rotation writes it where a
  *  counter comes next, on its own input (`Input.SuccessfulDodge`), always valid — no attack is modelled to read.
- *  Pressed either way up, so only `NO_DASH` locks it out; it still grants by where it was pressed. */
+ *  Pressed either way up, under the same lockout as any dash. */
 // TODO possibly has time dilation making it slower?
 
 export const SUCCESSFUL_DODGE = DEFAULT_DASH.variant("Dodge - Successful", { input: Input.SuccessfulDodge,
-  castPriority: 8, castPosition: undefined, lacks: GROUND_DODGE_LACKS });
+  castPriority: 8, castPosition: undefined });
 // jump from ground, backflip, or glider (need to verify backflip and glider prio)
 
 export const DEFAULT_JUMP = new Action("Jump", {
@@ -782,9 +789,10 @@ export class ThenMove extends Action {
       + `timing or everyOther() on the press itself`);
   }
   override everyOther(): Action { return this.refuse(); }
-  override lastCommit(): Action { return this.refuse(); }
+  override commit(): Action { return this.refuse(); }
   override insta(): Action { return this.refuse(); }
-  override firstHit(): Action { return this.refuse(); }
+  override instaSwap(): Action { return this.refuse(); }
+  override hit(): Action { return this.refuse(); }
   override timed(): Action { return this.refuse(); }
   override dash(): Action { return this.refuse(); }
   override jump(): Action { return this.refuse(); }
@@ -804,7 +812,7 @@ function skippedNow(a: Action): boolean {
 }
 /** The DASH or JUMP a step stands for: a `MoveAfter`'s move, else the step itself. */
 export const moveOf = (a: Action): Action => (a instanceof MoveAfter ? a.move : a);
-/** A rotation step playing `of` with an intended timing (`instant()`, `firstHit()`, `timed()`): the engine solves
+/** A rotation step playing `of` with an intended timing (`instant()`, `hit(n)`, `timed()`): the engine solves
  *  its cut. No old cancel of its own (`Temporary`). */
 export class TimedStep extends Action {
   constructor(readonly of: Action, timing: Timing, frame = 0) {
@@ -844,9 +852,10 @@ export class EveryOther extends Action {
     });
   }
   override everyOther(): Action { throw new Error(`${this.name}: already every other`); }
-  override lastCommit(): Action { return this.gated.lastCommit().everyOther(); }
+  override commit(n = 0): Action { return this.gated.commit(n).everyOther(); }
   override insta(): Action { return this.gated.insta().everyOther(); }
-  override firstHit(): Action { return this.gated.firstHit().everyOther(); }
+  override instaSwap(): Action { return this.gated.instaSwap().everyOther(); }
+  override hit(n = 1): Action { return this.gated.hit(n).everyOther(); }
   override timed(frame: number): Action { return this.gated.timed(frame).everyOther(); }
 }
 /** The Intro chain's entry, as the scheduler reads it: a rotation opens one with an Intro of its

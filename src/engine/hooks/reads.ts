@@ -57,12 +57,6 @@ export function lastHit(): boolean {
  *  and must tell the two apart. */
 export const hitting = (): boolean => ctx.hit !== null && !ctx.inEnd;
 
-/** True while the fight is part-way through an `ActionGroup` — set on every member but the last
- *  (see `run()`), and so still true across any follow-up queued off a mid-group cast. Only
- *  tunebreak.ts reads it: a group is one beat, so the bar may fill inside one but the break waits
- *  for the cast that ends it. Module state rather than a snapshot field because it has to answer
- *  for the action being evaluated *right now*, from inside a hook. */
-export const midActionGroup = (): boolean => ctx.insideGroup;
 /** Whether the action being evaluated was queued rather than played — an engine-spawned follow-up
  *  or event, a summon echo's own hit, or an outro handoff. The same answer the snapshot reports
  *  (`ResolvedSnapshot.triggered`), readable mid-action by gear that must not fire off one. */
@@ -70,8 +64,6 @@ export const triggeredAction = (): boolean => ctx.triggered;
 /** Whether the press closing (its afterAction) was cut short by its watch or left on a swap; false where it played out.
  *  */
 export const pressCut = (): boolean => ctx.pressCut;
-/** The press closing (its afterAction) was watched for its cut: whatever cut it, the watch already decided. */
-export const watchedPress = (): boolean => ctx.pressWatched;
 export const currentTeam = (): State => ctx.state!;
 /** Whichever member the engine is mid-call for — the acting slot in every ordinary phase, and the
  *  gear's *own holder* inside updateGlobal() (see `evaluate()`). What a rotation marker's own

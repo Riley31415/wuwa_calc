@@ -45,7 +45,7 @@ export interface TraceEntry {
   /** Printed in the value column in place of the number — for a row that reports something other
    *  than an amount (a gauge this cast wipes, whose own figure is "whatever was there"). */
   text?: string;
-  /** The game frame a gain fell on — its cast, bullet, hook or event: the panel's frame column. */
+  /** The real frame a gain fell on — its cast, bullet, hook or event: the panel's frame column, time stop and all. */
   frame?: number;
 }
 
@@ -291,7 +291,8 @@ function entriesOf(entries: StatEntry[], stats: StatKey[]): number[] {
   return out.sort((a, b) => a - b);
 }
 
-/** Every entry that fed `stats`, summed per source (`merge: false` keeps each grant its own row —
+/** Every entry that fed `stats`, summed per source Gear — two that read alike (three clones' Havoc Bane x6, two
+ *  copies of one buff at the same stacks) stay rows of their own — (`merge: false` keeps each grant its own row:
  *  the resource panels, where the count matters), sorted broadest scope first. */
 function tracing(snapshot: ResolvedSnapshot, stats: StatKey[], merge = true): TraceEntry[] {
   const by = new Map<string, TraceEntry>();
@@ -299,7 +300,7 @@ function tracing(snapshot: ResolvedSnapshot, stats: StatKey[], merge = true): Tr
   const entries = snapshot.entries;
   for (const i of entriesOf(entries, stats)) {
     const e = entries[i]!;
-    const key = `${e.source} ${e.stat}`;
+    const key = `${e.gear ? `#${e.gear.engineId}` : e.source} ${e.source} ${e.stat}`;
     const seen = merge ? by.get(key) : undefined;
     if (seen) seen.value += e.value / statDisplayScale(splitStat(e.stat)[0]);
     else {
@@ -338,7 +339,7 @@ export interface RowValues {
   hits: RowHit[];
 }
 
-/** A hit the avg panel lists: its press's name, and the game frame it landed on. */
+/** A hit the avg panel lists: its press's name, and the real frame it landed on. */
 export type RowHit = HitDamage & { n: number; source: string; owner: string; frame: number };
 
 /** Columns a group row recombines across its members; everything else is the last member's. */
@@ -401,8 +402,9 @@ export function tagOf(snap: ResolvedSnapshot, next = snap.nextInput):
   // counted from where the next input began, a hold's included; a mashed one came out where the animation ran out, and
   // one out on its last frame played it out (no input charged, as the time hover reads it)
   const pressed = cut - (snap.inputDelay ?? 0);
-  if (cut < 0 || press.input === Input.Background || cut === press.animFrames || pressed >= press.animFrames)
-    return null;
+  // an Outro is never cut: it hands the field on as cast, its animation (Lynae's) playing out behind the arrival
+  if (cut < 0 || press.input === Input.Background || press.cast === Cast.Outro || cut === press.animFrames ||
+    pressed >= press.animFrames) return null;
   const word = NEXT_WORD[next] ?? "cancel";
   // a swap is always purple, whatever its timing
   const kind = word === "swap" ? "swap" : cut <= snap.delays.precision ? "insta" : cut < press.cutFrame ? "hit"
@@ -411,15 +413,21 @@ export function tagOf(snap: ResolvedSnapshot, next = snap.nextInput):
 }
 /** What the rotation meant the cut as: its timing, else the last-commit default. */
 function intentNote(snap: ResolvedSnapshot): string {
-  const kind = snap.timing ?? Timing.LastCommit;
+  const kind = snap.timing ?? Timing.Commit, n = snap.timedFrame ?? 0;
   if (kind === Timing.Timed) return `Cancel at exactly ${snap.timedFrame}f`;
+  // a hit or commit named by number (`.hit(2)`, `.commit(1)`); unnumbered, the first hit or the last commit
+  if (kind === Timing.Hit && n > 1) return `Cancel after hit ${n}`;
+  if (kind === Timing.Hit && n < 0) return n === -1 ? "Cancel after last hit" : `Cancel after hit ${-n} from the end`;
+  if (kind === Timing.Commit && n > 0 && n < snap.action.bullets.length) return `Cancel endlag after commit ${n}`;
+  if (kind === Timing.Commit && n < -1) return `Cancel endlag after commit ${-n} from the end`;
   return INTENT_NOTE[kind];
 }
 const INTENT_NOTE: Record<Exclude<Timing, Timing.Timed>, string> = {
   [Timing.Implied]: "Cancel endlag after lastcommit, or into a swap as soon as possible",
   [Timing.Instant]: "Cancel as soon as possible",
-  [Timing.FirstHit]: "Cancel after first hit",
-  [Timing.LastCommit]: "Cancel endlag after lastcommit",
+  [Timing.InstaSwap]: "Swap as soon as possible, no Tune Break before it",
+  [Timing.Hit]: "Cancel after first hit",
+  [Timing.Commit]: "Cancel endlag after lastcommit",
   [Timing.Summon]: "Plays its animation as the press before it is cut",
   [Timing.Background]: "Plays behind the field",
   [Timing.Resolver]: "Stands for the press it gives",
@@ -453,13 +461,13 @@ function ownShares(snap: ResolvedSnapshot, cast: number, key: BankKey, unit: num
     hitSection?: string): TraceEntry[] {
   const own = (value: number, frame: number | undefined, section?: string): TraceEntry => ({ source: snap.action.name,
     value, owner: snap.member, frame, ...(section ? { section } : {}) });
-  const rows = cast ? [own(cast, snap.frame, castSection)] : [];
+  const rows = cast ? [own(cast, snap.realStarts, castSection)] : [];
   const bullets = landedBullets(snap);
   for (let k = 0; k < bullets.length; k++) {
     const b = bullets[k]!;
     if (!b[key]) continue;
     // a split press's hit lands on its own step; an unsplit one lands as it is cast
-    const at = snap.gaugeLog ? snap.gaugeLog.find((s) => s.hit === k)?.at : snap.frame;
+    const at = snap.gaugeLog ? snap.gaugeLog.find((s) => s.hit === k)?.at : snap.realStarts;
     const row = own(b[key] * unit, at, hitSection);
     perBullet.add(row);
     rows.push(row);
@@ -662,7 +670,7 @@ export function rowValues(
     // a cast that wipes the bar first: its own row says so rather than carrying a figure, since
     // what it takes off is whatever happened to be there
     if (snap.action.resetForte[i]) {
-      rows.push({ source: snap.action.name, value: 0, text: "Reset", owner: snap.member, frame: snap.frame });
+      rows.push({ source: snap.action.name, value: 0, text: "Reset", owner: snap.member, frame: snap.realStarts });
     }
     // the same two decimals the gauge's own column prints, so a fractional gain reads as one
     rows.push(...ownShares(snap, snap.action.castForte[i]! * unit, FORTE_FIELD[i]!, unit));
@@ -741,7 +749,7 @@ export function rowValues(
     const f = damageFactors(snap);
     const below = (key: string, label: string, value: number, mult = true): void => {
       if (!sources[key]) return;
-      sources[key] = [...sources[key]!, { source: "", label, value, digits: 4, summary: true, joined: true,
+      sources[key] = [...sources[key]!, { source: "", label, value, digits: 3, summary: true, joined: true,
         place: "afterTotal", ...(mult ? { mult: true } : {}) }];
     };
     below("dmgBonus", "Damage Bonus Multiplier", f.bonusFactor);
@@ -791,9 +799,14 @@ export function rowValues(
     raw["before:offtune"] = shownBefore(members[0]!, 2) / RESOURCE_SCALE.offtune;
     // ...and leaves them where the group's last press of its member does: a trailing dash's own too
     const own = members.filter((m) => m.member === snap.member), end = own[own.length - 1] ?? snap;
-    raw.energy = shown(end, 0) / RESOURCE_SCALE.energy;
-    raw.concerto = shown(end, 1) / RESOURCE_SCALE.concerto;
-    raw.offtune = shown(end, 2) / RESOURCE_SCALE.offtune;
+    // a running gauge reads where the last of them to move or feed it left it, as the opened rows do: a queued hit
+    // landing past a Tune Break reads the bar the break drained
+    (["energy", "concerto", "offtune"] as const).forEach((key, i) => {
+      const k = per.map((p, j) => members[j]!.member === snap.member && (Math.abs((Number(p.raw[key]) || 0)
+        - (Number(p.raw[`before:${key}`]) || 0)) >= 1e-9 || (p.sources[key] ?? []).some((r) =>
+        !RATE_SECTIONS.has(r.section ?? "")))).lastIndexOf(true);
+      raw[key] = shown(k < 0 ? end : members[k]!, i) / RESOURCE_SCALE[key];
+    });
     FORTE_GAUGES.forEach((key, i) => { raw[`gauge:${RESOURCE_NAME[key]}`] = shown(end, 3 + i) * end.forteScale[i]!; });
   }
 
@@ -801,7 +814,7 @@ export function rowValues(
   // panel is a table of them (popovers.ts `hitsPopover`), so the column's own rows are left empty
   const hits: RowHit[] = dealsDamage
     ? (members.length ? members : [snap]).flatMap((m) => (m.hitLog ?? (landedMv(m) ? [hitDamage(m)] : [])).map((h,
-      k) => ({ ...h, n: k + 1, source: m.action.name, owner: m.member, frame: h.at ?? m.frame })))
+      k) => ({ ...h, n: k + 1, source: m.action.name, owner: m.member, frame: h.at ?? m.realStarts })))
     : [];
   if (dealsDamage) sources.avg = [];
 

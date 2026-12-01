@@ -3,6 +3,7 @@ import { scopedKey } from "../solve/solver.js";
 import type { Axis, ScopedCompare } from "../solve/solver.js";
 import { fmt } from "./display.js";
 import { syncHash } from "./hash.js";
+import { lift, dismissOn } from "./layer.js";
 import { ROW_CAP, syncTagShows, prospectiveRows, teamRows, results, setVisibleRows, filters, resonatorFilters, OPTION_FILTER_MAPS, pruneGearFilters, settleLevels, pinnedRows } from "./model.js";
 import type { ResonatorFilter } from "./model.js";
 
@@ -42,7 +43,7 @@ export function rowCapWarning(total: number | null): void {
   pop.className = "ctxmenu rowcap";
   pop.textContent = `That would open ${fmt(total)} rows, which is over the ${fmt(ROW_CAP)} cap.`
     + ` Try using less comparisons, removing a resonator, or hiding resonators.`;
-  document.body.appendChild(pop);
+  lift(pop);
   // kept whole inside the viewport, wherever the reader's last input landed
   const [x, y] = lastPoint;
   const r = pop.getBoundingClientRect();
@@ -50,16 +51,9 @@ export function rowCapWarning(total: number | null): void {
   pop.style.top = `${Math.max(6, Math.min(y, innerHeight - r.height - 6))}px`;
   const close = (): void => {
     pop.remove();
-    removeEventListener("click", close, true);
-    removeEventListener("keydown", close, true);
-    removeEventListener("scroll", close, true);
+    stop();
   };
-  // deferred, or the click that asked for the change would take it down in the same tick
-  setTimeout(() => {
-    addEventListener("click", close, true);
-    addEventListener("keydown", close, true);
-    addEventListener("scroll", close, true);
-  });
+  const stop = dismissOn([["click", close], ["keydown", close], ["scroll", close]]);
 }
 /** Commit one filter change or refuse it: `change` mutates the state and returns its undo, which
  *  runs when the prospective row count would cross `ROW_CAP`. Every way to change a filter goes

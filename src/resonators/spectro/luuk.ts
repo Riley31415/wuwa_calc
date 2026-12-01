@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { casting, currentCast, currentHit, runningAction, currentMember, previousPress, runningAnyOf, chainAs, applied, queue, applyCurrent, maxStackIncrease, revokeCurrent, stacksOfEnemy, applyEnemy, applyTeam, isHeld, stacksOf, lostOnSwap, forte1, addGain, addStat, getStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE, SWAP } from "../../engine/def/action.js";
 import { TUNE_STRAIN_SHIFTING, tuneBreak, midairBreak, applyStrain, TUNE_BREAK, TUNE_STRAIN_INTERFERED, TUNE_SHIFTABLE, strainPayout } from "../tunebreak.js";
 import { DAYBREAKERS_SPINE } from "../../weapons/gauntlet.js";
 import { NEW_STD_GAUNTLET, ABYSS_SURGES } from "../../weapons/standard.js";
@@ -12,6 +12,7 @@ import { NEBULOUS_CANNON_MAINSLOT, GILDED_REVELATION_5PC } from "../../echoes/la
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { START } from "../../engine/def/markers.js";
 
 /* ----------------------------------------------------------------------------------- actions */
 
@@ -285,6 +286,9 @@ const MA4 = luukAction("Mid-air - Such is Light 4 Plunge", { input: Input.Basic,
   castPosition: Position.Midair, after: [MA3, MA3R], endPosition: Position.Grounded, animFrames: 60,
   animPriority: { 2: 3, 38: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 40, mv: 10478, energy: 155, concerto: 100, offtune: 4960, forte1: 1550 }]});
+// held Basic in mid-air casts the plunge outright, no chain behind it
+const MA4Hold = MA4.variant(MA4.name, { input: Input.BasicHold, castPosition: Position.Midair });
+MA4Hold.formOf = MA4;
 const Outro = luukAction("Outro - Bow to the Last Light", {
   animFrames: 0,
   cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 50000 }], input: Input.SwapOut, minConcerto: 10000,
@@ -405,8 +409,8 @@ export const LUUK_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Gauntlets,
   color: "#ddb246",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, HA, DC, MA1, MA1.swapIn(), MA2, MA3, MA2R, MA3R, MA4, MDC, Skill, Ring,
-    Breach, Glare, GoldenImpale, Gavel, Liberation, Intro, Outro, midairBreak(tuneBreak(94, 94, [0, 94], [0, 70],
+  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, HA, DC, MA1, MA1.swapIn(), MA2, MA3, MA2R, MA3R, MA4, MA4Hold, MDC, Skill,
+    Ring, Breach, Glare, GoldenImpale, Gavel, Liberation, Intro, Outro, midairBreak(tuneBreak(94, 94, [0, 94], [0, 70],
     [[72, 160000]], { 0: 11, 90: 0 }))],
   maxEnergy: 12500,
   forteScale: [0.01, 1, 1, 1, 1],
@@ -541,18 +545,21 @@ const MA23 = new ActionGroup("Mid-air - Scythe: Dissection 23", [MA2, MA3]);
 const Jump23 = new ActionGroup("Mid-air - Scythe: Resection 23", [MA2R, MA3R]);
 
 const LK_ROTATION = new Rotation([
-  // start lib costs too much ER
-  Intro, Jump23, Ring.dash(), GoldenImpale,
-  Jump123, Breach, GoldenImpale,
-  Jump123, Glare, Gavel,
-  Liberation, Skill.insta(), Outro,
+  Intro, MA23.hitDash(2), Ring.dash(), GoldenImpale,
+  MA123.hitDash(2), Breach.dash(), GoldenImpale,
+  MA123.hitDash(2), Glare, Gavel,
+  Liberation, Skill.instaSwap(),
+   Outro,
 ]);
 
 const LK_ROTATION_16s = new Rotation([
-  Intro, Jump23, Ring.dash(), GoldenImpale,
-  Jump123, Breach, GoldenImpale,
-  Jump123, Glare, Gavel,
-  Liberation, Jump123, Ring.insta(), Outro,
+  START, BA1.insta(), Skill, Liberation, MA4Hold, SWAP,
+  
+  Intro, MA23.hitDash(2), Ring.dash(), GoldenImpale,
+  MA123.hitDash(2), Breach.dash(), GoldenImpale,
+  MA123.hitDash(2), Glare, Gavel,
+  Liberation, MA123.hitDash(2), Ring.instaSwap(),
+  Outro,
 ]);
 
 export const LUUK = new Loadout({

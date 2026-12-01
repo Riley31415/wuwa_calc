@@ -2,8 +2,9 @@
 // `x.js?clone=N` is evaluated again, and so is every kit, weapon and echo module it imports, each Gear a new object.
 // the Negative Statuses too (resonators/status.js): one of each per clone, as their own kit debuffs are
 const KIT = /\/dist\/src\/(?:resonators\/[^/]+\/|weapons\/|echoes\/)[^/]+\.js$|\/dist\/src\/resonators\/status\.js$/;
-// the stat tables hold the registries the solver reads builds back out of: one copy for everybody
-const SHARED = /\/echoes\/(?:mainstats|substats)\.js$/;
+// the stat tables hold the registries the solver reads builds back out of, and echoes.js the `Echo` class the pages
+// tell an echo apart by (`instanceof`): one copy for everybody — its caches key on each clone's own builds anyway
+const SHARED = /\/echoes\/(?:mainstats|substats|echoes)\.js$/;
 
 /** Whether a clone takes its own copy of the module at `url`. */
 export const clones = (url) => KIT.test(url) && !SHARED.test(url);

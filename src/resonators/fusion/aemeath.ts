@@ -739,6 +739,7 @@ export const AEMEATH_RESONATOR = new Resonator({
 
 const ABA123 = new ActionGroup("Basic - Aemeath 123", [ABA1, ABA2, ABA3]);
 const ABA234 = new ActionGroup("Basic - Aemeath 234", [ABA2, ABA3, ABA4]);
+const ABA1234 = new ActionGroup("Basic - Aemeath 1234", [ABA1, ABA2, ABA3, ABA4]);
 const MBA234 = new ActionGroup("Basic - Mech 234", [MBA2, MBA3, MBA4]);
 
 /** Intro (+40 Rate, Starlume) into Stage 3-4, Overdrive (Rate 2 with Starlume — Unbound, Stardust),
@@ -770,7 +771,7 @@ const AE_ROTATION_RUPTURE = new Rotation([
   Intro, SIGILLUM, ABA34, Lib1,
   MBA234, Duet,
   ABA234, Duet,
-  MHA2, Lib2, ABA123.firstHit(),
+  MHA2, Lib2, ABA123.instaSwap(),
   Outro,
 ]);
 const AE_ROTATION_S1_RUPTURE = new Rotation([
@@ -779,7 +780,7 @@ const AE_ROTATION_S1_RUPTURE = new Rotation([
   Intro, SIGILLUM, ABA34, Lib1,
   MBA234, Duet,
   ABA234, Duet,
-  MHA2, Lib2, ABA123.firstHit(),
+  MHA2, Lib2, ABA123.instaSwap(),
   Outro,
 ]);
 

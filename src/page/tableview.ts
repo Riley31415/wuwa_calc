@@ -57,9 +57,10 @@ export const teamFigure = (run: TeamRun): number => Math.floor(teamMode === "dpr
 /** One member's share of those sections, always per section whatever the team column reads. */
 export const personalFigure = (run: TeamRun, name: string): number => Math.floor(run.sectionBySlot.reduce((a,
   by) => a + (by.get(name) ?? 0), 0) / Math.max(1, run.sectionTotals.length));
-/** Beside DPR, Loop 1's length (the log's LOOP 1, the rotation after the opening one) as a dimmed
- *  subscript — plain for the sizing row. DPS reads alone. */
-const loopTime = (run: TeamRun): string => `${(run.sectionSeconds[1] ?? run.sectionSeconds[0] ?? 0).toFixed(1)}s`;
+/** Beside DPR, the first 4 rotations' average length as a dimmed subscript — plain for the sizing
+ *  row. DPS reads alone. */
+const loopTime = (run: TeamRun): string => `${(run.sectionSeconds.slice(0, 4).reduce((a, b) => a + b, 0)
+  / Math.max(1, Math.min(4, run.sectionSeconds.length))).toFixed(1)}s`;
 const teamText = (run: TeamRun): string => (run.error !== undefined ? "error"
   : fmt(teamFigure(run)) + (teamMode === "dpr" ? loopTime(run) : ""));
 // a team whose solve threw reads "error", the message on hover; its row still opens to the log so far

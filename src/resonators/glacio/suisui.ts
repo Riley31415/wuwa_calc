@@ -556,15 +556,15 @@ const FBA12 = new ActionGroup("Basic - Drizzle Stance 12", [FBA1, FBA2]);
  *  the scramble's Liberation is already banked) and 122.2 every loop after — both well clear of the
  *  100 the Outro spends. */
 const SS_ROTATION = new Rotation([
-  SWAPIN, BA123, ESkillSky, FHA.firstHit(),
+  SWAPIN, BA123, ESkillSky, FHA.hit(),
   FSkill,
   FBA12,
-  FHA.firstHit(),
+  FHA.hit(),
   Liberation, FORBIDDEN_BASTION, Outro,
-  //FHA.hitCancel(), FSkill, FBA12.lastCommit(), FHA.hitCancel(), // needs r3 weapon, 4.33s loop
+  //FHA.hitCancel(), FSkill, FBA12.commit(), FHA.hitCancel(), // needs r3 weapon, 4.33s loop
 
   IntroSky,
-  FHA.firstHit(), FSkill, FBA12, FHA.firstHit(), FMA, // needs r1 weapons, 5.03 loop
+  FHA.hit(), FSkill, FBA12, FHA.hit(), FMA, // needs r1 weapons, 5.03 loop
   Liberation, FORBIDDEN_BASTION, Outro,
 ]);
 

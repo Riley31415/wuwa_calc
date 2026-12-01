@@ -515,23 +515,26 @@ const PolychromeLeap123 = new ActionGroup("Forte - Polychrome Leap 123", [Polych
   PolychromeLeap3]);
 
 const LY_ROTATION = new Rotation([
-  Intro, Skill, VOIDWING_MOTH.instaDash(), HYVATIA, HERON.instaDash(), STONEWALL_BRACER_1.instaDash(), Liberation,
-    SparkCollision,
+  Intro, Skill,
+  SparkCollision,
   PolychromeLeap123,
-  VisualImpact, Outro,
+  VisualImpact, 
+  Liberation, VOIDWING_MOTH.insta(), HYVATIA, HERON.insta(), STONEWALL_BRACER_1.insta(), Outro,
 ]);
 // S6: the Parade outlasts her Outro, so only the first arrival opens it with Spark Collision; every later
 // visit is already in it, presses Additive Color, and leaps on the Intro's 120 Lumiflow
 const LY_ROTATION_S6 = new Rotation([
-  Intro.firstIntro(), Skill, VOIDWING_MOTH.instaDash(), HYVATIA, HERON.instaDash(), STONEWALL_BRACER_1.instaDash(),
-    Liberation, SparkCollision,
+  Intro.firstIntro(), Skill,
+  SparkCollision,
   PolychromeLeap123,
-  VisualImpact, Outro,
+  VisualImpact, 
+  Liberation, VOIDWING_MOTH.insta(), HYVATIA, HERON.insta(), STONEWALL_BRACER_1.insta(), Outro,
 
-  Intro, VOIDWING_MOTH.instaDash(), HYVATIA, HERON.instaDash(), STONEWALL_BRACER_1.instaDash(),
-  KBA1, KBA2, KHeavy, AdditiveColor, Liberation,
+  Intro, 
+  KBA1, KBA2, KHeavy, AdditiveColor,
   PolychromeLeap123,
-  VisualImpact, Outro,
+  VisualImpact, 
+  Liberation, VOIDWING_MOTH.insta(), HYVATIA, HERON.insta(), STONEWALL_BRACER_1.insta(), Outro,
 ]);
 
 export const LYNAE_RUPTURE = build(15091, MODE_RUPTURE);

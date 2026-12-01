@@ -17,6 +17,7 @@ import { fmt } from "./display.js";
 import { loadoutName } from "../solve/solver.js";
 import { results, weaponHue } from "./model.js";
 import { esc, clearPops, rect, zoom } from "./dom.js";
+import { lift } from "./layer.js";
 import { resonatorPopover, piecePopover, statsPanel, declaredRows, menuStatRows, eachHit } from "./popovers.js";
 import type { PanelRow } from "./popovers.js";
 import { TEAM_ROW, teamChart, teamCell } from "./charts.js";
@@ -194,7 +195,8 @@ export function summaryTable(run: TeamRun): string {
     + `<div class="tdps"><span class="fig big"><b>${big(Math.floor(run.total))}</b><span>DPS</span></span><span `
         + `class="over">${fmt(run.seconds, 1, true)} sec</span></div>`
     + `<div class="tdpr"><span class="fig mid"><b>${big(dpr)}</b><span>DPR</span></span><span `
-        + `class="over">${fmt(run.sectionSeconds[1] ?? run.sectionSeconds[0] ?? 0, 1, true)} sec</span></div>`
+        + `class="over">${fmt(run.sectionSeconds.slice(0, 4).reduce((a, b) => a + b, 0)
+          / Math.max(1, Math.min(4, run.sectionSeconds.length)), 1, true)} sec</span></div>`
     + `<div class="tpie">${total > 0 ? donutSvg(slices, total) : ""}</div>`
     + `</div>`;
 }
@@ -274,7 +276,7 @@ export function wireSourcePanels(root: HTMLElement): void {
   };
 
   const place = (cell: Element, pop: HTMLElement, beside?: Element): void => {
-    if (pop.parentElement !== document.body) document.body.appendChild(pop);
+    lift(pop);
     pop.style.visibility = "hidden";
     pop.style.display = "block";
     const c = rect(cell);

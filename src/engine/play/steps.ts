@@ -12,7 +12,7 @@ export interface Step {
   action: Action; slot: number; by: HeldBuff | null; group: ActionGroup | null; end: boolean; spill: ActionGroup | null;
     queued: boolean; event: boolean; timing?: Timing | null; timedFrame?: number; source?: object; at?: number;
     into?: Result | null; away?: boolean; frames?: number; closes?: boolean; triggered?: boolean; hold?: boolean;
-    waited?: boolean; holdShift?: number; endCut?: boolean; endWatched?: boolean; dash?: { out: number; delay: number;
+    waited?: boolean; holdShift?: number; endCut?: boolean; dash?: { out: number; delay: number;
     };
 }
 /** The steps still to play: whatever was put in front (a stack, its top playing next) ahead of the
@@ -114,7 +114,7 @@ export function newStep(
     into: from ? from.into : undefined, away: from ? from.away : undefined,
     frames: from ? from.frames : undefined, closes: from ? from.closes : undefined, triggered: from ? from.triggered
       : undefined, endCut: from?.cut,
-    endWatched: from?.watched, hold, waited: false, holdShift: undefined,
+    hold, waited: false, holdShift: undefined,
   };
 }
 /** A timed step plays its own Action. */

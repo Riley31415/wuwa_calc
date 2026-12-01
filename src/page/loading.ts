@@ -8,6 +8,7 @@ import type { Member, Filters } from "../solve/solver.js";
 import { TEAMS, bestPicks, estimatedRowCount } from "./model.js";
 import { loadShipped, saveSolves, isShipped } from "./solvestore.js";
 import { paint, workerPool, solveAll } from "./pool.js";
+import { lift } from "./layer.js";
 
 /* ---------------------------------------------------------------------------------- overlay */
 
@@ -85,7 +86,7 @@ export function showError(err: unknown): void {
   box.hidden = false;
   box.textContent = errorText;
   // out of the comparison page's search column, whose sticky aside would stack it under the page
-  if (overlay.parentElement !== document.body) document.body.append(overlay);
+  lift(overlay);
   clearTimeout(overlayTimer);
   overlayTimer = undefined;
   overlay.hidden = false;

@@ -145,7 +145,7 @@ const NAMES = new Map<Press, string>([[P.BA1, "BA1"], [P.BA2, "BA2"], [P.BA3, "B
   [P.Skill, "Skill"],
   [P.Illation, "Illation"], [P.Transmutation, "Transmutation"], [P.Liberation, "Liberation"], [P.EchoesLiberation,
     "echoes → Liberation"], [P.Intro, "Intro"]]);
-const CUT_NAMES: Record<Cut, string> = { [Cut.Last]: "", [Cut.Insta]: ".instant()", [Cut.Hit]: ".firstHit()",
+const CUT_NAMES: Record<Cut, string> = { [Cut.Last]: "", [Cut.Insta]: ".instant()", [Cut.Hit]: ".hit()",
   [Cut.Dash]: ".dash()",
   [Cut.Jump]: ".jump()", [Cut.InstaJump]: ".instantJump()", [Cut.HitJump]: ".hitJump()" };
 const label = (f: Found): string => f.steps.map(([p, c]) => `${NAMES.get(p)}${CUT_NAMES[c]}`).join(" → ") + (f.echoAtEnd

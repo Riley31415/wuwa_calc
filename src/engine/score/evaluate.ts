@@ -60,7 +60,6 @@ export function evaluate(state: State, action: Action, triggered = false, source
   setPhaseMask((castSide ? CAST_PHASES : 0) | (hitSide ? HIT_PHASES : 0) | (lands ? ON_HIT_PHASES : 0) |
     (half === null ? END_PHASES : 0));
   if (castSide) ctx.pressCut = false;
-  if (half === null) ctx.pressWatched = false;
   const cap = slot.resonator?.caps ?? NO_CAPS;
   // the press's own `valid`, read as it was pressed (`checkPress()`)
   const invalid = castSide && pressInvalid;
@@ -433,7 +432,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
     pending: undefined,
   };
   // each hook gain this part banked is stamped with its frame (the report's frame column)
-  if (ctx.tracing) for (const a of ctx.adds) a.at ??= frameStart;
+  if (ctx.tracing) for (const a of ctx.adds) a.at ??= realStart;
   const snapshot: ResolvedSnapshot | null = !ctx.tracing ? null : {
     ...result,
     atk: foldStat(effective, Stat.BaseAtk, Stat.BonusAtk, Stat.FlatAtk),

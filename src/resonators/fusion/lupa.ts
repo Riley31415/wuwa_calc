@@ -503,7 +503,7 @@ const LUPA_RESONATOR = new Resonator({
 const MA12 = new ActionGroup("Mid-air - Flaming Star 12", [MA1, MA2]);
 
 const LP_LOOP = new Rotation([
-  SWAPIN, BA1.firstHit(), Skill1,
+  SWAPIN, BA1.hit(), Skill1,
   
   EIntro, HERON.instaDash(), STONEWALL_BRACER_1.instaDash(), Intro, LIONESS_OF_GLORY, Liberation,
   USkill, MA12, EMA3, EHA4, UFSkill, Outro,

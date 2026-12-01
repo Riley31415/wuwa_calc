@@ -384,11 +384,11 @@ const LY_ROTATION_BASIC = new Rotation([
     LAMPYLUMEN_MYRIAD_3.dash(),
   Liberation, StridingLionEntry,
   // best Striding Lion fill for Sanhua + Shorekeeper (window search, 31068 team DPS)
-  FMA1.firstHit(), MountainRoamer, FMA2.insta(), MountainRoamer,
-  FMA1.firstHit(), MountainRoamer, FMA2.insta(), MountainRoamer,
+  FMA1.hit(), MountainRoamer, FMA2.insta(), MountainRoamer,
+  FMA1.hit(), MountainRoamer, FMA2.insta(), MountainRoamer,
   FMA1.insta(), MountainRoamer, FMA2.insta(), MountainRoamer,
   FMA1.insta(), MountainRoamer, FMA2.insta(), MountainRoamer,
-  FMA1.firstHit(), MountainRoamer, //FMA2.instant(), MountainRoamer, // best is 9 skill in practice?
+  FMA1.hit(), MountainRoamer, //FMA2.instant(), MountainRoamer, // best is 9 skill in practice?
   StormyKicks.insta(),
   Outro,
 ]);

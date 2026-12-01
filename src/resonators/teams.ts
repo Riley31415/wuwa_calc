@@ -161,8 +161,8 @@ const TEAMS: Slot[][] = [
   [[SUISUI], [PHRO_9s], HIYUKI],
   [[SUISUI], [LINGYANG], HIYUKI],
   [[PHRO_9s], [LUCILLA], HIYUKI],
-  [[SUISUI], [CARLOTTA_FAST], HIYUKI],
-  [HIYUKI, [CARLOTTA_FAST], [LUCILLA_CHAFE]],
+  //[[SUISUI], [CARLOTTA_FAST], HIYUKI],
+  //[HIYUKI, [CARLOTTA_FAST], [LUCILLA_CHAFE]],
   [[SUISUI, CHISA].orSupport(), [LUCILLA_CHAFE, LYNAE_RUPTURE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
 
   // geeek double dont publish
@@ -183,7 +183,8 @@ const TEAMS: Slot[][] = [
   [[QIUYUAN], SIGRIKA_FAST, [IUNO]],
 
   // luuk: spectro basic, tune strain
-  [[MORNYE].orSupport(), [SANHUA, DENIA_STRAIN], LUUK_16s],
+  [[MORNYE].orSupport(), [SANHUA], LUUK_16s],
+  [[MORNYE].orSupport(), [DENIA_STRAIN], LUUK_16s],
   // Baizhi shares too little Energy for Luuk to fill his bar beside Lynae
   [[MORNYE].orSupport(), [LYNAE_STRAIN], LUUK],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], LUUK],
@@ -265,8 +266,8 @@ const TEAMS: Slot[][] = [
   [PHRO_12s, [LILY], [DANJIN]],
   [PHRO_12s, [SHOREKEEPER].orSupport(), [LUCILLA]],
   [PHRO_12s, [LILY], [LUCILLA]],
-  [PHRO_12s, [QIUYUAN, ROCCIA], [SHOREKEEPER].orSupport()],
-  [PHRO_12s, [QIUYUAN, ROCCIA], [LILY]],
+  [PHRO_12s, [QIUYUAN], [SHOREKEEPER].orSupport()],
+  [PHRO_12s, [QIUYUAN], [LILY]],
   [PHRO_11s, [DANJIN], [SHOREKEEPER].orSupport()],
   [PHRO_11s, [DANJIN], [LILY]],
 
@@ -275,10 +276,11 @@ const TEAMS: Slot[][] = [
 
   // cartethyia: aero HP-scaling basic attack on Aero Erosion — Aero Rover and Chisa both raise the
   // status's own cap, which is what her Erosion ticks and her Blade's amplification both read
-  [[CHISA, ROVER_AERO, CIACCONA, LUCIELLE], [ANNA_CONCORD], CARTETHYIA],
   [[CHISA, ROVER_AERO, CIACCONA], [SANHUA, ROVER_AERO], CARTETHYIA],
   [[SUISUI, CHISA, CIACCONA].orSupport(), [SANHUA, ROVER_AERO, CHISA], CARTETHYIA],
   [[SUISUI].orSupport(), [CIACCONA], CARTETHYIA],
+  [[CHISA, ROVER_AERO, CIACCONA, LUCIELLE], [ANNA_CONCORD], CARTETHYIA],
+  [[CHISA, ROVER_AERO, CIACCONA, LUCIELLE, MORNYE], [LYNAE_RUPTURE], CARTETHYIA],
 
   // zani: spectro frazzle heavy
   // Baizhi shares too little Energy for Zani (beside Spectro Rover) or Phoebe to fill their bar

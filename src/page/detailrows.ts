@@ -130,9 +130,10 @@ function cellParts(
       html = `<span class="ctag ctag-${kind}"${tagPop}>${esc(tag.toUpperCase())}</span>${html}`;
     }
     const suffix = col.key === "mv" && row.scaling !== null ? ` ${SCALING_NAME[row.scaling]}` : "";
-    // the frame column counts from where the row's press, or its group's first, was cast
+    // the frame column counts from where the row's press, or its group's first, was cast: on the real timer, so
+    // frames inside a time stop still count
     const start = Math.min(...("line" in row ? (row.line.members?.length ? row.line.members : [row.line.snap])
-      : [row.snap]).map((s) => s.frame));
+      : [row.snap]).map((s) => s.realStarts));
     let pop = "";
     if (col.key === "action") {
       // a group's name is its expand control, no panel
@@ -176,7 +177,7 @@ function cellParts(
 export const FORTE_KEY = "forte";
 export const GAUGE_KEYS = [Resource.Forte1, Resource.Forte2, Resource.Forte3, Resource.Forte4,
   Resource.Forte5].map((r) => `gauge:${RESOURCE_NAME[r]}`);
-const BAR_COLOR: Record<string, string> = { concerto: "#ffffff", energy: "#f5c542", offtune: "#c4c7cc" };
+const BAR_COLOR: Record<string, string> = { concerto: "#ffffff", energy: "var(--amber)", offtune: "#c4c7cc" };
 const CONCERTO_CAP = 10000 / CONCERTO_UNIT, OFFTUNE_CAP = ENEMY_MAX_OFFTUNE / 10000;
 /** What the bars need: each member's energy cap, the forte gauges they use with each one's cap,
  *  and a gauge column to format any of the five by. */

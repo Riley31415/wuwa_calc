@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, currentCast, currentHit, runningAction, onType, elapsed, chainAs, previousCast, previousPress, queue, queueOutro, queueQTE, queueOn, applyCurrent, isHeld, revokeCurrent, removeStack, addGain, addStat, getStat } from "../../engine/hooks/context.js";
+import { casting, currentCast, currentHit, runningAction, onType, elapsed, chainAs, currentMember, queue, queueOutro, queueQTE, queueOn, applyCurrent, isHeld, revokeCurrent, removeStack, addGain, addStat, getStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, Action, DASH, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { tuneBreak, midairBreak, SWORD_BREAK } from "../tunebreak.js";
@@ -29,10 +29,11 @@ function brantAction(id: string, def: object): Action {
 // --- intro / outro
 // updateDebuffs is his own healing marker, read by every healing sonata and weapon (status.ts)
 // — applied to the healer alone, never the team
-// Interlude Applause: "The next Mid-air Attack begins at Stage 2", ended "when Brant lands early",
-// so the Intro leaves him airborne
+/** Interlude Applause: "The next Mid-air Attack begins at Stage 2", ended "when Brant lands early" — every press
+ *  before it keeps Stage 1's flip for the next to follow (the resonator's hooks). The Intro leaves him airborne. */
+const INTERLUDE_APPLAUSE = new Buff({ name: "Brant: Interlude Applause", lostOnSwap: true });
 const Intro = brantAction("Intro - Applaud for Me!", {
-  input: Input.Intro, endPosition: Position.Midair, updateBuffs: () => chainAs(MAFlip1),
+  input: Input.Intro, endPosition: Position.Midair, updateBuffs: () => applyCurrent(INTERLUDE_APPLAUSE, 1),
   qteFrames: 40, animFrames: 108, noSwapFrames: 107, castPriority: 11, motionStop: [0, 71],
   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 77, mv: 20279, offtune: 9600, forte1: 2000, updateDebuffs: () => applyCurrent(HEALS, 1) },
@@ -53,9 +54,6 @@ const Skill = brantAction("Skill - Anchors Aweigh!", { input: Input.Skill, castP
 const Liberation = brantAction("Liberation - To the Horizon", {
   input: Input.Liberation, animFrames: 236, timestop: [0, 236], motionStop: [0, 144], castPriority: 10,
   cooldown: 60 * 24, endPosition: Position.Midair,
-  // workaround for his Intro's Basic 2: cast right after the Intro, the next mid-air Basic still follows what the Intro
-  // left
-  updateBuffs: () => { if (previousCast()?.cast === Cast.Intro) chainAs(previousPress()); },
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 120, commitFrame: 0, mv: 8506, offtune: 6000 },
     { hitFrame: 125, commitFrame: 0, mv: 8506, offtune: 6000 },
@@ -405,6 +403,13 @@ const BRANT_RESONATOR = new Resonator({
   maxForte1: 10000,
 
   combatStart: () => applyCurrent(THEATRICAL_MOMENT, 1),
+  // Interlude Applause: spent by the Mid-air Attack it starts at Stage 2, kept through any other press
+  updateBuffs: () => {
+    if (!isHeld(INTERLUDE_APPLAUSE)) return;
+    if (midAir()) revokeCurrent(INTERLUDE_APPLAUSE);
+    else chainAs(MAFlip1);
+  },
+  afterAction: () => { if (currentMember().position === Position.Grounded) revokeCurrent(INTERLUDE_APPLAUSE); },
 
   stats: [[Stat.BaseHp, 11675], [Stat.BaseAtk, 375], [Stat.BaseDef, 1307.7754]],
 });
@@ -424,8 +429,8 @@ const BR_ROTATION_MDPS = new Rotation([
 const BR_DOUBLE_ANCHOR = new Rotation([
   // build 75 forte
   Intro.previsit(), MA2C, MAFlip2, 
-  MA3.firstHit(), DRAGON_OF_DIRGE.instaDash(), NM_INFERNO_RIDER.instaDash(), MA3, MAFlip3,
-  MA4.lastCommit(), SWAP,
+  MA3.hit(), DRAGON_OF_DIRGE.instaDash(), NM_INFERNO_RIDER.instaDash(), MA3, MAFlip3,
+  MA4.commit(), SWAP,
 
   // double anchor
   Intro, MA2.insta(), FSkill, Liberation,

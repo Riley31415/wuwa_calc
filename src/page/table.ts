@@ -26,7 +26,7 @@ const sideFit = new ResizeObserver((entries) => {
   }
 });
 
-/** Beside the table while it leaves ≥370px (one column of boxes plus scrollbar), else stacked
+/** Beside the table while it leaves one column of boxes (360px) plus its scrollbar, else stacked
  *  above it. Measured, since the table's width depends on which columns are open. */
 export function fitSide(): void {
   const layout = app.querySelector<HTMLElement>(".tclayout");
@@ -47,17 +47,22 @@ export function fitSide(): void {
   const bar = document.querySelector<HTMLElement>(".peebbar"), readme = side.querySelector<HTMLElement>(".tcopt");
   const barCss = bar && getComputedStyle(bar);
   if (row && barCss && readme && barCss.position === "fixed") {
-    // off its stylesheet offset rather than its box, which may still be mid-move
-    const shift = document.documentElement.clientWidth - parseFloat(barCss.right) - rect(readme).right;
+    // off its stylesheet offset rather than its box, which may still be mid-move; that offset adds `--sbw` as the last
+    // frame showed it (layer.ts), so it comes off for <main>'s scrollbar as it stands now
+    const sbw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sbw")) || 0;
+    const edge = parseFloat(barCss.right) - sbw, gutter = main.offsetWidth - main.clientWidth;
+    const shift = document.documentElement.clientWidth - edge - gutter - rect(readme).right;
     main.style.paddingRight = `${Math.max(0, parseFloat(getComputedStyle(main).paddingRight) - shift)}px`;
-    main.style.paddingLeft = barCss.right;
+    main.style.paddingLeft = `${edge}px`;
   }
   // off the header's outer cells, not `scrollWidth`, which would chase the aside's own width
   const table = rect(last).right - rect(first).left;
   let room = layout.clientWidth;
   // the table's gap from the aside: the centring band's own (`.tclayout::before`) comes off its width
   const beside = room - table - (parseFloat(getComputedStyle(layout).columnGap) || 0);
-  const stacked = !(row && beside >= 370);
+  // the browser's own scrollbar, always reserved (`scrollbar-gutter` in index.css)
+  const need = 360 + side.offsetWidth - side.clientWidth;
+  const stacked = !(row && beside >= need);
   if (!stacked) room = beside;
   else {
     main.style.paddingRight = "";

@@ -554,7 +554,7 @@ const BA123 = new ActionGroup("Basic - Stringblade 123", [BA1, BA2, BA3]);
 const BA1234 = new ActionGroup("Basic - Stringblade 1234", [BA1, BA2, BA3, BA4]);
 
 const QX_ROTATION = new Rotation([
-  START, BA1234.firstHit(), 
+  START, BA1234.hit(), 
   CALAMITY_EFFIGY.insta(), SWAP,
   
   START_LAST, BA1, Liberation, BA123,
@@ -563,11 +563,11 @@ const QX_ROTATION = new Rotation([
   Intro, MA1, MA3Skill, Skill,
   HA, FBA1234,
   FHA, Liberation, 
-  BA1234.firstHit(),
+  BA1234.hit(),
   CALAMITY_EFFIGY.insta(), Outro,
 ]);
 const QX_ROTATION_16s = new Rotation([
-  START, BA1234.firstHit(), 
+  START, BA1234.hit(), 
   CALAMITY_EFFIGY.insta(), SWAP,
 
   START_LAST, BA1, Liberation, BA123,
@@ -576,7 +576,7 @@ const QX_ROTATION_16s = new Rotation([
   Intro, MA1, MA3Skill, Skill,
   HA, FBA1234, FBA12,
   FHA, Liberation, 
-  BA1234.firstHit(),
+  BA1234.hit(),
   CALAMITY_EFFIGY.insta(), Outro,
 ]);
 

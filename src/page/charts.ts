@@ -9,6 +9,7 @@ import { loadoutName } from "../solve/solver.js";
 import type { TeamRun } from "../solve/teamrun.js";
 import { fmt } from "./display.js";
 import { esc, lazyPop } from "./dom.js";
+import { lift } from "./layer.js";
 import { iconOf } from "./icons.js";
 import { eachHit } from "./popovers.js";
 import { SUBSTAT_LABEL } from "./substatvalue.js";
@@ -449,7 +450,8 @@ function showBarPop(act: BarAction, total: number, x: number, y: number): void {
   if (!barPop) {
     barPop = document.createElement("div");
     barPop.className = "barpop";
-    document.body.append(barPop);
+    // once: it ranks over everything that floats, so nothing lifted later covers it (layer.ts)
+    lift(barPop);
   }
   barPop.hidden = false;
   if (act !== barPopAct) {

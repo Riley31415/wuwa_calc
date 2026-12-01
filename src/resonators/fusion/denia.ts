@@ -383,7 +383,7 @@ const MODE_STRAIN = new ResonanceMode({
  *  hers: a team
  *  buff's hitGlobal() runs on whoever is acting, after every infliction of the hit, so whichever member's Shifting cast
  *  comes
- *  first pays it out on their own action. Spent once the hit that fires it is in. */
+ *  first pays it out on their own action, and it is spent there. */
 const OFFTUNE_SURGE = new Buff({
   name: "Resonance Mode - Tune Strain",
   // S2 takes the same one-shot to the whole bar
@@ -392,8 +392,9 @@ const OFFTUNE_SURGE = new Buff({
     addGain({ directOfftune: ENEMY_MAX_OFFTUNE / 2 });
     // S2 takes the opening surge from half the bar to the whole — the other half is its own
     if (isHeld(DN_S2)) asSource(DN_S2, () => addGain({ directOfftune: ENEMY_MAX_OFFTUNE / 2 }));
+    // spent here, not in afterHit: a Shifting laid by a hit dealing nothing (`laysEvery2s()`) runs no afterHit
+    revokeTeam(OFFTUNE_SURGE);
   },
-  afterHit: () => { if (applied(TUNE_STRAIN_SHIFTING)) revokeTeam(OFFTUNE_SURGE); },
 });
 
 /* ------------------------------------------------------------------------------------- buffs */

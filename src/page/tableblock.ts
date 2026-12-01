@@ -16,8 +16,9 @@ let blockBox: HTMLElement | null = null;
 let blockDot: HTMLElement | null = null;
 /** The edges the dot sits on while it is dragged; null, the block's own bottom-right. */
 let dotAt: [number, number] | null = null;
-/** A mouse press that picked its cell: when, and whether it reached another — a click or a hold. */
-let blockPress: { at: number; scale: number; moved: boolean; } | null = null;
+/** A mouse press that picked its cell: when, whether it reached another — a click or a hold — and
+ *  whether that cell alone was the block already. */
+let blockPress: { at: number; scale: number; moved: boolean; again: boolean; } | null = null;
 let blocking = false;
 let bx = 0, by = 0;
 /** The copy buttons under a finished block (`showCopyMenu`). */
@@ -210,11 +211,14 @@ addEventListener("pointerdown", (e) => {
     });
     return;
   }
+  const was = block;
   clearBlock();
   if (e.button !== 0 || !cell || !grid || !tableView?.sorted.length) return;
   const scale = zoom();
-  blockPress = { at: performance.now(), scale, moved: false };
   [bx, by] = [e.clientX / scale, e.clientY / scale];
+  const [row, col] = blockCellAt(grid, bx, by);
+  const again = !!was && was.r0 === was.r1 && was.c0 === was.c1 && was.r0 === row && was.c0 === col;
+  blockPress = { at: performance.now(), scale, moved: false, again };
   blocking = true;
   dropPanel();
   holdPanels(true);
@@ -237,8 +241,15 @@ const endBlockPress = (e: PointerEvent): void => {
   blockPress = null;
   blocking = false;
   holdPanels(false);
-  // a quick press that never left its cell was a click: its click goes on
-  if (!press.moved && performance.now() - press.at < HOLD) return;
+  // a quick press that never left its cell was a click: its click goes on, unless the cell was the
+  // one picked already — then it shuts the pick and its menu
+  if (!press.moved && performance.now() - press.at < HOLD) {
+    if (!press.again) return;
+    clearBlock();
+    document.querySelector(".ctxmenu")?.dispatchEvent(new Event("closemenu"));
+    swallowClick();
+    return;
+  }
   showCopyMenu();
   swallowClick();
 };
@@ -262,6 +273,8 @@ function copyTableBlock(mode: CopyMode): void {
   if (!block || !view) return;
   const c0 = Math.max(block.c0, 0), c1 = Math.min(block.c1, tracks - 3);
   if (c0 > c1) return;
+  // a single cell is a figure to paste: Sheets' plain text, whatever the mode
+  if (block.r0 === block.r1 && c0 === c1) mode = "sheets";
   if (mode === "image") {
     copyTableImage(block.r0, block.r1, c0, c1);
     return;

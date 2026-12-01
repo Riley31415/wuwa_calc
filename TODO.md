@@ -1,3 +1,4 @@
+
 #
 phrololab rebranding
 add fan material disclaimer
@@ -21,7 +22,6 @@ add best sequences as a list
 # tb stuff
 tb preference as a timing cancel marker
 team level and section level
-find tb timeout frames (cant tb after lib/intro etc)
 
 # to get from wuwalab
 all swap ins
@@ -29,6 +29,8 @@ new frames
 hitlag
 transform echo noinput duration - assumed full animation rn
 lingyang cancels research
+calcharo intro double cast
+tune break timeout
 
 # missing resources
 fully implement current HP, healing

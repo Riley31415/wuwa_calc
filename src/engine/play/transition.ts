@@ -2,7 +2,7 @@
 import { SKIP, dashFor, NO_VALID_DASH } from "../def/action.js";
 import type { Action } from "../def/action.js";
 import { AUTO_DASH } from "../def/markers.js";
-import { timingProblem } from "../def/actionhelpers.js";
+import { bulletTarget, timingProblem } from "../def/actionhelpers.js";
 import { asSource } from "../hooks/stacks.js";
 import { inputActions } from "./inputs.js";
 import type { TeamMember } from "../state/member.js";
@@ -99,11 +99,20 @@ export function openWatch(state: State, steps: StepQueue, owner: TeamMember, pre
   };
   // an unwritten press plays at last commit, into a swap as well: a sooner swap would land its hits off field, past
   // whatever it loses on swapping out — a kit writes `.instant()` where it means that
-  if (timing === Timing.Implied) timing = Timing.LastCommit;
+  if (timing === Timing.Implied) timing = Timing.Commit;
+  // an insta swap goes only into a swap or an Outro with no animation, and plays as instant with no break ahead of it
+  const noBreak = timing === Timing.InstaSwap;
+  if (noBreak) {
+    if (next.cast === Cast.Outro && next.animFrames > 0) fail(`.instaSwap() into ${next.name}, an Outro with an `
+      + `animation — write .insta() there`);
+    if (!(next.input === Input.SwapOut || next.cast === Cast.Outro)) fail(`.instaSwap() into ${next.name} — it goes `
+      + `only before a swap or an Outro with no animation`);
+    timing = Timing.Instant;
+  }
   const why = timingProblem(x, timing, timedFrame);
   if (why) fail(why);
-  if (next.input === Input.Auto && timing !== Timing.LastCommit) {
-    fail(`${timing} timing into ${next.name}, which plays itself as the animation ends — leave it at last commit`);
+  if (next.input === Input.Auto && !(timing === Timing.Commit && bulletTarget(x, timing, timedFrame) === x.cutFrame)) {
+    fail(`${timing} timing into ${next.name}, which plays itself as the animation ends — leave it at .commit()`);
   }
   if (next.heldInput && timing === Timing.Timed && timedFrame < HOLD_BUFFER) {
     fail(`a hold into ${next.name} can't make frame ${timedFrame}: it is out ${HOLD_BUFFER} frames at the soonest`);
@@ -129,8 +138,8 @@ export function openWatch(state: State, steps: StepQueue, owner: TeamMember, pre
     }
     dashCheck = after && after !== SKIP && timing !== Timing.Timed && after.timing !== Timing.Summon &&
       after.cast !== Cast.Dash && after.cast !== Cast.Jump
-      ? { state, owner, pressed, x, y: after, start: castAt, timing, castable: [], available: [], mashSafe: [],
-        dashed: false } : null;
+      ? { state, owner, pressed, x, y: after, start: castAt, timing, timedFrame, castable: [], available: [],
+        mashSafe: [], dashed: false } : null;
   }
   // none behind a press that moves its member (an `endPosition` other than where they stood as it was cast: on which
   // frame isn't known, so neither is the dash it allows)
@@ -141,21 +150,18 @@ export function openWatch(state: State, steps: StepQueue, owner: TeamMember, pre
     state, owner, pressed, x, whole, next, timing, timedFrame, source, start: castAt,
       horizon: last + INPUT_PRECISION + HOLD_BUFFER + 1,
     swaps, standBefore: stood, row: null, playsToBefore: 0, resolve,
-    castable: [], mashSafe: [], available: [], breaks: state.enemy.resonator?.breakFor ? [] : null, breakAt: -1,
-      inputDelay: 0,
+    castable: [], mashSafe: [], available: [], breaks: !noBreak && state.enemy.resonator?.breakFor ? [] : null,
+      breakAt: -1, inputDelay: 0,
     dashes: looks ? [] : null, dashMash: [], dashBy: null, dash: null, dashOut: 0, dashDelay: 0,
-    target: timing === Timing.Instant ? 0 : timing === Timing.FirstHit ? firstHit(x) : x.cutFrame, first: firstHit(x),
+    target: timing === Timing.Instant ? 0 : timing === Timing.Hit || timing === Timing.Commit
+      ? bulletTarget(x, timing, timedFrame) : x.cutFrame, first: firstHit(x),
     listedFor: null, listed: false,
     memo: { owner, prev: null, met: new Map() }, key: [-1, null, 0, 0, 0, 0, 0, 0, 0],
     read: 0, given: false, tb: null, cutAhead: -1, strideTo: -1,
   };
 }
-/** A press's first hit frame, 0 where it has no bullet. */
-function firstHit(x: Action): number {
-  let first = Infinity;
-  for (const b of x.bullets) if (b.hitFrame < first) first = b.hitFrame;
-  return first === Infinity ? 0 : first;
-}
+/** A press's first hit frame — what `.hit()` aims at — 0 where it has no bullet. */
+const firstHit = (x: Action): number => (x.bullets.length ? bulletTarget(x, Timing.Hit, 1) : 0);
 /** Record every frame of the watched press played since the last, and cut it on the first that its timing's rules
  *  are met — throwing past its horizon with none. */
 export function settleTransition(state: State): void {
@@ -359,13 +365,13 @@ function decideCut(w: TransitionWatch, f: number): number | null {
     w.inputDelay = 0;
     return f >= w.whole.animFrames ? f : null;
   }
-  // the break first: where the press's own timing brings it out, it cuts there, ahead of the next press — ahead of a
-  // swap (which lets the press play on) only at last commit, so nothing the swap would have kept is dropped
-  const b = w.swaps && t !== Timing.LastCommit ? null : w.breaks;
+  // the break first: where the press's own timing brings it out, it cuts there, ahead of the next press — a swap too,
+  // at any timing: the press is cut there, so its bullets not yet committed are dropped, as any cut drops them
+  const b = w.breaks;
   const breakDelay = !b ? null : t === Timing.Timed 
     ? (f === w.timedFrame && b[f] ? 0 : null)
     // never buffered: a break is always a precise input, `INPUT_PRECISION` after it opens
-    : cutsAt(f, t, w.target, false, true, b, b, null);
+    : cutsAt(f, t, w.target, false, true, w.whole.animFrames, b, b, null);
   if (breakDelay !== null) {
     w.breakAt = f;
     w.inputDelay = breakDelay;
@@ -377,7 +383,7 @@ function decideCut(w: TransitionWatch, f: number): number | null {
     w.inputDelay = 0;
     return f;
   }
-  const delay = cutsAt(f, t, w.target, w.next.heldInput, w.swaps, c, w.available, w.mashSafe);
+  const delay = cutsAt(f, t, w.target, w.next.heldInput, w.swaps, w.whole.animFrames, c, w.available, w.mashSafe);
   // a free dash, decided on the frame the press's own timing brings the dash out (`freeDash()`)
   if (delay === null && w.dashes && freeDash(w, f)) return f;
   if (delay === null) return null;
@@ -386,10 +392,11 @@ function decideCut(w: TransitionWatch, f: number): number | null {
   // cutting later than another timing aims refuses it for that one
   const lc = w.x.cutFrame, first = w.first;
   // a last commit at frame 0, or inside INPUT_PRECISION under instant, cuts where instant does: either stands there
-  if (t !== Timing.LastCommit && f >= lc && lc > 0 && !(t === Timing.Instant && lc <= INPUT_PRECISION))
-    failCut(w, ` cuts at frame ${f}, at or past its last commit (${lc}) — leave it at last commit`);
+  const atLast = t === Timing.Commit && w.target === lc;
+  if (!atLast && f >= lc && lc > 0 && !(t === Timing.Instant && lc <= INPUT_PRECISION))
+    failCut(w, ` cuts at frame ${f}, at or past its last commit (${lc}) — leave it at .commit()`);
   if (t === Timing.Instant && first > INPUT_PRECISION && f > first)
-    failCut(w, ` cuts at frame ${f}, past its first hit (${first}) — write .firstHit() instead`);
+    failCut(w, ` cuts at frame ${f}, past its first hit (${first}) — write .hit() instead`);
   return f;
 }
 /** Refuse the watched timing: `why`, under the press and the timing it was written at. */
@@ -404,12 +411,13 @@ function failCut(w: TransitionWatch, why: string): never {
 function freeDash(w: TransitionWatch, f: number): boolean {
   const P = INPUT_PRECISION, t = w.timing, lc = w.x.cutFrame, dash = w.dashBy;
   // the press's own timing refuses a cut at or past its last commit, and an instant one past its first hit
-  if ((t !== Timing.LastCommit && f >= lc && lc > 0) || (t === Timing.Instant && w.first > P && f > w.first)) {
+  if ((!(t === Timing.Commit && w.target === lc) && f >= lc && lc > 0) || (t === Timing.Instant && w.first > P &&
+    f > w.first)) {
     w.dashes = null;
     return false;
   }
   if (!dash || !w.dashes![f]) return false;
-  const delay = cutsAt(f, t, w.target, false, false, w.dashes!, w.dashes!, w.dashMash);
+  const delay = cutsAt(f, t, w.target, false, false, w.whole.animFrames, w.dashes!, w.dashes!, w.dashMash);
   if (delay === null) return false;
   w.dashes = null;
   const { state, owner, x, next } = w, swapsOff = next.cast === Cast.Outro || next.input === Input.SwapOut;
@@ -420,7 +428,7 @@ function freeDash(w: TransitionWatch, f: number): boolean {
     c[g] = w.given && x.freeForNext(next, g) === g && (!swapsOff || w.start + g >= state.noSwapUntil);
     a[g] = a[f]!;
     m[g] = m[f]!;
-    if (cutsAt(g, t, w.target, next.heldInput, w.swaps, c, a, m) !== null) {
+    if (cutsAt(g, t, w.target, next.heldInput, w.swaps, w.whole.animFrames, c, a, m) !== null) {
       own = g;
       break;
     }
@@ -439,7 +447,7 @@ function freeDash(w: TransitionWatch, f: number): boolean {
     dc[g] = ok && dash.freeForNext(next, g) === g && (!swapsOff || w.start + f + g >= state.noSwapUntil);
     da[g] = ok;
     dm[g] = mash;
-    const d = cutsAt(g, Timing.LastCommit, dash.cutFrame, next.heldInput, w.swaps, dc, da, dm);
+    const d = cutsAt(g, Timing.Commit, dash.cutFrame, next.heldInput, w.swaps, dash.animFrames, dc, da, dm);
     if (d !== null) {
       out = g;
       after = d;
@@ -460,7 +468,7 @@ function freeDash(w: TransitionWatch, f: number): boolean {
  *  (following `pressed`, let out by `x`), read until `y` comes out behind the dash (`checkWrittenDash()`). */
 interface DashCheck {
   state: State; owner: TeamMember; pressed: Action; x: Action; y: Action; start: number; timing: Timing;
-  castable: boolean[]; available: boolean[]; mashSafe: boolean[];
+  timedFrame: number; castable: boolean[]; available: boolean[]; mashSafe: boolean[];
   /** The dash was cast, and a default one: a break that took its place (`breakTaken()`) leaves nothing to judge, nor
    *  does a kit's own dodge (an attack of its own, Rebecca's or Galbrena's). */
   dashed: boolean;
@@ -500,11 +508,12 @@ export function checkWrittenDash(state: State, pressed: Action, at: number): voi
   dashCheck = null;
   if (!c.dashed || rootPress(pressed) !== rootPress(c.y)) return;
   settleDashCheck(state);
-  const first = c.x.bullets.length ? Math.min(...c.x.bullets.map((b) => b.hitFrame)) : 0;
-  const target = c.timing === Timing.Instant ? 0 : c.timing === Timing.FirstHit ? first : c.x.cutFrame;
+  const target = c.timing === Timing.Instant ? 0 : c.timing === Timing.Hit || c.timing === Timing.Commit
+    ? bulletTarget(c.x, c.timing, c.timedFrame) : c.x.cutFrame;
   const out = Math.round(at - c.start), swaps = swapsOut(c.y);
   for (let f = target; f <= out && f < c.castable.length; f++) {
-    if (cutsAt(f, c.timing, target, c.y.heldInput, swaps, c.castable, c.available, c.mashSafe) === null) continue;
+    if (cutsAt(f, c.timing, target, c.y.heldInput, swaps, c.x.animFrames, c.castable, c.available, c.mashSafe) === null)
+      continue;
     throw new Error(
       `${c.owner.name}: ${c.pressed.name}, DASH, ${c.y.name}: ${c.y.name} comes out at frame ${f} without the dash, `
       + `${out} with it — the dash isn't needed: leave it out`);
@@ -517,25 +526,30 @@ export function checkWrittenDash(state: State, pressed: Action, at: number): voi
  *    begun early would come out early, so it is timed precisely: f at the target + `INPUT_PRECISION` at the soonest
  *  - precise: aimed at f - `INPUT_PRECISION` (from the target on), castable through every frame to f (instant's aim at
  *    0 only available); the one way into a swap
- *  - buffered (never a swap): castable at none of the `INPUT_PRECISION` frames before f (from the cast on), its input
- *    giving no other press through them */
-function cutsAt(f: number, t: Timing, target: number, held: boolean, swaps: boolean,
+ *  - buffered (never a swap): only from the animation's end `anim` on — at it, whatever opened before; past it,
+ *    castable at none of the `INPUT_PRECISION` frames before f — its input giving no other press through them */
+function cutsAt(f: number, t: Timing, target: number, held: boolean, swaps: boolean, anim: number,
   castable: readonly boolean[], available: readonly boolean[], mashSafe: readonly boolean[] | null): number | null {
   const P = INPUT_PRECISION;
   if (f < target || !castable[f]) return null;
+  // an input put in ahead (a buffer, a hold begun early) comes out as the press's animation (`anim`) ends, or past it
+  // the first frame it can — never into an earlier cut, which only a precise input takes
+  const atEnd = f === anim;
   // a hold pressed before the cast is on the press's clock only from the cast
   if (held) {
     if (f - P - HOLD_BUFFER < Math.max(-P, target - P - HOLD_BUFFER)) return null;
-    for (let g = Math.max(0, f - P); g < f; g++) if (castable[g]) return f >= target + P ? P + HOLD_BUFFER : null;
-    return Math.min(f, P + HOLD_BUFFER);
+    let open = false;
+    for (let g = Math.max(0, f - P); g < f; g++) if (castable[g]) open = true;
+    if (atEnd || (!open && f > anim)) return Math.min(f, P + HOLD_BUFFER);
+    return open && f >= target + P ? P + HOLD_BUFFER : null;
   }
   const p = f - P;
   if (p < 0) return null;
-  let precise = p >= target, buffered = !swaps;
+  let precise = p >= target, buffered = !swaps && f >= anim;
   for (let g = p; g < f && (precise || buffered); g++) {
     const open = g === 0 && t === Timing.Instant ? !!available[0] : !!castable[g];
     if (!open) precise = false;
-    if (castable[g] || (mashSafe !== null && !mashSafe[g])) buffered = false;
+    if ((castable[g] && !atEnd) || (mashSafe !== null && !mashSafe[g])) buffered = false;
   }
   return precise ? P : buffered ? 0 : null;
 }

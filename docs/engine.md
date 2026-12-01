@@ -16,7 +16,10 @@ after it can't stop it. the action itself has no element/type/subtype: a def's o
 bullets share. no `bullets` = a cast alone that deals as nothing. an action has no `mv` of its own:
 every motion value is a bullet's
 - transitions: a rotation writes each press's intended `Timing` — `Implied` unwritten (last commit, into a swap
-  too), `.lastCommit()`, `.instant()`, `.firstHit()`, `.timed(n)`; `.dash()`, `.instantDash()`, ... for the press then a DASH or JUMP — and any DASH/JUMP/SWAP itself. the
+  too), `.commit(n)` (its nth commit, counted in frame order; its last unwritten), `.instant()`, `.instaSwap()` (instant into a SWAP or an Outro with no animation, no Tune
+  Break ahead of it so its bullets play on behind the swap; before anything else it throws, an Outro with an animation
+  included), `.hit(n)` (its nth hit, frame order; its first unwritten; `hitDash(n)`/`hitJump(n)` alike), `.timed(n)`; an
+  n past the press's bullets throws; `.dash()`, `.instantDash()`, ... for the press then a DASH or JUMP — and any DASH/JUMP/SWAP itself. the
   engine finds the cut into the next written press as the fight plays, "valid at f" meaning that press comes out at frame
   f of this one (past its priority, transform and no-swap frames, its conditions met as the fight stands then).
   `INPUT_PRECISION` (10), `HOLD_BUFFER` (12)
@@ -43,9 +46,11 @@ every motion value is a bullet's
   - the Tune Break is a candidate press of the watch's own: each frame the enemy's `breakFor()` says whether it could
     come out (full bar and every gate of tunebreak.ts) and the press's priority and transform frames must let it
     out. tested first each frame by the press's timing (`cutsAt()`, precise only: a break is never buffered), it cuts there and plays as the next step comes
-    up (`breakTaken()`): in a written plain DASH's place, else ahead of the step. ahead of a swap (SWAP, an Outro
-    with no animation) only at last commit, so nothing the swap would have kept is dropped; ahead of an Outro with
-    an animation at any timing. a press nothing watched breaks on its end (`afterAction`, `watchedPress()` false)
+    up (`breakTaken()`): in a written plain DASH's place, else ahead of the step — a swap or an Outro too, at any
+    timing: the break cuts the press, so bullets it hadn't committed by then are dropped. this is the only way a break comes out: a press nothing watched lets none out, and
+    one may land between an `ActionGroup`'s members. it needs the break available: a damaging hit, anyone's, landing
+    on a bar already full (the one filling it doesn't count), from that hit's frame until an Intro input's cast, a
+    transform's or the first frame of any time stop (the break's own too) clears it
   - a press on `Input.Auto` (no button: Brant's flips) plays itself the frame the press before it finishes its
     animation, nothing else read, then hands over at its own timing like any press (last commit unwritten); any timing
     on the press before it but last commit throws
@@ -75,11 +80,14 @@ every motion value is a bullet's
     its input (`inputPriority`) has its own met — it is what its input gives. two at one priority with theirs met
     (a charge ready) is a tie, which throws. castable at f: available there, and this press's priority, transform and
     no-swap frames let it out
-  - not a held input: timed n must be castable at n. instant, first hit and last commit aim at 0 / the first hit /
-    the last commit and take the first frame f from the target either way makes, searched past the animation's end
+  - not a held input: timed n must be castable at n. instant, hit and commit aim at 0 / the nth hit / the nth
+    commit (the last by default) and take the first frame f from the target either way makes, searched past the animation's end
     (to the last hit still landing): precise, aimed at f - `INPUT_PRECISION` (from the target on), castable through
-    every frame from the aim to f (instant's aim at frame 0 need only be available); buffered (never a swap), castable at f after
-    `INPUT_PRECISION` frames (from the cast on) it wasn't, its input giving no other press through them that would
+    every frame from the aim to f (instant's aim at frame 0 need only be available); buffered (never a swap) only from
+    the animation's end on — a buffer never cuts early, a priority drop before the end is a precise input's alone
+    (Lynae's Liberation drops at 238, a buffered echo still comes out at 240): at the end whatever opened before it,
+    past it castable at f after `INPUT_PRECISION` frames it wasn't (a held input begun early likewise waits for the
+    end), its input giving no other press through them that would
     come out (a charge ready and let out by this press's priority, transform and no-swap frames: a mash into one
     on its cooldown is safe). none by its horizon: it throws
   - a held input never reads what its tap would give: pressed `INPUT_PRECISION + HOLD_BUFFER` (22) before it comes
@@ -88,8 +96,8 @@ every motion value is a bullet's
     soonest; castable on any of the `INPUT_PRECISION` frames before it would come out, a hold begun early fires early,
     so it is precise: out at the target + `INPUT_PRECISION` at the soonest (target 100, castable from 90: out at 110);
     timed n must be castable at n, n at least `HOLD_BUFFER`
-  - each throws where it cuts later than another timing aims: first hit or instant at or past the last commit (use
-    last commit), instant past the first hit where first hit is allowed (use first hit)
+  - each throws where it cuts later than another timing aims: a hit, an earlier commit or instant at or past the
+    last commit (use `.commit()`), instant past the first hit where a hit is allowed (use `.hit()`)
   - the row's tag box reads the cut (`cutAt`) and the next press's input alone: none where it played out; red at or
     inside `INPUT_PRECISION`, yellow short of the last commit, blue past it; DASH/JUMP/SWAP/BREAK for a next press on
     Dash (or Successful Dodge), Jump, Outro or the Tune Break, else CANCEL; `@ Nf`, its note the timing it was written at
@@ -112,7 +120,7 @@ every motion value is a bullet's
   written timing (`.instant()`, ...) on a background press throws. an
   Auto press's cast, like a background one's, takes none of the clock (`castsInstantly`); the log dims both kinds' rows
 - a transform echo casts and holds at 5 (wuwalab's `skill_priority`) with `transformFrames` over its whole animation: inside them a press on the swap input (a SWAP, an Outro), a Dodge input or no input (`Input.Background`) is free — every other input waits them out, an Intro and a swap-in included (`transformFor()`). it holds its owner through them: a swap-in or Intro into them before then throws (`Slot.arrive`); their own next press ends it
-- dodge lockout, on the dodge definitions alone (dodge.ts): every press on Dodge, a kit's own and a successful dodge included, `grants: DODGE_GRANTS` and `lacks: GROUND_DODGE_LACKS` (`AIR_DODGE_LACKS` for a mid-air one). a ground one starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s, no dash of any kind); an air one gives `No Air Dash/Dodge` until grounded or a transform echo
+- dodge lockout, on the dodge definitions alone (dodge.ts): every press on Dodge, ground or air, a kit's own and a successful dodge included, `grants: DODGE_GRANTS` and `lacks: DODGE_LACKS`. the first starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s, no dash of any kind)
 - swap cooldown: leaving the field (a swap or an Outro) starts 60 real frames (they run through time stop) before a swap may bring that member back, else it throws (`TeamMember.swappedInto`); an Intro into them bypasses and clears it, and leaving during their own Intro starts none. An exit resolver that plays a plain `SWAP` hands over as a written SWAP does: the next member opens on their SWAPIN chain
 - priority: a press's `animPriority` (`{ 0: 5, 10: 2 }`, frame -> tier) is what it holds while it
   plays, its `castPriority` what it cuts in at; one press cuts another only with a `castPriority`
@@ -200,7 +208,6 @@ every motion value is a bullet's
   the rest of the old the same way. a buff's own clock (a regen, a drain, a status, a stack timer)
   never pauses: it runs on the game timer like its duration. a cooldown's wait runs on the game timer; an animation hold (Hecate) on the
   real one. a queued event (`queueEvent()`, the auto Tune Break) waits for the press playing to end, and
-  the Tune Break is never set off while a time stop stands or is still to come (Xiangli Yao's banked
-  Liberation stop): the first press ending past it fires it
+  the Tune Break never comes out while a time stop stands; one still to come doesn't hold it
 - the row sums its hits' damage/mv/gauges and shows the last hit's stats; `applied()` and friends
   see only the part being run

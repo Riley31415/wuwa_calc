@@ -395,13 +395,13 @@ const SK_LOOP = new Rotation([
   BA12, Skill, 
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation,
   // Illation's butterflies land after the swap, into the next Intro's Concerto
-  BA12.firstHit(), FHA.jump(), MA.insta(), Outro,
+  BA12.hit(), FHA.jump(), MA.insta(), Outro,
 
   // a first arrival with no opener before it carries no forte in: Basic 3 makes up the 1
   Intro.firstIntro(),
   BA123, Skill, 
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation,
-  BA12.firstHit(), FHA.jump(), MA.insta(), Outro,
+  BA12.hit(), FHA.jump(), MA.insta(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

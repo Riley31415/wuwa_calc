@@ -318,7 +318,7 @@ const BA1234 = new ActionGroup("Basic - Blazing Enlightenment 1234", [BA1, BA2, 
 const BA34 = new ActionGroup("Basic - Blazing Enlightenment 34", [BA3, BA4]);
 
 const CH_ROTATION = new Rotation([
-  START_LAST, BA1.insta(), Skill.firstHit(), Liberation, FlamingSacrifice.firstHit(), SWAP,
+  START_LAST, BA1.insta(), Skill.hit(), Liberation, FlamingSacrifice.hit(), SWAP,
 
   Intro, SMA,
   MHA, BA34, SBA,

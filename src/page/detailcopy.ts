@@ -2,6 +2,7 @@
 import { watchTouch, HOLD } from "./cellpick.js";
 import { rect, COPY_ITEMS, keepCopyMode, copyBlock, copyModeNow } from "./dom.js";
 import type { CopyMode } from "./dom.js";
+import { lift } from "./layer.js";
 import { dropPanel } from "./panels.js";
 import { snapshotCells } from "./snapshot.js";
 
@@ -56,9 +57,10 @@ export function dropCopyMenu(): void {
 export function showCopyMenu(box: HTMLElement, copy: (mode: CopyMode) => void,
     after?: (menu: HTMLElement) => void): void {
   dropCopyMenu();
-  const menu = document.body.appendChild(document.createElement("div"));
+  const menu = document.createElement("div");
   menu.className = "copymenu teamcopy";
   menu.innerHTML = COPY_ITEMS;
+  lift(menu);
   copyMenu = menu;
   copyFor = copy;
   placeMenu = () => {
@@ -100,15 +102,18 @@ function backdropOf(el: Element): string {
   }
   return getComputedStyle(document.body).backgroundColor;
 }
-/** Copy a block as `mode`: its text rows, or a picture of its cells as they stand on the page. */
-export function copyAs(mode: CopyMode, rows: () => string[][], cells: () => HTMLElement[]): void {
-  if (mode !== "image") {
-    copyBlock(rows(), mode);
+/** Copy a block as `mode`: its text rows, or a picture of its cells as they stand on the page, `heads` on top. */
+export function copyAs(mode: CopyMode, rows: () => string[][], cells: () => HTMLElement[],
+    heads: () => HTMLElement[] = () => []): void {
+  const shot = cells();
+  // a single cell is a figure to paste: Sheets' plain text, whatever the mode
+  if (mode !== "image" || shot.length === 1) {
+    copyBlock(rows(), shot.length === 1 ? "sheets" : mode);
     return;
   }
-  const clip = navigator.clipboard, shot = cells();
+  const clip = navigator.clipboard;
   if (!clip || typeof ClipboardItem === "undefined" || !shot.length) return;
-  const png = snapshotCells(shot, backdropOf(shot[0]!));
+  const png = snapshotCells(shot, backdropOf(shot[0]!), heads());
   clip.write([new ClipboardItem({ "image/png": png })]).catch(() => { });
 }
 /** A table block's own cells, a row at a time. */

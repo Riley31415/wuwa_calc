@@ -9,7 +9,7 @@ import { SWAPIN } from "../../engine/def/markers.js";
 import type { BulletDef } from "../../engine/def/actiondef.js";
 import type { TeamMember } from "../../engine/state/member.js";
 import { HEALS } from "../status.js";
-import { applyConcord, applyRupture, concordLockout, tuneBreak, tuneConcordResponse, tuneRuptureResponse, concordResponseField, TUNE_CONCORD_RESPONDER, TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_SHIFTABLE } from "../tunebreak.js";
+import { applyConcord, applyRupture, tuneBreak, tuneConcordResponse, tuneRuptureResponse, concordResponseField, TUNE_CONCORD_RESPONDER, TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_SHIFTABLE } from "../tunebreak.js";
 import { NIGHTMARES_DESIRE, STRINGMASTER, WHISPERS_OF_SIRENS } from "../../weapons/rectifier.js";
 import { NEW_STD_RECTIFIER, COSMIC_RIPPLES } from "../../weapons/standard.js";
 import { AUGMENT, RADIANT_DAWN } from "../../weapons/battlepass.js";
@@ -17,7 +17,7 @@ import { POLEMOS, POLEMOS_MAINSLOT, THORNS_OF_AMBITION_5PC, COLLAPSAR_BLADE_MAIN
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { HERON, HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT } from "../../echoes/jinzhou.js";
+import { HERON, HERON_MAINSLOT, MOLTEN_RIFT_5PC, MOONLIT_CLOUDS_5PC, NM_INFERNO_RIDER, NM_INFERNO_RIDER_MAINSLOT, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT } from "../../echoes/jinzhou.js";
 import { AEMEATH_RESONATOR } from "./aemeath.js";
 import { LUUK_RESONATOR } from "../spectro/luuk.js";
 import { QINGXIAO_RESONATOR } from "../aero/qingxiao.js";
@@ -248,8 +248,6 @@ const shifts = (): boolean => runningAnyOf(SHIFTERS) && currentHit().mv > 0;
 const responding = (type: Type): boolean =>
   isCast(currentCast(), Cast.TuneBreak) && isType(type) && currentHit().index === 0;
 
-const BLOOM_LOCKOUT = concordLockout();
-
 /** Tune Concord: she lays Concord - Shifting, answers Concord - Interfered, and +2 Bloodthirst off
  *  every teammate's response to it (each once a second, as the responses already are). */
 const MODE_CONCORD = new ResonanceMode({
@@ -260,7 +258,7 @@ const MODE_CONCORD = new ResonanceMode({
   },
   updateDebuffs: () => { if (shifts()) applyConcord(); },
   hitGlobal: () => {
-    tuneConcordResponse(BloomConcord, BLOOM_LOCKOUT);
+    tuneConcordResponse(BloomConcord);
     if (responding(Type.Concord)) applyCurrent(BLOODTHIRST, 2);
   },
 });
@@ -275,7 +273,7 @@ const MODE_RUPTURE = new ResonanceMode({
   updateDebuffs: () => { if (shifts()) applyRupture(); },
   hitGlobal: () => {
     tuneRuptureResponse(BloomRupture);
-    tuneConcordResponse(BloomConcord, BLOOM_LOCKOUT);
+    tuneConcordResponse(BloomConcord);
     if (responding(Type.Rupture)) applyCurrent(BLOODTHIRST, 10);
   },
 });
@@ -501,18 +499,18 @@ const BA123 = new ActionGroup("Basic - Thornrose Prelude 123", [BA1, BA2, BA3]);
 
 const ANNA_ROT_SUBDPS = new Rotation([
   SWAPIN, BA123, 
-  Intro, RosetteVoracity.firstHit(), 
+  Intro, RosetteVoracity.hit(), 
   Liberation, Pyre, 
   Thorncage, CBA234, 
-  Eclipse, EfflorescentHold.insta(),
-  POLEMOS, HYVATIA, HERON.insta(),STONEWALL_BRACER_1.insta(), VOIDWING_MOTH.insta(), Outro,
+  Eclipse, EfflorescentHold.hit(),//.hit(-2),
+  POLEMOS, HYVATIA, HERON.insta(),STONEWALL_BRACER_1.insta(), VOIDWING_MOTH.insta(), NM_INFERNO_RIDER.insta(), Outro,
 ]);
 
 const ANNA_ROT_MDPS = new Rotation([
-  Intro, RosetteVoracity.firstHit(), 
+  Intro, RosetteVoracity.hit(), 
   Liberation, Pyre, 
   Thorncage, CBA23finale, CBA123finale,
-  Eclipse, EfflorescentHold.insta(),
+  Eclipse, EfflorescentHold.hit(),//.hit(-2),
   Outro,
 ]);
 
@@ -549,6 +547,7 @@ export const ANNA_CONCORD = new Loadout({
     RADIANT_DAWN],
   echoes: new Echoes({
   sets: [
+      new EchoLoadout(NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC),
     new EchoLoadout(POLEMOS_MAINSLOT, THORNS_OF_AMBITION_5PC),
     // Reel's team Tune Break Boost only pays a Tune DMG dealer
     new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),

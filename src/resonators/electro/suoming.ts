@@ -26,7 +26,7 @@ const DEEP_MIND = new Buff({ name: "Suoming: Deep Mind" });
 /** Awakened Mind: held from combat start, left for Deep Mind, back once Engraved Heart ends
  *  (Calamity Mind, between them, is neither). */
 const AWAKENED_MIND = new Buff({ name: "Suoming: Awakened Mind" });
-/** Unforsaken Mind's window: Basic Attack and Resonance Skill are Engraved Heart until it is cast. */
+/** Unforsaken Mind's window, from its animation's end: held Resonance Skill is Engraved Heart until it is cast. */
 const ENGRAVED_HEART_READY = new Buff({ name: "Suoming: Engraved Heart Ready" });
 
 /* ----------------------------------------------------------------------------------- actions */
@@ -212,12 +212,13 @@ const SealedDelusion = suomingAction("Forte Skill - Furled Canopy: Sealed Delusi
 const UnforsakenMind = suomingAction("Skill - Unfurled Canopy: Unforsaken Mind", { input: Input.Skill, inputPriority: 1,
   minForte1: 800, holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 68, castPriority: 5,
   bullets: [{ hitFrame: 59, mv: 15267, offtune: 8776 }], node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
-  updateBuffs: () => {
+  // Engraved Heart opens once the animation is over (cancel at 68); the hold buffers into it
+  afterAction: () => {
     applyCurrent(ENGRAVED_HEART_READY, 1);
   },
 });
 /** Calamity Mind for its own duration, Awakened Mind once it ends: Deep Mind is simply over. */
-const EngravedHeart = suomingAction("Forte Basic - Umbral Canopy: Engraved Heart", { input: Input.Basic,
+const EngravedHeart = suomingAction("Forte Basic - Umbral Canopy: Engraved Heart", { input: Input.SkillHold,
   inputPriority: 2, holds: ENGRAVED_HEART_READY,
   // 263 frames the prio drops to 2; the last hit is in at 250
   animFrames: 308, noSwapFrames: 256, timestop: [107, 240], motionStop: [107, 240], animPriority: { 108: 12, 263: 2 },
@@ -575,8 +576,8 @@ const SM_ROTATION_MDPS = new Rotation([
   Liberation,
   RiftCleaver.dash(),
   UBA12UHA12.dash(),
-  UBA12UHA1.timedDash(48),
-  UBA12.firstHit(),
+  UBA12UHA12,
+  //UBA12UHA1.hitDash(4),UBA12.hit(),
   UnforsakenMind, EngravedHeart, SUHSIN,
   Outro,
 ]);

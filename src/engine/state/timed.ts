@@ -7,7 +7,7 @@ import type { HeldBuff } from "./state.js";
  *  `cut`: on a press's end, whether its watch cut it short or it left on a swap — what `pressCut()` reads there. */
 export interface Timed { due: number; action: Action | null; slot: number; into: Result | null; by: HeldBuff | null;
   away?: boolean; apply?: () => void; frames?: number; closes?: boolean; triggered?: boolean; cut?: boolean;
-  watched?: boolean; behind?: boolean; at?: number; }
+  behind?: boolean; at?: number; }
 /** A clock entry with every field set, in one order — the queue's readers then see one shape. */
 export function timedEntry(
   due: number, action: Action | null, slot: number, by: HeldBuff | null, away: boolean | undefined, apply: (() => void)
@@ -15,7 +15,7 @@ export function timedEntry(
   frames: number | undefined, closes: boolean | undefined, triggered: boolean | undefined
 ): Timed {
   return { due, action, slot, into: null, by, away, apply, frames, closes, triggered, cut: undefined,
-    watched: undefined, behind: undefined, at: undefined };
+    behind: undefined, at: undefined };
 }
 /** `list` sorted by `due`, ties kept in order — the order a stable `sort()` leaves, without its call. */
 

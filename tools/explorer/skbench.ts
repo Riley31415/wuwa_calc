@@ -42,7 +42,7 @@ export const enum Cut { Last, Insta, Hit, Dash, Jump, InstaJump, HitJump }
 const CUT: Record<Cut, (a: Action) => Action> = {
   [Cut.Last]: (a) => a,
   [Cut.Insta]: (a) => a.insta(),
-  [Cut.Hit]: (a) => a.firstHit(),
+  [Cut.Hit]: (a) => a.hit(),
   [Cut.Dash]: (a) => a.dash(),
   [Cut.Jump]: (a) => a.jump(),
   [Cut.InstaJump]: (a) => a.instantJump(),

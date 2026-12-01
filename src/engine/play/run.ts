@@ -75,13 +75,12 @@ function shiftOffField(state: State, shift: number, from: number): void {
 }
 /** The end of a split press, where its animation (or its cut) runs out: afterAction() alone, over
  *  the roster as it stands, with no row of its own. */
-function closePress(state: State, action: Action, triggered: boolean, cut: boolean, watched = false): void {
+function closePress(state: State, action: Action, triggered: boolean, cut: boolean): void {
   const slot = state.slot;
   ctx.state = state;
   ctx.slot = slot;
   ctx.act = action;
   ctx.pressCut = cut;
-  ctx.pressWatched = watched;
   setPhaseMask(END_PHASES);
   ctx.actFrames = 0;
   ctx.triggered = triggered;
@@ -453,8 +452,8 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (mover && !step.into) {
       result.cutAt = ctx.actReal;
       result.nextInput = nextWritten(state, steps)?.input ?? Input.Background;
-      // the timing it played at: an unwritten one as the watch resolved it
-      result.timing = watch?.timing ?? timing;
+      // the timing it played at: an unwritten one as the watch resolved it, an insta swap as written
+      result.timing = timing === Timing.InstaSwap ? timing : watch?.timing ?? timing;
       result.timedFrame = timedFrame;
       // a free dash hands over where the watch found the next press comes out behind it
       if (step.dash) {
@@ -577,7 +576,7 @@ function runEnd(state: State, steps: StepQueue, step: Step, spillGroup: ActionGr
   if (step.away) state.onField = -1;
   ctx.pressFrames = step.frames ?? 0;
   ctx.pressStart = step.into?.realStarts ?? state.real;
-  closePress(state, step.action, !!step.triggered, !!step.endCut, !!step.endWatched);
+  closePress(state, step.action, !!step.triggered, !!step.endCut);
   state.setReal(Math.max(now, state.real));
   state.onField = field;
   state.active = before;

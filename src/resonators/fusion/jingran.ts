@@ -6,7 +6,7 @@ import { onAction, runningAction, currentCast, isActive, currentTeam, inflicting
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { START } from "../../engine/def/markers.js";
-import { DODGE_GRANTS, GROUND_DODGE_LACKS } from "../../engine/def/dodge.js";
+import { DODGE_GRANTS, DODGE_LACKS } from "../../engine/def/dodge.js";
 import { ActionField } from "../../engine/def/field.js";
 import { SHIELD, gainShield } from "../status.js";
 import { JINGRAN_SIG, THUNDERFLARE_DOMINION, VERDANT_SUMMIT } from "../../weapons/broadblade.js";
@@ -419,7 +419,7 @@ const JINGRAN_TALENTS = new Talent({
 /** Shadow Step: every dodge she makes on the ground in combat — a fixed 30 + 25 Fusion, Basic
  *  Attack DMG. */
 const ShadowStep = jingranAction("Dash - Shadow Step", { input: Input.Dash, castPosition: Position.Grounded,
-  lacks: GROUND_DODGE_LACKS, grants: DODGE_GRANTS, cast: Cast.Dash, animFrames: 20, animPriority: { 20: 0 },
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS, cast: Cast.Dash, animFrames: 20, animPriority: { 20: 0 },
   castPriority: 6, type: Type.Basic, scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 3000 },
   { hitFrame: 16, mv: 2500 }]});
 // "press or hold Normal Attack shortly after" the plunge, Shadow Step, Afterlife's Guide, Soul Raid or the Intro
