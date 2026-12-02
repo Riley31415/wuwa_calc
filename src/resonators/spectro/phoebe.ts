@@ -421,13 +421,16 @@ const PHOEBE_RESONATOR = new Resonator({
 
 /* --------------------------------------------------------------------------------- rotations */
 
+// a swap-in's Basic 1: Chamuel's Star with the ring still out (a later loop), else O Come Divine Light
+const BA1Resolver = new Action("Basic 1 Resolver", { cast: Cast.Basic, resolve: () => (isHeld(RING_OF_MIRRORS) ? CBA1
+  : BA1) });
 /** Confession, the support visit: the ring, then two Chamuel's Star chains each opening a
  *  Starflash (5 Spectro Frazzle, 30 Divine Voice) — which empties the bar exactly — then Utter
  *  Confession to refill it and re-enter the stance, the Liberation's eight stacks, and the Outro
  *  that hands Silent Prayer on. 101.5 Concerto over the visit, so the Outro fires. */
 const PHOEBE_CONFESSION_ROTATION = new Rotation([
   // leading, she has no Intro's 10 Concerto: one more chains make up the OUTRO's 100
-  SWAPIN, BA1.insta(), SkillConf, Liberation, Skill.dash(),
+  SWAPIN, BA1Resolver.insta(), SkillConf, Liberation, Skill.dash(),
   CBA123, Starflash,
   CBA123.dash(),
   CBA123, Starflash, HERON.insta(), Outro,
@@ -472,4 +475,4 @@ const PEEB_ECHOES_ABS = [
 export const PHOEBE_CONFESSION = new Loadout({ id: 15061, ...PHOEBE_BUILD, rotation: PHOEBE_CONFESSION_ROTATION,
   echoes: new Echoes({ ...PEEB_ROLLS, sets: PEEB_ECHOES_CONF }) });
 export const PHOEBE_ABSOLUTION = new Loadout({ id: 15062, ...PHOEBE_BUILD, rotation: PHOEBE_ABSOLUTION_ROTATION,
-  echoes: new Echoes({ ...PEEB_ROLLS, sets: PEEB_ECHOES_ABS }) });
+  echoes: new Echoes({ ...PEEB_ROLLS, sets: PEEB_ECHOES_ABS }), useAltIcon: true });

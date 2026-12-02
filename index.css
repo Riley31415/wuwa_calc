@@ -76,6 +76,8 @@ html { background: var(--bg); }
 body {
   margin: 0;
   height: 100vh;
+  /* the visible height on a phone: 100vh counts the browser's toolbar too, hiding the bottom corner switch under it */
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1436,6 +1438,8 @@ main {
 .logbar.pinned { position: absolute; top: 0; margin: 0; z-index: 42; }
 #app:not(.logpinned) > .logbar.pinned { display: none; }
 #app.logpinned > main { mask-image: linear-gradient(transparent var(--logbar), #000 var(--logbar)); }
+/* room under the log to scroll it clean off the top, the backdrop alone left in view */
+body.teampage main { padding-bottom: 100dvh; }
 .rotation-block .head { top: var(--logbar); }
 .gridwrap {
   margin-top: 22px;
@@ -2167,6 +2171,10 @@ main.stack { padding: 0 12px 420px; }
   pointer-events: none;
 }
 body.backdropped { background: transparent; }
+/* an animated set (backdropanim.ts): its square canvas laid as the still was, the still gone from its first frame */
+.backdrop canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; }
+.backdrop.animated { background-image: none !important; }
+.backdrop.animated canvas { visibility: visible; }
 /* banners switched off (team.ts's switch): no backdrop, the page's own ground back under it */
 body.nobanners .backdrop { display: none; }
 body.nobanners.backdropped { background: var(--bg); }

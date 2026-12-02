@@ -7,7 +7,7 @@ import { BANNERS, memberOfId } from "./banners.js";
 import { fmt } from "./display.js";
 import { esc, CLICK, deferredPop, rect } from "./dom.js";
 import { comparisonFilters } from "./filterbar.js";
-import { iconOf, ICON_SLOT } from "./icons.js";
+import { iconOf, loadoutIcon, ICON_SLOT } from "./icons.js";
 import { pinnedRows, results, filters, weaponPart, sequenceTag, refineTag, memberLabel, weaponHue, resonatorFilters, included, costTag, settleLevels } from "./model.js";
 import type { OptionKind, TeamRow } from "./model.js";
 import { subsLabel } from "./popovers.js";
@@ -350,7 +350,7 @@ export function comparisonTable(rows: TeamRow[]): string {
         + (seqTag ? ` data-sequence="${esc(seqTag)}" data-seq-gate="${combo.sequence}"` : "")
         + (refTag ? ` data-refine="${esc(refTag)}" data-ref-gate="${combo.weapon.refinement}"` : "")
         + ` style="--mem:${m.color};color:${m.color}">`
-        + `${iconOf(m.loadout.resonator)}<span class="res-label">${esc(memberLabel(m, combo, inCell))}</span>`
+        + `${loadoutIcon(m.loadout)}<span class="res-label">${esc(memberLabel(m, combo, inCell))}</span>`
         + `</div>`;
       const dpr = dprAt(i)
         ? `<div class="c num slotdpr" style="--mem:${m.color}">${fmt(personalFigure(run, m.name))}</div>` : "";

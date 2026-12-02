@@ -2,7 +2,7 @@
  * Hover panels: the markup every popover is built from (stat traces, action info, held buffs,
  * damage breakdowns, loadouts, the DPR table) and `wireSourcePanels`, which opens them.
  */
-import { iconOf, iconNamed } from "./icons.js";
+import { iconOf, iconNamed, loadoutIcon } from "./icons.js";
 import { Sonata } from "../engine/def/gear.js";
 import type { Gear } from "../engine/def/gear.js";
 import { Weapon } from "../engine/def/resonator.js";
@@ -60,7 +60,7 @@ export function loadoutTable(run: TeamRun, needs?: Map<string, Map<string, strin
       const hover = resonatorPopover(run, kitOf(b), equipped, b.member.name, slotHue);
       return `<div class="c mem${hover ? " has" : ""}"${hover}${pick(b.slot, "sequences")} style="--mem:`
         + `${b.member.color}">`
-        + `${iconOf(b.member.loadout.resonator)}${esc(loadoutName(b.member.loadout, b.combo.sequence ||
+        + `${loadoutIcon(b.member.loadout)}${esc(loadoutName(b.member.loadout, b.combo.sequence ||
           undefined))}</div>`;
     }).join("")
     + `</div>`;
@@ -154,16 +154,16 @@ export function dprTable(run: TeamRun, lines?: ChainGroup[][]): string {
     + `<div class="c num tot">Total</div>`
     + `</div>`;
   const valueCell = (value: number, cls = ""): string => `<div class="c num${cls}">${fmt(value)}</div>`;
-  const rowLabel = (slot: string,
-    mem: string): string => `<div class="c name"${mem}>${iconNamed(slot)}${esc(slot)}</div>`;
+  const rowLabel = (slot: string, mem: string,
+    icon = iconNamed(slot)): string => `<div class="c name"${mem}>${icon}${esc(slot)}</div>`;
 
-  const dataRow = (slot: string, color: string): string => `<div class="rtrow">`
-    + rowLabel(slot, ` style="--mem:${color}"`)
+  const dataRow = (slot: string, color: string, icon?: string): string => `<div class="rtrow">`
+    + rowLabel(slot, ` style="--mem:${color}"`, icon)
     + sectionBySlot.slice(0, whole).map((by) => valueCell(by.get(slot) ?? 0)).join("")
     + valueCell(fightBySlot.get(slot) ?? 0, " tot")
     + `</div>`;
 
-  const memberRows = run.members.map((m) => dataRow(m.name, m.color)).join("");
+  const memberRows = run.members.map((m) => dataRow(m.name, m.color, loadoutIcon(m.loadout))).join("");
   const tuneBreakRow = dataRow(TUNE_BREAK_ENEMY.name, TUNE_BREAK_ENEMY.color);
   const totalRow = `<div class="rtrow total">`
     + rowLabel(TEAM_ROW, "")

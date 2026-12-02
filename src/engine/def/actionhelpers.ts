@@ -42,13 +42,13 @@ export const barGain = (b: Bullet, k: number): number => (k === 0 ? b.energy : k
  *  a commit any bullet's. */
 const counted = (a: Action, t: Timing.Hit | Timing.Commit): readonly Bullet[] =>
   (t === Timing.Hit ? a.bullets.filter((h) => h.mv > 0) : a.bullets);
-/** The frame `.hit(n)` / `.commit(n)` aims `a` at: its nth hit or commit to land, each counted in frame order, -1 the
- *  last, -2 the one before — `n` 0 the first hit, or the last commit (`cutFrame`). With none, its last commit. */
+/** The frame `.hit(n)` / `.commit(n)` aims `a` at: its nth hit or commit to land, each counted in frame order, 0 the
+ *  last, -1 the one before (a commit's last is `cutFrame`). With none, its last commit. */
 export function bulletTarget(a: Action, t: Timing.Hit | Timing.Commit, n: number): number {
   const of = counted(a, t);
-  if (!of.length || (t === Timing.Commit && (n === 0 || n === -1 || n === of.length))) return a.cutFrame;
+  if (!of.length || (t === Timing.Commit && (n === 0 || n === of.length))) return a.cutFrame;
   const frames = of.map((h) => (t === Timing.Hit ? h.hitFrame : h.commitFrame)).sort((x, y) => x - y);
-  return frames[n < 0 ? frames.length + n : Math.max(1, n) - 1] ?? a.cutFrame;
+  return frames[n > 0 ? n - 1 : frames.length - 1 + n] ?? a.cutFrame;
 }
 /** The frame timing `t` (`frame` for timed, `n` for a hit or commit) aims `a` at: 0, its nth hit or commit, or the
  *  frame written. */
@@ -61,8 +61,8 @@ export const timingTarget = (a: Action, t: Timing, frame: number): number =>
 export function timingProblem(a: Action, t: Timing, frame = 0): string | null {
   if (t === Timing.Hit && !counted(a, t).length) return "it has no bullet to hit";
   const count = t === Timing.Hit || t === Timing.Commit ? counted(a, t).length : 0;
-  if (count && frame !== 0 && (!Number.isInteger(frame) || Math.abs(frame) > count))
-    return `.${t}(${frame}) names no ${t} — it has ${count}: 1 to ${count}, or -1 (the last) to -${count}`;
+  if (count && (!Number.isInteger(frame) || frame > count || frame <= -count))
+    return `.${t}(${frame}) names no ${t} — it has ${count}: 1 to ${count}, or 0 (the last) to -${count - 1}`;
   if (t === Timing.Timed && (!Number.isInteger(frame) || frame < 0))
     return `a timed cut needs a whole frame, not ${frame}`;
   return null;

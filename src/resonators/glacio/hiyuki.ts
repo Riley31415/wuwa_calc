@@ -167,7 +167,7 @@ const UHA = hiyukiAction("Heavy - Foreclaimed Self", { input: Input.BasicHold, h
 /** Bitterfrost: trades all 3 Whiteout for a Snowforged Blade. Restores no Frostheart — the kit
  *  text excludes it by name from the Foreclaimed Self attacks that do. */
 // "If Hiyuki is airborne while casting this skill, she'll land on the ground first"
-const FHA = hiyukiAction("Heavy - Bitterfrost: Foreclaimed Self", { endPosition: Position.Grounded,
+const FHA = hiyukiAction("Forte Heavy - Bitterfrost: Foreclaimed Self", { endPosition: Position.Grounded,
   input: Input.BasicHold, inputPriority: 1, minForte3: 3, holds: FORECLAIMED_SELF, animFrames: 150,
   animPriority: { 0: 10 }, castPriority: 2, timestop: [0, 150], motionStop: [0, 150],
   node: Node.Normal, cast: Cast.Heavy, type: Type.Liberation, bullets: [
@@ -743,12 +743,14 @@ const HY_ROTATION = new Rotation([
   FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Outro,
 
   Intro.firstIntro(), BA3, FrostSplinter, Lib1,
+  //UHAUBA23, UHAUBA23, UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai, Iai.jump(), USkill2.dash(), Iai, // 4 iai
   UHAUBA23, UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), UMA3Hold,
   FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Skill.instaSwap(), Outro,
 
   SWAPIN, BA123.hit(), Skill,
   Intro, BA3, FrostSplinter, Lib1,
-  UHAUBA23, UHAUBA23.dash(),Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), UMA3Hold,
+  //UHAUBA23, UHAUBA23, UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai, Iai.jump(), USkill2.dash(), Iai, // 4 iai
+  UHAUBA23, UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), UMA3Hold,
   FHA, VOIDBORNE_CONSTRUCT, Lib2Hold, Skill.instaSwap(), Outro,
 ]);
 

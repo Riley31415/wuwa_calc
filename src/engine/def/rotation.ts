@@ -114,7 +114,9 @@ export function chainGates(chain: Chain, owner: TeamMember, hasIntro: boolean, r
     if (pressed.resolveFn) break;
     // a watched press (a timing written, else last commit) is planned at its timing
     const watched = pressed.animFrames > 0 && pressed.timing !== Timing.Summon && pressed.cast !== Cast.Outro;
-    const timing = m instanceof TimedStep ? m.timing : watched ? Timing.Commit : undefined;
+    // a step written only for its break intent (`.noBreak()`) keeps the timing it would have had unwritten
+    const own = m instanceof TimedStep && m.timing !== Timing.Implied && m.timing !== Timing.Resolver ? m.timing : null;
+    const timing = own ?? (watched ? Timing.Commit : undefined);
     // an instant one banks only the bullets committed inside `INPUT_PRECISION`
     const instant = timing === Timing.Instant || timing === Timing.InstaSwap;
     const a = instant ? committedBy(pressed, INPUT_PRECISION) : pressed;
@@ -306,8 +308,8 @@ export class Rotation {
       const [bare, step] = unstep(action);
       const entry = entryOf(action);
       const now = open as Building | null;
-      // a written SWAP closes the chain open on the press before it, played out — the scheduler plays
-      // the swap itself, behind any wait for the next visit (a section keeps it as its last entry)
+      // a written SWAP closes the chain open on the press before it — the scheduler plays it as the visit's
+      // last press like any written one, behind any wait for the next visit (a section keeps it as its last entry)
       if (action === SWAP && !inStart.length) {
         if (entries[0] && isOutro(unstep(entries[0])[0])) throw new Error(
           "rotation: SWAP right before an Outro — the Outro is the swap: write one or the other");

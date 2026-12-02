@@ -61,10 +61,8 @@ export function evaluate(state: State, action: Action, triggered = false, source
     (half === null ? END_PHASES : 0));
   if (castSide) ctx.pressCut = false;
   const cap = slot.resonator?.caps ?? NO_CAPS;
-  // the press's own `valid`, read as it was pressed (`checkPress()`)
-  const invalid = castSide && pressInvalid;
   const swapIn = castSide && pressSwapIn;
-  pressInvalid = pressSwapIn = false;
+  pressSwapIn = false;
   const realStart = state.real;
   let charged = action.cost();
   // a wait on the game timer plays the real frames that take, held on by any time stop landing
@@ -460,7 +458,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
       concerto: slot.concerto - (behind?.[1] ?? 0), offtune: state.offtune,
     energyBefore, concertoBefore, offtuneBefore,
     seq: ++traceSeq,
-    invalid, swapIn,
+    swapIn,
     delays: DELAYS,
     frame: frameStart, frames, active, timestopBanked,
     heldLocal, heldGlobal, heldEnemy,
@@ -550,37 +548,20 @@ export function checkPress(state: State, press: Action, at: number): void {
   ctx.slot = slot;
   ctx.validChainFree = opens;
   slot.chainKept = null;
-  let ok: boolean;
   try {
-    ok = press.available();
+    if (!press.available()) throw new Error(`${slot.name}: ${press.name} is cast where it isn't valid — it needs `
+      + (press.unmetOn(slot, slot.lastPress).join("; ") || "conditions none of its own reads false (a kit handler)"));
   } finally {
     ctx.validChainFree = false;
   }
-  pressInvalid = !ok;
   pressSwapIn = opens;
-  if (!ok) warnInvalid(state, slot, press);
   // an Intro always places its owner, wherever they came in
   if (press.cast === Cast.Intro && press.endPosition === null)
     throw new Error(`${slot.name}: ${press.name} declares no endPosition — every Intro places its owner`);
 }
 
 let traceSeq = 0;
-/** Presses already warned cast where their `valid` read false: one line per team, member and press. */
-const warned = new Set<string>();
-/** Warn that `action` was cast where its `valid` handler read false — once per team. */
-function warnInvalid(state: State, slot: TeamMember, action: Action): void {
-  const team = state.slots.map((m) => m.name).join(" / ");
-  const key = `${team}|${slot.name}|${action.name}`;
-  if (warned.has(key)) return;
-  warned.add(key);
-  const bars = `concerto ${slot.concerto / 100}, forte `
-    + `${slot.forte.map((v, i) => v * (slot.resonator?.forteScale[i] ?? 1)).join("/")}`;
-  console.warn(`[${team}] ${slot.name}: ${action.name} cast where it isn't valid `
-    + `(after ${slot.lastPress?.name ?? "nothing"}, ${bars})`);
-}
-/** Whether the press `checkPress()` just read was cast where it isn't valid — taken by its row (`evaluate()`). */
-let pressInvalid = false;
-/** Whether that press was the one an arrival with no Intro opened on — taken by its row too. */
+/** Whether the press `checkPress()` just read was the one an arrival with no Intro opened on — taken by its row. */
 let pressSwapIn = false;
 
 /** The clock entry that lands an Outro's own buffs (`queueQTE`) on the Intro's QTE frame `due`. */

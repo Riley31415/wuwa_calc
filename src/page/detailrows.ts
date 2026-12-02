@@ -108,8 +108,6 @@ function cellParts(
     if (col.key.startsWith("gauge:") && Number(row.raw[`clear:${col.key}`])) cls.push("buffed");
     // every bar alike: outside the cast's condition, or left below empty
     if (isRunning(col.key) && Number(row.raw[`short:${col.key}`])) cls.push("negative");
-    // a press cast without a buff its condition names
-    if (col.key === "action" && row.raw["short:buff"]) cls.push("negative");
 
     const text = (col.percent && typeof v === "number" ? `${fmtPctCell(v, col.key, PAD_DIGITS_COLUMNS.has(col.key))}%`
       : esc(fmt(v, digitsOf(row.raw, col), PAD_DIGITS_COLUMNS.has(col.key), GROUPED_COLUMNS.has(col.key))));

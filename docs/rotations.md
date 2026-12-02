@@ -38,7 +38,7 @@ Rotation markers, Intro chains and press order — read before writing or changi
 # chains and positions
 every press's whole condition is its condition fields, ANDed, the chain and the stand read first:
 `after: () => [BA1], castPosition: Position.Grounded, holds: STANCE, minForte1: 300` (see resonators.md). a press cast where it
-reads false reads red and warns once per team; OFF_FIELD presses neither check nor count
+reads false throws; OFF_FIELD presses neither check nor count
 - `after(X, ...)` — the press directly follows one of these: its owner's last own press this
   visit, any form of it (cuts, swap forms); DASH/JUMP stand for any press of that cast. left out, it
   follows anything (a Basic 1). read them off the kit text: stage n follows n−1, plus whatever the text

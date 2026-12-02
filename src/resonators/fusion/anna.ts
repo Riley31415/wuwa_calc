@@ -459,7 +459,7 @@ export const ANNA_RESONATOR = new Resonator({
   inherent2: FIRST_EMBRACE,
   element: Attribute.Fusion,
   weapon: WeaponType.Rectifier,
-  color: "#972c49",
+  color: "#e26b77",
   // a swap-in opens on Prelude 1 or, in Eclipse Phantom, Waltz 1 (mid-air: the plunge of the form she is in)
   actions: [BA1, BA1.swapIn(), BA2, BA3, Efflorescent, EfflorescentHold, MA, MA.swapIn(), DC, RosetteVoracity, Pyre,
     CBA1, CBA1.swapIn(), CBA2, Overture, CBA3, CBA4, Finale, EMA, EMA.swapIn(), EDC, Thorncage, Eclipse, Evernight,
@@ -502,15 +502,17 @@ const ANNA_ROT_SUBDPS = new Rotation([
   Intro, RosetteVoracity.hit(), 
   Liberation, Pyre, 
   Thorncage, CBA234, 
-  Eclipse, EfflorescentHold.hit(),//.hit(-2),
+  Eclipse, EfflorescentHold.hit(),
   POLEMOS, HYVATIA, HERON.insta(),STONEWALL_BRACER_1.insta(), VOIDWING_MOTH.insta(), NM_INFERNO_RIDER.insta(), Outro,
 ]);
 
 const ANNA_ROT_MDPS = new Rotation([
   Intro, RosetteVoracity.hit(), 
   Liberation, Pyre, 
-  Thorncage, CBA23finale, CBA123finale,
-  Eclipse, EfflorescentHold.hit(),//.hit(-2),
+  Thorncage, CBA23finale, 
+  Eclipse, 
+  CBA12Overture3finale,
+  EfflorescentHold.hit(),
   Outro,
 ]);
 

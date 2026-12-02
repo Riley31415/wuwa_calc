@@ -142,7 +142,7 @@ const keysFor = (action: Action, ...stats: (Stat | EnemyStat)[]): StatKey[] =>
 
 /** The subtype a row's stats were read under: its last damaging hit's. */
 const sub = (action: Action): Subtype | null => action.lastDamage?.subtype ?? null;
-/** Tune Concord is the Tune formula with RES and DEF left out (damage.ts), so it reads as tune here. */
+/** Tune Concord is the Tune formula with DEF left out (damage.ts), so it reads as tune here. */
 const tune = (action: Action): boolean => action.scaling === Scaling.Tune || action.scaling === Scaling.Concord;
 const special = (action: Action): boolean =>
   action.scaling === Scaling.Dot || tune(action) || action.scaling === Scaling.Fixed;
@@ -192,7 +192,7 @@ const FEEDS: Record<string, (action: Action) => StatKey[]> = {
     : a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.DefReduce)
     : keysFor(a, Stat.DefIgnoreNew, Stat.DefIgnoreOld, EnemyStat.DefReduce)),
   effRes: (a) => (a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.ResReduce)
-    : fixed(a) || concord(a) ? []
+    : fixed(a) ? []
     : keysFor(a, Stat.ResIgnore, EnemyStat.ResReduce)),
   // energy/concerto/offtune are running totals — `rowValues()` builds their panels by hand
 };
@@ -252,7 +252,6 @@ export const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
   push("Commits", press.bullets.some((h) => h.commitFrame !== h.hitFrame)
     ? press.bullets.map((h) => `${h.commitFrame}f`).join(", ") : null);
   // cast where its `valid` handler read false
-  push("Valid", snap.invalid ? "no" : null);
   // what queued it — a buff, a piece of gear, the cast it followed — in its owner's colour
   if (source) info.push({ label: "Source", value: source.name, source: source.source });
   return info;
@@ -417,9 +416,10 @@ function intentNote(snap: ResolvedSnapshot): string {
   if (kind === Timing.Timed) return `Cancel at exactly ${snap.timedFrame}f`;
   // a hit or commit named by number (`.hit(2)`, `.commit(1)`); unnumbered, the first hit or the last commit
   if (kind === Timing.Hit && n > 1) return `Cancel after hit ${n}`;
-  if (kind === Timing.Hit && n < 0) return n === -1 ? "Cancel after last hit" : `Cancel after hit ${-n} from the end`;
+  if (kind === Timing.Hit && n === 0) return "Cancel after last hit";
+  if (kind === Timing.Hit && n < 0) return `Cancel after hit ${1 - n} from the end`;
   if (kind === Timing.Commit && n > 0 && n < snap.action.bullets.length) return `Cancel endlag after commit ${n}`;
-  if (kind === Timing.Commit && n < -1) return `Cancel endlag after commit ${-n} from the end`;
+  if (kind === Timing.Commit && n < 0) return `Cancel endlag after commit ${1 - n} from the end`;
   return INTENT_NOTE[kind];
 }
 const INTENT_NOTE: Record<Exclude<Timing, Timing.Timed>, string> = {
@@ -520,7 +520,7 @@ export function rowValues(
       : ((1 + snap.stat(Stat.TotalDmg) / 100) * (1 + snap.stat(Stat.DamageTaken) / 100)
         * (tune(snap.action) ? 1 + snap.stat(Stat.TBB) / 100 : 1) - 1) * 100,
     effDef: fixed(snap.action) || concord(snap.action) ? null : effectiveShred(snap) * 100,
-    effRes: fixed(snap.action) || concord(snap.action) ? null : effectiveRes(snap),
+    effRes: fixed(snap.action) ? null : effectiveRes(snap),
     energy: shown(snap, 0) / RESOURCE_SCALE.energy,
     concerto: shown(snap, 1) / RESOURCE_SCALE.concerto,
     offtune: shown(snap, 2) / RESOURCE_SCALE.offtune,
@@ -545,7 +545,6 @@ export function rowValues(
   raw["short:offtune"] = low(2) ? 1 : 0;
   FORTE_GAUGES.forEach((key, i) => { raw[`short:gauge:${RESOURCE_NAME[key]}`] = low(3 + i) ? 1 : 0; });
   // ...and the press itself, cast where its `valid` read false
-  raw["short:buff"] = snap.invalid ? "not valid" : 0;
 
   // a panel with a heading and Total 0 is an answer; only blank cells drop theirs
   const sources: Sources = {};
@@ -770,7 +769,6 @@ export function rowValues(
         ...FORTE_GAUGES.map((k) => `short:gauge:${RESOURCE_NAME[k]}`)]) {
       raw[key] = per.some((p) => Number(p.raw[key])) ? 1 : 0;
     }
-    raw["short:buff"] = per.map((p) => p.raw["short:buff"]).filter(Boolean).join(", ") || 0;
     for (const key of COMBINED_COLUMNS) {
       if (sources[key] === undefined && key === "mv") continue;
       // the rate sections are the last member's to carry one, a member banking no energy aside

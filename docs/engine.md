@@ -16,10 +16,12 @@ after it can't stop it. the action itself has no element/type/subtype: a def's o
 bullets share. no `bullets` = a cast alone that deals as nothing. an action has no `mv` of its own:
 every motion value is a bullet's
 - transitions: a rotation writes each press's intended `Timing` — `Implied` unwritten (last commit, into a swap
-  too), `.commit(n)` (its nth commit, counted in frame order; its last unwritten), `.instant()`, `.instaSwap()` (instant into a SWAP or an Outro with no animation, no Tune
+  too), `.commit(n)` (its nth commit, counted in frame order; 0 the last, -1 the one before; its last unwritten), `.instant()`, `.instaSwap()` (instant into a SWAP or an Outro with no animation, no Tune
   Break ahead of it so its bullets play on behind the swap; before anything else it throws, an Outro with an animation
-  included), `.hit(n)` (its nth hit, frame order; its first unwritten; `hitDash(n)`/`hitJump(n)` alike), `.timed(n)`; an
-  n past the press's bullets throws; `.dash()`, `.instantDash()`, ... for the press then a DASH or JUMP — and any DASH/JUMP/SWAP itself. the
+  included), `.hit(n)` (its nth hit, frame order; 0 the last, -1 the one before; its first unwritten; `hitDash(n)`/`hitJump(n)` alike), `.timed(n)`; an
+  n past the press's bullets throws; `.dash()`, `.instantDash()`, ... for the press then a DASH or JUMP — and any DASH/JUMP/SWAP itself.
+  `.noBreak()` (`BreakIntent.NoBreak`, after any timing: `X.hit().noBreak()`) lets no auto Tune Break out of the press,
+  the break waiting for a later one (Shorekeeper's swap-in Stage 3, whose last forte hit must land after Illation). the
   engine finds the cut into the next written press as the fight plays, "valid at f" meaning that press comes out at frame
   f of this one (past its priority, transform and no-swap frames, its conditions met as the fight stands then).
   `INPUT_PRECISION` (10), `HOLD_BUFFER` (12)
@@ -85,8 +87,10 @@ every motion value is a bullet's
     (to the last hit still landing): precise, aimed at f - `INPUT_PRECISION` (from the target on), castable through
     every frame from the aim to f (instant's aim at frame 0 need only be available); buffered (never a swap) only from
     the animation's end on — a buffer never cuts early, a priority drop before the end is a precise input's alone
-    (Lynae's Liberation drops at 238, a buffered echo still comes out at 240): at the end whatever opened before it,
-    past it castable at f after `INPUT_PRECISION` frames it wasn't (a held input begun early likewise waits for the
+    (Lynae's Liberation drops at 238, a buffered echo still comes out at 240): at the end only where it was shut on
+    the frame before the press's last commit — a press open there would come out as it is pressed, so it can't be buffered (Suoming's
+    Basic 1 into Skill, open throughout: precise); a buffer coming out sooner than the end would change this — past
+    it castable at f after `INPUT_PRECISION` frames it wasn't (a held input begun early likewise waits for the
     end), its input giving no other press through them that would
     come out (a charge ready and let out by this press's priority, transform and no-swap frames: a mash into one
     on its cooldown is safe). none by its horizon: it throws

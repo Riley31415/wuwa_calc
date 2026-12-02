@@ -383,25 +383,26 @@ const SK_LOOP = new Rotation([
   SWAPIN_OPENER,
   BA123, Liberation, Skill, BA23, FHA.dash(),
   FALLACY, SPACETREK_EXPLORER, FORMRENDER,
-  BA123, FHA.jump(), MA.insta(), Outro,
+  BA123, FHA.jump(), MA.instaSwap(), Outro,
 
   // swapped in mid-fight (no Outro handed her the field): leaving 1 forte under the precise hold (scratch search, Nov
-  // 29 2026), the jump keeping her mid-air through the Liberation for Mid-air's point past the swap
+  // 29 2026), the jump keeping her mid-air through the Liberation for Mid-air's point past the swap. no Tune Break out
+  // of the first Stage 3: its 90 frames let the last forte hit land before Illation, capped and the 1 lost
   SWAPIN,
-  BA12, Skill.dash(), BA123, FHA.dash(), BA123, FHA.jump(),
-  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, MA.insta(), Outro,
+  BA12, Skill.dash(), BA123.noBreak(), FHA.dash(), BA123, FHA.jump(),
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, MA.instaSwap(), Outro,
 
   Intro, EIntro,
   BA12, Skill, 
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation,
   // Illation's butterflies land after the swap, into the next Intro's Concerto
-  BA12.hit(), FHA.jump(), MA.insta(), Outro,
+  BA12.hit(), FHA.jump(), MA.instaSwap(), Outro,
 
   // a first arrival with no opener before it carries no forte in: Basic 3 makes up the 1
   Intro.firstIntro(),
   BA123, Skill, 
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation,
-  BA12.hit(), FHA.jump(), MA.insta(), Outro,
+  BA12.hit(), FHA.jump(), MA.instaSwap(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

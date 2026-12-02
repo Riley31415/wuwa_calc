@@ -776,4 +776,5 @@ export const DENIA_STRAIN = new Loadout({
   rotation: { 0: DN_ROTATION_STRAIN, 3: DN_ROTATION_STRAIN_S3 },
   sequences: DN_SEQUENCES,
   mode: MODE_STRAIN,
+  useAltIcon: true,
 });

@@ -12,7 +12,7 @@ import { GONE_CONDITIONS, buildValid, buildTerms, CONDITIONS } from "./condition
 import { names, cancelCost, timingProblem } from "./actionhelpers.js";
 import type { CooldownDef, Bullet, ActionDef, Delays } from "./actiondef.js";
 import { Cast, Input, Position, isHeldInput, INPUT_NAME } from "./stats.js";
-import { DELAYS, Timing, splitStop } from "./actiondef.js";
+import { BreakIntent, DELAYS, Timing, splitStop } from "./actiondef.js";
 import type { Scaling, Node } from "./stats.js";
 import { DODGE_LACKS, DODGE_GRANTS } from "./dodge.js";
 
@@ -142,6 +142,8 @@ export class Action extends Gear {
   timing: Timing = Timing.Implied;
   /** The frame `.timed(n)` was written at (`TimedStep`), 0 otherwise. */
   timedFrame = 0;
+  /** Whether a Tune Break may come out of this press: `.noBreak()` written (`TimedStep`), `Default` otherwise. */
+  breakIntent = BreakIntent.Default;
   /** Lazily-filled cache for runtime.ts's `tagWordOf()` — this action's own element/type/subtype, as the
    *  one word every scoped stat contribution tests against. Engine-owned; never set by a kit. */
   _tagWord?: number;
@@ -537,7 +539,7 @@ export class Action extends Gear {
     return this.onInput(to);
   }
 
-  /** Meant to hand over at its nth commit (1 to N in frame order, -1 the last, -2 the one before; its last unwritten) +
+  /** Meant to hand over at its nth commit (1 to N in frame order, 0 the last, -1 the one before; its last unwritten) +
    *  `INPUT_PRECISION`, the engine solving the cut (`Timing.Commit`) — the last is what an unwritten press plays at
    *  too. */
   commit(n = 0): Action { return withTiming(this, Timing.Commit, n); }
@@ -556,11 +558,18 @@ export class Action extends Gear {
         + `commit`);
     return withTiming(this, Timing.InstaSwap);
   }
-  /** Meant to hand over at its nth hit — a bullet dealing damage — (1 to N in frame order, -1 the last, -2 the one
+  /** Meant to hand over at its nth hit — a bullet dealing damage — (1 to N in frame order, 0 the last, -1 the one
    *  before; the first unwritten) + `INPUT_PRECISION` (`Timing.Hit`). */
   hit(n = 1): Action { return withTiming(this, Timing.Hit, n); }
   /** Meant to hand over at animation frame `frame` exactly (`Timing.Timed`). */
   timed(frame: number): Action { return withTiming(this, Timing.Timed, frame); }
+  /** Never a Tune Break out of this press (`BreakIntent.NoBreak`): written after any timing, `X.hit().noBreak()`. */
+  noBreak(): Action {
+    if (this.timing === Timing.Summon || this.timing === Timing.Background || this.cast === Cast.Outro)
+      throw new Error(`${this.name}: .noBreak() — no Tune Break comes out of a ${this.timing === Timing.Summon
+        ? "summon" : this.cast === Cast.Outro ? "Outro" : "background press"}, so there is none to hold back`);
+    return new TimedStep(this, this.timing, 0, BreakIntent.NoBreak);
+  }
   /** The press at a timing, then a DASH or JUMP: a rotation writes `X.instantDash()` for `X.instant(), DASH`. */
   dash(): Action { return new ThenMove(this, DASH); }
   jump(): Action { return new ThenMove(this, JUMP); }
@@ -710,6 +719,7 @@ export class ActionGroup extends Action {
   override instaSwap(): Action { return this.withLast((a) => a.instaSwap()); }
   override hit(n = 1): Action { return this.withLast((a) => a.hit(n)); }
   override timed(frame: number): Action { return this.withLast((a) => a.timed(frame)); }
+  override noBreak(): Action { return this.withLast((a) => a.noBreak()); }
   // a group is skipped where its first press is, the rest going with it (`run()`)
   override everyOther(): Action {
     if (leavesField(this)) throw new Error(
@@ -794,6 +804,7 @@ export class ThenMove extends Action {
   override instaSwap(): Action { return this.refuse(); }
   override hit(): Action { return this.refuse(); }
   override timed(): Action { return this.refuse(); }
+  override noBreak(): Action { return this.refuse(); }
   override dash(): Action { return this.refuse(); }
   override jump(): Action { return this.refuse(); }
 }
@@ -815,16 +826,23 @@ export const moveOf = (a: Action): Action => (a instanceof MoveAfter ? a.move : 
 /** A rotation step playing `of` with an intended timing (`instant()`, `hit(n)`, `timed()`): the engine solves
  *  its cut. No old cancel of its own (`Temporary`). */
 export class TimedStep extends Action {
-  constructor(readonly of: Action, timing: Timing, frame = 0) {
+  constructor(readonly of: Action, timing: Timing, frame = 0, intent = BreakIntent.Default) {
     if (of instanceof TimedStep) throw new Error(
-      `${of.name}: a timing goes on the press itself, not on a timed step of it`);
+      `${of.name}: a timing goes on the press itself, not on a timed step of it — .noBreak() after it`);
     super(of.name);
     this.timing = timing;
     this.timedFrame = frame;
+    this.breakIntent = intent;
   }
-  override everyOther(): Action { return new TimedStep(this.of.everyOther(), this.timing, this.timedFrame); }
+  override everyOther(): Action {
+    return new TimedStep(this.of.everyOther(), this.timing, this.timedFrame, this.breakIntent);
+  }
+  override noBreak(): Action {
+    if (this.breakIntent === BreakIntent.NoBreak) throw new Error(`${this.name}: already .noBreak()`);
+    return new TimedStep(this.of, this.timing, this.timedFrame, BreakIntent.NoBreak);
+  }
   /** The same step around `of` instead — an Intro entry standing in for the Intro written. */
-  rewrap(of: Action): Action { return new TimedStep(of, this.timing, this.timedFrame); }
+  rewrap(of: Action): Action { return new TimedStep(of, this.timing, this.timedFrame, this.breakIntent); }
 }
 /** `a` at timing `t` as a rotation step, refused at compile time where `timingProblem()` says (a marker is read when
  *  reached). */
@@ -857,6 +875,7 @@ export class EveryOther extends Action {
   override instaSwap(): Action { return this.gated.instaSwap().everyOther(); }
   override hit(n = 1): Action { return this.gated.hit(n).everyOther(); }
   override timed(frame: number): Action { return this.gated.timed(frame).everyOther(); }
+  override noBreak(): Action { return this.gated.noBreak().everyOther(); }
 }
 /** The Intro chain's entry, as the scheduler reads it: a rotation opens one with an Intro of its
  *  own, never with this, which only names the chain. */

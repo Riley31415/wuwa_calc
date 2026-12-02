@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { applied, onAction, runningAction, currentHit, hitting, runningAnyOf, runningBullet, casting, previousPress, chainAs, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, revokeEnemy, removeStackTeam, revokeTeam, stacksOfEnemy, stacksOfTeam, addForte2, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { Action, ActionGroup, SUCCESSFUL_DODGE, SWAP } from "../../engine/def/action.js";
 import { tuneBreak } from "../tunebreak.js";
 import { HELIACAL_EMBER, HELIACAL_EMBER_ACTIONS, SPECTRO_FRAZZLE, negativeStatusRung, queueOnApplier } from "../status.js";
 import { BLAZING_JUSTICE, TRAGICOMEDY } from "../../weapons/gauntlet.js";
@@ -13,6 +13,7 @@ import { CAPITANEUS_MAINSLOT, NM_MOURNING_AIX_MAINSLOT, ETERNAL_RADIANCE_5PC, CA
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { START, SWAPIN } from "../../engine/def/markers.js";
 
 /* ----------------------------------------------------------------------------------- actions */
 
@@ -31,15 +32,6 @@ const INFERNO_MODE = new Buff({
 /** Standard Defense Protocol's block stance: "press Normal Attack within a certain time to perform
  *  Basic Attack Stage 3" — the follow-up needs it and ends it; it ends early on a swap out. */
 const BLOCK_STANCE = new Buff({ name: "Zani: Block Stance", lostOnSwap: true });
-// Breakthrough "can be followed by Basic Attack Stage 4"
-// Stage 4 or Breakthrough is a press's timing ("at the right time"): Stage 4 is disabled
-// const BA4 = zaniAction("Basic - Routine Negotiation 4", { input: Input.Basic, valid: () => false, animFrames: 103,
-// castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-//     { hitFrame: 26, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
-//     { hitFrame: 42, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
-//     { hitFrame: 69, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
-//     { hitFrame: 77, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 10 },
-//   ]});
 const MA = zaniAction("Mid-air - Routine Negotiation", { input: Input.Basic, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 60, animPriority: { 56: 2 }, castPriority: 6, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 48, mv: 10498, energy: 165, concerto: 330, offtune: 5280,
@@ -77,8 +69,8 @@ const BA3Follow = zaniAction("Basic - Routine Negotiation 3 (Follow-Up)", { inpu
     { hitFrame: 51, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 20 },
   ], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
 // "When Zani is not in Inferno Mode and has full Redundant Energy"
-const TargetedAction = zaniAction("Forte Skill - Targeted Action", { input: Input.Skill, minForte1: 100,
-  animFrames: 124, animPriority: { 134: 2 }, castPriority: 4, noSwapFrames: 29,
+const TargetedAction = zaniAction("Forte Skill - Targeted Action", { input: Input.Skill, inputPriority: 1,
+  lacks: INFERNO_MODE, minForte1: 100, animFrames: 124, animPriority: { 134: 2 }, castPriority: 4, noSwapFrames: 29,
   node: Node.Forte, cast: Cast.Skill, type: Type.Skill, subtype: Subtype.SpectroFrazzle,
   bullets: [
     { hitFrame: 57, mv: 8619, energy: 174, concerto: 300, offtune: 3468,
@@ -93,6 +85,43 @@ const TargetedAction = zaniAction("Forte Skill - Targeted Action", { input: Inpu
     addGain({ forte2: applyTeam(BLAZE, Math.max(0, Math.min(10, 100 - before))) - before });
   },
 });
+
+// --- Routine Negotiation: the ordinary chain, every hit of which banks Redundant Energy. Stage 3
+//     has a second form, the one the block stance hands back — the same press for 10 more.
+const BA1 = zaniAction("Basic - Routine Negotiation 1", { input: Input.Basic, castPosition: Position.Grounded,
+  animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 16, mv: 5885, energy: 93, concerto: 185, offtune: 2960, forte1: 5 }]});
+const BA2 = zaniAction("Basic - Routine Negotiation 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
+  animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 18, mv: 7953, energy: 125, concerto: 250, offtune: 4000, forte1: 5 }]});
+// the Heavy and the plunge each "Press Normal Attack within a certain time to perform Basic Attack Stage 3"
+const BA3 = zaniAction("Basic - Routine Negotiation 3", { input: Input.Basic, inputPriority: 1, animFrames: 60,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 12, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
+    { hitFrame: 33, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
+    { hitFrame: 51, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 10 },
+  ]});
+// after Stage 3, or the Dodge Counter: "Then press Normal Attack at the right time to cast Basic Attack Breakthrough"
+const Breakthrough = zaniAction("Basic - Breakthrough", { input: Input.Basic, inputPriority: 1, after: [BA3, BA3Follow,
+  DC], animFrames: 110, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 26, mv: 6150, energy: 97, concerto: 194, offtune: 3094, forte1: 15 },
+    { hitFrame: 50, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
+    { hitFrame: 60, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
+    { hitFrame: 70, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
+    { hitFrame: 80, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
+    { hitFrame: 90, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
+    { hitFrame: 100, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
+    { hitFrame: 110, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
+  ]});
+// Breakthrough "can be followed by Basic Attack Stage 4"; straight off Stage 3 only timing tells the two apart
+const BA4 = zaniAction("Basic - Routine Negotiation 4", { input: Input.Basic, inputPriority: 1, after: [Breakthrough],
+  animFrames: 103, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 26, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
+    { hitFrame: 42, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
+    { hitFrame: 69, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
+    { hitFrame: 77, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 10 },
+  ]});
+BA3.setAfter([BA2, HA, MA]);
 
 // --- Scorching Light: the Inferno Mode chain, pressed on Basic Attack but dealing Heavy Attack
 //     DMG that also counts as Spectro Frazzle DMG. Each spends Blaze, and Nightfall's own spend
@@ -143,6 +172,22 @@ const Nightfall = blazeSlash("Forte Basic - Heavy Slash: Nightfall", { inputPrio
     { hitFrame: 118, mv: 2784, energy: 63, concerto: 84, offtune: 1120 },
     { hitFrame: 133, mv: 13917, energy: 315, concerto: 420, offtune: 5600, forte2: -20 },
   ]});
+// "When Blaze is no less than 30, Resonance Skill Standard Defense Protocol is replaced with Resonance Skill Scorching
+// Light": a tap's Ready Stance releases into Daybreak
+const ScorchTap = zaniAction("Skill - Scorching Light", { input: Input.Skill, inputPriority: 1, holds: INFERNO_MODE,
+  minForte2: 30, animFrames: 30, castPriority: 2, node: Node.Forte, cast: Cast.Skill, type: Type.Skill });
+// "Upon releasing the button after a certain time or when Ready Stance ends, immediately perform Heavy Slash -
+// Nightfall";
+// "Hold Basic Attack to enter Ready Stance" too
+const ScorchHold = zaniAction("Skill - Scorching Light (Hold)", { input: Input.SkillHold, inputPriority: 1,
+  holds: INFERNO_MODE, minForte2: 30, animFrames: 78, castPriority: 2, node: Node.Forte, cast: Cast.Skill,
+  type: Type.Skill });
+// the Heavy Slash each release plays by itself
+const DaybreakTap = Daybreak.variant(Daybreak.name, { input: Input.Auto, after: [ScorchTap], holds: INFERNO_MODE });
+DaybreakTap.formOf = Daybreak;
+const NightfallHold = Nightfall.variant(Nightfall.name, { input: Input.Auto, after: [ScorchHold],
+  holds: INFERNO_MODE });
+NightfallHold.formOf = Nightfall;
 const UBA123 = new ActionGroup("Forte Basic - Daybreak + Dawning + Nightfall", [Daybreak, Dawning, Nightfall]);
 const SLASHES = new Set([Daybreak, Dawning, Nightfall, Lightsmash]);
 /** The Blaze the Heavy Slash hit being run consumes (its bullet's forte2, wuwalab's per-hit spend), 0 off any other
@@ -353,55 +398,6 @@ const ZANI_TALENTS = new Talent({
 
 /* ---------------------------------------------------------------------------------- rotation */
 
-/** Her one loop, and she is always the team's main DPS. The Intro (50), Standard Defense Protocol
- *  (20) and the Stage 3 it hands back (30) fill Redundant Energy exactly, so Targeted Action
- *  lands on 100 and spends the lot; Rekindle then opens Inferno with the Blaze her teammates'
- *  Frazzle has been converting into Embers all along, and two full Daybreak/Dawning/Nightfall
- *  chains (70 Blaze each) spend the 150 before The Last Stand closes it.
- *
- *  No start-of-combat section: the opening scramble finds her with no Resonance Energy, no
- *  Redundant Energy and no Blaze, so there is nothing of hers worth spending in it. */
-const ZANI_ROTATION = new Rotation([
-  Intro, Skill, BA3Follow, TargetedAction,
-  Lib1,
-  UBA123, UBA123,
-  Lib2, CAPITANEUS, NM_MOURNING_AIX, Outro,
-]);
-const ZANI_ROTATION_S6 = new Rotation([
-  Intro, Skill, BA3Follow, TargetedAction,
-  Lib1,
-  UBA123, UBA123, UBA123,
-  Lib2, CAPITANEUS, NM_MOURNING_AIX, Outro,
-]);
-
-// --- Routine Negotiation: the ordinary chain, every hit of which banks Redundant Energy. Stage 3
-//     has a second form, the one the block stance hands back — the same press for 10 more.
-const BA1 = zaniAction("Basic - Routine Negotiation 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 16, mv: 5885, energy: 93, concerto: 185, offtune: 2960, forte1: 5 }]});
-const BA2 = zaniAction("Basic - Routine Negotiation 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 18, mv: 7953, energy: 125, concerto: 250, offtune: 4000, forte1: 5 }]});
-// the Heavy and the plunge each "Press Normal Attack within a certain time to perform Basic Attack Stage 3"
-const BA3 = zaniAction("Basic - Routine Negotiation 3", { input: Input.Basic, inputPriority: 1, animFrames: 60,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 12, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
-    { hitFrame: 33, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
-    { hitFrame: 51, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 10 },
-  ]});
-// after Stage 3, or the Dodge Counter: "Then press Normal Attack at the right time to cast Basic Attack Breakthrough"
-const Breakthrough = zaniAction("Basic - Breakthrough", { input: Input.Basic, inputPriority: 1, after: [BA3, BA3Follow,
-  DC], animFrames: 110, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 26, mv: 6150, energy: 97, concerto: 194, offtune: 3094, forte1: 15 },
-    { hitFrame: 50, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
-    { hitFrame: 60, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
-    { hitFrame: 70, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
-    { hitFrame: 80, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
-    { hitFrame: 90, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
-    { hitFrame: 100, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
-    { hitFrame: 110, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
-  ]});
-BA3.setAfter([BA2, HA, MA, Breakthrough]);
 
 /** Her, as a Resonator — and the Heliacal Ember conversion, which lives here because it is the
  *  Forte Circuit's and has to answer a *teammate's* hit: `hitGlobal` runs her own gear on
@@ -420,7 +416,8 @@ const ZANI_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Gauntlets,
   color: "#b8a897",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA3Follow, Breakthrough, MA, MA.swapIn(), HA, DC, Skill, TargetedAction,
+  actions: [BA1, BA1.swapIn(), BA2, BA3, BA3Follow, Breakthrough, BA4, MA, MA.swapIn(), HA, DC, Skill, TargetedAction,
+    ScorchTap, ScorchHold, ScorchHold.onInput(Input.BasicHold), DaybreakTap, NightfallHold,
     Daybreak, Daybreak.swapIn(), Dawning, Nightfall, Lightsmash, Lib1, Lib2, Intro, Outro, tuneBreak(94, 94, [0, 94],
     [0, 70], [[72, 160000]])],
   maxEnergy: 12500,
@@ -454,6 +451,36 @@ const ZANI_RESONATOR = new Resonator({
   },
 });
 
+/** Her one loop, and she is always the team's main DPS. The Intro (50), Standard Defense Protocol
+ *  (20) and the Stage 3 it hands back (30) fill Redundant Energy exactly, so Targeted Action
+ *  lands on 100 and spends the lot; Rekindle then opens Inferno with the Blaze her teammates'
+ *  Frazzle has been converting into Embers all along, and two full Daybreak/Dawning/Nightfall
+ *  chains (70 Blaze each) spend the 150 before The Last Stand closes it.
+ *
+ *  No start-of-combat section: the opening scramble finds her with no Resonance Energy, no
+ *  Redundant Energy and no Blaze, so there is nothing of hers worth spending in it. */
+const ZANI_ROTATION = new Rotation([
+  Intro, Skill, BA3Follow, TargetedAction,
+  Lib1,
+  UBA123, UBA123,
+  Lib2, CAPITANEUS, Outro,
+]);
+const ZANI_ROTATION_SWAP = new Rotation([
+  START, BA1.insta(), Skill, BA3Follow.instaSwap(), SWAP,
+
+  Intro.previsit(), TargetedAction,
+  Lib1,
+  UBA123, UBA123, Outro,
+  
+  SWAPIN, UBA123, Lib2, Skill, BA3Follow.instaSwap(), CAPITANEUS, SWAP,
+  Intro, UBA123, Lib2, CAPITANEUS, SWAP,
+]);
+const ZANI_ROTATION_S6 = new Rotation([
+  Intro, Skill, BA3Follow, TargetedAction,
+  Lib1,
+  UBA123, UBA123, UBA123,
+  Lib2, CAPITANEUS, Outro,
+]);
 /* ----------------------------------------------------------------------------------- loadout */
 
 export const ZANI = new Loadout({
@@ -463,7 +490,6 @@ export const ZANI = new Loadout({
   echoes: new Echoes({
     sets: [
     new EchoLoadout(CAPITANEUS_MAINSLOT, ETERNAL_RADIANCE_5PC),
-    new EchoLoadout(NM_MOURNING_AIX_MAINSLOT, ETERNAL_RADIANCE_5PC),
   ],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),
     substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Heavy, Substat.AtkPct, Substat.Liberation,
@@ -472,5 +498,22 @@ export const ZANI = new Loadout({
       Substat.Liberation, Substat.Skill),
   }),
   rotation: {0: ZANI_ROTATION, 6: ZANI_ROTATION_S6},
+  sequences: [ZANI_S1, ZANI_S2, ZANI_S3, ZANI_S4, ZANI_S5, ZANI_S6],
+});
+export const ZANI_SWAP = new Loadout({
+  id: 15072,
+  resonator: ZANI_RESONATOR,
+  weapons: [BLAZING_JUSTICE, NEW_STD_GAUNTLET, ABYSS_SURGES, TRAGICOMEDY],
+  echoes: new Echoes({
+    sets: [
+    new EchoLoadout(CAPITANEUS_MAINSLOT, ETERNAL_RADIANCE_5PC),
+  ],
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Heavy, Substat.AtkPct, Substat.Liberation,
+      Substat.FlatAtk),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Heavy, Substat.AtkPct, Substat.FlatAtk,
+      Substat.Liberation, Substat.Skill),
+  }),
+  rotation: {0: ZANI_ROTATION_SWAP},
   sequences: [ZANI_S1, ZANI_S2, ZANI_S3, ZANI_S4, ZANI_S5, ZANI_S6],
 });

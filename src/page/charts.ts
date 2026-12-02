@@ -10,7 +10,7 @@ import type { TeamRun } from "../solve/teamrun.js";
 import { fmt } from "./display.js";
 import { esc, lazyPop } from "./dom.js";
 import { lift } from "./layer.js";
-import { iconOf } from "./icons.js";
+import { loadoutIcon } from "./icons.js";
 import { eachHit } from "./popovers.js";
 import { SUBSTAT_LABEL } from "./substatvalue.js";
 import type { SubstatGain } from "./substatvalue.js";
@@ -366,7 +366,7 @@ let shownChart: TeamChart | null = null;
 /** The Resonator heading row Node Priority and Substat Value share: each member's icon and name. */
 const memberHead = (run: TeamRun): string => `<div class="rtrow rthead"><div class="c lbl">Resonator</div>`
   + run.members.map((m, i) => `<div class="c mem" style="--mem:${m.color}">`
-    + `${iconOf(m.loadout.resonator)}${esc(loadoutName(m.loadout, run.combo[i]!.sequence || undefined))}</div>`)
+    + `${loadoutIcon(m.loadout)}${esc(loadoutName(m.loadout, run.combo[i]!.sequence || undefined))}</div>`)
       .join("")
   + `</div>`;
 /** What one roll of each substat is worth to each member, as a bar chart: the y axis (share of the

@@ -2,7 +2,7 @@
  * The filter aside: the option/help boxes, the chips, and the search bar with its own UI state.
  * Filter *actions* (what a search hit or chip does) live in table.ts beside the table's handlers.
  */
-import { iconNamed, iconOf, weaponIconByName, echoLabelHtml } from "./icons.js";
+import { iconNamed, loadoutIcon, weaponIconByName, echoLabelHtml } from "./icons.js";
 import { README } from "./readme.js";
 import { costBox, matrixBox } from "./options.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
@@ -301,7 +301,7 @@ function resonatorChips(): string {
     });
     pins.push(`<button type="button" class="rchip" data-pin="${esc(key)}" style="--mem:${lead.color}"`
       + ` title="${esc(builds.join("\n"))}\nShown whatever the other filters say. ${CLICK} to unpin.">`
-      + `${row.members.map((m) => iconOf(m.loadout.resonator) + esc(m.name)).join(" / ")}</button>`);
+      + `${row.members.map((m) => loadoutIcon(m.loadout) + esc(m.name)).join(" / ")}</button>`);
   }
   const section = (label: string, chips: string[]): string =>
     (chips.length

@@ -5,12 +5,14 @@ import type { Result } from "../score/result.js";
 import { ctx, resolving, pendingQueue } from "../state/runtime.js";
 import type { HeldBuff, State } from "../state/state.js";
 import { Timing } from "../def/actiondef.js";
+import type { BreakIntent } from "../def/actiondef.js";
 import type { Timed } from "../state/timed.js";
 
 /** One step `run()` plays. */
 export interface Step {
   action: Action; slot: number; by: HeldBuff | null; group: ActionGroup | null; end: boolean; spill: ActionGroup | null;
-    queued: boolean; event: boolean; timing?: Timing | null; timedFrame?: number; source?: object; at?: number;
+    queued: boolean; event: boolean; timing?: Timing | null; timedFrame?: number; breakIntent?: BreakIntent;
+    source?: object; at?: number;
     into?: Result | null; away?: boolean; frames?: number; closes?: boolean; triggered?: boolean; hold?: boolean;
     waited?: boolean; holdShift?: number; endCut?: boolean; dash?: { out: number; delay: number;
     };

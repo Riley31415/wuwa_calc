@@ -14,17 +14,24 @@ import type { Attribute, Type, Subtype, Cast, Scaling, Input, Position, Node } f
  *  resolver (never cast: it stands for the press it gives). */
 export enum Timing { 
   Implied = "implied",
-  /** At its nth commit to land (`commit(n)`, the step's `timedFrame`), its last where 0 — the default. */
+  /** At its nth commit to land (`commit(n)`, the step's `timedFrame`): 0 the last (the default), -1 the one before. */
   Commit = "commit",
   Instant = "instant",
   /** `Instant` into a swap or an Outro with no animation, and no Tune Break ahead of it (`instaSwap()`). */
   InstaSwap = "instaswap",
-  /** At its nth hit to land (`hit(n)`, the step's `timedFrame`), its first where 0 or 1. */
+  /** At its nth hit to land (`hit(n)`, the step's `timedFrame`): 1 the first, 0 the last, -1 the one before. */
   Hit = "hit",
   Timed = "timed",
   Summon = "summon", 
-  Background = "background", 
-  Resolver = "resolver", 
+  Background = "background",
+  Resolver = "resolver",
+}
+
+/** Whether the engine may put its auto Tune Break behind a press (`Action.breakIntent`): `Default` wherever a full bar
+ *  lets it, `NoBreak` never out of this press (`.noBreak()`), the break waiting for a later one. */
+export enum BreakIntent {
+  Default = "default",
+  NoBreak = "nobreak",
 }
 
 /** Input timings, in frames: how late a precise input lands past its aim, and how long a press is held before it
@@ -125,9 +132,9 @@ export interface ActionDef extends GearDef {
    *  of `after` and none of `notAfter` (`after()`/`notAfter()`), stands at `position`, every one of `holds` and
    *  none of `lacks` is up (`holds()`/`lacks()`; a sequence or a resonator is held gear too), its bars and the
    *  target's off-tune are inside their `min`/`max` (inclusive). Never energy, never a function: a state kept in
-   *  bits or a count is a hidden marker buff the kit keeps in sync. False reads red and warns,
-   *  and a hold waits for true. A variant setting any of them replaces every one of its base's. A press another
-   *  replaces on its input ("Resonance Skill is replaced with...") is outranked by `inputPriority`, not negated. */
+   *  bits or a count is a hidden marker buff the kit keeps in sync. Cast where false, the fight throws; a hold
+   *  waits for true. A variant setting any of them replaces every one of its base's. A press another replaces on its
+   *  input ("Resonance Skill is replaced with...") is outranked by `inputPriority`, not negated. */
   after?: ActionList;
   notAfter?: ActionList;
   castPosition?: Position;

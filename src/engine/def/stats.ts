@@ -315,13 +315,13 @@ export const NODE_NAME: Record<Node, string> = {
 /** Which stat a hit reads its final number from. Fixed bypasses all of them — its own mv is the
  *  damage, unconditionally (see damage.ts's own damageFactors()). */
 export const enum Scaling {
+  Fixed,
   Atk,
   Hp,
   Def,
   Dot,
   Tune,
-  Fixed,
-  /** Tune Concord: the Tune formula with the enemy's RES and DEF left out. */
+  /** Tune Concord: the Tune formula with the enemy's DEF left out. */
   Concord,
 }
 

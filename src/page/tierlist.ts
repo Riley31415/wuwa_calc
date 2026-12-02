@@ -146,10 +146,12 @@ function render(): void {
     const cost = costOf(e);
     const mx = matrixOn && MATRIX_RESONATORS.has(e.name) ? `<span class="tcard-up" title="Matrix Buff">▲</span>` : "";
     const tag = href ? "a" : "div";
+    const alt = TEAMS[e.teamKey]!.find((m) => m.name === e.name)?.loadout.useAltIcon;
     return `<${tag} class="tcard"${href ? ` href="${esc(href)}"` : ""} style="--mem:${hue}" title="`
       + `${esc(e.name)}${cost ? ` ${cost}` : ""}">`
       + `<span class="tcard-art">`
-        + `${portraitNamed(e.name, "tcard-img")}${cost ? `<span class="tcard-cost">${esc(cost)}</span>` : ""}</span>`
+        + `${portraitNamed(e.name, "tcard-img", alt)}`
+        + `${cost ? `<span class="tcard-cost">${esc(cost)}</span>` : ""}</span>`
       + `<span class="tcard-dpr">${fmt(e.dpr)}${mx}</span></${tag}>`;
   };
   // a row per tier: its name down the first column, then each block's cards wrapping in its own column

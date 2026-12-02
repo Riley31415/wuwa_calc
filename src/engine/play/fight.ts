@@ -346,13 +346,13 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     if (!preVisit) { if (!mained.size) cycleStart = i; mained.add(i); }
     // the outro is the one its chain wrote: a kit's Unison form
     // depends on what the visit granted by then
-    // a chain leaving on a written SWAP has no exit row: the SWAP played in the chain
+    // a chain leaving on a written SWAP plays it as its last press, the one before it cut into it
     swapped = chain.exit === SWAP_EXIT;
     // the visit that closes the fight leaves on its Outro too, into the incoming Intro the fight
     // ends on (`finish()`); one leaving on a swap ends there
     const closes = i === closer && !preVisit && !awaiting;
     const final = closes && section + 1 >= count;
-    const exit = swapped ? [] : [chain.exit];
+    const exit = [swapped ? SWAP : chain.exit];
     const list = chain.entry === INTRO_ENTRY || chain.entry === DOUBLE_ENTRY ? [chain.cast!, ...casts, ...exit]
       : [...casts, ...exit];
     state.slots[i]!.visitChain = chain;
@@ -364,42 +364,48 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
         mained.size >= rotations.length) && to !== i; k++) {
       to = (to + 1) % rotations.length;
     }
+    // its SWAP holds first, on the one swapping out, until the incoming visit's cooldown-gated press would land
+    // ready — the fight's last one for the visit after it too, so the last rotation ends where the others do
+    if (swapped) {
+      let held = 0;
+      state.exitHolds = () => {
+        const from = state.gameOf(Math.max(state.real, state.playsTo));
+        if (held === 0) {
+          held = 1;
+          const seen = final && state.successor ? state.successorOf(chain) : null;
+          const into = !final ? -1 : state.successor ? seen?.slot ?? -1 : (i + 1) % rotations.length;
+          const short = into >= 0 && state.handoffWaits ? state.slots[into]!.handoffShortfall(chain, from,
+            planned(into, false, seen?.visit ?? null)) : null;
+          if (short) return short.cd.wait(short.frames, short.press);
+        }
+        if (held === 1) {
+          held = 2;
+          const seen = state.successor ? state.successorOf(chain) : null;
+          const short = (!state.successor || seen?.slot === to) && state.handoffWaits ? state.slots[to]!
+            .handoffShortfall(chain, from, planned(to, true, seen?.visit ?? null)) : null;
+          if (short) return short.cd.wait(short.frames, short.press);
+        }
+        return null;
+      };
+    }
     // an exit resolver may play a plain swap in the list itself
     state.swapTo = to;
     const snaps = run(state, list);
     state.swapTo = -1;
+    state.exitHolds = null;
     state.outroDir = 1;
     // an exit resolver that played a plain swap (no Outro, so no Intro) hands over as a written SWAP does
     const name = state.slots[i]!.name;
     const resolvedSwap = !swapped && !!chain.exit?.resolveFn && snaps.some((r) => r.member === name &&
       r.action.input === Input.SwapOut && r.action.cast !== Cast.Outro && !r.queued);
     if (resolvedSwap) swapped = true;
-    // an Outro row advances the field itself (evaluate.ts); a swap hands it forward here — held
-    // first, on the one swapping out, until the incoming visit's cooldown-gated press would land ready
-    // the fight's last swap out holds for the next visit's cooldown like every other, so the last
-    // rotation ends where the others do
-    const next = final && state.successor ? state.successorOf(chain) : null;
-    const after = !final ? -1 : state.successor ? next?.slot ?? -1 : (i + 1) % rotations.length;
+    // an Outro row advances the field itself (evaluate.ts); a swap hands it forward here
     if (final && !swapped) {
-      finalTo = after;
+      const next = state.successor ? state.successorOf(chain) : null;
+      finalTo = state.successor ? next?.slot ?? -1 : (i + 1) % rotations.length;
       finalFrom = i;
     }
-    if (final && !exit.length && after >= 0 && state.handoffWaits) {
-      const into = state.slots[after]!;
-      const from = Math.max(state.real, state.playsTo);
-      const short = into.handoffShortfall(chain, state.gameOf(from), planned(after, false, next?.visit ?? null));
-      if (short) snaps.push(...run(state, [short.cd.wait(short.frames, short.press)]));
-    }
     if (swapped) {
-      const seen = state.successor ? state.successorOf(chain) : null;
-      const from = Math.max(state.real, state.playsTo);
-      const short = !resolvedSwap && (!state.successor || seen?.slot === to) && state.handoffWaits ? state.slots[to]!
-        .handoffShortfall(chain, state.gameOf(from), planned(to, true, seen?.visit ?? null)) : null;
-      if (short) snaps.push(...run(state, [short.cd.wait(short.frames, short.press)]));
-      // the swap itself, once every wait the one leaving holds for is played (a resolved one already has)
-      state.swapTo = to;
-      if (!resolvedSwap) snaps.push(...run(state, [SWAP]));
-      state.swapTo = -1;
       const handoff = state.gameOf(Math.max(state.real, state.playsTo));
       state.slots[to]!.swappedInto(Math.max(state.real, state.playsTo));
       state.active = to;

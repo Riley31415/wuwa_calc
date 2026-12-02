@@ -1,11 +1,16 @@
+#
+tier list hover to view team
+add a tierlist specific readme
 
 #
+nav bar, collapse to icons on mobile
 phrololab rebranding
 add fan material disclaimer
 sheets light theme?
 rankings with a trophy icon (main page)
 tier list with a table icon
 matrix value has matrix icon
+build cards with background on loadout
 
 #
 create a "team building" filter system
@@ -31,6 +36,7 @@ transform echo noinput duration - assumed full animation rn
 lingyang cancels research
 calcharo intro double cast
 tune break timeout
+buffering cancels on prio drop rather than animation end
 
 # missing resources
 fully implement current HP, healing

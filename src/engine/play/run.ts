@@ -13,7 +13,7 @@ import type { Result, ResolvedSnapshot } from "../score/result.js";
 import { ctx, tagWordOf, resolving, pendingQueue } from "../state/runtime.js";
 import type { State } from "../state/state.js";
 import { Cast, Input, DESPAWN_TIME } from "../def/stats.js";
-import { useDelays, DELAYS, Timing } from "../def/actiondef.js";
+import { useDelays, DELAYS, Timing, BreakIntent } from "../def/actiondef.js";
 import { unwrap, newStep, StepQueue, writtenPresses, nextWritten, takeQueued, isDue, queuedStep } from "./steps.js";
 import type { Step } from "./steps.js";
 import { sortByDue } from "../state/timed.js";
@@ -130,6 +130,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       const s = newStep(a, -1, null, group, group !== null && k === members.length - 1, null, false);
       s.timing = m.timing;
       s.timedFrame = m.timedFrame;
+      s.breakIntent = m.breakIntent;
       s.source = m;
       written.push(s);
     }
@@ -278,6 +279,15 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     // Outro comes round again after it, the cooldowns never asked twice — what the wait plays can
     // shift what the incoming visit would reach, and one wait is the whole hold — but a kit's hold
     // is, for whatever started behind what it waited out (Hecate's next enhanced attack).
+    // a visit's closing SWAP first holds for what the visit it opens waits on (`State.exitHolds`), a row each
+    if (step.slot < 0 && step.action === SWAP && state.exitHolds) {
+      const hold = state.exitHolds();
+      if (hold) {
+        steps.unshift([newStep(hold, -1, null, null, false, null, false), step]);
+        continue;
+      }
+      state.exitHolds = null;
+    }
     // a swap or an Outro waits out the banked no-swap frames (`State.noSwapUntil`), on a row of its own
     if (step.slot < 0 && (isCast(action, Cast.Outro) || action.input === Input.SwapOut)) {
       const castAt = Math.max(state.real, state.playsTo);
@@ -384,7 +394,8 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     // watched as the fight plays (`TransitionWatch`): it holds the field until that cut comes
     const watch = mover && !step.into && !step.dash && splits && whole.animFrames > 0 &&
       pressed.timing !== Timing.Summon && whole.cast !== Cast.Outro
-      ? openWatch(state, steps, mover, pressed, whole, castAt, timing, timedFrame, step.source ?? step) : null;
+      ? openWatch(state, steps, mover, pressed, whole, castAt, timing, timedFrame, step.source ?? step,
+        step.breakIntent ?? BreakIntent.Default) : null;
     // held one frame past its horizon, so the walk reaches the horizon itself
     if (watch) ctx.driveCut = () => watch.horizon + 1;
     ctx.hitsLeft = step.into?.pending ?? 1;

@@ -576,8 +576,8 @@ const SM_ROTATION_MDPS = new Rotation([
   Liberation,
   RiftCleaver.dash(),
   UBA12UHA12.dash(),
-  UBA12UHA12,
-  //UBA12UHA1.hitDash(4),UBA12.hit(),
+  //UBA12UHA12,
+  UBA12UHA1.hitDash(4), UBA1,
   UnforsakenMind, EngravedHeart, SUHSIN,
   Outro,
 ]);

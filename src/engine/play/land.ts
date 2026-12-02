@@ -103,7 +103,7 @@ export function leaveField(state: State, slot: TeamMember): void {
 export const CAST_KEEPS = new Set(["action", "member", "slot", "triggered", "group", "groupEnd", "groupSpill", "source",
   "queued",
   "frame", "realStarts", "frames", "cutAt", "nextInput", "timing", "timedFrame", "active", "timestopBanked",
-    "invalid", "swapIn", "delays",
+    "swapIn", "delays",
   "energyBefore", "concertoBefore", "offtuneBefore", "forteBefore", "gain", "adds", "seq", "gaugeLog", "position",
     "pending"]);
 /** What a row reads off the last hit that dealt something: a marker bullet landing after it moves

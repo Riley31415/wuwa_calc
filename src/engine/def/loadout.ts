@@ -78,6 +78,8 @@ export interface LoadoutDef {
   /** The Crit Rate the character screen must show at least (Qiuyuan's 65%). A build short of it is
    *  dropped like one whose bar never fills. */
   minCritRate?: number;
+  /** Draw this build's peeb as its `_alt` picture (images/peebs/<id>_alt.png). */
+  useAltIcon?: boolean;
 }
 /** A resonator's real build — every resonator file's own `_LOADOUT` export is one of these, not a
  *  loose array, so a loadout has to actually name every viable weapon and echo choice, not just
@@ -118,6 +120,8 @@ export class Loadout {
   /** See `LoadoutDef.minEr` / `minCritRate`; 0 where the kit names none. */
   minEr: number;
   minCritRate: number;
+  /** See `LoadoutDef.useAltIcon`. */
+  useAltIcon: boolean;
 
   constructor(def: LoadoutDef) {
     // the same kit built again on a Resonator of its own (the clones tool's copies) may reuse the id
@@ -152,6 +156,7 @@ export class Loadout {
     this.mode = def.mode;
     this.minEr = def.minEr ?? 0;
     this.minCritRate = def.minCritRate ?? 0;
+    this.useAltIcon = def.useAltIcon ?? false;
   }
 
   /** The set picks, main-stat builds and substat spreads, as `echoes` holds them. */

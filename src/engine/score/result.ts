@@ -159,8 +159,6 @@ export interface ResolvedSnapshot extends Result, Snapshot {
   shownAfter?: number[];
   /** ...and which of them a step of the press moved to below empty (`bank`): a spend it couldn't cover. */
   shownShort?: boolean[];
-  /** The press was cast where its `valid` handler read false: what the report reads to flag its row red. */
-  invalid: boolean;
   /** The press an arrival with no Intro opened on, its swap-in press (`checkPress()`): its row's SWAP IN tag. */
   swapIn: boolean;
   /** The delays the press played at (its member's rotation's, `Rotation.withDelays()`): what its cut is read at after.

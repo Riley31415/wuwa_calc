@@ -118,6 +118,9 @@ export class State {
   /** Real frame nobody on the field swaps out before: a press's no-swap frames from its cast, banked like a time stop —
    *  the next press with no-swap frames of its own replaces it, one with none (a dash) leaves it standing. */
   noSwapUntil = -Infinity;
+  /** The waits a visit's closing SWAP holds for, one a call until null (the incoming visit's cooldowns, set by
+   *  `runRotations()` around that visit's run): each played on a row of its own ahead of the SWAP (`run()`). */
+  exitHolds: (() => Action | null) | null = null;
   /** The slot a plain SWAP being played hands the field to, -1 for none known: the SWAP waits out their swap
    *  cooldown first (`run()`). Set by the scheduler around each run that swaps; an Outro's Intro needs none. */
   swapTo = -1;

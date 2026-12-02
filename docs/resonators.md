@@ -56,9 +56,8 @@ numbers come from and how to import them — read before adding, changing or re-
   priority is a conflict (`inputConflicts()`). a field never ORs: a press reached two ways is two presses, one a form of the other (Sigrika's
   `BA2` and `BA2Start`). a press never reads its own cooldown: a cooldown is part of what makes a press valid to pick or search (`Action.ready()`), and a
   written press waits it out. a press the game can't separate from another by state (the hold's
-  length, a parry, a hit landing) is listed for the user, not guessed — or, told so, commented out (a press the game does on its own, like a successful dodge, gets an input of its own: `Input.SuccessfulDodge`). energy is never read there. a row cast
-  where it is false reads red and warns once per team, and a hold or mash cancel holds until the next
-  press is valid
+  length, a parry, a hit landing) is listed for the user, not guessed — or, told so, commented out (a press the game does on its own, like a successful dodge, gets an input of its own: `Input.SuccessfulDodge`). energy is never read there. a press cast
+  where it is false throws, and a hold or mash cancel holds until the next press is valid
 - implement every Sequence, S1-S6, whatever the kit's `tier` (`Limited`, `FreeS0`, `FreeS2`, `FreeS6`): a free or
   costed-from-S0 kit still lists all six in `sequences`, an effect with nothing to read a named do-nothing `Sequence`
 - an inherent that applies only to specific actions = a buff added and removed on just those actions

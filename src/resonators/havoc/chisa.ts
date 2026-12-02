@@ -213,6 +213,7 @@ const DeathSnip = chisaAction("Basic - Death Snip", { input: Input.Basic, inputP
   ]});
 /** Spread, pressed out of Death Snip: the extra hit wuwalab's "Death Snip + Spread" row inserts, as its own
  *  press after the snip — the row's 3 more frames, so the hit lands after the snip rather than mid-way. */
+/*
 const Spread = chisaAction("Basic - Death Snip: Spread", { input: Input.Basic, inputPriority: 1, after: [DeathSnip],
   animFrames: 3, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 0, mv: 4778, energy: 67, concerto: 134, offtune: 2136, forte1: 9 },
@@ -224,6 +225,7 @@ const ThreadWithdrawn = chisaAction("Basic - Thread Withdrawn", { input: Input.B
     { hitFrame: 15, commitFrame: 6, mv: 1015, energy: 22, concerto: 43, offtune: 681, forte1: 3 },
     { hitFrame: 48, commitFrame: 6, mv: 4735, energy: 100, concerto: 199, offtune: 3176, forte1: 10 },
   ]});
+  */ // disables due to weird input mechanism
 
 // --- Chainsaw Mode's own Sawring Blitz chain, all typed Resonance Liberation DMG per the kit page.
 //     Each stage both spends the Ring of Chainsaw gauge (forte1) and banks the same
@@ -245,7 +247,9 @@ const Blitz1 = chisaAction("Forte Basic - Sawring Blitz 1", { input: Input.Basic
  *  ("Chainsaw Mode - Dodge Counter DMG", 10.64%*8) at exactly the tap's numbers. They are separate
  *  presses all the same, so each gets its own row rather than being folded into the tap.
  *  Every one of them is a *release*, so any of them can follow up with Discordance. */
-const Blitz2 = chisaAction("Forte Basic - Sawring Blitz 2", { input: Input.Basic, inputPriority: 1, after: [Blitz1],
+// Serrated Loop: "Press Normal Attack shortly after casting this skill to cast Sawring - Blitz Stage 2"
+const Blitz2 = chisaAction("Forte Basic - Sawring Blitz 2", { input: Input.Basic, inputPriority: 1,
+  after: [Blitz1, SerratedLoop],
   minForte1: 1, holds: CHAINSAW_MODE, animFrames: 52, animPriority: { 48: 2 }, castPriority: 3, node: Node.Forte,
   cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 19, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -2 },
@@ -632,7 +636,7 @@ const CHISA_RESONATOR = new Resonator({
   element: Attribute.Havoc,
   weapon: WeaponType.Broadblade,
   color: "#8a3b47",
-  actions: [Intro, Outro, BA1, BA1.swapIn(), BA2, DodgeCounterBA2, RendingLunge, DeathSnip, Spread, ThreadWithdrawn,
+  actions: [Intro, Outro, BA1, BA1.swapIn(), BA2, DodgeCounterBA2, RendingLunge, DeathSnip,
     ReignOfSilenceMidAir, ReignOfSilenceMidAir.swapIn(), HA, SeveredFacet, HangingFinality, Skill, SerratedLoop,
     SerratedLoopHold, Liberation, Blitz1, Blitz1.swapIn(), Blitz2, Blitz2DodgeCounter, Blitz2AfterPlunge, Blitz2Hold,
     Blitz2HoldDodgeCounter, Blitz2HoldAfterPlunge, Blitz3, Blitz3Hold, Eradication],
@@ -653,14 +657,26 @@ const CHISA_RESONATOR = new Resonator({
  *  here models the timing that earns them, so the chain reads as the plain taps it is. */
 
 const CS_ROTATION = new Rotation([
-  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, ThreadWithdrawn,
+  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
   SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
   Outro,
 
-  Intro, Skill, RendingLunge, DeathSnip, Spread,
+  Intro, Skill, RendingLunge, DeathSnip,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
   SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
+  Outro,
+]);
+
+const CS_ROTATION_FAST = new Rotation([
+  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip,
+  THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
+  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
+  Outro,
+
+  Intro, Skill, RendingLunge, DeathSnip,
+  THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
+  SerratedLoop, Blitz2, Blitz3, Eradication.instaSwap(),
   Outro,
 ]);
 
@@ -687,5 +703,22 @@ export const CHISA = new Loadout({
       Substat.Skill, Substat.Basic),
   }),
   rotation: CS_ROTATION,
+  sequences: CS_SEQUENCES,
+});
+
+
+export const CHISA_FAST = new Loadout({
+  id: 15082,
+  resonator: CHISA_RESONATOR,
+  weapons: [KUMOKIRI, LUSTROUS_RAZOR, NEW_STD_BRAUDBLADE, DISCORD, WILDFIRE_MARK, AUTUMNTRACE, STARFIELD_CALIBRATOR],
+  echoes: new Echoes({
+    sets: CS_ECHOES,
+    mainstats: mainstatOptions(Mainstat.CD4, Mainstat.CR4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
+      Substat.Basic),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
+      Substat.Skill, Substat.Basic),
+  }),
+  rotation: CS_ROTATION_FAST,
   sequences: CS_SEQUENCES,
 });

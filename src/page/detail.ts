@@ -11,6 +11,7 @@ import type { Member } from "../solve/solver.js";
 import { results, detailFor } from "./model.js";
 import { hashParams } from "./hash.js";
 import { backdropArt, keepBackdrop } from "./banners.js";
+import { animateBackdrop } from "./backdropanim.js";
 import { dprTable, summaryTable, loadoutTable, dropPanel } from "./panels.js";
 import { distributionTable, substatValueTable, wireDistribution } from "./charts.js";
 import { equippedGear } from "./popovers.js";
@@ -170,6 +171,7 @@ function showBackdrop(art: string | null): void {
   let el = document.querySelector<HTMLElement>("body > .backdrop");
   document.body.classList.toggle("backdropped", !!art);
   if (!art) {
+    animateBackdrop(null, null);
     el?.remove();
     return;
   }
@@ -180,6 +182,8 @@ function showBackdrop(art: string | null): void {
   // set only where it changes: the head script may have it up already
   const url = `url('${art}')`, now = el.style.backgroundImage;
   if (now !== url && now !== `url("${art}")`) el.style.backgroundImage = url;
+  // an animated set's still: the set beside it plays over it
+  animateBackdrop(el, art.endsWith("/still.webp") ? art.slice(0, -"still.webp".length) : null);
 }
 
 /** Has the page drawn once yet: the first draw plays the open pane's and the summary's charts in. */
@@ -209,11 +213,15 @@ export function renderDetail(key: string): void {
     pinned.classList.add("pinned");
     const pin = (): void => {
       const at = logBar.getBoundingClientRect(), box = app.getBoundingClientRect();
-      const on = at.top < main.getBoundingClientRect().top;
+      const top = main.getBoundingClientRect().top;
+      // pushed up and off by the log's end, as a sticky heading leaves with its section
+      const end = logBar.parentElement!.getBoundingClientRect().bottom - top - at.height;
+      const on = at.top < top && end + at.height >= 1;
       app.classList.toggle("logpinned", on);
       if (on) {
         pinned.style.left = `${(at.left - box.left) / zoom()}px`;
         pinned.style.width = `${at.width / zoom()}px`;
+        pinned.style.top = `${Math.min(0, end) / zoom()}px`;
       }
     };
     main.addEventListener("scroll", pin, { passive: true });

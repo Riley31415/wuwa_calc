@@ -28,12 +28,19 @@ export function bannerUrl(r: { id: number; name: string }): string | null {
   return key === null ? null : `./images/banners/${key}.webp`;
 }
 
-/** The art behind a team page for `members`: the first main DPS's banner, else the first member's with
- *  any; null where none has art. */
+/** Every resonator with an animated set in images/animated/<id>/: Spine 4.1 skel, atlas, texture pages, and
+ *  still.webp, its setup pose framed as backdropanim.ts plays it. */
+export const ANIMATED_ART = new Set<number>([1105, 1107, 1108, 1109, 1110, 1205, 1206, 1207, 1208, 1209, 1210, 1211,
+  1212, 1302, 1304, 1305, 1306, 1308, 1311, 1312, 1404, 1407, 1409, 1410, 1411, 1412, 1413, 1505, 1506, 1507, 1508,
+  1509, 1510, 1511, 1512, 1603, 1606, 1607, 1608, 1610]);
+
+/** The art behind a team page for `members`: the first main DPS's, else the first member's with any, their
+ *  animated set's still where they have one (detail.ts plays the set over it); null where none has art. */
 export function backdropArt(members: Member[]): string | null {
-  const art = members.filter((m) => bannerUrl(m.loadout.resonator));
-  const best = art.find((m) => m.mainDps) ?? art[0];
-  return best ? bannerUrl(best.loadout.resonator) : null;
+  const art = members.filter((m) => ANIMATED_ART.has(m.loadout.resonator.id) || bannerUrl(m.loadout.resonator));
+  const best = (art.find((m) => m.mainDps) ?? art[0])?.loadout.resonator;
+  if (!best) return null;
+  return ANIMATED_ART.has(best.id) ? `./images/animated/${best.id}/still.webp` : bannerUrl(best);
 }
 
 /** Each team code's backdrop ("" for none), for team.html's head script to fetch before the CSS and

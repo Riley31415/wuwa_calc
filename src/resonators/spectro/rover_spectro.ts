@@ -2,10 +2,11 @@ import { Rarity, Stat, EnemyStat, Attribute, WeaponType, Type, Cast, Node, Scali
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, onAction, runningAction, queue, applyCurrent, applyEnemy, revokeCurrent, revokeEnemy, isHeld, addStat, addEnemyStat } from "../../engine/hooks/context.js";
+import { casting, onAction, runningAction, queue, currentMember, applyCurrent, applyEnemy, revokeCurrent, revokeEnemy, isHeld, addStat, addEnemyStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
-import { SWAPIN } from "../../engine/def/markers.js";
+import { Action, ActionGroup, Cooldown, SUCCESSFUL_DODGE, SWAP } from "../../engine/def/action.js";
+import { START, SWAPIN } from "../../engine/def/markers.js";
+import { pickInput } from "../../engine/play/inputs.js";
 import { tuneBreak, SWORD_BREAK } from "../tunebreak.js";
 import { SPECTRO_FRAZZLE, SHIMMER, HEALS } from "../status.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
@@ -247,9 +248,6 @@ const ROVER_SPECTRO_RESONATOR = new Resonator({
   stats: [[Stat.BaseHp, 11400], [Stat.BaseAtk, 375], [Stat.BaseDef, 1368.8864]],
 });
 
-/** The no-Intro chain runs straight through the INTRO marker into the same body, so leading the
- *  team costs him only the Intro's own 50 Diminutive Sound — the first Heavy chain banks the 50
- *  that Resonating Spin needs either way. */
 const SPR_ROTATION = new Rotation([
   SWAPIN, BA1, HA123, FSkill1, Liberation,
   HA123.dash(), HA123, FSkill1,
@@ -259,6 +257,18 @@ const SPR_ROTATION = new Rotation([
   HA123.dash(), HA123, FSkill1,
   FALLACY, HERON.insta(), Outro,
 ]);
+
+// whichever Outro-input press is valid: the Outro with a full bar, else the Swap, keeping the bar for the next visit
+const OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: Cast.Outro, resolve: () => pickInput(currentMember(),
+  Input.SwapOut)! });
+
+const SPR_ROTATION_FAST = new Rotation([
+  START, BA1.insta(), Liberation, Skill.instaSwap(), SWAP,
+
+  Intro, Liberation, FSkill1.instaSwap(),
+  FALLACY, OutroOrSwap,
+]);
+
 
 /* ----------------------------------------------------------------------------------- loadout */
 
@@ -280,5 +290,22 @@ export const ROVER_SPECTRO = new Loadout({
       Substat.Skill, Substat.Heavy),
   }),
     rotation: SPR_ROTATION,
+  sequences: [SPR_S1, SPR_S2, SPR_S3, SPR_S4, SPR_S5, SPR_S6],
+});
+export const ROVER_SPECTRO_FAST = new Loadout({
+  id: 15012,
+  resonator: ROVER_SPECTRO_RESONATOR,
+  weapons: [EMERALD_OF_GENESIS, BLAZING_BRILLIANCE, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
+  echoes: new Echoes({
+    sets: [
+    new EchoLoadout(FALLACY_MAINSLOT, REJUV_5PC),
+  ],
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3,Mainstat.ER3, Mainstat.Spectro3, Mainstat.ATK1),
+    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
+      Substat.Skill),
+    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
+      Substat.Skill, Substat.Heavy),
+  }),
+    rotation: SPR_ROTATION_FAST,
   sequences: [SPR_S1, SPR_S2, SPR_S3, SPR_S4, SPR_S5, SPR_S6],
 });

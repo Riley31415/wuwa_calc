@@ -216,8 +216,8 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
   // ...and it divides its own points down rather than going through `s()`: Tune Break Boost is
   // not a ratio stat (see stats.ts's own PERCENT_STATS), it is a count that happens to buy 1% each.
   const tbbFactor = 1 + (snapshot.stats[Stat.TBB]! / 100) * (1 - notTune);
-  // Tune Concord reads neither the enemy's RES nor its DEF
-  const resFactor = scaling === Scaling.Concord ? 1 : resFactorOf(snapshot);
+  // Tune Concord reads the enemy's RES but not its DEF
+  const resFactor = resFactorOf(snapshot);
   const defFactor = scaling === Scaling.Concord ? 1 : defFactorOf(snapshot);
   // Total Damage and Damage Taken read like amplification on a dot: only the part scoped to the
   // Negative Status it is, never plain or element-scoped — a status's own damage is the target's,
@@ -286,7 +286,7 @@ export function damageFactorsInto(
   out[at + F_AMP] = 1 + ((notDot ? amp : subtypeAmp) / 100) * notTune;
   out[at + F_BONUS] = 1 + (dmgBonus / 100) * notDot * notTune;
   out[at + F_TBB] = 1 + (stats[Stat.TBB]! / 100) * (1 - notTune);
-  out[at + F_RES] = scaling === Scaling.Concord ? 1 : resFactorFrom(resOf(stats, notDot, enemyRes) / 100);
+  out[at + F_RES] = resFactorFrom(resOf(stats, notDot, enemyRes) / 100);
   out[at + F_DEF] = scaling === Scaling.Concord ? 1 : defFactorFrom((1 - shredOf(stats, notDot, enemyDef)) * enemyDef);
   out[at + F_DEALT] = 1 + (notDot ? stats[Stat.TotalDmg]! : subtypeTotalDmg) / 100;
   out[at + F_TAKEN] = 1 + (notDot ? stats[Stat.DamageTaken]! : subtypeDamageTaken) / 100;
