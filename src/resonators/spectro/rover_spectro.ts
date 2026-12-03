@@ -232,7 +232,9 @@ const ROVER_SPECTRO_TALENTS = new Talent({
  *  their own base stat line. `Tier.Free` — see the file header. */
 const ROVER_SPECTRO_RESONATOR = new Resonator({
   id: 1501,
+  release: 1.0,
   name: "Spectro Rover",
+  altName: "Rover: Spectro",
   talent: ROVER_SPECTRO_TALENTS,
   inherent1: SPR_INHERENT_1,
   inherent2: SPR_INHERENT_2,

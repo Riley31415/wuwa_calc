@@ -314,6 +314,7 @@ const CALCHARO_TALENTS = new Talent({
 // PREDICTED: Extermination Order's stage window has no published duration, so it stands until used or swapped out
 export const CALCHARO_RESONATOR = new Resonator({
   id: 1301,
+  release: 1.0,
   name: "Calcharo",
   stats: [[Stat.BaseHp, 10500], [Stat.BaseAtk, 437.5], [Stat.BaseDef, 1185.5534]],
   talent: CALCHARO_TALENTS,

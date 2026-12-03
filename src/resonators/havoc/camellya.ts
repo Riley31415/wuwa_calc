@@ -420,6 +420,7 @@ const BA5 = camellyaAction("Basic - Burgeoning 5", { input: Input.Basic, inputPr
 // the Inherents' interruption resistance is not modelled
 const CAMELLYA_RESONATOR = new Resonator({
   id: 1603,
+  release: 1.4,
   name: "Camellya",
   matrix: matrix("Camellya", 25),
   talent: CAMELLYA_TALENTS,

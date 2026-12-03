@@ -5,7 +5,8 @@ import { after, notAfter, grounded, midair, currentTeam } from "../hooks/reads.j
 import { holds, lacks } from "../hooks/stacks.js";
 import { concerto, forte1, forte2, forte3, forte4, forte5 } from "../state/gauges.js";
 import { ctx } from "../state/runtime.js";
-import { Position } from "./stats.js";
+import { Cast, Position } from "./stats.js";
+import type { Buff, Gear } from "./gear.js";
 
 /** Condition fields that are gone, refused wherever a def still carries one. */
 export const GONE_CONDITIONS = ["requireBuff", "forbidBuff", "position", "heldInput", "minEnergy", "maxEnergy",
@@ -38,7 +39,10 @@ export function buildTerms(def: ActionDef): Term[] {
   }
   if (def.holds) {
     const l = listOf(def.holds);
-    terms.push({ test: () => holds(...l()), why: () => `holding ${names(l().filter((g) => !holds(g)))}` });
+    // an Intro also reads what the Outro handing to it queued (`queueOutro()`), adopted only once its cast lands
+    const has = def.cast === Cast.Intro ? (g: Gear): boolean => holds(g) || ctx.state!.outroQueue.includes(g as Buff)
+      : (g: Gear): boolean => holds(g);
+    terms.push({ test: () => l().every(has), why: () => `holding ${names(l().filter((g) => !has(g)))}` });
   }
   if (def.lacks) {
     const l = listOf(def.lacks);

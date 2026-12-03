@@ -42,6 +42,7 @@ first and stalls ~200ms on *every* connection.
 | `src/resonators/teams.ts` | every team the comparison table runs (`ALL_TEAMS`) |
 | `src/solve/solver.ts` | the filter/pick vocabulary and the build search; also the Worker entry point |
 | `src/solve/teamrun.ts` | the DOM-free engine run the search scores (`runTeam`) and the lines/totals read off it |
+| `src/solve/breakplan.ts` | Tune Break placement: for S0 Mornye beside a Rupture or Strain applier, how many ready presses each break waits out, searched once per team and chain levels |
 | `src/solve/precompute.ts` | solves the whole roster offline into `dist/solves/`, one file per filter state, so the published site opens with no search; each key is solved once and `index.json` names the files a state needs |
 | `src/solve/packing.ts` | the Value page's exact vigor-capacitated packing |
 | `src/echoes/mainstats.ts` / `substats.ts` | echo main-stat builds (`mainstats()`/`mainstatOptions()`) and substat spreads (`substats()`/`chem()`) |

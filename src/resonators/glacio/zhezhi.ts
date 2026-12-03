@@ -233,6 +233,7 @@ const ZHEZHI_MATRIX = matrix("Zhezhi", 20, {
 
 const ZHEZHI_RESONATOR = new Resonator({
   id: 1105,
+  release: 1.2,
   name: "Zhezhi",
   matrix: ZHEZHI_MATRIX,
   talent: ZHEZHI_TALENTS,

@@ -408,8 +408,9 @@ const ZANI_TALENTS = new Talent({
 // the block-stance branch is not modelled
 const ZANI_RESONATOR = new Resonator({
   id: 1507,
+  release: 2.3,
   name: "Zani",
-  matrix: matrix("Zani", 25),
+  // matrix: matrix("Zani", 25),
   talent: ZANI_TALENTS,
   inherent1: ZANI_INHERENT_1,
   inherent2: ZANI_INHERENT_2,

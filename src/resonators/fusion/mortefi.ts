@@ -265,6 +265,7 @@ const MORTEFI_TALENTS = new Talent({
  *  own base stat line. `Tier.Free` — see the file header. */
 const MORTEFI_RESONATOR = new Resonator({
   id: 1204,
+  release: 1.0,
   name: "Mortefi",
   talent: MORTEFI_TALENTS,
   inherent1: MO_INHERENT_1,

@@ -411,7 +411,9 @@ const THRUMS = new Set<Action>([
  *  their own base stat line. `Tier.Free` — see the file header. */
 const ROVER_ELECTRO_RESONATOR = new Resonator({
   id: 1309,
+  release: 3.5,
   name: "Electro Rover",
+  altName: "Rover: Electro",
   stats: [[Stat.BaseHp, 10775], [Stat.BaseAtk, 437.5], [Stat.BaseDef, 1136.6646]],
   talent: ROVER_ELECTRO_TALENTS,
   inherent1: ER_INHERENT_1,

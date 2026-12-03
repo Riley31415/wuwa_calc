@@ -570,6 +570,8 @@ export class Action extends Gear {
         ? "summon" : this.cast === Cast.Outro ? "Outro" : "background press"}, so there is none to hold back`);
     return new TimedStep(this, this.timing, 0, BreakIntent.NoBreak);
   }
+  /** Never skipped as the fight's first press out of a neutral start (`runRotations()`): written after any timing. */
+  noskip(): Action { return new TimedStep(this, this.timing, 0, BreakIntent.Default, true); }
   /** The press at a timing, then a DASH or JUMP: a rotation writes `X.instantDash()` for `X.instant(), DASH`. */
   dash(): Action { return new ThenMove(this, DASH); }
   jump(): Action { return new ThenMove(this, JUMP); }
@@ -720,6 +722,10 @@ export class ActionGroup extends Action {
   override hit(n = 1): Action { return this.withLast((a) => a.hit(n)); }
   override timed(frame: number): Action { return this.withLast((a) => a.timed(frame)); }
   override noBreak(): Action { return this.withLast((a) => a.noBreak()); }
+  // the first press is the one a neutral start skips
+  override noskip(): Action {
+    return new ActionGroup(this.name, [this.actions[0]!.noskip(), ...this.actions.slice(1)], this.trailing);
+  }
   // a group is skipped where its first press is, the rest going with it (`run()`)
   override everyOther(): Action {
     if (leavesField(this)) throw new Error(
@@ -805,6 +811,7 @@ export class ThenMove extends Action {
   override hit(): Action { return this.refuse(); }
   override timed(): Action { return this.refuse(); }
   override noBreak(): Action { return this.refuse(); }
+  override noskip(): Action { return this.refuse(); }
   override dash(): Action { return this.refuse(); }
   override jump(): Action { return this.refuse(); }
 }
@@ -826,23 +833,28 @@ export const moveOf = (a: Action): Action => (a instanceof MoveAfter ? a.move : 
 /** A rotation step playing `of` with an intended timing (`instant()`, `hit(n)`, `timed()`): the engine solves
  *  its cut. No old cancel of its own (`Temporary`). */
 export class TimedStep extends Action {
-  constructor(readonly of: Action, timing: Timing, frame = 0, intent = BreakIntent.Default) {
+  /** `noSkip`: written `.noskip()`, never skipped out of a neutral start (`runRotations()`). */
+  constructor(readonly of: Action, timing: Timing, frame = 0, intent = BreakIntent.Default, readonly noSkip = false) {
     if (of instanceof TimedStep) throw new Error(
-      `${of.name}: a timing goes on the press itself, not on a timed step of it — .noBreak() after it`);
+      `${of.name}: a timing goes on the press itself, not on a timed step of it — .noBreak()/.noskip() after it`);
     super(of.name);
     this.timing = timing;
     this.timedFrame = frame;
     this.breakIntent = intent;
   }
   override everyOther(): Action {
-    return new TimedStep(this.of.everyOther(), this.timing, this.timedFrame, this.breakIntent);
+    return new TimedStep(this.of.everyOther(), this.timing, this.timedFrame, this.breakIntent, this.noSkip);
   }
   override noBreak(): Action {
     if (this.breakIntent === BreakIntent.NoBreak) throw new Error(`${this.name}: already .noBreak()`);
-    return new TimedStep(this.of, this.timing, this.timedFrame, BreakIntent.NoBreak);
+    return new TimedStep(this.of, this.timing, this.timedFrame, BreakIntent.NoBreak, this.noSkip);
+  }
+  override noskip(): Action {
+    if (this.noSkip) throw new Error(`${this.name}: already .noskip()`);
+    return new TimedStep(this.of, this.timing, this.timedFrame, this.breakIntent, true);
   }
   /** The same step around `of` instead — an Intro entry standing in for the Intro written. */
-  rewrap(of: Action): Action { return new TimedStep(of, this.timing, this.timedFrame, this.breakIntent); }
+  rewrap(of: Action): Action { return new TimedStep(of, this.timing, this.timedFrame, this.breakIntent, this.noSkip); }
 }
 /** `a` at timing `t` as a rotation step, refused at compile time where `timingProblem()` says (a marker is read when
  *  reached). */
@@ -876,6 +888,7 @@ export class EveryOther extends Action {
   override hit(n = 1): Action { return this.gated.hit(n).everyOther(); }
   override timed(frame: number): Action { return this.gated.timed(frame).everyOther(); }
   override noBreak(): Action { return this.gated.noBreak().everyOther(); }
+  override noskip(): Action { return this.gated.noskip().everyOther(); }
 }
 /** The Intro chain's entry, as the scheduler reads it: a rotation opens one with an Intro of its
  *  own, never with this, which only names the chain. */

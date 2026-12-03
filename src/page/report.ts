@@ -3,7 +3,7 @@ import type { ChainGroup, ResolvedSnapshot } from "../engine/score/result.js";
 import { Input, RESOURCE_NAME, Cast } from "../engine/def/stats.js";
 import { Timing } from "../engine/def/actiondef.js";
 import type { Scaling, Type } from "../engine/def/stats.js";
-import { tagOf, FORTE_GAUGES, rowValues, landedMv, putTag, clockAt, actionInfo, swappedIn, decimalsOf, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, gaugeSuffix, SWAP_IN_TAG } from "./display.js";
+import { tagOf, FORTE_GAUGES, rowValues, landedMv, putTag, clockAt, actionInfo, swappedIn, decimalsOf, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, gaugeSuffix } from "./display.js";
 import type { RawRow, Sources, RowHit, InfoEntry, RowValues } from "./display.js";
 
 export interface Column {
@@ -83,12 +83,14 @@ function foldCutDashes(lines: ChainGroup[]): ChainGroup[] {
 /** The presses the next press shown after is a Tune Break: their tags read BREAK, whatever the cut was taken for (a
  *  swap's can come just ahead of the break a full bar queues, the swap played after it). */
 function cutIntoBreak(lines: ChainGroup[]): Set<ResolvedSnapshot> {
-  // a triggered hit between them aside; the auto-generated break is itself a triggered press
+  // a triggered hit between them aside; the auto-generated break is itself a triggered press. a tune response casts as
+  // a Tune Break too, but only a break is on its input
   const pressed = lines.filter((line) => !line.aggregate)
     .flatMap((line) => (line.isChain ? line.parts.map((p) => p.snap) : [line.snap]))
-    .filter((s) => !s.triggered || s.action.cast === Cast.TuneBreak);
+    .filter((s) => !s.triggered || s.action.input === Input.TuneBreak);
   const out = new Set<ResolvedSnapshot>();
-  for (let i = 0; i + 1 < pressed.length; i++) if (pressed[i + 1]!.action.cast === Cast.TuneBreak) out.add(pressed[i]!);
+  for (let i = 0; i + 1 < pressed.length; i++)
+    if (pressed[i + 1]!.action.input === Input.TuneBreak) out.add(pressed[i]!);
   return out;
 }
 /** The presses whose next own press is an Outro with an animation (Lynae's): that Outro cuts them as any press does
@@ -182,8 +184,8 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     const snap = line.snap;
     const { raw, sources, buffed, hits } = rowValues(snap, { mv: line.mv, avg: line.avg }, line.members ?? []);
     raw.action = line.id;
-    // a group is cut where its last press is, and swapped in on where any of its presses was
-    putTag(raw, snap, (line.members?.length ? line.members : [snap]).some(swappedIn), nextOf(snap));
+    // a group is cut where its last press is, so only a lone press's cut reads as its swap-in's
+    putTag(raw, snap, !line.members?.length && swappedIn(snap), nextOf(snap));
     // a group or a field's run ends when its last press does, whatever snap the row reads — its last
     // untriggered one, unless every press was triggered
     const members = line.members?.length ? line.members : [snap];
@@ -198,7 +200,8 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
       // `snap.type`, not `action.type`: the type it was actually evaluated as (typeOverride)
       info: actionInfo(snap),
       scaling: snap.action.scaling,
-      short: isShortLine(line),
+      // a lone swap-in press cut at once (SWAPIN CANCEL) is a beat the swap stands for, dimmed alike
+      short: isShortLine(line) || raw["tagkind:action"] === "swapin",
       parts: line.isChain ? line.parts.map((p) => partOf(p.snap, p.dmg.avg, snap)) : [],
     };
   });
@@ -237,8 +240,7 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
   // name character) plus its 16px of padding, border and margin (about 2 characters)
   const boxLen = (text: string): number => Math.ceil(text.length * 0.82 + 2.6);
   const tagLen = (r: { raw: RawRow; }, c: Column): number => (c.key !== "action" ? 0
-    : (r.raw["tag:action"] ? boxLen(String(r.raw["tag:action"])) : 0) + (r.raw["swapin:action"] ? boxLen(SWAP_IN_TAG)
-      : 0));
+    : r.raw["tag:action"] ? boxLen(String(r.raw["tag:action"])) : 0);
   const sized: Column[] = used.map((c) => {
     const lens = [c.label.length];
     for (const r of rows) {

@@ -432,21 +432,20 @@ const INTENT_NOTE: Record<Exclude<Timing, Timing.Timed>, string> = {
   [Timing.Background]: "Plays behind the field",
   [Timing.Resolver]: "Stands for the press it gives",
 };
-/** A press an arrival with no Intro opened on (evaluate.ts's `checkPress()`): its row's SWAP IN tag. */
+/** A press an arrival with no Intro opened on (evaluate.ts's `checkPress()`): cut at once, its tag is SWAPIN CANCEL. */
 export const swappedIn = (snap: ResolvedSnapshot): boolean => snap.swapIn;
-/** The SWAP IN tag's text, drawn left of a row's cancel tag (detail.ts). */
-export const SWAP_IN_TAG = "SWAP IN";
 /** The word a tag box names its next press by: a dash, jump or swap, else a plain cancel. */
 const NEXT_WORD: Partial<Record<Input, string>> = { [Input.Dash]: "dash", [Input.SuccessfulDodge]: "dash",
   [Input.Jump]: "jump", [Input.SwapOut]: "swap", [Input.TuneBreak]: "break" };
-/** `raw`'s tag box fields off `snap`, its next press's input `next`. */
+/** `raw`'s tag box fields off `snap`, its next press's input `next`; a `swapIn` press cut at once wears the green
+ *  SWAPIN CANCEL box (kind `swapin`) for its insta one. */
 export function putTag(raw: RawRow, snap: ResolvedSnapshot, swapIn = swappedIn(snap), next = snap.nextInput): void {
-  if (swapIn) raw["swapin:action"] = 1;
   const tag = tagOf(snap, next);
   if (!tag) return;
-  raw["tag:action"] = tag.text;
-  raw["tagkind:action"] = tag.kind;
-  raw["tagnote:action"] = tag.note;
+  const swapCut = swapIn && tag.kind === "insta";
+  raw["tag:action"] = swapCut ? `swapin ${tag.text}` : tag.text;
+  raw["tagkind:action"] = swapCut ? "swapin" : tag.kind;
+  raw["tagnote:action"] = swapCut ? `Forced by swap in. ${tag.note}` : tag.note;
 }
 
 /** Gauge gains `foldDuplicates` passes through: each bullet's, and each hook's on one, stands on its own line. */

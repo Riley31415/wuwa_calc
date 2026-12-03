@@ -387,6 +387,7 @@ const HARiff = brantAction("Heavy - Rhapsodic Riff", { input: Input.BasicHold, i
 
 const BRANT_RESONATOR = new Resonator({
   id: 1206,
+  release: 2.15,
   name: "Brant",
   matrix: matrix("Brant", 25),
   talent: BRANT_TALENTS,

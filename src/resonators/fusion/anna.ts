@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { appliedByMe, currentCast, currentHit, currentTeam, isCast, isType, lastHit, runningAction, runningAnyOf, queueQTE, applyCurrent, applyEnemy, isHeld, removeStack, revokeCurrent, setStacksSelf, stacksOf, addGain, forte1, addStatAs, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
+import { appliedByMe, currentCast, currentHit, currentTeam, isCast, lastHit, runningAction, runningAnyOf, queueQTE, applyCurrent, applyEnemy, isHeld, removeStack, revokeCurrent, setStacksSelf, stacksOf, addGain, forte1, addStatAs, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, SUCCESSFUL_DODGE, SWAP } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -229,12 +229,12 @@ const Outro = annaAction("Outro - Lingering Scent", {
 
 const BloomConcord = annaAction("Tune Concord Response - Bloom of Voracity", {
   animFrames: 0, field: concordResponseField("Anna: Bloom of Voracity"),
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Concord, scaling: Scaling.Concord,
+  node: Node.Forte, cast: Cast.ConcordResponse, type: Type.Concord, scaling: Scaling.Concord,
     bullets: [{ hitFrame: 0, mv: 19881 }],
 });
 const BloomRupture = annaAction("Tune Rupture Response - Bloom of Voracity", {
   animFrames: 0,
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Rupture, scaling: Scaling.Tune,
+  node: Node.Forte, cast: Cast.RuptureResponse, type: Type.Rupture, scaling: Scaling.Tune,
     bullets: [{ hitFrame: 0, mv: 225894 }],
 });
 
@@ -244,9 +244,8 @@ const BloomRupture = annaAction("Tune Rupture Response - Bloom of Voracity", {
 const SHIFTERS = new Set<Action>([Intro, CBA3, CBA4, Pyre, Thorncage, Eclipse, Evernight, Liberation]);
 const shifts = (): boolean => runningAnyOf(SHIFTERS) && currentHit().mv > 0;
 
-/** A response's first hit, of `type` — what a Bloodthirst gain off "responds to X" reads. */
-const responding = (type: Type): boolean =>
-  isCast(currentCast(), Cast.TuneBreak) && isType(type) && currentHit().index === 0;
+/** A response's first hit, of `cast` — what a Bloodthirst gain off "responds to X" reads. */
+const responding = (cast: Cast): boolean => isCast(currentCast(), cast) && currentHit().index === 0;
 
 /** Tune Concord: she lays Concord - Shifting, answers Concord - Interfered, and +2 Bloodthirst off
  *  every teammate's response to it (each once a second, as the responses already are). */
@@ -259,7 +258,7 @@ const MODE_CONCORD = new ResonanceMode({
   updateDebuffs: () => { if (shifts()) applyConcord(); },
   hitGlobal: () => {
     tuneConcordResponse(BloomConcord);
-    if (responding(Type.Concord)) applyCurrent(BLOODTHIRST, 2);
+    if (responding(Cast.ConcordResponse)) applyCurrent(BLOODTHIRST, 2);
   },
 });
 /** Tune Rupture: she lays Rupture - Shifting, answers both Interfered states, and +10 Bloodthirst
@@ -274,7 +273,7 @@ const MODE_RUPTURE = new ResonanceMode({
   hitGlobal: () => {
     tuneRuptureResponse(BloomRupture);
     tuneConcordResponse(BloomConcord);
-    if (responding(Type.Rupture)) applyCurrent(BLOODTHIRST, 10);
+    if (responding(Cast.RuptureResponse)) applyCurrent(BLOODTHIRST, 10);
   },
 });
 
@@ -453,6 +452,7 @@ const ANNA_TALENTS = new Talent({
 // Blood Frenzy per hit as listed; PREDICTED: the empty-bar total spread over the hits
 export const ANNA_RESONATOR = new Resonator({
   id: 1213,
+  release: 4.0,
   name: "Anna",
   talent: ANNA_TALENTS,
   inherent1: ABLOOM,
@@ -500,10 +500,11 @@ const BA123 = new ActionGroup("Basic - Thornrose Prelude 123", [BA1, BA2, BA3]);
 const ANNA_ROT_SUBDPS = new Rotation([
   SWAPIN, BA123, 
   Intro, RosetteVoracity.hit(), 
+  POLEMOS, HYVATIA, HERON.instaDash(), STONEWALL_BRACER_1.instaDash(), VOIDWING_MOTH.instaDash(),
   Liberation, Pyre, 
   Thorncage, CBA234, 
-  Eclipse, EfflorescentHold.hit(),
-  POLEMOS, HYVATIA, HERON.insta(),STONEWALL_BRACER_1.insta(), VOIDWING_MOTH.insta(), NM_INFERNO_RIDER.insta(), Outro,
+  Eclipse,
+   Outro,
 ]);
 
 const ANNA_ROT_MDPS = new Rotation([

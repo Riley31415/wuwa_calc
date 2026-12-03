@@ -379,6 +379,7 @@ const BULING_TALENTS = new Talent({
 // off-tune is published nowhere and left 0, a real gap. S2's 24s ICD is not modelled
 const BULING_RESONATOR = new Resonator({
   id: 1307,
+  release: 2.85,
   name: "Buling",
   talent: BULING_TALENTS,
   inherent1: BL_INHERENT_1,

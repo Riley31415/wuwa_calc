@@ -473,6 +473,7 @@ const EBA4 = jingranAction("Basic - Drink Soul 4", { input: Input.Basic, inputPr
 
 export const JINGRAN_RESONATOR = new Resonator({
   id: 1212,
+  release: 3.65,
   name: "Jingran",
   stats: [[Stat.BaseHp, 15375], [Stat.BaseAtk, 312.5]],
   talent: JINGRAN_TALENTS,

@@ -310,6 +310,7 @@ const RealityRecreationFail = RealityRecreation.variant("Basic - Reality Recreat
 
 const ROCCIA_RESONATOR = new Resonator({
   id: 1606,
+  release: 2.05,
   name: "Roccia",
   matrix: ROCCIA_MATRIX,
   talent: ROCCIA_TALENTS,

@@ -3,10 +3,10 @@ How a press plays: cuts, hold and mash, priority, echo casts, hooks and timers �
 hooks, cuts or anything timing-sensitive.
 
 # fight length
-a fight plays its rotations round the team until the game timer reaches 2:00 (`FIGHT_FRAMES`, so time
-stops pause it), then is cut: nothing is pressed past it (`State.fightEnd`) and no hit past it lands.
-DPR is the average of the sections that closed by then, the opener included; DPS is every hit inside
-the 2 minutes over 120s. the action log shows the whole 2 minutes; the Contribution table only the opener and loops 1-3
+a fight plays 4 rotations round the team (`FIGHT_ROTATIONS`: the opener and loops 1-3) and ends on the
+last one's Outro or swap; nothing landing past it counts. DPR is the average of the 4, and what the solver
+ranks by; DPS is every hit of the fight over its game time. `runRotations()` still takes a game-frame
+`limit` (`State.fightEnd`), which nothing passes now
 
 # cast and hit
 every press is a cast plus its `bullets` — each `{ hitFrame, commitFrame?, mv, energy, concerto, offtune,
@@ -64,11 +64,9 @@ every motion value is a bullet's
     the first press after it that requires a position stands where the break leaves its owner (presses with no
     position requirement passed over, one that moves them ending the check), and ahead of a swap or Outro the break may
     not move them (the arrival takes their position)
-  - a plan ahead of play (`chainGates()`: an Outro waiting on the next visit's cooldowns) reads a press written with a
-    timing as the cut it last played this fight (`State.playedCuts`); not played yet, where the next press can follow
-    it (`freeForNext()` from its target — into a held press its hold buffer and the bars paying for it read too — else
-    its target + `INPUT_PRECISION`; a timed one at its frame), the last press of a chain at its timing's cost
-    (`cancelCost()`)
+  - nothing plans a visit ahead of play: an Outro or a swap never waits for the next visit's cooldowns (a press short
+    of a charge waits it out inside that visit), only a kit's own hold (`holdBefore`, Phrolova's Hecate); the arriving
+    Intro is picked once the Outro handing to it is cast, its `holds` reading what that Outro queued (`queueOutro()`)
   - a swap (a written SWAP, an Outro with no animation, or any `Timing.Background` cast; `swapsOut()`) cuts nothing:
     the press plays on behind it, every hit landing, so it is solved over the hits still to come past the animation's
     end. a swap is never buffered: it is always precise, `INPUT_PRECISION` after its target or after it opens there
@@ -96,10 +94,12 @@ every motion value is a bullet's
     on its cooldown is safe). none by its horizon: it throws
   - a held input never reads what its tap would give: pressed `INPUT_PRECISION + HOLD_BUFFER` (22) before it comes
     out, from that long before the target on (target 100: pressed at 78, out at 100 where castable, else the first
-    castable frame after), and never sooner than `INPUT_PRECISION` before this press's cast, so out at 12 at the
-    soonest; castable on any of the `INPUT_PRECISION` frames before it would come out, a hold begun early fires early,
+    castable frame after), and never sooner than `INPUT_PRECISION` before this press's cast where this press is on
+    the same button (Basic into a held Basic: out at 12 at the soonest), else never before its cast (Basic into a
+    held Skill, a Jump, Dash or echo into any hold: out at 22 at the soonest) (`holdFrom()`); castable on any of the
+    `INPUT_PRECISION` frames before it would come out, a hold begun early fires early,
     so it is precise: out at the target + `INPUT_PRECISION` at the soonest (target 100, castable from 90: out at 110);
-    timed n must be castable at n, n at least `HOLD_BUFFER`
+    timed n must be castable at n, n at least that soonest frame
   - each throws where it cuts later than another timing aims: a hit, an earlier commit or instant at or past the
     last commit (use `.commit()`), instant past the first hit where a hit is allowed (use `.hit()`)
   - the row's tag box reads the cut (`cutAt`) and the next press's input alone: none where it played out; red at or
@@ -206,6 +206,8 @@ every motion value is a bullet's
   stop freezes the game timer from its start for its whole length, what outlasts the animation
   included (banked: the presses after it play inside it), and a new time stop cuts off whatever of
   an earlier one is still to run. never subtract time stop by hand — `gameOf()`/`realOf()` convert
+- a duration is a window: granted on game frame 0 for 100 frames, a buff stands for 0-99 and is gone on 100 for
+  every press, bullet, end and other clock landing there; only its own tick due on 100 still fires
 - off-field time: a press's motion stop holds only what animates off field — every inactive
   resonator's queued hits, a swapped-out press playing on, and a field's clock (a Gear with `field`,
   `skipMotionStop` always) — on the real timer, for as long as it lasts, a new motion stop cutting off

@@ -243,6 +243,10 @@ export const enum Cast {
   Outro,
   Echo,
   TuneBreak,
+  // a kit's answer to a break of that variant — no Tune Break skill of its own
+  ConcordResponse,
+  RuptureResponse,
+  HackResponse,
   Dash,
   Jump,
   None, // a field's hit, a queued follow-up, a tick — nobody's cast
@@ -294,7 +298,9 @@ export const isHeldInput = (input: Input): boolean =>
 export const CAST_NAME: Record<Cast, string> = {
   [Cast.DodgeCounter]: "Dodge Counter", [Cast.Basic]: "Basic", [Cast.Heavy]: "Heavy", [Cast.Skill]: "Skill",
   [Cast.Liberation]: "Liberation", [Cast.Intro]: "Intro", [Cast.Outro]: "Outro", [Cast.Echo]: "Echo",
-  [Cast.TuneBreak]: "Tune Break", [Cast.Dash]: "Dash", [Cast.Jump]: "Jump", [Cast.None]: "None",
+  [Cast.TuneBreak]: "Tune Break", [Cast.ConcordResponse]: "Tune Concord Response",
+  [Cast.RuptureResponse]: "Tune Rupture Response", [Cast.HackResponse]: "Tune Hack Response", [Cast.Dash]: "Dash",
+  [Cast.Jump]: "Jump", [Cast.None]: "None",
 };
 
 /** Which branch of the kit a cast comes from (forte circuit vs liberation vs ordinary attacks),

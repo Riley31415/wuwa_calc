@@ -11,6 +11,11 @@ import type { Attribute, WeaponType } from "./stats.js";
 export interface ResonatorDef extends GearDef {
   /** The game's own id (nanoka's links, encore's `Id`): 1205 Changli. 0 only on the Tune Break dummy. */
   id: number;
+  /** The patch this resonator first released in, +0.05 for a second-half banner (Roccia 2.05). Every real resonator
+   *  names one; only the enemy dummy has none. */
+  release?: number;
+  /** Another name the page's search finds them by ("Yangyang: Xuanling"), never shown anywhere. */
+  altName?: string;
   matrix?: Matrix;
   element: Attribute;
   /** This kit's own stat-tree Talents bonus and both Inherent Skills — part of the resonator
@@ -82,6 +87,10 @@ export const DEFAULT_PRESSES: { tuneBreak: ((weapon: WeaponType) => Action) | nu
 export class Resonator extends Gear {
   element: Attribute;
   weapon: WeaponType;
+  /** `ResonatorDef.release`; 0 on the enemy dummy. */
+  release: number;
+  /** `ResonatorDef.altName`: searched, never shown. */
+  altName?: string;
   /** Undefined only on the enemy dummy — see `ResonatorDef`. */
   talent?: Talent;
   inherent1?: Inherent;
@@ -138,6 +147,9 @@ export class Resonator extends Gear {
     });
     this.element = def.element;
     this.weapon = def.weapon;
+    if (!def.enemy && def.release === undefined) throw new Error(`${def.name}: a resonator names its release patch`);
+    this.release = def.release ?? 0;
+    this.altName = def.altName;
     if (!def.enemy && (!def.talent || !def.inherent1 || !def.inherent2)) {
       throw new Error(`${def.name}: a resonator names its Talents and both Inherent Skills`);
     }

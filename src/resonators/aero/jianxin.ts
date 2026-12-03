@@ -269,6 +269,7 @@ const ZHOUTIAN_4 = new ActionGroup("Forte Heavy - Primordial Chi Spiral (Zhoutia
 
 const JIANXIN_RESONATOR = new Resonator({
   id: 1405,
+  release: 1.0,
   name: "Jianxin",
   talent: JIANXIN_TALENTS,
   inherent1: JX_INHERENT_1,

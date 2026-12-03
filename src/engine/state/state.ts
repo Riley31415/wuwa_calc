@@ -9,7 +9,7 @@ import type { Timed } from "./timed.js";
 import { Pool } from "./pool.js";
 import type { PoolSnapshot } from "./pool.js";
 import { TeamMember } from "./member.js";
-import type { VisitGate, MemberSnapshot } from "./member.js";
+import type { MemberSnapshot } from "./member.js";
 
 /** One buff held on a member, as the report's own resonator popover shows it: its name (with a
  *  stack count where it stacks) and whose kit put it there (see `State.sourceOf`). */
@@ -68,13 +68,9 @@ export class State {
   inStart = false;
   /** The last of those sections is playing: its swap hands to the leader's first chain, past them. */
   toOpener = false;
-  /** The visit a handoff into slot `to` opens, timed off its presses (rotation.ts's `chainGates`),
-   *  for a handoff with no visit learned yet — set by `runRotations()`, null outside one. */
-  plannedGates: ((to: number, visit: object | null) => VisitGate[] | null) | null = null;
-  /** The cut each watched press last played at, by its rotation entry: what a plan reads it as. */
-  readonly playedCuts = new Map<object, number>();
-  /** Whether a handoff holds for the incoming visit's cooldowns: on inside `runRotations()`. */
-  handoffWaits = false;
+  /** The fight opened neutral, its first `.insta()` press skipped (`runRotations()`): the first arrival opens on
+   *  any press, no swap-in. */
+  neutral = false;
   /** The game frame the fight is cut at (`runRotations()`'s limit): nothing is pressed from then on. */
   fightEnd = Infinity;
   /** With a double Intro in the team, the visit each visit's handoff really opens — its slot and
@@ -118,9 +114,6 @@ export class State {
   /** Real frame nobody on the field swaps out before: a press's no-swap frames from its cast, banked like a time stop —
    *  the next press with no-swap frames of its own replaces it, one with none (a dash) leaves it standing. */
   noSwapUntil = -Infinity;
-  /** The waits a visit's closing SWAP holds for, one a call until null (the incoming visit's cooldowns, set by
-   *  `runRotations()` around that visit's run): each played on a row of its own ahead of the SWAP (`run()`). */
-  exitHolds: (() => Action | null) | null = null;
   /** The slot a plain SWAP being played hands the field to, -1 for none known: the SWAP waits out their swap
    *  cooldown first (`run()`). Set by the scheduler around each run that swaps; an Outro's Intro needs none. */
   swapTo = -1;
@@ -409,18 +402,17 @@ export class State {
   /** Drop every buff whose duration has run out by the clock — every member's own, the team's and
    *  the enemy's — through the same revoke paths a kit uses, so hook rosters follow. Run by
    *  `evaluate()` ahead of every action, so nothing expired is ever visited by a phase, and by
-   *  `runTicks()` ahead of each tick at that tick's own frame (`now`). `onIt` false keeps the ones
-   *  running out on `now` itself: a hit or an end landing on that frame still has them, and the
-   *  next press cast on it is the first that doesn't. */
-  expireBuffs(now = this.frame, onIt = true): void {
-    if (onIt ? this.nextExpiry > now : this.nextExpiry >= now) return;
+   *  `runTicks()` ahead of each span and each tick. A duration is a window: granted on frame 0 for
+   *  100, it stands for frames 0-99 and is gone on 100 for everything landing there. */
+  expireBuffs(now = this.frame): void {
+    if (this.nextExpiry > now) return;
     for (const s of this.slots) {
-      const gone = s.stacks.expired(now, onIt);
+      const gone = s.stacks.expired(now);
       if (gone) for (const g of gone) s.revoke(g);
     }
-    let gone = this.globalStacks.expired(now, onIt);
+    let gone = this.globalStacks.expired(now);
     if (gone) for (const g of gone) this.revokeGlobal(g);
-    gone = this.enemyStacks.expired(now, onIt);
+    gone = this.enemyStacks.expired(now);
     if (gone) for (const g of gone) this.revokeEnemy(g);
     this.nextExpiry = this.earliestExpiry();
   }
@@ -438,6 +430,8 @@ export class State {
    *  is queued on the real timer: game frame `a` stands at real frame `realA`, and the clock runs
    *  unfrozen from there. */
   runTicks(a: number, b: number, motionStop: number, realA: number): void {
+    // what ran out by `a` is gone before any clock reads its cadence for this span
+    this.expireBuffs(a);
     const acting = this.slot, frame = this.frame;
     // an off-field resonator's clocks take the press's off-field shift (see `offFieldShift()`)
     const presser = this.slots[this.presser];

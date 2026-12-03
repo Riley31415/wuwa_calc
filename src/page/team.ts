@@ -13,19 +13,11 @@ import { onSwitch, onSolve } from "./pickmenu.js";
 import type { Attempt } from "./pickmenu.js";
 import { paint, workerPool, cancelQueued } from "./pool.js";
 import { overlayPhase, overlayNow, overlayHide, showError, barReset, ensureBestPicks, solveQuiet } from "./loading.js";
+import { portraitNamed, wirePeebToggle } from "./icons.js";
+import type { Member } from "../solve/solver.js";
 
 const app = document.getElementById("app")!;
-const backLink = document.getElementById("backLink")!;
-
-/** Where the reader came from, when it was a page of this site: Back goes there rather than to a table they didn't ask
- *  for. */
-const came = (() => {
-  const from = document.referrer ? new URL(document.referrer) : null;
-  if (!from || from.origin !== location.origin) return null;
-  return /\/value(\.html)?$/.test(from.pathname) ? "value" : /\/team(\.html)?$/.test(from.pathname) ? null : "table";
-})();
-/** Whether a pick here moved the filters, which the table the reader came from then has to catch up to. */
-let moved = false;
+const calcLink = document.getElementById("calcLink") as HTMLAnchorElement;
 
 const show = (key: string): void => {
   renderDetail(key);
@@ -44,7 +36,6 @@ async function switchTo(teamKey: string, attempts: Attempt[], undo: () => void):
   try {
     for (const attempt of attempts) {
       if (!attempt.setUp()) continue;
-      moved = true;
       await ensureBestPicks([[teamKey, TEAMS[teamKey]!]], structuredClone(filters), stale);
       if (stale()) return;
       saveSolves();
@@ -111,25 +102,39 @@ function wireBannerToggle(): void {
   });
 }
 
+/** The nav's Team third: each member's icon, in the team's order. */
+function showTeamIcons(members: Member[]): void {
+  document.getElementById("teamIcon")!.outerHTML = members
+    .map((m) => portraitNamed(m.loadout.resonator.name, "teamicon", m.loadout.useAltIcon)).join("");
+}
+
 async function boot(): Promise<void> {
   onSwitch(switchTo);
   onSolve(solveQuiet);
   wireBannerToggle();
-  // Back works from the first frame, while the solves still load
-  backLink.addEventListener("click", (e) => {
-    e.preventDefault();
-    // the page it came from is still there to go back to, unless a pick moved the filters it was on
-    if (came === "value" || (came === "table" && !moved)) {
-      history.back();
-      return;
-    }
-    location.assign(pageUrl(null));
+  // the team drawn again in the other icons, where it is already up
+  wirePeebToggle(() => {
+    const key = hashTeam(), main = app.querySelector("main");
+    if (!key || !results.has(key) || !main) return;
+    const y = main.scrollTop, x = main.scrollLeft;
+    renderDetail(key);
+    app.querySelector("main")?.scrollTo(x, y);
   });
+  // the Calculator half takes the filters as they are when it is pressed, a pick here having moved them
+  const syncCalc = (): void => {
+    calcLink.href = pageUrl(null);
+  };
+  calcLink.addEventListener("pointerdown", syncCalc);
+  calcLink.addEventListener("focus", syncCalc);
   applyHash();
+  syncCalc();
   // the art up while the solves load and the team runs, off the members the link already names
   const named = hashTeam();
   const teamKey = named && (TEAMS[named.split("-")[0]!] ? named.split("-")[0]! : tagTeam(named));
-  if (teamKey) previewBackdrop(TEAMS[teamKey]!);
+  if (teamKey) {
+    previewBackdrop(TEAMS[teamKey]!);
+    showTeamIcons(TEAMS[teamKey]!);
+  }
   await loadSolves();
   let shown = await bootDetail().catch((err: unknown) => {
     if (!discardRestoredSolves()) throw err;

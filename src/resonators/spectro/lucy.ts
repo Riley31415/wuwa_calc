@@ -281,7 +281,7 @@ const Outro = lucyAction("Outro - Countermeasure Program", {
  *  holds revoke itself the moment a break went off. */
 const DataCrash = lucyAction("Tune Hack Response - Data Crash", {
   animFrames: 0,
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Hack, scaling: Scaling.Tune, bullets: [
+  node: Node.Forte, cast: Cast.HackResponse, type: Type.Hack, scaling: Scaling.Tune, bullets: [
     { hitFrame: 0, mv: 109419 },
     { hitFrame: 0, mv: 6839 },
     { hitFrame: 0, mv: 6839 },
@@ -526,6 +526,7 @@ const LUCY_MATRIX = matrix("Lucy", 0, {
 // Weapon Glitch (defensive) and Cyberpsychosis (Common Class enemies only) are left out
 export const LUCY_RESONATOR = new Resonator({
   id: 1511,
+  release: 3.4,
   name: "Lucy",
   combatStart: () => applyEnemy(TUNE_SHIFTABLE, 1),
   matrix: LUCY_MATRIX,

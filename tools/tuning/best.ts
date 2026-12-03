@@ -90,7 +90,9 @@ if (!isMainThread) {
         const picks = optimizeTeam(key, members, defaultFilters());
         if (!picks) continue;
         const run = runTeam(key, members, picks.map((p, j) => comboOf(members[j]!.loadout, p)));
-        solved.push({ key, names: members.map((m) => m.name), picks, total: run.total,
+        // ranked by DPR, as the solver ranks
+        const total = run.sectionTotals.reduce((a, b) => a + b, 0) / Math.max(1, run.sectionTotals.length);
+        solved.push({ key, names: members.map((m) => m.name), picks, total,
           own: Object.fromEntries(run.bySlot) });
       } catch {
         // a team the solve can't field at this cost (an Energy bar it can't fill) is no team

@@ -261,6 +261,7 @@ const AUGUSTA_TALENTS = new Talent({
 
 const AUGUSTA_RESONATOR = new Resonator({
   id: 1306,
+  release: 2.6,
   name: "Augusta",
   stats: [[Stat.BaseHp, 10300], [Stat.BaseAtk, 462.5], [Stat.BaseDef, 1112.2202]],
   talent: AUGUSTA_TALENTS,

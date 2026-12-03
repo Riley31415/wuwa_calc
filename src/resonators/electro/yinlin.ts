@@ -235,6 +235,7 @@ const YINLIN_MATRIX = matrix("Yinlin", 20, {
 
 const YINLIN_RESONATOR = new Resonator({
   id: 1302,
+  release: 1.05,
   name: "Yinlin",
   stats: [[Stat.BaseHp, 11000], [Stat.BaseAtk, 400], [Stat.BaseDef, 1283.331]],
   matrix: YINLIN_MATRIX,

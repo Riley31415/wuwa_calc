@@ -8,9 +8,10 @@ import { fmt } from "./display.js";
 import { esc, CLICK, deferredPop, rect } from "./dom.js";
 import { comparisonFilters } from "./filterbar.js";
 import { iconOf, loadoutIcon, ICON_SLOT } from "./icons.js";
-import { pinnedRows, results, filters, weaponPart, sequenceTag, refineTag, memberLabel, weaponHue, resonatorFilters, included, costTag, settleLevels } from "./model.js";
+import { pinnedRows, results, filters, weaponPart, sequenceTag, refineTag, memberLabel, weaponHue, resonatorFilters, included, costTag, settleLevels, memberBare } from "./model.js";
 import type { OptionKind, TeamRow } from "./model.js";
 import { subsLabel } from "./popovers.js";
+import { teamMode } from "./options.js";
 import { app, withRowCap } from "./tableactions.js";
 
 /* ------------------------------------------------------------------------------ the table */
@@ -43,13 +44,7 @@ export const personalOpen = [false, false, false];
 /** The `axis|position` Compare columns standing on the last draw — a key arriving is the edge
  *  `personalOpen` opens on, so each new Compare opens the figure it is a share of. */
 const cmpDrawn = new Set<string>();
-/** What the team column reads, switched by clicking its heading — and what the table ranks by: the
- *  damage a complete rotation does on average (DPR, beside how long one takes), or the whole 2 minute
- *  fight's damage per second (DPS). */
-export let teamMode: "dpr" | "dps" = "dpr";
-export const toggleTeamMode = (): void => {
-  teamMode = teamMode === "dpr" ? "dps" : "dpr";
-};
+// the team column reads, and the table ranks by, the Settings box's DPR or DPS (`teamMode`)
 const TEAM_HEAD = { dpr: "Team Avg DPR", dps: "Team DPS" };
 export const teamFigure = (run: TeamRun): number => Math.floor(teamMode === "dpr"
   ? run.sectionTotals.reduce((a, b) => a + b, 0) / Math.max(1, run.sectionTotals.length)
@@ -88,46 +83,11 @@ export function comparisonTable(rows: TeamRow[]): string {
   // a tie is the rank buying nothing, and the row that paid for it is the one that answers
   // "is R5 worth it" — so the higher rank stands above the one it drew with rather than under it
   const rank = (run: TeamRun): number => run.combo.reduce((n, c) => n + c.weapon.refinement, 0);
-  // Main stats and substats reach nobody but the member wearing them (solver.ts's own
-  // `rowPicks()`), so rows differing only on those are one build in different rolls and belong
-  // together, and they nest outside in, each level's key extending the one before it: the team,
-  // then what the whole build is invested in — the substat spread, then the chain level — then the
-  // gear it wears, the weapon, the rank it is at, and the sonata inside that. The main-stat rolls
-  // are what is left inside the innermost group, ordered on their own totals. Every group stands
-  // where its own best row would have stood, ties falling back to the deeper chain exactly as two
-  // tied rows did before, so Team DPR runs down within a group rather than down the whole column.
-  // (A combo's key is `weapon.echo.mainstat.sN.rN[.m][.h]` — see solver.ts's own `comboOf()`;
-  // Matrix is the table's own box, the same on every row, so it never tells two groups apart.)
-  const LEVELS: ((c: Combo, p: string[]) => string)[] = [
-    (c) => (c.highSubs ? "h" : ""),
-    (_, p) => p[3]!,
-    (_, p) => p[0]!,
-    (_, p) => p[4]!,
-    (_, p) => p[1]!,
-  ];
-  // pinned rows stand above the rest, grouped and ordered among themselves as the rest are
-  const keyed = rows.map((row) => {
-    const run = results.get(row.key)!;
-    const pinned = pinnedRows.has(row.key);
-    const parts = run.combo.map((c) => c.key.split("."));
-    const keys = [`${pinned ? "pin|" : ""}${run.teamKey}`];
-    for (const level of LEVELS) keys.push(
-      `${keys[keys.length - 1]}|${run.combo.map((c, i) => level(c, parts[i]!)).join("-")}`);
-    return { pair: [row.key, run] as const, run, keys, pinned };
-  });
-  const groupBest = new Map<string, TeamRun>();
-  for (const { run, keys } of keyed) for (const k of keys) {
-    const held = groupBest.get(k);
-    if (!held || teamFigure(run) > teamFigure(held)) groupBest.set(k, run);
-  }
+  // pinned rows stand above the rest; both run down the column on Team DPR/DPS alone, ties to the deeper chain
+  const keyed = rows.map((row) => ({ pair: [row.key, results.get(row.key)!] as const,
+    run: results.get(row.key)!, pinned: pinnedRows.has(row.key) }));
   const sorted = keyed.sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-    for (let i = 0; i < a.keys.length; i++) {
-      const [ka, kb] = [a.keys[i]!, b.keys[i]!];
-      if (ka === kb) continue;
-      const [ra, rb] = [groupBest.get(ka)!, groupBest.get(kb)!];
-      return teamFigure(rb) - teamFigure(ra) || seq(rb) - seq(ra) || rank(rb) - rank(ra) || (ka < kb ? -1 : 1);
-    }
     return teamFigure(b.run) - teamFigure(a.run) || seq(b.run) - seq(a.run) || rank(b.run) - rank(a.run);
   }).map((k) => k.pair);
 
@@ -406,7 +366,7 @@ export function comparisonTable(rows: TeamRow[]): string {
     + (dprAt(i) ? `<div class="c num">Personal</div>` : "");
   const head = `<div class="trow thead">`
     + memberHead(3, 0) + memberHead(2, 1) + memberHead(1, 2)
-    + `<div class="c num dprhead" title="${CLICK} to switch between DPR and DPS">${TEAM_HEAD[teamMode]}</div>`
+    + `<div class="c num dprhead">${TEAM_HEAD[teamMode]}</div>`
     + `<div class="c num huehead" title="${CLICK} to colour the column by rank">Compare</div>`
     + `<div class="c"></div>`
     + `<div class="c pinhead">Pin</div>`
@@ -498,7 +458,7 @@ document.addEventListener("click", (e) => {
     const kept = [...resonatorFilters], before = sub ? [...filters[sub.compare]] : [];
     for (const id of sub?.show ?? [banner.id]) {
       const who = memberOfId(id);
-      if (who && !included(who.name)) resonatorFilters.set(costTag(who), "include");
+      if (who && !included(memberBare(who))) resonatorFilters.set(costTag(who), "include");
     }
     if (sub && !filters[sub.compare].includes(m.name)) filters[sub.compare].push(m.name);
     settleLevels();

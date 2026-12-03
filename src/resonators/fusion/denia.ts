@@ -649,6 +649,7 @@ const DENIA_TALENTS = new Talent({
 // has no Void Particle spends for the Breakdown attacks
 const DENIA_RESONATOR = new Resonator({
   id: 1211,
+  release: 3.35,
   name: "Denia",
   talent: DENIA_TALENTS,
   inherent1: DN_INHERENT_1,

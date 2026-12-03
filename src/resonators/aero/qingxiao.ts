@@ -403,6 +403,7 @@ const QX_STRAIN_PAYOUT = strainPayout();
 
 export const QINGXIAO_RESONATOR = new Resonator({
   id: 1413,
+  release: 3.6,
   name: "Qingxiao",
   stats: [[Stat.BaseHp, 10300], [Stat.BaseAtk, 462.5], [Stat.BaseDef, 1112.2202], [Stat.TBB, 10]],
   talent: QINGXIAO_TALENTS,
@@ -554,10 +555,7 @@ const BA123 = new ActionGroup("Basic - Stringblade 123", [BA1, BA2, BA3]);
 const BA1234 = new ActionGroup("Basic - Stringblade 1234", [BA1, BA2, BA3, BA4]);
 
 const QX_ROTATION = new Rotation([
-  START, BA1234.hit(), 
-  CALAMITY_EFFIGY.insta(), SWAP,
-  
-  START_LAST, BA1, Liberation, BA123,
+  START_LAST, BA1.noskip(), Liberation, BA123,
   CALAMITY_EFFIGY.insta(), SWAP,
 
   Intro, MA1, MA3Skill, Skill,
@@ -567,10 +565,7 @@ const QX_ROTATION = new Rotation([
   CALAMITY_EFFIGY.insta(), Outro,
 ]);
 const QX_ROTATION_16s = new Rotation([
-  START, BA1234.hit(), 
-  CALAMITY_EFFIGY.insta(), SWAP,
-
-  START_LAST, BA1, Liberation, BA123,
+  START_LAST, BA1.noskip(), Liberation, BA123,
   CALAMITY_EFFIGY.insta(), SWAP,
 
   Intro, MA1, MA3Skill, Skill,
@@ -578,6 +573,17 @@ const QX_ROTATION_16s = new Rotation([
   FHA, Liberation, 
   BA1234.hit(),
   CALAMITY_EFFIGY.insta(), Outro,
+
+  /*
+  START_LAST, BA1, Liberation,
+  CALAMITY_EFFIGY.insta(), SWAP,
+
+  Intro, MA123, BA34, Skill,
+  HA, FBA1234, FBA12,
+  FHA, Liberation, 
+  BA123.hit(),
+  CALAMITY_EFFIGY.insta(), Outro,
+  */
 ]);
 
 export const QINGXIAO = new Loadout({

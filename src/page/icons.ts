@@ -48,7 +48,7 @@ function resonatorSrc(id: number, portrait: boolean, alt: boolean): string {
   return `src="./images/resonators/80/${id}.webp" `
     + `srcset="./images/resonators/80/${id}.webp 1x, ./images/resonators/160/${id}.webp 2x"`;
 }
-/** The switch at the bottom right (`#peebToggle`): every resonator on the page swapped in place, then
+/** The switch at the nav's right end (`#peebToggle`): every resonator on the page swapped in place, then
  *  `redraw` for whatever the page holds as markup. */
 export function wirePeebToggle(redraw: () => void): void {
   const toggle = document.getElementById("peebToggle");
@@ -77,6 +77,10 @@ export function wirePeebToggle(redraw: () => void): void {
       img.src = fresh.getAttribute("src")!;
     }
     redraw();
+  });
+  // the credit beside it presses the switch too, all but its link
+  toggle.parentElement?.querySelector(".peebcredit")?.addEventListener("click", e => {
+    if (!(e.target as Element).closest("a")) toggle.click();
   });
 }
 

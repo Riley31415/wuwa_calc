@@ -233,6 +233,7 @@ const YANGYANG_TALENTS = new Talent({
 
 const YANGYANG_RESONATOR = new Resonator({
   id: 1402,
+  release: 1.0,
   name: "Yangyang",
   talent: YANGYANG_TALENTS,
   inherent1: YY_INHERENT_1,

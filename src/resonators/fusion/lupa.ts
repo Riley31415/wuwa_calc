@@ -452,20 +452,21 @@ const LUPA_TALENTS = new Talent({
 });
 
 /** Matrix (4.0 beta): her Liberation grants the team +20% Fusion DMG Bonus; duration unlisted, 30s like the others. */
-const LUPA_MATRIX_TEAM = new Buff({
-  name: "Lupa: Matrix Buff", duration: 60 * 30,
-  stats: [[Stat.DmgBonus, 20, Attribute.Fusion]],
-});
-const LUPA_MATRIX = matrix("Lupa", 20, {
-  updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(LUPA_MATRIX_TEAM); },
-});
+// const LUPA_MATRIX_TEAM = new Buff({
+//   name: "Lupa: Matrix Buff", duration: 60 * 30,
+//   stats: [[Stat.DmgBonus, 20, Attribute.Fusion]],
+// });
+// const LUPA_MATRIX = matrix("Lupa", 20, {
+//   updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(LUPA_MATRIX_TEAM); },
+// });
 
 /** Her, as a Resonator: name/element/weapon, every grant/spend/queue rule her kit needs, and her
  *  own base stat line. Sequence-0 only — a limited 5-star (`Tier.Limited`). */
 const LUPA_RESONATOR = new Resonator({
   id: 1207,
+  release: 2.45,
   name: "Lupa",
-  matrix: LUPA_MATRIX,
+  // matrix: LUPA_MATRIX,
   stats: [[Stat.BaseHp, 11912.5], [Stat.BaseAtk, 387.5], [Stat.BaseDef, 1185.5534]],
   talent: LUPA_TALENTS,
   inherent1: LP_INHERENT_1,

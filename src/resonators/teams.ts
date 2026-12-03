@@ -192,11 +192,9 @@ const TEAMS: Slot[][] = [
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], LUUK],
 
   // aemeath (amy): fusion liberation on tune rupture — Mornye and Lynae answer the break beside her
-  [[LUCIELLE].orSupport(), [LYNAE_RUPTURE, ANNA_RUPTURE], AMY_RUPTURE],
-  [[MORNYE].orSupport(), [LYNAE_RUPTURE,LUPA, ANNA_RUPTURE], AMY_RUPTURE],
-
+  [[MORNYE, LUCIELLE].orSupport(), [LYNAE_RUPTURE, ANNA_RUPTURE], AMY_RUPTURE],
+  [[MORNYE].orSupport(), [LUPA], AMY_RUPTURE],
   [[LUPA], [LYNAE_RUPTURE, ANNA_RUPTURE], AMY_RUPTURE],
-  [[DENIA_BURST], [ANNA_RUPTURE], AMY_RUPTURE],
   [[ANNA_RUPTURE], [LYNAE_RUPTURE], AMY_RUPTURE],
   [[MORNYE], [LUCIELLE], AMY_RUPTURE],
 

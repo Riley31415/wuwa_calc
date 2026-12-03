@@ -16,6 +16,8 @@ export const overlay = document.getElementById("loading")!;
 const overlayStatus = overlay.querySelector<HTMLElement>(".status-text")!;
 const overlayCount = overlay.querySelector<HTMLElement>(".progress-count")!;
 const overlayFill = overlay.querySelector<HTMLElement>(".progress-fill")!;
+/** The error box's help line (each page's html), kept for the team page's box under its tables. */
+const errorHelp = overlay.querySelector(".error-help")?.outerHTML ?? "";
 
 /** A phase with real work behind it (`now`) puts the overlay up at once; a render-only change
  *  waits 100ms so a quick redraw doesn't flash it. */
@@ -84,7 +86,7 @@ export function showError(err: unknown): void {
   const box = overlay.querySelector<HTMLElement>(".loading-error");
   if (!box) return;
   box.hidden = false;
-  box.textContent = errorText;
+  (box.querySelector(".error-text") ?? box).textContent = errorText;
   // out of the comparison page's search column, whose sticky aside would stack it under the page
   lift(overlay);
   clearTimeout(overlayTimer);
@@ -108,8 +110,9 @@ export function syncPageError(): void {
   if (!box) {
     box = tables.appendChild(document.createElement("pre"));
     box.className = "loading-error pageerror";
+    box.innerHTML = `${errorHelp}<span class="error-text"></span>`;
   }
-  box.textContent = errorText;
+  box.querySelector(".error-text")!.textContent = errorText;
 }
 
 /** The bar counts teams while they solve and rows while they run — two phases, two units, so it

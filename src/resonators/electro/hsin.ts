@@ -7,7 +7,7 @@ import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.j
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionField } from "../../engine/def/field.js";
-import { UNISON, UNISON_BOON, UNISON_RESPONSE, BOON_REACTOR, grantBoon, respondToUnison, unisonOutro, unisonResponse, UNISON_HANDOFF } from "../unison.js";
+import { UNISON, UNISON_BOON, UNISON_RESPONSE, BOON_REACTOR, grantBoon, respondToUnison, unisonOutro, unisonResponse, UNISON_INTRO } from "../unison.js";
 import { ELECTRO_FLARE, ELECTRO_RAGE, FLARE_RETAINED, inflictElectroFlare } from "../status.js";
 import { SummonEcho } from "../../echoes/echo.js";
 import { Echoes } from "../../echoes/echoes.js";
@@ -408,8 +408,9 @@ export const UIntro = hsinAction("Intro - Answering Form", { endPosition: Positi
     { hitFrame: 41, commitFrame: 2, mv: 2055, energy: 150, concerto: 60, offtune: 1181, forte1: 130 },
     { hitFrame: 45, commitFrame: 2, mv: 2055, energy: 150, concerto: 60, offtune: 1181, forte1: 130 },
   ], castConcerto: 1000, castForte1: 6000 });
+// the Manifold Unison forms answer a Unison Outro handing to her (`UNISON_INTRO`, queued by that Outro)
 export const ManifoldAnswering = hsinAction("Intro - Answering Form: Manifold Unison", { endPosition: Position.Grounded,
-  input: Input.Intro, inputPriority: 1, holds: [MODE_UNISON, UNISON_HANDOFF], lacks: ILLUMINING_FORM,
+  input: Input.Intro, inputPriority: 1, holds: [MODE_UNISON, UNISON_INTRO], lacks: ILLUMINING_FORM,
   animFrames: 44, noSwapFrames: 44, motionStop: [0, 14], animPriority: { 44: 2 }, castPriority: 11,
   node: Node.Intro, cast: Cast.Intro, type: Type.Skill, bullets: [
     { hitFrame: 23, commitFrame: 2, mv: 6059, energy: 75, concerto: 30, offtune: 591, forte1: 65 },
@@ -453,7 +454,7 @@ const UIIntro = hsinAction("Intro - Illumining Form", { endPosition: Position.Gr
 });
 export const ManifoldIllumining = hsinAction("Intro - Illumining Form: Manifold Unison", {
   endPosition: Position.Grounded, qteFrames: 8, input: Input.Intro, inputPriority: 1,
-  holds: [MODE_UNISON, ILLUMINING_FORM, UNISON_HANDOFF], animFrames: 152, noSwapFrames: 151, timestop: [0, 30],
+  holds: [MODE_UNISON, ILLUMINING_FORM, UNISON_INTRO], animFrames: 152, noSwapFrames: 151, timestop: [0, 30],
   motionStop: [0, 152], animPriority: { 152: 2 }, castPriority: 11,
   node: Node.Intro, cast: Cast.Intro, type: Type.Skill, bullets: [
     { hitFrame: 14, mv: 1573, energy: 15, concerto: 27, offtune: 326 },
@@ -827,6 +828,7 @@ const ANSWERING_HEART_HITS = new Set<Action>([BA1, BA2, BA3, BA4, HA, MA, ReignH
 
 export const HSIN_RESONATOR = new Resonator({
   id: 1311,
+  release: 3.7,
   name: "Hsin",
   talent: HSIN_TALENTS,
   inherent1: HS_INHERENT_1,

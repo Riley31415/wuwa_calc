@@ -202,16 +202,16 @@ export class Pool {
     const at = this.expires[i]!;
     return at === 0 ? 0 : at - ctx.state!.frame;
   }
-  /** Every live Gear whose duration has run out by frame `now`, in order — null when none has;
-   *  `onIt` false leaves one running out on `now` itself. Recomputes `nextExpiry` over what stays,
-   *  so the next pass is a number compare again. */
-  expired(now: number, onIt = true): Gear[] | null {
-    if (onIt ? this.nextExpiry > now : this.nextExpiry >= now) return null;
+  /** Every live Gear whose duration has run out by frame `now` (its end on `now` included), in order —
+   *  null when none has. Recomputes `nextExpiry` over what stays, so the next pass is a number compare
+   *  again. */
+  expired(now: number): Gear[] | null {
+    if (this.nextExpiry > now) return null;
     let out: Gear[] | null = null, next = Infinity;
     for (let i = 0; i < this.list.length; i++) {
       const at = this.expires[i]!;
       if (at === 0 || this.pos(this.list[i]!) !== i) continue;
-      if (at < now || (onIt && at === now)) (out ??= []).push(this.list[i]!);
+      if (at <= now) (out ??= []).push(this.list[i]!);
       else if (at < next) next = at;
     }
     this.nextExpiry = next;

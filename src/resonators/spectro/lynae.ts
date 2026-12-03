@@ -213,7 +213,7 @@ const Outro = lynaeAction("Outro - Let's Hit the Road!", {
 
 const SpectralAnalysis = lynaeAction("Tune Rupture Response - Spectral Analysis", {
   animFrames: 0,
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 188075 }],
+  node: Node.Forte, cast: Cast.RuptureResponse, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 188075 }],
     scaling: Scaling.Tune
 });
 
@@ -483,6 +483,7 @@ const KBA5 = lynaeAction("Basic - Kaleidoscopic Parade 5", { input: Input.Basic,
 
 const LYNAE_RESONATOR = new Resonator({
   id: 1509,
+  release: 3.0,
   name: "Lynae",
   talent: LYNAE_TALENTS,
   inherent1: LY_INHERENT_1,

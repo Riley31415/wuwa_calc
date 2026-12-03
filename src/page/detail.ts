@@ -182,9 +182,35 @@ function showBackdrop(art: string | null): void {
   // set only where it changes: the head script may have it up already
   const url = `url('${art}')`, now = el.style.backgroundImage;
   if (now !== url && now !== `url("${art}")`) el.style.backgroundImage = url;
+  // art that fails to load leaves the page's own background, not the darkened ground under it
+  const probe = new Image();
+  probe.onerror = () => {
+    if (el.isConnected && el.style.backgroundImage.includes(art)) showBackdrop(null);
+  };
+  probe.src = art;
   // an animated set's still: the set beside it plays over it
   animateBackdrop(el, art.endsWith("/still.webp") ? art.slice(0, -"still.webp".length) : null);
+  pinBackdrop();
 }
+
+/** A pinch zoom scales a fixed box with the page: the backdrop is held over the visual viewport at its unzoomed
+ *  size instead (its 16px rim kept), so it sits still as on a desktop. */
+function pinBackdrop(): void {
+  const el = document.querySelector<HTMLElement>("body > .backdrop"), vv = window.visualViewport;
+  if (!el || !vv) return;
+  const s = vv.scale, style = el.style;
+  if (s === 1) {
+    style.inset = style.width = style.height = style.transform = style.transformOrigin = "";
+    return;
+  }
+  style.inset = "0 auto auto 0";
+  style.width = `${vv.width * s + 32}px`;
+  style.height = `${vv.height * s + 32}px`;
+  style.transformOrigin = "0 0";
+  style.transform = `translate(${vv.offsetLeft - 16 / s}px, ${vv.offsetTop - 16 / s}px) scale(${1 / s})`;
+}
+window.visualViewport?.addEventListener("resize", pinBackdrop);
+window.visualViewport?.addEventListener("scroll", pinBackdrop);
 
 /** Has the page drawn once yet: the first draw plays the open pane's and the summary's charts in. */
 let played = false;
@@ -211,9 +237,11 @@ export function renderDetail(key: string): void {
   if (logBar) {
     const pinned = app.insertBefore(logBar.cloneNode(true) as HTMLElement, main);
     pinned.classList.add("pinned");
+    const nav = document.querySelector<HTMLElement>(".topnav");
     const pin = (): void => {
       const at = logBar.getBoundingClientRect(), box = app.getBoundingClientRect();
-      const top = main.getBoundingClientRect().top;
+      // under the nav, which <main> runs up beneath
+      const top = nav ? nav.getBoundingClientRect().bottom : main.getBoundingClientRect().top;
       // pushed up and off by the log's end, as a sticky heading leaves with its section
       const end = logBar.parentElement!.getBoundingClientRect().bottom - top - at.height;
       const on = at.top < top && end + at.height >= 1;
@@ -221,7 +249,7 @@ export function renderDetail(key: string): void {
       if (on) {
         pinned.style.left = `${(at.left - box.left) / zoom()}px`;
         pinned.style.width = `${at.width / zoom()}px`;
-        pinned.style.top = `${Math.min(0, end) / zoom()}px`;
+        pinned.style.top = `calc(var(--navh, 0px) + ${Math.min(0, end) / zoom()}px)`;
       }
     };
     main.addEventListener("scroll", pin, { passive: true });

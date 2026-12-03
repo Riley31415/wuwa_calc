@@ -12,17 +12,18 @@
  * next: that is how the incoming Intro knows the outro it answers was a Unison one.
  *
  * Responding is the responder's own kit's doing, the way a Tune Strain responder pays its
- * Interfered from a marker it holds (tunebreak.ts): a kit whose Intro has a Unison form picks it
- * in its `introFn` off `unisonIntro()`, and that Intro action declares `respondToUnison()` in its
- * updateDebuffs — that is "triggering Unison Response", which every weapon and sonata reads
- * through `unisonResponse()`. Only a Unison Boon reactor (`BOON_REACTOR`, which such a kit grants
- * itself from its own combatStart) can gain Unison Boon at all — so a Jinhsi beside Suoming never
- * holds it. Anybody else simply adopts and drops the Intro marker on their Intro row.
+ * Interfered from a marker it holds (tunebreak.ts): a kit whose Intro has a Unison form gives it
+ * `holds: UNISON_INTRO` (an Intro's `holds` reads the Outro's queued handoff), and that Intro
+ * declares `respondToUnison()` in its updateDebuffs — that is "triggering Unison Response", which
+ * every weapon and sonata reads through `unisonResponse()`. Only a Unison Boon reactor
+ * (`BOON_REACTOR`, which such a kit grants itself from its own combatStart) can gain Unison Boon at
+ * all — so a Jinhsi beside Suoming never holds it. Anybody else simply adopts and drops the Intro
+ * marker on their Intro row.
  */
 import { Cast, Stat } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import type { Action } from "../engine/def/action.js";
-import { applied, casting, currentCast, currentTeam, hitting, inflicting, lastHit, applyOn, queueOutro, applyCurrent, isHeld, removeStack, revokeCurrent, revokeTeam, applyTeam, stacksOfTeam, gained, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { applied, casting, currentCast, currentTeam, hitting, inflicting, lastHit, applyOn, queueOutro, applyCurrent, isHeld, removeStack, revokeCurrent, stacksOfTeam, gained, addStat, frozenStacks } from "../engine/hooks/context.js";
 
 /** Unison itself: spent by the outro it pays for, on its cast — ahead of the Intro it hands to —
  *  publishing the handoff the next Intro reads. The bar it stands in for is not paid back
@@ -31,17 +32,11 @@ import { applied, casting, currentCast, currentTeam, hitting, inflicting, lastHi
 export const UNISON = new Buff({
   name: "Unison",
   updateBuffs: () => {
-    // up from the holder's first press with it, not the Outro: the Intro it hands to is picked ahead of that Outro
-    if (!stacksOfTeam(UNISON_HANDOFF)) applyTeam(UNISON_HANDOFF, 1);
     if (!casting(Cast.Outro)) return;
     revokeCurrent(UNISON);
     queueOutro(UNISON_INTRO);
   },
 });
-
-/** Hidden marker, team-wide: a Unison is held for the Outro it pays, or that Outro was cast and its handoff not
- *  yet spent — what a responder's Unison Intro holds. Off with UNISON_INTRO once the Intro row pays out. */
-export const UNISON_HANDOFF = new Buff({});
 
 /** The Unison form of a kit's Outro: the same cast with no Concerto spend and no full-bar
  *  condition, since Unison pays for the swap in the bar's place — so the bar carries over into the
@@ -62,8 +57,8 @@ export const gainedUnison = inflicting(() => applied(UNISON) > 0);
  *  and gone once the Intro row has paid out — its last hit, whatever cut the press (`introPaid`). */
 export const UNISON_INTRO = new Buff({
   //name: "Unison Intro",
-  afterHit: () => { if (introPaid()) { revokeCurrent(UNISON_INTRO); revokeTeam(UNISON_HANDOFF); } },
-  afterAction: () => { if (introPaid()) { revokeCurrent(UNISON_INTRO); revokeTeam(UNISON_HANDOFF); } },
+  afterHit: () => { if (introPaid()) revokeCurrent(UNISON_INTRO); },
+  afterAction: () => { if (introPaid()) revokeCurrent(UNISON_INTRO); },
 });
 
 /** Is the Intro being resolved or evaluated answering a Unison outro? True from an Intro Resolver —

@@ -253,6 +253,7 @@ const JIYAN_TALENTS = new Talent({
 // Discipline's 1s trigger ICD is not modelled
 const JIYAN_RESONATOR = new Resonator({
   id: 1404,
+  release: 1.0,
   name: "Jiyan",
   matrix: matrix("Jiyan", 25),
   talent: JIYAN_TALENTS,

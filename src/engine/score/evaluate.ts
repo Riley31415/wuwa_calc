@@ -84,8 +84,8 @@ export function evaluate(state: State, action: Action, triggered = false, source
   // what this action grants and spends is recorded under this stamp (see runtime.ts's `applied`)
   ctx.actionStamp++;
   // whatever ran out by now goes first of all, so no phase below ever visits it — a buff running
-  // out on this very frame still standing for a hit landing on it, gone for a press cast on it
-  state.expireBuffs(state.frame, action.half !== "hit");
+  // out on this very frame included, for a press cast or a hit landing on it alike
+  state.expireBuffs(state.frame);
   const frameStart = state.frame;
   // Replaced rather than cleared/copied: the snapshot below keeps whichever array this action built,
   // so handing it a fresh one here is what makes that snapshot immutable at zero copying cost (the
@@ -527,9 +527,11 @@ export function checkPress(state: State, press: Action, at: number): void {
       Position.Grounded;
     state.lastActor = slot.index;
   }
-  // an arrival with no Intro opens on its swap-in press, its own chains waived
+  // an arrival with no Intro opens on its swap-in press, its own chains waived — but out of a neutral start
   let opens = false;
-  if (arriving && press.cast !== Cast.Intro) {
+  const neutral = state.neutral;
+  state.neutral = false;
+  if (arriving && press.cast !== Cast.Intro && !neutral) {
     const air = !state.inStart && slot.position === Position.Midair;
     ctx.state = state;
     ctx.slot = slot;

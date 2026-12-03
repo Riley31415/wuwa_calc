@@ -423,7 +423,7 @@ const AE_SEQUENCES = [AE_S1, AE_S2, AE_S3, AE_S4, AE_S5, AE_S6];
  *  played — active, like every Tune Break response (see Mornye's Particle Jet). The 8s per-target
  *  cooldown is the Interfered window itself: no second break lands inside it. */
 const Starburst = aemeathAction("Tune Rupture Response - Starburst", { animFrames: 0, node: Node.Forte,
-  cast: Cast.TuneBreak, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 59643 }], scaling: Scaling.Tune });
+  cast: Cast.RuptureResponse, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 59643 }], scaling: Scaling.Tune });
 
 /** The Duet's own Tune Rupture DMG: 5 instances of 109.35%, queued off the Duet. Stardust makes it
  *  10 and the Rupturous Trail multiplies it — each from its own buff. */
@@ -711,6 +711,7 @@ ABA2.setAfter([ABA1, AHA1, AMA, CallOfDawn, MechFSkill]);
 // Mid-air Attack - Mech is left out: wuwalab omits it, so it has no gauge value to read
 export const AEMEATH_RESONATOR = new Resonator({
   id: 1210,
+  release: 3.1,
   name: "Aemeath",
   talent: AEMEATH_TALENTS,
   inherent1: AE_INHERENT_1,

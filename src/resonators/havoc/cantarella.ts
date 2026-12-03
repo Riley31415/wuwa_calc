@@ -255,6 +255,7 @@ const CANTARELLA_TALENTS = new Talent({
 // healing ("Cure", the Trance-consuming heals) is left out
 const CANTARELLA_RESONATOR = new Resonator({
   id: 1607,
+  release: 2.2,
   name: "Cantarella",
   stats: [[Stat.BaseHp, 11600], [Stat.BaseAtk, 400], [Stat.BaseDef, 1099.998]],
   matrix: matrix("Cantarella", 25),

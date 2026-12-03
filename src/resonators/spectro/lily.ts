@@ -386,6 +386,7 @@ const LILY_TALENTS = new Talent({
 // Dreambind's continuous 19.89% is left out: its tick rate is nowhere in the data
 export const LILY_RESONATOR = new Resonator({
   id: 1512,
+  release: 3.8,
   name: "Lily",
   talent: LILY_TALENTS,
   inherent1: SL_INHERENT_1,

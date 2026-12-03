@@ -1,14 +1,13 @@
 #
-tier list hover to view team
-add a tierlist specific readme
+beta toggle
 
 #
-nav bar, collapse to icons on mobile
+check lucilla noswap
+
+#
 phrololab rebranding
 add fan material disclaimer
 sheets light theme?
-rankings with a trophy icon (main page)
-tier list with a table icon
 matrix value has matrix icon
 build cards with background on loadout
 

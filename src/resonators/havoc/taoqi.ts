@@ -198,6 +198,7 @@ const TAOQI_TALENTS = new Talent({
 
 export const TAOQI_RESONATOR = new Resonator({
   id: 1601,
+  release: 1.0,
   name: "Taoqi",
   stats: [[Stat.BaseHp, 8950], [Stat.BaseAtk, 225], [Stat.BaseDef, 1564.4416]],
   talent: TAOQI_TALENTS,

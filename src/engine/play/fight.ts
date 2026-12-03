@@ -1,19 +1,17 @@
 /** The scheduler: plays every member's rotation round the team until the fight ends (`runRotations`). */
-import { resolvedIntro, INTRO_ENTRY, SWAP, leavesField } from "../def/action.js";
+import { resolvedIntro, INTRO_ENTRY, SWAP, leavesField, ActionGroup, MoveAfter, TimedStep, SKIP, EveryOther } from "../def/action.js";
 import type { Action } from "../def/action.js";
 import { DOUBLE_ENTRY, SWAP_EXIT, FREE_INTRO } from "../def/markers.js";
 import { isCast } from "../hooks/reads.js";
 import { PLAYING, run } from "./run.js";
 import type { Result } from "../score/result.js";
-import { NO_CAPS } from "../state/gauges.js";
 import { swapInPress, inputActions } from "./inputs.js";
-import type { VisitGate } from "../state/member.js";
-import { teamPlayable, pressOf, slotPosition, chainGates, checkSwapOuts, trailingRun } from "../def/rotation.js";
+import { teamPlayable, pressOf, slotPosition, checkSwapOuts, trailingRun } from "../def/rotation.js";
 import type { Rotation, Chain } from "../def/rotation.js";
 import { ctx, resolving } from "../state/runtime.js";
 import type { State } from "../state/state.js";
 import { DESPAWN_TIME, Position, Cast, Input } from "../def/stats.js";
-import { useDelays, atDelays } from "../def/actiondef.js";
+import { useDelays } from "../def/actiondef.js";
 
 /** Each team's learned visit successors (`State.successor`), by its rotations — the order visits
  *  come in depends on the rotations alone, so every run of the team shares one map. */
@@ -29,6 +27,39 @@ const ROTATION_ID_NEXT = { n: 0 };
  *  many sections closed (all of them but a cut one), and `blind`: a handoff found no successor learned
  *  yet (see `State.successorMissed`) — the caller plays the fight again, every successor now known. */
 export interface Fight { sections: Result[][]; starts: number[]; end: number; complete: number; blind: boolean; }
+/** The press an entry opens on as it resolves now (a group's first), null where it is skipped. */
+function pressNow(entry: Action): Action | null {
+  let a: Action | null = entry instanceof ActionGroup ? entry.actions[0]! : entry;
+  if (a instanceof TimedStep) a = a.of;
+  while (a && a !== SKIP && a.resolveFn) a = resolving(a.resolveFn);
+  return a === SKIP ? null : a;
+}
+/** The fight's first list, out of a neutral start (no swap, nothing playing): its first press goes (a group's first
+ *  member; a lone press's `.dash()` move with it) where the press after it is valid with nothing before it. */
+function fromNeutral(state: State, list: Action[]): Action[] {
+  const entry = list[0];
+  if (!entry) return list;
+  const group = entry instanceof ActionGroup ? entry : null;
+  const first = group ? group.actions[0]! : entry;
+  ctx.state = state;
+  ctx.slot = state.slot;
+  if ((first instanceof TimedStep && first.noSkip) || !pressNow(first)) return list;
+  // the group's other members stay, but a trailing move goes with the press it cancels
+  const rest = group && group.actions.length - 1 > group.trailing
+    ? [new ActionGroup(group.name, group.actions.slice(1), group.trailing), ...list.slice(1)]
+    : list.slice(list[1] instanceof MoveAfter && list[1].press === entry ? 2 : 1);
+  for (const later of rest) {
+    const next = pressNow(later);
+    // a skipped entry is no press: the one past it follows
+    if (!next) continue;
+    if (!next.availableOn(state.slot, null, null, Position.Grounded)) return list;
+    state.neutral = true;
+    // an everyOther() press is reached all the same
+    if ((first instanceof TimedStep ? first.of : first) instanceof EveryOther) state.slot.everyOther++;
+    return rest;
+  }
+  return list;
+}
 /** A fight that threw: the sections it had played, the chain it threw in last, and its state there. */
 export interface FightError extends Error { fight?: { sections: Result[][]; state: State; }; }
 
@@ -114,23 +145,20 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     throw new Error(`${state.slots[i]!.name} swaps in on ${want?.name ?? "nothing"}, but their rotation has no SWAPIN `
       + `chain opening on it (only ${listed.join(", ")}) — write one`);
   };
-  // the Intro member `i` would arrive on now, read as them — ahead of the Outro that hands it to
-  // them where that handoff is still being planned (`handoffPending()`)
-  const arrivingIntro = (i: number, pending: boolean): Action => {
-    const was = ctx.slot, wasPending = ctx.handoffPending;
+  // the Intro member `i` arrives on, read as them once the Outro handing to them is cast
+  const arrivingIntro = (i: number): Action => {
+    const was = ctx.slot;
     ctx.state = state;
     ctx.slot = state.slots[i]!;
-    ctx.handoffPending = pending;
     try {
       return resolving(resolvedIntro);
     } finally {
       ctx.slot = was;
-      ctx.handoffPending = wasPending;
     }
   };
   // of the chains a visit may play, the first list holding one that opens on that Intro
-  const chainFor = (i: number, pending: boolean, lists: readonly (readonly Chain[])[]): Chain => {
-    const intro = arrivingIntro(i, pending);
+  const chainFor = (i: number, lists: readonly (readonly Chain[])[]): Chain => {
+    const intro = arrivingIntro(i);
     for (const list of lists) for (const c of list) if (c.intros!.includes(intro)) return c;
     // read ahead of the swap landing, what they arrive on can still change by the Intro's own row:
     // where only one chain could play it stands, and its row checks what is really cast
@@ -155,7 +183,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
   const doubleChain = (i: number): Chain | undefined => {
     const r = rotations[i]!;
     if (!r.doubles.length) return undefined;
-    return chainFor(i, false, [!visited.has(i) ? r.firstDoubles : [], r.doubles]);
+    return chainFor(i, [!visited.has(i) ? r.firstDoubles : [], r.doubles]);
   };
   const last = state.slots.length - 1;
   // the slot whose own visit ends a trip round the team: the last, unless a double-Intro leader
@@ -171,8 +199,6 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
   // the fight ends past the last handoff's swap, where the next Intro would have begun; the hits
   // still in flight land then, in the section that cast them
   const finish = (): Fight => {
-    state.plannedGates = null;
-    state.handoffWaits = false;
     const blind = state.successorMissed;
     state.successor = null;
     state.lastHandoff = null;
@@ -265,11 +291,11 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
   // A `.firstIntro()` chain stands in for the ordinary one until this slot has played at all — the
   // same `visited` the no-Intro pair reads, so a leader's opening visit spends whichever
   // first-arrival chain it enters on rather than leaving the other standing for the next.
-  const introChain = (i: number, pending = false): Chain => {
+  const introChain = (i: number): Chain => {
     const r = rotations[i]!, at = slotPosition(rotations, i);
     // the first arrival's, then the chain written for the position this slot stands in, where one
     // opens on the Intro they arrive on
-    return chainFor(i, pending, [!visited.has(i) ? r.firstIntros : [], at >= 0 ? r.slotIntros[at]! : [], r.mains]);
+    return chainFor(i, [!visited.has(i) ? r.firstIntros : [], at >= 0 ? r.slotIntros[at]! : [], r.mains]);
   };
   // whether the field arrived on a plain swap rather than an outro: no Intro to cast, so the
   // slot swapped into plays their SWAPIN chain instead (`teamPlayable()` requires one)
@@ -282,42 +308,6 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     return c;
   };
 
-  // a handoff with nothing learned yet times the visit it opens off that visit's own presses — the
-  // one it was seen to open, else the slot's usual one
-  const planned = (to: number, swap: boolean, visit: object | null = null): VisitGate[] | null => {
-    // a learned Intro successor stands only where it opens on the Intro they would arrive on (see `playIntro`)
-    const learned = visit as Chain | null;
-    const fits = !!learned && (swap || !learned.cast || !!learned.intros?.includes(arrivingIntro(to, true)));
-    const chain = (fits ? learned : null) ?? (swap ? openerChain(to) : introChain(to, true));
-    if (!chain) return null;
-    // a marker reads the fight through the "current" pointers, here as the member arriving, and
-    // an Outro handoff's ahead of that Outro (`handoffPending()`), their bars as the visit has
-    // banked them by then — put back once read
-    const into = state.slots[to]!;
-    const resolve = (marker: Action, bars: readonly number[]): Action | null => {
-      const was = ctx.slot, energy = into.energy, concerto = into.concerto, forte = [...into.forte];
-      ctx.state = state;
-      ctx.slot = into;
-      ctx.handoffPending = !swap;
-      into.energy = bars[0]!;
-      into.concerto = bars[1]!;
-      for (let i = 0; i < 5; i++) into.forte[i] = bars[2 + i]!;
-      try {
-        return resolving(marker.resolveFn!) ?? null;
-      } finally {
-        into.energy = energy;
-        into.concerto = concerto;
-        for (let i = 0; i < 5; i++) into.forte[i] = forte[i]!;
-        ctx.slot = was;
-        ctx.handoffPending = false;
-      }
-    };
-    // timed at the arrival's own delays, not the one handing over's
-    return atDelays(into.delays, () => chainGates(chain, into, inputActions(into, Input.Intro).length > 0, resolve,
-      [into.energy, into.concerto, ...into.forte], into.resonator?.caps ?? NO_CAPS, state.playedCuts));
-  };
-  state.plannedGates = (to, visit) => planned(to, false, visit);
-  state.handoffWaits = true;
   if (rotations.some((r) => r.doubles.length)) {
     const key = rotationsKey(rotations);
     let known = SUCCESSORS.get(key);
@@ -325,14 +315,15 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     state.successor = known;
   } else state.successor = null;
   state.successorMissed = false;
+  // nothing played yet: the next list played is the fight's first (`fromNeutral()`)
+  let fresh = true;
   const runChain = (i: number, chain: Chain): void => {
     state.active = i;
-    // the handoff that brought the field here: which visit really follows that one, and the
-    // arrival the gates are learned from, where the Outro's own guess named another slot
+    // the handoff that brought the field here: which visit really follows that one
     if (state.lastHandoff) {
       if (state.successor && state.lastHandoff.from) state.successor.set(state.lastHandoff.from,
         { slot: i, visit: chain });
-      state.slots[i]!.arrive(state.lastHandoff.from, state.lastHandoff.at);
+      state.slots[i]!.arrive(state.lastHandoff.at);
       state.lastHandoff = null;
     }
     if (!state.slots[i]!.resonator) throw new Error(`${state.slots[i]!.name} outros but has no Resonator equipped`);
@@ -364,35 +355,12 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
         mained.size >= rotations.length) && to !== i; k++) {
       to = (to + 1) % rotations.length;
     }
-    // its SWAP holds first, on the one swapping out, until the incoming visit's cooldown-gated press would land
-    // ready — the fight's last one for the visit after it too, so the last rotation ends where the others do
-    if (swapped) {
-      let held = 0;
-      state.exitHolds = () => {
-        const from = state.gameOf(Math.max(state.real, state.playsTo));
-        if (held === 0) {
-          held = 1;
-          const seen = final && state.successor ? state.successorOf(chain) : null;
-          const into = !final ? -1 : state.successor ? seen?.slot ?? -1 : (i + 1) % rotations.length;
-          const short = into >= 0 && state.handoffWaits ? state.slots[into]!.handoffShortfall(chain, from,
-            planned(into, false, seen?.visit ?? null)) : null;
-          if (short) return short.cd.wait(short.frames, short.press);
-        }
-        if (held === 1) {
-          held = 2;
-          const seen = state.successor ? state.successorOf(chain) : null;
-          const short = (!state.successor || seen?.slot === to) && state.handoffWaits ? state.slots[to]!
-            .handoffShortfall(chain, from, planned(to, true, seen?.visit ?? null)) : null;
-          if (short) return short.cd.wait(short.frames, short.press);
-        }
-        return null;
-      };
-    }
     // an exit resolver may play a plain swap in the list itself
     state.swapTo = to;
-    const snaps = run(state, list);
+    // an Intro opener (`FREE_INTRO`) arrives on its Intro, not neutral
+    const snaps = run(state, fresh && list[0] !== chain.cast ? fromNeutral(state, list) : list);
+    fresh = false;
     state.swapTo = -1;
-    state.exitHolds = null;
     state.outroDir = 1;
     // an exit resolver that played a plain swap (no Outro, so no Intro) hands over as a written SWAP does
     const name = state.slots[i]!.name;
@@ -409,7 +377,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
       const handoff = state.gameOf(Math.max(state.real, state.playsTo));
       state.slots[to]!.swappedInto(Math.max(state.real, state.playsTo));
       state.active = to;
-      state.slots[to]!.arrive(chain, handoff);
+      state.slots[to]!.arrive(handoff);
       state.lastHandoff = { from: chain, at: handoff };
     }
     // A rotation ends as its last member swaps out: the Outro that swap triggers, and everything
@@ -476,7 +444,8 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     const tail = trailingRun(opening);
     const chain = stays ? [...opening.slice(0, tail), ...(last === SWAP ? [] : opening.slice(tail))] : opening;
     state.swapTo = stays ? -1 : next;
-    out[section]!.push(...run(state, chain));
+    out[section]!.push(...run(state, fresh ? fromNeutral(state, chain) : chain));
+    fresh = false;
     state.swapTo = -1;
     if (!stays) state.slots[next]!.swappedInto(Math.max(state.real, state.playsTo));
     state.active = next;

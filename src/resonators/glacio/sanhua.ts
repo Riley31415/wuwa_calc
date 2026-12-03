@@ -235,6 +235,7 @@ const SANHUA_TALENTS = new Talent({
  *  own base stat line. `Tier.Free` — see the file header. */
 const SANHUA_RESONATOR = new Resonator({
   id: 1102,
+  release: 1.0,
   name: "Sanhua",
   talent: SANHUA_TALENTS,
   inherent1: SH_INHERENT_1,

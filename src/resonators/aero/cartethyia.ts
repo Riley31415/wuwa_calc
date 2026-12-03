@@ -126,12 +126,6 @@ const Plunge3 = cartethyiaAction("Mid-air - Plunging Attack (3 Sword Shadows)", 
     { hitFrame: 42, commitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
     { hitFrame: 52, commitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
   ]});
-/** The Plunging Attack a rotation writes: its form is however many Sword Shadows stand to recall. */
-
-const PlungeResolver = new Action("Plunging Attack Resolver", {
-  resolve: () => [Plunge, Plunge1, Plunge2, Plunge3][[SWORD_OF_VIRTUE, SWORD_OF_DIVINITY,
-    SWORD_OF_DISCORD].filter((g) => isHeld(g)).length]!,
-});
 
 // --- Cartethyia: skill and intro, both considered their own DMG and both laying 2 Aero Erosion
 const Skill = cartethyiaAction("Skill - Sword to Bear Their Names", {
@@ -561,8 +555,9 @@ const TB_FORM = breakWhen(tuneBreak(94, 94, [0, 94], [0, 64], BROADBLADE_BREAK),
 
 export const CARTETHYIA_RESONATOR = new Resonator({
   id: 1409,
+  release: 2.4,
   name: "Cartethyia",
-  matrix: matrix("Cartethyia", 25),
+  // matrix: matrix("Cartethyia", 25),
   talent: CARTETHYIA_TALENTS,
   inherent1: CT_INHERENT_1,
   inherent2: CT_INHERENT_2,
@@ -584,13 +579,14 @@ export const CARTETHYIA_RESONATOR = new Resonator({
 
 // The line the kit asks for: her Intro plants a Discord shadow and chains into Stage 2, the Skill
 // plants Virtue, Stage 4 plants Divinity, and the plunge recalls all three for its own biggest
-// form plus every Heart. Then the transform, a Fleurdelys chain that banks exactly 120 Conviction
+// form plus every Heart: written as that form, the Skill plays on until the third shadow stands.
+// Then the transform, a Fleurdelys chain that banks exactly 120 Conviction
 // (8 + 28 + 14 + 10 + 20 + 8 + 24 + 8), and the Blade. She is never the team's own lead, so this
 // covers opener and loop both.
 
 const CT_ROTATION = new Rotation([
   Intro, BA234,
-  Skill, PlungeResolver, FLEURDELYS,
+  Skill, Plunge3, FLEURDELYS,
   Liberation, FBA12345,
   FSkill1, FSkill2, FBA345,
   Lib2, Outro,

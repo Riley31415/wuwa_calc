@@ -87,8 +87,8 @@ function closePress(state: State, action: Action, triggered: boolean, cut: boole
   ctx.tagWord = tagWordOf(action);
   ctx.overrideType = null; ctx.overrideSubtype = null; ctx.droppedCast = null;
   ctx.actionStamp++;
-  // a press ending on the frame a buff runs out still has it
-  state.expireBuffs(state.frame, false);
+  // a press ending on the frame a buff runs out no longer has it
+  state.expireBuffs(state.frame);
   capture(slot, state);
   ctx.mutHash = 0;
   actionHook(action.afterActionFn, 5);
@@ -131,7 +131,6 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       s.timing = m.timing;
       s.timedFrame = m.timedFrame;
       s.breakIntent = m.breakIntent;
-      s.source = m;
       written.push(s);
     }
   }
@@ -273,21 +272,6 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
         continue;
       }
     }
-    // An Outro waits, on the outgoing member and as one row, for whichever is longer: a kit that
-    // keeps the field waiting (`ResonatorDef.holdBefore`), or the incoming visit reaching a cooldown
-    // not back yet — so the press it gates lands ready rather than idling inside that visit. The
-    // Outro comes round again after it, the cooldowns never asked twice — what the wait plays can
-    // shift what the incoming visit would reach, and one wait is the whole hold — but a kit's hold
-    // is, for whatever started behind what it waited out (Hecate's next enhanced attack).
-    // a visit's closing SWAP first holds for what the visit it opens waits on (`State.exitHolds`), a row each
-    if (step.slot < 0 && step.action === SWAP && state.exitHolds) {
-      const hold = state.exitHolds();
-      if (hold) {
-        steps.unshift([newStep(hold, -1, null, null, false, null, false), step]);
-        continue;
-      }
-      state.exitHolds = null;
-    }
     // a swap or an Outro waits out the banked no-swap frames (`State.noSwapUntil`), on a row of its own
     if (step.slot < 0 && (isCast(action, Cast.Outro) || action.input === Input.SwapOut)) {
       const castAt = Math.max(state.real, state.playsTo);
@@ -380,7 +364,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       leaveField(state, state.slots[state.active]!);
       state.slots[next]!.swapReadyAt = -Infinity;
       const handoff = state.gameOf(Math.max(state.real, state.playsTo));
-      state.slots[next]!.arrive(state.slots[state.active]!.visitChain, handoff);
+      state.slots[next]!.arrive(handoff);
       state.lastHandoff = { from: state.slots[state.active]!.visitChain, at: handoff };
     }
     // a landing hit is played at its own frame, then the clock goes back to where the fight is —
@@ -394,7 +378,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     // watched as the fight plays (`TransitionWatch`): it holds the field until that cut comes
     const watch = mover && !step.into && !step.dash && splits && whole.animFrames > 0 &&
       pressed.timing !== Timing.Summon && whole.cast !== Cast.Outro
-      ? openWatch(state, steps, mover, pressed, whole, castAt, timing, timedFrame, step.source ?? step,
+      ? openWatch(state, steps, mover, pressed, whole, castAt, timing, timedFrame,
         step.breakIntent ?? BreakIntent.Default) : null;
     // held one frame past its horizon, so the walk reaches the horizon itself
     if (watch) ctx.driveCut = () => watch.horizon + 1;
@@ -638,12 +622,9 @@ function breakTaken(state: State, steps: StepQueue, step: Step, action: Action, 
   } else steps.unshift([step]);
   if (pendingQueue.length) takeQueued(steps, spillGroup, undefined);
 }
-/** An Outro waits, on the outgoing member and as one row, for whichever is longer: a kit that keeps
- *  the field waiting (`ResonatorDef.holdBefore`), or the incoming visit reaching a cooldown not back
- *  yet — so the press it gates lands ready rather than idling inside that visit. The Outro comes round
- *  again after it, the cooldowns never asked twice — what the wait plays can shift what the incoming
- *  visit would reach, and one wait is the whole hold — but a kit's hold is, for whatever started behind
- *  what it waited out (Hecate's next enhanced attack). Then the swap out is paid ahead of it. */
+/** An Outro waits, on the outgoing member and as one row, where the arriving kit keeps the field waiting
+ *  (`ResonatorDef.holdBefore`), asked again each time round (Hecate's next enhanced attack); a cooldown the
+ *  incoming visit reaches is waited out inside it. Then the swap out is paid ahead of it. */
 function outroWaits(state: State, steps: StepQueue, step: Step, outro: Action): boolean {
   // the visit this really opens: the next slot along, or with a double Intro in the team the one
   // this visit was seen to hand to (none the first time round)
@@ -655,28 +636,13 @@ function outroWaits(state: State, steps: StepQueue, step: Step, outro: Action): 
   ctx.slot = state.slot;
   // asked with an Intro, the one the arrival will cast read only once reached
   const hold = into?.holdFn && into.inputActions(Input.Intro).length ? into.holdFn(ANY_INTRO) : null;
-  // read at where the Outro would be cast: a hit landing mid-wait stops the clock short of it,
-  // and the swap delay still to pay comes first
-  const castAt = Math.max(state.real, state.playsTo), gameAt = state.gameOf(castAt);
-  // with no wait, time stop still standing carries into the visit; a wait plays through it
-  // instead, the game timer standing still, so it runs that much longer in real frames and the
-  // visit gets none (a kit's hold is in real frames already)
-  const bank = state.frozenAhead(castAt);
-  // once waited, the Outro only asks the kit's hold again: the visit's gates go unread
-  const gated = to >= 0 && !step.waited;
-  const planned = gated ? state.plannedGates?.(to, next?.visit ?? null) ?? null : null;
-  const shortBanked = gated && state.handoffWaits ? state.slots[to]!.handoffShortfall(state.slot.visitChain, gameAt,
-    planned, bank) : null;
-  const short = shortBanked && bank ? state.slots[to]!.handoffShortfall(state.slot.visitChain, gameAt, planned) ??
-    shortBanked : shortBanked;
-  // a cooldown's wait is on the game timer, a kit's hold on the real one
-  const wait = step.waited ? hold
-    : short && (!hold || short.frames + bank > hold.animFrames) ? short.cd.wait(short.frames, short.press) : hold;
-  if (wait) {
-    step.waited = true;
-    steps.unshift([newStep(wait, -1, null, null, false, null, false), step]);
+  if (hold) {
+    steps.unshift([newStep(hold, -1, null, null, false, null, false), step]);
     return true;
   }
+  // read at where the Outro would be cast: a hit landing mid-wait stops the clock short of it,
+  // and the swap delay still to pay comes first
+  const castAt = Math.max(state.real, state.playsTo);
   // short of its Concerto, the Outro waits for the outgoing member's own hits still to land (a summoned
   // butterfly's, a swapped-out press's): cast as the one that fills it lands, where that is later than the
   // press before it ends. One that never fills it is cast as it stands
@@ -693,12 +659,11 @@ function outroWaits(state: State, steps: StepQueue, step: Step, outro: Action): 
   steps.unshift([step]);
   return true;
 }
-/** A rotation press gated by `cd`: noted for the handoffs that time a visit, then waited out on a row
- *  of its own where no charge is left (true), or a charge spent. */
+/** A rotation press gated by `cd`: waited out on a row of its own where no charge is left (true), or a charge
+ *  spent. */
 function cooldownWaits(state: State, steps: StepQueue, step: Step, action: Action, cd: Cooldown): boolean {
   ctx.state = state;
   ctx.slot = state.slot;
-  state.slot.noteGate(cd, state.gameOf(Math.max(state.real, state.playsTo)), action.name, step);
   const s = state.slot.cooldownAt(cd, state.frame);
   if (s.charges <= 0) {
     steps.unshift([newStep(cd.wait(s.next - state.frame, action.name), -1, null, null, false, null, false), step]);
@@ -751,8 +716,8 @@ export function walk(state: State, steps: StepQueue, spillGroup: ActionGroup | n
     ctx.slot = state.slot;
     state.runTicks(gameFrom, state.gameOf(to), stop, thaw);
     state.setReal(to);
-    // what runs out on `to` itself stays for the hits and ends landing there
-    state.expireBuffs(state.frame, false);
+    // what runs out on `to` itself is gone for the hits and ends landing there
+    state.expireBuffs(state.frame);
     if (endRow) {
       const slot = state.slots.find((s) => s.name === endRow!.slot);
       if (slot) endPools.set(to, heldPoolsOf(state, slot));

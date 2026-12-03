@@ -402,6 +402,7 @@ const LK_STRAIN_PAYOUT = strainPayout();
 
 export const LUUK_RESONATOR = new Resonator({
   id: 1510,
+  release: 3.15,
   name: "Luuk Herssen",
   talent: LUUK_TALENTS,
   inherent1: LK_INHERENT_1,

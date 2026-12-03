@@ -1,6 +1,4 @@
 /** Pure helpers over an Action's frames and bullets: what a cut costs, where a timing aims. */
-import type { TeamMember } from "../state/member.js";
-import { bankBar } from "../state/gauges.js";
 import type { Bullet } from "./actiondef.js";
 import type { Action } from "./action.js";
 import { Timing, INPUT_PRECISION, splitStop } from "./actiondef.js";
@@ -35,9 +33,6 @@ export const transforms = (a: Action): boolean => {
   while (a.formOf) a = a.formOf;
   return a.transformFrames > 0;
 };
-/** A bullet's gain on bar `k` — energy, concerto, forte 1-5. */
-export const barGain = (b: Bullet, k: number): number => (k === 0 ? b.energy : k === 1 ? b.concerto : k === 2 ? b.forte1
-  : k === 3 ? b.forte2 : k === 4 ? b.forte3 : k === 5 ? b.forte4 : b.forte5);
 /** The bullets `.hit(n)` / `.commit(n)` count: a hit is a bullet dealing damage (a gauge event or a heal is none),
  *  a commit any bullet's. */
 const counted = (a: Action, t: Timing.Hit | Timing.Commit): readonly Bullet[] =>
@@ -50,12 +45,6 @@ export function bulletTarget(a: Action, t: Timing.Hit | Timing.Commit, n: number
   const frames = of.map((h) => (t === Timing.Hit ? h.hitFrame : h.commitFrame)).sort((x, y) => x - y);
   return frames[n > 0 ? n - 1 : frames.length - 1 + n] ?? a.cutFrame;
 }
-/** The frame timing `t` (`frame` for timed, `n` for a hit or commit) aims `a` at: 0, its nth hit or commit, or the
- *  frame written. */
-export const timingTarget = (a: Action, t: Timing, frame: number): number =>
-  t === Timing.Instant || t === Timing.InstaSwap ? 0
-  : t === Timing.Timed ? frame
-  : t === Timing.Hit || t === Timing.Commit ? bulletTarget(a, t, frame) : a.cutFrame;
 /** The compile-time rules on `a` meaning to hand over at `t`, null where it may: a hit with no bullet, a hit or commit
  *  past its last bullet, a timed one off a whole frame. */
 export function timingProblem(a: Action, t: Timing, frame = 0): string | null {
@@ -66,21 +55,4 @@ export function timingProblem(a: Action, t: Timing, frame = 0): string | null {
   if (t === Timing.Timed && (!Number.isInteger(frame) || frame < 0))
     return `a timed cut needs a whole frame, not ${frame}`;
   return null;
-}
-
-/** The frame a hold of `press` pays `next`'s bars (`paysOn()`) as its cast and bullets bank them (0 on the cast; its
- *  last bullet where never). */
-export function holdPays(press: Action, owner: TeamMember, bars: readonly number[], cap: readonly number[],
-  next: Action | null): number {
-  if (!next || !next.validFn) return 0;
-  const cast = press.castGains, reset = press.resetBars;
-  const g = bars.map((v, k) => bankBar(k, v, cast[k]!, reset[k]!, cap));
-  if (next.paysOn(owner, g)) return 0;
-  let last = press.bullets.length ? 0 : press.animFrames;
-  for (const b of [...press.bullets].sort((x, y) => x.hitFrame - y.hitFrame)) {
-    for (let k = 0; k < 7; k++) g[k] = bankBar(k, g[k]!, barGain(b, k), false, cap);
-    if (next.paysOn(owner, g)) return Math.min(b.hitFrame, press.animFrames);
-    last = b.hitFrame;
-  }
-  return Math.min(last, press.animFrames);
 }

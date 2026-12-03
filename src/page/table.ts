@@ -3,15 +3,16 @@
  * scroll window over the sorted rows, and every click/change handler for it.
  */
 import { app, focusAfterDraw, focusAfter, setScoped, setCompare, withRowCap, togglePin, setFilter, redrawPins } from "./tableactions.js";
-import { resetWindow, toggleHue, toggleTeamMode, drawWindow, comparisonTable, setBaseline, personalOpen } from "./tableview.js";
+import { resetWindow, toggleHue, drawWindow, comparisonTable, setBaseline, personalOpen } from "./tableview.js";
 import { rect, clearPops } from "./dom.js";
+import { syncHash } from "./hash.js";
 import { scopedKey, axisOpen, AXES } from "../solve/solver.js";
 import type { Axis, TeamCost } from "../solve/solver.js";
 import { filters, visibleRows, resonatorFilters, OPTION_FILTER_MAPS, settleLevels, comparable, memberTag, joinTag, weaponPart, carryTags, MATRIX_RESONATORS, pinnedRows } from "./model.js";
 import type { ResonatorFilter, OptionKind } from "./model.js";
 import { focusSearch, clearSearch, searchHits, searchChoice, cycleSearch, drawSearch, AXIS_LABEL, scopedLabel } from "./filterbar.js";
 import type { SearchKind, SearchHit } from "./filterbar.js";
-import { drawKeeping } from "./options.js";
+import { drawKeeping, teamMode, setTeamMode } from "./options.js";
 import { cellRun, MENU_AXES, sequenceItem, scopedItems, rankItems, showMenu } from "./tablemenus.js";
 import type { MenuItem } from "./tablemenus.js";
 import { clearBlock } from "./tableblock.js";
@@ -26,7 +27,7 @@ const sideFit = new ResizeObserver((entries) => {
   }
 });
 
-/** Beside the table while it leaves one column of boxes (360px) plus its scrollbar, else stacked
+/** Beside the table while it leaves one column of boxes (`--side`) plus its scrollbar, else stacked
  *  above it. Measured, since the table's width depends on which columns are open. */
 export function fitSide(): void {
   const layout = app.querySelector<HTMLElement>(".tclayout");
@@ -42,16 +43,13 @@ export function fitSide(): void {
   side.style.width = "";
   side.style.marginInline = "";
   const row = getComputedStyle(layout).flexDirection === "row";
-  // beside the table the README's right edge lines up with the icon switch's in the corner (index.css `.peebbar`),
-  // and the table may reach as near the left edge
-  const bar = document.querySelector<HTMLElement>(".peebbar"), readme = side.querySelector<HTMLElement>(".tcopt");
-  const barCss = bar && getComputedStyle(bar);
-  if (row && barCss && readme && barCss.position === "fixed") {
-    // off its stylesheet offset rather than its box, which may still be mid-move; that offset adds `--sbw` as the last
-    // frame showed it (layer.ts), so it comes off for <main>'s scrollbar as it stands now
-    const sbw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sbw")) || 0;
-    const edge = parseFloat(barCss.right) - sbw, gutter = main.offsetWidth - main.clientWidth;
-    const shift = document.documentElement.clientWidth - edge - gutter - rect(readme).right;
+  // beside the table the boxes' right edge lines up with the icon switch's in the nav (index.css `.topnav`), and
+  // the table may reach as near the left edge
+  const nav = document.querySelector<HTMLElement>(".topnav"), box = side.querySelector<HTMLElement>(".tcopt");
+  if (row && nav && box) {
+    // off the nav's own padding rather than the switch's box, whose `--sbw` margin is the last frame's (layer.ts)
+    const edge = parseFloat(getComputedStyle(nav).paddingRight), gutter = main.offsetWidth - main.clientWidth;
+    const shift = document.documentElement.clientWidth - edge - gutter - rect(box).right;
     main.style.paddingRight = `${Math.max(0, parseFloat(getComputedStyle(main).paddingRight) - shift)}px`;
     main.style.paddingLeft = `${edge}px`;
   }
@@ -61,7 +59,7 @@ export function fitSide(): void {
   // the table's gap from the aside: the centring band's own (`.tclayout::before`) comes off its width
   const beside = room - table - (parseFloat(getComputedStyle(layout).columnGap) || 0);
   // the browser's own scrollbar, always reserved (`scrollbar-gutter` in index.css)
-  const need = 360 + side.offsetWidth - side.clientWidth;
+  const need = parseFloat(getComputedStyle(main).getPropertyValue("--side")) + side.offsetWidth - side.clientWidth;
   const stacked = !(row && beside >= need);
   if (!stacked) room = beside;
   else {
@@ -78,12 +76,14 @@ export function fitSide(): void {
     side.style.width = `${Math.min(room, table)}px`;
     side.style.marginInline = table < room ? "auto" : "0";
   }
-  side.style.maxHeight = stacked ? "" : `${main.clientHeight}px`;
+  // short of the top strip's room (`--navh`), which <main> runs up under
+  side.style.maxHeight = stacked ? "" : `calc(${main.clientHeight}px - var(--navh, 0px))`;
   side.style.marginBottom = stacked ? "" : `-${side.offsetHeight}px`;
   // the count heading pins to the top of <main> and the column headings pin under it, so they need
-  // its height: the hint beside the count wraps on a narrow window, which no CSS rule can know
+  // its height: the hint beside the count wraps on a narrow window, which no CSS rule can know.
+  // Floored, not offsetHeight's rounding: rounded up, the subpixel gap under the heading shows rows through it
   const label = app.querySelector<HTMLElement>(".tcbody > .summary-label");
-  if (label) main.style.setProperty("--headtop", `${label.offsetHeight}px`);
+  if (label) main.style.setProperty("--headtop", `${Math.floor(label.getBoundingClientRect().height)}px`);
   sideFit.disconnect();
   sideFit.observe(side);
 }
@@ -196,10 +196,14 @@ document.addEventListener("click", (e) => {
   personalOpen[Number(slot)] = !personalOpen[Number(slot)];
   renderComparison();
 });
-/** The team column's heading switches what it reads (`teamMode`) — every figure and its width. */
+/** The Settings box's DPR/DPS switch: what the team column reads and ranks by (`teamMode`), every figure and its
+ *  width — kept in the link. */
 document.addEventListener("click", (e) => {
-  if (!(e.target as Element).closest(".c.dprhead")) return;
-  toggleTeamMode();
+  const mode = (e.target as Element).closest<HTMLElement>(".seg [data-mode]")?.dataset.mode as "dpr" | "dps"
+    | undefined;
+  if (!mode || mode === teamMode) return;
+  setTeamMode(mode);
+  syncHash();
   renderComparison();
 });
 document.addEventListener("change", (e) => {
@@ -219,14 +223,15 @@ document.addEventListener("change", (e) => {
     };
   });
 });
-/** The Matrix Buffs box: every kit with a Matrix runs it, replacing the old build rather than adding rows. */
-document.addEventListener("change", (e) => {
-  const box = e.target as HTMLInputElement;
-  if (box.id !== "matrixToggle") return;
+/** The Settings box's Matrix switch: every kit with a Matrix runs it, replacing the old build rather than adding
+ *  rows. */
+document.addEventListener("click", (e) => {
+  const on = (e.target as Element).closest<HTMLElement>(".seg [data-matrix]")?.dataset.matrix === "on";
+  if (!(e.target as Element).closest(".seg [data-matrix]") || on === filters.matrix.length > 0) return;
   withRowCap(() => {
     const was = filters.matrix;
-    filters.matrix = box.checked ? [...MATRIX_RESONATORS] : [];
-    return () => { filters.matrix = was; box.checked = was.length > 0; };
+    filters.matrix = on ? [...MATRIX_RESONATORS] : [];
+    return () => { filters.matrix = was; };
   });
 });
 /* A double press needs no machinery of its own: a menu opens at the pointer with its first line
@@ -312,7 +317,7 @@ const openOptionMenu = (e: MouseEvent): void => {
   const tag = (name: string): string => {
     if (kind !== "weapon" || !row) return name;
     const m = row.run.members[row.pos]!, w = m.loadout.refinements.flat().find((x) => x.name === name);
-    return w ? joinTag(m.name, row.run.combo[row.pos]!.sequence, weaponPart(m, w)) : name;
+    return w ? joinTag(m.name, row.run.combo[row.pos]!.sequence, weaponPart(m, w), m.mainDps) : name;
   };
   const ranked = kind === "weapon" && (filters.refines.includes(resonator)
     || filters.scoped.some((s) => s.resonator === resonator && s.axis === "refines"));

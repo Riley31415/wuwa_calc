@@ -206,7 +206,9 @@ const ROVER_TALENTS = new Talent({
  *  own base stat line. `Tier.Free` — see the file header. */
 const ROVER_HAVOC_RESONATOR = new Resonator({
   id: 1604,
+  release: 1.0,
   name: "Havoc Rover",
+  altName: "Rover: Havoc",
   talent: ROVER_TALENTS,
   inherent1: RH_INHERENT_1,
   inherent2: RH_INHERENT_2,

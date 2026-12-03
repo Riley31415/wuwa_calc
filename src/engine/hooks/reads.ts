@@ -70,9 +70,6 @@ export const currentTeam = (): State => ctx.state!;
  *  `resolve()` reads to find the resonator/mainslot it stands in for. */
 export const currentMember = (): TeamMember => ctx.slot!;
 
-/** A resolver read while a handoff plans the visit it opens, its Outro not cast yet — state that
- *  Outro moves (Shorekeeper's realm) still reads as before it. */
-export const handoffPending = (): boolean => ctx.handoffPending;
 
 /** Is the action being evaluated this cast type — checks both `cast` and `subcast`. */
 export function casting(cast: Cast): boolean {

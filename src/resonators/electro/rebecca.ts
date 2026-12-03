@@ -220,9 +220,12 @@ const Boom = rebeccaAction("Liberation - BOOM! Fireworks!", { input: Input.Auto,
 
 // --- My Turn!: one Intro per mode, each ending in the other one, each worth 50 Fervor through A
 //     Girl Gets What She Wants! (see A_GIRL) rather than on the action itself.
+// Artificial, not in the kit: both Intros share a 24s cooldown so she never arrives before Hot Hand refills
+// (a shorter trip left it under 120, the Intro opened no A Girl and the loop's Forte Heavy never had its Forte)
+const INTRO_CD = new Cooldown({ frames: 60 * 24 });
 const Intro = rebeccaAction("Intro - Yo, It's Big Boomin' Time!", { endPosition: Position.Grounded, input: Input.Intro,
   lacks: GUTS, animFrames: 96, noSwapFrames: 96, animPriority: { 96: 2 }, castPriority: 11, motionStop: [4, 93],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+  cooldown: INTRO_CD, node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 44, mv: 2704, energy: 100, offtune: 1280 },
     { hitFrame: 46, mv: 2704, energy: 100, offtune: 1280 },
     { hitFrame: 48, mv: 2704, energy: 100, offtune: 1280 },
@@ -235,7 +238,7 @@ const Intro = rebeccaAction("Intro - Yo, It's Big Boomin' Time!", { endPosition:
 // airborne like the Skill it mirrors: Comin' in Hot! follows it "when close to the ground"
 const EIntro = rebeccaAction("Intro - Hey, Leadhead, Come 'n' Get Me!", { endPosition: Position.Midair,
   input: Input.Intro, holds: GUTS, animFrames: 89, noSwapFrames: 63, animPriority: { 69: 2 }, castPriority: 11,
-  motionStop: [4, 61], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+  motionStop: [4, 61], cooldown: INTRO_CD, node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 29, mv: 1014, energy: 50, offtune: 480 },
     { hitFrame: 53, mv: 3042, energy: 150, offtune: 1440 },
     { hitFrame: 54, mv: 4056, energy: 200, offtune: 1920 },
@@ -315,7 +318,7 @@ const REBECCA_TURRET_LUCY = coordinatedBuff("Rebecca: Outro Turret (Lucy)", 4, (
  *  holds revoke itself the moment a break went off. */
 const Meltdown = rebeccaAction("Tune Hack Response - Meltdown", {
   animFrames: 0,
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Hack, scaling: Scaling.Tune,
+  node: Node.Forte, cast: Cast.HackResponse, type: Type.Hack, scaling: Scaling.Tune,
     bullets: [{ hitFrame: 0, mv: 235889 }],
 });
 
@@ -522,6 +525,7 @@ const REBECCA_TALENTS = new Talent({
 // are left out: no source gives their Fervor, and neither rotation plays one
 const REBECCA_RESONATOR = new Resonator({
   id: 1308,
+  release: 3.4,
   name: "Rebecca",
   talent: REBECCA_TALENTS,
   inherent1: RB_INHERENT_1,

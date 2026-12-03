@@ -11,10 +11,10 @@ import type { RowScore } from "../../src/solve/teamrun.js";
 import { TEAMS, bestPicks, filters, MATRIX_RESONATORS, memberLabel } from "../../src/page/model.js";
 import { applyHash, syncHash, pageUrl } from "../../src/page/hash.js";
 import { loadSolves, saveSolves } from "../../src/page/solvestore.js";
-import { costBox, matrixBox } from "../../src/page/options.js";
+import { settingsBox, closedHelp } from "../../src/page/options.js";
 import { paint, workerPool, solveAll, cancelQueued } from "../../src/page/pool.js";
 import { overlayPhase, overlayHide, showError, barReset, barProgress, redrawWaits } from "../../src/page/loading.js";
-import { esc, buildOf, drawPage, wireHelp, openHelp, clearBuilds } from "../../src/page/roster.js";
+import { esc, buildOf, drawPage, wireHelp, clearBuilds, dprOf } from "../../src/page/roster.js";
 
 const app = document.getElementById("app")!;
 
@@ -41,9 +41,8 @@ function keepView(): void {
 
 /** A resonator and mode at their best loadout: the team, and its solve's score on its best build. */
 interface Entry { teamKey: string; leader: Member; score: RowScore }
-/** Team DPS, the figure the rows are ranked by: the 2 minute fight's damage per second. */
-const figure = (s: RowScore): number => (s.error !== undefined ? -1
-  : Math.floor(s.fightTotal / Math.max(1, s.seconds)));
+/** Team DPR, the figure the rows are ranked by: the average damage of the fight's 4 rotations. */
+const figure = (s: RowScore): number => (s.error !== undefined ? -1 : dprOf(s.sectionTotals));
 
 /** A team's name in the table: its leader's, less the clone number ("Hsin (Flare)"). */
 const nameOf = (leader: Member): string => loadoutName(leader.loadout).replace(" #1", "");
@@ -92,10 +91,9 @@ function render(): void {
       + `</div>`;
   }).join("");
   const head = `<div class="c">Resonator</div>`
-    + `<div class="c num">Team DPS</div>`
+    + `<div class="c num">Team Avg DPR</div>`
     + `<div class="c num huehead" title="Click to colour the column by rank">Compare</div><div class="c"></div>`;
-  const boxes = matrixBox(filters.matrix.length > 0, openHelp.has("matrix")) + costBox(filters.cost,
-    openHelp.has("cost"));
+  const boxes = settingsBox({ cost: filters.cost, open: !closedHelp.has("settings"), matrix: filters.matrix.length > 0 });
   drawPage(app, boxes, "", 4, head, body);
   app.querySelector(".tgrid")?.classList.toggle("hued", hued);
 }
@@ -118,14 +116,22 @@ app.addEventListener("click", (e) => {
 });
 
 // both options live in the link, as the main page's do (`tc=`, `mx=`)
-app.addEventListener("change", (e) => {
-  const el = e.target as HTMLInputElement | HTMLSelectElement;
-  if (el.id === "cost") filters.cost = el.value as TeamCost;
-  else if (el.id === "matrixToggle") filters.matrix = (el as HTMLInputElement).checked ? [...MATRIX_RESONATORS] : [];
-  else return;
+const settingChanged = (): void => {
   syncHash(null);
   clearBuilds();
   load().catch(showError);
+};
+app.addEventListener("change", (e) => {
+  const el = e.target as HTMLSelectElement;
+  if (el.id !== "cost") return;
+  filters.cost = el.value as TeamCost;
+  settingChanged();
+});
+app.addEventListener("click", (e) => {
+  const matrix = (e.target as Element).closest<HTMLElement>(".seg [data-matrix]")?.dataset.matrix;
+  if (!matrix || (matrix === "on") === filters.matrix.length > 0) return;
+  filters.matrix = matrix === "on" ? [...MATRIX_RESONATORS] : [];
+  settingChanged();
 });
 
 /** Which `load()` is the live one: an option changed while the last is still solving takes over. */

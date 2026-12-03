@@ -412,6 +412,7 @@ SeraphicExecution3.setAfter([SeraphicExecution2, SeraphicExecution5, FlamewingVe
 
 const GALBRENA_RESONATOR = new Resonator({
   id: 1208,
+  release: 2.7,
   name: "Galbrena",
   stats: [[Stat.BaseHp, 10300], [Stat.BaseAtk, 462.5], [Stat.BaseDef, 1112.2202]],
   talent: GALBRENA_TALENTS,

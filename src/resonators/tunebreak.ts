@@ -7,7 +7,8 @@ import { Attribute, Cast, EnemyStat, Input, Position, Scaling, Stat, Type, Weapo
 import { Buff, Debuff, Gear } from "../engine/def/gear.js";
 import type { BuffDef } from "../engine/def/gear.js";
 import { Resonator, DEFAULT_PRESSES } from "../engine/def/resonator.js";
-import { applied, currentCast, currentHit, runningAction, currentTeam, isCast, isType, hitting, chainAs, nextPresses, currentMember, queue, queueEvent, applyEnemy, revokeEnemy, stacksOfEnemy, consume, addEnemyStat, addStat, getStat } from "../engine/hooks/context.js";
+import { applied, currentCast, currentHit, runningAction, currentTeam, isCast, isType, hitting, chainAs, nextPresses, currentMember, queue, queueEvent, applyEnemy, revokeEnemy, stacksOfEnemy, consume, addEnemyStat, addStat, getStat, triggeredAction } from "../engine/hooks/context.js";
+import type { State } from "../engine/state/state.js";
 import { equip } from "../engine/state/setup.js";
 import { Action, isPlainDash } from "../engine/def/action.js";
 import { ActionField } from "../engine/def/field.js";
@@ -120,6 +121,33 @@ function breakReady(behind: Readonly<Action>): boolean {
   return true;
 }
 
+/* ------------------------------------------------------------------------- break placement */
+
+/** One fight's placement: break k waits out `holds[k]` presses it was ready behind (none past the list). What the
+ *  fight showed is kept alongside: each break's real frame, and whether a Rupture or Strain Shifting went on. */
+export interface PlacedBreaks {
+  holds: readonly number[]; at: number[]; shifted: boolean;
+  /** Ready presses the next break has waited out, the last one's press count, and the member presses so far. */
+  passed: number; passedAt: number; presses: number;
+}
+const BREAK_FIGHTS = new WeakMap<State, PlacedBreaks>();
+/** Place `state`'s breaks by `holds` (all 0: every one at its first chance, the fight logged). */
+export function placeBreaks(state: State, holds: readonly number[]): void {
+  BREAK_FIGHTS.set(state, { holds, at: [], shifted: false, passed: 0, passedAt: -1, presses: 0 });
+}
+export const placedBreaks = (state: State): PlacedBreaks | undefined => BREAK_FIGHTS.get(state);
+
+/** A ready break the placement holds back: each press counts once, however many of its frames ask. */
+function heldOff(): boolean {
+  const p = BREAK_FIGHTS.get(currentTeam());
+  if (!p) return false;
+  if (p.passedAt === p.presses) return true;
+  if (p.passed >= (p.holds[p.at.length] ?? 0)) return false;
+  p.passed++;
+  p.passedAt = p.presses;
+  return true;
+}
+
 /** The enemy, as the dummy resonator every fight has: its name is the bucket the break's damage
  *  reports under (a break is nobody's turn) and its colour the hue that bucket wears, and it holds
  *  the machinery that fires the break. setup.ts `equipEnemy()`s it onto `State.enemy` as it
@@ -135,7 +163,8 @@ export const TUNE_BREAK_ENEMY = new Resonator({
   // A break starts the cooldown as it is cast; its own `castOfftune` drain spends from the bar's
   // ceiling (gauges.ts's `bank`), so it lands the bar on empty exactly.
   updateBuffs: () => {
-    const t = currentTeam().real, press = currentCast();
+    const team = currentTeam(), t = team.real, press = currentCast(), placed = BREAK_FIGHTS.get(team);
+    if (placed && !triggeredAction()) placed.presses++;
     settleClear(t);
     // an Intro input's cast and a transform's clear it as cast; a time stop on its first frame — the break's own too
     if (press.input === Input.Intro || press.transformFrames > 0 || (press.timestop > 0 && press.timestopFrom === 0))
@@ -145,6 +174,11 @@ export const TUNE_BREAK_ENEMY = new Resonator({
     if (!runningAction(TUNE_BREAK)) return;
     revokeEnemy(TUNE_BREAK_QUEUED);
     applyEnemy(TUNE_BREAK_COOLDOWN, 1);
+    if (placed) {
+      placed.at.push(t);
+      placed.passed = 0;
+      placed.passedAt = -1;
+    }
   },
   // ahead of the hit's own off-tune: a damaging hit, whoever's, on a bar already full makes the break available
   updateDebuffs: () => {
@@ -155,7 +189,7 @@ export const TUNE_BREAK_ENEMY = new Resonator({
   },
   // the one path a break comes out on: behind a watched press on this frame, in a dodge written next's place or ahead
   // of the next press (the watch reads the press's own priority and transform frames)
-  breakFor: (behind) => (breakReady(behind) ? breakPress() : null),
+  breakFor: (behind) => (breakReady(behind) && !heldOff() ? breakPress() : null),
   // the watch cut for it: it plays ahead of the next step, mid-group or not, a swap's Outro still after it
   takeBreak: () => {
     applyEnemy(TUNE_BREAK_QUEUED, 1);
@@ -278,6 +312,9 @@ export const TUNE_HACK_INTERFERED = interferedWindow({ name: "Tune Hack - Interf
 export const TUNE_CONCORD_INTERFERED = new Debuff({
   name: "Tune Concord - Interfered", maxStacks: 5, duration: 60 * 30,
 });
+/** The marker a hit sets on an Interfered target, spending one stack: every responder answers it. It stays 1s, the
+ *  cooldown in which no hit sets another. */
+const CONCORD_MARKER = new Debuff({ duration: 60 });
 /** Report-only: each responder's Concord responses read as one group under the break that laid
  *  the stacks. Each kit makes its own with `concordResponseField()`; every Concord break opens them all. */
 const TUNE_CONCORD_WINDOWS: Debuff[] = [];
@@ -302,6 +339,8 @@ function shifting(name: string, interfered: Debuff, stacks = 1, windows: Debuff[
       // only one Interfered on the target at a time: the break's own replaces any other still standing
       for (const other of INTERFEREDS) if (other !== interfered) revokeEnemy(other);
       applyEnemy(interfered, stacks);
+      // the break's time stop holds the game timer, so a marker from before it would outlast it: the next hit responds
+      revokeEnemy(CONCORD_MARKER);
       for (const w of windows) applyEnemy(w, 1);
     },
   });
@@ -320,8 +359,19 @@ function applyShifting(shifting: Debuff): void {
   for (const other of SHIFTINGS) if (other !== shifting) revokeEnemy(other);
   applyEnemy(shifting, 1);
 }
-export const applyRupture = (): void => applyShifting(TUNE_RUPTURE_SHIFTING);
-export const applyStrain = (): void => applyShifting(TUNE_STRAIN_SHIFTING);
+/** A Rupture or Strain applier in a placed fight: what makes its breaks worth placing. */
+function shifted(): void {
+  const p = BREAK_FIGHTS.get(currentTeam());
+  if (p) p.shifted = true;
+}
+export const applyRupture = (): void => {
+  applyShifting(TUNE_RUPTURE_SHIFTING);
+  shifted();
+};
+export const applyStrain = (): void => {
+  applyShifting(TUNE_STRAIN_SHIFTING);
+  shifted();
+};
 export const applyHack = (): void => applyShifting(TUNE_HACK_SHIFTING);
 export const applyConcord = (): void => applyShifting(TUNE_CONCORD_SHIFTING);
 
@@ -339,17 +389,14 @@ export const tuneHackResponse = (action: Action): void => {
 
 /* ------------------------------------------------------------------------------ tune concord */
 
-/** Held by every resonator who can respond to Tune Concord - Interfered: only their damaging hits on
- *  an Interfered target set responses off, and every responder on the team answers each one. */
+/** Held from combat start by every resonator who answers Tune Concord - Interfered: only their damaging hits set a
+ *  response off (Lucielle's Moby Jr.'s Aid among them). */
 export const TUNE_CONCORD_RESPONDER = new Buff({});
 
-/** The marker a responder's hit sets on an Interfered target, spending one stack: every responder answers it. It stays
- *  1s, the cooldown in which no hit sets another. */
-const CONCORD_MARKER = new Debuff({ duration: 60 });
-
 /** A Concord responder's answer, called from its kit's own hitGlobal: a responder's damaging hit on an Interfered
- *  target with no marker on it sets one (one stack spent, however many respond), and each responder queues
- *  `response` off it. Neither the break laying the stacks nor a Tune Concord hit (every response is one) sets it. */
+ *  target with no marker on it sets one (one stack spent, however many respond), and each responder queues `response`
+ *  off it. Neither a break's hits nor a Tune Concord hit (every response is one) sets it: the first is the next
+ *  responder's hit after the break. */
 export function tuneConcordResponse(response: Action): void {
   if (!applied(CONCORD_MARKER)) {
     if (!stacksOfEnemy(TUNE_CONCORD_INTERFERED) || stacksOfEnemy(CONCORD_MARKER) || currentHit().mv <= 0) return;

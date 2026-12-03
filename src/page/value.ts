@@ -8,15 +8,15 @@ import { fmt } from "./display.js";
 import { defaultFilters, hasBuild, bestKey } from "../solve/solver.js";
 import type { Member, Filters, TeamCost } from "../solve/solver.js";
 import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS, TWO_VIGOR } from "./model.js";
-import { applyHash, syncCost } from "./hash.js";
+import { applyHash, syncHash } from "./hash.js";
 import { loadSolves, saveSolves } from "./solvestore.js";
-import { costBox } from "./options.js";
+import { settingsBox, closedHelp } from "./options.js";
 import { Rarity } from "../engine/def/stats.js";
 import { paint } from "./pool.js";
 import { overlayPhase, overlayHide, showError, ensureBestPicks } from "./loading.js";
 import { accountGains } from "../solve/packing.js";
 import type { PackTeam } from "../solve/packing.js";
-import { isRover, esc, dprOf, pageOf, labelIn, drawPage, wireHelp, openHelp, clearBuilds, setBuildFilters } from "./roster.js";
+import { isRover, esc, dprOf, pageOf, labelIn, drawPage, wireHelp, clearBuilds, setBuildFilters, noteBox } from "./roster.js";
 
 const app = document.getElementById("app")!;
 
@@ -175,7 +175,12 @@ function render(): void {
   const heading = `<button type="button" class="resetlink">Reset Account</button>`
     + `<span class="hint">${scoreMode ? `Neutral Matrix Score: ${fmt(scoreOf(total))}` : `Account DPR: `
       + `${fmt(total)}`}</span>`;
-  drawPage(app, costBox(filters.cost, openHelp.has("cost")), heading, 6, head, body);
+  // the page is every Matrix on and DPR, so its Settings are the cost alone
+  drawPage(app, settingsBox({ cost: filters.cost, open: !closedHelp.has("settings") }), heading, 6, head, body,
+    noteBox("matrix", "MATRIX", [
+      "Old resonator buffs are automatically applied, and supports have 2 vigor.",
+      "Neutral Matrix Score is calculated ignoring elements and using only a 20% general damage enhancement.",
+    ]));
 }
 
 wireHelp(app, render);
@@ -203,7 +208,7 @@ app.addEventListener("change", (e) => {
   const select = e.target as HTMLSelectElement;
   if (select.id !== "cost") return;
   filters.cost = select.value as TeamCost;
-  syncCost();
+  syncHash(null);
   clearBuilds();
   load().catch(showError);
 });
@@ -240,12 +245,12 @@ async function load(): Promise<void> {
 
 async function boot(): Promise<void> {
   overlayPhase("Initializing…", true);
-  // the cost from the link as the main page reads it (`tc=`, s0r1 without one); `mx=` is ignored —
-  // the scoring runs every Matrix itself (valueFilters), and each team link carries it in its team code
+  // the cost from the link as the main page reads it (`tc=`, s0r1 without one); the rest of the state (`mx=`,
+  // `dps=`, the filters) is not this page's — the scoring runs every Matrix itself (valueFilters) — but is kept in
+  // the link and the nav's, so it holds on the next page
   applyHash();
-  filters.matrix = [];
   setBuildFilters(valueFilters);
-  syncCost();
+  syncHash(null);
   // a link typed in over the page is a page of its own
   addEventListener("hashchange", () => location.reload());
   // the box and the table's headings up first, the table empty until the solves are in

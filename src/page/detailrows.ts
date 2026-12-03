@@ -1,5 +1,5 @@
 /** The detail page's action log: one row per press, its gauges and bars, and the ER requirement lines. */
-import { RATE_SECTIONS, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, SWAP_IN_TAG, fmtPct } from "./display.js";
+import { RATE_SECTIONS, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, fmtPct } from "./display.js";
 import { buildReport } from "./report.js";
 import type { Report, Column, ReportRow, ReportPart } from "./report.js";
 import { ER_TOLERANCE } from "../engine/state/gauges.js";
@@ -116,11 +116,6 @@ function cellParts(
       html = `${html}<span class="caret">▸</span>`;
     }
     const tag = col.key === "action" ? String(row.raw["tag:action"] ?? "") : "";
-    // the SWAP IN box, floated after the cancel tag so it sits to that one's left
-    if (col.key === "action" && row.raw["swapin:action"]) {
-      html = `<span class="ctag ctag-swapin"${lazyPop(`<span class="pop note">Forced by swap `
-        + `in</span>`)}>${SWAP_IN_TAG}</span>${html}`;
-    }
     // the tag's own box, coloured by where the cut fell (`tagOf()`): its panel names the timing meant
     if (tag) {
       const kind = String(row.raw["tagkind:action"] ?? "cancel"), note = String(row.raw["tagnote:action"] ?? "");

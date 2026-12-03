@@ -286,6 +286,7 @@ const IUNO_TALENTS = new Talent({
 
 const IUNO_RESONATOR = new Resonator({
   id: 1410,
+  release: 2.65,
   name: "Iuno",
   stats: [[Stat.BaseHp, 10525], [Stat.BaseAtk, 450], [Stat.BaseDef, 1124.4424]],
   talent: IUNO_TALENTS,

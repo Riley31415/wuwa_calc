@@ -246,20 +246,21 @@ const CIACCONA_TALENTS = new Talent({
 });
 
 /** Matrix (4.0 beta): her Liberation grants the team +20% Aero DMG Bonus; duration unlisted, 30s like the others. */
-const CIACCONA_MATRIX_TEAM = new Buff({
-  name: "Ciaccona: Matrix Buff", duration: 60 * 30,
-  stats: [[Stat.DmgBonus, 20, Attribute.Aero]],
-});
-const CIACCONA_MATRIX = matrix("Ciaccona", 20, {
-  updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(CIACCONA_MATRIX_TEAM); },
-});
+// const CIACCONA_MATRIX_TEAM = new Buff({
+//   name: "Ciaccona: Matrix Buff", duration: 60 * 30,
+//   stats: [[Stat.DmgBonus, 20, Attribute.Aero]],
+// });
+// const CIACCONA_MATRIX = matrix("Ciaccona", 20, {
+//   updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(CIACCONA_MATRIX_TEAM); },
+// });
 
 /** Her, as a Resonator: name/element/weapon, every grant/spend/queue rule her kit needs, and her
  *  own base stat line. */
 export const CIACCONA_RESONATOR = new Resonator({
   id: 1407,
+  release: 2.35,
   name: "Ciaccona",
-  matrix: CIACCONA_MATRIX,
+  // matrix: CIACCONA_MATRIX,
   talent: CIACCONA_TALENTS,
   inherent1: CI_INHERENT_1,
   inherent2: CI_INHERENT_2,

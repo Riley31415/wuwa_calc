@@ -264,6 +264,7 @@ const DANJIN_TALENTS = new Talent({
 // Crimson Fragment's HP cost and Chaoscleave's healing are not modelled
 const DANJIN_RESONATOR = new Resonator({
   id: 1602,
+  release: 1.0,
   name: "Danjin",
   talent: DANJIN_TALENTS,
   inherent1: DJ_INHERENT_OVERFLOW,

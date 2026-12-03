@@ -391,6 +391,7 @@ const JINHSI_TALENTS = new Talent({
 
 export const JINHSI_RESONATOR = new Resonator({
   id: 1304,
+  release: 1.1,
   name: "Jinhsi",
   matrix: matrix("Jinhsi", 25),
   talent: JINHSI_TALENTS,

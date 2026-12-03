@@ -274,12 +274,12 @@ const MobyAid = lucielleAction("Outro - Moby Jr.'s Aid", {
 
 const ChamberedConcord = lucielleAction("Tune Concord Response - Chambered Round", {
   animFrames: 0, field: concordResponseField("Lucielle: Chambered Round"),
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Concord, scaling: Scaling.Concord,
+  node: Node.Forte, cast: Cast.ConcordResponse, type: Type.Concord, scaling: Scaling.Concord,
     bullets: [{ hitFrame: 0, mv: 2983 }],
 });
 const ChamberedRupture = lucielleAction("Tune Rupture Response - Chambered Round", {
   animFrames: 0,
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Rupture, scaling: Scaling.Tune,
+  node: Node.Forte, cast: Cast.RuptureResponse, type: Type.Rupture, scaling: Scaling.Tune,
     bullets: [{ hitFrame: 0, mv: 29822 }],
 });
 
@@ -462,6 +462,7 @@ const LUCIELLE_TALENTS = new Talent({
 // ER for her own Liberation and Wave Chaser
 export const LUCIELLE_RESONATOR = new Resonator({
   id: 1513,
+  release: 4.05,
   name: "Lucielle",
   talent: LUCIELLE_TALENTS,
   inherent1: LU_INHERENT_1,

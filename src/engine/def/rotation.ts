@@ -2,14 +2,11 @@
  * `Rotation`: a kit's one written array compiled into its action chains — one per way of arriving on
  * field (START sections, SWAPIN, each Intro) — and the checks on what was written. docs/rotations.md has the rules.
  */
-import { holdPays, timingTarget } from "./actionhelpers.js";
 import type { Mainslot } from "./resonator.js";
-import { bank } from "../state/gauges.js";
-import type { TeamMember, VisitGate } from "../state/member.js";
 import { Cast, Input } from "./stats.js";
-import { Timing, INPUT_PRECISION, HOLD_BUFFER, delaysWith, useDelays } from "./actiondef.js";
+import { Timing, delaysWith, useDelays } from "./actiondef.js";
 import type { Delays } from "./actiondef.js";
-import { ActionGroup, DASH, EveryOther, INTRO_ENTRY, INTRO_HELPER, IntroEntry, introForm, leavesField, MoveAfter, moveOf, NO_VALID_DASH, NO_VALID_JUMP, SKIP, SWAP, ThenMove, TimedStep } from "./action.js";
+import { ActionGroup, DASH, EveryOther, INTRO_ENTRY, INTRO_HELPER, IntroEntry, introForm, leavesField, MoveAfter, moveOf, SWAP, ThenMove, TimedStep } from "./action.js";
 import type { Action, IntroForm } from "./action.js";
 import { DOUBLE_ENTRY, SWAP_EXIT, SWAPIN_OPENER, startPosition, STARTS, SWAPIN, AUTO_DASH, FREE_INTRO } from "./markers.js";
 
@@ -84,122 +81,6 @@ export interface Chain {
   exit: Action;
   /** A pre-visit's swap-in entry (`Rotation.preOpeners`): a SWAPIN chain, but a pre-visit all the same. */
   pre?: boolean;
-}
-
-/** A visit's cooldown-gated presses and how many frames after its handoff each comes up, off what
- *  its presses charge the clock — for a handoff into a visit not played yet. Every gated press
- *  counts, a cooldown used twice twice. `hasIntro`: the arriving member declares one (none: no timing
- *  past it), and `resolve` reads a marker (the Intro entry cut as written, an echo) the way the
- *  incoming member would reach it, on the bars the presses before it bank; one resolving to no
- *  press takes no time. Leaves out the engine's own follow-ups, so a press can come up later than
- *  this says, never earlier. */
-export function chainGates(chain: Chain, owner: TeamMember, hasIntro: boolean, resolve: (marker: Action,
-    bars: readonly number[]) => Action | null, bars: readonly number[], cap: readonly number[],
-    played: ReadonlyMap<object, number> = new Map()): VisitGate[] {
-  // every press as it will play: a marker resolved
-  const presses: { pressed: Action; a: Action; at?: number; timing?: Timing; frame?: number }[] = [];
-  const { members, lastMarker } = chainMembers(chain);
-  // the bars each marker resolves on: every press before it banked whole (Sigrika's Skill reads
-  // the Full Stop her Schemata banked)
-  const seen = [...bars];
-  let gated = false;
-  for (let n = 0; n < members.length; n++) {
-    const m = members[n]!;
-    // the Intro as written, cut and all — its entry resolves to the arriving member's own
-    if (m === chain.cast && !hasIntro) break;
-    const stepped = m instanceof TimedStep, marked = stepped ? m.of : m;
-    const pressed = marked.resolveFn ? resolve(marked, seen) : marked;
-    // a marker resolving to no press at all (a summon echo's dash), or a dash none of theirs makes there, takes no time
-    if (!pressed || pressed === SKIP || pressed === NO_VALID_DASH || pressed === NO_VALID_JUMP) continue;
-    if (pressed.resolveFn) break;
-    // a watched press (a timing written, else last commit) is planned at its timing
-    const watched = pressed.animFrames > 0 && pressed.timing !== Timing.Summon && pressed.cast !== Cast.Outro;
-    // a step written only for its break intent (`.noBreak()`) keeps the timing it would have had unwritten
-    const own = m instanceof TimedStep && m.timing !== Timing.Implied && m.timing !== Timing.Resolver ? m.timing : null;
-    const timing = own ?? (watched ? Timing.Commit : undefined);
-    // an instant one banks only the bullets committed inside `INPUT_PRECISION`
-    const instant = timing === Timing.Instant || timing === Timing.InstaSwap;
-    const a = instant ? committedBy(pressed, INPUT_PRECISION) : pressed;
-    // ...or as it last played this fight, where it has
-    presses.push({ pressed, a, ...(timing ? { at: played.get(m), timing, frame: m.timedFrame } : {}) });
-    if (a.cooldown) gated = true;
-    if (n < lastMarker) bankPress(seen, a, cap, -1);
-  }
-  if (!gated) return [];
-  // the bars run through the visit, each press banking its cast and the bullets it keeps — read
-  // only by a timing into a held press, so banked up to the last one and no further
-  let lastHold = -1;
-  for (let n = 0; n < presses.length; n++) {
-    const { timing } = presses[n]!;
-    if (timing && presses[n + 1]?.pressed.heldInput) lastHold = n;
-  }
-  const out: VisitGate[] = [];
-  const g = [...bars];
-  let t = 0;
-  for (let n = 0; n < presses.length; n++) {
-    const { pressed, a, at, timing, frame } = presses[n]!;
-    if (a.cooldown) out.push({ cd: a.cooldown, offset: t, press: pressed.name });
-    const next = presses[n + 1]?.pressed ?? null;
-    let hold = at ?? -1;
-    // a timing into a held press not played yet: out where that press can follow it, from its target and the hold
-    // buffer
-    if (hold < 0 && timing && next?.heldInput) {
-      const paid = holdPays(pressed, owner, g, cap, next);
-      hold = Math.min(pressed.freeForNext(next, Math.max(HOLD_BUFFER, paid, timingTarget(pressed, timing, frame ?? 0))),
-        pressed.animFrames);
-    } else if (hold < 0 && timing && next) {
-      // a timing not played yet: where the next press can follow it, its target and this press's priority read
-      const target = timingTarget(pressed, timing, frame ?? 0), open = pressed.freeForNext(next, target);
-      hold = Math.min(timing === Timing.Timed ? target : open > target ? open : target + INPUT_PRECISION,
-        pressed.animFrames);
-    }
-    t += (hold >= 0 ? (timing ? pressed : a).holdCost(hold) : a.cost(timing === Timing.Timed ? null : timing ??
-      null)).total;
-    if (n < lastHold) bankPress(g, a, cap, hold);
-  }
-  return out;
-}
-
-/** `a` with only the bullets committed by frame `frames` (the planner's instant press), made once per frame count. */
-const COMMITTED = new WeakMap<Action, Map<number, Action>>();
-function committedBy(a: Action, frames: number): Action {
-  let byFrames = COMMITTED.get(a);
-  if (!byFrames) COMMITTED.set(a, (byFrames = new Map()));
-  let out = byFrames.get(frames);
-  if (!out) byFrames.set(frames,
-    (out = a.variant(a.name, { bullets: a.bullets.filter((h) => h.commitFrame <= frames) })));
-  return out;
-}
-/** A chain's presses as written, its Intro first and every group opened, and the position of the
- *  last one that is a marker — what `chainGates()` walks, made once per chain. */
-const CHAIN_MEMBERS = new WeakMap<Chain, { members: Action[]; lastMarker: number }>();
-function chainMembers(chain: Chain): { members: Action[]; lastMarker: number } {
-  let known = CHAIN_MEMBERS.get(chain);
-  if (!known) {
-    const members = (chain.cast ? [chain.cast, ...chain.body]
-      : chain.body).flatMap((entry) => (entry as ActionGroup).actions ?? [entry]);
-    let lastMarker = -1;
-    members.forEach((m, n) => { if ((m instanceof TimedStep ? m.of : m).resolveFn) lastMarker = n; });
-    CHAIN_MEMBERS.set(chain, (known = { members, lastMarker }));
-  }
-  return known;
-}
-
-/** `g` (energy, concerto, forte 1-5) as `a`'s cast and bullets bank it — only the bullets committed
- *  by `hold` where a hold cancel lets go there (-1: every one). */
-function bankPress(g: number[], a: Action, cap: readonly number[], hold: number): void {
-  const reset = a.resetBars, bullets = a.bullets;
-  for (let k = 0; k < 7; k++) {
-    // a zero gain banks as `+ 0`, which only the closing `+ 0` can still show
-    let v = reset[k] ? 0 : g[k]!;
-    const from = a.gainFrom[k]!, by = a.gainBy[k]!;
-    for (let t = 0; t < from.length; t++) {
-      const j = from[t]!;
-      if (j >= 0 && hold >= 0 && bullets[j]!.commitFrame > hold) continue;
-      v = bank(v, by[t]!, cap[k]!);
-    }
-    g[k] = v + 0;
-  }
 }
 
 /** A chain as the compiler builds it: its casts so far and how it leaves — an Intro chain's (or a

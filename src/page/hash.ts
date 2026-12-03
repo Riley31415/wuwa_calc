@@ -5,14 +5,14 @@ import { ALL_TEAMS, teamKey, teamAt } from "../resonators/teams.js";
 import { resonatorFilters, echoFilters, tagOwner, RESONATOR_NAME_BY_COMPACT, MATRIX_RESONATORS, filters, isTagShow, memberNamed, joinTag, weaponPart, syncTagShows, rowFromKey, pinnedRows, bestPicks, TEAMS, picksOfKey, results } from "./model.js";
 import type { ResonatorFilter } from "./model.js";
 import { readTeamCode, teamCode } from "./teamcode.js";
+import { teamMode, setTeamMode } from "./options.js";
 
 /* --------------------------------------------------------------------------- state in the URL */
-/** The whole page state lives in the hash as a query string: `mx=true` every Matrix on, `tc=` cost, `cw=`...
- *  compares, `cs=` scoped compares, `r`/`x` + `wr`/`wx`... include/exclude lists, `pin=` the pinned
- *  rows' tags, `t=` the row's
- *  own hex tag (`teamTag()`), `c=` its detail page's chosen figure. Absent params read as defaults, so an old bare
- *  `#team=` link still
- *  works and one carrying the Teams box's `ts=` is simply read without it. */
+/** The whole page state lives in the hash as a query string: `mx=true` every Matrix on, `dps=true` DPS over
+ *  DPR, `tc=` cost, `cw=`... compares, `cs=` scoped compares, `r`/`x` + `wr`/`wx`... include/exclude lists,
+ *  `pin=` the pinned rows' tags, `t=` the row's own hex tag (`teamTag()`), `c=` its detail page's chosen figure.
+ *  Absent params read as defaults, so an old bare `#team=` link still works and one carrying the Teams box's
+ *  `ts=` is simply read without it. */
 export const hashParams = (): URLSearchParams => new URLSearchParams(location.hash.replace(/^#/, ""));
 const COMPARE_PARAM: Record<Axis, string> = { weapons: "cw", echoes: "ce", mainstats: "cm", substats: "cb",
   sequences: "cq", refines: "cr" };
@@ -25,11 +25,12 @@ const FILTER_GROUPS: { include: string; exclude: string; map: Map<string, Resona
   { include: "r", exclude: "x", map: resonatorFilters },
   { include: "er", exclude: "ex", map: echoFilters },
 ];
-/** A tag in the hash: the resonator's name compact, the rest as it reads ("PhrolovaS2R1",
- *  "PhrolovaS2 Cosmic Ripples R3"). */
+/** A tag in the hash: "mdps" for that role, the resonator's name compact, the rest as it reads
+ *  ("mdpsPhrolovaS2R1", "PhrolovaS2 Cosmic Ripples R3"). */
 const compactTag = (tag: string): string => {
-  const owner = tagOwner(tag);
-  return owner.replace(/ /g, "") + tag.slice(owner.length).replace(/^ /, "");
+  const owner = tagOwner(tag), mdps = tag.endsWith(" (mdps)");
+  const rest = tag.slice(owner.length, mdps ? -" (mdps)".length : undefined).replace(/^ /, "");
+  return (mdps ? "mdps" : "") + owner.replace(/ /g, "") + rest;
 };
 /** Compact names longest first, for reading a tag's owner back off the front of it. */
 const COMPACT_LONGEST = [...RESONATOR_NAME_BY_COMPACT.keys()].sort((a, b) => b.length - a.length);
@@ -46,6 +47,9 @@ export function applyHash(): boolean {
     const cur = filters.matrix;
     if (next.length !== cur.length || next.some((n) => !cur.includes(n))) { filters.matrix = next; changed = true; }
   }
+  // `dps=true` reads and ranks every team by DPS rather than DPR
+  const mode = params.get("dps") ? "dps" : "dpr";
+  if (teamMode !== mode) { setTeamMode(mode); changed = true; }
   const code = params.get("tc");
   const cost = (Object.keys(COST_CODE) as TeamCost[]).find((c) => COST_CODE[c] === code) ?? "s0r1";
   if (filters.cost !== cost) { filters.cost = cost; changed = true; }
@@ -68,12 +72,13 @@ export function applyHash(): boolean {
       changed = true;
     }
   }
-  // a tag travels with its resonator compact on the front (`compactTag`); an older link's level
-  // filters (`sr`/`sx`, "Phrolova S2") read as the same
+  // a tag travels with its resonator compact on the front, behind "mdps" for that role (`compactTag`); an
+  // older link's level filters (`sr`/`sx`, "Phrolova S2") and `Phrolova(mdps)` read as the same
   const resonatorKey = (v: string): string => {
-    const compact = COMPACT_LONGEST.find((c) => v.startsWith(c)) ?? v;
-    const rest = v.slice(compact.length).trim();
-    return `${RESONATOR_NAME_BY_COMPACT.get(compact) ?? compact}${rest ? ` ${rest}` : ""}`;
+    const mdps = v.startsWith("mdps"), body = mdps ? v.slice("mdps".length) : v;
+    const compact = COMPACT_LONGEST.find((c) => body.startsWith(c)) ?? body;
+    const rest = body.slice(compact.length).trim();
+    return `${RESONATOR_NAME_BY_COMPACT.get(compact) ?? compact}${rest ? ` ${rest}` : ""}${mdps ? " (mdps)" : ""}`;
   };
   // an older link's weapon filters ("Hsin S6 Blooming Jadehaven R5") become that member's tag
   const weaponKey = (v: string): string | null => {
@@ -81,7 +86,7 @@ export function applyHash(): boolean {
     const [, seq, name] = /^(?: S(\d))? (.+)$/.exec(v.slice(owner.length)) ?? [];
     const w = m && name ? m.loadout.refinements.flat().find((x) => x.name === name || weaponBase(x) === name)
       : undefined;
-    return m && w ? joinTag(owner, +(seq ?? 0), weaponPart(m, w, filters.cost)) : null;
+    return m && w ? joinTag(owner, +(seq ?? 0), weaponPart(m, w, filters.cost), m.mainDps) : null;
   };
   const named = (v: string | null, mode: ResonatorFilter, resonators: boolean): [string, ResonatorFilter][] => (v ??
     "").split(",").filter(Boolean).map((name) => [resonators ? resonatorKey(name) : name, mode]);
@@ -216,21 +221,32 @@ export function keyOfTag(tag: string): string {
   return [teamKey, ...picks.map((p, i) => comboOf(members[i]!.loadout, p).key)].join("-");
 }
 /** Write the state back into the URL. `replaceState`, so a filter flip never fires `hashchange` and
- *  never buries the page under Back entries — every caller routes for itself. */
+ *  never buries the page under Back entries — every caller routes for itself. The nav's page links follow. */
 export function syncHash(team: string | null = knownTeam()): void {
   const next = hashOf(team);
-  if (next === location.hash) return;
-  history.replaceState(history.state, "", `${location.pathname}${location.search}${next}`);
+  if (next !== location.hash) history.replaceState(history.state, "", `${location.pathname}${location.search}${next}`);
+  linkPages();
+}
+/** The nav's links to the other pages carry the whole state as it stands (`hashOf`), so every filter and
+ *  setting holds from one page to the next. */
+function linkPages(): void {
+  const state = hashOf(null);
+  for (const a of document.querySelectorAll<HTMLAnchorElement>(".pagetoggle a[href]")) {
+    a.setAttribute("href", a.getAttribute("href")!.replace(/#.*$/, "") + state);
+  }
 }
 /** The team page's own team swapped for another under new filters, in place of the entry it stands on. */
 export function reopenDetail(team: string): void {
   history.replaceState(history.state, "", `${location.pathname}${location.search}${hashOf(team)}`);
 }
-/** The Team Cost alone into the URL (`#tc=`, none at s0r1), for a page whose other filters are its
- *  own fixed ones (value.ts). */
-export function syncCost(): void {
-  const hash = filters.cost === "s0r1" ? "" : `#tc=${COST_CODE[filters.cost]}`;
-  if (hash !== location.hash) history.replaceState(history.state, "", `${location.pathname}${location.search}${hash}`);
+/** The comparison page showing the teams of `tag` alone (a member's tag, "Phrolova S2R1", or a bare name), at the
+ *  Team Cost and Matrix as they stand: every other filter, compare and pin dropped. */
+export function resonatorUrl(tag: string): string {
+  const parts = [`r=${encodeURIComponent(compactTag(tag))}`];
+  if (filters.matrix.length) parts.push("mx=true");
+  if (teamMode === "dps") parts.push("dps=true");
+  if (filters.cost !== "s0r1") parts.push(`tc=${COST_CODE[filters.cost]}`);
+  return `./#${parts.join("&")}`;
 }
 /** Where a page lives with the filters as they stand: the comparison page, or `team`'s own. */
 export const pageUrl = (team: string | null): string => `${team ? "./team" : "./"}${hashOf(team)}`;
@@ -247,6 +263,7 @@ function hashOf(team: string | null): string {
     if (named(map, "exclude")) parts.push(`${exclude}=${named(map, "exclude")}`);
   }
   if (filters.matrix.length) parts.push("mx=true");
+  if (teamMode === "dps") parts.push("dps=true");
   if (filters.cost !== "s0r1") parts.push(`tc=${COST_CODE[filters.cost]}`);
   for (const axis of AXES) {
     if (filters[axis].length) parts.push(

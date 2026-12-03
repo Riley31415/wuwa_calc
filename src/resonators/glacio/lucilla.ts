@@ -301,6 +301,7 @@ const LUCILLA_TALENTS = new Talent({
 // Perfect Focus (Basic 3, Spotlight) is assumed always hit, as the kit page's "perfect" rows are
 const LUCILLA_RESONATOR = new Resonator({
   id: 1109,
+  release: 3.45,
   name: "Lucilla",
   talent: LUCILLA_TALENTS,
   inherent1: LC_INHERENT_1,
@@ -408,11 +409,11 @@ const LC_ROTATION = new Rotation([
   Intro, Spotlight, Liberation,
   UBA123, LettingGo, BELL_BORNE_GEOCHELONE.insta(), HERON.insta(), FALLACY, GLOMMOTH, Outro,
 
-  START_LAST, BA1.insta(), Spotlight, SWAP,
+  START_LAST, BA1, Spotlight, SWAP,
 
   Intro.inLastSlot(),
   BELL_BORNE_GEOCHELONE.insta(), HERON.instaDash(), FALLACY, GLOMMOTH,
-  Liberation, UBA123, LettingGo, BA1.insta(),
+  Liberation, UBA123, LettingGo, BA1,
   Spotlight,
   Outro,
 ]);

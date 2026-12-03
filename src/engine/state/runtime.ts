@@ -67,8 +67,6 @@ export const ctx: {
   inConst: boolean;
   /** Set while a marker resolves (an Intro Resolver, an echo): it picks a cast and may only read. */
   inResolve: boolean;
-  /** Set while a handoff plans the visit it opens, ahead of its Outro: what that Outro moves hasn't. */
-  handoffPending: boolean;
   /** Set while a cast's hooks run — where `currentCast()` reads and `addGain()` adds to the cast. */
   inCast: boolean;
   /** Set while a hit's own hooks run ahead of its damage (updateDebuffs, hitGlobal, an infliction's
@@ -174,7 +172,6 @@ export const ctx: {
   inStats: false,
   inConst: false,
   inResolve: false,
-  handoffPending: false,
   inCast: false,
   inHit: false,
   inEnd: false,

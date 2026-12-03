@@ -15,7 +15,8 @@ import { ER_SHORT, ER_TOLERANCE } from "../engine/state/gauges.js";
 import { runRotations } from "../engine/play/fight.js";
 import type { FightError } from "../engine/play/fight.js";
 import type { ActionField } from "../engine/def/field.js";
-import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
+import { TUNE_BREAK_ENEMY, placeBreaks } from "../resonators/tunebreak.js";
+import { breakPlan } from "./breakplan.js";
 import { erRollValue } from "../echoes/substats.js";
 import type { Spread } from "../echoes/substats.js";
 import { Stat, Cast } from "../engine/def/stats.js";
@@ -35,17 +36,16 @@ export interface TeamRun {
   /** Every section of the fight, the opener first and the cut one last — only kept on a traced run;
    *  the table never reads them. */
   rotationLines: ChainGroup[][] | null;
-  /** DPS: the 2 minute fight's damage, per second. */
+  /** DPS: the fight's damage, per second of it. */
   total: number;
   bySlot: Map<string, number>;
-  /** Each complete rotation's damage — the opener and every loop closed inside the 2 minutes: DPR is
-   *  their average. */
+  /** Each rotation's damage — the opener and loops 1-3 (`FIGHT_ROTATIONS`): DPR is their average. */
   sectionTotals: number[];
   sectionBySlot: Map<string, number>[];
-  /** Every hit of the 2 minute fight. */
+  /** Every hit of the fight. */
   fightTotal: number;
   fightBySlot: Map<string, number>;
-  /** How long the fight ran, in seconds: the 2 minutes it is cut at — what DPS divides by. */
+  /** How long the fight ran, in seconds: first cast to the last rotation's handoff — what DPS divides by. */
   seconds: number;
   /** How long each complete rotation took, in seconds — first cast to the next rotation's. */
   sectionSeconds: number[];
@@ -347,7 +347,7 @@ function sumHits(sections: HitRecord[][], complete: number, frames: number, memb
     }
     return { total, bySlot, sectionTotals, sectionBySlot, fightTotal, fightBySlot, seconds: frames / 60 };
   };
-  // what the search ranks by, made now; the rest the first time a row that ships reads it
+  // a variant's DPS, made now; the rest (DPR's section totals too) the first time something reads it
   const variantTotal = (i: number, v: number): number => {
     const whole: number[] = [], wholeOrder: number[] = [];
     for (let sec = 0; sec < secs.length; sec++) {
@@ -555,13 +555,19 @@ function askedOf(teamKey: string, members: Member[], combo: Combo[], i: number, 
   return erRollsWanted(members[i]!, alt, need[i] ?? 0);
 }
 
+/** A run that threw: the build it threw on (`runTeam`), which the solve's errored row then wears. */
+export interface RunError extends Error { combo?: Combo[]; }
+
+/** How many rotations a fight plays, the opener first; it ends on the last one's Outro or swap. */
+const FIGHT_ROTATIONS = 4;
+
 /** @param trace  keep per-entry traces and the resolved lines (the detail page); off for the bulk pass.
  *  @param variants  per member, combos differing from `combo` in that member's main stat alone, to
  *  score as engine variants of it (not with `trace`).
  *  @param sections  how many rotations the fight plays: 1 is the opener alone (a timing bench); left
- *  out, they play on until the fight is cut at 2 minutes (`FIGHT_FRAMES`). */
+ *  out, `FIGHT_ROTATIONS`. */
 export function runTeam(teamKey: string, members: Member[], combo: Combo[], trace = false, variants: (Combo[] | null)[]
-    | null = null, sections = Infinity): TeamRun {
+    | null = null, sections = FIGHT_ROTATIONS): TeamRun {
   // a solo team only benches an opener: past it, its Outro hands back to someone who never left
   if (members.length < 2 && sections > 1)
     throw new Error(`${teamKey}: a team of one plays its opener alone, not ${sections} rotations`);
@@ -590,7 +596,11 @@ export function runTeam(teamKey: string, members: Member[], combo: Combo[], trac
       try {
         run = runTeamInner(teamKey, members, combo, trace, variants, worn, guard, false, sections);
       } catch (e) {
-        if (e !== ER_SHORT) throw e;
+        if (e !== ER_SHORT) {
+          // the build that threw, for the solve's errored row; a nested run's own stands
+          if (e instanceof Error) (e as RunError).combo ??= combo;
+          throw e;
+        }
         // the cast that gave up says what it wanted; raise that member and equip again
         const at = members.findIndex((m) => m.name === ER_SHORT.member);
         const raised = (ER_NEED_AT.get(key) ?? erNeedFor(teamKey, members, combo)).slice();
@@ -757,19 +767,18 @@ export function runFixed(teamKey: string, members: Member[], combo: Combo[], ext
   const outer = ctx.tracing;
   setTracing(false);
   try {
-    return runTeamInner(teamKey, members, combo, false, null, erRollsFor(teamKey, members, combo), [], false, Infinity,
-      extra);
+    return runTeamInner(teamKey, members, combo, false, null, erRollsFor(teamKey, members, combo), [], false,
+      FIGHT_ROTATIONS, extra);
   } finally {
     setTracing(outer);
   }
 }
 
-/** The fight's length, in game frames: every rotation it fits plays, and it is cut at 2 minutes. */
-const FIGHT_FRAMES = 120 * 60;
-
 function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace: boolean, variants: (Combo[] | null)[]
-    | null, erRolls = erRollsFor(teamKey, members, combo), guard: boolean[] = [], replay = false, count = Infinity,
-    extra: Gear[][] = []): TeamRun {
+    | null, erRolls = erRollsFor(teamKey, members, combo), guard: boolean[] = [], replay = false,
+    count = FIGHT_ROTATIONS, extra: Gear[][] = []): TeamRun {
+  // ahead of the fight: the first ask of a team searches its placement, fighting it on runs of its own
+  const holds = breakPlan(teamKey, members, combo, runTeam);
   const state = new State(members.map((m) => m.name));
   // this combo's requirement as known now, read once for every member's variants
   let own: number[] | undefined;
@@ -808,16 +817,16 @@ function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace:
   state.active = 0;
   // the enemy is equipped like a member: the Tune Break resonator fires the break itself (tunebreak.ts)
   withTeam(state, () => equipEnemy(TUNE_BREAK_ENEMY));
+  if (holds) placeBreaks(state, holds);
 
-  // one continuous fight, the opener first: `count` rotations, or as many as fit before the 2 minute cut
+  // one continuous fight, the opener first: `count` rotations, ending on the last one's handoff
   const { sections, starts, end: frames, complete, blind } = runRotations(state,
-    members.map((m, i) => m.loadout.rotationAt(combo[i]!.sequence)), count,
-    count === Infinity ? FIGHT_FRAMES : Infinity);
+    members.map((m, i) => m.loadout.rotationAt(combo[i]!.sequence)), count);
   // a handoff that went blind is played again, every visit's successor known by now
   if (blind && !replay) return runTeamInner(teamKey, members, combo, trace, variants, erRolls, guard, true, count,
     extra);
   if (trace) settleGauges(sections.flat() as ResolvedSnapshot[]);
-  // the report's lines, which only a traced run hands back: the whole 2 minutes
+  // the report's lines, which only a traced run hands back: the whole fight
   const rotationLines = trace ? sections.map(toLines) : null;
   const sectionSeconds = starts.slice(0, complete).map((at, k) => ((starts[k + 1] ?? frames) - at) / 60);
 

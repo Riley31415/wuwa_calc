@@ -555,7 +555,9 @@ const XUANLING_TALENTS = new Talent({
 
 export const XUANLING_RESONATOR = new Resonator({
   id: 1610,
+  release: 3.5,
   name: "Xuanling",
+  altName: "Yangyang: Xuanling",
   stats: [[Stat.BaseHp, 11025], [Stat.BaseAtk, 425], [Stat.BaseDef, 1148.8868]],
   talent: XUANLING_TALENTS,
   inherent1: XUANLING_INHERENT_1,

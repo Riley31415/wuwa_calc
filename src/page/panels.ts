@@ -125,8 +125,8 @@ export function loadoutTable(run: TeamRun, needs?: Map<string, Map<string, strin
 
 /* -------------------------------------------------------------------------------- DPR table */
 
-/** Damage per rotation: a row per member, Tune Break and Total, over the opener and loops 1-3 (however
- *  many more the 2 minutes fit), then the whole fight. With `lines` (the detail page) the team's damage
+/** Damage per rotation: a row per member, Tune Break and Total, over the opener and loops 1-3, then the
+ *  whole fight. With `lines` (the detail page) the team's damage
  *  over the whole fight fills a row under it; the comparison table's Total DPR hover passes none. */
 export function dprTable(run: TeamRun, lines?: ChainGroup[][]): string {
   // An errored fight has no figures of its own: every rotation it reached is read off its log, hit by

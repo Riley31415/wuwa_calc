@@ -213,6 +213,7 @@ const XLY_TALENTS = new Talent({
 
 const XIANGLI_YAO_RESONATOR = new Resonator({
   id: 1305,
+  release: 1.25,
   name: "Xiangli Yao",
   matrix: matrix("Xiangli Yao", 25),
   talent: XLY_TALENTS,

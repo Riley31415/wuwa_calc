@@ -244,7 +244,7 @@ const Outro = mornyeAction("Outro - Recursion", {
  *  the moment a break went off. */
 const ParticleJet = mornyeAction("Tune Rupture Response - Particle Jet", {
   animFrames: 0,
-  node: Node.Forte, cast: Cast.TuneBreak, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 29822 }],
+  node: Node.Forte, cast: Cast.RuptureResponse, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 29822 }],
     scaling: Scaling.Tune,
 });
 
@@ -411,6 +411,7 @@ const MO_STRAIN_PAYOUT = strainPayout();
 
 const MORNYE_RESONATOR = new Resonator({
   id: 1209,
+  release: 3.05,
   name: "Mornye",
   talent: MORNYE_TALENTS,
   inherent1: MO_INHERENT_1,

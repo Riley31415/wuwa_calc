@@ -300,7 +300,9 @@ const ROVER_AERO_TALENTS = new Talent({
  *  own base stat line. `Tier.Free` — see the file header. */
 export const ROVER_AERO_RESONATOR = new Resonator({
   id: 1406,
+  release: 2.2,
   name: "Aero Rover",
+  altName: "Rover: Aero",
   stats: [[Stat.BaseHp, 10775], [Stat.BaseAtk, 437.5], [Stat.BaseDef, 1136.6646]],
   talent: ROVER_AERO_TALENTS,
   inherent1: AR_INHERENT_1,

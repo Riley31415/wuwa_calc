@@ -47,7 +47,7 @@ function syncScrollbar(): void {
 syncScrollbar();
 // zooming fires a resize and may change the thickness
 addEventListener("resize", syncScrollbar);
-/** <main>'s scrollbar width as `--sbw`, so the corner switches stand off it rather than the window edge (index.css
+/** <main>'s scrollbar width as `--sbw`, so the nav's switches stand off it rather than the window edge (index.css
  *  `.bannertoggle`, `.peebbar`). Only as a frame shows it: a redraw's midway state never reaches a ResizeObserver. */
 const gutter = new ResizeObserver(([e]) => {
   const main = e!.target as HTMLElement;

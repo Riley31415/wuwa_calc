@@ -243,6 +243,7 @@ const ENCORE_TALENTS = new Talent({
 // S2's Energy ICD is not modelled
 const ENCORE_RESONATOR = new Resonator({
   id: 1203,
+  release: 1.0,
   name: "Encore",
   talent: ENCORE_TALENTS,
   inherent1: EN_INHERENT_1,

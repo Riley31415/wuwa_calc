@@ -8,9 +8,9 @@ import { keyOfTag, pageUrl } from "./hash.js";
 import type { Member, Axis } from "../solve/solver.js";
 
 /** Every resonator with art in images/banners/: by id, or by lowercase name until their id is known. */
-export const BANNER_ART = new Set<number | string>(["anna", "lucielle", 1103, 1104, 1105, 1107, 1108, 1109, 1110, 1205,
+export const BANNER_ART = new Set<number | string>(["anna", "lucielle", 1103, 1105, 1107, 1108, 1109, 1110, 1205,
   1206, 1207, 1208, 1209, 1210, 1211, 1212, 1301, 1304, 1306, 1308, 1309, 1311, 1312, 1406, 1407, 1409, 1410, 1411,
-  1412, 1413, 1501, 1503, 1505, 1506, 1507, 1508, 1509, 1510, 1511, 1512, 1601, 1603, 1606, 1607, 1608, 1610]);
+  1412, 1413, 1501, 1503, 1505, 1506, 1507, 1508, 1509, 1510, 1511, 1512, 1603, 1606, 1607, 1608, 1610]);
 
 /** A tab under a banner, cut from the next strip of the same art: it shows the teams of `show` (resonator
  *  ids) with the banner's resonator compared on `compare`. */
@@ -87,8 +87,8 @@ export function watchTeamLinks(): void {
   }, true);
 }
 
-/** A roster member of resonator `id`, for their name, colour and filter tag. */
+/** A roster member of resonator `id`, for their name, colour and filter tag: their mdps role where they have one. */
 export function memberOfId(id: number): Member | undefined {
-  for (const ms of Object.values(TEAMS)) for (const m of ms) if (m.loadout.resonator.id === id) return m;
-  return undefined;
+  const all = Object.values(TEAMS).flat().filter((m) => m.loadout.resonator.id === id);
+  return all.find((m) => m.mainDps) ?? all[0];
 }

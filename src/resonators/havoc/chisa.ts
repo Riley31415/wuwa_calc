@@ -629,6 +629,7 @@ const CHISA_TALENTS = new Talent({
 // Jetstream/Glide and Chainsaw Fever (positioning only). The Ring's cap of 100 is not enforced
 const CHISA_RESONATOR = new Resonator({
   id: 1508,
+  release: 2.8,
   name: "Chisa",
   talent: CHISA_TALENTS,
   inherent1: CS_INHERENT_1,

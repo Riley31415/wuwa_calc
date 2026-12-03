@@ -9,7 +9,7 @@ import type { Weapon } from "../engine/def/resonator.js";
 import type { Loadout, EchoLoadout } from "../engine/def/loadout.js";
 import { Rarity } from "../engine/def/stats.js";
 import { runTeam, scoreOf, erRollsFor, shortOf, deriveRun, errorScore } from "./teamrun.js";
-import type { TeamRun, RowScore, VariantRun } from "./teamrun.js";
+import type { TeamRun, RowScore, VariantRun, RunError } from "./teamrun.js";
 import type { State } from "../engine/state/state.js";
 import { teamAt } from "../resonators/teams.js";
 import { critLineOf, Mainstat } from "../echoes/mainstats.js";
@@ -873,10 +873,16 @@ export function solveTeam(
     const hiddenScores = hidden.map(score);
     return { picks, rows, scores, hidden, hiddenScores };
   } catch (e) {
-    // a team that throws keeps one row, on the cost's own build, so it can be opened to its log so far
+    // a team that throws keeps one row, so it can be opened to its log so far: the build a run threw on,
+    // standing as the team's best, else (a throw outside any run) the cost's own build
     console.warn(`${teamKey}: the solve threw; kept as one errored row\n${(e as Error).stack ?? e}`);
+    const threw = (e as RunError).combo;
     const holder = grantToOne(filters.cost) ? grantHolders(members, filters)[0] ?? null : null;
     const picks = members.map((m, i) => {
+      // a combo key reads `weapon.echo.mainstat.sN.rN`, then `.m` / `.h`
+      const k = threw?.[i]?.key.split(".");
+      if (k) return { weapon: +k[0]!, echo: +k[1]!, mainstat: +k[2]!, sequence: +k[3]!.slice(1),
+        refine: +k[4]!.slice(1), matrix: matrixOn(m, filters), highSubs: threw![i]!.highSubs };
       const own = costBuild(m, filters.cost, !grantToOne(filters.cost) || holder === i)!;
       // written in a Pick's own key order, so the row packs and unpacks to the same text (shipped.ts)
       return fitPick(m.loadout, { weapon: own.weapon, echo: echoPicks(m, members)[0] ?? 0, mainstat: 0,

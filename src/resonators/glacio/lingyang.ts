@@ -358,6 +358,7 @@ const LINGYANG_TALENTS = new Talent({
 
 const LINGYANG_RESONATOR = new Resonator({
   id: 1104,
+  release: 1.0,
   name: "Lingyang",
   talent: LINGYANG_TALENTS,
   inherent1: LY_INHERENT_1,

@@ -4,11 +4,11 @@
  */
 import { iconNamed, loadoutIcon, weaponIconByName, echoLabelHtml } from "./icons.js";
 import { README } from "./readme.js";
-import { costBox, matrixBox } from "./options.js";
+import { settingsBox, closedHelp, toggleHelp } from "./options.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
 import { eligibleWeapons, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, axisOpen, costBuild, costRefine, rankShown, AXES } from "../solve/solver.js";
 import type { Axis, ScopedCompare } from "../solve/solver.js";
-import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, weaponPart, memberTag, isTagShow, comparable, pinnedRows, rowFromKey, memberLevels, visibleRows } from "./model.js";
+import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, weaponPart, memberTag, memberBare, bareTag, isTagShow, comparable, pinnedRows, rowFromKey, memberLevels, visibleRows } from "./model.js";
 import type { ResonatorFilter, OptionKind } from "./model.js";
 import { esc, CLICK } from "./dom.js";
 import { BANNERS, bannerUrl, memberOfId } from "./banners.js";
@@ -64,7 +64,7 @@ function searchCandidates(): SearchHit[] {
             : [b.weapon]) {
           const list = m.loadout.refinements[i]!;
           for (const w of ranks ? list : [list[costRefine(m, i, filters.cost, holds)]!]) add("resonator",
-            joinTag(m.name, level, weaponPart(m, w)));
+            joinTag(m.name, level, weaponPart(m, w), m.mainDps));
         }
       }
       if (axisOpen(m, filters, "echoes")) for (const e of echoPicks(m, members)) add("echo", echoLabel(m.loadout,
@@ -107,14 +107,40 @@ function searchRank(value: string, text: string): [number, number, number] | nul
   return hit < 2 ? null : [1, text.length - hit, to - from];
 }
 
+/** Each resonator by their name, for the search's `altName` and `release`. */
+const RESONATORS = new Map(Object.values(TEAMS).flat().map((m) => [m.name, m.loadout.resonator] as const));
+
+/** How many teams field each resonator in each role, by `memberBare` ("Phrolova (mdps)", "Phrolova"). */
+const ROLE_TEAMS = new Map<string, number>();
+for (const m of Object.values(TEAMS).flat()) {
+  const bare = memberBare(m);
+  ROLE_TEAMS.set(bare, (ROLE_TEAMS.get(bare) ?? 0) + 1);
+}
+/** The teams a resonator hit's role has, 0 for any other hit. */
+const roleTeams = (c: SearchHit): number => (c.kind === "resonator" ? ROLE_TEAMS.get(bareTag(c.value)) ?? 0 : 0);
+
+/** Two search ranks in the order they sort, the better first. */
+function byRank(a: readonly number[], b: readonly number[]): number {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i]! - b[i]!;
+  return 0;
+}
+
 export function searchHits(): SearchHit[] {
   const text = searchText.trim().toLowerCase();
   if (!text) return [];
   return searchCandidates()
-    .map((c) => ({ ...c, rank: searchRank(c.value, text) }))
-    .filter((c): c is typeof c & { rank: [number, number, number] } => c.rank !== null)
-    .sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2]
-      || a.value.localeCompare(b.value))
+    .map((c) => {
+      // a resonator's hits are matched on their alternate name too (never shown); equal matches go newest release
+      // first, then their own name before an alternate
+      const owner = c.kind === "compare" ? c.resonator! : c.kind === "resonator" ? tagOwner(c.value) : "";
+      const res = RESONATORS.get(owner), alt = res?.altName;
+      const ranks = [searchRank(c.value, text), alt ? searchRank(alt + c.value.slice(owner.length), text) : null]
+        .flatMap((r, viaAlt) => (r ? [[...r, -(res?.release ?? 0), viaAlt]] : [])).sort(byRank);
+      return { ...c, rank: ranks[0] };
+    })
+    .filter((c): c is typeof c & { rank: number[] } => c.rank !== undefined)
+    // equal matches put the role with more teams first (Phrolova's mdps, Anna's subdps)
+    .sort((a, b) => byRank(a.rank, b.rank) || roleTeams(b) - roleTeams(a) || a.value.localeCompare(b.value))
     .slice(0, 10);
 }
 
@@ -168,12 +194,9 @@ function searchResults(): string {
 
 /* ---------------------------------------------------------------------------- filter aside */
 
-/** Which boxes show their description; survives redraws. The README starts open. */
-const openHelp = new Set<string>(["readme"]);
-
 export function comparisonFilters(): string {
   const note = (id: string, label: string, lines: string[]) => {
-    const open = openHelp.has(id);
+    const open = !closedHelp.has(id);
     return `<div class="tcopt note${open ? " open" : ""}" data-note="${id}"><div class="tcopt-head">`
       + `<button type="button" class="tcopt-name" data-help="${id}" aria-expanded="${open}">`
       + `${esc(label)}<span class="arrow">›</span></button></div>`
@@ -183,11 +206,11 @@ export function comparisonFilters(): string {
   return `<div class="tcfilters">
     <div class="tcfilter-row note">
       ${note("readme", "README", README)}
-      ${matrixBox(filters.matrix.length > 0, openHelp.has("matrix"))}
-      ${costBox(filters.cost, openHelp.has("cost"))}
+      ${settingsBox({ cost: filters.cost, open: !closedHelp.has("settings"), mode: true,
+        matrix: filters.matrix.length > 0 })}
       <div class="tcsearchrow">
         <div class="tcsearch">
-          <input id="optionSearch" type="search" placeholder="Add resonator or comparison..."
+          <input id="optionSearch" type="search" placeholder="Search resonator or comparison..."
             autocomplete="off" spellcheck="false" value="${esc(searchText)}">
           <div class="tcsearch-results" id="searchResults">${searchResults()}</div>
         </div>
@@ -211,10 +234,10 @@ function bannersHtml(): string {
     const arrow = `<span class="arrow">›</span>`;
     // one piece of art under every box, each cutting out its own strip (index.css `.bannerset`)
     return [`<div class="bannerset" style="--mem:${m.color};--art:url('${url}')">`
-      + `<button type="button" class="banner" data-banner="${id}" title="${CLICK} to show ${esc(m.name)}'s teams">`
+      + `<button type="button" class="banner" data-banner="${id}">`
       + `<span class="banner-title">${esc(title)}${arrow}</span></button>`
-      + subs.map((s, k) => `<button type="button" class="banner sub" data-banner="${id}" data-sub="${k}"`
-        + ` title="${CLICK} to compare ${esc(m.name)}'s ${esc(AXIS_LABEL[s.compare])}"><span class="banner-title">`
+      + subs.map((s, k) => `<button type="button" class="banner sub" data-banner="${id}" data-sub="${k}">`
+        + `<span class="banner-title">`
             + `${esc(s.title)}${arrow}</span></button>`).join("")
       + `</div>`];
   });
@@ -230,13 +253,18 @@ export const scopedLabel = (s: ScopedCompare): string =>
   s.on === "sequence" ? `${s.resonator} S${s.value}` : s.on === "refine" ? `${s.resonator} R${s.value}` : s.value;
 
 /** A filter as the table shows it: the resonator behind their portrait at their level and rank
- *  ("Qiuyuan S2R1"), and any other weapon they wear behind its art at its rank. */
+ *  ("Qiuyuan S2R1 (mdps)"), and any other weapon they wear behind its art at its rank. */
 function filterHtml(kind: SearchKind, value: string, resonator = ""): string {
   if (kind === "echo") return echoLabelHtml(value, esc);
   if (kind === "compare") return iconNamed(resonator) + esc(value);
   const t = parseTag(value);
-  if (!t.part || /^R\d$/.test(t.part)) return iconNamed(t.owner) + esc(value);
-  return `${iconNamed(t.owner)}${esc(joinTag(t.owner, t.sequence, ""))}${weaponIconByName(t.part)}${esc(t.part)}`;
+  // the role suffix greyed after the rest, in one span so it sits a space off rather than a flex gap
+  const role = (text: string): string => (t.mdps ? `<span>${esc(text)} <span class="tagrole">(mdps)</span></span>`
+    : esc(text));
+  if (!t.part || /^R\d$/.test(t.part)) {
+    return iconNamed(t.owner) + role(value.slice(0, t.mdps ? -" (mdps)".length : undefined));
+  }
+  return `${iconNamed(t.owner)}${esc(joinTag(t.owner, t.sequence, ""))}${weaponIconByName(t.part)}${role(t.part)}`;
 }
 
 /** One chip per filter set and per compare, in Shown/Hidden sections, plus Clear Filters — then
@@ -323,9 +351,7 @@ document.addEventListener("click", (e) => {
   const id = btn?.dataset.help;
   if (!btn || !id) return;
   const box = btn.closest<HTMLElement>(".tcopt")!;
-  const open = !openHelp.has(id);
-  if (open) openHelp.add(id);
-  else openHelp.delete(id);
+  const open = toggleHelp(id);
   box.classList.toggle("open", open);
   btn.setAttribute("aria-expanded", String(open));
   box.querySelector<HTMLElement>(".tcopt-desc")!.hidden = !open;

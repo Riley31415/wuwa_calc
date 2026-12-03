@@ -1,5 +1,6 @@
 /** Block selection on the comparison table: picking, tracking and copying a block of cells. */
-import { setBaseline, rowHeight, tableView, lineHeight, baselineTeam, teamMode } from "./tableview.js";
+import { setBaseline, rowHeight, tableView, lineHeight, baselineTeam } from "./tableview.js";
+import { teamMode } from "./options.js";
 import { makeDot, grabDot, watchTouch, HOLD, swallowClick } from "./cellpick.js";
 import { rect, COPY_ITEMS, zoom, copyBlock, copyModeNow, keepCopyMode } from "./dom.js";
 import type { CopyMode } from "./dom.js";

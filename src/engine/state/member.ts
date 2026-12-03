@@ -40,26 +40,8 @@ export interface VariantMemo {
   /** The real build's own average at `mv`, beside `out`. */
   primary: number;
 }
-/** A cooldown-gated press of a visit, and how many frames after the handoff it comes up. */
-export interface VisitGate { cd: Cooldown; offset: number; press: string; use?: number; }
-
 export interface MemberSnapshot { pool: PoolSnapshot; castHooks: Set<GlobalHook>; hitHooks: Set<GlobalHook>;
   forte: number[]; concerto: number; }
-/** `planned` brought `bank` frames sooner, none before the handoff. */
-function sooner(planned: readonly VisitGate[], bank: number): VisitGate[] {
-  return planned.map((g) => ({ ...g, offset: g.offset - Math.min(bank, g.offset) }));
-}
-/** `learned`, then each planned gate on a cooldown it never used. */
-function withUnlearned(learned: readonly VisitGate[], planned: readonly VisitGate[]): VisitGate[] {
-  const out = [...learned];
-  for (const g of planned) if (!learned.some((l) => l.cd === g.cd)) out.push(g);
-  return out;
-}
-/** The gate of `list` for `press`'s `use`th reach of it, if any. */
-function gateOf(list: readonly VisitGate[], press: string, use: number): VisitGate | undefined {
-  for (const g of list) if (g.press === press && g.use === use) return g;
-  return undefined;
-}
 /** Where every Gear's mutable facts actually live — never on the Gear itself. */
 export class TeamMember {
   name: string;
@@ -115,15 +97,6 @@ export class TeamMember {
   /** Real frame (the timer runs through time stop) before which nobody swaps back into this member: 60f
    *  from leaving the field, unless they left during their Intro; an Intro into them clears it. */
   swapReadyAt = -Infinity;
-  private handoffKey: object | null = null;
-  /** Per handing visit, how long after the handoff each cooldown-gated press of this member's
-   *  visit came up — first reached, before any wait — read at the next handoff from that visit to
-   *  hold it until the press would land ready (`handoffShortfall`). */
-  private gates = new Map<object, VisitGate[]>();
-  private gateSeen = new Set<object>();
-  /** How many times this visit has reached each gated press so far. */
-  private gateUses = new Map<string, number>();
-  private gatePrev: VisitGate[] = [];
   /** The running record the ER requirement is solved off (gauges.ts's `erWindow`): the open
    *  window's gains — what the constant ER scales (`erA`: the hits' own and teammates' halves, at
    *  100%) and the rest (`erB`: the ER buffs' share, flat gains) — and each closed one as `[erA, erB, a, b]`,
@@ -338,100 +311,12 @@ export class TeamMember {
     if (now < this.swapReadyAt) throw new Error(`${this.name}: swapped back into at frame ${Math.round(now)}, `
         + `${Math.round(this.swapReadyAt - now)}f inside their 60f swap cooldown`);
   }
-  /** The field is handed to this member at `now` by the visit `from` (null: none to learn from). */
-  arrive(from: object | null, now: number): void {
+  /** The field is handed to this member at `now`. */
+  arrive(now: number): void {
     if (now < this.transformUntil)
       throw new Error(`${this.name}: swapped or intro'd into at game frame ${Math.round(now)}, `
         + `while their transform holds the field until ${Math.round(this.transformUntil)}`);
     this.handoffAt = now;
-    this.handoffKey = from;
-    this.gateSeen.clear();
-    this.gateUses.clear();
-  }
-  /** A rotation press gated by `cd` reached at `now` in this visit: its offset from the handoff.
-   *  Every gated press of the visit is kept, once each — `step` is the press as the rotation wrote
-   *  it, so one reached again after its own wait isn't counted twice. */
-  noteGate(cd: Cooldown, now: number, press: string, step: object): void {
-    if (this.handoffAt < 0 || !this.handoffKey || this.gateSeen.has(step)) return;
-    // each visit's own presses replace the last one's from this handoff (a visit may cast another
-    // form than the last), each at the earliest either reached it where the two only drift a few
-    // frames apart — which must not leave the next one short — and at its own where they differ
-    // outright (an opening visit Hsin's S2 Heart makes shorter), kept per use of the press
-    if (!this.gateSeen.size) {
-      this.gatePrev = this.gates.get(this.handoffKey) ?? [];
-      this.gates.set(this.handoffKey, []);
-    }
-    this.gateSeen.add(step);
-    const use = (this.gateUses.get(press) ?? 0) + 1;
-    this.gateUses.set(press, use);
-    const offset = now - this.handoffAt;
-    const before = gateOf(this.gatePrev, press, use);
-    const drift = !!before && Math.abs(offset - before.offset) <= 10;
-    this.gates.get(this.handoffKey)!.push({ cd, offset: drift ? Math.min(offset, before!.offset) : offset, press,
-      use });
-  }
-  /** How long a handoff from the visit `from` at `now` has to hold so every cooldown-gated press of
-   *  this member's coming visit lands with a charge ready, going by the last visit that one handed
-   *  into — every press, each spending its charge for the ones after it on the same cooldown. The
-   *  hold, with the press that needed the most of it, or null where none falls short. */
-  handoffShortfall(from: object | null, now: number, planned: VisitGate[] | null = null, bank = 0): { cd: Cooldown;
-      frames: number; press: string; } | null {
-    // time stop still standing into the visit (`bank` real frames) stands the game timer still
-    // through its first presses, bringing every planned press that much sooner (a learned one
-    // already played through its own)
-    if (planned && bank) planned = sooner(planned, bank);
-    // a visit not seen from this handoff yet goes by its own presses' frames (`chainGates`), and
-    // a cooldown the last one never used goes by them too
-    const learned = from ? this.gates.get(from) : undefined;
-    const gates = !learned ? planned : !planned ? learned
-      : withUnlearned(learned, planned);
-    if (!gates?.length) return null;
-    const uses = new Map<Cooldown, VisitGate[]>();
-    for (const g of gates) {
-      const list = uses.get(g.cd);
-      if (list) list.push(g);
-      else uses.set(g.cd, [g]);
-    }
-    // read as this member, whose sequences a cooldown's charges and length can depend on
-    const was = ctx.slot;
-    ctx.slot = this;
-    try {
-      return this.holdFor(uses, now);
-    } finally {
-      ctx.slot = was;
-    }
-  }
-  /** The hold `handoffShortfall` asks for: until no press is left short — a longer hold moves every
-   *  press, so they are all played again. None where no hold can satisfy them all. */
-  private holdFor(uses: Map<Cooldown, VisitGate[]>, now: number): { cd: Cooldown; frames: number; press: string; }
-      | null {
-    let hold = 0, worst: VisitGate | null = null;
-    for (let round = 0; round < 8; round++) {
-      let short = 0, by: VisitGate | null = null;
-      for (const [cd, list] of uses) {
-        const max = cd.charges(), held = this.cooldowns.get(cd);
-        let charges = held ? held.charges : max, next = held ? held.next : Infinity;
-        for (const g of list) {
-          const at = now + hold + g.offset;
-          while (charges < max && next <= at) {
-            charges++;
-            next = charges < max ? next + cd.frames() : Infinity;
-          }
-          if (charges <= 0) {
-            // no schedule waits past a whole recharge: a use that would is one this visit never
-            // makes, and holding for it would hold forever
-            if (next - at <= cd.frames() && next - at > short) { short = next - at; by = g; }
-            break;
-          }
-          if (next === Infinity) next = at + cd.frames();
-          charges--;
-        }
-      }
-      if (!short) return hold > 0 && worst ? { cd: worst.cd, frames: hold, press: worst.press } : null;
-      hold += short;
-      worst = by;
-    }
-    return null;
   }
   /** Spend one charge of `cd` at frame `now`, starting its recharge if the count was full — for
    *  `frames` where the cast sets its own length on a shared cooldown. */

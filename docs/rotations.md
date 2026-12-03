@@ -65,3 +65,7 @@ reads false throws; OFF_FIELD presses neither check nor count
   on `Input.SwapIn` first. an action has one input: the swap-in press is a copy of it, `BA1.swapIn()`, listed
   in `actions` beside `BA1` (Basic 1 and the mid-air Basic 1 or plunge for most, Phrolova Basic 2); the
   rotation still writes `BA1` (`BA1.instaCancel()` where needed). `.held()` and `.onInput(input)` copy the same way
+- the fight opens neutral (no swap, nothing playing): the first press of the first list it plays (the first START
+  section, else the leader's opener; never an Intro) is skipped, a group's first member alone (a lone press's
+  `.dash()` move too), where the press after it is valid with nothing before it (grounded); that press opens the
+  fight with no swap-in check. `X.noskip()` (after any timing) keeps it

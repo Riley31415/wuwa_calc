@@ -515,6 +515,7 @@ const SUISUI_TALENTS = new Talent({
 // heals are the HEALS marker only; interruption resistance is not modelled
 const SUISUI_RESONATOR = new Resonator({
   id: 1110,
+  release: 3.55,
   name: "Suisui",
   talent: SUISUI_TALENTS,
   inherent1: SS_INHERENT_1,

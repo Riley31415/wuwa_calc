@@ -403,6 +403,7 @@ const PHOEBE_TALENTS = new Talent({
 // Prayer is deliberately not modelled: it is only a 24s cooldown on entering a stance, which a visit does once
 const PHOEBE_RESONATOR = new Resonator({
   id: 1506,
+  release: 2.1,
   name: "Phoebe",
   talent: PHOEBE_TALENTS,
   inherent1: PHOEBE_INHERENT_1,
@@ -430,7 +431,7 @@ const BA1Resolver = new Action("Basic 1 Resolver", { cast: Cast.Basic, resolve: 
  *  that hands Silent Prayer on. 101.5 Concerto over the visit, so the Outro fires. */
 const PHOEBE_CONFESSION_ROTATION = new Rotation([
   // leading, she has no Intro's 10 Concerto: one more chains make up the OUTRO's 100
-  SWAPIN, BA1Resolver.insta(), SkillConf, Liberation, Skill.dash(),
+  SWAPIN, BA1Resolver, SkillConf, Liberation, Skill.dash(),
   CBA123, Starflash,
   CBA123.dash(),
   CBA123, Starflash, HERON.insta(), Outro,

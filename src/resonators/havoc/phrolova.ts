@@ -608,14 +608,15 @@ const PHROLOVA_TALENTS = new Talent({
  *  base stat line. */
 export const PHROLOVA_RESONATOR = new Resonator({
   id: 1608,
+  release: 2.5,
   name: "Phrolova",
-  matrix: matrix("Phrolova", 25),
+  // matrix: matrix("Phrolova", 25),
   talent: PHROLOVA_TALENTS,
   inherent1: PH_INHERENT_1,
   inherent2: PH_INHERENT_2,
   element: Attribute.Havoc,
   weapon: WeaponType.Rectifier,
-  color: "#a62c57",
+  color: "#c63568",
   actions: [BA1, BA2, BA2.swapIn(), BA3, HA, DC, Skill, FBA, FSkill, ScarletCoda, Liberation, CurtainCall,
     CurtainCall.swapIn(), Intro, EIntro, Outro, HBA1, HBA2, ...COMMANDS, HecateDash, PHRO_TUNE_BREAK],
   maxEnergy: 0,

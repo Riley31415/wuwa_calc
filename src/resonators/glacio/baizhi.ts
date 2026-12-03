@@ -244,6 +244,7 @@ const BAIZHI_TALENTS = new Talent({
 
 export const BAIZHI_RESONATOR = new Resonator({
   id: 1103,
+  release: 1.0,
   name: "Baizhi",
   stats: [[Stat.BaseHp, 12812.5], [Stat.BaseAtk, 212.5], [Stat.BaseDef, 1002.2204]],
   talent: BAIZHI_TALENTS,

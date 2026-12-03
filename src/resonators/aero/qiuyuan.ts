@@ -297,6 +297,7 @@ const QIUYUAN_TALENTS = new Talent({
 
 const QIUYUAN_RESONATOR = new Resonator({
   id: 1411,
+  release: 2.75,
   name: "Qiuyuan",
   stats: [[Stat.BaseHp, 12237.5], [Stat.BaseAtk, 375], [Stat.BaseDef, 1197.7756]],
   talent: QIUYUAN_TALENTS,
@@ -400,7 +401,7 @@ const QY_ROTATION = new Rotation([
  *  Outro that follows is Sheath Fallen. The opener has no full bar before its first Outro, so it
  *  stays as it is. */
 const QY_ROTATION_MDPS = new Rotation([
-  Intro, EBA34, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY, SkillHold.insta(),
+  Intro, EBA34, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY, SkillHold,
   FHA123,
   HA, EBA4, Liberation, HA, EBA4.dash(),
   EBA12.instaDash(), EBA12.insta(),
@@ -409,7 +410,7 @@ const QY_ROTATION_MDPS = new Rotation([
 ]);
 
 const QY_ROTATION_MDPS_S3 = new Rotation([
-  Intro, EBA34, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY, SkillHold.insta(),
+  Intro, EBA34, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY, SkillHold,
   FHA123, Liberation,
   StrawCape, EBA34,
   FHA123,

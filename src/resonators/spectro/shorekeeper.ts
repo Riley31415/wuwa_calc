@@ -328,7 +328,9 @@ const SHOREKEEPER_TALENTS = new Talent({
 
 const SHOREKEEPER_RESONATOR = new Resonator({
   id: 1505,
+  release: 1.3,
   name: "Shorekeeper",
+  altName: "The Shorekeeper",
   stats: [[Stat.BaseHp, 16712.5], [Stat.BaseAtk, 287.5], [Stat.BaseDef, 1099.998]],
   talent: SHOREKEEPER_TALENTS,
   inherent1: SK_INHERENT_1,

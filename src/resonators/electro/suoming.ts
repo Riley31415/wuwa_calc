@@ -9,7 +9,7 @@ import { SWAP, Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/ac
 import { SWAPIN } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
 import { tuneBreak, SWORD_BREAK } from "../tunebreak.js";
-import { NINE_SHADOWS, UNISON, UNISON_BOON, BOON_REACTOR, grantBoon, takeBoon, respondToUnison, unisonOutro, unisonResponse, UNISON_HANDOFF } from "../unison.js";
+import { NINE_SHADOWS, UNISON, UNISON_BOON, BOON_REACTOR, grantBoon, takeBoon, respondToUnison, unisonOutro, unisonResponse, UNISON_INTRO } from "../unison.js";
 import { RED_SPRING, UNSPOKEN_RUE } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
 import { LUMINGLOSS, FEATHER_EDGE } from "../../weapons/battlepass.js";
@@ -157,8 +157,9 @@ const IntroFlashRift = suomingAction("Intro - Furled Canopy: Flash Rift", {
     resetCooldown(RiftCleaver);
   },
 });
+// the Unison forms answer a Unison Outro handing to her (`UNISON_INTRO`, queued by that Outro)
 const IntroSealedDelusion = suomingAction("Intro - Furled Canopy: Sealed Delusion (Unison)", {
-  input: Input.Intro, inputPriority: 1, holds: UNISON_HANDOFF, lacks: DEEP_MIND, endPosition: Position.Grounded,
+  input: Input.Intro, inputPriority: 1, holds: UNISON_INTRO, lacks: DEEP_MIND, endPosition: Position.Grounded,
     animFrames: 103, noSwapFrames: 90, motionStop: [0, 90], animPriority: { 88: 2 }, castPriority: 11,
   ...INTRO_FURLED,
   // entering Deep Mind resets Rift Cleaver's cooldown
@@ -183,7 +184,7 @@ const INTRO_UNFURLED = {
 const IntroThunderRending = suomingAction("Intro - Unfurled Canopy: Thunder Rending", { input: Input.Intro,
   holds: DEEP_MIND, ...INTRO_UNFURLED });
 const IntroWhirlingThunder = suomingAction("Intro - Unfurled Canopy: Whirling Thunder (Unison)", { input: Input.Intro,
-  inputPriority: 1, holds: [DEEP_MIND, UNISON_HANDOFF], ...INTRO_UNFURLED, updateBuffs: respondToUnison });
+  inputPriority: 1, holds: [DEEP_MIND, UNISON_INTRO], ...INTRO_UNFURLED, updateBuffs: respondToUnison });
 
 const INTROS = new Set<Action>([IntroFlashRift, IntroThunderRending, IntroSealedDelusion, IntroWhirlingThunder]);
 
@@ -511,6 +512,7 @@ const SEAL_MASTER_STAGES = new Set<Action>([UBA1, UBA2, UBA3, UBA4, UHA1, UHA2])
 
 export const SUOMING_RESONATOR = new Resonator({
   id: 1312,
+  release: 3.75,
   name: "Suoming",
   stats: [[Stat.BaseHp, 10300], [Stat.BaseAtk, 462.5], [Stat.BaseDef, 1112.2202]],
   talent: SUOMING_TALENTS,

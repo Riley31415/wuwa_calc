@@ -292,6 +292,7 @@ const CHANGLI_TALENTS = new Talent({
 
 const CHANGLI_RESONATOR = new Resonator({
   id: 1205,
+  release: 1.15,
   name: "Changli",
   stats: [[Stat.BaseHp, 10387.5], [Stat.BaseAtk, 462.5], [Stat.BaseDef, 1099.998]],
   matrix: matrix("Changli", 25),

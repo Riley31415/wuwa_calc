@@ -9,6 +9,19 @@
    ============================================================================= */
 
 *, *::before, *::after { box-sizing: border-box; }
+/* a button's text is never selected, the nav's links included */
+button, .pagetoggle a { -webkit-user-select: none; user-select: none; }
+
+/* Lagu Sans, the site's text face: the weights it sets (650 draws as Bold), no italics. `block`, with the pages
+   preloading them: text waits a moment for its face rather than drawing in a fallback and reflowing as it lands */
+@font-face { font-family: "Lagu Sans"; font-weight: 400; font-display: block;
+  src: url("fonts/lagu-sans/LaguSans-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Lagu Sans"; font-weight: 500; font-display: block;
+  src: url("fonts/lagu-sans/LaguSans-Medium.woff2") format("woff2"); }
+@font-face { font-family: "Lagu Sans"; font-weight: 700; font-display: block;
+  src: url("fonts/lagu-sans/LaguSans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Lagu Sans"; font-weight: 900; font-display: block;
+  src: url("fonts/lagu-sans/LaguSans-Black.woff2") format("woff2"); }
 
 :root {
   color-scheme: dark;
@@ -29,6 +42,9 @@
 
   /* accents */
   --accent: #5b9cff;
+  /* Phrolova's own colour (her kit's `color`): the site's name and the hovers, outlines and marks named for it; the
+     accent keeps the box openers, the check marks, links and tags */
+  --phrolova: #c63568;
   --violet: #a98bff;
   --amber:  #f0b444;
   --warning-yellow: #e3e32b;
@@ -38,7 +54,7 @@
   --neon:   #39ff14;
 
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --sans: "Lagu Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
   /* square corners everywhere on purpose — the two knobs every rounded-corner rule in this
      file reads from, kept rather than deleted so a future change is one edit, not a hunt. */
@@ -62,6 +78,9 @@
   /* Extra breathing room on the leading column only, so the action name is not flush against
      the table edge. index.js adds it to that column's track width too — the two must agree. */
   --lead: 10px;
+  /* the aside's column (README, Settings, search, banners): one width for every box in it, and what
+     table.ts's `fitSide()` measures the room beside the table against */
+  --side: 320px;
 }
 
 html { background: var(--bg); }
@@ -76,7 +95,7 @@ html { background: var(--bg); }
 body {
   margin: 0;
   height: 100vh;
-  /* the visible height on a phone: 100vh counts the browser's toolbar too, hiding the bottom corner switch under it */
+  /* the visible height on a phone: 100vh counts the browser's toolbar too, hiding the page's bottom under it */
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -100,48 +119,14 @@ body {
   flex: 1;
 }
 
-/* ------------------------------------------------------------------ back button */
+/* ------------------------------------------------------------------ banner switch */
 
-/* The team page's way back (team.ts), floating over its top left corner: it takes no row of its own.
-   A solid pill in the page's own colour, so it reads the same over any backdrop art. */
-.backbtn {
-  position: fixed;
-  top: 14px;
-  left: 22px;
-  z-index: 50;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  /* the switches' own width (`.bannertoggle`, `.peebtoggle`), its "‹ Back" centred in it */
-  width: 72px;
-  box-sizing: border-box;
-  padding: 9px 0;
-  border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 999px;
-  color: var(--ink);
-  background: var(--bg);
-  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .85);
-  font-size: 14px;
-  font-weight: 650;
-  letter-spacing: .2px;
-  text-decoration: none;
-  transition: background .12s, border-color .12s;
-}
-/* the "view rotation" chevron mirrored; the glyph sits low, so it is lifted to centre */
-.backbtn .arrow { position: relative; top: -1px; color: var(--faint); transition: color .12s, transform .12s; }
-.backbtn:hover { background: var(--surface); border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
-.backbtn:hover .arrow { color: var(--accent); transform: translateX(-2px); }
-/* the banner switch: the Back button's pill in the top right, level with it and its size (`.backbtn`: 72px, and
-   9px padding round a 21px line, 1px border); the knob sits under the lit end's icon, sun on the left for on. Its
-   state reads the body's `nobanners`, which team.html's head sets before the first paint, so it is right while the
-   page still loads */
+/* the team page's banner switch, in its nav left of the peeb switch (`.navend`) and that switch's pill at its size
+   (72 by 41); the knob sits under the lit end's icon, sun on the left for on. Its state reads the body's `nobanners`,
+   which team.html's head sets before the first paint, so it is right while the page still loads */
 .bannertoggle {
-  position: fixed;
-  top: 14px;
-  /* off <main>'s scrollbar, not the window edge (`--sbw`, layer.ts) */
-  right: calc(22px + var(--sbw, 0px));
-  z-index: 50;
+  position: relative;
+  flex: none;
   width: 72px;
   height: 41px;
   box-sizing: border-box;
@@ -152,12 +137,11 @@ body {
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 999px;
   background: var(--bg);
-  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .85);
   cursor: pointer;
   transition: border-color .12s;
 }
-/* hovered, the rim lights in the mode it is in: blue off (moon), white on (sun) */
-.bannertoggle:hover { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
+/* hovered, the rim lights in the mode it is in: Phrolova's colour off (moon), white on (sun) */
+.bannertoggle:hover { border-color: color-mix(in srgb, var(--phrolova) 65%, transparent); }
 body:not(.nobanners) .bannertoggle:hover { border-color: rgba(255, 255, 255, .75); }
 .bannertoggle .knob {
   position: absolute;
@@ -187,17 +171,171 @@ body:not(.nobanners) .bannertoggle:hover { border-color: rgba(255, 255, 255, .75
   stroke-linejoin: round;
   transition: stroke .18s;
 }
-/* the lit end's icon: the moon blue, the sun white */
-.nobanners .bannertoggle .moon { stroke: var(--accent); }
+/* the lit end's icon: the moon in Phrolova's colour, the sun white */
+.nobanners .bannertoggle .moon { stroke: var(--phrolova); }
 body:not(.nobanners) .bannertoggle .sun { stroke: #fff; }
 
-/* the peeb switch: the banner switch's pill and knob in the bottom right, art (left) or peebs (right). While on,
-   the pill grows to its left with the artist's credit (`.peebcredit`), from nothing to its own width */
+/* ------------------------------------------------------------------- top nav */
+
+/* The strip along the top, no bar drawn: the site's name on the left, the page switch centred between two equal
+   tracks, and the peeb switch at its right end: 22px off <main>'s scrollbar (`--sbw`), where the README beside the
+   table lines up with it (table.ts). Narrow, the page switch keeps only its icons. It floats over <main>'s top
+   `--navh` short of the scrollbar, so that runs the window's full height; what sticks in <main> sticks under it.
+   Its 41px switches stand on its bottom edge 12px down, the same 12px the first box under it stands off it
+   (`.tcfilters`), so they sit midway between the window's top and that box. */
+body:has(> .topnav) { --navh: 53px; }
+.topnav {
+  flex: none;
+  position: relative;
+  z-index: 60;
+  margin: 0 var(--sbw, 0px) calc(-1 * var(--navh)) 0;
+  background: var(--bg);
+  display: grid;
+  /* the side tracks never under their content: short of room the switch gives up the exact centre, not the credit */
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  height: var(--navh);
+  padding: 12px 22px 0;
+}
+.brand {
+  justify-self: start;
+  color: var(--phrolova);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: .3px;
+  white-space: nowrap;
+  user-select: none;
+}
+/* the page switch: the peeb switch's pill, two equal halves, the knob under the page it is on (none on a page
+   that is neither). That half has no link, so pressing it again stays put */
+.pagetoggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 41px;
+  box-sizing: border-box;
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 999px;
+  background: var(--bg);
+  transition: border-color .12s;
+}
+.pagetoggle .knob {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+.pagetoggle:has(a:last-of-type[aria-current]) .knob { left: 50%; }
+/* the team page's three thirds (team.html), its own the middle one */
+.pagetoggle:has(> a:nth-of-type(3)) { grid-template-columns: 1fr 1fr 1fr; }
+.pagetoggle:has(> a:nth-of-type(3)) .knob { width: calc((100% - 6px) / 3); }
+.pagetoggle:has(> a:nth-of-type(3)):has(> a:nth-of-type(2)[aria-current]) .knob { left: calc(3px + (100% - 6px) / 3); }
+.pagetoggle:has(> a:nth-of-type(3)[aria-current]) .knob { left: calc(3px + 2 * (100% - 6px) / 3); }
+.pagetoggle:not(:has(a[aria-current])) .knob { display: none; }
+.pagetoggle a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .12s;
+}
+.pagetoggle a[href]:hover { color: var(--ink); }
+/* the page it is on in Phrolova's colour, its icon with it */
+.pagetoggle a[aria-current] { color: var(--phrolova); cursor: default; }
+.pagetoggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke .12s;
+}
+.pagetoggle a[aria-current] svg, .pagetoggle a[href]:hover svg { stroke: var(--phrolova); }
+/* the Team third's members (team.ts) in the icons' place, close together */
+.pagetoggle .teamicon { flex: none; width: 22px; height: 22px; object-fit: contain; }
+.pagetoggle .teamicon + .teamicon { margin-left: -6px; }
+/* the team page's right end: the banner switch, then the peeb switch */
+.navend { grid-column: -2; justify-self: end; display: flex; align-items: center; gap: 8px; }
+/* the switch's labels go only once the name, the labelled switch and the peeb switch no longer fit beside one
+   another: ~530px with the peeb switch shut, ~705px with its artist's credit out */
+@media (max-width: 729px) {
+  .peebs .topnav { grid-template-columns: 1fr auto auto; }
+  .peebs .pagetoggle a { padding: 0 8px; }
+  .peebs .pagetoggle span:not(.knob) { display: none; }
+}
+/* short of room to centre it with a clear gap either side, the switch stands beside the peeb switch instead */
+@media (max-width: 679px) {
+  .topnav { grid-template-columns: 1fr auto auto; }
+}
+@media (max-width: 539px) {
+  /* the phone's 12px edges; the switch's halves their icons alone */
+  .topnav { column-gap: 8px; padding-inline: 12px; }
+  .pagetoggle a { padding: 0 8px; }
+  .pagetoggle span:not(.knob) { display: none; }
+}
+/* too narrow for the name beside the switch with the peeb artist's credit out: the name goes, and the switch
+   never under its icons-only size; past that the credit clips rather than squeeze it */
+@media (max-width: 509px) {
+  .peebs .brand { display: none; }
+  .peebs .topnav { grid-template-columns: 1fr minmax(0, max-content); }
+  .peebs .pagetoggle { justify-self: end; }
+  .peebs .peebbar { min-width: 0; }
+}
+/* the team page's nav also holds a third page and the banner switch, so each step above comes sooner there */
+@media (max-width: 1193px) {
+  .teampage.peebs .topnav { grid-template-columns: 1fr auto auto; }
+}
+@media (max-width: 958px) {
+  .teampage.peebs .pagetoggle a { padding: 0 8px; }
+  .teampage.peebs .pagetoggle span:not(.knob) { display: none; }
+}
+@media (max-width: 811px) {
+  .teampage .topnav { grid-template-columns: 1fr auto auto; }
+}
+@media (max-width: 767px) {
+  .teampage .pagetoggle a { padding: 0 8px; }
+  .teampage .pagetoggle span:not(.knob) { display: none; }
+}
+/* the peeb artist's credit folds away before the name goes, the switch then the size it is with peebs off */
+@media (max-width: 789px) {
+  .teampage.peebs .peebcredit { grid-template-columns: 0fr; opacity: 0; }
+}
+@media (max-width: 597px) {
+  .teampage .brand { display: none; }
+  .teampage .topnav, .teampage.peebs .topnav { grid-template-columns: 1fr minmax(0, max-content); }
+  .teampage .pagetoggle { justify-self: end; }
+}
+/* past the name, the peeb switch goes before the page switch squeezes, then the banner switch, the page switch
+   left alone and centred */
+@media (max-width: 451px) {
+  .teampage .peebbar { display: none; }
+}
+@media (max-width: 369px) {
+  .teampage .navend { display: none; }
+  .teampage .topnav, .teampage.peebs .topnav { grid-template-columns: 1fr; }
+  .teampage .pagetoggle { justify-self: center; }
+}
+
+/* the peeb switch: the banner switch's pill and knob at its size (72 by 41), art (left) or peebs (right). While on, the pill
+   grows to its left with the artist's credit (`.peebcredit`), from nothing to its own width */
 .peebbar {
-  position: fixed;
-  right: calc(22px + var(--sbw, 0px));
-  bottom: 18px;
-  z-index: 50;
+  grid-column: -2;
+  justify-self: end;
   display: flex;
   align-items: center;
   height: 41px;
@@ -205,28 +343,32 @@ body:not(.nobanners) .bannertoggle .sun { stroke: #fff; }
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 999px;
   background: var(--bg);
-  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .85);
   transition: border-color .12s;
 }
-.peebbar:has(.peebtoggle:hover) { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
-/* a squeezed page has the table under the corner: the pill drops below <main> instead, as far off the right and
-   bottom edges as it stands in the corner */
-@media (max-width: 899px) {
-  .peebbar { position: static; align-self: flex-end; flex: none; margin: 8px 22px 18px; }
+.peebbar:has(.peebtoggle:hover),
+.peebbar:has(.peebcredit:hover):not(:has(.peebcredit a:hover)) {
+  border-color: color-mix(in srgb, var(--phrolova) 65%, transparent);
 }
-body:has(main.stack) .peebbar { position: static; align-self: flex-end; flex: none; margin: 8px 22px 18px; }
 .peebcredit {
   display: grid;
   grid-template-columns: 0fr;
   opacity: 0;
+  cursor: pointer;
   transition: grid-template-columns .28s ease-out, opacity .28s ease-out;
 }
 .peebs .peebcredit { grid-template-columns: 1fr; opacity: 1; }
 .peebcredit > div { min-width: 0; overflow: hidden; display: flex; align-items: center; white-space: nowrap; }
 /* one line of text, the link in it */
-.peebcredit span { margin-left: 14px; font-size: 12px; font-weight: 650; color: var(--ink-2); }
-.peebcredit a { color: var(--accent); text-decoration: none; }
+.peebcredit span {
+  margin-left: 14px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink-2);
+  user-select: none;
+}
+.peebcredit a { color: var(--accent); text-decoration: none; user-select: text; }
 .peebcredit a:hover { text-decoration: underline; }
+/* each picture centred over the knob at its end (28px, 3px in) */
 .peebtoggle {
   position: relative;
   flex: none;
@@ -235,7 +377,7 @@ body:has(main.stack) .peebbar { position: static; align-self: flex-end; flex: no
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px;
+  padding: 0 3.5px;
   border: 0;
   border-radius: 999px;
   background: none;
@@ -253,7 +395,7 @@ body:has(main.stack) .peebbar { position: static; align-self: flex-end; flex: no
 }
 .peebs .peebtoggle .knob { left: calc(100% - 3px); transform: translateX(-100%); }
 /* the lit end's picture at full strength, the other faded */
-.peebtoggle img { position: relative; margin: 0 4px; opacity: .45; transition: opacity .18s; }
+.peebtoggle img { position: relative; margin: 0 5px; opacity: .45; transition: opacity .18s; }
 body:not(.peebs) .peebtoggle .real, .peebs .peebtoggle .peeb { opacity: 1; }
 
 /* a link off the site (they all open a new tab): the usual square-and-arrow after it, in the link's own colour */
@@ -342,6 +484,20 @@ a[href^="http"]::after {
   white-space: pre-wrap;
   text-align: left;
 }
+/* who to send it to, at the box's top: the README's link, and the username in its blue, copied on a press
+   (each page's own click handler) */
+.error-help {
+  display: block;
+  margin-bottom: 8px;
+  font: 700 13px/1.4 var(--sans);
+  color: #ff8f8f;
+  white-space: normal;
+  user-select: none;
+  cursor: default;
+}
+.error-user { color: LinkText; cursor: pointer; }
+/* only the username and the link in it can be selected */
+.error-help .error-user, .error-help a { user-select: text; }
 
 /* the progress bar sits under the "running every team's rotation…" line — a fixed-width track
    so the fill's own width is the only thing that moves as teams finish. Sized and bordered to
@@ -403,7 +559,7 @@ a[href^="http"]::after {
    rotation tables' labels below belong to blocks of their own and scroll with them. */
 .tcbody > .summary-label {
   position: sticky;
-  top: 0;
+  top: var(--navh, 0px);
   /* level with the column headings it sits above (both 5) — they never overlap, and the aside
      above them both stays at 6 */
   z-index: 5;
@@ -441,31 +597,81 @@ a[href^="http"]::after {
 .tsum .rthead .c { text-align: center; }
 /* a figure and its label at half its size, baselines level: one fixed size, whatever the figure's width */
 .tsum .fig { display: flex; align-items: baseline; gap: .15em; white-space: nowrap; line-height: 1; font-family: var(--mono); font-size: 30px; font-weight: 700; color: var(--ink); }
-.tsum .fig > span { font-size: .5em; }
+.tsum .fig > span { font-size: .5em; font-family: var(--sans); }
 .tsum .fig .sep { font-size: .6em; }
 /* set as the column headings and the chart's caption are, not as the figure above it */
 .tsum .over { margin-top: 6px; line-height: 1; font-family: var(--sans); font-size: 12px; font-weight: 650; color: var(--dim); }
 .tsum .tpie { position: relative; min-height: 0; }
-.tsum svg.donut { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); font-family: var(--mono); font-weight: 700; }
+.tsum svg.donut { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); font-family: var(--sans); font-weight: 700; }
 /* painted and hovered as the pies' wedges are (`svg.pie .wedge`) */
 .tsum svg.donut .seg { fill-opacity: .55; stroke-width: 2; transition: transform .12s ease-out; will-change: transform; }
 .tsum svg.donut .seg:hover { transform: translate(var(--ox, 0px), var(--oy, 0px)); }
 .tsum svg.donut text { pointer-events: none; }
-/* the tabs read as the section label they replace, the open one in ink over an accent rule */
-.rtabs { display: flex; gap: 18px; margin-bottom: 8px; }
-.rtab {
-  background: none;
+/* the small switches, the tables' tabs and the Settings box's halves: the top strip's page switch (`.pagetoggle`) at
+   ~60% its height (25px), equal parts, the one in force on a knob that slides as the peeb switch's does; the pill
+   rims while any part is under the pointer. Two parts toggle from either (tabs.ts) */
+.rtabs, div.seg {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  height: 25px;
+  box-sizing: border-box;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 999px;
+  background: var(--bg);
+  transition: border-color .12s;
+  --n: 2;
+  --i: 0;
+}
+.rtabs { justify-self: start; width: max-content; margin-bottom: 8px; }
+/* white, as the banner switch's rim is while lit */
+/* `.hover`: a switch redrawn under the pointer, lit before `:hover` reaches it (tabs.ts) */
+.rtabs:has(> .rtab:hover), div.seg:has(> button:hover), :is(.rtabs, div.seg).hover {
+  border-color: rgba(255, 255, 255, .75);
+}
+/* the knob's place: how many parts (`--n`) and which is on (`--i`), set by tabs.ts's markup alone */
+:is(.rtabs, div.seg):has(> button:nth-of-type(3)) { --n: 3; }
+:is(.rtabs, div.seg):has(> button:nth-of-type(4)) { --n: 4; }
+:is(.rtabs, div.seg):has(> button.on:nth-of-type(2)) { --i: 1; }
+:is(.rtabs, div.seg):has(> button.on:nth-of-type(3)) { --i: 2; }
+:is(.rtabs, div.seg):has(> button.on:nth-of-type(4)) { --i: 3; }
+:is(.rtabs, div.seg) > .knob {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--n));
+  border-radius: 999px;
+  background: var(--surface-3);
+  /* a transform, not `left`: it slides off the main thread, through a pane's own work (Substat Value) */
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform .18s ease-out;
+}
+:is(.rtabs, div.seg):not(:has(> button.on)) > .knob { display: none; }
+.rtab, div.seg button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 12px;
   border: 0;
-  border-bottom: 2px solid transparent;
-  padding: 0 0 3px;
+  border-radius: 999px;
+  background: none;
+  color: var(--dim);
   font: inherit;
   font-size: 12px;
-  font-weight: 500;
-  color: var(--dim);
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
+  transition: color .12s;
 }
-.rtab:hover { color: var(--ink); }
-.rtab.on { color: var(--ink); border-bottom-color: var(--accent); }
+:is(.rtab, div.seg button):is(:hover, .hover, .on) { color: var(--ink); }
+/* past two parts, the chosen one does nothing */
+:is(.rtabs, div.seg):has(> button:nth-of-type(3)) > button.on { cursor: default; }
 /* Team & Gear alone sets the block's size; the other panes are laid over it and fit inside */
 .rpanes { position: relative; }
 .rpane { display: flex; flex-direction: column; min-width: 0; }
@@ -691,7 +897,7 @@ svg.pie { overflow: visible; }
 /* a leader's label — the name never wears the wedge's colour, the line running to it carries that */
 svg.pie text { font-family: var(--sans); }
 svg.pie .nm { fill: var(--ink-2); }
-svg.pie .pc { fill: var(--dim); font-family: var(--mono); }
+svg.pie .pc { fill: var(--dim); font-family: var(--sans); }
 /* Only the wedges take the pointer, so a leader or a label lying over one doesn't swallow the
    hover (the offset each slides by is written on its own group by pieSvg). */
 /* The wedges sit back off the page so the labels lead: a faint fill inside an edge drawn at full
@@ -749,8 +955,8 @@ svg.bars rect.lit { fill: var(--lit); transform: scaleY(1.08); }
   line-height: 21px;
   white-space: nowrap;
 }
-.barpop .v { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.barpop .pct { color: var(--dim); font-family: var(--mono); }
+.barpop .v { font-family: var(--sans); font-variant-numeric: tabular-nums; }
+.barpop .pct { color: var(--dim); font-family: var(--sans); }
 .barpop[hidden] { display: none; }
 .nodist { grid-column: 1 / -1; margin: 0; color: var(--dim); font-size: 12px; }
 
@@ -760,13 +966,21 @@ svg.bars rect.lit { fill: var(--lit); transform: scaleY(1.08); }
 main {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  /* the scrollbar always drawn, scrolling or not, on every page alike: none comes and goes with a table or a page */
+  overflow-x: auto;
+  overflow-y: scroll;
   overscroll-behavior: contain;
   /* No padding at the top: a sticky header pins to the scrollport edge, so any padding there
      leaves a band the rows scroll through above it. The gap moves to the table's own margin,
      which scrolls away like content should. */
   padding: 0 26px 420px;
+  /* a row scrolled into view stops under the strip, not behind it */
+  scroll-padding-top: var(--navh, 0px);
+  /* opaque, so Chrome keeps ClearType on the text it scrolls: a see-through scroller drops to greyscale */
+  background: var(--bg);
 }
+/* the strip's room at the top of what scrolls: <main> runs up under it, its scrollbar the window's full height */
+main::before { content: ""; display: block; height: var(--navh, 0px); }
 
 /* ---------------------------------------------------------------- comparison table */
 
@@ -794,7 +1008,7 @@ main {
    and the search bar with its filter chips takes the column beside them: a grid, the boxes
    auto-placed down the first track and the search row pinned to the second for the height of
    them all — four boxes, so four rows: spanning more opened a row gap for each empty row. */
-.tclayout.stack .tcfilter-row.note { display: grid; grid-template-columns: 360px 1fr; gap: 10px; align-items: start; }
+.tclayout.stack .tcfilter-row.note { display: grid; grid-template-columns: var(--side) 1fr; gap: 10px; align-items: start; }
 .tclayout.stack .tcsearchrow { grid-column: 2; grid-row: 1 / span 4; width: auto; }
 .tclayout.stack .tcfilter-row.note > .tcopt { grid-column: 1; }
 /* One box per axis: the name left, a labelled checkbox per role hard right, and the description
@@ -802,7 +1016,7 @@ main {
    up column-wise, and cap out rather than stretching to a screen's width on a wide window. */
 .tcopt {
   /* fixed, not grown: the boxes are read down the columns as much as along the rows */
-  flex: 0 0 360px;
+  flex: 0 0 var(--side);
   padding: 7px 10px;
   border: 1px solid var(--line-2);
   border-radius: var(--r);
@@ -817,10 +1031,11 @@ main {
   padding: 2px 6px; border: 1px solid var(--line-2); border-radius: 4px;
   background: var(--surface-3); color: var(--ink); font-family: var(--sans); font-size: 12px;
 }
-/* the name takes up the slack, which is the whole of what pins the box to the right edge */
+/* the name takes up the slack, centred in it: a box with nothing else in its head reads as a title over it */
 .tcopt-name {
   flex: 1;
   display: flex;
+  justify-content: center;
   align-items: baseline;
   gap: 5px;
   padding: 0;
@@ -828,7 +1043,7 @@ main {
   background: none;
   font: inherit;
   color: var(--ink);
-  text-align: left;
+  text-align: center;
   cursor: pointer;
 }
 .tcopt-name:hover { color: var(--accent); }
@@ -841,10 +1056,16 @@ main {
   margin-top: 7px;
   padding-top: 7px;
   border-top: 1px solid var(--line);
-  color: var(--dim);
+  color: var(--ink-2);
   line-height: 1.5;
 }
 .tcopt-desc[hidden] { display: none; }
+/* the Settings box (options.ts's own `settingsBox`): Numbers, Matrix and Cost a line each, one grid so every
+   control starts level after the longest label, the explanations opening under them */
+.setrows { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 7px; margin-top: 7px; }
+.setrow { display: contents; }
+.setrow > :not(.setlabel) { justify-self: start; }
+.setlabel { align-self: center; color: var(--ink-2); font-size: 12px; font-weight: 650; white-space: nowrap; }
 .tcopt-desc ul { margin: 0; padding-left: 15px; }
 .tcopt-desc li { margin: 3px 0; }
 
@@ -866,9 +1087,10 @@ main {
    and stood the chips a bar's worth of empty space below it */
 /* 1px of padding all round: the box and every row of its list are inset a pixel, which is where
    the focus ring (drawn on the pixel outside whichever of them wears it) lands — inside this
-   element rather than on a neighbour's edge, so no scroller or clip ever cuts it. The 362px keeps
-   the box itself at the 360px a column beside the table is. */
-.tcsearch { position: relative; display: block; flex: none; width: 100%; max-width: 362px; padding: 1px; }
+   element rather than on a neighbour's edge, so no scroller or clip ever cuts it. The 2px over keeps
+   the box itself at the column's width (`--side`). */
+.tcsearch { position: relative; display: block; flex: none; width: 100%; max-width: calc(var(--side) + 2px);
+  padding: 1px; }
 .tcsearch input {
   display: block;
   width: 100%;
@@ -911,9 +1133,11 @@ main {
 /* Beside the table the aside is a scroller (`.tcside` below), and a scroller clips an absolute
    child hanging under its bottom edge — so there the list is fixed instead: with every offset auto
    it still sits at its static position under the input, but escapes the clip. A column beside the
-   table is always 360px, so the box inside its 1px gutter is 358px, and so is the list. Scrolling
+   table is always `--side`, so the box inside its 1px gutter is 2px under it, and so is the list. Scrolling
    the aside closes it (index.ts). */
-.tclayout:not(.stack) .tcsearch-results { position: fixed; top: auto; left: auto; right: auto; width: 358px; }
+.tclayout:not(.stack) .tcsearch-results {
+  position: fixed; top: auto; left: auto; right: auto; width: calc(var(--side) - 2px);
+}
 /* one row per match: the same hue wash and 2px left marker a name cell wears (`--mem`; gear
    picks wear the Tune Break's colour, same as their chips), no border of its own */
 .sresult {
@@ -953,6 +1177,8 @@ main {
 .sresult .sact:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .sresult .sname { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
 .sresult .skind { margin-left: auto; color: var(--dim); font-size: 11px; }
+/* a tag's "(mdps)" role suffix, quieter than the name and build before it */
+.tagrole { color: var(--dim); }
 .sresult.none { padding: 5px 10px; color: var(--dim); cursor: default; }
 
 
@@ -1057,9 +1283,9 @@ main {
 .pickname { display: inline-block; white-space: nowrap; vertical-align: top; }
 :hover > .pickname.scrolls { animation: pickscroll var(--dur) ease-in-out infinite alternate; }
 @keyframes pickscroll { 0% { transform: none; } 80%, 100% { transform: translateX(var(--shift)); } }
-/* the blue box the log's own picks wear, on the cell or the option under the pointer — laid over the
+/* the Phrolova box the log's own picks wear, on the cell or the option under the pointer — laid over the
    menu as well, so nothing covers an edge of it */
-.pickbox { position: fixed; box-sizing: border-box; border: 1px solid var(--accent); pointer-events: none; }
+.pickbox { position: fixed; box-sizing: border-box; border: 1px solid var(--phrolova); pointer-events: none; }
 
 /* a plain `hidden` attribute loses to `.trow`'s own `display: contents` on specificity otherwise
    (an attribute selector and a class selector tie, and author order decides the winner) */
@@ -1124,7 +1350,7 @@ main {
   position: sticky;
   /* under the count heading, which pins above it — `fitSide()` measures that heading and sets the
      offset, since the hint beside it wraps to a second line on a narrow enough window */
-  top: var(--headtop, 0px);
+  top: calc(var(--navh, 0px) + var(--headtop, 0px));
   z-index: 5;
   background: var(--surface-3);
   /* 27px, a little under a row's 29 */
@@ -1161,7 +1387,17 @@ main {
    as the detail table's own member column (`--mem`, see index.js's `gearPopover`/`comparisonTable`) */
 .trow .c.name {
   background: color-mix(in srgb, var(--mem, transparent) 10%, var(--surface));
-  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--mem, transparent) 70%, transparent);
+}
+/* the bar 1px in from the cell's edge, so the table's outline (`.tcwrap::after`) shows beside slot 1's */
+.trow .c.name::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 1px;
+  width: 2px;
+  background: color-mix(in srgb, var(--mem, transparent) 70%, transparent);
+  pointer-events: none;
 }
 .trow:not(.thead):hover .c.name { background: color-mix(in srgb, var(--mem, transparent) 18%, var(--surface)); }
 /* full-strength ink, but the table's own 400 like every other cell: these two are what a row
@@ -1211,14 +1447,11 @@ main {
 .trow.thead .c.slothead:hover, .trow.thead .c.slothead.open { color: var(--ink); }
 .trow.thead .c.slothead .arrow { transform: rotate(90deg); }
 .trow.thead .c.slothead.open .arrow { transform: none; }
-/* the team column's heading switches it between adjusted DPR and DPS (table.ts's own `teamMode`) */
-.trow.thead .c.dprhead { cursor: pointer; }
-.trow.thead .c.dprhead:hover { color: var(--ink); }
 /* the Value page: rows are not filters, a gain that opens its team's page reads as figure text until
    hovered, and "Reset Account" is a plain underlined word, the colour of the figure opposite, that goes red under the pointer */
 .valuepage .trow .c.name.res { cursor: default; }
 .valuepage .trow .c a { color: inherit; text-decoration: none; }
-.valuepage .trow .c a:hover { color: var(--accent); text-decoration: underline; }
+.valuepage .trow .c a:hover { color: var(--phrolova); text-decoration: underline; }
 .valuepage .trow .c.check { text-align: center; cursor: pointer; }
 .valuepage .trow .c.check input { margin: 0; vertical-align: middle; accent-color: var(--accent); cursor: pointer; }
 .valuepage .resetlink {
@@ -1276,12 +1509,12 @@ main {
 .tgrid.hued .trow:not(.thead):hover .c.baseline {
   background: color-mix(in srgb, hsl(var(--hue, 120) 60% 42%) 20%, var(--surface));
 }
-/* the Pin column (table.ts's `pinCell`): a faint pin, tilted like the emoji, that turns accent blue
+/* the Pin column (table.ts's `pinCell`): a faint pin, tilted like the emoji, that turns Phrolova's colour
    once the row is pinned; only a hover on the cell itself lifts an unpinned one */
 .trow .c.pin { cursor: pointer; text-align: center; }
 .trow .c.pin .pinmark { width: 14px; height: 14px; vertical-align: -2px; fill: var(--faint); transform: rotate(45deg); }
 .trow .c.pin:not(.on):hover .pinmark { fill: var(--dim); }
-.trow .c.pin.on .pinmark { fill: var(--accent); }
+.trow .c.pin.on .pinmark { fill: var(--phrolova); }
 
 /* the pinned row: an outline only, since its colour is already the ramp's green */
 .trow.isbaseline .c.baseline {
@@ -1309,10 +1542,10 @@ main {
 .trow .c.gotodetail { color: var(--dim); text-transform: lowercase; }
 /* the Team Avg DPR figure opens its breakdown on a click, not a hover (see `wireSourcePanels`) */
 .c.teamdpr { cursor: pointer; }
-/* the label takes the accent with its own marker rather than just lifting to ink, so the cell
+/* the label takes Phrolova's colour with its own marker rather than just lifting to ink, so the cell
    reads as one thing lighting up — the same way a `.tcopt-name` heading does. Spelled out
    again under `.trow .c` to out-weigh the quiet colour that context sets. */
-.gotodetail:hover, .trow .c.gotodetail:hover { color: var(--accent); }
+.gotodetail:hover, .trow .c.gotodetail:hover { color: var(--phrolova); }
 /* ...and the Slot headings, which open that position's own Personal DPR column rather than
    navigating — same marker, so both places that open something read the same. */
 .gotodetail .arrow, .tcopt-name .arrow, .trow.thead .c.slothead .arrow {
@@ -1321,9 +1554,9 @@ main {
   color: var(--faint);
   transition: color .12s, transform .12s;
 }
-.gotodetail:hover .arrow { color: var(--accent); transform: translateX(2px); }
+.gotodetail:hover .arrow { color: var(--phrolova); transform: translateX(2px); }
 .tcopt-name:hover .arrow { color: var(--accent); }
-/* a Slot heading's marker lifts with the heading itself rather than picking up the accent — the
+/* a Slot heading's marker lifts with the heading itself rather than picking up Phrolova's colour — the
    whole cell is the target, so the two read as one thing lighting up */
 .trow.thead .c.slothead:hover .arrow { color: var(--ink); }
 /* the ordinary disclosure reading: pointing right at a shut box, swung down once it is open */
@@ -1381,7 +1614,7 @@ main {
 .ctag-field { --tag: #8b8d98; }
 /* a swap, whatever its timing */
 .ctag-swap { --tag: var(--violet); }
-/* a press a swap-in opened on */
+/* a swap-in press cut at once: SWAPIN CANCEL (display.ts's `putTag`) */
 .ctag-swapin { --tag: var(--mint); }
 .ctag-easy { --tag: var(--mint); }
 /* a hit cancel, cut 12 frames after its first hit */
@@ -1420,27 +1653,37 @@ main {
    scrollport — and, once it is wider, left where it is, since `auto` margins have nothing to hand
    out (which is also what keeps the label level with the log's left edge either way) */
 /* positioned: a finger's block dot is placed in it, outside the log's clip (detailcells.ts) */
-.rotation-block { width: max-content; margin-inline: auto; --logbar: 40px; position: relative; }
-/* the log's two tab pairs, rows on the left and columns on the right; pinned to the top of <main>
+.rotation-block { width: max-content; margin-inline: auto; --logbar: 33px; position: relative; }
+/* the log's two tab pairs side by side at its left, rows then columns; pinned to the top of <main>
    with the column headings under it, so the tabs stay in reach down a long log */
 .logbar {
   display: flex;
-  justify-content: space-between;
   align-items: flex-end;
-  gap: 24px;
+  gap: 12px;
   margin-top: 12px;
   height: var(--logbar);
   box-sizing: border-box;
 }
 /* its copy at the top of the page once it scrolls past (detail.ts), over a strip <main> is masked
    off under, so the rows and the column box never show behind it */
-#app:has(> .logbar.pinned) { position: relative; --logbar: 40px; }
+#app:has(> .logbar.pinned) { position: relative; --logbar: 33px; }
 .logbar.pinned { position: absolute; top: 0; margin: 0; z-index: 42; }
 #app:not(.logpinned) > .logbar.pinned { display: none; }
-#app.logpinned > main { mask-image: linear-gradient(transparent var(--logbar), #000 var(--logbar)); }
+/* the team page's nav draws no ground, so the backdrop runs to the top: <main> is masked off under it instead, and
+   under the log's tabs too while they are pinned. The scrollbar's column kept whole: a second layer, added to the
+   first, over <main>'s right `--sbw` */
+body.teampage .topnav { background: none; }
+body.teampage main, #app.logpinned > main {
+  --maskh: var(--navh, 0px);
+  mask-image: linear-gradient(transparent var(--maskh), #000 var(--maskh)), linear-gradient(#000, #000);
+  mask-size: 100% 100%, var(--sbw, 0px) 100%;
+  mask-position: 0 0, right 0 top 0;
+  mask-repeat: no-repeat;
+}
+#app.logpinned > main { --maskh: calc(var(--navh, 0px) + var(--logbar)); }
 /* room under the log to scroll it clean off the top, the backdrop alone left in view */
 body.teampage main { padding-bottom: 100dvh; }
-.rotation-block .head { top: var(--logbar); }
+.rotation-block .head { top: calc(var(--navh, 0px) + var(--logbar)); }
 .gridwrap {
   margin-top: 22px;
   /* no surface of its own: every row paints its own, and a box a fraction of a pixel wide painted
@@ -1456,7 +1699,7 @@ body.teampage main { padding-bottom: 100dvh; }
   border-radius: var(--r);
   overflow: clip;
 }
-/* the comparison table's outline, over the pinned heading (40) and under a column's blue box (41) */
+/* the comparison table's outline, over the pinned heading (40) and under a column's Phrolova box (41) */
 .gridwrap::after {
   content: "";
   position: absolute;
@@ -1471,7 +1714,7 @@ body.teampage main { padding-bottom: 100dvh; }
 
 .grid { min-width: max-content; position: relative; }
 
-/* The blue box around a column that has been clicked, or is being dragged: one element laid
+/* The Phrolova box around a column that has been clicked, or is being dragged: one element laid
    over the grid rather than an outline on each of the column's own cells (index.js's own
    columnBox). The cells cannot carry it — a triggered row fades its whole cell, `opacity` taking
    the box-shadow with it, and the 1px rule between rows crosses the column's two sides — so on
@@ -1480,7 +1723,7 @@ body.teampage main { padding-bottom: 100dvh; }
   position: absolute;
   top: 0;
   bottom: 0;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--phrolova);
   pointer-events: none;
   /* over the pinned heading (z-index 40), so the box closes across it rather than under it */
   z-index: 41;
@@ -1573,7 +1816,7 @@ body.teampage main { padding-bottom: 100dvh; }
    stay hidden either way. */
 .head {
   position: sticky;
-  top: 0;
+  top: var(--navh, 0px);
   z-index: 40;
   background: var(--surface-3);
 }
@@ -1773,14 +2016,15 @@ body.coldrag { user-select: none; }
   transition: transform .14s ease;
 }
 .tgl { position: absolute; opacity: 0; pointer-events: none; }
-.tgl:checked ~ .r .caret { transform: rotate(90deg); color: var(--accent); }
-.tgl:focus-visible ~ .r { outline: 1px solid var(--accent); outline-offset: -1px; }
+.tgl:checked ~ .r .caret { transform: rotate(90deg); }
+.tgl:focus-visible ~ .r { outline: 1px solid var(--phrolova); outline-offset: -1px; }
 
 .parts { display: none; }
 .tgl:checked ~ .parts { display: block; }
 /* an opened group's own row gives way to its parts; the first part's ▾ closes it again */
 .tgl:checked ~ label.r { display: none; }
-.uncaret { color: var(--accent); cursor: pointer; }
+/* the caret's own grey, open or shut (`.caret`) */
+.uncaret { color: var(--dim); cursor: pointer; }
 .c:has(> .uncaret) { position: relative; overflow: hidden; }
 .uncaret::after { content: ""; position: absolute; top: 0; bottom: 0; width: 100vw; }
 
@@ -2017,8 +2261,8 @@ body.coldrag { user-select: none; }
   .tclayout { flex-direction: row; align-items: flex-start; gap: 20px; }
   /* an empty band the aside's width plus its 20px gap (taken back off), so the table centres on the page
      rather than in what is left of it, and shrunk away the table can reach the left edge */
-  .tclayout::before { content: ""; flex: 0 1000 calc(380px + var(--sb, 17px)); margin-right: -20px; }
-  /* beside the table the README's right edge lines up with the corner switch's (`.peebbar`, 22px off <main>'s
+  .tclayout::before { content: ""; flex: 0 1000 calc(var(--side) + 20px + var(--sb, 17px)); margin-right: -20px; }
+  /* beside the table the README's right edge lines up with the nav's peeb switch (`.peebbar`, 22px off <main>'s
      scrollbar) past the aside's own scrollbar; the main page measures this itself (`fitSide()`) */
   main:has(> .tclayout:not(.stack)) { padding-left: 22px; padding-right: calc(22px - var(--sb, 17px)); }
   /* the table's own column: `min-width: 0` so a wide table overflows `main` (which scrolls)
@@ -2036,18 +2280,19 @@ body.coldrag { user-select: none; }
     order: 1;
     flex: none;
     position: sticky;
-    top: 0;
+    top: var(--navh, 0px);
     right: 0;
     /* over the table's own pinned header (z-index 5); the hover panels float over it (layer.ts) */
     z-index: 6;
     /* one column of boxes plus the browser's scrollbar (`--sb`, layer.ts) */
-    width: calc(360px + var(--sb, 17px));
+    width: calc(var(--side) + var(--sb, 17px));
     /* `0`, not `auto`: an auto margin here would take a third share of the slack and pull the
        table off centre. `.tcbody`'s own autos hand the aside the page's right edge instead. */
     margin-left: 0;
     background: var(--bg);
-    /* its own scroller, capped at the scrollport's height by `fitSide()`: a column of open boxes
-       taller than the window scrolls on its own, and a wheel over it never reaches the table */
+    /* its own scroller, capped at the scrollport's height (the main page measures it, `fitSide()`): a column of open
+       boxes taller than the window scrolls on its own, and a wheel over it never reaches the table */
+    max-height: calc(100dvh - var(--navh, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
     /* the scrollbar is always reserved, scrolling or not, so opening boxes never rewraps the columns */
@@ -2078,16 +2323,17 @@ body.coldrag { user-select: none; }
   width: auto;
   margin-left: 0;
   background: none;
+  max-height: none;
   overflow: visible;
   /* sticky is a stacking context, so the search results' own z-index (41) only counts inside
      it: the aside itself has to clear the pinned table header (40) for the list to land on top */
   z-index: 41;
 }
-/* Above the table the boxes keep their 360px and stand at the left, one under the other, rather
+/* Above the table the boxes keep their `--side` and stand at the left, one under the other, rather
    than stretching to the aside's width (the scrollport's, which `fitSide()` sets); the edge gap
    is the phone's 12px rather than the desktop 26px. */
 main.stack { padding: 0 12px 420px; }
-.tclayout.stack .tcopt { flex: 0 1 360px; max-width: 100%; }
+.tclayout.stack .tcopt { flex: 0 1 var(--side); max-width: 100%; }
 
 /* a phone: one box per line, full width, and less of the page given over to margin */
 @media (max-width: 560px) {
@@ -2114,7 +2360,7 @@ main.stack { padding: 0 12px 420px; }
 /* The banner tabs under the search bar while no filter is set (filterbar.ts's `bannersHtml`). A set is
    one piece of art laid down at the set's width (16:9, so 56.25cqw tall), each box cutting out its own
    strip: the banner the top 30%, any tabs under it the next 30% each. */
-.banners { display: flex; flex-direction: column; gap: 12px; max-width: 360px; }
+.banners { display: flex; flex-direction: column; gap: 12px; max-width: var(--side); }
 .bannerset { container-type: inline-size; display: flex; flex-direction: column; gap: 6px; }
 .banner {
   position: relative;
@@ -2171,6 +2417,7 @@ main.stack { padding: 0 12px 420px; }
   pointer-events: none;
 }
 body.backdropped { background: transparent; }
+body.backdropped:not(.nobanners) main { background: transparent; }
 /* an animated set (backdropanim.ts): its square canvas laid as the still was, the still gone from its first frame */
 .backdrop canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; }
 .backdrop.animated { background-image: none !important; }
@@ -2231,7 +2478,10 @@ body.nobanners.backdropped { background: var(--bg); }
   overflow: hidden;
   background: linear-gradient(180deg, color-mix(in srgb, var(--mem) 55%, #000), color-mix(in srgb, var(--mem) 85%, #000));
   border-bottom: 4px solid var(--mem);
-  transition: transform .12s;
+  /* lifted by `top`, not a transform: an animating transform gets its own layer, and the cost tags painted after it
+     were pulled onto layers with it, their text re-rastered (a flicker across the page) */
+  top: 0;
+  transition: top .12s;
 }
 .tcard-img { display: block; width: 80px; height: 80px; }
 .tcard-cost {
@@ -2242,12 +2492,18 @@ body.nobanners.backdropped { background: var(--bg); }
   border-top-left-radius: 4px;
   background: rgba(10, 11, 14, .82);
   color: var(--mem);
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 10px;
   font-weight: 700;
   line-height: 13px;
 }
 .tcard-up { margin-left: 3px; color: var(--neon); font-size: 9px; }
 .tcard-dpr { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
-a.tcard:hover .tcard-art { transform: translateY(-2px); }
-a.tcard:hover .tcard-dpr { color: var(--accent); }
+/* a card's hover (tierlist.ts), by the pointer: the best team's three portraits as the cards draw them, each cost on
+   its corner */
+.pop.tteam { display: flex; gap: 4px; padding: 4px; border-radius: 6px; pointer-events: none; }
+/* the hover's portraits at 2/3 a card's height */
+.pop.tteam .tcard-art { width: 54px; border-bottom-width: 3px; }
+.pop.tteam .tcard-img { width: 54px; height: 54px; }
+a.tcard:hover .tcard-art { top: -2px; }
+a.tcard:hover .tcard-dpr { color: var(--phrolova); }

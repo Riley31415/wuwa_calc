@@ -266,6 +266,7 @@ const VERINA_TALENTS = new Talent({
 // anything nanoka's Skill Attributes table does not expose stays 0
 const VERINA_RESONATOR = new Resonator({
   id: 1503,
+  release: 1.0,
   name: "Verina",
   stats: [[Stat.BaseHp, 14237.5], [Stat.BaseAtk, 337.5], [Stat.BaseDef, 1099.998]],
   talent: VERINA_TALENTS,

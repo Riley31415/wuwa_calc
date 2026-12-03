@@ -656,6 +656,7 @@ Iai.setAfter([IaiFlash, Iai]);
 
 export const HIYUKI_RESONATOR = new Resonator({
   id: 1108,
+  release: 3.3,
   name: "Hiyuki",
   stats: [[Stat.BaseHp, 10300], [Stat.BaseAtk, 462.5], [Stat.BaseDef, 1112.2202]],
   talent: HIYUKI_TALENTS,
