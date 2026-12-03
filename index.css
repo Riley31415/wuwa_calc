@@ -11,15 +11,11 @@
 *, *::before, *::after { box-sizing: border-box; }
 /* a button's text is never selected, the nav's links included */
 button, .pagetoggle a { -webkit-user-select: none; user-select: none; }
+/* form controls take the page's face rather than the system's own */
+button, input, select, textarea { font-family: inherit; }
 
-/* Lagu Sans, the site's text face: the weights it sets (650 draws as Bold), no italics. `block`, with the pages
-   preloading them: text waits a moment for its face rather than drawing in a fallback and reflowing as it lands */
-@font-face { font-family: "Lagu Sans"; font-weight: 400; font-display: block;
-  src: url("fonts/lagu-sans/LaguSans-Regular.woff2") format("woff2"); }
-@font-face { font-family: "Lagu Sans"; font-weight: 500; font-display: block;
-  src: url("fonts/lagu-sans/LaguSans-Medium.woff2") format("woff2"); }
-@font-face { font-family: "Lagu Sans"; font-weight: 700; font-display: block;
-  src: url("fonts/lagu-sans/LaguSans-Bold.woff2") format("woff2"); }
+/* Lagu Sans, the site's name (`.brand`): Black, the one weight it sets, preloaded by the pages. `block`: the name
+   waits a moment for its face rather than drawing in a fallback and reflowing as it lands */
 @font-face { font-family: "Lagu Sans"; font-weight: 900; font-display: block;
   src: url("fonts/lagu-sans/LaguSans-Black.woff2") format("woff2"); }
 
@@ -53,8 +49,8 @@ button, .pagetoggle a { -webkit-user-select: none; user-select: none; }
   --mint:   #3ddc7a;
   --neon:   #39ff14;
 
-  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  --sans: "Lagu Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  /* the one face the whole site is set in, but for its name (`.brand`); Carlito is Calibri's metric twin */
+  --sans: Calibri, Carlito, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
   /* square corners everywhere on purpose — the two knobs every rounded-corner rule in this
      file reads from, kept rather than deleted so a future change is one edit, not a hunt. */
@@ -79,8 +75,9 @@ button, .pagetoggle a { -webkit-user-select: none; user-select: none; }
      the table edge. index.js adds it to that column's track width too — the two must agree. */
   --lead: 10px;
   /* the aside's column (README, Settings, search, banners): one width for every box in it, and what
-     table.ts's `fitSide()` measures the room beside the table against */
-  --side: 320px;
+     `fitSide()` (sidefit.ts) measures the room beside the table against. It sets this to the README's longest
+     line; this is only the width before its first measure */
+  --side: 360px;
 }
 
 html { background: var(--bg); }
@@ -201,6 +198,7 @@ body:has(> .topnav) { --navh: 53px; }
 .brand {
   justify-self: start;
   color: var(--phrolova);
+  font-family: "Lagu Sans", var(--sans);
   font-size: 22px;
   font-weight: 900;
   letter-spacing: .3px;
@@ -252,7 +250,7 @@ body:has(> .topnav) { --navh: 53px; }
   white-space: nowrap;
   transition: color .12s;
 }
-.pagetoggle a[href]:hover { color: var(--ink); }
+.pagetoggle a[href]:hover { color: var(--phrolova); }
 /* the page it is on in Phrolova's colour, its icon with it */
 .pagetoggle a[aria-current] { color: var(--phrolova); cursor: default; }
 .pagetoggle svg {
@@ -266,9 +264,6 @@ body:has(> .topnav) { --navh: 53px; }
   transition: stroke .12s;
 }
 .pagetoggle a[aria-current] svg, .pagetoggle a[href]:hover svg { stroke: var(--phrolova); }
-/* the Team third's members (team.ts) in the icons' place, close together */
-.pagetoggle .teamicon { flex: none; width: 22px; height: 22px; object-fit: contain; }
-.pagetoggle .teamicon + .teamicon { margin-left: -6px; }
 /* the team page's right end: the banner switch, then the peeb switch */
 .navend { grid-column: -2; justify-self: end; display: flex; align-items: center; gap: 8px; }
 /* the switch's labels go only once the name, the labelled switch and the peeb switch no longer fit beside one
@@ -276,17 +271,17 @@ body:has(> .topnav) { --navh: 53px; }
 @media (max-width: 729px) {
   .peebs .topnav { grid-template-columns: 1fr auto auto; }
   .peebs .pagetoggle a { padding: 0 8px; }
-  .peebs .pagetoggle span:not(.knob) { display: none; }
+  .peebs .pagetoggle svg + span { display: none; }
 }
 /* short of room to centre it with a clear gap either side, the switch stands beside the peeb switch instead */
 @media (max-width: 679px) {
   .topnav { grid-template-columns: 1fr auto auto; }
 }
 @media (max-width: 539px) {
-  /* the phone's 12px edges; the switch's halves their icons alone */
+  /* the phone's 12px edges; the switch's halves their icons alone (a half with no icon keeps its label) */
   .topnav { column-gap: 8px; padding-inline: 12px; }
   .pagetoggle a { padding: 0 8px; }
-  .pagetoggle span:not(.knob) { display: none; }
+  .pagetoggle svg + span { display: none; }
 }
 /* too narrow for the name beside the switch with the peeb artist's credit out: the name goes, and the switch
    never under its icons-only size; past that the credit clips rather than squeeze it */
@@ -302,14 +297,14 @@ body:has(> .topnav) { --navh: 53px; }
 }
 @media (max-width: 958px) {
   .teampage.peebs .pagetoggle a { padding: 0 8px; }
-  .teampage.peebs .pagetoggle span:not(.knob) { display: none; }
+  .teampage.peebs .pagetoggle svg + span { display: none; }
 }
 @media (max-width: 811px) {
   .teampage .topnav { grid-template-columns: 1fr auto auto; }
 }
 @media (max-width: 767px) {
   .teampage .pagetoggle a { padding: 0 8px; }
-  .teampage .pagetoggle span:not(.knob) { display: none; }
+  .teampage .pagetoggle svg + span { display: none; }
 }
 /* the peeb artist's credit folds away before the name goes, the switch then the size it is with peebs off */
 @media (max-width: 789px) {
@@ -478,7 +473,7 @@ a[href^="http"]::after {
   border-radius: var(--r);
   background: color-mix(in srgb, var(--red) 10%, var(--surface));
   color: var(--ink);
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 12px;
   line-height: 1.45;
   white-space: pre-wrap;
@@ -593,10 +588,10 @@ a[href^="http"]::after {
 .rtables { grid-template-columns: auto auto; column-gap: 12px; }
 .rtables > :not(.tsum) { grid-column: 1; }
 .rtable.tsum { grid-column: 2; grid-row: 2; display: grid; min-width: 0; box-shadow: var(--sh-drop); overflow: hidden; }
-.tsum .tdps, .tsum .tdpr { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.tsum .tdps, .tsum .tdpr { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; font-family: var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); }
 .tsum .rthead .c { text-align: center; }
 /* a figure and its label at half its size, baselines level: one fixed size, whatever the figure's width */
-.tsum .fig { display: flex; align-items: baseline; gap: .15em; white-space: nowrap; line-height: 1; font-family: var(--mono); font-size: 30px; font-weight: 700; color: var(--ink); }
+.tsum .fig { display: flex; align-items: baseline; gap: .15em; white-space: nowrap; line-height: 1; font-family: var(--sans); font-size: 30px; font-weight: 700; color: var(--ink); }
 .tsum .fig > span { font-size: .5em; font-family: var(--sans); }
 .tsum .fig .sep { font-size: .6em; }
 /* set as the column headings and the chart's caption are, not as the figure above it */
@@ -750,7 +745,7 @@ a[href^="http"]::after {
      tables read in one rhythm */
   padding: 7px 10px;
   border-top: 1px solid transparent;
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   line-height: 19px;
@@ -1031,11 +1026,10 @@ main::before { content: ""; display: block; height: var(--navh, 0px); }
   padding: 2px 6px; border: 1px solid var(--line-2); border-radius: 4px;
   background: var(--surface-3); color: var(--ink); font-family: var(--sans); font-size: 12px;
 }
-/* the name takes up the slack, centred in it: a box with nothing else in its head reads as a title over it */
+/* the name takes up the slack, which is the whole of what pins the box to the right edge */
 .tcopt-name {
   flex: 1;
   display: flex;
-  justify-content: center;
   align-items: baseline;
   gap: 5px;
   padding: 0;
@@ -1043,7 +1037,7 @@ main::before { content: ""; display: block; height: var(--navh, 0px); }
   background: none;
   font: inherit;
   color: var(--ink);
-  text-align: center;
+  text-align: left;
   cursor: pointer;
 }
 .tcopt-name:hover { color: var(--accent); }
@@ -1065,9 +1059,12 @@ main::before { content: ""; display: block; height: var(--navh, 0px); }
 .setrows { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 7px; margin-top: 7px; }
 .setrow { display: contents; }
 .setrow > :not(.setlabel) { justify-self: start; }
-.setlabel { align-self: center; color: var(--ink-2); font-size: 12px; font-weight: 650; white-space: nowrap; }
+/* set as the README's body text is (`.tcopt-desc`) */
+.setlabel { align-self: center; color: var(--ink-2); white-space: nowrap; }
 .tcopt-desc ul { margin: 0; padding-left: 15px; }
 .tcopt-desc li { margin: 3px 0; }
+/* the README's copy `fitSide()` measures the column off (laid out inline there): each line on one line */
+.tcopt.measure li { white-space: nowrap; }
 
 
 /* The option search (index.js's own `searchResults()`): a plain themed input, with the top matches
@@ -1253,7 +1250,7 @@ main::before { content: ""; display: block; height: var(--navh, 0px); }
 }
 .ctxitem {
   padding: 4px 12px; border: 0; background: none; text-align: left;
-  font-family: var(--sans); font-size: 12px; color: var(--ink); cursor: pointer;
+  font: 400 12px/1.5 var(--sans); color: var(--ink); cursor: pointer;
 }
 .ctxitem:hover { background: color-mix(in srgb, var(--ink) 8%, var(--surface-3)); }
 /* a line that opens a card of its own lines beside the menu on hover (table.ts's `showMenu`) */
@@ -1368,7 +1365,7 @@ main::before { content: ""; display: block; height: var(--navh, 0px); }
 /* one font, one size, one weight — same reasoning as the rotation table's own `.c` below */
 .trow .c {
   padding: 6px 10px;
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 13px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -1486,8 +1483,8 @@ main::before { content: ""; display: block; height: var(--navh, 0px); }
 /* each block after the first opens on a divider, the divider's pixel taken back off the cell's 10px
    padding so a name stands as far from its colour bar in every block */
 .valuepage .trow .c.blockstart { border-left: 1px solid var(--line); padding-left: 9px; }
-/* the Tier List's sliver of gap between the tier names and the blocks */
-.valuepage .trow .c.tiergap { width: 6px; padding: 0; }
+/* the Tier List's sliver of gap before each block, as wide as its track (`.tierpage .tgrid`) */
+.valuepage .trow .c.tiergap { padding: 0; }
 .valuepage .resetlink:hover { color: var(--red); }
 /* the Value page's gain heading switches the table between score and DPR */
 .valuepage .trow.thead .c.modehead { cursor: pointer; }
@@ -1674,7 +1671,8 @@ main::before { content: ""; display: block; height: var(--navh, 0px); }
    first, over <main>'s right `--sbw` */
 body.teampage .topnav { background: none; }
 body.teampage main, #app.logpinned > main {
-  --maskh: var(--navh, 0px);
+  /* 12px clear under the switches, the gap the main page's first box keeps off them */
+  --maskh: calc(var(--navh, 0px) + 12px);
   mask-image: linear-gradient(transparent var(--maskh), #000 var(--maskh)), linear-gradient(#000, #000);
   mask-size: 100% 100%, var(--sbw, 0px) 100%;
   mask-position: 0 0, right 0 top 0;
@@ -1749,15 +1747,19 @@ body.teampage main { padding-bottom: 100dvh; }
   touch-action: none;
 }
 .celldot::before { content: ""; position: absolute; inset: -16px; }
-/* the copy buttons under a table block (table.ts's `showCopyMenu`): a `.ctxmenu` card laid in the
-   table's wrap so it scrolls with the block */
+/* the copy buttons under a table block (table.ts's `showCopyMenu`), laid in the table's wrap so it
+   scrolls with the block */
 /* hung in `.tcbody`, not the clipped `.tcwrap`: over the table (0), under the pinned heading (5) */
 .tcbody { position: relative; }
+/* drawn as a `.pop` panel is: its border, shadow and font, each line spaced as a panel row */
 .copymenu {
   position: absolute; z-index: 4;
-  border-radius: var(--r); overflow: hidden;
-  background: var(--surface-3); box-shadow: var(--sh-2);
+  border: 1px solid var(--line-2);
+  background: var(--surface-3); box-shadow: 0 20px 44px -12px rgba(0, 0, 0, .95), 0 0 0 1px rgba(0, 0, 0, .35);
   display: flex; flex-direction: column;
+}
+.copymenu .ctxitem {
+  padding: 1.5px 11px; white-space: nowrap; font-size: 13px; color: var(--ink-2);
 }
 /* the team page's (detailcopy.ts's `showCopyMenu`): floated as its panels are, above them (layer.ts) */
 .copymenu.teamcopy { position: fixed; }
@@ -1768,7 +1770,7 @@ body.teampage main { padding-bottom: 100dvh; }
 .runerr-banner {
   margin: 12px 0 0; padding: 10px 14px; border-radius: var(--r);
   border: 1px solid var(--red); color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--surface));
-  white-space: pre-wrap; overflow-wrap: anywhere;
+  white-space: pre-wrap; overflow-wrap: anywhere; cursor: copy;
 }
 
 .r {
@@ -1794,7 +1796,7 @@ body.teampage main { padding-bottom: 100dvh; }
      side its digits actually run up against — the table's own right edge, a neighbouring
      column, and the outline a lifted column is drawn with (see wireColumnDrag) */
   padding: 7px 5px 7px 2px;
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 13px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -2099,7 +2101,7 @@ body.coldrag { user-select: none; }
   /* the exact same font/size/weight the table's own stat columns use (see `.num`/`.c` below) —
      no separate scale for a popover just because it floats above the table instead of sitting
      in it. */
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 13px;
   font-weight: 400;
   color: var(--ink-2);
@@ -2108,6 +2110,8 @@ body.coldrag { user-select: none; }
 /* A one-line panel: prose, not figures, so it reads in the page's own face rather than the
    tabular one every other panel uses. */
 .pop.tip { font-family: inherit; font-size: 12px; color: var(--ink-2); }
+/* a selected block's sums (detailcells.ts), beside its copy menu: no empty band over or under the rows */
+.pop.blocksum { padding-top: 0; padding-bottom: 0; }
 /* a requirement row's trailing note ("(Met)", "+ 5.00 raw"), after its right-aligned figure */
 .pop.tip td.n { padding-left: 6px; white-space: nowrap; }
 
@@ -2209,7 +2213,7 @@ body.coldrag { user-select: none; }
 .eventlog ol {
   margin: 0;
   padding: 10px 16px 12px 38px;
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 11.5px;
   line-height: 1.85;
   color: var(--ink-2);
@@ -2234,7 +2238,7 @@ body.coldrag { user-select: none; }
   border-radius: var(--r-s);
   background: rgba(0, 0, 0, .4);
   color: var(--dim);
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 11.5px;
   white-space: pre-wrap;
   overflow-x: auto;
@@ -2242,7 +2246,7 @@ body.coldrag { user-select: none; }
 .error code {
   padding: 1px 5px;
   background: rgba(0, 0, 0, .45);
-  font-family: var(--mono);
+  font-family: var(--sans);
   color: var(--amber);
 }
 
@@ -2270,6 +2274,9 @@ body.coldrag { user-select: none; }
      the huge shrink factor on the band above is what spends itself first: a table too wide to
      sit centred eats the band, sliding left, and only once it is gone does anything else give. */
   .tcbody { min-width: 0; }
+  /* beside the aside, never shrunk by flex: a shrink is shared in proportion, so the table lost a fraction of a pixel
+     while the band still had room (a tier block's third portrait wrapped). It takes only what the aside leaves. */
+  .tclayout:not(.stack) > .tcbody { flex-shrink: 0; max-width: calc(100% - var(--side) - var(--sb, 17px) - 20px); }
   /* centred either way: beside the table the empty band above is what it centres against, and
      stacked the aside is narrowed to the table's own width and centred with it (`fitSide()`), so
      the boxes and the search bar still keep the line the table keeps */
@@ -2428,23 +2435,34 @@ body.nobanners.backdropped { background: var(--bg); }
 
 /* ------------------------------------------------------------------ tier list cards */
 
-/* The Tier List (tierlist.ts's `render`): the table stands against the aside, a tier per row, and each block's
-   cards wrap inside a column a third of the room left of it, three cards wide at most. */
+/* The Tier List (tierlist.ts's `render`): the table centred on the page like the others', a tier per row, and each
+   block's cards wrap in a column three cards wide at most, once the centring band has given up its room. */
 /* none of the other pages' 420px run-out: the page scrolls only once the tiers outgrow the window */
 .tierpage main { padding-bottom: 26px; }
-.tierpage .tcbody { flex: 1 1 0; margin-left: 0; }
-/* none of the other pages' empty band on the left: the tiers stand against the aside, reaching left only as far
-   as their capped columns need (`justify-content: end` below) */
-.tierpage .tclayout::before { display: none; }
 .tierpage { --tiercol: 64px; }
-/* only as wide as its capped columns (never past the room it has), against the aside */
-.tierpage .tcwrap { width: fit-content; max-width: 100%; margin-left: auto; transition: filter .15s; }
+/* only as wide as its capped columns (never past the room it has) */
+.tierpage .tcwrap { width: fit-content; max-width: 100%; transition: filter .15s; }
 /* the tier table alone blurred under the bar while it fills in; the aside stays sharp */
 .tierpage:has(#loading:not([hidden])) .tcwrap { filter: blur(3px) brightness(.75); }
-/* three cards and their gaps (`.tcard` 82px, `.tiercards` 6px gap and 10px padding a side) */
-.tierpage { --tiermax: calc(3 * 82px + 2 * 6px + 20px); }
-.tierpage .tgrid { grid-template-columns: var(--tiercol) 6px minmax(0, var(--tiermax)) 6px minmax(0, var(--tiermax))
-  6px minmax(0, var(--tiermax)) !important; justify-content: end; }
+/* three cards and their gaps (`.tcard` 82px, `.tiercards` 6px gap and 4px padding a side: blocks twice as far apart
+   as the portraits inside one) */
+/* `--rolegap` between the blocks, 6px between the tier names and the first */
+.tierpage { --tiermax: calc(3 * 82px + 2 * 6px + 8px); --rolegap: 9px; }
+/* every block a whole number of portraits wide, no slack after the last: the table's room (`fitSide()`'s
+   `--tableroom`) less the tier names and gaps, rounded down to a portrait (82px + 6px gap) in all three blocks */
+.tierpage .tgrid {
+  --tierw: clamp(90px, round(down, var(--tableroom, 9999px) - var(--tiercol) - 6px - 2 * var(--rolegap) - 6px, 264px)
+    / 3 + 2px, var(--tiermax));
+  grid-template-columns: var(--tiercol) 6px var(--tierw) var(--rolegap) var(--tierw) var(--rolegap) var(--tierw)
+    !important;
+  justify-content: end;
+}
+/* beside the aside, never under two portraits a block: narrower, `fitSide()` finds no room and stacks the aside on top */
+.tierpage .tclayout:not(.stack) .tgrid {
+  min-width: calc(var(--tiercol) + 6px + 2 * var(--rolegap) + 3 * (2 * 82px + 6px + 8px));
+}
+/* stacked, the page's width rather than the table's own (`.tclayout.stack`): on a phone the blocks wrap down to one */
+.tierpage .tclayout.stack { width: auto; }
 .tierpage .trow.thead .c.tierhead { text-align: center; }
 .tierpage .trow .c.tier { font-size: 18px; padding: 6px 0; text-align: center; }
 .tierpage .trow:not(.thead):hover .c { background: transparent; }
@@ -2454,7 +2472,7 @@ body.nobanners.backdropped { background: var(--bg); }
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 8px 6px;
-  padding: 8px 10px;
+  padding: 8px 4px;
   white-space: normal;
   overflow: visible;
 }
@@ -2498,7 +2516,7 @@ body.nobanners.backdropped { background: var(--bg); }
   line-height: 13px;
 }
 .tcard-up { margin-left: 3px; color: var(--neon); font-size: 9px; }
-.tcard-dpr { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+.tcard-dpr { font-family: var(--sans); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
 /* a card's hover (tierlist.ts), by the pointer: the best team's three portraits as the cards draw them, each cost on
    its corner */
 .pop.tteam { display: flex; gap: 4px; padding: 4px; border-radius: 6px; pointer-events: none; }

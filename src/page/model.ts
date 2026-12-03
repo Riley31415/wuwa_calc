@@ -9,7 +9,7 @@ import { baseSequence } from "../engine/def/gear.js";
 import type { Weapon } from "../engine/def/resonator.js";
 import { buildReport } from "./report.js";
 import type { Report } from "./report.js";
-import { member, comboOf, eligibleWeapons, shownRanks, sequenceLevels, grantToOne, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, defaultFilters, bestKey, axisOpen, filterSignature, loadoutName, compares, costBuild, costRefine, grantHolders, hasBuild, isSignature, standardWeapon, rankValue } from "../solve/solver.js";
+import { member, comboOf, eligibleWeapons, shownRanks, sequenceLevels, grantToOne, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, defaultFilters, bestKey, axisOpen, filterSignature, loadoutName, compares, costBuild, costRefine, grantHolders, isSignature, standardWeapon, rankValue, rankShown } from "../solve/solver.js";
 import type { Member, Combo, Pick, Filters, Solved, Axis, TeamCost, ScopedCompare } from "../solve/solver.js";
 import { runTeamTraced, runFromScore, erRollsFor } from "../solve/teamrun.js";
 import type { TeamRun } from "../solve/teamrun.js";
@@ -39,7 +39,7 @@ export type ResonatorFilter = "include" | "exclude";
 export type GearKind = "echo";
 
 /** Spaceless hash forms back to the plain name. An older link's `(support)` form lands on the bare name (a
- *  support's role needs no suffix); `(mdps)` is left on the tag, where it now names the role. */
+ *  support's role needs no suffix); its `(mdps)` reads as `(main)` (hash.ts). */
 export const RESONATOR_NAME_BY_COMPACT = new Map<string, string>();
 for (const members of Object.values(TEAMS)) {
   for (const m of members) {
@@ -81,8 +81,8 @@ export const MATRIX_RESONATORS = new Set(
 /* ---------------------------------------------------------------------------------- filters */
 
 /** Resonators required/barred as one build in one role, keyed as the name cell reads it with the weapon on
- *  the end where it isn't their default and " (mdps)" where they are the team's mdps ("Phrolova (mdps)",
- *  "Phrolova S2R1 (mdps)", "Phrolova S2 Cosmic Ripples R3": `memberTag`). The names and roles pick which
+ *  the end where it isn't their default and " (main)" where they are the team's mdps ("Phrolova (main)",
+ *  "Phrolova S2R1 (main)", "Phrolova S2 Cosmic Ripples R3": `memberTag`). The names and roles pick which
  *  teams are built, the levels and weapons which rows show. */
 export const resonatorFilters = new Map<string, ResonatorFilter>();
 /** The same by the echo set a row runs — only ever set while that axis has a column on screen. */
@@ -136,7 +136,7 @@ export function settleLevels(): void {
     for (const [key] of keys) if (!levels.includes(parseTag(key).sequence)) resonatorFilters.delete(key);
     if (!keys.some(([, mode]) => mode === "include") || included(who) || !levels.length) continue;
     const t = parseTag(who), m = memberNamed(t.owner, t.mdps);
-    const tag = m ? buildTag(m, filters.cost, false) ?? buildTag(m, filters.cost, true) : null;
+    const tag = m ? buildTag(m, filters.cost, m.mainDps) : null;
     resonatorFilters.set(tag ?? joinTag(t.owner, levels[0]!, "", t.mdps), "include");
   }
 }
@@ -187,19 +187,27 @@ export const tagOwner = (tag: string): string => NAMES_LONGEST.find((n) => tag =
 /** A tag read back: whose, at which level, its weapon part — "" their standard at a rank the cost
  *  hands out, "R3" their signature, "Cosmic Ripples R3" any other weapon — and whether it is their mdps role. */
 export function parseTag(tag: string): { owner: string; sequence: number; part: string; mdps: boolean } {
-  const owner = tagOwner(tag), mdps = tag.endsWith(" (mdps)");
-  const rest = tag.slice(owner.length, mdps ? -" (mdps)".length : undefined);
+  const owner = tagOwner(tag), mdps = tag.endsWith(" (main)");
+  const rest = tag.slice(owner.length, mdps ? -" (main)".length : undefined);
   const [, seq, joined, sig, named] = /^(?: S(\d))?(?:(R\d)| (R\d)| (.+ R\d))?$/.exec(rest) ?? [];
   return { owner, sequence: +(seq ?? 0), part: joined ?? sig ?? named ?? "", mdps };
 }
-/** A tag down to whose it is and in which role, its level and weapon dropped: "Phrolova S2R1 (mdps)" is
- *  "Phrolova (mdps)". Two tags with the same one are two builds of the same slot. */
+/** A tag down to whose it is and in which role, its level and weapon dropped: "Phrolova S2R1 (main)" is
+ *  "Phrolova (main)". Two tags with the same one are two builds of the same slot. */
 export const bareTag = (tag: string): string => {
   const t = parseTag(tag);
   return joinTag(t.owner, 0, "", t.mdps);
 };
-/** A member as `bareTag` reads them: "Phrolova (mdps)" on her own teams, "Phrolova" where she is subdps. */
+/** A member as `bareTag` reads them: "Phrolova (main)" on her own teams, "Phrolova" where she is subdps. */
 export const memberBare = (m: Member): string => joinTag(m.name, 0, "", m.mainDps);
+/** The names some team fields as its mdps. */
+const MAIN_NAMES = new Set(Object.values(TEAMS).flat().filter((m) => m.mainDps).map((m) => m.name));
+/** The word a tag's role reads as on the page: "main" for the team's mdps, "sub" for one who is some other team's
+ *  mdps, else none. */
+export const roleWord = (tag: string): string => (parseTag(tag).mdps ? "main" : MAIN_NAMES.has(tagOwner(tag)) ? "sub"
+  : "");
+/** A tag as the page writes it: "Phrolova S2R1 (main)", "Phrolova R1 (sub)", "Verina". */
+export const tagText = (tag: string): string => (roleWord(tag) === "sub" ? `${tag} (sub)` : tag);
 /** The role a tag names (`roleOf`): its suffix says mdps, and the rest is fixed by name. */
 const tagRole = (tag: string): Role => (parseTag(tag).mdps ? "mdps" : TWO_VIGOR.has(tagOwner(tag)) ? "support"
   : "subdps");
@@ -222,22 +230,34 @@ export function weaponPart(m: Member, weapon: Weapon, cost: TeamCost = filters.c
   return `${base} R${weapon.refinement}`;
 }
 /** A tag from its parts: the level joins a signature rank ("S2R1"), anything else follows a space, and an
- *  mdps role closes it (" (mdps)"). */
+ *  mdps role closes it (" (main)"). */
 export const joinTag = (name: string, sequence: number, part: string, mdps = false): string =>
   name + (sequence ? ` S${sequence}` : "") + (!part ? "" : /^R\d$/.test(part) && sequence ? part : ` ${part}`)
-  + (mdps ? " (mdps)" : "");
-/** A member's build as their tag: "Phrolova S2R1 (mdps)", "Phrolova S2 Cosmic Ripples R3". */
+  + (mdps ? " (main)" : "");
+/** A member's build as their tag: "Phrolova S2R1 (main)", "Phrolova S2 Cosmic Ripples R3". */
 export const memberTag = (m: Member, combo: Combo, cost: TeamCost = filters.cost): string =>
   joinTag(m.name, combo.sequence, weaponPart(m, combo.weapon, cost), m.mainDps);
+/** A shown rank (`rankValue`) worded as a tag: "Lucielle S1R1", "Phrolova S2 Cosmic Ripples R3". */
+export function rankTag(resonator: string, value: string): string {
+  const { weapon, sequence } = rankShown(value), m = memberNamed(resonator);
+  const w = m?.loadout.refinements.flat().find((x) => x.name === weapon);
+  return joinTag(resonator, sequence, m && w ? weaponPart(m, w) : weapon);
+}
+/** `rankTag` read back, the owner left off ("S1R1" is "S1 Meow R1"); one naming no weapon of theirs stays as
+ *  written. */
+export function rankOfTag(resonator: string, text: string): string {
+  const tag = text ? `${resonator} ${text}` : resonator, t = parseTag(tag), m = memberNamed(resonator);
+  const w = m && joinTag(resonator, t.sequence, t.part) === tag ? tagWeapon(m, t.part, filters.cost) : undefined;
+  return w ? rankValue(w.name, t.sequence) : text;
+}
 /** The tag of a member's build under `cost`, holding its grant or not (`costBuild`). */
 function buildTag(m: Member, cost: TeamCost, holds: boolean): string | null {
   const b = costBuild(m, cost, holds);
   return b ? joinTag(m.name, b.sequence, weaponPart(m, m.loadout.refinements[b.weapon]![b.refine]!, cost), m.mainDps)
     : null;
 }
-/** A member's tag as the current cost builds them: their build without its grant, else with it. */
-export const costTag = (m: Member): string => buildTag(m, filters.cost, false) ?? buildTag(m, filters.cost, true) ??
-  memberBare(m);
+/** A member's tag as the current cost builds them: the grant is the main DPS's alone (`grantHolders`). */
+export const costTag = (m: Member): string => buildTag(m, filters.cost, m.mainDps) ?? memberBare(m);
 /** The weapon a tag's part names, off this member's loadout — the standard at `cost`'s rank for a bare one. */
 function tagWeapon(m: Member, part: string, cost: TeamCost): Weapon | undefined {
   const l = m.loadout, all = l.refinements.flat();
@@ -252,48 +272,30 @@ function tagWeapon(m: Member, part: string, cost: TeamCost): Weapon | undefined 
 /** Every level a member can run on some row here: an `mdps` grant lands on the main DPS alone. */
 export const memberLevels = (m: Member, f: Filters = filters): number[] =>
   [...new Set(grantToOne(f.cost) ? sequenceLevels(m, f, m.mainDps) : sequenceLevels(m, f, true))].sort((a, b) => a - b);
-/** Whether `who` (a `bareTag`, "Phrolova (mdps)") has a tag in the include pool. */
+/** Whether `who` (a `bareTag`, "Phrolova (main)") has a tag in the include pool. */
 export const included = (who: string): boolean =>
   [...resonatorFilters].some(([key, mode]) => mode === "include" && bareTag(key) === who);
 /** Whether include `tag` holds for this member: its level unless their Sequences are compared, its
  *  weapon unless their Weapons are, its rank unless their refines are — while their includes are only
  *  their cost builds. Any other include of theirs narrows every compare to the builds named. */
 function tagHolds(tag: string, m: Member, combo: Combo, f: Filters = filters): boolean {
-  // a cost-tier build (with or without the grant) stands for the other too: "Phrolova R1" under s3m
-  // is also her S3R1 where she holds it
-  const tiers = [true, false].map((h) => buildTag(m, f.cost, h));
-  if (tiers.includes(tag) && tiers.includes(memberTag(m, combo, f.cost))) return true;
   // a row a "Show" entry put there (another rank or level) stands beside the build the tag names
   if (shownRanks(m, f).some(([w, r, s]) => s === combo.sequence &&
     m.loadout.refinements[w]?.[r]?.name === combo.weapon.name)) return true;
   const t = parseTag(tag);
   const all = [...resonatorFilters].every(([key, mode]) => mode !== "include" || bareTag(key) !== memberBare(m) ||
-    tiers.includes(key));
+    buildTag(m, f.cost, m.mainDps) === key);
   if (t.sequence !== combo.sequence && !(all && axisOpen(m, f, "sequences"))) return false;
   if (all && axisOpen(m, f, "weapons")) return true;
   const part = weaponPart(m, combo.weapon, f.cost), unranked = (p: string): string => p.replace(/ ?R\d$/, "");
   return part === t.part || (all && axisUsed(m, f, "refines") && unranked(part) === unranked(t.part));
 }
 
-/** Each tag carried from cost `from` to `to`, in its own role. A tag that was their build holding the
- *  grant becomes their holding build under `to`, where some team (shown or not) hands it to them in that
- *  role; one that was their build without it becomes that, where some team leaves it to another — so
- *  S0 into s2r1 mdps is S2 on their own teams, and back again S0. A tag that was neither (an S1 or S3 of
- *  their own picking, another weapon) keeps its level and weapon. */
+/** Each tag carried from cost `from` to `to`, one for one in its own role (mdps and subdps are
+ *  separate tags). A tag that was their cost build becomes their build under `to` — so S0R1 (main)
+ *  into s2r1 mdps is S2R1 (main), and back again S0R1. Any other (an S1 or S3 of their own picking,
+ *  another weapon) keeps its level and weapon. */
 export function carryTags(from: TeamCost, to: TeamCost): void {
-  const roles = (who: string, cost: TeamCost): { hold: Set<string>; rest: Set<string> } => {
-    const f = { ...filters, cost }, hold = new Set<string>(), rest = new Set<string>();
-    for (const ms of Object.values(TEAMS)) {
-      const i = ms.findIndex((m) => memberBare(m) === who);
-      if (i < 0 || !ms.every((m) => hasBuild(m, f))) continue;
-      const holders = grantHolders(ms, f);
-      const h = holders.includes(i) ? buildTag(ms[i]!, cost, true) : null;
-      const r = holders.length === 1 && holders[0] === i ? null : buildTag(ms[i]!, cost, false);
-      if (h) hold.add(h);
-      if (r) rest.add(r);
-    }
-    return { hold, rest };
-  };
   const reach = (who: string, cost: TeamCost): Set<number> => {
     const f = { ...filters, cost }, out = new Set<number>();
     for (const ms of Object.values(TEAMS)) {
@@ -301,40 +303,41 @@ export function carryTags(from: TeamCost, to: TeamCost): void {
     }
     return out;
   };
-  for (const who of new Set([...resonatorFilters.keys()].map(bareTag))) {
-    const was = roles(who, from), now = roles(who, to), { owner, mdps } = parseTag(who), m = memberNamed(owner, mdps);
-    for (const [tag, mode] of [...resonatorFilters].filter(([key]) => bareTag(key) === who)) {
-      const out = new Set<string>();
-      if (was.hold.has(tag)) for (const t of now.hold) out.add(t);
-      if (was.rest.has(tag)) for (const t of now.rest) out.add(t);
-      if (!was.hold.has(tag) && !was.rest.has(tag)) {
-        // its own pick: the same weapon and level, named as the new cost reads it; a level the new
-        // cost can't run moves to the level it builds them at (S0R3 into s6r5 is S6R3)
-        const t = parseTag(tag), w = m ? tagWeapon(m, t.part, from) : undefined;
-        const b = m && !reach(who, to).has(t.sequence) ? costBuild(m, to, false) ?? costBuild(m, to, true) : null;
-        out.add(m && w ? joinTag(owner, b?.sequence ?? t.sequence, weaponPart(m, w, to), mdps) : tag);
-      } else if (!out.size) for (const t of [...now.rest, ...now.hold]) out.add(t);
-      resonatorFilters.delete(tag);
-      for (const t of out) if (!resonatorFilters.has(t)) resonatorFilters.set(t, mode);
-    }
-  }
+  const carried = [...resonatorFilters].map(([tag, mode]): [string, ResonatorFilter] => {
+    const t = parseTag(tag), m = memberNamed(t.owner, t.mdps);
+    if (!m) return [tag, mode];
+    if (buildTag(m, from, m.mainDps) === tag) return [buildTag(m, to, m.mainDps) ?? tag, mode];
+    // its own pick: the same weapon and level, named as the new cost reads it; a level the new
+    // cost can't run moves to the level it builds them at (S0R3 into s6r5 is S6R3)
+    const w = tagWeapon(m, t.part, from);
+    if (!w) return [tag, mode];
+    const b = !reach(bareTag(tag), to).has(t.sequence) ? costBuild(m, to, m.mainDps) : null;
+    return [joinTag(t.owner, b?.sequence ?? t.sequence, weaponPart(m, w, to), t.mdps), mode];
+  });
+  resonatorFilters.clear();
+  for (const [t, mode] of carried) if (!resonatorFilters.has(t)) resonatorFilters.set(t, mode);
 }
 
-/** The rank shows the include tags stand for: a weapon or rank none of their cost builds wears
- *  ("Phrolova S2 Cosmic Ripples R3", "Phrolova S2R3") goes beside their rows as "Show X Rk" would,
- *  and comes off with its tag. Kept apart from shows picked by hand, which have chips of their own. */
+/** The rank show an include tag stands for: a level, weapon or rank their cost build doesn't wear ("Phrolova S2
+ *  Cosmic Ripples R3", "Phrolova S2R3") goes beside their rows, and comes off with its tag. */
+function tagShow(tag: string): ScopedCompare | null {
+  const t = parseTag(tag), m = memberNamed(t.owner, t.mdps);
+  if (!m || buildTag(m, filters.cost, m.mainDps) === tag) return null;
+  const w = tagWeapon(m, t.part, filters.cost);
+  return w ? { resonator: t.owner, on: "rank", value: rankValue(w.name, t.sequence), axis: "refines" } : null;
+}
+/** The include tags standing for rank show `s`. */
+export const showTags = (s: ScopedCompare): string[] => [...resonatorFilters].filter(([tag, mode]) => {
+  const own = mode === "include" ? tagShow(tag) : null;
+  return own && scopedKey(own) === scopedKey(s);
+}).map(([tag]) => tag);
 const tagShows = new Set<string>();
 export const isTagShow = (s: ScopedCompare): boolean => tagShows.has(scopedKey(s));
 export function syncTagShows(): void {
   const want = new Map<string, ScopedCompare>();
   for (const [tag, mode] of resonatorFilters) {
-    const t = parseTag(tag), m = memberNamed(t.owner, t.mdps);
-    if (mode !== "include" || !t.part || !m || [true, false].some((h) => buildTag(m, filters.cost, h) === tag))
-      continue;
-    const w = tagWeapon(m, t.part, filters.cost);
-    if (!w) continue;
-    const s: ScopedCompare = { resonator: t.owner, on: "rank", value: rankValue(w.name, t.sequence), axis: "refines" };
-    want.set(scopedKey(s), s);
+    const s = mode === "include" ? tagShow(tag) : null;
+    if (s) want.set(scopedKey(s), s);
   }
   filters.scoped = filters.scoped.filter((s) => !tagShows.has(scopedKey(s)) || want.has(scopedKey(s)));
   for (const key of [...tagShows]) if (!want.has(key)) tagShows.delete(key);
@@ -349,7 +352,7 @@ export function syncTagShows(): void {
  *  *either*: a member runs one chain level and one refinement at a time, so "Lupa S0" and "Lupa S3"
  *  set together can never both be true and would leave the table empty. Includes are grouped by
  *  whose tag they are, in which role (`bareTag`), and ORed inside a group; across groups they still
- *  stack, so Lupa S0 (mdps) with Galbrena S6 is a row where both hold.
+ *  stack, so Lupa S0 (main) with Galbrena S6 is a row where both hold.
  *
  *  A group says which of that slot's levels to keep, not that it has to be on the team at all
  *  (`teamWanted` decides that): a group naming a slot this row hasn't got stands aside. Excludes are
@@ -369,9 +372,9 @@ function tagsHold(row: TeamRow): boolean {
 
 /**
  * Which teams the include pool opens. Every tag names its resonator in one role (`roleOf`): `mdps`
- * where it reads "(mdps)", else `support` or `subdps` by name. The pool is read role by role: for each
+ * where it reads "(main)", else `support` or `subdps` by name. The pool is read role by role: for each
  * role it names, the team must field one of that role's names in that role — any one, since a team has
- * one mdps and naming two shows either's teams. Phrolova (mdps) alone is her own teams; with Ciaccona,
+ * one mdps and naming two shows either's teams. Phrolova (main) alone is her own teams; with Ciaccona,
  * those of them fielding him; with Cantarella beside him, those fielding either. Ciaccona alone is every
  * team he plays subdps on. A hidden tag strikes out only the builds and role it names.
  */
@@ -389,8 +392,8 @@ export function teamWanted(key: string, members: Member[]): boolean {
     if (!keys.length) continue;
     const open = axisOpen(m, filters, "sequences") || axisOpen(m, filters, "weapons") || axisUsed(m, filters,
       "refines") || shownRanks(m, filters).length > 0;
-    const builds = [true, false].map((h) => buildTag(m, filters.cost, h)).filter((t): t is string => t !== null);
-    if (!open && builds.length && builds.every((t) => resonatorFilters.get(t) === "exclude")) return false;
+    const build = buildTag(m, filters.cost, m.mainDps);
+    if (!open && build && resonatorFilters.get(build) === "exclude") return false;
     const levels = memberLevels(m);
     if (!filters.sequences.includes(m.name) && keys.some(([, mode]) => mode === "include") &&
       !keys.some(([key, mode]) => mode === "include" && levels.includes(parseTag(key).sequence))) return false;

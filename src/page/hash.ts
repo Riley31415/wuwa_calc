@@ -1,36 +1,36 @@
 /** The URL hash: filters, pins and the open team, read and written. */
-import { AXES, scopedKey, weaponBase, bestKey, comboOf } from "../solve/solver.js";
+import { AXES, scopedKey, weaponBase, bestKey, comboOf, rankShown } from "../solve/solver.js";
 import type { Pick, Axis, TeamCost, ScopedCompare, Filters } from "../solve/solver.js";
 import { ALL_TEAMS, teamKey, teamAt } from "../resonators/teams.js";
-import { resonatorFilters, echoFilters, tagOwner, RESONATOR_NAME_BY_COMPACT, MATRIX_RESONATORS, filters, isTagShow, memberNamed, joinTag, weaponPart, syncTagShows, rowFromKey, pinnedRows, bestPicks, TEAMS, picksOfKey, results } from "./model.js";
+import { resonatorFilters, echoFilters, tagOwner, RESONATOR_NAME_BY_COMPACT, MATRIX_RESONATORS, filters, isTagShow, memberNamed, joinTag, weaponPart, syncTagShows, rankOfTag, rowFromKey, pinnedRows, bestPicks, TEAMS, picksOfKey, results } from "./model.js";
 import type { ResonatorFilter } from "./model.js";
 import { readTeamCode, teamCode } from "./teamcode.js";
 import { teamMode, setTeamMode } from "./options.js";
 
 /* --------------------------------------------------------------------------- state in the URL */
 /** The whole page state lives in the hash as a query string: `mx=true` every Matrix on, `dps=true` DPS over
- *  DPR, `tc=` cost, `cw=`... compares, `cs=` scoped compares, `r`/`x` + `wr`/`wx`... include/exclude lists,
- *  `pin=` the pinned rows' tags, `t=` the row's own hex tag (`teamTag()`), `c=` its detail page's chosen figure.
+ *  DPR, `tc=` cost, `cw=`... compares, `c=` scoped compares, `m`/`r` mdps/other includes, `xm`/`xr` excludes,
+ *  `er`/`ex` echo filters, `pin=` the pinned rows' tags, `t=` the row's own hex tag (`teamTag()`).
  *  Absent params read as defaults, so an old bare `#team=` link still works and one carrying the Teams box's
  *  `ts=` is simply read without it. */
 export const hashParams = (): URLSearchParams => new URLSearchParams(location.hash.replace(/^#/, ""));
 const COMPARE_PARAM: Record<Axis, string> = { weapons: "cw", echoes: "ce", mainstats: "cm", substats: "cb",
   sequences: "cq", refines: "cr" };
-const SCOPED_PARAM = "cs";
+const SCOPED_PARAM = "c";
+const MDPS_PARAM = "m";
 const COST_CODE: Record<TeamCost, string> = {
   s0r0: "r0", s0r1mdps: "r1m", s0r1: "r1",
   s2r1mdps: "s2m", s3r1mdps: "s3m", s6r1mdps: "s6m", s6r1mdps_s2r1: "s6ms2", s6r5mdps: "s6r5m", s6r5: "s6r5",
 };
-const FILTER_GROUPS: { include: string; exclude: string; map: Map<string, ResonatorFilter>; }[] = [
-  { include: "r", exclude: "x", map: resonatorFilters },
-  { include: "er", exclude: "ex", map: echoFilters },
-];
-/** A tag in the hash: "mdps" for that role, the resonator's name compact, the rest as it reads
- *  ("mdpsPhrolovaS2R1", "PhrolovaS2 Cosmic Ripples R3"). */
+/** Resonator tags by role and mode: the param names the role, so a tag carries no role of its own. */
+const TAG_PARAMS: [string, ResonatorFilter, boolean][] = [[MDPS_PARAM, "include", true], ["r", "include", false],
+  ["xm", "exclude", true], ["xr", "exclude", false]];
+const ECHO_INCLUDE = "er", ECHO_EXCLUDE = "ex";
+/** A tag in the hash: the resonator's name compact, the rest as it reads, its role left to the param
+ *  (`TAG_PARAMS`): "PhrolovaS2R1", "PhrolovaS2 Cosmic Ripples R3". */
 const compactTag = (tag: string): string => {
-  const owner = tagOwner(tag), mdps = tag.endsWith(" (mdps)");
-  const rest = tag.slice(owner.length, mdps ? -" (mdps)".length : undefined).replace(/^ /, "");
-  return (mdps ? "mdps" : "") + owner.replace(/ /g, "") + rest;
+  const owner = tagOwner(tag), main = tag.endsWith(" (main)");
+  return owner.replace(/ /g, "") + tag.slice(owner.length, main ? -" (main)".length : undefined).replace(/^ /, "");
 };
 /** Compact names longest first, for reading a tag's owner back off the front of it. */
 const COMPACT_LONGEST = [...RESONATOR_NAME_BY_COMPACT.keys()].sort((a, b) => b.length - a.length);
@@ -59,12 +59,32 @@ export function applyHash(): boolean {
     const cur = filters[axis];
     if (next.length !== cur.length || next.some((n) => !cur.includes(n))) { filters[axis] = next; changed = true; }
   }
+  // a tag travels with its resonator compact on the front (`compactTag`); an older link's level filters
+  // (`sr`/`sx`, "Phrolova S2"), its "mdpsPhrolova" and its `Phrolova(mdps)` read as the same
+  const resonatorKey = (v: string): string => {
+    const old = v.startsWith("mdps"), body = old ? v.slice("mdps".length) : v;
+    const compact = COMPACT_LONGEST.find((c) => body.startsWith(c)) ?? body;
+    const rest = body.slice(compact.length).replace(/ ?\(mdps\)$/, "").trim(), main = old || body.endsWith("(mdps)");
+    return `${RESONATOR_NAME_BY_COMPACT.get(compact) ?? compact}${rest ? ` ${rest}` : ""}${main ? " (main)" : ""}`;
+  };
+  // a rank show an older link carries in `cs=` ("LucielleS2R1", "Lucielle~rank~S1 Meow R1~refines") is now an
+  // include tag, read with the rest below
+  const ranks: { owner: string; value: string }[] = [];
   {
-    const next = (params.get(SCOPED_PARAM) ?? "").split(",").filter(Boolean).map((e): ScopedCompare => {
-      const [resonator, on, value, axis] = decodeURIComponent(e).split("~") as [string, ScopedCompare["on"], string,
-        ScopedCompare["axis"]];
-      return { resonator, on, value, axis };
-    });
+    const next = [SCOPED_PARAM, "cs"].flatMap((key) => (params.get(key) ?? "").split(",")).filter(Boolean)
+      .flatMap((e): ScopedCompare[] => {
+        const text = decodeURIComponent(e);
+        if (!text.includes("~")) {
+          const tag = resonatorKey(text), owner = tagOwner(tag);
+          ranks.push({ owner, value: rankOfTag(owner, tag.slice(owner.length).trim()) });
+          return [];
+        }
+        const [resonator, on, value, axis] = text.split("~") as [string, ScopedCompare["on"], string,
+          ScopedCompare["axis"]];
+        if (on !== "rank") return [{ resonator, on, value, axis }];
+        ranks.push({ owner: resonator, value: rankOfTag(resonator, value) });
+        return [];
+      });
     // a tag's own show is the tag's, never the link's
     const cur = filters.scoped.filter((s) => !isTagShow(s)).map(scopedKey);
     if (next.length !== cur.length || next.some((s) => !cur.includes(scopedKey(s)))) {
@@ -72,14 +92,6 @@ export function applyHash(): boolean {
       changed = true;
     }
   }
-  // a tag travels with its resonator compact on the front, behind "mdps" for that role (`compactTag`); an
-  // older link's level filters (`sr`/`sx`, "Phrolova S2") and `Phrolova(mdps)` read as the same
-  const resonatorKey = (v: string): string => {
-    const mdps = v.startsWith("mdps"), body = mdps ? v.slice("mdps".length) : v;
-    const compact = COMPACT_LONGEST.find((c) => body.startsWith(c)) ?? body;
-    const rest = body.slice(compact.length).trim();
-    return `${RESONATOR_NAME_BY_COMPACT.get(compact) ?? compact}${rest ? ` ${rest}` : ""}${mdps ? " (mdps)" : ""}`;
-  };
   // an older link's weapon filters ("Hsin S6 Blooming Jadehaven R5") become that member's tag
   const weaponKey = (v: string): string | null => {
     const owner = tagOwner(v), m = memberNamed(owner);
@@ -88,26 +100,40 @@ export function applyHash(): boolean {
       : undefined;
     return m && w ? joinTag(owner, +(seq ?? 0), weaponPart(m, w, filters.cost), m.mainDps) : null;
   };
-  const named = (v: string | null, mode: ResonatorFilter, resonators: boolean): [string, ResonatorFilter][] => (v ??
-    "").split(",").filter(Boolean).map((name) => [resonators ? resonatorKey(name) : name, mode]);
   const legacy = (v: string | null, mode: ResonatorFilter): [string, ResonatorFilter][] => (v ?? "").split(",")
       .filter(Boolean).flatMap((name) => {
     const tag = weaponKey(name);
     return tag ? [[tag, mode] as [string, ResonatorFilter]] : [];
   });
-  for (const { include, exclude, map } of FILTER_GROUPS) {
-    const resonators = map === resonatorFilters;
-    const read = (key: string, old: string): string | null => [params.get(key), resonators ? params.get(old)
-      : null].filter(Boolean).join(",") || null;
-    const next = new Map([...named(read(exclude, "sx"), "exclude", resonators), ...named(read(include, "sr"), "include",
-      resonators),
-    ...(resonators ? [...legacy(params.get("wx"), "exclude"), ...legacy(params.get("wr"), "include")] : [])]);
-    if (next.size !== map.size || [...next].some(([n, m]) => map.get(n) !== m)) {
-      map.clear();
-      for (const [name, mode] of next) map.set(name, mode);
-      changed = true;
+  // each role's tags with no "mdps" on the front (`TAG_PARAMS`); an older link's `r`/`x` (the mdps role's with it)
+  // and `sr`/`sx` read through the same
+  const tags = (key: string, mode: ResonatorFilter, mdps = false): [string, ResonatorFilter][] => (params.get(key)
+    ?? "").split(",").filter(Boolean).map((v) => {
+    const tag = resonatorKey(v);
+    return [mdps && !tag.endsWith(" (main)") ? `${tag} (main)` : tag, mode];
+  });
+  const sync = (map: Map<string, ResonatorFilter>, next: Map<string, ResonatorFilter>): void => {
+    if (next.size === map.size && [...next].every(([n, m]) => map.get(n) === m)) return;
+    map.clear();
+    for (const [name, mode] of next) map.set(name, mode);
+    changed = true;
+  };
+  {
+    const next = new Map([...tags("x", "exclude"), ...tags("sx", "exclude"), ...legacy(params.get("wx"), "exclude"),
+      ...TAG_PARAMS.flatMap(([key, mode, mdps]) => tags(key, mode, mdps)), ...tags("sr", "include"),
+      ...legacy(params.get("wr"), "include")]);
+    // an older link's rank show is their tag in the role they are already included in, else either
+    for (const { owner, value } of ranks) {
+      const mdps = [...next].find(([t, mode]) => mode === "include" && tagOwner(t) === owner)?.[0].endsWith(" (main)");
+      const m = memberNamed(owner, mdps ?? false) ?? memberNamed(owner, true), { weapon, sequence } = rankShown(value);
+      const w = m?.loadout.refinements.flat().find((x) => x.name === weapon);
+      if (m && w) next.set(joinTag(owner, sequence, weaponPart(m, w), m.mainDps), "include");
     }
+    sync(resonatorFilters, next);
   }
+  sync(echoFilters, new Map([...(params.get(ECHO_EXCLUDE) ?? "").split(",").filter(Boolean)
+    .map((n): [string, ResonatorFilter] => [n, "exclude"]), ...(params.get(ECHO_INCLUDE) ?? "").split(",")
+    .filter(Boolean).map((n): [string, ResonatorFilter] => [n, "include"])]));
   if (changed) syncTagShows();
   {
     // a pin whose key no longer resolves (a roster change) is dropped
@@ -242,7 +268,7 @@ export function reopenDetail(team: string): void {
 /** The comparison page showing the teams of `tag` alone (a member's tag, "Phrolova S2R1", or a bare name), at the
  *  Team Cost and Matrix as they stand: every other filter, compare and pin dropped. */
 export function resonatorUrl(tag: string): string {
-  const parts = [`r=${encodeURIComponent(compactTag(tag))}`];
+  const parts = [`${tag.endsWith(" (main)") ? MDPS_PARAM : "r"}=${encodeURIComponent(compactTag(tag))}`];
   if (filters.matrix.length) parts.push("mx=true");
   if (teamMode === "dps") parts.push("dps=true");
   if (filters.cost !== "s0r1") parts.push(`tc=${COST_CODE[filters.cost]}`);
@@ -252,15 +278,17 @@ export function resonatorUrl(tag: string): string {
 export const pageUrl = (team: string | null): string => `${team ? "./team" : "./"}${hashOf(team)}`;
 /** The whole page state as the hash `syncHash()` writes, `team` the detail page open over it. */
 function hashOf(team: string | null): string {
-  const named = (map: Map<string, ResonatorFilter>, mode: ResonatorFilter): string => [...map]
-    // a resonator's spaces are dropped (`ElectroRover`); gear names keep theirs
-    .filter(([, m]) => m === mode).map(([name]) => encodeURIComponent(map === resonatorFilters ? compactTag(name)
-      : name)).join(",");
   // the resonator and gear filters first, then the matrix and cost, then the compares
   const parts: string[] = [];
-  for (const { include, exclude, map } of FILTER_GROUPS) {
-    if (named(map, "include")) parts.push(`${include}=${named(map, "include")}`);
-    if (named(map, "exclude")) parts.push(`${exclude}=${named(map, "exclude")}`);
+  // a resonator's spaces are dropped (`ElectroRover`), the role is the param's; gear names keep theirs
+  for (const [key, mode, mdps] of TAG_PARAMS) {
+    const named = [...resonatorFilters].filter(([t, m]) => m === mode && t.endsWith(" (main)") === mdps)
+      .map(([t]) => encodeURIComponent(compactTag(t)));
+    if (named.length) parts.push(`${key}=${named.join(",")}`);
+  }
+  for (const [key, mode] of [[ECHO_INCLUDE, "include"], [ECHO_EXCLUDE, "exclude"]] as const) {
+    const named = [...echoFilters].filter(([, m]) => m === mode).map(([n]) => encodeURIComponent(n));
+    if (named.length) parts.push(`${key}=${named.join(",")}`);
   }
   if (filters.matrix.length) parts.push("mx=true");
   if (teamMode === "dps") parts.push("dps=true");
@@ -269,8 +297,8 @@ function hashOf(team: string | null): string {
     if (filters[axis].length) parts.push(
       `${COMPARE_PARAM[axis]}=${filters[axis].map((n) => encodeURIComponent(n.replace(/ /g, ""))).join(",")}`);
   }
-  // a tag's own rank show travels with the tag, not here
-  const scoped = filters.scoped.filter((s) => !isTagShow(s));
+  // a rank show is an include tag's (`syncTagShows`), so it travels as the tag
+  const scoped = filters.scoped.filter((s) => s.on !== "rank");
   if (scoped.length) parts.push(`${SCOPED_PARAM}=${scoped.map((s) => encodeURIComponent(scopedKey(s))).join(",")}`);
   if (team) parts.push(`t=${teamTag(team)}`);
   // last of all, being the longest: a pin names its whole build, so it reads back with nothing solved

@@ -24,48 +24,48 @@ function yinlinAction(id: string, def: object): Action {
 
 // --- basics, mid-air, dodge counter, heavy (Zapstring's Dance)
 const BA1 = yinlinAction("Basic - Zapstring's Dance 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 16, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 16, mv: 2881, energy: 60, concerto: 200, offtune: 3144, forte1: 250 }] });
-// PLACEHOLDER FRAMES
+  animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 12, mv: 2881, energy: 60, concerto: 200, offtune: 3144, forte1: 200 }] });
 const BA2 = yinlinAction("Basic - Zapstring's Dance 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 45, mv: 3382, energy: 75, concerto: 250, offtune: 3076 },
-    { hitFrame: 45, mv: 3382, energy: 75, concerto: 250, offtune: 3076, forte1: 250 },
+  animFrames: 51, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 21, mv: 3382, energy: 75, concerto: 250, offtune: 3076 },
+    { hitFrame: 34, mv: 3382, energy: 75, concerto: 250, offtune: 3076, forte1: 400 },
   ]});
-// PLACEHOLDER FRAMES
 const BA3 = yinlinAction("Basic - Zapstring's Dance 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
-    { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
-    { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
-    { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
-    { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
-    { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
-    { hitFrame: 63, mv: 1399, energy: 35, concerto: 100, offtune: 1021, forte1: 750 },
+  animFrames: 54, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 18, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
+    { hitFrame: 21, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
+    { hitFrame: 25, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
+    { hitFrame: 29, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
+    { hitFrame: 33, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
+    { hitFrame: 37, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
+    { hitFrame: 41, mv: 1399, energy: 35, concerto: 100, offtune: 1021, forte1: 700 },
   ]});
-const BA4 = yinlinAction("Basic - Zapstring's Dance 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 58, castPriority: 2, bullets: [{ hitFrame: 24, mv: 7516, energy: 150, concerto: 600, offtune: 4976,
-  forte1: 1000 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
+// Stage 4 also follows her Intro (iriscalcs' own chain; the kit text doesn't say): set below the Intro
+const BA4 = yinlinAction("Basic - Zapstring's Dance 4", { input: Input.Basic, inputPriority: 1, animFrames: 83,
+  animPriority: { 0: 2, 22: 4, 40: 2 }, castPriority: 2,
+  bullets: [{ hitFrame: 40, mv: 7516, energy: 150, concerto: 600, offtune: 4976, forte1: 800 }], node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic});
 
-// PLACEHOLDER FRAMES
-const HA = yinlinAction("Heavy - Zapstring's Dance", { input: Input.BasicHold, animFrames: 64, castPriority: 2,
+const HA = yinlinAction("Heavy - Zapstring's Dance", { input: Input.BasicHold, animFrames: 71, castPriority: 3,
   node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
-    { hitFrame: 40, mv: 2983, energy: 90, concerto: 225, offtune: 4696 },
-    { hitFrame: 40, mv: 2983, energy: 90, concerto: 225, offtune: 4696, forte1: 2000 },
+    { hitFrame: 9, mv: 2983, energy: 90, concerto: 225, offtune: 4696 },
+    { hitFrame: 34, mv: 2983, energy: 90, concerto: 225, offtune: 4696, forte1: 2000 },
   ]});
 const MA = yinlinAction("Mid-air - Zapstring's Dance Plunge", { input: Input.Basic, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 30, castPriority: 6, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [{ hitFrame: 30, mv: 12327, energy: 51, concerto: 500, offtune: 4960, forte1: 500 }] });
-// PLACEHOLDER FRAMES
+  endPosition: Position.Grounded, animFrames: 59, animPriority: { 0: 8 }, castPriority: 6, node: Node.Normal,
+  cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 35, mv: 12327, energy: 51, concerto: 500, offtune: 4960, forte1: 500 }] });
 const DC = yinlinAction("Dodge Counter - Zapstring's Dance", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
-    { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
-    { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
-    { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
-    { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
-    { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
-    { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
-    { hitFrame: 0, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
+  animFrames: 53, animPriority: { 0: 3, 52: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.DodgeCounter,
+  type: Type.Basic, bullets: [
+    { hitFrame: 18, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
+    { hitFrame: 21, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
+    { hitFrame: 25, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
+    { hitFrame: 29, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
+    { hitFrame: 33, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
+    { hitFrame: 37, mv: 2422, energy: 57, concerto: 100, offtune: 1678 },
+    { hitFrame: 41, mv: 2422, energy: 57, concerto: 100, offtune: 1678, forte1: 700 },
   ], castConcerto: 1000});
 
 /** Lightning Execution's window off Magnetic Roar, ended by switching out; "not activated in a
@@ -76,51 +76,48 @@ const LIGHTNING_EXECUTION_READY = new Buff({ name: "Yinlin: Lightning Execution 
 // Magnetic Roar opens Execution Mode; Lightning Execution is the follow-up Skill press
 // PLACEHOLDER FRAMES
 const Skill1 = yinlinAction("Skill - Magnetic Roar", {
-  input: Input.Skill, animFrames: 29, castPriority: 4, cooldown: 60 * 12,
+  input: Input.Skill, animFrames: 59, animPriority: { 0: 4, 48: 2 }, castPriority: 4, cooldown: 60 * 12,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
-    { hitFrame: 29, mv: 5965, energy: 500, offtune: 2222 },
-    { hitFrame: 29, mv: 5965, energy: 500, offtune: 2222 },
-    { hitFrame: 29, mv: 5965, energy: 500, offtune: 2222, forte1: 3000 },
+    { hitFrame: 31, mv: 5965, energy: 500, offtune: 2222 },
+    { hitFrame: 38, commitFrame: 31, mv: 5965, energy: 500, offtune: 2222 },
+    { hitFrame: 45, commitFrame: 31, mv: 5965, energy: 500, offtune: 2222, forte1: 3000 },
   ], castConcerto: 1000,
   updateBuffs: () => {
     setStacksSelf(EXECUTION_MODE, 4);
     applyCurrent(LIGHTNING_EXECUTION_READY, 1);
   },
 });
-// PLACEHOLDER FRAMES
 const Skill2 = yinlinAction("Skill - Lightning Execution", { input: Input.Skill, inputPriority: 1,
-  holds: LIGHTNING_EXECUTION_READY, animFrames: 77, castPriority: 4, node: Node.Skill, cast: Cast.Skill,
+  holds: LIGHTNING_EXECUTION_READY, animFrames: 94, castPriority: 4, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill,
   updateBuffs: () => revokeCurrent(LIGHTNING_EXECUTION_READY), bullets: [
-    { hitFrame: 38, mv: 8947, energy: 375, offtune: 1332 },
-    { hitFrame: 38, mv: 8947, energy: 375, offtune: 1332 },
-    { hitFrame: 38, mv: 8947, energy: 375, offtune: 1332 },
-    { hitFrame: 38, mv: 8947, energy: 375, offtune: 1332, forte1: 1000 },
+    { hitFrame: 39, mv: 8947, energy: 375, offtune: 1332 },
+    { hitFrame: 81, commitFrame: 39, mv: 8947, energy: 375, offtune: 1332 },
+    { hitFrame: 89, commitFrame: 39, mv: 8947, energy: 375, offtune: 1332 },
+    { hitFrame: 97, commitFrame: 39, mv: 8947, energy: 375, offtune: 1332, forte1: 1000 },
   ], castConcerto: 1500});
 /** One Electromagnetic Blast — queued onto her own slot by EXECUTION_MODE below, once per charge
  *  her Basic/Dodge Counter casts against a Sinner-marked target consume. */
 const ACTION_BLAST = yinlinAction("Skill - Electromagnetic Blast", { node: Node.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 0, mv: 1989, concerto: 500, forte1: 500 }] });
 
-// PLACEHOLDER FRAMES
-const Liberation = yinlinAction("Liberation - Thundering Wrath", { input: Input.Liberation, animFrames: 191,
-  timestop: [0, 191], motionStop: [0, 191], castPriority: 10, cooldown: 60 * 16, node: Node.Liberation,
-  cast: Cast.Liberation, type: Type.Liberation, bullets: [
-    { hitFrame: 191, mv: 11656, offtune: 5143 },
-    { hitFrame: 191, mv: 11656, offtune: 5143 },
-    { hitFrame: 191, mv: 11656, offtune: 5143 },
-    { hitFrame: 191, mv: 11656, offtune: 5143 },
-    { hitFrame: 191, mv: 11656, offtune: 5143 },
-    { hitFrame: 191, mv: 11656, offtune: 5143 },
-    { hitFrame: 191, mv: 11656, offtune: 5143 },
+const Liberation = yinlinAction("Liberation - Thundering Wrath", { input: Input.Liberation, animFrames: 192,
+  timestop: [0, 192], motionStop: [0, 136], noSwapFrames: 193, castPriority: 10, cooldown: 60 * 16,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+    { hitFrame: 106, mv: 11656, offtune: 5143 },
+    { hitFrame: 116, commitFrame: 106, mv: 11656, offtune: 5143 },
+    { hitFrame: 126, commitFrame: 106, mv: 11656, offtune: 5143 },
+    { hitFrame: 135, commitFrame: 106, mv: 11656, offtune: 5143 },
+    { hitFrame: 145, commitFrame: 106, mv: 11656, offtune: 5143 },
+    { hitFrame: 154, commitFrame: 106, mv: 11656, offtune: 5143 },
+    { hitFrame: 164, commitFrame: 106, mv: 11656, offtune: 5143 },
   ], castConcerto: 2000, castEnergy: -12500 });
 
 /** Chameleon Cipher: spends every Judgement Point, upgrades Sinner's Mark to Punishment Mark. */
-// PLACEHOLDER FRAMES
 const FHA = yinlinAction("Forte Heavy - Chameleon Cipher", { input: Input.BasicHold, inputPriority: 1, minForte1: 10000,
-  animFrames: 103, castPriority: 6,
+  animFrames: 101, animPriority: { 0: 3, 1: 10, 39: 8, 70: 2 }, castPriority: 3,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
-    { hitFrame: 45, mv: 17893, energy: 500, concerto: 1000, offtune: 26000,
+    { hitFrame: 29, mv: 17893, energy: 500, concerto: 1000, offtune: 26000,
       // the upgrade is its hit on a Sinner-marked target
       updateDebuffs: () => {
         if (stacksOfEnemy(SINNERS_MARK)) {
@@ -128,7 +125,7 @@ const FHA = yinlinAction("Forte Heavy - Chameleon Cipher", { input: Input.BasicH
           applyEnemy(PUNISHMENT_MARK, 18);
         }
       } },
-    { hitFrame: 45, mv: 17893, energy: 500, concerto: 1000, offtune: 26000 },
+    { hitFrame: 68, commitFrame: 29, mv: 17893, energy: 500, concerto: 1000, offtune: 26000 },
   ], castForte1: -10000,
 });
 /** One Judgment Strike — Resonance Skill DMG, drawn per qualifying action by PUNISHMENT_MARK. */
@@ -142,20 +139,21 @@ const ACTION_JUDGMENT_STRIKE = yinlinAction("Forte - Judgment Strike", { node: N
 const FuriousThunder = yinlinAction("Skill - Furious Thunder (S6)", { node: Node.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 0, mv: 41959 }] });
 
-// PLACEHOLDER FRAMES
-const Intro = yinlinAction("Intro - Raging Storm", { input: Input.Intro, endPosition: Position.Grounded, animFrames: 82,
-  castPriority: 11, node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
-    { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
-    { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
-    { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
-    { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
-    { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
-    { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
-    { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
-    { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
-    { hitFrame: 76, mv: 1432, energy: 20, offtune: 952 },
-    { hitFrame: 76, mv: 1432, energy: 20, offtune: 952, forte1: 3000 },
+const Intro = yinlinAction("Intro - Raging Storm", { input: Input.Intro, endPosition: Position.Grounded, animFrames: 72,
+  animPriority: { 0: 11, 71: 1 }, castPriority: 11, noSwapFrames: 66, motionStop: [0, 52], node: Node.Intro,
+  cast: Cast.Intro, type: Type.Intro, bullets: [
+    { hitFrame: 46, commitFrame: 45, mv: 1432, energy: 20, offtune: 952 },
+    { hitFrame: 50, commitFrame: 45, mv: 1432, energy: 20, offtune: 952 },
+    { hitFrame: 54, commitFrame: 45, mv: 1432, energy: 20, offtune: 952 },
+    { hitFrame: 57, commitFrame: 45, mv: 1432, energy: 20, offtune: 952 },
+    { hitFrame: 61, commitFrame: 45, mv: 1432, energy: 20, offtune: 952 },
+    { hitFrame: 64, commitFrame: 45, mv: 1432, energy: 20, offtune: 952 },
+    { hitFrame: 68, commitFrame: 45, mv: 1432, energy: 20, offtune: 952 },
+    { hitFrame: 72, commitFrame: 45, mv: 1432, energy: 20, offtune: 952 },
+    { hitFrame: 75, commitFrame: 45, mv: 1432, energy: 20, offtune: 952 },
+    { hitFrame: 79, commitFrame: 45, mv: 1432, energy: 20, offtune: 952, forte1: 3000 },
   ], castEnergy: 800, castConcerto: 1000});
+BA4.setAfter([BA3, Intro]);
 const Outro = yinlinAction("Outro - Strategist", {
   cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(YINLIN_OUTRO),
@@ -324,9 +322,8 @@ const YL_S6 = new Sequence({
 const YL_SEQUENCES = [YL_S1, YL_S2, YL_S3, YL_S4, YL_S5, YL_S6];
 
 // the kit-valid line: Magnetic Roar opens Execution Mode, the full combo (marked by its own first
-// hits) fires all 4 Blasts, the Heavy tops the gauge to the 45 that covers Chameleon Cipher's 40,
-// which upgrades the mark for Judgment Strikes off Outro. She's never the team's own lead, so
-// this covers both opener and loop.
+// hits) fires all 4 Blasts and fills the gauge for Chameleon Cipher, which upgrades the mark for
+// Judgment Strikes. She's never the team's own lead, so this covers both opener and loop.
 
 const BA1234 = new ActionGroup("Basic - Zapstring's Dance 1234", [BA1, BA2, BA3, BA4]);
 

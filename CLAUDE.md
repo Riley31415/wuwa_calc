@@ -1,5 +1,6 @@
 # general
 - never change the engine (`src/engine/`, the solver, the run harness) unless I specifically tell you to. a kit request, a check or a search is kit-side or scratch-side work; where it seems to need an engine change, say so and ask
+- avoid creating special cases unless I specifically tell you to. Systems should be generalized and simple.
 - do not read TODO.md
 - comments: 1-2 lines max
 - read web pages as a human would; never screenshot them

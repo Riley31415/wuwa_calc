@@ -11,9 +11,11 @@ import { README } from "./readme.js";
 import { watchTeamLinks } from "./banners.js";
 import { drawKeeping, closedHelp, toggleHelp } from "./options.js";
 import { overlay } from "./loading.js";
+import { fitSide } from "./sidefit.js";
 
 // the Tier List's and Value page's team links keep their art for the team page to fetch first
 watchTeamLinks();
+addEventListener("resize", fitSide);
 
 /** The four Rover forms share one vigor, so an account fields one of them. */
 export const isRover = (name: string): boolean => name.endsWith(" Rover");
@@ -80,10 +82,9 @@ export function drawPage(app: HTMLElement, boxes: string, heading: string, colum
   if (row && overlay.parentElement !== row && overlay.querySelector<HTMLElement>(".loading-error")?.hidden) {
     row.append(overlay);
   }
-  const main = app.querySelector<HTMLElement>("main")!;
-  const label = app.querySelector<HTMLElement>(".tcbody > .summary-label")!;
-  main.style.setProperty("--headtop", `${Math.floor(label.getBoundingClientRect().height)}px`);
-  main.scrollTop = scroll;
+  // the aside beside the table or stacked above it, and the heading's height for the pinned column headings
+  fitSide();
+  app.querySelector<HTMLElement>("main")!.scrollTop = scroll;
 }
 
 /** Every aside box's name opening and closing its description, redrawing the page with `redraw`. */

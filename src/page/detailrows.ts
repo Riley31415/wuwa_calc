@@ -20,8 +20,8 @@ export const RUNNING_COLUMNS = new Set(["concerto", "energy", "offtune"]);
 const isRunning = (key: string): boolean => RUNNING_COLUMNS.has(key) || key.startsWith("gauge:");
 /** A grid track: the column's character width times --cw, plus the cell padding. */
 export const colWidth = (c: Column): string => {
-  const num = c.align === "left" ? 0 : 1, p = c.pad ?? { cw: 0, cpad: 0, npad: 0 };
-  return `calc(var(--cw) * ${(c.width ?? 0) + p.cw} + var(--cpad) * ${1 + p.cpad} + var(--npad) * ${num + p.npad})`;
+  const num = c.align === "left" ? 0 : 1;
+  return `calc(var(--cw) * ${c.width ?? 0} + var(--cpad) + var(--npad) * ${num})`;
 };
 function cell(col: Column, { cls = [], html = "", pop = "", style = "", attr = "" }: { cls?: string[]; html?: string;
     pop?: string; style?: string; attr?: string; } = {}): string {

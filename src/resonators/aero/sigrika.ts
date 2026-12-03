@@ -208,7 +208,7 @@ const FHA_CHAIN_WHIP = schemata("Chain Whip", 35, () => RunicChainWhip, CHAIN_WH
 const FHA = new Action("Schemata of Runes Resolver", { cast: Cast.Heavy, resolve: () => {
   const follow = followUp();
   return follow === RunicOutburst ? FHA_OUTBURST : follow === RunicSoliskin ? FHA_SOLISKIN : follow === RunicChainWhip
-    ? FHA_CHAIN_WHIP : FHA_BARE;
+    ? FHA_CHAIN_WHIP : null;
 } });
 
 /** The follow-up the two leftmost Runes make — Trust and Answer for Runic Outburst, two Trusts

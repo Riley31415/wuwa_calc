@@ -1,13 +1,13 @@
 /** The comparison table's context menus: what a cell offers, and the menu itself. */
-import { weaponBase, scopedKey, rankShown, compares, rankValue, sequenceLevels } from "../solve/solver.js";
-import type { Axis, ScopedCompare, Combo } from "../solve/solver.js";
+import { weaponBase, scopedKey, rankShown, compares, sequenceLevels, costBuild } from "../solve/solver.js";
+import type { Axis, ScopedCompare, Combo, Member } from "../solve/solver.js";
 import type { TeamRun } from "../solve/teamrun.js";
 import { esc } from "./dom.js";
 import { lift, dismissOn } from "./layer.js";
 import { scopedLabel, AXIS_LABEL } from "./filterbar.js";
-import { TEAMS, filters, comparable, joinTag, results } from "./model.js";
+import { TEAMS, filters, comparable, rankTag, results, resonatorFilters, joinTag, weaponPart, memberTag, bareTag, included, showTags, tagText } from "./model.js";
 import { tableView } from "./tableview.js";
-import { setScoped, setCompare } from "./tableactions.js";
+import { setScoped, setCompare, withRowCap } from "./tableactions.js";
 
 /** The order the resonator menu offers its compares in — the chain ahead of the gear picks, and
  *  the substat spread appended after these, being the whole build's investment rather than a pick.
@@ -49,8 +49,8 @@ export function rankItems(run: TeamRun, pos: number): MenuItem[] {
   const here = filters.scoped.filter((s) => s.resonator === m.name && s.on === "rank"
     && rankShown(s.value).sequence === combo.sequence);
   const own = here.find((s) => rankShown(s.value).weapon === combo.weapon.name);
-  const stop: MenuItem[] = own ? [{ label: `Stop showing ${joinTag(m.name, combo.sequence, combo.weapon.name)}`,
-    run: () => setScoped(own) }] : [];
+  const stop: MenuItem[] = own ? [{ label: `Stop showing ${rankTag(m.name, own.value)}`, run: () => stopShowing(own) }]
+    : [];
   // every rank of this weapon for this resonator, at any level: the weapon's own scoped refines compare
   const all: ScopedCompare = { resonator: m.name, on: "weapon", value: weaponBase(combo.weapon), axis: "refines" };
   const allSet = filters.scoped.some((s) => scopedKey(s) === scopedKey(all));
@@ -68,10 +68,10 @@ export function rankItems(run: TeamRun, pos: number): MenuItem[] {
     ...here.map((s) => rankShown(s.value).weapon),
     combo.weapon.name,
   ]);
-  const show = ranks.filter((w) => !shown.has(w.name)).map((w) => ({
-    label: `Show ${w.name}`,
-    run: () => setScoped({ resonator: m.name, on: "rank", value: rankValue(w.name, combo.sequence), axis: "refines" }),
-  }));
+  const show = ranks.filter((w) => !shown.has(w.name)).map((w) => {
+    const tag = joinTag(m.name, combo.sequence, weaponPart(m, w), m.mainDps);
+    return { label: `Show ${tagText(tag)}`, run: () => showBeside(m, combo, tag) };
+  });
   // the ranks gather under one line that opens them to its right on hover; pressed, it compares them all
   return [...(show.length ? [{ label: `Compare ${weaponBase(combo.weapon)} refinements`, run: () => setScoped(all),
     sub: show }] : []), ...stop];
@@ -89,12 +89,36 @@ export function sequenceItem(resonator: string, row: { run: TeamRun; pos: number
   const shown = new Set(filters.scoped.filter((s) => s.resonator === m.name && s.on === "rank" && rankShown(s.value)
     .weapon === combo.weapon.name)
     .map((s) => rankShown(s.value).sequence));
+  // the level the cost builds at this weapon and rank is on screen without a show
+  const b = costBuild(m, filters.cost, m.mainDps);
+  if (b && m.loadout.refinements[b.weapon]![b.refine]!.name === combo.weapon.name) shown.add(b.sequence);
   const ladder = sequenceLevels(m, { ...filters, sequences: [...filters.sequences, m.name] });
-  const show = ladder.filter((n) => n !== combo.sequence && !shown.has(n)).map((n) => ({
-    label: `Show ${m.name} S${n}`,
-    run: () => setScoped({ resonator: m.name, on: "rank", value: rankValue(combo.weapon.name, n), axis: "refines" }),
-  }));
+  const show = ladder.filter((n) => n !== combo.sequence && !shown.has(n)).map((n) => {
+    const tag = joinTag(m.name, n, weaponPart(m, combo.weapon), m.mainDps);
+    return { label: `Show ${tagText(tag)}`, run: () => showBeside(m, combo, tag) };
+  });
   return show.length ? { ...item, sub: show } : item;
+}
+/** A "Show" line: `tag` as an include, beside the row's own build — included with it where their role has none. */
+function showBeside(m: Member, combo: Combo, tag: string): void {
+  const add = [tag, ...(included(bareTag(tag)) ? [] : [memberTag(m, combo)])];
+  const was = add.map((t) => resonatorFilters.get(t));
+  withRowCap(() => {
+    for (const t of add) resonatorFilters.set(t, "include");
+    return () => add.forEach((t, i) => (was[i] ? resonatorFilters.set(t, was[i]) : resonatorFilters.delete(t)));
+  });
+}
+/** "Stop showing": the include tags that put the rank there come off (an older hand show is its own entry). */
+function stopShowing(s: ScopedCompare): void {
+  const tags = showTags(s);
+  if (!tags.length) {
+    setScoped(s);
+    return;
+  }
+  withRowCap(() => {
+    for (const t of tags) resonatorFilters.delete(t);
+    return () => tags.forEach((t) => resonatorFilters.set(t, "include"));
+  });
 }
 /** The run a cell's row is and the position `resonator` holds in it, for a menu opened on it. */
 export function cellRun(el: HTMLElement, resonator: string): { run: TeamRun; pos: number; } | undefined {

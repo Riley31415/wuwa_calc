@@ -25,77 +25,75 @@ function jiyanAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
 }
 
-// PLACEHOLDER FRAMES
-const HA = jiyanAction("Heavy - Lone Lance", { input: Input.BasicHold, castPriority: 2, node: Node.Normal,
-  cast: Cast.Heavy, type: Type.Heavy, bullets: [
-    { hitFrame: 0, mv: 2220, energy: 27, concerto: 55, offtune: 894 },
-    { hitFrame: 0, mv: 2220, energy: 27, concerto: 55, offtune: 894 },
-    { hitFrame: 0, mv: 2220, energy: 27, concerto: 55, offtune: 894 },
-    { hitFrame: 0, mv: 2220, energy: 27, concerto: 55, offtune: 894 },
-    { hitFrame: 0, mv: 2220, energy: 27, concerto: 55, offtune: 894 },
-    { hitFrame: 0, mv: 2220, energy: 27, concerto: 55, offtune: 894 },
+// iris lists the Heavy and its Abyssal Slash as one 81f press (7 hits, 14 Resolve): split at the 6th hit
+const HA = jiyanAction("Heavy - Lone Lance", { input: Input.BasicHold, animFrames: 44, castPriority: 2,
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+    { hitFrame: 14, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
+    { hitFrame: 17, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
+    { hitFrame: 24, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
+    { hitFrame: 29, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
+    { hitFrame: 40, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
+    { hitFrame: 43, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
   ]});
-/** Windborne Strike, holding Basic during the Heavy Attack — it leaves him airborne, since
- *  Banner of Triumph (a mid-air attack) follows it directly. */
-const HA2 = jiyanAction("Heavy - Windborne Strike", { input: Input.BasicHold, after: [HA], endPosition: Position.Midair,
-  castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
-  bullets: [{ hitFrame: 0, mv: 10596, energy: 133, concerto: 266, offtune: 4264 }] });
 /** Abyssal Slash, releasing Basic during the Heavy Attack. */
-const HA3 = jiyanAction("Heavy - Abyssal Slash", { input: Input.BasicHold, after: [HA], castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 8171, energy: 102, concerto: 205,
-  offtune: 3288 }] });
+const HA3 = jiyanAction("Heavy - Abyssal Slash", { input: Input.BasicHold, after: [HA], animFrames: 37,
+  castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+  bullets: [{ hitFrame: 22, mv: 8171, energy: 102, concerto: 205, offtune: 3288, forte1: 2 }] });
 
 const MA = jiyanAction("Mid-air - Lone Lance Plunge", { input: Input.Basic, castPosition: Position.Midair,
-  endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 0, mv: 12326, energy: 51, concerto: 100, offtune: 4960 }] });
-const MA2 = jiyanAction("Mid-air - Lone Lance Plunge (Follow-Up)", { input: Input.Basic, after: [MA], castPriority: 6,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 15566, energy: 195, concerto: 391,
-  offtune: 6264 }] });
-// PLACEHOLDER FRAMES
-const DC = jiyanAction("Dodge Counter - Lone Lance", { input: Input.Basic, after: [SUCCESSFUL_DODGE], castPriority: 8,
-  node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
-    { hitFrame: 0, mv: 12584, energy: 158, concerto: 166, offtune: 2664 },
-    { hitFrame: 0, mv: 12584, energy: 158, concerto: 166, offtune: 2664 },
+  endPosition: Position.Grounded, animFrames: 50, castPriority: 6, node: Node.Normal, cast: Cast.Basic,
+  type: Type.Basic, bullets: [{ hitFrame: 41, mv: 12326, energy: 51, concerto: 100, offtune: 4960, forte1: 7 }] });
+const MA2 = jiyanAction("Mid-air - Lone Lance Plunge (Follow-Up)", { input: Input.Basic, after: [MA], animFrames: 53,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 29, mv: 15566, energy: 195, concerto: 391, offtune: 6264, forte1: 5 }] });
+const DC = jiyanAction("Dodge Counter - Lone Lance", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 44,
+  animPriority: { 0: 2, 40: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
+  bullets: [
+    { hitFrame: 14, mv: 12584, energy: 158, concerto: 166, offtune: 2664, forte1: 4 },
+    { hitFrame: 31, mv: 12584, energy: 158, concerto: 166, offtune: 2664, forte1: 4 },
   ], castConcerto: 1000});
 
 /** Qingloong Mode itself, opened by Prelude for 10s — what Windqueller reads to know its +20% is
  *  free, and what every Lance of Qingloong requires. Hidden: the mode is the lances on screen. */
 const QINGLOONG_MODE = new Buff({ duration: 60 * 10 });
 
-// --- basics, heavies, mid-air, dodge counter (Lone Lance) — every hit feeds Resolve TODO get actual forte values
+// --- basics, heavies, mid-air, dodge counter (Lone Lance): iris gives each press's Resolve, shared out evenly per hit
 const BA1 = jiyanAction("Basic - Lone Lance 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: QINGLOONG_MODE, animFrames: 14, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 14, mv: 7316, energy: 92, concerto: 184, offtune: 2944 }] });
-const BA2 = jiyanAction("Basic - Lone Lance 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 24,
-  castPriority: 2, bullets: [{ hitFrame: 23, mv: 4373, energy: 55, concerto: 110, offtune: 1760 }], node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic});
-// PLACEHOLDER FRAMES
-const BA3 = jiyanAction("Basic - Lone Lance 3", { input: Input.Basic, inputPriority: 1, after: [BA2], castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 0, mv: 3638, energy: 45, concerto: 91, offtune: 1464 },
-    { hitFrame: 0, mv: 3638, energy: 45, concerto: 91, offtune: 1464 },
-    { hitFrame: 0, mv: 3638, energy: 45, concerto: 91, offtune: 1464 },
-    { hitFrame: 0, mv: 3638, energy: 45, concerto: 91, offtune: 1464 },
-    { hitFrame: 0, mv: 3638, energy: 45, concerto: 91, offtune: 1464 },
+  lacks: QINGLOONG_MODE, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 12, mv: 7316, energy: 92, concerto: 184, offtune: 2944, forte1: 1 }] });
+const BA2 = jiyanAction("Basic - Lone Lance 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 17,
+  castPriority: 2, bullets: [{ hitFrame: 5, mv: 4373, energy: 55, concerto: 110, offtune: 1760, forte1: 1 }],
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
+// the Stage 2 a grounded swap-in opens on: the same hit, a longer animation (iriscalcs' own entry)
+const BA2_SWAPIN = BA2.variant(BA2.name, { input: Input.SwapIn, inputPriority: 0, castPosition: Position.Grounded,
+  lacks: QINGLOONG_MODE, animFrames: 26,
+  bullets: [{ hitFrame: 12, mv: 4373, energy: 55, concerto: 110, offtune: 1760, forte1: 1 }] });
+BA2_SWAPIN.formOf = BA2;
+const BA3 = jiyanAction("Basic - Lone Lance 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 55,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 14, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
+    { hitFrame: 23, commitFrame: 14, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
+    { hitFrame: 32, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
+    { hitFrame: 39, commitFrame: 32, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
+    { hitFrame: 44, commitFrame: 32, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
   ]});
-// PLACEHOLDER FRAMES
-const BA4 = jiyanAction("Basic - Lone Lance 4", { input: Input.Basic, inputPriority: 1, after: [BA3], castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 0, mv: 6620, energy: 83, concerto: 166, offtune: 2664 },
-    { hitFrame: 0, mv: 6620, energy: 83, concerto: 166, offtune: 2664 },
+const BA4 = jiyanAction("Basic - Lone Lance 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 44,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 14, mv: 6620, energy: 83, concerto: 166, offtune: 2664, forte1: 2 },
+    { hitFrame: 31, mv: 6620, energy: 83, concerto: 166, offtune: 2664, forte1: 2 },
   ]});
-// PLACEHOLDER FRAMES
-const BA5 = jiyanAction("Basic - Lone Lance 5", { input: Input.Basic, inputPriority: 1, after: [BA4], castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 0, mv: 2360, energy: 29, concerto: 59, offtune: 950 },
-    { hitFrame: 0, mv: 2360, energy: 29, concerto: 59, offtune: 950 },
-    { hitFrame: 0, mv: 2360, energy: 29, concerto: 59, offtune: 950 },
-    { hitFrame: 0, mv: 2360, energy: 29, concerto: 59, offtune: 950 },
-    { hitFrame: 0, mv: 2360, energy: 29, concerto: 59, offtune: 950 },
-    { hitFrame: 0, mv: 2360, energy: 29, concerto: 59, offtune: 950 },
-    { hitFrame: 0, mv: 2360, energy: 29, concerto: 59, offtune: 950 },
-    { hitFrame: 0, mv: 15345, energy: 192, concerto: 385, offtune: 6175 },
-    { hitFrame: 0, mv: 15345, energy: 192, concerto: 385, offtune: 6175 },
+// 20 Resolve over 9 hits: 2 a light hit and 3 a heavy one, the only whole split (iris has no per-hit forte)
+const BA5 = jiyanAction("Basic - Lone Lance 5", { input: Input.Basic, inputPriority: 1, after: [BA4, DC],
+  animFrames: 105, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 20, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
+    { hitFrame: 32, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
+    { hitFrame: 34, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
+    { hitFrame: 36, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
+    { hitFrame: 42, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
+    { hitFrame: 47, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
+    { hitFrame: 62, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
+    { hitFrame: 77, mv: 15345, energy: 192, concerto: 385, offtune: 6175, forte1: 3 },
+    { hitFrame: 88, mv: 15345, energy: 192, concerto: 385, offtune: 6175, forte1: 3 },
   ]});
 /** Held through a Windqueller that bought its +20% with Resolve. */
 const WINDQUELLER_BOUGHT = new Buff({});
@@ -106,14 +104,13 @@ const WINDQUELLER_BOUGHT = new Buff({});
  *  spend lands, so it is the bar he cast on that decides. */
 // S1 "can be used 1 more time": a second charge on the 7s cooldown
 const SKILL_CD = new Cooldown({ frames: 60 * 7, charges: () => (isHeld(JY_S1) ? 2 : 1) });
-// PLACEHOLDER FRAMES
 const Skill = jiyanAction("Skill - Windqueller", {
-  input: Input.Skill, animFrames: 43, castPriority: 4, cooldown: SKILL_CD,
+  input: Input.Skill, animFrames: 49, animPriority: { 0: 4, 38: 2 }, castPriority: 4, cooldown: SKILL_CD,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
-    { hitFrame: 30, mv: 10636, energy: 225, offtune: 1620 },
-    { hitFrame: 30, mv: 10636, energy: 225, offtune: 1620 },
-    { hitFrame: 30, mv: 10636, energy: 225, offtune: 1620 },
-    { hitFrame: 30, mv: 10636, energy: 225, offtune: 1620 },
+    { hitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
+    { hitFrame: 26, commitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
+    { hitFrame: 33, commitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
+    { hitFrame: 40, commitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
   ], castConcerto: 1600,
   updateBuffs: () => {
     if (isHeld(QINGLOONG_MODE)) return;
@@ -125,75 +122,74 @@ const Skill = jiyanAction("Skill - Windqueller", {
   applyStats: () => { if (isHeld(QINGLOONG_MODE) || isHeld(WINDQUELLER_BOUGHT)) addStat(Stat.DmgBonus, 20); },
   afterAction: () => revokeCurrent(WINDQUELLER_BOUGHT),
 });
-/** Banner of Triumph, the mid-air attack after Windborne Strike or a mid-air Windqueller. */
-const MA3 = jiyanAction("Basic - Banner of Triumph", { input: Input.Basic, after: [HA2, Skill],
-  castPosition: Position.Midair, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 0, mv: 7952, energy: 100, concerto: 200, offtune: 3200 }] });
+/** Banner of Triumph, the mid-air attack after a mid-air Windqueller (Windborne Strike, the other way in, is
+ *  not modelled: iris has no frames for it). */
+const MA3 = jiyanAction("Basic - Banner of Triumph", { input: Input.Basic, after: [Skill],
+  castPosition: Position.Midair, animFrames: 30, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  bullets: [{ hitFrame: 20, mv: 7952, energy: 100, concerto: 200, offtune: 3200, forte1: 3 }] });
 
 const LIBERATION_CD = new Cooldown({ frames: 60 * 16 });
 /** Emerald Storm - Prelude: no damage of its own, just opens Qingloong Mode. */
 const Liberation = jiyanAction("Liberation - Emerald Storm: Prelude", {
-  input: Input.Liberation, animFrames: 60, timestop: [0, 60], motionStop: [0, 60], castPriority: 10,
-  cooldown: LIBERATION_CD,
+  input: Input.Liberation, animFrames: 132, animPriority: { 0: 10, 131: 2 }, timestop: [0, 110], motionStop: [0, 115],
+  castPriority: 10, cooldown: LIBERATION_CD,
   node: Node.Liberation, cast: Cast.Liberation, castConcerto: 2000, castEnergy: -12500,
   updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1),
 });
 /** Emerald Storm - Finale: the Liberation press at 30+ Resolve, spending 30 — considered Heavy Attack DMG. */
-// the same Liberation as Prelude otherwise: its cost, cooldown and Qingloong Mode. PLACEHOLDER FRAMES
+// the same Liberation as Prelude otherwise: its cost, cooldown and Qingloong Mode
 const Finale = jiyanAction("Liberation - Emerald Storm: Finale", { input: Input.Liberation, inputPriority: 1,
-  minForte1: 30, animFrames: 60, timestop: [0, 60], motionStop: [0, 60], castPriority: 10, cooldown: LIBERATION_CD,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Heavy, bullets: [
-    { hitFrame: 60, mv: 14291, offtune: 21504 },
-    { hitFrame: 60, mv: 14291, offtune: 21504 },
-    { hitFrame: 60, mv: 42873, offtune: 64512 },
+  minForte1: 30, animFrames: 175, animPriority: { 0: 10, 175: 2 }, timestop: [0, 176], motionStop: [0, 150],
+  castPriority: 10, cooldown: LIBERATION_CD, node: Node.Liberation, cast: Cast.Liberation, type: Type.Heavy, bullets: [
+    { hitFrame: 119, mv: 14291, offtune: 21504 },
+    { hitFrame: 134, mv: 14291, offtune: 21504 },
+    { hitFrame: 147, mv: 42873, offtune: 64512 },
   ], castForte1: -30, castConcerto: 2000, castEnergy: -12500,
   updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1),
 });
 
 // Lance of Qingloong, the mode's own three-stage Heavy Attack — 8 hits a stage
-// PLACEHOLDER FRAMES
 const Lance1 = jiyanAction("Heavy - Lance of Qingloong 1", { input: Input.BasicHold, inputPriority: 1,
-  castPosition: Position.Grounded, holds: QINGLOONG_MODE, animFrames: 90, castPriority: 2, node: Node.Liberation,
+  castPosition: Position.Grounded, holds: QINGLOONG_MODE, animFrames: 93, castPriority: 2, node: Node.Liberation,
   cast: Cast.Heavy, type: Type.Heavy, bullets: [
+    { hitFrame: 2, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
+    { hitFrame: 11, commitFrame: 2, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
+    { hitFrame: 28, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
+    { hitFrame: 37, commitFrame: 28, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
     { hitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
+    { hitFrame: 66, commitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
+    { hitFrame: 73, commitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
+    { hitFrame: 80, commitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
   ]});
-// PLACEHOLDER FRAMES
 const Lance2 = jiyanAction("Heavy - Lance of Qingloong 2", { input: Input.BasicHold, inputPriority: 2, after: [Lance1],
   holds: QINGLOONG_MODE, animFrames: 87, castPriority: 2, node: Node.Liberation, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [
-    { hitFrame: 87, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 87, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 87, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 87, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 87, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 87, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 87, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 87, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
+    { hitFrame: 7, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
+    { hitFrame: 16, commitFrame: 7, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
+    { hitFrame: 29, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
+    { hitFrame: 38, commitFrame: 29, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
+    { hitFrame: 67, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
+    { hitFrame: 74, commitFrame: 67, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
+    { hitFrame: 79, commitFrame: 67, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
+    { hitFrame: 85, commitFrame: 67, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
   ]});
-// PLACEHOLDER FRAMES
 const Lance3 = jiyanAction("Heavy - Lance of Qingloong 3", { input: Input.BasicHold, inputPriority: 2, after: [Lance2],
-  holds: QINGLOONG_MODE, animFrames: 96, castPriority: 2, node: Node.Liberation, cast: Cast.Heavy, type: Type.Heavy,
+  holds: QINGLOONG_MODE, animFrames: 94, castPriority: 2, node: Node.Liberation, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [
-    { hitFrame: 96, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 96, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 96, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 96, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 96, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 96, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 96, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 96, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
+    { hitFrame: 4, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
+    { hitFrame: 13, commitFrame: 4, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
+    { hitFrame: 30, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
+    { hitFrame: 39, commitFrame: 30, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
+    { hitFrame: 62, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
+    { hitFrame: 69, commitFrame: 62, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
+    { hitFrame: 74, commitFrame: 62, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
+    { hitFrame: 80, commitFrame: 62, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
   ]});
 
 const Intro = jiyanAction("Intro - Tactical Strike", { input: Input.Intro, endPosition: Position.Grounded,
-  animFrames: 129, castPriority: 11, bullets: [{ hitFrame: 50, mv: 19881, energy: 1000, offtune: 7416, forte1: 30 }],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, castConcerto: 1000});
+  animFrames: 52, animPriority: { 0: 11, 52: 2 }, castPriority: 11, noSwapFrames: 41, motionStop: [0, 42],
+  bullets: [{ hitFrame: 43, mv: 19881, energy: 1000, offtune: 7416, forte1: 30 }], node: Node.Intro,
+  cast: Cast.Intro, type: Type.Intro, castConcerto: 1000});
 /** Discipline: no damage of its own, just the handoff — its lances are ACTION_OUTRO_COORD. */
 const Outro = jiyanAction("Outro - Discipline", {
   cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
@@ -262,7 +258,7 @@ const JIYAN_RESONATOR = new Resonator({
   element: Attribute.Aero,
   weapon: WeaponType.Broadblade,
   color: "#4fc98f",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, BA5, HA, HA2, HA3, MA, MA.swapIn(), MA2, MA3, DC, Skill, Liberation,
+  actions: [BA1, BA2, BA2_SWAPIN, BA3, BA4, BA5, HA, HA3, MA, MA.swapIn(), MA2, MA3, DC, Skill, Liberation,
     Finale, Lance1, Lance1.swapIn(), Lance2, Lance3, Intro, Outro],
   maxEnergy: 12500,
   maxForte1: 60,
@@ -271,17 +267,16 @@ const JIYAN_RESONATOR = new Resonator({
 });
 
 // Intro banks the 30 Resolve the Liberation press spends on Finale; the lances ride the mode with
-// the free in-mode Windqueller, and the closing Windqueller finds the gauge empty, so it neither
-// spends nor boosts. He's never the team's own lead, so this covers both opener and loop.
+// the free in-mode Windqueller, and the closing Windqueller falls past the mode, buying its boost
+// only off S2's extra Resolve. He's never the team's own lead, so this covers both opener and loop.
 
 /* --------------------------------------------------------------------------------- sequences */
 
-/** S1: Windqueller holds a second charge — the extra in-mode cast the S1 rotation makes — and its
- *  Resolve cost drops to 15, which the Skill itself reads off this being held. */
+/** S1: Windqueller holds a second charge and its Resolve cost drops to 15, which the Skill itself
+ *  reads off this being held. */
 const JY_S1 = new Sequence({ name: "Jiyan S1: Benevolence" });
 
-/** S2: Tactical Strike banks 30 more Resolve — nothing here spends them, Finale takes its 30 and
- *  the in-mode Windqueller is free — and +28% ATK for 15s, so until he leaves the field. */
+/** S2: Tactical Strike banks 30 more Resolve and +28% ATK for 15s, so until he leaves the field. */
 const VERSATILITY = new Buff({
   name: "Jiyan S2: Versatility",
   duration: 60 * 15,

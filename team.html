@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="fd727a9b65">
+<html lang="en" data-build="0a046a1cce">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -40,12 +40,9 @@
 </script>
 <!-- the text face's weights the first paint sets, fetched with the stylesheet rather than after it: the text
      waits on them (`font-display: block`) instead of drawing in a fallback and shifting as they land -->
-<link rel="preload" href="./fonts/lagu-sans/LaguSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="./fonts/lagu-sans/LaguSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./fonts/lagu-sans/LaguSans-Black.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="./fonts/lagu-sans/LaguSans-Medium.woff2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= is the build id (tools/stamp.mjs): cached until a build changes it, and never a new script on an old sheet -->
-<link rel="stylesheet" href="./index.css?v=fd727a9b65">
+<link rel="stylesheet" href="./index.css?v=0a046a1cce">
 </head>
 <body class="teampage">
 <!-- the backdrop up from the first paint; detail.ts's `previewBackdrop` takes it over. The banner
@@ -88,13 +85,13 @@
   "localhost" costs on Windows, paid on every request.
 -->
 
-<!-- index.html's nav, with a third page between its two: this one, its icons the team's members (team.ts), the
+<!-- index.html's nav, with a third page between its two: this one, its label alone with no icon, the
      Calculator half carrying the filters back (team.ts); at the right end the banner switch, then the peeb switch -->
 <nav class="topnav">
   <span class="brand">Phrololab</span>
   <div class="pagetoggle"><span class="knob"></span>
     <a id="calcLink" href="./" aria-label="Calculator"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6M9 11h.01M12 11h.01M15 11h.01M9 14.5h.01M12 14.5h.01M15 14.5h.01M9 18h.01M12 18h.01M15 18h.01"/></svg><span>Calculator</span></a>
-    <a aria-label="Team" aria-current="page"><span id="teamIcon" class="teamicon"></span><span>Team</span></a>
+    <a aria-label="Team" aria-current="page"><span>Team</span></a>
     <a href="./tierlist" aria-label="Tier List"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H4v1a3 3 0 0 0 3 3M17 5h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 21l1-3h4l1 3"/></svg><span>Tier List</span></a>
   </div>
   <div class="navend">
@@ -219,6 +216,6 @@
      Pages serves every file with max-age=600, and a bundle fetched under a name that never changes can be
      handed back stale after a deploy — half a page on the new engine, half on the old. The chunks it
      imports carry a content hash of their own, and pool.ts loads the worker's entry under the same id. -->
-<script type="module">import("./dist/bundle/team.js?v=fd727a9b65");</script>
+<script type="module">import("./dist/bundle/team.js?v=0a046a1cce");</script>
 </body>
 </html>

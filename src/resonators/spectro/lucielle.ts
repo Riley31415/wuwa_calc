@@ -2,13 +2,13 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { appliedByMember, currentHit, currentMember, currentTeam, isActive, currentCast, runningAction, runningAnyOf, queue, addBuff, applyCurrent, applyTeam, isHeld, removeStack, revokeCurrent, stacksOf, stacksOfTeam, addGain, forte1, forte2, addStatAs, addStat, getStat } from "../../engine/hooks/context.js";
+import { appliedByMember, currentHit, currentMember, currentTeam, isActive, currentCast, runningAction, runningAnyOf, queue, addBuff, applyCurrent, applyTeam, isHeld, removeStack, revokeCurrent, stacksOf, stacksOfTeam, addGain, forte1, forte2, addStatAs, addStat, getStat, maxStackIncrease } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
 import { HEALS, HP_LOSS, heal, loseHp } from "../status.js";
-import { tuneBreak, tuneConcordResponse, tuneRuptureResponse, concordResponseField, TUNE_CONCORD_RESPONDER, TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING } from "../tunebreak.js";
+import { tuneBreak, tuneConcordResponse, tuneRuptureResponse, concordResponseField, TUNE_CONCORD_RESPONDER, TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_CONCORD_INTERFERED } from "../tunebreak.js";
 import { MEOW } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST, CADENZA } from "../../weapons/standard.js";
 import { VOW_FOR_TOMORROW_ECHO, VOW_FOR_TOMORROW_ECHO_MAINSLOT, VOW_FOR_TOMORROW_5PC, STARRY_RADIANCE_5PC, SPACETREK_EXPLORER_MAINSLOT, SPACETREK_EXPLORER } from "../../echoes/lahairoi.js";
@@ -66,37 +66,37 @@ const heartforgeHit = (costsHp: boolean, at: number): object => ({ hitFrame: at,
 const DC = lucielleAction("Dodge Counter - Rod Technique", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
   animFrames: 44, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
   bullets: [
-    { hitFrame: 16, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
-    { hitFrame: 23, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
-    { hitFrame: 31, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
-    { hitFrame: 36, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
+    { hitFrame: 15, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
+    { hitFrame: 22, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
+    { hitFrame: 30, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
+    { hitFrame: 35, mv: 4851, energy: 88, concerto: 279, offtune: 2789 },
   ], castConcerto: 1000,
   updateBuffs: () => forge(32) });
 const BA1 = lucielleAction("Basic - Rod Technique 1", { input: Input.Basic, castPosition: Position.Grounded,
   animFrames: 28, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
-    { hitFrame: 16, mv: 3911, energy: 71, concerto: 225, offtune: 2248 },
-    { hitFrame: 23, mv: 1956, energy: 36, concerto: 113, offtune: 1124 },
-    { hitFrame: 28, mv: 1956, energy: 36, concerto: 113, offtune: 1124 },
+    { hitFrame: 15, mv: 3911, energy: 71, concerto: 225, offtune: 2248 },
+    { hitFrame: 22, mv: 1956, energy: 36, concerto: 113, offtune: 1124 },
+    { hitFrame: 27, mv: 1956, energy: 36, concerto: 113, offtune: 1124 },
   ],
   updateBuffs: () => forge(12) });
 const BA2 = lucielleAction("Basic - Rod Technique 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
   animFrames: 44, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
-    { hitFrame: 16, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
-    { hitFrame: 23, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
-    { hitFrame: 31, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
-    { hitFrame: 36, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
+    { hitFrame: 15, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
+    { hitFrame: 22, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
+    { hitFrame: 30, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
+    { hitFrame: 35, mv: 2763, energy: 50, concerto: 159, offtune: 1589 },
   ],
   updateBuffs: () => forge(16) });
 const BA3 = lucielleAction("Basic - Rod Technique 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC],
   animFrames: 100, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
-    { hitFrame: 10, mv: 1698, energy: 31, concerto: 98, offtune: 976 },
-    { hitFrame: 18, mv: 1698, energy: 31, concerto: 98, offtune: 976 },
-    { hitFrame: 26, mv: 1698, energy: 31, concerto: 98, offtune: 976 },
-    { hitFrame: 34, mv: 1698, energy: 31, concerto: 98, offtune: 976 },
-    { hitFrame: 55, mv: 6792, energy: 122, concerto: 391, offtune: 3904 },
+    { hitFrame: 9, mv: 1698, energy: 31, concerto: 98, offtune: 976 },
+    { hitFrame: 17, mv: 1698, energy: 31, concerto: 98, offtune: 976 },
+    { hitFrame: 25, mv: 1698, energy: 31, concerto: 98, offtune: 976 },
+    { hitFrame: 33, mv: 1698, energy: 31, concerto: 98, offtune: 976 },
+    { hitFrame: 54, mv: 6792, energy: 122, concerto: 391, offtune: 3904 },
   ],
   updateBuffs: () => {
     forge(22);
@@ -106,7 +106,7 @@ const BA3 = lucielleAction("Basic - Rod Technique 3", { input: Input.Basic, inpu
 const MA = lucielleAction("Mid-air - Rod Technique Plunge", { input: Input.Basic, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 60, animPriority: { 0: 6 }, castPriority: 6, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 36, mv: 8888, energy: 160, concerto: 511, offtune: 5109 }] });
+  bullets: [{ hitFrame: 35, mv: 8888, energy: 160, concerto: 511, offtune: 5109 }] });
 
 // --- Quick Draw, by how long the Heavy is charged. Only Overcharge (the hold's own end) has frames;
 //     Flash and Perfect keep their PLACEHOLDER FRAMES, so for now the hold is Overcharge
@@ -127,25 +127,25 @@ const QuickDrawOvercharge = lucielleAction("Heavy - Quick Draw: Overcharge", { i
   castPosition: Position.Grounded, animFrames: 187, animPriority: { 0: 4 }, castPriority: 4, node: Node.Normal,
   cast: Cast.Heavy, type: Type.Heavy,
   bullets: [
-    { hitFrame: 153, commitFrame: 152, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
-    { hitFrame: 160, commitFrame: 159, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
-    { hitFrame: 167, commitFrame: 166, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
-    { hitFrame: 174, commitFrame: 173, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
-    { hitFrame: 181, commitFrame: 180, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
-    { hitFrame: 188, commitFrame: 187, mv: 12247, energy: 220, concerto: 704, offtune: 7040 },
+    { hitFrame: 152, commitFrame: 151, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
+    { hitFrame: 159, commitFrame: 158, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
+    { hitFrame: 166, commitFrame: 165, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
+    { hitFrame: 173, commitFrame: 172, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
+    { hitFrame: 180, commitFrame: 179, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
+    { hitFrame: 187, commitFrame: 186, mv: 12247, energy: 220, concerto: 704, offtune: 7040 },
   ] });
 
 // heals her and the team; in Storm Season the button is Wave Chaser instead
 const Skill = lucielleAction("Skill - Rod Technique", { input: Input.Skill, lacks: STORM, cooldown: 60 * 20,
   animFrames: 94, animPriority: { 0: 4 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [
-    { hitFrame: 10, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
-    { hitFrame: 16, commitFrame: 10, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
-    { hitFrame: 26, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
-    { hitFrame: 32, commitFrame: 26, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
-    { hitFrame: 38, commitFrame: 26, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
-    { hitFrame: 46, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
-    { hitFrame: 72, mv: 17461, energy: 1434, concerto: 1319, offtune: 10038 },
+    { hitFrame: 9, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
+    { hitFrame: 16, commitFrame: 9, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
+    { hitFrame: 25, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
+    { hitFrame: 32, commitFrame: 25, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
+    { hitFrame: 37, commitFrame: 25, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
+    { hitFrame: 45, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
+    { hitFrame: 71, mv: 17461, energy: 1434, concerto: 1319, offtune: 10038 },
   ], castConcerto: 1600,
   updateBuffs: () => {
     forge(50);
@@ -159,36 +159,36 @@ const WC1 = lucielleAction("Basic - Wave Chaser 1", { input: Input.Skill, inputP
   scaling: Scaling.Hp, animFrames: 42, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
   type: Type.Basic,
   bullets: [
-    { hitFrame: 13, mv: 81, energy: 24, concerto: 75, offtune: 743 },
-    { hitFrame: 22, commitFrame: 13, mv: 81, energy: 24, concerto: 75, offtune: 743 },
-    { hitFrame: 30, commitFrame: 13, mv: 81, energy: 24, concerto: 75, offtune: 743 },
-    { hitFrame: 39, commitFrame: 13, mv: 81, energy: 24, concerto: 75, offtune: 743 },
-    { hitFrame: 54, commitFrame: 13, mv: 324, energy: 93, concerto: 298, offtune: 2972 },
+    { hitFrame: 12, mv: 81, energy: 24, concerto: 75, offtune: 743 },
+    { hitFrame: 21, commitFrame: 12, mv: 81, energy: 24, concerto: 75, offtune: 743 },
+    { hitFrame: 29, commitFrame: 12, mv: 81, energy: 24, concerto: 75, offtune: 743 },
+    { hitFrame: 38, commitFrame: 12, mv: 81, energy: 24, concerto: 75, offtune: 743 },
+    { hitFrame: 53, commitFrame: 12, mv: 324, energy: 93, concerto: 298, offtune: 2972 },
     heartforgeHit(true, 13),
   ] });
 const WC2 = lucielleAction("Basic - Wave Chaser 2", { input: Input.Skill, inputPriority: 2, after: [WC1], holds: STORM,
   scaling: Scaling.Hp, animFrames: 56, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
   type: Type.Basic,
   bullets: [
-    { hitFrame: 20, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
-    { hitFrame: 29, commitFrame: 20, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
-    { hitFrame: 38, commitFrame: 20, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
-    { hitFrame: 48, commitFrame: 20, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
-    { hitFrame: 56, commitFrame: 20, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
+    { hitFrame: 19, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
+    { hitFrame: 28, commitFrame: 19, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
+    { hitFrame: 37, commitFrame: 19, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
+    { hitFrame: 47, commitFrame: 19, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
+    { hitFrame: 55, commitFrame: 19, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
     heartforgeHit(true, 20),
   ] });
 const WC3 = lucielleAction("Basic - Wave Chaser 3", { input: Input.Skill, inputPriority: 2, after: [WC2], holds: STORM,
   scaling: Scaling.Hp, animFrames: 110, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
   type: Type.Basic,
   bullets: [
-    { hitFrame: 21, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
-    { hitFrame: 30, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
-    { hitFrame: 39, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
-    { hitFrame: 49, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
-    { hitFrame: 57, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
-    { hitFrame: 166, commitFrame: 67, mv: 762, energy: 219, concerto: 701, offtune: 7008 },
-    heartforgeHit(false, 39),
-    { ...heartforgeHit(true, 166), commitFrame: 67 },
+    { hitFrame: 20, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
+    { hitFrame: 29, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
+    { hitFrame: 38, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
+    { hitFrame: 48, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
+    { hitFrame: 56, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
+    { hitFrame: 166, commitFrame: 66, mv: 762, energy: 219, concerto: 701, offtune: 7008 },
+    heartforgeHit(false, 38),
+    { ...heartforgeHit(true, 166), commitFrame: 66 },
   ] });
 const WAVE_CHASER = new Set<Action>([WC1, WC2, WC3]);
 
@@ -199,13 +199,13 @@ const Liberation = lucielleAction("Liberation - Reel in the Big One", {
     timestop: [0, 276], motionStop: [0, 276], cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, scaling: Scaling.Hp,
   bullets: [
-    { hitFrame: 141, mv: 544, offtune: 9000 },
-    { hitFrame: 150, mv: 544, offtune: 9000 },
-    { hitFrame: 159, mv: 544, offtune: 9000 },
-    { hitFrame: 169, mv: 544, offtune: 9000 },
-    { hitFrame: 197, mv: 2175, offtune: 36000 },
+    { hitFrame: 140, mv: 544, offtune: 9000 },
+    { hitFrame: 149, mv: 544, offtune: 9000 },
+    { hitFrame: 158, mv: 544, offtune: 9000 },
+    { hitFrame: 168, mv: 544, offtune: 9000 },
+    { hitFrame: 196, mv: 2175, offtune: 36000 },
     // a full 4 Heartforge on frame 101: all spent, Reel-In Ready
-    { hitFrame: 101, element: null, type: null, subtype: null, updateDebuffs: () => {
+    { hitFrame: 100, element: null, type: null, subtype: null, updateDebuffs: () => {
       if (forte2() < 4) return;
       addGain({ forte2: -forte2() });
       applyTeam(REEL_IN_READY, 1);
@@ -240,8 +240,8 @@ const Intro = lucielleAction("Intro - High Noon", { input: Input.Intro, endPosit
   noSwapFrames: 80, animPriority: { 0: 11 }, castPriority: 11, timestop: [0, 48], motionStop: [0, 80], node: Node.Intro,
   cast: Cast.Intro, type: Type.Intro,
   bullets: [
-    { hitFrame: 61, mv: 5184, energy: 500, concerto: 298, offtune: 2980 },
-    { hitFrame: 67, mv: 2592, energy: 250, concerto: 149, offtune: 1490 },
+    { hitFrame: 60, mv: 5184, energy: 500, concerto: 298, offtune: 2980 },
+    { hitFrame: 66, mv: 2592, energy: 250, concerto: 149, offtune: 1490 },
     { hitFrame: 73, mv: 2592, energy: 250, concerto: 149, offtune: 1490 },
   ], castConcerto: 1000,
   updateBuffs: () => {
@@ -283,8 +283,8 @@ const ChamberedRupture = lucielleAction("Tune Rupture Response - Chambered Round
     bullets: [{ hitFrame: 0, mv: 29822 }],
 });
 
-/** Her Tune Break Skill: the Pistols' own a frame longer, its hit on frame 73. */
-const TuneBreak = tuneBreak(97, 96, [0, 96], [0, 70], [[73, 160000]]);
+/** Her Tune Break Skill: the Pistols' own a frame longer, its hit on the same frame 72. */
+const TuneBreak = tuneBreak(97, 96, [0, 96], [0, 70], [[72, 160000]]);
 
 /* ------------------------------------------------------------------------------------- buffs */
 
@@ -403,9 +403,10 @@ const LU_S1 = new Sequence({
     }
   },
 });
-/** S2: Ambush (heartforgeGrants), and her own off her Intro or Liberation. */
+/** S2: Ambush (heartforgeGrants), her own off her Intro or Liberation, and +2 to the Concord - Interfered cap. */
 const LU_S2 = new Sequence({
   name: "Lucielle S2: Mind and Heart",
+  combatStart: () => maxStackIncrease(TUNE_CONCORD_INTERFERED, 2),
   updateBuffs: () => { if (runningAction(Intro) || runningAction(Liberation)) applyCurrent(AMBUSH, 1); },
 });
 /** S3: out of combat at the start, so her first Liberation carries it (see Liberation). */

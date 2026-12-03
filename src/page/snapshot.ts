@@ -105,8 +105,8 @@ function paintGradients(ctx: CanvasRenderingContext2D, st: CSSStyleDeclaration, 
   });
 }
 
-/** One element's own box: background, inset shadows (as solid bars) and borders. */
-function paintBox(ctx: CanvasRenderingContext2D, st: CSSStyleDeclaration, r: DOMRect): void {
+/** One element's own box: background, inset shadows (as solid bars) and borders; returns its corner radii. */
+function paintBox(ctx: CanvasRenderingContext2D, st: CSSStyleDeclaration, r: DOMRect): number[] {
   const radius = [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomRightRadius,
     st.borderBottomLeftRadius].map((v) => parseFloat(v) || 0);
   if (!clear(st.backgroundColor)) {
@@ -143,6 +143,7 @@ function paintBox(ctx: CanvasRenderingContext2D, st: CSSStyleDeclaration, r: DOM
   side(st.borderLeftWidth, st.borderLeftStyle, st.borderLeftColor, (n) => ctx.fillRect(r.left, r.top, n, r.height));
   side(st.borderRightWidth, st.borderRightStyle, st.borderRightColor, (n) => ctx.fillRect(r.right - n, r.top, n,
     r.height));
+  return radius;
 }
 
 const cased = (text: string, transform: string): string =>
@@ -252,7 +253,7 @@ function paintInside(ctx: CanvasRenderingContext2D, el: Element, box: (r: DOMRec
     const st = getComputedStyle(n);
     if (st.display === "none" || st.visibility !== "visible") continue;
     const r = box(n.getBoundingClientRect());
-    paintBox(ctx, st, r);
+    const radius = paintBox(ctx, st, r);
     if (n instanceof HTMLImageElement) {
       if (n.complete && n.naturalWidth) {
         ctx.save();
@@ -264,7 +265,16 @@ function paintInside(ctx: CanvasRenderingContext2D, el: Element, box: (r: DOMRec
       }
       continue;
     }
+    // a box that hides its overflow clips what is inside to its own rounded edge (a bar's fill to its track)
+    const clip = st.overflow !== "visible";
+    if (clip) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(r.left, r.top, r.width, r.height, radius);
+      ctx.clip();
+    }
     paintInside(ctx, n, box, cell);
+    if (clip) ctx.restore();
   }
 }
 

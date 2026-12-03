@@ -51,7 +51,7 @@ function blockPanel(sel: CellSel): string {
   if (energyCells) lines.push(["Energy Generated", fmt(energy, energyDigits, true, false)]);
   if (tuneCells) lines.push(["Offtune Buildup", fmt(gained, tuneDigits, true, false)]);
   if (!lines.length) return "";
-  return `<span class="pop stat"><table>`
+  return `<span class="pop stat blocksum"><table>`
     + lines.map(([k, v]) => `<tr><td class="k">${esc(k)}</td><td class="v">${esc(v)}</td></tr>`).join("")
     + `</table></span>`;
 }

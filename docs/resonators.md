@@ -101,16 +101,25 @@ Wolflame). a value that needs decimals means the gauge needs a finer scale, neve
   and an Outro's -100 concerto are the engine's own spends
 
 # iriscalcs
-`iriscalcs.moe/characters/<id>` is a client app; its frame data is a TanStack server function the page calls
-as a GET, `https://iriscalcs.moe/_serverFn/<fn id>?payload=<json>` with header `x-tsr-serverFn: true`. the
-payload is seroval JSON of `{ data: { roleId } }` —
-`{"t":{"t":10,"i":0,"p":{"k":["data"],"v":[{"t":10,"i":1,"p":{"k":["roleId"],"v":[{"t":0,"s":1301}]},"o":0}]},"o":0},"f":63,"m":[]}`
-— and the answer is seroval too (`t:0` number/`t:1` string/`t:9` array/`t:10` object, `p.k`/`p.v` its keys
-and values). the fn id (`c2cf44c5...`, Nov 29 2026) is the `character-frame-data` query's in the
-`character-queries-*.js` chunk, and changes with a deploy. `skills[*]` is one ability:
+`iriscalcs.moe/characters/<id>` is a client app; fetch its data the way `tools/fetch_iris.py` does, never by
+hand. its `call(fn, data)` GETs `https://iriscalcs.moe/_serverFn/<fn id>?payload=<seroval JSON>` with a browser's
+headers (`HEADERS`: User-Agent, `x-tsr-serverFn: true`, `accept`, `Referer`, `sec-fetch-*`) — plain curl and
+WebFetch get a 403 — and `decode()`s the seroval answer (`t:0`/`t:1` a value, `t:2` a constant, `t:4` a
+back-reference, `t:9` an array, `t:10`/`t:11` an object). the payload is `{ t: ser({ data }), f: 63, m: [] }`.
+three functions, ids in `FN`:
+- `pages`: the character list (`roleId`, `name`)
+- `page` `{ roleId }`: its `modes` and `version`
+- `frames` `{ roleId }`, plus `skillBranch: mode.id` once per mode where `modes` isn't empty: the frame data
+
+for one kit, import the script and call those three (its `main()` fetches every character into `data/iris/`, and
+it imports a `fetch_frame_sheet` this repo lacks: stub it). the fn ids change with a deploy: where a call fails,
+take the new ones from the page's own Network requests. `frames` answers `{ forteGauges, skills }`. its frames
+count from 1 (a hit wuwalab has at 46 is at 47): the script's `ability()` moves each hit's `frame` and `keptFrom`
+back one to wuwalab's count from 0, and totals, cancels, windows and marks already match. its `totals.onCast`
+energy leaves out a Liberation's cost. `skills[*]` is one ability:
 - `animFrames` = the frame of its priority-0 mark, else `totalFrame`; `castPriority` = `priority`;
   `marks[*]` (`kind: "priority"`) are the rest of `animPriority` (`{ 0: priority, frame: p }`)
-- one bullet per `hits[*]` at its `frame` (the real one, not `gameFrame`), `commitFrame` = `keptFrom`
+- one bullet per `hits[*]` at its `frame` − 1 (the real one, not `gameFrame`), `commitFrame` = `keptFrom` − 1
   where they differ; each hit's `damage.motionValue`/`offTune` must agree with the kit's row (a mismatch
   keeps the kit's)
 - `windows[*]` `time-stop`/`motion-stop` are `timestop`/`motionStop` `[start, end]`, `no-swap` is `noSwapFrames`
@@ -154,9 +163,9 @@ Mourning Aix, but Zani wears Capitaneus, an Elite. slot costs are ceilings, not 
 # frames
 every pressed action declares `animFrames` and its `bullets`; a field's own bullets and
 coordinated/response ones (OFF_FIELD-tagged, no `cast`) take no `animFrames`. read them off wuwalab —
-`abilities[*]` of `api.wuwalab.com/api/app/characters/<slug>` — or, for a kit wuwalab lacks, off a frame
-table the user pastes (the same columns). with neither, list the nanoka row's bullets all at
-`animFrames` and mark the action `// PLACEHOLDER FRAMES`:
+`abilities[*]` of `api.wuwalab.com/api/app/characters/<slug>` — or, for a kit wuwalab lacks, off iriscalcs
+(# iriscalcs above) or a frame table the user pastes (the same columns). with none, list the nanoka row's bullets
+all at `animFrames` and mark the action `// PLACEHOLDER FRAMES`; a press the source leaves out keeps that mark:
 
 - `animFrames` = `total_frames`
 - one bullet per wuwalab hit, never merged: its `hitFrame` = `hits[*].frame` and its `commitFrame` =

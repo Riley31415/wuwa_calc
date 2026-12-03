@@ -52,8 +52,8 @@ function loadRuntime(): Promise<Spine> {
 /** What plays in the backdrop now: its set's folder and how to stop it. */
 let playing: { el: HTMLElement; dir: string; stop(): void } | null = null;
 
-/** Play the animated set in `dir` (images/animated/<id>/) over the backdrop `el`, whose still.webp stays up until the
- *  first frame and for good where WebGL or the load fails; null stops whatever plays. */
+/** Play the animated set in `dir` (images/animated/<id>/) over the backdrop `el`, whose firstframe.webp stays up until
+ *  the first frame and for good where WebGL or the load fails; null stops whatever plays. */
 export function animateBackdrop(el: HTMLElement | null, dir: string | null): void {
   if (playing && playing.el === el && playing.dir === dir) return;
   playing?.stop();
@@ -80,7 +80,7 @@ export function animateBackdrop(el: HTMLElement | null, dir: string | null): voi
   });
 }
 
-/** Load and start the set in `dir` on `canvas`: a square around its setup pose, as its still.webp is framed. */
+/** Load and start the set in `dir` on `canvas`: a square around its setup pose, as its firstframe.webp is framed. */
 async function play(canvas: HTMLCanvasElement, dir: string, stopped: () => boolean,
     lost: () => void): Promise<() => void> {
   const spine = await loadRuntime();
@@ -141,7 +141,8 @@ async function play(canvas: HTMLCanvasElement, dir: string, stopped: () => boole
     frame = requestAnimationFrame(tick);
     // 30 a second: the blur over it is redrawn with every frame
     if (now - last < 1000 / 30 || stopped() || document.body.classList.contains("nobanners")) return;
-    state.update(Math.min((now - last) / 1000, 0.1));
+    // the first drawn frame is the idle's own first, the one firstframe.webp was captured at, so the swap holds still
+    state.update(first ? 0 : Math.min((now - last) / 1000, 0.1));
     last = now;
     state.apply(skeleton);
     skeleton.updateWorldTransform();

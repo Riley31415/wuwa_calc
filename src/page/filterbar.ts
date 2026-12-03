@@ -6,9 +6,9 @@ import { iconNamed, loadoutIcon, weaponIconByName, echoLabelHtml } from "./icons
 import { README } from "./readme.js";
 import { settingsBox, closedHelp, toggleHelp } from "./options.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
-import { eligibleWeapons, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, axisOpen, costBuild, costRefine, rankShown, AXES } from "../solve/solver.js";
+import { eligibleWeapons, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, axisOpen, costBuild, costRefine, AXES } from "../solve/solver.js";
 import type { Axis, ScopedCompare } from "../solve/solver.js";
-import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, weaponPart, memberTag, memberBare, bareTag, isTagShow, comparable, pinnedRows, rowFromKey, memberLevels, visibleRows } from "./model.js";
+import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, roleWord, tagText, weaponPart, memberTag, memberBare, bareTag, isTagShow, rankTag, comparable, pinnedRows, rowFromKey, memberLevels, visibleRows } from "./model.js";
 import type { ResonatorFilter, OptionKind } from "./model.js";
 import { esc, CLICK } from "./dom.js";
 import { BANNERS, bannerUrl, memberOfId } from "./banners.js";
@@ -49,21 +49,24 @@ function searchCandidates(): SearchHit[] {
   const seen = new Set<string>();
   const out: SearchHit[] = [];
   const add = (kind: SearchKind, value: string, rest: Partial<SearchHit> = {}): void => {
-    if (value && !seen.has(`${kind}|${value}`)) { seen.add(`${kind}|${value}`); out.push({ kind, value, ...rest }); }
+    // a filter already set (either mode) is its chip's to change, never offered again
+    const pool = kind === "resonator" ? resonatorFilters : kind === "compare" ? null : OPTION_FILTER_MAPS[kind];
+    if (!value || seen.has(`${kind}|${value}`) || pool?.has(value)) return;
+    seen.add(`${kind}|${value}`);
+    out.push({ kind, value, ...rest });
   };
   for (const members of Object.values(TEAMS)) {
     for (const m of members) {
-      // their builds under the cost, holding its grant or not, named as the table names them — each
+      // their build under the cost (the grant is the main DPS's alone), named as the table names them — each
       // compared axis widened to its every option, the rest kept at the cost's own
       const seqs = axisOpen(m, filters, "sequences"), weapons = axisOpen(m, filters, "weapons"),
         ranks = axisUsed(m, filters, "refines");
-      for (const holds of [true, false]) {
-        const b = costBuild(m, filters.cost, holds);
-        if (!b) continue;
+      const b = costBuild(m, filters.cost, m.mainDps);
+      if (b) {
         for (const level of seqs ? memberLevels(m) : [b.sequence]) for (const i of weapons ? eligibleWeapons(m, filters)
             : [b.weapon]) {
           const list = m.loadout.refinements[i]!;
-          for (const w of ranks ? list : [list[costRefine(m, i, filters.cost, holds)]!]) add("resonator",
+          for (const w of ranks ? list : [list[costRefine(m, i, filters.cost, m.mainDps)]!]) add("resonator",
             joinTag(m.name, level, weaponPart(m, w), m.mainDps));
         }
       }
@@ -110,7 +113,7 @@ function searchRank(value: string, text: string): [number, number, number] | nul
 /** Each resonator by their name, for the search's `altName` and `release`. */
 const RESONATORS = new Map(Object.values(TEAMS).flat().map((m) => [m.name, m.loadout.resonator] as const));
 
-/** How many teams field each resonator in each role, by `memberBare` ("Phrolova (mdps)", "Phrolova"). */
+/** How many teams field each resonator in each role, by `memberBare` ("Phrolova (main)", "Phrolova"). */
 const ROLE_TEAMS = new Map<string, number>();
 for (const m of Object.values(TEAMS).flat()) {
   const bare = memberBare(m);
@@ -131,10 +134,11 @@ export function searchHits(): SearchHit[] {
   return searchCandidates()
     .map((c) => {
       // a resonator's hits are matched on their alternate name too (never shown); equal matches go newest release
-      // first, then their own name before an alternate
+      // first, then their own name before an alternate. A tag matches as it reads ("(main)", `tagText`)
       const owner = c.kind === "compare" ? c.resonator! : c.kind === "resonator" ? tagOwner(c.value) : "";
       const res = RESONATORS.get(owner), alt = res?.altName;
-      const ranks = [searchRank(c.value, text), alt ? searchRank(alt + c.value.slice(owner.length), text) : null]
+      const shown = c.kind === "resonator" ? tagText(c.value) : c.value;
+      const ranks = [searchRank(shown, text), alt ? searchRank(alt + shown.slice(owner.length), text) : null]
         .flatMap((r, viaAlt) => (r ? [[...r, -(res?.release ?? 0), viaAlt]] : [])).sort(byRank);
       return { ...c, rank: ranks[0] };
     })
@@ -182,7 +186,8 @@ function searchResults(): string {
       + (resonator ? ` data-resonator="${esc(resonator)}"` : "")
       + ` style="--mem:${hue}"`
       + ` title="${kind === "compare" ? `Compare ${esc(resonator ?? "")}'s `
-        + `${esc(AXIS_LABEL[axis!].toLowerCase())}` : `Add ${esc(value)} to the filters`}. The chip it makes is where `
+        + `${esc(AXIS_LABEL[axis!].toLowerCase())}` : `Add ${esc(kind === "resonator" ? tagText(value) : value)} `
+          + `to the filters`}. The chip it makes is where `
           + `it comes back off.">`
       + `<span class="sact inc"><span `
         + `class="sname">${filterHtml(kind, value, resonator)}<span class="skind">`
@@ -253,16 +258,17 @@ export const scopedLabel = (s: ScopedCompare): string =>
   s.on === "sequence" ? `${s.resonator} S${s.value}` : s.on === "refine" ? `${s.resonator} R${s.value}` : s.value;
 
 /** A filter as the table shows it: the resonator behind their portrait at their level and rank
- *  ("Qiuyuan S2R1 (mdps)"), and any other weapon they wear behind its art at its rank. */
-function filterHtml(kind: SearchKind, value: string, resonator = ""): string {
+ *  ("Qiuyuan S2R1 (main)"), and any other weapon they wear behind its art at its rank. `roles` false leaves off
+ *  the role word (`roleWord`), for a rank show, which stands in every role. */
+function filterHtml(kind: SearchKind, value: string, resonator = "", roles = true): string {
   if (kind === "echo") return echoLabelHtml(value, esc);
   if (kind === "compare") return iconNamed(resonator) + esc(value);
-  const t = parseTag(value);
-  // the role suffix greyed after the rest, in one span so it sits a space off rather than a flex gap
-  const role = (text: string): string => (t.mdps ? `<span>${esc(text)} <span class="tagrole">(mdps)</span></span>`
+  const t = parseTag(value), word = roles ? roleWord(value) : "";
+  // the role word greyed after the rest, in one span so it sits a space off rather than a flex gap
+  const role = (text: string): string => (word ? `<span>${esc(text)} <span class="tagrole">(${word})</span></span>`
     : esc(text));
   if (!t.part || /^R\d$/.test(t.part)) {
-    return iconNamed(t.owner) + role(value.slice(0, t.mdps ? -" (mdps)".length : undefined));
+    return iconNamed(t.owner) + role(value.slice(0, t.mdps ? -" (main)".length : undefined));
   }
   return `${iconNamed(t.owner)}${esc(joinTag(t.owner, t.sequence, ""))}${weaponIconByName(t.part)}${role(t.part)}`;
 }
@@ -276,7 +282,7 @@ function resonatorChips(): string {
   for (const [name, mode] of resonatorFilters) {
     bucket(mode).push(`<button type="button" class="rchip" data-resonator="${esc(name)}"`
       + ` style="--mem:${RESONATOR_HUE.get(tagOwner(name)) ?? TUNE_BREAK_ENEMY.color}"`
-      + ` title="${esc(name)} — teams fielding ${MODE_TITLE[mode]}. ${CLICK} to remove.">`
+      + ` title="${esc(tagText(name))} — teams fielding ${MODE_TITLE[mode]}. ${CLICK} to remove.">`
       + `${filterHtml("resonator", name)}</button>`);
   }
   for (const [kind, map] of Object.entries(OPTION_FILTER_MAPS) as [OptionKind, Map<string, ResonatorFilter>][]) {
@@ -292,9 +298,8 @@ function resonatorChips(): string {
     if (s.on === "rank") {
       inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}"`
         + ` style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}"`
-        + ` title="Showing ${esc(s.resonator)} ${esc(s.value)} beside their own rank. ${CLICK} to remove.">`
-        + `${iconNamed(s.resonator)}${esc(joinTag(s.resonator, rankShown(s.value).sequence,
-          ""))}${weaponIconByName(rankShown(s.value).weapon)}${esc(rankShown(s.value).weapon)}</button>`);
+        + ` title="Showing ${esc(rankTag(s.resonator, s.value))} beside their own rank. ${CLICK} to remove.">`
+        + `${filterHtml("resonator", rankTag(s.resonator, s.value), "", false)}</button>`);
       continue;
     }
     // a weapon's refines compare reads as whose and which: "[icon] Phrolova [art] Lethean Elegy Refinements"

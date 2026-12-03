@@ -4,7 +4,8 @@
  */
 import { app, focusAfterDraw, focusAfter, setScoped, setCompare, withRowCap, togglePin, setFilter, redrawPins } from "./tableactions.js";
 import { resetWindow, toggleHue, drawWindow, comparisonTable, setBaseline, personalOpen } from "./tableview.js";
-import { rect, clearPops } from "./dom.js";
+import { clearPops } from "./dom.js";
+import { fitSide } from "./sidefit.js";
 import { syncHash } from "./hash.js";
 import { scopedKey, axisOpen, AXES } from "../solve/solver.js";
 import type { Axis, TeamCost } from "../solve/solver.js";
@@ -18,75 +19,6 @@ import type { MenuItem } from "./tablemenus.js";
 import { clearBlock } from "./tableblock.js";
 import { overlay } from "./loading.js";
 
-/** Beside the table the aside must not set the page's height: its own height is taken back off
- *  as a negative bottom margin, so the table alone decides. */
-const sideFit = new ResizeObserver((entries) => {
-  for (const e of entries) {
-    const el = e.target as HTMLElement;
-    el.style.marginBottom = el.closest(".tclayout")?.classList.contains("stack") ? "" : `-${el.offsetHeight}px`;
-  }
-});
-
-/** Beside the table while it leaves one column of boxes (`--side`) plus its scrollbar, else stacked
- *  above it. Measured, since the table's width depends on which columns are open. */
-export function fitSide(): void {
-  const layout = app.querySelector<HTMLElement>(".tclayout");
-  const side = app.querySelector<HTMLElement>(".tcside");
-  const head = app.querySelector<HTMLElement>(".tgrid .trow.thead");
-  const first = head?.firstElementChild, last = head?.lastElementChild;
-  const main = app.querySelector<HTMLElement>("main");
-  if (!layout || !side || !first || !last || !main) return;
-  layout.classList.remove("stack");
-  main.classList.remove("stack");
-  main.style.paddingRight = "";
-  main.style.paddingLeft = "";
-  side.style.width = "";
-  side.style.marginInline = "";
-  const row = getComputedStyle(layout).flexDirection === "row";
-  // beside the table the boxes' right edge lines up with the icon switch's in the nav (index.css `.topnav`), and
-  // the table may reach as near the left edge
-  const nav = document.querySelector<HTMLElement>(".topnav"), box = side.querySelector<HTMLElement>(".tcopt");
-  if (row && nav && box) {
-    // off the nav's own padding rather than the switch's box, whose `--sbw` margin is the last frame's (layer.ts)
-    const edge = parseFloat(getComputedStyle(nav).paddingRight), gutter = main.offsetWidth - main.clientWidth;
-    const shift = document.documentElement.clientWidth - edge - gutter - rect(box).right;
-    main.style.paddingRight = `${Math.max(0, parseFloat(getComputedStyle(main).paddingRight) - shift)}px`;
-    main.style.paddingLeft = `${edge}px`;
-  }
-  // off the header's outer cells, not `scrollWidth`, which would chase the aside's own width
-  const table = rect(last).right - rect(first).left;
-  let room = layout.clientWidth;
-  // the table's gap from the aside: the centring band's own (`.tclayout::before`) comes off its width
-  const beside = room - table - (parseFloat(getComputedStyle(layout).columnGap) || 0);
-  // the browser's own scrollbar, always reserved (`scrollbar-gutter` in index.css)
-  const need = parseFloat(getComputedStyle(main).getPropertyValue("--side")) + side.offsetWidth - side.clientWidth;
-  const stacked = !(row && beside >= need);
-  if (!stacked) room = beside;
-  else {
-    main.style.paddingRight = "";
-    main.style.paddingLeft = "";
-    layout.classList.add("stack");
-    main.classList.add("stack");
-    const cs = getComputedStyle(main);
-    room = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    // above the table the aside is only as wide as the table it stands over, and the two centre
-    // together, so the README and the search bar keep the table's own edges. A table wider than
-    // the scrollport has no slack to centre in: the aside spans the scrollport and stays hard
-    // left, which is what its sideways-sticky needs (the stacked rules in index.css).
-    side.style.width = `${Math.min(room, table)}px`;
-    side.style.marginInline = table < room ? "auto" : "0";
-  }
-  // short of the top strip's room (`--navh`), which <main> runs up under
-  side.style.maxHeight = stacked ? "" : `calc(${main.clientHeight}px - var(--navh, 0px))`;
-  side.style.marginBottom = stacked ? "" : `-${side.offsetHeight}px`;
-  // the count heading pins to the top of <main> and the column headings pin under it, so they need
-  // its height: the hint beside the count wraps on a narrow window, which no CSS rule can know.
-  // Floored, not offsetHeight's rounding: rounded up, the subpixel gap under the heading shows rows through it
-  const label = app.querySelector<HTMLElement>(".tcbody > .summary-label");
-  if (label) main.style.setProperty("--headtop", `${Math.floor(label.getBoundingClientRect().height)}px`);
-  sideFit.disconnect();
-  sideFit.observe(side);
-}
 
 /** Where the table was scrolled to when a detail page replaced it. */
 export let tableScrollTop = 0;
@@ -263,13 +195,10 @@ const openNameMenu = (el: HTMLElement, x: number, y: number): void => {
     { label: `Hide ${label}`, run: () => setFilter(resonatorFilters, label, "exclude") },
     // every axis this resonator has more than one option on, the substat spread last of all —
     // it is the one that says how the whole build is invested rather than which pick it wears.
-    // A kit with no chain nodes yet says so where its sequence compare would sit, and the line
-    // does nothing when pressed.
     // refines are not among them: a weapon's are compared from its own cell (`openOptionMenu`),
     // and a rank shown one at a time below
     ...MENU_AXES.flatMap((axis) => (comparable(resonator, axis) ? [axis === "sequences" ? sequenceItem(resonator, row)
-      : compareItem(axis)]
-      : axis === "sequences" ? [{ label: "Sequences Not Implemented!", run: () => {} }] : [])),
+      : compareItem(axis)] : [])),
     ...(comparable(resonator, "substats") ? [compareItem("substats")] : []),
     // the level's own show and hide are the two lines up top
     ...(el.dataset.sequence ? scopedItems(resonator, "sequence", el.dataset.seqGate ?? "")

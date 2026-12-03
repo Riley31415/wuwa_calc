@@ -17,6 +17,7 @@ import { QIUYUAN, QIUYUAN_MDPS } from "./aero/qiuyuan.js";
 import { ROVER_AERO } from "./aero/rover_aero.js";
 import { YANGYANG } from "./aero/yangyang.js";
 import { SIGRIKA_EBA, SIGRIKA_FAST } from "./aero/sigrika.js";
+import { AALTO } from "./aero/aalto.js";
 import { AUGUSTA } from "./electro/augusta.js";
 import { BULING } from "./electro/buling.js";
 import { CALCHARO } from "./electro/calcharo.js";
@@ -144,7 +145,7 @@ const TEAMS: Slot[][] = [
   // qingxiao: aero heavy/basic/liberation on tune strain
   // Baizhi shares too little Energy for Qingxiao to fill his bar beside Ciaccona or Jianxin
   [[MORNYE, CIACCONA].orSupport(), [CIACCONA, JIANXIN], QINGXIAO],
-  [[MORNYE, CIACCONA].orSupport(), [LYNAE_STRAIN, MORTEFI, REBECCA], QINGXIAO],
+  [[MORNYE, CIACCONA].orSupport(), [LYNAE_STRAIN, MORTEFI, REBECCA, AALTO], QINGXIAO],
   [[MORNYE, CIACCONA].orSupport(), [DENIA_STRAIN, SANHUA], QINGXIAO_16s],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], QINGXIAO],
 
@@ -165,7 +166,10 @@ const TEAMS: Slot[][] = [
   [[PHRO_3fba], [LUCILLA], HIYUKI],
   //[[SUISUI], [CARLOTTA_FAST], HIYUKI],
   //[HIYUKI, [CARLOTTA_FAST], [LUCILLA_CHAFE]],
-  [[SUISUI, CHISA_FAST].orSupport(), [LUCILLA_CHAFE, LYNAE_RUPTURE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
+  [[SUISUI, CHISA_FAST].orSupport(), [LUCILLA_CHAFE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
+  [[SUISUI, CHISA_FAST, MORNYE].orSupport(), [LYNAE_RUPTURE], HIYUKI],
+  [[SUISUI, CHISA_FAST, LUCIELLE].orSupport(), [ANNA_CONCORD], HIYUKI],
+  [[ANNA_RUPTURE], [LYNAE_RUPTURE], HIYUKI],
 
   // geeek double dont publish
   //[[SHOREKEEPER], [QIUYUAN, LUCILLA], SIGRIKA_DOUBLE],
@@ -177,11 +181,11 @@ const TEAMS: Slot[][] = [
   [[SHOREKEEPER, LILY].orSupport(), [CIACCONA, CANTARELLA, QIUYUAN], SIGRIKA_EBA],
   [[SHOREKEEPER, LILY].orSupport(), [LUCILLA], SIGRIKA_FAST],
   [[QIUYUAN], [LUCILLA], SIGRIKA_FAST],
-  [[LILY], [PHRO_3fba], SIGRIKA_FAST],
+  [[SHOREKEEPER, LILY].orSupport(), [PHRO_3fba], SIGRIKA_FAST],
   [[PHRO_3fba], [QIUYUAN, LUCILLA], SIGRIKA_FAST],
   [[MORNYE, LILY], [LYNAE_RUPTURE], SIGRIKA_FAST],
   [[CIACCONA], [QIUYUAN, LUCILLA], SIGRIKA_FAST],
-  [[SHOREKEEPER].orSupport(), [ROVER_AERO], SIGRIKA_FAST],
+  [[SHOREKEEPER, LILY].orSupport(), [ROVER_AERO, AALTO], SIGRIKA_FAST],
   [[QIUYUAN], SIGRIKA_FAST, [IUNO]],
 
   // luuk: spectro basic, tune strain
@@ -208,16 +212,12 @@ const TEAMS: Slot[][] = [
   [[LUPA, DENIA_BURST, CHISA_FAST], [LUPA], AMY_BURST],
 
   // qiuyuan: aero heavy echo
-  [[SHOREKEEPER, CIACCONA].orSupport(), [MORTEFI, IUNO, CIACCONA, LUCILLA], QIUYUAN_MDPS],
-  [[LILY], [MORTEFI, IUNO, CIACCONA, LUCILLA], QIUYUAN_MDPS],
-  [[MORNYE, CIACCONA].orSupport(), [REBECCA,LYNAE_RUPTURE], QIUYUAN_MDPS],
-  [[LILY], [REBECCA,LYNAE_RUPTURE], QIUYUAN_MDPS],
-  [[SHOREKEEPER].orSupport(), [PHRO_3fba], QIUYUAN_MDPS],
-  [[LILY], [PHRO_3fba], QIUYUAN_MDPS],
+  [[SHOREKEEPER, LILY, CIACCONA].orSupport(), [MORTEFI, IUNO, CIACCONA, LUCILLA, AALTO], QIUYUAN_MDPS],
+  [[MORNYE, CIACCONA, LILY].orSupport(), [REBECCA,LYNAE_RUPTURE], QIUYUAN_MDPS],
+  [[SHOREKEEPER, LILY].orSupport(), [PHRO_3fba], QIUYUAN_MDPS],
 
   // galbrena: fusion echo focused
-  [[SHOREKEEPER, LUPA].orSupport(), [QIUYUAN, LUCILLA], GALBRENA_ECHO],
-  [[LILY], [QIUYUAN, LUCILLA], GALBRENA_ECHO],
+  [[SHOREKEEPER, LUPA, LILY].orSupport(), [QIUYUAN, LUCILLA], GALBRENA_ECHO],
   [[QIUYUAN], [LUCILLA], GALBRENA],
   [[PHRO_3fba], [QIUYUAN], GALBRENA],
 
@@ -232,7 +232,7 @@ const TEAMS: Slot[][] = [
   [[MORNYE], [ANNA_RUPTURE], GALBRENA ],
 
   // iuno mdps: aero + echo
-  [[SHOREKEEPER, CIACCONA].orSupport(), [CIACCONA, JIANXIN], IUNO_MDPS],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [CIACCONA, JIANXIN, AALTO], IUNO_MDPS],
   [[MORNYE, CIACCONA, ANNA_RUPTURE].orSupport(), [LYNAE_RUPTURE], IUNO_MDPS],
 
   // augusta: electro heavy shielder
@@ -265,8 +265,7 @@ const TEAMS: Slot[][] = [
 
   // cartethyia: aero HP-scaling basic attack on Aero Erosion — Aero Rover and Chisa both raise the
   // status's own cap, which is what her Erosion ticks and her Blade's amplification both read
-  [[CHISA_FAST, ROVER_AERO, CIACCONA], [SANHUA, ROVER_AERO], CARTETHYIA],
-  [[SUISUI, CHISA_FAST, CIACCONA].orSupport(), [SANHUA, ROVER_AERO, CHISA], CARTETHYIA],
+  [[SUISUI, CHISA_FAST, CIACCONA, ROVER_AERO].orSupport(), [SANHUA, ROVER_AERO, CHISA, AALTO], CARTETHYIA],
   [[SUISUI].orSupport(), [CIACCONA], CARTETHYIA],
   [[CHISA_FAST, ROVER_AERO, CIACCONA, LUCIELLE], [ANNA_CONCORD], CARTETHYIA],
   [[CHISA_FAST, ROVER_AERO, CIACCONA, LUCIELLE, MORNYE], [LYNAE_RUPTURE], CARTETHYIA],
@@ -337,7 +336,7 @@ const TEAMS: Slot[][] = [
   [[LUPA], [BRANT], CHANGLI],
 
   // jiyan: aero heavy
-  [[SHOREKEEPER, CIACCONA].orSupport(), [MORTEFI, IUNO, CIACCONA], JIYAN],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [MORTEFI, IUNO, CIACCONA, AALTO], JIYAN],
   [[SHOREKEEPER, CIACCONA].orSupport(), [PHRO_3fba], JIYAN],
   [[MORNYE, CIACCONA].orSupport(), [REBECCA], JIYAN],
   [[MORNYE], [LYNAE_RUPTURE], JIYAN],
@@ -358,7 +357,6 @@ const TEAMS: Slot[][] = [
   [[SHOREKEEPER].orSupport(), [DANJIN, SANHUA], HROVER],
   [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], HROVER],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], HROVER],
-
   [[SHOREKEEPER].orSupport(), PHRO_3fba, [ROVER_HAVOC_SUB]],
 ];
 

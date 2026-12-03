@@ -75,8 +75,7 @@ function page(run: TeamRun): string {
     <div class="rpanes">${TABS.map(([key]) => `<div class="rpane${key === tab ? " on" : ""}" data-pane="${key}" `
       + `id="pane-${key}" role="tabpanel" aria-labelledby="tab-${key}">${panes[key]}</div>`).join("")}</div>
     ${summaryTable(run)}
-    ${run.error !== undefined ? `<div class="runerr-banner">The fight stopped here, so the log ends where it threw and `
-      + `every figure is 0:<br>${esc(run.error)}</div>` : ""}
+    ${run.error !== undefined ? `<div class="runerr-banner" title="Click to copy">${esc(run.error)}</div>` : ""}
   </div>
   <div class="rotation-block">
     <div class="logbar">
@@ -115,17 +114,7 @@ let rotView: "full" | "loop" = savedViews.rot === "loop" ? "loop" : "full";
 /** The log's columns for the view: the stats, or the resources with every forte gauge folded into
  *  one column as wide as the most gauges a member uses, which each member's bars share evenly. */
 function shownColumns(run: TeamRun): Column[] {
-  const report = shownReport(run), full = detailFor(run).report;
-  const own = viewColumns(report, full, logView), other = viewColumns(report, full, logView === "stats" ? "resources"
-    : "stats");
-  // the narrower view's action column takes up the difference, so both tabs are one width
-  const sum = (cs: Column[]) => ({ cw: cs.reduce((n, c) => n + (c.width ?? 0), 0), cpad: cs.length,
-    npad: cs.filter((c) => c.align !== "left").length });
-  const a = sum(own), b = sum(other);
-  const pad = { cw: b.cw - a.cw, cpad: b.cpad - a.cpad, npad: b.npad - a.npad };
-  const css = getComputedStyle(document.documentElement), v = (k: string) => parseFloat(css.getPropertyValue(k)) || 0;
-  const px = pad.cw * v("--cw") + pad.cpad * v("--cpad") + pad.npad * v("--npad");
-  return px > 0 ? own.map((c) => (c.key === "action" ? { ...c, pad } : c)) : own;
+  return viewColumns(shownReport(run), detailFor(run).report, logView);
 }
 // `full` sizes the forte column, so Loop 1 alone and the full fight match
 function viewColumns(report: Report, full: Report, view: "resources" | "stats"): Column[] {
@@ -188,8 +177,8 @@ function showBackdrop(art: string | null): void {
     if (el.isConnected && el.style.backgroundImage.includes(art)) showBackdrop(null);
   };
   probe.src = art;
-  // an animated set's still: the set beside it plays over it
-  animateBackdrop(el, art.endsWith("/still.webp") ? art.slice(0, -"still.webp".length) : null);
+  // an animated set's first frame: the set beside it plays over it
+  animateBackdrop(el, art.endsWith("/firstframe.webp") ? art.slice(0, -"firstframe.webp".length) : null);
   pinBackdrop();
 }
 
@@ -344,6 +333,14 @@ app.addEventListener("click", (e) => {
   for (const el of app.querySelectorAll<HTMLElement>(".rpane")) el.classList.toggle("on", el.dataset.pane === tab);
   play(app.querySelector(".rpane.on"));
   if (tab === "substats") fillSubstats();
+});
+
+// a click on the error banner selects the whole message and copies it
+app.addEventListener("click", (e) => {
+  const box = (e.target as HTMLElement).closest<HTMLElement>(".runerr-banner");
+  if (!box) return;
+  getSelection()?.selectAllChildren(box);
+  navigator.clipboard?.writeText(box.textContent ?? "").catch(() => { });
 });
 
 // the log's tabs, Full / Loop Rotation and Resources / Stats: the page drawn again with the other rows or columns

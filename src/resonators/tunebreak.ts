@@ -308,7 +308,8 @@ const tuneStrainPayout = (): void => {
   addStat(Stat.TotalDmg, 0.12 * getStat(Stat.TBB) * stacks);
 };
 export const TUNE_HACK_INTERFERED = interferedWindow({ name: "Tune Hack - Interfered" });
-/** Tune Concord - Interfered: a break leaves 5 stacks, 5 its baseline cap, each response spending one, for 30s. */
+/** Tune Concord - Interfered: a break fills it to its cap (5 baseline, `maxStackIncrease()` raises it), each
+ *  response spending one, for 30s. */
 export const TUNE_CONCORD_INTERFERED = new Debuff({
   name: "Tune Concord - Interfered", maxStacks: 5, duration: 60 * 30,
 });
@@ -330,7 +331,7 @@ const INTERFEREDS = [TUNE_RUPTURE_INTERFERED, TUNE_STRAIN_INTERFERED, TUNE_HACK_
  *  `applyEnemy()` a kit uses, so `applied()` sees it like any other inflicted debuff. Enemy-pool
  *  gear runs last in the phase, so a kit adding its own Interfered still sees the Shifting up.
  *  25s, refreshed on every apply (Lynae, Luuk: "inflicts ... Shifting on targets for 25s"). */
-function shifting(name: string, interfered: Debuff, stacks = 1, windows: Debuff[] = []): Debuff {
+function shifting(name: string, interfered: Debuff, full = false, windows: Debuff[] = []): Debuff {
   const self: Debuff = new Debuff({
     name, duration: 60 * 25,
     updateDebuffs: () => {
@@ -338,7 +339,8 @@ function shifting(name: string, interfered: Debuff, stacks = 1, windows: Debuff[
       revokeEnemy(self);
       // only one Interfered on the target at a time: the break's own replaces any other still standing
       for (const other of INTERFEREDS) if (other !== interfered) revokeEnemy(other);
-      applyEnemy(interfered, stacks);
+      // a full one (Concord) lays the target's whole ceiling, raised caps included (Lucielle S2)
+      applyEnemy(interfered, full ? currentTeam().enemyMax(interfered) : 1);
       // the break's time stop holds the game timer, so a marker from before it would outlast it: the next hit responds
       revokeEnemy(CONCORD_MARKER);
       for (const w of windows) applyEnemy(w, 1);
@@ -349,7 +351,7 @@ function shifting(name: string, interfered: Debuff, stacks = 1, windows: Debuff[
 export const TUNE_RUPTURE_SHIFTING = shifting("Tune Rupture - Shifting", TUNE_RUPTURE_INTERFERED);
 export const TUNE_STRAIN_SHIFTING = shifting("Tune Strain - Shifting", TUNE_STRAIN_INTERFERED);
 export const TUNE_HACK_SHIFTING = shifting("Tune Hack - Shifting", TUNE_HACK_INTERFERED);
-export const TUNE_CONCORD_SHIFTING = shifting("Tune Concord - Shifting", TUNE_CONCORD_INTERFERED, 5,
+export const TUNE_CONCORD_SHIFTING = shifting("Tune Concord - Shifting", TUNE_CONCORD_INTERFERED, true,
   TUNE_CONCORD_WINDOWS);
 
 /** Only one Shifting on the target at a time: applying one clears the others. Nothing backs these

@@ -39,7 +39,10 @@ export class Cooldown {
   wait(frames: number, forPress: string): Action {
     const key = `${frames}|${forPress}`;
     let out = this.waits.get(key);
-    if (!out) this.waits.set(key, (out = waitFor(frames, `${forPress}'s cooldown`, true)));
+    // named for the press without its cast prefix: "Wait 1.28s for Where Trust Leads Me!'s cooldown"
+    const dash = forPress.indexOf(" - ");
+    const name = dash < 0 ? forPress : forPress.slice(dash + 3);
+    if (!out) this.waits.set(key, (out = waitFor(frames, `${name}'s cooldown`, true)));
     return out;
   }
   /** One wait row per length and press, so its parts are made once. */

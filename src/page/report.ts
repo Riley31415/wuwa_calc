@@ -21,8 +21,6 @@ export interface Column {
   hideIfZero?: boolean;
   /** Character width, measured from what the report holds; page/detail.ts sizes grid tracks off it. */
   width?: number;
-  /** Room added past `width`, in characters, cell paddings and number paddings (page/detailrows.ts `colWidth`). */
-  pad?: { cw: number; cpad: number; npad: number; };
 }
 
 export interface ReportRow {

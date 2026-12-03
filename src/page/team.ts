@@ -13,8 +13,7 @@ import { onSwitch, onSolve } from "./pickmenu.js";
 import type { Attempt } from "./pickmenu.js";
 import { paint, workerPool, cancelQueued } from "./pool.js";
 import { overlayPhase, overlayNow, overlayHide, showError, barReset, ensureBestPicks, solveQuiet } from "./loading.js";
-import { portraitNamed, wirePeebToggle } from "./icons.js";
-import type { Member } from "../solve/solver.js";
+import { wirePeebToggle } from "./icons.js";
 
 const app = document.getElementById("app")!;
 const calcLink = document.getElementById("calcLink") as HTMLAnchorElement;
@@ -102,12 +101,6 @@ function wireBannerToggle(): void {
   });
 }
 
-/** The nav's Team third: each member's icon, in the team's order. */
-function showTeamIcons(members: Member[]): void {
-  document.getElementById("teamIcon")!.outerHTML = members
-    .map((m) => portraitNamed(m.loadout.resonator.name, "teamicon", m.loadout.useAltIcon)).join("");
-}
-
 async function boot(): Promise<void> {
   onSwitch(switchTo);
   onSolve(solveQuiet);
@@ -131,10 +124,7 @@ async function boot(): Promise<void> {
   // the art up while the solves load and the team runs, off the members the link already names
   const named = hashTeam();
   const teamKey = named && (TEAMS[named.split("-")[0]!] ? named.split("-")[0]! : tagTeam(named));
-  if (teamKey) {
-    previewBackdrop(TEAMS[teamKey]!);
-    showTeamIcons(TEAMS[teamKey]!);
-  }
+  if (teamKey) previewBackdrop(TEAMS[teamKey]!);
   await loadSolves();
   let shown = await bootDetail().catch((err: unknown) => {
     if (!discardRestoredSolves()) throw err;
