@@ -20,7 +20,6 @@ export async function breathe(): Promise<void> {
 }
 
 /** One team per message; workers are kept for the session (each parses the whole engine graph). */
-const WORKER_LIMIT = 8;
 let pool: Worker[] | null = null;
 let poolTried = false;
 
@@ -55,7 +54,7 @@ function dropWorkers(): void {
 export function workerPool(): Worker[] | null {
   if (poolTried) return pool;
   poolTried = true;
-  const want = Math.max(1, Math.min(WORKER_LIMIT, (navigator.hardwareConcurrency || 4) - 1));
+  const want = Math.max(1, navigator.hardwareConcurrency || 4);
   try {
     // ./solver.js is the bundled sibling, loaded under the page's own build id (tools/stamp.mjs): cached with the
     // page, and no worker solves on another build's kits
