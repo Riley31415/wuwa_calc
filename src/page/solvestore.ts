@@ -7,17 +7,21 @@ import { teamAt } from "../resonators/teams.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
 import { bestPicks, picksCache, results, filters, TEAMS } from "./model.js";
 
-/* --------------------------------------------------------------- solves kept across reloads */
-/** Solves are kept in localStorage keyed on the build: under dev.py the build is `/__solvestamp`'s
+/* --------------------------------------------------------------- solves kept across page loads */
+/** Solves are kept in sessionStorage keyed on the build: under dev.py the build is `/__solvestamp`'s
  *  hash of everything the solver reaches bar the kits, plus a hash per kit checked team by team, so
  *  a kit edit re-solves only its teams and a UI edit none; on a static host it is the shipped
  *  `dist/solves/index.json` stamp (a hash of the bundle), whose files are loaded first and
- *  localStorage restored on top. Over quota, the save drops. */
-const SOLVES_KEY = "wuwa.solves.v1";
+ *  sessionStorage restored on top. The calculator and tier list do not share saves; closing the tab
+ *  clears them. Over quota, the save drops. */
+const SOLVES_KEY = "wuwa.solves.session.v1";
+const LEGACY_SOLVES_KEY = "wuwa.solves.v1";
+const solveScope = document.body.classList.contains("tierpage") ? "tierlist" : "calculator";
 let buildStamp: string | null = null;
 /** dev.py only: resonator name -> hash of their kit, as of this page load's bundle. */
 let kitStamps: Record<string, string> | null = null;
 type DevSave = SolveSave & { kits?: Record<string, string>; };
+type SessionSave = { scope: string; save: DevSave };
 export let solvesDirty = false;
 /** Shipped states as filter signature -> the files holding its keys, and what has been pulled in.
  *  More than one file when a state shares keys with another (precompute.ts solves each key once). */
@@ -36,7 +40,7 @@ export function discardRestoredSolves(): boolean {
   restoredSolves = false;
   bestPicks.clear(); picksCache.clear(); results.clear();
   shippedKeys.clear(); shippedStates = null; shippedFiles.clear(); shippedFetched.clear();
-  try { localStorage.removeItem(SOLVES_KEY); } catch { /* no storage */ }
+  try { sessionStorage.removeItem(SOLVES_KEY); } catch { /* no storage */ }
   return true;
 }
 /** The filter state a `bestKey()` was made under, read back off the key. */
@@ -184,6 +188,7 @@ export async function loadSolves(): Promise<void> {
     }
   };
   try {
+    try { localStorage.removeItem(LEGACY_SOLVES_KEY); } catch { /* old cache unavailable */ }
     const live = await fetch("/__solvestamp", { cache: "no-store" }).catch(() => null);
     if (live?.ok) {
       const dev = (await live.json()) as { global: string; kits: Record<string, string>; };
@@ -197,8 +202,12 @@ export async function loadSolves(): Promise<void> {
       shippedStates = meta.states;
       await loadShipped(filters);
     }
-    const raw = localStorage.getItem(SOLVES_KEY);
-    if (raw) restore(JSON.parse(raw) as SolveSave);
+    const raw = sessionStorage.getItem(SOLVES_KEY);
+    if (raw) {
+      const cached = JSON.parse(raw) as SessionSave;
+      if (cached.scope === solveScope) restore(cached.save);
+      else sessionStorage.removeItem(SOLVES_KEY);
+    }
   } catch { /* no stamp, no storage, or a stale shape */ }
 }
 
@@ -213,7 +222,7 @@ export function saveSolves(): void {
       picks: [...picksCache],
       ...(kitStamps ? { kits: kitStamps } : {}),
     };
-    localStorage.setItem(SOLVES_KEY, JSON.stringify(save));
+    sessionStorage.setItem(SOLVES_KEY, JSON.stringify({ scope: solveScope, save }));
   } catch { /* over quota — solved again next load */ }
 }
 export function storeSolved(teamKey: string, solved: Solved, f: Filters = filters): void {

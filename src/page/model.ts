@@ -159,7 +159,7 @@ export function comparable(name: string, axis: Axis): boolean {
 }
 
 /** Whole-table row ceiling: every filter change is costed against it before it lands (`prospectiveRows`). */
-export const ROW_CAP = 3_000;
+export const ROW_CAP = Infinity;
 
 /* ------------------------------------------------------------------------------------- rows */
 
