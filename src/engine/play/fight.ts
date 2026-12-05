@@ -3,14 +3,14 @@ import { resolvedIntro, INTRO_ENTRY, SWAP, leavesField, ActionGroup, MoveAfter, 
 import type { Action } from "../def/action.js";
 import { DOUBLE_ENTRY, SWAP_EXIT, FREE_INTRO } from "../def/markers.js";
 import { isCast } from "../hooks/reads.js";
-import { PLAYING, run } from "./run.js";
+import { PLAYING, run, swapInOf } from "./run.js";
 import type { Result } from "../score/result.js";
-import { swapInPress, inputActions } from "./inputs.js";
-import { teamPlayable, pressOf, slotPosition, checkSwapOuts, trailingRun } from "../def/rotation.js";
+import { inputActions } from "./inputs.js";
+import { teamPlayable, slotPosition, checkSwapOuts, trailingRun } from "../def/rotation.js";
 import type { Rotation, Chain } from "../def/rotation.js";
 import { ctx, resolving } from "../state/runtime.js";
 import type { State } from "../state/state.js";
-import { DESPAWN_TIME, Position, Cast, Input } from "../def/stats.js";
+import { Position, Cast, Input } from "../def/stats.js";
 import { useDelays } from "../def/actiondef.js";
 
 /** Each team's learned visit successors (`State.successor`), by its rotations — the order visits
@@ -91,6 +91,8 @@ export function runRotations(state: State, rotations: Rotation[], count: number,
   // each member presses at their own rotation's delays (run() puts them in effect), the defaults after
   rotations.forEach((r, i) => {
     state.slots[i]!.delays = r.delays;
+    state.slots[i]!.intros = [...r.mains, ...r.firstIntros, ...r.slotIntros.flat(), ...r.doubles, ...r.firstDoubles]
+      .flatMap((c) => c.intros ?? []);
   });
   state.fightEnd = limit;
   const out: Result[][] = [[]], depth = PLAYING.length;
@@ -120,16 +122,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
   // first-arrival ones are the chain a resonator plays the one time they turn up having never
   // acted, whichever entry that arrival uses.
   const visited = new Set<number>();
-  // the press member `i` would swap in on now (`swapInPress()` off where they will stand),
-  // read as them — the stand evaluate.ts's `checkPress` finds on their press
-  const arrivingSwapIn = (i: number): Action | null => {
-    const slot = state.slots[i]!, from = state.lastActor;
-    let at = from !== i && state.real - slot.endsAt >= DESPAWN_TIME ? null : slot.position;
-    if (at === null) at = (from >= 0 && !state.inStart ? state.slots[from]!.position : null) ?? Position.Grounded;
-    ctx.state = state;
-    const want = swapInPress(slot, at === Position.Midair && !state.inStart ? Position.Midair : Position.Grounded);
-    return want && pressOf(want);
-  };
+  const arrivingSwapIn = (i: number): Action | null => swapInOf(state, i, state.real);
   // a slot's own no-Intro chain opening on the press they swap in on: its first-arrival form, else
   // the plain one
   const openerChain = (i: number): Chain | null => {

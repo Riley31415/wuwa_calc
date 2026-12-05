@@ -142,14 +142,15 @@ export function framesPopover(snaps: ResolvedSnapshot[]): string {
     const solved = s.cutAt >= 0 && s.cutAt !== press.animFrames;
     const cost = atDelays(s.delays, () => (solved ? press.holdCost(s.cutAt) : press.cost()));
     total += cost.total - s.timestopBanked;
-    // a solved cut's last frames are the next press's input coming out (`inputDelay`), off the end of what it played
-    const delay = solved ? Math.min(s.inputDelay ?? 0, cost.action + cost.global) : 0;
+    // a solved cut's last frames are the next press's input coming out (`inputDelay`), off the end of what it played,
+    // as are an unwatched wait's
+    const delay = solved || s.cutAt < 0 ? Math.min(s.inputDelay ?? 0, cost.action + cost.global) : 0;
     const delayPast = Math.min(delay, cost.global);
     // "(c)" only where the cut, its input delay in, ends short of the whole animation
     if (solved) {
       const name = s.cutAt < press.animFrames ? `${s.action.name} (c)` : s.action.name;
       if (cost.action - (delay - delayPast)) rows.push(line(name, cost.action - (delay - delayPast)));
-    } else rows.push(line(s.action.name, cost.action));
+    } else rows.push(line(s.action.name, cost.action - (delay - delayPast)));
     // the world stood still for part of it: the clock takes it back off
     if (cost.timestop) rows.push(line("Timestop", -cost.timestop));
     // the cut it paid, right under it

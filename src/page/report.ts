@@ -155,10 +155,10 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
   ];
 
   // a short (dimmed) row is a press nobody presses: background (a coordinated hit, a field tick, an Outro, a swap) or
-  // one that plays itself (`Input.Auto`); a folded row is short only if every member is
+  // one that plays itself (`Input.Auto`); a folded row is short when its first member is
   const isShort = (snap: ResolvedSnapshot) => snap.action.timing === Timing.Background ||
     snap.action.input === Input.Auto;
-  const isShortLine = (line: ChainGroup) => (line.members?.length ? line.members.every(isShort) : isShort(line.snap));
+  const isShortLine = (line: ChainGroup) => isShort(line.members?.[0] ?? line.snap);
 
   // a press ends where its animation ran out, or was cut or swapped out of (the swap delay a swap out
   // charges it included); an Outro where its animation does; a triggered one, a field's, where its last hit landed

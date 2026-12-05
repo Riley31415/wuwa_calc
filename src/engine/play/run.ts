@@ -1,18 +1,21 @@
 /** `run()`: plays one visit's steps on the clock — casts, queued hits, ends, swaps, waits and breaks. */
 import { setPhaseMask, END_PHASES, capture, actionHook, runPhase } from "../score/phases.js";
 import { setWatching, dashCheck, checkWrittenDash, openWatch, watching, settleTransition, settleDashCheck } from "./transition.js";
-import { ActionGroup, SWAP, SKIP, EveryOther, NO_VALID_DASH, NO_VALID_JUMP, waitFor, isPlainDash, moveOf, DASH, ANY_INTRO } from "../def/action.js";
+import { ActionGroup, SWAP, SKIP, EveryOther, NO_VALID_DASH, NO_VALID_JUMP, waitFor, isPlainDash, moveOf, DASH, ANY_INTRO, resolvedIntro } from "../def/action.js";
 import type { Action, Cooldown } from "../def/action.js";
 import { isCast } from "../hooks/reads.js";
 import { asSource } from "../hooks/stacks.js";
 import { heldRosters, heldPoolsOf, checkPress, evaluate } from "../score/evaluate.js";
 import type { Gear } from "../def/gear.js";
-import { inputActions } from "./inputs.js";
+import { inputActions, swapInPress } from "./inputs.js";
+import { pressOf } from "../def/rotation.js";
+import { FREE_INTRO } from "../def/markers.js";
 import { endHeld, dropPast, leaveField, queueHits, dropUncommitted, queueEnd, landHit, takeBehindNext, concertoFilledAt } from "./land.js";
 import type { Result, ResolvedSnapshot } from "../score/result.js";
 import { ctx, tagWordOf, resolving, pendingQueue } from "../state/runtime.js";
 import type { State } from "../state/state.js";
-import { Cast, Input, DESPAWN_TIME } from "../def/stats.js";
+import type { TeamMember } from "../state/member.js";
+import { Cast, Input, DESPAWN_TIME, Position } from "../def/stats.js";
 import { useDelays, DELAYS, Timing, BreakIntent } from "../def/actiondef.js";
 import { unwrap, newStep, StepQueue, writtenPresses, nextWritten, takeQueued, isDue, queuedStep } from "./steps.js";
 import type { Step } from "./steps.js";
@@ -287,6 +290,10 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
           step]);
         continue;
       }
+      // ...and the press they swap in on its cooldown, where they open a SWAPIN chain (not a start section's)
+      const to = state.swapTo, swapIn = to >= 0 && !isCast(action, Cast.Outro) && (!state.inStart || state.toOpener &&
+        !FREE_INTRO.on);
+      if (swapIn && arrivalWaits(state, steps, step, to, castAt, () => swapInOf(state, to, castAt))) continue;
     }
     if (step.slot < 0 && isCast(action, Cast.Outro) && outroWaits(state, steps, step, action)) continue;
     // a SWAP is the swap itself: after a watched swap, that press's own delay is the handoff; else the swap
@@ -443,6 +450,8 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       // its no-swap frames bank, past any cut out of it
       if (whole.noSwapFrames > 0) state.noSwapUntil = castAt + whole.noSwapFrames + (step.holdShift ?? 0);
     }
+    // a wait's input precision, shown apart in its time hover
+    if (step.inputDelay) result.inputDelay = step.inputDelay;
     // where the next written press started, and its input: what the row's tag box reads
     if (mover && !step.into) {
       result.cutAt = ctx.actReal;
@@ -624,7 +633,8 @@ function breakTaken(state: State, steps: StepQueue, step: Step, action: Action, 
 }
 /** An Outro waits, on the outgoing member and as one row, where the arriving kit keeps the field waiting
  *  (`ResonatorDef.holdBefore`), asked again each time round (Hecate's next enhanced attack); a cooldown the
- *  incoming visit reaches is waited out inside it. Then the swap out is paid ahead of it. */
+ *  incoming visit reaches is waited out inside it, as is the Intro's own cooldown. Then the swap out is paid ahead
+ *  of it. */
 function outroWaits(state: State, steps: StepQueue, step: Step, outro: Action): boolean {
   // the visit this really opens: the next slot along, or with a double Intro in the team the one
   // this visit was seen to hand to (none the first time round)
@@ -651,6 +661,9 @@ function outroWaits(state: State, steps: StepQueue, step: Step, outro: Action): 
     steps.unshift([newStep(waitFor(fill - castAt, "Concerto"), -1, null, null, false, null, false), step]);
     return true;
   }
+  // the Intro the arrival casts still on its cooldown: the outgoing member waits it out, not the arrival
+  const intro = !!into?.inputActions(Input.Intro).length;
+  if (intro && arrivalWaits(state, steps, step, to, castAt, resolvedIntro)) return true;
   // the swap out is paid on the way off, by the outgoing member's own last press, and the
   // Outro it triggers is cast once it has played — the Outro never carries the delay
   if (state.swapPaid) return false;
@@ -664,13 +677,53 @@ function outroWaits(state: State, steps: StepQueue, step: Step, outro: Action): 
 function cooldownWaits(state: State, steps: StepQueue, step: Step, action: Action, cd: Cooldown): boolean {
   ctx.state = state;
   ctx.slot = state.slot;
-  const s = state.slot.cooldownAt(cd, state.frame);
-  if (s.charges <= 0) {
-    steps.unshift([newStep(cd.wait(s.next - state.frame, action.name), -1, null, null, false, null, false), step]);
+  const row = cooldownRow(state.slot, action, cd, state.frame);
+  if (row) {
+    steps.unshift([row, step]);
     return true;
   }
   state.slot.spendCooldown(cd, state.frame, action.cooldownFrames || undefined);
   return false;
+}
+/** The row `member` waits on from game frame `now` for a charge of `press`'s `cd`, null with one ready: the cooldown,
+ *  and the input precision on top (its `inputDelay`) where another press on its input is valid and ready now (pressed
+ *  on the frame, that one comes out). */
+function cooldownRow(member: TeamMember, press: Action, cd: Cooldown, now: number): Step | null {
+  const s = member.cooldownAt(cd, now);
+  if (s.charges > 0) return null;
+  const other = inputActions(member, press.input).some((a) => a !== press && a.ready(member) &&
+    a.availableOn(member, null));
+  const delay = other ? DELAYS.precision : 0;
+  const row = newStep(cd.wait(s.next - now + delay, press.name), -1, null, null, false, null, false);
+  if (delay) row.inputDelay = delay;
+  return row;
+}
+/** The press slot `to` arrives on (`read` as them) still on its cooldown at `castAt`: waited out ahead of `step`, the
+ *  Outro or SWAP handing to them, on the outgoing member's own row (true). */
+function arrivalWaits(state: State, steps: StepQueue, step: Step, to: number, castAt: number, read: () => Action
+    | null): boolean {
+  const member = state.slots[to]!, was = ctx.slot;
+  ctx.state = state;
+  ctx.slot = member;
+  try {
+    const press = resolving(read), cd = press?.cooldown;
+    const row = cd ? cooldownRow(member, press!, cd, state.gameOf(castAt)) : null;
+    if (!row) return false;
+    steps.unshift([row, step]);
+    return true;
+  } finally {
+    ctx.slot = was;
+  }
+}
+/** The press member `i` would swap in on at real frame `real` (`swapInPress()` off where they will stand), read as
+ *  them — the stand evaluate.ts's `checkPress` finds on their press. */
+export function swapInOf(state: State, i: number, real: number): Action | null {
+  const slot = state.slots[i]!, from = state.lastActor;
+  let at = from !== i && real - slot.endsAt >= DESPAWN_TIME ? null : slot.position;
+  if (at === null) at = (from >= 0 && !state.inStart ? state.slots[from]!.position : null) ?? Position.Grounded;
+  ctx.state = state;
+  const want = swapInPress(slot, at === Position.Midair && !state.inStart ? Position.Midair : Position.Grounded);
+  return want && pressOf(want);
 }
 /** The active member's presses still playing on behind a swap, pressing `step`: each one's end lands
  *  now, ahead of it, behind the hits a hold kept past their own frame. False where none is. */

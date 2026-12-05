@@ -47,6 +47,8 @@ export class TeamMember {
   name: string;
   /** The delays their rotation plays at (`Rotation.withDelays()`), null for the defaults. */
   delays: Delays | null = null;
+  /** The Intros their rotation's chains open on (`runRotations()`): what an arrival casts, as a written press is. */
+  intros: readonly Action[] = [];
   /** Position on the team — the enemy is last (`MEMBERS - 1`). What the grant records credit by. */
   index = 0;
   /** Whichever Resonator is actually equipped here — set once, by Resonator's own combatStart,

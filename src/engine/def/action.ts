@@ -898,12 +898,14 @@ export class EveryOther extends Action {
 export const INTRO_ENTRY = new Action("Intro");
 /** An Intro cast nobody has resolved yet: what an Outro's wait asks a kit's hold about. */
 export const ANY_INTRO = new Action("Intro", { cast: Cast.Intro, endPosition: Position.Grounded });
-/** The resonator's own Intro as they would cast it now: of their actions on `Input.Intro`, the one that
- *  is valid — the first where none is, read red where it is cast. */
+/** The resonator's own Intro as they would cast it now: of the ones their rotation writes (`TeamMember.intros`), the
+ *  valid one with a charge ready, else the valid one on its cooldown, waited for as any written press is — of every
+ *  Intro where none is written or valid, and the first where none is valid at all, read red where it is cast. */
 export function resolvedIntro(): Action {
   const member = currentMember(), intros = inputActions(member, Input.Intro);
   if (!intros.length) throw new Error(`${member.name} arrives on an Intro but their Resonator's actions list none`);
-  return pickInput(member, Input.Intro) ?? intros[0]!;
+  const valid = intros.filter((a) => member.intros.includes(a) && a.availableOn(member, null));
+  return valid.find((a) => a.ready(member)) ?? valid[0] ?? pickInput(member, Input.Intro) ?? intros[0]!;
 }
 /** Which chain an Intro opens: every visit's, the first arrival's (`firstIntro()`), a team
  *  position's (`inFirstSlot()` / `inLastSlot()`), the double-Intro pre-visit (`previsit()`), or

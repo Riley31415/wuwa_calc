@@ -207,11 +207,11 @@ const JADE = {
     applyTeam(ENRICHMENT, 2);
   },
 };
-// never valid: we enforce the enhanced (Sky Over Water) Intro, waiting out SKY_CD for it
-// const Intro = suisuiAction("Intro - Tinkling Jade", { input: Input.Intro, valid: () => false, ...JADE,
-//   bullets: [{ hitFrame: 60, mv: 2863, energy: 1000, concerto: 960, offtune: 9600 }] });
-const IntroSky = suisuiAction("Intro - Tinkling Jade (Sky Over Water)", { input: Input.Intro, ...JADE, cooldown: SKY_CD,
-  bullets: [{ hitFrame: 60, mv: 2863, energy: 2300, concerto: 2760, offtune: 81600 }] });
+const Intro = suisuiAction("Intro - Tinkling Jade", { input: Input.Intro, ...JADE,
+  bullets: [{ hitFrame: 60, mv: 2863, energy: 1000, concerto: 960, offtune: 9600 }] });
+// above the plain Tinkling Jade: it needs Sky Over Water off cooldown (SKY_CD); the rotation writes it and waits
+const IntroSky = suisuiAction("Intro - Tinkling Jade (Sky Over Water)", { input: Input.Intro, inputPriority: 1, ...JADE,
+  cooldown: SKY_CD, bullets: [{ hitFrame: 60, mv: 2863, energy: 2300, concerto: 2760, offtune: 81600 }] });
 
 /** Enrichment: a stack on each teammate off Awakening Spring / Tinkling Jade, spent by their next
  *  Intro for Spring's Birth — ten heals two seconds apart, hers (Sky Over Water), so every "on heal"
@@ -524,7 +524,7 @@ const SUISUI_RESONATOR = new Resonator({
   weapon: WeaponType.Rectifier,
   color: "#e8e6a6",
   actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, MA, MA.swapIn(), DC, Skill, ESkill, ESkillSky, FBA1, FBA1.swapIn(), FBA2,
-    FBA3, FBA4, FHA, FHA2, FMA, FMA.swapIn(), FSkill, Liberation, IntroSky, Outro],
+    FBA3, FBA4, FHA, FHA2, FMA, FMA.swapIn(), FSkill, Liberation, Intro, IntroSky, Outro],
   maxEnergy: 17500,
   maxForte1: 120,
   maxForte2: 600,

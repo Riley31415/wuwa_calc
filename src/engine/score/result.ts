@@ -69,7 +69,8 @@ export interface Result {
   cutAt: number;
   /** Of `cutAt`, the frames between the next press's input and its coming out (`cutsAt()`): `INPUT_PRECISION` on a
    *  precise
-   *  cut, that and `HOLD_BUFFER` into a held input, 0 buffered or timed; unset on a press nothing watched. */
+   *  cut, that and `HOLD_BUFFER` into a held input, 0 buffered or timed; on a cooldown wait its input precision;
+   *  unset on any other press nothing watched. */
   inputDelay?: number;
   nextInput: Input;
   /** How the press handed over: the timing the rotation wrote (`.instant()`, `.hit()`, `.timed(n)`), else its own

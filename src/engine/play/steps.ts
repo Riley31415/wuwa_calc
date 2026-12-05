@@ -15,7 +15,7 @@ export interface Step {
     at?: number;
     into?: Result | null; away?: boolean; frames?: number; closes?: boolean; triggered?: boolean; hold?: boolean;
     waited?: boolean; holdShift?: number; endCut?: boolean; dash?: { out: number; delay: number;
-    };
+    }; inputDelay?: number;
 }
 /** The steps still to play: whatever was put in front (a stack, its top playing next) ahead of the
  *  rest of the written list, walked by index — so putting a follow-up in front of the rest moves

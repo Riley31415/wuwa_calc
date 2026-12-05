@@ -2042,8 +2042,6 @@ body.coldrag { user-select: none; }
    another group's spill, or as a copy among its parts — and no sibling selector reaches it from
    the field's row. */
 [data-fh] { display: none; }
-/* ...and once shown they read as the field's own, indented under the field's row */
-[data-fh] .c.action { padding-left: calc(var(--lead) + 18px); }
 .spill > .r       { background: color-mix(in srgb, var(--m, transparent) 4%, var(--surface)); }
 .spill > .r:hover { background: color-mix(in srgb, var(--m, transparent) 8%, var(--surface)); }
 /* a folded spill row is a chain of its own inside the block (index.ts) — same wash as its plain
@@ -2056,7 +2054,6 @@ body.coldrag { user-select: none; }
    flatter surface. Every part sits where the group row's name did, unindented. */
 .parts > .r       { background: color-mix(in srgb, var(--m, transparent) 4%, var(--surface)); }
 .parts > .r:hover { background: color-mix(in srgb, var(--m, transparent) 8%, var(--surface)); }
-.parts .c { padding-top: 4px; padding-bottom: 4px; }
 .parts .name { padding-left: 8px; }
 
 /* A triggered follow-up, a zero-damage hit, or an outro isn't a rotation beat of its own —
@@ -2065,11 +2062,12 @@ body.coldrag { user-select: none; }
    avg's ink), so the washes and colour bars behind the text stay at full strength — `opacity`
    faded those too. Text-fill rather than `color`, since `currentColor` inside `color` would read
    the parent's colour, not the cell's. */
-.r.short .c { padding-top: 2px; padding-bottom: 2px; -webkit-text-fill-color: color-mix(in srgb, currentColor 50%, transparent); }
-.parts .r.short .c { padding-top: 1px; padding-bottom: 1px; }
-/* the first part stands in for the group row it replaced, so it keeps that row's full height */
-.tgl:checked ~ label.r:not(.short) ~ .parts > .r:first-child > .c { padding-top: 7px; padding-bottom: 7px; }
-.step > .tgl:checked ~ label.r:not(.short) ~ .parts > .r:first-child > .c { border-top: 1px solid transparent; }
+.r.short .c {
+  padding-top: 2px; padding-bottom: 2px; font-size: 12px;
+  -webkit-text-fill-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+/* an opened group's parts each keep their own size; the first keeps the step's reserved border (its -1px overlap) */
+.step > .tgl:checked ~ .parts > .r:first-child > .c { border-top: 1px solid transparent; }
 
 /* ------------------------------------------------------- hover source panels */
 
