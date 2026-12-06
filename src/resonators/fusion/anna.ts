@@ -113,7 +113,7 @@ const EDC = annaAction("Dodge Counter - Eclipse Phantom", { input: Input.Basic, 
 const Thorncage = annaAction("Skill - Voracity: Thorncage", { input: Input.Skill, holds: ECLIPSE, animFrames: 53,
   animPriority: { 0: 4, 50: 1 }, castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill,
-  bullets: hits([[6, 13, 18], 1454, 37, 61, 975], [42, 6542, 166, 275, 4388]),
+  bullets: hits([[6, 13, 18], 1454, 37, 128, 975], [42, 6542, 166, 575, 4388]),
   updateBuffs: () => devour(30, 0.5) });
 const CBA1 = annaAction("Basic - Crescent Moon Waltz 1", { input: Input.Basic, castPosition: Position.Grounded,
   holds: ECLIPSE, animFrames: 30, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
@@ -123,7 +123,7 @@ const CBA1 = annaAction("Basic - Crescent Moon Waltz 1", { input: Input.Basic, c
 const CBA2 = annaAction("Basic - Crescent Moon Waltz 2", { input: Input.Basic, inputPriority: 1,
   after: [CBA1, Thorncage], holds: ECLIPSE, animFrames: 56, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic,
-  bullets: devours(hits([[5, 21], 3883, 82, 163, 2604], [[32, 38], 2589, 55, 109, 1736, 32]), [3, 3, 2, 2], 4) });
+  bullets: devours(hits([[5, 21], 3883, 82, 73, 2604], [[32, 38], 2589, 55, 49, 1736, 32]), [3, 3, 2, 2], 4) });
 // timed off Stage 2 or the Dodge Counter, and leads into Stage 3
 const Overture = annaAction("Basic - Crescent Moon Waltz: Overture", { input: Input.Basic, inputPriority: 1,
   after: [CBA2, EDC], holds: ECLIPSE, animFrames: 63, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal,
@@ -132,12 +132,12 @@ const Overture = annaAction("Basic - Crescent Moon Waltz: Overture", { input: In
 const CBA3 = annaAction("Basic - Crescent Moon Waltz 3", { input: Input.BasicHold, inputPriority: 1,
   after: [CBA2, Overture, EDC], holds: ECLIPSE, animFrames: 48, animPriority: { 0: 2 }, castPriority: 2,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: devours(hits([[6, 13, 21, 29], 1098, 23, 46, 736], [37, 6585, 138, 276, 4416]), [2, 2, 2, 2, 12], 10) });
+  bullets: devours(hits([[6, 13, 21, 29], 1098, 23, 36, 736], [37, 6585, 138, 216, 4416]), [2, 2, 2, 2, 12], 10) });
 // spends up to 40 Bloodthirst: the next Outro within 8s hands Bloodbathed over on it
 const CBA4 = annaAction("Basic - Crescent Moon Waltz 4", { input: Input.BasicHold, inputPriority: 1, after: [CBA3],
   holds: ECLIPSE, animFrames: 94, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic,
-  bullets: devours(hits([[3, 9, 14, 20], 900, 19, 38, 603, 3], [56, 8392, 176, 352, 5628]), [3, 3, 3, 3, 28], 15),
+  bullets: devours(hits([[3, 9, 14, 20], 900, 19, 31, 603, 3], [56, 8392, 176, 282, 5628]), [3, 3, 3, 3, 28], 15),
   updateBuffs: () => {
     const n = Math.min(40, stacksOf(BLOODTHIRST));
     if (!n) return;
@@ -261,18 +261,14 @@ const MODE_CONCORD = new ResonanceMode({
     if (responding(Cast.ConcordResponse)) applyCurrent(BLOODTHIRST, 2);
   },
 });
-/** Tune Rupture: she lays Rupture - Shifting, answers both Interfered states, and +10 Bloodthirst
+/** Tune Rupture: she lays Rupture - Shifting, answers Rupture - Interfered alone, and +10 Bloodthirst
  *  off every Rupture response (each once a break). */
 const MODE_RUPTURE = new ResonanceMode({
   name: "Resonance Mode - Tune Rupture",
-  combatStart: () => {
-    applyEnemy(TUNE_SHIFTABLE, 1);
-    applyCurrent(TUNE_CONCORD_RESPONDER, 1);
-  },
+  combatStart: () => applyEnemy(TUNE_SHIFTABLE, 1),
   updateDebuffs: () => { if (shifts()) applyRupture(); },
   hitGlobal: () => {
     tuneRuptureResponse(BloomRupture);
-    tuneConcordResponse(BloomConcord);
     if (responding(Cast.RuptureResponse)) applyCurrent(BLOODTHIRST, 10);
   },
 });
@@ -295,15 +291,15 @@ const ECLIPSE_FEAST: Buff = new Buff({
 
 /** The Bloodthirst Stage 4 spent, held 8s for her next Outro. */
 const BLOODBATHED_READY = new Buff({ name: "Anna: Bloodbathed Ready", maxStacks: 40, duration: 60 * 8 });
-/** The count the last Bloodbathed was handed, kept on her for its 14s so the holder can read it. */
-const BLOODBATHED_SOURCE = new Buff({ maxStacks: 40, duration: 60 * 14 });
+/** The count the last Bloodbathed was handed, kept on her for its 16s so the holder can read it. */
+const BLOODBATHED_SOURCE = new Buff({ maxStacks: 40, duration: 60 * 16 });
 
 /** Bloodbathed: 1% DMG Bonus a stack Stage 4 spent, up to 40% (S2 in Rupture mode, as much again),
- *  14s or until switched out; the first Shifting of her mode the holder lays starts the Tune Break
+ *  16s or until switched out; the first Shifting of her mode the holder lays starts the Tune Break
  *  Boost below. */
 const BLOODBATHED: Buff = new Buff({
   name: "Anna: Bloodbathed",
-  duration: 60 * 14,
+  duration: 60 * 16,
   lostOnSwap: true,
   applyStats: () => {
     const anna = her();
@@ -321,31 +317,31 @@ const BLOODBATHED: Buff = new Buff({
 });
 const BLOODBATHED_SHIFTED = new Buff({ lostWith: BLOODBATHED });
 /** +8 Tune Break Boost a full 10% of the holder's Off-Tune Buildup Rate past 100%, up to 40, for 30s
- *  (S2 in Concord mode, as much again). In convertStats, once every Buildup Rate source has landed and
+ *  (S2 in Concord mode, +12 more a 10%, up to 60). In convertStats, once every Buildup Rate source has landed and
  *  before the late readers of Tune Break Boost (Pact of Neonlight Leap's handoff) look. */
 const BLOODBATHED_TBB = new Buff({
   name: "Anna: Bloodbathed (Tune Break Boost)",
   duration: 60 * 30,
   convertStats: () => {
-    const tbb = Math.min(40, 8 * Math.floor((getStat(Stat.OfftuneBuildup) - 100) / 10));
-    if (tbb <= 0) return;
-    addStat(Stat.TBB, tbb);
+    const tens = Math.floor((getStat(Stat.OfftuneBuildup) - 100) / 10);
+    if (tens <= 0) return;
+    addStat(Stat.TBB, Math.min(40, 8 * tens));
     const anna = her();
-    if (anna?.isHeld(AN_S2) && anna.isHeld(MODE_CONCORD)) addStatAs(AN_S2, Stat.TBB, tbb);
+    if (anna?.isHeld(AN_S2) && anna.isHeld(MODE_CONCORD)) addStatAs(AN_S2, Stat.TBB, Math.min(60, 12 * tens));
   },
 });
 
-/** Lingering Scent under Tune Concord: +15% All DMG and +25% Basic Attack DMG Amplification, 14s. */
+/** Lingering Scent under Tune Concord: +15% All DMG and +25% Basic Attack DMG Amplification, 16s. */
 const LINGERING_CONCORD = new Buff({
   name: "Anna: Outro",
-  duration: 60 * 14,
+  duration: 60 * 16,
   lostOnSwap: true,
   stats: [[Stat.Amp, 15], [Stat.Amp, 25, Type.Basic]],
 });
 /** ...under Tune Rupture: +15% All DMG Amplification, 40% once the holder lays Rupture - Shifting. */
 const LINGERING_RUPTURE: Buff = new Buff({
   name: "Anna: Outro",
-  duration: 60 * 14,
+  duration: 60 * 16,
   lostOnSwap: true,
   updateDebuffs: () => { if (appliedByMe(TUNE_RUPTURE_SHIFTING)) applyCurrent(LINGERING_SHIFTED, 1); },
   applyStats: () => addStat(Stat.Amp, isHeld(LINGERING_SHIFTED) ? 40 : 15),
@@ -418,7 +414,7 @@ const AN_S5 = new Sequence({
 
 /** S6: Pyre of Desire, once every 25s, gives Crescent Moon Waltz and Voracity: Eclipse +300% Crit.
  *  DMG for 8s; Eclipse's Bloodthirst pays +2% more a stack (ECLIPSE_FEAST); Bloodbathed carries
- *  +25% All DMG Amplification for 14s. */
+ *  +25% All DMG Amplification for 16s. */
 const EVERNIGHT_REVELRY = new Buff({
   name: "Anna S6: Evernight Revelry",
   duration: 60 * 8,
@@ -427,7 +423,7 @@ const EVERNIGHT_REVELRY = new Buff({
 const EVERNIGHT_REVELRY_LOCK = new Buff({ duration: 60 * 25 });
 const EVERNIGHT_REVELRY_AMP = new Buff({
   name: "Anna S6: Evernight Revelry (Bloodbathed)",
-  duration: 60 * 14,
+  duration: 60 * 16,
   lostOnSwap: true,
   stats: [[Stat.Amp, 25]],
 });
@@ -513,7 +509,6 @@ const ANNA_ROT_MDPS = new Rotation([
   Thorncage, CBA23finale, 
   Eclipse, 
   CBA12Overture3finale,
-  EfflorescentHold.hit(),
   Outro,
 ]);
 

@@ -14,8 +14,12 @@ import type { Member, Combo, Pick, Filters, Solved, Axis, TeamCost, ScopedCompar
 import { runTeamTraced, runFromScore, erRollsFor } from "../solve/teamrun.js";
 import type { TeamRun } from "../solve/teamrun.js";
 import { teamKey, ALL_TEAMS, PRIMARY_TEAM } from "../resonators/teams.js";
+import { erFallback } from "../echoes/mainstats.js";
 
 /* ------------------------------------------------------------------------------------ teams */
+
+/** A loadout's main-stat builds but the ER 3-cost ones only a short bar opens (`erFallback`). */
+const listedMainstats = (m: Member): number => m.loadout.mainstats.filter((b) => !erFallback(b)).length;
 
 /** Every team, keyed by its `ALL_TEAMS` slot (`teamKey()`) — what a worker is handed to rebuild it. */
 export const TEAMS: Record<string, Member[]> = Object.fromEntries(ALL_TEAMS.map(({ loadouts, mdps }, i) => [
@@ -148,7 +152,7 @@ export function comparable(name: string, axis: Axis): boolean {
       if (m.name !== name) continue;
       const l = m.loadout;
       const n = axis === "weapons" ? l.weapons.length : axis === "echoes" ? echoPicks(m, members).length
-        : axis === "mainstats" ? l.mainstats.length : axis === "substats" ? 2
+        : axis === "mainstats" ? listedMainstats(m) : axis === "substats" ? 2
         : axis === "refines" ? Math.max(...l.refinements.map((r) => r.length))
         : (l.sequences.length ? l.sequences.length - Math.max(l.minSequence, l.resonator.tier === Rarity.FreeS6 ? 0
           : Math.min(baseSequence(l.resonator), l.sequences.length)) + 1 : 1);
@@ -398,11 +402,28 @@ export function teamWanted(key: string, members: Member[]): boolean {
     if (!filters.sequences.includes(m.name) && keys.some(([, mode]) => mode === "include") &&
       !keys.some(([key, mode]) => mode === "include" && levels.includes(parseTag(key).sequence))) return false;
   }
-  const fielded = new Set(members.map(memberBare)), roles = new Map<Role, boolean>();
-  for (const [tag, mode] of resonatorFilters) {
-    if (mode === "include") roles.set(tagRole(tag), roles.get(tagRole(tag)) || fielded.has(bareTag(tag)));
+  // a resonator included in two roles stands in for the other role too, unless some team fields them beside
+  // one of that role's own names (Anna (sub) with Camellya (main) named: her other sub teams stay out)
+  const fielded = new Set(members.map(memberBare));
+  const includes = [...resonatorFilters].filter(([, mode]) => mode === "include").map(([tag]) => tag);
+  return [...new Set(includes.map(tagRole))].every((role) => {
+    const own = includes.filter((t) => tagRole(t) === role);
+    return own.some((t) => fielded.has(bareTag(t))) || includes.some((t) => tagRole(t) !== role &&
+      fielded.has(bareTag(t)) && own.some((o) => tagOwner(o) === tagOwner(t)) && !pairedWith(bareTag(t), own));
+  });
+}
+const pairings = new Map<string, boolean>();
+/** Whether any team fields `who` (a `bareTag`) beside one of `tags`. */
+function pairedWith(who: string, tags: string[]): boolean {
+  const key = `${who}|${tags.join(",")}`;
+  let hit = pairings.get(key);
+  if (hit === undefined) {
+    const bare = new Set(tags.map(bareTag));
+    hit = Object.values(TEAMS).some((ms) => ms.some((m) => memberBare(m) === who) &&
+      ms.some((m) => memberBare(m) !== who && bare.has(memberBare(m))));
+    pairings.set(key, hit);
   }
-  return [...roles.values()].every(Boolean);
+  return hit;
 }
 
 /** "Phrolova S5" on a name cell while the Sequences compare is open — the level its scoped compares
@@ -521,7 +542,7 @@ export function estimatedRowCount(members: Member[], f: Filters = filters): numb
     * axisWays(members.map((m) => (axisOpen(m, f, "echoes")
       ? echoPicks(m, members).map((e) => echoLabel(m.loadout, m.loadout.echoLoadouts[e]!)) : null)), echoFilters)
     // an open box shows every roll (solver.ts's own `rowPicks()`), and no filter narrows them
-    * members.reduce((n, m) => n * (axisOpen(m, f, "mainstats") ? m.loadout.mainstats.length : 1), 1)
+    * members.reduce((n, m) => n * (axisOpen(m, f, "mainstats") ? listedMainstats(m) : 1), 1)
     // every level a member reaches, unnarrowed by the tags (reads high, never low)
     * members.reduce((n, m) => n * Math.max(1, memberLevels(m, f).length), 1)
     * members.reduce((n, m) => n * (axisOpen(m, f, "substats") ? 2 : 1), 1)
@@ -531,7 +552,7 @@ export function estimatedRowCount(members: Member[], f: Filters = filters): numb
     // a scoped sonata/main-stat compare is costed as if it opened every row
     * members.reduce((n, m) => n
       * (!axisOpen(m, f, "echoes") && axisUsed(m, f, "echoes") ? echoPicks(m, members).length : 1)
-      * (!axisOpen(m, f, "mainstats") && axisUsed(m, f, "mainstats") ? m.loadout.mainstats.length : 1), 1);
+      * (!axisOpen(m, f, "mainstats") && axisUsed(m, f, "mainstats") ? listedMainstats(m) : 1), 1);
 }
 
 export function prospectiveRows(f: Filters = filters): number {
@@ -585,6 +606,7 @@ export function detailFor(run: TeamRun): { report: Report; needs: Map<string, En
     run.rotationLines = traced.rotationLines;
     run.state = traced.state;
     if (traced.error !== undefined) run.error = traced.error;
+    if (traced.warning !== undefined) run.warning = traced.warning;
   }
   run.detail = { report: buildReport(run.rotationLines!.flat()), needs: energyNeeds(run) };
   return run.detail;

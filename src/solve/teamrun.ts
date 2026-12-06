@@ -30,6 +30,8 @@ export interface TeamRun {
   state: State | null;
   /** What a fight that threw said: its figures are 0, its log as far as it got (`runTeamTraced()`). */
   error?: string;
+  /** Who can't fund this build (`withShort`): the figures stand, the page shows it as a warning. */
+  warning?: string;
   teamKey: string;
   members: Member[];
   combo: Combo[];
@@ -517,6 +519,18 @@ export function shortOf(teamKey: string, members: Member[], combo: Combo[]): ("e
   });
 }
 
+/** `run` warned where a member can't fund its combo (`shortOf`), its figures left standing. */
+export function withShort<T extends TeamRun>(run: T): T {
+  const short = shortOf(run.teamKey, run.members, run.combo);
+  const i = short.findIndex((s) => s !== null);
+  if (i < 0) return run;
+  const m = run.members[i]!, l = m.loadout, c = run.combo[i]!, { tiers } = c.highSubs ? l.highSubstat : l.substat;
+  run.warning = short[i] === "cr"
+    ? `${m.name} on ${c.mainstat.name} shows under their ${l.minCritRate}% Crit Rate`
+    : `${m.name} on ${c.mainstat.name} cannot fill their Energy bar using ${tiers[tiers.length - 1]!.rolls} ER rolls.`;
+  return run;
+}
+
 /** What each member's Liberation actually needed over this run — the same solve `erNeedFor` does,
  *  read off the slots the run left behind rather than off a probe. Independent of the ER the build
  *  was wearing: the constant it ran at comes back out of the buffed term. */
@@ -646,7 +660,7 @@ export function runTeam(teamKey: string, members: Member[], combo: Combo[], trac
           });
         });
       }
-      return run;
+      return withShort(run);
     }
   } finally {
     setTracing(outer);
@@ -745,10 +759,10 @@ export function deriveRun(teamKey: string, members: Member[], combo: Combo[], fr
   const { variantRuns, ...sums } = sumHits(b.hits, b.complete, b.frames, members, pick,
     members.map((_, i) => (variants?.[i]?.length ? source[i]! : [])),
     (i, v) => unsafe[i]![v]!, true);
-  return {
+  return withShort({
     state: from.state, teamKey, members, combo, rotationLines: null, ...sums, sectionSeconds: from.sectionSeconds,
       variantRuns,
-  };
+  });
 }
 
 /** The constant ER a traced run's Energy column reads at: exactly what its spends ask (or the kit's
@@ -870,6 +884,8 @@ export interface RowScore {
   fightTotal: number; fightBySlot: [string, number][]; seconds: number; sectionSeconds?: number[];
   /** A solve that threw: every figure 0, the row kept so its team can still be opened. */
   error?: string;
+  /** `TeamRun.warning`. */
+  warning?: string;
 }
 /** The score a team whose solve threw stands on. */
 export const errorScore = (error: string): RowScore => ({
@@ -881,7 +897,7 @@ export const scoreOf = (run: TeamRun): RowScore => ({
   total: run.total, bySlot: [...run.bySlot], sectionTotals: run.sectionTotals,
     sectionBySlot: run.sectionBySlot.map((by) => [...by]),
   fightTotal: run.fightTotal, fightBySlot: [...run.fightBySlot], seconds: run.seconds,
-    sectionSeconds: run.sectionSeconds,
+    sectionSeconds: run.sectionSeconds, ...(run.warning !== undefined ? { warning: run.warning } : {}),
 });
 
 export const runFromScore = (teamKey: string, members: Member[], combo: Combo[], score: RowScore): TeamRun => ({
@@ -893,6 +909,7 @@ export const runFromScore = (teamKey: string, members: Member[], combo: Combo[],
   sectionSeconds: score.sectionSeconds ?? score.sectionTotals.map(() => score.seconds / Math.max(1,
     score.sectionTotals.length)),
   ...(score.error !== undefined ? { error: score.error } : {}),
+  ...(score.warning !== undefined ? { warning: score.warning } : {}),
 });
 
 /** `runTeam()` traced, for the detail page: a fight that throws still hands back its log as far as it

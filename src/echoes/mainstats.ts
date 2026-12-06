@@ -128,6 +128,12 @@ export function mainstats(...slots: Mainstat[]): MainstatBuild {
   return build;
 }
 
+/** The ER 3-cost builds `mainstatOptions()` adds to a list that names none. */
+const ER_FALLBACK = new WeakSet<MainstatBuild>();
+export const erFallback = (build: MainstatBuild): boolean => ER_FALLBACK.has(build);
+/** How many ER 3-costs a build wears. */
+export const erThrees = (build: MainstatBuild): number => build.slots.filter((k) => k === Mainstat.ER3).length;
+
 /** Every unordered n-slot pick from `keys` — slots of one cost are interchangeable, so CR CD and
  *  CD CR are the same build and only the first is emitted. */
 const multisets = <T>(keys: T[], n: number): T[][] =>
@@ -155,6 +161,18 @@ export function mainstatOptions(...options: Mainstat[]): MainstatBuild[] {
   // cheap end of the list. Nothing else has a 1-cost worth four of, so nothing else generates it.
   if (c1.includes(Mainstat.HP1)) {
     for (const four of c4) for (const one of multisets(c1, 4)) builds.push(mainstats(four, ...one));
+  }
+  // a list without ER 3-costs still gets them, last (so saved indices hold) and marked: the solver opens
+  // one to a member whose bar three ER rolls can't fill, and the second only where one still can't
+  if (!c3.includes(Mainstat.ER3)) {
+    for (const four of c4) for (const three of multisets([...c3, Mainstat.ER3], 2)) {
+      if (!three.includes(Mainstat.ER3)) continue;
+      for (const one of multisets(c1, 2)) {
+        const build = mainstats(four, ...three, ...one);
+        ER_FALLBACK.add(build);
+        builds.push(build);
+      }
+    }
   }
   return builds;
 }

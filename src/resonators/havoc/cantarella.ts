@@ -359,7 +359,7 @@ export const CANTARELLA = new Loadout({
     new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
     new EchoLoadout(HECATE_MAINSLOT, EMPYREAN_ANTHEM_5PC),
   ],
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
     substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
       Substat.Skill),
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
@@ -383,7 +383,7 @@ export const CANTARELLA = new Loadout({
 //     sets: [
 //     new EchoLoadout(NM_CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC),
 //   ],
-//     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Havoc3,
+//     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Havoc3,
 //     Mainstat.ATK1),
 //     substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
 //     Substat.Skill),

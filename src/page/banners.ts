@@ -88,8 +88,10 @@ export function watchTeamLinks(): void {
   }, true);
 }
 
-/** A roster member of resonator `id`, for their name, colour and filter tag: their mdps role where they have one. */
-export function memberOfId(id: number): Member | undefined {
+/** A roster member of resonator `id` for each role they field, mdps first. */
+export function rolesOfId(id: number): Member[] {
   const all = Object.values(TEAMS).flat().filter((m) => m.loadout.resonator.id === id);
-  return all.find((m) => m.mainDps) ?? all[0];
+  return [true, false].flatMap((main) => all.find((m) => m.mainDps === main) ?? []);
 }
+/** A roster member of resonator `id`, for their name, colour and filter tag: their mdps role where they have one. */
+export const memberOfId = (id: number): Member | undefined => rolesOfId(id)[0];

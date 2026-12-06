@@ -3,7 +3,7 @@ import { Rarity } from "../engine/def/stats.js";
 import { axisUsed, compares, echoLabel, axisOpen, shownRanks, weaponBase, sequenceLevels, echoLines } from "../solve/solver.js";
 import type { Combo, Member } from "../solve/solver.js";
 import type { TeamRun } from "../solve/teamrun.js";
-import { BANNERS, memberOfId } from "./banners.js";
+import { BANNERS, memberOfId, rolesOfId } from "./banners.js";
 import { fmt } from "./display.js";
 import { esc, CLICK, deferredPop, rect } from "./dom.js";
 import { comparisonFilters } from "./filterbar.js";
@@ -446,8 +446,8 @@ export function comparisonTable(rows: TeamRow[]): string {
       + `class="tgrid${hueShown ? " hued" : ""}" style="${gridStyle}">${head}${ghost()}</div></div>`
     + `</div></div></main>`;
 }
-/** A banner shows its resonator's teams; a sub-banner shows each of its resonators' teams and compares
- *  the banner's on its axis. Each only adds what is missing, under the cost (`costTag`). */
+/** A banner shows its resonator's teams, in every role they field; a sub-banner shows each of its resonators'
+ *  and compares the banner's on its axis. Each only adds what is missing, under the cost (`costTag`). */
 document.addEventListener("click", (e) => {
   const el = (e.target as Element).closest<HTMLElement>(".banner");
   const banner = BANNERS.find((b) => b.id === +(el?.dataset.banner ?? NaN));
@@ -457,8 +457,7 @@ document.addEventListener("click", (e) => {
   withRowCap(() => {
     const kept = [...resonatorFilters], before = sub ? [...filters[sub.compare]] : [];
     for (const id of sub?.show ?? [banner.id]) {
-      const who = memberOfId(id);
-      if (who && !included(memberBare(who))) resonatorFilters.set(costTag(who), "include");
+      for (const who of rolesOfId(id)) if (!included(memberBare(who))) resonatorFilters.set(costTag(who), "include");
     }
     if (sub && !filters[sub.compare].includes(m.name)) filters[sub.compare].push(m.name);
     settleLevels();

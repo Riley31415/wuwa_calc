@@ -76,6 +76,7 @@ function page(run: TeamRun): string {
       + `id="pane-${key}" role="tabpanel" aria-labelledby="tab-${key}">${panes[key]}</div>`).join("")}</div>
     ${summaryTable(run)}
     ${run.error !== undefined ? `<div class="runerr-banner" title="Click to copy">${esc(run.error)}</div>` : ""}
+    ${run.warning !== undefined ? `<pre class="loading-error pageerror">${esc(run.warning)}</pre>` : ""}
   </div>
   <div class="rotation-block">
     <div class="logbar">

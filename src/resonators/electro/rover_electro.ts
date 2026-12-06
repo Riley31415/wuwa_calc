@@ -516,7 +516,7 @@ export const ROVER_ELECTRO_MDPS = new Loadout({
     sets: [
     new EchoLoadout(SUHSIN_MAINSLOT, SWORN_VIGIL_5PC),
   ],
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.ER3, Mainstat.Electro3,
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3,
       Mainstat.ATK1),
     substats: substats(Substat.CritRate, Substat.CritDmg, Substat.Skill, Substat.AtkPct, Substat.FlatAtk,
       Substat.Liberation),

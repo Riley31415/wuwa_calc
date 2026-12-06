@@ -418,7 +418,7 @@ export const IUNO = new Loadout({
     new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
     new EchoLoadout(FALLACY_MAINSLOT, REJUV_5PC),
   ],
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ATK1),
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ATK1),
     substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Liberation, Substat.AtkPct, Substat.FlatAtk,
       Substat.Skill),
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Liberation, Substat.AtkPct, Substat.FlatAtk,

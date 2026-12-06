@@ -408,7 +408,7 @@ export const LINGYANG = new Loadout({
       new EchoLoadout(SENTRY_CONSTRUCT_MAINSLOT, FROSTY_RESOLVE_5PC),
       new EchoLoadout(MECH_ABOMINATION_MAINSLOT, LINGERING_TUNES_5PC),
     ],
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.Glacio3, Mainstat.ATK3, Mainstat.ER3,
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.Glacio3, Mainstat.ATK3, 
       Mainstat.ATK1),
     substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.Skill,
       Substat.FlatAtk),

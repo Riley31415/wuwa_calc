@@ -56,7 +56,7 @@ import { XUANLING } from "./havoc/xuanling.js";
 import { JINHSI, JINHSI_SUPPORT } from "./spectro/jinhsi.js";
 import { LILY } from "./spectro/lily.js";
 import { LUCY } from "./spectro/lucy.js";
-import { LUUK, LUUK_16s } from "./spectro/luuk.js";
+import { LUUK, LUUK_5LIB,  } from "./spectro/luuk.js";
 import { LYNAE_RUPTURE, LYNAE_STRAIN } from "./spectro/lynae.js";
 import { LUCIELLE } from "./spectro/lucielle.js";
 import { PHOEBE_ABSOLUTION, PHOEBE_CONFESSION } from "./spectro/phoebe.js";
@@ -189,8 +189,8 @@ const TEAMS: Slot[][] = [
   [[QIUYUAN], SIGRIKA_FAST, [IUNO]],
 
   // luuk: spectro basic, tune strain
-  [[MORNYE].orSupport(), [SANHUA], LUUK_16s],
-  [[MORNYE].orSupport(), [DENIA_STRAIN], LUUK_16s],
+  [[MORNYE].orSupport(), [SANHUA], LUUK_5LIB],
+  [[MORNYE].orSupport(), [DENIA_STRAIN], LUUK_5LIB],
   // Baizhi shares too little Energy for Luuk to fill his bar beside Lynae
   [[MORNYE].orSupport(), [LYNAE_STRAIN], LUUK],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], LUUK],

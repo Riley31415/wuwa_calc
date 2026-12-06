@@ -618,7 +618,7 @@ export const REBECCA = new Loadout({
   weapons: [SKULL_THRASHER, NEW_STD_PISTOL, STATIC_MIST],
   echoes: new Echoes({
     sets: RB_ECHOES,
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ER3, Mainstat.ATK3, Mainstat.Electro3,
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3,
       Mainstat.ATK1),
     substats: substats(Substat.CritRate, Substat.CritDmg, Substat.Basic, Substat.AtkPct, Substat.FlatAtk,
       Substat.Heavy),

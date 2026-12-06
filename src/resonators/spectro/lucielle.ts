@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { appliedByMember, currentHit, currentMember, currentTeam, isActive, currentCast, runningAction, runningAnyOf, queue, addBuff, applyCurrent, applyTeam, isHeld, removeStack, revokeCurrent, stacksOf, stacksOfTeam, addGain, forte1, forte2, addStatAs, addStat, getStat, maxStackIncrease } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { Action, ActionGroup, DASH, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
 import { HEALS, HP_LOSS, heal, loseHp } from "../status.js";
@@ -26,6 +26,8 @@ import { JINGRAN_RESONATOR } from "../fusion/jingran.js";
 
 /** Simulated Storm Season: deployed at full Tacetite Forge Energy, over once the bar empties. */
 const STORM = new Buff({ name: "Lucielle: Simulated Storm Season" });
+/** Wave Chaser: riding Moby Jr., entered by a Wave Chaser press, left by Moby Jr.'s Shock or with Storm Season. */
+const WAVE_FORM = new Buff({ name: "Lucielle: Wave Chaser", lostWith: STORM });
 /** Everbright Heart: 3s off a Heartforge restored, holding Storm Season's drain. */
 const EVERBRIGHT = new Buff({ name: "Lucielle: Everbright Heart", duration: 60 * 3 });
 /** The 4s after a Rod Technique press, her Skill or her Intro that hold the on-field drain. */
@@ -136,7 +138,7 @@ const QuickDrawOvercharge = lucielleAction("Heavy - Quick Draw: Overcharge", { i
   ] });
 
 // heals her and the team; in Storm Season the button is Wave Chaser instead
-const Skill = lucielleAction("Skill - Rod Technique", { input: Input.Skill, lacks: STORM, cooldown: 60 * 20,
+const Skill = lucielleAction("Skill - Rod Technique", { input: Input.Skill, lacks: STORM, cooldown: 60 * 16,
   animFrames: 94, animPriority: { 0: 4 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [
     { hitFrame: 9, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
@@ -146,7 +148,7 @@ const Skill = lucielleAction("Skill - Rod Technique", { input: Input.Skill, lack
     { hitFrame: 37, commitFrame: 25, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
     { hitFrame: 45, mv: 1248, energy: 103, concerto: 95, offtune: 717 },
     { hitFrame: 71, mv: 17461, energy: 1434, concerto: 1319, offtune: 10038 },
-  ], castConcerto: 1600,
+  ], castConcerto: 1000,
   updateBuffs: () => {
     forge(50);
     applyCurrent(HEALS, 1);
@@ -165,8 +167,11 @@ const WC1 = lucielleAction("Basic - Wave Chaser 1", { input: Input.Skill, inputP
     { hitFrame: 38, commitFrame: 12, mv: 81, energy: 24, concerto: 75, offtune: 743 },
     { hitFrame: 53, commitFrame: 12, mv: 324, energy: 93, concerto: 298, offtune: 2972 },
     heartforgeHit(true, 13),
-  ] });
-const WC2 = lucielleAction("Basic - Wave Chaser 2", { input: Input.Skill, inputPriority: 2, after: [WC1], holds: STORM,
+  ],
+  updateBuffs: () => applyCurrent(WAVE_FORM, 1) });
+// also "shortly after dodging" in the form
+const WC2 = lucielleAction("Basic - Wave Chaser 2", { input: Input.Skill, inputPriority: 2, after: [WC1, DASH],
+  holds: WAVE_FORM,
   scaling: Scaling.Hp, animFrames: 56, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
   type: Type.Basic,
   bullets: [
@@ -176,7 +181,8 @@ const WC2 = lucielleAction("Basic - Wave Chaser 2", { input: Input.Skill, inputP
     { hitFrame: 47, commitFrame: 19, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
     { hitFrame: 55, commitFrame: 19, mv: 170, energy: 49, concerto: 156, offtune: 1557 },
     heartforgeHit(true, 20),
-  ] });
+  ],
+  updateBuffs: () => applyCurrent(WAVE_FORM, 1) });
 const WC3 = lucielleAction("Basic - Wave Chaser 3", { input: Input.Skill, inputPriority: 2, after: [WC2], holds: STORM,
   scaling: Scaling.Hp, animFrames: 110, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
   type: Type.Basic,
@@ -189,8 +195,14 @@ const WC3 = lucielleAction("Basic - Wave Chaser 3", { input: Input.Skill, inputP
     { hitFrame: 166, commitFrame: 66, mv: 762, energy: 219, concerto: 701, offtune: 7008 },
     heartforgeHit(false, 38),
     { ...heartforgeHit(true, 166), commitFrame: 66 },
-  ] });
+  ],
+  updateBuffs: () => applyCurrent(WAVE_FORM, 1) });
 const WAVE_CHASER = new Set<Action>([WC1, WC2, WC3]);
+// Jump in the form: she leaps off Moby Jr., leaving it. PLACEHOLDER FRAMES
+const Shock = lucielleAction("Basic - Moby Jr.'s Shock", { input: Input.Jump, holds: WAVE_FORM, animFrames: 60,
+  castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
+  bullets: atEnd([1392, 25, 80, 800, 5]),
+  updateBuffs: () => revokeCurrent(WAVE_FORM) });
 
 /** Her own Crit. Rate and Spectro DMG off Energy Regen past 100% (S6's Crit. DMG too). */
 const Liberation = lucielleAction("Liberation - Reel in the Big One", {
@@ -384,12 +396,12 @@ const MOBY_AID = new Buff({
 
 /* --------------------------------------------------------------------------------- sequences */
 
-/** S1: out of combat at the start, so her first Quick Draw - Perfect adds 720% Tune AMP of Tune
- *  Concord DMG; her Liberation hands the team Synchrony and Pursuit. */
+/** S1: out of combat at the start, so her first Quick Draw - Perfect adds 1450% Tune AMP of Tune
+ *  Rupture DMG; her Liberation hands the team Synchrony and Pursuit. */
 const QUICK_DRAW_DUEL = new Buff({ name: "Lucielle S1: Quick-Draw Duel" });
 const QuickDrawDuel = lucielleAction("Heavy - Quick Draw: Perfect (S1)", {
   animFrames: 0,
-  type: Type.Concord, scaling: Scaling.Concord, bullets: [{ hitFrame: 0, mv: 72000 }],
+  type: Type.Rupture, scaling: Scaling.Tune, bullets: [{ hitFrame: 0, mv: 145000 }],
 });
 const LU_S1 = new Sequence({
   name: "Lucielle S1: Quick-Draw Duel",
@@ -426,8 +438,11 @@ const LU_S3 = new Sequence({
   name: "Lucielle S3: A Watch at Storm's End",
   combatStart: () => applyCurrent(WATCH_AT_STORMS_END, 1),
 });
-/** S4 is healing only. */
-const LU_S4 = new Sequence({ name: "Lucielle S4: Beyond the Sunset" });
+/** S4: +30% DMG Multiplier on S1's Tune Rupture hit; Quick Charge needs a kill, which nothing here makes. */
+const LU_S4 = new Sequence({
+  name: "Lucielle S4: Beyond the Sunset",
+  applyStats: () => { if (runningAction(QuickDrawDuel)) addStat(Stat.MulMv, 30); },
+});
 /** S5: Wave Chaser's Crit. Rate and Spectro DMG dealt off her Energy Regen past 100% — "deals more",
  *  the same wording as her Liberation's. */
 const LU_S5 = new Sequence({
@@ -473,7 +488,7 @@ export const LUCIELLE_RESONATOR = new Resonator({
   color: "#e8b66a",
   // a swap-in opens on Rod Technique 1, or Wave Chaser 1 in Storm Season
   actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, QuickDrawOvercharge, Skill, WC1, WC1.swapIn(), WC2, WC3,
-    Liberation, Intro, Outro, TuneBreak],
+    Shock, Liberation, Intro, Outro, TuneBreak],
   maxEnergy: 17500,
   maxForte1: 100,
   maxForte2: 4,

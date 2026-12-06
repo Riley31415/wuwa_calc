@@ -8,11 +8,11 @@ import type { Matrix } from "../engine/def/gear.js";
 import type { Weapon } from "../engine/def/resonator.js";
 import type { Loadout, EchoLoadout } from "../engine/def/loadout.js";
 import { Rarity } from "../engine/def/stats.js";
-import { runTeam, scoreOf, erRollsFor, shortOf, deriveRun, errorScore } from "./teamrun.js";
+import { runTeam, scoreOf, erRollsFor, shortOf, deriveRun, errorScore, withShort } from "./teamrun.js";
 import type { TeamRun, RowScore, VariantRun, RunError } from "./teamrun.js";
 import type { State } from "../engine/state/state.js";
 import { teamAt } from "../resonators/teams.js";
-import { critLineOf, Mainstat } from "../echoes/mainstats.js";
+import { critLineOf, erFallback, erThrees, Mainstat } from "../echoes/mainstats.js";
 import type { MainstatBuild } from "../echoes/mainstats.js";
 
 export interface Member {
@@ -337,21 +337,46 @@ function derived(teamKey: string, members: Member[], combo: Combo[], variants: (
   }
   return null;
 }
-/** Every build of member `m`'s group at `p` but `p`'s own: each echo pick of its group (`echoGroup()`)
- *  with each main stat. */
-function groupAlts(m: Member, p: Pick, members: Member[]): Combo[] {
-  const l = m.loadout, group = echoGroup(l, p.echo), out: Combo[] = [];
+/** Whether member `i` on `picks`, wearing `n` ER 3-costs, is past what a spread carries. */
+function erShort(teamKey: string, members: Member[], picks: Pick[], i: number, n: number): boolean {
+  const l = members[i]!.loadout, p = picks[i]!;
+  const k = erThrees(l.mainstats[p.mainstat]!) === n ? p.mainstat
+    : l.mainstats.findIndex((b, k) => erThrees(b) === n && l.fits(p.echo, k));
+  if (k < 0) return false;
+  const combo = picks.map((q, j) => comboOf(members[j]!.loadout, j === i ? { ...q, mainstat: k } : q));
+  return shortOf(teamKey, members, combo)[i] === "er";
+}
+/** How many ER 3-costs the builds `mainstatOptions()` appends (`erFallback`) may give member `i` on `picks`:
+ *  one more each time the most so far still leaves them past what a spread carries, up to two. */
+function erAllowed(teamKey: string, members: Member[], picks: Pick[], i: number): number {
+  if (!members[i]!.loadout.mainstats.some(erFallback)) return 0;
+  let n = 0;
+  while (n < 2 && erShort(teamKey, members, picks, i, n)) n++;
+  return n;
+}
+/** Whether main stat `k` of `l` is tried: a listed one always, an appended one up to `allowed` ER 3-costs. */
+const offered = (l: Loadout, k: number, allowed: number): boolean =>
+  !erFallback(l.mainstats[k]!) || erThrees(l.mainstats[k]!) <= allowed;
+
+/** Every build of member `i`'s group at `picks[i]` but its own: each echo pick of its group (`echoGroup()`)
+ *  with each main stat it tries. */
+function groupAlts(teamKey: string, members: Member[], picks: Pick[], i: number): Combo[] {
+  const m = members[i]!, p = picks[i]!, l = m.loadout, group = echoGroup(l, p.echo), out: Combo[] = [];
+  const allowed = erAllowed(teamKey, members, picks, i);
   for (const echo of echoPicks(m, members)) {
     if (echoGroup(l, echo) !== group) continue;
-    for (let k = 0; k < l.mainstats.length; k++)
-      if ((echo !== p.echo || k !== p.mainstat) && l.fits(echo, k)) out.push(comboOf(l, { ...p, echo, mainstat: k }));
+    for (let k = 0; k < l.mainstats.length; k++) {
+      if ((echo !== p.echo || k !== p.mainstat) && l.fits(echo, k) && offered(l, k, allowed)) {
+        out.push(comboOf(l, { ...p, echo, mainstat: k }));
+      }
+    }
   }
   return out;
 }
 /** A real run of `combo` with everyone's group as variants, kept as a base: a piece moving the
  *  substat tier can't be read off the group's first run, but the next one on this tier can. */
 function baseRun(teamKey: string, members: Member[], picks: Pick[], combo: Combo[]): TeamRun {
-  const run = runTeam(teamKey, members, combo, false, members.map((m, i) => groupAlts(m, picks[i]!, members)));
+  const run = runTeam(teamKey, members, combo, false, members.map((_, i) => groupAlts(teamKey, members, picks, i)));
   const at = groupKey(teamKey, combo);
   bases.set(at, [...(bases.get(at) ?? []), run]);
   return run;
@@ -364,10 +389,12 @@ class VariantScore implements TeamRun {
   variantRuns: VariantRun[][] = [];
   total: number;
   seconds: number;
+  warning?: string;
   constructor(public teamKey: string, public members: Member[], public combo: Combo[],
       private readonly variant: VariantRun, public sectionSeconds: number[]) {
     this.total = variant.total;
     this.seconds = variant.seconds;
+    withShort(this);
   }
   get bySlot(): Map<string, number> { return this.variant.bySlot; }
   get sectionTotals(): number[] { return this.variant.sectionTotals; }
@@ -419,9 +446,12 @@ function scoreMainstats(teamKey: string, members: Member[], picks: Pick[], who: 
  *  off where every row is shown. */
 function scoreMainstatsRun(teamKey: string, members: Member[], picks: Pick[], who: number[], combo: Combo[],
     prune: boolean): Map<number, TeamRun[]> {
-  const alts = members.map((m, i) => (who.includes(i)
-    ? m.loadout.mainstats.map((_, k) => k).filter((k) => k !== picks[i]!.mainstat && m.loadout.fits(picks[i]!.echo, k))
-      : null));
+  const alts = members.map((m, i) => {
+    if (!who.includes(i)) return null;
+    const l = m.loadout, allowed = erAllowed(teamKey, members, picks, i);
+    return l.mainstats.map((_, k) => k).filter((k) => k !== picks[i]!.mainstat && l.fits(picks[i]!.echo, k)
+      && offered(l, k, allowed));
+  });
   const variants = alts.map((a, i) => a && a.map((k) => comboOf(members[i]!.loadout, { ...picks[i]!, mainstat: k })));
   let run = derived(teamKey, members, combo, variants);
   // where a variant stands among what the run carried: the main stats asked for, or the whole group
@@ -429,7 +459,7 @@ function scoreMainstatsRun(teamKey: string, members: Member[], picks: Pick[], wh
   if (!run) {
     // the whole group carried, where that records the very hits these variants would (a member with
     // variants or none alike): a base for the group, its main stats here read off it as they stand
-    const group = members.map((m, i) => groupAlts(m, picks[i]!, members));
+    const group = members.map((_, i) => groupAlts(teamKey, members, picks, i));
     const covers = members.every((_, i) => !!variants[i]?.length === (group[i]!.length > 0));
     if (covers) carried = group;
     run = runTeam(teamKey, members, combo, false, carried);
@@ -628,36 +658,27 @@ export function optimizeTeam(teamKey: string, members: Member[], filters: Filter
     return null;
   }
   const picks = best.picks;
-  const canFill = (i: number): boolean => shortOf(teamKey, members, picks.map((p, j) => comboOf(members[j]!.loadout,
-    p)))[i] === null;
-  // Nothing this member owns fills their bar: three ER rolls is as far as a spread goes, so the
-  // Energy has to come off an ER 3-cost main stat — and this kit has none to wear. The team is not
-  // runnable as listed, and saying so beats reporting damage from a Liberation that never fires.
+  const combo = picks.map((p, j) => comboOf(members[j]!.loadout, p));
+  const short = shortOf(teamKey, members, combo);
+  // the build each member settled on, since the requirement is a property of the whole team's
+  // rotations and levels rather than of the one who came up short
+  const built = members.map((m, j) => `${m.name} s${picks[j]!.sequence}r${picks[j]!.refine + 1} `
+    + `${m.loadout.refinements[picks[j]!.weapon]![picks[j]!.refine]!.name.replace(/ R\d$/, "")}`).join(", ");
+  // Nothing this member can wear fills their bar, two ER 3-costs over three ER rolls included: the team
+  // is not runnable, and saying so beats reporting damage from a Liberation that never fires
   for (let i = 0; i < members.length; i++) {
-    if (canFill(i)) continue;
+    if (short[i] === null) continue;
     const l = members[i]!.loadout;
-    const combo = picks.map((p, j) => comboOf(members[j]!.loadout, p));
     const rolls = erRollsFor(teamKey, members, combo)[i]!;
-    // the build each member settled on, since the requirement is a property of the whole team's
-    // rotations and levels rather than of the one who came up short
-    const built = members.map((m, j) => `${m.name} s${picks[j]!.sequence}r${picks[j]!.refine + 1} `
-      + `${m.loadout.refinements[picks[j]!.weapon]![picks[j]!.refine]!.name.replace(/ R\d$/, "")}`).join(", ");
-    if (shortOf(teamKey, members, combo)[i] === "cr") {
+    if (short[i] === "cr") {
       throw new Error(`${members[i]!.name} on ${teamKey} (${built}) cannot reach their ${l.minCritRate}% Crit Rate: `
         + `no weapon, echo and main stat on their list shows that much on the character screen`);
     }
     const asked = l.minEr ? ` (their kit asks for ${l.minEr}% at least)` : "";
-    const why =
-      `${members[i]!.name} on ${teamKey} (${built}) cannot fill their Energy bar${asked}: ${rolls} ER rolls wanted, `
-      + `${l.substat.tiers[l.substat.tiers.length - 1]!.rolls} is all a spread carries, and no ER 3-cost main stat is `
-        + `on their list`;
-    // a team only `orSupport()` adds (not shown by default) has the named support to stand in, so it is dropped, not
-    // fatal
-    if (teamAt(teamKey)?.shown === false) {
-      // silenced for now: console.warn(`${why}; the team is only orSupport()-added, so it is dropped`);
-      return null;
-    }
-    throw new Error(why);
+    throw new Error(
+      `${members[i]!.name} on ${teamKey} (${built}) cannot fill their Energy bar${asked}: ${rolls} ER rolls wanted `
+      + `on ${l.mainstats[picks[i]!.mainstat]!.name}, ${l.substat.tiers[l.substat.tiers.length - 1]!.rolls} is all `
+      + `a spread carries`);
   }
   return picks;
 }

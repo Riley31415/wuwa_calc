@@ -553,8 +553,8 @@ const LK_ROTATION = new Rotation([
    Outro,
 ]);
 
-const LK_ROTATION_16s = new Rotation([
-  START, BA1.insta(), Skill, Liberation, MA4Hold, SWAP,
+const LK_ROTATION_5LIB = new Rotation([
+  START, BA1.insta(), Liberation, Skill, Skill, MA4Hold, SWAP,
   
   Intro, MA23.hitDash(2), Ring.dash(), GoldenImpale,
   MA123.hitDash(2), Breach.dash(), GoldenImpale,
@@ -580,7 +580,7 @@ export const LUUK = new Loadout({
   rotation: LK_ROTATION,
   sequences: LK_SEQUENCES,
 });
-export const LUUK_16s = new Loadout({
+export const LUUK_5LIB = new Loadout({
   id: 15102,
   resonator: LUUK_RESONATOR,
   weapons: [DAYBREAKERS_SPINE, NEW_STD_GAUNTLET, ABYSS_SURGES],
@@ -594,6 +594,6 @@ export const LUUK_16s = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Basic, Substat.AtkPct, Substat.FlatAtk,
       Substat.Skill, Substat.Heavy),
   }),
-  rotation: LK_ROTATION_16s,
+  rotation: LK_ROTATION_5LIB,
   sequences: LK_SEQUENCES,
 });

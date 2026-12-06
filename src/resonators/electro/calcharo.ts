@@ -357,7 +357,7 @@ export const CALCHARO = new Loadout({
   weapons: [LUSTROUS_RAZOR, OLD_FANG[4]!, AGES_OF_HARVEST, WILDFIRE_MARK, NEW_STD_BRAUDBLADE, KUMOKIRI],
   echoes: new Echoes({
     sets: [new EchoLoadout(NM_MEPHIS_MAINSLOT, VOID_THUNDER_5PC)],
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ER3,
+    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, 
       Mainstat.ATK1),
     substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
       Substat.Basic),
