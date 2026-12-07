@@ -6,9 +6,9 @@ import { iconNamed, loadoutIcon, weaponIconByName, echoLabelHtml } from "./icons
 import { README } from "./readme.js";
 import { settingsBox, closedHelp, toggleHelp } from "./options.js";
 import { TUNE_BREAK_ENEMY } from "../resonators/tunebreak.js";
-import { eligibleWeapons, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, axisOpen, costBuild, costRefine, AXES } from "../solve/solver.js";
+import { scopedKey, weaponBase, echoLabel, echoPicks, axisOpen, AXES } from "../solve/solver.js";
 import type { Axis, ScopedCompare } from "../solve/solver.js";
-import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, roleWord, tagText, weaponPart, memberTag, memberBare, bareTag, isTagShow, rankTag, comparable, pinnedRows, rowFromKey, memberLevels, visibleRows } from "./model.js";
+import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, roleWord, tagText, memberBare, bareTag, rankTag, comparable, pinnedRows, rowFromKey } from "./model.js";
 import type { ResonatorFilter, OptionKind } from "./model.js";
 import { esc, CLICK } from "./dom.js";
 import { BANNERS, bannerUrl, memberOfId } from "./banners.js";
@@ -57,25 +57,12 @@ function searchCandidates(): SearchHit[] {
   };
   for (const members of Object.values(TEAMS)) {
     for (const m of members) {
-      // their build under the cost (the grant is the main DPS's alone), named as the table names them — each
-      // compared axis widened to its every option, the rest kept at the cost's own
-      const seqs = axisOpen(m, filters, "sequences"), weapons = axisOpen(m, filters, "weapons"),
-        ranks = axisUsed(m, filters, "refines");
-      const b = costBuild(m, filters.cost, m.mainDps);
-      if (b) {
-        for (const level of seqs ? memberLevels(m) : [b.sequence]) for (const i of weapons ? eligibleWeapons(m, filters)
-            : [b.weapon]) {
-          const list = m.loadout.refinements[i]!;
-          for (const w of ranks ? list : [list[costRefine(m, i, filters.cost, m.mainDps)]!]) add("resonator",
-            joinTag(m.name, level, weaponPart(m, w), m.mainDps));
-        }
-      }
+      // their resonator chip, in the role this team fields them
+      add("resonator", memberBare(m));
       if (axisOpen(m, filters, "echoes")) for (const e of echoPicks(m, members)) add("echo", echoLabel(m.loadout,
         m.loadout.echoLoadouts[e]!));
     }
   }
-  // whatever the rows on screen run
-  for (const row of visibleRows) row.members.forEach((m, i) => add("resonator", memberTag(m, row.combo[i]!)));
   // a shown resonator also offers every compare their own name menu would, worded as the chip it
   // makes ("Qingxiao Sequences") — one already open is left to that chip to close
   for (const name of new Set([...resonatorFilters].filter(([, mode]) => mode === "include")
@@ -171,7 +158,7 @@ export function drawSearch(): void {
 function searchResults(): string {
   if (!searchText.trim()) return "";
   const KIND_LABEL: Record<SearchKind, string> = {
-    resonator: "Resonator", echo: "Echo", compare: "Compare",
+    resonator: "Resonator", echo: "Echo", build: "Build", compare: "Compare",
   };
   const hits = searchHits();
   if (!hits.length) return `<div class="sresult none">no matches</div>`;
@@ -257,11 +244,17 @@ export const AXIS_LABEL: Record<Axis, string> = {
 export const scopedLabel = (s: ScopedCompare): string =>
   s.on === "sequence" ? `${s.resonator} S${s.value}` : s.on === "refine" ? `${s.resonator} R${s.value}` : s.value;
 
+/** A hidden cost chip's key (`buildFilters`, a rank show's `scopedKey`) as its tag: "Denia S0R1". */
+const buildText = (key: string): string => {
+  const [resonator, , value] = key.split("~");
+  return rankTag(resonator!, value!);
+};
 /** A filter as the table shows it: the resonator behind their portrait at their level and rank
  *  ("Qiuyuan S2R1 (main)"), and any other weapon they wear behind its art at its rank. `roles` false leaves off
  *  the role word (`roleWord`), for a rank show, which stands in every role. */
 function filterHtml(kind: SearchKind, value: string, resonator = "", roles = true): string {
   if (kind === "echo") return echoLabelHtml(value, esc);
+  if (kind === "build") return filterHtml("resonator", buildText(value), "", false);
   if (kind === "compare") return iconNamed(resonator) + esc(value);
   const t = parseTag(value), word = roles ? roleWord(value) : "";
   // the role word greyed after the rest, in one span so it sits a space off rather than a flex gap
@@ -287,18 +280,19 @@ function resonatorChips(): string {
   }
   for (const [kind, map] of Object.entries(OPTION_FILTER_MAPS) as [OptionKind, Map<string, ResonatorFilter>][]) {
     for (const [name, mode] of map) {
+      const text = kind === "build" ? buildText(name) : name;
       bucket(mode).push(`<button type="button" class="rchip" data-kind="${kind}" data-value="${esc(name)}"`
-        + ` title="${esc(name)} — rows using ${MODE_TITLE[mode]}. ${CLICK} to remove.">`
+        + (kind === "build" ? ` style="--mem:${RESONATOR_HUE.get(tagOwner(text)) ?? TUNE_BREAK_ENEMY.color}"` : "")
+        + ` title="${esc(text)} — rows using ${MODE_TITLE[mode]}. ${CLICK} to remove.">`
         + `${filterHtml(kind, name)}</button>`);
     }
   }
   for (const s of filters.scoped) {
-    // a tag's own rank show is that tag's chip
-    if (isTagShow(s)) continue;
+    // a cost chip: that build beside the cost's own, on the teams the resonator chips show
     if (s.on === "rank") {
       inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}"`
         + ` style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}"`
-        + ` title="Showing ${esc(rankTag(s.resonator, s.value))} beside their own rank. ${CLICK} to remove.">`
+        + ` title="Showing ${esc(rankTag(s.resonator, s.value))} beside the cost's own build. ${CLICK} to remove.">`
         + `${filterHtml("resonator", rankTag(s.resonator, s.value), "", false)}</button>`);
       continue;
     }

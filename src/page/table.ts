@@ -9,7 +9,7 @@ import { fitSide } from "./sidefit.js";
 import { syncHash } from "./hash.js";
 import { scopedKey, axisOpen, AXES } from "../solve/solver.js";
 import type { Axis, TeamCost } from "../solve/solver.js";
-import { filters, visibleRows, resonatorFilters, OPTION_FILTER_MAPS, settleLevels, comparable, memberTag, joinTag, weaponPart, carryTags, MATRIX_RESONATORS, pinnedRows } from "./model.js";
+import { filters, visibleRows, resonatorFilters, OPTION_FILTER_MAPS, comparable, memberBare, tagText, MATRIX_RESONATORS, pinnedRows } from "./model.js";
 import type { ResonatorFilter, OptionKind } from "./model.js";
 import { focusSearch, clearSearch, searchHits, searchChoice, cycleSearch, drawSearch, AXIS_LABEL, scopedLabel } from "./filterbar.js";
 import type { SearchKind, SearchHit } from "./filterbar.js";
@@ -142,16 +142,11 @@ document.addEventListener("change", (e) => {
   const select = e.target as HTMLSelectElement;
   if (select.id !== "cost") return;
   withRowCap(() => {
-    const was = filters.cost, kept = [...resonatorFilters];
+    const was = filters.cost;
     filters.cost = select.value as TeamCost;
-    // each tag follows the resonator to the build the new cost runs them at (`carryTags`)
-    carryTags(was, filters.cost);
-    settleLevels();
     return () => {
       filters.cost = was;
       select.value = was;
-      resonatorFilters.clear();
-      for (const [n, mode] of kept) resonatorFilters.set(n, mode);
     };
   });
 });
@@ -183,16 +178,16 @@ const openNameMenu = (el: HTMLElement, x: number, y: number): void => {
   });
   // one block per tag the cell carries: its own two filters, then the compares scoped to it in the
   // same axis order the resonator's own lines above read in (`scopedItems` offers its own)
-  // the resonator as this row runs them, level and weapon, as their tag reads (`memberTag`)
-  const label = row ? memberTag(row.run.members[row.pos]!, row.run.combo[row.pos]!) : resonator;
+  // the resonator chip in the role this row fields them (`memberBare`)
+  const who = row ? memberBare(row.run.members[row.pos]!) : resonator;
   const items: MenuItem[] = [
     // nothing to offer once they are already the ones shown — the bubble is where that comes back off
-    ...(resonatorFilters.get(label) === "include" ? [] : [{
-      label: `Show ${label}`,
-      run: () => setFilter(resonatorFilters, label, "include"),
-      alt: () => setFilter(resonatorFilters, label, "exclude"),
+    ...(resonatorFilters.get(who) === "include" ? [] : [{
+      label: `Show ${tagText(who)}`,
+      run: () => setFilter(resonatorFilters, who, "include"),
+      alt: () => setFilter(resonatorFilters, who, "exclude"),
     }]),
-    { label: `Hide ${label}`, run: () => setFilter(resonatorFilters, label, "exclude") },
+    { label: `Hide ${tagText(who)}`, run: () => setFilter(resonatorFilters, who, "exclude") },
     // every axis this resonator has more than one option on, the substat spread last of all —
     // it is the one that says how the whole build is invested rather than which pick it wears.
     // refines are not among them: a weapon's are compared from its own cell (`openOptionMenu`),
@@ -223,11 +218,11 @@ document.addEventListener("click", openNameMenuAt);
 document.addEventListener("contextmenu", openNameMenuAt);
 
 // a gear pick cell, keyed by `data-kind`/`data-value` so one pair of handlers covers every axis
-const optionPick = (e: Event): [Map<string, ResonatorFilter>, string] | undefined => {
+const optionPick = (e: Event): [OptionKind | "weapon", string] | undefined => {
   const el = (e.target as Element).closest<HTMLElement>(".c.option");
   const kind = el?.dataset.kind as OptionKind | "weapon" | undefined;
   const value = el?.dataset.value;
-  return kind && value ? [kind === "weapon" ? resonatorFilters : OPTION_FILTER_MAPS[kind], value] : undefined;
+  return kind && value ? [kind, value] : undefined;
 };
 /** A weapon cell reads "Verdant Summit R3": the weapon and, while ranks are what the rows differ
  *  by, the weapon at that rank each get their own lines. */
@@ -236,28 +231,23 @@ const openOptionMenu = (e: MouseEvent): void => {
   if (!pick) return;
   e.preventDefault();
   const [x, y] = [e.clientX, e.clientY];
-  const [map, key] = pick;
+  const [kind, key] = pick;
   const el = (e.target as Element).closest<HTMLElement>(".c.option")!;
-  const kind = el.dataset.kind as OptionKind | "weapon";
   const resonator = el.dataset.resonator ?? "";
   const row = cellRun(el, resonator);
   const base = kind === "weapon" ? key.replace(/ R\d$/, "") : key;
-  // a weapon filters as the member's tag wearing it, at the level they wear it at (`memberTag`)
-  const tag = (name: string): string => {
-    if (kind !== "weapon" || !row) return name;
-    const m = row.run.members[row.pos]!, w = m.loadout.refinements.flat().find((x) => x.name === name);
-    return w ? joinTag(m.name, row.run.combo[row.pos]!.sequence, weaponPart(m, w), m.mainDps) : name;
-  };
   const ranked = kind === "weapon" && (filters.refines.includes(resonator)
     || filters.scoped.some((s) => s.resonator === resonator && s.axis === "refines"));
   const axis = kind === "weapon" ? "weapons" : "echoes";
   const word = kind === "weapon" ? "weapons" : "sonatas";
   const items: MenuItem[] = [
-    // the pick's own filters lead, so "Show only" is the top line whatever else the cell offers; a
-    // weapon filters at the rank its cell reads
-    { label: `Show only ${tag(key)}`, run: () => setFilter(map, tag(key), "include"), alt: () => setFilter(map,
-      tag(key), "exclude") },
-    { label: `Hide ${tag(key)}`, run: () => setFilter(map, tag(key), "exclude") },
+    // an echo pick's own filters lead, so "Show only" is the top line whatever else the cell offers; a weapon
+    // is shown beside the cost's own build from its ranks below (`rankItems`)
+    ...(kind === "weapon" ? [] : [
+      { label: `Show only ${key}`, run: () => setFilter(OPTION_FILTER_MAPS[kind], key, "include"),
+        alt: () => setFilter(OPTION_FILTER_MAPS[kind], key, "exclude") },
+      { label: `Hide ${key}`, run: () => setFilter(OPTION_FILTER_MAPS[kind], key, "exclude") },
+    ]),
     // the weapon's own refines compare, its ranks one at a time beside it (`rankItems`)
     ...(resonator && kind === "weapon" ? scopedItems(resonator, "weapon", base).flatMap((it) =>
       (it.axis === "refines" && row ? rankItems(row.run, row.pos) : [it])) : []),

@@ -4,7 +4,7 @@ import type { Axis, ScopedCompare } from "../solve/solver.js";
 import { fmt } from "./display.js";
 import { syncHash } from "./hash.js";
 import { lift, dismissOn } from "./layer.js";
-import { ROW_CAP, syncTagShows, prospectiveRows, teamRows, results, setVisibleRows, filters, resonatorFilters, OPTION_FILTER_MAPS, pruneGearFilters, settleLevels, pinnedRows } from "./model.js";
+import { ROW_CAP, prospectiveRows, teamRows, results, setVisibleRows, filters, resonatorFilters, OPTION_FILTER_MAPS, buildFilters, pruneGearFilters, pinnedRows } from "./model.js";
 import type { ResonatorFilter } from "./model.js";
 
 export const app = document.getElementById("app")!;
@@ -61,11 +61,9 @@ export function rowCapWarning(total: number | null): void {
  *  `apply` is what a committed change ends in: the full solve-and-run pass by default. */
 export function withRowCap(change: () => () => void, apply: () => void = () => void refresh()): void {
   const undo = change();
-  syncTagShows();
   const total = prospectiveRows();
   if (total > ROW_CAP) {
     undo();
-    syncTagShows();
     rowCapWarning(total);
     focusAfterDraw = undefined;
     return;
@@ -109,9 +107,8 @@ export function setCompare(name: string, axis: Axis): void {
     }
     const maps = [resonatorFilters, ...Object.values(OPTION_FILTER_MAPS)] as Map<string, ResonatorFilter>[];
     const kept = maps.map((map) => [...map]);
-    // either way: closing a compare strands the picks only it offered, and the levels only it opened
+    // either way: closing a compare strands the picks only it offered
     pruneGearFilters();
-    settleLevels();
     return () => {
       for (const [a, list] of before) filters[a] = list;
       maps.forEach((map, i) => {
@@ -140,6 +137,21 @@ export function setScoped(s: ScopedCompare): void {
     if (at >= 0) filters.scoped.splice(at, 1); else filters.scoped.push(s);
     return () => {
       if (at >= 0) filters.scoped.splice(at, 0, s); else filters.scoped.pop();
+    };
+  });
+}
+/** Set the cost chip on `s`'s build (a `rankShow`) to `mode`: shown beside the cost's own build, hidden, or none. */
+export function setBuild(s: ScopedCompare, mode: ResonatorFilter | null): void {
+  withRowCap(() => {
+    const key = scopedKey(s), scoped = [...filters.scoped], hidden = buildFilters.get(key);
+    filters.scoped = filters.scoped.filter((x) => scopedKey(x) !== key);
+    buildFilters.delete(key);
+    if (mode === "include") filters.scoped.push(s);
+    if (mode === "exclude") buildFilters.set(key, mode);
+    return () => {
+      filters.scoped = scoped;
+      if (hidden) buildFilters.set(key, hidden);
+      else buildFilters.delete(key);
     };
   });
 }

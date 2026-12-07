@@ -8,7 +8,7 @@ import { fmt } from "./display.js";
 import { esc, CLICK, deferredPop, rect } from "./dom.js";
 import { comparisonFilters } from "./filterbar.js";
 import { iconOf, loadoutIcon, ICON_SLOT } from "./icons.js";
-import { pinnedRows, results, filters, weaponPart, sequenceTag, refineTag, memberLabel, weaponHue, resonatorFilters, included, costTag, settleLevels, memberBare } from "./model.js";
+import { pinnedRows, results, filters, weaponPart, sequenceTag, refineTag, memberLabel, weaponHue, resonatorFilters, included, memberBare } from "./model.js";
 import type { OptionKind, TeamRow } from "./model.js";
 import { subsLabel } from "./popovers.js";
 import { teamMode } from "./options.js";
@@ -447,7 +447,7 @@ export function comparisonTable(rows: TeamRow[]): string {
     + `</div></div></main>`;
 }
 /** A banner shows its resonator's teams, in every role they field; a sub-banner shows each of its resonators'
- *  and compares the banner's on its axis. Each only adds what is missing, under the cost (`costTag`). */
+ *  and compares the banner's on its axis. Each only adds what is missing. */
 document.addEventListener("click", (e) => {
   const el = (e.target as Element).closest<HTMLElement>(".banner");
   const banner = BANNERS.find((b) => b.id === +(el?.dataset.banner ?? NaN));
@@ -457,10 +457,9 @@ document.addEventListener("click", (e) => {
   withRowCap(() => {
     const kept = [...resonatorFilters], before = sub ? [...filters[sub.compare]] : [];
     for (const id of sub?.show ?? [banner.id]) {
-      for (const who of rolesOfId(id)) if (!included(memberBare(who))) resonatorFilters.set(costTag(who), "include");
+      for (const who of rolesOfId(id)) if (!included(memberBare(who))) resonatorFilters.set(memberBare(who), "include");
     }
     if (sub && !filters[sub.compare].includes(m.name)) filters[sub.compare].push(m.name);
-    settleLevels();
     return () => {
       resonatorFilters.clear();
       for (const [n, mode] of kept) resonatorFilters.set(n, mode);
