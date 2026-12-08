@@ -8,7 +8,7 @@ import { fmt } from "./display.js";
 import { esc, CLICK, deferredPop, rect } from "./dom.js";
 import { comparisonFilters } from "./filterbar.js";
 import { iconOf, loadoutIcon, ICON_SLOT } from "./icons.js";
-import { pinnedRows, results, filters, weaponPart, sequenceTag, refineTag, memberLabel, weaponHue, resonatorFilters, included, memberBare } from "./model.js";
+import { pinnedRows, results, filters, weaponPart, sequenceTag, refineTag, memberLabel, weaponHue, resonatorFilters, included, memberBare, signatureOf } from "./model.js";
 import type { OptionKind, TeamRow } from "./model.js";
 import { subsLabel } from "./popovers.js";
 import { teamMode } from "./options.js";
@@ -170,7 +170,8 @@ export function comparisonTable(rows: TeamRow[]): string {
     row.members.forEach((m, pos) => {
       if (axisOpen(m, filters, "weapons") || !shownRanks(m, filters).length) return;
       const key = `${row.teamKey}|${pos}`, c = row.combo[pos]!;
-      const reads = `${c.sequence}${c.weapon.tier === Rarity.Limited ? `R${c.weapon.refinement}` : ""}`;
+      const reads = `${c.sequence}${c.weapon.tier === Rarity.Limited || weaponBase(c.weapon) === signatureOf(m)
+        ? `R${c.weapon.refinement}` : ""}`;
       const byName = worn.get(key) ?? new Map<string, Set<string>>();
       worn.set(key, byName.set(reads, (byName.get(reads) ?? new Set()).add(c.weapon.name)));
     });

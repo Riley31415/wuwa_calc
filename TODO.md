@@ -1,10 +1,6 @@
-#
-beta toggle
-
-
 
 #
-check lucilla noswap
+remove matrix
 
 #
 phrololab rebranding

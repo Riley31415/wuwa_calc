@@ -202,22 +202,27 @@ const HangingFinality = chisaAction("Basic - Hanging Finality", { input: Input.B
   ]});
 /** "The skill DMG is considered Resonance Liberation DMG" per the kit page — matches wuwalab's own
  *  damage_type for both hits. */
-// "Press Normal Attack shortly after casting this skill on the ground to cast Death Snip" (Lunge, Hanging Finality)
+// "Press Normal Attack shortly after casting this skill on the ground to cast Death Snip" (Lunge, Hanging Finality).
+// Split in three so Spread can come between: the head to its first hit, Spread, and the end playing itself after
 const DeathSnip = chisaAction("Basic - Death Snip", { input: Input.Basic, inputPriority: 1, after: [RendingLunge,
-  HangingFinality], castPosition: Position.Grounded, animFrames: 73, castPriority: 2, node: Node.Normal,
+  HangingFinality], castPosition: Position.Grounded, animFrames: 15, castPriority: 2, node: Node.Normal,
   cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 14, mv: 2981, energy: 42, concerto: 84, offtune: 1333, forte1: 4 },
-    { hitFrame: 54, mv: 1491, energy: 21, concerto: 42, offtune: 667, forte1: 2 },
-    { hitFrame: 65, mv: 10434, energy: 146, concerto: 292, offtune: 4665, forte1: 12 },
-    { hitFrame: 67, element: null, type: null, subtype: null, ...SNIP_HEAL },
   ]});
-/** Spread, pressed out of Death Snip: the extra hit wuwalab's "Death Snip + Spread" row inserts, as its own
- *  press after the snip — the row's 3 more frames, so the hit lands after the snip rather than mid-way. */
-/*
+/** Spread: Normal Attack during Death Snip, out as its head ends. Its hit lands at wuwalab's "With Spread" 32f, sure
+ *  once pressed (the snip plays on), and its 3 frames are what that row runs past the plain one (76 to 73). */
 const Spread = chisaAction("Basic - Death Snip: Spread", { input: Input.Basic, inputPriority: 1, after: [DeathSnip],
   animFrames: 3, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [
-    { hitFrame: 0, mv: 4778, energy: 67, concerto: 134, offtune: 2136, forte1: 9 },
+    { hitFrame: 17, commitFrame: 0, mv: 4778, energy: 67, concerto: 134, offtune: 2136, forte1: 9 },
   ]});
+/** The rest of the snip, playing itself once its head or Spread ends: the plain snip's 54f and 65f hits and heal. */
+const DeathSnipEnd = chisaAction("Basic - Death Snip (End)", { input: Input.Auto, after: [DeathSnip, Spread],
+  animFrames: 58, castPriority: 2, node: Node.Normal, type: Type.Liberation, bullets: [
+    { hitFrame: 39, mv: 1491, energy: 21, concerto: 42, offtune: 667, forte1: 2 },
+    { hitFrame: 50, mv: 10434, energy: 146, concerto: 292, offtune: 4665, forte1: 12 },
+    { hitFrame: 52, element: null, type: null, subtype: null, ...SNIP_HEAL },
+  ]});
+/*
 const ThreadWithdrawn = chisaAction("Basic - Thread Withdrawn", { input: Input.Basic, inputPriority: 1, after: [Spread],
   animFrames: 56, animPriority: { 0: 4, 34: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
@@ -637,7 +642,7 @@ const CHISA_RESONATOR = new Resonator({
   element: Attribute.Havoc,
   weapon: WeaponType.Broadblade,
   color: "#8a3b47",
-  actions: [Intro, Outro, BA1, BA1.swapIn(), BA2, DodgeCounterBA2, RendingLunge, DeathSnip,
+  actions: [Intro, Outro, BA1, BA1.swapIn(), BA2, DodgeCounterBA2, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
     ReignOfSilenceMidAir, ReignOfSilenceMidAir.swapIn(), HA, SeveredFacet, HangingFinality, Skill, SerratedLoop,
     SerratedLoopHold, Liberation, Blitz1, Blitz1.swapIn(), Blitz2, Blitz2DodgeCounter, Blitz2AfterPlunge, Blitz2Hold,
     Blitz2HoldDodgeCounter, Blitz2HoldAfterPlunge, Blitz3, Blitz3Hold, Eradication],
@@ -658,24 +663,24 @@ const CHISA_RESONATOR = new Resonator({
  *  here models the timing that earns them, so the chain reads as the plain taps it is. */
 
 const CS_ROTATION = new Rotation([
-  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip,
+  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
   SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
   Outro,
 
-  Intro, Skill, RendingLunge, DeathSnip,
+  Intro, Skill, RendingLunge, DeathSnip, DeathSnipEnd,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
   SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
   Outro,
 ]);
 
 const CS_ROTATION_FAST = new Rotation([
-  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip,
+  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
   SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
   Outro,
 
-  Intro, Skill, RendingLunge, DeathSnip,
+  Intro, Skill, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
   SerratedLoop, Blitz2, Blitz3, Eradication.instaSwap(),
   Outro,

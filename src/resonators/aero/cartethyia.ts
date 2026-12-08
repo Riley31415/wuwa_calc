@@ -74,7 +74,7 @@ const DC = cartethyiaAction("Dodge Counter - Sword to Carve My Forms", { input: 
     { hitFrame: 44, mv: 685, energy: 63, concerto: 141, offtune: 2004 },
   ], castConcerto: 1000});
 const HA = cartethyiaAction("Heavy - Sword to Carve My Forms", {
-  input: Input.BasicHold, animFrames: 65, animPriority: { 0: 4 }, castPriority: 4,
+  input: Input.BasicHold, castPosition: Position.Grounded, animFrames: 65, animPriority: { 0: 4 }, castPriority: 4,
   node: Node.Normal, cast: Cast.Heavy, type: Type.Basic, bullets: [
     // the standing Discord shadow goes on the first hit, the new one comes on the last
     { hitFrame: 29, mv: 208, energy: 42, concerto: 59, offtune: 1334, updateDebuffs: () => {
@@ -242,11 +242,12 @@ const FMA2 = cartethyiaAction("Mid-air - Tempest 2", { input: Input.Basic, input
   ]});
 // "While airborne, hold Normal Attack to cast Mid-air Attack - Fleurdelys Stage 3" at any point of the
 // string; Basic Attack - Fleurdelys Stage 3 follows it, so it leaves her on the ground
-const FMA3 = cartethyiaAction("Mid-air - Tempest 3", { input: Input.Basic, castPosition: Position.Midair,
+const FMA3 = cartethyiaAction("Mid-air - Tempest 3", { input: Input.BasicHold, castPosition: Position.Midair,
   holds: MANIFEST, endPosition: Position.Grounded, animFrames: 48, animPriority: { 0: 4 }, castPriority: 4,
   node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 38, mv: 220, energy: 48, concerto: 67,
   offtune: 1528, forte2: 10 }]});
 const FHA = cartethyiaAction("Heavy - Tempest", { input: Input.BasicHold, inputPriority: 1, holds: MANIFEST,
+  castPosition: Position.Grounded,
   animFrames: 51, animPriority: { 1: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Heavy, type: Type.Basic,
   bullets: [
     { hitFrame: 34, mv: 428, energy: 53, concerto: 74, offtune: 1685, forte2: 4 },
@@ -262,9 +263,11 @@ const FEHA = cartethyiaAction("Heavy - Tempest (Enhanced)", { input: Input.Basic
     { hitFrame: 51, commitFrame: 37, mv: 389, energy: 48, concerto: 68, offtune: 1533, forte2: 8 },
   ]});
 
-// anim frames set to 55 (old was 69) because ma1/fskill2 have higher prio to cancel here
+// anim frames set to 55 (old was 69) because ma1/fskill2 have higher prio to cancel here; it leaves her
+// airborne, so Mid-air Stage 3 follows it with no jump (wuwalab's loops cast the two back to back)
 const FSkill1 = cartethyiaAction("Skill - Sword to Answer Waves' Call", { input: Input.Skill, inputPriority: 1,
-  holds: MANIFEST, animFrames: 55, animPriority: { 0: 4 }, castPriority: 4, cooldown: 60 * 14, node: Node.Forte,
+  holds: MANIFEST, endPosition: Position.Midair, animFrames: 55, animPriority: { 0: 4 }, castPriority: 4,
+  cooldown: 60 * 14, node: Node.Forte,
   cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 5, mv: 186, energy: 18, offtune: 551, forte2: 2 },
     { hitFrame: 11, commitFrame: 5, mv: 186, energy: 18, offtune: 551, forte2: 2 },
@@ -276,7 +279,7 @@ const FSkill1 = cartethyiaAction("Skill - Sword to Answer Waves' Call", { input:
 });
 // "Following Resonance Skill - Sword to Answer Waves' Call, press Resonance Skill again"
 const FSkill2 = cartethyiaAction("Skill - May Tempest Break the Tides", { input: Input.Skill, inputPriority: 2,
-  after: [FSkill1], holds: MAY_TEMPEST_READY, animFrames: 101, animPriority: { 0: 4 }, castPriority: 4,
+  holds: MAY_TEMPEST_READY, animFrames: 101, animPriority: { 0: 4 }, castPriority: 4,
   node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 50, mv: 186, energy: 66, offtune: 551, updateDebuffs: () => fleurdelysErosion(), forte2: 5 },
     { hitFrame: 56, commitFrame: 50, mv: 186, energy: 66, offtune: 551, forte2: 5 },
@@ -331,7 +334,6 @@ const FBA5 = cartethyiaAction("Basic - Tempest 5", { input: Input.Basic, inputPr
   ]});
 
 const FBA345 = new ActionGroup("Basic - Tempest 345", [FBA3, FBA4, FBA5]);
-const FBA12345 = new ActionGroup("Basic - Tempest 12345", [FBA1, FBA2, FBA3, FBA4, FBA5]);
 
 // --- the two Liberations: the transform, then the Blade once Conviction is full
 // the transform's HP cost (half her Max HP, a quarter at S5) is not modelled: every MV reads Max HP
@@ -423,15 +425,14 @@ const CT_INHERENT_1 = new Inherent({
   updateGlobal: () => applyOthers(TRUEST_WISHES, 1),
 });
 
-/** Wind's Indelible Imprint (Inherent Skill): the target takes 30% more DMG from her while it
- *  holds 1-3 Aero Erosion, and another 10% a stack past the third, three of those at most. Her
- *  own gear, so it pays on her turns alone. */
+/** Wind's Indelible Imprint (Inherent Skill): +30% DMG Bonus while the target holds 1-3 Aero Erosion, and
+ *  another 10% a stack past the third, three of those at most. Her own gear, so it pays on her turns alone. */
 const CT_INHERENT_2 = new Inherent({
   name: "Inherent: Wind's Indelible Imprint",
   applyStats: () => {
     const held = stacksOfEnemy(AERO_EROSION);
     if (held < 1) return;
-    addStat(Stat.Amp, 30 + 10 * Math.min(3, Math.max(0, held - 3)));
+    addStat(Stat.DmgBonus, 30 + 10 * Math.min(3, Math.max(0, held - 3)));
   },
 });
 
@@ -580,15 +581,15 @@ export const CARTETHYIA_RESONATOR = new Resonator({
 // The line the kit asks for: her Intro plants a Discord shadow and chains into Stage 2, the Skill
 // plants Virtue, Stage 4 plants Divinity, and the plunge recalls all three for its own biggest
 // form plus every Heart: written as that form, the Skill plays on until the third shadow stands.
-// Then the transform, a Fleurdelys chain that banks exactly 120 Conviction
-// (8 + 28 + 14 + 10 + 20 + 8 + 24 + 8), and the Blade. She is never the team's own lead, so this
-// covers opener and loop both.
+// Then the transform and wuwalab's short Fleurdelys line, Skill 2 > Mid-air 3 > 3-5 > Skill 3 > 3-5, which
+// banks 138 Conviction (12 + 10 + 44 + 28 + 44) for the Blade's 120. She is never the team's own lead,
+// so this covers opener and loop both.
 
 const CT_ROTATION = new Rotation([
   Intro, BA234,
   Skill, Plunge3, FLEURDELYS,
-  Liberation, FBA12345,
-  FSkill1, FSkill2, FBA345,
+  Liberation, FSkill1, FMA3, FBA345,
+  FSkill2, FBA345,
   Lib2, Outro,
 ]);
 

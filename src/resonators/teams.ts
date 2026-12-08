@@ -265,7 +265,7 @@ const TEAMS: Slot[][] = [
 
   // cartethyia: aero HP-scaling basic attack on Aero Erosion — Aero Rover and Chisa both raise the
   // status's own cap, which is what her Erosion ticks and her Blade's amplification both read
-  [[SUISUI, CHISA_FAST, CIACCONA, ROVER_AERO].orSupport(), [SANHUA, ROVER_AERO, CHISA, AALTO], CARTETHYIA],
+  [[SUISUI, CHISA_FAST, CIACCONA, ROVER_AERO].orSupport(), [SANHUA, ROVER_AERO, CHISA_FAST, AALTO], CARTETHYIA],
   [[SUISUI].orSupport(), [CIACCONA], CARTETHYIA],
   [[CHISA_FAST, ROVER_AERO, CIACCONA, LUCIELLE], [ANNA_CONCORD], CARTETHYIA],
   [[CHISA_FAST, ROVER_AERO, CIACCONA, LUCIELLE, MORNYE], [LYNAE_RUPTURE], CARTETHYIA],

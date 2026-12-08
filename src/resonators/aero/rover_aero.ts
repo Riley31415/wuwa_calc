@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { onAction, runningAction, applyCurrent, applyTeam, revokeTeam, applyEnemy, revokeEnemy, revokeCurrent, stacksOfEnemy, maxStackIncrease, isHeld, asSource, addStat } from "../../engine/hooks/context.js";
+import { onAction, runningAction, applyCurrent, applyTeam, revokeTeam, applyEnemy, revokeEnemy, revokeCurrent, stacksOfEnemy, maxStackIncrease, isHeld, asSource, addStat, currentCast, forte1, queue } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -154,10 +154,30 @@ const SkyfallSeverance = roverAction("Skill - Skyfall Severance", {
     { hitFrame: 45, mv: 10515, energy: 150, offtune: 4800, ...CONVERT_TO_EROSION },
   ], castConcerto: 500,
 });
+/** Stage 1's swap window, frames 3-28 (wuwalab): leaving the field inside it with 60 Windstrings left queues Stage 2
+ *  to play off field as Stage 1 ends. */
+const UNBOUND_SWAP_WINDOW: Buff = new Buff({
+  name: "Aero Rover: Unbound Flow Swap Window",
+  duration: 25,
+  updateBuffs: () => {
+    if (!currentCast().swapOut || forte1() < 60) return;
+    revokeCurrent(UNBOUND_SWAP_WINDOW);
+    applyCurrent(UNBOUND_SWAP_QUEUED, 1);
+  },
+});
+const UNBOUND_SWAP_QUEUED = new Buff({ name: "Aero Rover: Unbound Flow 2 Queued" });
+
 // Unbound Flow itself heals nothing: wuwalab's "Unbound Flow (Healing)" (20% ATK, on-field) is S2's
 // heal over time, its first at 0f of the cast that opens it
 const UnboundFlow1 = roverAction("Forte Skill - Unbound Flow 1", { input: Input.Skill, inputPriority: 1, minForte1: 120,
-  animFrames: 63, castPriority: 4, node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
+  animFrames: 63, castPriority: 4, node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
+  afterAction: () => {
+    revokeCurrent(UNBOUND_SWAP_WINDOW);
+    if (!isHeld(UNBOUND_SWAP_QUEUED)) return;
+    revokeCurrent(UNBOUND_SWAP_QUEUED);
+    queue(UnboundFlow2Swap);
+  },
+  bullets: [
     { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
       if (!isHeld(AR_S2)) return;
       applyCurrent(HEALS, 1);
@@ -165,6 +185,8 @@ const UnboundFlow1 = roverAction("Forte Skill - Unbound Flow 1", { input: Input.
       revokeTeam(S2_HEALS);
       applyTeam(S2_HEALS, S2_HEALS.maxStacks);
     } },
+    { hitFrame: 3, element: null, type: null, subtype: null,
+      updateDebuffs: () => applyCurrent(UNBOUND_SWAP_WINDOW, 1) },
     { hitFrame: 6, mv: 3430, energy: 200, offtune: 5970 },
     { hitFrame: 11, commitFrame: 6, mv: 3430, energy: 200, offtune: 5970 },
     { hitFrame: 17, commitFrame: 6, mv: 3430, energy: 200, offtune: 5970 },
@@ -175,6 +197,8 @@ const UnboundFlow2 = roverAction("Forte Skill - Unbound Flow 2", { input: Input.
   after: [UnboundFlow1], animFrames: 36, animPriority: { 34: 2 }, castPriority: 4,
   bullets: [{ hitFrame: 12, mv: 72303, energy: 2000, offtune: 28288 }], node: Node.Forte, cast: Cast.Skill,
   type: Type.Skill, castConcerto: 2000, castForte1: -60});
+// the same Stage 2, played by itself off field off a swap in Stage 1's window
+const UnboundFlow2Swap = UnboundFlow2.onInput(Input.Background);
 
 // --- liberation / intro / outro. Storm's Echo hands the whole team Aeolian Realm (see below).
 const Liberation = roverAction("Liberation - Omega Storm", { input: Input.Liberation, animFrames: 211, castPriority: 10,
@@ -340,7 +364,8 @@ const AR_ROTATION = new Rotation([
   FALLACY, BELL_BORNE_GEOCHELONE, HERON.instaDash(), FLEURDELYS,
   Liberation,
   Skill, Cloudburst1, Cloudburst2, MA, BA4,
-  UnboundFlow1, UnboundFlow2.insta(), Outro,
+  // swapped out inside Stage 1's window, Stage 2 plays off field (wuwalab's verified rotations 758/768)
+  UnboundFlow1.instaSwap(), Outro,
 ]);
 
 /* ----------------------------------------------------------------------------------- loadout */

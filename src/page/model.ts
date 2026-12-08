@@ -9,7 +9,7 @@ import { baseSequence } from "../engine/def/gear.js";
 import type { Weapon } from "../engine/def/resonator.js";
 import { buildReport } from "./report.js";
 import type { Report } from "./report.js";
-import { member, comboOf, eligibleWeapons, shownRanks, sequenceLevels, grantToOne, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, defaultFilters, bestKey, axisOpen, filterSignature, loadoutName, compares, costBuild, costRefine, isSignature, standardWeapon, rankValue, rankShown } from "../solve/solver.js";
+import { member, comboOf, eligibleWeapons, shownRanks, sequenceLevels, grantToOne, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, defaultFilters, bestKey, axisOpen, filterSignature, loadoutName, compares, costBuild, costRefine, standardWeapon, rankValue, rankShown } from "../solve/solver.js";
 import type { Member, Combo, Pick, Filters, Solved, Axis, TeamCost, ScopedCompare } from "../solve/solver.js";
 import { runTeamTraced, runFromScore, erRollsFor } from "../solve/teamrun.js";
 import type { TeamRun } from "../solve/teamrun.js";
@@ -203,15 +203,16 @@ export const memberNamed = (name: string, mdps?: boolean): Member | undefined =>
   }
   return undefined;
 };
-const signatureOf = (m: Member): string | null => (isSignature(m.loadout, 0) ? weaponBase(m.loadout.weapons[0]!)
-  : null);
+// a free S6 weapon (Bloodpact's Pledge, Old Fang, Ocean's Gift: always its R5) listed first is named as a signature
+export const signatureOf = (m: Member): string | null =>
+  ([Rarity.Limited, Rarity.FreeS6].includes(m.loadout.weapons[0]!.tier) ? weaponBase(m.loadout.weapons[0]!) : null);
 /** A member's weapon as their tag names it: their signature by its rank alone, their standard bare at a
  *  rank the cost hands out, anything else by name and rank (which opens the Weapon column for it). */
 export function weaponPart(m: Member, weapon: Weapon, cost: TeamCost = filters.cost): string {
   const l = m.loadout, base = weaponBase(weapon), std = standardWeapon(l);
   if (base === signatureOf(m)) return `R${weapon.refinement}`;
-  if (base === weaponBase(l.weapons[std]!) && [true, false].some((h) => l.refinements[std]![costRefine(m, std, cost,
-    h)]!.name === weapon.name)) return "";
+  if (weapon.tier !== Rarity.FreeS6 && base === weaponBase(l.weapons[std]!)
+    && [true, false].some((h) => l.refinements[std]![costRefine(m, std, cost, h)]!.name === weapon.name)) return "";
   return `${base} R${weapon.refinement}`;
 }
 /** A tag from its parts: the level, S0 included, joins a signature rank ("S0R1"), anything else follows a space,
@@ -538,11 +539,12 @@ export function memberLabel(m: Member, combo: Combo, inCell: boolean, showMode =
  *  and every level is once the chain is compared, so an S0 row reads S0 beside its S1. */
 const seqToken = (m: Member, combo: Combo): string =>
   combo.sequence > 0 || axisOpen(m, filters, "sequences") ? `S${combo.sequence}` : "";
-/** "" while a Weapon cell carries the rank. A signature reads its rank, as does any weapon while refines
- *  are compared or a rank of it is shown; a standard or free weapon otherwise reads none. */
+/** "" while a Weapon cell carries the rank. A signature or a first-listed free S6 weapon reads its rank, as does any
+ *  weapon while refines are compared or a rank of it is shown; a standard weapon otherwise reads none. */
 const rankToken = (m: Member, combo: Combo, inCell: boolean): string =>
   inCell ? ""
   : compares(m, filters, "refines", combo) || combo.weapon.tier === Rarity.Limited
+    || weaponBase(combo.weapon) === signatureOf(m)
     || shownRanks(m, filters).some(([w, , s]) => weaponBase(m.loadout.weapons[w]!) === weaponBase(combo.weapon)
       && s === combo.sequence) ? `R${combo.weapon.refinement}`
   : "";
