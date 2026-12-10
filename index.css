@@ -584,7 +584,7 @@ a[href^="http"]::after {
   display: grid;
   justify-content: safe center;
 }
-/* the team summary stands right of the tabbed panes, as tall as Team & Gear */
+/* the team summary stands right of the tabbed panes, as tall as Team Gear */
 .rtables { grid-template-columns: auto auto; column-gap: 12px; }
 .rtables > :not(.tsum) { grid-column: 1; }
 .rtable.tsum { grid-column: 2; grid-row: 2; display: grid; min-width: 0; box-shadow: var(--sh-drop); overflow: hidden; }
@@ -617,8 +617,6 @@ a[href^="http"]::after {
   border-radius: 999px;
   background: var(--bg);
   transition: border-color .12s;
-  --n: 2;
-  --i: 0;
 }
 .rtabs { justify-self: start; width: max-content; margin-bottom: 8px; }
 /* white, as the banner switch's rim is while lit */
@@ -626,12 +624,7 @@ a[href^="http"]::after {
 .rtabs:has(> .rtab:hover), div.seg:has(> button:hover), :is(.rtabs, div.seg).hover {
   border-color: rgba(255, 255, 255, .75);
 }
-/* the knob's place: how many parts (`--n`) and which is on (`--i`), set by tabs.ts's markup alone */
-:is(.rtabs, div.seg):has(> button:nth-of-type(3)) { --n: 3; }
-:is(.rtabs, div.seg):has(> button:nth-of-type(4)) { --n: 4; }
-:is(.rtabs, div.seg):has(> button.on:nth-of-type(2)) { --i: 1; }
-:is(.rtabs, div.seg):has(> button.on:nth-of-type(3)) { --i: 2; }
-:is(.rtabs, div.seg):has(> button.on:nth-of-type(4)) { --i: 3; }
+/* the knob's place: how many parts (`--n`) and which is on (`--i`), written on it by tabs.ts's `knobFor` */
 :is(.rtabs, div.seg) > .knob {
   position: absolute;
   top: 2px;
@@ -667,7 +660,7 @@ a[href^="http"]::after {
 :is(.rtab, div.seg button):is(:hover, .hover, .on) { color: var(--ink); }
 /* past two parts, the chosen one does nothing */
 :is(.rtabs, div.seg):has(> button:nth-of-type(3)) > button.on { cursor: default; }
-/* Team & Gear alone sets the block's size; the other panes are laid over it and fit inside */
+/* Team Gear alone sets the block's size; the other panes are laid over it and fit inside */
 .rpanes { position: relative; }
 .rpane { display: flex; flex-direction: column; min-width: 0; }
 .rpane:not([data-pane="team"]) { position: absolute; inset: 0; }
@@ -701,7 +694,7 @@ a[href^="http"]::after {
   display: grid;
   min-width: min-content;
   /* stretched taller than its rows need, a table keeps its rows at their own height and leaves the
-     slack below — only Damage Contribution spends it, on the one row that asks for it (`1fr`) */
+     slack below — only Damage Chart spends it, on the one row that asks for it (`1fr`) */
   align-content: start;
   border-radius: var(--r);
   background: var(--surface);
@@ -799,7 +792,7 @@ a[href^="http"]::after {
   letter-spacing: .6px;
 }
 /* Distribution: Equipment's member columns, its two pie rows sharing whatever height the pane leaves */
-/* the label column as wide as Team & Gear's (`--lblw`, measured by detail.ts) */
+/* the label column as wide as Team Gear's (`--lblw`, measured by detail.ts) */
 .rtable.memcols { grid-template-columns: var(--lblw, max-content) repeat(var(--cols), minmax(max-content, 1fr)); }
 .rtable.distpies, .rtable.dpr { position: relative; }
 .rtable.distpies { grid-template-rows: max-content 1fr 1fr; }
@@ -856,7 +849,7 @@ a[href^="http"]::after {
 .pop .need-met { color: var(--mint); }
 .pop .need-miss { color: var(--red); }
 
-/* Damage Contribution's two rules, both drawn on the cells rather than as boxes of their own (the
+/* Damage Chart's two rules, both drawn on the cells rather than as boxes of their own (the
    rows are `display: contents`, so there is no row box to put a border on).
 
    The team's own row ruled off from the resonators above it. `.c` already reserves a transparent
@@ -866,7 +859,7 @@ a[href^="http"]::after {
    above them keeps the band it shares with the rest. An inset shadow rather than a left border: the
    track is `max-content`, so a border would widen the column and shift the figures. */
 .rtable.dpr .rtrow:not(.rthead):not(.dist) .c.tot { box-shadow: inset 1px 0 0 var(--line-2); }
-/* ------------------------------------------------- Contribution: the team chart row */
+/* ------------------------------------------------- Damage Chart: the team chart row */
 
 /* the team chart runs the whole width of the table, the row's own label given up to it, and takes
    whatever height the pane leaves (the `1fr` track off dprTable) */

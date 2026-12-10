@@ -93,8 +93,8 @@ function page(run: TeamRun): string {
 
 /** The tables' tabs; every pane is drawn, stacked in one cell so the box keeps the biggest one's size. */
 type Tab = "team" | "contribution" | "distribution" | "substats";
-const TABS: [Tab, string][] = [["team", "Team & Gear"], ["distribution", "Node Priority"],
-  ["substats", "Substat Value"], ["contribution", "Contribution"]];
+const TABS: [Tab, string][] = [["team", "Team Gear"], ["distribution", "Node Priority"],
+  ["substats", "Substat Value"], ["contribution", "Damage Chart"]];
 /** The three tab choices, kept in localStorage across loads; one not recognised falls back. */
 const VIEW_KEY = "wuwa.teamViews";
 const savedViews = ((): { tab?: string; log?: string; rot?: string } => {
@@ -252,11 +252,11 @@ export function renderDetail(key: string): void {
   wireBlockSelect(app.querySelector<HTMLElement>(".rtable.dpr"), (sel) =>
     sel.cells.slice(sel.r0, sel.r1 + 1).map((row) => row.slice(sel.c0, sel.c1 + 1)
       .map((c) => (c.textContent ?? "").trim())), clearBlock);
-  // Node Priority's and Substat Value's label column as wide as Team & Gear's, before the pies fit to their cells
+  // Node Priority's and Substat Value's label column as wide as Team Gear's, before the pies fit to their cells
   const lbl = app.querySelector<HTMLElement>(".rtable.loadout .c.lbl");
   if (lbl) app.querySelector<HTMLElement>(".rpanes")?.style.setProperty("--lblw",
     `${lbl.getBoundingClientRect().width / zoom()}px`);
-  // ...and every column exactly Team & Gear's, off its cells at full precision, so switching tabs never
+  // ...and every column exactly Team Gear's, off its cells at full precision, so switching tabs never
   // shifts one by a fraction
   const heads = [...app.querySelectorAll<HTMLElement>(".rpanes .rtable.loadout > .rtrow:first-child > .c")];
   if (heads.length) {
@@ -288,7 +288,7 @@ function fillSubstats(): void {
   }).catch(showError);
 }
 
-/** The summary one member column wide, its heading as tall as Contribution's, its DPS and DPR cells halving the
+/** The summary one member column wide, its heading as tall as Damage Chart's, its DPS and DPR cells halving the
  *  member, Tune Break and Total rows between them; the donut takes the rest. Font sizes are fixed (index.css). */
 function sizeSummary(root: HTMLElement, col: HTMLElement | undefined): void {
   const sum = root.querySelector<HTMLElement>(".rtable.tsum");
@@ -303,7 +303,7 @@ function sizeSummary(root: HTMLElement, col: HTMLElement | undefined): void {
 }
 
 /** A pie's frame keeps room round it for any label: cut it to what its own labels reach, then draw
- *  every pie at the one scale that fits the most cramped of them in its cell (Team & Gear sets the
+ *  every pie at the one scale that fits the most cramped of them in its cell (Team Gear sets the
  *  cells' size), no bigger than 0.6. */
 function fitPies(root: HTMLElement): void {
   const pies = [...root.querySelectorAll<SVGSVGElement>(".rtable.distpies svg.pie")].map((svg) => {

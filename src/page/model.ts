@@ -540,12 +540,13 @@ export function memberLabel(m: Member, combo: Combo, inCell: boolean, showMode =
 const seqToken = (m: Member, combo: Combo): string =>
   combo.sequence > 0 || axisOpen(m, filters, "sequences") ? `S${combo.sequence}` : "";
 /** "" while a Weapon cell carries the rank. A signature or a first-listed free S6 weapon reads its rank, as does any
- *  weapon while refines are compared or a rank of it is shown; a standard weapon otherwise reads none. */
+ *  weapon while refines are compared or a rank of it the tag names is shown; a standard weapon otherwise reads none. */
 const rankToken = (m: Member, combo: Combo, inCell: boolean): string =>
   inCell ? ""
   : compares(m, filters, "refines", combo) || combo.weapon.tier === Rarity.Limited
     || weaponBase(combo.weapon) === signatureOf(m)
-    || shownRanks(m, filters).some(([w, , s]) => weaponBase(m.loadout.weapons[w]!) === weaponBase(combo.weapon)
-      && s === combo.sequence) ? `R${combo.weapon.refinement}`
+    || weaponPart(m, combo.weapon) !== "" && shownRanks(m, filters).some(([w, , s]) =>
+      weaponBase(m.loadout.weapons[w]!) === weaponBase(combo.weapon) && s === combo.sequence)
+    ? `R${combo.weapon.refinement}`
   : "";
 

@@ -7,7 +7,7 @@ import { dropPanel } from "./panels.js";
 import { snapshotCells } from "./snapshot.js";
 
 /* ------------------------------------------------------------------- table blocks */
-/** A block of Contribution's or Distribution's cells: `ar`/`ac` where the press landed, `r0`..`c1`
+/** A block of Damage Chart's or Distribution's cells: `ar`/`ac` where the press landed, `r0`..`c1`
  *  the corners in order, `copy` what Ctrl+C makes of it. Taking it puts down the log's block, and
  *  the log's takes it. */
 interface TableSel {
@@ -120,7 +120,7 @@ export function copyAs(mode: CopyMode, rows: () => string[][], cells: () => HTML
 const tableCells = (sel: TableSel): HTMLElement[] => sel.cells.slice(sel.r0, sel.r1 + 1)
   .flatMap((row) => row.slice(sel.c0, sel.c1 + 1));
 const copyTable = (sel: TableSel, mode: CopyMode): void => copyAs(mode, () => sel.copy(sel), () => tableCells(sel));
-/** A press and drag picks a block of the table's cells, a tap one cell on a finger. Contribution's
+/** A press and drag picks a block of the table's cells, a tap one cell on a finger. Damage Chart's
  *  chart row is no cell of the grid. A hold, a drag or a long press hangs the copy buttons under it. */
 export function wireBlockSelect(table: HTMLElement | null, copy: (sel: TableSel) => string[][],
     clearBlock: () => void): void {

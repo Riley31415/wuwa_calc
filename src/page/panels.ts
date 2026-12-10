@@ -180,7 +180,7 @@ export function dprTable(run: TeamRun, lines?: ChainGroup[][]): string {
 }
 
 /** The team's headline beside the tabbed tables: DPS, DPR, and each member's share of the first 4
- *  rotations, under a heading. Its rows take Contribution's heights (detail.ts's `sizeSummary`). */
+ *  rotations, under a heading. Its rows take Damage Chart's heights (detail.ts's `sizeSummary`). */
 export function summaryTable(run: TeamRun): string {
   const dpr = Math.floor(run.sectionTotals.reduce((a, b) => a + b, 0) / Math.max(1, run.sectionTotals.length));
   const by = run.sectionBySlot.slice(0, 4);

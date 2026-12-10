@@ -4,8 +4,7 @@
  * and tierlist.ts).
  */
 import type { TeamCost } from "../solve/solver.js";
-// the switches' knobs slide across redraws
-import "./tabs.js";
+import { knobFor } from "./tabs.js";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;");
@@ -58,7 +57,7 @@ const COST_LABEL: [TeamCost, string][] = [
 
 /** A two-way switch: `attr`'s two values, the one `on` lit (`data-<attr>` on each half). */
 const segment = (attr: string, label: string, halves: [string, string][], on: string): string =>
-  `<div class="seg" role="group" aria-label="${label}"><span class="knob"></span>`
+  `<div class="seg" role="group" aria-label="${label}">${knobFor(halves.length, halves.findIndex(([v]) => v === on))}`
   + halves.map(([value, text]) => `<button type="button" data-${attr}="${value}" aria-pressed="${value === on}"`
     + `${value === on ? ` class="on"` : ""}>${text}</button>`).join("")
   + `</div>`;

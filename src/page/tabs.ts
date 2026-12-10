@@ -4,20 +4,26 @@
  *  (`pane-<key>`). Ids only there: the log's lists are drawn twice (detail.ts's pinned copy). */
 export function tabButtons(attr: string, tabs: readonly (readonly [string, string])[], on: string,
     panes = false): string {
-  return `<span class="knob"></span>` + tabs.map(([key, label]) => `<button type="button" role="tab" `
+  return knobFor(tabs.length, tabs.findIndex(([key]) => key === on))
+    + tabs.map(([key, label]) => `<button type="button" role="tab" `
     + `class="rtab${key === on ? " on" : ""}" data-${attr}="${key}" aria-selected="${key === on}" `
     + `tabindex="${key === on ? 0 : -1}"${panes ? ` id="${attr}-${key}" aria-controls="pane-${key}"` : ""}>`
     + `${label}</button>`).join("");
 }
 
+/** A switch's knob, one part of `n` wide at part `i` (none chosen hides it, index.css) */
+export const knobFor = (n: number, i: number): string => `<span class="knob" style="--n: ${n}; --i: ${i}"></span>`;
+
 /** Mark `tab` chosen in its list, in place: its knob slides by its CSS transition. */
 export function selectTab(tab: HTMLElement): void {
   const list = tab.closest('[role="tablist"]');
-  for (const t of list?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []) {
+  const tabs = [...list?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []];
+  for (const t of tabs) {
     t.classList.toggle("on", t === tab);
     t.setAttribute("aria-selected", String(t === tab));
     t.tabIndex = t === tab ? 0 : -1;
   }
+  list?.querySelector<HTMLElement>(":scope > .knob")?.style.setProperty("--i", String(tabs.indexOf(tab)));
   if (list) noteKnob(list, false);
 }
 

@@ -231,13 +231,14 @@ const FLOWING_PANACEA = new Buff({
   stats: [[Stat.BonusAtk, 10]],
 });
 
-// team-wide, permanent once granted at 400 Soliloquy; S2 adds +30% Echo Skill DMG Amplification,
-// read off his own slot since the node is his local gear and this buff pays the team
+// "all nearby active Resonators", granted at 400 Soliloquy: an off-field hit is paid nothing. S2 adds +30% Echo
+// Skill DMG Amplification, read off his own slot since the node is his local gear and this buff pays the team
 const BAMBOO_SHADE = new Buff({
   name: "Qiuyuan: Bamboo's Shade",
   duration: 60 * 30,
-  stats: [[Stat.DmgBonus, 30, Type.Echo]],
   applyStats: () => {
+    if (!isActive()) return;
+    addStat(Stat.DmgBonus, 30, Type.Echo);
     if (currentTeam().slots.find((m) => m.resonator === QIUYUAN_RESONATOR)?.isHeld(QY_S2)) {
       addStatAs(QY_S2, Stat.Amp, 30, Type.Echo);
     }
