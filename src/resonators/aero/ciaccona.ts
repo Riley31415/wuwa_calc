@@ -9,7 +9,7 @@ import { SWAPIN } from "../../engine/def/markers.js";
 import { tuneBreak } from "../tunebreak.js";
 import { AERO_EROSION, SPECTRO_FRAZZLE, gainShield } from "../status.js";
 import { WOODLAND_ARIA } from "../../weapons/pistol.js";
-import { NM_KELPIE_MAINSLOT, NM_KELPIE, GUSTS_OF_WELKIN_5PC } from "../../echoes/rinascita.js";
+import { NM_KELPIE_MAINSLOT, NM_KELPIE, GUSTS_OF_WELKIN_5PC, FLEURDELYS_MAINSLOT, FLEURDELYS } from "../../echoes/rinascita.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
@@ -351,22 +351,22 @@ const BA234 = new ActionGroup("Basic - Quadruple Time Steps 234", [BA2, BA3, BA4
 const CI_ROTATION = new Rotation([
   SWAPIN, BA1,
   Skill, BA234.jump(), MA12, BA4.jump(), MA12, BA4,
-  Downbeat, NM_KELPIE.instaDash(), HERON.instaDash(), Liberation, Outro,
+  Downbeat, HERON.instaDash(), FLEURDELYS, Liberation, Outro,
 
   Intro, BA34.jump(),
   MA12, BA4,
-  Skill, Downbeat, NM_KELPIE.instaDash(), HERON.instaDash(), Liberation, Outro,
+  Skill, Downbeat, HERON.instaDash(), FLEURDELYS, Liberation, Outro,
 ]);
 
 /** The same loop with the yellow Tonic picked, for a Spectro Frazzle team. */
 const CI_ROTATION_YELLOW = new Rotation([
   SWAPIN, BA1,
   Skill, BA234.jump(), MA12, BA4.jump(), MA12, BA4,
-  Downbeat, NM_KELPIE.instaDash(), HERON.instaDash(), LiberationYellow, Outro,
+  Downbeat,HERON.instaDash(), FLEURDELYS, LiberationYellow, Outro,
 
   Intro, BA34.jump(),
   MA12, BA4,
-  Skill, Downbeat, NM_KELPIE.instaDash(), HERON.instaDash(), LiberationYellow, Outro,
+  Skill, Downbeat, HERON.instaDash(), FLEURDELYS, LiberationYellow, Outro,
 ]);
 
 /** From S3 on Harmonic Allegro has two charges, so both go before the Downbeat; the second
@@ -374,10 +374,10 @@ const CI_ROTATION_YELLOW = new Rotation([
 const CI_ROTATION_S3 = new Rotation([
   SWAPIN, BA1,
   Skill, BA234.jump(), MA12, BA4,
-  Skill, Downbeat, NM_KELPIE.instaDash(), HERON.instaDash(), Liberation, Outro,
+  Skill, Downbeat, HERON.instaDash(), FLEURDELYS, Liberation, Outro,
 
   Intro, BA34,
-  Skill, Downbeat, Skill, NM_KELPIE.instaDash(), HERON.instaDash(), Liberation, Outro,
+  Skill, Downbeat, Skill, HERON.instaDash(), FLEURDELYS, Liberation, Outro,
 ]);
 /* ----------------------------------------------------------------------------------- loadout */
 
@@ -387,8 +387,8 @@ const CIACCONA_BUILD = {
   resonator: CIACCONA_RESONATOR,
   weapons: [WOODLAND_ARIA, NEW_STD_PISTOL, STATIC_MIST, SOLAR_FLAME],
   echoes: new Echoes({
-    sets: [new EchoLoadout(NM_KELPIE_MAINSLOT, GUSTS_OF_WELKIN_5PC), new EchoLoadout(HERON_MAINSLOT,
-      MOONLIT_CLOUDS_5PC)],
+    sets: [new EchoLoadout(NM_KELPIE_MAINSLOT, GUSTS_OF_WELKIN_5PC), new EchoLoadout(FLEURDELYS_MAINSLOT,
+      GUSTS_OF_WELKIN_5PC), new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC)],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ATK1),
     substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
       Substat.Heavy),
