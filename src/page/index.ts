@@ -20,7 +20,9 @@ import { renderComparison } from "./table.js";
 import { onRefresh } from "./tableactions.js";
 import { watchTeamLinks } from "./banners.js";
 import { wirePeebToggle } from "./icons.js";
-import { overlayPhase, overlayHide, showError, barReset, barProgress, ensureBestPicks, redrawWaits } from "./loading.js";
+import { wireThemeToggle } from "./theme.js";
+import { overlayPhase, overlayHide, barReset, barProgress, ensureBestPicks, redrawWaits } from "./loading.js";
+import { showError } from "./errors.js";
 
 const app = document.getElementById("app")!;
 
@@ -140,6 +142,7 @@ async function boot(): Promise<void> {
   // listening from the first moment: a link typed in over a table still loading is no less a team's
   addEventListener("hashchange", leaveForTeam);
   onRefresh(refresh, renderComparison);
+  wireThemeToggle();
   wirePeebToggle(renderComparison);
   // the rows' panels and links work from the first rows drawn, while the rest still load
   wireSourcePanels(app);
@@ -151,6 +154,8 @@ async function boot(): Promise<void> {
     if (el?.dataset.team) location.assign(pageUrl(el.dataset.team));
   });
   applyHash();
+  // the filters and the table's frame up first, as on every page; the rows once the solves are in
+  route();
   await loadSolves();
   await refresh();
   syncHash(null);

@@ -12,7 +12,7 @@
     "wrap": "node tools/wrap.cjs",
     "clones": "tsc && node tools/clones/build.mjs",
     "precompute": "\"%USERPROFILE%\\tools\\node-v24.21.0-win-x64\\node.exe\" dist/src/solve/precompute.js",
-    "bundle": "node -e \"require('node:fs').rmSync('dist/bundle',{recursive:true,force:true})\" && esbuild dist/src/page/index.js dist/src/page/value.js dist/src/page/team.js dist/src/page/tierlist.js dist/src/solve/solver.js --bundle --splitting --format=esm --minify --sourcemap --outdir=dist/bundle --entry-names=[name] && node tools/stamp.mjs"
+    "bundle": "node -e \"require('node:fs').rmSync('dist/bundle',{recursive:true,force:true})\" && esbuild dist/src/page/index.js dist/src/page/team.js dist/src/page/tierlist.js dist/src/solve/solver.js --bundle --splitting --format=esm --minify --sourcemap --outdir=dist/bundle --entry-names=[name] && node tools/stamp.mjs"
   },
   "repository": {
     "type": "git",

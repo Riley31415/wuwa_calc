@@ -69,9 +69,9 @@ export function loadoutTable(run: TeamRun, needs?: Map<string, Map<string, strin
   const gearCell = (owner: string, g: Gear | null, pieces?: Gear[], picks = ""): string => {
     if (!g) return `<div class="c"></div>`;
     const hover = piecePopover(run, pieces ?? [g], owner, slotHue);
-    // a weapon reads in its own colour (`weaponHue`)
-    const hue = g instanceof Weapon ? ` style="--mem:${weaponHue(g)};color:${weaponHue(g)}"` : "";
-    return `<div class="c${hover ? " has" : ""}"${hover}${picks}${hue}>${iconOf(g)}${esc(g.name)}</div>`;
+    // a weapon reads in its own colour, on its own ground (`weaponHue`, index.css `.wpn`)
+    const hue = g instanceof Weapon ? ` wpn" style="--mem:${weaponHue(g)}` : "";
+    return `<div class="c${hover ? " has" : ""}${hue}"${hover}${picks}>${iconOf(g)}${esc(g.name)}</div>`;
   };
 
   const rows: string[] = [];
@@ -214,20 +214,20 @@ function donutSvg(slices: { value: number; color: string }[], total: number): st
     const mid = from + share / 2, [lx, ly] = at(mid, r + 24);
     const anchor = Math.abs(Math.sin(mid * 2 * Math.PI)) < 0.2 ? "middle" : Math.sin(mid * 2 * Math.PI) > 0 ? "start"
       : "end";
-    const label = `<text class="pc" style="--i:${i}" x="${f(lx)}" y="${f(ly)}" fill="${color}" text-anchor="`
+    const label = `<text class="pc" style="--i:${i};--mem:${color}" x="${f(lx)}" y="${f(ly)}" text-anchor="`
       + `${anchor}" dominant-baseline="middle">${Math.ceil(share * 100)}%</text>`;
     if (share > 0.999) return `<circle class="seg" `
-      + `style="--i:${i}" cx="${c}" cy="${c}" r="${r - w / 2}" fill="none" stroke="${color}" stroke-width="${w}"/>`
+      + `style="--i:${i};--mem:${color}" cx="${c}" cy="${c}" r="${r - w / 2}" fill="none" stroke-width="${w}"/>`
         + `${label}`;
     const [ox0, oy0] = at(from, r), [ox1, oy1] = at(turn, r), [ix1, iy1] = at(turn, r - w), [ix0, iy0] = at(from,
       r - w);
     const big = share > 0.5 ? 1 : 0;
     // slides out along its own middle on hover, as a pie's wedge does
     const [dx, dy] = at(mid, 7);
-    return `<path class="seg" `
-      + `style="--i:${i};--ox:${f(dx - c)}px;--oy:${f(dy - c)}px" d="M${f(ox0)},${f(oy0)} A${r},${r} 0 ${big},1 `
+    return `<path class="seg" style="--i:${i};--mem:${color};`
+      + `--ox:${f(dx - c)}px;--oy:${f(dy - c)}px" d="M${f(ox0)},${f(oy0)} A${r},${r} 0 ${big},1 `
         + `${f(ox1)},${f(oy1)} L${f(ix1)},${f(iy1)}`
-      + ` A${r - w},${r - w} 0 ${big},0 ${f(ix0)},${f(iy0)} Z" fill="${color}" stroke="${color}"/>${label}`;
+      + ` A${r - w},${r - w} 0 ${big},0 ${f(ix0)},${f(iy0)} Z"/>${label}`;
   }).join("");
   return `<svg class="donut" viewBox="0 0 ${size} ${size}" font-size="20" role="img" `
     + `style="--c:${c}px ${c}px">${parts}</svg>`;

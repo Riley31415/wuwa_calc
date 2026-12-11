@@ -29,8 +29,8 @@ function packed(save: { solves: [string, Solved][]; picks: [string, Pick[]][] })
   return out;
 }
 
-/** Every resonator whose kit carries a Matrix: the set the pages turn on all at once (`mx=true`, and
- *  the value page always) — page/model.ts's `MATRIX_RESONATORS`, built the same way. */
+/** Every resonator whose kit carries a Matrix: the set the pages turn on all at once (`mx=true`) —
+ *  page/model.ts's `MATRIX_RESONATORS`, built the same way. */
 const MATRIX = [...new Set(ALL_TEAMS.flatMap((t) => t.loadouts).filter((l) => l.resonator.matrix)
   .map((l) => l.resonator.name))];
 

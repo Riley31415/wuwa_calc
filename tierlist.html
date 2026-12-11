@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="2ea1dce644">
+<html lang="en" data-build="a2282081ad">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,16 +7,16 @@
      an ordinary reload — which looks exactly like "the edit did nothing". dev.py sends no-store
      itself; this covers every other host. -->
 <meta http-equiv="Cache-Control" content="no-store">
-<title>Riley Calcs - Tier List</title>
+<title>Phrololab - Tier List</title>
 <!-- The search snippet, then the shorter line the link embeds show; Twitter reads og:description.
      The old name is kept at the end of the snippet so searches for it still land here. -->
-<meta name="description" content="A WuWa tier list: every resonator at the best team DPR they reach as main DPS, sub DPS or support, from Riley Calcs team damage calculations.">
+<meta name="description" content="A WuWa tier list: every resonator at the best team DPR they reach as main DPS, sub DPS or support, from Phrololab team damage calculations.">
 
-<meta property="og:title" content="Riley Calcs - Tier List">
+<meta property="og:title" content="Phrololab - Tier List">
 <meta property="og:description" content="WuWa tier list based on best team DPR only">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://riley31415.github.io/wuwa_calc/tierlist">
-<meta property="og:image" content="https://riley31415.github.io/wuwa_calc/images/loading_upscale.gif">
+<meta property="og:image" content="https://riley31415.github.io/wuwa_calc/images/phrolova-cooking-upscale.gif">
 
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#f2074a">
@@ -26,10 +26,13 @@
      waits on them (`font-display: block`) instead of drawing in a fallback and shifting as they land -->
 <link rel="preload" href="./fonts/lagu-sans/LaguSans-Black.woff2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= is the build id (tools/stamp.mjs): cached until a build changes it, and never a new script on an old sheet -->
-<link rel="stylesheet" href="./index.css?v=2ea1dce644">
+<link rel="stylesheet" href="./index.css?v=a2282081ad">
 </head>
 <body class="valuepage tierpage">
 <script>
+  try { if (localStorage.getItem("wuwa.theme") === "light") document.documentElement.classList.add("light"); } catch (e) { /* no storage */ }
+  // the nav's slide in from another page (index.css's view transition), which the bundle waits out
+  addEventListener("pagereveal", function (e) { window.navSlide = e.viewTransition && e.viewTransition.finished; });
   try { if (localStorage.getItem("wuwa.peebs") === "on") document.body.classList.add("peebs"); } catch (e) { /* no storage */ }
   // <main>'s scrollbar width (`--sbw`) from the first paint, so the top-right switches never step off it later;
   // layer.ts keeps it after
@@ -87,59 +90,69 @@
 
 <!-- the site's name at the top left; centred, a switch between its two pages (icons alone on a narrow screen),
      the page it is on with no link, so pressing it again does nothing; and at the right end the resonator icons as
-     their art (left) or as peebs (right), the peeb artist's credit sliding out beside it while on; icons.ts keeps
-     it in localStorage, and the script above reads it before the first paint -->
+     as peebs (left) or their art (right), the peeb artist's credit sliding out beside it while on, then the theme
+     switch (sun light, moon dark); icons.ts and theme.ts keep them in localStorage, and the script above reads
+     both before the first paint -->
 <nav class="topnav">
   <span class="brand">Phrololab</span>
   <div class="pagetoggle"><span class="knob"></span>
     <a href="./" aria-label="Calculator"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6M9 11h.01M12 11h.01M15 11h.01M9 14.5h.01M12 14.5h.01M15 14.5h.01M9 18h.01M12 18h.01M15 18h.01"/></svg><span>Calculator</span></a>
     <a aria-label="Tier List" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H4v1a3 3 0 0 0 3 3M17 5h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 21l1-3h4l1 3"/></svg><span>Tier List</span></a>
   </div>
-  <div class="peebbar">
-    <div class="peebcredit"><div><span>Icons by <a href="https://carrotbang.carrd.co/" target="_blank" rel="noopener">@yumetheyumyum</a></span></div></div>
-    <button id="peebToggle" class="peebtoggle" type="button" role="switch" aria-checked="false" aria-label="Peeb icons"><span class="knob"></span><img class="real" src="./images/resonators/80/1608.webp" alt="" width="22" height="22"><img class="peeb" src="./images/peebs/1608.png" alt="" width="22" height="22"></button>
+  <div class="navend">
+    <div class="peebbar">
+      <div class="peebcredit"><div><span>Icons by <a href="https://carrotbang.carrd.co/" target="_blank" rel="noopener">@yumetheyumyum</a></span></div></div>
+      <button id="peebToggle" class="peebtoggle" type="button" role="switch" aria-checked="false" aria-label="Peeb icons"><span class="knob"></span><img class="peeb" src="./images/peebs/1608.png" alt="" width="22" height="22"><img class="real" src="./images/resonators/80/1608.webp" alt="" width="22" height="22"></button>
+    </div>
+    <button id="themeToggle" class="themetoggle" type="button" role="switch" aria-checked="false" aria-label="Light theme"><span class="knob"></span><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
   </div>
 </nav>
 
 <!-- an empty <main> until the script draws the page: its scrollbar is there from the first paint -->
 <div id="app"><main></main></div>
 
-<!-- The loading state lives here rather than being written by the script, so it is on screen
-     while the module is still being fetched and parsed. It is an overlay over #app, not a page
-     of its own: boot() draws the empty table (filters, header, no rows) underneath first and
+<!-- up from the first paint while the bundle below loads and builds the kits: gone (index.css) once <main> has
+     anything in it or the loading overlay is up -->
+<img class="bootgif" src="./images/phrolova-squish.gif" alt="" width="181" height="137">
+
+<!-- The loading state lives here rather than being written by the script, hidden until a phase
+     with work behind it puts it up (no "Initializing" frame while the module loads). It is an
+     overlay over #app, not a page of its own: boot() draws the empty table (filters, header, no rows) underneath first and
      this floats above it, left sharp, while the teams actually run. boot() drives the fill and
      the count in place and hides the whole thing when there is nothing left to run; it never
      replaces this markup. -->
-<div id="loading">
+<div id="loading" hidden>
   <div class="loading-box">
     <p class="loading-status">
-      <span class="status-text">Initializing…</span>
+      <span class="status-text"></span>
       <span class="progress-count"></span>
     </p>
     <div class="progress-track"><div class="progress-fill"></div></div>
     <!-- the sticker the favicon is cut from, whole, at its own size -->
-    <img class="loading-gif" src="./images/loading.gif" alt="" width="110" height="79">
-    <!-- and the one that takes its place the moment anything lands in the error box below. Empty,
-         with the sticker as its background: a page that comes up clean never fetches it. -->
-    <div class="error-gif" aria-hidden="true"></div>
-    <!-- anything that goes wrong while the page loads lands here, in full, rather than only in a
-         console nobody has open (the handlers below, into `.error-text`), under who to send it to -->
-    <pre class="loading-error" hidden><span class="error-help">Send a screenshot of this error to <span class="error-user" data-copy="rileyy._." title="Copy username">@rileyy._.</span> in <a href="https://discord.gg/fracturedshores" target="_blank" rel="noopener">discord.gg/fracturedshores</a></span><span class="error-text"></span></pre>
+    <img class="loading-gif" src="./images/phrolova-cooking.gif" alt="" width="110" height="79">
   </div>
+</div>
+
+<!-- Anything that goes wrong lands here, in full, over the whole page rather than only in a console nobody has
+     open (the handlers below and errors.ts, into `.error-text`), under the sticker at the box's top and who to send it
+     to. The sticker is a background: a page that comes up clean never fetches it. -->
+<div id="errors" hidden>
+  <pre class="error-box"><span class="error-gif" aria-hidden="true"></span><span class="error-help">Send a screenshot of this error to <span class="error-user" data-copy="rileyy._." title="Copy username">@rileyy._.</span> in <a href="https://discord.gg/fracturedshores" target="_blank" rel="noopener">discord.gg/fracturedshores</a></span><span class="error-text"></span></pre>
 </div>
 
 <script>
   // Every error on the way up — a chunk that failed to fetch, a kit that threw at import, the
-  // boot itself — is written onto the loading screen, which is put back up if it had gone.
+  // boot itself — is written onto the error screen, which comes up over a page not yet drawn.
   // Wired here, ahead of the module, so the module failing to load at all is caught too.
   (function () {
     function show(text) {
-      var box = document.querySelector("#loading .loading-error");
-      if (!box) return;
-      box.hidden = false;
-      var out = box.querySelector(".error-text");
+      // a page already drawn shows it in its own spot instead (errors.ts)
+      if (document.querySelector(".errorspot")) return;
+      var screen = document.getElementById("errors");
+      if (!screen) return;
+      var out = screen.querySelector(".error-text");
       out.textContent += (out.textContent ? "\n\n" : "") + text;
-      document.getElementById("loading").hidden = false;
+      screen.hidden = false;
     }
     addEventListener("error", function (e) {
       var err = e.error;
@@ -155,7 +168,7 @@
     // detail page's own `.error` box the same way, whenever the module renders one later.
     // A selection the reader dragged out for themselves is left as it is.
     document.addEventListener("click", function (e) {
-      var box = e.target && e.target.closest && e.target.closest(".loading-error, .error");
+      var box = e.target && e.target.closest && e.target.closest(".error-box, .error");
       if (!box || e.target.closest("a")) return;
       // the help line's username copies itself alone, reading "Copied!" for a moment
       var user = e.target.closest(".error-user");
@@ -186,6 +199,19 @@
      Pages serves every file with max-age=600, and a bundle fetched under a name that never changes can be
      handed back stale after a deploy — half a page on the new engine, half on the old. The chunks it
      imports carry a content hash of their own, and pool.ts loads the worker's entry under the same id. -->
-<script type="module">import("./dist/bundle/tierlist.js?v=2ea1dce644");</script>
+<!-- fetched now, run after the first paint (and the nav's slide): the page and its gif are up before the kits build, which blocks
+     the thread. A hidden tab paints no frames, so a timer starts it there -->
+<link rel="modulepreload" href="./dist/bundle/tierlist.js?v=a2282081ad">
+<script type="module">
+  let started = false;
+  const start = () => {
+    if (!started) import("./dist/bundle/tierlist.js?v=a2282081ad");
+    started = true;
+  };
+  // after the nav's slide, if it came in with one: the kits building would stall it
+  const begin = () => (window.navSlide || Promise.resolve()).then(start);
+  requestAnimationFrame(() => setTimeout(begin));
+  setTimeout(begin, 200);
+</script>
 </body>
 </html>

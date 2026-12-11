@@ -18,6 +18,7 @@ import { cellRun, MENU_AXES, sequenceItem, scopedItems, rankItems, showMenu } fr
 import type { MenuItem } from "./tablemenus.js";
 import { clearBlock } from "./tableblock.js";
 import { overlay } from "./loading.js";
+import { syncPageError } from "./errors.js";
 
 
 /** Where the table was scrolled to when a detail page replaced it. */
@@ -70,9 +71,10 @@ export function renderComparison(): void {
   const scrollTop = app.querySelector(".tgrid") ? (app.querySelector("main")?.scrollTop ?? 0) : tableScrollTop;
   clearBlock();
   drawPage(comparisonTable(visibleRows));
-  // the loading sits under the search and banners, put back where the aside was redrawn; an error keeps the screen
+  syncPageError();
+  // the loading sits under the search and banners, put back where the aside was redrawn
   const row = app.querySelector(".tcsearchrow");
-  if (row && overlay.parentElement !== row && overlay.querySelector<HTMLElement>(".loading-error")?.hidden) {
+  if (row && overlay.parentElement !== row) {
     row.append(overlay);
   }
   app.className = "";

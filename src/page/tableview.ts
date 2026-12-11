@@ -29,7 +29,7 @@ const pinCell = (key: string): string => {
 function optionCell(kind: OptionKind | "weapon", value: string, color: string, lines: string[] = [value],
     resonator = "", icons: string[] = [], ink = ""): string {
   // the wash is the member's; a weapon's text reads in its own colour (`weaponHue`)
-  const style = ink ? `--mem:${color};color:${ink}` : `--mem:${color}`;
+  const style = ink ? `--mem:${color};--wpn:${ink}` : `--mem:${color}`;
   if (!value) return `<div class="c option" style="${style}"></div>`;
   return `<div class="c option" `
     + `data-kind="${kind}" data-value="${esc(value)}"${resonator ? ` data-resonator="${esc(resonator)}"` : ""} style="`
@@ -334,7 +334,7 @@ export function comparisonTable(rows: TeamRow[]): string {
       const name = `<div class="c name res" data-resonator="${esc(m.name)}"`
         + (seqTag ? ` data-sequence="${esc(seqTag)}" data-seq-gate="${combo.sequence}"` : "")
         + (refTag ? ` data-refine="${esc(refTag)}" data-ref-gate="${combo.weapon.refinement}"` : "")
-        + ` style="--mem:${m.color};color:${m.color}">`
+        + ` style="--mem:${m.color}">`
         + `${loadoutIcon(m.loadout)}<span class="res-label">${esc(memberLabel(m, combo, inCell))}</span>`
         + `</div>`;
       const dpr = dprAt(i)
@@ -463,9 +463,8 @@ export function comparisonTable(rows: TeamRow[]): string {
   tableView = { sorted, ranks, head, ghost, rowHtml, lines, extra };
   return `<main><div class="tclayout">`
     + `<aside class="tcside">${comparisonFilters()}</aside>`
-    + `<div class="tcbody">`
-    + `<h2 class="summary-label" id="teamCount">${fmt(sorted.length)} teams`
-    + `<span class="hint">${CLICK} on a Resonator to filter and compare sequences, weapons, echoes</span></h2>`
+    + `<div class="tcbody"><div class="errorspot"></div>`
+    + `<h2 class="summary-label" id="teamCount"></h2>`
     + `<div class="tcwrap"><div `
       + `class="tgrid${hueShown ? " hued" : ""}" style="${gridStyle}">${head}${ghost()}</div></div>`
     + `</div></div></main>`;

@@ -202,14 +202,13 @@ function pieSvg(slices: Slice[], total: number): string {
 
   const wedge = ({ s, from, share }: (typeof arcs)[number]): string => {
     if (s.color === null) return "";
-    // stroked in its own colour as well as filled: the fill is faint, the edge is what reads
-    const paint = ` fill="${s.color}" stroke="${s.color}"`;
-    if (share > 0.999) return `<circle class="wedge" cx="${cx}" cy="${f(cy)}" r="${r}"${paint}/>`;
+    // filled and stroked off its group's `--mem` (index.css): the fill is deep, the edge is what reads
+    if (share > 0.999) return `<circle class="wedge" cx="${cx}" cy="${f(cy)}" r="${r}"/>`;
     const [x0, y0] = point(angle(from), r);
     const [x1, y1] = point(angle(from + share), r);
     // sweep 0: the arc runs the way the angles do, which here is anticlockwise
     return `<path class="wedge" d="M${cx},${f(cy)} L${f(x0)},${f(y0)}`
-      + ` A${r},${r} 0 ${share > 0.5 ? 1 : 0},0 ${f(x1)},${f(y1)} Z"${paint}/>`;
+      + ` A${r},${r} 0 ${share > 0.5 ? 1 : 0},0 ${f(x1)},${f(y1)} Z"/>`;
   };
 
   // One curve rather than a bend: it leaves the rim at the wedge's own angle and eases round to
@@ -227,11 +226,11 @@ function pieSvg(slices: Slice[], total: number): string {
     const curve = (dx: number,
       dy: number): string => `M${f(px + dx)},${f(py + dy)} C${f(bx + dx)},${f(by + dy)} ${tail}`;
     return `<path class="leader" d="${curve(0, 0)}" style="--d-out:path('${curve(ox, oy)}')"`
-      + ` fill="none" stroke="${s.color ?? "var(--faint)"}" stroke-width="2" stroke-linecap="round"/>`;
+      + ` fill="none" stroke="var(--text-dim)" stroke-width="2" stroke-linecap="round"/>`;
   };
 
-  const groups = arcs.map((arc, i) => `<g class="slice" style="--ox:${f(arc.ox)}px;--oy:${f(arc.oy)}px;--i:${i}">`
-    + `${wedge(arc)}${leader(arc)}</g>`).join("");
+  const groups = arcs.map((arc, i) => `<g class="slice" style="${arc.s.color ? `--mem:${arc.s.color};` : ""}`
+    + `--ox:${f(arc.ox)}px;--oy:${f(arc.oy)}px;--i:${i}">${wedge(arc)}${leader(arc)}</g>`).join("");
 
   // Every line carries the rail's own `x`, which is what starts it as a chunk of its own — without
   // it a second line would run on from where the first ended rather than sitting under it.
@@ -329,16 +328,11 @@ function barChart(bars: Bar[]): string {
   // none (a summon's, an Outro's) readable
   const weights = bars.map((b) => Math.max(b.frames, 60));
   const unit = plotW / weights.reduce((a, w) => a + w, 0);
-  // a lit bar's fill: its colour brightened by 1.35, the way a CSS brightness() filter would read
-  // without the filter's repaint, which dragged on every hover move
-  const lit = (hex: string): string => `#`
-    + `${[1, 3, 5].map((k) => Math.min(255, Math.round(parseInt(hex.slice(k, k + 2), 16) * 1.35)).toString(16)
-      .padStart(2, "0")).join("")}`;
   let x = left;
   const rects = bars.map((b, i) => {
     const h = (b.dmg / peak) * plotH, slot = weights[i]! * unit;
     const rect = `<rect data-act="${b.act}" x="${f(x)}" y="${f(top + plotH - h)}"`
-      + ` width="${f(Math.max(slot * 0.9, 0.6))}" height="${f(h)}" fill="${b.color}" style="--lit:${lit(b.color)}"/>`;
+      + ` width="${f(Math.max(slot * 0.9, 0.6))}" height="${f(h)}" style="--mem:${b.color}"/>`;
     x += slot;
     return rect;
   }).join("");

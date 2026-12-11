@@ -44,7 +44,6 @@ first and stalls ~200ms on *every* connection.
 | `src/solve/teamrun.ts` | the DOM-free engine run the search scores (`runTeam`) and the lines/totals read off it |
 | `src/solve/breakplan.ts` | Tune Break placement: for S0 Mornye beside a Rupture or Strain applier, how many ready presses each break waits out, searched once per team and chain levels |
 | `src/solve/precompute.ts` | solves the whole roster offline into `dist/solves/`, one file per filter state, so the published site opens with no search; each key is solved once and `index.json` names the files a state needs |
-| `src/solve/packing.ts` | the Value page's exact vigor-capacitated packing |
 | `src/echoes/mainstats.ts` / `substats.ts` | echo main-stat builds (`mainstats()`/`mainstatOptions()`) and substat spreads (`substats()`/`chem()`) |
 | `src/resonators/<attribute>/*.ts` | one folder per attribute (`aero`, `electro`, `fusion`, `glacio`, `havoc`, `spectro`): one file per resonator — actions, buffs, the Resonator itself, talents, inherent skills, sequences, rotations and loadouts (Hsin's rotations sit in `hsin_rotations.ts`) |
 | `src/echoes/<region>.ts` | mainslot echoes and sonata sets, one file per region that introduced them (grouped by region, unlike the resonator folders; Black Shores' Fallacy lives in `jinzhou.ts`) |
@@ -57,9 +56,8 @@ first and stalls ~200ms on *every* connection.
 | `src/page/table.ts` + `tableactions.ts` / `tablemenus.ts` / `tableview.ts` / `tableblock.ts` | the comparison page: drawing and search; filter/pin changes; context menus; the table's markup and scroll window; block selection and copy |
 | `src/page/detail.ts` + `detailrows.ts` / `detailcolumns.ts` / `detailcells.ts` / `detailcopy.ts` | the detail page: tabs and tables; the action log's rows; its columns (order, drag); cell selection; block copy |
 | `src/page/team.ts` | the team page (`team.html`, served at `/team#t=<team code>`): one team's rotation and loadout; a missing or unknown code goes to the table |
-| `src/page/value.ts` | the Value page (`value.html`, `/value`): what each resonator is worth to the account the reader owns, packed by `src/solve/packing.ts` |
 | `src/page/tierlist.ts` | the Tier List page (`tierlist.html`, `/tierlist`): each resonator's best team DPR as main DPS, sub DPS (1 vigor) and support (2 vigor) |
-| `src/page/roster.ts` | what the Value and Tier List pages share: vigor, a team's figure, build, page and labels, the README-and-table shell |
+| `src/page/roster.ts` | what the Tier List page shares with the clones tool: a team's figure and build, the README-and-table shell |
 | `src/page/loading.ts` / `pool.ts` | the loading overlay and solve pass, and the worker pool, shared by the pages |
 | `tools/check.mjs`, `tools/wrap.cjs`, `tools/stamp.mjs` | the source rules (`npm run check`), the line wrapper (`npm run wrap`), and the build id written into the pages after each bundle |
 | `tools/tuning/`, `tools/explorer/` | internal tools built with the rest, never bundled: the substat tuning simulator and the rotation explorer |

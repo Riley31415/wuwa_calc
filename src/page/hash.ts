@@ -150,7 +150,7 @@ export const gearShut = (f: Filters): Filters => ({
 /** Each member's echo set and main-stat build as the solver picks them for `picks`: its row with every
  *  gear compare shut and every other pick as `picks` has them. Null where that solve isn't to hand. */
 function optimalGear(teamKey: string, picks: Pick[], f: Filters = filters): Pick[] | null {
-  // a build wearing a Matrix the filters leave off (a Value page link, a code's own flag) reads the
+  // a build wearing a Matrix the filters leave off (a code's own flag) reads the
   // solve made with every Matrix on
   const solved = bestPicks.get(bestKey(teamKey, TEAMS[teamKey]!, gearShut(picks.some((p) => p.matrix) ? withMatrix(f)
     : f)));

@@ -1,7 +1,7 @@
 /**
  * The Settings box every page shows in its aside: DPR or DPS, Matrix Buffs and the Team Cost. Markup and the
- * DPR/DPS state and which aside boxes are open — each page wires its own handlers (table.ts on the main page, value.ts
- * and tierlist.ts).
+ * DPR/DPS state and which aside boxes are open — each page wires its own handlers (table.ts on the main page,
+ * tierlist.ts).
  */
 import type { TeamCost } from "../solve/solver.js";
 import { knobFor } from "./tabs.js";

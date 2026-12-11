@@ -1,6 +1,6 @@
 /**
- * The solver pool both pages draw on: workers kept for the session, one team per message, and the
- * main-thread fallback when workers are unavailable. index.ts and value.ts own what a solve is for.
+ * The solver pool the pages draw on: workers kept for the session, one team per message, and the
+ * main-thread fallback when workers are unavailable. index.ts owns what a solve is for.
  */
 import { solveTeam, bestKey, picksKey, isProgress } from "../solve/solver.js";
 import type { Member, Solved, SolveRequest, SolveResponse, SolveProgress, Filters, Pick } from "../solve/solver.js";

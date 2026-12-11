@@ -1,7 +1,7 @@
 /**
  * Resonator portraits and weapon art (wuwalab.com), echo previews and sonata emblems (nanoka.cc): each
  * Gear's image is images/<kind>/<its id>.webp, shown before a name everywhere but the action log. A piece
- * with no id, or no file under it (a custom kit or weapon), shows images/unknown.webp.
+ * with no id, or no file under it (a custom kit or weapon), shows images/icon_unknown.webp.
  */
 import { Sonata, Sonata1pc, Sonata2pc, Sonata3pc } from "../engine/def/gear.js";
 import type { Gear } from "../engine/def/gear.js";
@@ -9,7 +9,7 @@ import { Resonator, Weapon, Mainslot } from "../engine/def/resonator.js";
 import type { Loadout } from "../engine/def/loadout.js";
 import { ALL_TEAMS } from "../resonators/teams.js";
 
-const UNKNOWN = "./images/unknown.webp";
+const UNKNOWN = "./images/icon_unknown.webp";
 
 /** The images/ folder a Gear's kind keeps its pictures in, null for a kind with none. */
 const dirOf = (g: Gear): string | null =>

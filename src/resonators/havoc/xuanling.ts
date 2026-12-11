@@ -564,7 +564,7 @@ export const XUANLING_RESONATOR = new Resonator({
   inherent2: XUANLING_INHERENT_2,
   element: Attribute.Havoc,
   weapon: WeaponType.Sword,
-  color: "#6140e5",
+  color: "#40b1e5",
   actions: [BA_A1, BA_A1.swapIn(), BA_A2, BA_A3, BA_A4, MA_A, MA_A.swapIn(), DC_A, BA_F1, BA_F1.swapIn(), BA_F2, BA_F3,
     BA_F4, MA_F, MA_F.swapIn(), DC_F, SwitchAzure, SwitchFeather, FlowAzure, FlowFeather, HeavyAzure, HeavyFeather,
     FeatherFall, FeatherFall.swapIn(), HiB1, HiB1.swapIn(), HiB2, HiB3, Lib, IntroAzure, IntroFeather, Outro,

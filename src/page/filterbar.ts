@@ -187,17 +187,20 @@ function searchResults(): string {
 /* ---------------------------------------------------------------------------- filter aside */
 
 export function comparisonFilters(): string {
-  const note = (id: string, label: string, lines: string[]) => {
+  // the tip is a `lead` line, left out of the README's measured width (`fitSide()`)
+  const note = (id: string, label: string, lines: string[], lead: string[]) => {
     const open = !closedHelp.has(id);
     return `<div class="tcopt note${open ? " open" : ""}" data-note="${id}"><div class="tcopt-head">`
       + `<button type="button" class="tcopt-name" data-help="${id}" aria-expanded="${open}">`
       + `${esc(label)}<span class="arrow">›</span></button></div>`
       + `<div class="tcopt-desc"${open ? "" : " hidden"}>`
-      + `<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
+      + `<ul>${lead.map((l) => `<li class="lead">${l}</li>`).join("")}`
+      + `${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
   };
   return `<div class="tcfilters">
     <div class="tcfilter-row note">
-      ${note("readme", "README", README)}
+      ${note("readme", "README", README,
+        [`<span class="readme-tip">${CLICK} on a Resonator Cell to compare and filter!</span>`])}
       ${settingsBox({ cost: filters.cost, open: !closedHelp.has("settings"), mode: true,
         matrix: filters.matrix.length > 0 })}
       <div class="tcsearchrow">

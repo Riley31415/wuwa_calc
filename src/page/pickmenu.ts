@@ -5,14 +5,13 @@ import type { Axis, Filters, Gate, Member, Pick } from "../solve/solver.js";
 import { erRollsFor } from "../solve/teamrun.js";
 import type { TeamRun } from "../solve/teamrun.js";
 import { Rarity } from "../engine/def/stats.js";
-import { iconOf, echoLabelHtml } from "./icons.js";
+import { iconOf, echoLabelHtml, loadoutIcon } from "./icons.js";
 import { filters, results, picksOfKey, prospectiveRows, snapshotFilters, admitTeam, admitBuild, pruneGearFilters, solvedRows, ROW_CAP, weaponHue } from "./model.js";
 import type { TeamRow } from "./model.js";
 import { routeTeam } from "./hash.js";
 import { dropPanel, holdPanels } from "./panels.js";
 import type { PickKind } from "./panels.js";
 import { esc } from "./dom.js";
-import { lift } from "./layer.js";
 import { teamFigure, personalFigure, pctTrunc } from "./tableview.js";
 import { showMenu } from "./tablemenus.js";
 import type { MenuItem } from "./tablemenus.js";
@@ -59,9 +58,12 @@ function choices(run: TeamRun, i: number, kind: PickKind): Choice[] {
   if (kind === "weapons") {
     const ranks = l.refinements[cur.weapon]!;
     return [
-      ...l.weapons.map((w, k) => choice(weaponBase(w), "weapons", { ...cur, weapon: k, refine: Math.min(cur.refine,
-        l.refinements[k]!.length - 1) },
-        (p) => p.weapon === k, regear)),
+      ...l.weapons.map((_, k) => {
+        // each weapon named at the rank it would be taken at ("Cadenza R1")
+        const refine = Math.min(cur.refine, l.refinements[k]!.length - 1);
+        return choice(l.refinements[k]![refine]!.name, "weapons", { ...cur, weapon: k, refine },
+          (p) => p.weapon === k, regear);
+      }),
       // the worn weapon's other ranks, by their own names ("Discord R2")
       ...(ranks.length > 1 ? ranks.map((w, r) => choice(w.name, "refines", { ...cur, refine: r },
         (p) => p.weapon === cur.weapon && p.refine === r, regear)) : []),
@@ -176,12 +178,6 @@ function take(run: TeamRun, i: number, c: Choice): void {
   void switchTo(run.teamKey, [shut, open], undo);
 }
 
-/** What a dropdown box copies off the cell it hangs from, so each reads as one more cell of it. */
-const LOOK = ["font-family", "font-size", "font-weight", "font-variant-numeric", "line-height", "letter-spacing",
-  "text-transform",
-  "text-align", "white-space", "padding-top", "padding-right", "padding-bottom", "padding-left",
-  "border-top-width", "border-top-style", "border-top-color"];
-
 /** Each option's Compare figure as the table reads it: its member's own DPR on the row it lands on, over
  *  the axis's baseline (table.ts's `bestOf`), the weakest option standing in where that is off the list. */
 function ratios(m: Member, owns: [Choice, number][]): [Choice, number][] {
@@ -200,10 +196,10 @@ function ratios(m: Member, owns: [Choice, number][]): [Choice, number][] {
   return base > 0 ? owns.map(([c, v]) => [c, v / base]) : [];
 }
 
-/** Write each option's Compare figure, and the cell's own, in grey at its right edge — filled in as each
- *  compare's rows come in, solved out of sight where they aren't yet. */
-async function showRatios(run: TeamRun, i: number, list: Choice[], boxes: Map<Choice, HTMLElement>,
-    cell: HTMLElement): Promise<void> {
+/** Write each line's Compare figure into its slot (`pcts`) — filled in as each compare's rows come in,
+ *  solved out of sight where they aren't yet. */
+async function showRatios(run: TeamRun, i: number, list: Choice[], pcts: Map<Choice, HTMLElement>,
+    menu: HTMLElement): Promise<void> {
   const m = run.members[i]!;
   const cur = picksOf(run);
   const gate = gateOf(m.loadout, cur[i]!);
@@ -225,62 +221,16 @@ async function showRatios(run: TeamRun, i: number, list: Choice[], boxes: Map<Ch
         return row && c.is(picksOfKey(row.key)![i]!) ? [[c, personalFigure(results.get(row.key)!, m.name)]] : [];
       });
     }
-    if (!cell.classList.contains("picking")) return;
+    if (!menu.isConnected) return;
     for (const [c, ratio] of ratios(m, owns)) {
-      // the cell reads the first compare its menu lists (a weapon's, not its rank's)
-      const box = c.current ? (c.axis === axes[0] ? cell : undefined) : boxes.get(c);
-      if (!box) continue;
-      const tag = box.appendChild(document.createElement("span"));
-      tag.className = "pickpct";
-      tag.textContent = pctTrunc(ratio);
-      scrollIfCut(box, tag);
+      const pct = pcts.get(c);
+      if (pct) pct.textContent = pctTrunc(ratio);
     }
   }
 }
 
-/** Where `box`'s name runs under its Compare figure `tag`, wrap the name and, while it is hovered, scroll it
- *  to its end and back so the whole of it is read (index.css `.pickname`). */
-function scrollIfCut(box: HTMLElement, tag: HTMLElement): void {
-  const name = document.createElement("span");
-  name.className = "pickname";
-  for (const node of [...box.childNodes]) if (node !== tag) name.appendChild(node);
-  box.insertBefore(name, tag);
-  const cs = getComputedStyle(box);
-  const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - tag.offsetWidth;
-  const over = name.scrollWidth - room;
-  if (over <= 0) return;
-  name.style.setProperty("--shift", `${-over}px`);
-  // 30px a second while it moves, which is 80% of each pass: it sets off at once and rests at the end
-  name.style.setProperty("--dur", `${Math.max(1.5, over / 30) / 0.8}s`);
-  name.classList.add("scrolls");
-}
-
-/** Cut every box of the dropdown to `cell`'s own size and look: its type and padding, its colour, and
- *  the ground it stands on, which for most cells is the table's own behind them. */
-function dressAs(menu: HTMLElement, cell: HTMLElement): void {
-  const cs = getComputedStyle(cell);
-  let ground = "";
-  for (let at: Element | null = cell; at && !ground; at = at.parentElement) {
-    const bg = getComputedStyle(at).backgroundColor;
-    if (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") ground = bg;
-  }
-  const look = LOOK.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";");
-  const r = cell.getBoundingClientRect();
-  menu.classList.add("pickdrop");
-  // the compare % is laid on this ground, over any name running under it (index.css `.pickpct`)
-  menu.style.setProperty("--pickground", ground);
-  cell.style.setProperty("--pickground", ground);
-  menu.style.left = `${r.left}px`;
-  menu.style.width = `${r.width}px`;
-  for (const box of menu.querySelectorAll<HTMLElement>(".ctxitem")) {
-    box.style.cssText += `;${look};color:${cs.color};background-color:${ground};box-shadow:${cs.boxShadow}`;
-    // a label the cell's width cuts short (a whole sonata combination) is read in full on hover
-    if (box.scrollWidth > box.clientWidth) box.title = box.textContent ?? "";
-  }
-}
-
-/** A dropdown hung from the cell, listing everything but the pick the cell already shows; the hover
- *  panels stand down while it is open. */
+/** A menu at the pointer listing every pick the cell could hold, the one worn first, each with its Compare
+ *  figure; the hover panels stand down while it is open. */
 const openPickMenu = (e: MouseEvent): void => {
   const el = (e.target as Element).closest<HTMLElement>(".rtable.loadout .c[data-pick]");
   const key = el ? routeTeam() : null;
@@ -292,49 +242,39 @@ const openPickMenu = (e: MouseEvent): void => {
   openCell = el;
   const i = Number(el.dataset.slot);
   const list = choices(run, i, el.dataset.pick as PickKind);
-  const offered = list.filter((c) => !c.current);
-  const items = offered.map((c): MenuItem => ({ label: c.label, run: () => take(run, i, c) }));
-  const r = el.getBoundingClientRect();
+  // one line for the pick worn, its most specific (a weapon's rank, not the bare weapon above it)
+  const lines = list.filter((c, n) => !c.current || !list.slice(n + 1).some((d) => d.current));
+  // ...and at the top
+  const shown = [...lines.filter((c) => c.current), ...lines.filter((c) => !c.current)];
+  const items = shown.map((c): MenuItem => ({ label: c.label, run: c.current ? () => {} : () => take(run, i, c) }));
   dropPanel();
   holdPanels(true);
-  // one box laid over everything, as the log's own picks are: on the cell, then on the option under
-  // the pointer, and back on the cell once the pointer leaves the options
-  const box = document.createElement("div");
-  box.className = "pickbox";
-  lift(box);
-  const frame = (at: Element): void => {
-    const b = at.getBoundingClientRect();
-    box.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
-  };
-  frame(el);
-  el.classList.add("picking");
-  // a pixel up, so the first option's white edge lands on the cell's own (index.css `.pickdrop`)
-  const menu = showMenu(r.left, r.bottom - 1, items, () => {
+  const menu = showMenu(e.clientX, e.clientY, items, () => {
     holdPanels(false);
-    box.remove();
-    el.classList.remove("picking");
     openCell = null;
-    el.querySelector(".pickpct")?.remove();
-    // the cell's name back as it was written
-    const name = el.querySelector(".pickname");
-    if (name) name.replaceWith(...name.childNodes);
-    el.style.removeProperty("--pickground");
   });
-  dressAs(menu, el);
-  const boxes = new Map(offered.map((c, n): [Choice, HTMLElement] => [c,
-    menu.querySelectorAll<HTMLElement>(".ctxitem")[n]!]));
-  // a weapon option reads in its own weapon's colour, not the cell's (`weaponHue`)
+  menu.classList.add("pickmenu");
   const l = run.members[i]!.loadout;
-  for (const [c, b] of boxes) {
-    if (c.axis === "echoes") b.innerHTML = echoLabelHtml(b.textContent ?? "", esc);
-    if (c.axis !== "weapons" && c.axis !== "refines") continue;
-    const w = l.refinements[c.pick.weapon]![c.pick.refine]!;
-    b.style.color = weaponHue(w);
-    b.insertAdjacentHTML("afterbegin", iconOf(w));
-  }
-  void showRatios(run, i, list, boxes, el);
-  menu.addEventListener("mouseover", (ev) => frame((ev.target as Element).closest(".ctxitem") ?? el));
-  menu.addEventListener("mouseleave", () => frame(el));
+  const pcts = new Map<Choice, HTMLElement>();
+  menu.querySelectorAll<HTMLElement>(".ctxitem").forEach((b, n) => {
+    const c = shown[n]!;
+    let label = esc(c.label);
+    if (c.axis === "echoes") label = echoLabelHtml(c.label, esc);
+    if (c.axis === "sequences") label = loadoutIcon(l) + label;
+    // a weapon's name reads in its own colour (`weaponHue`)
+    if (c.axis === "weapons" || c.axis === "refines") {
+      const w = l.refinements[c.pick.weapon]![c.pick.refine]!;
+      b.classList.add("wpn");
+      b.style.setProperty("--mem", weaponHue(w));
+      label = iconOf(w) + label;
+    }
+    b.classList.toggle("current", c.current);
+    b.innerHTML = `<span class="picklabel">${label}</span><span class="pickpct"></span>`;
+    pcts.set(c, b.querySelector<HTMLElement>(".pickpct")!);
+  });
+  // kept on screen now the icons and figures have widened it
+  menu.style.left = `${Math.max(6, Math.min(e.clientX, innerWidth - menu.getBoundingClientRect().width - 6))}px`;
+  void showRatios(run, i, list, pcts, menu);
 };
 /** The cell whose menu is open, and the one a press has just landed on again — read off ahead of
  *  `showMenu`'s own outside click, which takes the menu down before the press reaches the cell. */

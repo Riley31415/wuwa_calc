@@ -150,7 +150,7 @@ function cellParts(
     // the name wears the row's hue: the enemy's gray on a Tune Break, though it names who was on field
     const mem = col.key === "member" ? rowHue("line" in row ? row.line.snap : row.snap, slotHue)
       : slotHue.get(String(v)) ?? FALLBACK_HUE;
-    const style = col.key === "member" ? `--mem:${mem};color:${mem}`
+    const style = col.key === "member" ? `--mem:${mem}`
       : col.key === "avg" ? `--mem:${slotHue.get(String(row.raw["member"] ?? "")) ?? FALLBACK_HUE}` : "";
     // the figure itself, unformatted, for the run a press down the column adds up (`blockPanel`)
     if (col.key === "avg" && typeof v === "number") attr = ` data-avg="${v}"`;
@@ -170,7 +170,9 @@ function cellParts(
 export const FORTE_KEY = "forte";
 export const GAUGE_KEYS = [Resource.Forte1, Resource.Forte2, Resource.Forte3, Resource.Forte4,
   Resource.Forte5].map((r) => `gauge:${RESOURCE_NAME[r]}`);
-const BAR_COLOR: Record<string, string> = { concerto: "#ffffff", energy: "var(--amber)", offtune: "#c4c7cc" };
+const BAR_COLOR: Record<string, string> = {
+  concerto: "var(--concerto)", energy: "var(--energy)", offtune: "var(--offtune)",
+};
 const CONCERTO_CAP = 10000 / CONCERTO_UNIT, OFFTUNE_CAP = ENEMY_MAX_OFFTUNE / 10000;
 /** What the bars need: each member's energy cap, the forte gauges they use with each one's cap,
  *  and a gauge column to format any of the five by. */
@@ -318,7 +320,7 @@ export function rotationTable(report: Report, slotHue: Map<string, string>, gear
 
   return `<div class="gridwrap">${fieldRules ? `<style>${fieldRules}</style>` : ""}<div class="grid" `
     + `style="--cols:${cols}">
-    <div class="r head">${head}</div>
+    <div class="r head">${head}</div><div class="headroom"></div>
     ${out.join("")}
     <div class="r totalrow">${totalRow}</div>
   </div></div>`;

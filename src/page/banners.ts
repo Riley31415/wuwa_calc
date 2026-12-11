@@ -28,12 +28,19 @@ export function bannerUrl(r: { id: number; name: string }): string | null {
   return key === null ? null : `./images/banners/${key}.webp`;
 }
 
-/** Every resonator with an animated set in images/animated/<id>/: Spine 4.1 skel, atlas, texture pages,
- *  firstframe.webp, its idle's first frame as backdropanim.ts draws it over the backdrop's ground (captured off that
- *  player), and still.webp, the older setup-pose still, no longer shown. */
-export const ANIMATED_ART = new Set<number>([1105, 1107, 1108, 1109, 1110, 1205, 1206, 1207, 1208, 1209, 1210, 1211,
-  1212, 1302, 1304, 1305, 1306, 1308, 1311, 1312, 1404, 1407, 1409, 1410, 1411, 1412, 1413, 1505, 1506, 1507, 1508,
-  1509, 1510, 1511, 1512, 1603, 1606, 1607, 1608, 1610]);
+/** Every resonator with an animated set in images/animated/<id>/, with the ground it is drawn on: Spine 4.1 skel,
+ *  atlas, texture pages, firstframe.webp, its idle's first frame as backdropanim.ts draws it over that ground, and
+ *  still.webp, the older setup-pose still, no longer shown. The ground is the mean colour (OKLab) of the frame's
+ *  character, so the art sits on a colour of its own in either theme. */
+export const ANIMATED_ART = new Map<number, string>([
+  [1105, "#9a9894"], [1107, "#644835"], [1108, "#6b74a7"], [1109, "#5e5253"], [1110, "#c8b17e"], [1205, "#999895"],
+  [1206, "#4d5c72"], [1207, "#9c7869"], [1208, "#53526b"], [1209, "#66728d"], [1210, "#637590"], [1211, "#584754"],
+  [1212, "#505362"], [1302, "#4c4750"], [1304, "#4d6265"], [1305, "#829db1"], [1306, "#906a55"], [1308, "#5d697e"],
+  [1311, "#926850"], [1312, "#4b3e43"], [1404, "#6a9b9f"], [1407, "#90ada7"], [1409, "#6d86a4"], [1410, "#7893ab"],
+  [1411, "#50575e"], [1412, "#856a52"], [1413, "#99c1ce"], [1505, "#33465a"], [1506, "#89909a"], [1507, "#847e75"],
+  [1508, "#75758b"], [1509, "#658185"], [1510, "#a1b19f"], [1511, "#3c4c60"], [1512, "#7f799d"], [1603, "#564138"],
+  [1606, "#807789"], [1607, "#53678f"], [1608, "#755046"], [1610, "#8499af"],
+]);
 
 /** The art behind a team page for `members`: the first main DPS's, else the first member's with any, their
  *  animated set's first frame where they have one (detail.ts plays the set over it); null where none has art. */
@@ -73,7 +80,7 @@ export function stashBackdrop(href: string): void {
 }
 
 /** Keep the art of every team link as it is pressed: the main table's "view rotation" (`.gotodetail`)
- *  and any link into team.html (the Tier List's cards, the Value page's). Capture, ahead of the
+ *  and any link into team.html (the Tier List's cards). Capture, ahead of the
  *  navigation the press goes on to make. */
 export function watchTeamLinks(): void {
   addEventListener("pointerdown", (e) => {

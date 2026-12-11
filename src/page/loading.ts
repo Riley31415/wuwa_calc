@@ -1,6 +1,6 @@
 /**
  * What both pages that solve share: the loading overlay and its bar, the pass that solves the teams
- * a page needs, and the one-team solve a pick menu asks for out of sight.
+ * a page needs, and the one-team solve a pick menu asks for out of sight. Errors are errors.ts's.
  */
 import { fmt } from "./display.js";
 import { hasBuild, bestKey } from "../solve/solver.js";
@@ -8,7 +8,7 @@ import type { Member, Filters } from "../solve/solver.js";
 import { TEAMS, bestPicks, estimatedRowCount } from "./model.js";
 import { loadShipped, saveSolves, isShipped } from "./solvestore.js";
 import { paint, workerPool, solveAll } from "./pool.js";
-import { lift } from "./layer.js";
+import { showError } from "./errors.js";
 
 /* ---------------------------------------------------------------------------------- overlay */
 
@@ -16,8 +16,6 @@ export const overlay = document.getElementById("loading")!;
 const overlayStatus = overlay.querySelector<HTMLElement>(".status-text")!;
 const overlayCount = overlay.querySelector<HTMLElement>(".progress-count")!;
 const overlayFill = overlay.querySelector<HTMLElement>(".progress-fill")!;
-/** The error box's help line (each page's html), kept for the team page's box under its tables. */
-const errorHelp = overlay.querySelector(".error-help")?.outerHTML ?? "";
 
 /** A phase with real work behind it (`now`) puts the overlay up at once; a render-only change
  *  waits 100ms so a quick redraw doesn't flash it. */
@@ -48,17 +46,16 @@ let pressing = false;
 addEventListener("pointerdown", () => { pressing = true; }, true);
 addEventListener("pointerup", () => { pressing = false; }, true);
 addEventListener("pointercancel", () => { pressing = false; }, true);
-export const redrawWaits = (): boolean => pressing || !!document.querySelector("body > .pop, .ctxmenu, .pickbox");
+export const redrawWaits = (): boolean => pressing || !!document.querySelector("body > .pop, .ctxmenu");
 
-/** The overlay down, unless an error is up on it: that stays, the page loading on and usable behind. */
+/** The overlay down. */
 export function overlayHide(): void {
   clearTimeout(overlayTimer);
   overlayTimer = undefined;
-  if (overlay.querySelector<HTMLElement>(".loading-error")?.hidden === false) return;
   overlay.hidden = true;
 }
 
-/** Each team whose solve threw here, by solve key, once: its error goes up on the loading screen. A shipped one
+/** Each team whose solve threw here, by solve key, once: its error goes up on the error screen. A shipped one
  *  only keeps its error row: precompute already reported it. */
 const reported = new Set<string>();
 function reportErrored(inPlay: [string, Member[]][], f: Filters): void {
@@ -71,49 +68,6 @@ function reportErrored(inPlay: [string, Member[]][], f: Filters): void {
   }
 }
 
-/** Anything that goes wrong lands in the one box on the loading screen — the same box the boot
- *  handlers in index.html write to, and the overlay comes back up around it. The page underneath
- *  is left as it was: a second copy of the error drawn behind the blur said nothing the box in
- *  front of it did not. */
-export function showError(err: unknown): void {
-  console.error(err);
-  errorText += `${errorText ? "\n\n" : ""}${err instanceof Error ? err.stack ?? err.message : String(err)}`;
-  // a team already on screen takes it in a box of its own under its tables instead (`syncPageError`)
-  if (document.querySelector(".rtables")) {
-    syncPageError();
-    return;
-  }
-  const box = overlay.querySelector<HTMLElement>(".loading-error");
-  if (!box) return;
-  box.hidden = false;
-  (box.querySelector(".error-text") ?? box).textContent = errorText;
-  // out of the comparison page's search column, whose sticky aside would stack it under the page
-  lift(overlay);
-  clearTimeout(overlayTimer);
-  overlayTimer = undefined;
-  overlay.hidden = false;
-}
-let errorText = "";
-// one nothing caught, over a team on screen, goes there too: team.html's own handler leaves it be
-addEventListener("error", (e) => {
-  if (document.querySelector(".rtables")) showError(e.error ?? e.message);
-});
-addEventListener("unhandledrejection", (e) => {
-  if (document.querySelector(".rtables")) showError(e.reason);
-});
-
-/** The team page's errors, under its tables and as wide as them: put back after every redraw (detail.ts). */
-export function syncPageError(): void {
-  const tables = document.querySelector<HTMLElement>(".rtables");
-  if (!tables || !errorText) return;
-  let box = tables.querySelector<HTMLElement>(":scope > .pageerror");
-  if (!box) {
-    box = tables.appendChild(document.createElement("pre"));
-    box.className = "loading-error pageerror";
-    box.innerHTML = `${errorHelp}<span class="error-text"></span>`;
-  }
-  box.querySelector(".error-text")!.textContent = errorText;
-}
 
 /** The bar counts teams while they solve and rows while they run — two phases, two units, so it
  *  fills once per phase rather than carrying a ratio across the change. */

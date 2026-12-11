@@ -13,7 +13,8 @@ import { applyHash, syncHash, pageUrl } from "../../src/page/hash.js";
 import { loadSolves, saveSolves } from "../../src/page/solvestore.js";
 import { settingsBox, closedHelp } from "../../src/page/options.js";
 import { paint, workerPool, solveAll, cancelQueued } from "../../src/page/pool.js";
-import { overlayPhase, overlayHide, showError, barReset, barProgress, redrawWaits } from "../../src/page/loading.js";
+import { overlayPhase, overlayHide, barReset, barProgress, redrawWaits } from "../../src/page/loading.js";
+import { showError } from "../../src/page/errors.js";
 import { esc, buildOf, drawPage, wireHelp, clearBuilds, dprOf } from "../../src/page/roster.js";
 
 const app = document.getElementById("app")!;

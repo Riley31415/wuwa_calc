@@ -1,10 +1,10 @@
 /** Block selection and copy on the detail page's small tables, and the copy menu. */
-import { watchTouch, HOLD } from "./cellpick.js";
+import { watchTouch, HOLD, swallowClick } from "./cellpick.js";
 import { rect, COPY_ITEMS, keepCopyMode, copyBlock, copyModeNow } from "./dom.js";
 import type { CopyMode } from "./dom.js";
 import { lift } from "./layer.js";
-import { dropPanel } from "./panels.js";
 import { snapshotCells } from "./snapshot.js";
+import { holdPanels } from "./panels.js";
 
 /* ------------------------------------------------------------------- table blocks */
 /** A block of Damage Chart's or Distribution's cells: `ar`/`ac` where the press landed, `r0`..`c1`
@@ -128,13 +128,12 @@ export function wireBlockSelect(table: HTMLElement | null, copy: (sel: TableSel)
   if (!table) return;
   const cells = [...table.querySelectorAll<HTMLElement>(":scope > .rtrow:not(.dist)")].map((r) =>
     [...r.children] as HTMLElement[]);
-  let dragging = false, moved = false, pressedAt = 0;
+  let moved = false, pressedAt = 0;
   const buttons = (): void => {
     const sel = tableSel;
     if (sel) showCopyMenu(sel.box, (mode) => copyTable(sel, mode));
   };
   const start = (r: number, c: number): void => {
-    dropPanel();
     clearBlock();
     clearTableSel();
     const box = table.appendChild(document.createElement("div"));
@@ -153,27 +152,37 @@ export function wireBlockSelect(table: HTMLElement | null, copy: (sel: TableSel)
       return;
     }
     e.preventDefault();
-    table.setPointerCapture(e.pointerId);
     start(...at);
-    dragging = true;
     moved = false;
     pressedAt = performance.now();
+    // followed on the window for the press, not captured: a capture reads as leaving the cell and takes its hover panel
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
   });
-  table.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    const at = cellAt(cells, document.elementFromPoint(e.clientX, e.clientY)?.closest(".c") ?? null);
+  const move = (e: PointerEvent): void => {
+    // the cell under any hover panel still up over it
+    const under = document.elementsFromPoint(e.clientX, e.clientY).find((el) => table.contains(el));
+    const at = cellAt(cells, under?.closest(".c") ?? null);
     if (!at) return;
-    if (tableSel && (at[0] !== tableSel.ar || at[1] !== tableSel.ac)) moved = true;
+    // a press keeps its cell's panel; a drag off the cell takes it down until the release
+    if (!moved && tableSel && (at[0] !== tableSel.ar || at[1] !== tableSel.ac)) {
+      moved = true;
+      holdPanels(true);
+    }
     aimTableSel(...at);
-  });
-  const end = (): void => {
-    if (!dragging) return;
-    dragging = false;
-    // a quick press that stayed on its cell was a click
-    if (moved || performance.now() - pressedAt >= HOLD) buttons();
   };
-  table.addEventListener("pointerup", end);
-  table.addEventListener("pointercancel", end);
+  const end = (): void => {
+    removeEventListener("pointermove", move);
+    removeEventListener("pointerup", end);
+    removeEventListener("pointercancel", end);
+    if (moved) holdPanels(false);
+    // a quick press that stayed on its cell was a click; anything else opens no cell's menu
+    if (moved || performance.now() - pressedAt >= HOLD) {
+      buttons();
+      swallowClick();
+    }
+  };
 }
 // a press anywhere off the table (or its copy buttons) puts its block down
 addEventListener("pointerdown", (e) => {

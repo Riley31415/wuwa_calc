@@ -16,7 +16,8 @@ for (const f of readdirSync(root)) {
     .replace(/<html lang="en"(?: data-build="[0-9a-f]*")?>/, `<html lang="en" data-build="${id}">`)
     .replace(/<link rel="stylesheet" href="\.\/index\.css\?v=[0-9a-f]*">/,
       `<link rel="stylesheet" href="./index.css?v=${id}">`)
-    .replace(/import\("\.\/dist\/bundle\/(\w+)\.js\?v=[0-9a-f]*"\)/, `import("./dist/bundle/$1.js?v=${id}")`);
+    .replace(/import\("\.\/dist\/bundle\/(\w+)\.js\?v=[0-9a-f]*"\)/, `import("./dist/bundle/$1.js?v=${id}")`)
+    .replace(/(<link rel="modulepreload" href="\.\/dist\/bundle\/\w+\.js\?v=)[0-9a-f]*">/, `$1${id}">`);
   if (now !== was) writeFileSync(new URL(f, root), now);
 }
 console.log(`build ${id}`);

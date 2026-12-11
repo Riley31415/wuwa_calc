@@ -29,6 +29,8 @@ export function fitSide(): void {
     // inline, so no stacked or phone rule (a `max-width: 100%`) caps it at the column's width as it stands
     probe.style.cssText = "position: absolute; visibility: hidden; flex: none; width: max-content; max-width: none";
     probe.querySelector(".tcopt-desc")?.removeAttribute("hidden");
+    // a page's own lines at the top wrap to the default README's width rather than set it
+    probe.querySelectorAll(".lead").forEach((li) => li.remove());
     side.append(probe);
     document.documentElement.style.setProperty("--side", `${Math.ceil(rect(probe).width)}px`);
     probe.remove();

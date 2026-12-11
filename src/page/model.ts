@@ -69,11 +69,11 @@ for (const pass of [true, false]) {
   }
 }
 /** A weapon's colour: a signature its resonator's, a 5-star standard (or Rover's) white, a 4-star
- *  (battlepass, concerto) purple — the star read off its base ATK (5-stars 500+). */
+ *  (battlepass, concerto) purple — the star read off its base ATK (5-stars 500+). The same in either theme. */
 export function weaponHue(w: Weapon): string {
   if (w.tier === Rarity.Limited) return SIGNATURE_HUE.get(weaponBase(w)) ?? FALLBACK_HUE;
   const atk = w.decl.stats.find((line) => line[0] === Stat.BaseAtk)?.[1] ?? 0;
-  return atk >= 500 ? "#ffffff" : "var(--violet)";
+  return atk >= 500 ? "#ffffff" : "var(--purple)";
 }
 
 /** Everyone whose kit carries a Matrix — the only names the Matrix filter offers, and what a

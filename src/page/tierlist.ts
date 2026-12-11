@@ -6,6 +6,7 @@
  * solves without Matrix.
  */
 import { portraitNamed, wirePeebToggle } from "./icons.js";
+import { wireThemeToggle } from "./theme.js";
 import { fmt } from "./display.js";
 import { defaultFilters, hasBuild, bestKey } from "../solve/solver.js";
 import type { Filters, TeamCost } from "../solve/solver.js";
@@ -14,8 +15,9 @@ import { applyHash, syncHash, resonatorUrl } from "./hash.js";
 import { loadSolves, saveSolves } from "./solvestore.js";
 import { settingsBox, teamMode, setTeamMode, closedHelp } from "./options.js";
 import { paint } from "./pool.js";
-import { overlay, overlayPhase, overlayHide, showError, ensureBestPicks, redrawWaits } from "./loading.js";
-import { esc, dprOf, buildOf, drawPage, wireHelp, clearBuilds, noteBox } from "./roster.js";
+import { overlay, overlayHide, ensureBestPicks, redrawWaits } from "./loading.js";
+import { showError } from "./errors.js";
+import { esc, dprOf, buildOf, drawPage, wireHelp, clearBuilds } from "./roster.js";
 import { lift } from "./layer.js";
 import { rect, zoom } from "./dom.js";
 
@@ -29,11 +31,11 @@ const CUT_STEP = { dpr: 100_000, dps: 4_000 };
 const BLOCKS = ["Main DPS", "Sub DPS", "Support"] as const;
 /** The tiers, best first. Where each starts is worked out per Team Cost (`cutsOf`). */
 const TIERS = [
-  { name: "T0", color: "var(--red)" },
-  { name: "T1", color: "#f0883e" },
-  { name: "T2", color: "var(--amber)" },
-  { name: "T3", color: "var(--mint)" },
-  { name: "T4", color: "var(--accent)" },
+  { name: "T0", color: "var(--error)" },
+  { name: "T1", color: "var(--notice)" },
+  { name: "T2", color: "var(--energy)" },
+  { name: "T3", color: "var(--good)" },
+  { name: "T4", color: "var(--link)" },
 ];
 /** The lowest figure each tier but the last takes, best first, the same for every block: always a
  *  multiple of `CUT_STEP`. */
@@ -95,8 +97,6 @@ function cutsOf(entries: Entry[][]): number[] {
   return out;
 }
 let blocks: Entry[][] = [];
-/** Whether the last load finished: until then every tier stands, empty or not. */
-let ranked = false;
 
 /** The page's filter state: the reader's Team Cost, and every Matrix or none. */
 const tierFilters = (): Filters => ({ ...defaultFilters(), cost: filters.cost, matrix: [...filters.matrix] });
@@ -168,11 +168,13 @@ function render(): void {
       + `<span class="tcard-dpr">${fmt(e.figure)}${mx}</span></a>`;
   };
   // a row per tier: its name down the first column, then each block's cards wrapping in its own column
-  const body = TIERS.map((tier, t) => {
-    const inTier = BLOCKS.map((_, i) => (blocks[i] ?? []).filter((e) => tierOf(e.figure) === t));
-    // still loading, every tier stands; once ranked, an empty tier is left out
-    if (ranked && !inTier.some((b) => b.length)) return "";
-    const band = t > 0 ? " bandstart" : "";
+  // a tier no resonator is in is left out, loading or not; the line between tiers runs over every row but the
+  // first shown
+  const shown = TIERS.map((tier, t) => ({ tier,
+    inTier: BLOCKS.map((_, i) => (blocks[i] ?? []).filter((e) => tierOf(e.figure) === t)) }))
+    .filter(({ inTier }) => inTier.some((b) => b.length));
+  const body = shown.map(({ tier, inTier }, row) => {
+    const band = row > 0 ? " bandstart" : "";
     return `<div class="trow"><div class="c tier${band}" style="--tier:${tier.color}">${tier.name}</div>`
       + inTier.map((b) =>
         `<div class="c tiergap${band}"></div><div class="c tiercards${band}">${b.map(card).join("")}</div>`).join("")
@@ -183,13 +185,14 @@ function render(): void {
   const boxes = settingsBox({ cost: filters.cost, open: !closedHelp.has("settings"), mode: true,
     matrix: filters.matrix.length > 0 });
   const figure = teamMode.toUpperCase();
-  drawPage(app, boxes, "", BLOCKS.length * 2 + 1, head, body, noteBox("tierlist", "TIERLIST", [
-    `This Tier List automatically ranks each character based on their best team's ${figure}.`,
-    "Tier cutoffs are auto generated to roughly equalize the number of resonators in each tier.",
-    `Tier cutoffs are always multiples of ${fmt(CUT_STEP[teamMode])} ${figure}.`,
+  drawPage(app, boxes, "", BLOCKS.length * 2 + 1, head, body, [
+    `<span class="readme-lead">This Tier List automatically ranks each character based on their best team's `
+      + `${figure}.</span>`,
+    `Tier cutoffs are auto generated multiples of ${fmt(CUT_STEP[teamMode])} ${figure} that roughly equalize the `
+      + `number of resonators in each tier.`,
     "Hover a resonator to see the best team used for placement.",
     "Click a resonator to see their teams in that role.",
-  ]));
+  ]);
 }
 
 wireHelp(app, render);
@@ -261,7 +264,6 @@ let generation = 0;
 /** Solve whatever the filters need that isn't in hand, then rank and draw. */
 async function load(): Promise<void> {
   const gen = ++generation;
-  ranked = false;
   // the tiers re-cut and re-filled as teams land, at most every 250ms
   const filling = setInterval(() => {
     // a click on a card, or its menu, is not cut off by the card being drawn again under it
@@ -281,14 +283,12 @@ async function load(): Promise<void> {
   }
   saveSolves();
   await paint();
-  ranked = true;
   compute();
   render();
   overlayHide();
 }
 
 async function boot(): Promise<void> {
-  overlayPhase("Initializing…", true);
   // the options from the link as the main page reads them (`tc=`, `mx=`; s0r1 and no Matrix without
   // them), written back as they read; the team pages its links open run the same
   applyHash();
@@ -297,6 +297,7 @@ async function boot(): Promise<void> {
   addEventListener("hashchange", () => location.reload());
   // the boxes and the tier headings up first, every tier empty until the solves are in
   render();
+  wireThemeToggle();
   wirePeebToggle(render);
   await loadSolves();
   await load();

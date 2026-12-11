@@ -1,7 +1,7 @@
 /** What floats over the page (menus, panels, the overlay) in the browser's top layer, in one fixed order. */
 
 /** Bottom to top, by class (the overlay by id): an element lifted goes under every open one after it here. */
-const ORDER = ["ctxmenu", "pickbox", "pop", "teamcopy", "loading", "barpop"];
+const ORDER = ["ctxmenu", "pop", "teamcopy", "loading", "barpop"];
 const rankOf = (el: Element): number => ORDER.findIndex((k) => el.classList.contains(k) || el.id === k);
 
 /** Put `el` on top of the page at its own `left`/`top`, under whatever ranks above it (`ORDER`). */

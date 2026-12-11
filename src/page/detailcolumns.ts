@@ -78,17 +78,21 @@ export function trackBox(grid: HTMLElement, key: string): { left: number; width:
 /** Put the singled-out column down. */
 export function clearColumn(): void {
   selected = null;
+  selBox?.parentElement?.querySelector(":scope > .r.head > .c.colsel")?.classList.remove("colsel");
   selBox?.remove();
   selBox = null;
 }
 export function paintSelection(root: HTMLElement, clearBlock: () => void): void {
   selBox?.remove();
   selBox = null;
+  const grid = root.querySelector<HTMLElement>(".gridwrap .grid");
+  grid?.querySelectorAll(":scope > .r.head > .c.colsel").forEach((c) => c.classList.remove("colsel"));
   if (!selected) return;
   clearBlock();
-  const grid = root.querySelector<HTMLElement>(".gridwrap .grid");
   const track = grid && trackBox(grid, selected);
-  if (grid && track) selBox = columnBox(grid, track.left, track.width);
+  if (!grid || !track) return;
+  selBox = columnBox(grid, track.left, track.width);
+  grid.querySelector(`:scope > .r.head > .c[data-col="${CSS.escape(selected)}"]`)?.classList.add("colsel");
 }
 /* ----------------------------------------------------------------------------- cell block */
 /** One box laid over the grid spanning a block of cells — the cells cannot carry an outline
@@ -150,15 +154,14 @@ function stepSlides(): void {
 function openDrag(grid: HTMLElement, d: ColumnDrag, clearBlock: () => void): void {
   const nth = (key: string): number => logColumns.findIndex((c) => c.key === key) + 1;
   const others = d.order.filter((k) => k !== d.key);
-  // the lifted column is raised on an opaque surface (`var(--m, var(--surface))`, never a
-  // `transparent` fallback, which left the head/total rows translucent)
+  // the lifted column on its row's own deep tone (index.css), the head and total rows on theirs
   const rules = [
     `.grid .r>.c:nth-child(${d.nth}){transform:translateX(0px);transition:none;z-index:6;`
-    + "background-color:color-mix(in srgb, var(--m, var(--surface)) 4%, var(--surface))}",
+    + "background-color:var(--m-action)}",
     `.grid .r>.c.member:nth-child(${d.nth})`
-    + "{background-color:color-mix(in srgb, var(--mem, var(--surface)) 10%, var(--surface))}",
-    `.grid .r.head>.c:nth-child(${d.nth}),.grid .r.totalrow>.c:nth-child(${d.nth})`
-    + "{background-color:var(--surface-3)}",
+    + "{background-color:var(--mem-surface)}",
+    `.grid .r.head>.c:nth-child(${d.nth}):not(.colsel),.grid .r.totalrow>.c:nth-child(${d.nth})`
+    + "{background-color:var(--border)}",
   ];
   const slideAt = rules.length;
   for (const key of others) rules.push(`.grid .r>.c:nth-child(${nth(key)}){transform:translateX(0px)}`);
@@ -180,6 +183,8 @@ function openDrag(grid: HTMLElement, d: ColumnDrag, clearBlock: () => void): voi
   const track = trackBox(grid, d.key);
   liftBox = columnBox(grid, track?.left ?? d.home, track?.width ?? d.width.get(d.key)!);
   liftBox.style.transition = "none";
+  // its heading wears the selection's tint while up; paintSelection sorts the tints out on the drop
+  grid.querySelector(`:scope > .r.head > .c[data-col="${CSS.escape(d.key)}"]`)?.classList.add("colsel");
   if (selBox && selected === d.key) selBox.style.display = "none";
 }
 /** Aim every other column at where the drop would now put it — only when the landing place changes. */

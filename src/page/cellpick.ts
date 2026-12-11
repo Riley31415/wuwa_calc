@@ -56,9 +56,13 @@ export function watchTouch(e: PointerEvent, cell: Element | null, tap: () => voi
   };
   watch = w;
 }
+/** The finger down has scrolled something (the page, or the log sideways, logscroll.ts): its lift is no tap. */
+export function touchScrolled(): void {
+  if (watch) watch.scrolled = true;
+}
 // a scroll cancels the pointer, but the touch still reports where the finger is
 addEventListener("pointercancel", (e) => {
-  if (watch && e.pointerType === "touch") watch.scrolled = true;
+  if (e.pointerType === "touch") touchScrolled();
 }, true);
 addEventListener("touchmove", (e) => {
   const t = e.touches[0];

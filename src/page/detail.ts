@@ -10,7 +10,7 @@ import type { TeamRun } from "../solve/teamrun.js";
 import type { Member } from "../solve/solver.js";
 import { results, detailFor } from "./model.js";
 import { hashParams } from "./hash.js";
-import { backdropArt, keepBackdrop } from "./banners.js";
+import { backdropArt, keepBackdrop, ANIMATED_ART } from "./banners.js";
 import { animateBackdrop } from "./backdropanim.js";
 import { dprTable, summaryTable, loadoutTable, dropPanel } from "./panels.js";
 import { distributionTable, substatValueTable, wireDistribution } from "./charts.js";
@@ -18,11 +18,12 @@ import { equippedGear } from "./popovers.js";
 import { rememberTableScroll } from "./table.js";
 import { canPick } from "./pickmenu.js";
 import { substatGains, cachedGains } from "./substatvalue.js";
-import { showError, syncPageError } from "./loading.js";
+import { showError, syncPageError } from "./errors.js";
 import { loopReport, energyRequirements, rotationTable, forteUse, FORTE_KEY, RUNNING_COLUMNS, GAUGE_KEYS, RESOURCE_COLUMN, STAT_COLUMNS } from "./detailrows.js";
 import type { Bars } from "./detailrows.js";
 import { wireBlockSelect, distCopy, clearTableSel } from "./detailcopy.js";
 import { wireColumnDrag } from "./detailcolumns.js";
+import { wireLogScroll } from "./logscroll.js";
 import { tabButtons, selectTab } from "./tabs.js";
 /**
  * The detail page: the DPR and energy tables, the action log grid, and the log's draggable
@@ -76,7 +77,8 @@ function page(run: TeamRun): string {
       + `id="pane-${key}" role="tabpanel" aria-labelledby="tab-${key}">${panes[key]}</div>`).join("")}</div>
     ${summaryTable(run)}
     ${run.error !== undefined ? `<div class="runerr-banner" title="Click to copy">${esc(run.error)}</div>` : ""}
-    ${run.warning !== undefined ? `<pre class="loading-error pageerror">${esc(run.warning)}</pre>` : ""}
+    ${run.warning !== undefined ? `<pre class="error-box pageerror">${esc(run.warning)}</pre>` : ""}
+    <div class="errorspot"></div>
   </div>
   <div class="rotation-block">
     <div class="logbar">
@@ -87,6 +89,7 @@ function page(run: TeamRun): string {
     </div>
     ${rotationTable({ ...report, columns: shownColumns(run) }, slotHue, gearByMember, starts, logView === "resources"
       ? barsOf(run, report) : null)}
+    <div class="logscroll" hidden><div></div></div>
   </div>
 </main>`;
 }
@@ -178,8 +181,10 @@ function showBackdrop(art: string | null): void {
     if (el.isConnected && el.style.backgroundImage.includes(art)) showBackdrop(null);
   };
   probe.src = art;
-  // an animated set's first frame: the set beside it plays over it
-  animateBackdrop(el, art.endsWith("/firstframe.webp") ? art.slice(0, -"firstframe.webp".length) : null);
+  // an animated set's first frame: the set beside it plays over it, on the ground the frame was drawn on
+  const set = /\/animated\/(\d+)\/firstframe\.webp$/.exec(art);
+  el.style.backgroundColor = set ? ANIMATED_ART.get(Number(set[1])) ?? "" : "";
+  animateBackdrop(el, set ? art.slice(0, -"firstframe.webp".length) : null);
   pinBackdrop();
 }
 
@@ -228,30 +233,40 @@ export function renderDetail(key: string): void {
     const pinned = app.insertBefore(logBar.cloneNode(true) as HTMLElement, main);
     pinned.classList.add("pinned");
     const nav = document.querySelector<HTMLElement>(".topnav");
+    const head = logBar.parentElement!.querySelector<HTMLElement>(".gridwrap .grid > .r.head")!;
     const pin = (): void => {
       const at = logBar.getBoundingClientRect(), box = app.getBoundingClientRect();
       // under the nav, which <main> runs up beneath
       const top = nav ? nav.getBoundingClientRect().bottom : main.getBoundingClientRect().top;
-      // pushed up and off by the log's end, as a sticky heading leaves with its section
-      const end = logBar.parentElement!.getBoundingClientRect().bottom - top - at.height;
-      const on = at.top < top && end + at.height >= 1;
+      // pushed up and off by the column headings, which leave once no action row is left under them (logscroll.ts)
+      const logEnd = head.getBoundingClientRect().top;
+      const end = logEnd - top - at.height, on = at.top < top && end + at.height >= 1;
+      // the masked strip ends no lower than the headings, so what is left of the log runs on uncut (index.css)
+      const cut = Math.max(0, logEnd - main.getBoundingClientRect().top) / zoom();
+      if (end < 0) main.style.setProperty("--logend", `${cut}px`);
+      else main.style.removeProperty("--logend");
       app.classList.toggle("logpinned", on);
       if (on) {
         pinned.style.left = `${(at.left - box.left) / zoom()}px`;
         pinned.style.width = `${at.width / zoom()}px`;
         pinned.style.top = `calc(var(--navh, 0px) + ${Math.min(0, end) / zoom()}px)`;
+        // cut off at the nav's bottom as it goes, never over the nav (its shadow kept at the other sides)
+        pinned.style.clipPath = end < 0 ? `inset(${-end / zoom()}px -40px -40px)` : "";
       }
     };
     main.addEventListener("scroll", pin, { passive: true });
     pin();
   }
   wireColumnDrag(app, shownColumns(run), clearBlock);
+  wireLogScroll(app);
   wireCellSelect(app);
   wireDistribution(app);
   wireBlockSelect(app.querySelector<HTMLElement>(".rtable.distpies"), distCopy, clearBlock);
-  wireBlockSelect(app.querySelector<HTMLElement>(".rtable.dpr"), (sel) =>
-    sel.cells.slice(sel.r0, sel.r1 + 1).map((row) => row.slice(sel.c0, sel.c1 + 1)
-      .map((c) => (c.textContent ?? "").trim())), clearBlock);
+  for (const table of [".rtable.dpr", ".rtable.loadout"]) {
+    wireBlockSelect(app.querySelector<HTMLElement>(table), (sel) =>
+      sel.cells.slice(sel.r0, sel.r1 + 1).map((row) => row.slice(sel.c0, sel.c1 + 1)
+        .map((c) => (c.textContent ?? "").trim())), clearBlock);
+  }
   // Node Priority's and Substat Value's label column as wide as Team Gear's, before the pies fit to their cells
   const lbl = app.querySelector<HTMLElement>(".rtable.loadout .c.lbl");
   if (lbl) app.querySelector<HTMLElement>(".rpanes")?.style.setProperty("--lblw",

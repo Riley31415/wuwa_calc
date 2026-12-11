@@ -9,7 +9,7 @@
      an ordinary reload — which looks exactly like "the edit did nothing". dev.py sends no-store
      itself; this covers every other host. -->
 <meta http-equiv="Cache-Control" content="no-store">
-<title>Riley Calcs - Clones</title>
+<title>Phrololab - Clones</title>
 <meta name="description" content="Every resonator as a team of three clones of themself, the leader opening on a free Intro.">
 <meta name="robots" content="noindex">
 
@@ -88,11 +88,11 @@
 
 <div id="app"></div>
 
-<!-- bottom right: the resonator icons as their art (left) or as peebs (right), the peeb artist's credit sliding out
+<!-- bottom right: the resonator icons as peebs (left) or their art (right), the peeb artist's credit sliding out
      beside it while on; icons.ts keeps it in localStorage, and the script above reads it before the first paint -->
 <div class="peebbar">
   <div class="peebcredit"><div><span>Icons by <a href="https://carrotbang.carrd.co/" target="_blank" rel="noopener">@yumetheyumyum</a></span></div></div>
-  <button id="peebToggle" class="peebtoggle" type="button" role="switch" aria-checked="false" aria-label="Peeb icons"><span class="knob"></span><img class="real" src="./images/resonators/80/1608.webp" alt="" width="22" height="22"><img class="peeb" src="./images/peebs/1608.png" alt="" width="22" height="22"></button>
+  <button id="peebToggle" class="peebtoggle" type="button" role="switch" aria-checked="false" aria-label="Peeb icons"><span class="knob"></span><img class="peeb" src="./images/peebs/1608.png" alt="" width="22" height="22"><img class="real" src="./images/resonators/80/1608.webp" alt="" width="22" height="22"></button>
 </div>
 
 <!-- The loading state lives here rather than being written by the script, so it is on screen
@@ -109,27 +109,26 @@
     </p>
     <div class="progress-track"><div class="progress-fill"></div></div>
     <!-- the sticker the favicon is cut from, whole, at its own size -->
-    <img class="loading-gif" src="./images/loading.gif" alt="" width="110" height="79">
-    <!-- and the one that takes its place the moment anything lands in the error box below. Empty,
-         with the sticker as its background: a page that comes up clean never fetches it. -->
-    <div class="error-gif" aria-hidden="true"></div>
-    <!-- anything that goes wrong while the page loads lands here, in full, rather than only in a
-         console nobody has open (the handlers below) -->
-    <pre class="loading-error" hidden></pre>
+    <img class="loading-gif" src="./images/phrolova-cooking.gif" alt="" width="110" height="79">
   </div>
+</div>
+
+<!-- anything that goes wrong lands here, in full, over the whole page (the handlers below and errors.ts) -->
+<div id="errors" hidden>
+  <pre class="error-box"><span class="error-gif" aria-hidden="true"></span><span class="error-text"></span></pre>
 </div>
 
 <script>
   // Every error on the way up — a chunk that failed to fetch, a kit that threw at import, the
-  // boot itself — is written onto the loading screen, which is put back up if it had gone.
+  // boot itself — is written onto the error screen, which comes up over the page.
   // Wired here, ahead of the module, so the module failing to load at all is caught too.
   (function () {
     function show(text) {
-      var box = document.querySelector("#loading .loading-error");
-      if (!box) return;
-      box.hidden = false;
-      box.textContent += (box.textContent ? "\n\n" : "") + text;
-      document.getElementById("loading").hidden = false;
+      var screen = document.getElementById("errors");
+      if (!screen) return;
+      var out = screen.querySelector(".error-text");
+      out.textContent += (out.textContent ? "\n\n" : "") + text;
+      screen.hidden = false;
     }
     addEventListener("error", function (e) {
       var err = e.error;
@@ -145,7 +144,7 @@
     // detail page's own `.error` box the same way, whenever the module renders one later.
     // A selection the reader dragged out for themselves is left as it is.
     document.addEventListener("click", function (e) {
-      var box = e.target && e.target.closest && e.target.closest(".loading-error, .error");
+      var box = e.target && e.target.closest && e.target.closest(".error-box, .error");
       if (!box) return;
       var sel = getSelection();
       if (sel && !sel.isCollapsed) return;
