@@ -9,7 +9,6 @@
  * whichever reaches it first, and `index.json` sends a state to each file its own keys landed in.
  *
  *     npm run build && npm run precompute
- *     npm run precompute -- repack     (the files already there, written again in the packed format: nothing solved)
  */
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -21,10 +20,13 @@ import { teamFromKey, solveTeam, defaultFilters, bestKey, picksKey, filterSignat
 import type { Filters, Pick, Solved } from "./solver.js";
 import { pack, unpack } from "./shipped.js";
 
-/** One state's file, packed (`shipped.ts`) — refused where unpacking would not give the same solves back. */
+/** One state's file, packed (`shipped.ts`) — refused where unpacking would not give the same solves back, bar the
+ *  figures the format truncates or leaves out. */
 function packed(save: { solves: [string, Solved][]; picks: [string, Pick[]][] }): string {
   const out = JSON.stringify(pack(save));
-  if (JSON.stringify(unpack(JSON.parse(out))) !== JSON.stringify(save))
+  const exact = (x: unknown): string => JSON.stringify(x, (k, v: unknown) =>
+    (k === "seconds" || k === "total" || k === "bySlot" ? undefined : v));
+  if (exact(unpack(JSON.parse(out))) !== exact(save) || JSON.stringify(pack(unpack(JSON.parse(out)))) !== out)
     throw new Error("a packed file did not unpack to its solves");
   return out;
 }
@@ -49,20 +51,7 @@ const filtersFor = (state: string): Filters => ({ ...defaultFilters(), ...STATES
 interface Task { key: string; states: string[] }
 interface Done { key: string; solved: [string, Solved][] }
 
-if (isMainThread && process.argv[2] === "repack") {
-  const dir = new URL("../../solves/", import.meta.url);
-  let before = 0, after = 0;
-  for (const f of readdirSync(dir)) {
-    if (!f.endsWith(".json") || f === "index.json") continue;
-    const text = readFileSync(new URL(f, dir), "utf8");
-    const out = packed(unpack(JSON.parse(text)));
-    writeFileSync(new URL(f, dir), out);
-    before += text.length;
-    after += out.length;
-  }
-  console.log(
-    `repacked ${fileURLToPath(dir)}: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB`);
-} else if (!isMainThread) {
+if (!isMainThread) {
   parentPort!.on("message", ({ key, states }: Task) => {
     const solved = states.map((state): [string, Solved] => [state, solveTeam(key, teamFromKey(key), filtersFor(state),
       null)]);

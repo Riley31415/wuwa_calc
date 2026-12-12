@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en" data-build="f4de44d034">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the site root, so the shipped player's own relative paths (./vendor, ./res) resolve as on the team page -->
+<base href="../../">
+<title>Banner Test</title>
+<style>
+  /* the ground on html only: a body background paints over the z-index -1 backdrop */
+  html { background: #16141a; }
+  html, body { margin: 0; height: 100%; color: #eee; font: 14px system-ui, sans-serif; }
+  /* as index.css's .backdrop, its filter on a class so it can be toggled */
+  .backdrop { position: fixed; inset: -16px; z-index: -1; pointer-events: none; overflow: hidden; }
+  .backdrop.blur { filter: blur(4px) brightness(.42) saturate(1.1); }
+  /* the set's stage (the square the player draws in) and the banner plate, both placed by layout() */
+  #stage, #plate { position: absolute; }
+  #plate { display: none; }
+  #plate.on { display: block; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+  #stage.animated canvas { visibility: visible; }
+  /* its firstframe.webp until the canvas draws, as on the team page */
+  #stage { background: center / 100% 100% no-repeat; }
+  #stage.animated { background-image: none !important; }
+  .bar { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; gap: 6px; align-items: center;
+    flex-wrap: wrap; background: #000b; padding: 8px 10px; border-radius: 8px; }
+  .bar button, .bar select { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid #666;
+    background: #2a272e; color: #eee; cursor: pointer; }
+  .bar button.on { background: #6b5a2a; border-color: #fc6; }
+  #stat { color: #bbb; font-size: 12px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <select id="who"></select>
+  <label>Ground <input type="color" id="ground"></label>
+  <button id="groundReset">Set's ground</button>
+  <button id="blur">Blur: on</button>
+  <button id="full">Textures: shipped</button>
+  <label>Behind <select id="behind">
+    <option value="plate">plate (shipped)</option>
+    <option value="banner">banner</option>
+    <option value="ground">ground: the set's mean colour, to compare</option>
+  </select></label>
+  <label>Frame <select id="frame">
+    <option value="within">center stage within right banner</option>
+    <option value="stage">center stage, attach bottom</option>
+    <option value="banner">center banner</option>
+    <option value="centered">always center stage (shipped)</option>
+  </select></label>
+  <label>Anchor <select id="anchor">
+    <option value="bottom">bottom edge (shipped)</option>
+    <option value="center">centre (old)</option>
+  </select></label>
+  <button id="set">Set: shown</button>
+  <span id="stat"></span>
+</div>
+<div class="backdrop blur" id="backdrop"><img id="plate" alt=""><div id="stage"></div></div>
+<script type="module">
+// the shipped player (dist/, kept current by dev.py's tsc --watch), its canvas cap overridable (window.animtestSide)
+// and its idle held back for the setup pose (window.animtestSetup)
+const playerSrc = await (await fetch("./dist/src/page/detail/backdropanim.js")).text();
+const patch = (text, from, to) => {
+  if (!text.includes(from)) throw new Error(`animtest: the player changed at ${from.slice(0, 60)}`);
+  return text.replace(from, () => to);
+};
+const load = (text) => import(URL.createObjectURL(new Blob([text], { type: "text/javascript" })));
+const capped = "const side = Math.min(640, Math.ceil(Math.max(innerWidth, innerHeight) / 2));";
+const sided = patch(playerSrc, capped, `const side = window.animtestSide ?? ${capped.slice(13, -1)};`);
+const idled = "if (idle)\n        state.setAnimation(0, idle.name, true);";
+const { animateBackdrop } = await load(patch(sided, idled, idled.replace("(idle)", "(idle && !window.animtestSetup)")));
+
+const params = new URLSearchParams(location.search);
+let blur = params.get("blur") !== "0", full = params.get("full") === "1", setShown = params.get("set") !== "0";
+// the modes picked (the URL's, then the controls'), and the ones shown: the nearest the id allows (show)
+const pickMode = (name, all, fallback) => all.includes(params.get(name)) ? params.get(name) : fallback;
+let pickBehind = pickMode("behind", ["plate", "banner", "ground"], "plate");
+let pickFrame = pickMode("frame", ["within", "banner", "stage", "centered"], "centered");
+let behind = pickBehind, frame = pickFrame;
+let anchor = params.get("anchor") ?? "bottom";
+// ?side=<px>: the canvas's side, over the shipped cap and full res's own (setup.py still draws at 1280)
+const sidePick = Number(params.get("side")) || undefined;
+// ?pose=setup: the set held in its setup pose, not its idle (setup.py still)
+window.animtestSetup = params.get("pose") === "setup";
+
+// full res: texture.webp fetches go to tools/banners/full/<id>.webp (the pre-shrink originals, out of git), drawn on
+// the canvas side at which its sharpest tenth draws 1:1 (setup.py measure, in sets.json)
+const realFetch = window.fetch.bind(window);
+window.fetch = (url, init) => {
+  const m = full && /res\/animated\/(\d+)\/texture\.webp$/.exec(String(url));
+  return realFetch(m ? `./tools/banners/full/${m[1]}.webp` : url, init);
+};
+const json = (url) => realFetch(url).then((r) => r.json()).catch(() => ({}));
+const sets = await json("./tools/banners/sets.json");
+// each set's fit onto its banner (setup.py fit): banner px = still px x scale + (tx, ty)
+const fits = Object.fromEntries(Object.entries(await json("./tools/banners/fit/fit.json")).filter(([, f]) => f.place));
+
+// a ground picked here outranks the set's own (sets.json, setup.py frame; the page has none) until reset
+let groundPick = /^[0-9a-f]{6}$/i.test(params.get("ground") ?? "") ? `#${params.get("ground")}` : null;
+
+// each set's ground: the mean colour of its character, here for comparison only
+const grounds = new Map(Object.entries(sets).filter(([, s]) => s.ground).map(([id, s]) => [id, s.ground]));
+// banners.ts, read off its source so nothing is copied here
+const src = await (await fetch("./src/page/ui/banners.ts")).text();
+
+// each id's resonator name, off the shipped team list (dist/)
+const { ALL_TEAMS } = await import("./dist/src/resonators/teams.js");
+const { bannerFocus } = await import("./dist/src/page/ui/banners.js");
+const names = new Map(ALL_TEAMS.flatMap((t) => t.loadouts).map((l) => [String(l.resonator.id), l.resonator.name]));
+const $ = (id) => document.getElementById(id);
+const who = $("who"), backdrop = $("backdrop"), stage = $("stage"), plate = $("plate");
+// every measured set (sets.json), banners.ts's or one it has yet to list
+const ids = Object.keys(sets);
+// banners.ts's BANNER_ART without a set: shown as the page shows them, the banner alone
+const art = /BANNER_ART = new Set<[^>]*>\(\[([^\]]*)\]/.exec(src)[1].match(/\d{4}/g);
+const label = (id) => names.has(id) ? `${id} ${names.get(id)}` : id;
+for (const [name, list] of [["animated", ids], ["banner only", art.filter((k) => !ids.includes(k))]]) {
+  const group = who.appendChild(document.createElement("optgroup"));
+  group.label = name;
+  for (const id of list) group.append(new Option(label(id), id));
+}
+const only = () => !ids.includes(who.value);
+who.value = params.get("id") ?? "1312";
+if (!who.value) who.value = "1312";
+const pct = (v) => `${Math.round(v * 100)}%`;
+
+// the stage and the plate, in backdrop px: the art covering the window (within, as index.css: its right edge at the
+// window's while its subject, banners.ts `bannerFocus`, stays at or right of the centre, then the subject centred;
+// banner: centred across), or the stage covering it; anchored on the art's bottom edge (where it cuts under the feet)
+// at the window's, or centred. Centered: the subject centred across, the art only as large as that needs to leave
+// no edge of it inside the window (so as much of its height shows as can), and centred down. The stage on the art by its `place` (ANIMATED_ART's numbers), the art `a` wide to 1
+// tall once its image is in
+const layout = () => {
+  const W = innerWidth + 32, H = innerHeight + 32, f = fits[who.value], centre = anchor === "center", lone = only();
+  const a = plate.naturalWidth ? plate.naturalWidth / plate.naturalHeight : 16 / 9;
+  let sq, bn = null;
+  if (frame !== "stage" && (f || lone)) {
+    // what shows: the window, inside the backdrop's 16px rims (no scrollbar here); the art 12px past its right
+    const vw = W - 32, focus = f ? f.place[0] + f.place[2] / 2 : bannerFocus(Number(who.value));
+    let fw = Math.max(28 + vw, H * a), x, y;
+    if (frame === "centered") {
+      // grown until its sides are each half the window off the subject
+      fw = Math.max(W, H * a, W / (2 * Math.max(0.02, Math.min(focus, 1 - focus))));
+      x = W / 2 - focus * fw;
+      y = (H - fw / a) / 2;
+    } else {
+      x = frame !== "within" ? (W - fw) / 2 : Math.min(0, Math.max(28 + vw - fw, 16 + vw / 2 - focus * fw));
+      y = centre ? (H - fw / a) / 2 : H - fw / a;
+    }
+    bn = { x, y, w: fw, h: fw / a };
+    sq = f ? { x: bn.x + f.place[0] * bn.w, y: bn.y + f.place[1] * bn.h, side: f.place[2] * bn.w } : null;
+  } else {
+    const side = Math.max(W, H), bw = f ? side / f.place[2] : 0;
+    // the art's bottom edge on the stage: the stage's own bottom where there is no art
+    const edge = f ? Math.min(side, (1 - f.place[1]) * bw / a) : side;
+    sq = { x: (W - side) / 2, y: centre ? (H - side) / 2 : H - edge, side };
+    if (f) bn = { x: sq.x - f.place[0] * bw, y: sq.y - f.place[1] * bw / a, w: bw, h: bw / a };
+  }
+  stage.hidden = !sq;
+  if (sq) Object.assign(stage.style, { left: `${sq.x}px`, top: `${sq.y}px`, width: `${sq.side}px`, height: `${sq.side}px` });
+  if (bn) Object.assign(plate.style, { left: `${bn.x}px`, top: `${bn.y}px`, width: `${bn.w}px`, height: `${bn.h}px` });
+  const bare = bn && (bn.x > 0.5 || bn.y > 0.5 || bn.x + bn.w < W - 0.5 || bn.y + bn.h < H - 0.5);
+  $("stat").textContent = f ? `fit ×${f.scale.toFixed(3)}, ${f.inliers}/${f.matches} inliers, ${pct(f.agree)} agree, `
+    + `${pct(f.cut)} of the set off the banner${bare ? ", banner leaves the window's edge bare" : ""}`
+    : lone ? "banner only, no set" : "no banner";
+};
+addEventListener("resize", layout);
+
+// the player on what the page puts under it: the art under the stage (its fit, the image's aspect), as the page
+// does, or the ground alone; in linear light. Art waits for its image
+const play = () => {
+  const id = who.value, f = fits[id], drawn = behind === "plate" || behind === "banner";
+  if (!setShown || only() || (drawn && !(plate.complete && plate.naturalWidth))) return;
+  const at = drawn ? [...f.place.slice(0, 3), plate.naturalWidth / plate.naturalHeight] : [0, 0, 1, 1];
+  animateBackdrop(stage, `./res/animated/${id}/`, drawn ? { art: plate.src, at } : { art: null, at, ground: $("ground").value });
+};
+plate.onload = () => {
+  layout();
+  play();
+};
+
+// a switch shows nothing new until the new art and first frame are in, then all of it at once; the mode picked is
+// kept, the one shown being the nearest the id allows (no fit: the set on its ground; no set: the banner alone)
+let shown = 0;
+const show = () => {
+  const ticket = ++shown, id = who.value, f = fits[id], lone = only();
+  const can = f ? null : lone ? ["banner", "within", "centered"] : ["ground", "stage"];
+  behind = can && !can.includes(pickBehind) ? can[0] : pickBehind;
+  frame = can && !can.includes(pickFrame) ? can.at(-1) : pickFrame;
+  const art = behind === "ground" ? null
+    : behind === "banner" ? `./res/banners/${id}.webp` : `./res/animated/${id}/plate.webp`;
+  // the first frame is baked over the plate (setup.py frame): shown in plate mode only
+  const first = setShown && behind === "plate" && f && !lone ? `./res/animated/${id}/firstframe.webp` : null;
+  const load = (src) => src && Object.assign(new Image(), { src }).decode().catch(() => {});
+  Promise.all([load(art), load(first)]).then(() => {
+    if (ticket === shown) apply(id, can, art, first);
+  });
+};
+const apply = (id, can, art, first) => {
+  for (const sel of [$("behind"), $("frame")]) for (const o of sel.options) o.disabled = can && !can.includes(o.value);
+  for (const b of [$("set"), $("full")]) b.disabled = only();
+  $("behind").value = behind;
+  $("frame").value = frame;
+  $("anchor").value = anchor;
+  const ground = groundPick ?? grounds.get(id) ?? "#000000";
+  $("ground").value = ground;
+  backdrop.style.backgroundColor = ground;
+  // in ground mode the ground under the set until its canvas draws; the plate's own pixels otherwise
+  stage.style.backgroundColor = behind === "ground" && setShown ? ground : "";
+  stage.style.backgroundImage = first ? `url("${first}")` : "";
+  plate.classList.toggle("on", art !== null);
+  if (art) plate.src = art;
+  backdrop.classList.toggle("blur", blur);
+  $("blur").textContent = `Blur: ${blur ? "on" : "off"}`;
+  $("blur").classList.toggle("on", blur);
+  $("set").textContent = `Set: ${setShown ? "shown" : "hidden"}`;
+  $("set").classList.toggle("on", !setShown);
+  const native = sets[id]?.native;
+  if (!native) full = false;
+  window.animtestSide = sidePick ?? (full ? native : undefined);
+  $("full").textContent = sidePick ? `Textures: ${full ? "full res" : "shipped"}, canvas ${sidePick}`
+    : full ? `Textures: full res, canvas ${native}`
+    : `Textures: shipped, canvas ${Math.min(640, Math.ceil(Math.max(innerWidth, innerHeight) / 2))}`;
+  $("full").classList.toggle("on", full);
+  const g = groundPick ? `&ground=${groundPick.slice(1)}` : "";
+  history.replaceState(null, "", `tools/banners/animtest.html?id=${id}&blur=${blur ? 1 : 0}&full=${full ? 1 : 0}`
+    + `&behind=${pickBehind}&frame=${pickFrame}&anchor=${anchor}&set=${setShown ? 1 : 0}${g}`
+    + (sidePick ? `&side=${sidePick}` : "") + (window.animtestSetup ? "&pose=setup" : ""));
+  layout();
+  // the player keeps one set per element: stopped first, so a new mode restarts it
+  animateBackdrop(null, null);
+  play();
+};
+who.onchange = show;
+$("ground").oninput = (e) => {
+  groundPick = e.target.value;
+  show();
+};
+$("groundReset").onclick = () => {
+  groundPick = null;
+  show();
+};
+$("full").onclick = () => {
+  full = !full;
+  show();
+};
+$("blur").onclick = () => {
+  blur = !blur;
+  show();
+};
+$("set").onclick = () => {
+  setShown = !setShown;
+  show();
+};
+$("behind").onchange = (e) => {
+  pickBehind = e.target.value;
+  show();
+};
+$("frame").onchange = (e) => {
+  pickFrame = e.target.value;
+  show();
+};
+$("anchor").onchange = (e) => {
+  anchor = e.target.value;
+  show();
+};
+show();
+</script>
+</body>
+</html>

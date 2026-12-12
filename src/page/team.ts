@@ -5,17 +5,17 @@
  */
 import { runTeamTraced } from "../solve/teamrun.js";
 import { TEAMS, filters, results, rowFromKey, solvedRows, admitBuild } from "./model.js";
-import { applyHash, syncHash, hashTeam, pageUrl, reopenDetail, tagTeam, gearShut, tagFilters } from "./hash.js";
-import { discardRestoredSolves, loadSolves, saveSolves } from "./solvestore.js";
-import { wireSourcePanels } from "./panels.js";
-import { renderDetail, previewBackdrop } from "./detail.js";
-import { onSwitch, onSolve } from "./pickmenu.js";
-import type { Attempt } from "./pickmenu.js";
-import { workerPool, cancelQueued, paint } from "./pool.js";
-import { overlayHide, ensureBestPicks, solveQuiet } from "./loading.js";
-import { showError } from "./errors.js";
-import { wirePeebToggle } from "./icons.js";
-import { wireThemeToggle } from "./theme.js";
+import { applyHash, syncHash, hashTeam, pageUrl, reopenDetail, tagTeam, gearShut, tagFilters } from "./state/hash.js";
+import { discardRestoredSolves, loadSolves, saveSolves } from "./state/solvestore.js";
+import { wireSourcePanels } from "./ui/panels.js";
+import { renderDetail, previewBackdrop } from "./detail/detail.js";
+import { onSwitch, onSolve } from "./detail/pickmenu.js";
+import type { Attempt } from "./detail/pickmenu.js";
+import { cancelQueued, paint } from "./state/pool.js";
+import { overlayHide, ensureBestPicks, solveQuiet } from "./state/loading.js";
+import { showError } from "./ui/errors.js";
+import { wirePeebToggle } from "./ui/icons.js";
+import { wireThemeToggle } from "./ui/theme.js";
 
 const app = document.getElementById("app")!;
 const calcLink = document.getElementById("calcLink") as HTMLAnchorElement;
@@ -47,7 +47,7 @@ async function pick(teamKey: string, attempts: Attempt[], undo: () => void, stal
   try {
     for (const attempt of attempts) {
       if (!attempt.setUp()) continue;
-      await ensureBestPicks([[teamKey, TEAMS[teamKey]!]], structuredClone(filters), stale);
+      await ensureBestPicks([[[[teamKey, TEAMS[teamKey]!]], structuredClone(filters)]], stale);
       if (stale()) return;
       saveSolves();
       const row = attempt.choose(solvedRows(teamKey));
@@ -87,12 +87,12 @@ async function bootDetail(): Promise<boolean> {
   return true;
 }
 
-/** No code, or one naming no team this roster has: the page with no tables, in their place an error's box with its own
- *  sticker and the line alone (index.css). */
+/** No code, or one naming no team this roster has: the page with no tables, in their place its own sticker over an
+ *  error's box with the line alone (index.css). */
 function showUnknown(): void {
   overlayHide();
-  app.innerHTML = `<main class="unknownteam"><div><img src="./images/phrolova-syndrome.gif" alt="" width="249" `
-    + `height="312"><h1>Unknown or Invalid Team</h1></div></main>`;
+  app.innerHTML = `<main class="unknownteam"><img src="./res/gifs/phrolova-syndrome.gif" alt="" width="249" `
+    + `height="312"><div><h1>Unknown or Invalid Team!</h1></div></main>`;
 }
 
 /** The banner switch: on shows the team's backdrop, off hides it (team.html reads the same key at
@@ -157,8 +157,6 @@ async function boot(): Promise<void> {
   }
   // the code as it reads, a gear part that didn't read gone
   syncHash();
-  const idle = globalThis.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 500));
-  idle(() => { workerPool(); });
 
   wireSourcePanels(app);
 }

@@ -13,4 +13,5 @@
 - `docs/resonators.md` — implementing a kit: reading its text, gauges and conditions, buff wording, naming, units, and sourcing/importing its numbers (wuwalab, nanoka, encore, frames, concerto): before adding, changing or re-syncing a kit or an echo
 - `docs/rotations.md` — SWAPIN and Intro chains, `ResonanceMode`, `after`/`notAfter`, positions: before writing or changing a rotation
 - `docs/betakit.md` — frame, hit and priority assumptions for a kit with only its text: before adding or changing one
+- `docs/banners.md` — static and animated banner art: sources, `tools/banners/setup.py`, coverage: before adding or changing a resonator's art
 - `docs/engine.md` — how a press plays (cuts, hold/mash and `heldInput`, priority, echo casts, hooks, timers): before writing hooks or cuts

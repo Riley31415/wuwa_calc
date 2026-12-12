@@ -3,19 +3,20 @@
  * Matrix Buffs on or off. One row per resonator and mode, on whichever loadout of theirs does the most; "view
  * rotation" opens the team beside it (team.html, the site's own team page over the same roster).
  */
-import { iconOf, wirePeebToggle } from "../../src/page/icons.js";
+import { iconOf, wirePeebToggle } from "../../src/page/ui/icons.js";
 import { fmt } from "../../src/page/display.js";
 import { hasBuild, bestKey, loadoutName } from "../../src/solve/solver.js";
 import type { TeamCost, Member } from "../../src/solve/solver.js";
 import type { RowScore } from "../../src/solve/teamrun.js";
 import { TEAMS, bestPicks, filters, MATRIX_RESONATORS, memberLabel } from "../../src/page/model.js";
-import { applyHash, syncHash, pageUrl } from "../../src/page/hash.js";
-import { loadSolves, saveSolves } from "../../src/page/solvestore.js";
-import { settingsBox, closedHelp } from "../../src/page/options.js";
-import { paint, workerPool, solveAll, cancelQueued } from "../../src/page/pool.js";
-import { overlayPhase, overlayHide, barReset, barProgress, redrawWaits } from "../../src/page/loading.js";
-import { showError } from "../../src/page/errors.js";
-import { esc, buildOf, drawPage, wireHelp, clearBuilds, dprOf } from "../../src/page/roster.js";
+import { applyHash, syncHash, pageUrl } from "../../src/page/state/hash.js";
+import { loadSolves, saveSolves } from "../../src/page/state/solvestore.js";
+import { settingsBox, closedHelp } from "../../src/page/ui/options.js";
+import { paint, solveAll, cancelQueued } from "../../src/page/state/pool.js";
+import { overlayPhase, overlayHide, barReset, barProgress, redrawWaits } from "../../src/page/state/loading.js";
+import { showError } from "../../src/page/ui/errors.js";
+import { buildOf, drawPage, wireHelp, clearBuilds, dprOf } from "../../src/page/ui/roster.js";
+import { esc } from "../../src/page/ui/dom.js";
 
 const app = document.getElementById("app")!;
 
@@ -156,7 +157,6 @@ async function load(): Promise<void> {
       if (gen === generation && !redrawWaits()) render();
     }, 250);
     try {
-      workerPool();
       await solveAll(missing, f, (members, part) => {
         if (part < 1 || gen !== generation) return;
         done.add(members);

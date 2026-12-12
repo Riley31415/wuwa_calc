@@ -5,21 +5,22 @@
  * Rows are banded into tiers holding roughly as many of each block each, cut per Team Cost on the
  * solves without Matrix.
  */
-import { portraitNamed, wirePeebToggle } from "./icons.js";
-import { wireThemeToggle } from "./theme.js";
+import { portraitNamed, wirePeebToggle } from "./ui/icons.js";
+import { wireThemeToggle } from "./ui/theme.js";
 import { fmt } from "./display.js";
 import { defaultFilters, hasBuild, bestKey } from "../solve/solver.js";
 import type { Filters, TeamCost } from "../solve/solver.js";
 import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS, weaponPart, memberTag, roleOf } from "./model.js";
-import { applyHash, syncHash, resonatorUrl } from "./hash.js";
-import { loadSolves, saveSolves } from "./solvestore.js";
-import { settingsBox, teamMode, setTeamMode, closedHelp } from "./options.js";
-import { paint } from "./pool.js";
-import { overlay, overlayHide, ensureBestPicks, redrawWaits } from "./loading.js";
-import { showError } from "./errors.js";
-import { esc, dprOf, buildOf, drawPage, wireHelp, clearBuilds } from "./roster.js";
-import { lift } from "./layer.js";
-import { rect, zoom } from "./dom.js";
+import { applyHash, syncHash, resonatorUrl } from "./state/hash.js";
+import { loadSolves, saveSolves } from "./state/solvestore.js";
+import { settingsBox, teamMode, setTeamMode, closedHelp } from "./ui/options.js";
+import { paint } from "./state/pool.js";
+import { overlay, overlayHide, ensureBestPicks, redrawWaits } from "./state/loading.js";
+import { showError } from "./ui/errors.js";
+import { dprOf, buildOf, drawPage, wireHelp, clearBuilds } from "./ui/roster.js";
+import { esc } from "./ui/dom.js";
+import { lift } from "./ui/layer.js";
+import { rect, zoom } from "./ui/dom.js";
 
 const app = document.getElementById("app")!;
 
@@ -110,9 +111,7 @@ function blocksOf(f: Filters): Entry[][] {
     if (!members.every((m) => hasBuild(m, f))) continue;
     const score = bestPicks.get(bestKey(teamKey, members, f))?.scores[0];
     if (!score) continue;
-    // a run that threw has no seconds: 0 either way
-    const figure = teamMode === "dpr" ? dprOf(score.sectionTotals) : score.seconds ? Math.floor(score.fightTotal
-      / score.seconds) : 0;
+    const figure = teamMode === "dpr" ? dprOf(score.sectionTotals) : Math.floor(score.total);
     for (const m of members) {
       const block = best[{ mdps: 0, subdps: 1, support: 2 }[roleOf(m)]]!;
       if ((block.get(m.name)?.figure ?? -1) < figure) block.set(m.name, { name: m.name, figure, teamKey });
@@ -156,7 +155,11 @@ function artOf(teamKey: string, name: string, cls: string): string {
     + `${cost ? `<span class="tcard-cost">${esc(cost)}</span>` : ""}</span>`;
 }
 
-function render(): void {
+/** Nothing drawn, the boot gif up, until a card is in hand or a `done` load found none. */
+let drawn = false;
+function render(done = false): void {
+  if (!drawn && !blocks.some((b) => b.length) && !done) return;
+  drawn = true;
   closeTeam();
   // a card: the resonator's art and the best team's figure centred beneath, linking to the main page on
   // them alone at that team's build, with a green arrow where Matrix Buffs are on and their kit has one
@@ -195,7 +198,7 @@ function render(): void {
   ]);
 }
 
-wireHelp(app, render);
+wireHelp(app, () => render());
 
 /** The open hover: the best team's three portraits by the pointer, and the card it belongs to. */
 let teamPop: HTMLElement | null = null, teamHome: Element | null = null;
@@ -272,19 +275,18 @@ async function load(): Promise<void> {
     render();
   }, 250);
   try {
-    // the plain solves as well as the page's own: the tiers are cut on those
-    for (const f of filters.matrix.length ? [plainFilters(), tierFilters()] : [plainFilters()]) {
-      const teams = Object.entries(TEAMS).filter(([, members]) => members.every((m) => hasBuild(m, f)));
-      await ensureBestPicks(teams, f, () => gen !== generation);
-      if (gen !== generation) return;
-    }
+    // the plain solves as well as the page's own, on one bar: the tiers are cut on those
+    const states = filters.matrix.length ? [plainFilters(), tierFilters()] : [plainFilters()];
+    await ensureBestPicks(states.map((f) => [Object.entries(TEAMS).filter(([, members]) =>
+      members.every((m) => hasBuild(m, f))), f]), () => gen !== generation);
+    if (gen !== generation) return;
   } finally {
     clearInterval(filling);
   }
   saveSolves();
   await paint();
   compute();
-  render();
+  render(true);
   overlayHide();
 }
 
@@ -295,11 +297,13 @@ async function boot(): Promise<void> {
   syncHash(null);
   // a link typed in over the page is a page of its own
   addEventListener("hashchange", () => location.reload());
-  // the boxes and the tier headings up first, every tier empty until the solves are in
-  render();
   wireThemeToggle();
-  wirePeebToggle(render);
+  wirePeebToggle(() => render());
+  // the boot gif up until the saved solves are in, then the tiers they fill, the bar over them for the rest; none
+  // filled, it waits on the first card solved
   await loadSolves();
+  compute();
+  render();
   await load();
 }
 

@@ -9,20 +9,20 @@
  *   solve/solver.ts  the build search (also the Worker entry); solve/teamrun.ts the engine run it scores
  */
 import { bestKey } from "../solve/solver.js";
-import { paint, breathe, workerPool, cancelQueued } from "./pool.js";
+import { breathe, cancelQueued } from "./state/pool.js";
 import { runTeam } from "../solve/teamrun.js";
 import { TEAMS, filters, results, bestPicks, teamWanted, teamRows, setVisibleRows, visibleRows } from "./model.js";
 import type { TeamRow } from "./model.js";
-import { applyHash, syncHash, hashParams, pageUrl } from "./hash.js";
-import { discardRestoredSolves, loadSolves, saveSolves } from "./solvestore.js";
-import { wireSourcePanels } from "./panels.js";
-import { renderComparison } from "./table.js";
-import { onRefresh } from "./tableactions.js";
-import { watchTeamLinks } from "./banners.js";
-import { wirePeebToggle } from "./icons.js";
-import { wireThemeToggle } from "./theme.js";
-import { overlayPhase, overlayHide, barReset, barProgress, ensureBestPicks, redrawWaits } from "./loading.js";
-import { showError } from "./errors.js";
+import { applyHash, syncHash, hashParams, pageUrl } from "./state/hash.js";
+import { discardRestoredSolves, loadSolves, saveSolves } from "./state/solvestore.js";
+import { wireSourcePanels } from "./ui/panels.js";
+import { renderComparison } from "./table/table.js";
+import { onRefresh } from "./table/tableactions.js";
+import { watchTeamLinks } from "./ui/banners.js";
+import { wirePeebToggle } from "./ui/icons.js";
+import { wireThemeToggle } from "./ui/theme.js";
+import { overlayHide, barReset, ensureBestPicks, redrawWaits } from "./state/loading.js";
+import { showError } from "./ui/errors.js";
 
 const app = document.getElementById("app")!;
 
@@ -37,35 +37,31 @@ function leaveForTeam(): boolean {
 
 /* ------------------------------------------------------------------------------ the passes */
 
-/** Run every row the filters opened that hasn't been run — the bar measures the whole table.
- *  Stops where a newer pass has started; what it ran is kept. */
-async function runMissing(rows: TeamRow[], stale: () => boolean): Promise<void> {
-  const missing = rows.filter((row) => !results.has(row.key));
-  if (!missing.length) return;
-  overlayPhase("Running Rotations…", true);
-  const cached = rows.length - missing.length;
-  barProgress(cached, rows.length);
-  for (let i = 0; i < missing.length; i++) {
+/** Run each row no solve scored (a pinned build the solves don't list), the calculations' last step. Stops where
+ *  a newer pass has started; what it ran is kept. */
+async function runPins(rows: TeamRow[], stale: () => boolean): Promise<void> {
+  for (const row of rows) {
+    if (results.has(row.key)) continue;
     if (stale()) return;
-    const row = missing[i]!;
     results.set(row.key, runTeam(row.teamKey, row.members, row.combo));
-    barProgress(cached + i + 1, rows.length);
     await breathe();
   }
-  await paint();
 }
 
 /** Which `refresh()` pass is the live one: an older pass checks it after every wait and stops. */
 let generation = 0;
 
-const route = (): void => {
+/** Nothing drawn, the boot gif up, until a row is in hand or a `done` pass found none. */
+let drawn = false;
+const route = (done = false): void => {
+  if (!drawn && !visibleRows.length && !done) return;
+  drawn = true;
   renderComparison();
 };
 
 /** A mid-pass redraw: every row in hand that the filters keep. It swaps the table alone and leaves the
  *  filter aside as it stands (`drawPage`); held back while a click, menu or panel is under way. */
 function drawInHand(): void {
-  if (redrawWaits()) return;
   const rows = teamRows().filter((row) => results.has(row.key));
   if (rows.length === visibleRows.length && rows.every((row, i) => row.key === visibleRows[i]!.key)) return;
   setVisibleRows(rows);
@@ -73,9 +69,9 @@ function drawInHand(): void {
 }
 
 /**
- * Re-expand every team under the current filters, solve and run whatever that opened, redraw. A
- * change that opened nothing new still redraws under the overlay — building the markup isn't free,
- * and every phase here blocks the thread, so the overlay is painted before each one starts.
+ * Re-expand every team under the current filters, solve whatever that opened and run the pins no solve
+ * scored, redraw. A change that opened nothing new still redraws under the overlay — building the markup
+ * isn't free, and every phase here blocks the thread, so the overlay is painted before each one starts.
  */
 async function refresh(): Promise<void> {
   // a search made while one is still running takes over: the old pass's teams still in line are
@@ -85,41 +81,32 @@ async function refresh(): Promise<void> {
   cancelQueued();
   const f = structuredClone(filters);
   barReset();
-  // the table fills in as teams land, at most every 250ms, rather than all at once at the end
+  // the table fills in as teams land, at most every 250ms, rather than all at once at the end; a tick
+  // with no solve or run landed since the last draw has nothing new (a pin redraws on its own)
+  let drawnSolves = -1, drawnRuns = -1;
   const filling = setInterval(() => {
-    if (!stale()) drawInHand();
+    if (stale() || redrawWaits() || (drawnSolves === bestPicks.size && drawnRuns === results.size)) return;
+    drawInHand();
+    drawnSolves = bestPicks.size;
+    drawnRuns = results.size;
   }, 250);
   try {
     const inPlay = Object.entries(TEAMS).filter(([key, members]) => teamWanted(key, members));
-    // workers come up while the table draws, but only if there is something to solve
     const solving = inPlay.some(([key, members]) => !bestPicks.has(bestKey(key, members, f)));
-    if (solving) workerPool();
     // the rows the new filters drop go at once, the ones they keep stay up
     if (solving || !visibleRows.length) {
       setVisibleRows(teamRows().filter((row) => results.has(row.key)));
       route();
     }
 
-    await ensureBestPicks(inPlay, f, stale);
+    await ensureBestPicks([[inPlay, f]], stale);
     if (stale()) return;
     saveSolves();
     const rows = teamRows();
-    const cached = rows.filter((row) => results.has(row.key));
-    const missing = cached.length !== rows.length;
-    // drawn as it loads, so the last draw is no phase of its own
-    if (!missing && cached.length) {
-      setVisibleRows(cached);
-      route();
-    } else if (!missing) {
-      setVisibleRows([]);
-      route();
-    }
-    await runMissing(rows, stale);
+    await runPins(rows, stale);
     if (stale()) return;
-    if (missing) {
-      setVisibleRows(rows);
-      route();
-    }
+    setVisibleRows(rows);
+    route(true);
   } catch (err) {
     if (stale()) return;
     // a restored solve that no longer fits is retried once without any (the usual published-site break)
@@ -141,9 +128,9 @@ async function boot(): Promise<void> {
   if (leaveForTeam()) return;
   // listening from the first moment: a link typed in over a table still loading is no less a team's
   addEventListener("hashchange", leaveForTeam);
-  onRefresh(refresh, renderComparison);
+  onRefresh(refresh, () => route());
   wireThemeToggle();
-  wirePeebToggle(renderComparison);
+  wirePeebToggle(() => route());
   // the rows' panels and links work from the first rows drawn, while the rest still load
   wireSourcePanels(app);
   // a team link pressed keeps its art for the team page to fetch first
@@ -154,15 +141,11 @@ async function boot(): Promise<void> {
     if (el?.dataset.team) location.assign(pageUrl(el.dataset.team));
   });
   applyHash();
-  // the filters and the table's frame up first, as on every page; the rows once the solves are in
-  route();
+  // the boot gif up until the saved solves are in: the page is first drawn by `refresh()` with every row they
+  // hold, the bar over it for the rest; none held, it waits on the first row solved
   await loadSolves();
   await refresh();
   syncHash(null);
-  // the pool the first compare would otherwise wait on, brought up once the table is on screen
-  // (a roster served whole from the shipped solves never asks for it during boot)
-  const idle = globalThis.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 500));
-  idle(() => { workerPool(); });
 
   // only a real navigation gets here — `syncHash()` writes fire nothing
   addEventListener("hashchange", () => {

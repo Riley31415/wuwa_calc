@@ -5,6 +5,12 @@ import { Timing } from "../engine/def/actiondef.js";
 import type { Scaling, Type } from "../engine/def/stats.js";
 import { tagOf, FORTE_GAUGES, rowValues, landedMv, putTag, clockAt, actionInfo, swappedIn, decimalsOf, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, gaugeSuffix } from "./display.js";
 import type { RawRow, Sources, RowHit, InfoEntry, RowValues } from "./display.js";
+import { cellChars, esc } from "./ui/dom.js";
+import type { LogCell } from "./ui/dom.js";
+
+/** A column the log's Resources view keeps (its gauges), its heading centred over their bars. */
+export const RESOURCE_COLUMN = (key: string): boolean => key === "concerto" || key === "energy" || key === "offtune" ||
+  key.startsWith("gauge:");
 
 export interface Column {
   key: string;
@@ -191,8 +197,6 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     const end = pressed.length ? endOf(pressed[pressed.length - 1]!) : Math.max(...members.map(endOf));
     raw.time = clockAt(end - origin);
     raw["end:time"] = end;
-    // a group stood where its member's first press of it was cast
-    const own = (line.members ?? []).filter((m) => m.member === snap.member);
     return {
       line, raw, sources, buffed, hits,
       // `snap.type`, not `action.type`: the type it was actually evaluated as (typeOverride)
@@ -226,7 +230,6 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
   const used = columns.filter((c) => !c.hideIfZero
     || rows.some((r) => moved(r, c.key) || r.parts.some((p) => moved(p, c.key))));
 
-  // every column sized to what this report holds, plus one spare character
   const shown = (r: { raw: RawRow; }, c: Column): string => {
     const v = r.raw[c.key];
     return typeof v === "number"
@@ -234,19 +237,34 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
         PAD_DIGITS_COLUMNS.has(c.key), GROUPED_COLUMNS.has(c.key))) + gaugeSuffix(r.raw, c.key)
       : String(v ?? "");
   };
-  // a cancel tag rides in the name cell, boxed, beside the name: 10px letters (about 0.82 of a
-  // name character) plus its 16px of padding, border and margin (about 2 characters)
-  const boxLen = (text: string): number => Math.ceil(text.length * 0.82 + 2.6);
-  const tagLen = (r: { raw: RawRow; }, c: Column): number => (c.key !== "action" ? 0
-    : r.raw["tag:action"] ? boxLen(String(r.raw["tag:action"])) : 0);
-  const sized: Column[] = used.map((c) => {
-    const lens = [c.label.length];
-    for (const r of rows) {
-      lens.push(shown(r, c).length + tagLen(r, c));
-      // an opened group's first part carries the ▾ beside its name, so it needs the room
-      for (const p of r.parts) lens.push(shown(p, c).length + (c.key === "action" ? 3 : 0) + tagLen(p, c));
-    }
-    return { ...c, width: Math.max(...lens) + 1 };
+  // every column as wide as its widest cell lays out, heading included, in the cells' own fonts and classes
+  // (detailrows.ts): a name with its cancel tag boxed beside it and a group's caret (▸ shut, the ▾ an opened group's
+  // first part carries), a figure right-aligned, the bold avg dmg, a part's indented name, a resource heading centred
+  const text = (r: { raw: RawRow; }, c: Column, caret: string): string => {
+    const tag = c.key === "action" ? r.raw["tag:action"] : undefined;
+    // its kind's class too: the box's border is drawn in that kind's colour, and without one it has none
+    const kind = String(r.raw["tagkind:action"] ?? "cancel");
+    return (tag ? `<span class="ctag ctag-${kind}">${esc(String(tag).toUpperCase())}</span>` : "") + esc(shown(r, c))
+      + (c.key === "action" && caret ? `<span class="caret">${caret}</span>` : "");
+  };
+  const cellsOf = (c: Column): LogCell[] => {
+    const num = c.align === "left" ? "" : "num";
+    const own = (part: boolean): string => (c.key === "action" ? (part ? "name" : "action")
+      : c.key === "avg" || c.key === "member" ? c.key : "");
+    const body = (r: { raw: RawRow; }, caret: string, part: boolean): LogCell => ({ html: text(r, c, caret),
+      cls: `${num} ${own(part)}`, col: c.key, head: false });
+    return [{ html: esc(c.label), cls: `${num} ${RESOURCE_COLUMN(c.key) ? "rhead" : ""}`, col: c.key, head: true },
+      ...rows.flatMap((r) => [body(r, r.parts.length ? "▸" : "", false), ...r.parts.map((p) => body(p, "▾", true))])];
+  };
+  const cells = used.map(cellsOf);
+  const widths = cellChars(cells.flat());
+  let at = 0;
+  const sized: Column[] = used.map((c, i) => {
+    const n = cells[i]!.length;
+    at += n;
+    // a figure column keeps a character's room to its left, so it doesn't butt against the column before
+    const room = c.align !== "left" && !RESOURCE_COLUMN(c.key) ? 1 : 0;
+    return { ...c, width: Math.max(...widths.slice(at - n, at)) + room };
   });
 
   // a field summary restates hits already counted on their own rows (`aggregate`)

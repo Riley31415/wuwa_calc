@@ -18,3 +18,10 @@ tools/clones/out/
 # the explorer's patched copy of dist/ and its results
 tools/explorer/build/
 tools/explorer/out/
+# banner setup's re-downloadable inputs (docs/banners.md): full-size Spine pages, stills and the LaMa model
+tools/banners/full/
+tools/banners/still/
+tools/banners/models/
+
+.vscode/
+.claude/

@@ -1,12 +1,10 @@
 
-#
-work on a web/frontend code cleanup and optimization
-make sure css etc is clean too
-be sure no intended visual is changed. 
-note any visual bugs or possibly unintended issues that were fixed with a screenshot.
+# themes
+light mode or other themes/custom
 
-# phrololab domain
-.
+# concord
+check lucielle s2 +2
+check first hit on break, or after break
 
 # action group names
 automate action group naming

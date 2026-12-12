@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tools</title>
+<!-- every local tool page, by the server that serves it: static, opened straight off disk; each server's dot shows
+     whether it answers -->
+<style>
+  body { margin: 0; padding: 24px 32px; background: #15171c; color: #d8dbe2; font: 14px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 18px; font-size: 20px; }
+  section { margin-bottom: 22px; padding: 14px 18px; border: 1px solid #2c303a; border-radius: 8px; background: #1b1e25; }
+  h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  h2 .dot { width: 9px; height: 9px; border-radius: 50%; background: #555; }
+  h2 .dot.up { background: #4c6; }
+  h2 .dot.down { background: #d55; }
+  h2 small { color: #8a90a0; font-weight: 400; }
+  ul { margin: 8px 0 0; padding-left: 18px; }
+  li { margin: 2px 0; break-inside: avoid; }
+  a { color: #8ab4ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<h1>Tools</h1>
+
+<section data-server="http://127.0.0.1:8731/">
+  <h2><span class="dot"></span>phrololab <small>127.0.0.1:8731</small></h2>
+  <ul>
+    <li><a target="_blank" href="http://127.0.0.1:8731/index.html">Phrololab</a></li>
+    <li><a target="_blank" href="http://127.0.0.1:8731/tierlist.html">Tier list</a></li>
+    <li><a target="_blank" href="http://127.0.0.1:8731/team.html">Team page</a></li>
+    <li><a target="_blank" href="http://127.0.0.1:8731/tools/banners/animtest.html">Banner Test</a></li>
+    <li><a target="_blank" href="http://127.0.0.1:8731/tools/colors.html">Colours</a></li>
+    <li><a target="_blank" href="http://127.0.0.1:8731/tools/clones/clones.html">Clones</a></li>
+  </ul>
+</section>
+
+<section data-server="http://127.0.0.1:8741/">
+  <h2><span class="dot"></span>wuwa_extract <small>127.0.0.1:8741</small></h2>
+  <ul>
+    <li><a target="_blank" href="http://127.0.0.1:8741/viewer/">Spine viewer</a></li>
+  </ul>
+</section>
+
+<section data-server="http://127.0.0.1:8732/">
+  <h2><span class="dot"></span>Wuwillion <small>127.0.0.1:8732</small></h2>
+  <ul>
+    <li><a target="_blank" href="http://127.0.0.1:8732/index.html">Wuwillion</a></li>
+  </ul>
+</section>
+
+<script>
+  // a server up answers (opaque, no-cors); a down one fails the fetch
+  for (const section of document.querySelectorAll("[data-server]")) {
+    const dot = section.querySelector(".dot");
+    fetch(section.dataset.server, { mode: "no-cors", cache: "no-store" })
+      .then(() => dot.classList.add("up"), () => dot.classList.add("down"));
+  }
+</script>
+</body>
+</html>

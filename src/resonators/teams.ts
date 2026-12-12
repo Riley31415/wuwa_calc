@@ -217,8 +217,9 @@ const TEAMS: Slot[][] = [
   [[SHOREKEEPER, LILY].orSupport(), [PHRO_3fba], QIUYUAN_MDPS],
 
   // galbrena: fusion echo focused
-  [[SHOREKEEPER, LUPA, LILY].orSupport(), [QIUYUAN, LUCILLA], GALBRENA_ECHO],
-  [[QIUYUAN], [LUCILLA], GALBRENA],
+  [[SHOREKEEPER, LUPA, LILY].orSupport(), [QIUYUAN], GALBRENA_ECHO],
+  [[SHOREKEEPER, LILY].orSupport(), [LUCILLA], GALBRENA_ECHO],
+  [[QIUYUAN, LUPA], [LUCILLA], GALBRENA],
   [[PHRO_3fba], [QIUYUAN], GALBRENA],
 
   // galbrena: fusion echo heavy mix

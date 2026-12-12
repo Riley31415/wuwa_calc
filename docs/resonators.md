@@ -101,7 +101,7 @@ Wolflame). a value that needs decimals means the gauge needs a finer scale, neve
   and an Outro's -100 concerto are the engine's own spends
 
 # iriscalcs
-`iriscalcs.moe/characters/<id>` is a client app; fetch its data the way `tools/fetch_iris.py` does, never by
+`iriscalcs.moe/characters/<id>` is a client app; fetch its data the way `tools/iris/fetch_iris.py` does, never by
 hand. its `call(fn, data)` GETs `https://iriscalcs.moe/_serverFn/<fn id>?payload=<seroval JSON>` with a browser's
 headers (`HEADERS`: User-Agent, `x-tsr-serverFn: true`, `accept`, `Referer`, `sec-fetch-*`) — plain curl and
 WebFetch get a 403 — and `decode()`s the seroval answer (`t:0`/`t:1` a value, `t:2` a constant, `t:4` a

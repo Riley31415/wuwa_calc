@@ -32,15 +32,15 @@ export const TEAMS: Record<string, Member[]> = Object.fromEntries(ALL_TEAMS.map(
 const PRIMARY_TEAMS = new Set(PRIMARY_TEAM.flatMap((primary, i) => (primary ? [teamKey(i)] : [])));
 
 /** The resonators that may stand in two teams (2 vigor); everyone else has 1. */
-export const TWO_VIGOR = new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi", "Lucielle"]);
+const TWO_VIGOR = new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi", "Lucielle"]);
 /** A member's role on their team, the tier list's three blocks and what a filter tag names: `mdps` in the
  *  team's mdps slot, else `support` where 2 vigor, else `subdps`. */
-export type Role = "mdps" | "subdps" | "support";
+type Role = "mdps" | "subdps" | "support";
 export const roleOf = (m: Member): Role => (m.mainDps ? "mdps" : TWO_VIGOR.has(m.name) ? "support" : "subdps");
 
 export type ResonatorFilter = "include" | "exclude";
 // no main stats: a roll reaches nobody but its wearer, so it is read off the table, never filtered
-export type GearKind = "echo";
+type GearKind = "echo";
 
 /** Spaceless hash forms back to the plain name. An older link's `(support)` form lands on the bare name (a
  *  support's role needs no suffix); its `(mdps)` reads as `(main)` (hash.ts). */
@@ -103,7 +103,7 @@ export const pinnedRows = new Set<string>();
 
 /** Every gear pick some member comparing that axis can run — cached per filter signature. */
 let gearCache: { sig: string; offered: Record<GearKind, Set<string>> } | null = null;
-export function offeredGear(kind: GearKind, f: Filters = filters): Set<string> {
+function offeredGear(kind: GearKind, f: Filters = filters): Set<string> {
   const sig = filterSignature(f);
   if (gearCache?.sig !== sig) {
     const offered: Record<GearKind, Set<string>> = { echo: new Set() };
@@ -249,7 +249,7 @@ function tagWeapon(m: Member, part: string, cost: TeamCost): Weapon | undefined 
   return all.find((w) => `${weaponBase(w)} R${w.refinement}` === part);
 }
 /** Every level a member can run on some row here: an `mdps` grant lands on the main DPS alone. */
-export const memberLevels = (m: Member, f: Filters = filters): number[] =>
+const memberLevels = (m: Member, f: Filters = filters): number[] =>
   [...new Set(grantToOne(f.cost) ? sequenceLevels(m, f, m.mainDps) : sequenceLevels(m, f, true))].sort((a, b) => a - b);
 /** Whether resonator chip `who` (a `memberBare`, "Phrolova (main)") is shown. */
 export const included = (who: string): boolean => resonatorFilters.get(who) === "include";
@@ -316,7 +316,7 @@ function pairedWith(who: string, tags: string[]): boolean {
 
 /** "Phrolova S5" on a name cell while the Sequences compare is open — the level its scoped compares
  *  hang off. Null with the compare closed. */
-export function sequenceTagAt(m: Member, sequence: number, f: Filters = filters): string | null {
+function sequenceTagAt(m: Member, sequence: number, f: Filters = filters): string | null {
   if (!axisOpen(m, f, "sequences")) return null;
   return `${m.name} S${sequence}`;
 }

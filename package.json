@@ -1,30 +1,23 @@
 {
   "name": "wuwa_calc",
   "version": "1.0.0",
-  "description": "Stat, buff and gear system. TypeScript compiled with tsc; esbuild only concatenates tsc's output into the two files the page loads (see dev.py). No runtime dependencies.",
+  "private": true,
+  "description": "Phrololab, a Wuthering Waves damage calculator: tsc compiles src/, esbuild bundles it into dist/bundle/ for the pages.",
   "type": "module",
-  "main": "src/index.js",
   "scripts": {
     "build": "tsc && npm run bundle",
     "watch": "tsc --watch",
-    "dev": "python dev.py",
-    "check": "node tools/check.mjs",
-    "wrap": "node tools/wrap.cjs",
+    "dev": "python tools/dev.py",
+    "check": "node tools/build/check.mjs",
+    "wrap": "node tools/build/wrap.cjs",
     "clones": "tsc && node tools/clones/build.mjs",
     "precompute": "\"%USERPROFILE%\\tools\\node-v24.21.0-win-x64\\node.exe\" dist/src/solve/precompute.js",
-    "bundle": "node -e \"require('node:fs').rmSync('dist/bundle',{recursive:true,force:true})\" && esbuild dist/src/page/index.js dist/src/page/team.js dist/src/page/tierlist.js dist/src/solve/solver.js --bundle --splitting --format=esm --minify --sourcemap --outdir=dist/bundle --entry-names=[name] && node tools/stamp.mjs"
+    "bundle": "node -e \"require('node:fs').rmSync('dist/bundle',{recursive:true,force:true})\" && esbuild dist/src/page/index.js dist/src/page/team.js dist/src/page/tierlist.js dist/src/solve/solver.js --bundle --splitting --format=esm --minify --sourcemap --outdir=dist/bundle --entry-names=[name] && node tools/build/stamp.mjs"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Riley31415/wuwa_calc.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/Riley31415/wuwa_calc/issues"
-  },
-  "homepage": "https://github.com/Riley31415/wuwa_calc#readme",
   "devDependencies": {
     "@types/node": "^20.19.43",
     "esbuild": "^0.24.2",

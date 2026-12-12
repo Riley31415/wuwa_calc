@@ -171,11 +171,11 @@ const Pyre = annaAction("Forte Skill - Pyre of Desire", { input: Input.Skill, in
 });
 // Eclipse above Evernight, as Lynae's Visual Impact over Iridescent Splash: it takes the button only with
 // its charge ready, so Evernight is the press while it cools, and a written Eclipse waits its cooldown out.
-// The 25s is the text's: wuwalab and iris list none
+// The 25s is the text's: wuwalab and iris list none. 4.0.3's 4th middle hit (frame 148) is PREDICTED
 const Eclipse = annaAction("Forte Skill - Voracity: Eclipse", { input: Input.Skill, inputPriority: 2, holds: ECLIPSE,
   minForte2: 100, cooldown: 60 * 25, animFrames: 181, noSwapFrames: 162, animPriority: { 0: 10 }, castPriority: 6,
   timestop: [0, 162], motionStop: [0, 162], node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
-  bullets: hits([[58, 65, 70, 76], 6362, 100, 100, 2400], [[130, 137, 142], 8483, 134, 134, 3200, 130],
+  bullets: hits([[58, 65, 70, 76], 6362, 100, 100, 2400], [[130, 137, 142, 148], 6362, 100, 100, 2400, 130],
     [150, 76344, 1200, 1200, 28800]),
   resetForte2: true,
   // up to 100 Bloodthirst, each +2% DMG Bonus on this cast alone
@@ -189,7 +189,7 @@ const Eclipse = annaAction("Forte Skill - Voracity: Eclipse", { input: Input.Ski
 const Evernight = annaAction("Forte Skill - Voracity: Evernight", { input: Input.Skill, inputPriority: 1,
   holds: ECLIPSE, minForte2: 100, animFrames: 181, noSwapFrames: 162, animPriority: { 0: 10 }, castPriority: 6,
   timestop: [0, 162], motionStop: [0, 162], node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
-  bullets: hits([[58, 65, 70, 76], 1591, 100, 100, 2400], [[130, 137, 142], 2121, 134, 134, 3200, 130],
+  bullets: hits([[58, 65, 70, 76], 1591, 100, 100, 2400], [[130, 137, 142, 148], 1591, 100, 100, 2400, 130],
     [150, 19086, 1200, 1200, 28800]),
   resetForte2: true });
 
@@ -223,6 +223,7 @@ const Outro = annaAction("Outro - Lingering Scent", {
     setStacksSelf(BLOODBATHED_SOURCE, stacksOf(BLOODBATHED_READY));
     revokeCurrent(BLOODBATHED_READY);
     queueQTE(BLOODBATHED);
+    if (isHeld(AN_S2) && isHeld(MODE_RUPTURE)) queueQTE(BLOODBATHED_S2);
     if (isHeld(AN_S6)) queueQTE(EVERNIGHT_REVELRY_AMP);
   },
 });
@@ -294,18 +295,14 @@ const BLOODBATHED_READY = new Buff({ name: "Anna: Bloodbathed Ready", maxStacks:
 /** The count the last Bloodbathed was handed, kept on her for its 16s so the holder can read it. */
 const BLOODBATHED_SOURCE = new Buff({ maxStacks: 40, duration: 60 * 16 });
 
-/** Bloodbathed: 1% DMG Bonus a stack Stage 4 spent, up to 40% (S2 in Rupture mode, as much again),
- *  16s or until switched out; the first Shifting of her mode the holder lays starts the Tune Break
- *  Boost below. */
+/** Bloodbathed: 1% DMG Bonus a stack Stage 4 spent, up to 40%, 16s or until switched out; the first
+ *  Shifting of her mode the holder lays starts the Tune Break Boost below. */
 const BLOODBATHED: Buff = new Buff({
   name: "Anna: Bloodbathed",
   duration: 60 * 16,
   lostOnSwap: true,
   applyStats: () => {
-    const anna = her();
-    const n = Math.min(40, anna?.stacksOf(BLOODBATHED_SOURCE) ?? 0);
-    addStat(Stat.DmgBonus, n);
-    if (anna?.isHeld(AN_S2) && anna.isHeld(MODE_RUPTURE)) addStatAs(AN_S2, Stat.DmgBonus, n);
+    addStat(Stat.DmgBonus, Math.min(40, her()?.stacksOf(BLOODBATHED_SOURCE) ?? 0));
   },
   updateDebuffs: () => {
     if (isHeld(BLOODBATHED_SHIFTED)) return;
@@ -398,8 +395,14 @@ const AN_S1 = new Sequence({
   name: "Anna S1: Scarlet Verdict",
   applyStats: () => { if (runningAnyOf(WALTZ)) addStat(Stat.MulMv, 100); },
 });
-/** S2: read by Bloodbathed and its Tune Break Boost, which the holder carries. */
+/** S2: read by Bloodbathed's Tune Break Boost, which the holder carries, and the Outro. */
 const AN_S2 = new Sequence({ name: "Anna S2: New Moon Eclipsed" });
+/** S2 in Rupture mode: as much DMG Bonus again as Bloodbathed, given with it, for 16s of its own. */
+const BLOODBATHED_S2 = new Buff({
+  name: "Anna S2: New Moon Eclipsed",
+  duration: 60 * 16,
+  applyStats: () => addStat(Stat.DmgBonus, Math.min(40, her()?.stacksOf(BLOODBATHED_SOURCE) ?? 0)),
+});
 /** S3: +80% DMG Multiplier on both Voracity skills; Finale grants 20 Bloodthirst. */
 const AN_S3 = new Sequence({
   name: "Anna S3: Full Moon Crowned",
@@ -497,7 +500,7 @@ const ANNA_ROT_SUBDPS = new Rotation([
   SWAPIN, BA123, 
   Intro, RosetteVoracity.hit(), 
   POLEMOS, HYVATIA, HERON.instaDash(), STONEWALL_BRACER_1.instaDash(), VOIDWING_MOTH.instaDash(),
-  Liberation, Pyre, 
+  Liberation, Pyre,
   Thorncage, CBA234, 
   Eclipse,
    Outro,

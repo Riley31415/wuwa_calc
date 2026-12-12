@@ -6,7 +6,7 @@
 <title>Phrololab colours</title>
 <!-- the site's own stylesheet: every swatch and example below reads its live values; open through dev.py
      (127.0.0.1:8731/tools/colors) -->
-<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../src/page/index.css">
 <style>
   body.colorpage { height: auto; overflow: auto; display: block; padding: 0 26px 60px; background: var(--page); }
   .colorpage .topnav { margin: 0 -26px 0; position: sticky; top: 0; }
@@ -168,7 +168,7 @@
 </div>
 
 <script type="module">
-  import { wireThemeToggle } from "../dist/src/page/theme.js";
+  import { wireThemeToggle } from "../dist/src/page/ui/theme.js";
   wireThemeToggle();
   // each swatch filled from its variable and labelled with the value it holds now, again when the theme flips
   const root = document.documentElement;

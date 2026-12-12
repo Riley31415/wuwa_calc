@@ -26,14 +26,15 @@ import { JINGRAN_RESONATOR } from "../fusion/jingran.js";
 
 /** Simulated Storm Season: deployed at full Tacetite Forge Energy, over once the bar empties. */
 const STORM = new Buff({ name: "Lucielle: Simulated Storm Season" });
-/** Wave Chaser: riding Moby Jr., entered by a Wave Chaser press, left by Moby Jr.'s Shock or with Storm Season. */
+/** Wave Chaser: riding Moby Jr., entered by a Wave Chaser press, left by Stage 3, Moby Jr.'s Shock, her Intro
+ *  or with Storm Season. */
 const WAVE_FORM = new Buff({ name: "Lucielle: Wave Chaser", lostWith: STORM });
 /** Everbright Heart: 3s off a Heartforge restored, holding Storm Season's drain. */
 const EVERBRIGHT = new Buff({ name: "Lucielle: Everbright Heart", duration: 60 * 3 });
 /** The 4s after a Rod Technique press, her Skill or her Intro that hold the on-field drain. */
 const FORGE_HOLD = new Buff({ duration: 60 * 4 });
-/** Moby Jr.'s Watch: a stack per hundredth of a percent of her Max HP, up to its 36% cap. */
-const WATCH = new Buff({ name: "Lucielle: Moby Jr.'s Watch", maxStacks: 3600 });
+/** Moby Jr.'s Watch: a stack per thousandth of a percent of her Max HP, up to its 31.5% cap. */
+const WATCH = new Buff({ name: "Lucielle: Moby Jr.'s Watch", maxStacks: 31500 });
 
 /* ----------------------------------------------------------------------------------- actions */
 
@@ -51,7 +52,7 @@ function forge(n: number): void {
   if (!isHeld(STORM)) addGain({ forte1: n });
 }
 
-/** One Heartforge below 4: Everbright Heart, and where the hit costs one, 15% of Max HP, 80% of it
+/** One Heartforge below 4: Everbright Heart, and where the hit costs one, 15% of Max HP, 70% of it
  *  into Moby Jr.'s Watch. */
 function restoreHeartforge(costsHp: boolean): void {
   if (forte2() >= 4) return;
@@ -59,7 +60,7 @@ function restoreHeartforge(costsHp: boolean): void {
   applyCurrent(EVERBRIGHT, 1);
   if (!costsHp) return;
   applyCurrent(HP_LOSS, 1);
-  applyCurrent(WATCH, 1200);
+  applyCurrent(WATCH, 10500);
 }
 const heartforgeHit = (costsHp: boolean, at: number): object => ({ hitFrame: at, element: null, type: null,
   subtype: null, updateDebuffs: () => restoreHeartforge(costsHp) });
@@ -156,7 +157,7 @@ const Skill = lucielleAction("Skill - Rod Technique", { input: Input.Skill, lack
 });
 
 // --- Wave Chaser, riding Moby Jr. in Storm Season: Stages 1 and 2 restore a Heartforge each at 15%
-//     of Max HP off their first hit, Stage 3 one off its middle hit (free) and one off its last (15%)
+//     of Max HP off their first hit, Stage 3 one off its fishes' first hit (free) and one off its missile (15%)
 const WC1 = lucielleAction("Basic - Wave Chaser 1", { input: Input.Skill, inputPriority: 1, holds: STORM,
   scaling: Scaling.Hp, animFrames: 42, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
   type: Type.Basic,
@@ -192,11 +193,12 @@ const WC3 = lucielleAction("Basic - Wave Chaser 3", { input: Input.Skill, inputP
     { hitFrame: 38, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
     { hitFrame: 48, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
     { hitFrame: 56, mv: 153, energy: 44, concerto: 141, offtune: 1402 },
-    { hitFrame: 166, commitFrame: 66, mv: 762, energy: 219, concerto: 701, offtune: 7008 },
-    heartforgeHit(false, 38),
-    { ...heartforgeHit(true, 166), commitFrame: 66 },
+    { hitFrame: 98, commitFrame: 66, mv: 762, energy: 219, concerto: 701, offtune: 7008 },
+    heartforgeHit(false, 20),
+    { ...heartforgeHit(true, 98), commitFrame: 66 },
   ],
-  updateBuffs: () => applyCurrent(WAVE_FORM, 1) });
+  // "sends Lucielle out of the Wave Chaser form"; Stage 1 takes her back in
+  updateBuffs: () => revokeCurrent(WAVE_FORM) });
 const WAVE_CHASER = new Set<Action>([WC1, WC2, WC3]);
 // Jump in the form: she leaps off Moby Jr., leaving it. PLACEHOLDER FRAMES
 const Shock = lucielleAction("Basic - Moby Jr.'s Shock", { input: Input.Jump, holds: WAVE_FORM, animFrames: 60,
@@ -231,7 +233,7 @@ const Liberation = lucielleAction("Liberation - Reel in the Big One", {
     if (!isHeld(WATCH_AT_STORMS_END)) return;
     revokeCurrent(WATCH_AT_STORMS_END);
     addGain({ concerto: 5500 });
-    applyCurrent(WATCH, 3600);
+    applyCurrent(WATCH, 31500);
     // one HP loss now, the rest one every 0.5s
     const restored = Math.max(0, 4 - forte2());
     if (!restored) return;
@@ -247,7 +249,7 @@ const Liberation = lucielleAction("Liberation - Reel in the Big One", {
   },
 });
 
-// heals her 30% of Max HP
+// heals her 30% of Max HP and puts her back in Rod Technique form
 const Intro = lucielleAction("Intro - High Noon", { input: Input.Intro, endPosition: Position.Grounded, animFrames: 80,
   noSwapFrames: 80, animPriority: { 0: 11 }, castPriority: 11, timestop: [0, 48], motionStop: [0, 80], node: Node.Intro,
   cast: Cast.Intro, type: Type.Intro,
@@ -255,9 +257,10 @@ const Intro = lucielleAction("Intro - High Noon", { input: Input.Intro, endPosit
     { hitFrame: 60, mv: 5184, energy: 500, concerto: 298, offtune: 2980 },
     { hitFrame: 66, mv: 2592, energy: 250, concerto: 149, offtune: 1490 },
     { hitFrame: 73, mv: 2592, energy: 250, concerto: 149, offtune: 1490 },
-  ], castConcerto: 1000,
+  ], castConcerto: 1200,
   updateBuffs: () => {
     forge(50);
+    revokeCurrent(WAVE_FORM);
     applyCurrent(HEALS, 1);
   },
 });
@@ -279,7 +282,7 @@ const MobyAid = lucielleAction("Outro - Moby Jr.'s Aid", {
   animFrames: 0, field: MOBY_AID_FIELD,
   type: Type.Outro, bullets: [{ hitFrame: 0, mv: 1989, updateDebuffs: () => {
     if (!stacksOf(WATCH)) return;
-    removeStack(WATCH, 612);
+    removeStack(WATCH, 5355);
     applyCurrent(HEALS, 1);
   } }],
 });

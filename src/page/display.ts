@@ -79,16 +79,12 @@ export const fmt = (v: number | string | null | undefined, digits = 0, pad = fal
   }
   return out;
 };
-/** A percent stat, rounded to two decimals rather than cut — a talent's stored 11.9999997% reads 12%. */
+/** A percent stat, cut at two decimals once cleaned to four: a talent's stored 11.9999997% reads 12%. */
 export const fmtPct = (v: number | string | null | undefined, pad = false): string =>
-  (typeof v === "number" ? fmt(Math.round(v * 100) / 100, 2, pad) : fmt(v));
-/** A percent stat's table cell: one decimal, up from .x9 and down from .x8 (12.39 reads 12.4, 12.38
- *  reads 12.3) — the motion value keeps its two (`fmtPct`). */
-export const fmtPctCell = (v: number, key: string, pad = false): string => {
-  if (key === "mv") return fmtPct(v, pad);
-  const tenths = Math.floor(Number((Math.abs(v) * 10).toFixed(6)) + 0.1);
-  return fmt(Math.sign(v) * tenths / 10, 1, pad);
-};
+  (typeof v === "number" ? fmt(Number(v.toFixed(4)), 2, pad) : fmt(v));
+/** A percent stat's table cell: cut at one decimal (12.39 reads 12.3); the motion value keeps its two (`fmtPct`). */
+export const fmtPctCell = (v: number, key: string, pad = false): string =>
+  fmt(Number(v.toFixed(4)), key === "mv" ? 2 : 1, pad);
 /** What `fmt` has printed, by format and value — Intl's own formatting is the slow part. */
 const formatted = new Map<string, string>();
 
@@ -118,9 +114,9 @@ export const PAD_DIGITS_COLUMNS = new Set(["energy", "concerto", "offtune", "mv"
 /** The one column that keeps thousands separators. */
 export const GROUPED_COLUMNS = new Set(["avg"]);
 
-/** How many decimals a value needs, two at most — 4 is none, 4.5 is one, 4.52 is two. */
+/** How many decimals a value needs, two at most and cut like `fmt` — 4 is none, 4.5 is one, 4.52 is two. */
 export const decimalsOf = (v: number): number => {
-  const text = Math.abs(v).toFixed(2);
+  const text = (Math.trunc(Number((Math.abs(v) * 100).toFixed(6))) / 100).toFixed(2);
   return text.endsWith("00") ? 0 : text.endsWith("0") ? 1 : 2;
 };
 
@@ -257,11 +253,6 @@ export const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
   return info;
 };
 
-const STAT_SOURCE: Partial<Record<Scaling, string>> = {
-  [Scaling.Atk]: "ATK", [Scaling.Hp]: "HP", [Scaling.Def]: "DEF",
-  [Scaling.Dot]: "dot constant", [Scaling.Tune]: "tune constant", [Scaling.Concord]: "tune constant",
-};
-
 /** Sort rank: unscoped first, then element-, type-, subtype-scoped. */
 function tagRank(key: StatKey): number {
   const tag = splitStat(key)[1];
@@ -376,20 +367,20 @@ function foldDuplicates(rows: TraceEntry[]): TraceEntry[] {
 
 /** Off-tune's buildup-rate and multiplier sections and energy's hit multiplier: stats, not banked
  *  amounts, so a group row takes them from its last member only. */
-export const OFFTUNE_RATE = "Buildup Rate";
-export const OFFTUNE_MULT = "Offtune Multiplier";
-export const HIT_ENERGY_MULT = "Hit Energy Multiplier";
+const OFFTUNE_RATE = "Buildup Rate";
+const OFFTUNE_MULT = "Offtune Multiplier";
+const HIT_ENERGY_MULT = "Hit Energy Multiplier";
 /** Energy's two banked sections: what the cast banks, then what its hits do. */
-export const CAST_ENERGY = "Cast Energy";
-export const HIT_ENERGY = "Energy";
+const CAST_ENERGY = "Cast Energy";
+const HIT_ENERGY = "Energy";
 /** What moved a bar between this member's rows (a tick, a teammate's energy share), carried to the next. */
-export const BETWEEN = "Between Actions";
+const BETWEEN = "Between Actions";
 /** The sections a group row reads off one member rather than summing. */
 export const RATE_SECTIONS = new Set([OFFTUNE_RATE, OFFTUNE_MULT, HIT_ENERGY_MULT]);
 /** Energy's Energy Regen section, below its Total: what the press's own energy was scaled by. */
-export const ENERGY_REGEN = "Energy Regen";
+const ENERGY_REGEN = "Energy Regen";
 /** The MV panel's multiplying half (Stat.MulMv), kept out of the summing section. */
-export const MV_MULTIPLIER = "MV Multiplier";
+const MV_MULTIPLIER = "MV Multiplier";
 
 /** The tag box a row wears, read off where its press was cut and the next press's input (`next`): none where the next
  *  input came at or past its animation's end (the cut less its input delay); red inside `INPUT_PRECISION`, yellow short
@@ -461,10 +452,10 @@ function ownShares(snap: ResolvedSnapshot, cast: number, key: BankKey, unit: num
   const own = (value: number, frame: number | undefined, section?: string): TraceEntry => ({ source: snap.action.name,
     value, owner: snap.member, frame, ...(section ? { section } : {}) });
   const rows = cast ? [own(cast, snap.realStarts, castSection)] : [];
-  const bullets = landedBullets(snap);
+  const bullets = snap.action.bullets;
   for (let k = 0; k < bullets.length; k++) {
     const b = bullets[k]!;
-    if (!b[key]) continue;
+    if (!b[key] || !landed(snap, k)) continue;
     // a split press's hit lands on its own step; an unsplit one lands as it is cast
     const at = snap.gaugeLog ? snap.gaugeLog.find((s) => s.hit === k)?.at : snap.realStarts;
     const row = own(b[key] * unit, at, hitSection);
@@ -474,8 +465,13 @@ function ownShares(snap: ResolvedSnapshot, cast: number, key: BankKey, unit: num
   return rows;
 }
 type BankKey = "energy" | "concerto" | "offtune" | "mv" | "forte1" | "forte2" | "forte3" | "forte4" | "forte5";
-/** The bullets a row's press lands. */
-export const landedBullets = (s: ResolvedSnapshot): readonly Bullet[] => s.action.bullets;
+/** Whether bullet `k` of a row's press landed: an unsplit press's all land as it is cast, a split one's only where
+ *  a hit of its own was banked (`gaugeLog`), none past where the press was cut or the fight ended. */
+const landed = (s: ResolvedSnapshot, k: number): boolean => s.pending === undefined ||
+  !!s.gaugeLog?.some((step) => step.hit === k);
+/** The bullets a row's press landed. */
+export const landedBullets = (s: ResolvedSnapshot): readonly Bullet[] => s.action.bullets.filter((_, k) =>
+  landed(s, k));
 /** What a press's landed bullets bank of `key` between them — its hits' own share, the cast's aside. */
 const hitsBank = (s: ResolvedSnapshot, key: BankKey): number =>
   landedBullets(s).reduce((n, b) => n + b[key], 0);
@@ -683,10 +679,9 @@ export function rowValues(
     const isFactor = (r: TraceEntry) => r.stat !== undefined && splitStat(r.stat)[0] === Stat.MulMv;
     const parts = sources.mv ?? [];
     if (parts.length) buffed.add("mv");
-    const base = hitsBank(snap, "mv");
+    // the base a line per bullet, at the frame it lands, as the gauges' own shares are
     sources.mv = [
-      ...(base ? [{ source: snap.action.name, label: "Base MV", value: base / MV_UNIT, percent: true,
-        owner: snap.member }] : []),
+      ...apart(ownShares(snap, 0, "mv", 1 / MV_UNIT).map((r) => ({ ...r, percent: true }))),
       ...parts.filter((r) => !isFactor(r)),
       ...parts.filter(isFactor).map((r) => ({ ...r, section: MV_MULTIPLIER })),
     ];

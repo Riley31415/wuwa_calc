@@ -5,13 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
 
-    /* dist/ mirrors the whole project one level deeper (dist/src/index.js, dist/src/engine/kit.js, ...).
-       Every relative import stays exactly as written — tsc doesn't rewrite specifiers, and the
-       mirrored structure means "../kit.js" still finds the right sibling inside dist/ — so the
-       only two things that had to change for the move are index.html's own <script src> (now
-       "./dist/bundle/index.js") and the CLI scripts' data/*.json resolution (one extra ".." to cross
-       the added nesting level; see team.ts/run.ts). allowJs stays on even though every file is
-       now .ts, just so a stray .js dropped in later still gets swept into the build. */
+    /* dist/ mirrors the project one level deeper (src/page/index.ts -> dist/src/page/index.js) */
     "outDir": "dist",
     "rootDir": ".",
 
@@ -26,21 +20,14 @@
     "sourceMap": true,
     "declaration": false
   },
-  /* tools/ (the tuning simulator, the rotation explorer) is built with src/ but never bundled */
+  /* tools/ (tuning, explorer, clones) is built with src/ but never bundled */
   "include": ["src/**/*", "tools/**/*"],
-  /* display.ts is restored — kit.ts now exports ResolvedSnapshot/StatEntry/ChainGroup so it
-     compiles against the new engine unmodified (see kit.ts's own header on those types).
-     optimize.ts/run.ts/team.ts (the old CLI/report-building harness for the OLD engine's
-     Loadout/ResonatorFactory/Resonator shape) were deleted rather than ported — nothing else in
-     the tree referenced them. tunebreak.ts is the one that came back: it owns the whole off-tune
-     break mechanic again, registered into the engine rather than seeded onto a State. */
   "exclude": [
     "node_modules", "dist",
-    /* the explorer's older .mjs scripts run against a patched copy of dist/ (tools/explorer/README.md) */
+    /* the explorer's .mjs scripts run against a patched copy of dist/ (tools/explorer/README.md) */
     "tools/explorer/**/*.mjs", "tools/explorer/build", "tools/explorer/out", "tools/tuning/out",
-    /* the source checks are plain node scripts, run as they are */
-    "tools/check.mjs", "tools/wrap.cjs", "tools/stamp.mjs",
-    /* the clones tool's node scripts too, and the bundle it builds (tools/clones/build.mjs) */
-    "tools/clones/*.mjs", "tools/clones/out",
+    /* plain node scripts, run as they are, and the clones tool's own bundle */
+    "tools/build/*.mjs", "tools/build/*.cjs",
+    "tools/clones/*.mjs", "tools/clones/out"
   ]
 }

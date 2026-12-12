@@ -1,48 +1,48 @@
 <!doctype html>
-<html lang="en" data-build="a2282081ad">
+<html lang="en" data-build="8af0a08ea0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- A plain static host may cache aggressively enough to serve a stale stylesheet or bundle off
-     an ordinary reload — which looks exactly like "the edit did nothing". dev.py sends no-store
-     itself; this covers every other host. -->
+<!-- no stale stylesheet or bundle off an ordinary reload on any host (dev.py sends no-store itself) -->
 <meta http-equiv="Cache-Control" content="no-store">
 <title>Phrololab - Team</title>
 <!-- The search snippet, then the shorter line the link embeds show; Twitter reads og:description.
      The old name is kept at the end of the snippet so searches for it still land here. -->
-<meta name="description" content="One WuWa team's rotation, loadout and damage breakdown, from Phrololab team damage calculations.">
+<meta name="description" content="A WuWa team's rotation, loadout and damage breakdown, from Phrololab team damage calculations.">
 
 <meta property="og:title" content="Phrololab - Team">
 <meta property="og:description" content="WuWa team damage calculations and build comparisons">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://riley31415.github.io/wuwa_calc/team">
-<meta property="og:image" content="https://riley31415.github.io/wuwa_calc/images/phrolova-cooking-upscale.gif">
+<meta property="og:url" content="https://phrololab.com/team">
+<meta property="og:image" content="https://phrololab.com/res/gifs/phrolova-cooking-upscale.gif">
 
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#f2074a">
 
-<link rel="icon" type="image/png" sizes="192x192" href="./images/favicon.png">
-<!-- the team's backdrop art, fetched ahead of the stylesheet and the bundle: banners.ts keeps each team
-     code's art (`keepBackdrop`) as the page shows it and as a link into it is pressed -->
+<link rel="icon" type="image/png" sizes="192x192" href="./res/favicon.png">
+<!-- the team's backdrop (its art, and a set's first frame), fetched ahead of the stylesheet and the bundle:
+     banners.ts keeps each team code's (`keepBackdrop`) as the page shows it and as a link into it is pressed -->
 <script>
   try {
     var code = new URLSearchParams(location.hash.slice(1)).get("t");
-    var art = code && JSON.parse(localStorage.getItem("wuwa.backdrops") || "{}")[code];
-    if (art) {
-      var pre = document.head.appendChild(document.createElement("link"));
-      pre.rel = "preload";
-      pre.as = "image";
-      pre.href = art;
-      pre.fetchPriority = "high";
-      window.__backdropArt = art;
+    var kept = code && JSON.parse(localStorage.getItem("wuwa.backdrops") || "{}")[code];
+    if (kept && typeof kept === "object") {
+      [kept.art].concat(kept.set ? [kept.set.dir + "firstframe.webp"] : []).forEach(function (href) {
+        var pre = document.head.appendChild(document.createElement("link"));
+        pre.rel = "preload";
+        pre.as = "image";
+        pre.href = href;
+        pre.fetchPriority = "high";
+      });
+      window.__backdrop = kept;
     }
   } catch (e) { /* no storage */ }
 </script>
 <!-- the text face's weights the first paint sets, fetched with the stylesheet rather than after it: the text
      waits on them (`font-display: block`) instead of drawing in a fallback and shifting as they land -->
-<link rel="preload" href="./fonts/lagu-sans/LaguSans-Black.woff2" as="font" type="font/woff2" crossorigin>
-<!-- ?v= is the build id (tools/stamp.mjs): cached until a build changes it, and never a new script on an old sheet -->
-<link rel="stylesheet" href="./index.css?v=a2282081ad">
+<link rel="preload" href="./res/fonts/lagu-sans/LaguSans-Black.woff2" as="font" type="font/woff2" crossorigin>
+<!-- ?v= is the build id (tools/build/stamp.mjs): cached until a build changes it, and never a new script on an old sheet -->
+<link rel="stylesheet" href="./dist/bundle/index.min.css?v=8af0a08ea0">
 </head>
 <body class="teampage">
 <!-- the backdrop up from the first paint; detail.ts's `previewBackdrop` takes it over. The banner
@@ -62,31 +62,37 @@
     document.documentElement.style.setProperty("--sbw", (probe.offsetWidth - probe.clientWidth) + "px");
     probe.remove();
   })();
-  if (window.__backdropArt) {
+  // as detail.ts's `showBackdrop` puts it up: the art and the set's first frame on its stage, shown once both are in
+  (function (b) {
+    if (!b) return;
     document.body.classList.add("backdropped");
-    var backdrop = document.body.appendChild(document.createElement("div"));
-    backdrop.className = "backdrop";
-    backdrop.style.backgroundImage = "url('" + window.__backdropArt + "')";
-  }
+    var backdrop = document.body.appendChild(document.createElement("div")), art = 'url("' + b.art + '")';
+    backdrop.className = "backdrop waiting";
+    var artEl = backdrop.appendChild(document.createElement("div"));
+    artEl.className = "art";
+    artEl.style.backgroundImage = art;
+    if (b.focus != null) backdrop.style.setProperty("--fx", b.focus);
+    var srcs = [b.art];
+    if (b.set) {
+      ["--x", "--y", "--w", "--a"].forEach(function (name, i) { backdrop.style.setProperty(name, b.set.at[i]); });
+      var stage = backdrop.appendChild(document.createElement("div"));
+      stage.className = "stage";
+      stage.style.backgroundImage = 'url("' + b.set.dir + 'firstframe.webp")';
+      srcs.push(b.set.dir + "firstframe.webp");
+    }
+    var left = srcs.length;
+    srcs.forEach(function (src) {
+      var img = new Image();
+      img.onload = img.onerror = function () {
+        if (--left === 0 && artEl.style.backgroundImage === art) backdrop.classList.remove("waiting");
+      };
+      img.src = src;
+    });
+  })(window.__backdrop);
 </script>
 
-<!--
-  The engine is TypeScript. tsc compiles src/**/*.ts into dist/src/ (mirroring this project one
-  level deeper), and esbuild then folds those ~70 modules into the two files that actually load
-  below — dist/bundle/index.js and the worker's dist/bundle/solver.js (see dev.py on why:
-  eight workers each fetching the whole module graph was most of a cold load's startup). A
-  source edit needs both passes before a refresh shows it. The page still has to be served
-  rather than opened off disk — browsers block module imports and fetch() on file:// URLs. From
-  this directory:
-
-      npm run build                     ->  tsc into dist/src/, then esbuild into dist/bundle/
-      python dev.py                     ->  tsc --watch + esbuild --watch + a no-store server
-                                            with hot reload, all in one; what the logon entry
-                                            runs, so normally this is already up
-
-  Use 127.0.0.1, not localhost — see dev.py's own header on the ~200ms-per-connection stall
-  "localhost" costs on Windows, paid on every request.
--->
+<!-- built by `npm run build` (tsc, then esbuild into dist/bundle/) and served, never opened off disk: `python tools/dev.py`
+     compiles, serves and hot-reloads at 127.0.0.1:8731 -->
 
 <!-- index.html's nav, with a third page between its two: this one, three people its icon, the
      Calculator half carrying the filters back (team.ts); at the right end the peeb switch, the theme switch and the banner switch -->
@@ -100,7 +106,7 @@
   <div class="navend">
     <div class="peebbar">
       <div class="peebcredit"><div><span>Icons by <a href="https://carrotbang.carrd.co/" target="_blank" rel="noopener">@yumetheyumyum</a></span></div></div>
-      <button id="peebToggle" class="peebtoggle" type="button" role="switch" aria-checked="false" aria-label="Peeb icons"><span class="knob"></span><img class="peeb" src="./images/peebs/1608.png" alt="" width="22" height="22"><img class="real" src="./images/resonators/80/1608.webp" alt="" width="22" height="22"></button>
+      <button id="peebToggle" class="peebtoggle" type="button" role="switch" aria-checked="false" aria-label="Peeb icons"><span class="knob"></span><img class="peeb" src="./res/peebs/1608.png" alt="" width="22" height="22"><img class="real" src="./res/resonators/80/1608.webp" alt="" width="22" height="22"></button>
     </div>
     <button id="themeToggle" class="themetoggle" type="button" role="switch" aria-checked="false" aria-label="Light theme"><span class="knob"></span><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
     <!-- the banner backdrop on (wave, left) or off (beach, right): team.ts keeps it in localStorage -->
@@ -109,10 +115,8 @@
 </nav>
 
 <script>
-  // Hot reload, the page's half: poll dev.py's /__livereload endpoint and reload the moment it
-  // reports any watched .html/.css/.js file changed, so a fix on disk (or a `tsc` run finishing)
-  // reaches the screen with no manual refresh. Talks to that one path only; the first answer that
-  // isn't a stamp (a 404 off GitHub Pages, say) means "not on dev.py", and the polling stops.
+  // Hot reload, the page's half: poll dev.py's /__livereload and reload once a watched file changes; a 404 (not
+  // on dev.py, GitHub Pages say) stops the polling.
   (function poll() {
     let last = null;
     const tick = async () => {
@@ -138,14 +142,10 @@
 
 <!-- up from the first paint while the bundle below loads and builds the kits: gone (index.css) once <main> has
      anything in it or the loading overlay is up -->
-<img class="bootgif" src="./images/phrolova-squish.gif" alt="" width="181" height="137">
+<img class="bootgif" src="./res/gifs/phrolova-squish.gif" alt="" width="181" height="137">
 
-<!-- The loading state lives here rather than being written by the script, hidden until a phase
-     with work behind it puts it up (no "Initializing" frame while the module loads). It is an
-     overlay over #app, not a page of its own: boot() draws the empty table (filters, header, no rows) underneath first and
-     this floats above it, left sharp, while the teams actually run. boot() drives the fill and
-     the count in place and hides the whole thing when there is nothing left to run; it never
-     replaces this markup. -->
+<!-- The loading overlay, hidden until a phase with work behind it puts it up: over the page's shell, which is
+     drawn first and left sharp; loading.ts drives its text, count and fill in place. -->
 <div id="loading" hidden>
   <div class="loading-box">
     <p class="loading-status">
@@ -154,21 +154,19 @@
     </p>
     <div class="progress-track"><div class="progress-fill"></div></div>
     <!-- the sticker the favicon is cut from, whole, at its own size -->
-    <img class="loading-gif" src="./images/phrolova-cooking.gif" alt="" width="110" height="79">
+    <img class="loading-gif" src="./res/gifs/phrolova-cooking.gif" alt="" width="110" height="79">
   </div>
 </div>
 
-<!-- Anything that goes wrong lands here, in full, over the whole page rather than only in a console nobody has
-     open (the handlers below and errors.ts, into `.error-text`), under the sticker at the box's top and who to send it
-     to. The sticker is a background: a page that comes up clean never fetches it. -->
+<!-- Anything that goes wrong, in full over the page (the handlers below and errors.ts, into `.error-text`), under the
+     sticker and who to send it to; the sticker is a background, so a clean page never fetches it. -->
 <div id="errors" hidden>
   <pre class="error-box"><span class="error-gif" aria-hidden="true"></span><span class="error-help">Send a screenshot of this error to <span class="error-user" data-copy="rileyy._." title="Copy username">@rileyy._.</span> in <a href="https://discord.gg/fracturedshores" target="_blank" rel="noopener">discord.gg/fracturedshores</a></span><span class="error-text"></span></pre>
 </div>
 
 <script>
-  // Every error on the way up — a chunk that failed to fetch, a kit that threw at import, the
-  // boot itself — is written onto the error screen, which comes up over a page not yet drawn.
-  // Wired here, ahead of the module, so the module failing to load at all is caught too.
+  // Every error on the way up (a chunk that failed to fetch, a kit that threw, the boot) onto the error screen;
+  // wired ahead of the module, so its failing to load at all is caught too.
   (function () {
     function show(text) {
       // a page already drawn shows it in its own spot instead (errors.ts)
@@ -187,13 +185,10 @@
       var r = e.reason;
       show(r && r.stack ? r.stack : String(r));
     });
-    // A press anywhere on an error box takes the whole thing — selected, and on the clipboard, so
-    // a stack goes straight into a bug report. Delegated from here, ahead of the module, for the
-    // same reason the handlers above are: the module is what may have failed. It reaches the
-    // detail page's own `.error` box the same way, whenever the module renders one later.
-    // A selection the reader dragged out for themselves is left as it is.
+    // A press on an error box selects and copies the whole error, for a bug report; delegated from here, as the
+    // module may be what failed. A selection the reader dragged out is left as it is.
     document.addEventListener("click", function (e) {
-      var box = e.target && e.target.closest && e.target.closest(".error-box, .error");
+      var box = e.target && e.target.closest && e.target.closest(".error-box");
       if (!box || e.target.closest("a")) return;
       // the help line's username copies itself alone, reading "Copied!" for a moment
       var user = e.target.closest(".error-user");
@@ -220,17 +215,13 @@
   })();
 </script>
 
-<!-- Loaded under the build id (tools/stamp.mjs, run after every bundle) rather than a plain src: GitHub
-     Pages serves every file with max-age=600, and a bundle fetched under a name that never changes can be
-     handed back stale after a deploy — half a page on the new engine, half on the old. The chunks it
-     imports carry a content hash of their own, and pool.ts loads the worker's entry under the same id. -->
-<!-- fetched now, run after the first paint (and the nav's slide): the page and its gif are up before the kits build, which blocks
-     the thread. A hidden tab paints no frames, so a timer starts it there -->
-<link rel="modulepreload" href="./dist/bundle/team.js?v=a2282081ad">
+<!-- under the build id (tools/build/stamp.mjs), so GitHub Pages' max-age never pairs a new page with an old bundle; fetched
+     now, run after the first paint and the nav's slide (a hidden tab paints nothing, so a timer starts it there) -->
+<link rel="modulepreload" href="./dist/bundle/team.js?v=8af0a08ea0">
 <script type="module">
   let started = false;
   const start = () => {
-    if (!started) import("./dist/bundle/team.js?v=a2282081ad");
+    if (!started) import("./dist/bundle/team.js?v=8af0a08ea0");
     started = true;
   };
   // after the nav's slide, if it came in with one: the kits building would stall it

@@ -1,0 +1,254 @@
+{
+ "1105": {
+  "shrink": 1218,
+  "native": 3245,
+  "ground": "#a5a19e",
+  "client": "C_ZheZhi_01"
+ },
+ "1107": {
+  "shrink": 926,
+  "native": 4096,
+  "ground": "#674a37",
+  "client": "C_KeLaiTa_01"
+ },
+ "1108": {
+  "shrink": 1676,
+  "native": 3357,
+  "ground": "#7881b6",
+  "client": "C_FeiXue_01"
+ },
+ "1109": {
+  "shrink": 1709,
+  "native": 4089,
+  "ground": "#5d5051",
+  "client": "C_LuoSeLa_01"
+ },
+ "1110": {
+  "shrink": 1794,
+  "native": 3660,
+  "ground": "#d2b984",
+  "client": "C_SuiSui_01"
+ },
+ "1205": {
+  "shrink": 1833,
+  "native": 4096,
+  "ground": "#a3a19f",
+  "client": "C_ChangLi_01"
+ },
+ "1206": {
+  "shrink": 888,
+  "native": 4096,
+  "ground": "#54647d",
+  "client": "C_BuLanTe_01"
+ },
+ "1207": {
+  "shrink": 1072,
+  "native": 3731,
+  "ground": "#b3887b",
+  "client": "C_LuPa_01"
+ },
+ "1208": {
+  "shrink": 1144,
+  "native": 4096,
+  "ground": "#504f67",
+  "client": "C_JiaBeiLiNa_1"
+ },
+ "1209": {
+  "shrink": 1016,
+  "native": 3873,
+  "ground": "#65728f",
+  "client": "C_MoNing_1"
+ },
+ "1210": {
+  "shrink": 1270,
+  "native": 4096,
+  "ground": "#8698b7",
+  "client": "C_AiMiSi_1"
+ },
+ "1211": {
+  "shrink": 1609,
+  "native": 3670,
+  "ground": "#685361",
+  "client": "C_DaNiYa_01"
+ },
+ "1212": {
+  "shrink": 1679,
+  "native": 1757,
+  "ground": "#575a6a",
+  "client": "C_JingRan_01"
+ },
+ "1213": {
+  "shrink": 1252,
+  "native": 3273,
+  "ground": "#704439",
+  "client": "C_AnNa_01"
+ },
+ "1302": {
+  "shrink": 1162,
+  "native": 3392,
+  "ground": "#47404b",
+  "client": "C_YinLin_01"
+ },
+ "1304": {
+  "shrink": 899,
+  "native": 4096,
+  "ground": "#53696d",
+  "client": "C_JinXi_1"
+ },
+ "1305": {
+  "shrink": 1888,
+  "native": 2627,
+  "ground": "#7b96ab",
+  "client": "C_XiangLiYao_01"
+ },
+ "1306": {
+  "shrink": 2562,
+  "native": 4096,
+  "ground": "#996f5a",
+  "client": "C_AoGuSiTa_01"
+ },
+ "1308": {
+  "shrink": 1476,
+  "native": 2669,
+  "ground": "#69758b",
+  "client": "C_Rebecca_1"
+ },
+ "1311": {
+  "shrink": 2280,
+  "native": 2874,
+  "ground": "#a7775b",
+  "client": "C_Xin_01"
+ },
+ "1312": {
+  "shrink": 1669,
+  "native": 1475,
+  "ground": "#55474c",
+  "client": "C_SuoMing_01"
+ },
+ "1404": {
+  "shrink": 1323,
+  "native": 2980,
+  "ground": "#6c9fa3",
+  "client": "C_JiYan_01"
+ },
+ "1407": {
+  "shrink": 1638,
+  "native": 3006,
+  "ground": "#95b2af",
+  "client": "C_XiaKong_01"
+ },
+ "1409": {
+  "shrink": 1786,
+  "native": 3674,
+  "ground": "#738dad",
+  "client": "C_KaTiXiYa_01"
+ },
+ "1410": {
+  "shrink": 3785,
+  "native": 3149,
+  "ground": "#859db6",
+  "client": "C_YouNuo_01"
+ },
+ "1411": {
+  "shrink": 1630,
+  "native": 4096,
+  "ground": "#545b62",
+  "client": "C_QiuYuan_1"
+ },
+ "1412": {
+  "shrink": 1348,
+  "native": 2925,
+  "ground": "#907258",
+  "client": "C_XiGeLiKa_1"
+ },
+ "1413": {
+  "shrink": 1623,
+  "native": 1819,
+  "ground": "#aad3e1",
+  "client": "C_QingXiao_1"
+ },
+ "1505": {
+  "shrink": 1126,
+  "native": 3499,
+  "ground": "#32455a",
+  "client": "C_ShouAnRen_01"
+ },
+ "1506": {
+  "shrink": 1162,
+  "native": 3395,
+  "ground": "#89909a",
+  "client": "C_FeiBi_01"
+ },
+ "1507": {
+  "shrink": 1930,
+  "native": 3397,
+  "ground": "#918b82",
+  "client": "C_ZanNi_01"
+ },
+ "1508": {
+  "shrink": 1192,
+  "native": 4096,
+  "ground": "#7b7a90",
+  "client": "C_QianXiao_1"
+ },
+ "1509": {
+  "shrink": 1290,
+  "native": 4096,
+  "ground": "#6b868f",
+  "client": "C_LinNai_1"
+ },
+ "1510": {
+  "shrink": 1720,
+  "native": 2294,
+  "ground": "#acbfb0",
+  "client": "C_LuHesi_1"
+ },
+ "1511": {
+  "shrink": 1749,
+  "native": 2777,
+  "ground": "#4b5d6e",
+  "client": "C_Lucy_1"
+ },
+ "1512": {
+  "shrink": 1390,
+  "native": 1965,
+  "ground": "#847da3",
+  "client": "C_LiLi_01"
+ },
+ "1513": {
+  "shrink": 1592,
+  "native": 1975,
+  "ground": "#734f3c",
+  "client": "C_LuXiEr_01"
+ },
+ "1603": {
+  "shrink": 856,
+  "native": 4096,
+  "ground": "#59433a",
+  "client": "C_Chun_01"
+ },
+ "1606": {
+  "shrink": 1130,
+  "native": 3484,
+  "ground": "#857a8e",
+  "client": "C_LuoKeKe_01"
+ },
+ "1607": {
+  "shrink": 1156,
+  "native": 3412,
+  "ground": "#61739b",
+  "client": "C_KanTeLeiLa_01"
+ },
+ "1608": {
+  "shrink": 1313,
+  "native": 3019,
+  "ground": "#825c54",
+  "client": "C_FuLuoLuo_01"
+ },
+ "1610": {
+  "shrink": 1606,
+  "native": 3295,
+  "ground": "#8fa6bd",
+  "client": "C_XuanLing_1"
+ }
+}
