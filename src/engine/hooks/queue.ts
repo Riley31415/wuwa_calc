@@ -6,7 +6,7 @@ import type { Resonator } from "../def/resonator.js";
 import { noteMutation, ctx, pendingQueue } from "../state/runtime.js";
 import { attribute, inheritPiece, asSource } from "./stacks.js";
 import type { HeldBuff } from "../state/state.js";
-import { Cast, Input, INPUT_NAME } from "../def/stats.js";
+import { Genre, Input, INPUT_NAME } from "../def/stats.js";
 import { Timing } from "../def/actiondef.js";
 import { insertByDue, timedEntry, sortByDue } from "../state/timed.js";
 
@@ -22,12 +22,12 @@ export function queueOutro(buff: Buff): void {
   ctx.state!.outroQueue.push(buff);
 }
 /** An Outro's own buff for whoever intros next — landing on their Intro's QTE frame (`qteFrames`),
- *  its duration starting there. */
-export function queueQTE(buff: Buff): void {
+ *  its duration starting there. `team`: it lands on the whole team (the team pool) instead. */
+export function queueQTE(buff: Buff, team = false): void {
   noteMutation(buff.engineId, 3e6 + 1);
   if (ctx.dryRun) return;
   attribute(buff);
-  ctx.state!.qteQueue.push(buff);
+  (team ? ctx.state!.qteTeamQueue : ctx.state!.qteQueue).push(buff);
 }
 /** Whichever Gear's hook is running right now, as the same `{ name, source }` pair a held buff
  *  reports itself with — what a follow-up queued from it names as having triggered it
@@ -50,7 +50,7 @@ const queueable = (a: Action): boolean => a.timing === Timing.Background || a.in
 function backgroundOnly(action: Action): void {
   if (queueable(action)) return;
   const a = action.resolveFn ? action.resolveFn() : action;
-  if (!a || a.cast === Cast.TuneBreak || queueable(a)) return;
+  if (!a || a.genre === Genre.TuneBreak || queueable(a)) return;
   throw new Error(`${ctx.buff?.name ?? "a hook"} queued ${action.name}, a press on ${INPUT_NAME[a.input]} — only an `
     + `Input.Background or Input.Auto press may be queued; write it in the rotation`);
 }

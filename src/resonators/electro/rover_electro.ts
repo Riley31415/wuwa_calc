@@ -1,12 +1,13 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
+import { PROTAGONIST } from "../../engine/def/gamebuff.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { casting, onAction, runningAction, runningAnyOf, queue, queueQTE, applyCurrent, applyTeam, revokeTeam, isHeld, revokeCurrent, forte2, addForte2, setForte1, setForte2, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown, SWAP, JUMP, SUCCESSFUL_DODGE, DASH } from "../../engine/def/action.js";
-import { tuneBreak, SWORD_BREAK } from "../tunebreak.js";
-import { inflictElectroFlare, inflictedNegativeStatus, HEALS } from "../status.js";
+import { tuneBreak, SWORD_BREAK } from "../../engine/def/tunebreak.js";
+import { inflictElectroFlare, inflictedNegativeStatus, HEALS } from "../../engine/def/status.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
 import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON } from "../../echoes/jinzhou.js";
 import { SOULFRAYER_MAINSLOT, SWORN_VIGIL_5PC, ELECTRIC_REFLECTION_5PC, SUHSIN_MAINSLOT, SOULFRAYER, SUHSIN } from "../../echoes/mengzhou.js";
@@ -27,30 +28,30 @@ function roverAction(id: string, def: object): Action {
 // --- basics (Deterrence) and Resonance Skill, all Electric Surge (forte1) generators
 const BA1 = roverAction("Basic - Deterrence 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 22,
   castPriority: 2, bullets: [{ hitFrame: 14, mv: 5108, energy: 92, concerto: 331, offtune: 2936, forte1: 612 }],
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
+  node: Node.Normal, genre: Genre.Basic, type: Type.Basic});
 // "Hold Normal Attack to enter Parry Stance": no damage of its own, released into Riposte Strike
 const ParryStance = roverAction("Heavy - Parry Stance", { input: Input.BasicHold, animFrames: 10, castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy });
+  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy });
 // "Release Normal Attack to exit Parry Stance and perform Basic Attack - Riposte Strike"
 const Riposte = roverAction("Basic - Riposte Strike", { input: Input.Basic, inputPriority: 1, after: [ParryStance],
-  animFrames: 25, castPriority: 4, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  animFrames: 25, castPriority: 4, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 12, mv: 5595, energy: 101, concerto: 362, offtune: 3216, forte1: 670 }]});
 // "Press Normal Attack shortly after casting Basic Attack - Riposte Strike to cast Basic Attack Stage 2"
 const BA2 = roverAction("Basic - Deterrence 2", { input: Input.Basic, inputPriority: 1, after: [BA1, Riposte],
-  animFrames: 29, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 29, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 2600, energy: 47, concerto: 169, offtune: 1495, forte1: 312 },
     { hitFrame: 24, mv: 3900, energy: 71, concerto: 253, offtune: 2242, forte1: 468 },
   ]});
 // the ground one: the Mid-air Dodge Counter is a plunge of its own
-const DC = roverAction("Dodge Counter - Deterrence", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  castPosition: Position.Grounded, animFrames: 29, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
+const DC = roverAction("Dodge Counter - Deterrence", { inputPriority: 10, input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  castPosition: Position.Grounded, animFrames: 29, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter,
   type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 7425, energy: 59, concerto: 211, offtune: 1868, forte1: 890 },
     { hitFrame: 24, mv: 7425, energy: 59, concerto: 211, offtune: 1868, forte1: 890 },
-  ], castConcerto: 1000});
+  ]});
 // the Dodge Counter: "Press Normal Attack shortly after to perform Basic Attack Stage 3"
 const BA3 = roverAction("Basic - Deterrence 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC],
-  animFrames: 48, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 48, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 30, mv: 1327, energy: 24, concerto: 86, offtune: 763, forte1: 159 },
     { hitFrame: 36, commitFrame: 30, mv: 1327, energy: 24, concerto: 86, offtune: 763, forte1: 159 },
     { hitFrame: 42, commitFrame: 30, mv: 1327, energy: 24, concerto: 86, offtune: 763, forte1: 159 },
@@ -66,19 +67,19 @@ const BA3 = roverAction("Basic - Deterrence 3", { input: Input.Basic, inputPrior
 const APEX_RESONANCE = new Buff({
   name: "Electro Rover: Apex Resonance",
   updateBuffs: () => {
-    if (casting(Cast.Outro)) leaveApex();
+    if (casting(Genre.Outro)) leaveApex();
   },
 });
 
 const Skill1 = roverAction("Skill - Thunderclap", { input: Input.Skill, animFrames: 30, animPriority: { 32: 2 },
-  castPriority: 4, cooldown: 60 * 10, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  castPriority: 4, cooldown: 60 * 10, node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 24, mv: 10020, energy: 567, concerto: 490, offtune: 2134, forte1: 445 },
     { hitFrame: 30, mv: 10020, energy: 567, concerto: 490, offtune: 2134, forte1: 445 },
   ]});
 /** The Normal Attack follow-up off Thunderclap — considered Basic Attack DMG, and a Surge source
  *  in its own right. */
 const Skill2 = roverAction("Basic - Repel", { input: Input.Basic, inputPriority: 1, after: [Skill1], animFrames: 64,
-  castPriority: 2, node: Node.Skill, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Skill, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 36, mv: 5612, energy: 101, concerto: 363, offtune: 3226, forte1: 672 },
     { hitFrame: 49, mv: 8417, energy: 152, concerto: 545, offtune: 4839, forte1: 1008 },
   ]});
@@ -86,7 +87,7 @@ const Skill2 = roverAction("Basic - Repel", { input: Input.Basic, inputPriority:
 const MA = roverAction("Mid-air - Deterrence Plunge", { input: Input.Basic, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 45, animPriority: { 45: 2 }, castPriority: 6,
   bullets: [{ hitFrame: 38, mv: 10494, energy: 189, concerto: 679, offtune: 6032, forte1: 1257 }], node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic});
+  genre: Genre.Basic, type: Type.Basic});
 
 // --- forte circuit: Overshock, at full Electric Surge. Press and hold are the same damage and the
 //     same Surge spend, and differ only in what they open — the team ATK buff or Apex Resonance
@@ -95,10 +96,10 @@ const MA = roverAction("Mid-air - Deterrence Plunge", { input: Input.Basic, cast
 // heavy hit (wuwalab's), the spend starting from its 120 cap.
 const OVERSHOCK = {
   cooldown: new Cooldown({ frames: 60 * 25 }), // press and hold are one button, one cooldown
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
+  node: Node.Forte, genre: Genre.Skill, type: Type.Skill,
 };
 const Overshock = roverAction("Forte Skill - Overshock",{
-  input: Input.Skill, inputPriority: 1, minForte1: 12000, animFrames: 122, noSwapFrames: 122, motionStop: [0, 122],
+  input: Input.Skill, inputPriority: 1, minForte1: 12000, animFrames: 122, blocks: { swap: 122 }, motionStop: [0, 122],
     animPriority: { 122: 1 }, castPriority: 11,
   ...OVERSHOCK, bullets: [
     { hitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
@@ -120,7 +121,7 @@ const Overshock = roverAction("Forte Skill - Overshock",{
 // previous Apex left (the Outro clears it, so ordinarily none).
 const OvershockHold = roverAction("Forte Skill - Overshock (Hold)", { input: Input.SkillHold, minConcerto: 6000,
   minForte1: 12000,
-  animFrames: 122, noSwapFrames: 122, motionStop: [2, 122], animPriority: { 122: 1 }, castPriority: 11,
+  animFrames: 122, blocks: { swap: 122 }, motionStop: [2, 122], animPriority: { 122: 1 }, castPriority: 11,
   ...OVERSHOCK, bullets: [
     { hitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
     { hitFrame: 28, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
@@ -141,7 +142,7 @@ const OvershockHold = roverAction("Forte Skill - Overshock (Hold)", { input: Inp
 });
 // Overshock: "Press Normal Attack shortly after casting this skill to perform Normal Attack Stage 4"
 const BA4 = roverAction("Basic - Deterrence 4", { input: Input.Basic, inputPriority: 1, after: [BA3, Overshock,
-  OvershockHold], animFrames: 78, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  OvershockHold], animFrames: 78, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 54, mv: 7282, energy: 131, concerto: 471, offtune: 4186, forte1: 873 },
     { hitFrame: 67, mv: 10922, energy: 197, concerto: 707, offtune: 6279, forte1: 1309 },
   ]});
@@ -153,11 +154,11 @@ const BA4 = roverAction("Basic - Deterrence 4", { input: Input.Basic, inputPrior
 const ThrumSpectro1 = roverAction("Skill - Thrum of All Sounds: Spectro 1", { input: Input.Skill, inputPriority: 1,
   castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 21, animPriority: { 21: 2 },
   castPriority: 2, bullets: [{ hitFrame: 14, mv: 9912, energy: 90, concerto: 323, offtune: 7160, forte2: 394 }],
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, element: Attribute.Spectro,
+  node: Node.Forte, genre: Genre.Skill, type: Type.Skill, element: Attribute.Spectro,
   hitGlobal: () => queue(ThunderBane) });
 const ThrumSpectro2 = roverAction("Skill - Thrum of All Sounds: Spectro 2", { input: Input.Skill, inputPriority: 2,
   after: [ThrumSpectro1], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 50,
-  animPriority: { 43: 2 }, castPriority: 3, node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
+  animPriority: { 43: 2 }, castPriority: 3, node: Node.Forte, genre: Genre.Skill, type: Type.Skill,
   element: Attribute.Spectro, hitGlobal: () => queue(ThunderBane), bullets: [
     { hitFrame: 14, mv: 4906, energy: 55, concerto: 197, offtune: 4374, forte2: 241 },
     { hitFrame: 35, mv: 4906, energy: 55, concerto: 197, offtune: 4374, forte2: 241 },
@@ -165,14 +166,14 @@ const ThrumSpectro2 = roverAction("Skill - Thrum of All Sounds: Spectro 2", { in
   ]});
 const ThrumSpectro3 = roverAction("Skill - Thrum of All Sounds: Spectro 3", { input: Input.Skill, inputPriority: 2,
   after: [ThrumSpectro2], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 42,
-  animPriority: { 50: 0 }, castPriority: 2, node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
+  animPriority: { 50: 0 }, castPriority: 2, node: Node.Forte, genre: Genre.Skill, type: Type.Skill,
   element: Attribute.Spectro, hitGlobal: () => queue(ThunderBane), bullets: [
     { hitFrame: 7, mv: 10206, energy: 87, concerto: 311, offtune: 6902, forte2: 380 },
     { hitFrame: 35, mv: 15308, energy: 130, concerto: 466, offtune: 10352, forte2: 570 },
   ]});
 const ThrumHavoc1 = roverAction("Skill - Thrum of All Sounds: Havoc 1", { input: Input.Skill, inputPriority: 2,
   after: [ThrumSpectro3], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 47,
-  animPriority: { 47: 0 }, castPriority: 2, node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
+  animPriority: { 47: 0 }, castPriority: 2, node: Node.Forte, genre: Genre.Skill, type: Type.Skill,
   element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane), bullets: [
     { hitFrame: 15, mv: 1498, energy: 20, concerto: 72, offtune: 1592, forte2: 88 },
     { hitFrame: 21, commitFrame: 15, mv: 1498, energy: 20, concerto: 72, offtune: 1592, forte2: 88 },
@@ -181,7 +182,7 @@ const ThrumHavoc1 = roverAction("Skill - Thrum of All Sounds: Havoc 1", { input:
   ]});
 const ThrumHavoc2 = roverAction("Skill - Thrum of All Sounds: Havoc 2", { input: Input.Skill, inputPriority: 2,
   after: [ThrumHavoc1], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 49,
-  animPriority: { 50: 0 }, castPriority: 2, node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
+  animPriority: { 50: 0 }, castPriority: 2, node: Node.Forte, genre: Genre.Skill, type: Type.Skill,
   element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane), bullets: [
     { hitFrame: 6, mv: 1383, energy: 22, concerto: 79, offtune: 1738, forte2: 96 },
     { hitFrame: 10, commitFrame: 6, mv: 1383, energy: 22, concerto: 79, offtune: 1738, forte2: 96 },
@@ -191,7 +192,7 @@ const ThrumHavoc2 = roverAction("Skill - Thrum of All Sounds: Havoc 2", { input:
   ]});
 const ThrumHavoc3 = roverAction("Skill - Thrum of All Sounds: Havoc 3", { input: Input.Skill, inputPriority: 2,
   after: [ThrumHavoc2], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 68,
-  animPriority: { 68: 1 }, castPriority: 2, node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
+  animPriority: { 68: 1 }, castPriority: 2, node: Node.Forte, genre: Genre.Skill, type: Type.Skill,
   element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane), bullets: [
     { hitFrame: 8, mv: 6251, energy: 87, concerto: 312, offtune: 6913, forte2: 381 },
     { hitFrame: 49, mv: 6251, energy: 87, concerto: 312, offtune: 6913, forte2: 381 },
@@ -205,18 +206,20 @@ const ThrumAeroLeap = roverAction("Skill - Thrum of All Sounds: Aero (Hold)", { 
   castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, endPosition: Position.Midair, animFrames: 28,
   animPriority: { 47: 2 }, castPriority: 2,
   bullets: [{ hitFrame: 20, mv: 15809, energy: 128, concerto: 459, offtune: 10200, forte2: 561 }],
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) });
+  node: Node.Forte, genre: Genre.Skill, type: Type.Skill, element: Attribute.Aero,
+    hitGlobal: () => queue(ThunderBane) });
 // no after: "Hold Resonance Skill in mid-air to cast Thrum of All Sounds: Aero Plunging Attack"
 const ThrumAeroPlunge = roverAction("Skill - Thrum of All Sounds: Aero (Plunge)", { input: Input.SkillHold,
   castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, endPosition: Position.Grounded,
   animFrames: 50, animPriority: { 50: 1 }, castPriority: 2,
   bullets: [{ hitFrame: 38, mv: 28248, energy: 208, concerto: 748, offtune: 16613, forte2: 914 }],
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) });
+  node: Node.Forte, genre: Genre.Skill, type: Type.Skill, element: Attribute.Aero,
+    hitGlobal: () => queue(ThunderBane) });
 // the ground chain's last stage, or "press Resonance Skill shortly after landing" from the Aero Plunging Attack
 const ThrumAeroFinal = roverAction("Skill - Thrum of All Sounds: Silencing Blade", { input: Input.Skill,
   inputPriority: 2, after: [ThrumHavoc3, ThrumAeroPlunge], castPosition: Position.Grounded, minForte2: 1,
   holds: APEX_RESONANCE, animFrames: 102, animPriority: { 107: 2 }, castPriority: 2, node: Node.Forte,
-  cast: Cast.Skill, type: Type.Skill, element: Attribute.Aero, hitGlobal: () => queue(ThunderBane), bullets: [
+  genre: Genre.Skill, type: Type.Skill, element: Attribute.Aero, hitGlobal: () => queue(ThunderBane), bullets: [
     { hitFrame: 6, mv: 4707, energy: 46, concerto: 165, offtune: 3657, forte2: 202 },
     { hitFrame: 11, mv: 4707, energy: 46, concerto: 165, offtune: 3657, forte2: 202 },
     { hitFrame: 17, mv: 4707, energy: 46, concerto: 165, offtune: 3657, forte2: 202 },
@@ -233,21 +236,19 @@ const ThunderBane = roverAction("Forte Skill - Thunder Bane", { node: Node.Forte
 // --- liberation / intro / outro
 const Liberation = roverAction("Liberation - Ultimate Tactics", { input: Input.Liberation, animFrames: 224,
   castPriority: 10, bullets: [{ hitFrame: 190, mv: 119286, offtune: 57600 }], timestop: [0, 224], motionStop: [0, 224],
-  cooldown: 60 * 25, node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, castConcerto: 2000,
-  castEnergy: -12500 });
+  cooldown: 60 * 25, node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, castEnergy: -12500 });
 const Intro = roverAction("Intro - Thunderous Fury", { input: Input.Intro, endPosition: Position.Grounded,
-  qteFrames: 70, animFrames: 72, noSwapFrames: 72, motionStop: [5, 37], castPriority: 11,
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+  qteFrames: 70, animFrames: 72, blocks: { swap: 72 }, motionStop: [5, 37], castPriority: 11,
+  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
     { hitFrame: 44, mv: 3341, energy: 60, concerto: 216, offtune: 1920, forte1: 1060 },
     { hitFrame: 50, commitFrame: 44, mv: 3341, energy: 60, concerto: 216, offtune: 1920, forte1: 1060 },
     { hitFrame: 68, mv: 10021, energy: 180, concerto: 648, offtune: 5760, forte1: 3180 },
-  ], castConcerto: 1000,
-  // his own Intro ends the Overshock ATK he gave the team
+  ], // his own Intro ends the Overshock ATK he gave the team
   updateBuffs: () => revokeTeam(OVERSHOCK_ATK),
 });
 // ...and clears all Thunder Rage, from wherever the Thrum hits left it (they gain past 100 here)
 const Outro = roverAction("Outro - Rumbling Thunders", { animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000, resetForte2: true,
+  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000, resetForte2: true,
   updateBuffs: () => queueQTE(ELECTRO_CORE),
 });
 
@@ -370,15 +371,15 @@ const ThrumMaHavoc1 = roverAction("Skill - Thrum of All Sounds: Havoc 1 (Mid-Air
   inputPriority: 1, castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, animFrames: 14,
   animPriority: { 14: 1 }, castPriority: 2, node: Node.Forte,
   bullets: [{ hitFrame: 12, mv: 5063, energy: 59, concerto: 210, offtune: 4660, forte2: 256 }],
-  cast: Cast.Skill, type: Type.Skill, element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) });
+  genre: Genre.Skill, type: Type.Skill, element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) });
 const ThrumMaHavoc2 = roverAction("Skill - Thrum of All Sounds: Havoc 2 (Mid-Air)", { input: Input.Skill,
   inputPriority: 2, after: [ThrumMaHavoc1], castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE,
   animFrames: 17, animPriority: { 16: 1 }, castPriority: 2, node: Node.Forte,
   bullets: [{ hitFrame: 12, mv: 6382, energy: 67, concerto: 241, offtune: 5340, forte2: 294 }],
-  cast: Cast.Skill, type: Type.Skill, element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) });
+  genre: Genre.Skill, type: Type.Skill, element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) });
 const ThrumMaHavoc3 = roverAction("Skill - Thrum of All Sounds: Havoc 3 (Mid-Air)", { input: Input.Skill,
   inputPriority: 2, after: [ThrumMaHavoc2], castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE,
-  animFrames: 48, animPriority: { 48: 1 }, castPriority: 2, node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
+  animFrames: 48, animPriority: { 48: 1 }, castPriority: 2, node: Node.Forte, genre: Genre.Skill, type: Type.Skill,
   element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane), bullets: [
     { hitFrame: 9, mv: 9151, energy: 68, concerto: 243, offtune: 5395, forte2: 297 },
     { hitFrame: 19, mv: 9151, energy: 68, concerto: 243, offtune: 5395, forte2: 297 },
@@ -388,12 +389,14 @@ const ThrumMaAero1 = roverAction("Skill - Thrum of All Sounds: Aero 1 (Mid-Air)"
   inputPriority: 2, after: [ThrumMaHavoc3], castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE,
   animFrames: 19, animPriority: { 19: 0 }, castPriority: 2,
   bullets: [{ hitFrame: 11, mv: 8461, energy: 81, concerto: 289, offtune: 6412, forte2: 353 }],
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) });
+  node: Node.Forte, genre: Genre.Skill, type: Type.Skill, element: Attribute.Aero,
+    hitGlobal: () => queue(ThunderBane) });
 const ThrumMaAero2 = roverAction("Skill - Thrum of All Sounds: Aero 2 (Mid-Air)", { input: Input.Skill,
   inputPriority: 2, after: [ThrumMaAero1], castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE,
   animFrames: 21, animPriority: { 21: 0 }, castPriority: 2,
   bullets: [{ hitFrame: 16, mv: 9741, energy: 89, concerto: 319, offtune: 7072, forte2: 389 }],
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) });
+  node: Node.Forte, genre: Genre.Skill, type: Type.Skill, element: Attribute.Aero,
+    hitGlobal: () => queue(ThunderBane) });
 // the mid-air chain's last stage: the same Aero Plunging Attack, pressed after Aero Mid-air 2
 const ThrumAeroPlungeStage = ThrumAeroPlunge.variant(ThrumAeroPlunge.name, { input: Input.Skill, inputPriority: 2,
   after: [ThrumMaAero2], castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE });
@@ -411,6 +414,8 @@ const THRUMS = new Set<Action>([
  *  their own base stat line. `Tier.Free` — see the file header. */
 const ROVER_ELECTRO_RESONATOR = new Resonator({
   id: 1309,
+  body: Body.MaleM,
+  tags: [PROTAGONIST],
   release: 3.5,
   name: "Electro Rover",
   altName: "Rover: Electro",

@@ -1,6 +1,6 @@
 /** `buildReport()`: a traced run's rows folded into the detail page's report — columns, rows and their parts. */
 import type { ChainGroup, ResolvedSnapshot } from "../engine/score/result.js";
-import { Input, RESOURCE_NAME, Cast } from "../engine/def/stats.js";
+import { Input, RESOURCE_NAME, Genre } from "../engine/def/stats.js";
 import { Timing } from "../engine/def/actiondef.js";
 import type { Scaling, Type } from "../engine/def/stats.js";
 import { tagOf, FORTE_GAUGES, rowValues, landedMv, putTag, clockAt, actionInfo, swappedIn, decimalsOf, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, gaugeSuffix } from "./display.js";
@@ -105,14 +105,14 @@ function cutIntoAnimatedOutro(lines: ChainGroup[]): Set<ResolvedSnapshot> {
   const out = new Set<ResolvedSnapshot>();
   for (let i = 0; i < snaps.length; i++) {
     const s = snaps[i]!;
-    if (s.triggered || s.action.cast === Cast.Outro) continue;
+    if (s.triggered || s.action.genre === Genre.Outro) continue;
     // past other members' rows, triggered hits and waits (`waitFor()`: no input, no cast) to their next press
-    const passed = (n: ResolvedSnapshot): boolean => n.member !== s.member || (n.action.cast !== Cast.Outro &&
-      (n.triggered || (n.action.input === Input.Background && n.action.cast === Cast.None)));
+    const passed = (n: ResolvedSnapshot): boolean => n.member !== s.member || (n.action.genre !== Genre.Outro &&
+      (n.triggered || (n.action.input === Input.Background && n.action.genre === Genre.None)));
     let k = i + 1;
     while (k < snaps.length && passed(snaps[k]!)) k++;
     let outro = snaps[k]?.action;
-    if (!outro || outro.cast !== Cast.Outro) continue;
+    if (!outro || outro.genre !== Genre.Outro) continue;
     // a cast part holds no frames of its own: the Outro's are its whole press's
     while (outro.formOf) outro = outro.formOf;
     if (outro.animFrames > 0) out.add(s);
@@ -168,7 +168,7 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
 
   // a press ends where its animation ran out, or was cut or swapped out of (the swap delay a swap out
   // charges it included); an Outro where its animation does; a triggered one, a field's, where its last hit landed
-  const endOf = (s: ResolvedSnapshot): number => (s.action.cast === Cast.Outro ? s.frame + s.action.animFrames
+  const endOf = (s: ResolvedSnapshot): number => (s.action.genre === Genre.Outro ? s.frame + s.action.animFrames
     : s.triggered && s.hitAt !== undefined ? s.hitAt : s.frame + s.frames + (s.swapFrames ?? 0));
   const partOf = (snap: ResolvedSnapshot, avg: number, shown: ResolvedSnapshot): ReportPart => {
     const part = rowValues(snap, { mv: landedMv(snap), avg });

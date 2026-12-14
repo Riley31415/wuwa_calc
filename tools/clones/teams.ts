@@ -11,13 +11,13 @@ import type { TeamEntry } from "../../src/resonators/teams.js";
 import * as first from "../../src/resonators/teams.js?clone=1";
 import * as second from "../../src/resonators/teams.js?clone=2";
 import * as third from "../../src/resonators/teams.js?clone=3";
-import * as status1 from "../../src/resonators/status.js?clone=1";
-import * as status2 from "../../src/resonators/status.js?clone=2";
-import * as status3 from "../../src/resonators/status.js?clone=3";
+import * as status1 from "../../src/engine/def/status.js?clone=1";
+import * as status2 from "../../src/engine/def/status.js?clone=2";
+import * as status3 from "../../src/engine/def/status.js?clone=3";
 
 export type { TeamEntry };
 type Roster = typeof import("../../src/resonators/teams.js");
-type Status = typeof import("../../src/resonators/status.js");
+type Status = typeof import("../../src/engine/def/status.js");
 
 FREE_INTRO.on = true;
 

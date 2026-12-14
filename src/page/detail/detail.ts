@@ -3,7 +3,7 @@ import type { Report, Column } from "../report.js";
 import { esc, clearPops, zoom } from "../ui/dom.js";
 import { ENERGY_UNIT } from "../../engine/def/stats.js";
 import type { Gear } from "../../engine/def/gear.js";
-import { TUNE_BREAK_ENEMY } from "../../resonators/tunebreak.js";
+import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
 import type { ResolvedSnapshot } from "../../engine/score/result.js";
 import { erRollsFor } from "../../solve/teamrun.js";
 import type { TeamRun } from "../../solve/teamrun.js";

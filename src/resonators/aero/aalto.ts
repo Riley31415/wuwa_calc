@@ -1,4 +1,4 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -34,22 +34,22 @@ function throughMist(name: string, mv: number): () => void {
 
 const BA1_MIST = throughMist("Basic - Half Truths 1", 796);
 const BA1 = aaltoAction("Basic - Half Truths 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 20, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  animFrames: 20, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 12, mv: 3181, energy: 50, concerto: 160, offtune: 1840, updateDebuffs: BA1_MIST }]});
 const BA2_MIST = throughMist("Basic - Half Truths 2", 1326);
 const BA2 = aaltoAction("Basic - Half Truths 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  animFrames: 22, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 11, mv: 5302, energy: 83, concerto: 266, offtune: 3067, updateDebuffs: BA2_MIST }]});
 const BA3_MIST = throughMist("Basic - Half Truths 3", 1193);
 const BA3 = aaltoAction("Basic - Half Truths 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 38, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 38, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 4772, energy: 75, concerto: 240, offtune: 2760, updateDebuffs: BA3_MIST },
     { hitFrame: 26, mv: 4772, energy: 75, concerto: 240, offtune: 2760, updateDebuffs: BA3_MIST },
   ]});
 // its last shot spreads Mist forward for 1.5s, after its own hits have read what stood
 const BA4_MIST = throughMist("Basic - Half Truths 4", 1260);
 const BA4 = aaltoAction("Basic - Half Truths 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 48, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 48, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 17, mv: 5037, energy: 79, concerto: 253, offtune: 2914, updateDebuffs: BA4_MIST },
     { hitFrame: 26, mv: 5037, energy: 79, concerto: 253, offtune: 2914, updateDebuffs: () => {
       BA4_MIST();
@@ -58,19 +58,19 @@ const BA4 = aaltoAction("Basic - Half Truths 4", { input: Input.Basic, inputPrio
   ]});
 const BA5_MIST = throughMist("Basic - Half Truths 5", 4494);
 const BA5 = aaltoAction("Basic - Half Truths 5", { input: Input.Basic, inputPriority: 1, after: [BA4],
-  animFrames: 47, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  animFrames: 47, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 12, mv: 17973, energy: 282, concerto: 904, offtune: 10396, updateDebuffs: BA5_MIST }]});
 
 // the Fully Charged Aimed Shot; the uncharged Aimed Shot (35.79%) differs only by how long it is held.
-// PLACEHOLDER FRAMES: iriscalcs has no Heavy (docs/betakit.md)
+// PLACEHOLDER FRAMES: iriscalcs has no Heavy (docs/resonators.md # beta kits)
 const HA = aaltoAction("Heavy - Half Truths (Charged)", { input: Input.BasicHold, animFrames: 60, castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy,
   bullets: [{ hitFrame: 60, mv: 8052, energy: 300, concerto: 324 }]});
 const MA_MIST = throughMist("Mid-air - Half Truths", 1492);
 // a volley of four pairs, its shots the game's Resonance Skill DMG entries (iriscalcs' "Mid-air Attack + Mist Bullet")
 const MA_SHOT = { mv: 5965, energy: 200, offtune: 3450, updateDebuffs: MA_MIST };
 const MA = aaltoAction("Mid-air - Half Truths", { input: Input.Basic, castPosition: Position.Midair,
-  animFrames: 65, castPriority: 4, node: Node.Normal, cast: Cast.Basic, type: Type.Skill, bullets: [
+  animFrames: 65, castPriority: 4, node: Node.Normal, genre: Genre.Basic, type: Type.Skill, bullets: [
     { hitFrame: 12, ...MA_SHOT }, { hitFrame: 12, ...MA_SHOT },
     { hitFrame: 32, ...MA_SHOT }, { hitFrame: 32, ...MA_SHOT },
     { hitFrame: 44, ...MA_SHOT }, { hitFrame: 44, ...MA_SHOT },
@@ -78,17 +78,17 @@ const MA = aaltoAction("Mid-air - Half Truths", { input: Input.Basic, castPositi
   ]});
 // deals Basic Attack DMG, and the game has it pass through Mist like one (its own S3 rows)
 const DC_MIST = throughMist("Dodge Counter - Half Truths", 5353);
-const DC = aaltoAction("Dodge Counter - Half Truths", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  animFrames: 45, castPriority: 5, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
-  bullets: [{ hitFrame: 12, mv: 21412, energy: 245, concerto: 381, offtune: 12386, updateDebuffs: DC_MIST }],
-  castConcerto: 1000});
+const DC = aaltoAction("Dodge Counter - Half Truths", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
+  animFrames: 45, castPriority: 5, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic,
+  bullets: [{ hitFrame: 12, mv: 21412, energy: 245, concerto: 381, offtune: 12386, updateDebuffs: DC_MIST }]});
 
 // the Mist Avatar's 6 Mist Bullets, the avatar's own shots, landing after his animation ends
 const AVATAR_BULLET = { hitFrame: 63, commitFrame: 1, mv: 5965, energy: 200, concerto: 150, offtune: 3450 };
 const Skill = aaltoAction("Skill - Shift Trick", {
   input: Input.Skill, animFrames: 30, castPriority: 5,
     cooldown: new Cooldown({ frames: () => (isHeld(AA_S1) ? 60 * 6 : 60 * 10) }),
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     AVATAR_BULLET, AVATAR_BULLET, AVATAR_BULLET, AVATAR_BULLET, AVATAR_BULLET, AVATAR_BULLET,
   ], castConcerto: 1500,
   updateBuffs: () => {
@@ -100,8 +100,8 @@ const Skill = aaltoAction("Skill - Shift Trick", {
 const Liberation = aaltoAction("Liberation - Flower in the Mist", {
   input: Input.Liberation, animFrames: 91, castPriority: 10, timestop: [0, 79], motionStop: [0, 79],
     cooldown: 60 * 20,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
-    bullets: [{ hitFrame: 74, mv: 39762, offtune: 23000 }], castConcerto: 2000, castEnergy: -15000,
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation,
+    bullets: [{ hitFrame: 74, mv: 39762, offtune: 23000 }], castEnergy: -15000,
   updateBuffs: () => applyCurrent(GATE, 1),
 });
 
@@ -135,15 +135,15 @@ const MistcloakGate = MistcloakDash.variant(MistcloakDash.name, { inputPriority:
 MistcloakGate.formOf = MistcloakDash;
 
 const Intro = aaltoAction("Intro - Feint Shot", { input: Input.Intro, endPosition: Position.Grounded,
-  animFrames: 65, noSwapFrames: 61, castPriority: 11, motionStop: [0, 35], node: Node.Intro, cast: Cast.Intro,
+  animFrames: 65, blocks: { swap: 61 }, castPriority: 11, motionStop: [0, 35], node: Node.Intro, genre: Genre.Intro,
   type: Type.Intro, bullets: [
     { hitFrame: 43, mv: 6627, offtune: 3834 },
     { hitFrame: 52, mv: 6627, energy: 1000, offtune: 3834 },
     { hitFrame: 63, mv: 6627, offtune: 3834 },
-  ], castConcerto: 1000});
+  ]});
 const Outro = aaltoAction("Outro - Dissolving Mist", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(DISSOLVING_MIST),
 });
 
@@ -221,6 +221,7 @@ const AALTO_TALENTS = new Talent({
 
 const AALTO_RESONATOR = new Resonator({
   id: 1403,
+  body: Body.MaleXL,
   release: 1.0,
   name: "Aalto",
   talent: AALTO_TALENTS,

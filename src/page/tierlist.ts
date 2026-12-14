@@ -13,11 +13,11 @@ import type { Filters, TeamCost } from "../solve/solver.js";
 import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS, weaponPart, memberTag, roleOf } from "./model.js";
 import { applyHash, syncHash, resonatorUrl } from "./state/hash.js";
 import { loadSolves, saveSolves } from "./state/solvestore.js";
-import { settingsBox, teamMode, setTeamMode, closedHelp } from "./ui/options.js";
+import { settingsBox, teamMode, setTeamMode } from "./ui/options.js";
 import { paint } from "./state/pool.js";
 import { overlay, overlayHide, ensureBestPicks, redrawWaits } from "./state/loading.js";
 import { showError } from "./ui/errors.js";
-import { dprOf, buildOf, drawPage, wireHelp, clearBuilds } from "./ui/roster.js";
+import { dprOf, buildOf, drawPage, clearBuilds } from "./ui/roster.js";
 import { esc } from "./ui/dom.js";
 import { lift } from "./ui/layer.js";
 import { rect, zoom } from "./ui/dom.js";
@@ -185,8 +185,7 @@ function render(done = false): void {
   }).join("");
   const head = `<div class="c"></div>` + BLOCKS.map((title) =>
     `<div class="c tiergap"></div><div class="c tierhead">${title}</div>`).join("");
-  const boxes = settingsBox({ cost: filters.cost, open: !closedHelp.has("settings"), mode: true,
-    matrix: filters.matrix.length > 0 });
+  const boxes = settingsBox({ cost: filters.cost, mode: true, matrix: filters.matrix.length > 0 });
   const figure = teamMode.toUpperCase();
   drawPage(app, boxes, "", BLOCKS.length * 2 + 1, head, body, [
     `<span class="readme-lead">This Tier List automatically ranks each character based on their best team's `
@@ -197,8 +196,6 @@ function render(done = false): void {
     "Click a resonator to see their teams in that role.",
   ]);
 }
-
-wireHelp(app, () => render());
 
 /** The open hover: the best team's three portraits by the pointer, and the card it belongs to. */
 let teamPop: HTMLElement | null = null, teamHome: Element | null = null;

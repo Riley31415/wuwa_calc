@@ -4,11 +4,11 @@
  */
 import { hitDamage } from "../engine/score/result.js";
 import type { HitDamage, ResolvedSnapshot } from "../engine/score/result.js";
-import { Stat, EnemyStat, Resource, Scaling, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, CAST_NAME, NODE_NAME, SCALING_NAME, RESOURCE_NAME, Cast, Input, POSITION_NAME, INPUT_NAME, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "../engine/def/stats.js";
+import { Stat, EnemyStat, Resource, Scaling, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, GENRE_NAME, NODE_NAME, SCALING_NAME, RESOURCE_NAME, Genre, Input, POSITION_NAME, INPUT_NAME, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "../engine/def/stats.js";
 import { Timing } from "../engine/def/actiondef.js";
 import type { Subtype, StatKey, Tag } from "../engine/def/stats.js";
 import { effectiveShred, defFactorOf, OWN_DEF, effectiveRes, damageFactors, RESONATOR_LEVEL, DOT_CONSTANT, TUNE_CONSTANT } from "../engine/score/damage.js";
-import { BASE_RESISTANCE, TUNE_BREAK } from "../resonators/tunebreak.js";
+import { BASE_RESISTANCE, TUNE_BREAK } from "../engine/def/tunebreak.js";
 import type { Action } from "../engine/def/action.js";
 import type { Bullet } from "../engine/def/actiondef.js";
 import type { StatEntry } from "../engine/state/row.js";
@@ -180,10 +180,12 @@ const FEEDS: Record<string, (action: Action) => StatKey[]> = {
   amp: (a) => (tune(a) || fixed(a) ? []
     : a.scaling !== Scaling.Dot ? keysFor(a, Stat.Amp)
     : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.Amp)]),
+  // Amp2 is read wherever Total Damage is, a factor of its own
   dealt: (a) => (fixed(a) ? []
-    : tune(a) ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken, Stat.TBB)
-    : a.scaling !== Scaling.Dot ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken)
-    : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.TotalDmg), scopedStat(sub(a)!, Stat.DamageTaken)]),
+    : tune(a) ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken, Stat.Amp2, Stat.TBB)
+    : a.scaling !== Scaling.Dot ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken, Stat.Amp2)
+    : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.TotalDmg), scopedStat(sub(a)!, Stat.DamageTaken),
+      scopedStat(sub(a)!, Stat.Amp2)]),
   effDef: (a) => (fixed(a) || concord(a) ? []
     : a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.DefReduce)
     : keysFor(a, Stat.DefIgnoreNew, Stat.DefIgnoreOld, EnemyStat.DefReduce)),
@@ -204,6 +206,7 @@ const SECTION_OF: Partial<Record<Stat | EnemyStat, string>> = {
   [EnemyStat.DefReduce]: "DEF Reduce",
   [Stat.ResIgnore]: "RES Ignore", [EnemyStat.ResReduce]: "RES Reduce",
   [Stat.TotalDmg]: "Total Damage", [Stat.DamageTaken]: "Damage Taken", [Stat.TBB]: "Tune Break Boost",
+  [Stat.Amp2]: "Amplification (own bucket)",
 };
 
 /** One line of the hover on an action's name. `source` marks a row whose value is a *name* (what
@@ -220,8 +223,8 @@ export const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
   while (press.formOf && press.formOf !== TUNE_BREAK) press = press.formOf!;
   push("Input", press.input === Input.Background ? null : INPUT_NAME[press.input]);
   push("Node", action.node === null ? null : NODE_NAME[action.node]);
-  push("Cast", action.cast === Cast.None ? null : CAST_NAME[action.cast]);
-  push("Subcast", action.subcast === Cast.None ? null : CAST_NAME[action.subcast]);
+  push("Genre", action.genre === Genre.None ? null : GENRE_NAME[action.genre]);
+  push("Subgenre", action.subgenre === Genre.None ? null : GENRE_NAME[action.subgenre]);
   // every attribute/type/subtype its hits dealt as, and the type its last hit was assigned
   const kinds = (of: (h: Bullet) => Tag | null, also: Tag | null = null): string | null => {
     const seen = new Set<Tag>(action.bullets.map(of).filter((v): v is Tag => v !== null));
@@ -239,7 +242,8 @@ export const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
   // its own windows only: the cast priority holding until the first is the row above
   push("Anim Priority", press.animPriority.length ? press.animPriority.map(([f, t]) => `${f}f: ${t}`).join(", ")
     : null);
-  push("No Swap", press.noSwapFrames ? `${press.noSwapFrames}f` : null);
+  const blocks = Object.entries(press.blocks).filter(([, f]) => f > 0);
+  push("Blocks", blocks.length ? blocks.map(([b, f]) => `${b} ${f}f`).join(", ") : null);
   push("Outro Buff", press.qteFrames ? `${press.qteFrames}f` : null);
   push("Time Stop", press.timestop ? `${press.timestopFrom}f-${press.timestopFrom + press.timestop}f` : null);
   push("Motion Stop", press.motionStop ? `${press.motionStopFrom}f-${press.motionStopFrom + press.motionStop}f` : null);
@@ -393,7 +397,7 @@ export function tagOf(snap: ResolvedSnapshot, next = snap.nextInput):
   // one out on its last frame played it out (no input charged, as the time hover reads it)
   const pressed = cut - (snap.inputDelay ?? 0);
   // an Outro is never cut: it hands the field on as cast, its animation (Lynae's) playing out behind the arrival
-  if (cut < 0 || press.input === Input.Background || press.cast === Cast.Outro || cut === press.animFrames ||
+  if (cut < 0 || press.input === Input.Background || press.genre === Genre.Outro || cut === press.animFrames ||
     pressed >= press.animFrames) return null;
   const word = NEXT_WORD[next] ?? "cancel";
   // a swap is always purple, whatever its timing
@@ -507,13 +511,14 @@ export function rowValues(
       : snap.action.scaling === Scaling.Dot ? snap.subtypeAmp : snap.amp,
     cr: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritRate : snap.stat(Stat.CritRate),
     cd: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritDmg : snap.stat(Stat.CritDmg),
-    // the column is the pair's combined lift, since Total Damage and Damage Taken multiply — and a
-    // tune hit's Tune Break Boost with them; a dot reads only its status-scoped halves, as `amp` does
+    // the column is its parts' combined lift, since Total Damage, Damage Taken and Amp2 multiply — and a
+    // tune hit's Tune Break Boost with them; a dot reads only its status-scoped parts, as `amp` does
     dealt: fixed(snap.action) ? null
       : snap.action.scaling === Scaling.Dot
-        ? ((1 + snap.subtypeTotalDmg / 100) * (1 + snap.subtypeDamageTaken / 100) - 1) * 100
+        ? ((1 + snap.subtypeTotalDmg / 100) * (1 + snap.subtypeDamageTaken / 100) * (1 + snap.subtypeAmp2 / 100)
+          - 1) * 100
       : ((1 + snap.stat(Stat.TotalDmg) / 100) * (1 + snap.stat(Stat.DamageTaken) / 100)
-        * (tune(snap.action) ? 1 + snap.stat(Stat.TBB) / 100 : 1) - 1) * 100,
+        * (1 + snap.stat(Stat.Amp2) / 100) * (tune(snap.action) ? 1 + snap.stat(Stat.TBB) / 100 : 1) - 1) * 100,
     effDef: fixed(snap.action) || concord(snap.action) ? null : effectiveShred(snap) * 100,
     effRes: fixed(snap.action) ? null : effectiveRes(snap),
     energy: shown(snap, 0) / RESOURCE_SCALE.energy,
@@ -687,14 +692,14 @@ export function rowValues(
     ];
   }
 
-  // vuln: its parts — Total Damage, Damage Taken, a tune hit's Tune Break Boost — multiply rather
+  // vuln: its parts — Total Damage, Damage Taken, Amp2, a tune hit's Tune Break Boost — multiply rather
   // than summing, so where more than one feeds it each gets its own Total and the column's own
   // (`raw.dealt`) is their product
   if (sources.dealt?.length) {
     const half = (stat: Stat) => sources.dealt!
       .filter((r) => r.stat !== undefined && splitStat(r.stat)[0] === stat)
       .reduce((n, r) => n + r.value, 0);
-    const parts = ([Stat.TotalDmg, Stat.DamageTaken, Stat.TBB] as const).map((stat): [Stat, number] => [stat,
+    const parts = ([Stat.TotalDmg, Stat.DamageTaken, Stat.Amp2, Stat.TBB] as const).map((stat): [Stat, number] => [stat,
       half(stat)])
       .filter(([, value]) => value);
     // Tune Break Boost always foots its own section: it is points, so the column's % Total under it
@@ -749,6 +754,7 @@ export function rowValues(
     below("amp", "Amplification Multiplier", f.ampFactor);
     if (f.dealtFactor !== 1) below("dealt", "Total Damage Multiplier", f.dealtFactor);
     if (f.takenFactor !== 1) below("dealt", "Damage Taken Multiplier", f.takenFactor);
+    if (f.amp2Factor !== 1) below("dealt", "Amplification (own bucket) Multiplier", f.amp2Factor);
     if (tune(snap.action)) below("dealt", "Tune Break Boost Multiplier", f.tbbFactor);
     below("effRes", "Resistance Factor", f.resFactor, false);
     below("cr", "Average Crit Multiplier", f.critFactor);

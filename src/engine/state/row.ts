@@ -32,9 +32,11 @@ export const SUBTYPE_CRIT_DMG_INDEX = STAT_COUNT + 3;
  *  only "deals N% more" / "takes N% more" a dot row reads, split off exactly as the amp above. */
 export const SUBTYPE_TOTAL_DMG_INDEX = STAT_COUNT + 4;
 export const SUBTYPE_DAMAGE_TAKEN_INDEX = STAT_COUNT + 5;
+/** And the part of `Stat.Amp2` scoped to a `Subtype`, the only one a dot row reads, as for `Stat.Amp`. */
+export const SUBTYPE_AMP2_INDEX = STAT_COUNT + 6;
 /** One stat row: every stat plus the split slots above, indexed by the stat itself. */
 export type StatRow = Float64Array;
-export const STAT_ROW_LENGTH = STAT_COUNT + 6;
+export const STAT_ROW_LENGTH = STAT_COUNT + 7;
 /** A fresh all-zero row. Untraced runs reuse each slot's rows, so only a traced run allocates per action. */
 export const statRow = (): StatRow => new Float64Array(STAT_ROW_LENGTH);
 /** What every action's own `effective` starts as; read-only. */

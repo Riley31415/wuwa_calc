@@ -3,15 +3,21 @@
 - avoid creating special cases unless I specifically tell you to. Systems should be generalized and simple.
 - do not read TODO.md
 - comments: 1-2 lines max
-- read web pages as a human would; never screenshot them
+- read web pages as a human would; never screenshot them. If a page cannot be fetched automatically (WebFetch or a
+  web-fetch agent refused, a Cloudflare check), get its data with
+  `python C:/Users/Riley/Documents/python/wuwa_krillion/tools/browse.py URL [selector]`: it opens the installed Chrome
+  on a hidden desktop of its own, so it never takes focus (Playwright, a kept profile), and prints the page's text;
+  `#mw-content-text` gives a wiki article alone.
+  The wiki is https://wutheringwaves.wiki.gg/
 - DO NOT stage changes, commit changes, or push changes to git
 - use LF for newlines not CRLF
 - `.ts` code: no line over 120 columns (an import stays on one line, however long), no file over 1000 lines, no cycle of value imports — `npm run check` tests all three, `npm run wrap` breaks long lines
 - no header comment on a resonator file: what explains a buff or action goes above it
 
 # where the rest lives
-- `docs/resonators.md` — implementing a kit: reading its text, gauges and conditions, buff wording, naming, units, and sourcing/importing its numbers (wuwalab, nanoka, encore, frames, concerto): before adding, changing or re-syncing a kit or an echo
+- `docs/resonators.md` — implementing a kit: reading its text, gauges and conditions, buff wording, naming, units, and sourcing/importing its numbers (wuwalab, nanoka, encore, frames, concerto): before adding, changing or re-syncing a kit or an echo; its # beta kits: frame, hit and priority assumptions for a kit with only its text
 - `docs/rotations.md` — SWAPIN and Intro chains, `ResonanceMode`, `after`/`notAfter`, positions: before writing or changing a rotation
-- `docs/betakit.md` — frame, hit and priority assumptions for a kit with only its text: before adding or changing one
 - `docs/banners.md` — static and animated banner art: sources, `tools/banners/setup.py`, coverage: before adding or changing a resonator's art
-- `docs/engine.md` — how a press plays (cuts, hold/mash and `heldInput`, priority, echo casts, hooks, timers): before writing hooks or cuts
+- `docs/engine.md` — fight length, a press's cast and bullets, cast/hit/end hooks, gains, stat hooks, Outro handoffs, the timers, `GameBuff` (a buff from the game's own row): before writing hooks, gains, stats or a GameBuff
+- `docs/transitions.md` — inputs and `Timing` kinds, priority, dashes and dodges, the swap cooldown, and cuts: timings, the watch, buffers, hold/mash and `heldInput`, swaps, the Tune Break as a cut: before setting a press's input, priority or no-swap frames, or writing timings or cuts
+- `docs/echoes.md` — echo casts (summons, transforms, pseudo-transforms, chains) and echo/sonata data: before adding or changing an echo

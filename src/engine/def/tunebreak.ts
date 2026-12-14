@@ -3,18 +3,18 @@
  * enemy states around it. The engine owns nothing but the off-tune bar as a counter — the rest is
  * here, equipped onto `State.enemy` the way a member's own kit is equipped onto them.
  */
-import { Attribute, Cast, EnemyStat, Input, Position, Scaling, Stat, Type, WeaponType } from "../engine/def/stats.js";
-import { Buff, Debuff, Gear } from "../engine/def/gear.js";
-import type { BuffDef } from "../engine/def/gear.js";
-import { Resonator, DEFAULT_PRESSES } from "../engine/def/resonator.js";
-import { applied, currentCast, currentHit, runningAction, currentTeam, isCast, isType, hitting, chainAs, nextPresses, currentMember, queue, queueEvent, applyEnemy, revokeEnemy, stacksOfEnemy, consume, addEnemyStat, addStat, getStat, triggeredAction } from "../engine/hooks/context.js";
-import type { State } from "../engine/state/state.js";
-import { equip } from "../engine/state/setup.js";
-import { Action, isPlainDash } from "../engine/def/action.js";
-import { ActionField } from "../engine/def/field.js";
-import { pickInput } from "../engine/play/inputs.js";
-import type { ActionDef } from "../engine/def/actiondef.js";
-import { ENEMY_MAX_OFFTUNE } from "../engine/score/damage.js";
+import { Attribute, Genre, EnemyStat, Input, Position, Scaling, Stat, Type, WeaponType } from "./stats.js";
+import { Buff, Debuff, Gear } from "./gear.js";
+import type { BuffDef } from "./gear.js";
+import { Resonator, DEFAULT_PRESSES } from "./resonator.js";
+import { applied, currentCast, currentHit, runningAction, currentTeam, isGenre, isType, hitting, chainAs, nextPresses, currentMember, queue, queueEvent, applyEnemy, revokeEnemy, stacksOfEnemy, consume, addEnemyStat, addStat, getStat, triggeredAction } from "../hooks/context.js";
+import type { State } from "../state/state.js";
+import { equip } from "../state/setup.js";
+import { Action, isPlainDash } from "./action.js";
+import { ActionField } from "./field.js";
+import { pickInput } from "../play/inputs.js";
+import type { ActionDef } from "./actiondef.js";
+import { ENEMY_MAX_OFFTUNE } from "../score/damage.js";
 
 /* ---------------------------------------------------------------------------- the enemy */
 
@@ -90,7 +90,7 @@ function breakReady(behind: Readonly<Action>): boolean {
   // ...nor behind a wait (`waitFor()`'s rows, every one named "Wait ..."): it is no press at all
   if (behind.name.startsWith("Wait ")) return false;
   // ...nor behind a dodge or a jump, played out or not: the bar waits for the press after it
-  if (isCast(behind, Cast.Dash) || isCast(behind, Cast.Jump)) return false;
+  if (isGenre(behind, Genre.Dash) || isGenre(behind, Genre.Jump)) return false;
   // ...nor inside a time stop standing now
   if (team.frozenFrom(team.real) !== 0) return false;
   // ...nor while the on-field resonator's own break is barred (none of theirs valid)
@@ -101,7 +101,7 @@ function breakReady(behind: Readonly<Action>): boolean {
   const member = currentMember(), stood = member.position, at = tb.endPosition ?? stood;
   let skipped = false, first = true;
   for (const next of nextPresses()) {
-    if (!skipped && isCast(next, Cast.Dash) && isPlainDash(next)) {
+    if (!skipped && isGenre(next, Genre.Dash) && isPlainDash(next)) {
       skipped = true;
       continue;
     }
@@ -167,7 +167,7 @@ export const TUNE_BREAK_ENEMY = new Resonator({
     if (placed && !triggeredAction()) placed.presses++;
     settleClear(t);
     // an Intro input's cast and a transform's clear it as cast; a time stop on its first frame — the break's own too
-    if (press.input === Input.Intro || press.transformFrames > 0 || (press.timestop > 0 && press.timestopFrom === 0))
+    if (press.input === Input.Intro || press.blocks.morph > 0 || (press.timestop > 0 && press.timestopFrom === 0))
       revokeEnemy(BREAK_AVAILABLE);
     // a later one replaces any still to come, as its freeze drops that one's (`State.freeze()`)
     else if (press.timestop > 0) holdFrame(CLEAR_PENDING, t + press.timestopFrom);
@@ -201,7 +201,7 @@ export const TUNE_BREAK_ENEMY = new Resonator({
  *  Break, and the Shifting only decides which Interfered it leaves behind. Reports under the
  *  enemy's own bucket rather than whoever was on field. */
 export const TUNE_BREAK = new Action("Tune Break (Auto Generated)", {
-  element: Attribute.Physical, scaling: Scaling.Tune, cast: Cast.TuneBreak, type: Type.Break,
+  element: Attribute.Physical, scaling: Scaling.Tune, genre: Genre.TuneBreak, type: Type.Break,
   // every break, a kit's own too: only on a full bar
   input: Input.TuneBreak, minOfftune: ENEMY_MAX_OFFTUNE,
   bullets: [{ hitFrame: 90, mv: 160000 }], slot: TUNE_BREAK_ENEMY.name,
@@ -235,12 +235,12 @@ export const BROADBLADE_BREAK: TuneBreakHit[] = [[4, 17334], [26, 22666], [66, 1
 
 /** The break as one resonator performs it: its bullets, played over their own frames — a form of
  *  `TUNE_BREAK`, so every `runningAction(TUNE_BREAK)` still reads it. Its priority holds to its end
- *  unless the kit's own break drops sooner (`animPriority`); `noSwapFrames` is wuwalab's `no_swap`. */
-export function tuneBreak(animFrames: number, noSwapFrames: number, timestop: readonly [number, number],
+ *  unless the kit's own break drops sooner (`animPriority`); `noSwap` is wuwalab's `no_swap`. */
+export function tuneBreak(animFrames: number, noSwap: number, timestop: readonly [number, number],
     motionStop: readonly [number, number], bullets: TuneBreakHit[],
     animPriority = TUNE_BREAK.def.animPriority): Action {
-  const out = TUNE_BREAK.variant(TUNE_BREAK.name, { animFrames, noSwapFrames, animPriority, timestop, motionStop,
-    bullets: bullets.map(([hitFrame, mv, commitFrame]) => ({ hitFrame, mv, commitFrame })) });
+  const out = TUNE_BREAK.variant(TUNE_BREAK.name, { animFrames, blocks: { swap: noSwap }, animPriority, timestop,
+    motionStop, bullets: bullets.map(([hitFrame, mv, commitFrame]) => ({ hitFrame, mv, commitFrame })) });
   out.formOf = TUNE_BREAK;
   return out;
 }
@@ -335,7 +335,8 @@ function shifting(name: string, interfered: Debuff, full = false, windows: Debuf
   const self: Debuff = new Debuff({
     name, duration: 60 * 25,
     updateDebuffs: () => {
-      if (!runningAction(TUNE_BREAK)) return;
+      // a break spends it on its first hit only: a Shifting its own later hits lay waits for the next break
+      if (!runningAction(TUNE_BREAK) || !hitting() || currentHit().index > 0) return;
       revokeEnemy(self);
       // only one Interfered on the target at a time: the break's own replaces any other still standing
       for (const other of INTERFEREDS) if (other !== interfered) revokeEnemy(other);

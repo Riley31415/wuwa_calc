@@ -45,8 +45,8 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 :root {
-  /* accents, the same in both themes. Links, check marks, box openers, cancel tags and the outlines of buttons and
-     pick boxes; Phrolova's colour, kept for the nav, View Rotation, the pin and the tier list's links */
+  /* accents, the same in both themes. Links (View Rotation's too), check marks, box openers, the lit pin, cancel tags
+     and the outlines of buttons and pick boxes; Phrolova's colour, kept for the nav and the tier list's links */
   --link:  #5b9cff;
   --brand: #c63568;
   /* what a figure or tag says: a swap, the Energy bar (and T2), a lead line (and T1), a warning or hit cancel, short or
@@ -1099,9 +1099,7 @@ main::after {
   font: inherit;
   color: var(--text);
   text-align: left;
-  cursor: pointer;
 }
-.tcopt-name:hover { color: var(--link); }
 .tcopt input[type="checkbox"] { flex: none; margin: 0; accent-color: var(--link); cursor: pointer; }
 /* what the name opens, ruled off from it rather than floating under it */
 .tcopt-desc {
@@ -1111,9 +1109,8 @@ main::after {
   color: var(--text-dim);
   line-height: 1.5;
 }
-.tcopt-desc[hidden] { display: none; }
-/* the Settings box (options.ts's own `settingsBox`): Numbers, Matrix and Cost a line each, one grid so every
-   control starts level after the longest label, the explanations opening under them */
+/* the Settings box (options.ts's own `settingsBox`): Numbers, Matrix Kits and Cost a line each, one grid so every
+   control starts level after the longest label */
 .setrows { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 7px; margin-top: 7px; }
 .setrow { display: contents; }
 .setrow > :not(.setlabel) { justify-self: start; }
@@ -1362,6 +1359,8 @@ main::after {
   align-content: start;
 }
 .trow .c.num { text-align: right; color: var(--text); }
+/* centred: the Compare, Details and Pin headings, and the team column in DPS (DPR's loop time keeps it flush right) */
+.trow .c.mid { text-align: center; }
 /* a member's own name — full-strength text colour, a left bar and a background wash, same trick
    as the detail table's own member column (`--mem`, see index.js's `gearPopover`/`comparisonTable`) */
 .trow .c.name {
@@ -1412,8 +1411,7 @@ main::after {
 .trow .c.slotdpr, .trow .c.slotcompare { background: var(--mem-surface); color: var(--mem-text, var(--text)); }
 .trow:not(.thead):hover .c.slotdpr, .trow:not(.thead):hover .c.slotcompare { background: var(--mem-hover); }
 .trow.thead .c.huehead { cursor: pointer; }
-.trow.thead .c.huehead:hover { color: var(--text); }
-/* a Slot heading opens and shuts that slot's Personal column (table.ts's `personalOpen`), its marker pointing down
+.trow.thead .c.huehead:hover { color: var(--text); }/* a Slot heading opens and shuts that slot's Personal column (table.ts's `personalOpen`), its marker pointing down
    while shut and right once open */
 .trow.thead .c.slothead { cursor: pointer; }
 .trow.thead .c.slothead:hover, .trow.thead .c.slothead.open { color: var(--text); }
@@ -1458,12 +1456,12 @@ main::after {
 .tgrid.hued .trow:not(.thead):hover .c.baseline {
   background: color-mix(in srgb, hsl(var(--hue, 120) 60% 42%) 20%, var(--surface));
 }
-/* the Pin column (table.ts's `pinCell`): a faint pin, tilted like the emoji, that turns Phrolova's colour
+/* the Pin column (table.ts's `pinCell`): a faint pin, tilted like the emoji, that turns the link's blue
    once the row is pinned; only a hover on the cell itself lifts an unpinned one */
 .trow .c.pin { cursor: pointer; text-align: center; }
 .trow .c.pin .pinmark { width: 14px; height: 14px; vertical-align: -2px; fill: var(--text-dim); transform: rotate(45deg); }
 .trow .c.pin:not(.on):hover .pinmark { fill: var(--text); }
-.trow .c.pin.on .pinmark { fill: var(--brand); }
+.trow .c.pin.on .pinmark { fill: var(--link); }
 
 /* the pinned row: an outline only, since its colour is already the ramp's green */
 .trow.isbaseline .c.baseline {
@@ -1482,31 +1480,29 @@ main::after {
   pointer-events: none;
 }
 
-/* the row's own link cell, last in the row: "view rotation" and a small arrow marker,
-   navigating to that team's own full rotation/event-log page */
+/* the row's own link cell, under Details: "view rotation" and a small arrow marker, navigating to that team's own
+   full rotation/event-log page; an underlined link, the inline-block arrow left out of the underline */
 .gotodetail { cursor: pointer; }
-/* the comparison table's own link cell reads quiet and lowercase beside the figures */
-.trow .c.gotodetail { color: var(--text-dim); text-transform: lowercase; }
+.trow .c.gotodetail { color: var(--link); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 /* the Team Avg DPR figure opens its breakdown on a click, not a hover (see `wireSourcePanels`) */
 .c.teamdpr { cursor: pointer; }
-/* the link lights in Phrolova's colour with its marker; restated under `.trow .c` to beat that cell's quiet colour */
-.gotodetail:hover, .trow .c.gotodetail:hover { color: var(--brand); }
+/* a hover lifts the link's colour, the underline staying put */
+.trow .c.gotodetail:hover { color: color-mix(in srgb, var(--link) 70%, var(--text)); }
 /* ...and the Slot headings, which open that position's own Personal DPR column rather than
    navigating — same marker, so both places that open something read the same. */
-.gotodetail .arrow, .tcopt-name .arrow, .trow.thead .c.slothead .arrow {
+.gotodetail .arrow, .trow.thead .c.slothead .arrow {
   display: inline-block;
   margin-left: 4px;
   color: var(--text-dim);
   transition: color .12s, transform .12s;
 }
-.gotodetail:hover .arrow { color: var(--brand); transform: translateX(2px); }
-.tcopt-name:hover .arrow { color: var(--link); }
+/* nudged by `left`, not a transform: a transform's transition promotes the arrow to a layer of its own for its
+   0.12s, and the layers' swap re-rasterises the text beside it (the Compare % twitched) */
+.gotodetail .arrow { position: relative; left: 0; color: inherit; transition: color .12s, left .12s; }
+.gotodetail:hover .arrow { left: 2px; }
 /* a Slot heading's marker lifts with the heading itself rather than picking up Phrolova's colour — the
    whole cell is the target, so the two read as one thing lighting up */
 .trow.thead .c.slothead:hover .arrow { color: var(--text); }
-/* the ordinary disclosure reading: pointing right at a shut box, swung down once it is open */
-.tcopt-name .arrow { transform: none; }
-.tcopt.open .tcopt-name .arrow { transform: rotate(90deg); }
 
 /* the gear popover: `.pop`'s rows with a little more room, its rows running longer */
 .pop.gear td.v { padding-left: 14px; }

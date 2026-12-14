@@ -1,14 +1,14 @@
 /** Mainslot echoes and sonatas from Mengzhou (versions 3.5-3.8). */
-import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Stat, Attribute, Type, Genre, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { handoff } from "../engine/hooks/buffs.js";
-import { applied, onApplied, onInflict, onCast, either, cancelHits, queue, queueOutro, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { applied, onApplied, onInflict, onGenre, either, cancelHits, queue, queueOutro, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { Action } from "../engine/def/action.js";
-import { SHIELD, HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, HEALS } from "../resonators/status.js";
-import { gainedUnison, unisonResponse } from "../resonators/unison.js";
-import { TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
-import { PseudoTransformEcho, SummonEcho, TransformEcho } from "./echo.js";
+import { SHIELD, HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, HEALS } from "../engine/def/status.js";
+import { gainedUnison, unisonResponse } from "../engine/def/unison.js";
+import { TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
+import { PseudoTransformEcho, InstaSummonEcho, SummonEcho, TransformEcho } from "./echo.js";
 
 /* ------------------------------------------------------------------------------ Jingran, 3.6 */
 
@@ -65,7 +65,7 @@ export const CALAMITY_EFFIGY_MAINSLOT = new Mainslot({
   grants: [{ on: onInflict(TUNE_STRAIN_SHIFTING), buff: CALAMITY_EFFIGY_STRAIN }],
 });
 export const CALAMITY_EFFIGY = new TransformEcho("Echo - Calamity Effigy", {
-  mainslot: CALAMITY_EFFIGY_MAINSLOT, endPosition: Position.Grounded, animFrames: 124,
+  mainslot: CALAMITY_EFFIGY_MAINSLOT, endPosition: Position.Grounded, animFrames: 106, blocks: { morph: 96 },
   bullets: [{ hitFrame: 80, commitFrame: 61, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Aero, scaling: Scaling.Atk, type: Type.Echo,
@@ -103,8 +103,9 @@ export const THOUSAND_PUPPET_PAVILION_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Heavy]],
 });
+// its GA drops it to priority 0 at 0.2s (12 frames), well ahead of the montage's EndSkill at 33
 export const THOUSAND_PUPPET_PAVILION = new PseudoTransformEcho("Echo - Thousand-Puppet Pavilion", {
-  mainslot: THOUSAND_PUPPET_PAVILION_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 4,
+  mainslot: THOUSAND_PUPPET_PAVILION_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 12,
   // its own hit; the blades' 41.04% ticks are BLADE_OF_THOUSAND_MEMORIES below
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 47, commitFrame: 0, mv: 10944,
     energy: 152 }],
@@ -254,7 +255,7 @@ export const ELECTRIC_REFLECTION_BUFF = new Buff({
   name: "Flash of Electric Reflection 5pc",
   duration: 60 * 15,
   stats: [[Stat.DmgBonus, 10, Attribute.Electro]],
-  grants: [{ on: onCast(Cast.Outro), buff: () => ELECTRIC_REFLECTION_HANDOFF, to: BuffTarget.Next }],
+  grants: [{ on: onGenre(Genre.Outro), buff: () => ELECTRIC_REFLECTION_HANDOFF, to: BuffTarget.Next }],
 });
 export const ELECTRIC_REFLECTION_HANDOFF = handoff("Flash of Electric Reflection 5pc (outro)",
   () => addStat(Stat.DmgBonus, 25, Attribute.Electro));
@@ -269,7 +270,7 @@ export const FORMRENDER_MAINSLOT = new Mainslot({
   cost: 3,
   stats: [[Stat.ER, 10]],
 });
-export const FORMRENDER = new SummonEcho("Echo - Formrender", {
+export const FORMRENDER = new InstaSummonEcho("Echo - Formrender", {
   mainslot: FORMRENDER_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 39, commitFrame: 0, mv: 27360,
     energy: 380 }],

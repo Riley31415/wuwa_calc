@@ -11,11 +11,11 @@ import type { RowScore } from "../../src/solve/teamrun.js";
 import { TEAMS, bestPicks, filters, MATRIX_RESONATORS, memberLabel } from "../../src/page/model.js";
 import { applyHash, syncHash, pageUrl } from "../../src/page/state/hash.js";
 import { loadSolves, saveSolves } from "../../src/page/state/solvestore.js";
-import { settingsBox, closedHelp } from "../../src/page/ui/options.js";
+import { settingsBox } from "../../src/page/ui/options.js";
 import { paint, solveAll, cancelQueued } from "../../src/page/state/pool.js";
 import { overlayPhase, overlayHide, barReset, barProgress, redrawWaits } from "../../src/page/state/loading.js";
 import { showError } from "../../src/page/ui/errors.js";
-import { buildOf, drawPage, wireHelp, clearBuilds, dprOf } from "../../src/page/ui/roster.js";
+import { buildOf, drawPage, clearBuilds, dprOf } from "../../src/page/ui/roster.js";
 import { esc } from "../../src/page/ui/dom.js";
 
 const app = document.getElementById("app")!;
@@ -95,12 +95,10 @@ function render(): void {
   const head = `<div class="c">Resonator</div>`
     + `<div class="c num">Team Avg DPR</div>`
     + `<div class="c num huehead" title="Click to colour the column by rank">Compare</div><div class="c"></div>`;
-  const boxes = settingsBox({ cost: filters.cost, open: !closedHelp.has("settings"), matrix: filters.matrix.length > 0 });
+  const boxes = settingsBox({ cost: filters.cost, matrix: filters.matrix.length > 0 });
   drawPage(app, boxes, "", 4, head, body);
   app.querySelector(".tgrid")?.classList.toggle("hued", hued);
 }
-
-wireHelp(app, render);
 
 app.addEventListener("click", (e) => {
   const at = e.target as Element;

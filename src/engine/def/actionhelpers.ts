@@ -28,11 +28,6 @@ export function cancelCost(a: Action, t: Timing | null, n = 0): { action: number
 export const listOf = <T>(l: T | readonly T[]): (() => readonly T[]) => Array.isArray(l) ? () => l as readonly T[]
   : () => [l as T];
 export const names = (l: readonly { name: string; }[]): string => l.map((g) => g.name).join(", ");
-/** Is `a` (or what it is a part or cut of) a transform echo's press (`transformFrames`)? */
-export const transforms = (a: Action): boolean => {
-  while (a.formOf) a = a.formOf;
-  return a.transformFrames > 0;
-};
 /** The bullets `.hit(n)` / `.commit(n)` count: a hit is a bullet dealing damage (a gauge event or a heal is none),
  *  a commit any bullet's. */
 const counted = (a: Action, t: Timing.Hit | Timing.Commit): readonly Bullet[] =>

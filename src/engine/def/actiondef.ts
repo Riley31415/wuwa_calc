@@ -3,7 +3,8 @@ import type { Gear, GearDef } from "./gear.js";
 import type { Mainslot } from "./resonator.js";
 import type { Action, Cooldown } from "./action.js";
 import type { ActionField } from "./field.js";
-import type { Attribute, Type, Subtype, Cast, Scaling, Input, Position, Node } from "./stats.js";
+import type { Blocks } from "./blocks.js";
+import type { Attribute, Type, Subtype, Genre, Scaling, Input, Position, Node } from "./stats.js";
 
 /** How a press hands over to the next (`Action.timing`): written (`.commit(n)`, `.instant()`, `.hit(n)`,
  *  `.timed(n)`; `Implied` unwritten, played at its last commit, into a swap too), the
@@ -90,9 +91,9 @@ export interface ActionDef extends GearDef {
   element?: Attribute | null;
   type?: Type | null;
   subtype?: Subtype | null;
-  /** Unset, `Cast.None`: nobody's cast (a coordinated hit, a queued follow-up, a wait). */
-  cast?: Cast;
-  subcast?: Cast;
+  /** Unset, `Genre.None`: nobody's cast (a coordinated hit, a queued follow-up, a wait). */
+  genre?: Genre;
+  subgenre?: Genre;
   node?: Node | null;
   scaling?: Scaling | null;
   /** What the *cast* banks, the moment it is pressed: a spend (an outro's -100 Concerto, a forte
@@ -187,18 +188,15 @@ export interface ActionDef extends GearDef {
    *  `priority_timeline` less its opening `[0, castPriority]`): it holds its cast priority until
    *  its first window, so `{ 10: 2 }` on a cast-5 press holds 5 until frame 10, then 2. Another
    *  press cuts it only where that press's `castPriority` is higher; a swap is gated by
-   *  `noSwapFrames` instead. */
+   *  `blocks.swap` instead. */
   animPriority?: Readonly<Record<number, number>>;
   /** The tier this press cuts in at (wuwalab's `skill_priority`), against the `animPriority` of
    *  the press it cuts. Unset, nothing checks it — nor does anything for an OFF_FIELD hit or the swap input
-   *  (`Input.SwapOut`), which `noSwapFrames` alone gates; an animated Outro's own is what it holds. */
+   *  (`Input.SwapOut`), which `blocks.swap` alone gates; an animated Outro's own is what it holds. */
   castPriority?: number;
-  /** The frames the resonator can't swap out for (wuwalab's `no_swap`): a swap or an Outro after it waits them out.
-   *  At least to the `timestop`'s end, capped at `animFrames`. */
-  noSwapFrames?: number;
-  /** The frames only a Dodge-input press can cut it (a transform echo's whole animation): any other waits them out;
-   *  a swap or an Outro is free. */
-  transformFrames?: number;
+  /** The game's tags it puts on its owner that refuse presses, each the frames from its cast (blocks.ts): a press
+   *  one refuses waits it out, priority permitting past it. */
+  blocks?: Blocks;
   /** An Intro's frame the Outro buffs queued for it land on, their durations starting there. */
   qteFrames?: number;
   /** The press's bullets, each landing on its own frame (wuwalab's `hits`), each with what it deals

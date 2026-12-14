@@ -1,4 +1,4 @@
-import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Subtype, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -12,7 +12,7 @@ import { JUE_MAINSLOT, CELESTIAL_LIGHT_5PC, JUE } from "../../echoes/jinzhou.js"
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { UNISON, unisonOutro } from "../unison.js";
+import { UNISON, unisonOutro } from "../../engine/def/unison.js";
 import { SUHSIN_MAINSLOT, SWORN_VIGIL_5PC, SUHSIN } from "../../echoes/mengzhou.js";
 
 /* ----------------------------------------------------------------------------------- actions */
@@ -30,18 +30,18 @@ const ORDINATION_GLOW = new Buff({ name: "Jinhsi: Ordination Glow", duration: 60
 // --- Slash of Breaking Dawn, the chain she plays only outside Incarnation. Her real loop enters
 //     Incarnation off the Intro, so none of these are placed below.
 const BA1 = jinhsiAction("Basic - Slash of Breaking Dawn 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: [ORDINATION_GLOW], animFrames: 28, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  lacks: [ORDINATION_GLOW], animFrames: 28, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 17, mv: 6647, energy: 124, concerto: 248, offtune: 3960 }]});
 const BA2 = jinhsiAction("Basic - Slash of Breaking Dawn 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
   castPosition: Position.Grounded, lacks: [ORDINATION_GLOW], animFrames: 45, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+  genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 3899, energy: 73, concerto: 146, offtune: 2324 },
     { hitFrame: 27, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
     { hitFrame: 34, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
     { hitFrame: 42, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
   ]});
 const BA3 = jinhsiAction("Basic - Slash of Breaking Dawn 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 47, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 47, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
     { hitFrame: 18, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
     { hitFrame: 21, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
@@ -52,14 +52,14 @@ const BA3 = jinhsiAction("Basic - Slash of Breaking Dawn 3", { input: Input.Basi
     { hitFrame: 39, mv: 3194, energy: 60, concerto: 119, offtune: 1904 },
   ]});
 const BA4 = jinhsiAction("Basic - Slash of Breaking Dawn 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 74, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 74, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 25, mv: 6309, energy: 118, concerto: 236, offtune: 3760 },
     { hitFrame: 33, mv: 9463, energy: 177, concerto: 353, offtune: 5640 },
   ],
   updateBuffs: () => applyCurrent(RADIANCE_WINDOW, 1),
 });
 const HA = jinhsiAction("Heavy - Slash of Breaking Dawn", { input: Input.BasicHold, animFrames: 106, castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
     { hitFrame: 22, commitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
     { hitFrame: 29, commitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
@@ -70,13 +70,13 @@ const HA = jinhsiAction("Heavy - Slash of Breaking Dawn", { input: Input.BasicHo
   ]});
 const MA = jinhsiAction("Mid-air - Slash of Breaking Dawn Plunge", { input: Input.Basic, castPosition: Position.Midair,
   lacks: [ORDINATION_GLOW], endPosition: Position.Grounded, animFrames: 95, animPriority: { 71: 2 }, castPriority: 6,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 7, mv: 1233, energy: 6, concerto: 10, offtune: 496 },
     { hitFrame: 38, mv: 2466, energy: 11, concerto: 20, offtune: 992 },
     { hitFrame: 52, mv: 8629, energy: 37, concerto: 70, offtune: 3472 },
   ]});
-const DC = jinhsiAction("Dodge Counter - Slash of Breaking Dawn", { input: Input.Basic, inputPriority: 1,
-  after: [SUCCESSFUL_DODGE], animFrames: 48, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter,
+const DC = jinhsiAction("Dodge Counter - Slash of Breaking Dawn", { input: Input.Basic, inputPriority: 11,
+  after: [SUCCESSFUL_DODGE], animFrames: 48, castPriority: 2, node: Node.Normal, genre: Genre.DodgeCounter,
   type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
     { hitFrame: 18, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
@@ -86,13 +86,13 @@ const DC = jinhsiAction("Dodge Counter - Slash of Breaking Dawn", { input: Input
     { hitFrame: 30, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
     { hitFrame: 33, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
     { hitFrame: 39, mv: 4402, energy: 82, concerto: 164, offtune: 2624 },
-  ], castConcerto: 1000});
+  ]});
 
 // --- Trailing Lights of Eons, and the alternative skill that opens Incarnation. Trailing Lights
 //     (3s) and Crescent Divinity (10s) share one cooldown, each setting it to its own length
 const SKILL_CD = new Cooldown({ frames: 60 * 3 });
 const Skill = jinhsiAction("Skill - Trailing Lights of Eons", { input: Input.Skill, animFrames: 64,
-  animPriority: { 64: 2 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  animPriority: { 64: 2 }, castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, genre: Genre.Skill, type: Type.Skill,
   bullets: [
     { hitFrame: 11, mv: 1946, energy: 28, concerto: 55, offtune: 870 },
     { hitFrame: 16, mv: 1946, energy: 28, concerto: 55, offtune: 870 },
@@ -102,7 +102,7 @@ const Skill = jinhsiAction("Skill - Trailing Lights of Eons", { input: Input.Ski
   ]});
 const Skill2 = jinhsiAction("Skill - Overflowing Radiance", {
   animFrames: 84, castPriority: 4, cooldown: 60 * 12, input: Input.Skill, inputPriority: 1, holds: RADIANCE_WINDOW,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 11, mv: 987, energy: 7, offtune: 199 },
     { hitFrame: 16, mv: 987, energy: 7, offtune: 199 },
     { hitFrame: 21, mv: 987, energy: 7, offtune: 199 },
@@ -122,24 +122,26 @@ const Skill2 = jinhsiAction("Skill - Overflowing Radiance", {
 // --- Forte Circuit (Luminal Synthesis). The Incarnation basic chain is Resonance Skill DMG by its
 //     own text, so it is tagged Skill and cast Basic; the Heavy and the Dodge Counter are not.
 const IncBA1 = jinhsiAction("Basic - Incarnation 1", { input: Input.Basic, inputPriority: 2, holds: INCARNATION,
-  lacks: ORDINATION_GLOW, animFrames: 26, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Skill,
+  lacks: ORDINATION_GLOW, animFrames: 26, castPriority: 2, node: Node.Forte, genre: Genre.Basic, type: Type.Skill,
   bullets: [{ hitFrame: 15, commitFrame: 12, mv: 8862, energy: 124, concerto: 124, offtune: 3960 }]});
 const IncBA2 = jinhsiAction("Basic - Incarnation 2", { input: Input.Basic, inputPriority: 3, after: [IncBA1],
-  holds: INCARNATION, animFrames: 41, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [
+  holds: INCARNATION, animFrames: 41, castPriority: 2, node: Node.Forte, genre: Genre.Basic, type: Type.Skill,
+    bullets: [
     { hitFrame: 16, commitFrame: 13, mv: 7797, energy: 109, concerto: 109, offtune: 3485 },
     { hitFrame: 25, commitFrame: 13, mv: 2599, energy: 37, concerto: 37, offtune: 1162 },
     { hitFrame: 29, commitFrame: 13, mv: 2599, energy: 37, concerto: 37, offtune: 1162 },
   ]});
   // theoretical commit from 18-24, but window is small
 const IncBA3 = jinhsiAction("Basic - Incarnation 3", { input: Input.Basic, inputPriority: 3, after: [IncBA2],
-  holds: INCARNATION, animFrames: 54, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [
+  holds: INCARNATION, animFrames: 54, castPriority: 2, node: Node.Forte, genre: Genre.Basic, type: Type.Skill,
+    bullets: [
     { hitFrame: 26, commitFrame: 18, mv: 9944, energy: 139, concerto: 139, offtune: 4445 },
     { hitFrame: 31, mv: 6630, energy: 93, concerto: 93, offtune: 2964 },
   ]});
 /** Stage 4 ends Incarnation and hands her Ordination Glow, the window Illuminous Epiphany lives in. */
 const IncBA4 = jinhsiAction("Basic - Incarnation 4", {
   input: Input.Basic, inputPriority: 3, after: [IncBA3], holds: INCARNATION, animFrames: 87, castPriority: 2,
-  node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [
+  node: Node.Forte, genre: Genre.Basic, type: Type.Skill, bullets: [
     { hitFrame: 0, mv: 1867, energy: 27, concerto: 27, offtune: 835 },
     { hitFrame: 9, commitFrame: 0, mv: 1867, energy: 27, concerto: 27, offtune: 835 },
     { hitFrame: 18, commitFrame: 0, mv: 1867, energy: 27, concerto: 27, offtune: 835 },
@@ -154,20 +156,20 @@ const IncBA4 = jinhsiAction("Basic - Incarnation 4", {
   },
 });
 const IncHeavy = jinhsiAction("Heavy - Incarnation", { input: Input.Basic, holds: ORDINATION_GLOW, animFrames: 78,
-  animPriority: { 0: 6, 67: 2 }, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
+  animPriority: { 0: 6, 67: 2 }, castPriority: 2, node: Node.Forte, genre: Genre.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 36, mv: 4772, energy: 60, concerto: 60, offtune: 1920 },
     { hitFrame: 48, mv: 11134, energy: 140, concerto: 140, offtune: 4480 },
   ]});
-const IncDodge = jinhsiAction("Dodge Counter - Incarnation", { input: Input.Basic, inputPriority: 4,
+const IncDodge = jinhsiAction("Dodge Counter - Incarnation", { input: Input.Basic, inputPriority: 14,
   after: [SUCCESSFUL_DODGE], holds: INCARNATION, animFrames: 87, castPriority: 2, node: Node.Forte,
-  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+  genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 20, mv: 4389, concerto: 62, offtune: 1962 },
     { hitFrame: 48, mv: 3292, concerto: 46, offtune: 1472 },
     { hitFrame: 56, mv: 3292, concerto: 46, offtune: 1472 },
     { hitFrame: 71, mv: 10971, concerto: 154, offtune: 4904 },
-  ], castConcerto: 1000});
+  ]});
 const Skill3 = jinhsiAction("Skill - Crescent Divinity", { input: Input.Skill, inputPriority: 1, holds: INCARNATION,
-  animFrames: 87, castPriority: 4, cooldown: SKILL_CD, cooldownFrames: 60 * 10, node: Node.Forte, cast: Cast.Skill,
+  animFrames: 87, castPriority: 4, cooldown: SKILL_CD, cooldownFrames: 60 * 10, node: Node.Forte, genre: Genre.Skill,
   type: Type.Skill, bullets: [
     { hitFrame: 20, commitFrame: 29, mv: 10076, energy: 64, offtune: 2028 },
     { hitFrame: 53, mv: 7557, energy: 48, offtune: 1521 },
@@ -180,7 +182,7 @@ const Skill3 = jinhsiAction("Skill - Crescent Divinity", { input: Input.Skill, i
 const Skill4 = jinhsiAction("Forte Skill - Illuminous Epiphany", {
   animFrames: 174, castPriority: 10, timestop: [0, 132], motionStop: [0, 174], input: Input.Skill, inputPriority: 1,
     holds: ORDINATION_GLOW,
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
+  node: Node.Forte, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
     { hitFrame: 93, commitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
     { hitFrame: 99, commitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
@@ -213,17 +215,16 @@ const stellaGlamor = (): boolean => runningBullet(Skill4, -1) || runningBullet(S
 const Liberation = jinhsiAction("Liberation - Purge of Light", {
   input: Input.Liberation, animFrames: 231, animPriority: { 203: 0 }, castPriority: 10, timestop: [0, 231],
     motionStop: [0, 231], cooldown: 60 * 24,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation,
     bullets: [{ hitFrame: 106, mv: 49981, offtune: 25200 }, { hitFrame: 114, mv: 116622, offtune: 58800 }],
-    castConcerto: 2000, castEnergy: -15000,
+    castEnergy: -15000,
 });
 
 const Intro = jinhsiAction("Intro - Loong's Halo", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 42, animFrames: 60, noSwapFrames: 78,
+  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 42, animFrames: 60, blocks: { swap: 78 },
     animPriority: { 60: 1 }, castPriority: 11, motionStop: [4, 37],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 49, mv: 15905, energy: 1000,
-    offtune: 8000 }], castConcerto: 1000,
-  // "while not in Incarnation", it opens the Overflowing Radiance window
+  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [{ hitFrame: 49, mv: 15905, energy: 1000,
+    offtune: 8000 }], // "while not in Incarnation", it opens the Overflowing Radiance window
   updateBuffs: () => {
     if (!isHeld(INCARNATION)) applyCurrent(RADIANCE_WINDOW, 1);
   },
@@ -234,14 +235,14 @@ const Intro = jinhsiAction("Intro - Loong's Halo", {
  *  window is re-opened twice a rotation. */
 const Outro = jinhsiAction("Outro - Temporal Bender", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => applyCurrent(TEMPORAL_BENDER, 1),
 });
 const OutroUnison = unisonOutro(Outro);
 
 /* ------------------------------------------------------------------------------------- buffs */
 
-/* Unison itself is resonators/unison.ts's: whichever of her outros holds it is the free one, and the
+/* Unison itself is engine/def/unison.ts's: whichever of her outros holds it is the free one, and the
  * other pays the real bar. */
 
 /** Temporal Bender's own 20s window, off either of her outros. Its only job is to speed Eras in
@@ -391,6 +392,7 @@ const JINHSI_TALENTS = new Talent({
 
 export const JINHSI_RESONATOR = new Resonator({
   id: 1304,
+  body: Body.FemaleM,
   release: 1.1,
   name: "Jinhsi",
   matrix: matrix("Jinhsi", 25),

@@ -94,7 +94,7 @@ export class TeamMember {
   /** The frame the field was last handed to this member, and the visit that handed it — a repeating
    *  schedule always follows one visit with the same next one, so that visit names this one. */
   handoffAt = -1;
-  /** Game frame this member's transform window ends (`transformFrames`): nobody swaps or intros into them before it. */
+  /** Game frame this member's transform window ends (`blocks.morph`): nobody swaps or intros into them before it. */
   transformUntil = -Infinity;
   /** Real frame (the timer runs through time stop) before which nobody swaps back into this member: 60f
    *  from leaving the field, unless they left during their Intro; an Intro into them clears it. */

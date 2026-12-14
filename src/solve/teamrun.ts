@@ -7,7 +7,7 @@ import type { Loadout } from "../engine/def/loadout.js";
 import { State } from "../engine/state/state.js";
 import type { HitRecord } from "../engine/state/state.js";
 import type { PieceSwap } from "../engine/state/member.js";
-import { withTeam, setTracing, isCast } from "../engine/hooks/context.js";
+import { withTeam, setTracing, isGenre } from "../engine/hooks/context.js";
 import { equip, equipEnemy, menuStats } from "../engine/state/setup.js";
 import { settleGauges } from "../engine/score/result.js";
 import type { ChainGroup, Result, ResolvedSnapshot } from "../engine/score/result.js";
@@ -15,11 +15,11 @@ import { ER_SHORT, ER_TOLERANCE } from "../engine/state/gauges.js";
 import { runRotations } from "../engine/play/fight.js";
 import type { FightError } from "../engine/play/fight.js";
 import type { ActionField } from "../engine/def/field.js";
-import { TUNE_BREAK_ENEMY, placeBreaks } from "../resonators/tunebreak.js";
+import { TUNE_BREAK_ENEMY, placeBreaks } from "../engine/def/tunebreak.js";
 import { breakPlan } from "./breakplan.js";
 import { erRollValue } from "../echoes/substats.js";
 import type { Spread } from "../echoes/substats.js";
-import { Stat, Cast } from "../engine/def/stats.js";
+import { Stat, Genre } from "../engine/def/stats.js";
 import { ctx } from "../engine/state/runtime.js";
 import type { Report } from "../page/report.js";
 import type { EnergyNeed } from "../page/model.js";
@@ -848,7 +848,7 @@ function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace:
   const hits: HitRecord[][] = starts.map(() => []);
   for (const h of state.hits) {
     // an Outro's own hits land past the handoff it makes: the next rotation's, or none for the last
-    const outro = !!h.res && isCast(h.res.action, Cast.Outro);
+    const outro = !!h.res && isGenre(h.res.action, Genre.Outro);
     if (h.at > frames || (outro && h.at === frames)) {
       h.res = null;
       continue;

@@ -11,7 +11,7 @@ import { withTeam, setTracing } from "../../src/engine/hooks/context.js";
 import { equip, equipEnemy } from "../../src/engine/state/setup.js";
 import { damageFactors } from "../../src/engine/score/damage.js";
 import { Stat, Scaling } from "../../src/engine/def/stats.js";
-import { TUNE_BREAK_ENEMY } from "../../src/resonators/tunebreak.js";
+import { TUNE_BREAK_ENEMY } from "../../src/engine/def/tunebreak.js";
 import { ALL_TEAMS, teamKey } from "../../src/resonators/teams.js";
 import { teamFromKey, optimizeTeam, defaultFilters, comboOf } from "../../src/solve/solver.js";
 import type { Member, Combo, Pick, TeamCost } from "../../src/solve/solver.js";
@@ -64,7 +64,7 @@ function rowOf(s: ResolvedSnapshot): Row {
   return {
     name: s.action.name, fold, base: Math.floor(s.stats[base]!),
     x: [s.stats[pct]!, s.stats[flat]!, s.dmgBonus, s.stats[Stat.CritRate]!, s.stats[Stat.CritDmg]!,
-      d.finalMv * d.ampFactor * d.tbbFactor * d.resFactor * d.defFactor * d.dealtFactor * d.takenFactor],
+      d.finalMv * d.ampFactor * d.amp2Factor * d.tbbFactor * d.resFactor * d.defFactor * d.dealtFactor * d.takenFactor],
     typed: DMG_SUBSTATS.find((t) => rollSpread(t).tag === s.type) ?? -1, avg: s.avg,
   };
 }

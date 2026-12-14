@@ -369,7 +369,7 @@ export function comparisonTable(rows: TeamRow[]): string {
       + `data-team-key="${esc(run.teamKey)}"`
       + ` data-members="${esc(memberNames)}" data-total="${grand}">`
       + memberCells
-      + `<div class="c num total teamdpr" `
+      + `<div class="c num total teamdpr${teamMode === "dps" ? " mid" : ""}" `
         + `title="${CLICK} to view the team's damage breakdown"${deferredPop("dpr", key)}>${teamHtml(run)}</div>`
       + `<div class="c num total baseline" `
         + `data-team="${esc(key)}" title="${CLICK} to measure every team against this one">${rank.pct}</div>`
@@ -389,10 +389,10 @@ export function comparisonTable(rows: TeamRow[]): string {
     + (dprAt(i) ? `<div class="c num">Personal</div>` : "");
   const head = `<div class="trow thead">`
     + memberHead(3, 0) + memberHead(2, 1) + memberHead(1, 2)
-    + `<div class="c num dprhead">${TEAM_HEAD[teamMode]}</div>`
-    + `<div class="c num huehead" title="${CLICK} to colour the column by rank">Compare</div>`
-    + `<div class="c"></div>`
-    + `<div class="c pinhead">Pin</div>`
+    + `<div class="c num dprhead${teamMode === "dps" ? " mid" : ""}">${TEAM_HEAD[teamMode]}</div>`
+    + `<div class="c num huehead mid" title="${CLICK} to colour the column by rank">Compare</div>`
+    + `<div class="c mid">Details</div>`
+    + `<div class="c pinhead mid">Pin</div>`
     + `</div>`;
 
   // one grid track per column rendered above, position by position

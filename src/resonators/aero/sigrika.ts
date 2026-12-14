@@ -1,4 +1,4 @@
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -13,6 +13,7 @@ import { NAMELESS_EXPLORER_MAINSLOT, SOUND_OF_TRUE_NAME_5PC, NAMELESS_EXPLORER }
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { EchoRecord } from "../../echoes/record.js";
 
 /* ----------------------------------------------------------------------------------- actions */
 
@@ -37,27 +38,29 @@ const RUNE_ANSWER = { forte1: 1, updateDebuffs: () => gainRune(2, null) };
 // --- basics, mid-air, dodge counter (One, Two, Three) — Stage 4 opens Decipher
 // "with at least 50 points of Full Stop, her Basic Attack cycle starts from Stage 2"
 const BA1 = sigrikaAction("Basic - One, Two, Three 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: DECIPHER, animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  lacks: DECIPHER, animFrames: 22, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 14, mv: 5297, energy: 84, concerto: 167, offtune: 2664 }]});
 const MA = sigrikaAction("Mid-air - One, Two, Three Plunge", { input: Input.Basic, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 44, animPriority: { 36: 2 }, castPriority: 6, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 38, mv: 10478, energy: 155, concerto: 310,
+  genre: Genre.Basic, type: Type.Basic, bullets: [{ hitFrame: 38, mv: 10478, energy: 155, concerto: 310,
   offtune: 4960 }]});
 // "after a successful Dodge in mid-air"; Basic Attack Stage 2 follows it, so it lands
-const MDC = sigrikaAction("Dodge Counter - One, Two, Three (Mid-Air)", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+const MDC = sigrikaAction("Dodge Counter - One, Two, Three (Mid-Air)", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 44, animPriority: { 0: 6, 36: 2 },
   castPriority: 8, bullets: [{ hitFrame: 38, mv: 20617, energy: 305, concerto: 610, offtune: 9920 }], node: Node.Normal,
-  cast: Cast.DodgeCounter, type: Type.Basic, castConcerto: 1000});
+  genre: Genre.DodgeCounter, type: Type.Basic});
 // "after a successful Dodge on the ground"
-const DC = sigrikaAction("Dodge Counter - One, Two, Three", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+const DC = sigrikaAction("Dodge Counter - One, Two, Three", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
   castPosition: Position.Grounded, animFrames: 42, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal,
-  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+  genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 6591, energy: 98, concerto: 195, offtune: 3008 },
     { hitFrame: 16, mv: 6591, energy: 98, concerto: 195, offtune: 3008 },
     { hitFrame: 34, mv: 8788, energy: 130, concerto: 260, offtune: 4010 },
-  ], castConcerto: 1000});
+  ]});
 const HA = sigrikaAction("Heavy - One, Two, Three", { input: Input.BasicHold, animFrames: 42, castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 32, mv: 5814, energy: 92, concerto: 183, offtune: 2924 },
     { hitFrame: 32, mv: 5814, energy: 92, concerto: 183, offtune: 2924 },
   ]});
@@ -66,7 +69,7 @@ const HA = sigrikaAction("Heavy - One, Two, Three", { input: Input.BasicHold, an
 //     (the migrated sheet only carries one row for the pair — same numbers used for both here)
 // the Decipher presses are all cast "on the ground"
 const EBA = sigrikaAction("Basic - Elucidated", { input: Input.Basic, inputPriority: 3, castPosition: Position.Grounded,
-  holds: DECIPHER, animFrames: 66, animPriority: { 66: 2 }, castPriority: 1, node: Node.Normal, cast: Cast.Basic,
+  holds: DECIPHER, animFrames: 66, animPriority: { 66: 2 }, castPriority: 1, node: Node.Normal, genre: Genre.Basic,
   type: Type.Echo, bullets: [
     { hitFrame: 8, mv: 6156, energy: 52, concerto: 104, offtune: 1652, ...RUNE_TRUST ,
        },
@@ -74,20 +77,21 @@ const EBA = sigrikaAction("Basic - Elucidated", { input: Input.Basic, inputPrior
     { hitFrame: 24, mv: 6156, energy: 52, concerto: 104, offtune: 1652 },
     { hitFrame: 66, commitFrame: 26, mv: 12311, energy: 104, concerto: 207, offtune: 3303 },
   ]});
-const EDC = sigrikaAction("Dodge Counter - Decipher", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
+const EDC = sigrikaAction("Dodge Counter - Decipher", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
   castPosition: Position.Grounded, holds: DECIPHER, animFrames: 66, animPriority: { 66: 2 }, castPriority: 8,
-  node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Echo, bullets: [
+  node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Echo, bullets: [
     { hitFrame: 8, mv: 6156, energy: 52, concerto: 104, offtune: 1652, ...RUNE_TRUST ,
        },
     { hitFrame: 16, mv: 6156, energy: 52, concerto: 104, offtune: 1652 },
     { hitFrame: 24, mv: 6156, energy: 52, concerto: 104, offtune: 1652 },
     { hitFrame: 66, commitFrame: 26, mv: 12311, energy: 104, concerto: 207, offtune: 3303 },
-  ], castConcerto: 1000});
+  ]});
 
 // --- resonance skill: BOOMY BOOM! (base), or — while in Decipher — BIG BOOMY BOOM! / Soliskin to
 //     the Aid (the latter needs 50 Full Stop held, spends none), both banking a Rune: Answer
 const Skill = sigrikaAction("Skill - BOOMY BOOM!", { input: Input.Skill, animFrames: 56, animPriority: { 56: 2 },
-  castPriority: 3, cooldown: 60 * 10, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  castPriority: 3, cooldown: 60 * 10, node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 10, mv: 2863, energy: 45, concerto: 90, offtune: 1440 },
     { hitFrame: 16, mv: 2863, energy: 45, concerto: 90, offtune: 1440 },
     { hitFrame: 36, mv: 2863, energy: 45, concerto: 90, offtune: 1440 },
@@ -95,7 +99,7 @@ const Skill = sigrikaAction("Skill - BOOMY BOOM!", { input: Input.Skill, animFra
   ]});
 const ESkill = sigrikaAction("Skill - BIG BOOMY BOOM!", { input: Input.Skill, inputPriority: 1,
   castPosition: Position.Grounded, holds: DECIPHER, animFrames: 56, animPriority: { 56: 2 }, castPriority: 2,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Echo, bullets: [
+  node: Node.Skill, genre: Genre.Skill, type: Type.Echo, bullets: [
     { hitFrame: 6, mv: 2881, energy: 25, concerto: 49, offtune: 773, ...RUNE_ANSWER,},
     { hitFrame: 18, mv: 2881, energy: 25, concerto: 49, offtune: 773 },
     { hitFrame: 30, mv: 2881, energy: 25, concerto: 49, offtune: 773 },
@@ -104,7 +108,7 @@ const ESkill = sigrikaAction("Skill - BIG BOOMY BOOM!", { input: Input.Skill, in
   ]});
 const ESkill50 = sigrikaAction("Skill - Soliskin to the Aid", { input: Input.Skill, inputPriority: 2,
   castPosition: Position.Grounded, minForte2: 50, holds: DECIPHER, animFrames: 54, animPriority: { 54: 2 },
-  castPriority: 2, node: Node.Skill, cast: Cast.Skill, type: Type.Echo, bullets: [
+  castPriority: 2, node: Node.Skill, genre: Genre.Skill, type: Type.Echo, bullets: [
     { hitFrame: 6, mv: 2783, energy: 24, concerto: 47, offtune: 747, ...RUNE_ANSWER,},
     { hitFrame: 16, mv: 2783, energy: 24, concerto: 47, offtune: 747 },
     { hitFrame: 24, mv: 2783, energy: 24, concerto: 47, offtune: 747 },
@@ -143,10 +147,10 @@ function runeForm(plain: Action, convergent: Action, divergent: Action): Action 
 }
 /** What Decipher's Basic Attack, Dodge Counter and Skill come out as (`runeForm()`), the Skill's
  *  Soliskin to the Aid from 50 Full Stop and BIG BOOMY BOOM! below it. */
-const EBASIC = new Action("Elucidated Resolver", { cast: Cast.Basic, resolve: () => runeForm(EBA, EBA_C, EBA_D) });
-const DecipherCounter = new Action("Decipher Dodge Counter Resolver", { cast: Cast.DodgeCounter,
+const EBASIC = new Action("Elucidated Resolver", { genre: Genre.Basic, resolve: () => runeForm(EBA, EBA_C, EBA_D) });
+const DecipherCounter = new Action("Decipher Dodge Counter Resolver", { genre: Genre.DodgeCounter,
   resolve: () => runeForm(EDC, EDC_C, EDC_D) });
-const ESKILL = new Action("Decipher Skill Resolver", { cast: Cast.Skill,
+const ESKILL = new Action("Decipher Skill Resolver", { genre: Genre.Skill,
   resolve: () => (forte2() >= 50 ? runeForm(ESkill50, ESkill50_C, ESkill50_D) : runeForm(ESkill, ESkill_C,
     ESkill_D)) });
 
@@ -184,7 +188,7 @@ const RunicSoliskin = sigrikaAction("Forte - Runic Soliskin", { animFrames: 78,
 const FHA_BARE = sigrikaAction("Forte Heavy - Schemata of Runes", { input: Input.BasicHold, inputPriority: 1,
   minForte1: 2,
   animFrames: 76, animPriority: { 0: 5, 40: 4, 58: 2 }, castPriority: 9,
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Echo, bullets: [
+  node: Node.Forte, genre: Genre.Heavy, type: Type.Echo, bullets: [
     { hitFrame: 12, mv: 13251, energy: 334, concerto: 50, offtune: 2664, forte2: 50 },
   ],
 });
@@ -205,7 +209,7 @@ const FHA_OUTBURST = schemata("Outburst", 25, () => RunicOutburst, OUTBURST_READ
 const FHA_SOLISKIN = schemata("Soliskin", 31, () => RunicSoliskin, SOLISKIN_READY);
 const FHA_CHAIN_WHIP = schemata("Chain Whip", 35, () => RunicChainWhip, CHAIN_WHIP_READY);
 /** The Schemata a rotation writes: the form the two leftmost Runes make as it is cast. */
-const FHA = new Action("Schemata of Runes Resolver", { cast: Cast.Heavy, resolve: () => {
+const FHA = new Action("Schemata of Runes Resolver", { genre: Genre.Heavy, resolve: () => {
   const follow = followUp();
   return follow === RunicOutburst ? FHA_OUTBURST : follow === RunicSoliskin ? FHA_SOLISKIN : follow === RunicChainWhip
     ? FHA_CHAIN_WHIP : null;
@@ -246,9 +250,9 @@ function spendRunes(follow: Action): void {
 
 // NOTE: manaully set to 140/146 frames because last hit is after animation ends, dont want to cancel it early.
 const FSkill = sigrikaAction("Forte Skill - Learn My True Name", { input: Input.SkillHold, minForte2: 100,
-   animFrames: 140, noSwapFrames: 140,
+   animFrames: 140, blocks: { swap: 140 },
    animPriority: { 0: 10, 132: 9, 138: 2 }, castPriority: 5, cooldown: 60 * 25,
-   node: Node.Forte, cast: Cast.Skill, type: Type.Echo, bullets: [
+   node: Node.Forte, genre: Genre.Skill, type: Type.Echo, bullets: [
      { hitFrame: 86, mv: 30287, energy: 136, concerto: 500, offtune: 25334 },
      { hitFrame: 140, commitFrame: 86, mv: 90861, energy: 407, concerto: 1500, offtune: 76002 },
    ], castConcerto: 1000, castForte2: -100,
@@ -263,20 +267,20 @@ const Liberation = sigrikaAction("Liberation - Where Trust Leads Me!", {
   // needs testing: animPriority { 206: 2 } let a dash cut it at 206, inside its time stop (to 228)
   input: Input.Liberation, animFrames: 228, /* animPriority: { 206: 2 }, */ castPriority: 10, timestop: [0, 228],
     motionStop: [0, 228], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Echo,
-    bullets: [{ hitFrame: 176, mv: 86143, offtune: 50400 }], castConcerto: 2000, castEnergy: -12500,
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Echo,
+    bullets: [{ hitFrame: 176, mv: 86143, offtune: 50400 }], castEnergy: -12500,
   updateBuffs: () => applyCurrent(DIVERGENT),
 });
 
 const Intro = sigrikaAction("Intro - Solsworn Etymology", { input: Input.Intro, endPosition: Position.Grounded,
-  qteFrames: 42, animFrames: 58, noSwapFrames: 48, animPriority: { 58: 2 }, castPriority: 11, motionStop: [5, 42],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 46, mv: 16342, energy: 1000,
-  offtune: 7736 }], castConcerto: 1000});
+  qteFrames: 42, animFrames: 58, blocks: { swap: 48 }, animPriority: { 58: 2 }, castPriority: 11, motionStop: [5, 42],
+  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [{ hitFrame: 46, mv: 16342, energy: 1000,
+  offtune: 7736 }]});
 // "Press Normal Attack shortly after casting" the Heavy, the Plunging Attack, the Mid-air Dodge Counter
 // or the Intro "to cast Basic Attack Stage 2" (at 50 Full Stop the cycle starts here: SIGRIKA_RESONATOR)
 const BA2 = sigrikaAction("Basic - One, Two, Three 2", { input: Input.Basic, inputPriority: 2,
   castPosition: Position.Grounded, after: [BA1, HA, MA, MDC, Intro], animFrames: 41, castPriority: 2, node: Node.Normal,
-    cast: Cast.Basic, type: Type.Basic, bullets: [
+    genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 5034, energy: 80, concerto: 159, offtune: 2532 },
     { hitFrame: 30, mv: 5034, energy: 80, concerto: 159, offtune: 2532 },
   ]});
@@ -287,7 +291,7 @@ const BA2Start = BA2.variant(BA2.name, { input: Input.Basic, inputPriority: 1, c
 BA2Start.formOf = BA2;
 // BOOMY BOOM!: "Press Normal Attack shortly after casting BOOMY BOOM! to cast Basic Attack Stage 3"
 const BA3 = sigrikaAction("Basic - One, Two, Three 3", { input: Input.Basic, inputPriority: 2, after: [BA2, Skill],
-  animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 44, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 3341, energy: 53, concerto: 105, offtune: 1680 },
     { hitFrame: 16, mv: 3341, energy: 53, concerto: 105, offtune: 1680 },
     { hitFrame: 34, mv: 4454, energy: 70, concerto: 140, offtune: 2240 },
@@ -295,7 +299,7 @@ const BA3 = sigrikaAction("Basic - One, Two, Three 3", { input: Input.Basic, inp
 // the Dodge Counter: "Press Normal Attack shortly after casting Dodge Counter to cast Basic Attack Stage 4"
 const BA4 = sigrikaAction("Basic - One, Two, Three 4", {
   input: Input.Basic, inputPriority: 2, after: [BA3, DC], animFrames: 78, animPriority: { 72: 1 }, castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 22, mv: 4136, energy: 65, concerto: 130, offtune: 2080 },
     { hitFrame: 28, mv: 5170, energy: 82, concerto: 163, offtune: 2600 },
     { hitFrame: 46, mv: 5170, energy: 82, concerto: 163, offtune: 2600 },
@@ -307,9 +311,10 @@ const BA4 = sigrikaAction("Basic - One, Two, Three 4", {
 
 /** In This Very Moment carries no team buff on her own page (unlike most other kits' outros). */
 // wuwalab's priority is all 0 (missing): an Outro's usual 10, held its whole length
-const Outro = sigrikaAction("Outro - In This Very Moment", { animFrames: 48, castPriority: 10, cast: Cast.Outro,
+// "Casting Outro Skill - In This Very Moment resets the record of Echo triggering" Soliskin Vitality
+const Outro = sigrikaAction("Outro - In This Very Moment", { animFrames: 48, castPriority: 10, genre: Genre.Outro,
   type: Type.Outro, bullets: [{ hitFrame: 18, mv: 79500 }], input: Input.SwapOut, minConcerto: 10000,
-  castConcerto: -10000});
+  castConcerto: -10000, updateBuffs: () => SOLISKIN_ECHOES.clear() });
 
 /* ------------------------------------------------------------------------------------ buffs */
 
@@ -333,11 +338,14 @@ const BLESSING_OF_RUNES = new Buff({
   },
 });
 
+/** "Echoes with the same name can only trigger this effect once. This effect resets upon a lineup change": never in a
+ *  fight. */
+const BLESSING_ECHOES = new EchoRecord();
 /** True Names Aligned, in full: the ER-to-Echo-DMG conversion above, plus (via updateGlobal(), so
  *  it reacts to any team member's Echo cast) the Blessing of Runes grant that mechanic feeds. */
 const SR_INHERENT_2 = new Inherent({
   name: "Inherent: True Names Aligned",
-  updateGlobal: () => { if (casting(Cast.Echo)) applyTeam(BLESSING_OF_RUNES, 1); },
+  updateGlobal: () => { if (casting(Genre.Echo) && BLESSING_ECHOES.claim()) applyTeam(BLESSING_OF_RUNES, 1); },
   convertStats: () => addStat(Stat.DmgBonus, Math.min(50, 2 * Math.max(0, Math.floor(getStat(Stat.ER)) - 125)),
     Type.Echo),
 });
@@ -460,6 +468,9 @@ const SOLISKIN_VITALITY = new Buff({
   },
 });
 
+/** Soliskin Vitality's "Echoes with the same name can only trigger this effect once", reset by her Outro. */
+const SOLISKIN_ECHOES = new EchoRecord();
+
 // stat-tree bonus alone, its own piece of gear so it's independently identifiable from her kit
 const SIGRIKA_TALENTS = new Talent({
   name: "Sigrika: Talents",
@@ -470,6 +481,7 @@ const SIGRIKA_TALENTS = new Talent({
  *  own base stat line. */
 const SIGRIKA_RESONATOR = new Resonator({
   id: 1412,
+  body: Body.FemaleMS,
   release: 3.2,
   name: "Sigrika",
   stats: [[Stat.BaseHp, 10775], [Stat.BaseAtk, 437.5], [Stat.BaseDef, 1136.6646]],
@@ -489,7 +501,7 @@ const SIGRIKA_RESONATOR = new Resonator({
   // the Rune store, empty (its always-set bit alone; see RUNES)
   combatStart: () => applyCurrent(RUNES, 1 << 8),
   // Soliskin Vitality's own gain — any team member's Echo cast
-  updateGlobal: () => { if (casting(Cast.Echo)) applyCurrent(SOLISKIN_VITALITY, 10); },
+  updateGlobal: () => { if (casting(Genre.Echo) && SOLISKIN_ECHOES.claim()) applyCurrent(SOLISKIN_VITALITY, 10); },
 
 });
 
@@ -523,7 +535,7 @@ const I_LOSE_YET_I_GAIN = new Buff({ name: "Sigrika S4: I Lose, Yet I Gain", dur
   stats: [[Stat.BonusAtk, 20]] });
 const SR_S4 = new Sequence({
   name: "Sigrika S4: I Lose, Yet I Gain",
-  updateGlobal: () => { if (casting(Cast.Echo)) applyTeam(I_LOSE_YET_I_GAIN, 1); },
+  updateGlobal: () => { if (casting(Genre.Echo)) applyTeam(I_LOSE_YET_I_GAIN, 1); },
 });
 
 /** S5: Where Trust Leads Me! x1.3 (1119.86% against 861.43%). */

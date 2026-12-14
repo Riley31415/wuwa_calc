@@ -1,11 +1,11 @@
 /** Signature Broadblade weapons. Every piece works if equipped on any resonator, not just its
  *  own. Each export is the weapon's five refinements, R1 first (resonator.ts's own `refinements()`);
  *  a number that grows with rank is written as its five values. */
-import { WeaponType, Stat, Attribute, Type, Cast, BuffTarget } from "../engine/def/stats.js";
+import { WeaponType, Stat, Attribute, Type, Genre, BuffTarget } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, currentTeam, currentMember, applied, onCast, onApplied, isActive, isType, addBuff, applyCurrent, removeStack, revokeCurrent, setStacksSelf, applyTeam, extendCurrent, isHeld, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
-import { SHIELD, HEALS, inflictedNegativeStatusBy } from "../resonators/status.js";
+import { casting, currentTeam, currentMember, applied, onGenre, onApplied, isActive, isType, addBuff, applyCurrent, removeStack, revokeCurrent, setStacksSelf, applyTeam, extendCurrent, isHeld, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { SHIELD, HEALS, inflictedNegativeStatusBy } from "../engine/def/status.js";
 
 /** Jiyan's sig: Swordsworn. +12% Attribute DMG Bonus flat. Every Intro/Liberation cast
  *  grants +24% Heavy Attack DMG Bonus, up to 2 stacks, 14s. */
@@ -18,7 +18,7 @@ export const VERDANT_SUMMIT = refinements((r, rank) => {
     id: 21010016,
     weaponType: WeaponType.Broadblade, name: `Verdant Summit${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.DmgBonus, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onCast(Cast.Intro, Cast.Liberation), buff: SWORDSWORN_STACKS }],
+    grants: [{ on: onGenre(Genre.Intro, Genre.Liberation), buff: SWORDSWORN_STACKS }],
   });
 });
 
@@ -41,8 +41,8 @@ export const AGES_OF_HARVEST = refinements((r, rank) => {
     weaponType: WeaponType.Broadblade, name: `Ages of Harvest${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.DmgBonus, [12, 15, 18, 21, 24][r]!]],
     grants: [
-      { on: onCast(Cast.Intro), buff: AGELESS_MARKING },
-      { on: onCast(Cast.Skill), buff: ETHEREAL_ENDOWMENT },
+      { on: onGenre(Genre.Intro), buff: AGELESS_MARKING },
+      { on: onGenre(Genre.Skill), buff: ETHEREAL_ENDOWMENT },
     ],
   });
 });
@@ -64,7 +64,7 @@ export const THUNDERFLARE_DOMINION = refinements((r, rank) => {
     weaponType: WeaponType.Broadblade, name: `Thunderflare Dominion${rank}`,
     stats: [[Stat.BaseAtk, 675], [Stat.CritRate, 12.15], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
-      { on: onCast(Cast.Intro, Cast.Skill), buff: THUNDERBLAZE_DMG },
+      { on: onGenre(Genre.Intro, Genre.Skill), buff: THUNDERBLAZE_DMG },
       { on: onApplied(SHIELD), buff: THUNDERBLAZE_DEF, stacks: () => applied(SHIELD) },
     ],
   });
@@ -95,9 +95,9 @@ export const WILDFIRE_MARK = refinements((r, rank) => {
     id: 21010036,
     weaponType: WeaponType.Broadblade, name: `Wildfire Mark${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onCast(Cast.Intro, Cast.Liberation), buff: WILDFIRE_LIB_DMG }],
+    grants: [{ on: onGenre(Genre.Intro, Genre.Liberation), buff: WILDFIRE_LIB_DMG }],
     // a fresh grant can be extended again
-    updateBuffs: () => { if (casting(Cast.Intro) || casting(Cast.Liberation)) revokeCurrent(WILDFIRE_EXTENDED); },
+    updateBuffs: () => { if (casting(Genre.Intro) || casting(Genre.Liberation)) revokeCurrent(WILDFIRE_EXTENDED); },
   });
 });
 
@@ -124,7 +124,7 @@ export const JINGRAN_SIG = refinements((r, rank) => {
   const CRADLE_OF_LIFE: Buff = new Buff({
     name: `Thousandfold Deliverance: Cradle of Life${rank}`, maxStacks: 6, duration: 60 * 7, lostOnSwap: true,
     updateBuffs: () => {
-      if (!casting(Cast.Heavy)) return;
+      if (!casting(Genre.Heavy)) return;
       const spent = Math.min(frozenStacks(), 2);
       if (!spent) return;
       removeStack(CRADLE_OF_LIFE, spent);
@@ -139,8 +139,8 @@ export const JINGRAN_SIG = refinements((r, rank) => {
     stats: [[Stat.BaseAtk, 412.5], [Stat.BonusHp, 72.225], [Stat.DmgBonus, [12, 15, 18, 21, 24][r]!]],
     // two separate triggers, so his Intro — which also shields — pays both and stacks twice
     grants: [
-      { on: onCast(Cast.Intro), buff: NATURES_ORDER },
-      { on: onCast(Cast.Intro), buff: CRADLE_OF_LIFE },
+      { on: onGenre(Genre.Intro), buff: NATURES_ORDER },
+      { on: onGenre(Genre.Intro), buff: CRADLE_OF_LIFE },
       { on: onApplied(SHIELD), buff: NATURES_ORDER, stacks: () => applied(SHIELD) },
       { on: onApplied(SHIELD), buff: CRADLE_OF_LIFE, stacks: () => applied(SHIELD) },
     ],
@@ -164,7 +164,7 @@ export const STARFIELD_CALIBRATOR = refinements((r, rank) => {
   const DEFINITE_SOLUTION: Buff = new Buff({
     name: `Starfield Calibrator: Definite Solution${rank} (ready)`,
     updateBuffs: () => {
-      if (!casting(Cast.Skill)) return;
+      if (!casting(Genre.Skill)) return;
       addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! });
       revokeCurrent(DEFINITE_SOLUTION);
     },
@@ -176,7 +176,7 @@ export const STARFIELD_CALIBRATOR = refinements((r, rank) => {
     combatStart: () => applyCurrent(DEFINITE_SOLUTION, 1),
     grants: [
       { on: onApplied(HEALS), buff: DEFINITE_SOLUTION_TEAM, to: BuffTarget.Team },
-      { on: onCast(Cast.Outro), buff: DEFINITE_SOLUTION },
+      { on: onGenre(Genre.Outro), buff: DEFINITE_SOLUTION },
     ],
   });
 });
@@ -207,7 +207,7 @@ export const KUMOKIRI = refinements((r, rank) => {
     id: 21010056,
     weaponType: WeaponType.Broadblade, name: `Kumokiri${rank}`,
     stats: [[Stat.BaseAtk, 500], [Stat.CritRate, 36], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onCast(Cast.Intro), buff: THREAD_OF_FATE_STACKS }],
+    grants: [{ on: onGenre(Genre.Intro), buff: THREAD_OF_FATE_STACKS }],
     // any hit her own inflict is credited on — her Snare's Bane off a teammate's swing included
     hitGlobal: () => { if (inflictedNegativeStatusBy(currentMember())) applyCurrent(THREAD_OF_FATE_STACKS, 1); },
   });

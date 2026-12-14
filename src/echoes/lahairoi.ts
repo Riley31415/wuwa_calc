@@ -5,15 +5,15 @@
  *  that region gets a name. Buling and
  *  Lucilla, also Lahairoi-era, own no mainslot echo/sonata of their own — Lucilla reuses
  *  Bell-Borne Geochelone/Moonlit Clouds from jinzhou.ts and Dream of the Lost from septimont.ts. */
-import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Stat, Attribute, Type, Genre, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc, Sonata1pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { handoff } from "../engine/hooks/buffs.js";
-import { isType, casting, currentMember, onType, onCast, onApplied, onInflict, both, queueOutro, applyCurrent, revokeCurrent, isHeld, wears, extendCurrent, stacksOf, applyTeam, addStat, getStat, frozenStacks } from "../engine/hooks/context.js";
+import { isType, casting, currentMember, onType, onGenre, onApplied, onInflict, both, queueOutro, applyCurrent, revokeCurrent, isHeld, wears, extendCurrent, stacksOf, applyTeam, addStat, getStat, frozenStacks } from "../engine/hooks/context.js";
 import { Cooldown } from "../engine/def/action.js";
-import { FUSION_BURST, HEALS, HP_LOSS, GLACIO_CHAFE, gainShield } from "../resonators/status.js";
-import { TUNE_CONCORD_SHIFTING, TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
-import { SummonEcho, TransformEcho } from "./echo.js";
+import { FUSION_BURST, HEALS, HP_LOSS, GLACIO_CHAFE, gainShield } from "../engine/def/status.js";
+import { TUNE_CONCORD_SHIFTING, TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
+import { InstaSummonEcho, SummonEcho, TransformEcho } from "./echo.js";
 
 /* ------------------------------------------------------------------------------ Sigrika, 3.2 */
 
@@ -83,7 +83,7 @@ export const REACTOR_HUSK_MAINSLOT = new Mainslot({
   stats: [[Stat.ER, 10]],
 });
 export const REACTOR_HUSK = new TransformEcho("Echo - Reactor Husk", {
-  mainslot: REACTOR_HUSK_MAINSLOT, endPosition: Position.Grounded, animFrames: 75,
+  mainslot: REACTOR_HUSK_MAINSLOT, endPosition: Position.Grounded, animFrames: 76, blocks: { morph: 66 },
   bullets: [{ hitFrame: 49, commitFrame: 30, mv: 35100, energy: 487 }],
   cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
@@ -167,7 +167,7 @@ export const SNOWFALL = new Buff({
   name: "Wishes of Quiet Snowfall 5pc: Snowfall",
   duration: 60 * 15,
   updateBuffs: () => {
-    if (casting(Cast.Outro)) {
+    if (casting(Genre.Outro)) {
       revokeCurrent(SNOWFALL);
       queueOutro(SNOWFALL_OUTRO);
     }
@@ -212,7 +212,7 @@ export const NEONLIGHT_LEAP_5PC = new Sonata({
   id: 24,
   name: "Pact of Neonlight Leap 5pc",
   sonata2pc: NEONLIGHT_LEAP_2PC,
-  grants: [{ on: onCast(Cast.Outro), buff: () => NEONLIGHT_LEAP_HANDOFF, to: BuffTarget.Next }],
+  grants: [{ on: onGenre(Genre.Outro), buff: () => NEONLIGHT_LEAP_HANDOFF, to: BuffTarget.Next }],
 });
 export const NEONLIGHT_LEAP_HANDOFF = new Buff({
   name: "Pact of Neonlight Leap 5pc (outro)", lostOnSwap: true,
@@ -264,7 +264,7 @@ export const CHROMATIC_FOAM_BUFF = new Buff({
   name: "Chromatic Foam 5pc",
   duration: 60 * 15,
   stats: [[Stat.DmgBonus, 10, Attribute.Fusion]],
-  grants: [{ on: onCast(Cast.Outro), buff: () => CHROMATIC_FOAM_HANDOFF, to: BuffTarget.Next }],
+  grants: [{ on: onGenre(Genre.Outro), buff: () => CHROMATIC_FOAM_HANDOFF, to: BuffTarget.Next }],
 });
 /** The receiver's half: the text's plain 15s, with no end on switching out. */
 export const CHROMATIC_FOAM_HANDOFF = new Buff({
@@ -308,7 +308,7 @@ export const GILDED_REVELATION_5PC = new Sonata({
 export const GILDED_REVELATION_STACKS = new Buff({
   name: "Rite of Gilded Revelation 5pc", maxStacks: 3, duration: 60 * 5,
   stats: [[Stat.DmgBonus, 10, Attribute.Spectro]], perStack: true,
-  applyStats: () => { if (frozenStacks() >= 3 && casting(Cast.Liberation)) addStat(Stat.DmgBonus, 40, Type.Basic); },
+  applyStats: () => { if (frozenStacks() >= 3 && casting(Genre.Liberation)) addStat(Stat.DmgBonus, 40, Type.Basic); },
 });
 
 /* --------------------------------------------------------------------------------- Luuk, 3.6 */
@@ -325,7 +325,7 @@ export const NEBULOUS_CANNON_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Spectro], [Stat.DmgBonus, 12, Type.Basic]],
 });
 export const NEBULOUS_CANNON = new TransformEcho("Echo - Twin Nova: Nebulous Cannon", {
-  mainslot: NEBULOUS_CANNON_MAINSLOT, endPosition: Position.Grounded, animFrames: 38,
+  mainslot: NEBULOUS_CANNON_MAINSLOT, endPosition: Position.Grounded, animFrames: 34,
   bullets: [{ hitFrame: 11, commitFrame: 0, mv: 8051, energy: 55 }, { hitFrame: 32, commitFrame: 13, mv: 8051,
     energy: 55 }],
   cooldown: new Cooldown({ frames: 60 * 8, charges: 2 }),
@@ -352,7 +352,7 @@ export const TRICKSTER_MAINSLOT = new Mainslot({
   name: "Reminiscence: Denia",
   cost: 4,
 });
-export const TRICKSTER = new SummonEcho("Echo - Trickster", {
+export const TRICKSTER = new InstaSummonEcho("Echo - Trickster", {
   mainslot: TRICKSTER_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 35, commitFrame: 0, mv: 27360,
     energy: 380 }],
@@ -375,7 +375,7 @@ export const VOIDWING_MOTH_MAINSLOT = new Mainslot({
   cost: 3,
 });
 export const VOIDWING_MOTH = new TransformEcho("Echo - Voidwing Moth", {
-  mainslot: VOIDWING_MOTH_MAINSLOT, endPosition: Position.Grounded, animFrames: 85,
+  mainslot: VOIDWING_MOTH_MAINSLOT, endPosition: Position.Grounded, animFrames: 67, blocks: { morph: 57 },
   bullets: [{ hitFrame: 39, commitFrame: 20, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo,
@@ -426,7 +426,7 @@ export const ADAM_SMASHER_MAINSLOT = new Mainslot({
   constantStats: () => { if (wears("Lucy") || wears("Rebecca")) addStat(Stat.CritRate, 15); },
 });
 // Lucy's and Rebecca's own forms live in their kits (`holds` their Resonator, one inputPriority above this)
-export const ADAM_SMASHER = new SummonEcho("Echo - Adam Smasher", {
+export const ADAM_SMASHER = new InstaSummonEcho("Echo - Adam Smasher", {
   mainslot: ADAM_SMASHER_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Physical, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [85, 92, 97, 104, 110, 116, 122, 128].flatMap((f) => [0, 1].map(() => ({ hitFrame: f, commitFrame: 0,
@@ -457,7 +457,7 @@ export const SIGILLUM = new SummonEcho("Echo - Sigillum", {
 
 /** Polemos (6000244), Anna's mainslot echo: 41.04% then six 10.94% Fusion hits from the air and a
  *  177.84% dive — the damage rows, where the text's own 9.12% disagrees. An Outro within 15s hands the
- *  incoming resonator +10% ATK for 15s. No frame data: every hit at 60f, as docs/betakit.md predicts. */
+ *  incoming resonator +10% ATK for 15s. No frame data: every hit at 60f, as docs/resonators.md # beta kits predicts. */
 export const POLEMOS_MAINSLOT = new Mainslot({
   id: 6000244,
   name: "Polemos",
@@ -488,7 +488,7 @@ export const THORNS_OF_AMBITION_5PC = new Sonata({
   sonata2pc: THORNS_OF_AMBITION_2PC,
   grants: [{ on: onApplied(HEALS), buff: THORNS_TRUCE }, { on: onInflict(TUNE_CONCORD_SHIFTING), buff: THORNS_GREED }],
   updateBuffs: () => {
-    if (!casting(Cast.Outro) || !isHeld(THORNS_TRUCE) || !isHeld(THORNS_GREED)) return;
+    if (!casting(Genre.Outro) || !isHeld(THORNS_TRUCE) || !isHeld(THORNS_GREED)) return;
     revokeCurrent(THORNS_TRUCE);
     revokeCurrent(THORNS_GREED);
     queueOutro(THORNS_OF_AMBITION_HANDOFF);

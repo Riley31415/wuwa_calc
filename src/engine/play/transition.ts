@@ -9,7 +9,7 @@ import type { TeamMember } from "../state/member.js";
 import type { Result, ResolvedSnapshot } from "../score/result.js";
 import { resolving, ctx } from "../state/runtime.js";
 import type { State } from "../state/state.js";
-import { Input, Cast } from "../def/stats.js";
+import { Input, Genre } from "../def/stats.js";
 import { BreakIntent, Timing, HOLD_BUFFER, INPUT_PRECISION } from "../def/actiondef.js";
 import type { Position } from "../def/stats.js";
 import { nextWritten, pressesOf } from "./steps.js";
@@ -103,9 +103,9 @@ export function openWatch(state: State, steps: StepQueue, owner: TeamMember, pre
   // an insta swap goes only into a swap or an Outro with no animation, and plays as instant with no break ahead of it
   const noBreak = timing === Timing.InstaSwap;
   if (noBreak) {
-    if (next.cast === Cast.Outro && next.animFrames > 0) fail(`.instaSwap() into ${next.name}, an Outro with an `
+    if (next.genre === Genre.Outro && next.animFrames > 0) fail(`.instaSwap() into ${next.name}, an Outro with an `
       + `animation — write .insta() there`);
-    if (!(next.input === Input.SwapOut || next.cast === Cast.Outro)) fail(`.instaSwap() into ${next.name} — it goes `
+    if (!(next.input === Input.SwapOut || next.genre === Genre.Outro)) fail(`.instaSwap() into ${next.name} — it goes `
       + `only before a swap or an Outro with no animation`);
     timing = Timing.Instant;
   }
@@ -120,15 +120,15 @@ export function openWatch(state: State, steps: StepQueue, owner: TeamMember, pre
       + `${from + INPUT_PRECISION + HOLD_BUFFER} frames at the soonest`);
   }
   // as far as any timing could cut: the animation, its no-swap frames and every hit, then a hold or a precise input
-  let last = Math.max(whole.animFrames, whole.noSwapFrames, whole.lastHitDelay());
+  let last = Math.max(whole.animFrames, whole.blocks.swap, whole.lastHitDelay());
   for (const h of state.timed)
     if (state.slots[h.slot] === owner && h.due > castAt) last = Math.max(last, h.due - castAt);
   // ...and a swap or an Outro the banked no-swap frames
-  if (next.cast === Cast.Outro || next.input === Input.SwapOut) last = Math.max(last, state.noSwapUntil - castAt);
+  if (next.genre === Genre.Outro || next.input === Input.SwapOut) last = Math.max(last, state.noSwapUntil - castAt);
   const swaps = swapsOut(next);
   // a dash written next: what comes after it, read as if the dash weren't there (`DashCheck`), and logged against the
   // free dashes found (`AUTO_DASH`)
-  if (next.cast === Cast.Dash) {
+  if (next.genre === Genre.Dash) {
     const after = asNext(() => {
       let k = 0;
       for (const a of pressesOf(steps.written())) if (k++ === 1) return a;
@@ -139,15 +139,15 @@ export function openWatch(state: State, steps: StepQueue, owner: TeamMember, pre
         dashAt: -1, outAt: -1, dash: next.name, written: true, inserted: false });
     }
     dashCheck = after && after !== SKIP && timing !== Timing.Timed && after.timing !== Timing.Summon &&
-      after.cast !== Cast.Dash && after.cast !== Cast.Jump
+      after.genre !== Genre.Dash && after.genre !== Genre.Jump
       ? { state, owner, pressed, x, y: after, start: castAt, timing, timedFrame, castable: [], available: [],
         mashSafe: [], dashed: false } : null;
   }
   // none behind a press that moves its member (an `endPosition` other than where they stood as it was cast: on which
   // frame isn't known, so neither is the dash it allows)
-  const looks = AUTO_DASH.on && timing !== Timing.Timed && next.input !== Input.Auto && next.cast !== Cast.Dash &&
-    next.cast !== Cast.Jump
-    && x.cast !== Cast.Dash && x.cast !== Cast.Jump && (x.endPosition === null || x.endPosition === stood);
+  const looks = AUTO_DASH.on && timing !== Timing.Timed && next.input !== Input.Auto && next.genre !== Genre.Dash &&
+    next.genre !== Genre.Jump
+    && x.genre !== Genre.Dash && x.genre !== Genre.Jump && (x.endPosition === null || x.endPosition === stood);
   return {
     state, owner, pressed, x, whole, next, timing, timedFrame, start: castAt,
       horizon: last + INPUT_PRECISION + HOLD_BUFFER + 1,
@@ -273,7 +273,7 @@ function readAhead(w: TransitionWatch, f: number): void {
   if (!(end > f + 1)) return;
   const { x, next, tb } = w;
   const available = w.available[f]!, mashSafe = w.mashSafe[f]!, given = w.given;
-  const swapsOff = next.cast === Cast.Outro || next.input === Input.SwapOut;
+  const swapsOff = next.genre === Genre.Outro || next.input === Input.SwapOut;
   let g = f + 1;
   for (; g < end; g++) {
     w.available[g] = available;
@@ -336,7 +336,7 @@ function recordFrame(w: TransitionWatch, f: number): void {
   const isNext = !!given && root(given) === root(next);
   w.given = isNext;
   // where x lets `next` out: its priority and transform, and a swap the banked no-swap frames
-  const swapsOff = next.cast === Cast.Outro || next.input === Input.SwapOut;
+  const swapsOff = next.genre === Genre.Outro || next.input === Input.SwapOut;
   const gate = x.freeForNext(next, f) === f && (!swapsOff || w.start + f >= w.state.noSwapUntil);
   w.available[f] = available;
   w.castable[f] = gate && isNext;
@@ -426,7 +426,7 @@ function freeDash(w: TransitionWatch, f: number): boolean {
     w.dashMash);
   if (delay === null) return false;
   w.dashes = null;
-  const { state, owner, x, next } = w, swapsOff = next.cast === Cast.Outro || next.input === Input.SwapOut;
+  const { state, owner, x, next } = w, swapsOff = next.genre === Genre.Outro || next.input === Input.SwapOut;
   // on its own: the frames after f read ahead, the first its timing cuts on
   const c = w.castable.slice(0, f + 1), a = w.available.slice(0, f + 1), m = w.mashSafe.slice(0, f + 1);
   let own = Infinity;
@@ -493,7 +493,7 @@ export function settleDashCheck(state: State, real = state.real): void {
   ctx.state = state;
   ctx.slot = c.owner;
   const { owner, pressed, x, y } = c;
-  const swapsOff = y.cast === Cast.Outro || y.input === Input.SwapOut;
+  const swapsOff = y.genre === Genre.Outro || y.input === Input.SwapOut;
   while (c.castable.length <= now) {
     const f = c.castable.length;
     const available = y.availableOn(owner, null, pressed);
@@ -624,11 +624,11 @@ function applyCut(state: State, w: TransitionWatch, cut: number): void {
   w.owner.endsAt = w.start + (swaps ? w.whole.animFrames : stop);
   if (wait) state.waitCut = { frames: wait, forPress: w.next.name, at };
   // cut within an input's precision (an insta swap too), a press never gets where it goes; a jump always lifts
-  if (cut <= INPUT_PRECISION && w.pressed.cast !== Cast.Jump) w.owner.position = w.standBefore;
+  if (cut <= INPUT_PRECISION && w.pressed.genre !== Genre.Jump) w.owner.position = w.standBefore;
   // the break plays as the rotation's next step comes up (`breakTaken()`)
   if (brk && state.lastOwn === row) state.breakCut = true;
 }
 /** Is `next` a background press the one before plays on behind — a SWAP, an Outro with no animation of its own, or
- *  any `Timing.Background` cast. */
-const swapsOut = (next: Action): boolean => (next.input === Input.SwapOut && next.cast !== Cast.Outro) ||
-  (next.cast === Cast.Outro && !next.animFrames) || next.timing === Timing.Background;
+ *  any other `Timing.Background` cast. An animated Outro cuts the press before it like any press. */
+const swapsOut = (next: Action): boolean => next.genre === Genre.Outro ? !next.animFrames
+  : next.input === Input.SwapOut || next.timing === Timing.Background;

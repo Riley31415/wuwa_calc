@@ -1,12 +1,12 @@
-import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Subtype, Genre, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { applied, onAction, runningAction, currentHit, hitting, runningAnyOf, runningBullet, casting, previousPress, chainAs, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, revokeEnemy, removeStackTeam, revokeTeam, stacksOfEnemy, stacksOfTeam, addForte2, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, SUCCESSFUL_DODGE, SWAP } from "../../engine/def/action.js";
-import { tuneBreak } from "../tunebreak.js";
-import { HELIACAL_EMBER, HELIACAL_EMBER_ACTIONS, SPECTRO_FRAZZLE, negativeStatusRung, queueOnApplier } from "../status.js";
+import { tuneBreak } from "../../engine/def/tunebreak.js";
+import { HELIACAL_EMBER, HELIACAL_EMBER_ACTIONS, SPECTRO_FRAZZLE, negativeStatusRung, queueOnApplier } from "../../engine/def/status.js";
 import { BLAZING_JUSTICE, TRAGICOMEDY } from "../../weapons/gauntlet.js";
 import { ABYSS_SURGES, NEW_STD_GAUNTLET } from "../../weapons/standard.js";
 import { CAPITANEUS_MAINSLOT, NM_MOURNING_AIX_MAINSLOT, ETERNAL_RADIANCE_5PC, CAPITANEUS, NM_MOURNING_AIX } from "../../echoes/rinascita.js";
@@ -34,22 +34,24 @@ const INFERNO_MODE = new Buff({
 const BLOCK_STANCE = new Buff({ name: "Zani: Block Stance", lostOnSwap: true });
 const MA = zaniAction("Mid-air - Routine Negotiation", { input: Input.Basic, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 60, animPriority: { 56: 2 }, castPriority: 6, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 48, mv: 10498, energy: 165, concerto: 330, offtune: 5280,
+  genre: Genre.Basic, type: Type.Basic, bullets: [{ hitFrame: 48, mv: 10498, energy: 165, concerto: 330, offtune: 5280,
   forte1: 5 }]});
 const HA = zaniAction("Heavy - Routine Negotiation", { input: Input.BasicHold, animFrames: 63, castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 12, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
     { hitFrame: 35, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
     { hitFrame: 41, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
     { hitFrame: 47, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
   ]});
-const DC = zaniAction("Dodge Counter - Routine Negotiation", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  animFrames: 57, animPriority: { 2: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
+const DC = zaniAction("Dodge Counter - Routine Negotiation", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
+  animFrames: 57, animPriority: { 2: 2 }, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter,
+    type: Type.Basic,
   bullets: [
     { hitFrame: 12, mv: 7423, energy: 117, concerto: 234, offtune: 2134, forte1: 5 },
     { hitFrame: 33, mv: 7423, energy: 117, concerto: 234, offtune: 2134, forte1: 5 },
     { hitFrame: 51, mv: 7423, energy: 117, concerto: 234, offtune: 2134, forte1: 10 },
-  ], castConcerto: 1000});
+  ]});
 
 // --- Restless Watch: the plain skill, and Crisis Response Protocol's Targeted Action once
 //     Redundant Energy is full. Targeted Action deals Spectro Frazzle DMG without inflicting any
@@ -57,7 +59,7 @@ const DC = zaniAction("Dodge Counter - Routine Negotiation", { input: Input.Basi
 const Skill = zaniAction("Skill - Standard Defense Protocol", {
   input: Input.Skill, animFrames: 18, animPriority: { 0: 2 }, castPriority: 7,
   cooldown: 60 * 5,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 8, mv: 6394, energy: 567,
+  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [{ hitFrame: 8, mv: 6394, energy: 567,
     offtune: 2144 }], castConcerto: 500, castForte1: 20,
   updateBuffs: () => applyCurrent(BLOCK_STANCE, 1),
 });
@@ -67,11 +69,11 @@ const BA3Follow = zaniAction("Basic - Routine Negotiation 3 (Follow-Up)", { inpu
     { hitFrame: 12, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
     { hitFrame: 33, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
     { hitFrame: 51, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 20 },
-  ], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
+  ], node: Node.Normal, genre: Genre.Basic, type: Type.Basic});
 // "When Zani is not in Inferno Mode and has full Redundant Energy"
 const TargetedAction = zaniAction("Forte Skill - Targeted Action", { input: Input.Skill, inputPriority: 1,
-  lacks: INFERNO_MODE, minForte1: 100, animFrames: 124, animPriority: { 134: 2 }, castPriority: 4, noSwapFrames: 29,
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, subtype: Subtype.SpectroFrazzle,
+  lacks: INFERNO_MODE, minForte1: 100, animFrames: 124, animPriority: { 134: 2 }, castPriority: 4, blocks: { swap: 29 },
+  node: Node.Forte, genre: Genre.Skill, type: Type.Skill, subtype: Subtype.SpectroFrazzle,
   bullets: [
     { hitFrame: 57, mv: 8619, energy: 174, concerto: 300, offtune: 3468,
       updateDebuffs: () => applyEnemy(HELIACAL_EMBER, 1) },
@@ -89,21 +91,21 @@ const TargetedAction = zaniAction("Forte Skill - Targeted Action", { input: Inpu
 // --- Routine Negotiation: the ordinary chain, every hit of which banks Redundant Energy. Stage 3
 //     has a second form, the one the block stance hands back — the same press for 10 more.
 const BA1 = zaniAction("Basic - Routine Negotiation 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  animFrames: 24, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 16, mv: 5885, energy: 93, concerto: 185, offtune: 2960, forte1: 5 }]});
 const BA2 = zaniAction("Basic - Routine Negotiation 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  animFrames: 32, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 18, mv: 7953, energy: 125, concerto: 250, offtune: 4000, forte1: 5 }]});
 // the Heavy and the plunge each "Press Normal Attack within a certain time to perform Basic Attack Stage 3"
 const BA3 = zaniAction("Basic - Routine Negotiation 3", { input: Input.Basic, inputPriority: 1, animFrames: 60,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
     { hitFrame: 33, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
     { hitFrame: 51, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 10 },
   ]});
 // after Stage 3, or the Dodge Counter: "Then press Normal Attack at the right time to cast Basic Attack Breakthrough"
 const Breakthrough = zaniAction("Basic - Breakthrough", { input: Input.Basic, inputPriority: 1, after: [BA3, BA3Follow,
-  DC], animFrames: 110, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  DC], animFrames: 110, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 26, mv: 6150, energy: 97, concerto: 194, offtune: 3094, forte1: 15 },
     { hitFrame: 50, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
     { hitFrame: 60, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
@@ -115,7 +117,7 @@ const Breakthrough = zaniAction("Basic - Breakthrough", { input: Input.Basic, in
   ]});
 // Breakthrough "can be followed by Basic Attack Stage 4"; straight off Stage 3 only timing tells the two apart
 const BA4 = zaniAction("Basic - Routine Negotiation 4", { input: Input.Basic, inputPriority: 1, after: [Breakthrough],
-  animFrames: 103, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 103, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 26, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
     { hitFrame: 42, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
     { hitFrame: 69, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
@@ -126,7 +128,7 @@ BA3.setAfter([BA2, HA, MA]);
 // --- Scorching Light: the Inferno Mode chain, pressed on Basic Attack but dealing Heavy Attack
 //     DMG that also counts as Spectro Frazzle DMG. Each spends Blaze, and Nightfall's own spend
 //     is what pays for its multiplier (SCORCHING_LIGHT below).
-const HEAVY_SLASH = { node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, subtype: Subtype.SpectroFrazzle };
+const HEAVY_SLASH = { node: Node.Forte, genre: Genre.Basic, type: Type.Heavy, subtype: Subtype.SpectroFrazzle };
 
 /** One Heavy Slash. Its Blaze is spent hit by hit (SLASH_SPEND below), by BLAZE itself. */
 const blazeSlash = (name: string, def: { [k: string]: unknown }): Action =>
@@ -149,7 +151,7 @@ const Dawning = blazeSlash("Forte Basic - Heavy Slash: Dawning", { inputPriority
     { hitFrame: 71, mv: 4665, energy: 57, concerto: 66, offtune: 998 },
   ]});
 // "... and Zani has no less than 30 Blazes, ... perform Heavy Slash - Lightsmash"
-const Lightsmash = blazeSlash("Forte Dodge Counter - Heavy Slash: Lightsmash", { input: Input.Basic,
+const Lightsmash = blazeSlash("Forte Dodge Counter - Heavy Slash: Lightsmash", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE], minForte2: 30,
   animFrames: 77, animPriority: { 2: 4, 73: 2 }, castPriority: 8, bullets: [
     { hitFrame: 12, mv: 14843, energy: 179, concerto: 210, offtune: 3173, forte2: -10 },
@@ -157,7 +159,7 @@ const Lightsmash = blazeSlash("Forte Dodge Counter - Heavy Slash: Lightsmash", {
     { hitFrame: 50, mv: 14843, energy: 179, concerto: 210, offtune: 3173, forte2: -10 },
     { hitFrame: 63, mv: 4665, energy: 57, concerto: 66, offtune: 998 },
     { hitFrame: 69, mv: 4665, energy: 57, concerto: 66, offtune: 998 },
-  ], castConcerto: 1000, cast: Cast.DodgeCounter,
+  ], genre: Genre.DodgeCounter,
 });
 // Basic Attack becomes Nightfall after Dawning or Lightsmash
 const Nightfall = blazeSlash("Forte Basic - Heavy Slash: Nightfall", { inputPriority: 2, after: [Dawning, Lightsmash],
@@ -175,12 +177,12 @@ const Nightfall = blazeSlash("Forte Basic - Heavy Slash: Nightfall", { inputPrio
 // "When Blaze is no less than 30, Resonance Skill Standard Defense Protocol is replaced with Resonance Skill Scorching
 // Light": a tap's Ready Stance releases into Daybreak
 const ScorchTap = zaniAction("Skill - Scorching Light", { input: Input.Skill, inputPriority: 1, holds: INFERNO_MODE,
-  minForte2: 30, animFrames: 30, castPriority: 2, node: Node.Forte, cast: Cast.Skill, type: Type.Skill });
+  minForte2: 30, animFrames: 30, castPriority: 2, node: Node.Forte, genre: Genre.Skill, type: Type.Skill });
 // "Upon releasing the button after a certain time or when Ready Stance ends, immediately perform Heavy Slash -
 // Nightfall";
 // "Hold Basic Attack to enter Ready Stance" too
 const ScorchHold = zaniAction("Skill - Scorching Light (Hold)", { input: Input.SkillHold, inputPriority: 1,
-  holds: INFERNO_MODE, minForte2: 30, animFrames: 78, castPriority: 2, node: Node.Forte, cast: Cast.Skill,
+  holds: INFERNO_MODE, minForte2: 30, animFrames: 78, castPriority: 2, node: Node.Forte, genre: Genre.Skill,
   type: Type.Skill });
 // the Heavy Slash each release plays by itself
 const DaybreakTap = Daybreak.variant(Daybreak.name, { input: Input.Auto, after: [ScorchTap], holds: INFERNO_MODE });
@@ -202,7 +204,7 @@ const Lib1 = zaniAction("Liberation - Rekindle", {
   input: Input.Liberation, animFrames: 200, animPriority: { 200: 2 }, castPriority: 10, timestop: [0, 200],
     motionStop: [0, 200],
   cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation,
   bullets: [{ hitFrame: 120, mv: 31852, offtune: 67200 }], castConcerto: 2000, castEnergy: -12500,
   castForte2: 50,
   updateBuffs: () => {
@@ -213,7 +215,7 @@ const Lib1 = zaniAction("Liberation - Rekindle", {
 // "When in Inferno Mode, Resonance Liberation The Last Stand becomes available"
 const Lib2 = zaniAction("Liberation - The Last Stand", { input: Input.Liberation, holds: INFERNO_MODE,
   animFrames: 134, animPriority: { 134: 2 }, castPriority: 10, timestop: [0, 134], motionStop: [0, 134],
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation,
   bullets: [{ hitFrame: 44, mv: 19112, offtune: 15120 }, { hitFrame: 128, mv: 108296, offtune: 85680 }],
     castConcerto: 1000,
   updateBuffs: () => {
@@ -227,16 +229,16 @@ const Lib2 = zaniAction("Liberation - The Last Stand", { input: Input.Liberation
 });
 
 const Intro = zaniAction("Intro - Immediate Execution", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 74, animFrames: 90, noSwapFrames: 80,
+  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 74, animFrames: 90, blocks: { swap: 80 },
     animPriority: { 78: 5, 90: 2 }, castPriority: 11, motionStop: [4, 80],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
     { hitFrame: 20, mv: 2424, energy: 120, offtune: 1220 },
     { hitFrame: 26, commitFrame: 20, mv: 2424, energy: 120, offtune: 1220 },
     { hitFrame: 32, commitFrame: 20, mv: 2424, energy: 120, offtune: 1220 },
     { hitFrame: 38, commitFrame: 20, mv: 2424, energy: 120, offtune: 1220 },
     { hitFrame: 44, commitFrame: 20, mv: 2424, energy: 120, offtune: 1220 },
     { hitFrame: 78, mv: 8080, energy: 400, offtune: 4064 },
-  ], castConcerto: 1000, castForte1: 50,
+  ], castForte1: 50,
   // her own 20s team handoff is lost here, the standing rule for a team buff that short
   updateBuffs: () => revokeTeam(BEACON),
 });
@@ -246,7 +248,7 @@ const Intro = zaniAction("Intro - Immediate Execution", {
  *  afterAction, so this cast pays for the ones it is about to clear. */
 const Outro = zaniAction("Outro - Beacon For the Future", {
   animFrames: 0,
-  cast: Cast.Outro, type: Type.Outro, subtype: Subtype.SpectroFrazzle, bullets: [{ hitFrame: 0, mv: 15000 }],
+  genre: Genre.Outro, type: Type.Outro, subtype: Subtype.SpectroFrazzle, bullets: [{ hitFrame: 0, mv: 15000 }],
     input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   // +10% a stack, sourced to the Embers themselves so the row says which of them paid for it
   applyStats: () => addStatAs(HELIACAL_EMBER, Stat.TotalDmg, 10 * stacksOfEnemy(HELIACAL_EMBER)),
@@ -408,6 +410,7 @@ const ZANI_TALENTS = new Talent({
 // the block-stance branch is not modelled
 const ZANI_RESONATOR = new Resonator({
   id: 1507,
+  body: Body.FemaleXL,
   release: 2.3,
   name: "Zani",
   // matrix: matrix("Zani", 25),
@@ -430,7 +433,7 @@ const ZANI_RESONATOR = new Resonator({
   // "If Basic Attack is not replaced with Heavy Slash - Nightfall after a successful Dodge": a dodge
   // keeps the Nightfall that Dawning or Lightsmash readied
   updateBuffs: () => {
-    if (!casting(Cast.Dash)) return;
+    if (!casting(Genre.Dash)) return;
     for (let p = previousPress(); p; p = p.formOf) {
       if (p === Dawning || p === Lightsmash) chainAs(p);
     }
@@ -439,7 +442,7 @@ const ZANI_RESONATOR = new Resonator({
     if (applied(SPECTRO_FRAZZLE) > 0) {
       const held = stacksOfEnemy(SPECTRO_FRAZZLE);
       // the whole ladder as the stacks come off — 6 converted fires 6+5+4+3+2+1 — reported as
-      // one "Heliacal Ember - N Stacks" row whose MV is those rungs (resonators/status.ts)
+      // one "Heliacal Ember - N Stacks" row whose MV is those rungs (engine/def/status.ts)
       const rung = negativeStatusRung(HELIACAL_EMBER_ACTIONS, held);
       if (rung) queueOnApplier(SPECTRO_FRAZZLE, rung);
       revokeEnemy(SPECTRO_FRAZZLE);

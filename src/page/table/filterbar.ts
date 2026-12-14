@@ -3,9 +3,9 @@
  * Filter *actions* (what a search hit or chip does) live in table.ts beside the table's handlers.
  */
 import { iconNamed, loadoutIcon, weaponIconByName, echoLabelHtml } from "../ui/icons.js";
-import { README } from "../ui/readme.js";
-import { settingsBox, closedHelp, toggleHelp } from "../ui/options.js";
-import { TUNE_BREAK_ENEMY } from "../../resonators/tunebreak.js";
+import { readme } from "../ui/readme.js";
+import { settingsBox } from "../ui/options.js";
+import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
 import { scopedKey, weaponBase, echoLabel, echoPicks, axisOpen, AXES } from "../../solve/solver.js";
 import type { Axis, ScopedCompare } from "../../solve/solver.js";
 import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, roleWord, tagText, memberBare, bareTag, rankTag, comparable, pinnedRows, rowFromKey } from "../model.js";
@@ -188,21 +188,17 @@ function searchResults(): string {
 
 export function comparisonFilters(): string {
   // the tip is a `lead` line, left out of the README's measured width (`fitSide()`)
-  const note = (id: string, label: string, lines: string[], lead: string[]) => {
-    const open = !closedHelp.has(id);
-    return `<div class="tcopt note${open ? " open" : ""}" data-note="${id}"><div class="tcopt-head">`
-      + `<button type="button" class="tcopt-name" data-help="${id}" aria-expanded="${open}">`
-      + `${esc(label)}<span class="arrow">›</span></button></div>`
-      + `<div class="tcopt-desc"${open ? "" : " hidden"}>`
+  const note = (id: string, label: string, lines: string[], lead: string[]) =>
+    `<div class="tcopt note" data-note="${id}"><div class="tcopt-head">`
+      + `<span class="tcopt-name">${esc(label)}</span></div>`
+      + `<div class="tcopt-desc">`
       + `<ul>${lead.map((l) => `<li class="lead">${l}</li>`).join("")}`
       + `${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
-  };
   return `<div class="tcfilters">
     <div class="tcfilter-row note">
-      ${note("readme", "README", README,
+      ${note("readme", "README", readme(),
         [`<span class="readme-tip">${CLICK} on a Resonator Cell to compare and filter!</span>`])}
-      ${settingsBox({ cost: filters.cost, open: !closedHelp.has("settings"), mode: true,
-        matrix: filters.matrix.length > 0 })}
+      ${settingsBox({ cost: filters.cost, mode: true, matrix: filters.matrix.length > 0 })}
       <div class="tcsearchrow">
         <div class="tcsearch">
           <input id="optionSearch" type="search" placeholder="Search resonator or comparison..."
@@ -349,17 +345,6 @@ function resonatorChips(): string {
 
 /* ------------------------------------------------------------------------------- handlers */
 
-// a box's description toggles in place — a redraw would drop the scroll and every open panel
-document.addEventListener("click", (e) => {
-  const btn = (e.target as Element).closest<HTMLElement>(".tcopt-name");
-  const id = btn?.dataset.help;
-  if (!btn || !id) return;
-  const box = btn.closest<HTMLElement>(".tcopt")!;
-  const open = toggleHelp(id);
-  box.classList.toggle("open", open);
-  btn.setAttribute("aria-expanded", String(open));
-  box.querySelector<HTMLElement>(".tcopt-desc")!.hidden = !open;
-});
 // the search bar: typing redraws only its results
 document.addEventListener("input", (e) => {
   const input = e.target as HTMLInputElement;

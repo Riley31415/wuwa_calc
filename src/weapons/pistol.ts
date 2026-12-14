@@ -1,12 +1,12 @@
 /** Signature Pistols weapons. Each export is the weapon's five refinements, R1 first (gear.ts's
  *  own `refinements()`); a number that grows with rank is written as its five values. */
-import { WeaponType, Stat, EnemyStat, Attribute, Type, Cast, BuffTarget } from "../engine/def/stats.js";
+import { WeaponType, Stat, EnemyStat, Attribute, Type, Genre, BuffTarget } from "../engine/def/stats.js";
 import { Buff, Debuff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, isActive, onCast, onType, onInflict, onApplied, both, either, isHeld, stacksOf, revokeCurrent, applyTeam, addGain, addStat } from "../engine/hooks/context.js";
-import { AERO_EROSION, HEALS, HP_LOSS } from "../resonators/status.js";
-import { gainedUnison, unisonResponse } from "../resonators/unison.js";
-import { TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
+import { casting, isActive, onGenre, onType, onInflict, onApplied, both, either, isHeld, stacksOf, revokeCurrent, applyTeam, addGain, addStat } from "../engine/hooks/context.js";
+import { AERO_EROSION, HEALS, HP_LOSS } from "../engine/def/status.js";
+import { gainedUnison, unisonResponse } from "../engine/def/unison.js";
+import { TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 
 /** The Last Dance, Carlotta's sig: Silent Eulogy. +12% ATK flat. Intro/Liberation grants
  *  +48% Resonance Skill DMG Bonus for 5s. */
@@ -20,7 +20,7 @@ export const THE_LAST_DANCE = refinements((r, rank) => {
     id: 21030016,
     weaponType: WeaponType.Pistols, name: `The Last Dance${rank}`,
     stats: [[Stat.BaseAtk, 500], [Stat.CritDmg, 72], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onCast(Cast.Intro, Cast.Liberation), buff: SILENT_EULOGY }],
+    grants: [{ on: onGenre(Genre.Intro, Genre.Liberation), buff: SILENT_EULOGY }],
   });
 });
 
@@ -99,9 +99,9 @@ export const SPECTRUM_BLASTER = refinements((r, rank) => {
     weaponType: WeaponType.Pistols, name: `Spectrum Blaster${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
-      { on: onCast(Cast.Intro), buff: ATTENDANCE_EXEMPTION },
+      { on: onGenre(Genre.Intro), buff: ATTENDANCE_EXEMPTION },
       { on: onType(Type.Basic), buff: ATTENDANCE_EXEMPTION, onHit: true },
-      { on: both(onCast(Cast.Basic), onInflict(TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING)), buff: SPECTRUM_CHORUS,
+      { on: both(onGenre(Genre.Basic), onInflict(TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING)), buff: SPECTRUM_CHORUS,
         to: BuffTarget.Team },
     ],
   });
@@ -132,7 +132,7 @@ export const SKULL_THRASHER = refinements((r, rank) => {
     weaponType: WeaponType.Pistols, name: `Skull Thrasher${rank}`,
     stats: [[Stat.BaseAtk, 500], [Stat.CritDmg, 72], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
-      { on: onCast(Cast.Intro), buff: WAKEFUL_LONER_INTRO },
+      { on: onGenre(Genre.Intro), buff: WAKEFUL_LONER_INTRO },
       { on: onInflict(TUNE_HACK_SHIFTING), buff: WAKEFUL_LONER_HACK },
       { on: onInflict(TUNE_HACK_SHIFTING), buff: WAKEFUL_LONER_TEAM, to: BuffTarget.Team },
     ],
@@ -158,7 +158,7 @@ export const SPECTRAL_TRIGGER = refinements((r, rank) => {
     weaponType: WeaponType.Pistols, name: `Spectral Trigger${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
-      { on: onCast(Cast.Skill), buff: SUNKEN_DREAM_STACKS },
+      { on: onGenre(Genre.Skill), buff: SUNKEN_DREAM_STACKS },
       { on: onInflict(TUNE_HACK_SHIFTING), buff: SUNKEN_DREAM_HACK },
     ],
   });
@@ -189,7 +189,7 @@ export const LULLABY = refinements((r, rank) => {
     id: 21030076,
     weaponType: WeaponType.Pistols, name: `Lullaby${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.ER, 77.04], [Stat.BonusHp, [12, 15, 18, 21, 24][r]!]],
-    updateBuffs: () => { if (casting(Cast.Liberation)) addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! }); },
+    updateBuffs: () => { if (casting(Genre.Liberation)) addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! }); },
     grants: [
       { on: onApplied(HEALS), buff: SOOTHED_SOUL, to: BuffTarget.Team },
       { on: onApplied(HEALS), buff: DREAMLAND_ECHO, to: BuffTarget.Team },
@@ -220,7 +220,7 @@ export const MEOW = refinements((r, rank) => {
     id: 21030086,
     weaponType: WeaponType.Pistols, name: `Meow${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.ER, 77.04], [Stat.BonusHp, [12, 15, 18, 21, 24][r]!]],
-    updateBuffs: () => { if (casting(Cast.Liberation)) addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! }); },
+    updateBuffs: () => { if (casting(Genre.Liberation)) addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! }); },
     grants: [{ on: onApplied(HP_LOSS), buff: FINAL_BLAZE }],
   });
 });

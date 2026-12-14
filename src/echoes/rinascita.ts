@@ -1,12 +1,12 @@
 /** Mainslot echoes and sonatas from Rinascita (versions 2.0-2.4). */
-import { Stat, Attribute, Type, Subtype, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Stat, Attribute, Type, Subtype, Genre, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { NM_TEMPEST_MEPHIS_MAINSLOT } from "./jinzhou.js";
-import { casting, hitting, currentMember, isActive, onApplied, onCast, onType, onInflict, inflicting, queue, queueOutro, stacksOfEnemy, addStat, getStat } from "../engine/hooks/context.js";
+import { casting, hitting, currentMember, isActive, onApplied, onGenre, onType, onInflict, inflicting, queue, queueOutro, stacksOfEnemy, addStat, getStat } from "../engine/hooks/context.js";
 import { Action } from "../engine/def/action.js";
-import { AERO_EROSION, HELIACAL_EMBER, SPECTRO_FRAZZLE } from "../resonators/status.js";
-import { SummonEcho, TransformEcho } from "./echo.js";
+import { AERO_EROSION, HELIACAL_EMBER, SPECTRO_FRAZZLE } from "../engine/def/status.js";
+import { InstaSummonEcho, SummonEcho, TransformEcho } from "./echo.js";
 
 /* ----------------------------------------------------------------------------- Carlotta, 2.0 */
 
@@ -44,8 +44,8 @@ export const FROSTY_RESOLVE_5PC = new Sonata({
   name: "Frosty Resolve 5pc",
   sonata2pc: FROSTY_RESOLVE_2PC,
   grants: [
-    { on: onCast(Cast.Skill), buff: FROSTY_RESOLVE_GLACIO },
-    { on: onCast(Cast.Liberation), buff: FROSTY_RESOLVE_SKILL_DMG },
+    { on: onGenre(Genre.Skill), buff: FROSTY_RESOLVE_GLACIO },
+    { on: onGenre(Genre.Liberation), buff: FROSTY_RESOLVE_SKILL_DMG },
   ],
 });
 
@@ -60,7 +60,7 @@ export const NM_HERON_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Heavy]],
 });
 export const NM_HERON = new TransformEcho("Echo - Nightmare: Impermanence Heron", {
-  mainslot: NM_HERON_MAINSLOT, castPosition: Position.Grounded, animFrames: 122,
+  mainslot: NM_HERON_MAINSLOT, castPosition: Position.Grounded, animFrames: 123, blocks: { morph: 113 },
   // wuwalab commits each hit 19 frames ahead of it
   bullets: [11, 17, 23, 29, 35, 41, 47, 53, 59, 65].map((f) => ({ hitFrame: f, commitFrame: Math.max(0, f - 19),
     mv: 4050, energy: 56 })),
@@ -78,7 +78,7 @@ export const LORELEI_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Basic]],
 });
 export const LORELEI = new TransformEcho("Echo - Lorelei", {
-  mainslot: LORELEI_MAINSLOT, endPosition: Position.Grounded, animFrames: 140,
+  mainslot: LORELEI_MAINSLOT, endPosition: Position.Grounded, animFrames: 122, blocks: { morph: 112 },
   bullets: [{ hitFrame: 49, commitFrame: 30, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
@@ -102,7 +102,7 @@ export const MIDNIGHT_VEIL_5PC = new Sonata({
   name: "Midnight Veil 5pc",
   sonata2pc: MIDNIGHT_VEIL_2PC,
   updateBuffs: () => {
-    if (casting(Cast.Outro)) { queue(MIDNIGHT_VEIL_BURST); queueOutro(MIDNIGHT_VEIL_HANDOFF); }
+    if (casting(Genre.Outro)) { queue(MIDNIGHT_VEIL_BURST); queueOutro(MIDNIGHT_VEIL_HANDOFF); }
   },
 });
 
@@ -116,7 +116,7 @@ export const DRAGON_OF_DIRGE_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Fusion], [Stat.DmgBonus, 12, Type.Basic]],
 });
 export const DRAGON_OF_DIRGE = new TransformEcho("Echo - Dragon of Dirge", {
-  mainslot: DRAGON_OF_DIRGE_MAINSLOT, endPosition: Position.Midair, animFrames: 108,
+  mainslot: DRAGON_OF_DIRGE_MAINSLOT, endPosition: Position.Midair, animFrames: 107,
   // the rift's eleven ticks (wuwalab's), all committed with the first
   bullets: [46, 76, 106, 137, 167, 197, 226, 256, 287, 317, 346].map((f) => ({ hitFrame: f, commitFrame: 27, mv: 3681,
     energy: 51 })),
@@ -147,7 +147,7 @@ export const NM_HECATE_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 20, Type.Echo]],
 });
 export const NM_HECATE = new TransformEcho("Echo - Nightmare: Hecate", {
-  mainslot: NM_HECATE_MAINSLOT, castPosition: Position.Grounded, animFrames: 50, cooldown: 60 * 25,
+  mainslot: NM_HECATE_MAINSLOT, castPosition: Position.Grounded, animFrames: 43, cooldown: 60 * 25,
   // wuwalab commits each hit 19 frames ahead of it
   bullets: [7, 35, 40].map((f) => ({ hitFrame: f, commitFrame: Math.max(0, f - 19), mv: 15239, energy: 105 })),
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
@@ -176,7 +176,7 @@ export const HECATE_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 40, Subtype.Coordinated]],
 });
 // the three Crescent Servants' blades, three rounds of them (wuwalab's nine)
-export const HECATE = new SummonEcho("Echo - Hecate", {
+export const HECATE = new InstaSummonEcho("Echo - Hecate", {
   mainslot: HECATE_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [0, 0, 0, 30, 30, 30, 60, 60,
     60].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 4559, energy: 63 })),
@@ -210,7 +210,7 @@ export const NM_KELPIE_MAINSLOT = new Mainslot({
   name: "Nightmare: Kelpie",
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Glacio], [Stat.DmgBonus, 12, Attribute.Aero]],
-  updateBuffs: () => { if (casting(Cast.Outro)) queue(NM_KELPIE_OUTRO); },
+  updateBuffs: () => { if (casting(Genre.Outro)) queue(NM_KELPIE_OUTRO); },
 });
 export const NM_KELPIE = new TransformEcho("Echo - Nightmare: Kelpie", {
   mainslot: NM_KELPIE_MAINSLOT, castPosition: Position.Grounded, animFrames: 138,
@@ -305,7 +305,7 @@ export const WINDWARD_BUFF = new Buff({
  *  Frazzled target, which in her team is never — her conversion clears the status on the very
  *  action that applied it — while this one's Heavy Attack bonus pays on every Heavy Slash, which
  *  is most of what she does. `Type.Heavy` reaches them because a scoped stat resolves against
- *  damage type, never `cast`: the Heavy Slashes are pressed on Basic Attack but deal Heavy. */
+ *  damage type, never `genre`: the Heavy Slashes are pressed on Basic Attack but deal Heavy. */
 export const CAPITANEUS_MAINSLOT = new Mainslot({
   id: 6000104,
   name: "Capitaneus",

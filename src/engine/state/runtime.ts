@@ -3,7 +3,7 @@
  * scratch, the dry-run journal and the pending-cast queue. The leaf of the engine: it imports only stats.
  */
 import { Stat } from "../def/stats.js";
-import type { Cast, Attribute, Type, Subtype, Position } from "../def/stats.js";
+import type { Genre, Attribute, Type, Subtype, Position } from "../def/stats.js";
 import type { Action } from "../def/action.js";
 import type { Bullet } from "../def/actiondef.js";
 import type { Gear } from "../def/gear.js";
@@ -102,8 +102,8 @@ export const ctx: {
   overrideType: Type | null;
   overrideSubtype: Subtype | null;
   /** A second cast this action would otherwise also count as, dropped for this action alone (see
-   *  `dropCast()`). Cleared by `evaluate()` every action, like the type overrides above. */
-  droppedCast: Cast | null;
+   *  `dropGenre()`). Cleared by `evaluate()` every action, like the type overrides above. */
+  droppedGenre: Genre | null;
   /** The clock frames of the press a queued hit belongs to — what `elapsed()` reads on that hit,
    *  which plays none of its own. Set by `run()` before each hit. */
   pressFrames: number;
@@ -186,7 +186,7 @@ export const ctx: {
   constVersion: 0,
   overrideType: null,
   overrideSubtype: null,
-  droppedCast: null,
+  droppedGenre: null,
   pressFrames: 0,
   actReal: 0,
   pressCut: false,

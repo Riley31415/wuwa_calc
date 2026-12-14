@@ -1,4 +1,4 @@
-import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Subtype, Genre, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -31,12 +31,12 @@ function zhezhiAction(id: string, def: object): Action {
 
 // --- basics, mid-air, dodge counter (Dimming Brush)
 const BA1 = zhezhiAction("Basic - Dimming Brush 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 36, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, commitFrame: 12, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 },
     { hitFrame: 34, commitFrame: 28, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 },
   ]});
 const BA2 = zhezhiAction("Basic - Dimming Brush 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 44, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 30, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
     { hitFrame: 34, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
     { hitFrame: 38, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
@@ -44,24 +44,25 @@ const BA2 = zhezhiAction("Basic - Dimming Brush 2", { input: Input.Basic, inputP
     { hitFrame: 46, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
   ]});
 const BA3 = zhezhiAction("Basic - Dimming Brush 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 60, animPriority: { 1: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  animFrames: 60, animPriority: { 1: 3 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 44, commitFrame: 40, mv: 13361, energy: 240, concerto: 768, offtune: 7680, forte1: 2500 }]});
 
 const MA = zhezhiAction("Mid-air - Dimming Brush 12", { input: Input.Basic, castPosition: Position.Midair,
-  animFrames: 66, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  animFrames: 66, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 39, commitFrame: 36, mv: 22953, energy: 340, concerto: 1091, offtune: 10865, forte1: 2500 }]});
-const DC = zhezhiAction("Dodge Counter - Dimming Brush", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  animFrames: 34, animPriority: { 32: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.DodgeCounter,
+const DC = zhezhiAction("Dodge Counter - Dimming Brush", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
+  animFrames: 34, animPriority: { 32: 2 }, castPriority: 5, node: Node.Normal, genre: Genre.DodgeCounter,
   type: Type.Basic, bullets: [
     { hitFrame: 18, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
     { hitFrame: 23, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
     { hitFrame: 26, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
     { hitFrame: 30, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
     { hitFrame: 35, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
-  ], castConcerto: 2000});
+  ], castConcerto: 1000});
 // "Heavy Attack does not reset the Basic Attack cycle": the stage before it stays next
 const HA = zhezhiAction("Heavy - Dimming Brush", { input: Input.BasicHold, animFrames: 40, castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 34, commitFrame: 32, mv: 11272,
+  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 34, commitFrame: 32, mv: 11272,
   energy: 167, concerto: 534, offtune: 5336, forte1: 1500 }],
   updateBuffs: () => chainAs(previousPress()),
 });
@@ -69,7 +70,7 @@ const HA = zhezhiAction("Heavy - Dimming Brush", { input: Input.BasicHold, animF
 // spends 60 Afflatus for a pair of Imprints
 const Skill = zhezhiAction("Skill - Manifestation", {
   input: Input.Skill, animFrames: 40, animPriority: { 38: 2 }, castPriority: 4, cooldown: 60 * 6,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 26, commitFrame: 24, mv: 9842, energy: 264, offtune: 1769 },
     { hitFrame: 32, commitFrame: 24, mv: 9842, energy: 264, offtune: 1769 },
     { hitFrame: 38, commitFrame: 24, mv: 9842, energy: 264, offtune: 1769 },
@@ -80,7 +81,7 @@ const Skill = zhezhiAction("Skill - Manifestation", {
 });
 const FSkill = zhezhiAction("Skill - Stroke of Genius", { input: Input.Skill, holds: PHANTASMIC_IMPRINT,
   animFrames: 52, animPriority: { 0: 10, 20: 5, 50: 2 }, castPriority: 5, motionStop: [0, 12],
-  node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [{ hitFrame: 46, commitFrame: 18, mv: 29822,
+  node: Node.Forte, genre: Genre.Skill, type: Type.Basic, bullets: [{ hitFrame: 46, commitFrame: 18, mv: 29822,
       energy: 700, offtune: 7464, updateDebuffs: () => {
     if (isHeld(ZZ_S6)) queue(ACTION_HERALD_S6);
   } }], castConcerto: 1300, castForte2: 1,
@@ -89,7 +90,7 @@ const FSkill = zhezhiAction("Skill - Stroke of Genius", { input: Input.Skill, ho
 const FSkill3 = zhezhiAction("Forte Skill - Creation's Zenith", { input: Input.Skill, inputPriority: 1, minForte2: 2,
   holds: PHANTASMIC_IMPRINT,
   animFrames: 72, animPriority: { 0: 10, 32: 5, 70: 2 }, castPriority: 5, motionStop: [0, 52],
-  node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [
+  node: Node.Forte, genre: Genre.Skill, type: Type.Basic, bullets: [
     { hitFrame: 56, commitFrame: 28, mv: 11929, energy: 234, offtune: 3467, updateDebuffs: () => {
       if (isHeld(ZZ_S6)) queue(ACTION_HERALD_S6);
     } },
@@ -109,7 +110,7 @@ const FSkill3 = zhezhiAction("Forte Skill - Creation's Zenith", { input: Input.S
 const FHA = zhezhiAction("Forte Heavy - Conjuration", {
   input: Input.BasicHold, inputPriority: 1, after: [BA3, Skill, FSkill, FSkill3, DASH, JUMP, MA],
   animFrames: 75, animPriority: { 2: 6, 36: 2 }, castPriority: 3,
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Forte, genre: Genre.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 28, mv: 8301, energy: 70, concerto: 223, offtune: 2227 },
     { hitFrame: 34, commitFrame: 28, mv: 8301, energy: 70, concerto: 223, offtune: 2227 },
     { hitFrame: 40, commitFrame: 28, mv: 8301, energy: 70, concerto: 223, offtune: 2227 },
@@ -123,7 +124,7 @@ const FHA = zhezhiAction("Forte Heavy - Conjuration", {
 const Liberation = zhezhiAction("Liberation - Living Canvas", {
   input: Input.Liberation, animFrames: 166, castPriority: 10, timestop: [0, 166], motionStop: [0, 166],
     cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, castConcerto: 2000, castEnergy: -12500,
+  node: Node.Liberation, genre: Genre.Liberation, castEnergy: -12500,
   updateBuffs: () => applyTeam(INKLIT_SPIRITS, isHeld(ZZ_S2) ? 27 : 21),
 });
 const INKLIT_FIELD = new ActionField("Zhezhi: Inklit Spirits");
@@ -147,17 +148,18 @@ const ACTION_HERALD_S6 = zhezhiAction("Skill - Ivory Herald (S6)", {
 });
 
 const Intro = zhezhiAction("Intro - Radiant Ruin", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 60, animFrames: 80, noSwapFrames: 80, castPriority: 11,
+  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 60, animFrames: 80, blocks: { swap: 80 },
+    castPriority: 11,
     motionStop: [5, 59],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
     { hitFrame: 66, commitFrame: 36, mv: 8616, energy: 334, offtune: 3467 },
     { hitFrame: 72, commitFrame: 36, mv: 8616, energy: 334, offtune: 3467 },
     { hitFrame: 78, commitFrame: 36, mv: 8616, energy: 334, offtune: 3467 },
-  ], castConcerto: 1000, castForte1: 4500,
+  ], castForte1: 4500,
 });
 const Outro = zhezhiAction("Outro - Carve and Draw", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(ZHEZHI_OUTRO),
 });
 
@@ -207,9 +209,9 @@ const ZHEZHI_OUTRO = new Buff({
 const ZZ_FLOURISH = new Buff({
   name: "Inherent: Flourish",
   updateBuffs: () => {
-    if (casting(Cast.Intro)) addGain({ energy: 1500 });
+    if (casting(Genre.Intro)) addGain({ energy: 1500 });
   },
-  afterAction: () => { if (casting(Cast.Intro)) revokeCurrent(ZZ_FLOURISH); },
+  afterAction: () => { if (casting(Genre.Intro)) revokeCurrent(ZZ_FLOURISH); },
 });
 
 const ZZ_INHERENT_2 = new Inherent({
@@ -228,11 +230,12 @@ const ZHEZHI_TALENTS = new Talent({
 });
 
 const ZHEZHI_MATRIX = matrix("Zhezhi", 20, {
-  updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(ZHEZHI_MATRIX_TEAM); },
+  updateBuffs: () => { if (casting(Genre.Liberation)) applyTeam(ZHEZHI_MATRIX_TEAM); },
 });
 
 const ZHEZHI_RESONATOR = new Resonator({
   id: 1105,
+  body: Body.FemaleM,
   release: 1.2,
   name: "Zhezhi",
   matrix: ZHEZHI_MATRIX,

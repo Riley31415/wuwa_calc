@@ -1,4 +1,4 @@
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -6,8 +6,8 @@ import { pressCut, casting, currentFrame, currentMember, reduceCooldown, isActiv
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
-import { HEALS } from "../status.js";
-import { BOON_REACTOR, UNISON_BOON } from "../unison.js";
+import { HEALS } from "../../engine/def/status.js";
+import { BOON_REACTOR, UNISON_BOON } from "../../engine/def/unison.js";
 import { LULLABY } from "../../weapons/pistol.js";
 import { CADENZA, STATIC_MIST } from "../../weapons/standard.js";
 import { FALLACY_MAINSLOT, REJUV_5PC, FALLACY } from "../../echoes/jinzhou.js";
@@ -39,30 +39,31 @@ function lilyAction(id: string, def: object): Action {
 // --- Mend and Cleanse. Frames, priorities, per-hit gains and events off wuwalab (2026-11-20, the release
 //     kit); the MVs agree with encore's level-10 rows hit for hit
 const BA1 = lilyAction("Basic - Mend and Cleanse 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: SLUMBERLAND_STATE, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  lacks: SLUMBERLAND_STATE, animFrames: 24, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 16, mv: 6362, energy: 100, concerto: 260, offtune: 3200, forte1: 49 },
   ]});
 const BA2 = lilyAction("Basic - Mend and Cleanse 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets:
+  animFrames: 44, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets:
     [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 2915, energy: 46, concerto: 120, offtune: 1466, forte1: 22 })),
   });
 const MA = lilyAction("Mid-air - Plunging Attack", { input: Input.Basic, castPosition: Position.Midair,
   lacks: SLUMBERLAND_STATE, endPosition: Position.Grounded, animFrames: 56, animPriority: { 0: 6, 36: 2 },
-  castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 6, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 43, commitFrame: 37, mv: 11452, energy: 180, concerto: 468, offtune: 5760, forte1: 81 },
   ]});
-const DC = lilyAction("Dodge Counter - Mend and Cleanse", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  animFrames: 60, animPriority: { 0: 7, 60: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.DodgeCounter,
+const DC = lilyAction("Dodge Counter - Mend and Cleanse", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
+  animFrames: 60, animPriority: { 0: 7, 60: 2 }, castPriority: 7, node: Node.Normal, genre: Genre.DodgeCounter,
   type: Type.Basic, bullets: [
     { hitFrame: 29, commitFrame: 14, mv: 23858, energy: 300, concerto: 780, offtune: 9600, forte1: 133 },
-  ], castConcerto: 1000});
+  ]});
 
 // --- Dream Blend: one button switching the Woven heavy at its hit, both forms on one 13s cooldown,
 //     each carrying 2.5 Energy and the flat Concerto Regen 8 on cast
 const BLEND_CD = new Cooldown({ frames: 60 * 13 });
 const BLEND = { animFrames: 40, animPriority: { 0: 5, 32: 2 }, castPriority: 5, cooldown: BLEND_CD,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, castEnergy: 250, castConcerto: 800 };
+  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, castEnergy: 250, castConcerto: 800 };
 const BLEND_HIT = { hitFrame: 30, mv: 15905, offtune: 7736, forte1: 130 };
 const SkillPhantasm = lilyAction("Skill - Nightmare Blend", { ...BLEND, input: Input.Skill,
   bullets: [{ ...BLEND_HIT, updateDebuffs: () => applyCurrent(PHANTASM_MODE, 1) }],
@@ -82,7 +83,7 @@ const wovenHeal = (hitFrame: number) => event(hitFrame, { updateDebuffs: () => a
 //     Finale stops it. wuwalab commits every step early; a cut channel stops building in-game, so each
 //     commits on its own frame. Each step is a bullet's own gain, so a hold into the Finale sees the bar fill
 // cast priority 2: in practice it cancels nothing, every press before it holding 2 to its end; it holds 3 itself
-const WOVEN = { resetForte1: true, castPriority: 2, animPriority: { 0: 3 }, node: Node.Forte, cast: Cast.Heavy,
+const WOVEN = { resetForte1: true, castPriority: 2, animPriority: { 0: 3 }, node: Node.Forte, genre: Genre.Heavy,
   type: Type.Heavy,
   // Eternal Bloom's Deep Dream Fragrance, spent by the next Woven for 100 Chime
   updateBuffs: () => {
@@ -128,9 +129,9 @@ const wovenPhantasm = (s3: boolean): Action => lilyAction("Forte Heavy - Woven P
     ...Array.from({ length: 15 }, (_, k) => event(45 + 15 * k, { forte2: s3 ? 50 : 24 })),
   ] });
 // the press a rotation writes: S3's faster form where she holds it
-const WovenFairytale = new Action("Woven Fairytale Resolver", { cast: Cast.Heavy, resolve: () => (isHeld(SL_S3)
+const WovenFairytale = new Action("Woven Fairytale Resolver", { genre: Genre.Heavy, resolve: () => (isHeld(SL_S3)
   ? WovenFairytaleS3 : WovenFairytaleBase) });
-const WovenPhantasm = new Action("Woven Phantasm Resolver", { cast: Cast.Heavy, resolve: () => (isHeld(SL_S3)
+const WovenPhantasm = new Action("Woven Phantasm Resolver", { genre: Genre.Heavy, resolve: () => (isHeld(SL_S3)
   ? WovenPhantasmS3 : WovenPhantasmBase) });
 
 // the Finale at full Dreambell Chime, spending it whole, Sillage on its hit. Phantasm's End casts at 4,
@@ -138,7 +139,7 @@ const WovenPhantasm = new Action("Woven Phantasm Resolver", { cast: Cast.Heavy, 
 /** Silvered Dream's 20s, on the Finale that grants its Sillage: a Finale waits for it, and the Outro
  *  spending the Sillage restarts it from there. */
 const SILVERED_CD = new Cooldown({ frames: 60 * 20 });
-const FINALE = { resetForte2: true, cooldown: SILVERED_CD, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy,
+const FINALE = { resetForte2: true, cooldown: SILVERED_CD, node: Node.Forte, genre: Genre.Heavy, type: Type.Heavy,
   scaling: Scaling.Hp };
 const FINALE_HIT = { mv: 3579, energy: 2000, concerto: 1000, offtune: 4000, updateDebuffs: () => applyCurrent(SILLAGE,
   1) };
@@ -148,9 +149,9 @@ const FINALE_HIT = { mv: 3579, energy: 2000, concerto: 1000, offtune: 4000, upda
 //     where she can do nothing but swap out or end it, so a rotation mash-swaps it into the Outro the moment its
 //     302-frame time stop ends, and the heals play on behind the swap
 const Liberation = lilyAction("Liberation - Into the Dream Cradle", {
-  input: Input.Liberation, lacks: SLUMBERLAND_STATE, animFrames: 3302, noSwapFrames: 302, animPriority: { 0: 10,
+  input: Input.Liberation, lacks: SLUMBERLAND_STATE, animFrames: 3302, blocks: { swap: 302 }, animPriority: { 0: 10,
     302: 2 }, castPriority: 10, timestop: [0, 302], motionStop: [0, 302], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, castConcerto: 2000, castEnergy: -17500,
+  node: Node.Liberation, genre: Genre.Liberation, castEnergy: -17500,
   updateBuffs: () => {
     applyTeam(CRADLE_LULLABY, 1);
     applyCurrent(ETERNAL_READY, 1);
@@ -162,7 +163,7 @@ const SLUMBERLAND = new Set<Action>([Liberation]);
 // "Press Resonance Liberation again during Slumberland to end it early" (wuwalab's Liberation: Wake up); no
 // Liberation cast. Written twice like Eternal Bloom, so a swap-in picks its chain off her Woven form
 const WAKE_UP = { input: Input.Liberation, inputPriority: 1, animFrames: 30, animPriority: { 0: 4 }, castPriority: 10,
-  cast: Cast.None,
+  genre: Genre.None,
   bullets: [event(0, { updateDebuffs: () => {
     revokeCurrent(SLUMBERLAND_STATE);
     cancelHits(SLUMBERLAND);
@@ -174,14 +175,15 @@ const WakeUpFairytale = lilyAction("Liberation - Wake Up", { ...WAKE_UP, holds: 
 
 // --- Blooming Dream: First Bloom, or Eternal Bloom on the first Intro after a Liberation, each
 //     with the Intro's flat Concerto Regen 10
-const INTRO = { endPosition: Position.Grounded, castPriority: 11, node: Node.Intro, cast: Cast.Intro, type: Type.Intro,
+const INTRO = { endPosition: Position.Grounded, castPriority: 11, node: Node.Intro, genre: Genre.Intro,
+  type: Type.Intro,
   castConcerto: 1000 };
 const IntroBase = lilyAction("Intro - First Bloom", { input: Input.Intro, lacks: ETERNAL_READY, ...INTRO,
-  animFrames: 44, noSwapFrames: 44, motionStop: [3, 44], animPriority: { 0: 11, 44: 2 },
+  animFrames: 44, blocks: { swap: 44 }, motionStop: [3, 44], animPriority: { 0: 11, 44: 2 },
   bullets: [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 5436, energy: 86, offtune: 2734 })) });
 // its 130 Dream Perfume a step of its own at 80, ahead of the hit; Deep Dream Fragrance on cast
 const ETERNAL = { ...INTRO, scaling: Scaling.Hp,
-  animFrames: 82, noSwapFrames: 81, qteFrames: 76, motionStop: [4, 82], animPriority: { 0: 11, 81: 2 },
+  animFrames: 82, blocks: { swap: 81 }, qteFrames: 76, motionStop: [4, 82], animPriority: { 0: 11, 81: 2 },
   bullets: [event(80, { forte1: 130 }), { hitFrame: 87, commitFrame: 80, mv: 3610, energy: 342, offtune: 82936 }],
   updateBuffs: () => {
     revokeCurrent(ETERNAL_READY);
@@ -198,13 +200,13 @@ const IntroEternalFairytale = lilyAction("Intro - Eternal Bloom", { ...ETERNAL, 
   holds: ETERNAL_READY, lacks: PHANTASM_MODE});
 // both Intros "Press Normal Attack shortly after casting this skill to cast Basic Attack Stage 3"
 const BA3 = lilyAction("Basic - Mend and Cleanse 3", { input: Input.Basic, inputPriority: 1, after: [BA2, IntroBase,
-  IntroEternalPhantasm, IntroEternalFairytale], animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  IntroEternalPhantasm, IntroEternalFairytale], animFrames: 36, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 29, commitFrame: 14, mv: 9543, energy: 150, concerto: 390, offtune: 4800, forte1: 72 },
   ]});
 // the dodge counter leads into Stage 4 too
 const BA4 = lilyAction("Basic - Mend and Cleanse 4", { input: Input.Basic, inputPriority: 1, after: [BA3, DC],
-  animFrames: 72, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets:
+  animFrames: 72, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets:
     [26, 39, 48, 57].map((hitFrame) => ({ hitFrame, commitFrame: 26, mv: 3845, energy: 61, concerto: 158, offtune: 1934,
       forte1: 28 })),
   });
@@ -215,7 +217,7 @@ const ETERNALS = new Set<Action>([IntroEternalPhantasm, IntroEternalFairytale]);
  *  still stands. */
 const Outro = lilyAction("Outro - Blooming Fragrance", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     applyTeam(BLOOMING_FRAGRANCE, 1);
     if (!isHeld(SILLAGE)) return;
@@ -235,7 +237,7 @@ const Outro = lilyAction("Outro - Blooming Fragrance", {
 const CRADLE_LULLABY: Buff = new Buff({
   name: "Lily: Cradle Lullaby", duration: 60 * 25,
   updateGlobal: () => {
-    if (!casting(Cast.Intro)) return;
+    if (!casting(Genre.Intro)) return;
     if (currentMember().resonator !== LILY_RESONATOR) {
       applyTeam(DREAM_AROMA, stacksOfTeam(WHITE_FLOWERS) ? 2 : 1);
       return;
@@ -322,11 +324,11 @@ const WovenPhantasmBase = wovenPhantasm(false), WovenPhantasmS3 = wovenPhantasm(
 const PHANTASMS = new Set<Action>([WovenPhantasmBase, WovenPhantasmS3]);
 const FairytalesFinale = lilyAction("Heavy - Fairytale's Finale", { ...FINALE, input: Input.BasicHold,
   after: [WovenFairytaleBase, WovenFairytaleS3], minForte2: 300,
-  animFrames: 98, noSwapFrames: 46, animPriority: { 0: 6, 37: 5, 97: 2 }, castPriority: 6,
+  animFrames: 98, blocks: { swap: 46 }, animPriority: { 0: 6, 37: 5, 97: 2 }, castPriority: 6,
   bullets: [{ hitFrame: 46, ...FINALE_HIT }] });
 const PhantasmsEnd = lilyAction("Heavy - Phantasm's End", { ...FINALE, input: Input.BasicHold, inputPriority: 1,
   after: [...PHANTASMS], minForte2: 300, holds: PHANTASM_MODE,
-  animFrames: 43, noSwapFrames: 16, animPriority: { 0: 3 }, castPriority: 4,
+  animFrames: 43, blocks: { swap: 16 }, animPriority: { 0: 3 }, castPriority: 4,
   bullets: [{ hitFrame: 16, ...FINALE_HIT }] });
 
 /** Both Finales and Eternal Bloom: what her ER pays crit on. */
@@ -386,6 +388,7 @@ const LILY_TALENTS = new Talent({
 // Dreambind's continuous 19.89% is left out: its tick rate is nowhere in the data
 export const LILY_RESONATOR = new Resonator({
   id: 1512,
+  body: Body.FemaleMS,
   release: 3.8,
   name: "Lily",
   talent: LILY_TALENTS,

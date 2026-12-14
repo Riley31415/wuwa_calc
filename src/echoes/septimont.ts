@@ -1,12 +1,13 @@
 /** Mainslot echoes and sonatas from Septimont (versions 2.5-2.7). */
-import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Stat, Attribute, Type, Genre, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata3pc, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { NM_HECATE_MAINSLOT } from "./rinascita.js";
-import { casting, applied, appliedByMe, onCast, onType, onApplied, cancelHits, queue, stacksOf, stacksOfEnemy, stacksOfTeam, applyCurrent, maxEnergy, addStat } from "../engine/hooks/context.js";
+import { casting, applied, appliedByMe, onGenre, onType, onApplied, cancelHits, queue, stacksOf, stacksOfEnemy, stacksOfTeam, applyCurrent, applyTeam, maxEnergy, addStat } from "../engine/hooks/context.js";
 import { Action, Cooldown } from "../engine/def/action.js";
-import { SHIELD, HAVOC_BANE } from "../resonators/status.js";
-import { PseudoTransformEcho, SummonEcho, TransformEcho } from "./echo.js";
+import { SHIELD, HAVOC_BANE } from "../engine/def/status.js";
+import { PseudoTransformEcho, InstaSummonEcho, SummonEcho, TransformEcho } from "./echo.js";
+import { EchoRecord } from "./record.js";
 
 /* --------------------------------------------------------------------------------- Phrolova, 2.5 */
 
@@ -31,11 +32,11 @@ export const FALSE_SOVEREIGN_MAINSLOT = new Mainslot({
   id: 6000121,
   name: "False Sovereign",
   cost: 4,
-  updateBuffs: () => { if (casting(Cast.Intro)) queue(FALSE_SOVEREIGN_INTRO); },
+  updateBuffs: () => { if (casting(Genre.Intro)) queue(FALSE_SOVEREIGN_INTRO); },
   stats: [[Stat.DmgBonus, 12, Attribute.Electro], [Stat.DmgBonus, 12, Type.Heavy]],
 });
 export const FALSE_SOVEREIGN = new TransformEcho("Echo - False Sovereign", {
-  mainslot: FALSE_SOVEREIGN_MAINSLOT, castPosition: Position.Grounded, animFrames: 55,
+  mainslot: FALSE_SOVEREIGN_MAINSLOT, castPosition: Position.Grounded, animFrames: 61,
   // wuwalab commits each hit 19 frames ahead of it
   bullets: [25, 31, 40, 48].map((f) => ({ hitFrame: f, commitFrame: f - 19, mv: 5535, energy: 76 })),
   cooldown: new Cooldown({ frames: 60 * 8, charges: 2 }),
@@ -110,8 +111,8 @@ export const CLAWPRINT_5PC = new Sonata({
   name: "Flaming Clawprint 5pc",
   sonata2pc: CLAWPRINT_2PC,
   grants: [
-    { on: onCast(Cast.Liberation), buff: CLAWPRINT_TEAM, to: BuffTarget.Team },
-    { on: onCast(Cast.Liberation), buff: CLAWPRINT_LIBERATION },
+    { on: onGenre(Genre.Liberation), buff: CLAWPRINT_TEAM, to: BuffTarget.Team },
+    { on: onGenre(Genre.Liberation), buff: CLAWPRINT_LIBERATION },
   ],
 });
 
@@ -165,7 +166,7 @@ export const FENRICO_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Aero], [Stat.DmgBonus, 12, Type.Heavy]],
 });
-export const FENRICO = new SummonEcho("Echo - Reminiscence: Fenrico", {
+export const FENRICO = new InstaSummonEcho("Echo - Reminiscence: Fenrico", {
   mainslot: FENRICO_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Aero, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 22, commitFrame: 0, mv: 27360,
     energy: 380 }],
@@ -173,7 +174,7 @@ export const FENRICO = new SummonEcho("Echo - Reminiscence: Fenrico", {
 
 /** Law of Harmony 3pc, Qiuyuan's own sonata: Echo Skill grants the caster +30% Heavy Attack DMG
  *  Bonus for 4s, and the whole team +4% Echo Skill DMG Bonus, up to 4 stacks — one stack per
- *  distinct named Echo (every cast assumed unique). */
+ *  distinct named Echo, any Echo Skill refreshing it at 4. */
 export const LAW_OF_HARMONY_SELF = new Buff({
   name: "Law of Harmony",
   duration: 60 * 4,
@@ -183,13 +184,16 @@ export const LAW_OF_HARMONY_TEAM = new Buff({
   name: "Law of Harmony (team)", maxStacks: 4, duration: 60 * 30,
   applyStats: () => { addStat(Stat.DmgBonus, 4 * stacksOfTeam(LAW_OF_HARMONY_TEAM), Type.Echo); },
 });
+/** "The record of Echo triggering this effect is cleared along with this effect." */
+const LAW_OF_HARMONY_ECHOES = new EchoRecord({ lostWith: LAW_OF_HARMONY_TEAM, team: true });
 export const LAW_OF_HARMONY_3PC = new Sonata3pc({
   id: 21,
   name: "Law of Harmony 3pc",
-  echoes: [FENRICO_MAINSLOT], grants: [
-    { on: onCast(Cast.Echo), buff: LAW_OF_HARMONY_SELF },
-    { on: onCast(Cast.Echo), buff: LAW_OF_HARMONY_TEAM, to: BuffTarget.Team },
-  ],
+  echoes: [FENRICO_MAINSLOT], grants: [{ on: onGenre(Genre.Echo), buff: LAW_OF_HARMONY_SELF }],
+  updateBuffs: () => {
+    if (!casting(Genre.Echo)) return;
+    if (stacksOfTeam(LAW_OF_HARMONY_TEAM) >= 4 || LAW_OF_HARMONY_ECHOES.claim()) applyTeam(LAW_OF_HARMONY_TEAM, 1);
+  },
 });
 
 /* -------------------------------------------------------------------------------- Chisa, 3.6 */
@@ -209,7 +213,7 @@ export const THRENODIAN_LEVIATHAN_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Liberation]],
 });
 export const THRENODIAN_LEVIATHAN = new PseudoTransformEcho("Echo - Reminiscence: Leviathan", {
-  mainslot: THRENODIAN_LEVIATHAN_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 25, animFrames: 32,
+  mainslot: THRENODIAN_LEVIATHAN_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 25,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [
     // one summon at a time: a fresh one cuts off whatever hits the last had left

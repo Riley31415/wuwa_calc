@@ -1,6 +1,6 @@
 // What a clone is, for Node (the module hooks node.mjs registers) and for the bundle (build.mjs): a module imported as
 // `x.js?clone=N` is evaluated again, and so is every kit, weapon and echo module it imports, each Gear a new object.
-// the Negative Statuses too (resonators/status.js): one of each per clone, as their own kit debuffs are
+// the Negative Statuses too (engine/def/status.js): one of each per clone, as their own kit debuffs are
 const KIT = /\/dist\/src\/(?:resonators\/[^/]+\/|weapons\/|echoes\/)[^/]+\.js$|\/dist\/src\/resonators\/status\.js$/;
 // the stat tables hold the registries the solver reads builds back out of, and echoes.js the `Echo` class the pages
 // tell an echo apart by (`instanceof`): one copy for everybody — its caches key on each clone's own builds anyway

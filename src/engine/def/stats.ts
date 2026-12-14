@@ -47,6 +47,9 @@ export const enum Stat {
    */
   DmgBonus,
   Amp,
+  /** Amplification in a bucket of its own (the game's keyed amplify, e.g. Unison Boon's): read wherever TotalDmg is
+   *  (tune hits too, a dot only its status-scoped part), a factor of its own. */
+  Amp2,
 
   TotalDmg,
   /** The target's own vulnerability — "targets take N% more DMG from X", against TotalDmg's
@@ -87,7 +90,8 @@ export const STAT_NAME: Record<Stat | EnemyStat, string> = {
   [Stat.TBB]: "Tune Break Boost", [Stat.OfftuneBuildup]: "Offtune Buildup",
   [Stat.HitEnergyMult]: "Hit Energy Multiplier", [Stat.OfftuneMult]: "Offtune Multiplier",
   [Stat.AddMv]: "MV increase", [Stat.MulMv]: "MV multiplier",
-  [Stat.DmgBonus]: "Dmg Bonus", [Stat.Amp]: "Amplification", [Stat.TotalDmg]: "Total Damage",
+  [Stat.DmgBonus]: "Dmg Bonus", [Stat.Amp]: "Amplification", [Stat.Amp2]: "Amplification (own bucket)",
+  [Stat.TotalDmg]: "Total Damage",
   [Stat.DamageTaken]: "Damage Taken",
   [Stat.ResIgnore]: "Res Ignore", [Stat.DefIgnoreNew]: "Def Ignore (new)", [Stat.DefIgnoreOld]: "Def Ignore (old)",
   [Stat.HealingBonus]: "Healing Bonus", [Stat.HealingReceived]: "Healing Received",
@@ -119,8 +123,8 @@ export const enum Attribute {
   Physical = 7 << 6,
 }
 
-/** `type`/`cast` share one vocabulary onto two independent fields — they can genuinely disagree
- *  (Jingran's basic stage 3 is `cast: Basic, type: Heavy`). */
+/** `type`/`genre` share one vocabulary onto two independent fields — they can genuinely disagree
+ *  (Jingran's basic stage 3 is `genre: Basic, type: Heavy`). */
 export const enum Type {
   Basic = 1 << 12,
   Heavy = 2 << 12,
@@ -173,7 +177,7 @@ export const TAG_NAME: Record<Tag, string> = {
 
 /* ------------------------------------------------------------ scoped stats */
 /** Any stat can be scoped to what the action is (Dmg Bonus on Fusion) — resolves against element
- *  and damage type only, never `cast`/`scaling`.
+ *  and damage type only, never `genre`/`scaling`.
  *
  *  A key is one integer, the stat and the tag in their own bit fields (see the tag vocabulary
  *  above) — so a bare stat *is* its own key, and either half comes back with a mask
@@ -231,9 +235,9 @@ export const FULL_CONCERTO = 100 * CONCERTO_UNIT;
  *  1 for every other. */
 export const statDisplayScale = (stat: Stat | EnemyStat): number => (stat === Stat.AddMv ? MV_UNIT : 1);
 
-/** Cast identities with no damage type of their own (a Dodge Counter deals whatever `type` says);
- *  kept out of `Type` so they can't be reached for `type`/`subtype` by mistake. */
-export const enum Cast {
+/** A press's genre, the game's skill genre (`ESkillGenre`), with no damage type of its own (a Dodge Counter deals
+ *  whatever `type` says); kept out of `Type` so it can't be reached for `type`/`subtype` by mistake. */
+export const enum Genre {
   DodgeCounter,
   Basic,
   Heavy,
@@ -250,6 +254,21 @@ export const enum Cast {
   Dash,
   Jump,
   None, // a field's hit, a queued follow-up, a tick — nobody's cast
+}
+
+/** A resonator's body type, the game's model folder (`Character/Role/<body>/`): each has its own dodge animations. */
+export const enum Body {
+  FemaleS,
+  FemaleM,
+  FemaleMS,
+  FemaleXL,
+  /** Fleurdelys: Cartethyia in Manifest. */
+  FemaleZ,
+  /** Aemeath's Mech. */
+  FemaleZ2,
+  MaleS,
+  MaleM,
+  MaleXL,
 }
 
 /** What leads to a press (`ActionDef.input`): a tap or a hold of Basic, Skill or Liberation, one of the rest,
@@ -295,16 +314,16 @@ export const INPUTS: readonly Input[] = [Input.Basic, Input.BasicHold, Input.Ski
 export const isHeldInput = (input: Input): boolean =>
   input === Input.BasicHold || input === Input.SkillHold || input === Input.LiberationHold;
 
-export const CAST_NAME: Record<Cast, string> = {
-  [Cast.DodgeCounter]: "Dodge Counter", [Cast.Basic]: "Basic", [Cast.Heavy]: "Heavy", [Cast.Skill]: "Skill",
-  [Cast.Liberation]: "Liberation", [Cast.Intro]: "Intro", [Cast.Outro]: "Outro", [Cast.Echo]: "Echo",
-  [Cast.TuneBreak]: "Tune Break", [Cast.ConcordResponse]: "Tune Concord Response",
-  [Cast.RuptureResponse]: "Tune Rupture Response", [Cast.HackResponse]: "Tune Hack Response", [Cast.Dash]: "Dash",
-  [Cast.Jump]: "Jump", [Cast.None]: "None",
+export const GENRE_NAME: Record<Genre, string> = {
+  [Genre.DodgeCounter]: "Dodge Counter", [Genre.Basic]: "Basic", [Genre.Heavy]: "Heavy", [Genre.Skill]: "Skill",
+  [Genre.Liberation]: "Liberation", [Genre.Intro]: "Intro", [Genre.Outro]: "Outro", [Genre.Echo]: "Echo",
+  [Genre.TuneBreak]: "Tune Break", [Genre.ConcordResponse]: "Tune Concord Response",
+  [Genre.RuptureResponse]: "Tune Rupture Response", [Genre.HackResponse]: "Tune Hack Response", [Genre.Dash]: "Dash",
+  [Genre.Jump]: "Jump", [Genre.None]: "None",
 };
 
 /** Which branch of the kit a cast comes from (forte circuit vs liberation vs ordinary attacks),
- *  independent of `cast`/`type` — `outro`/`echo` aren't kit branches, so they have no node. */
+ *  independent of `genre`/`type` — `outro`/`echo` aren't kit branches, so they have no node. */
 export const enum Node {
   Normal,
   Skill,
@@ -347,7 +366,7 @@ export const PERCENT_STATS: Set<Stat | EnemyStat> = new Set<Stat | EnemyStat>([
   Stat.BonusAtk, Stat.BonusHp, Stat.BonusDef, Stat.CritRate, Stat.CritDmg, Stat.ER,
   Stat.OfftuneBuildup, Stat.HitEnergyMult, Stat.OfftuneMult,
   Stat.AddMv, Stat.MulMv,
-  Stat.DmgBonus, Stat.Amp, Stat.TotalDmg, Stat.DamageTaken,
+  Stat.DmgBonus, Stat.Amp, Stat.Amp2, Stat.TotalDmg, Stat.DamageTaken,
   Stat.ResIgnore, Stat.DefIgnoreNew, Stat.DefIgnoreOld,
   Stat.HealingBonus, Stat.HealingReceived,
   EnemyStat.ResReduce, EnemyStat.DefReduce,

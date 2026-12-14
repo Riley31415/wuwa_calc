@@ -21,14 +21,13 @@ export function fitSide(): void {
   const first = head?.firstElementChild, last = head?.lastElementChild;
   const main = app.querySelector<HTMLElement>("main");
   if (!layout || !side || !first || !last || !main) return;
-  // the column's width (`--side`): the README's longest line unwrapped, off a hidden copy of its box (open or shut)
+  // the column's width (`--side`): the README's longest line unwrapped, off a hidden copy of its box
   const readme = side.querySelector<HTMLElement>('.tcopt[data-note="readme"]');
   if (readme) {
     const probe = readme.cloneNode(true) as HTMLElement;
     probe.classList.add("measure");
     // inline, so no stacked or phone rule (a `max-width: 100%`) caps it at the column's width as it stands
     probe.style.cssText = "position: absolute; visibility: hidden; flex: none; width: max-content; max-width: none";
-    probe.querySelector(".tcopt-desc")?.removeAttribute("hidden");
     // a page's own lines at the top wrap to the default README's width rather than set it
     probe.querySelectorAll(".lead").forEach((li) => li.remove());
     side.append(probe);

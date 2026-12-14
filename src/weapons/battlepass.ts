@@ -1,9 +1,9 @@
 /** Pioneer Podcast (battle pass) 4-star weapons: the original five and the Oath of Tide Hunters five.
  *  Each export is the weapon's five refinements, R1 first (resonator.ts's own `refinements()`). */
-import { WeaponType, Stat, Type, Cast, Rarity } from "../engine/def/stats.js";
+import { WeaponType, Stat, Type, Genre, Rarity } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { isType, onCast, applyCurrent, isHeld } from "../engine/hooks/context.js";
+import { isType, onGenre, applyCurrent, isHeld } from "../engine/hooks/context.js";
 
 /* ------------------------------------------------------------------ Pioneer Podcast (original) */
 
@@ -39,7 +39,7 @@ export const LUMINGLOSS = refinements((r, rank) => {
     id: 21020074,
     weaponType: WeaponType.Sword, tier: Rarity.FreeS0, name: `Lumingloss${rank}`,
     stats: [[Stat.BaseAtk, 387.5], [Stat.BonusAtk, 36.45]],
-    grants: [{ on: onCast(Cast.Skill), buff: PALE_GALE }],
+    grants: [{ on: onGenre(Genre.Skill), buff: PALE_GALE }],
   });
 });
 
@@ -73,7 +73,7 @@ export const STONARD = refinements((r, rank) => {
     id: 21040074,
     weaponType: WeaponType.Gauntlets, tier: Rarity.FreeS0, name: `Stonard${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.CritRate, 20.25]],
-    grants: [{ on: onCast(Cast.Skill), buff: WALLBREAKER }],
+    grants: [{ on: onGenre(Genre.Skill), buff: WALLBREAKER }],
   });
 });
 
@@ -87,7 +87,7 @@ export const AUGMENT = refinements((r, rank) => {
     id: 21050074,
     weaponType: WeaponType.Rectifier, tier: Rarity.FreeS0, name: `Augment${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.CritRate, 20.25]],
-    grants: [{ on: onCast(Cast.Liberation), buff: FORGIVING_RESILIENCE }],
+    grants: [{ on: onGenre(Genre.Liberation), buff: FORGIVING_RESILIENCE }],
   });
 });
 
@@ -106,7 +106,7 @@ export const AUREATE_ZENITH = refinements((r, rank) => {
     id: 21010104,
     weaponType: WeaponType.Broadblade, tier: Rarity.FreeS0, name: `Aureate Zenith${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.CritDmg, 40.5]],
-    grants: [{ on: onCast(Cast.Liberation), buff: TIDE_HUNTERS }],
+    grants: [{ on: onGenre(Genre.Liberation), buff: TIDE_HUNTERS }],
   });
 });
 
@@ -123,7 +123,7 @@ export const FEATHER_EDGE = refinements((r, rank) => {
     id: 21020104,
     weaponType: WeaponType.Sword, tier: Rarity.FreeS0, name: `Feather Edge${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.CritRate, 20.25]],
-    grants: [{ on: onCast(Cast.Liberation), buff: TIDE_HUNTERS }],
+    grants: [{ on: onGenre(Genre.Liberation), buff: TIDE_HUNTERS }],
   });
 });
 
@@ -164,7 +164,7 @@ export const AETHER_STRIKE = refinements((r, rank) => {
     id: 21040104,
     weaponType: WeaponType.Gauntlets, tier: Rarity.FreeS0, name: `Aether Strike${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.CritDmg, 40.5]],
-    grants: [{ on: onCast(Cast.Liberation), buff: TIDE_HUNTERS }],
+    grants: [{ on: onGenre(Genre.Liberation), buff: TIDE_HUNTERS }],
   });
 });
 
@@ -181,6 +181,6 @@ export const RADIANT_DAWN = refinements((r, rank) => {
     id: 21050104,
     weaponType: WeaponType.Rectifier, tier: Rarity.FreeS0, name: `Radiant Dawn${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.CritDmg, 40.5]],
-    grants: [{ on: onCast(Cast.Skill), buff: TIDE_HUNTERS }],
+    grants: [{ on: onGenre(Genre.Skill), buff: TIDE_HUNTERS }],
   });
 });

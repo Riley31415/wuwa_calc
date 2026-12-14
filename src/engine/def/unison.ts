@@ -20,10 +20,10 @@
  * all — so a Jinhsi beside Suoming never holds it. Anybody else simply adopts and drops the Intro
  * marker on their Intro row.
  */
-import { Cast, Stat } from "../engine/def/stats.js";
-import { Buff } from "../engine/def/gear.js";
-import type { Action } from "../engine/def/action.js";
-import { applied, casting, currentCast, currentTeam, hitting, inflicting, lastHit, applyOn, queueOutro, applyCurrent, isHeld, removeStack, revokeCurrent, stacksOfTeam, gained, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { Genre, Stat } from "./stats.js";
+import { Buff } from "./gear.js";
+import type { Action } from "./action.js";
+import { applied, casting, currentCast, currentTeam, hitting, inflicting, lastHit, applyOn, queueOutro, applyCurrent, isHeld, removeStack, revokeCurrent, stacksOfTeam, gained, addStat, frozenStacks } from "../hooks/context.js";
 
 /** Unison itself: spent by the outro it pays for, on its cast — ahead of the Intro it hands to —
  *  publishing the handoff the next Intro reads. The bar it stands in for is not paid back
@@ -32,7 +32,7 @@ import { applied, casting, currentCast, currentTeam, hitting, inflicting, lastHi
 export const UNISON = new Buff({
   name: "Unison",
   updateBuffs: () => {
-    if (!casting(Cast.Outro)) return;
+    if (!casting(Genre.Outro)) return;
     revokeCurrent(UNISON);
     queueOutro(UNISON_INTRO);
   },
@@ -78,7 +78,7 @@ export const UNISON_RESPONSE = new Buff({
 
 /** An Intro row paid out: on its last hit, or at its end where it has none to land. */
 function introPaid(): boolean {
-  return casting(Cast.Intro) && (hitting() ? lastHit() : !currentCast().bullets.length);
+  return casting(Genre.Intro) && (hitting() ? lastHit() : !currentCast().bullets.length);
 }
 
 /** What a responder's Unison Intro form declares in its updateBuffs — the handoff is adopted ahead
@@ -96,7 +96,7 @@ export const unisonResponse = inflicting(() => applied(UNISON_RESPONSE) > 0);
  *  action's own updateBuffs runs ahead of every held Gear's in the same phase, so that addition is
  *  in `gained()` before this is ever checked. */
 export const consumedConcerto = (): boolean =>
-  currentCast().castConcerto + gained("concerto") < 0 && !casting(Cast.Outro);
+  currentCast().castConcerto + gained("concerto") < 0 && !casting(Genre.Outro);
 
 /** Suoming's S6 on the team: every stack of Unison Boon pays half again — +4.5% rather than +3%.
  *  Put up team-wide by that sequence's own combatStart. */
@@ -106,14 +106,15 @@ export const NINE_SHADOWS = new Buff({ name: "Suoming S6: Nine Shadows at Her Si
  *  Boon. Their kit grants it from its own combatStart. */
 export const BOON_REACTOR = new Buff({});
 
-/** Unison Boon: +3% Total DMG a stack (+4.5% beside Suoming's S6), two at most — three with Hsin's
+/** Unison Boon: +3% DMG a stack (+4.5% beside Suoming's S6), two at most — three with Hsin's
  *  Gleaning Simple Joys and four with her S6, each of which is both a cap raise and the extra grant
  *  that reaches it — 30s, refreshed by every grant. Held by each reactor on the team, and only by
  *  them. The cap is declared at its highest here rather than raised at runtime: without those two
  *  pieces nothing grants a third stack anyway. */
 export const UNISON_BOON = new Buff({
   name: "Unison Boon", maxStacks: 4, duration: 60 * 30,
-  applyStats: () => addStat(Stat.TotalDmg, (stacksOfTeam(NINE_SHADOWS) ? 4.5 : 3) * frozenStacks()),
+  // buff 3203: an amplify keyed 3203, its own bucket (Suoming's S6 adds 1312010092 under the same key)
+  applyStats: () => addStat(Stat.Amp2, (stacksOfTeam(NINE_SHADOWS) ? 4.5 : 3) * frozenStacks()),
 });
 
 /** Every reactor on the team, each as the Resonator `applyOn` runs their own grants as. */

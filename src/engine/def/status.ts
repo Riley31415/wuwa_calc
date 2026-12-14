@@ -20,12 +20,12 @@
  *
  * Caps are each Debuff's own `maxStacks`, raised for a fight with `maxStackIncrease()`.
  */
-import { Attribute, EnemyStat, Scaling, Stat, Type, Subtype } from "../engine/def/stats.js";
-import { Buff, Debuff } from "../engine/def/gear.js";
-import type { Resonator } from "../engine/def/resonator.js";
-import { applied, appliedByMe, appliedByMember, currentHit, currentTeam, isType, tickInEnemy, currentMember, currentFrame, queue, queueOn, withMoment, fireHeldGrants, applyEnemy, applyCurrent, removeStackEnemy, revokeEnemy, consume, stacksOfEnemy, setStacksSelf, stacksOf, addStatAs, addEnemyStat, frozenStacks } from "../engine/hooks/context.js";
-import { Action } from "../engine/def/action.js";
-import type { TeamMember } from "../engine/state/member.js";
+import { Attribute, EnemyStat, Scaling, Stat, Type, Subtype } from "./stats.js";
+import { Buff, Debuff } from "./gear.js";
+import type { Resonator } from "./resonator.js";
+import { applied, appliedByMe, appliedByMember, currentHit, currentTeam, isType, tickInEnemy, currentMember, currentFrame, queue, queueOn, withMoment, fireHeldGrants, applyEnemy, applyCurrent, removeStackEnemy, revokeEnemy, consume, stacksOfEnemy, setStacksSelf, stacksOf, addStatAs, addEnemyStat, frozenStacks } from "../hooks/context.js";
+import { Action } from "./action.js";
+import type { TeamMember } from "../state/member.js";
 
 /** A shield going up, on the caster never applied to the team — `applied()` being how many this
  *  hit or cast granted. Display only: never a stat, and never taken off. */

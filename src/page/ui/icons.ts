@@ -39,6 +39,8 @@ function imageOf(g: Gear | null | undefined, cls: string, alt = false): string {
 
 /** Peeb mode: every resonator drawn as their peeb (res/peebs, by @yumetheyumyum) rather than their art.
  *  The body's `peebs`, which each page's own head script sets from localStorage before the first paint. */
+// not by @yumetheyumyum: artist unknown 1206, 1207, 1409 (+_alt), 1410, 1506 (+_alt), 1508, 1508_alt_alt;
+// artist account deleted 1209, 1210, 1412, iris
 const peebs = (): boolean => document.body.classList.contains("peebs");
 /** A resonator's src (and srcset) in the mode the page is in; `portrait` the 80px copies (`portraitNamed`),
  *  `alt` the peeb's `_alt` picture (only peebs have one). */

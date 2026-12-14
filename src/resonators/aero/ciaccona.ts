@@ -1,13 +1,13 @@
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Subtype, Position, Input } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Subtype, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, currentTeam, onCast, casting, previousPress, chainAs, cancelHits, queue, applyTeam, applyEnemy, revokeTeam, isHeld, addGain, addStatAs, addStat } from "../../engine/hooks/context.js";
+import { runningAction, currentTeam, onGenre, casting, previousPress, chainAs, cancelHits, queue, applyTeam, applyEnemy, revokeTeam, isHeld, addGain, addStatAs, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
-import { tuneBreak } from "../tunebreak.js";
-import { AERO_EROSION, SPECTRO_FRAZZLE, gainShield } from "../status.js";
+import { tuneBreak } from "../../engine/def/tunebreak.js";
+import { AERO_EROSION, SPECTRO_FRAZZLE, gainShield } from "../../engine/def/status.js";
 import { WOODLAND_ARIA } from "../../weapons/pistol.js";
 import { NM_KELPIE_MAINSLOT, NM_KELPIE, GUSTS_OF_WELKIN_5PC, FLEURDELYS_MAINSLOT, FLEURDELYS } from "../../echoes/rinascita.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
@@ -26,7 +26,7 @@ function ciacconaAction(id: string, def: object): Action {
 // --- basics, heavy/aimed, mid-air, dodge counter. Stage 4 is the one that matters: it banks a
 //     segment of Musical Essence (forte1), inflicts Aero Erosion, and opens the Solo Concert.
 const BA1 = ciacconaAction("Basic - Quadruple Time Steps 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 18, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  animFrames: 18, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 10, mv: 5706, energy: 88, concerto: 280, offtune: 2800 }]});
 // Stage 4, Harmonic Allegro, Quadruple Downbeat and the Intro each lay one Aero Erosion
 const EROSION = { updateDebuffs: () => applyEnemy(AERO_EROSION, 1) };
@@ -38,41 +38,44 @@ const SoloConcertS6 = ciacconaAction("Basic - Solo Concert (S6)", { node: Node.N
 
 // "Consume STA to jump into mid-air and attack the target"
 const HA = ciacconaAction("Heavy - Attack", { input: Input.BasicHold, endPosition: Position.Midair, castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 10760, energy: 165, concerto: 528,
+  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 10760, energy: 165,
+    concerto: 528,
   offtune: 5280 }] });
 // the aimed shots are the hold's length, not a state: disabled
 // const AimedShot = ciacconaAction("Heavy - Aimed Shot", { input: Input.BasicHold, valid: () => false, castPriority: 2,
-// node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 3261, energy: 50, concerto: 160,
+// node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 3261, energy: 50, concerto:
+// 160,
 // offtune: 1600 }] });
 // const ChargedShot = ciacconaAction("Heavy - Fully Charged Aimed Shot", { input: Input.BasicHold, valid: () => false,
-// castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 7337, energy:
+// castPriority: 2, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 7337, energy:
 // 113, concerto: 360, offtune: 3600 }] });
 const MA1 = ciacconaAction("Mid-air - Attack 1", { input: Input.Basic, castPosition: Position.Midair, animFrames: 33,
-  castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 6, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 5543, energy: 85, concerto: 272, offtune: 2720 },
     { hitFrame: 26, mv: 5543, energy: 85, concerto: 272, offtune: 2720 },
   ] });
 const MA2 = ciacconaAction("Mid-air - Attack 2", { input: Input.Basic, inputPriority: 1, after: [MA1],
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 43, animPriority: { 3: 2 },
-  castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 6, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 41, commitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 48, commitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 53, commitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
   ] });
-const DC = ciacconaAction("Dodge Counter - Quadruple Time Steps", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  animFrames: 42, animPriority: { 66: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
+const DC = ciacconaAction("Dodge Counter - Quadruple Time Steps", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
+  animFrames: 42, animPriority: { 66: 2 }, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter,
   type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 5717, energy: 51, concerto: 162, offtune: 1620 },
     { hitFrame: 28, mv: 5717, energy: 51, concerto: 162, offtune: 1620 },
     { hitFrame: 28, mv: 5717, energy: 51, concerto: 162, offtune: 1620 },
     { hitFrame: 30, mv: 5717, energy: 51, concerto: 162, offtune: 1620 },
-  ], castConcerto: 1000});
+  ]});
 
 // S3 "gains 1 more charge" on the 10s cooldown
 const SKILL_CD = new Cooldown({ frames: 60 * 10, charges: () => (isHeld(CI_S3) ? 2 : 1) });
 const Skill = ciacconaAction("Skill - Harmonic Allegro", { input: Input.Skill, animFrames: 39, animPriority: { 39: 2 },
-  castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 12, mv: 4039, energy: 240, offtune: 1250,
       ...EROSION },
     { hitFrame: 12, mv: 4039, energy: 240, offtune: 1250 },
@@ -81,7 +84,7 @@ const Skill = ciacconaAction("Skill - Harmonic Allegro", { input: Input.Skill, a
   ], castConcerto: 1500});
 // Harmonic Allegro: "Press Normal Attack in time to cast Basic Attack Stage 2"
 const BA2 = ciacconaAction("Basic - Quadruple Time Steps 2", { input: Input.Basic, inputPriority: 1,
-  after: [BA1, Skill], animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  after: [BA1, Skill], animFrames: 63, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 19, mv: 4891, energy: 75, concerto: 240, offtune: 2400 },
     { hitFrame: 41, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
@@ -91,7 +94,7 @@ const BA2 = ciacconaAction("Basic - Quadruple Time Steps 2", { input: Input.Basi
 
 /** Forte Circuit: replaces the Heavy Attack at 3 segments and spends all of them. */
 const Downbeat = ciacconaAction("Forte Heavy - Quadruple Downbeat", { input: Input.BasicHold, inputPriority: 1,
-  minForte1: 3, animFrames: 75, animPriority: { 1: 4, 66: 2 }, castPriority: 7, node: Node.Forte, cast: Cast.Heavy,
+  minForte1: 3, animFrames: 75, animPriority: { 1: 4, 66: 2 }, castPriority: 7, node: Node.Forte, genre: Genre.Heavy,
   type: Type.Heavy, bullets: [
     { hitFrame: 45, mv: 3141, energy: 75, offtune: 468 },
     { hitFrame: 57, commitFrame: 45, mv: 3141, energy: 75, offtune: 468 },
@@ -117,7 +120,7 @@ function cadenza(name: string, input: Input, inflict: () => void): Action {
   return ciacconaAction(name, {
     input, animFrames: 2240, animPriority: { 0: 10, 220: 2 }, castPriority: 10, timestop: [0, 220],
       motionStop: [0, 215], cooldown: 60 * 20,
-    node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+    node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, bullets: [
       { hitFrame: 200, mv: 110042, offtune: 48000, updateDebuffs: () => gainShield() }, // Interlude Tune
       { hitFrame: 246, commitFrame: 220, mv: 612, offtune: 2182, ...TONIC },
       { hitFrame: 326, commitFrame: 220, mv: 612, offtune: 2182, ...TONIC },
@@ -157,10 +160,10 @@ const LiberationYellow = cadenza("Liberation - Singer's Triple Cadenza (Yellow T
   () => applyEnemy(SPECTRO_FRAZZLE, 1));
 const CADENZAS = new Set<Action>([Liberation, LiberationYellow]);
 const Intro = ciacconaAction("Intro - Roaming with the Wind", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 40, animFrames: 54, noSwapFrames: 61,
+  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 40, animFrames: 54, blocks: { swap: 61 },
     animPriority: { 54: 2 }, castPriority: 11, motionStop: [6, 44],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 40, mv: 18911, energy: 1000,
-    offtune: 9280, ...EROSION }], castConcerto: 1000, castForte1: 1,
+  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [{ hitFrame: 40, mv: 18911, energy: 1000,
+    offtune: 9280, ...EROSION }], castForte1: 1,
   // switching back in exits Recital, cutting whatever Tonics are left
   updateBuffs: () => {
     cancelHits(CADENZAS);
@@ -169,7 +172,7 @@ const Intro = ciacconaAction("Intro - Roaming with the Wind", {
 });
 // the Intro's "in time to cast Basic Attack Stage 3", and the input list's "Dodge Counter+LMB+LMB"
 const BA3 = ciacconaAction("Basic - Quadruple Time Steps 3", { input: Input.Basic, inputPriority: 1,
-  after: [BA2, Intro, DC], animFrames: 42, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  after: [BA2, Intro, DC], animFrames: 42, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 14, mv: 3302, energy: 51, concerto: 162, offtune: 1620 },
     { hitFrame: 28, mv: 3302, energy: 51, concerto: 162, offtune: 1620 },
@@ -179,7 +182,7 @@ const BA3 = ciacconaAction("Basic - Quadruple Time Steps 3", { input: Input.Basi
 // "Press Normal Attack after Mid-air Attack Stage 2 to cast Basic Attack Stage 4"
 const BA4 = ciacconaAction("Basic - Quadruple Time Steps 4", {
   input: Input.Basic, inputPriority: 1, after: [BA3, MA2], animFrames: 90, animPriority: { 83: 0 }, castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, commitFrame: 0, mv: 6114, energy: 94, concerto: 300, offtune: 3000 },
     { hitFrame: 26, commitFrame: 0, mv: 6114, energy: 94, concerto: 300, offtune: 3000 },
     { hitFrame: 34, commitFrame: 0, mv: 6114, energy: 94, concerto: 300, offtune: 3000 },
@@ -193,7 +196,7 @@ const BA4 = ciacconaAction("Basic - Quadruple Time Steps 4", {
 });
 const Outro = ciacconaAction("Outro - Windcalling Tune", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => applyTeam(WINDCALLING_TUNE, 1),
 });
 
@@ -251,13 +254,14 @@ const CIACCONA_TALENTS = new Talent({
 //   stats: [[Stat.DmgBonus, 20, Attribute.Aero]],
 // });
 // const CIACCONA_MATRIX = matrix("Ciaccona", 20, {
-//   updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(CIACCONA_MATRIX_TEAM); },
+//   updateBuffs: () => { if (casting(Genre.Liberation)) applyTeam(CIACCONA_MATRIX_TEAM); },
 // });
 
 /** Her, as a Resonator: name/element/weapon, every grant/spend/queue rule her kit needs, and her
  *  own base stat line. */
 export const CIACCONA_RESONATOR = new Resonator({
   id: 1407,
+  body: Body.FemaleM,
   release: 2.35,
   name: "Ciaccona",
   // matrix: CIACCONA_MATRIX,
@@ -275,7 +279,7 @@ export const CIACCONA_RESONATOR = new Resonator({
   // "When the first three stages ... are interrupted by dodging, press Basic Attack in time to resume
   // the attack cycle": the dodge keeps the stage it cut for the next Basic
   updateBuffs: () => {
-    if (!casting(Cast.Dash)) return;
+    if (!casting(Genre.Dash)) return;
     for (let p = previousPress(); p; p = p.formOf) {
       if (p === BA1 || p === BA2 || p === BA3) chainAs(p);
     }
@@ -303,7 +307,7 @@ const WHERE_WIND_SINGS = new Buff({
 });
 const CI_S1 = new Sequence({
   name: "Ciaccona S1: Where Wind Sings",
-  grants: [{ on: onCast(Cast.Basic), buff: WHERE_WIND_SINGS }],
+  grants: [{ on: onGenre(Genre.Basic), buff: WHERE_WIND_SINGS }],
 });
 
 /** S2: +40% Aero DMG Bonus to the team while the Cadenza plays — paid by the Recital itself (above),

@@ -1,7 +1,7 @@
 /** Queued hits and ends: splitting a press onto the clock, landing a hit on its row, dropping what a cut lost. */
 import type { Action } from "../def/action.js";
 import type { TeamMember } from "../state/member.js";
-import { isCast } from "../hooks/reads.js";
+import { isGenre } from "../hooks/reads.js";
 import { hitDamage, gaugeDelta } from "../score/result.js";
 import type { ResolvedSnapshot, HitDamage, GaugeStep, Result } from "../score/result.js";
 import { ctx } from "../state/runtime.js";
@@ -9,7 +9,7 @@ import type { GainAdd } from "../state/runtime.js";
 import type { State } from "../state/state.js";
 import { newStep } from "./steps.js";
 import type { Step } from "./steps.js";
-import { Cast } from "../def/stats.js";
+import { Genre } from "../def/stats.js";
 import { timedEntry, insertByDue } from "../state/timed.js";
 import type { Timed } from "../state/timed.js";
 import type { ActionField } from "../def/field.js";
@@ -95,7 +95,7 @@ export function takeBehindNext(state: State, stamp: number, motionAdd: number): 
 export function leaveField(state: State, slot: TeamMember): void {
   let left = state.lastOwn && state.lastOwn.member === slot.name ? state.lastOwn.action : null;
   while (left && left.formOf) left = left.formOf;
-  slot.swapReadyAt = left && isCast(left, Cast.Intro) ? -Infinity : Math.max(state.real, state.playsTo) + 60;
+  slot.swapReadyAt = left && isGenre(left, Genre.Intro) ? -Infinity : Math.max(state.real, state.playsTo) + 60;
 }
 /** What a queued hit's row keeps of its cast when a hit lands: who pressed it, how and when, the
  *  gauges it walked in with, and its count of hits still to land (`lastHit()`). The damage and motion
@@ -109,9 +109,8 @@ export const CAST_KEEPS = new Set(["action", "member", "slot", "triggered", "gro
 /** What a row reads off the last hit that dealt something: a marker bullet landing after it moves
  *  the gauges but leaves the stats the damage paid on. */
 const DAMAGE_KEEPS = new Set(["type", "stat", "stats", "atk", "hp", "def", "amp", "subtypeAmp", "subtypeCritRate",
-  "subtypeCritDmg",
-  "subtypeTotalDmg", "subtypeDamageTaken", "dmgBonus", "enemyRes", "enemyDef", "entries", "heldLocal", "heldGlobal",
-    "heldEnemy"]);
+  "subtypeCritDmg", "subtypeTotalDmg", "subtypeDamageTaken", "subtypeAmp2", "dmgBonus", "enemyRes", "enemyDef",
+  "entries", "heldLocal", "heldGlobal", "heldEnemy"]);
 /** What a row whose press has ended keeps of its own against a hit landing after (`pressEnd()`). */
 const END_KEEPS = new Set(["heldLocal", "heldGlobal", "heldEnemy"]);
 /** Add one of a split press's hits, landed at `at`, into its cast row. */

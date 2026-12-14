@@ -1,10 +1,10 @@
 /** The damage distribution charts: pies, the team bar chart, and their hover wiring. */
 import { Substat } from "../../echoes/substats.js";
 import type { ChainGroup, ResolvedSnapshot } from "../../engine/score/result.js";
-import { Type, TAG_NAME, NODE_NAME, Input, Cast } from "../../engine/def/stats.js";
+import { Type, TAG_NAME, NODE_NAME, Input, Genre } from "../../engine/def/stats.js";
 import { atDelays } from "../../engine/def/actiondef.js";
 import type { Subtype } from "../../engine/def/stats.js";
-import { TUNE_BREAK_ENEMY } from "../../resonators/tunebreak.js";
+import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
 import { loadoutName } from "../../solve/solver.js";
 import type { TeamRun } from "../../solve/teamrun.js";
 import { fmt } from "../display.js";
@@ -266,7 +266,7 @@ export function teamCell(sections: ChainGroup[][], slotHue: Map<string, string>)
     const field = new Map<string, number>();
     eachHit(lines, null, (snap, avg) => {
       own += avg;
-      if (snap.action.input !== Input.Background && snap.action.cast !== Cast.Outro) return;
+      if (snap.action.input !== Input.Background && snap.action.genre !== Genre.Outro) return;
       const key = `${snap.slot} ${snap.action.name}`;
       field.set(key, (field.get(key) ?? 0) + avg);
     });

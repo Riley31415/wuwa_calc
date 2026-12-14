@@ -1,11 +1,11 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, BuffTarget, Input } from "../../engine/def/stats.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, BuffTarget, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { runningAction, currentHit, casting, onAction, previousPress, chainAs, queue, applyCurrent, isHeld, revokeCurrent, addGain, forte1, setForte1, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, SUCCESSFUL_DODGE, ActionGroup } from "../../engine/def/action.js";
-import { tuneBreak } from "../tunebreak.js";
+import { tuneBreak } from "../../engine/def/tunebreak.js";
 import { ABYSS_SURGES, NEW_STD_GAUNTLET } from "../../weapons/standard.js";
 import { LAMPYLUMEN_MYRIAD_MAINSLOT, FREEZING_FROST_5PC, LAMPYLUMEN_MYRIAD_1, MECH_ABOMINATION_MAINSLOT, LINGERING_TUNES_5PC, MECH_ABOMINATION, LAMPYLUMEN_MYRIAD_3, LAMPYLUMEN_MYRIAD_2 } from "../../echoes/jinzhou.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
@@ -60,13 +60,12 @@ const startDrain = (): void => {
 const furiousReady = (): void => { applyCurrent(FURIOUS_READY, 1); };
 
 const Intro = lingyangAction("Intro - Lion Awakens", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 67, animFrames: 101, noSwapFrames: 90,
+  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 67, animFrames: 101, blocks: { swap: 90 },
     animPriority: { 0: 11, 101: 2 }, castPriority: 11, motionStop: [0, 58],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
     { hitFrame: 59, mv: 6627, energy: 500, offtune: 6188 },
     { hitFrame: 83, mv: 6627, energy: 500, offtune: 6188 },
-  ], castConcerto: 1000,
-  // Lion's Spirit is never restored while it drains
+  ], // Lion's Spirit is never restored while it drains
   updateBuffs: () => {
     if (!isHeld(LIONS_SPIRIT_DRAIN)) addGain({ forte1: 40 });
     // S2: 10 more Resonance Energy, once every 20s
@@ -80,28 +79,28 @@ const Intro = lingyangAction("Intro - Lion Awakens", {
 });
 const Outro = lingyangAction("Outro - Frosty Marks", {
   animFrames: 0,
-  cast: Cast.Outro, type: Type.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  genre: Genre.Outro, type: Type.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   bullets: [{ hitFrame: 0, mv: 58794 }],
 });
 
 const BA1 = lingyangAction("Basic - Majestic Fists 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 18, animPriority: { 0: 2, 6: 3, 18: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  animFrames: 18, animPriority: { 0: 2, 6: 3, 18: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 5965, energy: 75, concerto: 150, offtune: 2400 },
   ]});
 const BA2 = lingyangAction("Basic - Majestic Fists 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 24, animPriority: { 0: 2, 8: 3, 24: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  animFrames: 24, animPriority: { 0: 2, 8: 3, 24: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 7953, energy: 100, concerto: 200, offtune: 3200 },
   ]});
 const BA3 = lingyangAction("Basic - Majestic Fists 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 48, animPriority: { 0: 2, 6: 3, 38: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  animFrames: 48, animPriority: { 0: 2, 6: 3, 38: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 7287, energy: 91, concerto: 183, offtune: 2920 },
     { hitFrame: 29, mv: 7287, energy: 91, concerto: 183, offtune: 2920, updateDebuffs: furiousReady },
   ]});
 const BA4 = lingyangAction("Basic - Majestic Fists 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 58, animPriority: { 0: 2, 2: 3, 54: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  animFrames: 58, animPriority: { 0: 2, 2: 3, 54: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 2041, energy: 25, concerto: 51, offtune: 818 },
     { hitFrame: 16, mv: 2041, energy: 25, concerto: 51, offtune: 818 },
@@ -112,13 +111,13 @@ const BA4 = lingyangAction("Basic - Majestic Fists 4", { input: Input.Basic, inp
   ]});
 // after Furious Punches, Basic Attack 5 is Feral Roars instead
 const BA5 = lingyangAction("Basic - Majestic Fists 5", { input: Input.Basic, inputPriority: 1, after: [BA4],
-  animFrames: 48, animPriority: { 0: 2, 10: 3, 48: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  animFrames: 48, animPriority: { 0: 2, 10: 3, 48: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 15249, energy: 191, concerto: 383, offtune: 6160, updateDebuffs: furiousReady },
   ]});
 const FeralRoars = lingyangAction("Basic - Feral Roars", { input: Input.Basic, inputPriority: 2, after: [BA4],
   holds: ROARS_READY, animFrames: 56, animPriority: { 0: 2, 10: 3, 48: 2 }, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+  genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 7953, energy: 100, concerto: 200, offtune: 3200 },
     { hitFrame: 31, mv: 7953, energy: 100, concerto: 200, offtune: 3200, updateDebuffs: furiousReady },
   ],
@@ -126,24 +125,25 @@ const FeralRoars = lingyangAction("Basic - Feral Roars", { input: Input.Basic, i
 });
 
 const HA = lingyangAction("Heavy - Majestic Fists", { input: Input.BasicHold, animFrames: 51, animPriority: { 0: 3 },
-  castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  castPriority: 3, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 22, mv: 14573, energy: 183, concerto: 366, offtune: 5840 },
   ]});
 const MA = lingyangAction("Mid-air - Majestic Fists Plunge", { input: Input.Basic, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 38, animPriority: { 0: 3, 2: 9, 36: 2 }, castPriority: 3,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 28, mv: 12327, energy: 51, concerto: 100, offtune: 4960 },
   ]});
-const DC = lingyangAction("Dodge Counter - Majestic Fists", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  animFrames: 49, animPriority: { 0: 8, 45: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
+const DC = lingyangAction("Dodge Counter - Majestic Fists", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
+  animFrames: 49, animPriority: { 0: 8, 45: 2 }, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter,
   type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 12605, energy: 158, concerto: 167, offtune: 2672 },
     { hitFrame: 28, mv: 12605, energy: 158, concerto: 167, offtune: 2672 },
-  ], castConcerto: 1000});
+  ]});
 
 // the Resonance Skill never resets the Basic Attack cycle: the next Basic follows the one before it
 const AncientArts = lingyangAction("Skill - Ancient Arts", { input: Input.Skill, animFrames: 43, animPriority: { 0: 2,
-  33: 2 }, castPriority: 2, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  33: 2 }, castPriority: 2, node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 20, mv: 13261, energy: 166, concerto: 333, offtune: 5360 },
   ],
   updateBuffs: () => chainAs(previousPress()),
@@ -151,7 +151,7 @@ const AncientArts = lingyangAction("Skill - Ancient Arts", { input: Input.Skill,
 // after Feral Roars, the cycle starts again from Basic Attack 3
 const FuriousPunches = lingyangAction("Skill - Furious Punches", { input: Input.Skill, inputPriority: 1,
   holds: FURIOUS_READY, animFrames: 52, animPriority: { 0: 5, 42: 2 }, castPriority: 5, node: Node.Skill,
-  cast: Cast.Skill, type: Type.Skill, bullets: [
+  genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 18, mv: 7625, energy: 95, concerto: 191, offtune: 3080, updateDebuffs: () => {
       if (!isHeld(LIONS_SPIRIT_DRAIN)) addGain({ forte1: 20 });
     } },
@@ -168,9 +168,9 @@ const FuriousPunches = lingyangAction("Skill - Furious Punches", { input: Input.
 const Liberation = lingyangAction("Liberation - Strive: Lion's Vigor", {
   input: Input.Liberation, animFrames: 182, animPriority: { 0: 10, 180: 2 }, castPriority: 10, timestop: [0, 210],
     motionStop: [0, 151], cooldown: 60 * 20,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 120, mv: 39762, offtune: 168000 },
-  ], castConcerto: 2000, castEnergy: -12500,
+  ], castEnergy: -12500,
   updateBuffs: () => {
     if (!isHeld(LIONS_SPIRIT_DRAIN)) addGain({ forte1: 60 });
     applyCurrent(LIONS_VIGOR, 1);
@@ -187,7 +187,7 @@ const ENTRY_HIT = { hitFrame: 24, mv: 17237, energy: 260, concerto: 260, offtune
 // wuwalab opens Diligent Practice's window on Glorious Plunge as on the Basic entry
 const GloriousPlunge = lingyangAction("Heavy - Glorious Plunge", { input: Input.BasicHold, inputPriority: 1,
   minForte1: 100, endPosition: Position.Midair, animFrames: 54, animPriority: { 0: 3, 36: 3 }, castPriority: 3,
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [ENTRY_HIT],
+  node: Node.Forte, genre: Genre.Heavy, type: Type.Heavy, bullets: [ENTRY_HIT],
   updateBuffs: () => {
     applyCurrent(STRIDING_LION, 1);
     // if (isHeld(LY_INHERENT_2)) applyCurrent(DILIGENT_WINDOW, 1); // wuwalab is wrong, it shouldnt open the window
@@ -196,7 +196,7 @@ const GloriousPlunge = lingyangAction("Heavy - Glorious Plunge", { input: Input.
 // "After casting Lion Awakens or Strive: Lion's Vigor, if Lion's Spirit is full, use Basic Attack"
 const StridingLionEntry = lingyangAction("Basic - Striding Lion", { input: Input.Basic, inputPriority: 2,
   after: [Intro, Liberation], minForte1: 100, endPosition: Position.Midair, animFrames: 54, animPriority: { 0: 4,
-  36: 3 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [ENTRY_HIT],
+  36: 3 }, castPriority: 4, node: Node.Forte, genre: Genre.Basic, type: Type.Heavy, bullets: [ENTRY_HIT],
   updateBuffs: () => {
     applyCurrent(STRIDING_LION, 1);
     if (isHeld(LY_INHERENT_2)) applyCurrent(DILIGENT_WINDOW, 1);
@@ -205,7 +205,7 @@ const StridingLionEntry = lingyangAction("Basic - Striding Lion", { input: Input
 
 const FMA1 = lingyangAction("Mid-air - Feral Gyrate 1", { input: Input.Basic, inputPriority: 2,
   castPosition: Position.Midair, minForte1: 10, holds: STRIDING_LION, animFrames: 73, animPriority: { 0: 3, 61: 3 },
-  castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 3, node: Node.Forte, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 20, mv: 8708, energy: 175, concerto: 175, offtune: 2808 },
     { hitFrame: 32, mv: 8708, energy: 175, concerto: 175, offtune: 2808 },
     { hitFrame: 56, mv: 11611, energy: 233, concerto: 233, offtune: 3744 },
@@ -214,7 +214,7 @@ const FMA1 = lingyangAction("Mid-air - Feral Gyrate 1", { input: Input.Basic, in
 });
 const FMA2 = lingyangAction("Mid-air - Feral Gyrate 2", { input: Input.Basic, inputPriority: 3, after: [FMA1],
   castPosition: Position.Midair, minForte1: 10, holds: STRIDING_LION, animFrames: 72, animPriority: { 0: 3, 62: 3 },
-  castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 3, node: Node.Forte, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 3177, energy: 63, concerto: 63, offtune: 1027 },
     { hitFrame: 22, mv: 3177, energy: 63, concerto: 63, offtune: 1027 },
     { hitFrame: 30, mv: 3177, energy: 63, concerto: 63, offtune: 1027 },
@@ -227,7 +227,7 @@ const FMA2 = lingyangAction("Mid-air - Feral Gyrate 2", { input: Input.Basic, in
 // below 10 Lion's Spirit the Basic is Stormy Kicks, which ends the stance (the drain runs on)
 const StormyKicks = lingyangAction("Mid-air - Stormy Kicks", { input: Input.Basic, inputPriority: 1,
   castPosition: Position.Midair, holds: STRIDING_LION, maxForte1: 9, animFrames: 128, animPriority: { 0: 6, 126: 0 },
-  castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 6, node: Node.Forte, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 36, mv: 3603, energy: 72, concerto: 72, offtune: 1158 },
     { hitFrame: 44, mv: 3603, energy: 72, concerto: 72, offtune: 1158 },
     { hitFrame: 48, mv: 3603, energy: 72, concerto: 72, offtune: 1158 },
@@ -243,13 +243,13 @@ const StormyKicks = lingyangAction("Mid-air - Stormy Kicks", { input: Input.Basi
 // the jump inside Striding Lion dismounts him (wuwalab Jump: Dismount, leave_striding_lion)
 const Dismount = lingyangAction("Jump - Dismount", { input: Input.Jump, holds: STRIDING_LION,
   endPosition: Position.Grounded, animFrames: 20, animPriority: { 0: 9 }, castPriority: 8, node: Node.Forte,
-  cast: Cast.Jump,
+  genre: Genre.Jump,
   updateBuffs: () => revokeCurrent(STRIDING_LION),
 });
 // "use Basic Attack after Heavy Attack" (Lion's Spirit not full), or after Stormy Kicks
 const TailStrike = lingyangAction("Mid-air - Tail Strike", { input: Input.Basic, inputPriority: 1,
   after: [HA, StormyKicks], endPosition: Position.Grounded, animFrames: 94, animPriority: { 0: 3, 2: 9, 37: 2 },
-  castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 3, node: Node.Forte, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 17496, energy: 73, concerto: 146, offtune: 7040 },
     { hitFrame: 57, mv: 17496, energy: 73, concerto: 146, offtune: 7040 },
   ],
@@ -272,7 +272,7 @@ const roamerCast = (): void => {
 // S6's bonus lands with Mountain Roamer's first hit (wuwalab grant_s6_basic_bonus, frame 18)
 const s6Grant = (): void => { if (isHeld(LY_S6)) applyCurrent(DEMONS_TREMBLE, 1); };
 const MountainRoamer = new Action("Mountain Roamer Resolver",
-  { cast: Cast.Skill, resolve: () => (isHeld(DILIGENT_WINDOW) ? RoamerDiligent : Roamer) });
+  { genre: Genre.Skill, resolve: () => (isHeld(DILIGENT_WINDOW) ? RoamerDiligent : Roamer) });
 
 /* ------------------------------------------------------------------------------------ gear */
 
@@ -324,12 +324,12 @@ const DEMONS_TREMBLE: Buff = new Buff({
     const spent = runningAction(FMA1) ? 53 : runningAction(FMA2) ? 48 : runningAction(StormyKicks) ? 90 : Infinity;
     if (currentHit().hitFrame < spent) addStat(Stat.DmgBonus, 100, Type.Basic);
   },
-  afterAction: () => { if (casting(Cast.Basic)) revokeCurrent(DEMONS_TREMBLE); },
+  afterAction: () => { if (casting(Genre.Basic)) revokeCurrent(DEMONS_TREMBLE); },
 });
 const LY_S6 = new Sequence({ name: "Lingyang S6: Demons Tremble, Divine Power Nigh" });
 const Roamer = lingyangAction("Skill - Mountain Roamer", { input: Input.Skill, inputPriority: 1,
   castPosition: Position.Midair, holds: STRIDING_LION, animFrames: 46, animPriority: { 0: 4, 33: 3 }, castPriority: 4,
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
+  node: Node.Forte, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 18, ...ROAMER_HIT, updateDebuffs: s6Grant },
     { hitFrame: 30, commitFrame: 18, ...ROAMER_HIT },
   ],
@@ -337,7 +337,7 @@ const Roamer = lingyangAction("Skill - Mountain Roamer", { input: Input.Skill, i
 });
 const RoamerDiligent = lingyangAction("Skill - Mountain Roamer (Diligent Practice)", { input: Input.Skill,
   inputPriority: 2, castPosition: Position.Midair, holds: DILIGENT_WINDOW, animFrames: 46, animPriority: { 0: 4,
-  33: 3 }, castPriority: 4, node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
+  33: 3 }, castPriority: 4, node: Node.Forte, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 18, ...ROAMER_HIT, updateDebuffs: s6Grant },
     { hitFrame: 25, mv: 24864, energy: 100, concerto: 100 },
     { hitFrame: 30, commitFrame: 18, ...ROAMER_HIT },
@@ -358,6 +358,7 @@ const LINGYANG_TALENTS = new Talent({
 
 const LINGYANG_RESONATOR = new Resonator({
   id: 1104,
+  body: Body.MaleS,
   release: 1.0,
   name: "Lingyang",
   talent: LINGYANG_TALENTS,

@@ -8,7 +8,7 @@ import type { HeldBuff } from "../../engine/state/state.js";
 import { isPercent, statLabel, Attribute, Type, Subtype, scopedStat, Stat, splitStat, statDisplayScale } from "../../engine/def/stats.js";
 import { atDelays, splitStop } from "../../engine/def/actiondef.js";
 import type { StatKey, Tag } from "../../engine/def/stats.js";
-import { TUNE_BREAK_ENEMY } from "../../resonators/tunebreak.js";
+import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
 import type { Member, Combo } from "../../solve/solver.js";
 import { hitsOf } from "../../solve/teamrun.js";
 import type { TeamRun } from "../../solve/teamrun.js";

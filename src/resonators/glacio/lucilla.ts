@@ -1,13 +1,13 @@
-import { Stat, EnemyStat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/def/stats.js";
+import { Stat, EnemyStat, Attribute, WeaponType, Type, Subtype, Genre, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Debuff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { typeOverride, applied, onAction, runningAction, currentTeam, isActive, reduceCooldown, queue, queueQTE, applyCurrent, applyTeam, applyEnemy, isHeld, removeStackTeam, revokeCurrent, addGain, forte1, addStat, addEnemyStat, frozenStacks } from "../../engine/hooks/context.js";
+import { typeOverride, applied, onAction, runningAction, runningAnyOf, currentTeam, isActive, reduceCooldown, queue, queueQTE, applyCurrent, applyTeam, applyEnemy, isHeld, removeStackTeam, revokeCurrent, addGain, forte1, addStat, addEnemyStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { START_LAST } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
-import { GLACIO_CHAFE, GLACIO_CHAFE_ACTIONS, OWN_CHAFE_RUNGS } from "../status.js";
+import { GLACIO_CHAFE, GLACIO_CHAFE_ACTIONS, OWN_CHAFE_RUNGS } from "../../engine/def/status.js";
 import { FREEZE_FRAME, STRINGMASTER, LETHEAN_ELEGY } from "../../weapons/rectifier.js";
 import { NEW_STD_RECTIFIER, COSMIC_RIPPLES } from "../../weapons/standard.js";
 import { AUGMENT, RADIANT_DAWN } from "../../weapons/battlepass.js";
@@ -42,23 +42,21 @@ const REMINISCENCE = new Buff({ name: "Lucilla: Reminiscence" });
 // Reminiscence replaces her Intro, Basic Attack and Dodge Counter (its plunge stands in for its own,
 // see swapInAir) and bars her Resonance Skill and Liberation
 const Intro = lucillaAction("Intro - Clip It", { input: Input.Intro, lacks: REMINISCENCE,
-  endPosition: Position.Grounded, animFrames: 81, noSwapFrames: 82, animPriority: { 42: 4 }, castPriority: 11,
+  endPosition: Position.Grounded, animFrames: 81, blocks: { swap: 82 }, animPriority: { 42: 4 }, castPriority: 11,
     motionStop: [6, 79],
-   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 38, mv: 9742, energy: 1175,
-     concerto: 413, offtune: 5600, forte1: 100, ...CHAFES }], castConcerto: 1000,
-  updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1),
+   node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [{ hitFrame: 38, mv: 9742, energy: 1175,
+     concerto: 413, offtune: 5600, forte1: 100, ...CHAFES }], updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1),
 });
 /** Clip It's Reminiscence form: its own hit and Chafe stack, no Trace (only Clip It restores any). */
 const HardCut = lucillaAction("Intro - Clip It: Hard Cut", { endPosition: Position.Grounded, qteFrames: 5,
-  input: Input.Intro, holds: REMINISCENCE, animFrames: 52, noSwapFrames: 52, castPriority: 11, motionStop: [5, 51],
-    node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 27, mv: 14941, energy: 1209,
-    concerto: 493, offtune: 6680, ...CHAFES }], castConcerto: 1000,
-  updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1),
+  input: Input.Intro, holds: REMINISCENCE, animFrames: 52, blocks: { swap: 52 }, castPriority: 11, motionStop: [5, 51],
+    node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [{ hitFrame: 27, mv: 14941, energy: 1209,
+    concerto: 493, offtune: 6680, ...CHAFES }], updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1),
 });
 // mutually exclusive: Echo hands off MONTAGE_HANDOFF, Chafe grants MONTAGE_CHAFE team-wide
 const Outro = lucillaAction("Outro - Montage", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     if (isHeld(MODE_CHAFE)) applyTeam(MONTAGE_CHAFE, 1);
     else queueQTE(MONTAGE_HANDOFF);
@@ -67,16 +65,17 @@ const Outro = lucillaAction("Outro - Montage", {
 
 // normal attacks: Basic 1/2, Basic 3 (Focus Ring, always assumed Perfect/Commendable)
 const BA1 = lucillaAction("Basic - Snapshot 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: REMINISCENCE, animFrames: 30, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  lacks: REMINISCENCE, animFrames: 30, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 14, mv: 5929, energy: 107, concerto: 171, offtune: 3408 }]});
 const MA = lucillaAction("Mid-air - Snapshot Plunge", { input: Input.Basic, castPosition: Position.Midair,
-  endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 0, mv: 8629, energy: 155, concerto: 366, offtune: 4960 }] });
-const DC = lucillaAction("Dodge Counter - Snapshot", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 32,
-  animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = lucillaAction("Dodge Counter - Snapshot", { inputPriority: 10, input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  animFrames: 32,
+  animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 6783, energy: 122, concerto: 288, offtune: 3899 },
     { hitFrame: 24, mv: 8290, energy: 149, concerto: 352, offtune: 4766 },
-  ], castConcerto: 1000 });
+  ] });
 
 // Phantom Frame (the pull-in dash, held to deploy Focus Ring) into either Compensate (cursor
 // outside Perfect Focus) or Spotlight (cursor within it); the rotation below only places
@@ -86,7 +85,7 @@ const SKILL_CD = new Cooldown({ frames: 60 * 16 });
 // also reduces the Resonance Skill's own cooldown by 8s
 const Compensate = lucillaAction("Skill - Compensate", { input: Input.Skill, lacks: REMINISCENCE,
   animFrames: 60, castPriority: 5, cooldown: SKILL_CD,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
     { hitFrame: 22, commitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
     { hitFrame: 28, commitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
@@ -96,7 +95,7 @@ const Compensate = lucillaAction("Skill - Compensate", { input: Input.Skill, lac
 });
 // Spotlight lays a Chafe stack too, but only in Glacio Chafe mode, on the big shot (wuwalab's frame 101)
 const Spotlight = lucillaAction("Skill - Spotlight", { input: Input.SkillHold, lacks: REMINISCENCE,
-  animFrames: 107, castPriority: 5, noSwapFrames: 101, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill,
+  animFrames: 107, castPriority: 5, blocks: { swap: 101 }, cooldown: SKILL_CD, node: Node.Skill, genre: Genre.Skill,
     type: Type.Skill, bullets: [
     { hitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
     { hitFrame: 22, commitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
@@ -112,12 +111,12 @@ const Spotlight = lucillaAction("Skill - Spotlight", { input: Input.SkillHold, l
 });
 // the plunge, Compensate and Spotlight each lead into Basic 2; the dodge counter into Basic 3
 const BA2 = lucillaAction("Basic - Snapshot 2", { input: Input.Basic, inputPriority: 1, after: [BA1, MA, Compensate,
-  Spotlight], animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  Spotlight], animFrames: 32, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 2689, energy: 49, concerto: 78, offtune: 1546 },
     { hitFrame: 24, mv: 4034, energy: 73, concerto: 116, offtune: 2319 },
   ]});
 const BA3 = lucillaAction("Basic - Snapshot 3 - Commendable", { input: Input.Basic, inputPriority: 1, after: [BA2, DC],
-  animFrames: 106, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  animFrames: 106, castPriority: 3, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 50, mv: 23527, energy: 423, concerto: 677, offtune: 13524, forte1: 50 }]});
 
 // Echo Skill DMG under Echo mode; Chafe mode's own typeOverride makes it Basic Attack DMG instead
@@ -125,8 +124,8 @@ const BA3 = lucillaAction("Basic - Snapshot 3 - Commendable", { input: Input.Bas
 const Liberation = lucillaAction("Liberation - Clear As Day", { input: Input.Liberation, minForte1: 150,
   lacks: REMINISCENCE,
   animFrames: 266, castPriority: 10, timestop: [3, 266], motionStop: [3, 266], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Echo,
-    bullets: [{ hitFrame: 204, mv: 14274, offtune: 38400 }], castConcerto: 2000, castForte1: -150,
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Echo,
+    bullets: [{ hitFrame: 204, mv: 14274, offtune: 38400 }], castForte1: -150,
   updateDebuffs: () => addGain({ forte1: 150 }),
   updateBuffs: () => {
     applyCurrent(LIB_SELF_DMG, 1);
@@ -139,12 +138,12 @@ const Liberation = lucillaAction("Liberation - Clear As Day", { input: Input.Lib
 // (mode-typed). Stage 3 itself triggers Oblivion once per Photo actually banked (forte1, max 3).
 const UBA1 = lucillaAction("Basic - Tracing Forms 1", { input: Input.Basic, inputPriority: 1,
   castPosition: Position.Grounded, holds: REMINISCENCE, animFrames: 27, castPriority: 2, node: Node.Liberation,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+  genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 3064, energy: 43, concerto: 83, offtune: 1370 },
     { hitFrame: 19, mv: 4595, energy: 65, concerto: 124, offtune: 2055 },
   ]});
 const UBA2 = lucillaAction("Basic - Tracing Forms 2", { input: Input.Basic, inputPriority: 2, after: [UBA1],
-  holds: REMINISCENCE, animFrames: 54, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic,
+  holds: REMINISCENCE, animFrames: 54, castPriority: 2, node: Node.Liberation, genre: Genre.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 10, mv: 5977, energy: 84, concerto: 161, offtune: 2672 },
     { hitFrame: 31, mv: 8965, energy: 126, concerto: 241, offtune: 4008 },
@@ -152,12 +151,12 @@ const UBA2 = lucillaAction("Basic - Tracing Forms 2", { input: Input.Basic, inpu
 // Hard Cut leads into Stage 3 too
 const UBA3 = lucillaAction("Basic - Tracing Forms 3", {
   input: Input.Basic, inputPriority: 2, after: [UBA2, HardCut], holds: REMINISCENCE, animFrames: 142, castPriority: 2,
-  node: Node.Liberation, cast: Cast.Basic, type: Type.Basic, bullets: [
+  node: Node.Liberation, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 34, mv: 5212, energy: 73, concerto: 140, offtune: 2330,
       // on Stage 3's hit
       updateDebuffs: () => {
         const photos = Math.min(3, Math.floor(forte1() / 50));
-        for (let i = 0; i < photos; i++) queue(isHeld(MODE_CHAFE) ? OblivionChafe : OblivionEcho);
+        for (let i = 0; i < photos; i++) queue((isHeld(MODE_CHAFE) ? OBLIVION_CHAFE : OBLIVION_ECHO)[i]!);
       } },
     { hitFrame: 46, mv: 5212, energy: 73, concerto: 140, offtune: 2330 },
     { hitFrame: 58, mv: 5212, energy: 73, concerto: 140, offtune: 2330 },
@@ -174,20 +173,25 @@ const UBA3 = lucillaAction("Basic - Tracing Forms 3", {
  *  stack of Glacio Chafe. No Energy/Concerto Regen on the page — a real 0. Still two actions,
  *  unlike the Liberation and Letting It Go below: the modes differ in *cast* here too (Echo mode's
  *  is a real Echo cast, what "on Echo cast" watchers fire on; Chafe mode's is no cast at all), and
- *  typeOverride only assigns a damage type. */
-const OblivionEcho = lucillaAction("Forte Echo - Oblivion", { animFrames: 0, castPriority: 2, node: Node.Forte,
-  cast: Cast.Basic, subcast: Cast.Echo, type: Type.Echo, bullets: [{ hitFrame: 0, mv: 28548, offtune: 9600 }],
-  castForte1: -50 });
-const OblivionChafe = lucillaAction("Forte - Oblivion (Chafe)", { animFrames: 0, node: Node.Forte, type: Type.Basic,
-  bullets: [{ hitFrame: 0, mv: 28548, offtune: 9600 }], castForte1: -50, ...CHAFES });
+ *  typeOverride only assigns a damage type. One per Photo, Oblivion 1-3: "Each cast of Oblivion is
+ *  considered as casting a different Echo Skill", so each is its own echo name (record.ts's `echoName()`). */
+const OBLIVION_ECHO = [1, 2, 3].map((n) => lucillaAction(`Forte Echo - Oblivion ${n}`, { animFrames: 0,
+  castPriority: 2, node: Node.Forte, genre: Genre.Basic, subgenre: Genre.Echo, type: Type.Echo,
+  bullets: [{ hitFrame: 0, mv: 28548, offtune: 9600 }], castForte1: -50 }));
+const OBLIVION_CHAFE = [1, 2, 3].map((n) => lucillaAction(`Forte - Oblivion ${n} (Chafe)`, { animFrames: 0,
+  node: Node.Forte, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 28548, offtune: 9600 }], castForte1: -50,
+  ...CHAFES }));
+/** Every Oblivion, either mode. */
+const OBLIVIONS: ReadonlySet<Action> = new Set([...OBLIVION_ECHO, ...OBLIVION_CHAFE]);
 
 // concerto is 7.88 off its own 3 Damage Data hits, plus a separate flat +20 the page states
 // Letting It Go "additionally restores" — both folded into the one number below.
 // Echo Skill DMG, retagged Basic Attack DMG by Chafe mode the same way the Liberation is
 // performed out of Tracing Forms Stage 3, released or finished
 const LettingGo = lucillaAction("Basic - Letting It Go", { input: Input.Auto, inputPriority: 2, after: [UBA3],
-  holds: REMINISCENCE, animFrames: 77, animPriority: { 0: 4 }, castPriority: 2, noSwapFrames: 90, node: Node.Liberation,
-  cast: Cast.Basic, type: Type.Echo, bullets: [
+  holds: REMINISCENCE, animFrames: 77, animPriority: { 0: 4 }, castPriority: 2, blocks: { swap: 90 },
+    node: Node.Liberation,
+  genre: Genre.Basic, type: Type.Echo, bullets: [
     { hitFrame: 0, mv: 8481, energy: 34, concerto: 79, offtune: 3652 },
     { hitFrame: 12, commitFrame: 0, mv: 8481, energy: 34, concerto: 79, offtune: 3652 },
     { hitFrame: 24, commitFrame: 0, mv: 8481, energy: 34, concerto: 79, offtune: 3652 },
@@ -263,7 +267,7 @@ const FILM_ROLL: Buff = new Buff({
  *  Echo mode or 2 Film Roll under Chafe — on top of Déjà Vu's own flat Liberation grant. */
 const LC_INHERENT_2 = new Inherent({
   name: "Inherent: Remembrance",
-  grants: [{ on: onAction(OblivionEcho), buff: ZOOM, to: BuffTarget.Team }, { on: onAction(OblivionChafe),
+  grants: [{ on: onAction(...OBLIVION_ECHO), buff: ZOOM, to: BuffTarget.Team }, { on: onAction(...OBLIVION_CHAFE),
     buff: FILM_ROLL, stacks: 2, to: BuffTarget.Team }],
 });
 
@@ -301,6 +305,7 @@ const LUCILLA_TALENTS = new Talent({
 // Perfect Focus (Basic 3, Spotlight) is assumed always hit, as the kit page's "perfect" rows are
 const LUCILLA_RESONATOR = new Resonator({
   id: 1109,
+  body: Body.FemaleXL,
   release: 3.45,
   name: "Lucilla",
   talent: LUCILLA_TALENTS,
@@ -374,7 +379,7 @@ const PAST_FADES = new Buff({
 const LC_S4 = new Sequence({
   name: "Lucilla S4: The Past Fades Into Silence",
   updateBuffs: () => {
-    if (runningAction(OblivionEcho) || runningAction(OblivionChafe)) applyCurrent(PAST_FADES, 1);
+    if (runningAnyOf(OBLIVIONS)) applyCurrent(PAST_FADES, 1);
   },
 });
 
@@ -382,7 +387,7 @@ const LC_S4 = new Sequence({
 const LC_S5 = new Sequence({
   name: "Lucilla S5: Time is Like a Stream",
   applyStats: () => {
-    if (runningAction(OblivionEcho) || runningAction(OblivionChafe)) addStat(Stat.MulMv, 50);
+    if (runningAnyOf(OBLIVIONS)) addStat(Stat.MulMv, 50);
   },
 });
 
@@ -397,7 +402,7 @@ const REMEMBRANCE_S6 = new Buff({
 const LC_S6 = new Sequence({
   name: "Lucilla S6: Gazing In the Mist of Time",
   updateBuffs: () => {
-    if (runningAction(OblivionEcho) || runningAction(OblivionChafe)) applyCurrent(REMEMBRANCE_S6, 1);
+    if (runningAnyOf(OBLIVIONS)) applyCurrent(REMEMBRANCE_S6, 1);
   },
 });
 

@@ -41,6 +41,7 @@ implement stamina,
 midair jump restriction
 
 # to get from wuwalab
+echo linger 18f cancelled by outro
 all swap ins
 new frames
 hitlag
@@ -50,17 +51,3 @@ calcharo intro double cast
 tune break timeout
 buffering cancels on prio drop rather than animation end
 
-# waiting for wuwalab
-chixia
-yuanwu
-youhu
-luumi
-aalto - via iris
-jianxin - via iris
-calcharo - via iris
-hrover - via iris
-jiyan - via iris
-yinlin - via iris
-xly - via iris
-anna - via iris
-lucielle - via iris

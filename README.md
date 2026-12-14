@@ -1,4 +1,4 @@
-# wuwa_calc
+# [Phrololab](https://phrololab.com)
 
 The source of Phrololab, a Wuthering Waves damage calculator. Each resonator's kit is modelled
 action by action, every team plays its rotation on a frame clock, and a search picks each team's
@@ -39,11 +39,13 @@ tries IPv6 first and stalls on every connection.
 ## Docs
 
 - [docs/resonators.md](docs/resonators.md) — implementing a kit: reading its text, gauges, buffs,
-  naming, and where its numbers come from
+  naming, where its numbers come from, and the assumptions for a kit known only from its text
 - [docs/rotations.md](docs/rotations.md) — writing a rotation: Intro chains, swap-ins, positions
-- [docs/betakit.md](docs/betakit.md) — assumptions for a kit known only from its text
-- [docs/engine.md](docs/engine.md) — how a press plays out: cuts, holds, priority, echo casts,
-  hooks and timers
+- [docs/engine.md](docs/engine.md) — how a press plays out: fight length, casts and bullets, hooks, gains and
+  stats, timers, buffs built from the game's own rows
+- [docs/transitions.md](docs/transitions.md) — inputs, priority, dashes and dodges, the swap cooldown, and cuts:
+  timings, the watch, buffers, holds, swaps
+- [docs/echoes.md](docs/echoes.md) — echo casts (summons, transforms, chains) and echo data
 - [docs/banners.md](docs/banners.md) — static and animated banner art
 
 ## License

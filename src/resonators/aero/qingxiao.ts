@@ -1,4 +1,4 @@
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -6,7 +6,7 @@ import { applied, currentCast, currentHit, onAction, runningAction, isType, curr
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE, JUMP } from "../../engine/def/action.js";
 import { START, START_LAST } from "../../engine/def/markers.js";
-import { applyStrain, TUNE_BREAK, TUNE_STRAIN_SHIFTING, TUNE_STRAIN_INTERFERED, TUNE_SHIFTABLE, strainPayout, tuneBreak } from "../tunebreak.js";
+import { applyStrain, TUNE_BREAK, TUNE_STRAIN_SHIFTING, TUNE_STRAIN_INTERFERED, TUNE_SHIFTABLE, strainPayout, tuneBreak } from "../../engine/def/tunebreak.js";
 import { GLINT_OF_CLOUDS, RED_SPRING } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS, NEW_STD_SWORD } from "../../weapons/standard.js";
 import { LUMINGLOSS, FEATHER_EDGE } from "../../weapons/battlepass.js";
@@ -43,18 +43,18 @@ const ASCENDANT_WINDOW = new Buff({
 //     plain rate, doubled by HEAVENS_CLARITY; everything else is the same row either way.
 //     Sword Flight is airborne ("Exit ... by returning to the ground"): what enters it leaves her mid-air.
 const BA1 = qxAction("Basic - Stringblade 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: EPHEMERAL,
-  animFrames: 29, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 29, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 3013, energy: 55, concerto: 109, offtune: 1732, forte1: 487 },
     { hitFrame: 22, mv: 3013, energy: 55, concerto: 109, offtune: 1732, forte1: 487 },
   ]});
 const BA2 = qxAction("Basic - Stringblade 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 37,
-  castPriority: 2, updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1), node: Node.Normal, cast: Cast.Basic,
+  castPriority: 2, updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1), node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 3709, energy: 67, concerto: 134, offtune: 2132, forte2: 356 },
     { hitFrame: 28, mv: 3709, energy: 67, concerto: 134, offtune: 2132, forte2: 356 },
   ]});
 const MA1 = qxAction("Mid-air - Stringblade 1", { input: Input.Basic, castPosition: Position.Midair, animFrames: 42,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 724, energy: 13, concerto: 26, offtune: 416, forte2: 70 },
     { hitFrame: 6, commitFrame: 0, mv: 724, energy: 13, concerto: 26, offtune: 416, forte2: 70 },
     { hitFrame: 12, commitFrame: 0, mv: 724, energy: 13, concerto: 26, offtune: 416, forte2: 70 },
@@ -63,7 +63,8 @@ const MA1 = qxAction("Mid-air - Stringblade 1", { input: Input.Basic, castPositi
     { hitFrame: 30, commitFrame: 0, mv: 5428, energy: 98, concerto: 195, offtune: 3120, forte2: 521 },
   ]});
 const MA2 = qxAction("Mid-air - Stringblade 2", { input: Input.Basic, inputPriority: 1, after: [MA1],
-  castPosition: Position.Midair, animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  castPosition: Position.Midair, animFrames: 45, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+    type: Type.Basic,
   bullets: [
     { hitFrame: 12, mv: 4489, energy: 81, concerto: 162, offtune: 2580, forte2: 431 },
     { hitFrame: 18, mv: 2245, energy: 41, concerto: 81, offtune: 1290, forte2: 216 },
@@ -73,7 +74,7 @@ const MA2 = qxAction("Mid-air - Stringblade 2", { input: Input.Basic, inputPrior
 const MA3 = qxAction("Mid-air - Stringblade 3", { input: Input.Basic, inputPriority: 1, after: [MA2],
   castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 86, animPriority: { 68: 2 }, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+  genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 1114, energy: 20, concerto: 40, offtune: 640, forte2: 107 },
     { hitFrame: 24, commitFrame: 18, mv: 1114, energy: 20, concerto: 40, offtune: 640, forte2: 107 },
     { hitFrame: 30, commitFrame: 18, mv: 1114, energy: 20, concerto: 40, offtune: 640, forte2: 107 },
@@ -87,34 +88,35 @@ const MA3Skill = MA3.variant("Mid-air - Stringblade 3 (Skill)", { input: Input.S
   castPosition: Position.Midair });
 // "While in the Sword Flight state, Jump is replaced by Plunging Attack"
 const Plunge = qxAction("Mid-air - Plunging Attack", { input: Input.Jump, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  endPosition: Position.Grounded, animFrames: 63, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [{ hitFrame: 39, mv: 8629, energy: 155, concerto: 310, offtune: 4960 }]});
 // Stage 3 also follows landing from Mid-air Stage 3, the Plunging Attack and her Tune Break
 const BA3 = qxAction("Basic - Stringblade 3", { input: Input.Basic, inputPriority: 1, after: [BA2, MA3, MA3Skill,
   Plunge,
   TUNE_BREAK], animFrames: 48, castPriority: 2, updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1), node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+  genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 2436, energy: 44, concerto: 88, offtune: 1400, forte2: 234 },
     { hitFrame: 12, mv: 2436, energy: 44, concerto: 88, offtune: 1400, forte2: 234 },
     { hitFrame: 18, mv: 2436, energy: 44, concerto: 88, offtune: 1400, forte2: 234 },
     { hitFrame: 20, mv: 2436, energy: 44, concerto: 88, offtune: 1400, forte2: 234 },
   ]});
-const DC = qxAction("Dodge Counter - Stringblade", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 48,
-  castPriority: 2, updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1), node: Node.Normal, cast: Cast.DodgeCounter,
+const DC = qxAction("Dodge Counter - Stringblade", { inputPriority: 10, input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  animFrames: 48,
+  castPriority: 2, updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1), node: Node.Normal, genre: Genre.DodgeCounter,
   type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 4523, energy: 82, concerto: 163, offtune: 2600, forte2: 434 },
     { hitFrame: 12, mv: 4523, energy: 82, concerto: 163, offtune: 2600, forte2: 434 },
     { hitFrame: 18, mv: 4523, energy: 82, concerto: 163, offtune: 2600, forte2: 434 },
     { hitFrame: 20, mv: 4523, energy: 82, concerto: 163, offtune: 2600, forte2: 434 },
-  ], castConcerto: 1000});
+  ]});
 
 /** Spends both gauges in full — pre-clamped here so its own declared -100s land exactly on 0 —
  *  and opens Ephemeral Transcendence. Under Clarity it also arms the enhanced Heaven's Reckoning,
  *  which is Clarity's own doing (see HEAVENS_CLARITY). */
 const HA = qxAction("Heavy - Stringblade", { endPosition: Position.Midair, input: Input.BasicHold, minForte1: 10000,
   minForte2: 10000,
-  animFrames: 137, animPriority: { 137: 0 }, castPriority: 4, noSwapFrames: 126,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  animFrames: 137, animPriority: { 137: 0 }, castPriority: 4, blocks: { swap: 126 },
+  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 26, mv: 1462, energy: 18, concerto: 35, offtune: 560 },
     { hitFrame: 35, mv: 1462, energy: 18, concerto: 35, offtune: 560 },
     { hitFrame: 43, mv: 2192, energy: 27, concerto: 53, offtune: 840 },
@@ -135,7 +137,7 @@ const HA = qxAction("Heavy - Stringblade", { endPosition: Position.Midair, input
 //     skill inside a basic chain.
 // in mid-air her Resonance Skill is Mid-air Attack Stage 3 instead
 const Skill = qxAction("Skill - Severing Note: Judgement", { input: Input.Skill, castPosition: Position.Grounded,
-  animFrames: 81, castPriority: 5, cooldown: 60 * 20, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  animFrames: 81, castPriority: 5, cooldown: 60 * 20, node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 4, mv: 2088, energy: 38, concerto: 75, offtune: 1200 },
     { hitFrame: 13, mv: 2088, energy: 38, concerto: 75, offtune: 1200 },
     { hitFrame: 72, mv: 9742, energy: 175, concerto: 350, offtune: 5600 },
@@ -143,7 +145,7 @@ const Skill = qxAction("Skill - Severing Note: Judgement", { input: Input.Skill,
   ]});
 // Stage 4 also follows the Dodge Counter and Severing Note: Judgement
 const BA4 = qxAction("Basic - Stringblade 4", { input: Input.Basic, inputPriority: 1, after: [BA3, DC, Skill],
-  animFrames: 52, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 52, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 17, mv: 8673, energy: 156, concerto: 312, offtune: 4986, forte1: 1402 },
     { hitFrame: 32, mv: 543, energy: 10, concerto: 20, offtune: 312, forte1: 88 },
     { hitFrame: 36, mv: 543, energy: 10, concerto: 20, offtune: 312, forte1: 88 },
@@ -153,7 +155,7 @@ const BA4 = qxAction("Basic - Stringblade 4", { input: Input.Basic, inputPriorit
 // "While casting Basic Attack - Stringblade Stage 2, Stage 3, or Dodge Counter - Stringblade"
 const Ascendant = qxAction("Skill - Severing Note: Ascendant", { input: Input.Skill, inputPriority: 1,
   after: [BA2, BA3, DC], castPosition: Position.Grounded, holds: ASCENDANT_WINDOW, endPosition: Position.Midair,
-  animFrames: 64, animPriority: { 49: 0 }, castPriority: 5, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  animFrames: 64, animPriority: { 49: 0 }, castPriority: 5, node: Node.Skill, genre: Genre.Skill, type: Type.Skill,
   bullets: [
     { hitFrame: 16, mv: 3313, energy: 60, concerto: 119, offtune: 1904, forte2: 318 },
     { hitFrame: 16, mv: 2840, energy: 51, concerto: 102, offtune: 1632, forte2: 273 },
@@ -166,7 +168,7 @@ const Ascendant = qxAction("Skill - Severing Note: Ascendant", { input: Input.Sk
 //     44.89%+22.45%*2. Both dodge counters carry +10 Concerto (CLAUDE.md). All of them enter
 //     Sword Flight, as do Heavy Attack - Stringblade, Ascendant and the Intro.
 const FBA1 = qxAction("Basic - Ephemeral Transcendence 1", { input: Input.Basic, inputPriority: 2, holds: EPHEMERAL,
-  endPosition: Position.Midair, animFrames: 40, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
+  endPosition: Position.Midair, animFrames: 40, castPriority: 2, node: Node.Forte, genre: Genre.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 12, mv: 4489, energy: 81, concerto: 162, offtune: 2580, forte1: 1022 },
     { hitFrame: 16, mv: 2245, energy: 41, concerto: 81, offtune: 1290, forte1: 511 },
@@ -175,7 +177,7 @@ const FBA1 = qxAction("Basic - Ephemeral Transcendence 1", { input: Input.Basic,
   applyStats: () => { if (forte1() < 10000) addStat(Stat.MulMv, 100); }
 });
 const FBA2 = qxAction("Basic - Ephemeral Transcendence 2", { input: Input.Basic, inputPriority: 3, after: [FBA1],
-  holds: EPHEMERAL, endPosition: Position.Midair, animFrames: 58, castPriority: 2, node: Node.Forte, cast: Cast.Basic,
+  holds: EPHEMERAL, endPosition: Position.Midair, animFrames: 58, castPriority: 2, node: Node.Forte, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 2311, energy: 42, concerto: 83, offtune: 1328, forte1: 527 },
     { hitFrame: 17, mv: 2311, energy: 42, concerto: 83, offtune: 1328, forte1: 527 },
@@ -186,7 +188,7 @@ const FBA2 = qxAction("Basic - Ephemeral Transcendence 2", { input: Input.Basic,
 applyStats: () => { if (forte1() < 10000) addStat(Stat.MulMv, 100); }
 });
 const FBA3 = qxAction("Basic - Ephemeral Transcendence 3", { input: Input.Basic, inputPriority: 3, after: [FBA2],
-  holds: EPHEMERAL, endPosition: Position.Midair, animFrames: 57, castPriority: 2, node: Node.Forte, cast: Cast.Basic,
+  holds: EPHEMERAL, endPosition: Position.Midair, animFrames: 57, castPriority: 2, node: Node.Forte, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 2088, energy: 38, concerto: 75, offtune: 1200, forte1: 476 },
     { hitFrame: 20, mv: 3132, energy: 57, concerto: 113, offtune: 1800, forte1: 714 },
@@ -197,7 +199,7 @@ const FBA3 = qxAction("Basic - Ephemeral Transcendence 3", { input: Input.Basic,
 applyStats: () => { if (forte1() < 10000) addStat(Stat.MulMv, 100); }
 });
 const FBA4 = qxAction("Basic - Ephemeral Transcendence 4", { input: Input.Basic, inputPriority: 3, after: [FBA3],
-  holds: EPHEMERAL, endPosition: Position.Midair, animFrames: 87, castPriority: 2, node: Node.Forte, cast: Cast.Basic,
+  holds: EPHEMERAL, endPosition: Position.Midair, animFrames: 87, castPriority: 2, node: Node.Forte, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 1810, energy: 33, concerto: 65, offtune: 1040, forte1: 412 },
     { hitFrame: 23, mv: 1810, energy: 33, concerto: 65, offtune: 1040, forte1: 412 },
@@ -208,22 +210,22 @@ const FBA4 = qxAction("Basic - Ephemeral Transcendence 4", { input: Input.Basic,
 applyStats: () => { if (forte1() < 10000) addStat(Stat.MulMv, 100); }
 });
 // wuwalab's "Ephemeral Transcendence 4 (Dodge Counter)": stage 4's counter form, so Basic after it restarts at FBA1
-const FDC = qxAction("Dodge Counter - Ephemeral Transcendence", { input: Input.Basic, inputPriority: 1,
+const FDC = qxAction("Dodge Counter - Ephemeral Transcendence", { input: Input.Basic, inputPriority: 11,
   after: [SUCCESSFUL_DODGE], holds: EPHEMERAL, endPosition: Position.Midair, animFrames: 87, castPriority: 2,
-  node: Node.Forte, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+  node: Node.Forte, genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 2645, energy: 48, concerto: 95, offtune: 1520, forte1: 603 },
     { hitFrame: 23, mv: 2645, energy: 48, concerto: 95, offtune: 1520, forte1: 603 },
     { hitFrame: 32, mv: 2645, energy: 48, concerto: 95, offtune: 1520, forte1: 603 },
     { hitFrame: 43, mv: 2645, energy: 48, concerto: 95, offtune: 1520, forte1: 603 },
     { hitFrame: 61, mv: 15866, energy: 285, concerto: 570, offtune: 9120, forte1: 3614 },
   ],
-applyStats: () => { if (forte1() < 10000) addStat(Stat.MulMv, 100); }, castConcerto: 1000
+applyStats: () => { if (forte1() < 10000) addStat(Stat.MulMv, 100); }
 });
 /** Spends all Heart Sword Intent and takes Heaven's Clarity with it. */
 const FHA = qxAction("Forte Heavy - Heaven's Reckoning", { endPosition: Position.Midair, input: Input.BasicHold,
   minForte1: 10000, holds: EPHEMERAL,
-  animFrames: 180, castPriority: 6, noSwapFrames: 180, timestop: [0, 180], motionStop: [0, 180],
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  animFrames: 180, castPriority: 6, blocks: { swap: 180 }, timestop: [0, 180], motionStop: [0, 180],
+  node: Node.Forte, genre: Genre.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 32, mv: 2784, energy: 92, offtune: 320 },
     { hitFrame: 44, mv: 2784, energy: 92, offtune: 320 },
     { hitFrame: 47, mv: 2784, energy: 92, offtune: 320 },
@@ -247,7 +249,7 @@ const Liberation = qxAction("Liberation - Billows Beneath Heaven", {
   input: Input.Liberation, endPosition: Position.Grounded, animFrames: 300, castPriority: 10, timestop: [0, 300],
     motionStop: [0, 300],
     cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 140, mv: 3341, offtune: 160 },
     { hitFrame: 146, commitFrame: 140, mv: 3341, offtune: 160 },
     { hitFrame: 152, commitFrame: 140, mv: 3341, offtune: 160 },
@@ -260,20 +262,20 @@ const Liberation = qxAction("Liberation - Billows Beneath Heaven", {
     { hitFrame: 194, commitFrame: 140, mv: 3341, offtune: 160 },
     { hitFrame: 238, mv: 133601, offtune: 6400 },
   ],
-  castConcerto: 2000, castEnergy: -12500,
+  castEnergy: -12500,
   updateBuffs: () => applyCurrent(HEAVENS_CLARITY, 1),
 });
 
 /** Banks nothing on the table — the page's "restores 30 Sword Cadence" isn't there — and arms
  *  Resonant Chime. */
 const Intro = qxAction("Intro - Tonality Shift", {
-  input: Input.Intro, endPosition: Position.Midair, qteFrames: 28, animFrames: 64, noSwapFrames: 57,
+  input: Input.Intro, endPosition: Position.Midair, qteFrames: 28, animFrames: 64, blocks: { swap: 57 },
     animPriority: { 64: 0 }, castPriority: 11, motionStop: [3, 31],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
     { hitFrame: 35, mv: 3979, energy: 300, offtune: 2288 },
     { hitFrame: 43, mv: 4642, energy: 350, offtune: 2669 },
     { hitFrame: 52, mv: 4642, energy: 350, offtune: 2669 },
-  ], castConcerto: 1000, castForte2: 3000,
+  ], castForte2: 3000,
   updateBuffs: () => applyCurrent(RESONANT_CHIME, 1),
 });
 /** S1's Juque Perdition: 400% as Basic Attack DMG, off the first Stringblade/Ephemeral basic to land
@@ -286,7 +288,7 @@ const JuquePerdition = qxAction("Basic - Juque Perdition (S1)", {
 });
 
 /** Lingering Song: a real 800% Aero hit on the way out. */
-const Outro = qxAction("Outro - Lingering Song", { animFrames: 0, cast: Cast.Outro, type: Type.Outro,
+const Outro = qxAction("Outro - Lingering Song", { animFrames: 0, genre: Genre.Outro, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 80000 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
 
 /* ------------------------------------------------------------------------------------- buffs */
@@ -403,6 +405,7 @@ const QX_STRAIN_PAYOUT = strainPayout();
 
 export const QINGXIAO_RESONATOR = new Resonator({
   id: 1413,
+  body: Body.FemaleXL,
   release: 3.6,
   name: "Qingxiao",
   stats: [[Stat.BaseHp, 10300], [Stat.BaseAtk, 462.5], [Stat.BaseDef, 1112.2202], [Stat.TBB, 10]],
@@ -431,8 +434,8 @@ export const QINGXIAO_RESONATOR = new Resonator({
 
   // every damaging cast of hers lays Tune Strain - Shifting (the echo is its own cast, not hers)
   updateDebuffs: () => {
-    const cast = currentCast().cast;
-    if (cast !== Cast.None && cast !== Cast.Echo) applyStrain();
+    const cast = currentCast().genre;
+    if (cast !== Genre.None && cast !== Genre.Echo) applyStrain();
   },
 
   // The Forte Circuit's own Mindlock line: +1 for every Tune Strain - Interfered the team inflicts.

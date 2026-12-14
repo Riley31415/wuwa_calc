@@ -31,7 +31,7 @@ import { AEMEATH_BURST as AMY_BURST, AEMEATH_RUPTURE as AMY_RUPTURE } from "./fu
 import { ANNA_CONCORD, ANNA_RUPTURE, ANNA_RUPTURE_MDPS } from "./fusion/anna.js";
 import { BRANT, BRANT_MDPS, BRANT_MDPS_DOUBLE } from "./fusion/brant.js";
 import { CHANGLI } from "./fusion/changli.js";
-import { DENIA_BURST, DENIA_STRAIN } from "./fusion/denia.js";
+import { DENIA_6s, DENIA_BURST, DENIA_STRAIN } from "./fusion/denia.js";
 import { ENCORE } from "./fusion/encore.js";
 import { GALBRENA, GALBRENA_ECHO } from "./fusion/galbrena.js";
 import { JINGRAN } from "./fusion/jingran.js";
@@ -203,10 +203,10 @@ const TEAMS: Slot[][] = [
   [[MORNYE], [LUCIELLE], AMY_RUPTURE],
 
   // aemeath: fusion liberation on fusion burst — Denia's Burst mode feeds the stacks and amplifies
-  [[SUISUI, CHISA_FAST], [DENIA_BURST], AMY_BURST],
+  [[CHISA_FAST], [DENIA_BURST], AMY_BURST],
   [[DENIA_BURST], [LYNAE_RUPTURE, LUPA], AMY_BURST],
   [[LUPA], [ BRANT], AMY_BURST],
-  [[SUISUI, DENIA_BURST, CHISA_FAST].orSupport(), [DENIA_BURST], AMY_BURST],
+  [[SUISUI].orSupport(), [DENIA_6s], AMY_BURST],
   // Baizhi shares too little Energy for Aemeath to fill her bar beside Jianxin or Electro Rover
   [[SUISUI, LUPA, DENIA_BURST, CHISA_FAST].orSupport(), [ROVER_ELECTRO], AMY_BURST],
   [[LUPA, DENIA_BURST, CHISA_FAST], [LUPA], AMY_BURST],

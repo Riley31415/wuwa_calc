@@ -1,13 +1,13 @@
 /** Signature Sword weapons. Every piece works if equipped on any resonator, not just its own.
  *  Each export is the weapon's five refinements, R1 first (resonator.ts's own `refinements()`); a
  *  number that grows with rank is written as its five values. */
-import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/def/stats.js";
+import { WeaponType, Stat, Attribute, Type, Subtype, Genre, BuffTarget } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, isType, isActive, onCast, onType, onInflict, revokeCurrent, applyCurrent, applyTeam, stacksOfEnemy, revokeTeam, isHeld, stacksOf, addStat, frozenStacks } from "../engine/hooks/context.js";
-import { consumedConcerto, gainedUnison } from "../resonators/unison.js";
-import { TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../resonators/tunebreak.js";
-import { AERO_EROSION, FUSION_BURST, GLACIO_CHAFE, HAVOC_BANE } from "../resonators/status.js";
+import { casting, isType, isActive, onGenre, onType, onInflict, revokeCurrent, applyCurrent, applyTeam, stacksOfEnemy, revokeTeam, isHeld, stacksOf, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { consumedConcerto, gainedUnison } from "../engine/def/unison.js";
+import { TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
+import { AERO_EROSION, FUSION_BURST, GLACIO_CHAFE, HAVOC_BANE } from "../engine/def/status.js";
 
 /** Changli's sig: Crimson Phoenix. +12% ATK flat. Searing Feather: a stack on dealing damage, once
  *  every 0.5s, and five on casting a Resonance Skill, up to 14, each +4% Resonance Skill DMG Bonus.
@@ -28,7 +28,7 @@ export const BLAZING_BRILLIANCE = refinements((r, rank) => {
     id: 21020016,
     weaponType: WeaponType.Sword, name: `Blazing Brilliance${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    updateBuffs: () => { if (casting(Cast.Skill)) gain(5); },
+    updateBuffs: () => { if (casting(Genre.Skill)) gain(5); },
     afterHit: () => {
       if (isHeld(SEARING_GAP)) return;
       gain(1);
@@ -78,7 +78,7 @@ export const UNFLICKERING_VALOR = refinements((r, rank) => {
     weaponType: WeaponType.Sword, name: `Unflickering Valor${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.ER, 77.04], [Stat.CritRate, [8, 10, 12, 14, 16][r]!]],
     grants: [
-      { on: onCast(Cast.Liberation), buff: LAUGHTER_PREVAILS_LIB },
+      { on: onGenre(Genre.Liberation), buff: LAUGHTER_PREVAILS_LIB },
       { on: onType(Type.Basic), buff: LAUGHTER_PREVAILS_BASIC, onHit: true },
     ],
   });
@@ -106,9 +106,9 @@ export const EMERALD_SENTENCE = refinements((r, rank) => {
     weaponType: WeaponType.Sword, name: `Emerald Sentence${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
-      { on: onCast(Cast.Intro), buff: HEART_SETTLES_TEAM, to: BuffTarget.Team },
-      { on: () => casting(Cast.Intro) || casting(Cast.Basic), buff: BAMBOO_READY },
-      { on: () => casting(Cast.Echo) && isHeld(BAMBOO_READY), buff: BAMBOO_CLEAVER },
+      { on: onGenre(Genre.Intro), buff: HEART_SETTLES_TEAM, to: BuffTarget.Team },
+      { on: () => casting(Genre.Intro) || casting(Genre.Basic), buff: BAMBOO_READY },
+      { on: () => casting(Genre.Echo) && isHeld(BAMBOO_READY), buff: BAMBOO_CLEAVER },
     ],
   });
 });
@@ -221,7 +221,7 @@ export const DEFIERS_THORN = refinements((r, rank) => {
     weaponType: WeaponType.Sword, name: `Defier's Thorn${rank}`,
     // the 12% is A Free Knight's Tarantella's own flat half
     stats: [[Stat.BaseAtk, 412.5], [Stat.BonusHp, 72.225], [Stat.BonusHp, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onCast(Cast.Intro, Cast.Basic), buff: FREE_KNIGHTS_TARANTELLA }],
+    grants: [{ on: onGenre(Genre.Intro, Genre.Basic), buff: FREE_KNIGHTS_TARANTELLA }],
   });
 });
 

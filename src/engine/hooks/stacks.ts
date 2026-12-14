@@ -54,9 +54,20 @@ export function inheritPiece(gear: Gear): void {
   if (!state.grantedBy.has(gear)) state.grantedBy.set(gear, state.grantedBy.get(ctx.buff) ?? piece);
 }
 
-export function applyCurrent(buff: Buff, n = 1): number {
+/** One grant onto a pool holding `held`: `n` stacks, or the buff's own count where none is named (`Buff.stacksFor`);
+ *  none where the buff refuses it, and a team-only game row anywhere but on the team throws. */
+function grant(buff: Buff, team: boolean, held: number, n: number | undefined, add: (n: number) => number): number {
   attribute(buff);
-  return ctx.slot!.addStack(buff, n);
+  if (buff.teamOnly && !team) throw new Error(`${buff.name}: its FormationPolicy hands it to the team`);
+  if (!buff.admits()) return held;
+  const out = add(n ?? buff.stacksFor(held));
+  buff.granted();
+  return out;
+}
+
+export function applyCurrent(buff: Buff, n?: number): number {
+  const slot = ctx.slot!;
+  return grant(buff, false, slot.stacksOf(buff), n, (k) => slot.addStack(buff, k));
 }
 
 export function setStacksSelf(buff: Buff, n: number): number {
@@ -115,9 +126,9 @@ export function asActor<T>(fn: () => T): T {
 // team-wide — one shared copy, ticks on every slot's own turn regardless of who's acting
 
 export function stacksOfTeam(gear: Gear): number { return ctx.state!.stacksOfGlobal(gear); }
-export function applyTeam(buff: Buff, n = 1): number {
-  attribute(buff);
-  return ctx.state!.addStackGlobal(buff, n);
+export function applyTeam(buff: Buff, n?: number): number {
+  const state = ctx.state!;
+  return grant(buff, true, state.stacksOfGlobal(buff), n, (k) => state.addStackGlobal(buff, k));
 }
 export function removeStackTeam(buff: Buff, n = 1): number { return ctx.state!.removeStackGlobal(buff, n); }
 /** How many frames a held team buff has left — 0 where it is untimed or nobody holds it. For a
@@ -131,9 +142,9 @@ export function revokeTeam(buff: Buff): void { ctx.state!.revokeGlobal(buff); }
 // State.enemyStacks)
 
 export function stacksOfEnemy(gear: Gear): number { return ctx.state!.stacksOfEnemy(gear); }
-export function applyEnemy(debuff: Debuff, n = 1): number {
-  attribute(debuff);
-  return ctx.state!.addStackEnemy(debuff, n);
+export function applyEnemy(debuff: Debuff, n?: number): number {
+  const state = ctx.state!;
+  return grant(debuff, false, state.stacksOfEnemy(debuff), n, (k) => state.addStackEnemy(debuff, k));
 }
 export function removeStackEnemy(debuff: Debuff, n = 1): number { return ctx.state!.removeStackEnemy(debuff, n); }
 /** Spend stacks off the target *and say so*: `removeStackEnemy()` plus the record `consumed()` /
@@ -163,9 +174,9 @@ export function maxStackIncrease(debuff: Debuff, n = 1): void {
  *  Trace the Vestige, feeding his own Ghost Shroud off anyone's shield). Resolved via
  *  `State.memberOf()`, so it throws rather than silently no-opping if that resonator isn't
  *  actually on this team. */
-export function addBuff(resonator: Resonator, buff: Buff, n = 1): number {
-  attribute(buff);
-  return ctx.state!.memberOf(resonator).addStack(buff, n);
+export function addBuff(resonator: Resonator, buff: Buff, n?: number): number {
+  const member = ctx.state!.memberOf(resonator);
+  return grant(buff, false, member.stacksOf(buff), n, (k) => member.addStack(buff, k));
 }
 export function removeBuff(resonator: Resonator, buff: Buff, n = 1): number {
   return ctx.state!.memberOf(resonator).removeStack(buff, n);
@@ -174,7 +185,8 @@ export function revokeBuff(resonator: Resonator, buff: Buff): void {
   ctx.state!.memberOf(resonator).revoke(buff);
 }
 /** Grant to every slot except the one currently acting. */
-export function applyOthers(buff: Buff, n = 1): void {
-  attribute(buff);
-  for (const s of ctx.state!.slots) if (s !== ctx.slot) s.addStack(buff, n);
+export function applyOthers(buff: Buff, n?: number): void {
+  for (const s of ctx.state!.slots) {
+    if (s !== ctx.slot) grant(buff, false, s.stacksOf(buff), n, (k) => s.addStack(buff, k));
+  }
 }

@@ -4,7 +4,7 @@ import type { PackedSave } from "../../solve/shipped.js";
 import { defaultFilters, AXES, costLevel, member, axisOpen, eligibleWeapons, sequenceLevels, shownWeapons, refineLevels, shownExtraLevels, filterSignature, bestKey, picksKey } from "../../solve/solver.js";
 import type { Pick, SolveSave, Member, Filters, TeamCost, ScopedCompare, Solved } from "../../solve/solver.js";
 import { teamAt } from "../../resonators/teams.js";
-import { TUNE_BREAK_ENEMY } from "../../resonators/tunebreak.js";
+import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
 import { bestPicks, picksCache, results, filters, TEAMS } from "../model.js";
 
 /* --------------------------------------------------------------- solves kept across reloads */

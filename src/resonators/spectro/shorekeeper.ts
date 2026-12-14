@@ -1,12 +1,13 @@
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
+import { GameBuff, GameTag, DurationPolicy, FormationPolicy, Attr, Calculation, ExtraEffect, PROTAGONIST } from "../../engine/def/gamebuff.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, currentTeam, casting, queue, applyOn, applyTeam, applyCurrent, addBuff, revokeBuff, stacksOfTeam, isHeld, revokeTeam, revokeCurrent, addGain as addResource, addStat } from "../../engine/hooks/context.js";
+import { runningAction, casting, queue, applyOn, applyTeam, applyCurrent, stacksOfTeam, isHeld, revokeTeam, revokeCurrent, addGain as addResource, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN_OPENER, SWAPIN } from "../../engine/def/markers.js";
-import { HEALS, heal } from "../status.js";
+import { HEALS, heal } from "../../engine/def/status.js";
 import { STELLAR_SYMPHONY } from "../../weapons/rectifier.js";
 import { VARIATION } from "../../weapons/standard.js";
 import { REJUV_5PC, FALLACY, FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
@@ -26,28 +27,69 @@ function skAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-/** The realm, a team-wide buff a stage: Outer (heals only, no stat), Inner (+12.5% Crit Rate),
- *  Supernal (also +25% Crit Dmg). Evolves on any outro — each stage hands over to the next, and
- *  Supernal is refreshed — and ends only when Discernment plays (see SHOREKEEPER_RESONATOR's own
- *  updateBuffs() below). `realmStage()` is which one stands, 1-3, or 0 for none. */
-function stellarealm(stage: string, next: (() => Buff) | null, stats: [Stat, number][]): Buff {
-  const self: Buff = new Buff({
-    name: `Shorekeeper: ${stage} Stellarealm`, duration: 60 * 30, stats,
-    updateBuffs: () => {
-      if (!casting(Cast.Outro)) return;
-      if (next) {
-        revokeTeam(self);
-        applyTeam(next(), 1);
-      } else applyTeam(self, 1);
-    },
-  });
-  return self;
+/* The Stellarealm as the game's rows hold it. End Loop's GA closes any realm, then opens one on the realm summon
+ * (here the team): its 30s clock, and the team's In Stellarealm, under which each stage's tag stands. */
+const REALM_UP = new GameTag("Shorekeeper: Stellarealm up");
+const REALM_GONE = new GameTag("Shorekeeper: Stellarealm gone");
+const IN_REALM = new GameTag("Shorekeeper: in Stellarealm");
+const SK_SELF = new GameTag("Shorekeeper");
+const SK_S2_TAG = new GameTag("Shorekeeper: S2");
+const STAGE_TAGS = [1, 2, 3].map((n) => new GameTag(`Shorekeeper: Stellarealm ${n}`));
+
+/** The realm's lifetime, on the summon: 30s, 40s under S1 (+10s), whichever End Loop opened. */
+const REALM_ROWS = [
+  new GameBuff({ id: 1505402004, durationPolicy: DurationPolicy.HasDuration, durationMagnitude: 30,
+    grantedTags: [REALM_UP], removalTagRequirements: [REALM_GONE] }),
+  new GameBuff({ id: 1505402044, durationPolicy: DurationPolicy.HasDuration, durationMagnitude: 40,
+    grantedTags: [REALM_UP], removalTagRequirements: [REALM_GONE] }),
+];
+/** Discernment ending the realm, a moment on the team. */
+const REALM_END = new GameBuff({ id: 1505402006, durationPolicy: DurationPolicy.HasDuration, durationMagnitude: 0.1,
+  formationPolicy: FormationPolicy.Team, grantedTags: [REALM_GONE] });
+const IN_REALM_ROW = new GameBuff({ id: 1505402110, durationPolicy: DurationPolicy.HasDuration,
+  formationPolicy: FormationPolicy.Team, grantedTags: [IN_REALM] });
+/** Outer, Inner, Supernal: each a tag the team holds while In Stellarealm, the lower ones kept as it climbs. */
+const STAGES = ["Outer", "Inner", "Supernal"].map((stage, k) => new GameBuff({
+  id: 1505404001 + k, name: `Shorekeeper: ${stage} Stellarealm`, durationPolicy: DurationPolicy.Infinite,
+  formationPolicy: FormationPolicy.Team, grantedTags: [STAGE_TAGS[k]!], ongoingTagRequirements: [IN_REALM],
+}));
+/** Inner: 0.01% Crit Rate per 0.2% of her ER, up to 12.5%; Supernal: 0.01% Crit DMG per 0.1%, up to 25%. Both
+ *  read her ER as the realm opens. */
+const REALM_CRIT = new GameBuff({
+  id: 1505402120, name: "Shorekeeper: Inner Stellarealm", durationPolicy: DurationPolicy.HasDuration,
+  formationPolicy: FormationPolicy.Team, gameAttributeId: Attr.Crit, modifierMagnitude: 10000,
+  calculationPolicy: [Calculation.Attribute, Attr.EnergyEfficiency, 1, 1, 1, 0, 20, 1250],
+  ongoingTagRequirements: [STAGE_TAGS[1]!],
+});
+const REALM_CRIT_DMG = new GameBuff({
+  id: 1505402130, name: "Shorekeeper: Supernal Stellarealm", durationPolicy: DurationPolicy.HasDuration,
+  formationPolicy: FormationPolicy.Team, gameAttributeId: Attr.CritDamage, modifierMagnitude: 10000,
+  calculationPolicy: [Calculation.Attribute, Attr.EnergyEfficiency, 1, 1, 1, 0, 10, 2500],
+  ongoingTagRequirements: [STAGE_TAGS[2]!],
+});
+/** S2: "+40% ATK" for the team in the realm, put up only by a Shorekeeper holding S2's tag. */
+const SK_S2_ATK = new GameBuff({
+  id: 1505402140, name: "Shorekeeper S2: Night's Gift and Refusal", durationPolicy: DurationPolicy.HasDuration,
+  formationPolicy: FormationPolicy.Team, gameAttributeId: Attr.Atk, modifierMagnitude: 4000,
+  calculationPolicy: [Calculation.Base], applicationSourceTagRequirements: [SK_S2_TAG],
+});
+const SK_S2_ROW = new GameBuff({ id: 1505900210, durationPolicy: DurationPolicy.Infinite, grantedTags: [SK_S2_TAG] });
+const SK_SELF_ROW = new GameBuff({ id: 1505000002, durationPolicy: DurationPolicy.Infinite, grantedTags: [SK_SELF] });
+const inRealm = (): boolean => stacksOfTeam(IN_REALM_ROW) > 0;
+
+/** What the realm summon holds up on the team, and goes with it. */
+const REALM_HELD = [IN_REALM_ROW, ...STAGES, REALM_CRIT, REALM_CRIT_DMG, SK_S2_ATK];
+/** End Loop: the old realm closed, a new one opened at Outer, its rows reading her ER on her next hit. */
+function openRealm(): void {
+  for (const row of [...REALM_ROWS, ...REALM_HELD]) revokeTeam(row);
+  applyTeam(REALM_ROWS[isHeld(SK_S1) ? 1 : 0]!);
+  for (const row of [IN_REALM_ROW, STAGES[0]!, REALM_CRIT, REALM_CRIT_DMG, SK_S2_ATK]) applyTeam(row);
 }
-const SUPERNAL_REALM = stellarealm("Supernal", null, [[Stat.CritRate, 12.5], [Stat.CritDmg, 25]]);
-const INNER_REALM = stellarealm("Inner", () => SUPERNAL_REALM, [[Stat.CritRate, 12.5]]);
-const OUTER_REALM = stellarealm("Outer", () => INNER_REALM, []);
-const REALMS = [OUTER_REALM, INNER_REALM, SUPERNAL_REALM];
-const realmStage = (): number => REALMS.findIndex((realm) => stacksOfTeam(realm) > 0) + 1;
+/** The summon gone (its clock run out, or Discernment): its rows go with it. */
+function closeRealm(): void {
+  if (!inRealm() || REALM_ROWS.some((row) => stacksOfTeam(row) > 0)) return;
+  for (const row of REALM_HELD) revokeTeam(row);
+}
 
 /** The realm's heal, "once every 3s" while any stage stands (wuwalab's on-field Stellarealm heal):
  *  the first on End Loop's cast, then this clock, which stops itself the first tick it finds none. */
@@ -57,7 +99,7 @@ const REALM_HEALS: Buff = new Buff({
   tick: {
     every: 60 * 3,
     fire: () => {
-      if (!realmStage()) {
+      if (!inRealm()) {
         revokeTeam(REALM_HEALS);
         return;
       }
@@ -105,39 +147,42 @@ const collapseCore = (): void => {
 };
 
 // Empirical Data (forte1): 1 a stage (2 on Stage 3), capped at 5; Illation/Transmutation spend it whole.
-const BA1 = skAction("Basic - Origin Calculus 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 23,
-  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: collapseCore }, // its core, on the cast
-    { hitFrame: 15, mv: 3178, energy: 50, concerto: 160, offtune: 2664, forte1: 1 },
+const BA1 = skAction("Basic - Origin Calculus 1", { id: 1505001, input: Input.Basic, castPosition: Position.Grounded,
+  animFrames: 23, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  bullets: [
+    { hitFrame: 15, mv: 3178, energy: 50, concerto: 160, offtune: 2664, forte1: 1, updateDebuffs: collapseCore },
   ]});
 
-const DC = skAction("Dodge Counter - Origin Calculus", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 33,
-  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = skAction("Dodge Counter - Origin Calculus", { id: 1505012, inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE], animFrames: 33,
+  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 8748, energy: 138, concerto: 440, offtune: 4400, forte1: 1, updateDebuffs: collapseCore },
     { hitFrame: 20, mv: 8748, energy: 138, concerto: 440, offtune: 4400, updateDebuffs: collapseCore },
-  ], castConcerto: 1000});
+  ]});
 
 // at 5 Empirical Data the Mid-air Attack comes out as Transmutation instead
-const MA = skAction("Mid-air - Origin Calculus Plunge", { input: Input.Basic, castPosition: Position.Midair,
-  maxForte1: 4, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = skAction("Mid-air - Origin Calculus Plunge", { id: 1505202, input: Input.Basic,
+  castPosition: Position.Midair, maxForte1: 4, endPosition: Position.Grounded, animFrames: 50,
+  animPriority: { 0: 6, 50: 2 }, castPriority: 6,
+  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 46, mv: 7396, energy: 155, concerto: 500, offtune: 4960, forte1: 1, updateDebuffs: collapseCore },
   ]});
 
-const Skill = skAction("Skill - Chaos Theory", { input: Input.Skill, animFrames: 39, animPriority: { 0: 4, 39: 2 },
-  castPriority: 5, cooldown: 60 * 16, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = skAction("Skill - Chaos Theory", { id: 1505301, input: Input.Skill, animFrames: 39,
+  animPriority: { 0: 4, 39: 2 }, castPriority: 5, cooldown: 60 * 16, node: Node.Skill, genre: Genre.Skill,
+  type: Type.Skill, bullets: [
     // its heal, ahead of the hits
     { hitFrame: 16, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 55, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
-    { hitFrame: 57, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
+    { hitFrame: 58, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
     { hitFrame: 60, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
-    { hitFrame: 62, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
+    { hitFrame: 63, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
     { hitFrame: 65, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
   ], castConcerto: 2000});
 
 // both spend all 5 Empirical Data and turn every core into a butterfly (CONSUMED_STARS)
-const Illation = skAction("Forte Heavy - Illation", { input: Input.BasicHold, minForte1: 5, animFrames: 48,
-  animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const Illation = skAction("Forte Heavy - Illation", { id: 1505211, input: Input.BasicHold, minForte1: 5, animFrames: 48,
+  animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, genre: Genre.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 22, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
     { hitFrame: 34, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
     { hitFrame: 46, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
@@ -145,26 +190,29 @@ const Illation = skAction("Forte Heavy - Illation", { input: Input.BasicHold, mi
     { hitFrame: 64, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
   ], castConcerto: 600, castForte1: -5, updateBuffs: turnCores});
 
-const Transmutation = skAction("Forte Mid-air - Transmutation", { input: Input.Basic, castPosition: Position.Midair,
-  minForte1: 5, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6,
-  node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
-    { hitFrame: 46, mv: 7396, energy: 155, concerto: 500, offtune: 4960 },
+const Transmutation = skAction("Forte Mid-air - Transmutation", { id: 1505212, input: Input.Basic,
+  castPosition: Position.Midair, minForte1: 5, endPosition: Position.Grounded, animFrames: 50,
+  animPriority: { 0: 6, 50: 2 }, castPriority: 6,
+  node: Node.Forte, genre: Genre.Basic, type: Type.Basic, bullets: [
+    { hitFrame: 46, mv: 7396, energy: 155, offtune: 4960 },
   ], castConcerto: 600, castForte1: -5, updateBuffs: turnCores});
 // after the Plunging Attack, Transmutation or Chaos Theory, Basic Attack starts at Stage 2
-const BA2 = skAction("Basic - Origin Calculus 2", { input: Input.Basic, inputPriority: 1,
+const BA2 = skAction("Basic - Origin Calculus 2", { id: 1505002, input: Input.Basic, inputPriority: 1,
   after: [BA1, MA, Transmutation, Skill], castPosition: Position.Grounded, animFrames: 33, animPriority: { 0: 2 },
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 2386, energy: 38, concerto: 120, offtune: 2000, forte1: 1, updateDebuffs: collapseCore },
     { hitFrame: 20, mv: 2386, energy: 38, concerto: 120, offtune: 2000, updateDebuffs: collapseCore },
   ]});
-const BA3 = skAction("Basic - Origin Calculus 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 47,
-  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = skAction("Basic - Origin Calculus 3", { id: 1505003, input: Input.Basic, inputPriority: 1, after: [BA2],
+  animFrames: 47, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  bullets: [
     { hitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, updateDebuffs: collapseCore },
     { hitFrame: 29, commitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, forte1: 1 },
     { hitFrame: 38, commitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, forte1: 1 },
   ]});
-const BA4 = skAction("Basic - Origin Calculus 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 51,
-  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA4 = skAction("Basic - Origin Calculus 4", { id: 1505004, input: Input.Basic, inputPriority: 1, after: [BA3],
+  animFrames: 52, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  bullets: [
     { hitFrame: 25, mv: 7272, energy: 115, concerto: 366, offtune: 6096, forte1: 1, updateDebuffs: collapseCore },
   ]});
 
@@ -172,101 +220,83 @@ const BA4 = skAction("Basic - Origin Calculus 4", { input: Input.Basic, inputPri
 const FHA = new ActionGroup("Forte Heavy - Illation", [Illation]);
 const FMA = new ActionGroup("Forte Mid-air - Transmutation", [Transmutation]);
 
-const Liberation = skAction("Liberation - End Loop", {
+const Liberation = skAction("Liberation - End Loop", { id: 1505401,
   input: Input.Liberation, animFrames: 207, castPriority: 10, timestop: [0, 207], motionStop: [0, 207],
     cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, castConcerto: 2000, castEnergy: -17500,
-  // "Generate the Outer Stellarealm": a cast puts up a *new* realm rather than stepping the one
-  // already standing, so whatever stage is up is replaced by Outer — which is what puts the realm
-  // S1 carried through Discernment back at the bottom.
+  node: Node.Liberation, genre: Genre.Liberation, castEnergy: -17500,
+  // "Generate the Outer Stellarealm": a new realm, whatever stood (S1's carried through Discernment included)
   updateBuffs: () => {
-    for (const realm of REALMS) revokeTeam(realm);
-    applyTeam(OUTER_REALM, 1);
+    openRealm();
     // a new realm restarts the heal clock
     revokeTeam(REALM_HEALS);
     applyTeam(REALM_HEALS, 1);
   },
 });
 
-const Intro = skAction("Intro - Enlightenment", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 40,
-  animFrames: 85, noSwapFrames: 65, animPriority: { 85: 2 }, castPriority: 10, motionStop: [6, 34], node: Node.Intro,
-  cast: Cast.Intro, type: Type.Skill, bullets: [
+const Intro = skAction("Intro - Enlightenment", { id: 1505505, input: Input.Intro, endPosition: Position.Grounded,
+  qteFrames: 40, animFrames: 85, blocks: { swap: 65 }, animPriority: { 85: 2 }, castPriority: 10, motionStop: [0, 36],
+  node: Node.Intro, genre: Genre.Intro, type: Type.Skill, bullets: [
     // its heal, ahead of the hits
     { hitFrame: 38, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
-    { hitFrame: 83, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
+    { hitFrame: 82, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
     { hitFrame: 85, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
     { hitFrame: 87, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
     { hitFrame: 90, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
     { hitFrame: 92, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
-  ], castConcerto: 1000});
+  ]});
 // replaces plain Intro under a Supernal Stellarealm (see SHOREKEEPER_RESONATOR's own intro() below); scales
 // off HP, counts as liberation damage, always crits, and ends the realm on resolving
 // Her Intro is Discernment once the Stellarealm stands at its third stage. No rotation plans it a stage early
 // (Inner standing, its Outro still to lift it): every run reads Supernal already held there.
-const EIntro = skAction("Intro - Discernment", { endPosition: Position.Grounded, qteFrames: 142,
+const EIntro = skAction("Intro - Discernment", { id: 1505505, endPosition: Position.Grounded, qteFrames: 142,
   // "When a Supernal Stellarealm is generated, Shorekeeper's first Intro Skill ... is replaced"
-  input: Input.Intro, inputPriority: 1, holds: SUPERNAL_REALM, animFrames: 215, castPriority: 10, timestop: [6, 140],
-    motionStop: [6, 140],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Liberation, scaling: Scaling.Hp, bullets: [
+  input: Input.Intro, inputPriority: 1, holds: STAGES[2]!, animFrames: 215, castPriority: 10, timestop: [0, 142],
+    motionStop: [0, 141],
+  node: Node.Intro, genre: Genre.Intro, type: Type.Liberation, scaling: Scaling.Hp, bullets: [
     { hitFrame: 143, mv: 1964, energy: 334, offtune: 24414 },
     // its heal, a frame behind
     { hitFrame: 144, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 155, commitFrame: 143, mv: 1964, energy: 334, offtune: 24414 },
     { hitFrame: 167, commitFrame: 143, mv: 1964, energy: 334, offtune: 24414 },
-  ], castConcerto: 2000,
+  ], castConcerto: 1000,
   applyStats: () => { addStat(Stat.CritRate, 100); },
   updateBuffs: () => {
     // One Discernment per Supernal realm generated (its own text), with nothing here to enforce
     // it: her End Loop stands between any two of her Intros and puts a fresh Outer realm up, so
     // the stage alone can never still read Supernal by the time she arrives again.
-    // S1: "Casting Intro Skill Discernment no longer ends the existing Stellarealm" — so the realm
-    // stands as it is (Supernal, until her next End Loop replaces it) and Rover keeps the Self
-    // Gravitation that only ever falls off with it
+    // S1: "Casting Intro Skill Discernment no longer ends the existing Stellarealm" — it stands as it is (Supernal,
+    // until her next End Loop replaces it)
     if (isHeld(SK_S1)) return;
-    for (const realm of REALMS) revokeTeam(realm);
-    // doesn't fall off Rover on its own just because the realm ends
-    const rover = currentTeam().slots.find((s) => s.resonator?.name.includes("Rover"))?.resonator;
-    if (rover) revokeBuff(rover, SK_ROVER_GRAVITATION);
+    applyTeam(REALM_END);
+    closeRealm();
   },
 });
 
 /** Puts Binary Butterfly on the team, so amplification starts with whoever she hands the field to. */
-const Outro = skAction("Outro - Binary Butterfly", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => applyTeam(SK_OUTRO, 1),
+const Outro = skAction("Outro - Binary Butterfly", { id: 1505504,
+  animFrames: 0, genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  updateBuffs: () => applyTeam(SK_OUTRO),
 });
 
 /* ------------------------------------------------------------------------------------ buffs */
 
-/** Team-wide amplification her outro puts up — permanent uptime once granted, not a handoff. */
-const SK_OUTRO = new Buff({
-  name: "Shorekeeper: Outro",
-  duration: 60 * 30,
-  stats: [[Stat.Amp, 15]],
+/** Binary Butterfly: every member's damage amplified 15% for 30s, from the incoming Intro (here the Outro). */
+const SK_OUTRO = new GameBuff({
+  id: 2002202312, name: "Shorekeeper: Outro", durationPolicy: DurationPolicy.HasDuration, durationMagnitude: 30,
+  formationPolicy: FormationPolicy.TeamCopies, extraEffectId: ExtraEffect.DamageAmplifyOnHit, extraEffectGrow1: 1500,
 });
 
-/** Self Gravitation's own extension onto Rover — lives on Rover's own local stack (granted via
- *  addBuff(), see SK_INHERENT_2 below) so the ER still traces to Shorekeeper on Rover's own row. */
-const SK_ROVER_GRAVITATION = new Buff({
-  name: "Inherent: Self Gravitation",
-  applyStats: () => { if (realmStage()) addStat(Stat.ER, 10); },
-});
-
-/** Self Gravitation (Inherent Skill): +10% ER while inside a Stellarealm — assumed always true
- *  once one is up. Also extends to any teammate whose name contains "Rover", via updateGlobal()
- *  so it reaches their turn from turn one regardless of team order. */
+/** Self Gravitation: +10% ER in the realm, a copy on every member held up by a passive every 1.1s; one row pays on
+ *  Shorekeeper (her own tag), the other on a Rover. */
+const SK_GRAVITATION = [SK_SELF, PROTAGONIST].map((tag, k) => new GameBuff({
+  id: 1505701002 + k, name: "Inherent: Self Gravitation", durationPolicy: DurationPolicy.HasDuration,
+  durationMagnitude: 1.1, formationPolicy: FormationPolicy.TeamCopies, gameAttributeId: Attr.EnergyEfficiency,
+  modifierMagnitude: 1000, ongoingTagRequirements: [tag, IN_REALM],
+}));
 const SK_INHERENT_2 = new Inherent({
   name: "Inherent: Self Gravitation",
-  applyStats: () => {
-    if (realmStage()) addStat(Stat.ER, 10);
-  },
   updateGlobal: () => {
-    // gated on the realm being up, not unconditional — otherwise this would re-grant Rover's
-    // copy right back after SHOREKEEPER_RESONATOR's own updateBuffs() revokes it on EIntro
-    if (!realmStage()) return;
-    const rover = currentTeam().slots.find((s) => s.resonator?.name.includes("Rover"))?.resonator;
-    if (rover) addBuff(rover, SK_ROVER_GRAVITATION);
+    if (inRealm()) for (const row of SK_GRAVITATION) applyTeam(row);
   },
 });
 
@@ -275,25 +305,14 @@ const SK_INHERENT_1 = new Inherent({ name: "Inherent: Life Entwined" });
 
 /* --------------------------------------------------------------------------- resonance chain */
 
-/** S1: the range and the +10s reach nothing this calculator computes. What does is its third
- *  clause — Discernment no longer ends the Stellarealm, read by EIntro above. */
+/** S1: the realm's +10s (End Loop opens the 40s one) and Discernment no longer ending it, read by EIntro above. The
+ *  range reaches nothing here. */
 const SK_S1 = new Sequence({ name: "Shorekeeper S1: Unspoken Conjecture" });
 
-/** S2: on the *Outer* realm, and every stage above it "has all the effects of the Outer" — so it
- *  pays whenever any realm stands. Team-wide, so it cannot live on the node itself (a Sequence is
- *  gear on her own slot and its stats reach only her turns): the node mirrors the realm onto a
- *  buff of the team's, put up and taken down with it from updateGlobal, which runs whoever acts. */
-const SK_S2_TEAM = new Buff({
-  name: "Shorekeeper S2: Night's Gift and Refusal",
-  stats: [[Stat.BonusAtk, 40]],
-});
-
+/** S2: its tag on her, which End Loop's +40% ATK row needs to go up (SK_S2_ATK). */
 const SK_S2 = new Sequence({
   name: "Shorekeeper S2: Night's Gift and Refusal",
-  updateGlobal: () => {
-    if (realmStage()) applyTeam(SK_S2_TEAM, 1);
-    else revokeTeam(SK_S2_TEAM);
-  },
+  combatStart: () => applyCurrent(SK_S2_ROW),
 });
 
 const SK_S3 = new Sequence({
@@ -328,6 +347,7 @@ const SHOREKEEPER_TALENTS = new Talent({
 
 const SHOREKEEPER_RESONATOR = new Resonator({
   id: 1505,
+  body: Body.FemaleM,
   release: 1.3,
   name: "Shorekeeper",
   altName: "The Shorekeeper",
@@ -342,8 +362,14 @@ const SHOREKEEPER_RESONATOR = new Resonator({
     EIntro, Outro],
   maxEnergy: 17500,
   maxForte1: 5,
-  // reads the realm as it stands, already stepped by the preceding outro
-
+  combatStart: () => applyCurrent(SK_SELF_ROW),
+  // her passive on the realm summon: any member's Intro (here an Outro) steps the realm a stage; its end closes it
+  updateGlobal: () => {
+    closeRealm();
+    if (!casting(Genre.Outro) || !REALM_ROWS.some((row) => stacksOfTeam(row) > 0)) return;
+    const next = STAGES.find((stage) => !stacksOfTeam(stage));
+    if (next) applyTeam(next);
+  },
   updateBuffs: () => {
     // her healing marker, on the healer alone: the realm's first heal on End Loop's cast (it lands no
     // hit; REALM_HEALS ticks the rest); Chaos Theory's and both Intros' are 0-MV bullets

@@ -10,7 +10,7 @@ import { substatRollBuffs, litStats } from "../../echoes/substats.js";
 import { erRollsFor } from "../../solve/teamrun.js";
 import type { TeamRun } from "../../solve/teamrun.js";
 import { mainstatSlotBuffs } from "../../echoes/mainstats.js";
-import { TUNE_BREAK_ENEMY } from "../../resonators/tunebreak.js";
+import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
 import { Echo } from "../../echoes/echoes.js";
 import type { ChainGroup } from "../../engine/score/result.js";
 import { fmt } from "../display.js";

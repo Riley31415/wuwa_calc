@@ -9,7 +9,8 @@ export interface DashFinding {
   dash: string; written: boolean; inserted: boolean;
 }
 /** Free dashes: `on` watches for a dash that fits between a watched press and the next without the next coming out
- *  later, `insert` plays the ones found (both off: watching doubles a solve's time, so the dodges it found are written in the
+ *  later, `insert` plays the ones found (both off: watching doubles a solve's time, so the dodges it found are written
+ *  in the
  *  rotations), `log` keeps each in `found`, `strip` leaves out every DASH written in a rotation
  *  built after it is set (or, as a test on the entry before it and every one after, those it passes). */
 export const AUTO_DASH: {

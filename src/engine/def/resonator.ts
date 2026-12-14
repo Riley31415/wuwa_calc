@@ -1,12 +1,13 @@
 /** The equipped pieces with data of their own: `Resonator`, `Mainslot`, `Weapon`. */
-import { DEFAULT_DASH, DEFAULT_AIR_DASH, DEFAULT_JUMP, SWAP } from "./action.js";
+import { bodyPresses } from "./body.js";
 import type { Action } from "./action.js";
 import { addStat } from "../hooks/statwrite.js";
 import { Gear } from "./gear.js";
 import type { GearDef, Matrix, Talent, Inherent } from "./gear.js";
 import { ctx } from "../state/runtime.js";
-import { Rarity, FULL_CONCERTO, Stat, Input } from "./stats.js";
+import { Rarity, FULL_CONCERTO, Stat, Input, Body } from "./stats.js";
 import type { Attribute, WeaponType } from "./stats.js";
+import type { GameTag } from "./gamebuff.js";
 
 export interface ResonatorDef extends GearDef {
   /** The game's own id (nanoka's links, encore's `Id`): 1205 Changli. 0 only on the Tune Break dummy. */
@@ -18,6 +19,13 @@ export interface ResonatorDef extends GearDef {
   altName?: string;
   matrix?: Matrix;
   element: Attribute;
+  /** The body type their animations are built on, which sets their dash and successful dodge (body.ts). Every real
+   *  resonator names one; only the enemy dummy has none. */
+  body?: Body;
+  /** Another body a buff puts them in, whose dashes and dodges they have while it is held, theirs only without. */
+  forms?: readonly { buff: Gear; body: Body }[];
+  /** The gameplay tags they hold of themselves, which game rows read (gamebuff.ts): a Rover's PROTAGONIST. */
+  tags?: readonly GameTag[];
   /** This kit's own stat-tree Talents bonus and both Inherent Skills — part of the resonator
    *  rather than of any one build, since every build runs the same three. Each stays its own piece
    *  of Gear so the report can trace a stat back to which of them granted it. Optional only for
@@ -75,8 +83,6 @@ export interface ResonatorDef extends GearDef {
   /** The enemy's own off-tune ceiling (tunebreak.ts), held the way a member holds `maxEnergy`. */
   maxOfftune?: number;
 }
-/** The presses every resonator has below its own (`inputPriority` -1): the plain dashes, the jump and the Swap. */
-const FALLBACKS: readonly Action[] = [DEFAULT_DASH, DEFAULT_AIR_DASH, DEFAULT_JUMP, SWAP];
 /** Each weapon class's Tune Break, set by tunebreak.ts (kit-side): listed only where a kit has none of its own. */
 export const DEFAULT_PRESSES: { tuneBreak: ((weapon: WeaponType) => Action) | null } = { tuneBreak: null };
 /** A resonator: a Gear like any other, plus its own
@@ -87,6 +93,12 @@ export const DEFAULT_PRESSES: { tuneBreak: ((weapon: WeaponType) => Action) | nu
 export class Resonator extends Gear {
   element: Attribute;
   weapon: WeaponType;
+  /** `ResonatorDef.body`: the enemy dummy's is FemaleM, never read. */
+  body: Body;
+  /** `ResonatorDef.forms`, none where it names none. */
+  forms: readonly { buff: Gear; body: Body }[];
+  /** `ResonatorDef.tags`, none where it names none. */
+  tags: readonly GameTag[];
   /** `ResonatorDef.release`; 0 on the enemy dummy. */
   release: number;
   /** `ResonatorDef.altName`: searched, never shown. */
@@ -149,6 +161,10 @@ export class Resonator extends Gear {
     this.weapon = def.weapon;
     if (!def.enemy && def.release === undefined) throw new Error(`${def.name}: a resonator names its release patch`);
     this.release = def.release ?? 0;
+    if (!def.enemy && def.body === undefined) throw new Error(`${def.name}: a resonator names its body type`);
+    this.body = def.body ?? Body.FemaleM;
+    this.forms = def.forms ?? [];
+    this.tags = def.tags ?? [];
     this.altName = def.altName;
     if (!def.enemy && (!def.talent || !def.inherent1 || !def.inherent2)) {
       throw new Error(`${def.name}: a resonator names its Talents and both Inherent Skills`);
@@ -183,11 +199,14 @@ export class Resonator extends Gear {
     this.takeBreak = def.takeBreak;
     this.tier = def.tier ?? Rarity.Limited;
   }
-  /** The presses every resonator makes without listing them: their weapon class's Tune Break, the plain
-   *  dashes (grounded, mid-air), jump and Swap. */
+  /** The presses every resonator makes without listing them: their weapon class's Tune Break and their body's
+   *  plain presses (`bodyPresses()`), with each form's behind its buff. */
   get defaultActions(): readonly Action[] {
-    return (this.defaults ??= [...(DEFAULT_PRESSES.tuneBreak ? [DEFAULT_PRESSES.tuneBreak(this.weapon)] : []),
-      ...FALLBACKS]);
+    if (this.defaults) return this.defaults;
+    const lacks = this.forms.map((f) => f.buff);
+    return (this.defaults = [...(DEFAULT_PRESSES.tuneBreak ? [DEFAULT_PRESSES.tuneBreak(this.weapon)] : []),
+      ...bodyPresses(this.body, lacks.length ? { lacks } : undefined),
+      ...this.forms.flatMap((f) => bodyPresses(f.body, { holds: f.buff }))]);
   }
   private defaults?: readonly Action[];
   /** Their presses on `input`, the kit's own and the defaults in one list, highest `inputPriority` first (stable);
@@ -197,8 +216,7 @@ export class Resonator extends Gear {
     if (!out) {
       const own = this.actions.filter((a) => a.input === input);
       const ownBreak = input === Input.TuneBreak && own.length > 0;
-      const all = [...own, ...this.defaultActions.filter((a) => a.input === input &&
-        !(ownBreak && !FALLBACKS.includes(a)))];
+      const all = [...own, ...(ownBreak ? [] : this.defaultActions.filter((a) => a.input === input))];
       this.byInput.set(input, (out = all.sort((a, b) => b.inputPriority - a.inputPriority)));
     }
     return out;

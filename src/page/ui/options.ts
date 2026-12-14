@@ -1,11 +1,9 @@
 /**
  * The Settings box every page shows in its aside: DPR or DPS, Matrix Buffs and the Team Cost. Markup and the
- * DPR/DPS state and which aside boxes are open — each page wires its own handlers (table.ts on the main page,
- * tierlist.ts).
+ * DPR/DPS state — each page wires its own handlers (table.ts on the main page, tierlist.ts).
  */
 import type { TeamCost } from "../../solve/solver.js";
 import { knobFor } from "./tabs.js";
-import { esc } from "./dom.js";
 
 /** What a team is ranked and read by: the average damage of its first 4 rotations (DPR), or their damage per
  *  second (DPS). Carried in the link (`dps=true`). */
@@ -13,28 +11,6 @@ export let teamMode: "dpr" | "dps" = "dpr";
 export const setTeamMode = (mode: "dpr" | "dps"): void => {
   teamMode = mode;
 };
-
-const CLOSED_KEY = "wuwa.closedBoxes";
-/** The aside boxes whose description is shut, every page's alike and kept across loads: all start open but Settings. */
-export const closedHelp = new Set<string>(((): string[] => {
-  try {
-    const kept: unknown = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? "null");
-    if (Array.isArray(kept)) return kept.filter((id): id is string => typeof id === "string");
-  } catch { /* no storage, or not ours */ }
-  return ["settings"];
-})());
-/** Opens or shuts box `id`'s description, saved for the next load; whether it is open now. */
-export function toggleHelp(id: string): boolean {
-  if (!closedHelp.delete(id)) closedHelp.add(id);
-  try { localStorage.setItem(CLOSED_KEY, JSON.stringify([...closedHelp])); } catch { /* no storage */ }
-  return !closedHelp.has(id);
-}
-
-const MODE_HELP = [
-  "DPR measures the average damage of 4 rotations, disregarding rotation time.",
-  "DPS measures the damage per second of 4 rotations, accounting for rotation time.",
-];
-const MATRIX_HELP = ["Matrix mode enables exclusive old resonator buffs."];
 
 const COST_HELP = [
   "s0r0 team: no signatures, best standard or 4* weapon at R1. Rover and 4* resonators are S6.",
@@ -65,25 +41,20 @@ const setRow = (label: string, control: string): string =>
   `<div class="setrow"><span class="setlabel">${label}</span>${control}</div>`;
 
 /** The Settings box, a line each: Numbers, DPR/DPS (`data-mode`) where `mode`; Matrix on or off (`data-matrix`) where
- *  `matrix` is given; Cost, the Team Cost select (`#cost`). Its name opens every explanation at once. */
-export function settingsBox(opts: { cost: TeamCost; open: boolean; mode?: boolean; matrix?: boolean }): string {
-  const { cost, open, mode = false, matrix } = opts;
-  const help = [...(mode ? MODE_HELP : []), ...(matrix === undefined ? [] : MATRIX_HELP), //...COST_HELP
-];
-  return `<div class="tcopt settings${open ? " open" : ""}">`
-    + `<div class="tcopt-head"><button type="button" class="tcopt-name" data-help="settings" `
-        + `aria-expanded="${open}">SETTINGS<span class="arrow">›</span></button></div>`
+ *  `matrix` is given; Cost, the Team Cost select (`#cost`). */
+export function settingsBox(opts: { cost: TeamCost; mode?: boolean; matrix?: boolean }): string {
+  const { cost, mode = false, matrix } = opts;
+  return `<div class="tcopt settings">`
+    + `<div class="tcopt-head"><span class="tcopt-name">SETTINGS</span></div>`
     + `<div class="setrows">`
     + (mode ? setRow("Numbers", segment("mode", "DPR or DPS", [["dpr", "DPR"], ["dps", "DPS"]], teamMode)) : "")
-    + (matrix === undefined ? "" : setRow("Matrix",
+    + (matrix === undefined ? "" : setRow("Matrix Kits",
       segment("matrix", "Matrix Buffs", [["on", "Enabled"], ["off", "Disabled"]], matrix ? "on" : "off")))
     + setRow("Cost", `<select id="cost" class="tcselect" aria-label="Cost">`
       + COST_LABEL.map(([value,
         label]) => `<option value="${value}"${cost === value ? " selected" : ""}>${label}</option>`).join("")
       + `</select>`)
     + `</div>`
-    + `<div class="tcopt-desc"${open ? "" : " hidden"}><ul>`
-      + `${help.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`
     + `</div>`;
 }
 

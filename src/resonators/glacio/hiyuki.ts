@@ -1,15 +1,15 @@
-import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Subtype, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { applied, appliedByMe, appliedByMember, onAction, runningAction, currentTeam, isActive, currentMember, runningAnyOf, runningBullet, chainAs, previousPress, queue, queueOn, applyCurrent, applyEnemy, applyTeam, removeStack, consume, revokeEnemy, revokeCurrent, revokeTeam, stacksOf, stacksOfEnemy, isHeld, addGain, forte2, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { applied, appliedByMe, appliedByMember, onAction, runningAction, currentTeam, isActive, currentMember, runningAnyOf, runningBullet, chainAs, previousPress, queue, queueOn, queueQTE, applyCurrent, applyEnemy, applyTeam, removeStack, consume, revokeEnemy, revokeCurrent, revokeTeam, stacksOf, stacksOfEnemy, isHeld, addGain, forte2, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN_OPENER, SWAPIN } from "../../engine/def/markers.js";
 import { DODGE_GRANTS, DODGE_LACKS } from "../../engine/def/dodge.js";
 import { ActionField } from "../../engine/def/field.js";
-import { TUNE_BREAK } from "../tunebreak.js";
-import { GLACIO_CHAFE, GLACIO_CHAFE_ACTIONS, HAVOC_BANE, HEALS, OWN_CHAFE_RUNGS, inflictedBy } from "../status.js";
+import { TUNE_BREAK } from "../../engine/def/tunebreak.js";
+import { GLACIO_CHAFE, GLACIO_CHAFE_ACTIONS, HAVOC_BANE, HEALS, OWN_CHAFE_RUNGS, inflictedBy } from "../../engine/def/status.js";
 import { FROSTBURN } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
 import { FEATHER_EDGE } from "../../weapons/battlepass.js";
@@ -87,26 +87,27 @@ const IAI_PLAYING: Buff = new Buff({
 
 // --- Present Self: the chain she opens from, and the only ordinary Basic Attack DMG she has.
 const BA1 = hiyukiAction("Basic - Present Self 1", { input: Input.Basic, castPosition: Position.Grounded,
-  holds: PRESENT_SELF, lacks: FORECLAIMED_SELF, animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  holds: PRESENT_SELF, lacks: FORECLAIMED_SELF, animFrames: 32, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 3772, energy: 64, concerto: 122, offtune: 2168 },
     { hitFrame: 25, mv: 3772, energy: 64, concerto: 122, offtune: 2168 },
   ]});
 const BA2 = hiyukiAction("Basic - Present Self 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  holds: PRESENT_SELF, animFrames: 38, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  holds: PRESENT_SELF, animFrames: 38, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 20, mv: 9025, energy: 153, concerto: 292, offtune: 5188 }]});
 const MA = hiyukiAction("Mid-air - Present Self Plunge", { input: Input.Basic, castPosition: Position.Midair,
   holds: PRESENT_SELF, lacks: FORECLAIMED_SELF, endPosition: Position.Grounded, animFrames: 52, animPriority: { 33: 5,
-  52: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  52: 2 }, castPriority: 6, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 37, mv: 12818, energy: 217, concerto: 415, offtune: 7368 }]});
-const DC = hiyukiAction("Dodge Counter - Present Self 2", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  holds: PRESENT_SELF, animFrames: 38, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
-  bullets: [{ hitFrame: 20, mv: 17375, energy: 294, concerto: 562, offtune: 9988 }], castConcerto: 1000});
+const DC = hiyukiAction("Dodge Counter - Present Self 2", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
+  holds: PRESENT_SELF, animFrames: 38, castPriority: 2, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic,
+  bullets: [{ hitFrame: 20, mv: 17375, energy: 294, concerto: 562, offtune: 9988 }]});
 /** Three arrows, considered Resonance Liberation DMG, and what opens Inward Vision. */
 const FrostSplinter = hiyukiAction("Heavy - Frost Splinter: Present Self", { input: Input.BasicHold, minForte1: 300,
   holds: PRESENT_SELF,
-  animFrames: 132, animPriority: { 0: 9, 132: 2 }, castPriority: 2, noSwapFrames: 120,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Liberation, bullets: [
+  animFrames: 132, animPriority: { 0: 9, 132: 2 }, castPriority: 2, blocks: { swap: 120 },
+  node: Node.Normal, genre: Genre.Heavy, type: Type.Liberation, bullets: [
     { hitFrame: 28, mv: 7931, energy: 131, concerto: 250, offtune: 4432 },
     { hitFrame: 44, mv: 7931, energy: 131, concerto: 250, offtune: 4432 },
     // the last arrow lays its Chafe and is what makes Inward Vision available
@@ -124,19 +125,20 @@ const FrostSplinter = hiyukiAction("Heavy - Frost Splinter: Present Self", { inp
 // --- Foreclaimed Self: the same buttons, five stages instead of three, all Resonance Liberation
 //     DMG, and every hit but Bitterfrost refills Frostheart.
 const UBA1 = hiyukiAction("Basic - Foreclaimed Self 1", { input: Input.Basic, castPosition: Position.Grounded,
-    holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+    holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 22, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
     type: Type.Liberation, bullets: [{ hitFrame: 10, mv: 4927, energy: 84, concerto: 160, offtune: 2832, forte2: 10,
     updateDebuffs: () => {
-  if (isHeld(SPRINGLESS)) applyEnemy(GLACIO_CHAFE, 1);
+  if (isHeld(SPRINGLESS_1)) applyEnemy(GLACIO_CHAFE, 1);
 } }]});
-const FDC = hiyukiAction("Dodge Counter - Foreclaimed Self 2", { input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  holds: FORECLAIMED_SELF, animFrames: 34, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter,
+const FDC = hiyukiAction("Dodge Counter - Foreclaimed Self 2", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE],
+  holds: FORECLAIMED_SELF, animFrames: 34, castPriority: 2, node: Node.Normal, genre: Genre.DodgeCounter,
   type: Type.Liberation, bullets: [
     { hitFrame: 10, mv: 8177, energy: 139, concerto: 265, offtune: 4700, forte2: 16 },
     { hitFrame: 25, commitFrame: 15, mv: 8177, energy: 139, concerto: 265, offtune: 4700, forte2: 16 },
-  ], castConcerto: 1000});
+  ]});
 const UMA1 = hiyukiAction("Mid-air - Foreclaimed Self 1", { input: Input.Basic, castPosition: Position.Midair,
-  holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 46, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 46, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Liberation, bullets: [
     { hitFrame: 20, mv: 2883, energy: 49, concerto: 94, offtune: 1657, forte2: 6 },
     { hitFrame: 30, mv: 2883, energy: 49, concerto: 94, offtune: 1657, forte2: 6 },
@@ -144,7 +146,7 @@ const UMA1 = hiyukiAction("Mid-air - Foreclaimed Self 1", { input: Input.Basic, 
   ]});
 const UMA2 = hiyukiAction("Mid-air - Foreclaimed Self 2", { input: Input.Basic, inputPriority: 1, after: [UMA1],
   castPosition: Position.Midair, holds: FORECLAIMED_SELF, animFrames: 50, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Liberation, bullets: [
+  genre: Genre.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 4, mv: 2609, energy: 45, concerto: 85, offtune: 1500, forte2: 5 },
     { hitFrame: 17, mv: 2609, energy: 45, concerto: 85, offtune: 1500, forte2: 5 },
     { hitFrame: 32, mv: 2609, energy: 45, concerto: 85, offtune: 1500, forte2: 5 },
@@ -154,7 +156,7 @@ const UMA2 = hiyukiAction("Mid-air - Foreclaimed Self 2", { input: Input.Basic, 
 // "Stage 3 is a Plunging Attack"
 const UMA3 = hiyukiAction("Mid-air - Foreclaimed Self 3", { input: Input.Basic, inputPriority: 1, after: [UMA2],
   castPosition: Position.Midair, holds: FORECLAIMED_SELF, endPosition: Position.Grounded, animFrames: 50,
-  animPriority: { 0: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation,
+  animPriority: { 0: 3 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Liberation,
   bullets: [{ hitFrame: 35, mv: 11160, energy: 189, concerto: 361, offtune: 6416, forte2: 22, ...CHAFE }]});
 // held Basic in mid-air casts Stage 3 outright, no chain behind it — above Bitterfrost (1), even at full Whiteout
 const UMA3Hold = UMA3.variant(UMA3.name, { input: Input.BasicHold, inputPriority: 2, castPosition: Position.Midair,
@@ -162,7 +164,7 @@ const UMA3Hold = UMA3.variant(UMA3.name, { input: Input.BasicHold, inputPriority
 UMA3Hold.formOf = UMA3;
 /** Hold Breath into the thrust — the Heavy she has before Whiteout Bitterfrost fills. */
 const UHA = hiyukiAction("Heavy - Foreclaimed Self", { input: Input.BasicHold, holds: FORECLAIMED_SELF, animFrames: 47,
-  animPriority: { 47: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Liberation,
+  animPriority: { 47: 2 }, castPriority: 3, node: Node.Normal, genre: Genre.Heavy, type: Type.Liberation,
   bullets: [{ hitFrame: 34, mv: 10716, energy: 181, concerto: 347, offtune: 6160, forte2: 21 }]});
 /** Bitterfrost: trades all 3 Whiteout for a Snowforged Blade. Restores no Frostheart — the kit
  *  text excludes it by name from the Foreclaimed Self attacks that do. */
@@ -170,7 +172,7 @@ const UHA = hiyukiAction("Heavy - Foreclaimed Self", { input: Input.BasicHold, h
 const FHA = hiyukiAction("Forte Heavy - Bitterfrost: Foreclaimed Self", { endPosition: Position.Grounded,
   input: Input.BasicHold, inputPriority: 1, minForte3: 3, holds: FORECLAIMED_SELF, animFrames: 150,
   animPriority: { 0: 10 }, castPriority: 2, timestop: [0, 150], motionStop: [0, 150],
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Liberation, bullets: [
+  node: Node.Normal, genre: Genre.Heavy, type: Type.Liberation, bullets: [
     { hitFrame: 10, mv: 1541, energy: 20, offtune: 2100 },
     { hitFrame: 17, commitFrame: 10, mv: 1541, energy: 20, offtune: 2100 },
     { hitFrame: 24, commitFrame: 10, mv: 1541, energy: 20, offtune: 2100 },
@@ -190,7 +192,7 @@ const FHA = hiyukiAction("Forte Heavy - Bitterfrost: Foreclaimed Self", { endPos
 //     replace it and refill Frostheart instead, sharing one cooldown between them.
 const Skill = hiyukiAction("Skill - Frostblight: Present Self", {
   input: Input.Skill, holds: PRESENT_SELF, animFrames: 85, animPriority: { 85: 2 }, castPriority: 4, cooldown: 60 * 20,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 12, mv: 2450, energy: 42, concerto: 80, offtune: 1408 },
     { hitFrame: 16, mv: 2450, energy: 42, concerto: 80, offtune: 1408 },
     { hitFrame: 20, mv: 2450, energy: 42, concerto: 80, offtune: 1408 },
@@ -202,7 +204,7 @@ const Skill = hiyukiAction("Skill - Frostblight: Present Self", {
 const USKILL_CD = new Cooldown({ frames: 60 * 12, charges: 2 });
 const USkill1 = hiyukiAction("Skill - Frostblight: Jade Cleave", { input: Input.Skill, castPosition: Position.Grounded,
   holds: FORECLAIMED_SELF, animFrames: 39, animPriority: { 39: 2 }, castPriority: 4, cooldown: USKILL_CD,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 18, mv: 6601, energy: 250, concerto: 75, offtune: 1328, forte2: 75 },
     { hitFrame: 23, mv: 6601, energy: 250, concerto: 75, offtune: 1328 },
     { hitFrame: 29, mv: 6601, energy: 250, concerto: 75, offtune: 1328 },
@@ -210,7 +212,7 @@ const USkill1 = hiyukiAction("Skill - Frostblight: Jade Cleave", { input: Input.
   ]});
 const USkill2 = hiyukiAction("Skill - Frostblight: Petalfall", { input: Input.Skill, castPosition: Position.Midair,
   endPosition: Position.Grounded, holds: FORECLAIMED_SELF, animFrames: 55, animPriority: { 57: 2 }, castPriority: 4,
-  cooldown: USKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  cooldown: USKILL_CD, node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
     { hitFrame: 16, mv: 6402, energy: 206, concerto: 73, offtune: 1288, forte2: 75 },
     { hitFrame: 20, mv: 6402, energy: 206, concerto: 73, offtune: 1288 },
     { hitFrame: 26, mv: 6402, energy: 206, concerto: 73, offtune: 1288 },
@@ -225,15 +227,15 @@ const USkill2 = hiyukiAction("Skill - Frostblight: Petalfall", { input: Input.Sk
 const Lib1 = hiyukiAction("Liberation - Foreclaiming: Inward Vision", {
   input: Input.Liberation, holds: INWARD_VISION_READY, animFrames: 240, castPriority: 10, timestop: [0, 240],
     motionStop: [0, 240], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 210, mv: 39762, offtune: 84000,
       // its own four stacks, then Frostbind's spend — one hook, so called by hand
       updateDebuffs: () => {
         applyEnemy(GLACIO_CHAFE, 4);
         FROSTBIND.updateDebuffs();
       } },
-  ], castConcerto: 2000,
-  castForte2: 50, resetForte1: true, resetForte2: true,
+  // buff 1108501001: +20 Concerto on every Liberation, no cooldown, in place of the shared +20
+  ], castForte2: 50, castConcerto: 2000, resetForte1: true, resetForte2: true,
   updateBuffs: () => {
     applyCurrent(FROSTHARDEN_IAI, 3);
     revokeCurrent(PRESENT_SELF);
@@ -247,8 +249,8 @@ const LIB2_CD = new Cooldown({ frames: 60 * 25 });
 const Lib2Tap = hiyukiAction("Liberation - Foreclaiming: Blade Liberation", {
   input: Input.Liberation, holds: FORECLAIMED_SELF, animFrames: 360, castPriority: 10, timestop: [0, 360],
     motionStop: [0, 360], cooldown: LIB2_CD,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [{ hitFrame: 216, mv: 19881 },
-    { hitFrame: 270, mv: 79524 }], castConcerto: 2000, castEnergy: -12500,
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, bullets: [{ hitFrame: 216, mv: 19881 },
+    { hitFrame: 270, mv: 79524 }], castEnergy: -12500, castConcerto: 2000,
   // everything it ends the form by removing: Dedication, Frostheart, and every Snowforged Blade
   // the multiplier above just cashed
   resetForte1: true, resetForte2: true, resetForte3: true,
@@ -260,8 +262,8 @@ const Lib2Tap = hiyukiAction("Liberation - Foreclaiming: Blade Liberation", {
 const Lib2Hold = hiyukiAction("Liberation - Foreclaiming: Blade Liberation", {
   input: Input.LiberationHold, holds: FORECLAIMED_SELF, animFrames: 360, castPriority: 10, timestop: [0, 360],
     motionStop: [0, 360], cooldown: LIB2_CD,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [{ hitFrame: 216, mv: 19881 },
-    { hitFrame: 270, mv: 79524 }], castConcerto: 2000, castEnergy: -12500,
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, bullets: [{ hitFrame: 216, mv: 19881 },
+    { hitFrame: 270, mv: 79524 }], castEnergy: -12500, castConcerto: 2000,
   // everything it ends the form by removing: Dedication, Frostheart, and every Snowforged Blade
   // the multiplier above just cashed
   resetForte1: true, resetForte2: true, resetForte3: true,
@@ -282,16 +284,15 @@ const FROSTEDGE = {
 };
 /** Frostedge in Present Self, the only form that banks Dedication (200). */
 const Intro = hiyukiAction("Intro - Frostedge: Present Self", { endPosition: Position.Grounded, qteFrames: 30,
-  input: Input.Intro, lacks: FORECLAIMED_SELF, animFrames: 64, noSwapFrames: 60, animPriority: { 64: 1 },
+  input: Input.Intro, lacks: FORECLAIMED_SELF, animFrames: 64, blocks: { swap: 60 }, animPriority: { 64: 1 },
     castPriority: 11, motionStop: [4, 36],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Liberation, bullets: [{ hitFrame: 42, mv: 15615, energy: 1000,
-    offtune: 8976, ...CHAFE }], castConcerto: 1000,
-  castForte1: 200,
+  node: Node.Intro, genre: Genre.Intro, type: Type.Liberation, bullets: [{ hitFrame: 42, mv: 15615, energy: 1000,
+    offtune: 8976, ...CHAFE }], castForte1: 200,
   ...FROSTEDGE,
 });
 // the dodge counter, Resonance Skill, Intro and Tune Break each lead into Stage 3 too
 const BA3 = hiyukiAction("Basic - Present Self 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC, Skill,
-  Intro, TUNE_BREAK], holds: PRESENT_SELF, animFrames: 53, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  Intro, TUNE_BREAK], holds: PRESENT_SELF, animFrames: 53, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 9, mv: 492, energy: 9, concerto: 16, offtune: 283 },
     { hitFrame: 15, mv: 492, energy: 9, concerto: 16, offtune: 283 },
@@ -303,25 +304,24 @@ const BA3 = hiyukiAction("Basic - Present Self 3", { input: Input.Basic, inputPr
   ], castForte1: 100});
 /** Frostedge in Foreclaimed Self: the same hit and Concerto Regen, no Dedication. */
 const UIntro = hiyukiAction("Intro - Frostedge: Foreclaimed Self", { endPosition: Position.Grounded, qteFrames: 30,
-  input: Input.Intro, holds: FORECLAIMED_SELF, animFrames: 68, noSwapFrames: 60, animPriority: { 64: 1 },
+  input: Input.Intro, holds: FORECLAIMED_SELF, animFrames: 68, blocks: { swap: 60 }, animPriority: { 64: 1 },
     castPriority: 11, motionStop: [5, 36],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Liberation, bullets: [{ hitFrame: 42, mv: 15615, energy: 1000,
-    offtune: 8976, ...CHAFE }], castConcerto: 1000,
-  ...FROSTEDGE,
+  node: Node.Intro, genre: Genre.Intro, type: Type.Liberation, bullets: [{ hitFrame: 42, mv: 15615, energy: 1000,
+    offtune: 8976, ...CHAFE }], ...FROSTEDGE,
 });
 // the Heavy and the Foreclaimed Self Intro each lead into Stage 2 too
 const UBA2 = hiyukiAction("Basic - Foreclaimed Self 2", { input: Input.Basic, inputPriority: 1,
   after: [UBA1, UHA, UIntro], holds: FORECLAIMED_SELF, animFrames: 35, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Liberation, bullets: [
+  genre: Genre.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 14, mv: 4002, energy: 68, concerto: 130, offtune: 2300, forte2: 8, updateDebuffs: () => {
-      if (isHeld(SPRINGLESS)) applyEnemy(GLACIO_CHAFE, 1);
+      if (isHeld(SPRINGLESS_2)) applyEnemy(GLACIO_CHAFE, 1);
     } },
     { hitFrame: 29, mv: 4002, energy: 68, concerto: 130, offtune: 2300, forte2: 7 },
   ]});
 // the dodge counter and Tune Break each lead into Stage 3 too
 const UBA3 = hiyukiAction("Basic - Foreclaimed Self 3", { input: Input.Basic, inputPriority: 1,
   after: [UBA2, FDC, TUNE_BREAK], holds: FORECLAIMED_SELF, animFrames: 74, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Liberation, bullets: [
+  genre: Genre.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 10, mv: 2516, energy: 43, concerto: 82, offtune: 1446, forte2: 5 },
     { hitFrame: 16, commitFrame: 10, mv: 2516, energy: 43, concerto: 82, offtune: 1446, forte2: 5 },
     { hitFrame: 22, commitFrame: 10, mv: 2516, energy: 43, concerto: 82, offtune: 1446, forte2: 5 },
@@ -331,7 +331,8 @@ const UBA3 = hiyukiAction("Basic - Foreclaimed Self 3", { input: Input.Basic, in
   ]});
 // a Heavy whose thrust is struck chains "into Basic Attack - Foreclaimed Self Stage 4 instead"
 const FBA4 = hiyukiAction("Basic - Foreclaimed Self 4", { input: Input.Basic, inputPriority: 1, after: [UBA3],
-  holds: FORECLAIMED_SELF, animFrames: 65, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation,
+  holds: FORECLAIMED_SELF, animFrames: 65, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+    type: Type.Liberation,
   bullets: [
     { hitFrame: 8, mv: 2993, energy: 51, concerto: 97, offtune: 1720, forte2: 6 },
     { hitFrame: 16, mv: 2993, energy: 51, concerto: 97, offtune: 1720, forte2: 6 },
@@ -341,7 +342,8 @@ const FBA4 = hiyukiAction("Basic - Foreclaimed Self 4", { input: Input.Basic, in
       ...CHAFE },
   ]});
 const FBA5 = hiyukiAction("Basic - Foreclaimed Self 5", { input: Input.Basic, inputPriority: 1, after: [FBA4],
-  holds: FORECLAIMED_SELF, animFrames: 82, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation,
+  holds: FORECLAIMED_SELF, animFrames: 82, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+    type: Type.Liberation,
   bullets: [
     { hitFrame: 17, mv: 1217, energy: 21, concerto: 40, offtune: 700, forte2: 24,
       ...CHAFE },
@@ -349,8 +351,8 @@ const FBA5 = hiyukiAction("Basic - Foreclaimed Self 5", { input: Input.Basic, in
   ]});
 const Outro = hiyukiAction("Outro - Snowlight Blessing", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => applyTeam(SNOWLIGHT_BLESSING, 1)
+  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  updateBuffs: () => queueQTE(SNOWLIGHT_BLESSING, true)
 });
 
 /** Fine Snow at 2 stacks of Snow Rust: one instance of Glacio Bite DMG at a flat 102% multiplier
@@ -416,9 +418,9 @@ const snowRust = (slots = frozenStacks()): number => {
 /** Snow Rust: one stack the first time each resonator on the team inflicts Glacio Chafe or Havoc
  *  Bane, capped at 3. All three payouts ride here, on an ordinary buff of her own: +40% Crit. DMG
  *  at 1 stack, the extra fixed-multiplier Bite hit at 2, and +30% Glacio Bite DMG Amplification at
- *  1 rising to +60% at 3. That last one needs no "while Hiyuki is active" check and no team-wide
- *  copy of itself — a Glacio Bite hit resolves on whoever is on field (evaluate.ts's own `evaluate()`),
- *  so a buff of hers reaches it exactly when she is the one holding the field.
+ *  1 rising to +60% at 3. That last one is the game's target-side amplify that goes inactive while she is off field
+ *  — a Glacio Bite hit resolves on whoever is on field (evaluate.ts's own `evaluate()`), so a buff of hers gated on
+ *  `isActive()` reaches it exactly when she is the one holding the field.
  *
  *  "Each Resonator can trigger this effect only once" is carried by the stacks themselves: slot 1
  *  banks 1, slot 2 banks 2, slot 3 banks 4, so what is held is a set of who has already paid and
@@ -441,20 +443,19 @@ const SNOW_RUST = new Buff({
     for (let i = isHeld(HY_S6) ? applied(GLACIO_CHAFE) : appliedByMe(GLACIO_CHAFE); i > 0; i--) queue(FineSnowBite);
   },
   applyStats: () => {
-    if (!isActive()) return;
+    // her own +40% Crit. DMG (1108501131) and S6's second (1108501820): no on-field gate
     addStat(Stat.CritDmg, 40);
-    addStat(Stat.Amp, snowRust() >= 3 ? 60 : 30, Subtype.GlacioChafe);
-    // S6's own two tiers, paid from here since this is where the count lives
     if (isHeld(HY_S6) && snowRust() >= 2) addStatAs(HY_S6, Stat.CritDmg, 40);
-    if (isHeld(HY_S6) && snowRust() >= 3) addStatAs(HY_S6, Stat.DamageTaken, 25, Subtype.GlacioChafe);
-    // S3: the fixed-multiplier Bite hit at x5.88 (no second row on the page — taken the way every
-    // other "DMG Multiplier is increased by" on this kit reads, which all four verify as)
+    // S3: the fixed-multiplier Bite hit at x5.88 (1108501511, 599.76% against 1108501133's 102%)
     if (isHeld(HY_S3) && runningAction(FineSnowBite)) addStatAs(HY_S3, Stat.MulMv, 488);
+    // the Glacio Bite amplify (1108501122/142) goes inactive while she is off field
+    if (!isActive()) return;
+    addStat(Stat.Amp, snowRust() >= 3 ? 60 : 30, Subtype.GlacioChafe);
   },
 });
 /** Snowlight Blessing (Outro Skill): +20% Glacio DMG Amplification for every *other* resonator in
  *  the team against a Chafed target, 20s — so per CLAUDE.md's own wording rule it stands until her
- *  next Intro rather than permanently. Team-wide so it ticks on whoever is acting. */
+ *  next Intro rather than permanently. Team-wide, landing at the incoming Intro's QTE frame (2002204701-703). */
 const SNOWLIGHT_BLESSING = new Buff({
   name: "Hiyuki: Outro",
   duration: 60 * 20,
@@ -477,8 +478,14 @@ const HY_INHERENT_1 = new Inherent({
       const slot = 1 << i;
       if ((stacksOf(SNOW_RUST) & slot) === 0) applyCurrent(SNOW_RUST, slot);
     });
+    if (isHeld(HY_S6) && snowRust(stacksOf(SNOW_RUST)) >= 3) applyEnemy(HY_S6_BITE, 1);
   },
 });
+
+/** S6 at 3 Snow Rust: targets take 25% more Glacio Bite DMG (1108501811, an amplify keyed 1002: its own bucket).
+ *  On the target and gated only on S6, so every attacker reads it, on field or not. */
+const HY_S6_BITE = new Debuff({ name: "Hiyuki S6: Into a Night Without End (Glacio Bite)",
+  stats: [[Stat.Amp2, 25, Subtype.GlacioChafe]] });
 
 /** Ephemeral Realm (Inherent Skill): restores a Snowforged Blade after 4s out of combat, which is
  *  only ever worth the one point she walks into the fight already holding. */
@@ -537,15 +544,20 @@ const LATE_BITE = new Debuff({
  *  leaves the next Stage 1 and 2 inflicting a stack of Chafe apiece. Bitterfrost is S3's, not this
  *  one's: the node names the plain Heavy Attack - Foreclaimed Self. */
 const FORECLAIMED_HITS = new Set<Action>([UBA1, UBA2, UBA3, FBA4, FBA5, UHA, UMA1, UMA2, UMA3, FDC]);
-/** What Inward Vision leaves on the next Stage 1 and 2 — spent on Stage 2, the later of the two. */
-const SPRINGLESS = new Buff({
-  name: "Hiyuki S1: Springless",
-  afterAction: () => { if (runningAction(UBA2)) revokeCurrent(SPRINGLESS); },
+/** What Inward Vision leaves: one marker for the next Stage 1 and one for Stage 2 (1108501301/302), each spent by
+ *  its own stage's Chafe hit. */
+const SPRINGLESS_1 = new Buff({
+  name: "Hiyuki S1: Springless (Stage 1)",
+  afterAction: () => { if (runningAction(UBA1)) revokeCurrent(SPRINGLESS_1); },
+});
+const SPRINGLESS_2 = new Buff({
+  name: "Hiyuki S1: Springless (Stage 2)",
+  afterAction: () => { if (runningAction(UBA2)) revokeCurrent(SPRINGLESS_2); },
 });
 const HY_S1 = new Sequence({
   name: "Hiyuki S1: Springless",
   applyStats: () => { if (runningAnyOf(FORECLAIMED_HITS)) addStat(Stat.MulMv, 120); },
-  grants: [{ on: onAction(Lib1), buff: SPRINGLESS }],
+  grants: [{ on: onAction(Lib1), buff: SPRINGLESS_1 }, { on: onAction(Lib1), buff: SPRINGLESS_2 }],
 });
 
 /** What S2 leaves standing from being out of combat: the next two Frostblight casts of the
@@ -600,9 +612,8 @@ const HY_S5 = new Sequence({
   },
 });
 
-/** S6: +500% Crit. DMG on both halves of Foreclaiming. Its three Snow Rust tiers — the wider Bite
- *  trigger, the second +40% Crit. DMG and the target's +25% Glacio Bite vulnerability — are paid
- *  inside Snow Rust, which is where the count they read lives. */
+/** S6: +500% Crit. DMG on both halves of Foreclaiming. Its Snow Rust tiers — the wider Bite trigger and the second
+ *  +40% Crit. DMG — are paid inside Snow Rust, where the count lives; the target's +25% is HY_S6_BITE. */
 const HY_S6 = new Sequence({
   name: "Hiyuki S6: Into a Night Without End",
   applyStats: () => {
@@ -630,7 +641,7 @@ const HY_SEQUENCES = [HY_S1, HY_S2, HY_S3, HY_S4, HY_S5, HY_S6];
 const Iai = hiyukiAction("Forte Basic - Iai", {
   input: Input.Basic, inputPriority: 1, minForte2: 100, holds: IAI_STANCE, lacks: IAI_PLAYING, animFrames: 41,
     animPriority: { 8: 3, 41: 2 }, castPriority: 7,
-  node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [
+  node: Node.Forte, genre: Genre.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 2, commitFrame: 0, mv: 28382, energy: 112, concerto: 215, offtune: 3807,
       // the Frostharden stacks, then Frostbind's spend, both on the first cut
       updateDebuffs: () => {
@@ -650,12 +661,13 @@ const Iai = hiyukiAction("Forte Basic - Iai", {
  *  Frostblight skill, an Iai or her Intro flashes her into the stance — no hit of its own. */
 const IaiFlash = hiyukiAction("Dash - Iai Stance", { input: Input.Dash, lacks: DODGE_LACKS, grants: DODGE_GRANTS,
   after: [UBA1, UBA2, UBA3, FBA4, FBA5, UHA, UMA1, UMA2, UMA3, FDC, USkill1, USkill2, Iai, Intro, UIntro],
-  minForte2: 100, cast: Cast.Dash, animFrames: 30, castPriority: 6, animPriority: { 0: 9 },
+  minForte2: 100, genre: Genre.Dash, animFrames: 30, castPriority: 6, animPriority: { 0: 9 },
   updateBuffs: () => applyCurrent(IAI_STANCE, 1) });
 Iai.setAfter([IaiFlash, Iai]);
 
 export const HIYUKI_RESONATOR = new Resonator({
   id: 1108,
+  body: Body.FemaleXL,
   release: 3.3,
   name: "Hiyuki",
   stats: [[Stat.BaseHp, 10300], [Stat.BaseAtk, 462.5], [Stat.BaseDef, 1112.2202]],
@@ -761,11 +773,13 @@ const HY_ROTATION = new Rotation([
  *  by then, so it is the bare hit. Every later visit runs the ordinary line. */
 const HY_ROTATION_S2 = new Rotation([
   SWAPIN_OPENER, BA123.hit(), Skill, BA3, FrostSplinter, Lib1,
-  UHAUBA23,UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai,Iai.jump(), UMA3Hold, // extra from s2
+  // extra from s2
+  UHAUBA23,UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai,Iai.jump(), UMA3Hold,
   FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Outro,
 
   Intro.firstIntro(), BA3, FrostSplinter, Lib1,
-  UHAUBA23,UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai,Iai.jump(), UMA3Hold, // extra from s2
+  // extra from s2
+  UHAUBA23,UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai,Iai.jump(), UMA3Hold,
   FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Skill.instaSwap(), Outro,
 
   SWAPIN, BA123.hit(), Skill,

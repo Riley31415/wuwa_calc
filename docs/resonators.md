@@ -1,10 +1,15 @@
 # resonators
 Implementing a kit: reading its text, the gauges and conditions, wording, naming and units, and where its
-numbers come from and how to import them — read before adding, changing or re-syncing a kit or an echo.
+numbers come from and how to import them — read before adding, changing or re-syncing a kit or an echo (an echo's
+casts and data: docs/echoes.md).
 
 # implementing kits
 - nanoka.cc is the source of truth. the old `migration/` sheet data is gone from the tree — cross-check a
   number that looks wrong against wuwalab or encore.moe, and ask rather than pick
+- every resonator names its `body` (`Body`, the game's `Character/Role/<body>/` folder): it picks their plain dash and
+  successful dodge (body.ts). a buff that puts them in another model (Cartethyia's Manifest, Aemeath's Mech) is a
+  `forms` entry, never kit presses. a kit whose own montage changes a dodge (Mornye's forward dash, Galbrena's back
+  one) lists its own dash
 - NEVER invent missing forte values — read them off wuwalab, and ask only if it has none:
   `https://api.wuwalab.com/api/app/characters/<slug>`, `abilities[*].on_cast_forte_N` and per-hit
   `hits[*].forte_N`. **forte there is raw points**, while `motion_value`/`energy`/`concerto` are ×100 and
@@ -49,7 +54,7 @@ numbers come from and how to import them — read before adding, changing or re-
   replacer needs is its `minForteN` at the cast's cost or the cap, and a press that needs an empty bar
   `maxForteN: 0`. a chain's later stages sit above its first, so stage 1 names none of them; a special
   follow-up ("Basic Attack after the Liberation casts ...") lists what it follows in `after` and sits well
-  above the plain press there (10). `notAfter`/`lacks`/a max stay only where no press takes the input
+  above the plain press there (10), every dodge counter (`after: [SUCCESSFUL_DODGE]`) included. `notAfter`/`lacks`/a max stay only where no press takes the input
   instead (Lucilla's Skill in Reminiscence). the plain dashes, jump and Swap are -1 on every list, and the weapon's Tune Break
   is listed only where the kit has no Tune Break of its own; a kit's own dash or break built off one
   (`DEFAULT_DASH.variant`, `breakWhen()`) is 0. two valid at one
@@ -61,7 +66,10 @@ numbers come from and how to import them — read before adding, changing or re-
 - implement every Sequence, S1-S6, whatever the kit's `tier` (`Limited`, `FreeS0`, `FreeS2`, `FreeS6`): a free or
   costed-from-S0 kit still lists all six in `sequences`, an effect with nothing to read a named do-nothing `Sequence`
 - an inherent that applies only to specific actions = a buff added and removed on just those actions
-- flat, unconditional equipment stats go in `stats: [[Stat.X, n, tag?], ...]` (a Buff's `stats` pay while held; `perStack`, `when`, `duration`, `lostOnSwap: true`); a trigger that grants a buff is `grants: [{ on: onCast(...) | onType(...) | onInflict(...) | onApplied(...), buff, stacks?, to?: BuffTarget.Team | BuffTarget.Enemy | BuffTarget.Next }]`; anything the form doesn't fit stays a closure (`applyStats`, `updateBuffs`, ...)
+- flat, unconditional equipment stats go in `stats: [[Stat.X, n, tag?], ...]` (a Buff's `stats` pay while held; `perStack`, `when`, `duration`, `lostOnSwap: true`); a trigger that grants a buff is `grants: [{ on: onGenre(...) | onType(...) | onInflict(...) | onApplied(...), buff, stacks?, to?: BuffTarget.Team | BuffTarget.Enemy | BuffTarget.Next }]`; anything the form doesn't fit stays a closure (`applyStats`, `updateBuffs`, ...)
+- a buff the game has a row for is a `GameBuff` (docs/engine.md # game buffs): the row's fields as the game has them,
+  found by the skill or passive that adds it (wuwa_extract `kit.py`, `buffs.py`); its `name` is written by hand
+  (`<Resonator>: <name in the kit text>`). a buff with no row, or a row the class can't model, stays a plain `Buff`
 - a loadout's `weapons` list its best signature first and its best standard weapon second — with the weapons box closed the solver runs only that one
 
 # wording of buffs
@@ -69,16 +77,18 @@ numbers come from and how to import them — read before adding, changing or re-
 - a buff lasts its stated `duration`; with none stated it is permanent
 - "all active resonators" = no stat on inactive actions; "all nearby resonators" = applies even when inactive
 - "all attribute dmg bonus/amp" = plain dmg bonus/amp, no tag
+- an amplify the game files under a bucket key of its own (Unison Boon 3203, Hiyuki S6 1002, Hsin 1311; wuwa_extract
+  `docs/skills.md`) = `Stat.Amp2`: read wherever TotalDmg is, multiplied apart, shown under vuln
 - a team buff scaled by the applier's own stats: assume the maximum threshold is met
 - "when X enters combat, ... (cooldowns reset / gauge restored). This effect can be triggered once every Ns" = a start-of-combat effect (`combatStart`), fired once — never again on a loop or an intro; ignore the cooldown
 
 # naming actions
-- an action with a cast is `<Cast> - <name>`: Basic, Mid-air, Heavy, Skill, Liberation, Intro, Outro, Echo, Dodge Counter, Tune Break, Dodge, Jump
-  (a kit's own dodge or jump press is `cast: Cast.Dash`/`Cast.Jump`, whatever damage type it deals); the prefix follows `cast`, not `type` (`Dodge Counter - Moonbow` even though it deals Liberation DMG) — except a mid-air press, which reads `Mid-air` though its cast is Basic
-- `Forte <Cast> - <name>` only when the action sits in `Node.Forte` AND spends something (a negative `castForteN` or bullet `forteN`, or a revoke/removeStack/setForte in its def); a stance's plain presses stay `Basic - Umbra 1`, `Heavy - Incarnation`
-- mid-air presses are Basic Attacks: `cast: Cast.Basic` and `Mid-air - <name>` (no "(Mid-Air)" suffix), so `casting(Cast.Basic)` already covers them; there is no mid-air cast type, so a "mid-air attack" clause names its presses with `runningAction(X)`; mid-air heavies/dodge counters keep their own cast and carry "(Mid-Air)" in the name
-- a plunging attack is a mid-air press too: `Mid-air - <name>` (`Mid-air - Plunging Attack` for a bare one), and a "mid-air attack" clause lists it alongside the aerial chain — unless its cast is not Basic (`Forte Skill - Undying Sunlight: Plunge`), which keeps its own prefix like any other mid-air non-Basic
-- every dodge counter is `cast: Cast.DodgeCounter`, named `Dodge Counter - <chain name>` (a bare one takes the basic chain's name: `Dodge Counter - Captain's Rhapsody`)
+- an action with a genre is `<Genre> - <name>`: Basic, Mid-air, Heavy, Skill, Liberation, Intro, Outro, Echo, Dodge Counter, Tune Break, Dodge, Jump
+  (a kit's own dodge or jump press is `genre: Genre.Dash`/`Genre.Jump`, whatever damage type it deals); the prefix follows `genre`, not `type` (`Dodge Counter - Moonbow` even though it deals Liberation DMG) — except a mid-air press, which reads `Mid-air` though its genre is Basic
+- `Forte <Genre> - <name>` only when the action sits in `Node.Forte` AND spends something (a negative `castForteN` or bullet `forteN`, or a revoke/removeStack/setForte in its def); a stance's plain presses stay `Basic - Umbra 1`, `Heavy - Incarnation`
+- mid-air presses are Basic Attacks: `genre: Genre.Basic` and `Mid-air - <name>` (no "(Mid-Air)" suffix), so `casting(Genre.Basic)` already covers them; there is no mid-air genre, so a "mid-air attack" clause names its presses with `runningAction(X)`; mid-air heavies/dodge counters keep their own genre and carry "(Mid-Air)" in the name
+- a plunging attack is a mid-air press too: `Mid-air - <name>` (`Mid-air - Plunging Attack` for a bare one), and a "mid-air attack" clause lists it alongside the aerial chain — unless its genre is not Basic (`Forte Skill - Undying Sunlight: Plunge`), which keeps its own prefix like any other mid-air non-Basic
+- every dodge counter is `genre: Genre.DodgeCounter`, named `Dodge Counter - <chain name>` (a bare one takes the basic chain's name: `Dodge Counter - Captain's Rhapsody`)
 - extras after the name go in parentheses: `(Charged)`, `(Hold)`, `(Follow-Up)`, `(S6 Blast)`; sub-moves after a colon: `Thrum: Aero Plunge`. A swap form (`.swapCancel()`, `.instaSwap()`, `.mashSwap()`) keeps its cast's name: its tag marks it
 - actions with no cast (coordinated hits, ticks, fields, responses) carry the source they belong to instead: `Liberation - Marcato`, `Tune Rupture Response - Starburst`
 
@@ -87,7 +97,8 @@ every gauge value is a whole number: energy and concerto ×100 (`ENERGY_UNIT`, `
 bar 10000), MV ×100 of its percent (`MV_UNIT`, 22.06% = 2206), off-tune ×10000, and forte in its
 Resonator's `forteScale` units (1 by default, 0.01 for a gauge held in hundredths, 0.0001 for Lupa's
 Wolflame). a value that needs decimals means the gauge needs a finer scale, never a fraction
-- a bullet carries only its own hit's gains. a dodge counter's hidden +10 goes on `castConcerto`
+- a bullet carries only its own hit's gains. a dodge counter's hidden +10 is the successful dodge's shared Concerto
+  (# concerto), never written on the counter
 - a cast hook reading what the press banks reads `currentCast()`: its `castForte`, and its bullets'
   own where it counts the whole press as it is cast (`RING_CONSUMED`'s spend)
 
@@ -122,7 +133,7 @@ energy leaves out a Liberation's cost. `skills[*]` is one ability:
 - one bullet per `hits[*]` at its `frame` − 1 (the real one, not `gameFrame`), `commitFrame` = `keptFrom` − 1
   where they differ; each hit's `damage.motionValue`/`offTune` must agree with the kit's row (a mismatch
   keeps the kit's)
-- `windows[*]` `time-stop`/`motion-stop` are `timestop`/`motionStop` `[start, end]`, `no-swap` is `noSwapFrames`
+- `windows[*]` `time-stop`/`motion-stop` are `timestop`/`motionStop` `[start, end]`, `no-swap` is `blocks.swap`
 - `totals.forte[*]` per `attribute` (one per `forteGauges` entry, in `maxForteN` order) is the press's
   gain/spend; `totals.onCast` its cast energy/concerto (×100 here); `cooldown` is seconds
 - `reach` says what a press follows (`after`), `swap: true` marks a swap-in press of its own
@@ -144,25 +155,9 @@ back empty.
 - lv90 Base HP/ATK/DEF are `stats["6"]["90"]`'s `life`/`atk`/`def`, unrounded; the flat Tune Break Boost is `stats_weakness.weakness_mastery`
 - a buff's duration is never in `skill.desc` — it is a `skill.level[*]` row named "<Thing> Duration", and a `{n}` the text never substitutes is usually it
 
-echoes are the same shape at `.../en/echo/<id>.json`, and every id resolves — 6000042-60002xx (the
-unreleased ones included, still named "Stay tuned") beside the old 3900700xx/3900770xx. `rate_lv[4]`
-is the level-5 MV there, and `skill.damage` carries no hit counts: substitute `skill.param[4]` into
-`skill.desc`'s `{n}` and read them off the text, then the action is per-hit × that count. encore's
-`/api/en/echo` list is the only name→id index, and it omits the unreleased ones — probe ids instead.
-
-sonata sets are on no CDN endpoint at all (`/sonata/`, `/suit/`, `/set/`, `/echoset/` all 404). read a
-set's 2pc/5pc text off the fandom wiki, which needs a browser UA:
-`https://wutheringwaves.fandom.com/api.php?action=parse&page=<Set%20Name>&prop=wikitext&format=json`.
-which echoes carry a set is `FetterGroups` on each entry of encore's `/api/en/echo` list — the only
-set→echo index there is. its `Rarity` (= nanoka's `intensity_code`) is the echo *class*, not the
-cost: 0 Common = 1 cost, 1 Elite = 3, 2 Overlord = 4, 3 Calamity = 4. so a set can have exactly one
-4-cost and still have good 3-cost mainslots — Eternal Radiance's only Overlord is Nightmare:
-Mourning Aix, but Zani wears Capitaneus, an Elite. slot costs are ceilings, not requirements, so a
-3-cost in the main slot is legal and just leaves a point unspent.
-
 # frames
 every pressed action declares `animFrames` and its `bullets`; a field's own bullets and
-coordinated/response ones (OFF_FIELD-tagged, no `cast`) take no `animFrames`. read them off wuwalab —
+coordinated/response ones (OFF_FIELD-tagged, no `genre`) take no `animFrames`. read them off wuwalab —
 `abilities[*]` of `api.wuwalab.com/api/app/characters/<slug>` — or, for a kit wuwalab lacks, off iriscalcs
 (# iriscalcs above) or a frame table the user pastes (the same columns). with none, list the nanoka row's bullets
 all at `animFrames` and mark the action `// PLACEHOLDER FRAMES`; a press the source leaves out keeps that mark:
@@ -184,15 +179,15 @@ all at `animFrames` and mark the action `// PLACEHOLDER FRAMES`; a press the sou
   is missing, not 0. none on an OFF_FIELD hit or an Outro with no animation. a press wuwalab has no priority for
   takes the usual one for its kind, held its whole length: basics and mid-air basics 2, plunges 6,
   heavies 2 (forte heavies 6), dodge counters 8, skills 4, Liberations 10, Intros 11, animated Outros 10, dodges 6,
-  echo casts as above
-- priority never holds back a swap: `noSwapFrames` = `no_swap` does, gating a swap form or a cut into
+  echo casts as docs/echoes.md says
+- priority never holds back a swap: `blocks.swap` = `no_swap` does, gating a swap form or a cut into
   an Outro the way priority gates every other cut (Denia's Final Act - Breakdown 160); left out where it is 0. a kit
   wuwalab lacks takes its `motionStop`'s end. the engine raises it to the `timestop`'s end (capped at `animFrames`)
   by itself, so a `no_swap` shorter than the stop needs no writing out
 - pair an engine action to its ability by name, then check off-tune/MV agree; a row the kit has no
   action for is left alone, and a kit action with no row keeps what it has — say which
 - Tune Break: each weapon class has its own default (tunebreak.ts); a kit whose "Tune Break Skill"
-  differs lists `tuneBreak(animFrames, noSwapFrames, [ts0, ts1], [ms0, ms1], [[frame, mv, commit?], ...])` in its
+  differs lists `tuneBreak(animFrames, noSwap, [ts0, ts1], [ms0, ms1], [[frame, mv, commit?], ...])` in its
   `actions` (every break is `Input.TuneBreak`, valid only on a full bar), one a form with `breakWhen(tb, () => ...)`
   where it depends on form (Aemeath's Mech, Cartethyia's Fleurdelys)
 - a press nobody makes (a field's hit, a status tick, a summon) declares no input: `Input.Background`, and stays out
@@ -208,9 +203,57 @@ all at `animFrames` and mark the action `// PLACEHOLDER FRAMES`; a press the sou
 # concerto
 a kit is done only when all three sources are read:
 1. per-hit `element_power`
-2. flat "Concerto Regen" rows in `skill.level[*]` — they *add* on top (5 hits ×2 + "Concerto Regen 20" = 30). most skills/liberations/intros get all their concerto here; intros nearly all carry +10, forte circuits too. bare "Concerto Regen" = the skill's main action, prefixed = that sub-action, "Extra …" = match on words. take the damage row from the *same* skill (MVs collide across skills) and require node/cast to match. regen only adds — a proposal that lowers a value is a mis-match
+2. flat "Concerto Regen" rows in `skill.level[*]` — they *add* on top (5 hits ×2 + "Concerto Regen 20" = 30). most skills/liberations/intros get all their concerto here; forte circuits too. the row counts the shared
+   Concerto below, so a kit writes the row less it: an Intro's 10 is all shared (none written), a Liberation's 20 too. bare "Concerto Regen" = the skill's main action, prefixed = that sub-action, "Extra …" = match on words. take the damage row from the *same* skill (MVs collide across skills) and require node/genre to match. regen only adds — a proposal that lowers a value is a mis-match
 3. skill/inherent *descriptions* (substitute `param` into `{0}` placeholders, grep Concerto) — put these in a buff via `addGain({ concerto: n })` from the hook the text names, never the action's own, so a re-sync can't overwrite them
 
-also: dodge counters carry a hidden +10; never write 0 over an existing value; "Resonance Cost" = liberation energy cost = `maxEnergy`.
+the shared Concerto (engine/def/genre.ts, the game's buffs 3127, 1101002010, 3134) banks on its own on every press
+of a genre, each on the caster's own cooldown (game timer, so a time stop holds it), in the Concerto hover under
+the press's name: an Intro +10 (1.5s), a Liberation +20 (5s), a successful dodge (`Input.SuccessfulDodge`) +10
+(0.3s). an Intro's stacks with any of its own (Discernment's 10 + 10). a Liberation's yields: a kit whose
+Liberations carry their own Concerto buffs in the game data writes them as `castConcerto` and never gets the
+shared one (Carlotta, Denia, Aemeath, Phrolova, Augusta, Hsin, Zani); every other kit writes none on a Liberation.
+
+also: never write 0 over an existing value; "Resonance Cost" = liberation energy cost = `maxEnergy`.
 
 the check: every rotation must reach 100 concerto or its outro can't fire.
+
+# beta kits
+Assumptions for a kit implemented from its text alone, with no frame data: read before adding or
+changing one. Everything else (naming, units, buff wording, gauges) still follows the sections above.
+Swap the predictions below for real frames once wuwalab or a pasted table has them.
+
+## frames
+- every action is `animFrames: 60`, whatever the text describes
+- every hit lands at the end of the animation: each bullet is `hitFrame: 60`, no `commitFrame` (it
+  commits on the animation's last frame). a multi-hit press keeps one bullet per hit the text lists, all
+  on frame 60; a summon echo's hits too (`commitFrame: 0`, as every summon)
+- a Liberation adds `timestop: [0, 60]` and `motionStop: [0, 60]` (its 60 no-swap frames follow from the stop); no other press
+  gets a time stop or motion stop. a press whose text says she "cannot be switched out" while casting
+  it takes `blocks: { swap: 60 }` as well
+- an Outro with no animation of its own stays `animFrames: 0`, as in the released kits
+
+## priority
+- set `castPriority` only, never `animPriority`: the press holds its cast priority for the whole
+  animation
+- the tier comes from the cast, the kit doc's own fallback for a press wuwalab has no priority for:
+
+| cast | castPriority |
+|---|---|
+| Basic, Mid-air, Heavy | 2 |
+| Skill | 4 |
+| Forte / enhanced Skill | 5 |
+| plunge | 6 |
+| Dodge Counter | 8 |
+| Liberation | 10 |
+| Intro | 11 |
+
+## gauges
+- a gauge amount no source gives (wuwalab included) is predicted, and the kit's header lists every
+  one under PREDICTED so a later import knows what to replace
+- a predicted on-hit gain goes on a marker bullet at frame 60 (`element: null, type: null, subtype:
+  null`), so it banks with the press it belongs to
+
+## rotations
+- since every hit commits on the last frame, a cancel or dodge cancel saves nothing and can cost hits:
+  press plainly unless the text gives a reason to cut

@@ -1,8 +1,8 @@
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { onAction, runningAction, casting, onCast, runningAnyOf, queueOn, queueQTE, queue, applyCurrent, removeStack, setStacksSelf, addStat } from "../../engine/hooks/context.js";
+import { onAction, runningAction, casting, onGenre, runningAnyOf, queueOn, queueQTE, queue, applyCurrent, removeStack, setStacksSelf, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { ActionField } from "../../engine/def/field.js";
@@ -28,21 +28,21 @@ function xlyAction(id: string, def: object): Action {
 
 // --- basics, heavy, mid-air, dodge counter (Probe) — every press feeds Capacity, banked on its last hit
 const BA1 = xlyAction("Basic - Probe 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: INTUITION,
-  animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animFrames: 21, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 7, mv: 3311, energy: 42, concerto: 84, offtune: 1332 },
     { hitFrame: 17, mv: 3311, energy: 42, concerto: 84, offtune: 1332, forte1: 8 },
   ]});
 const BA2 = xlyAction("Basic - Probe 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 33,
   castPriority: 2, bullets: [{ hitFrame: 13, mv: 9961, energy: 126, concerto: 251, offtune: 4008, forte1: 14 }],
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
+  node: Node.Normal, genre: Genre.Basic, type: Type.Basic});
 const BA3 = xlyAction("Basic - Probe 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 48,
-  animPriority: { 0: 2, 20: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animPriority: { 0: 2, 20: 3 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 7, mv: 3976, energy: 50, concerto: 100, offtune: 1600 },
     { hitFrame: 23, mv: 3976, energy: 50, concerto: 100, offtune: 1600 },
     { hitFrame: 31, mv: 3976, energy: 50, concerto: 100, offtune: 1600, forte1: 15 },
   ]});
 const BA4 = xlyAction("Basic - Probe 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 44,
-  animPriority: { 0: 3, 24: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animPriority: { 0: 3, 24: 2 }, castPriority: 3, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 5305, energy: 67, concerto: 134, offtune: 2135 },
     { hitFrame: 26, mv: 5305, energy: 67, concerto: 134, offtune: 2135 },
     { hitFrame: 36, mv: 2653, energy: 34, concerto: 67, offtune: 1068, forte1: 18 },
@@ -50,29 +50,30 @@ const BA4 = xlyAction("Basic - Probe 4", { input: Input.Basic, inputPriority: 1,
 const BA5 = xlyAction("Basic - Probe 5", { input: Input.Basic, inputPriority: 1, after: [BA4], animFrames: 65,
   animPriority: { 0: 2, 36: 2 }, castPriority: 2,
   bullets: [{ hitFrame: 36, mv: 19881, energy: 250, concerto: 500, offtune: 8000, forte1: 20 }],
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
+  node: Node.Normal, genre: Genre.Basic, type: Type.Basic});
 
 const HA = xlyAction("Heavy - Probe", { input: Input.BasicHold, animFrames: 56, castPriority: 2, node: Node.Normal,
-  cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  genre: Genre.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 12, mv: 8281, energy: 105, concerto: 209, offtune: 3332 },
     { hitFrame: 39, mv: 8281, energy: 105, concerto: 209, offtune: 3332, forte1: 18 },
   ]});
 const MA = xlyAction("Mid-air - Probe Plunge", { input: Input.Basic, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 56, animPriority: { 0: 6 }, castPriority: 4, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic,
+  genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 32, mv: 12327, energy: 52, concerto: 100, offtune: 4960, forte1: 13 }] });
-const DC = xlyAction("Dodge Counter - Probe", { input: Input.Basic, after: [SUCCESSFUL_DODGE], animFrames: 39,
-  animPriority: { 0: 8, 14: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
-  bullets: [{ hitFrame: 13, mv: 23858, energy: 275, concerto: 250, offtune: 4000, forte1: 26 }], castConcerto: 1000 });
+const DC = xlyAction("Dodge Counter - Probe", { inputPriority: 10, input: Input.Basic, after: [SUCCESSFUL_DODGE],
+  animFrames: 39,
+  animPriority: { 0: 8, 14: 2 }, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic,
+  bullets: [{ hitFrame: 13, mv: 23858, energy: 275, concerto: 250, offtune: 4000, forte1: 26 }] });
 
 const Skill = xlyAction("Skill - Deduction", { input: Input.Skill, animFrames: 39, animPriority: { 0: 4, 14: 2 },
-  castPriority: 4, cooldown: 60 * 5, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  castPriority: 4, cooldown: 60 * 5, node: Node.Skill, genre: Genre.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 14, mv: 19881, energy: 625, offtune: 4000, forte1: 40 }], castConcerto: 700});
 /** Decipher: spends the full 100 Capacity, considered Resonance Liberation DMG. Leaves him in mid-air
  *  ("shortly after casting Decipher or Divergence, use Basic Attack to perform Mid-air Attack Revamp"). */
 // clears Performance Capacity (iriscalcs' own gauge data; not in the kit text)
 const FSkill = xlyAction("Forte Skill - Decipher", { endPosition: Position.Midair, input: Input.Skill, minForte1: 100,
-  animFrames: 58, castPriority: 4, node: Node.Forte, cast: Cast.Skill, type: Type.Liberation,
+  animFrames: 58, castPriority: 4, node: Node.Forte, genre: Genre.Skill, type: Type.Liberation,
   bullets: [{ hitFrame: 35, mv: 39782, energy: 167, offtune: 5336 }], castConcerto: 700, castForte1: -100,
   resetForte2: true});
 
@@ -81,19 +82,19 @@ const FSkill = xlyAction("Forte Skill - Decipher", { endPosition: Position.Midai
 const Liberation = xlyAction("Liberation - Cogitation Model", { input: Input.Liberation, resetForte2: true,
   animFrames: 180,
   animPriority: { 0: 10, 170: 2 }, timestop: [0, 260], motionStop: [0, 152], castPriority: 10, cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation,
   bullets: [{ hitFrame: 120, mv: 146606, offtune: 67200 }],
-  castConcerto: 2000, castEnergy: -12500,
+  castEnergy: -12500,
   updateBuffs: () => setStacksSelf(INTUITION, 3),
 });
 
 // Intuition's own moveset — Pivot - Impale basics and Divergence (Unfathomed is not modelled: iris has no
 // frames for it); Performance Capacity (forte2) deltas are the kit text's own numbers
 const UBA1 = xlyAction("Basic - Pivot: Impale 1", { input: Input.Basic, castPosition: Position.Grounded,
-  holds: INTUITION, animFrames: 31, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic,
+  holds: INTUITION, animFrames: 31, castPriority: 2, node: Node.Liberation, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 15, mv: 11967, energy: 131, concerto: 262, offtune: 4192, forte2: 1 }] });
 const UBA2 = xlyAction("Basic - Pivot: Impale 2", { input: Input.Basic, inputPriority: 1, after: [UBA1],
-  holds: INTUITION, animFrames: 76, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic,
+  holds: INTUITION, animFrames: 76, castPriority: 2, node: Node.Liberation, genre: Genre.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 12, mv: 6092, energy: 67, concerto: 134, offtune: 2134 },
     { hitFrame: 17, mv: 6092, energy: 67, concerto: 134, offtune: 2134 },
@@ -101,7 +102,7 @@ const UBA2 = xlyAction("Basic - Pivot: Impale 2", { input: Input.Basic, inputPri
     { hitFrame: 61, mv: 6092, energy: 67, concerto: 134, offtune: 2134, forte2: 2 },
   ]});
 const UBA3 = xlyAction("Basic - Pivot: Impale 3", { input: Input.Basic, inputPriority: 1, after: [UBA2],
-  holds: INTUITION, animFrames: 73, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic,
+  holds: INTUITION, animFrames: 73, castPriority: 2, node: Node.Liberation, genre: Genre.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 39, mv: 13325, energy: 146, concerto: 292, offtune: 4668 },
     { hitFrame: 60, commitFrame: 39, mv: 13325, energy: 146, concerto: 292, offtune: 4668, forte2: 2 },
@@ -109,7 +110,7 @@ const UBA3 = xlyAction("Basic - Pivot: Impale 3", { input: Input.Basic, inputPri
 // leaves him in mid-air for Revamp, as Decipher does
 // above Deduction: it needs the Intuition window
 const USkill = xlyAction("Skill - Divergence", { endPosition: Position.Midair, input: Input.Skill, inputPriority: 1,
-  holds: INTUITION, animFrames: 85, castPriority: 4, cooldown: 60 * 7, node: Node.Liberation, cast: Cast.Skill,
+  holds: INTUITION, animFrames: 85, castPriority: 4, cooldown: 60 * 7, node: Node.Liberation, genre: Genre.Skill,
   type: Type.Skill, bullets: [
     { hitFrame: 15, mv: 4959, energy: 100, concerto: 50, offtune: 932 },
     { hitFrame: 22, mv: 4959, energy: 100, concerto: 50, offtune: 932 },
@@ -120,7 +121,8 @@ const USkill = xlyAction("Skill - Divergence", { endPosition: Position.Midair, i
 
 /** Law of Reigns: 5 Performance Capacity and a Hypercube a cast, considered Liberation DMG. */
 const UForte = xlyAction("Forte Skill - Law of Reigns", { input: Input.Skill, inputPriority: 2, minForte2: 5,
-  holds: INTUITION, animFrames: 91, animPriority: { 0: 4, 70: 2 }, castPriority: 4, node: Node.Forte, cast: Cast.Skill,
+  holds: INTUITION, animFrames: 91, animPriority: { 0: 4, 70: 2 }, castPriority: 4, node: Node.Forte,
+    genre: Genre.Skill,
   type: Type.Liberation, bullets: [
     { hitFrame: 19, mv: 9573, energy: 72, offtune: 6840 },
     { hitFrame: 31, commitFrame: 19, mv: 9573, energy: 72, offtune: 6840 },
@@ -134,7 +136,7 @@ const UForte = xlyAction("Forte Skill - Law of Reigns", { input: Input.Skill, in
 // its 3 Performance Capacity is the kit text's: iris lists no gauge gain for it
 const FBA = xlyAction("Mid-air - Revamp", { input: Input.Basic, inputPriority: 1, after: [FSkill, USkill],
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 94, animPriority: { 0: 6 },
-  castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [
+  castPriority: 4, node: Node.Forte, genre: Genre.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 16, mv: 2187, energy: 28, offtune: 880 },
     { hitFrame: 23, mv: 2187, energy: 28, offtune: 880 },
     { hitFrame: 30, mv: 2187, energy: 28, offtune: 880 },
@@ -150,15 +152,15 @@ const ConvolutionMatrices = xlyAction("Forte Skill - Convolution Matrices (S1)",
   { node: Node.Forte, type: Type.Liberation, bullets: [{ hitFrame: 0, mv: 5106 * 6 }] });
 
 const Intro = xlyAction("Intro - Principle", { input: Input.Intro, endPosition: Position.Grounded, animFrames: 85,
-  animPriority: { 0: 11, 64: 2 }, castPriority: 11, noSwapFrames: 50, motionStop: [0, 50], node: Node.Intro,
-  cast: Cast.Intro, type: Type.Intro, bullets: [
+  animPriority: { 0: 11, 64: 2 }, castPriority: 11, blocks: { swap: 50 }, motionStop: [0, 50], node: Node.Intro,
+  genre: Genre.Intro, type: Type.Intro, bullets: [
     { hitFrame: 64, mv: 9941, energy: 500, offtune: 5600 },
     { hitFrame: 95, commitFrame: 64, mv: 9941, energy: 500, offtune: 5600 },
-  ], castConcerto: 1000});
+  ]});
 /** Chain Rule: no damage of its own, just the handoff — its lasers are ACTION_OUTRO_COORD. */
 // the lasers' 2s trigger ICD is not modelled
 const Outro = xlyAction("Outro - Chain Rule", {
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   // queued three times so the adopter picks the buff up at all three charges
   updateBuffs: () => { queueQTE(XLY_OUTRO); queueQTE(XLY_OUTRO); queueQTE(XLY_OUTRO); },
 });
@@ -178,7 +180,7 @@ const KNOWING = new Buff({
 });
 const XLY_INHERENT_1 = new Inherent({
   name: "Inherent: Knowing",
-  grants: [{ on: onCast(Cast.Skill), buff: KNOWING }],
+  grants: [{ on: onGenre(Genre.Skill), buff: KNOWING }],
 });
 
 /** Focus (Inherent Skill): interruption resistance during Intuition — nothing to model. */
@@ -191,7 +193,7 @@ const XLY_OUTRO: Buff = new Buff({
   field: CHAIN_RULE_FIELD,
   name: "Xiangli Yao: Outro", maxStacks: 3, duration: 60 * 8,
   updateBuffs: () => {
-    if (casting(Cast.Basic)) { queueOn(XIANGLI_YAO_RESONATOR, ACTION_OUTRO_COORD); removeStack(XLY_OUTRO, 1); }
+    if (casting(Genre.Basic)) { queueOn(XIANGLI_YAO_RESONATOR, ACTION_OUTRO_COORD); removeStack(XLY_OUTRO, 1); }
   },
 });
 
@@ -203,6 +205,7 @@ const XLY_TALENTS = new Talent({
 
 const XIANGLI_YAO_RESONATOR = new Resonator({
   id: 1305,
+  body: Body.MaleM,
   release: 1.25,
   name: "Xiangli Yao",
   matrix: matrix("Xiangli Yao", 25),
@@ -238,7 +241,9 @@ const TRACES_OF_PREDECESSORS = new Buff({
 });
 const XLY_S2 = new Sequence({
   name: "Xiangli Yao S2: Traces of Predecessors",
-  updateBuffs: () => { if (casting(Cast.Skill) || runningAction(Liberation)) applyCurrent(TRACES_OF_PREDECESSORS, 1); },
+  updateBuffs: () => {
+    if (casting(Genre.Skill) || runningAction(Liberation)) applyCurrent(TRACES_OF_PREDECESSORS, 1);
+  },
 });
 
 /** Ruins of Ancient (S3): Cogitation Model leaves five charges, and Decipher, Deduction, Divergence

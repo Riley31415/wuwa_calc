@@ -1,4 +1,4 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input } from "../../engine/def/stats.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -9,7 +9,7 @@ import { Action, Cooldown, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/de
 import { SWAPIN } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
 import type { BulletDef } from "../../engine/def/actiondef.js";
-import { HEALS, heal, inflictElectroFlare } from "../status.js";
+import { HEALS, heal, inflictElectroFlare } from "../../engine/def/status.js";
 import { VARIATION } from "../../weapons/standard.js";
 import { REJUV_5PC, FALLACY, FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
 import { FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC, FORMRENDER } from "../../echoes/mengzhou.js";
@@ -42,33 +42,33 @@ const THUNDER = { updateDebuffs: () => gainTrigram(2) };
 // --- basics, mid-air, dodge counter (Hexagram Calls, Lightning Falls) — Stage 2 banks Trigram:
 //     Mountain, Stage 4 and Mid-air bank Trigram: Thunder
 const BA1 = bulingAction("Basic - Hexagram Calls, Lightning Falls 1", { input: Input.Basic,
-  castPosition: Position.Grounded, animFrames: 28, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
+  castPosition: Position.Grounded, animFrames: 28, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 14, commitFrame: 8, mv: 2073, energy: 53, concerto: 167, offtune: 1668 },
     { hitFrame: 20, commitFrame: 8, mv: 2073, energy: 53, concerto: 167, offtune: 1668 },
   ]});
 const BA2 = bulingAction("Basic - Hexagram Calls, Lightning Falls 2", { input: Input.Basic, inputPriority: 1,
-  after: [BA1], animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  after: [BA1], animFrames: 45, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, commitFrame: 2, mv: 3345, energy: 85, concerto: 270, offtune: 2692,
       ...MOUNTAIN },
     { hitFrame: 15, commitFrame: 2, mv: 3345, energy: 85, concerto: 270, offtune: 2692 },
   ]});
 const BA3 = bulingAction("Basic - Hexagram Calls, Lightning Falls 3", { input: Input.Basic, inputPriority: 1,
-  after: [BA2], animFrames: 31, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  after: [BA2], animFrames: 31, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
     { hitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
     { hitFrame: 10, commitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
   ]});
 // the kit text calls it a plain "Mid-air Attack", no Plunging Attack, so it lands her nowhere
 const MA = bulingAction("Mid-air - Hexagram Calls, Lightning Falls Plunge", { input: Input.Basic,
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 46, animPriority: { 41: 3 },
-  castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  castPriority: 6, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 39, mv: 7396, energy: 124, concerto: 496, offtune: 4960 }], ...THUNDER });
-const DC = bulingAction("Dodge Counter - Hexagram Calls, Lightning Falls 3", { input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], animFrames: 31, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter,
+const DC = bulingAction("Dodge Counter - Hexagram Calls, Lightning Falls 3", { inputPriority: 10, input: Input.Basic,
+  after: [SUCCESSFUL_DODGE], animFrames: 31, castPriority: 2, node: Node.Normal, genre: Genre.DodgeCounter,
   type: Type.Basic, bullets: [
     { hitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
     { hitFrame: 10, commitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
-  ], castConcerto: 1000});
+  ]});
 
 const BA12 = new ActionGroup("Basic - Hexagram Calls, Lightning Falls 12", [BA1, BA2])
 // The held Heavy spends the two leftmost Trigrams (spendTrigrams(), which every form runs first)
@@ -100,16 +100,16 @@ const PAIR_READY = new Map<number, Buff>([[1 | (2 << 2), MOUNTAIN_OVER_THUNDER_R
   [1 | (1 << 2), TWIN_MOUNTAINS_READY], [2 | (2 << 2), TWIN_THUNDERS_READY]]);
 const HA_MOUNTAIN_OVER_THUNDER = bulingAction("Heavy - Mountain Over Thunder", { input: Input.BasicHold,
   inputPriority: 1, minForte1: 2, holds: MOUNTAIN_OVER_THUNDER_READY, animFrames: 70, animPriority: { 70: 2 },
-  castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+  castPriority: 3, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy,
   bullets: [YANG, { hitFrame: 46, commitFrame: 40, mv: 17893, energy: 300, offtune: 8000 }] });
 const HA_THUNDER_OVER_MOUNTAIN = bulingAction("Heavy - Thunder Over Mountain", { input: Input.BasicHold,
   inputPriority: 1, minForte1: 2, holds: THUNDER_OVER_MOUNTAIN_READY, animFrames: 70, animPriority: { 70: 2 },
-  castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+  castPriority: 3, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy,
   bullets: [YANG, { hitFrame: 46, commitFrame: 40, mv: 8947, energy: 300, offtune: 8000 }] });
 // the heal lands with the consume (wuwalab's heals[0] at 40)
 const HA_TWIN_MOUNTAINS = bulingAction("Heavy - Twin Mountains", { input: Input.BasicHold, inputPriority: 1,
   minForte1: 2, holds: TWIN_MOUNTAINS_READY, animFrames: 60, animPriority: { 60: 2 }, castPriority: 3,
-  node: Node.Normal, cast: Cast.Heavy, bullets: [
+  node: Node.Normal, genre: Genre.Heavy, bullets: [
     consume(() => {
       banksMinor(MINOR_YIN, MINOR_YANG);
       applyCurrent(HEALS, 1);
@@ -118,7 +118,7 @@ const HA_TWIN_MOUNTAINS = bulingAction("Heavy - Twin Mountains", { input: Input.
 // its first heal on the consume, then 7 more a second apart (wuwalab: 40 to 460, eight in all)
 const HA_TWIN_THUNDERS = bulingAction("Heavy - Twin Thunders", { input: Input.BasicHold, inputPriority: 1, minForte1: 2,
   holds: TWIN_THUNDERS_READY, animFrames: 60, animPriority: { 60: 2 }, castPriority: 3, node: Node.Normal,
-  cast: Cast.Heavy, bullets: [
+  genre: Genre.Heavy, bullets: [
     consume(() => {
       banksMinor(MINOR_YIN, MINOR_YANG);
       applyCurrent(HEALS, 1);
@@ -130,7 +130,7 @@ const TWIN_THUNDERS_HEALS = coordinatedBuff("Buling: Twin Thunders (heals)", 7, 
 /** The failed divination — held with fewer than two Trigrams: no hit, and every Trigram lost
  *  (the 20% HP it costs is out of scope). */
 const GhostGateOmen = bulingAction("Heavy - Ghost Gate Omen", { castPriority: 2,
-  input: Input.BasicHold, node: Node.Normal, cast: Cast.Heavy, resetForte1: true,
+  input: Input.BasicHold, node: Node.Normal, genre: Genre.Heavy, resetForte1: true,
   updateBuffs: () => setTrigrams(1 << 8),
 });
 /** The one Heavy a rotation writes: resolved off the store's two leftmost Trigrams when the row
@@ -148,7 +148,7 @@ const HA = new Action("Heavy - Trigram", {
 
 // banks a Trigram: Thunder on cast
 const Skill = bulingAction("Skill - In Shadow Thunder Stirs", { input: Input.Skill, animFrames: 53,
-  animPriority: { 47: 2 }, castPriority: 4, cooldown: 60 * 15, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+  animPriority: { 47: 2 }, castPriority: 4, cooldown: 60 * 15, node: Node.Skill, genre: Genre.Skill, type: Type.Skill,
   bullets: [
     { hitFrame: 9, commitFrame: 0, mv: 5840, energy: 750, offtune: 3916 },
     { hitFrame: 60, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
@@ -165,7 +165,7 @@ const Skill = bulingAction("Skill - In Shadow Thunder Stirs", { input: Input.Ski
 // "Right after casting Resonance Skill, press Normal Attack to perform Basic Attack Stage 4", and the same after Dodge
 // Counter
 const BA4 = bulingAction("Basic - Hexagram Calls, Lightning Falls 4", { input: Input.Basic, inputPriority: 1,
-  after: [BA3, Skill, DC], animFrames: 60, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+  after: [BA3, Skill, DC], animFrames: 60, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 23, mv: 9364, energy: 236, concerto: 754, offtune: 7536 }], ...THUNDER });
 
 // The Liberation is Harmony under Yin-Yang Balance — generating the Array, opening/refreshing
@@ -177,13 +177,13 @@ const Harmony = bulingAction("Liberation - Flashing Thunder Spell - Harmony", {
   input: Input.Liberation, inputPriority: 1, holds: YIN_YANG_BALANCE, animFrames: 244, animPriority: { 238: 2 },
     castPriority: 10, timestop: [0, 231], motionStop: [0, 187],
   cooldown: LIB_CD,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, bullets: [
     // S5: the Array's 6 more Electro Flare the moment it is generated, at frame 0
     { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
       if (isHeld(BL_S5)) inflictElectroFlare(6);
     } },
     { hitFrame: 187, mv: 53679, offtune: 72000 },
-  ], castConcerto: 2000, castEnergy: -15000,
+  ], castEnergy: -15000,
   updateBuffs: () => {
     for (const stage of THUNDER_SPELL_STAGES) revokeTeam(stage);
     applyTeam(PRIMORDIAL_QI, 1);
@@ -198,8 +198,8 @@ const FlashingThunderSpell = bulingAction("Liberation - Flashing Thunder Spell",
   input: Input.Liberation, animFrames: 244, animPriority: { 238: 2 }, castPriority: 10, timestop: [0, 231],
     motionStop: [0, 187],
   cooldown: LIB_CD,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
-    bullets: [{ hitFrame: 187, mv: 35786, offtune: 36000 }], castConcerto: 2000, castEnergy: -15000,
+  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation,
+    bullets: [{ hitFrame: 187, mv: 35786, offtune: 36000 }], castEnergy: -15000,
 });
 /** The one Liberation a rotation writes, resolved on its row the way the Heavy is: Harmony while
  *  she holds Yin-Yang Balance, the plain cast otherwise. */
@@ -230,17 +230,17 @@ const FiveThundersArray = bulingAction("Liberation - Five Thunders Spell Array",
 const ARRAYS = new Set<Action>([FiveThundersArray]);
 
 const Intro = bulingAction("Intro - Summon and Smite", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 7, animFrames: 80, noSwapFrames: 59,
+  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 7, animFrames: 80, blocks: { swap: 59 },
     animPriority: { 70: 2 }, castPriority: 11, motionStop: [7, 60],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
     // her team heal, at the cast (wuwalab's heals[0])
     { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 61, commitFrame: 7, mv: 13110, offtune: 8792, updateDebuffs: () => inflictElectroFlare(4) },
-  ], castConcerto: 1000,
+  ],
 });
 const Outro = bulingAction("Outro - Exorcism Spell", {
   animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     applyTeam(BULING_OUTRO, 1);
     applyTeam(EXORCISM_HEALS, 16);
@@ -262,7 +262,7 @@ function thunderSpell(stage: string, next: (() => Buff) | null, pay: () => void)
         revokeTeam(self);
         return;
       }
-      if (next && casting(Cast.Intro)) {
+      if (next && casting(Genre.Intro)) {
         revokeTeam(self);
         applyTeam(next(), 1);
       }
@@ -379,6 +379,7 @@ const BULING_TALENTS = new Talent({
 // off-tune is published nowhere and left 0, a real gap. S2's 24s ICD is not modelled
 const BULING_RESONATOR = new Resonator({
   id: 1307,
+  body: Body.FemaleMS,
   release: 2.85,
   name: "Buling",
   talent: BULING_TALENTS,

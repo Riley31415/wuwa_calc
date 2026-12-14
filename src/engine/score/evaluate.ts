@@ -1,7 +1,7 @@
 /** `evaluate()`: one action through its phases — cast, hit and end hooks, stats, damage and the gauges it banks. */
 import { setPhaseMask, clearHookLog, actionHook, capCounts, capHooks, capList, capture, CAST_PHASES, END_PHASES, hasConversions, HIT_PHASES, logPhase, ON_HIT_PHASES, phaseMask, runGlobals, runPhase } from "./phases.js";
 import { clearPrimaryAvg, anyNonZero, avgOf, cachedBase, dryVariants, primaryAvg, scorePart, scoreWithAfter } from "./variants.js";
-import { Stat, Cast, DESPAWN_TIME, Position, POSITION_NAME, Input } from "../def/stats.js";
+import { Stat, Genre, DESPAWN_TIME, Position, POSITION_NAME, Input } from "../def/stats.js";
 import { Timing, splitStop, DELAYS } from "../def/actiondef.js";
 import type { EnemyStat } from "../def/stats.js";
 import type { Action } from "../def/action.js";
@@ -14,7 +14,7 @@ import type { Gear } from "../def/gear.js";
 import type { TeamMember } from "../state/member.js";
 import { insertByDue, timedEntry } from "../state/timed.js";
 import type { Timed } from "../state/timed.js";
-import { ZERO_STATS, statRow, SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_TOTAL_DMG_INDEX, SUBTYPE_DAMAGE_TAKEN_INDEX } from "../state/row.js";
+import { ZERO_STATS, statRow, SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_TOTAL_DMG_INDEX, SUBTYPE_DAMAGE_TAKEN_INDEX, SUBTYPE_AMP2_INDEX } from "../state/row.js";
 import type { StatRow } from "../state/row.js";
 import { EMPTY_HELD, EMPTY_FORTE, EMPTY_FIELDS, enemyDef, enemyRes } from "../state/state.js";
 import type { State, HeldBuff } from "../state/state.js";
@@ -80,7 +80,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   ctx.tagWord = tagWordOf(action);
   // every action starts on its own type; a held Gear reassigns it from updateDebuffs() below, and
   // `typeOverride()` rebuilds `ctx.tagWord` when one does
-  ctx.overrideType = null; ctx.overrideSubtype = null; ctx.droppedCast = null;
+  ctx.overrideType = null; ctx.overrideSubtype = null; ctx.droppedGenre = null;
   // what this action grants and spends is recorded under this stamp (see runtime.ts's `applied`)
   ctx.actionStamp++;
   // whatever ran out by now goes first of all, so no phase below ever visits it — a buff running
@@ -108,8 +108,8 @@ export function evaluate(state: State, action: Action, triggered = false, source
   // a press of this member's own (their Outro too; a hit landing joins its press's, and a follow-up or
   // a Tune Break is nobody's) carries what moved their bars outside any row since: its before is the
   // bars ahead of that
-  const ownPress = !triggered || action.cast === Cast.Outro;
-  const carried = ctx.tracing && ownPress && action.half !== "hit" && action.cast !== Cast.TuneBreak &&
+  const ownPress = !triggered || action.genre === Genre.Outro;
+  const carried = ctx.tracing && ownPress && action.half !== "hit" && action.genre !== Genre.TuneBreak &&
     slot.background.length ? slot.background.splice(0) : null;
   // ...and a row ahead of that press reads its bars without them, before and after alike
   const lag = ctx.tracing && (carried ?? slot.background).length ? [0, 0, 0, 0, 0, 0, 0] : null;
@@ -121,7 +121,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   }
   const behind = lag && !carried ? lag : null;
 
-  if (castSide && casting(Cast.Intro)) adoptHandoff(state, slot, action);
+  if (castSide && casting(Genre.Intro)) adoptHandoff(state, slot, action);
 
   // A phase's own roster and stack counts are captured before it runs (see `capture()`), so
   // nothing a gear does mid-phase shifts the ground under whatever this engine iterates to next.
@@ -354,7 +354,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   }
   erWindow(slot, baseEnergy > 0 ? baseEnergy : 0, baseEnergy > 0 ? baseEnergy * (er - slot.constEr) / 100 : baseEnergy,
     flatEnergy);
-  // A Unison outro declares no Concerto spend (resonators/unison.ts), so it leaves the bar as it stands
+  // A Unison outro declares no Concerto spend (engine/def/unison.ts), so it leaves the bar as it stands
   slot.concerto = bank(slot.concerto, own[1]! + gain[1]!, cap[1]!);
   // Off-Tune Buildup Rate and its multiplier scale what an action *builds*, never what lands on the
   // bar directly: direct off-tune (Denia's half-bar surge) is already the amount the bar moves, so it
@@ -444,6 +444,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
     subtypeCritDmg: effective[SUBTYPE_CRIT_DMG_INDEX]!,
     subtypeTotalDmg: effective[SUBTYPE_TOTAL_DMG_INDEX]!,
     subtypeDamageTaken: effective[SUBTYPE_DAMAGE_TAKEN_INDEX]!,
+    subtypeAmp2: effective[SUBTYPE_AMP2_INDEX]!,
     dmgBonus: effective[Stat.DmgBonus]!,
     enemyRes: enemyRes(),
     enemyDef: enemyDef(),
@@ -465,7 +466,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
     opensFields,
   };
 
-  if (castSide && casting(Cast.Outro)) {
+  if (castSide && casting(Genre.Outro)) {
     const n = state.slots.length;
     state.active = (state.active + state.outroDir + n) % n;
   }
@@ -501,7 +502,7 @@ const NO_LENGTH = { realLen: 0, timestopBanked: 0, frames: 0 };
 function adoptHandoff(state: State, slot: TeamMember, action: Action): void {
   for (const gear of state.outroQueue.splice(0)) slot.addStack(gear, 1);
   const intro = action.formOf ?? action, qte = intro.qteFrames;
-  if (!qte) for (const gear of state.qteQueue.splice(0)) slot.addStack(gear, 1);
+  if (!qte) landQTE(state, slot);
   else insertByDue(state.timed, qteLanding(state, slot, state.real + qte));
   pendingQueue.push(...state.introQueue.splice(0));
 }
@@ -531,7 +532,7 @@ export function checkPress(state: State, press: Action, at: number): void {
   let opens = false;
   const neutral = state.neutral;
   state.neutral = false;
-  if (arriving && press.cast !== Cast.Intro && !neutral) {
+  if (arriving && press.genre !== Genre.Intro && !neutral) {
     const air = !state.inStart && slot.position === Position.Midair;
     ctx.state = state;
     ctx.slot = slot;
@@ -558,7 +559,7 @@ export function checkPress(state: State, press: Action, at: number): void {
   }
   pressSwapIn = opens;
   // an Intro always places its owner, wherever they came in
-  if (press.cast === Cast.Intro && press.endPosition === null)
+  if (press.genre === Genre.Intro && press.endPosition === null)
     throw new Error(`${slot.name}: ${press.name} declares no endPosition — every Intro places its owner`);
 }
 
@@ -566,11 +567,14 @@ let traceSeq = 0;
 /** Whether the press `checkPress()` just read was the one an arrival with no Intro opened on — taken by its row. */
 let pressSwapIn = false;
 
+/** An Outro's own buffs (`queueQTE`): on the incoming resonator, or the whole team. */
+function landQTE(state: State, slot: TeamMember): void {
+  for (const gear of state.qteQueue.splice(0)) slot.addStack(gear, 1);
+  for (const gear of state.qteTeamQueue.splice(0)) state.addStackGlobal(gear, 1);
+}
 /** The clock entry that lands an Outro's own buffs (`queueQTE`) on the Intro's QTE frame `due`. */
 function qteLanding(state: State, slot: TeamMember, due: number): Timed {
-  const land = (): void => {
-    for (const gear of state.qteQueue.splice(0)) slot.addStack(gear, 1);
-  };
+  const land = (): void => landQTE(state, slot);
   return timedEntry(due, null, state.active, null, undefined, land, undefined, undefined, undefined);
 }
 

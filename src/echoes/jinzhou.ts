@@ -1,16 +1,16 @@
 /**
  * Mainslot echoes and sonatas from Jinzhou (versions 1.0-1.4). Grouped by region rather than
  * version — generic/reused sets are filed here by their own earliest real release. A mainslot echo
- * is two things: an Action (`cast: Cast.Echo`) plus a piece held by whoever equips it — whatever
+ * is two things: an Action (`genre: Genre.Echo`) plus a piece held by whoever equips it — whatever
  * the cast itself does lives on that Action, while a flat equip passive is the Mainslot's `stats`.
  */
-import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Stat, Attribute, Type, Genre, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { handoff } from "../engine/hooks/buffs.js";
-import { casting, isActive, currentMember, both, onCast, onType, onApplied, lastHit, cancelHits, queueOutro, queue, applyCurrent, applyTeam, stacksOfTeam, revokeTeam, isHeld, lostOnSwap, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { casting, isActive, currentMember, both, onGenre, onType, onApplied, lastHit, cancelHits, queueOutro, queue, applyCurrent, applyTeam, stacksOfTeam, revokeTeam, isHeld, lostOnSwap, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { Action, Cooldown } from "../engine/def/action.js";
-import { HEALS, gainShield } from "../resonators/status.js";
+import { HEALS, gainShield } from "../engine/def/status.js";
 import { PseudoTransformEcho, SummonEcho, TransformEcho } from "./echo.js";
 
 /* -------------------------------------------------------------------------- generic, unowned */
@@ -25,7 +25,7 @@ export const BELL_BORNE_GEOCHELONE_MAINSLOT = new Mainslot({
   cost: 4,
 });
 export const BELL_BORNE_GEOCHELONE = new PseudoTransformEcho("Echo - Bell-Borne Geochelone", {
-  mainslot: BELL_BORNE_GEOCHELONE_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 32,
+  mainslot: BELL_BORNE_GEOCHELONE_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Glacio, scaling: Scaling.Def, type: Type.Echo, bullets: [{ hitFrame: 21, commitFrame: 0, mv: 14592,
     energy: 455 }],
   updateBuffs: () => applyTeam(BELL_BORNE_SHIELD),
@@ -45,7 +45,7 @@ export const HERON_MAINSLOT = new Mainslot({
   cost: 4,
 });
 export const HERON = new TransformEcho("Echo - Impermanence Heron", {
-  mainslot: HERON_MAINSLOT, castPosition: Position.Grounded, animFrames: 102,
+  mainslot: HERON_MAINSLOT, castPosition: Position.Grounded, animFrames: 102, blocks: { morph: 92 },
   // 4.85 off the hit itself, plus the flat 10 its own skill text hands back ("the current
   // character regains 10 Resonance Energy" once the smack-down lands)
   bullets: [{ hitFrame: 78, commitFrame: 59, mv: 31056, energy: 485, updateDebuffs: () => addGain({ energy: 1000 }) }],
@@ -97,7 +97,7 @@ export const MOONLIT_CLOUDS_5PC = new Sonata({
   id: 8,
   name: "Moonlit Clouds 5pc",
   sonata2pc: MOONLIT_CLOUDS_2PC,
-  grants: [{ on: onCast(Cast.Outro), buff: () => MOONLIT_CLOUDS_HANDOFF, to: BuffTarget.Next }],
+  grants: [{ on: onGenre(Genre.Outro), buff: () => MOONLIT_CLOUDS_HANDOFF, to: BuffTarget.Next }],
 });
 
 export const MOONLIT_CLOUDS_HANDOFF = handoff("Moonlit Clouds 5pc (outro)", () => addStat(Stat.BonusAtk, 22.5));
@@ -124,7 +124,7 @@ export const MOLTEN_RIFT_5PC = new Sonata({
   id: 2,
   name: "Molten Rift 5pc",
   sonata2pc: MOLTEN_RIFT_2PC,
-  grants: [{ on: onCast(Cast.Skill), buff: () => MOLTEN_RIFT_BUFF }],
+  grants: [{ on: onGenre(Genre.Skill), buff: () => MOLTEN_RIFT_BUFF }],
 });
 export const MOLTEN_RIFT_BUFF = new Buff({
   name: "Molten Rift 5pc",
@@ -157,18 +157,21 @@ export const INFERNO_RIDER_MAINSLOT = new Mainslot({
   cost: 4,
 });
 export const INFERNO_RIDER_1 = new TransformEcho("Echo - Inferno Rider 1", {
-  mainslot: INFERNO_RIDER_MAINSLOT, castPosition: Position.Grounded, animFrames: 20,
+  mainslot: INFERNO_RIDER_MAINSLOT, castPosition: Position.Grounded, animFrames: 67, blocks: { morph: 57 },
+    animPriority: { 0: 5, 19: 4, 57: 5 },
   cooldown: 60 * 20,
   bullets: [{ hitFrame: 15, commitFrame: 0, mv: 24240, energy: 378 }],
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const INFERNO_RIDER_2 = new TransformEcho("Echo - Inferno Rider 2", {
-  mainslot: INFERNO_RIDER_MAINSLOT, after: [INFERNO_RIDER_1.press], castPosition: Position.Grounded, animFrames: 39,
+  mainslot: INFERNO_RIDER_MAINSLOT, after: [INFERNO_RIDER_1.press], castPosition: Position.Grounded, animFrames: 95,
+    blocks: { morph: 85 }, animPriority: { 0: 5, 33: 4, 85: 5 },
   bullets: [{ hitFrame: 24, commitFrame: 5, mv: 28280, energy: 441 }],
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const INFERNO_RIDER_3 = new TransformEcho("Echo - Inferno Rider 3", {
-  mainslot: INFERNO_RIDER_MAINSLOT, after: [INFERNO_RIDER_2.press], castPosition: Position.Grounded, animFrames: 116,
+  mainslot: INFERNO_RIDER_MAINSLOT, after: [INFERNO_RIDER_2.press], castPosition: Position.Grounded, animFrames: 108,
+    blocks: { morph: 98 },
   bullets: [{ hitFrame: 59, commitFrame: 40, mv: 28280, energy: 441 }],
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
   afterAction: () => applyCurrent(INFERNO_RIDER_WINDOW, 1),
@@ -188,11 +191,12 @@ export const DREAMLESS_MAINSLOT = new Mainslot({
   id: 6000053,
   name: "Dreamless",
   cost: 4,
-  grants: [{ on: both(onCast(Cast.Liberation), () => currentMember().resonator?.name === "Havoc Rover"),
+  grants: [{ on: both(onGenre(Genre.Liberation), () => currentMember().resonator?.name === "Havoc Rover"),
     buff: DREAMLESS_ABYSS }],
 });
 export const DREAMLESS = new TransformEcho("Echo - Dreamless", {
-  mainslot: DREAMLESS_MAINSLOT, endPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 143,
+  mainslot: DREAMLESS_MAINSLOT, endPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 138,
+    blocks: { morph: 128 },
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, // 54.08%*5+270.40%
   // wuwalab commits each hit 19 frames ahead of it
   bullets: [...[31, 39, 48, 54, 62].map((f) => ({ hitFrame: f, commitFrame: f - 19, mv: 5408, energy: 84 })),
@@ -210,7 +214,7 @@ export const NM_CROWNLESS_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Basic]],
 });
 export const NM_CROWNLESS = new TransformEcho("Echo - Nightmare: Crownless", {
-  mainslot: NM_CROWNLESS_MAINSLOT, endPosition: Position.Grounded, animFrames: 41,
+  mainslot: NM_CROWNLESS_MAINSLOT, endPosition: Position.Grounded, animFrames: 52, blocks: { morph: 42 },
   // wuwalab's commit is 0 already, so the transform's - 14 leaves it there
   bullets: [{ hitFrame: 11, commitFrame: 0, mv: 26460, energy: 367 }],
   cooldown: new Cooldown({ frames: 60 * 12, charges: 3 }),
@@ -226,25 +230,29 @@ export const CROWNLESS_MAINSLOT = new Mainslot({
   cost: 4,
 });
 export const CROWNLESS_1 = new TransformEcho("Echo - Crownless 1", {
-  mainslot: CROWNLESS_MAINSLOT, castPosition: Position.Grounded, animFrames: 35,
+  mainslot: CROWNLESS_MAINSLOT, castPosition: Position.Grounded, animFrames: 86, blocks: { morph: 76 },
+    animPriority: { 0: 5, 30: 4, 76: 5 },
   cooldown: 60 * 20,
   bullets: [{ hitFrame: 10, commitFrame: 0, mv: 13408, energy: 209 }],
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
   updateBuffs: () => applyCurrent(CROWNLESS_WINDOW, 1),
 });
 export const CROWNLESS_2 = new TransformEcho("Echo - Crownless 2", {
-  mainslot: CROWNLESS_MAINSLOT, after: [CROWNLESS_1.press], castPosition: Position.Grounded, animFrames: 37,
+  mainslot: CROWNLESS_MAINSLOT, after: [CROWNLESS_1.press], castPosition: Position.Grounded, animFrames: 105,
+    blocks: { morph: 95 }, animPriority: { 0: 5, 30: 4, 95: 5 },
   bullets: [{ hitFrame: 21, commitFrame: 2, mv: 13408, energy: 209 }],
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const CROWNLESS_3 = new TransformEcho("Echo - Crownless 3", {
-  mainslot: CROWNLESS_MAINSLOT, after: [CROWNLESS_2.press], castPosition: Position.Grounded, animFrames: 30,
+  mainslot: CROWNLESS_MAINSLOT, after: [CROWNLESS_2.press], castPosition: Position.Grounded, animFrames: 74,
+    blocks: { morph: 64 }, animPriority: { 0: 5, 27: 4, 64: 5 },
   bullets: [{ hitFrame: 8, commitFrame: 0, mv: 10056, energy: 157 }, { hitFrame: 20, commitFrame: 1, mv: 10056,
     energy: 157 }],
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const CROWNLESS_4 = new TransformEcho("Echo - Crownless 4", {
-  mainslot: CROWNLESS_MAINSLOT, after: [CROWNLESS_3.press], castPosition: Position.Grounded, animFrames: 112,
+  mainslot: CROWNLESS_MAINSLOT, after: [CROWNLESS_3.press], castPosition: Position.Grounded, animFrames: 103,
+    blocks: { morph: 93 },
   // wuwalab commits each hit 19 frames ahead of it
   bullets: [42, 49, 73].map((f) => ({ hitFrame: f, commitFrame: f - 19, mv: 6704, energy: 104 })),
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
@@ -281,7 +289,8 @@ export const LAMPYLUMEN_MYRIAD_MAINSLOT = new Mainslot({
   cost: 4,
 });
 export const LAMPYLUMEN_MYRIAD_1 = new TransformEcho("Echo - Lampylumen Myriad 1", {
-  mainslot: LAMPYLUMEN_MYRIAD_MAINSLOT, castPosition: Position.Grounded, animFrames: 40,
+  mainslot: LAMPYLUMEN_MYRIAD_MAINSLOT, castPosition: Position.Grounded, animFrames: 78, blocks: { morph: 68 },
+    animPriority: { 0: 5, 36: 4, 68: 5 },
   cooldown: 60 * 20,
   bullets: [{ hitFrame: 32, commitFrame: 13, mv: 20016, energy: 312 }],
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo,
@@ -290,7 +299,7 @@ export const LAMPYLUMEN_MYRIAD_1 = new TransformEcho("Echo - Lampylumen Myriad 1
 });
 export const LAMPYLUMEN_MYRIAD_2 = new TransformEcho("Echo - Lampylumen Myriad 2", {
   mainslot: LAMPYLUMEN_MYRIAD_MAINSLOT, after: [LAMPYLUMEN_MYRIAD_1.press], castPosition: Position.Grounded,
-    animFrames: 54,
+    animFrames: 54, animPriority: { 0: 5, 48: 4, 54: 5 },
   bullets: [{ hitFrame: 46, commitFrame: 27, mv: 20016, energy: 312 }],
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo,
   // a stack a shock
@@ -298,7 +307,7 @@ export const LAMPYLUMEN_MYRIAD_2 = new TransformEcho("Echo - Lampylumen Myriad 2
 });
 export const LAMPYLUMEN_MYRIAD_3 = new TransformEcho("Echo - Lampylumen Myriad 3", {
   mainslot: LAMPYLUMEN_MYRIAD_MAINSLOT, after: [LAMPYLUMEN_MYRIAD_2.press], castPosition: Position.Grounded,
-    animFrames: 92,
+    animFrames: 89, blocks: { morph: 79 },
   bullets: [{ hitFrame: 48, commitFrame: 29, mv: 26688, energy: 417 }],
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo,
   // a stack a shock
@@ -372,7 +381,7 @@ export const SIERRA_GALE_5PC = new Sonata({
   id: 4,
   name: "Sierra Gale 5pc",
   sonata2pc: SIERRA_GALE_2PC,
-  grants: [{ on: onCast(Cast.Intro), buff: () => SIERRA_GALE_INTRO }],
+  grants: [{ on: onGenre(Genre.Intro), buff: () => SIERRA_GALE_INTRO }],
 });
 export const SIERRA_GALE_INTRO = new Buff({
   name: "Sierra Gale 5pc",
@@ -424,7 +433,8 @@ export const MOURNING_AIX_MAINSLOT = new Mainslot({
   cost: 4,
 });
 export const MOURNING_AIX = new TransformEcho("Echo - Mourning Aix", {
-  mainslot: MOURNING_AIX_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 102,
+  mainslot: MOURNING_AIX_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 97,
+    blocks: { morph: 87 },
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo, // 157.44%+236.16%
   bullets: [{ hitFrame: 23, commitFrame: 4, mv: 15744, energy: 246 }, { hitFrame: 68, commitFrame: 49, mv: 23616,
     energy: 369 }],
@@ -444,7 +454,7 @@ export const CELESTIAL_LIGHT_5PC = new Sonata({
   id: 5,
   name: "Celestial Light 5pc",
   sonata2pc: CELESTIAL_LIGHT_2PC,
-  grants: [{ on: onCast(Cast.Intro), buff: () => CELESTIAL_LIGHT_INTRO }],
+  grants: [{ on: onGenre(Genre.Intro), buff: () => CELESTIAL_LIGHT_INTRO }],
 });
 export const CELESTIAL_LIGHT_INTRO = new Buff({
   name: "Celestial Light 5pc",
@@ -462,7 +472,7 @@ export const MECH_ABOMINATION_MAINSLOT = new Mainslot({
   cost: 4,
 });
 export const MECH_ABOMINATION = new PseudoTransformEcho("Echo - Mech Abomination", {
-  mainslot: MECH_ABOMINATION_MAINSLOT, castPosition: Position.Grounded, animFrames: 32,
+  mainslot: MECH_ABOMINATION_MAINSLOT, castPosition: Position.Grounded,
     bullets: [{ hitFrame: 0, mv: 4864, energy: 76 }],
   cooldown: 60 * 20,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
@@ -473,7 +483,7 @@ export const MECH_ABOMINATION = new PseudoTransformEcho("Echo - Mech Abomination
   },
 });
 export const MECH_WASTE = new Action("Echo - Mech Abomination: Mech Waste", {
-  cast: Cast.Echo, element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Outro,
+  genre: Genre.Echo, element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Outro,
   bullets: [{ hitFrame: 53, mv: 32000, energy: 152 }, { hitFrame: 121, mv: 16000 }],
 });
 export const MECH_ABOMINATION_ATK = new Buff({
@@ -516,38 +526,39 @@ export const THUNDERING_MEPHIS_MAINSLOT = new Mainslot({
   cost: 4,
 });
 export const THUNDERING_MEPHIS_1 = new TransformEcho("Echo - Thundering Mephis 1", {
-  mainslot: THUNDERING_MEPHIS_MAINSLOT, castPosition: Position.Grounded, animFrames: 29,
+  mainslot: THUNDERING_MEPHIS_MAINSLOT, castPosition: Position.Grounded, animFrames: 65, blocks: { morph: 55 },
+    animPriority: { 0: 5, 21: 4, 55: 5 },
   cooldown: 60 * 20,
   bullets: [{ hitFrame: 6, commitFrame: 0, mv: 13261, energy: 207 }],
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const THUNDERING_MEPHIS_2 = new TransformEcho("Echo - Thundering Mephis 2", {
   mainslot: THUNDERING_MEPHIS_MAINSLOT, after: [THUNDERING_MEPHIS_1.press], castPosition: Position.Grounded,
-    animFrames: 29,
+    animFrames: 64, blocks: { morph: 54 }, animPriority: { 0: 5, 27: 4, 54: 5 },
   bullets: [{ hitFrame: 11, commitFrame: 0, mv: 13261, energy: 207 }],
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const THUNDERING_MEPHIS_3 = new TransformEcho("Echo - Thundering Mephis 3", {
   mainslot: THUNDERING_MEPHIS_MAINSLOT, after: [THUNDERING_MEPHIS_2.press], castPosition: Position.Grounded,
-    animFrames: 29,
+    animFrames: 44, blocks: { morph: 34 }, animPriority: { 0: 5, 27: 4, 34: 5 },
   bullets: [{ hitFrame: 8, commitFrame: 0, mv: 13261, energy: 207 }],
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const THUNDERING_MEPHIS_4 = new TransformEcho("Echo - Thundering Mephis 4", {
   mainslot: THUNDERING_MEPHIS_MAINSLOT, after: [THUNDERING_MEPHIS_3.press], castPosition: Position.Grounded,
-    animFrames: 38,
+    animFrames: 56, blocks: { morph: 46 }, animPriority: { 0: 5, 33: 4, 46: 5 },
   bullets: [{ hitFrame: 16, commitFrame: 0, mv: 13261, energy: 207 }],
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const THUNDERING_MEPHIS_5 = new TransformEcho("Echo - Thundering Mephis 5", {
   mainslot: THUNDERING_MEPHIS_MAINSLOT, after: [THUNDERING_MEPHIS_4.press], castPosition: Position.Grounded,
-    animFrames: 29,
+    animFrames: 56, blocks: { morph: 46 }, animPriority: { 0: 5, 27: 4, 46: 5 },
   bullets: [{ hitFrame: 11, commitFrame: 0, mv: 13261, energy: 207 }],
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const THUNDERING_MEPHIS_6 = new TransformEcho("Echo - Thundering Mephis 6", {
   mainslot: THUNDERING_MEPHIS_MAINSLOT, after: [THUNDERING_MEPHIS_5.press], castPosition: Position.Grounded,
-    animFrames: 114,
+    animFrames: 104, blocks: { morph: 94 },
   // the final strike, then wuwalab's three thunders
   // wuwalab commits each hit 19 frames ahead of it
   bullets: [{ hitFrame: 42, commitFrame: 23, mv: 18944, energy: 296 },
@@ -569,14 +580,16 @@ export const TEMPEST_MEPHIS_MAINSLOT = new Mainslot({
   cost: 4,
 });
 export const TEMPEST_MEPHIS_1 = new TransformEcho("Echo - Tempest Mephis 1", {
-  mainslot: TEMPEST_MEPHIS_MAINSLOT, castPosition: Position.Grounded, animFrames: 63,
+  mainslot: TEMPEST_MEPHIS_MAINSLOT, castPosition: Position.Grounded, animFrames: 92, blocks: { morph: 82 },
+    animPriority: { 0: 5, 60: 4, 82: 5 },
   cooldown: 60 * 20,
-  // wuwalab commits each hit 19 frames ahead of it, and the one past the animation by its end
-  bullets: [44, 64, 83, 102].map((f) => ({ hitFrame: f, commitFrame: Math.min(f - 19, 63), mv: 10248, energy: 160 })),
+  // wuwalab commits each hit 19 frames ahead of it, and those past its next press's window by its start
+  bullets: [44, 64, 83, 102].map((f) => ({ hitFrame: f, commitFrame: Math.min(f - 19, 60), mv: 10248, energy: 160 })),
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const TEMPEST_MEPHIS_2 = new TransformEcho("Echo - Tempest Mephis 2", {
-  mainslot: TEMPEST_MEPHIS_MAINSLOT, after: [TEMPEST_MEPHIS_1.press], castPosition: Position.Grounded, animFrames: 72,
+  mainslot: TEMPEST_MEPHIS_MAINSLOT, after: [TEMPEST_MEPHIS_1.press], castPosition: Position.Grounded, animFrames: 58,
+    blocks: { morph: 48 },
   bullets: [{ hitFrame: 28, commitFrame: 9, mv: 17568, energy: 274 }],
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
   afterHit: () => applyCurrent(TEMPEST_MEPHIS_WINDOW, 1),
@@ -595,7 +608,7 @@ export const NM_MEPHIS_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Electro], [Stat.DmgBonus, 12, Type.Liberation]],
 });
 export const NM_MEPHIS = new TransformEcho("Echo - Nightmare: Thundering Mephis", {
-  mainslot: NM_MEPHIS_MAINSLOT, castPosition: Position.Grounded, animFrames: 92,
+  mainslot: NM_MEPHIS_MAINSLOT, castPosition: Position.Grounded, animFrames: 93, blocks: { morph: 83 },
   bullets: [{ hitFrame: 59, commitFrame: 40, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
@@ -610,7 +623,7 @@ export const NM_TEMPEST_MEPHIS_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Electro], [Stat.DmgBonus, 12, Type.Skill]],
 });
 export const NM_TEMPEST_MEPHIS = new TransformEcho("Echo - Nightmare: Tempest Mephis", {
-  mainslot: NM_TEMPEST_MEPHIS_MAINSLOT, castPosition: Position.Grounded, animFrames: 219,
+  mainslot: NM_TEMPEST_MEPHIS_MAINSLOT, castPosition: Position.Grounded, animFrames: 212, blocks: { morph: 202 },
   bullets: [{ hitFrame: 138, commitFrame: 119, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
@@ -631,7 +644,7 @@ export const VOID_THUNDER_5PC = new Sonata({
   id: 3,
   name: "Void Thunder 5pc",
   sonata2pc: VOID_THUNDER_2PC,
-  grants: [{ on: onCast(Cast.Heavy, Cast.Skill), buff: VOID_THUNDER_STACKS }],
+  grants: [{ on: onGenre(Genre.Heavy, Genre.Skill), buff: VOID_THUNDER_STACKS }],
 });
 
 /** Fallacy, a generic HP-scaling spectro mainslot echo. Its cast puts up a team-wide +10% ATK,
@@ -642,7 +655,7 @@ export const FALLACY_MAINSLOT = new Mainslot({
   id: 6000060,
   name: "Fallacy of No Return",
   cost: 4,
-  updateBuffs: () => { if (casting(Cast.Intro)) revokeTeam(FALLACY_TEAM); },
+  updateBuffs: () => { if (casting(Genre.Intro)) revokeTeam(FALLACY_TEAM); },
   applyStats: () => { if (stacksOfTeam(FALLACY_TEAM)) addStat(Stat.ER, 10); },
 });
 export const FALLACY = new SummonEcho("Echo - Fallacy of No Return", {

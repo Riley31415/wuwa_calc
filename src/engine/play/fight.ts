@@ -2,7 +2,7 @@
 import { resolvedIntro, INTRO_ENTRY, SWAP, leavesField, ActionGroup, MoveAfter, TimedStep, SKIP, EveryOther } from "../def/action.js";
 import type { Action } from "../def/action.js";
 import { DOUBLE_ENTRY, SWAP_EXIT, FREE_INTRO } from "../def/markers.js";
-import { isCast } from "../hooks/reads.js";
+import { isGenre } from "../hooks/reads.js";
 import { PLAYING, run, swapInOf } from "./run.js";
 import type { Result } from "../score/result.js";
 import { inputActions } from "./inputs.js";
@@ -10,7 +10,7 @@ import { teamPlayable, slotPosition, checkSwapOuts, trailingRun } from "../def/r
 import type { Rotation, Chain } from "../def/rotation.js";
 import { ctx, resolving } from "../state/runtime.js";
 import type { State } from "../state/state.js";
-import { Position, Cast, Input } from "../def/stats.js";
+import { Position, Genre, Input } from "../def/stats.js";
 import { useDelays } from "../def/actiondef.js";
 
 /** Each team's learned visit successors (`State.successor`), by its rotations — the order visits
@@ -220,7 +220,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     if (!outro && finalTo >= 0) {
       const rows = out[section]!, name = state.slots[finalFrom]!.name;
       for (let k = rows.length - 1; k >= 0 && !outro; k--)
-        if (rows[k]!.member === name && isCast(rows[k]!.action, Cast.Outro) && !rows[k]!.queued) outro = rows[k]!;
+        if (rows[k]!.member === name && isGenre(rows[k]!.action, Genre.Outro) && !rows[k]!.queued) outro = rows[k]!;
     }
     if (outro) {
       const rows = out[section]!;
@@ -358,7 +358,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     // an exit resolver that played a plain swap (no Outro, so no Intro) hands over as a written SWAP does
     const name = state.slots[i]!.name;
     const resolvedSwap = !swapped && !!chain.exit?.resolveFn && snaps.some((r) => r.member === name &&
-      r.action.input === Input.SwapOut && r.action.cast !== Cast.Outro && !r.queued);
+      r.action.input === Input.SwapOut && r.action.genre !== Genre.Outro && !r.queued);
     if (resolvedSwap) swapped = true;
     // an Outro row advances the field itself (evaluate.ts); a swap hands it forward here
     if (final && !swapped) {
@@ -379,7 +379,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     if (closes && !swapped && !final) {
       const name = state.slots[i]!.name;
       for (let k = snaps.length - 1; k >= 0 && at < 0; k--)
-        if (snaps[k]!.member === name && isCast(snaps[k]!.action, Cast.Outro) && !snaps[k]!.queued) at = k;
+        if (snaps[k]!.member === name && isGenre(snaps[k]!.action, Genre.Outro) && !snaps[k]!.queued) at = k;
     }
     if (at >= 0) {
       place(snaps);
@@ -396,7 +396,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
       if (section + 1 >= count && !final && !swapped) {
         const name = state.slots[i]!.name;
         for (let k = snaps.length - 1; k >= 0 && !fightEnd; k--)
-          if (snaps[k]!.member === name && isCast(snaps[k]!.action, Cast.Outro) && !snaps[k]!.queued)
+          if (snaps[k]!.member === name && isGenre(snaps[k]!.action, Genre.Outro) && !snaps[k]!.queued)
           fightEnd = snaps[k]!;
       }
       opensAt = state.gameOf(Math.max(state.real, state.playsTo));
@@ -405,7 +405,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
         const rows = out[section]!, name = state.slots[i]!.name;
         pendingAt = -1;
         for (let k = rows.length - 1; k >= rows.length - snaps.length && pendingAt < 0; k--)
-          if (rows[k]!.member === name && isCast(rows[k]!.action, Cast.Outro) && !rows[k]!.queued) pendingAt = k;
+          if (rows[k]!.member === name && isGenre(rows[k]!.action, Genre.Outro) && !rows[k]!.queued) pendingAt = k;
         pendingOpens = state.slots[state.active]!.handoffAt;
       } else {
         closing = true;
