@@ -20,7 +20,7 @@
  * all — so a Jinhsi beside Suoming never holds it. Anybody else simply adopts and drops the Intro
  * marker on their Intro row.
  */
-import { Genre, Stat } from "./stats.js";
+import { Cast, Stat } from "./stats.js";
 import { Buff } from "./gear.js";
 import type { Action } from "./action.js";
 import { applied, casting, currentCast, currentTeam, hitting, inflicting, lastHit, applyOn, queueOutro, applyCurrent, isHeld, removeStack, revokeCurrent, stacksOfTeam, gained, addStat, frozenStacks } from "../hooks/context.js";
@@ -32,7 +32,7 @@ import { applied, casting, currentCast, currentTeam, hitting, inflicting, lastHi
 export const UNISON = new Buff({
   name: "Unison",
   updateBuffs: () => {
-    if (!casting(Genre.Outro)) return;
+    if (!casting(Cast.Outro)) return;
     revokeCurrent(UNISON);
     queueOutro(UNISON_INTRO);
   },
@@ -78,7 +78,7 @@ export const UNISON_RESPONSE = new Buff({
 
 /** An Intro row paid out: on its last hit, or at its end where it has none to land. */
 function introPaid(): boolean {
-  return casting(Genre.Intro) && (hitting() ? lastHit() : !currentCast().bullets.length);
+  return casting(Cast.Intro) && (hitting() ? lastHit() : !currentCast().bullets.length);
 }
 
 /** What a responder's Unison Intro form declares in its updateBuffs — the handoff is adopted ahead
@@ -96,7 +96,7 @@ export const unisonResponse = inflicting(() => applied(UNISON_RESPONSE) > 0);
  *  action's own updateBuffs runs ahead of every held Gear's in the same phase, so that addition is
  *  in `gained()` before this is ever checked. */
 export const consumedConcerto = (): boolean =>
-  currentCast().castConcerto + gained("concerto") < 0 && !casting(Genre.Outro);
+  currentCast().castConcerto + gained("concerto") < 0 && !casting(Cast.Outro);
 
 /** Suoming's S6 on the team: every stack of Unison Boon pays half again — +4.5% rather than +3%.
  *  Put up team-wide by that sequence's own combatStart. */

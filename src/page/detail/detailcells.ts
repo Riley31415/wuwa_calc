@@ -51,9 +51,8 @@ function blockPanel(sel: CellSel): string {
   if (energyCells) lines.push(["Energy Generated", fmt(energy, energyDigits, true, false)]);
   if (tuneCells) lines.push(["Offtune Buildup", fmt(gained, tuneDigits, true, false)]);
   if (!lines.length) return "";
-  return `<span class="pop stat blocksum"><table>`
-    + lines.map(([k, v]) => `<tr><td class="k">${esc(k)}</td><td class="v">${esc(v)}</td></tr>`).join("")
-    + `</table></span>`;
+  return `<table>${lines.map(([k, v]) => `<tr><td class="k">${esc(k)}</td><td class="v">${esc(v)}</td></tr>`)
+    .join("")}</table>`;
 }
 /** The block a press picked out: what it can reach, read once at the press, and the two corners it
  *  spans — `ar`/`ac` where the press landed and stays, `fr` the row the pointer has taken the other
@@ -283,7 +282,7 @@ function trackBlock(): void {
     dropPanel();
     return;
   }
-  drivePanel(sel.rows[row]!.children[sel.cols[col]!.nth]!, html);
+  drivePanel(sel.rows[row]!.children[sel.cols[col]!.nth]!, `<span class="pop stat blocksum">${html}</span>`);
 }
 /** The block is re-aimed a frame at a time. A mouse reports itself far oftener than the screen is
  *  drawn, and each aim reads the table's own layout back, which is the one thing a pointer handler
@@ -362,12 +361,12 @@ function copyLog(sel: CellSel, mode: CopyMode): void {
       .map((row) => row.map(copyText))],
     () => blockCells(sel).flat(), () => heads);
 }
-/** Hang the copy buttons under the log's block, its sum standing to their left. */
+/** Hang the copy buttons under the log's block, its sum heading the same menu. */
 function logButtons(sel: CellSel): void {
   if (!cellSelBox) return;
   const html = sel.r0 === sel.r1 ? "" : blockPanel(sel);
-  const corner = sel.rows[sel.r1]!.children[sel.cols[sel.c1]!.nth]!;
-  showCopyMenu(cellSelBox, (mode) => copyLog(sel, mode), html ? (menu) => drivePanel(corner, html, menu) : undefined);
+  dropPanel();
+  showCopyMenu(cellSelBox, (mode) => copyLog(sel, mode), html && `<div class="copysum">${html}</div>`);
 }
 /** Pick a block of log cells with the table's gestures (cellpick.ts): a click or tap opens the cell's
  *  panel, a hold or drag is a block, whose sum (`blockPanel`) stands once the press lets go. */

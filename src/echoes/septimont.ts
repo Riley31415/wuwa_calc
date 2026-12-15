@@ -1,9 +1,9 @@
 /** Mainslot echoes and sonatas from Septimont (versions 2.5-2.7). */
-import { Stat, Attribute, Type, Genre, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata3pc, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { NM_HECATE_MAINSLOT } from "./rinascita.js";
-import { casting, applied, appliedByMe, onGenre, onType, onApplied, cancelHits, queue, stacksOf, stacksOfEnemy, stacksOfTeam, applyCurrent, applyTeam, maxEnergy, addStat } from "../engine/hooks/context.js";
+import { casting, applied, appliedByMe, onCast, onType, onApplied, cancelHits, queue, stacksOf, stacksOfEnemy, stacksOfTeam, applyCurrent, applyTeam, maxEnergy, addStat } from "../engine/hooks/context.js";
 import { Action, Cooldown } from "../engine/def/action.js";
 import { SHIELD, HAVOC_BANE } from "../engine/def/status.js";
 import { PseudoTransformEcho, InstaSummonEcho, SummonEcho, TransformEcho } from "./echo.js";
@@ -32,7 +32,7 @@ export const FALSE_SOVEREIGN_MAINSLOT = new Mainslot({
   id: 6000121,
   name: "False Sovereign",
   cost: 4,
-  updateBuffs: () => { if (casting(Genre.Intro)) queue(FALSE_SOVEREIGN_INTRO); },
+  updateBuffs: () => { if (casting(Cast.Intro)) queue(FALSE_SOVEREIGN_INTRO); },
   stats: [[Stat.DmgBonus, 12, Attribute.Electro], [Stat.DmgBonus, 12, Type.Heavy]],
 });
 export const FALSE_SOVEREIGN = new TransformEcho("Echo - False Sovereign", {
@@ -111,8 +111,8 @@ export const CLAWPRINT_5PC = new Sonata({
   name: "Flaming Clawprint 5pc",
   sonata2pc: CLAWPRINT_2PC,
   grants: [
-    { on: onGenre(Genre.Liberation), buff: CLAWPRINT_TEAM, to: BuffTarget.Team },
-    { on: onGenre(Genre.Liberation), buff: CLAWPRINT_LIBERATION },
+    { on: onCast(Cast.Liberation), buff: CLAWPRINT_TEAM, to: BuffTarget.Team },
+    { on: onCast(Cast.Liberation), buff: CLAWPRINT_LIBERATION },
   ],
 });
 
@@ -189,9 +189,9 @@ const LAW_OF_HARMONY_ECHOES = new EchoRecord({ lostWith: LAW_OF_HARMONY_TEAM, te
 export const LAW_OF_HARMONY_3PC = new Sonata3pc({
   id: 21,
   name: "Law of Harmony 3pc",
-  echoes: [FENRICO_MAINSLOT], grants: [{ on: onGenre(Genre.Echo), buff: LAW_OF_HARMONY_SELF }],
+  echoes: [FENRICO_MAINSLOT], grants: [{ on: onCast(Cast.Echo), buff: LAW_OF_HARMONY_SELF }],
   updateBuffs: () => {
-    if (!casting(Genre.Echo)) return;
+    if (!casting(Cast.Echo)) return;
     if (stacksOfTeam(LAW_OF_HARMONY_TEAM) >= 4 || LAW_OF_HARMONY_ECHOES.claim()) applyTeam(LAW_OF_HARMONY_TEAM, 1);
   },
 });

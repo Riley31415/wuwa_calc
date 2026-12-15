@@ -1,4 +1,4 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -23,32 +23,32 @@ function yangyangAction(id: string, def: object): Action {
 const Intro = yangyangAction("Intro - Cerulean Song", {
   input: Input.Intro, endPosition: Position.Midair, qteFrames: 34, animFrames: 54, blocks: { swap: 48 },
     animPriority: { 0: 11, 54: 1 }, castPriority: 11, motionStop: [0, 36],
-  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 38, mv: 7952, energy: 500, offtune: 3600 },
     { hitFrame: 44, commitFrame: 38, mv: 7952, energy: 500, offtune: 3600 },
   ], castForte1: 1,
 });
 const Outro = yangyangAction("Outro - Whispering Breeze", {
   animFrames: 0,
-  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(WHISPERING_BREEZE),
 });
 
 const BA1 = yangyangAction("Basic - Feather as Blade 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 21, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 21, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 10, mv: 4473, energy: 75, concerto: 240, offtune: 2400 }]});
 const BA2 = yangyangAction("Basic - Feather as Blade 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 27, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 27, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 13, mv: 5964, energy: 100, concerto: 320, offtune: 3200 }]});
 const BA3 = yangyangAction("Basic - Feather as Blade 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 13, mv: 4681, energy: 78, concerto: 251, offtune: 2520 },
     { hitFrame: 28, mv: 4681, energy: 78, concerto: 251, offtune: 2520 },
   ]});
 // Stage 4's last hit banks a Melody
 const BA4 = yangyangAction("Basic - Feather as Blade 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 69, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 69, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 5, mv: 5936, energy: 100, concerto: 318, offtune: 3192 },
     { hitFrame: 16, mv: 5936, energy: 100, concerto: 318, offtune: 3192 },
@@ -58,27 +58,27 @@ const BA4 = yangyangAction("Basic - Feather as Blade 4", { input: Input.Basic, i
 // at three Melodies the Heavy Attack, Dodge Counter and mid-air Basic are their Stormy Strike /
 // Feather Release forms instead
 const HA = yangyangAction("Heavy - Feather as Blade", { input: Input.BasicHold, animFrames: 34, animPriority: { 0: 2 },
-  castPriority: 2, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
     { hitFrame: 19, commitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
     { hitFrame: 23, commitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
   ]});
 const DC = yangyangAction("Dodge Counter - Feather as Blade", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
-  animFrames: 35, animPriority: { 0: 8, 7: 2 }, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter,
+  animFrames: 35, animPriority: { 0: 8, 7: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
   type: Type.Heavy, bullets: [
     { hitFrame: 21, mv: 8707, energy: 136, concerto: 198, offtune: 2000 },
     { hitFrame: 27, commitFrame: 21, mv: 8707, energy: 136, concerto: 198, offtune: 2000 },
   ]});
 // "Use Basic Attack after Heavy Attack or Dodge Counter"; deals Heavy Attack DMG and banks a Melody
 const ZephyrSong = yangyangAction("Basic - Zephyr Song", { input: Input.Basic, inputPriority: 1, after: [HA, DC],
-  animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Heavy,
+  animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
   bullets: [
     { hitFrame: 11, commitFrame: 2, mv: 10661, energy: 178, concerto: 572, offtune: 5760, forte1: 1 },
   ]});
 const MA = yangyangAction("Mid-air - Feather as Blade Plunge", { input: Input.Basic, castPosition: Position.Midair,
   maxForte1: 2, endPosition: Position.Grounded, animFrames: 57, animPriority: { 0: 6, 45: 2 }, castPriority: 6,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 33, mv: 9244, energy: 51, concerto: 100, offtune: 4960 },
   ]});
 
@@ -89,7 +89,7 @@ const STORMY = [
 ];
 const StormyStrike = yangyangAction("Heavy - Stormy Strike", { endPosition: Position.Midair, input: Input.BasicHold,
   inputPriority: 1, minForte1: 3, animFrames: 48, animPriority: { 0: 2 }, castPriority: 2, node: Node.Forte,
-  genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
     { hitFrame: 19, commitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
     { hitFrame: 23, commitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
@@ -97,7 +97,7 @@ const StormyStrike = yangyangAction("Heavy - Stormy Strike", { endPosition: Posi
   ]});
 const StormyDC = yangyangAction("Dodge Counter - Stormy Strike", { input: Input.Basic, inputPriority: 11,
   after: [SUCCESSFUL_DODGE], minForte1: 3, endPosition: Position.Midair, animFrames: 64, animPriority: { 0: 8, 7: 2 },
-  castPriority: 8, node: Node.Forte, genre: Genre.DodgeCounter, type: Type.Heavy, bullets: [
+  castPriority: 8, node: Node.Forte, cast: Cast.DodgeCounter, type: Type.Heavy, bullets: [
     { hitFrame: 21, mv: 8707, energy: 136, concerto: 198, offtune: 2000 },
     { hitFrame: 27, commitFrame: 21, mv: 8707, energy: 136, concerto: 198, offtune: 2000 },
     { hitFrame: 47, mv: 3802, energy: 63, concerto: 204, offtune: 2040 },
@@ -107,7 +107,7 @@ const StormyDC = yangyangAction("Dodge Counter - Stormy Strike", { input: Input.
 const FeatherRelease = yangyangAction("Forte Mid-air - Feather Release", { input: Input.Basic, inputPriority: 1,
   castPosition: Position.Midair, minForte1: 3, endPosition: Position.Grounded, resetForte1: true,
   animFrames: 119, animPriority: { 0: 6, 62: 2 }, castPriority: 6,
-  node: Node.Forte, genre: Genre.Basic, type: Type.Basic, bullets: [
+  node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 2173, energy: 36, concerto: 100, offtune: 1167 },
     { hitFrame: 21, mv: 2173, energy: 36, concerto: 100, offtune: 1167 },
     { hitFrame: 27, mv: 2173, energy: 36, concerto: 100, offtune: 1167 },
@@ -120,7 +120,7 @@ const FeatherRelease = yangyangAction("Forte Mid-air - Feather Release", { input
 
 // banks its Melody on cast (wuwalab's frame-0 resource gain)
 const Skill = yangyangAction("Skill - Zephyr Domain", { input: Input.Skill, animFrames: 44, animPriority: { 0: 4,
-  44: 2 }, castPriority: 4, cooldown: 60 * 10, node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
+  44: 2 }, castPriority: 4, cooldown: 60 * 10, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 17, mv: 3453, energy: 118, offtune: 590 },
     { hitFrame: 29, commitFrame: 17, mv: 3453, energy: 118, offtune: 590 },
     { hitFrame: 41, commitFrame: 17, mv: 3453, energy: 118, offtune: 590 },
@@ -131,7 +131,7 @@ const Skill = yangyangAction("Skill - Zephyr Domain", { input: Input.Skill, anim
 const SPIRAL = { commitFrame: 63, mv: 4658, offtune: 3072 };
 const Liberation = yangyangAction("Liberation - Wind Spirals", { input: Input.Liberation, animFrames: 133,
   animPriority: { 0: 10 }, castPriority: 10, timestop: [0, 133], motionStop: [0, 69], cooldown: 60 * 16,
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, bullets: [
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 75, ...SPIRAL },
     { hitFrame: 83, ...SPIRAL },
     { hitFrame: 92, ...SPIRAL },

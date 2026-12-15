@@ -1,4 +1,4 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Genre, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -25,18 +25,18 @@ function mortefiAction(id: string, def: object): Action {
 // --- basics, mid-air, dodge counter, heavy (Impromptu Show) — BA2/BA4 fold multiple hits into
 //     one action, same as their own mv already did
 const BA1 = mortefiAction("Basic - Impromptu Show 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 21, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 12, mv: 4830, energy: 86, concerto: 277, offtune: 2800, forte1: 5 }]});
 const BA2 = mortefiAction("Basic - Impromptu Show 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 35, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  animFrames: 35, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 4078, energy: 73, concerto: 234, offtune: 2360, forte1: 5 },
     { hitFrame: 18, mv: 4078, energy: 73, concerto: 234, offtune: 2360, forte1: 5 },
   ]});
 const BA3 = mortefiAction("Basic - Impromptu Show 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 40, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 40, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 24, mv: 10730, energy: 192, concerto: 616, offtune: 6160, forte1: 10 }]});
 const BA4 = mortefiAction("Basic - Impromptu Show 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 91, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  animFrames: 91, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 2102, energy: 37, concerto: 120, offtune: 1200, forte1: 2 },
     { hitFrame: 24, mv: 2102, energy: 37, concerto: 120, offtune: 1200, forte1: 2 },
     { hitFrame: 30, mv: 2102, energy: 37, concerto: 120, offtune: 1200, forte1: 2 },
@@ -45,18 +45,18 @@ const BA4 = mortefiAction("Basic - Impromptu Show 4", { input: Input.Basic, inpu
   ]});
 
 const HA = mortefiAction("Heavy - Impromptu Show", { input: Input.BasicHold, castPriority: 2, node: Node.Normal,
-  genre: Genre.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 16701, energy: 240, concerto: 768,
+  cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 16701, energy: 240, concerto: 768,
   offtune: 9600 }] });
 const MA1 = mortefiAction("Mid-air - Impromptu Show 1", { input: Input.Basic, castPosition: Position.Midair,
-  animFrames: 11, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 11, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 0, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }]});
 const MA2 = mortefiAction("Mid-air - Impromptu Show 2", { input: Input.Basic, inputPriority: 1, after: [MA1],
-  castPosition: Position.Midair, animFrames: 11, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+  castPosition: Position.Midair, animFrames: 11, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
     type: Type.Basic,
   bullets: [{ hitFrame: 0, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }]});
 const DC = mortefiAction("Dodge Counter - Impromptu Show", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
-  animFrames: 48, animPriority: { 7: 2 }, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter,
+  animFrames: 48, animPriority: { 7: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
     type: Type.Basic,
   bullets: [{ hitFrame: 32, mv: 19498, energy: 350, concerto: 640, offtune: 6400, forte1: 20 }]});
 
@@ -65,14 +65,14 @@ const DC = mortefiAction("Dodge Counter - Impromptu Show", { inputPriority: 10, 
 // replaced by Fury Fugue once Annoyance reaches 100
 const Skill = mortefiAction("Skill - Passionate Variation", {
   input: Input.Skill, animFrames: 46, animPriority: { 22: 3 }, castPriority: 4, cooldown: 60 * 14,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [{ hitFrame: 16, mv: 20876, energy: 1000,
+  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 16, mv: 20876, energy: 1000,
     offtune: 7200, forte1: 40 }], castConcerto: 1800,
   updateBuffs: () => applyCurrent(PASSIONATE_TAIL, 1),
 });
 
 // --- forte circuit: Fury Fugue — spends every point of Annoyance, considered Resonance Skill DMG
 const FSkill = mortefiAction("Forte Skill - Fury Fugue", { input: Input.Skill, inputPriority: 1, minForte1: 100,
-  animFrames: 67, animPriority: { 41: 3 }, castPriority: 4, node: Node.Forte, genre: Genre.Skill, type: Type.Skill,
+  animFrames: 67, animPriority: { 41: 3 }, castPriority: 4, node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 20, mv: 32605, energy: 1000, offtune: 8000 }], castConcerto: 1800, castForte1: -100});
 
 // --- resonance liberation: Violent Finale opens Burning Rhapsody — 28 coordinated attacks banked
@@ -81,7 +81,7 @@ const FSkill = mortefiAction("Forte Skill - Fury Fugue", { input: Input.Skill, i
 const Liberation = mortefiAction("Liberation - Violent Finale", {
   input: Input.Liberation, animFrames: 120, castPriority: 10, timestop: [0, 120], motionStop: [0, 64],
     cooldown: 60 * 20,
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
     bullets: [{ hitFrame: 62, mv: 15905, offtune: 96000 }], castEnergy: -12500,
   updateBuffs: () => { revokeCurrent(VIBRATO); applyTeam(BURNING_RHAPSODY, 28); },
 });
@@ -108,11 +108,11 @@ const ACTION_S5_MARCATO = mortefiAction("Liberation - Marcato (S5 Funerary Quart
 
 // --- intro / outro
 const Intro = mortefiAction("Intro - Dissonance", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 50,
-  animFrames: 90, blocks: { swap: 90 }, castPriority: 11, motionStop: [4, 49], node: Node.Intro, genre: Genre.Intro,
+  animFrames: 90, blocks: { swap: 90 }, castPriority: 11, motionStop: [4, 49], node: Node.Intro, cast: Cast.Intro,
   type: Type.Intro, bullets: [{ hitFrame: 44, mv: 16899, energy: 1000, offtune: 8000, forte1: 60 }]});
 const Outro = mortefiAction("Outro - Rage Transposition", {
   animFrames: 0,
-  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(MORTEFI_OUTRO),
 });
 
@@ -125,7 +125,7 @@ const PASSIONATE_TAIL = new Buff({
   duration: 60 * 5,
   // 7 a shot: the second press is two shots and the fourth five, which is what carries a whole
   // combo to 100 Annoyance
-  updateDebuffs: () => { if (casting(Genre.Basic)) addGain({ forte1: 7 }); },
+  updateDebuffs: () => { if (casting(Cast.Basic)) addGain({ forte1: 7 }); },
 });
 
 /** Burning Rhapsody: its 10s (17s with S4), and each stack one 0.35s coordinated-attack slot,
@@ -143,10 +143,10 @@ const BURNING_RHAPSODY = new Buff({
   updateBuffs: () => {
     // a press of the active resonator's own, not a follow-up or a cancelled cast
     if (!elapsed()) return;
-    const heavy = casting(Genre.Heavy);
+    const heavy = casting(Cast.Heavy);
     // the cast carries no motion value of its own: the press it was cast from does
     const press = currentCast();
-    if (!heavy && !(casting(Genre.Basic) && press.bullets.length > 0)) return;
+    if (!heavy && !(casting(Cast.Basic) && press.bullets.length > 0)) return;
     const n = Math.min(3, stacksOfTeam(BURNING_RHAPSODY));
     for (let i = 0; i < n; i++) {
       queueOn(MORTEFI_RESONATOR, ACTION_MARCATO);
@@ -213,7 +213,7 @@ const S6_TEAM_ATK = new Buff({
 const MORTEFI_S1 = new Sequence({
   name: "Mortefi S1: Solitary Etude",
   updateGlobal: () => {
-    if (!casting(Genre.Skill) || stacksOfTeam(BURNING_RHAPSODY) === 0) return;
+    if (!casting(Cast.Skill) || stacksOfTeam(BURNING_RHAPSODY) === 0) return;
     queueOn(MORTEFI_RESONATOR, ACTION_MARCATO);
     queueOn(MORTEFI_RESONATOR, ACTION_MARCATO_PAIRED);
   },
@@ -223,7 +223,7 @@ const MORTEFI_S1 = new Sequence({
  *  ICD simplification. */
 const MORTEFI_S2 = new Sequence({
   name: "Mortefi S2: Hypocritical Hymn",
-  updateBuffs: () => { if (casting(Genre.Echo)) addGain({ energy: 1000 }); },
+  updateBuffs: () => { if (casting(Cast.Echo)) addGain({ energy: 1000 }); },
 });
 
 /** S3 Flaming Recitativo: +30% Crit DMG on Marcato hits, scoped to `Subtype.Coordinated` (covers

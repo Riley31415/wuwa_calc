@@ -1,6 +1,6 @@
 /** The three kinds of echo cast, with their kind's default frames and priority (CLAUDE.md's "echo
  *  casts"), each a resolver playing only while its mainslot is worn — a rotation writes one per mainslot. */
-import { Genre, Input } from "../engine/def/stats.js";
+import { Cast, Input } from "../engine/def/stats.js";
 import { Timing } from "../engine/def/actiondef.js";
 import { Action, SKIP } from "../engine/def/action.js";
 import type { ActionDef } from "../engine/def/actiondef.js";
@@ -17,7 +17,7 @@ export class EchoAction extends Action {
     const press = new Action(name, def);
     const { mainslot } = def;
     // a summon's resolver carries its timing, so one written on it is refused as on the summon
-    super(name, { genre: Genre.Echo, mainslot, timing: def.timing, resolve: () => (currentMember().mainslot === mainslot
+    super(name, { cast: Cast.Echo, mainslot, timing: def.timing, resolve: () => (currentMember().mainslot === mainslot
       ? press : SKIP) });
     this.press = press;
     // its wearer's Echo input, for a search walking what they can press
@@ -31,7 +31,7 @@ export class EchoAction extends Action {
  *  the next stage, at 5, cuts it there. */
 export class TransformEcho extends EchoAction {
   constructor(name: string, def: EchoDef) {
-    super(name, { input: Input.Echo, genre: Genre.Echo, animFrames: 60, castPriority: 5, ...def,
+    super(name, { input: Input.Echo, cast: Cast.Echo, animFrames: 60, castPriority: 5, ...def,
       blocks: { morph: def.animFrames ?? 60, ...def.blocks } });
   }
 }
@@ -41,7 +41,7 @@ export class TransformEcho extends EchoAction {
 // basically transforms which can be cancelled by lib
 export class PseudoTransformEcho extends EchoAction {
   constructor(name: string, def: EchoDef) {
-    super(name, { input: Input.Echo, genre: Genre.Echo, animFrames: 33, animPriority: { 0: 5 }, castPriority: 5,
+    super(name, { input: Input.Echo, cast: Cast.Echo, animFrames: 33, animPriority: { 0: 5 }, castPriority: 5,
       ...def });
   }
 }
@@ -51,7 +51,7 @@ export class PseudoTransformEcho extends EchoAction {
  *  chain. */
 export class SummonEcho extends EchoAction {
   constructor(name: string, def: EchoDef) {
-    super(name, { input: Input.Echo, genre: Genre.Echo, animFrames: 12, animPriority: { 0: 8 }, castPriority: 1,
+    super(name, { input: Input.Echo, cast: Cast.Echo, animFrames: 12, animPriority: { 0: 8 }, castPriority: 1,
       keepsChain: true, timing: Timing.Summon, ...def });
   } // timestop moves can "cancel" it aka remov ethe time dilation
 }

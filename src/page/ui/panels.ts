@@ -238,14 +238,13 @@ function donutSvg(slices: { value: number; color: string }[], total: number): st
 /** The one panel the page drives itself rather than leaving to the click: the action log's
  *  avg-cell sum, shown while a block of them is dragged over (detailcells.ts's `wireCellSelect`).
  *  Installed by `wireSourcePanels`, which owns the placing and the single open panel. */
-let driver: { show: (cell: Element, html: string, beside?: Element) => void; hide: () => void;
+let driver: { show: (cell: Element, html: string) => void; hide: () => void;
   hold: (on: boolean) => void; pinnedOn: (cell: Element) => boolean } | null = null;
 
 /** Show `html` over `cell` in place of whatever that cell carries, until `dropPanel()` or the next
  *  click anywhere. Safe to call on every pointer move: it rebuilds and re-places, which is how the
- *  sum keeps up with the drag. With `beside` (a block's copy buttons) it stands to that one's left
- *  instead, a small gap off it and level with its top. */
-export const drivePanel = (cell: Element, html: string, beside?: Element): void => driver?.show(cell, html, beside);
+ *  sum keeps up with the drag. */
+export const drivePanel = (cell: Element, html: string): void => driver?.show(cell, html);
 export const dropPanel = (): void => driver?.hide();
 /** Shut the panels for as long as a press is down — nothing the pointer crosses mid-drag opens one
  *  (detailcells.ts's `wireCellSelect`), and a driven panel is still free to stand. */
@@ -275,7 +274,7 @@ export function wireSourcePanels(root: HTMLElement): void {
     pinned = false;
   };
 
-  const place = (cell: Element, pop: HTMLElement, beside?: Element): void => {
+  const place = (cell: Element, pop: HTMLElement): void => {
     lift(pop);
     pop.style.visibility = "hidden";
     pop.style.display = "block";
@@ -294,9 +293,8 @@ export function wireSourcePanels(root: HTMLElement): void {
     const below = c.bottom + GAP;
     const fitsBelow = below + p.height <= winH - EDGE;
     const top = fitsBelow ? below : Math.max(EDGE, above);
-    const by = beside ? rect(beside) : null;
-    pop.style.left = `${by ? Math.max(EDGE, by.left - GAP - p.width) : left}px`;
-    pop.style.top = `${by ? by.top : top}px`;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
     pop.style.visibility = "";
     open = pop;
     openHome = cell;
@@ -338,13 +336,13 @@ export function wireSourcePanels(root: HTMLElement): void {
   let driven = false;
   let held = false;
   driver = {
-    show: (cell, html, beside) => {
+    show: (cell, html) => {
       close();
       driven = true;
       const box = document.createElement("div");
       box.innerHTML = html;
       const pop = box.firstElementChild as HTMLElement | null;
-      if (pop) place(cell, pop, beside);
+      if (pop) place(cell, pop);
     },
     hide: () => {
       driven = false;

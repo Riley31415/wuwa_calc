@@ -7,7 +7,6 @@ import type { GearDef, Matrix, Talent, Inherent } from "./gear.js";
 import { ctx } from "../state/runtime.js";
 import { Rarity, FULL_CONCERTO, Stat, Input, Body } from "./stats.js";
 import type { Attribute, WeaponType } from "./stats.js";
-import type { GameTag } from "./gamebuff.js";
 
 export interface ResonatorDef extends GearDef {
   /** The game's own id (nanoka's links, encore's `Id`): 1205 Changli. 0 only on the Tune Break dummy. */
@@ -24,8 +23,6 @@ export interface ResonatorDef extends GearDef {
   body?: Body;
   /** Another body a buff puts them in, whose dashes and dodges they have while it is held, theirs only without. */
   forms?: readonly { buff: Gear; body: Body }[];
-  /** The gameplay tags they hold of themselves, which game rows read (gamebuff.ts): a Rover's PROTAGONIST. */
-  tags?: readonly GameTag[];
   /** This kit's own stat-tree Talents bonus and both Inherent Skills — part of the resonator
    *  rather than of any one build, since every build runs the same three. Each stays its own piece
    *  of Gear so the report can trace a stat back to which of them granted it. Optional only for
@@ -97,8 +94,6 @@ export class Resonator extends Gear {
   body: Body;
   /** `ResonatorDef.forms`, none where it names none. */
   forms: readonly { buff: Gear; body: Body }[];
-  /** `ResonatorDef.tags`, none where it names none. */
-  tags: readonly GameTag[];
   /** `ResonatorDef.release`; 0 on the enemy dummy. */
   release: number;
   /** `ResonatorDef.altName`: searched, never shown. */
@@ -164,7 +159,6 @@ export class Resonator extends Gear {
     if (!def.enemy && def.body === undefined) throw new Error(`${def.name}: a resonator names its body type`);
     this.body = def.body ?? Body.FemaleM;
     this.forms = def.forms ?? [];
-    this.tags = def.tags ?? [];
     this.altName = def.altName;
     if (!def.enemy && (!def.talent || !def.inherent1 || !def.inherent2)) {
       throw new Error(`${def.name}: a resonator names its Talents and both Inherent Skills`);

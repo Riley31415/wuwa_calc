@@ -13,7 +13,7 @@ import { Action, waitFor } from "../../src/engine/def/action.js";
 import { SWAPIN } from "../../src/engine/def/markers.js";
 import type { Result, ResolvedSnapshot } from "../../src/engine/score/result.js";
 import { landedBullets } from "../../src/page/display.js";
-import { Genre } from "../../src/engine/def/stats.js";
+import { Cast } from "../../src/engine/def/stats.js";
 import { setDelays } from "../../src/engine/def/actiondef.js";
 import { State } from "../../src/engine/state/state.js";
 import { withTeam, casting, currentMember, currentCast, setTracing } from "../../src/engine/hooks/context.js";
@@ -108,14 +108,14 @@ const MEMBERS = [member(SHOREKEEPER), member(LILY)];
 let outroConcerto = Infinity, unmetCast: string | null = null, introConcerto = NaN, castConcerto = NaN;
 const WATCH = new Buff({ name: "Explorer: Outro Concerto", updateBuffs: () => {
   const m = currentMember();
-  if (casting(Genre.Intro) && Number.isNaN(introConcerto)) introConcerto = m.concerto / 100;
-  if (currentCast().genre !== Genre.None && Number.isNaN(probed)) castConcerto = m.concerto / 100;
-  if (casting(Genre.Outro)) {
+  if (casting(Cast.Intro) && Number.isNaN(introConcerto)) introConcerto = m.concerto / 100;
+  if (currentCast().cast !== Cast.None && Number.isNaN(probed)) castConcerto = m.concerto / 100;
+  if (casting(Cast.Outro)) {
     outroConcerto = Math.min(outroConcerto, m.concerto);
     return;
   }
   // an Intro is the engine's own pick, and Discernment's hook has ended the realm it needs by now
-  if (unmetCast === null && !casting(Genre.Intro) && !currentCast().available()) unmetCast = currentCast().name;
+  if (unmetCast === null && !casting(Cast.Intro) && !currentCast().available()) unmetCast = currentCast().name;
 } });
 
 /** `rotation` played in the duo for `sections` rotations; traced where a caller reads the rows' hits. `extra`
@@ -189,7 +189,7 @@ export function visits({ state, rows }: { state: State; rows: Result[] }): { fir
   const own = mine.filter((r) => !r.queued);
   const out: { first: Action; frames: number; energy: number }[] = [];
   for (let at = 0; at < own.length;) {
-    const outro = own.findIndex((r, j) => j >= at && r.action.genre === Genre.Outro);
+    const outro = own.findIndex((r, j) => j >= at && r.action.cast === Cast.Outro);
     if (outro < 0) break;
     let wait = 0;
     for (let j = at; j < outro; j++) if (own[j]!.action.gameWait) wait += game(own[j + 1]!) - game(own[j]!);
@@ -199,7 +199,7 @@ export function visits({ state, rows }: { state: State; rows: Result[] }): { fir
         r.action.castEnergy), 0) / 100;
     out.push({ first: own[at]!.action, frames: to - from - wait, energy });
     at = outro + 1;
-    while (at < own.length && own[at]!.action.genre !== Genre.Intro) at++;
+    while (at < own.length && own[at]!.action.cast !== Cast.Intro) at++;
   }
   return out;
 }
@@ -212,14 +212,14 @@ function read({ state, rows }: { state: State; rows: Result[] }, visitNo: number
   const own = rows.filter((r) => r.member === MEMBERS[0]!.name && !r.queued);
   let from = visitNo ? -1 : 0;
   for (let j = 0, n = 0; visitNo && j < own.length; j++) {
-    if (own[j]!.action.genre === Genre.Intro && ++n === visitNo) {
+    if (own[j]!.action.cast === Cast.Intro && ++n === visitNo) {
       from = j;
       break;
     }
   }
   if (from < 0) return failed("no Intro visit", steps);
   const visit = own.slice(from), zero = game(visit[0]!);
-  const outro = visit.findIndex((r) => r.action.genre === Genre.Outro);
+  const outro = visit.findIndex((r) => r.action.cast === Cast.Outro);
   const upTo = outro < 0 ? visit.length : outro;
   // a press cast outside its condition (an Illation short of 5 forte) is no string at all; the Outro's is concOk
   if (unmetCast) return failed(`${unmetCast}: cast outside its condition`, steps);
@@ -230,9 +230,9 @@ function read({ state, rows }: { state: State; rows: Result[] }, visitNo: number
   };
   // her last press: not a wait, an echo or the probe
   let last = upTo - 1;
-  while (last > 0 && (visit[last]!.action.genre === Genre.None || visit[last]!.action.genre === Genre.Echo)) last--;
+  while (last > 0 && (visit[last]!.action.cast === Cast.None || visit[last]!.action.cast === Cast.Echo)) last--;
   // where her Liberation is cast in the visit, if it is before the Outro
-  const lib = visit.slice(0, upTo).findIndex((r) => r.action.genre === Genre.Liberation);
+  const lib = visit.slice(0, upTo).findIndex((r) => r.action.cast === Cast.Liberation);
   return {
     steps,
     lastStart: game(visit[last]!) - zero - benchWait(last),

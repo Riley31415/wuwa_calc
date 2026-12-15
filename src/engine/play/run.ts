@@ -3,7 +3,7 @@ import { setPhaseMask, END_PHASES, capture, actionHook, runPhase } from "../scor
 import { setWatching, dashCheck, checkWrittenDash, openWatch, watching, settleTransition, settleDashCheck } from "./transition.js";
 import { ActionGroup, SWAP, SKIP, EveryOther, NO_VALID_DASH, NO_VALID_JUMP, waitFor, isPlainDash, moveOf, DASH, ANY_INTRO, resolvedIntro } from "../def/action.js";
 import type { Action, Cooldown } from "../def/action.js";
-import { isGenre } from "../hooks/reads.js";
+import { isCast } from "../hooks/reads.js";
 import { asSource } from "../hooks/stacks.js";
 import { heldRosters, heldPoolsOf, checkPress, evaluate } from "../score/evaluate.js";
 import type { Gear } from "../def/gear.js";
@@ -15,7 +15,7 @@ import type { Result, ResolvedSnapshot } from "../score/result.js";
 import { ctx, tagWordOf, resolving, pendingQueue } from "../state/runtime.js";
 import type { State } from "../state/state.js";
 import type { TeamMember } from "../state/member.js";
-import { Genre, Input, DESPAWN_TIME, Position } from "../def/stats.js";
+import { Cast, Input, DESPAWN_TIME, Position } from "../def/stats.js";
 import { useDelays, DELAYS, Timing, BreakIntent } from "../def/actiondef.js";
 import { unwrap, newStep, StepQueue, writtenPresses, nextWritten, takeQueued, isDue, queuedStep } from "./steps.js";
 import type { Step } from "./steps.js";
@@ -88,7 +88,7 @@ function closePress(state: State, action: Action, triggered: boolean, cut: boole
   ctx.actFrames = 0;
   ctx.triggered = triggered;
   ctx.tagWord = tagWordOf(action);
-  ctx.overrideType = null; ctx.overrideSubtype = null; ctx.droppedGenre = null;
+  ctx.overrideType = null; ctx.overrideSubtype = null; ctx.droppedCast = null;
   ctx.actionStamp++;
   // a press ending on the frame a buff runs out no longer has it
   state.expireBuffs(state.frame);
@@ -189,8 +189,8 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     // lands now, ahead of the new cast, behind the hits a hold kept past their own frame — the hits
     // still to come stay where they are, the kit's to cut (an Outro or SWAP is the swap-out itself)
     // ...a real press: a wait (a cooldown's, a handoff's) has no cast and no bullets, and presses nothing
-    const presses = step.action.genre !== Genre.None || step.action.bullets.length > 0 || !!step.action.resolveFn;
-    if (!step.queued && step.slot < 0 && presses && step.action !== SWAP && step.action.genre !== Genre.Outro) {
+    const presses = step.action.cast !== Cast.None || step.action.bullets.length > 0 || !!step.action.resolveFn;
+    if (!step.queued && step.slot < 0 && presses && step.action !== SWAP && step.action.cast !== Cast.Outro) {
       if (landBehind(state, steps, step)) continue;
     }
     // A new resonator's first press takes the field: a plain handoff costs nothing, charged to the row that
@@ -276,7 +276,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       }
     }
     // a swap or an Outro waits out the banked no-swap frames (`State.noSwapUntil`), on a row of its own
-    if (step.slot < 0 && (isGenre(action, Genre.Outro) || action.input === Input.SwapOut)) {
+    if (step.slot < 0 && (isCast(action, Cast.Outro) || action.input === Input.SwapOut)) {
       const castAt = Math.max(state.real, state.playsTo);
       if (castAt < state.noSwapUntil) {
         steps.unshift([newStep(waitFor(Math.ceil(state.noSwapUntil - castAt), "No-swap frames"), -1, null, null, false,
@@ -284,27 +284,27 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
         continue;
       }
       // ...and a plain SWAP the swap cooldown of whoever it brings in (`State.swapTo`), on a row of its own too
-      const ready = !isGenre(action, Genre.Outro) && state.swapTo >= 0 ? state.slots[state.swapTo]!.swapReadyAt : -1;
+      const ready = !isCast(action, Cast.Outro) && state.swapTo >= 0 ? state.slots[state.swapTo]!.swapReadyAt : -1;
       if (castAt < ready) {
         steps.unshift([newStep(waitFor(Math.ceil(ready - castAt), "Swap cooldown"), -1, null, null, false, null, false),
           step]);
         continue;
       }
       // ...and the press they swap in on its cooldown, where they open a SWAPIN chain (not a start section's)
-      const to = state.swapTo, swapIn = to >= 0 && !isGenre(action, Genre.Outro) && (!state.inStart || state.toOpener &&
+      const to = state.swapTo, swapIn = to >= 0 && !isCast(action, Cast.Outro) && (!state.inStart || state.toOpener &&
         !FREE_INTRO.on);
       if (swapIn && arrivalWaits(state, steps, step, to, castAt, () => swapInOf(state, to, castAt))) continue;
     }
-    if (step.slot < 0 && isGenre(action, Genre.Outro) && outroWaits(state, steps, step, action)) continue;
+    if (step.slot < 0 && isCast(action, Cast.Outro) && outroWaits(state, steps, step, action)) continue;
     // a SWAP is the swap itself: after a watched swap, that press's own delay is the handoff; else the swap
     // delay is waited out on a row of its own first
-    if (step.slot < 0 && action.input === Input.SwapOut && action.genre !== Genre.Outro && !state.swapPaid &&
+    if (step.slot < 0 && action.input === Input.SwapOut && action.cast !== Cast.Outro && !state.swapPaid &&
         !step.waited && DELAYS.precision > 0) {
       step.waited = true;
       steps.unshift([newStep(waitFor(DELAYS.precision, "Swap"), -1, null, null, false, null, false), step]);
       continue;
     }
-    if (step.slot < 0 && action.input === Input.SwapOut && action.genre !== Genre.Outro) {
+    if (step.slot < 0 && action.input === Input.SwapOut && action.cast !== Cast.Outro) {
       state.swapPaid = true;
       leaveField(state, state.slot);
     }
@@ -332,27 +332,27 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       : pressed.timedFrame;
     // nothing is cast at priority 0, the floor any press has to beat; what the engine queues aside is no
     // press, nor a wait (no cast, no hits)
-    if (step.slot < 0 && !step.queued && !triggered && (action.genre !== Genre.None || action.bullets.length > 0) &&
+    if (step.slot < 0 && !step.queued && !triggered && (action.cast !== Cast.None || action.bullets.length > 0) &&
         !((action.castPriority ?? 0) >= 1)) {
       throw new Error(`${action.name}: pressed at cast priority ${action.castPriority ?? 0} — a press needs 1 or more`);
     }
     // a member's own press off the rotation, OFF_FIELD ones aside: what it follows and where they stand
     const mover = step.slot < 0 && !step.queued && by === null && pressed.input !== Input.Background
-      && (pressed.genre !== Genre.None || pressed.bullets.length > 0) ? state.slot : null;
+      && (pressed.cast !== Cast.None || pressed.bullets.length > 0) ? state.slot : null;
     if (mover) checkPress(state, pressed, step.at ?? state.real);
     // the press after a written dash comes out: as soon without the dash, it throws (`checkWrittenDash()`)
     if (dashCheck && dashCheck.state === state && mover === dashCheck.owner) {
-      if (pressed.genre === Genre.Dash) dashCheck.dashed = isPlainDash(pressed);
+      if (pressed.cast === Cast.Dash) dashCheck.dashed = isPlainDash(pressed);
       else checkWrittenDash(state, pressed, step.at ?? state.real);
     }
-    const breaker = pressed.genre === Genre.TuneBreak && pressed.half === null ? state.slot : null;
+    const breaker = pressed.cast === Cast.TuneBreak && pressed.half === null ? state.slot : null;
     // a press that takes time casts now and queues each hit on the time-ordered queue at its own
     // frame, and its end where it runs out
     const whole = action;
     const splits = whole.splitsHit();
     const castAt = step.at ?? state.real, away = splits && whole.hitsAway();
     // a transform holds its owner through its window, even swapped out; their own next press ends it
-    if (step.slot < 0 && !step.queued && whole.input !== Input.SwapOut && whole.genre !== Genre.Outro) {
+    if (step.slot < 0 && !step.queued && whole.input !== Input.SwapOut && whole.cast !== Cast.Outro) {
       const held = whole.blocks.morph - 1;
       const slot = state.slot;
       if (held >= 0) slot.transformUntil = state.gameOf(castAt + held + 1);
@@ -365,7 +365,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     }
     // an Outro hands the field on as it is cast
     const n = state.slots.length, next = (state.active + state.outroDir + n) % n;
-    if (isGenre(action, Genre.Outro) && action.half !== "hit") {
+    if (isCast(action, Cast.Outro) && action.half !== "hit") {
       state.onField = next;
       // an Intro answers the Outro: it bypasses the swap cooldown and clears it
       leaveField(state, state.slots[state.active]!);
@@ -384,7 +384,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     // a press plays the cut the engine finds from its timing into the next written press,
     // watched as the fight plays (`TransitionWatch`): it holds the field until that cut comes
     const watch = mover && !step.into && !step.dash && splits && whole.animFrames > 0 &&
-      pressed.timing !== Timing.Summon && whole.genre !== Genre.Outro
+      pressed.timing !== Timing.Summon && whole.cast !== Cast.Outro
       ? openWatch(state, steps, mover, pressed, whole, castAt, timing, timedFrame,
         step.breakIntent ?? BreakIntent.Default) : null;
     // held one frame past its horizon, so the walk reaches the horizon itself
@@ -408,7 +408,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (step.into?.pending) step.into.pending--;
     ctx.hitsLeft = 1;
     // SWAP takes its owner off the field, as an Outro does: whoever presses next takes it
-    if (action.input === Input.SwapOut && action.genre !== Genre.Outro) state.onField = -1;
+    if (action.input === Input.SwapOut && action.cast !== Cast.Outro) state.onField = -1;
     if (unswappable) state.drainUntil = until = Math.max(until, state.playsTo);
     const motionAdd = ctx.offFieldShift, stamp = ctx.actionStamp;
     // ...and a bullet it let go of before its commit never lands
@@ -499,7 +499,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       }
       // a watched swap's own delay is the swap's: the Outro or SWAP after it pays none
       if (swapsOut) state.swapPaid = true;
-      if (!step.queued && !triggered && !isGenre(action, Genre.Outro)) {
+      if (!step.queued && !triggered && !isCast(action, Cast.Outro)) {
         state.lastOwn = result;
         state.breakCut = false;
       }
@@ -628,7 +628,7 @@ function breakTaken(state: State, steps: StepQueue, step: Step, action: Action, 
   ctx.slot = state.slot;
   const enemy = state.enemy.resonator!;
   asSource(enemy, () => enemy.takeBreak!());
-  if (moveOf(step.action) === DASH && isPlainDash(action) && action.genre === Genre.Dash) {
+  if (moveOf(step.action) === DASH && isPlainDash(action) && action.cast === Cast.Dash) {
     state.slot.lastPress = state.slot.lastCast = action;
     if (step.end) {
       behind.groupEnd = true;

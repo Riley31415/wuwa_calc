@@ -4,7 +4,7 @@
  */
 import { hitDamage } from "../engine/score/result.js";
 import type { HitDamage, ResolvedSnapshot } from "../engine/score/result.js";
-import { Stat, EnemyStat, Resource, Scaling, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, GENRE_NAME, NODE_NAME, SCALING_NAME, RESOURCE_NAME, Genre, Input, POSITION_NAME, INPUT_NAME, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "../engine/def/stats.js";
+import { Stat, EnemyStat, Resource, Scaling, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, GENRE_NAME, NODE_NAME, SCALING_NAME, RESOURCE_NAME, Cast, Input, POSITION_NAME, INPUT_NAME, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "../engine/def/stats.js";
 import { Timing } from "../engine/def/actiondef.js";
 import type { Subtype, StatKey, Tag } from "../engine/def/stats.js";
 import { effectiveShred, defFactorOf, OWN_DEF, effectiveRes, damageFactors, RESONATOR_LEVEL, DOT_CONSTANT, TUNE_CONSTANT } from "../engine/score/damage.js";
@@ -223,8 +223,8 @@ export const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
   while (press.formOf && press.formOf !== TUNE_BREAK) press = press.formOf!;
   push("Input", press.input === Input.Background ? null : INPUT_NAME[press.input]);
   push("Node", action.node === null ? null : NODE_NAME[action.node]);
-  push("Genre", action.genre === Genre.None ? null : GENRE_NAME[action.genre]);
-  push("Subgenre", action.subgenre === Genre.None ? null : GENRE_NAME[action.subgenre]);
+  push("Cast", action.cast === Cast.None ? null : GENRE_NAME[action.cast]);
+  push("Subcast", action.subcast === Cast.None ? null : GENRE_NAME[action.subcast]);
   // every attribute/type/subtype its hits dealt as, and the type its last hit was assigned
   const kinds = (of: (h: Bullet) => Tag | null, also: Tag | null = null): string | null => {
     const seen = new Set<Tag>(action.bullets.map(of).filter((v): v is Tag => v !== null));
@@ -397,7 +397,7 @@ export function tagOf(snap: ResolvedSnapshot, next = snap.nextInput):
   // one out on its last frame played it out (no input charged, as the time hover reads it)
   const pressed = cut - (snap.inputDelay ?? 0);
   // an Outro is never cut: it hands the field on as cast, its animation (Lynae's) playing out behind the arrival
-  if (cut < 0 || press.input === Input.Background || press.genre === Genre.Outro || cut === press.animFrames ||
+  if (cut < 0 || press.input === Input.Background || press.cast === Cast.Outro || cut === press.animFrames ||
     pressed >= press.animFrames) return null;
   const word = NEXT_WORD[next] ?? "cancel";
   // a swap is always purple, whatever its timing

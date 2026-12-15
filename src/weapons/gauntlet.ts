@@ -1,9 +1,9 @@
 /** Signature Gauntlets weapons. Each export is the weapon's five refinements, R1 first (gear.ts's
  *  own `refinements()`); a number that grows with rank is written as its five values. */
-import { WeaponType, Stat, Attribute, Type, Subtype, Genre } from "../engine/def/stats.js";
+import { WeaponType, Stat, Attribute, Type, Subtype, Cast } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, applied, onGenre, onType, onInflict, onApplied, setStacksSelf } from "../engine/hooks/context.js";
+import { casting, applied, onCast, onType, onInflict, onApplied, setStacksSelf } from "../engine/hooks/context.js";
 import { SHIELD } from "../engine/def/status.js";
 import { TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 
@@ -21,7 +21,7 @@ export const VERITYS_HANDLE = refinements((r, rank) => {
     id: 21040016,
     weaponType: WeaponType.Gauntlets, name: `Verity's Handle${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.DmgBonus, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onGenre(Genre.Liberation), buff: AD_VERITATEM }],
+    grants: [{ on: onCast(Cast.Liberation), buff: AD_VERITATEM }],
   });
 });
 
@@ -37,7 +37,7 @@ export const TRAGICOMEDY = refinements((r, rank) => {
     id: 21040026,
     weaponType: WeaponType.Gauntlets, name: `Tragicomedy${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onGenre(Genre.Basic, Genre.Intro), buff: FOOLS_WARBLE }],
+    grants: [{ on: onCast(Cast.Basic, Cast.Intro), buff: FOOLS_WARBLE }],
   });
 });
 
@@ -57,7 +57,7 @@ export const BLAZING_JUSTICE = refinements((r, rank) => {
     id: 21040036,
     weaponType: WeaponType.Gauntlets, name: `Blazing Justice${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onGenre(Genre.Basic), buff: DARKNESS_BREAKER }],
+    grants: [{ on: onCast(Cast.Basic), buff: DARKNESS_BREAKER }],
   });
 });
 
@@ -79,7 +79,7 @@ export const SOLSWORN_CIPHERS = refinements((r, rank) => {
     weaponType: WeaponType.Gauntlets, name: `Solsworn Ciphers${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
-      { on: onGenre(Genre.Intro, Genre.Echo), buff: SUNWARD_AMP },
+      { on: onCast(Cast.Intro, Cast.Echo), buff: SUNWARD_AMP },
       { on: onType(Type.Echo), buff: SUNWARD_IGNORE, onHit: true },
     ],
   });
@@ -105,10 +105,10 @@ export const IUNO_SIG = refinements((r, rank) => {
     weaponType: WeaponType.Gauntlets, name: `Moongazer's Sigil${rank}`,
     stats: [[Stat.BaseAtk, 500], [Stat.CritRate, 36], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
-      { on: onGenre(Genre.Intro, Genre.Liberation), buff: PLENILUNE_DMG },
+      { on: onCast(Cast.Intro, Cast.Liberation), buff: PLENILUNE_DMG },
       { on: onApplied(SHIELD), buff: MOONGAZER_STACKS, stacks: () => applied(SHIELD) },
     ],
-    updateBuffs: () => { if (casting(Genre.Intro)) setStacksSelf(MOONGAZER_STACKS, 5); },
+    updateBuffs: () => { if (casting(Cast.Intro)) setStacksSelf(MOONGAZER_STACKS, 5); },
   });
 });
 

@@ -23,5 +23,6 @@ tools/banners/full/
 tools/banners/still/
 tools/banners/models/
 
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 .claude/

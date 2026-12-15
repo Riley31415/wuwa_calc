@@ -4,7 +4,7 @@ import type { Mainslot } from "./resonator.js";
 import type { Action, Cooldown } from "./action.js";
 import type { ActionField } from "./field.js";
 import type { Blocks } from "./blocks.js";
-import type { Attribute, Type, Subtype, Genre, Scaling, Input, Position, Node } from "./stats.js";
+import type { Attribute, Type, Subtype, Cast, Scaling, Input, Position, Node } from "./stats.js";
 
 /** How a press hands over to the next (`Action.timing`): written (`.commit(n)`, `.instant()`, `.hit(n)`,
  *  `.timed(n)`; `Implied` unwritten, played at its last commit, into a swap too), the
@@ -91,9 +91,9 @@ export interface ActionDef extends GearDef {
   element?: Attribute | null;
   type?: Type | null;
   subtype?: Subtype | null;
-  /** Unset, `Genre.None`: nobody's cast (a coordinated hit, a queued follow-up, a wait). */
-  genre?: Genre;
-  subgenre?: Genre;
+  /** Unset, `Cast.None`: nobody's cast (a coordinated hit, a queued follow-up, a wait). */
+  cast?: Cast;
+  subcast?: Cast;
   node?: Node | null;
   scaling?: Scaling | null;
   /** What the *cast* banks, the moment it is pressed: a spend (an outro's -100 Concerto, a forte

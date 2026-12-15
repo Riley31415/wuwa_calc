@@ -1,7 +1,6 @@
-import { Rarity, Stat, EnemyStat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
+import { Rarity, Stat, EnemyStat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
-import { PROTAGONIST } from "../../engine/def/gamebuff.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { casting, onAction, runningAction, queue, currentMember, applyCurrent, applyEnemy, revokeCurrent, revokeEnemy, isHeld, addStat, addEnemyStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
@@ -38,13 +37,13 @@ function roverAction(id: string, def: object): Action {
 //     Sound (forte1); Heavy Attack Aftertune is the big one at 45.
 // Resonance and Aftertune are Basic-button presses, so they (and Resonating Echoes) bar Stage 1
 const BA1 = roverAction("Basic - Vibration Manifestation 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 21, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 10, mv: 5915, energy: 50, concerto: 200, offtune: 2800, forte1: 3 }]});
 const BA2 = roverAction("Basic - Vibration Manifestation 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 25, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 25, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 12, mv: 7605, energy: 100, concerto: 400, offtune: 3600, forte1: 5 }]});
 const BA3 = roverAction("Basic - Vibration Manifestation 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 24, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
     { hitFrame: 20, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
     { hitFrame: 26, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
@@ -52,22 +51,22 @@ const BA3 = roverAction("Basic - Vibration Manifestation 3", { input: Input.Basi
     { hitFrame: 38, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
   ], updateBuffs: () => applyCurrent(RESONANCE_READY, 1)});
 const BA4 = roverAction("Basic - Vibration Manifestation 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 49, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 49, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 20, mv: 13013, energy: 200, concerto: 600, offtune: 6160, forte1: 7 }]});
 const MA = roverAction("Mid-air - Vibration Manifestation Plunge", { input: Input.Basic, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 54, animPriority: { 43: 2 }, castPriority: 6, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, mv: 10478, energy: 51, concerto: 100, offtune: 4960,
+  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, mv: 10478, energy: 51, concerto: 100, offtune: 4960,
   forte1: 5 }]});
 const DC = roverAction("Dodge Counter - Vibration Manifestation", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
-  animFrames: 27, animPriority: { 17: 2 }, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter,
+  animFrames: 27, animPriority: { 17: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
   type: Type.Basic, bullets: [
     { hitFrame: 17, mv: 19534, energy: 262, concerto: 360, offtune: 3600,
       updateDebuffs: () => applyCurrent(AFTERTUNE_READY, 1) },
   ]});
 
 const HA1 = roverAction("Heavy - Vibration Manifestation", { input: Input.BasicHold, animFrames: 33, castPriority: 2,
-  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 },
     { hitFrame: 18, commitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 },
     { hitFrame: 24, commitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 },
@@ -77,14 +76,14 @@ const HA1 = roverAction("Heavy - Vibration Manifestation", { input: Input.BasicH
 const HA2 = roverAction("Heavy - Resonance", {
   input: Input.Basic, inputPriority: 1, after: [BA3, HA1], holds: RESONANCE_READY,
   updateBuffs: () => revokeCurrent(RESONANCE_READY),
-  animFrames: 27, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Heavy, bullets: [
+  animFrames: 27, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 17, mv: 7605, energy: 112, concerto: 360, offtune: 3600,
       updateDebuffs: () => applyCurrent(AFTERTUNE_READY, 1) },
   ],
 });
 const HA3 = roverAction("Heavy - Aftertune", { input: Input.Basic, inputPriority: 1, after: [HA2, DC],
   holds: AFTERTUNE_READY, updateBuffs: () => revokeCurrent(AFTERTUNE_READY), animFrames: 41, castPriority: 2,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Heavy, bullets: [{ hitFrame: 12, commitFrame: 0, mv: 12675,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [{ hitFrame: 12, commitFrame: 0, mv: 12675,
   energy: 187, concerto: 600, offtune: 6000, forte1: 45 }]});
 const HA123 = new ActionGroup("Heavy - Attack + Resonance + Aftertune", [HA1, HA2, HA3]);
 
@@ -95,7 +94,7 @@ const HA123 = new ActionGroup("Heavy - Attack + Resonance + Aftertune", [HA1, HA
 /** Resonating Spin is the same Skill button, enhanced: one 6s cooldown between them. */
 const SKILL_CD = new Cooldown({ frames: 60 * 6 });
 const Skill = roverAction("Skill - Resonating Slashes", { input: Input.Skill, animFrames: 41, animPriority: { 33: 1 },
-  castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, genre: Genre.Skill, type: Type.Skill,
+  castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 16, mv: 23619, energy: 1000, offtune: 4800 }], castConcerto: 1000});
 const FSkill1 = roverAction("Forte Skill - Resonating Spin", {
   cooldown: SKILL_CD,
@@ -103,7 +102,7 @@ const FSkill1 = roverAction("Forte Skill - Resonating Spin", {
   input: Input.Skill, inputPriority: 1, minForte1: 50,
   updateBuffs: () => applyCurrent(ECHOES_READY, 1),
   animFrames: 58, animPriority: { 43: 0 }, castPriority: 4,
-  node: Node.Forte, genre: Genre.Skill, type: Type.Skill, bullets: [
+  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
     {
       hitFrame: 19, mv: 12908, energy: 500, offtune: 10920,
       // Shimmer rides along with the two stacks, and holds every Frazzle stack on the target for its
@@ -122,7 +121,7 @@ const ResonatingWhirl = roverAction("Forte Skill - Resonating Whirl", { node: No
 // "After Resonance Skill Resonating Spin ends, follow up with Basic Attack"
 const FBA = roverAction("Basic - Resonating Echoes", { input: Input.Basic, inputPriority: 1, after: [FSkill1],
   holds: ECHOES_READY, updateBuffs: () => revokeCurrent(ECHOES_READY), animFrames: 60, animPriority: { 60: 2 },
-  castPriority: 3, node: Node.Forte, genre: Genre.Basic, type: Type.Skill, bullets: [
+  castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [
     { hitFrame: 9, mv: 7953, energy: 50, concerto: 300, offtune: 2400 },
     { hitFrame: 36, mv: 15905, energy: 200, concerto: 500, offtune: 4800 },
   ]});
@@ -133,7 +132,7 @@ const FBA = roverAction("Basic - Resonating Echoes", { input: Input.Basic, input
 const Liberation = roverAction("Liberation - Echoing Orchestra", {
   input: Input.Liberation, animFrames: 129, castPriority: 10, timestop: [0, 129], motionStop: [0, 79],
     cooldown: 60 * 20,
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, bullets: [
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
     {
       hitFrame: 78, mv: 19881, offtune: 13964,
       updateDebuffs: () => {
@@ -147,9 +146,9 @@ const Liberation = roverAction("Liberation - Echoing Orchestra", {
 const Intro = roverAction("Intro - Waveshock", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 56,
   animFrames: 72, blocks: { swap: 71 }, animPriority: { 72: 1 }, castPriority: 11, motionStop: [4, 51],
     node: Node.Intro,
-  genre: Genre.Intro, type: Type.Intro, bullets: [{ hitFrame: 56, mv: 16899, energy: 1000, offtune: 4880 }],
+  cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 56, mv: 16899, energy: 1000, offtune: 4880 }],
   castForte1: 50});
-const Outro = roverAction("Outro - Instant", { animFrames: 0, genre: Genre.Outro, input: Input.SwapOut,
+const Outro = roverAction("Outro - Instant", { animFrames: 0, cast: Cast.Outro, input: Input.SwapOut,
   minConcerto: 10000, castConcerto: -10000});
 
 /* ------------------------------------------------------------------------------------ buffs */
@@ -185,7 +184,7 @@ const S6_RES_SHRED = new Debuff({
   name: "Spectro Rover S6: Echoes of Wanderlust",
   duration: 60 * 20,
   applyStats: () => addEnemyStat(EnemyStat.ResReduce, 10, Attribute.Spectro),
-  afterAction: () => { if (casting(Genre.Intro) && isHeld(ROVER_SPECTRO_RESONATOR)) revokeEnemy(S6_RES_SHRED); },
+  afterAction: () => { if (casting(Cast.Intro) && isHeld(ROVER_SPECTRO_RESONATOR)) revokeEnemy(S6_RES_SHRED); },
 });
 
 /* -------------------------------------------------------------------------------- sequences */
@@ -236,7 +235,6 @@ const ROVER_SPECTRO_TALENTS = new Talent({
 const ROVER_SPECTRO_RESONATOR = new Resonator({
   id: 1501,
   body: Body.FemaleM,
-  tags: [PROTAGONIST],
   release: 1.0,
   name: "Spectro Rover",
   altName: "Rover: Spectro",
@@ -266,7 +264,7 @@ const SPR_ROTATION = new Rotation([
 ]);
 
 // whichever Outro-input press is valid: the Outro with a full bar, else the Swap, keeping the bar for the next visit
-const OutroOrSwap = new Action("Outro Or Swap Resolver", { genre: Genre.Outro, resolve: () => pickInput(currentMember(),
+const OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: Cast.Outro, resolve: () => pickInput(currentMember(),
   Input.SwapOut)! });
 
 const SPR_ROTATION_FAST = new Rotation([

@@ -7,15 +7,15 @@ import type { TeamMember } from "../state/member.js";
 import { inputActions, tiesAllowed, pickInput } from "../play/inputs.js";
 import { Gear } from "./gear.js";
 import type { Mainslot } from "./resonator.js";
-import { currentMember, GENRE_MARKERS } from "../hooks/reads.js";
+import { currentMember, CAST_MARKERS } from "../hooks/reads.js";
 import { GONE_CONDITIONS, buildValid, buildTerms, CONDITIONS } from "./conditions.js";
 import { names, cancelCost, timingProblem } from "./actionhelpers.js";
 import type { CooldownDef, Bullet, ActionDef, Delays } from "./actiondef.js";
-import { Genre, Input, Position, isHeldInput, INPUT_NAME } from "./stats.js";
+import { Cast, Input, Position, isHeldInput, INPUT_NAME } from "./stats.js";
 import { BreakIntent, DELAYS, Timing, splitStop } from "./actiondef.js";
 import type { Scaling, Node } from "./stats.js";
 import { DODGE_LACKS, DODGE_GRANTS } from "./dodge.js";
-import { withGiver } from "./genre.js";
+import { withGiver } from "./cast.js";
 import { blockedUntil, type Blocks } from "./blocks.js";
 
 /** Each button's held input (`Action.held()`). */
@@ -58,8 +58,8 @@ export class Cooldown {
  *  `runningAction(X)`; a `casting(Y)`/`isType(Y)` check that spans a whole *category* of
  *  actions still belongs on the Gear. */
 export class Action extends Gear {
-  genre: Genre;
-  subgenre: Genre;
+  cast: Cast;
+  subcast: Cast;
   node: Node | null;
   scaling: Scaling | null;
   mv: number;
@@ -154,10 +154,10 @@ export class Action extends Gear {
   _tagWord?: number;
 
   constructor(name: string, def: ActionDef = {}) {
-    // a press of an Intro, Liberation or successful dodge banks its genre's shared Concerto (genre.ts)
+    // a press of an Intro, Liberation or successful dodge banks its cast's shared Concerto (cast.ts)
     super({ ...def, name, updateBuffs: withGiver(def) });
-    this.genre = def.genre ?? Genre.None;
-    this.subgenre = def.subgenre ?? Genre.None;
+    this.cast = def.cast ?? Cast.None;
+    this.subcast = def.subcast ?? Cast.None;
     this.node = def.node ?? null;
     this.scaling = def.scaling ?? null;
     this.animFrames = def.animFrames ?? 0;
@@ -169,9 +169,9 @@ export class Action extends Gear {
     if ("noSwapFrames" in def || "transformFrames" in def) throw new Error(`${name}: declare blocks.swap or .morph`);
     this.blocks = { swap: 0, morph: 0, input: 0, dodge: 0, ...def.blocks };
     this.qteFrames = def.qteFrames ?? 0;
-    if (def.qteFrames !== undefined && def.genre !== Genre.Intro)
+    if (def.qteFrames !== undefined && def.cast !== Cast.Intro)
       throw new Error(`${name}: qteFrames is an Intro's alone`);
-    if (def.genre === Genre.Intro && !def.resolve && def.endPosition === undefined)
+    if (def.cast === Cast.Intro && !def.resolve && def.endPosition === undefined)
       throw new Error(`${name}: every Intro declares its endPosition`);
     // a hit's gains are its bullet's and a cast's its `castX`: the old action-level totals are gone
     for (const k of ["energy", "concerto", "offtune", "forte1", "forte2", "forte3", "forte4", "forte5"]) {
@@ -221,7 +221,7 @@ export class Action extends Gear {
     }
     this.keepsChain = def.keepsChain ?? false;
     this.heldInput = isHeldInput(this.input);
-    const background = this.genre === Genre.Outro || (this.input === Input.Background && (this.genre !== Genre.None ||
+    const background = this.cast === Cast.Outro || (this.input === Input.Background && (this.cast !== Cast.None ||
       this.bullets.length > 0));
     this.timing = def.timing ?? (def.resolve ? Timing.Resolver : background ? Timing.Background : Timing.Implied);
     this.castForte = [def.castForte1 ?? 0, def.castForte2 ?? 0, def.castForte3 ?? 0, def.castForte4 ?? 0,
@@ -497,14 +497,14 @@ export class Action extends Gear {
   /** The first frame from `from` on where `next` can follow this press: past every tag of its `blocks` that refuses
    *  `next`, where its priority beats this one's. */
   freeForNext(next: Action | null, from = 0): number {
-    const start = Math.max(from, next ? blockedUntil(this.blocks, next.input, next.genre) : 0);
+    const start = Math.max(from, next ? blockedUntil(this.blocks, next.input, next.cast) : 0);
     // played out, nothing holds it off
     return this.animFrames && start >= this.animFrames ? start : this.freeFor(next?.cutIn ?? null, start);
   }
   /** Does this take its owner off the field — what "lost on swap" reads: an Outro or the SWAP
    *  marker. An OFF_FIELD press (a summon, a
    *  coordinated hit) lands beside the fight but moves nobody. */
-  get swapOut(): boolean { return this.genre === Genre.Outro || this.input === Input.SwapOut; }
+  get swapOut(): boolean { return this.cast === Cast.Outro || this.input === Input.SwapOut; }
 
   /** The same cast again under `overrides` — every hook and number shared, but a new Action, so
    *  the two are told apart by identity wherever it matters (a Mainslot's off-field copy of its
@@ -563,9 +563,9 @@ export class Action extends Gear {
   timed(frame: number): Action { return withTiming(this, Timing.Timed, frame); }
   /** Never a Tune Break out of this press (`BreakIntent.NoBreak`): written after any timing, `X.hit().noBreak()`. */
   noBreak(): Action {
-    if (this.timing === Timing.Summon || this.timing === Timing.Background || this.genre === Genre.Outro)
+    if (this.timing === Timing.Summon || this.timing === Timing.Background || this.cast === Cast.Outro)
       throw new Error(`${this.name}: .noBreak() — no Tune Break comes out of a ${this.timing === Timing.Summon
-        ? "summon" : this.genre === Genre.Outro ? "Outro" : "background press"}, so there is none to hold back`);
+        ? "summon" : this.cast === Cast.Outro ? "Outro" : "background press"}, so there is none to hold back`);
     return new TimedStep(this, this.timing, 0, BreakIntent.NoBreak);
   }
   /** Never skipped as the fight's first press out of a neutral start (`runRotations()`): written after any timing. */
@@ -604,13 +604,13 @@ export class Action extends Gear {
   splitsHit(): boolean {
     if (this.half !== null) return false;
     if (!this.bullets.length) return !this.castsInstantly && this.cost().total > 0;
-    if (this.genre === Genre.Outro || this.bullets.length > 1) return true;
+    if (this.cast === Cast.Outro || this.bullets.length > 1) return true;
     return this.hitDelay(0) > 0 || (!this.castsInstantly && this.cost().total > 0);
   }
   /** Do the queued hits land with their owner off the field — an Outro's. A swapped-out press's land
    *  wherever the field stands by then (its SWAP may come first), a summon's the same. */
   hitsAway(): boolean {
-    return this.genre === Genre.Outro;
+    return this.cast === Cast.Outro;
   }
   /** Does the cast take none of the clock — a background press (an Outro, a swap, a coordinated hit) or one that
    *  plays itself (`Input.Auto`): its frames are only the time its hits take. */
@@ -737,13 +737,13 @@ export class ActionGroup extends Action {
 /** The plain dash (skill 100002, held at its own 6 to its end): the base each body's own is a form of (body.ts).
  *  What a resonator makes on Dodge where none of its own presses is valid (`inputPriority` -1). */
 export const DEFAULT_DASH = new Action("Dash - Grounded", {
-  input: Input.Dash, inputPriority: -1, animFrames: 20, genre: Genre.Dash, animPriority: { 0: 6 }, castPriority: 6,
+  input: Input.Dash, inputPriority: -1, animFrames: 20, cast: Cast.Dash, animPriority: { 0: 6 }, castPriority: 6,
   castPosition: Position.Grounded, lacks: DODGE_LACKS, grants: DODGE_GRANTS,
 });
 /** Skill 100004, alike on every body: 7 until 0 at 18, no swap to 12. Outside the dodge lockout, which only the
  *  grounded dodge's start buff (1101003012) counts and only its own check reads. */
 export const DEFAULT_AIR_DASH = new Action("Dash - Mid-air", {
-  input: Input.Dash, inputPriority: -1, animFrames: 18, genre: Genre.Dash, animPriority: { 0: 7 }, castPriority: 7,
+  input: Input.Dash, inputPriority: -1, animFrames: 18, cast: Cast.Dash, animPriority: { 0: 7 }, castPriority: 7,
   castPosition: Position.Midair, blocks: { swap: 12 },
 });
 /** A dash that dodged an attack, which every dodge counter follows: written where one comes next, always valid. Gives
@@ -763,7 +763,7 @@ export const SUCCESSFUL_DODGE_FORWARD: Action = new Action("Dodge - Successful F
 /** Not a skill: it cuts any skill held below the game's `jump_priority` (8) and holds nothing. Its take-off (every
  *  body's Jump_Run/Walk) puts input stiffness on to 6-6.24, and replays what was pressed at its BreakPoint, 7. */
 export const DEFAULT_JUMP = new Action("Jump", {
-  input: Input.Jump, inputPriority: -1, animFrames: 7, genre: Genre.Jump, animPriority: { 0: 0 }, castPriority: 8,
+  input: Input.Jump, inputPriority: -1, animFrames: 7, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 8,
   endPosition: Position.Midair, blocks: { input: 7 },
 });
 /** Is `a`, any form of it, one of the plain dashes or the plain jump? */
@@ -798,7 +798,7 @@ export const JUMP = new Action("Jump Marker", { resolve: () => dashFor(true, las
 /** DASH with a direction held: the same press, in its forward form where it has one. */
 export const DASH_FORWARD = new Action("Dash Marker Forward", {
   resolve: () => forwardOf(dashFor(false, lastPress())) });
-GENRE_MARKERS.set(DASH, Genre.Dash).set(JUMP, Genre.Jump).set(DASH_FORWARD, Genre.Dash);
+CAST_MARKERS.set(DASH, Cast.Dash).set(JUMP, Cast.Jump).set(DASH_FORWARD, Cast.Dash);
 /** `X.instantDash()` and the like: two rotation entries, the press then its DASH/JUMP, split apart where the rotation
  *  compiles. */
 export class ThenMove extends Action {
@@ -904,7 +904,7 @@ export class EveryOther extends Action {
  *  own, never with this, which only names the chain. */
 export const INTRO_ENTRY = new Action("Intro");
 /** An Intro cast nobody has resolved yet: what an Outro's wait asks a kit's hold about. */
-export const ANY_INTRO = new Action("Intro", { genre: Genre.Intro, endPosition: Position.Grounded });
+export const ANY_INTRO = new Action("Intro", { cast: Cast.Intro, endPosition: Position.Grounded });
 /** The resonator's own Intro as they would cast it now: of the ones their rotation writes (`TeamMember.intros`), the
  *  valid one with a charge ready, else the valid one on its cooldown, waited for as any written press is — of every
  *  Intro where none is written or valid, and the first where none is valid at all, read red where it is cast. */
@@ -927,7 +927,7 @@ export const INTRO_HELPER: Record<IntroKind, string> = { main: "", opener: ".fir
 export class IntroEntry extends Action {
   constructor(readonly kind: IntroKind, readonly intros: readonly Action[]) {
     super(intros.map((a) => a.name).join(" / "), {
-      genre: Genre.Intro,
+      cast: Cast.Intro,
       resolve: () => {
         const want = resolvedIntro();
         if (!intros.includes(want)) {
@@ -947,7 +947,7 @@ export interface IntroForm {
 export function introForm(a: Action): IntroForm | null {
   const core = (x: Action | null): { kind: IntroKind; intros: readonly Action[]; } | null => !x ? null
     : x instanceof IntroEntry ? { kind: x.kind, intros: x.intros }
-    : x.genre === Genre.Intro && !x.resolveFn ? { kind: "main", intros: [x] } : null;
+    : x.cast === Cast.Intro && !x.resolveFn ? { kind: "main", intros: [x] } : null;
   const form = (x: Action | null, apply: (e: Action) => Action): IntroForm | null => {
     const c = core(x);
     return c && { ...c, apply };

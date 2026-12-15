@@ -1,4 +1,4 @@
-import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -44,20 +44,20 @@ const PERENNIAL_WINDOW = new Buff({ name: "Camellya S6: Perennial Window", durat
 
 const MA = camellyaAction("Mid-air - Plunging Attack", { input: Input.Basic, castPosition: Position.Midair,
   lacks: BLOSSOM_MODE, endPosition: Position.Grounded, animFrames: 63, animPriority: { 47: 5, 62: 2 }, castPriority: 6,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 29, mv: 6561, energy: 83, concerto: 165, offtune: 2640 },
     { hitFrame: 38, mv: 6561, energy: 83, concerto: 165, offtune: 2640 },
   ], castForte1: -1096 });
  // 65.61% x2
 /** Her dodge in Blossom Mode, ground or mid-air, either way (1603700-1603711): 6, its next-attack window at 20 letting
  *  another 6 out, to its end at 20.4; no swap to 12, and outside the dodge lockout (no start buff 1101003012). */
-const BlossomDash = new Action("Dash - Blossom Mode", { input: Input.Dash, holds: BLOSSOM_MODE, genre: Genre.Dash,
+const BlossomDash = new Action("Dash - Blossom Mode", { input: Input.Dash, holds: BLOSSOM_MODE, cast: Cast.Dash,
   animFrames: 21, animPriority: { 0: 6, 20: 5 }, castPriority: 6, blocks: { swap: 12 } });
 // only her dodge's animation is her own: a plain dash still, which a Tune Break can stand in for
 BlossomDash.formOf = DEFAULT_DASH;
 const DC = camellyaAction("Dodge Counter - Burgeoning", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE], animFrames: 62,
-  castPriority: 2, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 9940, energy: 75, concerto: 150, offtune: 2400, forte1: -830 },
     { hitFrame: 33, mv: 9940, energy: 75, concerto: 150, offtune: 2400, forte1: -830 },
     { hitFrame: 45, mv: 9940, energy: 75, concerto: 150, offtune: 2400, forte1: -830 },
@@ -65,7 +65,7 @@ const DC = camellyaAction("Dodge Counter - Burgeoning", { inputPriority: 10, inp
  // 99.40% x3
 /** Considered Basic Attack DMG per Seedbed's own text. */
 const HA = camellyaAction("Heavy - Pruning", { input: Input.BasicHold, animFrames: 87, castPriority: 2,
-  node: Node.Normal, genre: Genre.Heavy, type: Type.Basic, bullets: [
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Basic, bullets: [
     { hitFrame: 32, mv: 8814, energy: 111, concerto: 222, offtune: 3547, forte1: -736 },
     { hitFrame: 43, mv: 8814, energy: 111, concerto: 222, offtune: 3547, forte1: -736 },
     { hitFrame: 72, mv: 8814, energy: 111, concerto: 222, offtune: 3547, forte1: -736 },
@@ -76,7 +76,7 @@ const HA = camellyaAction("Heavy - Pruning", { input: Input.BasicHold, animFrame
 // Basic/Dodge Counter/Jump while it's up; Floral Ravage (Skill replacement) ends it.
 const CrimsonBlossom = camellyaAction("Skill - Crimson Blossom", {
   input: Input.Skill, animFrames: 85, animPriority: { 84: 2 }, castPriority: 4, cooldown: 60 * 4,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Basic, bullets: [
+  node: Node.Skill, cast: Cast.Skill, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 11362, energy: 159, offtune: 5080, forte1: -1055 },
     { hitFrame: 35, mv: 11362, energy: 159, offtune: 5080, forte1: -1055 },
   ], castConcerto: 700, // 113.62% x2
@@ -84,17 +84,17 @@ const CrimsonBlossom = camellyaAction("Skill - Crimson Blossom", {
 });
 
 const VW1 = camellyaAction("Basic - Vining Waltz 1", { input: Input.Basic, inputPriority: 2, holds: BLOSSOM_MODE,
-  animFrames: 37, castPriority: 2, node: Node.Skill, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 37, castPriority: 2, node: Node.Skill, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 20, mv: 9633, energy: 143, concerto: 285, offtune: 4560, forte1: -947 }], });
 const VW2 = camellyaAction("Basic - Vining Waltz 2", { input: Input.Basic, inputPriority: 3, after: [VW1],
-  holds: BLOSSOM_MODE, animFrames: 36, castPriority: 2, node: Node.Skill, genre: Genre.Basic, type: Type.Basic,
+  holds: BLOSSOM_MODE, animFrames: 36, castPriority: 2, node: Node.Skill, cast: Cast.Basic, type: Type.Basic,
     bullets: [
     { hitFrame: 19, mv: 4563, energy: 68, concerto: 135, offtune: 2160, forte1: -449 },
     { hitFrame: 30, mv: 4563, energy: 68, concerto: 135, offtune: 2160, forte1: -449 },
   ], });
  // 45.63% x2
 const VW3 = camellyaAction("Basic - Vining Waltz 3", { input: Input.Basic, inputPriority: 3, after: [VW2],
-  holds: BLOSSOM_MODE, animFrames: 71, castPriority: 2, node: Node.Skill, genre: Genre.Basic, type: Type.Basic,
+  holds: BLOSSOM_MODE, animFrames: 71, castPriority: 2, node: Node.Skill, cast: Cast.Basic, type: Type.Basic,
     bullets: [
     { hitFrame: 28, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
     { hitFrame: 34, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
@@ -107,7 +107,7 @@ const VW3 = camellyaAction("Basic - Vining Waltz 3", { input: Input.Basic, input
 /** Blazing Waltz — hold Normal Attack on Vining Waltz Stage 3 before it auto-continues to Stage
  *  4. Shares Vining Waltz 3's own per-hit row, multiplied out to its own real *19 hit count. */
 const BlazingWaltz = camellyaAction("Basic - Blazing Waltz", { input: Input.BasicHold, inputPriority: 2, after: [VW3],
-  holds: BLOSSOM_MODE, animFrames: 117, animPriority: { 0: 1 }, castPriority: 2, node: Node.Skill, genre: Genre.Basic,
+  holds: BLOSSOM_MODE, animFrames: 117, animPriority: { 0: 1 }, castPriority: 2, node: Node.Skill, cast: Cast.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
     { hitFrame: 6, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
@@ -132,7 +132,7 @@ const BlazingWaltz = camellyaAction("Basic - Blazing Waltz", { input: Input.Basi
  // 21.95% x19
 // Blazing Waltz is "automatically" followed by Stage 4
 const VW4 = camellyaAction("Basic - Vining Waltz 4", { input: Input.Basic, inputPriority: 3, after: [VW3, BlazingWaltz],
-  holds: BLOSSOM_MODE, animFrames: 82, castPriority: 2, node: Node.Skill, genre: Genre.Basic, type: Type.Basic,
+  holds: BLOSSOM_MODE, animFrames: 82, castPriority: 2, node: Node.Skill, cast: Cast.Basic, type: Type.Basic,
     bullets: [
     { hitFrame: 25, mv: 6759, energy: 100, concerto: 200, offtune: 3200, forte1: -664 },
     { hitFrame: 30, mv: 6759, energy: 100, concerto: 200, offtune: 3200, forte1: -664 },
@@ -143,7 +143,7 @@ const VW4 = camellyaAction("Basic - Vining Waltz 4", { input: Input.Basic, input
 /** Jump's own replacement in Blossom Mode, ends it. Never placed in the rotation below (she
  *  never jumps into one there), exported for completeness. */
 const ViningRonde = camellyaAction("Basic - Vining Ronde", { input: Input.Jump, holds: BLOSSOM_MODE, animFrames: 68,
-  animPriority: { 2: 5, 67: 2 }, castPriority: 7, node: Node.Skill, genre: Genre.Basic, type: Type.Basic, bullets: [
+  animPriority: { 2: 5, 67: 2 }, castPriority: 7, node: Node.Skill, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 5295, energy: 79, concerto: 157, offtune: 2507, forte1: -521 },
     { hitFrame: 22, mv: 5295, energy: 79, concerto: 157, offtune: 2507, forte1: -521 },
     { hitFrame: 54, mv: 5295, energy: 79, concerto: 157, offtune: 2507, forte1: -521 },
@@ -151,7 +151,7 @@ const ViningRonde = camellyaAction("Basic - Vining Ronde", { input: Input.Jump, 
  // 52.95% x3
 const Atonement = camellyaAction("Dodge Counter - Atonement", { input: Input.Basic, inputPriority: 11,
   after: [SUCCESSFUL_DODGE], holds: BLOSSOM_MODE, animFrames: 39, animPriority: { 40: 1 }, castPriority: 2,
-  node: Node.Skill, genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
+  node: Node.Skill, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 19, mv: 11333, energy: 68, concerto: 135, offtune: 2160 },
     { hitFrame: 31, mv: 11333, energy: 68, concerto: 135, offtune: 2160 },
   ], castForte1: -1894 });
@@ -160,7 +160,7 @@ const Atonement = camellyaAction("Dodge Counter - Atonement", { input: Input.Bas
 /** The Skill replacement in Blossom Mode, ends it. Considered Basic Attack DMG. */
 const FloralRavage = camellyaAction("Skill - Floral Ravage", { input: Input.Skill, inputPriority: 1,
   holds: BLOSSOM_MODE, cooldown: 60 * 4, animFrames: 96, animPriority: { 95: 2 }, castPriority: 4, node: Node.Skill,
-  genre: Genre.Skill, type: Type.Basic, bullets: [
+  cast: Cast.Skill, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 5261, energy: 74, offtune: 2352, forte1: -489 },
     { hitFrame: 24, mv: 5261, energy: 74, offtune: 2352, forte1: -489 },
     { hitFrame: 32, mv: 5261, energy: 74, offtune: 2352, forte1: -489 },
@@ -174,7 +174,7 @@ const FloralRavage = camellyaAction("Skill - Floral Ravage", { input: Input.Skil
  *  Crimson Bud held into the Budding Mode it opens. */
 const Ephemeral = camellyaAction("Forte Skill - Ephemeral", {
   animFrames: 85, animPriority: { 2: 5, 84: 2 }, castPriority: 8, cooldown: 60 * 25,
-  node: Node.Forte, genre: Genre.Skill, type: Type.Basic, bullets: [{ hitFrame: 60, mv: 126245, energy: 1200,
+  node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [{ hitFrame: 60, mv: 126245, energy: 1200,
     offtune: 60800 }], resetForte1: true, input: Input.Skill, inputPriority: 2, minConcerto: 10000, castConcerto: -7000,
   castForte1: 10000, updateBuffs: () => {
     const buds = stacksOf(CRIMSON_BUD);
@@ -193,7 +193,7 @@ const Perennial = camellyaAction("Forte Skill - Perennial (S6)", {
   // "can be cast once every 25s"
   input: Input.Skill, inputPriority: 3, minConcerto: 10000, holds: PERENNIAL_WINDOW, animFrames: 85,
     animPriority: { 2: 5, 84: 2 }, castPriority: 8, cooldown: 60 * 25,
-  node: Node.Forte, genre: Genre.Skill, type: Type.Basic, bullets: [{ hitFrame: 60, mv: 126245, energy: 1200,
+  node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [{ hitFrame: 60, mv: 126245, energy: 1200,
     offtune: 60800 }], castConcerto: -5000,
   castForte1: 5000, updateBuffs: () => {
     revokeCurrent(BUDDING_MODE);
@@ -205,19 +205,19 @@ const Perennial = camellyaAction("Forte Skill - Perennial (S6)", {
 
 const Liberation = camellyaAction("Liberation - Fervor Efflorescent", { input: Input.Liberation, animFrames: 264,
   animPriority: { 239: 0 }, castPriority: 10, timestop: [0, 240], motionStop: [0, 240], cooldown: 60 * 25,
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
   bullets: [{ hitFrame: 176, mv: 120281, offtune: 84000 }], castEnergy: -12500 });
 
 const Intro = camellyaAction("Intro - Everblooming", { input: Input.Intro, endPosition: Position.Grounded,
   qteFrames: 36,
   animPriority: { 77: 1 }, castPriority: 11, motionStop: [6, 34],
   animFrames: 77, blocks: { swap: 85 },
-  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [{ hitFrame: 41, mv: 19881, energy: 1000,
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 41, mv: 19881, energy: 1000,
     offtune: 9600 }], resetForte1: true, castForte1: 10000
 });
 /** No handoff buff is described on her own kit page, unlike most other kits' outros — left as a
  *  plain damage hit. The Ephemeral-boosted variant isn't separately placed. */
-const Outro = camellyaAction("Outro - Twining", { genre: Genre.Outro, type: Type.Outro,
+const Outro = camellyaAction("Outro - Twining", { cast: Cast.Outro, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 32924 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000 });
 /** After Ephemeral the next Twining deals 459.02% more, its second hit 37 frames in (wuwalab). */
 const OutroEphemeral = Outro.variant("Outro - Twining (Ephemeral)", {
@@ -376,16 +376,16 @@ const CM_ROTATION_16s_S6 = new Rotation([
 // --- basics, mid-air, dodge counter (Burgeoning), outside Blossom Mode: "Basic Attack and Heavy Attack
 // Pruning are replaced by ... Vining Waltz", "Dodge Counter is replaced by Dodge Counter Atonement"
 const BA1 = camellyaAction("Basic - Burgeoning 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: BLOSSOM_MODE, animFrames: 19, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  lacks: BLOSSOM_MODE, animFrames: 19, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 9, mv: 6253, energy: 93, concerto: 185, offtune: 2960, forte1: -615 }], });
 const BA2 = camellyaAction("Basic - Burgeoning 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 33,
-  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 4648, energy: 69, concerto: 138, offtune: 2200, forte1: -457 },
     { hitFrame: 21, mv: 4648, energy: 69, concerto: 138, offtune: 2200, forte1: -457 },
   ], });
  // 46.48% x2
 const BA3 = camellyaAction("Basic - Burgeoning 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 62,
-  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: -498 },
     { hitFrame: 33, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: -498 },
     { hitFrame: 45, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: -498 },
@@ -394,7 +394,7 @@ const BA3 = camellyaAction("Basic - Burgeoning 3", { input: Input.Basic, inputPr
 /** Chain Basic Attack — hold Normal Attack after Stage 3 to keep striking, 20 hits. "After performing
  *  Basic Attack Stage 3 or Heavy Attack Pruning, hold Normal Attack". */
 const BA4 = camellyaAction("Basic - Burgeoning 4 (Hold)", { input: Input.BasicHold, inputPriority: 1, after: [BA3, HA],
-  animFrames: 148, animPriority: { 51: 1 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 148, animPriority: { 51: 1 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 14, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
     { hitFrame: 22, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
@@ -419,7 +419,7 @@ const BA4 = camellyaAction("Basic - Burgeoning 4 (Hold)", { input: Input.BasicHo
   ], });
  // 24.70% x20
 const BA5 = camellyaAction("Basic - Burgeoning 5", { input: Input.Basic, inputPriority: 1, after: [BA4], animFrames: 94,
-  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 3, mv: 4817, energy: 72, concerto: 143, offtune: 2280, forte1: -474 },
     { hitFrame: 42, mv: 4817, energy: 72, concerto: 143, offtune: 2280, forte1: -474 },
     { hitFrame: 50, mv: 4817, energy: 72, concerto: 143, offtune: 2280, forte1: -474 },

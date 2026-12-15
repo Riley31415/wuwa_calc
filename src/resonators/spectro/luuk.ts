@@ -1,4 +1,4 @@
-import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -43,12 +43,12 @@ function luukAction(id: string, def: object): Action {
 // "Hold [LeftMouseButton] on the ground and consume STA to jump to the air"
 const HA = luukAction("Heavy - Such is Light", { input: Input.BasicHold, castPosition: Position.Grounded,
   endPosition: Position.Midair, animFrames: 60, animPriority: { 34: 0 }, castPriority: 2, node: Node.Normal,
-  genre: Genre.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 24, mv: 9126, energy: 135, concerto: 270, offtune: 4320,
+  cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 24, mv: 9126, energy: 135, concerto: 270, offtune: 4320,
   forte1: 1350 }]});
 const DC = luukAction("Dodge Counter - Such is Light", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
   castPosition: Position.Grounded, animFrames: 56, animPriority: { 0: 5 }, castPriority: 8, node: Node.Normal,
-  genre: Genre.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 50, mv: 25180, energy: 224, concerto: 746,
+  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 50, mv: 25180, energy: 224, concerto: 746,
   offtune: 7120, forte1: 1113 }]});
 // Resection 2/3, Golden Reflux, every Aureole of Execution and his Intro lay Tune Strain - Shifting
 const STRAIN = { updateDebuffs: () => applyStrain() };
@@ -71,7 +71,7 @@ const aureole = (next: Buff | null, impale: boolean) => ({
 const MDC = luukAction("Dodge Counter - Such is Light (Mid-Air)", { inputPriority: 10, animFrames: 69,
   input: Input.Basic,
   after: [SUCCESSFUL_DODGE], castPosition: Position.Midair, animPriority: { 0: 5 }, castPriority: 8, node: Node.Normal,
-  genre: Genre.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 37, mv: 25687, energy: 230, concerto: 760,
+  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 37, mv: 25687, energy: 230, concerto: 760,
   offtune: 7360, forte1: 2300 }], updateBuffs: () => revokeCurrent(IMPALE_READY),
 });
 
@@ -86,10 +86,10 @@ const SKILL_CD = new Cooldown({ frames: () => (isHeld(LK_S5) ? 60 * 6 : 60 * 8),
   : 2) });
 // "press [E] to jump to the air and flash toward the target"
 const Skill = luukAction("Skill - Golden Reflux", { input: Input.Skill, endPosition: Position.Midair, animFrames: 68,
-  animPriority: { 68: 0 }, castPriority: 5, cooldown: SKILL_CD, node: Node.Skill, genre: Genre.Skill, type: Type.Skill,
+  animPriority: { 68: 0 }, castPriority: 5, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 46, mv: 20120, energy: 230, concerto: 460, offtune: 7360, forte1: 2300 }], ...STRAIN });
 const Ring = luukAction("Skill - Aureole of Execution: Ring", { animFrames: 81, castPriority: 5, node: Node.Skill,
-  genre: Genre.Skill, type: Type.Basic, bullets: [
+  cast: Cast.Skill, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 2656, energy: 96, concerto: 120, offtune: 1248, forte1: 390 },
     { hitFrame: 21, mv: 2656, energy: 96, concerto: 120, offtune: 1248, forte1: 390 },
     { hitFrame: 27, mv: 2656, energy: 96, concerto: 120, offtune: 1248, forte1: 390 },
@@ -98,7 +98,7 @@ const Ring = luukAction("Skill - Aureole of Execution: Ring", { animFrames: 81, 
     { hitFrame: 46, mv: 8853, energy: 320, concerto: 400, offtune: 4160, forte1: 1300 },
   ], input: Input.Skill, inputPriority: 1, holds: RING_READY, ...aureole(BREACH_NEXT, true) });
 const Breach = luukAction("Skill - Aureole of Execution: Breach", { animFrames: 81, castPriority: 5, node: Node.Skill,
-  genre: Genre.Skill, type: Type.Basic, bullets: [
+  cast: Cast.Skill, type: Type.Basic, bullets: [
     { hitFrame: 33, mv: 9591, energy: 267, concerto: 334, offtune: 3440, forte1: 1075 },
     { hitFrame: 39, mv: 9591, energy: 267, concerto: 334, offtune: 3440, forte1: 1075 },
     { hitFrame: 45, mv: 9591, energy: 267, concerto: 334, offtune: 3440, forte1: 1075 },
@@ -107,18 +107,18 @@ const Breach = luukAction("Skill - Aureole of Execution: Breach", { animFrames: 
 // --- Such is Light, the ground chain. Stage 3 hurls a whirling blade (5.02% x30, taken at the
 //     table's own full count); Stage 4 is what replaces Resonance Skill with Aureole of Execution.
 const BA1 = luukAction("Basic - Such is Light 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 31,
-  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 4056, energy: 60, concerto: 120, offtune: 1920, forte1: 600 },
     { hitFrame: 21, mv: 4056, energy: 60, concerto: 120, offtune: 1920, forte1: 600 },
   ]});
 const BA2 = luukAction("Basic - Such is Light 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 56,
-  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 6016, energy: 89, concerto: 178, offtune: 2848, forte1: 890 },
     { hitFrame: 51, mv: 9024, energy: 134, concerto: 267, offtune: 4272, forte1: 1335 },
   ]});
 // the ground Dodge Counter: "Press Normal Attack right after casting this skill to cast Basic Attack Stage 3"
 const BA3 = luukAction("Basic - Such is Light 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC],
-  animFrames: 56, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  animFrames: 56, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 33, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
     { hitFrame: 35, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
     { hitFrame: 40, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
@@ -151,10 +151,10 @@ const BA3 = luukAction("Basic - Such is Light 3", { input: Input.Basic, inputPri
     { hitFrame: 202, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
   ]});
 const BA4 = luukAction("Basic - Such is Light 4", { input: Input.Basic, inputPriority: 1, after: [BA3], ...ARM_AUREOLE,
-  animFrames: 39, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 21, mv: 9633, energy: 143, concerto: 285, offtune: 4560, forte1: 1425 }]});
 const Glare = luukAction("Skill - Aureole of Execution: Glare", { animFrames: 106, animPriority: { 49: 0 },
-  castPriority: 5, node: Node.Skill, genre: Genre.Skill, type: Type.Basic, bullets: [
+  castPriority: 5, node: Node.Skill, cast: Cast.Skill, type: Type.Basic, bullets: [
     { hitFrame: 50, mv: 35411, energy: 600, concerto: 1000, offtune: 7840, forte1: 2450,
       updateDebuffs: () => applyCurrent(GAVEL_READY, 1) },
   ], input: Input.Skill, inputPriority: 1, holds: GLARE_READY, ...aureole(null, false) });
@@ -163,12 +163,12 @@ const Glare = luukAction("Skill - Aureole of Execution: Glare", { animFrames: 10
 //     Attack) or Scythe: Resection (Jump), the latter inflicting Tune Strain - Shifting. Stage 3
 //     of either is what replaces Resonance Skill with Aureole of Execution.
 const MA1 = luukAction("Mid-air - Such is Light 1", { input: Input.Basic, castPosition: Position.Midair,
-  lacks: IMPALE_READY, animFrames: 37, animPriority: { 25: 0 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+  lacks: IMPALE_READY, animFrames: 37, animPriority: { 25: 0 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [{ hitFrame: 10, mv: 5746, energy: 85, concerto: 170, offtune: 2720, forte1: 850 }]});
 // "The next Normal Attack triggers Basic Attack - Golden Impale": pressed on Basic, cast as a Skill
 const GoldenImpale = luukAction("Basic - Golden Impale", { input: Input.Basic, inputPriority: 11, holds: IMPALE_READY,
   updateBuffs: () => revokeCurrent(IMPALE_READY), animFrames: 68, animPriority: { 68: 0 }, castPriority: 5,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Basic, bullets: [{ hitFrame: 46, mv: 15547, energy: 230,
+  node: Node.Skill, cast: Cast.Skill, type: Type.Basic, bullets: [{ hitFrame: 46, mv: 15547, energy: 230,
     concerto: 460,
   offtune: 7360, forte1: 2300 }]});
 /** Detonates 5s after Glare lays it, or the moment a Gavel of Earthshaker lands on it — queued
@@ -182,7 +182,7 @@ const IchorDeposit = luukAction("Skill - Ichor Deposit", { animFrames: 0, node: 
 const Gavel = luukAction("Mid-air - Gavel of Earthshaker", {
   input: Input.Basic, inputPriority: 11, castPosition: Position.Midair, holds: GAVEL_READY,
     endPosition: Position.Grounded, animFrames: 41, animPriority: { 18: 6, 28: 3 }, castPriority: 2,
-  node: Node.Forte, genre: Genre.Basic, type: Type.Basic, bullets: [{ hitFrame: 26, mv: 30690, energy: 600,
+  node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 26, mv: 30690, energy: 600,
     offtune: 8080,
     forte1: 2525 }], castConcerto: 1000,
   updateBuffs: () => revokeCurrent(GAVEL_READY),
@@ -234,7 +234,7 @@ const IchorBlade = luukAction("Forte - Ichor Blade", { animFrames: 357, node: No
 const Liberation = luukAction("Liberation - Rewritten in Winter's Margins", {
   input: Input.Liberation, endPosition: Position.Midair, animFrames: 247, animPriority: { 250: 0 }, castPriority: 10,
     timestop: [0, 247], motionStop: [0, 247], cooldown: 60 * 25,
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Basic, bullets: [
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Basic, bullets: [
     { hitFrame: 230, mv: 74554, offtune: 50400 },
     { hitFrame: 232, mv: 4971, offtune: 3360 },
     { hitFrame: 234, commitFrame: 232, mv: 4971, offtune: 3360 },
@@ -249,7 +249,7 @@ const Liberation = luukAction("Liberation - Rewritten in Winter's Margins", {
 const Intro = luukAction("Intro - Before Injection of Dawn", {
   input: Input.Intro, endPosition: Position.Midair, qteFrames: 23, animFrames: 75, blocks: { swap: 57 },
     animPriority: { 73: 0 }, castPriority: 11, motionStop: [5, 25],
-  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 27, mv: 7267, energy: 334, offtune: 3440 },
     { hitFrame: 33, mv: 7267, energy: 334, offtune: 3440 },
     { hitFrame: 39, mv: 7267, energy: 334, offtune: 3440, forte1: 10000 },
@@ -259,27 +259,27 @@ const Intro = luukAction("Intro - Before Injection of Dawn", {
 // either input picks each of Stage 2 and 3, and the Intro opens the chain at Stage 2
 const MA2 = luukAction("Mid-air - Scythe: Dissection 2", { input: Input.Basic, inputPriority: 1, after: [MA1, Intro],
   castPosition: Position.Midair, animFrames: 27, animPriority: { 32: 0 }, castPriority: 2, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 2823, energy: 42, concerto: 75, offtune: 1200, forte1: 375 },
     { hitFrame: 17, mv: 2823, energy: 42, concerto: 75, offtune: 1200, forte1: 375 },
     { hitFrame: 27, mv: 3763, energy: 56, concerto: 100, offtune: 1600, forte1: 500 },
   ]});
 const MA2R = luukAction("Mid-air - Scythe: Resection 2", { input: Input.Jump, after: [MA1, Intro],
   castPosition: Position.Midair, animFrames: 30, animPriority: { 34: 0 }, castPriority: 2, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 13, mv: 5042, energy: 75, concerto: 135, offtune: 2160, forte1: 675 },
     { hitFrame: 30, mv: 5042, energy: 75, concerto: 135, offtune: 2160, forte1: 675 },
   ], ...STRAIN });
 const MA3 = luukAction("Mid-air - Scythe: Dissection 3", { input: Input.Basic, inputPriority: 1, after: [MA2, MA2R],
   castPosition: Position.Midair, animFrames: 72, animPriority: { 0: 5, 52: 0 }, castPriority: 2, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 4293, energy: 82, concerto: 119, offtune: 1896, forte1: 593 },
     { hitFrame: 18, mv: 4293, energy: 82, concerto: 119, offtune: 1896, forte1: 593 },
     { hitFrame: 64, mv: 5724, energy: 109, concerto: 158, offtune: 2528, forte1: 790 },
   ], ...ARM_AUREOLE });
 const MA3R = luukAction("Mid-air - Scythe: Resection 3", { input: Input.Jump, after: [MA2, MA2R],
   castPosition: Position.Midair, animFrames: 66, animPriority: { 0: 5, 55: 2, 66: 0 }, castPriority: 2,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 7492, energy: 141, concerto: 208, offtune: 3320, forte1: 1038 },
     { hitFrame: 47, mv: 7492, energy: 141, concerto: 208, offtune: 3320, forte1: 1038 },
   ], ...STRAIN, ...ARM_AUREOLE });
@@ -287,14 +287,14 @@ const MA3R = luukAction("Mid-air - Scythe: Resection 3", { input: Input.Jump, af
 // simplified: only the tap after Stage 3; the hold that plunges "in mid-air at any point" is not modelled
 const MA4 = luukAction("Mid-air - Such is Light 4 Plunge", { input: Input.Basic, inputPriority: 1,
   castPosition: Position.Midair, after: [MA3, MA3R], endPosition: Position.Grounded, animFrames: 60,
-  animPriority: { 2: 3, 38: 3 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animPriority: { 2: 3, 38: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 40, mv: 10478, energy: 155, concerto: 100, offtune: 4960, forte1: 1550 }]});
 // held Basic in mid-air casts the plunge outright, no chain behind it
 const MA4Hold = MA4.variant(MA4.name, { input: Input.BasicHold, castPosition: Position.Midair });
 MA4Hold.formOf = MA4;
 const Outro = luukAction("Outro - Bow to the Last Light", {
   animFrames: 0,
-  genre: Genre.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 50000 }], input: Input.SwapOut, minConcerto: 10000,
+  cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 50000 }], input: Input.SwapOut, minConcerto: 10000,
     castConcerto: -10000,
   updateBuffs: () => applyCurrent(GOLDEN_RULE),
 });
@@ -351,7 +351,7 @@ const ENDNOTES = new Buff({
 const GOLDEN_RULE = new Buff({
   name: "Luuk: Golden Rule",
   updateBuffs: () => {
-    if (!casting(Genre.Intro)) return;
+    if (!casting(Cast.Intro)) return;
     addGain({ forte1: 20000, concerto: 1200 });
     revokeCurrent(GOLDEN_RULE);
   },

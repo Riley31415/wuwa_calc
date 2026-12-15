@@ -3,7 +3,7 @@
  * field (START sections, SWAPIN, each Intro) — and the checks on what was written. docs/rotations.md has the rules.
  */
 import type { Mainslot } from "./resonator.js";
-import { Genre, Input } from "./stats.js";
+import { Cast, Input } from "./stats.js";
 import { Timing, delaysWith, useDelays } from "./actiondef.js";
 import type { Delays } from "./actiondef.js";
 import { ActionGroup, DASH, EveryOther, INTRO_ENTRY, INTRO_HELPER, IntroEntry, introForm, leavesField, MoveAfter, moveOf, SWAP, ThenMove, TimedStep } from "./action.js";
@@ -13,7 +13,7 @@ import { DOUBLE_ENTRY, SWAP_EXIT, SWAPIN_OPENER, startPosition, STARTS, SWAPIN, 
 export { Timing };
 
 /** A kit's own Outro, written bare. */
-const bareOutro = (a: Action): boolean => a.genre === Genre.Outro && !a.resolveFn && !(a instanceof TimedStep);
+const bareOutro = (a: Action): boolean => a.cast === Cast.Outro && !a.resolveFn && !(a instanceof TimedStep);
 /** A rotation's entries with each run of Intros written back to back (`Intro, EIntro`) made one
  *  entry: the Intros its chain may open on, each cut alike and opening the same kind of chain. */
 function mergeIntros(written: readonly Action[]): Action[] {
@@ -361,10 +361,10 @@ function introOf(a: Action): Action {
   const bare = unstep(first)[0];
   return bare;
 }
-/** Is this written entry an Intro cast (`genre` Intro), however it is written? */
-const isIntro = (a: Action): boolean => introOf(a).genre === Genre.Intro;
+/** Is this written entry an Intro cast (`cast` Intro), however it is written? */
+const isIntro = (a: Action): boolean => introOf(a).cast === Cast.Intro;
 /** Is it an outro — the kit's Outro or its Outro Resolver? What closes a chain. */
-const isOutro = (a: Action): boolean => a.genre === Genre.Outro;
+const isOutro = (a: Action): boolean => a.cast === Cast.Outro;
 /** Does it open a chain — an Intro or an entry marker — what a chain left
  *  open on a SWAP runs into. */
 const opensChain = (a: Action): boolean =>

@@ -2,10 +2,10 @@
  *  Three generations, 5 weapons each: Ceaseless Aria (4-star), Stormy Resolution (5-star), and
  *  the "new standard" 5-star set. Each export is the weapon's five refinements, R1 first
  *  (resonator.ts's own `refinements()`); a number that grows with rank is written as its five values. */
-import { WeaponType, Stat, Type, Genre, Attribute, Rarity, BuffTarget } from "../engine/def/stats.js";
+import { WeaponType, Stat, Type, Cast, Attribute, Rarity, BuffTarget } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, isActive, onGenre, onType, onApplied, isType, applyCurrent, stacksOfEnemy, revokeCurrent, isHeld, addGain } from "../engine/hooks/context.js";
+import { casting, isActive, onCast, onType, onApplied, isType, applyCurrent, stacksOfEnemy, revokeCurrent, isHeld, addGain } from "../engine/hooks/context.js";
 import { HEALS, SPECTRO_FRAZZLE } from "../engine/def/status.js";
 import { TUNE_STRAIN_INTERFERED } from "../engine/def/tunebreak.js";
 
@@ -24,7 +24,7 @@ function concertoWeapon(id: number, name: string, weaponType: WeaponType, tier: 
     const CEASELESS_ARIA: Buff = new Buff({
       name: `${name}: Ceaseless Aria${rank} (ready)`,
       updateBuffs: () => {
-        if (!casting(Genre.Skill)) return;
+        if (!casting(Cast.Skill)) return;
         addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! });
         revokeCurrent(CEASELESS_ARIA);
       },
@@ -34,7 +34,7 @@ function concertoWeapon(id: number, name: string, weaponType: WeaponType, tier: 
       weaponType, tier, name: `${name}${rank}`,
       stats: [[Stat.BaseAtk, 337.5], [Stat.ER, 51.84]],
       combatStart: () => applyCurrent(CEASELESS_ARIA, 1),
-      grants: [{ on: onGenre(Genre.Outro), buff: CEASELESS_ARIA }],
+      grants: [{ on: onCast(Cast.Outro), buff: CEASELESS_ARIA }],
     });
   });
 }
@@ -58,7 +58,7 @@ export const STATIC_MIST = refinements((r, rank) => {
     id: 21030015,
     weaponType: WeaponType.Pistols, tier: Rarity.FreeS0, name: `Static Mist${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.ER, [12.8, 16, 19.2, 22.4, 25.6][r]!]],
-    grants: [{ on: onGenre(Genre.Outro), buff: STATIC_MIST_HANDOFF, to: BuffTarget.Next }],
+    grants: [{ on: onCast(Cast.Outro), buff: STATIC_MIST_HANDOFF, to: BuffTarget.Next }],
   });
 });
 
@@ -72,7 +72,7 @@ export const EMERALD_OF_GENESIS = refinements((r, rank) => {
     id: 21020015,
     weaponType: WeaponType.Sword, tier: Rarity.FreeS0, name: `Emerald of Genesis${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.ER, [12.8, 16, 19.2, 22.4, 25.6][r]!]],
-    grants: [{ on: onGenre(Genre.Skill), buff: EOG_STACKS }],
+    grants: [{ on: onCast(Cast.Skill), buff: EOG_STACKS }],
   });
 });
 
@@ -124,7 +124,7 @@ export const LUSTROUS_RAZOR = refinements((r, rank) => {
     id: 21010015,
     weaponType: WeaponType.Broadblade, tier: Rarity.FreeS0, name: `Lustrous Razor${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.BonusAtk, 36.45], [Stat.ER, [12.8, 16, 19.2, 22.4, 25.6][r]!]],
-    grants: [{ on: onGenre(Genre.Skill), buff: LUSTROUS_RAZOR_STACKS }],
+    grants: [{ on: onCast(Cast.Skill), buff: LUSTROUS_RAZOR_STACKS }],
   });
 });
 
@@ -232,7 +232,7 @@ export const NEW_STD_RECTIFIER = refinements((r, rank) => {
     id: 21050045,
     weaponType: WeaponType.Rectifier, tier: Rarity.FreeS0, name: `Boson Astrolabe${rank}`,
     stats: [[Stat.BaseAtk, 525], [Stat.ER, 38.88], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    hitGlobal: () => { if (casting(Genre.TuneBreak)) applyCurrent(PATH_OBSERVER_BUFF, 1); },
+    hitGlobal: () => { if (casting(Cast.TuneBreak)) applyCurrent(PATH_OBSERVER_BUFF, 1); },
   });
 });
 
@@ -248,7 +248,7 @@ export const NEW_STD_PISTOL = refinements((r, rank) => {
     id: 21030045,
     weaponType: WeaponType.Pistols, tier: Rarity.FreeS0, name: `Phasic Homogenizer${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    hitGlobal: () => { if (casting(Genre.TuneBreak)) applyCurrent(INSIGHT_BEARER_BUFF, 1); },
+    hitGlobal: () => { if (casting(Cast.TuneBreak)) applyCurrent(INSIGHT_BEARER_BUFF, 1); },
   });
 });
 

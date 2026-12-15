@@ -1,7 +1,7 @@
 /** `evaluate()`: one action through its phases — cast, hit and end hooks, stats, damage and the gauges it banks. */
 import { setPhaseMask, clearHookLog, actionHook, capCounts, capHooks, capList, capture, CAST_PHASES, END_PHASES, hasConversions, HIT_PHASES, logPhase, ON_HIT_PHASES, phaseMask, runGlobals, runPhase } from "./phases.js";
 import { clearPrimaryAvg, anyNonZero, avgOf, cachedBase, dryVariants, primaryAvg, scorePart, scoreWithAfter } from "./variants.js";
-import { Stat, Genre, DESPAWN_TIME, Position, POSITION_NAME, Input } from "../def/stats.js";
+import { Stat, Cast, DESPAWN_TIME, Position, POSITION_NAME, Input } from "../def/stats.js";
 import { Timing, splitStop, DELAYS } from "../def/actiondef.js";
 import type { EnemyStat } from "../def/stats.js";
 import type { Action } from "../def/action.js";
@@ -80,7 +80,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   ctx.tagWord = tagWordOf(action);
   // every action starts on its own type; a held Gear reassigns it from updateDebuffs() below, and
   // `typeOverride()` rebuilds `ctx.tagWord` when one does
-  ctx.overrideType = null; ctx.overrideSubtype = null; ctx.droppedGenre = null;
+  ctx.overrideType = null; ctx.overrideSubtype = null; ctx.droppedCast = null;
   // what this action grants and spends is recorded under this stamp (see runtime.ts's `applied`)
   ctx.actionStamp++;
   // whatever ran out by now goes first of all, so no phase below ever visits it — a buff running
@@ -108,8 +108,8 @@ export function evaluate(state: State, action: Action, triggered = false, source
   // a press of this member's own (their Outro too; a hit landing joins its press's, and a follow-up or
   // a Tune Break is nobody's) carries what moved their bars outside any row since: its before is the
   // bars ahead of that
-  const ownPress = !triggered || action.genre === Genre.Outro;
-  const carried = ctx.tracing && ownPress && action.half !== "hit" && action.genre !== Genre.TuneBreak &&
+  const ownPress = !triggered || action.cast === Cast.Outro;
+  const carried = ctx.tracing && ownPress && action.half !== "hit" && action.cast !== Cast.TuneBreak &&
     slot.background.length ? slot.background.splice(0) : null;
   // ...and a row ahead of that press reads its bars without them, before and after alike
   const lag = ctx.tracing && (carried ?? slot.background).length ? [0, 0, 0, 0, 0, 0, 0] : null;
@@ -121,7 +121,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   }
   const behind = lag && !carried ? lag : null;
 
-  if (castSide && casting(Genre.Intro)) adoptHandoff(state, slot, action);
+  if (castSide && casting(Cast.Intro)) adoptHandoff(state, slot, action);
 
   // A phase's own roster and stack counts are captured before it runs (see `capture()`), so
   // nothing a gear does mid-phase shifts the ground under whatever this engine iterates to next.
@@ -466,7 +466,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
     opensFields,
   };
 
-  if (castSide && casting(Genre.Outro)) {
+  if (castSide && casting(Cast.Outro)) {
     const n = state.slots.length;
     state.active = (state.active + state.outroDir + n) % n;
   }
@@ -532,7 +532,7 @@ export function checkPress(state: State, press: Action, at: number): void {
   let opens = false;
   const neutral = state.neutral;
   state.neutral = false;
-  if (arriving && press.genre !== Genre.Intro && !neutral) {
+  if (arriving && press.cast !== Cast.Intro && !neutral) {
     const air = !state.inStart && slot.position === Position.Midair;
     ctx.state = state;
     ctx.slot = slot;
@@ -559,7 +559,7 @@ export function checkPress(state: State, press: Action, at: number): void {
   }
   pressSwapIn = opens;
   // an Intro always places its owner, wherever they came in
-  if (press.genre === Genre.Intro && press.endPosition === null)
+  if (press.cast === Cast.Intro && press.endPosition === null)
     throw new Error(`${slot.name}: ${press.name} declares no endPosition — every Intro places its owner`);
 }
 

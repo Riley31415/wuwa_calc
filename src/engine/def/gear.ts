@@ -17,7 +17,7 @@ import type { Resonator, Mainslot } from "./resonator.js";
  *  element or damage type. On a piece of gear these are its constant stats; on a `Buff` they are
  *  what it contributes while held (see `BuffDef.stats`). */
 export type StatLine = readonly [Stat | EnemyStat, number] | readonly [Stat | EnemyStat, number, Tag];
-/** A condition read off the action being evaluated — `onGenre(Genre.Skill)`, `onType(Type.Basic)`,
+/** A condition read off the action being evaluated — `onCast(Cast.Skill)`, `onType(Type.Basic)`,
  *  `onInflict(STATUS)` (context.ts), or any predicate over the kit API.
  *  `inflicts`: the trigger reads what the action put on the target (`onInflict`/`onApplied`), so
  *  its grant fires in whichever half of the press did the inflicting, cast or hit. */
@@ -215,10 +215,9 @@ export class Gear {
       const fire = (grants: Grant[]): void => {
         for (const g of grants) {
           if (!g.on()) continue;
-          // no count: the buff's own (`Buff.stacksFor`)
-          const n = typeof g.stacks === "function" ? g.stacks() : g.stacks;
-          if (n !== undefined && n <= 0) continue;
-          const buff = typeof g.buff === "function" ? g.buff() : g.buff ?? (this as unknown as Buff);
+          const n = typeof g.stacks === "function" ? g.stacks() : g.stacks ?? 1;
+          if (n <= 0) continue;
+          const buff = typeof g.buff === "function" ? g.buff() : g.buff ?? (this as Buff);
           if (g.to === BuffTarget.Team) applyTeam(buff, n);
           else if (g.to === BuffTarget.Enemy) applyEnemy(buff as Debuff, n);
           else if (g.to === BuffTarget.Next) queueOutro(buff);
@@ -357,14 +356,6 @@ export class Buff extends Gear {
     }
     this.wire();
   }
-  /** Held only by the team: a game row whose FormationPolicy hands it to every member (gamebuff.ts). */
-  teamOnly = false;
-  /** The stacks a grant naming no count adds over the `held` ones: 1, or a game row's own. */
-  stacksFor(_held: number): number { return 1; }
-  /** Whether a grant may land at all, the granter current: a game row's application requirements. */
-  admits(): boolean { return true; }
-  /** Runs once a grant has landed, the granter current: a game row's snapshot. */
-  granted(): void {}
 }
 export class Debuff extends Buff {}
 /** A resonator's own stat-tree Talents bonus — one per kit, always equipped. */

@@ -1700,6 +1700,15 @@ body.teampage main, #app.logpinned > main {
 }
 /* the team page's (detailcopy.ts's `showCopyMenu`): floated as its panels are, above them (layer.ts) */
 .copymenu.teamcopy { position: fixed; }
+/* a log block's sum heading its copy menu, as tall as the drag's own sum (`.pop.blocksum`), ruled off from the buttons */
+.copysum {
+  padding: 0 11px; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, var(--border));
+  font-size: 13px; color: var(--text-dim); white-space: nowrap;
+}
+.copysum table { width: 100%; border-collapse: collapse; }
+.copysum td { padding: 1.5px 0; }
+.copysum td.k { padding-right: 14px; }
+.copysum td.v { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
 /* a team whose fight threw: "error" in the table's figure, and the message over its partial log */
 .runerr { color: var(--error); }
 /* under the loadout table and exactly its width: 0 wide to the grid's column, then stretched across it */
@@ -1961,7 +1970,7 @@ body.coldrag { user-select: none; }
 /* A one-line panel: prose, not figures, so it reads in the page's own face rather than the
    tabular one every other panel uses. */
 .pop.tip { font-size: 12px; }
-/* a selected block's sums (detailcells.ts), beside its copy menu: no empty band over or under the rows */
+/* a block's sums while it is dragged (detailcells.ts): no empty band over or under the rows */
 .pop.blocksum { padding-top: 0; padding-bottom: 0; }
 /* a requirement row's trailing note ("(Met)", "+ 5.00 raw"), after its right-aligned figure */
 .pop.tip td.n { padding-left: 6px; white-space: nowrap; }

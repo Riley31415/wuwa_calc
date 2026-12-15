@@ -7,7 +7,7 @@ import { ER_TOLERANCE } from "../../engine/state/gauges.js";
 import type { Gear } from "../../engine/def/gear.js";
 import type { ChainGroup, ResolvedSnapshot } from "../../engine/score/result.js";
 import { menuStats } from "../../engine/state/setup.js";
-import { Genre, SCALING_NAME, Resource, RESOURCE_NAME, CONCERTO_UNIT, ENERGY_UNIT, statLabel, Stat } from "../../engine/def/stats.js";
+import { Cast, SCALING_NAME, Resource, RESOURCE_NAME, CONCERTO_UNIT, ENERGY_UNIT, statLabel, Stat } from "../../engine/def/stats.js";
 import { ENEMY_MAX_OFFTUNE, TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
 import { hitsOf, erRollsFor } from "../../solve/teamrun.js";
 import type { TeamRun } from "../../solve/teamrun.js";
@@ -79,11 +79,11 @@ function cellParts(
     let attr = "";
     if (isRunning(col.key)) {
       if ("line" in row && row.line.aggregate) return { cls: [], html: "", pop: "", style: "", attr: "" };
-      const act = ("line" in row ? row.line.snap : row.snap).action, cast = act.genre;
+      const act = ("line" in row ? row.line.snap : row.snap).action, cast = act.cast;
       // a Tune Break's response casts as one too, but only the break drains the bar
-      const spend = col.key === "offtune" ? cast === Genre.TuneBreak && act.castOfftune < 0
+      const spend = col.key === "offtune" ? cast === Cast.TuneBreak && act.castOfftune < 0
         : col.key === "energy" ? act.castEnergy < 0
-          : col.key === "concerto" && cast === Genre.Outro;
+          : col.key === "concerto" && cast === Cast.Outro;
       const before = Number(row.raw[`before:${col.key}`]) || 0;
       if (!spend) attr = ` data-val="${Number(v) || 0}" data-before="${before}"`;
       // energy's block total reads what each row's own press generated, unbuffed: no ER, nothing shared

@@ -7,7 +7,7 @@ import { frozenStacks } from "./statwrite.js";
 import { Buff } from "../def/gear.js";
 import type { Debuff } from "../def/gear.js";
 import type { Resonator } from "../def/resonator.js";
-import { Genre } from "../def/stats.js";
+import { Cast } from "../def/stats.js";
 
 /* ------------------------------------------------------------------------------ buff shapes */
 /**
@@ -33,14 +33,14 @@ function handoffWindow(buff: Buff): void {
   // their own Outro opens the closing window; every row before it is an ordinary visit — and the
   // stack gate is what keeps a *teammate's* off-field follow-up mid-visit from ending it early
   if (frozenStacks() < 2) {
-    if (mine && casting(Genre.Outro)) applyCurrent(buff, 1);
+    if (mine && casting(Cast.Outro)) applyCurrent(buff, 1);
     return;
   }
   // inside it: the follow-ups that Outro queues back onto the holder's slot, the incoming Intro,
   // and the follow-ups that Intro queues back onto it too (queued from updateGlobal, so they
   // splice in ahead of anything the Intro's own hooks queue). The first row belonging to somebody
   // else is the next visit proper — the handoff is over.
-  if (!mine && !casting(Genre.Intro)) revokeCurrent(buff);
+  if (!mine && !casting(Cast.Intro)) revokeCurrent(buff);
 }
 /** One of those handoffs: a name and whatever it grants, with the window above wired on. The
  *  seconds are the text's own ("for 15s", every one of them so far); the window still closes it

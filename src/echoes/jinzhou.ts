@@ -1,14 +1,14 @@
 /**
  * Mainslot echoes and sonatas from Jinzhou (versions 1.0-1.4). Grouped by region rather than
  * version — generic/reused sets are filed here by their own earliest real release. A mainslot echo
- * is two things: an Action (`genre: Genre.Echo`) plus a piece held by whoever equips it — whatever
+ * is two things: an Action (`cast: Cast.Echo`) plus a piece held by whoever equips it — whatever
  * the cast itself does lives on that Action, while a flat equip passive is the Mainslot's `stats`.
  */
-import { Stat, Attribute, Type, Genre, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { handoff } from "../engine/hooks/buffs.js";
-import { casting, isActive, currentMember, both, onGenre, onType, onApplied, lastHit, cancelHits, queueOutro, queue, applyCurrent, applyTeam, stacksOfTeam, revokeTeam, isHeld, lostOnSwap, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { casting, isActive, currentMember, both, onCast, onType, onApplied, lastHit, cancelHits, queueOutro, queue, applyCurrent, applyTeam, stacksOfTeam, revokeTeam, isHeld, lostOnSwap, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { Action, Cooldown } from "../engine/def/action.js";
 import { HEALS, gainShield } from "../engine/def/status.js";
 import { PseudoTransformEcho, SummonEcho, TransformEcho } from "./echo.js";
@@ -97,7 +97,7 @@ export const MOONLIT_CLOUDS_5PC = new Sonata({
   id: 8,
   name: "Moonlit Clouds 5pc",
   sonata2pc: MOONLIT_CLOUDS_2PC,
-  grants: [{ on: onGenre(Genre.Outro), buff: () => MOONLIT_CLOUDS_HANDOFF, to: BuffTarget.Next }],
+  grants: [{ on: onCast(Cast.Outro), buff: () => MOONLIT_CLOUDS_HANDOFF, to: BuffTarget.Next }],
 });
 
 export const MOONLIT_CLOUDS_HANDOFF = handoff("Moonlit Clouds 5pc (outro)", () => addStat(Stat.BonusAtk, 22.5));
@@ -124,7 +124,7 @@ export const MOLTEN_RIFT_5PC = new Sonata({
   id: 2,
   name: "Molten Rift 5pc",
   sonata2pc: MOLTEN_RIFT_2PC,
-  grants: [{ on: onGenre(Genre.Skill), buff: () => MOLTEN_RIFT_BUFF }],
+  grants: [{ on: onCast(Cast.Skill), buff: () => MOLTEN_RIFT_BUFF }],
 });
 export const MOLTEN_RIFT_BUFF = new Buff({
   name: "Molten Rift 5pc",
@@ -191,7 +191,7 @@ export const DREAMLESS_MAINSLOT = new Mainslot({
   id: 6000053,
   name: "Dreamless",
   cost: 4,
-  grants: [{ on: both(onGenre(Genre.Liberation), () => currentMember().resonator?.name === "Havoc Rover"),
+  grants: [{ on: both(onCast(Cast.Liberation), () => currentMember().resonator?.name === "Havoc Rover"),
     buff: DREAMLESS_ABYSS }],
 });
 export const DREAMLESS = new TransformEcho("Echo - Dreamless", {
@@ -381,7 +381,7 @@ export const SIERRA_GALE_5PC = new Sonata({
   id: 4,
   name: "Sierra Gale 5pc",
   sonata2pc: SIERRA_GALE_2PC,
-  grants: [{ on: onGenre(Genre.Intro), buff: () => SIERRA_GALE_INTRO }],
+  grants: [{ on: onCast(Cast.Intro), buff: () => SIERRA_GALE_INTRO }],
 });
 export const SIERRA_GALE_INTRO = new Buff({
   name: "Sierra Gale 5pc",
@@ -454,7 +454,7 @@ export const CELESTIAL_LIGHT_5PC = new Sonata({
   id: 5,
   name: "Celestial Light 5pc",
   sonata2pc: CELESTIAL_LIGHT_2PC,
-  grants: [{ on: onGenre(Genre.Intro), buff: () => CELESTIAL_LIGHT_INTRO }],
+  grants: [{ on: onCast(Cast.Intro), buff: () => CELESTIAL_LIGHT_INTRO }],
 });
 export const CELESTIAL_LIGHT_INTRO = new Buff({
   name: "Celestial Light 5pc",
@@ -483,7 +483,7 @@ export const MECH_ABOMINATION = new PseudoTransformEcho("Echo - Mech Abomination
   },
 });
 export const MECH_WASTE = new Action("Echo - Mech Abomination: Mech Waste", {
-  genre: Genre.Echo, element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Outro,
+  cast: Cast.Echo, element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Outro,
   bullets: [{ hitFrame: 53, mv: 32000, energy: 152 }, { hitFrame: 121, mv: 16000 }],
 });
 export const MECH_ABOMINATION_ATK = new Buff({
@@ -644,7 +644,7 @@ export const VOID_THUNDER_5PC = new Sonata({
   id: 3,
   name: "Void Thunder 5pc",
   sonata2pc: VOID_THUNDER_2PC,
-  grants: [{ on: onGenre(Genre.Heavy, Genre.Skill), buff: VOID_THUNDER_STACKS }],
+  grants: [{ on: onCast(Cast.Heavy, Cast.Skill), buff: VOID_THUNDER_STACKS }],
 });
 
 /** Fallacy, a generic HP-scaling spectro mainslot echo. Its cast puts up a team-wide +10% ATK,
@@ -655,7 +655,7 @@ export const FALLACY_MAINSLOT = new Mainslot({
   id: 6000060,
   name: "Fallacy of No Return",
   cost: 4,
-  updateBuffs: () => { if (casting(Genre.Intro)) revokeTeam(FALLACY_TEAM); },
+  updateBuffs: () => { if (casting(Cast.Intro)) revokeTeam(FALLACY_TEAM); },
   applyStats: () => { if (stacksOfTeam(FALLACY_TEAM)) addStat(Stat.ER, 10); },
 });
 export const FALLACY = new SummonEcho("Echo - Fallacy of No Return", {

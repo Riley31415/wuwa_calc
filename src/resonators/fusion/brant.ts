@@ -1,4 +1,4 @@
-import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -35,18 +35,18 @@ const INTERLUDE_APPLAUSE = new Buff({ name: "Brant: Interlude Applause", lostOnS
 const Intro = brantAction("Intro - Applaud for Me!", {
   input: Input.Intro, endPosition: Position.Midair, updateBuffs: () => applyCurrent(INTERLUDE_APPLAUSE, 1),
   qteFrames: 40, animFrames: 108, blocks: { swap: 107 }, castPriority: 11, motionStop: [0, 71],
-  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 77, mv: 20279, offtune: 9600, forte1: 2000, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 89, mv: 5070, offtune: 2400, forte1: 500 },
   ],
 });
-const Outro = brantAction("Outro - The Course is Set!", { genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000,
+const Outro = brantAction("Outro - The Course is Set!", { cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000,
   castConcerto: -10000, updateBuffs: () => queueQTE(BRANT_OUTRO) });
 
 // --- resonance skill: Anchors Aweigh!, and liberation: To the Horizon (opens Aflame)
 // "launches himself into the air"; in mid-air the button is Plunging Attack (or Returned from Ashes at full Bravo)
 const Skill = brantAction("Skill - Anchors Aweigh!", { input: Input.Skill, castPosition: Position.Grounded,
-  endPosition: Position.Midair, animFrames: 40, castPriority: 4, cooldown: 60 * 4, node: Node.Skill, genre: Genre.Skill,
+  endPosition: Position.Midair, animFrames: 40, castPriority: 4, cooldown: 60 * 4, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill, bullets: [
     { hitFrame: 9, mv: 20035, energy: 431, offtune: 6096, forte1: 473 },
     { hitFrame: 23, mv: 13357, energy: 287, offtune: 4064, forte1: 315 },
@@ -54,7 +54,7 @@ const Skill = brantAction("Skill - Anchors Aweigh!", { input: Input.Skill, castP
 const Liberation = brantAction("Liberation - To the Horizon", {
   input: Input.Liberation, animFrames: 236, timestop: [0, 236], motionStop: [0, 144], castPriority: 10,
   cooldown: 60 * 24, endPosition: Position.Midair,
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, bullets: [
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 120, commitFrame: 0, mv: 8506, offtune: 6000 },
     { hitFrame: 125, commitFrame: 0, mv: 8506, offtune: 6000 },
     { hitFrame: 130, commitFrame: 0, mv: 8506, offtune: 6000 },
@@ -77,7 +77,7 @@ const Liberation = brantAction("Liberation - To the Horizon", {
 const FSkill = brantAction("Forte Skill - Returned from Ashes", { input: Input.Skill, inputPriority: 1,
   minForte1: 10000,
   animFrames: 138, animPriority: { 141: 2 }, castPriority: 6, endPosition: Position.Grounded,
-  node: Node.Forte, genre: Genre.Skill, type: Type.Basic, bullets: [
+  node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [
     {
       hitFrame: 15, mv: 4722, energy: 75, concerto: 75, offtune: 1580,
       updateDebuffs: () => {
@@ -102,12 +102,12 @@ const FSkill = brantAction("Forte Skill - Returned from Ashes", { input: Input.S
 });
  // 28.02%+22.42%x5
 const HA = brantAction("Heavy - Captain's Rhapsody", { input: Input.BasicHold, castPosition: Position.Grounded,
-  animFrames: 47, castPriority: 3, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy,
+  animFrames: 47, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [{ hitFrame: 14, mv: 19755, energy: 293, concerto: 585, offtune: 9352, forte1: 725 }] });
 // PLACEHOLDER FRAMES
 const DC = brantAction("Dodge Counter - Captain's Rhapsody", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
-  castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
+  castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
     { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
     { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
@@ -117,7 +117,7 @@ const DC = brantAction("Dodge Counter - Captain's Rhapsody", { inputPriority: 10
  // 38.03%x3+57.04%x2
 // "While in mid-air, if Bravo is not full, Resonance Skill Anchors Aweigh! is replaced with Plunging Attack"
 const Plunge = brantAction("Skill - Plunging Attack", { input: Input.Skill, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 45, castPriority: 4, node: Node.Skill, genre: Genre.Skill,
+  endPosition: Position.Grounded, animFrames: 45, castPriority: 4, node: Node.Skill, cast: Cast.Skill,
     type: Type.Basic,
   bullets: [{ hitFrame: 32, mv: 10478, energy: 155, concerto: 310, offtune: 4960, forte1: 383 }] });
 
@@ -128,12 +128,12 @@ const Plunge = brantAction("Skill - Plunging Attack", { input: Input.Skill, cast
 //     AFLAME doubles it live. The Slash has no recorded Bravo value.
 const MA1 = brantAction("Mid-air - Captain's Rhapsody 1", { input: Input.Basic, castPosition: Position.Midair,
   animFrames: 16, castPriority: 3, bullets: [{ hitFrame: 13, mv: 12286, energy: 182, concerto: 364, offtune: 5816,
-  forte1: 451 }], node: Node.Normal, genre: Genre.Basic, type: Type.Basic});
+  forte1: 451 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
  // 33.80%+59.15%
 // PLACEHOLDER FRAMES
 // never valid: the missed-Grapple branch
 // const MASlash = brantAction("Mid-air - Captain's Rhapsody 1 Slash", { input: Input.Basic, valid: () => false,
-// castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+// castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
 //     { hitFrame: 0, mv: 2817, energy: 42, concerto: 84, offtune: 1333 },
 //     { hitFrame: 0, mv: 2817, energy: 42, concerto: 84, offtune: 1333 },
 //     { hitFrame: 0, mv: 2817, energy: 42, concerto: 84, offtune: 1333 },
@@ -218,7 +218,7 @@ const COURSE_BLAST = new Buff({
   name: "Brant S2: The Course is Set!", maxStacks: 2, duration: 60 * 20,
   updateBuffs: () => {
     // a Skill press of their own, not a follow-up: no two Skill presses fit inside one second
-    if (!elapsed() || !casting(Genre.Skill)) return;
+    if (!elapsed() || !casting(Cast.Skill)) return;
     queueOn(BRANT_RESONATOR, CourseBlast);
     removeStack(COURSE_BLAST, 1);
   },
@@ -271,7 +271,7 @@ const BRANT_TALENTS = new Talent({
 // Stage 1 held: its own hit, then the continuous attacks
 const MA1C = brantAction("Mid-air - Captain's Rhapsody 1 (Charged)", { input: Input.BasicHold,
   castPosition: Position.Midair, animFrames: 155, animPriority: { 16: 2 }, castPriority: 3, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 13, mv: 12286, energy: 182, concerto: 364, offtune: 5816, forte1: 451 },
     { hitFrame: 51, mv: 3325, energy: 50, concerto: 99, offtune: 1574, forte1: 122 },
     { hitFrame: 66, mv: 4987, energy: 74, concerto: 148, offtune: 2360, forte1: 183 },
@@ -285,7 +285,7 @@ const MA1C = brantAction("Mid-air - Captain's Rhapsody 1 (Charged)", { input: In
  // 122.86%+33.25%+49.87%+41.56%x6
 // the flips are queued by the stage before them (no input of their own)
 const MAFlip1 = brantAction("Mid-air - Captain's Rhapsody 1 (Flip)", { input: Input.Auto, after: [MA1, MA1C],
-  castPosition: Position.Midair, animFrames: 31, castPriority: 3, node: Node.Normal, genre: Genre.Basic,
+  castPosition: Position.Midair, animFrames: 31, castPriority: 3, node: Node.Normal, cast: Cast.Basic,
     type: Type.Basic,
   bullets: [
     { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
@@ -295,7 +295,7 @@ const MAFlip1 = brantAction("Mid-air - Captain's Rhapsody 1 (Flip)", { input: In
 // "Press Normal Attack after each flip to perform the next stage of Mid-air Attack."
 const MA2 = brantAction("Mid-air - Captain's Rhapsody 2", { input: Input.Basic, inputPriority: 1,
   after: [MAFlip1], castPosition: Position.Midair, animFrames: 54, castPriority: 3, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 27, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
     { hitFrame: 46, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
   ]});
@@ -303,7 +303,7 @@ const MA2 = brantAction("Mid-air - Captain's Rhapsody 2", { input: Input.Basic, 
 // Stage 2 held: its two hits, then the continuous attacks
 const MA2C = brantAction("Mid-air - Captain's Rhapsody 2 (Charged)", { input: Input.BasicHold, inputPriority: 1,
   after: [MAFlip1], castPosition: Position.Midair, animFrames: 114, animPriority: { 54: 2 }, castPriority: 3,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 27, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
     { hitFrame: 46, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
     { hitFrame: 56, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
@@ -315,7 +315,7 @@ const MA2C = brantAction("Mid-air - Captain's Rhapsody 2 (Charged)", { input: In
   ]});
  // 84.92%x2+32.87%x6
 const MAFlip2 = brantAction("Mid-air - Captain's Rhapsody 2 (Flip)", { input: Input.Auto, after: [MA2, MA2C],
-  castPosition: Position.Midair, animFrames: 29, castPriority: 3, node: Node.Normal, genre: Genre.Basic,
+  castPosition: Position.Midair, animFrames: 29, castPriority: 3, node: Node.Normal, cast: Cast.Basic,
     type: Type.Basic,
   bullets: [
     { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
@@ -324,7 +324,7 @@ const MAFlip2 = brantAction("Mid-air - Captain's Rhapsody 2 (Flip)", { input: In
  // 33.80%+59.15%
 const MA3 = brantAction("Mid-air - Captain's Rhapsody 3", { input: Input.Basic, inputPriority: 1,
   after: [MAFlip2, DASH], castPosition: Position.Midair, animFrames: 55, castPriority: 3, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
     { hitFrame: 20, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
     { hitFrame: 26, mv: 2817, energy: 42, concerto: 84, offtune: 1333, forte1: 155 },
@@ -335,7 +335,7 @@ const MA3 = brantAction("Mid-air - Captain's Rhapsody 3", { input: Input.Basic, 
  // 28.17%x6
 // "Brant flips backward automatically after Mid-air Attack Stage 3"
 const MAFlip3 = brantAction("Mid-air - Captain's Rhapsody 3 (Flip)", { input: Input.Auto, after: [MA3],
-  castPosition: Position.Midair, animFrames: 29, castPriority: 3, node: Node.Normal, genre: Genre.Basic,
+  castPosition: Position.Midair, animFrames: 29, castPriority: 3, node: Node.Normal, cast: Cast.Basic,
     type: Type.Basic,
   bullets: [
     { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
@@ -345,7 +345,7 @@ const MAFlip3 = brantAction("Mid-air - Captain's Rhapsody 3 (Flip)", { input: In
 // lands: Rhapsodic Riff is pressed "while landed following Mid-air Attack Stage 4"
 const MA4 = brantAction("Mid-air - Captain's Rhapsody 4", { input: Input.Basic, inputPriority: 1, after: [MAFlip3],
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 73, animPriority: { 73: 2 },
-  castPriority: 3, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 42, mv: 10153, energy: 151, concerto: 301, offtune: 4806, forte1: 373 },
     { hitFrame: 66, commitFrame: 42, mv: 2539, energy: 38, concerto: 76, offtune: 1202, forte1: 94 },
     { hitFrame: 71, commitFrame: 42, mv: 2539, energy: 38, concerto: 76, offtune: 1202, forte1: 94 },
@@ -357,16 +357,16 @@ const MA4 = brantAction("Mid-air - Captain's Rhapsody 4", { input: Input.Basic, 
 //     type=1 rows), Dodge Counter (hidden +10 concerto, per the standing rule) and the Plunging
 //     Attack the Skill tree carries as a type=0 (Basic) row. None sit in a rotation.
 const BA1 = brantAction("Basic - Captain's Rhapsody 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 19, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 19, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 12, mv: 5053, energy: 75, concerto: 150, offtune: 2392, forte1: 130 }] });
 const BA2 = brantAction("Basic - Captain's Rhapsody 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 37, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  animFrames: 37, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 9, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: 131 },
     { hitFrame: 24, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: 131 },
   ]});
  // 50.70%x2
 const BA3 = brantAction("Basic - Captain's Rhapsody 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 55, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  animFrames: 55, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 13, mv: 2206, energy: 33, concerto: 66, offtune: 1044, forte1: 57 },
     { hitFrame: 19, commitFrame: 13, mv: 2206, energy: 33, concerto: 66, offtune: 1044, forte1: 57 },
     { hitFrame: 25, commitFrame: 13, mv: 2206, energy: 33, concerto: 66, offtune: 1044, forte1: 57 },
@@ -375,7 +375,7 @@ const BA3 = brantAction("Basic - Captain's Rhapsody 3", { input: Input.Basic, in
   ]});
  // 22.06%x3+33.08%x2
 const BA4 = brantAction("Basic - Captain's Rhapsody 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 70, animPriority: { 92: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  animFrames: 70, animPriority: { 92: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 34, mv: 2802, energy: 42, concerto: 83, offtune: 1326, forte1: 72 },
     { hitFrame: 52, mv: 2242, energy: 34, concerto: 67, offtune: 1061, forte1: 58 },
@@ -387,7 +387,7 @@ const BA4 = brantAction("Basic - Captain's Rhapsody 4", { input: Input.Basic, in
 // "After performing Basic Attack Stage 2 or Stage 4 ... After performing Mid-air Attack Stage 4"
 const HARiff = brantAction("Heavy - Rhapsodic Riff", { input: Input.BasicHold, inputPriority: 1, after: [BA2, BA4, MA4],
   castPosition: Position.Grounded, animFrames: 66, animPriority: { 60: 2 }, castPriority: 3, node: Node.Normal,
-  genre: Genre.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 53, mv: 16899, energy: 250, concerto: 500, offtune: 8000,
+  cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 53, mv: 16899, energy: 250, concerto: 500, offtune: 8000,
   forte1: 620 }] });
 
 const BRANT_RESONATOR = new Resonator({

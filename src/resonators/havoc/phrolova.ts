@@ -1,8 +1,8 @@
-import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { currentCast, onAction, runningAction, casting, currentMember, currentTeam, isActive, onGenre, runningAnyOf, triggeredAction, runningBullet, queue, queueQTE, queueOn, queueOnBehindNext, cancelHits, applyCurrent, applyEnemy, stacksOf, revokeCurrent, isHeld, setStacksSelf, asSource, lostOnSwap, addBuff, addForte1, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { currentCast, onAction, runningAction, casting, currentMember, currentTeam, isActive, onCast, runningAnyOf, triggeredAction, runningBullet, queue, queueQTE, queueOn, queueOnBehindNext, cancelHits, applyCurrent, applyEnemy, stacksOf, revokeCurrent, isHeld, setStacksSelf, asSource, lostOnSwap, addBuff, addForte1, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import type { TeamMember } from "../../engine/state/member.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, waitFor, DEFAULT_DASH, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
@@ -62,7 +62,7 @@ export const MAESTRO = new Buff({
   // an active Echo Skill cast spends a chance for an enhanced attack: "Echoes of the same name can
   // trigger this effect 1 times"
   updateGlobal: () => {
-    if (!casting(Genre.Echo) || !isActive()) return;
+    if (!casting(Cast.Echo) || !isActive()) return;
     const word = her().stacksOf(NOTES);
     if (!((word >> 12) & 15) || !ECHOES_SENT.claim()) return;
     her().setStacks(NOTES, word - (1 << 12));
@@ -77,31 +77,31 @@ const ECHOES_SENT = new EchoRecord({ lostWith: MAESTRO });
 // derived by subtraction, cross-checked both ways against BA12 and BA23.
 // "When in Reincarnate, press Normal Attack on the ground" casts Movement of Fate and Finality instead
 const BA1 = phroAction("Basic - Movement of Life and Death 1", { input: Input.Basic, animFrames: 44, castPriority: 2,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 5345, energy: 84, concerto: 168, offtune: 2688 },
     { hitFrame: 35, mv: 5345, energy: 84, concerto: 168, offtune: 2688 },
   ]});
 const HA = phroAction("Heavy - Movement of Life and Death", { input: Input.BasicHold, animFrames: 62,
-  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 26, mv: 7985, energy: 126, concerto: 251, offtune: 4016 },
     { hitFrame: 49, mv: 7985, energy: 126, concerto: 251, offtune: 4016 },
   ]});
 // "Press Normal Attack shortly after casting [Heavy Attack] to cast Basic Attack Stage 2"
 const BA2 = phroAction("Basic - Movement of Life and Death 2", { input: Input.Basic, inputPriority: 1, after: [BA1, HA],
   castPosition: Position.Grounded, lacks: [REINCARNATE, MAESTRO, CURTAIN_CALL_READY], animFrames: 36, castPriority: 2,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 9543, energy: 150,
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 9543, energy: 150,
     concerto: 300,
   offtune: 4800 }]});
 // "Press Normal Attack shortly after casting this skill to cast Basic Attack Stage 3"
 const DC = phroAction("Dodge Counter - Movement of Life and Death", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
-  animFrames: 50, animPriority: { 0: 8, 2: 2 }, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter,
+  animFrames: 50, animPriority: { 0: 8, 2: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
   type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 12199, energy: 192, concerto: 384, offtune: 1336 },
   ] });
 
 const Skill = phroAction("Skill - Whispers in a Fleeting Dream", { input: Input.Skill, animFrames: 34,
-  animPriority: { 32: 2 }, castPriority: 4, cooldown: 60 * 12, node: Node.Skill, genre: Genre.Skill, type: Type.Skill,
+  animPriority: { 32: 2 }, castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [
     { hitFrame: 10, mv: 10597, energy: 667, offtune: 2132, forte1: 1,
       updateDebuffs: () => gainNote(2) },
@@ -113,7 +113,7 @@ const Skill = phroAction("Skill - Whispers in a Fleeting Dream", { input: Input.
 // both Forte casts: "When in Reincarnate, press ... on the ground"
 const FBA = phroAction("Forte Basic - Movement of Fate and Finality", { input: Input.Basic, inputPriority: 2,
   castPosition: Position.Grounded, holds: REINCARNATE, animFrames: 92, castPriority: 2, node: Node.Forte,
-  genre: Genre.Basic, type: Type.Skill,
+  cast: Cast.Basic, type: Type.Skill,
   updateBuffs: () => revokeCurrent(REINCARNATE), bullets: [
     { hitFrame: 8, commitFrame: 2, mv: 3788, energy: 24, concerto: 75, offtune: 762, forte1: 1,
       updateDebuffs: () => gainNote(1) },
@@ -126,7 +126,7 @@ const FBA = phroAction("Forte Basic - Movement of Fate and Finality", { input: I
   ]});
 const FSkill = phroAction("Forte Skill - Murmurs in a Haunting Dream", { input: Input.Skill, inputPriority: 1,
   castPosition: Position.Grounded, holds: REINCARNATE, animFrames: 79, animPriority: { 79: 2 }, castPriority: 4,
-  node: Node.Forte, genre: Genre.Skill, type: Type.Skill,
+  node: Node.Forte, cast: Cast.Skill, type: Type.Skill,
   updateBuffs: () => revokeCurrent(REINCARNATE), bullets: [
     { hitFrame: 10, mv: 2321, energy: 15, concerto: 50, offtune: 467, forte1: 1,
       updateDebuffs: () => gainNote(2) },
@@ -140,7 +140,7 @@ const FSkill = phroAction("Forte Skill - Murmurs in a Haunting Dream", { input: 
 /** Casting it sends Compose into its 25s cooldown, modelled as the cast's own. */
 const ScarletCoda = phroAction("Forte Heavy - Scarlet Coda", { input: Input.BasicHold, inputPriority: 1, minForte1: 6,
   animFrames: 172, castPriority: 9, cooldown: 60 * 25,
-  node: Node.Normal, genre: Genre.Heavy, subgenre: Genre.Echo, type: Type.Skill, castForte1: -6,  bullets: [
+  node: Node.Normal, cast: Cast.Heavy, subcast: Cast.Echo, type: Type.Skill, castForte1: -6,  bullets: [
     { hitFrame: 14, mv: 3301, energy: 35, offtune: 8307 },
     { hitFrame: 41, mv: 3301, energy: 35, offtune: 8307 },
     { hitFrame: 59, mv: 1238, energy: 13, offtune: 3116 },
@@ -162,7 +162,7 @@ const ScarletCoda = phroAction("Forte Heavy - Scarlet Coda", { input: Input.Basi
 const Liberation = phroAction("Liberation - Waltz of Forsaken Depths", {
   endPosition: Position.Midair, animFrames: 255, blocks: { swap: 225 }, castPriority: 10, timestop: [0, 225],
     motionStop: [0, 225],
-  node: Node.Liberation, genre: Genre.Liberation, castConcerto: 2000, resetForte1: true,
+  node: Node.Liberation, cast: Cast.Liberation, castConcerto: 2000, resetForte1: true,
   input: Input.Liberation, holds: RESOLVING_CHORD,
   updateBuffs: () => {
     revokeCurrent(RESOLVING_CHORD);
@@ -179,7 +179,7 @@ export const CurtainCall = phroAction("Liberation - Curtain Call", {
   input: Input.Liberation, castPosition: Position.Grounded, holds: CURTAIN_CALL_OPEN, animFrames: 83,
     animPriority: { 47: 5, 83: 2 }, castPriority: 10, bullets: [{ hitFrame: 42, mv: 46522, energy: 293, concerto: 585,
     offtune: 9360 }],
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
   // its Resolving Chord form (held Liberation) ends that state too; either way it ends Maestro
   updateBuffs: () => {
     revokeCurrent(RESOLVING_CHORD);
@@ -191,7 +191,7 @@ const Intro = phroAction("Intro - Suite of Quietus", {
   input: Input.Intro, lacks: MAESTRO, endPosition: Position.Grounded, qteFrames: 36, animFrames: 80,
     blocks: { swap: 76 },
     animPriority: { 80: 1 }, castPriority: 11, motionStop: [6, 38],
-  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [{ hitFrame: 43, commitFrame: 40, mv: 8061,
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 43, commitFrame: 40, mv: 8061,
     energy: 400, offtune: 4055 }, { hitFrame: 62, commitFrame: 59, mv: 12091, energy: 600, offtune: 6082 }],
 });
 /** Maestro-replaced Intro — used whenever she re-enters with Maestro still open. Playing it is
@@ -199,7 +199,7 @@ const Intro = phroAction("Intro - Suite of Quietus", {
 const EIntro = phroAction("Intro - Suite of Immortality", {
   endPosition: Position.Grounded, qteFrames: 10, animFrames: 93, blocks: { swap: 90 }, animPriority: { 93: 1 },
     castPriority: 11, motionStop: [6, 56],
-  node: Node.Intro, genre: Genre.Intro, type: Type.Skill, bullets: [{ hitFrame: 60, mv: 59643, energy: 1000,
+  node: Node.Intro, cast: Cast.Intro, type: Type.Skill, bullets: [{ hitFrame: 60, mv: 59643, energy: 1000,
     offtune: 9600 }], resetForte1: true,
   input: Input.Intro, holds: MAESTRO,
   // the Waltz ends here, and the notes it was playing through go with it
@@ -208,7 +208,7 @@ const EIntro = phroAction("Intro - Suite of Immortality", {
 // "When performing Basic Attack Stage 3, enter Reincarnate state"; either Intro leads into it too
 const BA3 = phroAction("Basic - Movement of Life and Death 3", { input: Input.Basic, inputPriority: 1,
   after: [BA2, Intro, EIntro, DC], animFrames: 81, animPriority: { 0: 4, 81: 2 }, castPriority: 2, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic,
+  cast: Cast.Basic, type: Type.Basic,
   updateBuffs: () => applyCurrent(REINCARNATE, 1), bullets: [
     { hitFrame: 30, mv: 3269, energy: 52, concerto: 103, offtune: 1644, forte1: 1,
       updateDebuffs: () => gainNote(1) },
@@ -221,7 +221,7 @@ const BA3 = phroAction("Basic - Movement of Life and Death 3", { input: Input.Ba
 /** In Maestro the Outro also queues two enhanced Hecate attacks, not charge-gated. */
 const Outro = phroAction("Outro - Unfinished Piece", {
   animFrames: 0,
-  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     queueQTE(PHROLOVA_OUTRO);
     if (stacksOf(MAESTRO)) queueEnhanced(2, true);
@@ -254,12 +254,12 @@ const NOTE_MOVES = [
 // The manual command, pressed on field: Hecate 1-2 by hand, then the leftmost note's attack as
 // an instant swap (`EnhancedHecate.instant(), SWAP`), Hecate carrying on from its end once Phrolova is out.
 // the cues only exist in Maestro
-const HBA1 = HECATE_1.variant(HECATE_1.name, { input: Input.Basic, inputPriority: 1, holds: MAESTRO, genre: Genre.Basic,
+const HBA1 = HECATE_1.variant(HECATE_1.name, { input: Input.Basic, inputPriority: 1, holds: MAESTRO, cast: Cast.Basic,
   afterAction: undefined,  });
 const HBA2 = HECATE_2.variant(HECATE_2.name, { input: Input.Basic, inputPriority: 2, after: [HBA1], holds: MAESTRO,
-  genre: Genre.Basic, afterAction: undefined,  });
+  cast: Cast.Basic, afterAction: undefined,  });
 const COMMANDS = NOTE_MOVES.map((move, i) => move.variant(`${move.name} (Command)`, {
-  input: Input.Basic, inputPriority: 2, genre: Genre.Basic, after: [HBA2], holds: [MAESTRO, NOTE_LEFT[i]!],
+  input: Input.Basic, inputPriority: 2, cast: Cast.Basic, after: [HBA2], holds: [MAESTRO, NOTE_LEFT[i]!],
     updateBuffs: () => startEnhanced(),
 }));
 /** Her dash while she commands Hecate in Maestro: the plain one under Hecate's name, ending nothing. */
@@ -338,7 +338,7 @@ function offField(): boolean {
 /** Would casting `a` end Maestro: any cast of hers but Hecate's (her dash included), the Waltz
  *  that opens it and the Outro that hands it over. */
 function endsMaestro(a: Readonly<Action>): boolean {
-  if (a.genre === Genre.None) return false;
+  if (a.cast === Cast.None) return false;
   for (let x: Readonly<Action> | null = a; x; x = x.formOf) {
     if (HECATE_ACTIONS.has(x as Action) || x === HecateDash || x === Liberation || x === Outro) return false;
   }
@@ -508,7 +508,7 @@ const ACCIDENTAL = new Buff({
 const PH_INHERENT_1 = new Inherent({
   name: "Inherent: Accidental",
   updateBuffs: () => {
-    if (runningAction(Intro) || runningAction(EIntro) || casting(Genre.Echo)) applyCurrent(ACCIDENTAL, 1);
+    if (runningAction(Intro) || runningAction(EIntro) || casting(Cast.Echo)) applyCurrent(ACCIDENTAL, 1);
   },
 });
 /** No combat-formula effect this engine models — still equipped, just doesn't hand out a stat. */
@@ -573,7 +573,7 @@ const PH_S3 = new Sequence({
 });
 
 /** S4: 30s, so permanent uptime; untagged per the attribute-bonus rule. Her own Echo Skill casts
- *  are the trigger — Scarlet Coda counts as one (subgenre). */
+ *  are the trigger — Scarlet Coda counts as one (subcast). */
 const PH_S4_TEAM = new Buff({
   name: "Phrolova S4: A Torch Illuminating the Path",
   duration: 60 * 30,
@@ -581,7 +581,7 @@ const PH_S4_TEAM = new Buff({
 });
 const PH_S4 = new Sequence({
   name: "Phrolova S4: A Torch Illuminating the Path",
-  grants: [{ on: onGenre(Genre.Echo), buff: PH_S4_TEAM, to: BuffTarget.Team }],
+  grants: [{ on: onCast(Cast.Echo), buff: PH_S4_TEAM, to: BuffTarget.Team }],
 });
 
 /** S5: a Stagnation field and 30% damage-taken reduction — neither reaches this calculator. */

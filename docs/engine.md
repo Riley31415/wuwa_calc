@@ -1,7 +1,6 @@
 # engine
 How a press plays: the fight length, a press's cast and bullets, the hooks on its cast, hits and end, how gauges
-and stats are paid, the timers, and buffs built from the game's own rows — read before writing hooks, gains, stats
-or anything timing-sensitive. two systems have their own docs:
+and stats are paid, and the timers — read before writing hooks, gains, stats or anything timing-sensitive. two systems have their own docs:
 - docs/transitions.md — inputs and `Timing` kinds, priority, dashes and dodges, the swap cooldown; cuts: timings,
   the watch, buffers, holds and mashes, swaps, the Tune Break as a cut
 - docs/echoes.md — echo casts (summons, transforms, chains) and echo data
@@ -37,8 +36,8 @@ every motion value is a bullet's
   from anywhere else (a buff's `tick`, `afterAction`) straight onto the bars where it is made — flat,
   in no row's hover ("4 Energy a second for 5s" is a 60f tick calling `addGain`). there is
   no gauge stat: a stat hook never adds to a gauge (the engine throws)
-- a press's `genre` is the game's skill genre: an Intro, a Liberation or a successful dodge banks its genre's shared
-  Concerto from its cast (genre.ts, the Action constructor puts it ahead of `updateBuffs`), under a hidden cooldown
+- a press's `cast` is the game's skill cast: an Intro, a Liberation or a successful dodge banks its cast's shared
+  Concerto from its cast (cast.ts, the Action constructor puts it ahead of `updateBuffs`), under a hidden cooldown
   the caster holds, banked under the press's own name; a Liberation's none where the kit's own Liberations bank cast
   Concerto (the game gives a role one or the other)
 - what `addGain()` adds is flat — not scaled by ER or the Energy Regen Multiplier and not shared with
@@ -96,29 +95,3 @@ every motion value is a bullet's
   the Tune Break never comes out while a time stop stands; one still to come doesn't hold it
 - the row sums its hits' damage/mv/gauges and shows the last hit's stats; `applied()` and friends
   see only the part being run
-
-# game buffs
-`GameBuff` (gamebuff.ts) is a Buff built from the game's own row (db_buff `Buff`, the BuffDefinition): its
-`id`, duration, stacking, modifier, extra effect and tag requirements copied as the row has them, under the
-game's own field names; only `name` (and what the engine needs beside the row: `lostOnSwap`, hooks) is written
-by hand. a row field the class doesn't model throws, so a migrated buff never pays a guess
-- duration: `durationPolicy` Infinite or HasDuration with `durationMagnitude` in seconds (-1 = infinite),
-  rounded to frames at 60 fps; an Instant row throws (its effect is the press's own)
-- stacks: `stackLimitCount`; a first grant adds `defaultStackCount`, a later one `stackAppendCount` where
-  it is above 0. a grant passing its own count (`applyCurrent(b, n)`, a `grants` entry's `stacks`) overrides both.
-  `stackExpirationRemoveNumber` 0 (all go at once) is the only expiry modelled
-- `formationPolicy`: Holder (one member), TeamCopies (a copy on every member: `applyTeam`) and Team (the
-  formation's own: `applyTeam`); a Holder row may go anywhere, the two team ones throw anywhere but `applyTeam`.
-  the swap policies (Inherit, Pass) and Summoner throw
-- modifier: `gameAttributeId` (`Attr`, attribute units 10000 = 100% for percents) with `calculationPolicy[0]`
-  Add (flat), Base (base value × magnitude/10000: Bonus ATK/DEF) or Attribute (scaled by the instigator's
-  own attribute `calc[1]`: ((value − min) / ratio) × magnitude/10000, capped at `calc[7]`)
-- an Attribute row reads its instigator's attribute once: on the grant it opens a snapshot, and the
-  instigator's next press ending with a stat row fills it (`afterAction`); the row pays nothing until then
-- tags: a `GameTag` is granted while a row in `grantedTags` is held and active (or by a resonator's own `tags`,
-  `PROTAGONIST` on the Rovers). `ongoingTagRequirements`/`ongoingTagIgnores` gate the row's pay;
-  `removalTagRequirements` revoke it the moment a row granting the tag is granted;
-  `applicationSourceTagRequirements` refuse the grant unless the granter holds the tags
-- extra effects: `DamageAmplifyOnHit` (Amp, × stacks) and `SnapshotModify` on the attacker's own snapshot
-  (Add) or the target's own DEF (Base, an `EnemyStat.DefReduce`), each behind its `extraEffectRequirements`
-  (Owner/Opponent tags); every other form throws

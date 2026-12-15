@@ -1,4 +1,4 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -32,7 +32,7 @@ function danjinAction(id: string, def: object): Action {
 const EROSION_READY: Buff = new Buff({
   name: "Danjin: Crimson Erosion Ready",
   updateBuffs: () => {
-    if (casting(Genre.TuneBreak)) return;
+    if (casting(Cast.TuneBreak)) return;
     if (!runningAction(BA2) && !runningAction(DC) && !runningAction(Intro) && !runningAction(CrimsonErosion1))
       revokeCurrent(EROSION_READY);
   },
@@ -40,7 +40,7 @@ const EROSION_READY: Buff = new Buff({
 const SANGUINE_READY: Buff = new Buff({
   name: "Danjin: Sanguine Pulse Ready",
   updateBuffs: () => {
-    if (casting(Genre.TuneBreak)) return;
+    if (casting(Cast.TuneBreak)) return;
     if (!runningAction(BA3) && !runningAction(SanguinePulse1) && !runningAction(SanguinePulse2))
       revokeCurrent(SANGUINE_READY);
   },
@@ -49,10 +49,10 @@ const READY_EROSION = { updateBuffs: () => applyCurrent(EROSION_READY, 1) };
 
 const MA = danjinAction("Mid-air - Execution Plunge", { input: Input.Basic, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 62, animPriority: { 50: 2 }, castPriority: 6, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 9861, energy: 51, concerto: 100,
+  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 9861, energy: 51, concerto: 100,
     offtune: 9600 }]});
 const HA = danjinAction("Heavy - Execution", { input: Input.BasicHold, animFrames: 40, castPriority: 2,
-  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 9, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
     { hitFrame: 13, commitFrame: 12, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
     { hitFrame: 17, commitFrame: 16, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
@@ -61,7 +61,7 @@ const HA = danjinAction("Heavy - Execution", { input: Input.BasicHold, animFrame
 /** A successful Dodge Counter opens the Skill's own Crimson Erosion form, and grants Crimson Light. */
 const DC = danjinAction("Dodge Counter - Ruby Shades", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE], animFrames: 43,
-  castPriority: 2, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 6362, energy: 100, concerto: 60, offtune: 1600 },
     { hitFrame: 15, mv: 6362, energy: 100, concerto: 60, offtune: 1600 },
     { hitFrame: 29, mv: 6362, energy: 100, concerto: 60, offtune: 1600 },
@@ -71,7 +71,7 @@ const DC = danjinAction("Dodge Counter - Ruby Shades", { inputPriority: 10, inpu
 // three forms depending on the preceding action (see file header)
 // Ruby Blossom and the Concerto Regen land on wuwalab's resource_gain frames, a hit's where one shares it
 const CarmineGleam = danjinAction("Skill - Carmine Gleam", { input: Input.Skill, animFrames: 29, castPriority: 2,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 12, mv: 3818, energy: 60, offtune: 1480 },
     { hitFrame: 15, element: null, type: null, subtype: null, concerto: 800, forte1: 5 },
     { hitFrame: 21, mv: 3818, energy: 60, offtune: 1480 },
@@ -86,7 +86,7 @@ const CarmineGleam = danjinAction("Skill - Carmine Gleam", { input: Input.Skill,
 const Chaoscleave = danjinAction("Forte Heavy - Chaoscleave", { input: Input.BasicHold, inputPriority: 11,
   minForte1: 60,
   animFrames: 72, castPriority: 2,
-  node: Node.Forte, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 9, commitFrame: 8, mv: 5965, energy: 200, offtune: 1654,
       updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 17, commitFrame: 15, mv: 5965, energy: 200, offtune: 1654 },
@@ -100,13 +100,13 @@ const Chaoscleave = danjinAction("Forte Heavy - Chaoscleave", { input: Input.Bas
 // "Use Basic Attack after Heavy Attack Chaoscleave"
 const Scatterbloom = danjinAction("Forte Heavy - Scatterbloom", { input: Input.Basic, inputPriority: 10,
   after: [Chaoscleave], animFrames: 49, castPriority: 2, bullets: [{ hitFrame: 19, mv: 17893, energy: 600,
-  offtune: 5360 }], node: Node.Forte, genre: Genre.Heavy, type: Type.Heavy});
+  offtune: 5360 }], node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy});
 /** Full Energy variants, at 120 Ruby Blossom — spends 120 instead of 60. No separate Concerto
  *  Regen is given, so it carries Chaoscleave's own. */
 const FullChaoscleave = danjinAction("Forte Heavy - Chaoscleave (Full Energy)", { input: Input.BasicHold,
   inputPriority: 12, minForte1: 120,
   animFrames: 72, castPriority: 2,
-  node: Node.Forte, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 9, commitFrame: 8, mv: 14315, energy: 200, offtune: 1654,
       updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 17, commitFrame: 15, mv: 14315, energy: 200, offtune: 1654 },
@@ -120,14 +120,14 @@ const FullChaoscleave = danjinAction("Forte Heavy - Chaoscleave (Full Energy)", 
 
 // --- basics, mid-air, dodge counter (Execution)
 const BA1 = danjinAction("Basic - Execution 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 16,
-  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
     bullets: [{ hitFrame: 9, mv: 5726, energy: 90,
   concerto: 108, offtune: 1680 }]});
 const BA2 = danjinAction("Basic - Execution 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 25,
-  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 10, mv: 5885, energy: 92, concerto: 111, offtune: 2960 }], ...READY_EROSION });
 const BA3 = danjinAction("Basic - Execution 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 28,
-  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 12, mv: 7953, energy: 125, concerto: 150, offtune: 3120 }],
   updateBuffs: () => applyCurrent(SANGUINE_READY, 1),
 });
@@ -135,14 +135,14 @@ const BA3 = danjinAction("Basic - Execution 3", { input: Input.Basic, inputPrior
 // NOTE 40.5 forte for sanguine pulse 123, not sure on individual
 // "Use Resonance Skill after Basic Attack 3"
 const SanguinePulse1 = danjinAction("Skill - Sanguine Pulse 1", { input: Input.Skill, inputPriority: 1, after: [BA3],
-  holds: SANGUINE_READY, animFrames: 33, castPriority: 2, node: Node.Skill, genre: Genre.Skill, type: Type.Skill,
+  holds: SANGUINE_READY, animFrames: 33, castPriority: 2, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [
     { hitFrame: 8, mv: 5607, energy: 150, concerto: 800, offtune: 1880, forte1: 5 },
     { hitFrame: 20, mv: 5607, energy: 150, offtune: 1880, forte1: 5 },
   ]});
  // 56.07% x2
 const SanguinePulse2 = danjinAction("Skill - Sanguine Pulse 2", { input: Input.Skill, inputPriority: 1,
-  after: [SanguinePulse1], holds: SANGUINE_READY, animFrames: 37, castPriority: 2, node: Node.Skill, genre: Genre.Skill,
+  after: [SanguinePulse1], holds: SANGUINE_READY, animFrames: 37, castPriority: 2, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill, bullets: [
     { hitFrame: 4, mv: 4295, energy: 100, offtune: 1413 },
     { hitFrame: 6, element: null, type: null, subtype: null, forte1: 5 },
@@ -152,7 +152,7 @@ const SanguinePulse2 = danjinAction("Skill - Sanguine Pulse 2", { input: Input.S
   ]});
  // 42.95% x3
 const SanguinePulse3 = danjinAction("Skill - Sanguine Pulse 3", { input: Input.Skill, inputPriority: 1,
-  after: [SanguinePulse2], holds: SANGUINE_READY, animFrames: 59, castPriority: 2, node: Node.Skill, genre: Genre.Skill,
+  after: [SanguinePulse2], holds: SANGUINE_READY, animFrames: 59, castPriority: 2, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill, bullets: [
     { hitFrame: 6, mv: 6442, energy: 133, offtune: 2133, forte1: 5 },
     { hitFrame: 9, element: null, type: null, subtype: null, concerto: 800 },
@@ -161,13 +161,13 @@ const SanguinePulse3 = danjinAction("Skill - Sanguine Pulse 3", { input: Input.S
     { hitFrame: 44, element: null, type: null, subtype: null, forte1: 5 },
   ]});
 const FullScatterbloom = danjinAction("Heavy - Scatterbloom (Full Energy)", { input: Input.BasicHold, inputPriority: 10,
-  after: [FullChaoscleave], animFrames: 49, castPriority: 2, node: Node.Forte, genre: Genre.Heavy, type: Type.Heavy,
+  after: [FullChaoscleave], animFrames: 49, castPriority: 2, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [{ hitFrame: 19, mv: 42943, energy: 600, offtune: 5360 }]});
 
 // consecutive attacks plus one Scarlet Burst, lumped into one hit
 const Liberation = danjinAction("Liberation - Crimson Bloom", { input: Input.Liberation, animFrames: 192,
   castPriority: 10, timestop: [0, 195], motionStop: [0, 180], cooldown: 60 * 16, node: Node.Liberation,
-  genre: Genre.Liberation, type: Type.Liberation, bullets: [
+  cast: Cast.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 74, mv: 4909, offtune: 3840 },
     { hitFrame: 80, mv: 4909, offtune: 3840 },
     { hitFrame: 91, mv: 4909, offtune: 3840 },
@@ -183,7 +183,7 @@ const Liberation = danjinAction("Liberation - Crimson Bloom", { input: Input.Lib
 const Intro = danjinAction("Intro - Vindication", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 62,
   animFrames: 103, blocks: { swap: 92 }, animPriority: { 99: 1 }, castPriority: 11, motionStop: [4, 51],
     node: Node.Intro,
-  genre: Genre.Intro, type: Type.Intro, bullets: [
+  cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 54, mv: 4971, energy: 250, offtune: 3060 },
     { hitFrame: 64, mv: 4971, energy: 250, offtune: 3060 },
     { hitFrame: 73, mv: 4971, energy: 250, offtune: 3060 },
@@ -192,7 +192,7 @@ const Intro = danjinAction("Intro - Vindication", { input: Input.Intro, endPosit
  // 38.18% x2
 // "After Basic Attack 2, Dodge Counter or Intro Skill Vindication, use Resonance Skill"
 const CrimsonErosion1 = danjinAction("Skill - Crimson Erosion 1", { input: Input.Skill, inputPriority: 1,
-  after: [BA2, DC, Intro], holds: EROSION_READY, animFrames: 37, castPriority: 2, node: Node.Skill, genre: Genre.Skill,
+  after: [BA2, DC, Intro], holds: EROSION_READY, animFrames: 37, castPriority: 2, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill, bullets: [
     { hitFrame: 10, mv: 6442, energy: 125, concerto: 800, offtune: 2120, forte1: 5 },
     { hitFrame: 18, mv: 6442, energy: 125, offtune: 2120, forte1: 5 },
@@ -200,7 +200,7 @@ const CrimsonErosion1 = danjinAction("Skill - Crimson Erosion 1", { input: Input
  // 64.42% x2
 const CrimsonErosion2 = danjinAction("Skill - Crimson Erosion 2", {
   input: Input.Skill, inputPriority: 1, after: [CrimsonErosion1], holds: EROSION_READY, animFrames: 46, castPriority: 2,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 11, mv: 5965, energy: 125, concerto: 800, offtune: 2000, forte1: 10,
       updateDebuffs: () => applyEnemy(INCINERATING_WILL, 1) },
     { hitFrame: 20, mv: 5965, energy: 125, offtune: 2000 },
@@ -209,7 +209,7 @@ const CrimsonErosion2 = danjinAction("Skill - Crimson Erosion 2", {
  // 49.71% x4
 const Outro = danjinAction("Outro - Duality", {
   animFrames: 0,
-  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(DANJIN_OUTRO),
 });
 
@@ -345,7 +345,7 @@ const DJ_S6_TEAM = new Buff({
   name: "Danjin S6: Bloodied Jade",
   duration: 60 * 20,
   stats: [[Stat.BonusAtk, 20]],
-  afterAction: () => { if (casting(Genre.Intro) && isHeld(DANJIN_RESONATOR)) revokeTeam(DJ_S6_TEAM); },
+  afterAction: () => { if (casting(Cast.Intro) && isHeld(DANJIN_RESONATOR)) revokeTeam(DJ_S6_TEAM); },
 });
 const DJ_S6 = new Sequence({
   name: "Danjin S6: Bloodied Jade",

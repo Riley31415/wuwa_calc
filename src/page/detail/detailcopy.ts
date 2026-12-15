@@ -42,7 +42,7 @@ function aimTableSel(r: number, c: number): void {
 /* ------------------------------------------------------------------- copy buttons */
 /** The copy buttons under a finished block, any table's (`.teamcopy`, so table.ts's own handler leaves
  *  them be): `copyFor` copies the block they stand under, `placeMenu` hangs them back under it, flush
- *  with its right edge, and stands the sum to their left. */
+ *  with its right edge. */
 let copyMenu: HTMLElement | null = null;
 let copyFor: ((mode: CopyMode) => void) | null = null;
 let placeMenu: (() => void) | null = null;
@@ -53,13 +53,12 @@ export function dropCopyMenu(): void {
   copyFor = null;
   placeMenu = null;
 }
-/** Hang the buttons under `box`, the block's outline; `after` runs on each placing with them in place. */
-export function showCopyMenu(box: HTMLElement, copy: (mode: CopyMode) => void,
-    after?: (menu: HTMLElement) => void): void {
+/** Hang the buttons under `box`, the block's outline, `head` (the block's sum) over them in the same menu. */
+export function showCopyMenu(box: HTMLElement, copy: (mode: CopyMode) => void, head = ""): void {
   dropCopyMenu();
   const menu = document.createElement("div");
   menu.className = "copymenu teamcopy";
-  menu.innerHTML = COPY_ITEMS;
+  menu.innerHTML = head + COPY_ITEMS;
   lift(menu);
   copyMenu = menu;
   copyFor = copy;
@@ -71,7 +70,6 @@ export function showCopyMenu(box: HTMLElement, copy: (mode: CopyMode) => void,
     const b = rect(box);
     menu.style.left = `${b.right - menu.offsetWidth}px`;
     menu.style.top = `${b.bottom + MENU_GAP}px`;
-    after?.(menu);
   };
   placeMenu();
 }

@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev server",
+      "detail": "tools/dev.py on http://127.0.0.1:8731/index.html (tsc --watch, esbuild --watch, hot reload)",
+      "type": "process",
+      "command": "python",
+      "args": ["tools/dev.py"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "panel": "dedicated", "focus": false },
+      "runOptions": { "runOn": "folderOpen" }
+    }
+  ]
+}

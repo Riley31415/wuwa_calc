@@ -66,10 +66,7 @@ casts and data: docs/echoes.md).
 - implement every Sequence, S1-S6, whatever the kit's `tier` (`Limited`, `FreeS0`, `FreeS2`, `FreeS6`): a free or
   costed-from-S0 kit still lists all six in `sequences`, an effect with nothing to read a named do-nothing `Sequence`
 - an inherent that applies only to specific actions = a buff added and removed on just those actions
-- flat, unconditional equipment stats go in `stats: [[Stat.X, n, tag?], ...]` (a Buff's `stats` pay while held; `perStack`, `when`, `duration`, `lostOnSwap: true`); a trigger that grants a buff is `grants: [{ on: onGenre(...) | onType(...) | onInflict(...) | onApplied(...), buff, stacks?, to?: BuffTarget.Team | BuffTarget.Enemy | BuffTarget.Next }]`; anything the form doesn't fit stays a closure (`applyStats`, `updateBuffs`, ...)
-- a buff the game has a row for is a `GameBuff` (docs/engine.md # game buffs): the row's fields as the game has them,
-  found by the skill or passive that adds it (wuwa_extract `kit.py`, `buffs.py`); its `name` is written by hand
-  (`<Resonator>: <name in the kit text>`). a buff with no row, or a row the class can't model, stays a plain `Buff`
+- flat, unconditional equipment stats go in `stats: [[Stat.X, n, tag?], ...]` (a Buff's `stats` pay while held; `perStack`, `when`, `duration`, `lostOnSwap: true`); a trigger that grants a buff is `grants: [{ on: onCast(...) | onType(...) | onInflict(...) | onApplied(...), buff, stacks?, to?: BuffTarget.Team | BuffTarget.Enemy | BuffTarget.Next }]`; anything the form doesn't fit stays a closure (`applyStats`, `updateBuffs`, ...)
 - a loadout's `weapons` list its best signature first and its best standard weapon second — with the weapons box closed the solver runs only that one
 
 # wording of buffs
@@ -83,12 +80,12 @@ casts and data: docs/echoes.md).
 - "when X enters combat, ... (cooldowns reset / gauge restored). This effect can be triggered once every Ns" = a start-of-combat effect (`combatStart`), fired once — never again on a loop or an intro; ignore the cooldown
 
 # naming actions
-- an action with a genre is `<Genre> - <name>`: Basic, Mid-air, Heavy, Skill, Liberation, Intro, Outro, Echo, Dodge Counter, Tune Break, Dodge, Jump
-  (a kit's own dodge or jump press is `genre: Genre.Dash`/`Genre.Jump`, whatever damage type it deals); the prefix follows `genre`, not `type` (`Dodge Counter - Moonbow` even though it deals Liberation DMG) — except a mid-air press, which reads `Mid-air` though its genre is Basic
-- `Forte <Genre> - <name>` only when the action sits in `Node.Forte` AND spends something (a negative `castForteN` or bullet `forteN`, or a revoke/removeStack/setForte in its def); a stance's plain presses stay `Basic - Umbra 1`, `Heavy - Incarnation`
-- mid-air presses are Basic Attacks: `genre: Genre.Basic` and `Mid-air - <name>` (no "(Mid-Air)" suffix), so `casting(Genre.Basic)` already covers them; there is no mid-air genre, so a "mid-air attack" clause names its presses with `runningAction(X)`; mid-air heavies/dodge counters keep their own genre and carry "(Mid-Air)" in the name
-- a plunging attack is a mid-air press too: `Mid-air - <name>` (`Mid-air - Plunging Attack` for a bare one), and a "mid-air attack" clause lists it alongside the aerial chain — unless its genre is not Basic (`Forte Skill - Undying Sunlight: Plunge`), which keeps its own prefix like any other mid-air non-Basic
-- every dodge counter is `genre: Genre.DodgeCounter`, named `Dodge Counter - <chain name>` (a bare one takes the basic chain's name: `Dodge Counter - Captain's Rhapsody`)
+- an action with a cast is `<Cast> - <name>`: Basic, Mid-air, Heavy, Skill, Liberation, Intro, Outro, Echo, Dodge Counter, Tune Break, Dodge, Jump
+  (a kit's own dodge or jump press is `cast: Cast.Dash`/`Cast.Jump`, whatever damage type it deals); the prefix follows `cast`, not `type` (`Dodge Counter - Moonbow` even though it deals Liberation DMG) — except a mid-air press, which reads `Mid-air` though its cast is Basic
+- `Forte <Cast> - <name>` only when the action sits in `Node.Forte` AND spends something (a negative `castForteN` or bullet `forteN`, or a revoke/removeStack/setForte in its def); a stance's plain presses stay `Basic - Umbra 1`, `Heavy - Incarnation`
+- mid-air presses are Basic Attacks: `cast: Cast.Basic` and `Mid-air - <name>` (no "(Mid-Air)" suffix), so `casting(Cast.Basic)` already covers them; there is no mid-air cast type, so a "mid-air attack" clause names its presses with `runningAction(X)`; mid-air heavies/dodge counters keep their own cast and carry "(Mid-Air)" in the name
+- a plunging attack is a mid-air press too: `Mid-air - <name>` (`Mid-air - Plunging Attack` for a bare one), and a "mid-air attack" clause lists it alongside the aerial chain — unless its cast is not Basic (`Forte Skill - Undying Sunlight: Plunge`), which keeps its own prefix like any other mid-air non-Basic
+- every dodge counter is `cast: Cast.DodgeCounter`, named `Dodge Counter - <chain name>` (a bare one takes the basic chain's name: `Dodge Counter - Captain's Rhapsody`)
 - extras after the name go in parentheses: `(Charged)`, `(Hold)`, `(Follow-Up)`, `(S6 Blast)`; sub-moves after a colon: `Thrum: Aero Plunge`. A swap form (`.swapCancel()`, `.instaSwap()`, `.mashSwap()`) keeps its cast's name: its tag marks it
 - actions with no cast (coordinated hits, ticks, fields, responses) carry the source they belong to instead: `Liberation - Marcato`, `Tune Rupture Response - Starburst`
 
@@ -157,7 +154,7 @@ back empty.
 
 # frames
 every pressed action declares `animFrames` and its `bullets`; a field's own bullets and
-coordinated/response ones (OFF_FIELD-tagged, no `genre`) take no `animFrames`. read them off wuwalab —
+coordinated/response ones (OFF_FIELD-tagged, no `cast`) take no `animFrames`. read them off wuwalab —
 `abilities[*]` of `api.wuwalab.com/api/app/characters/<slug>` — or, for a kit wuwalab lacks, off iriscalcs
 (# iriscalcs above) or a frame table the user pastes (the same columns). with none, list the nanoka row's bullets
 all at `animFrames` and mark the action `// PLACEHOLDER FRAMES`; a press the source leaves out keeps that mark:
@@ -204,11 +201,11 @@ all at `animFrames` and mark the action `// PLACEHOLDER FRAMES`; a press the sou
 a kit is done only when all three sources are read:
 1. per-hit `element_power`
 2. flat "Concerto Regen" rows in `skill.level[*]` — they *add* on top (5 hits ×2 + "Concerto Regen 20" = 30). most skills/liberations/intros get all their concerto here; forte circuits too. the row counts the shared
-   Concerto below, so a kit writes the row less it: an Intro's 10 is all shared (none written), a Liberation's 20 too. bare "Concerto Regen" = the skill's main action, prefixed = that sub-action, "Extra …" = match on words. take the damage row from the *same* skill (MVs collide across skills) and require node/genre to match. regen only adds — a proposal that lowers a value is a mis-match
+   Concerto below, so a kit writes the row less it: an Intro's 10 is all shared (none written), a Liberation's 20 too. bare "Concerto Regen" = the skill's main action, prefixed = that sub-action, "Extra …" = match on words. take the damage row from the *same* skill (MVs collide across skills) and require node/cast to match. regen only adds — a proposal that lowers a value is a mis-match
 3. skill/inherent *descriptions* (substitute `param` into `{0}` placeholders, grep Concerto) — put these in a buff via `addGain({ concerto: n })` from the hook the text names, never the action's own, so a re-sync can't overwrite them
 
-the shared Concerto (engine/def/genre.ts, the game's buffs 3127, 1101002010, 3134) banks on its own on every press
-of a genre, each on the caster's own cooldown (game timer, so a time stop holds it), in the Concerto hover under
+the shared Concerto (engine/def/cast.ts, the game's buffs 3127, 1101002010, 3134) banks on its own on every press
+of a cast, each on the caster's own cooldown (game timer, so a time stop holds it), in the Concerto hover under
 the press's name: an Intro +10 (1.5s), a Liberation +20 (5s), a successful dodge (`Input.SuccessfulDodge`) +10
 (0.3s). an Intro's stacks with any of its own (Discernment's 10 + 10). a Liberation's yields: a kit whose
 Liberations carry their own Concerto buffs in the game data writes them as `castConcerto` and never gets the

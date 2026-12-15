@@ -1,4 +1,4 @@
-import { Stat, EnemyStat, Attribute, WeaponType, Type, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
+import { Stat, EnemyStat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Debuff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -48,43 +48,43 @@ function lucyAction(id: string, def: object): Action {
 
 // --- Locked Thread, the ordinary chain. Everything here banks TCP.
 const BA1 = lucyAction("Basic - Locked Thread 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: ALGORITHM_COMPACTION, animFrames: 31, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  lacks: ALGORITHM_COMPACTION, animFrames: 31, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 14, mv: 2430, energy: 38, concerto: 124, offtune: 1504, forte1: 320 },
     { hitFrame: 19, mv: 9719, energy: 152, concerto: 493, offtune: 6016, forte1: 1280 },
   ]});
 const MA = lucyAction("Mid-air - Locked Thread Plunge", { input: Input.Basic, castPosition: Position.Midair,
   lacks: ALGORITHM_COMPACTION, endPosition: Position.Grounded, animFrames: 97, animPriority: { 85: 2 }, castPriority: 5,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 74, mv: 5816, energy: 113, concerto: 293, offtune: 3600, forte1: 400 },
     { hitFrame: 79, mv: 5816, energy: 113, concerto: 293, offtune: 3600, forte1: 400 },
   ]});
 const DC = lucyAction("Dodge Counter - Locked Thread", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE], animFrames: 70,
-  animPriority: { 0: 4, 48: 3, 70: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic,
+  animPriority: { 0: 4, 48: 3, 70: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
   bullets: [
     { hitFrame: 10, mv: 5932, energy: 115, concerto: 299, offtune: 3672, forte1: 360 },
     { hitFrame: 31, mv: 7909, energy: 153, concerto: 398, offtune: 4896, forte1: 480 },
     { hitFrame: 54, mv: 5932, energy: 115, concerto: 299, offtune: 3672, forte1: 360 },
   ]});
 const HA1 = lucyAction("Heavy - Locked Thread 1", { input: Input.BasicHold, animFrames: 48, animPriority: { 0: 3,
-  48: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  48: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 16, mv: 2210, energy: 43, concerto: 112, offtune: 1368, forte1: 300 },
     { hitFrame: 30, mv: 2210, energy: 43, concerto: 112, offtune: 1368, forte1: 300 },
     { hitFrame: 43, mv: 2947, energy: 57, concerto: 149, offtune: 1824, forte1: 400 },
   ]});
 const EMA = lucyAction("Mid-air - Algorithm Compaction Plunge", { input: Input.Basic, castPosition: Position.Midair,
   holds: ALGORITHM_COMPACTION, endPosition: Position.Grounded, animFrames: 67, animPriority: { 0: 5, 30: 3 },
-  castPriority: 3, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 34, mv: 6263, energy: 113, concerto: 293, offtune: 3600, forte1: 1661 },
     { hitFrame: 43, mv: 6263, energy: 113, concerto: 293, offtune: 3600, forte2: 3322, forte1: 1661 },
   ]});
 const EDC = lucyAction("Dodge Counter - Algorithm Compaction", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
-  holds: ALGORITHM_COMPACTION, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic,
+  holds: ALGORITHM_COMPACTION, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
   bullets: [{ hitFrame: 0, mv: 19485, energy: 350, concerto: 1120, offtune: 11200, forte2: 2955 }] });
 const EHA = lucyAction("Heavy - Single Threading", { input: Input.BasicHold, inputPriority: 1,
-  holds: ALGORITHM_COMPACTION, animFrames: 67, castPriority: 3, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy,
+  holds: ALGORITHM_COMPACTION, animFrames: 67, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [
     { hitFrame: 8, mv: 2339, energy: 34, concerto: 135, offtune: 1344, forte2: 620 },
     { hitFrame: 13, mv: 2339, energy: 34, concerto: 135, offtune: 1344, forte2: 620 },
@@ -101,7 +101,7 @@ const HACKS = { updateDebuffs: () => applyHack() };
 const DualThreading = lucyAction("Heavy - Dual Threading", { input: Input.BasicHold, inputPriority: 2, minForte2: 10000,
   holds: ALGORITHM_COMPACTION,
   animFrames: 67, castPriority: 3,
-  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 10, mv: 3341, energy: 60, offtune: 1344 },
     { hitFrame: 15, mv: 3341, energy: 60, offtune: 1344 },
     { hitFrame: 21, mv: 3341, energy: 60, offtune: 1344 },
@@ -114,7 +114,7 @@ const DualThreading = lucyAction("Heavy - Dual Threading", { input: Input.BasicH
 // --- Algorithm Compaction replaces the whole chain. Thread Shredding is Basic-cast but Heavy
 //     Attack DMG; the mid-air and dodge counter forms stay Basic. All of it banks Root Access.
 const EBA1 = lucyAction("Basic - Thread Shredding 1", { input: Input.Basic, castPosition: Position.Grounded,
-  holds: ALGORITHM_COMPACTION, animFrames: 34, castPriority: 3, node: Node.Normal, genre: Genre.Basic, type: Type.Heavy,
+  holds: ALGORITHM_COMPACTION, animFrames: 34, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
   bullets: [
     { hitFrame: 14, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
     { hitFrame: 19, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
@@ -124,7 +124,7 @@ const EBA1 = lucyAction("Basic - Thread Shredding 1", { input: Input.Basic, cast
 /** Multi-threading without SQL: the bare cast (its 20% HP cost is no stat). */
 const MultiThreading = lucyAction("Heavy - Multi-threading", { input: Input.BasicHold, inputPriority: 3,
   after: [DualThreading], holds: MULTI_THREADING_READY, animFrames: 61, castPriority: 3, node: Node.Normal,
-  genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 38, mv: 5965, energy: 75, offtune: 2520, ...HACKS },
     { hitFrame: 43, mv: 5965, energy: 75, offtune: 2520, ...HACKS },
     { hitFrame: 49, mv: 5965, energy: 75, offtune: 2520, ...HACKS },
@@ -145,7 +145,7 @@ const MultiThreadingResolver = new Action("Multi-threading Resolver", {
 //     replaces both Payload and Pulse Interference at 100 TCP and is Heavy Attack DMG.
 const Skill1 = lucyAction("Skill - Payload", {
   animFrames: 55, animPriority: { 26: 6, 34: 2, 53: 2 }, castPriority: 4, cooldown: 60 * 15, input: Input.Skill,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 16, mv: 2005, energy: 100, concerto: 160, offtune: 1008, forte1: 240, ...HACKS },
     { hitFrame: 20, mv: 1003, energy: 50, concerto: 80, offtune: 504, forte1: 120, ...HACKS },
     // the follow-up's own unlock_pulse_interference, ahead of its hit
@@ -157,7 +157,7 @@ const Skill1 = lucyAction("Skill - Payload", {
 });
 const Skill3 = lucyAction("Skill - Pulse Interference", {
   animFrames: 156, animPriority: { 0: 5, 156: 2 }, castPriority: 6,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 2, mv: 3086, energy: 50, offtune: 1552, forte1: 120 },
     { hitFrame: 12, mv: 3086, energy: 50, offtune: 1552, forte1: 120 },
     { hitFrame: 114, mv: 6172, energy: 100, offtune: 3104, forte1: 240 },
@@ -173,7 +173,7 @@ const Skill3 = lucyAction("Skill - Pulse Interference", {
 const Deadlock = lucyAction("Skill - Deadlock", { input: Input.Skill, inputPriority: 1, minForte1: 10000,
   animFrames: 72, animPriority: { 0: 10, 72: 4 }, castPriority: 5, timestop: [0, 60], motionStop: [0, 36],
     cooldown: 60 * 14,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Heavy, bullets: [{ hitFrame: 35, mv: 5170, energy: 200, ...HACKS },
+  node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [{ hitFrame: 35, mv: 5170, energy: 200, ...HACKS },
     { hitFrame: 64, mv: 20677, energy: 800, ...HACKS }], castConcerto: 800, castForte1: -10000,
   updateBuffs: () => {
     // enters Algorithm Compaction with one SQL; casting it again inside the state grants neither
@@ -206,13 +206,13 @@ const OVERRIDE = {
 const Lib = lucyAction("Liberation - Netrunner: Override", {
   input: Input.Liberation, animFrames: 262, animPriority: { 246: 2 }, castPriority: 10, timestop: [0, 202],
     motionStop: [0, 202],
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Heavy, bullets: [{ hitFrame: 251, commitFrame: 239,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Heavy, bullets: [{ hitFrame: 251, commitFrame: 239,
     mv: 89465, offtune: 43200 }], castEnergy: -12500, ...OVERRIDE, resetForte1: true
 });
 const ELib = lucyAction("Liberation - Old Net Deep Dive: Override", {
   input: Input.Liberation, inputPriority: 1, holds: OLD_NET_READY,
   animFrames: 262, animPriority: { 246: 2 }, castPriority: 10, timestop: [0, 262], motionStop: [0, 262],
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Heavy, bullets: [{ hitFrame: 251, commitFrame: 239,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Heavy, bullets: [{ hitFrame: 251, commitFrame: 239,
     mv: 178929, offtune: 86400 }], castEnergy: -12500, ...OVERRIDE, resetForte1: true
 });
 // queued off the Liberation rather than played, but active casts all the same — she fires them from
@@ -229,27 +229,27 @@ const CrippleMovement = lucyAction("Liberation - Spoofing Program: Cripple Movem
 const Intro = lucyAction("Intro - Outdated Hallucination", {
   input: Input.Intro, endPosition: Position.Grounded, animFrames: 57, blocks: { swap: 54 }, animPriority: { 45: 2 },
     castPriority: 11, motionStop: [5, 32],
-  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [{ hitFrame: 34, mv: 6914, energy: 500,
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 34, mv: 6914, energy: 500,
     offtune: 4280 }, { hitFrame: 39, mv: 6914, energy: 500, offtune: 4280 }],
       updateBuffs: () => applyCurrent(OUTDATED_HALLUCINATION, 1),
 });
 // Stage 2 also follows the plunge, Payload's follow-up, Pulse Interference and the Intro, each "press Normal Attack
 // shortly after"
 const BA2 = lucyAction("Basic - Locked Thread 2", { input: Input.Basic, inputPriority: 1, after: [BA1, MA, Skill1,
-  Skill3, Intro], animFrames: 37, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  Skill3, Intro], animFrames: 37, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 2066, energy: 32, concerto: 105, offtune: 1279, forte1: 408 },
     { hitFrame: 23, mv: 2005, energy: 32, concerto: 101, offtune: 1241, forte1: 396 },
     { hitFrame: 26, mv: 2005, energy: 32, concerto: 101, offtune: 1241, forte1: 396 },
   ]});
 const BA3 = lucyAction("Basic - Locked Thread 3", { input: Input.Basic, inputPriority: 1, after: [BA2, HA1],
-  animFrames: 69, animPriority: { 0: 4, 47: 3, 69: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+  animFrames: 69, animPriority: { 0: 4, 47: 3, 69: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 3606, energy: 56, concerto: 182, offtune: 2232, forte1: 540 },
     { hitFrame: 31, mv: 3606, energy: 56, concerto: 182, offtune: 2232, forte1: 540 },
     { hitFrame: 53, mv: 4808, energy: 75, concerto: 242, offtune: 2976, forte1: 720 },
   ]});
 const BA4 = lucyAction("Basic - Locked Thread 4", { input: Input.Basic, inputPriority: 1, after: [BA3, DC],
-  animFrames: 75, animPriority: { 0: 4, 63: 2 }, castPriority: 3, node: Node.Normal, genre: Genre.Basic,
+  animFrames: 75, animPriority: { 0: 4, 63: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic,
     type: Type.Basic,
   bullets: [
     { hitFrame: 10, mv: 3102, energy: 48, concerto: 156, offtune: 1920, forte1: 520 },
@@ -261,7 +261,7 @@ const BA4 = lucyAction("Basic - Locked Thread 4", { input: Input.Basic, inputPri
   ]});
 // "Hold Normal Attack" after Heavy Stage 1, Basic Stage 3, the Dodge Counter or Payload's follow-up
 const HA2 = lucyAction("Heavy - Locked Thread 2", { input: Input.BasicHold, inputPriority: 1, after: [HA1, BA3, DC,
-  Skill1], animFrames: 109, animPriority: { 0: 4, 43: 2 }, castPriority: 3, node: Node.Normal, genre: Genre.Heavy,
+  Skill1], animFrames: 109, animPriority: { 0: 4, 43: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy,
   type: Type.Heavy, bullets: [
     { hitFrame: 8, mv: 5686, energy: 110, concerto: 286, offtune: 3520, forte1: 400 },
     { hitFrame: 17, mv: 5686, energy: 110, concerto: 286, offtune: 3520, forte1: 400 },
@@ -273,7 +273,7 @@ const HA2 = lucyAction("Heavy - Locked Thread 2", { input: Input.BasicHold, inpu
   ]});
 const Outro = lucyAction("Outro - Countermeasure Program", {
   animFrames: 0,
-  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => { queueQTE(COUNTERMEASURE_HANDOFF); applyTeam(COUNTERMEASURE_MARKER, 1); }
 });
 
@@ -284,7 +284,7 @@ const Outro = lucyAction("Outro - Countermeasure Program", {
  *  holds revoke itself the moment a break went off. */
 const DataCrash = lucyAction("Tune Hack Response - Data Crash", {
   animFrames: 0,
-  node: Node.Forte, genre: Genre.HackResponse, type: Type.Hack, scaling: Scaling.Tune, bullets: [
+  node: Node.Forte, cast: Cast.HackResponse, type: Type.Hack, scaling: Scaling.Tune, bullets: [
     { hitFrame: 0, mv: 109419 },
     { hitFrame: 0, mv: 6839 },
     { hitFrame: 0, mv: 6839 },
@@ -328,7 +328,7 @@ const DIGITAL_HANDSHAKE: Buff = new Buff({
       if (addForte1(60) >= 10000) revokeCurrent(DIGITAL_HANDSHAKE);
     },
   },
-  updateBuffs: () => { if (casting(Genre.Liberation)) revokeCurrent(DIGITAL_HANDSHAKE); },
+  updateBuffs: () => { if (casting(Cast.Liberation)) revokeCurrent(DIGITAL_HANDSHAKE); },
   afterHit: () => { if (forte1() >= 10000) revokeCurrent(DIGITAL_HANDSHAKE); },
 });
 
@@ -437,7 +437,7 @@ const MultiThreadingSQLS2 = MultiThreading.variant("Heavy - Multi-threading (SQL
 // not Dual Threading, whose press is Multi-threading (the game's own input guide)
 const EBA2 = lucyAction("Basic - Thread Shredding 2", { input: Input.Basic, inputPriority: 10,
   after: [EBA1, EHA, MultiThreading, MultiThreadingSQL, MultiThreadingSQLS2, Deadlock, EMA, Intro, DualThreading],
-  holds: ALGORITHM_COMPACTION, animFrames: 55, castPriority: 3, node: Node.Normal, genre: Genre.Basic, type: Type.Heavy,
+  holds: ALGORITHM_COMPACTION, animFrames: 55, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
   bullets: [
     { hitFrame: 24, mv: 2227, energy: 32, concerto: 128, offtune: 1280, forte2: 591 },
     { hitFrame: 28, mv: 2227, energy: 32, concerto: 128, offtune: 1280, forte2: 591 },
@@ -446,7 +446,7 @@ const EBA2 = lucyAction("Basic - Thread Shredding 2", { input: Input.Basic, inpu
     { hitFrame: 41, mv: 2227, energy: 32, concerto: 128, offtune: 1280, forte2: 591 },
   ]});
 const EBA3 = lucyAction("Basic - Thread Shredding 3", { input: Input.Basic, inputPriority: 1, after: [EBA2, EDC],
-  holds: ALGORITHM_COMPACTION, animFrames: 67, castPriority: 3, node: Node.Normal, genre: Genre.Basic, type: Type.Heavy,
+  holds: ALGORITHM_COMPACTION, animFrames: 67, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
   bullets: [
     { hitFrame: 4, mv: 2812, energy: 41, concerto: 162, offtune: 1616, forte2: 746 },
     { hitFrame: 6, mv: 2812, energy: 41, concerto: 162, offtune: 1616, forte2: 746 },
@@ -455,7 +455,7 @@ const EBA3 = lucyAction("Basic - Thread Shredding 3", { input: Input.Basic, inpu
     { hitFrame: 49, mv: 2812, energy: 41, concerto: 162, offtune: 1616, forte2: 746 },
   ]});
 const EBA4 = lucyAction("Basic - Thread Shredding 4", { input: Input.Basic, inputPriority: 1, after: [EBA3],
-  holds: ALGORITHM_COMPACTION, animFrames: 47, castPriority: 3, node: Node.Normal, genre: Genre.Basic, type: Type.Heavy,
+  holds: ALGORITHM_COMPACTION, animFrames: 47, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
   bullets: [
     { hitFrame: 3, mv: 2506, energy: 36, concerto: 144, offtune: 1440, forte2: 665 },
     { hitFrame: 6, mv: 2506, energy: 36, concerto: 144, offtune: 1440, forte2: 665 },

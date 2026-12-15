@@ -1,4 +1,4 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Genre, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Debuff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
@@ -59,12 +59,12 @@ const FLARE_5 = { updateDebuffs: () => { if (isHeld(MODE_FLARE)) inflictElectroF
 //     banks Answering Heart, and only these do.
 export const BA1 = hsinAction("Basic - Answering Form 1", { input: Input.Basic, castPosition: Position.Grounded,
   holds: ANSWERING_FORM, lacks: [MECHANISM_DOMINION, ILLUMINING_FORM], animFrames: 30, castPriority: 2,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 2784, energy: 50, concerto: 80, offtune: 1600, forte1: 283 },
     { hitFrame: 16, mv: 4176, energy: 75, concerto: 120, offtune: 2400, forte1: 425 },
   ]});
 const HA = hsinAction("Heavy - Answering Form", { input: Input.BasicHold, holds: ANSWERING_FORM, animFrames: 44,
-  castPriority: 2, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 21, commitFrame: 0, mv: 2055, energy: 37, concerto: 60, offtune: 1181, forte1: 209 },
     { hitFrame: 25, commitFrame: 0, mv: 1028, energy: 19, concerto: 30, offtune: 591, forte1: 105 },
     { hitFrame: 29, commitFrame: 0, mv: 1028, energy: 19, concerto: 30, offtune: 591, forte1: 105 },
@@ -75,10 +75,10 @@ const HA = hsinAction("Heavy - Answering Form", { input: Input.BasicHold, holds:
 const MA = hsinAction("Mid-air - Answering Form Plunge", { input: Input.Basic, castPosition: Position.Midair,
   holds: ANSWERING_FORM, lacks: [MECHANISM_DOMINION, ILLUMINING_FORM], endPosition: Position.Grounded, animFrames: 58,
   animPriority: { 38: 5, 58: 2 }, castPriority: 6, bullets: [{ hitFrame: 40, mv: 2244, energy: 41, concerto: 65,
-  offtune: 2080, forte1: 228 }], node: Node.Normal, genre: Genre.Basic, type: Type.Basic});
+  offtune: 2080, forte1: 228 }], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
 // PLACEHOLDER FRAMES
 const ReignHold = hsinAction("Heavy - Answering Form: Reign at Ease (Mid-Air)", { input: Input.BasicHold,
-  castPosition: Position.Midair, holds: ANSWERING_FORM, castPriority: 2, node: Node.Normal, genre: Genre.Heavy,
+  castPosition: Position.Midair, holds: ANSWERING_FORM, castPriority: 2, node: Node.Normal, cast: Cast.Heavy,
   type: Type.Heavy, bullets: [
     ...Array.from({ length: 24 }, () => ({ hitFrame: 0, mv: 2784, energy: 50, concerto: 80, offtune: 1600 })),
     { hitFrame: 0, mv: 2784, energy: 50, concerto: 80, offtune: 1600, forte1: 7650 },
@@ -86,11 +86,11 @@ const ReignHold = hsinAction("Heavy - Answering Form: Reign at Ease (Mid-Air)", 
 // released out of the hold: a Plunging Attack, "transforming into the Moon Fox upon landing"
 const ReignPlunge = hsinAction("Mid-air - Answering Form: Reign at Ease Plunge", { animFrames: 58, cooldown: 60 * 1.5,
   animPriority: { 0: 6, 38: 5, 58: 2 }, input: Input.Basic, after: [ReignHold], castPosition: Position.Midair,
-  holds: ANSWERING_FORM, endPosition: Position.Grounded, castPriority: 9, node: Node.Normal, genre: Genre.Basic,
+  holds: ANSWERING_FORM, endPosition: Position.Grounded, castPriority: 9, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [{ hitFrame: 40, mv: 2244, energy: 41, concerto: 65, offtune: 2080, forte1: 228 }] });
 // the Heavy and both Answering plunges each lead "within a short time" into Stage 2
 export const BA2 = hsinAction("Basic - Answering Form 2", { input: Input.Basic, inputPriority: 1, after: [BA1, HA, MA,
-  ReignPlunge], holds: ANSWERING_FORM, animFrames: 64, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+  ReignPlunge], holds: ANSWERING_FORM, animFrames: 64, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 1515, energy: 28, concerto: 44, offtune: 871, forte1: 154 },
     { hitFrame: 30, commitFrame: 24, mv: 1515, energy: 28, concerto: 44, offtune: 871, forte1: 154 },
@@ -99,7 +99,7 @@ export const BA2 = hsinAction("Basic - Answering Form 2", { input: Input.Basic, 
   ]});
 const DC = hsinAction("Dodge Counter - Answering Form", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
-  holds: ANSWERING_FORM, animFrames: 61, castPriority: 2, node: Node.Normal, genre: Genre.DodgeCounter,
+  holds: ANSWERING_FORM, animFrames: 61, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter,
     type: Type.Basic,
   bullets: [
     { hitFrame: 24, mv: 4498, energy: 81, concerto: 130, offtune: 2586, forte1: 457 },
@@ -108,7 +108,7 @@ const DC = hsinAction("Dodge Counter - Answering Form", { inputPriority: 10, inp
     { hitFrame: 38, mv: 6747, energy: 122, concerto: 194, offtune: 3879, forte1: 686 },
   ]});
 export const Skill = hsinAction("Skill - Answering Form", { input: Input.Skill, holds: ANSWERING_FORM, animFrames: 95,
-  animPriority: { 45: 6, 95: 2 }, castPriority: 4, cooldown: 60 * 12, node: Node.Skill, genre: Genre.Skill,
+  animPriority: { 45: 6, 95: 2 }, castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill, bullets: [
     { hitFrame: 14, mv: 2506, energy: 45, concerto: 36, offtune: 1440, forte1: 128 },
     { hitFrame: 26, mv: 2506, energy: 45, concerto: 36, offtune: 1440, forte1: 128 },
@@ -123,7 +123,7 @@ export const Skill = hsinAction("Skill - Answering Form", { input: Input.Skill, 
 // --- Answering Form: Realm Wanderer at 100 Answering Heart, Realm Protector when Resolution of
 //     Wishes (once per 24s — every visit) is spent on it. Both Skill DMG, both unlock Formshift.
 const REALM = {
-  node: Node.Forte, genre: Genre.Heavy, type: Type.Skill, castForte1: -10000,
+  node: Node.Forte, cast: Cast.Heavy, type: Type.Skill, castForte1: -10000,
   updateBuffs: () => applyCurrent(FORMSHIFT_UNLOCKED, 1),
 };
 const RealmWanderer = hsinAction("Forte Heavy - Answering Form: Realm Wanderer", { input: Input.BasicHold,
@@ -162,7 +162,7 @@ const collapseHeartlock = (): void => {
   queue(Heartlock);
 };
 export const IBA1 = hsinAction("Basic - Illumining Form 1", { input: Input.Basic, holds: ILLUMINING_FORM,
-  animFrames: 45, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  animFrames: 45, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 4, commitFrame: 0, mv: 1255, energy: 23, concerto: 37, offtune: 722, forte2: 571 },
     { hitFrame: 10, commitFrame: 0, mv: 1255, energy: 23, concerto: 37, offtune: 722, forte2: 571 },
     { hitFrame: 32, commitFrame: 0, mv: 3765, energy: 68, concerto: 109, offtune: 2165, forte2: 1713 },
@@ -175,14 +175,14 @@ const Heartlock = hsinAction("Basic - Illumining Form: Modular Heartlock", { ani
 // "While in Illumining Form and on the ground, press Jump to cast this skill"
 const UpwardCut = hsinAction("Basic - Illumining Form: Upward Cut", { input: Input.Jump,
   castPosition: Position.Grounded, holds: ILLUMINING_FORM, animFrames: 38, animPriority: { 38: 2 }, castPriority: 6,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 22, mv: 3503, energy: 63, concerto: 101, offtune: 2014, forte2: 1594 },
     { hitFrame: 34, mv: 5254, energy: 95, concerto: 152, offtune: 3021, forte2: 2390 },
   ]});
 // "in mid-air, Resonance Skill - Illumining Form is replaced with Mid-air Attack - Illumining Form"
 const IMA = hsinAction("Mid-air - Illumining Form Plunge", { input: Input.Skill, castPosition: Position.Midair,
   holds: ILLUMINING_FORM, endPosition: Position.Grounded, cooldown: 60 * 1.5, animFrames: 53, animPriority: { 0: 6,
-  29: 5, 53: 2 }, castPriority: 9, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  29: 5, 53: 2 }, castPriority: 9, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 31, mv: 1347, energy: 25, concerto: 39, offtune: 1248, forte2: 613 },
     { hitFrame: 47, mv: 898, energy: 17, concerto: 26, offtune: 832, forte2: 409 },
   ]});
@@ -205,7 +205,7 @@ const pillarFlare = (): void => {
 export const PillarsAligned = hsinAction("Forte Skill - Illumining Form: Pillars Aligned", { input: Input.Skill,
   inputPriority: 1, castPosition: Position.Grounded, minForte2: 30000, holds: ILLUMINING_FORM, animFrames: 152,
   animPriority: { 152: 2 }, castPriority: 10, timestop: [0, 30], motionStop: [0, 152], cooldown: 60 * 12,
-  node: Node.Forte, genre: Genre.Skill, type: Type.Skill, bullets: [
+  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 14, mv: 1795, energy: 11, concerto: 263, offtune: 326, ...FLARE_5 },
     { hitFrame: 42, mv: 3589, energy: 21, concerto: 263, offtune: 651 },
     { hitFrame: 48, commitFrame: 42, mv: 3589, energy: 21, concerto: 263, offtune: 651 },
@@ -224,7 +224,7 @@ export const PillarsAligned = hsinAction("Forte Skill - Illumining Form: Pillars
 // --- Illumining Form: Beholding All Horizons at 0 Heart under Dominion, Stilling when Law of Heaven (once per 24s)
 //     is spent on it. Both clear the Heart, end Dominion and unlock Pillars Across Heaven.
 const HORIZONS = {
-  node: Node.Forte, genre: Genre.Heavy, type: Type.Skill, resetForte2: true, castConcerto: 2000,
+  node: Node.Forte, cast: Cast.Heavy, type: Type.Skill, resetForte2: true, castConcerto: 2000,
   updateBuffs: () => {
     revokeCurrent(MECHANISM_DOMINION);
     applyCurrent(PILLARS_UNLOCKED, 1);
@@ -255,7 +255,7 @@ export const FHA = hsinAction("Forte Heavy - Illumining Form: Stilling All Horiz
 export const Lib1 = hsinAction("Liberation - Formshift", {
   input: Input.Liberation, holds: FORMSHIFT_UNLOCKED, animFrames: 254, animPriority: { 254: 2 }, castPriority: 10,
   timestop: [0, 254], motionStop: [0, 254], cooldown: 60 * 25,
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation, castConcerto: 2000, resetForte2: true,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, castConcerto: 2000, resetForte2: true,
   // no damage of its own: a 0-MV bullet at 206 carries wuwalab's 5-Flare inflict
   bullets: [{
     hitFrame: 206, mv: 0,
@@ -289,7 +289,7 @@ export const Lib1 = hsinAction("Liberation - Formshift", {
 export const Lib2 = hsinAction("Liberation - Pillars Across Heaven", {
   input: Input.Liberation, holds: PILLARS_UNLOCKED, animFrames: 305, animPriority: { 302: 0 }, castPriority: 10,
   timestop: [0, 302], motionStop: [0, 302],
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Skill, bullets: [
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Skill, bullets: [
     { hitFrame: 136, mv: 8051, offtune: 1959 },
     { hitFrame: 150, mv: 9057, offtune: 2204 },
     { hitFrame: 164, mv: 6038, offtune: 1469 },
@@ -333,7 +333,7 @@ const MANIFOLD = {
   },
 };
 export const Outro = hsinAction("Outro - Herself a Thousand Lanterns", {
-  animFrames: 0, genre: Genre.Outro, type: Type.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  animFrames: 0, cast: Cast.Outro, type: Type.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   bullets: [{ hitFrame: 0, mv: 5000 }, { hitFrame: 5, commitFrame: 0, mv: 5000 }],
   updateBuffs: () => {
     if (!isHeld(NIGHTGLOW)) return;
@@ -391,7 +391,7 @@ export const MODE_UNISON = new ResonanceMode({
   combatStart: () => { applyCurrent(BOON_REACTOR, 1); },
   updateBuffs: () => {
     if (unisonResponse()) grantBoon(HS_BOON_RESPONSE);
-    if (casting(Genre.Intro)) applyCurrent(FORMSHIFT_UNISON, 1);
+    if (casting(Cast.Intro)) applyCurrent(FORMSHIFT_UNISON, 1);
   },
   updateGlobal: () => {
     const actor = currentTeam().slot;
@@ -404,7 +404,7 @@ export const MODE_UNISON = new ResonanceMode({
 export const UIntro = hsinAction("Intro - Answering Form", { endPosition: Position.Grounded, input: Input.Intro,
   holds: MODE_UNISON, lacks: ILLUMINING_FORM, animFrames: 44, blocks: { swap: 44 }, motionStop: [0, 14],
   animPriority: { 44: 2 }, castPriority: 11,
-  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 23, commitFrame: 2, mv: 1028, energy: 75, concerto: 30, offtune: 591, forte1: 65 },
     { hitFrame: 27, commitFrame: 2, mv: 2055, energy: 150, concerto: 60, offtune: 1181, forte1: 130 },
     { hitFrame: 31, commitFrame: 2, mv: 1028, energy: 75, concerto: 30, offtune: 591, forte1: 65 },
@@ -416,7 +416,7 @@ export const UIntro = hsinAction("Intro - Answering Form", { endPosition: Positi
 export const ManifoldAnswering = hsinAction("Intro - Answering Form: Manifold Unison", { endPosition: Position.Grounded,
   input: Input.Intro, inputPriority: 1, holds: [MODE_UNISON, UNISON_INTRO], lacks: ILLUMINING_FORM,
   animFrames: 44, blocks: { swap: 44 }, motionStop: [0, 14], animPriority: { 44: 2 }, castPriority: 11,
-  node: Node.Intro, genre: Genre.Intro, type: Type.Skill, bullets: [
+  node: Node.Intro, cast: Cast.Intro, type: Type.Skill, bullets: [
     { hitFrame: 23, commitFrame: 2, mv: 6059, energy: 75, concerto: 30, offtune: 591, forte1: 65 },
     { hitFrame: 27, commitFrame: 2, mv: 12118, energy: 150, concerto: 60, offtune: 1181, forte1: 130 },
     { hitFrame: 31, commitFrame: 2, mv: 6059, energy: 75, concerto: 30, offtune: 591, forte1: 65 },
@@ -431,7 +431,7 @@ ManifoldAnsweringSI.formOf = ManifoldAnswering;
 // the Dodge Counter, and Unison mode's Answering Intros ("Stage 3 (when in Resonance Mode - Unison)")
 export const BA3 = hsinAction("Basic - Answering Form 3", { input: Input.Basic, inputPriority: 1,
   after: [BA2, DC, UIntro, ManifoldAnswering], holds: ANSWERING_FORM, animFrames: 66, castPriority: 2,
-  node: Node.Normal, genre: Genre.Basic,
+  node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 27, commitFrame: 12, mv: 3151, energy: 57, concerto: 48, offtune: 960, forte1: 170 },
     { hitFrame: 31, commitFrame: 12, mv: 3151, energy: 57, concerto: 48, offtune: 960, forte1: 170 },
@@ -442,7 +442,7 @@ export const BA3 = hsinAction("Basic - Answering Form 3", { input: Input.Basic, 
 const UIIntro = hsinAction("Intro - Illumining Form", { endPosition: Position.Grounded, qteFrames: 8,
   input: Input.Intro, holds: [MODE_UNISON, ILLUMINING_FORM], animFrames: 152, blocks: { swap: 151 }, timestop: [0, 30],
   motionStop: [0, 152], animPriority: { 152: 2 }, castPriority: 11,
-  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 14, mv: 566, energy: 15, concerto: 17, offtune: 326 },
     { hitFrame: 42, mv: 1132, energy: 30, concerto: 33, offtune: 651 },
     { hitFrame: 48, commitFrame: 42, mv: 1132, energy: 30, concerto: 33, offtune: 651 },
@@ -459,7 +459,7 @@ export const ManifoldIllumining = hsinAction("Intro - Illumining Form: Manifold 
   endPosition: Position.Grounded, qteFrames: 8, input: Input.Intro, inputPriority: 1,
   holds: [MODE_UNISON, ILLUMINING_FORM, UNISON_INTRO], animFrames: 152, blocks: { swap: 151 }, timestop: [0, 30],
   motionStop: [0, 152], animPriority: { 152: 2 }, castPriority: 11,
-  node: Node.Intro, genre: Genre.Intro, type: Type.Skill, bullets: [
+  node: Node.Intro, cast: Cast.Intro, type: Type.Skill, bullets: [
     { hitFrame: 14, mv: 1573, energy: 15, concerto: 27, offtune: 326 },
     { hitFrame: 42, mv: 3145, energy: 30, concerto: 53, offtune: 651 },
     { hitFrame: 48, commitFrame: 42, mv: 3145, energy: 30, concerto: 53, offtune: 651 },
@@ -482,7 +482,7 @@ ManifoldIlluminingSI.formOf = ManifoldIllumining;
 export const FlareIntro = hsinAction("Intro - Answering Form (Flare)", { endPosition: Position.Grounded,
   input: Input.Intro, lacks: [MODE_UNISON, ILLUMINING_FORM], animFrames: 66, blocks: { swap: 66 }, motionStop: [0, 39],
   animPriority: { 66: 2 }, castPriority: 11,
-  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 39, commitFrame: 12, mv: 788, energy: 50, concerto: 23, offtune: 453, forte1: 75, ...FLARE_1 },
     { hitFrame: 43, commitFrame: 12, mv: 788, energy: 50, concerto: 23, offtune: 453, forte1: 75 },
     { hitFrame: 57, commitFrame: 12, mv: 788, energy: 50, concerto: 23, offtune: 453, forte1: 75 },
@@ -492,7 +492,7 @@ export const FlareIntro = hsinAction("Intro - Answering Form (Flare)", { endPosi
 // the Skill, and the Flare-mode Answering Intro ("Stage 4 (when in Resonance Mode - Electro Flare)")
 export const BA4 = hsinAction("Basic - Answering Form 4", { input: Input.Basic, inputPriority: 1,
   after: [BA3, Skill, FlareIntro], holds: ANSWERING_FORM, animFrames: 89, castPriority: 2, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 26, mv: 3972, energy: 72, concerto: 157, offtune: 3135, forte1: 554 },
     { hitFrame: 51, mv: 3972, energy: 72, concerto: 157, offtune: 3135, forte1: 554 },
     { hitFrame: 79, commitFrame: 77, mv: 11915, energy: 215, concerto: 471, offtune: 9403, forte1: 1662 },
@@ -500,7 +500,7 @@ export const BA4 = hsinAction("Basic - Answering Form 4", { input: Input.Basic, 
 const FlareIIntro = hsinAction("Intro - Illumining Form (Flare)", { endPosition: Position.Grounded, input: Input.Intro,
   lacks: MODE_UNISON, holds: ILLUMINING_FORM, animFrames: 98, blocks: { swap: 91 }, motionStop: [0, 18],
   animPriority: { 98: 2 }, castPriority: 11,
-  node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
+  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 20, commitFrame: 2, mv: 1142, energy: 50, concerto: 33, offtune: 657, forte2: 260, ...FLARE_1 },
     { hitFrame: 20, commitFrame: 2, mv: 3997, energy: 175, concerto: 115, offtune: 2298, forte2: 909 },
     { hitFrame: 28, commitFrame: 2, mv: 1142, energy: 50, concerto: 33, offtune: 657, forte2: 260 },
@@ -526,27 +526,27 @@ const HS_BOON_GLEANING = new Buff({});
 const HEARTLOCK = new Buff({ name: "Hsin: Modular Heartlock" });
 const COLLAPSE = { updateDebuffs: collapseHeartlock };
 export const IBA2 = hsinAction("Basic - Illumining Form 2", { input: Input.Basic, inputPriority: 1, after: [IBA1],
-  holds: ILLUMINING_FORM, animFrames: 30, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  holds: ILLUMINING_FORM, animFrames: 30, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 18, mv: 3480, energy: 63, concerto: 100, offtune: 2000, forte2: 1583, ...COLLAPSE },
     { hitFrame: 25, commitFrame: 18, mv: 3480, energy: 63, concerto: 100, offtune: 2000, forte2: 1583 },
   ]});
 const IHA = hsinAction("Heavy - Illumining Form", { input: Input.BasicHold, holds: ILLUMINING_FORM, animFrames: 43,
-  castPriority: 2, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 35, commitFrame: 32, mv: 5393, energy: 97, concerto: 155, offtune: 3100, forte2: 1583, ...COLLAPSE },
     { hitFrame: 41, commitFrame: 32, mv: 5393, energy: 97, concerto: 155, offtune: 3100, forte2: 1583 },
   ]});
 const IDC = hsinAction("Dodge Counter - Illumining Form", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
   holds: ILLUMINING_FORM, animFrames: 43, animPriority: { 33: 2 }, castPriority: 2, node: Node.Normal,
-  genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
+  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 35, commitFrame: 32, mv: 9568, energy: 172, concerto: 275, offtune: 5500, forte2: 4352, ...COLLAPSE },
     { hitFrame: 41, commitFrame: 32, mv: 9568, energy: 172, concerto: 275, offtune: 5500, forte2: 4352 },
   ] });
 // the Heavy and the Dodge Counter each lead "within a short time" into Stage 3
 export const IBA3 = hsinAction("Basic - Illumining Form 3", { input: Input.Basic, inputPriority: 1,
   after: [IBA2, IHA, IDC], holds: ILLUMINING_FORM, animFrames: 98, castPriority: 2, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic,
+  cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 18, commitFrame: 0, mv: 911, energy: 17, concerto: 27, offtune: 524, forte2: 414 },
     { hitFrame: 18, commitFrame: 0, mv: 2731, energy: 50, concerto: 79, offtune: 1570, forte2: 1242 },
@@ -563,7 +563,7 @@ export const IBA3 = hsinAction("Basic - Illumining Form 3", { input: Input.Basic
 /** Skill - Illumining Form (Heartward by Moon): the Heart of Thunder instance above, and a collapse. */
 export const ISkill = hsinAction("Skill - Illumining Form", { input: Input.Skill, castPosition: Position.Grounded,
   holds: ILLUMINING_FORM, animFrames: 100, animPriority: { 100: 2 }, castPriority: 4, cooldown: 60 * 20,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [
+  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 20, mv: 1114, energy: 20, concerto: 32, offtune: 640, forte2: 573, ...COLLAPSE },
     { hitFrame: 29, mv: 1114, energy: 20, concerto: 32, offtune: 640, forte2: 573 },
     { hitFrame: 38, mv: 1114, energy: 20, concerto: 32, offtune: 640, forte2: 573 },
@@ -591,7 +591,7 @@ const EDICT = coordinatedBuff("Hsin: Edict", 21, () => HSIN_RESONATOR, SoaringPi
 const PILLAR_CHARGES = new Buff({ name: "Hsin: Pillars Aligned Flare Charges", maxStacks: 5 });
 const PILLAR_FLARE = { updateDebuffs: pillarFlare };
 export const FBA1 = hsinAction("Basic - Illumining Form: Pillars Aligned 1", { input: Input.Basic, inputPriority: 1,
-  holds: MECHANISM_DOMINION, animFrames: 35, castPriority: 2, node: Node.Forte, genre: Genre.Basic, type: Type.Basic,
+  holds: MECHANISM_DOMINION, animFrames: 35, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 18, commitFrame: 12, mv: 2886, energy: 52, concerto: 83, offtune: 1659, ...PILLAR_FLARE,
       forte2: -1972 },
@@ -599,7 +599,7 @@ export const FBA1 = hsinAction("Basic - Illumining Form: Pillars Aligned 1", { i
     { hitFrame: 35, commitFrame: 12, mv: 2886, energy: 52, concerto: 83, offtune: 1659, forte2: -1972 },
   ]});
 export const FBA2 = hsinAction("Basic - Illumining Form: Pillars Aligned 2", { input: Input.Basic, inputPriority: 2,
-  after: [FBA1], holds: MECHANISM_DOMINION, animFrames: 49, castPriority: 2, node: Node.Forte, genre: Genre.Basic,
+  after: [FBA1], holds: MECHANISM_DOMINION, animFrames: 49, castPriority: 2, node: Node.Forte, cast: Cast.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 21, commitFrame: 15, mv: 3823, energy: 69, concerto: 110, offtune: 2198, ...PILLAR_FLARE,
       forte2: -2612 },
@@ -608,14 +608,14 @@ export const FBA2 = hsinAction("Basic - Illumining Form: Pillars Aligned 2", { i
   ]});
 const FADC = hsinAction("Dodge Counter - Illumining Form: Pillars Aligned", { input: Input.Basic, inputPriority: 11,
   after: [SUCCESSFUL_DODGE], holds: MECHANISM_DOMINION, animFrames: 49, animPriority: { 26: 2 }, castPriority: 2,
-  node: Node.Forte, genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
+  node: Node.Forte, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 21, commitFrame: 15, mv: 6607, energy: 119, concerto: 190, offtune: 3798, ...PILLAR_FLARE,
       forte2: -2257 },
     { hitFrame: 29, commitFrame: 15, mv: 6607, energy: 119, concerto: 190, offtune: 3798, forte2: -2257 },
     { hitFrame: 38, commitFrame: 15, mv: 6607, energy: 119, concerto: 190, offtune: 3798, forte2: -2257 },
   ]});
 export const FBA3 = hsinAction("Basic - Illumining Form: Pillars Aligned 3", { input: Input.Basic, inputPriority: 2,
-  after: [FBA2, FADC], holds: MECHANISM_DOMINION, animFrames: 46, castPriority: 2, node: Node.Forte, genre: Genre.Basic,
+  after: [FBA2, FADC], holds: MECHANISM_DOMINION, animFrames: 46, castPriority: 2, node: Node.Forte, cast: Cast.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 8, mv: 2135, energy: 39, concerto: 62, offtune: 1228, ...PILLAR_FLARE, forte2: -1459 },
     { hitFrame: 16, mv: 2135, energy: 39, concerto: 62, offtune: 1228, forte2: -1459 },
@@ -625,7 +625,7 @@ export const FBA3 = hsinAction("Basic - Illumining Form: Pillars Aligned 3", { i
   ]});
 export const FBA4 = hsinAction("Basic - Illumining Form: Pillars Aligned 4", { input: Input.Basic, inputPriority: 2,
   after: [FBA3], holds: MECHANISM_DOMINION, animFrames: 90, animPriority: { 82: 0 }, castPriority: 2, node: Node.Forte,
-  genre: Genre.Basic, type: Type.Basic, bullets: [
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 7, mv: 1664, energy: 30, concerto: 48, offtune: 956, ...PILLAR_FLARE, forte2: -1137 },
     { hitFrame: 16, mv: 1664, energy: 30, concerto: 48, offtune: 956, forte2: -1137 },
     { hitFrame: 25, mv: 1664, energy: 30, concerto: 48, offtune: 956, forte2: -1137 },
@@ -694,7 +694,7 @@ const HS_INHERENT_1 = new Inherent({
   updateGlobal: () => {
     if (!isHeld(MODE_FLARE)) return;
     const actor = currentTeam().slot;
-    if (casting(Genre.Intro) && actor.resonator?.name === "Electro Rover") {
+    if (casting(Cast.Intro) && actor.resonator?.name === "Electro Rover") {
       applyCurrent(THUNDEROUS_BOND, 1);
       addBuff(actor.resonator, THUNDEROUS_BOND, 1);
     }

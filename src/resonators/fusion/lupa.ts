@@ -1,8 +1,8 @@
-import { Stat, Attribute, WeaponType, Type, Genre, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
 import { Buff, Debuff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { isType, casting, currentHit, onAction, runningAction, currentTeam, onGenre, previousPress, chainAs, queueOn, queueQTE, isHeld, applyCurrent, applyTeam, applyEnemy, revokeCurrent, revokeTeam, revokeEnemy, stacksOfTeam, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { isType, casting, currentHit, onAction, runningAction, currentTeam, onCast, previousPress, chainAs, queueOn, queueQTE, isHeld, applyCurrent, applyTeam, applyEnemy, revokeCurrent, revokeTeam, revokeEnemy, stacksOfTeam, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -46,7 +46,7 @@ const BURNING_MATCHPOINT: Buff = new Buff({
 /** Flaming Star, her dodge counter — same treatment as `MA` above. */
 const DC = lupaAction("Dodge Counter - Flaming Star", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE], animFrames: 73,
-  animPriority: { 63: 2 }, castPriority: 8, node: Node.Normal, genre: Genre.DodgeCounter, type: Type.Basic, bullets: [
+  animPriority: { 63: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
     { hitFrame: 23, commitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
     { hitFrame: 30, commitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
@@ -55,10 +55,10 @@ const DC = lupaAction("Dodge Counter - Flaming Star", { inputPriority: 10, input
   ]});
 
 const MA1 = lupaAction("Mid-air - Flaming Star 1", { input: Input.Basic, castPosition: Position.Midair, animFrames: 30,
-  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic,
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 14, mv: 7673, energy: 114, concerto: 227, offtune: 3632, forte1: 56800 }]});
 const MA2 = lupaAction("Mid-air - Flaming Star 2", { input: Input.Basic, inputPriority: 1, after: [MA1],
-  castPosition: Position.Midair, animFrames: 56, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+  castPosition: Position.Midair, animFrames: 56, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
     type: Type.Basic,
   bullets: [
     { hitFrame: 10, mv: 7723, energy: 115, concerto: 229, offtune: 3656, forte1: 57200 },
@@ -71,20 +71,20 @@ const MA2 = lupaAction("Mid-air - Flaming Star 2", { input: Input.Basic, inputPr
 // base cast, plus three 50-Wolflame-consuming enhanced forms (each earns a point of Wolfaith
 // rather than restoring the gauge)
 const HA = lupaAction("Heavy - Flaming Star", { input: Input.BasicHold, animFrames: 51, castPriority: 2,
-  node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 18, mv: 5636, energy: 84, concerto: 167, offtune: 2668, forte1: 41700 },
     { hitFrame: 28, mv: 5636, energy: 84, concerto: 167, offtune: 2668, forte1: 41700 },
   ]});
 /** Wolf's Gnawing, at Wolflame 50+. */
 const EHA3 = lupaAction("Heavy - Wolf's Gnawing", { input: Input.BasicHold, inputPriority: 1, minForte1: 500000,
-  animFrames: 50, castPriority: 2, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  animFrames: 50, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 26, mv: 5611, energy: 83, concerto: 500, offtune: 2656 },
     { hitFrame: 40, mv: 5611, energy: 83, concerto: 500, offtune: 2656 },
   ], castForte1: -500000, castForte2: 1});
 /** Wolf's Claw, at Wolflame 50+ and Wolfaith 1+. */
 const EHA4 = lupaAction("Heavy - Wolf's Claw", { input: Input.BasicHold, inputPriority: 2,
   castPosition: Position.Grounded, minForte1: 500000, minForte2: 1, animFrames: 96, animPriority: { 2: 4, 82: 2 },
-  castPriority: 2, node: Node.Normal, genre: Genre.Heavy, type: Type.Heavy, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 24, mv: 7215, energy: 107, concerto: 300, offtune: 3415 },
     { hitFrame: 41, mv: 1804, energy: 27, concerto: 75, offtune: 854 },
     { hitFrame: 46, commitFrame: 41, mv: 1804, energy: 27, concerto: 75, offtune: 854 },
@@ -96,7 +96,7 @@ const EHA4 = lupaAction("Heavy - Wolf's Claw", { input: Input.BasicHold, inputPr
 // Shewolf's Hunt and its Feral Fang follow-up, each restoring 15 Wolflame
 const Skill1 = lupaAction("Skill - Shewolf's Hunt", { input: Input.Skill,
   animFrames: 56, animPriority: { 0: 4, 38: 2 }, castPriority: 4, cooldown: 60 * 12,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [{ hitFrame: 28, mv: 14077, energy: 209,
+  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 28, mv: 14077, energy: 209,
     concerto: 417,
     offtune: 6664, forte1: 150000 }],
   updateBuffs: () => applyCurrent(FERAL_FANG_READY, 1),
@@ -106,14 +106,14 @@ const Skill1 = lupaAction("Skill - Shewolf's Hunt", { input: Input.Skill,
  *  LUPA_RESONATOR's own updateBuffs() below) rather than baked into mv, so the trace shows where it comes from. */
 const Skill2 = lupaAction("Skill - Feral Fang", { input: Input.Skill, inputPriority: 1, holds: FERAL_FANG_READY,
   updateBuffs: () => revokeCurrent(FERAL_FANG_READY), animFrames: 63, animPriority: { 57: 0 }, castPriority: 4,
-  node: Node.Skill, genre: Genre.Skill, type: Type.Skill, bullets: [{ hitFrame: 44, mv: 31361, energy: 1367,
+  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 44, mv: 31361, energy: 1367,
   offtune: 5328, forte1: 150000 }]});
 
 // tops Wolflame to 100, spends every point of Wolfaith, opens Pack Hunt/Glory
 const Liberation = lupaAction("Liberation - Fire-Kissed Glory", {
   input: Input.Liberation, endPosition: Position.Grounded, animFrames: 220, animPriority: { 200: 4, 210: 2 },
     castPriority: 10, timestop: [0, 220], motionStop: [13, 220], cooldown: 60 * 20,
-  node: Node.Liberation, genre: Genre.Liberation, type: Type.Liberation,
+  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
     bullets: [{ hitFrame: 168, mv: 82044, offtune: 48000 }], castForte1: 1500000,
     castEnergy: -12500,
   // "Restores 100 points of Wolflame" is a hard top-off, not additive on top of whatever was
@@ -131,7 +131,7 @@ const Liberation = lupaAction("Liberation - Fire-Kissed Glory", {
 // energy/concerto off the migrated sheet; offtune off the old reference's own nanoka numbers (see
 // file header). Ordinary Basic/Heavy hits feed Wolflame in this simplified model.
 const BA1 = lupaAction("Basic - Flaming Star 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 42,
-  castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 2252, energy: 34, concerto: 67, offtune: 1066, forte1: 16700 },
     { hitFrame: 23, mv: 2252, energy: 34, concerto: 67, offtune: 1066, forte1: 16700 },
     { hitFrame: 34, mv: 4504, energy: 67, concerto: 134, offtune: 2132, forte1: 33400 },
@@ -144,7 +144,7 @@ const BA1 = lupaAction("Basic - Flaming Star 1", { input: Input.Basic, castPosit
 const USkill = lupaAction("Skill - Foebreaker", {
   endPosition: Position.Midair, input: Input.Skill, inputPriority: 10, after: [Liberation], holds: FOEBREAKER_READY,
     animFrames: 58, animPriority: { 10: 6, 54: 2 }, castPriority: 4,
-  node: Node.Liberation, genre: Genre.Skill, type: Type.Skill, bullets: [{ hitFrame: 48, mv: 30446, concerto: 2000,
+  node: Node.Liberation, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 48, mv: 30446, concerto: 2000,
     offtune: 6448 }], castForte1: -1000000,
   updateBuffs: () => {
     revokeCurrent(FOEBREAKER_READY);
@@ -157,7 +157,7 @@ const USkill = lupaAction("Skill - Foebreaker", {
 // both Dance With the Wolf forms put Backup Ready on the team
 const BACKUP = { updateBuffs: () => applyTeam(LUPA_BACKUP_READY, 1) };
 const FSkill = lupaAction("Forte Skill - Dance With the Wolf", { input: Input.Skill, inputPriority: 1, minForte2: 2,
-  animFrames: 151, animPriority: { 0: 8, 20: 4, 32: 4, 141: 2 }, castPriority: 4, node: Node.Forte, genre: Genre.Skill,
+  animFrames: 151, animPriority: { 0: 8, 20: 4, 32: 4, 141: 2 }, castPriority: 4, node: Node.Forte, cast: Cast.Skill,
   type: Type.Liberation, bullets: [
     { hitFrame: 54, mv: 5602, energy: 300, concerto: 150, offtune: 1602 },
     { hitFrame: 67, mv: 4202, energy: 225, concerto: 113, offtune: 1201 },
@@ -169,7 +169,7 @@ const FSkill = lupaAction("Forte Skill - Dance With the Wolf", { input: Input.Sk
 // cast in Burning Matchpoint; S6 lifts that, but no rotation casts it outside one
 const UFSkill = lupaAction("Forte Skill - Dance With the Wolf: Climax", { input: Input.Skill, inputPriority: 11,
   minForte2: 2, holds: BURNING_MATCHPOINT, animFrames: 151, animPriority: { 0: 8, 20: 4, 32: 4, 141: 2 },
-  castPriority: 4, blocks: { swap: 12 }, node: Node.Forte, genre: Genre.Skill, type: Type.Liberation, bullets: [
+  castPriority: 4, blocks: { swap: 12 }, node: Node.Forte, cast: Cast.Skill, type: Type.Liberation, bullets: [
     { hitFrame: 54, mv: 7563, energy: 300, concerto: 300, offtune: 5442 },
     { hitFrame: 67, mv: 5672, energy: 225, concerto: 225, offtune: 4081 },
     { hitFrame: 73, mv: 5672, energy: 225, concerto: 225, offtune: 4081 },
@@ -186,7 +186,7 @@ const fskillFUA = lupaAction("Forte Skill - Set the Arena Ablaze", { input: Inpu
 // Mid-air Attack Stage 3 follows it, so it leaves her airborne
 const Intro = lupaAction("Intro - Try Focusing, Eh?", { input: Input.Intro, lacks: WILD_HUNT,
   endPosition: Position.Midair, qteFrames: 10, animFrames: 70, blocks: { swap: 60 }, animPriority: { 60: 2 },
-  castPriority: 11, motionStop: [6, 60], node: Node.Intro, genre: Genre.Intro, type: Type.Intro, bullets: [
+  castPriority: 11, motionStop: [6, 60], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 24, mv: 2976, energy: 150, offtune: 1409 },
     { hitFrame: 34, mv: 4216, energy: 213, offtune: 1996 },
     { hitFrame: 38, commitFrame: 34, mv: 4216, energy: 213, offtune: 1996 },
@@ -196,7 +196,7 @@ const Intro = lupaAction("Intro - Try Focusing, Eh?", { input: Input.Intro, lack
 // "Press Normal Attack following Intro Skill Try Focusing, Eh? to cast Mid-air Attack Stage 3"
 const MA3 = lupaAction("Mid-air - Flaming Star 3", { input: Input.Basic, inputPriority: 1, after: [MA2, Intro],
   castPosition: Position.Midair, animFrames: 71, animPriority: { 0: 6, 46: 2 }, castPriority: 2, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 19, mv: 2848, energy: 43, concerto: 85, offtune: 1348, forte1: 21100 },
     { hitFrame: 50, mv: 2848, energy: 43, concerto: 85, offtune: 1348, forte1: 21100 },
   ]});
@@ -204,7 +204,7 @@ const MA3 = lupaAction("Mid-air - Flaming Star 3", { input: Input.Basic, inputPr
 /** Wolf's Descent, her plunging attack — never placed in the rotation below, kept for completeness. */
 const MA = lupaAction("Mid-air - Flaming Star: Plunge", { input: Input.Basic, castPosition: Position.Midair,
   after: [MA3], endPosition: Position.Grounded, animFrames: 69, animPriority: { 0: 6, 40: 2 }, castPriority: 3,
-  node: Node.Normal, genre: Genre.Basic, type: Type.Basic, bullets: [
+  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 26, mv: 2620, energy: 39, concerto: 78, offtune: 1240, forte1: 12500 },
     { hitFrame: 40, mv: 5239, energy: 78, concerto: 155, offtune: 2480, forte1: 25000 },
     { hitFrame: 55, mv: 2620, energy: 39, concerto: 78, offtune: 1240, forte1: 12500 },
@@ -213,7 +213,7 @@ const MA = lupaAction("Mid-air - Flaming Star: Plunge", { input: Input.Basic, ca
 // "After performing this attack, press Normal Attack in time to perform Basic Attack Starfall"; Sprint's route has no
 // press here
 const EBA = lupaAction("Basic - Flaming Star: Starfall", { input: Input.Basic, inputPriority: 1, after: [MA],
-  castPosition: Position.Grounded, animFrames: 73, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+  castPosition: Position.Grounded, animFrames: 73, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 1265, energy: 19, concerto: 38, offtune: 599, forte1: 9400 },
     { hitFrame: 13, commitFrame: 6, mv: 1265, energy: 19, concerto: 38, offtune: 599, forte1: 9400 },
@@ -224,12 +224,12 @@ const EBA = lupaAction("Basic - Flaming Star: Starfall", { input: Input.Basic, i
 // "After Dodge Counter, Basic Attack Starfall, Resonance Skill Shewolf's Hunt, or Resonance Skill Feral Fang,
 // press Normal Attack in time to cast Basic Attack Stage 2"
 const BA2 = lupaAction("Basic - Flaming Star 2", { input: Input.Basic, inputPriority: 1, after: [BA1, DC, EBA, Skill1,
-  Skill2], castPosition: Position.Grounded, animFrames: 32, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+  Skill2], castPosition: Position.Grounded, animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [{ hitFrame: 10, mv: 9008, energy: 134, concerto: 267, offtune: 4264, forte1: 66700 }]});
 // "After Basic Attack Stage 3, press Normal Attack in the right time to cast Mid-air Attack Stage 1"
 const BA3 = lupaAction("Basic - Flaming Star 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
   castPosition: Position.Grounded, endPosition: Position.Midair, animFrames: 67, castPriority: 2, node: Node.Normal,
-  genre: Genre.Basic, type: Type.Basic, bullets: [
+  cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 20, mv: 7884, energy: 117, concerto: 234, offtune: 3732, forte1: 58400 },
     { hitFrame: 24, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
     { hitFrame: 30, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
@@ -239,7 +239,7 @@ const BA3 = lupaAction("Basic - Flaming Star 3", { input: Input.Basic, inputPrio
     { hitFrame: 51, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
   ]});
 const BA4 = lupaAction("Basic - Flaming Star 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  castPosition: Position.Grounded, animFrames: 89, castPriority: 2, node: Node.Normal, genre: Genre.Basic,
+  castPosition: Position.Grounded, animFrames: 89, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 7387, energy: 110, concerto: 219, offtune: 3497, forte1: 54700 },
     { hitFrame: 47, mv: 7387, energy: 110, concerto: 219, offtune: 3497, forte1: 54700 },
@@ -250,7 +250,7 @@ const BA4 = lupaAction("Basic - Flaming Star 4", { input: Input.Basic, inputPrio
 // it replaces Mid-air Attack Stage 3, so it follows what Stage 3 does
 const EMA3 = lupaAction("Mid-air - Firestrike", { input: Input.Basic, inputPriority: 2, after: [MA2, Intro],
   castPosition: Position.Midair, minForte1: 500000, endPosition: Position.Grounded, animFrames: 71,
-  animPriority: { 0: 6, 46: 2 }, castPriority: 2, node: Node.Normal, genre: Genre.Basic, type: Type.Heavy, bullets: [
+  animPriority: { 0: 6, 46: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 32, mv: 2848, energy: 43, concerto: 500, offtune: 1348 },
     { hitFrame: 50, mv: 2848, energy: 43, concerto: 500, offtune: 1348 },
   ], castForte1: -500000, castForte2: 1});
@@ -259,7 +259,7 @@ const EMA3 = lupaAction("Mid-air - Firestrike", { input: Input.Basic, inputPrior
  *  its own damage — bar S6, which keeps both windows. */
 const EIntro = lupaAction("Intro - Nowhere to Run!", {
   endPosition: Position.Grounded, qteFrames: 68, animFrames: 150, animPriority: { 140: 2 }, castPriority: 11,
-    timestop: [6, 90], motionStop: [6, 150], node: Node.Intro, genre: Genre.Intro, type: Type.Liberation,
+    timestop: [6, 90], motionStop: [6, 150], node: Node.Intro, cast: Cast.Intro, type: Type.Liberation,
   input: Input.Intro, holds: WILD_HUNT,
   updateGlobal: () => {
     revokeTeam(WILD_HUNT);
@@ -277,7 +277,7 @@ const EIntro = lupaAction("Intro - Nowhere to Run!", {
 /** Stand by Me, Warrior: no damage of its own, just the outro handoff. */
 const Outro = lupaAction("Outro - Stand by Me, Warrior", {
   animFrames: 0,
-  genre: Genre.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(LUPA_OUTRO),
 });
 
@@ -290,7 +290,7 @@ const Outro = lupaAction("Outro - Stand by Me, Warrior", {
 const PACK_HUNT = new Buff({
   name: "Lupa: Pack Hunt", maxStacks: 3, duration: 60 * 35,
   stats: [[Stat.BonusAtk, 6]], perStack: true,
-  grants: [{ on: onGenre(Genre.Intro), to: BuffTarget.Team }],
+  grants: [{ on: onCast(Cast.Intro), to: BuffTarget.Team }],
   applyStats: () => {
     addStat(Stat.DmgBonus, 10, Attribute.Fusion);
     // S3 drops the three-Fusion requirement on the second half — her node, read off her own slot,
@@ -374,7 +374,7 @@ const LUPA_BACKUP_READY = new Buff({
     name: "Lupa: Set the Arena Ablaze",
     duration: 60 * 8,
     updateBuffs: () => {
-        if (casting(Genre.Liberation) && currentTeam().slot.resonator !== LUPA_RESONATOR) {
+        if (casting(Cast.Liberation) && currentTeam().slot.resonator !== LUPA_RESONATOR) {
             queueOn(LUPA_RESONATOR, fskillFUA);
             revokeTeam(LUPA_BACKUP_READY);
         }
@@ -460,7 +460,7 @@ const LUPA_TALENTS = new Talent({
 //   stats: [[Stat.DmgBonus, 20, Attribute.Fusion]],
 // });
 // const LUPA_MATRIX = matrix("Lupa", 20, {
-//   updateBuffs: () => { if (casting(Genre.Liberation)) applyTeam(LUPA_MATRIX_TEAM); },
+//   updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(LUPA_MATRIX_TEAM); },
 // });
 
 /** Her, as a Resonator: name/element/weapon, every grant/spend/queue rule her kit needs, and her
@@ -487,7 +487,7 @@ const LUPA_RESONATOR = new Resonator({
 
   // any Intro that takes Pack Hunt to its cap enters Wild Hunt, read ahead of that Intro's own stack
   updateGlobal: () => {
-    if (casting(Genre.Intro) && stacksOfTeam(PACK_HUNT) === 2) applyTeam(WILD_HUNT, 1);
+    if (casting(Cast.Intro) && stacksOfTeam(PACK_HUNT) === 2) applyTeam(WILD_HUNT, 1);
   },
 
   // every cast that arms Set the Arena Ablaze

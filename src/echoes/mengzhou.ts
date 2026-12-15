@@ -1,9 +1,9 @@
 /** Mainslot echoes and sonatas from Mengzhou (versions 3.5-3.8). */
-import { Stat, Attribute, Type, Genre, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { handoff } from "../engine/hooks/buffs.js";
-import { applied, onApplied, onInflict, onGenre, either, cancelHits, queue, queueOutro, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { applied, onApplied, onInflict, onCast, either, cancelHits, queue, queueOutro, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { Action } from "../engine/def/action.js";
 import { SHIELD, HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, HEALS } from "../engine/def/status.js";
 import { gainedUnison, unisonResponse } from "../engine/def/unison.js";
@@ -255,7 +255,7 @@ export const ELECTRIC_REFLECTION_BUFF = new Buff({
   name: "Flash of Electric Reflection 5pc",
   duration: 60 * 15,
   stats: [[Stat.DmgBonus, 10, Attribute.Electro]],
-  grants: [{ on: onGenre(Genre.Outro), buff: () => ELECTRIC_REFLECTION_HANDOFF, to: BuffTarget.Next }],
+  grants: [{ on: onCast(Cast.Outro), buff: () => ELECTRIC_REFLECTION_HANDOFF, to: BuffTarget.Next }],
 });
 export const ELECTRIC_REFLECTION_HANDOFF = handoff("Flash of Electric Reflection 5pc (outro)",
   () => addStat(Stat.DmgBonus, 25, Attribute.Electro));

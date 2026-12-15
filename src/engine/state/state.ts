@@ -274,10 +274,6 @@ export class State {
    *  Lives on the State, not the Gear: a Gear is a module-level singleton shared by every team,
    *  so writing to it would leak one team's attribution into another's. */
   sourceOf = new Map<Gear, string>();
-  /** A game row's snapshot of its source attribute off its granter (`by`), in the attribute's own units: `open` from
-   *  each grant until the granter's next press with hits reads it, `taken` once that press has (gamebuff.ts). On the
-   *  State for `sourceOf`'s reason. */
-  rowSnapshots = new Map<Gear, { by: TeamMember; value: number; open: boolean; taken: boolean }>();
 
   /** Which *equipped piece* each granted buff traces back to — the weapon, echo or sonata whose own
    *  hook put it up, inherited down a chain of grants the way `sourceOf` inherits its member name.

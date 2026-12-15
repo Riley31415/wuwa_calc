@@ -123,8 +123,8 @@ export const enum Attribute {
   Physical = 7 << 6,
 }
 
-/** `type`/`genre` share one vocabulary onto two independent fields — they can genuinely disagree
- *  (Jingran's basic stage 3 is `genre: Basic, type: Heavy`). */
+/** `type`/`cast` share one vocabulary onto two independent fields — they can genuinely disagree
+ *  (Jingran's basic stage 3 is `cast: Basic, type: Heavy`). */
 export const enum Type {
   Basic = 1 << 12,
   Heavy = 2 << 12,
@@ -177,7 +177,7 @@ export const TAG_NAME: Record<Tag, string> = {
 
 /* ------------------------------------------------------------ scoped stats */
 /** Any stat can be scoped to what the action is (Dmg Bonus on Fusion) — resolves against element
- *  and damage type only, never `genre`/`scaling`.
+ *  and damage type only, never `cast`/`scaling`.
  *
  *  A key is one integer, the stat and the tag in their own bit fields (see the tag vocabulary
  *  above) — so a bare stat *is* its own key, and either half comes back with a mask
@@ -235,9 +235,9 @@ export const FULL_CONCERTO = 100 * CONCERTO_UNIT;
  *  1 for every other. */
 export const statDisplayScale = (stat: Stat | EnemyStat): number => (stat === Stat.AddMv ? MV_UNIT : 1);
 
-/** A press's genre, the game's skill genre (`ESkillGenre`), with no damage type of its own (a Dodge Counter deals
- *  whatever `type` says); kept out of `Type` so it can't be reached for `type`/`subtype` by mistake. */
-export const enum Genre {
+/** Cast identities with no damage type of their own (a Dodge Counter deals whatever `type` says);
+ *  kept out of `Type` so they can't be reached for `type`/`subtype` by mistake. */
+export const enum Cast {
   DodgeCounter,
   Basic,
   Heavy,
@@ -314,16 +314,16 @@ export const INPUTS: readonly Input[] = [Input.Basic, Input.BasicHold, Input.Ski
 export const isHeldInput = (input: Input): boolean =>
   input === Input.BasicHold || input === Input.SkillHold || input === Input.LiberationHold;
 
-export const GENRE_NAME: Record<Genre, string> = {
-  [Genre.DodgeCounter]: "Dodge Counter", [Genre.Basic]: "Basic", [Genre.Heavy]: "Heavy", [Genre.Skill]: "Skill",
-  [Genre.Liberation]: "Liberation", [Genre.Intro]: "Intro", [Genre.Outro]: "Outro", [Genre.Echo]: "Echo",
-  [Genre.TuneBreak]: "Tune Break", [Genre.ConcordResponse]: "Tune Concord Response",
-  [Genre.RuptureResponse]: "Tune Rupture Response", [Genre.HackResponse]: "Tune Hack Response", [Genre.Dash]: "Dash",
-  [Genre.Jump]: "Jump", [Genre.None]: "None",
+export const GENRE_NAME: Record<Cast, string> = {
+  [Cast.DodgeCounter]: "Dodge Counter", [Cast.Basic]: "Basic", [Cast.Heavy]: "Heavy", [Cast.Skill]: "Skill",
+  [Cast.Liberation]: "Liberation", [Cast.Intro]: "Intro", [Cast.Outro]: "Outro", [Cast.Echo]: "Echo",
+  [Cast.TuneBreak]: "Tune Break", [Cast.ConcordResponse]: "Tune Concord Response",
+  [Cast.RuptureResponse]: "Tune Rupture Response", [Cast.HackResponse]: "Tune Hack Response", [Cast.Dash]: "Dash",
+  [Cast.Jump]: "Jump", [Cast.None]: "None",
 };
 
 /** Which branch of the kit a cast comes from (forte circuit vs liberation vs ordinary attacks),
- *  independent of `genre`/`type` — `outro`/`echo` aren't kit branches, so they have no node. */
+ *  independent of `cast`/`type` — `outro`/`echo` aren't kit branches, so they have no node. */
 export const enum Node {
   Normal,
   Skill,

@@ -2,10 +2,10 @@
  *  lives here too since it isn't part of any named tier. Each export is the weapon's five
  *  refinements, R1 first (resonator.ts's own `refinements()`); a number that grows with rank is
  *  written as its five values. */
-import { WeaponType, Stat, Attribute, Type, Subtype, Genre, BuffTarget } from "../engine/def/stats.js";
+import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff, Debuff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, isType, isActive, applied, onGenre, onType, onInflict, onApplied, either, both, inflicting, isHeld, applyCurrent, applyTeam, revokeCurrent, stacksOfEnemy, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { casting, isType, isActive, applied, onCast, onType, onInflict, onApplied, either, both, inflicting, isHeld, applyCurrent, applyTeam, revokeCurrent, stacksOfEnemy, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { GLACIO_CHAFE, FUSION_BURST, HEALS, ELECTRO_FLARE, SPECTRO_FRAZZLE } from "../engine/def/status.js";
 import { TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 import { unisonResponse } from "../engine/def/unison.js";
@@ -24,7 +24,7 @@ export const RIME_DRAPED_SPROUTS = refinements((r, rank) => {
     stats: [[Stat.DmgBonus, [12, 15, 18, 21, 24][r]!, Type.Basic]], perStack: true,
     // on outro: 3+ stacks convert into the off-field version; short of 3 the outro leaves them be
     updateBuffs: () => {
-      if (casting(Genre.Outro) && frozenStacks() >= 3) {
+      if (casting(Cast.Outro) && frozenStacks() >= 3) {
         applyCurrent(PANORAMA_OFFIELD, 1);
         revokeCurrent(PANORAMA_STACKS);
       }
@@ -34,7 +34,7 @@ export const RIME_DRAPED_SPROUTS = refinements((r, rank) => {
     id: 21050026,
     weaponType: WeaponType.Rectifier, name: `Rime-Draped Sprouts${rank}`,
     stats: [[Stat.BaseAtk, 500], [Stat.CritDmg, 72], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onGenre(Genre.Skill), buff: PANORAMA_STACKS }],
+    grants: [{ on: onCast(Cast.Skill), buff: PANORAMA_STACKS }],
   });
 });
 
@@ -73,10 +73,10 @@ export const WHISPERS_OF_SIRENS = refinements((r, rank) => {
     weaponType: WeaponType.Rectifier, name: `Whispers of Sirens${rank}`,
     stats: [[Stat.BaseAtk, 500], [Stat.CritDmg, 72], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     // Every Echo Skill cast banks a stack, her own kit's included — Cantarella's Skill, her Forte
-    // press and her Liberation all cast one (`subgenre: Genre.Echo`), so the two stacks come off
+    // press and her Liberation all cast one (`subcast: Cast.Echo`), so the two stacks come off
     // different casts rather than off pressing one echo twice. The "within 10s of an Intro or a
     // Basic" window is always open in a rotation that opens on Basics. Swapping out ends it.
-    grants: [{ on: onGenre(Genre.Echo), buff: GENTLE_DREAM }],
+    grants: [{ on: onCast(Cast.Echo), buff: GENTLE_DREAM }],
   });
 });
 
@@ -140,7 +140,7 @@ export const STELLAR_SYMPHONY = refinements((r, rank) => {
   const SK_SIG_CHARGE: Buff = new Buff({
     name: `Stellar Symphony: Astral Evolvement${rank} (ready)`,
     updateBuffs: () => {
-      if (!casting(Genre.Liberation)) return;
+      if (!casting(Cast.Liberation)) return;
       addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! });
       revokeCurrent(SK_SIG_CHARGE);
     },
@@ -151,8 +151,8 @@ export const STELLAR_SYMPHONY = refinements((r, rank) => {
     stats: [[Stat.BaseAtk, 412.5], [Stat.ER, 77.04], [Stat.BonusHp, [12, 15, 18, 21, 24][r]!]],
     combatStart: () => applyCurrent(SK_SIG_CHARGE, 1),
     grants: [
-      { on: both(onGenre(Genre.Skill), onApplied(HEALS)), buff: SK_SIG_TEAM, to: BuffTarget.Team },
-      { on: onGenre(Genre.Outro), buff: SK_SIG_CHARGE },
+      { on: both(onCast(Cast.Skill), onApplied(HEALS)), buff: SK_SIG_TEAM, to: BuffTarget.Team },
+      { on: onCast(Cast.Outro), buff: SK_SIG_CHARGE },
     ],
   });
 });
@@ -182,7 +182,7 @@ export const LUMINOUS_HYMN = refinements((r, rank) => {
     stats: [[Stat.BaseAtk, 500], [Stat.CritRate, 36], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
       { on: () => stacksOfEnemy(SPECTRO_FRAZZLE) > 0, buff: HOMEBUILDERS_STACKS, onHit: true },
-      { on: onGenre(Genre.Outro), buff: HOMEBUILDERS_FRAZZLE, to: BuffTarget.Enemy },
+      { on: onCast(Cast.Outro), buff: HOMEBUILDERS_FRAZZLE, to: BuffTarget.Enemy },
     ],
   });
 });
@@ -226,7 +226,7 @@ export const FIRSTLIGHTS_HERALD = refinements((r, rank) => {
   const SPRING_WREATH: Buff = new Buff({
     name: `Firstlight's Herald: Spring Wreath${rank} (ready)`,
     updateBuffs: () => {
-      if (!casting(Genre.Liberation)) return;
+      if (!casting(Cast.Liberation)) return;
       addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! });
       revokeCurrent(SPRING_WREATH);
     },
@@ -248,9 +248,9 @@ export const FIRSTLIGHTS_HERALD = refinements((r, rank) => {
       { on: onApplied(HEALS), buff: RIPPLES },
       // read after the marks land, wherever the inflicting was
       { on: inflicting(bothMarks), buff: SPRING_WREATH_TEAM, to: BuffTarget.Team },
-      { on: () => casting(Genre.Outro) && bothMarks(), buff: SNOW_TAINT },
-      { on: () => casting(Genre.Outro) && bothMarks(), buff: RIPPLES },
-      { on: onGenre(Genre.Outro), buff: SPRING_WREATH },
+      { on: () => casting(Cast.Outro) && bothMarks(), buff: SNOW_TAINT },
+      { on: () => casting(Cast.Outro) && bothMarks(), buff: RIPPLES },
+      { on: onCast(Cast.Outro), buff: SPRING_WREATH },
     ],
   });
 });
@@ -308,7 +308,7 @@ export const NIGHTMARES_DESIRE = refinements((r, rank) => {
     weaponType: WeaponType.Rectifier, name: `Nightmare's Desire${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
-      { on: onGenre(Genre.Skill), buff: BASIC },
+      { on: onCast(Cast.Skill), buff: BASIC },
       { on: onInflict(TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING), buff: FUSION },
       { on: onInflict(TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING), buff: TEAM, to: BuffTarget.Team },
     ],

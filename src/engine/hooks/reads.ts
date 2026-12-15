@@ -2,7 +2,7 @@
  * What a hook asks about the moment it runs in: the current cast, hit, member and team, what was
  * applied or consumed this action, and the triggers and type tests built from them.
  */
-import { Genre, Position, SUBTYPE_BITS } from "../def/stats.js";
+import { Cast, Position, SUBTYPE_BITS } from "../def/stats.js";
 import type { Type, Subtype } from "../def/stats.js";
 import type { Action, Cooldown } from "../def/action.js";
 import type { Bullet } from "../def/actiondef.js";
@@ -71,24 +71,24 @@ export const currentTeam = (): State => ctx.state!;
 export const currentMember = (): TeamMember => ctx.slot!;
 
 
-/** Is the action being evaluated of this genre — checks both `genre` and `subgenre`. */
-export function casting(genre: Genre): boolean {
-  return isGenre(ctx.act!, genre) && ctx.droppedGenre !== genre;
+/** Is the action being evaluated this cast type — checks both `cast` and `subcast`. */
+export function casting(cast: Cast): boolean {
+  return isCast(ctx.act!, cast) && ctx.droppedCast !== cast;
 }
 
 /**
- * Stop this action counting as `genre` — for a press that is two casts at once (Qiuyuan's Thus
+ * Stop this action counting as `cast` — for a press that is two casts at once (Qiuyuan's Thus
  * Spoke the Blade trio are Heavy Attacks that also count as an Echo Skill) whose second half its
  * own kit only pays out some of the time. It lasts one half: assign it from the action's own
  * `updateGlobal` for the cast (ahead of every reader there) and its own `updateDebuffs` for the hit.
  *
- * The action's primary `genre` can be dropped too, and the Action itself is never touched — kits
+ * The action's primary `cast` can be dropped too, and the Action itself is never touched — kits
  * compare actions by identity, and a mutated singleton would leak across the teams a worker runs.
- * Only `casting()` consults this: `isGenre()` is asked about actions that are not the one being
+ * Only `casting()` consults this: `isCast()` is asked about actions that are not the one being
  * evaluated (a queued cast, a snapshot after the fact), where an ambient would be meaningless.
  */
-export function dropGenre(genre: Genre): void {
-  ctx.droppedGenre = genre;
+export function dropCast(cast: Cast): void {
+  ctx.droppedCast = cast;
 }
 
 /** Is the action being evaluated this one — counting its dash- or jump-cancelled form as the same
@@ -161,14 +161,14 @@ export const previousPress = (): Action | null => ctx.slot!.lastPress;
 /* The reads a `valid` handler is written from (`ActionDef.valid`), beside the bars and buff counts. */
 
 /** The markers `after()`/`notAfter()` read as any press of their cast: action.ts's DASH and JUMP. */
-export const GENRE_MARKERS = new Map<Action, Genre>();
+export const CAST_MARKERS = new Map<Action, Cast>();
 /** Is `prev`, any form of it, one of `presses` — a DASH/JUMP marker standing for any press of its cast? */
 function formOfAny(prev: Action | null, presses: readonly Action[]): boolean {
   if (!prev) return false;
   for (const entry of presses) {
-    const cast = GENRE_MARKERS.get(entry) ?? Genre.None;
+    const cast = CAST_MARKERS.get(entry) ?? Cast.None;
     for (let a: Action | null = prev; a; a = a.formOf)
-      if (cast !== Genre.None ? a.genre === cast : a === entry) return true;
+      if (cast !== Cast.None ? a.cast === cast : a === entry) return true;
   }
   return false;
 }
@@ -258,8 +258,8 @@ export function typeOverride(type: Type | Subtype): void {
  *  application this action; `either` ORs any of them. `onAction` names the presses themselves,
  *  which is what a resonator's own kit reaches for where a weapon only knows the cast. */
 // loops, not `.some()`: these run on every grant check, and a callback would be allocated per call
-export const onGenre = (...genres: Genre[]): Trigger => () => {
-  for (let i = 0; i < genres.length; i++) if (casting(genres[i]!)) return true;
+export const onCast = (...casts: Cast[]): Trigger => () => {
+  for (let i = 0; i < casts.length; i++) if (casting(casts[i]!)) return true;
   return false;
 };
 export const onAction = (...actions: Action[]): Trigger => () => {
@@ -308,12 +308,12 @@ export function isType(type: Type | Subtype): boolean {
 }
 
 /** The same question about an action that isn't the one being evaluated — a snapshot's own, after
- *  the fact. Nothing outside this file should ever read `.genre`/`.subgenre` directly: an action can
+ *  the fact. Nothing outside this file should ever read `.cast`/`.subcast` directly: an action can
  *  count as two casts at once (Qiuyuan's Thus Spoke the Blade trio are Heavy Attacks whose
  *  performance also counts as performing an Echo Skill, which is what feeds Sigrika's own
- *  Soliskin Vitality), and a bare `.genre === X` silently misses every one of them. */
-export function isGenre(action: Pick<Action, "genre" | "subgenre">, genre: Genre): boolean {
-  return action.genre === genre || action.subgenre === genre;
+ *  Soliskin Vitality), and a bare `.cast === X` silently misses every one of them. */
+export function isCast(action: Pick<Action, "cast" | "subcast">, cast: Cast): boolean {
+  return action.cast === cast || action.subcast === cast;
 }
 
 /** How many stacks of this Gear were applied *during the action being evaluated* — 0 if none.

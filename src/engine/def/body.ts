@@ -2,7 +2,7 @@
 import { Action, DEFAULT_DASH, DEFAULT_AIR_DASH, DEFAULT_JUMP, SUCCESSFUL_DODGE, SWAP, withForward } from "./action.js";
 import type { ActionDef } from "./actiondef.js";
 import type { Gear } from "./gear.js";
-import { Body, Genre, Input } from "./stats.js";
+import { Body, Cast, Input } from "./stats.js";
 import { DODGE_LACKS, DODGE_GRANTS } from "./dodge.js";
 
 /** A body's moves, back (no direction held) and forward, on the tick the game fires each (a mid-frame one rounds up,
@@ -59,12 +59,12 @@ export function bodyPresses(body: Body, gate?: BodyGate): readonly Action[] {
   // the window lets an equal press out (8 held as 7), the drop a higher one (2): the later frees the rest
   const hold = (next: number, at: number) => ({ 0: 8, ...(next < at ? { [next]: 7 } : at < next ? { [at]: 2 } : {}) });
   out = [
-    ...pair(DEFAULT_DASH, { input: Input.Dash, genre: Genre.Dash, animPriority: { 0: dp }, castPriority: dp, lacks,
+    ...pair(DEFAULT_DASH, { input: Input.Dash, cast: Cast.Dash, animPriority: { 0: dp }, castPriority: dp, lacks,
       grants: DODGE_GRANTS }, f.dash, f.dashF),
-    ...pair(DEFAULT_AIR_DASH, { input: Input.Dash, genre: Genre.Dash, animPriority: { 0: ap }, castPriority: ap,
+    ...pair(DEFAULT_AIR_DASH, { input: Input.Dash, cast: Cast.Dash, animPriority: { 0: ap }, castPriority: ap,
       blocks: { swap: 12 }, ...(f.airLockout ? { lacks, grants: DODGE_GRANTS } : { lacks: formLacks }) },
     f.air, f.airF),
-    ...pair(SUCCESSFUL_DODGE, { input: Input.SuccessfulDodge, genre: Genre.Dash, animPriority: hold(f.dodge, drop),
+    ...pair(SUCCESSFUL_DODGE, { input: Input.SuccessfulDodge, cast: Cast.Dash, animPriority: hold(f.dodge, drop),
       castPriority: 8, lacks, grants: DODGE_GRANTS, blocks: { dodge: noDodge } }, Math.max(f.dodge, drop),
     Math.max(f.dodgeF, dropF), { animPriority: hold(f.dodgeF, dropF), blocks: { dodge: noDodgeF } }),
     ...(holds ? [] : [DEFAULT_JUMP, SWAP]),

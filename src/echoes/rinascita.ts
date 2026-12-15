@@ -1,9 +1,9 @@
 /** Mainslot echoes and sonatas from Rinascita (versions 2.0-2.4). */
-import { Stat, Attribute, Type, Subtype, Genre, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
+import { Stat, Attribute, Type, Subtype, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { NM_TEMPEST_MEPHIS_MAINSLOT } from "./jinzhou.js";
-import { casting, hitting, currentMember, isActive, onApplied, onGenre, onType, onInflict, inflicting, queue, queueOutro, stacksOfEnemy, addStat, getStat } from "../engine/hooks/context.js";
+import { casting, hitting, currentMember, isActive, onApplied, onCast, onType, onInflict, inflicting, queue, queueOutro, stacksOfEnemy, addStat, getStat } from "../engine/hooks/context.js";
 import { Action } from "../engine/def/action.js";
 import { AERO_EROSION, HELIACAL_EMBER, SPECTRO_FRAZZLE } from "../engine/def/status.js";
 import { InstaSummonEcho, SummonEcho, TransformEcho } from "./echo.js";
@@ -44,8 +44,8 @@ export const FROSTY_RESOLVE_5PC = new Sonata({
   name: "Frosty Resolve 5pc",
   sonata2pc: FROSTY_RESOLVE_2PC,
   grants: [
-    { on: onGenre(Genre.Skill), buff: FROSTY_RESOLVE_GLACIO },
-    { on: onGenre(Genre.Liberation), buff: FROSTY_RESOLVE_SKILL_DMG },
+    { on: onCast(Cast.Skill), buff: FROSTY_RESOLVE_GLACIO },
+    { on: onCast(Cast.Liberation), buff: FROSTY_RESOLVE_SKILL_DMG },
   ],
 });
 
@@ -102,7 +102,7 @@ export const MIDNIGHT_VEIL_5PC = new Sonata({
   name: "Midnight Veil 5pc",
   sonata2pc: MIDNIGHT_VEIL_2PC,
   updateBuffs: () => {
-    if (casting(Genre.Outro)) { queue(MIDNIGHT_VEIL_BURST); queueOutro(MIDNIGHT_VEIL_HANDOFF); }
+    if (casting(Cast.Outro)) { queue(MIDNIGHT_VEIL_BURST); queueOutro(MIDNIGHT_VEIL_HANDOFF); }
   },
 });
 
@@ -210,7 +210,7 @@ export const NM_KELPIE_MAINSLOT = new Mainslot({
   name: "Nightmare: Kelpie",
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Glacio], [Stat.DmgBonus, 12, Attribute.Aero]],
-  updateBuffs: () => { if (casting(Genre.Outro)) queue(NM_KELPIE_OUTRO); },
+  updateBuffs: () => { if (casting(Cast.Outro)) queue(NM_KELPIE_OUTRO); },
 });
 export const NM_KELPIE = new TransformEcho("Echo - Nightmare: Kelpie", {
   mainslot: NM_KELPIE_MAINSLOT, castPosition: Position.Grounded, animFrames: 138,
@@ -305,7 +305,7 @@ export const WINDWARD_BUFF = new Buff({
  *  Frazzled target, which in her team is never — her conversion clears the status on the very
  *  action that applied it — while this one's Heavy Attack bonus pays on every Heavy Slash, which
  *  is most of what she does. `Type.Heavy` reaches them because a scoped stat resolves against
- *  damage type, never `genre`: the Heavy Slashes are pressed on Basic Attack but deal Heavy. */
+ *  damage type, never `cast`: the Heavy Slashes are pressed on Basic Attack but deal Heavy. */
 export const CAPITANEUS_MAINSLOT = new Mainslot({
   id: 6000104,
   name: "Capitaneus",
