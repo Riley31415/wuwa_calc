@@ -1,7 +1,7 @@
 /**
  * The Clones page (clones.html): every resonator as a team of three of themself (teams.ts) at the link's Team Cost,
  * Matrix Buffs on or off. One row per resonator and mode, on whichever loadout of theirs does the most; "view
- * rotation" opens the team beside it (team.html, the site's own team page over the same roster).
+ * details" opens the team beside it (team.html, the site's own team page over the same roster).
  */
 import { iconOf, wirePeebToggle } from "../../src/page/ui/icons.js";
 import { fmt } from "../../src/page/display.js";
@@ -88,7 +88,7 @@ function render(): void {
       + `<div class="c num total teamdpr">${total}</div>`
       + `<div class="c num total baseline"${failed ? "" : ` data-team="${esc(teamKey)}"`} `
         + `title="Click to measure every team against this one">${pct}</div>`
-      + (row ? `<div class="c gotodetail" data-team="${esc(row.key)}">view rotation<span class="arrow">›</span></div>`
+      + (row ? `<div class="c gotodetail" data-team="${esc(row.key)}">view details<span class="arrow">›</span></div>`
         : `<div class="c"></div>`)
       + `</div>`;
   }).join("");

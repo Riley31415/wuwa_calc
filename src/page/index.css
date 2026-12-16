@@ -7,9 +7,11 @@ button, .pagetoggle a { -webkit-user-select: none; user-select: none; }
 /* form controls take the page's face rather than the system's own */
 button, input, select, textarea { font-family: inherit; }
 /* a plain link (all of them external): the browser's own link and visited colours, and none of its own while pressed
-   (the browser's red); at no specificity, so a styled link (the nav's, a tier card) keeps its own */
-:where(a) { color: LinkText; }
+   (the browser's red), underlined only under the pointer; at no specificity, so a styled link (the nav's, a tier
+   card) keeps its own */
+:where(a) { color: LinkText; text-decoration: none; }
 :where(a:visited) { color: VisitedText; }
+:where(a:hover) { text-decoration: underline; }
 
 /* Lagu Sans, the site's name (`.brand`): Black, the one weight it sets, preloaded by the pages. `block`: the name
    waits a moment for its face rather than drawing in a fallback and reflowing as it lands */
@@ -37,15 +39,17 @@ button, input, select, textarea { font-family: inherit; }
   /* how much of a kit's text colour a pie's or donut's wedge is filled with, over its surface */
   --chart-fill: 60%;
 
-  /* text, strongest to dimmest: figures and names, body copy, labels, headings and footnotes */
-  --text:     #e7ebf3;
-  --text-dim: #7c8798;
+  /* text, strongest to dimmest: figures and names, body copy, labels, headings and footnotes; `--text-soft` between
+     (VS Code Dark Modern's foreground): the README's lines, the aside's box titles and Settings' labels */
+  --text:      #e7ebf3;
+  --text-soft: #cccccc;
+  --text-dim:  #7c8798;
   /* the plainest foreground: a buffed figure's underline */
   --white-select: #fff;
 }
 
 :root {
-  /* accents, the same in both themes. Links (View Rotation's too), check marks, box openers, the lit pin, cancel tags
+  /* accents, the same in both themes. Links (View Details' too), check marks, box openers, the lit pin, cancel tags
      and the outlines of buttons and pick boxes; Phrolova's colour, kept for the nav and the tier list's links */
   --link:  #5b9cff;
   --brand: #c63568;
@@ -74,8 +78,8 @@ button, input, select, textarea { font-family: inherit; }
 
   /* a log column is its character count × --cw, plus --cpad for the cell's own padding: one figure for every
      column, the table being set in one font */
-  --cw: 7.7px;
-  --cpad: 7px;
+  --cw: 8.3px;
+  --cpad: 8px;
   /* the extra right padding a right-aligned column's digits get (`.c.num`) */
   --npad: 4px;
   /* Extra breathing room on the leading column only, so the action name is not flush against
@@ -115,8 +119,9 @@ button, input, select, textarea { font-family: inherit; }
   --ink-hi: .5;
   --ink-c: 1.5;
 
-  --text:     #161a21;
-  --text-dim: #5b6577;
+  --text:      #161a21;
+  --text-soft: #343b47;
+  --text-dim:  #5b6577;
 
   --white-select: #14181f;
   /* the Concerto and Off-Tune bars, dark enough to stand on white */
@@ -141,7 +146,7 @@ body {
   flex-direction: column;
   overflow: hidden;
   color: var(--text);
-  font: 13px/1.5 var(--sans);
+  font: 14px/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
   background: var(--page);
 }
@@ -166,18 +171,18 @@ body {
    saved light theme can be switched back off) */
 body:not(.colorpage) .themetoggle { display: none !important; }
 .pagetoggle, .peebbar, .bannertoggle, .themetoggle {
-  height: 41px;
+  height: 44px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   transition: border-color .12s;
 }
-/* the theme switch (sun light, moon dark) and the team page's banner switch (wave on, beach off), 72 by 41: each reads
+/* the theme switch (sun light, moon dark) and the team page's banner switch (wave on, beach off), 77 by 44: each reads
    a class the page's first script sets before the first paint (`light` on the root, `nobanners` on the body) */
 .bannertoggle, .themetoggle {
   position: relative;
   flex: none;
-  width: 72px;
+  width: 77px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -205,8 +210,8 @@ body:not(.nobanners) .bannertoggle:hover, .light .themetoggle:hover {
   transform: translateX(-100%);
 }
 :is(.pagetoggle, .bannertoggle, .themetoggle) svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke-width: 2;
   stroke-linecap: round;
@@ -224,10 +229,10 @@ body:not(.nobanners) .bannertoggle .wave, .light .themetoggle .sun { stroke: var
 
 /* ------------------------------------------------------------------- top nav */
 
-/* The strip along the top, no bar drawn: the name, the page switch centred between equal tracks, the switches 22px off
-   <main>'s scrollbar (`--sbw`). It floats over <main>'s top `--navh`, so what sticks in <main> sticks under it; its 18px
+/* The strip along the top, no bar drawn: the name, the page switch centred between equal tracks, the switches 24px off
+   <main>'s scrollbar (`--sbw`). It floats over <main>'s top `--navh`, so what sticks in <main> sticks under it; its 19px
    foot is every page's gap under the switches. */
-body:has(> .topnav) { --navh: 71px; }
+body:has(> .topnav) { --navh: 76px; }
 .topnav {
   flex: none;
   position: relative;
@@ -238,15 +243,15 @@ body:has(> .topnav) { --navh: 71px; }
   /* the side tracks never under their content: short of room the switch gives up the exact centre, not the credit */
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
-  column-gap: 12px;
+  column-gap: 13px;
   height: var(--navh);
-  padding: 12px 22px 18px;
+  padding: 13px 24px 19px;
 }
 .brand {
   justify-self: start;
   color: var(--brand);
   font-family: "Lagu Sans", var(--sans);
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 900;
   letter-spacing: .3px;
   white-space: nowrap;
@@ -282,10 +287,10 @@ body:has(> .topnav) { --navh: 71px; }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 0 14px;
+  padding: 0 15px;
   border-radius: 999px;
   color: var(--text-dim);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
   text-decoration: none;
   white-space: nowrap;
@@ -319,67 +324,67 @@ body:has(> .topnav) { --navh: 71px; }
 .navend { grid-column: -2; justify-self: end; display: flex; align-items: center; gap: 8px; }
 /* Narrowing, each step where what it frees stops fitting: the page switch beside the switches once it can't centre with
    32px clear, then its halves icons alone, then the peeb credit folds, then the name goes */
-@media (max-width: 1297px) {
+@media (max-width: 1455px) {
   .teampage.peebs .topnav { grid-template-columns: 1fr auto auto; }
 }
-@media (max-width: 1025px) {
+@media (max-width: 1164px) {
   .peebs .topnav { grid-template-columns: 1fr auto auto; }
 }
-@media (max-width: 959px) {
-  .teampage .topnav { grid-template-columns: 1fr auto auto; }
-}
-@media (max-width: 946px) {
+@media (max-width: 1049px) {
   .teampage.peebs .pagetoggle a { padding: 0 8px; }
   .teampage.peebs .pagetoggle svg + span { display: none; }
 }
-@media (max-width: 777px) {
-  .teampage .pagetoggle a { padding: 0 8px; }
-  .teampage .pagetoggle svg + span { display: none; }
+@media (max-width: 1036px) {
+  .teampage .topnav { grid-template-columns: 1fr auto auto; }
 }
-@media (max-width: 754px) {
+@media (max-width: 843px) {
   .peebs .pagetoggle a { padding: 0 8px; }
   .peebs .pagetoggle svg + span { display: none; }
 }
-@media (max-width: 711px) {
+@media (max-width: 839px) {
+  .teampage .pagetoggle a { padding: 0 8px; }
+  .teampage .pagetoggle svg + span { display: none; }
+}
+@media (max-width: 794px) {
   .teampage.peebs .peebcredit { grid-template-columns: 0fr; opacity: 0; }
 }
-@media (max-width: 687px) {
+@media (max-width: 742px) {
   .topnav { grid-template-columns: 1fr auto auto; }
 }
-@media (max-width: 597px) {
+@media (max-width: 673px) {
   .peebs .navend .peebcredit { grid-template-columns: 0fr; opacity: 0; }
 }
 /* the switch's halves their icons alone (a half with no icon keeps its label) */
-@media (max-width: 585px) {
+@media (max-width: 632px) {
   .pagetoggle a { padding: 0 8px; }
   .pagetoggle svg + span { display: none; }
+}
+@media (max-width: 555px) {
+  .teampage .brand { display: none; }
+  .teampage .topnav, .teampage.peebs .topnav { grid-template-columns: 1fr minmax(0, max-content); }
+  .teampage .pagetoggle { justify-self: end; }
 }
 /* the phone's 12px edges */
 @media (max-width: 539px) {
   .topnav { column-gap: 8px; padding-inline: 12px; }
 }
-@media (max-width: 514px) {
-  .teampage .brand { display: none; }
-  .teampage .topnav, .teampage.peebs .topnav { grid-template-columns: 1fr minmax(0, max-content); }
-  .teampage .pagetoggle { justify-self: end; }
-}
 /* past the name, the team page's peeb switch goes before the page switch squeezes, then its other two, the page
    switch left alone and centred */
-@media (max-width: 396px) {
+@media (max-width: 428px) {
   .teampage .peebbar { display: none; }
 }
-@media (max-width: 394px) {
+@media (max-width: 426px) {
   .brand { display: none; }
   .topnav, .peebs .topnav { grid-template-columns: 1fr minmax(0, max-content); }
   .pagetoggle { justify-self: end; }
 }
-@media (max-width: 314px) {
+@media (max-width: 339px) {
   .teampage .navend { display: none; }
   .teampage .topnav, .teampage.peebs .topnav { grid-template-columns: 1fr; }
   .teampage .pagetoggle { justify-self: center; }
 }
 
-/* the peeb switch: a pill and knob at the theme switch's size (72 by 41), peebs (left) or art (right). While on, the pill
+/* the peeb switch: a pill and knob at the theme switch's size (77 by 44), peebs (left) or art (right). While on, the pill
    grows to its left with the artist's credit (`.peebcredit`), from nothing to its own width */
 .peebbar { display: flex; align-items: center; }
 .peebbar:has(.peebtoggle:hover),
@@ -401,31 +406,32 @@ body:has(> .topnav) { --navh: 71px; }
 .peebcredit > div { min-width: 0; overflow: hidden; display: flex; align-items: center; white-space: nowrap; }
 /* one line of text, the link in it */
 .peebcredit span {
-  margin-left: 14px;
-  font-size: 12px;
+  margin-left: 15px;
+  font-size: 13px;
   font-weight: 650;
   color: var(--text-dim);
   user-select: none;
 }
 .peebcredit a { text-decoration: none; user-select: text; }
 .peebcredit a:hover { text-decoration: underline; }
-/* each picture centred over the knob at its end (28px, 3px in) */
+/* each picture centred over the knob at its end (31px, 3px in) */
 .peebtoggle {
   position: relative;
   flex: none;
-  width: 72px;
+  width: 77px;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 3.5px;
+  padding: 0 4px;
   border: 0;
   border-radius: 999px;
   background: none;
   cursor: pointer;
 }
 /* the lit end's picture at full strength, the other faded */
-.peebtoggle img { position: relative; margin: 0 5px; opacity: .45; transition: opacity .18s; }
+.peebtoggle img { position: relative; width: 24px; height: 24px; margin: 0 5px; opacity: .45;
+  transition: opacity .18s; }
 body:not(.peebs) .peebtoggle .real, .peebs .peebtoggle .peeb { opacity: 1; }
 
 /* a link off the site (they all open a new tab): the usual square-and-arrow after it, in the link's own colour */
@@ -596,7 +602,7 @@ body:not(:has(#app main > *)) #loading { display: none; }
 /* a small section label over a table, carrying its own top margin */
 .summary-label {
   margin: 22px 0 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-dim);
 }
@@ -640,11 +646,11 @@ body:not(:has(#app main > *)) #loading { display: none; }
 .tsum .tdps, .tsum .tdpr { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; font-variant-numeric: tabular-nums; color: var(--text); }
 .tsum .rthead .c { text-align: center; }
 /* a figure and its label at half its size, baselines level: one fixed size, whatever the figure's width */
-.tsum .fig { display: flex; align-items: baseline; gap: .15em; white-space: nowrap; line-height: 1; font-size: 30px; font-weight: 700; color: var(--text); }
+.tsum .fig { display: flex; align-items: baseline; gap: .15em; white-space: nowrap; line-height: 1; font-size: 32px; font-weight: 700; color: var(--text); }
 .tsum .fig > span { font-size: .5em; }
 .tsum .fig .sep { font-size: .6em; }
 /* set as the column headings and the chart's caption are, not as the figure above it */
-.tsum .over { margin-top: 6px; line-height: 1; font-size: 12px; font-weight: 650; color: var(--text-dim); }
+.tsum .over { margin-top: 6px; line-height: 1; font-size: 13px; font-weight: 650; color: var(--text-dim); }
 .tsum .tpie { position: relative; min-height: 0; }
 .tsum svg.donut { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); font-weight: 700; }
 /* painted and hovered as the pies' wedges are (`svg.pie .wedge`) */
@@ -652,14 +658,14 @@ body:not(:has(#app main > *)) #loading { display: none; }
 .tsum svg.donut .seg { stroke: var(--mem-text); stroke-width: 2; transition: transform .12s ease-out; will-change: transform; }
 .tsum svg.donut .seg:hover { transform: translate(var(--ox, 0px), var(--oy, 0px)); }
 .tsum svg.donut text { pointer-events: none; fill: var(--mem-text); }
-/* the small switches (the tables' tabs, the Settings halves): the page switch's pill at 25px, the part in force on a
+/* the small switches (the tables' tabs, the Settings halves): the page switch's pill at 27px, the part in force on a
    sliding knob, the rim lit while a part is under the pointer. Two parts toggle from either (tabs.ts) */
 .rtabs, div.seg {
   position: relative;
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  height: 25px;
+  height: 27px;
   padding: 2px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -692,13 +698,13 @@ body:not(:has(#app main > *)) #loading { display: none; }
   align-items: center;
   justify-content: center;
   height: 100%;
-  padding: 0 12px;
+  padding: 0 13px;
   border: 0;
   border-radius: 999px;
   background: none;
   color: var(--text-dim);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
   line-height: 1;
   white-space: nowrap;
@@ -759,24 +765,25 @@ body:not(:has(#app main > *)) #loading { display: none; }
 .rtrow:last-child .c:first-child { border-bottom-left-radius: var(--r); }
 .rtrow:last-child .c:last-child { border-bottom-right-radius: var(--r); }
 /* Thinner than the rows under it — a heading is a label, not a row of its own, and these two
-   tables are read for the figures. Its own line-height, not `.rtrow .c`'s 17px. */
+   tables are read for the figures. Its own line-height, as `.rtrow .c` sets its own. */
 .rtrow.rthead .c {
   background: var(--border);
   /* the action log's heading band (`.head .c`), which carries no row border — and the same 7px
      the member headings beside it already take (`.c.mem` below), so all three tables open level */
-  padding: 7px 10px;
+  padding: 7px 11px;
   border-top: 0;
-  line-height: 19px;
-  font-size: 11px;
+  line-height: 20px;
+  font-size: 12px;
   font-weight: 650;
   text-transform: uppercase;
-  letter-spacing: .6px;
+  letter-spacing: .65px;
   color: var(--text-dim);
 }
 .rtrow .c {
-  /* the action log's own row pitch (`.c` below: 7px + 19px + its 1px border), so the three
+  /* the action log's own row pitch (`.c` below: 7px + 20px + its 1px border), so the three
      tables read in one rhythm */
-  padding: 7px 10px;
+  padding: 7px 11px;
+  line-height: 20px;
   border-top: 1px solid transparent;
 }
 .rtrow .c.num { text-align: right; color: var(--text); }
@@ -840,8 +847,8 @@ body:not(:has(#app main > *)) #loading { display: none; }
 /* the heading's resonator names and corner cell read as content, not the band's small uppercase: a name is written
    the same everywhere (the log's member column, `.c.member`) */
 .rtrow.rthead .c.mem, .rtable.loadout .rthead .c.lbl, .rtable.memcols .rthead .c.lbl {
-  padding: 7px 10px;
-  font-size: 13px;
+  padding: 7px 11px;
+  font-size: 14px;
   font-weight: 400;
   text-transform: none;
   letter-spacing: normal;
@@ -857,10 +864,10 @@ body:not(:has(#app main > *)) #loading { display: none; }
 /* Loadouts', Node Priority's and Substat Value's label column, its corner "Resonator" too, set as the action
    log's own column headings are (`.head .c`) */
 .rtable.loadout .rtrow .c.lbl, .rtable.distpies .rtrow .c.lbl, .rtable.substatval .rtrow .c.lbl {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   text-transform: uppercase;
-  letter-spacing: .6px;
+  letter-spacing: .65px;
 }
 /* Distribution: Equipment's member columns, its two pie rows sharing whatever height the pane leaves */
 /* the label column as wide as Team Gear's (`--lblw`, measured by detail.ts) */
@@ -878,7 +885,7 @@ body:not(:has(#app main > *)) #loading { display: none; }
 .rtrow.svrow .c.svaxis { gap: 6px; padding-right: 4px; }
 .svtitle { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; color: var(--text-dim); }
 .svcol, .svcell { flex: 1; display: flex; flex-direction: column; }
-.svcol { min-width: 52px; }
+.svcol { min-width: 56px; }
 .rtrow.svrow .c.svcell { flex-direction: column; }
 .svplot { position: relative; flex: 1; min-height: 80px; }
 /* each name hangs off its bar's middle, tilted down to the left */
@@ -933,8 +940,8 @@ body:not(:has(#app main > *)) #loading { display: none; }
   align-items: stretch;
 }
 .piefig { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
-.distbody .piefig { contain: inline-size; min-width: 330px; }
-.piefig figcaption { font-size: 12px; font-weight: 650; color: var(--text-dim); }
+.distbody .piefig { contain: inline-size; min-width: 356px; }
+.piefig figcaption { font-size: 13px; font-weight: 650; color: var(--text-dim); }
 /* The box a drawing is measured by: the svg fills it absolutely, so the ratio its viewBox implies
    never becomes a height the row has to find. */
 .chartwrap { position: relative; flex: 1; min-height: 0; width: 100%; }
@@ -991,14 +998,14 @@ svg.bars rect.lit { fill: color-mix(in oklch, var(--mem-text) 70%, var(--text));
   background: var(--own-hover);
   outline: 1px solid var(--own-hover);
   color: var(--own-text);
-  font-size: 13px;
-  line-height: 21px;
+  font-size: 14px;
+  line-height: 22px;
   white-space: nowrap;
 }
 .barpop .v { font-variant-numeric: tabular-nums; }
 .barpop .pct { color: color-mix(in srgb, var(--own-text) 65%, transparent); }
 .barpop[hidden] { display: none; }
-.nodist { grid-column: 1 / -1; margin: 0; color: var(--text-dim); font-size: 12px; }
+.nodist { grid-column: 1 / -1; margin: 0; color: var(--text-dim); font-size: 13px; }
 
 /* ---------------------------------------------------------------------- main */
 
@@ -1054,35 +1061,35 @@ main::after {
 .tcfilters {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  font-size: 12px;
+  gap: 10px;
+  font-size: 13px;
   color: var(--text-dim);
 }
 /* `flex-start`, so one box opening its description doesn't stretch the others in its row to match */
-.tcfilter-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.tcfilter-row { display: flex; flex-wrap: wrap; gap: 11px; align-items: flex-start; }
 /* the README-and-search column leads wherever it stands */
 .tcfilters > .tcfilter-row.note { order: 0; }
 /* Above the table the boxes stand in a column at the left, the search bar and its chips beside them, spanning the
    boxes' four rows (spanning more opened a gap for each empty row). */
-.tclayout.stack .tcfilter-row.note { display: grid; grid-template-columns: var(--side) 1fr; gap: 10px; align-items: start; }
+.tclayout.stack .tcfilter-row.note { display: grid; grid-template-columns: var(--side) 1fr; gap: 11px; align-items: start; }
 .tclayout.stack .tcsearchrow { grid-column: 2; grid-row: 1 / span 4; width: auto; }
 .tclayout.stack .tcfilter-row.note > .tcopt { grid-column: 1; }
 /* an aside box: its name at the left, its description opening under it; a fixed basis, so the boxes line up */
 .tcopt {
   /* fixed, not grown: the boxes are read down the columns as much as along the rows */
   flex: 0 0 var(--side);
-  padding: 7px 10px;
+  padding: 8px 11px;
   border: 1px solid var(--border);
   border-radius: var(--r);
   background: var(--surface);
 }
 /* wraps so the Cost box's two dropdowns drop to a line of their own rather than overflow: the name
    has a zero basis, so they only ever wrap when the pair alone outgrows the box */
-.tcopt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; row-gap: 6px; }
+.tcopt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 11px; row-gap: 6px; }
 /* the Team Cost and Teams dropdowns, hard right where a box's checkbox sits */
 .tcselect {
-  padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px;
-  background: var(--border); color: var(--text); font-size: 12px;
+  padding: 2px 7px; border: 1px solid var(--border); border-radius: 4px;
+  background: var(--border); color: var(--text); font-size: 13px;
   transition: border-color .12s;
 }
 /* lit as the pill switches are (`div.seg`), and while it has focus in place of the browser's ring (the system accent) */
@@ -1092,38 +1099,40 @@ main::after {
   flex: 1;
   display: flex;
   align-items: baseline;
-  gap: 5px;
+  gap: 6px;
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
-  color: var(--text);
+  color: var(--text-soft);
   text-align: left;
 }
-.tcopt input[type="checkbox"] { flex: none; margin: 0; accent-color: var(--link); cursor: pointer; }
+.tcopt input[type="checkbox"] { flex: none; width: 14px; height: 14px; margin: 0; accent-color: var(--link);
+  cursor: pointer; }
 /* what the name opens, ruled off from it rather than floating under it */
 .tcopt-desc {
   margin-top: 7px;
   padding-top: 7px;
   border-top: 1px solid var(--border);
-  color: var(--text-dim);
+  color: var(--text-soft);
   line-height: 1.5;
 }
-/* the Settings box (options.ts's own `settingsBox`): Numbers, Matrix Kits and Cost a line each, one grid so every
-   control starts level after the longest label */
-.setrows { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 7px; margin-top: 7px; }
+/* the Settings box (options.ts's own `settingsBox`): Numbers, Matrix Kits and Team Cost a line each, one grid so every
+   control starts level after the longest label, ruled off from the name as the README's lines are (`.tcopt-desc`) */
+.setrows { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 13px; row-gap: 7px;
+  margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--border); }
 .setrow { display: contents; }
 .setrow > :not(.setlabel) { justify-self: start; }
 /* set as the README's body text is (`.tcopt-desc`) */
-.setlabel { align-self: center; color: var(--text-dim); white-space: nowrap; }
-.tcopt-desc ul { margin: 0; padding-left: 15px; }
+.setlabel { align-self: center; color: var(--text-soft); white-space: nowrap; }
+.tcopt-desc ul { margin: 0; padding-left: 16px; }
 .tcopt-desc li { margin: 3px 0; }
 /* the README's copy `fitSide()` measures the column off (laid out inline there): each line on one line */
 .tcopt.measure li { white-space: nowrap; }
 
 /* the search (filterbar.ts) and the filter chips under it, its matches dropping in as rows under the input, over
    the chips rather than in flow, so nothing below moves as they open and close */
-.tcsearchrow { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 100%; }
+.tcsearchrow { display: flex; flex-direction: column; align-items: stretch; gap: 11px; width: 100%; }
 /* a block, so a fixed child (the results) takes its static place under the input; 1px of padding round the box and
    its list, where the focus ring lands, so no clip cuts it, the 2px over keeping the box `--side` wide */
 .tcsearch { position: relative; display: block; flex: none; width: 100%; max-width: calc(var(--side) + 2px);
@@ -1131,12 +1140,12 @@ main::after {
 .tcsearch input {
   display: block;
   width: 100%;
-  padding: 6px 10px;
+  padding: 6px 11px;
   border: 1px solid var(--border);
   border-radius: var(--r);
   background: var(--surface);
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
 }
 /* One ring: on the focused box until a row of its list is walked to (`.sresult.sel`, filterbar.ts), then on that row,
    the box keeping focus and the typing. */
@@ -1177,7 +1186,7 @@ main::after {
   padding: 0;
   border: 0;
   background: var(--mem-surface);
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
   color: var(--mem-text);
   cursor: pointer;
@@ -1195,16 +1204,16 @@ main::after {
 /* no wash on the row itself: the half under the pointer lights (`.sact:hover`), the one Tab walked to is ringed */
 /* The row is one click target: the name, which axis the match is from dimmed after it, and "add"
    hard right. */
-.sresult .sact { display: flex; align-items: center; align-self: stretch; padding: 5px 10px; color: inherit; }
-.sresult .sact.inc { flex: 1; justify-content: space-between; gap: 12px; min-width: 0; }
+.sresult .sact { display: flex; align-items: center; align-self: stretch; padding: 5px 11px; color: inherit; }
+.sresult .sact.inc { flex: 1; justify-content: space-between; gap: 13px; min-width: 0; }
 .sresult .sact:hover { background: var(--mem-hover); }
 .sresult .sname { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
-.sresult .skind { margin-left: auto; color: color-mix(in srgb, var(--mem-text) 65%, transparent); font-size: 11px; }
+.sresult .skind { margin-left: auto; color: color-mix(in srgb, var(--mem-text) 65%, transparent); font-size: 12px; }
 /* on a resonator's wash, the role suffix dims off its colour as the rest of the chip's text does */
 :is(.rchip, .sresult) .tagrole { color: color-mix(in srgb, var(--mem-text) 65%, transparent); }
 /* a tag's "(mdps)" role suffix, quieter than the name and build before it */
 .tagrole { color: var(--text-dim); }
-.sresult.none { padding: 5px 10px; color: var(--text-dim); cursor: default; }
+.sresult.none { padding: 5px 11px; color: var(--text-dim); cursor: default; }
 
 /* the row-cap refusal (tableactions.ts's `rowCapWarning()`), popped at the pointer like a menu: in the error red,
    its width capped so a sentence wraps on a narrow screen */
@@ -1214,42 +1223,42 @@ main::after {
   border: 1px solid color-mix(in srgb, var(--error) 45%, var(--border));
   background: color-mix(in srgb, var(--error) 12%, var(--border));
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
 /* the filter chips under the search bar, in Include and Exclude sections: rounded and shadowed, unlike the square
    boxes, the pill saying "a token you can dismiss" */
-.tcchips, .tcpins { display: flex; flex-direction: column; gap: 8px; }
+.tcchips, .tcpins { display: flex; flex-direction: column; gap: 9px; }
 /* the two sections the chips stand in — Include and Exclude — each its label and then its chips,
    wrapping; which way a filter runs is said here rather than inside the chip */
-.chipsec { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.chiprow { display: flex; flex-wrap: wrap; gap: 8px; }
+.chipsec { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.chiprow { display: flex; flex-wrap: wrap; gap: 9px; }
 /* "Clear Filters" under the chips: plain underlined grey text, the underline on the inner span (Firefox drops a
    button's own text-decoration) */
 .clearall, .clearpins {
   /* 4px under the text for the underline, which the scrolling aside would otherwise clip */
   align-self: flex-start; padding: 0 0 4px; border: 0; background: none; cursor: pointer;
-  font-size: 12px; color: var(--text-dim);
+  font-size: 13px; color: var(--text-dim);
 }
 .clearall span, .clearpins span { text-decoration: underline; text-underline-offset: 3px; }
 .clearall:hover, .clearpins:hover { color: var(--link); }
 .chiplabel {
-  font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .7px;
+  font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .75px;
   color: var(--text-dim);
 }
 .rchip {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 11px;
+  padding: 4px 12px;
   /* the whole pill in that resonator's hue, their name cell's wash and edge (`.trow .c.name`) */
   border: 1px solid var(--mem-hover);
   border-radius: 999px;
   background: var(--mem-surface);
   /* the drop alone: `--sh-2`'s ring is `--border`, a grey rim round the hue's own */
   box-shadow: var(--sh-drop);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--mem-text);
   cursor: pointer;
 }
@@ -1267,7 +1276,7 @@ main::after {
 }
 .ctxitem {
   padding: 4px 12px; border: 0; background: none; text-align: left;
-  font: 400 12px/1.5 var(--sans); color: var(--text); cursor: pointer;
+  font: 400 13px/1.5 var(--sans); color: var(--text); cursor: pointer;
 }
 .ctxitem:hover { background: color-mix(in srgb, var(--text) 8%, var(--border)); }
 /* a line that opens a card of its own lines beside the menu on hover (table.ts's `showMenu`) */
@@ -1282,7 +1291,7 @@ main::after {
 .rtable.loadout .c[data-pick] { cursor: pointer; }
 /* ...its menu: a line per pick — the one worn first — with its Compare % */
 .ctxmenu.pickmenu { min-width: 220px; padding: 4px 0; }
-.pickmenu .ctxitem { display: flex; align-items: center; padding: 4px 12px; font-size: 13px; white-space: nowrap; }
+.pickmenu .ctxitem { display: flex; align-items: center; padding: 4px 12px; font-size: 14px; white-space: nowrap; }
 .picklabel { flex: 1; }
 .pickpct { min-width: 6ch; margin-left: 24px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .pickmenu .ctxitem.current { font-weight: 600; cursor: default; }
@@ -1338,12 +1347,12 @@ main::after {
   top: calc(var(--navh, 0px) + var(--headtop, 0px));
   z-index: 5;
   background: var(--border);
-  /* 27px, a little under a row's 29 */
-  padding: 5px 10px;
-  font-size: 11px;
+  /* 29px, a little under a row's 31 */
+  padding: 5px 11px;
+  font-size: 12px;
   font-weight: 650;
   text-transform: uppercase;
-  letter-spacing: .6px;
+  letter-spacing: .65px;
   color: var(--text-dim);
 }
 /* every heading the same grey, the numeric ones included — `.c.num`/`.c.total` below paint the
@@ -1352,8 +1361,9 @@ main::after {
 .trow:not(.thead):hover .c { background: var(--hover); }
 /* one font, one size, one weight — same reasoning as the rotation table's own `.c` below */
 .trow .c {
-  padding: 6px 10px;
-  line-height: 17px;
+  padding: 6px 11px;
+  font-size: 14px;
+  line-height: 19px;
   /* every cell reads from the top: a row is as tall as its tallest echo pick (a line per set),
      and the rest of the row lines up with that pick's first line */
   align-content: start;
@@ -1386,15 +1396,17 @@ main::after {
 /* a resonator's name: a click filters to teams fielding them, a right click drops those teams; the chips show a set
    filter */
 /* `flex-start`, not `center`: the name reads from the top of a tall row like every other cell */
-.trow .c.name.res { cursor: pointer; display: flex; align-items: flex-start; gap: 7px; }
+.trow .c.name.res { cursor: pointer; display: flex; align-items: flex-start; gap: 8px; }
 .trow .c.name.res .res-label { overflow: hidden; text-overflow: ellipsis; }
-/* resonator portraits and weapon art before a name (page/icons.ts), 20px everywhere; in the table
-   it hangs 1.5px into the padding either side, so a row keeps its 17px line */
+/* resonator portraits and weapon art before a name (page/icons.ts), 20px; in the table 22px, hanging 1.5px into
+   the padding either side, so a row keeps its 19px line */
 .icon { display: inline-block; width: 20px; height: 20px; vertical-align: middle; margin-right: 0.35em; border-radius: 3px; object-fit: cover; flex: none; }
-.trow .c .icon { vertical-align: top; margin-top: -1.5px; margin-bottom: -1.5px; }
+.trow .c .icon { width: 22px; height: 22px; vertical-align: top; margin-top: -1.5px; margin-bottom: -1.5px; }
 .trow .c.name.res .icon { margin-right: 0; }
 /* a chip's own gap spaces its picture from its name, as a name cell's does */
 .rchip .icon { margin-right: 0; }
+/* the aside's own, a size up with its text */
+.tcfilters .icon { width: 22px; height: 22px; }
 
 /* a weapon/echo/mainstat pick's column in its member's wash: a click requires the pick, a right click bars it; an
    empty cell keeps the wash, inert */
@@ -1459,7 +1471,7 @@ main::after {
 /* the Pin column (table.ts's `pinCell`): a faint pin, tilted like the emoji, that turns the link's blue
    once the row is pinned; only a hover on the cell itself lifts an unpinned one */
 .trow .c.pin { cursor: pointer; text-align: center; }
-.trow .c.pin .pinmark { width: 14px; height: 14px; vertical-align: -2px; fill: var(--text-dim); transform: rotate(45deg); }
+.trow .c.pin .pinmark { width: 15px; height: 15px; vertical-align: -2px; fill: var(--text-dim); transform: rotate(45deg); }
 .trow .c.pin:not(.on):hover .pinmark { fill: var(--text); }
 .trow .c.pin.on .pinmark { fill: var(--link); }
 
@@ -1480,14 +1492,14 @@ main::after {
   pointer-events: none;
 }
 
-/* the row's own link cell, under Details: "view rotation" and a small arrow marker, navigating to that team's own
-   full rotation/event-log page; an underlined link, the inline-block arrow left out of the underline */
+/* the row's own link cell, under Details: "view details" and a small arrow marker, navigating to that team's own
+   full rotation/event-log page; in the link's blue, underlined under the pointer as a plain link is */
 .gotodetail { cursor: pointer; }
-.trow .c.gotodetail { color: var(--link); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.trow .c.gotodetail { color: var(--link); white-space: nowrap; }
 /* the Team Avg DPR figure opens its breakdown on a click, not a hover (see `wireSourcePanels`) */
 .c.teamdpr { cursor: pointer; }
-/* a hover lifts the link's colour, the underline staying put */
-.trow .c.gotodetail:hover { color: color-mix(in srgb, var(--link) 70%, var(--text)); }
+/* a hover lifts the link's colour */
+.trow .c.gotodetail:hover { color: color-mix(in srgb, var(--link) 70%, var(--text)); text-decoration: underline; }
 /* ...and the Slot headings, which open that position's own Personal DPR column rather than
    navigating — same marker, so both places that open something read the same. */
 .gotodetail .arrow, .trow.thead .c.slothead .arrow {
@@ -1530,10 +1542,10 @@ main::after {
   border: 1px solid var(--tag-ink, var(--tag));
   background: color-mix(in srgb, var(--tag-ink, var(--tag)) 14%, transparent);
   color: var(--tag-ink, var(--tag));
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: .4px;
-  line-height: 16px;
+  line-height: 17px;
 }
 .ctag-cancel { --tag: var(--link); }
 .ctag-insta { --tag: var(--error); }
@@ -1595,7 +1607,7 @@ body.teampage .topnav { background: none; }
    shadow under the log runs on uncut below it. Registered and not inherited, so a scroll restyles <main> alone */
 @property --logend { syntax: "<length>"; inherits: false; initial-value: 100000px; }
 body.teampage main, #app.logpinned > main {
-  /* cut at the nav's bottom, its 18px foot included */
+  /* cut at the nav's bottom, its 19px foot included */
   --maskh: var(--navh, 0px);
   --maskcut: max(var(--navh, 0px), min(var(--maskh), var(--logend)));
   mask-image: linear-gradient(transparent var(--maskcut), #000 var(--maskcut)), linear-gradient(#000, #000);
@@ -1696,14 +1708,14 @@ body.teampage main, #app.logpinned > main {
   display: flex; flex-direction: column;
 }
 .copymenu .ctxitem {
-  padding: 1.5px 11px; white-space: nowrap; font-size: 13px; color: var(--text-dim);
+  padding: 1.5px 11px; white-space: nowrap; font-size: 14px; color: var(--text-dim);
 }
 /* the team page's (detailcopy.ts's `showCopyMenu`): floated as its panels are, above them (layer.ts) */
 .copymenu.teamcopy { position: fixed; }
 /* a log block's sum heading its copy menu, as tall as the drag's own sum (`.pop.blocksum`), ruled off from the buttons */
 .copysum {
   padding: 0 11px; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, var(--border));
-  font-size: 13px; color: var(--text-dim); white-space: nowrap;
+  font-size: 14px; color: var(--text-dim); white-space: nowrap;
 }
 .copysum table { width: 100%; border-collapse: collapse; }
 .copysum td { padding: 1.5px 0; }
@@ -1733,12 +1745,12 @@ body.teampage main, #app.logpinned > main {
 .c {
   /* more on the right: the numeric columns are right-aligned, so their digits meet that side */
   padding: 7px 5px 7px 2px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   /* Explicit and whole, not the inherited `line-height: 1.5` ratio, so a row's height is a whole
      number of pixels and rows can't leave hairline gaps between themselves. */
-  line-height: 19px;
+  line-height: 20px;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -1763,7 +1775,7 @@ body.teampage main, #app.logpinned > main {
   padding: 5.5px 6px 5.5px 2px;
   /* smaller than the cells below on purpose: uppercase + letter-spacing at the body size would
      outrun the narrow columns, whose tracks are sized off their values, not their headings */
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   text-transform: uppercase;
   letter-spacing: .6px;
@@ -1791,7 +1803,7 @@ body.coldrag { user-select: none; }
 .step {
   position: relative;
   content-visibility: auto;
-  contain-intrinsic-size: auto 28px;
+  contain-intrinsic-size: auto 29px;
   /* each step paints its own wash and starts 1px up inside the one before, so at a fractional zoom the later row covers
      the boundary pixel rather than leaving a dark hairline */
   background: var(--m-action);
@@ -1810,7 +1822,7 @@ body.coldrag { user-select: none; }
   border: 1px dashed var(--neon); border-left: 0;
 }
 /* half a short row: the 1px reserved border plus an 11px line */
-.loopbar .r.short .c { padding-top: 0; padding-bottom: 0; line-height: 11px; font-size: 9px; }
+.loopbar .r.short .c { padding-top: 0; padding-bottom: 0; line-height: 12px; font-size: 10px; }
 .loopbar .r.short .c.action {
   padding-left: 0; text-align: center; color: var(--neon); font-weight: 650; letter-spacing: .6px;
   -webkit-text-fill-color: currentColor;
@@ -1896,7 +1908,7 @@ body.coldrag { user-select: none; }
 /* sits after the action name, so the names themselves stay left-aligned down the column */
 .caret {
   display: inline-block;
-  width: 11px;
+  width: 12px;
   margin-left: 3px;
   color: var(--text-dim);
   transition: transform .14s ease;
@@ -1936,7 +1948,7 @@ body.coldrag { user-select: none; }
 /* a triggered follow-up, zero-damage hit or outro: thinner, its text alone fading (text-fill, so the washes and bars
    behind stay whole) */
 .r.short .c {
-  padding-top: 2px; padding-bottom: 2px; font-size: 12px;
+  padding-top: 2px; padding-bottom: 2px; font-size: 13px;
   -webkit-text-fill-color: color-mix(in srgb, currentColor 50%, transparent);
 }
 /* an opened group's parts each keep their own size; the first keeps the step's reserved border (its -1px overlap) */
@@ -1962,14 +1974,14 @@ body.coldrag { user-select: none; }
   white-space: nowrap;
   text-align: left;
   /* the table's own type */
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--text-dim);
 }
 
 /* A one-line panel: prose, not figures, so it reads in the page's own face rather than the
    tabular one every other panel uses. */
-.pop.tip { font-size: 12px; }
+.pop.tip { font-size: 13px; }
 /* a block's sums while it is dragged (detailcells.ts): no empty band over or under the rows */
 .pop.blocksum { padding-top: 0; padding-bottom: 0; }
 /* a requirement row's trailing note ("(Met)", "+ 5.00 raw"), after its right-aligned figure */
@@ -2008,7 +2020,7 @@ body.coldrag { user-select: none; }
    next */
 .pop .sec td {
   padding: 7px 0 2px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
   text-transform: uppercase;
   letter-spacing: .7px;
@@ -2035,9 +2047,9 @@ body.coldrag { user-select: none; }
   /* an empty band the aside's width plus its 20px gap (taken back off), so the table centres on the page
      rather than in what is left of it, and shrunk away the table can reach the left edge */
   .tclayout::before { content: ""; flex: 0 1000 calc(var(--side) + 20px + var(--sb, 17px)); margin-right: -20px; }
-  /* beside the table the README's right edge lines up with the nav's peeb switch (`.peebbar`, 22px off <main>'s
+  /* beside the table the README's right edge lines up with the nav's peeb switch (`.peebbar`, 24px off <main>'s
      scrollbar) past the aside's own scrollbar; the main page measures this itself (`fitSide()`) */
-  main:has(> .tclayout:not(.stack)) { padding-left: 22px; padding-right: calc(22px - var(--sb, 17px)); }
+  main:has(> .tclayout:not(.stack)) { padding-left: 24px; padding-right: calc(24px - var(--sb, 17px)); }
   /* `min-width: 0` lets a wide table overflow (and scroll) <main> rather than push the aside off; the band's huge
      shrink factor gives way first */
   .tcbody { min-width: 0; }
@@ -2114,19 +2126,19 @@ main.stack { padding: 0 12px; }
    rotation-time warning in warning yellow, the main page's click tip in mint, the Tier List's first line orange. */
 .readme-beta { color: var(--warning); }
 .readme-tip { color: var(--good); }
-.readme-lead { color: var(--notice); text-decoration: underline; }
+.readme-lead { color: var(--notice); }
 
 /* ------------------------------------------------------------------ banners */
 
 /* the banner tabs under the search bar (filterbar.ts's `bannersHtml`): a set's one 16:9 art at its width, each box
    cutting out its strip, the banner the top 30% and each tab the next */
-.banners { display: flex; flex-direction: column; gap: 12px; max-width: var(--side); }
-.bannerset { container-type: inline-size; display: flex; flex-direction: column; gap: 6px; }
+.banners { display: flex; flex-direction: column; gap: 13px; max-width: var(--side); }
+.bannerset { container-type: inline-size; display: flex; flex-direction: column; gap: 7px; }
 .banner {
   position: relative;
   width: 100%;
   height: 16.875cqw;
-  padding: 0 18px;
+  padding: 0 20px;
   display: flex;
   align-items: flex-end;
   border: 1px solid var(--mem-hover);
@@ -2143,7 +2155,7 @@ main.stack { padding: 0 12px; }
   font: inherit;
   text-align: left;
 }
-.banner.sub { padding: 0 14px; background-position: 100% -16.875cqw; }
+.banner.sub { padding: 0 15px; background-position: 100% -16.875cqw; }
 .banner.sub + .banner.sub { background-position: 100% -33.75cqw; }
 /* a dark wash from the bottom-left, so the title reads over any art */
 .banner::before {
@@ -2157,15 +2169,15 @@ main.stack { padding: 0 12px; }
 .banner:hover::before { opacity: .75; }
 .banner-title {
   position: relative;
-  padding-bottom: 10px;
+  padding-bottom: 11px;
   color: var(--mem-text);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: .3px;
   text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
 }
-.banner.sub .banner-title { padding-bottom: 8px; font-size: 13px; }
-.banner-title .arrow { display: inline-block; margin-left: 6px; transition: transform .12s; }
+.banner.sub .banner-title { padding-bottom: 9px; font-size: 14px; }
+.banner-title .arrow { display: inline-block; margin-left: 7px; transition: transform .12s; }
 .banner:hover .banner-title .arrow { transform: translateX(2px); }
 
 /* the team page's backdrop (detail.ts's `showBackdrop`): its top DPS's art fixed to the viewport, blurred and
@@ -2263,7 +2275,7 @@ body.nobanners.backdropped { background: var(--page); }
 /* stacked, the page's width rather than the table's own (`.tclayout.stack`): on a phone the blocks wrap down to one */
 .tierpage .tclayout.stack { width: auto; }
 .tierpage .trow.thead .c.tierhead { text-align: center; }
-.tierpage .trow .c.tier { font-size: 18px; padding: 6px 0; text-align: center; }
+.tierpage .trow .c.tier { font-size: 19px; padding: 6px 0; text-align: center; }
 .tierpage .trow:not(.thead):hover .c { background: transparent; }
 .tierpage .trow:not(.thead):hover .c.tier { background: color-mix(in srgb, var(--tier) 16%, var(--surface)); }
 .tierpage .trow .c.tiercards {
@@ -2308,12 +2320,12 @@ body.nobanners.backdropped { background: var(--page); }
   border-top-left-radius: 4px;
   background: rgba(10, 11, 14, .82);
   color: var(--mem);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  line-height: 13px;
+  line-height: 14px;
 }
-.tcard-up { margin-left: 3px; color: var(--neon); font-size: 9px; }
-.tcard-dpr { font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+.tcard-up { margin-left: 3px; color: var(--neon); font-size: 10px; }
+.tcard-dpr { font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; }
 /* a card's hover (tierlist.ts), by the pointer: the best team's three portraits as the cards draw them, each cost on
    its corner */
 .pop.tteam { display: flex; gap: 4px; padding: 4px; border-radius: 6px; pointer-events: none; }

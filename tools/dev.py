@@ -19,7 +19,8 @@ A .ts edit only reaches the browser once something has compiled it, which is why
 live here too rather than in a second terminal — the site is simply always up and always current.
 
 Use 127.0.0.1, not localhost: this binds IPv4 only, and on Windows "localhost" tries the IPv6
-loopback (::1) first and falls back after a ~200ms stall, paid on every connection.
+loopback (::1) first and falls back after a ~200ms stall, paid on every connection. Browsers keep
+zoom per host, not port, so Wuwillion and wuwa_extract serve on 127.0.0.2 and 127.0.0.3.
 
 Already-running is not an error: if the port is taken, this says so and exits 0, so the logon
 entry firing while a terminal copy is up does nothing rather than crashing or double-compiling.

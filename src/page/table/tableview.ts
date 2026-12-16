@@ -373,7 +373,7 @@ export function comparisonTable(rows: TeamRow[]): string {
         + `title="${CLICK} to view the team's damage breakdown"${deferredPop("dpr", key)}>${teamHtml(run)}</div>`
       + `<div class="c num total baseline" `
         + `data-team="${esc(key)}" title="${CLICK} to measure every team against this one">${rank.pct}</div>`
-      + `<div class="c gotodetail" data-team="${esc(key)}">view rotation<span class="arrow">›</span></div>`
+      + `<div class="c gotodetail" data-team="${esc(key)}">view details<span class="arrow">›</span></div>`
       + pinCell(key)
       + `</div>`;
   };
@@ -457,7 +457,7 @@ export function comparisonTable(rows: TeamRow[]): string {
     + ghostPos(0) + ghostPos(1) + ghostPos(2)
     + `<div class="c num total">${esc(widest(wide.total, TEAM_HEAD[teamMode]))}</div>`
     + `<div class="c num total baseline">${esc(wide.pct)}</div>`
-    + `<div class="c gotodetail">view rotation<span class="arrow">›</span></div>`
+    + `<div class="c gotodetail">view details<span class="arrow">›</span></div>`
     + `<div class="c pin">${PIN_MARK}</div>`
     + `</div>`;
   tableView = { sorted, ranks, head, ghost, rowHtml, lines, extra };
@@ -491,8 +491,8 @@ document.addEventListener("click", (e) => {
   });
 });
 /* ------------------------------------------------------------------------ scroll window */
-export let rowHeight = 30;
-export let lineHeight = 17;
+export let rowHeight = 32;
+export let lineHeight = 19;
 export let measured = false;
 const OVERSCAN = 40;
 let drawnFrom = -1, drawnTo = -1;

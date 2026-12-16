@@ -30,7 +30,8 @@ export function fitSide(): void {
     probe.style.cssText = "position: absolute; visibility: hidden; flex: none; width: max-content; max-width: none";
     // a page's own lines at the top wrap to the default README's width rather than set it
     probe.querySelectorAll(".lead").forEach((li) => li.remove());
-    side.append(probe);
+    // beside the README, so it lays out in the README's own font (`.tcfilters`)
+    readme.after(probe);
     document.documentElement.style.setProperty("--side", `${Math.ceil(rect(probe).width)}px`);
     probe.remove();
   }

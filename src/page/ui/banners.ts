@@ -111,7 +111,7 @@ function stashBackdrop(href: string): void {
   if (backdrop?.set) new Image().src = `${backdrop.set.dir}firstframe.webp`;
 }
 
-/** Keep the art of every team link as it is pressed: the main table's "view rotation" (`.gotodetail`)
+/** Keep the art of every team link as it is pressed: the main table's "view details" (`.gotodetail`)
  *  and any link into team.html (the Tier List's cards). Capture, ahead of the
  *  navigation the press goes on to make. */
 export function watchTeamLinks(): void {

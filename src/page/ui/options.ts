@@ -41,7 +41,7 @@ const setRow = (label: string, control: string): string =>
   `<div class="setrow"><span class="setlabel">${label}</span>${control}</div>`;
 
 /** The Settings box, a line each: Numbers, DPR/DPS (`data-mode`) where `mode`; Matrix on or off (`data-matrix`) where
- *  `matrix` is given; Cost, the Team Cost select (`#cost`). */
+ *  `matrix` is given; Team Cost, its select (`#cost`). */
 export function settingsBox(opts: { cost: TeamCost; mode?: boolean; matrix?: boolean }): string {
   const { cost, mode = false, matrix } = opts;
   return `<div class="tcopt settings">`
@@ -50,7 +50,7 @@ export function settingsBox(opts: { cost: TeamCost; mode?: boolean; matrix?: boo
     + (mode ? setRow("Numbers", segment("mode", "DPR or DPS", [["dpr", "DPR"], ["dps", "DPS"]], teamMode)) : "")
     + (matrix === undefined ? "" : setRow("Matrix Kits",
       segment("matrix", "Matrix Buffs", [["on", "Enabled"], ["off", "Disabled"]], matrix ? "on" : "off")))
-    + setRow("Cost", `<select id="cost" class="tcselect" aria-label="Cost">`
+    + setRow("Team Cost", `<select id="cost" class="tcselect" aria-label="Team Cost">`
       + COST_LABEL.map(([value,
         label]) => `<option value="${value}"${cost === value ? " selected" : ""}>${label}</option>`).join("")
       + `</select>`)

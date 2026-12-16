@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="264663cd78">
+<html lang="en" data-build="1776d25482">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -24,7 +24,7 @@
      waits on them (`font-display: block`) instead of drawing in a fallback and shifting as they land -->
 <link rel="preload" href="./res/fonts/lagu-sans/LaguSans-Black.woff2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= is the build id (tools/build/stamp.mjs): cached until a build changes it, and never a new script on an old sheet -->
-<link rel="stylesheet" href="./dist/bundle/index.min.css?v=264663cd78">
+<link rel="stylesheet" href="./dist/bundle/index.min.css?v=1776d25482">
 </head>
 <body class="valuepage tierpage">
 <script>
@@ -169,11 +169,11 @@
 
 <!-- under the build id (tools/build/stamp.mjs), so GitHub Pages' max-age never pairs a new page with an old bundle; fetched
      now, run after the first paint and the nav's slide (a hidden tab paints nothing, so a timer starts it there) -->
-<link rel="modulepreload" href="./dist/bundle/tierlist.js?v=264663cd78">
+<link rel="modulepreload" href="./dist/bundle/tierlist.js?v=1776d25482">
 <script type="module">
   let started = false;
   const start = () => {
-    if (!started) import("./dist/bundle/tierlist.js?v=264663cd78");
+    if (!started) import("./dist/bundle/tierlist.js?v=1776d25482");
     started = true;
   };
   // after the nav's slide, if it came in with one: the kits building would stall it
