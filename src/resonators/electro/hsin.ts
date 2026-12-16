@@ -808,7 +808,7 @@ const HS_S6 = new Sequence({
   },
   applyStats: () => {
     addStat(Stat.DamageTaken, 40, Type.Skill);
-    addStat(Stat.DefIgnoreNew, 20, Type.Skill);
+    addStat(Stat.DefIgnore, 20, Type.Skill);
     if (isHeld(MODE_FLARE)) {
       addStat(Stat.CritRate, 80, Subtype.ElectroFlare);
       addStat(Stat.CritDmg, 230, Subtype.ElectroFlare);

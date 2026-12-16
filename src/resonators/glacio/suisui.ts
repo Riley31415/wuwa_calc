@@ -296,7 +296,7 @@ function voidTide(): void {
 const VOID_TIDE = new Buff({
   name: "Suisui: Ceaseless Landscape (bane)",
   duration: 60 * 30,
-  stats: [[Stat.DefIgnoreNew, 6, Attribute.Havoc], [Stat.ResIgnore, 12, Attribute.Havoc]],
+  stats: [[Stat.DefIgnore, 6, Attribute.Havoc], [Stat.ResIgnore, 12, Attribute.Havoc]],
 });
 
 /** Rippling Waters' own 25% All DMG Amplification — 30s, so permanent once granted. */

@@ -2,7 +2,7 @@
 import { foldStat } from "../score/damage.js";
 import type { Gear, StatLine } from "../def/gear.js";
 import type { TeamMember } from "../state/member.js";
-import { SUBTYPE_AMP_INDEX, SUBTYPE_AMP2_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_TOTAL_DMG_INDEX, SUBTYPE_DAMAGE_TAKEN_INDEX, BASIC_DMG_BONUS_INDEX } from "../state/row.js";
+import { SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_TOTAL_DMG_INDEX, SUBTYPE_DAMAGE_TAKEN_INDEX, BASIC_DMG_BONUS_INDEX } from "../state/row.js";
 import type { StatRow } from "../state/row.js";
 import { ctx, recordWrite, moved, recordRead } from "../state/runtime.js";
 import { Stat, tagBand, scopedStat, SUBTYPE_BITS, Type } from "../def/stats.js";
@@ -56,7 +56,6 @@ export function pushStat(stat: Stat | EnemyStat, tag: Tag | undefined, value: nu
 function writeSplits(effective: StatRow, stat: Stat | EnemyStat, tag: Tag, value: number): void {
   if ((tag & SUBTYPE_BITS) !== 0) {
     if (stat === Stat.Amp) write(effective, SUBTYPE_AMP_INDEX, value);
-    else if (stat === Stat.Amp2) write(effective, SUBTYPE_AMP2_INDEX, value);
     else if (stat === Stat.CritRate) write(effective, SUBTYPE_CRIT_RATE_INDEX, value);
     else if (stat === Stat.CritDmg) write(effective, SUBTYPE_CRIT_DMG_INDEX, value);
     else if (stat === Stat.TotalDmg) write(effective, SUBTYPE_TOTAL_DMG_INDEX, value);

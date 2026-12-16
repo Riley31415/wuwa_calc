@@ -14,7 +14,7 @@ import type { Gear } from "../def/gear.js";
 import type { TeamMember } from "../state/member.js";
 import { insertByDue, timedEntry } from "../state/timed.js";
 import type { Timed } from "../state/timed.js";
-import { ZERO_STATS, statRow, SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_TOTAL_DMG_INDEX, SUBTYPE_DAMAGE_TAKEN_INDEX, SUBTYPE_AMP2_INDEX } from "../state/row.js";
+import { ZERO_STATS, statRow, SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_TOTAL_DMG_INDEX, SUBTYPE_DAMAGE_TAKEN_INDEX } from "../state/row.js";
 import type { StatRow } from "../state/row.js";
 import { EMPTY_HELD, EMPTY_FORTE, EMPTY_FIELDS, enemyDef, enemyRes } from "../state/state.js";
 import type { State, HeldBuff } from "../state/state.js";
@@ -444,7 +444,6 @@ export function evaluate(state: State, action: Action, triggered = false, source
     subtypeCritDmg: effective[SUBTYPE_CRIT_DMG_INDEX]!,
     subtypeTotalDmg: effective[SUBTYPE_TOTAL_DMG_INDEX]!,
     subtypeDamageTaken: effective[SUBTYPE_DAMAGE_TAKEN_INDEX]!,
-    subtypeAmp2: effective[SUBTYPE_AMP2_INDEX]!,
     dmgBonus: effective[Stat.DmgBonus]!,
     enemyRes: enemyRes(),
     enemyDef: enemyDef(),

@@ -47,9 +47,6 @@ export const enum Stat {
    */
   DmgBonus,
   Amp,
-  /** Amplification in a bucket of its own (the game's keyed amplify, e.g. Unison Boon's): read wherever TotalDmg is
-   *  (tune hits too, a dot only its status-scoped part), a factor of its own. */
-  Amp2,
 
   TotalDmg,
   /** The target's own vulnerability — "targets take N% more DMG from X", against TotalDmg's
@@ -57,7 +54,7 @@ export const enum Stat {
   DamageTaken,
 
   ResIgnore, // doesnt work on dot
-  DefIgnoreNew, // use only on the newest resonators
+  DefIgnore, // use only on the newest resonators
   DefIgnoreOld, // use on resonators phrolova and older
 
   /** Healing itself is out of scope for this calculator (see the standing rule) — these two
@@ -69,7 +66,7 @@ export const enum Stat {
 
 /** Stats that describe the *enemy* itself — a real debuff on the target that every attacker reads
  *  identically, not a personal modifier for whoever's dealing the hit. `Stat.ResIgnore`/
- *  `DefIgnoreNew`/`DefIgnoreOld` stay in `Stat`: those are the attacker's own penetration, not a
+ *  `DefIgnore`/`DefIgnoreOld` stay in `Stat`: those are the attacker's own penetration, not a
  *  change to the enemy's own stat line. Granted/read through `addEnemyStat()`, never `addStat()`,
  *  so a kit can't reach for the wrong pool by mistake. Numbered on from `Stat`'s last member so
  *  the two share one index space (see the header). */
@@ -90,10 +87,10 @@ export const STAT_NAME: Record<Stat | EnemyStat, string> = {
   [Stat.TBB]: "Tune Break Boost", [Stat.OfftuneBuildup]: "Offtune Buildup",
   [Stat.HitEnergyMult]: "Hit Energy Multiplier", [Stat.OfftuneMult]: "Offtune Multiplier",
   [Stat.AddMv]: "MV increase", [Stat.MulMv]: "MV multiplier",
-  [Stat.DmgBonus]: "Dmg Bonus", [Stat.Amp]: "Amplification", [Stat.Amp2]: "Amplification (own bucket)",
+  [Stat.DmgBonus]: "Dmg Bonus", [Stat.Amp]: "Amplification",
   [Stat.TotalDmg]: "Total Damage",
   [Stat.DamageTaken]: "Damage Taken",
-  [Stat.ResIgnore]: "Res Ignore", [Stat.DefIgnoreNew]: "Def Ignore (new)", [Stat.DefIgnoreOld]: "Def Ignore (old)",
+  [Stat.ResIgnore]: "Res Ignore", [Stat.DefIgnore]: "Def Ignore", [Stat.DefIgnoreOld]: "Def Ignore (old)",
   [Stat.HealingBonus]: "Healing Bonus", [Stat.HealingReceived]: "Healing Received",
   [EnemyStat.ResReduce]: "Res Reduce", [EnemyStat.DefReduce]: "Def Reduce",
 };
@@ -366,8 +363,8 @@ export const PERCENT_STATS: Set<Stat | EnemyStat> = new Set<Stat | EnemyStat>([
   Stat.BonusAtk, Stat.BonusHp, Stat.BonusDef, Stat.CritRate, Stat.CritDmg, Stat.ER,
   Stat.OfftuneBuildup, Stat.HitEnergyMult, Stat.OfftuneMult,
   Stat.AddMv, Stat.MulMv,
-  Stat.DmgBonus, Stat.Amp, Stat.Amp2, Stat.TotalDmg, Stat.DamageTaken,
-  Stat.ResIgnore, Stat.DefIgnoreNew, Stat.DefIgnoreOld,
+  Stat.DmgBonus, Stat.Amp, Stat.TotalDmg, Stat.DamageTaken,
+  Stat.ResIgnore, Stat.DefIgnore, Stat.DefIgnoreOld,
   Stat.HealingBonus, Stat.HealingReceived,
   EnemyStat.ResReduce, EnemyStat.DefReduce,
 ]);

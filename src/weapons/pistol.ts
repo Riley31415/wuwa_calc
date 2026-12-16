@@ -43,7 +43,7 @@ export const LUX_UMBRA = refinements((r, rank) => {
     weaponType: WeaponType.Pistols, name: `Lux & Umbra${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     applyStats: () => {
-      if (isHeld(TO_FIRE_SHE_RETURNS_ECHO) && isHeld(TO_FIRE_SHE_RETURNS_HEAVY)) addStat(Stat.DefIgnoreNew,
+      if (isHeld(TO_FIRE_SHE_RETURNS_ECHO) && isHeld(TO_FIRE_SHE_RETURNS_HEAVY)) addStat(Stat.DefIgnore,
         [8, 10, 12, 14, 16][r]!);
     },
     grants: [
@@ -150,7 +150,7 @@ export const SPECTRAL_TRIGGER = refinements((r, rank) => {
   });
   const SUNKEN_DREAM_HACK = new Buff({
     name: `Spectral Trigger: Sunken Dream${rank} (hack)`, duration: 60 * 14,
-    stats: [[Stat.Amp, [30, 37.5, 45, 52.5, 60][r]!, Type.Heavy], [Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!,
+    stats: [[Stat.Amp, [30, 37.5, 45, 52.5, 60][r]!, Type.Heavy], [Stat.DefIgnore, [10, 12.5, 15, 17.5, 20][r]!,
       Type.Heavy]],
   });
   return new Weapon({

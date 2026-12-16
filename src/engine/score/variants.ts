@@ -5,7 +5,7 @@ import { avgFromFactors, damageFactorsInto, FACTOR_COUNT, foldStat } from "./dam
 import type { Gear } from "../def/gear.js";
 import type { PieceSwap, TeamMember, VariantAt, VariantMemo } from "../state/member.js";
 import { replayConversions, actionHook, runPhase, capList, capHooks, capCounts } from "./phases.js";
-import { statRow, SUBTYPE_TOTAL_DMG_INDEX, SUBTYPE_DAMAGE_TAKEN_INDEX, SUBTYPE_AMP2_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_AMP_INDEX, ZERO_STATS, BASIC_DMG_BONUS_INDEX } from "../state/row.js";
+import { statRow, SUBTYPE_TOTAL_DMG_INDEX, SUBTYPE_DAMAGE_TAKEN_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_AMP_INDEX, ZERO_STATS, BASIC_DMG_BONUS_INDEX } from "../state/row.js";
 import type { StatRow } from "../state/row.js";
 import { ctx, readAny, READ_APPLY, READ_CONVERT, replay, READ_AFTER, RESOURCE_STATS } from "../state/runtime.js";
 import { enemyRes, enemyDef, FightSnapshot } from "../state/state.js";
@@ -142,7 +142,7 @@ export function factorsOf(out: Float64Array, k: number, scaling: Scaling | null,
     scaling === Scaling.Def ? foldStat(eff, Stat.BaseDef, Stat.BonusDef, Stat.FlatDef) : 0,
     eff[Stat.Amp]!, eff[SUBTYPE_AMP_INDEX]!, eff[Stat.DmgBonus]!,
     eff[SUBTYPE_CRIT_RATE_INDEX]!, eff[SUBTYPE_CRIT_DMG_INDEX]!,
-    eff[SUBTYPE_TOTAL_DMG_INDEX]!, eff[SUBTYPE_DAMAGE_TAKEN_INDEX]!, eff[SUBTYPE_AMP2_INDEX]!,
+    eff[SUBTYPE_TOTAL_DMG_INDEX]!, eff[SUBTYPE_DAMAGE_TAKEN_INDEX]!,
     enemyRes(), enemyDef()
   );
 }

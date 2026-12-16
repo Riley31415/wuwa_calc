@@ -72,7 +72,7 @@ export const SOLSWORN_CIPHERS = refinements((r, rank) => {
   const SUNWARD_IGNORE = new Buff({
     name: `Solsworn Ciphers: Sunward${rank} (echo dmg)`,
     duration: 60 * 6,
-    stats: [[Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!, Attribute.Aero]],
+    stats: [[Stat.DefIgnore, [10, 12.5, 15, 17.5, 20][r]!, Attribute.Aero]],
   });
   return new Weapon({
     id: 21040066,
@@ -98,7 +98,7 @@ export const IUNO_SIG = refinements((r, rank) => {
   const MOONGAZER_STACKS = new Buff({
     name: `Moongazer's Sigil: Plenilune Radiance${rank} (shield)`, maxStacks: 5, duration: 60 * 7,
     // scoped to liberation damage — most of Lunar Cycle qualifies, intro/outro/echo don't
-    stats: [[Stat.DefIgnoreNew, [7.2, 8.4, 9.6, 10.8, 12][r]!, Type.Liberation]], perStack: true,
+    stats: [[Stat.DefIgnore, [7.2, 8.4, 9.6, 10.8, 12][r]!, Type.Liberation]], perStack: true,
   });
   return new Weapon({
     id: 21040046,
@@ -125,7 +125,7 @@ export const DAYBREAKERS_SPINE = refinements((r, rank) => {
   });
   const SUTURING_DAYLINE_STRAIN = new Buff({
     name: `Daybreaker's Spine: Suturing Dayline${rank} (strain)`, duration: 60 * 6,
-    stats: [[Stat.Amp, [20, 25, 30, 35, 40][r]!, Type.Basic], [Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!,
+    stats: [[Stat.Amp, [20, 25, 30, 35, 40][r]!, Type.Basic], [Stat.DefIgnore, [10, 12.5, 15, 17.5, 20][r]!,
       Type.Basic]],
   });
   return new Weapon({

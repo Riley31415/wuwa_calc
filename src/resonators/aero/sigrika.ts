@@ -433,7 +433,7 @@ const INNATE_GIFT = new Buff({
         addStat(Stat.Amp, 30 * n, Type.Echo);
         if (isHeld(SR_S6)) {
           addStatAs(SR_S6, Stat.Amp, Math.min(60, 15 * n));
-          addStatAs(SR_S6, Stat.DefIgnoreNew, Math.min(30, 7.5 * n));
+          addStatAs(SR_S6, Stat.DefIgnore, Math.min(30, 7.5 * n));
         }
     }
   },

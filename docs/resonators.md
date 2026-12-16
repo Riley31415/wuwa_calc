@@ -74,8 +74,6 @@ casts and data: docs/echoes.md).
 - a buff lasts its stated `duration`; with none stated it is permanent
 - "all active resonators" = no stat on inactive actions; "all nearby resonators" = applies even when inactive
 - "all attribute dmg bonus/amp" = plain dmg bonus/amp, no tag
-- an amplify the game files under a bucket key of its own (Unison Boon 3203, Hiyuki S6 1002, Hsin 1311; wuwa_extract
-  `docs/skills.md`) = `Stat.Amp2`: read wherever TotalDmg is, multiplied apart, shown under vuln
 - a team buff scaled by the applier's own stats: assume the maximum threshold is met
 - "when X enters combat, ... (cooldowns reset / gauge restored). This effect can be triggered once every Ns" = a start-of-combat effect (`combatStart`), fired once — never again on a loop or an intro; ignore the cooldown
 

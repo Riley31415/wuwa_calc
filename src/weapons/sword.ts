@@ -123,7 +123,7 @@ export const GLINT_OF_CLOUDS = refinements((r, rank) => {
     duration: () => (stacksOf(EVILS_SCOURGE) >= 5 ? 60 * 30 : 60 * 2),
     stats: [[Stat.DmgBonus, [11.2, 14, 16.8, 19.6, 22.4][r]!, Attribute.Aero]], perStack: true,
     applyStats: () => {
-      if (frozenStacks() >= 5) addStat(Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!, Attribute.Aero);
+      if (frozenStacks() >= 5) addStat(Stat.DefIgnore, [10, 12.5, 15, 17.5, 20][r]!, Attribute.Aero);
     },
   });
   return new Weapon({
@@ -143,7 +143,7 @@ export const GLINT_OF_CLOUDS = refinements((r, rank) => {
 export const FROSTBURN = refinements((r, rank) => {
   const SELF_NO_MORE = new Buff({
     name: `Frostburn: Self No More${rank}`,
-    stats: [[Stat.Amp, [28, 35, 42, 49, 56][r]!, Attribute.Glacio], [Stat.DefIgnoreNew, [10, 12.5, 15, 17.5, 20][r]!,
+    stats: [[Stat.Amp, [28, 35, 42, 49, 56][r]!, Attribute.Glacio], [Stat.DefIgnore, [10, 12.5, 15, 17.5, 20][r]!,
       Type.Liberation]],
   });
   const SELF_NO_MORE_CHAFE = new Buff({
@@ -172,7 +172,7 @@ export const AZURE_OATH = refinements((r, rank) => {
   const UNBENDING = new Buff({
     name: `Azure Oath: Unbending${rank}`,
     duration: 60 * 8,
-    stats: [[Stat.Amp, [36, 45, 54, 63, 72][r]!, Type.Heavy], [Stat.DefIgnoreNew, [12, 15, 18, 21, 24][r]!,
+    stats: [[Stat.Amp, [36, 45, 54, 63, 72][r]!, Type.Heavy], [Stat.DefIgnore, [12, 15, 18, 21, 24][r]!,
       Type.Heavy]],
   });
   return new Weapon({
@@ -191,7 +191,7 @@ export const EVERBRIGHT_POLESTAR = refinements((r, rank) => {
   const STARCHASER = new Buff({
     name: `Everbright Polestar: Starchaser${rank}`,
     duration: 60 * 8,
-    stats: [[Stat.DefIgnoreNew, [32, 40, 48, 56, 64][r]!, Type.Liberation]],
+    stats: [[Stat.DefIgnore, [32, 40, 48, 56, 64][r]!, Type.Liberation]],
     applyStats: () => {
       if (isType(Type.Liberation)) addStat(Stat.ResIgnore, [10, 15, 20, 25, 30][r]!, Attribute.Fusion);
     },

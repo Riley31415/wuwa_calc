@@ -489,14 +489,14 @@ a[href^="http"]::after {
   overflow-y: auto;
   padding: 16px 0;
   justify-items: center;
-  gap: 16px;
+  gap: 10px;
 }
 #errors[hidden] { display: none; }
 /* a team's warning under its tables, as wide as them (detail.ts) */
 .error-box.pageerror { max-width: none; margin: 12px 0 0; }
 /* a drawn page's errors in their own spot (errors.ts), the box centred on the table up to the screen's cap; one wider
    than the table starts at its left edge rather than running over the aside */
-.errorspot { display: grid; justify-items: center; width: 0; min-width: 100%; margin-top: 12px; }
+.errorspot { display: grid; justify-items: center; gap: 10px; width: 0; min-width: 100%; margin-top: 12px; }
 .errorspot:empty { display: none; }
 .errorspot > .error-box.pageerror { justify-self: safe center; width: max-content; min-width: 0;
   max-width: min(720px, 90vw); margin: 0; }
@@ -517,12 +517,12 @@ a[href^="http"]::after {
   border-radius: var(--r);
   background: color-mix(in srgb, var(--error) 10%, var(--surface));
 }
-/* what went wrong, in full under the error gif at its top — selectable, and copied whole on a press (each page's handler) */
+/* what went wrong, in full under the error gif — selectable, and copied whole on a press (each page's handler) */
 .error-box {
   pointer-events: auto;
   user-select: text;
   cursor: text;
-  margin: 18px 0 0;
+  margin: 0;
   max-width: min(720px, 90vw);
   /* as tall as its text, never a scroll of its own; a token too long for a line breaks rather than running out */
   overflow-wrap: anywhere;
@@ -578,11 +578,11 @@ a[href^="http"]::after {
 /* the gif under the bar: a block, so the grid's own gap spaces it and no inline baseline gap
    sits beneath it; its width/height attributes hold the slot before the frames arrive */
 .loading-gif { display: block; }
-/* the angry sticker at the top of every error box, centred: a background rather than an <img>, so a page that never
+/* the angry sticker above every error box, centred: a background rather than an <img>, so a page that never
    shows an error never fetches it */
 .error-gif {
   display: block;
-  margin: 0 auto 10px;
+  pointer-events: none;
   width: 200px;
   height: 200px;
   background: url("../../res/gifs/phrolova-raging.gif") center / contain no-repeat;
@@ -2001,7 +2001,10 @@ body.coldrag { user-select: none; }
 .pop.stat .sec td { text-align: right; }
 
 /* label and value differ by colour and alignment only — the type is `.pop`'s, for all three */
-.pop td.k { color: var(--text-dim); padding-right: 14px; }
+.pop td.k { color: var(--text); padding-right: 14px; }
+/* a summary row's label and its formula (`TraceEntry.formula`), the formula in the frames' look */
+.pop .fx { display: flex; justify-content: space-between; gap: 14px; }
+.pop .fx .f { color: var(--text-dim); font-variant-numeric: tabular-nums; }
 /* the frame a row's gain or hit fell on, counted from its press's (or group's) start */
 .pop td.f { color: var(--text-dim); text-align: right; padding-right: 14px; font-variant-numeric: tabular-nums; }
 .pop td.v {

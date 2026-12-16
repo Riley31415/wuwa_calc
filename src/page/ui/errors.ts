@@ -3,13 +3,12 @@
  * under a team's tables), else on the error screen (each page's `#errors`) over the page, which loads on behind it.
  */
 const screen = document.getElementById("errors");
-/** The screen's box (each page's html: the error gif at its top, the help line), copied empty into a drawn page's
- *  spot. */
+/** The screen's gif and box (each page's html: the help line in the box), copied empty into a drawn page's spot. */
 const emptyBox = ((): string => {
-  const box = screen?.querySelector(".error-box")?.cloneNode(true) as HTMLElement | undefined;
-  if (!box) return `<pre class="error-box"><span class="error-text"></span></pre>`;
-  box.querySelector(".error-text")!.textContent = "";
-  return box.outerHTML;
+  const copy = screen?.cloneNode(true) as HTMLElement | undefined;
+  if (!copy?.querySelector(".error-box")) return `<pre class="error-box"><span class="error-text"></span></pre>`;
+  copy.querySelector(".error-text")!.textContent = "";
+  return copy.innerHTML;
 })();
 let errorText = "";
 

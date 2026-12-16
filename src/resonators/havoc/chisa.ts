@@ -525,7 +525,7 @@ const THREAD_OF_BANE = new Buff({
   name: "Chisa: Thread of Bane",
   duration: 60 * 15,
   applyStats: () => {
-    if (stacksOfEnemy(UNSEEN_SNARE) > 0) addStat(Stat.DefIgnoreNew, 18);
+    if (stacksOfEnemy(UNSEEN_SNARE) > 0) addStat(Stat.DefIgnore, 18);
     // S2: every holder of the Thread is +50% DMG Bonus while she has it
     if (stacksOfTeam(WEB_OF_BONDS)) addStat(Stat.DmgBonus, 50);
   },

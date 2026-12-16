@@ -31,7 +31,7 @@ function rebeccaAction(id: string, def: object): Action {
  *  Skill she casts (each mode's presses require it), and every one of those casts swaps her into
  *  the other on its own cast, after the cast's condition has read the mode she started it in. */
 const HUNTRESS = new Buff({ name: "Rebecca: Huntress", stats: [[Stat.CritDmg, 30]] });
-const GUTS = new Buff({ name: "Rebecca: Guts", stats: [[Stat.DefIgnoreNew, 15]] });
+const GUTS = new Buff({ name: "Rebecca: Guts", stats: [[Stat.DefIgnore, 15]] });
 
 /** Mk. 31 HMG mode: opened by Party 'til Dawn! for 9.5s, ended by BOOM! Fireworks!. Its tiers and
  *  BOOM! only exist inside it. */
@@ -346,8 +346,8 @@ const A_GIRL = new Buff({
     const k = isHeld(RB_S4) ? 1.6 : 1;
     if (!isHeld(HUNTRESS)) addStat(Stat.CritDmg, 30 * k);
     else if (k > 1) addStat(Stat.CritDmg, 30 * (k - 1));
-    if (!isHeld(GUTS)) addStat(Stat.DefIgnoreNew, 15 * k);
-    else if (k > 1) addStat(Stat.DefIgnoreNew, 15 * (k - 1));
+    if (!isHeld(GUTS)) addStat(Stat.DefIgnore, 15 * k);
+    else if (k > 1) addStat(Stat.DefIgnore, 15 * (k - 1));
   },
   updateDebuffs: () => {
     const hotHand = currentHit().forte2;

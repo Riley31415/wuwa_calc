@@ -346,7 +346,7 @@ const QY_S4 = new Sequence({ name: "Qiuyuan S4: O Blade, I, Who Sacrifice No Mor
 
 /** S5: 15% of the target's DEF ignored — the new ignore, his being a 2.7 kit (stats.ts). */
 const QY_S5 = new Sequence({ name: "Qiuyuan S5: O Blade, I, Who Await to be Wielded",
-  stats: [[Stat.DefIgnoreNew, 15]] });
+  stats: [[Stat.DefIgnore, 15]] });
 
 /** S6's crit off a Straw Cape: +100% Crit. DMG for 6s, gone the moment he switches out. */
 const THUS_I_SPOKE = new Buff({

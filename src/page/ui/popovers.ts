@@ -32,7 +32,8 @@ const SECTION_RANK = (key: string | null): number => {
 const frameCell = (frame: number | undefined, origin: number): string => `<td class="f">${frame === undefined ? ""
   : `${frame - origin}f`}</td>`;
 const panelRow = (r: TraceEntry, slotHue: Map<string, string>,
-    { noSource = false, digits, origin }: { noSource?: boolean; digits?: number; origin?: number; } = {}): string => {
+    { noSource = false, digits, origin, wide = false }:
+    { noSource?: boolean; digits?: number; origin?: number; wide?: boolean } = {}): string => {
   const own = r.owner !== undefined ? (slotHue.get(r.owner ?? "") ?? TUNE_BREAK_ENEMY.color) : null;
   const label = r.label ?? (r.stat !== undefined ? statLabel(r.stat) : "");
   const source = (r.count ?? 1) > 1 ? `${r.source} x${r.count}` : r.source;
@@ -44,11 +45,11 @@ const panelRow = (r: TraceEntry, slotHue: Map<string, string>,
   const show = (v: number): string => (unit(r) ? fmtPct(v) : d === undefined ? fmtExact(v) : fmt(v, d, true));
   const value = `<td class="v">`
     + `${r.text !== undefined ? esc(r.text) : r.mult ? `&times;${show(r.value)}` : `${show(r.value)}${unit(r)}`}</td>`;
-  const span = origin === undefined ? "" : ` colspan="2"`;
-  if (r.summary) {
-    return `<tr class="sum${r.joined ? " joined" : ""}"><td class="k"${span}>${esc(label)}</td>${value}</tr>`;
-  }
-  const at = origin === undefined ? "" : frameCell(r.frame, origin);
+  // a formula shares the label's cell, flush right, so a short label leaves its long formula the room
+  const key = `<td class="k"${wide ? ` colspan="2"` : ""}>${r.formula !== undefined
+    ? `<span class="fx"><span>${esc(label)}</span><span class="f">${esc(r.formula)}</span></span>` : esc(label)}</td>`;
+  if (r.summary) return `<tr class="sum${r.joined ? " joined" : ""}">${key}${value}</tr>`;
+  const at = origin !== undefined ? frameCell(r.frame, origin) : wide ? "<td></td>" : "";
   return noSource
     ? `<tr><td class="k">${esc(label)}</td>${at}${value}</tr>`
     : `<tr><td class="s"${own ? ` style="--own:${own}"` : ""}>${esc(source || label)}</td>${at}${value}</tr>`;
@@ -65,8 +66,9 @@ export function popover(col: Column, rows: TraceEntry[] | undefined, total: numb
   const digits = col.key === "energy" ? 2 : undefined;
   // a panel whose rows carry frames gets a column of them, counted from the row's start
   const origin = start !== undefined && rows.some((r) => r.frame !== undefined) ? start : undefined;
-  const cols = origin === undefined ? 2 : 3;
-  const row = (r: TraceEntry) => panelRow(r, slotHue, { noSource, digits, origin });
+  const wide = origin !== undefined;
+  const cols = wide ? 3 : 2;
+  const row = (r: TraceEntry) => panelRow(r, slotHue, { noSource, digits, origin, wide });
 
   const before = rows.filter((r) => r.place === "beforeTotal");
   const after = rows.filter((r) => r.place === "afterTotal");

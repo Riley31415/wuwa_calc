@@ -21,7 +21,7 @@ export interface Snapshot {
    *  SUBTYPE_AMP_INDEX and damage.ts's own `ampFactor`). */
   subtypeAmp: number;
   subtypeCritRate: number; subtypeCritDmg: number;
-  subtypeTotalDmg: number; subtypeDamageTaken: number; subtypeAmp2: number;
+  subtypeTotalDmg: number; subtypeDamageTaken: number;
   enemyRes: number; enemyDef: number;
 }
 /** What one evaluated action leaves for the search and the report's own grouping: who cast

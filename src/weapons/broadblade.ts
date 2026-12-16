@@ -57,7 +57,7 @@ export const THUNDERFLARE_DOMINION = refinements((r, rank) => {
   });
   const THUNDERBLAZE_DEF = new Buff({
     name: `Thunderflare Dominion: Thunderblaze Eminence${rank} (shield)`, maxStacks: 5, duration: 60 * 7,
-    stats: [[Stat.DefIgnoreNew, [7.2, 8.4, 9.6, 10.8, 12][r]!, Type.Heavy]], perStack: true,
+    stats: [[Stat.DefIgnore, [7.2, 8.4, 9.6, 10.8, 12][r]!, Type.Heavy]], perStack: true,
   });
   return new Weapon({
     id: 21010046,
@@ -117,7 +117,7 @@ export const JINGRAN_SIG = refinements((r, rank) => {
    *  stat paid on the press alone stopped at the press. It runs its 2s. */
   const CRADLE_SPENT: Buff = new Buff({
     name: `Thousandfold Deliverance: Cradle of Life${rank} (spent)`, maxStacks: 2, duration: 60 * 2,
-    stats: [[Stat.DefIgnoreNew, [15, 17.5, 20, 22.5, 25][r]!, Type.Heavy]], perStack: true,
+    stats: [[Stat.DefIgnore, [15, 17.5, 20, 22.5, 25][r]!, Type.Heavy]], perStack: true,
   });
   /** Spent by a heavy attack: up to two stacks, each piercing 15% defence. "Heavy attack" is the
    *  cast, not the damage type. Also ends on switching resonator. */

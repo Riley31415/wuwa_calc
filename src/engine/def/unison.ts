@@ -113,8 +113,7 @@ export const BOON_REACTOR = new Buff({});
  *  pieces nothing grants a third stack anyway. */
 export const UNISON_BOON = new Buff({
   name: "Unison Boon", maxStacks: 4, duration: 60 * 30,
-  // buff 3203: an amplify keyed 3203, its own bucket (Suoming's S6 adds 1312010092 under the same key)
-  applyStats: () => addStat(Stat.Amp2, (stacksOfTeam(NINE_SHADOWS) ? 4.5 : 3) * frozenStacks()),
+  applyStats: () => addStat(Stat.TotalDmg, (stacksOfTeam(NINE_SHADOWS) ? 4.5 : 3) * frozenStacks()),
 });
 
 /** Every reactor on the team, each as the Resonator `applyOn` runs their own grants as. */

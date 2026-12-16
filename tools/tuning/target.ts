@@ -64,7 +64,7 @@ function rowOf(s: ResolvedSnapshot): Row {
   return {
     name: s.action.name, fold, base: Math.floor(s.stats[base]!),
     x: [s.stats[pct]!, s.stats[flat]!, s.dmgBonus, s.stats[Stat.CritRate]!, s.stats[Stat.CritDmg]!,
-      d.finalMv * d.ampFactor * d.amp2Factor * d.tbbFactor * d.resFactor * d.defFactor * d.dealtFactor * d.takenFactor],
+      d.finalMv * d.ampFactor * d.tbbFactor * d.resFactor * d.defFactor * d.dealtFactor * d.takenFactor],
     typed: DMG_SUBSTATS.find((t) => rollSpread(t).tag === s.type) ?? -1, avg: s.avg,
   };
 }
