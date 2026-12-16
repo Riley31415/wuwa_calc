@@ -9,7 +9,7 @@ import { SWAP, Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/ac
 import { SWAPIN } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
 import { tuneBreak, SWORD_BREAK } from "../../engine/def/tunebreak.js";
-import { NINE_SHADOWS, UNISON, UNISON_BOON, BOON_REACTOR, grantBoon, takeBoon, respondToUnison, unisonOutro, unisonResponse, UNISON_INTRO } from "../../engine/def/unison.js";
+import { UNISON, UNISON_BOON, BOON_REACTOR, grantBoon, takeBoon, respondToUnison, unisonOutro, unisonResponse, UNISON_INTRO } from "../../engine/def/unison.js";
 import { RED_SPRING, UNSPOKEN_RUE } from "../../weapons/sword.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
 import { LUMINGLOSS, FEATHER_EDGE } from "../../weapons/battlepass.js";
@@ -420,9 +420,13 @@ const SM_S5 = new Sequence({
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 40); },
 });
 
-/** S6: every Unison Boon stack pays the whole team's responders half again (unison.ts's own
- *  NINE_SHADOWS, up from the moment the fight starts), Engraved Heart's multiplier +50%, and Seal
- *  Master's Crit. DMG another +200%. */
+/** S6's team half (1312010091/092): +1.5% a Unison Boon stack its holder has, in the Boon's own key 3203,
+ *  so it sums with the Boon's 3%; up on the whole team from the fight's start. */
+const NINE_SHADOWS = new Buff({
+  name: "Suoming S6: Nine Shadows at Her Side",
+  applyStats: () => addStat(Stat.UniqueAmp2, 1.5 * stacksOf(UNISON_BOON)),
+});
+/** S6: NINE_SHADOWS on the team, Engraved Heart's multiplier +50%, and Seal Master's Crit. DMG another +200%. */
 const SM_S6 = new Sequence({
   name: "Suoming S6: Nine Shadows at Her Side",
   combatStart: () => applyTeam(NINE_SHADOWS, 1),

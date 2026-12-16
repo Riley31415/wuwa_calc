@@ -326,12 +326,12 @@ const CA_S4 = new Sequence({ name: "Cantarella S4: Behold Your Own Soul" });
 const CA_S5 = new Sequence({ name: "Cantarella S5: Rest in Your Reflection" });
 
 /** S6: Phantom Sting +80% of its multiplier (no sequence row on nanoka, taken multiplicative), and
- *  Flowing Suffocation has her ignore 30% DEF for 10s — until her Outro. A 2.2 kit, the old ignore.
+ *  Flowing Suffocation has her ignore 30% DEF for 10s — until her Outro. IgnoreDefRate in the game (1607556002).
  *  The 1.2s Jolt guard is already how Hazy Dream is read here. */
 const FALL_DEEPER = new Buff({
   name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream",
   duration: 60 * 10,
-  stats: [[Stat.DefIgnoreOld, 30]],
+  stats: [[Stat.DefIgnore, 30]],
 });
 const CA_S6 = new Sequence({
   name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream",

@@ -391,7 +391,7 @@ const AE_S5 = new Sequence({ name: "Aemeath S5: Voyage to the Astral Shore" });
  *  Duets deal too; both Trails cap at 60 and double what the Forte Circuit lays (in the modes
  *  themselves); and each mode's status damage crits at a fixed 80%/275%. Tune Rupture DMG carries
  *  no Subtype tag to scope that crit to (damage.ts), so hers is the factor it averages out to
- *  instead: 0.2 + 0.8 x 2.75 = 2.4, written as Total Damage — the one term a tune row multiplies
+ *  instead: 0.2 + 0.8 x 2.75 = 2.4, written as Unique Amplification 1 — the one term a tune row multiplies
  *  by that a kit can reach, where a motion-value bonus would only sum with the Trail's own. */
 const AE_S6 = new Sequence({
   name: "Aemeath S6: A Zephyr-Kissed Journey to You",
@@ -413,8 +413,8 @@ const AE_S6 = new Sequence({
     });
   },
   applyStats: () => {
-    addStat(Stat.DamageTaken, 40, Type.Liberation);
-    if (runningAction(Volley) || runningAction(Starburst)) addStat(Stat.TotalDmg, 140);
+    addStat(Stat.DamageReduce, -40, Type.Liberation);
+    if (runningAction(Volley) || runningAction(Starburst)) addStat(Stat.UniqueAmp1, 140);
   },
 });
 

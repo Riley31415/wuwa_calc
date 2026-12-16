@@ -67,9 +67,14 @@ export function showCopyMenu(box: HTMLElement, copy: (mode: CopyMode) => void, h
       dropCopyMenu();
       return;
     }
-    const b = rect(box);
+    const b = rect(box), menuTop = b.bottom + MENU_GAP;
     menu.style.left = `${b.right - menu.offsetWidth}px`;
-    menu.style.top = `${b.bottom + MENU_GAP}px`;
+    menu.style.top = `${menuTop}px`;
+    // cut off where it rises past what is pinned at the top: the nav, the pinned log tabs, its grid's headings
+    const pinned = [document.querySelector(".topnav"), document.querySelector(".logpinned > .logbar.pinned"),
+      box.parentElement?.querySelector(":scope > .r.head")];
+    const floor = Math.max(0, ...pinned.map((el) => (el ? rect(el).bottom : 0)));
+    menu.style.clipPath = floor > menuTop ? `inset(${floor - menuTop}px -40px -40px)` : "";
   };
   placeMenu();
 }

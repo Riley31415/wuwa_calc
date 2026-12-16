@@ -234,14 +234,15 @@ const AFTERFLAME_ECHOES = new EchoRecord({ lostWith: DEMON_HYPOSTASIS });
 
 /** 0-40, +8 on any team member's own Echo Skill cast while she's still in Threshold State (not
  *  yet holding DEMON_HYPOSTASIS this turn). Scales the enhanced-mode actions and Ravage at
- *  +1.5%/point, capped at 60%, gated per-action inside applyStats() itself. Held team-wide so the
+ *  +1.5%/point, capped at 60% (the target's DamageReduce, 1208001011), gated per-action inside applyStats() itself.
+ *  Held team-wide so the
  *  count reads on every row of the log, the way Jinhsi's Incandescence is; the gate below is what
  *  keeps the payout hers. */
 const AFTERFLAME = new Buff({
   name: "Galbrena: Afterflame", maxStacks: 40,
   applyStats: () => {
     if (demonForm() || runningAction(Ravage)) {
-      addStat(Stat.TotalDmg, Math.min(60, 1.5 * frozenStacks()));
+      addStat(Stat.DamageReduce, -Math.min(60, 1.5 * frozenStacks()));
       // S1 reads the same count as Crit. DMG, S6 as Fusion amplification — both snapshot at Ascent
       // of Malice, which is the same number: Afterflame only ever builds outside Demon Hypostasis
       // the count is read out here: inside `addStatAs` the "current" gear is the node, whose own

@@ -90,7 +90,7 @@ export const LETHEAN_ELEGY = refinements((r, rank) => {
     stats: [
       [Stat.DmgBonus, [32, 40, 48, 56, 64][r]!, Type.Skill],
       [Stat.Amp, [32, 40, 48, 56, 64][r]!, Type.Echo],
-      [Stat.DefIgnoreOld, [8, 10, 12, 14, 16][r]!],
+      [Stat.DefPen, [8, 10, 12, 14, 16][r]!],
     ],
   });
   return new Weapon({

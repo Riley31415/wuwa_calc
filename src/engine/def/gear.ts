@@ -424,23 +424,22 @@ export class Matrix extends Gear {}
 
 /**
  * Matrices — one optional piece per kit, worn only in Matrix Mode (the comparison table's own
- * box; see loadout.ts's `Loadout.matrix`). Matrix Mode itself already hands every resonator a flat
- * +20% total DMG, so a Matrix's own "deal 25% more total DMG" is worth (1.20 + 0.25) / 1.20 over
- * that baseline, not a full 1.25x — which is `pct / 1.2` as an additive Total Damage stat: 20.83%
- * for a 25% Matrix, 16.67% for a 20% one. Teams without a single Matrix are left exactly as they
- * were, since the baseline cancels out of every comparison.
+ * box; see loadout.ts's `Loadout.matrix`). Matrix Mode gives every fight a flat 20% Damage Reduce
+ * vulnerability, here carried by the wearer alone beside their own "deal N% more total DMG" (the same
+ * summed bucket); the Matrix Equalizer then divides that baseline's 1.2 back out of their hits.
  */
 
-/** `<resonator>: Matrix` — `totalDmg` is the listed "deal N% more total DMG", rebased onto Matrix
- *  Mode's own +20%. Anything else the Matrix does (a Liberation-triggered team buff) goes in `def`.
- *  0 is for a Matrix carrying no total-DMG line at all (Lucy's Function Cracking, which is only its
- *  own effect): worth (1.20 + 0) / 1.20 over the baseline, i.e. nothing, and contributed as nothing
- *  rather than as a 0 the report would carry a row for. */
+/** `<resonator>: Matrix` — `totalDmg` is the listed "deal N% more total DMG"; 0 (Lucy's, which has none)
+ *  takes neither the baseline nor the Equalizer. Anything else (a Liberation-triggered team buff) goes in `def`. */
 export const matrix = (resonator: string, totalDmg: number, def: Omit<GearDef, "name"
   | "constantStats"> = {}): Matrix =>
   new Matrix({
     name: `${resonator}: Matrix Buff`,
-    constantStats: () => { if (totalDmg) addStat(Stat.TotalDmg, totalDmg / 1.2); },
+    constantStats: () => {
+      if (!totalDmg) return;
+      addStat(Stat.DamageReduce, -20 - totalDmg);
+      addStat(Stat.MatrixEqualizer, 20);
+    },
     ...def,
   });
 

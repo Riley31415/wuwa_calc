@@ -513,7 +513,7 @@ const DAWN_UNFURLING = new Buff({
   duration: 60 * 25,
   applyStats: () => {
     // unknown if it stacks with strain?
-    if (isAureole() || runningAction(IchorDeposit) || runningAction(Gavel)) addStat(Stat.DamageTaken, 30);
+    if (isAureole() || runningAction(IchorDeposit) || runningAction(Gavel)) addStat(Stat.DamageReduce, -30);
   },
 });
 /** S6: that window, +40% Liberation DMG Bonus an Endnote to a 120% cap, and two more Tune Strain -

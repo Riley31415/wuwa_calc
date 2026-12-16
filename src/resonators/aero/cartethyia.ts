@@ -541,7 +541,7 @@ const CT_S6 = new Sequence({
     const rung = negativeStatusRung(AERO_EROSION_ACTIONS, stacksOfEnemy(AERO_EROSION));
     if (rung) queue(rung);
   },
-  applyStats: () => { if (runningAnyOf(FLEURDELYS_ATTACKS)) addStat(Stat.DamageTaken, 40); },
+  applyStats: () => { if (runningAnyOf(FLEURDELYS_ATTACKS)) addStat(Stat.DamageReduce, -40); },
 });
 
 /* --------------------------------------------------------------------------- kit and loadout */

@@ -7,7 +7,7 @@ import { Attribute, Cast, EnemyStat, Input, Position, Scaling, Stat, Type, Weapo
 import { Buff, Debuff, Gear } from "./gear.js";
 import type { BuffDef } from "./gear.js";
 import { Resonator, DEFAULT_PRESSES } from "./resonator.js";
-import { applied, currentCast, currentHit, runningAction, currentTeam, isCast, isType, hitting, chainAs, nextPresses, currentMember, queue, queueEvent, applyEnemy, revokeEnemy, stacksOfEnemy, consume, addEnemyStat, addStat, getStat, triggeredAction } from "../hooks/context.js";
+import { applied, currentCast, currentHit, runningAction, currentTeam, isCast, isType, hitting, lastHit, chainAs, nextPresses, currentMember, queue, queueEvent, applyEnemy, revokeEnemy, stacksOfEnemy, consume, addEnemyStat, addStat, getStat, triggeredAction } from "../hooks/context.js";
 import type { State } from "../state/state.js";
 import { equip } from "../state/setup.js";
 import { Action, isPlainDash } from "./action.js";
@@ -294,7 +294,8 @@ export const TUNE_RUPTURE_INTERFERED = interferedWindow({ name: "Tune Rupture - 
 export const TUNE_STRAIN_INTERFERED = new Debuff({ name: "Tune Strain - Interfered", maxStacks: 1, duration: 60 * 30 });
 
 /** The Strain payout, for a responder's own kit to call from its `lateConvertStats`: every point of
- *  its own Tune Break Boost is +0.12% total damage a stack of Interfered — every hit but the Tune
+ *  its own Tune Break Boost is +0.12% Unique Amplification 2 a stack of Interfered (the server's own factor) — every
+ *  hit but the Tune
  *  Break's own, which it does not raise. Late, by when every Tbb source has landed. Called by the piece that makes the
  *  kit a responder — Luuk's resonator,
  *  Denia's Strain mode — so the loadout hover files it under that piece. */
@@ -305,7 +306,7 @@ export const strainPayout = (): Buff => new Buff({
 const tuneStrainPayout = (): void => {
   const stacks = stacksOfEnemy(TUNE_STRAIN_INTERFERED);
   if (!stacks || isType(Type.Break)) return;
-  addStat(Stat.TotalDmg, 0.12 * getStat(Stat.TBB) * stacks);
+  addStat(Stat.UniqueAmp2, 0.12 * getStat(Stat.TBB) * stacks);
 };
 export const TUNE_HACK_INTERFERED = interferedWindow({ name: "Tune Hack - Interfered" });
 /** Tune Concord - Interfered: a break fills it to its cap (5 baseline, `maxStackIncrease()` raises it), each
@@ -335,8 +336,8 @@ function shifting(name: string, interfered: Debuff, full = false, windows: Debuf
   const self: Debuff = new Debuff({
     name, duration: 60 * 25,
     updateDebuffs: () => {
-      // a break spends it on its first hit only: a Shifting its own later hits lay waits for the next break
-      if (!runningAction(TUNE_BREAK) || !hitting() || currentHit().index > 0) return;
+      // a break spends it on its last hit only, the game's 击破 bullet: one its own hits lay waits for the next break
+      if (!runningAction(TUNE_BREAK) || !hitting() || !lastHit()) return;
       revokeEnemy(self);
       // only one Interfered on the target at a time: the break's own replaces any other still standing
       for (const other of INTERFEREDS) if (other !== interfered) revokeEnemy(other);
@@ -398,12 +399,12 @@ export const TUNE_CONCORD_RESPONDER = new Buff({});
 
 /** A Concord responder's answer, called from its kit's own hitGlobal: a responder's damaging hit on an Interfered
  *  target with no marker on it sets one (one stack spent, however many respond), and each responder queues `response`
- *  off it. Neither a break's hits nor a Tune Concord hit (every response is one) sets it: the first is the next
- *  responder's hit after the break. */
+ *  off it. A Tune Concord hit (every response is one) never sets it; a responder's own break does, on the hit that
+ *  lays the stacks (the server's damage reply comes back after the bullet's on-hit buffs). */
 export function tuneConcordResponse(response: Action): void {
   if (!applied(CONCORD_MARKER)) {
     if (!stacksOfEnemy(TUNE_CONCORD_INTERFERED) || stacksOfEnemy(CONCORD_MARKER) || currentHit().mv <= 0) return;
-    if (!currentTeam().slot.isHeld(TUNE_CONCORD_RESPONDER) || isType(Type.Concord) || runningAction(TUNE_BREAK)) return;
+    if (!currentTeam().slot.isHeld(TUNE_CONCORD_RESPONDER) || isType(Type.Concord)) return;
     applyEnemy(CONCORD_MARKER, 1);
     consume(TUNE_CONCORD_INTERFERED, 1);
   }

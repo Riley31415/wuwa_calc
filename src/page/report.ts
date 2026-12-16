@@ -147,7 +147,7 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
       fullEmpty: "DEF Shred"
     },
     { key: "effRes", label: "res%", digits: 2, percent: true, full: "Enemy RES" },
-    { key: "dealt", label: "vuln%", digits: 2, percent: true, full: "Vulnerability" },
+    { key: "dealt", label: "vuln%", digits: 2, percent: true, noTotal: true, full: "Vulnerability" },
     // digits match nanoka's precision; offtune is /10000 (RESOURCE_SCALE) and reads to two like
     // the rest — its own panel is where the finer figures are, printed in full
     { key: "concerto", label: "concerto", digits: 2, hideIfZero: true, full: "Concerto" },

@@ -150,13 +150,18 @@ export function consume(debuff: Debuff, n = 1): number {
   return after;
 }
 export function revokeEnemy(debuff: Debuff): void { ctx.state!.revokeEnemy(debuff); }
-/** Raise an enemy debuff's cap for the rest of the fight: its effective max becomes its own
+/** Raise an enemy debuff's cap until `dropMaxStackIncrease()`: its effective max becomes its own
  *  declared maxStacks plus every increase granted. Works before the debuff is ever applied, so a
  *  kit can call it from combatStart(). Deduplicated by whichever Gear is running — one gear only
  *  ever raises a given debuff's cap once, so an "on hit, not stackable" raise can just be called
  *  on every hit (see `State.enemyMaxSources`). */
 export function maxStackIncrease(debuff: Debuff, n = 1): void {
   ctx.state!.increaseMaxEnemy(debuff, n, ctx.buff?.name ?? ctx.slot!.name);
+}
+/** Take back the raise the running gear made with `maxStackIncrease()`, for a raise that only lasts while
+ *  something stands: the stacks above the lowered cap go with it. */
+export function dropMaxStackIncrease(debuff: Debuff): void {
+  ctx.state!.dropMaxEnemy(debuff, ctx.buff?.name ?? ctx.slot!.name);
 }
 /** Grant/spend a Buff on one specific resonator's own local frozenStacks, regardless of whose turn it
  *  is — for a kit that reacts to the whole team but pays out onto one specific member (Jingran's

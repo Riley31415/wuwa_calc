@@ -482,10 +482,10 @@ const HY_INHERENT_1 = new Inherent({
   },
 });
 
-/** S6 at 3 Snow Rust: targets take 25% more Glacio Bite DMG (1108501811).
+/** S6 at 3 Snow Rust: targets take 25% more Glacio Bite DMG (1108501811, amplify key 1002, its own bucket).
  *  On the target and gated only on S6, so every attacker reads it, on field or not. */
 const HY_S6_BITE = new Debuff({ name: "Hiyuki S6: Into a Night Without End (Glacio Bite)",
-  stats: [[Stat.DamageTaken, 25, Subtype.GlacioChafe]] });
+  stats: [[Stat.UniqueAmp1, 25, Subtype.GlacioChafe]] });
 
 /** Ephemeral Realm (Inherent Skill): restores a Snowforged Blade after 4s out of combat, which is
  *  only ever worth the one point she walks into the fight already holding. */

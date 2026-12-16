@@ -333,12 +333,12 @@ const DIGITAL_HANDSHAKE: Buff = new Buff({
 });
 
 /** Spoofing Program: Cyberware Malfunction — marked targets take 5% more DMG for 30s, so permanent
- *  uptime. Damage Taken rather than Total Damage, being the target's own vulnerability: enemy-pool
+ *  uptime. The target's DamageReduce -5% (1511500102, every attacker's hits): enemy-pool
  *  gear runs through whoever is acting, so every attacker reads the identical 5%. */
 const CYBERWARE_MALFUNCTION = new Debuff({
   name: "Spoofing Program: Cyberware Malfunction",
   duration: 60 * 30,
-  stats: [[Stat.DamageTaken, 5]],
+  stats: [[Stat.DamageReduce, -5]],
 });
 
 /** Spoofing Program: Breach Protocol — marked targets' DEF reduced 5% for 30s, permanent uptime. */
@@ -494,15 +494,15 @@ const LC_S4 = new Sequence({
 const LC_S5 = new Sequence({ name: "Lucy S5: A Broken Path to Hell" });
 
 /** S6: her own Heavy and Hack damage against a target carrying Hack - Shifting or sitting in Hack -
- *  Interfered — damage *taken*, so it goes on as Damage Taken the way Cyberware Malfunction's own
+ *  Interfered — the target's DamageReduce (1511960002/3), the way Cyberware Malfunction's own
  *  5% does, scoped to the two damage types the node names. Only her gear holds it, so only her
  *  hits read it. The Stagnation duration is nothing this calculator computes. */
 const LC_S6 = new Sequence({
   name: "Lucy S6: I Really Want to Stay At Your House",
   applyStats: () => {
     if (!stacksOfEnemy(TUNE_HACK_SHIFTING) && !stacksOfEnemy(TUNE_HACK_INTERFERED)) return;
-    addStat(Stat.DamageTaken, 40, Type.Heavy);
-    addStat(Stat.DamageTaken, 60, Type.Hack);
+    addStat(Stat.DamageReduce, -40, Type.Heavy);
+    addStat(Stat.DamageReduce, -60, Type.Hack);
   },
 });
 

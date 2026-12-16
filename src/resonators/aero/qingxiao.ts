@@ -283,7 +283,7 @@ const Intro = qxAction("Intro - Tonality Shift", {
  *  taken from it. Not a row on the kit page, so no energy, concerto or off-tune of its own. */
 const JuquePerdition = qxAction("Basic - Juque Perdition (S1)", {
   node: Node.Normal, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 40000 }],
-  applyStats: () => addStat(Stat.DamageTaken, 4 * stacksOf(EXORCISING_SEAL)),
+  applyStats: () => addStat(Stat.DamageReduce, -4 * stacksOf(EXORCISING_SEAL)),
   afterAction: () => revokeCurrent(EXORCISING_SEAL),
 });
 
@@ -519,12 +519,12 @@ const QX_S6 = new Sequence({
   name: "Qingxiao S6: Cleanse This Tarnished Age, Till All Runs Clear",
   applyStats: () => {
     if (runningAction(HA) || runningAction(FHA) || runningAction(Liberation) || runningAction(JuquePerdition))
-      addStat(Stat.DamageTaken, 40);
+      addStat(Stat.DamageReduce, -40);
   },
   // like the payout it strengthens, never on the Tune Break's own hit
   lateConvertStats: () => {
     if (!isType(Type.Break))
-      addStat(Stat.TotalDmg, 0.2 * 0.12 * getStat(Stat.TBB) * stacksOfEnemy(TUNE_STRAIN_INTERFERED));
+      addStat(Stat.UniqueAmp2, 0.2 * 0.12 * getStat(Stat.TBB) * stacksOfEnemy(TUNE_STRAIN_INTERFERED));
   },
 });
 

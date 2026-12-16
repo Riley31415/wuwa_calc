@@ -1,8 +1,8 @@
 import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
-import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
+import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { appliedByMember, currentHit, currentMember, currentTeam, isActive, currentCast, runningAction, runningAnyOf, queue, addBuff, applyCurrent, applyTeam, isHeld, removeStack, revokeCurrent, stacksOf, stacksOfTeam, addGain, forte1, forte2, addStatAs, addStat, getStat, maxStackIncrease } from "../../engine/hooks/context.js";
+import { appliedByMember, currentHit, currentMember, currentTeam, isActive, currentCast, runningAction, runningAnyOf, queue, addBuff, applyCurrent, applyTeam, isHeld, removeStack, revokeCurrent, stacksOf, stacksOfTeam, addGain, forte1, forte2, addStatAs, addStat, getStat, maxStackIncrease, dropMaxStackIncrease, applied, applyEnemy, stacksOfEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, DASH, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -246,7 +246,7 @@ const Liberation = lucielleAction("Liberation - Reel in the Big One", {
   convertStats: () => {
     const over = Math.max(0, getStat(Stat.ER) - 100);
     addStat(Stat.CritRate, Math.min(80, 0.5 * over));
-    addStat(Stat.TotalDmg, Math.min(120, 0.75 * over));
+    addStat(Stat.DmgBonus, Math.min(120, 0.75 * over), Attribute.Spectro);
     if (isHeld(LU_S6)) addStatAs(LU_S6, Stat.CritDmg, Math.min(500, 3.125 * over));
   },
 });
@@ -421,10 +421,22 @@ const LU_S1 = new Sequence({
     }
   },
 });
-/** S2: Ambush (heartforgeGrants), her own off her Intro or Liberation, and +2 to the Concord - Interfered cap. */
+/** S2's +2 to the target's Concord - Interfered cap: 15s off anyone laying Concord - Shifting (1513819002). */
+const MIND_AND_HEART = new Debuff({ name: "Lucielle S2: Concord - Interfered Cap", duration: 60 * 15 });
+/** Team-held so every member's hits count: the cap goes back down (extra stacks with it) once the window is out,
+ *  checked on the hit's debuffs, ahead of a break filling Interfered to the cap. */
+const MIND_AND_HEART_CAP = new Buff({
+  updateDebuffs: () => { if (!stacksOfEnemy(MIND_AND_HEART)) dropMaxStackIncrease(TUNE_CONCORD_INTERFERED); },
+  hitGlobal: () => {
+    if (!applied(TUNE_CONCORD_SHIFTING)) return;
+    applyEnemy(MIND_AND_HEART, 1);
+    maxStackIncrease(TUNE_CONCORD_INTERFERED, 2);
+  },
+});
+/** S2: Ambush (heartforgeGrants), her own off her Intro or Liberation, and the Interfered cap window above. */
 const LU_S2 = new Sequence({
   name: "Lucielle S2: Mind and Heart",
-  combatStart: () => maxStackIncrease(TUNE_CONCORD_INTERFERED, 2),
+  combatStart: () => applyTeam(MIND_AND_HEART_CAP, 1),
   updateBuffs: () => { if (runningAction(Intro) || runningAction(Liberation)) applyCurrent(AMBUSH, 1); },
 });
 /** S3: out of combat at the start, so her first Liberation carries it (see Liberation). */
@@ -449,15 +461,15 @@ const LU_S4 = new Sequence({
   name: "Lucielle S4: Beyond the Sunset",
   applyStats: () => { if (runningAction(QuickDrawDuel)) addStat(Stat.MulMv, 30); },
 });
-/** S5: Wave Chaser's Crit. Rate and Spectro DMG dealt off her Energy Regen past 100% — "deals more",
- *  the same wording as her Liberation's. */
+/** S5: Wave Chaser's Crit. Rate and Spectro DMG off her Energy Regen past 100% — a Spectro DMG Bonus (1513822002),
+ *  as her Liberation's "deals more" is (1513804002). */
 const LU_S5 = new Sequence({
   name: "Lucielle S5: Unspoken Understanding",
   convertStats: () => {
     if (!runningAnyOf(WAVE_CHASER)) return;
     const over = Math.max(0, getStat(Stat.ER) - 100);
     addStat(Stat.CritRate, Math.min(80, 0.5 * over));
-    addStat(Stat.TotalDmg, Math.min(40, 0.25 * over));
+    addStat(Stat.DmgBonus, Math.min(40, 0.25 * over), Attribute.Spectro);
   },
 });
 /** S6: +40% DMG Multiplier on her Liberation, and its Crit. DMG (see Liberation). Its out-of-combat

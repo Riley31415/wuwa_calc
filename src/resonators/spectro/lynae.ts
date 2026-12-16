@@ -349,7 +349,8 @@ const LY_S5 = new Sequence({
 const COLOR_OF_SOUL = new Buff({
   name: "Lynae S6: Color of Soul", maxStacks: 3,
   applyStats: () => {
-    if (runningAction(IridescentSplash) || runningAction(VisualImpact)) addStat(Stat.DamageTaken, 30 * frozenStacks());
+    if (runningAction(IridescentSplash) || runningAction(VisualImpact))
+      addStat(Stat.DamageReduce, -30 * frozenStacks());
   },
   afterAction: () => {
     if (runningAction(IridescentSplash) || runningAction(VisualImpact)) revokeCurrent(COLOR_OF_SOUL);

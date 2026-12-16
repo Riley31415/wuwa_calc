@@ -2,7 +2,7 @@
 import { foldStat } from "../score/damage.js";
 import type { Gear, StatLine } from "../def/gear.js";
 import type { TeamMember } from "../state/member.js";
-import { SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_TOTAL_DMG_INDEX, SUBTYPE_DAMAGE_TAKEN_INDEX, BASIC_DMG_BONUS_INDEX } from "../state/row.js";
+import { SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_UNIQUE_AMP1_INDEX, SUBTYPE_UNIQUE_AMP2_INDEX, SUBTYPE_DAMAGE_REDUCE_INDEX, BASIC_DMG_BONUS_INDEX } from "../state/row.js";
 import type { StatRow } from "../state/row.js";
 import { ctx, recordWrite, moved, recordRead } from "../state/runtime.js";
 import { Stat, tagBand, scopedStat, SUBTYPE_BITS, Type } from "../def/stats.js";
@@ -51,15 +51,16 @@ export function pushStat(stat: Stat | EnemyStat, tag: Tag | undefined, value: nu
 /** A matched scoped line's own subtotals beside its stat. The part of an amplification scoped to a
  *  Negative Status (see SUBTYPE_AMP_INDEX) — only an amplification that carried a scope at all
  *  reaches here, so it costs nothing on the ordinary path — and the same for crit, the only crit a
- *  dot/tune row reads, and the scoped "deals more" / "takes more", the only ones a dot row reads;
+ *  dot/tune row reads, and the scoped unique amps and Damage Reduce, the only ones a dot row reads;
  *  and the Basic-scoped part of DMG Bonus (see BASIC_DMG_BONUS_INDEX). */
 function writeSplits(effective: StatRow, stat: Stat | EnemyStat, tag: Tag, value: number): void {
   if ((tag & SUBTYPE_BITS) !== 0) {
     if (stat === Stat.Amp) write(effective, SUBTYPE_AMP_INDEX, value);
     else if (stat === Stat.CritRate) write(effective, SUBTYPE_CRIT_RATE_INDEX, value);
     else if (stat === Stat.CritDmg) write(effective, SUBTYPE_CRIT_DMG_INDEX, value);
-    else if (stat === Stat.TotalDmg) write(effective, SUBTYPE_TOTAL_DMG_INDEX, value);
-    else if (stat === Stat.DamageTaken) write(effective, SUBTYPE_DAMAGE_TAKEN_INDEX, value);
+    else if (stat === Stat.UniqueAmp1) write(effective, SUBTYPE_UNIQUE_AMP1_INDEX, value);
+    else if (stat === Stat.UniqueAmp2) write(effective, SUBTYPE_UNIQUE_AMP2_INDEX, value);
+    else if (stat === Stat.DamageReduce) write(effective, SUBTYPE_DAMAGE_REDUCE_INDEX, value);
   }
   if (stat === Stat.DmgBonus && tag === Type.Basic) write(effective, BASIC_DMG_BONUS_INDEX, value);
 }

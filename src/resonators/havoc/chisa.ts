@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Positi
 import { Buff, Talent, Inherent, Debuff, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { isType, appliedByMe, currentCast, currentHit, runningAction, runningAnyOf, currentTeam, currentFrame, runningBullet, queue, applyCurrent, applyTeam, addBuff, revokeCurrent, applyEnemy, isHeld, stacksOfEnemy, stacksOfTeam, maxStackIncrease, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { isType, appliedByMe, currentCast, currentHit, runningAction, runningAnyOf, currentTeam, currentFrame, runningBullet, queue, applyCurrent, applyTeam, addBuff, revokeCurrent, applyEnemy, isHeld, stacksOfEnemy, stacksOfTeam, maxStackIncrease, dropMaxStackIncrease, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -503,22 +503,31 @@ const UNSEEN_SNARE = new Debuff({
 const NEGATIVE_STATUS_CAPS = [HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, FUSION_BURST, AERO_EROSION, SPECTRO_FRAZZLE,
   ELECTRO_RAGE];
 
-/** Resonant Thread of Closure (Outro): a 20s team marker. While held: any hit landing raises every Negative
- *  Status/Electro Rage cap +3 — this engine's maxStackIncrease() only ever raises a cap for the rest
- *  of the fight (no way to lower it again once the real 15s lapses), so this is the closest a "for
- *  15s, unstackable" raise gets here rather than invented decay. Each holder who inflicts a Negative
- *  Status gains Thread of Bane — Chisa too, off-field, when Snare's Bane lands on an ally's hit — as
- *  does whoever deals Negative Status DMG. */
+/** Resonant Thread of Closure (Outro): a 20s team marker. While held, any hit landing opens (or refreshes) its cap
+ *  window on the target (`closureCaps`). Each holder who inflicts a Negative Status gains Thread of Bane — Chisa too,
+ *  off-field, when Snare's Bane lands on an ally's hit — as does whoever deals Negative Status DMG. */
 const RESONANT_THREAD_OF_CLOSURE = new Buff({
   name: "Chisa: Outro",
   duration: 60 * 20,
   hitGlobal: () => {
-    for (const d of NEGATIVE_STATUS_CAPS) maxStackIncrease(d, 3);
     for (const m of currentTeam().slots) if (m.resonator && inflictedNegativeStatusBy(m)) addBuff(m.resonator,
       THREAD_OF_BANE, 1);
     if (isType(Type.Status)) applyCurrent(THREAD_OF_BANE, 1);
   },
 });
+
+/** The Outro's raise on the target, 15s off each hit a marker holder lands (2002203611): every cap above +3. */
+const CLOSURE_CAPS = new Debuff({ name: "Chisa: Outro (Negative Status caps)", duration: 60 * 15 });
+/** On every member's hit, from her resonator so a window still lapses once the 20s marker is gone: raised while the
+ *  window stands, taken back (stacks over the cap with it) once it lapses. */
+function closureCaps(): void {
+  if (stacksOfTeam(RESONANT_THREAD_OF_CLOSURE)) applyEnemy(CLOSURE_CAPS, 1);
+  const up = stacksOfEnemy(CLOSURE_CAPS) > 0;
+  for (const d of NEGATIVE_STATUS_CAPS) {
+    if (up) maxStackIncrease(d, 3);
+    else dropMaxStackIncrease(d);
+  }
+}
 
 /** Thread of Bane: +18% DEF Ignore against a Snared target, 15s, on each holder who earned it. */
 const THREAD_OF_BANE = new Buff({
@@ -601,7 +610,7 @@ const SNARE_FINALITY = new Debuff({
   applyStats: () => {
     for (const tag of [Subtype.SpectroFrazzle, Subtype.FusionBurst, Subtype.GlacioChafe, Subtype.AeroErosion,
       Subtype.ElectroFlare]) addStat(Stat.Amp, 30, tag);
-    if (isHeld(CHISA_RESONATOR)) addStat(Stat.DamageTaken, 40);
+    if (isHeld(CHISA_RESONATOR)) addStat(Stat.DamageReduce, -40);
   },
 });
 const CS_S6 = new Sequence({
@@ -652,6 +661,7 @@ const CHISA_RESONATOR = new Resonator({
   maxForte1: 100,
 
   stats: [[Stat.BaseHp, 10775], [Stat.BaseAtk, 437.5], [Stat.BaseDef, 1136.6646]],
+  hitGlobal: closureCaps,
 });
 
 /* ---------------------------------------------------------------------------------- rotation */

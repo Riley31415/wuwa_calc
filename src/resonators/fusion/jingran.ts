@@ -407,7 +407,7 @@ const JR_S6 = new Sequence({
   name: "Jingran S6: As Favors and Feuds Fade, New Stories Await",
   grants: [{ on: onAction(Lib), buff: JR_PARADE, stacks: 8 }],
   applyStats: () => {
-    addStat(Stat.DamageTaken, 40, Type.Heavy);
+    addStat(Stat.DamageReduce, -40, Type.Heavy);
     if (runningAction(ACTION_LIB_FUA) || runningAction(ACTION_PARADE_FUA)) addStat(Stat.MulMv, 80);
   },
 });

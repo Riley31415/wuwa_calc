@@ -48,14 +48,21 @@ export const enum Stat {
   DmgBonus,
   Amp,
 
-  TotalDmg,
-  /** The target's own vulnerability — "targets take N% more DMG from X", against TotalDmg's
-   *  attacker-side "deals N% more DMG". The two multiply: `(1 + taken) x (1 + total)`. */
-  DamageTaken,
+  /** A keyed amplify bucket (the game's effect 37/38 with a named key): its own `(1 + x)`, apart from
+   *  Amp and from UniqueAmp2. A resonator's own key (Hsin 1311, Zani 9, Hiyuki 1002). */
+  UniqueAmp1,
+  /** The target's DamageReduce, one summed `(1 - x)`: negative is vulnerability ("targets take N% more",
+   *  most "deal N% more" lines since 2.x; the game's SnapshotModify of attribute 16). */
+  DamageReduce,
+  /** A second keyed amplify bucket, multiplying apart from UniqueAmp1 (Unison Boon 3203, the Strain payout). */
+  UniqueAmp2,
+  /** Matrix Mode's own +20% taken back out, a `1 / (1 + x)` on whatever Damage Reduce reaches: a Matrix
+   *  wearer's numbers then sit on the same scale as everyone else's. */
+  MatrixEqualizer,
 
   ResIgnore, // doesnt work on dot
-  DefIgnore, // use only on the newest resonators
-  DefIgnoreOld, // use on resonators phrolova and older
+  DefIgnore, // the game's IgnoreDefRate (attribute 99): multiplies the enemy's DEF after everything else
+  DefPen, // a snapshot change to the target's Def (-x of its base), after the reduce's floor; check the buff
 
   /** Healing itself is out of scope for this calculator (see the standing rule) — these two
    *  are tracked purely for kit completeness. Nothing reads either; they never reach a column
@@ -66,7 +73,7 @@ export const enum Stat {
 
 /** Stats that describe the *enemy* itself — a real debuff on the target that every attacker reads
  *  identically, not a personal modifier for whoever's dealing the hit. `Stat.ResIgnore`/
- *  `DefIgnore`/`DefIgnoreOld` stay in `Stat`: those are the attacker's own penetration, not a
+ *  `DefIgnore`/`DefPen` stay in `Stat`: those are the attacker's own penetration, not a
  *  change to the enemy's own stat line. Granted/read through `addEnemyStat()`, never `addStat()`,
  *  so a kit can't reach for the wrong pool by mistake. Numbered on from `Stat`'s last member so
  *  the two share one index space (see the header). */
@@ -88,9 +95,9 @@ export const STAT_NAME: Record<Stat | EnemyStat, string> = {
   [Stat.HitEnergyMult]: "Hit Energy Multiplier", [Stat.OfftuneMult]: "Offtune Multiplier",
   [Stat.AddMv]: "MV increase", [Stat.MulMv]: "MV multiplier",
   [Stat.DmgBonus]: "Dmg Bonus", [Stat.Amp]: "Amplification",
-  [Stat.TotalDmg]: "Total Damage",
-  [Stat.DamageTaken]: "Damage Taken",
-  [Stat.ResIgnore]: "Res Ignore", [Stat.DefIgnore]: "Def Ignore", [Stat.DefIgnoreOld]: "Def Ignore (old)",
+  [Stat.UniqueAmp1]: "Unique Amplification 1", [Stat.UniqueAmp2]: "Unique Amplification 2",
+  [Stat.DamageReduce]: "Damage Reduce", [Stat.MatrixEqualizer]: "Matrix Equalizer",
+  [Stat.ResIgnore]: "Res Ignore", [Stat.DefIgnore]: "Def Ignore", [Stat.DefPen]: "Def Pen",
   [Stat.HealingBonus]: "Healing Bonus", [Stat.HealingReceived]: "Healing Received",
   [EnemyStat.ResReduce]: "Res Reduce", [EnemyStat.DefReduce]: "Def Reduce",
 };
@@ -356,15 +363,15 @@ export const SCALING_NAME: Record<Scaling, string> = {
 
 /** Ratio stats, held in percent units. Everything else is a flat amount or a count. Covers both
  *  `Stat` and `EnemyStat` values — they share one index space, so one set works for either enum.
- *  Tune Break Boost is deliberately absent: it is a count of points, each worth +0.12% total
- *  damage per Interfered stack (tunebreak.ts's own Tune Strain - Interfered payout), so it reads as a bare
+ *  Tune Break Boost is deliberately absent: it is a count of points, each worth +0.12% Unique
+ *  Amplification 2 per Interfered stack (tunebreak.ts's own Tune Strain - Interfered payout), so it reads as a bare
  *  number everywhere. What divides it into a multiplier does so itself (damage.ts's `tbbFactor`). */
 export const PERCENT_STATS: Set<Stat | EnemyStat> = new Set<Stat | EnemyStat>([
   Stat.BonusAtk, Stat.BonusHp, Stat.BonusDef, Stat.CritRate, Stat.CritDmg, Stat.ER,
   Stat.OfftuneBuildup, Stat.HitEnergyMult, Stat.OfftuneMult,
   Stat.AddMv, Stat.MulMv,
-  Stat.DmgBonus, Stat.Amp, Stat.TotalDmg, Stat.DamageTaken,
-  Stat.ResIgnore, Stat.DefIgnore, Stat.DefIgnoreOld,
+  Stat.DmgBonus, Stat.Amp, Stat.UniqueAmp1, Stat.UniqueAmp2, Stat.DamageReduce, Stat.MatrixEqualizer,
+  Stat.ResIgnore, Stat.DefIgnore, Stat.DefPen,
   Stat.HealingBonus, Stat.HealingReceived,
   EnemyStat.ResReduce, EnemyStat.DefReduce,
 ]);

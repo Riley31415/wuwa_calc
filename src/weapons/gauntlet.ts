@@ -49,7 +49,7 @@ export const BLAZING_JUSTICE = refinements((r, rank) => {
   const DARKNESS_BREAKER = new Buff({
     name: `Blazing Justice: Darkness Breaker${rank}`, duration: 60 * 6,
     stats: [
-      [Stat.DefIgnoreOld, [8, 10, 12, 14, 16][r]!],
+      [Stat.DefPen, [8, 10, 12, 14, 16][r]!],
       [Stat.Amp, [50, 62.5, 75, 87.5, 100][r]!, Subtype.SpectroFrazzle],
     ],
   });

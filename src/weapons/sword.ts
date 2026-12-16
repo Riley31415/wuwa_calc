@@ -213,7 +213,7 @@ export const DEFIERS_THORN = refinements((r, rank) => {
   const FREE_KNIGHTS_TARANTELLA = new Buff({
     name: `Defier's Thorn: A Free Knight's Tarantella${rank}`,
     duration: 60 * 15,
-    stats: [[Stat.DefIgnoreOld, [8, 10, 12, 14, 16][r]!]],
+    stats: [[Stat.DefPen, [8, 10, 12, 14, 16][r]!]],
     applyStats: () => { if (stacksOfEnemy(AERO_EROSION) > 0) addStat(Stat.Amp, [20, 25, 30, 35, 40][r]!); },
   });
   return new Weapon({

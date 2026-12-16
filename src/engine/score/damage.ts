@@ -6,8 +6,8 @@
  * in-game numbers only line up with the rounding in place.
  *
  * dot and tune scalings deliberately bypass damage bonus, res/def ignore and crit. Dot also
- * bypasses total damage, and every amplification but the kind scoped to the Negative Status it is
- * — that one scope is the whole of what a status's own damage scales with.
+ * bypasses every amplification, unique amp and Damage Reduce but the kind scoped to the Negative Status
+ * it is — that one scope is the whole of what a status's own damage scales with.
  */
 import type { Action } from "../def/action.js";
 import { Stat, EnemyStat, Scaling, MV_UNIT } from "../def/stats.js";
@@ -28,9 +28,10 @@ export interface Snapshot {
   /** The parts of Crit Rate/Crit DMG scoped to a `Subtype` — the only crit a dot or tune hit has. */
   subtypeCritRate: number;
   subtypeCritDmg: number;
-  /** The parts of Total Damage / Damage Taken scoped to a `Subtype` — all a dot hit reads of either. */
-  subtypeTotalDmg: number;
-  subtypeDamageTaken: number;
+  /** The parts of the unique amps / Damage Reduce scoped to a `Subtype` — all a dot hit reads of them. */
+  subtypeUniqueAmp1: number;
+  subtypeUniqueAmp2: number;
+  subtypeDamageReduce: number;
   dmgBonus: number;
   /** The enemy's own current resistance to this action's element, and current defence — both
    *  read off `Enemy` at resolve time (base plus whatever debuffs contributed this pass). */
@@ -122,9 +123,10 @@ const notDotFor = (snapshot: Snapshot): number =>
 /** The scalar forms of the enemy-side terms, off the figures alone: `damageFactorsInto()` (the search's
  *  per-variant path, which has no Snapshot object) and the Snapshot forms below share them, so the
  *  two can't drift. */
+// the game floors the reduced DEF, then subtracts the pen (off base) unfloored, then multiplies the new
 const shredOf = (stats: StatRow, notDot: number, base: number): number =>
-  1 - ((1 - notDot * stats[Stat.DefIgnore]! / 100)
-    * Math.floor(base * (1 - stats[EnemyStat.DefReduce]! / 100 - notDot * stats[Stat.DefIgnoreOld]! / 100))) / base;
+  1 - ((1 - notDot * stats[Stat.DefIgnore]! / 100) * (Math.floor(base * (1 - stats[EnemyStat.DefReduce]! / 100))
+    - base * notDot * stats[Stat.DefPen]! / 100)) / base;
 const resOf = (stats: StatRow, notDot: number, enemyRes: number): number =>
   (enemyRes / 100 - stats[Stat.ResIgnore]! / 100 * notDot - stats[EnemyStat.ResReduce]! / 100) * 100;
 const resFactorFrom = (finalRes: number): number =>
@@ -170,8 +172,10 @@ export interface DamageFactors {
   tbbFactor: number;
   resFactor: number;
   defFactor: number;
-  dealtFactor: number;
-  takenFactor: number;
+  uniqueAmp1Factor: number;
+  uniqueAmp2Factor: number;
+  reduceFactor: number;
+  matrixFactor: number;
   critFactor: number;
   critMult: number;
   noCrit: number;
@@ -196,7 +200,8 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
   if (scaling === null) {
     return {
       scaling: null, finalMv: 0, finalStat: 0,
-      ampFactor: 1, bonusFactor: 1, tbbFactor: 1, resFactor: 1, defFactor: 1, dealtFactor: 1, takenFactor: 1,
+      ampFactor: 1, bonusFactor: 1, tbbFactor: 1, resFactor: 1, defFactor: 1, uniqueAmp1Factor: 1, uniqueAmp2Factor: 1,
+      reduceFactor: 1, matrixFactor: 1,
       critFactor: 1, critMult: 1,
       noCrit: 0, crit: 0, avg: 0,
     };
@@ -207,7 +212,8 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
   if (scaling === Scaling.Fixed) {
     return {
       scaling, finalMv: action.mv / MV_UNIT, finalStat: 100,
-      ampFactor: 1, bonusFactor: 1, tbbFactor: 1, resFactor: 1, defFactor: 1, dealtFactor: 1, takenFactor: 1,
+      ampFactor: 1, bonusFactor: 1, tbbFactor: 1, resFactor: 1, defFactor: 1, uniqueAmp1Factor: 1, uniqueAmp2Factor: 1,
+      reduceFactor: 1, matrixFactor: 1,
       critFactor: 1, critMult: 1,
       noCrit: Math.floor(action.mv / MV_UNIT), crit: Math.floor(action.mv / MV_UNIT),
         avg: Math.floor(action.mv / MV_UNIT),
@@ -244,13 +250,13 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
   // Tune Concord reads the enemy's RES but not its DEF
   const resFactor = resFactorOf(snapshot);
   const defFactor = scaling === Scaling.Concord ? 1 : defFactorOf(snapshot);
-  // Total Damage and Damage Taken read like amplification on a dot: only the part scoped to the
-  // Negative Status it is, never plain or element-scoped — a status's own damage is the target's,
-  // and nothing the attacker stacks onto their own hits carries into it. Damage Taken is the
-  // target-side half of the same line ("targets take N% more DMG from X") and is a factor of its
-  // own: the two multiply rather than summing.
-  const dealtFactor = 1 + (notDot ? s(Stat.TotalDmg) : snapshot.subtypeTotalDmg / 100);
-  const takenFactor = 1 + (notDot ? s(Stat.DamageTaken) : snapshot.subtypeDamageTaken / 100);
+  // each unique amp is its own keyed bucket, and Damage Reduce the target's `(1 - x)`, floored at 0 as
+  // the game's min(x, 1); a dot reads only the parts scoped to its Negative Status, as amp above
+  const uniqueAmp1Factor = 1 + (notDot ? s(Stat.UniqueAmp1) : snapshot.subtypeUniqueAmp1 / 100);
+  const uniqueAmp2Factor = 1 + (notDot ? s(Stat.UniqueAmp2) : snapshot.subtypeUniqueAmp2 / 100);
+  const reduceFactor = Math.max(0, 1 - (notDot ? s(Stat.DamageReduce) : snapshot.subtypeDamageReduce / 100));
+  // the Matrix Equalizer divides Matrix Mode's baseline back out wherever unscoped Damage Reduce lands
+  const matrixFactor = 1 / (1 + notDot * s(Stat.MatrixEqualizer));
 
   // dot and tune crit only off the Negative-Status-scoped crit (Hsin's S6) — with none, a flat 1
   const special = !(notDot * notTune);
@@ -260,13 +266,15 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
   const critFactor = cr >= 1 ? critMult : (1 - cr) + critMult * cr;
 
   const noCrit = finalMv * finalStat * ampFactor * bonusFactor * tbbFactor
-    * resFactor * defFactor * dealtFactor * takenFactor;
+    * resFactor * defFactor * uniqueAmp1Factor * uniqueAmp2Factor * reduceFactor * matrixFactor;
 
   // the game floors the damage number it deals, so every figure leaving here is a whole one —
   // the factors above stay exact, and a trace's product can sit a fraction off what it totals to
   return {
     scaling, finalMv, finalStat,
-    ampFactor, bonusFactor, tbbFactor, resFactor, defFactor, dealtFactor, takenFactor, critFactor, critMult,
+    ampFactor, bonusFactor, tbbFactor, resFactor, defFactor, uniqueAmp1Factor, uniqueAmp2Factor, reduceFactor,
+    matrixFactor,
+    critFactor, critMult,
     noCrit: Math.floor(noCrit),
     crit: Math.floor(noCrit * critMult),
     avg: Math.floor(noCrit * critFactor),
@@ -284,16 +292,16 @@ export const foldStat = (stats: StatRow, base: Stat, bonus: Stat, flat: Stat): n
 };
 
 /** Where each of a row's factors sits in its stretch of `FACTOR_COUNT` (`damageFactorsInto()`). */
-const F_ADD_MV = 0, F_MUL_MV = 1, F_STAT = 2, F_AMP = 3, F_BONUS = 4, F_TBB = 5, F_RES = 6, F_DEF = 7, F_DEALT = 8,
-  F_TAKEN = 9, F_CRIT = 10;
-export const FACTOR_COUNT = 11;
+const F_ADD_MV = 0, F_MUL_MV = 1, F_STAT = 2, F_AMP = 3, F_BONUS = 4, F_TBB = 5, F_RES = 6, F_DEF = 7, F_UA1 = 8,
+  F_UA2 = 9, F_REDUCE = 10, F_MATRIX = 11, F_CRIT = 12;
+export const FACTOR_COUNT = 13;
 
 /** `damageFactors()` off the figures, split at the motion value, same expressions in the same order:
  *  every factor but the motion value into `out[at...]`, which `avgFromFactors()` then heads. */
 export function damageFactorsInto(
   out: Float64Array, at: number, scaling: Scaling | null, stats: StatRow, atk: number, hp: number, def: number,
   amp: number, subtypeAmp: number, dmgBonus: number, subtypeCritRate: number, subtypeCritDmg: number,
-  subtypeTotalDmg: number, subtypeDamageTaken: number, enemyRes: number, enemyDef: number,
+  subtypeUniqueAmp1: number, subtypeUniqueAmp2: number, subtypeDamageReduce: number, enemyRes: number, enemyDef: number,
 ): void {
   if (scaling === null || scaling === Scaling.Fixed) return;
   const notDot = scaling !== Scaling.Dot ? 1 : 0;
@@ -313,8 +321,10 @@ export function damageFactorsInto(
   out[at + F_TBB] = 1 + (stats[Stat.TBB]! / 100) * (1 - notTune);
   out[at + F_RES] = resFactorFrom(resOf(stats, notDot, enemyRes) / 100);
   out[at + F_DEF] = scaling === Scaling.Concord ? 1 : defFactorFrom((1 - shredOf(stats, notDot, enemyDef)) * enemyDef);
-  out[at + F_DEALT] = 1 + (notDot ? stats[Stat.TotalDmg]! : subtypeTotalDmg) / 100;
-  out[at + F_TAKEN] = 1 + (notDot ? stats[Stat.DamageTaken]! : subtypeDamageTaken) / 100;
+  out[at + F_UA1] = 1 + (notDot ? stats[Stat.UniqueAmp1]! : subtypeUniqueAmp1) / 100;
+  out[at + F_UA2] = 1 + (notDot ? stats[Stat.UniqueAmp2]! : subtypeUniqueAmp2) / 100;
+  out[at + F_REDUCE] = Math.max(0, 1 - (notDot ? stats[Stat.DamageReduce]! : subtypeDamageReduce) / 100);
+  out[at + F_MATRIX] = 1 / (1 + notDot * stats[Stat.MatrixEqualizer]! / 100);
   const special = !(notDot * notTune);
   const critMult = special ? (subtypeCritDmg ? subtypeCritDmg / 100 : 1) : stats[Stat.CritDmg]! / 100;
   const cr = special ? subtypeCritRate / 100 : stats[Stat.CritRate]! / 100;
@@ -327,7 +337,8 @@ export function avgFromFactors(f: Float64Array, at: number, scaling: Scaling | n
   if (scaling === Scaling.Fixed) return Math.floor(mv / MV_UNIT);
   const finalMv = (mv + f[at + F_ADD_MV]!) * f[at + F_MUL_MV]! / (100 * MV_UNIT);
   const noCrit = finalMv * f[at + F_STAT]! * f[at + F_AMP]! * f[at + F_BONUS]! * f[at + F_TBB]!
-    * f[at + F_RES]! * f[at + F_DEF]! * f[at + F_DEALT]! * f[at + F_TAKEN]!;
+    * f[at + F_RES]! * f[at + F_DEF]! * f[at + F_UA1]! * f[at + F_UA2]! * f[at + F_REDUCE]!
+    * f[at + F_MATRIX]!;
   return Math.floor(noCrit * f[at + F_CRIT]!);
 }
 

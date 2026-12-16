@@ -1,8 +1,8 @@
 import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
-import { Buff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
+import { Buff, Debuff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { typeOverride, appliedByMember, appliedByMe, onApplied, currentTeam, isType, currentCast, currentHit, runningAction, runningBullet, applied, lastHit, queue, cancelHits, queueQTE, asSource, addBuff, removeStack, stacksOfEnemy, applyCurrent, applyTeam, isHeld, maxStackIncrease, revokeCurrent, revokeTeam, stacksOf, stacksOfTeam, applyEnemy, forte1, setForte1, addGain, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
+import { typeOverride, appliedByMember, appliedByMe, onApplied, currentTeam, isType, currentCast, currentHit, runningAction, runningBullet, applied, lastHit, hitting, queue, cancelHits, queueQTE, asSource, addBuff, removeStack, stacksOfEnemy, applyCurrent, applyTeam, isHeld, maxStackIncrease, revokeCurrent, revokeTeam, stacksOf, stacksOfTeam, applyEnemy, forte1, setForte1, addGain, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, Cooldown, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -606,12 +606,26 @@ const DN_S5 = new Sequence({
  *  the window S6's own burst answers to. */
 const erosionStanding = (): boolean => stacksOfTeam(EROSION_SET) > 0;
 
+/** S6's 3s cooldown on the target (CDType Victim). */
+const DN_S6_STRAIN_COOLDOWN = new Debuff({ duration: 60 * 3 });
+/** S6's stack of Tune Strain - Interfered off any member's Tune Break damage on a Strain-Shifted target (1211702605).
+ *  The game runs it on the server, which reads the target as the hit found it, ahead of the break's own conversion:
+ *  so on the hit's debuffs, ahead of the enemy pool's Shifting. Team-held, every member's break counts. */
+const DN_S6_STRAIN = new Buff({
+  updateDebuffs: () => {
+    if (!hitting() || !isType(Type.Break) || !currentHit().mv) return;
+    if (!stacksOfEnemy(TUNE_STRAIN_SHIFTING) || stacksOfEnemy(DN_S6_STRAIN_COOLDOWN)) return;
+    applyEnemy(DN_S6_STRAIN_COOLDOWN, 1);
+    applyEnemy(TUNE_STRAIN_INTERFERED, 1);
+  },
+});
 /** S6: +60% ATK and +60% Fusion DMG Bonus in either Entropy Shift; in Fusion Burst, every pull of
  *  her Erosion Field calculates a Fusion Burst at the target's cap without taking the stacks, at
- *  +200% of its multiplier; and in Tune Strain a stack of Interfered off every Tune Break the team
- *  lands on a Shifting target. */
+ *  +200% of its multiplier; and a stack of Interfered off every Tune Break the team lands on a
+ *  Strain-Shifted target (DN_S6_STRAIN). */
 const DN_S6 = new Sequence({
   name: "Denia S6: May You Find Your Sun in the Silence",
+  combatStart: () => applyTeam(DN_S6_STRAIN, 1),
   // +60% ATK and +60% Fusion DMG Bonus for as long as either Entropy Shift stands — both are hers,
   // and this hook runs on her turns alone, which is what "while in Entropy Shift states" asks
   applyStats: () => {
@@ -625,10 +639,6 @@ const DN_S6 = new Sequence({
   updateDebuffs: () => {
     if (!isHeld(MODE_BURST) || !runningAction(ErosionField) || !currentHit().mv) return;
     queue(FUSION_BURST_ACTIONS[currentTeam().enemyMax(FUSION_BURST)]!);
-  },
-  hitGlobal: () => {
-    if (isHeld(MODE_BURST) || !isType(Type.Break)) return;
-    if (stacksOfEnemy(TUNE_STRAIN_SHIFTING) > 0) applyEnemy(TUNE_STRAIN_INTERFERED, 1);
   },
 });
 

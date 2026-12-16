@@ -224,14 +224,14 @@ export const THRENODIAN_LEVIATHAN = new PseudoTransformEcho("Echo - Reminiscence
     { hitFrame: 91, commitFrame: 0, mv: 13104, energy: 91 },
   ],
 });
-/** The eight 24.57% hits, with the Havoc Bane doubling as its own Damage Taken ("Enemies with
- *  Havoc Bane take 100% more DMG from this effect") rather than folded into the motion value, so
- *  the report names what it is. 0.17 energy a hit, off wuwalab (nanoka gives these hits no row of
+/** The eight 24.57% hits, with the Havoc Bane doubling as a DMG Bonus ("Enemies with Havoc Bane take 100% more
+ *  DMG from this effect": 280033002, the attacker's DamageChange) rather than folded into the motion value. 0.17 energy
+ *  a hit, off wuwalab (nanoka gives these hits no row of
  *  their own), and no concerto. */
 export const CORE_OF_COLLAPSE = new Action("Echo - Core of Collapse", {
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
   bullets: Array.from({ length: 8 }, (_, k) => ({ hitFrame: 30 * (k + 1), mv: 2457, energy: 17 })),
-  applyStats: () => { if (stacksOfEnemy(HAVOC_BANE) > 0) addStat(Stat.DamageTaken, 100); },
+  applyStats: () => { if (stacksOfEnemy(HAVOC_BANE) > 0) addStat(Stat.DmgBonus, 100); },
 });
 const CORES_OF_COLLAPSE = new Set<Action>([CORE_OF_COLLAPSE]);
 

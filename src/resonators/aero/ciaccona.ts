@@ -324,12 +324,12 @@ const CI_S3 = new Sequence({
 });
 
 /** S4: 45% of the target's DEF ignored on Quadruple Downbeat and on every Resonance Liberation hit.
- *  The old ignore, hers being a 2.4 kit (stats.ts). */
+ *  IgnoreDefRate in the game (1407000060), so DEF Ignore. */
 const CI_S4 = new Sequence({
   name: "Ciaccona S4: Toccata and Fugue",
   applyStats: () => {
-    if (runningAction(Downbeat)) addStat(Stat.DefIgnoreOld, 45);
-    addStat(Stat.DefIgnoreOld, 45, Type.Liberation);
+    if (runningAction(Downbeat)) addStat(Stat.DefIgnore, 45);
+    addStat(Stat.DefIgnore, 45, Type.Liberation);
   },
 });
 

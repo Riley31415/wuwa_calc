@@ -6,7 +6,7 @@ import { iconNamed, loadoutIcon, weaponIconByName, echoLabelHtml } from "../ui/i
 import { readme } from "../ui/readme.js";
 import { settingsBox } from "../ui/options.js";
 import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
-import { scopedKey, weaponBase, echoLabel, echoPicks, axisOpen, AXES } from "../../solve/solver.js";
+import { scopedKey, weaponBase, echoLabel, echoPicks, axisOpen, hasBuild, AXES } from "../../solve/solver.js";
 import type { Axis, ScopedCompare } from "../../solve/solver.js";
 import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, roleWord, tagText, memberBare, bareTag, rankTag, comparable, pinnedRows, rowFromKey } from "../model.js";
 import type { ResonatorFilter, OptionKind } from "../model.js";
@@ -56,6 +56,8 @@ function searchCandidates(): SearchHit[] {
     out.push({ kind, value, ...rest });
   };
   for (const members of Object.values(TEAMS)) {
+    // a team the cost mode cannot run has no rows, so it offers nothing (`hasBuild`)
+    if (!members.every((m) => hasBuild(m, filters))) continue;
     for (const m of members) {
       // their resonator chip, in the role this team fields them
       add("resonator", memberBare(m));

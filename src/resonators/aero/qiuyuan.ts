@@ -261,7 +261,8 @@ const QUIETUDE_WITHIN = new Buff({
     if (runningAction(FHA3)) addGain({ concerto: 3000 });
   },
   applyStats: () => {
-    if (runningAction(FHA1) || runningAction(FHA2) || runningAction(FHA3)) addStat(Stat.TotalDmg, 50);
+    // "deal 50% more DMG" is the target's DamageReduce -50% (1411800100)
+    if (runningAction(FHA1) || runningAction(FHA2) || runningAction(FHA3)) addStat(Stat.DamageReduce, -50);
   },
 });
 

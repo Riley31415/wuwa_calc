@@ -308,10 +308,10 @@ const CA_S4 = new Sequence({
   name: "Calcharo S4: Dark Alliance",
   grants: [{ on: onAction(Outro), buff: DARK_ALLIANCE, to: BuffTarget.Team }],
 });
-/** S5 Unconventional Compact: both Intros deal 50% more DMG. */
+/** S5 Unconventional Compact: both Intros deal 50% more DMG — an Intro DMG Bonus (1301600009, DamageChangeQTE). */
 const CA_S5 = new Sequence({
   name: "Calcharo S5: Unconventional Compact",
-  applyStats: () => { if (runningAnyOf(INTROS)) addStat(Stat.TotalDmg, 50); },
+  stats: [[Stat.DmgBonus, 50, Type.Intro]],
 });
 /** S6 The Ultimatum: Death Messenger summons two Phantoms (`UltimatumPhantom`). */
 const CA_S6 = new Sequence({ name: "Calcharo S6: The Ultimatum" });

@@ -14,7 +14,7 @@ import type { Gear } from "../def/gear.js";
 import type { TeamMember } from "../state/member.js";
 import { insertByDue, timedEntry } from "../state/timed.js";
 import type { Timed } from "../state/timed.js";
-import { ZERO_STATS, statRow, SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_TOTAL_DMG_INDEX, SUBTYPE_DAMAGE_TAKEN_INDEX } from "../state/row.js";
+import { ZERO_STATS, statRow, SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_UNIQUE_AMP1_INDEX, SUBTYPE_UNIQUE_AMP2_INDEX, SUBTYPE_DAMAGE_REDUCE_INDEX } from "../state/row.js";
 import type { StatRow } from "../state/row.js";
 import { EMPTY_HELD, EMPTY_FORTE, EMPTY_FIELDS, enemyDef, enemyRes } from "../state/state.js";
 import type { State, HeldBuff } from "../state/state.js";
@@ -442,8 +442,9 @@ export function evaluate(state: State, action: Action, triggered = false, source
     subtypeAmp: effective[SUBTYPE_AMP_INDEX]!,
     subtypeCritRate: effective[SUBTYPE_CRIT_RATE_INDEX]!,
     subtypeCritDmg: effective[SUBTYPE_CRIT_DMG_INDEX]!,
-    subtypeTotalDmg: effective[SUBTYPE_TOTAL_DMG_INDEX]!,
-    subtypeDamageTaken: effective[SUBTYPE_DAMAGE_TAKEN_INDEX]!,
+    subtypeUniqueAmp1: effective[SUBTYPE_UNIQUE_AMP1_INDEX]!,
+    subtypeUniqueAmp2: effective[SUBTYPE_UNIQUE_AMP2_INDEX]!,
+    subtypeDamageReduce: effective[SUBTYPE_DAMAGE_REDUCE_INDEX]!,
     dmgBonus: effective[Stat.DmgBonus]!,
     enemyRes: enemyRes(),
     enemyDef: enemyDef(),

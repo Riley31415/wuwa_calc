@@ -336,7 +336,7 @@ export const NM_MOURNING_AIX = new SummonEcho("Echo - Nightmare: Mourning Aix", 
   mainslot: NM_MOURNING_AIX_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 80, commitFrame: 0,
     mv: 27360, energy: 380 }],
-  applyStats: () => { if (stacksOfEnemy(SPECTRO_FRAZZLE) > 0) addStat(Stat.TotalDmg, 100); },
+  applyStats: () => { if (stacksOfEnemy(SPECTRO_FRAZZLE) > 0) addStat(Stat.DmgBonus, 100); }, // 290001021: a DMG Bonus
 });
 
 /** Eternal Radiance, the Spectro Frazzle sonata. 2pc: +10% Spectro DMG Bonus flat. 5pc:

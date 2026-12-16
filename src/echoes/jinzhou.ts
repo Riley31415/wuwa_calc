@@ -184,8 +184,8 @@ export const INFERNO_RIDER_WINDOW = new Buff({
 
 /* ------------------------------------------------------------------ Camellya 1.4 / Rover 1.0 */
 
-/** Dreamless — Havoc Rover's own Calamity: six strikes, whose DMG "is increased by 50%" (Total DMG,
- *  the attacker's side) during the first 5s after Rover: Havoc casts Deadening Abyss. */
+/** Dreamless — Havoc Rover's own Calamity: six strikes, whose DMG "is increased by 50%" (a DMG Bonus, 280011002)
+ *  during the first 5s after Rover: Havoc casts Deadening Abyss. */
 export const DREAMLESS_ABYSS = new Buff({ name: "Dreamless (Deadening Abyss)", duration: 60 * 5 });
 export const DREAMLESS_MAINSLOT = new Mainslot({
   id: 6000053,
@@ -201,7 +201,7 @@ export const DREAMLESS = new TransformEcho("Echo - Dreamless", {
   // wuwalab commits each hit 19 frames ahead of it
   bullets: [...[31, 39, 48, 54, 62].map((f) => ({ hitFrame: f, commitFrame: f - 19, mv: 5408, energy: 84 })),
     { hitFrame: 129, commitFrame: 110, mv: 27040, energy: 422 }],
-  applyStats: () => { if (isHeld(DREAMLESS_ABYSS)) addStat(Stat.TotalDmg, 50); },
+  applyStats: () => { if (isHeld(DREAMLESS_ABYSS)) addStat(Stat.DmgBonus, 50); },
 });
 
 /** Nightmare: Crownless, the shared Havoc mainslot echo for Camellya and Havoc Rover. Flat

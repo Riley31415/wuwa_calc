@@ -109,7 +109,7 @@ export const CAST_KEEPS = new Set(["action", "member", "slot", "triggered", "gro
 /** What a row reads off the last hit that dealt something: a marker bullet landing after it moves
  *  the gauges but leaves the stats the damage paid on. */
 const DAMAGE_KEEPS = new Set(["type", "stat", "stats", "atk", "hp", "def", "amp", "subtypeAmp", "subtypeCritRate",
-  "subtypeCritDmg", "subtypeTotalDmg", "subtypeDamageTaken", "dmgBonus", "enemyRes", "enemyDef",
+  "subtypeCritDmg", "subtypeUniqueAmp1", "subtypeUniqueAmp2", "subtypeDamageReduce", "dmgBonus", "enemyRes", "enemyDef",
   "entries", "heldLocal", "heldGlobal", "heldEnemy"]);
 /** What a row whose press has ended keeps of its own against a hit landing after (`pressEnd()`). */
 const END_KEEPS = new Set(["heldLocal", "heldGlobal", "heldEnemy"]);

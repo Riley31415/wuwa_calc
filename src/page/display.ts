@@ -168,6 +168,14 @@ const CONSTANT_SCALERS: Partial<Record<Scaling, { value: number; label: string }
 };
 const constantScalerOf = (action: Action) => (action.scaling === null ? undefined : CONSTANT_SCALERS[action.scaling]);
 
+/** The stats the vuln column multiplies, each its own factor (damage.ts), in the order its panel lists them. */
+const VULN_PARTS = [Stat.DamageReduce, Stat.UniqueAmp1, Stat.UniqueAmp2, Stat.MatrixEqualizer] as const;
+/** The vuln column's figure: its factors' product as a lift, in percent. */
+const vulnLift = (snap: ResolvedSnapshot): number => {
+  const f = damageFactors(snap);
+  return (f.uniqueAmp1Factor * f.uniqueAmp2Factor * f.reduceFactor * f.matrixFactor * f.tbbFactor - 1) * 100;
+};
+
 /** Which stats feed a column (damage.ts's `damageFactors`): dot/tune read no damage bonus and crit
  *  only off their Negative Status's scoped crit; tune reads no amp, a dot only its status-scoped
  *  amp and neither Damage Dealt nor penetration; fixed reads nothing. */
@@ -183,28 +191,29 @@ const FEEDS: Record<string, (action: Action) => StatKey[]> = {
     : a.scaling !== Scaling.Dot ? keysFor(a, Stat.Amp)
     : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.Amp)]),
   dealt: (a) => (fixed(a) ? []
-    : tune(a) ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken, Stat.TBB)
-    : a.scaling !== Scaling.Dot ? keysFor(a, Stat.TotalDmg, Stat.DamageTaken)
-    : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.TotalDmg), scopedStat(sub(a)!, Stat.DamageTaken)]),
+    : tune(a) ? keysFor(a, ...VULN_PARTS, Stat.TBB)
+    : a.scaling !== Scaling.Dot ? keysFor(a, ...VULN_PARTS)
+    : !sub(a) ? [] : VULN_PARTS.map((stat) => scopedStat(sub(a)!, stat))),
   effDef: (a) => (fixed(a) || concord(a) ? []
     : a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.DefReduce)
-    : keysFor(a, EnemyStat.DefReduce, Stat.DefIgnoreOld, Stat.DefIgnore)),
+    : keysFor(a, EnemyStat.DefReduce, Stat.DefPen, Stat.DefIgnore)),
   effRes: (a) => (a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.ResReduce)
     : fixed(a) ? []
     : keysFor(a, Stat.ResIgnore, EnemyStat.ResReduce)),
   // energy/concerto/offtune are running totals — `rowValues()` builds their panels by hand
 };
 
-/** Panel section per stat: atk/hp/def fold `base x (1 + bonus%) + flat` (damage.ts's `foldStat`); the old DEF
- *  ignore adds to the enemy's own reduce (damage.ts's `shredOf`), so it reads under it; the ignore multiplies apart. */
+/** Panel section per stat: atk/hp/def fold `base x (1 + bonus%) + flat` (damage.ts's `foldStat`); DEF reduce,
+ *  pen and ignore each their own section, as their own steps in `shredOf`'s order. */
 const SECTION_OF: Partial<Record<Stat | EnemyStat, string>> = {
   [Stat.BaseAtk]: "Base ATK", [Stat.BonusAtk]: "Bonus ATK", [Stat.FlatAtk]: "Flat ATK",
   [Stat.BaseHp]: "Base HP", [Stat.BonusHp]: "Bonus HP", [Stat.FlatHp]: "Flat HP",
   [Stat.BaseDef]: "Base DEF", [Stat.BonusDef]: "Bonus DEF", [Stat.FlatDef]: "Flat DEF",
-  [Stat.DefIgnore]: "DEF Ignore", [Stat.DefIgnoreOld]: "DEF Reduce",
+  [Stat.DefIgnore]: "DEF Ignore", [Stat.DefPen]: "DEF Pen",
   [EnemyStat.DefReduce]: "DEF Reduce",
   [Stat.ResIgnore]: "RES Ignore", [EnemyStat.ResReduce]: "RES Reduce",
-  [Stat.TotalDmg]: "Total Damage", [Stat.DamageTaken]: "Damage Taken", [Stat.TBB]: "Tune Break Boost",
+  [Stat.UniqueAmp1]: "Unique Amplification 1", [Stat.UniqueAmp2]: "Unique Amplification 2",
+  [Stat.DamageReduce]: "Damage Taken", [Stat.MatrixEqualizer]: "Matrix Equalizer", [Stat.TBB]: "Tune Break Boost",
 };
 
 /** One line of the hover on an action's name. `source` marks a row whose value is a *name* (what
@@ -509,13 +518,9 @@ export function rowValues(
       : snap.action.scaling === Scaling.Dot ? snap.subtypeAmp : snap.amp,
     cr: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritRate : snap.stat(Stat.CritRate),
     cd: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritDmg : snap.stat(Stat.CritDmg),
-    // the column is its parts' combined lift, since Total Damage and Damage Taken multiply — and a
-    // tune hit's Tune Break Boost with them; a dot reads only its status-scoped parts, as `amp` does
-    dealt: fixed(snap.action) ? null
-      : snap.action.scaling === Scaling.Dot
-        ? ((1 + snap.subtypeTotalDmg / 100) * (1 + snap.subtypeDamageTaken / 100) - 1) * 100
-      : ((1 + snap.stat(Stat.TotalDmg) / 100) * (1 + snap.stat(Stat.DamageTaken) / 100)
-        * (tune(snap.action) ? 1 + snap.stat(Stat.TBB) / 100 : 1) - 1) * 100,
+    // the column is its parts' combined lift, since the unique amps and Damage Reduce multiply — and a
+    // tune hit's Tune Break Boost with them (damage.ts's own factors, status-scoped on a dot)
+    dealt: fixed(snap.action) ? null : vulnLift(snap),
     effDef: fixed(snap.action) || concord(snap.action) ? null : effectiveShred(snap) * 100,
     effRes: fixed(snap.action) ? null : effectiveRes(snap),
     energy: shown(snap, 0) / RESOURCE_SCALE.energy,
@@ -555,12 +560,14 @@ export function rowValues(
   if (!fixed(snap.action) && !concord(snap.action)) {
     const dot = snap.action.scaling === Scaling.Dot;
     const pct = (v: number): string => `${fmtPct(v)}%`;
-    // the old ignore adds to the reduce inside the floor (damage.ts's `shredOf`); a dot reads neither ignore
-    const reduce = snap.stat(EnemyStat.DefReduce) + (dot ? 0 : snap.stat(Stat.DefIgnoreOld));
+    // reduce floored, the pen then taken off base unfloored (damage.ts's `shredOf`); a dot reads neither ignore
+    const reduce = snap.stat(EnemyStat.DefReduce);
+    const pen = dot ? 0 : snap.stat(Stat.DefPen);
     const ignore = dot ? 0 : snap.stat(Stat.DefIgnore);
     // plain figures, no grouping, as the game's own formula reads
     const n = (v: number): string => fmt(v, 4, false, false);
-    const reducedDef = reduce ? Math.floor(snap.enemyDef * (1 - reduce / 100)) : snap.enemyDef;
+    const floored = reduce ? Math.floor(snap.enemyDef * (1 - reduce / 100)) : snap.enemyDef;
+    const reducedDef = floored - snap.enemyDef * pen / 100;
     const finalDef = (1 - effectiveShred(snap)) * snap.enemyDef;
     const base = n(snap.enemyDef), final = n(finalDef), own = n(OWN_DEF);
     const step = (label: string, formula: string, value: number, more: Partial<TraceEntry> = {}): TraceEntry =>
@@ -568,9 +575,10 @@ export function rowValues(
     sources.effDef = [
       ...(sources.effDef ?? []),
       step("Enemy Base DEF", `792 + 8 × ${n((snap.enemyDef - 792) / 8)}`, snap.enemyDef, { joined: false }),
-      ...reduce ? [step("Enemy Reduced DEF", `floor(${base} × (1 − ${pct(reduce)}))`, reducedDef)] : [],
+      ...reduce ? [step("Enemy Reduced DEF", `floor(${base} × (1 − ${pct(reduce)}))`, floored)] : [],
+      ...pen ? [step("Enemy Penetrated DEF", `${n(floored)} − ${base} × ${pct(pen)}`, reducedDef)] : [],
       ...ignore ? [step("Enemy Ignored DEF", `${n(reducedDef)} × (1 − ${pct(ignore)})`, finalDef)] : [],
-      ...reduce || ignore ? [step("Total DEF Shred", `1 − ${final} / ${base}`, effectiveShred(snap) * 100,
+      ...reduce || pen || ignore ? [step("Total DEF Shred", `1 − ${final} / ${base}`, effectiveShred(snap) * 100,
         { percent: true })] : [],
       step("Attacker Value", `800 + 8 × ${RESONATOR_LEVEL}`, OWN_DEF, { joined: false }),
       step("Defense Multiplier", `${own} / (${own} + ${final})`, defFactorOf(snap), { digits: 4, mult: true }),
@@ -693,23 +701,13 @@ export function rowValues(
     ];
   }
 
-  // vuln: its parts — Total Damage, Damage Taken, a tune hit's Tune Break Boost — multiply rather
-  // than summing, so where more than one feeds it each gets its own Total and the column's own
-  // (`raw.dealt`) is their product
+  // vuln: Damage Reduce reads flipped, as the vulnerability it is; sections in VULN_PARTS order, TBB before the
+  // Equalizer, and no Totals: the panel ends on the product worked through (below)
   if (sources.dealt?.length) {
-    const half = (stat: Stat) => sources.dealt!
-      .filter((r) => r.stat !== undefined && splitStat(r.stat)[0] === stat)
-      .reduce((n, r) => n + r.value, 0);
-    const parts = ([Stat.TotalDmg, Stat.DamageTaken, Stat.TBB] as const).map((stat): [Stat, number] => [stat,
-      half(stat)])
-      .filter(([, value]) => value);
-    // Tune Break Boost always foots its own section: it is points, so the column's % Total under it
-    // is the lift they come to, never the figure itself
-    if (parts.length > 1 || parts.some(([stat]) => stat === Stat.TBB)) {
-      sources.dealt = [...sources.dealt, ...parts.map(([stat, value]) => ({
-        source: "", label: "Total", value, section: SECTION_OF[stat], percent: stat !== Stat.TBB, summary: true,
-      }))];
-    }
+    const order = [Stat.DamageReduce, Stat.UniqueAmp1, Stat.UniqueAmp2, Stat.TBB, Stat.MatrixEqualizer];
+    const rank = (r: TraceEntry) => (r.stat === undefined ? order.length : order.indexOf(splitStat(r.stat)[0] as Stat));
+    sources.dealt = sources.dealt.map((r) => (rank(r) === 0 ? { ...r, value: -r.value } : r))
+      .sort((a, b) => rank(a) - rank(b));
   }
 
   // scaler: a Total per section, then a "Final X" section with the stat itself and how far the
@@ -753,9 +751,19 @@ export function rowValues(
     };
     below("dmgBonus", "Damage Bonus Multiplier", f.bonusFactor);
     below("amp", "Amplification Multiplier", f.ampFactor);
-    if (f.dealtFactor !== 1) below("dealt", "Total Damage Multiplier", f.dealtFactor);
-    if (f.takenFactor !== 1) below("dealt", "Damage Taken Multiplier", f.takenFactor);
-    if (tune(snap.action)) below("dealt", "Tune Break Boost Multiplier", f.tbbFactor);
+    if (sources.dealt) {
+      // each factor as `(1 + x%)`, the Equalizer dividing; the TBB factor is 1 off a tune hit
+      const pct = (factor: number): string => `${fmtPct((factor - 1) * 100)}%`;
+      const terms = [f.reduceFactor, f.uniqueAmp1Factor, f.uniqueAmp2Factor, f.tbbFactor]
+        .filter((x) => x !== 1).map((x) => `(1 + ${pct(x)})`).join(" × ")
+        + (f.matrixFactor !== 1 ? ` / (1 + ${pct(1 / f.matrixFactor)})` : "");
+      const lift = vulnLift(snap);
+      sources.dealt = [...sources.dealt,
+        { source: "", label: "Total Vulnerability", formula: terms ? `${terms} − 1` : undefined, value: lift,
+          percent: true, summary: true, place: "afterTotal" },
+        { source: "", label: "Vulnerability Multiplier", formula: `1 + ${fmtPct(lift)}%`, value: 1 + lift / 100,
+          digits: 3, mult: true, summary: true, joined: true, place: "afterTotal" }];
+    }
     below("effRes", "Resistance Multiplier", f.resFactor);
     below("cr", "Average Crit Multiplier", f.critFactor);
     below("cd", "Average Crit Multiplier", f.critFactor);

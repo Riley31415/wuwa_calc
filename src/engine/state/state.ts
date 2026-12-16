@@ -231,11 +231,11 @@ export class State {
    *  debuff is its own declared maxStacks plus this entry. Independent of `enemyStacks`, so a cap
    *  can be raised before the debuff is ever applied (kits do it at combatStart). */
   enemyMaxIncrease = new Map<Gear, number>(); // TODO change Gear to Debuff
-  /** Which Gear has already paid an increase into `enemyMaxIncrease`, by name and per debuff.
+  /** Which Gear has already paid an increase into `enemyMaxIncrease` and how much, by name and per debuff.
    *  Every kit that raises a cap says the effect isn't stackable, but the trigger is usually
    *  "on hit" rather than once — so a source that has already raised this debuff's cap is
    *  ignored the second time, while a second kit raising the same cap still counts. */
-  enemyMaxSources = new Map<Gear, Set<string>>(); // TODO change Gear to Debuff
+  enemyMaxSources = new Map<Gear, Map<string, number>>(); // TODO change Gear to Debuff
   outroQueue: Buff[] = [];
   /** An Outro's own buffs for whoever intros next, landing on that Intro's QTE frame (`queueQTE`). */
   qteQueue: Buff[] = [];
@@ -353,10 +353,22 @@ export class State {
     noteMutation(gear.engineId, 2e6 + n);
     if (ctx.dryRun) return;
     let sources = this.enemyMaxSources.get(gear);
-    if (!sources) this.enemyMaxSources.set(gear, (sources = new Set()));
+    if (!sources) this.enemyMaxSources.set(gear, (sources = new Map()));
     if (sources.has(source)) return;
-    sources.add(source);
+    sources.set(source, n);
     this.enemyMaxIncrease.set(gear, (this.enemyMaxIncrease.get(gear) ?? 0) + n);
+  }
+  /** Take back `source`'s raise of `gear`'s cap, cutting the stacks above the lowered cap (the game's
+   *  `RemoveBuffStackModifier`). */
+  dropMaxEnemy(gear: Gear, source: string): void {
+    const n = this.enemyMaxSources.get(gear)?.get(source);
+    if (n === undefined) return;
+    noteMutation(gear.engineId, 2e6 - n);
+    if (ctx.dryRun) return;
+    this.enemyMaxSources.get(gear)!.delete(source);
+    this.enemyMaxIncrease.set(gear, this.enemyMaxIncrease.get(gear)! - n);
+    const over = this.stacksOfEnemy(gear) - this.enemyMax(gear);
+    if (over > 0) this.removeStackEnemy(gear, over);
   }
   addStackEnemy(gear: Gear, n = 1): number {
     noteMutation(gear.engineId, n);

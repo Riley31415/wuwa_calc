@@ -28,13 +28,14 @@ export const BASIC_DMG_BONUS_INDEX = STAT_COUNT + 1;
  *  by `pushStat()` the same way as the amp split above. */
 export const SUBTYPE_CRIT_RATE_INDEX = STAT_COUNT + 2;
 export const SUBTYPE_CRIT_DMG_INDEX = STAT_COUNT + 3;
-/** And two more: the parts of `Stat.TotalDmg` and `Stat.DamageTaken` scoped to a `Subtype` — the
- *  only "deals N% more" / "takes N% more" a dot row reads, split off exactly as the amp above. */
-export const SUBTYPE_TOTAL_DMG_INDEX = STAT_COUNT + 4;
-export const SUBTYPE_DAMAGE_TAKEN_INDEX = STAT_COUNT + 5;
+/** And three more: the parts of `Stat.UniqueAmp1`, `Stat.UniqueAmp2` and `Stat.DamageReduce` scoped to a
+ *  `Subtype` — the only ones a dot row reads, split off exactly as the amp above. */
+export const SUBTYPE_UNIQUE_AMP1_INDEX = STAT_COUNT + 4;
+export const SUBTYPE_UNIQUE_AMP2_INDEX = STAT_COUNT + 5;
+export const SUBTYPE_DAMAGE_REDUCE_INDEX = STAT_COUNT + 6;
 /** One stat row: every stat plus the split slots above, indexed by the stat itself. */
 export type StatRow = Float64Array;
-export const STAT_ROW_LENGTH = STAT_COUNT + 6;
+export const STAT_ROW_LENGTH = STAT_COUNT + 7;
 /** A fresh all-zero row. Untraced runs reuse each slot's rows, so only a traced run allocates per action. */
 export const statRow = (): StatRow => new Float64Array(STAT_ROW_LENGTH);
 /** What every action's own `effective` starts as; read-only. */

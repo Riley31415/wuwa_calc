@@ -274,13 +274,13 @@ const RC_S5 = new Sequence({
   },
 });
 
-/** S6: for 12s off the Liberation — until her Outro — Real Fantasy ignores 60% DEF (a 2.0 kit,
- *  the old ignore; the text names Real Fantasy alone, so Reality Recreation gets none) and Stage 3
+/** S6: for 12s off the Liberation — until her Outro — Real Fantasy ignores 60% DEF (IgnoreDefRate in
+ *  the game, 1606010610; the text names Real Fantasy alone, so Reality Recreation gets none) and Stage 3
  *  opens the Reality Recreation loop the S6 rotation presses. */
 const GOLDEN_WINGS = new Buff({
   name: "Roccia S6: When the Golden Wings Fly",
   duration: 60 * 12,
-  applyStats: () => { if (realFantasy()) addStat(Stat.DefIgnoreOld, 60); },
+  applyStats: () => { if (realFantasy()) addStat(Stat.DefIgnore, 60); },
 });
 /** Golden Wings with 55 frames or more still to run: a Reality Recreation cast in it relaunches on its frame-55 hit
  *  while the wings still stand (hidden; granted with them, 55 frames shorter). */

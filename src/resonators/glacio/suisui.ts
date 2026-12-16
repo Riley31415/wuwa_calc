@@ -1,10 +1,9 @@
 import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
-import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
-import type { Debuff } from "../../engine/def/gear.js";
+import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { applied, appliedByMember, consumedAny, consumedByMember, onAction, runningAction, currentTeam, isType, isActive, casting, currentMember, ticksOfTeam, runningAnyOf, chainAs, previousPress, queueOn, queueOutro, addBuff, applyCurrent, applyEnemy, applyTeam, maxStackIncrease, removeStackTeam, revokeCurrent, revokeTeam, stacksOfTeam, isHeld, addGain, addStat } from "../../engine/hooks/context.js";
+import { applied, appliedByMember, consumedAny, consumedByMember, onAction, runningAction, currentTeam, isType, isActive, casting, currentMember, ticksOfTeam, runningAnyOf, chainAs, previousPress, queueOn, queueOutro, addBuff, applyCurrent, applyEnemy, applyTeam, maxStackIncrease, dropMaxStackIncrease, removeStackTeam, revokeCurrent, revokeTeam, stacksOfTeam, stacksOfEnemy, isHeld, addGain, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -250,22 +249,25 @@ const Outro = suisuiAction("Outro - Rippling Waters", {
 
 /* ------------------------------------------------------------------------------------- buffs */
 
-/** The four Negative Statuses Ceaseless Landscape raises by name, each with the damage tag its own
- *  ladder rungs carry — the Landscape pays on inflicting one *or* on dealing its damage. Havoc Bane
- *  is deliberately not here; it has the DEF/RES branch below instead. */
-const LANDSCAPE_CAPS: [Debuff, Subtype][] = [
-  [SPECTRO_FRAZZLE, Subtype.SpectroFrazzle],
-  [FUSION_BURST, Subtype.FusionBurst],
-  [GLACIO_CHAFE, Subtype.GlacioChafe],
-  [AERO_EROSION, Subtype.AeroErosion],
+/** The five Negative Statuses Ceaseless Landscape raises, each with the damage tag its own ladder rungs carry (it pays
+ *  on inflicting one, refused at the cap too, *or* on dealing its damage), the caps it raises +3 and its 15s window
+ *  on the target (1110100601-41): Flare's raises Electro Rage with it. Havoc Bane has the DEF/RES branch instead. */
+const LANDSCAPE_CAPS: [Debuff, Subtype, Debuff[], Debuff][] = [
+  [SPECTRO_FRAZZLE, Subtype.SpectroFrazzle, [SPECTRO_FRAZZLE],
+    new Debuff({ name: "Suisui: Ceaseless Landscape (Spectro Frazzle cap)", duration: 60 * 15 })],
+  [FUSION_BURST, Subtype.FusionBurst, [FUSION_BURST],
+    new Debuff({ name: "Suisui: Ceaseless Landscape (Fusion Burst cap)", duration: 60 * 15 })],
+  [GLACIO_CHAFE, Subtype.GlacioChafe, [GLACIO_CHAFE],
+    new Debuff({ name: "Suisui: Ceaseless Landscape (Glacio Chafe cap)", duration: 60 * 15 })],
+  [AERO_EROSION, Subtype.AeroErosion, [AERO_EROSION],
+    new Debuff({ name: "Suisui: Ceaseless Landscape (Aero Erosion cap)", duration: 60 * 15 })],
+  [ELECTRO_FLARE, Subtype.ElectroFlare, [ELECTRO_FLARE, ELECTRO_RAGE],
+    new Debuff({ name: "Suisui: Ceaseless Landscape (Electro Flare cap)", duration: 60 * 15 })],
 ];
 
 /** Ceaseless Landscape: 30s off every Liberation, so permanent here. Watched globally (it lives in
- *  the team pool) so every ally's own turn counts, not just hers. The real raise is 15s and
- *  unstackable; this engine's maxStackIncrease() only ever raises a cap for the rest of the fight,
- *  which is the closest that gets — the same reading Chisa's Resonant Thread of Closure uses. From
- *  hitGlobal the team pool runs behind every slot's own gear, so the very first Chafe of a fight
- *  is still calculated at the unraised cap and everything after it at +3.
+ *  the team pool) so every ally's own turn counts, not just hers. Its cap raises are her resonator's
+ *  (`landscapeCaps`), which outlives it.
  *
  *  The Havoc branch reads the engine's own consumption log (context.ts's `consume()`) rather than
  *  the target merely carrying a Bane, on the hit that spends it (Xuanling's Sword Stance Flow) and
@@ -273,18 +275,23 @@ const LANDSCAPE_CAPS: [Debuff, Subtype][] = [
 const CEASELESS_LANDSCAPE = new Buff({
   name: "Suisui: Ceaseless Landscape",
   duration: 60 * 30,
-  hitGlobal: () => {
-    for (const [status, tag] of LANDSCAPE_CAPS) {
-      if (applied(status) || isType(tag)) maxStackIncrease(status, 3);
-    }
-    if (applied(ELECTRO_FLARE) || isType(Subtype.ElectroFlare)) {
-      maxStackIncrease(ELECTRO_FLARE, 3);
-      maxStackIncrease(ELECTRO_RAGE, 3);
-    }
-    voidTide();
-  },
+  hitGlobal: () => voidTide(),
   afterAction: () => voidTide(),
 });
+/** On every member's hit, from her resonator so a window still lapses once the Landscape is gone: inside it, a status
+ *  inflicted or its damage opens (or refreshes) that status's window and raises its caps; a lapsed window takes them
+ *  back. */
+function landscapeCaps(): void {
+  const landscape = stacksOfTeam(CEASELESS_LANDSCAPE) > 0;
+  for (const [status, tag, raised, window] of LANDSCAPE_CAPS) {
+    if (landscape && (applied(status) || isType(tag))) {
+      applyEnemy(window, 1);
+      for (const d of raised) maxStackIncrease(d, 3);
+    } else if (!stacksOfEnemy(window)) {
+      for (const d of raised) dropMaxStackIncrease(d);
+    }
+  }
+}
 /** Ceaseless Landscape's Havoc branch, paid to the member who just spent Havoc Bane. */
 function voidTide(): void {
   const me = currentTeam().slot;
@@ -404,7 +411,7 @@ function consumeMist(): void {
 
 /** The five Negative Statuses with a damage tag of their own — the Landscape's four and Electro
  *  Flare. Havoc Bane has none, and is S2's consume branch instead. */
-const TAGGED_STATUSES: [Debuff, Subtype][] = [...LANDSCAPE_CAPS, [ELECTRO_FLARE, Subtype.ElectroFlare]];
+const TAGGED_STATUSES: [Debuff, Subtype][] = LANDSCAPE_CAPS.map(([status, tag]) => [status, tag]);
 const NEGATIVE_STATUS_TAGS: Subtype[] = TAGGED_STATUSES.map(([, tag]) => tag);
 
 /** S1 on the team: Undulating Mist's ATK also comes off inflicting a Negative Status or dealing its
@@ -539,6 +546,7 @@ const SUISUI_RESONATOR = new Resonator({
   updateBuffs: () => {
     if (runningAction(SUCCESSFUL_DODGE) && isHeld(DRIZZLE_STANCE)) chainAs(previousPress());
   },
+  hitGlobal: landscapeCaps,
 });
 
 /* ---------------------------------------------------------------------------------- rotation */

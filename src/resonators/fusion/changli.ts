@@ -204,7 +204,7 @@ const CH_INHERENT_2 = new Inherent({
   applyStats: () => {
     if (runningAction(FlamingSacrifice) || runningAction(Liberation)) {
       addStat(Stat.DmgBonus, 20, Attribute.Fusion);
-      addStat(Stat.DefIgnoreOld, 15);
+      addStat(Stat.DefPen, 15);
     }
   },
 });
@@ -285,7 +285,7 @@ const CH_S5 = new Sequence({
 const CH_S6 = new Sequence({
   name: "Changli S6: Realized Plans",
   applyStats: () => {
-    if (tripartite() || runningAction(FlamingSacrifice) || runningAction(Liberation)) addStat(Stat.DefIgnoreOld, 40);
+    if (tripartite() || runningAction(FlamingSacrifice) || runningAction(Liberation)) addStat(Stat.DefPen, 40);
   },
 });
 

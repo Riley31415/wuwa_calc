@@ -478,7 +478,7 @@ const XL_S5 = new Sequence({ name: "Xuanling S5: Take Wing. Take Wing." });
 const VOICE_FLUX = new Buff({
   name: "Xuanling S6: Voice Flux",
   duration: 60 * 30,
-  stats: [[Stat.DamageTaken, 40, Type.Heavy]],
+  stats: [[Stat.DamageReduce, -40, Type.Heavy]],
 });
 /** Still as Withered Wood (S6): five charges off a Sword Stance Flow, one spent whenever *anyone*
  *  on the team inflicts any of the six Negative Statuses while she is on field — hers, a teammate's,

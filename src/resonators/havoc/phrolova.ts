@@ -603,7 +603,7 @@ const PH_S6 = new Sequence({
     if (runningAnyOf(NOTE_ATTACKS)) addStat(Stat.MulMv, 24);
     if (stacksOf(MAESTRO)) {
       if (isActive()) addStat(Stat.DmgBonus, 60, Attribute.Havoc);
-      else addStat(Stat.DamageTaken, 40);
+      else addStat(Stat.DamageReduce, -40);
     }
   },
 });

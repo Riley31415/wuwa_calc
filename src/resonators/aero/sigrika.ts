@@ -547,7 +547,7 @@ const SR_S5 = new Sequence({
 /** S6: the target takes 30% more from her, and Innate Gift?'s extra Amplification and DEF ignore
  *  per stack (in INNATE_GIFT). */
 const SR_S6 = new Sequence({ name: "Sigrika S6: True Names Resurfaced, Rising in Light",
-  stats: [[Stat.DamageTaken, 30]] });
+  stats: [[Stat.DamageReduce, -30]] });
 
 const SR_SEQUENCES = [SR_S1, SR_S2, SR_S3, SR_S4, SR_S5, SR_S6];
 

@@ -234,7 +234,7 @@ const Outro = carlottaAction("Outro - Closing Remark", { animFrames: 0, castPrio
  *  applyStats() runs on every member's turn, but `currentSlot` there is always whoever's acting. */
 const DECONSTRUCTION = new Debuff({
   name: "Carlotta: Deconstruction", duration: 60 * 4,
-  applyStats: () => { if (isHeld(CARLOTTA_RESONATOR)) addStat(Stat.DefIgnoreOld, 18); },
+  applyStats: () => { if (isHeld(CARLOTTA_RESONATOR)) addStat(Stat.DefPen, 18); },
 });
 
 /** Art of Violence's immobilize, 1.5s: all it does here is what S1's Chromatic Splendor reads. */

@@ -441,7 +441,7 @@ const LP_S5 = new Sequence({
 const LP_S6 = new Sequence({
   name: "Lupa S6: To the Brightest Flaming Star",
   applyStats: () => {
-    if (runningAction(UFSkill) || runningAction(Liberation) || runningAction(EIntro)) addStat(Stat.DefIgnoreOld, 30);
+    if (runningAction(UFSkill) || runningAction(Liberation) || runningAction(EIntro)) addStat(Stat.DefPen, 30);
   },
   updateDebuffs: () => { if (runningAction(Skill2)) addGain({ forte1: 1000000 }); },
 });

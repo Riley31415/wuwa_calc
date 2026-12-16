@@ -243,15 +243,15 @@ const Intro = zaniAction("Intro - Immediate Execution", {
   updateBuffs: () => revokeTeam(BEACON),
 });
 
-/** Beacon For the Future: 150% of ATK as Spectro Frazzle DMG, +10% for every Heliacal Ember on
- *  the target, and it takes them all with it. The stacks are read in applyStats and spent in
+/** Beacon For the Future: 150% of ATK as Spectro Frazzle DMG, the target's DamageReduce -10% for every Heliacal
+ *  Ember on it (150721020), and it takes them all with it. The stacks are read in applyStats and spent in
  *  afterAction, so this cast pays for the ones it is about to clear. */
 const Outro = zaniAction("Outro - Beacon For the Future", {
   animFrames: 0,
   cast: Cast.Outro, type: Type.Outro, subtype: Subtype.SpectroFrazzle, bullets: [{ hitFrame: 0, mv: 15000 }],
     input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   // +10% a stack, sourced to the Embers themselves so the row says which of them paid for it
-  applyStats: () => addStatAs(HELIACAL_EMBER, Stat.TotalDmg, 10 * stacksOfEnemy(HELIACAL_EMBER)),
+  applyStats: () => addStatAs(HELIACAL_EMBER, Stat.DamageReduce, -10 * stacksOfEnemy(HELIACAL_EMBER)),
   updateBuffs: () => applyTeam(BEACON, 1),
   afterAction: () => revokeEnemy(HELIACAL_EMBER),
 });
@@ -328,12 +328,11 @@ const ZANI_S1 = new Sequence({
   grants: [{ on: onAction(TargetedAction), buff: S1_SPECTRO }],
 });
 
-/** S2: +20% Crit. Rate flat, and Targeted Action's multiplier x1.8 — nanoka's own S-chain twin of
- *  that row is 287.29% x 1.8, so the 80% is a multiplier on it rather than points added to it. */
+/** S2: +20% Crit. Rate flat, and Targeted Action x1.8: amplify key 9 (150723211), as S5 and S6. */
 const ZANI_S2 = new Sequence({
   name: "Zani S2: Stale Bread With Energy Drink",
   stats: [[Stat.CritRate, 20]],
-  applyStats: () => { if (runningAction(TargetedAction)) addStat(Stat.MulMv, 80); },
+  applyStats: () => { if (runningAction(TargetedAction)) addStat(Stat.UniqueAmp1, 80); },
 });
 
 /** Every Blaze spent inside one Inferno Mode, which is what S3 pays The Last Stand for. Banked
@@ -362,10 +361,10 @@ const ZANI_S4 = new Sequence({
   grants: [{ on: onAction(Intro), buff: S4_ATK, to: BuffTarget.Team }],
 });
 
-/** S5: Rekindle's multiplier x2.2 — nanoka's twin row again (318.52% x 2.2). */
+/** S5: Rekindle x2.2, amplify key 9 (150723511). */
 const ZANI_S5 = new Sequence({
   name: "Zani S5: Delivered In Full On Time",
-  applyStats: () => { if (runningAction(Lib1)) addStat(Stat.MulMv, 120); },
+  applyStats: () => { if (runningAction(Lib1)) addStat(Stat.UniqueAmp1, 120); },
 });
 
 /** The one Blaze refill S6 grants per Inferno Mode — put up by Rekindle, spent by the first
@@ -373,7 +372,7 @@ const ZANI_S5 = new Sequence({
  *  as the cast actually left it. */
 const CLOCK_OUT_REFILL = new Buff({ });
 
-/** S6: the Heavy Slash chain's multipliers x1.4, another 40% on Nightfall's multiplier a Blaze on
+/** S6: the Heavy Slash chain x1.4 (amplify key 9, 150723601), another 40% on Nightfall's multiplier a Blaze on
  *  top of the base 9.95%, and the refill above. The fatal-blow clause is out of scope. */
 const ZANI_S6 = new Sequence({
   name: "Zani S6: First Things First? Clock Out!",
@@ -382,7 +381,7 @@ const ZANI_S6 = new Sequence({
   // that it gates on Inferno Mode, and the Heavy Slashes are in it whenever they are castable
   applyStats: () => {
     if (runningAction(Daybreak) || runningAction(Dawning) || runningAction(Nightfall) || runningAction(Lightsmash)) {
-      addStat(Stat.MulMv, 40);
+      addStat(Stat.UniqueAmp1, 40);
     }
   },
   afterAction: () => {

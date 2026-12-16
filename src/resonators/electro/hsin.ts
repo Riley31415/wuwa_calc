@@ -739,13 +739,14 @@ const HS_INHERENT_2 = new Inherent({
 
 /* --------------------------------------------------------------------------------- sequences */
 
-/** S1. Unison: both Manifold Unison Intros +15% DMG Multiplier, +10% a Unison Boon stack (four at most). Flare:
+/** S1. Unison: both Manifold Unison Intros +15% DMG Multiplier, +10% a Unison Boon stack (four at most), amplify key
+ *  1311 (1311600136/137): its own bucket, apart from Unison Boon's. Flare:
  *  Heart of Thunder starts at 50 (MODE_FLARE), 42% a stack on the Illumining Skill. Radiance Ward: not modelled. */
 const HS_S1 = new Sequence({
   name: "Hsin S1: A Boat to Cross the Rising Tide",
   applyStats: () => {
     if (runningAction(ManifoldAnswering) || runningAction(ManifoldIllumining))
-      addStat(Stat.MulMv, 15 + 10 * Math.min(4, stacksOf(UNISON_BOON)));
+      addStat(Stat.UniqueAmp1, 15 + 10 * Math.min(4, stacksOf(UNISON_BOON)));
   },
 });
 
@@ -807,7 +808,7 @@ const HS_S6 = new Sequence({
     if (currentTeam().slot.isHeld(UNISON_RESPONSE)) grantBoon(HS_BOON_S6);
   },
   applyStats: () => {
-    addStat(Stat.DamageTaken, 40, Type.Skill);
+    addStat(Stat.DamageReduce, -40, Type.Skill);
     addStat(Stat.DefIgnore, 20, Type.Skill);
     if (isHeld(MODE_FLARE)) {
       addStat(Stat.CritRate, 80, Subtype.ElectroFlare);
