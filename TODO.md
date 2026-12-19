@@ -1,11 +1,11 @@
 # phrololab v2
+real buffs
+real actions
+llm interface
+generate all team pages??
 
 # themes
 light mode or other themes/custom
-
-# concord
-check lucielle s2 +2
-check first hit on break, or after break
 
 # action group names
 automate action group naming

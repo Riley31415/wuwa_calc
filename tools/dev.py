@@ -11,9 +11,11 @@ then http://127.0.0.1:8731/index.html.
 Why not `python -m http.server`: it sends Last-Modified but no Cache-Control and no ETag, so
 Chrome falls back to heuristic freshness and will happily serve a stale index.css or bundle on an
 ordinary reload — indistinguishable from "the edit did nothing". This serves everything no-store,
-and adds hot reload on top: a background thread rescans every watched .html/.css/.js file's mtime
-a few times a second, and the script index.html loads polls `/__livereload` and reloads the page
-the moment that scan sees anything change. No manual refresh after a fix lands on disk.
+and adds hot reload on top: a thread asleep in ReadDirectoryChangesW wakes when a watched
+.html/.css/.js file changes and remakes a checksum of their mtimes, and the script index.html
+loads polls `/__livereload` and reloads the page the moment it changes. No manual refresh after a
+fix lands on disk. (It used to rescan every 0.4 s, walking .git and node_modules each time: 0.1 s a
+scan, a quarter of a core all day. Off Windows it still scans, pruned, every 2 s.)
 
 A .ts edit only reaches the browser once something has compiled it, which is why the compilers
 live here too rather than in a second terminal — the site is simply always up and always current.
@@ -31,6 +33,7 @@ does not reliably die with its parent. --preserveWatchOutput keeps the log reada
 default watch mode clears the screen on every rebuild, which through a pipe is a stream of escape
 codes.
 """
+import ctypes
 import hashlib
 import json
 import os
@@ -65,7 +68,11 @@ ESBUILD_ARGS = [
 ]
 
 WATCH_EXTS = {".html", ".css", ".js"}
-POLL_SECONDS = 0.4
+SKIP_DIRS = {"node_modules", ".git", "logs", "__pycache__"}
+POLL_SECONDS = 2.0  # the fallback scan, where no change watcher could be set up
+SETTLE_SECONDS = 0.15  # after a change, the rest of the same save or rebuild before the scan
+RESCAN_SECONDS = 30  # a scan anyway, should an event be lost
+_changed = threading.Event()
 
 # What /__livereload reports: a checksum of every watched file's path and mtime, not a counter — a
 # counter restarts at 0 with the server, so two runs would repeat the same values, and the page
@@ -194,22 +201,73 @@ def _solve_stamps() -> bytes:
     out = {"global": digest(f for f in texts if f not in kit_files), "kits": stamps}
     return json.dumps(out, sort_keys=True).encode()
 
+def _wanted(rel: str) -> bool:
+    """Whether a path under ROOT moves the checksum: a watched extension outside SKIP_DIRS, and of
+    dist/ only the bundle: what the page loads is esbuild's re-bundle of tsc's output a moment
+    later, and watching both meant two reloads per edit, the first onto a bundle not yet rebuilt."""
+    parts = rel.replace("\\", "/").split("/")
+    if Path(parts[-1]).suffix not in WATCH_EXTS or SKIP_DIRS.intersection(parts):
+        return False
+    return parts[0] != "dist" or (len(parts) > 2 and parts[1] == "bundle")
+
+
 def _snapshot() -> dict:
-    """path -> mtime for every watched file. node_modules is excluded (huge, irrelevant, slow to
-    walk every 400ms), and so is tsc's own output: what the page loads is esbuild's re-bundle of
-    it a moment later, and watching both meant two reloads per edit, the first onto a bundle not
-    yet rebuilt."""
+    """path -> mtime for every watched file, the skipped folders not walked."""
     state = {}
-    for p in ROOT.rglob("*"):
-        if p.suffix not in WATCH_EXTS or "node_modules" in p.parts:
-            continue
-        if "dist" in p.parts and "bundle" not in p.parts:
-            continue
-        try:
-            state[str(p)] = p.stat().st_mtime
-        except OSError:
-            pass  # deleted between the glob and the stat — treat as absent, not fatal
+    for folder, dirs, files in os.walk(ROOT):
+        rel = os.path.relpath(folder, ROOT)
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and (rel != "dist" or d == "bundle")]
+        for f in files:
+            p = os.path.join(folder, f)
+            if _wanted(os.path.relpath(p, ROOT)):
+                try:
+                    state[p] = os.stat(p).st_mtime
+                except OSError:
+                    pass  # deleted between the walk and the stat — treat as absent, not fatal
     return state
+
+
+def _watch_folder(folder: Path) -> bool:
+    """A thread asleep in ReadDirectoryChangesW on folder (subtree), _changed.set() when a wanted
+    file changed. False where that is not available (not Windows): the caller scans on a timer."""
+    if os.name != "nt":
+        return False
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateFileW.restype = ctypes.c_void_p
+    k32.CreateFileW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
+                                ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]
+    k32.ReadDirectoryChangesW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int,
+                                          ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32), ctypes.c_void_p,
+                                          ctypes.c_void_p]
+    # FILE_LIST_DIRECTORY, share all, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS (needed to open a folder)
+    handle = k32.CreateFileW(str(folder), 1, 7, None, 3, 0x02000000, None)
+    if not handle or handle == ctypes.c_void_p(-1).value:
+        return False
+    notify = 0x1 | 0x2 | 0x8 | 0x10 | 0x100  # file name, dir name, size, last write, creation
+
+    def run():
+        buf = ctypes.create_string_buffer(256 * 1024)
+        got = ctypes.c_uint32()
+        while True:
+            if not k32.ReadDirectoryChangesW(handle, buf, len(buf), True, notify, ctypes.byref(got), None, None):
+                time.sleep(POLL_SECONDS)  # the handle broke: say so and let the timed rescan carry on
+                _changed.set()
+                continue
+            if got.value == 0:  # buffer overflow: something changed, no names
+                _changed.set()
+                continue
+            off = 0
+            while True:  # FILE_NOTIFY_INFORMATION: next offset, action, name bytes, name (UTF-16)
+                nxt, _, size = ctypes.cast(ctypes.byref(buf, off), ctypes.POINTER(ctypes.c_uint32 * 3)).contents
+                if _wanted(ctypes.wstring_at(ctypes.byref(buf, off + 12), size // 2)):
+                    _changed.set()
+                    break
+                if not nxt:
+                    break
+                off += nxt
+
+    threading.Thread(target=run, daemon=True).start()
+    return True
 
 
 def _sweep_chunks() -> None:
@@ -250,8 +308,16 @@ def _watch_loop() -> None:
     with _lock:
         _stamp = str(zlib.crc32(repr(sorted(last.items())).encode()))
         _solve_stamp = _solve_stamps()
+    polling = not _watch_folder(ROOT)
+    if polling:
+        print(f"hot reload by scanning every {POLL_SECONDS:g} s (no change watcher)")
     while True:
-        time.sleep(POLL_SECONDS)
+        if polling:
+            time.sleep(POLL_SECONDS)
+        else:
+            _changed.wait(RESCAN_SECONDS)
+            time.sleep(SETTLE_SECONDS)
+            _changed.clear()
         cur = _snapshot()
         if cur != last:
             # before the stamp, so the deletions are already in the snapshot the page reloads onto

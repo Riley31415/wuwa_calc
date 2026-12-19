@@ -14,7 +14,7 @@ import type { ResonatorFilter, OptionKind } from "../model.js";
 import { focusSearch, clearSearch, searchHits, searchChoice, cycleSearch, drawSearch, AXIS_LABEL, scopedLabel } from "./filterbar.js";
 import type { SearchKind, SearchHit } from "./filterbar.js";
 import { drawKeeping, teamMode, setTeamMode } from "../ui/options.js";
-import { cellRun, MENU_AXES, sequenceItem, scopedItems, rankItems, showMenu } from "./tablemenus.js";
+import { cellRun, MENU_AXES, buildAxisItem, scopedItems, rankItems, showMenu } from "./tablemenus.js";
 import type { MenuItem } from "./tablemenus.js";
 import { clearBlock } from "./tableblock.js";
 import { overlay } from "../state/loading.js";
@@ -194,8 +194,8 @@ const openNameMenu = (el: HTMLElement, x: number, y: number): void => {
     // it is the one that says how the whole build is invested rather than which pick it wears.
     // refines are not among them: a weapon's are compared from its own cell (`openOptionMenu`),
     // and a rank shown one at a time below
-    ...MENU_AXES.flatMap((axis) => (comparable(resonator, axis) ? [axis === "sequences" ? sequenceItem(resonator, row)
-      : compareItem(axis)] : [])),
+    ...MENU_AXES.flatMap((axis) => (comparable(resonator, axis) ? [axis === "sequences" || axis === "weapons"
+      ? buildAxisItem(resonator, axis, row) : compareItem(axis)] : [])),
     ...(comparable(resonator, "substats") ? [compareItem("substats")] : []),
     // the level's own show and hide are the two lines up top
     ...(el.dataset.sequence ? scopedItems(resonator, "sequence", el.dataset.seqGate ?? "")

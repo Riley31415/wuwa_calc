@@ -1,6 +1,6 @@
 /** The comparison table: its markup, the windowed rows, ranks and hue. */
 import { Rarity } from "../../engine/def/stats.js";
-import { axisUsed, compares, echoLabel, axisOpen, shownRanks, weaponBase, sequenceLevels, echoLines } from "../../solve/solver.js";
+import { axisUsed, compares, echoLabel, axisOpen, shownRanks, weaponBase, sequenceLevels, echoLines, costRefine } from "../../solve/solver.js";
 import type { Combo, Member } from "../../solve/solver.js";
 import type { TeamRun } from "../../solve/teamrun.js";
 import { BANNERS, memberOfId, rolesOfId } from "../ui/banners.js";
@@ -98,10 +98,10 @@ export function comparisonTable(rows: TeamRow[]): string {
   type GearAxis = typeof GEAR_AXES[number];
   type CmpAxis = GearAxis | "sequences" | "refines";
   const CMP_AXES: readonly CmpAxis[] = [...GEAR_AXES, "sequences", "refines"];
-  // a cost chip puts another level or rank beside the cost's own build, so it compares as an open box does
+  // a cost chip puts another level, rank or weapon beside the cost's own build, so it compares as an open box does
   const hasChip = (m: Member): boolean => shownRanks(m, filters).length > 0;
   const shows = (m: Member, axis: CmpAxis): boolean => axisUsed(m, filters, axis)
-    || (axis === "sequences" || axis === "refines") && hasChip(m);
+    || (axis === "sequences" || axis === "refines" || axis === "weapons") && hasChip(m);
   const showsRow = (m: Member, axis: CmpAxis, combo: Combo): boolean => compares(m, filters, axis, combo);
   const AXIS_HEAD: Record<GearAxis, string> = { weapons: "Weapon", echoes: "Echo Set", mainstats: "Mainstats",
     substats: "Substats" };
@@ -154,15 +154,15 @@ export function comparisonTable(rows: TeamRow[]): string {
       }
     });
   }
-  // ...except the Weapon column, which keeps its cell on a single weapon so the reader can still
-  // read which one is running — only the Compare beside it goes.
+  // ...except a compared Weapon column, which keeps its cell on a single weapon so the reader can still
+  // read which one is running — only the Compare beside it goes. One only a cost chip opened just closes
   const soloWeapon = [false, false, false];
   for (const axis of CMP_AXES) {
     openAt[axis].forEach((open, pos) => {
       if (!open) return;
       const choices = [...seenAt].some(([key, seen]) => key.startsWith(`${axis}|${pos}|`) && seen.size > 1);
       if (choices) return;
-      if (axis === "weapons") soloWeapon[pos] = true;
+      if (axis === "weapons" && rows.some((r) => axisUsed(r.members[pos]!, filters, "weapons"))) soloWeapon[pos] = true;
       else openAt[axis][pos] = false;
     });
   }
@@ -194,9 +194,12 @@ export function comparisonTable(rows: TeamRow[]): string {
     if (!openAt.weapons[pos]) soloWeapon[pos] = true;
     openAt.weapons[pos] = true;
   }
+  /** Whether a cost chip puts a weapon other than this member's own beside their rows at `pos`. */
+  const chipWeapons = (m: Member, pos: number): boolean =>
+    hasChip(m) && (seenAt.get(`weapons|${pos}|${m.name}`)?.size ?? 0) > 1;
   /** Whether this row's member at `pos` has a Weapon cell of their own. */
   const weaponCell = (run: TeamRun, m: Member, pos: number): boolean =>
-    axisOpen(m, filters, "weapons") || multiWeapon.has(`${run.teamKey}|${pos}`);
+    axisOpen(m, filters, "weapons") || multiWeapon.has(`${run.teamKey}|${pos}`) || chipWeapons(m, pos);
   // the Personal column, which the reader holds (`personalOpen`), opens itself only for a new
   // Sequences or Weapons column: those are what it is read against by eye
   for (let i = 0; i < personalOpen.length; i++) for (const axis of CMP_AXES) {
@@ -267,9 +270,10 @@ export function comparisonTable(rows: TeamRow[]): string {
       if (axis === "weapons") {
         if (t.combo.weapon.tier === Rarity.Limited ||
           (baseWeapon && weaponBase(t.combo.weapon) !== weaponBase(baseWeapon))) continue;
-        // with no rank column every twin already runs at the cost's rank; with one, lower ranks
-        // share the pool and R1 is the baseline
-        if (shows(run.members[pos]!, "refines") && t.combo.key.split(".")[4] !== "r0") continue;
+        // R1 is the baseline under a refines compare, else the rank the cost hands out (a chip can show others)
+        const [w, , , , r] = t.combo.key.split("."), m = run.members[pos]!;
+        if (axisUsed(m, filters, "refines") ? r !== "r0"
+          : ![true, false].some((h) => `r${costRefine(m, +w!, filters.cost, h)}` === r)) continue;
       }
       if (axis === "refines" && t.combo.key.split(".")[4] !== "r0") continue;
       if (axis === "substats" && t.combo.highSubs) continue;
@@ -304,9 +308,10 @@ export function comparisonTable(rows: TeamRow[]): string {
     return ratio == null ? "" : pctTrunc(ratio.ratio);
   };
   /** Whether this member's cell reads a Compare on `axis`: its box open, a scoped compare or a cost chip. */
-  const cellCompares = (m: Member, combo: Combo, axis: CmpAxis): boolean =>
+  const cellCompares = (m: Member, combo: Combo, axis: CmpAxis, pos: number): boolean =>
     axis === "sequences" ? axisOpen(m, filters, "sequences") || hasChip(m)
     : axis === "refines" ? compares(m, filters, "refines", combo) || hasChip(m)
+    : axis === "weapons" ? showsRow(m, axis, combo) || chipWeapons(m, pos)
     : showsRow(m, axis, combo);
   // a Compare column stands only where some row on the table is measured against another build
   const measured = new Set<string>();
@@ -314,7 +319,7 @@ export function comparisonTable(rows: TeamRow[]): string {
     run.members.forEach((m, pos) => {
       for (const axis of openAxes) {
         const key = `${axis}|${pos}`;
-        if (measured.has(key) || !cmpAt(axis, pos) || !cellCompares(m, run.combo[pos]!, axis)) continue;
+        if (measured.has(key) || !cmpAt(axis, pos) || !cellCompares(m, run.combo[pos]!, axis, pos)) continue;
         const r = gearRatio(run, pos, axis);
         if (r && !r.self) measured.add(key);
       }
@@ -340,9 +345,9 @@ export function comparisonTable(rows: TeamRow[]): string {
       const dpr = dprAt(i)
         ? `<div class="c num slotdpr" style="--mem:${m.color}">${fmt(personalFigure(run, m.name))}</div>` : "";
       const seqCmp = cmpShown("sequences", i) ? `<div class="c num slotcompare" style="--mem:${m.color}">`
-        + `${cellCompares(m, combo, "sequences") ? gearCompare(run, i, "sequences") : ""}</div>` : "";
+        + `${cellCompares(m, combo, "sequences", i) ? gearCompare(run, i, "sequences") : ""}</div>` : "";
       const refCmp = cmpShown("refines", i) ? `<div class="c num slotcompare" style="--mem:${m.color}">`
-        + `${cellCompares(m, combo, "refines") ? gearCompare(run, i, "refines") : ""}</div>` : "";
+        + `${cellCompares(m, combo, "refines", i) ? gearCompare(run, i, "refines") : ""}</div>` : "";
       const gear = GEAR_AXES.map((axis) => {
         if (!openAt[axis][i]) return "";
         const open = axis === "weapons" ? inCell : showsRow(m, axis, combo);
@@ -425,16 +430,17 @@ export function comparisonTable(rows: TeamRow[]): string {
       const combo = run.combo[pos]!;
       wide.name[pos] = widest(wide.name[pos]!, memberLabel(m, combo, weaponCell(run, m, pos)));
       wide.dpr[pos] = widest(wide.dpr[pos]!, fmt(personalFigure(run, m.name)));
-      if (cellCompares(m, combo, "sequences")) wide.seqcmp[pos] = widest(wide.seqcmp[pos]!,
+      if (cellCompares(m, combo, "sequences", pos)) wide.seqcmp[pos] = widest(wide.seqcmp[pos]!,
         gearCompare(run, pos, "sequences"));
-      if (cellCompares(m, combo, "refines")) wide.refcmp[pos] = widest(wide.refcmp[pos]!,
+      if (cellCompares(m, combo, "refines", pos)) wide.refcmp[pos] = widest(wide.refcmp[pos]!,
         gearCompare(run, pos, "refines"));
       for (const axis of GEAR_AXES) {
         if (!(axis === "weapons" ? weaponCell(run, m, pos) : showsRow(m, axis, combo))) continue;
         const text = axis === "weapons" ? [combo.weapon.name] : axis === "echoes" ? echoLines(m.loadout, combo.echo)
           : axis === "mainstats" ? [combo.mainstat.name] : [subsLabel(combo)];
         for (const line of text) wide.gear[axis][pos] = widest(wide.gear[axis][pos]!, line);
-        if (showsRow(m, axis, combo)) wide.cmp[axis][pos] = widest(wide.cmp[axis][pos]!, gearCompare(run, pos, axis));
+        if (cellCompares(m, combo, axis, pos))
+          wide.cmp[axis][pos] = widest(wide.cmp[axis][pos]!, gearCompare(run, pos, axis));
       }
     });
     wide.total = widest(wide.total, teamText(run));

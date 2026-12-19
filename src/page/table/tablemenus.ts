@@ -2,10 +2,11 @@
 import { weaponBase, scopedKey, compares, sequenceLevels } from "../../solve/solver.js";
 import type { Axis, ScopedCompare, Member } from "../../solve/solver.js";
 import type { TeamRun } from "../../solve/teamrun.js";
+import type { Weapon } from "../../engine/def/resonator.js";
 import { esc } from "../ui/dom.js";
 import { lift, dismissOn } from "../ui/layer.js";
 import { scopedLabel, AXIS_LABEL } from "./filterbar.js";
-import { TEAMS, filters, comparable, rankTag, results, rankShow, costShows, buildFilters } from "../model.js";
+import { TEAMS, filters, comparable, rankTag, results, rankShow, costShows, buildFilters, joinTag } from "../model.js";
 import { setScoped, setCompare, setBuild } from "./tableactions.js";
 
 /** The order the resonator menu offers its compares in — the chain ahead of the gear picks, and
@@ -39,11 +40,13 @@ export function scopedItems(resonator: string, on: ScopedCompare["on"],
       run: () => setScoped(s(axis)),
     }));
 }
-/** One build's line in a Sequences or refinements card: "Hide" where it is on screen (the cost mode runs it, or a
- *  cost chip shows it), else "Show" — whose right press hides it instead. */
-function buildLine(m: Member, weapon: string, sequence: number): MenuItem {
-  const s = rankShow(m.name, weapon, sequence), key = scopedKey(s), own = costShows(m, weapon, sequence);
-  const tag = rankTag(m.name, s.value);
+/** One build's line in a Sequences, Weapons or refinements card: "Hide" where it is on screen (the cost mode runs
+ *  it, or a cost chip shows it), else "Show" — whose right press hides it instead. `named`: the tag names the weapon
+ *  by name, signature and the cost's bare standard alike, for a card whose lines differ by weapon or rank. */
+function buildLine(m: Member, weapon: Weapon, sequence: number, named = false): MenuItem {
+  const s = rankShow(m.name, weapon.name, sequence), key = scopedKey(s), own = costShows(m, weapon.name, sequence);
+  const tag = named ? joinTag(m.name, sequence, `${weaponBase(weapon)} R${weapon.refinement}`)
+    : rankTag(m.name, s.value);
   return filters.scoped.some((x) => scopedKey(x) === key) || own && !buildFilters.has(key)
     ? { label: `Hide ${tag} teams`, run: () => setBuild(s, own ? "exclude" : null) }
     : { label: `Show ${tag} teams`, run: () => setBuild(s, own ? null : "include"), alt: () => setBuild(s, "exclude") };
@@ -58,22 +61,27 @@ export function rankItems(run: TeamRun, pos: number): MenuItem[] {
   // their whole refines compare (an older link's) is closed from the Weapon column's own line
   if (compares(m, filters, "refines", combo) && !allSet) return [];
   const ranks = m.loadout.refinements.find((r) => r.some((w) => w.name === combo.weapon.name)) ?? [];
-  const sub = ranks.map((w) => buildLine(m, w.name, combo.sequence));
+  const sub = ranks.map((w) => buildLine(m, w, combo.sequence, true));
   return [{ label: `${allSet ? "Stop comparing" : "Compare"} ${weaponBase(combo.weapon)} refinements`,
     run: () => setScoped(all), ...(sub.length ? { sub } : {}) }];
 }
-/** "Compare sequences" with every level this row's member has a rotation for, at the row's own weapon and
- *  rank, beside it (`buildLine`). Pressed, it opens the ladder. */
-export function sequenceItem(resonator: string, row: { run: TeamRun; pos: number; } | undefined): MenuItem {
+/** "Compare sequences" or "Compare weapons" with the options beside it (`buildLine`): every level this row's
+ *  member has a rotation for at the row's own weapon and rank, or every weapon of theirs at the row's own level and
+ *  rank. Pressed, it opens the compare. */
+export function buildAxisItem(resonator: string, axis: "sequences" | "weapons",
+    row: { run: TeamRun; pos: number; } | undefined): MenuItem {
   const item: MenuItem = {
-    label: `${filters.sequences.includes(resonator) ? "Stop comparing" : "Compare"} ${resonator} `
-      + `${AXIS_LABEL.sequences.toLowerCase()}`,
-    run: () => setCompare(resonator, "sequences"),
+    label: `${filters[axis].includes(resonator) ? "Stop comparing" : "Compare"} ${resonator} `
+      + `${AXIS_LABEL[axis].toLowerCase()}`,
+    run: () => setCompare(resonator, axis),
   };
   if (!row) return item;
   const [m, combo] = [row.run.members[row.pos]!, row.run.combo[row.pos]!];
-  const ladder = sequenceLevels(m, { ...filters, sequences: [...filters.sequences, m.name] });
-  const sub = ladder.map((n) => buildLine(m, combo.weapon.name, n));
+  const sub = axis === "sequences"
+    ? sequenceLevels(m, { ...filters, sequences: [...filters.sequences, m.name] }).map((n) => buildLine(m,
+      combo.weapon, n))
+    : m.loadout.refinements.map((ranks) => buildLine(m, ranks[Math.min(combo.weapon.refinement, ranks.length) - 1]!,
+      combo.sequence, true));
   return sub.length ? { ...item, sub } : item;
 }
 /** The run a cell's row is and the position `resonator` holds in it, for a menu opened on it. */
