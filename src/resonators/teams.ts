@@ -239,7 +239,8 @@ const TEAMS: Slot[][] = [
   // augusta: electro heavy shielder
   [[SHOREKEEPER].orSupport(), [IUNO, MORTEFI, YINLIN], AUGUSTA],
   [[MORNYE].orSupport(), [REBECCA], AUGUSTA],
-  [[MORNYE], [LYNAE_RUPTURE], AUGUSTA],
+  [[MORNYE].orSupport(), [LYNAE_RUPTURE], AUGUSTA],
+  [[LUCIELLE].orSupport(), [ANNA_CONCORD], AUGUSTA],
 
   // phrolova: havoc, echo, skill
   // each team on the loadout that beats the other two at both S0 and S2: 3 Forte Basics (PHRO_9s),
