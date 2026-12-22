@@ -13,7 +13,7 @@ export const SENTRY_CONSTRUCT_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Glacio], [Stat.DmgBonus, 12, Type.Skill]],
 });
-export const SENTRY_CONSTRUCT = new TransformEcho("Echo - Sentry Construct", {
+export const SENTRY_CONSTRUCT = new TransformEcho("Sentry Construct", {
   mainslot: SENTRY_CONSTRUCT_MAINSLOT, endPosition: Position.Grounded, animFrames: 82,
   bullets: [{ hitFrame: 50, commitFrame: 31, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
@@ -47,7 +47,7 @@ export const NM_HERON_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Heavy]],
 });
-export const NM_HERON = new TransformEcho("Echo - Nightmare: Impermanence Heron", {
+export const NM_HERON = new TransformEcho("Nightmare: Impermanence Heron", {
   mainslot: NM_HERON_MAINSLOT, castPosition: Position.Grounded, animFrames: 123, blocks: { morph: 113 },
   bullets: [11, 17, 23, 29, 35, 41, 47, 53, 59, 65].map((f) => ({ hitFrame: f, commitFrame: Math.max(0, f - 19),
     mv: 4050, energy: 56 })),
@@ -61,7 +61,7 @@ export const LORELEI_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Basic]],
 });
-export const LORELEI = new TransformEcho("Echo - Lorelei", {
+export const LORELEI = new TransformEcho("Lorelei", {
   mainslot: LORELEI_MAINSLOT, endPosition: Position.Grounded, animFrames: 122, blocks: { morph: 112 },
   bullets: [{ hitFrame: 49, commitFrame: 30, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
@@ -93,7 +93,7 @@ export const DRAGON_OF_DIRGE_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Fusion], [Stat.DmgBonus, 12, Type.Basic]],
 });
-export const DRAGON_OF_DIRGE = new TransformEcho("Echo - Dragon of Dirge", {
+export const DRAGON_OF_DIRGE = new TransformEcho("Dragon of Dirge", {
   mainslot: DRAGON_OF_DIRGE_MAINSLOT, endPosition: Position.Midair, animFrames: 107,
   bullets: [46, 76, 106, 137, 167, 197, 226, 256, 287, 317, 346].map((f) => ({ hitFrame: f, commitFrame: 27, mv: 3681,
     energy: 51 })),
@@ -118,8 +118,9 @@ export const NM_HECATE_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 20, Type.Echo]],
 });
-export const NM_HECATE = new TransformEcho("Echo - Nightmare: Hecate", {
-  mainslot: NM_HECATE_MAINSLOT, castPosition: Position.Grounded, animFrames: 43, cooldown: 60 * 25,
+export const NM_HECATE = new TransformEcho("Nightmare: Hecate", {
+  mainslot: NM_HECATE_MAINSLOT, castPosition: Position.Grounded, animFrames: 43, blocks: { arrival: 59 },
+  cooldown: 60 * 25,
   bullets: [7, 35, 40].map((f) => ({ hitFrame: f, commitFrame: Math.max(0, f - 19), mv: 15239, energy: 105 })),
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
 });
@@ -130,7 +131,7 @@ export const NM_LAMPY_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Glacio], [Stat.DmgBonus, 30, Subtype.Coordinated]],
 });
-export const NM_LAMPY = new SummonEcho("Echo - Nightmare: Lampylumen Myriad", {
+export const NM_LAMPY = new SummonEcho("Nightmare: Lampylumen Myriad", {
   mainslot: NM_LAMPY_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 68, commitFrame: 0, mv: 27360,
     energy: 380 }],
@@ -142,7 +143,7 @@ export const HECATE_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 40, Subtype.Coordinated]],
 });
-export const HECATE = new InstaSummonEcho("Echo - Hecate", {
+export const HECATE = new InstaSummonEcho("Hecate", {
   mainslot: HECATE_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [0, 0, 0, 30, 30, 30, 60, 60,
     60].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 4559, energy: 63 })),
@@ -170,7 +171,7 @@ export const NM_KELPIE_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Glacio], [Stat.DmgBonus, 12, Attribute.Aero]],
   updateBuffs: () => { if (casting(Cast.Outro)) queue(NM_KELPIE_OUTRO); },
 });
-export const NM_KELPIE = new TransformEcho("Echo - Nightmare: Kelpie", {
+export const NM_KELPIE = new TransformEcho("Nightmare: Kelpie", {
   mainslot: NM_KELPIE_MAINSLOT, castPosition: Position.Grounded, animFrames: 138,
   bullets: [{ hitFrame: 91, commitFrame: 72, mv: 40500, energy: 281 }],
   cooldown: 60 * 25,
@@ -214,7 +215,7 @@ export const FLEURDELYS_MAINSLOT = new Mainslot({
     if (worn === "Aero Rover" || worn === "Cartethyia") addStat(Stat.DmgBonus, 10, Attribute.Aero);
   },
 });
-export const FLEURDELYS = new SummonEcho("Echo - Reminiscence: Fleurdelys", {
+export const FLEURDELYS = new SummonEcho("Reminiscence: Fleurdelys", {
   mainslot: FLEURDELYS_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Aero, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [...[24, 33, 42, 51, 60, 69, 78, 87].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736, energy: 38 })),
@@ -241,7 +242,7 @@ export const CAPITANEUS_MAINSLOT = new Mainslot({
   cost: 3,
   stats: [[Stat.DmgBonus, 12, Attribute.Spectro], [Stat.DmgBonus, 12, Type.Heavy]],
 });
-export const CAPITANEUS = new SummonEcho("Echo - Capitaneus", {
+export const CAPITANEUS = new SummonEcho("Capitaneus", {
   mainslot: CAPITANEUS_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [{ hitFrame: 41, commitFrame: 0, mv: 11880, energy: 165 },
@@ -254,7 +255,7 @@ export const NM_MOURNING_AIX_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Spectro]],
 });
-export const NM_MOURNING_AIX = new SummonEcho("Echo - Nightmare: Mourning Aix", {
+export const NM_MOURNING_AIX = new SummonEcho("Nightmare: Mourning Aix", {
   mainslot: NM_MOURNING_AIX_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 80, commitFrame: 0,
     mv: 27360, energy: 380 }],

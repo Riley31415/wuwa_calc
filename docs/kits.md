@@ -8,7 +8,7 @@ replacing a number; how each source is read: `docs/resonators.md` # sources.
 - **datamine**: the 3.8.17 client, read in wuwa_extract (`docs/kit_carlotta.md`, `docs/kit_shorekeeper.md`),
   cross-checked against iris
 
-Every kit's plain dashes and successful dodges are datamined, by body (`src/engine/def/body.ts`), whatever the rest uses.
+Every kit's plain dodges and successful dodges are datamined, by body (`src/engine/def/body.ts`), whatever the rest uses.
 
 | resonator | element | frame data | parts datamined |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Every kit's plain dashes and successful dodges are datamined, by body (`src/engi
 | Brant | Fusion | wuwalab |  |
 | Buling | Electro | wuwalab |  |
 | Calcharo | Electro | iris | back successful dodge |
-| Camellya | Havoc | wuwalab | Blossom Mode dash |
+| Camellya | Havoc | wuwalab | Blossom Mode dodge |
 | Cantarella | Havoc | wuwalab |  |
 | Carlotta | Glacio | datamine | whole kit |
 | Cartethyia | Aero | wuwalab | Fleurdelys form dodges |
@@ -49,13 +49,13 @@ Every kit's plain dashes and successful dodges are datamined, by body (`src/engi
 | Lupa | Fusion | wuwalab |  |
 | Luuk Herssen | Spectro | wuwalab |  |
 | Lynae | Spectro | wuwalab |  |
-| Mornye | Fusion | wuwalab | forward dash |
+| Mornye | Fusion | wuwalab | forward dodge |
 | Mortefi | Fusion | wuwalab |  |
 | Phoebe | Spectro | wuwalab |  |
 | Phrolova | Havoc | wuwalab |  |
 | Qingxiao | Aero | wuwalab |  |
 | Qiuyuan | Aero | wuwalab |  |
-| Rebecca | Electro | wuwalab | dashes, back and forward |
+| Rebecca | Electro | wuwalab | dodges, back and forward |
 | Roccia | Havoc | wuwalab |  |
 | Sanhua | Glacio | wuwalab |  |
 | Shorekeeper | Spectro | datamine | whole kit |
@@ -106,7 +106,7 @@ The code carries no comment for these, so an entry goes here when a number is gu
 | Encore | energy and concerto are an old reference file's; always above 70% HP |
 | Jiyan | iris gives Resolve per press: the per-hit split is ours |
 | Lily | S6's "deals 100%/700% more" is read as Spectro DMG Bonus |
-| Lucielle | the Liberation's `minForte2: 3` is not in the text; her Energy Regen team buffs are at their cap (260%) |
+| Lucielle | the Liberation's `minForte2: 4` is not in the text, which only says 4 grants the team buffs (S3's, which refills them itself, is a press of its own without it); her Energy Regen team buffs are at their cap (260%) |
 | Lucilla | Perfect Focus always hits |
 | Lupa | energy, concerto and off-tune are older references'; Pack Hunt's Overlord/Calamity gate is always met |
 | Luuk | the Ichor Blade runs its full 33 ticks, where his next damaging cast would end it; whether S6's 30% stacks with Tune Strain is unknown |
@@ -125,11 +125,25 @@ The code carries no comment for these, so an entry goes here when a number is gu
 | Yinlin | Lightning Execution's "not activated in a while" is read as 10s |
 | Zhezhi | Stroke of Genius ends grounded: it moves her to the Phantasmic Imprint, taken to be on the ground |
 
+swap-ins, every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
+- one with a skill of its own (Baizhi, Carlotta, Encore, Taoqi, Verina, Zhezhi) is taken to chain into what the pressed
+  stage with its damage does; Baizhi's into Basic 1
+- Carlotta's banks no Moldable Crystals, as its damage rows have none: not seen in game
+- Baizhi's is timed as the summon (14 frames) plus the summoned attack
+- Aalto's and Mortefi's mid-air ones (1403062, 1204050) have no frames in the export: they take the pressed one's
+- Waybreaker's is predicted: the client has no blueprint for a mech
+- a move's stay on the field (`fieldFrames`) is only declared by the animated Outros and the transforms. the game holds
+  a swapped-out resonator to the skill's end or its next-attack window's, whichever is first: past `animFrames` by 10
+  frames or more on 1243 of 1946 attack montages, 28 at the median. it only counts for a swap back that soon, and no
+  written rotation returns within 314 frames of the press it left
+- the plunges of Encore, Jingran and Lucilla's Snapshot have no frames in wuwalab: iris has some, not taken yet
+
 ## departures from the source
 | kit | what differs |
 |---|---|
-| Calcharo | iris's swap-in entry 1301500 and its second Stage 3 (1301640) are not used |
-| Camellya | the Blossom Mode dash is outside the dodge lockout, as in the game |
+| Calcharo | iris's second Stage 3 (1301640) is not used. Necessary Means is an Auto press after a 0-frame Wanted Outlaw, as in the client: the normal Intro (1303603) starts first and casts it (1301410) at once. Both are Intro casts, so what counts skill starts (Kumokiri) counts two; what counts arrivals (the client's `QteGoBattleTrigger`: Lily's Dream Aroma, Suisui's Enrichment, Buling's Thunder Spell, Lupa's Pack Hunt, Augusta's Ruler's Realm) counts one |
+| Camellya | the Blossom Mode dodges are outside the dodge lockout, as in the game |
+| Hiyuki | the ground Iai Stance takes the dodge lockout, which its skill row lacks; the air one and the held-Skill ones don't. the air Iai is taken to hit as the ground one does: only their timings were compared |
 | Carlotta, Galbrena, Jingran | the Outro casts at 10, not 11, so it can't cut a Liberation holding 10 |
 | Denia | the Breakdown dodge counters take wuwalab's Stage 3 values |
 | Galbrena | wuwalab lists Encroach and Ravage as one row: Encroach keeps the Sinflame gain, Ravage the Purging Flame spend |
@@ -172,7 +186,7 @@ against 7.6), Verina's Intro, Xuanling's Flow: Feather (15 against 10.02), Azure
 | Rebecca | Meltdown's 8s limit per target; Overload |
 | Rover (Havoc) | Bleak Crescendo's 1s cooldown |
 | Taoqi | Strategic Parry: no enemy attacks here |
-| Waybreaker | Force Brake and its parry; Fire Support's further 10% behind a Shield and its parry assist; Overclock Charge and Altered Overdrive (about ×2 on every damaging move but the Tune Break, no move of its own): one target gives under a third of a bar in a fight; flight; Stage 4's extra missile, not in the text. A dash can't be pressed in Impetus Surge: Dodge is always Helix Turbine |
+| Waybreaker | Force Brake and its parry; Fire Support's further 10% behind a Shield and its parry assist; Overclock Charge and Altered Overdrive (about ×2 on every damaging move but the Tune Break, no move of its own): one target gives under a third of a bar in a fight; flight; Stage 4's extra missile, not in the text. A dodge can't be pressed in Impetus Surge: Dodge is always Helix Turbine |
 | Xiangli Yao | Unfathomed; the lasers' 2s trigger cooldown |
 | Zani | the block-stance branch |
 
@@ -180,10 +194,10 @@ against 7.6), Verina's Intro, Xuanling's Flow: Feather (15 against 10.02), Azure
 | kit | gap |
 |---|---|
 | all | a jump out of a sprint drains 1000 a second for 1.5s |
-| Aalto | the regen while in Mistcloak Dash; whether that dash costs a dash's 2000 is assumed |
+| Aalto | the regen while in Mistcloak Dash; whether it costs a dodge's 2000 is assumed |
 | Baizhi, Verina, Cartethyia, Lynae | buffs giving stamina back (10000; 3000; the full bar; 600, 2500) whose trigger isn't traced |
 | Brant | the charged mid-air presses' extra drain |
-| Camellya | the 4000 refund (untraced); the 500 a second and per press while suspended: her Blossom Mode plays grounded |
+| Camellya | the 4000 refund (untraced); the 500 a second and per press while suspended: her Blossom Mode presses have no position |
 | Cantarella | Phantom Sting's 500 a press in mid-air: its presses have no position |
 | Galbrena | whether Sustained Fire pays the plunge's 3000 as it opens, or on its release (taken so) |
 | Hiyuki, Rover (Electro) | Hold Breath's and Parry Stance's drain per second |
@@ -196,7 +210,7 @@ against 7.6), Verina's Intro, Xuanling's Flow: Feather (15 against 10.02), Azure
 ## statuses
 The Negative Status ladders' motion values are the old migrated sheet's. Glacio Chafe deals each gained stack's own rung,
 and neither clears nor freezes at its cap. Fusion Burst has no 0.2s cooldown, and Spectro Frazzle's 3s per stack isn't
-modelled (rotations re-inflict inside it). Aemeath's Mech dash lengths are the ones for a dash out of a skill.
+modelled (rotations re-inflict inside it). Aemeath's Mech dodge lengths are the ones for a dodge out of a skill.
 
 ## echoes and sonatas
 | echo or set | gap |
@@ -206,7 +220,8 @@ modelled (rotations re-inflict inside it). Aemeath's Mech dash lengths are the o
 | Reminiscence: Suhsin | summon or transform is unconfirmed: taken as a summon |
 | Formrender | its Fusion element is from a CN translation |
 | Tempest Mephis, Myriad Snare | the hit counts (4 strikes, 5 crushes) are wuwalab's: the text gives none, and "up to 19" |
-| Collapsar Blade | no cast: no frames or hit count published, and its pairing with Nebulous Cannon isn't modelled |
+| Collapsar Blade | predicted: 60 shots, the client's looped animation (8 every 40 frames) over its 300, each landing 2 frames on from 250 cm. unseen in game |
+| Collapsar Blade, Nebulous Cannon | their pairing isn't modelled: the alternating casts, Collapsar's Spectro, Dyad Origins. Nebulous Cannon has the pair's 2 charges all the same. the client's Dyad Origins buff (200117005) names Collapsar's lone bullets, not the ones it fires when paired |
 | Nightmare: Crownless | +20% on consecutive hits isn't modelled |
 | Bell-Borne Geochelone | the 50% DMG Reduction, and vanishing after 3 hits, aren't modelled |
 | False Sovereign | its Intro summon is taken to use no Echo Skill charge |

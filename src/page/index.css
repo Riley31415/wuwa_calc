@@ -52,7 +52,6 @@ button, input, select, textarea { font-family: inherit; }
   --cw: 8.3px;
   --cpad: 8px;
   --npad: 4px;
-  --lead: 10px;
   --side: 360px;
 }
 
@@ -120,7 +119,7 @@ body {
 }
 
 /* The light theme is unfinished: its switch shows only on tools/colors.html */
-body:not(.colorpage) .themetoggle { display: none !important; }
+body:not(.colorpage) .themetoggle { display: none; }
 .pagetoggle, .peebbar, .bannertoggle, .themetoggle {
   height: 44px;
   border: 1px solid var(--border);
@@ -393,7 +392,7 @@ a[href^="http"]::after {
   pointer-events: none;
   display: grid;
   place-content: safe center;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: 16px 0;
   justify-items: center;
   gap: 10px;
@@ -490,8 +489,6 @@ body:not(:has(#app main > *)) #loading { display: none; }
   font-weight: 500;
   color: var(--text-dim);
 }
-.summary-label:has(.hint) { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.summary-label .hint { text-align: right; }
 .tcbody > .summary-label {
   position: sticky;
   top: var(--navh, 0px);
@@ -504,7 +501,7 @@ body:not(:has(#app main > *)) #loading { display: none; }
   position: sticky;
   left: 0;
   width: 100%;
-  overflow-x: auto;
+  overflow: auto hidden;
   display: grid;
   justify-content: safe center;
   grid-template-columns: auto auto;
@@ -711,7 +708,7 @@ body:not(:has(#app main > *)) #loading { display: none; }
 .svgrid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); }
 .svbars { position: absolute; inset: 0; display: flex; gap: 4px; padding: 0 6px; }
 .svbar { position: relative; flex: 1; cursor: pointer; }
-.svbar > i { position: absolute; left: 0; right: 0; background: color-mix(in oklch, var(--mem-text) 85%, var(--mem-surface)); border-radius: 2px 2px 0 0; }
+.svbar > i { position: absolute; left: 0; right: 0; transform-origin: bottom; background: color-mix(in oklch, var(--mem-text) 85%, var(--mem-surface)); border-radius: 2px 2px 0 0; }
 .svbar:hover > i { background: var(--mem-text); }
 .rtrow .c.tbdbody { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; }
 .rtrow.pierow .c { display: flex; }
@@ -764,15 +761,15 @@ svg.pie .slice:hover .leader { d: var(--d-out); }
 svg.pie .leader, svg.pie text { pointer-events: none; }
 svg.pie text { text-rendering: geometricPrecision; }
 svg.pie .wedge, svg.donut .seg { transform-origin: var(--c); }
-.play svg.pie .wedge, .play svg.donut .seg { animation: swirl .4s cubic-bezier(.2, .7, .2, 1) calc(var(--i, 0) * .12s) backwards; }
-.play svg.pie .leader, .play svg.pie text, .play svg.donut text { animation: fadein .25s ease-out calc(var(--i, 0) * .12s + .25s) backwards; }
-.play svg.bars rect, .play .svbar > i { animation: grow .6s cubic-bezier(.2, .7, .2, 1) backwards; }
-.svbar > i { transform-origin: bottom; }
+@media (prefers-reduced-motion: no-preference) {
+  .play svg.pie .wedge, .play svg.donut .seg { animation: swirl .4s cubic-bezier(.2, .7, .2, 1) calc(var(--i, 0) * .12s) backwards; }
+  .play svg.pie .leader, .play svg.pie text, .play svg.donut text { animation: fadein .25s ease-out calc(var(--i, 0) * .12s + .25s) backwards; }
+  .play svg.bars rect, .play .svbar > i { animation: grow .6s cubic-bezier(.2, .7, .2, 1) backwards; }
+}
 .svbar > i.neg { transform-origin: top; }
 @keyframes swirl { from { rotate: -90deg; scale: 0; } }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes grow { from { scale: 1 0; } }
-@media (prefers-reduced-motion: reduce) { .play * { animation: none !important; } }
 svg.bars .axis { stroke: var(--border); }
 svg.bars rect { fill: var(--mem-text); transform-box: fill-box; transform-origin: bottom; }
 svg.bars rect.lit { fill: color-mix(in oklch, var(--mem-text) 70%, var(--text)); transform: scaleY(1.08); }
@@ -837,7 +834,6 @@ main::after {
   color: var(--text-dim);
 }
 .tcfilter-row { display: flex; flex-wrap: wrap; gap: 11px; align-items: flex-start; }
-.tcfilters > .tcfilter-row.note { order: 0; }
 .tclayout.stack .tcfilter-row.note { display: grid; grid-template-columns: var(--side) 1fr; gap: 11px; align-items: start; }
 .tclayout.stack .tcsearchrow { grid-column: 2; grid-row: 1 / span 4; width: auto; }
 .tclayout.stack .tcfilter-row.note > .tcopt { grid-column: 1; }
@@ -904,13 +900,11 @@ main::after {
 .tcsearch-results {
   position: absolute;
   top: calc(100% - 1px);
-  margin-top: 0;
   left: 1px;
   right: 1px;
   z-index: 41;
   display: flex;
   flex-direction: column;
-  gap: 0;
   background: var(--border);
 }
 .tcsearch-results[hidden] { display: none; }
@@ -922,7 +916,6 @@ main::after {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0;
   position: relative;
   padding: 0;
   border: 0;
@@ -1039,7 +1032,6 @@ main::after {
 }
 .tgrid {
   display: grid;
-  grid-template-columns: max-content repeat(3, max-content) repeat(3, max-content);
   align-items: stretch;
 }
 .trow { display: contents; }
@@ -1211,7 +1203,16 @@ main::after {
 
 .rotation-block { width: max-content; max-width: 100%; margin-inline: auto; --logbar: 33px; position: relative;
   overflow-x: clip; }
-.logscroll { position: sticky; bottom: 0; z-index: 42; overflow-x: auto; overflow-y: hidden; }
+.logscroll {
+  --barh: calc(var(--sb, 17px) + 1px);
+  position: sticky;
+  bottom: 0;
+  z-index: 42;
+  height: var(--barh);
+  margin-bottom: calc(-1 * var(--barh));
+  overflow-x: auto;
+  overflow-y: hidden;
+}
 .logscroll > div { height: 1px; }
 .logscroll[hidden] { display: none; }
 .rotation-block .gridwrap { touch-action: pan-y pinch-zoom; }
@@ -1326,7 +1327,6 @@ body.teampage main, #app.logpinned > main {
   grid-template-columns: var(--cols);
   align-items: stretch;
   background: var(--surface);
-  padding-right: var(--lead);
 }
 
 .c {
@@ -1407,7 +1407,6 @@ body.coldrag { user-select: none; }
 .c.buffed.negative { text-decoration-color: currentColor; }
 
 .c.barcell { padding: 0; overflow: visible; }
-.gridwrap .r { padding-right: 0; }
 .rbars { position: absolute; inset: 4px 8px; display: flex; gap: 6px; }
 .rbar.empty { visibility: hidden; }
 .r.head > .c.rhead { text-align: center; padding-left: 4px; padding-right: 4px; }
@@ -1549,14 +1548,14 @@ body.coldrag { user-select: none; }
 
 @media (min-width: 900px) {
   .tclayout { flex-direction: row; align-items: flex-start; gap: 20px; }
-  .tclayout::before { content: ""; flex: 0 1000 calc(var(--side) + 20px + var(--sb, 17px)); margin-right: -20px; }
+  .tclayout:not(.stack)::before { content: ""; flex: 0 1000 calc(var(--side) + 20px + var(--sb, 17px)); margin-right: -20px; }
   main:has(> .tclayout:not(.stack)) { padding-left: 24px; padding-right: calc(24px - var(--sb, 17px)); }
   .tcbody { min-width: 0; }
   /* No flex shrink: it is shared in proportion, so the table lost a fraction of a pixel and wrapped */
   .tclayout:not(.stack) > .tcbody { flex-shrink: 0; max-width: calc(100% - var(--side) - var(--sb, 17px) - 20px); }
   .tcbody { margin-left: auto; margin-right: auto; }
   .tclayout:not(.stack) .tcfilters { margin-top: var(--headtop, 0px); }
-  .tcside {
+  .tclayout:not(.stack) .tcside {
     order: 1;
     flex: none;
     position: sticky;
@@ -1564,30 +1563,17 @@ body.coldrag { user-select: none; }
     right: 0;
     z-index: 6;
     width: calc(var(--side) + var(--sb, 17px));
-    margin-left: 0;
     background: var(--page);
     max-height: calc(100dvh - var(--navh, 0px));
-    overflow-y: auto;
+    /* Cancels the aside's height, so the table alone sets the page's */
+    margin-bottom: calc(var(--navh, 0px) - 100dvh);
+    overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
   }
 }
 .tclayout.stack { flex-direction: column; width: max-content; min-width: 100%; }
-.tclayout.stack::before { display: none; }
-.tclayout.stack .tcside {
-  position: sticky;
-  left: 0;
-  top: auto;
-  right: auto;
-  order: 0;
-  align-self: flex-start;
-  width: auto;
-  margin-left: 0;
-  background: none;
-  max-height: none;
-  overflow: visible;
-  z-index: 41;
-}
+.tclayout.stack .tcside { position: sticky; left: 0; align-self: flex-start; z-index: 41; }
 main.stack { padding: 0 12px; }
 .tclayout.stack .tcopt { flex: 0 1 var(--side); max-width: 100%; }
 
@@ -1609,6 +1595,7 @@ main.stack { padding: 0 12px; }
   --wide: min(100%, var(--cols, 1) * (var(--side) + 13px) - 13px);
   width: var(--wide);
   margin-left: round(down, (100% - var(--wide)) / 2, 1px);
+  margin-bottom: 30px;
 }
 .banner {
   position: relative;
@@ -1654,7 +1641,6 @@ main.stack { padding: 0 12px; }
 .banner-title .arrow { display: inline-block; margin-left: 7px; transition: transform .12s; }
 .banner:hover .banner-title .arrow { transform: translateX(2px); }
 .banner.nokit { filter: grayscale(1); opacity: .5; pointer-events: none; }
-.region { margin-bottom: 30px; }
 .region h2 { margin: 0 0 8px; color: var(--text-dim); font-size: 15px; line-height: 22px; font-weight: 650; }
 .regionbar { margin-bottom: 18px; }
 .regionbar .rtabs { width: 100%; box-sizing: border-box; height: 31px; margin: 0; }
@@ -1676,10 +1662,6 @@ main.stack { padding: 0 12px; }
   filter: blur(4px) brightness(.42) saturate(1.1);
   pointer-events: none;
   container-type: size;
-}
-body.backdropped { background: transparent; }
-body.backdropped:not(.nobanners) main { background: transparent; }
-.backdrop {
   --a: 1.7778;
   --fx: .5;
   --cx: calc(50cqw - var(--sbw, 0px) / 2);
@@ -1688,6 +1670,8 @@ body.backdropped:not(.nobanners) main { background: transparent; }
   --left: calc(var(--cx) - var(--fx) * var(--fw));
   --top: calc((100cqh - var(--fw) / var(--a)) / 2);
 }
+body.backdropped { background: transparent; }
+body.backdropped:not(.nobanners) main { background: transparent; }
 .backdrop .art {
   position: absolute;
   left: var(--left);
@@ -1705,13 +1689,13 @@ body.backdropped:not(.nobanners) main { background: transparent; }
   background: center / 100% 100% no-repeat;
 }
 .backdrop canvas { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
-.backdrop .stage.animated { background-image: none !important; }
+.backdrop .stage.animated { background-size: 0; }
 .backdrop:not(.waiting) .animated canvas { visibility: visible; }
-.backdrop.waiting > * { visibility: hidden !important; }
+.backdrop.waiting > * { visibility: hidden; }
 body.nobanners .backdrop { display: none; }
 body.nobanners.backdropped { background: var(--page); }
 
-.tierpage { --tiercol: 64px; }
+.tierpage { --tiercol: 64px; --tiermax: calc(3 * 82px + 2 * 6px + 8px); --rolegap: 9px; }
 .tierpage .tcwrap { width: fit-content; max-width: 100%; }
 /* A backdrop filter, since a filter on the box itself lets rows scroll over its sticky headings */
 .tierpage .tcwrap::before {
@@ -1724,12 +1708,10 @@ body.nobanners.backdropped { background: var(--page); }
 }
 .tierpage:has(#loading:not([hidden])) .tcwrap::before { backdrop-filter: blur(3px) brightness(.75); }
 .light .tierpage:has(#loading:not([hidden])) .tcwrap::before { backdrop-filter: blur(2px) brightness(.92); }
-.tierpage { --tiermax: calc(3 * 82px + 2 * 6px + 8px); --rolegap: 9px; }
 .tierpage .tgrid {
   --tierw: clamp(90px, round(down, var(--tableroom, 9999px) - var(--tiercol) - 6px - 2 * var(--rolegap) - 6px, 264px)
     / 3 + 2px, var(--tiermax));
-  grid-template-columns: var(--tiercol) 6px var(--tierw) var(--rolegap) var(--tierw) var(--rolegap) var(--tierw)
-    !important;
+  grid-template-columns: var(--tiercol) 6px var(--tierw) var(--rolegap) var(--tierw) var(--rolegap) var(--tierw);
   justify-content: end;
 }
 .tierpage .tclayout:not(.stack) .tgrid {

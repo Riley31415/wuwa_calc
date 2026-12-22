@@ -25,8 +25,8 @@ export const FALSE_SOVEREIGN_MAINSLOT = new Mainslot({
   updateBuffs: () => { if (casting(Cast.Intro)) queue(FALSE_SOVEREIGN_INTRO); },
   stats: [[Stat.DmgBonus, 12, Attribute.Electro], [Stat.DmgBonus, 12, Type.Heavy]],
 });
-export const FALSE_SOVEREIGN = new TransformEcho("Echo - False Sovereign", {
-  mainslot: FALSE_SOVEREIGN_MAINSLOT, castPosition: Position.Grounded, animFrames: 61,
+export const FALSE_SOVEREIGN = new TransformEcho("False Sovereign", {
+  mainslot: FALSE_SOVEREIGN_MAINSLOT, castPosition: Position.Grounded, animFrames: 52, blocks: { arrival: 60 },
   bullets: [25, 31, 40, 48].map((f) => ({ hitFrame: f, commitFrame: f - 19, mv: 5535, energy: 76 })),
   cooldown: new Cooldown({ frames: 60 * 8, charges: 2 }),
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
@@ -53,7 +53,7 @@ export const MYA_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Type.Liberation], [Stat.DmgBonus, 12, Attribute.Aero]],
 });
-export const MYA = new SummonEcho("Echo - Lady of the Sea", {
+export const MYA = new SummonEcho("Lady of the Sea", {
   mainslot: MYA_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Aero, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [...[0, 0, 12, 12, 24, 24, 36, 36, 48, 48].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 1368,
@@ -66,7 +66,7 @@ export const LIONESS_OF_GLORY_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Type.Liberation], [Stat.DmgBonus, 12, Attribute.Fusion]],
 });
-export const LIONESS_OF_GLORY = new SummonEcho("Echo - Lioness of Glory", {
+export const LIONESS_OF_GLORY = new SummonEcho("Lioness of Glory", {
   mainslot: LIONESS_OF_GLORY_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [{ hitFrame: 23, commitFrame: 0, mv: 8208, energy: 114 }, { hitFrame: 110, commitFrame: 0, mv: 19152,
@@ -95,7 +95,7 @@ export const CORROSAURUS_MAINSLOT = new Mainslot({
   cost: 3,
   stats: [[Stat.DmgBonus, 12, Attribute.Fusion], [Stat.DmgBonus, 20, Type.Echo]],
 });
-export const CORROSAURUS = new SummonEcho("Echo - Corrosaurus", {
+export const CORROSAURUS = new SummonEcho("Corrosaurus", {
   mainslot: CORROSAURUS_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 22, commitFrame: 0, mv: 27360,
     energy: 380 }],
@@ -130,7 +130,7 @@ export const FENRICO_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Aero], [Stat.DmgBonus, 12, Type.Heavy]],
 });
-export const FENRICO = new InstaSummonEcho("Echo - Reminiscence: Fenrico", {
+export const FENRICO = new InstaSummonEcho("Reminiscence: Fenrico", {
   mainslot: FENRICO_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Aero, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 22, commitFrame: 0, mv: 27360,
     energy: 380 }],
@@ -162,7 +162,7 @@ export const THRENODIAN_LEVIATHAN_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Liberation]],
 });
-export const THRENODIAN_LEVIATHAN = new PseudoTransformEcho("Echo - Reminiscence: Leviathan", {
+export const THRENODIAN_LEVIATHAN = new PseudoTransformEcho("Reminiscence: Leviathan", {
   mainslot: THRENODIAN_LEVIATHAN_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 25,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [

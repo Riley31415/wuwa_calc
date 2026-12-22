@@ -39,6 +39,9 @@ const LENGTHS = [0, 1, 2, 3].map((k) => {
   return Number(TEAM_BITS / 6n) + d;
 });
 
+// A code may end on two more digits, the team's rotation picks
+const ROTATIONS = 16n, ROTATION_DIGITS = 2;
+
 const MECHS = 7101, MECH_SERIAL = SERIALS - 1n;
 
 interface CodeMember {
@@ -147,7 +150,7 @@ function readGear(g: bigint): DecodedGear {
   return { mainslot, sets: sets.map((s) => Number(s) + 1), mainstats };
 }
 
-export function teamCode(members: readonly CodeMember[], matrix: boolean): string {
+export function teamCode(members: readonly CodeMember[], matrix: boolean, rotations: number[] | null = null): string {
   if (members.length !== 3) throw new Error(`team code: ${members.length} members, expected 3`);
   let team = 0n, flags = matrix ? 1n : 0n;
   members.forEach(({ loadout, sequence, weapon, highSubs }, i) => {
@@ -166,16 +169,25 @@ export function teamCode(members: readonly CodeMember[], matrix: boolean): strin
   const chunks = members.flatMap(({ gear }, slot) => (gear ? [gearOf(gear.echo, gear.mainstat) * 3n + BigInt(slot)]
     : []));
   const gear = chunks.reduceRight((rest, chunk) => rest * CHUNK_SPAN + chunk, 0n);
+  const played = rotations?.reduce((n, r) => n * ROTATIONS + fits("rotation", r, 0, Number(ROTATIONS) - 1), 0n);
   return digits(team * 16n + flags, Number(TEAM_BITS / 6n)) + digits(gear,
-    LENGTHS[chunks.length]! - Number(TEAM_BITS / 6n));
+    LENGTHS[chunks.length]! - Number(TEAM_BITS / 6n)) + (played === undefined ? "" : digits(played, ROTATION_DIGITS));
 }
 
-export function readTeamCode(text: string): { members: DecodedMember[]; matrix: boolean } | null {
+interface DecodedTeam { members: DecodedMember[]; matrix: boolean; rotations: number[] | null }
+
+export function readTeamCode(text: string): DecodedTeam | null {
   const teamDigits = Number(TEAM_BITS / 6n), valid = /^[A-Za-z0-9_-]*$/;
   if (text.length < teamDigits || !valid.test(text.slice(0, teamDigits))) return null;
+  const read = (part: string): bigint => [...part].reduce((n, c) => (n << 6n) | BigInt(TAG_DIGITS.indexOf(c)), 0n);
+  let rotations: number[] | null = null;
+  if (LENGTHS.includes(text.length - ROTATION_DIGITS) && valid.test(text)) {
+    const played = read(text.slice(-ROTATION_DIGITS));
+    rotations = [2n, 1n, 0n].map((i) => Number((played / ROTATIONS ** i) % ROTATIONS));
+    text = text.slice(0, -ROTATION_DIGITS);
+  }
   const found = LENGTHS.indexOf(text.length);
   const chunks = found < 0 || !valid.test(text.slice(teamDigits)) ? 0 : found;
-  const read = (part: string): bigint => [...part].reduce((n, c) => (n << 6n) | BigInt(TAG_DIGITS.indexOf(c)), 0n);
   let team = read(text.slice(0, teamDigits)), rest = chunks ? read(text.slice(teamDigits)) : 0n;
   if (team >= TEAM_SPAN) return null;
   const flags = team % 16n;
@@ -201,10 +213,10 @@ export function readTeamCode(text: string): { members: DecodedMember[]; matrix: 
     const chunk = rest % CHUNK_SPAN;
     rest /= CHUNK_SPAN;
     const slot = Number(chunk % 3n);
-    if (gear[slot]) return { members, matrix: (flags & 1n) !== 0n };
+    if (gear[slot]) return { members, matrix: (flags & 1n) !== 0n, rotations };
     gear[slot] = readGear(chunk / 3n);
   }
-  if (rest !== 0n) return { members, matrix: (flags & 1n) !== 0n };
+  if (rest !== 0n) return { members, matrix: (flags & 1n) !== 0n, rotations };
   for (let i = 0; i < 3; i++) members[i]!.gear = gear[i]!;
-  return { members, matrix: (flags & 1n) !== 0n };
+  return { members, matrix: (flags & 1n) !== 0n, rotations };
 }

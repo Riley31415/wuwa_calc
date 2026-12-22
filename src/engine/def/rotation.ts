@@ -2,9 +2,9 @@ import type { Mainslot } from "./resonator.js";
 import { Cast, Input } from "./stats.js";
 import { Timing, delaysWith, useDelays } from "./actiondef.js";
 import type { Delays } from "./actiondef.js";
-import { ActionGroup, DASH, EveryOther, INTRO_ENTRY, INTRO_HELPER, IntroEntry, introForm, leavesField, MoveAfter, moveOf, SWAP, ThenMove, TimedStep } from "./action.js";
+import { ActionGroup, CONTINUE, DODGE, EveryOther, INTRO_ENTRY, INTRO_HELPER, IntroEntry, introForm, leavesField, moveAfter, moveOf, pressBefore, SWAP, ThenMove, TimedStep } from "./action.js";
 import type { Action, IntroForm } from "./action.js";
-import { DOUBLE_ENTRY, SWAP_EXIT, SWAPIN_OPENER, startPosition, STARTS, SWAPIN, AUTO_DASH, FREE_INTRO } from "./markers.js";
+import { DOUBLE_ENTRY, SWAP_EXIT, SWAPIN_OPENER, startPosition, STARTS, SWAPIN, AUTO_DODGE, FREE_INTRO } from "./markers.js";
 
 export { Timing };
 
@@ -122,9 +122,9 @@ export class Rotation {
       return !!b && !inStart.length && b.body.length > 0 && leavesField(b.body[b.body.length - 1]!);
     };
     const entries = mergeIntros(written.flatMap((a) => (a instanceof ThenMove
-      ? [a.first, new MoveAfter(a.first, a.then)] : [a]))
-      .filter((a, i, all) => !AUTO_DASH.strip || moveOf(a) !== DASH || (AUTO_DASH.strip !== true &&
-        !AUTO_DASH.strip(all[i - 1]!, all.slice(i + 1)))));
+      ? [a.first, moveAfter(a.first, a.then)] : [a]))
+      .filter((a, i, all) => !AUTO_DODGE.strip || moveOf(a) !== DODGE || (AUTO_DODGE.strip !== true &&
+        !AUTO_DODGE.strip(all[i - 1]!, all.slice(i + 1)))));
     checkEchoRuns(entries);
     checkNoBreaks(written);
     while (entries.length) {
@@ -132,6 +132,8 @@ export class Rotation {
       const [bare, step] = unstep(action);
       const entry = entryOf(action);
       const now = open as Building | null;
+      if (pressOf(action) === CONTINUE && (!now || now.body.length || !["noIntro", "noIntroOpener"].includes(now.kind)))
+        throw new Error("rotation: CONTINUE goes right after a SWAPIN — it plays on what the member was still doing");
       if (action === SWAP && !inStart.length) {
         if (entries[0] && isOutro(unstep(entries[0])[0])) throw new Error(
           "rotation: SWAP right before an Outro — the Outro is the swap: write one or the other");
@@ -199,8 +201,9 @@ export class Rotation {
       const out: Action[] = [];
       let cast = own;
       for (const a of b.body.slice(k + 1)) {
+        const press = pressBefore(a);
         if (entryOf(a)) cast = false;
-        else if (!(a instanceof MoveAfter && introForm(a.press)) || cast) out.push(a);
+        else if (cast || !press || !introForm(press)) out.push(a);
       }
       return out;
     };

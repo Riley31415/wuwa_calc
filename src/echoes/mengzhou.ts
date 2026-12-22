@@ -15,7 +15,7 @@ export const MYRIAD_SNARE_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Fusion], [Stat.DmgBonus, 12, Type.Heavy]],
 });
-export const MYRIAD_SNARE = new SummonEcho("Echo - Myriad Snare", {
+export const MYRIAD_SNARE = new SummonEcho("Myriad Snare", {
   mainslot: MYRIAD_SNARE_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Hp, type: Type.Echo,
   bullets: [{ hitFrame: 24, commitFrame: 0, mv: 1020, energy: 380 },
@@ -48,7 +48,7 @@ export const CALAMITY_EFFIGY_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 10, Attribute.Aero]],
   grants: [{ on: onInflict(TUNE_STRAIN_SHIFTING), buff: CALAMITY_EFFIGY_STRAIN }],
 });
-export const CALAMITY_EFFIGY = new TransformEcho("Echo - Calamity Effigy", {
+export const CALAMITY_EFFIGY = new TransformEcho("Calamity Effigy", {
   mainslot: CALAMITY_EFFIGY_MAINSLOT, endPosition: Position.Grounded, animFrames: 106, blocks: { morph: 96 },
   bullets: [{ hitFrame: 80, commitFrame: 61, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
@@ -76,7 +76,7 @@ export const THOUSAND_PUPPET_PAVILION_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Heavy]],
 });
-export const THOUSAND_PUPPET_PAVILION = new PseudoTransformEcho("Echo - Thousand-Puppet Pavilion", {
+export const THOUSAND_PUPPET_PAVILION = new PseudoTransformEcho("Thousand-Puppet Pavilion", {
   mainslot: THOUSAND_PUPPET_PAVILION_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 12,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 47, commitFrame: 0, mv: 10944,
     energy: 152 }],
@@ -119,7 +119,7 @@ export const FORBIDDEN_BASTION_MAINSLOT = new Mainslot({
   cost: 3,
   stats: [[Stat.HealingBonus, 10]],
 });
-export const FORBIDDEN_BASTION = new SummonEcho("Echo - Forbidden Bastion", {
+export const FORBIDDEN_BASTION = new SummonEcho("Forbidden Bastion", {
   mainslot: FORBIDDEN_BASTION_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 34, commitFrame: 0, mv: 23760,
     energy: 330 }],
@@ -138,7 +138,7 @@ export const SUHSIN_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 10, Attribute.Electro]],
   grants: SUHSIN_BUFF_GRANTS,
 });
-export const SUHSIN = new SummonEcho("Echo - Reminiscence: Suhsin", {
+export const SUHSIN = new SummonEcho("Reminiscence: Suhsin", {
   mainslot: SUHSIN_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [...[14, 19, 23, 29].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736, energy: 38 })),
@@ -150,7 +150,7 @@ export const SOULFRAYER_MAINSLOT = new Mainslot({
   name: "Soulfrayer",
   cost: 3,
 });
-export const SOULFRAYER = new SummonEcho("Echo - Soulfrayer", {
+export const SOULFRAYER = new SummonEcho("Soulfrayer", {
   mainslot: SOULFRAYER_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
     bullets: [0, 1, 2].map(() => ({ hitFrame: 0, mv: 9118, energy: 126 })),
@@ -195,7 +195,7 @@ export const FORMRENDER_MAINSLOT = new Mainslot({
   cost: 3,
   stats: [[Stat.ER, 10]],
 });
-export const FORMRENDER = new InstaSummonEcho("Echo - Formrender", {
+export const FORMRENDER = new InstaSummonEcho("Formrender", {
   mainslot: FORMRENDER_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 39, commitFrame: 0, mv: 27360,
     energy: 380 }],

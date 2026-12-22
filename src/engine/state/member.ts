@@ -3,10 +3,12 @@ import type { Resonator, Mainslot } from "../def/resonator.js";
 import { Pool } from "./pool.js";
 import type { PoolSnapshot } from "./pool.js";
 import type { Cooldown, Action } from "../def/action.js";
+import type { Result } from "../score/result.js";
 import { statRow } from "./row.js";
 import type { StatRow, StatEntry } from "./row.js";
 import { noteMutation, ctx, recordApplied, dryLog } from "./runtime.js";
 import type { GainAdd } from "./runtime.js";
+import { DESPAWN_TIME } from "../def/stats.js";
 import type { Position, StatKey } from "../def/stats.js";
 import type { Delays } from "../def/actiondef.js";
 
@@ -37,16 +39,17 @@ export class TeamMember {
   resonator: Resonator | null = null;
   mainslot: Mainslot | null = null;
   background: GainAdd[] = [];
-  forte: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+  forte: [number, number, number] = [0, 0, 0];
   energy = 0;
   concerto = 0;
   cooldowns = new Map<Cooldown, { charges: number; next: number; }>();
   visitChain: object | null = null;
   lastPress: Action | null = null;
-  lastCast: Action | null = null;
   chainKept: Action | null = null;
   position: Position | null = null;
+  playing: Result | null = null;
   endsAt = -Infinity;
+  fades = false;
   handoffAt = -1;
   transformUntil = -Infinity;
   swapReadyAt = -Infinity;
@@ -184,15 +187,25 @@ export class TeamMember {
     if (s.charges > max) s.charges = max;
     return s;
   }
-  swappedInto(now: number): void {
-    if (now < this.swapReadyAt) throw new Error(`${this.name}: swapped back into at frame ${Math.round(now)}, `
-        + `${Math.round(this.swapReadyAt - now)}f inside their 60f swap cooldown`);
+  swappedInto(real: number): void {
+    if (real < this.swapReadyAt) throw new Error(`${this.name}: swapped back into at frame ${Math.round(real)}, `
+        + `${Math.round(this.swapReadyAt - real)}f inside their 60f swap cooldown`);
+    this.arrive(real);
   }
-  arrive(now: number): void {
-    if (now < this.transformUntil)
-      throw new Error(`${this.name}: swapped or intro'd into at game frame ${Math.round(now)}, `
+  standsAt(real: number): boolean { return real < this.endsAt + (this.fades ? DESPAWN_TIME : 0); }
+  canContinue(real: number): boolean { return real < this.endsAt && !this.playing?.action.endsOnReturn; }
+  continued(real: number): Action {
+    const press = this.playing?.action;
+    if (!press || real >= this.endsAt) throw new Error(`${this.name}: CONTINUE at frame ${Math.round(real)} with `
+      + `${press ? `their ${press.name} played out by ${Math.round(this.endsAt)}` : "no press of theirs playing"}`);
+    if (press.endsOnReturn) throw new Error(`${this.name}: CONTINUE into their ${press.name}, which ends as they come `
+      + `back — open the SWAPIN chain on the press that follows it`);
+    return press.continuedFrom(press.fieldFrames - (this.endsAt - real));
+  }
+  arrive(real: number): void {
+    if (real < this.transformUntil)
+      throw new Error(`${this.name}: swapped or intro'd into at frame ${Math.round(real)}, `
         + `while their transform holds the field until ${Math.round(this.transformUntil)}`);
-    this.handoffAt = now;
   }
   spendCooldown(cd: Cooldown, now: number, frames = cd.frames()): void {
     const s = this.cooldownAt(cd, now);
@@ -204,7 +217,7 @@ export class TeamMember {
     this.stacks.snapshotInto(s.pool);
     s.castHooks = this.castHooks;
     s.hitHooks = this.hitHooks;
-    for (let i = 0; i < 5; i++) s.forte[i] = this.forte[i]!;
+    for (let i = 0; i < 3; i++) s.forte[i] = this.forte[i]!;
     s.concerto = this.concerto;
   }
   restore(s: MemberSnapshot): void {
@@ -212,7 +225,7 @@ export class TeamMember {
     this.castHooks = s.castHooks;
     this.hitHooks = s.hitHooks;
     this.hooksCloned = false;
-    for (let i = 0; i < 5; i++) this.forte[i] = s.forte[i]!;
+    for (let i = 0; i < 3; i++) this.forte[i] = s.forte[i]!;
     this.concerto = s.concerto;
   }
 }

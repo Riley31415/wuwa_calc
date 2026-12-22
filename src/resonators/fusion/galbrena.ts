@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { casting, runningAction, currentHit, applyCurrent, applyTeam, revokeTeam, revokeCurrent, isHeld, forte2, addStatAs, addStat, frozenStacks, runningAnyOf, addStamina } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { DODGE, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { DODGE_GRANTS, DODGE_LACKS } from "../../engine/def/dodge.js";
 import { LUX_UMBRA } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
@@ -28,86 +28,72 @@ const DEMON_HYPOSTASIS: Buff = new Buff({
   },
 });
 
-const BA1 = galbrenaAction("Basic - Slayer's Trigger 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: DEMON_HYPOSTASIS, animFrames: 18, castPriority: 2, bullets: [{ hitFrame: 12, mv: 5918, energy: 83,
-  concerto: 116, offtune: 2646, forte1: 5 }], node: Node.Normal, cast: Cast.Basic, type: Type.Heavy});
+const BA1 = galbrenaAction("Slayer's Trigger 1", { cast: Cast.Basic, castPosition: Position.Grounded,
+  lacks: DEMON_HYPOSTASIS, animFrames: 18, bullets: [{ hitFrame: 12, mv: 5918, energy: 83,
+  concerto: 116, offtune: 2646, forte1: 5 }], type: Type.Heavy});
 
-const DC = galbrenaAction("Dodge Counter - Blood for Blood", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  animFrames: 48, animPriority: { 39: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
-  type: Type.Heavy, bullets: [
+const DC = galbrenaAction("Blood for Blood", { cast: Cast.DodgeCounter,
+  animFrames: 48, animPriority: { 39: 2 }, castPriority: 8, type: Type.Heavy, bullets: [
     { hitFrame: 16, mv: 4105, energy: 40, concerto: 56, offtune: 1279, forte1: 3 },
     { hitFrame: 22, mv: 6157, energy: 60, concerto: 84, offtune: 1918, forte1: 5 },
     { hitFrame: 28, mv: 4105, energy: 40, concerto: 56, offtune: 1279, forte1: 2 },
     { hitFrame: 37, mv: 6157, energy: 60, concerto: 84, offtune: 1918, forte1: 3 },
   ]});
-const MA = galbrenaAction("Mid-air - Ashfall Barrage (Plunge)", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
-  endPosition: Position.Grounded,
-  animFrames: 52, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets:
+const MA = galbrenaAction("Ashfall Barrage (Plunge)", { cast: Cast.Basic, castStamina: -3000,
+  castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 52, castPriority: 6, type: Type.Heavy,
+  bullets:
    [{ hitFrame: 46, mv: 14315, energy: 200, concerto: 280, offtune: 6400, forte1: 10 }] });
-const MASustained = galbrenaAction("Mid-air - Ashfall Barrage (Sustained Fire)", { staminaRate: -2000,
-  input: Input.BasicHold,
-  castPosition: Position.Midair, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
+const MASustained = galbrenaAction("Ashfall Barrage (Sustained Fire)", { cast: Cast.Basic, staminaRate: -2000,
+  input: Input.BasicHold, castPosition: Position.Midair, castPriority: 2, type: Type.Heavy,
   bullets: [{ hitFrame: 0, mv: 2684, energy: 38, concerto: 53, offtune: 1200 }] });
 
 const DRIVE = { updateBuffs: () => applyCurrent(BURNING_DRIVE, 1) };
 const ENCROACH_CD = new Cooldown({ frames: 60 * 5 });
-const Encroach = galbrenaAction("Skill - Encroach", { endPosition: Position.Midair, input: Input.Skill, animFrames: 66,
-  animPriority: { 0: 4, 14: 2 }, castPriority: 4, cooldown: ENCROACH_CD, node: Node.Skill, cast: Cast.Skill,
-  type: Type.Heavy, bullets: [
+const Encroach = galbrenaAction("Encroach", { endPosition: Position.Midair, animFrames: 66,
+  animPriority: { 0: 4, 14: 2 }, castPriority: 4, cooldown: ENCROACH_CD, cast: Cast.Skill, type: Type.Heavy, bullets: [
     { hitFrame: 12, mv: 1074, energy: 198, concerto: 67, offtune: 1512, forte1: 5 },
     { hitFrame: 32, commitFrame: 17, mv: 2504, energy: 461, concerto: 155, offtune: 3527, forte1: 5 },
   ], ...DRIVE });
-const AscentOfMalice = galbrenaAction("Skill - Ascent of Malice", { input: Input.Skill, inputPriority: 1,
-  minForte1: 100,
-  animFrames: 39, castPriority: 5, cooldown: 60 * 13,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [
+const AscentOfMalice = galbrenaAction("Ascent of Malice", { cast: Cast.Skill, inputPriority: 1, minForte1: 100,
+  animFrames: 39, castPriority: 5, cooldown: 60 * 13, type: Type.Heavy, bullets: [
     { hitFrame: 22, mv: 5157, energy: 738, offtune: 2794 },
     { hitFrame: 70, commitFrame: 22, mv: 5157, energy: 738, offtune: 2794 },
-  ], castConcerto: 1000, castForte1: -100, castForte2: 100,
-  resetForte2: true,
-  updateBuffs: () => {
+  ], castConcerto: 1000, castForte1: -100, castForte2: 100, resetForte2: true, updateBuffs: () => {
     applyCurrent(BURNING_DRIVE, 1);
     applyCurrent(DEMON_HYPOSTASIS, 1);
-  },
+  }
 });
 
-const SeraphicExecution1 = galbrenaAction("Forte Basic - Seraphic Execution 1", { input: Input.Basic, inputPriority: 2,
-  castPosition: Position.Grounded, holds: DEMON_HYPOSTASIS, animFrames: 18, castPriority: 2,
+const SeraphicExecution1 = galbrenaAction("Seraphic Execution 1", { cast: Cast.Basic, inputPriority: 2,
+  castPosition: Position.Grounded, holds: DEMON_HYPOSTASIS, animFrames: 18,
   bullets: [{ hitFrame: 14, mv: 5899, energy: 100, concerto: 554, offtune: 2374, forte2: -5 }], node: Node.Forte,
-  cast: Cast.Basic, type: Type.Heavy});
+  type: Type.Heavy});
 
-const FlamewingVerdict1 = galbrenaAction("Forte Heavy - Flamewing Verdict 1", { castStamina: -1000,
-  input: Input.BasicHold,
-  inputPriority: 1, holds: DEMON_HYPOSTASIS, animFrames: 35, castPriority: 3, node: Node.Forte, cast: Cast.Heavy,
-  type: Type.Heavy, bullets: [
+const FlamewingVerdict1 = galbrenaAction("Flamewing Verdict 1", { cast: Cast.Heavy, castStamina: -1000,
+  inputPriority: 1, holds: DEMON_HYPOSTASIS, animFrames: 35, castPriority: 3, node: Node.Forte, bullets: [
     { hitFrame: 10, mv: 5922, energy: 87, concerto: 330, offtune: 2383, forte2: -5 },
     { hitFrame: 16, mv: 5922, energy: 87, concerto: 330, offtune: 2383, forte2: -5 },
   ]});
 
-const Ravage = galbrenaAction("Forte Skill - Ravage", { endPosition: Position.Midair, animFrames: 60,
-  animPriority: { 0: 6, 32: 2 }, castPriority: 4,
-  cooldown: ENCROACH_CD, input: Input.Skill, inputPriority: 1, holds: DEMON_HYPOSTASIS,
-  node: Node.Forte, cast: Cast.Skill, type: Type.Heavy, bullets: [
+const Ravage = galbrenaAction("Ravage", { cast: Cast.Skill, endPosition: Position.Midair, animFrames: 60,
+  animPriority: { 0: 6, 32: 2 }, castPriority: 4, cooldown: ENCROACH_CD, inputPriority: 1, holds: DEMON_HYPOSTASIS,
+  node: Node.Forte, type: Type.Heavy, bullets: [
     { hitFrame: 12, mv: 1074, energy: 198, concerto: 67, offtune: 1512, forte2: -5 },
     { hitFrame: 32, commitFrame: 17, mv: 2504, energy: 461, concerto: 155, offtune: 3527, forte2: -5 },
-  ],
-  updateBuffs: () => applyCurrent(BURNING_DRIVE, 1),
+  ], updateBuffs: () => applyCurrent(BURNING_DRIVE, 1)
 });
 
-const PurgatoryScourge = galbrenaAction("Forte Dodge Counter - Purgatory Scourge", { input: Input.Basic,
-  inputPriority: 11, after: [SUCCESSFUL_DODGE], holds: DEMON_HYPOSTASIS, animFrames: 74, animPriority: { 51: 2 },
-  castPriority: 8, node: Node.Forte, cast: Cast.DodgeCounter, type: Type.Heavy, bullets: [
+const PurgatoryScourge = galbrenaAction("Purgatory Scourge", { cast: Cast.DodgeCounter, inputPriority: 11,
+  holds: DEMON_HYPOSTASIS, animFrames: 74, animPriority: { 51: 2 }, castPriority: 8,
+  node: Node.Forte, type: Type.Heavy, bullets: [
     { hitFrame: 18, mv: 3210, energy: 35, concerto: 90, offtune: 1014, forte2: -2 },
     { hitFrame: 24, commitFrame: 18, mv: 3210, energy: 35, concerto: 90, offtune: 1014, forte2: -2 },
     { hitFrame: 30, commitFrame: 18, mv: 3210, energy: 35, concerto: 90, offtune: 1014, forte2: -2 },
     { hitFrame: 53, mv: 22470, energy: 240, concerto: 626, offtune: 7093, forte2: -12 },
   ]});
-const HellsentBarrage = galbrenaAction("Forte Mid-air - Hellsent Barrage (Plunge)", { castStamina: -3000,
-  input: Input.Basic,
+const HellsentBarrage = galbrenaAction("Hellsent Barrage (Plunge)", { cast: Cast.Basic, castStamina: -3000,
   inputPriority: 2, castPosition: Position.Midair, holds: DEMON_HYPOSTASIS, endPosition: Position.Grounded,
-  animFrames: 52, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets:
+  animFrames: 52, castPriority: 6, node: Node.Forte, type: Type.Heavy, bullets:
    [{ hitFrame: 46, mv: 15905, energy: 200, concerto: 280, offtune: 6400, forte2: -12 }] });
 
 const demonForm = (): boolean => runningAction(SeraphicExecution1) || runningAction(SeraphicExecution2)
@@ -115,10 +101,8 @@ const demonForm = (): boolean => runningAction(SeraphicExecution1) || runningAct
   || runningAction(FlamewingVerdict1) || runningAction(FlamewingVerdict2) || runningAction(FlamewingVerdict3)
   || runningAction(HellsentBarrage) || runningAction(PurgatoryScourge);
 
-const Liberation = galbrenaAction("Liberation - Hellfire Absolution", { input: Input.Liberation, animFrames: 195,
-  timestop: [0, 210], motionStop: [0, 210], castPriority: 10,
-  cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Echo, bullets: [
+const Liberation = galbrenaAction("Hellfire Absolution", { cast: Cast.Liberation, animFrames: 195, timestop: [0, 210],
+  motionStop: [0, 210], cooldown: 60 * 25, type: Type.Echo, bullets: [
     { hitFrame: 156, mv: 11090, offtune: 8400 },
     { hitFrame: 174, commitFrame: 156, mv: 9074, offtune: 6873 },
     { hitFrame: 182, commitFrame: 156, mv: 9074, offtune: 6873 },
@@ -131,47 +115,42 @@ const Liberation = galbrenaAction("Liberation - Hellfire Absolution", { input: I
     { hitFrame: 241, commitFrame: 156, mv: 9074, offtune: 6873 },
     { hitFrame: 250, commitFrame: 156, mv: 9074, offtune: 6873 },
     { hitFrame: 258, commitFrame: 156, mv: 9074, offtune: 6873 },
-  ], castEnergy: -12500,
-  updateBuffs: () => applyCurrent(HELLFIRE_WINDOW, 1),
+  ], castEnergy: -12500, updateBuffs: () => applyCurrent(HELLFIRE_WINDOW, 1)
 });
 
-const Intro = galbrenaAction("Intro - Hellflare Overload", { input: Input.Intro, lacks: DEMON_HYPOSTASIS,
-  endPosition: Position.Grounded, qteFrames: 38, animFrames: 66, blocks: { swap: 47 }, animPriority: { 41: 2 },
-  castPriority: 11, motionStop: [0, 29], node: Node.Intro, cast: Cast.Intro, type: Type.Intro,
+const Intro = galbrenaAction("Hellflare Overload", { lacks: DEMON_HYPOSTASIS,
+  qteFrames: 38, animFrames: 66, blocks: { swap: 47 }, animPriority: { 41: 2 }, motionStop: [0, 29], cast: Cast.Intro,
   bullets: [{ hitFrame: 33, mv: 9412, energy: 1000, offtune: 4208, forte1: 10 }], ...DRIVE });
-const DemonIntro = Intro.variant("Intro - Hellflare Overload (Demon Hypostasis)", { holds: DEMON_HYPOSTASIS,
+const DemonIntro = Intro.variant("Hellflare Overload (Demon Hypostasis)", { holds: DEMON_HYPOSTASIS,
   bullets: [{ hitFrame: 33, mv: 9412, energy: 1000, offtune: 4208 }] });
-const SeraphicExecution2 = galbrenaAction("Forte Basic - Seraphic Execution 2", { input: Input.Basic, inputPriority: 3,
+const SeraphicExecution2 = galbrenaAction("Seraphic Execution 2", { cast: Cast.Basic, inputPriority: 3,
   after: [SeraphicExecution1, AscentOfMalice, FlamewingVerdict1, Liberation, DemonIntro], holds: DEMON_HYPOSTASIS,
-  animFrames: 42, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [
+  animFrames: 42, node: Node.Forte, type: Type.Heavy, bullets: [
     { hitFrame: 19, mv: 2784, energy: 40, concerto: 139, offtune: 1120, forte2: -3 },
     { hitFrame: 28, mv: 2784, energy: 40, concerto: 139, offtune: 1120, forte2: -3 },
     { hitFrame: 38, mv: 8351, energy: 120, concerto: 417, offtune: 3360, forte2: -3 },
   ]});
-const FlamewingVerdict2 = galbrenaAction("Forte Heavy - Flamewing Verdict 2", { castStamina: -1000,
-  input: Input.BasicHold,
+const FlamewingVerdict2 = galbrenaAction("Flamewing Verdict 2", { cast: Cast.Heavy, castStamina: -1000,
   inputPriority: 1, after: [FlamewingVerdict1, DemonIntro], holds: DEMON_HYPOSTASIS, animFrames: 22, castPriority: 3,
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  node: Node.Forte, bullets: [
     { hitFrame: 2, mv: 3835, energy: 61, concerto: 293, offtune: 1543, forte2: -4 },
     { hitFrame: 13, mv: 3835, energy: 61, concerto: 293, offtune: 1543, forte2: -4 },
   ]});
-const FlamewingVerdict3 = galbrenaAction("Forte Heavy - Flamewing Verdict 3", { castStamina: -1000,
-  input: Input.BasicHold,
+const FlamewingVerdict3 = galbrenaAction("Flamewing Verdict 3", { cast: Cast.Heavy, castStamina: -1000,
   inputPriority: 1, after: [FlamewingVerdict2], holds: DEMON_HYPOSTASIS, animFrames: 72, castPriority: 3,
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Echo, bullets: [
+  node: Node.Forte, type: Type.Echo, bullets: [
     { hitFrame: 30, mv: 1769, energy: 25, concerto: 77, offtune: 712, forte2: -3 },
     { hitFrame: 39, commitFrame: 30, mv: 1769, energy: 25, concerto: 77, offtune: 712, forte2: -3 },
     { hitFrame: 48, commitFrame: 30, mv: 1769, energy: 25, concerto: 77, offtune: 712, forte2: -3 },
     { hitFrame: 63, commitFrame: 30, mv: 12377, energy: 174, concerto: 533, offtune: 4981, forte2: -4 },
   ]});
 // Lowered from 11: above 10 an Outro would cut into a Liberation holding 10
-const Outro = galbrenaAction("Outro - Ashen Pursuit", { castPriority: 10, cast: Cast.Outro, type: Type.Outro,
-  bullets: [
+const Outro = galbrenaAction("Ashen Pursuit", { cast: Cast.Outro, castPriority: 10, type: Type.Outro, bullets: [
     { hitFrame: 0, mv: 7950 },
     { hitFrame: 9, commitFrame: 0, mv: 7950 },
     { hitFrame: 19, commitFrame: 0, mv: 7950 },
     { hitFrame: 34, commitFrame: 0, mv: 55650 },
-  ], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
+  ]});
 
 const BURNING_DRIVE = new Buff({
   name: "Galbrena: Burning Drive",
@@ -261,52 +240,47 @@ const GALBRENA_TALENTS = new Talent({
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritDmg, 16]],
 });
 
-const Hellstride = galbrenaAction("Dash - Hellstride", { castStamina: -2000, input: Input.Dash,
-  castPosition: Position.Grounded,
-  lacks: DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.Dash, animFrames: 20,
+const Hellstride = galbrenaAction("Hellstride", { castStamina: -2000, castPosition: Position.Grounded,
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.GroundDodge, animFrames: 20,
   animPriority: { 0: 7, 19: 6 }, castPriority: 7, type: Type.Basic, scaling: Scaling.Fixed,
   bullets: [{ hitFrame: 4, mv: 66600 }], ...DRIVE });
 
 const GB_WEAPONS = [LUX_UMBRA, NEW_STD_PISTOL, STATIC_MIST];
 const GB_ECHOES = [new EchoLoadout(CORROSAURUS_MAINSLOT, FLAMEWING_SHADOW_3PC, CLAWPRINT_2PC)];
-const BA2 = galbrenaAction("Basic - Slayer's Trigger 2", { input: Input.Basic, inputPriority: 1, animFrames: 42,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const BA2 = galbrenaAction("Slayer's Trigger 2", { cast: Cast.Basic, inputPriority: 1, animFrames: 42, type: Type.Heavy,
+  bullets: [
     { hitFrame: 10, mv: 2631, energy: 37, concerto: 52, offtune: 1176, forte1: 5 },
     { hitFrame: 16, mv: 2631, energy: 37, concerto: 52, offtune: 1176, forte1: 5 },
     { hitFrame: 32, mv: 7891, energy: 111, concerto: 155, offtune: 3528, forte1: 9 },
   ]});
-const BA12 = new ActionGroup("Basic - Slayer's Trigger 12", [BA1, BA2]);
-const BA3 = galbrenaAction("Basic - Slayer's Trigger 3", { input: Input.Basic, inputPriority: 1, animFrames: 48,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const BA12 = new ActionGroup([BA1, BA2]);
+const BA3 = galbrenaAction("Slayer's Trigger 3", { cast: Cast.Basic, inputPriority: 1, animFrames: 48, type: Type.Heavy,
+  bullets: [
     { hitFrame: 16, mv: 2860, energy: 40, concerto: 56, offtune: 1279, forte1: 5 },
     { hitFrame: 22, mv: 4289, energy: 60, concerto: 84, offtune: 1918, forte1: 5 },
     { hitFrame: 28, mv: 2860, energy: 40, concerto: 56, offtune: 1279, forte1: 5 },
     { hitFrame: 37, mv: 4289, energy: 60, concerto: 84, offtune: 1918, forte1: 5 },
   ]});
-const BA4 = galbrenaAction("Basic - Slayer's Trigger 4", { input: Input.Basic, inputPriority: 1, after: [BA3, DC],
-  animFrames: 59, castPriority: 2, bullets:
-  [{ hitFrame: 30, mv: 17786, energy: 249, concerto: 348, offtune: 7952, forte1: 15 }],
-   node: Node.Normal, cast: Cast.Basic, type: Type.Echo});
-const BA234 = new ActionGroup("Basic - Slayer's Trigger 234", [BA2, BA3, BA4]);
-const BA34 = new ActionGroup("Basic - Slayer's Trigger 34", [BA3, BA4]);
-const BA23 = new ActionGroup("Basic - Slayer's Trigger 23", [BA2, BA3]);
+const BA4 = galbrenaAction("Slayer's Trigger 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3, DC], animFrames: 59,
+  bullets:
+  [{ hitFrame: 30, mv: 17786, energy: 249, concerto: 348, offtune: 7952, forte1: 15 }], type: Type.Echo});
+const BA234 = new ActionGroup([BA2, BA3, BA4]);
+const BA34 = new ActionGroup([BA3, BA4]);
+const BA23 = new ActionGroup([BA2, BA3]);
 
-const HA1 = galbrenaAction("Heavy - Volley of Death 1", { castStamina: -1000, input: Input.BasicHold,
-  castPosition: Position.Grounded,
-  animFrames: 35, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA1 = galbrenaAction("Volley of Death 1", { cast: Cast.Heavy, castStamina: -1000, castPosition: Position.Grounded,
+  animFrames: 35, castPriority: 3, bullets: [
     { hitFrame: 10, mv: 5330, energy: 75, concerto: 105, offtune: 2383 },
     { hitFrame: 16, mv: 5330, energy: 75, concerto: 105, offtune: 2383, forte1: 10 },
   ]});
 BA2.setAfter([BA1, BA4, HA1, Liberation, Intro]);
-const HA2 = galbrenaAction("Heavy - Volley of Death 2", { castStamina: -1000, input: Input.BasicHold,
-  after: [HA1, Intro], animFrames: 22,
-  castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA2 = galbrenaAction("Volley of Death 2", { cast: Cast.Heavy, castStamina: -1000, after: [HA1, Intro],
+  animFrames: 22, castPriority: 3, bullets: [
     { hitFrame: 2, mv: 3459, energy: 49, concerto: 68, offtune: 1547, forte1: 7 },
     { hitFrame: 13, mv: 3459, energy: 49, concerto: 68, offtune: 1547, forte1: 7 },
   ]});
-const HA3 = galbrenaAction("Heavy - Volley of Death 3", { castStamina: -1000, input: Input.BasicHold, after: [HA2],
-  animFrames: 70,
-  castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Echo, bullets: [
+const HA3 = galbrenaAction("Volley of Death 3", { cast: Cast.Heavy, castStamina: -1000, after: [HA2], animFrames: 70,
+  castPriority: 3, type: Type.Echo, bullets: [
     { hitFrame: 30, mv: 1677, energy: 24, concerto: 33, offtune: 750, forte1: 5 },
     { hitFrame: 39, commitFrame: 30, mv: 1677, energy: 24, concerto: 33, offtune: 750, forte1: 5 },
     { hitFrame: 48, commitFrame: 30, mv: 1677, energy: 24, concerto: 33, offtune: 750, forte1: 5 },
@@ -314,17 +288,16 @@ const HA3 = galbrenaAction("Heavy - Volley of Death 3", { castStamina: -1000, in
   ]});
 BA3.setAfter([BA2, HA2, HA3, MA]);
 
-const HA23 = new ActionGroup("Heavy - Volley of Death 23", [HA2, HA3]);
-const HA123 = new ActionGroup("Heavy - Volley of Death 123", [HA1, HA2, HA3]);
-const SeraphicExecution3 = galbrenaAction("Forte Basic - Seraphic Execution 3", { input: Input.Basic, inputPriority: 3,
-  holds: DEMON_HYPOSTASIS, animFrames: 72, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy,
-  bullets: [
+const HA23 = new ActionGroup([HA2, HA3]);
+const HA123 = new ActionGroup([HA1, HA2, HA3]);
+const SeraphicExecution3 = galbrenaAction("Seraphic Execution 3", { cast: Cast.Basic, inputPriority: 3,
+  holds: DEMON_HYPOSTASIS, animFrames: 72, node: Node.Forte, type: Type.Heavy, bullets: [
     { hitFrame: 18, mv: 2432, energy: 34, concerto: 88, offtune: 979, forte2: -2 },
     { hitFrame: 24, commitFrame: 18, mv: 2432, energy: 34, concerto: 88, offtune: 979, forte2: -2 },
     { hitFrame: 30, commitFrame: 18, mv: 2432, energy: 34, concerto: 88, offtune: 979, forte2: -2 },
     { hitFrame: 53, mv: 17021, energy: 232, concerto: 615, offtune: 6849, forte2: -12 },
   ]});
-const SeraphicExecution4 = galbrenaAction("Forte Basic - Seraphic Execution 4", { input: Input.Basic, inputPriority: 3,
+const SeraphicExecution4 = galbrenaAction("Seraphic Execution 4", { inputPriority: 3,
   after: [SeraphicExecution3, PurgatoryScourge], holds: DEMON_HYPOSTASIS, animFrames: 57, castPriority: 2,
   node: Node.Forte, cast: Cast.Basic, type: Type.Echo, bullets: [
     { hitFrame: 10, mv: 1815, energy: 26, concerto: 77, offtune: 731, forte2: -2 },
@@ -332,9 +305,8 @@ const SeraphicExecution4 = galbrenaAction("Forte Basic - Seraphic Execution 4", 
     { hitFrame: 24, commitFrame: 10, mv: 1815, energy: 26, concerto: 77, offtune: 731, forte2: -2 },
     { hitFrame: 49, mv: 12702, energy: 178, concerto: 539, offtune: 5112, forte2: -7 },
   ], ...DRIVE });
-const SeraphicExecution5 = galbrenaAction("Forte Basic - Seraphic Execution 5", { input: Input.Basic, inputPriority: 3,
-  after: [SeraphicExecution4], holds: DEMON_HYPOSTASIS, animFrames: 83, castPriority: 2, node: Node.Forte,
-  cast: Cast.Basic, type: Type.Echo, bullets: [
+const SeraphicExecution5 = galbrenaAction("Seraphic Execution 5", { cast: Cast.Basic, inputPriority: 3,
+  after: [SeraphicExecution4], holds: DEMON_HYPOSTASIS, animFrames: 83, node: Node.Forte, type: Type.Echo, bullets: [
     { hitFrame: 36, mv: 6728, energy: 93, concerto: 254, offtune: 2708, forte2: -7 },
     { hitFrame: 66, commitFrame: 36, mv: 15699, energy: 215, concerto: 592, offtune: 6317, forte2: -13 },
   ]});
@@ -357,8 +329,10 @@ const GALBRENA_RESONATOR = new Resonator({
   element: Attribute.Fusion,
   weapon: WeaponType.Pistols,
   color: "#3454ac",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, DC, MA, MA.swapIn(), MASustained, HA1, HA2, HA3, Encroach, AscentOfMalice,
-    SeraphicExecution1, SeraphicExecution1.swapIn(), SeraphicExecution2, SeraphicExecution3, SeraphicExecution4,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA3, BA4, DC, MA, MA.swapIn(),
+    MASustained, HA1, HA2, HA3, Encroach, AscentOfMalice,
+    SeraphicExecution1, SeraphicExecution2, SeraphicExecution2.onInput(Input.SwapIn, { castPosition: Position.Grounded,
+      holds: DEMON_HYPOSTASIS }), SeraphicExecution3, SeraphicExecution4,
     SeraphicExecution5, FlamewingVerdict1, FlamewingVerdict2, FlamewingVerdict3, Ravage, PurgatoryScourge,
     HellsentBarrage, HellsentBarrage.swapIn(), Liberation, Intro, Outro, Hellstride, DemonIntro],
   maxEnergy: 12500,
@@ -370,34 +344,33 @@ const GALBRENA_RESONATOR = new Resonator({
   },
 });
 
-const SeraphicExecution2345 = new ActionGroup("Forte Basic - Seraphic Execution 2345", [SeraphicExecution2,
+const SeraphicExecution2345 = new ActionGroup([SeraphicExecution2,
   SeraphicExecution3, SeraphicExecution4, SeraphicExecution5]);
-const SeraphicExecution345 = new ActionGroup("Forte Basic - Seraphic Execution 345", [SeraphicExecution3,
-  SeraphicExecution4, SeraphicExecution5]);
-const SeraphicExecution45 = new ActionGroup("Forte Basic - Seraphic Execution 45", [SeraphicExecution4,
-  SeraphicExecution5]);
+const SeraphicExecution345 = new ActionGroup([SeraphicExecution3, SeraphicExecution4, SeraphicExecution5]);
+const SeraphicExecution45 = new ActionGroup([SeraphicExecution4, SeraphicExecution5]);
 
 const GB_ROTATION = new Rotation([
-  Intro, HA23.dash(), BA3, Encroach, MA, BA3,
+  Intro, HA23.commit(0, DODGE), BA3, Encroach, MA, BA3,
   AscentOfMalice, CORROSAURUS, Liberation,
-  SeraphicExecution2345.dash(),
+  SeraphicExecution2345.commit(0, DODGE),
   SeraphicExecution345,
   Outro,
 ]);
 
 const GB_ROTATION_ECHO = new Rotation([
-  Intro, HA23.dash(), BA3, Encroach, MA, BA3,
+  Intro, HA23.commit(0, DODGE), BA3, Encroach, MA, BA3,
   AscentOfMalice, CORROSAURUS, Liberation,
-  SeraphicExecution2.hitDash(),SeraphicExecution3.instaDash(),
-  SeraphicExecution45.dash(),
-  SeraphicExecution3.hitDash(),
-  SeraphicExecution45.dash(),
-  SeraphicExecution3.instaDash(),
+  SeraphicExecution2.hit(1, DODGE),SeraphicExecution3.insta(DODGE),
+  SeraphicExecution45.commit(0, DODGE),
+  SeraphicExecution3.hit(1, DODGE),
+  SeraphicExecution45.commit(0, DODGE),
+  SeraphicExecution3.insta(DODGE),
   SeraphicExecution45,
   Outro,
 ]);
 export const GALBRENA = new Loadout({
   id: 12081,
+  retired: [12082],
   resonator: GALBRENA_RESONATOR,
   weapons: GB_WEAPONS,
   echoes: new Echoes({
@@ -408,21 +381,6 @@ export const GALBRENA = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
       Substat.Skill, Substat.Basic),
   }),
-  rotation: { 0: GB_ROTATION },
-  sequences: GB_SEQUENCES,
-});
-export const GALBRENA_ECHO = new Loadout({
-  id: 12082,
-  resonator: GALBRENA_RESONATOR,
-  weapons: GB_WEAPONS,
-  echoes: new Echoes({
-    sets: GB_ECHOES,
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Fusion3, Mainstat.ATK1),
-    substats: substats(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
-      Substat.Skill),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
-      Substat.Skill, Substat.Basic),
-  }),
-  rotation: { 0: GB_ROTATION_ECHO },
+  rotation: [GB_ROTATION, GB_ROTATION_ECHO],
   sequences: GB_SEQUENCES,
 });

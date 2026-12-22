@@ -2,14 +2,6 @@ import { rect } from "./dom.js";
 
 const app = document.getElementById("app")!;
 
-// The negative margin cancels the aside's height, so the table alone sets the page's
-const sideFit = new ResizeObserver((entries) => {
-  for (const e of entries) {
-    const el = e.target as HTMLElement;
-    el.style.marginBottom = el.closest(".tclayout")?.classList.contains("stack") ? "" : `-${el.offsetHeight}px`;
-  }
-});
-
 export function fitSide(): void {
   const layout = app.querySelector<HTMLElement>(".tclayout");
   const side = app.querySelector<HTMLElement>(".tcside");
@@ -61,10 +53,7 @@ export function fitSide(): void {
     side.style.marginInline = wide < room ? "auto" : "0";
   }
   side.style.maxHeight = stacked ? "" : `calc(${main.clientHeight}px - var(--navh, 0px))`;
-  side.style.marginBottom = stacked ? "" : `-${side.offsetHeight}px`;
   // Floored: rounded up, rows show through a subpixel gap under the heading
   const label = app.querySelector<HTMLElement>(".tcbody > .summary-label");
   if (label) main.style.setProperty("--headtop", `${Math.floor(label.getBoundingClientRect().height)}px`);
-  sideFit.disconnect();
-  sideFit.observe(side);
 }

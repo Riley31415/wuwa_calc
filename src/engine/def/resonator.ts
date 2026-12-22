@@ -5,7 +5,7 @@ import { Gear } from "./gear.js";
 import type { GearDef, Matrix, Talent, Inherent } from "./gear.js";
 import { ctx } from "../state/runtime.js";
 import { Rarity, FULL_CONCERTO, Stat, Input, Body } from "./stats.js";
-import type { Attribute, WeaponType } from "./stats.js";
+import type { Attribute, WeaponType, Contest } from "./stats.js";
 
 export interface ResonatorDef extends GearDef {
   id: number;
@@ -21,12 +21,10 @@ export interface ResonatorDef extends GearDef {
   inherent2?: Inherent;
   weapon: WeaponType;
   maxEnergy?: number;
-  forteScale?: number | [number, number, number, number, number];
+  forteScale?: number | [number, number, number];
   maxForte1?: number;
   maxForte2?: number;
   maxForte3?: number;
-  maxForte4?: number;
-  maxForte5?: number;
   color: string;
   actions?: Action[];
   holdBefore?: (next: Action) => Action | null;
@@ -51,10 +49,10 @@ export class Resonator extends Gear {
   matrix?: Matrix;
   maxEnergy: number;
   maxConcerto = FULL_CONCERTO;
-  maxForte: [number, number, number, number, number];
+  maxForte: [number, number, number];
   caps: readonly number[];
   maxOfftune: number;
-  forteScale: [number, number, number, number, number];
+  forteScale: [number, number, number];
   color: string;
   actions: readonly Action[];
   holdFn?: (next: Action) => Action | null;
@@ -98,12 +96,11 @@ export class Resonator extends Gear {
     this.inherent1 = def.inherent1;
     this.inherent2 = def.inherent2;
     this.maxEnergy = def.maxEnergy ?? 0;
-    this.maxForte = [def.maxForte1 ?? 0, def.maxForte2 ?? 0, def.maxForte3 ?? 0, def.maxForte4 ?? 0, def.maxForte5 ??
-      0];
+    this.maxForte = [def.maxForte1 ?? 0, def.maxForte2 ?? 0, def.maxForte3 ?? 0];
     this.caps = [this.maxEnergy, this.maxConcerto, ...this.maxForte];
     this.maxOfftune = def.maxOfftune ?? 0;
     const scale = def.forteScale ?? 1;
-    this.forteScale = Array.isArray(scale) ? scale : [scale, scale, scale, scale, scale];
+    this.forteScale = Array.isArray(scale) ? scale : [scale, scale, scale];
     this.color = def.color;
     for (const k of ["intro", "dodge", "airDodge", "jump", "tuneBreak", "swapIn", "swapInAir"]) {
       if (k in def) throw new Error(
@@ -111,9 +108,9 @@ export class Resonator extends Gear {
     }
     if (!def.enemy && !def.actions?.length)
       throw new Error(`${def.name}: a resonator lists its presses in \`actions\``);
-    this.actions = def.actions ?? [];
+    this.actions = (def.actions ?? []).flatMap((a) => [a, ...a.alsoOn.map((i) => a.onInput(i))]);
     for (const a of this.actions) {
-      if (a.input === Input.Background)
+      if (a.input === Input.None)
         throw new Error(`${def.name}: ${a.name} is listed in actions but declares no input`);
     }
     this.holdFn = def.holdBefore;
@@ -130,17 +127,17 @@ export class Resonator extends Gear {
       ...this.forms.flatMap((f) => bodyPresses(f.body, { holds: f.buff }))]);
   }
   private defaults?: readonly Action[];
-  inputActions(input: Input): readonly Action[] {
-    let out = this.byInput.get(input);
+  inputActions(contest: Contest): readonly Action[] {
+    let out = this.byContest.get(contest);
     if (!out) {
-      const own = this.actions.filter((a) => a.input === input);
-      const ownBreak = input === Input.TuneBreak && own.length > 0;
-      const all = [...own, ...(ownBreak ? [] : this.defaultActions.filter((a) => a.input === input))];
-      this.byInput.set(input, (out = all.sort((a, b) => b.inputPriority - a.inputPriority)));
+      const own = this.actions.filter((a) => a.contest === contest);
+      const ownBreak = contest === Input.TuneBreak && own.length > 0;
+      const all = [...own, ...(ownBreak ? [] : this.defaultActions.filter((a) => a.contest === contest))];
+      this.byContest.set(contest, (out = all.sort((a, b) => b.inputPriority - a.inputPriority)));
     }
     return out;
   }
-  private readonly byInput = new Map<Input, readonly Action[]>();
+  private readonly byContest = new Map<Contest, readonly Action[]>();
 }
 
 export interface MainslotDef extends GearDef {

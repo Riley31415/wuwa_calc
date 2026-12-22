@@ -1,11 +1,11 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Cast, Input, Node, Scaling, Position, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
 import { casting, runningAction, queue, applyTeam, revokeTeam, applyEnemy, isHeld, applyCurrent, addGain, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { JUMP, Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
 import { HEALS, heal } from "../../engine/def/status.js";
@@ -25,44 +25,39 @@ function verinaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = verinaAction("Basic - Cultivation 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 29,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA1 = verinaAction("Cultivation 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 29,
   bullets: [{ hitFrame: 14, mv: 3786, energy: 95, concerto: 304, offtune: 7600 }]});
-const BA2 = verinaAction("Basic - Cultivation 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 35,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA2 = verinaAction("Cultivation 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 35,
   bullets: [{ hitFrame: 20, mv: 5116, energy: 128, concerto: 411, offtune: 10200 }]});
-const BA3 = verinaAction("Basic - Cultivation 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  castPosition: Position.Grounded, animFrames: 43, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const BA3 = verinaAction("Cultivation 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2],
+  castPosition: Position.Grounded, animFrames: 43, bullets: [
     { hitFrame: 20, mv: 2558, energy: 64, concerto: 205, offtune: 5100 },
     { hitFrame: 24, commitFrame: 20, mv: 2558, energy: 64, concerto: 205, offtune: 5100 },
   ]});
-const BA4 = verinaAction("Basic - Cultivation 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 43,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA3_SWAPIN = BA3.onInput(Input.SwapIn, { castPosition: Position.Grounded, animFrames: 36, bullets: [
+    { hitFrame: 22, mv: 2558, energy: 64, concerto: 205, offtune: 5100 },
+    { hitFrame: 27, commitFrame: 22, mv: 2558, energy: 64, concerto: 205, offtune: 5100 },
+  ]});
+const BA4 = verinaAction("Cultivation 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 43,
   bullets: [{ hitFrame: 10, mv: 6732, energy: 169, concerto: 541, offtune: 13600 }]});
-const BA5 = verinaAction("Basic - Cultivation 5", { input: Input.Basic, inputPriority: 1, after: [BA4], animFrames: 58,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA5 = verinaAction("Cultivation 5", { cast: Cast.Basic, inputPriority: 1, after: [BA4], animFrames: 58,
   bullets: [{ hitFrame: 10, mv: 7162, energy: 180, concerto: 576, offtune: 14400, forte1: 1 }]});
-const HA = verinaAction("Heavy - Cultivation", { castStamina: -3000, input: Input.BasicHold, maxForte1: 0,
-  castPosition: Position.Grounded,
-  animFrames: 54, animPriority: { 24: 1 }, castPriority: 5, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+const HA = verinaAction("Cultivation", { cast: Cast.Heavy, castStamina: -3000, maxForte1: 0,
+  castPosition: Position.Grounded, animFrames: 54, animPriority: { 24: 1 }, castPriority: 5,
   bullets: [{ hitFrame: 38, mv: 9941, energy: 250, concerto: 800, offtune: 20000 }]});
-const MA1 = verinaAction("Mid-air - Cultivation 1", { castStamina: -500, input: Input.Basic,
-  castPosition: Position.Midair, maxForte1: 0,
-  animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const MA1 = verinaAction("Cultivation 1", { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair,
+  maxForte1: 0, animFrames: 21, castPriority: 2,
   bullets: [{ hitFrame: 15, mv: 5637, energy: 141, concerto: 453, offtune: 11340 }]});
-const MHA = verinaAction("Heavy - Cultivation (Mid-air)", { castStamina: -3000, input: Input.BasicHold,
-  castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 39, animPriority: { 29: 3 }, castPriority: 6, node: Node.Normal,
-  cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 31, mv: 6164, energy: 51, concerto: 100,
+const MHA = verinaAction("Cultivation (Mid-air)", { cast: Cast.Heavy, castStamina: -3000, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 39, animPriority: { 29: 3 }, castPriority: 6,
+  bullets: [{ hitFrame: 31, mv: 6164, energy: 51, concerto: 100,
   offtune: 12400 }]});
-const DC = verinaAction("Dodge Counter - Cultivation", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], animFrames: 20,
-  animPriority: { 18: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
+const DC = verinaAction("Cultivation", { cast: Cast.DodgeCounter,
+  animFrames: 20, animPriority: { 18: 2 }, castPriority: 8,
   bullets: [{ hitFrame: 14, mv: 12923, energy: 325, concerto: 560, offtune: 14000 }]});
 
-const Skill = verinaAction("Skill - Botany Experiment", { input: Input.Skill, animFrames: 65, animPriority: { 64: 2 },
-  castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = verinaAction("Botany Experiment", { cast: Cast.Skill, animFrames: 65, animPriority: { 64: 2 },
+  castPriority: 4, cooldown: 60 * 12, bullets: [
     { hitFrame: 24, mv: 3579, energy: 300, offtune: 5320 },
     { hitFrame: 27, commitFrame: 24, mv: 3579, energy: 300, offtune: 5320 },
     { hitFrame: 30, commitFrame: 24, mv: 3579, energy: 300, offtune: 5320 },
@@ -71,55 +66,46 @@ const Skill = verinaAction("Skill - Botany Experiment", { input: Input.Skill, an
 
 const STARFLOWER_CONCERTO = { updateDebuffs: () => addGain({ concerto: 1200 }) };
 
-const StarflowerHeavy = verinaAction("Forte Heavy - Starflower Blooms", { endPosition: Position.Midair,
-  input: Input.BasicHold, castPosition: Position.Grounded, minForte1: 1, animFrames: 60, animPriority: { 30: 1 },
-  castPriority: 5, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const StarflowerHeavy = verinaAction("Starflower Blooms", { cast: Cast.Heavy, endPosition: Position.Midair,
+  castPosition: Position.Grounded, minForte1: 1, animFrames: 60, animPriority: { 30: 1 }, castPriority: 5,
+  node: Node.Forte, bullets: [
     { hitFrame: 38, mv: 6495, energy: 116, concerto: 186, offtune: 5840,
       ...STARFLOWER_CONCERTO },
     { hitFrame: 49, mv: 9742, energy: 175, concerto: 280, offtune: 8760 },
   ], castForte1: -1});
-const ForteMidair1 = verinaAction("Forte Mid-air - Starflower Blooms 1",
-    { castStamina: -500, input: Input.Basic, castPosition: Position.Midair, minForte1: 1, animFrames: 21,
-      castPriority: 2,
-      node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 15, mv: 6764, energy: 141,
+const ForteMidair1 = verinaAction("Starflower Blooms 1",
+    { castStamina: -500, castPosition: Position.Midair, minForte1: 1, animFrames: 21, castPriority: 2, node: Node.Forte,
+      cast: Cast.Basic, bullets: [{ hitFrame: 15, mv: 6764, energy: 141,
       concerto: 453, offtune: 11340 }], castForte1: -1, ...STARFLOWER_CONCERTO });
-const MA2 = verinaAction("Mid-air - Cultivation 2", { castStamina: -500, input: Input.Basic, inputPriority: 1,
-  maxForte1: 0,
-  after: [MA1, ForteMidair1], castPosition: Position.Midair, animFrames: 18, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 5319, energy: 133, concerto: 428,
+const MA2 = verinaAction("Cultivation 2", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, maxForte1: 0,
+  after: [MA1, ForteMidair1], castPosition: Position.Midair, animFrames: 18, castPriority: 2,
+  bullets: [{ hitFrame: 12, mv: 5319, energy: 133, concerto: 428,
   offtune: 10700 }]});
-const ForteMidair2 = verinaAction("Forte Mid-air - Starflower Blooms 2",
-    { castStamina: -500, input: Input.Basic, inputPriority: 1, after: [ForteMidair1, MA1],
-      castPosition: Position.Midair, minForte1: 1,
-      animFrames: 18, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
+const ForteMidair2 = verinaAction("Starflower Blooms 2",
+    { castStamina: -500, inputPriority: 1, after: [ForteMidair1, MA1], castPosition: Position.Midair, minForte1: 1,
+      animFrames: 18, castPriority: 2, node: Node.Forte, cast: Cast.Basic,
       bullets: [{ hitFrame: 12, mv: 6382, energy: 133, concerto: 428, offtune: 10700 }], castForte1: -1,
       ...STARFLOWER_CONCERTO });
-const MA3 = verinaAction("Mid-air - Cultivation 3", { castStamina: -500, input: Input.Basic, inputPriority: 1,
-  maxForte1: 0,
-  after: [MA2, ForteMidair2], castPosition: Position.Midair, animFrames: 33, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA3 = verinaAction("Cultivation 3", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, maxForte1: 0,
+  after: [MA2, ForteMidair2], castPosition: Position.Midair, animFrames: 33, castPriority: 2, bullets: [
     { hitFrame: 24, mv: 2542, energy: 63, concerto: 204, offtune: 5114 },
     { hitFrame: 28, commitFrame: 24, mv: 2542, energy: 63, concerto: 204, offtune: 5114 },
     { hitFrame: 32, commitFrame: 24, mv: 2542, energy: 63, concerto: 204, offtune: 5114 },
   ]});
-const ForteMidair3 = verinaAction("Forte Mid-air - Starflower Blooms 3",
-    { castStamina: -500, input: Input.Basic, inputPriority: 1, after: [ForteMidair2, MA2],
-      castPosition: Position.Midair, minForte1: 1,
-      animFrames: 33, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const ForteMidair3 = verinaAction("Starflower Blooms 3",
+    { cast: Cast.Basic, castStamina: -500, inputPriority: 1, after: [ForteMidair2, MA2], castPosition: Position.Midair,
+      minForte1: 1, animFrames: 33, castPriority: 2, node: Node.Forte, bullets: [
     { hitFrame: 24, mv: 3050, energy: 63, concerto: 204, offtune: 5114,
       ...STARFLOWER_CONCERTO },
     { hitFrame: 28, commitFrame: 24, mv: 3050, energy: 63, concerto: 204, offtune: 5114 },
     { hitFrame: 32, commitFrame: 24, mv: 3050, energy: 63, concerto: 204, offtune: 5114 },
   ], castForte1: -1});
 
-const Liberation = verinaAction("Liberation - Arboreal Flourish", {
-  input: Input.Liberation, animFrames: 150, blocks: { swap: 138 }, castPriority: 10, timestop: [0, 106],
-    motionStop: [0, 59], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+const Liberation = verinaAction("Arboreal Flourish", { cast: Cast.Liberation, animFrames: 150, blocks: { swap: 138 },
+  timestop: [0, 106], motionStop: [0, 59], cooldown: 60 * 25, bullets: [
     { hitFrame: 58, mv: 19881 },
     { hitFrame: 85, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
-  ], castEnergy: -17500,
-  updateBuffs: () => applyEnemy(PHOTOSYNTHESIS_MARK, 12),
+  ], castEnergy: -17500, updateBuffs: () => applyEnemy(PHOTOSYNTHESIS_MARK, 12)
 });
 const PHOTOSYNTHESIS_FIELD = new ActionField("Verina: Photosynthesis Mark");
 const PhotosynthesisTick = verinaAction("Liberation - Photosynthesis Mark", {
@@ -130,13 +116,10 @@ const S6Tick = PhotosynthesisTick.variant("Liberation - Photosynthesis Mark (S6)
   bullets: [{ hitFrame: 32, commitFrame: 0, mv: 995, updateDebuffs: () => applyCurrent(HEALS, 1) }],
 });
 
-const Intro = verinaAction("Intro - Verdant Growth", { input: Input.Intro, endPosition: Position.Grounded,
-  qteFrames: 52, animFrames: 98, blocks: { swap: 83 }, animPriority: { 52: 4, 76: 1 }, castPriority: 11,
-  motionStop: [4, 54], node: Node.Intro, cast: Cast.Intro, type: Type.Intro,
+const Intro = verinaAction("Verdant Growth", { cast: Cast.Intro, qteFrames: 52,
+  animFrames: 98, blocks: { swap: 83 }, animPriority: { 52: 4, 76: 1 }, motionStop: [4, 54],
   bullets: [{ hitFrame: 62, mv: 9941, energy: 1000, offtune: 11230 }], castForte1: 1});
-const Outro = verinaAction("Outro - Blossom", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+const Outro = verinaAction("Blossom", { cast: Cast.Outro, animFrames: 0,
   updateBuffs: () => {
     applyTeam(VERINA_OUTRO, 1);
     applyTeam(BLOSSOM_HEALS, BLOSSOM_HEALS.maxStacks);
@@ -144,7 +127,7 @@ const Outro = verinaAction("Outro - Blossom", {
       applyCurrent(HEALS, 1);
       applyTeam(S1_HEALS, S1_HEALS.maxStacks);
     }
-  },
+  }
 });
 const BLOSSOM_HEALS = coordinatedBuff("Verina: Blossom (heals)", 5, () => VERINA_RESONATOR, heal);
 
@@ -227,7 +210,8 @@ const VERINA_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Rectifier,
   color: "#cfee7a",
-  actions: [BA1, BA2, BA3, BA3.swapIn(), BA4, BA5, HA, MA1, MA1.swapIn(), MA2, MA3, MHA, DC, Skill, StarflowerHeavy,
+  actions: [BA1, BA2, BA3, BA3_SWAPIN, BA4, BA5, HA, MA1, MA1.onInput(Input.SwapIn, { castPosition: Position.Midair }),
+    MA2, MA3, MHA, DC, Skill, StarflowerHeavy,
     ForteMidair1, ForteMidair2, ForteMidair3, Liberation, Intro, Outro],
   maxEnergy: 17500,
   maxForte1: 4,
@@ -241,15 +225,25 @@ const VERINA_RESONATOR = new Resonator({
 
 });
 
-const BA345 = new ActionGroup("Basic - Cultivation 345", [BA3, BA4, BA5]);
+const BA345 = new ActionGroup([BA3, BA4, BA5]);
 
 const VR_LOOP = new Rotation([
   SWAPIN, BA345, Liberation,
-  Skill.jump(), ForteMidair1, ForteMidair2,
+  Skill.commit(0, JUMP), ForteMidair1, ForteMidair2,
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
 
   Intro, Liberation,
-  Skill.jump(), ForteMidair1, ForteMidair2,
+  Skill.commit(0, JUMP), ForteMidair1, ForteMidair2,
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
+]);
+
+const VR_LOOP_S2 = new Rotation([
+  SWAPIN, BA3, Liberation,
+  Skill.commit(0, JUMP), ForteMidair1, ForteMidair2,
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
+
+  Intro, Liberation,
+  Skill.commit(0, JUMP), ForteMidair1, ForteMidair2,
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
 ]);
 
@@ -272,6 +266,6 @@ export const VERINA = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Er, Substat.Liberation, Substat.AtkPct,
       Substat.Basic, Substat.Heavy),
   }),
-    rotation: VR_LOOP,
+  rotation: { 0: VR_LOOP, 2: [VR_LOOP_S2, VR_LOOP] },
   sequences: [VERINA_S1, VERINA_S2, VERINA_S3, VERINA_S4, VERINA_S5, VERINA_S6],
 });

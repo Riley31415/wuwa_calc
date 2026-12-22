@@ -5,6 +5,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 - `assets/banners/`, a folder per source:
   - `drip/<id>.webp`: the official 16:9 drip art, 1920 wide. Anna's, Lucielle's and the
     Waybreaker's have their name printed on
+  - `drip/<id>_alt.webp`: a fan piece, the preview's art only where there is no drip art (# alt art)
   - `posters/<id>.webp`: the official portrait poster, name and logo printed on, up to 1080 wide: everyone but the Rovers
     and the Waybreaker
   - `static/<id>/`: the five standard resonators, who have no animated set: `art.webp`, their see-through convene art,
@@ -15,9 +16,8 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 - the full banner (`bannerLayers`, ids in `BANNER_ART`, `src/page/ui/banners.ts`): the drip art, or the static one for
   the ids in `STATIC_BANNER` (no drip art). A team page's backdrop uses it where
   there is no animated set
-- a preview is cut by `python tools/banners/preview.py [id ...]` from the drip art, else the static one, else the
-  poster, a lettered one
-  cropped past its name (`PAST_NAME`). Its `FACES` table, set by hand, holds where each face is, whether its eyes land
+- a preview is cut by `python tools/banners/preview.py [id ...]` from the drip art, else the alt art, else
+  the static one, else the poster, a lettered one cropped past its name (`PAST_NAME`). Its `FACES` table, set by hand, holds where each face is, whether its eyes land
   1/3 or 2/3 down, and how much of the art's width shows
 - animated set: `assets/banners/animated/<id>/`, listed in `ANIMATED_ART` with its stage's place on its banner
   (`[x, y, w, a]`: left and top over the banner's width and height, side over its width, the banner's width
@@ -84,6 +84,17 @@ How a resonator gets its art: the static banner, the animated set, and the tools
   each set's folder (`client`). The client cooks its pages at 6144 wide (3072 for the newest: 1212, 1213, 1311,
   1312, 1413, 1512, 1513), past every shrunk width (the widest is 1410's 3785)
 - fetch with curl: Python's own certificate store rejects api.wuwalab.com
+
+# alt art
+Nine fan pieces for 4.0, from the official fan account 鸣潮先行公约
+(`https://www.bilibili.com/opus/1284604227005448290`, Dec 22 2026), scaled to 1920×1080.
+- ids: 1213 Anna, 1512 Lily, 1513 Lucielle, whose previews use their drip art instead. The unreleased
+  go by name until they have an id: `april`, `cairn`, `gordia`, `iya`, `simulsys`, `amethyst`. The resonators page
+  lists them grayed out, by the patch in `UNRELEASED` (`src/page/resonators.ts`), and not by attribute
+- the post names no characters: they were told apart by eye. `amethyst` is matched to the textures of the client's
+  `R2T1AimoxishiMd10011`, and isn't announced
+- artists, as the post lists them (it doesn't say who drew which): 九钱算六卦, -inoriac-, KANA酱, 大地寂寂, 来自异世界的雨,
+  咸DOOOOOR, nomi同学, 華野, 若干爪. It says the works are authorized (for that post)
 
 # banner sources (Dec 11 2026)
 Static: where the full banner came from (`drip/`, or `static/` for the standard selector),

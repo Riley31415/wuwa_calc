@@ -151,7 +151,7 @@ function render(done = false): void {
     `<div class="c tiergap"></div><div class="c tierhead">${title}</div>`).join("");
   const boxes = settingsBox({ cost: filters.cost, mode: true, matrix: filters.matrix.length > 0 });
   const figure = teamMode.toUpperCase();
-  drawPage(app, boxes, "", BLOCKS.length * 2 + 1, head, body, [
+  drawPage(app, boxes, "", head, body, [
     `<span class="readme-lead">This Tier List automatically ranks each character based on their best team's `
       + `${figure}.</span>`,
     `Tier cutoffs are auto generated multiples of ${fmt(CUT_STEP[teamMode])} ${figure} that roughly equalize the `

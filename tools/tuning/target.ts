@@ -332,8 +332,8 @@ export class Target {
         });
         state.active = 0;
         withTeam(state, () => equipEnemy(TUNE_BREAK_ENEMY));
-        const { sections, end, blind } = runRotations(state, members.map((m, i) => m.loadout.rotationAt(this.combo[i]!
-          .sequence)), 4);
+        const { sections, end, blind } = runRotations(state, members.map((m, i) => m.loadout.rotationsAt(this.combo[i]!
+          .sequence)[this.combo[i]!.rotation]!), 4);
         if (blind && !replay) continue;
         const name = members[this.slot]!.name;
         return (sections.flat() as ResolvedSnapshot[]).filter((s) => s.slot === name && s.avg !== 0 && s.starts <= end);

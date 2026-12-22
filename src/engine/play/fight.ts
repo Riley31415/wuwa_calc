@@ -1,12 +1,12 @@
-import { resolvedIntro, INTRO_ENTRY, SWAP, leavesField, ActionGroup, MoveAfter, TimedStep, SKIP, EveryOther } from "../def/action.js";
+import { resolvedIntro, INTRO_ENTRY, SWAP, CONTINUE, leavesField, ActionGroup, pressBefore, TimedStep, SKIP, EveryOther } from "../def/action.js";
 import type { Action } from "../def/action.js";
 import { DOUBLE_ENTRY, SWAP_EXIT, FREE_INTRO } from "../def/markers.js";
 import { isCast } from "../hooks/reads.js";
-import { PLAYING, run, swapInOf } from "./run.js";
+import { PLAYING, run, swapInOf, swapInAt } from "./run.js";
 import type { Result } from "../score/result.js";
-import { inputActions } from "./inputs.js";
-import { teamPlayable, slotPosition, checkSwapOuts, trailingRun } from "../def/rotation.js";
+import { teamPlayable, slotPosition, checkSwapOuts, trailingRun, pressOf } from "../def/rotation.js";
 import type { Rotation, Chain } from "../def/rotation.js";
+import { inputActions } from "./inputs.js";
 import { ctx, resolving } from "../state/runtime.js";
 import type { State } from "../state/state.js";
 import { Position, Cast, Input } from "../def/stats.js";
@@ -36,8 +36,8 @@ function fromNeutral(state: State, list: Action[]): Action[] {
   ctx.slot = state.slot;
   if ((first instanceof TimedStep && first.noSkip) || !pressNow(first)) return list;
   const rest = group && group.actions.length - 1 > group.trailing
-    ? [new ActionGroup(group.name, group.actions.slice(1), group.trailing), ...list.slice(1)]
-    : list.slice(list[1] instanceof MoveAfter && list[1].press === entry ? 2 : 1);
+    ? [group.withoutFirst(), ...list.slice(1)]
+    : list.slice(list[1] && pressBefore(list[1]) === entry ? 2 : 1);
   for (const later of rest) {
     const next = pressNow(later);
     if (!next) continue;
@@ -82,11 +82,31 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
   const why = teamPlayable(rotations, state.slots.map((s) => s.name));
   if (why) throw new Error(why);
   const visited = new Set<number>();
-  const arrivingSwapIn = (i: number): Action | null => swapInOf(state, i, state.real);
+  const swapInto = (i: number): void => state.slots[i]!.swappedInto(Math.max(state.real, state.playsTo));
+  const arrivingSwapIn = (i: number): Action | null => swapInOf(state, i);
+  const chainOverriding = (i: number, chains: readonly Chain[]): Chain => {
+    const slot = state.slots[i]!, goesOn = slot.canContinue(Math.max(state.real, state.playsTo));
+    const carriesOn = goesOn && chains.find((c) => c.swapIn === CONTINUE);
+    if (carriesOn) return carriesOn;
+    const swapIns = new Set(inputActions(slot, Input.SwapIn).map(pressOf)), usual = swapInAt(state, i);
+    const open = chains.filter((c) => {
+      ctx.slot = slot;
+      const press = c.swapIn === CONTINUE ? null : pressNow(c.swapIn!);
+      return !!press && press.availableOn(slot, null);
+    });
+    const chain = open.find((c) => !swapIns.has(c.swapIn!)) ?? open.find((c) => c.swapIn === usual) ?? open[0] ??
+      (chains.length === 1 ? chains[0] : undefined);
+    if (!chain) throw new Error(`${slot.name} is swapped back into during their ${slot.playing!.action.name}, but no `
+      + `SWAPIN chain opens on a press that can end it (only ${chains.map((c) => c.swapIn!.name).join(", ")}) — write `
+      + `one${goesOn ? ", or CONTINUE to play it on" : ""}`);
+    return chain;
+  };
+  const stillThere = (i: number): boolean => state.slots[i]!.standsAt(Math.max(state.real, state.playsTo));
   const openerChain = (i: number): Chain | null => {
     const r = rotations[i]!;
     const lists = [!visited.has(i) ? r.firstOpeners : [], r.openers.length ? r.openers : r.firstOpeners];
     if (!lists.some((l) => l.length)) return null;
+    if (stillThere(i)) return chainOverriding(i, lists.flat());
     const want = arrivingSwapIn(i);
     for (const list of lists) for (const c of list) if (c.swapIn === want) return c;
     const only = lists.find((l) => l.length)!;
@@ -118,6 +138,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     const list = rotations[i]!.preOpeners;
     if (!list.length) throw new Error(
       `${state.slots[i]!.name} is swapped into for a pre-visit but declares no SWAPIN chain running into it`);
+    if (stillThere(i)) return chainOverriding(i, list);
     const want = arrivingSwapIn(i);
     return list.find((c) => c.swapIn === want) ?? (list.length === 1 ? list[0]! : (() => {
       throw new Error(`${state.slots[i]!.name} swaps in on ${want?.name ?? "nothing"} for a pre-visit, but no `
@@ -227,7 +248,8 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     if (state.lastHandoff) {
       if (state.successor && state.lastHandoff.from) state.successor.set(state.lastHandoff.from,
         { slot: i, visit: chain });
-      state.slots[i]!.arrive(state.lastHandoff.at);
+      if (chain.cast) state.slots[i]!.arrive(state.lastHandoff.real);
+      state.slots[i]!.handoffAt = state.lastHandoff.at;
       state.lastHandoff = null;
     }
     if (!state.slots[i]!.resonator) throw new Error(`${state.slots[i]!.name} outros but has no Resonator equipped`);
@@ -256,7 +278,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     state.outroDir = 1;
     const name = state.slots[i]!.name;
     const resolvedSwap = !swapped && !!chain.exit?.resolveFn && snaps.some((r) => r.member === name &&
-      r.action.input === Input.SwapOut && r.action.cast !== Cast.Outro && !r.queued);
+      r.action.plainSwap && !r.queued);
     if (resolvedSwap) swapped = true;
     if (final && !swapped) {
       const next = state.successor ? state.successorOf(chain) : null;
@@ -264,11 +286,11 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
       finalFrom = i;
     }
     if (swapped) {
-      const handoff = state.gameOf(Math.max(state.real, state.playsTo));
-      state.slots[to]!.swappedInto(Math.max(state.real, state.playsTo));
+      const real = Math.max(state.real, state.playsTo), at = state.gameOf(real);
+      swapInto(to);
       state.active = to;
-      state.slots[to]!.arrive(handoff);
-      state.lastHandoff = { from: chain, at: handoff };
+      state.slots[to]!.handoffAt = at;
+      state.lastHandoff = { from: chain, real, at };
     }
     let at = -1;
     if (closes && !swapped && !final) {
@@ -326,7 +348,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     out[section]!.push(...run(state, fresh ? fromNeutral(state, chain) : chain));
     fresh = false;
     state.swapTo = -1;
-    if (!stays) state.slots[next]!.swappedInto(Math.max(state.real, state.playsTo));
+    if (!stays) swapInto(next);
     state.active = next;
   }
   state.inStart = false;
@@ -360,13 +382,14 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
       } else {
         state.active = nxt;
         state.outroDir = -1;
+        if (state.lastHandoff) state.slots[nxt]!.arrive(state.lastHandoff.real);
         const body = [d.cast!, ...d.body];
         checkSwapOuts(state.slots[nxt]!.name, body);
         state.swapTo = i;
         place(run(state, [...body, SWAP]));
         state.swapTo = -1;
         state.outroDir = 1;
-        state.slots[i]!.swappedInto(Math.max(state.real, state.playsTo));
+        swapInto(i);
         state.active = i;
         runChain(i, openerChain(i)!);
         return;
@@ -376,13 +399,14 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
     if (ownSwap && ownSwap.exit === SWAP_EXIT && !doubled.has(i) && !mained.has(i)) {
       doubled.add(i);
       state.outroDir = -1;
+      if (state.lastHandoff) state.slots[i]!.arrive(state.lastHandoff.real);
       const body = [ownSwap.cast!, ...ownSwap.body];
       checkSwapOuts(state.slots[i]!.name, body);
       state.swapTo = giver;
       place(run(state, [...body, SWAP]));
       state.swapTo = -1;
       state.outroDir = 1;
-      state.slots[giver]!.swappedInto(Math.max(state.real, state.playsTo));
+      swapInto(giver);
       state.active = giver;
       runChain(giver, openerChain(giver)!);
     }

@@ -342,15 +342,15 @@ export function prospectiveRows(f: Filters = filters): number {
     .reduce((sum, [, members]) => sum + estimatedRowCount(members, f), pinnedRows.size);
 }
 
-const COMBO_KEY = /^(\d+)\.(\d+)\.(\d+)\.s(\d+)\.r(\d+)(\.m)?(\.h)?$/;
+const COMBO_KEY = /^(\d+)\.(\d+)\.(\d+)\.s(\d+)\.r(\d+)\.o(\d+)(\.m)?(\.h)?$/;
 
 export function picksOfKey(key: string): Pick[] | null {
   const picks: Pick[] = [];
   for (const k of key.split("-").slice(1)) {
     const p = COMBO_KEY.exec(k);
     if (!p) return null;
-    picks.push({ weapon: +p[1]!, echo: +p[2]!, mainstat: +p[3]!, sequence: +p[4]!, refine: +p[5]!, matrix: !!p[6],
-      highSubs: !!p[7] });
+    picks.push({ weapon: +p[1]!, echo: +p[2]!, mainstat: +p[3]!, sequence: +p[4]!, refine: +p[5]!, matrix: !!p[7],
+      highSubs: !!p[8], rotation: +p[6]! });
   }
   return picks;
 }
@@ -366,7 +366,7 @@ export function rowFromKey(key: string): TeamRow | null {
     const pick = picks[i]!;
     if (!l.refinements[pick.weapon]?.[pick.refine] || !echoPicks(members[i]!, members).includes(pick.echo) ||
       !l.mainstats[pick.mainstat] || !l.fits(pick.echo, pick.mainstat) || (pick.matrix && !l.resonator.matrix) ||
-      pick.sequence < l.minSequence) return null;
+      pick.sequence < l.minSequence || !l.rotationsAt(pick.sequence)[pick.rotation]) return null;
     combo.push(comboOf(l, pick));
   }
   return { key, teamKey, members, combo };

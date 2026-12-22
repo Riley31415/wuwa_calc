@@ -36,24 +36,27 @@ FACES = {
     1307: (.39, .255, LOWER, 1), 1402: (.55, .21, LOWER, 1), 1403: (.44, .19, LOWER, 1),
     1504: (.49, .285, LOWER, 1), 1601: (.37, .19, LOWER, 1), 1602: (.47, .187, LOWER, 1),
     7101: (.49, .112, UPPER, .57),
+    "amethyst": (.472, .258, UPPER, .7), "april": (.461, .232, UPPER, .7), "cairn": (.661, .226, UPPER, ZOOMED),
+    "gordia": (.515, .207, UPPER, ZOOMED), "iya": (.5125, .266, UPPER, ZOOMED), "simulsys": (.495, .308, UPPER, .7),
 }
 # the left edge of an art whose drip has its name printed on, past the lettering
 PAST_NAME = {1213: .2, 1513: .37}
 ROVERS = {1309, 1406, 1501, 1604}
 
 
-def art_of(id_: int) -> Image.Image:
+def art_of(id_: int | str) -> Image.Image:
     banners = ROOT / "assets" / "banners"
     drip, static = banners / "drip" / f"{1501 if id_ in ROVERS else id_}.webp", banners / "static" / str(id_)
-    if drip.exists():
-        return Image.open(drip).convert("RGB")
+    for art in (drip, banners / "drip" / f"{id_}_alt.webp"):
+        if art.exists():
+            return Image.open(art).convert("RGB")
     if not static.exists():
         return Image.open(banners / "posters" / f"{id_}.webp").convert("RGB")
     backdrop, art = (Image.open(static / f"{layer}.webp") for layer in ("backdrop", "art"))
     return Image.alpha_composite(backdrop.convert("RGBA"), art).convert("RGB")
 
 
-def save_preview(id_: int) -> None:
+def save_preview(id_: int | str) -> None:
     art, (x, y, place, share) = art_of(id_), FACES[id_]
     width = art.width * share
     height = width * HEIGHT / WIDTH
@@ -68,5 +71,5 @@ def save_preview(id_: int) -> None:
 
 
 (ROOT / "assets" / "banners" / "preview").mkdir(exist_ok=True)
-for resonator in [int(a) for a in sys.argv[1:]] or FACES:
+for resonator in [int(a) if a.isdigit() else a for a in sys.argv[1:]] or FACES:
     save_preview(resonator)

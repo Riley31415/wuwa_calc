@@ -8,7 +8,6 @@ dist/bundle/*.map
 !dist/solves/
 
 tools/tuning/out/
-tools/clones/out/
 tools/explorer/build/
 tools/explorer/out/
 tools/banners/models/

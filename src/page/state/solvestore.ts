@@ -51,7 +51,7 @@ function picksFit(key: string, picks: Pick[]): boolean {
     const l = team.loadouts[i]!;
     return p.weapon < l.weapons.length && p.refine < (l.refinements[p.weapon]?.length ?? 0) &&
       !!l.echoLoadouts[p.echo]?.fits(roster) && p.mainstat < l.mainstats.length && l.fits(p.echo, p.mainstat)
-      && p.sequence >= l.minSequence;
+      && p.sequence >= l.minSequence && p.rotation < l.rotationsAt(p.sequence).length;
   });
 }
 function levelsFit(key: string, picks: Pick[]): boolean {

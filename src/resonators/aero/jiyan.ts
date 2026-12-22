@@ -1,10 +1,10 @@
-import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Position, Body, Input } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { onAction, runningAction, casting, triggeredAction, isActive, onCast, queueOn, queueQTE, applyCurrent, revokeCurrent, isHeld, removeStack, applyTeam, forte1, addGain, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { SWAP, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { DODGE, SWAP, Action, Cooldown } from "../../engine/def/action.js";
 import { START_LAST } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
 import { VERDANT_SUMMIT } from "../../weapons/broadblade.js";
@@ -23,9 +23,8 @@ function jiyanAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
 }
 
-const HA = jiyanAction("Heavy - Lone Lance", { castStamina: -2500, input: Input.BasicHold, animFrames: 44,
-  castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = jiyanAction("Lone Lance", { cast: Cast.Heavy, castStamina: -2500, animFrames: 44, castPriority: 2,
+  bullets: [
     { hitFrame: 14, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
     { hitFrame: 17, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
     { hitFrame: 24, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
@@ -33,52 +32,43 @@ const HA = jiyanAction("Heavy - Lone Lance", { castStamina: -2500, input: Input.
     { hitFrame: 40, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
     { hitFrame: 43, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
   ]});
-const HA3 = jiyanAction("Heavy - Abyssal Slash", { input: Input.BasicHold, after: [HA], animFrames: 37,
-  castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+const HA3 = jiyanAction("Abyssal Slash", { cast: Cast.Heavy, after: [HA], animFrames: 37, castPriority: 2,
   bullets: [{ hitFrame: 22, mv: 8171, energy: 102, concerto: 205, offtune: 3288, forte1: 2 }] });
 
-const MA = jiyanAction("Mid-air - Lone Lance Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 50, castPriority: 6, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [{ hitFrame: 41, mv: 12326, energy: 51, concerto: 100, offtune: 4960, forte1: 7 }] });
-const MA2 = jiyanAction("Mid-air - Lone Lance Plunge (Follow-Up)", { input: Input.Basic, after: [MA], animFrames: 53,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const MA = jiyanAction("Lone Lance Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 50, castPriority: 6,
+  bullets: [{ hitFrame: 41, mv: 12326, energy: 51, concerto: 100, offtune: 4960, forte1: 7 }] });
+const MA2 = jiyanAction("Lone Lance Plunge (Follow-Up)", { cast: Cast.Basic, after: [MA], animFrames: 53,
   bullets: [{ hitFrame: 29, mv: 15566, energy: 195, concerto: 391, offtune: 6264, forte1: 5 }] });
-const DC = jiyanAction("Dodge Counter - Lone Lance", { inputPriority: 10, input: Input.Basic, after: [SUCCESSFUL_DODGE],
-  animFrames: 44,
-  animPriority: { 0: 2, 40: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
-  bullets: [
+const DC = jiyanAction("Lone Lance", { cast: Cast.DodgeCounter,
+  animFrames: 44, animPriority: { 0: 2, 40: 2 }, castPriority: 2, bullets: [
     { hitFrame: 14, mv: 12584, energy: 158, concerto: 166, offtune: 2664, forte1: 4 },
     { hitFrame: 31, mv: 12584, energy: 158, concerto: 166, offtune: 2664, forte1: 4 },
   ]});
 
 const QINGLOONG_MODE = new Buff({ duration: 60 * 10 });
 
-const BA1 = jiyanAction("Basic - Lone Lance 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: QINGLOONG_MODE, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 12, mv: 7316, energy: 92, concerto: 184, offtune: 2944, forte1: 1 }] });
-const BA2 = jiyanAction("Basic - Lone Lance 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 17,
-  castPriority: 2, bullets: [{ hitFrame: 5, mv: 4373, energy: 55, concerto: 110, offtune: 1760, forte1: 1 }],
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
-const BA2_SWAPIN = BA2.variant(BA2.name, { input: Input.SwapIn, inputPriority: 0, castPosition: Position.Grounded,
-  lacks: QINGLOONG_MODE, animFrames: 26,
+const BA1 = jiyanAction("Lone Lance 1", { cast: Cast.Basic, castPosition: Position.Grounded, lacks: QINGLOONG_MODE,
+  animFrames: 24, bullets: [{ hitFrame: 12, mv: 7316, energy: 92, concerto: 184, offtune: 2944, forte1: 1 }] });
+const BA2 = jiyanAction("Lone Lance 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 17,
+  bullets: [{ hitFrame: 5, mv: 4373, energy: 55, concerto: 110, offtune: 1760, forte1: 1 }]});
+const BA2_SWAPIN = BA2.variant(BA2.label, { input: Input.SwapIn, inputPriority: 0, castPosition: Position.Grounded,
+  animFrames: 26,
   bullets: [{ hitFrame: 12, mv: 4373, energy: 55, concerto: 110, offtune: 1760, forte1: 1 }] });
 BA2_SWAPIN.formOf = BA2;
-const BA3 = jiyanAction("Basic - Lone Lance 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 55,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = jiyanAction("Lone Lance 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 55, bullets: [
     { hitFrame: 14, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
     { hitFrame: 23, commitFrame: 14, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
     { hitFrame: 32, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
     { hitFrame: 39, commitFrame: 32, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
     { hitFrame: 44, commitFrame: 32, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
   ]});
-const BA4 = jiyanAction("Basic - Lone Lance 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 44,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA4 = jiyanAction("Lone Lance 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 44, bullets: [
     { hitFrame: 14, mv: 6620, energy: 83, concerto: 166, offtune: 2664, forte1: 2 },
     { hitFrame: 31, mv: 6620, energy: 83, concerto: 166, offtune: 2664, forte1: 2 },
   ]});
-const BA5 = jiyanAction("Basic - Lone Lance 5", { input: Input.Basic, inputPriority: 1, after: [BA4, DC],
-  animFrames: 105, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA5 = jiyanAction("Lone Lance 5", { cast: Cast.Basic, inputPriority: 1, after: [BA4, DC], animFrames: 105,
+  bullets: [
     { hitFrame: 20, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
     { hitFrame: 32, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
     { hitFrame: 34, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
@@ -92,50 +82,43 @@ const BA5 = jiyanAction("Basic - Lone Lance 5", { input: Input.Basic, inputPrior
 const WINDQUELLER_BOUGHT = new Buff({});
 
 const SKILL_CD = new Cooldown({ frames: 60 * 7, charges: () => (isHeld(JY_S1) ? 2 : 1) });
-const Skill = jiyanAction("Skill - Windqueller", {
-  input: Input.Skill, animFrames: 49, animPriority: { 0: 4, 38: 2 }, castPriority: 4, cooldown: SKILL_CD,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = jiyanAction("Windqueller", { cast: Cast.Skill, animFrames: 49, animPriority: { 0: 4, 38: 2 },
+  castPriority: 4, cooldown: SKILL_CD, bullets: [
     { hitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
     { hitFrame: 26, commitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
     { hitFrame: 33, commitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
     { hitFrame: 40, commitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
-  ], castConcerto: 1600,
-  updateBuffs: () => {
+  ], castConcerto: 1600, updateBuffs: () => {
     if (isHeld(QINGLOONG_MODE)) return;
     const cost = isHeld(JY_S1) ? 15 : 30;
     if (forte1() < cost) return;
     addGain({ forte1: -cost });
     applyCurrent(WINDQUELLER_BOUGHT, 1);
-  },
-  applyStats: () => { if (isHeld(QINGLOONG_MODE) || isHeld(WINDQUELLER_BOUGHT)) addStat(Stat.DmgBonus, 20); },
-  afterAction: () => revokeCurrent(WINDQUELLER_BOUGHT),
+  }, applyStats: () => { if (isHeld(QINGLOONG_MODE) || isHeld(WINDQUELLER_BOUGHT)) addStat(Stat.DmgBonus, 20); },
+  afterAction: () => revokeCurrent(WINDQUELLER_BOUGHT)
 });
-const MA3 = jiyanAction("Basic - Banner of Triumph", { input: Input.Basic, after: [Skill],
-  castPosition: Position.Midair, animFrames: 30, castPriority: 6, node: Node.Normal, cast: Cast.Basic,
-    type: Type.Basic,
+const MA3 = jiyanAction("Banner of Triumph", { cast: Cast.Basic, after: [Skill], castPosition: Position.Midair,
+  animFrames: 30, castPriority: 6,
   bullets: [{ hitFrame: 20, mv: 7952, energy: 100, concerto: 200, offtune: 3200, forte1: 3 }] });
+const MA3_SWAPIN = MA3.onInput(Input.SwapIn, { castPosition: Position.Midair, castPriority: 3 });
 
 const LIBERATION_CD = new Cooldown({ frames: 60 * 16 });
-const Liberation = jiyanAction("Liberation - Emerald Storm: Prelude", {
-  input: Input.Liberation, animFrames: 132, animPriority: { 0: 10, 131: 2 }, timestop: [0, 110], motionStop: [0, 115],
-  castPriority: 10, cooldown: LIBERATION_CD,
-  node: Node.Liberation, cast: Cast.Liberation, castEnergy: -12500,
-  updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1),
+const Liberation = jiyanAction("Emerald Storm: Prelude", { cast: Cast.Liberation, animFrames: 132,
+  animPriority: { 0: 10, 131: 2 }, timestop: [0, 110], motionStop: [0, 115], cooldown: LIBERATION_CD,
+  castEnergy: -12500, updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1)
 });
-const Finale = jiyanAction("Liberation - Emerald Storm: Finale", { input: Input.Liberation, inputPriority: 1,
-  minForte1: 30, animFrames: 175, animPriority: { 0: 10, 175: 2 }, timestop: [0, 176], motionStop: [0, 150],
-  castPriority: 10, cooldown: LIBERATION_CD, node: Node.Liberation, cast: Cast.Liberation, type: Type.Heavy,
-    bullets: [
+const Finale = jiyanAction("Emerald Storm: Finale", { cast: Cast.Liberation, inputPriority: 1, minForte1: 30,
+  animFrames: 175, animPriority: { 0: 10, 175: 2 }, timestop: [0, 176], motionStop: [0, 150], cooldown: LIBERATION_CD,
+  type: Type.Heavy, bullets: [
     { hitFrame: 119, mv: 14291, offtune: 21504 },
     { hitFrame: 134, mv: 14291, offtune: 21504 },
     { hitFrame: 147, mv: 42873, offtune: 64512 },
-  ], castForte1: -30, castEnergy: -12500,
-  updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1),
+  ], castForte1: -30, castEnergy: -12500, updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1)
 });
 
-const Lance1 = jiyanAction("Heavy - Lance of Qingloong 1", { input: Input.BasicHold, inputPriority: 1,
+const Lance1 = jiyanAction("Lance of Qingloong 1", { cast: Cast.Heavy, inputPriority: 1,
   castPosition: Position.Grounded, holds: QINGLOONG_MODE, animFrames: 93, castPriority: 2, node: Node.Liberation,
-  cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  bullets: [
     { hitFrame: 2, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
     { hitFrame: 11, commitFrame: 2, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
     { hitFrame: 28, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
@@ -145,9 +128,8 @@ const Lance1 = jiyanAction("Heavy - Lance of Qingloong 1", { input: Input.BasicH
     { hitFrame: 73, commitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
     { hitFrame: 80, commitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
   ]});
-const Lance2 = jiyanAction("Heavy - Lance of Qingloong 2", { input: Input.BasicHold, inputPriority: 2, after: [Lance1],
-  holds: QINGLOONG_MODE, animFrames: 87, castPriority: 2, node: Node.Liberation, cast: Cast.Heavy, type: Type.Heavy,
-  bullets: [
+const Lance2 = jiyanAction("Lance of Qingloong 2", { cast: Cast.Heavy, inputPriority: 2, after: [Lance1],
+  holds: QINGLOONG_MODE, animFrames: 87, castPriority: 2, node: Node.Liberation, bullets: [
     { hitFrame: 7, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
     { hitFrame: 16, commitFrame: 7, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
     { hitFrame: 29, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
@@ -157,9 +139,8 @@ const Lance2 = jiyanAction("Heavy - Lance of Qingloong 2", { input: Input.BasicH
     { hitFrame: 79, commitFrame: 67, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
     { hitFrame: 85, commitFrame: 67, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
   ]});
-const Lance3 = jiyanAction("Heavy - Lance of Qingloong 3", { input: Input.BasicHold, inputPriority: 2, after: [Lance2],
-  holds: QINGLOONG_MODE, animFrames: 94, castPriority: 2, node: Node.Liberation, cast: Cast.Heavy, type: Type.Heavy,
-  bullets: [
+const Lance3 = jiyanAction("Lance of Qingloong 3", { cast: Cast.Heavy, inputPriority: 2, after: [Lance2],
+  holds: QINGLOONG_MODE, animFrames: 94, castPriority: 2, node: Node.Liberation, bullets: [
     { hitFrame: 4, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
     { hitFrame: 13, commitFrame: 4, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
     { hitFrame: 30, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
@@ -170,12 +151,11 @@ const Lance3 = jiyanAction("Heavy - Lance of Qingloong 3", { input: Input.BasicH
     { hitFrame: 80, commitFrame: 62, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
   ]});
 
-const Intro = jiyanAction("Intro - Tactical Strike", { input: Input.Intro, endPosition: Position.Grounded,
-  animFrames: 52, animPriority: { 0: 11, 52: 2 }, castPriority: 11, blocks: { swap: 41 }, motionStop: [0, 42],
-  bullets: [{ hitFrame: 43, mv: 19881, energy: 1000, offtune: 7416, forte1: 30 }], node: Node.Intro,
-  cast: Cast.Intro, type: Type.Intro});
-const Outro = jiyanAction("Outro - Discipline", {
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+const Intro = jiyanAction("Tactical Strike", { cast: Cast.Intro, animFrames: 52,
+  animPriority: { 0: 11, 52: 2 }, blocks: { swap: 41 }, motionStop: [0, 42],
+  bullets: [{ hitFrame: 43, mv: 19881, energy: 1000, offtune: 7416, forte1: 30 }]});
+const Outro = jiyanAction("Discipline", {
+  cast: Cast.Outro,
   // Queued once per charge
   updateBuffs: () => { queueQTE(JIYAN_OUTRO); queueQTE(JIYAN_OUTRO); },
 });
@@ -228,8 +208,8 @@ const JIYAN_RESONATOR = new Resonator({
   element: Attribute.Aero,
   weapon: WeaponType.Broadblade,
   color: "#4fc98f",
-  actions: [BA1, BA2, BA2_SWAPIN, BA3, BA4, BA5, HA, HA3, MA, MA.swapIn(), MA2, MA3, DC, Skill, Liberation,
-    Finale, Lance1, Lance1.swapIn(), Lance2, Lance3, Intro, Outro],
+  actions: [BA1, BA2, BA2_SWAPIN, BA3, BA4, BA5, HA, HA3, MA, MA2, MA3, MA3_SWAPIN, DC, Skill, Liberation,
+    Finale, Lance1, Lance2, Lance3, Intro, Outro],
   maxEnergy: 12500,
   maxForte1: 60,
 
@@ -305,11 +285,11 @@ const JY_ROTATION = new Rotation([
   Intro, NM_FEILIAN_BERINGAL,
   Finale,
   Lance1, Skill,
-  Lance1.dash(),
-  Lance1.dash(),
-  Lance1.dash(),
-  Lance1.dash(),
-  Lance1.dash(),
+  Lance1.commit(0, DODGE),
+  Lance1.commit(0, DODGE),
+  Lance1.commit(0, DODGE),
+  Lance1.commit(0, DODGE),
+  Lance1.commit(0, DODGE),
   Lance1,
   Skill.insta(), Outro,
 ]);
@@ -320,11 +300,11 @@ const JY_ROTATION_S6 = new Rotation([
   Intro, NM_FEILIAN_BERINGAL,
   Finale,
   Lance1, Skill,
-  Lance1.dash(),
-  Lance1.dash(),
-  Lance1.dash(),
-  Lance1.dash(),
-  Lance1.dash(),
+  Lance1.commit(0, DODGE),
+  Lance1.commit(0, DODGE),
+  Lance1.commit(0, DODGE),
+  Lance1.commit(0, DODGE),
+  Lance1.commit(0, DODGE),
   Lance1,
   Skill.insta(), Outro,
 ]);

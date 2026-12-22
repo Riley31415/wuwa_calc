@@ -53,13 +53,23 @@ export function queueEnd(state: State, whole: Action, split: Timed[], castAt: nu
   insertByDue(state.timed, end);
   return end;
 }
+export function hitsLeft(state: State, row: Result): Timed[] {
+  const left = state.timed.filter((h) => h.into === row && h.action?.half === "hit");
+  row.pending = 0;
+  return left;
+}
+export function endLeft(state: State, row: Result, swaps: boolean): Timed | null {
+  const end = state.timed.find((h) => h.into === row && h.action?.half === "end");
+  if (end) end.cut = end.behind = swaps;
+  return end ?? null;
+}
 export function dropPast(state: State, until: number): void {
   state.timed = state.timed.filter((h) => h.due <= until);
   state.behindNext = state.behindNext.filter((b) => b.at <= until);
 }
 export function dropUncommitted(state: State, split: Timed[], whole: Action, cut: number): Timed[] {
-  return split.filter((h, k) => {
-    if (whole.bullets[k]!.commitFrame <= cut) return true;
+  return split.filter((h) => {
+    if (whole.bullets[h.action!.hitIndex]!.commitFrame <= cut) return true;
     state.timed.splice(state.timed.indexOf(h), 1);
     return false;
   });
@@ -77,6 +87,7 @@ export function takeBehindNext(state: State, stamp: number, motionAdd: number): 
 }
 export function leaveField(state: State, slot: TeamMember): void {
   state.stamina.leave(state.gameOf(Math.max(state.real, state.playsTo)));
+  slot.fades = slot.endsAt > Math.max(state.real, state.playsTo);
   let left = state.lastOwn && state.lastOwn.member === slot.name ? state.lastOwn.action : null;
   while (left && left.formOf) left = left.formOf;
   slot.swapReadyAt = left && isCast(left, Cast.Intro) ? -Infinity : Math.max(state.real, state.playsTo) + 60;

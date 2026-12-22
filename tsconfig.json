@@ -23,7 +23,6 @@
   "exclude": [
     "node_modules", "dist",
     "tools/explorer/**/*.mjs", "tools/explorer/build", "tools/explorer/out", "tools/tuning/out",
-    "tools/build/*.mjs", "tools/build/*.cjs",
-    "tools/clones/*.mjs", "tools/clones/out"
+    "tools/build/*.mjs", "tools/build/*.cjs"
   ]
 }

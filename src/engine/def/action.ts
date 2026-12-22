@@ -1,22 +1,21 @@
 import { ctx, resolving } from "../state/runtime.js";
 import type { TeamMember } from "../state/member.js";
-import { inputActions, tiesAllowed, pickInput } from "../play/inputs.js";
+import { inputActions, pickInput } from "../play/inputs.js";
 import { Buff, Gear } from "./gear.js";
 import type { Mainslot } from "./resonator.js";
 import { currentMember, CAST_MARKERS } from "../hooks/reads.js";
 import { GONE_CONDITIONS, buildValid, buildTerms, CONDITIONS } from "./conditions.js";
 import { names, cancelCost, timingProblem } from "./actionhelpers.js";
 import type { CooldownDef, Bullet, ActionDef, Delays } from "./actiondef.js";
-import { Cast, Input, Position, isHeldInput, INPUT_NAME } from "./stats.js";
+import { Cast, Input, Position, isDodge, isHeldInput, INPUT_NAME } from "./stats.js";
 import { BreakIntent, DELAYS, Timing, splitStop } from "./actiondef.js";
-import type { Scaling, Node } from "./stats.js";
+import type { Contest, Scaling, Node } from "./stats.js";
 import { DODGE_LACKS, DODGE_GRANTS } from "./dodge.js";
 import { withGiver } from "./cast.js";
+import { withCastDefaults, castPrefix, DODGE_COUNTER_AFTER } from "./castdefaults.js";
 import { STAMINA_TO_GLIDE } from "../state/stamina.js";
 import { blockedUntil, type Blocks } from "./blocks.js";
 
-export const HELD_OF: Partial<Record<Input, Input>> = { [Input.Basic]: Input.BasicHold, [Input.Skill]: Input.SkillHold,
-  [Input.Liberation]: Input.LiberationHold };
 export const waitFor = (frames: number, what: string,
   gameWait = false): Action => new Action(`Wait ${(frames / 60).toFixed(2)}s for ${what}`, { animFrames: frames,
   gameWait });
@@ -31,9 +30,7 @@ export class Cooldown {
   wait(frames: number, forPress: string): Action {
     const key = `${frames}|${forPress}`;
     let out = this.waits.get(key);
-    const dash = forPress.indexOf(" - ");
-    const name = dash < 0 ? forPress : forPress.slice(dash + 3);
-    if (!out) this.waits.set(key, (out = waitFor(frames, `${name}'s cooldown`, true)));
+    if (!out) this.waits.set(key, (out = waitFor(frames, `${forPress}'s cooldown`, true)));
     return out;
   }
   private readonly waits = new Map<string, Action>();
@@ -61,13 +58,16 @@ export class Action extends Gear {
   castForte: readonly number[];
   slot: string | null;
   input: Input;
+  readonly contest: Contest;
   validFn: (() => boolean) | null;
   inputPriority: number;
   chainBound: boolean;
   endPosition: Position | null;
   keepsChain: boolean;
+  endsOnReturn: boolean;
+  readonly alsoOn: readonly Input[];
   heldInput: boolean;
-  resetForte: [boolean, boolean, boolean, boolean, boolean];
+  resetForte: [boolean, boolean, boolean];
   readonly castGains: readonly number[];
   readonly resetBars: readonly boolean[];
   readonly bulletGains: readonly number[];
@@ -77,6 +77,7 @@ export class Action extends Gear {
   resolveFn?: () => Action | null;
   mainslot: Mainslot | null;
   animFrames: number;
+  fieldFrames: number;
   animPriority: readonly (readonly [number, number])[];
   castPriority: number | null;
   blocks: Required<Blocks>;
@@ -95,25 +96,29 @@ export class Action extends Gear {
   breakIntent = BreakIntent.Default;
   _tagWord?: number;
 
-  constructor(name: string, def: ActionDef = {}) {
+  readonly prefix: string;
+
+  constructor(readonly label: string, written: ActionDef = {}, wrapped?: Action) {
+    const def = withCastDefaults(written), prefix = wrapped?.prefix ?? castPrefix(def);
+    const name = prefix && label ? `${prefix} - ${label}` : prefix || label;
     super({ ...def, name, updateBuffs: withGiver(def) });
+    this.prefix = prefix;
     this.cast = def.cast ?? Cast.None;
     this.subcast = def.subcast ?? Cast.None;
     this.node = def.node ?? null;
     this.scaling = def.scaling ?? null;
     this.animFrames = def.animFrames ?? 0;
+    this.fieldFrames = def.fieldFrames ?? this.animFrames;
     if ("prioFrames" in def) throw new Error(`${name}: prioFrames is gone — declare animPriority and castPriority`);
     this.animPriority = Object.entries(def.animPriority ?? {}).map(([f, t]) => [Number(f), t] as const)
       .sort((a, b) => a[0] - b[0]);
     this.castPriority = def.castPriority ?? null;
     if ("noSwapFrames" in def || "transformFrames" in def) throw new Error(`${name}: declare blocks.swap or .morph`);
-    this.blocks = { swap: 0, morph: 0, input: 0, dodge: 0, ...def.blocks };
+    this.blocks = { swap: 0, morph: 0, arrival: def.blocks?.morph ?? 0, input: 0, dodge: 0, ...def.blocks };
     this.qteFrames = def.qteFrames ?? 0;
     if (def.qteFrames !== undefined && def.cast !== Cast.Intro)
       throw new Error(`${name}: qteFrames is an Intro's alone`);
-    if (def.cast === Cast.Intro && !def.resolve && def.endPosition === undefined)
-      throw new Error(`${name}: every Intro declares its endPosition`);
-    for (const k of ["energy", "concerto", "offtune", "forte1", "forte2", "forte3", "forte4", "forte5"]) {
+    for (const k of ["energy", "concerto", "offtune", "forte1", "forte2", "forte3"]) {
       if (k in def) throw new Error(
         `${name}: an action has no \`${k}\` of its own — declare it on a bullet, or as `
           + `\`cast${k[0]!.toUpperCase()}${k.slice(1)}\``);
@@ -124,7 +129,7 @@ export class Action extends Gear {
     this.bullets = (def.bullets ?? []).map((h, i) => Object.freeze({
       hitFrame: h.hitFrame, commitFrame: h.commitFrame ?? h.hitFrame,
       mv: h.mv ?? 0, energy: h.energy ?? 0, concerto: h.concerto ?? 0, offtune: h.offtune ?? 0,
-      forte1: h.forte1 ?? 0, forte2: h.forte2 ?? 0, forte3: h.forte3 ?? 0, forte4: h.forte4 ?? 0, forte5: h.forte5 ?? 0,
+      forte1: h.forte1 ?? 0, forte2: h.forte2 ?? 0, forte3: h.forte3 ?? 0,
       element: tag(h.element, def.element), type: tag(h.type, def.type), subtype: tag(h.subtype, def.subtype),
       updateDebuffs: h.updateDebuffs, hitGlobal: h.hitGlobal,
       index: (h as Partial<Bullet>).index ?? i,
@@ -144,9 +149,10 @@ export class Action extends Gear {
     for (const k of GONE_CONDITIONS) if (k in def) throw new Error(`${name}: \`${k}\` is gone — `
       + `${k === "yieldsTo" ? "give the press that takes the input a higher `inputPriority`" : k === "valid"
         ? "write it as condition fields, a state kept in a hidden marker buff" : "write it as condition fields"}`);
-    if (Array.isArray(def.input)) throw new Error(
-      `${name}: an action has one input — copy it onto another with .swapIn(), .held() or .onInput()`);
-    this.input = def.input ?? (def.mainslot ? Input.Echo : Input.Background);
+    const [input = def.mainslot ? Input.Echo : Input.None, ...alsoOn] = [def.input ?? []].flat() as Input[];
+    this.input = input;
+    this.alsoOn = alsoOn;
+    this.contest = this.input === Input.Dodge && this.cast === Cast.PerfectDodge ? "perfectDodge" : this.input;
     this.validFn = buildValid(def);
     this.inputPriority = def.inputPriority ?? 0;
     this.chainBound = !!def.after || !!def.notAfter || def.castPosition !== undefined;
@@ -155,34 +161,33 @@ export class Action extends Gear {
       throw new Error(`${name}: endPosition is its castPosition — leave endPosition unset, it stays where it started`);
     }
     this.keepsChain = def.keepsChain ?? false;
+    this.endsOnReturn = def.endsOnReturn ?? false;
     this.heldInput = isHeldInput(this.input);
-    const background = this.cast === Cast.Outro || (this.input === Input.Background && (this.cast !== Cast.None ||
+    const background = this.cast === Cast.Outro || (this.input === Input.None && (this.cast !== Cast.None ||
       this.bullets.length > 0));
     this.timing = def.timing ?? (def.resolve ? Timing.Resolver : background ? Timing.Background : Timing.Implied);
-    this.castForte = [def.castForte1 ?? 0, def.castForte2 ?? 0, def.castForte3 ?? 0, def.castForte4 ?? 0,
-      def.castForte5 ?? 0];
+    this.castForte = [def.castForte1 ?? 0, def.castForte2 ?? 0, def.castForte3 ?? 0];
     const banks = [this.castEnergy, this.castConcerto, ...this.castForte, this.castOfftune];
     for (const h of this.bullets) {
-      const own = [h.energy, h.concerto, h.forte1, h.forte2, h.forte3, h.forte4, h.forte5, h.offtune];
+      const own = [h.energy, h.concerto, h.forte1, h.forte2, h.forte3, h.offtune];
       for (let k = 0; k < banks.length; k++) banks[k] = banks[k]! + own[k]!;
     }
     this.banks = banks;
-    this.resetForte = [!!def.resetForte1, !!def.resetForte2, !!def.resetForte3, !!def.resetForte4, !!def.resetForte5];
+    this.resetForte = [!!def.resetForte1, !!def.resetForte2, !!def.resetForte3];
     this.castGains = [this.castEnergy, this.castConcerto, ...this.castForte];
     this.resetBars = [false, false, ...this.resetForte];
-    this.bulletGains = this.bullets.flatMap((h) => [h.energy, h.concerto, h.forte1, h.forte2, h.forte3, h.forte4,
-      h.forte5]);
+    this.bulletGains = this.bullets.flatMap((h) => [h.energy, h.concerto, h.forte1, h.forte2, h.forte3]);
     const gainFrom: number[][] = [], gainBy: number[][] = [];
     this.gainFrom = gainFrom;
     this.gainBy = gainBy;
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < 5; k++) {
       const from: number[] = [], by: number[] = [];
       if (this.castGains[k]) {
         from.push(-1);
         by.push(this.castGains[k]!);
       }
       for (let j = 0; j < this.bullets.length; j++) {
-        const d = this.bulletGains[j * 7 + k]!;
+        const d = this.bulletGains[j * 5 + k]!;
         if (!d) continue;
         from.push(j);
         by.push(d);
@@ -205,14 +210,14 @@ export class Action extends Gear {
       throw new Error(`${name}: \`tag\`/\`cut\` are gone — a press with no input plays beside the fight`);
 
     this.cooldown = typeof def.cooldown === "number" ? new Cooldown({ frames: def.cooldown }) : def.cooldown ?? null;
-    this.def = typeof def.cooldown === "number" ? { ...def, cooldown: this.cooldown! } : def;
+    this.def = typeof def.cooldown === "number" ? { ...written, cooldown: this.cooldown! } : written;
     this.cooldownFrames = def.cooldownFrames ?? 0;
     this.gameWait = def.gameWait ?? false;
   }
 
   readonly cutFrame: number;
   get cutIn(): number | null {
-    return this.input === Input.Background || this.input === Input.SwapOut ? null : this.castPriority;
+    return this.input === Input.None || this.swapOut ? null : this.castPriority;
   }
   private met(): boolean {
     const fn = this.validFn;
@@ -231,11 +236,11 @@ export class Action extends Gear {
   setAfter(presses: readonly Action[]): void {
     if (this.def.after) throw new Error(`${this.name}: \`after\` is set already`);
     (this as { def: ActionDef; }).def = { ...this.def, after: presses };
-    this.validFn = buildValid(this.def);
+    this.validFn = buildValid(withCastDefaults(this.def));
     this.chainBound = true;
   }
   rivals(owner: TeamMember): readonly Action[] {
-    const list = inputActions(owner, this.input);
+    const list = inputActions(owner, this.contest);
     let out = (this.above ??= new WeakMap()).get(list);
     if (!out) {
       const root = (a: Action): Action => {
@@ -263,7 +268,7 @@ export class Action extends Gear {
       }
       tie ??= r;
     }
-    if (!by && tie && !tiesAllowed) {
+    if (!by && tie) {
       throw new Error(
         `${owner.name}: ${this.name} and ${tie.name} are both available on ${INPUT_NAME[this.input]} at inputPriority `
           + `${this.inputPriority} — give one of them a higher inputPriority, or conditions that keep them apart`);
@@ -280,7 +285,7 @@ export class Action extends Gear {
     if (fn === null && !this.rivals(owner).length) return true;
     const slot = ctx.slot, wasPrev = ctx.validPrev, wasPos = ctx.validPosition;
     const energy = owner.energy, concerto = owner.concerto, f = owner.forte;
-    const f0 = f[0], f1 = f[1], f2 = f[2], f3 = f[3], f4 = f[4];
+    const f0 = f[0], f1 = f[1], f2 = f[2];
     const memo = ctx.validMemo, resolvingWas = ctx.inResolve;
     if (memo !== null && (bars !== null || position !== undefined || memo.owner !== owner || memo.prev !== prev)) {
       ctx.validMemo = null;
@@ -292,7 +297,7 @@ export class Action extends Gear {
     if (bars) {
       owner.energy = bars[0]!;
       owner.concerto = bars[1]!;
-      for (let i = 0; i < 5; i++) f[i] = bars[2 + i]!;
+      for (let i = 0; i < 3; i++) f[i] = bars[2 + i]!;
     }
     try {
       return this.met() && !this.outranked(owner);
@@ -305,7 +310,7 @@ export class Action extends Gear {
       if (bars) {
         owner.energy = energy;
         owner.concerto = concerto;
-        f[0] = f0; f[1] = f1; f[2] = f2; f[3] = f3; f[4] = f4;
+        f[0] = f0; f[1] = f1; f[2] = f2;
       }
     }
   }
@@ -314,7 +319,7 @@ export class Action extends Gear {
     ctx.slot = owner;
     ctx.validPrev = prev;
     try {
-      const out = buildTerms(this.def).filter((t) => !resolving(t.test)).map((t) => t.why());
+      const out = buildTerms(withCastDefaults(this.def)).filter((t) => !resolving(t.test)).map((t) => t.why());
       const over = resolving(() => this.rivals(owner).filter((r) => r.inputPriority > this.inputPriority &&
         (r.validFn === null || r.validFn()) && r.ready(owner)));
       if (over.length) out.push(`${INPUT_NAME[this.input]} press to give it, not ${names(over)} (inputPriority `
@@ -387,22 +392,28 @@ export class Action extends Gear {
     }
   }
   freeForNext(next: Action | null, from = 0): number {
-    const start = Math.max(from, next ? blockedUntil(this.blocks, next.input, next.cast) : 0);
+    const start = Math.max(from, next ? blockedUntil(this.blocks, next) : 0);
     return this.animFrames && start >= this.animFrames ? start : this.freeFor(next?.cutIn ?? null, start);
   }
-  get swapOut(): boolean { return this.cast === Cast.Outro || this.input === Input.SwapOut; }
+  get plainSwap(): boolean { return this.input === Input.SwapOut && this.cast !== Cast.Outro; }
+  get swapOut(): boolean { return this.cast === Cast.Outro || this.plainSwap; }
 
-  variant(name: string, overrides: ActionDef): Action {
+  variant(label: string, overrides: ActionDef): Action {
     const base: Record<string, unknown> = { ...this.def };
     if (CONDITIONS.some((k) => k in overrides)) for (const k of CONDITIONS) delete base[k];
-    return new Action(name, { ...base, ...overrides } as ActionDef);
+    return new Action(label, { ...base, ...overrides } as ActionDef);
   }
 
-  onInput(input: Input): Action {
+  onInput(input: Input | readonly Input[], conditions?: ActionDef): Action {
+    if (conditions || typeof input !== "number") {
+      const out = this.variant(this.label, { ...conditions, input });
+      out.formOf = this;
+      return out;
+    }
     if (input === this.input) throw new Error(`${this.name}: already on ${INPUT_NAME[input]}`);
     let out = this.inputCopies?.get(input);
     if (!out) {
-      out = this.variant(this.name, { input });
+      out = this.variant(this.label, { input });
       out.formOf = this;
       (this.inputCopies ??= new Map()).set(input, out);
     }
@@ -410,26 +421,39 @@ export class Action extends Gear {
   }
   private inputCopies?: Map<Input, Action>;
   swapIn(): Action { return this.onInput(Input.SwapIn); }
-  held(): Action {
-    const to = HELD_OF[this.input];
-    if (to === undefined) throw new Error(`${this.name}: ${INPUT_NAME[this.input]} has no held form`);
-    return this.onInput(to);
+  continuedFrom(frame: number): Action {
+    if (this.continued) return this.formOf!.continuedFrom(this.continued + frame);
+    let out = this.continuations?.get(frame);
+    if (!out) {
+      const { swap, morph, arrival, input, dodge } = this.blocks;
+      const left = (until: number): number => Math.max(0, until - frame);
+      out = new Action(`${this.name} (Continued)`, { input: this.input, inputPriority: Infinity, scaling: this.scaling,
+        animFrames: left(this.animFrames), castPriority: this.castPriority ?? undefined, keepsChain: true,
+        animPriority: { 0: this.priorityAt(frame),
+          ...Object.fromEntries(this.animPriority.filter(([f]) => f > frame).map(([f, t]) => [f - frame, t])) },
+        blocks: { swap: left(swap), morph: left(morph), arrival: left(arrival), input: left(input),
+          dodge: left(dodge) },
+        fieldFrames: left(this.fieldFrames),
+        staminaRate: this.staminaRate ?? undefined,
+        bullets: this.bullets.map((h) => ({ ...h, hitFrame: h.hitFrame - frame, commitFrame: h.commitFrame - frame })),
+      });
+      out.formOf = this;
+      out.continued = frame;
+      (this.continuations ??= new Map()).set(frame, out);
+    }
+    return out;
   }
+  private continued = 0;
+  private continuations?: Map<number, Action>;
 
-  commit(n = 0): Action { return withTiming(this, Timing.Commit, n); }
-  insta(): Action {
-    if (!this.resolveFn && !this.bullets.length) throw new Error(
-      `${this.name}: .insta() on a press with no bullets — it has no commit to cut inside; leave it at last commit`);
-    return withTiming(this, Timing.Instant);
+  cutAt(timing: Timing, n: number): Action { return withTiming(this, timing, n); }
+  private cutInto(timing: Timing, n: number, then?: Action): Action {
+    const cut = this.cutAt(timing, n);
+    return then ? new ThenMove(cut, then) : cut;
   }
-  instaSwap(): Action {
-    if (!this.resolveFn && !this.bullets.length) throw new Error(
-      `${this.name}: .instaSwap() on a press with no bullets — it has no commit to cut inside; leave it at last `
-        + `commit`);
-    return withTiming(this, Timing.InstaSwap);
-  }
-  hit(n = 1): Action { return withTiming(this, Timing.Hit, n); }
-  timed(frame: number): Action { return withTiming(this, Timing.Timed, frame); }
+  commit(n = 0, then?: Action): Action { return this.cutInto(Timing.Commit, n, then); }
+  hit(n = 0, then?: Action): Action { return this.cutInto(Timing.Hit, n, then); }
+  insta(then?: Action): Action { return this.cutInto(Timing.Instant, 0, then); }
   noBreak(): Action {
     if (this.timing === Timing.Summon || this.timing === Timing.Background || this.cast === Cast.Outro)
       throw new Error(`${this.name}: .noBreak() — no Tune Break comes out of a ${this.timing === Timing.Summon
@@ -437,14 +461,6 @@ export class Action extends Gear {
     return new TimedStep(this, this.timing, 0, BreakIntent.NoBreak);
   }
   noskip(): Action { return new TimedStep(this, this.timing, 0, BreakIntent.Default, true); }
-  dash(): Action { return new ThenMove(this, DASH); }
-  jump(): Action { return new ThenMove(this, JUMP); }
-  instaDash(): Action { return new ThenMove(this.insta(), DASH); }
-  instantJump(): Action { return new ThenMove(this.insta(), JUMP); }
-  hitDash(n = 1): Action { return new ThenMove(this.hit(n), DASH); }
-  hitJump(n = 1): Action { return new ThenMove(this.hit(n), JUMP); }
-  timedDash(frame: number): Action { return new ThenMove(this.timed(frame), DASH); }
-  timedJump(frame: number): Action { return new ThenMove(this.timed(frame), JUMP); }
 
   everyOther(): Action {
     if (leavesField(this)) throw new Error(
@@ -489,7 +505,7 @@ export class Action extends Gear {
     if (!this.castCopy) {
       const instant = this.castsInstantly ? { animFrames: 0, animPriority: undefined, blocks: {}, timestop: undefined }
         : {};
-      this.castCopy = this.variant(this.name, { bullets: [], ...instant });
+      this.castCopy = this.variant(this.label, { bullets: [], ...instant });
       this.castCopy.formOf = this;
       this.castCopy.half = "cast";
       this.castCopy.timing = this.timing;
@@ -500,13 +516,13 @@ export class Action extends Gear {
     const copies = (this.hitCopies ??= []);
     if (!copies[k]) {
       const h = this.bullets[k]!;
-      const copy = this.variant(this.name, {
+      const copy = this.variant(this.label, {
         bullets: [{ ...h, hitFrame: 0, commitFrame: 0 }],
         animFrames: 0, animPriority: undefined, blocks: {},
           timestop: undefined, motionStop: undefined, cooldown: undefined,
-        castEnergy: 0, castConcerto: 0, castOfftune: 0, castForte1: 0, castForte2: 0, castForte3: 0, castForte4: 0,
-          castForte5: 0, castStamina: 0, staminaRate: undefined,
-        resetForte1: false, resetForte2: false, resetForte3: false, resetForte4: false, resetForte5: false,
+        castEnergy: 0, castConcerto: 0, castOfftune: 0, castForte1: 0, castForte2: 0, castForte3: 0,
+        castStamina: 0, staminaRate: undefined,
+        resetForte1: false, resetForte2: false, resetForte3: false,
       });
       copy.formOf = this;
       copy.half = "hit";
@@ -518,13 +534,13 @@ export class Action extends Gear {
   }
   endPart(): Action {
     if (!this.endCopy) {
-      this.endCopy = this.variant(this.name, {
+      this.endCopy = this.variant(this.label, {
         bullets: [],
         animFrames: 0, animPriority: undefined, blocks: {},
           timestop: undefined, motionStop: undefined, cooldown: undefined,
-        castEnergy: 0, castConcerto: 0, castOfftune: 0, castForte1: 0, castForte2: 0, castForte3: 0, castForte4: 0,
-          castForte5: 0, castStamina: 0, staminaRate: undefined,
-        resetForte1: false, resetForte2: false, resetForte3: false, resetForte4: false, resetForte5: false,
+        castEnergy: 0, castConcerto: 0, castOfftune: 0, castForte1: 0, castForte2: 0, castForte3: 0,
+        castStamina: 0, staminaRate: undefined,
+        resetForte1: false, resetForte2: false, resetForte3: false,
       });
       this.endCopy.formOf = this;
       this.endCopy.half = "end";
@@ -534,77 +550,86 @@ export class Action extends Gear {
   }
 
   paired(): Action {
-    return this.variant(this.name, { updateBuffs: undefined });
+    return this.variant(this.label, { updateBuffs: undefined });
   }
 
 }
+const stagesLabel = (actions: readonly Action[]): string | null => {
+  if (actions.length === 1) return actions[0]!.label;
+  const stages = actions.map((a) => /^(.+) (\d)$/.exec(a.label));
+  const move = stages[0]?.[1];
+  return stages.every((s) => s && s[1] === move) ? `${move} ${stages.map((s) => s![2]).join("")}` : null;
+};
 export class ActionGroup extends Action {
   actions: Action[];
   trailing: number;
-  constructor(name: string, actions: Action[], trailing = 0) {
-    super(name);
+  constructor(actions: Action[], label = stagesLabel(actions), trailing = 0) {
+    if (label === null) throw new Error(
+      `ActionGroup of ${names(actions)}: not the numbered stages of one move, so it needs a written name`);
+    super(label, {}, actions[0]);
     this.actions = actions;
     this.trailing = trailing;
   }
-  override commit(n = 0): Action { return this.withLast((a) => a.commit(n)); }
-  override insta(): Action { return this.withLast((a) => a.insta()); }
-  override instaSwap(): Action { return this.withLast((a) => a.instaSwap()); }
-  override hit(n = 1): Action { return this.withLast((a) => a.hit(n)); }
-  override timed(frame: number): Action { return this.withLast((a) => a.timed(frame)); }
+  override cutAt(timing: Timing, n: number): Action { return this.withLast((a) => a.cutAt(timing, n)); }
   override noBreak(): Action { return this.withLast((a) => a.noBreak()); }
   override noskip(): Action {
-    return new ActionGroup(this.name, [this.actions[0]!.noskip(), ...this.actions.slice(1)], this.trailing);
+    return new ActionGroup([this.actions[0]!.noskip(), ...this.actions.slice(1)], this.label, this.trailing);
   }
   override everyOther(): Action {
     if (leavesField(this)) throw new Error(
       `${this.name}: a SWAP can't be skipped — the visit would no longer leave on it`);
-    return new ActionGroup(this.name, [this.actions[0]!.everyOther(), ...this.actions.slice(1)], this.trailing);
+    return new ActionGroup([this.actions[0]!.everyOther(), ...this.actions.slice(1)], this.label, this.trailing);
+  }
+  withoutFirst(): ActionGroup {
+    const rest = this.actions.slice(1);
+    return new ActionGroup(rest, stagesLabel(rest) ?? this.label, this.trailing);
   }
   private withLast(cut: (a: Action) => Action): ActionGroup {
-    return new ActionGroup(this.name, [...this.actions.slice(0, -1), cut(this.actions[this.actions.length - 1]!)]);
+    return new ActionGroup([...this.actions.slice(0, -1), cut(this.actions[this.actions.length - 1]!)], this.label);
   }
 }
-export const DASH_STAMINA = -2000;
-export const DEFAULT_DASH = new Action("Dash - Grounded", {
-  input: Input.Dash, inputPriority: -1, animFrames: 20, cast: Cast.Dash, animPriority: { 0: 6 }, castPriority: 6,
-  castPosition: Position.Grounded, lacks: DODGE_LACKS, grants: DODGE_GRANTS, castStamina: DASH_STAMINA,
+export const DODGE_STAMINA = -2000;
+export const DEFAULT_DODGE = new Action("", {
+  inputPriority: -1, animFrames: 20, cast: Cast.GroundDodge, animPriority: { 0: 6 }, castPriority: 6,
+  castPosition: Position.Grounded, lacks: DODGE_LACKS, grants: DODGE_GRANTS, castStamina: DODGE_STAMINA,
 });
-export const DEFAULT_AIR_DASH = new Action("Dash - Mid-air", {
-  input: Input.Dash, inputPriority: -1, animFrames: 18, cast: Cast.Dash, animPriority: { 0: 7 }, castPriority: 7,
-  castPosition: Position.Midair, blocks: { swap: 12 }, castStamina: DASH_STAMINA,
+export const DEFAULT_AIR_DODGE = new Action("", {
+  inputPriority: -1, animFrames: 18, cast: Cast.AirDodge, animPriority: { 0: 7 }, castPriority: 7,
+  castPosition: Position.Midair, blocks: { swap: 12 }, castStamina: DODGE_STAMINA,
 });
-export const SUCCESSFUL_DODGE: Action = new Action("Dodge - Successful", { input: Input.SuccessfulDodge,
-  resolve: () => pickInput(currentMember(), Input.SuccessfulDodge) });
+export const SUCCESSFUL_DODGE: Action = new Action("Perfect Dodge", { input: Input.Dodge,
+  resolve: () => pickInput(currentMember(), "perfectDodge") });
+DODGE_COUNTER_AFTER.push(SUCCESSFUL_DODGE);
 const FORWARD = new WeakMap<Action, Action>(), forwardOf = (a: Action | null) => (a && FORWARD.get(a)) ?? a;
 export function withForward(back: Action, fwd: Action): Action {
   fwd.formOf = back;
   FORWARD.set(back, fwd);
   return fwd;
 }
-export const SUCCESSFUL_DODGE_FORWARD: Action = new Action("Dodge - Successful Forward", {
-  input: Input.SuccessfulDodge, resolve: () => forwardOf(pickInput(currentMember(), Input.SuccessfulDodge)) });
-export const DEFAULT_JUMP = new Action("Jump", {
-  input: Input.Jump, inputPriority: -1, animFrames: 7, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 8,
+export const SUCCESSFUL_DODGE_FORWARD: Action = new Action("Perfect Dodge - Forward", {
+  input: Input.Dodge, resolve: () => forwardOf(pickInput(currentMember(), "perfectDodge")) });
+export const DEFAULT_JUMP = new Action("", {
+  inputPriority: -1, animFrames: 7, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 8,
   castPosition: Position.Grounded, endPosition: Position.Midair, blocks: { input: 7 }, staminaRate: 0,
 });
 export const CAN_GLIDE = new Buff({ duration: 60 * 3 });
-export const GLIDE = new Action("Jump - Glide", {
-  input: Input.Jump, inputPriority: -1, animFrames: 18, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 5,
+export const GLIDE = new Action("Glide", {
+  inputPriority: -1, animFrames: 18, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 5,
   castPosition: Position.Midair, holds: CAN_GLIDE, minStamina: STAMINA_TO_GLIDE, staminaRate: -300,
 });
-export const isPlainDash = (a: Action): boolean => {
+export const isPlainDodge = (a: Action): boolean => {
   while (a.formOf) a = a.formOf;
-  return a === DEFAULT_DASH || a === DEFAULT_AIR_DASH || a === DEFAULT_JUMP;
+  return a === DEFAULT_DODGE || a === DEFAULT_AIR_DODGE || a === DEFAULT_JUMP;
 };
-export const dashFor = (isJump: boolean, after: Action): Action => {
-  const member = currentMember(), input = isJump ? Input.Jump : Input.Dash;
-  const plain = isJump ? DEFAULT_JUMP : DEFAULT_DASH;
+export const dodgeFor = (isJump: boolean, after: Action): Action => {
+  const member = currentMember(), input = isJump ? Input.Jump : Input.Dodge;
+  const plain = isJump ? DEFAULT_JUMP : DEFAULT_DODGE;
   const valid = inputActions(member, input).length ? pickInput(member, input, after) : plain.availableOn(member, null,
     after) ? plain : null;
-  return valid ?? (isJump ? NO_VALID_JUMP : NO_VALID_DASH);
+  return valid ?? (isJump ? NO_VALID_JUMP : NO_VALID_DODGE);
 };
 // Never available: no Concerto is below 0.
-export const NO_VALID_DASH = new Action("No Valid Dash", { input: Input.Dash, maxConcerto: -1 });
+export const NO_VALID_DODGE = new Action("No Valid Dodge", { input: Input.Dodge, maxConcerto: -1 });
 export const NO_VALID_JUMP = new Action("No Valid Jump", { input: Input.Jump, maxConcerto: -1 });
 const lastPress = (): Action => {
   const last = ctx.state?.lastOwn;
@@ -612,38 +637,46 @@ const lastPress = (): Action => {
   while (a && a.formOf) a = a.formOf;
   return a ?? (inputActions(currentMember(), Input.Intro).length ? resolvedIntro() : ANY_INTRO);
 };
-export const DASH = new Action("Dash Marker", { resolve: () => dashFor(false, lastPress()) });
-export const JUMP = new Action("Jump Marker", { resolve: () => dashFor(true, lastPress()) });
-export const DASH_FORWARD = new Action("Dash Marker Forward", {
-  resolve: () => forwardOf(dashFor(false, lastPress())) });
-CAST_MARKERS.set(DASH, Cast.Dash).set(JUMP, Cast.Jump).set(DASH_FORWARD, Cast.Dash);
+export const DODGE = new Action("Dodge Marker", { resolve: () => dodgeFor(false, lastPress()) });
+export const JUMP = new Action("Jump Marker", { resolve: () => dodgeFor(true, lastPress()) });
+export const DODGE_FORWARD = new Action("Dodge Marker Forward", {
+  resolve: () => forwardOf(dodgeFor(false, lastPress())) });
+CAST_MARKERS.set(DODGE, isDodge).set(JUMP, (cast) => cast === Cast.Jump).set(DODGE_FORWARD, isDodge);
 export class ThenMove extends Action {
   constructor(readonly first: Action, readonly then: Action) {
-    super(`${first.name}, ${then.name}`);
+    super(`${first.label}, ${then.name}`, {}, first);
     let a = first;
     while (a instanceof TimedStep) a = a.of;
     if (a instanceof EveryOther) throw new Error(
-      `${first.name}: an everyOther() press takes no .dash()/.jump() — write the move bare after it`);
+      `${first.name}: an everyOther() press takes no press after it — write ${then.name} on its own`);
+    if (then instanceof ThenMove || then instanceof EveryOther || then.cast === Cast.Intro) throw new Error(
+      `${first.name}: ${then.name} can't ride on another press — write it on its own after it`);
   }
   private refuse(): never {
-    throw new Error(`${this.first.name}: already followed by its ${this.then === DASH ? "dash" : "jump"} — write any `
-      + `timing or everyOther() on the press itself`);
+    throw new Error(`${this.first.name}: already followed by ${this.then.name} — write any timing or everyOther() on `
+      + `the press itself`);
   }
+  override cutAt(): Action { return this.refuse(); }
   override everyOther(): Action { return this.refuse(); }
-  override commit(): Action { return this.refuse(); }
-  override insta(): Action { return this.refuse(); }
-  override instaSwap(): Action { return this.refuse(); }
-  override hit(): Action { return this.refuse(); }
-  override timed(): Action { return this.refuse(); }
-  override noBreak(): Action { return this.refuse(); }
-  override noskip(): Action { return this.refuse(); }
-  override dash(): Action { return this.refuse(); }
-  override jump(): Action { return this.refuse(); }
+  override noBreak(): Action { return new ThenMove(this.first.noBreak(), this.then); }
+  override noskip(): Action { return new ThenMove(this.first.noskip(), this.then); }
 }
 export class MoveAfter extends Action {
   constructor(readonly press: Action, readonly move: Action) {
-    super(move.name, { resolve: () => (skippedNow(press) ? SKIP : move.resolveFn!()) });
+    super(move.name, { resolve: () => (skippedNow(press) ? SKIP : move.resolveFn ? move.resolveFn() : move) });
   }
+}
+export function moveAfter(press: Action, move: Action): Action {
+  if (leavesField(move) || move.cast === Cast.Outro) return move;
+  if (move instanceof TimedStep) return move.rewrap(moveAfter(press, move.of));
+  if (move instanceof ActionGroup) return new ActionGroup([moveAfter(press, move.actions[0]!),
+    ...move.actions.slice(1)], move.label, move.trailing);
+  return new MoveAfter(press, move);
+}
+export function pressBefore(a: Action): Action | null {
+  if (a instanceof ActionGroup) return pressBefore(a.actions[0]!);
+  if (a instanceof TimedStep) return pressBefore(a.of);
+  return a instanceof MoveAfter ? a.press : null;
 }
 function skippedNow(a: Action): boolean {
   while (a instanceof TimedStep) a = a.of;
@@ -655,7 +688,7 @@ export class TimedStep extends Action {
   constructor(readonly of: Action, timing: Timing, frame = 0, intent = BreakIntent.Default, readonly noSkip = false) {
     if (of instanceof TimedStep) throw new Error(
       `${of.name}: a timing goes on the press itself, not on a timed step of it — .noBreak()/.noskip() after it`);
-    super(of.name);
+    super(of.label, {}, of);
     this.timing = timing;
     this.timedFrame = frame;
     this.breakIntent = intent;
@@ -677,6 +710,8 @@ function withTiming(a: Action, t: Timing, frame = 0): Action {
   if (a.timing === Timing.Summon || a.timing === Timing.Background) {
     throw new Error(`${a.name}: its timing is set (${a.timing}) — none can be written on it`);
   }
+  if (t === Timing.Instant && !a.resolveFn && !a.bullets.length) throw new Error(
+    `${a.name}: ${t} timing on a press with no bullets — it has no commit to cut inside; leave it at last commit`);
   const why = a.resolveFn ? null : timingProblem(a, t, frame);
   if (why) throw new Error(`${a.name}: ${t} timing — ${why}`);
   return new TimedStep(a, t, frame);
@@ -684,21 +719,17 @@ function withTiming(a: Action, t: Timing, frame = 0): Action {
 export const SKIP = new Action("Skip");
 export class EveryOther extends Action {
   constructor(readonly gated: Action) {
-    super(gated.name, {
+    super(gated.label, {
       resolve: () => (currentMember().everyOther % 2 ? SKIP : gated.resolveFn ? gated.resolveFn() : gated),
-    });
+    }, gated);
   }
   override everyOther(): Action { throw new Error(`${this.name}: already every other`); }
-  override commit(n = 0): Action { return this.gated.commit(n).everyOther(); }
-  override insta(): Action { return this.gated.insta().everyOther(); }
-  override instaSwap(): Action { return this.gated.instaSwap().everyOther(); }
-  override hit(n = 1): Action { return this.gated.hit(n).everyOther(); }
-  override timed(frame: number): Action { return this.gated.timed(frame).everyOther(); }
+  override cutAt(timing: Timing, n: number): Action { return this.gated.cutAt(timing, n).everyOther(); }
   override noBreak(): Action { return this.gated.noBreak().everyOther(); }
   override noskip(): Action { return this.gated.noskip().everyOther(); }
 }
 export const INTRO_ENTRY = new Action("Intro");
-export const ANY_INTRO = new Action("Intro", { cast: Cast.Intro, endPosition: Position.Grounded });
+export const ANY_INTRO = new Action("", { cast: Cast.Intro });
 export function resolvedIntro(): Action {
   const member = currentMember(), intros = inputActions(member, Input.Intro);
   if (!intros.length) throw new Error(`${member.name} arrives on an Intro but their Resonator's actions list none`);
@@ -736,10 +767,10 @@ export function introForm(a: Action): IntroForm | null {
   };
   if (a instanceof TimedStep) return form(a.of, (e) => a.rewrap(e));
   if (a instanceof ActionGroup) {
-    const dash = a.actions[1];
-    if (a.actions.length !== 2 || (dash !== DASH && dash !== JUMP)) return null;
+    const dodge = a.actions[1];
+    if (a.actions.length !== 2 || (dodge !== DODGE && dodge !== JUMP)) return null;
     const f = introForm(a.actions[0]!);
-    return f && { ...f, apply: (e) => new ActionGroup(a.name, [f.apply(e), dash], a.trailing) };
+    return f && { ...f, apply: (e) => new ActionGroup([f.apply(e), dodge], a.label, a.trailing) };
   }
   return form(a, (e) => e);
 }
@@ -759,6 +790,7 @@ export const SWAP = new Action("Swap", {
   },
 });
 SWAP_GROUNDED.timing = SWAP_MIDAIR.timing = Timing.Background;
+export const CONTINUE = new Action("Continue", { resolve: () => currentMember().continued(ctx.state!.real) });
 export function leavesField(a: Action): boolean {
   return (a instanceof ActionGroup ? a.actions[a.actions.length - 1]! : a) === SWAP;
 }

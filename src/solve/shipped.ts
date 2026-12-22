@@ -1,7 +1,7 @@
 import type { Pick, Solved } from "./solver.js";
 import type { RowScore } from "./teamrun.js";
 
-export interface PackedSave { v: 3; solves: [string, PackedSolved][]; picks: [string, number[]][] }
+export interface PackedSave { v: 4; solves: [string, PackedSolved][]; picks: [string, number[]][] }
 // picks, rows (0: the picks themselves), scores, hidden rows, hidden scores
 type PackedSolved = [number[], (number[] | 0)[], PackedScore[], (number[][] | null)?, (PackedScore[] | null)?];
 // names, fightTotal, seconds x10, fightBySlot, sectionTotals, sectionBySlot, sectionSeconds (in
@@ -10,13 +10,14 @@ type PackedScore = [string[], number, number, number[], number[], number[][], nu
   number, string?];
 
 const packPicks = (picks: readonly Pick[]): number[] =>
-  picks.flatMap((p) => [p.weapon, p.echo, p.mainstat, p.sequence, p.refine, (p.matrix ? 1 : 0) | (p.highSubs ? 2 : 0)]);
+  picks.flatMap((p) => [p.weapon, p.echo, p.mainstat, p.sequence, p.refine,
+    (p.matrix ? 1 : 0) | (p.highSubs ? 2 : 0) | (p.rotation << 2)]);
 const unpackPicks = (flat: readonly number[]): Pick[] => {
   const out: Pick[] = [];
   for (let i = 0; i < flat.length; i += 6) {
     out.push({
       weapon: flat[i]!, echo: flat[i + 1]!, mainstat: flat[i + 2]!, sequence: flat[i + 3]!, refine: flat[i + 4]!,
-      matrix: (flat[i + 5]! & 1) !== 0, highSubs: (flat[i + 5]! & 2) !== 0,
+      matrix: (flat[i + 5]! & 1) !== 0, highSubs: (flat[i + 5]! & 2) !== 0, rotation: flat[i + 5]! >> 2,
     });
   }
   return out;
@@ -63,7 +64,7 @@ function unpackScore(p: PackedScore): RowScore {
 
 export function pack(save: { solves: [string, Solved][]; picks: [string, Pick[]][] }): PackedSave {
   return {
-    v: 3,
+    v: 4,
     solves: save.solves.map(([key, s]): [string, PackedSolved] => {
       const picks = packPicks(s.picks);
       const out: PackedSolved = [picks, s.rows.map((r) => {
@@ -81,7 +82,7 @@ export function pack(save: { solves: [string, Solved][]; picks: [string, Pick[]]
 export function unpack(file: PackedSave | { solves: [string, Solved][]; picks: [string, Pick[]][] }):
     { solves: [string, Solved][]; picks: [string, Pick[]][] } {
   if (!("v" in file)) return file;
-  if (file.v !== 3) throw new Error(`solves packed as v${String(file.v)}, not v3`);
+  if (file.v !== 4) throw new Error(`solves packed as v${String(file.v)}, not v4`);
   return {
     solves: file.solves.map(([key, [picks, rows, scores, hidden, hiddenScores]]): [string, Solved] => {
       const out: Solved = { picks: unpackPicks(picks), rows: rows.map((r) => unpackPicks(r === 0 ? picks : r)),

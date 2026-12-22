@@ -105,7 +105,7 @@ function toLines(snaps: Result[]): ChainGroup<Result>[] {
         avg += dmg.avg;
       } else extras.push(snap);
     }
-    const trailing = members[members.length - 1]!.dashDropped ? 0 : head.group.trailing;
+    const trailing = members[members.length - 1]!.dodgeDropped ? 0 : head.group.trailing;
     const shown = members[Math.max(0, members.length - 1 - trailing)]!;
     if (members.length === 1 && !folded.length) lines.push(toLine(shown));
     else lines.push({ id: head.group.name || shown.action.name, isChain: true, parts, members: [...members, ...folded],
@@ -447,7 +447,7 @@ function measureNeed(members: Member[], _combo: Combo[], state: State): number[]
 function swapsOf(l: Loadout, c: Combo, alt: Combo, spread: Spread, altSpread: Spread): PieceSwap[] {
   const from = l.echoes.pieces(c.echo, c.mainstat, spread), to = l.echoes.pieces(alt.echo, alt.mainstat, altSpread);
   const same = from.length === to.length && c.weapon === alt.weapon && c.sequence === alt.sequence &&
-    c.matrix === alt.matrix && c.highSubs === alt.highSubs;
+    c.rotation === alt.rotation && c.matrix === alt.matrix && c.highSubs === alt.highSubs;
   const swaps: PieceSwap[] = [];
   for (let k = 0; same && k < from.length; k++) {
     if (from[k] === to[k]) continue;
@@ -680,7 +680,7 @@ function runTeamInner(teamKey: string, members: Member[], combo: Combo[], trace:
   if (holds) placeBreaks(state, holds);
 
   const { sections, starts, end: frames, complete, blind } = runRotations(state,
-    members.map((m, i) => m.loadout.rotationAt(combo[i]!.sequence)), count);
+    members.map((m, i) => m.loadout.rotationsAt(combo[i]!.sequence)[combo[i]!.rotation]!), count);
   if (blind && !replay) return runTeamInner(teamKey, members, combo, trace, variants, erRolls, guard, true, count,
     extra);
   if (trace) settleGauges(sections.flat() as ResolvedSnapshot[]);

@@ -9,7 +9,7 @@ export function cancelCost(a: Action, t: Timing | null, n = 0): { action: number
   let aim = full, delay = 0;
   if (whole.timing === Timing.Background) aim = 0;
   else if (whole.timing === Timing.Summon) aim = full;
-  else if (t === Timing.Instant || t === Timing.InstaSwap) [aim, delay] = [0, INPUT_PRECISION];
+  else if (t === Timing.Instant) [aim, delay] = [0, INPUT_PRECISION];
   else if (t === Timing.Commit || t === Timing.Implied) [aim, delay] = [bulletTarget(whole, Timing.Commit, n),
     INPUT_PRECISION];
   else if (t === Timing.Hit) [aim, delay] = [bulletTarget(whole, Timing.Hit, n), INPUT_PRECISION];
@@ -33,7 +33,5 @@ export function timingProblem(a: Action, t: Timing, frame = 0): string | null {
   const count = t === Timing.Hit || t === Timing.Commit ? counted(a, t).length : 0;
   if (count && (!Number.isInteger(frame) || frame > count || frame <= -count))
     return `.${t}(${frame}) names no ${t} — it has ${count}: 1 to ${count}, or 0 (the last) to -${count - 1}`;
-  if (t === Timing.Timed && (!Number.isInteger(frame) || frame < 0))
-    return `a timed cut needs a whole frame, not ${frame}`;
   return null;
 }

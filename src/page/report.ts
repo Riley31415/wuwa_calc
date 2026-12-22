@@ -48,26 +48,23 @@ export interface Report {
   rows: ReportRow[];
   total: number;
 }
-const DASH_INPUTS = new Set<Input>([Input.Dash, Input.SuccessfulDodge]);
-const viaInputs = (next: Input): Set<Input> | null => (DASH_INPUTS.has(next) ? DASH_INPUTS : next === Input.Jump
-  ? new Set([Input.Jump]) : null);
-function foldCutDashes(lines: ChainGroup[]): ChainGroup[] {
+function foldCutDodges(lines: ChainGroup[]): ChainGroup[] {
   const out = lines.slice();
   for (let i = 0; i < out.length; i++) {
     const line = out[i]!, snap = line.snap;
-    const via = viaInputs(snap.nextInput);
-    if (!via || line.aggregate || line.spill || !tagOf(snap)) continue;
+    const via = snap.nextInput;
+    if ((via !== Input.Dodge && via !== Input.Jump) || line.aggregate || line.spill || !tagOf(snap)) continue;
     let k = i + 1;
     while (k < out.length && (out[k]!.aggregate || out[k]!.snap.triggered)) k++;
-    const dash = out[k];
-    if (!dash || dash.isChain || dash.spill || dash.fieldKey !== undefined || dash.snap.member !== snap.member ||
-      !via.has(dash.snap.action.input)) continue;
+    const dodge = out[k];
+    if (!dodge || dodge.isChain || dodge.spill || dodge.fieldKey !== undefined || dodge.snap.member !== snap.member ||
+      dodge.snap.action.input !== via) continue;
     const parts = line.isChain ? line.parts : [{ snap, dmg: { avg: line.avg } }];
     out[i] = {
       ...line, isChain: true,
-      parts: [...parts, { snap: dash.snap, dmg: { avg: dash.avg } }],
-      members: [...(line.members?.length ? line.members : [snap]), dash.snap],
-      mv: line.mv + dash.mv, avg: line.avg + dash.avg,
+      parts: [...parts, { snap: dodge.snap, dmg: { avg: dodge.avg } }],
+      members: [...(line.members?.length ? line.members : [snap]), dodge.snap],
+      mv: line.mv + dodge.mv, avg: line.avg + dodge.avg,
     };
     out.splice(k, 1);
   }
@@ -90,7 +87,7 @@ function cutIntoAnimatedOutro(lines: ChainGroup[]): Set<ResolvedSnapshot> {
     const s = snaps[i]!;
     if (s.triggered || s.action.cast === Cast.Outro) continue;
     const passed = (n: ResolvedSnapshot): boolean => n.member !== s.member || (n.action.cast !== Cast.Outro &&
-      (n.triggered || (n.action.input === Input.Background && n.action.cast === Cast.None)));
+      (n.triggered || (n.action.input === Input.None && n.action.cast === Cast.None)));
     let k = i + 1;
     while (k < snaps.length && passed(snaps[k]!)) k++;
     let outro = snaps[k]?.action;
@@ -101,7 +98,7 @@ function cutIntoAnimatedOutro(lines: ChainGroup[]): Set<ResolvedSnapshot> {
   return out;
 }
 export function buildReport(lines: ChainGroup[], origin = 0): Report {
-  lines = foldCutDashes(lines);
+  lines = foldCutDodges(lines);
   const intoBreak = cutIntoBreak(lines), intoOutro = cutIntoAnimatedOutro(lines);
   const nextOf = (snap: ResolvedSnapshot): Input => (intoBreak.has(snap) ? Input.TuneBreak : intoOutro.has(snap)
     ? Input.Intro : snap.nextInput);

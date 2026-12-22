@@ -1,6 +1,6 @@
 import { Substat } from "../../echoes/substats.js";
 import type { ChainGroup, ResolvedSnapshot } from "../../engine/score/result.js";
-import { Type, TAG_NAME, NODE_NAME, Input, Cast } from "../../engine/def/stats.js";
+import { Type, TAG_NAME, NODE_NAME, Cast, Input } from "../../engine/def/stats.js";
 import { atDelays } from "../../engine/def/actiondef.js";
 import type { Subtype } from "../../engine/def/stats.js";
 import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
@@ -172,7 +172,7 @@ export function teamCell(sections: ChainGroup[][], slotHue: Map<string, string>)
     const field = new Map<string, number>();
     eachHit(lines, null, (snap, avg) => {
       own += avg;
-      if (snap.action.input !== Input.Background && snap.action.cast !== Cast.Outro) return;
+      if (snap.action.input !== Input.None && snap.action.cast !== Cast.Outro) return;
       const key = `${snap.slot} ${snap.action.name}`;
       field.set(key, (field.get(key) ?? 0) + avg);
     });
@@ -203,7 +203,7 @@ export function teamCell(sections: ChainGroup[][], slotHue: Map<string, string>)
         if (line.fieldKey !== undefined) return;
         if ((field.get(`${snap.slot} ${snap.action.name}`) ?? Infinity) < own * 0.02) return;
         const at = actOf(snap, avg);
-        const off = !snap.active || snap.action.input === Input.Background;
+        const off = !snap.active || snap.action.input === Input.None;
         const cost = atDelays(snap.delays, () => snap.action.cost());
         let root = snap.action;
         while (root.formOf) root = root.formOf;

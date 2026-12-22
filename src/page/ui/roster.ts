@@ -28,7 +28,7 @@ function noteBox(id: string, label: string, lines: readonly string[], lead: read
       + `${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div></div>`;
 }
 
-export function drawPage(app: HTMLElement, boxes: string, heading: string, columns: number, head: string,
+export function drawPage(app: HTMLElement, boxes: string, heading: string, head: string,
     body: string, lead: readonly string[] = []): void {
   const scroll = app.querySelector("main")?.scrollTop ?? 0;
   drawKeeping(app, `<main><div class="tclayout">`
@@ -36,7 +36,7 @@ export function drawPage(app: HTMLElement, boxes: string, heading: string, colum
         + `note">${noteBox("readme", "README", readme(), lead)}${boxes}</div></div></aside>`
     + `<div class="tcbody"><div class="errorspot"></div>`
     + `<h2 class="summary-label" id="teamCount">${heading}</h2>`
-    + `<div class="tcwrap"><div class="tgrid" style="grid-template-columns:repeat(${columns}, max-content)">`
+    + `<div class="tcwrap"><div class="tgrid">`
     + `<div class="trow thead">${head}</div>${body}</div></div></div></div></main>`);
   syncPageError();
   const row = app.querySelector(".tcfilter-row");

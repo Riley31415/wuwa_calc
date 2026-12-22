@@ -5,10 +5,10 @@ and how to import them. An echo's casts and data are `docs/echoes.md`; what is s
 # kits
 - nanoka.cc is the source of truth (# sources). cross-check a number that looks wrong against wuwalab or encore.moe,
   and ask rather than pick
-- every resonator names its `body` (`Body`, the game's `Character/Role/<body>/` folder): it picks their plain dash and
+- every resonator names its `body` (`Body`, the game's `Character/Role/<body>/` folder): it picks their plain dodge and
   successful dodge (body.ts). a buff that puts them in another model (Cartethyia's Manifest, Aemeath's Mech) is a
-  `forms` entry, never kit presses. a kit whose own montage changes a dodge (Mornye's forward dash, Galbrena's back
-  one) lists its own dash
+  `forms` entry, never kit presses. a kit whose own montage changes a dodge (Mornye's forward dodge, Galbrena's back
+  one) lists its own
 - a resonator with no kit yet (Chixia, Lumi, Youhu, Yuanwu) has a file with a plain record, not a `Resonator`, which
   throws without talents and presses. the resonators page greys them out (`NO_KIT`, `src/page/resonators.ts`)
 - implement every Sequence, S1-S6, whatever the kit's `tier` (`Limited`, `FreeS0`, `FreeS2`, `FreeS6`): a free or
@@ -17,14 +17,27 @@ and how to import them. An echo's casts and data are `docs/echoes.md`; what is s
   the solver runs only that one
 
 # presses
-- the Resonator lists every pressed action in `actions` (an echo's are its mainslot's), each naming its `input` (`Input`
-  in stats.ts). it follows the button the text presses, not the cast: a Heavy is `BasicHold`, a mid-air press, plunge or
-  dodge counter `Basic`, a press the text says is held a Hold input ("hold Normal Attack in the air", a held Liberation),
-  a press "the next Normal Attack triggers" `Basic` whatever it is cast as
-- a press nobody makes (a coordinated or field hit, a status tick, a summon, a queued Oblivion) declares no input, which
-  is `Input.Background`, and stays out of `actions`. one that brings its owner onto the field or plays on it by itself
-  (Brant's flips, Lupa's Set the Arena Ablaze, Hecate's own attacks) is `Input.Auto`. one the game does on its own, like
-  a successful dodge, has an input of its own (`Input.SuccessfulDodge`)
+- every press writes its `cast`, which fills in the usual `input`, `type` and `node`, and `castPriority` for a grounded
+  Basic, a Liberation and an Intro (`CAST_DEFAULTS` in castdefaults.ts). it also fills in an Intro's `endPosition`
+  (grounded), a dodge counter's `after: [SUCCESSFUL_DODGE]` and `inputPriority: 10`, and an Outro's
+  `castConcerto: -10000`; an Outro's `minConcerto` is what it spends, so a Unison one, which spends none
+  (`unisonOutro()`), needs none. write one of these only where it differs:
+  `node: Node.Forte`, a Skill's `castPriority`; `null` for a `type` or `node` it has none of
+- `Cast` (stats.ts) mirrors the game's skill genre, numbered in its comments: take a kit's from its skill row, a dodge's
+  above all (ground 6, perfect 7, air 11). `dodging()` is true for all three
+- the Resonator lists every pressed action in `actions` (an echo's are its mainslot's). its `input` (`Input` in stats.ts)
+  follows the button the text presses: write it where that is not the cast's own, as for a press the text says is held
+  ("hold Normal Attack in the air", a held Liberation) or one "the next Normal Attack triggers" whatever it is cast as
+- a press the text gives several buttons takes them all (`input: [Input.Skill, Input.Basic]`, Lupa's Foebreaker), the
+  one a rotation presses first: it is then what the game gives on each of them. a button that works only sometimes
+  is an entry of its own, `X.onInput(Input.Skill, { after: [...] })` with that button's whole condition, listed in
+  `actions` beside `X` (Augusta's Uppercut after Warrior's Blade)
+- a press nobody makes (a coordinated or field hit, a status tick, a summon, a queued Oblivion) is `Input.None`, and
+  stays out of `actions`. with no `cast` that is what it gets; with one, write `input: Input.None`. one that brings its owner onto the
+  field or plays on it by itself (Brant's flips, Lupa's Set the Arena Ablaze, Hecate's own attacks) is `Input.Auto`
+- a successful dodge is a Dodge press told apart by its cast (`Cast.PerfectDodge`), and picked only against others.
+  an Intro (`Input.Intro`), an Outro or SWAP (`Input.SwapOut`) and a swap-in with no Intro (`Input.SwapIn`) keep an
+  input of their own, for `inputPriority`
 
 ## conditions
 - a cast's condition is its condition fields, ANDed: `after`, `notAfter`, `castPosition` (`docs/rotations.md` # chains
@@ -36,7 +49,7 @@ and how to import them. An echo's casts and data are `docs/echoes.md`; what is s
 - take a condition from text that gates the cast ("when X is full, Heavy Attack is replaced with...", "requires full
   Concerto", "with 4 Meta Vectors"), never off what it spends: "consumes all X" alone is a spend. Iuno's Absolute
   Fullness is `minConcerto: 10000` and spends none; Hsin's Stilling All Horizons is `maxForte2: 0` with
-  `resetForte2: true`; every non-Unison Outro is `minConcerto: 10000`. energy is never a condition
+  `resetForte2: true`; an Outro's is filled in (# presses). energy is never a condition
 - a state the cast needs (a stance, a summon, a "replaces the next Heavy Attack" window) is `holds: X`, held by her, the
   team or the target as the cast finds it. one buff per cast: a state that only stands inside another declares `lostWith`
   (it ends with it) and the cast requires the inner one. a state kept in bits or a count is a hidden marker buff kept in
@@ -49,7 +62,7 @@ and how to import them. An echo's casts and data are `docs/echoes.md`; what is s
 
 ## which press an input makes
 - `inputPriority` (default 0): of the presses on an input whose conditions hold with a charge ready, the highest comes
-  out, and any below it is invalid there. two valid at one priority is a conflict (`inputConflicts()`)
+  out, and any below it is invalid there. two valid at one priority throws
 - a press the text says replaces another ("when X is full, Heavy Attack is replaced with Y", a stage that follows stage
   n−1, a stance's Basic over the plain one, Carlotta's Imminent Oblivion over Containment Tactics while ready) sits one
   above it. the replaced press names none of it: no `notAfter` of its later stages, no `lacks` of the stance, no
@@ -58,8 +71,24 @@ and how to import them. An echo's casts and data are `docs/echoes.md`; what is s
 - a bar the replacer needs is its `minForteN` at the cast's cost or the cap; a press that needs an empty bar `maxForteN: 0`
 - a special follow-up ("Basic Attack after the Liberation casts ..."), every dodge counter (`after: [SUCCESSFUL_DODGE]`)
   included, lists what it follows in `after` and sits well above the plain press there (10)
-- the defaults (`Resonator.defaultActions`: the plain dashes, `Jump`, `Swap`) are -1 on every list and never listed by a
-  kit. a kit's own dash or break built off one (`DEFAULT_DASH.variant`, `breakWhen()`) is 0
+- the defaults (`Resonator.defaultActions`: the plain dodges, `Jump`, `Swap`) are -1 on every list and never listed by a
+  kit. a kit's own dodge or break built off one (`DEFAULT_DODGE.variant`, `breakWhen()`) is 0
+
+## swap-ins
+- the skill cast on arriving with no Intro is named by the client per role, for the ground, the air and each state;
+  never guess it from the pressed string. `python -I fullkit.py beta <slug>` (wuwa_extract, `src/combat/kit/`) prints
+  each with its conditions, its frames and the pressed skill it copies. run it first for a new kit: it prints
+  every skill's frames too, and its other sections are still TODO and name the file to read instead
+- `X.swapIn()` where X's own conditions are already the game's; else `X.onInput(Input.SwapIn, { castPosition, holds,
+  lacks })` with the game's condition whole: passing any condition drops all of X's. `after`/`notAfter` read true on an
+  arrival, so a Basic 2 needs no `after` dropped, but a chain stage kept while off field needs a buff to tell it
+  (Jinhsi's Incarnation, Cantarella's Phantom Sting)
+- where the swap-in has frames of its own, the same call overrides them (`animFrames`, `bullets`, Verina); where its
+  damage row is no press's, it is an action on `input: Input.SwapIn` (Baizhi, Carlotta) and the rotation writes it
+- a press that ends a performance on return (Lily's Wake Up) is no swap-in unless the client names it (Phrolova's
+  Curtain Call): it keeps its own input alone (`docs/transitions.md` # dodges and swaps)
+- a state the client has no branch for casts the plain swap-in, never the state's own press (Lingyang's Striding Lion,
+  Jiyan's Qingloong Mode)
 
 ## tune break
 each weapon class has its own default (tunebreak.ts), listed only where the kit has none. a kit whose "Tune Break Skill"
@@ -69,9 +98,9 @@ break is `Input.TuneBreak`, valid only on a full bar), one a form with `breakWhe
 
 # gauges
 - NEVER invent missing forte values: read them off wuwalab, and ask only if it has none
-- forte deltas go on the bullet that banks them (`forte1`..`forte5`) or on the cast (`castForte1`..`castForte5`), never via
+- forte deltas go on the bullet that banks them (`forte1`..`forte3`) or on the cast (`castForte1`..`castForte3`), never via
   manual set calls. forte, concerto or energy a kit lists elsewhere for a cast goes directly on that action too
-- they can go negative when spent, so there is no floor. the *ceiling* is `maxForte1`..`maxForte5` on the Resonator and
+- they can go negative when spent, so there is no floor. the *ceiling* is `maxForte1`..`maxForte3` on the Resonator and
   only bites when a cast spends: the spend starts from the cap, not from the overrun. a gauge whose real ceiling moves
   with state (Zani's Blaze: 100, 150 in Inferno Mode) declares the higher one and clamps the lower itself
 - a cast that drains a gauge whole ("depletes all", "consumes the whole bar") sets `resetForteN: true`: the gauge zeroes
@@ -97,14 +126,22 @@ break is `Input.TuneBreak`, valid only on a full bar), one a form with `breakWhe
 - "when X enters combat, ... (cooldowns reset / gauge restored). This effect can be triggered once every Ns" = a start-of-combat effect (`combatStart`), fired once — never again on a loop or an intro; ignore the cooldown
 
 # naming
-- an action with a cast is `<Cast> - <name>`: Basic, Mid-air, Heavy, Skill, Liberation, Intro, Outro, Echo, Dodge Counter, Tune Break, Dodge, Jump
-  (a kit's own dodge or jump press is `cast: Cast.Dash`/`Cast.Jump`, whatever damage type it deals); the prefix follows `cast`, not `type` (`Dodge Counter - Moonbow` even though it deals Liberation DMG) — except a mid-air press, which reads `Mid-air` though its cast is Basic
-- `Forte <Cast> - <name>` only when the action sits in `Node.Forte` AND spends something (a negative `castForteN` or bullet `forteN`, or a revoke/removeStack/setForte in its def); a stance's plain presses stay `Basic - Umbra 1`, `Heavy - Incarnation`
-- mid-air presses are Basic Attacks: `cast: Cast.Basic` and `Mid-air - <name>` (no "(Mid-Air)" suffix), so `casting(Cast.Basic)` already covers them; there is no mid-air cast type, so a "mid-air attack" clause names its presses with `runningAction(X)`; mid-air heavies/dodge counters keep their own cast and carry "(Mid-Air)" in the name
-- a plunging attack is a mid-air press too: `Mid-air - <name>` (`Mid-air - Plunging Attack` for a bare one), and a "mid-air attack" clause lists it alongside the aerial chain — unless its cast is not Basic (`Forte Skill - Undying Sunlight: Plunge`), which keeps its own prefix like any other mid-air non-Basic
-- every dodge counter is `cast: Cast.DodgeCounter`, named `Dodge Counter - <chain name>` (a bare one takes the basic chain's name: `Dodge Counter - Captain's Rhapsody`)
-- extras after the name go in parentheses: `(Charged)`, `(Hold)`, `(Follow-Up)`, `(S6 Blast)`; sub-moves after a colon: `Thrum: Aero Plunge`. A swap form (`.swapCancel()`, `.instaSwap()`, `.mashSwap()`) keeps its cast's name: its tag marks it
-- actions with no cast (coordinated hits, ticks, fields, responses) carry the source they belong to instead: `Liberation - Marcato`, `Tune Rupture Response - Starburst`
+- write the bare name: `Action` puts the prefix on it from the press's `cast` (`castPrefix` in castdefaults.ts), as in
+  `Basic - Umbra 1` or `Dodge Counter - Moonbow`, with `Forte` in front of any press in `Node.Forte`. a kit's own dodge or
+  jump press is `cast: Cast.GroundDodge`/`Cast.AirDodge`/`Cast.Jump`, whatever damage type it deals
+- `.label` is the bare name and `.name` the full one: a variant that keeps its name takes `.label`. an `ActionGroup`
+  names itself when it is numbered stages of one move: `new ActionGroup([BA1, BA2, BA3])` over `Umbra 1` to `Umbra 3` is
+  `Umbra 123`. any other mix throws until it is given a name, bare as well, since the group takes its first press's
+  prefix: `new ActionGroup([Skill1, Skill2], "Art of Violence + Chromatic Splendor")`
+- mid-air presses are Basic Attacks: `cast: Cast.Basic` with `castPosition: Position.Midair` reads `Mid-air` (no "(Mid-Air)"
+  suffix), so `casting(Cast.Basic)` already covers them; there is no mid-air cast type, so a "mid-air attack" clause names
+  its presses with `runningAction(X)`; mid-air heavies/dodge counters keep their own cast and carry "(Mid-Air)" in the name
+- a plunging attack is a mid-air press too (`Plunging Attack` for a bare one), and a "mid-air attack" clause lists it
+  alongside the aerial chain, unless its cast is not Basic (`Undying Sunlight: Plunge`, a Skill)
+- every dodge counter is `cast: Cast.DodgeCounter` and takes its chain's name (a bare one the basic chain's:
+  `Captain's Rhapsody`)
+- extras after the name go in parentheses: `(Charged)`, `(Hold)`, `(Follow-Up)`, `(S6 Blast)`; sub-moves after a colon: `Thrum: Aero Plunge`. A press cut into a swap (`.insta(SWAP)`) keeps its cast's name: its tag marks it
+- an action with no cast (a coordinated hit, tick or field) gets no prefix, so write the source it belongs to: `Liberation - Marcato`
 
 # units
 every gauge value is a whole number; one that needs decimals means the gauge needs a finer scale, never a fraction
@@ -122,7 +159,7 @@ whole press as it is cast (`RING_CONSUMED`'s spend)
 
 # stamina
 - `castStamina` is the skill's `StrengthCost` in the client's `DT_SkillInfo` (wuwa_extract, the `sk` export), signed as
-  there; a press with none has none in the data either (most Forte heavies). the plain dashes and dodges carry theirs
+  there; a press with none has none in the data either (most Forte heavies). the plain dodges and successful dodges carry theirs
 - a cost per second (the kit text's "STA Cost per Second") is `staminaRate`, a refund `addStamina()` in the hook of what
   gives it
 
@@ -235,7 +272,7 @@ a kit is done only when all three sources are read:
 
 the shared Concerto (engine/def/cast.ts, the game's buffs 3127, 1101002010, 3134) banks on its own on every press
 of a cast, each on the caster's own cooldown (game timer, so a time stop holds it), in the Concerto hover under
-the press's name: an Intro +10 (1.5s), a Liberation +20 (5s), a successful dodge (`Input.SuccessfulDodge`) +10
+the press's name: an Intro +10 (1.5s), a Liberation +20 (5s), a successful dodge (`Cast.PerfectDodge`) +10
 (0.3s). an Intro's stacks with any of its own (Discernment's 10 + 10). a dodge
 counter's hidden +10 is the successful dodge's, never written on the counter. a Liberation's yields: a kit whose
 Liberations carry their own Concerto buffs in the game data writes them as `castConcerto` and never gets the

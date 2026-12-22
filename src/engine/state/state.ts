@@ -18,7 +18,7 @@ export interface HeldBuff {
 }
 
 export const EMPTY_HELD: HeldBuff[] = [];
-export const EMPTY_FORTE: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+export const EMPTY_FORTE: [number, number, number] = [0, 0, 0];
 export const EMPTY_FIELDS: ActionField[] = [];
 
 export interface HitRecord { at: number; slot: string; member: string; avg: number; variantAvg: number[] | null;
@@ -32,7 +32,7 @@ export class State {
   lastOwn: Result | null = null;
   swapPaid = false;
   breakCut = false;
-  dashCut: { action: Action; at: number; out: number; delay: number } | null = null;
+  dodgeCut: { action: Action; at: number; out: number; delay: number } | null = null;
   waitCut: { frames: number; forPress: string; at: number } | null = null;
   lastActor = -1;
   inStart = false;
@@ -47,7 +47,7 @@ export class State {
     this.successorMissed = true;
     return null;
   }
-  lastHandoff: { from: object | null; at: number } | null = null;
+  lastHandoff: { from: object | null; real: number; at: number } | null = null;
   playsTo = 0;
   outroDir: 1 | -1 = 1;
   real = 0;
@@ -147,7 +147,6 @@ export class State {
   qteTeamQueue: Buff[] = [];
   timed: Timed[] = [];
   hits: HitRecord[] = [];
-  introQueue: { action: Action; slot: number; by: HeldBuff | null; event: boolean }[] = [];
   behindNext: { action: Action; slot: number; by: HeldBuff | null; at: number; stamp: number }[] = [];
   drainUntil = Infinity;
   offtune = 0;
@@ -346,7 +345,7 @@ export class FightSnapshot {
     const pool = (): PoolSnapshot => ({ list: [], counts: [], hooks: [], phases: 0, fns: [], globalHooks: [],
       at: new Int32Array(0), dead: 0, expires: [], nextExpiry: Infinity, progress: [], ticks: [], ticking: 0 });
     const member = (): MemberSnapshot => ({ pool: pool(), castHooks: new Set(), hitHooks: new Set(),
-      forte: [0, 0, 0, 0, 0], concerto: 0 });
+      forte: [0, 0, 0], concerto: 0 });
     this.members = state.slots.map(member);
     this.global = pool(); this.enemy = pool();
   }

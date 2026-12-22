@@ -1,6 +1,6 @@
 import { Rotation } from "../../src/engine/def/rotation.js";
 import { runRotations } from "../../src/engine/play/fight.js";
-import { Action, waitFor } from "../../src/engine/def/action.js";
+import { Action, DODGE, JUMP, waitFor } from "../../src/engine/def/action.js";
 import { SWAPIN } from "../../src/engine/def/markers.js";
 import type { Result, ResolvedSnapshot } from "../../src/engine/score/result.js";
 import { landedBullets } from "../../src/page/display.js";
@@ -24,17 +24,17 @@ console.warn = (): void => {};
 const env = (k: string): number | undefined => (process.env[k] === undefined ? undefined : Number(process.env[k]));
 setDelays({ precision: env("PRECISION"), holdBuffer: env("HOLD_BUFFER") });
 
-export const enum Cut { Last, Insta, Hit, Dash, Jump, InstaJump, HitJump }
+export const enum Cut { Last, Insta, Hit, Dodge, Jump, InstaJump, HitJump }
 const CUT: Record<Cut, (a: Action) => Action> = {
   [Cut.Last]: (a) => a,
   [Cut.Insta]: (a) => a.insta(),
-  [Cut.Hit]: (a) => a.hit(),
-  [Cut.Dash]: (a) => a.dash(),
-  [Cut.Jump]: (a) => a.jump(),
-  [Cut.InstaJump]: (a) => a.instantJump(),
-  [Cut.HitJump]: (a) => a.hitJump(),
+  [Cut.Hit]: (a) => a.hit(1),
+  [Cut.Dodge]: (a) => a.commit(0, DODGE),
+  [Cut.Jump]: (a) => a.commit(0, JUMP),
+  [Cut.InstaJump]: (a) => a.insta(JUMP),
+  [Cut.HitJump]: (a) => a.hit(1, JUMP),
 };
-export const CUTS: readonly Cut[] = [Cut.Last, Cut.Insta, Cut.Hit, Cut.Dash, Cut.Jump, Cut.InstaJump, Cut.HitJump];
+export const CUTS: readonly Cut[] = [Cut.Last, Cut.Insta, Cut.Hit, Cut.Dodge, Cut.Jump, Cut.InstaJump, Cut.HitJump];
 
 export interface Press { action: Action; echoesFirst?: true; intro?: true; echoSwap?: true; probe?: true }
 export type Step = readonly [Press, Cut];
@@ -72,7 +72,8 @@ const STAND_IN = new Rotation([LILY_PRESSES.IntroBase, waitFor(60 * 19, "teammat
 const SOME_LOOP: Step[] = [[P.Intro, Cut.Last], [P.BA1, Cut.Last], [P.BA2, Cut.Last], [P.Illation, Cut.Last],
   [P.Skill, Cut.Last],
   [P.EchoesLiberation, Cut.Last], [P.BA1, Cut.Last], [P.Outro, Cut.Last]];
-const PICK: Pick = { weapon: 0, echo: 0, mainstat: 0, sequence: 0, refine: 0, matrix: false, highSubs: false };
+const PICK: Pick = { weapon: 0, echo: 0, mainstat: 0, sequence: 0, refine: 0, matrix: false, highSubs: false,
+  rotation: 0 };
 const SK_PICK: Pick = { ...PICK, weapon: +(process.env.WEAPON ?? 0), refine: +(process.env.REFINE ?? 1) - 1 };
 const MEMBERS = [member(SHOREKEEPER), member(LILY)];
 

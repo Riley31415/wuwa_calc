@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { casting, onAction, runningAction, queue, currentMember, applyCurrent, applyEnemy, revokeCurrent, revokeEnemy, isHeld, addStat, addEnemyStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, Cooldown, SUCCESSFUL_DODGE, SWAP } from "../../engine/def/action.js";
+import { DODGE, Action, ActionGroup, Cooldown, SWAP } from "../../engine/def/action.js";
 import { START, SWAPIN } from "../../engine/def/markers.js";
 import { pickInput } from "../../engine/play/inputs.js";
 import { tuneBreak, SWORD_BREAK } from "../../engine/def/tunebreak.js";
@@ -25,69 +25,57 @@ function roverAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = roverAction("Basic - Vibration Manifestation 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 10, mv: 5915, energy: 50, concerto: 200, offtune: 2800, forte1: 3 }]});
-const BA2 = roverAction("Basic - Vibration Manifestation 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 25, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA1 = roverAction("Vibration Manifestation 1", { cast: Cast.Basic, castPosition: Position.Grounded,
+  animFrames: 21, bullets: [{ hitFrame: 10, mv: 5915, energy: 50, concerto: 200, offtune: 2800, forte1: 3 }]});
+const BA2 = roverAction("Vibration Manifestation 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 25,
   bullets: [{ hitFrame: 12, mv: 7605, energy: 100, concerto: 400, offtune: 3600, forte1: 5 }]});
-const BA3 = roverAction("Basic - Vibration Manifestation 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = roverAction("Vibration Manifestation 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 24,
+  bullets: [
     { hitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
     { hitFrame: 20, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
     { hitFrame: 26, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
     { hitFrame: 32, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
     { hitFrame: 38, commitFrame: 14, mv: 1521, energy: 30, concerto: 80, offtune: 720, forte1: 1 },
   ], updateBuffs: () => applyCurrent(RESONANCE_READY, 1)});
-const BA4 = roverAction("Basic - Vibration Manifestation 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 49, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA4 = roverAction("Vibration Manifestation 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 49,
   bullets: [{ hitFrame: 20, mv: 13013, energy: 200, concerto: 600, offtune: 6160, forte1: 7 }]});
-const MA = roverAction("Mid-air - Vibration Manifestation Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 54, animPriority: { 43: 2 }, castPriority: 6, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, mv: 10478, energy: 51, concerto: 100, offtune: 4960,
+const MA = roverAction("Vibration Manifestation Plunge", { cast: Cast.Basic, castStamina: -3000,
+  castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 54, animPriority: { 43: 2 },
+  castPriority: 6, bullets: [{ hitFrame: 39, mv: 10478, energy: 51, concerto: 100, offtune: 4960,
   forte1: 5 }]});
-const DC = roverAction("Dodge Counter - Vibration Manifestation", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  animFrames: 27, animPriority: { 17: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
-  type: Type.Basic, bullets: [
+const DC = roverAction("Vibration Manifestation", { cast: Cast.DodgeCounter,
+  animFrames: 27, animPriority: { 17: 2 }, castPriority: 8, bullets: [
     { hitFrame: 17, mv: 19534, energy: 262, concerto: 360, offtune: 3600,
       updateDebuffs: () => applyCurrent(AFTERTUNE_READY, 1) },
   ]});
 
-const HA1 = roverAction("Heavy - Vibration Manifestation", { castStamina: -2500, input: Input.BasicHold, animFrames: 33,
-  castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA1 = roverAction("Vibration Manifestation", { cast: Cast.Heavy, castStamina: -2500, animFrames: 33,
+  castPriority: 2, bullets: [
     { hitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 },
     { hitFrame: 18, commitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 },
     { hitFrame: 24, commitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 },
     { hitFrame: 30, commitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 },
     { hitFrame: 36, commitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 },
   ], updateBuffs: () => applyCurrent(RESONANCE_READY, 1)});
-const HA2 = roverAction("Heavy - Resonance", {
-  input: Input.Basic, inputPriority: 1, after: [BA3, HA1], holds: RESONANCE_READY,
-  updateBuffs: () => revokeCurrent(RESONANCE_READY),
-  animFrames: 27, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const HA2 = roverAction("Resonance", { cast: Cast.Basic, inputPriority: 1, after: [BA3, HA1], holds: RESONANCE_READY,
+  updateBuffs: () => revokeCurrent(RESONANCE_READY), animFrames: 27, type: Type.Heavy, bullets: [
     { hitFrame: 17, mv: 7605, energy: 112, concerto: 360, offtune: 3600,
       updateDebuffs: () => applyCurrent(AFTERTUNE_READY, 1) },
-  ],
+  ]
 });
-const HA3 = roverAction("Heavy - Aftertune", { input: Input.Basic, inputPriority: 1, after: [HA2, DC],
-  holds: AFTERTUNE_READY, updateBuffs: () => revokeCurrent(AFTERTUNE_READY), animFrames: 41, castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [{ hitFrame: 12, commitFrame: 0, mv: 12675,
+const HA3 = roverAction("Aftertune", { cast: Cast.Basic, inputPriority: 1, after: [HA2, DC], holds: AFTERTUNE_READY,
+  updateBuffs: () => revokeCurrent(AFTERTUNE_READY), animFrames: 41, type: Type.Heavy,
+  bullets: [{ hitFrame: 12, commitFrame: 0, mv: 12675,
   energy: 187, concerto: 600, offtune: 6000, forte1: 45 }]});
-const HA123 = new ActionGroup("Heavy - Attack + Resonance + Aftertune", [HA1, HA2, HA3]);
+const HA123 = new ActionGroup([HA1, HA2, HA3], "Attack + Resonance + Aftertune");
 
 const SKILL_CD = new Cooldown({ frames: 60 * 6 });
-const Skill = roverAction("Skill - Resonating Slashes", { input: Input.Skill, animFrames: 41, animPriority: { 33: 1 },
-  castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
-  bullets: [{ hitFrame: 16, mv: 23619, energy: 1000, offtune: 4800 }], castConcerto: 1000});
-const FSkill1 = roverAction("Forte Skill - Resonating Spin", {
-  cooldown: SKILL_CD,
-  input: Input.Skill, inputPriority: 1, minForte1: 50,
-  updateBuffs: () => applyCurrent(ECHOES_READY, 1),
-  animFrames: 58, animPriority: { 43: 0 }, castPriority: 4,
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = roverAction("Resonating Slashes", { cast: Cast.Skill, animFrames: 41, animPriority: { 33: 1 },
+  castPriority: 4, cooldown: SKILL_CD, bullets: [{ hitFrame: 16, mv: 23619, energy: 1000, offtune: 4800 }],
+  castConcerto: 1000});
+const FSkill1 = roverAction("Resonating Spin", { cast: Cast.Skill, cooldown: SKILL_CD, inputPriority: 1, minForte1: 50,
+  updateBuffs: () => applyCurrent(ECHOES_READY, 1), animFrames: 58, animPriority: { 43: 0 }, castPriority: 4,
+  node: Node.Forte, bullets: [
     {
       hitFrame: 19, mv: 12908, energy: 500, offtune: 10920,
       updateDebuffs: () => {
@@ -97,21 +85,19 @@ const FSkill1 = roverAction("Forte Skill - Resonating Spin", {
       },
     },
     { hitFrame: 31, mv: 12908, energy: 500, offtune: 10920 },
-  ], castConcerto: 2000, castForte1: -50,
+  ], castConcerto: 2000, castForte1: -50
 });
 const ResonatingWhirl = roverAction("Forte Skill - Resonating Whirl", { node: Node.Forte, type: Type.Skill,
   bullets: [{ hitFrame: 0, mv: 3977, energy: 200 }] });
-const FBA = roverAction("Basic - Resonating Echoes", { input: Input.Basic, inputPriority: 1, after: [FSkill1],
+const FBA = roverAction("Resonating Echoes", { cast: Cast.Basic, inputPriority: 1, after: [FSkill1],
   holds: ECHOES_READY, updateBuffs: () => revokeCurrent(ECHOES_READY), animFrames: 60, animPriority: { 60: 2 },
-  castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [
+  castPriority: 3, node: Node.Forte, type: Type.Skill, bullets: [
     { hitFrame: 9, mv: 7953, energy: 50, concerto: 300, offtune: 2400 },
     { hitFrame: 36, mv: 15905, energy: 200, concerto: 500, offtune: 4800 },
   ]});
 
-const Liberation = roverAction("Liberation - Echoing Orchestra", {
-  input: Input.Liberation, animFrames: 129, castPriority: 10, timestop: [0, 129], motionStop: [0, 79],
-    cooldown: 60 * 20,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+const Liberation = roverAction("Echoing Orchestra", { cast: Cast.Liberation, animFrames: 129, timestop: [0, 129],
+  motionStop: [0, 79], cooldown: 60 * 20, bullets: [
     {
       hitFrame: 78, mv: 19881, offtune: 13964,
       updateDebuffs: () => {
@@ -120,15 +106,12 @@ const Liberation = roverAction("Liberation - Echoing Orchestra", {
       },
     },
     { hitFrame: 123, commitFrame: 78, mv: 67596, offtune: 47477 },
-  ], castEnergy: -12500,
+  ], castEnergy: -12500
 });
-const Intro = roverAction("Intro - Waveshock", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 56,
-  animFrames: 72, blocks: { swap: 71 }, animPriority: { 72: 1 }, castPriority: 11, motionStop: [4, 51],
-    node: Node.Intro,
-  cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 56, mv: 16899, energy: 1000, offtune: 4880 }],
-  castForte1: 50});
-const Outro = roverAction("Outro - Instant", { animFrames: 0, cast: Cast.Outro, input: Input.SwapOut,
-  minConcerto: 10000, castConcerto: -10000});
+const Intro = roverAction("Waveshock", { cast: Cast.Intro, qteFrames: 56,
+  animFrames: 72, blocks: { swap: 71 }, animPriority: { 72: 1 }, motionStop: [4, 51],
+  bullets: [{ hitFrame: 56, mv: 16899, energy: 1000, offtune: 4880 }], castForte1: 50});
+const Outro = roverAction("Instant", { cast: Cast.Outro, animFrames: 0});
 
 const SPR_INHERENT_1 = new Inherent({
   name: "Inherent: Reticence",
@@ -206,7 +189,8 @@ const ROVER_SPECTRO_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Sword,
   color: "#e8d98f",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, MA, MA.swapIn(), DC, HA1, HA2, HA3, Skill, FSkill1, FBA, Liberation,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA3, BA4, MA, MA.swapIn(), DC,
+    HA1, HA2, HA3, Skill, FSkill1, FBA, Liberation,
     Intro, Outro, tuneBreak(91, 91, [0, 91], [0, 70], SWORD_BREAK)],
   maxEnergy: 12500,
   maxForte1: 100,
@@ -216,12 +200,12 @@ const ROVER_SPECTRO_RESONATOR = new Resonator({
 });
 
 const SPR_ROTATION = new Rotation([
-  SWAPIN, BA1, HA123, FSkill1, Liberation,
-  HA123.dash(), HA123, FSkill1,
+  SWAPIN, BA2, HA123, FSkill1, Liberation,
+  HA123.commit(0, DODGE), HA123, FSkill1,
   FALLACY, HERON.insta(), Outro,
 
   Intro, FSkill1, FBA, Liberation,
-  HA123.dash(), HA123, FSkill1,
+  HA123.commit(0, DODGE), HA123, FSkill1,
   FALLACY, HERON.insta(), Outro,
 ]);
 
@@ -229,15 +213,16 @@ const OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: Cast.Outro, res
   Input.SwapOut)! });
 
 const SPR_ROTATION_FAST = new Rotation([
-  START, BA1.insta(), Liberation, Skill.instaSwap(), SWAP,
+  START, BA2.insta(), Liberation, Skill.insta(SWAP),
 
-  Intro, Liberation, FSkill1.instaSwap(),
-  FALLACY, OutroOrSwap,
+  Intro, Liberation, FSkill1.insta(),
+  FALLACY, HERON.insta(), OutroOrSwap,
 ]);
 
 
 export const ROVER_SPECTRO = new Loadout({
   id: 15011,
+  retired: [15012],
   resonator: ROVER_SPECTRO_RESONATOR,
   weapons: [EMERALD_OF_GENESIS, BLAZING_BRILLIANCE, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
   echoes: new Echoes({
@@ -251,23 +236,6 @@ export const ROVER_SPECTRO = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
       Substat.Skill, Substat.Heavy),
   }),
-    rotation: SPR_ROTATION,
-  sequences: [SPR_S1, SPR_S2, SPR_S3, SPR_S4, SPR_S5, SPR_S6],
-});
-export const ROVER_SPECTRO_FAST = new Loadout({
-  id: 15012,
-  resonator: ROVER_SPECTRO_RESONATOR,
-  weapons: [EMERALD_OF_GENESIS, BLAZING_BRILLIANCE, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
-  echoes: new Echoes({
-    sets: [
-    new EchoLoadout(FALLACY_MAINSLOT, REJUV_5PC),
-  ],
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
-      Substat.Skill),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
-      Substat.Skill, Substat.Heavy),
-  }),
-    rotation: SPR_ROTATION_FAST,
+    rotation: [SPR_ROTATION, SPR_ROTATION_FAST],
   sequences: [SPR_S1, SPR_S2, SPR_S3, SPR_S4, SPR_S5, SPR_S6],
 });

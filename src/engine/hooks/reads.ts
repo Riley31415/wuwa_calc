@@ -1,4 +1,4 @@
-import { Cast, Position, SUBTYPE_BITS } from "../def/stats.js";
+import { Cast, Position, SUBTYPE_BITS, isDodge } from "../def/stats.js";
 import type { Type, Subtype } from "../def/stats.js";
 import type { Action, Cooldown } from "../def/action.js";
 import type { Bullet } from "../def/actiondef.js";
@@ -36,6 +36,8 @@ export const currentMember = (): TeamMember => ctx.slot!;
 export function casting(cast: Cast): boolean {
   return isCast(ctx.act!, cast) && ctx.droppedCast !== cast;
 }
+
+export const dodging = (): boolean => isDodge(ctx.act!.cast);
 
 export function dropCast(cast: Cast): void {
   ctx.droppedCast = cast;
@@ -75,20 +77,16 @@ export function chainAs(action: Action | null): void {
   if (ctx.dryRun || !action) return;
   ctx.slot!.chainKept = action;
 }
-export const nextPress = (): Action | null => {
-  for (const a of ctx.nextPresses()) return a;
-  return null;
-};
 export const nextPresses = (): Iterable<Action> => ctx.nextPresses();
 export const previousPress = (): Action | null => ctx.slot!.lastPress;
 
-export const CAST_MARKERS = new Map<Action, Cast>();
+export const CAST_MARKERS = new Map<Action, (cast: Cast) => boolean>();
 function formOfAny(prev: Action | null, presses: readonly Action[]): boolean {
   if (!prev) return false;
   for (const entry of presses) {
-    const cast = CAST_MARKERS.get(entry) ?? Cast.None;
+    const marks = CAST_MARKERS.get(entry);
     for (let a: Action | null = prev; a; a = a.formOf)
-      if (cast !== Cast.None ? a.cast === cast : a === entry) return true;
+      if (marks ? marks(a.cast) : a === entry) return true;
   }
   return false;
 }
@@ -100,7 +98,6 @@ export function notAfter(...presses: Action[]): boolean {
   if (ctx.validChainFree) return true;
   return missed(!formOfAny(ctx.validPrev !== undefined ? ctx.validPrev : ctx.slot!.lastPress, presses));
 }
-export const previousCast = (): Action | null => ctx.slot!.lastCast;
 const standing = (): Position | null => (ctx.validPosition !== undefined ? ctx.validPosition : ctx.slot!.position);
 export const grounded = (): boolean => ctx.validAnyStand || missed(standing() === Position.Grounded);
 export const midair = (): boolean => ctx.validAnyStand || missed(standing() === Position.Midair);
@@ -201,12 +198,6 @@ export function appliedByMe(gear: Gear): number {
 
 export function appliedByMember(gear: Gear, member: TeamMember): number {
   return appliedRecord.getBy(gear, member.index);
-}
-
-export function consumed(gear: Gear): number { return consumedRecord.get(gear); }
-
-export function consumedByMe(gear: Gear): number {
-  return consumedByMember(gear, ctx.slot!);
 }
 
 export function consumedByMember(gear: Gear, member: TeamMember): number {

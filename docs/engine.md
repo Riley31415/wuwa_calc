@@ -76,7 +76,7 @@ beta 4.0.3 client's (`db_FormationProperty`, `RoleStrengthComponent`, `BaseSkill
 - `staminaRate` (a second) takes the regen's place from its press to the member's next one: 0 on a jump (the fall
   regenerates nothing), -300 on the glide, a held heavy's drain. a hook reads `stamina()` and moves it with
   `addStamina()`
-- a dodge costs its dash's 2000 and a successful one gives nothing back
+- a dodge costs 2000 and a successful one gives nothing back
 - the watch reads ahead (`docs/transitions.md` # cuts) only while the bar stands at `STAMINA_TO_GLIDE` or over and isn't
   draining, since below that a condition turns with time alone: no `minStamina` may ask for more than that
 

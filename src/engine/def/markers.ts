@@ -1,12 +1,12 @@
 import { Action } from "./action.js";
 
-export interface DashFinding {
-  member: string; press: string; next: string; at: number; dashAt: number; outAt: number;
-  dash: string; written: boolean; inserted: boolean;
+export interface DodgeFinding {
+  member: string; press: string; next: string; at: number; dodgeAt: number; outAt: number;
+  dodge: string; written: boolean; inserted: boolean;
 }
-export const AUTO_DASH: {
+export const AUTO_DODGE: {
   on: boolean; insert: boolean; log: boolean; strip: boolean |
-    ((before: Action, after: readonly Action[]) => boolean); found: DashFinding[];
+    ((before: Action, after: readonly Action[]) => boolean); found: DodgeFinding[];
 } = {
   on: false, insert: false, log: false,
   strip: false, found: []

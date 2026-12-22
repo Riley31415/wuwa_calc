@@ -5,9 +5,9 @@ import type { Resonator } from "../def/resonator.js";
 import { noteMutation, ctx, pendingQueue } from "../state/runtime.js";
 import { attribute, inheritPiece, asSource } from "./stacks.js";
 import type { HeldBuff } from "../state/state.js";
-import { Cast, Input, INPUT_NAME } from "../def/stats.js";
+import { Cast, INPUT_NAME, Input } from "../def/stats.js";
 import { Timing } from "../def/actiondef.js";
-import { insertByDue, timedEntry, sortByDue } from "../state/timed.js";
+import { insertByDue, timedEntry, sortByDue, dropUnspawned } from "../state/timed.js";
 
 export function queueOutro(buff: Buff): void {
   noteMutation(buff.engineId, 3e6);
@@ -32,7 +32,7 @@ function backgroundOnly(action: Action): void {
   const a = action.resolveFn ? action.resolveFn() : action;
   if (!a || a.cast === Cast.TuneBreak || queueable(a)) return;
   throw new Error(`${ctx.buff?.name ?? "a hook"} queued ${action.name}, a press on ${INPUT_NAME[a.input]} — only an `
-    + `Input.Background or Input.Auto press may be queued; write it in the rotation`);
+    + `Input.None or Input.Auto press may be queued; write it in the rotation`);
 }
 // Pins ctx.slot, not state.active: in updateGlobal() that is the gear's holder, not the actor.
 export function queue(action: Action, delay = 0): void {
@@ -55,13 +55,6 @@ function queueOnSlot(slot: number, action: Action): void {
   }
   insertByDue(ctx.state!.timed, timedEntry(ctx.tickAt, action, slot, queuedBy(), false, undefined, undefined, undefined,
     undefined));
-}
-export function queueOnIntro(action: Action): void {
-  backgroundOnly(action);
-  inheritPiece(action);
-  noteMutation(action.engineId, 7e6);
-  if (ctx.dryRun) return;
-  ctx.state!.introQueue.push({ action, slot: ctx.state!.slots.indexOf(ctx.slot!), by: queuedBy(), event: false });
 }
 // slot -1: runs on whoever is on field when it plays, not on whoever queued it.
 export function queueEvent(action: Action): void {
@@ -107,17 +100,12 @@ export function sendOthersOff(): void {
     if (!ctx.dryRun) {
       const slot = state.slots.indexOf(member);
       for (const end of state.timed.filter((h) => h.behind && h.slot === slot && h.due > now)) {
-        state.timed = state.timed.filter((h) => {
-          if (h === end || h.into === null || h.into !== end.into || h.action?.half !== "hit") return true;
-          const b = h.action.formOf!.bullets[h.action.hitIndex]!;
-          if (h.at! - b.hitFrame + b.commitFrame <= now) return true;
-          if (h.into.pending) h.into.pending--;
-          return false;
-        });
+        state.timed = dropUnspawned(state.timed, end.into, now);
         end.due = now;
       }
       sortByDue(state.timed);
       member.endsAt = Math.min(member.endsAt, now);
+      member.transformUntil = Math.min(member.transformUntil, now);
     }
     const r = member.resonator;
     if (!r?.sentOff) continue;

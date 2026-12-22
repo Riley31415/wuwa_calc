@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { casting, currentHit, onAction, runningAction, queueQTE, applyCurrent, isHeld, revokeCurrent, addGain, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { HEALS, gainShield } from "../../engine/def/status.js";
 import { MARCATO } from "../../weapons/standard.js";
 import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON } from "../../echoes/jinzhou.js";
@@ -21,62 +21,54 @@ const MINOR_ZHOUTIAN = new Buff({ name: "Jianxin: Minor Zhoutian", lostWith: ZHO
 const MAJOR_INNER_ZHOUTIAN = new Buff({ name: "Jianxin: Major Zhoutian (Inner)", lostWith: ZHOUTIAN_PROGRESS });
 const SPECIAL_CHI_COUNTER_READY = new Buff({ name: "Jianxin S6: Special Chi Counter Ready", duration: 60 * 5 });
 
-const BA1 = jianxinAction("Basic - Fengyiquan 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 24,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA1 = jianxinAction("Fengyiquan 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 24,
   bullets: [{ hitFrame: 11, mv: 6946, energy: 102, concerto: 328, offtune: 3280, forte1: 6 }] });
-const BA2 = jianxinAction("Basic - Fengyiquan 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 57,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA2 = jianxinAction("Fengyiquan 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 57,
+  bullets: [
     { hitFrame: 15, mv: 2664, energy: 40, concerto: 126, offtune: 1264 },
     { hitFrame: 22, mv: 2664, energy: 40, concerto: 126, offtune: 1264 },
     { hitFrame: 35, mv: 7990, energy: 117, concerto: 378, offtune: 3792, forte1: 10 },
   ]});
-const BA2_SWAPIN = BA2.variant(BA2.name, { input: Input.SwapIn, inputPriority: 0, castPosition: Position.Grounded,
+const BA2_SWAPIN = BA2.variant(BA2.label, { input: Input.SwapIn, inputPriority: 0, castPosition: Position.Grounded,
   animFrames: 41, bullets: [
     { hitFrame: 11, mv: 2664, energy: 40, concerto: 126, offtune: 1264 },
     { hitFrame: 18, mv: 2664, energy: 40, concerto: 126, offtune: 1264 },
     { hitFrame: 35, mv: 7990, energy: 117, concerto: 378, offtune: 3792, forte1: 10 },
   ]});
 BA2_SWAPIN.formOf = BA2;
-const MA = jianxinAction("Mid-air - Fengyiquan Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 47, castPriority: 6, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [{ hitFrame: 35, mv: 12327, energy: 52, concerto: 100, offtune: 4960, forte1: 6 }] });
-const DC = jianxinAction("Dodge Counter - Fengyiquan", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], animFrames: 47,
-  animPriority: { 0: 8, 41: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
-  bullets: [
+const MA = jianxinAction("Fengyiquan Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 47, castPriority: 6,
+  bullets: [{ hitFrame: 35, mv: 12327, energy: 52, concerto: 100, offtune: 4960, forte1: 6 }] });
+const DC = jianxinAction("Fengyiquan", { cast: Cast.DodgeCounter,
+  animFrames: 47, animPriority: { 0: 8, 41: 2 }, castPriority: 8, bullets: [
     { hitFrame: 15, mv: 4083, energy: 52, concerto: 162, offtune: 3286 },
     { hitFrame: 22, mv: 4083, energy: 52, concerto: 162, offtune: 3286 },
     { hitFrame: 36, mv: 16328, energy: 206, concerto: 344, offtune: 6571, forte1: 17 },
   ]});
-const BA3 = jianxinAction("Basic - Fengyiquan 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC],
-  animFrames: 56, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = jianxinAction("Fengyiquan 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC], animFrames: 56,
+  bullets: [
     { hitFrame: 19, mv: 4175, energy: 62, concerto: 198, offtune: 1980 },
     { hitFrame: 27, mv: 4175, energy: 62, concerto: 198, offtune: 1980 },
     { hitFrame: 34, mv: 4175, energy: 62, concerto: 198, offtune: 1980 },
     { hitFrame: 41, mv: 4175, energy: 62, concerto: 198, offtune: 1980, forte1: 12 },
   ]});
-const BA4 = jianxinAction("Basic - Fengyiquan 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 39,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA4 = jianxinAction("Fengyiquan 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 39,
   bullets: [{ hitFrame: 5, mv: 11340, energy: 168, concerto: 537, offtune: 5360, forte1: 12 }] });
-const HA = jianxinAction("Heavy - Fengyiquan", { castStamina: -2000, input: Input.BasicHold, animFrames: 49,
-  castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+const HA = jianxinAction("Fengyiquan", { cast: Cast.Heavy, castStamina: -2000, animFrames: 49, castPriority: 2,
   bullets: [{ hitFrame: 28, mv: 12607, energy: 187, concerto: 596, offtune: 6000, forte1: 9 }] });
-const BA1234 = new ActionGroup("Basic - Fengyiquan 1234", [BA1, BA2, BA3, BA4]);
-const BA12 = new ActionGroup("Basic - Fengyiquan 12", [BA1, BA2]);
+const BA1234 = new ActionGroup([BA1, BA2, BA3, BA4]);
+const BA12 = new ActionGroup([BA1, BA2]);
 const CALMING_AIR_CD = new Cooldown({ frames: 60 * 12, charges: () => (isHeld(S2) ? 2 : 1) });
-const ChiParry = jianxinAction("Skill - Calming Air: Chi Parry", { input: Input.Skill, animFrames: 67, castPriority: 4,
-  cooldown: CALMING_AIR_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
-  bullets: [{ hitFrame: 32, mv: 25873, energy: 400, offtune: 12240, forte1: 40 }], castConcerto: 2200 });
+const ChiParry = jianxinAction("Calming Air: Chi Parry", { cast: Cast.Skill, animFrames: 67, castPriority: 4,
+  cooldown: CALMING_AIR_CD, bullets: [{ hitFrame: 32, mv: 25873, energy: 400, offtune: 12240, forte1: 40 }],
+  castConcerto: 2200 });
 // Chi Parry or Chi Counter is whether she is attacked: only the Parry her rotation casts is valid
 // const ChiCounter = jianxinAction("Skill - Calming Air: Chi Counter", { input: Input.Skill, valid: () => false,
 // castPriority: 4, cooldown: CALMING_AIR_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{
 // hitFrame: 0, mv: 33460, energy: 400, offtune: 5200, forte1: 40 }], castConcerto: 2200 });
 
-const Liberation = jianxinAction("Liberation - Purification Force Field", {
-  input: Input.Liberation, animFrames: 188, timestop: [0, 162], motionStop: [0, 125], castPriority: 10,
-  cooldown: 60 * 20, node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+const Liberation = jianxinAction("Purification Force Field", { cast: Cast.Liberation, animFrames: 188,
+  timestop: [0, 162], motionStop: [0, 125], cooldown: 60 * 20, bullets: [
     { hitFrame: 122, mv: 2983, offtune: 3200 },
     { hitFrame: 134, commitFrame: 122, mv: 2983, offtune: 3200 },
     { hitFrame: 147, commitFrame: 122, mv: 2983, offtune: 3200 },
@@ -93,13 +85,11 @@ const Liberation = jianxinAction("Liberation - Purification Force Field", {
     { hitFrame: 278, commitFrame: 122, mv: 2983, offtune: 3200 },
     { hitFrame: 290, commitFrame: 122, mv: 2983, offtune: 3200 },
     { hitFrame: 311, commitFrame: 122, mv: 63620, offtune: 48000 },
-  ], castEnergy: -15000,
+  ], castEnergy: -15000
 });
 
-const FHA = jianxinAction("Forte Heavy - Primordial Chi Spiral", { castStamina: -2000, input: Input.BasicHold,
-  inputPriority: 1,
-  minForte1: 120, animFrames: 99, animPriority: { 0: 3 }, castPriority: 2, node: Node.Forte, cast: Cast.Heavy,
-  type: Type.Heavy, bullets: [
+const FHA = jianxinAction("Primordial Chi Spiral", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 1,
+  minForte1: 120, animFrames: 99, animPriority: { 0: 3 }, castPriority: 2, node: Node.Forte, bullets: [
     { hitFrame: 13, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 25, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 38, mv: 2486, energy: 30, offtune: 2000 },
@@ -108,17 +98,15 @@ const FHA = jianxinAction("Forte Heavy - Primordial Chi Spiral", { castStamina: 
     { hitFrame: 73, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 85, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 98, mv: 2486, energy: 30, offtune: 2000 },
-  ], castForte1: -120,
-  updateBuffs: () => {
+  ], castForte1: -120, updateBuffs: () => {
     revokeCurrent(ZHOUTIAN_PROGRESS);
     applyCurrent(ZHOUTIAN_PROGRESS, 1);
-  },
+  }
 });
-const MinorShock = jianxinAction("Forte Heavy - Minor Zhoutian: Shock", { input: Input.BasicHold, inputPriority: 2,
-  after: [FHA], holds: ZHOUTIAN_PROGRESS, animFrames: 12, animPriority: { 0: 3 }, castPriority: 2,
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy,
+const MinorShock = jianxinAction("Minor Zhoutian: Shock", { cast: Cast.Heavy, inputPriority: 2, after: [FHA],
+  holds: ZHOUTIAN_PROGRESS, animFrames: 12, animPriority: { 0: 3 }, castPriority: 2, node: Node.Forte,
   bullets: [{ hitFrame: 12, mv: 13917, energy: 200, offtune: 3920 }], castConcerto: 500,
-  updateBuffs: () => applyCurrent(MINOR_ZHOUTIAN, 1),
+  updateBuffs: () => applyCurrent(MINOR_ZHOUTIAN, 1)
 });
 
 // the release before Minor Zhoutian, on its own as Yielding Pull is; disabled, no rotation plays it
@@ -136,21 +124,17 @@ const MinorShock = jianxinAction("Forte Heavy - Minor Zhoutian: Shock", { input:
 //   },
 // });
 
-const ZHOUTIAN_1 = new ActionGroup("Forte Heavy - Primordial Chi Spiral (Zhoutian 1)", [
-  FHA
-]);
+const ZHOUTIAN_1 = new ActionGroup([FHA], "Primordial Chi Spiral (Zhoutian 1)");
 
-const Intro = jianxinAction("Intro - Essence of Tao", { input: Input.Intro, endPosition: Position.Grounded,
-  animFrames: 82, animPriority: { 0: 11, 81: 2 }, castPriority: 11, blocks: { swap: 89 }, motionStop: [0, 62],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+const Intro = jianxinAction("Essence of Tao", { cast: Cast.Intro, animFrames: 82,
+  animPriority: { 0: 11, 81: 2 }, blocks: { swap: 89 }, motionStop: [0, 62], bullets: [
     { hitFrame: 46, mv: 3380, energy: 200, offtune: 2667 },
     { hitFrame: 55, commitFrame: 46, mv: 3380, energy: 200, offtune: 2667 },
     { hitFrame: 64, commitFrame: 46, mv: 3380, energy: 200, offtune: 2667 },
     { hitFrame: 78, commitFrame: 46, mv: 6760, energy: 400, offtune: 1600, forte1: 40 },
   ]});
-const Outro = jianxinAction("Outro - Transcendence", {
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => queueQTE(TRANSCENDENCE),
+const Outro = jianxinAction("Transcendence", { cast: Cast.Outro,
+  updateBuffs: () => queueQTE(TRANSCENDENCE)
 });
 
 const TRANSCENDENCE = new Buff({
@@ -183,11 +167,10 @@ const S4 = new Sequence({
 });
 const S5 = new Sequence({ name: "Jianxin S5" });
 
-const SpecialChiCounter = jianxinAction("Skill - Special Chi Counter", { animFrames: 61, castPriority: 4,
-  input: Input.Skill, holds: SPECIAL_CHI_COUNTER_READY, updateBuffs: () => revokeCurrent(SPECIAL_CHI_COUNTER_READY),
-  node: Node.Skill, cast: Cast.Skill, type: Type.Heavy,
+const SpecialChiCounter = jianxinAction("Special Chi Counter", { cast: Cast.Skill, animFrames: 61, castPriority: 4,
+  holds: SPECIAL_CHI_COUNTER_READY, updateBuffs: () => revokeCurrent(SPECIAL_CHI_COUNTER_READY), type: Type.Heavy,
   bullets: [{ hitFrame: 38, mv: 55667, energy: 2401, offtune: 6320 }], castConcerto: 3300,
-  updateDebuffs: () => gainShield(),
+  updateDebuffs: () => gainShield()
 });
 const S6 = new Sequence({ name: "Jianxin S6" });
 
@@ -202,9 +185,9 @@ const JIANXIN_TALENTS = new Talent({
   name: "Jianxin: Talents",
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritRate, 8]],
 });
-const InnerShock = jianxinAction("Forte Heavy - Major Zhoutian (Inner): Shock", { input: Input.BasicHold,
-  inputPriority: 4, after: [MinorShock], holds: MINOR_ZHOUTIAN, animFrames: 129, animPriority: { 0: 3 },
-  castPriority: 2, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const InnerShock = jianxinAction("Major Zhoutian (Inner): Shock", { cast: Cast.Heavy, inputPriority: 4,
+  after: [MinorShock], holds: MINOR_ZHOUTIAN, animFrames: 129, animPriority: { 0: 3 }, castPriority: 2,
+  node: Node.Forte, bullets: [
     { hitFrame: 22, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 34, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 47, mv: 2486, energy: 30, offtune: 2000 },
@@ -214,42 +197,32 @@ const InnerShock = jianxinAction("Forte Heavy - Major Zhoutian (Inner): Shock", 
     { hitFrame: 94, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 107, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 129, mv: 37774, energy: 800, offtune: 5120 },
-  ], castConcerto: 1800,
-  updateBuffs: () => applyCurrent(MAJOR_INNER_ZHOUTIAN, 1),
+  ], castConcerto: 1800, updateBuffs: () => applyCurrent(MAJOR_INNER_ZHOUTIAN, 1)
 });
-const YieldingPull = jianxinAction("Forte Heavy - Yielding Pull", { input: Input.Auto,
+const YieldingPull = jianxinAction("Yielding Pull", { cast: Cast.Heavy, input: Input.Auto,
   after: [MinorShock, InnerShock], holds: MINOR_ZHOUTIAN, animFrames: 50, castPriority: 3,
-  updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS),
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 18, mv: 21870, energy: 300,
-    offtune: 7200 }], castConcerto: 700,
-  updateDebuffs: () => {
+  updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS), node: Node.Forte,
+  bullets: [{ hitFrame: 18, mv: 21870, energy: 300,
+    offtune: 7200 }], castConcerto: 700, updateDebuffs: () => {
     gainShield();
     applyCurrent(HEALS, 1);
-  },
+  }
 });
-const OuterShock = jianxinAction("Forte Heavy - Major Zhoutian (Outer): Shock", { input: Input.BasicHold,
-  inputPriority: 5, after: [InnerShock], holds: MAJOR_INNER_ZHOUTIAN, animFrames: 62, animPriority: { 0: 3 },
-  castPriority: 2, updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS),
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const OuterShock = jianxinAction("Major Zhoutian (Outer): Shock", { cast: Cast.Heavy, inputPriority: 5,
+  after: [InnerShock], holds: MAJOR_INNER_ZHOUTIAN, animFrames: 62, animPriority: { 0: 3 }, castPriority: 2,
+  updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS), node: Node.Forte, bullets: [
     { hitFrame: 21, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 30, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 39, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 62, mv: 51691, energy: 1561, offtune: 7360 },
-  ], castConcerto: 2300,
-  updateDebuffs: () => {
+  ], castConcerto: 2300, updateDebuffs: () => {
     gainShield();
     applyCurrent(HEALS, 1);
-  },
+  }
 });
-const ZHOUTIAN_2 = new ActionGroup("Forte Heavy - Primordial Chi Spiral (Zhoutian 2)", [
-  FHA, MinorShock, YieldingPull,
-]);
-const ZHOUTIAN_3 = new ActionGroup("Forte Heavy - Primordial Chi Spiral (Zhoutian 3)", [
-  FHA, MinorShock, InnerShock, YieldingPull,
-]);
-const ZHOUTIAN_4 = new ActionGroup("Forte Heavy - Primordial Chi Spiral (Zhoutian 4)", [
-  FHA, MinorShock, InnerShock, OuterShock,
-]);
+const ZHOUTIAN_2 = new ActionGroup([FHA, MinorShock, YieldingPull], "Primordial Chi Spiral (Zhoutian 2)");
+const ZHOUTIAN_3 = new ActionGroup([FHA, MinorShock, InnerShock, YieldingPull], "Primordial Chi Spiral (Zhoutian 3)");
+const ZHOUTIAN_4 = new ActionGroup([FHA, MinorShock, InnerShock, OuterShock], "Primordial Chi Spiral (Zhoutian 4)");
 
 const JIANXIN_RESONATOR = new Resonator({
   id: 1405,

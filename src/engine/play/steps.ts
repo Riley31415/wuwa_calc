@@ -12,7 +12,7 @@ export interface Step {
     queued: boolean; event: boolean; timing?: Timing | null; timedFrame?: number; breakIntent?: BreakIntent;
     at?: number;
     into?: Result | null; away?: boolean; frames?: number; closes?: boolean; triggered?: boolean; hold?: boolean;
-    waited?: boolean; holdShift?: number; endCut?: boolean; dash?: { out: number; delay: number;
+    waited?: boolean; holdShift?: number; endCut?: boolean; dodge?: { out: number; delay: number;
     }; inputDelay?: number;
 }
 export class StepQueue {
@@ -61,9 +61,6 @@ export function* pressesOf(steps: Iterable<Step>): Generator<Action> {
 // allocated every loop pass.
 export function writtenPresses(steps: StepQueue): () => Iterable<Action> {
   return () => pressesOf(steps.written());
-}
-function presentPresses(step: Step, steps: StepQueue): () => Iterable<Action> {
-  return () => pressesOf([step, ...steps.written()]);
 }
 export function nextWritten(state: State, steps: StepQueue): Action | null {
   ctx.state = state;

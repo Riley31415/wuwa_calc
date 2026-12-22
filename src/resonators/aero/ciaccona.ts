@@ -2,9 +2,9 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Subtype, Positi
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, currentTeam, onCast, casting, previousPress, chainAs, cancelHits, queue, applyTeam, applyEnemy, revokeTeam, isHeld, addGain, addStatAs, addStat } from "../../engine/hooks/context.js";
+import { runningAction, runningAnyOf, currentCast, triggeredAction, currentTeam, onCast, casting, previousPress, chainAs, cancelHits, queue, applyTeam, applyEnemy, revokeTeam, isHeld, addGain, addStatAs, addStat, dodging } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { DODGE, JUMP, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { tuneBreak } from "../../engine/def/tunebreak.js";
 import { AERO_EROSION, SPECTRO_FRAZZLE, gainShield } from "../../engine/def/status.js";
@@ -21,17 +21,15 @@ function ciacconaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = ciacconaAction("Basic - Quadruple Time Steps 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 18, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 10, mv: 5706, energy: 88, concerto: 280, offtune: 2800 }]});
+const BA1 = ciacconaAction("Quadruple Time Steps 1", { cast: Cast.Basic, castPosition: Position.Grounded,
+  animFrames: 18, bullets: [{ hitFrame: 10, mv: 5706, energy: 88, concerto: 280, offtune: 2800 }]});
 const EROSION = { updateDebuffs: () => applyEnemy(AERO_EROSION, 1) };
 
 const SoloConcertS6 = ciacconaAction("Basic - Solo Concert (S6)", { node: Node.Normal, type: Type.Liberation,
   bullets: [{ hitFrame: 0, mv: 22000 }] });
 
-const HA = ciacconaAction("Heavy - Attack", { castStamina: -2500, input: Input.BasicHold, endPosition: Position.Midair,
-  castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 10760, energy: 165,
+const HA = ciacconaAction("Attack", { cast: Cast.Heavy, castStamina: -2500, endPosition: Position.Midair,
+  castPriority: 2, bullets: [{ hitFrame: 0, mv: 10760, energy: 165,
     concerto: 528,
   offtune: 5280 }] });
 // the aimed shots are the hold's length, not a state: disabled
@@ -42,25 +40,21 @@ const HA = ciacconaAction("Heavy - Attack", { castStamina: -2500, input: Input.B
 // const ChargedShot = ciacconaAction("Heavy - Fully Charged Aimed Shot", { input: Input.BasicHold, valid: () => false,
 // castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 7337, energy:
 // 113, concerto: 360, offtune: 3600 }] });
-const MA1 = ciacconaAction("Mid-air - Attack 1", { castStamina: -1500, input: Input.Basic,
-  castPosition: Position.Midair, animFrames: 33,
-  castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA1 = ciacconaAction("Attack 1", { cast: Cast.Basic, castStamina: -1500, castPosition: Position.Midair,
+  animFrames: 33, castPriority: 6, bullets: [
     { hitFrame: 10, mv: 5543, energy: 85, concerto: 272, offtune: 2720 },
     { hitFrame: 26, mv: 5543, energy: 85, concerto: 272, offtune: 2720 },
   ] });
-const MA2 = ciacconaAction("Mid-air - Attack 2", { castStamina: -1500, input: Input.Basic, inputPriority: 1,
-  after: [MA1],
+const MA2 = ciacconaAction("Attack 2", { cast: Cast.Basic, castStamina: -1500, inputPriority: 1, after: [MA1],
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 43, animPriority: { 3: 2 },
-  castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 6, bullets: [
     { hitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 41, commitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 48, commitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 53, commitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
   ] });
-const DC = ciacconaAction("Dodge Counter - Quadruple Time Steps", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  animFrames: 42, animPriority: { 66: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
-  type: Type.Basic, bullets: [
+const DC = ciacconaAction("Quadruple Time Steps", { cast: Cast.DodgeCounter,
+  animFrames: 42, animPriority: { 66: 2 }, castPriority: 8, bullets: [
     { hitFrame: 14, mv: 5717, energy: 51, concerto: 162, offtune: 1620 },
     { hitFrame: 28, mv: 5717, energy: 51, concerto: 162, offtune: 1620 },
     { hitFrame: 28, mv: 5717, energy: 51, concerto: 162, offtune: 1620 },
@@ -68,26 +62,24 @@ const DC = ciacconaAction("Dodge Counter - Quadruple Time Steps", { inputPriorit
   ]});
 
 const SKILL_CD = new Cooldown({ frames: 60 * 10, charges: () => (isHeld(CI_S3) ? 2 : 1) });
-const Skill = ciacconaAction("Skill - Harmonic Allegro", { input: Input.Skill, animFrames: 39, animPriority: { 39: 2 },
-  castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = ciacconaAction("Harmonic Allegro", { cast: Cast.Skill, animFrames: 39, animPriority: { 39: 2 },
+  castPriority: 4, cooldown: SKILL_CD, bullets: [
     { hitFrame: 12, mv: 4039, energy: 240, offtune: 1250,
       ...EROSION },
     { hitFrame: 12, mv: 4039, energy: 240, offtune: 1250 },
     { hitFrame: 24, mv: 4039, energy: 240, offtune: 1250 },
     { hitFrame: 36, mv: 4039, energy: 240, offtune: 1250 },
   ], castConcerto: 1500});
-const BA2 = ciacconaAction("Basic - Quadruple Time Steps 2", { input: Input.Basic, inputPriority: 1,
-  after: [BA1, Skill], animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA2 = ciacconaAction("Quadruple Time Steps 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1, Skill],
+  animFrames: 63, bullets: [
     { hitFrame: 19, mv: 4891, energy: 75, concerto: 240, offtune: 2400 },
     { hitFrame: 41, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 47, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
     { hitFrame: 56, mv: 6521, energy: 100, concerto: 320, offtune: 3200 },
   ]});
 
-const Downbeat = ciacconaAction("Forte Heavy - Quadruple Downbeat", { input: Input.BasicHold, inputPriority: 1,
-  minForte1: 3, animFrames: 75, animPriority: { 1: 4, 66: 2 }, castPriority: 7, node: Node.Forte, cast: Cast.Heavy,
-  type: Type.Heavy, bullets: [
+const Downbeat = ciacconaAction("Quadruple Downbeat", { cast: Cast.Heavy, inputPriority: 1, minForte1: 3,
+  animFrames: 75, animPriority: { 1: 4, 66: 2 }, castPriority: 7, node: Node.Forte, bullets: [
     { hitFrame: 45, mv: 3141, energy: 75, offtune: 468 },
     { hitFrame: 57, commitFrame: 45, mv: 3141, energy: 75, offtune: 468 },
     { hitFrame: 69, commitFrame: 45, mv: 3141, energy: 75, offtune: 468 },
@@ -104,10 +96,8 @@ const Downbeat = ciacconaAction("Forte Heavy - Quadruple Downbeat", { input: Inp
 function cadenza(name: string, input: Input, inflict: () => void): Action {
   const TONIC = { updateDebuffs: inflict };
   // Priority 10 for the time stop only: held longer it would bar a swap for all 2240 frames
-  return ciacconaAction(name, {
-    input, animFrames: 2240, animPriority: { 0: 10, 220: 2 }, castPriority: 10, timestop: [0, 220],
-      motionStop: [0, 215], cooldown: 60 * 20,
-    node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+  return ciacconaAction(name, { cast: Cast.Liberation, input, animFrames: 2240, animPriority: { 0: 10, 220: 2 },
+    timestop: [0, 220], motionStop: [0, 215], cooldown: 60 * 20, endsOnReturn: true, bullets: [
       { hitFrame: 200, mv: 110042, offtune: 48000, updateDebuffs: () => gainShield() },
       { hitFrame: 246, commitFrame: 220, mv: 612, offtune: 2182, ...TONIC },
       { hitFrame: 326, commitFrame: 220, mv: 612, offtune: 2182, ...TONIC },
@@ -135,36 +125,32 @@ function cadenza(name: string, input: Input, inflict: () => void): Action {
           revokeTeam(RECITAL);
         },
       },
-    ], castConcerto: 2000, castEnergy: -12500,
-    updateBuffs: () => applyTeam(RECITAL, 1),
+    ], castConcerto: 2000, castEnergy: -12500, updateBuffs: () => applyTeam(RECITAL, 1)
   });
 }
-const Liberation = cadenza("Liberation - Singer's Triple Cadenza", Input.Liberation, () => applyEnemy(AERO_EROSION, 1));
+const Liberation = cadenza("Singer's Triple Cadenza", Input.Liberation, () => applyEnemy(AERO_EROSION, 1));
 // The yellow Tonic is an on-screen button in the game: the hold input stands in for it
-const LiberationYellow = cadenza("Liberation - Singer's Triple Cadenza (Yellow Tonic)", Input.LiberationHold,
+const LiberationYellow = cadenza("Singer's Triple Cadenza (Yellow Tonic)", Input.LiberationHold,
   () => applyEnemy(SPECTRO_FRAZZLE, 1));
 const CADENZAS = new Set<Action>([Liberation, LiberationYellow]);
-const Intro = ciacconaAction("Intro - Roaming with the Wind", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 40, animFrames: 54, blocks: { swap: 61 },
-    animPriority: { 54: 2 }, castPriority: 11, motionStop: [6, 44],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 40, mv: 18911, energy: 1000,
-    offtune: 9280, ...EROSION }], castForte1: 1,
-  updateBuffs: () => {
-    cancelHits(CADENZAS);
-    revokeTeam(RECITAL);
-  },
+const endRecital = (): void => {
+  cancelHits(CADENZAS);
+  revokeTeam(RECITAL);
+};
+const Intro = ciacconaAction("Roaming with the Wind", { cast: Cast.Intro, qteFrames: 40,
+  animFrames: 54, blocks: { swap: 61 }, animPriority: { 54: 2 }, motionStop: [6, 44],
+  bullets: [{ hitFrame: 40, mv: 18911, energy: 1000,
+    offtune: 9280, ...EROSION }], castForte1: 1
 });
-const BA3 = ciacconaAction("Basic - Quadruple Time Steps 3", { input: Input.Basic, inputPriority: 1,
-  after: [BA2, Intro, DC], animFrames: 42, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA3 = ciacconaAction("Quadruple Time Steps 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, Intro, DC],
+  animFrames: 42, bullets: [
     { hitFrame: 14, mv: 3302, energy: 51, concerto: 162, offtune: 1620 },
     { hitFrame: 28, mv: 3302, energy: 51, concerto: 162, offtune: 1620 },
     { hitFrame: 34, commitFrame: 28, mv: 3302, energy: 51, concerto: 162, offtune: 1620 },
     { hitFrame: 36, commitFrame: 30, mv: 3302, energy: 51, concerto: 162, offtune: 1620 },
   ]});
-const BA4 = ciacconaAction("Basic - Quadruple Time Steps 4", {
-  input: Input.Basic, inputPriority: 1, after: [BA3, MA2], animFrames: 90, animPriority: { 83: 0 }, castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA4 = ciacconaAction("Quadruple Time Steps 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3, MA2],
+  animFrames: 90, animPriority: { 83: 0 }, bullets: [
     { hitFrame: 18, commitFrame: 0, mv: 6114, energy: 94, concerto: 300, offtune: 3000 },
     { hitFrame: 26, commitFrame: 0, mv: 6114, energy: 94, concerto: 300, offtune: 3000 },
     { hitFrame: 34, commitFrame: 0, mv: 6114, energy: 94, concerto: 300, offtune: 3000 },
@@ -173,12 +159,10 @@ const BA4 = ciacconaAction("Basic - Quadruple Time Steps 4", {
       applyTeam(SOLO_CONCERT, 1);
       if (isHeld(CI_S6)) queue(SoloConcertS6);
     } },
-  ], castForte1: 1,
+  ], castForte1: 1
 });
-const Outro = ciacconaAction("Outro - Windcalling Tune", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => applyTeam(WINDCALLING_TUNE, 1),
+const Outro = ciacconaAction("Windcalling Tune", { cast: Cast.Outro, animFrames: 0,
+  updateBuffs: () => applyTeam(WINDCALLING_TUNE, 1)
 });
 
 const SOLO_CONCERT = new Buff({
@@ -233,21 +217,24 @@ export const CIACCONA_RESONATOR = new Resonator({
   element: Attribute.Aero,
   weapon: WeaponType.Pistols,
   color: "#5ac4a3",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, HA, MA1, MA1.swapIn(), MA2, DC, Skill, Downbeat, Liberation,
+  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, HA, MA1, MA2, MA2.onInput(Input.SwapIn,
+    { castPosition: Position.Midair }), DC, Skill, Downbeat, Liberation,
     LiberationYellow, Intro, Outro, tuneBreak(97, 96, [0, 97], [0, 70], [[72, 160000]], { 0: 11, 97: 3 })],
   maxEnergy: 12500,
   maxForte1: 3,
 
   updateBuffs: () => {
-    if (!casting(Cast.Dash)) return;
+    const press = currentCast();
+    const pressed = press.input !== Input.None && !press.swapOut && !triggeredAction();
+    if (pressed && !runningAnyOf(CADENZAS)) endRecital();
+    if (!dodging()) return;
     for (let p = previousPress(); p; p = p.formOf) {
       if (p === BA1 || p === BA2 || p === BA3) chainAs(p);
     }
   },
 
   sentOff: () => {
-    cancelHits(CADENZAS);
-    revokeTeam(RECITAL);
+    endRecital();
     revokeTeam(SOLO_CONCERT);
   },
 
@@ -290,37 +277,37 @@ const CI_S6 = new Sequence({ name: "Ciaccona S6: Unending Cadence" });
 
 const CI_SEQUENCES = [CI_S1, CI_S2, CI_S3, CI_S4, CI_S5, CI_S6];
 
-const MA12 = new ActionGroup("Mid-air - Attack 12", [MA1, MA2]);
-const BA34 = new ActionGroup("Basic - Quadruple Time Steps 34", [BA3, BA4]);
-const BA234 = new ActionGroup("Basic - Quadruple Time Steps 234", [BA2, BA3, BA4]);
+const MA12 = new ActionGroup([MA1, MA2]);
+const BA34 = new ActionGroup([BA3, BA4]);
+const BA234 = new ActionGroup([BA2, BA3, BA4]);
 
 const CI_ROTATION = new Rotation([
   SWAPIN, BA1,
-  Skill, BA234.jump(), MA12, BA4.jump(), MA12, BA4,
-  Downbeat, HERON.instaDash(), FLEURDELYS, Liberation, Outro,
+  Skill, BA234.commit(0, JUMP), MA12, BA4.commit(0, JUMP), MA12, BA4,
+  Downbeat, HERON.insta(DODGE), FLEURDELYS, Liberation, Outro,
 
-  Intro, BA34.jump(),
+  Intro, BA34.commit(0, JUMP),
   MA12, BA4,
-  Skill, Downbeat, HERON.instaDash(), FLEURDELYS, Liberation, Outro,
+  Skill, Downbeat, HERON.insta(DODGE), FLEURDELYS, Liberation, Outro,
 ]);
 
 const CI_ROTATION_YELLOW = new Rotation([
   SWAPIN, BA1,
-  Skill, BA234.jump(), MA12, BA4.jump(), MA12, BA4,
-  Downbeat,HERON.instaDash(), FLEURDELYS, LiberationYellow, Outro,
+  Skill, BA234.commit(0, JUMP), MA12, BA4.commit(0, JUMP), MA12, BA4,
+  Downbeat,HERON.insta(DODGE), FLEURDELYS, LiberationYellow, Outro,
 
-  Intro, BA34.jump(),
+  Intro, BA34.commit(0, JUMP),
   MA12, BA4,
-  Skill, Downbeat, HERON.instaDash(), FLEURDELYS, LiberationYellow, Outro,
+  Skill, Downbeat, HERON.insta(DODGE), FLEURDELYS, LiberationYellow, Outro,
 ]);
 
 const CI_ROTATION_S3 = new Rotation([
   SWAPIN, BA1,
-  Skill, BA234.jump(), MA12, BA4,
-  Skill, Downbeat, HERON.instaDash(), FLEURDELYS, Liberation, Outro,
+  Skill, BA234.commit(0, JUMP), MA12, BA4,
+  Skill, Downbeat, HERON.insta(DODGE), FLEURDELYS, Liberation, Outro,
 
   Intro, BA34,
-  Skill, Downbeat, Skill, HERON.instaDash(), FLEURDELYS, Liberation, Outro,
+  Skill, Downbeat, Skill, HERON.insta(DODGE), FLEURDELYS, Liberation, Outro,
 ]);
 
 const CIACCONA_BUILD = {
@@ -339,8 +326,8 @@ const CIACCONA_BUILD = {
 };
 export const CIACCONA = new Loadout({
   id: 14071,
+  retired: [14072],
   ...CIACCONA_BUILD,
-  rotation: { 0: CI_ROTATION, // 3: CI_ROTATION_S3 disabled for er and extension issue
+  rotation: { 0: [CI_ROTATION, CI_ROTATION_YELLOW], // 3: CI_ROTATION_S3 disabled for er and extension issue
    },
 });
-export const CIACCONA_YELLOW = new Loadout({ id: 14072, ...CIACCONA_BUILD, rotation: { 0: CI_ROTATION_YELLOW } });

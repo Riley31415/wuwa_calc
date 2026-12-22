@@ -87,7 +87,7 @@ export const ctx: {
   inEnd: false,
   hit: null,
   hitsLeft: 1,
-  gain: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  gain: [0, 0, 0, 0, 0, 0, 0],
   adds: [],
   wrote: 0,
   recording: false,

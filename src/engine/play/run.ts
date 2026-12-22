@@ -1,6 +1,6 @@
 import { setPhaseMask, END_PHASES, capture, actionHook, runPhase } from "../score/phases.js";
-import { setWatching, dashCheck, checkWrittenDash, openWatch, watching, settleTransition, settleDashCheck } from "./transition.js";
-import { ActionGroup, SWAP, SKIP, EveryOther, NO_VALID_DASH, NO_VALID_JUMP, waitFor, isPlainDash, moveOf, DASH, ANY_INTRO, resolvedIntro } from "../def/action.js";
+import { setWatching, dodgeCheck, checkWrittenDodge, openWatch, watching, settleTransition, settleDodgeCheck } from "./transition.js";
+import { ActionGroup, SWAP, SKIP, EveryOther, NO_VALID_DODGE, NO_VALID_JUMP, waitFor, CONTINUE, isPlainDodge, moveOf, DODGE, ANY_INTRO, resolvedIntro } from "../def/action.js";
 import type { Action, Cooldown } from "../def/action.js";
 import { isCast } from "../hooks/reads.js";
 import { asSource } from "../hooks/stacks.js";
@@ -9,16 +9,16 @@ import type { Gear } from "../def/gear.js";
 import { inputActions, swapInPress } from "./inputs.js";
 import { pressOf } from "../def/rotation.js";
 import { FREE_INTRO } from "../def/markers.js";
-import { endHeld, dropPast, leaveField, queueHits, dropUncommitted, queueEnd, landHit, takeBehindNext, concertoFilledAt } from "./land.js";
+import { endHeld, dropPast, leaveField, queueHits, dropUncommitted, queueEnd, hitsLeft, endLeft, landHit, takeBehindNext, concertoFilledAt } from "./land.js";
 import type { Result, ResolvedSnapshot } from "../score/result.js";
 import { ctx, tagWordOf, resolving, pendingQueue } from "../state/runtime.js";
 import type { State } from "../state/state.js";
 import type { TeamMember } from "../state/member.js";
-import { Cast, Input, DESPAWN_TIME, Position } from "../def/stats.js";
+import { Cast, Input, Position, isDodge } from "../def/stats.js";
 import { useDelays, DELAYS, Timing, BreakIntent } from "../def/actiondef.js";
 import { unwrap, newStep, StepQueue, writtenPresses, nextWritten, takeQueued, isDue, queuedStep } from "./steps.js";
 import type { Step } from "./steps.js";
-import { sortByDue } from "../state/timed.js";
+import { sortByDue, dropUnspawned } from "../state/timed.js";
 import type { Timed } from "../state/timed.js";
 
 export let endRow: Result | null = null;
@@ -55,12 +55,16 @@ function pressEnd(state: State, at: number): void {
   ctx.state = wasState;
   endHeld.add(row);
 }
-const BARS = [0, 0, 0, 0, 0, 0, 0];
 function shiftOffField(state: State, shift: number, from: number): void {
   for (const h of state.timed) {
     if (h.slot === state.presser || h.due <= from) continue;
     h.due = Math.max(from, h.due + shift);
   }
+  state.slots.forEach((slot, i) => {
+    if (i === state.presser) return;
+    if (slot.endsAt > from) slot.endsAt = Math.max(from, slot.endsAt + shift);
+    if (slot.transformUntil > from) slot.transformUntil = Math.max(from, slot.transformUntil + shift);
+  });
   sortByDue(state.timed);
 }
 function closePress(state: State, action: Action, triggered: boolean, cut: boolean): void {
@@ -145,11 +149,17 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     }
     if (endRow && !step.queued && step.slot < 0) pressEnd(state, step.at ?? state.real);
     const presses = step.action.cast !== Cast.None || step.action.bullets.length > 0 || !!step.action.resolveFn;
-    if (!step.queued && step.slot < 0 && presses && step.action !== SWAP && step.action.cast !== Cast.Outro) {
-      if (landBehind(state, steps, step)) continue;
-    }
+    const pressing = !step.queued && step.slot < 0 && presses && step.action !== SWAP &&
+      step.action.cast !== Cast.Outro;
+    const stillThere = pressing && !step.hold && step.action.cast !== Cast.Intro &&
+      state.lastActor !== state.active && state.slot.standsAt(state.real);
+    if (pressing && !stillThere && step.action !== CONTINUE && landBehind(state, steps, step)) continue;
     if (!step.queued && !step.hold && state.presser >= 0 && state.presser !== state.active) {
       paySwap(state, steps, step);
+      continue;
+    }
+    if (stillThere) {
+      takeControl(state, steps, step);
       continue;
     }
     if (!step.queued && !step.hold) {
@@ -166,13 +176,13 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       ctx.slot = state.slot;
       action = resolving(step.action.resolveFn);
       while (action && action !== SKIP && action.resolveFn) action = resolving(action.resolveFn);
-      if (step.action instanceof EveryOther) state.slot.everyOther++;
       if (!action) continue;
-      if ((action === NO_VALID_DASH || action === NO_VALID_JUMP) && step.slot < 0 && !step.queued) {
-        throw new Error(`${state.slot.name}: no ${action === NO_VALID_JUMP ? "jump" : "dash"} of theirs is valid `
+      if ((action === NO_VALID_DODGE || action === NO_VALID_JUMP) && step.slot < 0 && !step.queued) {
+        throw new Error(`${state.slot.name}: no ${action === NO_VALID_JUMP ? "jump" : "dodge"} of theirs is valid `
           + `after ${state.lastOwn?.action.name ?? "their arrival"}`);
       }
       if (action === SKIP) {
+        if (step.action instanceof EveryOther) state.slot.everyOther++;
         if (step.group) {
           while (steps.size && steps.peek()!.group === step.group) steps.take();
           ctx.insideGroup = false;
@@ -193,11 +203,11 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       steps.unshift([newStep(waitFor(frames, forPress), -1, null, null, false, null, false, at), step]);
       continue;
     }
-    if (state.dashCut && step.slot < 0 && !step.queued) {
-      const { action: move, at, out, delay } = state.dashCut;
-      state.dashCut = null;
+    if (state.dodgeCut && step.slot < 0 && !step.queued) {
+      const { action: move, at, out, delay } = state.dodgeCut;
+      state.dodgeCut = null;
       const free = newStep(move, -1, null, null, false, null, false, at);
-      free.dash = { out, delay };
+      free.dodge = { out, delay };
       steps.unshift([free, step]);
       continue;
     }
@@ -209,7 +219,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
         continue;
       }
     }
-    if (step.slot < 0 && (isCast(action, Cast.Outro) || action.input === Input.SwapOut)) {
+    if (step.slot < 0 && (isCast(action, Cast.Outro) || action.swapOut)) {
       const castAt = Math.max(state.real, state.playsTo);
       if (castAt < state.noSwapUntil) {
         steps.unshift([newStep(waitFor(Math.ceil(state.noSwapUntil - castAt), "No-swap frames"), -1, null, null, false,
@@ -224,20 +234,21 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       }
       const to = state.swapTo, swapIn = to >= 0 && !isCast(action, Cast.Outro) && (!state.inStart || state.toOpener &&
         !FREE_INTRO.on);
-      if (swapIn && arrivalWaits(state, steps, step, to, castAt, () => swapInOf(state, to, castAt))) continue;
+      if (swapIn && arrivalWaits(state, steps, step, to, castAt, () => swapInOf(state, to))) continue;
     }
     if (step.slot < 0 && isCast(action, Cast.Outro) && outroWaits(state, steps, step, action)) continue;
-    if (step.slot < 0 && action.input === Input.SwapOut && action.cast !== Cast.Outro && !state.swapPaid &&
+    if (step.slot < 0 && action.plainSwap && !state.swapPaid &&
         !step.waited && DELAYS.precision > 0) {
       step.waited = true;
       steps.unshift([newStep(waitFor(DELAYS.precision, "Swap"), -1, null, null, false, null, false), step]);
       continue;
     }
-    if (step.slot < 0 && action.input === Input.SwapOut && action.cast !== Cast.Outro) {
+    if (step.slot < 0 && action.plainSwap) {
       state.swapPaid = true;
       leaveField(state, state.slot);
     }
     if (step.slot < 0 && action.cooldown && cooldownWaits(state, steps, step, action, action.cooldown)) continue;
+    if (step.action instanceof EveryOther) state.slot.everyOther++;
     if (pendingQueue.length) pendingQueue.length = 0;
     const by = step.by;
     const triggered = action.timing === Timing.Background || by !== null;
@@ -249,28 +260,23 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
         !((action.castPriority ?? 0) >= 1)) {
       throw new Error(`${action.name}: pressed at cast priority ${action.castPriority ?? 0} — a press needs 1 or more`);
     }
-    const mover = step.slot < 0 && !step.queued && by === null && pressed.input !== Input.Background
+    const mover = step.slot < 0 && !step.queued && by === null && pressed.input !== Input.None
       && (pressed.cast !== Cast.None || pressed.bullets.length > 0) ? state.slot : null;
     if (mover) checkPress(state, pressed, step.at ?? state.real);
-    if (dashCheck && dashCheck.state === state && mover === dashCheck.owner) {
-      if (pressed.cast === Cast.Dash) dashCheck.dashed = isPlainDash(pressed);
-      else checkWrittenDash(state, pressed, step.at ?? state.real);
+    if (dodgeCheck && dodgeCheck.state === state && mover === dodgeCheck.owner) {
+      if (isDodge(pressed.cast)) dodgeCheck.dodged = isPlainDodge(pressed);
+      else checkWrittenDodge(state, pressed, step.at ?? state.real);
     }
+    const left = step.action === CONTINUE ? state.slot.playing : null;
     const breaker = pressed.cast === Cast.TuneBreak && pressed.half === null ? state.slot : null;
     const whole = action;
     const splits = whole.splitsHit();
     const castAt = step.at ?? state.real, away = splits && whole.hitsAway();
     if (!step.into && (mover || pressed.castStamina)) state.stamina.press(state.gameOf(castAt), pressed.castStamina,
       pressed.animFrames, pressed.staminaRate);
-    if (step.slot < 0 && !step.queued && whole.input !== Input.SwapOut && whole.cast !== Cast.Outro) {
-      const held = whole.blocks.morph - 1;
-      const slot = state.slot;
-      if (held >= 0) slot.transformUntil = state.gameOf(castAt + held + 1);
-      else if (slot.transformUntil > state.gameOf(castAt)) slot.transformUntil = state.gameOf(castAt);
-    }
     let split: Timed[] | null = null, splitEnd: Timed | null = null;
     if (splits) {
-      split = queueHits(state, whole, castAt, away);
+      split = left ? hitsLeft(state, left) : queueHits(state, whole, castAt, away);
       action = action.castPart();
     }
     const n = state.slots.length, next = (state.active + state.outroDir + n) % n;
@@ -278,16 +284,16 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       state.onField = next;
       leaveField(state, state.slots[state.active]!);
       state.slots[next]!.swapReadyAt = -Infinity;
-      const handoff = state.gameOf(Math.max(state.real, state.playsTo));
-      state.slots[next]!.arrive(handoff);
-      state.lastHandoff = { from: state.slots[state.active]!.visitChain, at: handoff };
+      const real = Math.max(state.real, state.playsTo), at = state.gameOf(real);
+      state.slots[next]!.handoffAt = at;
+      state.lastHandoff = { from: state.slots[state.active]!.visitChain, real, at };
     }
     const now = state.real, field = state.onField;
     if (step.at !== undefined) state.setReal(step.at);
     if (step.away) state.onField = -1;
     ctx.pressFrames = step.frames ?? 0;
     ctx.pressStart = step.into?.realStarts ?? state.real;
-    const watch = mover && !step.into && !step.dash && splits && whole.animFrames > 0 &&
+    const watch = mover && !step.into && !step.dodge && splits && whole.animFrames > 0 &&
       pressed.timing !== Timing.Summon && whole.cast !== Cast.Outro
       ? openWatch(state, steps, mover, pressed, whole, castAt, timing, timedFrame,
         step.breakIntent ?? BreakIntent.Default) : null;
@@ -308,7 +314,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     }
     if (step.into?.pending) step.into.pending--;
     ctx.hitsLeft = 1;
-    if (action.input === Input.SwapOut && action.cast !== Cast.Outro) state.onField = -1;
+    if (action.plainSwap) state.onField = -1;
     if (unswappable) state.drainUntil = until = Math.max(until, state.playsTo);
     const motionAdd = ctx.offFieldShift, stamp = ctx.actionStamp;
     if (ctx.holdCut >= 0) {
@@ -322,10 +328,11 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (result.avg !== 0 || result.variantAvg) state.hits.push({ at: result.starts, slot: result.slot,
       member: result.member, avg: result.avg, variantAvg: result.variantAvg, res: step.into ?? result });
     if (ctx.offFieldShift !== 0) shiftOffField(state, ctx.offFieldShift, Math.max(now, ctx.offFieldFrom));
-    if (split) splitEnd = queueEnd(state, whole, split, castAt, swapsOut, away, triggered, step.holdShift ?? 0,
+    if (split) splitEnd = (left && endLeft(state, left, swapsOut)) ??
+      queueEnd(state, whole, split, castAt, swapsOut, away, triggered, step.holdShift ?? 0,
       !!watch);
     const stander = mover ?? breaker ?? state.slot;
-    if (ctx.tracing) result.position = stander !== mover && state.real - stander.endsAt >= DESPAWN_TIME ? null
+    if (ctx.tracing) result.position = stander !== mover && !stander.standsAt(state.real) ? null
       : stander.position;
     if (breaker && pressed.endPosition !== null) breaker.position = pressed.endPosition;
     if (breaker && breaker.chainKept) {
@@ -333,25 +340,31 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       breaker.chainKept = null;
     }
     if (mover) {
-      mover.lastPress = mover.chainKept ?? (pressed.keepsChain && mover.lastPress ? mover.lastPress : pressed);
-      mover.lastCast = pressed;
-      mover.chainKept = null;
       if (pressed.endPosition !== null) mover.position = pressed.endPosition;
-      mover.endsAt = castAt + (swapsOut ? whole.animFrames : ctx.actReal) + (step.holdShift ?? 0);
+      if (!pressed.swapOut || whole.animFrames) {
+        mover.lastPress = mover.chainKept ?? (pressed.keepsChain && mover.lastPress ? mover.lastPress : pressed);
+        mover.playing = result;
+        const outro = whole.cast === Cast.Outro;
+        mover.endsAt = castAt + (swapsOut || outro ? whole.fieldFrames : ctx.actReal) + (step.holdShift ?? 0);
+        mover.fades = outro;
+        mover.transformUntil = whole.blocks.arrival ? castAt + whole.blocks.arrival + (step.holdShift ?? 0)
+          : Math.min(mover.transformUntil, castAt);
+      }
+      mover.chainKept = null;
       if (whole.blocks.swap > 0) state.noSwapUntil = castAt + whole.blocks.swap + (step.holdShift ?? 0);
     }
     if (step.inputDelay) result.inputDelay = step.inputDelay;
     if (mover && !step.into) {
       result.cutAt = ctx.actReal;
-      result.nextInput = nextWritten(state, steps)?.input ?? Input.Background;
-      result.timing = timing === Timing.InstaSwap ? timing : watch?.timing ?? timing;
+      result.nextInput = nextWritten(state, steps)?.input ?? Input.None;
+      result.timing = watch?.timing ?? timing;
       result.timedFrame = timedFrame;
-      if (step.dash) {
-        result.cutAt = step.dash.out;
-        result.inputDelay = step.dash.delay;
+      if (step.dodge) {
+        result.cutAt = step.dodge.out;
+        result.inputDelay = step.dodge.delay;
         const shown = result as Partial<ResolvedSnapshot>;
-        if (shown.frames !== undefined) shown.frames = step.dash.out;
-        mover.endsAt = castAt + step.dash.out;
+        if (shown.frames !== undefined) shown.frames = step.dodge.out;
+        mover.endsAt = castAt + step.dodge.out;
       }
     }
     if (step.at !== undefined) {
@@ -475,11 +488,11 @@ function breakTaken(state: State, steps: StepQueue, step: Step, action: Action, 
   ctx.slot = state.slot;
   const enemy = state.enemy.resonator!;
   asSource(enemy, () => enemy.takeBreak!());
-  if (moveOf(step.action) === DASH && isPlainDash(action) && action.cast === Cast.Dash) {
-    state.slot.lastPress = state.slot.lastCast = action;
+  if (moveOf(step.action) === DODGE && isPlainDodge(action) && isDodge(action.cast)) {
+    state.slot.lastPress = action;
     if (step.end) {
       behind.groupEnd = true;
-      behind.dashDropped = true;
+      behind.dodgeDropped = true;
     }
   } else steps.unshift([step]);
   if (pendingQueue.length) takeQueued(steps, spillGroup, undefined);
@@ -524,10 +537,10 @@ function cooldownWaits(state: State, steps: StepQueue, step: Step, action: Actio
 function cooldownRow(member: TeamMember, press: Action, cd: Cooldown, now: number): Step | null {
   const s = member.cooldownAt(cd, now);
   if (s.charges > 0) return null;
-  const other = inputActions(member, press.input).some((a) => a !== press && a.ready(member) &&
+  const other = inputActions(member, press.contest).some((a) => a !== press && a.ready(member) &&
     a.availableOn(member, null));
   const delay = other ? DELAYS.precision : 0;
-  const row = newStep(cd.wait(s.next - now + delay, press.name), -1, null, null, false, null, false);
+  const row = newStep(cd.wait(s.next - now + delay, press.label), -1, null, null, false, null, false);
   if (delay) row.inputDelay = delay;
   return row;
 }
@@ -546,13 +559,27 @@ function arrivalWaits(state: State, steps: StepQueue, step: Step, to: number, ca
     ctx.slot = was;
   }
 }
-export function swapInOf(state: State, i: number, real: number): Action | null {
-  const slot = state.slots[i]!, from = state.lastActor;
-  let at = from !== i && real - slot.endsAt >= DESPAWN_TIME ? null : slot.position;
-  if (at === null) at = (from >= 0 && !state.inStart ? state.slots[from]!.position : null) ?? Position.Grounded;
+export function swapInOf(state: State, i: number): Action | null {
+  if (state.slots[i]!.standsAt(Math.max(state.real, state.playsTo))) return null;
+  return swapInAt(state, i);
+}
+export function swapInAt(state: State, i: number): Action | null {
+  const from = state.lastActor;
+  const at = (from >= 0 && !state.inStart ? state.slots[from]!.position : null) ?? Position.Grounded;
   ctx.state = state;
-  const want = swapInPress(slot, at === Position.Midair && !state.inStart ? Position.Midair : Position.Grounded);
+  const want = swapInPress(state.slots[i]!, at);
   return want && pressOf(want);
+}
+function takeControl(state: State, steps: StepQueue, step: Step): void {
+  state.lastActor = state.active;
+  if (step.action === CONTINUE) {
+    steps.unshift([step]);
+    return;
+  }
+  const input = DELAYS.precision + (step.action.heldInput ? DELAYS.holdBuffer : 0);
+  state.timed = dropUnspawned(state.timed, state.slot.playing, state.real + input);
+  if (input) steps.unshift([newStep(waitFor(input, "Input"), -1, null, null, false, null, false), step]);
+  else steps.unshift([step]);
 }
 function landBehind(state: State, steps: StepQueue, step: Step): boolean {
   const owner = state.active, now = state.real;
@@ -575,7 +602,7 @@ function landBehind(state: State, steps: StepQueue, step: Step): boolean {
 export function walk(state: State, steps: StepQueue, spillGroup: ActionGroup | null): boolean {
   while (state.real < state.playsTo) {
     settleTransition(state);
-    settleDashCheck(state);
+    settleDodgeCheck(state);
     if (state.real >= state.playsTo) break;
     const next = state.timed.length ? state.timed[0]!.due : Infinity;
     const from = state.real;

@@ -13,7 +13,7 @@ function bannerLayers(id: number): string[] {
     : [`./assets/banners/drip/${id}.webp`];
 }
 
-export function previewUrls(r: { id: number }): [scale: number, url: string][] {
+export function previewUrls(r: { id: number | string }): [scale: number, url: string][] {
   return [1, 1.5, 2].map((x) => [x, `./assets/banners/preview/${r.id}@${x}x.webp`]);
 }
 

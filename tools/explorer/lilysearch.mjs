@@ -15,7 +15,7 @@ let warns = [];
 console.warn = (...a) => warns.push(a.join(" "));
 const gen = (s) => display.landedBullets(s).reduce((n, b) => n + b.energy, 0) + Math.max(0, s.action.castEnergy);
 
-const pick = { weapon: 0, echo: 0, mainstat: 0, sequence: 0, refine: 0, matrix: false, highSubs: false };
+const pick = { weapon: 0, echo: 0, mainstat: 0, sequence: 0, refine: 0, matrix: false, highSubs: false, rotation: 0 };
 const members = mode === "opener" ? [solver.member(lily.LILY, true)] : mode === "eternalft" ? [solver.member(lily.LILY, true), solver.member(SHOREKEEPER)]
   : mode === "first" ? [solver.member(SHOREKEEPER), solver.member(lily.LILY, true)]
   : [solver.member(lily.LILY, true), solver.member(SHOREKEEPER)];
@@ -82,8 +82,8 @@ for (const seq of cands) {
     failures.set(r.error.message.slice(0, 110), (failures.get(r.error.message.slice(0, 110)) ?? 0) + 1);
     continue;
   }
-  lily.LILY.rotationByLevel = Array(7).fill(r);
-  lily.LILY.rotations = [r];
+  lily.LILY.rotationsByLevel = Array(7).fill([r]);
+  lily.LILY.rotationLists = [[r]];
   warns = [];
   let run;
   try {

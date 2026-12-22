@@ -2,9 +2,9 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { pressCut, casting, currentFrame, currentMember, reduceCooldown, isActive, runningAction, runningAnyOf, cancelHits, queueEvent, applyCurrent, applyTeam, isHeld, revokeCurrent, revokeTeam, stacksOf, stacksOfTeam, addGain, forte2, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
+import { pressCut, currentCast, currentFrame, currentMember, reduceCooldown, isActive, runningAction, runningAnyOf, cancelHits, queueEvent, applyCurrent, applyTeam, isHeld, revokeCurrent, revokeTeam, stacksOf, stacksOfTeam, addGain, forte2, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { Action, ActionGroup, Cooldown } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { HEALS } from "../../engine/def/status.js";
 import { BOON_REACTOR, UNISON_BOON } from "../../engine/def/unison.js";
@@ -29,36 +29,32 @@ function lilyAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = lilyAction("Basic - Mend and Cleanse 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: SLUMBERLAND_STATE, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA1 = lilyAction("Mend and Cleanse 1", { cast: Cast.Basic, castPosition: Position.Grounded,
+  lacks: SLUMBERLAND_STATE, animFrames: 24, bullets: [
     { hitFrame: 16, mv: 6362, energy: 100, concerto: 260, offtune: 3200, forte1: 49 },
   ]});
-const BA2 = lilyAction("Basic - Mend and Cleanse 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets:
-    [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 2915, energy: 46, concerto: 120, offtune: 1466, forte1: 22 })),
-  });
-const MA = lilyAction("Mid-air - Plunging Attack", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
+const BA2 = lilyAction("Mend and Cleanse 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 44,
+  bullets:
+    [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 2915, energy: 46, concerto: 120, offtune: 1466, forte1: 22 }))
+});
+const MA = lilyAction("Plunging Attack", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
   lacks: SLUMBERLAND_STATE, endPosition: Position.Grounded, animFrames: 56, animPriority: { 0: 6, 36: 2 },
-  castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 6, bullets: [
     { hitFrame: 43, commitFrame: 37, mv: 11452, energy: 180, concerto: 468, offtune: 5760, forte1: 81 },
   ]});
-const DC = lilyAction("Dodge Counter - Mend and Cleanse", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  animFrames: 60, animPriority: { 0: 7, 60: 2 }, castPriority: 7, node: Node.Normal, cast: Cast.DodgeCounter,
-  type: Type.Basic, bullets: [
+const DC = lilyAction("Mend and Cleanse", { cast: Cast.DodgeCounter,
+  animFrames: 60, animPriority: { 0: 7, 60: 2 }, castPriority: 7, bullets: [
     { hitFrame: 29, commitFrame: 14, mv: 23858, energy: 300, concerto: 780, offtune: 9600, forte1: 133 },
   ]});
 
 const BLEND_CD = new Cooldown({ frames: 60 * 13 });
-const BLEND = { animFrames: 40, animPriority: { 0: 5, 32: 2 }, castPriority: 5, cooldown: BLEND_CD,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, castEnergy: 250, castConcerto: 800 };
+const BLEND = { cast: Cast.Skill, animFrames: 40, animPriority: { 0: 5, 32: 2 }, castPriority: 5, cooldown: BLEND_CD,
+  castEnergy: 250, castConcerto: 800 };
 const BLEND_HIT = { hitFrame: 30, mv: 15905, offtune: 7736, forte1: 130 };
-const SkillPhantasm = lilyAction("Skill - Nightmare Blend", { ...BLEND, input: Input.Skill,
-  bullets: [{ ...BLEND_HIT, updateDebuffs: () => applyCurrent(PHANTASM_MODE, 1) }],
+const SkillPhantasm = lilyAction("Nightmare Blend",
+  { ...BLEND, bullets: [{ ...BLEND_HIT, updateDebuffs: () => applyCurrent(PHANTASM_MODE, 1) }],
 });
-const SkillFairytale = lilyAction("Skill - Reverie Blend", { ...BLEND, input: Input.Skill, inputPriority: 1,
+const SkillFairytale = lilyAction("Reverie Blend", { ...BLEND, inputPriority: 1,
   holds: PHANTASM_MODE,
   bullets: [{ ...BLEND_HIT, updateDebuffs: () => revokeCurrent(PHANTASM_MODE) }],
 });
@@ -69,23 +65,21 @@ const wovenHeal = (hitFrame: number) => event(hitFrame, { updateDebuffs: () => a
 
 // Not wuwalab's early commits: a cut channel stops building in the game, so every step commits on
 // its own frame.
-const WOVEN = { resetForte1: true, castPriority: 2, animPriority: { 0: 3 }, node: Node.Forte, cast: Cast.Heavy,
-  type: Type.Heavy,
+const WOVEN = { cast: Cast.Heavy, resetForte1: true, castPriority: 2, animPriority: { 0: 3 }, node: Node.Forte,
   updateBuffs: () => {
     if (!isHeld(DEEP_DREAM)) return;
     revokeCurrent(DEEP_DREAM);
     addGain({ forte2: 100 });
-  },
-  afterAction: () => {
+  }, afterAction: () => {
     if (!pressCut()) {
       queueEvent(runningAnyOf(PHANTASMS) ? PhantasmsEnd : FairytalesFinale);
       return;
     }
     const left = forte2();
     if (left > 0 && left < 300) addGain({ forte1: left, forte2: -left });
-  },
+  }
 };
-const wovenFairytale = (s3: boolean): Action => lilyAction("Forte Heavy - Woven Fairytale",
+const wovenFairytale = (s3: boolean): Action => lilyAction("Woven Fairytale",
   { ...WOVEN, input: Input.BasicHold, minForte1: 300, ...(s3 ? { holds: SL_S3 } : { lacks: SL_S3 }), animFrames: 312,
   timestop: [1, 57], motionStop: [1, 57],
   bullets: [
@@ -100,7 +94,7 @@ const wovenFairytale = (s3: boolean): Action => lilyAction("Forte Heavy - Woven 
       : [...[89, 149, 209].map((f) => event(f, { concerto: 1000 })),
         ...[110, 128, 146, 165, 182, 200, 218, 236, 254, 273, 290, 306].map((f) => event(f, { forte2: 38 }))]),
   ] });
-const wovenPhantasm = (s3: boolean): Action => lilyAction("Forte Heavy - Woven Phantasm",
+const wovenPhantasm = (s3: boolean): Action => lilyAction("Woven Phantasm",
   { ...WOVEN, input: Input.BasicHold, inputPriority: 1, minForte1: 300, ...(s3 ? { holds: [PHANTASM_MODE, SL_S3] }
   : { holds: PHANTASM_MODE, lacks: SL_S3 }), animFrames: 264,
   bullets: [
@@ -116,21 +110,18 @@ const WovenPhantasm = new Action("Woven Phantasm Resolver", { cast: Cast.Heavy, 
 
 // PhantasmsEnd casts at 4, not wuwalab's 3, which could never cut its own channel (3).
 const SILVERED_CD = new Cooldown({ frames: 60 * 20 });
-const FINALE = { resetForte2: true, cooldown: SILVERED_CD, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy,
-  scaling: Scaling.Hp };
+const FINALE = { cast: Cast.Heavy, resetForte2: true, cooldown: SILVERED_CD, node: Node.Forte, scaling: Scaling.Hp };
 const FINALE_HIT = { mv: 3579, energy: 2000, concerto: 1000, offtune: 4000, updateDebuffs: () => applyCurrent(SILLAGE,
   1) };
 
-const Liberation = lilyAction("Liberation - Into the Dream Cradle", {
-  input: Input.Liberation, lacks: SLUMBERLAND_STATE, animFrames: 3302, blocks: { swap: 302 }, animPriority: { 0: 10,
-    302: 2 }, castPriority: 10, timestop: [0, 302], motionStop: [0, 302], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, castEnergy: -17500,
-  updateBuffs: () => {
+const Liberation = lilyAction("Into the Dream Cradle", { cast: Cast.Liberation, type: null, lacks: SLUMBERLAND_STATE,
+  animFrames: 3302, blocks: { swap: 302 }, animPriority: { 0: 10,
+    302: 2 }, timestop: [0, 302], motionStop: [0, 302], cooldown: 60 * 25, castEnergy: -17500, updateBuffs: () => {
     applyTeam(CRADLE_LULLABY, 1);
     applyCurrent(ETERNAL_READY, 1);
     applyCurrent(SLUMBERLAND_STATE, 1);
   },
-  bullets: Array.from({ length: 17 }, (_, k) => event(290 + 180 * k, { updateDebuffs: () => applyCurrent(HEALS, 1) })),
+  bullets: Array.from({ length: 17 }, (_, k) => event(290 + 180 * k, { updateDebuffs: () => applyCurrent(HEALS, 1) }))
 });
 const SLUMBERLAND = new Set<Action>([Liberation]);
 const WAKE_UP = { input: Input.Liberation, inputPriority: 1, animFrames: 30, animPriority: { 0: 4 }, castPriority: 10,
@@ -144,13 +135,10 @@ const WakeUpPhantasm = lilyAction("Liberation - Wake Up", { ...WAKE_UP, holds: [
 const WakeUpFairytale = lilyAction("Liberation - Wake Up", { ...WAKE_UP, holds: SLUMBERLAND_STATE,
   lacks: PHANTASM_MODE });
 
-const INTRO = { endPosition: Position.Grounded, castPriority: 11, node: Node.Intro, cast: Cast.Intro,
-  type: Type.Intro,
-  castConcerto: 1000 };
-const IntroBase = lilyAction("Intro - First Bloom", { input: Input.Intro, lacks: ETERNAL_READY, ...INTRO,
+const IntroBase = lilyAction("First Bloom", { lacks: ETERNAL_READY, cast: Cast.Intro,
   animFrames: 44, blocks: { swap: 44 }, motionStop: [3, 44], animPriority: { 0: 11, 44: 2 },
   bullets: [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 5436, energy: 86, offtune: 2734 })) });
-const ETERNAL = { ...INTRO, scaling: Scaling.Hp,
+const ETERNAL = { cast: Cast.Intro, scaling: Scaling.Hp,
   animFrames: 82, blocks: { swap: 81 }, qteFrames: 76, motionStop: [4, 82], animPriority: { 0: 11, 81: 2 },
   bullets: [event(80, { forte1: 130 }), { hitFrame: 87, commitFrame: 80, mv: 3610, energy: 342, offtune: 82936 }],
   updateBuffs: () => {
@@ -160,25 +148,20 @@ const ETERNAL = { ...INTRO, scaling: Scaling.Hp,
     cancelHits(SLUMBERLAND);
   },
 };
-const IntroEternalPhantasm = lilyAction("Intro - Eternal Bloom", { ...ETERNAL, input: Input.Intro,
-  holds: [ETERNAL_READY, PHANTASM_MODE]});
-const IntroEternalFairytale = lilyAction("Intro - Eternal Bloom", { ...ETERNAL, input: Input.Intro,
-  holds: ETERNAL_READY, lacks: PHANTASM_MODE});
-const BA3 = lilyAction("Basic - Mend and Cleanse 3", { input: Input.Basic, inputPriority: 1, after: [BA2, IntroBase,
-  IntroEternalPhantasm, IntroEternalFairytale], animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const IntroEternalPhantasm = lilyAction("Eternal Bloom", { ...ETERNAL, holds: [ETERNAL_READY, PHANTASM_MODE]});
+const IntroEternalFairytale = lilyAction("Eternal Bloom", { ...ETERNAL, holds: ETERNAL_READY, lacks: PHANTASM_MODE});
+const BA3 = lilyAction("Mend and Cleanse 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, IntroBase,
+  IntroEternalPhantasm, IntroEternalFairytale], animFrames: 36, bullets: [
     { hitFrame: 29, commitFrame: 14, mv: 9543, energy: 150, concerto: 390, offtune: 4800, forte1: 72 },
   ]});
-const BA4 = lilyAction("Basic - Mend and Cleanse 4", { input: Input.Basic, inputPriority: 1, after: [BA3, DC],
-  animFrames: 72, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets:
+const BA4 = lilyAction("Mend and Cleanse 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3, DC], animFrames: 72,
+  bullets:
     [26, 39, 48, 57].map((hitFrame) => ({ hitFrame, commitFrame: 26, mv: 3845, energy: 61, concerto: 158, offtune: 1934,
-      forte1: 28 })),
-  });
+      forte1: 28 }))
+});
 const ETERNALS = new Set<Action>([IntroEternalPhantasm, IntroEternalFairytale]);
 
-const Outro = lilyAction("Outro - Blooming Fragrance", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+const Outro = lilyAction("Blooming Fragrance", { cast: Cast.Outro, animFrames: 0,
   updateBuffs: () => {
     applyTeam(BLOOMING_FRAGRANCE, 1);
     if (!isHeld(SILLAGE)) return;
@@ -187,13 +170,13 @@ const Outro = lilyAction("Outro - Blooming Fragrance", {
     const cd = currentMember().cooldownAt(SILVERED_CD, currentFrame());
     reduceCooldown(SILVERED_CD, cd.next - 60 * 20 - currentFrame());
     applyTeam(SILVERED_DREAM, 1);
-  },
+  }
 });
 
 const CRADLE_LULLABY: Buff = new Buff({
   name: "Lily: Cradle Lullaby", duration: 60 * 25,
   updateGlobal: () => {
-    if (!casting(Cast.Intro)) return;
+    if (currentCast().input !== Input.Intro) return;
     if (currentMember().resonator !== LILY_RESONATOR) {
       applyTeam(DREAM_AROMA, stacksOfTeam(WHITE_FLOWERS) ? 2 : 1);
       return;
@@ -262,11 +245,11 @@ const SL_S3: Sequence = new Sequence({
 const WovenFairytaleBase = wovenFairytale(false), WovenFairytaleS3 = wovenFairytale(true);
 const WovenPhantasmBase = wovenPhantasm(false), WovenPhantasmS3 = wovenPhantasm(true);
 const PHANTASMS = new Set<Action>([WovenPhantasmBase, WovenPhantasmS3]);
-const FairytalesFinale = lilyAction("Heavy - Fairytale's Finale", { ...FINALE, input: Input.BasicHold,
-  after: [WovenFairytaleBase, WovenFairytaleS3], minForte2: 300,
+const FairytalesFinale = lilyAction("Fairytale's Finale", { ...FINALE, after: [WovenFairytaleBase, WovenFairytaleS3],
+  minForte2: 300,
   animFrames: 98, blocks: { swap: 46 }, animPriority: { 0: 6, 37: 5, 97: 2 }, castPriority: 6,
   bullets: [{ hitFrame: 46, ...FINALE_HIT }] });
-const PhantasmsEnd = lilyAction("Heavy - Phantasm's End", { ...FINALE, input: Input.BasicHold, inputPriority: 1,
+const PhantasmsEnd = lilyAction("Phantasm's End", { ...FINALE, inputPriority: 1,
   after: [...PHANTASMS], minForte2: 300, holds: PHANTASM_MODE,
   animFrames: 43, blocks: { swap: 16 }, animPriority: { 0: 3 }, castPriority: 4,
   bullets: [{ hitFrame: 16, ...FINALE_HIT }] });
@@ -327,8 +310,7 @@ export const LILY_RESONATOR = new Resonator({
   color: "#d9b8e8",
   actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, MA, MA.swapIn(), DC, SkillPhantasm, SkillFairytale, WovenFairytaleBase,
     WovenFairytaleS3, WovenPhantasmBase, WovenPhantasmS3, FairytalesFinale, PhantasmsEnd, Liberation, IntroBase, Outro,
-    IntroEternalPhantasm, IntroEternalFairytale, WakeUpPhantasm, WakeUpPhantasm.swapIn(), WakeUpFairytale,
-    WakeUpFairytale.swapIn()],
+    IntroEternalPhantasm, IntroEternalFairytale, WakeUpPhantasm, WakeUpFairytale],
   maxEnergy: 17500,
   maxForte1: 300,
   maxForte2: 300,
@@ -341,29 +323,49 @@ export const LILY_RESONATOR = new Resonator({
   },
 });
 
-const BA12 = new ActionGroup("Basic - Mend and Cleanse 12", [BA1, BA2]);
-const BA123 = new ActionGroup("Basic - Mend and Cleanse 123", [BA1, BA2, BA3]);
+const BA12 = new ActionGroup([BA1, BA2]);
+const BA123 = new ActionGroup([BA1, BA2, BA3]);
+
+const WAKE_UPS = [
+  // swapped back in during Slumberland (no Outro handed her the field): Wake Up, then the opener's string, untested
+  SWAPIN, WakeUpPhantasm, BA12, SkillFairytale, BA1, WovenFairytale.hit(1), FairytalesFinale,
+  FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
+
+  SWAPIN, WakeUpFairytale, BA12, SkillPhantasm, BA1, WovenPhantasm.hit(1), PhantasmsEnd,
+  FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
+];
 
 const SL_ROTATION = new Rotation([
-  SWAPIN, BA12, SkillPhantasm, BA1, WovenPhantasm.hit(), PhantasmsEnd,
+  SWAPIN, BA12, SkillPhantasm, BA1, WovenPhantasm.hit(1), PhantasmsEnd,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
-  IntroEternalPhantasm, BA3, SkillFairytale, WovenFairytale.hit(), FairytalesFinale,
+  IntroEternalPhantasm, BA3, SkillFairytale, WovenFairytale.hit(1), FairytalesFinale,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
-  IntroEternalFairytale, BA3, SkillPhantasm, WovenPhantasm.hit(), PhantasmsEnd,
+  IntroEternalFairytale, BA3, SkillPhantasm, WovenPhantasm.hit(1), PhantasmsEnd,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
   // unenhanced intro, untested
-  IntroBase, BA3, BA4, SkillPhantasm, WovenPhantasm.hit(), PhantasmsEnd,
+  IntroBase, BA3, BA4, SkillPhantasm, WovenPhantasm.hit(1), PhantasmsEnd,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
-  // swapped back in during Slumberland (no Outro handed her the field): Wake Up, then the opener's string, untested
-  SWAPIN, WakeUpPhantasm, BA12, SkillFairytale, BA1, WovenFairytale.hit(), FairytalesFinale,
+  ...WAKE_UPS,
+]);
+
+const SL_ROTATION_S3 = new Rotation([
+  SWAPIN, BA1, SkillPhantasm, WovenPhantasm.hit(1), PhantasmsEnd,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
 
-  SWAPIN, WakeUpFairytale, BA12, SkillPhantasm, BA1, WovenPhantasm.hit(), PhantasmsEnd,
+  IntroEternalPhantasm, WovenPhantasm.hit(1), PhantasmsEnd,
   FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
+
+  IntroEternalFairytale, SkillPhantasm, WovenPhantasm.hit(1), PhantasmsEnd,
+  FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
+
+  IntroBase, SkillPhantasm, WovenPhantasm.hit(1), PhantasmsEnd,
+  FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation.insta(), Outro,
+
+  ...WAKE_UPS,
 ]);
 
 export const LILY_PRESSES = { IntroBase, Outro };
@@ -385,6 +387,6 @@ export const LILY = new Loadout({
     highSubstats: highSubs(Substat.CritDmg, Substat.CritRate, Substat.Er, Substat.Heavy, Substat.HpPct, Substat.FlatHp,
       Substat.Skill),
   }),
-  rotation: SL_ROTATION,
+  rotation: { 0: SL_ROTATION, 3: [SL_ROTATION_S3, SL_ROTATION] },
   sequences: SL_SEQUENCES,
 });

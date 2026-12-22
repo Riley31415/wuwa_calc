@@ -2,9 +2,9 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTa
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { applied, onAction, runningAction, currentHit, hitting, runningAnyOf, runningBullet, casting, previousPress, chainAs, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, revokeEnemy, removeStackTeam, revokeTeam, stacksOfEnemy, stacksOfTeam, addForte2, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { applied, onAction, runningAction, currentHit, hitting, runningAnyOf, runningBullet, previousPress, chainAs, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, revokeEnemy, removeStackTeam, revokeTeam, stacksOfEnemy, stacksOfTeam, addForte2, addGain, addStatAs, addStat, frozenStacks, dodging } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, SUCCESSFUL_DODGE, SWAP } from "../../engine/def/action.js";
+import { Action, ActionGroup, SWAP } from "../../engine/def/action.js";
 import { tuneBreak } from "../../engine/def/tunebreak.js";
 import { HELIACAL_EMBER, HELIACAL_EMBER_ACTIONS, SPECTRO_FRAZZLE, negativeStatusRung, queueOnApplier } from "../../engine/def/status.js";
 import { BLAZING_JUSTICE, TRAGICOMEDY } from "../../weapons/gauntlet.js";
@@ -25,73 +25,59 @@ const INFERNO_MODE = new Buff({
 });
 
 const BLOCK_STANCE = new Buff({ name: "Zani: Block Stance", lostOnSwap: true });
-const MA = zaniAction("Mid-air - Routine Negotiation", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 60, animPriority: { 56: 2 }, castPriority: 6, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 48, mv: 10498, energy: 165, concerto: 330, offtune: 5280,
+const MA = zaniAction("Routine Negotiation", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 60, animPriority: { 56: 2 }, castPriority: 6,
+  bullets: [{ hitFrame: 48, mv: 10498, energy: 165, concerto: 330, offtune: 5280,
   forte1: 5 }]});
-const HA = zaniAction("Heavy - Routine Negotiation", { castStamina: -2000, input: Input.BasicHold, animFrames: 63,
-  castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = zaniAction("Routine Negotiation", { cast: Cast.Heavy, castStamina: -2000, animFrames: 63, castPriority: 2,
+  bullets: [
     { hitFrame: 12, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
     { hitFrame: 35, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
     { hitFrame: 41, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
     { hitFrame: 47, mv: 4108, energy: 65, concerto: 130, offtune: 2066, forte1: 5 },
   ]});
-const DC = zaniAction("Dodge Counter - Routine Negotiation", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  animFrames: 57, animPriority: { 2: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
-    type: Type.Basic,
-  bullets: [
+const DC = zaniAction("Routine Negotiation", { cast: Cast.DodgeCounter,
+  animFrames: 57, animPriority: { 2: 2 }, castPriority: 8, bullets: [
     { hitFrame: 12, mv: 7423, energy: 117, concerto: 234, offtune: 2134, forte1: 5 },
     { hitFrame: 33, mv: 7423, energy: 117, concerto: 234, offtune: 2134, forte1: 5 },
     { hitFrame: 51, mv: 7423, energy: 117, concerto: 234, offtune: 2134, forte1: 10 },
   ]});
 
-const Skill = zaniAction("Skill - Standard Defense Protocol", {
-  input: Input.Skill, animFrames: 18, animPriority: { 0: 2 }, castPriority: 7,
-  cooldown: 60 * 5,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 8, mv: 6394, energy: 567,
-    offtune: 2144 }], castConcerto: 500, castForte1: 20,
-  updateBuffs: () => applyCurrent(BLOCK_STANCE, 1),
+const Skill = zaniAction("Standard Defense Protocol", { cast: Cast.Skill, animFrames: 18, animPriority: { 0: 2 },
+  castPriority: 7, cooldown: 60 * 5, bullets: [{ hitFrame: 8, mv: 6394, energy: 567,
+    offtune: 2144 }], castConcerto: 500, castForte1: 20, updateBuffs: () => applyCurrent(BLOCK_STANCE, 1)
 });
-const BA3Follow = zaniAction("Basic - Routine Negotiation 3 (Follow-Up)", { input: Input.Basic, inputPriority: 1,
-  after: [Skill], holds: BLOCK_STANCE, updateBuffs: () => revokeCurrent(BLOCK_STANCE), animFrames: 57, castPriority: 2,
-  bullets: [
+const BA3Follow = zaniAction("Routine Negotiation 3 (Follow-Up)", { cast: Cast.Basic, inputPriority: 1, after: [Skill],
+  holds: BLOCK_STANCE, updateBuffs: () => revokeCurrent(BLOCK_STANCE), animFrames: 57, bullets: [
     { hitFrame: 12, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
     { hitFrame: 33, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
     { hitFrame: 51, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 20 },
-  ], node: Node.Normal, cast: Cast.Basic, type: Type.Basic});
-const TargetedAction = zaniAction("Forte Skill - Targeted Action", { input: Input.Skill, inputPriority: 1,
-  lacks: INFERNO_MODE, minForte1: 100, animFrames: 124, animPriority: { 134: 2 }, castPriority: 4, blocks: { swap: 29 },
-  node: Node.Forte, cast: Cast.Skill, type: Type.Skill, subtype: Subtype.SpectroFrazzle,
-  bullets: [
+  ]});
+const TargetedAction = zaniAction("Targeted Action", { cast: Cast.Skill, inputPriority: 1, lacks: INFERNO_MODE,
+  minForte1: 100, animFrames: 124, animPriority: { 134: 2 }, castPriority: 4, blocks: { swap: 29 }, node: Node.Forte,
+  subtype: Subtype.SpectroFrazzle, bullets: [
     { hitFrame: 57, mv: 8619, energy: 174, concerto: 300, offtune: 3468,
       updateDebuffs: () => applyEnemy(HELIACAL_EMBER, 1) },
     { hitFrame: 108, mv: 2873, energy: 58, concerto: 100, offtune: 1156 },
     { hitFrame: 119, mv: 17237, energy: 347, concerto: 600, offtune: 6936 },
-  ], castConcerto: 1000, resetForte1: true,
-  updateBuffs: () => {
+  ], castConcerto: 1000, resetForte1: true, updateBuffs: () => {
     applyCurrent(SUNBURST, 1);
     const before = stacksOfTeam(BLAZE);
     addGain({ forte2: applyTeam(BLAZE, Math.max(0, Math.min(10, 100 - before))) - before });
-  },
+  }
 });
 
-const BA1 = zaniAction("Basic - Routine Negotiation 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA1 = zaniAction("Routine Negotiation 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 24,
   bullets: [{ hitFrame: 16, mv: 5885, energy: 93, concerto: 185, offtune: 2960, forte1: 5 }]});
-const BA2 = zaniAction("Basic - Routine Negotiation 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA2 = zaniAction("Routine Negotiation 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 32,
   bullets: [{ hitFrame: 18, mv: 7953, energy: 125, concerto: 250, offtune: 4000, forte1: 5 }]});
-const BA3 = zaniAction("Basic - Routine Negotiation 3", { input: Input.Basic, inputPriority: 1, animFrames: 60,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = zaniAction("Routine Negotiation 3", { cast: Cast.Basic, inputPriority: 1, animFrames: 60, bullets: [
     { hitFrame: 12, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
     { hitFrame: 33, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 5 },
     { hitFrame: 51, mv: 4242, energy: 67, concerto: 134, offtune: 2134, forte1: 10 },
   ]});
-const Breakthrough = zaniAction("Basic - Breakthrough", { input: Input.Basic, inputPriority: 1, after: [BA3, BA3Follow,
-  DC], animFrames: 110, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const Breakthrough = zaniAction("Breakthrough", { cast: Cast.Basic, inputPriority: 1, after: [BA3, BA3Follow,
+  DC], animFrames: 110, bullets: [
     { hitFrame: 26, mv: 6150, energy: 97, concerto: 194, offtune: 3094, forte1: 15 },
     { hitFrame: 50, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
     { hitFrame: 60, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
@@ -101,8 +87,8 @@ const Breakthrough = zaniAction("Basic - Breakthrough", { input: Input.Basic, in
     { hitFrame: 100, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
     { hitFrame: 110, mv: 1758, energy: 28, concerto: 56, offtune: 884, forte1: 10 },
   ]});
-const BA4 = zaniAction("Basic - Routine Negotiation 4", { input: Input.Basic, inputPriority: 1, after: [Breakthrough],
-  animFrames: 103, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA4 = zaniAction("Routine Negotiation 4", { cast: Cast.Basic, inputPriority: 1, after: [Breakthrough],
+  animFrames: 103, bullets: [
     { hitFrame: 26, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
     { hitFrame: 42, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
     { hitFrame: 69, mv: 6760, energy: 107, concerto: 213, offtune: 3400, forte1: 5 },
@@ -113,15 +99,15 @@ BA3.setAfter([BA2, HA, MA]);
 const HEAVY_SLASH = { node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, subtype: Subtype.SpectroFrazzle };
 
 const blazeSlash = (name: string, def: { [k: string]: unknown }): Action =>
-  zaniAction(name, { input: Input.Basic, ...HEAVY_SLASH, ...def, holds: INFERNO_MODE });
+  zaniAction(name, { ...HEAVY_SLASH, ...def, holds: INFERNO_MODE });
 
-const Daybreak = blazeSlash("Forte Basic - Heavy Slash: Daybreak", { input: Input.Basic, inputPriority: 1,
+const Daybreak = blazeSlash("Heavy Slash: Daybreak", { input: Input.Basic, inputPriority: 2,
   minForte2: 30, castPosition: Position.Grounded, animFrames: 31, animPriority: { 31: 2 }, castPriority: 4, bullets: [
     { hitFrame: 20, mv: 4971, energy: 57, concerto: 75, offtune: 1000 },
     { hitFrame: 29, mv: 11929, energy: 135, concerto: 180, offtune: 2400, forte2: -10 },
     { hitFrame: 31, mv: 2983, energy: 34, concerto: 45, offtune: 600 },
   ] });
-const Dawning = blazeSlash("Forte Basic - Heavy Slash: Dawning", { inputPriority: 2, after: [Daybreak], animFrames: 79,
+const Dawning = blazeSlash("Heavy Slash: Dawning", { inputPriority: 3, after: [Daybreak], animFrames: 79,
   animPriority: { 79: 2 }, castPriority: 4, bullets: [
     { hitFrame: 18, mv: 14843, energy: 179, concerto: 210, offtune: 3173, forte2: -10 },
     { hitFrame: 28, mv: 3393, energy: 41, concerto: 48, offtune: 726 },
@@ -129,17 +115,17 @@ const Dawning = blazeSlash("Forte Basic - Heavy Slash: Dawning", { inputPriority
     { hitFrame: 67, mv: 4665, energy: 57, concerto: 66, offtune: 998 },
     { hitFrame: 71, mv: 4665, energy: 57, concerto: 66, offtune: 998 },
   ]});
-const Lightsmash = blazeSlash("Forte Dodge Counter - Heavy Slash: Lightsmash", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], minForte2: 30,
-  animFrames: 77, animPriority: { 2: 4, 73: 2 }, castPriority: 8, bullets: [
+const Lightsmash = blazeSlash("Heavy Slash: Lightsmash", { cast: Cast.DodgeCounter,
+  minForte2: 30, animFrames: 77, animPriority: { 2: 4, 73: 2 },
+  castPriority: 8, bullets: [
     { hitFrame: 12, mv: 14843, energy: 179, concerto: 210, offtune: 3173, forte2: -10 },
     { hitFrame: 22, mv: 3393, energy: 41, concerto: 48, offtune: 726 },
     { hitFrame: 50, mv: 14843, energy: 179, concerto: 210, offtune: 3173, forte2: -10 },
     { hitFrame: 63, mv: 4665, energy: 57, concerto: 66, offtune: 998 },
     { hitFrame: 69, mv: 4665, energy: 57, concerto: 66, offtune: 998 },
-  ], cast: Cast.DodgeCounter,
+  ]
 });
-const Nightfall = blazeSlash("Forte Basic - Heavy Slash: Nightfall", { inputPriority: 2, after: [Dawning, Lightsmash],
+const Nightfall = blazeSlash("Heavy Slash: Nightfall", { inputPriority: 3, after: [Dawning, Lightsmash],
   animFrames: 151, animPriority: { 151: 2 }, castPriority: 4, bullets: [
     { hitFrame: 22, mv: 5170, energy: 117, concerto: 156, offtune: 2080, forte2: -5 },
     { hitFrame: 32, mv: 1591, energy: 36, concerto: 48, offtune: 640 },
@@ -151,69 +137,53 @@ const Nightfall = blazeSlash("Forte Basic - Heavy Slash: Nightfall", { inputPrio
     { hitFrame: 118, mv: 2784, energy: 63, concerto: 84, offtune: 1120 },
     { hitFrame: 133, mv: 13917, energy: 315, concerto: 420, offtune: 5600, forte2: -20 },
   ]});
-const ScorchTap = zaniAction("Skill - Scorching Light", { input: Input.Skill, inputPriority: 1, holds: INFERNO_MODE,
-  minForte2: 30, animFrames: 30, castPriority: 2, node: Node.Forte, cast: Cast.Skill, type: Type.Skill });
-const ScorchHold = zaniAction("Skill - Scorching Light (Hold)", { input: Input.SkillHold, inputPriority: 1,
-  holds: INFERNO_MODE, minForte2: 30, animFrames: 78, castPriority: 2, node: Node.Forte, cast: Cast.Skill,
-  type: Type.Skill });
-const DaybreakTap = Daybreak.variant(Daybreak.name, { input: Input.Auto, after: [ScorchTap], holds: INFERNO_MODE });
-DaybreakTap.formOf = Daybreak;
-const NightfallHold = Nightfall.variant(Nightfall.name, { input: Input.Auto, after: [ScorchHold],
-  holds: INFERNO_MODE });
-NightfallHold.formOf = Nightfall;
-const UBA123 = new ActionGroup("Forte Basic - Daybreak + Dawning + Nightfall", [Daybreak, Dawning, Nightfall]);
+const ScorchTap = zaniAction("Scorching Light", { cast: Cast.Skill, inputPriority: 1, holds: INFERNO_MODE,
+  minForte2: 30, animFrames: 30, castPriority: 2, node: Node.Forte });
+const ScorchHold = zaniAction("Scorching Light (Hold)", { cast: Cast.Skill, input: [Input.SkillHold, Input.BasicHold],
+  inputPriority: 1,
+  holds: INFERNO_MODE, minForte2: 30, animFrames: 78, castPriority: 2, node: Node.Forte });
+const DaybreakTap = Daybreak.onInput(Input.Auto, { after: [ScorchTap], holds: INFERNO_MODE });
+const NightfallHold = Nightfall.onInput(Input.Auto, { after: [ScorchHold], holds: INFERNO_MODE });
+const UBA123 = new ActionGroup([Daybreak, Dawning, Nightfall], "Daybreak + Dawning + Nightfall");
 const SLASHES = new Set([Daybreak, Dawning, Nightfall, Lightsmash]);
 function slashSpend(): number {
   return hitting() && runningAnyOf(SLASHES) ? -currentHit().forte2 : 0;
 }
 
-const Lib1 = zaniAction("Liberation - Rekindle", {
-  input: Input.Liberation, animFrames: 200, animPriority: { 200: 2 }, castPriority: 10, timestop: [0, 200],
-    motionStop: [0, 200],
-  cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
-  bullets: [{ hitFrame: 120, mv: 31852, offtune: 67200 }], castConcerto: 2000, castEnergy: -12500,
-  castForte2: 50,
-  updateBuffs: () => {
+const Lib1 = zaniAction("Rekindle", { cast: Cast.Liberation, animFrames: 200, animPriority: { 200: 2 },
+  timestop: [0, 200], motionStop: [0, 200], cooldown: 60 * 25, bullets: [{ hitFrame: 120, mv: 31852, offtune: 67200 }],
+  castConcerto: 2000, castEnergy: -12500, castForte2: 50, updateBuffs: () => {
     applyCurrent(INFERNO_MODE, 1);
     applyTeam(BLAZE, 50);
-  },
+  }
 });
-const Lib2 = zaniAction("Liberation - The Last Stand", { input: Input.Liberation, holds: INFERNO_MODE,
-  animFrames: 134, animPriority: { 134: 2 }, castPriority: 10, timestop: [0, 134], motionStop: [0, 134],
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
+const Lib2 = zaniAction("The Last Stand", { cast: Cast.Liberation, holds: INFERNO_MODE, animFrames: 134,
+  animPriority: { 134: 2 }, timestop: [0, 134], motionStop: [0, 134],
   bullets: [{ hitFrame: 44, mv: 19112, offtune: 15120 }, { hitFrame: 128, mv: 108296, offtune: 85680 }],
-    castConcerto: 1000,
-  updateBuffs: () => {
+  castConcerto: 1000, updateBuffs: () => {
     revokeCurrent(INFERNO_MODE);
     revokeCurrent(CLOCK_OUT_REFILL);
     const over = Math.max(0, stacksOfTeam(BLAZE) - 100);
     removeStackTeam(BLAZE, over);
     addGain({ forte2: -over });
-  },
+  }
 });
 
-const Intro = zaniAction("Intro - Immediate Execution", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 74, animFrames: 90, blocks: { swap: 80 },
-    animPriority: { 78: 5, 90: 2 }, castPriority: 11, motionStop: [4, 80],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+const Intro = zaniAction("Immediate Execution", { cast: Cast.Intro, qteFrames: 74,
+  animFrames: 90, blocks: { swap: 80 }, animPriority: { 78: 5, 90: 2 }, motionStop: [4, 80], bullets: [
     { hitFrame: 20, mv: 2424, energy: 120, offtune: 1220 },
     { hitFrame: 26, commitFrame: 20, mv: 2424, energy: 120, offtune: 1220 },
     { hitFrame: 32, commitFrame: 20, mv: 2424, energy: 120, offtune: 1220 },
     { hitFrame: 38, commitFrame: 20, mv: 2424, energy: 120, offtune: 1220 },
     { hitFrame: 44, commitFrame: 20, mv: 2424, energy: 120, offtune: 1220 },
     { hitFrame: 78, mv: 8080, energy: 400, offtune: 4064 },
-  ], castForte1: 50,
-  updateBuffs: () => revokeTeam(BEACON),
+  ], castForte1: 50, updateBuffs: () => revokeTeam(BEACON)
 });
 
-const Outro = zaniAction("Outro - Beacon For the Future", {
-  animFrames: 0,
-  cast: Cast.Outro, type: Type.Outro, subtype: Subtype.SpectroFrazzle, bullets: [{ hitFrame: 0, mv: 15000 }],
-    input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+const Outro = zaniAction("Beacon For the Future", { cast: Cast.Outro, animFrames: 0, type: Type.Outro,
+  subtype: Subtype.SpectroFrazzle, bullets: [{ hitFrame: 0, mv: 15000 }],
   applyStats: () => addStatAs(HELIACAL_EMBER, Stat.DamageReduce, -10 * stacksOfEnemy(HELIACAL_EMBER)),
-  updateBuffs: () => applyTeam(BEACON, 1),
-  afterAction: () => revokeEnemy(HELIACAL_EMBER),
+  updateBuffs: () => applyTeam(BEACON, 1), afterAction: () => revokeEnemy(HELIACAL_EMBER)
 });
 
 const SUNBURST = new Buff({
@@ -328,9 +298,10 @@ const ZANI_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Gauntlets,
   color: "#b8a897",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA3Follow, Breakthrough, BA4, MA, MA.swapIn(), HA, DC, Skill, TargetedAction,
-    ScorchTap, ScorchHold, ScorchHold.onInput(Input.BasicHold), DaybreakTap, NightfallHold,
-    Daybreak, Daybreak.swapIn(), Dawning, Nightfall, Lightsmash, Lib1, Lib2, Intro, Outro, tuneBreak(94, 94, [0, 94],
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA3, BA3Follow, Breakthrough, BA4,
+    MA, MA.swapIn(), HA, DC, Skill, TargetedAction,
+    ScorchTap, ScorchHold, DaybreakTap, NightfallHold,
+    Daybreak, Dawning, Nightfall, Lightsmash, Lib1, Lib2, Intro, Outro, tuneBreak(94, 94, [0, 94],
     [0, 70], [[72, 160000]])],
   maxEnergy: 12500,
   maxForte1: 100,
@@ -338,7 +309,7 @@ const ZANI_RESONATOR = new Resonator({
 
   stats: [[Stat.BaseHp, 10775], [Stat.BaseAtk, 437.5], [Stat.BaseDef, 1136.6646]],
   updateBuffs: () => {
-    if (!casting(Cast.Dash)) return;
+    if (!dodging()) return;
     for (let p = previousPress(); p; p = p.formOf) {
       if (p === Dawning || p === Lightsmash) chainAs(p);
     }
@@ -365,13 +336,13 @@ const ZANI_ROTATION = new Rotation([
   Lib2, CAPITANEUS, Outro,
 ]);
 const ZANI_ROTATION_SWAP = new Rotation([
-  START, BA1.insta(), Skill, BA3Follow.instaSwap(), SWAP,
+  START, BA2.insta(), Skill, BA3Follow.insta(SWAP),
 
   Intro.previsit(), TargetedAction,
   Lib1,
   UBA123, UBA123, Outro,
   
-  SWAPIN, UBA123, Lib2, Skill, BA3Follow.instaSwap(), CAPITANEUS, SWAP,
+  SWAPIN, BA2.insta(), UBA123, Lib2, Skill, BA3Follow.insta(), CAPITANEUS, SWAP,
   Intro, UBA123, Lib2, CAPITANEUS, SWAP,
 ]);
 const ZANI_ROTATION_S6 = new Rotation([
@@ -383,6 +354,7 @@ const ZANI_ROTATION_S6 = new Rotation([
 
 export const ZANI = new Loadout({
   id: 15071,
+  retired: [15072],
   resonator: ZANI_RESONATOR,
   weapons: [BLAZING_JUSTICE, NEW_STD_GAUNTLET, ABYSS_SURGES, TRAGICOMEDY],
   echoes: new Echoes({
@@ -395,23 +367,6 @@ export const ZANI = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Heavy, Substat.AtkPct, Substat.FlatAtk,
       Substat.Liberation, Substat.Skill),
   }),
-  rotation: {0: ZANI_ROTATION, 6: ZANI_ROTATION_S6},
-  sequences: [ZANI_S1, ZANI_S2, ZANI_S3, ZANI_S4, ZANI_S5, ZANI_S6],
-});
-export const ZANI_SWAP = new Loadout({
-  id: 15072,
-  resonator: ZANI_RESONATOR,
-  weapons: [BLAZING_JUSTICE, NEW_STD_GAUNTLET, ABYSS_SURGES, TRAGICOMEDY],
-  echoes: new Echoes({
-    sets: [
-    new EchoLoadout(CAPITANEUS_MAINSLOT, ETERNAL_RADIANCE_5PC),
-  ],
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Spectro3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.Heavy, Substat.AtkPct, Substat.Liberation,
-      Substat.FlatAtk),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Heavy, Substat.AtkPct, Substat.FlatAtk,
-      Substat.Liberation, Substat.Skill),
-  }),
-  rotation: {0: ZANI_ROTATION_SWAP},
+  rotation: { 0: [ZANI_ROTATION, ZANI_ROTATION_SWAP], 6: [ZANI_ROTATION_S6, ZANI_ROTATION_SWAP] },
   sequences: [ZANI_S1, ZANI_S2, ZANI_S3, ZANI_S4, ZANI_S5, ZANI_S6],
 });

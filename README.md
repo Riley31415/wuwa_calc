@@ -16,7 +16,6 @@ npm run build                  # tsc into dist/src/, then esbuild into dist/bund
 npm run precompute             # solve every team into dist/solves/ for the published site
 npm run check                  # the source rules: line length, file length, import cycles
 npm run wrap                   # break the lines `check` finds too long
-npm run clones                 # build tools/clones/, the table for teams that field a resonator twice
 ```
 
 `dev.py` also takes a port (`dev.py 9000`), `--serve-only` (no compilers) and `--detach` (run in the background).
@@ -50,7 +49,7 @@ tries IPv6 first and stalls on every connection.
 | --- | --- | --- |
 | [resonators.md](docs/resonators.md) | implementing a kit: conditions, inputs, gauges, buff wording, naming, units, importing its numbers, kits known only from their text | adding, changing or re-syncing a kit |
 | [kits.md](docs/kits.md) | where each kit's frame data comes from, and the known gaps in kits, echoes and weapons | trusting or replacing a number |
-| [rotations.md](docs/rotations.md) | writing a rotation: Intro and swap-in chains, what a press may follow, positions | writing or changing a rotation |
+| [rotations.md](docs/rotations.md) | writing a rotation: Intro and swap-in chains, several rotations on one loadout, what a press may follow, positions | writing or changing a rotation |
 | [engine.md](docs/engine.md) | how a press plays out: fight length, casts and bullets, hooks, gains and stats, timers | writing hooks, gains or stats |
 | [transitions.md](docs/transitions.md) | how a press hands over to the next: inputs, priority, blocks, dodges, the swap cooldown, cuts | setting a press's input or priority, writing timings |
 | [echoes.md](docs/echoes.md) | echo casts (summons, transforms, chains) and where echo and sonata data comes from | adding or changing an echo |

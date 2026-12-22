@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { typeOverride, appliedByMember, appliedByMe, onApplied, currentTeam, isType, currentCast, currentHit, runningAction, runningBullet, applied, lastHit, hitting, queue, cancelHits, queueQTE, asSource, addBuff, removeStack, stacksOfEnemy, applyCurrent, applyTeam, isHeld, maxStackIncrease, revokeCurrent, revokeTeam, stacksOf, stacksOfTeam, applyEnemy, forte1, setForte1, addGain, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, Cooldown, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { DODGE, JUMP, Action, Cooldown, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import type { BulletDef } from "../../engine/def/actiondef.js";
 import { FUSION_BURST, FUSION_BURST_ACTIONS } from "../../engine/def/status.js";
@@ -69,80 +69,66 @@ function laysEvery2s(skill: string, n: number): { lays: () => void } {
 const LAYS_BREAKDOWN_3 = laysEvery2s("Breakdown Form Stage 3", 1);
 const LAYS_MIDAIR_3 = laysEvery2s("Mid-air Breakdown Form Stage 3", 1);
 
-const BA1 = deniaAction("Basic - Stagecraft Form 1", { input: Input.Basic, castPosition: Position.Grounded,
-  holds: STAGECRAFT_FORM, lacks: BREAKDOWN_FORM, ...STAGE, animFrames: 16, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 9, commitFrame: 3, mv: 3269, energy: 69, concerto: 137,
+const BA1 = deniaAction("Stagecraft Form 1", { castPosition: Position.Grounded, holds: STAGECRAFT_FORM,
+  lacks: BREAKDOWN_FORM, ...STAGE, animFrames: 16, castPriority: 2, cast: Cast.Basic,
+  bullets: [{ hitFrame: 9, commitFrame: 3, mv: 3269, energy: 69, concerto: 137,
   offtune: 2192, forte1: 4 }]});
-const BA2 = deniaAction("Basic - Stagecraft Form 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  holds: STAGECRAFT_FORM, ...STAGE, animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const BA2 = deniaAction("Stagecraft Form 2", { inputPriority: 1, after: [BA1], holds: STAGECRAFT_FORM, ...STAGE,
+  animFrames: 33, castPriority: 2, cast: Cast.Basic, bullets: [
     { hitFrame: 16, commitFrame: 4, mv: 3018, energy: 64, concerto: 127, offtune: 2024, forte1: 4 },
     { hitFrame: 24, commitFrame: 4, mv: 3018, energy: 64, concerto: 127, offtune: 2024, forte1: 4 },
   ]});
-const BA3 = deniaAction("Basic - Stagecraft Form 3", { ...laysEvery2s("Stagecraft Form Stage 3", 1), input: Input.Basic,
-  inputPriority: 1, after: [BA2], holds: STAGECRAFT_FORM, ...STAGE, animFrames: 38, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = deniaAction("Stagecraft Form 3", { ...laysEvery2s("Stagecraft Form Stage 3", 1), inputPriority: 1,
+  after: [BA2], holds: STAGECRAFT_FORM, ...STAGE, animFrames: 38, castPriority: 2, cast: Cast.Basic, bullets: [
     { hitFrame: 20, commitFrame: 4, mv: 2549, energy: 54, concerto: 107, offtune: 1710, forte1: 3 },
     { hitFrame: 29, commitFrame: 4, mv: 2549, energy: 54, concerto: 107, offtune: 1710, forte1: 3 },
     { hitFrame: 38, commitFrame: 4, mv: 2549, energy: 54, concerto: 107, offtune: 1710, forte1: 3 },
   ]});
-const HA = deniaAction("Heavy - Stagecraft Form", { castStamina: -2000, input: Input.BasicHold, holds: STAGECRAFT_FORM,
-  ...STAGE,
-  animFrames: 94, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = deniaAction("Stagecraft Form", { castStamina: -2000, holds: STAGECRAFT_FORM, ...STAGE, animFrames: 94,
+  castPriority: 2, cast: Cast.Heavy, bullets: [
     { hitFrame: 42, mv: 8076, energy: 170, concerto: 339, offtune: 5416, forte1: 10 },
     { hitFrame: 54, commitFrame: 42, mv: 8076, energy: 170, concerto: 339, offtune: 5416, forte1: 10 },
   ]});
-const MA = deniaAction("Mid-air - Stagecraft Form Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
+const MA = deniaAction("Stagecraft Form Plunge", { castStamina: -3000, castPosition: Position.Midair,
   holds: STAGECRAFT_FORM, lacks: BREAKDOWN_FORM, endPosition: Position.Grounded, ...STAGE, animFrames: 41,
-  animPriority: { 32: 2 }, castPriority: 4, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  animPriority: { 32: 2 }, castPriority: 4, cast: Cast.Basic, bullets: [
     { hitFrame: 22, mv: 2959, energy: 62, concerto: 124, offtune: 1984, forte1: 4 },
     { hitFrame: 37, mv: 4438, energy: 93, concerto: 186, offtune: 2976, forte1: 6 },
   ]});
-const DC = deniaAction("Dodge Counter - Stagecraft Form 3", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  holds: STAGECRAFT_FORM, ...STAGE, animFrames: 38, animPriority: { 33: 2 }, castPriority: 4, node: Node.Normal,
-  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = deniaAction("Stagecraft Form 3", { holds: STAGECRAFT_FORM,
+  ...STAGE, animFrames: 38, animPriority: { 33: 2 }, castPriority: 4, cast: Cast.DodgeCounter, bullets: [
     { hitFrame: 20, commitFrame: 4, mv: 4935, energy: 104, concerto: 207, offtune: 1710, forte1: 6 },
     { hitFrame: 29, commitFrame: 4, mv: 4935, energy: 104, concerto: 207, offtune: 1710, forte1: 6 },
     { hitFrame: 38, commitFrame: 4, mv: 4935, energy: 104, concerto: 207, offtune: 1710, forte1: 6 },
   ]});
-const UHA = deniaAction("Heavy - Breakdown Form", { castStamina: -2000, input: Input.BasicHold,
-  castPosition: Position.Grounded,
-  holds: BREAKDOWN_FORM, ...BREAK, animFrames: 74, castPriority: 2, node: Node.Normal, cast: Cast.Heavy,
-  type: Type.Heavy, bullets: [{ hitFrame: 63, mv: 13706, energy: 288, concerto: 575, offtune: 9192, forte2: 13 }],
-  castForte1: -66});
-const UMHA = deniaAction("Heavy - Breakdown Form (Mid-Air)", { castStamina: -3000, input: Input.BasicHold,
-  castPosition: Position.Midair,
-  holds: BREAKDOWN_FORM, endPosition: Position.Grounded, ...BREAK, animFrames: 48, animPriority: { 32: 2 },
-  castPriority: 4, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy, bullets: [
+const UHA = deniaAction("Breakdown Form", { castStamina: -2000, castPosition: Position.Grounded, holds: BREAKDOWN_FORM,
+  ...BREAK, animFrames: 74, castPriority: 2, cast: Cast.Heavy,
+  bullets: [{ hitFrame: 63, mv: 13706, energy: 288, concerto: 575, offtune: 9192, forte2: 13 }], castForte1: -66});
+const UMHA = deniaAction("Breakdown Form", { castStamina: -3000, input: Input.BasicHold,
+  castPosition: Position.Midair, holds: BREAKDOWN_FORM, endPosition: Position.Grounded, ...BREAK, animFrames: 48,
+  animPriority: { 32: 2 }, castPriority: 4, cast: Cast.Basic, type: Type.Heavy, bullets: [
     { hitFrame: 22, mv: 2959, energy: 62, concerto: 124, offtune: 1984, forte2: 3 },
     { hitFrame: 34, mv: 4438, energy: 93, concerto: 186, offtune: 2976, forte2: 4 },
   ], castForte1: -37});
-const UDC = deniaAction("Dodge Counter - Breakdown Form 3", { inputPriority: 10, ...LAYS_BREAKDOWN_3,
-  input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], holds: BREAKDOWN_FORM, ...BREAK, animFrames: 36, animPriority: { 32: 2 }, castPriority: 2,
-  node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [{ hitFrame: 23, mv: 6239, energy: 131,
+const UDC = deniaAction("Breakdown Form 3", { ...LAYS_BREAKDOWN_3,
+  holds: BREAKDOWN_FORM, ...BREAK, animFrames: 36, animPriority: { 32: 2 }, castPriority: 2, cast: Cast.DodgeCounter,
+  bullets: [{ hitFrame: 23, mv: 6239, energy: 131,
   concerto: 262, offtune: 4184, forte2: 6 }], castForte1: -30});
-const UMDC = deniaAction("Dodge Counter - Breakdown Form 3 (Mid-Air)", { castStamina: -500, inputPriority: 10,
-  ...LAYS_MIDAIR_3,
-  input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, animFrames: 36,
-  animPriority: { 0: 4, 32: 2 }, castPriority: 4, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
+const UMDC = deniaAction("Breakdown Form 3 (Mid-Air)", { castStamina: -500, ...LAYS_MIDAIR_3,
+  castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, animFrames: 36,
+  animPriority: { 0: 4, 32: 2 }, castPriority: 4, cast: Cast.DodgeCounter,
   bullets: [{ hitFrame: 23, mv: 6239, energy: 131, concerto: 262, offtune: 4184, forte2: 6 }], castForte1: -30});
 
-const Skill = deniaAction("Skill - Phantom Bubble", { input: Input.Skill, inputPriority: 2, holds: STAGECRAFT_FORM,
-  ...STAGE, animFrames: 64, animPriority: { 60: 2 }, castPriority: 4, cooldown: 60 * 20, node: Node.Skill,
-  cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = deniaAction("Phantom Bubble", { inputPriority: 2, holds: STAGECRAFT_FORM, ...STAGE, animFrames: 64,
+  animPriority: { 60: 2 }, castPriority: 4, cooldown: 60 * 20, cast: Cast.Skill, bullets: [
     { hitFrame: 5, mv: 1742, energy: 4, concerto: 407, offtune: 1168 },
     { hitFrame: 14, commitFrame: 5, mv: 1742, energy: 4, concerto: 407, offtune: 1168 },
     { hitFrame: 23, commitFrame: 5, mv: 1742, energy: 4, concerto: 407, offtune: 1168 },
     { hitFrame: 32, commitFrame: 5, mv: 5225, energy: 10, concerto: 1219, offtune: 3504 },
   ], castForte1: 25});
 const BECKON_CD = new Cooldown({ frames: 60 * 4 });
-const Beckon = deniaAction("Skill - Beckon", { input: Input.Skill, holds: BREAKDOWN_FORM, ...BREAK, animFrames: 60,
-  animPriority: { 45: 2 }, castPriority: 5, cooldown: BECKON_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
-  bullets: [
+const Beckon = deniaAction("Beckon", { holds: BREAKDOWN_FORM, ...BREAK, animFrames: 60, animPriority: { 45: 2 },
+  castPriority: 5, cooldown: BECKON_CD, cast: Cast.Skill, bullets: [
     { hitFrame: 0, mv: 3110, energy: 66, concerto: 131, offtune: 2086, forte2: 3 },
     { hitFrame: 9, commitFrame: 0, mv: 1452, energy: 31, concerto: 61, offtune: 974, forte2: 2 },
     { hitFrame: 24, commitFrame: 0, mv: 1452, energy: 31, concerto: 61, offtune: 974, forte2: 2 },
@@ -150,99 +136,84 @@ const Beckon = deniaAction("Skill - Beckon", { input: Input.Skill, holds: BREAKD
     { hitFrame: 54, commitFrame: 0, mv: 1452, energy: 31, concerto: 61, offtune: 974, forte2: 2 },
     { hitFrame: 69, commitFrame: 0, mv: 1452, energy: 31, concerto: 61, offtune: 974, forte2: 2 },
   ]});
-const Banish1 = deniaAction("Skill - Banish 1", { input: Input.Skill, inputPriority: 1, holds: DARK_CORE,
-  animFrames: 57, castPriority: 5, cooldown: BECKON_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
-    bullets: [
+const Banish1 = deniaAction("Banish 1", { cast: Cast.Skill, inputPriority: 1, holds: DARK_CORE, animFrames: 57,
+  castPriority: 5, cooldown: BECKON_CD, bullets: [
     { hitFrame: 28, commitFrame: 10, mv: 3468, energy: 73, concerto: 146, offtune: 2326 },
     { hitFrame: 35, commitFrame: 10, mv: 3468, energy: 73, concerto: 146, offtune: 2326 },
     { hitFrame: 42, commitFrame: 10, mv: 3468, energy: 73, concerto: 146, offtune: 2326 },
   ]});
 
-const UBA1 = deniaAction("Basic - Breakdown Form 1", { input: Input.Basic, castPosition: Position.Grounded,
-  holds: BREAKDOWN_FORM, ...BREAK, animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [{ hitFrame: 13, mv: 3651, energy: 77, concerto: 153, offtune: 2448, forte2: 3 }],
-  castForte1: -18});
-const UBA2 = deniaAction("Basic - Breakdown Form 2", { input: Input.Basic, inputPriority: 1, after: [UBA1],
-  holds: BREAKDOWN_FORM, ...BREAK, animFrames: 52, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const UBA1 = deniaAction("Breakdown Form 1", { castPosition: Position.Grounded, holds: BREAKDOWN_FORM, ...BREAK,
+  animFrames: 21, castPriority: 2, cast: Cast.Basic,
+  bullets: [{ hitFrame: 13, mv: 3651, energy: 77, concerto: 153, offtune: 2448, forte2: 3 }], castForte1: -18});
+const UBA2 = deniaAction("Breakdown Form 2", { inputPriority: 1, after: [UBA1], holds: BREAKDOWN_FORM, ...BREAK,
+  animFrames: 52, castPriority: 2, cast: Cast.Basic, bullets: [
     { hitFrame: 14, mv: 3751, energy: 79, concerto: 158, offtune: 2516, forte2: 4 },
     { hitFrame: 26, commitFrame: 14, mv: 1407, energy: 30, concerto: 59, offtune: 944, forte2: 2 },
     { hitFrame: 32, commitFrame: 14, mv: 1407, energy: 30, concerto: 59, offtune: 944, forte2: 2 },
     { hitFrame: 38, commitFrame: 14, mv: 1407, energy: 30, concerto: 59, offtune: 944, forte2: 2 },
     { hitFrame: 44, commitFrame: 14, mv: 1407, energy: 30, concerto: 59, offtune: 944, forte2: 2 },
   ], castForte1: -46});
-const UBA3 = deniaAction("Basic - Breakdown Form 3", { ...LAYS_BREAKDOWN_3, input: Input.Basic, inputPriority: 1,
-  after: [UBA2], holds: BREAKDOWN_FORM, ...BREAK, animFrames: 36, animPriority: { 32: 2 }, castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 23, mv: 6239, energy: 131,
+const UBA3 = deniaAction("Breakdown Form 3", { ...LAYS_BREAKDOWN_3, inputPriority: 1, after: [UBA2],
+  holds: BREAKDOWN_FORM, ...BREAK, animFrames: 36, animPriority: { 32: 2 }, castPriority: 2, cast: Cast.Basic,
+  bullets: [{ hitFrame: 23, mv: 6239, energy: 131,
     concerto: 262,
   offtune: 4184, forte2: 6 }], castForte1: -30});
-const UBA4 = deniaAction("Basic - Breakdown Form 4", { ...laysEvery2s("Breakdown Form Stage 4", 1), input: Input.Basic,
-  inputPriority: 1, after: [UBA3, UDC, UMDC], holds: BREAKDOWN_FORM, ...BREAK, animFrames: 63, castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA4 = deniaAction("Breakdown Form 4", { ...laysEvery2s("Breakdown Form Stage 4", 1), inputPriority: 1,
+  after: [UBA3, UDC, UMDC], holds: BREAKDOWN_FORM, ...BREAK, animFrames: 63, castPriority: 2, cast: Cast.Basic,
+  bullets: [
     { hitFrame: 14, mv: 3554, energy: 75, concerto: 149, offtune: 2384, forte2: 3 },
     { hitFrame: 36, commitFrame: 30, mv: 8292, energy: 174, concerto: 348, offtune: 5561, forte2: 8 },
   ], castForte1: -58});
-const UMBA1 = deniaAction("Mid-air - Breakdown Form 1", { castStamina: -500, input: Input.Basic,
-  castPosition: Position.Midair,
-  holds: BREAKDOWN_FORM, ...BREAK, animFrames: 21, castPriority: 4, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [{ hitFrame: 13, mv: 3651, energy: 77, concerto: 153, offtune: 2448, forte2: 3 }],
-  castForte1: -18});
-const UMBA2 = deniaAction("Mid-air - Breakdown Form 2", { castStamina: -500, input: Input.Basic, inputPriority: 1,
-  after: [UMBA1],
-  castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, animFrames: 52, castPriority: 4, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+const UMBA1 = deniaAction("Breakdown Form 1", { castStamina: -500, castPosition: Position.Midair, holds: BREAKDOWN_FORM,
+  ...BREAK, animFrames: 21, castPriority: 4, cast: Cast.Basic,
+  bullets: [{ hitFrame: 13, mv: 3651, energy: 77, concerto: 153, offtune: 2448, forte2: 3 }], castForte1: -18});
+const UMBA2 = deniaAction("Breakdown Form 2", { castStamina: -500, inputPriority: 1, after: [UMBA1],
+  castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, animFrames: 52, castPriority: 4, cast: Cast.Basic,
+  bullets: [
     { hitFrame: 14, mv: 3751, energy: 79, concerto: 158, offtune: 2516, forte2: 4 },
     { hitFrame: 26, commitFrame: 14, mv: 1407, energy: 30, concerto: 59, offtune: 944, forte2: 2 },
     { hitFrame: 32, commitFrame: 14, mv: 1407, energy: 30, concerto: 59, offtune: 944, forte2: 2 },
     { hitFrame: 38, commitFrame: 14, mv: 1407, energy: 30, concerto: 59, offtune: 944, forte2: 2 },
     { hitFrame: 44, commitFrame: 14, mv: 1407, energy: 30, concerto: 59, offtune: 944, forte2: 2 },
   ], castForte1: -46});
-const UMBA3 = deniaAction("Mid-air - Breakdown Form 3", { castStamina: -500, ...LAYS_MIDAIR_3, input: Input.Basic,
-  inputPriority: 1,
-  after: [UMBA2], castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, animFrames: 36, animPriority: { 0: 4,
-  32: 4 }, castPriority: 4, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const UMBA3 = deniaAction("Breakdown Form 3", { castStamina: -500, ...LAYS_MIDAIR_3, inputPriority: 1, after: [UMBA2],
+  castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, animFrames: 36, animPriority: { 0: 4,
+  32: 4 }, castPriority: 4, cast: Cast.Basic,
   bullets: [{ hitFrame: 23, mv: 6239, energy: 131, concerto: 262, offtune: 4184, forte2: 6 }], castForte1: -30});
-const UMBA4 = deniaAction("Mid-air - Breakdown Form 4", { castStamina: -500,
-  ...laysEvery2s("Mid-air Breakdown Form Stage 4", 1),
-  input: Input.Basic, inputPriority: 1, after: [UMBA3, UDC, UMDC], castPosition: Position.Midair, holds: BREAKDOWN_FORM,
-  ...BREAK, animFrames: 57, animPriority: { 44: 2 }, castPriority: 4, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const UMBA4 = deniaAction("Breakdown Form 4", { castStamina: -500, ...laysEvery2s("Mid-air Breakdown Form Stage 4", 1),
+  inputPriority: 1, after: [UMBA3, UDC, UMDC], castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK,
+  animFrames: 57, animPriority: { 44: 2 }, castPriority: 4, cast: Cast.Basic, bullets: [
     { hitFrame: 14, mv: 3554, energy: 75, concerto: 149, offtune: 2384, forte2: 3 },
     { hitFrame: 36, commitFrame: 30, mv: 8292, energy: 174, concerto: 348, offtune: 5561, forte2: 8 },
   ], castForte1: -58});
-const Banish2 = deniaAction("Skill - Banish 2", { input: Input.Skill, inputPriority: 2, after: [Banish1],
-  holds: BREAKDOWN_FORM, ...BREAK, animFrames: 71, animPriority: { 53: 2 }, castPriority: 5, cooldown: 30,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Liberation, bullets: [{ hitFrame: 23, commitFrame: 0, mv: 11201,
+const Banish2 = deniaAction("Banish 2", { input: [Input.Skill, Input.Basic], inputPriority: 2, after: [Banish1],
+  holds: BREAKDOWN_FORM, ...BREAK,
+  animFrames: 71, animPriority: { 53: 2 }, castPriority: 5, cooldown: 30, cast: Cast.Skill, type: Type.Liberation,
+  bullets: [{ hitFrame: 23, commitFrame: 0, mv: 11201,
   energy: 235, concerto: 1470, offtune: 7512 }], castForte2: 40});
 
-const Lib1 = deniaAction("Liberation - Final Act (Stagecraft)", { input: Input.Liberation, holds: STAGECRAFT_FORM,
-  ...laysEvery2s("Final Act - Stagecraft Form", 2), ...STAGE,
-  animFrames: 259, animPriority: { 255: 2 }, castPriority: 10, timestop: [0, 251], motionStop: [0, 251],
-    cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [{ hitFrame: 257, commitFrame: 251,
-    mv: 39762, offtune: 48000 }],
-  castConcerto: 2000, castEnergy: -12500,
-  updateBuffs: () => {
+const Lib1 = deniaAction("Final Act (Stagecraft)", { holds: STAGECRAFT_FORM,
+  ...laysEvery2s("Final Act - Stagecraft Form", 2), ...STAGE, animFrames: 259, animPriority: { 255: 2 },
+  timestop: [0, 251], motionStop: [0, 251], cooldown: 60 * 25, cast: Cast.Liberation,
+  bullets: [{ hitFrame: 257, commitFrame: 251,
+    mv: 39762, offtune: 48000 }], castConcerto: 2000, castEnergy: -12500, updateBuffs: () => {
     revokeCurrent(ENTROPY_STAGECRAFT);
     applyCurrent(ENTROPY_BREAKDOWN);
     revokeCurrent(STAGECRAFT_FORM);
     applyCurrent(BREAKDOWN_FORM, 1);
-  },
+  }
 });
-const Lib2 = deniaAction("Liberation - Final Act (Breakdown)", { ...laysEvery2s("Final Act - Breakdown Form", 2),
-  ...BREAK, input: Input.Liberation, minForte2: 100, holds: BREAKDOWN_FORM,
-  animFrames: 171, blocks: { swap: 160 }, timestop: [0, 131], motionStop: [0, 131], cooldown: 60 * 25,
-    animPriority: { 163: 2 }, castPriority: 10,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+const Lib2 = deniaAction("Final Act (Breakdown)", { ...laysEvery2s("Final Act - Breakdown Form", 2), ...BREAK,
+  minForte2: 100, holds: BREAKDOWN_FORM, animFrames: 171, blocks: { swap: 160 }, timestop: [0, 131],
+  motionStop: [0, 131], cooldown: 60 * 25, animPriority: { 163: 2 }, cast: Cast.Liberation, bullets: [
     {
       hitFrame: 104, commitFrame: 98, mv: 19881, energy: 750, offtune: 13132,
     },
     { hitFrame: 111, commitFrame: 98, mv: 19881, energy: 750, offtune: 13132 },
     { hitFrame: 118, commitFrame: 98, mv: 19881, energy: 750, offtune: 13132 },
     { hitFrame: 125, commitFrame: 98, mv: 19881, energy: 750, offtune: 13132 },
-  ],
-  castConcerto: 2000, resetForte1: true,
-  updateBuffs: () => {
+  ], castConcerto: 2000, resetForte1: true, updateBuffs: () => {
     applyCurrent(ENTROPY_STAGECRAFT);
     revokeCurrent(BREAKDOWN_FORM);
     applyCurrent(STAGECRAFT_FORM, 1);
@@ -266,34 +237,28 @@ ErosionFieldS4.formOf = ErosionField;
 const FIELDS = new Set<Action>([ErosionField]);
 const EROSION_SET = new Buff({ name: "Denia: Erosion Field" });
 
-const Intro = deniaAction("Intro - It's Been A While!", { input: Input.Intro, lacks: BREAKDOWN_FORM,
-  ...laysEvery2s("It's Been A While!", 2), endPosition: Position.Grounded, qteFrames: 25, ...STAGE,
-  animFrames: 53, blocks: { swap: 47 }, animPriority: { 50: 2 }, castPriority: 11, motionStop: [5, 46],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 28, mv: 10462, energy: 1000,
-    offtune: 7016 }], castForte1: 25,
-  updateBuffs: () => applyCurrent(DARK_CORE),
+const Intro = deniaAction("It's Been A While!", { lacks: BREAKDOWN_FORM, ...laysEvery2s("It's Been A While!", 2),
+  qteFrames: 25, ...STAGE, animFrames: 53, blocks: { swap: 47 },
+  animPriority: { 50: 2 }, motionStop: [5, 46], cast: Cast.Intro, bullets: [{ hitFrame: 28, mv: 10462, energy: 1000,
+    offtune: 7016 }], castForte1: 25, updateBuffs: () => applyCurrent(DARK_CORE)
 });
-const BA4 = deniaAction("Basic - Stagecraft Form 4", { ...laysEvery2s("Stagecraft Form Stage 4", 1), input: Input.Basic,
-  inputPriority: 1, after: [BA3, DC, Intro], holds: STAGECRAFT_FORM, ...STAGE, animFrames: 57, castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 18, commitFrame: 0, mv: 12800,
+const BA4 = deniaAction("Stagecraft Form 4", { ...laysEvery2s("Stagecraft Form Stage 4", 1), inputPriority: 1,
+  after: [BA3, DC, Intro], holds: STAGECRAFT_FORM, ...STAGE, animFrames: 57, castPriority: 2, cast: Cast.Basic,
+  bullets: [{ hitFrame: 18, commitFrame: 0, mv: 12800,
   energy: 69, concerto: 537, offtune: 8584, forte1: 30 }]});
-const EIntro = deniaAction("Intro - Knock Knock", { input: Input.Intro, holds: BREAKDOWN_FORM,
-  ...laysEvery2s("Knock Knock", 2), endPosition: Position.Grounded, qteFrames: 38, ...BREAK,
-  animFrames: 81, blocks: { swap: 75 }, animPriority: { 77: 2 }, castPriority: 11, motionStop: [5, 43],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+const EIntro = deniaAction("Knock Knock", { holds: BREAKDOWN_FORM, ...laysEvery2s("Knock Knock", 2),
+  qteFrames: 38, ...BREAK, animFrames: 81, blocks: { swap: 75 },
+  animPriority: { 77: 2 }, motionStop: [5, 43], cast: Cast.Intro, bullets: [
     { hitFrame: 73, commitFrame: 49, mv: 5174, energy: 334, offtune: 3470 },
     { hitFrame: 80, commitFrame: 49, mv: 5174, energy: 334, offtune: 3470 },
     { hitFrame: 87, commitFrame: 49, mv: 5174, energy: 334, offtune: 3470 },
-  ], castForte1: 25,
-  updateBuffs: () => {
+  ], castForte1: 25, updateBuffs: () => {
     revokeCurrent(ENTROPY_STAGECRAFT);
     applyCurrent(ENTROPY_BREAKDOWN);
     applyCurrent(DARK_CORE); 
-  },
+  }
 });
-const Outro = deniaAction("Outro - Unfinished Lies", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+const Outro = deniaAction("Unfinished Lies", { cast: Cast.Outro, animFrames: 0,
   updateBuffs: () => {
     if (isHeld(MODE_BURST)) applyTeam(UNFINISHED_LIES_BURST, 1);
     else queueQTE(UNFINISHED_LIES_STRAIN);
@@ -529,8 +494,9 @@ const DENIA_RESONATOR = new Resonator({
   weapon: WeaponType.Rectifier,
   color: "#ecabe3",
   actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, HA, MA, MA.swapIn(), DC, UBA1, UBA1.swapIn(), UBA2, UBA3, UBA4, UMBA1,
-    UMBA1.swapIn(), UMBA2, UMBA3, UMBA4, UHA, UMHA, UDC, UMDC, Skill, Beckon, Banish1, Banish2,
-    Banish2.onInput(Input.Basic), Lib1, Lib2, Intro, EIntro, Outro],
+    UMBA2, UMBA3, UMBA4, UHA, UMHA, UMHA.onInput(Input.SwapIn, { castPosition: Position.Midair,
+      holds: BREAKDOWN_FORM }), UDC, UMDC, Skill, Beckon, Banish1, Banish2,
+    Lib1, Lib2, Intro, EIntro, Outro],
   maxEnergy: 12500,
   maxForte1: 100,
   maxForte2: 100,
@@ -545,15 +511,15 @@ const DENIA_RESONATOR = new Resonator({
   ],
 });
 
-const UBA1234 = new ActionGroup("Basic - Breakdown Form 1234", [UBA1, UBA2, UBA3, UBA4]);
-const UBA12 = new ActionGroup("Basic - Breakdown Form 12", [UBA1, UBA2]);
-const UMBA1234 = new ActionGroup("Mid-air - Breakdown Form 1234", [UMBA1, UMBA2, UMBA3, UMBA4]);
-const UMBA12 = new ActionGroup("Mid-air - Breakdown Form 12", [UMBA1, UMBA2]);
-const USkill12 = new ActionGroup("Skill - Banish 12", [Banish1, Banish2]);
+const UBA1234 = new ActionGroup([UBA1, UBA2, UBA3, UBA4]);
+const UBA12 = new ActionGroup([UBA1, UBA2]);
+const UMBA1234 = new ActionGroup([UMBA1, UMBA2, UMBA3, UMBA4]);
+const UMBA12 = new ActionGroup([UMBA1, UMBA2]);
+const USkill12 = new ActionGroup([Banish1, Banish2]);
 
 const DN_ROTATION_BURST = new Rotation([
   SWAPIN, BA1, Skill, Lib1,
-  UBA12.jump(), UMBA1234,
+  UBA12.commit(0, JUMP), UMBA1234,
   USkill12, Lib2,
   TRICKSTER, LIONESS_OF_GLORY, SIGILLUM, VOIDWING_MOTH.insta(), HYVATIA, Outro,
 
@@ -606,32 +572,24 @@ const DN_BURST_ECHOES = new Echoes({
 });
 export const DENIA_BURST = new Loadout({
   id: 12111,
+  retired: [12113],
   resonator: DENIA_RESONATOR,
   weapons: [FORGED_DWARF_STAR, COSMIC_RIPPLES, NEW_STD_RECTIFIER, STRINGMASTER, AUGMENT],
   echoes: DN_BURST_ECHOES,
-  rotation: { 0: DN_ROTATION_BURST, 3: DN_ROTATION_BURST_S3 },
-  sequences: DN_SEQUENCES,
-  mode: MODE_BURST,
-});
-
-export const DENIA_6s = new Loadout({
-  id: 12113,
-  resonator: DENIA_RESONATOR,
-  weapons: [FORGED_DWARF_STAR, COSMIC_RIPPLES, NEW_STD_RECTIFIER, STRINGMASTER, AUGMENT],
-  echoes: DN_BURST_ECHOES,
-  rotation: { 0: DN_ROTATION_BURST_6s, 3: DN_ROTATION_BURST_6s_S3 },
+  rotation: { 0: [DN_ROTATION_BURST, DN_ROTATION_BURST_6s],
+    3: [DN_ROTATION_BURST_S3, DN_ROTATION_BURST_6s_S3] },
   sequences: DN_SEQUENCES,
   mode: MODE_BURST,
 });
 
 const DN_ROTATION_STRAIN = new Rotation([
   SWAPIN, BA1, Skill, Lib1,
-  UBA12.dash(), UBA12.jump(), UMBA12,
+  UBA12.commit(0, DODGE), UBA12.commit(0, JUMP), UMBA12,
   USkill12, Lib2,
   TRICKSTER, LIONESS_OF_GLORY, SIGILLUM, VOIDWING_MOTH.insta(), HYVATIA, Outro,
 
   Intro, BA4, Skill, Lib1,
-  UBA12.jump(), UMBA12,
+  UBA12.commit(0, JUMP), UMBA12,
   USkill12, Lib2,
   TRICKSTER, LIONESS_OF_GLORY, SIGILLUM, VOIDWING_MOTH.insta(), HYVATIA, Outro,
 ]);
@@ -639,7 +597,7 @@ const DN_ROTATION_STRAIN = new Rotation([
 const DN_ROTATION_STRAIN_S3 = new Rotation([
   SWAPIN, BA1,
   Intro, Lib1,
-  UBA12.jump(), UMBA12,
+  UBA12.commit(0, JUMP), UMBA12,
   USkill12, Lib2,
   TRICKSTER, LIONESS_OF_GLORY, SIGILLUM, VOIDWING_MOTH.insta(), HYVATIA, Outro,
 ]);

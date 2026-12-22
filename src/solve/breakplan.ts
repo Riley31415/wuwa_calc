@@ -13,7 +13,7 @@ export function breakPlan(teamKey: string, members: Member[], combo: Combo[], fi
   // Only at S0 does her Interfered Marker (8s) ride on where the break lands: from S1 Inversion
   // lays it for 20s, break or not.
   if (!members.some((m, i) => m.loadout.resonator === MORNYE.resonator && combo[i]!.sequence === 0)) return null;
-  const key = `${teamKey}|${combo.map((c) => `${c.sequence}${c.matrix ? "m" : ""}`).join(",")}`;
+  const key = `${teamKey}|${combo.map((c) => `${c.sequence}.${c.rotation}${c.matrix ? "m" : ""}`).join(",")}`;
   let plan = PLANS.get(key);
   if (plan === undefined) {
     const found = searchBreaks(teamKey, members, referenceCombo(members, combo), fight).holds;
@@ -28,7 +28,7 @@ function referenceCombo(members: Member[], combo: Combo[]): Combo[] {
     const l = m.loadout, c = combo[i]!;
     const echo = Math.max(0, l.echoLoadouts.findIndex((e) => e.fits(team)));
     const mainstat = Math.max(0, l.mainstats.findIndex((_, k) => l.fits(echo, k)));
-    const key = `ref.e${echo}.s${c.sequence}${c.matrix ? ".m" : ""}`;
+    const key = `ref.e${echo}.s${c.sequence}.o${c.rotation}${c.matrix ? ".m" : ""}`;
     return { ...c, weapon: l.refinements[0]![0]!, echo: l.echoLoadouts[echo]!, mainstat: l.mainstats[mainstat]!,
       highSubs: false, key, build: key, group: key };
   });

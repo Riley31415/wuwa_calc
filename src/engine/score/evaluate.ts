@@ -1,13 +1,13 @@
 import { setPhaseMask, clearHookLog, actionHook, capCounts, capHooks, capList, capture, CAST_PHASES, END_PHASES, hasConversions, HIT_PHASES, logPhase, ON_HIT_PHASES, phaseMask, runGlobals, runPhase } from "./phases.js";
 import { clearPrimaryAvg, anyNonZero, avgOf, cachedBase, dryVariants, primaryAvg, scorePart, scoreWithAfter } from "./variants.js";
-import { Stat, Cast, DESPAWN_TIME, Position, POSITION_NAME, Input } from "../def/stats.js";
+import { Stat, Cast, Position, POSITION_NAME, Input } from "../def/stats.js";
 import { Timing, splitStop, DELAYS } from "../def/actiondef.js";
 import type { EnemyStat } from "../def/stats.js";
 import type { Action } from "../def/action.js";
 import { swapInPress } from "../play/inputs.js";
 import type { ActionField } from "../def/field.js";
 import { bank, UNIT_FORTE, erWindow, NO_CAPS } from "../state/gauges.js";
-import { ctx, pendingQueue, tagWordOf, replay, READ_APPLY, READ_CONVERT, applied as appliedRecord, hookReads, noteBackground } from "../state/runtime.js";
+import { ctx, tagWordOf, replay, READ_APPLY, READ_CONVERT, applied as appliedRecord, hookReads, noteBackground } from "../state/runtime.js";
 import { PHASE_COUNT } from "../def/gear.js";
 import type { Gear } from "../def/gear.js";
 import type { TeamMember } from "../state/member.js";
@@ -59,19 +59,19 @@ export function evaluate(state: State, action: Action, triggered = false, source
   if (ctx.tracing) slot.effective = statRow();
   else slot.effective.set(ZERO_STATS);
   ctx.wrote = 0;
-  const forteBefore: [number, number, number, number, number] = ctx.tracing ? [...slot.forte] : EMPTY_FORTE;
+  const forteBefore: [number, number, number] = ctx.tracing ? [...slot.forte] : EMPTY_FORTE;
   let energyBefore = slot.shownEr >= 0 ? slot.shownEnergy : slot.energy, concertoBefore = slot.concerto;
   const offtuneBefore = state.offtune;
   if (ctx.tracing) { slot.entries = []; slot.totals = new Map(); }
   const ownPress = !triggered || action.cast === Cast.Outro;
   const carried = ctx.tracing && ownPress && action.half !== "hit" && action.cast !== Cast.TuneBreak &&
     slot.background.length ? slot.background.splice(0) : null;
-  const lag = ctx.tracing && (carried ?? slot.background).length ? [0, 0, 0, 0, 0, 0, 0] : null;
+  const lag = ctx.tracing && (carried ?? slot.background).length ? [0, 0, 0, 0, 0] : null;
   if (lag) {
-    for (const c of carried ?? slot.background) for (let i = 0; i < 7; i++) lag[i] = lag[i]! + c.gains[i]!;
+    for (const c of carried ?? slot.background) for (let i = 0; i < 5; i++) lag[i] = lag[i]! + c.gains[i]!;
     energyBefore -= lag[0]!;
     concertoBefore -= lag[1]!;
-    for (let i = 0; i < 5; i++) forteBefore[i] = forteBefore[i]! - lag[2 + i]!;
+    for (let i = 0; i < 3; i++) forteBefore[i] = forteBefore[i]! - lag[2 + i]!;
   }
   const behind = lag && !carried ? lag : null;
 
@@ -211,8 +211,8 @@ export function evaluate(state: State, action: Action, triggered = false, source
       other.energy = bank(other.energy, baseEnergy / 2 * other.constEr / 100, other.resonator?.maxEnergy ?? 0);
       if (other.shownEr >= 0) other.shownEnergy = bank(other.shownEnergy, baseEnergy / 2 * other.shownEr / 100,
         other.resonator?.maxEnergy ?? 0);
-      if (ctx.tracing) noteBackground(other, [(other.shownEr >= 0 ? other.shownEnergy : other.energy) - was, 0, 0, 0, 0,
-        0, 0], action.name, slot.name, "shared");
+      if (ctx.tracing) noteBackground(other, [(other.shownEr >= 0 ? other.shownEnergy : other.energy) - was, 0, 0, 0,
+        0], action.name, slot.name, "shared");
       other.erA += baseEnergy / 2;
       other.erGot[slot.index] = (other.erGot[slot.index] ?? 0) + baseEnergy / 2;
     }
@@ -220,12 +220,12 @@ export function evaluate(state: State, action: Action, triggered = false, source
   erWindow(slot, baseEnergy > 0 ? baseEnergy : 0, baseEnergy > 0 ? baseEnergy * (er - slot.constEr) / 100 : baseEnergy,
     flatEnergy);
   slot.concerto = bank(slot.concerto, own[1]! + gain[1]!, cap[1]!);
-  const declared = own[7]! - action.castOfftune + gain[7]!;
+  const declared = own[5]! - action.castOfftune + gain[5]!;
   const built = declared < 0 ? declared
     : declared * (1 + effective[Stat.OfftuneMult]! / 100) * (effective[Stat.OfftuneBuildup]! / 100);
-  state.offtune = bank(state.offtune, built + action.castOfftune + gain[8]!, state.enemy.resonator?.maxOfftune ?? 0);
+  state.offtune = bank(state.offtune, built + action.castOfftune + gain[6]!, state.enemy.resonator?.maxOfftune ?? 0);
   const forte = slot.forte;
-  for (let i = 0; i < 5; i++) forte[i] = bank(action.resetForte[i] ? 0 : forte[i]!, own[2 + i]! + gain[2 + i]!,
+  for (let i = 0; i < 3; i++) forte[i] = bank(action.resetForte[i] ? 0 : forte[i]!, own[2 + i]! + gain[2 + i]!,
     cap[2 + i]!);
   if (drive) {
     const solved = drive();
@@ -259,7 +259,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   const avg = Number.isNaN(primaryAvg) ? avgOf(action, effective) : primaryAvg;
   const result: Result = {
     action, member: slot.name, slot: action.slot ?? slot.name, triggered, source,
-    group: null, groupEnd: false, groupSpill: null, queued: false, cutAt: -1, nextInput: Input.Background, timing: null,
+    group: null, groupEnd: false, groupSpill: null, queued: false, cutAt: -1, nextInput: Input.None, timing: null,
       timedFrame: 0, mv, avg, variantAvg, starts: frameStart,
     gain: anyNonZero(gain) ? gain.slice() : null,
     realStarts: realStart,
@@ -288,7 +288,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
     enemyDef: enemyDef(),
     entries: slot.entries,
     adds: carried ? [...carried, ...ctx.adds] : ctx.adds,
-    forte: behind ? slot.forte.map((v, i) => v - behind[2 + i]!) as [number, number, number, number, number]
+    forte: behind ? slot.forte.map((v, i) => v - behind[2 + i]!) as [number, number, number]
       : [...slot.forte],
     forteBefore,
     maxForte: slot.resonator?.maxForte ?? EMPTY_FORTE,
@@ -335,7 +335,6 @@ function adoptHandoff(state: State, slot: TeamMember, action: Action): void {
   const intro = action.formOf ?? action, qte = intro.qteFrames;
   if (!qte) landQTE(state, slot);
   else insertByDue(state.timed, qteLanding(state, slot, state.real + qte));
-  pendingQueue.push(...state.introQueue.splice(0));
 }
 
 // Functions of their own, never closures inside `evaluate()`: one there would move the locals it
@@ -349,8 +348,8 @@ export function heldPoolsOf(state: State, slot: TeamMember): (readonly [Gear, nu
 export function checkPress(state: State, press: Action, at: number): void {
   const slot = state.slot, from = state.lastActor, arriving = from !== slot.index;
   if (arriving) {
-    slot.lastPress = slot.lastCast = null;
-    if (at - slot.endsAt >= DESPAWN_TIME) slot.position = null;
+    slot.lastPress = null;
+    if (!slot.standsAt(at)) slot.position = null;
     if (slot.position === null) slot.position = (from >= 0 && !state.inStart ? state.slots[from]!.position : null) ??
       Position.Grounded;
     state.lastActor = slot.index;

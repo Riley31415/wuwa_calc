@@ -1,11 +1,11 @@
-import { Attribute, Cast, EnemyStat, Input, Position, Scaling, Stat, Type, WeaponType } from "./stats.js";
+import { Attribute, Cast, EnemyStat, Input, Position, Scaling, Stat, Type, WeaponType, isDodge } from "./stats.js";
 import { Buff, Debuff, Gear } from "./gear.js";
 import type { BuffDef } from "./gear.js";
 import { Resonator, DEFAULT_PRESSES } from "./resonator.js";
 import { applied, currentCast, currentHit, runningAction, currentTeam, isCast, isType, hitting, lastHit, chainAs, nextPresses, currentMember, queue, queueEvent, applyEnemy, revokeEnemy, stacksOfEnemy, consume, addEnemyStat, addStat, getStat, triggeredAction } from "../hooks/context.js";
 import type { State } from "../state/state.js";
 import { equip } from "../state/setup.js";
-import { Action, isPlainDash } from "./action.js";
+import { Action, isPlainDodge } from "./action.js";
 import { ActionField } from "./field.js";
 import { pickInput } from "../play/inputs.js";
 import type { ActionDef } from "./actiondef.js";
@@ -63,14 +63,14 @@ function breakReady(behind: Readonly<Action>): boolean {
   if (stacksOfEnemy(TUNE_SHIFTABLE) && !anyShifting()) return false;
   // waitFor() rows are all named "Wait ...": a wait is no press to break behind.
   if (behind.name.startsWith("Wait ")) return false;
-  if (isCast(behind, Cast.Dash) || isCast(behind, Cast.Jump)) return false;
+  if (isDodge(behind.cast) || isCast(behind, Cast.Jump)) return false;
   if (team.frozenFrom(team.real) !== 0) return false;
   const tb = breakPress();
   if (!tb) return false;
   const member = currentMember(), stood = member.position, at = tb.endPosition ?? stood;
   let skipped = false, first = true;
   for (const next of nextPresses()) {
-    if (!skipped && isCast(next, Cast.Dash) && isPlainDash(next)) {
+    if (!skipped && isDodge(next.cast) && isPlainDodge(next)) {
       skipped = true;
       continue;
     }
@@ -116,7 +116,7 @@ export const TUNE_BREAK_ENEMY = new Resonator({
     const team = currentTeam(), t = team.real, press = currentCast(), placed = BREAK_FIGHTS.get(team);
     if (placed && !triggeredAction()) placed.presses++;
     settleClear(t);
-    if (press.input === Input.Intro || press.blocks.morph > 0 || (press.timestop > 0 && press.timestopFrom === 0))
+    if (press.cast === Cast.Intro || press.blocks.morph > 0 || (press.timestop > 0 && press.timestopFrom === 0))
       revokeEnemy(BREAK_AVAILABLE);
     else if (press.timestop > 0) holdFrame(CLEAR_PENDING, t + press.timestopFrom);
     if (!runningAction(TUNE_BREAK)) return;
@@ -141,7 +141,7 @@ export const TUNE_BREAK_ENEMY = new Resonator({
   },
 });
 
-export const TUNE_BREAK = new Action("Tune Break (Auto Generated)", {
+export const TUNE_BREAK = new Action("Auto Generated", {
   element: Attribute.Physical, scaling: Scaling.Tune, cast: Cast.TuneBreak, type: Type.Break,
   input: Input.TuneBreak, minOfftune: ENEMY_MAX_OFFTUNE,
   bullets: [{ hitFrame: 90, mv: 160000 }], slot: TUNE_BREAK_ENEMY.name,
@@ -152,7 +152,7 @@ export const TUNE_BREAK = new Action("Tune Break (Auto Generated)", {
 });
 
 export function breakWhen(tb: Action, conditions: ActionDef): Action {
-  const out = tb.variant(tb.name, { inputPriority: 0, minOfftune: ENEMY_MAX_OFFTUNE, ...conditions });
+  const out = tb.variant(tb.label, { inputPriority: 0, minOfftune: ENEMY_MAX_OFFTUNE, ...conditions });
   out.formOf = TUNE_BREAK;
   return out;
 }
@@ -165,20 +165,20 @@ export const BROADBLADE_BREAK: TuneBreakHit[] = [[4, 17334], [26, 22666], [66, 1
 export function tuneBreak(animFrames: number, noSwap: number, timestop: readonly [number, number],
     motionStop: readonly [number, number], bullets: TuneBreakHit[],
     animPriority = TUNE_BREAK.def.animPriority): Action {
-  const out = TUNE_BREAK.variant(TUNE_BREAK.name, { animFrames, blocks: { swap: noSwap }, animPriority, timestop,
+  const out = TUNE_BREAK.variant(TUNE_BREAK.label, { animFrames, blocks: { swap: noSwap }, animPriority, timestop,
     motionStop, bullets: bullets.map(([hitFrame, mv, commitFrame]) => ({ hitFrame, mv, commitFrame })) });
   out.formOf = TUNE_BREAK;
   return out;
 }
 
 export function midairBreak(tb: Action): Action {
-  const out = tb.variant(tb.name, { endPosition: Position.Midair });
+  const out = tb.variant(tb.label, { endPosition: Position.Midair });
   out.formOf = TUNE_BREAK;
   return out;
 }
 
 function classBreak(tb: Action): Action {
-  const out = tb.variant(tb.name, { inputPriority: -1 });
+  const out = tb.variant(tb.label, { inputPriority: -1 });
   out.formOf = TUNE_BREAK;
   return out;
 }

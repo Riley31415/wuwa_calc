@@ -135,6 +135,8 @@ export const tagFilters = (tag: string, f: Filters = filters): Filters => (readT
   : f);
 const TEAM_BY_LOADOUTS = new Map(ALL_TEAMS.map((t, i): [string, string] => [t.loadouts.map((l) => l.id).join("."),
   teamKey(i)]));
+const RETIRED = new Map(ALL_TEAMS.flatMap((t) => t.loadouts).flatMap((l) => l.retired.map((id) => [id, l.id])));
+const currentId = (id: number): number => RETIRED.get(id) ?? id;
 function teamTag(key: string, full = false): string {
   const team = teamAt(key.split("-")[0] ?? "");
   const picks = picksOfKey(key);
@@ -148,7 +150,8 @@ function teamTag(key: string, full = false): string {
         gear: best && best.echo === p.echo && best.mainstat === p.mainstat ? null : { echo: l.echoLoadouts[p.echo]!,
           mainstat: l.mainstats[p.mainstat]! },
       };
-    }), picks.some((p) => p.matrix));
+    }), picks.some((p) => p.matrix), picks.every((p, i) => p.rotation === optimal?.[i]!.rotation) ? null
+      : picks.map((p) => p.rotation));
   } catch {
     return key;
   }
@@ -163,7 +166,8 @@ const knownTeam = (): string | null => {
 };
 export function tagTeam(tag: string): string | null {
   const read = readTeamCode(tag);
-  return read ? TEAM_BY_LOADOUTS.get(read.members.map((m) => m.resonator * 10 + m.loadout).join(".")) ?? null : null;
+  if (!read) return null;
+  return TEAM_BY_LOADOUTS.get(read.members.map((m) => currentId(m.resonator * 10 + m.loadout)).join(".")) ?? null;
 }
 export function keyOfTag(tag: string): string {
   const read = readTeamCode(tag);
@@ -183,13 +187,16 @@ export function keyOfTag(tag: string): string {
       echo: g ? l.echoLoadouts.findIndex((e) => e.mainslot.id === g.mainslot && e.sets.map((x) => x.id)
         .join(",") === g.sets.join(",")) : -1,
       mainstat: g ? l.mainstats.findIndex((b) => sorted(b.slots) === sorted(g.mainstats)) : -1,
+      rotation: read.rotations?.[i] ?? -1,
     });
   }
-  if (picks.some((p) => p.echo < 0 || p.mainstat < 0)) {
+  const ungeared = picks.some((p) => p.echo < 0 || p.mainstat < 0);
+  if (ungeared || !read.rotations) {
     const optimal = optimalGear(teamKey, picks);
-    if (!optimal) return tag;
+    if (!optimal && ungeared) return tag;
     picks.forEach((p, i) => {
-      if (p.echo >= 0 && p.mainstat >= 0) return;
+      if (p.rotation < 0) p.rotation = optimal?.[i]!.rotation ?? 0;
+      if (!optimal || p.echo >= 0 && p.mainstat >= 0) return;
       p.echo = optimal[i]!.echo;
       p.mainstat = optimal[i]!.mainstat;
     });

@@ -44,7 +44,7 @@ export interface Result {
   position?: Position | null;
   starts: number;
   gain: number[] | null;
-  dashDropped?: boolean;
+  dodgeDropped?: boolean;
   realStarts: number;
   ends: number;
 }
@@ -52,10 +52,10 @@ export interface ResolvedSnapshot extends Result, Snapshot {
   entries: StatEntry[];
   adds: GainAdd[];
   type: Type | null;
-  forte: [number, number, number, number, number];
-  forteBefore: [number, number, number, number, number];
-  maxForte: [number, number, number, number, number];
-  forteScale: [number, number, number, number, number];
+  forte: [number, number, number];
+  forteBefore: [number, number, number];
+  maxForte: [number, number, number];
+  forteScale: [number, number, number];
   energy: number;
   concerto: number;
   offtune: number;

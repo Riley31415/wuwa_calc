@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { runningAction, runningAnyOf, queueQTE, applyCurrent, isHeld, stacksOf, revokeCurrent, addGain, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { HEALS, gainShield } from "../../engine/def/status.js";
 import { DISCORD, LUSTROUS_RAZOR } from "../../weapons/standard.js";
@@ -17,43 +17,36 @@ function taoqiAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = taoqiAction("Basic - Concealed Edge 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 29, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA1 = taoqiAction("Concealed Edge 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 29,
+  animPriority: { 0: 2 }, bullets: [
     { hitFrame: 12, mv: 9013, energy: 116, concerto: 350, offtune: 4534 },
   ]});
-const BA2 = taoqiAction("Basic - Concealed Edge 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 35, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA2 = taoqiAction("Concealed Edge 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 35,
+  animPriority: { 0: 2 }, bullets: [
     { hitFrame: 18, mv: 8484, energy: 108, concerto: 390, offtune: 4267 },
   ]});
-const BA3 = taoqiAction("Basic - Concealed Edge 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 74, animPriority: { 0: 2, 1: 3, 11: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const BA2_SWAPIN = BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, animFrames: 40 });
+const BA3 = taoqiAction("Concealed Edge 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 74,
+  animPriority: { 0: 2, 1: 3, 11: 2 }, bullets: [
     { hitFrame: 36, mv: 5567, energy: 280, concerto: 650, offtune: 2800 },
     { hitFrame: 62, mv: 5567, energy: 280, concerto: 650, offtune: 2800 },
   ]});
-const BA4 = taoqiAction("Basic - Concealed Edge 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 72, animPriority: { 0: 2, 21: 4, 39: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const BA4 = taoqiAction("Concealed Edge 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 72,
+  animPriority: { 0: 2, 21: 4, 39: 2 }, bullets: [
     { hitFrame: 36, mv: 27039, energy: 296, concerto: 810, offtune: 13600, updateDebuffs: () => convertShields() },
   ]});
-const MA = taoqiAction("Mid-air - Concealed Edge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 72, animPriority: { 0: 6, 63: 2 }, castPriority: 6, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = taoqiAction("Concealed Edge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 72, animPriority: { 0: 6, 63: 2 }, castPriority: 6, bullets: [
     { hitFrame: 42, mv: 12327, energy: 51, concerto: 100, offtune: 4960 },
   ]});
-const DC = taoqiAction("Dodge Counter - Concealed Edge", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  animFrames: 48, animPriority: { 0: 5, 40: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.DodgeCounter,
-  type: Type.Basic, bullets: [
+const DC = taoqiAction("Concealed Edge", { cast: Cast.DodgeCounter,
+  animFrames: 48, animPriority: { 0: 5, 40: 2 }, castPriority: 5, bullets: [
     { hitFrame: 16, mv: 24852, energy: 497, concerto: 693, offtune: 6934 },
   ]});
 
-const HA = taoqiAction("Heavy - Concealed Edge", { castStamina: -3000, input: Input.BasicHold, animFrames: 77,
+const HA = taoqiAction("Concealed Edge", { cast: Cast.Heavy, castStamina: -3000, animFrames: 77,
   animPriority: { 0: 3, 18: 3,
-  77: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  77: 2 }, castPriority: 3, bullets: [
     { hitFrame: 30, mv: 22035, energy: 466, concerto: 346, offtune: 9334 },
   ]});
 // never valid: it answers an enemy attack, and none is modelled
@@ -67,32 +60,29 @@ const counterHit = (): void => {
   if (isHeld(TQ_S5)) addGain({ energy: 2000 });
 };
 
-const Skill = taoqiAction("Skill - Fortified Defense", { input: Input.Skill, animFrames: 55, animPriority: { 0: 4 },
-  castPriority: 4, cooldown: 60 * 15, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = taoqiAction("Fortified Defense", { cast: Cast.Skill, animFrames: 55, animPriority: { 0: 4 },
+  castPriority: 4, cooldown: 60 * 15, bullets: [
     { hitFrame: 32, mv: 13492, energy: 1000, offtune: 6400, updateDebuffs: () => applyCurrent(HEALS, 1) },
-  ], castConcerto: 1500,
-  updateBuffs: () => { applyCurrent(ROCKSTEADY, 3); },
+  ], castConcerto: 1500, updateBuffs: () => { applyCurrent(ROCKSTEADY, 3); }
 });
 
-const Liberation = taoqiAction("Liberation - Unmovable", {
-  // wuwalab's drop to 2 at 124 is left out: it let a dash cut this inside its time stop (untested)
-  input: Input.Liberation, animFrames: 145, animPriority: { 0: 10 }, castPriority: 10,
+const Liberation = taoqiAction("Unmovable", {
+  // wuwalab's drop to 2 at 124 is left out: it let a dodge cut this inside its time stop (untested)
+  animFrames: 145, animPriority: { 0: 10 }, 
     timestop: [0, 145], motionStop: [0, 103], cooldown: 60 * 16,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, scaling: Scaling.Def, bullets: [
+  cast: Cast.Liberation, scaling: Scaling.Def, bullets: [
     { hitFrame: 100, mv: 44971, offtune: 61440 },
   ], castEnergy: -12500,
 });
 
-const Intro = taoqiAction("Intro - Defense Formation", { input: Input.Intro, endPosition: Position.Grounded,
-  qteFrames: 58, animFrames: 104, blocks: { swap: 90 }, animPriority: { 0: 11, 104: 1 }, castPriority: 11,
-  motionStop: [4, 61], node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+const Intro = taoqiAction("Defense Formation", { cast: Cast.Intro, qteFrames: 58,
+  animFrames: 104, blocks: { swap: 90 }, animPriority: { 0: 11, 104: 1 }, motionStop: [4, 61], bullets: [
     { hitFrame: 64, mv: 20876, energy: 1000, offtune: 6667 },
-  ], castForte1: 3,
+  ], castForte1: 3
 });
 
-const Outro = taoqiAction("Outro - Iron Will", {
-  animFrames: 0, cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => queueQTE(IRON_WILL),
+const Outro = taoqiAction("Iron Will", { cast: Cast.Outro, animFrames: 0,
+  updateBuffs: () => queueQTE(IRON_WILL)
 });
 
 const shieldLife = (): number => (isHeld(TQ_S3) ? 60 * 30 : 60 * 12);
@@ -143,19 +133,16 @@ const TQ_S5 = new Sequence({
   name: "Taoqi S5: Benevolent Guardian",
   applyStats: () => { if (runningAnyOf(COUNTERS)) addStat(Stat.DmgBonus, 50); },
 });
-const TC1 = taoqiAction("Forte Basic - Timed Counters 1", { input: Input.Basic, inputPriority: 1, after: [Intro],
-  minForte1: 1, animFrames: 27, animPriority: { 0: 5 }, castPriority: 5, node: Node.Forte, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const TC1 = taoqiAction("Timed Counters 1", { cast: Cast.Basic, inputPriority: 1, after: [Intro], minForte1: 1,
+  animFrames: 27, animPriority: { 0: 5 }, castPriority: 5, node: Node.Forte, bullets: [
     { hitFrame: 16, mv: 8620, energy: 346, concerto: 500, offtune: 3440, forte1: -1, updateDebuffs: counterHit },
   ]});
-const TC2 = taoqiAction("Forte Basic - Timed Counters 2", { input: Input.Basic, inputPriority: 1, after: [TC1],
-  minForte1: 1, animFrames: 33, animPriority: { 0: 5 }, castPriority: 5, node: Node.Forte, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const TC2 = taoqiAction("Timed Counters 2", { cast: Cast.Basic, inputPriority: 1, after: [TC1], minForte1: 1,
+  animFrames: 33, animPriority: { 0: 5 }, castPriority: 5, node: Node.Forte, bullets: [
     { hitFrame: 22, mv: 11093, energy: 346, concerto: 500, offtune: 4240, forte1: -1, updateDebuffs: counterHit },
   ]});
-const TC3 = taoqiAction("Forte Basic - Timed Counters 3", { input: Input.Basic, inputPriority: 1, after: [TC2],
-  minForte1: 1, animFrames: 79, animPriority: { 0: 5 }, castPriority: 5, node: Node.Forte, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const TC3 = taoqiAction("Timed Counters 3", { cast: Cast.Basic, inputPriority: 1, after: [TC2], minForte1: 1,
+  animFrames: 79, animPriority: { 0: 5 }, castPriority: 5, node: Node.Forte, bullets: [
     { hitFrame: 56, mv: 14541, energy: 346, concerto: 500, offtune: 9360, forte1: -1, updateDebuffs: counterHit },
   ]});
 const COUNTERS = new Set<Action>([TC1, TC2, TC3]);
@@ -185,16 +172,16 @@ export const TAOQI_RESONATOR = new Resonator({
   element: Attribute.Havoc,
   weapon: WeaponType.Broadblade,
   color: "#c97d90",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, MA, MA.swapIn(), DC, HA, TC1, TC2, TC3, Skill, Liberation, Intro, Outro],
+  actions: [BA1, BA2, BA2_SWAPIN, BA3, BA4, MA, MA.swapIn(), DC, HA, TC1, TC2, TC3, Skill, Liberation, Intro, Outro],
   maxEnergy: 12500,
   maxForte1: 3,
   tier: Rarity.FreeS6,
 });
 
-const BA1234 = new ActionGroup("Basic - Concealed Edge 1234", [BA1, BA2, BA3, BA4]);
-const TC123 = new ActionGroup("Forte Basic - Timed Counters 123", [TC1, TC2, TC3]);
+const BA1234 = new ActionGroup([BA1, BA2, BA3, BA4]);
+const TC123 = new ActionGroup([TC1, TC2, TC3]);
 
-const BA123 = new ActionGroup("Basic - Concealed Edge 123", [BA1, BA2, BA3]);
+const BA123 = new ActionGroup([BA1, BA2, BA3]);
 
 const TQ_ROTATION = new Rotation([
   SWAPIN, Skill, BA1234, BA123, Liberation, BA1234, HERON.insta(), Outro,

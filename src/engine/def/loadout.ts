@@ -38,13 +38,17 @@ export class EchoLoadout {
   }
 }
 const LOADOUT_OWNERS = new Map<number, Resonator>();
+type RotationOptions = Rotation | Rotation[];
+const isOptions = (r: LoadoutDef["rotation"]): r is RotationOptions => Array.isArray(r) || "mains" in r;
 export interface LoadoutDef {
   // Resonator id x10 plus its place in the kit's loadouts. Never reuse one: team codes name it.
   id: number;
+  // Ids of the loadouts merged into this one: links saved with them open its teams.
+  retired?: number[];
   resonator: Resonator;
   weapons: (Weapon | Weapon[])[];
   echoes: Echoes;
-  rotation: Rotation | Partial<Record<SequenceLevel, Rotation>>;
+  rotation: RotationOptions | Partial<Record<SequenceLevel, RotationOptions>>;
   sequences?: Sequence[];
   mode?: ResonanceMode;
   minEr?: number;
@@ -53,13 +57,14 @@ export interface LoadoutDef {
 }
 export class Loadout {
   id: number;
+  retired: number[];
   resonator: Resonator;
   weapons: Weapon[];
   refinements: Weapon[][];
   echoes: Echoes;
-  rotations: Rotation[];
+  rotationLists: Rotation[][];
   minSequence: number;
-  private readonly rotationByLevel: (Rotation | null)[];
+  private readonly rotationsByLevel: (Rotation[] | null)[];
   sequences: Sequence[];
   mode?: ResonanceMode;
   minEr: number;
@@ -67,11 +72,14 @@ export class Loadout {
   useAltIcon: boolean;
 
   constructor(def: LoadoutDef) {
-    const owner = LOADOUT_OWNERS.get(def.id);
-    if (owner && (owner === def.resonator || owner.id !== def.resonator.id)) throw new Error(
-      `${def.resonator.name}: loadout id ${def.id} is already ${owner.name}'s — every loadout takes its own`);
-    LOADOUT_OWNERS.set(def.id, def.resonator);
     this.id = def.id;
+    this.retired = def.retired ?? [];
+    for (const id of [this.id, ...this.retired]) {
+      const owner = LOADOUT_OWNERS.get(id);
+      if (owner && (owner === def.resonator || owner.id !== def.resonator.id)) throw new Error(
+        `${def.resonator.name}: loadout id ${id} is already ${owner.name}'s — every loadout takes its own`);
+      LOADOUT_OWNERS.set(id, def.resonator);
+    }
     this.resonator = def.resonator;
     this.refinements = def.weapons.map((w) => (Array.isArray(w) ? w : [w]));
     this.weapons = this.refinements.map((w) => w[0]!);
@@ -83,15 +91,17 @@ export class Loadout {
         throw new Error(`${def.resonator.name}: no main-stat build fits ${e.sets.map((s) => s.name).join(" + ")} `
           + `on ${e.mainslot.name}`);
     }
-    const declared: Partial<Record<SequenceLevel, Rotation>> = "mains" in def.rotation ? { 0: def.rotation as Rotation }
-      : def.rotation as Partial<Record<SequenceLevel, Rotation>>;
-    this.rotationByLevel = [];
-    for (let n = 0; n <= 6; n++)
-      this.rotationByLevel[n] = declared[n as SequenceLevel] ?? this.rotationByLevel[n - 1] ?? null;
-    this.minSequence = this.rotationByLevel.findIndex(Boolean);
+    const declared = isOptions(def.rotation) ? { 0: def.rotation } : def.rotation;
+    this.rotationsByLevel = [];
+    for (let n = 0; n <= 6; n++) {
+      const own = declared[n as SequenceLevel];
+      this.rotationsByLevel[n] = own ? [own].flat() : this.rotationsByLevel[n - 1] ?? null;
+    }
+    this.minSequence = this.rotationsByLevel.findIndex(Boolean);
     if (this.minSequence < 0) throw new Error(`${def.resonator.name}: a loadout's rotation map declares no rotation`);
-    this.rotations = [...new Set(this.rotationByLevel.filter((r): r is Rotation => r !== null))];
-    for (const r of this.rotations) if (r.error) throw new Error(`${def.resonator.name}: ${r.error.message}`);
+    this.rotationLists = [...new Set(this.rotationsByLevel.filter((r): r is Rotation[] => r !== null))];
+    for (const r of this.rotationLists.flat()) if (r.error) throw new Error(
+      `${def.resonator.name}: ${r.error.message}`);
     this.sequences = def.sequences ?? [];
     this.mode = def.mode;
     this.minEr = def.minEr ?? 0;
@@ -107,8 +117,8 @@ export class Loadout {
     return this.echoes.fits(this.echoLoadouts[echo]!, this.mainstats[mainstat]!);
   }
 
-  rotationAt(sequenceLevel: number): Rotation {
-    return this.rotationByLevel[Math.min(6, Math.max(this.minSequence, sequenceLevel))]!;
+  rotationsAt(sequenceLevel: number): Rotation[] {
+    return this.rotationsByLevel[Math.min(6, Math.max(this.minSequence, sequenceLevel))]!;
   }
 
   spread(highSubs: boolean, erRolls: number): Spread {

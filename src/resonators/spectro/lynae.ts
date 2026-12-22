@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { onAction, runningAction, currentTeam, notAfter, queueQTE, applyCurrent, applyEnemy, applyTeam, maxStackIncrease, revokeCurrent, isHeld, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { applyRupture, applyStrain, TUNE_STRAIN_INTERFERED, TUNE_SHIFTABLE, strainPayout, tuneRuptureResponse } from "../../engine/def/tunebreak.js";
 import { SPECTRUM_BLASTER } from "../../weapons/pistol.js";
 import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
@@ -25,43 +25,37 @@ function lynaeAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = lynaeAction("Basic - Chroma Drift 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: KALEIDOSCOPIC_PARADE, animFrames: 31, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA1 = lynaeAction("Chroma Drift 1", { cast: Cast.Basic, castPosition: Position.Grounded,
+  lacks: KALEIDOSCOPIC_PARADE, animFrames: 31, bullets: [
     { hitFrame: 16, mv: 8619, energy: 128, concerto: 459, offtune: 4080 },
     { hitFrame: 19, element: null, type: null, subtype: null, forte1: 12 },
   ]});
-const DC = lynaeAction("Dodge Counter - Chroma Drift", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], animFrames: 49,
-  animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = lynaeAction("Chroma Drift", { cast: Cast.DodgeCounter,
+  animFrames: 49, animPriority: { 0: 2 }, castPriority: 8, bullets: [
     { hitFrame: 30, element: null, type: null, subtype: null, forte1: 19 },
     { hitFrame: 31, mv: 23997, energy: 205, concerto: 738, offtune: 6560 },
   ]});
-const MA = lynaeAction("Mid-air - Chroma Drift Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 54, animPriority: { 48: 2 }, castPriority: 6, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = lynaeAction("Chroma Drift Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 54, animPriority: { 48: 2 }, castPriority: 6, bullets: [
     { hitFrame: 26, mv: 1437, energy: 22, concerto: 77, offtune: 680 },
     { hitFrame: 41, mv: 12928, energy: 192, concerto: 689, offtune: 6120 },
     { hitFrame: 45, element: null, type: null, subtype: null, forte1: 20 },
   ]});
-const SparkCollision = lynaeAction("Basic - Spark Collision Lv. 3", { input: Input.BasicHold,
-  lacks: KALEIDOSCOPIC_PARADE, minForte1: 120, animFrames: 157, animPriority: { 154: 1 }, castPriority: 4,
-  blocks: { swap: 84 }, node: Node.Normal, cast: Cast.Heavy, type: Type.Basic, bullets: [
+const SparkCollision = lynaeAction("Spark Collision Lv. 3", { cast: Cast.Heavy, lacks: KALEIDOSCOPIC_PARADE,
+  minForte1: 120, animFrames: 157, animPriority: { 154: 1 }, castPriority: 4, blocks: { swap: 84 }, type: Type.Basic,
+  bullets: [
     { hitFrame: 100, mv: 27778, energy: 411, concerto: 1480, offtune: 13150 },
     { hitFrame: 111, mv: 27778, energy: 411, concerto: 1480, offtune: 13150 },
-  ], castForte1: -120, castForte2: 12000,
-  updateBuffs: () => applyCurrent(KALEIDOSCOPIC_PARADE, 1),
+  ], castForte1: -120, castForte2: 12000, updateBuffs: () => applyCurrent(KALEIDOSCOPIC_PARADE, 1)
 });
 
-const KBA1 = lynaeAction("Basic - Kaleidoscopic Parade 1", { input: Input.Basic, inputPriority: 2,
-  castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE, animFrames: 35, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 8281, energy: 123, concerto: 441,
+const KBA1 = lynaeAction("Kaleidoscopic Parade 1", { cast: Cast.Basic, inputPriority: 2,
+  castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE, animFrames: 35,
+  bullets: [{ hitFrame: 13, mv: 8281, energy: 123, concerto: 441,
   offtune: 3920 }]});
-const KHeavy = lynaeAction("Heavy - Kaleidoscopic Parade (Ground)", { castStamina: -2500, input: Input.BasicHold,
-  inputPriority: 1,
+const KHeavy = lynaeAction("Kaleidoscopic Parade (Ground)", { cast: Cast.Heavy, castStamina: -2500, inputPriority: 1,
   castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE, animFrames: 82, animPriority: { 42: 2, 50: 2 },
-  castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Basic, bullets: [
+  castPriority: 3, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 1763, energy: 42, concerto: 94, offtune: 835 },
     { hitFrame: 14, mv: 1763, energy: 42, concerto: 94, offtune: 835 },
     { hitFrame: 18, mv: 1763, energy: 42, concerto: 94, offtune: 835 },
@@ -74,38 +68,36 @@ const KHeavy = lynaeAction("Heavy - Kaleidoscopic Parade (Ground)", { castStamin
 const afterLeap = (): boolean => !notAfter(PolychromeLeap1, PolychromeLeap2);
 
 const SKILL_CD = new Cooldown({ frames: 60 * 6 });
-const Skill = lynaeAction("Skill - Lynae-Style Palettes", { input: Input.Skill, animFrames: 76, animPriority: { 65: 2 },
-  castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = lynaeAction("Lynae-Style Palettes", { cast: Cast.Skill, animFrames: 76, animPriority: { 65: 2 },
+  castPriority: 4, cooldown: SKILL_CD, bullets: [
     { hitFrame: 30, mv: 13931, energy: 437, concerto: 491, offtune: 4360 },
     { hitFrame: 44, element: null, type: null, subtype: null, forte1: 25 },
     { hitFrame: 51, commitFrame: 30, mv: 4644, energy: 146, concerto: 164, offtune: 1454 },
     { hitFrame: 58, commitFrame: 30, mv: 4644, energy: 146, concerto: 164, offtune: 1454 },
     { hitFrame: 62, commitFrame: 30, mv: 4644, energy: 146, concerto: 164, offtune: 1454 },
   ]});
-const BA2 = lynaeAction("Basic - Chroma Drift 2", { input: Input.Basic, inputPriority: 1, after: [BA1, Skill],
-  animFrames: 66, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA2 = lynaeAction("Chroma Drift 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1, Skill], animFrames: 66,
+  bullets: [
     { hitFrame: 15, mv: 5239, energy: 78, concerto: 279, offtune: 2480, forte1: 21 },
     { hitFrame: 29, mv: 5239, energy: 78, concerto: 279, offtune: 2480 },
     { hitFrame: 39, mv: 5239, energy: 78, concerto: 279, offtune: 2480 },
   ]});
-const BA3 = lynaeAction("Basic - Chroma Drift 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 44,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = lynaeAction("Chroma Drift 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 44,
+  bullets: [
     { hitFrame: 28, mv: 12337, energy: 183, concerto: 657, offtune: 5840 },
     { hitFrame: 33, element: null, type: null, subtype: null, forte1: 17 },
   ]});
-const SkillHold = Skill.variant("Skill - Lynae-Style Palettes (Hold)", { input: Input.SkillHold,
+const SkillHold = Skill.variant("Lynae-Style Palettes (Hold)", { input: Input.SkillHold,
   holds: KALEIDOSCOPIC_PARADE, updateBuffs: () => revokeCurrent(KALEIDOSCOPIC_PARADE) });
-const AdditiveColor = lynaeAction("Skill - Additive Color", { input: Input.Skill, inputPriority: 1,
+const AdditiveColor = lynaeAction("Additive Color", { cast: Cast.Skill, inputPriority: 1,
   castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE, animFrames: 75, animPriority: { 72: 2 },
-  castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  castPriority: 4, cooldown: SKILL_CD, bullets: [
     { hitFrame: 16, mv: 11631, energy: 346, concerto: 410, offtune: 3640 },
     { hitFrame: 30, mv: 11631, energy: 346, concerto: 410, offtune: 3640 },
   ]});
 
-const Liberation = lynaeAction("Liberation - Prismatic Overblast", {
-  input: Input.Liberation, animFrames: 240, animPriority: { 238: 2 }, castPriority: 10, timestop: [0, 240],
-    motionStop: [0, 223], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+const Liberation = lynaeAction("Prismatic Overblast", { cast: Cast.Liberation, animFrames: 240,
+  animPriority: { 238: 2 }, timestop: [0, 240], motionStop: [0, 223], cooldown: 60 * 25, bullets: [
     { hitFrame: 189, mv: 8748, offtune: 4800 },
     { hitFrame: 195, commitFrame: 189, mv: 8748, offtune: 4800 },
     { hitFrame: 201, commitFrame: 189, mv: 8748, offtune: 4800 },
@@ -116,17 +108,14 @@ const Liberation = lynaeAction("Liberation - Prismatic Overblast", {
     { hitFrame: 231, commitFrame: 189, mv: 8748, offtune: 4800 },
     { hitFrame: 237, commitFrame: 189, mv: 8748, offtune: 4800 },
     { hitFrame: 243, commitFrame: 189, mv: 8748, offtune: 4800 },
-  ],
-  castEnergy: -12500,
-  updateBuffs: () => {
+  ], castEnergy: -12500, updateBuffs: () => {
     applyTeam(PRISMATIC_OVERBLAST, 1);
     applyCurrent(VIVID_TOMORROW_READY, 1);
-  },
+  }
 });
-const VividTomorrow = lynaeAction("Basic - To a Vivid Tomorrow!", { input: Input.Basic, inputPriority: 3,
-  after: [Liberation], holds: VIVID_TOMORROW_READY, updateBuffs: () => revokeCurrent(VIVID_TOMORROW_READY),
-  animFrames: 159, animPriority: { 157: 2 }, castPriority: 9, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const VividTomorrow = lynaeAction("To a Vivid Tomorrow!", { cast: Cast.Basic, inputPriority: 3, after: [Liberation],
+  holds: VIVID_TOMORROW_READY, updateBuffs: () => revokeCurrent(VIVID_TOMORROW_READY), animFrames: 159,
+  animPriority: { 157: 2 }, castPriority: 9, bullets: [
     { hitFrame: 52, mv: 838, energy: 23, concerto: 81, offtune: 714 },
     { hitFrame: 56, mv: 838, energy: 23, concerto: 81, offtune: 714 },
     { hitFrame: 60, mv: 838, energy: 23, concerto: 81, offtune: 714 },
@@ -151,10 +140,8 @@ const VividTomorrow = lynaeAction("Basic - To a Vivid Tomorrow!", { input: Input
     { hitFrame: 172, commitFrame: 118, mv: 1005, energy: 27, concerto: 97, offtune: 856 },
   ]});
 
-const Intro = lynaeAction("Intro - Time to Show Some Colors!", { input: Input.Intro, endPosition: Position.Grounded,
-  animFrames: 76, blocks: { swap: 62 }, animPriority: { 44: 3 }, castPriority: 11, motionStop: [4, 66],
-    node: Node.Intro,
-  cast: Cast.Intro, type: Type.Intro, bullets: [
+const Intro = lynaeAction("Time to Show Some Colors!", { cast: Cast.Intro,
+  animFrames: 76, blocks: { swap: 62 }, animPriority: { 44: 3 }, motionStop: [4, 66], bullets: [
     { hitFrame: 44, mv: 2248, energy: 134, concerto: 120, offtune: 1064 },
     { hitFrame: 50, commitFrame: 44, mv: 2248, energy: 134, concerto: 120, offtune: 1064 },
     { hitFrame: 56, commitFrame: 44, mv: 2248, energy: 134, concerto: 120, offtune: 1064 },
@@ -166,9 +153,8 @@ const Intro = lynaeAction("Intro - Time to Show Some Colors!", { input: Input.In
     { hitFrame: 92, commitFrame: 44, mv: 2248, energy: 134, concerto: 120, offtune: 1064 },
     { hitFrame: 98, commitFrame: 44, mv: 2248, energy: 134, concerto: 120, offtune: 1064 },
   ], castForte1: 100});
-const Outro = lynaeAction("Outro - Let's Hit the Road!", {
-  animFrames: 159, animPriority: { 0: 9, 157: 2 }, castPriority: 9,
-  cast: Cast.Outro, type: Type.Outro, bullets: [
+const Outro = lynaeAction("Let's Hit the Road!", { cast: Cast.Outro, animFrames: 159, animPriority: { 0: 9, 157: 2 },
+  fieldFrames: 215, castPriority: 9, type: Type.Outro, bullets: [
     { hitFrame: 52, mv: 455 },
     { hitFrame: 58, mv: 455 },
     { hitFrame: 64, mv: 455 },
@@ -191,14 +177,13 @@ const Outro = lynaeAction("Outro - Let's Hit the Road!", {
     { hitFrame: 152, commitFrame: 110, mv: 455 },
     { hitFrame: 158, commitFrame: 110, mv: 455 },
     { hitFrame: 164, commitFrame: 110, mv: 445 },
-  ], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => {
+  ], updateBuffs: () => {
     queueQTE(LYNAE_OUTRO);
     if (!isHeld(LY_S6)) revokeCurrent(KALEIDOSCOPIC_PARADE);
-  },
+  }
 });
 
-const SpectralAnalysis = lynaeAction("Tune Rupture Response - Spectral Analysis", {
+const SpectralAnalysis = lynaeAction("Spectral Analysis", {
   animFrames: 0,
   node: Node.Forte, cast: Cast.RuptureResponse, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 188075 }],
     scaling: Scaling.Tune
@@ -339,26 +324,26 @@ const build = (id: number, mode: ResonanceMode): Loadout => new Loadout({
   mode,
 });
 
-const PolychromeLeap1 = lynaeAction("Forte Basic - Polychrome Leap 1", { input: Input.Jump, minForte2: 4000,
+const PolychromeLeap1 = lynaeAction("Polychrome Leap 1", { cast: Cast.Basic, input: Input.Jump, minForte2: 4000,
   holds: KALEIDOSCOPIC_PARADE, endPosition: Position.Midair, animFrames: 46, animPriority: { 45: 2 }, castPriority: 6,
-  node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+  node: Node.Forte, bullets: [
     { hitFrame: 12, mv: 3380, energy: 75, concerto: 180, offtune: 1600 },
     { hitFrame: 21, mv: 3380, energy: 75, concerto: 180, offtune: 1600 },
     { hitFrame: 25, mv: 3380, energy: 75, concerto: 180, offtune: 1600 },
-  ], castForte2: -4000,  });
-const PolychromeLeap2 = lynaeAction("Forte Basic - Polychrome Leap 2", { input: Input.Basic, inputPriority: 1,
-  after: [PolychromeLeap1], castPosition: Position.Midair, minForte2: 4000, holds: KALEIDOSCOPIC_PARADE, animFrames: 42,
-  animPriority: { 35: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+  ], castForte2: -4000 });
+const PolychromeLeap2 = lynaeAction("Polychrome Leap 2", { cast: Cast.Basic, inputPriority: 1, after: [PolychromeLeap1],
+  castPosition: Position.Midair, minForte2: 4000, holds: KALEIDOSCOPIC_PARADE, animFrames: 42, animPriority: { 35: 2 },
+  castPriority: 6, node: Node.Forte, bullets: [
     { hitFrame: 12, mv: 1690, energy: 38, concerto: 90, offtune: 800 },
     { hitFrame: 18, mv: 1690, energy: 38, concerto: 90, offtune: 800 },
     { hitFrame: 24, mv: 1690, energy: 38, concerto: 90, offtune: 800 },
     { hitFrame: 30, mv: 1690, energy: 38, concerto: 90, offtune: 800 },
     { hitFrame: 36, mv: 1690, energy: 38, concerto: 90, offtune: 800 },
     { hitFrame: 42, mv: 1690, energy: 38, concerto: 90, offtune: 800 },
-  ], castForte2: -4000,  });
-const PolychromeLeap3 = lynaeAction("Forte Basic - Polychrome Leap 3", { input: Input.Basic, inputPriority: 1,
-  after: [PolychromeLeap2], castPosition: Position.Midair, minForte2: 4000, holds: KALEIDOSCOPIC_PARADE, animFrames: 37,
-  animPriority: { 36: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+  ], castForte2: -4000 });
+const PolychromeLeap3 = lynaeAction("Polychrome Leap 3", { cast: Cast.Basic, inputPriority: 1, after: [PolychromeLeap2],
+  castPosition: Position.Midair, minForte2: 4000, holds: KALEIDOSCOPIC_PARADE, animFrames: 37, animPriority: { 36: 2 },
+  castPriority: 6, node: Node.Forte, bullets: [
     { hitFrame: 14, mv: 1310, energy: 30, concerto: 70, offtune: 620 },
     { hitFrame: 17, commitFrame: 14, mv: 1310, energy: 30, concerto: 70, offtune: 620 },
     { hitFrame: 20, commitFrame: 14, mv: 1310, energy: 30, concerto: 70, offtune: 620 },
@@ -367,45 +352,39 @@ const PolychromeLeap3 = lynaeAction("Forte Basic - Polychrome Leap 3", { input: 
     { hitFrame: 53, commitFrame: 14, mv: 1310, energy: 30, concerto: 70, offtune: 620 },
     { hitFrame: 56, commitFrame: 14, mv: 1310, energy: 30, concerto: 70, offtune: 620 },
     { hitFrame: 59, commitFrame: 14, mv: 1310, energy: 30, concerto: 70, offtune: 620 },
-  ], castForte2: -4000,  });
+  ], castForte2: -4000 });
 // Both need 3 True Color, which isn't modelled: following Leap 3 stands in for it.
-const IridescentSplash = lynaeAction("Forte Basic - Iridescent Splash", { input: Input.Basic, inputPriority: 1,
+const IridescentSplash = lynaeAction("Iridescent Splash", { cast: Cast.Basic, inputPriority: 1,
   castPosition: Position.Midair, after: [PolychromeLeap3], holds: KALEIDOSCOPIC_PARADE, endPosition: Position.Grounded,
-  animFrames: 64, animPriority: { 55: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 38, mv: 30418, energy: 813, concerto: 765, offtune: 6800 }],  });
-const VisualImpact = lynaeAction("Forte Basic - Visual Impact", {
-  input: Input.Basic, inputPriority: 2, castPosition: Position.Midair, after: [PolychromeLeap3],
-    holds: KALEIDOSCOPIC_PARADE, endPosition: Position.Grounded,
-  animFrames: 105, animPriority: { 75: 2 }, castPriority: 6, cooldown: 60 * 25,
-  node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 42, mv: 121672, energy: 1405,
-    concerto: 1458, offtune: 60960 }],
-  updateBuffs: () => applyTeam(SPECTRAL_ANALYSIS_TBB, 1),
+  animFrames: 64, animPriority: { 55: 2 }, castPriority: 6, node: Node.Forte,
+  bullets: [{ hitFrame: 38, mv: 30418, energy: 813, concerto: 765, offtune: 6800 }] });
+const VisualImpact = lynaeAction("Visual Impact", { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Midair,
+  after: [PolychromeLeap3], holds: KALEIDOSCOPIC_PARADE, endPosition: Position.Grounded, animFrames: 105,
+  animPriority: { 75: 2 }, castPriority: 6, cooldown: 60 * 25, node: Node.Forte,
+  bullets: [{ hitFrame: 42, mv: 121672, energy: 1405,
+    concerto: 1458, offtune: 60960 }], updateBuffs: () => applyTeam(SPECTRAL_ANALYSIS_TBB, 1)
 });
-const KBA2 = lynaeAction("Basic - Kaleidoscopic Parade 2", { input: Input.Basic, inputPriority: 3,
+const KBA2 = lynaeAction("Kaleidoscopic Parade 2", { cast: Cast.Basic, inputPriority: 3,
   after: [KBA1, AdditiveColor, VividTomorrow, PolychromeLeap1, IridescentSplash, VisualImpact],
-  castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE, animFrames: 28, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE, animFrames: 28, bullets: [
     { hitFrame: 10, mv: 3887, energy: 58, concerto: 207, offtune: 1840 },
     { hitFrame: 21, mv: 3887, energy: 58, concerto: 207, offtune: 1840 },
   ]});
-const KBA3 = lynaeAction("Basic - Kaleidoscopic Parade 3", { input: Input.Basic, inputPriority: 3, after: [KBA2],
-  holds: KALEIDOSCOPIC_PARADE, animFrames: 40, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const KBA3 = lynaeAction("Kaleidoscopic Parade 3", { cast: Cast.Basic, inputPriority: 3, after: [KBA2],
+  holds: KALEIDOSCOPIC_PARADE, animFrames: 40, bullets: [
     { hitFrame: 12, mv: 3775, energy: 56, concerto: 201, offtune: 1787 },
     { hitFrame: 16, mv: 3775, energy: 56, concerto: 201, offtune: 1787 },
     { hitFrame: 24, mv: 3775, energy: 56, concerto: 201, offtune: 1787 },
   ]});
-const KBA4 = lynaeAction("Basic - Kaleidoscopic Parade 4", { input: Input.Basic, inputPriority: 3, after: [KBA3],
-  holds: KALEIDOSCOPIC_PARADE, animFrames: 70, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const KBA4 = lynaeAction("Kaleidoscopic Parade 4", { cast: Cast.Basic, inputPriority: 3, after: [KBA3],
+  holds: KALEIDOSCOPIC_PARADE, animFrames: 70, bullets: [
     { hitFrame: 14, mv: 2975, energy: 44, concerto: 159, offtune: 1408 },
     { hitFrame: 25, mv: 2975, energy: 44, concerto: 159, offtune: 1408 },
     { hitFrame: 38, mv: 4462, energy: 66, concerto: 238, offtune: 2112 },
     { hitFrame: 50, mv: 4462, energy: 66, concerto: 238, offtune: 2112 },
   ]});
-const KBA5 = lynaeAction("Basic - Kaleidoscopic Parade 5", { input: Input.Basic, inputPriority: 3, after: [KBA4],
-  holds: KALEIDOSCOPIC_PARADE, animFrames: 99, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const KBA5 = lynaeAction("Kaleidoscopic Parade 5", { cast: Cast.Basic, inputPriority: 3, after: [KBA4],
+  holds: KALEIDOSCOPIC_PARADE, animFrames: 99, bullets: [
     { hitFrame: 8, mv: 7554, energy: 112, concerto: 403, offtune: 3576 },
     { hitFrame: 29, mv: 1511, energy: 23, concerto: 81, offtune: 716 },
     { hitFrame: 35, commitFrame: 29, mv: 1511, energy: 23, concerto: 81, offtune: 716 },
@@ -430,7 +409,7 @@ const LYNAE_RESONATOR = new Resonator({
     KBA5, KHeavy, PolychromeLeap1, PolychromeLeap2, PolychromeLeap3, IridescentSplash, VisualImpact, Skill, SkillHold,
     AdditiveColor, Liberation, VividTomorrow, Intro, Outro],
   maxEnergy: 12500,
-  forteScale: [1, 0.01, 1, 1, 1],
+  forteScale: [1, 0.01, 1],
   maxForte1: 120,
   maxForte2: 12000,
 
@@ -440,8 +419,7 @@ const LYNAE_RESONATOR = new Resonator({
   ],
 });
 
-const PolychromeLeap123 = new ActionGroup("Forte - Polychrome Leap 123", [PolychromeLeap1, PolychromeLeap2,
-  PolychromeLeap3]);
+const PolychromeLeap123 = new ActionGroup([PolychromeLeap1, PolychromeLeap2, PolychromeLeap3]);
 
 const LY_ROTATION = new Rotation([
   Intro, Skill,

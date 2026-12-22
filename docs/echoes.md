@@ -8,7 +8,7 @@ gaps are `docs/kits.md` # echoes and sonatas.
   watched into that press), playing its own animation out (12 frames: the gourd's caster slow; into a press with a time stop from its first frame, whose lock ends the
   slow, it is cut as an instant press is, `INPUT_PRECISION` in), the press past it cast as it ends, never
   checked again for the summon's frames; it takes no timing (written
-  bare, a timing throws) and wants no dash after it; a transform ("Transform into ...") at 5, held to its `animFrames` (# transforms); a
+  bare, a timing throws) and wants no dodge after it; a transform ("Transform into ...") at 5, held to its `animFrames` (# transforms); a
   pseudo-transform (wuwalab's `semi_transform`: Bell-Borne Geochelone, Mech Abomination, Chisa's
   Threnodian - Leviathan, Thousand-Puppet Pavilion) at 5, held to its EndSkill at 33 (Pavilion 12: its GA drops it
   to priority 0); the class follows wuwalab's
@@ -16,7 +16,7 @@ gaps are `docs/kits.md` # echoes and sonatas.
   `PseudoTransformEcho` (33) from `src/echoes/echo.ts`, which fills in its cast, frames and
   priorities; its def only overrides what differs. the cast takes the echo's own name (`FALLACY`), its Mainslot the same with `_MAINSLOT` (`FALLACY_MAINSLOT`). it names its `mainslot:` (the Mainslot names no
   action) and is a resolver: it plays only while that mainslot is worn, skipped with its timing and its own move
-  (`.dash()`) otherwise. there is no ECHO marker — a rotation writes one cast per mainslot the character may wear,
+  (`.commit(0, DODGE)`) otherwise. there is no ECHO marker — a rotation writes one cast per mainslot the character may wear,
   side by side, each timed its own way (`HERON, FALLACY, Outro`: the one worn goes instant into the Outro). echo frames are wuwalab's (`/api/app/echoes/<slug>`); a transform's
   hits commit at wuwalab's own `commit_frame`, which already lands ahead of the hit (the transform staying on
   field to finish its attack), so its def lists that `commitFrame` (left out where it is the hit's).
@@ -25,7 +25,9 @@ gaps are `docs/kits.md` # echoes and sonatas.
   the cooldown on the first, each but the last with its window's priority drop (# transforms); a rotation writes as many stages as it presses.
 
 # transforms
-- a transform echo casts and holds at 5 (the role's skill 200001, IL 5) to `animFrames`: the morph tag's removal (the vision's `幻象.变身.正常结束` or its montage's end, hitlag played) plus the grounded StandUp's 10 frames, or where its montage frees its summoner early (the child morph tag). its `blocks.morph` are the morph itself (what they refuse: `docs/transitions.md` # blocks), so a dodge (6) cuts it and a swap is free. unmeasured, the transform frames are the whole animation. it holds its owner through them: a swap-in or Intro into them before then throws (`Slot.arrive`; the game's swap-out listener is dead code); their own next press ends it. the frames come from wuwa_extract (`echoes.py anims`, its docs/echoes.md)
+- a transform echo casts and holds at 5 (the role's skill 200001, IL 5) to `animFrames`: the morph tag's removal (the vision's `幻象.变身.正常结束` or its montage's end, hitlag played) plus the grounded StandUp's 10 frames, or where its montage frees its summoner early (the child morph tag). its `blocks.morph` are the morph itself (what they refuse: `docs/transitions.md` # blocks), so a dodge (6) cuts it and a swap is free. unmeasured, the transform frames are the whole animation. it holds its owner to `blocks.arrival`, the morph tag's removal: a swap-in or Intro into them before then throws (`TeamMember.arrive`: the game refuses both, and swapping out does not end the morph); their own next press, or an Outro with an animation, ends it there. `TransformEcho` fills `arrival` in from `morph`, or as `animFrames` less the StandUp, and `fieldFrames` as `arrival` plus the StandUp, so only an echo with the child tag declares it (Nebulous Cannon, Nightmare: Hecate, False Sovereign).
+- cut short, by a dodge, a press or an Outro with an animation alike, the echo plays its attack on for 19 frames while it vanishes (the client's 0.3s `DA_Fx_Vision_Vanish_*`), which is why its hits commit 19 ahead. what its owner does next doesn't change that: a dodge into the Outro lands the same hits as the Outro alone, 10 frames later, so the engine calls that dodge needless. an Outro without an animation, or a swap, cuts nothing: every hit lands
+- Collapsar Blade is a shooting mode, not an attack: its montage lets its owner act and be swapped back into from frame 0, so it holds nothing (priority 0, `arrival` 0) and any press on field ends it. swapped out of, it plays on, and a swap back takes `CONTINUE` or a press over it (`docs/transitions.md` # dodges and swaps). the frames come from wuwa_extract (`echoes.py anims`, its docs/echoes.md)
 - a multi-stage transform's next stage: the vision takes it from its skill's CooldownConfig window while the morph still holds every other input, so a stage with a next one drops to 4 from that window to its morph's end (`animPriority: { 0: 5, W: 4, B: 5 }`), and the next stage, an echo press at 5, cuts it there
 
 # data

@@ -14,6 +14,15 @@ export function timedEntry(
     behind: undefined, at: undefined };
 }
 
+export function dropUnspawned(timed: Timed[], row: Result | null, now: number): Timed[] {
+  return timed.filter((h) => {
+    if (h.into === null || h.into !== row || h.action?.half !== "hit") return true;
+    const b = h.action.formOf!.bullets[h.action.hitIndex]!;
+    if (h.at! - b.hitFrame + b.commitFrame <= now) return true;
+    if (h.into.pending) h.into.pending--;
+    return false;
+  });
+}
 export function sortByDue<T extends { due: number; }>(list: T[]): void {
   for (let i = 1; i < list.length; i++) {
     const x = list[i]!;

@@ -9,20 +9,23 @@ type EchoDef = ActionDef & { mainslot: Mainslot };
 
 export class EchoAction extends Action {
   readonly press: Action;
-  constructor(name: string, def: EchoDef) {
-    const press = new Action(name, def);
+  constructor(label: string, def: EchoDef) {
+    const press = new Action(label, def);
     const { mainslot } = def;
-    super(name, { cast: Cast.Echo, mainslot, timing: def.timing, resolve: () => (currentMember().mainslot === mainslot
-      ? press : SKIP) });
+    super(label, { cast: Cast.Echo, mainslot, timing: def.timing, resolve: () => (currentMember().mainslot === mainslot
+      ? press : SKIP) }, press);
     this.press = press;
     mainslot.actions.push(press);
   }
 }
 
+const STAND_UP = 10;
 export class TransformEcho extends EchoAction {
   constructor(name: string, def: EchoDef) {
-    super(name, { input: Input.Echo, cast: Cast.Echo, animFrames: 60, castPriority: 5, ...def,
-      blocks: { morph: def.animFrames ?? 60, ...def.blocks } });
+    const { animFrames = 60, blocks } = def, arrival = blocks?.arrival ?? blocks?.morph ??
+      Math.max(0, animFrames - STAND_UP);
+    super(name, { input: Input.Echo, cast: Cast.Echo, castPriority: 5, fieldFrames: Math.max(animFrames, arrival +
+      STAND_UP), ...def, animFrames, blocks: { morph: animFrames, ...blocks, arrival } });
   }
 }
 

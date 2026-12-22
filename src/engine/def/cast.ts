@@ -2,19 +2,15 @@ import { Buff } from "./gear.js";
 import { addGain } from "../state/gauges.js";
 import { applyCurrent } from "../hooks/stacks.js";
 import { ctx } from "../state/runtime.js";
-import { Cast, Input } from "./stats.js";
+import { Cast } from "./stats.js";
 import type { ActionDef } from "./actiondef.js";
 import type { Resonator } from "./resonator.js";
 
 interface Giver { cast: Cast; concerto: number; cooldown: Buff; yields: boolean; owns: WeakMap<Resonator, boolean> }
 const giver = (cast: Cast, concerto: number, seconds: number, yields = false): Giver =>
   ({ cast, concerto, cooldown: new Buff({ duration: Math.round(60 * seconds) }), yields, owns: new WeakMap() });
-const INTRO = giver(Cast.Intro, 1000, 1.5);
-const LIBERATION = giver(Cast.Liberation, 2000, 5, true);
-const DODGE = giver(Cast.Dash, 1000, 0.3);
-
-const giverOf = (def: ActionDef): Giver | null => def.cast === Cast.Intro ? INTRO
-  : def.cast === Cast.Liberation ? LIBERATION : def.input === Input.SuccessfulDodge ? DODGE : null;
+const GIVERS = new Map([giver(Cast.Intro, 1000, 1.5), giver(Cast.Liberation, 2000, 5, true),
+  giver(Cast.PerfectDodge, 1000, 0.3)].map((g) => [g.cast, g]));
 
 const ownsCast = (r: Resonator, g: Giver): boolean => {
   let out = g.owns.get(r);
@@ -23,7 +19,7 @@ const ownsCast = (r: Resonator, g: Giver): boolean => {
 };
 
 export function withGiver(def: ActionDef): (() => void) | undefined {
-  const g = giverOf(def), own = def.updateBuffs;
+  const g = GIVERS.get(def.cast ?? Cast.None), own = def.updateBuffs;
   if (!g) return own;
   return () => {
     const slot = ctx.slot!;

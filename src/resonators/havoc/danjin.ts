@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { casting, onAction, runningAction, currentHit, queueQTE, applyCurrent, applyTeam, applyEnemy, revokeCurrent, revokeTeam, isHeld, stacksOfEnemy, addGain, forte1, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { ActionGroup, Action } from "../../engine/def/action.js";
 import { tuneBreak, SWORD_BREAK } from "../../engine/def/tunebreak.js";
 import { HEALS } from "../../engine/def/status.js";
 import { EMERALD_OF_GENESIS } from "../../weapons/standard.js";
@@ -38,39 +38,32 @@ const SANGUINE_READY: Buff = new Buff({
 });
 const READY_EROSION = { updateBuffs: () => applyCurrent(EROSION_READY, 1) };
 
-const MA = danjinAction("Mid-air - Execution Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 62, animPriority: { 50: 2 }, castPriority: 6, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 9861, energy: 51, concerto: 100,
+const MA = danjinAction("Execution Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 62, animPriority: { 50: 2 }, castPriority: 6,
+  bullets: [{ hitFrame: 36, mv: 9861, energy: 51, concerto: 100,
     offtune: 9600 }]});
-const HA = danjinAction("Heavy - Execution", { castStamina: -2000, input: Input.BasicHold, animFrames: 40,
-  castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const HA = danjinAction("Execution", { cast: Cast.Heavy, castStamina: -2000, animFrames: 40, castPriority: 2,
+  bullets: [
     { hitFrame: 9, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
     { hitFrame: 13, commitFrame: 12, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
     { hitFrame: 17, commitFrame: 16, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
   ]});
-const DC = danjinAction("Dodge Counter - Ruby Shades", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], animFrames: 43,
-  castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = danjinAction("Ruby Shades", { animFrames: 43, castPriority: 2,
+  cast: Cast.DodgeCounter, bullets: [
     { hitFrame: 6, mv: 6362, energy: 100, concerto: 60, offtune: 1600 },
     { hitFrame: 15, mv: 6362, energy: 100, concerto: 60, offtune: 1600 },
     { hitFrame: 29, mv: 6362, energy: 100, concerto: 60, offtune: 1600 },
   ], ...READY_EROSION });
 
-const CarmineGleam = danjinAction("Skill - Carmine Gleam", { input: Input.Skill, animFrames: 29, castPriority: 2,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const CarmineGleam = danjinAction("Carmine Gleam", { cast: Cast.Skill, animFrames: 29, castPriority: 2, bullets: [
     { hitFrame: 12, mv: 3818, energy: 60, offtune: 1480 },
     { hitFrame: 15, element: null, type: null, subtype: null, concerto: 800, forte1: 5 },
     { hitFrame: 21, mv: 3818, energy: 60, offtune: 1480 },
     { hitFrame: 25, element: null, type: null, subtype: null, forte1: 5 },
   ]});
 
-const Chaoscleave = danjinAction("Forte Heavy - Chaoscleave", { castStamina: -2000, input: Input.BasicHold,
-  inputPriority: 11,
-  minForte1: 60,
-  animFrames: 72, castPriority: 2,
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const Chaoscleave = danjinAction("Chaoscleave", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 11,
+  minForte1: 60, animFrames: 72, castPriority: 2, node: Node.Forte, bullets: [
     { hitFrame: 9, commitFrame: 8, mv: 5965, energy: 200, offtune: 1654,
       updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 17, commitFrame: 15, mv: 5965, energy: 200, offtune: 1654 },
@@ -81,14 +74,11 @@ const Chaoscleave = danjinAction("Forte Heavy - Chaoscleave", { castStamina: -20
     { hitFrame: 62, commitFrame: 61, mv: 5965, energy: 200, offtune: 1654 },
   ], castConcerto: 5000, resetForte1: true
 });
-const Scatterbloom = danjinAction("Forte Heavy - Scatterbloom", { input: Input.Basic, inputPriority: 10,
+const Scatterbloom = danjinAction("Scatterbloom", { cast: Cast.Heavy, input: Input.Basic, inputPriority: 10,
   after: [Chaoscleave], animFrames: 49, castPriority: 2, bullets: [{ hitFrame: 19, mv: 17893, energy: 600,
-  offtune: 5360 }], node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy});
-const FullChaoscleave = danjinAction("Forte Heavy - Chaoscleave (Full Energy)", { castStamina: -2000,
-  input: Input.BasicHold,
-  inputPriority: 12, minForte1: 120,
-  animFrames: 72, castPriority: 2,
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+  offtune: 5360 }], node: Node.Forte});
+const FullChaoscleave = danjinAction("Chaoscleave (Full Energy)", { cast: Cast.Heavy, castStamina: -2000,
+  inputPriority: 12, minForte1: 120, animFrames: 72, castPriority: 2, node: Node.Forte, bullets: [
     { hitFrame: 9, commitFrame: 8, mv: 14315, energy: 200, offtune: 1654,
       updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 17, commitFrame: 15, mv: 14315, energy: 200, offtune: 1654 },
@@ -97,54 +87,49 @@ const FullChaoscleave = danjinAction("Forte Heavy - Chaoscleave (Full Energy)", 
     { hitFrame: 39, commitFrame: 38, mv: 14315, energy: 200, offtune: 1654 },
     { hitFrame: 46, mv: 14315, energy: 200, offtune: 1654 },
     { hitFrame: 62, commitFrame: 61, mv: 14315, energy: 200, offtune: 1654 },
-  ], castForte1: -120, castConcerto: 5000,
+  ], castForte1: -120, castConcerto: 5000
 });
 
-const BA1 = danjinAction("Basic - Execution 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 16,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-    bullets: [{ hitFrame: 9, mv: 5726, energy: 90,
+const BA1 = danjinAction("Execution 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 16,
+  bullets: [{ hitFrame: 9, mv: 5726, energy: 90,
   concerto: 108, offtune: 1680 }]});
-const BA2 = danjinAction("Basic - Execution 2", { input: Input.Basic, inputPriority: 1, after: [BA1], animFrames: 25,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 10, mv: 5885, energy: 92, concerto: 111, offtune: 2960 }], ...READY_EROSION });
-const BA3 = danjinAction("Basic - Execution 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 28,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA2 = danjinAction("Execution 2", { inputPriority: 1, after: [BA1], animFrames: 25, castPriority: 2,
+  cast: Cast.Basic, bullets: [{ hitFrame: 10, mv: 5885, energy: 92, concerto: 111, offtune: 2960 }],
+  ...READY_EROSION });
+const BA3 = danjinAction("Execution 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 28,
   bullets: [{ hitFrame: 12, mv: 7953, energy: 125, concerto: 150, offtune: 3120 }],
-  updateBuffs: () => applyCurrent(SANGUINE_READY, 1),
+  updateBuffs: () => applyCurrent(SANGUINE_READY, 1)
 });
 
 // NOTE 40.5 forte for sanguine pulse 123, not sure on individual
-const SanguinePulse1 = danjinAction("Skill - Sanguine Pulse 1", { input: Input.Skill, inputPriority: 1, after: [BA3],
-  holds: SANGUINE_READY, animFrames: 33, castPriority: 2, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
-  bullets: [
+const SanguinePulse1 = danjinAction("Sanguine Pulse 1", { cast: Cast.Skill, inputPriority: 1, after: [BA3],
+  holds: SANGUINE_READY, animFrames: 33, castPriority: 2, bullets: [
     { hitFrame: 8, mv: 5607, energy: 150, concerto: 800, offtune: 1880, forte1: 5 },
     { hitFrame: 20, mv: 5607, energy: 150, offtune: 1880, forte1: 5 },
   ]});
-const SanguinePulse2 = danjinAction("Skill - Sanguine Pulse 2", { input: Input.Skill, inputPriority: 1,
-  after: [SanguinePulse1], holds: SANGUINE_READY, animFrames: 37, castPriority: 2, node: Node.Skill, cast: Cast.Skill,
-  type: Type.Skill, bullets: [
+const SanguinePulse2 = danjinAction("Sanguine Pulse 2", { cast: Cast.Skill, inputPriority: 1, after: [SanguinePulse1],
+  holds: SANGUINE_READY, animFrames: 37, castPriority: 2, bullets: [
     { hitFrame: 4, mv: 4295, energy: 100, offtune: 1413 },
     { hitFrame: 6, element: null, type: null, subtype: null, forte1: 5 },
     { hitFrame: 8, mv: 4295, energy: 100, offtune: 1413, forte1: 5 },
     { hitFrame: 9, element: null, type: null, subtype: null, concerto: 800 },
     { hitFrame: 24, mv: 4295, energy: 100, offtune: 1413, forte1: 5 },
   ]});
-const SanguinePulse3 = danjinAction("Skill - Sanguine Pulse 3", { input: Input.Skill, inputPriority: 1,
-  after: [SanguinePulse2], holds: SANGUINE_READY, animFrames: 59, castPriority: 2, node: Node.Skill, cast: Cast.Skill,
-  type: Type.Skill, bullets: [
+const SanguinePulse3 = danjinAction("Sanguine Pulse 3", { cast: Cast.Skill, inputPriority: 1, after: [SanguinePulse2],
+  holds: SANGUINE_READY, animFrames: 59, castPriority: 2, bullets: [
     { hitFrame: 6, mv: 6442, energy: 133, offtune: 2133, forte1: 5 },
     { hitFrame: 9, element: null, type: null, subtype: null, concerto: 800 },
     { hitFrame: 16, mv: 6442, energy: 133, offtune: 2133, forte1: 5 },
     { hitFrame: 36, mv: 6442, energy: 133, offtune: 2133 },
     { hitFrame: 44, element: null, type: null, subtype: null, forte1: 5 },
   ]});
-const FullScatterbloom = danjinAction("Heavy - Scatterbloom (Full Energy)", { input: Input.BasicHold, inputPriority: 10,
-  after: [FullChaoscleave], animFrames: 49, castPriority: 2, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy,
+const FullScatterbloom = danjinAction("Scatterbloom (Full Energy)", { cast: Cast.Heavy, input: [Input.BasicHold,
+  Input.Basic], inputPriority: 10,
+  after: [FullChaoscleave], animFrames: 49, castPriority: 2, node: Node.Forte,
   bullets: [{ hitFrame: 19, mv: 42943, energy: 600, offtune: 5360 }]});
 
-const Liberation = danjinAction("Liberation - Crimson Bloom", { input: Input.Liberation, animFrames: 192,
-  castPriority: 10, timestop: [0, 195], motionStop: [0, 180], cooldown: 60 * 16, node: Node.Liberation,
-  cast: Cast.Liberation, type: Type.Liberation, bullets: [
+const Liberation = danjinAction("Crimson Bloom", { cast: Cast.Liberation, animFrames: 192, timestop: [0, 195],
+  motionStop: [0, 180], cooldown: 60 * 16, bullets: [
     { hitFrame: 74, mv: 4909, offtune: 3840 },
     { hitFrame: 80, mv: 4909, offtune: 3840 },
     { hitFrame: 91, mv: 4909, offtune: 3840 },
@@ -156,33 +141,27 @@ const Liberation = danjinAction("Liberation - Crimson Bloom", { input: Input.Lib
     { hitFrame: 169, mv: 39265, offtune: 30720 },
   ], castEnergy: -10000 });
 
-const Intro = danjinAction("Intro - Vindication", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 62,
-  animFrames: 103, blocks: { swap: 92 }, animPriority: { 99: 1 }, castPriority: 11, motionStop: [4, 51],
-    node: Node.Intro,
-  cast: Cast.Intro, type: Type.Intro, bullets: [
+const Intro = danjinAction("Vindication", { qteFrames: 62, animFrames: 103,
+  blocks: { swap: 92 }, animPriority: { 99: 1 }, motionStop: [4, 51], cast: Cast.Intro, bullets: [
     { hitFrame: 54, mv: 4971, energy: 250, offtune: 3060 },
     { hitFrame: 64, mv: 4971, energy: 250, offtune: 3060 },
     { hitFrame: 73, mv: 4971, energy: 250, offtune: 3060 },
     { hitFrame: 81, mv: 4971, energy: 250, offtune: 3060 },
   ], castEnergy: 1000, ...READY_EROSION });
-const CrimsonErosion1 = danjinAction("Skill - Crimson Erosion 1", { input: Input.Skill, inputPriority: 1,
-  after: [BA2, DC, Intro], holds: EROSION_READY, animFrames: 37, castPriority: 2, node: Node.Skill, cast: Cast.Skill,
-  type: Type.Skill, bullets: [
+const CrimsonErosion1 = danjinAction("Crimson Erosion 1", { cast: Cast.Skill, inputPriority: 1, after: [BA2, DC, Intro],
+  holds: EROSION_READY, animFrames: 37, castPriority: 2, bullets: [
     { hitFrame: 10, mv: 6442, energy: 125, concerto: 800, offtune: 2120, forte1: 5 },
     { hitFrame: 18, mv: 6442, energy: 125, offtune: 2120, forte1: 5 },
   ]});
-const CrimsonErosion2 = danjinAction("Skill - Crimson Erosion 2", {
-  input: Input.Skill, inputPriority: 1, after: [CrimsonErosion1], holds: EROSION_READY, animFrames: 46, castPriority: 2,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const CrimsonErosion2 = danjinAction("Crimson Erosion 2", { cast: Cast.Skill, inputPriority: 1,
+  after: [CrimsonErosion1], holds: EROSION_READY, animFrames: 46, castPriority: 2, bullets: [
     { hitFrame: 11, mv: 5965, energy: 125, concerto: 800, offtune: 2000, forte1: 10,
       updateDebuffs: () => applyEnemy(INCINERATING_WILL, 1) },
     { hitFrame: 20, mv: 5965, energy: 125, offtune: 2000 },
-  ],
+  ]
 });
-const Outro = danjinAction("Outro - Duality", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => queueQTE(DANJIN_OUTRO),
+const Outro = danjinAction("Duality", { cast: Cast.Outro, animFrames: 0,
+  updateBuffs: () => queueQTE(DANJIN_OUTRO)
 });
 
 const INCINERATING_WILL = new Debuff({
@@ -236,7 +215,7 @@ const DANJIN_RESONATOR = new Resonator({
   color: "#a83250",
   actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), HA, DC, CarmineGleam, CrimsonErosion1, CrimsonErosion2,
     SanguinePulse1, SanguinePulse2, SanguinePulse3, Chaoscleave, Scatterbloom, FullChaoscleave, FullScatterbloom,
-    FullScatterbloom.onInput(Input.Basic), Liberation, Intro, Outro, tuneBreak(91, 90, [0, 91], [0, 70], SWORD_BREAK)],
+    Liberation, Intro, Outro, tuneBreak(91, 90, [0, 91], [0, 70], SWORD_BREAK)],
   maxEnergy: 10000,
   maxForte1: 120,
   tier: Rarity.FreeS6,
@@ -294,10 +273,10 @@ const DJ_S6 = new Sequence({
   updateBuffs: () => { if (runningAction(Chaoscleave) || runningAction(FullChaoscleave)) applyTeam(DJ_S6_TEAM, 1); },
 });
 
-const BA123 = new ActionGroup("Basic - Execution 123", [BA1, BA2, BA3]);
-const Crimson12 = new ActionGroup("Skill - Crimson Erosion 12", [CrimsonErosion1, CrimsonErosion2])
-const Sanguine123 = new ActionGroup("Skill - Sanguine Pulse 123", [SanguinePulse1, SanguinePulse2, SanguinePulse3])
-const Forte12 = new ActionGroup("Forte Heavy - Chaoscleave + Scatterbloom", [Chaoscleave, Scatterbloom])
+const BA123 = new ActionGroup([BA1, BA2, BA3]);
+const Crimson12 = new ActionGroup([CrimsonErosion1, CrimsonErosion2])
+const Sanguine123 = new ActionGroup([SanguinePulse1, SanguinePulse2, SanguinePulse3])
+const Forte12 = new ActionGroup([Chaoscleave, Scatterbloom], "Chaoscleave + Scatterbloom")
 
 const DJ_ROTATION = new Rotation([
   Intro, Crimson12,

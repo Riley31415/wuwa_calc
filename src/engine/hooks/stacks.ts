@@ -99,9 +99,6 @@ export function addBuff(resonator: Resonator, buff: Buff, n = 1): number {
   attribute(buff);
   return ctx.state!.memberOf(resonator).addStack(buff, n);
 }
-export function removeBuff(resonator: Resonator, buff: Buff, n = 1): number {
-  return ctx.state!.memberOf(resonator).removeStack(buff, n);
-}
 export function revokeBuff(resonator: Resonator, buff: Buff): void {
   ctx.state!.memberOf(resonator).revoke(buff);
 }

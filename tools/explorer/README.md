@@ -10,7 +10,7 @@ the site.
   worker threads (`skworker.ts` playing each candidate through `skbench.ts`, untraced, on a fresh State). The
   Liberation goes anywhere once, the echoes right before it or as the swap, and every string runs to an Outro
   with 100 Concerto. The presses are the kit's own (`SHOREKEEPER_PRESSES`), each tried at every engine timing
-  (last commit, instant, first hit, and each with a dash or jump after; never `.full()`), and the engine decides
+  (last commit, instant, first hit, and each with a dodge or jump after; never `.full()`), and the engine decides
   what may follow what: a timing it refuses, a cut it finds no frame for or a press cast outside its condition
   drops the string. The Concerto, forte and Collapsed Cores it prunes on are read off her state by hooks.
   - loops are searched behind the 5 fastest openers for each forte left (`SEEDS`), the 200 fastest openers

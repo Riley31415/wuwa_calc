@@ -1,10 +1,10 @@
-import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { runningAction, currentTeam, casting, queue, applyOn, applyTeam, applyCurrent, addBuff, revokeBuff, stacksOfTeam, isHeld, revokeTeam, revokeCurrent, addGain as addResource, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { ActionGroup, Action, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { DODGE, JUMP, ActionGroup, Action } from "../../engine/def/action.js";
 import { SWAPIN_OPENER, SWAPIN } from "../../engine/def/markers.js";
 import { HEALS, heal } from "../../engine/def/status.js";
 import { STELLAR_SYMPHONY } from "../../weapons/rectifier.js";
@@ -83,29 +83,25 @@ const collapseCore = (): void => {
   else queue(Butterfly);
 };
 
-const BA1 = skAction("Basic - Origin Calculus 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 23, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA1 = skAction("Origin Calculus 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 23,
+  animPriority: { 0: 2 }, bullets: [
     { hitFrame: 15, mv: 3178, energy: 50, concerto: 160, offtune: 2664, forte1: 1, updateDebuffs: collapseCore },
   ]});
 
-const DC = skAction("Dodge Counter - Origin Calculus", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], animFrames: 33,
-  animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DC = skAction("Origin Calculus", { cast: Cast.DodgeCounter,
+  animFrames: 33, animPriority: { 0: 2 }, castPriority: 2, bullets: [
     { hitFrame: 8, mv: 8748, energy: 138, concerto: 440, offtune: 4400, forte1: 1, updateDebuffs: collapseCore },
     { hitFrame: 20, mv: 8748, energy: 138, concerto: 440, offtune: 4400, updateDebuffs: collapseCore },
   ]});
 
-const MA = skAction("Mid-air - Origin Calculus Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair, maxForte1: 4, endPosition: Position.Grounded, animFrames: 50,
-  animPriority: { 0: 6, 50: 2 }, castPriority: 6,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const MA = skAction("Origin Calculus Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
+  maxForte1: 4, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6,
+  bullets: [
     { hitFrame: 46, mv: 7396, energy: 155, concerto: 500, offtune: 4960, forte1: 1, updateDebuffs: collapseCore },
   ]});
 
-const Skill = skAction("Skill - Chaos Theory", { input: Input.Skill, animFrames: 39,
-  animPriority: { 0: 4, 39: 2 }, castPriority: 5, cooldown: 60 * 16, node: Node.Skill, cast: Cast.Skill,
-  type: Type.Skill, bullets: [
+const Skill = skAction("Chaos Theory", { cast: Cast.Skill, animFrames: 39, animPriority: { 0: 4, 39: 2 },
+  castPriority: 5, cooldown: 60 * 16, bullets: [
     { hitFrame: 16, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 55, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
     { hitFrame: 58, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
@@ -114,9 +110,8 @@ const Skill = skAction("Skill - Chaos Theory", { input: Input.Skill, animFrames:
     { hitFrame: 65, commitFrame: 17, mv: 3131, energy: 200, concerto: 200, offtune: 1050 },
   ], castConcerto: 2000});
 
-const Illation = skAction("Forte Heavy - Illation", { castStamina: -2500, input: Input.BasicHold, minForte1: 5,
-  animFrames: 48,
-  animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const Illation = skAction("Illation", { cast: Cast.Heavy, castStamina: -2500, minForte1: 5, animFrames: 48,
+  animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, bullets: [
     { hitFrame: 22, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
     { hitFrame: 34, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
     { hitFrame: 46, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
@@ -124,51 +119,44 @@ const Illation = skAction("Forte Heavy - Illation", { castStamina: -2500, input:
     { hitFrame: 64, commitFrame: 5, mv: 1897, energy: 40, offtune: 1272 },
   ], castConcerto: 600, castForte1: -5, updateBuffs: turnCores});
 
-const Transmutation = skAction("Forte Mid-air - Transmutation", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair, minForte1: 5, endPosition: Position.Grounded, animFrames: 50,
-  animPriority: { 0: 6, 50: 2 }, castPriority: 6,
-  node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const Transmutation = skAction("Transmutation", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
+  minForte1: 5, endPosition: Position.Grounded, animFrames: 50, animPriority: { 0: 6, 50: 2 }, castPriority: 6,
+  node: Node.Forte, bullets: [
     { hitFrame: 46, mv: 7396, energy: 155, offtune: 4960 },
   ], castConcerto: 600, castForte1: -5, updateBuffs: turnCores});
-const BA2 = skAction("Basic - Origin Calculus 2", { input: Input.Basic, inputPriority: 1,
-  after: [BA1, MA, Transmutation, Skill], castPosition: Position.Grounded, animFrames: 33, animPriority: { 0: 2 },
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA2 = skAction("Origin Calculus 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1, MA, Transmutation, Skill],
+  castPosition: Position.Grounded, animFrames: 33, animPriority: { 0: 2 }, bullets: [
     { hitFrame: 8, mv: 2386, energy: 38, concerto: 120, offtune: 2000, forte1: 1, updateDebuffs: collapseCore },
     { hitFrame: 20, mv: 2386, energy: 38, concerto: 120, offtune: 2000, updateDebuffs: collapseCore },
   ]});
-const BA3 = skAction("Basic - Origin Calculus 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 47, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA3 = skAction("Origin Calculus 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 47,
+  animPriority: { 0: 2 }, bullets: [
     { hitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, updateDebuffs: collapseCore },
     { hitFrame: 29, commitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, forte1: 1 },
     { hitFrame: 38, commitFrame: 20, mv: 2332, energy: 37, concerto: 118, offtune: 1955, forte1: 1 },
   ]});
-const BA4 = skAction("Basic - Origin Calculus 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 52, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA4 = skAction("Origin Calculus 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 52,
+  animPriority: { 0: 2 }, bullets: [
     { hitFrame: 25, mv: 7272, energy: 115, concerto: 366, offtune: 6096, forte1: 1, updateDebuffs: collapseCore },
   ]});
 
-const FHA = new ActionGroup("Forte Heavy - Illation", [Illation]);
-const FMA = new ActionGroup("Forte Mid-air - Transmutation", [Transmutation]);
+const FHA = new ActionGroup([Illation]);
+const FMA = new ActionGroup([Transmutation]);
 
-const Liberation = skAction("Liberation - End Loop", {
-  input: Input.Liberation, animFrames: 207, castPriority: 10, timestop: [0, 207], motionStop: [0, 207],
-    cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, castEnergy: -17500,
-  updateBuffs: () => {
+const Liberation = skAction("End Loop", { cast: Cast.Liberation, animFrames: 207, timestop: [0, 207],
+  motionStop: [0, 207], cooldown: 60 * 25, castEnergy: -17500, updateBuffs: () => {
     endRealm();
     applyTeam(REALM_LIFE[isHeld(SK_S1) ? 1 : 0]!, 1);
     applyTeam(OUTER_REALM, 1);
     if (isHeld(SK_S2)) applyTeam(SK_S2_TEAM, 1);
     revokeTeam(REALM_HEALS);
     applyTeam(REALM_HEALS, 1);
-  },
+  }
 });
 
-const Intro = skAction("Intro - Enlightenment", { input: Input.Intro, endPosition: Position.Grounded,
-  qteFrames: 40, animFrames: 85, blocks: { swap: 65 }, animPriority: { 85: 2 }, castPriority: 10, motionStop: [0, 36],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Skill, bullets: [
+const Intro = skAction("Enlightenment", { cast: Cast.Intro, qteFrames: 40,
+  animFrames: 85, blocks: { swap: 65 }, animPriority: { 85: 2 }, castPriority: 10, motionStop: [0, 36],
+  type: Type.Skill, bullets: [
     { hitFrame: 38, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 82, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
     { hitFrame: 85, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
@@ -176,27 +164,23 @@ const Intro = skAction("Intro - Enlightenment", { input: Input.Intro, endPositio
     { hitFrame: 90, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
     { hitFrame: 92, commitFrame: 44, mv: 4530, energy: 200, concerto: 200, offtune: 2279 },
   ]});
-const EIntro = skAction("Intro - Discernment", { endPosition: Position.Grounded, qteFrames: 142,
-  input: Input.Intro, inputPriority: 1, holds: SUPERNAL_REALM, animFrames: 215, castPriority: 10, timestop: [0, 142],
-    motionStop: [0, 141],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Liberation, scaling: Scaling.Hp, bullets: [
+const EIntro = skAction("Discernment", { cast: Cast.Intro, qteFrames: 142,
+  inputPriority: 1, holds: SUPERNAL_REALM, animFrames: 215, castPriority: 10, timestop: [0, 142], motionStop: [0, 141],
+  type: Type.Liberation, scaling: Scaling.Hp, bullets: [
     { hitFrame: 143, mv: 1964, energy: 334, offtune: 24414 },
     { hitFrame: 144, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 155, commitFrame: 143, mv: 1964, energy: 334, offtune: 24414 },
     { hitFrame: 167, commitFrame: 143, mv: 1964, energy: 334, offtune: 24414 },
-  ], castConcerto: 1000,
-  applyStats: () => { addStat(Stat.CritRate, 100); },
-  updateBuffs: () => {
+  ], castConcerto: 1000, applyStats: () => { addStat(Stat.CritRate, 100); }, updateBuffs: () => {
     if (isHeld(SK_S1)) return;
     endRealm();
     const rover = currentTeam().slots.find((s) => s.resonator?.name.includes("Rover"))?.resonator;
     if (rover) revokeBuff(rover, SK_ROVER_GRAVITATION);
-  },
+  }
 });
 
-const Outro = skAction("Outro - Binary Butterfly", {
-  animFrames: 0, cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => applyTeam(SK_OUTRO, 1),
+const Outro = skAction("Binary Butterfly", { cast: Cast.Outro, animFrames: 0,
+  updateBuffs: () => applyTeam(SK_OUTRO, 1)
 });
 
 const SK_OUTRO = new Buff({
@@ -271,7 +255,8 @@ const SHOREKEEPER_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Rectifier,
   color: "#728cf3",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, DC, MA, MA.swapIn(), Skill, Illation, Transmutation, Liberation, Intro,
+  actions: [BA1, BA1.swapIn(), BA2, BA3, BA4, DC, MA, MA.swapIn(), Skill, Illation, Transmutation,
+    Transmutation.swapIn(), Liberation, Intro,
     EIntro, Outro],
   maxEnergy: 17500,
   maxForte1: 5,
@@ -292,30 +277,68 @@ const SHOREKEEPER_RESONATOR = new Resonator({
 
 });
 
-const BA1234 = new ActionGroup("Basic - Origin Calculus 1234", [BA1, BA2, BA3, BA4]);
-const BA123 = new ActionGroup("Basic - Origin Calculus 123", [BA1, BA2, BA3]);
-const BA23 = new ActionGroup("Basic - Origin Calculus 23", [BA2, BA3]);
-const BA12 = new ActionGroup("Basic - Origin Calculus 12", [BA1, BA2]);
+const BA1234 = new ActionGroup([BA1, BA2, BA3, BA4]);
+const BA123 = new ActionGroup([BA1, BA2, BA3]);
+const BA23 = new ActionGroup([BA2, BA3]);
+const BA12 = new ActionGroup([BA1, BA2]);
 
 const SK_LOOP = new Rotation([
   SWAPIN_OPENER,
-  BA123, Liberation, Skill, BA23, FHA.dash(),
+  BA123, Liberation, Skill, BA23, FHA.commit(0, DODGE),
   FALLACY, SPACETREK_EXPLORER, FORMRENDER,
-  BA123, FHA.jump(), MA.instaSwap(), Outro,
+  BA123, FHA.commit(0, JUMP), MA.insta(), Outro,
 
   SWAPIN,
-  BA12, Skill.dash(), BA123.noBreak(), FHA.dash(), BA123, FHA.jump(),
-  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, MA.instaSwap(), Outro,
+  BA12, Skill.commit(0, DODGE), BA123.noBreak(), FHA.commit(0, DODGE), BA123, FHA.commit(0, JUMP),
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, MA.insta(), Outro,
 
   Intro, EIntro,
   BA12, Skill, 
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation,
-  BA12.hit(), FHA.jump(), MA.instaSwap(), Outro,
+  BA12.hit(1), FHA.commit(0, JUMP), MA.insta(), Outro,
 
   Intro.firstIntro(),
   BA123, Skill, 
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation,
-  BA12.hit(), FHA.jump(), MA.instaSwap(), Outro,
+  BA12.hit(1), FHA.commit(0, JUMP), MA.insta(), Outro,
+]);
+
+const SK_LOOP_S3 = new Rotation([
+  SWAPIN_OPENER,
+  BA123, Liberation, Skill, BA23, FHA.commit(0, DODGE),
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
+
+  SWAPIN,
+  BA12, Skill.commit(0, DODGE), BA123.noBreak(), FHA.commit(0, DODGE), BA123, FHA.commit(0, JUMP),
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, MA.insta(), Outro,
+
+  Intro, EIntro,
+  BA12, Skill,
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation,
+  BA12.hit(1), FHA.commit(0, JUMP), MA.insta(), Outro,
+
+  Intro.firstIntro(),
+  BA123, Skill,
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation,
+  BA12.hit(1), FHA.commit(0, JUMP), MA.insta(), Outro,
+]);
+
+const SK_LOOP_S3_SHORT = new Rotation([
+  SWAPIN_OPENER,
+  BA123, Liberation, Skill, BA23, FHA.commit(0, DODGE),
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
+
+  SWAPIN,
+  BA12, Skill.commit(0, DODGE), BA123.noBreak(), FHA.commit(0, DODGE), BA123, FHA.commit(0, JUMP),
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, MA.insta(), Outro,
+
+  Intro, EIntro,
+  BA12, Skill,
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, Outro,
+
+  Intro.firstIntro(),
+  BA123, Skill,
+  FALLACY, SPACETREK_EXPLORER, FORMRENDER, Liberation, Outro,
 ]);
 
 export const SHOREKEEPER = new Loadout({
@@ -338,7 +361,7 @@ export const SHOREKEEPER = new Loadout({
       Substat.Heavy, Substat.Basic),
   }),
   sequences: [SK_S1, SK_S2, SK_S3, SK_S4, SK_S5, SK_S6],
-    rotation: SK_LOOP,
+  rotation: { 0: SK_LOOP, 3: [SK_LOOP_S3, SK_LOOP_S3_SHORT, SK_LOOP] },
 });
 
 export const SHOREKEEPER_PRESSES = { BA1, BA2, BA3, BA4, MA, Skill, FHA, FMA, Liberation, Outro, Intro, EIntro, BA123,

@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { appliedByMe, currentCast, currentHit, currentTeam, isCast, lastHit, runningAction, runningAnyOf, queueQTE, applyCurrent, applyEnemy, isHeld, removeStack, revokeCurrent, setStacksSelf, stacksOf, addGain, forte1, addStatAs, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, SUCCESSFUL_DODGE, SWAP } from "../../engine/def/action.js";
+import { DODGE, Action, ActionGroup, SWAP } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import type { BulletDef } from "../../engine/def/actiondef.js";
 import type { TeamMember } from "../../engine/state/member.js";
@@ -46,77 +46,55 @@ const devours = (bullets: BulletDef[], held: number[], empty: number): BulletDef
   return bullets.map((b, i) => ({ ...b, updateDebuffs: () => devour(held[i]!, rate) }));
 };
 
-const DC = annaAction("Dodge Counter - Rosed Silverthorn", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  lacks: ECLIPSE, animFrames: 60, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
-  type: Type.Basic,
+const DC = annaAction("Rosed Silverthorn", { cast: Cast.DodgeCounter,
+  lacks: ECLIPSE, animFrames: 60, animPriority: { 0: 2 }, castPriority: 8,
   bullets: [...hits([15, 7597, 100, 199, 3175], [[30, 38], 5698, 75, 149, 2381]), gluttony(19, 38)] });
-const BA1 = annaAction("Basic - Thornrose Prelude 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: ECLIPSE, animFrames: 19, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic,
-  bullets: [...hits([7, 3830, 81, 161, 2568]), gluttony(6, 7)] });
-const BA2 = annaAction("Basic - Thornrose Prelude 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  lacks: ECLIPSE, animFrames: 60, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic,
+const BA1 = annaAction("Thornrose Prelude 1", { cast: Cast.Basic, castPosition: Position.Grounded, lacks: ECLIPSE,
+  animFrames: 19, animPriority: { 0: 2 }, bullets: [...hits([7, 3830, 81, 161, 2568]), gluttony(6, 7)] });
+const BA2 = annaAction("Thornrose Prelude 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], lacks: ECLIPSE,
+  animFrames: 60, animPriority: { 0: 2 },
   bullets: [...hits([15, 4734, 100, 199, 3175], [[30, 38], 3550, 75, 149, 2381]), gluttony(19, 38)] });
-const BA3 = annaAction("Basic - Thornrose Prelude 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC],
-  lacks: ECLIPSE, animFrames: 173, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic,
+const BA3 = annaAction("Thornrose Prelude 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC], lacks: ECLIPSE,
+  animFrames: 173, animPriority: { 0: 2 },
   bullets: [...hits([[9, 10, 19, 28, 38, 46, 55, 64, 73, 82, 92, 101, 110, 119, 128, 137, 146, 155, 163, 172], 1790,
-    38, 75, 1200]), gluttony(60, 172)],
-  updateBuffs: () => applyCurrent(BUD, 1) });
-const Efflorescent = annaAction("Basic - Thornrose Prelude: Efflorescent", { input: Input.Basic, inputPriority: 2,
-  castPosition: Position.Grounded, holds: BUD, animFrames: 73, animPriority: { 0: 2 }, castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+    38, 75, 1200]), gluttony(60, 172)], updateBuffs: () => applyCurrent(BUD, 1) });
+const Efflorescent = annaAction("Thornrose Prelude: Efflorescent", { cast: Cast.Basic, inputPriority: 2,
+  castPosition: Position.Grounded, holds: BUD, animFrames: 73, animPriority: { 0: 2 },
   bullets: [...hits([[3, 10, 15, 21], 1093, 23, 46, 733, 3], [48, 10196, 214, 428, 6838]), gluttony(23, 48)],
   updateBuffs: () => revokeCurrent(BUD) });
-const EfflorescentHold = annaAction("Basic - Thornrose Prelude: Efflorescent (Liberation)",
-  { input: Input.LiberationHold, holds: ECLIPSE, animFrames: 73, animPriority: { 0: 2 }, castPriority: 10,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [...hits([[4, 11, 16, 22], 1093, 23, 46, 733, 4], [48, 10196, 214, 428, 6838]), gluttony(23, 48)],
-  resetForte1: true, resetForte2: true,
-  updateBuffs: () => revokeCurrent(ECLIPSE) });
-const MA = annaAction("Mid-air - Rosed Silverthorn Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
+const EfflorescentHold = annaAction("Thornrose Prelude: Efflorescent (Liberation)",
+  { cast: Cast.Basic, input: Input.LiberationHold, holds: ECLIPSE, animFrames: 73, animPriority: { 0: 2 },
+    castPriority: 10,
+    bullets: [...hits([[4, 11, 16, 22], 1093, 23, 46, 733, 4], [48, 10196, 214, 428, 6838]), gluttony(23, 48)],
+    resetForte1: true, resetForte2: true, updateBuffs: () => revokeCurrent(ECLIPSE) });
+const MA = annaAction("Rosed Silverthorn Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
   endPosition: Position.Grounded, lacks: ECLIPSE, animFrames: 51, animPriority: { 0: 6 }, castPriority: 6,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: hits([34, 10152, 213, 426, 6808]) });
-const RosetteVoracity = annaAction("Skill - Rosette Voracity", { input: Input.Skill, lacks: ECLIPSE, maxForte1: 99,
-  animFrames: 59, animPriority: { 0: 4, 54: 2 }, castPriority: 4, cooldown: 60 * 12, node: Node.Skill,
-    cast: Cast.Skill,
-  type: Type.Skill,
+const RosetteVoracity = annaAction("Rosette Voracity", { cast: Cast.Skill, lacks: ECLIPSE, maxForte1: 99,
+  animFrames: 59, animPriority: { 0: 4, 54: 2 }, castPriority: 4, cooldown: 60 * 12,
   bullets: hits([10, 4656, 117, 196, 3122], [53, 6983, 176, 293, 4683, 43]), castForte1: 30,
   updateBuffs: () => applyCurrent(BUD, 1) });
 
-const EDC = annaAction("Dodge Counter - Eclipse Phantom", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  holds: ECLIPSE, animFrames: 56, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
-  type: Type.Basic,
+const EDC = annaAction("Eclipse Phantom", { cast: Cast.DodgeCounter,
+  holds: ECLIPSE, animFrames: 56, animPriority: { 0: 2 }, castPriority: 8,
   bullets: devours(hits([[5, 21], 9045, 82, 163, 2604], [[32, 38], 6030, 55, 109, 1736, 32]), [3, 3, 2, 2], 4) });
-const Thorncage = annaAction("Skill - Voracity: Thorncage", { input: Input.Skill, holds: ECLIPSE, animFrames: 53,
-  animPriority: { 0: 4, 50: 1 }, castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill,
-  type: Type.Skill,
-  bullets: hits([[6, 13, 18], 1454, 37, 128, 975], [42, 6542, 166, 575, 4388]),
-  updateBuffs: () => devour(30, 0.5) });
-const CBA1 = annaAction("Basic - Crescent Moon Waltz 1", { input: Input.Basic, castPosition: Position.Grounded,
-  holds: ECLIPSE, animFrames: 30, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic,
-  bullets: devours(hits([18, 5905, 124, 248, 3960]), [5], 2) });
-const CBA2 = annaAction("Basic - Crescent Moon Waltz 2", { input: Input.Basic, inputPriority: 1,
-  after: [CBA1, Thorncage], holds: ECLIPSE, animFrames: 56, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic,
+const Thorncage = annaAction("Voracity: Thorncage", { cast: Cast.Skill, holds: ECLIPSE, animFrames: 53,
+  animPriority: { 0: 4, 50: 1 }, castPriority: 4, cooldown: 60 * 12,
+  bullets: hits([[6, 13, 18], 1454, 37, 128, 975], [42, 6542, 166, 575, 4388]), updateBuffs: () => devour(30, 0.5) });
+const CBA1 = annaAction("Crescent Moon Waltz 1", { cast: Cast.Basic, castPosition: Position.Grounded, holds: ECLIPSE,
+  animFrames: 30, animPriority: { 0: 2 }, bullets: devours(hits([18, 5905, 124, 248, 3960]), [5], 2) });
+const CBA2 = annaAction("Crescent Moon Waltz 2", { cast: Cast.Basic, inputPriority: 1, after: [CBA1, Thorncage],
+  holds: ECLIPSE, animFrames: 56, animPriority: { 0: 2 },
   bullets: devours(hits([[5, 21], 3883, 82, 73, 2604], [[32, 38], 2589, 55, 49, 1736, 32]), [3, 3, 2, 2], 4) });
-const Overture = annaAction("Basic - Crescent Moon Waltz: Overture", { input: Input.Basic, inputPriority: 1,
-  after: [CBA2, EDC], holds: ECLIPSE, animFrames: 63, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic,
+const Overture = annaAction("Crescent Moon Waltz: Overture", { cast: Cast.Basic, inputPriority: 1, after: [CBA2, EDC],
+  holds: ECLIPSE, animFrames: 63, animPriority: { 0: 2 },
   bullets: [...hits([[17, 24, 29, 35, 42], 785, 17, 33, 527, 17], [51, 9152, 192, 384, 6138]), gluttony(28, 51)] });
-const CBA3 = annaAction("Basic - Crescent Moon Waltz 3", { input: Input.BasicHold, inputPriority: 1,
-  after: [CBA2, Overture, EDC], holds: ECLIPSE, animFrames: 48, animPriority: { 0: 2 }, castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const CBA3 = annaAction("Crescent Moon Waltz 3", { cast: Cast.Basic, input: Input.BasicHold, inputPriority: 1,
+  after: [CBA2, Overture, EDC], holds: ECLIPSE, animFrames: 48, animPriority: { 0: 2 },
   bullets: devours(hits([[6, 13, 21, 29], 1098, 23, 36, 736], [37, 6585, 138, 216, 4416]), [2, 2, 2, 2, 12], 10) });
-const CBA4 = annaAction("Basic - Crescent Moon Waltz 4", { input: Input.BasicHold, inputPriority: 1, after: [CBA3],
-  holds: ECLIPSE, animFrames: 94, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic,
+const CBA3AfterOverture = CBA3.onInput(Input.Basic, { inputPriority: 1, after: [Overture], holds: ECLIPSE });
+const CBA4 = annaAction("Crescent Moon Waltz 4", { cast: Cast.Basic, input: Input.BasicHold, inputPriority: 1,
+  after: [CBA3], holds: ECLIPSE, animFrames: 94, animPriority: { 0: 2 },
   bullets: devours(hits([[3, 9, 14, 20], 900, 19, 31, 603, 3], [56, 8392, 176, 282, 5628]), [3, 3, 3, 3, 28], 15),
   updateBuffs: () => {
     const n = Math.min(40, stacksOf(BLOODTHIRST));
@@ -124,71 +102,54 @@ const CBA4 = annaAction("Basic - Crescent Moon Waltz 4", { input: Input.BasicHol
     removeStack(BLOODTHIRST, n);
     revokeCurrent(BLOODBATHED_READY);
     applyCurrent(BLOODBATHED_READY, n);
-  },
+  }
 });
-const Finale = annaAction("Basic - Crescent Moon Waltz: Finale", { input: Input.Basic, inputPriority: 1, after: [CBA3],
-  holds: ECLIPSE, animFrames: 125, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic,
+const Finale = annaAction("Crescent Moon Waltz: Finale", { cast: Cast.Basic, inputPriority: 1, after: [CBA3],
+  holds: ECLIPSE, animFrames: 125, animPriority: { 0: 2 },
   bullets: devours(hits([[11, 32], 4470, 94, 188, 2998], [81, 5960, 125, 250, 3997]), [12, 12, 16], 16) });
-const EMA = annaAction("Mid-air - Eclipse Phantom Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
+const EMA = annaAction("Eclipse Phantom Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
   endPosition: Position.Grounded, holds: ECLIPSE, animFrames: 68, animPriority: { 0: 6 }, castPriority: 6,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: hits([38, 20058, 281, 561, 8968]) });
 
-const Pyre = annaAction("Forte Skill - Pyre of Desire", { input: Input.Skill, inputPriority: 1, lacks: ECLIPSE,
-  minForte1: 100, animFrames: 99, blocks: { swap: 98 }, animPriority: { 0: 10 }, castPriority: 4, node: Node.Forte,
-  cast: Cast.Skill, type: Type.Skill,
+const Pyre = annaAction("Pyre of Desire", { cast: Cast.Skill, inputPriority: 1, lacks: ECLIPSE, minForte1: 100,
+  animFrames: 99, blocks: { swap: 98 }, animPriority: { 0: 10 }, castPriority: 4, node: Node.Forte,
   bullets: hits([18, 2148, 150, 240, 1440], [[32, 39, 44, 50, 57, 63, 68], 307, 22, 35, 206], [81, 17178, 1200, 1920,
-    11520]),
-  resetForte2: true,
-  updateBuffs: () => {
+    11520]), resetForte2: true, updateBuffs: () => {
     revokeCurrent(BUD);
     applyCurrent(ECLIPSE, 1);
-  },
+  }
 });
-const Eclipse = annaAction("Forte Skill - Voracity: Eclipse", { input: Input.Skill, inputPriority: 2, holds: ECLIPSE,
-  minForte2: 100, cooldown: 60 * 25, animFrames: 181, blocks: { swap: 162 }, animPriority: { 0: 10 }, castPriority: 6,
-  timestop: [0, 162], motionStop: [0, 162], node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
+const Eclipse = annaAction("Voracity: Eclipse", { cast: Cast.Skill, inputPriority: 2, holds: ECLIPSE, minForte2: 100,
+  cooldown: 60 * 25, animFrames: 181, blocks: { swap: 162 }, animPriority: { 0: 10 }, castPriority: 6,
+  timestop: [0, 162], motionStop: [0, 162], node: Node.Forte, type: Type.Basic,
   bullets: hits([[58, 65, 70, 76], 6362, 100, 100, 2400], [[130, 137, 142, 148], 6362, 100, 100, 2400, 130],
-    [150, 76344, 1200, 1200, 28800]),
-  resetForte2: true,
-  updateBuffs: () => {
+    [150, 76344, 1200, 1200, 28800]), resetForte2: true, updateBuffs: () => {
     const n = Math.min(100, stacksOf(BLOODTHIRST));
     if (!n) return;
     removeStack(BLOODTHIRST, n);
     applyCurrent(ECLIPSE_FEAST, n);
-  },
+  }
 });
-const Evernight = annaAction("Forte Skill - Voracity: Evernight", { input: Input.Skill, inputPriority: 1,
-  holds: ECLIPSE, minForte2: 100, animFrames: 181, blocks: { swap: 162 }, animPriority: { 0: 10 }, castPriority: 6,
-  timestop: [0, 162], motionStop: [0, 162], node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
+const Evernight = annaAction("Voracity: Evernight", { cast: Cast.Skill, inputPriority: 1, holds: ECLIPSE,
+  minForte2: 100, animFrames: 181, blocks: { swap: 162 }, animPriority: { 0: 10 }, castPriority: 6, timestop: [0, 162],
+  motionStop: [0, 162], node: Node.Forte, type: Type.Basic,
   bullets: hits([[58, 65, 70, 76], 1591, 100, 100, 2400], [[130, 137, 142, 148], 1591, 100, 100, 2400, 130],
-    [150, 19086, 1200, 1200, 28800]),
-  resetForte2: true });
+    [150, 19086, 1200, 1200, 28800]), resetForte2: true });
 
-const Liberation = annaAction("Liberation - Moonlit Kiss", {
-  input: Input.Liberation, animFrames: 288, blocks: { swap: 288 }, animPriority: { 0: 10 }, castPriority: 10,
-    timestop: [0, 288], motionStop: [0, 288], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
-  bullets: hits([240, 95429, 0, 0, 48000]), castEnergy: -12500,
-  updateBuffs: () => applyCurrent(BLOODTHIRST, 40),
+const Liberation = annaAction("Moonlit Kiss", { cast: Cast.Liberation, animFrames: 288, blocks: { swap: 288 },
+  animPriority: { 0: 10 }, timestop: [0, 288], motionStop: [0, 288], cooldown: 60 * 25,
+  bullets: hits([240, 95429, 0, 0, 48000]), castEnergy: -12500, updateBuffs: () => applyCurrent(BLOODTHIRST, 40)
 });
 
-const Intro = annaAction("Intro - Thornrose Bloodrite", { input: Input.Intro, endPosition: Position.Grounded,
-  animFrames: 67, blocks: { swap: 60 }, animPriority: { 0: 11 }, castPriority: 11, motionStop: [0, 48],
-    node: Node.Intro,
-  cast: Cast.Intro, type: Type.Intro,
+const Intro = annaAction("Thornrose Bloodrite", { cast: Cast.Intro, animFrames: 67,
+  blocks: { swap: 60 }, animPriority: { 0: 11 }, motionStop: [0, 48],
   bullets: hits([[4, 11, 16, 22], 1003, 22, 43, 673, 4], [48, 9361, 197, 393, 6278]), resetForte1: true, castForte1: 70,
-    resetForte2: true,
-  updateBuffs: () => revokeCurrent(ECLIPSE),
+  resetForte2: true, updateBuffs: () => revokeCurrent(ECLIPSE)
 });
 
 const TuneBreak = tuneBreak(91, 90, [0, 90], [0, 54], [[76, 160000]]);
 
-const Outro = annaAction("Outro - Lingering Scent", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+const Outro = annaAction("Lingering Scent", { cast: Cast.Outro, animFrames: 0,
   updateBuffs: () => {
     queueQTE(isHeld(MODE_CONCORD) ? LINGERING_CONCORD : LINGERING_RUPTURE);
     if (!isHeld(BLOODBATHED_READY)) return;
@@ -197,15 +158,15 @@ const Outro = annaAction("Outro - Lingering Scent", {
     queueQTE(BLOODBATHED);
     if (isHeld(AN_S2) && isHeld(MODE_RUPTURE)) queueQTE(BLOODBATHED_S2);
     if (isHeld(AN_S6)) queueQTE(EVERNIGHT_REVELRY_AMP);
-  },
+  }
 });
 
-const BloomConcord = annaAction("Tune Concord Response - Bloom of Voracity", {
+const BloomConcord = annaAction("Bloom of Voracity", {
   animFrames: 0, field: concordResponseField("Anna: Bloom of Voracity"),
   node: Node.Forte, cast: Cast.ConcordResponse, type: Type.Concord, scaling: Scaling.Concord,
     bullets: [{ hitFrame: 0, mv: 19881 }],
 });
-const BloomRupture = annaAction("Tune Rupture Response - Bloom of Voracity", {
+const BloomRupture = annaAction("Bloom of Voracity", {
   animFrames: 0,
   node: Node.Forte, cast: Cast.RuptureResponse, type: Type.Rupture, scaling: Scaling.Tune,
     bullets: [{ hitFrame: 0, mv: 225894 }],
@@ -392,8 +353,11 @@ export const ANNA_RESONATOR = new Resonator({
   element: Attribute.Fusion,
   weapon: WeaponType.Rectifier,
   color: "#e26b77",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, Efflorescent, EfflorescentHold, MA, MA.swapIn(), DC, RosetteVoracity, Pyre,
-    CBA1, CBA1.swapIn(), CBA2, Overture, CBA3, CBA4, Finale, EMA, EMA.swapIn(), EDC, Thorncage, Eclipse, Evernight,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, lacks: ECLIPSE }), BA3, Efflorescent,
+    EfflorescentHold, MA, MA.swapIn(), DC, RosetteVoracity, Pyre,
+    CBA1, CBA2, CBA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, holds: ECLIPSE }), Overture, CBA3,
+      CBA3AfterOverture, CBA4, Finale, EMA, EMA.swapIn(), EDC, Thorncage,
+      Eclipse, Evernight,
     Liberation, Intro, Outro, TuneBreak],
   maxEnergy: 12500,
   maxForte1: 100,
@@ -404,29 +368,27 @@ export const ANNA_RESONATOR = new Resonator({
   ],
 });
 
-const CBA12 = new ActionGroup("Basic - Crescent Moon Waltz 12", [CBA1, CBA2]);
-const CBA123 = new ActionGroup("Basic - Crescent Moon Waltz 123", [CBA1, CBA2, CBA3]);
-const CBA234 = new ActionGroup("Basic - Crescent Moon Waltz 234", [CBA2, CBA3, CBA4]);
-const CBA1234 = new ActionGroup("Basic - Crescent Moon Waltz 1234", [CBA1, CBA2, CBA3, CBA4]);
-const CBA123finale = new ActionGroup("Basic - Crescent Moon Waltz 123 Finale", [CBA1, CBA2, CBA3, Finale]);
-const CBA23finale = new ActionGroup("Basic - Crescent Moon Waltz 23 Finale", [CBA2, CBA3, Finale]);
-const CBA12Overture34 = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 34", [CBA1, CBA2, Overture, CBA3,
-  CBA4]);
-const CBA12Overture3 = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 3", [CBA1, CBA2, Overture, CBA3]);
-const CBA2Overture34 = new ActionGroup("Basic - Crescent Moon Waltz 2 Overture 34", [CBA2, Overture, CBA3,CBA4]);
-const CBA2Overture3 = new ActionGroup("Basic - Crescent Moon Waltz 2 Overture 3", [CBA2, Overture, CBA3]);
-const CBA23 = new ActionGroup("Basic - Crescent Moon Waltz 23", [CBA2, CBA3]);
-const CBA2Overture3finale = new ActionGroup("Basic - Crescent Moon Waltz 2 Overture 3 Finale", [CBA2, Overture, CBA3,
-  Finale]);
-const CBA12Overture3finale = new ActionGroup("Basic - Crescent Moon Waltz 12 Overture 3 Finale", [CBA1, CBA2, Overture,
-  CBA3, Finale]);
+const CBA12 = new ActionGroup([CBA1, CBA2]);
+const CBA123 = new ActionGroup([CBA1, CBA2, CBA3]);
+const CBA234 = new ActionGroup([CBA2, CBA3, CBA4]);
+const CBA1234 = new ActionGroup([CBA1, CBA2, CBA3, CBA4]);
+const CBA123finale = new ActionGroup([CBA1, CBA2, CBA3, Finale], "Crescent Moon Waltz 123 Finale");
+const CBA23finale = new ActionGroup([CBA2, CBA3, Finale], "Crescent Moon Waltz 23 Finale");
+const CBA12Overture34 = new ActionGroup([CBA1, CBA2, Overture, CBA3, CBA4], "Crescent Moon Waltz 12 Overture 34");
+const CBA12Overture3 = new ActionGroup([CBA1, CBA2, Overture, CBA3], "Crescent Moon Waltz 12 Overture 3");
+const CBA2Overture34 = new ActionGroup([CBA2, Overture, CBA3, CBA4], "Crescent Moon Waltz 2 Overture 34");
+const CBA2Overture3 = new ActionGroup([CBA2, Overture, CBA3], "Crescent Moon Waltz 2 Overture 3");
+const CBA23 = new ActionGroup([CBA2, CBA3]);
+const CBA2Overture3finale = new ActionGroup([CBA2, Overture, CBA3, Finale], "Crescent Moon Waltz 2 Overture 3 Finale");
+const CBA12Overture3finale = new ActionGroup([CBA1, CBA2, Overture, CBA3, Finale],
+  "Crescent Moon Waltz 12 Overture 3 Finale");
 
-const BA123 = new ActionGroup("Basic - Thornrose Prelude 123", [BA1, BA2, BA3]);
+const BA23 = new ActionGroup([BA2, BA3]);
 
 const ANNA_ROT_SUBDPS = new Rotation([
-  SWAPIN, BA123, 
-  Intro, RosetteVoracity.hit(), 
-  POLEMOS, HYVATIA, HERON.instaDash(), STONEWALL_BRACER_1.instaDash(), VOIDWING_MOTH.instaDash(),
+  SWAPIN, BA23, 
+  Intro, RosetteVoracity.hit(1), 
+  POLEMOS, HYVATIA, HERON.insta(DODGE), STONEWALL_BRACER_1.insta(DODGE), VOIDWING_MOTH.insta(DODGE),
   Liberation, Pyre,
   Thorncage, CBA234, 
   Eclipse,
@@ -434,7 +396,7 @@ const ANNA_ROT_SUBDPS = new Rotation([
 ]);
 
 const ANNA_ROT_MDPS = new Rotation([
-  Intro, RosetteVoracity.hit(), 
+  Intro, RosetteVoracity.hit(1), 
   Liberation, Pyre, 
   Thorncage, CBA23finale, 
   Eclipse, 

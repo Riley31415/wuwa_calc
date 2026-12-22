@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { applied, appliedByMe, appliedByMember, onAction, runningAction, currentTeam, isActive, currentMember, runningAnyOf, runningBullet, chainAs, previousPress, queue, queueOn, queueQTE, applyCurrent, applyEnemy, applyTeam, removeStack, consume, revokeEnemy, revokeCurrent, revokeTeam, stacksOf, stacksOfEnemy, isHeld, addGain, forte2, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { DODGE, JUMP, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { SWAPIN_OPENER, SWAPIN } from "../../engine/def/markers.js";
 import { DODGE_GRANTS, DODGE_LACKS } from "../../engine/def/dodge.js";
 import { ActionField } from "../../engine/def/field.js";
@@ -20,7 +20,7 @@ import { substats, highSubs, Substat } from "../../echoes/substats.js";
 
 const GLACIO_BITE_FIELD = new ActionField("Hiyuki: Glacio Bite");
 const FINE_SNOW = new ActionField("Hiyuki: Fine Snow");
-const BITE_RUNGS: (Action | null)[] = GLACIO_CHAFE_ACTIONS.map((a) => a?.variant(a.name,
+const BITE_RUNGS: (Action | null)[] = GLACIO_CHAFE_ACTIONS.map((a) => a?.variant(a.label,
   { field: GLACIO_BITE_FIELD }) ?? null);
 const GLACIO_BITE_WINDOW = new Buff({ field: GLACIO_BITE_FIELD });
 const FINE_SNOW_WINDOW = new Buff({ field: FINE_SNOW });
@@ -53,29 +53,22 @@ const IAI_PLAYING: Buff = new Buff({
   },
 });
 
-const BA1 = hiyukiAction("Basic - Present Self 1", { input: Input.Basic, castPosition: Position.Grounded,
-  holds: PRESENT_SELF, lacks: FORECLAIMED_SELF, animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const BA1 = hiyukiAction("Present Self 1", { cast: Cast.Basic, castPosition: Position.Grounded, holds: PRESENT_SELF,
+  lacks: FORECLAIMED_SELF, animFrames: 32, bullets: [
     { hitFrame: 10, mv: 3772, energy: 64, concerto: 122, offtune: 2168 },
     { hitFrame: 25, mv: 3772, energy: 64, concerto: 122, offtune: 2168 },
   ]});
-const BA2 = hiyukiAction("Basic - Present Self 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  holds: PRESENT_SELF, animFrames: 38, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 20, mv: 9025, energy: 153, concerto: 292, offtune: 5188 }]});
-const MA = hiyukiAction("Mid-air - Present Self Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
+const BA2 = hiyukiAction("Present Self 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], holds: PRESENT_SELF,
+  animFrames: 38, bullets: [{ hitFrame: 20, mv: 9025, energy: 153, concerto: 292, offtune: 5188 }]});
+const MA = hiyukiAction("Present Self Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
   holds: PRESENT_SELF, lacks: FORECLAIMED_SELF, endPosition: Position.Grounded, animFrames: 52, animPriority: { 33: 5,
-  52: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 37, mv: 12818, energy: 217, concerto: 415, offtune: 7368 }]});
-const DC = hiyukiAction("Dodge Counter - Present Self 2", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  holds: PRESENT_SELF, animFrames: 38, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
+  52: 2 }, castPriority: 6, bullets: [{ hitFrame: 37, mv: 12818, energy: 217, concerto: 415, offtune: 7368 }]});
+const DC = hiyukiAction("Present Self 2", { cast: Cast.DodgeCounter,
+  holds: PRESENT_SELF, animFrames: 38, castPriority: 2,
   bullets: [{ hitFrame: 20, mv: 17375, energy: 294, concerto: 562, offtune: 9988 }]});
-const FrostSplinter = hiyukiAction("Heavy - Frost Splinter: Present Self", { castStamina: -2000, input: Input.BasicHold,
-  minForte1: 300,
-  holds: PRESENT_SELF,
-  animFrames: 132, animPriority: { 0: 9, 132: 2 }, castPriority: 2, blocks: { swap: 120 },
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Liberation, bullets: [
+const FrostSplinter = hiyukiAction("Frost Splinter: Present Self", { cast: Cast.Heavy, castStamina: -2000,
+  minForte1: 300, holds: PRESENT_SELF, animFrames: 132, animPriority: { 0: 9, 132: 2 }, castPriority: 2,
+  blocks: { swap: 120 }, type: Type.Liberation, bullets: [
     { hitFrame: 28, mv: 7931, energy: 131, concerto: 250, offtune: 4432 },
     { hitFrame: 44, mv: 7931, energy: 131, concerto: 250, offtune: 4432 },
     { hitFrame: 105, mv: 15861, energy: 261, concerto: 499, offtune: 8864,
@@ -83,58 +76,47 @@ const FrostSplinter = hiyukiAction("Heavy - Frost Splinter: Present Self", { cas
         CHAFE.updateDebuffs();
         applyCurrent(INWARD_VISION_READY, 1);
       } },
-  ],
-  castForte1: -300,
+  ], castForte1: -300
 });
 
-const UBA1 = hiyukiAction("Basic - Foreclaimed Self 1", { input: Input.Basic, castPosition: Position.Grounded,
-    holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-    type: Type.Liberation, bullets: [{ hitFrame: 10, mv: 4927, energy: 84, concerto: 160, offtune: 2832, forte2: 10,
+const UBA1 = hiyukiAction("Foreclaimed Self 1", { cast: Cast.Basic, castPosition: Position.Grounded,
+  holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 22, type: Type.Liberation,
+  bullets: [{ hitFrame: 10, mv: 4927, energy: 84, concerto: 160, offtune: 2832, forte2: 10,
     updateDebuffs: () => {
   if (isHeld(SPRINGLESS_1)) applyEnemy(GLACIO_CHAFE, 1);
 } }]});
-const FDC = hiyukiAction("Dodge Counter - Foreclaimed Self 2", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  holds: FORECLAIMED_SELF, animFrames: 34, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter,
-  type: Type.Liberation, bullets: [
+const FDC = hiyukiAction("Foreclaimed Self 2", { cast: Cast.DodgeCounter,
+  holds: FORECLAIMED_SELF, animFrames: 34, castPriority: 2, type: Type.Liberation, bullets: [
     { hitFrame: 10, mv: 8177, energy: 139, concerto: 265, offtune: 4700, forte2: 16 },
     { hitFrame: 25, commitFrame: 15, mv: 8177, energy: 139, concerto: 265, offtune: 4700, forte2: 16 },
   ]});
-const UMA1 = hiyukiAction("Mid-air - Foreclaimed Self 1", { castStamina: -500, input: Input.Basic,
-  castPosition: Position.Midair,
-  holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 46, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Liberation, bullets: [
+const UMA1 = hiyukiAction("Foreclaimed Self 1", { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair,
+  holds: FORECLAIMED_SELF, lacks: IAI_STANCE, animFrames: 46, castPriority: 2, type: Type.Liberation, bullets: [
     { hitFrame: 20, mv: 2883, energy: 49, concerto: 94, offtune: 1657, forte2: 6 },
     { hitFrame: 30, mv: 2883, energy: 49, concerto: 94, offtune: 1657, forte2: 6 },
     { hitFrame: 38, mv: 3843, energy: 65, concerto: 125, offtune: 2209, forte2: 7 },
   ]});
-const UMA2 = hiyukiAction("Mid-air - Foreclaimed Self 2", { castStamina: -500, input: Input.Basic, inputPriority: 1,
-  after: [UMA1],
-  castPosition: Position.Midair, holds: FORECLAIMED_SELF, animFrames: 50, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Liberation, bullets: [
+const UMA2 = hiyukiAction("Foreclaimed Self 2", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, after: [UMA1],
+  castPosition: Position.Midair, holds: FORECLAIMED_SELF, animFrames: 50, castPriority: 2, type: Type.Liberation,
+  bullets: [
     { hitFrame: 4, mv: 2609, energy: 45, concerto: 85, offtune: 1500, forte2: 5 },
     { hitFrame: 17, mv: 2609, energy: 45, concerto: 85, offtune: 1500, forte2: 5 },
     { hitFrame: 32, mv: 2609, energy: 45, concerto: 85, offtune: 1500, forte2: 5 },
     { hitFrame: 42, mv: 2609, energy: 45, concerto: 85, offtune: 1500, forte2: 5,
       ...CHAFE },
   ]});
-const UMA3 = hiyukiAction("Mid-air - Foreclaimed Self 3", { castStamina: -3000, input: Input.Basic, inputPriority: 1,
-  after: [UMA2],
+const UMA3 = hiyukiAction("Foreclaimed Self 3", { cast: Cast.Basic, castStamina: -3000, inputPriority: 1, after: [UMA2],
   castPosition: Position.Midair, holds: FORECLAIMED_SELF, endPosition: Position.Grounded, animFrames: 50,
-  animPriority: { 0: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation,
+  animPriority: { 0: 3 }, castPriority: 2, type: Type.Liberation,
   bullets: [{ hitFrame: 35, mv: 11160, energy: 189, concerto: 361, offtune: 6416, forte2: 22, ...CHAFE }]});
-const UMA3Hold = UMA3.variant(UMA3.name, { input: Input.BasicHold, inputPriority: 2, castPosition: Position.Midair,
+const UMA3Hold = UMA3.onInput(Input.BasicHold, { inputPriority: 2, castPosition: Position.Midair,
   holds: FORECLAIMED_SELF });
-UMA3Hold.formOf = UMA3;
-const UHA = hiyukiAction("Heavy - Foreclaimed Self", { castStamina: -2000, input: Input.BasicHold,
-  holds: FORECLAIMED_SELF, animFrames: 47,
-  animPriority: { 47: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Liberation,
+const UHA = hiyukiAction("Foreclaimed Self", { cast: Cast.Heavy, castStamina: -2000, holds: FORECLAIMED_SELF,
+  animFrames: 47, animPriority: { 47: 2 }, castPriority: 3, type: Type.Liberation,
   bullets: [{ hitFrame: 34, mv: 10716, energy: 181, concerto: 347, offtune: 6160, forte2: 21 }]});
-const FHA = hiyukiAction("Forte Heavy - Bitterfrost: Foreclaimed Self", { castStamina: -2000,
-  endPosition: Position.Grounded,
-  input: Input.BasicHold, inputPriority: 1, minForte3: 3, holds: FORECLAIMED_SELF, animFrames: 150,
-  animPriority: { 0: 10 }, castPriority: 2, timestop: [0, 150], motionStop: [0, 150],
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Liberation, bullets: [
+const FHA = hiyukiAction("Bitterfrost: Foreclaimed Self", { cast: Cast.Heavy, castStamina: -2000,
+  endPosition: Position.Grounded, inputPriority: 1, minForte3: 3, holds: FORECLAIMED_SELF, animFrames: 150,
+  animPriority: { 0: 10 }, castPriority: 2, timestop: [0, 150], motionStop: [0, 150], type: Type.Liberation, bullets: [
     { hitFrame: 10, mv: 1541, energy: 20, offtune: 2100 },
     { hitFrame: 17, commitFrame: 10, mv: 1541, energy: 20, offtune: 2100 },
     { hitFrame: 24, commitFrame: 10, mv: 1541, energy: 20, offtune: 2100 },
@@ -145,34 +127,29 @@ const FHA = hiyukiAction("Forte Heavy - Bitterfrost: Foreclaimed Self", { castSt
     { hitFrame: 60, commitFrame: 10, mv: 1541, energy: 20, offtune: 2100 },
     { hitFrame: 132, mv: 49305, energy: 640, offtune: 67200,
       ...CHAFE },
-  ], castConcerto: 1000,
-  castForte3: -3,
-  updateBuffs: () => applyCurrent(SNOWFORGED_BLADE, 1),
+  ], castConcerto: 1000, castForte3: -3, updateBuffs: () => applyCurrent(SNOWFORGED_BLADE, 1)
 });
 
-const Skill = hiyukiAction("Skill - Frostblight: Present Self", {
-  input: Input.Skill, holds: PRESENT_SELF, animFrames: 85, animPriority: { 85: 2 }, castPriority: 4, cooldown: 60 * 20,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = hiyukiAction("Frostblight: Present Self", { cast: Cast.Skill, holds: PRESENT_SELF, animFrames: 85,
+  animPriority: { 85: 2 }, castPriority: 4, cooldown: 60 * 20, bullets: [
     { hitFrame: 12, mv: 2450, energy: 42, concerto: 80, offtune: 1408 },
     { hitFrame: 16, mv: 2450, energy: 42, concerto: 80, offtune: 1408 },
     { hitFrame: 20, mv: 2450, energy: 42, concerto: 80, offtune: 1408 },
     { hitFrame: 25, mv: 2450, energy: 42, concerto: 80, offtune: 1408 },
     { hitFrame: 61, mv: 9798, energy: 166, concerto: 317, offtune: 5632 },
-  ],
-  updateBuffs: () => applyCurrent(FROSTBLIGHT_ENHANCED, 1),
+  ], updateBuffs: () => applyCurrent(FROSTBLIGHT_ENHANCED, 1)
 });
 const USKILL_CD = new Cooldown({ frames: 60 * 12, charges: 2 });
-const USkill1 = hiyukiAction("Skill - Frostblight: Jade Cleave", { input: Input.Skill, castPosition: Position.Grounded,
-  holds: FORECLAIMED_SELF, animFrames: 39, animPriority: { 39: 2 }, castPriority: 4, cooldown: USKILL_CD,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const USkill1 = hiyukiAction("Frostblight: Jade Cleave", { cast: Cast.Skill, castPosition: Position.Grounded,
+  holds: FORECLAIMED_SELF, animFrames: 39, animPriority: { 39: 2 }, castPriority: 4, cooldown: USKILL_CD, bullets: [
     { hitFrame: 18, mv: 6601, energy: 250, concerto: 75, offtune: 1328, forte2: 75 },
     { hitFrame: 23, mv: 6601, energy: 250, concerto: 75, offtune: 1328 },
     { hitFrame: 29, mv: 6601, energy: 250, concerto: 75, offtune: 1328 },
     { hitFrame: 34, mv: 6601, energy: 250, concerto: 75, offtune: 1328 },
   ]});
-const USkill2 = hiyukiAction("Skill - Frostblight: Petalfall", { input: Input.Skill, castPosition: Position.Midair,
+const USkill2 = hiyukiAction("Frostblight: Petalfall", { cast: Cast.Skill, castPosition: Position.Midair,
   endPosition: Position.Grounded, holds: FORECLAIMED_SELF, animFrames: 55, animPriority: { 57: 2 }, castPriority: 4,
-  cooldown: USKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+  cooldown: USKILL_CD, bullets: [
     { hitFrame: 16, mv: 6402, energy: 206, concerto: 73, offtune: 1288, forte2: 75 },
     { hitFrame: 20, mv: 6402, energy: 206, concerto: 73, offtune: 1288 },
     { hitFrame: 26, mv: 6402, energy: 206, concerto: 73, offtune: 1288 },
@@ -180,45 +157,36 @@ const USkill2 = hiyukiAction("Skill - Frostblight: Petalfall", { input: Input.Sk
     { hitFrame: 34, mv: 6402, energy: 206, concerto: 73, offtune: 1288 },
   ]});
 
-const Lib1 = hiyukiAction("Liberation - Foreclaiming: Inward Vision", {
-  input: Input.Liberation, holds: INWARD_VISION_READY, animFrames: 240, castPriority: 10, timestop: [0, 240],
-    motionStop: [0, 240], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+const Lib1 = hiyukiAction("Foreclaiming: Inward Vision", { cast: Cast.Liberation, holds: INWARD_VISION_READY,
+  animFrames: 240, timestop: [0, 240], motionStop: [0, 240], cooldown: 60 * 25, bullets: [
     { hitFrame: 210, mv: 39762, offtune: 84000,
       updateDebuffs: () => {
         applyEnemy(GLACIO_CHAFE, 4);
         FROSTBIND.updateDebuffs();
       } },
-  ], castForte2: 50, castConcerto: 2000, resetForte1: true, resetForte2: true,
-  updateBuffs: () => {
+  ], castForte2: 50, castConcerto: 2000, resetForte1: true, resetForte2: true, updateBuffs: () => {
     applyCurrent(FROSTHARDEN_IAI, 3);
     revokeCurrent(PRESENT_SELF);
     applyCurrent(FORECLAIMED_SELF, 1);
-  },
-  resetForte3: true
+  }, resetForte3: true
 });
 const LIB2_CD = new Cooldown({ frames: 60 * 25 });
-const Lib2Tap = hiyukiAction("Liberation - Foreclaiming: Blade Liberation", {
-  input: Input.Liberation, holds: FORECLAIMED_SELF, animFrames: 360, castPriority: 10, timestop: [0, 360],
-    motionStop: [0, 360], cooldown: LIB2_CD,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [{ hitFrame: 216, mv: 19881 },
-    { hitFrame: 270, mv: 79524 }], castEnergy: -12500, castConcerto: 2000,
-  resetForte1: true, resetForte2: true, resetForte3: true,
-  updateBuffs: () => {
+const Lib2Tap = hiyukiAction("Foreclaiming: Blade Liberation", { cast: Cast.Liberation, holds: FORECLAIMED_SELF,
+  animFrames: 360, timestop: [0, 360], motionStop: [0, 360], cooldown: LIB2_CD, bullets: [{ hitFrame: 216, mv: 19881 },
+    { hitFrame: 270, mv: 79524 }], castEnergy: -12500, castConcerto: 2000, resetForte1: true, resetForte2: true,
+  resetForte3: true, updateBuffs: () => {
     revokeCurrent(FORECLAIMED_SELF);
     applyCurrent(PRESENT_SELF, 1);
-  },
+  }
 });
-const Lib2Hold = hiyukiAction("Liberation - Foreclaiming: Blade Liberation", {
-  input: Input.LiberationHold, holds: FORECLAIMED_SELF, animFrames: 360, castPriority: 10, timestop: [0, 360],
-    motionStop: [0, 360], cooldown: LIB2_CD,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [{ hitFrame: 216, mv: 19881 },
-    { hitFrame: 270, mv: 79524 }], castEnergy: -12500, castConcerto: 2000,
-  resetForte1: true, resetForte2: true, resetForte3: true,
-  updateBuffs: () => {
+const Lib2Hold = hiyukiAction("Foreclaiming: Blade Liberation", { cast: Cast.Liberation, input: Input.LiberationHold,
+  holds: FORECLAIMED_SELF, animFrames: 360, timestop: [0, 360], motionStop: [0, 360], cooldown: LIB2_CD,
+  bullets: [{ hitFrame: 216, mv: 19881 },
+    { hitFrame: 270, mv: 79524 }], castEnergy: -12500, castConcerto: 2000, resetForte1: true, resetForte2: true,
+  resetForte3: true, updateBuffs: () => {
     revokeCurrent(FORECLAIMED_SELF);
     applyCurrent(PRESENT_SELF, 1);
-  },
+  }
 });
 
 const FROSTEDGE = {
@@ -228,16 +196,13 @@ const FROSTEDGE = {
     applyCurrent(FINE_SNOW_WINDOW, 1);
   },
 };
-const Intro = hiyukiAction("Intro - Frostedge: Present Self", { endPosition: Position.Grounded, qteFrames: 30,
-  input: Input.Intro, lacks: FORECLAIMED_SELF, animFrames: 64, blocks: { swap: 60 }, animPriority: { 64: 1 },
-    castPriority: 11, motionStop: [4, 36],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Liberation, bullets: [{ hitFrame: 42, mv: 15615, energy: 1000,
-    offtune: 8976, ...CHAFE }], castForte1: 200,
-  ...FROSTEDGE,
+const Intro = hiyukiAction("Frostedge: Present Self", { qteFrames: 30,
+  lacks: FORECLAIMED_SELF, animFrames: 64, blocks: { swap: 60 }, animPriority: { 64: 1 }, motionStop: [4, 36],
+  cast: Cast.Intro, type: Type.Liberation, bullets: [{ hitFrame: 42, mv: 15615, energy: 1000,
+    offtune: 8976, ...CHAFE }], castForte1: 200, ...FROSTEDGE
 });
-const BA3 = hiyukiAction("Basic - Present Self 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC, Skill,
-  Intro, TUNE_BREAK], holds: PRESENT_SELF, animFrames: 53, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const BA3 = hiyukiAction("Present Self 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC, Skill,
+  Intro, TUNE_BREAK], holds: PRESENT_SELF, animFrames: 53, bullets: [
     { hitFrame: 9, mv: 492, energy: 9, concerto: 16, offtune: 283 },
     { hitFrame: 15, mv: 492, energy: 9, concerto: 16, offtune: 283 },
     { hitFrame: 21, mv: 492, energy: 9, concerto: 16, offtune: 283 },
@@ -246,23 +211,20 @@ const BA3 = hiyukiAction("Basic - Present Self 3", { input: Input.Basic, inputPr
     { hitFrame: 40, mv: 9837, energy: 167, concerto: 319, offtune: 5655,
       ...CHAFE },
   ], castForte1: 100});
-const UIntro = hiyukiAction("Intro - Frostedge: Foreclaimed Self", { endPosition: Position.Grounded, qteFrames: 30,
-  input: Input.Intro, holds: FORECLAIMED_SELF, animFrames: 68, blocks: { swap: 60 }, animPriority: { 64: 1 },
-    castPriority: 11, motionStop: [5, 36],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Liberation, bullets: [{ hitFrame: 42, mv: 15615, energy: 1000,
-    offtune: 8976, ...CHAFE }], ...FROSTEDGE,
+const UIntro = hiyukiAction("Frostedge: Foreclaimed Self", { qteFrames: 30,
+  holds: FORECLAIMED_SELF, animFrames: 68, blocks: { swap: 60 }, animPriority: { 64: 1 }, motionStop: [5, 36],
+  cast: Cast.Intro, type: Type.Liberation, bullets: [{ hitFrame: 42, mv: 15615, energy: 1000,
+    offtune: 8976, ...CHAFE }], ...FROSTEDGE
 });
-const UBA2 = hiyukiAction("Basic - Foreclaimed Self 2", { input: Input.Basic, inputPriority: 1,
-  after: [UBA1, UHA, UIntro], holds: FORECLAIMED_SELF, animFrames: 35, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Liberation, bullets: [
+const UBA2 = hiyukiAction("Foreclaimed Self 2", { cast: Cast.Basic, inputPriority: 1, after: [UBA1, UHA, UIntro],
+  holds: FORECLAIMED_SELF, animFrames: 35, type: Type.Liberation, bullets: [
     { hitFrame: 14, mv: 4002, energy: 68, concerto: 130, offtune: 2300, forte2: 8, updateDebuffs: () => {
       if (isHeld(SPRINGLESS_2)) applyEnemy(GLACIO_CHAFE, 1);
     } },
     { hitFrame: 29, mv: 4002, energy: 68, concerto: 130, offtune: 2300, forte2: 7 },
   ]});
-const UBA3 = hiyukiAction("Basic - Foreclaimed Self 3", { input: Input.Basic, inputPriority: 1,
-  after: [UBA2, FDC, TUNE_BREAK], holds: FORECLAIMED_SELF, animFrames: 74, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Liberation, bullets: [
+const UBA3 = hiyukiAction("Foreclaimed Self 3", { cast: Cast.Basic, inputPriority: 1, after: [UBA2, FDC, TUNE_BREAK],
+  holds: FORECLAIMED_SELF, animFrames: 74, type: Type.Liberation, bullets: [
     { hitFrame: 10, mv: 2516, energy: 43, concerto: 82, offtune: 1446, forte2: 5 },
     { hitFrame: 16, commitFrame: 10, mv: 2516, energy: 43, concerto: 82, offtune: 1446, forte2: 5 },
     { hitFrame: 22, commitFrame: 10, mv: 2516, energy: 43, concerto: 82, offtune: 1446, forte2: 5 },
@@ -270,10 +232,8 @@ const UBA3 = hiyukiAction("Basic - Foreclaimed Self 3", { input: Input.Basic, in
     { hitFrame: 58, commitFrame: 10, mv: 6708, energy: 114, concerto: 217, offtune: 3856, forte2: 12,
       ...CHAFE },
   ]});
-const FBA4 = hiyukiAction("Basic - Foreclaimed Self 4", { input: Input.Basic, inputPriority: 1, after: [UBA3],
-  holds: FORECLAIMED_SELF, animFrames: 65, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-    type: Type.Liberation,
-  bullets: [
+const FBA4 = hiyukiAction("Foreclaimed Self 4", { cast: Cast.Basic, inputPriority: 1, after: [UBA3],
+  holds: FORECLAIMED_SELF, animFrames: 65, type: Type.Liberation, bullets: [
     { hitFrame: 8, mv: 2993, energy: 51, concerto: 97, offtune: 1720, forte2: 6 },
     { hitFrame: 16, mv: 2993, energy: 51, concerto: 97, offtune: 1720, forte2: 6 },
     { hitFrame: 28, mv: 2993, energy: 51, concerto: 97, offtune: 1720, forte2: 6 },
@@ -281,17 +241,13 @@ const FBA4 = hiyukiAction("Basic - Foreclaimed Self 4", { input: Input.Basic, in
     { hitFrame: 44, mv: 2993, energy: 51, concerto: 97, offtune: 1720, forte2: 6,
       ...CHAFE },
   ]});
-const FBA5 = hiyukiAction("Basic - Foreclaimed Self 5", { input: Input.Basic, inputPriority: 1, after: [FBA4],
-  holds: FORECLAIMED_SELF, animFrames: 82, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-    type: Type.Liberation,
-  bullets: [
+const FBA5 = hiyukiAction("Foreclaimed Self 5", { cast: Cast.Basic, inputPriority: 1, after: [FBA4],
+  holds: FORECLAIMED_SELF, animFrames: 82, type: Type.Liberation, bullets: [
     { hitFrame: 17, mv: 1217, energy: 21, concerto: 40, offtune: 700, forte2: 24,
       ...CHAFE },
     { hitFrame: 70, commitFrame: 23, mv: 10947, energy: 185, concerto: 354, offtune: 6293 },
   ]});
-const Outro = hiyukiAction("Outro - Snowlight Blessing", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+const Outro = hiyukiAction("Snowlight Blessing", { cast: Cast.Outro, animFrames: 0,
   updateBuffs: () => queueQTE(SNOWLIGHT_BLESSING, true)
 });
 
@@ -473,10 +429,9 @@ const HY_S6 = new Sequence({
 
 const HY_SEQUENCES = [HY_S1, HY_S2, HY_S3, HY_S4, HY_S5, HY_S6];
 
-const Iai = hiyukiAction("Forte Basic - Iai", {
-  input: Input.Basic, inputPriority: 1, minForte2: 100, holds: IAI_STANCE, lacks: IAI_PLAYING, animFrames: 41,
-    animPriority: { 8: 3, 41: 2 }, castPriority: 7,
-  node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [
+const Iai = hiyukiAction("Iai", { cast: Cast.Basic, inputPriority: 1, minForte2: 100, holds: IAI_STANCE,
+  lacks: IAI_PLAYING, animFrames: 41, animPriority: { 8: 3, 41: 2 }, castPriority: 7, node: Node.Forte,
+  type: Type.Liberation, bullets: [
     { hitFrame: 2, commitFrame: 0, mv: 28382, energy: 112, concerto: 215, offtune: 3807,
       updateDebuffs: () => {
         if (isHeld(FROSTHARDEN_IAI)) applyEnemy(GLACIO_CHAFE, 3);
@@ -486,17 +441,20 @@ const Iai = hiyukiAction("Forte Basic - Iai", {
     { hitFrame: 20, commitFrame: 0, mv: 4731, energy: 19, concerto: 36, offtune: 635 },
     { hitFrame: 26, commitFrame: 0, mv: 4731, energy: 19, concerto: 36, offtune: 635 },
     { hitFrame: 31, commitFrame: 0, mv: 4731, energy: 19, concerto: 36, offtune: 635 },
-  ],
-  castForte2: -100,
-  updateBuffs: () => applyCurrent(IAI_PLAYING, 1),
+  ], castForte2: -100, updateBuffs: () => applyCurrent(IAI_PLAYING, 1)
 });
 
-const IaiFlash = hiyukiAction("Dash - Iai Stance", { castStamina: -2000, input: Input.Dash, lacks: DODGE_LACKS,
-  grants: DODGE_GRANTS,
+const IAI_FLASH = { castStamina: -2000, minForte2: 100, animFrames: 30, castPriority: 6, animPriority: { 0: 9 },
   after: [UBA1, UBA2, UBA3, FBA4, FBA5, UHA, UMA1, UMA2, UMA3, FDC, USkill1, USkill2, Iai, Intro, UIntro],
-  minForte2: 100, cast: Cast.Dash, animFrames: 30, castPriority: 6, animPriority: { 0: 9 },
-  updateBuffs: () => applyCurrent(IAI_STANCE, 1) });
-Iai.setAfter([IaiFlash, Iai]);
+  updateBuffs: () => applyCurrent(IAI_STANCE, 1) };
+const IaiFlash = hiyukiAction("Iai Stance", { cast: Cast.GroundDodge, castPosition: Position.Grounded, ...IAI_FLASH,
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS });
+const IaiAirFlash = hiyukiAction("Iai Stance", { cast: Cast.AirDodge, castPosition: Position.Midair, ...IAI_FLASH });
+const IaiHold = IaiFlash.onInput(Input.SkillHold, { castPosition: Position.Grounded, after: [USkill1, USkill2],
+  minForte2: 100, grants: undefined });
+const IaiAirHold = IaiAirFlash.onInput(Input.SkillHold, { castPosition: Position.Midair, after: [USkill1, USkill2],
+  minForte2: 100 });
+Iai.setAfter([IaiFlash, IaiAirFlash, Iai]);
 
 export const HIYUKI_RESONATOR = new Resonator({
   id: 1108,
@@ -510,9 +468,11 @@ export const HIYUKI_RESONATOR = new Resonator({
   element: Attribute.Glacio,
   weapon: WeaponType.Sword,
   color: "#a2d0ff",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, FrostSplinter, UBA1, UBA1.swapIn(), UBA2, UBA3, FBA4,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, lacks: FORECLAIMED_SELF }), BA3, MA,
+    MA.swapIn(), DC, FrostSplinter, UBA1, UBA2, UBA2.onInput(Input.SwapIn, { castPosition: Position.Grounded,
+    holds: FORECLAIMED_SELF }), UBA3, FBA4,
     FBA5, FDC, UMA1, UMA1.swapIn(), UMA2, UMA3, UMA3Hold, UHA, FHA, Skill, USkill1, USkill2, Lib1, Lib2Tap, Lib2Hold,
-    Iai, Intro, UIntro, Outro, IaiFlash],
+    Iai, Intro, UIntro, Outro, IaiFlash, IaiAirFlash, IaiHold, IaiAirHold],
   maxEnergy: 12500,
   maxForte1: 300,
   maxForte2: 300,
@@ -523,7 +483,8 @@ export const HIYUKI_RESONATOR = new Resonator({
   },
   updateBuffs: () => {
     const prev = previousPress();
-    if (!prev || runningAction(Iai) || runningAction(UMA1) || runningAction(UMA2) || runningAction(UMA3)) return;
+    if (!prev || runningAction(Iai) || runningAction(IaiFlash) || runningAction(IaiAirFlash)) return;
+    if (runningAction(UMA1) || runningAction(UMA2) || runningAction(UMA3)) return;
     if (UMA2.follows(currentMember(), prev) || UMA3.follows(currentMember(), prev)) chainAs(prev);
   },
 
@@ -547,44 +508,52 @@ export const HIYUKI_RESONATOR = new Resonator({
 });
 
 
-const UBA123 = new ActionGroup("Basic - Foreclaimed Self 123", [UBA1, UBA2, UBA3]);
-const UHAUBA23 = new ActionGroup("Heavy - Foreclaimed Self + Basic 23", [UHA, UBA2, UBA3]);
-const BA123 = new ActionGroup("Basic - Present Self 123", [BA1, BA2, BA3]);
+const UBA123 = new ActionGroup([UBA1, UBA2, UBA3]);
+const UHAUBA23 = new ActionGroup([UHA, UBA2, UBA3], "Foreclaimed Self + Basic 23");
+const BA23 = new ActionGroup([BA2, BA3]);
 
 const HY_ECHOES = [
   new EchoLoadout(VOIDBORNE_CONSTRUCT_MAINSLOT, QUIET_SNOWFALL_5PC),
 ]
 
 const HY_ROTATION = new Rotation([
-  SWAPIN_OPENER, BA123.hit(), Skill, BA3, FrostSplinter, Lib1,
-  UHAUBA23, UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), UMA3Hold,
+  SWAPIN_OPENER, BA23.hit(1), Skill, BA3, FrostSplinter, Lib1,
+  UHAUBA23, UHAUBA23.commit(0, DODGE), Iai.commit(0, JUMP), USkill2.commit(0, DODGE), Iai.commit(0, JUMP),
+  USkill2.commit(0, DODGE), Iai.commit(0, JUMP), UMA3Hold,
   FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Outro,
 
   Intro.firstIntro(), BA3, FrostSplinter, Lib1,
-  //UHAUBA23, UHAUBA23, UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai, Iai.jump(), USkill2.dash(), Iai, // 4 iai
-  UHAUBA23, UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), UMA3Hold,
-  FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Skill.instaSwap(), Outro,
+  //UHAUBA23, UHAUBA23, UHAUBA23.commit(0, DODGE), Iai.commit(0, JUMP), USkill2.commit(0, DODGE), Iai,
+  //Iai.commit(0, JUMP), USkill2.commit(0, DODGE), Iai, // 4 iai
+  UHAUBA23, UHAUBA23.commit(0, DODGE), Iai.commit(0, JUMP), USkill2.commit(0, DODGE), Iai.commit(0, JUMP),
+  USkill2.commit(0, DODGE), Iai.commit(0, JUMP), UMA3Hold,
+  FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Skill.insta(), Outro,
 
-  SWAPIN, BA123.hit(), Skill,
+  SWAPIN, BA23.hit(1), Skill,
   Intro, BA3, FrostSplinter, Lib1,
-  //UHAUBA23, UHAUBA23, UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai, Iai.jump(), USkill2.dash(), Iai, // 4 iai
-  UHAUBA23, UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), UMA3Hold,
-  FHA, VOIDBORNE_CONSTRUCT, Lib2Hold, Skill.instaSwap(), Outro,
+  //UHAUBA23, UHAUBA23, UHAUBA23.commit(0, DODGE), Iai.commit(0, JUMP), USkill2.commit(0, DODGE), Iai,
+  //Iai.commit(0, JUMP), USkill2.commit(0, DODGE), Iai, // 4 iai
+  UHAUBA23, UHAUBA23.commit(0, DODGE), Iai.commit(0, JUMP), USkill2.commit(0, DODGE), Iai.commit(0, JUMP),
+  USkill2.commit(0, DODGE), Iai.commit(0, JUMP), UMA3Hold,
+  FHA, VOIDBORNE_CONSTRUCT, Lib2Hold, Skill.insta(), Outro,
 ]);
 
 const HY_ROTATION_S2 = new Rotation([
-  SWAPIN_OPENER, BA123.hit(), Skill, BA3, FrostSplinter, Lib1,
-  UHAUBA23,UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai,Iai.jump(), UMA3Hold,
+  SWAPIN_OPENER, BA23.hit(1), Skill, BA3, FrostSplinter, Lib1,
+  UHAUBA23,UHAUBA23.commit(0, DODGE), Iai.commit(0, JUMP), USkill2.commit(0, DODGE), Iai.commit(0, JUMP),
+  USkill2.commit(0, DODGE), Iai,Iai.commit(0, JUMP), UMA3Hold,
   FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Outro,
 
   Intro.firstIntro(), BA3, FrostSplinter, Lib1,
-  UHAUBA23,UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai,Iai.jump(), UMA3Hold,
-  FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Skill.instaSwap(), Outro,
+  UHAUBA23,UHAUBA23.commit(0, DODGE), Iai.commit(0, JUMP), USkill2.commit(0, DODGE), Iai.commit(0, JUMP),
+  USkill2.commit(0, DODGE), Iai,Iai.commit(0, JUMP), UMA3Hold,
+  FHA, VOIDBORNE_CONSTRUCT, Lib2Tap, Skill.insta(), Outro,
 
-  SWAPIN, BA123.hit(), Skill,
+  SWAPIN, BA23.hit(1), Skill,
   Intro, BA3, FrostSplinter, Lib1,
-  UHAUBA23,UHAUBA23.dash(), Iai.jump(), USkill2.dash(), Iai.jump(), USkill2.dash(), Iai,
-  FHA, VOIDBORNE_CONSTRUCT, Lib2Hold, Skill.instaSwap(), Outro,
+  UHAUBA23,UHAUBA23.commit(0, DODGE), Iai.commit(0, JUMP), USkill2.commit(0, DODGE), Iai.commit(0, JUMP),
+  USkill2.commit(0, DODGE), Iai,
+  FHA, VOIDBORNE_CONSTRUCT, Lib2Hold, Skill.insta(), Outro,
 ]);
 
 export const HIYUKI = new Loadout({

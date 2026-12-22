@@ -4,7 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { isType, appliedByMe, currentCast, currentHit, runningAction, runningAnyOf, currentTeam, currentFrame, runningBullet, queue, applyCurrent, applyTeam, addBuff, revokeCurrent, applyEnemy, isHeld, stacksOfEnemy, stacksOfTeam, maxStackIncrease, dropMaxStackIncrease, addStat, frozenStacks } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { DODGE, Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { HEALS, HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, FUSION_BURST, AERO_EROSION, SPECTRO_FRAZZLE, ELECTRO_RAGE, inflictedNegativeStatusBy, gainShield } from "../../engine/def/status.js";
 import { KUMOKIRI, STARFIELD_CALIBRATOR, WILDFIRE_MARK } from "../../weapons/broadblade.js";
@@ -24,15 +24,12 @@ const CHAINSAW_MODE = new Buff({ name: "Chisa: Chainsaw Mode" });
 const RENDING_LUNGE_READY = new Buff({ name: "Chisa: Rending Lunge Ready" });
 const READY_LUNGE = { updateBuffs: () => applyCurrent(RENDING_LUNGE_READY, 1) };
 
-const Intro = chisaAction("Intro - Reverberance - Return", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 34, animFrames: 55, blocks: { swap: 54 },
-    animPriority: { 55: 2 }, castPriority: 11, motionStop: [5, 36],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 39, mv: 9543, energy: 1000,
-    offtune: 6400 }], castForte1: 20,
+const Intro = chisaAction("Reverberance - Return", { cast: Cast.Intro, qteFrames: 34,
+  animFrames: 55, blocks: { swap: 54 }, animPriority: { 55: 2 }, motionStop: [5, 36],
+  bullets: [{ hitFrame: 39, mv: 9543, energy: 1000,
+    offtune: 6400 }], castForte1: 20
 });
-const Outro = chisaAction("Outro - Unraveling - Law Zero", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+const Outro = chisaAction("Unraveling - Law Zero", { cast: Cast.Outro, animFrames: 0,
   updateBuffs: () => applyTeam(RESONANT_THREAD_OF_CLOSURE, 1)
 });
 
@@ -42,43 +39,36 @@ const blitz = () => ({
 const MARK_SNARE = { updateDebuffs: () => applyEnemy(UNSEEN_SNARE, 1) };
 const SNIP_HEAL = { updateDebuffs: () => applyCurrent(HEALS, 1) };
 
-const BA1 = chisaAction("Basic - Reign of Silence 1", { input: Input.Basic, castPosition: Position.Grounded,
-  lacks: CHAINSAW_MODE, animFrames: 23, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA1 = chisaAction("Reign of Silence 1", { cast: Cast.Basic, castPosition: Position.Grounded, lacks: CHAINSAW_MODE,
+  animFrames: 23, bullets: [
     { hitFrame: 8, mv: 1671, energy: 35, concerto: 70, offtune: 1120, forte1: 2 },
     { hitFrame: 17, mv: 1671, energy: 35, concerto: 70, offtune: 1120, forte1: 2 },
   ]});
-const DodgeCounterBA2 = chisaAction("Dodge Counter - Reign of Silence 2", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], animFrames: 57, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal,
-  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+const DodgeCounterBA2 = chisaAction("Reign of Silence 2", {
+  animFrames: 57, animPriority: { 0: 2 }, castPriority: 8, cast: Cast.DodgeCounter, bullets: [
     { hitFrame: 11, mv: 2386, energy: 50, concerto: 100, offtune: 1120, forte1: 3 },
     { hitFrame: 22, mv: 4772, energy: 100, concerto: 200, offtune: 2240, forte1: 5 },
     { hitFrame: 40, mv: 16701, energy: 350, concerto: 700, offtune: 7840, forte1: 15 },
   ], ...READY_LUNGE });
-const ReignOfSilenceMidAir = chisaAction("Mid-air - Reign of Silence Plunge", { castStamina: -3000, input: Input.Basic,
+const ReignOfSilenceMidAir = chisaAction("Reign of Silence Plunge", { cast: Cast.Basic, castStamina: -3000,
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 47, animPriority: { 0: 5, 31: 2 },
-  castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 33, mv: 7396, energy: 155, concerto: 310, offtune: 4960, forte1: 9 }]});
+  castPriority: 6, bullets: [{ hitFrame: 33, mv: 7396, energy: 155, concerto: 310, offtune: 4960, forte1: 9 }]});
 
-const HA = chisaAction("Heavy - Reign of Silence", { castStamina: -2000, input: Input.BasicHold,
-  endPosition: Position.Midair,
-  animFrames: 44, animPriority: { 44: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
-  bullets: [
+const HA = chisaAction("Reign of Silence", { cast: Cast.Heavy, castStamina: -2000, endPosition: Position.Midair,
+  animFrames: 44, animPriority: { 44: 2 }, castPriority: 3, bullets: [
     { hitFrame: 12, mv: 3579, energy: 75, concerto: 150, offtune: 2400, forte1: 5 },
     { hitFrame: 31, mv: 3579, energy: 75, concerto: 150, offtune: 2400, forte1: 5 },
   ]});
-const SeveredFacet = chisaAction("Heavy - Severed Facet (Mid-Air)", { castStamina: -1000, input: Input.BasicHold,
-  after: [HA],
-  castPosition: Position.Midair, animFrames: 53, animPriority: { 53: 2 }, castPriority: 3, node: Node.Normal,
-  cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const SeveredFacet = chisaAction("Severed Facet (Mid-Air)", { cast: Cast.Heavy, castStamina: -1000, after: [HA],
+  castPosition: Position.Midair, animFrames: 53, animPriority: { 53: 2 }, castPriority: 3, bullets: [
     { hitFrame: 29, mv: 4474, energy: 94, concerto: 188, offtune: 3000, forte1: 6 },
     { hitFrame: 36, mv: 4474, energy: 94, concerto: 188, offtune: 3000, forte1: 6 },
   ]});
 
-const Skill = chisaAction("Skill - Eye of Unraveling", { input: Input.Skill, animFrames: 20, animPriority: { 21: 3 },
-  castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
+const Skill = chisaAction("Eye of Unraveling", { animFrames: 20, animPriority: { 21: 3 }, castPriority: 4,
+  cooldown: 60 * 12, cast: Cast.Skill,
   bullets: [{ hitFrame: 8, mv: 3579, energy: 75, concerto: 150, offtune: 2400, forte1: 5 }], ...MARK_SNARE,
-  updateBuffs: () => { if (!isHeld(CHAINSAW_MODE)) applyCurrent(RENDING_LUNGE_READY, 1); },
+  updateBuffs: () => { if (!isHeld(CHAINSAW_MODE)) applyCurrent(RENDING_LUNGE_READY, 1); }
 });
 
 const ENTER_CHAINSAW = {
@@ -87,9 +77,8 @@ const ENTER_CHAINSAW = {
     applyCurrent(CHAINSAW_MODE, 1);
   },
 };
-const SerratedLoop = chisaAction("Forte Skill - Serrated Loop", { input: Input.Skill, inputPriority: 1,
-  castPosition: Position.Grounded, minForte1: 100, animFrames: 83, animPriority: { 0: 4, 78: 2 }, castPriority: 4,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const SerratedLoop = chisaAction("Serrated Loop", { inputPriority: 1, castPosition: Position.Grounded, minForte1: 100,
+  animFrames: 83, animPriority: { 0: 4, 78: 2 }, castPriority: 4, cast: Cast.Skill, bullets: [
     { hitFrame: 27, mv: 1745, energy: 37, concerto: 74, offtune: 1170 },
     { hitFrame: 32, mv: 1745, energy: 37, concerto: 74, offtune: 1170 },
     { hitFrame: 39, mv: 1745, energy: 37, concerto: 74, offtune: 1170 },
@@ -99,9 +88,8 @@ const SerratedLoop = chisaAction("Forte Skill - Serrated Loop", { input: Input.S
     { hitFrame: 63, mv: 1745, energy: 37, concerto: 74, offtune: 1170 },
     { hitFrame: 78, mv: 1745, energy: 37, concerto: 74, offtune: 1170, forte1: 100 },
   ], castForte1: -100, ...MARK_SNARE, ...ENTER_CHAINSAW });
-const SerratedLoopHold = chisaAction("Forte Skill - Serrated Loop (Hold)", { input: Input.SkillHold,
-  castPosition: Position.Grounded, minForte1: 100, animFrames: 174, animPriority: { 0: 4, 78: 2 }, castPriority: 4,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const SerratedLoopHold = chisaAction("Serrated Loop (Hold)", { input: Input.SkillHold, castPosition: Position.Grounded,
+  minForte1: 100, animFrames: 174, animPriority: { 0: 4, 78: 2 }, castPriority: 4, cast: Cast.Skill, bullets: [
     { hitFrame: 27, mv: 1745, energy: 37, concerto: 74, offtune: 1170 },
     { hitFrame: 32, mv: 1745, energy: 37, concerto: 74, offtune: 1170 },
     { hitFrame: 39, mv: 1745, energy: 37, concerto: 74, offtune: 1170 },
@@ -128,51 +116,42 @@ const SerratedLoopHold = chisaAction("Forte Skill - Serrated Loop (Hold)", { inp
     { hitFrame: 174, mv: 746, energy: 16, concerto: 32, offtune: 501, forte1: 100 },
   ], castForte1: -100, ...MARK_SNARE, ...ENTER_CHAINSAW });
 
-const Liberation = chisaAction("Liberation - Moment of Nihility", {
-  input: Input.Liberation, animFrames: 220, animPriority: { 220: 1 }, castPriority: 10, timestop: [0, 220],
-    motionStop: [0, 170], cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, castEnergy: -12500,
-  bullets: [
+const Liberation = chisaAction("Moment of Nihility", { cast: Cast.Liberation, animFrames: 220, animPriority: { 220: 1 },
+  timestop: [0, 220], motionStop: [0, 170], cooldown: 60 * 25, castEnergy: -12500, bullets: [
     { hitFrame: 160, mv: 95429, offtune: 96000 },
     { hitFrame: 170, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
-  ], castForte1: 40,
-  updateBuffs: () => applyCurrent(WOVEN_MYRIAD_CONVERGENCE, 1),
+  ], castForte1: 40, updateBuffs: () => applyCurrent(WOVEN_MYRIAD_CONVERGENCE, 1)
 });
-const BA2 = chisaAction("Basic - Reign of Silence 2", { input: Input.Basic, inputPriority: 1,
-  after: [BA1, ReignOfSilenceMidAir, Liberation, Intro], animFrames: 55, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA2 = chisaAction("Reign of Silence 2", { inputPriority: 1, after: [BA1, ReignOfSilenceMidAir, Liberation, Intro],
+  animFrames: 55, castPriority: 2, cast: Cast.Basic, bullets: [
     { hitFrame: 11, mv: 955, energy: 20, concerto: 40, offtune: 640, forte1: 2 },
     { hitFrame: 21, mv: 1909, energy: 40, concerto: 80, offtune: 1280, forte1: 3 },
     { hitFrame: 38, mv: 6681, energy: 140, concerto: 280, offtune: 4480, forte1: 9 },
   ], ...READY_LUNGE });
-const RendingLunge = chisaAction("Basic - Rending Lunge", { input: Input.Basic, inputPriority: 1,
+const RendingLunge = chisaAction("Rending Lunge", { cast: Cast.Basic, inputPriority: 1,
   after: [BA2, DodgeCounterBA2, Skill], holds: RENDING_LUNGE_READY, animFrames: 80, animPriority: { 0: 2 },
-  castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+  castPriority: 3, bullets: [
     { hitFrame: 18, mv: 1511, energy: 32, concerto: 64, offtune: 1014, forte1: 2 },
     { hitFrame: 24, mv: 1511, energy: 32, concerto: 64, offtune: 1014, forte1: 2 },
     { hitFrame: 27, mv: 1511, energy: 32, concerto: 64, offtune: 1014, forte1: 2 },
     { hitFrame: 32, mv: 1511, energy: 32, concerto: 64, offtune: 1014, forte1: 2 },
     { hitFrame: 58, mv: 9066, energy: 191, concerto: 381, offtune: 6081, forte1: 12 },
-  ],
-  updateBuffs: () => revokeCurrent(RENDING_LUNGE_READY),
+  ], updateBuffs: () => revokeCurrent(RENDING_LUNGE_READY)
 });
-const HangingFinality = chisaAction("Basic - Hanging Finality", { castStamina: -1000, input: Input.Basic,
-  inputPriority: 1,
+const HangingFinality = chisaAction("Hanging Finality", { cast: Cast.Basic, castStamina: -1000, inputPriority: 1,
   after: [HA, SeveredFacet, RendingLunge], castPosition: Position.Midair, endPosition: Position.Grounded,
-  animFrames: 77, animPriority: { 63: 3, 77: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+  animFrames: 77, animPriority: { 63: 3, 77: 2 }, castPriority: 3, bullets: [
     { hitFrame: 6, mv: 1193, energy: 25, concerto: 50, offtune: 800, forte1: 2 },
     { hitFrame: 21, mv: 2386, energy: 50, concerto: 100, offtune: 1600, forte1: 3 },
     { hitFrame: 64, mv: 2386, energy: 50, concerto: 100, offtune: 1600, forte1: 3 },
     { hitFrame: 70, mv: 5965, energy: 125, concerto: 250, offtune: 4000, forte1: 8 },
   ]});
-const DeathSnip = chisaAction("Basic - Death Snip", { input: Input.Basic, inputPriority: 1, after: [RendingLunge,
-  HangingFinality], castPosition: Position.Grounded, animFrames: 15, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Liberation, bullets: [
+const DeathSnip = chisaAction("Death Snip", { cast: Cast.Basic, inputPriority: 1, after: [RendingLunge,
+  HangingFinality], castPosition: Position.Grounded, animFrames: 15, type: Type.Liberation, bullets: [
     { hitFrame: 14, mv: 2981, energy: 42, concerto: 84, offtune: 1333, forte1: 4 },
   ]});
-const Spread = chisaAction("Basic - Death Snip: Spread", { input: Input.Basic, inputPriority: 1, after: [DeathSnip],
-  animFrames: 3, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [
+const Spread = chisaAction("Death Snip: Spread", { cast: Cast.Basic, inputPriority: 1, after: [DeathSnip],
+  animFrames: 3, type: Type.Liberation, bullets: [
     { hitFrame: 17, commitFrame: 0, mv: 4778, energy: 67, concerto: 134, offtune: 2136, forte1: 9 },
   ]});
 const DeathSnipEnd = chisaAction("Basic - Death Snip (End)", { input: Input.Auto, after: [DeathSnip, Spread],
@@ -192,9 +171,8 @@ const ThreadWithdrawn = chisaAction("Basic - Thread Withdrawn", { input: Input.B
   ]});
   */
 
-const Blitz1 = chisaAction("Forte Basic - Sawring Blitz 1", { input: Input.Basic, castPosition: Position.Grounded,
-  holds: CHAINSAW_MODE, animFrames: 31, animPriority: { 36: 2 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic,
-  type: Type.Liberation, bullets: [
+const Blitz1 = chisaAction("Sawring Blitz 1", { castPosition: Position.Grounded, holds: CHAINSAW_MODE, animFrames: 31,
+  animPriority: { 36: 2 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 10, mv: 1149, energy: 17, concerto: 33, offtune: 514, forte1: -3 },
     { hitFrame: 13, mv: 1149, energy: 17, concerto: 33, offtune: 514, forte1: -3 },
     { hitFrame: 19, mv: 1149, energy: 17, concerto: 33, offtune: 514, forte1: -3 },
@@ -203,10 +181,9 @@ const Blitz1 = chisaAction("Forte Basic - Sawring Blitz 1", { input: Input.Basic
     { hitFrame: 26, commitFrame: 19, mv: 1149, energy: 17, concerto: 33, offtune: 514, forte1: -3 },
   ], ...blitz() });
 
-const Blitz2 = chisaAction("Forte Basic - Sawring Blitz 2", { input: Input.Basic, inputPriority: 1,
-  after: [Blitz1, SerratedLoop],
-  minForte1: 1, holds: CHAINSAW_MODE, animFrames: 52, animPriority: { 48: 2 }, castPriority: 3, node: Node.Forte,
-  cast: Cast.Basic, type: Type.Liberation, bullets: [
+const Blitz2 = chisaAction("Sawring Blitz 2", { inputPriority: 1, after: [Blitz1, SerratedLoop], minForte1: 1,
+  holds: CHAINSAW_MODE, animFrames: 52, animPriority: { 48: 2 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic,
+  type: Type.Liberation, bullets: [
     { hitFrame: 19, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -2 },
     { hitFrame: 21, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
     { hitFrame: 23, commitFrame: 21, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -2 },
@@ -216,9 +193,9 @@ const Blitz2 = chisaAction("Forte Basic - Sawring Blitz 2", { input: Input.Basic
     { hitFrame: 39, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
     { hitFrame: 43, commitFrame: 39, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
   ], ...blitz() });
-const Blitz2DodgeCounter = chisaAction("Forte Dodge Counter - Sawring Blitz 2", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE], holds: CHAINSAW_MODE, animFrames: 52, animPriority: { 0: 8, 5: 3, 55: 2 }, castPriority: 8,
-  node: Node.Forte, cast: Cast.DodgeCounter, type: Type.Liberation, bullets: [
+const Blitz2DodgeCounter = chisaAction("Sawring Blitz 2", {
+  holds: CHAINSAW_MODE, animFrames: 52, animPriority: { 0: 8, 5: 3, 55: 2 }, castPriority: 8, node: Node.Forte,
+  cast: Cast.DodgeCounter, type: Type.Liberation, bullets: [
     { hitFrame: 19, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -2 },
     { hitFrame: 21, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
     { hitFrame: 23, commitFrame: 21, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -2 },
@@ -228,9 +205,9 @@ const Blitz2DodgeCounter = chisaAction("Forte Dodge Counter - Sawring Blitz 2", 
     { hitFrame: 39, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
     { hitFrame: 43, commitFrame: 39, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
   ], ...blitz() });
-const Blitz2AfterPlunge = chisaAction("Forte Basic - Sawring Blitz 2 (After Plunge)", { input: Input.Basic,
-  inputPriority: 1, after: [ReignOfSilenceMidAir, HangingFinality], holds: CHAINSAW_MODE, animFrames: 43,
-  animPriority: { 38: 2 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [
+const Blitz2AfterPlunge = chisaAction("Sawring Blitz 2 (After Plunge)", { inputPriority: 1,
+  after: [ReignOfSilenceMidAir, HangingFinality], holds: CHAINSAW_MODE, animFrames: 43, animPriority: { 38: 2 },
+  castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 11, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -2 },
     { hitFrame: 14, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
     { hitFrame: 14, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -2 },
@@ -248,7 +225,7 @@ const Blitz2Discordance = chisaAction("Forte Basic - Sawring Blitz 2: Discordanc
     { hitFrame: 17, mv: 358, energy: 5, concerto: 10, offtune: 160, forte1: -1 },
   ], ...blitz() });
 
-const Blitz2Hold = chisaAction("Forte Basic - Sawring Blitz 2 (Hold)", { input: Input.BasicHold, inputPriority: 1,
+const Blitz2Hold = chisaAction("Sawring Blitz 2 (Hold)", { input: Input.BasicHold, inputPriority: 1,
   holds: CHAINSAW_MODE, animFrames: 84, animPriority: { 49: 2 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic,
   type: Type.Liberation, bullets: [
     { hitFrame: 19, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -2 },
@@ -270,8 +247,8 @@ const Blitz2Hold = chisaAction("Forte Basic - Sawring Blitz 2 (Hold)", { input: 
     { hitFrame: 73, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
     { hitFrame: 78, commitFrame: 73, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
   ], ...blitz() });
-const Blitz2HoldDodgeCounter = chisaAction("Forte Dodge Counter - Sawring Blitz 2 (Hold)", { input: Input.BasicHold,
-  inputPriority: 12, after: [SUCCESSFUL_DODGE], holds: CHAINSAW_MODE, animFrames: 84, animPriority: { 49: 2 },
+const Blitz2HoldDodgeCounter = chisaAction("Sawring Blitz 2 (Hold)", { input: Input.BasicHold,
+  inputPriority: 12, holds: CHAINSAW_MODE, animFrames: 84, animPriority: { 49: 2 },
   castPriority: 3, node: Node.Forte, cast: Cast.DodgeCounter, type: Type.Liberation, bullets: [
     { hitFrame: 19, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -2 },
     { hitFrame: 21, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
@@ -292,7 +269,7 @@ const Blitz2HoldDodgeCounter = chisaAction("Forte Dodge Counter - Sawring Blitz 
     { hitFrame: 73, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
     { hitFrame: 78, commitFrame: 73, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
   ], ...blitz() });
-const Blitz2HoldAfterPlunge = chisaAction("Forte Basic - Sawring Blitz 2 (Hold After Plunge)", { input: Input.BasicHold,
+const Blitz2HoldAfterPlunge = chisaAction("Sawring Blitz 2 (Hold After Plunge)", { input: Input.BasicHold,
   inputPriority: 2, after: [ReignOfSilenceMidAir, HangingFinality], holds: CHAINSAW_MODE, animFrames: 65,
   animPriority: { 40: 2 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 11, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -2 },
@@ -317,9 +294,9 @@ const Blitz2HoldAfterPlunge = chisaAction("Forte Basic - Sawring Blitz 2 (Hold A
 
 const STAGE_2 = [Blitz2, Blitz2Hold, Blitz2AfterPlunge, Blitz2HoldAfterPlunge, Blitz2DodgeCounter,
   Blitz2HoldDodgeCounter];
-const Blitz3 = chisaAction("Forte Basic - Sawring Blitz 3", { input: Input.Basic, inputPriority: 1, after: [...STAGE_2],
-  minForte1: 1, holds: CHAINSAW_MODE, animFrames: 67, castPriority: 3, node: Node.Forte, cast: Cast.Basic,
-  type: Type.Liberation, bullets: [
+const Blitz3 = chisaAction("Sawring Blitz 3", { inputPriority: 1, after: [...STAGE_2], minForte1: 1,
+  holds: CHAINSAW_MODE, animFrames: 67, castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation,
+  bullets: [
     { hitFrame: 32, mv: 1598, energy: 23, concerto: 45, offtune: 715, forte1: -3 },
     { hitFrame: 38, mv: 1598, energy: 23, concerto: 45, offtune: 715, forte1: -3 },
     { hitFrame: 41, commitFrame: 32, mv: 1598, energy: 23, concerto: 45, offtune: 715, forte1: -3 },
@@ -335,7 +312,7 @@ const Blitz3Falltone = chisaAction("Forte Basic - Sawring Blitz 3: Falltone", { 
     { hitFrame: 6, mv: 358, energy: 5, concerto: 10, offtune: 160, forte1: -1 },
     { hitFrame: 9, mv: 358, energy: 5, concerto: 10, offtune: 160, forte1: -1 },
   ], ...blitz() });
-const Blitz3Hold = chisaAction("Forte Basic - Sawring Blitz 3 (Hold)", { input: Input.BasicHold, inputPriority: 2,
+const Blitz3Hold = chisaAction("Sawring Blitz 3 (Hold)", { input: Input.BasicHold, inputPriority: 2,
   after: [...STAGE_2], holds: CHAINSAW_MODE, animFrames: 99, castPriority: 3, node: Node.Forte, cast: Cast.Basic,
   type: Type.Liberation, bullets: [
     { hitFrame: 32, mv: 1598, energy: 23, concerto: 45, offtune: 715, forte1: -3 },
@@ -354,18 +331,15 @@ const Blitz3Hold = chisaAction("Forte Basic - Sawring Blitz 3 (Hold)", { input: 
     { hitFrame: 99, commitFrame: 96, mv: 1598, energy: 23, concerto: 45, offtune: 715, forte1: -4 },
   ], ...blitz() });
 
-const Blitz2D = new ActionGroup("Forte Basic - Sawring Blitz 2 (Discordance)", [Blitz2, Blitz2Discordance]);
-const Blitz3F = new ActionGroup("Forte Basic - Sawring Blitz 3 (Falltone)", [Blitz3, Blitz3Falltone]);
-const Eradication = chisaAction("Forte Basic - Sawring Eradication", {
-  input: Input.Basic, inputPriority: 1, after: [Blitz3, Blitz3Hold], holds: CHAINSAW_MODE, animFrames: 156,
-    animPriority: { 156: 1 }, castPriority: 5,
-  node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, bullets: [
+const Blitz2D = new ActionGroup([Blitz2, Blitz2Discordance], "Sawring Blitz 2 (Discordance)");
+const Blitz3F = new ActionGroup([Blitz3, Blitz3Falltone], "Sawring Blitz 3 (Falltone)");
+const Eradication = chisaAction("Sawring Eradication", { cast: Cast.Basic, inputPriority: 1,
+  after: [Blitz3, Blitz3Hold], holds: CHAINSAW_MODE, animFrames: 156, animPriority: { 156: 1 }, castPriority: 5,
+  node: Node.Forte, type: Type.Liberation, bullets: [
     { hitFrame: 53, mv: 5154, energy: 448, concerto: 96, offtune: 1536,
       updateDebuffs: () => gainShield() },
     { hitFrame: 68, commitFrame: 65, mv: 20613, energy: 1792, concerto: 384, offtune: 6144 },
-  ], castConcerto: 4500,
-  resetForte1: true,
-  updateBuffs: () => revokeCurrent(CHAINSAW_MODE),
+  ], castConcerto: 4500, resetForte1: true, updateBuffs: () => revokeCurrent(CHAINSAW_MODE)
 });
 
 const BLITZ_CHAIN = new Set<Action>([
@@ -544,25 +518,25 @@ const CHISA_RESONATOR = new Resonator({
 
 const CS_ROTATION = new Rotation([
   SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
-  THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
-  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
+  THRENODIAN_LEVIATHAN, FALLACY, HERON.insta(DODGE), BELL_BORNE_GEOCHELONE, Liberation,
+  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.insta(),
   Outro,
 
   Intro, Skill, RendingLunge, DeathSnip, DeathSnipEnd,
-  THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
-  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
+  THRENODIAN_LEVIATHAN, FALLACY, HERON.insta(DODGE), BELL_BORNE_GEOCHELONE, Liberation,
+  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.insta(),
   Outro,
 ]);
 
 const CS_ROTATION_FAST = new Rotation([
   SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
-  THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
-  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.instaSwap(),
+  THRENODIAN_LEVIATHAN, FALLACY, HERON.insta(DODGE), BELL_BORNE_GEOCHELONE, Liberation,
+  SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.insta(),
   Outro,
 
   Intro, Skill, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
-  THRENODIAN_LEVIATHAN, FALLACY, HERON.instaDash(), BELL_BORNE_GEOCHELONE, Liberation,
-  SerratedLoop, Blitz2, Blitz3, Eradication.instaSwap(),
+  THRENODIAN_LEVIATHAN, FALLACY, HERON.insta(DODGE), BELL_BORNE_GEOCHELONE, Liberation,
+  SerratedLoop, Blitz2, Blitz3, Eradication.insta(),
   Outro,
 ]);
 
@@ -578,6 +552,7 @@ const CS_ECHOES = [
 
 export const CHISA = new Loadout({
   id: 15081,
+  retired: [15082],
   resonator: CHISA_RESONATOR,
   weapons: [KUMOKIRI, LUSTROUS_RAZOR, NEW_STD_BRAUDBLADE, DISCORD, WILDFIRE_MARK, AUTUMNTRACE, STARFIELD_CALIBRATOR],
   echoes: new Echoes({
@@ -588,23 +563,6 @@ export const CHISA = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
       Substat.Skill, Substat.Basic),
   }),
-  rotation: CS_ROTATION,
-  sequences: CS_SEQUENCES,
-});
-
-
-export const CHISA_FAST = new Loadout({
-  id: 15082,
-  resonator: CHISA_RESONATOR,
-  weapons: [KUMOKIRI, LUSTROUS_RAZOR, NEW_STD_BRAUDBLADE, DISCORD, WILDFIRE_MARK, AUTUMNTRACE, STARFIELD_CALIBRATOR],
-  echoes: new Echoes({
-    sets: CS_ECHOES,
-    mainstats: mainstatOptions(Mainstat.CD4, Mainstat.CR4, Mainstat.ATK3, Mainstat.Havoc3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
-      Substat.Basic),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Liberation, Substat.FlatAtk,
-      Substat.Skill, Substat.Basic),
-  }),
-  rotation: CS_ROTATION_FAST,
+  rotation: [CS_ROTATION, CS_ROTATION_FAST],
   sequences: CS_SEQUENCES,
 });

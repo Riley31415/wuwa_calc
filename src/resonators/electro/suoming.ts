@@ -5,7 +5,7 @@ import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
 import { casting, runningAction, resetCooldown, onCast, runningAnyOf, chainAs, queueQTE, applyCurrent, applyTeam, isHeld, revokeCurrent, stacksOf, setForte1, addGain, addStat } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { SWAP, Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { DODGE, SWAP, Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
 import { tuneBreak, SWORD_BREAK } from "../../engine/def/tunebreak.js";
@@ -27,39 +27,29 @@ function suomingAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Electro, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = suomingAction("Basic - Furled Canopy 1", { input: Input.Basic, castPosition: Position.Grounded,
-  holds: AWAKENED_MIND, lacks: DEEP_MIND, animFrames: 24, castPriority: 2,
-  bullets: [{ hitFrame: 10, mv: 3155, energy: 191, concerto: 159, offtune: 3174, forte1: 120 }], node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic});
-const MA = suomingAction("Mid-air - Furled Canopy Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
+const BA1 = suomingAction("Furled Canopy 1", { cast: Cast.Basic, castPosition: Position.Grounded, holds: AWAKENED_MIND,
+  lacks: DEEP_MIND, animFrames: 24,
+  bullets: [{ hitFrame: 10, mv: 3155, energy: 191, concerto: 159, offtune: 3174, forte1: 120 }]});
+const MA = suomingAction("Furled Canopy Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 41, animPriority: { 40: 2 }, castPriority: 4,
-  bullets: [{ hitFrame: 29, mv: 8420, energy: 509, concerto: 424, offtune: 8470 }], node: Node.Normal,
-    cast: Cast.Basic,
-  type: Type.Basic});
-const DC = suomingAction("Dodge Counter - Furled Canopy", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  holds: AWAKENED_MIND, animFrames: 47, animPriority: { 0: 2 }, castPriority: 7, node: Node.Normal,
-  cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
+  bullets: [{ hitFrame: 29, mv: 8420, energy: 509, concerto: 424, offtune: 8470 }]});
+const DC = suomingAction("Furled Canopy", { cast: Cast.DodgeCounter,
+  holds: AWAKENED_MIND, animFrames: 47, animPriority: { 0: 2 }, castPriority: 7, bullets: [
     { hitFrame: 14, mv: 2766, energy: 167, concerto: 140, offtune: 2783, forte1: 40 },
     { hitFrame: 19, commitFrame: 14, mv: 2766, energy: 167, concerto: 140, offtune: 2783, forte1: 40 },
     { hitFrame: 31, mv: 5532, energy: 334, concerto: 279, offtune: 5565, forte1: 80 },
   ]});
-const UDC = suomingAction("Dodge Counter - Unfurled Canopy", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  holds: DEEP_MIND, animFrames: 68, animPriority: { 0: 2 }, castPriority: 7, node: Node.Normal,
-    cast: Cast.DodgeCounter,
-  type: Type.Basic, bullets: [
+const UDC = suomingAction("Unfurled Canopy", { cast: Cast.DodgeCounter,
+  holds: DEEP_MIND, animFrames: 68, animPriority: { 0: 2 }, castPriority: 7, bullets: [
     { hitFrame: 12, mv: 17404, energy: 421, concerto: 351, offtune: 7004, forte1: 80 },
     { hitFrame: 37, mv: 5802, energy: 141, concerto: 117, offtune: 2335, forte1: 27 },
     { hitFrame: 43, commitFrame: 37, mv: 5802, energy: 141, concerto: 117, offtune: 2335, forte1: 27 },
     { hitFrame: 49, commitFrame: 37, mv: 5802, energy: 141, concerto: 117, offtune: 2335, forte1: 27 },
   ]});
 
-const RiftCleaver = suomingAction("Skill - Furled Canopy: Rift Cleaver", { input: Input.Skill,
-  lacks: ENGRAVED_HEART_READY, animFrames: 42, animPriority: { 40: 2 }, castPriority: 4,
+const RiftCleaver = suomingAction("Furled Canopy: Rift Cleaver", { cast: Cast.Skill, lacks: ENGRAVED_HEART_READY,
+  animFrames: 42, animPriority: { 40: 2 }, castPriority: 4,
   bullets: [{ hitFrame: 21, commitFrame: 0, mv: 10661, energy: 368, concerto: 307, offtune: 6128 }], cooldown: 60 * 8,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   updateBuffs: () => {
     if (!isHeld(UNISON)) return;
     addGain({ concerto: -2000 });
@@ -68,37 +58,32 @@ const RiftCleaver = suomingAction("Skill - Furled Canopy: Rift Cleaver", { input
     if (isHeld(BOON_RESPONSE)) takeBoon();
     revokeCurrent(BOON_RESPONSE);
     if (!isHeld(ALIGNED_SEALS)) applyCurrent(SEAL_MASTER, 1);
-  },
+  }
 });
-const BA2 = suomingAction("Basic - Furled Canopy 2", { input: Input.Basic, inputPriority: 1, after: [BA1, RiftCleaver],
-  holds: AWAKENED_MIND, animFrames: 47, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [
+const BA2 = suomingAction("Furled Canopy 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1, RiftCleaver],
+  holds: AWAKENED_MIND, animFrames: 47, bullets: [
     { hitFrame: 14, mv: 1573, energy: 95, concerto: 80, offtune: 1583, forte1: 40 },
     { hitFrame: 19, commitFrame: 14, mv: 1573, energy: 95, concerto: 80, offtune: 1583, forte1: 40 },
     { hitFrame: 31, mv: 3146, energy: 190, concerto: 159, offtune: 3165, forte1: 80 },
   ]});
-const CrimsonGleamParry = suomingAction("Skill - Unfurled Canopy: Crimson Gleam", { input: Input.Skill,
-  after: [RiftCleaver], animFrames: 67, animPriority: { 67: 0 }, castPriority: 5, node: Node.Skill, cast: Cast.Skill,
-  type: Type.Skill, bullets: [
+const CrimsonGleamParry = suomingAction("Unfurled Canopy: Crimson Gleam", { cast: Cast.Skill, after: [RiftCleaver],
+  animFrames: 67, animPriority: { 67: 0 }, castPriority: 5, bullets: [
     { hitFrame: 2, mv: 4725, energy: 163, concerto: 136, offtune: 2717, forte1: 48 },
     { hitFrame: 10, mv: 2363, energy: 82, concerto: 68, offtune: 1359, forte1: 24 },
     { hitFrame: 19, commitFrame: 10, mv: 2363, energy: 82, concerto: 68, offtune: 1359, forte1: 24 },
     { hitFrame: 31, mv: 6300, energy: 218, concerto: 182, offtune: 3622, forte1: 64 },
   ]});
-const BA3 = suomingAction("Basic - Furled Canopy 3", { input: Input.Basic, inputPriority: 1,
-  after: [BA2, DC, CrimsonGleamParry], holds: AWAKENED_MIND, animFrames: 82, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA3 = suomingAction("Furled Canopy 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC, CrimsonGleamParry],
+  holds: AWAKENED_MIND, animFrames: 82, bullets: [
     { hitFrame: 16, mv: 2201, energy: 133, concerto: 111, offtune: 2214, forte1: 36 },
     { hitFrame: 21, commitFrame: 16, mv: 2201, energy: 133, concerto: 111, offtune: 2214, forte1: 36 },
     { hitFrame: 27, commitFrame: 16, mv: 2201, energy: 133, concerto: 111, offtune: 2214, forte1: 36 },
     { hitFrame: 63, mv: 4402, energy: 266, concerto: 222, offtune: 4428, forte1: 72 },
   ]});
 
-const Liberation = suomingAction("Liberation - Umbral Canopy: Miasma Lock", { input: Input.Liberation, holds: DEEP_MIND,
-  animFrames: 335, blocks: { swap: 332 }, animPriority: { 332: 0 }, castPriority: 10, timestop: [0, 332],
-    motionStop: [0, 332],
-  cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
+const Liberation = suomingAction("Umbral Canopy: Miasma Lock", { cast: Cast.Liberation, holds: DEEP_MIND,
+  animFrames: 335, blocks: { swap: 332 }, animPriority: { 332: 0 }, timestop: [0, 332], motionStop: [0, 332],
+  cooldown: 60 * 25, bullets: [
     { hitFrame: 193, mv: 6089, offtune: 7350 },
     { hitFrame: 199, commitFrame: 193, mv: 6089, offtune: 7350 },
     { hitFrame: 205, commitFrame: 193, mv: 6089, offtune: 7350 },
@@ -108,8 +93,7 @@ const Liberation = suomingAction("Liberation - Umbral Canopy: Miasma Lock", { in
     { hitFrame: 229, commitFrame: 193, mv: 6089, offtune: 7350 },
     { hitFrame: 235, commitFrame: 193, mv: 6089, offtune: 7350 },
     { hitFrame: 254, mv: 20876, offtune: 25200 },
-  ], castForte1: 200, castEnergy: -12500,
-  updateBuffs: () => { applyCurrent(UNISON, 1); },
+  ], castForte1: 200, castEnergy: -12500, updateBuffs: () => { applyCurrent(UNISON, 1); }
 });
 const BLIGHT_RAIN_FIELD = new ActionField("Suoming: Blight Rain, Miasmic Thunder");
 const ThunderCrest = suomingAction("Liberation - Blight Rain, Miasmic Thunder", {
@@ -117,19 +101,17 @@ const ThunderCrest = suomingAction("Liberation - Blight Rain, Miasmic Thunder", 
   bullets: [{ hitFrame: 3, commitFrame: 0, mv: 5965 }], field: BLIGHT_RAIN_FIELD,
 });
 
-const INTRO_FURLED = {
-  node: Node.Intro, cast: Cast.Intro, resetForte1: true, type: Type.Basic,
-  bullets: [
+const INTRO_FURLED = { cast: Cast.Intro, resetForte1: true, type: Type.Basic, bullets: [
     { hitFrame: 61, mv: 11089, energy: 300, offtune: 5578 },
     { hitFrame: 67, commitFrame: 61, mv: 11089, energy: 300, offtune: 5578 },
     { hitFrame: 85, mv: 3697, energy: 100, offtune: 1860 },
     { hitFrame: 91, commitFrame: 85, mv: 3697, energy: 100, offtune: 1860 },
     { hitFrame: 97, commitFrame: 85, mv: 3697, energy: 100, offtune: 1860 },
     { hitFrame: 103, commitFrame: 85, mv: 3697, energy: 100, offtune: 1860 },
-  ], castConcerto: 1000,
+  ], castConcerto: 1000
 };
-const IntroFlashRift = suomingAction("Intro - Furled Canopy: Flash Rift", {
-  input: Input.Intro, lacks: DEEP_MIND, endPosition: Position.Grounded, animFrames: 103, blocks: { swap: 90 },
+const IntroFlashRift = suomingAction("Furled Canopy: Flash Rift", {
+  lacks: DEEP_MIND, endPosition: Position.Grounded, animFrames: 103, blocks: { swap: 90 },
     motionStop: [0, 90], animPriority: { 88: 2 }, castPriority: 11,
   ...INTRO_FURLED,
   updateBuffs: () => {
@@ -138,8 +120,8 @@ const IntroFlashRift = suomingAction("Intro - Furled Canopy: Flash Rift", {
     resetCooldown(RiftCleaver);
   },
 });
-const IntroSealedDelusion = suomingAction("Intro - Furled Canopy: Sealed Delusion (Unison)", {
-  input: Input.Intro, inputPriority: 1, holds: UNISON_INTRO, lacks: DEEP_MIND, endPosition: Position.Grounded,
+const IntroSealedDelusion = suomingAction("Furled Canopy: Sealed Delusion (Unison)", {
+  inputPriority: 1, holds: UNISON_INTRO, lacks: DEEP_MIND, endPosition: Position.Grounded,
     animFrames: 103, blocks: { swap: 90 }, motionStop: [0, 90], animPriority: { 88: 2 }, castPriority: 11,
   ...INTRO_FURLED,
   updateBuffs: () => {
@@ -150,54 +132,47 @@ const IntroSealedDelusion = suomingAction("Intro - Furled Canopy: Sealed Delusio
   },
 });
 
-const INTRO_UNFURLED = {
-  endPosition: Position.Grounded, animFrames: 83, motionStop: [0, 68], animPriority: { 66: 2 }, castPriority: 11,
-    blocks: { swap: 68 }, node: Node.Intro, cast: Cast.Intro, type: Type.Basic, bullets: [
+const INTRO_UNFURLED = { cast: Cast.Intro, animFrames: 83, motionStop: [0, 68],
+  animPriority: { 66: 2 }, blocks: { swap: 68 }, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 13143, energy: 250, offtune: 4407 },
     { hitFrame: 26, mv: 6572, energy: 125, offtune: 2204 },
     { hitFrame: 29, commitFrame: 26, mv: 6572, energy: 125, offtune: 2204 },
     { hitFrame: 36, mv: 13143, energy: 250, offtune: 4407 },
     { hitFrame: 59, mv: 13143, energy: 250, offtune: 4407 },
-  ], castConcerto: 1000, castForte1: 200,
+  ], castConcerto: 1000, castForte1: 200
 };
-const IntroThunderRending = suomingAction("Intro - Unfurled Canopy: Thunder Rending", { input: Input.Intro,
-  holds: DEEP_MIND, ...INTRO_UNFURLED });
-const IntroWhirlingThunder = suomingAction("Intro - Unfurled Canopy: Whirling Thunder (Unison)", { input: Input.Intro,
-  inputPriority: 1, holds: [DEEP_MIND, UNISON_INTRO], ...INTRO_UNFURLED, updateBuffs: respondToUnison });
+const IntroThunderRending = suomingAction("Unfurled Canopy: Thunder Rending", { holds: DEEP_MIND, ...INTRO_UNFURLED });
+const IntroWhirlingThunder = suomingAction("Unfurled Canopy: Whirling Thunder (Unison)",
+  { inputPriority: 1, holds: [DEEP_MIND, UNISON_INTRO], ...INTRO_UNFURLED, updateBuffs: respondToUnison });
 
 const INTROS = new Set<Action>([IntroFlashRift, IntroThunderRending, IntroSealedDelusion, IntroWhirlingThunder]);
 
-const SealedDelusion = suomingAction("Forte Skill - Furled Canopy: Sealed Delusion", { input: Input.Skill,
-  inputPriority: 1, minForte1: 800, holds: AWAKENED_MIND,
-  animFrames: 107, animPriority: { 104: 2 }, castPriority: 5,
-  node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [
+const SealedDelusion = suomingAction("Furled Canopy: Sealed Delusion", { cast: Cast.Skill, inputPriority: 1,
+  minForte1: 800, holds: AWAKENED_MIND, animFrames: 107, animPriority: { 104: 2 }, castPriority: 5, node: Node.Forte,
+  type: Type.Basic, bullets: [
     { hitFrame: 61, mv: 6278, energy: 217, concerto: 181, offtune: 3609 },
     { hitFrame: 67, mv: 6278, energy: 217, concerto: 181, offtune: 3609 },
     { hitFrame: 89, mv: 3139, energy: 109, concerto: 91, offtune: 1805 },
     { hitFrame: 95, mv: 3139, energy: 109, concerto: 91, offtune: 1805 },
     { hitFrame: 101, mv: 3139, energy: 109, concerto: 91, offtune: 1805 },
     { hitFrame: 107, mv: 3139, energy: 109, concerto: 91, offtune: 1805 },
-  ],
-  castForte1: -800,
-  updateBuffs: () => {
+  ], castForte1: -800, updateBuffs: () => {
     applyCurrent(DEEP_MIND, 1);
     revokeCurrent(AWAKENED_MIND);
     resetCooldown(RiftCleaver);
-  },
+  }
 });
-const UnforsakenMind = suomingAction("Skill - Unfurled Canopy: Unforsaken Mind", { input: Input.Skill, inputPriority: 1,
+const UnforsakenMind = suomingAction("Unfurled Canopy: Unforsaken Mind", { cast: Cast.Skill, inputPriority: 1,
   minForte1: 800, holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 68, castPriority: 5,
-  bullets: [{ hitFrame: 59, mv: 15267, offtune: 8776 }], node: Node.Forte, cast: Cast.Skill, type: Type.Basic,
-  afterAction: () => {
+  bullets: [{ hitFrame: 59, mv: 15267, offtune: 8776 }], node: Node.Forte, type: Type.Basic, afterAction: () => {
     applyCurrent(ENGRAVED_HEART_READY, 1);
-  },
+  }
 });
-const EngravedHeart = suomingAction("Forte Basic - Umbral Canopy: Engraved Heart", { input: Input.SkillHold,
-  inputPriority: 2, holds: ENGRAVED_HEART_READY,
-  animFrames: 308, blocks: { swap: 256 }, timestop: [107, 240], motionStop: [107, 240], animPriority: { 108: 12,
-    263: 2 },
-    castPriority: 12,
-  node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
+const EngravedHeart = suomingAction("Umbral Canopy: Engraved Heart", { cast: Cast.Basic,
+  input: [Input.SkillHold, Input.Skill, Input.BasicHold, Input.Basic],
+  inputPriority: 2, holds: ENGRAVED_HEART_READY, animFrames: 308, blocks: { swap: 256 }, timestop: [107, 240],
+  motionStop: [107, 240], animPriority: { 108: 12,
+    263: 2 }, castPriority: 12, node: Node.Forte, bullets: [
     { hitFrame: 11, mv: 15514, energy: 205, offtune: 2602 },
     { hitFrame: 19, mv: 7757, energy: 103, offtune: 1301 },
     { hitFrame: 25, commitFrame: 19, mv: 7757, energy: 103, offtune: 1301 },
@@ -228,17 +203,13 @@ const EngravedHeart = suomingAction("Forte Basic - Umbral Canopy: Engraved Heart
     { hitFrame: 234, mv: 2424 },
     { hitFrame: 239, commitFrame: 234, mv: 2424 },
     { hitFrame: 250, mv: 62055, energy: 818, concerto: 4000, offtune: 10405 },
-  ], resetForte1: true,
-  updateBuffs: () => {
+  ], resetForte1: true, updateBuffs: () => {
     revokeCurrent(DEEP_MIND);
     revokeCurrent(ENGRAVED_HEART_READY);
-  },
-  afterAction: () => applyCurrent(AWAKENED_MIND, 1),
+  }, afterAction: () => applyCurrent(AWAKENED_MIND, 1)
 });
 
-const Outro = suomingAction("Outro - Canopy Rumble", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
+const Outro = suomingAction("Canopy Rumble", { cast: Cast.Outro, animFrames: 0,
   updateBuffs: () => {
     queueQTE(CANOPY_RUMBLE);
     queueQTE(CANOPY_RUMBLE_SKILL);
@@ -247,7 +218,7 @@ const Outro = suomingAction("Outro - Canopy Rumble", {
       applyTeam(BLIGHT_RAIN, BLIGHT_RAIN.maxStacks);
     }
     if (isHeld(ALIGNED_SEALS)) queueQTE(ALIGNED_SEALS_HANDOFF);
-  },
+  }
 });
 const OutroUnison = unisonOutro(Outro);
 
@@ -368,7 +339,7 @@ const SUOMING_TALENTS = new Talent({
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritRate, 8]],
 });
 
-const BA12 = new ActionGroup("Basic - Furled Canopy 12", [BA1, BA2]);
+const BA12 = new ActionGroup([BA1, BA2]);
 
 const SM_ECHOES = [
   new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
@@ -376,49 +347,45 @@ const SM_ECHOES = [
   new EchoLoadout(SOULFRAYER_MAINSLOT, SWORN_VIGIL_5PC),
 ];
 
-const UBA1 = suomingAction("Basic - Unfurled Canopy 1", { input: Input.Basic, castPosition: Position.Grounded,
-  holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [
+const UBA1 = suomingAction("Unfurled Canopy 1", { cast: Cast.Basic, castPosition: Position.Grounded, holds: DEEP_MIND,
+  lacks: ENGRAVED_HEART_READY, animFrames: 39, bullets: [
     { hitFrame: 23, mv: 6542, energy: 158, concerto: 132, offtune: 3949, forte1: 60 },
     { hitFrame: 31, mv: 3271, energy: 79, concerto: 66, offtune: 1975, forte1: 30 },
     { hitFrame: 35, commitFrame: 31, mv: 3271, energy: 79, concerto: 66, offtune: 1975, forte1: 30 },
   ]});
-const UBA2 = suomingAction("Basic - Unfurled Canopy 2", { input: Input.Basic, inputPriority: 1, after: [UBA1],
-  holds: DEEP_MIND, animFrames: 68, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA2 = suomingAction("Unfurled Canopy 2", { cast: Cast.Basic, inputPriority: 1, after: [UBA1], holds: DEEP_MIND,
+  animFrames: 68, bullets: [
     { hitFrame: 12, mv: 11440, energy: 277, concerto: 231, offtune: 6905, forte1: 80 },
     { hitFrame: 37, mv: 3814, energy: 93, concerto: 77, offtune: 2302, forte1: 27 },
     { hitFrame: 43, commitFrame: 37, mv: 3814, energy: 93, concerto: 77, offtune: 2302, forte1: 27 },
     { hitFrame: 49, commitFrame: 37, mv: 3814, energy: 93, concerto: 77, offtune: 2302, forte1: 27 },
   ]});
-const UBA3 = suomingAction("Basic - Unfurled Canopy 3", { input: Input.Basic, inputPriority: 1,
-  after: [UBA2, RiftCleaver, UDC], holds: DEEP_MIND, animFrames: 70, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA3 = suomingAction("Unfurled Canopy 3", { cast: Cast.Basic, inputPriority: 1, after: [UBA2, RiftCleaver, UDC],
+  holds: DEEP_MIND, animFrames: 70, bullets: [
     { hitFrame: 30, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
     { hitFrame: 35, commitFrame: 30, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
     { hitFrame: 50, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
     { hitFrame: 60, commitFrame: 50, mv: 5864, energy: 142, concerto: 118, offtune: 3540, forte1: 45 },
   ]});
-const UBA4 = suomingAction("Basic - Unfurled Canopy 4", { input: Input.Basic, inputPriority: 1,
-  after: [UBA3, CrimsonGleamParry], holds: DEEP_MIND, animFrames: 115, animPriority: { 0: 4, 103: 2 }, castPriority: 2,
-  node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UBA4 = suomingAction("Unfurled Canopy 4", { cast: Cast.Basic, inputPriority: 1, after: [UBA3, CrimsonGleamParry],
+  holds: DEEP_MIND, animFrames: 115, animPriority: { 0: 4, 103: 2 }, bullets: [
     { hitFrame: 15, mv: 10725, energy: 259, concerto: 216, offtune: 6474, forte1: 54 },
     { hitFrame: 53, mv: 10725, energy: 259, concerto: 216, offtune: 6474, forte1: 54 },
     { hitFrame: 95, mv: 4767, energy: 116, concerto: 96, offtune: 2878, forte1: 24 },
     { hitFrame: 102, mv: 4767, energy: 116, concerto: 96, offtune: 2878, forte1: 24 },
     { hitFrame: 109, mv: 4767, energy: 116, concerto: 96, offtune: 2878, forte1: 24 },
   ]});
-const UHA1 = suomingAction("Heavy - Unfurled Canopy: Whirling Thunder 1", { input: Input.BasicHold, inputPriority: 1,
-  after: [UBA2, UDC], holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 88, castPriority: 2, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [
+const UHA1 = suomingAction("Unfurled Canopy: Whirling Thunder 1", { cast: Cast.Basic, input: Input.BasicHold,
+  inputPriority: 1, after: [UBA2, UDC], holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY, animFrames: 88, bullets: [
     { hitFrame: 11, mv: 7332, energy: 177, concerto: 148, offtune: 4425, forte1: 45 },
     { hitFrame: 27, mv: 3666, energy: 89, concerto: 74, offtune: 2213, forte1: 23 },
     { hitFrame: 30, commitFrame: 27, mv: 3666, energy: 89, concerto: 74, offtune: 2213, forte1: 23 },
     { hitFrame: 38, mv: 7332, energy: 177, concerto: 148, offtune: 4425, forte1: 45 },
     { hitFrame: 63, mv: 7332, energy: 177, concerto: 148, offtune: 4425, forte1: 45 },
   ]});
-const UHA2 = suomingAction("Heavy - Unfurled Canopy: Whirling Thunder 2", { input: Input.BasicHold, inputPriority: 1,
-  after: [UHA1, IntroThunderRending, IntroWhirlingThunder], holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY,
-  animFrames: 85, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const UHA2 = suomingAction("Unfurled Canopy: Whirling Thunder 2", { cast: Cast.Basic, input: Input.BasicHold,
+  inputPriority: 1, after: [UHA1, IntroThunderRending, IntroWhirlingThunder], holds: DEEP_MIND,
+  lacks: ENGRAVED_HEART_READY, animFrames: 85, bullets: [
     { hitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
     { hitFrame: 38, commitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
     { hitFrame: 43, commitFrame: 33, mv: 5669, energy: 137, concerto: 115, offtune: 3422, forte1: 36 },
@@ -440,7 +407,8 @@ export const SUOMING_RESONATOR = new Resonator({
   element: Attribute.Electro,
   weapon: WeaponType.Sword,
   color: "#ea5d64",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, UBA1, UBA1.swapIn(), UBA2, UBA3, UBA4, UHA1, UHA2, UDC,
+  actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, UBA1, UBA1.onInput(Input.SwapIn,
+    { castPosition: Position.Grounded, holds: DEEP_MIND }), UBA2, UBA3, UBA4, UHA1, UHA2, UDC,
     RiftCleaver, CrimsonGleamParry, Liberation, IntroFlashRift, IntroSealedDelusion, IntroThunderRending,
     IntroWhirlingThunder, SealedDelusion, UnforsakenMind, EngravedHeart, Outro, OutroUnison, tuneBreak(90, 92, [0, 91],
     [0, 70], SWORD_BREAK)],
@@ -455,24 +423,24 @@ export const SUOMING_RESONATOR = new Resonator({
   },
 });
 
-const UBA12UHA12 = new ActionGroup("Basic - Unfurled Canopy 12 + Whirling Thunder 12", [UBA1, UBA2, UHA1, UHA2]);
-const UBA12UHA1 = new ActionGroup("Basic - Unfurled Canopy 12 + Whirling Thunder 1", [UBA1, UBA2, UHA1]);
-const UBA234 = new ActionGroup("Basic - Unfurled Canopy 234", [UBA2, UBA3, UBA4]);
-const UBA34 = new ActionGroup("Basic - Unfurled Canopy 34", [UBA3, UBA4]);
-const UBA12 = new ActionGroup("Basic - Unfurled Canopy 12", [UBA1, UBA2]);
-const UBA1234 = new ActionGroup("Basic - Unfurled Canopy 1234", [UBA1, UBA2, UBA3, UBA4]);
-const UBA123 = new ActionGroup("Basic - Unfurled Canopy 123", [UBA1, UBA2, UBA3]);
+const UBA12UHA12 = new ActionGroup([UBA1, UBA2, UHA1, UHA2], "Unfurled Canopy 12 + Whirling Thunder 12");
+const UBA12UHA1 = new ActionGroup([UBA1, UBA2, UHA1], "Unfurled Canopy 12 + Whirling Thunder 1");
+const UBA234 = new ActionGroup([UBA2, UBA3, UBA4]);
+const UBA34 = new ActionGroup([UBA3, UBA4]);
+const UBA12 = new ActionGroup([UBA1, UBA2]);
+const UBA1234 = new ActionGroup([UBA1, UBA2, UBA3, UBA4]);
+const UBA123 = new ActionGroup([UBA1, UBA2, UBA3]);
 
 const SM_ROTATION = new Rotation([
  
-  SWAPIN, BA12.dash(), BA12.dash(), BA1.dash(), BA1, SealedDelusion,
+  SWAPIN, BA12.commit(0, DODGE), BA12.commit(0, DODGE), BA1.commit(0, DODGE), BA1, SealedDelusion,
 
   IntroFlashRift.previsit(), IntroSealedDelusion.previsit(), 
   IntroThunderRending.previsit(),IntroWhirlingThunder.previsit(),
   Liberation, OutroUnison,
 
   IntroFlashRift, IntroSealedDelusion, IntroThunderRending, IntroWhirlingThunder,
-  UHA2.dash(), UBA12,
+  UHA2.commit(0, DODGE), UBA12,
   UnforsakenMind, EngravedHeart, HERON.insta(), SUHSIN, SOULFRAYER, Outro,
 ]);
 
@@ -481,10 +449,10 @@ const SM_ROTATION_MDPS = new Rotation([
 
   IntroFlashRift, IntroSealedDelusion,
   Liberation,
-  RiftCleaver.dash(),
-  UBA12UHA12.dash(),
+  RiftCleaver.commit(0, DODGE),
+  UBA12UHA12.commit(0, DODGE),
   //UBA12UHA12,
-  UBA12UHA1.hitDash(4), UBA1,
+  UBA12UHA1.hit(4, DODGE), UBA1,
   UnforsakenMind, EngravedHeart, SUHSIN,
   Outro,
 ]);
@@ -498,8 +466,8 @@ const SM_ROTATION_MDPS_DOUBLE = new Rotation([
 
   IntroThunderRending, IntroWhirlingThunder,
   Liberation,
-  RiftCleaver.dash(),
-  UBA12UHA12.dash(),
+  RiftCleaver.commit(0, DODGE),
+  UBA12UHA12.commit(0, DODGE),
   UBA12UHA12,
   UnforsakenMind, EngravedHeart, BA1, 
   Outro,
@@ -523,6 +491,7 @@ export const SUOMING = new Loadout({
 
 export const SUOMING_MDPS = new Loadout({
   id: 13122,
+  retired: [13124],
   resonator: SUOMING_RESONATOR,
   weapons: [UNSPOKEN_RUE, EMERALD_OF_GENESIS, RED_SPRING, LUMINGLOSS],
   echoes: new Echoes({
@@ -534,20 +503,5 @@ export const SUOMING_MDPS = new Loadout({
       Substat.Liberation, Substat.Skill),
   }),
   sequences: SM_SEQUENCES,
-  rotation: SM_ROTATION_MDPS,
-});
-export const SUOMING_MDPS_DOUBLE = new Loadout({
-  id: 13124,
-  resonator: SUOMING_RESONATOR,
-  weapons: [UNSPOKEN_RUE, EMERALD_OF_GENESIS, RED_SPRING, LUMINGLOSS],
-  echoes: new Echoes({
-    sets: [new EchoLoadout(SUHSIN_MAINSLOT, SWORN_VIGIL_5PC)],
-    mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Electro3, Mainstat.ATK1),
-    substats: substats(Substat.CritDmg, Substat.CritRate, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
-      Substat.Liberation),
-    highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Basic, Substat.FlatAtk,
-      Substat.Liberation, Substat.Skill),
-  }),
-  sequences: SM_SEQUENCES,
-  rotation: SM_ROTATION_MDPS_DOUBLE,
+  rotation: [SM_ROTATION_MDPS, SM_ROTATION_MDPS_DOUBLE],
 });

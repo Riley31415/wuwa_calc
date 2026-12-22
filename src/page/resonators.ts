@@ -12,6 +12,17 @@ import { selectTab, tabButtons } from "./ui/tabs.js";
 import { wireThemeToggle } from "./ui/theme.js";
 
 type Listed = Pick<Resonator, "id" | "name" | "altName" | "color" | "element" | "release" | "tier">;
+interface Unreleased { id: string; name: string; color: string; release: number }
+type Shown = Listed | Unreleased;
+
+const UNRELEASED: Unreleased[] = [
+  { id: "amethyst", name: "Amethyst", color: "#7cc8e0", release: 4.1 },
+  { id: "cairn", name: "Cairn", color: "#c04a52", release: 4.1 },
+  { id: "gordia", name: "Gordia", color: "#c8485c", release: 4.2 },
+  { id: "iya", name: "I.YA", color: "#7ab8f0", release: 4.2 },
+  { id: "april", name: "April", color: "#e8a08c", release: 4.3 },
+  { id: "simulsys", name: "Simulsys", color: "#d8bc80", release: 4.3 },
+];
 
 const REGIONS = [
   { name: "New Federation", from: 4.0 },
@@ -36,23 +47,25 @@ const kits = new Set<Listed>(Object.values(TEAMS).flat().map((m) => m.loadout.re
 const resonators = [...kits, ...NO_KIT]
   .sort((a, b) => b.release - a.release || +isFreeFiveStar(b) - +isFreeFiveStar(a) || a.name.localeCompare(b.name));
 
-const regional = resonators.filter((r) => !isStandard(r));
+const regional: Shown[] = [...UNRELEASED, ...resonators.filter((r) => !isStandard(r))]
+  .sort((a, b) => b.release - a.release);
 const standard = resonators.filter(isStandard);
 const fiveStars = standard.filter((r) => r.tier !== Rarity.FreeS6);
 const fourStars = standard.filter((r) => r.tier === Rarity.FreeS6);
 
-function bannerOf(r: Listed): string {
-  const name = esc(r.altName ?? r.name), urls = previewUrls(r);
+function bannerOf(r: Shown): string {
+  const name = esc("altName" in r && r.altName || r.name), urls = previewUrls(r);
   // absolute: a url() in a custom property resolves against the stylesheet, not the page
   const set = urls.map(([scale, url]) => `url('${new URL(url, document.baseURI).href}') ${scale}x`);
   const style = `style="--mem:${r.color};--art:image-set(${set})"`;
-  if (!kits.has(r)) return `<div class="banner nokit" ${style}><span class="banner-title">${name}</span></div>`;
+  if (typeof r.id === "string" || !kits.has(r as Listed))
+    return `<div class="banner nokit" ${style}><span class="banner-title">${name}</span></div>`;
   return `<a class="banner" href="${esc(resonatorUrl(...rolesOfId(r.id).map(memberBare)))}" ${style}>`
     + `<span class="banner-title">${name}<span class="arrow">›</span></span></a>`;
 }
 
-const grid = (listed: Listed[]): string => `<div class="regionbanners">${listed.map(bannerOf).join("")}</div>`;
-const section = (name: string, listed: Listed[]): string =>
+const grid = (listed: Shown[]): string => `<div class="regionbanners">${listed.map(bannerOf).join("")}</div>`;
+const section = (name: string, listed: Shown[]): string =>
   `<section class="region"><h2>${name}</h2>${grid(listed)}</section>`;
 
 function byRegion(): string {

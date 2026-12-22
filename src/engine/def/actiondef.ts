@@ -12,11 +12,8 @@ export enum Timing {
   // At its nth commit: 0 the last, -1 the one before.
   Commit = "commit",
   Instant = "instant",
-  // Instant into a swap or an unanimated Outro, with no Tune Break ahead of it.
-  InstaSwap = "instaswap",
-  // At its nth hit: 1 the first, 0 the last, -1 the one before.
+  // At its nth hit: 0 the last, -1 the one before.
   Hit = "hit",
-  Timed = "timed",
   Summon = "summon", 
   Background = "background",
   Resolver = "resolver",
@@ -79,15 +76,12 @@ export interface ActionDef extends GearDef {
   castForte1?: number;
   castForte2?: number;
   castForte3?: number;
-  castForte4?: number;
-  castForte5?: number;
   slot?: string;
   resetForte1?: boolean;
   resetForte2?: boolean;
   resetForte3?: boolean;
-  resetForte4?: boolean;
-  resetForte5?: boolean;
-  input?: Input;
+  // Several where the text names several buttons; the first is the one a rotation presses.
+  input?: Input | readonly Input[];
   after?: ActionList;
   notAfter?: ActionList;
   castPosition?: Position;
@@ -101,19 +95,17 @@ export interface ActionDef extends GearDef {
   maxForte2?: number;
   minForte3?: number;
   maxForte3?: number;
-  minForte4?: number;
-  maxForte4?: number;
-  minForte5?: number;
-  maxForte5?: number;
   minOfftune?: number;
   minStamina?: number;
   inputPriority?: number;
   keepsChain?: boolean;
+  endsOnReturn?: boolean;
   timing?: Timing.Summon;
   endPosition?: Position;
   resolve?: () => Action | null;
   mainslot?: Mainslot;
   animFrames?: number;
+  fieldFrames?: number;
   animPriority?: Readonly<Record<number, number>>;
   castPriority?: number;
   blocks?: Blocks;
@@ -136,8 +128,6 @@ export interface BulletDef {
   forte1?: number;
   forte2?: number;
   forte3?: number;
-  forte4?: number;
-  forte5?: number;
   element?: Attribute | null;
   type?: Type | null;
   subtype?: Subtype | null;
@@ -153,8 +143,6 @@ export interface Bullet extends Readonly<BulletDef> {
   readonly forte1: number;
   readonly forte2: number;
   readonly forte3: number;
-  readonly forte4: number;
-  readonly forte5: number;
   readonly element: Attribute | null;
   readonly type: Type | null;
   readonly subtype: Subtype | null;

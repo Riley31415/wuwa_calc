@@ -23,10 +23,10 @@ export function wireLogScroll(root: HTMLElement): void {
     if (total) wrap.style.setProperty("--tail", `${total.offsetHeight}px`);
     room.style.width = `${wrap.offsetWidth}px`;
     bar.hidden = wrap.offsetWidth <= block.clientWidth;
-    bar.style.marginBottom = bar.hidden ? "" : `${-bar.offsetHeight}px`;
     bar.scrollLeft = bar.hidden ? 0 : kept;
     slide();
   };
+  fit();
   sizes = new ResizeObserver(fit);
   sizes.observe(block);
   sizes.observe(wrap);

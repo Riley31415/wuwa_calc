@@ -1,4 +1,4 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input, Body } from "../../engine/def/stats.js";
+import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -19,73 +19,60 @@ function sanhuaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Glacio, scaling: Scaling.Atk, ...def });
 }
 
-const Intro = sanhuaAction("Intro - Freezing Thorns", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 52, animFrames: 60, animPriority: { 0: 8 },
-    castPriority: 11, blocks: { swap: 70 }, motionStop: [0, 52],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 54, mv: 13917, energy: 1000,
-    offtune: 7304 }], updateBuffs: () => applyCurrent(THORN_BUFF, 1),
+const Intro = sanhuaAction("Freezing Thorns", { cast: Cast.Intro, qteFrames: 52,
+  animFrames: 60, animPriority: { 0: 8 }, blocks: { swap: 70 }, motionStop: [0, 52],
+  bullets: [{ hitFrame: 54, mv: 13917, energy: 1000,
+    offtune: 7304 }], updateBuffs: () => applyCurrent(THORN_BUFF, 1)
 });
-const Outro = sanhuaAction("Outro - Silversnow", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => queueQTE(SANHUA_OUTRO),
+const Outro = sanhuaAction("Silversnow", { cast: Cast.Outro, animFrames: 0,
+  updateBuffs: () => queueQTE(SANHUA_OUTRO)
 });
 
-const Skill = sanhuaAction("Skill - Eternal Frost", {
-  input: Input.Skill, animFrames: 60, animPriority: { 59: 2 }, castPriority: 4, cooldown: 60 * 10,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{ hitFrame: 18, mv: 35985, energy: 1000,
-    offtune: 8000 }], castConcerto: 1500,
-  updateBuffs: () => applyCurrent(PRISM_BUFF, 1),
+const Skill = sanhuaAction("Eternal Frost", { cast: Cast.Skill, animFrames: 60, animPriority: { 59: 2 },
+  castPriority: 4, cooldown: 60 * 10, bullets: [{ hitFrame: 18, mv: 35985, energy: 1000,
+    offtune: 8000 }], castConcerto: 1500, updateBuffs: () => applyCurrent(PRISM_BUFF, 1)
 });
-const Liberation = sanhuaAction("Liberation - Glacial Gaze", {
-  input: Input.Liberation, animFrames: 97, animPriority: { 93: 0 }, castPriority: 10, timestop: [0, 90],
-    motionStop: [0, 90], cooldown: 60 * 16,
-  node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
-    bullets: [{ hitFrame: 72, mv: 80948, offtune: 61440 }], castEnergy: -12500,
-  updateBuffs: () => applyCurrent(GLACIER_BUFF, 1),
+const Liberation = sanhuaAction("Glacial Gaze", { cast: Cast.Liberation, animFrames: 97, animPriority: { 93: 0 },
+  timestop: [0, 90], motionStop: [0, 90], cooldown: 60 * 16, bullets: [{ hitFrame: 72, mv: 80948, offtune: 61440 }],
+  castEnergy: -12500, updateBuffs: () => applyCurrent(GLACIER_BUFF, 1)
 });
 
-const BA1 = sanhuaAction("Basic - Frigid Light 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 23, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA1 = sanhuaAction("Frigid Light 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 23,
   bullets: [{ hitFrame: 13, mv: 4871, energy: 87, concerto: 200, offtune: 2800 }]});
-const BA2 = sanhuaAction("Basic - Frigid Light 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  castPosition: Position.Grounded, animFrames: 33, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [{ hitFrame: 24, mv: 7376, energy: 132, concerto: 400, offtune: 4240 }]});
-const BA3 = sanhuaAction("Basic - Frigid Light 3", { input: Input.Basic, inputPriority: 1, after: [BA2], animFrames: 36,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA2 = sanhuaAction("Frigid Light 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1],
+  castPosition: Position.Grounded, animFrames: 33,
+  bullets: [{ hitFrame: 24, mv: 7376, energy: 132, concerto: 400, offtune: 4240 }]});
+const BA3 = sanhuaAction("Frigid Light 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 36,
+  bullets: [
     { hitFrame: 18, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
     { hitFrame: 24, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
     { hitFrame: 30, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
     { hitFrame: 36, mv: 2158, energy: 38, concerto: 200, offtune: 1240 },
   ]});
-const BA4 = sanhuaAction("Basic - Frigid Light 4", { input: Input.Basic, inputPriority: 1, after: [BA3], animFrames: 36,
-  castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA4 = sanhuaAction("Frigid Light 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 36,
+  bullets: [
     { hitFrame: 12, mv: 3967, energy: 71, concerto: 400, offtune: 2280 },
     { hitFrame: 24, mv: 3967, energy: 71, concerto: 400, offtune: 2280 },
   ]});
-const BA5 = sanhuaAction("Basic - Frigid Light 5", { input: Input.Basic, inputPriority: 1, after: [BA4],
-  animFrames: 109, animPriority: { 6: 4, 41: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
-  type: Type.Basic, bullets: [{ hitFrame: 32, mv: 23381, energy: 420, concerto: 1000, offtune: 13440 }]});
-const HA = sanhuaAction("Heavy - Frigid Light", { castStamina: -2500, input: Input.BasicHold, animFrames: 50,
-  animPriority: { 47: 2 },
-  castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const BA5 = sanhuaAction("Frigid Light 5", { cast: Cast.Basic, inputPriority: 1, after: [BA4], animFrames: 109,
+  animPriority: { 6: 4, 41: 2 }, bullets: [{ hitFrame: 32, mv: 23381, energy: 420, concerto: 1000, offtune: 13440 }]});
+const HA = sanhuaAction("Frigid Light", { cast: Cast.Heavy, castStamina: -2500, animFrames: 50, animPriority: { 47: 2 },
+  castPriority: 3, bullets: [
     { hitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
     { hitFrame: 14, commitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
     { hitFrame: 18, commitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
     { hitFrame: 22, commitFrame: 10, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
     { hitFrame: 36, mv: 2227, energy: 40, concerto: 160, offtune: 1600 },
   ]});
-const MA = sanhuaAction("Mid-air - Frigid Light Plunge", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 60, animPriority: { 44: 2 }, castPriority: 6, node: Node.Normal,
-  cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 8629, energy: 51, concerto: 100,
+const MA = sanhuaAction("Frigid Light Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
+  endPosition: Position.Grounded, animFrames: 60, animPriority: { 44: 2 }, castPriority: 6,
+  bullets: [{ hitFrame: 34, mv: 8629, energy: 51, concerto: 100,
     offtune: 9520 }]});
-const BA23 = new ActionGroup("Basic - Frigid Light 23", [BA2, BA3]);
-const BA234 = new ActionGroup("Basic - Frigid Light 234", [BA2, BA3, BA4]);
+const BA23 = new ActionGroup([BA2, BA3]);
+const BA234 = new ActionGroup([BA2, BA3, BA4]);
 
-const FHA = sanhuaAction("Forte Heavy - Detonate", { castStamina: -1500,
-  input: Input.BasicHold, inputPriority: 1, after: [BA5, Skill, Intro, Liberation], animFrames: 101, castPriority: 3,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const FHA = sanhuaAction("Detonate", { cast: Cast.Heavy, castStamina: -1500, inputPriority: 1,
+  after: [BA5, Skill, Intro, Liberation], animFrames: 101, castPriority: 3, bullets: [
     { hitFrame: 51, mv: 18629, energy: 234, concerto: 750, offtune: 7496,
       updateDebuffs: () => {
         if (stacksOf(THORN_BUFF)) { queue(DETONATE_THORN); removeStack(THORN_BUFF, 1); }
@@ -95,8 +82,7 @@ const FHA = sanhuaAction("Forte Heavy - Detonate", { castStamina: -1500,
         if (glaciers) removeStack(GLACIER_BUFF, glaciers);
       } },
     { hitFrame: 101, mv: 18629, energy: 234, concerto: 750, offtune: 7496 },
-  ],
-  updateBuffs: () => { if (!isHeld(SANHUA_S2)) addStamina(-1000); },
+  ], updateBuffs: () => { if (!isHeld(SANHUA_S2)) addStamina(-1000); }
 });
 const DETONATE_THORN = sanhuaAction("Forte - Ice Burst (Thorn)", { node: Node.Normal, type: Type.Skill,
   bullets: [{ hitFrame: 75, mv: 5965, energy: 200, concerto: 0 }] });

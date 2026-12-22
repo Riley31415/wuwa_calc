@@ -1,15 +1,15 @@
 import type { Loadout } from "../engine/def/loadout.js";
 import { teamPlayable } from "../engine/def/rotation.js";
 import { CARTETHYIA } from "./aero/cartethyia.js";
-import { CIACCONA, CIACCONA_YELLOW } from "./aero/ciaccona.js";
+import { CIACCONA } from "./aero/ciaccona.js";
 import { IUNO, IUNO_MDPS } from "./aero/iuno.js";
 import { JIANXIN } from "./aero/jianxin.js";
 import { JIYAN } from "./aero/jiyan.js";
-import { QINGXIAO, QINGXIAO_16s } from "./aero/qingxiao.js";
+import { QINGXIAO } from "./aero/qingxiao.js";
 import { QIUYUAN, QIUYUAN_MDPS } from "./aero/qiuyuan.js";
 import { ROVER_AERO } from "./aero/rover_aero.js";
 import { YANGYANG } from "./aero/yangyang.js";
-import { SIGRIKA_EBA, SIGRIKA_FAST } from "./aero/sigrika.js";
+import { SIGRIKA } from "./aero/sigrika.js";
 import { AALTO } from "./aero/aalto.js";
 import { AUGUSTA } from "./electro/augusta.js";
 import { BULING } from "./electro/buling.js";
@@ -17,22 +17,22 @@ import { CALCHARO } from "./electro/calcharo.js";
 import { HSIN_FLARE, HSIN_UNISON } from "./electro/hsin.js";
 import { REBECCA } from "./electro/rebecca.js";
 import { ROVER_ELECTRO, ROVER_ELECTRO_MDPS } from "./electro/rover_electro.js";
-import { SUOMING, SUOMING_MDPS, SUOMING_MDPS_DOUBLE } from "./electro/suoming.js";
+import { SUOMING, SUOMING_MDPS } from "./electro/suoming.js";
 //import { WAYBREAKER } from "./electro/waybreaker.js";
 import { XIANGLI_YAO } from "./electro/xiangli_yao.js";
 import { YINLIN } from "./electro/yinlin.js";
 import { AEMEATH_BURST as AMY_BURST, AEMEATH_RUPTURE as AMY_RUPTURE } from "./fusion/aemeath.js";
 import { ANNA_CONCORD, ANNA_RUPTURE, ANNA_RUPTURE_MDPS } from "./fusion/anna.js";
-import { BRANT, BRANT_MDPS, BRANT_MDPS_DOUBLE } from "./fusion/brant.js";
+import { BRANT, BRANT_MDPS } from "./fusion/brant.js";
 import { CHANGLI } from "./fusion/changli.js";
-import { DENIA_6s, DENIA_BURST, DENIA_STRAIN } from "./fusion/denia.js";
+import { DENIA_BURST, DENIA_STRAIN } from "./fusion/denia.js";
 import { ENCORE } from "./fusion/encore.js";
-import { GALBRENA, GALBRENA_ECHO } from "./fusion/galbrena.js";
+import { GALBRENA } from "./fusion/galbrena.js";
 import { JINGRAN } from "./fusion/jingran.js";
 import { LUPA } from "./fusion/lupa.js";
 import { MORNYE } from "./fusion/mornye.js";
 import { MORTEFI } from "./fusion/mortefi.js";
-import { CARLOTTA, CARLOTTA_FAST } from "./glacio/carlotta.js";
+import { CARLOTTA } from "./glacio/carlotta.js";
 import { TAOQI } from "./havoc/taoqi.js";
 import { HIYUKI } from "./glacio/hiyuki.js";
 import { LINGYANG } from "./glacio/lingyang.js";
@@ -42,23 +42,23 @@ import { SUISUI } from "./glacio/suisui.js";
 import { ZHEZHI } from "./glacio/zhezhi.js";
 import { CAMELLYA_123_ALWAYS_OUTRO as CAMELLYA_123_ALWAYS } from "./havoc/camellya.js";
 import { CANTARELLA } from "./havoc/cantarella.js";
-import { CHISA, CHISA_FAST } from "./havoc/chisa.js";
+import { CHISA } from "./havoc/chisa.js";
 import { DANJIN } from "./havoc/danjin.js";
-import { PHRO_12s as PHRO_5fba, PHRO_11s as PHRO_4fba, PHRO_9s as PHRO_3fba } from "./havoc/phrolova.js";
+import { PHROLOVA } from "./havoc/phrolova.js";
 import { ROCCIA, ROCCIA_MDPS } from "./havoc/roccia.js";
 import { XUANLING } from "./havoc/xuanling.js";
-import { JINHSI, JINHSI_SUPPORT } from "./spectro/jinhsi.js";
+import { JINHSI } from "./spectro/jinhsi.js";
 import { LILY } from "./spectro/lily.js";
 import { LUCY } from "./spectro/lucy.js";
-import { LUUK, LUUK_5LIB,  } from "./spectro/luuk.js";
+import { LUUK } from "./spectro/luuk.js";
 import { LYNAE_RUPTURE, LYNAE_STRAIN } from "./spectro/lynae.js";
 import { LUCIELLE } from "./spectro/lucielle.js";
 import { PHOEBE_ABSOLUTION, PHOEBE_CONFESSION } from "./spectro/phoebe.js";
-import { ROVER_SPECTRO, ROVER_SPECTRO_FAST } from "./spectro/rover_spectro.js";
+import { ROVER_SPECTRO } from "./spectro/rover_spectro.js";
 import { SHOREKEEPER } from "./spectro/shorekeeper.js";
 import { VERINA } from "./spectro/verina.js";
 import { BAIZHI } from "./glacio/baizhi.js";
-import { ZANI, ZANI_SWAP } from "./spectro/zani.js";
+import { ZANI } from "./spectro/zani.js";
 import { ROVER_HAVOC as HROVER, ROVER_HAVOC_SUB } from "./havoc/rover_havoc.js";
 
 type Slot = Loadout | Loadout[];
@@ -90,29 +90,29 @@ const TEAMS: Slot[][] = [
   [[MORNYE], [LUCIELLE], ANNA_RUPTURE_MDPS],
   [[LUPA], ANNA_RUPTURE_MDPS, [LYNAE_RUPTURE]],
 
-  [[SHOREKEEPER].orSupport(), [SANHUA], SUOMING_MDPS_DOUBLE],
-  [[SHOREKEEPER].orSupport(), [JINHSI_SUPPORT], SUOMING_MDPS],
+  [[SHOREKEEPER].orSupport(), [SANHUA], SUOMING_MDPS],
+  [[SHOREKEEPER].orSupport(), [JINHSI], SUOMING_MDPS],
   [[MORNYE, LUCIELLE, SHOREKEEPER].orSupport(), [LYNAE_RUPTURE, REBECCA], SUOMING_MDPS],
   [[LUCIELLE, MORNYE, SHOREKEEPER].orSupport(), [ANNA_CONCORD], SUOMING_MDPS],
 
   [[SHOREKEEPER].orSupport(), [SUOMING], HSIN_UNISON],
   [[LILY], [SUOMING], HSIN_UNISON],
   [[BULING], [SUOMING], HSIN_UNISON],
-  [[SUOMING], HSIN_UNISON, [JINHSI_SUPPORT],],
+  [[SUOMING], HSIN_UNISON, [JINHSI],],
   //[[SUOMING], HSIN_UNISON, [SANHUA]], // missing 10 concerto suoming no unison intro
   [[LILY],[JINHSI], HSIN_UNISON, ],
   [[BULING],[JINHSI], HSIN_UNISON, ],
   [[SHOREKEEPER].orSupport(),[JINHSI], HSIN_UNISON, ],
 
-  [[SUISUI, CHISA_FAST].orSupport(), [ROVER_ELECTRO, CHISA], HSIN_FLARE],
+  [[SUISUI, CHISA].orSupport(), [ROVER_ELECTRO, CHISA], HSIN_FLARE],
   [[BAIZHI], [CHISA], HSIN_FLARE],
   [[BULING], [CHISA, ROVER_ELECTRO], HSIN_FLARE],
-  [[SUISUI].orSupport(), [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
-  [[BULING], [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
+  [[SUISUI, CHISA].orSupport(), [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
+  [[BULING, CHISA], [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
 
-  [[MORNYE, LUCIELLE, CHISA_FAST].orSupport(), [LYNAE_RUPTURE, REBECCA], ROVER_ELECTRO_MDPS],
+  [[MORNYE, LUCIELLE, CHISA].orSupport(), [LYNAE_RUPTURE, REBECCA], ROVER_ELECTRO_MDPS],
   [[MORNYE].orSupport(), [ANNA_RUPTURE], ROVER_ELECTRO_MDPS],
-  [[LUCIELLE, CHISA_FAST].orSupport(), [ANNA_CONCORD], ROVER_ELECTRO_MDPS],
+  [[LUCIELLE, CHISA].orSupport(), [ANNA_CONCORD], ROVER_ELECTRO_MDPS],
 
   [[LUPA], [MORTEFI, BRANT], JINGRAN],
   [[SHOREKEEPER, LUPA].orSupport(), [IUNO, MORTEFI], JINGRAN],
@@ -123,23 +123,23 @@ const TEAMS: Slot[][] = [
 
   [[MORNYE, CIACCONA].orSupport(), [CIACCONA, JIANXIN], QINGXIAO],
   [[MORNYE, CIACCONA].orSupport(), [LYNAE_STRAIN, MORTEFI, REBECCA, AALTO], QINGXIAO],
-  [[MORNYE, CIACCONA].orSupport(), [DENIA_STRAIN, SANHUA], QINGXIAO_16s],
+  [[MORNYE, CIACCONA].orSupport(), [DENIA_STRAIN, SANHUA], QINGXIAO],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], QINGXIAO],
 
-  [[SUISUI, CHISA_FAST].orSupport(), [MORTEFI, REBECCA, IUNO, CHISA], XUANLING],
-  [[SUISUI, CHISA_FAST].orSupport(), [PHRO_3fba], XUANLING],
+  [[SUISUI, CHISA].orSupport(), [MORTEFI, REBECCA, IUNO, CHISA], XUANLING],
+  [[SUISUI, CHISA].orSupport(), [PHROLOVA], XUANLING],
 
   [[MORNYE].orSupport(), [REBECCA], LUCY],
   [[SHOREKEEPER].orSupport(), [REBECCA, MORTEFI], LUCY],
 
-  [[SUISUI], [PHRO_3fba], HIYUKI],
+  [[SUISUI], [PHROLOVA], HIYUKI],
   //[[SUISUI], [LINGYANG], HIYUKI],
-  [[PHRO_3fba], [LUCILLA], HIYUKI],
-  //[[SUISUI], [CARLOTTA_FAST], HIYUKI],
-  //[HIYUKI, [CARLOTTA_FAST], [LUCILLA_CHAFE]],
-  [[SUISUI, CHISA_FAST].orSupport(), [LUCILLA_CHAFE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
-  [[SUISUI, CHISA_FAST, MORNYE].orSupport(), [LYNAE_RUPTURE], HIYUKI],
-  [[SUISUI, CHISA_FAST, LUCIELLE].orSupport(), [ANNA_CONCORD], HIYUKI],
+  [[PHROLOVA], [LUCILLA], HIYUKI],
+  //[[SUISUI], [CARLOTTA], HIYUKI],
+  //[HIYUKI, [CARLOTTA], [LUCILLA_CHAFE]],
+  [[SUISUI, CHISA].orSupport(), [LUCILLA_CHAFE, CHISA, JIANXIN, ROVER_ELECTRO], HIYUKI],
+  [[SUISUI, CHISA, MORNYE].orSupport(), [LYNAE_RUPTURE], HIYUKI],
+  [[SUISUI, CHISA, LUCIELLE].orSupport(), [ANNA_CONCORD], HIYUKI],
   [[ANNA_RUPTURE], [LYNAE_RUPTURE], HIYUKI],
 
   // geeek double dont publish
@@ -148,18 +148,18 @@ const TEAMS: Slot[][] = [
   //[[SHOREKEEPER], [QIUYUAN], SIGRIKA_DOUBLE],
   //[[VERINA], [QIUYUAN], SIGRIKA_DOUBLE],
 
-  [[SHOREKEEPER, LILY].orSupport(), [CIACCONA, CANTARELLA, QIUYUAN], SIGRIKA_EBA],
-  [[SHOREKEEPER, LILY].orSupport(), [LUCILLA /*, WAYBREAKER*/], SIGRIKA_FAST],
-  [[QIUYUAN], [LUCILLA /*, WAYBREAKER*/], SIGRIKA_FAST],
-  [[SHOREKEEPER, LILY].orSupport(), [PHRO_3fba], SIGRIKA_FAST],
-  [[PHRO_3fba], [QIUYUAN, LUCILLA /*, WAYBREAKER*/], SIGRIKA_FAST],
-  [[MORNYE, LILY], [LYNAE_RUPTURE], SIGRIKA_FAST],
-  [[CIACCONA], [QIUYUAN, LUCILLA /*, WAYBREAKER*/], SIGRIKA_FAST],
-  [[SHOREKEEPER, LILY].orSupport(), [ROVER_AERO, AALTO], SIGRIKA_FAST],
-  [[QIUYUAN], SIGRIKA_FAST, [IUNO]],
+  [[SHOREKEEPER, LILY].orSupport(), [CIACCONA, CANTARELLA, QIUYUAN], SIGRIKA],
+  [[SHOREKEEPER, LILY].orSupport(), [LUCILLA /*, WAYBREAKER*/], SIGRIKA],
+  [[QIUYUAN], [LUCILLA /*, WAYBREAKER*/], SIGRIKA],
+  [[SHOREKEEPER, LILY].orSupport(), [PHROLOVA], SIGRIKA],
+  [[PHROLOVA], [QIUYUAN, LUCILLA /*, WAYBREAKER*/], SIGRIKA],
+  [[MORNYE, LILY], [LYNAE_RUPTURE], SIGRIKA],
+  [[CIACCONA], [QIUYUAN, LUCILLA /*, WAYBREAKER*/], SIGRIKA],
+  [[SHOREKEEPER, LILY].orSupport(), [ROVER_AERO, AALTO], SIGRIKA],
+  [[QIUYUAN], SIGRIKA, [IUNO]],
 
-  [[MORNYE].orSupport(), [SANHUA], LUUK_5LIB],
-  [[MORNYE].orSupport(), [DENIA_STRAIN], LUUK_5LIB],
+  [[MORNYE].orSupport(), [SANHUA], LUUK],
+  [[MORNYE].orSupport(), [DENIA_STRAIN], LUUK],
   [[MORNYE].orSupport(), [LYNAE_STRAIN], LUUK],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], LUUK],
 
@@ -169,24 +169,24 @@ const TEAMS: Slot[][] = [
   [[ANNA_RUPTURE], [LYNAE_RUPTURE], AMY_RUPTURE],
   [[MORNYE], [LUCIELLE], AMY_RUPTURE],
 
-  [[CHISA_FAST], [DENIA_BURST], AMY_BURST],
+  [[CHISA], [DENIA_BURST], AMY_BURST],
   [[DENIA_BURST], [LYNAE_RUPTURE, LUPA], AMY_BURST],
   [[LUPA], [ BRANT], AMY_BURST],
-  [[SUISUI].orSupport(), [DENIA_6s], AMY_BURST],
-  [[SUISUI, LUPA, DENIA_BURST, CHISA_FAST].orSupport(), [ROVER_ELECTRO], AMY_BURST],
-  [[LUPA, DENIA_BURST, CHISA_FAST], [LUPA], AMY_BURST],
+  [[SUISUI].orSupport(), [DENIA_BURST], AMY_BURST],
+  [[SUISUI, LUPA, DENIA_BURST, CHISA].orSupport(), [ROVER_ELECTRO], AMY_BURST],
+  [[LUPA, DENIA_BURST, CHISA], [LUPA], AMY_BURST],
 
   [[SHOREKEEPER, LILY, CIACCONA].orSupport(), [MORTEFI, IUNO, CIACCONA, LUCILLA, AALTO /*, WAYBREAKER*/], QIUYUAN_MDPS],
   [[MORNYE, CIACCONA, LILY].orSupport(), [REBECCA,LYNAE_RUPTURE], QIUYUAN_MDPS],
-  [[SHOREKEEPER, LILY].orSupport(), [PHRO_3fba], QIUYUAN_MDPS],
+  [[SHOREKEEPER, LILY].orSupport(), [PHROLOVA], QIUYUAN_MDPS],
 
-  [[SHOREKEEPER, LUPA, LILY].orSupport(), [QIUYUAN], GALBRENA_ECHO],
-  [[SHOREKEEPER, LILY].orSupport(), [LUCILLA], GALBRENA_ECHO],
+  [[SHOREKEEPER, LUPA, LILY].orSupport(), [QIUYUAN], GALBRENA],
+  [[SHOREKEEPER, LILY].orSupport(), [LUCILLA], GALBRENA],
   [[QIUYUAN, LUPA], [LUCILLA /*, WAYBREAKER*/], GALBRENA],
   //[[SHOREKEEPER, LILY].orSupport(), [WAYBREAKER], GALBRENA],
-  [[PHRO_3fba], [QIUYUAN /*, WAYBREAKER*/], GALBRENA],
+  [[PHROLOVA], [QIUYUAN /*, WAYBREAKER*/], GALBRENA],
 
-  [[LILY, LUPA, SHOREKEEPER], [PHRO_3fba], GALBRENA],
+  [[LILY, LUPA, SHOREKEEPER], [PHROLOVA], GALBRENA],
   [[SHOREKEEPER, LUPA, LILY].orSupport(), [MORTEFI, IUNO], GALBRENA],
   [[LUPA], [BRANT], GALBRENA],
   [[MORNYE, LILY, DENIA_BURST].orSupport(), [LUPA], GALBRENA],
@@ -203,35 +203,35 @@ const TEAMS: Slot[][] = [
   [[MORNYE].orSupport(), [LYNAE_RUPTURE], AUGUSTA],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], AUGUSTA],
 
-  [PHRO_4fba, [JINHSI_SUPPORT, QIUYUAN, ROCCIA /*, WAYBREAKER*/], [CANTARELLA]],
-  [PHRO_3fba, [DANJIN, LUCILLA, LYNAE_RUPTURE, ANNA_CONCORD, REBECCA], [CANTARELLA]],
-  [PHRO_5fba, [ROCCIA], [QIUYUAN]],
-  [PHRO_4fba, [DANJIN], [QIUYUAN]],
-  [PHRO_4fba, [ROCCIA], [LUCILLA /*, WAYBREAKER*/]],
-  [PHRO_3fba, [QIUYUAN], [LUCILLA /*, WAYBREAKER*/]],
-  //[PHRO_3fba, [WAYBREAKER], [LUCILLA]],
-  [PHRO_3fba, [DANJIN], [LUCILLA]],
+  [PHROLOVA, [JINHSI, QIUYUAN, ROCCIA /*, WAYBREAKER*/], [CANTARELLA]],
+  [PHROLOVA, [DANJIN, LUCILLA, LYNAE_RUPTURE, ANNA_CONCORD, REBECCA], [CANTARELLA]],
+  [PHROLOVA, [ROCCIA], [QIUYUAN]],
+  [PHROLOVA, [DANJIN], [QIUYUAN]],
+  [PHROLOVA, [ROCCIA], [LUCILLA /*, WAYBREAKER*/]],
+  [PHROLOVA, [QIUYUAN], [LUCILLA /*, WAYBREAKER*/]],
+  //[PHROLOVA, [WAYBREAKER], [LUCILLA]],
+  [PHROLOVA, [DANJIN], [LUCILLA]],
 
-  [PHRO_4fba, [QIUYUAN, ROCCIA], [LYNAE_RUPTURE, ANNA_CONCORD, REBECCA]],
-  [PHRO_3fba, [DANJIN, LUCILLA], [LYNAE_RUPTURE, ANNA_CONCORD, REBECCA]],
-  [PHRO_3fba, [ANNA_RUPTURE], [LYNAE_RUPTURE]],
+  [PHROLOVA, [QIUYUAN, ROCCIA], [LYNAE_RUPTURE, ANNA_CONCORD, REBECCA]],
+  [PHROLOVA, [DANJIN, LUCILLA], [LYNAE_RUPTURE, ANNA_CONCORD, REBECCA]],
+  [PHROLOVA, [ANNA_RUPTURE], [LYNAE_RUPTURE]],
 
-  [PHRO_5fba, [SHOREKEEPER, LILY].orSupport(), [QIUYUAN, CANTARELLA /*, WAYBREAKER*/]],
-  [PHRO_4fba, [SHOREKEEPER, LILY].orSupport(), [LUCILLA, DANJIN]],
-  [PHRO_5fba, [QIUYUAN, ROCCIA], [SHOREKEEPER, LILY].orSupport()],
-  [PHRO_4fba, [DANJIN, LUCILLA], [SHOREKEEPER, LILY].orSupport()],
-  [PHRO_5fba, [MORNYE, LUCIELLE].orSupport(), [LYNAE_RUPTURE, ANNA_CONCORD, REBECCA]],
+  [PHROLOVA, [SHOREKEEPER, LILY].orSupport(), [QIUYUAN, CANTARELLA /*, WAYBREAKER*/]],
+  [PHROLOVA, [SHOREKEEPER, LILY].orSupport(), [LUCILLA, DANJIN]],
+  [PHROLOVA, [QIUYUAN, ROCCIA], [SHOREKEEPER, LILY].orSupport()],
+  [PHROLOVA, [DANJIN, LUCILLA], [SHOREKEEPER, LILY].orSupport()],
+  [PHROLOVA, [MORNYE, LUCIELLE].orSupport(), [LYNAE_RUPTURE, ANNA_CONCORD, REBECCA]],
 
-  [[SUISUI, CHISA_FAST, CIACCONA, ROVER_AERO].orSupport(), [SANHUA, ROVER_AERO, CHISA_FAST, AALTO], CARTETHYIA],
+  [[SUISUI, CHISA, CIACCONA, ROVER_AERO].orSupport(), [SANHUA, ROVER_AERO, CHISA, AALTO], CARTETHYIA],
   [[SUISUI].orSupport(), [CIACCONA], CARTETHYIA],
-  [[CHISA_FAST, ROVER_AERO, CIACCONA, LUCIELLE], [ANNA_CONCORD], CARTETHYIA],
-  [[CHISA_FAST, ROVER_AERO, CIACCONA, LUCIELLE, MORNYE], [LYNAE_RUPTURE], CARTETHYIA],
+  [[CHISA, ROVER_AERO, CIACCONA, LUCIELLE], [ANNA_CONCORD], CARTETHYIA],
+  [[CHISA, ROVER_AERO, CIACCONA, LUCIELLE, MORNYE], [LYNAE_RUPTURE], CARTETHYIA],
 
-  [[SHOREKEEPER, CHISA_FAST].orSupport(), [ROVER_SPECTRO, PHOEBE_CONFESSION], ZANI],
-  [[CIACCONA_YELLOW ], [PHOEBE_CONFESSION], ZANI],
-  [[CIACCONA_YELLOW, PHOEBE_CONFESSION], [ROVER_SPECTRO_FAST], ZANI_SWAP],
+  [[SHOREKEEPER, CHISA].orSupport(), [ROVER_SPECTRO, PHOEBE_CONFESSION], ZANI],
+  [[CIACCONA ], [PHOEBE_CONFESSION], ZANI],
+  [[CIACCONA, PHOEBE_CONFESSION], [ROVER_SPECTRO], ZANI],
 
-  [[ROVER_SPECTRO, CIACCONA_YELLOW, PHOEBE_CONFESSION], [LYNAE_RUPTURE, MORTEFI, REBECCA, ANNA_CONCORD], ZANI],
+  [[ROVER_SPECTRO, CIACCONA, PHOEBE_CONFESSION], [LYNAE_RUPTURE, MORTEFI, REBECCA, ANNA_CONCORD], ZANI],
 
   //[[SHOREKEEPER], [SANHUA, ROCCIA], CANTARELLA_MDPS],
   //[[SHOREKEEPER].orSupport(), [SANHUA, ROCCIA], CANTARELLA_MDPS],
@@ -240,13 +240,13 @@ const TEAMS: Slot[][] = [
   //[[MORNYE], [LYNAE_RUPTURE], CANTARELLA_MDPS],
   //[[LUCIELLE].orSupport(), [ANNA_CONCORD], CANTARELLA_MDPS],
 
-  [[SHOREKEEPER, DENIA_BURST].orSupport(), [SANHUA], BRANT_MDPS_DOUBLE],
+  [[SHOREKEEPER, DENIA_BURST].orSupport(), [SANHUA], BRANT_MDPS],
   [[MORNYE, DENIA_BURST].orSupport(), [LUPA], BRANT_MDPS],
   [[LUPA], [ANNA_CONCORD], BRANT_MDPS],
   
-  [[SHOREKEEPER, CHISA_FAST].orSupport(), [ROVER_SPECTRO, CIACCONA_YELLOW], PHOEBE_ABSOLUTION],
-  [[ROVER_SPECTRO, CIACCONA_YELLOW], [LYNAE_RUPTURE, MORTEFI, REBECCA], PHOEBE_ABSOLUTION],
-  [[CIACCONA_YELLOW], [ROVER_SPECTRO ], PHOEBE_ABSOLUTION],
+  [[SHOREKEEPER, CHISA].orSupport(), [ROVER_SPECTRO, CIACCONA], PHOEBE_ABSOLUTION],
+  [[ROVER_SPECTRO, CIACCONA], [LYNAE_RUPTURE, MORTEFI, REBECCA], PHOEBE_ABSOLUTION],
+  [[CIACCONA], [ROVER_SPECTRO ], PHOEBE_ABSOLUTION],
 
   [[SHOREKEEPER].orSupport(), [MORTEFI, IUNO], ROCCIA_MDPS],
   [[MORNYE].orSupport(), [REBECCA], ROCCIA_MDPS],
@@ -280,7 +280,7 @@ const TEAMS: Slot[][] = [
   [[LUPA], [BRANT], CHANGLI],
 
   [[SHOREKEEPER, CIACCONA].orSupport(), [MORTEFI, IUNO, CIACCONA, AALTO], JIYAN],
-  [[SHOREKEEPER, CIACCONA].orSupport(), [PHRO_3fba], JIYAN],
+  [[SHOREKEEPER, CIACCONA].orSupport(), [PHROLOVA], JIYAN],
   [[MORNYE, CIACCONA].orSupport(), [REBECCA], JIYAN],
   [[MORNYE], [LYNAE_RUPTURE], JIYAN],
 
@@ -297,7 +297,7 @@ const TEAMS: Slot[][] = [
   [[SHOREKEEPER].orSupport(), [DANJIN, SANHUA], HROVER],
   [[MORNYE].orSupport(), [LYNAE_RUPTURE, REBECCA], HROVER],
   [[LUCIELLE].orSupport(), [ANNA_CONCORD], HROVER],
-  [[SHOREKEEPER].orSupport(), PHRO_3fba, [ROVER_HAVOC_SUB]],
+  [[SHOREKEEPER].orSupport(), PHROLOVA, [ROVER_HAVOC_SUB]],
 ];
 
 export interface TeamEntry { loadouts: Loadout[]; mdps: boolean[]; shown: boolean; from: number }
@@ -329,11 +329,14 @@ const EXPANDED: TeamEntry[] = TEAMS.flatMap((slots, from) => {
     .filter((team) => new Set(team.loadouts.map((l) => l.resonator)).size === team.loadouts.length)
     .filter((team) => {
       const names = team.loadouts.map((l) => l.resonator.name);
-      const [x, y, z] = team.loadouts.map((l) => l.rotations);
-      let why: string | null = null;
-      for (const rx of x!) for (const ry of y!) for (const rz of z!) why ??= teamPlayable([rx, ry, rz], names);
+      const [x, y, z] = team.loadouts.map((l) => l.rotationLists);
+      const whys = x!.flatMap((xs) => y!.flatMap((ys) => z!.map((zs) => {
+        const each = xs.flatMap((rx) => ys.flatMap((ry) => zs.map((rz) => teamPlayable([rx, ry, rz], names))));
+        return each.includes(null) ? null : each[0]!;
+      })));
+      const why = whys.find((w) => w !== null);
       if (why) UNPLAYABLE_TEAMS.push({ names, why });
-      return why === null;
+      return !why;
     });
 });
 const keyOf = (team: TeamEntry): string => `${team.loadouts.map(idOf).join(".")}|${team.mdps.map(Number).join("")}`;

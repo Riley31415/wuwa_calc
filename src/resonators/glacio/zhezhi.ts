@@ -1,11 +1,11 @@
-import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTarget, Position, Input, Body } from "../../engine/def/stats.js";
+import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Input, Node, Scaling, BuffTarget, Position, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
 import { onAction, runningAction, casting, currentTeam, chainAs, previousPress, queueOutro, queueQTE, queue, queueOn, applyCurrent, revokeCurrent, applyTeam, isHeld, removeStack, addGain, forte1 } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { ActionGroup, Action, DASH, JUMP, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
+import { ActionGroup, Action, DODGE, JUMP } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { ActionField } from "../../engine/def/field.js";
 import { RIME_DRAPED_SPROUTS, STRINGMASTER, LETHEAN_ELEGY, WHISPERS_OF_SIRENS } from "../../weapons/rectifier.js";
@@ -23,98 +23,91 @@ function zhezhiAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Glacio, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = zhezhiAction("Basic - Dimming Brush 1", { input: Input.Basic, castPosition: Position.Grounded,
-  animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1 = zhezhiAction("Dimming Brush 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 36,
+  bullets: [
     { hitFrame: 18, commitFrame: 12, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 },
     { hitFrame: 34, commitFrame: 28, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 },
   ]});
-const BA2 = zhezhiAction("Basic - Dimming Brush 2", { input: Input.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
+const BA1_SWAPIN = BA1.onInput(Input.SwapIn, { castPosition: Position.Grounded, animFrames: 51, bullets: [
+    { hitFrame: 28, commitFrame: 22, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 },
+    { hitFrame: 49, commitFrame: 43, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 },
+  ]});
+const BA2 = zhezhiAction("Dimming Brush 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 44,
+  bullets: [
     { hitFrame: 30, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
     { hitFrame: 34, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
     { hitFrame: 38, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
     { hitFrame: 42, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
     { hitFrame: 46, commitFrame: 24, mv: 2055, energy: 37, concerto: 119, offtune: 1181, forte1: 300 },
   ]});
-const BA3 = zhezhiAction("Basic - Dimming Brush 3", { input: Input.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 60, animPriority: { 1: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
+const BA3 = zhezhiAction("Dimming Brush 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 60,
+  animPriority: { 1: 3 },
   bullets: [{ hitFrame: 44, commitFrame: 40, mv: 13361, energy: 240, concerto: 768, offtune: 7680, forte1: 2500 }]});
 
-const MA = zhezhiAction("Mid-air - Dimming Brush 12", { castStamina: -3000, input: Input.Basic,
-  castPosition: Position.Midair,
-  animFrames: 66, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
-  bullets: [{ hitFrame: 39, commitFrame: 36, mv: 22953, energy: 340, concerto: 1091, offtune: 10865, forte1: 2500 }]});
-const DC = zhezhiAction("Dodge Counter - Dimming Brush", { inputPriority: 10, input: Input.Basic,
-  after: [SUCCESSFUL_DODGE],
-  animFrames: 34, animPriority: { 32: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.DodgeCounter,
-  type: Type.Basic, bullets: [
+const MA1 = zhezhiAction("Dimming Brush 1", { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair,
+  animFrames: 34, animPriority: { 32: 4 }, castPriority: 5, bullets: [22, 26, 30, 34, 38].map((hitFrame) => (
+    { hitFrame, commitFrame: 16, mv: 2495, energy: 37, concerto: 119, offtune: 1181, forte1: 200 })) });
+const MA2 = zhezhiAction("Dimming Brush 2", { cast: Cast.Basic, castStamina: -2500, inputPriority: 1, after: [MA1],
+  castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 68, castPriority: 5,
+  bullets: [{ hitFrame: 42, commitFrame: 38, mv: 10478, energy: 155, concerto: 496, offtune: 4960, forte1: 1500 }]});
+const DC = zhezhiAction("Dimming Brush", { cast: Cast.DodgeCounter,
+  animFrames: 34, animPriority: { 32: 2 }, castPriority: 5, bullets: [
     { hitFrame: 18, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
     { hitFrame: 23, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
     { hitFrame: 26, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
     { hitFrame: 30, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
     { hitFrame: 35, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
   ], castConcerto: 1000});
-const HA = zhezhiAction("Heavy - Dimming Brush", { castStamina: -2000, input: Input.BasicHold, animFrames: 40,
-  castPriority: 2,
-  node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 34, commitFrame: 32, mv: 11272,
-  energy: 167, concerto: 534, offtune: 5336, forte1: 1500 }],
-  updateBuffs: () => chainAs(previousPress()),
+const HA = zhezhiAction("Dimming Brush", { cast: Cast.Heavy, castStamina: -2000, animFrames: 40, castPriority: 2,
+  bullets: [{ hitFrame: 34, commitFrame: 32, mv: 11272,
+  energy: 167, concerto: 534, offtune: 5336, forte1: 1500 }], updateBuffs: () => chainAs(previousPress())
 });
 
-const Skill = zhezhiAction("Skill - Manifestation", {
-  input: Input.Skill, animFrames: 40, animPriority: { 38: 2 }, castPriority: 4, cooldown: 60 * 6,
-  node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
+const Skill = zhezhiAction("Manifestation", { cast: Cast.Skill, animFrames: 40, animPriority: { 38: 2 },
+  castPriority: 4, cooldown: 60 * 6, bullets: [
     { hitFrame: 26, commitFrame: 24, mv: 9842, energy: 264, offtune: 1769 },
     { hitFrame: 32, commitFrame: 24, mv: 9842, energy: 264, offtune: 1769 },
     { hitFrame: 38, commitFrame: 24, mv: 9842, energy: 264, offtune: 1769 },
-  ], castConcerto: 800, castForte1: -6000,
-  updateBuffs: () => {
+  ], castConcerto: 800, castForte1: -6000, updateBuffs: () => {
     if (forte1() >= 6000) applyCurrent(PHANTASMIC_IMPRINT, 2);
-  },
+  }
 });
-const FSkill = zhezhiAction("Skill - Stroke of Genius", { input: Input.Skill, holds: PHANTASMIC_IMPRINT,
-  endPosition: Position.Grounded,
-  animFrames: 52, animPriority: { 0: 10, 20: 5, 50: 2 }, castPriority: 5, motionStop: [0, 12],
-  node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [{ hitFrame: 46, commitFrame: 18, mv: 29822,
+const FSkill = zhezhiAction("Stroke of Genius", { cast: Cast.Skill, holds: PHANTASMIC_IMPRINT,
+  endPosition: Position.Grounded, animFrames: 52, animPriority: { 0: 10, 20: 5, 50: 2 }, castPriority: 5,
+  motionStop: [0, 12], node: Node.Forte, type: Type.Basic, bullets: [{ hitFrame: 46, commitFrame: 18, mv: 29822,
       energy: 700, offtune: 7464, updateDebuffs: () => {
     if (isHeld(ZZ_S6)) queue(ACTION_HERALD_S6);
-  } }], castConcerto: 1300, castForte2: 1,
-  updateBuffs: () => removeStack(PHANTASMIC_IMPRINT, 1),
+  } }], castConcerto: 1300, castForte2: 1, updateBuffs: () => removeStack(PHANTASMIC_IMPRINT, 1)
 });
-const FSkill3 = zhezhiAction("Forte Skill - Creation's Zenith", { input: Input.Skill, inputPriority: 1, minForte2: 2,
-  holds: PHANTASMIC_IMPRINT,
-  animFrames: 72, animPriority: { 0: 10, 32: 5, 70: 2 }, castPriority: 5, motionStop: [0, 52],
-  node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [
+const FSkill3 = zhezhiAction("Creation's Zenith", { cast: Cast.Skill, inputPriority: 1, minForte2: 2,
+  holds: PHANTASMIC_IMPRINT, animFrames: 72, animPriority: { 0: 10, 32: 5, 70: 2 }, castPriority: 5,
+  motionStop: [0, 52], node: Node.Forte, type: Type.Basic, bullets: [
     { hitFrame: 56, commitFrame: 28, mv: 11929, energy: 234, offtune: 3467, updateDebuffs: () => {
       if (isHeld(ZZ_S6)) queue(ACTION_HERALD_S6);
     } },
     { hitFrame: 68, commitFrame: 28, mv: 11929, energy: 234, offtune: 3467 },
     { hitFrame: 79, commitFrame: 28, mv: 11929, energy: 234, offtune: 3467 },
-  ], castConcerto: 1300, castForte2: -2,
-  updateBuffs: () => {
+  ], castConcerto: 1300, castForte2: -2, updateBuffs: () => {
     removeStack(PHANTASMIC_IMPRINT, 1);
     applyCurrent(IVORY_HERALD, 1);
-  },
+  }
 });
 
-const FHA = zhezhiAction("Forte Heavy - Conjuration", { castStamina: -2000,
-  input: Input.BasicHold, inputPriority: 1, after: [BA3, Skill, FSkill, FSkill3, DASH, JUMP, MA],
-  animFrames: 75, animPriority: { 2: 6, 36: 2 }, castPriority: 3,
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
+const FHA = zhezhiAction("Conjuration", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 1,
+  after: [BA3, Skill, FSkill, FSkill3, DODGE, JUMP, MA1, MA2], animFrames: 75, animPriority: { 2: 6, 36: 2 },
+    castPriority: 3,
+  node: Node.Forte, bullets: [
     { hitFrame: 28, mv: 8301, energy: 70, concerto: 223, offtune: 2227 },
     { hitFrame: 34, commitFrame: 28, mv: 8301, energy: 70, concerto: 223, offtune: 2227 },
     { hitFrame: 40, commitFrame: 28, mv: 8301, energy: 70, concerto: 223, offtune: 2227 },
-  ], castForte1: -3000,
-  updateBuffs: () => {
+  ], castForte1: -3000, updateBuffs: () => {
     if (forte1() >= 3000) applyCurrent(PHANTASMIC_IMPRINT, 1);
-  },
+  }
 });
 
-const Liberation = zhezhiAction("Liberation - Living Canvas", {
-  input: Input.Liberation, animFrames: 166, castPriority: 10, timestop: [0, 166], motionStop: [0, 166],
-    cooldown: 60 * 25,
-  node: Node.Liberation, cast: Cast.Liberation, castEnergy: -12500,
-  updateBuffs: () => applyTeam(INKLIT_SPIRITS, isHeld(ZZ_S2) ? 27 : 21),
+const Liberation = zhezhiAction("Living Canvas", { cast: Cast.Liberation, animFrames: 166,
+  timestop: [0, 166], motionStop: [0, 166], cooldown: 60 * 25, castEnergy: -12500,
+  updateBuffs: () => applyTeam(INKLIT_SPIRITS, isHeld(ZZ_S2) ? 27 : 21)
 });
 const INKLIT_FIELD = new ActionField("Zhezhi: Inklit Spirits");
 const ACTION_INKLIT = zhezhiAction("Liberation - Inklit Spirit", {
@@ -130,20 +123,15 @@ const ACTION_HERALD_S6 = zhezhiAction("Skill - Ivory Herald (S6)", {
   node: Node.Forte, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 35786 }],
 });
 
-const Intro = zhezhiAction("Intro - Radiant Ruin", {
-  input: Input.Intro, endPosition: Position.Grounded, qteFrames: 60, animFrames: 80, blocks: { swap: 80 },
-    castPriority: 11,
-    motionStop: [5, 59],
-  node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
+const Intro = zhezhiAction("Radiant Ruin", { cast: Cast.Intro, qteFrames: 60,
+  animFrames: 80, blocks: { swap: 80 }, motionStop: [5, 59], bullets: [
     { hitFrame: 66, commitFrame: 36, mv: 8616, energy: 334, offtune: 3467 },
     { hitFrame: 72, commitFrame: 36, mv: 8616, energy: 334, offtune: 3467 },
     { hitFrame: 78, commitFrame: 36, mv: 8616, energy: 334, offtune: 3467 },
-  ], castForte1: 4500,
+  ], castForte1: 4500
 });
-const Outro = zhezhiAction("Outro - Carve and Draw", {
-  animFrames: 0,
-  cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
-  updateBuffs: () => queueQTE(ZHEZHI_OUTRO),
+const Outro = zhezhiAction("Carve and Draw", { cast: Cast.Outro, animFrames: 0,
+  updateBuffs: () => queueQTE(ZHEZHI_OUTRO)
 });
 
 const INKLIT_SPIRITS = coordinatedBuff("Zhezhi: Inklit Spirits", 27, () => ZHEZHI_RESONATOR, ACTION_INKLIT, {
@@ -213,24 +201,24 @@ const ZHEZHI_RESONATOR = new Resonator({
   element: Attribute.Glacio,
   weapon: WeaponType.Rectifier,
   color: "#8fd3e8",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, HA, Skill, FHA, FSkill, FSkill3, Liberation, Intro,
+  actions: [BA1, BA1_SWAPIN, BA2, BA3, MA1, MA1.swapIn(), MA2, DC, HA, Skill, FHA, FSkill, FSkill3, Liberation, Intro,
     Outro],
   maxEnergy: 12500,
-  forteScale: [0.01, 1, 1, 1, 1],
+  forteScale: [0.01, 1, 1],
   maxForte1: 9000,
   maxForte2: 2,
 
   stats: [[Stat.BaseHp, 12250], [Stat.BaseAtk, 375], [Stat.BaseDef, 1197.7756]],
 });
 
-const BA123 = new ActionGroup("Basic - Dimming Brush 123", [BA1, BA2, BA3]);
+const BA123 = new ActionGroup([BA1, BA2, BA3]);
 
 const ZZ_ROTATION = new Rotation([
   SWAPIN, BA123,
 
   Intro,
-  BA123, NM_LAMPY, HERON.instaDash(), Liberation,
-  Skill, FHA, FSkill.jump(), FSkill.jump(), FSkill3.insta(),
+  BA123, NM_LAMPY, HERON.insta(DODGE), Liberation,
+  Skill, FHA, FSkill.commit(0, JUMP), FSkill.commit(0, JUMP), FSkill3.insta(),
   Outro,
 ]);
 

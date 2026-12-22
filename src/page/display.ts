@@ -68,7 +68,7 @@ const exact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 export const fmtExact = (v: number | string | null | undefined): string =>
   (typeof v === "number" ? exact.format(v) : String(v ?? ""));
 
-export const FORTE_GAUGES = [Resource.Forte1, Resource.Forte2, Resource.Forte3, Resource.Forte4, Resource.Forte5];
+export const FORTE_GAUGES = [Resource.Forte1, Resource.Forte2, Resource.Forte3];
 
 export const clockAt = (frame: number): string => {
   const cs = Math.floor((frame * 100) / 60);
@@ -170,7 +170,8 @@ export const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
   const push = (label: string, value: string | null) => { if (value) info.push({ label, value }); };
   let press = action;
   while (press.formOf && press.formOf !== TUNE_BREAK) press = press.formOf!;
-  push("Input", press.input === Input.Background ? null : INPUT_NAME[press.input]);
+  push("Input", press.input === Input.None ? null
+    : [press.input, ...press.alsoOn].map((i) => INPUT_NAME[i]).join(" / "));
   push("Node", action.node === null ? null : NODE_NAME[action.node]);
   push("Cast", action.cast === Cast.None ? null : GENRE_NAME[action.cast]);
   push("Subcast", action.subcast === Cast.None ? null : GENRE_NAME[action.subcast]);
@@ -310,7 +311,7 @@ export function tagOf(snap: ResolvedSnapshot, next = snap.nextInput):
   let press = snap.action;
   const cut = snap.cutAt;
   const pressed = cut - (snap.inputDelay ?? 0);
-  if (cut < 0 || press.input === Input.Background || press.cast === Cast.Outro || cut === press.animFrames ||
+  if (cut < 0 || press.input === Input.None || press.cast === Cast.Outro || cut === press.animFrames ||
     pressed >= press.animFrames) return null;
   const word = NEXT_WORD[next] ?? "cancel";
   const kind = word === "swap" ? "swap" : cut <= snap.delays.precision ? "insta" : cut < press.cutFrame ? "hit"
@@ -319,7 +320,6 @@ export function tagOf(snap: ResolvedSnapshot, next = snap.nextInput):
 }
 function intentNote(snap: ResolvedSnapshot): string {
   const kind = snap.timing ?? Timing.Commit, n = snap.timedFrame ?? 0;
-  if (kind === Timing.Timed) return `Cancel at exactly ${snap.timedFrame}f`;
   if (kind === Timing.Hit && n > 1) return `Cancel after hit ${n}`;
   if (kind === Timing.Hit && n === 0) return "Cancel after last hit";
   if (kind === Timing.Hit && n < 0) return `Cancel after hit ${1 - n} from the end`;
@@ -327,10 +327,9 @@ function intentNote(snap: ResolvedSnapshot): string {
   if (kind === Timing.Commit && n < 0) return `Cancel endlag after commit ${1 - n} from the end`;
   return INTENT_NOTE[kind];
 }
-const INTENT_NOTE: Record<Exclude<Timing, Timing.Timed>, string> = {
+const INTENT_NOTE: Record<Timing, string> = {
   [Timing.Implied]: "Cancel endlag after lastcommit, or into a swap as soon as possible",
   [Timing.Instant]: "Cancel as soon as possible",
-  [Timing.InstaSwap]: "Swap as soon as possible, no Tune Break before it",
   [Timing.Hit]: "Cancel after first hit",
   [Timing.Commit]: "Cancel endlag after lastcommit",
   [Timing.Summon]: "Plays its animation as the press before it is cut",
@@ -338,7 +337,7 @@ const INTENT_NOTE: Record<Exclude<Timing, Timing.Timed>, string> = {
   [Timing.Resolver]: "Stands for the press it gives",
 };
 export const swappedIn = (snap: ResolvedSnapshot): boolean => snap.swapIn;
-const NEXT_WORD: Partial<Record<Input, string>> = { [Input.Dash]: "dash", [Input.SuccessfulDodge]: "dash",
+const NEXT_WORD: Partial<Record<Input, string>> = { [Input.Dodge]: "dodge",
   [Input.Jump]: "jump", [Input.SwapOut]: "swap", [Input.TuneBreak]: "break" };
 export function putTag(raw: RawRow, snap: ResolvedSnapshot, swapIn = swappedIn(snap), next = snap.nextInput): void {
   const tag = tagOf(snap, next);
@@ -370,7 +369,7 @@ function ownShares(snap: ResolvedSnapshot, cast: number, key: BankKey, unit: num
   }
   return rows;
 }
-type BankKey = "energy" | "concerto" | "offtune" | "mv" | "forte1" | "forte2" | "forte3" | "forte4" | "forte5";
+type BankKey = "energy" | "concerto" | "offtune" | "mv" | "forte1" | "forte2" | "forte3";
 const landed = (s: ResolvedSnapshot, k: number): boolean => s.pending === undefined ||
   !!s.gaugeLog?.some((step) => step.hit === k);
 export const landedBullets = (s: ResolvedSnapshot): readonly Bullet[] => s.action.bullets.filter((_, k) =>
@@ -464,7 +463,7 @@ export function rowValues(
       ...(c.background ? { label: c.label ?? "between actions", section: BETWEEN } : c.onCast ? { label: "on cast" }
         : {}),
     }));
-  const ADDED = { energy: 0, concerto: 1, offtune: 7 } as const;
+  const ADDED = { energy: 0, concerto: 1, offtune: 5 } as const;
   for (const key of ["energy", "concerto", "offtune"] as const) {
     let traced = added(ADDED[key]).map((r) => ({ ...r, value: r.value / RESOURCE_SCALE[key] }));
     const energy = key === "energy";
@@ -501,7 +500,7 @@ export function rowValues(
       });
     }
   }
-  const declaredOfftune = hitsBank(snap, "offtune") + added(7).reduce((n, r) => n + r.value, 0);
+  const declaredOfftune = hitsBank(snap, "offtune") + added(5).reduce((n, r) => n + r.value, 0);
   const buildingOfftune = declaredOfftune < 0 ? declaredOfftune
     : declaredOfftune * (1 + snap.stat(Stat.OfftuneMult) / 100);
   if (buildingOfftune > 0) {
@@ -512,7 +511,7 @@ export function rowValues(
     if (rate.length) sources.offtune = [...(sources.offtune ?? []),
       ...rate.map((r) => ({ ...r, section: OFFTUNE_RATE }))];
   }
-  const direct = added(8);
+  const direct = added(6);
   raw["moved:offtune"] = ((buildingOfftune < 0
     ? buildingOfftune
     : buildingOfftune * (snap.stat(Stat.OfftuneBuildup) / 100))
@@ -523,7 +522,7 @@ export function rowValues(
     })))];
     buffed.add("offtune");
   }
-  const FORTE_FIELD = ["forte1", "forte2", "forte3", "forte4", "forte5"] as const;
+  const FORTE_FIELD = ["forte1", "forte2", "forte3"] as const;
   FORTE_GAUGES.forEach((key, i) => {
     const unit = snap.forteScale[i]!;
     const traced = added(2 + i).map((r) => ({ ...r, value: r.value * unit }));

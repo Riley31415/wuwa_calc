@@ -136,8 +136,7 @@ function cellParts(
   }
 }
 export const FORTE_KEY = "forte";
-export const GAUGE_KEYS = [Resource.Forte1, Resource.Forte2, Resource.Forte3, Resource.Forte4,
-  Resource.Forte5].map((r) => `gauge:${RESOURCE_NAME[r]}`);
+export const GAUGE_KEYS = [Resource.Forte1, Resource.Forte2, Resource.Forte3].map((r) => `gauge:${RESOURCE_NAME[r]}`);
 const BAR_COLOR: Record<string, string> = {
   concerto: "var(--concerto)", energy: "var(--energy)", offtune: "var(--offtune)",
 };
@@ -150,7 +149,7 @@ export interface Bars {
 export function forteUse(report: Report): Map<string, { key: string; cap: number; }[]> {
   const seen = new Map<string, { caps: number[]; peak: number[]; }>();
   const read = (snap: ResolvedSnapshot, raw: Report["rows"][number]["raw"]): void => {
-    const m = seen.get(snap.member) ?? { caps: [0, 0, 0, 0, 0], peak: [0, 0, 0, 0, 0] };
+    const m = seen.get(snap.member) ?? { caps: [0, 0, 0], peak: [0, 0, 0] };
     seen.set(snap.member, m);
     GAUGE_KEYS.forEach((key, i) => {
       if (snap.maxForte[i]) m.caps[i] = snap.maxForte[i]! * snap.forteScale[i]!;

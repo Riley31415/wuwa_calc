@@ -7,15 +7,13 @@ import { STAMINA_MAX } from "./stamina.js";
 // 0 starts from 0: a shortfall is never paid off.
 export const bank = (bar: number, delta: number, cap: number): number => (delta > 0 && bar < 0 ? 0 : delta < 0 &&
   cap > 0 && bar > cap ? cap : bar) + delta;
-export const bankBar = (k: number, g: number, delta: number, reset: boolean,
-  cap: readonly number[]): number => bank(reset ? 0 : g, delta, cap[k]!);
-export const NO_CAPS: readonly number[] = [0, 0, 0, 0, 0, 0, 0];
+export const NO_CAPS: readonly number[] = [0, 0, 0, 0, 0];
 // ER points a build may fall short by. The guard here and `erRollsWanted` must both allow it, or
 // `runTeam`'s re-run loop never converges.
 export const ER_TOLERANCE = 0.0;
 // Thrown to abandon a run, not an error: `runTeam` raises the ER tier and runs again.
 export const ER_SHORT = { erShort: true, member: "", need: 0 };
-export const UNIT_FORTE: [number, number, number, number, number] = [1, 1, 1, 1, 1];
+export const UNIT_FORTE: [number, number, number] = [1, 1, 1];
 export function erBar(w: readonly number[], max: number, c: number): number | null {
   let bar = max;
   for (let k = 0; k < w.length; k += 4) {
@@ -48,8 +46,8 @@ export function bankLoose(state: State, slot: TeamMember, gain: Gain): void {
     erWindow(slot, 0, 0, energy);
   }
   if (gain.concerto) slot.concerto = bank(slot.concerto, gain.concerto, cap[1]!);
-  const forte = [gain.forte1, gain.forte2, gain.forte3, gain.forte4, gain.forte5];
-  for (let i = 0; i < 5; i++) {
+  const forte = [gain.forte1, gain.forte2, gain.forte3];
+  for (let i = 0; i < 3; i++) {
     if (forte[i]) slot.forte[i] = bank(slot.forte[i]!, forte[i]!, cap[2 + i]!);
   }
   if (gain.directOfftune) state.offtune = bank(state.offtune, gain.directOfftune, state.enemy.resonator?.maxOfftune ??
@@ -100,7 +98,7 @@ export function closeErWindow(slot: TeamMember, a: number, b: number, flat: numb
   }
 }
 export function maxEnergy(): number { return ctx.slot!.resonator?.maxEnergy ?? 0; }
-function forteGauge(i: 0 | 1 | 2 | 3 | 4) {
+function forteGauge(i: 0 | 1 | 2) {
   return {
     get: (): number => ctx.slot!.forte[i],
     set: (value: number): number => {
@@ -122,23 +120,6 @@ function forteGauge(i: 0 | 1 | 2 | 3 | 4) {
 export const { get: forte1, set: setForte1, add: addForte1 } = forteGauge(0);
 export const { get: forte2, set: setForte2, add: addForte2 } = forteGauge(1);
 export const { get: forte3, set: setForte3, add: addForte3 } = forteGauge(2);
-export const { get: forte4, set: setForte4, add: addForte4 } = forteGauge(3);
-export const { get: forte5, set: setForte5, add: addForte5 } = forteGauge(4);
-function enemyGauge(i: 0 | 1 | 2 | 3 | 4) {
-  return {
-    get: (): number => ctx.state!.enemy.forte[i],
-    set: (value: number): number => { noteMutation(-6 - i, value); return (ctx.state!.enemy.forte[i] = value); },
-    add: (delta: number): number => {
-      noteMutation(-6 - i, delta);
-      return (ctx.state!.enemy.forte[i] = ctx.state!.enemy.forte[i] + delta);
-    },
-  };
-}
-export const { get: enemyForte1, set: setEnemyForte1, add: addEnemyForte1 } = enemyGauge(0);
-export const { get: enemyForte2, set: setEnemyForte2, add: addEnemyForte2 } = enemyGauge(1);
-export const { get: enemyForte3, set: setEnemyForte3, add: addEnemyForte3 } = enemyGauge(2);
-export const { get: enemyForte4, set: setEnemyForte4, add: addEnemyForte4 } = enemyGauge(3);
-export const { get: enemyForte5, set: setEnemyForte5, add: addEnemyForte5 } = enemyGauge(4);
 export function concerto(): number { return ctx.slot!.concerto; }
 export function stamina(): number {
   const state = ctx.state;
@@ -150,12 +131,10 @@ export function addStamina(n: number): void {
   if (!ctx.dryRun) ctx.state!.stamina.add(ctx.state!.frame, n);
 }
 export interface Gain {
-  energy?: number; concerto?: number; forte1?: number; forte2?: number; forte3?: number; forte4?: number;
-    forte5?: number;
+  energy?: number; concerto?: number; forte1?: number; forte2?: number; forte3?: number;
   offtune?: number; directOfftune?: number;
 }
-const GAIN_KEYS = ["energy", "concerto", "forte1", "forte2", "forte3", "forte4", "forte5", "offtune",
-  "directOfftune"] as const;
+const GAIN_KEYS = ["energy", "concerto", "forte1", "forte2", "forte3", "offtune", "directOfftune"] as const;
 export function addGain(gain: Gain): void {
   if (ctx.inConst) throw new Error(`${ctx.buff?.name ?? "?"}: addGain() from a stat hook (${ctx.act?.name ?? "?"})`);
   if (!ctx.inCast && !ctx.inHit) {
@@ -175,10 +154,8 @@ export function addGain(gain: Gain): void {
   g[2] = g[2]! + (gain.forte1 ?? 0);
   g[3] = g[3]! + (gain.forte2 ?? 0);
   g[4] = g[4]! + (gain.forte3 ?? 0);
-  g[5] = g[5]! + (gain.forte4 ?? 0);
-  g[6] = g[6]! + (gain.forte5 ?? 0);
-  g[7] = g[7]! + (gain.offtune ?? 0);
-  g[8] = g[8]! + (gain.directOfftune ?? 0);
+  g[5] = g[5]! + (gain.offtune ?? 0);
+  g[6] = g[6]! + (gain.directOfftune ?? 0);
   if (ctx.tracing) traceGain(gain);
 }
 function traceGain(gain: Gain): void {
@@ -197,7 +174,7 @@ export function setConcerto(value: number): number {
 function noteLoose(bar: number, delta: number): void {
   if (!ctx.tracing || ctx.dryRun || !delta) return;
   if (ctx.slot === ctx.rowSlot) return traceGain({ [GAIN_KEYS[bar]!]: delta });
-  const moved = [0, 0, 0, 0, 0, 0, 0];
+  const moved = [0, 0, 0, 0, 0];
   moved[bar] = delta;
   noteBackground(ctx.slot!, moved);
 }

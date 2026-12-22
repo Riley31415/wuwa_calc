@@ -168,22 +168,26 @@ export const FULL_CONCERTO = 100 * CONCERTO_UNIT;
 export const statDisplayScale = (stat: Stat | EnemyStat): number => (stat === Stat.AddMv ? MV_UNIT : 1);
 
 export const enum Cast {
-  DodgeCounter,
-  Basic,
-  Heavy,
-  Skill,
-  Liberation,
-  Intro,
-  Outro,
-  Echo,
-  TuneBreak,
-  ConcordResponse,
-  RuptureResponse,
-  HackResponse,
-  Dash,
-  Jump,
-  None,
+  Basic, // genre 0, 普攻 (normal attack)
+  Heavy, // genre 1, 蓄力 (charged attack)
+  Skill, // genre 2, E技能 (E skill)
+  Liberation, // genre 3, 大招 (ultimate)
+  Intro, // genre 4, QTE
+  DodgeCounter, // genre 5, 极限闪避反击 (perfect dodge counter)
+  GroundDodge, // genre 6, 地面闪避 (ground dodge)
+  PerfectDodge, // genre 7, 极限闪避 (perfect dodge)
+  Echo, // genre 9, 战斗幻象技 (combat echo skill)
+  AirDodge, // genre 11, 空中闪避 (air dodge)
+  Outro, // genre 12, 退场技 (exit skill)
+  TuneBreak, // genre 13, 破弱技能 (break skill)
+  None, // genre 14, 无类别 (no category)
+  Jump, // no genre: movement, not a skill
+  ConcordResponse, // no genre known
+  RuptureResponse, // no genre known
+  HackResponse, // no genre known
 }
+export const isDodge = (cast: Cast): boolean => cast === Cast.GroundDodge || cast === Cast.PerfectDodge
+  || cast === Cast.AirDodge;
 
 export const enum Body {
   FemaleS,
@@ -207,39 +211,36 @@ export const enum Input {
   Liberation,
   LiberationHold,
   Echo,
-  Dash,
-  SuccessfulDodge,
-  TuneBreak,
+  Dodge,
   Jump,
+  TuneBreak,
   Intro,
   SwapOut,
   SwapIn,
-  // Nobody's press: a summon, a field's hit, a wait.
-  Background,
-  // No button: plays itself as the press before it ends (Brant's flips).
+  // Plays itself as the press before it ends (Brant's flips).
   Auto,
+  // Nobody's press: a summon, a field's hit, a wait.
+  None,
 }
 export const INPUT_NAME: Record<Input, string> = {
   [Input.Basic]: "Basic Attack", [Input.BasicHold]: "Hold Basic Attack", [Input.Skill]: "Skill",
-    [Input.SkillHold]: "Hold Skill",
-  [Input.Liberation]: "Liberation", [Input.LiberationHold]: "Hold Liberation", [Input.Echo]: "Echo",
-    [Input.Dash]: "Dash", [Input.SuccessfulDodge]: "Successful Dodge",
-  [Input.TuneBreak]: "Tune Break", [Input.Jump]: "Jump", [Input.Intro]: "Intro", [Input.SwapOut]: "Outro",
-    [Input.SwapIn]: "Swap In",
-  [Input.Background]: "Background", [Input.Auto]: "Auto",
+  [Input.SkillHold]: "Hold Skill", [Input.Liberation]: "Liberation", [Input.LiberationHold]: "Hold Liberation",
+  [Input.Echo]: "Echo", [Input.Dodge]: "Dodge", [Input.Jump]: "Jump",
+  [Input.TuneBreak]: "Tune Break", [Input.Intro]: "Intro", [Input.SwapOut]: "Outro",
+  [Input.SwapIn]: "Swap In", [Input.Auto]: "Auto", [Input.None]: "None",
 };
-export const INPUTS: readonly Input[] = [Input.Basic, Input.BasicHold, Input.Skill, Input.SkillHold, Input.Liberation,
-  Input.LiberationHold,
-  Input.Echo, Input.Dash, Input.SuccessfulDodge, Input.TuneBreak, Input.Jump, Input.Intro, Input.SwapOut, Input.SwapIn];
+// Which presses one is picked against: those on its input, a perfect dodge only against others.
+export type Contest = Input | "perfectDodge";
 export const isHeldInput = (input: Input): boolean =>
   input === Input.BasicHold || input === Input.SkillHold || input === Input.LiberationHold;
 
 export const GENRE_NAME: Record<Cast, string> = {
-  [Cast.DodgeCounter]: "Dodge Counter", [Cast.Basic]: "Basic", [Cast.Heavy]: "Heavy", [Cast.Skill]: "Skill",
-  [Cast.Liberation]: "Liberation", [Cast.Intro]: "Intro", [Cast.Outro]: "Outro", [Cast.Echo]: "Echo",
-  [Cast.TuneBreak]: "Tune Break", [Cast.ConcordResponse]: "Tune Concord Response",
-  [Cast.RuptureResponse]: "Tune Rupture Response", [Cast.HackResponse]: "Tune Hack Response", [Cast.Dash]: "Dash",
-  [Cast.Jump]: "Jump", [Cast.None]: "None",
+  [Cast.Basic]: "Basic", [Cast.Heavy]: "Heavy", [Cast.Skill]: "Skill", [Cast.Liberation]: "Liberation",
+  [Cast.Intro]: "Intro", [Cast.DodgeCounter]: "Dodge Counter", [Cast.GroundDodge]: "Ground Dodge",
+  [Cast.PerfectDodge]: "Perfect Dodge", [Cast.Echo]: "Echo", [Cast.AirDodge]: "Air Dodge", [Cast.Outro]: "Outro",
+  [Cast.TuneBreak]: "Tune Break", [Cast.None]: "None", [Cast.Jump]: "Jump",
+  [Cast.ConcordResponse]: "Tune Concord Response", [Cast.RuptureResponse]: "Tune Rupture Response",
+  [Cast.HackResponse]: "Tune Hack Response",
 };
 
 export const enum Node {
@@ -298,12 +299,9 @@ export const enum Resource {
   Forte1,
   Forte2,
   Forte3,
-  Forte4,
-  Forte5,
 }
 
 export const RESOURCE_NAME: Record<Resource, string> = {
   [Resource.Offtune]: "offtune", [Resource.Energy]: "energy", [Resource.Concerto]: "concerto",
   [Resource.Forte1]: "forte1", [Resource.Forte2]: "forte2", [Resource.Forte3]: "forte3",
-  [Resource.Forte4]: "forte4", [Resource.Forte5]: "forte5",
 };

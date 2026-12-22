@@ -13,7 +13,7 @@ export const UNISON = new Buff({
 });
 
 export const unisonOutro = (outro: Action): Action => {
-  const out = outro.variant(`${outro.name} (Unison)`, { castConcerto: 0, holds: UNISON,
+  const out = outro.variant(`${outro.label} (Unison)`, { castConcerto: 0, holds: UNISON,
     inputPriority: outro.inputPriority + 1 });
   out.formOf = outro;
   return out;
@@ -26,10 +26,6 @@ export const UNISON_INTRO = new Buff({
   afterHit: () => { if (introPaid()) revokeCurrent(UNISON_INTRO); },
   afterAction: () => { if (introPaid()) revokeCurrent(UNISON_INTRO); },
 });
-
-export function unisonIntro(): boolean {
-  return isHeld(UNISON_INTRO) || currentTeam().outroQueue.includes(UNISON_INTRO);
-}
 
 export const UNISON_RESPONSE = new Buff({
   //name: "Unison Response",

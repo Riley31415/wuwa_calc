@@ -2,7 +2,7 @@ import type { ActionDef } from "./actiondef.js";
 import { listOf, names } from "./actionhelpers.js";
 import { after, notAfter, grounded, midair, currentTeam } from "../hooks/reads.js";
 import { holds, lacks } from "../hooks/stacks.js";
-import { concerto, forte1, forte2, forte3, forte4, forte5, stamina } from "../state/gauges.js";
+import { concerto, forte1, forte2, forte3, stamina } from "../state/gauges.js";
 import { STAMINA_TO_SPEND } from "../state/stamina.js";
 import { ctx } from "../state/runtime.js";
 import { Cast, Position } from "./stats.js";
@@ -11,11 +11,8 @@ import type { Buff, Gear } from "./gear.js";
 export const GONE_CONDITIONS = ["requireBuff", "forbidBuff", "position", "heldInput", "minEnergy", "maxEnergy",
   "yieldsTo", "valid"];
 export const CONDITIONS = ["after", "notAfter", "castPosition", "holds", "lacks", "minConcerto", "maxConcerto",
-  "minForte1", "maxForte1",
-  "minForte2", "maxForte2", "minForte3", "maxForte3", "minForte4", "maxForte4", "minForte5", "maxForte5",
-    "minOfftune", "minStamina"] as const;
-const BARS = [["Concerto", concerto], ["Forte1", forte1], ["Forte2", forte2], ["Forte3", forte3], ["Forte4", forte4],
-  ["Forte5", forte5]] as const;
+  "minForte1", "maxForte1", "minForte2", "maxForte2", "minForte3", "maxForte3", "minOfftune", "minStamina"] as const;
+const BARS = [["Concerto", concerto], ["Forte1", forte1], ["Forte2", forte2], ["Forte3", forte3]] as const;
 interface Term { test: () => boolean; why: () => string; }
 export function buildTerms(def: ActionDef): Term[] {
   const terms: Term[] = [];

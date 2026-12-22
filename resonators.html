@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="c835ca10d0">
+<html lang="en" data-build="5f0a7d421d">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,7 +19,7 @@
 
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/favicon.png">
 <link rel="preload" href="./assets/fonts/lagu-sans/LaguSans-Black.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./dist/bundle/index.min.css?v=c835ca10d0">
+<link rel="stylesheet" href="./dist/bundle/index.min.css?v=5f0a7d421d">
 </head>
 <body class="resonatorspage">
 <script>
@@ -130,7 +130,7 @@
 </script>
 
 <!-- a hidden tab never paints, so the timer below starts the page there -->
-<link rel="modulepreload" href="./dist/bundle/resonators.js?v=c835ca10d0">
+<link rel="modulepreload" href="./dist/bundle/resonators.js?v=5f0a7d421d">
 <script type="module">
   let started = false;
   // a page from the last deploy asks for chunks the new one replaced: reload once per build
@@ -143,7 +143,7 @@
     location.reload();
   };
   const start = () => {
-    if (!started) import("./dist/bundle/resonators.js?v=c835ca10d0").catch(reloadOnce);
+    if (!started) import("./dist/bundle/resonators.js?v=5f0a7d421d").catch(reloadOnce);
     started = true;
   };
   const begin = () => (window.navSlide || Promise.resolve()).then(start);

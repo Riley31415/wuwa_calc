@@ -2,6 +2,7 @@ import { baseSequence } from "../engine/def/gear.js";
 import type { Matrix } from "../engine/def/gear.js";
 import type { Weapon } from "../engine/def/resonator.js";
 import type { Loadout, EchoLoadout } from "../engine/def/loadout.js";
+import { teamPlayable } from "../engine/def/rotation.js";
 import { Rarity } from "../engine/def/stats.js";
 import { runTeam, scoreOf, erRollsFor, shortOf, deriveRun, errorScore, withShort } from "./teamrun.js";
 import type { TeamRun, RowScore, VariantRun, RunError } from "./teamrun.js";
@@ -25,7 +26,7 @@ export const member = (loadout: Loadout, mainDps = false): Member =>
 
 // `build` is `key` without the main stat; `group` also spans the echo picks one run can score.
 export interface Combo { weapon: Weapon; echo: EchoLoadout; mainstat: MainstatBuild; sequence: number; matrix: Matrix
-  | null; highSubs: boolean; key: string; build: string; group: string; }
+  | null; highSubs: boolean; rotation: number; key: string; build: string; group: string; }
 
 export type Axis = "weapons" | "echoes" | "mainstats" | "substats" | "sequences" | "refines";
 export const AXES: Axis[] = ["weapons", "echoes", "mainstats", "sequences", "refines", "substats"];
@@ -131,8 +132,9 @@ export const picksKey = (teamKey: string, members: Member[], filters: Filters): 
     + `${members.map((m) => (matrixOn(m, filters) ? "m" : "") + (axisOpen(m, filters, "weapons") ? "1" : "0"))
       .join("")}`;
 
+// `rotation` counts through the loadout's options at that sequence.
 export interface Pick { weapon: number; echo: number; mainstat: number; sequence: number; refine: number;
-  matrix: boolean; highSubs: boolean; }
+  matrix: boolean; highSubs: boolean; rotation: number; }
 
 export const fitPick = (l: Loadout, p: Pick): Pick =>
   (l.fits(p.echo, p.mainstat) ? p : { ...p, mainstat: l.mainstats.findIndex((_, k) => l.fits(p.echo, k)) });
@@ -141,22 +143,21 @@ const COMBOS = new WeakMap<Loadout, Map<number, Combo>>();
 export const comboOf = (l: Loadout, p: Pick): Combo => {
   let made = COMBOS.get(l);
   if (!made) COMBOS.set(l, (made = new Map()));
-  const id = ((((p.weapon * 64 + p.echo) * 1024 + p.mainstat) * 8 + p.sequence) * 8 + p.refine) * 4 + (p.matrix ? 2
-    : 0) + (p.highSubs ? 1 : 0);
+  const id = (((((p.weapon * 64 + p.echo) * 1024 + p.mainstat) * 8 + p.sequence) * 8 + p.refine) * 16 + p.rotation) * 4
+    + (p.matrix ? 2 : 0) + (p.highSubs ? 1 : 0);
   let combo = made.get(id);
   if (!combo) made.set(id, (combo = makeCombo(l, p)));
   return combo;
 };
 function makeCombo(l: Loadout, p: Pick): Combo {
   const matrix = p.matrix && l.resonator.matrix ? l.resonator.matrix : null;
+  const rest = `.s${p.sequence}.r${p.refine}.o${p.rotation}${matrix ? ".m" : ""}${p.highSubs ? ".h" : ""}`;
   return {
     weapon: l.refinements[p.weapon]![p.refine]!, echo: l.echoLoadouts[p.echo]!, mainstat: l.mainstats[p.mainstat]!,
-    sequence: p.sequence, matrix, highSubs: p.highSubs,
-    key: `${p.weapon}.${p.echo}.${p.mainstat}.s${p.sequence}.r`
-      + `${p.refine}${matrix ? ".m" : ""}${p.highSubs ? ".h" : ""}`,
-    build: `${p.weapon}.${p.echo}.s${p.sequence}.r${p.refine}${matrix ? ".m" : ""}${p.highSubs ? ".h" : ""}`,
-    group: `${p.weapon}.e${echoGroup(l, p.echo)}.s${p.sequence}.r`
-      + `${p.refine}${matrix ? ".m" : ""}${p.highSubs ? ".h" : ""}`,
+    sequence: p.sequence, matrix, highSubs: p.highSubs, rotation: p.rotation,
+    key: `${p.weapon}.${p.echo}.${p.mainstat}${rest}`,
+    build: `${p.weapon}.${p.echo}${rest}`,
+    group: `${p.weapon}.e${echoGroup(l, p.echo)}${rest}`,
   };
 }
 
@@ -311,6 +312,7 @@ const dpr = (run: TeamRun): number => {
 };
 
 let scoreCache = new Map<string, Map<number, TeamRun[]>>();
+let levelRotations = new Map<string, number[]>();
 
 const trialKey = (teamKey: string, combo: Combo[]): string => `${teamKey}-${combo.map((c) => c.key).join("-")}`;
 
@@ -451,6 +453,76 @@ function bestMainstats(teamKey: string, members: Member[], picks: Pick[], who: n
   });
 }
 
+// Rounds, as one member's main stats move what another's are worth.
+function settleMainstats(teamKey: string, members: Member[], picks: Pick[], who: number[]): Pick[] {
+  let out = picks;
+  for (let round = 0; round < 4; round++) {
+    const next = bestMainstats(teamKey, members, out, who);
+    const held = next.every((p, i) => p.mainstat === out[i]!.mainstat);
+    out = next;
+    if (held) break;
+  }
+  return out;
+}
+
+const fillsAll = (teamKey: string, members: Member[], picks: Pick[]): boolean =>
+  shortOf(teamKey, members, picks.map((p, i) => comboOf(members[i]!.loadout, p))).every((s) => s === null);
+
+const withRotations = (picks: Pick[], rotations: number[]): Pick[] =>
+  picks.map((p, i) => (p.rotation === rotations[i] ? p : { ...p, rotation: rotations[i]! }));
+
+const rotationsOf = (picks: Pick[]): number[] => picks.map((p) => p.rotation);
+
+function rotationOptions(members: Member[], at: Pick[]): number[][] {
+  const lists = members.map((m, i) => m.loadout.rotationsAt(at[i]!.sequence));
+  const options = cartesian(lists.map((list) => list.map((_, k) => k)));
+  if (options.length === 1) return options;
+  const names = members.map((m) => m.name);
+  return options.filter((option) => teamPlayable(option.map((k, i) => lists[i]![k]!), names) === null);
+}
+
+interface Found { picks: Pick[]; total: number; dps: number; fills: boolean }
+const better = (a: Found, b: Found | null): boolean =>
+  !b || (a.fills && !b.fills) || (a.fills === b.fills && a.total > b.total);
+const outplays = (a: Found, b: Found | null): boolean =>
+  !b || (a.fills && !b.fills) || (a.fills === b.fills && a.dps > b.dps);
+
+function settledRun(teamKey: string, members: Member[], trial: Pick[]): Found {
+  const picks = settleMainstats(teamKey, members, trial, members.map((_, i) => i));
+  const run = trialRun(teamKey, members, picks);
+  return { picks, total: dpr(run), dps: run.total, fills: fillsAll(teamKey, members, picks) };
+}
+
+// How far a build may trail on the first rotation, and a rotation on that one's best builds, and still be searched.
+const GEAR_MARGIN = 0.03, ROTATION_MARGIN = 0.05;
+
+// Each rotation on the best gear of its own, then the best of those by DPS, as damage a rotation only favours the
+// longer one. Gear ranks nearly alike on every rotation: the first tries it all, the others what came close on it.
+// One that throws can't be played in this team.
+function searchGear(teamKey: string, members: Member[], trials: Pick[][]): Found {
+  let best: Found | null = null, ranked: { trial: Pick[]; found: Found }[] | null = null, threw: unknown;
+  for (const rotations of rotationOptions(members, trials[0]!)) {
+    try {
+      const tried: { trial: Pick[]; found: Found }[] = [];
+      let own: Found | null = null;
+      const enough = ranked ? ranked[0]!.found.total * (1 - GEAR_MARGIN) : 0;
+      for (const [k, trial] of (ranked?.map((r) => r.trial) ?? trials).entries()) {
+        if (ranked && own?.fills && ranked[k]!.found.total < enough) continue;
+        const found = settledRun(teamKey, members, withRotations(trial, rotations));
+        tried.push({ trial, found });
+        if (better(found, own)) own = found;
+        if (best?.fills && own!.dps < best.dps * (1 - ROTATION_MARGIN)) break;
+      }
+      ranked ??= tried.sort((a, b) => (better(a.found, b.found) ? -1 : 1));
+      if (outplays(own!, best)) best = own;
+    } catch (e) {
+      threw ??= e;
+    }
+  }
+  if (!best) throw threw;
+  return best;
+}
+
 export function grantHolders(members: Member[], filters: Filters): number[] {
   if (!grantToOne(filters.cost)) return members.map((_, i) => i);
   return members.flatMap((m, i) => (m.mainDps ? [i] : []));
@@ -467,12 +539,9 @@ export function costBuild(m: Member, cost: TeamCost, holds: boolean): { sequence
 
 export function optimizeTeam(teamKey: string, members: Member[], filters: Filters): Pick[] | null {
   const one = grantToOne(filters.cost);
-  const fillsAll = (trial: Pick[]): boolean =>
-    shortOf(teamKey, members, trial.map((p, j) => comboOf(members[j]!.loadout, p))).every((s) => s === null);
   const holders: (number | null)[] = one ? grantHolders(members, filters) : [];
   if (!holders.length) holders.push(null);
-  const everyone = members.map((_, k) => k);
-  let best: { picks: Pick[]; total: number; fills: boolean } | null = null;
+  let best: Found | null = null;
   for (const holder of holders) {
     const options = members.map((m, i) => {
       const holds = !one || holder === i;
@@ -484,23 +553,15 @@ export function optimizeTeam(teamKey: string, members: Member[], filters: Filter
       for (const weapon of weaponOptions(m, filters, sigAllowed(i, holder, filters.cost))) {
         for (const echo of echoPicks(m, members)) {
           list.push(fitPick(m.loadout, { weapon, echo, mainstat: 0, sequence, refine: costRefine(m, weapon,
-            filters.cost, holds), matrix: matrixOn(m, filters), highSubs: false }));
+            filters.cost, holds), matrix: matrixOn(m, filters), highSubs: false, rotation: 0 }));
         }
       }
       return list;
     });
-    for (const trial of cartesian(options)) {
-      let picks = bestMainstats(teamKey, members, trial, everyone);
-      for (let round = 0; round < 3; round++) {
-        const next = bestMainstats(teamKey, members, picks, everyone);
-        if (next.every((p, i) => p.mainstat === picks[i]!.mainstat)) break;
-        picks = next;
-      }
-      const total = dpr(trialRun(teamKey, members, picks));
-      const fills = fillsAll(picks);
-      if (!best || (fills && !best.fills) || (fills === best.fills && total > best.total)) best = { picks, total,
-        fills };
-    }
+    const trials = cartesian(options);
+    if (!trials.length) continue;
+    const found = searchGear(teamKey, members, trials);
+    if (better(found, best)) best = found;
   }
   if (!best) {
     const without = members.filter((m) => !hasBuild(m, filters)).map((m) => m.name);
@@ -578,15 +639,21 @@ function rowPicks(
   const settle = (picks: Pick[]): Pick[] => {
     const open = mainstatsOpen(picks);
     const closed = members.map((_, i) => i).filter((i) => !open.includes(i));
-    if (!closed.length) return picks;
-    let out = picks;
-    for (let round = 0; round < 3; round++) {
-      const next = bestMainstats(teamKey, members, out, closed);
-      const changed = next.some((p, i) => p.mainstat !== out[i]!.mainstat);
-      out = next;
-      if (!changed) break;
+    return closed.length ? settleMainstats(teamKey, members, picks, closed) : picks;
+  };
+  const rerotated = (picks: Pick[]): Pick[] => {
+    const levels = (of: Pick[]): string => of.map((p) => p.sequence).join(".");
+    if (levels(picks) === levels(best)) return withRotations(picks, rotationsOf(best));
+    const key = [levels(picks), ...best.map((p, i) => comboOf(members[i]!.loadout, p).key)].join("-");
+    let rotations = levelRotations.get(key);
+    if (!rotations) {
+      const options = rotationOptions(members, picks);
+      const trials = cartesian(members.map((m, i) => echoPicks(m, members).map((echo) => fitPick(m.loadout,
+        { ...best[i]!, sequence: picks[i]!.sequence, echo }))));
+      levelRotations.set(key, rotations = options.length > 1
+        ? rotationsOf(searchGear(teamKey, members, trials).picks) : options[0]!);
     }
-    return out;
+    return withRotations(picks, rotations);
   };
 
   const compared = members.some((m) => AXES.some((a) => axisUsed(m, filters, a)) || shownRanks(m, filters).length > 0);
@@ -623,7 +690,7 @@ function rowPicks(
 
   const holder = sigHolder(members, best);
   const builds = cartesian(members.map((m, i) => buildsOf(m, members, best[i]!, filters, sigAllowed(i, holder,
-    filters.cost))));
+    filters.cost)))).map(rerotated);
   const seen = new Map<string, Pick[]>();
   for (const picks of builds) {
     const key = picks.map((p) => `${p.weapon}.${p.echo}.s${p.sequence}.r${p.refine}${p.highSubs ? ".h" : ""}`)
@@ -640,7 +707,7 @@ function rowPicks(
     // A compared row measures against its axis's baseline in the row's own settled sets, a build the
     // re-search doesn't otherwise run.
     const twinOf = (i: number, change: Partial<Pick>): void => {
-      const twin = settled.map((q, j) => (j === i ? { ...q, ...change } : q));
+      const twin = rerotated(settled.map((q, j) => (j === i ? { ...q, ...change } : q)));
       const key = twin.map((q) => `${q.weapon}.${q.echo}.s${q.sequence}.r${q.refine}${q.highSubs ? ".h" : ""}`)
         .join("-");
       if (baselines.has(key)) return;
@@ -679,6 +746,7 @@ function useTeam(teamKey: string): void {
   if (teamKey === cachedTeam) return;
   trialCache = new Map();
   scoreCache = new Map();
+  levelRotations = new Map();
   bases = new Map();
   cachedTeam = teamKey;
 }
@@ -714,14 +782,15 @@ export function solveTeam(
     const threw = (e as RunError).combo;
     const holder = grantToOne(filters.cost) ? grantHolders(members, filters)[0] ?? null : null;
     const picks = members.map((m, i) => {
-      // A combo key reads `weapon.echo.mainstat.sN.rN`, then `.m` / `.h`.
+      // A combo key reads `weapon.echo.mainstat.sN.rN.oN`, then `.m` / `.h`.
       const k = threw?.[i]?.key.split(".");
       if (k) return { weapon: +k[0]!, echo: +k[1]!, mainstat: +k[2]!, sequence: +k[3]!.slice(1),
-        refine: +k[4]!.slice(1), matrix: matrixOn(m, filters), highSubs: threw![i]!.highSubs };
+        refine: +k[4]!.slice(1), matrix: matrixOn(m, filters), highSubs: threw![i]!.highSubs,
+        rotation: threw![i]!.rotation };
       const own = costBuild(m, filters.cost, !grantToOne(filters.cost) || holder === i)!;
       // Keys in Pick's own order, so the row packs and unpacks to the same text.
       return fitPick(m.loadout, { weapon: own.weapon, echo: echoPicks(m, members)[0] ?? 0, mainstat: 0,
-        sequence: own.sequence, refine: own.refine, matrix: matrixOn(m, filters), highSubs: false });
+        sequence: own.sequence, refine: own.refine, matrix: matrixOn(m, filters), highSubs: false, rotation: 0 });
     });
     return { picks, rows: [picks], scores: [errorScore(e instanceof Error ? e.message : String(e))], hidden: [],
       hiddenScores: [] };
