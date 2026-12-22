@@ -5,8 +5,6 @@ const MODE_LINE = {
   dps: "DPS measures the team damage per second over 4 rotations",
 };
 
-/** The README box both pages open on, its first line the Settings' DPR or DPS. Markup, not text: a line with a
- *  style wears it as its own class (index.css `.readme-*`). */
 export const readme = (): string[] => [
   MODE_LINE[teamMode],
   "Calculations use 123 or double intro rotations, 25-28s.",

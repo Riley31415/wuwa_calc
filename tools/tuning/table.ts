@@ -1,45 +1,27 @@
-/**
- * The tuner budget table (tools/tuning/out/best.md), off the runs best.ts left in tools/tuning/out/ alone. It
- * imports nothing of the engine, so it renders whatever state another session leaves the build in.
- * `npx tsc && node dist/tools/tuning/table.js [dir=best]`
- */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-/** One resonator's runs and what they ran on: each run's damage, whether its ER stood, and its 13
- *  substat sums, indexed by `Substat` — and, from runs made since, its lines. */
 export interface Kept {
   who: string; key: string; names: string[]; total: number; weapon: string; echo: string; mainstat: string;
   chem: number; erWant: number; erNeed: number; terms: number; gap: number;
   runs: number; budget: number; seed: number; er: number; bonus: number; seconds: number;
   results: { damage: number; met: boolean; rolls: number; echoes: number; net: number; subs: number[];
     lines?: [number, number][] }[];
-  /** The picks run on, and what a line of each substat is worth to their damage (best.ts's `worthOf`). */
   picks?: unknown[];
   worth?: number[];
-  /** A main DPS on the team they ran on (teams.ts's `mdps`). */
   mainDps?: boolean;
 }
 export interface Skipped { who: string; skipped: string }
 
-/** Off the working directory (the repo root), not this file: a run can go from a private copy of
- *  the build, out of reach of another session rebuilding dist/, and still land here. */
+// Off the working directory, not this file: a run from a private copy of the build still lands here.
 export const OUT = new URL("tools/tuning/out/", pathToFileURL(`${process.cwd()}/`));
-/** A set of runs' folder in tools/tuning/out/: `best` unless best.ts was given another (`dir=`). */
 export const bestOf = (dir: string): URL => new URL(`${dir}/`, OUT);
 
-/** The substat columns, in `Substat` order (a run's `subs` are indexed by it), and which are flat. */
 const LABELS = ["CR", "CD", "ER", "ATK%", "ATK", "HP%", "HP", "DEF%", "DEF", "Basic", "Heavy", "Skill", "Lib"];
 const FLAT = new Set(["ATK", "HP", "DEF"]);
 
-/** A line worth less than this share of a resonator's damage is filler, and stays out of their build. */
 const FILLER = 0.0025;
 
-/** A resonator's runs as one build: each substat's median line count over the runs, most lines first
- *  and ties to the stat whose lines are worth the more — ER first among them where their Liberation
- *  needs it — leaving out the stats that take none and the filler: a stat whose lines are worth under
- *  `FILLER` of their damage apiece, needed ER excepted. As a string ("554221": two stats on five
- *  lines, one on four, ...) and as the order of the stats those digits are. */
 export function buildOf(k: Kept): { digits: string; priority: string } {
   const mid = Math.floor((k.results.length - 1) / 2);
   const needed = (s: number): boolean => s === 2 && k.erNeed > 0;
@@ -51,10 +33,6 @@ export function buildOf(k: Kept): { digits: string; priority: string } {
   return { digits: held.map((h) => h.n).join(""), priority: held.map((h) => h.label).join(" > ") };
 }
 
-/** Each run's own build string, the way `buildOf` reads the median one — the stats that count,
- *  their line counts most first — and every one at least `cutoff` of the runs end on, the cutoff
- *  raised from 1% a run at a time until at most 7 are left, highest average damage first: the
- *  string, its share of the runs and its average damage as a share of ChemX32. */
 function commonBuilds(k: Kept): { cutoff: number; builds: { digits: string; share: number; damage: number }[] } {
   const by = new Map<string, { n: number; damage: number }>();
   for (const r of k.results) {
@@ -74,8 +52,6 @@ function commonBuilds(k: Kept): { cutoff: number; builds: { digits: string; shar
   return { cutoff: min / k.results.length, builds };
 }
 
-/** The table, off whatever is on file, highest own damage first, then how the finished setups'
- *  lines rolled against each substat's own odds. */
 export function writeTable(dir = "best"): string {
   const best = bestOf(dir);
   const teams = JSON.parse(readFileSync(new URL("teams.json", OUT), "utf8")) as { names: string[] }[];
@@ -91,14 +67,11 @@ export function writeTable(dir = "best"): string {
     else if ("skipped" in k) skipped.push(`${who} (${k.skipped})`);
     else done.push(k);
   }
-  // every line of every finished setup, read against its own substat's roll weights: the share of
-  // rolls under its value plus half the share at it, so a line rolled at random averages 50%
   const spreadsFile = new URL("spreads.json", OUT);
   const spreads = existsSync(spreadsFile) ? JSON.parse(readFileSync(spreadsFile, "utf8")) as { values: number[];
     weights: number[] }[] : null;
   const builds = done.flatMap((k) => k.results).filter((r) => r.lines);
   const odds: string[][] = [];
-  // per substat, a line at its average percentile — what each build's sums are counted in
   let quality: number[] | null = null;
   if (spreads && builds.length) {
     const count = LABELS.map(() => 0), share = LABELS.map(() => 0), sum = LABELS.map(() => 0);
@@ -114,7 +87,6 @@ export function writeTable(dir = "best"): string {
     quality = LABELS.map((_, s) => {
       const { values, weights } = spreads[s]!;
       const total = weights.reduce((a, b) => a + b, 0);
-      // each value's own percentile, the line from one to the next drawn straight
       const ranks = values.map((_, i) => (weights.slice(0, i).reduce((a, b) => a + b, 0) + weights[i]! / 2) / total);
       const p = count[s] ? share[s]! / count[s]! : 0.5;
       if (p <= ranks[0]!) return values[0]!;
@@ -134,15 +106,11 @@ export function writeTable(dir = "best"): string {
     });
   }
 
-  // the table lists main DPS alone; the line report below reads every build
   const listed = done.filter((k) => k.mainDps).sort((a, b) => b.chem - a.chem);
   const rows = listed.map((k) => {
-    // a run that ends short on ER is no build: every quantile counts it as nothing
     const all = k.results.map((r) => (r.met ? r.damage : 0)).sort((a, b) => a - b);
     const at = (q: number): string =>
       `${(all[Math.min(all.length - 1, Math.floor(q * all.length))]! / k.chem * 100).toFixed(1)}%`;
-    // each stat's median sum over the runs: a stat a kit only sometimes commits to (Sigrika's ER) splits
-    // its runs in two, and an average lands where none of them did
     const sums = LABELS.map((_, s) => {
       const v = k.results.map((r) => r.subs[s]!).sort((a, b) => a - b);
       return v.length % 2 ? v[(v.length - 1) / 2]! : (v[v.length / 2 - 1]! + v[v.length / 2]!) / 2;

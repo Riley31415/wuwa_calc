@@ -1,21 +1,3 @@
-/**
- * How far a tuner budget takes each resonator — internal testing only. Each one's strongest team at
- * s0r1 (by team total) of those they're the main DPS of, with the echo set and weapon that solve wears and the main
- * stats it picks
- * once their High Invest Substats box is open, then `runs` runs
- * of tuning from nothing for the most personal damage, their ER requirement met, until `budget`
- * tuners (refunds spent as they come) run out. Resonators under 100k personal damage on that team
- * are skipped.
- *
- * Everything lands in tools/tuning/out/: the team solves (teams.json), each resonator's runs
- * (best/<name>.json) and the table (best.md), rendered from those files alone (table.ts, which
- * re-renders it without the engine) — a resonator already on file is not run again unless `fresh=1`.
- * `dir=` puts the runs and their table under another name than `best`, to keep another budget's apart.
- * `npx tsc && node dist/tools/tuning/best.js [who=all|Name,Name] [runs=1000] [budget=15000] [seed=1] [er=4] [dir=best]
- *  [bonus=5] [fresh=1] [main=Name:<main stats>;...] [erfloor=Name:<ER>;...] [shards=<threads, every core by default>]
- *  [worth]`
- * `worth` fills in, for runs already on file, whether each is a main DPS and what each stat's lines are worth.
- */
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { cpus } from "node:os";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -31,7 +13,6 @@ import type { Build } from "./sim.js";
 import { writeTable, OUT, bestOf } from "./table.js";
 import type { Kept } from "./table.js";
 
-/** One team as the s0r1 solve left it. */
 interface Solved { key: string; names: string[]; picks: Pick[]; total: number; own: Record<string, number> }
 
 type Job =
@@ -40,12 +21,6 @@ type Job =
     er: number; bonus: number; floor: number }
   | { kind: "worth"; who: string[]; dir: string };
 
-/**
- * What a line of each substat is worth to a resonator's damage, as a share of it, at their runs'
- * median finished setup: what that setup's own lines of it are worth apiece (the damage lost taking
- * them all out, over how many there are) — so a stat a cap stops paying at the margin still counts
- * for what its lines do — or, for a stat the setup holds none of, what one average line more adds.
- */
 function worthOf(target: Target, results: Kept["results"]): number[] {
   const mid = Math.floor((results.length - 1) / 2);
   const median = (f: (r: Kept["results"][number]) => number): number => results.map(f).sort((a, b) => a - b)[mid]!;
@@ -64,14 +39,11 @@ function worthOf(target: Target, results: Kept["results"]): number[] {
   });
 }
 
-/** The ChemX32 spread `who` wears on `key`, as line counts — the finished build a line is priced against. */
 const anchorOf = (key: string, who: string): Build =>
   spreadCounts(teamFromKey(key).find((m) => m.name === who)!.loadout.substat.named);
 
 const fileOf = (dir: string, who: string): URL => new URL(`${who.replace(/[^A-Za-z0-9]+/g, "_")}.json`, bestOf(dir));
 
-/** Whether `who` is a main DPS on the team of `names` (teams.ts's `mdps`) — found by its key, or by
- *  its members where the roster has moved since the run. */
 function mainDpsOf(key: string, names: string[], who: string): boolean {
   const same = (t: { loadouts: { resonator: { name: string } }[] }): boolean =>
     t.loadouts.length === names.length && t.loadouts.every((l, i) => l.resonator.name === names[i]);
@@ -90,17 +62,13 @@ if (!isMainThread) {
         const picks = optimizeTeam(key, members, defaultFilters());
         if (!picks) continue;
         const run = runTeam(key, members, picks.map((p, j) => comboOf(members[j]!.loadout, p)));
-        // ranked by DPR, as the solver ranks
         const total = run.sectionTotals.reduce((a, b) => a + b, 0) / Math.max(1, run.sectionTotals.length);
         solved.push({ key, names: members.map((m) => m.name), picks, total,
           own: Object.fromEntries(run.bySlot) });
-      } catch {
-        // a team the solve can't field at this cost (an Energy bar it can't fill) is no team
-      }
+      } catch {}
     }
     parentPort!.postMessage(solved);
   } else if (job.kind === "worth") {
-    // runs already on file, given what each stat's lines are worth to them
     const teams = JSON.parse(readFileSync(new URL("teams.json", OUT), "utf8")) as Solved[];
     for (const name of job.who) {
       const kept = JSON.parse(readFileSync(fileOf(job.dir, name), "utf8")) as Kept;
@@ -131,13 +99,10 @@ if (!isMainThread) {
   const runs = +arg("runs", "1000"), budget = +arg("budget", "15000"), seed = +arg("seed", "1");
   const er = +arg("er", "4"), bonus = +arg("bonus", "5"), fresh = arg("fresh", "") === "1";
   const shards = +arg("shards", String(cpus().length)), dir = arg("dir", "best"), best = bestOf(dir);
-  // main stats held in place of the High Invest pick: main=Name:<main stats>;Name:<main stats>
   const mains = new Map(arg("main", "").split(";").filter(Boolean).map((m) => m.split(":") as [string, string]));
-  // ER steered for past the requirement, an experiment: erfloor=Name:<ER from substats>;...
   const floors = new Map(arg("erfloor", "").split(";").filter(Boolean)
     .map((m) => [m.split(":")[0]!, +m.split(":")[1]!]));
   mkdirSync(best, { recursive: true });
-  // every substat's roll spread, for table.ts to read lines against without the engine
   writeFileSync(new URL("spreads.json", OUT), JSON.stringify(SUBSTATS.map((s) => {
     const { values, weights, label } = rollSpread(s);
     return { label, values, weights };
@@ -150,8 +115,6 @@ if (!isMainThread) {
     worker.once("error", reject);
   })));
 
-  // `worth`: runs on file given what they don't carry yet — whether they're a main DPS, and what
-  // each stat's lines are worth
   if (args.includes("worth")) {
     const onFile = readdirSync(best).map((f) => JSON.parse(readFileSync(new URL(f, best), "utf8")) as Kept
       | { skipped: string })
@@ -167,7 +130,6 @@ if (!isMainThread) {
     process.exit(0);
   }
 
-  // every team, solved once at s0r1 and kept
   const teamsFile = new URL("teams.json", OUT);
   let teams: Solved[];
   if (!fresh && existsSync(teamsFile)) teams = JSON.parse(readFileSync(teamsFile, "utf8")) as Solved[];
@@ -182,7 +144,6 @@ if (!isMainThread) {
 
   for (const name of who) {
     if (!fresh && existsSync(fileOf(dir, name))) continue;
-    // their strongest team where they're the main DPS
     const mine = teams.filter((t) => t.names.includes(name) && mainDpsOf(t.key, t.names, name));
     if (!mine.length) {
       writeFileSync(fileOf(dir, name),
@@ -198,10 +159,8 @@ if (!isMainThread) {
       continue;
     }
     const t0 = Date.now();
-    // the main stats they hold are the ones the solve picks with their High Invest Substats box open
     const members = teamFromKey(best.key);
     const slot = members.findIndex((m) => m.name === name);
-    // or, named in `main`, the ones asked for
     const high = solveTeam(best.key, members, { ...defaultFilters(), substats: [name] }, best.picks)
       .rows.find((row) => row[slot]!.highSubs)?.[slot];
     if (!high) throw new Error(`${name}: no High Invest row on ${best.names.join(" / ")}`);
@@ -212,7 +171,6 @@ if (!isMainThread) {
     const picks = best.picks.map((p, j) => (j === slot ? { ...p, mainstat } : p));
     const anchor = anchorOf(best.key, name);
     const target = new Target(best.key, name, picks, linesOf(anchor, 0.5));
-    // the formula against full fights, on builds rolled at random
     const random = rng(seed);
     const roll = (s: Substat): number => {
       const { values, weights } = rollSpread(s);

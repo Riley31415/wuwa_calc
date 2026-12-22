@@ -1,9 +1,6 @@
 # engine
 How a press plays: the fight length, a press's cast and bullets, the hooks on its cast, hits and end, how gauges
-and stats are paid, and the timers — read before writing hooks, gains, stats or anything timing-sensitive. two systems have their own docs:
-- docs/transitions.md — inputs and `Timing` kinds, priority, dashes and dodges, the swap cooldown; cuts: timings,
-  the watch, buffers, holds and mashes, swaps, the Tune Break as a cut
-- docs/echoes.md — echo casts (summons, transforms, chains) and echo data
+and stats are paid, and the timers. How one press gives way to the next is `docs/transitions.md`.
 
 # fight length
 a fight plays 4 rotations round the team (`FIGHT_ROTATIONS`: the opener and loops 1-3) and ends on the
@@ -37,9 +34,7 @@ every motion value is a bullet's
   in no row's hover ("4 Energy a second for 5s" is a 60f tick calling `addGain`). there is
   no gauge stat: a stat hook never adds to a gauge (the engine throws)
 - a press's `cast` is the game's skill cast: an Intro, a Liberation or a successful dodge banks its cast's shared
-  Concerto from its cast (cast.ts, the Action constructor puts it ahead of `updateBuffs`), under a hidden cooldown
-  the caster holds, banked under the press's own name; a Liberation's none where the kit's own Liberations bank cast
-  Concerto (the game gives a role one or the other)
+  Concerto ahead of `updateBuffs` (`docs/resonators.md` # concerto)
 - what `addGain()` adds is flat — not scaled by ER or the Energy Regen Multiplier and not shared with
   the team; only a bullet's own energy is both. its `offtune` is built like a hit's own (Off-Tune
   Buildup Rate and its multiplier), so only a hit's own hooks may add it (a cast hook throws); its
@@ -70,6 +65,20 @@ every motion value is a bullet's
   gain reads `currentHit()`
 - a gauge a cast converts ("consumes every crystal") is spent in `updateBuffs`, off what the cast
   found — a stat hook re-reads it on every hit
+
+# stamina
+one bar for the whole team (`State.stamina`, stamina.ts), as in the game; no row or log shows it. the numbers are the
+beta 4.0.3 client's (`db_FormationProperty`, `RoleStrengthComponent`, `BaseSkillComponent`), in its own units
+- 14000 at most and at the fight's start, 2400 back a second, on the game timer
+- a press's `castStamina` is paid as it is cast. a cost needs only 2 on the bar and spends what is there, down to 0
+- a costed press lets nothing regenerate while it plays, up to 1s; emptying the bar stops it for 2s. both sit on the
+  member, so leaving the field lifts them
+- `staminaRate` (a second) takes the regen's place from its press to the member's next one: 0 on a jump (the fall
+  regenerates nothing), -300 on the glide, a held heavy's drain. a hook reads `stamina()` and moves it with
+  `addStamina()`
+- a dodge costs its dash's 2000 and a successful one gives nothing back
+- the watch reads ahead (`docs/transitions.md` # cuts) only while the bar stands at `STAMINA_TO_GLIDE` or over and isn't
+  draining, since below that a condition turns with time alone: no `minStamina` may ask for more than that
 
 # handoffs
 - an Intro's `qteFrames` (default 0, Intros only, wuwalab's `qte_tag_frame`) is where the Outro's own

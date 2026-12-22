@@ -1,8 +1,3 @@
-/**
- * The Clones page (clones.html): every resonator as a team of three of themself (teams.ts) at the link's Team Cost,
- * Matrix Buffs on or off. One row per resonator and mode, on whichever loadout of theirs does the most; "view
- * details" opens the team beside it (team.html, the site's own team page over the same roster).
- */
 import { iconOf, wirePeebToggle } from "../../src/page/ui/icons.js";
 import { fmt } from "../../src/page/display.js";
 import { hasBuild, bestKey, loadoutName } from "../../src/solve/solver.js";
@@ -20,36 +15,25 @@ import { esc } from "../../src/page/ui/dom.js";
 
 const app = document.getElementById("app")!;
 
-/** The team every row is measured against in the Compare column (click its cell) — null for the weakest shown —
- *  and whether that column is coloured by rank (click its heading), as on the main table. */
 let baseline: string | null = null;
 let hued = true;
-/** Both kept in the browser, read back as the page opens. */
 const VIEW_KEY = "wuwa.clones.view";
 try {
   const kept = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}") as { baseline?: string; hued?: boolean };
   if (typeof kept.baseline === "string") baseline = kept.baseline;
   if (kept.hued === false) hued = false;
-} catch {
-  // no storage, or a stale shape: the defaults stand
-}
+} catch {}
 function keepView(): void {
   try {
     localStorage.setItem(VIEW_KEY, JSON.stringify({ baseline, hued }));
-  } catch {
-    // no storage: the view holds for this page only
-  }
+  } catch {}
 }
 
-/** A resonator and mode at their best loadout: the team, and its solve's score on its best build. */
 interface Entry { teamKey: string; leader: Member; score: RowScore }
-/** Team DPR, the figure the rows are ranked by: the average damage of the fight's 4 rotations. */
 const figure = (s: RowScore): number => (s.error !== undefined ? -1 : dprOf(s.sectionTotals));
 
-/** A team's name in the table: its leader's, less the clone number ("Hsin (Flare)"). */
 const nameOf = (leader: Member): string => loadoutName(leader.loadout).replace(" #1", "");
 
-/** One entry per name the table shows ("Hsin (Flare)"), the best of the loadouts under it, best first. */
 function entries(): Entry[] {
   const best = new Map<string, Entry>();
   for (const [teamKey, members] of Object.entries(TEAMS)) {
@@ -64,7 +48,6 @@ function entries(): Entry[] {
 
 function render(): void {
   const list = entries();
-  // one hue ramp over the ratios: red at the best, green at the baseline, purple at the worst
   const totals = list.filter((e) => e.score.error === undefined).map((e) => figure(e.score));
   const pinned = list.find((e) => e.teamKey === baseline && e.score.error === undefined);
   const base = pinned ? figure(pinned.score) : Math.min(...totals);
@@ -75,11 +58,9 @@ function render(): void {
     const ratio = ratioOf(score), failed = score.error !== undefined;
     const hue = ratio >= 1 ? 120 - (most > 1 ? (ratio - 1) / (most - 1) : 0) * 120
       : 120 + (least < 1 ? (1 - ratio) / (1 - least) : 0) * 160;
-    // one decimal truncated, never rounded up to a gain it did not make
     const pct = failed ? "" : `${fmt(Math.trunc(ratio * 1000) / 10, 1, true)}%`;
     const row = buildOf(teamKey);
     const label = (row ? memberLabel(leader, row.combo[0]!, false) : nameOf(leader)).replace(" #1", "");
-    // a team whose solve threw reads "error", the message on hover; its row still opens to the log so far
     const total = score.error !== undefined ? `<span class="runerr" title="${esc(score.error)}">error</span>`
       : fmt(figure(score));
     return `<div class="trow${pinned?.teamKey === teamKey ? " isbaseline" : ""}" style="--hue:${hue}">`
@@ -110,12 +91,10 @@ app.addEventListener("click", (e) => {
     render();
     return;
   }
-  // the tool's own team page, with the cost and Matrix the table is on (the paths are off the page's <base>)
   const team = at.closest<HTMLElement>(".gotodetail")?.dataset.team;
   if (team) location.assign(`tools/clones/team.html${pageUrl(team).replace(/^\.\/team/, "")}`);
 });
 
-// both options live in the link, as the main page's do (`tc=`, `mx=`)
 const settingChanged = (): void => {
   syncHash(null);
   clearBuilds();
@@ -134,11 +113,8 @@ app.addEventListener("click", (e) => {
   settingChanged();
 });
 
-/** Which `load()` is the live one: an option changed while the last is still solving takes over. */
 let generation = 0;
 
-/** Solve every team the filters give a build that isn't in hand, the table filling as they land. A team whose
- *  solve threw keeps its row, reading "error", rather than going up on the loading screen. */
 async function load(): Promise<void> {
   const gen = ++generation;
   cancelQueued();
@@ -151,7 +127,6 @@ async function load(): Promise<void> {
     await paint();
     const done = new Set<Member[]>();
     const filling = setInterval(() => {
-      // a click on a row is not cut off by the row being drawn again under it
       if (gen === generation && !redrawWaits()) render();
     }, 250);
     try {
@@ -172,7 +147,6 @@ async function load(): Promise<void> {
 
 async function boot(): Promise<void> {
   overlayPhase("Initializing…", true);
-  // `tc=` and `mx=` from the link (s0r1 and no Matrix without them), written back as they read
   applyHash();
   syncHash(null);
   addEventListener("hashchange", () => location.reload());

@@ -1,5 +1,3 @@
-// Each animated set's setup pose, measured as the player measures it (backdropanim.ts `texelsPerUnit`), for setup.py:
-// node tools/banners/measure.cjs [id ...] -> JSON { id: { view, pageW, q25, q90 } } on stdout
 const fs = require("fs"), path = require("path"), vm = require("vm");
 
 const root = path.join(__dirname, "..", "..");
@@ -13,10 +11,9 @@ const spine = ctx.spine;
 
 const ids = process.argv.slice(2);
 const out = {};
-for (const id of ids.length ? ids : fs.readdirSync(path.join(root, "res/animated"))) {
-  const dir = path.join(root, "res/animated", id);
+for (const id of ids.length ? ids : fs.readdirSync(path.join(root, "assets/banners/animated"))) {
+  const dir = path.join(root, "assets/banners/animated", id);
   const atlas = new spine.TextureAtlas(fs.readFileSync(path.join(dir, "atlas.atlas"), "utf8"));
-  // UVs come off the page's size as the atlas states it: no image needed
   for (const p of atlas.pages) p.setTexture({ getImage: () => p, setFilters() {}, setWraps() {} });
   const data = new spine.SkeletonBinary(new spine.AtlasAttachmentLoader(atlas))
     .readSkeletonData(new Uint8Array(fs.readFileSync(path.join(dir, "skel.skel"))));
@@ -25,7 +22,6 @@ for (const id of ids.length ? ids : fs.readdirSync(path.join(root, "res/animated
   sk.updateWorldTransform();
   const at = new spine.Vector2(), size = new spine.Vector2();
   sk.getBounds(at, size, []);
-  // texels per skeleton unit over every mesh triangle, slivers and near-empty ones left out
   const found = [];
   for (const slot of sk.slots) {
     const a = slot.getAttachment();

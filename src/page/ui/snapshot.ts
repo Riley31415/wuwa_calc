@@ -1,11 +1,5 @@
-/**
- * A picture of laid-out cells, drawn onto a canvas from their computed styles the way the page
- * paints them: backgrounds (linear gradients included), inset box-shadows, borders, images, text and its
- * underline. Enough for the table's cells; SVG and drop shadows are left out.
- */
 import { zoom } from "./dom.js";
 
-/** Split a computed list ("a, b") on the commas outside parentheses. */
 function splitTop(list: string): string[] {
   const out: string[] = [];
   let depth = 0, from = 0;
@@ -22,11 +16,9 @@ function splitTop(list: string): string[] {
   return out;
 }
 
-// ...a computed color-mix() reads as `color(srgb r g b / a)`
 const clear = (color: string): boolean => color === "transparent" || /^rgba\(.*,\s*0\)$/.test(color) ||
   /\/\s*0\)$/.test(color);
 
-/** A computed length (`12px`, `50%`, `calc(100% - 2px)`, `auto`) against `whole`. */
 function lengthOf(v: string, whole: number): number {
   if (v === "auto") return whole;
   if (v.startsWith("calc(")) {
@@ -36,7 +28,6 @@ function lengthOf(v: string, whole: number): number {
   return v.endsWith("%") ? whole * parseFloat(v) / 100 : parseFloat(v) || 0;
 }
 
-/** A gradient's stops, `[color, position or null]` in order. */
 function stopsOf(args: string[]): [string, string | null][] {
   return args.map((a) => {
     const close = a.lastIndexOf(")");
@@ -46,18 +37,14 @@ function stopsOf(args: string[]): [string, string | null][] {
   });
 }
 
-/** Split a computed pair ("calc(100% - 2px) 100%") on the spaces outside parentheses. */
 const pairOf = (v: string): string[] => v.split(/\s+(?![^(]*\))/);
 
-/** The padding box inside `r`, its borders taken off. */
 function paddingBox(st: CSSStyleDeclaration, r: DOMRect): DOMRect {
   const l = parseFloat(st.borderLeftWidth) || 0, t = parseFloat(st.borderTopWidth) || 0;
   const w = l + (parseFloat(st.borderRightWidth) || 0), h = t + (parseFloat(st.borderBottomWidth) || 0);
   return new DOMRect(r.left + l, r.top + t, r.width - w, r.height - h);
 }
 
-/** The `background-image` layers that are linear gradients, each placed as the page places it (origin, position,
- *  size, no repeat), its stops hard where two share a position. */
 function paintGradients(ctx: CanvasRenderingContext2D, st: CSSStyleDeclaration, r: DOMRect): void {
   const layers = splitTop(st.backgroundImage), pos = splitTop(st.backgroundPosition);
   const size = splitTop(st.backgroundSize), origin = splitTop(st.backgroundOrigin);
@@ -75,7 +62,6 @@ function paintGradients(ctx: CanvasRenderingContext2D, st: CSSStyleDeclaration, 
     let deg = 180;
     if (args[0]! in side) deg = side[args.shift()!]!;
     else if (/^-?[\d.]+deg$/.test(args[0]!)) deg = parseFloat(args.shift()!);
-    // the gradient line through the layer's centre, long enough that its ends meet the corners
     const a = deg * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a);
     const len = Math.abs(w * dx) + Math.abs(h * dy), cx = x + w / 2, cy = y + h / 2;
     const g = ctx.createLinearGradient(cx - dx * len / 2, cy - dy * len / 2, cx + dx * len / 2, cy + dy * len / 2);
@@ -83,7 +69,6 @@ function paintGradients(ctx: CanvasRenderingContext2D, st: CSSStyleDeclaration, 
     const at = stops.map(([, p]) => (p === null ? null : lengthOf(p, len) / (len || 1)));
     at[0] ??= 0;
     at[at.length - 1] ??= 1;
-    // an unplaced stop sits evenly between its placed neighbours; none goes back past the one before
     for (let k = 1; k < at.length; k++) {
       if (at[k] !== null) continue;
       let n = k;
@@ -105,7 +90,6 @@ function paintGradients(ctx: CanvasRenderingContext2D, st: CSSStyleDeclaration, 
   });
 }
 
-/** One element's own box: background, inset shadows (as solid bars) and borders; returns its corner radii. */
 function paintBox(ctx: CanvasRenderingContext2D, st: CSSStyleDeclaration, r: DOMRect): number[] {
   const radius = [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomRightRadius,
     st.borderBottomLeftRadius].map((v) => parseFloat(v) || 0);
@@ -150,8 +134,6 @@ const cased = (text: string, transform: string): string =>
   transform === "uppercase" ? text.toUpperCase() : transform === "lowercase" ? text.toLowerCase()
   : transform === "capitalize" ? text.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : text;
 
-/** The underline reaching `el`'s text: its own, else the nearest ancestor's up to `cell` — none past a box that
- *  stops one (a float, an absolute box, an inline-block). */
 function underlineOf(el: Element, cell: Element): CSSStyleDeclaration | null {
   for (let at: Element | null = el; at; at = at.parentElement) {
     const st = getComputedStyle(at);
@@ -162,7 +144,6 @@ function underlineOf(el: Element, cell: Element): CSSStyleDeclaration | null {
   return null;
 }
 
-/** An underline under `width` of text set from `x` on `baseline`, as `deco` draws it: solid, dotted or dashed. */
 function paintUnderline(ctx: CanvasRenderingContext2D, deco: CSSStyleDeclaration, size: number, x: number,
     baseline: number, width: number): void {
   const t = deco.textDecorationThickness.endsWith("px") ? parseFloat(deco.textDecorationThickness)
@@ -178,7 +159,6 @@ function paintUnderline(ctx: CanvasRenderingContext2D, deco: CSSStyleDeclaration
   for (let at = x; at < x + width; at += 2 * dash) ctx.fillRect(at, y, Math.min(dash, x + width - at), t);
 }
 
-/** A text node, a line at a time where it wraps, at the places the page set it. */
 function paintText(ctx: CanvasRenderingContext2D, node: Text, box: (r: DOMRect) => DOMRect, cell: Element): void {
   const data = node.data;
   const first = data.search(/\S/);
@@ -187,7 +167,6 @@ function paintText(ctx: CanvasRenderingContext2D, node: Text, box: (r: DOMRect) 
   const st = getComputedStyle(node.parentElement!);
   if (st.visibility !== "visible") return;
   ctx.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
-  // a dimmed row fades its text by its fill, not its colour (index.css `.r.short .c`)
   ctx.fillStyle = st.getPropertyValue("-webkit-text-fill-color") || st.color;
   ctx.letterSpacing = st.letterSpacing === "normal" ? "0px" : st.letterSpacing;
   ctx.textBaseline = "alphabetic";
@@ -202,7 +181,6 @@ function paintText(ctx: CanvasRenderingContext2D, node: Text, box: (r: DOMRect) 
     ctx.fillText(text, r.left, baseline);
     if (deco) paintUnderline(ctx, deco, parseFloat(st.fontSize) || 12, r.left, baseline, m.width);
   };
-  // a turned marker (a heading's arrow) is drawn turned about its own centre
   if (st.transform !== "none") {
     const [a = 1, b = 0, c = 0, d = 1] = (st.transform.match(/-?[\d.e]+/g) ?? []).map(Number);
     const r = box(node.parentElement!.getBoundingClientRect());
@@ -222,7 +200,6 @@ function paintText(ctx: CanvasRenderingContext2D, node: Text, box: (r: DOMRect) 
     if (rects[0]) draw(first, last, box(rects[0]));
     return;
   }
-  // wrapped: each line is the run of characters sharing a top
   let from = first, top = NaN, lead: DOMRect | null = null;
   for (let i = first; i <= last; i++) {
     let r: DOMRect | undefined;
@@ -242,7 +219,6 @@ function paintText(ctx: CanvasRenderingContext2D, node: Text, box: (r: DOMRect) 
   }
 }
 
-/** Everything inside one cell, in document order. */
 function paintInside(ctx: CanvasRenderingContext2D, el: Element, box: (r: DOMRect) => DOMRect, cell: Element): void {
   for (const n of el.childNodes) {
     if (n instanceof Text) {
@@ -265,7 +241,6 @@ function paintInside(ctx: CanvasRenderingContext2D, el: Element, box: (r: DOMRec
       }
       continue;
     }
-    // a box that hides its overflow clips what is inside to its own rounded edge (a bar's fill to its track)
     const clip = st.overflow !== "visible";
     if (clip) {
       ctx.save();
@@ -278,7 +253,6 @@ function paintInside(ctx: CanvasRenderingContext2D, el: Element, box: (r: DOMRec
   }
 }
 
-/** The colour painted under `el`: the first ancestor with one of its own (a row's member wash), else `bg`. */
 function underOf(el: Element, bg: string): string {
   for (let at = el.parentElement; at; at = at.parentElement) {
     const color = getComputedStyle(at).backgroundColor;
@@ -287,15 +261,12 @@ function underOf(el: Element, bg: string): string {
   return bg;
 }
 
-/** The picture of `cells` (each on screen and laid out), cropped to their bounds, each over its own row's colour;
- *  `heads`, a row of column headings, laid right on top of them wherever it stands on the page. */
 export async function snapshotCells(cells: HTMLElement[], bg: string, heads: HTMLElement[] = []): Promise<Blob> {
   await document.fonts.ready;
   const all = [...heads, ...cells];
   const imgs = all.flatMap((c) => [...c.querySelectorAll("img")]);
   await Promise.all(imgs.map((i) => i.decode().catch(() => undefined)));
   const z = zoom();
-  // a cell's boxes in page px, `dy` lower: what moves the headings onto the block
   const at = (dy: number) => (r: DOMRect): DOMRect => new DOMRect(r.x / z, r.y / z + dy, r.width / z, r.height / z);
   const own = cells.map((c) => at(0)(c.getBoundingClientRect()));
   const heading = heads.map((c) => at(0)(c.getBoundingClientRect()));

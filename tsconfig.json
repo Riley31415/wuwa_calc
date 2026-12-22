@@ -5,7 +5,6 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
 
-    /* dist/ mirrors the project one level deeper (src/page/index.ts -> dist/src/page/index.js) */
     "outDir": "dist",
     "rootDir": ".",
 
@@ -20,13 +19,10 @@
     "sourceMap": true,
     "declaration": false
   },
-  /* tools/ (tuning, explorer, clones) is built with src/ but never bundled */
   "include": ["src/**/*", "tools/**/*"],
   "exclude": [
     "node_modules", "dist",
-    /* the explorer's .mjs scripts run against a patched copy of dist/ (tools/explorer/README.md) */
     "tools/explorer/**/*.mjs", "tools/explorer/build", "tools/explorer/out", "tools/tuning/out",
-    /* plain node scripts, run as they are, and the clones tool's own bundle */
     "tools/build/*.mjs", "tools/build/*.cjs",
     "tools/clones/*.mjs", "tools/clones/out"
   ]

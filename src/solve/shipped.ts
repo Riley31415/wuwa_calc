@@ -1,16 +1,11 @@
-/**
- * The shipped solves' file format (`dist/solves/*.json`): picks as numbers, each score's names once, `seconds` and
- * `total` truncated to tenths, and per-slot DPS left out. Everything else unpacks exactly.
- */
 import type { Pick, Solved } from "./solver.js";
 import type { RowScore } from "./teamrun.js";
 
-/** A packed file: `v` tells it from the plain `{ solves, picks }` shipped before. */
 export interface PackedSave { v: 3; solves: [string, PackedSolved][]; picks: [string, number[]][] }
-/** picks, rows (0: the picks themselves), scores, then hidden rows and their scores where the solve has them. */
+// picks, rows (0: the picks themselves), scores, hidden rows, hidden scores
 type PackedSolved = [number[], (number[] | 0)[], PackedScore[], (number[][] | null)?, (PackedScore[] | null)?];
-/** names, fightTotal, seconds in tenths, fightBySlot, sectionTotals, sectionBySlot, sectionSeconds (in frames where
- *  that is exact, else "s" and the seconds), total in tenths, then the error. */
+// names, fightTotal, seconds x10, fightBySlot, sectionTotals, sectionBySlot, sectionSeconds (in
+// frames, or "s" then seconds where frames aren't exact), total x10, error
 type PackedScore = [string[], number, number, number[], number[], number[][], number[] | ["s", ...number[]] | null,
   number, string?];
 
@@ -40,7 +35,7 @@ function packScore(s: RowScore): PackedScore {
   const sections = s.sectionBySlot.map(pairs);
   const frames = s.sectionSeconds?.map((v) => Math.round(v * 60));
   const inFrames = !!frames && frames.every((f, i) => f / 60 === s.sectionSeconds![i]);
-  // in whole tenths, cut like display.ts's `fmt`: cleaned of binary noise first, so 100319.99999999999 is 1003200
+  // toFixed clears float noise before the cut: 100319.99999999999 packs as 1003200 tenths.
   const out: PackedScore = [names, s.fightTotal, Math.trunc(Number((s.seconds * 10).toFixed(6))), fight,
     s.sectionTotals, sections, s.sectionSeconds === undefined ? null : inFrames ? frames! : ["s", ...s.sectionSeconds],
     Math.trunc(Number((s.total * 10).toFixed(6)))];
@@ -56,7 +51,6 @@ function unpackScore(p: PackedScore): RowScore {
     return out;
   };
   const fightBySlot = pairs(fight);
-  // per-slot DPS is not shipped: only its names are read (solvestore.ts), so it stands on the truncated seconds
   const out: RowScore = {
     total: totalTenths / 10,
     bySlot: fightBySlot.map(([n, v]): [string, number] => [n, seconds > 0 ? v / seconds : 0]),
@@ -84,11 +78,9 @@ export function pack(save: { solves: [string, Solved][]; picks: [string, Pick[]]
     picks: save.picks.map(([key, p]): [string, number[]] => [key, packPicks(p)]),
   };
 }
-/** A shipped file as the page reads it, packed or plain. */
 export function unpack(file: PackedSave | { solves: [string, Solved][]; picks: [string, Pick[]][] }):
     { solves: [string, Solved][]; picks: [string, Pick[]][] } {
   if (!("v" in file)) return file;
-  // a file packed in an older format is refused whole: those states solve in the browser until precompute runs
   if (file.v !== 3) throw new Error(`solves packed as v${String(file.v)}, not v3`);
   return {
     solves: file.solves.map(([key, [picks, rows, scores, hidden, hiddenScores]]): [string, Solved] => {

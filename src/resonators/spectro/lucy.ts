@@ -17,10 +17,6 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
-/** Algorithm Compaction: entered by Deadlock, +65% Spectro DMG Bonus for 8s; either Liberation
- *  ends it once its hits are in — the last of them Cripple Movement, the program it fires last. */
 const ALGORITHM_COMPACTION = new Buff({
   name: "Lucy: Algorithm Compaction",
   duration: 60 * 8,
@@ -30,30 +26,24 @@ const ALGORITHM_COMPACTION = new Buff({
   },
 });
 
-/** Payload's follow-up "activating Resonance Skill - Pulse Interference": the Skill button's next
- *  press is Pulse Interference, which consumes it. */
 const PULSE_READY = new Buff({ name: "Lucy: Pulse Interference Ready" });
 
-/** "Press or hold Normal Attack shortly after casting Heavy Attack - Dual Threading to cast Heavy
- *  Attack - Multi-threading": armed by Dual Threading, consumed by Multi-threading. */
 const MULTI_THREADING_READY = new Buff({ name: "Lucy: Multi-threading Ready" });
 
-/** "When in Algorithm Compaction, after Heavy Attack - Multi-threading is cast, Netrunner is replaced
- *  with Old Net Deep Dive": armed by Multi-threading, spent by either Liberation. */
 const OLD_NET_READY = new Buff({ name: "Lucy: Old Net Deep Dive Ready", lostWith: ALGORITHM_COMPACTION });
 
 function lucyAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-// --- Locked Thread, the ordinary chain. Everything here banks TCP.
 const BA1 = lucyAction("Basic - Locked Thread 1", { input: Input.Basic, castPosition: Position.Grounded,
   lacks: ALGORITHM_COMPACTION, animFrames: 31, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 14, mv: 2430, energy: 38, concerto: 124, offtune: 1504, forte1: 320 },
     { hitFrame: 19, mv: 9719, energy: 152, concerto: 493, offtune: 6016, forte1: 1280 },
   ]});
-const MA = lucyAction("Mid-air - Locked Thread Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const MA = lucyAction("Mid-air - Locked Thread Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   lacks: ALGORITHM_COMPACTION, endPosition: Position.Grounded, animFrames: 97, animPriority: { 85: 2 }, castPriority: 5,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 74, mv: 5816, energy: 113, concerto: 293, offtune: 3600, forte1: 400 },
@@ -67,13 +57,15 @@ const DC = lucyAction("Dodge Counter - Locked Thread", { inputPriority: 10, inpu
     { hitFrame: 31, mv: 7909, energy: 153, concerto: 398, offtune: 4896, forte1: 480 },
     { hitFrame: 54, mv: 5932, energy: 115, concerto: 299, offtune: 3672, forte1: 360 },
   ]});
-const HA1 = lucyAction("Heavy - Locked Thread 1", { input: Input.BasicHold, animFrames: 48, animPriority: { 0: 3,
+const HA1 = lucyAction("Heavy - Locked Thread 1", { castStamina: -2000, input: Input.BasicHold, animFrames: 48,
+  animPriority: { 0: 3,
   48: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 16, mv: 2210, energy: 43, concerto: 112, offtune: 1368, forte1: 300 },
     { hitFrame: 30, mv: 2210, energy: 43, concerto: 112, offtune: 1368, forte1: 300 },
     { hitFrame: 43, mv: 2947, energy: 57, concerto: 149, offtune: 1824, forte1: 400 },
   ]});
-const EMA = lucyAction("Mid-air - Algorithm Compaction Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const EMA = lucyAction("Mid-air - Algorithm Compaction Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   holds: ALGORITHM_COMPACTION, endPosition: Position.Grounded, animFrames: 67, animPriority: { 0: 5, 30: 3 },
   castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 34, mv: 6263, energy: 113, concerto: 293, offtune: 3600, forte1: 1661 },
@@ -83,7 +75,7 @@ const EDC = lucyAction("Dodge Counter - Algorithm Compaction", { inputPriority: 
   after: [SUCCESSFUL_DODGE],
   holds: ALGORITHM_COMPACTION, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
   bullets: [{ hitFrame: 0, mv: 19485, energy: 350, concerto: 1120, offtune: 11200, forte2: 2955 }] });
-const EHA = lucyAction("Heavy - Single Threading", { input: Input.BasicHold, inputPriority: 1,
+const EHA = lucyAction("Heavy - Single Threading", { castStamina: -2000, input: Input.BasicHold, inputPriority: 1,
   holds: ALGORITHM_COMPACTION, animFrames: 67, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [
     { hitFrame: 8, mv: 2339, energy: 34, concerto: 135, offtune: 1344, forte2: 620 },
@@ -92,13 +84,9 @@ const EHA = lucyAction("Heavy - Single Threading", { input: Input.BasicHold, inp
     { hitFrame: 24, mv: 2339, energy: 34, concerto: 135, offtune: 1344, forte2: 620 },
     { hitFrame: 38, mv: 2339, energy: 34, concerto: 135, offtune: 1344, forte2: 620 },
   ]});
-// every hit of Deadlock and Multi-threading, and both of Payload's charge, lands a Tune Hack (wuwalab's
-// inflict_hack_shifting)
 const HACKS = { updateDebuffs: () => applyHack() };
-// each gauge's own ceiling is applied on the one cast that spends it rather than on every action
-// — so that cast's own -100 lands exactly on empty, and everything before it still reports what
-// the gauge really banked
-const DualThreading = lucyAction("Heavy - Dual Threading", { input: Input.BasicHold, inputPriority: 2, minForte2: 10000,
+const DualThreading = lucyAction("Heavy - Dual Threading", { castStamina: -2000, input: Input.BasicHold,
+  inputPriority: 2, minForte2: 10000,
   holds: ALGORITHM_COMPACTION,
   animFrames: 67, castPriority: 3,
   node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
@@ -111,8 +99,6 @@ const DualThreading = lucyAction("Heavy - Dual Threading", { input: Input.BasicH
   updateBuffs: () => applyCurrent(MULTI_THREADING_READY, 1),
 });
 
-// --- Algorithm Compaction replaces the whole chain. Thread Shredding is Basic-cast but Heavy
-//     Attack DMG; the mid-air and dodge counter forms stay Basic. All of it banks Root Access.
 const EBA1 = lucyAction("Basic - Thread Shredding 1", { input: Input.Basic, castPosition: Position.Grounded,
   holds: ALGORITHM_COMPACTION, animFrames: 34, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
   bullets: [
@@ -121,8 +107,8 @@ const EBA1 = lucyAction("Basic - Thread Shredding 1", { input: Input.Basic, cast
     { hitFrame: 21, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
     { hitFrame: 23, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
   ]});
-/** Multi-threading without SQL: the bare cast (its 20% HP cost is no stat). */
-const MultiThreading = lucyAction("Heavy - Multi-threading", { input: Input.BasicHold, inputPriority: 3,
+const MultiThreading = lucyAction("Heavy - Multi-threading", { castStamina: -2000, input: Input.BasicHold,
+  inputPriority: 3,
   after: [DualThreading], holds: MULTI_THREADING_READY, animFrames: 61, castPriority: 3, node: Node.Normal,
   cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 38, mv: 5965, energy: 75, offtune: 2520, ...HACKS },
@@ -135,20 +121,15 @@ const MultiThreading = lucyAction("Heavy - Multi-threading", { input: Input.Basi
     if (isHeld(ALGORITHM_COMPACTION)) applyCurrent(OLD_NET_READY, 1);
   },
 });
-/** The Multi-threading a rotation writes: the SQL form while she holds SQL, S2's once S2 is held. */
 const MultiThreadingResolver = new Action("Multi-threading Resolver", {
   resolve: () => (!isHeld(SQL) ? MultiThreading : isHeld(LC_S2) ? MultiThreadingSQLS2 : MultiThreadingSQL),
 });
 
-// --- Protocol Breach. Payload is the charge (20.05%+10.03%, each laying Hack - Shifting) and the
-//     follow-up it triggers on hit (40.09%+10.03%+20.05%), one press as wuwalab plays it. Deadlock
-//     replaces both Payload and Pulse Interference at 100 TCP and is Heavy Attack DMG.
 const Skill1 = lucyAction("Skill - Payload", {
   animFrames: 55, animPriority: { 26: 6, 34: 2, 53: 2 }, castPriority: 4, cooldown: 60 * 15, input: Input.Skill,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 16, mv: 2005, energy: 100, concerto: 160, offtune: 1008, forte1: 240, ...HACKS },
     { hitFrame: 20, mv: 1003, energy: 50, concerto: 80, offtune: 504, forte1: 120, ...HACKS },
-    // the follow-up's own unlock_pulse_interference, ahead of its hit
     { hitFrame: 26, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(PULSE_READY, 1) },
     { hitFrame: 30, mv: 4009, energy: 200, concerto: 320, offtune: 2016, forte1: 480 },
     { hitFrame: 42, mv: 1003, energy: 50, concerto: 80, offtune: 504, forte1: 120 },
@@ -176,16 +157,10 @@ const Deadlock = lucyAction("Skill - Deadlock", { input: Input.Skill, inputPrior
   node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [{ hitFrame: 35, mv: 5170, energy: 200, ...HACKS },
     { hitFrame: 64, mv: 20677, energy: 800, ...HACKS }], castConcerto: 800, castForte1: -10000,
   updateBuffs: () => {
-    // enters Algorithm Compaction with one SQL; casting it again inside the state grants neither
     if (!isHeld(ALGORITHM_COMPACTION)) { applyCurrent(ALGORITHM_COMPACTION, 1); applyCurrent(SQL, 1); }
   },
 });
 
-// --- Netrunner. Override is the Protocol Interface closing; Old Net Deep Dive is the same cast at
-//     double the multiplier once Multi-threading has upgraded it.
-// either Liberation clears TCP and fires the three damaging Spoofing Programs; ending Algorithm
-// Compaction is the buff's own job, one phase later, so the Override still pays under it; either
-// also resets Deadlock's cooldown, and the two are one button on one shared cooldown
 const LIB_CD = new Cooldown({ frames: 60 * 25 });
 const OVERRIDE = {
   resetForte1: true,
@@ -194,7 +169,6 @@ const OVERRIDE = {
     resetCooldown(Deadlock);
     revokeCurrent(OLD_NET_READY);
   },
-  // the Spoofing debuffs and programs come off the Liberation's hit, ahead of its own stats
   updateDebuffs: () => {
     applyEnemy(CYBERWARE_MALFUNCTION, 1);
     applyEnemy(BREACH_PROTOCOL, 1);
@@ -215,9 +189,6 @@ const ELib = lucyAction("Liberation - Old Net Deep Dive: Override", {
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Heavy, bullets: [{ hitFrame: 251, commitFrame: 239,
     mv: 178929, offtune: 86400 }], castEnergy: -12500, ...OVERRIDE, resetForte1: true
 });
-// queued off the Liberation rather than played, but active casts all the same — she fires them from
-// inside her own Protocol Interface, on field, and marking them inactive would have her drop every
-// "lost on switching out" buff she is holding partway through her own Liberation
 const Ping = lucyAction("Liberation - Spoofing Program: Ping", { animFrames: 0, node: Node.Liberation, type: Type.Heavy,
   bullets: [{ hitFrame: 0, mv: 7953 }]});
 const SynapseBurnout = lucyAction("Liberation - Spoofing Program: Synapse Burnout",
@@ -233,8 +204,6 @@ const Intro = lucyAction("Intro - Outdated Hallucination", {
     offtune: 4280 }, { hitFrame: 39, mv: 6914, energy: 500, offtune: 4280 }],
       updateBuffs: () => applyCurrent(OUTDATED_HALLUCINATION, 1),
 });
-// Stage 2 also follows the plunge, Payload's follow-up, Pulse Interference and the Intro, each "press Normal Attack
-// shortly after"
 const BA2 = lucyAction("Basic - Locked Thread 2", { input: Input.Basic, inputPriority: 1, after: [BA1, MA, Skill1,
   Skill3, Intro], animFrames: 37, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 12, mv: 2066, energy: 32, concerto: 105, offtune: 1279, forte1: 408 },
@@ -259,8 +228,8 @@ const BA4 = lucyAction("Basic - Locked Thread 4", { input: Input.Basic, inputPri
     { hitFrame: 40, mv: 3877, energy: 60, concerto: 195, offtune: 2400, forte1: 650 },
     { hitFrame: 63, mv: 3877, energy: 60, concerto: 195, offtune: 2400, forte1: 650 },
   ]});
-// "Hold Normal Attack" after Heavy Stage 1, Basic Stage 3, the Dodge Counter or Payload's follow-up
-const HA2 = lucyAction("Heavy - Locked Thread 2", { input: Input.BasicHold, inputPriority: 1, after: [HA1, BA3, DC,
+const HA2 = lucyAction("Heavy - Locked Thread 2", { castStamina: -2000, input: Input.BasicHold, inputPriority: 1,
+  after: [HA1, BA3, DC,
   Skill1], animFrames: 109, animPriority: { 0: 4, 43: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy,
   type: Type.Heavy, bullets: [
     { hitFrame: 8, mv: 5686, energy: 110, concerto: 286, offtune: 3520, forte1: 400 },
@@ -277,11 +246,6 @@ const Outro = lucyAction("Outro - Countermeasure Program", {
   updateBuffs: () => { queueQTE(COUNTERMEASURE_HANDOFF); applyTeam(COUNTERMEASURE_MARKER, 1); }
 });
 
-/** Her answer to a Hack break — tune-scaled, so it reads Tune Break Boost and nothing else.
- *  Queued by the break rather than played, and capped in-game at one per target every 8s, which
- *  this engine has no clock to enforce. An ordinary active cast, like every Tune Break response:
- *  it is her own hit, and marking it inactive would have every "lost on switching out" buff she
- *  holds revoke itself the moment a break went off. */
 const DataCrash = lucyAction("Tune Hack Response - Data Crash", {
   animFrames: 0,
   node: Node.Forte, cast: Cast.HackResponse, type: Type.Hack, scaling: Scaling.Tune, bullets: [
@@ -293,10 +257,6 @@ const DataCrash = lucyAction("Tune Hack Response - Data Crash", {
   ],
 });
 
-/* ------------------------------------------------------------------------------------- buffs */
-
-/** SQL: one stack, banked on entering Algorithm Compaction and spent by the next Multi-threading,
- *  which it turns into the SQL form (+270%, S2's +560%) through MultiThreadingResolver. */
 const SQL = new Buff({
   name: "Lucy: SQL",
   afterAction: () => {
@@ -304,9 +264,6 @@ const SQL = new Buff({
   },
 });
 
-/** Outdated Hallucination arms it: after her Intro, the *next* Pulse Interference grants 20 TCP on
- *  top of the 12.6 the cast banks itself. Spent as it pays, so a second Pulse Interference before the
- *  next Intro gets nothing. */
 const OUTDATED_HALLUCINATION = new Buff({
   name: "Lucy: Outdated Hallucination",
   updateBuffs: () => {
@@ -316,10 +273,6 @@ const OUTDATED_HALLUCINATION = new Buff({
   },
 });
 
-/** Digital Handshake: granted by Pulse Interference, "when Lucy is not in Algorithm Compaction and
- *  is the active Resonator, she gains TCP every second" — wuwalab's 0.6 TCP resource gain, 60f in,
- *  every 60f, its clock standing still while she is off field or in Compaction. Removed when TCP
- *  reaches 100 or either Liberation is cast. */
 const DIGITAL_HANDSHAKE: Buff = new Buff({
   name: "Lucy: Digital Handshake",
   tick: {
@@ -332,24 +285,18 @@ const DIGITAL_HANDSHAKE: Buff = new Buff({
   afterHit: () => { if (forte1() >= 10000) revokeCurrent(DIGITAL_HANDSHAKE); },
 });
 
-/** Spoofing Program: Cyberware Malfunction — marked targets take 5% more DMG for 30s, so permanent
- *  uptime. The target's DamageReduce -5% (1511500102, every attacker's hits): enemy-pool
- *  gear runs through whoever is acting, so every attacker reads the identical 5%. */
 const CYBERWARE_MALFUNCTION = new Debuff({
   name: "Spoofing Program: Cyberware Malfunction",
   duration: 60 * 30,
   stats: [[Stat.DamageReduce, -5]],
 });
 
-/** Spoofing Program: Breach Protocol — marked targets' DEF reduced 5% for 30s, permanent uptime. */
 const BREACH_PROTOCOL = new Debuff({
   name: "Spoofing Program: Breach Protocol",
   duration: 60 * 30,
   applyStats: () => addEnemyStat(EnemyStat.DefReduce, 5),
 });
 
-/** Countermeasure Program (Outro), the handoff half: the incoming resonator gets +25% Basic Attack
- *  DMG Amplification for 14s or until they switch out. */
 const COUNTERMEASURE_HANDOFF = new Buff({
   name: "Lucy: Outro",
   duration: 60 * 14,
@@ -357,18 +304,12 @@ const COUNTERMEASURE_HANDOFF = new Buff({
   stats: [[Stat.Amp, 25, Type.Basic]],
 });
 
-/** The team half: a 25s marker on everyone, during which an active resonator *other than Lucy*
- *  inflicting Hack - Shifting gains +20% All DMG Amplification until they switch out. Team-wide so
- *  that it ticks on every member's own turn and can pay out onto whoever is actually acting; the
- *  DMG-reduction and Stagnate halves are defensive and carry no stat. */
 const COUNTERMEASURE_MARKER = new Buff({
   name: "Lucy: Countermeasure Program (team)",
   duration: 60 * 25,
   updateDebuffs: () => {
     if (applied(TUNE_HACK_SHIFTING) && !isHeld(LUCY_RESONATOR)) {
       applyCurrent(COUNTERMEASURE_AMP, 1); 
-      // revokeTeam, not revoke: the marker was handed out with applyTeam, so it lives in the
-      // team-wide pool and a local revoke would silently do nothing
       revokeTeam(COUNTERMEASURE_MARKER);
     }
   },
@@ -379,12 +320,6 @@ const COUNTERMEASURE_AMP = new Buff({
   stats: [[Stat.Amp, 20]],
 });
 
-/* --------------------------------------------------------------------------- resonance chain */
-
-/** S1: the interrupt immunity is nothing this calculator computes, and the Quick Action is banked
- *  off the team *defeating* a Spoofing-marked target, which a single-target rotation never does
- *  (same standing as Function Cracking below). What lands is the Intro's own +20% ATK for 14s,
- *  which covers the visit it opens and goes with her outro. */
 const LC_S1_ATK = new Buff({
   name: "Lucy S1: The Moon, a Ticket, and a Dream",
   duration: 60 * 14,
@@ -396,11 +331,6 @@ const LC_S1 = new Sequence({
   grants: [{ on: onAction(Intro), buff: LC_S1_ATK }],
 });
 
-/** S2's own extra instance behind Pulse Interference: 450% of ATK, Heavy Attack DMG, applying every
- *  Spoofing Program's *continuous* status on hit — of which the two her Liberation already lays are
- *  the two that reach this formula (the others are an enemy ATK reduction with nothing to reduce, a
- *  defensive glitch, and a Common-Class-only conversion). The node's text gives it no energy,
- *  concerto or off-tune and a chain hit has no row of its own in nanoka's table, so it declares none. */
 const S2Instance = lucyAction("Skill - Pulse Interference (S2 Additional)", {
   node: Node.Skill, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 45000 }],
   afterAction: () => {
@@ -409,32 +339,25 @@ const S2Instance = lucyAction("Skill - Pulse Interference (S2 Additional)", {
   },
 });
 
-/** S2. Its first clause is the starting RAM, 24 up to 32 — which is every Spoofing Program at once
- *  (2+4+4+5+6+5+6 = 32) rather than the five worth having at 24, and the two it adds are the
- *  defensive Weapon Glitch and the Common-Class-only Cyberpsychosis, so nothing here changes. Its
- *  third is the SQL multiplier, which lives on SQL itself above. */
 const LC_S2 = new Sequence({
   name: "Lucy S2: The Blackwall, the Past, the Escape",
   updateBuffs: () => { if (runningAction(Skill3)) queue(S2Instance); },
 });
-/** Multi-threading spending SQL: nanoka's own rows, 220.68% per hit (x3.7), energy 2.5, off-tune 16920. */
 const MultiThreadingSQL = MultiThreading.variant("Heavy - Multi-threading (SQL)",
-  { inputPriority: 4, after: [DualThreading], holds: [MULTI_THREADING_READY, SQL], lacks: LC_S2, bullets: [
+  { castStamina: -2000, inputPriority: 4, after: [DualThreading], holds: [MULTI_THREADING_READY, SQL], lacks: LC_S2,
+    bullets: [
     { hitFrame: 38, mv: 22068, energy: 250, offtune: 16920, ...HACKS },
     { hitFrame: 43, mv: 22068, energy: 250, offtune: 16920, ...HACKS },
     { hitFrame: 49, mv: 22068, energy: 250, offtune: 16920, ...HACKS },
     { hitFrame: 55, mv: 22068, energy: 250, offtune: 16920, ...HACKS },
   ]});
-/** The same under S2's +560%: nanoka's 393.65% per hit (x6.6), the SQL row's energy and off-tune. */
 const MultiThreadingSQLS2 = MultiThreading.variant("Heavy - Multi-threading (SQL S2)",
-  { inputPriority: 4, after: [DualThreading], holds: [MULTI_THREADING_READY, SQL, LC_S2], bullets: [
+  { castStamina: -2000, inputPriority: 4, after: [DualThreading], holds: [MULTI_THREADING_READY, SQL, LC_S2], bullets: [
     { hitFrame: 38, mv: 39365, energy: 250, offtune: 16920, ...HACKS },
     { hitFrame: 43, mv: 39365, energy: 250, offtune: 16920, ...HACKS },
     { hitFrame: 49, mv: 39365, energy: 250, offtune: 16920, ...HACKS },
     { hitFrame: 55, mv: 39365, energy: 250, offtune: 16920, ...HACKS },
   ]});
-// Stage 2 also follows each press that names it as its "press Normal Attack shortly after";
-// not Dual Threading, whose press is Multi-threading (the game's own input guide)
 const EBA2 = lucyAction("Basic - Thread Shredding 2", { input: Input.Basic, inputPriority: 10,
   after: [EBA1, EHA, MultiThreading, MultiThreadingSQL, MultiThreadingSQLS2, Deadlock, EMA, Intro, DualThreading],
   holds: ALGORITHM_COMPACTION, animFrames: 55, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
@@ -464,9 +387,6 @@ const EBA4 = lucyAction("Basic - Thread Shredding 4", { input: Input.Basic, inpu
     { hitFrame: 26, mv: 2506, energy: 36, concerto: 144, offtune: 1440, forte2: 665 },
   ]});
 
-/** S3, all three clauses against nanoka's own second rows: the Override at 1341.97%/2683.94%
- *  (x1.5), Cripple Movement at 1504.51% and Data Crash at 2256.77% (x1.65 apiece). The Crit. DMG
- *  is the Override's own, so it is added on that cast rather than held as a buff. */
 const LC_S3 = new Sequence({
   name: "Lucy S3: Cyberpunk",
   applyStats: () => {
@@ -475,9 +395,6 @@ const LC_S3 = new Sequence({
   },
 });
 
-/** S4: anyone on the team inflicting Hack - Shifting, not just her, so it is watched from
- *  hitGlobal — the same `applied()` her own Countermeasure Program reads. 20s team buff, so it
- *  goes on her own next Intro; "All-Attribute DMG Bonus" is a plain untagged bonus (CLAUDE.md). */
 const LC_S4_TEAM = new Buff({
   name: "Lucy S4: No Living Legends in Night City",
   duration: 60 * 20,
@@ -489,14 +406,8 @@ const LC_S4 = new Sequence({
   hitGlobal: () => { if (applied(TUNE_HACK_SHIFTING)) applyTeam(LC_S4_TEAM, 1); },
 });
 
-/** S5: a second Optical Illusion stack and a shield off it. Both are defensive and Ghost Cyberware
- *  itself holds no stat, so this is held for its name. */
 const LC_S5 = new Sequence({ name: "Lucy S5: A Broken Path to Hell" });
 
-/** S6: her own Heavy and Hack damage against a target carrying Hack - Shifting or sitting in Hack -
- *  Interfered — the target's DamageReduce (1511960002/3), the way Cyberware Malfunction's own
- *  5% does, scoped to the two damage types the node names. Only her gear holds it, so only her
- *  hits read it. The Stagnation duration is nothing this calculator computes. */
 const LC_S6 = new Sequence({
   name: "Lucy S6: I Really Want to Stay At Your House",
   applyStats: () => {
@@ -506,15 +417,8 @@ const LC_S6 = new Sequence({
   },
 });
 
-/* --------------------------------------------------------------------------- kit and loadout */
-
-/** Ghost Cyberware (Inherent Skill): Optical Illusion negates one instance of damage taken. Purely
- *  defensive, so it holds no stat. */
 const LC_INHERENT_1 = new Inherent({ name: "Inherent: Ghost Cyberware" });
 
-/** Function Cracking (Inherent Skill): Network Backdoor is banked off the team *defeating* a
- *  Botnet-marked Overlord/Calamity target, which a single-target rotation never does — nothing here
- *  can ever fire, and the piece is present for the kit's shape. */
 const LC_INHERENT_2 = new Inherent({ name: "Inherent: Function Cracking" });
 
 const LUCY_TALENTS = new Talent({
@@ -526,7 +430,6 @@ const LUCY_MATRIX = matrix("Lucy", 0, {
   updateBuffs: () => { if (runningAction(Lib)) applyTeam(NETWORK_BACKDOOR, 1); },
 });
 
-// Weapon Glitch (defensive) and Cyberpsychosis (Common Class enemies only) are left out
 export const LUCY_RESONATOR = new Resonator({
   id: 1511,
   body: Body.FemaleM,
@@ -552,26 +455,14 @@ export const LUCY_RESONATOR = new Resonator({
 
   stats: [
     [Stat.BaseHp, 11025], [Stat.BaseAtk, 425], [Stat.BaseDef, 1148.8868],
-    // the flat 10 every tune-break-era resonator carries (nanoka's own weakness_mastery)
     [Stat.TBB, 10],
   ],
 });
 
-/** Adam Smasher as Lucy casts it (the plain one is lahairoi.ts's). */
 const ADAM_SMASHER_LUCY = new InstaSummonEcho("Echo - Adam Smasher", {
   mainslot: ADAM_SMASHER_MAINSLOT, cooldown: 60 * 20, inputPriority: 1, holds: LUCY_RESONATOR,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 0, mv: 27360, energy: 380 }],
 });
-
-/* ---------------------------------------------------------------------------------- rotation */
-
-/** Intro straight into Basics 2-4 (the Intro's own follow-up is Stage 2), then Payload — charge
- *  and follow-up in one press — and Pulse Interference, which cashes the 20 TCP the Intro armed onto
- *  it and lands the bar on exactly 100. Deadlock spends that for Algorithm Compaction and an SQL;
- *  Thread Shredding 2-4 bank 100.1 Root Access, Dual Threading spends it, Multi-threading cashes
- *  the SQL and upgrades the Liberation, and Old Net Deep Dive closes the state and drops the
- *  Spoofing Programs. Echo, then out. She is always the team's main DPS, so this covers opener and
- *  loop. */
 
 const BA234 = new ActionGroup("Basic - Locked Thread 234", [BA2, BA3, BA4]);
 const EBA234 = new ActionGroup("Basic - Thread Shredding 234", [EBA2, EBA3, EBA4]);
@@ -585,8 +476,6 @@ const LC_ROTATION = new Rotation([
   ELib, HA1, HA2.hit(), Outro,
 ]);
 
-/** Adam Smasher carries its own 1pc set, so the other four echoes run two ordinary 2-piece sets
- *  instead of a 5pc — ATK and Spectro. */
 const LC_ECHOES = [
   new EchoLoadout(ADAM_SMASHER_MAINSLOT, SHATTERED_DREAMS_1PC, CELESTIAL_LIGHT_2PC, NEONLIGHT_LEAP_2PC),
   new EchoLoadout(ADAM_SMASHER_MAINSLOT, SHATTERED_DREAMS_1PC, CELESTIAL_LIGHT_2PC, LINGERING_TUNES_2PC),
@@ -595,16 +484,6 @@ const LC_ECHOES = [
   new EchoLoadout(ADAM_SMASHER_MAINSLOT, SHATTERED_DREAMS_1PC, LINGERING_TUNES_2PC, MOONLIT_CLOUDS_2PC),
 ];
 
-/** Matrix — Function Cracking: her Resonance Skills mark an Overlord/Calamity target with Botnet
- *  Mark, and a teammate killing it under that mark hands her **Network Backdoor**. Nothing in this
- *  engine kills anything, so the trigger is placed where her rotation actually reaches it: one
- *  stack on her own Liberation, granted to the whole team.
- *
- *  Two stacks, 2 min each, so both stand for good once the loop has run twice (see CLAUDE.md's own
- *  wording rule). Each is +10% All DMG Amplification and +10% additional Hack DMG Multiplier, and
- *  the second pays a further +5% of each on top of its own — 10/10 at one stack, 25/25 at two. The
- *  Hack half is a motion-value multiplier scoped to Hack, so it lands on Cripple Movement and Data
- *  Crash and nothing else. */
 const NETWORK_BACKDOOR = new Buff({
   name: "Lucy: Network Backdoor", maxStacks: 2, duration: 60 * 120,
   applyStats: () => {

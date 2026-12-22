@@ -1,17 +1,8 @@
-/** An echo build's substats: five echoes, five rolls each, twenty-five total. Every roll is
- *  valued at a percentile of the value spread Kuro discloses for it; the whole spread is one
- *  `Spread`, which echoes.ts deals out over the five echoes. */
 import { Buff } from "../engine/def/gear.js";
 import type { StatLine } from "../engine/def/gear.js";
 import { Stat, Type, scopedStat, statLabel } from "../engine/def/stats.js";
 import type { StatKey, Tag } from "../engine/def/stats.js";
 
-/** The spread's rolls as one buff apiece: each named for the spread and the stat it rolls as that
- *  stat is named everywhere else ("ChemX32 - Crit Rate", "ChemX32 - Flat
- *  ATK" — `ROLL`'s own short label calls both ATK% and Flat ATK "ATK"), and carrying a single roll's
- *  value. Never equipped and never evaluated — the echoes carrying the rolls are what the fight
- *  reads; these exist so the loadout hover can list a spread roll by roll, the five Crit Rate ones
- *  folding into a line of their own. Most rolls first, `Substat` order within a count. */
 const ROLL_BUFFS = new WeakMap<Spread, Buff[]>();
 export const substatRollBuffs = (spread: Spread): Buff[] => ROLL_BUFFS.get(spread) ?? [];
 const rollBuffsOf = (prefix: string, counts: Map<Substat, number>, p: number): Buff[] =>
@@ -24,18 +15,13 @@ const rollBuffsOf = (prefix: string, counts: Map<Substat, number>, p: number): B
       return Array.from({ length: n }, () => new Buff({ name, stats: [line] }));
     });
 
-/** The thirteen stats a substat can roll. */
 export enum Substat { CritRate, CritDmg, Er, AtkPct, FlatAtk, HpPct, FlatHp, DefPct, FlatDef, Basic, Heavy, Skill,
   Liberation }
 
-/** The value spread ATK%, HP% and the four dmg bonuses share, and the two weightings behind every
- *  spread: eight values out of 103, or crit's own eight out of 300 (Kuro's KR product info). */
 const PCT = [6.4, 7.1, 7.9, 8.6, 9.4, 10.1, 10.9, 11.6];
 const WEIGHTS = [7, 8, 21, 25, 18, 15, 6, 3];
 const CRIT_WEIGHTS = [70, 70, 70, 24, 24, 24, 9, 9];
 
-/** Every value each one can roll, low to high, against how often it rolls there, and how its
- *  line reads. */
 const ROLL: Record<Substat, { stat: Stat; tag?: Tag; values: number[]; weights: number[]; label: string }> = {
   [Substat.CritRate]: { stat: Stat.CritRate, values: [6.3, 6.9, 7.5, 8.1, 8.7, 9.3, 9.9, 10.5], weights: CRIT_WEIGHTS,
     label: "Crit Rate" },
@@ -57,32 +43,23 @@ const ROLL: Record<Substat, { stat: Stat; tag?: Tag; values: number[]; weights: 
     label: "Liberation" },
 };
 
-/** A substat's stat, value spread and line label, for the tuning simulator (tools/tuning). */
 export const rollSpread = (s: Substat): Readonly<typeof ROLL[Substat]> => ROLL[s];
 
-/** One roll of `s` worth `value` as a stat line. */
 export const rollLine = (s: Substat, value: number): StatLine => {
   const { stat, tag } = ROLL[s];
   return tag === undefined ? [stat, value] : [stat, value, tag];
 };
 
-/** A spread as it is worn: every roll and its value, most important stat first. echoes.ts deals
- *  the rolls out over the five echoes. */
 export class Spread {
   constructor(readonly name: string, readonly rolls: readonly (readonly [Substat, number])[]) {}
 }
 
-/** Every roll `counts` names, valued at percentile `p`. */
 const rollsAt = (counts: Map<Substat, number>, p: number): [Substat, number][] =>
   [...counts].flatMap(([s, n]) => Array.from({ length: n }, (): [Substat, number] => [s, rollAt(s, p)]));
 
-/** A spread of exactly these rolled lines, `[stat, value]` each — the tuning simulator's echoes,
- *  where every line has its own value rather than a percentile's. */
 export const rolledPiece = (name: string, lines: readonly (readonly [Substat, number])[]): Spread => new Spread(name,
   lines);
 
-/** What a roll of `s` is worth at percentile `p` of its own spread: the lowest value its weights
- *  carry `p` up to, so 0.5 is the median roll and 0.8 the one four rolls in five come under. */
 export const rollAt = (s: Substat, p: number): number => {
   const { values, weights } = ROLL[s];
   const target = p * weights.reduce((a, b) => a + b, 0);
@@ -94,38 +71,15 @@ export const rollAt = (s: Substat, p: number): number => {
   return values[values.length - 1]!;
 };
 
-/** How many rolls each named stat takes, in priority order: two five-roll slots, and nothing
- *  above two underneath them, so no stat outside the top pair is big enough to carry a build. The
- *  eight stats a spread does not name take a single roll each, which leaves one of the twenty-five
- *  unspent — the roll the old 5/5/3/2/2 third slot held. */
 const SHAPE = [5, 5, 2, 2, 2];
 
-/** Where ER slots in when a member needs more of it than the spread as written gives: the roll
- *  count it is promoted to, the priority place it takes to get there, and the shape the spread
- *  wears once it is there. ER lands third either way: two rolls are what `SHAPE` already writes
- *  into that slot, and a third is bought off the second-best stat, which drops to four (5/4/3/2/2)
- *  rather than the build growing a roll it did not have. Promoting pushes every stat below it one
- *  place down, and the last one off into the single-roll eight.
- *
- *  It stops at three. A five-roll slot is the build's own scaling, and spending it on Energy is a
- *  different build rather than the same one under strain — a bar that wants more than three rolls
- *  is asking for an ER 3-cost main stat instead. Only a kit that names ER first or second gets
- *  five, because there the five rolls are what the kit asked for. */
+// [ER rolls, ER's place in the priority order, the shape worn]. The third ER roll is bought off
+// the second-best stat; a bar that needs more than three wants an ER 3-cost instead.
 const PROMOTIONS: [number, number, number[]][] = [[2, 2, SHAPE], [3, 2, [5, 4, 3, 2, 2]]];
 
-/** One ChemX32 spread at every ER tier a run might need: the five stats as the kit named them,
- *  and the same five with ER promoted above whatever it already holds. The solve picks a tier off
- *  the member's own ER requirement, so a kit names what it wants and the run pays for the Energy
- *  it actually has to. */
 export class ErSpread {
-  /** Fewest ER rolls first — `[1, 2, 3]` where the kit named no ER at all, and a lone `[5]` where
-   *  it named ER first. */
   readonly tiers: { rolls: number; piece: Spread }[];
-  /** The five stats the kit named, most important first — what every tier is built from. */
   readonly named: Substat[];
-  /** The high-investment spread with no ER line at all, worn by a kit whose Liberation costs
-   *  nothing (`maxEnergy: 0`) — there the roll would be paying down a bar that never fills, and the
-   *  slot goes to the sixth stat instead. Null on ChemX32, which carries its ER roll either way. */
   readonly noEr: Spread | null;
 
   constructor(named: Substat[], tiers: { rolls: number; piece: Spread }[], noEr: Spread | null = null) {
@@ -134,35 +88,20 @@ export class ErSpread {
     this.noEr = noEr;
   }
 
-  /** The cheapest tier carrying at least `rolls` ER rolls, or the top one where nothing does — a
-   *  combo wanting more than the spread can pay has to find it on an ER 3-cost main stat, and the
-   *  solver is what reaches for one (see `rankedMainstats`). */
   at(rolls: number): Spread {
     return (this.tiers.find((t) => t.rolls >= rolls) ?? this.tiers[this.tiers.length - 1]!).piece;
   }
 }
 
-/** How many rolls each substat takes in the spread `named` describes: `shape` rolls apiece in
- *  priority order, one roll of each of the eight left over. */
 export function spreadCounts(named: readonly Substat[], shape: readonly number[] = SHAPE): Map<Substat, number> {
   const counts = new Map<Substat, number>();
-  // only the first five take a share of the shape; a sixth is named for the hover's sake and takes
-  // the single roll it would have had among the eight either way
   named.slice(0, shape.length).forEach((s, i) => counts.set(s, shape[i]!));
   for (let s = Substat.CritRate; s <= Substat.Liberation; s++) if (!counts.has(s)) counts.set(s, 1);
   return counts;
 }
 
-/** The spread `named` describes as one piece: `shape` rolls apiece in priority order, one roll of
- *  each of the eight left over. Named after the stats that tell two spreads apart — every one of
- *  them rolls crit, so crit is left out of the name. `ownEr` is whether the ER in `named` is the
- *  kit's own rather than a promotion's. */
 function spreadPiece(named: Substat[], shape: number[] = SHAPE, ownEr = false): Spread {
   const counts = spreadCounts(named, shape);
-  // the name is what the spread is spent on, so it reads the five that take `SHAPE` and not the
-  // sixth, which is one roll named only so the hover leaves it lit. ER only reads as part of it
-  // where the kit named it, however few rolls that is — promoted in to fill a bar the rotation
-  // could not, it is an Energy tax the spread pays rather than what the spread is
   const labels = [...new Set(named.slice(0, shape.length)
     .filter((s) => s > Substat.CritDmg && (s !== Substat.Er || ownEr))
     .map((s) => ROLL[s].label))];
@@ -171,32 +110,18 @@ function spreadPiece(named: Substat[], shape: number[] = SHAPE, ownEr = false): 
   return piece;
 }
 
-/** The stats a spread's hover leaves lit where they rolled only once: the ER line of a build that
- *  has a Liberation to pay for, which is the whole reason the tier reads as it does. Everything
- *  else at a single roll is the spread's small change and dims, the named sixth included. */
 export const litStats = (maxEnergy: number): StatKey[] => (maxEnergy ? [Stat.ER] : []);
 
- // tolerance removed for now.
-
-/** The percentile every high-investment line rolls at: the highest at which an ER roll still lands
- *  on 10%, the weight of every ER value up to 10 over the whole. */
+// The highest percentile at which an ER roll still lands on 10%.
 const HIGH_PERCENTILE = ROLL[Substat.Er].weights.filter((_, i) => ROLL[Substat.Er].values[i]! <= 10)
   .reduce((a, b) => a + b, 0)
   / ROLL[Substat.Er].weights.reduce((a, b) => a + b, 0);
 
-/** What one ER roll is worth on the spread a build wears — ChemX32's median, or the high-investment
- *  percentile's — what the ER requirement is paid down in. */
 const ER_ROLL = rollAt(Substat.Er, 0.5), HIGH_ER_ROLL = rollAt(Substat.Er, HIGH_PERCENTILE);
 export const erRollValue = (highSubs = false): number => (highSubs ? HIGH_ER_ROLL : ER_ROLL);
 
-/** One roll of `s` at the tier a build's spread rolls at: ChemX32's median, or high investment's. */
 export const tierRoll = (s: Substat, highSubs: boolean): number => rollAt(s, highSubs ? HIGH_PERCENTILE : 0.5);
 
-/** A build's rolls: the five stats named here, most important first, take 5/5/2/2/2 of the
- *  twenty-five and each of the other eight takes one. ER is one of those eight unless a kit
- *  names it, so every spread carries a roll of it either way — name it where the kit wants it (first
- *  for a support living on its Liberation, third for an ER scaler) and the solve promotes it
- *  further only if the rotation cannot fill the bar without. */
 export function substats(sub1: Substat, sub2: Substat, sub3: Substat, sub4: Substat, sub5: Substat,
     sub6: Substat): ErSpread {
   const named = [sub1, sub2, sub3, sub4, sub5, sub6];
@@ -212,24 +137,16 @@ export function substats(sub1: Substat, sub2: Substat, sub3: Substat, sub4: Subs
   return new ErSpread(named, tiers);
 }
 
-/** The high-investment spread's own shape: seven named stats in priority order, all 25 rolls. ER
- *  takes a named stat's place rather than adding one. */
 const HIGH_SHAPE = [5, 5, 5, 4, 3, 2, 1];
 
-/** Each ER tier as [rolls, place in `HIGH_SHAPE`]: one line last, promoted as far as the 4-roll slot,
- *  so a high-invest build pays its bar in substats rather than on an ER 3-cost. */
+// [ER rolls, ER's place in `HIGH_SHAPE`]
 const HIGH_PROMOTIONS: [number, number][] = [[1, 6], [2, 5], [3, 4], [4, 3]];
 
-/** One high-investment piece from the stats it names, in priority order. `extras` are the sixth and
- *  seventh stats the kit asked for — a single roll each wherever the tier puts them, and left out of
- *  the name; `ownEr` is whether the ER in `named` is the kit's own rather than a promotion's. */
 function highPiece(named: Substat[], extras: Substat[], ownEr = false): Spread {
   const counts = new Map<Substat, number>();
   named.forEach((s, i) => counts.set(s, HIGH_SHAPE[i] ?? 1));
   for (const [s, n] of counts)
     if (n > 5) throw new Error(`highSubs(): ${ROLL[s].label} rolls ${n} times, a build has five echoes`);
-  // ER reads as part of the build's name only where the kit named it, however few rolls that is;
-  // promoted in for the bar it is the Energy tax the spread pays, not what the spread is
   const labels = [...new Set(named.filter((s) => s > Substat.CritDmg && !extras.includes(s) && (s !== Substat.Er ||
     ownEr))
     .map((s) => ROLL[s].label))];
@@ -238,25 +155,12 @@ function highPiece(named: Substat[], extras: Substat[], ownEr = false): Spread {
   return piece;
 }
 
-/**
- * The high-investment spread (the "High Invest Substats" boxes, shown as "CN Subs" against the
- * default "ChemX32"): seven distinct stats, most important first, taking 5/5/5/4/3/2/1 of the
- * twenty-five rolls at `HIGH_PERCENTILE` rather than ChemX32's median. The sixth and seventh are
- * whatever the kit still deals a little of.
- *
- * A kit that names ER holds whatever slot it named. One that does not gets one line for the bar
- * (none where the Liberation costs nothing), promoted to two, three or four only where the rotation
- * cannot fill without; ER is inserted at its place and every stat below shifts down, the seventh off.
- */
 export function highSubs(sub1: Substat, sub2: Substat, sub3: Substat, sub4: Substat, sub5: Substat, sub6: Substat,
     sub7: Substat): ErSpread {
   const named = [sub1, sub2, sub3, sub4, sub5, sub6, sub7];
   if (new Set(named).size !== 7) throw new Error(`highSubs(${named.join(", ")}): seven distinct stats`);
   const own = named.indexOf(Substat.Er);
-  // a kit that named ER wears all seven as written: there ER is the build, not the bar's own tax
   if (own >= 0) return new ErSpread(named, [{ rolls: HIGH_SHAPE[own]!, piece: highPiece(named, [sub6, sub7], true) }]);
-  // everyone else pays for their bar inside the seven, `sub7` dropping off; only a kit with no
-  // Liberation to pay for (`maxEnergy: 0`, the `noEr` piece) wears all seven it asked for
   const six = named.slice(0, 6);
   return new ErSpread(named, HIGH_PROMOTIONS.map(([rolls, place]) => (
     { rolls, piece: highPiece([...six.slice(0, place), Substat.Er, ...six.slice(place)], [sub6, sub7]) })),

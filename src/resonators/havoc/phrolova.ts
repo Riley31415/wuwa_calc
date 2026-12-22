@@ -19,48 +19,31 @@ import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { HAVOC_ECLIPSE_2PC } from "../../echoes/jinzhou.js";
 import { EchoRecord } from "../../echoes/record.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function phroAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, ...def });
 }
 
-/** Reincarnate: entered by casting Basic 3 or Whispers, and ended by either Forte cast it opens. */
 const REINCARNATE = new Buff({ name: "Phrolova: Reincarnate" });
-/** Resolving Chord: activated by Scarlet Coda's last hit, the state Waltz of Forsaken Depths needs;
- *  casting the Waltz ends it. */
 const RESOLVING_CHORD = new Buff({ name: "Phrolova: Resolving Chord" });
 
-/** Maestro ended with her off field: switching to her without an Intro casts Curtain Call. Her
- *  next press of her own spends it. */
 const CURTAIN_CALL_READY = new Buff({ name: "Phrolova: Curtain Call Ready" });
-/** Hidden marker: Maestro or Curtain Call Ready held — when Curtain Call can be cast (`syncCurtainCall()`). */
 const CURTAIN_CALL_OPEN = new Buff({ /* name: "Phrolova: Curtain Call Open" */ });
-/** Hidden markers: the leftmost note held (1 Strings, 2 Winds, 3 Cadenza) — which command Hecate 2 leads into
- *  (`syncNotes()`). */
 const NOTE_LEFT = [new Buff({ /* name: "Phrolova: Strings Leftmost" */ }),
   new Buff({ /* name: "Phrolova: Winds Leftmost" */ }), new Buff({ /* name: "Phrolova: Cadenza Leftmost" */ })];
-/** `m`'s note markers to its store's leftmost note. */
 function syncNotes(m: TeamMember): void {
   const note = m.stacksOf(NOTES) & 3;
   NOTE_LEFT.forEach((b, i) => { if (!!m.stacksOf(b) !== (note === i + 1)) m.setStacks(b, note === i + 1 ? 1 : 0); });
 }
-/** `m`'s Curtain Call marker to whether it holds Maestro or Curtain Call Ready. */
 function syncCurtainCall(m: TeamMember): void {
   const open = !!m.stacksOf(MAESTRO) || !!m.stacksOf(CURTAIN_CALL_READY);
   if (!!m.stacksOf(CURTAIN_CALL_OPEN) !== open) m.setStacks(CURTAIN_CALL_OPEN, open ? 1 : 0);
 }
 
-/** Maestro: the Waltz standing, until its last note is consumed (see the Hecate block below). */
 export const MAESTRO = new Buff({
   name: "Phrolova: Maestro",
   stats: [[Stat.BonusAtk, 120]],
-  // one note a tick — `fire`'s argument is the tick's ordinal, not a count
   tick: { every: 240, fire: () => consumeNotes(1) },
-  // any cast of hers ends it but Hecate's own, the Waltz that opened it and the Outro handing over
   updateBuffs: () => { if (!triggeredAction() && endsMaestro(currentCast())) endMaestro(); },
-  // an active Echo Skill cast spends a chance for an enhanced attack: "Echoes of the same name can
-  // trigger this effect 1 times"
   updateGlobal: () => {
     if (!casting(Cast.Echo) || !isActive()) return;
     const word = her().stacksOf(NOTES);
@@ -70,29 +53,24 @@ export const MAESTRO = new Buff({
     queueEnhanced(1);
   },
 });
-/** The echoes that have sent Hecate into an enhanced attack this Maestro, reset as it ends. */
 const ECHOES_SENT = new EchoRecord({ lostWith: MAESTRO });
 
-// energy/concerto come off the migrated sheet's combined BA12/BA23/BA123 rows — BA1/BA2 are
-// derived by subtraction, cross-checked both ways against BA12 and BA23.
-// "When in Reincarnate, press Normal Attack on the ground" casts Movement of Fate and Finality instead
 const BA1 = phroAction("Basic - Movement of Life and Death 1", { input: Input.Basic, animFrames: 44, castPriority: 2,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, mv: 5345, energy: 84, concerto: 168, offtune: 2688 },
     { hitFrame: 35, mv: 5345, energy: 84, concerto: 168, offtune: 2688 },
   ]});
-const HA = phroAction("Heavy - Movement of Life and Death", { input: Input.BasicHold, animFrames: 62,
+const HA = phroAction("Heavy - Movement of Life and Death", { castStamina: -2500, input: Input.BasicHold,
+  animFrames: 62,
   animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 26, mv: 7985, energy: 126, concerto: 251, offtune: 4016 },
     { hitFrame: 49, mv: 7985, energy: 126, concerto: 251, offtune: 4016 },
   ]});
-// "Press Normal Attack shortly after casting [Heavy Attack] to cast Basic Attack Stage 2"
 const BA2 = phroAction("Basic - Movement of Life and Death 2", { input: Input.Basic, inputPriority: 1, after: [BA1, HA],
   castPosition: Position.Grounded, lacks: [REINCARNATE, MAESTRO, CURTAIN_CALL_READY], animFrames: 36, castPriority: 2,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 9543, energy: 150,
     concerto: 300,
   offtune: 4800 }]});
-// "Press Normal Attack shortly after casting this skill to cast Basic Attack Stage 3"
 const DC = phroAction("Dodge Counter - Movement of Life and Death", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
   animFrames: 50, animPriority: { 0: 8, 2: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter,
@@ -110,7 +88,6 @@ const Skill = phroAction("Skill - Whispers in a Fleeting Dream", { input: Input.
   updateBuffs: () => applyCurrent(REINCARNATE, 1),
 });
 
-// both Forte casts: "When in Reincarnate, press ... on the ground"
 const FBA = phroAction("Forte Basic - Movement of Fate and Finality", { input: Input.Basic, inputPriority: 2,
   castPosition: Position.Grounded, holds: REINCARNATE, animFrames: 92, castPriority: 2, node: Node.Forte,
   cast: Cast.Basic, type: Type.Skill,
@@ -137,8 +114,8 @@ const FSkill = phroAction("Forte Skill - Murmurs in a Haunting Dream", { input: 
     { hitFrame: 81, commitFrame: 38, mv: 32482, energy: 205, concerto: 700, offtune: 6536 },
   ]});
 
-/** Casting it sends Compose into its 25s cooldown, modelled as the cast's own. */
-const ScarletCoda = phroAction("Forte Heavy - Scarlet Coda", { input: Input.BasicHold, inputPriority: 1, minForte1: 6,
+const ScarletCoda = phroAction("Forte Heavy - Scarlet Coda", { castStamina: -2500, input: Input.BasicHold,
+  inputPriority: 1, minForte1: 6,
   animFrames: 172, castPriority: 9, cooldown: 60 * 25,
   node: Node.Normal, cast: Cast.Heavy, subcast: Cast.Echo, type: Type.Skill, castForte1: -6,  bullets: [
     { hitFrame: 14, mv: 3301, energy: 35, offtune: 8307 },
@@ -155,10 +132,6 @@ const ScarletCoda = phroAction("Forte Heavy - Scarlet Coda", { input: Input.Basi
   ], castConcerto: 4000,
 });
 
-// concerto only — Liberation costs no Resonance Energy (maxEnergy: 0 below). The sheet's separate
-// "Lib2" row (465.22% MV) has no matching action here — a known gap, flagged rather than guessed.
-// Opens Maestro and banks the ten auto-cast chances (NOTES' own bits 12-15). In Maestro "Phrolova
-// floats in the air and commands Hecate".
 const Liberation = phroAction("Liberation - Waltz of Forsaken Depths", {
   endPosition: Position.Midair, animFrames: 255, blocks: { swap: 225 }, castPriority: 10, timestop: [0, 225],
     motionStop: [0, 225],
@@ -168,19 +141,16 @@ const Liberation = phroAction("Liberation - Waltz of Forsaken Depths", {
     revokeCurrent(RESOLVING_CHORD);
     startMaestro();
   },
-  // Hecate does nothing until the Waltz has played out, which a swap doesn't cut
   afterAction: () => {
     her().revoke(HECATE_BUSY);
     hecateNext();
   },
 });
-/** Recast during Maestro: ends it (and with it Suite of Immortality's replacement). */
 export const CurtainCall = phroAction("Liberation - Curtain Call", {
   input: Input.Liberation, castPosition: Position.Grounded, holds: CURTAIN_CALL_OPEN, animFrames: 83,
     animPriority: { 47: 5, 83: 2 }, castPriority: 10, bullets: [{ hitFrame: 42, mv: 46522, energy: 293, concerto: 585,
     offtune: 9360 }],
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
-  // its Resolving Chord form (held Liberation) ends that state too; either way it ends Maestro
   updateBuffs: () => {
     revokeCurrent(RESOLVING_CHORD);
     endMaestro();
@@ -194,18 +164,14 @@ const Intro = phroAction("Intro - Suite of Quietus", {
   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 43, commitFrame: 40, mv: 8061,
     energy: 400, offtune: 4055 }, { hitFrame: 62, commitFrame: 59, mv: 12091, energy: 600, offtune: 6082 }],
 });
-/** Maestro-replaced Intro — used whenever she re-enters with Maestro still open. Playing it is
- *  also what closes Maestro back out. */
 const EIntro = phroAction("Intro - Suite of Immortality", {
   endPosition: Position.Grounded, qteFrames: 10, animFrames: 93, blocks: { swap: 90 }, animPriority: { 93: 1 },
     castPriority: 11, motionStop: [6, 56],
   node: Node.Intro, cast: Cast.Intro, type: Type.Skill, bullets: [{ hitFrame: 60, mv: 59643, energy: 1000,
     offtune: 9600 }], resetForte1: true,
   input: Input.Intro, holds: MAESTRO,
-  // the Waltz ends here, and the notes it was playing through go with it
   updateBuffs: () => endMaestro(),
 });
-// "When performing Basic Attack Stage 3, enter Reincarnate state"; either Intro leads into it too
 const BA3 = phroAction("Basic - Movement of Life and Death 3", { input: Input.Basic, inputPriority: 1,
   after: [BA2, Intro, EIntro, DC], animFrames: 81, animPriority: { 0: 4, 81: 2 }, castPriority: 2, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic,
@@ -218,7 +184,6 @@ const BA3 = phroAction("Basic - Movement of Life and Death 3", { input: Input.Ba
     { hitFrame: 54, mv: 3269, energy: 52, concerto: 103, offtune: 1644 },
     { hitFrame: 60, mv: 3269, energy: 52, concerto: 103, offtune: 1644 },
   ]});
-/** In Maestro the Outro also queues two enhanced Hecate attacks, not charge-gated. */
 const Outro = phroAction("Outro - Unfinished Piece", {
   animFrames: 0,
   cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
@@ -232,28 +197,19 @@ function hecateAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, node: Node.Liberation, type: Type.Echo,
     ...def });
 }
-/** One Hecate attack beside the fight: its bullets on their frames (wuwalab), and its end playing
- *  whatever she has queued next (`hecateEnded()`). Its priority is for its pressed form, below. */
 const hecateMove = (id: string, animFrames: number, bullets: [number, number, object?][], animPriority: Record<number,
     number>, castPriority: number): Action => hecateAction(id, {
-  // she casts it herself (`Input.Auto`); a pressed form gives its own input
   input: Input.Auto, animFrames, animPriority, castPriority,
     bullets: bullets.map(([hitFrame, mv, extra]) => ({ hitFrame, mv, ...extra })), afterAction: () => hecateEnded(),
 });
-// Hecate 2's frames include the idle before the loop's next Hecate 1
 const HECATE_1 = hecateMove("Basic - Hecate 1", 40, [[10, 2784]], { 0: 2, 35: 0 }, 2);
 const HECATE_2 = hecateMove("Basic - Hecate 2", 49, [[4, 1392], [22, 1392]], { 0: 2, 43: 0 }, 2);
-// indexed by the note's slot value less one: Strings, Winds, Cadenza
 const NOTE_MOVES = [
   hecateMove("Enhanced - Hecate Strings", 91, [[26, 10438], [56, 24355]], { 0: 4, 90: 0 }, 4),
   hecateMove("Enhanced - Hecate Winds", 71, [[26, 9916], [56, 23137]], { 0: 4, 70: 0 }, 4),
   hecateMove("Enhanced - Hecate Cadenza", 71, [[26, 10438], [56, 24355]], { 0: 4, 70: 0 }, 4),
-// off field each banks its Aftersound on cast (wuwalab's counter_enhanced_hecate); the command doesn't
 ].map((move) => move.variant(move.name, { updateBuffs: () => addBuff(PHROLOVA_RESONATOR, AFTERSOUND, 1) }));
 
-// The manual command, pressed on field: Hecate 1-2 by hand, then the leftmost note's attack as
-// an instant swap (`EnhancedHecate.instant(), SWAP`), Hecate carrying on from its end once Phrolova is out.
-// the cues only exist in Maestro
 const HBA1 = HECATE_1.variant(HECATE_1.name, { input: Input.Basic, inputPriority: 1, holds: MAESTRO, cast: Cast.Basic,
   afterAction: undefined,  });
 const HBA2 = HECATE_2.variant(HECATE_2.name, { input: Input.Basic, inputPriority: 2, after: [HBA1], holds: MAESTRO,
@@ -262,12 +218,9 @@ const COMMANDS = NOTE_MOVES.map((move, i) => move.variant(`${move.name} (Command
   input: Input.Basic, inputPriority: 2, cast: Cast.Basic, after: [HBA2], holds: [MAESTRO, NOTE_LEFT[i]!],
     updateBuffs: () => startEnhanced(),
 }));
-/** Her dash while she commands Hecate in Maestro: the plain one under Hecate's name, ending nothing. */
 const HecateDash = DEFAULT_DASH.variant("Dash - Hecate", { inputPriority: 0, castPosition: Position.Grounded,
   holds: MAESTRO, lacks: DODGE_LACKS });
-/** Her Tune Break: none while she commands Hecate in Maestro (the bar waits full). */
 const PHRO_TUNE_BREAK = breakWhen(CLASS_TUNE_BREAK[WeaponType.Rectifier], { lacks: MAESTRO });
-/** The leftmost note's attack, commanded — resolved when reached. */
 const EnhancedHecate = new Action("Enhanced Hecate Resolver", {
   resolve: () => {
     const note = stacksOf(NOTES) & 3;
@@ -275,24 +228,14 @@ const EnhancedHecate = new Action("Enhanced Hecate Resolver", {
   },
 });
 
-/** Her basic attacks, which an enhanced one cuts short; and every attack of hers. */
 const BASIC_MOVES = new Set<Action>([HECATE_1, HECATE_2]);
 const MOVES = new Set<Action>([HECATE_1, HECATE_2, ...NOTE_MOVES, ...COMMANDS, HBA1, HBA2]);
-/** Every note attack, commanded or not (S6's multiplier). */
 const NOTE_ATTACKS = new Set<Action>([...NOTE_MOVES, ...COMMANDS]);
 
-/** Every hit Hecate lands, her S6 Apparition included. Damage dealt by Hecate is Phrolova's own,
- *  but her attacks are not Phrolova's for a kit that reads them: "Hecate's attacks will not remove
- *  the target's Hazy Dream state" is her own text, and Cantarella's Hazy Dream reads this. */
 export const HECATE_ACTIONS = new Set<Action>([...MOVES, HBA1, HBA2]);
 
-/** Bank one gathered note into the store's first empty slot — 1 Strings, 2 Winds, 3 Cadenza.
- *  Gated on a landed hit ("hitting a target with..."), so a dodge-cancelled Basic 3 (mv stripped
- *  by instaDash()) pays nothing and leaves an armed Accidental standing. Accidental is the one
- *  road to a Cadenza: armed, the next note gained turns into one, whatever the cast would have
- *  paid. A full store makes room the kit's own way — every note past the leftmost Strings or
- *  Winds slides down a slot, that note is removed, and the new one takes the last slot; six
- *  Cadenzas part with nothing, and the gain is lost. */
+// A full store drops its leftmost Strings or Winds and slides the later notes down for the new one;
+// six Cadenzas drop nothing, and the gain is lost.
 function gainNote(note: number): void {
   if (isHeld(ACCIDENTAL)) { note = 3; revokeCurrent(ACCIDENTAL); }
   const word = stacksOf(NOTES);
@@ -312,15 +255,11 @@ function gainNote(note: number): void {
   }
 }
 
-/* ------------------------------------------------------------------------------- Hecate */
-
-/** Hecate's queue, one packed word on Phrolova (bit 16 always set): bits 0-5 the enhanced attacks
- *  queued, 6-7 what she is playing now — 0 nothing, 1 Hecate 1, 2 Hecate 2, 3 an enhanced attack. */
+// Packed: bits 0-5 the enhanced attacks queued, 6-7 what she is playing (0 nothing, 1 Hecate 1,
+// 2 Hecate 2, 3 an enhanced attack), 16 always set so it stays held.
 const HECATE_QUEUE = new Buff({ maxStacks: 0x1ffff });
-/** The real frame Phrolova lands on after a hold for Hecate (`hecateHold()`), plus one, 0 for
- *  none: Hecate starts nothing then — the enhanced attack waited out is the last she plays. */
+// Its stack count is the real frame Phrolova lands on, plus one: Hecate starts nothing on it.
 const ARRIVING = new Buff({ maxStacks: 1 << 24 });
-/** Held from the Waltz's cast to its end: Hecate starts nothing meanwhile. */
 const HECATE_BUSY = new Buff({});
 const her = () => currentTeam().memberOf(PHROLOVA_RESONATOR);
 const queued = (): number => her().stacksOf(HECATE_QUEUE);
@@ -328,15 +267,12 @@ function setQueue(enhanced: number, playing: number): void {
   her().setStacks(HECATE_QUEUE, (1 << 16) | enhanced | (playing << 6));
 }
 
-/** Is Phrolova off field — or leaving it, on a swap-out press of her own. */
 function offField(): boolean {
   const team = currentTeam();
   if (team.slots[team.onField] !== her()) return true;
   return team.slot === her() && currentCast().swapOut;
 }
 
-/** Would casting `a` end Maestro: any cast of hers but Hecate's (her dash included), the Waltz
- *  that opens it and the Outro that hands it over. */
 function endsMaestro(a: Readonly<Action>): boolean {
   if (a.cast === Cast.None) return false;
   for (let x: Readonly<Action> | null = a; x; x = x.formOf) {
@@ -345,12 +281,9 @@ function endsMaestro(a: Readonly<Action>): boolean {
   return true;
 }
 
-/** Before she arrives on a cast that would end Maestro, whoever hands her the field waits out the
- *  enhanced attack Hecate is playing; asked again after, so one queued behind it is waited out too. */
 function hecateHold(next: Action): Action | null {
   if (!her().stacksOf(MAESTRO) || !endsMaestro(next) || ((queued() >> 6) & 3) !== 3) return null;
   const team = currentTeam();
-  // the enhanced attack playing now, to the end of its animation
   let end = -1, playing = "Hecate";
   for (const h of team.timed) {
     if (!h.closes || !h.action) continue;
@@ -359,9 +292,8 @@ function hecateHold(next: Action): Action | null {
     }
   }
   if (end < 0) return null;
-  // ...and every enhanced attack queued behind it, played back to back on whichever note is in
-  // front by then — the note clock consuming one every 240 game frames, the last ending Maestro,
-  // and the attacks with it; the attacks are animations, so all of it is read on the real timer
+  // then the queued ones back to back, each on the note in front by then: a note goes every 240
+  // frames, and the last one ends Maestro and the attacks with it
   const word = her().stacksOf(NOTES) & 0xfff;
   let pairs = 0;
   for (let w = word; w; w >>= 2) pairs++;
@@ -374,7 +306,6 @@ function hecateHold(next: Action): Action | null {
     end += NOTE_MOVES[note - 1]!.animFrames;
   }
   end = Math.min(end, maestroEnds);
-  // her Intro is cast once the outgoing press has played
   const introAt = Math.max(team.real, team.playsTo);
   const frames = end - introAt;
   if (frames <= 0) return null;
@@ -382,29 +313,21 @@ function hecateHold(next: Action): Action | null {
   return wait.variant(wait.name, { updateBuffs: () => her().setStacks(ARRIVING, end + 1) });
 }
 
-/** Hecate starts `move` now: its hits land on their frames, and its end plays whatever is next.
- *  Set going by her swap-out, it is cast behind the next resonator's press on that same frame
- *  (`behind`). */
 function playHecate(enhanced: number, playing: number, move: Action, behind: boolean): void {
   setQueue(enhanced, playing);
-  // Maestro's attack, whichever end or cast set it going
   asSource(MAESTRO, () => (behind ? queueOnBehindNext(PHROLOVA_RESONATOR, move) : queueOn(PHROLOVA_RESONATOR, move)));
 }
 
-/** A commanded enhanced attack starts: Hecate is busy with it until its end. */
 function startEnhanced(): void {
   setQueue(queued() & 63, 3);
 }
 
-/** Hecate's attack is over: she plays whatever is next. */
 function hecateEnded(): void {
   const now = queued();
   setQueue(now & 63, 0);
   hecateNext((now >> 6) & 3);
 }
 
-/** Hecate's next attack, if she is free and Phrolova is off field in Maestro: a queued enhanced on
- *  the leftmost note, else the loop — Hecate 2 behind a Hecate 1, Hecate 1 otherwise. */
 function hecateNext(ended = 0, behind = false): void {
   if (!her().stacksOf(MAESTRO) || !offField()) return;
   if (her().stacksOf(HECATE_BUSY) || her().stacksOf(ARRIVING) === currentTeam().real + 1) return;
@@ -416,8 +339,6 @@ function hecateNext(ended = 0, behind = false): void {
   else playHecate(enhanced, 1, HECATE_1, behind);
 }
 
-/** Queue `n` enhanced attacks: one cuts the Hecate 1-2 loop and plays at once — behind the next
- *  resonator's press, where her Outro queued them (`behind`). */
 function queueEnhanced(n: number, behind = false): void {
   const w = queued(), playing = (w >> 6) & 3;
   setQueue((w & 63) + n, playing);
@@ -429,7 +350,6 @@ function queueEnhanced(n: number, behind = false): void {
   hecateNext(0, behind);
 }
 
-/** The Waltz opens: Maestro, the ten Echo-cast chances, and Hecate's queue empty. */
 function startMaestro(): void {
   applyCurrent(MAESTRO, 1);
   syncCurtainCall(currentMember());
@@ -440,9 +360,6 @@ function startMaestro(): void {
   her().addStack(HECATE_BUSY, 1);
 }
 
-/** Maestro ends — its last note consumed or any cast of hers but Hecate's — and Hecate's queue,
- *  every hit of hers still in flight (bar `keepHits`) and every note she held go with it. Ended
- *  with her off field, Curtain Call waits for her return. */
 function endMaestro(keepHits = false): void {
   if (!her().stacksOf(MAESTRO)) return;
   her().revoke(MAESTRO);
@@ -450,13 +367,11 @@ function endMaestro(keepHits = false): void {
   if (!keepHits) cancelHits(MOVES);
   if (offField()) her().addStack(CURTAIN_CALL_READY, 1);
   setQueue(0, 0);
-  // and every note she held with it and the Echo chances (the echoes spent on them went with Maestro)
   her().setStacks(NOTES, 1 << 16);
   syncNotes(her());
   syncCurtainCall(her());
 }
 
-/** Every 240 frames of Maestro: the leftmost note is consumed; the last one ends Maestro. */
 function consumeNotes(n: number): void {
   for (let k = 0; k < n; k++) {
     const word = her().stacksOf(NOTES);
@@ -471,11 +386,8 @@ function consumeNotes(n: number): void {
   }
 }
 
-/* ------------------------------------------------------------------------------------ buffs */
-
 const AFTERSOUND = new Buff({
   name: "Phrolova: Aftersound", maxStacks: 124,
-  // first 24 stacks pay 2.5% Crit DMG each, every stack past that pays 1%, capped at 100% total
   applyStats: () => {
     const n = frozenStacks(), held = Math.min(n, 24), overflow = n - held;
     addStat(Stat.CritDmg, Math.min(100, held * 2.5 + overflow));
@@ -484,11 +396,8 @@ const AFTERSOUND = new Buff({
   },
 });
 
-/** The Volatile Note store, one packed word (see the file header): bits 0-11 are six two-bit
- *  slots oldest-first (1 Strings, 2 Winds, 3 Cadenza), bits 12-15 the auto-cast chances left of a
- *  Waltz's ten, bit 16 always set so an empty store is still a held buff, bits 17-18 how often
- *  the front note has been played and bit 19 whether its quota is the three or the two (see
- *  drawNote()). Hers from combat start; the display reads the slots off as she stands. */
+// Packed: bits 0-11 six 2-bit notes, oldest first (1 Strings, 2 Winds, 3 Cadenza), 12-15 the Echo
+// cast chances left, 16 always set so an empty store stays held.
 export const NOTES = new Buff({
   name: "Phrolova: Volatile Notes", maxStacks: 0xfffff,
   display: (): string => {
@@ -498,24 +407,17 @@ export const NOTES = new Buff({
   },
 });
 
-/** Accidental (Inherent Skill), armed: her next Volatile Note gained turns into a Cadenza —
- *  which is the only way a Cadenza ever reaches the store. Consumed by that gain (gainNote()
- *  above), so it waits through anything that doesn't land one. */
 const ACCIDENTAL = new Buff({
   name: "Inherent: Accidental",
 });
-/** Accidental's own trigger: casting Suite of Quietus, Suite of Immortality, or an Echo Skill. */
 const PH_INHERENT_1 = new Inherent({
   name: "Inherent: Accidental",
   updateBuffs: () => {
     if (runningAction(Intro) || runningAction(EIntro) || casting(Cast.Echo)) applyCurrent(ACCIDENTAL, 1);
   },
 });
-/** No combat-formula effect this engine models — still equipped, just doesn't hand out a stat. */
 const PH_INHERENT_2 = new Inherent({ name: "Inherent: Octet" ,
 
-  // Octet: 10 Aftersound the instant she's on the team, not tied to when she first acts — and
-  // the note store itself, empty (its always-set bit alone; see NOTES)
   combatStart: () => { applyCurrent(AFTERSOUND, 10); },
 });
 
@@ -526,17 +428,10 @@ const PHROLOVA_OUTRO = new Buff({
   updateBuffs: () => lostOnSwap(),
 });
 
-/* --------------------------------------------------------------------------------- sequences */
-
-/** S6's own Hecate cast, queued out of her two Forte actions — she's on the field for those, so
- *  unlike the Maestro notes this is an active action. */
 const Apparition = phroAction("Hecate - Apparition of Beyond",
   { type: Type.Echo, bullets: [{ hitFrame: 70, commitFrame: 0, mv: 21642 }] });
 HECATE_ACTIONS.add(Apparition);
 
-/** S1: the out-of-combat top-up only ever reads, in a rotation, as opening the fight holding 2
- *  Volatile Notes — Cadenza by its own text ("gains Volatile Note - Cadenza until she has at
- *  least 2"), banked straight into the store's first two slots. */
 const PH_S1 = new Sequence({
   name: "Phrolova S1: A Key to Netherworld's Secrets",
   combatStart: () => {
@@ -547,18 +442,15 @@ const PH_S1 = new Sequence({
   applyStats: () => { if (runningAction(FBA) || runningAction(FSkill)) addStat(Stat.MulMv, 80); },
 });
 
-/** S2: both Scarlet Coda lines together are the one +75% MV multiplier, not a per-Aftersound one. */
 const PH_S2 = new Sequence({
   name: "Phrolova S2: A Rope Tied to a Life Beyond",
   grants: [{ on: onAction(ScarletCoda), buff: AFTERSOUND, stacks: 14 }],
   applyStats: () => { if (runningAction(ScarletCoda)) addStat(Stat.MulMv, 75); },
 });
 
-/** S3's enemy ATK reduction from Cadenza hits: tracked on the target, no stat (enemy ATK isn't in this formula). */
 const PH_S3_ATK_DOWN = new Buff({ name: "Phrolova S3: Target ATK -20%", duration: 60 * 15 });
 const CADENZA_ATTACKS = new Set<Action>([NOTE_MOVES[2]!, COMMANDS[2]!]);
 
-/** S3: Scarlet Coda turns every stored note into a Cadenza, and Cadenza hits reduce the target's ATK. */
 const PH_S3 = new Sequence({
   name: "Phrolova S3: A Dagger to Cut Clean Obsessions",
   stats: [[Stat.Amp, 80, Type.Echo]],
@@ -572,8 +464,6 @@ const PH_S3 = new Sequence({
   },
 });
 
-/** S4: 30s, so permanent uptime; untagged per the attribute-bonus rule. Her own Echo Skill casts
- *  are the trigger — Scarlet Coda counts as one (subcast). */
 const PH_S4_TEAM = new Buff({
   name: "Phrolova S4: A Torch Illuminating the Path",
   duration: 60 * 30,
@@ -584,19 +474,14 @@ const PH_S4 = new Sequence({
   grants: [{ on: onCast(Cast.Echo), buff: PH_S4_TEAM, to: BuffTarget.Team }],
 });
 
-/** S5: a Stagnation field and 30% damage-taken reduction — neither reaches this calculator. */
 const PH_S5 = new Sequence({ name: "Phrolova S5: A Forked Road in Fate's Heartland" });
 
-/** S6: +24% MV on the Maestro notes, an extra Hecate cast out of each Forte action, and the
- *  Maestro damage split — off-field (her inactive actions) is the 40% the target takes, on-field
- *  is the Havoc bonus instead. */
 const PH_S6 = new Sequence({
   name: "Phrolova S6: A Night to Depart From Eternal Rest",
   updateBuffs: () => {
     if (runningAction(FBA) || runningAction(FSkill)) queue(Apparition);
   },
   afterAction: () => {
-    // TODO check if the apparition gains the 8 stacks for its damage
     if (runningAction(Apparition)) applyCurrent(AFTERSOUND, 8);
   },
   applyStats: () => {
@@ -608,14 +493,11 @@ const PH_S6 = new Sequence({
   },
 });
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from her kit
 const PHROLOVA_TALENTS = new Talent({
   name: "Phrolova: Talents",
   stats: [[Stat.CritRate, 8], [Stat.BonusAtk, 11.9999997]],
 });
 
-/** Her, as a Resonator: name/element, every grant/spend/queue rule her kit needs, and her own
- *  base stat line. */
 export const PHROLOVA_RESONATOR = new Resonator({
   id: 1608,
   body: Body.FemaleM,
@@ -634,28 +516,20 @@ export const PHROLOVA_RESONATOR = new Resonator({
   maxForte1: 6,
   holdBefore: (next) => hecateHold(next),
 
-  // the note store and Hecate's queue, both empty (their always-set bits alone)
   combatStart: () => {
     applyCurrent(NOTES, 1 << 16);
     syncNotes(currentMember());
     applyCurrent(HECATE_QUEUE, 1 << 16);
   },
-  // leaving the field in Maestro is where Hecate takes over
-  // her swap-out sets Hecate going; its attack is cast behind the next resonator's press
   updateBuffs: () => {
     if (currentCast().swapOut && stacksOf(MAESTRO)) hecateNext(0, true);
     if (!triggeredAction()) revokeCurrent(CURTAIN_CALL_READY);
     syncCurtainCall(currentMember());
   },
-  // Augusta's Everbright Protector sends her off: Maestro ends and Hecate stops, her attack
-  // already out still landing
   sentOff: () => endMaestro(true),
 
   stats: [[Stat.BaseHp, 10775], [Stat.BaseAtk, 437.5], [Stat.BaseDef, 1136.6646]],
 });
-
-// INTRO resolves to plain Intro or EIntro on its own (see her own intro() above)
-// SWAPIN ROTATIONS DO NOT HAVE AN INTRO
 
 const BA123 = new ActionGroup("Basic - Movement of Life and Death 123", [BA1, BA2, BA3]);
 const BA23 = new ActionGroup("Basic - Movement of Life and Death 23", [BA2, BA3]);

@@ -1,7 +1,3 @@
-/**
- * The filter aside: the option/help boxes, the chips, and the search bar with its own UI state.
- * Filter *actions* (what a search hit or chip does) live in table.ts beside the table's handlers.
- */
 import { iconNamed, loadoutIcon, weaponIconByName, echoLabelHtml } from "../ui/icons.js";
 import { readme } from "../ui/readme.js";
 import { settingsBox } from "../ui/options.js";
@@ -11,20 +7,12 @@ import type { Axis, ScopedCompare } from "../../solve/solver.js";
 import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, roleWord, tagText, memberBare, bareTag, rankTag, comparable, pinnedRows, rowFromKey } from "../model.js";
 import type { ResonatorFilter, OptionKind } from "../model.js";
 import { esc, CLICK } from "../ui/dom.js";
-import { BANNERS, bannerFocus, bannerUrl, memberOfId } from "../ui/banners.js";
 
 const app = document.getElementById("app")!;
 
-/* ---------------------------------------------------------------------------------- search */
-
 let searchText = "";
-/** Which hit the keys have walked to, an index into `searchHits()` — -1 while the bar itself holds
- *  the highlight, where the first hit is what Enter takes anyway. Reset by every keystroke, since
- *  the list is rebuilt. */
 let searchAt = -1;
 export type SearchKind = "resonator" | OptionKind | "compare";
-/** One offer in the list. `axis`/`resonator` are the compares' own — what `setCompare` needs, since
- *  their `value` is the chip's wording ("Qingxiao Sequences") rather than anything to filter on. */
 export interface SearchHit { kind: SearchKind; value: string; axis?: Axis; resonator?: string }
 
 export function focusSearch(): void {
@@ -43,34 +31,26 @@ export function clearSearch(): void {
   if (box) box.innerHTML = "";
 }
 
-/** Every name the search can offer — picks a table cell could also set, plus the compares a name
- *  menu would open for whoever is already shown. */
 function searchCandidates(): SearchHit[] {
   const seen = new Set<string>();
   const out: SearchHit[] = [];
   const add = (kind: SearchKind, value: string, rest: Partial<SearchHit> = {}): void => {
-    // a filter already set (either mode) is its chip's to change, never offered again
     const pool = kind === "resonator" ? resonatorFilters : kind === "compare" ? null : OPTION_FILTER_MAPS[kind];
     if (!value || seen.has(`${kind}|${value}`) || pool?.has(value)) return;
     seen.add(`${kind}|${value}`);
     out.push({ kind, value, ...rest });
   };
   for (const members of Object.values(TEAMS)) {
-    // a team the cost mode cannot run has no rows, so it offers nothing (`hasBuild`)
     if (!members.every((m) => hasBuild(m, filters))) continue;
     for (const m of members) {
-      // their resonator chip, in the role this team fields them
       add("resonator", memberBare(m));
       if (axisOpen(m, filters, "echoes")) for (const e of echoPicks(m, members)) add("echo", echoLabel(m.loadout,
         m.loadout.echoLoadouts[e]!));
     }
   }
-  // a shown resonator also offers every compare their own name menu would, worded as the chip it
-  // makes ("Qingxiao Sequences") — one already open is left to that chip to close
   for (const name of new Set([...resonatorFilters].filter(([, mode]) => mode === "include")
       .map(([key]) => tagOwner(key)))) {
     for (const axis of AXES) {
-      // refines are the Weapon column's own, opened from a weapon cell rather than by name
       if (axis === "refines" || filters[axis].includes(name) || !comparable(name, axis)) continue;
       add("compare", `${name} ${AXIS_LABEL[axis]}`, { axis, resonator: name });
     }
@@ -78,13 +58,8 @@ function searchCandidates(): SearchHit[] {
   return out;
 }
 
-/** How well a name answers what has been typed, as the key the hits sort on — lower is better,
- *  null for no match at all. A run of the text outright is the close match, ranked by where the
- *  run starts. Failing that the letters are taken one at a time, in order but anywhere in the
- *  name and with the ones it hasn't got skipped over: two that land is a match ("qy" for Qiuyuan,
- *  "sk" for Shorekeeper, "fro" for Phrolova on its r and o), ranked after every close one, by how
- *  many landed and then how tightly they sit. Two is the floor because one letter alone would
- *  name half the roster. */
+// Lower sorts first. A substring beats a loose match, which takes letters in order, skips the
+// ones the name lacks, and needs two ("sk" finds Shorekeeper)
 function searchRank(value: string, text: string): [number, number, number] | null {
   const name = value.toLowerCase();
   const at = name.indexOf(text);
@@ -99,19 +74,15 @@ function searchRank(value: string, text: string): [number, number, number] | nul
   return hit < 2 ? null : [1, text.length - hit, to - from];
 }
 
-/** Each resonator by their name, for the search's `altName` and `release`. */
 const RESONATORS = new Map(Object.values(TEAMS).flat().map((m) => [m.name, m.loadout.resonator] as const));
 
-/** How many teams field each resonator in each role, by `memberBare` ("Phrolova (main)", "Phrolova"). */
 const ROLE_TEAMS = new Map<string, number>();
 for (const m of Object.values(TEAMS).flat()) {
   const bare = memberBare(m);
   ROLE_TEAMS.set(bare, (ROLE_TEAMS.get(bare) ?? 0) + 1);
 }
-/** The teams a resonator hit's role has, 0 for any other hit. */
 const roleTeams = (c: SearchHit): number => (c.kind === "resonator" ? ROLE_TEAMS.get(bareTag(c.value)) ?? 0 : 0);
 
-/** Two search ranks in the order they sort, the better first. */
 function byRank(a: readonly number[], b: readonly number[]): number {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i]! - b[i]!;
   return 0;
@@ -122,8 +93,6 @@ export function searchHits(): SearchHit[] {
   if (!text) return [];
   return searchCandidates()
     .map((c) => {
-      // a resonator's hits are matched on their alternate name too (never shown); equal matches go newest release
-      // first, then their own name before an alternate. A tag matches as it reads ("(main)", `tagText`)
       const owner = c.kind === "compare" ? c.resonator! : c.kind === "resonator" ? tagOwner(c.value) : "";
       const res = RESONATORS.get(owner), alt = res?.altName;
       const shown = c.kind === "resonator" ? tagText(c.value) : c.value;
@@ -132,14 +101,10 @@ export function searchHits(): SearchHit[] {
       return { ...c, rank: ranks[0] };
     })
     .filter((c): c is typeof c & { rank: number[] } => c.rank !== undefined)
-    // equal matches put the role with more teams first (Phrolova's mdps, Anna's subdps)
     .sort((a, b) => byRank(a.rank, b.rank) || roleTeams(b) - roleTeams(a) || a.value.localeCompare(b.value))
     .slice(0, 10);
 }
 
-/** Walk the highlight `step` places and redraw. The bar itself is the place before the first hit,
- *  so walking past either end lands back on it with nothing highlighted, and one more step on
- *  comes round to the other end of the list. */
 export function cycleSearch(step: number): void {
   const n = searchHits().length;
   if (!n) return;
@@ -148,7 +113,6 @@ export function cycleSearch(step: number): void {
   document.querySelector(".sresult.sel")?.scrollIntoView({ block: "nearest" });
 }
 
-/** The hit Enter acts on: whichever Tab walked to, else the first. */
 export const searchChoice = (): SearchHit | undefined =>
   searchHits()[searchAt < 0 ? 0 : searchAt];
 
@@ -167,8 +131,6 @@ function searchResults(): string {
   return hits.map(({ kind, value, axis, resonator }, i) => {
     const hue = (kind === "resonator" ? RESONATOR_HUE.get(tagOwner(value))
       : kind === "compare" ? RESONATOR_HUE.get(resonator ?? "") : undefined) ?? TUNE_BREAK_ENEMY.color;
-    // one target, not two halves: a result is only ever added to the pool, and the chip it makes
-    // is where it is taken back off
     return `<button type="button" `
       + `class="sresult${i === searchAt ? " sel" : ""}" data-kind="${kind}" data-value="${esc(value)}"`
       + (axis ? ` data-axis="${axis}"` : "")
@@ -184,12 +146,7 @@ function searchResults(): string {
   }).join("");
 }
 
-/* ---------------------------------------------------------------------------- filter aside */
-
-/* ---------------------------------------------------------------------------- filter aside */
-
 export function comparisonFilters(): string {
-  // the tip is a `lead` line, left out of the README's measured width (`fitSide()`)
   const note = (id: string, label: string, lines: string[], lead: string[]) =>
     `<div class="tcopt note" data-note="${id}"><div class="tcopt-head">`
       + `<span class="tcopt-name">${esc(label)}</span></div>`
@@ -208,35 +165,9 @@ export function comparisonFilters(): string {
           <div class="tcsearch-results" id="searchResults">${searchResults()}</div>
         </div>
         ${resonatorChips()}
-        ${bannersHtml()}
       </div>
     </div>
   </div>`;
-}
-
-/** The banner tabs under the search bar while no filter is set: each resonator's art from its top edge, the title in
- *  their colour. A click shows their teams under the cost (table.ts, `costTag`). */
-function bannersHtml(): string {
-  const unfiltered = [...Object.values(OPTION_FILTER_MAPS), resonatorFilters].every((m) => m.size === 0) &&
-    filters.scoped.length === 0 && AXES.every((a) => !filters[a].length);
-  if (!unfiltered) return "";
-  const tabs = BANNERS.flatMap(({ id, title, subs = [] }) => {
-    const m = memberOfId(id);
-    const url = m && bannerUrl(m.loadout.resonator);
-    if (!m || !url) return [];
-    const arrow = `<span class="arrow">›</span>`;
-    // one piece of art under every box, each cutting out its own strip (index.css `.bannerset`), framed on its subject
-    // (`--fx`); absolute, as a url() in a custom property resolves against the sheet that uses it, not the page
-    const art = new URL(url, document.baseURI).href;
-    return [`<div class="bannerset" style="--mem:${m.color};--art:url('${art}');--fx:${bannerFocus(id)}">`
-      + `<button type="button" class="banner" data-banner="${id}">`
-      + `<span class="banner-title">${esc(title)}${arrow}</span></button>`
-      + subs.map((s, k) => `<button type="button" class="banner sub" data-banner="${id}" data-sub="${k}">`
-        + `<span class="banner-title">`
-            + `${esc(s.title)}${arrow}</span></button>`).join("")
-      + `</div>`];
-  });
-  return tabs.length ? `<div class="banners">${tabs.join("")}</div>` : "";
 }
 
 export const AXIS_LABEL: Record<Axis, string> = {
@@ -247,20 +178,15 @@ export const AXIS_LABEL: Record<Axis, string> = {
 export const scopedLabel = (s: ScopedCompare): string =>
   s.on === "sequence" ? `${s.resonator} S${s.value}` : s.on === "refine" ? `${s.resonator} R${s.value}` : s.value;
 
-/** A hidden cost chip's key (`buildFilters`, a rank show's `scopedKey`) as its tag: "Denia S0R1". */
 const buildText = (key: string): string => {
   const [resonator, , value] = key.split("~");
   return rankTag(resonator!, value!);
 };
-/** A filter as the table shows it: the resonator behind their portrait at their level and rank
- *  ("Qiuyuan S2R1 (main)"), and any other weapon they wear behind its art at its rank. `roles` false leaves off
- *  the role word (`roleWord`), for a rank show, which stands in every role. */
 function filterHtml(kind: SearchKind, value: string, resonator = "", roles = true): string {
   if (kind === "echo") return echoLabelHtml(value, esc);
   if (kind === "build") return filterHtml("resonator", buildText(value), "", false);
   if (kind === "compare") return iconNamed(resonator) + esc(value);
   const t = parseTag(value), word = roles ? roleWord(value) : "";
-  // the role word greyed after the rest, in one span so it sits a space off rather than a flex gap
   const role = (text: string): string => (word ? `<span>${esc(text)} <span class="tagrole">(${word})</span></span>`
     : esc(text));
   if (!t.part || /^R\d$/.test(t.part)) {
@@ -269,8 +195,6 @@ function filterHtml(kind: SearchKind, value: string, resonator = "", roles = tru
   return `${iconNamed(t.owner)}${esc(joinTag(t.owner, t.sequence, ""))}${weaponIconByName(t.part)}${role(t.part)}`;
 }
 
-/** One chip per filter set and per compare, in Shown/Hidden sections, plus Clear Filters — then
- *  the pinned rows under it, with a Clear Pins of their own. */
 function resonatorChips(): string {
   const inc: string[] = [], exc: string[] = [];
   const bucket = (mode: ResonatorFilter): string[] => (mode === "include" ? inc : exc);
@@ -291,7 +215,6 @@ function resonatorChips(): string {
     }
   }
   for (const s of filters.scoped) {
-    // a cost chip: that build beside the cost's own, on the teams the resonator chips show
     if (s.on === "rank") {
       inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}"`
         + ` style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}"`
@@ -299,7 +222,6 @@ function resonatorChips(): string {
         + `${filterHtml("resonator", rankTag(s.resonator, s.value), "", false)}</button>`);
       continue;
     }
-    // a weapon's refines compare reads as whose and which: "[icon] Phrolova [art] Lethean Elegy Refinements"
     const weaponRefines = s.on === "weapon" && s.axis === "refines";
     inc.push(`<button type="button" class="rchip" data-scoped="${esc(scopedKey(s))}"`
       + ` style="--mem:${RESONATOR_HUE.get(s.resonator) ?? TUNE_BREAK_ENEMY.color}"`
@@ -318,7 +240,6 @@ function resonatorChips(): string {
         + `${iconNamed(name)}${esc(name)} ${AXIS_LABEL[axis]}</button>`);
     }
   }
-  // a pin is one exact row, worded by its members and built out in full on the hover
   const pins: string[] = [];
   for (const key of pinnedRows) {
     const row = rowFromKey(key);
@@ -345,9 +266,6 @@ function resonatorChips(): string {
         + `class="clearpins"><span>Clear Pins</span></button></div>` : "");
 }
 
-/* ------------------------------------------------------------------------------- handlers */
-
-// the search bar: typing redraws only its results
 document.addEventListener("input", (e) => {
   const input = e.target as HTMLInputElement;
   if (input.id !== "optionSearch") return;
@@ -355,8 +273,6 @@ document.addEventListener("input", (e) => {
   searchAt = -1;
   drawSearch();
 });
-// the results list hides on focus/click outside `.tcsearch`; a pointer press leaves it to the click
-// (not every browser focuses a pressed button, and a hidden list would swallow the release)
 document.addEventListener("focusin", (e) => {
   if (!(e.target as Element).closest?.(".tcsearch")) return;
   const box = document.getElementById("searchResults");

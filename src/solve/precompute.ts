@@ -1,15 +1,3 @@
-/**
- * Solve the roster offline into `dist/solves/` (one file per state plus index.json), so the published
- * site opens onto a full table. The stamp (a hash of dist/bundle/) only keys browser-saved solves; the
- * page loads these files whatever its bundle, so only a kit or engine change needs a re-run. Fan-out is
- * worker_threads over this same file. Only one box is open per state on purpose — rows are the
- * cross of every open axis. Row counts: default 486 | sequences 3.5k | echoes 4.8k | weapons 9.7k.
- *
- * Every key is solved once; where two states ask for the same key it is solved and written by
- * whichever reaches it first, and `index.json` sends a state to each file its own keys landed in.
- *
- *     npm run build && npm run precompute
- */
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -20,8 +8,6 @@ import { teamFromKey, solveTeam, defaultFilters, bestKey, picksKey, filterSignat
 import type { Filters, Pick, Solved } from "./solver.js";
 import { pack, unpack } from "./shipped.js";
 
-/** One state's file, packed (`shipped.ts`) — refused where unpacking would not give the same solves back, bar the
- *  figures the format truncates or leaves out. */
 function packed(save: { solves: [string, Solved][]; picks: [string, Pick[]][] }): string {
   const out = JSON.stringify(pack(save));
   const exact = (x: unknown): string => JSON.stringify(x, (k, v: unknown) =>
@@ -31,15 +17,9 @@ function packed(save: { solves: [string, Solved][]; picks: [string, Pick[]][] })
   return out;
 }
 
-/** Every resonator whose kit carries a Matrix: the set the pages turn on all at once (`mx=true`) —
- *  page/model.ts's `MATRIX_RESONATORS`, built the same way. */
 const MATRIX = [...new Set(ALL_TEAMS.flatMap((t) => t.loadouts).filter((l) => l.resonator.matrix)
   .map((l) => l.resonator.name))];
 
-/** The states the site ships: every Team Cost, each with no Matrix and with every Matrix on (`_mx`).
- *  Anything else a filter opens — a compare axis, one resonator's Matrix — solves in the browser.
- *  Built off `TEAM_COSTS` rather than written out, so a cost mode added to the type ships without
- *  anyone remembering this list. A team with no Matrix kit keys alike in both and is solved once. */
 const STATES: Record<string, Partial<Filters>> = Object.fromEntries(TEAM_COSTS.flatMap((cost) => {
   const name = cost === defaultFilters().cost ? "default" : cost;
   return [[name, { cost }], [`${name}_mx`, { cost, matrix: MATRIX }]];
@@ -47,7 +27,6 @@ const STATES: Record<string, Partial<Filters>> = Object.fromEntries(TEAM_COSTS.f
 
 const filtersFor = (state: string): Filters => ({ ...defaultFilters(), ...STATES[state] });
 
-/** One team's states, solved back to back on one worker so they share its runs (`solveTeam`'s cache). */
 interface Task { key: string; states: string[] }
 interface Done { key: string; solved: [string, Solved][] }
 
@@ -68,10 +47,8 @@ if (!isMainThread) {
   const solves = new Map(Object.keys(STATES).map((s) => [s, new Map<string, Solved>()]));
   const picks = new Map(Object.keys(STATES).map((s) => [s, new Map<string, Pick[]>()]));
   const rows: Record<string, number> = {};
-  // every shipped row that threw, by error message: team and state each
   const errored = new Map<string, string[]>();
 
-  // which state solves each key, and so which files a state has to be sent to
   const owner = new Map<string, string>();
   const needs = new Map<string, Set<string>>();
   const tasks = new Map<string, Task>();
@@ -80,7 +57,6 @@ if (!isMainThread) {
     const files = new Set<string>();
     for (const key of keys) {
       const members = membersOf.get(key)!;
-      // a team with a member that has no build at this state has no rows to ship (index.ts skips it too)
       if (!members.every((m) => hasBuild(m, f))) continue;
       for (const k of [bestKey(key, members, f), picksKey(key, members, f)]) {
         const at = owner.get(k);
@@ -101,7 +77,7 @@ if (!isMainThread) {
 
   const started = Date.now();
   let next = 0, done = 0;
-  // past the cores, a few more threads still pay (12 of 16 measured best)
+  // 12 measured best of 16.
   const threads = Math.max(1, Math.min(12, cpus().length - 1, queue.length));
   const workers = Array.from({ length: threads }, () => new Worker(fileURLToPath(import.meta.url)));
 
@@ -140,7 +116,6 @@ if (!isMainThread) {
     }
   });
 
-  // keyed by filter signature, the same string the page looks up; rebuilt from scratch each run
   const dir = new URL("../../solves/", import.meta.url);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
@@ -169,7 +144,6 @@ if (!isMainThread) {
     + `${mb(total).padStart(9)}`);
   if (!errored.size) console.log("\nno errored rows");
   else {
-    // written and shipped as error rows all the same, but the run exits 1 and says so last, in red
     const threw = [...errored.values()].reduce((n, t) => n + t.length, 0);
     const bar = "!".repeat(100);
     const lines = [bar, `${threw} SOLVE(S) THREW — shipped as error rows, ${errored.size} distinct error(s):`, ""];

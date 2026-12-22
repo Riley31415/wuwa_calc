@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phrololab colours</title>
-<!-- the site's own stylesheet: every swatch and example below reads its live values; open through dev.py
-     (127.0.0.1:8731/tools/colors) -->
 <link rel="stylesheet" href="../src/page/index.css">
 <style>
   body.colorpage { height: auto; overflow: auto; display: block; padding: 0 26px 60px; background: var(--page); }
@@ -57,7 +55,7 @@
 </head>
 <body class="colorpage">
 <script>
-  try { if (localStorage.getItem("wuwa.theme") === "light") document.documentElement.classList.add("light"); } catch (e) { /* no storage */ }
+  try { if (localStorage.getItem("wuwa.theme") === "light") document.documentElement.classList.add("light"); } catch (e) { }
 </script>
 <nav class="topnav">
   <span class="brand">Phrololab colours</span>
@@ -141,7 +139,6 @@
 </div>
 
 <h2>Resonator colours</h2>
-<!-- `--mem` is set on the block, so each swatch and example under it reads that colour's derived four (index.css) -->
 <div id="kit" style="--mem:#888">
   <label class="kitpick">Resonator <select id="kitPick" class="tcselect"></select></label>
   <div class="swatches">
@@ -170,10 +167,8 @@
 <script type="module">
   import { wireThemeToggle } from "../dist/src/page/ui/theme.js";
   wireThemeToggle();
-  // each swatch filled from its variable and labelled with the value it holds now, again when the theme flips
   const root = document.documentElement;
   const kit = document.getElementById("kit");
-  // a derived kit colour reads back as its formula, so those swatches show their own computed fill
   const label = () => {
     for (const el of document.querySelectorAll("[data-var]")) {
       el.style.background = `var(${el.dataset.var})`;

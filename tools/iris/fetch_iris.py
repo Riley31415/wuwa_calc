@@ -1,18 +1,3 @@
-"""Frame data from I.R.I.S. (iriscalcs.moe, its public "Frame data" tab): every character's skills with their totals,
-cancels, no-swap windows, time stops, priorities (and when they change), cooldowns, on-cast Concerto / Energy, and each
-hit's frame, commit ("kept from") frame, multiplier, Concerto, Energy and Off-Tune. Kept as fetched
-(data/iris/raw/<slug>.json) and converted to wuwalab's ability format (data/iris/<slug>.json), which
-tools/build_app_data.py reads for characters data/wuwalab has none of.
-
-    python tools/iris/fetch_iris.py              # fetch every character (skips ones already fetched), convert
-    python tools/iris/fetch_iris.py --refetch    # fetch them all again
-    python tools/iris/fetch_iris.py --offline    # convert what data/iris/raw has
-
-The site is a TanStack Start app: its server functions answer GET /_serverFn/<id>?payload=<seroval JSON> with seroval
-JSON (decoded here). Its hits count from 1 (a hit wuwalab has at frame 46 is at 47): each hit's frame and commit
-frame are moved back one to wuwalab's count from 0; totals, cancels, windows and marks already match it. Its on-cast
-Energy leaves out a Liberation's cost: the kit's Resonance Cost is put on the skill cast with the Liberation key.
-"""
 import json
 import os
 import re
@@ -29,9 +14,9 @@ OUT = os.path.join(ROOT, 'data', 'iris')
 RAW = os.path.join(OUT, 'raw')
 BASE = 'https://iriscalcs.moe/_serverFn/'
 FN = {
-    'pages': '93b2ef5ade380b30d8709fdf6239dfa40565eb5f2176f617e0f7b34278cd41fc',      # the character list
-    'page': 'bbb6c2d984d5778498355c6b221f1870bb058ba7a43c9367aeb328aa8afd65bb',       # a character (its modes)
-    'frames': 'fa0792427f83824aeb9b9e09f85ce8366dfdb5913abe118940b8afe61ecb077c',     # its public frame data
+    'pages': '93b2ef5ade380b30d8709fdf6239dfa40565eb5f2176f617e0f7b34278cd41fc',
+    'page': 'bbb6c2d984d5778498355c6b221f1870bb058ba7a43c9367aeb328aa8afd65bb',
+    'frames': 'fa0792427f83824aeb9b9e09f85ce8366dfdb5913abe118940b8afe61ecb077c',
 }
 HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
@@ -39,11 +24,9 @@ HEADERS = {
     'Referer': 'https://iriscalcs.moe/characters', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty',
 }
 CONST = {0: None, 1: None, 2: True, 3: False, 4: -0.0, 5: float('inf'), 6: float('-inf'), 7: float('nan')}
-# iris's damage types as wuwalab's
 DTYPE = {'basic': 'basic_attack', 'heavy': 'heavy_attack', 'skill': 'resonance_skill', 'liberation': 'resonance_liberation',
          'intro': 'intro', 'outro': 'outro', 'echo': 'echo_skill', 'tune-break': 'tune_break', 'tuneBreak': 'tune_break'}
 GENRE = {'skill': 'skill', 'liberation': 'liberation', 'intro': 'intro', 'outro': 'outro', 'tune-break': 'tunebreak', 'other': 'none'}
-# the input a Basic Attack / Forte skill is cast with (its key; held Attack: a Heavy Attack), else its first hit's type
 KEY_GENRE = {'attack': 'basic', 'skill': 'skill', 'liberation': 'liberation', 'echo': 'echo', 'dodge': 'basic', 'jump': 'basic'}
 HIT_GENRE = {'basic': 'basic', 'heavy': 'heavy', 'skill': 'skill', 'liberation': 'liberation'}
 
@@ -141,7 +124,6 @@ def fetch(refetch):
 
 
 def ability(s, gauges, mode=None, label=None, cost=None):
-    """One iris skill (or one of its branches) as a wuwalab ability."""
     win = {w['kind']: w for w in s.get('windows') or []}
     total = s.get('totalFrame') if s.get('totalFrame') is not None else s.get('endFrame') or 0
     tl = sorted({(0, s['priority'])} | {(m['frame'], m['priority']) for m in s.get('marks') or [] if m.get('priority') is not None})
@@ -169,7 +151,6 @@ def ability(s, gauges, mode=None, label=None, cost=None):
             'priority_timeline': json.dumps([list(x) for x in tl]),
             'on_cast_concerto': round((oc.get('concerto') or 0) * 100),
             'on_cast_energy': -cost * 100 if cost and (s.get('input') or {}).get('key') == 'liberation' and not oc.get('energy') else round((oc.get('energy') or 0) * 100),
-            # Forte by gauge (iris's totals per skill: gained / spent; none per hit)
             **{f'on_cast_forte_{k}': round((((forte.get(g['attribute']) or {}).get('gained') or 0) - ((forte.get(g['attribute']) or {}).get('spent') or 0))
                                              / gauge_scale(g), 2) for k, g in enumerate(gauges, start=1)},
             'gains': s.get('gains') or [], 'exits': s.get('exits') or [], 'follows': s.get('follows') or [],
@@ -188,7 +169,6 @@ def convert(raw):
     for mid, fr in raw['frames'].items():
         mode = (modes.get(mid) or {}).get('name') if mid else None
         for s in fr['skills']:
-            # (a skill every mode has is kept once; a mode's own has its mode)
             key = json.dumps([s['skillId'], s.get('totalFrame'), s.get('cancelFrame'), [h['frame'] for h in s['hits']]])
             if key in seen:
                 continue

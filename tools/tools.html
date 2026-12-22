@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tools</title>
-<!-- every local tool page, by the server that serves it: static, opened straight off disk; each server's dot shows
-     whether it answers -->
 <style>
   body { margin: 0; padding: 24px 32px; background: #15171c; color: #d8dbe2; font: 14px/1.5 system-ui, sans-serif; }
   h1 { margin: 0 0 18px; font-size: 20px; }
@@ -29,6 +27,7 @@
   <ul>
     <li><a target="_blank" href="http://127.0.0.1:8731/index.html">Phrololab</a></li>
     <li><a target="_blank" href="http://127.0.0.1:8731/tierlist.html">Tier list</a></li>
+    <li><a target="_blank" href="http://127.0.0.1:8731/resonators.html">Resonators</a></li>
     <li><a target="_blank" href="http://127.0.0.1:8731/team.html">Team page</a></li>
     <li><a target="_blank" href="http://127.0.0.1:8731/tools/banners/animtest.html">Banner Test</a></li>
     <li><a target="_blank" href="http://127.0.0.1:8731/tools/colors.html">Colours</a></li>
@@ -52,7 +51,6 @@
 </section>
 
 <script>
-  // a server up answers (opaque, no-cors); a down one fails the fetch
   for (const section of document.querySelectorAll("[data-server]")) {
     const dot = section.querySelector(".dot");
     fetch(section.dataset.server, { mode: "no-cors", cache: "no-store" })

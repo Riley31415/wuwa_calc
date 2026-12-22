@@ -14,10 +14,6 @@ import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { BLAZING_JUSTICE } from "../../weapons/gauntlet.js";
 import { FROSTY_RESOLVE_5PC, SENTRY_CONSTRUCT, SENTRY_CONSTRUCT_MAINSLOT } from "../../echoes/rinascita.js";
 
-/* ------------------------------------------------------------------------------------ states */
-
-/** Lion's Spirit draining: 2 points every 6f (the full bar in 5s), 1 under Lion's Vigor (10s),
- *  each point 0.35 Concerto. Runs on until the bar is empty, stance or not. */
 const LIONS_SPIRIT_DRAIN: Buff = new Buff({
   name: "Lingyang: Lion's Spirit (drain)",
   tick: {
@@ -29,30 +25,22 @@ const LIONS_SPIRIT_DRAIN: Buff = new Buff({
     },
   },
 });
-/** Striding Lion, the stance; ends when the drain runs the bar dry. */
 const STRIDING_LION = new Buff({ name: "Lingyang: Striding Lion", lostWith: LIONS_SPIRIT_DRAIN });
-/** Diligent Practice's 3s window after a Basic Attack in Striding Lion. */
 const DILIGENT_WINDOW = new Buff({ name: "Inherent: Diligent Practice (window)", duration: 60 * 3,
   lostWith: STRIDING_LION });
-/** Basic Attack 3/4/5/Feral Roars hit: the Resonance Skill is Furious Punches. */
 const FURIOUS_READY = new Buff({ name: "Lingyang: Furious Punches Ready" });
-/** Furious Punches cast: Basic Attack 5 is Feral Roars. */
 const ROARS_READY = new Buff({ name: "Lingyang: Feral Roars Ready" });
 
-/** Lion's Vigor (Liberation): +50% Glacio DMG Bonus for 14s; it also halves the drain (above). */
 const LIONS_VIGOR = new Buff({
   name: "Lingyang: Lion's Vigor",
   duration: 60 * 14,
   stats: [[Stat.DmgBonus, 50, Attribute.Glacio]],
 });
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function lingyangAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Glacio, scaling: Scaling.Atk, ...def });
 }
 
-/** The entry hit: the drain starts here, from the cap. */
 const startDrain = (): void => {
   if (forte1() > 100) setForte1(100);
   applyCurrent(LIONS_SPIRIT_DRAIN, 1);
@@ -65,16 +53,14 @@ const Intro = lingyangAction("Intro - Lion Awakens", {
   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
     { hitFrame: 59, mv: 6627, energy: 500, offtune: 6188 },
     { hitFrame: 83, mv: 6627, energy: 500, offtune: 6188 },
-  ], // Lion's Spirit is never restored while it drains
+  ],
   updateBuffs: () => {
     if (!isHeld(LIONS_SPIRIT_DRAIN)) addGain({ forte1: 40 });
-    // S2: 10 more Resonance Energy, once every 20s
     if (isHeld(LY_S2) && !isHeld(S2_COOLDOWN)) {
       addGain({ energy: 1000 });
       applyCurrent(S2_COOLDOWN, 1);
     }
   },
-  // Lion's Pride (Inherent Skill): Lion Awakens deals 50% more DMG
   applyStats: () => { if (isHeld(LY_INHERENT_1)) addStat(Stat.MulMv, 50); },
 });
 const Outro = lingyangAction("Outro - Frosty Marks", {
@@ -109,7 +95,6 @@ const BA4 = lingyangAction("Basic - Majestic Fists 4", { input: Input.Basic, inp
     { hitFrame: 34, mv: 2041, energy: 25, concerto: 51, offtune: 818 },
     { hitFrame: 42, mv: 4372, energy: 54, concerto: 109, offtune: 1752, updateDebuffs: furiousReady },
   ]});
-// after Furious Punches, Basic Attack 5 is Feral Roars instead
 const BA5 = lingyangAction("Basic - Majestic Fists 5", { input: Input.Basic, inputPriority: 1, after: [BA4],
   animFrames: 48, animPriority: { 0: 2, 10: 3, 48: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [
@@ -124,11 +109,13 @@ const FeralRoars = lingyangAction("Basic - Feral Roars", { input: Input.Basic, i
   updateBuffs: () => revokeCurrent(ROARS_READY),
 });
 
-const HA = lingyangAction("Heavy - Majestic Fists", { input: Input.BasicHold, animFrames: 51, animPriority: { 0: 3 },
+const HA = lingyangAction("Heavy - Majestic Fists", { castStamina: -2500, input: Input.BasicHold, animFrames: 51,
+  animPriority: { 0: 3 },
   castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 22, mv: 14573, energy: 183, concerto: 366, offtune: 5840 },
   ]});
-const MA = lingyangAction("Mid-air - Majestic Fists Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const MA = lingyangAction("Mid-air - Majestic Fists Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 38, animPriority: { 0: 3, 2: 9, 36: 2 }, castPriority: 3,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 28, mv: 12327, energy: 51, concerto: 100, offtune: 4960 },
@@ -141,14 +128,12 @@ const DC = lingyangAction("Dodge Counter - Majestic Fists", { inputPriority: 10,
     { hitFrame: 28, mv: 12605, energy: 158, concerto: 167, offtune: 2672 },
   ]});
 
-// the Resonance Skill never resets the Basic Attack cycle: the next Basic follows the one before it
 const AncientArts = lingyangAction("Skill - Ancient Arts", { input: Input.Skill, animFrames: 43, animPriority: { 0: 2,
   33: 2 }, castPriority: 2, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 20, mv: 13261, energy: 166, concerto: 333, offtune: 5360 },
   ],
   updateBuffs: () => chainAs(previousPress()),
 });
-// after Feral Roars, the cycle starts again from Basic Attack 3
 const FuriousPunches = lingyangAction("Skill - Furious Punches", { input: Input.Skill, inputPriority: 1,
   holds: FURIOUS_READY, animFrames: 52, animPriority: { 0: 5, 42: 2 }, castPriority: 5, node: Node.Skill,
   cast: Cast.Skill, type: Type.Skill, bullets: [
@@ -174,17 +159,14 @@ const Liberation = lingyangAction("Liberation - Strive: Lion's Vigor", {
   updateBuffs: () => {
     if (!isHeld(LIONS_SPIRIT_DRAIN)) addGain({ forte1: 60 });
     applyCurrent(LIONS_VIGOR, 1);
-    // S5: a 200% strike of its own, on wuwalab's frame 150
     if (isHeld(LY_S5)) queue(LiberationS5, 150);
   },
 });
 const LiberationS5 = lingyangAction("Liberation - Strive: Lion's Vigor (S5)", { node: Node.Liberation,
   type: Type.Liberation, bullets: [{ hitFrame: 0, mv: 20000, offtune: 42000 }] });
 
-/* ------------------------------------------------------------------------- Striding Lion */
-
 const ENTRY_HIT = { hitFrame: 24, mv: 17237, energy: 260, concerto: 260, offtune: 6960, updateDebuffs: startDrain };
-// wuwalab opens Diligent Practice's window on Glorious Plunge as on the Basic entry
+// opens no DILIGENT_WINDOW: wuwalab says it does, and is wrong
 const GloriousPlunge = lingyangAction("Heavy - Glorious Plunge", { input: Input.BasicHold, inputPriority: 1,
   minForte1: 100, endPosition: Position.Midair, animFrames: 54, animPriority: { 0: 3, 36: 3 }, castPriority: 3,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [ENTRY_HIT],
@@ -193,7 +175,6 @@ const GloriousPlunge = lingyangAction("Heavy - Glorious Plunge", { input: Input.
     // if (isHeld(LY_INHERENT_2)) applyCurrent(DILIGENT_WINDOW, 1); // wuwalab is wrong, it shouldnt open the window
   },
 });
-// "After casting Lion Awakens or Strive: Lion's Vigor, if Lion's Spirit is full, use Basic Attack"
 const StridingLionEntry = lingyangAction("Basic - Striding Lion", { input: Input.Basic, inputPriority: 2,
   after: [Intro, Liberation], minForte1: 100, endPosition: Position.Midair, animFrames: 54, animPriority: { 0: 4,
   36: 3 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, bullets: [ENTRY_HIT],
@@ -224,7 +205,6 @@ const FMA2 = lingyangAction("Mid-air - Feral Gyrate 2", { input: Input.Basic, in
   ],
   updateBuffs: () => { if (isHeld(LY_INHERENT_2)) applyCurrent(DILIGENT_WINDOW, 1); },
 });
-// below 10 Lion's Spirit the Basic is Stormy Kicks, which ends the stance (the drain runs on)
 const StormyKicks = lingyangAction("Mid-air - Stormy Kicks", { input: Input.Basic, inputPriority: 1,
   castPosition: Position.Midair, holds: STRIDING_LION, maxForte1: 9, animFrames: 128, animPriority: { 0: 6, 126: 0 },
   castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -240,14 +220,12 @@ const StormyKicks = lingyangAction("Mid-air - Stormy Kicks", { input: Input.Basi
   ],
   updateBuffs: () => revokeCurrent(STRIDING_LION),
 });
-// the jump inside Striding Lion dismounts him (wuwalab Jump: Dismount, leave_striding_lion)
 const Dismount = lingyangAction("Jump - Dismount", { input: Input.Jump, holds: STRIDING_LION,
   endPosition: Position.Grounded, animFrames: 20, animPriority: { 0: 9 }, castPriority: 8, node: Node.Forte,
   cast: Cast.Jump,
   updateBuffs: () => revokeCurrent(STRIDING_LION),
 });
-// "use Basic Attack after Heavy Attack" (Lion's Spirit not full), or after Stormy Kicks
-const TailStrike = lingyangAction("Mid-air - Tail Strike", { input: Input.Basic, inputPriority: 1,
+const TailStrike = lingyangAction("Mid-air - Tail Strike", { castStamina: -3000, input: Input.Basic, inputPriority: 1,
   after: [HA, StormyKicks], endPosition: Position.Grounded, animFrames: 94, animPriority: { 0: 3, 2: 9, 37: 2 },
   castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 17496, energy: 73, concerto: 146, offtune: 7040 },
@@ -256,10 +234,7 @@ const TailStrike = lingyangAction("Mid-air - Tail Strike", { input: Input.Basic,
   updateBuffs: () => revokeCurrent(STRIDING_LION),
 });
 
-// Mountain Roamer keeps the Feral Gyrate cycle; inside Diligent Practice's window it adds a strike
-// of 150% its DMG (248.64%, Resonance Skill DMG) and spends the window
 const ROAMER_HIT = { mv: 8288, energy: 166, concerto: 166, offtune: 2680 };
-// only a Gyrate 1 needs carrying (its Gyrate 2 follows); after a Gyrate 2 the next Basic is a Gyrate 1 anyway
 const roamerCast = (): void => {
   let p = previousPress();
   for (let n = 0; n < 2; n++) {
@@ -269,28 +244,18 @@ const roamerCast = (): void => {
   if (p === FMA1) chainAs(FMA1);
   revokeCurrent(DILIGENT_WINDOW);
 };
-// S6's bonus lands with Mountain Roamer's first hit (wuwalab grant_s6_basic_bonus, frame 18)
 const s6Grant = (): void => { if (isHeld(LY_S6)) applyCurrent(DEMONS_TREMBLE, 1); };
 const MountainRoamer = new Action("Mountain Roamer Resolver",
   { cast: Cast.Skill, resolve: () => (isHeld(DILIGENT_WINDOW) ? RoamerDiligent : Roamer) });
 
-/* ------------------------------------------------------------------------------------ gear */
-
-/** Lion's Pride (Inherent Skill): Lion Awakens +50% DMG — paid by the Intro itself. */
 const LY_INHERENT_1 = new Inherent({ name: "Inherent: Lion's Pride" });
-/** Diligent Practice (Inherent Skill): the Mountain Roamer strike above, read off this being held. */
 const LY_INHERENT_2 = new Inherent({ name: "Inherent: Diligent Practice" });
 
-/* -------------------------------------------------------------------------------- sequences */
-
-/** S1: Anti-Interruption under Lion's Vigor � no stat. */
 const LY_S1 = new Sequence({ name: "Lingyang S1: Lion of Light, Blessings Abound" });
 
-/** S2's 20s window between its Energy payouts (the Intro pays it). */
 const S2_COOLDOWN = new Buff({ name: "Lingyang S2: cooldown", duration: 60 * 20 });
 const LY_S2 = new Sequence({ name: "Lingyang S2: Dominant and Fierce, Power Unbound" });
 
-/** S3: under Lion's Vigor, +20% Basic Attack and +10% Resonance Skill DMG Bonus. */
 const LY_S3 = new Sequence({
   name: "Lingyang S3: Jaw-Dropping Feats, Loud and Wide",
   applyStats: () => {
@@ -300,7 +265,6 @@ const LY_S3 = new Sequence({
   },
 });
 
-/** S4: Frosty Marks gives the whole team +20% Glacio DMG Bonus for 30s. */
 const IMMORTALS_BOW = new Buff({
   name: "Lingyang S4: Immortals Bow, in Reverence Flawed",
   duration: 60 * 30,
@@ -311,12 +275,8 @@ const LY_S4 = new Sequence({
   grants: [{ on: onAction(Outro), buff: IMMORTALS_BOW, to: BuffTarget.Team }],
 });
 
-/** S5: the Liberation's extra strike � queued by the Liberation itself. */
 const LY_S5 = new Sequence({ name: "Lingyang S5: Seven Stars Shine, Stepped upon High" });
 
-/** S6: for 3s after a Mountain Roamer, the next Basic Attack gets +100% Basic Attack DMG Bonus.
- *  wuwalab spends it partway through that Basic (consume_s6_basic_bonus): Gyrate 1 at frame 53,
- *  Gyrate 2 at 48, Stormy Kicks at 90 � the hits after that miss it. */
 const DEMONS_TREMBLE: Buff = new Buff({
   name: "Lingyang S6: Demons Tremble, Divine Power Nigh",
   duration: 60 * 3,
@@ -345,12 +305,10 @@ const RoamerDiligent = lingyangAction("Skill - Mountain Roamer (Diligent Practic
   updateBuffs: roamerCast,
 });
 
-// wuwalab: the Tune Break leaves Striding Lion (leave_striding_lion), the drain running on
 const LY_TB_BASE = tuneBreak(94, 94, [0, 94], [0, 70], [[72, 160000]]);
 const LY_TUNE_BREAK = LY_TB_BASE.variant(LY_TB_BASE.name, { updateBuffs: () => revokeCurrent(STRIDING_LION) });
 LY_TUNE_BREAK.formOf = LY_TB_BASE.formOf;
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from his kit
 const LINGYANG_TALENTS = new Talent({
   name: "Lingyang: Talents",
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.DmgBonus, 12, Attribute.Glacio]],
@@ -377,15 +335,12 @@ const LINGYANG_RESONATOR = new Resonator({
   stats: [[Stat.BaseHp, 10387.5], [Stat.BaseAtk, 437.5], [Stat.BaseDef, 1209.9978]],
 });
 
-/* ---------------------------------------------------------------------------------- rotation */
-
 const FMA12 = new ActionGroup("Mid-air - Feral Gyrate 12", [FMA1, FMA2]);
 
 const LY_ROTATION_BASIC = new Rotation([
   Intro, MECH_ABOMINATION, SENTRY_CONSTRUCT.dash(), LAMPYLUMEN_MYRIAD_1, LAMPYLUMEN_MYRIAD_2,
     LAMPYLUMEN_MYRIAD_3.dash(),
   Liberation, StridingLionEntry,
-  // best Striding Lion fill for Sanhua + Shorekeeper (window search, 31068 team DPS)
   FMA1.hit(), MountainRoamer, FMA2.insta(), MountainRoamer,
   FMA1.hit(), MountainRoamer, FMA2.insta(), MountainRoamer,
   FMA1.insta(), MountainRoamer, FMA2.insta(), MountainRoamer,
@@ -396,8 +351,6 @@ const LY_ROTATION_BASIC = new Rotation([
 ]);
 
 // need to check better s6 rot
-
-/* ----------------------------------------------------------------------------------- loadout */
 
 export const LINGYANG = new Loadout({
   id: 11041,

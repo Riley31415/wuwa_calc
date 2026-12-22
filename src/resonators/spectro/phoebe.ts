@@ -16,23 +16,11 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
-/** The two stances. Neither is equipped — the forte cast that enters one puts it up and ends the
- *  other, which is the kit's own wording ("Absolution and Confession cannot coexist. Entering into
- *  one will end the other"). Once up a stance is permanent: only the opposite cast replaces it,
- *  and a loop exhausts Divine Voice before every stance cast, which is the condition the kit says
- *  keeps a stance standing. So she is in neither until her first stance cast lands, her opening
- *  visit's Liberation included. Absolution's Starflash is its own form (FHA_ABS). */
 const ABSOLUTION = new Buff({ name: "Phoebe: Absolution" });
 const CONFESSION = new Buff({ name: "Phoebe: Confession" });
 
-/** Ring of Mirrors: 30s off her Skill's summon, a new summon replacing (refreshing) the old. Her
- *  Chamuel's Star presses require it. */
 const RING_OF_MIRRORS = new Buff({ name: "Phoebe: Ring of Mirrors", duration: 60 * 30 });
 
-/** "When Phoebe has Divine Voice, casting Basic Attack Stage 3 or Dodge Counter replaces the next
- *  Heavy Attack with Heavy Attack: Starflash": a one-shot every stance-cast Starflash consumes. */
 const STARFLASH_READY = new Buff({ name: "Phoebe: Starflash Ready" });
 function readyStarflash(): void {
   if (forte2() > 0) applyCurrent(STARFLASH_READY, 1);
@@ -42,7 +30,6 @@ function phoebeAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-// --- O Come Divine Light: her chain outside the Ring of Mirrors.
 const BA1 = phoebeAction("Basic - O Come Divine Light 1", { input: Input.Basic, castPosition: Position.Grounded,
   lacks: RING_OF_MIRRORS, animFrames: 26, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 16, mv: 2953, energy: 100, concerto: 199, offtune: 3184 }]});
@@ -74,14 +61,15 @@ const DC = phoebeAction("Dodge Counter - O Come Divine Light", { inputPriority: 
     { hitFrame: 72, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
     { hitFrame: 78, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
   ], updateBuffs: () => readyStarflash()});
-// "dive down from mid-air"
-const MA = phoebeAction("Mid-air - O Come Divine Light", { input: Input.Basic, castPosition: Position.Midair,
+const MA = phoebeAction("Mid-air - O Come Divine Light", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 111, animPriority: { 8: 3 }, castPriority: 6, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 37, mv: 4623, energy: 150, concerto: 300, offtune: 4800 },
     { hitFrame: 62, mv: 4623, energy: 150, concerto: 300, offtune: 4800 },
   ]});
-const HA = phoebeAction("Heavy - O Come Divine Light", { input: Input.BasicHold, minForte2: 1, lacks: STARFLASH_READY,
+const HA = phoebeAction("Heavy - O Come Divine Light", { castStamina: -2500, input: Input.BasicHold, minForte2: 1,
+  lacks: STARFLASH_READY,
   animFrames: 61, castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 40, mv: 4135, energy: 70, concerto: 139, offtune: 2218 },
     { hitFrame: 49, commitFrame: 40, mv: 4135, energy: 70, concerto: 139, offtune: 2218 },
@@ -89,8 +77,6 @@ const HA = phoebeAction("Heavy - O Come Divine Light", { input: Input.BasicHold,
     { hitFrame: 67, commitFrame: 40, mv: 4135, energy: 70, concerto: 139, offtune: 2218 },
   ]});
 
-// --- Chamuel's Star: the same chain while she stands inside the Ring of Mirrors. Basic Attack
-//     DMG, and only castable while the ring stands.
 const CBA1 = phoebeAction("Basic - Chamuel's Star 1", { input: Input.Basic, castPosition: Position.Grounded,
   holds: RING_OF_MIRRORS, animFrames: 22, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 18, mv: 5935, energy: 100, concerto: 199, offtune: 3184 }]});
@@ -124,8 +110,6 @@ const CDC = phoebeAction("Dodge Counter - Chamuel's Star", { inputPriority: 10, 
   ], updateBuffs: () => readyStarflash()});
 const CBA123 = new ActionGroup("Basic - Chamuel's Star 123", [CBA1, CBA2, CBA3]);
 
-// --- To Where Light Shines: the ring itself, the re-press that teleports her to it, and the
-//     refraction a Basic or Dodge Counter causes while she is outside it.
 const Skill = phoebeAction("Skill - To Where Light Shines", {
   input: Input.Skill, animFrames: 70, castPriority: 3,
   cooldown: 60 * 12,
@@ -133,11 +117,8 @@ const Skill = phoebeAction("Skill - To Where Light Shines", {
     { hitFrame: 37, commitFrame: 0, mv: 6263, energy: 57, concerto: 114, offtune: 3360 },
     { hitFrame: 44, commitFrame: 0, mv: 6263, energy: 57, concerto: 114, offtune: 3360 },
   ],
-  // the summon: a new ring replaces the standing one, so the grant refreshes its 30s
   updateBuffs: () => applyCurrent(RING_OF_MIRRORS, 1),
 });
-// "Using Resonance Skill again shortly after the summoning teleports Phoebe"
-/** Starflash readied with Divine Voice left: its stance's form takes the Heavy. */
 const SkillTeleport = phoebeAction("Skill - To Where Light Shines (Teleport)", {
   input: Input.Skill, inputPriority: 1, after: [Skill], holds: RING_OF_MIRRORS,
   cooldown: 42,
@@ -152,14 +133,12 @@ const Refracted = phoebeAction("Skill - Ring of Mirrors: Refracted Holy Light", 
   node: Node.Skill, type: Type.Basic, bullets: [{ hitFrame: 6, mv: 1492 }, { hitFrame: 18, mv: 1492 }],
 });
 
-// --- Radiant Invocation: the two stance casts, and the Starflash that spends what they restore.
 const HeavyAbs = phoebeAction("Forte Heavy - Absolution Litany", {
   animFrames: 66, castPriority: 3,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 48, commitFrame: 0, mv: 63819, energy: 1000, offtune: 32872,
       updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 1) },
   ], castConcerto: 1000,
-  // restores the full 60, and only once Divine Voice is exhausted
   castForte2: 60, input: Input.BasicHold, maxForte2: 0,
   updateBuffs: () => {
     revokeCurrent(CONFESSION);
@@ -179,9 +158,7 @@ const SkillConf = phoebeAction("Forte Skill - Utter Confession", {
   },
 });
 
-/** Heavy Attack: Starflash — 30 Divine Voice, castable while any remains. Each stance has its own
- *  form below; this stanceless one never has Divine Voice to spend. */
-const FHA = phoebeAction("Forte Heavy - Starflash", {
+const FHA = phoebeAction("Forte Heavy - Starflash", { castStamina: -2500,
   animFrames: 55, castPriority: 3,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 28, mv: 8269, energy: 153, concerto: 138, offtune: 6467 },
@@ -191,15 +168,14 @@ const FHA = phoebeAction("Forte Heavy - Starflash", {
   castForte2: -30, input: Input.BasicHold, holds: STARFLASH_READY, minForte2: 1,
   updateBuffs: () => revokeCurrent(STARFLASH_READY),
 });
-/** Absolution's Starflash: 15 Divine Voice, and 256% amplification against a Frazzled target. */
-const FHA_ABS = FHA.variant("Forte Heavy - Starflash (Absolution)", { inputPriority: 2, castPriority: 3,
+const FHA_ABS = FHA.variant("Forte Heavy - Starflash (Absolution)", { castStamina: -2500, inputPriority: 2,
+  castPriority: 3,
   holds: [ABSOLUTION, STARFLASH_READY], minForte2: 1,
   castForte2: -15,
   applyStats: () => {
     if (stacksOfEnemy(SPECTRO_FRAZZLE) > 0) addStat(Stat.Amp, 256);
   },
 });
-/** The Starflash a rotation writes: her stance's own, Confession's S3 form once S3 is held. */
 const Starflash = new Action("Starflash Resolver", { resolve: () => {
   if (isHeld(ABSOLUTION)) return FHA_ABS;
   if (!isHeld(CONFESSION)) return FHA;
@@ -209,11 +185,8 @@ const StarflashFreeAbs = FHA_ABS.variant("Forte Heavy - Starflash (Ring of Mirro
   cast: Cast.None, castForte2: 0, input: undefined, updateBuffs: undefined,
 });
 
-/** Dawn of Enlightenment's one hit, by stance and S1: each its own nanoka row (encore 1506202092-095),
- *  off-tune included — 4.8 plain, 8.4 in Absolution, 4.8 in Absolution at S1, 8.4 in Confession at S1. */
 const libHit = (mv: number, offtune: number) => [{ hitFrame: 186, mv, offtune, updateDebuffs: () => {
   if (!isHeld(CONFESSION)) return;
-  // S1 puts on the most the target can hold instead of the flat eight
   applyEnemy(SPECTRO_FRAZZLE, isHeld(PHOEBE_S1) ? currentTeam().enemyMax(SPECTRO_FRAZZLE) : 8);
 } }];
 const LibPlain = phoebeAction("Liberation - Dawn of Enlightenment", {
@@ -223,7 +196,6 @@ const LibPlain = phoebeAction("Liberation - Dawn of Enlightenment", {
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
   bullets: libHit(40160, 48000), castEnergy: -12500,
 });
-/** The Liberation a rotation writes: the row her stance and S1 call for, read at the cast. */
 const Liberation = new Action("Liberation Resolver", {
   cast: Cast.Liberation,
   resolve: () => {
@@ -240,8 +212,6 @@ const Intro = phoebeAction("Intro - Golden Grace", {
     offtune: 8000 }],
 });
 
-/** Attentive Heart: 528.41% of ATK, x3.55 in Absolution, and in Confession Silent Prayer onto the
- *  whole team, with the slowed tick interval onto the target. */
 const Outro = phoebeAction("Outro - Attentive Heart", {
   animFrames: 180, animPriority: { 0: 10 }, castPriority: 10,
   cast: Cast.Outro, type: Type.Outro, bullets: [
@@ -266,13 +236,8 @@ const Outro = phoebeAction("Outro - Attentive Heart", {
   },
 });
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** Presence (Inherent Skill): one more Mid-air Heavy Attack, which is traversal — a no-op held
- *  for the name. */
 const PHOEBE_INHERENT_1 = new Inherent({ name: "Inherent: Presence" });
 
-/** Revelation (Inherent Skill): +12% Spectro DMG Bonus in either stance. */
 const PHOEBE_INHERENT_2 = new Inherent({
   name: "Inherent: Revelation",
   applyStats: () => {
@@ -280,31 +245,19 @@ const PHOEBE_INHERENT_2 = new Inherent({
   },
 });
 
-/** Silent Prayer: 30s, so permanent once it lands. Team-wide rather than the "Resonator on the
- *  field" handoff its own text describes, because what it amplifies is Spectro Frazzle DMG — and a
- *  status's rungs fire on whoever *applied* it, which is rarely whoever received the handoff. In a
- *  Zani team that is the whole of it: every Heliacal Ember row lands on Phoebe's or Spectro
- *  Rover's slot while Zani is the one who intro'd behind the Outro, so a single-holder buff would
- *  have amplified none of the damage it exists to amplify. Phoebe is not excluded for the same
- *  reason — she is one of the appliers those rows are filed under. The Spectro RES shred is
- *  target-side anyway and reaches every attacker once any member holds this. */
+// Team-wide, though the text hands it to one Resonator: Spectro Frazzle DMG belongs to whoever
+// applied it, rarely the one who came in.
 const SILENT_PRAYER = new Buff({
   name: "Phoebe: Silent Prayer",
   stats: [[Stat.Amp, 100, Subtype.SpectroFrazzle]],
   applyStats: () => addEnemyStat(EnemyStat.ResReduce, 10, Attribute.Spectro),
 });
 
-/** S2's Confession half: another 120% on Silent Prayer's own amplification, granted the same way
- *  rather than the buff above having to know which sequence level put it up. */
 const SILENT_PRAYER_S2 = new Buff({
   name: "Phoebe S2: A Boat Adrift in Tears",
   stats: [[Stat.Amp, 120, Subtype.SpectroFrazzle]],
 });
 
-/* -------------------------------------------------------------------------------- sequences */
-
-/** S1: the Liberation's own multipliers and the Confession Frazzle cap — paid out on the cast
- *  itself, which is where both halves are read. */
 const PHOEBE_S1 = new Sequence({ name: "Phoebe S1: Warm Light and Bedside Wishes" });
 const LibAbsolution = LibPlain.variant("Liberation - Dawn of Enlightenment (Absolution)",
   { inputPriority: 2, castPosition: Position.Grounded, holds: ABSOLUTION, lacks: PHOEBE_S1, bullets: libHit(142567,
@@ -317,37 +270,30 @@ const LibConfession = LibPlain.variant("Liberation - Dawn of Enlightenment (Conf
 const LibConfessionS1 = LibPlain.variant("Liberation - Dawn of Enlightenment (Confession S1)",
   { inputPriority: 1, castPosition: Position.Grounded, holds: [CONFESSION, PHOEBE_S1], bullets: libHit(76304, 84000) });
 
-/** S2: Absolution amplifies her Outro against a Frazzled target; Confession pays into Silent
- *  Prayer. Both halves live on the casts that grant them (the Outro above). */
 const PHOEBE_S2 = new Sequence({ name: "Phoebe S2: A Boat Adrift in Tears" });
 
-/** S3: Starflash's multiplier x1.91 in Absolution — nanoka's twin row (82.69% -> 157.92%). In
- *  Confession it is FHA_S3, which the rotation's Starflash resolves to while this is held. */
 const PHOEBE_S3 = new Sequence({
   name: "Phoebe S3: Daisy Wreaths and Dreams",
   applyStats: () => {
     if (runningAction(FHA_ABS) || runningAction(StarflashFreeAbs)) addStat(Stat.MulMv, 91);
   },
 });
-/** Confession's Starflash: the same 30, laying five Spectro Frazzle. */
 const FHA_CONF = FHA.variant("Forte Heavy - Starflash (Confession)",
-  { inputPriority: 1, holds: [CONFESSION, STARFLASH_READY], lacks: PHOEBE_S3, minForte2: 1, bullets: [
+  { castStamina: -2500, inputPriority: 1, holds: [CONFESSION, STARFLASH_READY], lacks: PHOEBE_S3, minForte2: 1,
+    bullets: [
     { hitFrame: 28, mv: 8269, energy: 153, concerto: 138, offtune: 6467,
       updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 5) },
     { hitFrame: 34, commitFrame: 28, mv: 8269, energy: 153, concerto: 138, offtune: 6467 },
     { hitFrame: 40, commitFrame: 28, mv: 8269, energy: 153, concerto: 138, offtune: 6467 },
   ]});
-/** S3's Confession Starflash: nanoka's own twin row (288.56%), whose off-tune is 0.1467 against
- *  the base row's 0.6467 — a separate entry, so a form of its own rather than a multiplier. */
-const FHA_S3 = FHA.variant("Forte Heavy - Starflash (S3 Confession)", { inputPriority: 1, holds: [CONFESSION, PHOEBE_S3,
+const FHA_S3 = FHA.variant("Forte Heavy - Starflash (S3 Confession)", { castStamina: -2500, inputPriority: 1,
+  holds: [CONFESSION, PHOEBE_S3,
   STARFLASH_READY], minForte2: 1, bullets: [
     { hitFrame: 28, mv: 28856, energy: 153, concerto: 138, offtune: 1467,
       updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 5) },
     { hitFrame: 34, commitFrame: 28, mv: 28856, energy: 153, concerto: 138, offtune: 1467 },
     { hitFrame: 40, commitFrame: 28, mv: 28856, energy: 153, concerto: 138, offtune: 1467 },
   ]});
-/** S6's extra Starflash at the ring's location: no Divine Voice, and not a Heavy Attack cast —
- *  so it needs no readied Heavy, consumes none, and never opens or closes anything. */
 const StarflashFreeConf = FHA_CONF.variant("Forte Heavy - Starflash (Ring of Mirrors, Confession)", {
   cast: Cast.None, castForte2: 0, input: undefined, updateBuffs: undefined,
 });
@@ -355,8 +301,6 @@ const StarflashFreeS3 = FHA_S3.variant("Forte Heavy - Starflash (Ring of Mirrors
   cast: Cast.None, castForte2: 0, input: undefined, updateBuffs: undefined,
 });
 
-/** S4: any of her four Basic-chain presses landing takes 10% Spectro RES off the target for 30s
- *  — permanent once it lands, so a plain debuff nothing revokes. */
 const S4_SPECTRO_RES = new Debuff({
   name: "Phoebe S4: Ringing Bells on Wings Aloft",
   applyStats: () => addEnemyStat(EnemyStat.ResReduce, 10, Attribute.Spectro),
@@ -367,8 +311,6 @@ const PHOEBE_S4 = new Sequence({
     to: BuffTarget.Enemy }],
 });
 
-/** S5: +12% Spectro DMG Bonus for 15s off Intro Skill Golden Grace — a short self window, lost
- *  after her outro. */
 const S5_SPECTRO = new Buff({
   name: "Phoebe S5: Prayer to the Distant Light", duration: 60 * 15,
   stats: [[Stat.DmgBonus, 12, Attribute.Spectro]],
@@ -378,8 +320,6 @@ const PHOEBE_S5 = new Sequence({
   grants: [{ on: onAction(Intro), buff: S5_SPECTRO }],
 });
 
-/** S6: summoning the ring in either stance grants +10% ATK for 20s and fires a free Starflash at
- *  it. The extra stagnation the node also grants is nothing this engine models. */
 const S6_ATK = new Buff({
   name: "Phoebe S6: Whispering Chirps in Silence", duration: 60 * 20,
   stats: [[Stat.BonusAtk, 10]],
@@ -401,9 +341,6 @@ const PHOEBE_TALENTS = new Talent({
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritDmg, 16]],
 });
 
-/** Her, as a Resonator. Divine Voice (forte2) is her only gauge here — see the header for why
- *  Prayer is not one. */
-// Prayer is deliberately not modelled: it is only a 24s cooldown on entering a stance, which a visit does once
 const PHOEBE_RESONATOR = new Resonator({
   id: 1506,
   body: Body.FemaleMS,
@@ -424,17 +361,9 @@ const PHOEBE_RESONATOR = new Resonator({
   stats: [[Stat.BaseHp, 10825], [Stat.BaseAtk, 412.5], [Stat.BaseDef, 1258.8866]],
 });
 
-/* --------------------------------------------------------------------------------- rotations */
-
-// a swap-in's Basic 1: Chamuel's Star with the ring still out (a later loop), else O Come Divine Light
 const BA1Resolver = new Action("Basic 1 Resolver", { cast: Cast.Basic, resolve: () => (isHeld(RING_OF_MIRRORS) ? CBA1
   : BA1) });
-/** Confession, the support visit: the ring, then two Chamuel's Star chains each opening a
- *  Starflash (5 Spectro Frazzle, 30 Divine Voice) — which empties the bar exactly — then Utter
- *  Confession to refill it and re-enter the stance, the Liberation's eight stacks, and the Outro
- *  that hands Silent Prayer on. 101.5 Concerto over the visit, so the Outro fires. */
 const PHOEBE_CONFESSION_ROTATION = new Rotation([
-  // leading, she has no Intro's 10 Concerto: one more chains make up the OUTRO's 100
   SWAPIN, BA1Resolver, SkillConf, Liberation, Skill.dash(),
   CBA123, Starflash,
   CBA123.dash(),
@@ -445,9 +374,6 @@ const PHOEBE_CONFESSION_ROTATION = new Rotation([
   CBA123, Starflash, HERON.insta(), Outro,
 ]);
 
-/** Absolution: Starflash costs 15 instead of 30, so the same bar pays for four of them, and it is
- *  those four the stance is built around. Absolution Litany banks only 10 Concerto against Utter
- *  Confession's 40, which is exactly why this loop needs the two extra chains to reach 100. */
 const PHOEBE_ABSOLUTION_ROTATION = new Rotation([
   Intro, CAPITANEUS, Liberation, HeavyAbs.dash(), Skill.dash(),
   CBA123, Starflash,
@@ -456,8 +382,6 @@ const PHOEBE_ABSOLUTION_ROTATION = new Rotation([
   CBA123, Starflash,
   Outro,
 ]);
-
-/* ---------------------------------------------------------------------------------- loadouts */
 
 const PHOEBE_BUILD = {
   resonator: PHOEBE_RESONATOR,

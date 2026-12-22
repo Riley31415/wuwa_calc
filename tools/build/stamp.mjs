@@ -1,5 +1,3 @@
-// node tools/build/stamp.mjs — minify src/page/index.css into dist/bundle/index.min.css, then write the build id (a hash of
-// that and dist/bundle/*.js) into every page: the sheet and entry script are fetched as ?v=<id>, cached until it changes.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { transformSync } from "esbuild";
@@ -10,10 +8,10 @@ const write = (url, text) => {
   let was = null;
   try {
     was = readFileSync(url, "utf8");
-  } catch { /* not written yet */ }
+  } catch {}
   if (text !== was) writeFileSync(url, text);
 };
-// the pages load the minified sheet, tools/ pages the source; both sit two folders down, so its url()s hold for either
+// source and minified sheet both sit two folders down, so the relative url()s hold in either
 const css = transformSync(readFileSync(new URL("src/page/index.css", root), "utf8"), { loader: "css", minify: true }).code;
 write(new URL("index.min.css", bundle), css);
 

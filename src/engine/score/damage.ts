@@ -1,52 +1,31 @@
-/**
- * The damage formula, transcribed from Calculator!BY:CI (see FINDINGS.md §3 step 5).
- *
- * Inputs arrive in the authoring units — ratio stats in percent, motion values in percent —
- * so everything is scaled here. The floors are load-bearing: the TUNETEST sheet's observed
- * in-game numbers only line up with the rounding in place.
- *
- * dot and tune scalings deliberately bypass damage bonus, res/def ignore and crit. Dot also
- * bypasses every amplification, unique amp and Damage Reduce but the kind scoped to the Negative Status
- * it is — that one scope is the whole of what a status's own damage scales with.
- */
 import type { Action } from "../def/action.js";
 import { Stat, EnemyStat, Scaling, MV_UNIT } from "../def/stats.js";
 import type { StatRow } from "../state/row.js";
 
-/** A resolved action snapshot, from `State.resolve()` — everything the formula reads off it. */
 export interface Snapshot {
   action: Action;
   stat(key: Stat | EnemyStat): number;
-  /** `stat()`'s own backing array, indexed by the stat itself — what the formula below reads. */
   stats: StatRow;
   atk: number;
   hp: number;
   def: number;
   amp: number;
-  /** The part of `amp` that came in scoped to a `Subtype` — all a dot hit reads (see `ampFactor`). */
   subtypeAmp: number;
-  /** The parts of Crit Rate/Crit DMG scoped to a `Subtype` — the only crit a dot or tune hit has. */
   subtypeCritRate: number;
   subtypeCritDmg: number;
-  /** The parts of the unique amps / Damage Reduce scoped to a `Subtype` — all a dot hit reads of them. */
   subtypeUniqueAmp1: number;
   subtypeUniqueAmp2: number;
   subtypeDamageReduce: number;
   dmgBonus: number;
-  /** The enemy's own current resistance to this action's element, and current defence — both
-   *  read off `Enemy` at resolve time (base plus whatever debuffs contributed this pass). */
   enemyRes: number;
   enemyDef: number;
 }
 
-/** Every fight in this calculator runs at level 90: the resonator's own level */
 export const RESONATOR_LEVEL = 90;
 
-/** The enemy off-tune bar's own ceiling, x10000 like every `offtune` an action declares */
-// this is for 4c tier enemies. 3c/1c are lower.
+// A 4-cost enemy's bar (3- and 1-cost ones are lower), x10000.
 export const ENEMY_MAX_OFFTUNE = 392_000;
 
-/** Negative Status damage's level constant, by resonator level (index 0 = level 1) */
 const DOT_BY_LEVEL = [
   11, 11, 12, 12, 13, 14, 14, 15, 15, 16, 17, 17, 18, 19, 20, 20, 21, 22, 23, 24,
   27, 31, 35, 38, 42, 45, 49, 53, 56, 60, 63, 65, 68, 70, 73, 75, 78, 80, 83, 85,
@@ -56,8 +35,8 @@ const DOT_BY_LEVEL = [
   4082,
 ];
 
-/** Tune damage's level factor by resonator level (index 0 = level 1), times the enemy's max off-tune.
- *  Each is n/392000 cut to 15 digits, so the product is rounded; levels 2 and 4 are speculative */
+// By resonator level, times the enemy's max off-tune: each is n / 392000 cut to 15 digits, so the
+// product is rounded. Levels 2 and 4 are speculative.
 const TUNE_BY_LEVEL = [
   0.000079081632653, 0.000084183673469, 0.000089285714286, 0.000089285714286, 0.000089285714286,
   0.000094387755102, 0.000099489795918, 0.000104591836735, 0.000109693877551, 0.000114795918367,
@@ -79,7 +58,6 @@ const TUNE_BY_LEVEL = [
   0.021140306122449, 0.022188775510204, 0.02327806122449, 0.024408163265306, 0.025579081632653,
 ];
 
-/** Old: the previous tune level factors, which the engine floored (same integers at every level) */
 const OLD_TUNE_BY_LEVEL = [
   0.000079477599, 0.000084438532, 0.000089340976, 0.000089771389, 0.000089712757,
   0.000094505245, 0.000099726371, 0.000104890178, 0.000109998241, 0.000115052083,
@@ -104,26 +82,14 @@ const OLD_TUNE_BY_LEVEL = [
 export const DOT_CONSTANT = DOT_BY_LEVEL[RESONATOR_LEVEL - 1]!;
 export const TUNE_CONSTANT = Math.round(TUNE_BY_LEVEL[RESONATOR_LEVEL - 1]! * ENEMY_MAX_OFFTUNE);
 
-/**
- * The action's motion value after everything that changes it, in percent:
- *
- *     (base + added) x (1 + bonus) x (1 + special bonus)
- *
- * The addition happens first and in the action's own units, so a kit that adds motion value
- * outright does not have to be re-expressed as a multiplier of whatever the action started at.
- */
 export const mvPercent = (snapshot: Snapshot): number =>
   (snapshot.action.mv + snapshot.stats[Stat.AddMv]!)
   * (1 + snapshot.stats[Stat.MulMv]! / 100);
 
-/** Dot damage bypasses ignore and shred; both helpers below need to know. */
 const notDotFor = (snapshot: Snapshot): number =>
   (snapshot.action.scaling !== Scaling.Dot ? 1 : 0);
 
-/** The scalar forms of the enemy-side terms, off the figures alone: `damageFactorsInto()` (the search's
- *  per-variant path, which has no Snapshot object) and the Snapshot forms below share them, so the
- *  two can't drift. */
-// the game floors the reduced DEF, then subtracts the pen (off base) unfloored, then multiplies the new
+// The game floors the reduced DEF, then subtracts the pen (off base) unfloored.
 const shredOf = (stats: StatRow, notDot: number, base: number): number =>
   1 - ((1 - notDot * stats[Stat.DefIgnore]! / 100) * (Math.floor(base * (1 - stats[EnemyStat.DefReduce]! / 100))
     - base * notDot * stats[Stat.DefPen]! / 100)) / base;
@@ -137,29 +103,19 @@ const resFactorFrom = (finalRes: number): number =>
 export const OWN_DEF = 800 + RESONATOR_LEVEL * 8;
 const defFactorFrom = (finalDef: number): number => OWN_DEF / (OWN_DEF + finalDef);
 
-/**
- * How much of the enemy's defence ignore, reduce and shred strip away, **as a fraction of its
- * base** — 0 means untouched, 0.3 means it is defending with 30% less than it started the fight
- * with. The base itself (`snapshot.enemyDef`) already carries the enemy's own level and any
- * debuffs on it.
- */
 export function effectiveShred(snapshot: Snapshot): number {
   return shredOf(snapshot.stats, notDotFor(snapshot), snapshot.enemyDef);
 }
 
-/** The enemy's resistance after ignore and shred, in percent units. May go negative. */
 export function effectiveRes(snapshot: Snapshot): number {
   return resOf(snapshot.stats, notDotFor(snapshot), snapshot.enemyRes);
 }
 
-/** The enemy's resistance turned into the multiplier the formula uses. */
 export function resFactorOf(snapshot: Snapshot): number {
   return resFactorFrom(effectiveRes(snapshot) / 100);
 }
 
-/** The enemy's defence turned into the multiplier the formula uses. */
 export function defFactorOf(snapshot: Snapshot): number {
-  // the ratio the table shows, back out to the absolute defence the formula divides by
   return defFactorFrom((1 - effectiveShred(snapshot)) * snapshot.enemyDef);
 }
 
@@ -183,20 +139,11 @@ export interface DamageFactors {
   avg: number;
 }
 
-/**
- * Every term of the damage formula, kept apart so the table can show the whole product rather
- * than only its result.
- *
- * @returns each multiplier, plus the `avg` they come to
- */
 export function damageFactors(snapshot: Snapshot): DamageFactors {
   const { action } = snapshot;
-  const s = (k: Stat) => snapshot.stats[k]! / 100;   // ratio stats
+  const s = (k: Stat) => snapshot.stats[k]! / 100;
   const { scaling } = action;
 
-  // A rotation marker rather than a cast (rotation.ts's own INTRO and friends): no scaling, and
-  // the Action constructor forbids that on anything carrying a motion value, so there is nothing
-  // to multiply and every term is reported as the neutral value it would have been.
   if (scaling === null) {
     return {
       scaling: null, finalMv: 0, finalStat: 0,
@@ -207,8 +154,6 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
     };
   }
 
-  // Fixed reads no stat and takes no buff — its own mv is the damage, full stop. Every other
-  // factor is reported as a neutral 1 so the table still has something to show per term.
   if (scaling === Scaling.Fixed) {
     return {
       scaling, finalMv: action.mv / MV_UNIT, finalStat: 100,
@@ -232,44 +177,27 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
     : NaN
   );
 
-  // motion values are held in hundredths of a percent, so 30734 is a 3.0734x multiplier
   const finalMv = mvPercent(snapshot) / (100 * MV_UNIT);
 
-  // Amplification is the one thing a dot hit does read (the migrated sheet's own `specialAmp`
-  // column) — but only the part scoped to the Negative Status it is, never plain or element-scoped
-  // amplification. That split can't be made from `amp` here, since every matching scope is already
-  // summed into it, so evaluate.ts keeps the scoped part alongside (see `subtypeAmp` there).
   const ampFactor = 1 + ((notDot ? snapshot.amp : snapshot.subtypeAmp) / 100) * notTune;
   const bonusFactor = 1 + (snapshot.dmgBonus / 100) * notDot * notTune;
-  // Tune break boost multiplies tune damage and nothing else. It is part of the formula rather
-  // than something the tune break converts into amplification on itself: the ordinary damage
-  // bonus and amplification are both gated off for tune, so this is the multiplier tune has.
-  // ...and it divides its own points down rather than going through `s()`: Tune Break Boost is
-  // not a ratio stat (see stats.ts's own PERCENT_STATS), it is a count that happens to buy 1% each.
   const tbbFactor = 1 + (snapshot.stats[Stat.TBB]! / 100) * (1 - notTune);
-  // Tune Concord reads the enemy's RES but not its DEF
   const resFactor = resFactorOf(snapshot);
   const defFactor = scaling === Scaling.Concord ? 1 : defFactorOf(snapshot);
-  // each unique amp is its own keyed bucket, and Damage Reduce the target's `(1 - x)`, floored at 0 as
-  // the game's min(x, 1); a dot reads only the parts scoped to its Negative Status, as amp above
   const uniqueAmp1Factor = 1 + (notDot ? s(Stat.UniqueAmp1) : snapshot.subtypeUniqueAmp1 / 100);
   const uniqueAmp2Factor = 1 + (notDot ? s(Stat.UniqueAmp2) : snapshot.subtypeUniqueAmp2 / 100);
   const reduceFactor = Math.max(0, 1 - (notDot ? s(Stat.DamageReduce) : snapshot.subtypeDamageReduce / 100));
-  // the Matrix Equalizer divides Matrix Mode's baseline back out wherever unscoped Damage Reduce lands
   const matrixFactor = 1 / (1 + notDot * s(Stat.MatrixEqualizer));
 
-  // dot and tune crit only off the Negative-Status-scoped crit (Hsin's S6) — with none, a flat 1
   const special = !(notDot * notTune);
   const critMult = special ? (snapshot.subtypeCritDmg ? snapshot.subtypeCritDmg / 100 : 1) : s(Stat.CritDmg);
   const cr = special ? snapshot.subtypeCritRate / 100 : s(Stat.CritRate);
-  // what an average hit is worth: every hit crits above 100% rate, otherwise the blend
   const critFactor = cr >= 1 ? critMult : (1 - cr) + critMult * cr;
 
   const noCrit = finalMv * finalStat * ampFactor * bonusFactor * tbbFactor
     * resFactor * defFactor * uniqueAmp1Factor * uniqueAmp2Factor * reduceFactor * matrixFactor;
 
-  // the game floors the damage number it deals, so every figure leaving here is a whole one —
-  // the factors above stay exact, and a trace's product can sit a fraction off what it totals to
+  // The game floors the number it deals; the factors stay exact.
   return {
     scaling, finalMv, finalStat,
     ampFactor, bonusFactor, tbbFactor, resFactor, defFactor, uniqueAmp1Factor, uniqueAmp2Factor, reduceFactor,
@@ -281,23 +209,16 @@ export function damageFactors(snapshot: Snapshot): DamageFactors {
   };
 }
 
-/**
- * `floor(base) + floor(floor(base) x bonus%) + flat` — the one fold ATK, HP and DEF each come out of
- * the totals by, and the only place that formula is written. The base is the resonator's own base
- * line plus the weapon's. All of it stays unscoped.
- */
 export const foldStat = (stats: StatRow, base: Stat, bonus: Stat, flat: Stat): number => {
   const b = Math.floor(stats[base]!);
   return b + Math.floor(b * stats[bonus]! / 100) + stats[flat]!;
 };
 
-/** Where each of a row's factors sits in its stretch of `FACTOR_COUNT` (`damageFactorsInto()`). */
 const F_ADD_MV = 0, F_MUL_MV = 1, F_STAT = 2, F_AMP = 3, F_BONUS = 4, F_TBB = 5, F_RES = 6, F_DEF = 7, F_UA1 = 8,
   F_UA2 = 9, F_REDUCE = 10, F_MATRIX = 11, F_CRIT = 12;
 export const FACTOR_COUNT = 13;
 
-/** `damageFactors()` off the figures, split at the motion value, same expressions in the same order:
- *  every factor but the motion value into `out[at...]`, which `avgFromFactors()` then heads. */
+// The same expressions in the same order as `damageFactors()`, so both round alike.
 export function damageFactorsInto(
   out: Float64Array, at: number, scaling: Scaling | null, stats: StatRow, atk: number, hp: number, def: number,
   amp: number, subtypeAmp: number, dmgBonus: number, subtypeCritRate: number, subtypeCritDmg: number,
@@ -331,7 +252,6 @@ export function damageFactorsInto(
   out[at + F_CRIT] = cr >= 1 ? critMult : (1 - cr) + critMult * cr;
 }
 
-/** The average hit of motion value `mv` off a row's factors (`damageFactorsInto()`). */
 export function avgFromFactors(f: Float64Array, at: number, scaling: Scaling | null, mv: number): number {
   if (scaling === null) return 0;
   if (scaling === Scaling.Fixed) return Math.floor(mv / MV_UNIT);
@@ -341,4 +261,3 @@ export function avgFromFactors(f: Float64Array, at: number, scaling: Scaling | n
     * f[at + F_MATRIX]!;
   return Math.floor(noCrit * f[at + F_CRIT]!);
 }
-

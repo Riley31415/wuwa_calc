@@ -18,42 +18,27 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { GLOMMOTH_MAINSLOT, QUIET_SNOWFALL_2PC, QUIET_SNOWFALL_5PC, GLOMMOTH } from "../../echoes/lahairoi.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function lucillaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Glacio, scaling: Scaling.Atk, ...def });
 }
 
-// energy/concerto/offtune all come off nanoka's own per-hit Damage Data (energy/Elemental DMG
-// columns straight off each named hit, offtune off its Weakness Break DMG column), not the
-// migrated sheet — that sheet predates offtune entirely and undercounted several figures
-// outright. Liberation costs no Resonance Energy at all (maxEnergy: 0 below), so no energy field.
-// Clip It and Oblivion (Chafe) each inflict a stack of Glacio Chafe
 const CHAFES = { updateDebuffs: () => applyEnemy(GLACIO_CHAFE, 1) };
-/** The Glacio Chafe hits of her own visit, filed under one field her Intro opens (Hiyuki's Glacio
- *  Bite does the same): the shared rungs, somewhere of hers to sit in the table. */
 const CHAFE_FIELD = new ActionField("Lucilla: Glacio Chafe");
 const CHAFE_WINDOW = new Buff({ field: CHAFE_FIELD });
 const CHAFE_RUNGS: (Action | null)[] = GLACIO_CHAFE_ACTIONS.map((a) => a?.variant(a.name, { field: CHAFE_FIELD }) ??
   null);
-/** Reminiscence: entered by Clear As Day, ended by Letting It Go — the stance Tracing Forms,
- *  Letting It Go and Clip It: Hard Cut are cast from. */
 const REMINISCENCE = new Buff({ name: "Lucilla: Reminiscence" });
-// Reminiscence replaces her Intro, Basic Attack and Dodge Counter (its plunge stands in for its own,
-// see swapInAir) and bars her Resonance Skill and Liberation
 const Intro = lucillaAction("Intro - Clip It", { input: Input.Intro, lacks: REMINISCENCE,
   endPosition: Position.Grounded, animFrames: 81, blocks: { swap: 82 }, animPriority: { 42: 4 }, castPriority: 11,
     motionStop: [6, 79],
    node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 38, mv: 9742, energy: 1175,
      concerto: 413, offtune: 5600, forte1: 100, ...CHAFES }], updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1),
 });
-/** Clip It's Reminiscence form: its own hit and Chafe stack, no Trace (only Clip It restores any). */
 const HardCut = lucillaAction("Intro - Clip It: Hard Cut", { endPosition: Position.Grounded, qteFrames: 5,
   input: Input.Intro, holds: REMINISCENCE, animFrames: 52, blocks: { swap: 52 }, castPriority: 11, motionStop: [5, 51],
     node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 27, mv: 14941, energy: 1209,
     concerto: 493, offtune: 6680, ...CHAFES }], updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1),
 });
-// mutually exclusive: Echo hands off MONTAGE_HANDOFF, Chafe grants MONTAGE_CHAFE team-wide
 const Outro = lucillaAction("Outro - Montage", {
   animFrames: 0,
   cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
@@ -63,11 +48,11 @@ const Outro = lucillaAction("Outro - Montage", {
   }
 });
 
-// normal attacks: Basic 1/2, Basic 3 (Focus Ring, always assumed Perfect/Commendable)
 const BA1 = lucillaAction("Basic - Snapshot 1", { input: Input.Basic, castPosition: Position.Grounded,
   lacks: REMINISCENCE, animFrames: 30, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 14, mv: 5929, energy: 107, concerto: 171, offtune: 3408 }]});
-const MA = lucillaAction("Mid-air - Snapshot Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const MA = lucillaAction("Mid-air - Snapshot Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 0, mv: 8629, energy: 155, concerto: 366, offtune: 4960 }] });
 const DC = lucillaAction("Dodge Counter - Snapshot", { inputPriority: 10, input: Input.Basic, after: [SUCCESSFUL_DODGE],
@@ -77,12 +62,7 @@ const DC = lucillaAction("Dodge Counter - Snapshot", { inputPriority: 10, input:
     { hitFrame: 24, mv: 8290, energy: 149, concerto: 352, offtune: 4766 },
   ] });
 
-// Phantom Frame (the pull-in dash, held to deploy Focus Ring) into either Compensate (cursor
-// outside Perfect Focus) or Spotlight (cursor within it); the rotation below only places
-// Spotlight, Compensate exported for completeness.
-// an unheld on-field press casts Compensate directly, so both draw on the one 16s cooldown
 const SKILL_CD = new Cooldown({ frames: 60 * 16 });
-// also reduces the Resonance Skill's own cooldown by 8s
 const Compensate = lucillaAction("Skill - Compensate", { input: Input.Skill, lacks: REMINISCENCE,
   animFrames: 60, castPriority: 5, cooldown: SKILL_CD,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
@@ -93,7 +73,6 @@ const Compensate = lucillaAction("Skill - Compensate", { input: Input.Skill, lac
   ],
   updateBuffs: () => reduceCooldown(SKILL_CD, 60 * 8),
 });
-// Spotlight lays a Chafe stack too, but only in Glacio Chafe mode, on the big shot (wuwalab's frame 101)
 const Spotlight = lucillaAction("Skill - Spotlight", { input: Input.SkillHold, lacks: REMINISCENCE,
   animFrames: 107, castPriority: 5, blocks: { swap: 101 }, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill,
     type: Type.Skill, bullets: [
@@ -109,7 +88,6 @@ const Spotlight = lucillaAction("Skill - Spotlight", { input: Input.SkillHold, l
     { hitFrame: 143, commitFrame: 101, mv: 10980, energy: 558, concerto: 136, offtune: 1841 },
   ],
 });
-// the plunge, Compensate and Spotlight each lead into Basic 2; the dodge counter into Basic 3
 const BA2 = lucillaAction("Basic - Snapshot 2", { input: Input.Basic, inputPriority: 1, after: [BA1, MA, Compensate,
   Spotlight], animFrames: 32, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 14, mv: 2689, energy: 49, concerto: 78, offtune: 1546 },
@@ -119,8 +97,6 @@ const BA3 = lucillaAction("Basic - Snapshot 3 - Commendable", { input: Input.Bas
   animFrames: 106, castPriority: 3, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 50, mv: 23527, energy: 423, concerto: 677, offtune: 13524, forte1: 50 }]});
 
-// Echo Skill DMG under Echo mode; Chafe mode's own typeOverride makes it Basic Attack DMG instead
-// (see MODE_CHAFE) — one action, not one per mode
 const Liberation = lucillaAction("Liberation - Clear As Day", { input: Input.Liberation, minForte1: 150,
   lacks: REMINISCENCE,
   animFrames: 266, castPriority: 10, timestop: [3, 266], motionStop: [3, 266], cooldown: 60 * 25,
@@ -134,8 +110,6 @@ const Liberation = lucillaAction("Liberation - Clear As Day", { input: Input.Lib
   },
 });
 
-// Reminiscence: Basic Attack - Tracing Forms (unconditionally Basic Attack DMG) and Letting It Go
-// (mode-typed). Stage 3 itself triggers Oblivion once per Photo actually banked (forte1, max 3).
 const UBA1 = lucillaAction("Basic - Tracing Forms 1", { input: Input.Basic, inputPriority: 1,
   castPosition: Position.Grounded, holds: REMINISCENCE, animFrames: 27, castPriority: 2, node: Node.Liberation,
   cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -148,12 +122,10 @@ const UBA2 = lucillaAction("Basic - Tracing Forms 2", { input: Input.Basic, inpu
     { hitFrame: 10, mv: 5977, energy: 84, concerto: 161, offtune: 2672 },
     { hitFrame: 31, mv: 8965, energy: 126, concerto: 241, offtune: 4008 },
   ]});
-// Hard Cut leads into Stage 3 too
 const UBA3 = lucillaAction("Basic - Tracing Forms 3", {
   input: Input.Basic, inputPriority: 2, after: [UBA2, HardCut], holds: REMINISCENCE, animFrames: 142, castPriority: 2,
   node: Node.Liberation, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 34, mv: 5212, energy: 73, concerto: 140, offtune: 2330,
-      // on Stage 3's hit
       updateDebuffs: () => {
         const photos = Math.min(3, Math.floor(forte1() / 50));
         for (let i = 0; i < photos; i++) queue((isHeld(MODE_CHAFE) ? OBLIVION_CHAFE : OBLIVION_ECHO)[i]!);
@@ -168,26 +140,14 @@ const UBA3 = lucillaAction("Basic - Tracing Forms 3", {
   ],
 });
 
-/** Spends a banked Photo for an extra hit — queued by Stage 3 itself. Under Echo mode this is
- *  Echo Skill DMG and a real Echo cast; under Chafe mode it's Basic Attack DMG and inflicts 1
- *  stack of Glacio Chafe. No Energy/Concerto Regen on the page — a real 0. Still two actions,
- *  unlike the Liberation and Letting It Go below: the modes differ in *cast* here too (Echo mode's
- *  is a real Echo cast, what "on Echo cast" watchers fire on; Chafe mode's is no cast at all), and
- *  typeOverride only assigns a damage type. One per Photo, Oblivion 1-3: "Each cast of Oblivion is
- *  considered as casting a different Echo Skill", so each is its own echo name (record.ts's `echoName()`). */
 const OBLIVION_ECHO = [1, 2, 3].map((n) => lucillaAction(`Forte Echo - Oblivion ${n}`, { animFrames: 0,
   castPriority: 2, node: Node.Forte, cast: Cast.Basic, subcast: Cast.Echo, type: Type.Echo,
   bullets: [{ hitFrame: 0, mv: 28548, offtune: 9600 }], castForte1: -50 }));
 const OBLIVION_CHAFE = [1, 2, 3].map((n) => lucillaAction(`Forte - Oblivion ${n} (Chafe)`, { animFrames: 0,
   node: Node.Forte, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 28548, offtune: 9600 }], castForte1: -50,
   ...CHAFES }));
-/** Every Oblivion, either mode. */
 const OBLIVIONS: ReadonlySet<Action> = new Set([...OBLIVION_ECHO, ...OBLIVION_CHAFE]);
 
-// concerto is 7.88 off its own 3 Damage Data hits, plus a separate flat +20 the page states
-// Letting It Go "additionally restores" — both folded into the one number below.
-// Echo Skill DMG, retagged Basic Attack DMG by Chafe mode the same way the Liberation is
-// performed out of Tracing Forms Stage 3, released or finished
 const LettingGo = lucillaAction("Basic - Letting It Go", { input: Input.Auto, inputPriority: 2, after: [UBA3],
   holds: REMINISCENCE, animFrames: 77, animPriority: { 0: 4 }, castPriority: 2, blocks: { swap: 90 },
     node: Node.Liberation,
@@ -196,34 +156,21 @@ const LettingGo = lucillaAction("Basic - Letting It Go", { input: Input.Auto, in
     { hitFrame: 12, commitFrame: 0, mv: 8481, energy: 34, concerto: 79, offtune: 3652 },
     { hitFrame: 24, commitFrame: 0, mv: 8481, energy: 34, concerto: 79, offtune: 3652 },
     { hitFrame: 54, mv: 59364, energy: 234, concerto: 2551, offtune: 25558 },
-  ], // casting it ends Reminiscence
+  ],
   updateBuffs: () => revokeCurrent(REMINISCENCE),
  });
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** A loadout equips exactly one. Neither carries its own stat line — both are pure markers other
- *  pieces read via `isHeld(MODE_ECHO)`, same as checking a sequence Gear. */
 const MODE_ECHO = new ResonanceMode({ name: "Resonance Mode - Echo" });
-/** Chafe mode is also what makes Clear As Day and Letting It Go Basic Attack DMG rather than Echo
- *  Skill DMG — assigned through typeOverride, the first phase of the hit, so every scoped stat
- *  and hit-side isType() check sees Basic. */
 const MODE_CHAFE = new ResonanceMode({
   name: "Resonance Mode - Glacio Chafe",
-  // the retag has to land in the hit's first phase, before anything there reads the type
   updateDebuffs: () => { if (runningAction(Liberation) || runningAction(LettingGo)) typeOverride(Type.Basic); },
 });
 
-/** Slow Motion (Inherent Skill): while casting Spotlight, Echo mode grants the whole team +25%
- *  Echo Skill DMG Bonus for 30s — permanent uptime. Team-wide since it lands on whoever's own
- *  turn it currently is, not just Lucilla's own. */
 const SLOW_MOTION_TEAM = new Buff({
   name: "Inherent: Slow Motion (echo)",
   duration: 60 * 30,
   stats: [[Stat.DmgBonus, 25, Type.Echo]],
 });
-/** Chafe-mode payout: -8% Glacio RES on the target for 30s — a genuine enemy debuff, permanent
- *  uptime once granted. */
 const SLOW_MOTION_CHAFE = new Debuff({
   name: "Inherent: Slow Motion (chafe)",
   duration: 60 * 30,
@@ -238,20 +185,10 @@ const LC_INHERENT_1 = new Inherent({
   },
 });
 
-/** Déjà Vu (Forte Circuit, base kit): Liberation grants 1 stack of Zoom under Echo mode, or 4
- *  stacks of Film Roll under Chafe (see LUCILLA_RESONATOR's own updateBuffs() for the Echo half, LC_INHERENT_2
- *  for the Chafe half). Zoom is team-wide (lands on whichever teammate is attacking); Film Roll
- *  is hers alone. */
 const ZOOM = new Buff({
   name: "Lucilla: Zoom", maxStacks: 4, duration: 60 * 30,
   applyStats: () => { if (isActive()) addStat(Stat.CritDmg, 10 * frozenStacks(), Type.Echo); },
 });
-/** Any *other* active resonator inflicting Glacio Chafe spends a stack of this
- *  Her own casts never trigger it. Cap 10;
- *
- *  Held team-wide, so it ticks on whoever is acting; `currentTeam().slot` is that actor. This runs
- *  in updateDebuffs, where the acting kit's own inflictions have already landed (its gear comes
- *  before team gear in the phase) and its own stacks still reach everything reading `applied()`. */
 const FILM_ROLL: Buff = new Buff({
   name: "Lucilla: Film Roll", maxStacks: 10, duration: 60 * 30,
   updateDebuffs: () => {
@@ -263,23 +200,18 @@ const FILM_ROLL: Buff = new Buff({
   },
 });
 
-/** Remembrance (Inherent Skill): each Photo consumed (each Oblivion cast) grants 1 Zoom under
- *  Echo mode or 2 Film Roll under Chafe — on top of Déjà Vu's own flat Liberation grant. */
 const LC_INHERENT_2 = new Inherent({
   name: "Inherent: Remembrance",
   grants: [{ on: onAction(...OBLIVION_ECHO), buff: ZOOM, to: BuffTarget.Team }, { on: onAction(...OBLIVION_CHAFE),
     buff: FILM_ROLL, stacks: 2, to: BuffTarget.Team }],
 });
 
-/** Clear As Day's own cast: +30% Basic Attack/Echo Skill DMG Bonus (Chafe/Echo), 10s. */
 const LIB_SELF_DMG = new Buff({
   name: "Lucilla: Clear As Day",
   duration: 60 * 10,
   applyStats: () => addStat(Stat.DmgBonus, 30, isHeld(MODE_CHAFE) ? Type.Basic : Type.Echo),
 });
 
-/** Montage (Outro Skill), Echo mode: the incoming resonator gets +50% Echo Skill DMG
- *  Amplification for 14s. */
 const MONTAGE_HANDOFF = new Buff({
   name: "Lucilla: Outro (echo)",
   duration: 60 * 14,
@@ -287,22 +219,17 @@ const MONTAGE_HANDOFF = new Buff({
   lostOnSwap: true,
 });
 
-/** Montage, Chafe mode: +60% Glacio Chafe DMG Amplification for 30s to whoever's active,
- *  team-wide rather than a handoff — permanent uptime once granted. Scoped to
- *  `Subtype.GlacioChafe`, the one amplification a dot hit reads (damage.ts). */
 const MONTAGE_CHAFE = new Buff({
   name: "Lucilla: Outro (chafe)",
   duration: 60 * 30,
   stats: [[Stat.Amp, 60, Subtype.GlacioChafe]],
 });
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from her kit
 const LUCILLA_TALENTS = new Talent({
   name: "Lucilla: Talents",
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritRate, 8]],
 });
 
-// Perfect Focus (Basic 3, Spotlight) is assumed always hit, as the kit page's "perfect" rows are
 const LUCILLA_RESONATOR = new Resonator({
   id: 1109,
   body: Body.FemaleXL,
@@ -323,16 +250,6 @@ const LUCILLA_RESONATOR = new Resonator({
 });
 OWN_CHAFE_RUNGS.set(LUCILLA_RESONATOR, CHAFE_RUNGS);
 
-// the kit page's own line, both modes: a held Phantom Frame -> Spotlight opener, Liberation into
-// Reminiscence, the Tracing Forms combo (Stage 3 auto-queues its own Oblivion/Letting It Go
-// hits) closes it out. The mode held decides the typing (and which Oblivion Stage 3 queues), not
-// the rotation. She's never the team's own lead, so this covers both opener and loop.
-
-/* --------------------------------------------------------------------------------- sequences */
-
-/** S1: +20% Crit. Rate for 10s off Spotlight — a short self buff, so it is gone by her next visit
- *  (CLAUDE.md's own window rule). Its Perfect Focus auto-fill only saves the aim her rows already
- *  assume, and the interrupt immunity is no stat. */
 const DISTANT_NOON = new Buff({
   name: "Lucilla S1: Distant Noon",
   duration: 60 * 10,
@@ -343,11 +260,6 @@ const LC_S1 = new Sequence({
   grants: [{ on: onAction(Spotlight), buff: DISTANT_NOON }],
 });
 
-/** S2, off Clear As Day and branching on the mode she is committed to: Chafe amplifies every
- *  Glacio Chafe around the active resonator by 80% (`Subtype.GlacioChafe`, the one amp a dot hit
- *  reads), Echo hands the team +40% Echo Skill DMG Bonus. Both stand for the whole of Reminiscence
- *  and 30s past it, so both are permanent — and one team buff each, since a teammate holds neither
- *  her mode nor this node to branch on. */
 const SLUMBERING_CHAFE = new Buff({
   name: "Lucilla S2: Slumbering Moonlight (chafe)",
   stats: [[Stat.Amp, 80, Subtype.GlacioChafe]],
@@ -364,14 +276,11 @@ const LC_S2 = new Sequence({
   },
 });
 
-/** S3: +100% DMG Multiplier on Letting It Go. */
 const LC_S3 = new Sequence({
   name: "Lucilla S3: Days Fade Unheard",
   applyStats: () => { if (runningAction(LettingGo)) addStat(Stat.MulMv, 100); },
 });
 
-/** S4: +10% ATK a stack off each Oblivion, up to 3 — 6s, so the three Photos Stage 3 spends and
- *  the Letting It Go behind them are the whole of it. The damage reduction is out of scope. */
 const PAST_FADES = new Buff({
   name: "Lucilla S4: The Past Fades Into Silence", maxStacks: 3, duration: 60 * 6,
   stats: [[Stat.BonusAtk, 10]], perStack: true,
@@ -383,7 +292,6 @@ const LC_S4 = new Sequence({
   },
 });
 
-/** S5: +50% DMG Multiplier on Oblivion, either form. */
 const LC_S5 = new Sequence({
   name: "Lucilla S5: Time is Like a Stream",
   applyStats: () => {
@@ -391,9 +299,6 @@ const LC_S5 = new Sequence({
   },
 });
 
-/** S6: a Remembrance stack per Photo spent, up to 3, each +200% DMG on Letting It Go — which then
- *  spends the lot, so the count it pays on is whatever the Oblivions ahead of it banked. Its
- *  Longing half only refills Trace out of combat. */
 const REMEMBRANCE_S6 = new Buff({
   name: "Lucilla S6: Remembrance", maxStacks: 3,
   applyStats: () => { if (runningAction(LettingGo)) addStat(Stat.DmgBonus, 200 * frozenStacks()); },
@@ -423,12 +328,6 @@ const LC_ROTATION = new Rotation([
   Outro,
 ]);
 
-/* ----------------------------------------------------------------------------------- loadout */
-
-// her real 43311 build: resonator + talents + both Inherent Skills, weapon, mainslot echo,
-// sonata pieces, mainstat/substat, Resonance Mode (Echo). Freeze Frame, her own signature.
-// every echo choice, shared by both her Echo and Chafe mode loadouts — automatically iterated
-// (see gear.ts's own EchoLoadout)
 const LC_ECHOES = [
   new EchoLoadout(BELL_BORNE_GEOCHELONE_MAINSLOT, DREAM_OF_THE_LOST_3PC, MOONLIT_CLOUDS_2PC),
   new EchoLoadout(HERON_MAINSLOT, DREAM_OF_THE_LOST_3PC, MOONLIT_CLOUDS_2PC),
@@ -464,7 +363,6 @@ export const LUCILLA = new Loadout({
   mode: MODE_ECHO,
 });
 
-// same weapons/mainstat/substat/echo choices and rotation, the other Resonance Mode
 export const LUCILLA_CHAFE = new Loadout({
   id: 11092,
   resonator: LUCILLA_RESONATOR,

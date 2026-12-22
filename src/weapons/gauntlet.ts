@@ -1,5 +1,3 @@
-/** Signature Gauntlets weapons. Each export is the weapon's five refinements, R1 first (gear.ts's
- *  own `refinements()`); a number that grows with rank is written as its five values. */
 import { WeaponType, Stat, Attribute, Type, Subtype, Cast } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
@@ -7,10 +5,6 @@ import { casting, applied, onCast, onType, onInflict, onApplied, setStacksSelf }
 import { SHIELD } from "../engine/def/status.js";
 import { TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 
-/** Verity's Handle, Xiangli Yao's sig: Ad Veritatem. +12% Attribute DMG Bonus flat.
- *  Liberation grants +48% Liberation DMG Bonus for 8s, extended by each Skill cast while up —
- *  approximated as a flat re-grant per Skill cast rather than a real countdown. Not owned by any
- *  resonator implemented yet — exported standalone. */
 export const VERITYS_HANDLE = refinements((r, rank) => {
   const AD_VERITATEM = new Buff({
     name: `Verity's Handle: Ad Veritatem${rank}`,
@@ -25,8 +19,6 @@ export const VERITYS_HANDLE = refinements((r, rank) => {
   });
 });
 
-/** Tragicomedy, Roccia's sig: Fool's Warble. +12% ATK flat. Basic Attack or Intro grants
- *  +48% Heavy Attack DMG Bonus for 3s. "Basic Attack" is the cast, not the damage type. */
 export const TRAGICOMEDY = refinements((r, rank) => {
   const FOOLS_WARBLE = new Buff({
     name: `Tragicomedy: Fool's Warble${rank}`,
@@ -41,10 +33,6 @@ export const TRAGICOMEDY = refinements((r, rank) => {
   });
 });
 
-/** Blazing Justice, Zani's sig: Darkness Breaker. +12% ATK flat. A Basic Attack cast opens a 6s
- *  window in which the wielder's damage ignores 8% of the target's DEF and their Spectro Frazzle
- *  DMG is amplified 50% — a short self window, re-opened by every Basic.
- *  "Casting Basic Attack" is the cast, not the damage type. */
 export const BLAZING_JUSTICE = refinements((r, rank) => {
   const DARKNESS_BREAKER = new Buff({
     name: `Blazing Justice: Darkness Breaker${rank}`, duration: 60 * 6,
@@ -61,8 +49,6 @@ export const BLAZING_JUSTICE = refinements((r, rank) => {
   });
 });
 
-/** Solsworn Ciphers, Sigrika's sig: Sunward. +12% ATK flat. Intro/Echo Skill grants +32%
- *  Echo Skill DMG Amp for 15s; dealing Echo Skill DMG makes Aero DMG ignore 10% DEF for 6s. */
 export const SOLSWORN_CIPHERS = refinements((r, rank) => {
   const SUNWARD_AMP = new Buff({
     name: `Solsworn Ciphers: Sunward${rank} (intro/echo)`,
@@ -85,10 +71,6 @@ export const SOLSWORN_CIPHERS = refinements((r, rank) => {
   });
 });
 
-/** Moongazer's Sigil, Iuno's sig: Plenilune Radiance. +12% ATK flat. An Intro or Liberation cast
- *  grants +20% Liberation DMG Bonus for 15s. Per
- *  shield stack her Liberation damage also pierces defence — her own Intro takes that stack
- *  straight to the ceiling, every other shielding cast adds one per shield it declares. */
 export const IUNO_SIG = refinements((r, rank) => {
   const PLENILUNE_DMG = new Buff({
     name: `Moongazer's Sigil: Plenilune Radiance${rank} (intro/lib)`,
@@ -97,7 +79,6 @@ export const IUNO_SIG = refinements((r, rank) => {
   });
   const MOONGAZER_STACKS = new Buff({
     name: `Moongazer's Sigil: Plenilune Radiance${rank} (shield)`, maxStacks: 5, duration: 60 * 7,
-    // scoped to liberation damage — most of Lunar Cycle qualifies, intro/outro/echo don't
     stats: [[Stat.DefIgnore, [7.2, 8.4, 9.6, 10.8, 12][r]!, Type.Liberation]], perStack: true,
   });
   return new Weapon({
@@ -112,11 +93,6 @@ export const IUNO_SIG = refinements((r, rank) => {
   });
 });
 
-/** Daybreaker's Spine, Luuk's sig: Suturing Dayline. +12% ATK flat. Dealing Basic Attack DMG
- *  puts up +20% Spectro DMG Bonus for 4s, and each Tune Strain - Shifting the wielder inflicts (a
- *  cast declaring `strain`) puts up +20% Basic Attack DMG Amplification and 10% DEF ignore on Basic
- *  Attack DMG for 6s — both short self buffs, re-applied by nearly everything he does, lost after
- *  his outro. */
 export const DAYBREAKERS_SPINE = refinements((r, rank) => {
   const SUTURING_DAYLINE_SPECTRO = new Buff({
     name: `Daybreaker's Spine: Suturing Dayline${rank} (basic)`,

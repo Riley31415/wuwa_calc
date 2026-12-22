@@ -10,8 +10,8 @@
       "options": { "cwd": "${workspaceFolder}" },
       "isBackground": true,
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated", "focus": false },
-      "runOptions": { "runOn": "folderOpen" }
+      "presentation": { "reveal": "never", "panel": "dedicated", "focus": false },
+      "runOptions": { "runOn": "folderOpen", "instancePolicy": "terminateOldest" }
     }
   ]
 }

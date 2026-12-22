@@ -17,27 +17,20 @@ import { NEW_STD_PISTOL, STATIC_MIST } from "../../weapons/standard.js";
 import { SOLAR_FLAME } from "../../weapons/battlepass.js";
 import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON } from "../../echoes/jinzhou.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function ciacconaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
 }
 
-// --- basics, heavy/aimed, mid-air, dodge counter. Stage 4 is the one that matters: it banks a
-//     segment of Musical Essence (forte1), inflicts Aero Erosion, and opens the Solo Concert.
 const BA1 = ciacconaAction("Basic - Quadruple Time Steps 1", { input: Input.Basic, castPosition: Position.Grounded,
   animFrames: 18, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 10, mv: 5706, energy: 88, concerto: 280, offtune: 2800 }]});
-// Stage 4, Harmonic Allegro, Quadruple Downbeat and the Intro each lay one Aero Erosion
 const EROSION = { updateDebuffs: () => applyEnemy(AERO_EROSION, 1) };
 
-/** S6: one 220% hit as the Solo Concert opens (Stage 4's 80 bullet), counted as Resonance
- *  Liberation DMG — not a row on the kit page, so it banks no energy, concerto or off-tune. */
 const SoloConcertS6 = ciacconaAction("Basic - Solo Concert (S6)", { node: Node.Normal, type: Type.Liberation,
   bullets: [{ hitFrame: 0, mv: 22000 }] });
 
-// "Consume STA to jump into mid-air and attack the target"
-const HA = ciacconaAction("Heavy - Attack", { input: Input.BasicHold, endPosition: Position.Midair, castPriority: 2,
+const HA = ciacconaAction("Heavy - Attack", { castStamina: -2500, input: Input.BasicHold, endPosition: Position.Midair,
+  castPriority: 2,
   node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 10760, energy: 165,
     concerto: 528,
   offtune: 5280 }] });
@@ -49,12 +42,14 @@ const HA = ciacconaAction("Heavy - Attack", { input: Input.BasicHold, endPositio
 // const ChargedShot = ciacconaAction("Heavy - Fully Charged Aimed Shot", { input: Input.BasicHold, valid: () => false,
 // castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 7337, energy:
 // 113, concerto: 360, offtune: 3600 }] });
-const MA1 = ciacconaAction("Mid-air - Attack 1", { input: Input.Basic, castPosition: Position.Midair, animFrames: 33,
+const MA1 = ciacconaAction("Mid-air - Attack 1", { castStamina: -1500, input: Input.Basic,
+  castPosition: Position.Midair, animFrames: 33,
   castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 5543, energy: 85, concerto: 272, offtune: 2720 },
     { hitFrame: 26, mv: 5543, energy: 85, concerto: 272, offtune: 2720 },
   ] });
-const MA2 = ciacconaAction("Mid-air - Attack 2", { input: Input.Basic, inputPriority: 1, after: [MA1],
+const MA2 = ciacconaAction("Mid-air - Attack 2", { castStamina: -1500, input: Input.Basic, inputPriority: 1,
+  after: [MA1],
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 43, animPriority: { 3: 2 },
   castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 36, mv: 2446, energy: 38, concerto: 120, offtune: 1200 },
@@ -72,7 +67,6 @@ const DC = ciacconaAction("Dodge Counter - Quadruple Time Steps", { inputPriorit
     { hitFrame: 30, mv: 5717, energy: 51, concerto: 162, offtune: 1620 },
   ]});
 
-// S3 "gains 1 more charge" on the 10s cooldown
 const SKILL_CD = new Cooldown({ frames: 60 * 10, charges: () => (isHeld(CI_S3) ? 2 : 1) });
 const Skill = ciacconaAction("Skill - Harmonic Allegro", { input: Input.Skill, animFrames: 39, animPriority: { 39: 2 },
   castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
@@ -82,7 +76,6 @@ const Skill = ciacconaAction("Skill - Harmonic Allegro", { input: Input.Skill, a
     { hitFrame: 24, mv: 4039, energy: 240, offtune: 1250 },
     { hitFrame: 36, mv: 4039, energy: 240, offtune: 1250 },
   ], castConcerto: 1500});
-// Harmonic Allegro: "Press Normal Attack in time to cast Basic Attack Stage 2"
 const BA2 = ciacconaAction("Basic - Quadruple Time Steps 2", { input: Input.Basic, inputPriority: 1,
   after: [BA1, Skill], animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
@@ -92,7 +85,6 @@ const BA2 = ciacconaAction("Basic - Quadruple Time Steps 2", { input: Input.Basi
     { hitFrame: 56, mv: 6521, energy: 100, concerto: 320, offtune: 3200 },
   ]});
 
-/** Forte Circuit: replaces the Heavy Attack at 3 segments and spends all of them. */
 const Downbeat = ciacconaAction("Forte Heavy - Quadruple Downbeat", { input: Input.BasicHold, inputPriority: 1,
   minForte1: 3, animFrames: 75, animPriority: { 1: 4, 66: 2 }, castPriority: 7, node: Node.Forte, cast: Cast.Heavy,
   type: Type.Heavy, bullets: [
@@ -109,19 +101,14 @@ const Downbeat = ciacconaAction("Forte Heavy - Quadruple Downbeat", { input: Inp
     { hitFrame: 165, commitFrame: 45, mv: 31403, energy: 747, offtune: 4680, ...EROSION },
   ], castConcerto: 2500, castForte1: -3});
 
-// --- liberation / intro / outro. The Liberation is Recital (see file header): its Tonics are its
-//     own bullets, committed where the time stop ends so she can swap out there.
-/** Recital's whole press: the Improvised Symphonic Poem, then twenty Tonics of one colour, the last
- *  of which ends Recital (nanoka's "6.12%*20"; off-tune the row's split the same way). */
 function cadenza(name: string, input: Input, inflict: () => void): Action {
   const TONIC = { updateDebuffs: inflict };
-  // holds 10 only through the time stop, then 2 (as Lily's Slumberland): a swap or Outro cuts in at 10, so a
-  // whole-animation 10 would keep her on field for all 2240 frames of Recital
+  // Priority 10 for the time stop only: held longer it would bar a swap for all 2240 frames
   return ciacconaAction(name, {
     input, animFrames: 2240, animPriority: { 0: 10, 220: 2 }, castPriority: 10, timestop: [0, 220],
       motionStop: [0, 215], cooldown: 60 * 20,
     node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
-      { hitFrame: 200, mv: 110042, offtune: 48000, updateDebuffs: () => gainShield() }, // Interlude Tune
+      { hitFrame: 200, mv: 110042, offtune: 48000, updateDebuffs: () => gainShield() },
       { hitFrame: 246, commitFrame: 220, mv: 612, offtune: 2182, ...TONIC },
       { hitFrame: 326, commitFrame: 220, mv: 612, offtune: 2182, ...TONIC },
       { hitFrame: 424, commitFrame: 220, mv: 612, offtune: 2182, ...TONIC },
@@ -153,9 +140,7 @@ function cadenza(name: string, input: Input, inflict: () => void): Action {
   });
 }
 const Liberation = cadenza("Liberation - Singer's Triple Cadenza", Input.Liberation, () => applyEnemy(AERO_EROSION, 1));
-/** The same cast with the yellow button pressed before she leaves: every Tonic after the swap
- *  matches it, so the whole Recital lays Spectro Frazzle instead (wuwalab's "Select Yellow Tonic"). */
-// a Liberation hold is a workaround for the in-game custom (yellow) button, so the two forms take separate inputs
+// The yellow Tonic is an on-screen button in the game: the hold input stands in for it
 const LiberationYellow = cadenza("Liberation - Singer's Triple Cadenza (Yellow Tonic)", Input.LiberationHold,
   () => applyEnemy(SPECTRO_FRAZZLE, 1));
 const CADENZAS = new Set<Action>([Liberation, LiberationYellow]);
@@ -164,13 +149,11 @@ const Intro = ciacconaAction("Intro - Roaming with the Wind", {
     animPriority: { 54: 2 }, castPriority: 11, motionStop: [6, 44],
   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [{ hitFrame: 40, mv: 18911, energy: 1000,
     offtune: 9280, ...EROSION }], castForte1: 1,
-  // switching back in exits Recital, cutting whatever Tonics are left
   updateBuffs: () => {
     cancelHits(CADENZAS);
     revokeTeam(RECITAL);
   },
 });
-// the Intro's "in time to cast Basic Attack Stage 3", and the input list's "Dodge Counter+LMB+LMB"
 const BA3 = ciacconaAction("Basic - Quadruple Time Steps 3", { input: Input.Basic, inputPriority: 1,
   after: [BA2, Intro, DC], animFrames: 42, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
@@ -179,7 +162,6 @@ const BA3 = ciacconaAction("Basic - Quadruple Time Steps 3", { input: Input.Basi
     { hitFrame: 34, commitFrame: 28, mv: 3302, energy: 51, concerto: 162, offtune: 1620 },
     { hitFrame: 36, commitFrame: 30, mv: 3302, energy: 51, concerto: 162, offtune: 1620 },
   ]});
-// "Press Normal Attack after Mid-air Attack Stage 2 to cast Basic Attack Stage 4"
 const BA4 = ciacconaAction("Basic - Quadruple Time Steps 4", {
   input: Input.Basic, inputPriority: 1, after: [BA3, MA2], animFrames: 90, animPriority: { 83: 0 }, castPriority: 2,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -187,7 +169,6 @@ const BA4 = ciacconaAction("Basic - Quadruple Time Steps 4", {
     { hitFrame: 26, commitFrame: 0, mv: 6114, energy: 94, concerto: 300, offtune: 3000 },
     { hitFrame: 34, commitFrame: 0, mv: 6114, energy: 94, concerto: 300, offtune: 3000 },
     { hitFrame: 67, commitFrame: 0, mv: 6114, energy: 94, concerto: 300, offtune: 3000, ...EROSION },
-    // the Solo Concert opens at 80 (wuwalab), the S6 hit with it
     { hitFrame: 80, commitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
       applyTeam(SOLO_CONCERT, 1);
       if (isHeld(CI_S6)) queue(SoloConcertS6);
@@ -200,21 +181,13 @@ const Outro = ciacconaAction("Outro - Windcalling Tune", {
   updateBuffs: () => applyTeam(WINDCALLING_TUNE, 1),
 });
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** Solo Concert: opened by Basic Attack Stage 4 (Ciaccona's own, or an Ensemble Sylph finishing it
- *  for her), +24% Aero DMG Bonus to the whole team, not stackable. No stated duration: it stands
- *  until she and her Sylphs are sent off the field (`sentOff`). */
 const SOLO_CONCERT = new Buff({
   name: "Ciaccona: Solo Concert",
   stats: [[Stat.DmgBonus, 24, Attribute.Aero]],
 });
 
-/** Recital standing, from the Liberation's cast to its last Tonic or her next Intro. */
 const RECITAL = new Buff({
   name: "Ciaccona: Recital",
-  // S2: +40% Aero DMG Bonus to the team for as long as the Cadenza plays — read off her own slot,
-  // since the node is her local gear and this buff pays whoever acts
   applyStats: () => {
     if (currentTeam().slots.find((m) => m.resonator === CIACCONA_RESONATOR)?.isHeld(CI_S2)) {
       addStatAs(CI_S2, Stat.DmgBonus, 40, Attribute.Aero);
@@ -222,33 +195,24 @@ const RECITAL = new Buff({
   },
 });
 
-/** Interlude Tune (Inherent Skill): a shield off the Liberation — put up as the shield marker from
- *  CIACCONA_RESONATOR's own updateDebuffs(); shields are not a stat, so this piece is held for the name. */
 const CI_INHERENT_1 = new Inherent({ name: "Inherent: Interlude Tune" });
 
-/** Winds of Rinascita (Inherent Skill): Quadruple Downbeat deals 30% more DMG — always on, so it
- *  pays straight out of the piece rather than through a buff. */
 const CI_INHERENT_2 = new Inherent({
   name: "Inherent: Winds of Rinascita",
   applyStats: () => { if (runningAction(Downbeat)) addStat(Stat.DmgBonus, 30); },
 });
 
-/** Windcalling Tune (Outro): Aero Erosion DMG on targets near the active resonator is amplified
- *  100% for 30s, so permanent uptime. Scoped to Aero Erosion, which is the only amplification a
- *  dot row reads at all (see status.ts) — an unscoped one would pay nothing here. */
 const WINDCALLING_TUNE = new Buff({ 
   name: "Ciaccona: Outro",
   duration: 60 * 30,
   stats: [[Stat.Amp, 100, Subtype.AeroErosion]],
 });
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from her kit
 const CIACCONA_TALENTS = new Talent({
   name: "Ciaccona: Talents",
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritDmg, 16]],
 });
 
-/** Matrix (4.0 beta): her Liberation grants the team +20% Aero DMG Bonus; duration unlisted, 30s like the others. */
 // const CIACCONA_MATRIX_TEAM = new Buff({
 //   name: "Ciaccona: Matrix Buff", duration: 60 * 30,
 //   stats: [[Stat.DmgBonus, 20, Attribute.Aero]],
@@ -257,8 +221,6 @@ const CIACCONA_TALENTS = new Talent({
 //   updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(CIACCONA_MATRIX_TEAM); },
 // });
 
-/** Her, as a Resonator: name/element/weapon, every grant/spend/queue rule her kit needs, and her
- *  own base stat line. */
 export const CIACCONA_RESONATOR = new Resonator({
   id: 1407,
   body: Body.FemaleM,
@@ -276,8 +238,6 @@ export const CIACCONA_RESONATOR = new Resonator({
   maxEnergy: 12500,
   maxForte1: 3,
 
-  // "When the first three stages ... are interrupted by dodging, press Basic Attack in time to resume
-  // the attack cycle": the dodge keeps the stage it cut for the next Basic
   updateBuffs: () => {
     if (!casting(Cast.Dash)) return;
     for (let p = previousPress(); p; p = p.formOf) {
@@ -285,8 +245,6 @@ export const CIACCONA_RESONATOR = new Resonator({
     }
   },
 
-  // Augusta's Everbright Protector sends her off: Recital and both Sylphs end, and the Solo Concert
-  // with them; the Tonics still to come are cut
   sentOff: () => {
     cancelHits(CADENZAS);
     revokeTeam(RECITAL);
@@ -296,10 +254,6 @@ export const CIACCONA_RESONATOR = new Resonator({
   stats: [[Stat.BaseHp, 12237.5], [Stat.BaseAtk, 375], [Stat.BaseDef, 1197.7756]],
 });
 
-/* --------------------------------------------------------------------------------- sequences */
-
-/** S1: +35% ATK for 10s off any Basic Attack — mid-air presses included, as every kit here reads
- *  "casting Basic Attack" — so it stands until her Outro. The interrupt immunity is no stat. */
 const WHERE_WIND_SINGS = new Buff({
   name: "Ciaccona S1: Where Wind Sings",
   duration: 60 * 10,
@@ -310,12 +264,8 @@ const CI_S1 = new Sequence({
   grants: [{ on: onCast(Cast.Basic), buff: WHERE_WIND_SINGS }],
 });
 
-/** S2: +40% Aero DMG Bonus to the team while the Cadenza plays — paid by the Recital itself (above),
- *  which is that window. */
 const CI_S2 = new Sequence({ name: "Ciaccona S2: Song of the Four Seasons" });
 
-/** S3: Stage 4 banks a second segment of Musical Essence, and Harmonic Allegro holds a second
- *  charge — which is the extra Skill the S3 rotation casts. */
 const CI_S3 = new Sequence({
   name: "Ciaccona S3: Starlit Improv",
   updateBuffs: () => {
@@ -323,8 +273,6 @@ const CI_S3 = new Sequence({
   },
 });
 
-/** S4: 45% of the target's DEF ignored on Quadruple Downbeat and on every Resonance Liberation hit.
- *  IgnoreDefRate in the game (1407000060), so DEF Ignore. */
 const CI_S4 = new Sequence({
   name: "Ciaccona S4: Toccata and Fugue",
   applyStats: () => {
@@ -333,20 +281,14 @@ const CI_S4 = new Sequence({
   },
 });
 
-/** S5: +40% Resonance Liberation DMG Bonus. The damage reduction is out of scope. */
 const CI_S5 = new Sequence({
   name: "Ciaccona S5: Eternal Idyll to Lasting Summer",
   stats: [[Stat.DmgBonus, 40, Type.Liberation]],
 });
 
-/** S6: the Solo Concert hit above, queued by every Stage 4 that opens one. */
 const CI_S6 = new Sequence({ name: "Ciaccona S6: Unending Cadence" });
 
 const CI_SEQUENCES = [CI_S1, CI_S2, CI_S3, CI_S4, CI_S5, CI_S6];
-
-// Intro plus two Basic Stage 4s are the three Musical Essence Quadruple Downbeat spends; the Skill
-// chains straight back into Basic Stage 2, which is how the second stage-4 comes around without
-// restarting the string. She's never the team's own lead, so this covers opener and loop both.
 
 const MA12 = new ActionGroup("Mid-air - Attack 12", [MA1, MA2]);
 const BA34 = new ActionGroup("Basic - Quadruple Time Steps 34", [BA3, BA4]);
@@ -362,7 +304,6 @@ const CI_ROTATION = new Rotation([
   Skill, Downbeat, HERON.instaDash(), FLEURDELYS, Liberation, Outro,
 ]);
 
-/** The same loop with the yellow Tonic picked, for a Spectro Frazzle team. */
 const CI_ROTATION_YELLOW = new Rotation([
   SWAPIN, BA1,
   Skill, BA234.jump(), MA12, BA4.jump(), MA12, BA4,
@@ -373,8 +314,6 @@ const CI_ROTATION_YELLOW = new Rotation([
   Skill, Downbeat, HERON.instaDash(), FLEURDELYS, LiberationYellow, Outro,
 ]);
 
-/** From S3 on Harmonic Allegro has two charges, so both go before the Downbeat; the second
- *  segment Stage 4 banks changes nothing here, the Downbeat spends the capped three either way. */
 const CI_ROTATION_S3 = new Rotation([
   SWAPIN, BA1,
   Skill, BA234.jump(), MA12, BA4,
@@ -383,10 +322,7 @@ const CI_ROTATION_S3 = new Rotation([
   Intro, BA34,
   Skill, Downbeat, Skill, HERON.instaDash(), FLEURDELYS, Liberation, Outro,
 ]);
-/* ----------------------------------------------------------------------------------- loadout */
 
-// her real build: resonator + talents + both Inherent Skills, her own weapon, her own mainslot
-// echo and the one sonata that pays for the Aero Erosion she frozenStacks, mainstat/substat
 const CIACCONA_BUILD = {
   resonator: CIACCONA_RESONATOR,
   weapons: [WOODLAND_ARIA, NEW_STD_PISTOL, STATIC_MIST, SOLAR_FLAME],
@@ -407,5 +343,4 @@ export const CIACCONA = new Loadout({
   rotation: { 0: CI_ROTATION, // 3: CI_ROTATION_S3 disabled for er and extension issue
    },
 });
-/** Recital on the yellow Tonic: Spectro Frazzle instead of Aero Erosion off all twenty. */
 export const CIACCONA_YELLOW = new Loadout({ id: 14072, ...CIACCONA_BUILD, rotation: { 0: CI_ROTATION_YELLOW } });

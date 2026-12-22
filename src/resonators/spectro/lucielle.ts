@@ -22,38 +22,25 @@ import { JINHSI_RESONATOR } from "./jinhsi.js";
 import { FORMRENDER, FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC } from "../../echoes/mengzhou.js";
 import { JINGRAN_RESONATOR } from "../fusion/jingran.js";
 
-/* ----------------------------------------------------------------------------------- states */
-
-/** Simulated Storm Season: deployed at full Tacetite Forge Energy, over once the bar empties. */
 const STORM = new Buff({ name: "Lucielle: Simulated Storm Season" });
-/** Wave Chaser: riding Moby Jr., entered by a Wave Chaser press, left by Stage 3, Moby Jr.'s Shock, her Intro
- *  or with Storm Season. */
 const WAVE_FORM = new Buff({ name: "Lucielle: Wave Chaser", lostWith: STORM });
-/** Everbright Heart: 3s off a Heartforge restored, holding Storm Season's drain. */
 const EVERBRIGHT = new Buff({ name: "Lucielle: Everbright Heart", duration: 60 * 3 });
-/** The 4s after a Rod Technique press, her Skill or her Intro that hold the on-field drain. */
 const FORGE_HOLD = new Buff({ duration: 60 * 4 });
-/** Moby Jr.'s Watch: a stack per thousandth of a percent of her Max HP, up to its 31.5% cap. */
+// A stack is 0.001% of her Max HP.
 const WATCH = new Buff({ name: "Lucielle: Moby Jr.'s Watch", maxStacks: 31500 });
-
-/* ----------------------------------------------------------------------------------- actions */
 
 function lucielleAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-/** Rows of `[mv, energy, concerto, offtune, count?]`, every hit on frame 60 (docs/resonators.md # beta kits). */
 const atEnd = (...rows: [number, number, number, number, number?][]): object[] =>
   rows.flatMap(([mv, energy, concerto, offtune, n = 1]) => Array.from({ length: n },
     () => ({ hitFrame: 60, mv, energy, concerto, offtune })));
 
-/** Tacetite Forge Energy outside Storm Season, from a cast. */
 function forge(n: number): void {
   if (!isHeld(STORM)) addGain({ forte1: n });
 }
 
-/** One Heartforge below 4: Everbright Heart, and where the hit costs one, 15% of Max HP, 70% of it
- *  into Moby Jr.'s Watch. */
 function restoreHeartforge(costsHp: boolean): void {
   if (forte2() >= 4) return;
   addGain({ forte2: 1 });
@@ -65,7 +52,6 @@ function restoreHeartforge(costsHp: boolean): void {
 const heartforgeHit = (costsHp: boolean, at: number): object => ({ hitFrame: at, element: null, type: null,
   subtype: null, updateDebuffs: () => restoreHeartforge(costsHp) });
 
-// --- Rod Technique, each cast banking its Forge Energy; Stage 3 heals the team
 const DC = lucielleAction("Dodge Counter - Rod Technique", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE],
   animFrames: 44, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter,
@@ -107,13 +93,13 @@ const BA3 = lucielleAction("Basic - Rod Technique 3", { input: Input.Basic, inpu
     applyCurrent(HEALS, 1);
   },
 });
-const MA = lucielleAction("Mid-air - Rod Technique Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const MA = lucielleAction("Mid-air - Rod Technique Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 60, animPriority: { 0: 6 }, castPriority: 6, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 35, mv: 8888, energy: 160, concerto: 511, offtune: 5109 }] });
 
-// --- Quick Draw, by how long the Heavy is charged. Only Overcharge (the hold's own end) has frames;
-//     Flash and Perfect keep their PLACEHOLDER FRAMES, so for now the hold is Overcharge
+// PLACEHOLDER FRAMES (Flash and Perfect)
 const QuickDrawFlash = lucielleAction("Heavy - Quick Draw: Flash", { animFrames: 60, castPriority: 2, node: Node.Normal,
   cast: Cast.Heavy, type: Type.Heavy,
   bullets: atEnd([12247, 220, 704, 7040]) });
@@ -126,8 +112,8 @@ const QuickDrawPerfect = lucielleAction("Heavy - Quick Draw: Perfect", { animFra
     queue(QuickDrawDuel);
   },
 });
-// the five small hits come first, the 122.47% one a frame past the animation
-const QuickDrawOvercharge = lucielleAction("Heavy - Quick Draw: Overcharge", { input: Input.BasicHold,
+const QuickDrawOvercharge = lucielleAction("Heavy - Quick Draw: Overcharge", { castStamina: -2000,
+  input: Input.BasicHold,
   castPosition: Position.Grounded, animFrames: 187, animPriority: { 0: 4 }, castPriority: 4, node: Node.Normal,
   cast: Cast.Heavy, type: Type.Heavy,
   bullets: [
@@ -139,7 +125,6 @@ const QuickDrawOvercharge = lucielleAction("Heavy - Quick Draw: Overcharge", { i
     { hitFrame: 187, commitFrame: 186, mv: 12247, energy: 220, concerto: 704, offtune: 7040 },
   ] });
 
-// heals her and the team; in Storm Season the button is Wave Chaser instead
 const Skill = lucielleAction("Skill - Rod Technique", { input: Input.Skill, lacks: STORM, cooldown: 60 * 16,
   animFrames: 94, animPriority: { 0: 4 }, castPriority: 4, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [
@@ -157,8 +142,6 @@ const Skill = lucielleAction("Skill - Rod Technique", { input: Input.Skill, lack
   },
 });
 
-// --- Wave Chaser, riding Moby Jr. in Storm Season: Stages 1 and 2 restore a Heartforge each at 15%
-//     of Max HP off their first hit, Stage 3 one off its fishes' first hit (free) and one off its missile (15%)
 const WC1 = lucielleAction("Basic - Wave Chaser 1", { input: Input.Skill, inputPriority: 1, holds: STORM,
   scaling: Scaling.Hp, animFrames: 42, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
   type: Type.Basic,
@@ -171,7 +154,6 @@ const WC1 = lucielleAction("Basic - Wave Chaser 1", { input: Input.Skill, inputP
     heartforgeHit(true, 13),
   ],
   updateBuffs: () => applyCurrent(WAVE_FORM, 1) });
-// also "shortly after dodging" in the form
 const WC2 = lucielleAction("Basic - Wave Chaser 2", { input: Input.Skill, inputPriority: 2, after: [WC1, DASH],
   holds: WAVE_FORM,
   scaling: Scaling.Hp, animFrames: 56, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, cast: Cast.Basic,
@@ -198,18 +180,16 @@ const WC3 = lucielleAction("Basic - Wave Chaser 3", { input: Input.Skill, inputP
     heartforgeHit(false, 20),
     { ...heartforgeHit(true, 98), commitFrame: 66 },
   ],
-  // "sends Lucielle out of the Wave Chaser form"; Stage 1 takes her back in
   updateBuffs: () => revokeCurrent(WAVE_FORM) });
 const WAVE_CHASER = new Set<Action>([WC1, WC2, WC3]);
-// Jump in the form: she leaps off Moby Jr., leaving it. PLACEHOLDER FRAMES
+// PLACEHOLDER FRAMES
 const Shock = lucielleAction("Basic - Moby Jr.'s Shock", { input: Input.Jump, holds: WAVE_FORM, animFrames: 60,
   castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
   bullets: atEnd([1392, 25, 80, 800, 5]),
   updateBuffs: () => revokeCurrent(WAVE_FORM) });
 
-/** Her own Crit. Rate and Spectro DMG off Energy Regen past 100% (S6's Crit. DMG too). */
 const Liberation = lucielleAction("Liberation - Reel in the Big One", {
-  // not in the kit text: held to 3 Heartforge, the 4th left to come in before frame 101's check
+  // minForte2 isn't in the kit text: at 3, the 4th Heartforge can still land before frame 100's check
   input: Input.Liberation, minForte2: 3, animFrames: 276, blocks: { swap: 276 }, animPriority: { 0: 10 },
     castPriority: 10,
     timestop: [0, 276], motionStop: [0, 276], cooldown: 60 * 25,
@@ -220,23 +200,19 @@ const Liberation = lucielleAction("Liberation - Reel in the Big One", {
     { hitFrame: 158, mv: 544, offtune: 9000 },
     { hitFrame: 168, mv: 544, offtune: 9000 },
     { hitFrame: 196, mv: 2175, offtune: 36000 },
-    // a full 4 Heartforge on frame 101: all spent, Reel-In Ready
     { hitFrame: 100, element: null, type: null, subtype: null, updateDebuffs: () => {
       if (forte2() < 4) return;
       addGain({ forte2: -forte2() });
       applyTeam(REEL_IN_READY, 1);
     } },
   ], castEnergy: -17500,
-  // "consumes all Tacetite Forge Energy", which ends Storm Season
   resetForte1: true,
   updateBuffs: () => {
     revokeCurrent(STORM);
-    // S3's first Liberation: 55 Concerto, and Heartforge filled first, each point 15% of Max HP
     if (!isHeld(WATCH_AT_STORMS_END)) return;
     revokeCurrent(WATCH_AT_STORMS_END);
     addGain({ concerto: 5500 });
     applyCurrent(WATCH, 31500);
-    // one HP loss now, the rest one every 0.5s
     const restored = Math.max(0, 4 - forte2());
     if (!restored) return;
     addGain({ forte2: restored });
@@ -251,7 +227,6 @@ const Liberation = lucielleAction("Liberation - Reel in the Big One", {
   },
 });
 
-// heals her 30% of Max HP and puts her back in Rod Technique form
 const Intro = lucielleAction("Intro - High Noon", { input: Input.Intro, endPosition: Position.Grounded, animFrames: 80,
   blocks: { swap: 80 }, animPriority: { 0: 11 }, castPriority: 11, timestop: [0, 48], motionStop: [0, 80],
     node: Node.Intro,
@@ -268,7 +243,6 @@ const Intro = lucielleAction("Intro - High Noon", { input: Input.Intro, endPosit
   },
 });
 
-/** Justice Calls: the team's +25% Amplification, and Moby Jr.'s Aid reset to its full 8 and 30s. */
 const Outro = lucielleAction("Outro - Justice Calls", {
   animFrames: 0,
   cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
@@ -278,8 +252,6 @@ const Outro = lucielleAction("Outro - Justice Calls", {
     applyCurrent(MOBY_AID, MOBY_AID.maxStacks);
   },
 });
-/** Moby Jr.'s Aid: Outro Skill DMG, spending 17% of the Watch's cap to heal the teammate it answers
- *  (and her, a tenth of it) — no heal off an empty Watch. */
 const MOBY_AID_FIELD = new ActionField("Lucielle: Moby Jr.'s Aid");
 const MobyAid = lucielleAction("Outro - Moby Jr.'s Aid", {
   animFrames: 0, field: MOBY_AID_FIELD,
@@ -301,15 +273,8 @@ const ChamberedRupture = lucielleAction("Tune Rupture Response - Chambered Round
     bullets: [{ hitFrame: 0, mv: 29822 }],
 });
 
-/** Her Tune Break Skill: the Pistols' own a frame longer, its hit on the same frame 72. */
 const TuneBreak = tuneBreak(97, 96, [0, 96], [0, 70], [[72, 160000]]);
 
-/* ------------------------------------------------------------------------------------- buffs */
-
-/** Tacetite Forge Energy's clock, a second at a time: 10 in Storm Season bar Everbright Heart, else 5
- *  bar the 4s hold on field — and Storm Season goes with the last point. Its end deploys Storm
- *  Season once a press fills the bar, spending Moby Jr.'s Watch to heal her. It also keeps the
- *  Heartforge clock below: started as she leaves the field, stopped as she presses on it. */
 const FORGE_HOLDERS = new Set<Action>([BA1, BA2, BA3, DC, Skill, Intro]);
 const FORGE_CLOCK = new Buff({
   tick: {
@@ -340,7 +305,6 @@ const FORGE_CLOCK = new Buff({
     heal();
   },
 });
-/** Heartforge off field: a point every 3s, counted from when she left; arriving stops it. */
 const HEARTFORGE_CLOCK = new Buff({
   tick: {
     every: 60 * 3,
@@ -348,17 +312,14 @@ const HEARTFORGE_CLOCK = new Buff({
   },
 });
 
-/** Reel-In Ready: +50% Off-Tune Buildup Rate to the team for 30s. */
 const REEL_IN_READY = new Buff({ name: "Lucielle: Reel-In Ready", duration: 60 * 30,
   stats: [[Stat.OfftuneBuildup, 50]] });
-/** Synchrony and Pursuit: +20% ATK each beside Reel-In Ready, 30s — taken at the cap (260% ER). */
 const heartforge = (name: string): Buff => new Buff({
   name, duration: 60 * 30,
   applyStats: () => { if (stacksOfTeam(REEL_IN_READY)) addStat(Stat.BonusAtk, 20); },
 });
 const SYNCHRONY = heartforge("Lucielle: Heartforge - Synchrony");
 const PURSUIT = heartforge("Lucielle: Heartforge - Pursuit");
-/** S2's Ambush: +40% Crit. DMG (at the cap) and +20% Off-Tune Buildup Rate beside Reel-In Ready, 30s. */
 const AMBUSH = new Buff({
   name: "Lucielle S2: Heartforge - Ambush", duration: 60 * 30,
   applyStats: () => {
@@ -368,8 +329,6 @@ const AMBUSH = new Buff({
   },
 });
 
-/** Whoever lays a Rupture or Concord Shifting: Synchrony and Pursuit (and S2's Ambush); a Concord one
- *  hands everyone Synchrony. */
 function heartforgeGrants(): void {
   const team = currentTeam(), actor = team.slot;
   const concord = appliedByMember(TUNE_CONCORD_SHIFTING, actor) > 0;
@@ -382,11 +341,8 @@ function heartforgeGrants(): void {
   for (const m of team.slots) if (m.resonator) addBuff(m.resonator, SYNCHRONY);
 }
 
-/** Justice Calls: +25% All DMG Amplification to the team for 30s. */
 const JUSTICE_CALLS = new Buff({ name: "Lucielle: Outro", duration: 60 * 30, stats: [[Stat.Amp, 25]] });
 
-/** Moby Jr.'s Aid: 8 summons over 30s, one at most every 4s, each off the on-field teammate's
- *  damage — never her own, Moby Jr.'s included. */
 const MOBY_COOLDOWN = new Buff({ duration: 60 * 4 });
 const MOBY_AID = new Buff({
   name: "Lucielle: Moby Jr.'s Aid", maxStacks: 8, duration: 60 * 30, field: MOBY_AID_FIELD,
@@ -400,10 +356,6 @@ const MOBY_AID = new Buff({
   },
 });
 
-/* --------------------------------------------------------------------------------- sequences */
-
-/** S1: out of combat at the start, so her first Quick Draw - Perfect adds 1450% Tune AMP of Tune
- *  Rupture DMG; her Liberation hands the team Synchrony and Pursuit. */
 const QUICK_DRAW_DUEL = new Buff({ name: "Lucielle S1: Quick-Draw Duel" });
 const QuickDrawDuel = lucielleAction("Heavy - Quick Draw: Perfect (S1)", {
   animFrames: 0,
@@ -421,10 +373,7 @@ const LU_S1 = new Sequence({
     }
   },
 });
-/** S2's +2 to the target's Concord - Interfered cap: 15s off anyone laying Concord - Shifting (1513819002). */
 const MIND_AND_HEART = new Debuff({ name: "Lucielle S2: Concord - Interfered Cap", duration: 60 * 15 });
-/** Team-held so every member's hits count: the cap goes back down (extra stacks with it) once the window is out,
- *  checked on the hit's debuffs, ahead of a break filling Interfered to the cap. */
 const MIND_AND_HEART_CAP = new Buff({
   updateDebuffs: () => { if (!stacksOfEnemy(MIND_AND_HEART)) dropMaxStackIncrease(TUNE_CONCORD_INTERFERED); },
   hitGlobal: () => {
@@ -433,15 +382,12 @@ const MIND_AND_HEART_CAP = new Buff({
     maxStackIncrease(TUNE_CONCORD_INTERFERED, 2);
   },
 });
-/** S2: Ambush (heartforgeGrants), her own off her Intro or Liberation, and the Interfered cap window above. */
 const LU_S2 = new Sequence({
   name: "Lucielle S2: Mind and Heart",
   combatStart: () => applyTeam(MIND_AND_HEART_CAP, 1),
   updateBuffs: () => { if (runningAction(Intro) || runningAction(Liberation)) applyCurrent(AMBUSH, 1); },
 });
-/** S3: out of combat at the start, so her first Liberation carries it (see Liberation). */
 const WATCH_AT_STORMS_END = new Buff({ name: "Lucielle S3: A Watch at Storm's End" });
-/** The HP losses S3's Liberation still owes, one every 0.5s. */
 const WATCH_DRAIN: Buff = new Buff({
   maxStacks: 3,
   tick: {
@@ -456,13 +402,10 @@ const LU_S3 = new Sequence({
   name: "Lucielle S3: A Watch at Storm's End",
   combatStart: () => applyCurrent(WATCH_AT_STORMS_END, 1),
 });
-/** S4: +30% DMG Multiplier on S1's Tune Rupture hit; Quick Charge needs a kill, which nothing here makes. */
 const LU_S4 = new Sequence({
   name: "Lucielle S4: Beyond the Sunset",
   applyStats: () => { if (runningAction(QuickDrawDuel)) addStat(Stat.MulMv, 30); },
 });
-/** S5: Wave Chaser's Crit. Rate and Spectro DMG off her Energy Regen past 100% — a Spectro DMG Bonus (1513822002),
- *  as her Liberation's "deals more" is (1513804002). */
 const LU_S5 = new Sequence({
   name: "Lucielle S5: Unspoken Understanding",
   convertStats: () => {
@@ -472,8 +415,6 @@ const LU_S5 = new Sequence({
     addStat(Stat.DmgBonus, Math.min(40, 0.25 * over), Attribute.Spectro);
   },
 });
-/** S6: +40% DMG Multiplier on her Liberation, and its Crit. DMG (see Liberation). Its out-of-combat
- *  Energy refill reaches nothing here. */
 const LU_S6 = new Sequence({
   name: "Lucielle S6: What I Believe In",
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 40); },
@@ -481,9 +422,6 @@ const LU_S6 = new Sequence({
 
 const LU_SEQUENCES = [LU_S1, LU_S2, LU_S3, LU_S4, LU_S5, LU_S6];
 
-/* --------------------------------------------------------------------------- kit and loadout */
-
-/** Second Heartbeat and Moby Jr.'s Blessing are survival only. */
 const LU_INHERENT_1 = new Inherent({ name: "Inherent: Second Heartbeat" });
 const LU_INHERENT_2 = new Inherent({ name: "Inherent: Moby Jr.'s Blessing" });
 
@@ -492,8 +430,6 @@ const LUCIELLE_TALENTS = new Talent({
   stats: [[Stat.BonusHp, 12], [Stat.HealingBonus, 12]],
 });
 
-// every buff scaled by her Energy Regen reads its cap for the team (260% ER, the loadout's floor), and her real
-// ER for her own Liberation and Wave Chaser
 export const LUCIELLE_RESONATOR = new Resonator({
   id: 1513,
   body: Body.FemaleMS,
@@ -505,7 +441,6 @@ export const LUCIELLE_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Pistols,
   color: "#e8b66a",
-  // a swap-in opens on Rod Technique 1, or Wave Chaser 1 in Storm Season
   actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, QuickDrawOvercharge, Skill, WC1, WC1.swapIn(), WC2, WC3,
     Shock, Liberation, Intro, Outro, TuneBreak],
   maxEnergy: 17500,
@@ -522,16 +457,9 @@ export const LUCIELLE_RESONATOR = new Resonator({
   },
   stats: [
     [Stat.BaseHp, 16712.5], [Stat.BaseAtk, 287.5], [Stat.BaseDef, 1099.998],
-    // the flat 10 every tune-break-era resonator carries (nanoka's own weakness_mastery)
     [Stat.TBB, 10],
   ],
 });
-
-/* ---------------------------------------------------------------------------------- rotation */
-
-/** Intro and Skill fill the bar for Storm Season (on a swap-in, the Rod Technique string and the
- *  Skill); Wave Chaser's three stages build all 4 Heartforge (its HP costs and the Skill's heal set off
- *  Vow for Tomorrow); the Liberation spends them for Reel-In Ready. */
 
 const BA123 = new ActionGroup("Basic - Rod Technique 123", [BA1, BA2, BA3]);
 const WC123 = new ActionGroup("Basic - Wave Chaser 123", [WC1, WC2, WC3]);
@@ -546,7 +474,6 @@ const LU_ROTATION = new Rotation([
 const LU_ECHOES = [
   new EchoLoadout(VOW_FOR_TOMORROW_ECHO_MAINSLOT, VOW_FOR_TOMORROW_5PC),    
   new EchoLoadout(FALLACY_MAINSLOT, REJUV_5PC),
-  // worn for Spacetrek's shield, which Jingran's Trace the Vestige feeds on; Tinged Yearning for a Unison
   new EchoLoadout(SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC).requires(JINGRAN_RESONATOR),
   new EchoLoadout(FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC).requires(JINHSI_RESONATOR, SUOMING_RESONATOR,
     HSIN_RESONATOR),
@@ -554,7 +481,6 @@ const LU_ECHOES = [
 
 export const LUCIELLE = new Loadout({
   id: 15131,
-  // every Energy Regen scaling she has caps at 260%
   minEr: 260,
   resonator: LUCIELLE_RESONATOR,
   weapons: [MEOW, CADENZA],

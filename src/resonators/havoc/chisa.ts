@@ -16,17 +16,11 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function chisaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, ...def });
 }
 
-/** Chainsaw Mode: entered by Serrated Loop, ended by Sawring - Eradication — the stance every
- *  Sawring press is cast from. */
 const CHAINSAW_MODE = new Buff({ name: "Chisa: Chainsaw Mode" });
-/** What lets Normal Attack cast Rending Lunge: left by Basic Attack Stage 2, the Dodge Counter and
- *  (outside Chainsaw Mode) Eye of Unraveling; spent by Rending Lunge, removed on entering Chainsaw Mode. */
 const RENDING_LUNGE_READY = new Buff({ name: "Chisa: Rending Lunge Ready" });
 const READY_LUNGE = { updateBuffs: () => applyCurrent(RENDING_LUNGE_READY, 1) };
 
@@ -42,31 +36,18 @@ const Outro = chisaAction("Outro - Unraveling - Law Zero", {
   updateBuffs: () => applyTeam(RESONANT_THREAD_OF_CLOSURE, 1)
 });
 
-/** A Sawring Blitz stage. Every point of Ring of Chainsaw it spends also banks onto RING_CONSUMED
- *  (forte1 is the gauge itself; this is the separate counter Eradication actually
- *  reads — see the file header). */
 const blitz = () => ({
-  // the press's whole spend, counted as it is cast: its hits pay it
   updateBuffs: () => applyCurrent(RING_CONSUMED, -currentCast().bullets.reduce((n, b) => n + b.forte1, 0)),
 });
-/** Every hit of Skill and Serrated Loop marks Unseen Snare; Retraction and lock-on have no wuwalab
- *  entry (see file header) and aren't modelled. */
 const MARK_SNARE = { updateDebuffs: () => applyEnemy(UNSEEN_SNARE, 1) };
-/** Death Snip's team heal: wuwalab's own 67f, past its last hit (65f, that hit's, with Spread). */
 const SNIP_HEAL = { updateDebuffs: () => applyCurrent(HEALS, 1) };
 
-// --- Reign of Silence: the ground basic chain. Stage 1 -> Stage 2 -> Rending Lunge -> Death Snip
-//     -> Thread Withdrawn is the full string; Hanging Finality and the mid-air/Heavy pieces below
-//     are reached from other points in it (Heavy Attack, mid-air) rather than this ground line.
 const BA1 = chisaAction("Basic - Reign of Silence 1", { input: Input.Basic, castPosition: Position.Grounded,
   lacks: CHAINSAW_MODE, animFrames: 23, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
     { hitFrame: 8, mv: 1671, energy: 35, concerto: 70, offtune: 1120, forte1: 2 },
     { hitFrame: 17, mv: 1671, energy: 35, concerto: 70, offtune: 1120, forte1: 2 },
   ]});
-/** Dodge Counter's own Reign of Silence 2 — a bigger single burst than the plain combo stage,
- *  triggered off a successful Dodge rather than chained from Stage 1. Not in the rotation (nothing
- *  here models incoming attacks to dodge), defined for completeness. */
 const DodgeCounterBA2 = chisaAction("Dodge Counter - Reign of Silence 2", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE], animFrames: 57, animPriority: { 0: 2 }, castPriority: 8, node: Node.Normal,
   cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
@@ -74,47 +55,38 @@ const DodgeCounterBA2 = chisaAction("Dodge Counter - Reign of Silence 2", { inpu
     { hitFrame: 22, mv: 4772, energy: 100, concerto: 200, offtune: 2240, forte1: 5 },
     { hitFrame: 40, mv: 16701, energy: 350, concerto: 700, offtune: 7840, forte1: 15 },
   ], ...READY_LUNGE });
-/** The airborne normal attack — not part of the ground string, chains into Reign of Silence 2 in
- *  mid-air instead. Not in the rotation (nothing here models being airborne), defined for completeness. */
-const ReignOfSilenceMidAir = chisaAction("Mid-air - Reign of Silence Plunge", { input: Input.Basic,
+const ReignOfSilenceMidAir = chisaAction("Mid-air - Reign of Silence Plunge", { castStamina: -3000, input: Input.Basic,
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 47, animPriority: { 0: 5, 31: 2 },
   castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 33, mv: 7396, energy: 155, concerto: 310, offtune: 4960, forte1: 9 }]});
 
-// "Leap into the air and consume STA to attack the target"
-const HA = chisaAction("Heavy - Reign of Silence", { input: Input.BasicHold, endPosition: Position.Midair,
+const HA = chisaAction("Heavy - Reign of Silence", { castStamina: -2000, input: Input.BasicHold,
+  endPosition: Position.Midair,
   animFrames: 44, animPriority: { 44: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [
     { hitFrame: 12, mv: 3579, energy: 75, concerto: 150, offtune: 2400, forte1: 5 },
     { hitFrame: 31, mv: 3579, energy: 75, concerto: 150, offtune: 2400, forte1: 5 },
   ]});
-/** Heavy Attack's own mid-air follow-up, chaining into Hanging Finality. Not in the rotation. */
-// "Hold Normal Attack before landing after casting Heavy Attack"
-const SeveredFacet = chisaAction("Heavy - Severed Facet (Mid-Air)", { input: Input.BasicHold, after: [HA],
+const SeveredFacet = chisaAction("Heavy - Severed Facet (Mid-Air)", { castStamina: -1000, input: Input.BasicHold,
+  after: [HA],
   castPosition: Position.Midair, animFrames: 53, animPriority: { 53: 2 }, castPriority: 3, node: Node.Normal,
   cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 29, mv: 4474, energy: 94, concerto: 188, offtune: 3000, forte1: 6 },
     { hitFrame: 36, mv: 4474, energy: 94, concerto: 188, offtune: 3000, forte1: 6 },
   ]});
 
-// --- Resolution: Eye of Unraveling is her baseline Skill; Serrated Loop replaces it once the Ring
-//     of Chainsaw is full and is what sends her into Chainsaw Mode. All three mark Unseen Snare.
 const Skill = chisaAction("Skill - Eye of Unraveling", { input: Input.Skill, animFrames: 20, animPriority: { 21: 3 },
   castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 8, mv: 3579, energy: 75, concerto: 150, offtune: 2400, forte1: 5 }], ...MARK_SNARE,
   updateBuffs: () => { if (!isHeld(CHAINSAW_MODE)) applyCurrent(RENDING_LUNGE_READY, 1); },
 });
-/** The plain tap — released immediately. Not in the rotation; the Hold below reaches Chainsaw Mode
- *  with more hits at no extra cost this engine models, so it's the strictly better pick here. */
 
-/** Casting Serrated Loop sends her into Chainsaw Mode, which also removes the Rending Lunge follow-up. */
 const ENTER_CHAINSAW = {
   updateBuffs: () => {
     revokeCurrent(RENDING_LUNGE_READY);
     applyCurrent(CHAINSAW_MODE, 1);
   },
 };
-// "While on the ground and Ring of Chainsaw is full, Resonance Skill is replaced with Serrated Loop"
 const SerratedLoop = chisaAction("Forte Skill - Serrated Loop", { input: Input.Skill, inputPriority: 1,
   castPosition: Position.Grounded, minForte1: 100, animFrames: 83, animPriority: { 0: 4, 78: 2 }, castPriority: 4,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
@@ -156,20 +128,16 @@ const SerratedLoopHold = chisaAction("Forte Skill - Serrated Loop (Hold)", { inp
     { hitFrame: 174, mv: 746, energy: 16, concerto: 32, offtune: 501, forte1: 100 },
   ], castForte1: -100, ...MARK_SNARE, ...ENTER_CHAINSAW });
 
-/** Moment of Nihility: 954.29% Havoc, heals the team, banks 40 Ring of Chainsaw and hands herself
- *  Woven Myriad - Convergence (+120% MV to Blitz/Eradication until Eradication resolves it). */
 const Liberation = chisaAction("Liberation - Moment of Nihility", {
   input: Input.Liberation, animFrames: 220, animPriority: { 220: 1 }, castPriority: 10, timestop: [0, 220],
     motionStop: [0, 170], cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, castEnergy: -12500,
-  // the team heal lands at 170f, 10f behind the hit (wuwalab)
   bullets: [
     { hitFrame: 160, mv: 95429, offtune: 96000 },
     { hitFrame: 170, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
   ], castForte1: 40,
   updateBuffs: () => applyCurrent(WOVEN_MYRIAD_CONVERGENCE, 1),
 });
-// Normal Attack shortly after the Plunging Attack, the Liberation or the Intro also casts Stage 2
 const BA2 = chisaAction("Basic - Reign of Silence 2", { input: Input.Basic, inputPriority: 1,
   after: [BA1, ReignOfSilenceMidAir, Liberation, Intro], animFrames: 55, castPriority: 2, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -188,10 +156,8 @@ const RendingLunge = chisaAction("Basic - Rending Lunge", { input: Input.Basic, 
   ],
   updateBuffs: () => revokeCurrent(RENDING_LUNGE_READY),
 });
-/** Reached off Heavy Attack, Severed Facet, or Rending Lunge in mid-air; can chain into Death Snip.
- *  Not in the rotation (the ground string reaches Death Snip via Rending Lunge instead). */
-// a Plunging Attack, off Normal Attack after the Heavy, Severed Facet or a mid-air Rending Lunge
-const HangingFinality = chisaAction("Basic - Hanging Finality", { input: Input.Basic, inputPriority: 1,
+const HangingFinality = chisaAction("Basic - Hanging Finality", { castStamina: -1000, input: Input.Basic,
+  inputPriority: 1,
   after: [HA, SeveredFacet, RendingLunge], castPosition: Position.Midair, endPosition: Position.Grounded,
   animFrames: 77, animPriority: { 63: 3, 77: 2 }, castPriority: 3, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [
@@ -200,22 +166,15 @@ const HangingFinality = chisaAction("Basic - Hanging Finality", { input: Input.B
     { hitFrame: 64, mv: 2386, energy: 50, concerto: 100, offtune: 1600, forte1: 3 },
     { hitFrame: 70, mv: 5965, energy: 125, concerto: 250, offtune: 4000, forte1: 8 },
   ]});
-/** "The skill DMG is considered Resonance Liberation DMG" per the kit page — matches wuwalab's own
- *  damage_type for both hits. */
-// "Press Normal Attack shortly after casting this skill on the ground to cast Death Snip" (Lunge, Hanging Finality).
-// Split in three so Spread can come between: the head to its first hit, Spread, and the end playing itself after
 const DeathSnip = chisaAction("Basic - Death Snip", { input: Input.Basic, inputPriority: 1, after: [RendingLunge,
   HangingFinality], castPosition: Position.Grounded, animFrames: 15, castPriority: 2, node: Node.Normal,
   cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 14, mv: 2981, energy: 42, concerto: 84, offtune: 1333, forte1: 4 },
   ]});
-/** Spread: Normal Attack during Death Snip, out as its head ends. Its hit lands at wuwalab's "With Spread" 32f, sure
- *  once pressed (the snip plays on), and its 3 frames are what that row runs past the plain one (76 to 73). */
 const Spread = chisaAction("Basic - Death Snip: Spread", { input: Input.Basic, inputPriority: 1, after: [DeathSnip],
   animFrames: 3, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation, bullets: [
     { hitFrame: 17, commitFrame: 0, mv: 4778, energy: 67, concerto: 134, offtune: 2136, forte1: 9 },
   ]});
-/** The rest of the snip, playing itself once its head or Spread ends: the plain snip's 54f and 65f hits and heal. */
 const DeathSnipEnd = chisaAction("Basic - Death Snip (End)", { input: Input.Auto, after: [DeathSnip, Spread],
   animFrames: 58, castPriority: 2, node: Node.Normal, type: Type.Liberation, bullets: [
     { hitFrame: 39, mv: 1491, energy: 21, concerto: 42, offtune: 667, forte1: 2 },
@@ -231,11 +190,8 @@ const ThreadWithdrawn = chisaAction("Basic - Thread Withdrawn", { input: Input.B
     { hitFrame: 15, commitFrame: 6, mv: 1015, energy: 22, concerto: 43, offtune: 681, forte1: 3 },
     { hitFrame: 48, commitFrame: 6, mv: 4735, energy: 100, concerto: 199, offtune: 3176, forte1: 10 },
   ]});
-  */ // disables due to weird input mechanism
+  */
 
-// --- Chainsaw Mode's own Sawring Blitz chain, all typed Resonance Liberation DMG per the kit page.
-//     Each stage both spends the Ring of Chainsaw gauge (forte1) and banks the same
-//     amount onto RING_CONSUMED (spendRing above), which only Eradication ever reads.
 const Blitz1 = chisaAction("Forte Basic - Sawring Blitz 1", { input: Input.Basic, castPosition: Position.Grounded,
   holds: CHAINSAW_MODE, animFrames: 31, animPriority: { 36: 2 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic,
   type: Type.Liberation, bullets: [
@@ -247,13 +203,6 @@ const Blitz1 = chisaAction("Forte Basic - Sawring Blitz 1", { input: Input.Basic
     { hitFrame: 26, commitFrame: 19, mv: 1149, energy: 17, concerto: 33, offtune: 514, forte1: -3 },
   ], ...blitz() });
 
-/** Stage 2, as the four inputs that reach it. The Dodge Counter and the After Plunge are the same
- *  stage entered off a dodge or out of a plunge — wuwalab gives all three the same MV, energy,
- *  concerto, off-tune and Ring cost hit for hit, and nanoka lists the Dodge Counter's own row
- *  ("Chainsaw Mode - Dodge Counter DMG", 10.64%*8) at exactly the tap's numbers. They are separate
- *  presses all the same, so each gets its own row rather than being folded into the tap.
- *  Every one of them is a *release*, so any of them can follow up with Discordance. */
-// Serrated Loop: "Press Normal Attack shortly after casting this skill to cast Sawring - Blitz Stage 2"
 const Blitz2 = chisaAction("Forte Basic - Sawring Blitz 2", { input: Input.Basic, inputPriority: 1,
   after: [Blitz1, SerratedLoop],
   minForte1: 1, holds: CHAINSAW_MODE, animFrames: 52, animPriority: { 48: 2 }, castPriority: 3, node: Node.Forte,
@@ -291,7 +240,6 @@ const Blitz2AfterPlunge = chisaAction("Forte Basic - Sawring Blitz 2 (After Plun
     { hitFrame: 32, commitFrame: 25, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
     { hitFrame: 35, commitFrame: 29, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
   ], ...blitz() });
-/** What a released Stage 2 can throw out on the way — only where the rotation writes it (`Blitz2D`). */
 const Blitz2Discordance = chisaAction("Forte Basic - Sawring Blitz 2: Discordance", { input: Input.Auto,
   holds: CHAINSAW_MODE, animFrames: 160, animPriority: { 0: 0 }, castPriority: 3, node: Node.Forte,
   type: Type.Liberation, bullets: [
@@ -300,8 +248,6 @@ const Blitz2Discordance = chisaAction("Forte Basic - Sawring Blitz 2: Discordanc
     { hitFrame: 17, mv: 358, energy: 5, concerto: 10, offtune: 160, forte1: -1 },
   ], ...blitz() });
 
-/** Stage 2 held, its own three inputs: 18 hits rather than 8 for the same press, and it chains
- *  into Stage 3 instead of releasing, so none of them throws a Discordance. */
 const Blitz2Hold = chisaAction("Forte Basic - Sawring Blitz 2 (Hold)", { input: Input.BasicHold, inputPriority: 1,
   holds: CHAINSAW_MODE, animFrames: 84, animPriority: { 49: 2 }, castPriority: 3, node: Node.Forte, cast: Cast.Basic,
   type: Type.Liberation, bullets: [
@@ -369,11 +315,8 @@ const Blitz2HoldAfterPlunge = chisaAction("Forte Basic - Sawring Blitz 2 (Hold A
     { hitFrame: 62, commitFrame: 50, mv: 1064, energy: 15, concerto: 30, offtune: 476, forte1: -3 },
   ], ...blitz() });
 
-/** Every Stage 2 form, what Stage 3 follows. */
 const STAGE_2 = [Blitz2, Blitz2Hold, Blitz2AfterPlunge, Blitz2HoldAfterPlunge, Blitz2DodgeCounter,
   Blitz2HoldDodgeCounter];
-// any Stage 2 (Discordance, off field, between) or the Chainsaw Mode Dodge Counter; holding Normal
-// Attack starts the combo at Stage 2, so Stage 2 itself follows anything
 const Blitz3 = chisaAction("Forte Basic - Sawring Blitz 3", { input: Input.Basic, inputPriority: 1, after: [...STAGE_2],
   minForte1: 1, holds: CHAINSAW_MODE, animFrames: 67, castPriority: 3, node: Node.Forte, cast: Cast.Basic,
   type: Type.Liberation, bullets: [
@@ -386,14 +329,12 @@ const Blitz3 = chisaAction("Forte Basic - Sawring Blitz 3", { input: Input.Basic
     { hitFrame: 62, commitFrame: 50, mv: 1598, energy: 23, concerto: 45, offtune: 715, forte1: -4 },
     { hitFrame: 66, commitFrame: 56, mv: 1598, energy: 23, concerto: 45, offtune: 715, forte1: -4 },
   ], ...blitz() });
-/** What a released Stage 3 can throw out, the same shape as Discordance above (`Blitz3F`). */
 const Blitz3Falltone = chisaAction("Forte Basic - Sawring Blitz 3: Falltone", { input: Input.Auto, holds: CHAINSAW_MODE,
   animFrames: 45, animPriority: { 0: 5, 29: 3 }, castPriority: 3, node: Node.Forte, type: Type.Liberation, bullets: [
     { hitFrame: 2, mv: 358, energy: 5, concerto: 10, offtune: 160, forte1: -1 },
     { hitFrame: 6, mv: 358, energy: 5, concerto: 10, offtune: 160, forte1: -1 },
     { hitFrame: 9, mv: 358, energy: 5, concerto: 10, offtune: 160, forte1: -1 },
   ], ...blitz() });
-/** Held Stage 3 chains into Eradication, so it throws no Falltone. */
 const Blitz3Hold = chisaAction("Forte Basic - Sawring Blitz 3 (Hold)", { input: Input.BasicHold, inputPriority: 2,
   after: [...STAGE_2], holds: CHAINSAW_MODE, animFrames: 99, castPriority: 3, node: Node.Forte, cast: Cast.Basic,
   type: Type.Liberation, bullets: [
@@ -413,11 +354,8 @@ const Blitz3Hold = chisaAction("Forte Basic - Sawring Blitz 3 (Hold)", { input: 
     { hitFrame: 99, commitFrame: 96, mv: 1598, energy: 23, concerto: 45, offtune: 715, forte1: -4 },
   ], ...blitz() });
 
-/** A released stage and the burst it throws: Stage 2 into Discordance, Stage 3 into Falltone. */
 const Blitz2D = new ActionGroup("Forte Basic - Sawring Blitz 2 (Discordance)", [Blitz2, Blitz2Discordance]);
 const Blitz3F = new ActionGroup("Forte Basic - Sawring Blitz 3 (Falltone)", [Blitz3, Blitz3Falltone]);
-/** Consumes whatever Ring of Chainsaw remains and ends Chainsaw Mode; shields the team. Follows Stage
- *  3 (its Falltone), or any Blitz or its Dodge Counter that has emptied the Ring of Chainsaw. */
 const Eradication = chisaAction("Forte Basic - Sawring Eradication", {
   input: Input.Basic, inputPriority: 1, after: [Blitz3, Blitz3Hold], holds: CHAINSAW_MODE, animFrames: 156,
     animPriority: { 156: 1 }, castPriority: 5,
@@ -427,12 +365,9 @@ const Eradication = chisaAction("Forte Basic - Sawring Eradication", {
     { hitFrame: 68, commitFrame: 65, mv: 20613, energy: 1792, concerto: 384, offtune: 6144 },
   ], castConcerto: 4500,
   resetForte1: true,
-  // casting it ends Chainsaw Mode
   updateBuffs: () => revokeCurrent(CHAINSAW_MODE),
 });
 
-/** The whole Chainsaw Mode chain — every Blitz stage, both release bursts and Eradication. The
- *  two pieces that scale it (Woven Myriad - Convergence and S3) both pay on all of it. */
 const BLITZ_CHAIN = new Set<Action>([
   Blitz1,
   Blitz2, Blitz2DodgeCounter, Blitz2AfterPlunge, Blitz2Discordance,
@@ -441,10 +376,6 @@ const BLITZ_CHAIN = new Set<Action>([
   Eradication,
 ]);
 
-/* ------------------------------------------------------------------------------------- buffs */
-
-/** Woven Myriad - Convergence: +120% MV to Blitz/Eradication, ended the moment Eradication itself
- *  resolves rather than its own 15s (a loop always reaches Eradication well inside that). */
 const WOVEN_MYRIAD_CONVERGENCE = new Buff({
   name: "Chisa: Woven Myriad - Convergence",
   duration: 60 * 15,
@@ -452,8 +383,6 @@ const WOVEN_MYRIAD_CONVERGENCE = new Buff({
   afterAction: () => { if (runningAction(Eradication)) revokeCurrent(WOVEN_MYRIAD_CONVERGENCE); },
 });
 
-/** Every point of Ring of Chainsaw Blitz spends banks here (cap 100), and only Eradication ever
- *  reads it — +2.59% MV a point at max rank — before it resets for the next Chainsaw Mode entry. */
 const RING_CONSUMED = new Buff({
   name: "Chisa: Ring of Chainsaw Consumed", maxStacks: 100,
   applyStats: () => {
@@ -462,34 +391,23 @@ const RING_CONSUMED = new Buff({
   afterAction: () => { if (runningAction(Eradication)) revokeCurrent(RING_CONSUMED); },
 });
 
-/** All Ends Here (Inherent 2's own stat half): casting Intro or Liberation grants +20% Havoc DMG
- *  Bonus and +20% Healing Bonus for 12s. */
 const ALL_ENDS_HERE = new Buff({
   name: "Inherent: All Ends Here",
   duration: 60 * 12,
   stats: [[Stat.DmgBonus, 20, Attribute.Havoc], [Stat.HealingBonus, 20]],
 });
 
-/** The frame Unseen Snare can next inflict Havoc Bane, held as the target's own (nameless) stack
- *  count so a variant replay restores it, and S4's marker halving that cooldown. */
+// Its stack count is the fight frame the Snare can next inflict at, so a replay restores it.
 const SNARE_READY = new Debuff({ maxStacks: 1e9 });
 const SNARE_HASTE = new Debuff({});
 
-/** Unseen Snare: an enemy marker, 30s. While up, any Resonator's direct damage (not Negative
- *  Status DMG) inflicts a stack of her Havoc Bane, once every 2s (1s at S4) — checked hit by hit. */
 const UNSEEN_SNARE = new Debuff({
   name: "Chisa: Unseen Snare",
   duration: 60 * 30,
   display: () => `Chisa: Unseen Snare${stacksOfEnemy(SNARE_FINALITY) ? " - Finality" : ""}`,
-  // The Bane is hers, not the swinging teammate's: applyEnemy() here inherits this marker's own
-  // source (stacks.ts's `attribute()`), so an "on inflicting a Negative Status" passive worn by that
-  // teammate — Kumokiri, Thread of Severed Fate — reads 0 for it and doesn't pay out. See
-  // `appliedByMe()`, which is what every such passive checks.
-  //
-  // updateDebuffs, not hitGlobal: an enemy-pool Debuff's runs on every member's hit, ahead of every
-  // hitGlobal, so each cross-slot watcher — her own sonata too (THREAD_OF_SEVERED_FATE_3PC) — sees it.
+  // The Bane counts as Chisa's, not the hitter's: `applyEnemy()` here takes this marker's source.
+  // In `updateDebuffs` so that every `hitGlobal` watcher sees it.
   updateDebuffs: () => {
-    // a bullet dealing nothing (an event's marker) is no damage
     if (isType(Type.Status) || !currentHit().mv) return;
     const now = currentFrame(), was = stacksOfEnemy(SNARE_READY);
     if (now < was) return;
@@ -498,14 +416,9 @@ const UNSEEN_SNARE = new Debuff({
   },
 });
 
-/** Every Negative Status (status.ts) plus Electro Rage — what Resonant Thread of Closure's own
- *  cap raise below applies to, matching the kit page's generic "Negative Status and Electro Rage". */
 const NEGATIVE_STATUS_CAPS = [HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, FUSION_BURST, AERO_EROSION, SPECTRO_FRAZZLE,
   ELECTRO_RAGE];
 
-/** Resonant Thread of Closure (Outro): a 20s team marker. While held, any hit landing opens (or refreshes) its cap
- *  window on the target (`closureCaps`). Each holder who inflicts a Negative Status gains Thread of Bane — Chisa too,
- *  off-field, when Snare's Bane lands on an ally's hit — as does whoever deals Negative Status DMG. */
 const RESONANT_THREAD_OF_CLOSURE = new Buff({
   name: "Chisa: Outro",
   duration: 60 * 20,
@@ -516,10 +429,7 @@ const RESONANT_THREAD_OF_CLOSURE = new Buff({
   },
 });
 
-/** The Outro's raise on the target, 15s off each hit a marker holder lands (2002203611): every cap above +3. */
 const CLOSURE_CAPS = new Debuff({ name: "Chisa: Outro (Negative Status caps)", duration: 60 * 15 });
-/** On every member's hit, from her resonator so a window still lapses once the 20s marker is gone: raised while the
- *  window stands, taken back (stacks over the cap with it) once it lapses. */
 function closureCaps(): void {
   if (stacksOfTeam(RESONANT_THREAD_OF_CLOSURE)) applyEnemy(CLOSURE_CAPS, 1);
   const up = stacksOfEnemy(CLOSURE_CAPS) > 0;
@@ -529,35 +439,25 @@ function closureCaps(): void {
   }
 }
 
-/** Thread of Bane: +18% DEF Ignore against a Snared target, 15s, on each holder who earned it. */
 const THREAD_OF_BANE = new Buff({
   name: "Chisa: Thread of Bane",
   duration: 60 * 15,
   applyStats: () => {
     if (stacksOfEnemy(UNSEEN_SNARE) > 0) addStat(Stat.DefIgnore, 18);
-    // S2: every holder of the Thread is +50% DMG Bonus while she has it
     if (stacksOfTeam(WEB_OF_BONDS)) addStat(Stat.DmgBonus, 50);
   },
 });
 
-/* --------------------------------------------------------------------------------- sequences */
-
-/** S1's own ATK: +30% for 15s off every Unseen Snare she lays. */
 const DESOLATE_CORRIDORS = new Buff({
   name: "Chisa S1: Wandering Through the Desolate Corridors",
   duration: 60 * 15,
   stats: [[Stat.BonusAtk, 30]],
 });
-/** S1's one-off: 61,803 fixed Havoc DMG, Basic Attack DMG that reads no bonus at all, on the first
- *  Snare a target ever takes. The 61.8% floor on the target's HP never binds against a boss. */
 const SnareStrike = chisaAction("Basic - Unseen Snare (S1)", { type: Type.Basic, scaling: Scaling.Fixed,
   bullets: [{ hitFrame: 0, mv: 6180300 }] });
-/** Whether that hit has already landed — once per target, which is once a fight here, so a marker
- *  on her own slot rather than the target's. No `name`, so it never enters the held-buffs list. */
 const SNARE_STRUCK = new Buff({});
 const CS_S1 = new Sequence({
   name: "Chisa S1: Wandering Through the Desolate Corridors",
-  // on the hit, behind the Snare its own updateDebuffs lays
   updateDebuffs: () => {
     if (!appliedByMe(UNSEEN_SNARE)) return;
     applyCurrent(DESOLATE_CORRIDORS, 1);
@@ -568,8 +468,6 @@ const CS_S1 = new Sequence({
   },
 });
 
-/** S2 on the team: what Thread of Bane reads for its +50% DMG Bonus (above). Her own half is 10%
- *  Havoc RES ignored on everything she deals. */
 const WEB_OF_BONDS = new Buff({ name: "Chisa S2: Into the Web of Endless Bonds" });
 const CS_S2 = new Sequence({
   name: "Chisa S2: Into the Web of Endless Bonds",
@@ -577,33 +475,21 @@ const CS_S2 = new Sequence({
   stats: [[Stat.ResIgnore, 10, Attribute.Havoc]],
 });
 
-/** S3: +120% DMG Multiplier on the Blitz chain and Eradication, and another +120% on Eradication
- *  for the Ring it spends — read as the same flat add the first half is, on top of the per-point
- *  bonus RING_CONSUMED already pays, since the text gives it as one figure rather than a rate.
- *  Both stack with Woven Myriad - Convergence, which is simply a third add of its own. The
- *  Vibration Strength half reaches no formula. */
 const CS_S3 = new Sequence({
   name: "Chisa S3: Across the Confusion of the Long Night",
   applyStats: () => { if (runningAnyOf(BLITZ_CHAIN)) addStat(Stat.MulMv, 120); },
 });
 
-/** S4 halves Unseen Snare's Bane cooldown, 2s to 1s (read off the target's own marker, above). */
 const CS_S4 = new Sequence({
   name: "Chisa S4: Severing the Endless Cycle of Tragic Fate",
   combatStart: () => applyEnemy(SNARE_HASTE, 1),
 });
 
-/** S5: +100% DMG Bonus on Moment of Nihility. Glide's cheaper Jetstream reaches no formula. */
 const CS_S5 = new Sequence({
   name: "Chisa S5: Thousands of Lights to Guide the Way Home",
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.DmgBonus, 100); },
 });
 
-/** S6's Unseen Snare - Finality, on the target beside the Snare itself: every Negative Status's
- *  damage is amplified 30% — scoped to each status's own tag, the only amplification a dot row
- *  reads — and the target takes 40% more from Chisa. An enemy debuff's applyStats runs on whoever
- *  is acting, so that half pays only when the acting slot is hers. The last-stand half reaches no
- *  formula. */
 const SNARE_FINALITY = new Debuff({
   name: "Chisa S6: Unseen Snare - Finality",
   duration: 60 * 30,
@@ -622,14 +508,8 @@ const CS_S6 = new Sequence({
 
 const CS_SEQUENCES = [CS_S1, CS_S2, CS_S3, CS_S4, CS_S5, CS_S6];
 
-/* --------------------------------------------------------------------------- kit and loadout */
-
-/** Inescapable Fate (Inherent 1): resets her Skill's cooldown off an ally's kill on a Snare-marked
- *  target — no engine hook for a "defeat," so this contributes nothing, like Mornye's Boundedness. */
 const CS_INHERENT_1 = new Inherent({ name: "Inherent: Inescapable Fate" });
 
-/** All Ends Here (Inherent 2): grants ALL_ENDS_HERE above off her own Intro/Liberation. Its second
- *  half — Sight of Unraveling, another on-kill chain — is left out for the same reason as Inherent 1. */
 const CS_INHERENT_2 = new Inherent({
   name: "Inherent: All Ends Here",
   updateBuffs: () => { if (runningAction(Intro) || runningAction(Liberation)) applyCurrent(ALL_ENDS_HERE, 1); },
@@ -640,8 +520,6 @@ const CHISA_TALENTS = new Talent({
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritRate, 8]],
 });
 
-// left out: Retraction and locking on (two ways to apply Unseen Snare, no numbers published), and Lifethread -
-// Jetstream/Glide and Chainsaw Fever (positioning only). The Ring's cap of 100 is not enforced
 const CHISA_RESONATOR = new Resonator({
   id: 1508,
   body: Body.FemaleM,
@@ -663,16 +541,6 @@ const CHISA_RESONATOR = new Resonator({
   stats: [[Stat.BaseHp, 10775], [Stat.BaseAtk, 437.5], [Stat.BaseDef, 1136.6646]],
   hitGlobal: closureCaps,
 });
-
-/* ---------------------------------------------------------------------------------- rotation */
-
-/** Skill spent once in the opening scramble (its ~12s cooldown is well clear by the time the loop
- *  reaches it again), then Intro into Liberation, the full ground string (Reign of Silence 1/2 ->
- *  Rending Lunge -> Death Snip -> Thread Withdrawn) to bank the rest of the Ring of Chainsaw,
- *  Serrated Loop once it's full, then Stage 2 and Stage 3 released — each throwing its own burst
- *  (Discordance, Falltone) on the way — into Eradication, which spends what is left and trades the
- *  Convergence buff away. Released rather than held: the Holds are the bigger presses, but nothing
- *  here models the timing that earns them, so the chain reads as the plain taps it is. */
 
 const CS_ROTATION = new Rotation([
   SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, DeathSnipEnd,

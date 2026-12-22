@@ -17,19 +17,12 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON } from "../../echoes/jinzhou.js";
 
-/* ----------------------------------------------------------------------------------- states */
-
-/** Phantasmic Imprints, one stack each of Left/Middle/Right, 15s: Manifestation's 60 Afflatus
- *  summons two, Conjuration's 30 the third, and each forte Skill removes the one it moves to. */
 const PHANTASMIC_IMPRINT = new Buff({ name: "Zhezhi: Phantasmic Imprint", maxStacks: 3, duration: 60 * 15 });
-
-/* ----------------------------------------------------------------------------------- actions */
 
 function zhezhiAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Glacio, scaling: Scaling.Atk, ...def });
 }
 
-// --- basics, mid-air, dodge counter (Dimming Brush)
 const BA1 = zhezhiAction("Basic - Dimming Brush 1", { input: Input.Basic, castPosition: Position.Grounded,
   animFrames: 36, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 18, commitFrame: 12, mv: 4176, energy: 75, concerto: 240, offtune: 2400, forte1: 500 },
@@ -47,7 +40,8 @@ const BA3 = zhezhiAction("Basic - Dimming Brush 3", { input: Input.Basic, inputP
   animFrames: 60, animPriority: { 1: 3 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 44, commitFrame: 40, mv: 13361, energy: 240, concerto: 768, offtune: 7680, forte1: 2500 }]});
 
-const MA = zhezhiAction("Mid-air - Dimming Brush 12", { input: Input.Basic, castPosition: Position.Midair,
+const MA = zhezhiAction("Mid-air - Dimming Brush 12", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   animFrames: 66, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 39, commitFrame: 36, mv: 22953, energy: 340, concerto: 1091, offtune: 10865, forte1: 2500 }]});
 const DC = zhezhiAction("Dodge Counter - Dimming Brush", { inputPriority: 10, input: Input.Basic,
@@ -60,14 +54,13 @@ const DC = zhezhiAction("Dodge Counter - Dimming Brush", { inputPriority: 10, in
     { hitFrame: 30, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
     { hitFrame: 35, commitFrame: 13, mv: 2907, energy: 43, offtune: 1376, forte1: 300 },
   ], castConcerto: 1000});
-// "Heavy Attack does not reset the Basic Attack cycle": the stage before it stays next
-const HA = zhezhiAction("Heavy - Dimming Brush", { input: Input.BasicHold, animFrames: 40, castPriority: 2,
+const HA = zhezhiAction("Heavy - Dimming Brush", { castStamina: -2000, input: Input.BasicHold, animFrames: 40,
+  castPriority: 2,
   node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 34, commitFrame: 32, mv: 11272,
   energy: 167, concerto: 534, offtune: 5336, forte1: 1500 }],
   updateBuffs: () => chainAs(previousPress()),
 });
 
-// spends 60 Afflatus for a pair of Imprints
 const Skill = zhezhiAction("Skill - Manifestation", {
   input: Input.Skill, animFrames: 40, animPriority: { 38: 2 }, castPriority: 4, cooldown: 60 * 6,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
@@ -80,6 +73,7 @@ const Skill = zhezhiAction("Skill - Manifestation", {
   },
 });
 const FSkill = zhezhiAction("Skill - Stroke of Genius", { input: Input.Skill, holds: PHANTASMIC_IMPRINT,
+  endPosition: Position.Grounded,
   animFrames: 52, animPriority: { 0: 10, 20: 5, 50: 2 }, castPriority: 5, motionStop: [0, 12],
   node: Node.Forte, cast: Cast.Skill, type: Type.Basic, bullets: [{ hitFrame: 46, commitFrame: 18, mv: 29822,
       energy: 700, offtune: 7464, updateDebuffs: () => {
@@ -103,11 +97,7 @@ const FSkill3 = zhezhiAction("Forte Skill - Creation's Zenith", { input: Input.S
   },
 });
 
-// spends the remaining 30 Afflatus for a third Imprint, then Stroke of Genius x2, then
-// Creation's Zenith (spends both Painter's Delight frozenStacks, never tracked directly)
-// held shortly after Basic 3, Manifestation, either forte Skill or a successful Dodge, or in mid-air
-// (after a jump or a Mid-air Attack)
-const FHA = zhezhiAction("Forte Heavy - Conjuration", {
+const FHA = zhezhiAction("Forte Heavy - Conjuration", { castStamina: -2000,
   input: Input.BasicHold, inputPriority: 1, after: [BA3, Skill, FSkill, FSkill3, DASH, JUMP, MA],
   animFrames: 75, animPriority: { 2: 6, 36: 2 }, castPriority: 3,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
@@ -120,7 +110,6 @@ const FHA = zhezhiAction("Forte Heavy - Conjuration", {
   },
 });
 
-// opens the Inklit Spirit window, no damage of its own — the window itself is INKLIT_SPIRITS below
 const Liberation = zhezhiAction("Liberation - Living Canvas", {
   input: Input.Liberation, animFrames: 166, castPriority: 10, timestop: [0, 166], motionStop: [0, 166],
     cooldown: 60 * 25,
@@ -128,21 +117,15 @@ const Liberation = zhezhiAction("Liberation - Living Canvas", {
   updateBuffs: () => applyTeam(INKLIT_SPIRITS, isHeld(ZZ_S2) ? 27 : 21),
 });
 const INKLIT_FIELD = new ActionField("Zhezhi: Inklit Spirits");
-/** One Inklit Spirit — a real Coordinated Attack, summoned one per qualifying action by
- *  INKLIT_SPIRITS below, always on her own slot however far the field has moved on. */
 const ACTION_INKLIT = zhezhiAction("Liberation - Inklit Spirit", {
   node: Node.Liberation, type: Type.Basic, subtype: Subtype.Coordinated,
     bullets: [{ hitFrame: 37, mv: 6521, offtune: 4572 }], field: INKLIT_FIELD,
 });
 
-/** S5's extra spirit: 140% of one Inklit Spirit, its own row on the kit page (91.30%, and no
- *  off-tune of its own) — Basic Attack DMG, and it never summons a spirit of its own. */
 const ACTION_INKLIT_S5 = zhezhiAction("Liberation - Inklit Spirit (S5)", {
   node: Node.Liberation, type: Type.Basic, subtype: Subtype.Coordinated, bullets: [{ hitFrame: 37, mv: 9130 }],
     field: INKLIT_FIELD,
 });
-/** S6's extra Herald: 120% of Stroke of Genius, likewise its own row (357.86%, no energy, concerto
- *  or off-tune) — Basic Attack DMG, summoned rather than cast. */
 const ACTION_HERALD_S6 = zhezhiAction("Skill - Ivory Herald (S6)", {
   node: Node.Forte, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 35786 }],
 });
@@ -163,22 +146,13 @@ const Outro = zhezhiAction("Outro - Carve and Draw", {
   updateBuffs: () => queueQTE(ZHEZHI_OUTRO),
 });
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** The Inklit Spirit window: Living Canvas banks 21 team-wide, one spirit summoned per qualifying
- *  action — "the active Resonator deals DMG", once a second, read as once an action. Declared at
- *  S2's own 27, the ceiling that node raises it to; the Liberation grants the count it actually has. */
 const INKLIT_SPIRITS = coordinatedBuff("Zhezhi: Inklit Spirits", 27, () => ZHEZHI_RESONATOR, ACTION_INKLIT, {
-  // S5: one extra spirit every third one summoned. The node is her own local gear, so it is read
-  // off her slot by identity; the spirit lands on her slot like the rest.
   onTick: (n) => {
     if (n % 3 === 0 && currentTeam().memberOf(ZHEZHI_RESONATOR).isHeld(ZZ_S5)) queueOn(ZHEZHI_RESONATOR,
       ACTION_INKLIT_S5);
   },
 });
 
-/** Calligrapher's Touch (Inherent Skill): +6% ATK a stack, up to 3, on Stroke of Genius or
- *  Creation's Zenith — 27s, permanent uptime once granted. */
 const CALLIGRAPHERS_TOUCH = new Buff({
   name: "Inherent: Calligrapher's Touch", maxStacks: 3, duration: 60 * 27,
   stats: [[Stat.BonusAtk, 6]], perStack: true,
@@ -188,15 +162,12 @@ const ZZ_INHERENT_1 = new Inherent({
   updateBuffs: () => { if (runningAction(FSkill) || runningAction(FSkill3)) applyCurrent(CALLIGRAPHERS_TOUCH, 1); },
 });
 
-/** +18% Basic Attack DMG Bonus, 27s, permanent uptime — only Creation's Zenith grants this, not
- *  Stroke of Genius. */
 const IVORY_HERALD = new Buff({
   name: "Zhezhi: Ivory Herald",
   duration: 60 * 27,
   stats: [[Stat.DmgBonus, 18, Type.Basic]],
 });
 
-/** The window her outro hands the incoming resonator. */
 const ZHEZHI_OUTRO = new Buff({
   name: "Zhezhi: Outro",
   duration: 60 * 14,
@@ -204,8 +175,6 @@ const ZHEZHI_OUTRO = new Buff({
   lostOnSwap: true,
 });
 
-/** Flourish (Inherent Skill): restores 15 Energy to whoever adopts Carve and Draw, paid on their
- *  own Intro, then dropped. Its own Buff, queued alongside ZHEZHI_OUTRO, so it traces to its own name. */
 const ZZ_FLOURISH = new Buff({
   name: "Inherent: Flourish",
   updateBuffs: () => {
@@ -223,7 +192,6 @@ const ZZ_INHERENT_2 = new Inherent({
   }
 });
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from her kit
 const ZHEZHI_TALENTS = new Talent({
   name: "Zhezhi: Talents",
   stats: [[Stat.CritRate, 8], [Stat.BonusAtk, 11.9999997]],
@@ -255,11 +223,6 @@ const ZHEZHI_RESONATOR = new Resonator({
   stats: [[Stat.BaseHp, 12250], [Stat.BaseAtk, 375], [Stat.BaseDef, 1197.7756]],
 });
 
-// the kit-valid line reconstructed from the old sheet: Intro banks Afflatus, three basics push
-// it to 90+, Skill opens two Imprints, the forte Heavy Attack opens the third, two Strokes of
-// Genius and a Creation's Zenith spend all three, Liberation opens the Coordinated Attack window
-// before Outro closes the loop. She's never the team's own lead, so this covers both opener/loop.
-
 const BA123 = new ActionGroup("Basic - Dimming Brush 123", [BA1, BA2, BA3]);
 
 const ZZ_ROTATION = new Rotation([
@@ -271,10 +234,6 @@ const ZZ_ROTATION = new Rotation([
   Outro,
 ]);
 
-/* --------------------------------------------------------------------------------- sequences */
-
-/** S1: Creation's Zenith restores 15 Energy and grants +10% Crit. Rate for 27s — permanent uptime
- *  once the loop's own Zenith lands. */
 const BRUSHWORKS_FINISH = new Buff({
   name: "Zhezhi S1: Brushwork's Finish",
   duration: 60 * 27,
@@ -288,12 +247,8 @@ const ZZ_S1 = new Sequence({
   grants: [{ on: onAction(FSkill3), buff: BRUSHWORKS_FINISH }],
 });
 
-/** S2: six more Inklit Spirits off Living Canvas — read off this node by the Liberation itself,
- *  which is what grants the window. */
 const ZZ_S2 = new Sequence({ name: "Zhezhi S2: Vivid Strokes" });
 
-/** S3: +15% ATK a stack, up to 3, off Manifestation/Stroke of Genius/Creation's Zenith — 27s, so
- *  permanent uptime, and the loop casts four of them. */
 const REFLECTIONS_GRACE = new Buff({
   name: "Zhezhi S3: Reflection's Grace", maxStacks: 3, duration: 60 * 27,
   stats: [[Stat.BonusAtk, 15]], perStack: true,
@@ -305,7 +260,6 @@ const ZZ_S3 = new Sequence({
   },
 });
 
-/** S4: +20% team ATK off Living Canvas for 30s — permanent uptime. */
 const HUES_SPECTRUM = new Buff({
   name: "Zhezhi S4: Hue's Spectrum",
   duration: 60 * 30,
@@ -316,21 +270,12 @@ const ZZ_S4 = new Sequence({
   grants: [{ on: onAction(Liberation), buff: HUES_SPECTRUM, to: BuffTarget.Team }],
 });
 
-/** S5: one extra spirit every third one summoned — fired by the window itself (INKLIT_SPIRITS
- *  above), which is what counts them. */
 const ZZ_S5 = new Sequence({ name: "Zhezhi S5: Composition's Clue" });
 
-/** S6: an extra Ivory Herald off either forte Skill. */
 const ZZ_S6 = new Sequence({ name: "Zhezhi S6: Infinite Legacy" });
 
 const ZZ_SEQUENCES = [ZZ_S1, ZZ_S2, ZZ_S3, ZZ_S4, ZZ_S5, ZZ_S6];
 
-/* ----------------------------------------------------------------------------------- loadout */
-
-// her real 43311 build: resonator + talents + both Inherent Skills, viable weapons, and two real
-// echo choices — Empyrean Anthem or Moonlit Clouds — both automatically iterated (see gear.ts's
-// own EchoLoadout)
-/** Matrix: her Liberation grants the team +30% Resonance Skill DMG Bonus for 30s — permanent. */
 const ZHEZHI_MATRIX_TEAM = new Buff({
   name: "Zhezhi: Matrix Buff", duration: 60 * 30,
   stats: [[Stat.DmgBonus, 30, Type.Skill]],

@@ -1,0 +1,92 @@
+import type { Resonator } from "../engine/def/resonator.js";
+import { Attribute, Rarity } from "../engine/def/stats.js";
+import { LUMI_RESONATOR } from "../resonators/electro/lumi.js";
+import { YUANWU_RESONATOR } from "../resonators/electro/yuanwu.js";
+import { CHIXIA_RESONATOR } from "../resonators/fusion/chixia.js";
+import { YOUHU_RESONATOR } from "../resonators/glacio/youhu.js";
+import { TEAMS, memberBare } from "./model.js";
+import { applyHash, syncHash, resonatorUrl } from "./state/hash.js";
+import { previewUrls, rolesOfId } from "./ui/banners.js";
+import { esc } from "./ui/dom.js";
+import { selectTab, tabButtons } from "./ui/tabs.js";
+import { wireThemeToggle } from "./ui/theme.js";
+
+type Listed = Pick<Resonator, "id" | "name" | "altName" | "color" | "element" | "release" | "tier">;
+
+const REGIONS = [
+  { name: "New Federation", from: 4.0 },
+  { name: "Mengzhou", from: 3.5 },
+  { name: "Lahai-Roi", from: 3.0 },
+  { name: "Septimont", from: 2.4 },
+  { name: "Rinascita", from: 2.0 },
+  { name: "Huanglong", from: 1.0 },
+];
+
+const ATTRIBUTES = new Map([
+  ["Glacio", Attribute.Glacio], ["Fusion", Attribute.Fusion], ["Electro", Attribute.Electro],
+  ["Aero", Attribute.Aero], ["Spectro", Attribute.Spectro], ["Havoc", Attribute.Havoc],
+]);
+
+const NO_KIT: Listed[] = [CHIXIA_RESONATOR, LUMI_RESONATOR, YOUHU_RESONATOR, YUANWU_RESONATOR];
+
+const isRover = (r: Listed): boolean => r.name.endsWith("Rover");
+const isStandard = (r: Listed): boolean => r.release === 1 && r.tier !== Rarity.Limited && !isRover(r);
+const isFreeFiveStar = (r: Listed): boolean => isRover(r) || (r.tier === Rarity.FreeS0 && !isStandard(r));
+const kits = new Set<Listed>(Object.values(TEAMS).flat().map((m) => m.loadout.resonator));
+const resonators = [...kits, ...NO_KIT]
+  .sort((a, b) => b.release - a.release || +isFreeFiveStar(b) - +isFreeFiveStar(a) || a.name.localeCompare(b.name));
+
+const regional = resonators.filter((r) => !isStandard(r));
+const standard = resonators.filter(isStandard);
+const fiveStars = standard.filter((r) => r.tier !== Rarity.FreeS6);
+const fourStars = standard.filter((r) => r.tier === Rarity.FreeS6);
+
+function bannerOf(r: Listed): string {
+  const name = esc(r.altName ?? r.name), urls = previewUrls(r);
+  // absolute: a url() in a custom property resolves against the stylesheet, not the page
+  const set = urls.map(([scale, url]) => `url('${new URL(url, document.baseURI).href}') ${scale}x`);
+  const style = `style="--mem:${r.color};--art:image-set(${set})"`;
+  if (!kits.has(r)) return `<div class="banner nokit" ${style}><span class="banner-title">${name}</span></div>`;
+  return `<a class="banner" href="${esc(resonatorUrl(...rolesOfId(r.id).map(memberBare)))}" ${style}>`
+    + `<span class="banner-title">${name}<span class="arrow">›</span></span></a>`;
+}
+
+const grid = (listed: Listed[]): string => `<div class="regionbanners">${listed.map(bannerOf).join("")}</div>`;
+const section = (name: string, listed: Listed[]): string =>
+  `<section class="region"><h2>${name}</h2>${grid(listed)}</section>`;
+
+function byRegion(): string {
+  const sections = REGIONS.map(({ name, from }, i) => {
+    const until = REGIONS[i - 1]?.from ?? Infinity;
+    return section(name, regional.filter((r) => r.release >= from && r.release < until));
+  });
+  return [...sections, section("Standard", [...fiveStars, ...fourStars])].join("");
+}
+
+function listing(view: string): string {
+  const attribute = ATTRIBUTES.get(view);
+  if (attribute === undefined) return byRegion();
+  return `<section class="region">${grid(resonators.filter((r) => r.element === attribute))}</section>`;
+}
+
+const VIEW_KEY = "wuwa.resonatorview";
+const VIEWS = ["Region", ...ATTRIBUTES.keys()];
+const kept = sessionStorage.getItem(VIEW_KEY) ?? "";
+const first = VIEWS.includes(kept) ? kept : "Region";
+
+applyHash();
+syncHash(null);
+addEventListener("hashchange", () => location.reload());
+
+document.querySelector("#app > main")!.innerHTML = `<div class="regions">
+  <div class="region regionbar"><div class="rtabs" role="tablist">
+    ${tabButtons("view", VIEWS.map((v) => [v, v] as const), first)}</div></div>
+  <div id="listing">${listing(first)}</div></div>`;
+document.addEventListener("click", (e) => {
+  const tab = (e.target as Element).closest<HTMLElement>("[data-view]");
+  if (!tab || tab.classList.contains("on")) return;
+  selectTab(tab);
+  sessionStorage.setItem(VIEW_KEY, tab.dataset.view!);
+  document.getElementById("listing")!.innerHTML = listing(tab.dataset.view!);
+});
+wireThemeToggle();

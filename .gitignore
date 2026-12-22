@@ -2,25 +2,15 @@ node_modules/
 logs/
 __pycache__/
 
-# dist/ is the build. dist/bundle/ is the only part the page loads, and it is committed so
-# GitHub Pages can serve the site straight off the branch with no CI step (see README).
 dist/*
 !dist/bundle/
-# ...but not its source maps: for the dev server's devtools only
 dist/bundle/*.map
-# the precomputed solve cache the published table opens on (src/precompute.ts), committed for
-# the same reason
 !dist/solves/
 
 tools/tuning/out/
-# the clones tool's bundle (tools/clones/build.mjs)
 tools/clones/out/
-# the explorer's patched copy of dist/ and its results
 tools/explorer/build/
 tools/explorer/out/
-# banner setup's re-downloadable inputs (docs/banners.md): full-size Spine pages, stills and the LaMa model
-tools/banners/full/
-tools/banners/still/
 tools/banners/models/
 
 .vscode/*

@@ -13,22 +13,15 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { AGES_OF_HARVEST, KUMOKIRI, WILDFIRE_MARK } from "../../weapons/broadblade.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function calcharoAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Electro, scaling: Scaling.Atk, ...def });
 }
 
-/** Deathblade Gear: 11s off Phantom Etching. */
 const DEATHBLADE = new Buff({ name: "Calcharo: Deathblade Gear", duration: 60 * 11 });
-/** "After Deathblade Gear state ends, Calcharo's next Intro Skill is replaced with 'Necessary Means'". */
 const NECESSARY_MEANS = new Buff({ name: "Calcharo: Necessary Means (ready)" });
-/** Extermination Order's next stage, open until pressed or switched out. */
 const EO_STAGE2 = new Buff({ lostOnSwap: true });
 const EO_STAGE3 = new Buff({ lostOnSwap: true });
 
-// --- Normal Attack: Gnawing Fangs; a swap-in opens on Stage 2 (`BA2.swapIn()`). iris's swap-in entry
-//     (1301500) banks 100 Energy/200 Concerto/3200 off-tune, but the engine casts the written BA2
 const BA1 = calcharoAction("Basic - Gnawing Fangs 1", { input: Input.Basic, castPosition: Position.Grounded,
   animFrames: 28, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
@@ -55,7 +48,8 @@ const BA4 = calcharoAction("Basic - Gnawing Fangs 4", { input: Input.Basic, inpu
     { hitFrame: 35, mv: 10601, energy: 133, concerto: 266, offtune: 4256 },
     { hitFrame: 63, mv: 7951, energy: 99, concerto: 199, offtune: 3192 },
   ]});
-const HA = calcharoAction("Heavy - Gnawing Fangs", { input: Input.BasicHold, animFrames: 66, animPriority: { 0: 2 },
+const HA = calcharoAction("Heavy - Gnawing Fangs", { castStamina: -3000, input: Input.BasicHold, animFrames: 66,
+  animPriority: { 0: 2 },
   castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 34, mv: 4136, energy: 52, concerto: 104, offtune: 1664 },
     { hitFrame: 38, mv: 4136, energy: 52, concerto: 104, offtune: 1664 },
@@ -63,15 +57,12 @@ const HA = calcharoAction("Heavy - Gnawing Fangs", { input: Input.BasicHold, ani
     { hitFrame: 50, mv: 4136, energy: 52, concerto: 104, offtune: 1664 },
     { hitFrame: 55, mv: 4136, energy: 52, concerto: 104, offtune: 1664 },
   ]});
-// a Plunging Attack
-const MA = calcharoAction("Mid-air - Gnawing Fangs", { input: Input.Basic, castPosition: Position.Midair,
+const MA = calcharoAction("Mid-air - Gnawing Fangs", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 68, animPriority: { 0: 6 }, castPriority: 6, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 31, mv: 12327, energy: 51, concerto: 100, offtune: 4960 },
   ]});
-// the hidden +10 Concerto every dodge counter carries
-/** His back successful dodge: his montage opens the next attack at 14, slowed to 0.6 from 9 (tick 18). Forward, his
- *  body's. */
 const SuccessfulDodge = plainDodge(Body.MaleXL).variant("Dodge - Successful Dodge", { inputPriority: 0,
   animFrames: 18 });
 SuccessfulDodge.formOf = SUCCESSFUL_DODGE;
@@ -86,8 +77,6 @@ const DC = calcharoAction("Dodge Counter - Gnawing Fangs", { input: Input.Basic,
     { hitFrame: 39, commitFrame: 38, mv: 8547, energy: 107, concerto: 240, offtune: 2000 },
   ]});
 
-// --- Resonance Skill: Extermination Order, 3 stages that leave the Basic chain standing, their hits
-//     kept from frame 1; each banks 1 Cruelty on its first hit outside Deathblade Gear, and 4 Concerto
 const EOS = calcharoAction("Skill - Extermination Order 1", { input: Input.Skill, keepsChain: true, animFrames: 25,
   animPriority: { 0: 4, 24: 2 }, castPriority: 4, cooldown: 60 * 10, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill, bullets: [
@@ -127,8 +116,8 @@ const EOS3 = calcharoAction("Skill - Extermination Order 3", { input: Input.Skil
 });
 const EXTERMINATION_ORDER = new Set<Action>([EOS, EOS2, EOS3]);
 
-// --- Forte Circuit: Mercy, Heavy Attack at 3 Cruelty; spends all 3
-const Mercy = calcharoAction("Forte Heavy - Mercy", { input: Input.BasicHold, inputPriority: 2, minForte1: 3,
+const Mercy = calcharoAction("Forte Heavy - Mercy", { castStamina: -3000, input: Input.BasicHold, inputPriority: 2,
+  minForte1: 3,
   animFrames: 125, animPriority: { 0: 2 }, castPriority: 2, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [
     { hitFrame: 34, mv: 3911, offtune: 1576 },
@@ -142,14 +131,12 @@ const Mercy = calcharoAction("Forte Heavy - Mercy", { input: Input.BasicHold, in
     { hitFrame: 119, commitFrame: 109, mv: 7822, offtune: 3152 },
   ], castForte1: -3, castEnergy: 600, castConcerto: 600});
 
-// --- Resonance Liberation: Phantom Etching, into Deathblade Gear with a full Killing Intent (iris's 5)
 const Liberation = calcharoAction("Liberation - Phantom Etching", {
   input: Input.Liberation, animFrames: 101, animPriority: { 0: 10 }, castPriority: 10, timestop: [0, 101],
     motionStop: [0, 100], blocks: { swap: 104 }, cooldown: 60 * 20,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 84, mv: 59643, offtune: 168000 },
   ], castEnergy: -12500,
-  // Killing Intent stands only inside the gear: each one starts on the 5 this cast banks
   resetForte2: true, castForte2: 5,
   updateBuffs: () => {
     applyCurrent(DEATHBLADE, 1);
@@ -157,7 +144,6 @@ const Liberation = calcharoAction("Liberation - Phantom Etching", {
   },
 });
 
-// --- Deathblade Gear: Hounds Roar over the Basic chain, each stage banking 1 Killing Intent
 const HR1 = calcharoAction("Basic - Hounds Roar 1", { input: Input.Basic, inputPriority: 1, holds: DEATHBLADE,
   animFrames: 17, animPriority: { 0: 2 }, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, type: Type.Basic,
   bullets: [
@@ -192,7 +178,8 @@ const HR5 = calcharoAction("Basic - Hounds Roar 5", { input: Input.Basic, inputP
     { hitFrame: 24, mv: 15019, energy: 106, concerto: 424, offtune: 3400, forte2: 1 },
     { hitFrame: 24, mv: 15019, energy: 106, concerto: 424, offtune: 3400 },
   ]});
-const DBHA = calcharoAction("Heavy - Gnawing Fangs (Deathblade Gear)", { input: Input.BasicHold, inputPriority: 1,
+const DBHA = calcharoAction("Heavy - Gnawing Fangs (Deathblade Gear)", { castStamina: -3000, input: Input.BasicHold,
+  inputPriority: 1,
   holds: DEATHBLADE, animFrames: 66, animPriority: { 0: 2 }, castPriority: 2, node: Node.Liberation, cast: Cast.Heavy,
   type: Type.Liberation, bullets: [
     { hitFrame: 34, mv: 6203, energy: 64, concerto: 129, offtune: 2064 },
@@ -212,15 +199,13 @@ const DBDC = calcharoAction("Dodge Counter - Gnawing Fangs (Deathblade Gear)", {
     { hitFrame: 45, mv: 5699, energy: 37, concerto: 133, offtune: 960 },
   ]});
 
-/** S6 The Ultimatum: two Phantoms off Death Messenger, 100% each, Liberation DMG. */
-// PLACEHOLDER FRAMES: iris has no Phantom hit
 const UltimatumPhantom = calcharoAction("Forte Heavy - Death Messenger (S6 Phantom)",
   { node: Node.Forte, type: Type.Liberation, subtype: Subtype.Coordinated, bullets: [
     { hitFrame: 60, commitFrame: 0, mv: 10000 },
   ]});
 
-// --- Forte Circuit: Death Messenger, Basic Attack at 5 Killing Intent; spends all 5, Liberation DMG
-const DeathMessenger = calcharoAction("Forte Heavy - Death Messenger", { input: Input.Basic, inputPriority: 3,
+const DeathMessenger = calcharoAction("Forte Heavy - Death Messenger", { castStamina: -3000, input: Input.Basic,
+  inputPriority: 3,
   holds: DEATHBLADE, minForte2: 5, animFrames: 125, animPriority: { 0: 2 }, castPriority: 2, node: Node.Forte,
   cast: Cast.Heavy, type: Type.Liberation, bullets: [
     { hitFrame: 34, mv: 9777, offtune: 1576 },
@@ -240,7 +225,6 @@ const DeathMessenger = calcharoAction("Forte Heavy - Death Messenger", { input: 
   },
 });
 
-// --- Intro: Wanted Outlaw, or "Necessary Means" once Deathblade Gear has ended
 const Intro = calcharoAction("Intro - Wanted Outlaw", { input: Input.Intro, endPosition: Position.Grounded,
   animFrames: 95, animPriority: { 0: 11 }, castPriority: 11, motionStop: [0, 46], blocks: { swap: 84 },
     node: Node.Intro,
@@ -261,25 +245,19 @@ const NMIntro = calcharoAction("Intro - Necessary Means", { input: Input.Intro, 
 });
 const INTROS = new Set<Action>([Intro, NMIntro]);
 
-/** Shadowy Raid: the Phantom's slash for the incoming Resonator. */
 const Outro = calcharoAction("Outro - Shadowy Raid", {
   animFrames: 0, cast: Cast.Outro, type: Type.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   bullets: [{ hitFrame: 0, mv: 19598 }, { hitFrame: 0, mv: 39196 }],
 });
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** Bloodshed Awaken (Inherent): +10% Liberation DMG Bonus for 15s off Mercy. */
 const BLOODSHED_AWAKEN = new Buff({ name: "Inherent: Bloodshed Awaken", duration: 60 * 15,
   stats: [[Stat.DmgBonus, 10, Type.Liberation]] });
 const CA_INHERENT_1 = new Inherent({
   name: "Inherent: Bloodshed Awaken",
   grants: [{ on: onAction(Mercy), buff: BLOODSHED_AWAKEN }],
 });
-/** Revenant Rush (Inherent): damage taken down after Death Messenger — nothing this calculator reads. */
 const CA_INHERENT_2 = new Inherent({ name: "Inherent: Revenant Rush" });
 
-/** S1 Covert Negotiation: an Extermination Order hit restores 10 Energy, once every 20s. */
 const COVERT_NEGOTIATION_CD = new Buff({ duration: 60 * 20 });
 const CA_S1 = new Sequence({
   name: "Calcharo S1: Covert Negotiation",
@@ -289,31 +267,26 @@ const CA_S1 = new Sequence({
     applyCurrent(COVERT_NEGOTIATION_CD, 1);
   },
 });
-/** S2 Zero-Sum Game: +30% Resonance Skill DMG Bonus for 15s after either Intro. */
 const ZERO_SUM_GAME = new Buff({ name: "Calcharo S2: Zero-Sum Game", duration: 60 * 15,
   stats: [[Stat.DmgBonus, 30, Type.Skill]] });
 const CA_S2 = new Sequence({
   name: "Calcharo S2: Zero-Sum Game",
   grants: [{ on: onAction(Intro, NMIntro), buff: ZERO_SUM_GAME }],
 });
-/** S3 Iron Fist Diplomacy: +25% Electro DMG Bonus in Deathblade Gear. */
 const CA_S3 = new Sequence({
   name: "Calcharo S3: Iron Fist Diplomacy",
   applyStats: () => { if (isHeld(DEATHBLADE)) addStat(Stat.DmgBonus, 25, Attribute.Electro); },
 });
-/** S4 Dark Alliance: +20% Electro DMG Bonus to the whole team for 30s off Shadowy Raid. */
 const DARK_ALLIANCE = new Buff({ name: "Calcharo S4: Dark Alliance", duration: 60 * 30,
   stats: [[Stat.DmgBonus, 20, Attribute.Electro]] });
 const CA_S4 = new Sequence({
   name: "Calcharo S4: Dark Alliance",
   grants: [{ on: onAction(Outro), buff: DARK_ALLIANCE, to: BuffTarget.Team }],
 });
-/** S5 Unconventional Compact: both Intros deal 50% more DMG — an Intro DMG Bonus (1301600009, DamageChangeQTE). */
 const CA_S5 = new Sequence({
   name: "Calcharo S5: Unconventional Compact",
   stats: [[Stat.DmgBonus, 50, Type.Intro]],
 });
-/** S6 The Ultimatum: Death Messenger summons two Phantoms (`UltimatumPhantom`). */
 const CA_S6 = new Sequence({ name: "Calcharo S6: The Ultimatum" });
 
 const CALCHARO_TALENTS = new Talent({
@@ -321,8 +294,6 @@ const CALCHARO_TALENTS = new Talent({
   stats: [[Stat.CritDmg, 16], [Stat.BonusAtk, 12]],
 });
 
-// iris's second "Extermination Order Stage 3" (1301640, 5 hits, 5s cooldown) has no text behind it: left out.
-// PREDICTED: Extermination Order's stage window has no published duration, so it stands until used or swapped out
 export const CALCHARO_RESONATOR = new Resonator({
   id: 1301,
   body: Body.MaleXL,
@@ -344,14 +315,9 @@ export const CALCHARO_RESONATOR = new Resonator({
   tier: Rarity.FreeS0,
 });
 
-/* ---------------------------------------------------------------------------------- rotation */
-
 const HR12 = new ActionGroup("Basic - Hounds Roar 12", [HR1, HR2]);
 const EOS123 = new ActionGroup("Skill - Extermination Order 123", [EOS, EOS2, EOS3]);
 
-// three Extermination Orders bank the Cruelty Mercy spends; the Liberation's full Killing Intent goes
-// straight into Death Messenger, a Hounds Roar string refills it for the second, and a last string runs
-// out the gear. the next Intro is "Necessary Means" once the gear is gone
 const CA_ROTATION = new Rotation([
 
   Intro, NMIntro, 
@@ -361,8 +327,6 @@ const CA_ROTATION = new Rotation([
   HR12.hitDash(), HR12.hitDash(), HR1, DeathMessenger, Mercy,
   NM_MEPHIS.insta(), Outro,
 ]);
-
-/* ----------------------------------------------------------------------------------- loadout */
 
 export const CALCHARO = new Loadout({
   id: 13011,
@@ -381,5 +345,4 @@ export const CALCHARO = new Loadout({
   sequences: [CA_S1, CA_S2, CA_S3, CA_S4, CA_S5, CA_S6],
 });
 
-// kept for a rotation that reaches them: the Heavies, the plunge, the dodge counters, the plain chain
 void [BA2, BA3, BA4, HA, MA, DBHA, DC, DBDC];

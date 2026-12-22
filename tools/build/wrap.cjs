@@ -1,18 +1,11 @@
-// node tools/build/wrap.cjs [--check] [files...] — break every .ts line over 120 columns at a legal point (default: all of
-// src/ and tools/): after a comma or && / ||, before a ?: branch or a chained call, an unbraced if/for body onto its
-// own
-// line, a one-line braced block onto real lines, a long comment refilled. Nothing inside a template literal is touched.
-// Only whitespace and comment layout change: each file's token stream is compared before it is written.
 const ts = require("typescript");
 const fs = require("fs");
 const path = require("path");
 const LIMIT = 120;
-// an import or re-export stays on one line, however long
 const IMPORT = /^(?:import|export)\b[^=(]*\bfrom\s+"[^"]+";?\s*$/;
 const K = ts.SyntaxKind;
 const BINARY = new Set([K.AmpersandAmpersandToken, K.BarBarToken, K.QuestionQuestionToken, K.BarToken,
   K.AmpersandToken]);
-// comparisons and arithmetic: a break there reads badly, so only where nothing else fits
 const WEAK = new Set([K.PlusToken, K.MinusToken, K.AsteriskToken, K.SlashToken, K.EqualsEqualsEqualsToken,
   K.ExclamationEqualsEqualsToken, K.EqualsEqualsToken, K.ExclamationEqualsToken, K.LessThanToken, K.GreaterThanToken,
   K.LessThanEqualsToken, K.GreaterThanEqualsToken]);
@@ -76,17 +69,14 @@ function analyse(text, file) {
   walk(sf);
   note(ts.getLeadingCommentRanges(text, sf.endOfFileToken.pos));
   tokens.sort((a, b) => a.pos - b.pos);
-  // nothing breaks inside a template literal: a long one is split into two literals instead (splitstr.cjs)
   const kept = process.env.WRAP_TPL ? cands : cands.filter((c) => !templates.some(([a, b]) => c.at > a && c.at < b));
   return { sf, tokens, cands: kept, blocks, comments };
 }
 const tokenText = (text, file) => analyse(text, file).tokens.map((t) => text.slice(t.pos, t.end)).join("\u0001");
 
-/** A comment line over the limit, refilled under the same prefix. */
 function rewrapComment(line) {
   const m = /^(\s*)(\/\*\*?|\*|\/\/+)(\s*)(.*)$/.exec(line);
   if (!m) {
-    // a bare line inside a block comment (commented-out code): refilled at its spaces, two deeper
     const pad = /^\s*/.exec(line)[0];
     const out = [];
     let cur = "";
@@ -136,7 +126,6 @@ function fixOnce(text, file, unfixable) {
       unfixable.add(line);
       continue;
     }
-    // a trailing comment goes on its own line above
     const trailing = a.comments.find((c) => c.pos > ls + indent && c.pos < le && c.end >= le &&
       text.slice(c.pos, c.pos + 2) === "//"
       && a.tokens.some((t) => t.pos >= ls && t.end <= c.pos));
@@ -145,14 +134,12 @@ function fixOnce(text, file, unfixable) {
       lines.splice(i, 1, " ".repeat(indent) + text.slice(trailing.pos, le), code);
       return lines.join("\n");
     }
-    // a braced block opened and closed on this line gets real lines
     const block = a.blocks.filter((b) => b.getStart(a.sf) >= ls && b.end <= le && b.statements.length)
       .sort((x, y) => (y.end - y.getStart(a.sf)) - (x.end - x.getStart(a.sf)))[0];
     if (block) {
       const open = block.getStart(a.sf), close = block.end - 1;
       const pad = " ".repeat(indent + 2);
       const body = block.statements.map((s) => pad + text.slice(s.getStart(a.sf), s.end).trim());
-      // a comment before the closing brace stays inside
       const tail = text.slice(block.statements[block.statements.length - 1].end, close).trim();
       if (tail) body.push(pad + tail);
       const head = text.slice(ls, open + 1).replace(/\s+$/, "");
@@ -161,7 +148,6 @@ function fixOnce(text, file, unfixable) {
       lines.splice(i, 1, head, ...body, " ".repeat(indent) + text.slice(close, le).trim());
       return lines.join("\n");
     }
-    // greedy fill over the legal break points
     const depthAt = (at) => {
       let d = 0;
       for (const t of a.tokens) {
@@ -187,7 +173,6 @@ function fixOnce(text, file, unfixable) {
       const col = (c) => pad + text.slice(from, c.at).trim().length;
       const fits = mine.filter((c) => c.at > from && col(c) <= LIMIT && text.slice(from, c.at).trim().length > 3);
       const restFits = (c) => cont + text.slice(c.at, le).trim().length <= LIMIT;
-      // a statement's unbraced body goes on its own line first: the outermost one on the line
       let pool = fits.filter((c) => c.cls === "body").slice(0, 1);
       if (!pool.length) pool = fits.filter((c) => c.cls === "comma" || c.cls === "op" || c.cls === "chain");
       if (!pool.length) pool = fits.filter((c) => (c.cls === "assign" || c.cls === "arrow") && restFits(c));

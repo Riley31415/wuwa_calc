@@ -1,6 +1,3 @@
-// Builds tools/explorer/build/: dist/src as tsc left it, with what the explorer's scripts need on top — each kit's
-// presses exported (the kits keep them private) and every unmet cast condition warned, not once a team (each
-// candidate's run is read on its own). Run after `npx tsc`, and again after any change to the tree.
 import { appendFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const root = new URL("../../", import.meta.url), build = new URL("./build/", import.meta.url);
@@ -18,7 +15,6 @@ exportFrom("lily.js", [
   "  IntroEternal: IntroEternalPhantasm, IntroEternalFT: IntroEternalFairytale, Liberation, Outro, FALLACY, FORMRENDER, SPACETREK_EXPLORER,",
   "  Rotation, SWAPIN, BA12 };",
   "export const __B = { ReverieBlend: SkillFairytale, WovenFairytale, FairytalesFinale };",
-  // the stand-in teammate the Shorekeeper loop bench hands to
   "export const __L = { IntroBase, Outro };",
 ]);
 

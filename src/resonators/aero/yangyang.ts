@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTar
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { isType, onAction, runningAction, queueQTE, applyCurrent, isHeld, addGain, addStat } from "../../engine/hooks/context.js";
+import { isType, onAction, runningAction, queueQTE, applyCurrent, isHeld, addGain, addStat, addStamina } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -13,8 +13,6 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { FEATHER_EDGE, LUMINGLOSS } from "../../weapons/battlepass.js";
-
-/* ----------------------------------------------------------------------------------- actions */
 
 function yangyangAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
@@ -46,7 +44,6 @@ const BA3 = yangyangAction("Basic - Feather as Blade 3", { input: Input.Basic, i
     { hitFrame: 13, mv: 4681, energy: 78, concerto: 251, offtune: 2520 },
     { hitFrame: 28, mv: 4681, energy: 78, concerto: 251, offtune: 2520 },
   ]});
-// Stage 4's last hit banks a Melody
 const BA4 = yangyangAction("Basic - Feather as Blade 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
   animFrames: 69, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
@@ -55,9 +52,8 @@ const BA4 = yangyangAction("Basic - Feather as Blade 4", { input: Input.Basic, i
     { hitFrame: 48, mv: 7914, energy: 132, concerto: 424, offtune: 4256, forte1: 1 },
   ]});
 
-// at three Melodies the Heavy Attack, Dodge Counter and mid-air Basic are their Stormy Strike /
-// Feather Release forms instead
-const HA = yangyangAction("Heavy - Feather as Blade", { input: Input.BasicHold, animFrames: 34, animPriority: { 0: 2 },
+const HA = yangyangAction("Heavy - Feather as Blade", { castStamina: -2500, input: Input.BasicHold, animFrames: 34,
+  animPriority: { 0: 2 },
   castPriority: 2, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
     { hitFrame: 19, commitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
@@ -70,24 +66,24 @@ const DC = yangyangAction("Dodge Counter - Feather as Blade", { inputPriority: 1
     { hitFrame: 21, mv: 8707, energy: 136, concerto: 198, offtune: 2000 },
     { hitFrame: 27, commitFrame: 21, mv: 8707, energy: 136, concerto: 198, offtune: 2000 },
   ]});
-// "Use Basic Attack after Heavy Attack or Dodge Counter"; deals Heavy Attack DMG and banks a Melody
 const ZephyrSong = yangyangAction("Basic - Zephyr Song", { input: Input.Basic, inputPriority: 1, after: [HA, DC],
   animFrames: 43, animPriority: { 0: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Heavy,
   bullets: [
     { hitFrame: 11, commitFrame: 2, mv: 10661, energy: 178, concerto: 572, offtune: 5760, forte1: 1 },
   ]});
-const MA = yangyangAction("Mid-air - Feather as Blade Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const MA = yangyangAction("Mid-air - Feather as Blade Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   maxForte1: 2, endPosition: Position.Grounded, animFrames: 57, animPriority: { 0: 6, 45: 2 }, castPriority: 6,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 33, mv: 9244, energy: 51, concerto: 100, offtune: 4960 },
   ]});
 
-// Stormy Strike is the Heavy Attack (or its counter) carried on into two more hits that launch her
 const STORMY = [
   { hitFrame: 31, mv: 3802, energy: 63, concerto: 204, offtune: 2040 },
   { hitFrame: 39, mv: 3802, energy: 63, concerto: 204, offtune: 2040 },
 ];
-const StormyStrike = yangyangAction("Heavy - Stormy Strike", { endPosition: Position.Midair, input: Input.BasicHold,
+const StormyStrike = yangyangAction("Heavy - Stormy Strike", { castStamina: -2500, endPosition: Position.Midair,
+  input: Input.BasicHold,
   inputPriority: 1, minForte1: 3, animFrames: 48, animPriority: { 0: 2 }, castPriority: 2, node: Node.Forte,
   cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
@@ -103,7 +99,6 @@ const StormyDC = yangyangAction("Dodge Counter - Stormy Strike", { input: Input.
     { hitFrame: 47, mv: 3802, energy: 63, concerto: 204, offtune: 2040 },
     { hitFrame: 54, mv: 3802, energy: 63, concerto: 204, offtune: 2040 },
   ]});
-// "cast Basic Attack in mid-air to consume all Melodies", the last hit the sheathe as she lands
 const FeatherRelease = yangyangAction("Forte Mid-air - Feather Release", { input: Input.Basic, inputPriority: 1,
   castPosition: Position.Midair, minForte1: 3, endPosition: Position.Grounded, resetForte1: true,
   animFrames: 119, animPriority: { 0: 6, 62: 2 }, castPriority: 6,
@@ -118,7 +113,6 @@ const FeatherRelease = yangyangAction("Forte Mid-air - Feather Release", { input
   ], castConcerto: 3000,
 });
 
-// banks its Melody on cast (wuwalab's frame-0 resource gain)
 const Skill = yangyangAction("Skill - Zephyr Domain", { input: Input.Skill, animFrames: 44, animPriority: { 0: 4,
   44: 2 }, castPriority: 4, cooldown: 60 * 10, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 17, mv: 3453, energy: 118, offtune: 590 },
@@ -148,9 +142,6 @@ const Liberation = yangyangAction("Liberation - Wind Spirals", { input: Input.Li
   ], castEnergy: -10000,
 });
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** Lazuline Mercy (Inherent Skill): +8% Aero DMG Bonus for 8s after Intro. */
 const LAZULINE_MERCY = new Buff({
   name: "Inherent: Lazuline Mercy",
   duration: 60 * 8,
@@ -160,40 +151,34 @@ const YY_INHERENT_1 = new Inherent({
   name: "Inherent: Lazuline Mercy",
   grants: [{ on: onAction(Intro), buff: LAZULINE_MERCY }],
 });
-/** Compassion (Inherent Skill): 30 STA back after Feather Release — no stat, held for the name. */
-const YY_INHERENT_2 = new Inherent({ name: "Inherent: Compassion" });
+const YY_INHERENT_2 = new Inherent({
+  name: "Inherent: Compassion",
+  updateBuffs: () => { if (runningAction(FeatherRelease)) addStamina(3000); },
+});
 
-/** Whispering Breeze (Outro): the incoming resonator restores 4 Resonance Energy a second for 5s,
- *  flat, banked on each second's tick. */
 const WHISPERING_BREEZE = new Buff({
   name: "Yangyang: Outro",
   duration: 60 * 5,
   tick: { every: 60, fire: () => addGain({ energy: 400 }) },
 });
 
-/** S1: Intro adds another +15% Aero DMG Bonus for 8s. */
 const S1_AERO = new Buff({
   name: "Yangyang S1: Sapphire Skies, Soaring Sparrows",
   duration: 60 * 8,
   stats: [[Stat.DmgBonus, 15, Attribute.Aero]],
 });
-/** S2's 20s window between its Energy payouts. */
 const S2_COOLDOWN = new Buff({ name: "Yangyang S2: cooldown", duration: 60 * 20 });
-/** S6: +20% ATK to the whole team for 20s after Feather Release. */
 const S6_TEAM_ATK = new Buff({
   name: "Yangyang S6: A Tribute to Life's Sweet Hymn",
   duration: 60 * 20,
   stats: [[Stat.BonusAtk, 20]],
 });
 
-/* -------------------------------------------------------------------------------- sequences */
-
 const YY_S1 = new Sequence({
   name: "Yangyang S1: Sapphire Skies, Soaring Sparrows",
   grants: [{ on: onAction(Intro), buff: S1_AERO }],
 });
 
-/** S2: a Heavy Attack hit restores 10 more Energy, once every 20s. */
 const YY_S2 = new Sequence({
   name: "Yangyang S2: Nesting Twigs, in Beaks They Harrow",
   updateDebuffs: () => {
@@ -203,19 +188,16 @@ const YY_S2 = new Sequence({
   },
 });
 
-/** S3: +40% Resonance Skill DMG Bonus; the wider pull is no stat. */
 const YY_S3 = new Sequence({
   name: "Yangyang S3: Nature Sings in Symphony",
   stats: [[Stat.DmgBonus, 40, Type.Skill]],
 });
 
-/** S4: Feather Release deals 95% more DMG. */
 const YY_S4 = new Sequence({
   name: "Yangyang S4: Close Your Eyes and Listen in",
   applyStats: () => { if (runningAction(FeatherRelease)) addStat(Stat.DmgBonus, 95); },
 });
 
-/** S5: Wind Spirals deals 85% more DMG. */
 const YY_S5 = new Sequence({
   name: "Yangyang S5: Winds Whisper in Harmony",
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.DmgBonus, 85); },
@@ -226,7 +208,6 @@ const YY_S6 = new Sequence({
   grants: [{ on: onAction(FeatherRelease), buff: S6_TEAM_ATK, to: BuffTarget.Team }],
 });
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from her kit
 const YANGYANG_TALENTS = new Talent({
   name: "Yangyang: Talents",
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.DmgBonus, 12, Attribute.Aero]],
@@ -252,8 +233,6 @@ const YANGYANG_RESONATOR = new Resonator({
   stats: [[Stat.BaseHp, 10200], [Stat.BaseAtk, 250], [Stat.BaseDef, 1099.998]],
 });
 
-/* ---------------------------------------------------------------------------------- rotation */
-
 const HA12 = new ActionGroup("Heavy - Feather as Blade + Zephyr Song", [HA, ZephyrSong]);
 
 const YY_ROTATION = new Rotation([
@@ -270,8 +249,6 @@ const YY_ROTATION = new Rotation([
   Skill.jump(), FeatherRelease,
   HERON.insta(), Outro,
 ]);
-
-/* ----------------------------------------------------------------------------------- loadout */
 
 export const YANGYANG = new Loadout({
   id: 14021,

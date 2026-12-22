@@ -18,21 +18,13 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { JINGRAN_RESONATOR } from "../fusion/jingran.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
-/** Kaleidoscopic Parade: entered by Spark Collision, left on her Outro (kept through it at S6). Every
- *  Parade press and the Forte Circuit's Basics need it. */
 const KALEIDOSCOPIC_PARADE = new Buff({ name: "Lynae: Kaleidoscopic Parade" });
-/** "Press Normal Attack within a certain time after casting Prismatic Overblast to cast To a Vivid
- *  Tomorrow!": armed by the Liberation, spent by that press. */
 const VIVID_TOMORROW_READY = new Buff({ name: "Lynae: To a Vivid Tomorrow! Ready" });
 
 function lynaeAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-// --- Chroma Drift, the out-of-Parade chain. Spark Collision Lv.3 is what sends her into
-//     Kaleidoscopic Parade, so it opens the rotation and the rest of this chain never gets played.
 const BA1 = lynaeAction("Basic - Chroma Drift 1", { input: Input.Basic, castPosition: Position.Grounded,
   lacks: KALEIDOSCOPIC_PARADE, animFrames: 31, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [
@@ -45,14 +37,14 @@ const DC = lynaeAction("Dodge Counter - Chroma Drift", { inputPriority: 10, inpu
     { hitFrame: 30, element: null, type: null, subtype: null, forte1: 19 },
     { hitFrame: 31, mv: 23997, energy: 205, concerto: 738, offtune: 6560 },
   ]});
-const MA = lynaeAction("Mid-air - Chroma Drift Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const MA = lynaeAction("Mid-air - Chroma Drift Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 54, animPriority: { 48: 2 }, castPriority: 6, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 26, mv: 1437, energy: 22, concerto: 77, offtune: 680 },
     { hitFrame: 41, mv: 12928, energy: 192, concerto: 689, offtune: 6120 },
     { hitFrame: 45, element: null, type: null, subtype: null, forte1: 20 },
   ]});
-// "With full Overflow in the Optical Sampling Stage": outside the Parade
 const SparkCollision = lynaeAction("Basic - Spark Collision Lv. 3", { input: Input.BasicHold,
   lacks: KALEIDOSCOPIC_PARADE, minForte1: 120, animFrames: 157, animPriority: { 154: 1 }, castPriority: 4,
   blocks: { swap: 84 }, node: Node.Normal, cast: Cast.Heavy, type: Type.Basic, bullets: [
@@ -62,13 +54,12 @@ const SparkCollision = lynaeAction("Basic - Spark Collision Lv. 3", { input: Inp
   updateBuffs: () => applyCurrent(KALEIDOSCOPIC_PARADE, 1),
 });
 
-// --- Kaleidoscopic Parade, the combo she actually plays
 const KBA1 = lynaeAction("Basic - Kaleidoscopic Parade 1", { input: Input.Basic, inputPriority: 2,
   castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE, animFrames: 35, castPriority: 2, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 13, mv: 8281, energy: 123, concerto: 441,
   offtune: 3920 }]});
-// "hold Normal Attack on the ground to cast this skill"
-const KHeavy = lynaeAction("Heavy - Kaleidoscopic Parade (Ground)", { input: Input.BasicHold, inputPriority: 1,
+const KHeavy = lynaeAction("Heavy - Kaleidoscopic Parade (Ground)", { castStamina: -2500, input: Input.BasicHold,
+  inputPriority: 1,
   castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE, animFrames: 82, animPriority: { 42: 2, 50: 2 },
   castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Basic, bullets: [
     { hitFrame: 10, mv: 1763, energy: 42, concerto: 94, offtune: 835 },
@@ -78,13 +69,10 @@ const KHeavy = lynaeAction("Heavy - Kaleidoscopic Parade (Ground)", { input: Inp
     { hitFrame: 26, mv: 1763, energy: 42, concerto: 94, offtune: 835 },
     { hitFrame: 30, mv: 1763, energy: 42, concerto: 94, offtune: 835 },
     { hitFrame: 34, mv: 1763, energy: 42, concerto: 94, offtune: 835 },
-    // released: Graffiti Blast
     { hitFrame: 56, mv: 10478, energy: 155, concerto: 558, offtune: 4960 },
   ]});
-/** Mid-air out of a Leap: Jump there is no new Leap 1 (Leap 1 follows neither). */
 const afterLeap = (): boolean => !notAfter(PolychromeLeap1, PolychromeLeap2);
 
-// Lynae-Style Palettes and Additive Color share one 6s cooldown
 const SKILL_CD = new Cooldown({ frames: 60 * 6 });
 const Skill = lynaeAction("Skill - Lynae-Style Palettes", { input: Input.Skill, animFrames: 76, animPriority: { 65: 2 },
   castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
@@ -94,7 +82,6 @@ const Skill = lynaeAction("Skill - Lynae-Style Palettes", { input: Input.Skill, 
     { hitFrame: 58, commitFrame: 30, mv: 4644, energy: 146, concerto: 164, offtune: 1454 },
     { hitFrame: 62, commitFrame: 30, mv: 4644, energy: 146, concerto: 164, offtune: 1454 },
   ]});
-// Lynae-Style Palettes: "Press Normal Attack within a certain time after this skill to cast Basic Attack Stage 2"
 const BA2 = lynaeAction("Basic - Chroma Drift 2", { input: Input.Basic, inputPriority: 1, after: [BA1, Skill],
   animFrames: 66, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 5239, energy: 78, concerto: 279, offtune: 2480, forte1: 21 },
@@ -106,10 +93,8 @@ const BA3 = lynaeAction("Basic - Chroma Drift 3", { input: Input.Basic, inputPri
     { hitFrame: 28, mv: 12337, energy: 183, concerto: 657, offtune: 5840 },
     { hitFrame: 33, element: null, type: null, subtype: null, forte1: 17 },
   ]});
-/** "While in Kaleidoscopic Parade, hold Resonance Skill to attack the target ... exiting the Kaleidoscopic Parade" */
 const SkillHold = Skill.variant("Skill - Lynae-Style Palettes (Hold)", { input: Input.SkillHold,
   holds: KALEIDOSCOPIC_PARADE, updateBuffs: () => revokeCurrent(KALEIDOSCOPIC_PARADE) });
-// "press Resonance Skill on the ground"
 const AdditiveColor = lynaeAction("Skill - Additive Color", { input: Input.Skill, inputPriority: 1,
   castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE, animFrames: 75, animPriority: { 72: 2 },
   castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
@@ -219,30 +204,19 @@ const SpectralAnalysis = lynaeAction("Tune Rupture Response - Spectral Analysis"
     scaling: Scaling.Tune
 });
 
-/* ------------------------------------------------------------------------------------- modes */
-
-/** Photochromic Flux rides Polychrome Leap, Iridescent Splash, Visual Impact and her Intro
- *  (Chromaticity Modeling's own list), so those are the casts that shift the target. */
 const inflictsFlux = (): boolean =>
   runningAction(PolychromeLeap1) || runningAction(PolychromeLeap2) || runningAction(PolychromeLeap3)
   || runningAction(IridescentSplash) || runningAction(VisualImpact) || runningAction(Intro);
 
-/** The Shifting lasts 25s either way — longer than a loop, so it simply stays put once applied,
- *  and the engine's own exclusivity rule (one Shifting at a time) does the rest. Each mode also
- *  carries its half of Spectral Analysis: Rupture answers any teammate's Rupture break with the
- *  skill (its once-per-8s-per-target limit never binds, a rotation lands about one break a loop),
- *  Strain pays her Tune Break Boost off the Interfered stacks the breaks leave behind. */
 const MODE_RUPTURE = new ResonanceMode({
   name: "Resonance Mode - Tune Rupture",
   combatStart: () => applyEnemy(TUNE_SHIFTABLE, 1),
   updateDebuffs: () => { if (inflictsFlux()) applyRupture(); },
   hitGlobal: () => tuneRuptureResponse(SpectralAnalysis),
 });
-/** This kit's own carrier for the Tune Strain payout (tunebreak.ts's `strainPayout`). */
 const LY_STRAIN_PAYOUT = strainPayout();
 const MODE_STRAIN = new ResonanceMode({
   name: "Resonance Mode - Tune Strain",
-  // her kit raises the target's Tune Strain - Interfered limit by 1 on top of the base 1
   updateDebuffs: () => { if (inflictsFlux()) applyStrain(); },
   combatStart: () => {
     maxStackIncrease(TUNE_STRAIN_INTERFERED, 1);
@@ -251,31 +225,22 @@ const MODE_STRAIN = new ResonanceMode({
   },
 });
 
-/* ------------------------------------------------------------------------------------- buffs */
-
-/** Prismatic Overblast: +24% DMG to every nearby team member for 30s — past 21s, so permanent
- *  uptime, and on the active resonator only ("all nearby Resonators", see CLAUDE.md). */
 const PRISMATIC_OVERBLAST = new Buff({
   name: "Lynae: Prismatic Overblast",
   duration: 60 * 30,
   stats: [[Stat.DmgBonus, 24]],
 });
 
-/** Adaptive Optics (Inherent Skill): her Intro gives her +25% Spectro DMG Bonus for 9s — short and
- *  her own, so it comes off on her outro. */
 const ADAPTIVE_OPTICS = new Buff({
   name: "Inherent: Adaptive Optics",
   duration: 60 * 9,
   stats: [[Stat.DmgBonus, 25, Attribute.Spectro]],
 });
 
-/** Her outro hands the incoming resonator +15% All DMG Amplification and +25% Resonance Liberation
- *  DMG Amplification for 14s. */
 const LYNAE_OUTRO = new Buff({
   name: "Lynae: Let's Hit the Road!",
   duration: 60 * 14,
   stats: [[Stat.Amp, 15], [Stat.Amp, 25, Type.Liberation]],
-  // S2 hands the same resonator 25% more, read off her own slot: this buff is the recipient's
   applyStats: () => {
     if (currentTeam().slots.find((m) => m.resonator === LYNAE_RESONATOR)?.isHeld(LY_S2)) {
       addStatAs(LY_S2, Stat.Amp, 25);
@@ -284,15 +249,11 @@ const LYNAE_OUTRO = new Buff({
   lostOnSwap: true,
 });
 
-/** The kit's own +40 Tune Break Boost, contributed as the real stat so gear and the damage
- *  formula's own `tbbFactor` (damage.ts) both see it. */
 const SPECTRAL_ANALYSIS_TBB = new Buff({
   name: "Lynae: Visual Impact",
   duration: 60 * 30,
   stats: [[Stat.TBB, 40]],
 });
-
-/* --------------------------------------------------------------------------- kit and loadout */
 
 const LY_INHERENT_1 = new Inherent({ name: "Inherent: Colors Never Fade!" });
 const LY_INHERENT_2 = new Inherent({
@@ -305,11 +266,6 @@ const LYNAE_TALENTS = new Talent({
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritRate, 8]],
 });
 
-/* --------------------------------------------------------------------------------- sequences */
-
-/** S1: all three Polychrome Leaps at x2.2 — multiplicative, nanoka's own second rows (74.36%
- *  against 33.80%, and the same 2.2 on the other two). Spray Paint's longer window and the
- *  interrupt immunity are no stat, and the out-of-combat Overflow restore reaches nothing here. */
 const LY_S1 = new Sequence({
   name: "Lynae S1: Days to be Painted Like a Canvas",
   applyStats: () => {
@@ -318,16 +274,11 @@ const LY_S1 = new Sequence({
   },
 });
 
-/** S2: +25% All DMG Amplification of her own, and the same again on her outro handoff (paid inside
- *  it, since the buff sits on whoever she hands to). */
 const LY_S2 = new Sequence({
   name: "Lynae S2: Into Lights' Vanishing Point",
   stats: [[Stat.Amp, 25]],
 });
 
-/** S3: Visual Impact and Iridescent Splash at x1.9 — multiplicative, their own second rows
- *  (2311.77% against 1216.72%, 577.95% against 304.18%). Premixed Hue pays only Additive Color's
- *  own Spectro DMG Bonus, and this line never casts it, so that half reaches nothing. */
 const LY_S3 = new Sequence({
   name: "Lynae S3: For One Brilliant Moment",
   applyStats: () => {
@@ -335,17 +286,13 @@ const LY_S3 = new Sequence({
   },
 });
 
-/** S4: +20% ATK. */
 const LY_S4 = new Sequence({ name: "Lynae S4: Shadows of a Wind Racer", stats: [[Stat.BonusAtk, 20]] });
 
-/** S5: Prismatic Overblast at x1.7 — multiplicative, its own second row (148.71% against 87.48%). */
 const LY_S5 = new Sequence({
   name: "Lynae S5: Visions of a Future Unbound",
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 70); },
 });
 
-/** Color of Soul (S6): a stack off every Graffiti Blast or Mid-air Heavy, three at most, each worth
- *  30% more damage taken from Iridescent Splash and Visual Impact; both spend the lot. */
 const COLOR_OF_SOUL = new Buff({
   name: "Lynae S6: Color of Soul", maxStacks: 3,
   applyStats: () => {
@@ -356,14 +303,10 @@ const COLOR_OF_SOUL = new Buff({
     if (runningAction(IridescentSplash) || runningAction(VisualImpact)) revokeCurrent(COLOR_OF_SOUL);
   },
 });
-/** S6: Color of Soul above. Its other lines are shape rather than damage — the mid-air Heavy's
- *  charges, her damage reduction, staying in the Parade through her outro (its Intro refill
- *  above), and a Lumiflow ceiling nothing in this line spends. */
 const LY_S6 = new Sequence({
   name: "Lynae S6: Painted in My True Color",
   updateBuffs: () => {
     if (runningAction(KHeavy)) applyCurrent(COLOR_OF_SOUL, 1);
-    // "If Intro Skill is cast during Kaleidoscopic Parade, restore 120 points of Lumiflow"
     if (runningAction(Intro) && isHeld(KALEIDOSCOPIC_PARADE)) addGain({ forte2: 12000 });
   },
 });
@@ -371,18 +314,13 @@ const LY_S6 = new Sequence({
 const LY_SEQUENCES = [LY_S1, LY_S2, LY_S3, LY_S4, LY_S5, LY_S6];
 
 const LY_ECHOES = [
-    // Reel's team Tune Break Boost only pays a Tune DMG dealer
     new EchoLoadout(VOIDWING_MOTH_MAINSLOT, REEL_5PC).requires(AEMEATH_RESONATOR, LUUK_RESONATOR, QINGXIAO_RESONATOR),
     new EchoLoadout(HYVATIA_MAINSLOT, NEONLIGHT_LEAP_5PC),
   new EchoLoadout(HERON_MAINSLOT, MOONLIT_CLOUDS_5PC),
 
-            // worn for the shield, which Jingran's Trace the Vestige feeds on //STONEWALL_BRACER_1.instaDash(),
             new EchoLoadout(STONEWALL_BRACER_MAINSLOT, MOONLIT_CLOUDS_5PC).requires(JINGRAN_RESONATOR),
-  // worn for the shield, which Jingran's Trace the Vestige feeds on
 ];
 
-/** One loadout per Resonance Mode, the same way Lucilla ships an Echo and a Chafe build — the mode
- *  is the only thing that differs, and it decides which Tune Break variant the team gets. */
 const build = (id: number, mode: ResonanceMode): Loadout => new Loadout({
   id,
   resonator: LYNAE_RESONATOR,
@@ -401,10 +339,6 @@ const build = (id: number, mode: ResonanceMode): Loadout => new Loadout({
   mode,
 });
 
-// --- Forte Circuit. These carry Photochromic Flux, which is what shifts the target (see the two
-//     Resonance Modes below). Visual Impact is the big one, on a 25s cooldown.
-// Polychrome Leap replaces Jump, so it lifts her; "While airborne, Basic Attack - Polychrome Leap chains up to 3
-// stages"
 const PolychromeLeap1 = lynaeAction("Forte Basic - Polychrome Leap 1", { input: Input.Jump, minForte2: 4000,
   holds: KALEIDOSCOPIC_PARADE, endPosition: Position.Midair, animFrames: 46, animPriority: { 45: 2 }, castPriority: 6,
   node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -434,9 +368,7 @@ const PolychromeLeap3 = lynaeAction("Forte Basic - Polychrome Leap 3", { input: 
     { hitFrame: 56, commitFrame: 14, mv: 1310, energy: 30, concerto: 70, offtune: 620 },
     { hitFrame: 59, commitFrame: 14, mv: 1310, energy: 30, concerto: 70, offtune: 620 },
   ], castForte2: -4000,  });
-// both cast "when Lynae is in mid-air" and lead into the ground Parade Basic Stage 2, so each lands her
-// both need 3 True Color, which isn't modelled: three Leaps bank it, so both follow Leap 3. Splash only
-// while Visual Impact is on cooldown
+// Both need 3 True Color, which isn't modelled: following Leap 3 stands in for it.
 const IridescentSplash = lynaeAction("Forte Basic - Iridescent Splash", { input: Input.Basic, inputPriority: 1,
   castPosition: Position.Midair, after: [PolychromeLeap3], holds: KALEIDOSCOPIC_PARADE, endPosition: Position.Grounded,
   animFrames: 64, animPriority: { 55: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
@@ -449,7 +381,6 @@ const VisualImpact = lynaeAction("Forte Basic - Visual Impact", {
     concerto: 1458, offtune: 60960 }],
   updateBuffs: () => applyTeam(SPECTRAL_ANALYSIS_TBB, 1),
 });
-// Stage 2 also follows each press whose text names it as its Normal Attack follow-up
 const KBA2 = lynaeAction("Basic - Kaleidoscopic Parade 2", { input: Input.Basic, inputPriority: 3,
   after: [KBA1, AdditiveColor, VividTomorrow, PolychromeLeap1, IridescentSplash, VisualImpact],
   castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE, animFrames: 28, castPriority: 2, node: Node.Normal,
@@ -505,16 +436,9 @@ const LYNAE_RESONATOR = new Resonator({
 
   stats: [
     [Stat.BaseHp, 12237.5], [Stat.BaseAtk, 375], [Stat.BaseDef, 1197.7756],
-    // the flat 10 every tune-break-era resonator carries (nanoka's own weakness_mastery)
     [Stat.TBB, 10],
   ],
 });
-
-/* ---------------------------------------------------------------------------------- rotation */
-
-/** Intro, Spark Collision to open the Parade, her Forte line (which is what lays the Shifting
- *  down), then the liberation and the Parade combo out. Visual Impact's own 25s cooldown means it
- *  lands once. */
 
 const PolychromeLeap123 = new ActionGroup("Forte - Polychrome Leap 123", [PolychromeLeap1, PolychromeLeap2,
   PolychromeLeap3]);
@@ -526,8 +450,6 @@ const LY_ROTATION = new Rotation([
   VisualImpact, 
   Liberation, VOIDWING_MOTH.insta(), HYVATIA, HERON.insta(), STONEWALL_BRACER_1.insta(), Outro,
 ]);
-// S6: the Parade outlasts her Outro, so only the first arrival opens it with Spark Collision; every later
-// visit is already in it, presses Additive Color, and leaps on the Intro's 120 Lumiflow
 const LY_ROTATION_S6 = new Rotation([
   Intro.firstIntro(), Skill,
   SparkCollision,

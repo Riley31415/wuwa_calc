@@ -1,26 +1,18 @@
-/** Pure helpers over an Action's frames and bullets: what a cut costs, where a timing aims. */
 import type { Bullet } from "./actiondef.js";
 import type { Action } from "./action.js";
 import { Timing, INPUT_PRECISION, splitStop } from "./actiondef.js";
 
-/** A press's frames as the clock charges them, planned at timing `t` (null: played out): `action` the frames to the
- *  frame
- *  its cut aims at, `global` the input delay after it; the next press starts at their sum. */
 export function cancelCost(a: Action, t: Timing | null, n = 0): { action: number; timestop: number; global: number;
     total: number; } {
   const full = a.animFrames;
-  // the whole press's frames, a cast part holding none of its bullets
   const whole = a.half === "cast" ? a.formOf ?? a : a;
   let aim = full, delay = 0;
-  // a background press (an Outro, a swap, a hit beside the fight) takes none of the clock; a summon plays its
-  // animation out
   if (whole.timing === Timing.Background) aim = 0;
   else if (whole.timing === Timing.Summon) aim = full;
   else if (t === Timing.Instant || t === Timing.InstaSwap) [aim, delay] = [0, INPUT_PRECISION];
   else if (t === Timing.Commit || t === Timing.Implied) [aim, delay] = [bulletTarget(whole, Timing.Commit, n),
     INPUT_PRECISION];
   else if (t === Timing.Hit) [aim, delay] = [bulletTarget(whole, Timing.Hit, n), INPUT_PRECISION];
-  // never past its end: what the cut runs on past it is delay with nothing playing
   const action = Math.min(aim, full), global = aim - action + delay;
   const timestop = splitStop(a.timestopFrom, a.timestop, action, action + global).own;
   return { action, timestop, global, total: action - timestop + global };
@@ -28,20 +20,14 @@ export function cancelCost(a: Action, t: Timing | null, n = 0): { action: number
 export const listOf = <T>(l: T | readonly T[]): (() => readonly T[]) => Array.isArray(l) ? () => l as readonly T[]
   : () => [l as T];
 export const names = (l: readonly { name: string; }[]): string => l.map((g) => g.name).join(", ");
-/** The bullets `.hit(n)` / `.commit(n)` count: a hit is a bullet dealing damage (a gauge event or a heal is none),
- *  a commit any bullet's. */
 const counted = (a: Action, t: Timing.Hit | Timing.Commit): readonly Bullet[] =>
   (t === Timing.Hit ? a.bullets.filter((h) => h.mv > 0) : a.bullets);
-/** The frame `.hit(n)` / `.commit(n)` aims `a` at: its nth hit or commit to land, each counted in frame order, 0 the
- *  last, -1 the one before (a commit's last is `cutFrame`). With none, its last commit. */
 export function bulletTarget(a: Action, t: Timing.Hit | Timing.Commit, n: number): number {
   const of = counted(a, t);
   if (!of.length || (t === Timing.Commit && (n === 0 || n === of.length))) return a.cutFrame;
   const frames = of.map((h) => (t === Timing.Hit ? h.hitFrame : h.commitFrame)).sort((x, y) => x - y);
   return frames[n > 0 ? n - 1 : frames.length - 1 + n] ?? a.cutFrame;
 }
-/** The compile-time rules on `a` meaning to hand over at `t`, null where it may: a hit with no bullet, a hit or commit
- *  past its last bullet, a timed one off a whole frame. */
 export function timingProblem(a: Action, t: Timing, frame = 0): string | null {
   if (t === Timing.Hit && !counted(a, t).length) return "it has no bullet to hit";
   const count = t === Timing.Hit || t === Timing.Commit ? counted(a, t).length : 0;

@@ -1,8 +1,3 @@
-/**
- * A loadout's echoes: the set picks (a mainslot and its sonatas), the main-stat builds and both
- * substat spreads, and the five echoes one combination of them makes. Each echo is a piece of gear
- * of its own wearing its main stat, its secondary and the substats dealt to it.
- */
 import { Gear } from "../engine/def/gear.js";
 import type { StatLine } from "../engine/def/gear.js";
 import type { Mainslot } from "../engine/def/resonator.js";
@@ -15,14 +10,10 @@ import type { MainstatBuild } from "./mainstats.js";
 import { rollLine } from "./substats.js";
 import type { ErSpread, Spread } from "./substats.js";
 
-/** One echo of a build: constant stats only, each line traced to the piece it belongs to — its main
- *  stat to the build, its substats to the spread, the mainslot's own to the mainslot. */
 export class Echo extends Gear {
-  /** The build's and the spread's own source pieces (`sourceOf`): never equipped, only traced to. */
   sources: Gear[] = [];
 }
 
-/** The piece a build's main stats or a spread's substats trace to, under its own name — one apiece. */
 const SOURCES = new WeakMap<MainstatBuild | Spread, Gear>();
 function sourceOf(of: MainstatBuild | Spread): Gear {
   let gear = SOURCES.get(of);
@@ -31,13 +22,9 @@ function sourceOf(of: MainstatBuild | Spread): Gear {
 }
 
 export interface EchoesDef {
-  /** Every set pick the loadout may wear, a mainslot apiece. */
   sets: EchoLoadout[];
-  /** Every main-stat build (mainstats.ts's `mainstatOptions()`). */
   mainstats: MainstatBuild[];
-  /** Every ER tier of the ChemX32 spread (substats.ts's `substats()`). */
   substats: ErSpread;
-  /** Worn instead of `substats` when that role's High Invest Substats box is on. */
   highSubstats: ErSpread;
 }
 
@@ -53,8 +40,6 @@ export class Echoes {
     this.highSubstat = def.highSubstats;
   }
 
-  /** Whether `build` can be worn on `set`: it has an echo of the mainslot's cost for the mainslot to
-   *  be, and no more 4-cost echoes than the sets have distinct 4-costs between them. */
   fits(set: EchoLoadout, build: MainstatBuild): boolean {
     let bySet = this.fitMade.get(set);
     if (!bySet) this.fitMade.set(set, (bySet = new Map()));
@@ -66,21 +51,17 @@ export class Echoes {
     }
     return fit;
   }
-  /** `fits()` answers, made once per pair. */
   private readonly fitMade = new Map<EchoLoadout, Map<MainstatBuild, boolean>>();
 
-  /** Everything `set` worn over `build` and `spread` equips: the mainslot, the sonatas, five echoes. */
   pieces(set: EchoLoadout, build: MainstatBuild, spread: Spread): Gear[] {
     return [...set.pieces(), ...this.worn(set, build, spread)];
   }
 
-  /** The five echoes alone, highest cost first. */
   worn(set: EchoLoadout, build: MainstatBuild, spread: Spread): Echo[] {
     return echoesOf(build, spread, set.mainslot);
   }
 }
 
-/** Per build, spread and mainslot, its five echoes — made once, so every run wears the same pieces. */
 const ECHOES = new WeakMap<MainstatBuild, WeakMap<Spread, Map<Mainslot, Echo[]>>>();
 function echoesOf(build: MainstatBuild, spread: Spread, mainslot: Mainslot): Echo[] {
   let bySpread = ECHOES.get(build);
@@ -92,7 +73,6 @@ function echoesOf(build: MainstatBuild, spread: Spread, mainslot: Mainslot): Ech
 
   const at = build.slots.findIndex((key) => costOf(key) === mainslot.cost);
   if (at < 0) throw new Error(`${mainslot.name} is a ${mainslot.cost}-cost and ${build.name} has no slot for it`);
-  // the rolls dealt round the five in order, a stat's together: no echo holds two of one stat
   const subs: StatLine[][] = build.slots.map(() => []);
   const order = [...new Set(spread.rolls.map(([s]) => s))];
   let next = 0;
@@ -124,7 +104,6 @@ function echoesOf(build: MainstatBuild, spread: Spread, mainslot: Mainslot): Ech
   return made;
 }
 
-/** Lines of one stat and scope added together, in first-seen order. */
 function summed(lines: StatLine[]): StatLine[] {
   const by = new Map<StatKey, [Stat, number, Tag | undefined]>();
   for (const [stat, value, tag] of lines) {

@@ -1,13 +1,7 @@
-/**
- * Each tuner budget's builds side by side (tools/tuning/out/levels.md), off the runs best.ts left in
- * tools/tuning/out/best-<n>k/ (`budget=9000 dir=best-9k`, ...). Like table.ts it imports nothing of the engine.
- * `npx tsc && node dist/tools/tuning/levels.js`
- */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { OUT, bestOf, buildOf } from "./table.js";
 import type { Kept, Skipped } from "./table.js";
 
-/** Kits whose builds run past the usual five or six stats, named wherever their build is listed. */
 const NAMED = new Set(["Jingran", "Qingxiao"]);
 
 const byBudget = new Map<number, Kept[]>();
@@ -21,12 +15,10 @@ for (const dir of readdirSync(OUT, { withFileTypes: true }).filter((d) => d.isDi
   }
 }
 const budgets = [...byBudget.keys()].sort((a, b) => a - b);
-// only resonators run at every budget, so each budget's list is of the same roster
 for (const b of budgets) {
   byBudget.set(b, byBudget.get(b)!.filter((k) => budgets.every((c) => byBudget.get(c)!.some((x) => x.who === k.who))));
 }
 const label = (budget: number): string => `${budget / 1000}k`;
-// a run short of its ER requirement counts as nothing, as in best.md
 const median = (k: Kept): number => {
   const all = k.results.map((r) => (r.met ? r.damage : 0)).sort((a, b) => a - b);
   return all[Math.floor(all.length / 2)]! / k.chem;

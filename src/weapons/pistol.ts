@@ -1,5 +1,3 @@
-/** Signature Pistols weapons. Each export is the weapon's five refinements, R1 first (gear.ts's
- *  own `refinements()`); a number that grows with rank is written as its five values. */
 import { WeaponType, Stat, EnemyStat, Attribute, Type, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff, Debuff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
@@ -8,8 +6,6 @@ import { AERO_EROSION, HEALS, HP_LOSS } from "../engine/def/status.js";
 import { gainedUnison, unisonResponse } from "../engine/def/unison.js";
 import { TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 
-/** The Last Dance, Carlotta's sig: Silent Eulogy. +12% ATK flat. Intro/Liberation grants
- *  +48% Resonance Skill DMG Bonus for 5s. */
 export const THE_LAST_DANCE = refinements((r, rank) => {
   const SILENT_EULOGY = new Buff({
     name: `The Last Dance: Silent Eulogy${rank}`,
@@ -24,9 +20,6 @@ export const THE_LAST_DANCE = refinements((r, rank) => {
   });
 });
 
-/** Lux & Umbra, Galbrena's sig: To Fire She Returns. +12% ATK flat. Echo Skill DMG grants
- *  +24% Heavy Attack DMG Amp for 6s; Heavy Attack DMG grants +24% Echo Skill DMG Amp for 6s.
- *  While both are up, dealing DMG ignores 8% DEF. */
 export const LUX_UMBRA = refinements((r, rank) => {
   const TO_FIRE_SHE_RETURNS_ECHO = new Buff({
     name: `Lux & Umbra: To Fire She Returns${rank} (echo)`,
@@ -53,10 +46,6 @@ export const LUX_UMBRA = refinements((r, rank) => {
   });
 });
 
-/** Woodland Aria, Ciaccona's sig: Lingering Summer Tune. +12% ATK flat. Inflicting Aero
- *  Erosion pays +24% Aero DMG Bonus for 10s, and hitting a target that has Aero Erosion shreds
- *  10% of its own Aero RES for 20s. No target-side status tracking here, so the shred rides the
- *  same trigger as the bonus — the cast that inflicts the Erosion is also the one hitting it. */
 export const WOODLAND_ARIA = refinements((r, rank) => {
   const LINGERING_SUMMER_TUNE = new Buff({
     name: `Woodland Aria: Lingering Summer Tune${rank}`,
@@ -79,11 +68,6 @@ export const WOODLAND_ARIA = refinements((r, rank) => {
   });
 });
 
-/** Spectrum Blaster, Lynae's sig: Attendance Exemption Protocol. +12% ATK flat. An Intro or
- *  any Basic Attack DMG puts up +36% Basic Attack DMG Bonus for 4s — short and re-applied by most
- *  of her own combo, so it reads as uptime. The second half stacks team-wide off her own Shifting:
- *  each Tune Rupture/Strain - Shifting she inflicts during a Basic Attack is +8% all DMG for the
- *  whole team, 3 stacks, 30s (permanent uptime at that duration, see CLAUDE.md). */
 export const SPECTRUM_BLASTER = refinements((r, rank) => {
   const ATTENDANCE_EXEMPTION = new Buff({
     name: `Spectrum Blaster: Attendance Exemption Protocol${rank}`,
@@ -107,10 +91,6 @@ export const SPECTRUM_BLASTER = refinements((r, rank) => {
   });
 });
 
-/** Skull Thrasher, Rebecca's sig: Wakeful Loner. +12% ATK flat. Her Intro grants +24% Basic
- *  Attack DMG Bonus for 14s; inflicting Hack - Shifting grants another +12% for 14s (a separate
- *  effect, so the two stack) and hands the whole team +24% ATK for 30s — permanent uptime at that
- *  duration, so it is never taken back off. */
 export const SKULL_THRASHER = refinements((r, rank) => {
   const WAKEFUL_LONER_INTRO = new Buff({
     name: `Skull Thrasher: Wakeful Loner${rank} (intro)`,
@@ -139,10 +119,6 @@ export const SKULL_THRASHER = refinements((r, rank) => {
   });
 });
 
-/** Spectral Trigger, Lucy's sig: Sunken Dream. +12% ATK flat. Casting a Resonance Skill grants
- *  +20% Spectro DMG Bonus a stack, up to 2, 14s each — short windows.
- *  Inflicting Hack - Shifting grants +30% Heavy Attack DMG Amplification for 14s, during which
- *  Heavy Attack DMG ignores 10% of the target's DEF. */
 export const SPECTRAL_TRIGGER = refinements((r, rank) => {
   const SUNKEN_DREAM_STACKS = new Buff({
     name: `Spectral Trigger: Sunken Dream${rank} (skill)`, maxStacks: 2, duration: 60 * 14,
@@ -164,12 +140,7 @@ export const SPECTRAL_TRIGGER = refinements((r, rank) => {
   });
 });
 
-/** Lullaby, Lily's sig (3.8.1 beta): Dreamland Solace. +12% HP flat, and +8 Concerto on a
- *  Liberation (once every 20s, which her 25s cooldown never meets). Each heal gives the team
- *  Soothed Soul for 30s and the active resonator +24% Echo Skill DMG Bonus for 6s. */
 export const LULLABY = refinements((r, rank) => {
-  // nanoka's text leaves the ATK's own duration unsubstituted; it ends with Soothed Soul, which
-  // her heals refresh every 3s, so permanent as Tinged Yearning's rider is
   const SOOTHED_SOUL_UNISON = new Buff({
     name: `Lullaby: Dreamland Solace${rank} (unison)`,
     stats: [[Stat.BonusAtk, [16, 20, 24, 28, 32][r]!]],
@@ -179,7 +150,6 @@ export const LULLABY = refinements((r, rank) => {
     duration: 60 * 30,
     grants: [{ on: either(gainedUnison, unisonResponse), buff: SOOTHED_SOUL_UNISON }],
   });
-  // handed to the team and paid to whoever is on field, the "active Resonator" of the text
   const DREAMLAND_ECHO = new Buff({
     name: `Lullaby: Dreamland Solace${rank} (echo)`,
     duration: 60 * 6,
@@ -197,16 +167,12 @@ export const LULLABY = refinements((r, rank) => {
   });
 });
 
-/** Meow, Lucielle's sig. +12% Max HP flat. A Liberation restores 8 Concerto, once every 20s — under
- *  her 25s cooldown, so on every cast. Losing at least 10% of Max HP to her own skills is a Final
- *  Blaze stack for 10s, three at most; the third spends them all for +20% ATK to the team for 30s. */
 export const MEOW = refinements((r, rank) => {
   const TEAM = new Buff({
     name: `Meow: Final Blaze${rank} (team)`,
     duration: 60 * 30,
     stats: [[Stat.BonusAtk, [20, 25, 30, 35, 40][r]!]],
   });
-  // every HP loss Lucielle's kit marks is 15% of her Max HP, past the 10% this asks
   const FINAL_BLAZE: Buff = new Buff({
     name: `Meow: Final Blaze${rank}`, maxStacks: 3,
     duration: 60 * 10,

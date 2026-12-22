@@ -1,6 +1,3 @@
-/** Signature Sword weapons. Every piece works if equipped on any resonator, not just its own.
- *  Each export is the weapon's five refinements, R1 first (resonator.ts's own `refinements()`); a
- *  number that grows with rank is written as its five values. */
 import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
@@ -9,11 +6,8 @@ import { consumedConcerto, gainedUnison } from "../engine/def/unison.js";
 import { TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 import { AERO_EROSION, FUSION_BURST, GLACIO_CHAFE, HAVOC_BANE } from "../engine/def/status.js";
 
-/** Changli's sig: Crimson Phoenix. +12% ATK flat. Searing Feather: a stack on dealing damage, once
- *  every 0.5s, and five on casting a Resonance Skill, up to 14, each +4% Resonance Skill DMG Bonus.
- *  Reaching 14 removes every stack 12s later. */
 export const BLAZING_BRILLIANCE = refinements((r, rank) => {
-  // unlimited below 14; the grant reaching 14 starts its 12s, and none lands while it runs
+  // no duration below 14 stacks; reaching 14 starts the 12s, and no stack lands while it runs
   const SEARING_FEATHER: Buff = new Buff({
     name: `Blazing Brilliance: Crimson Phoenix${rank}`, maxStacks: 14,
     duration: (stacks) => (stacks >= 14 ? 60 * 12 : 0),
@@ -37,9 +31,6 @@ export const BLAZING_BRILLIANCE = refinements((r, rank) => {
   });
 });
 
-/** Camellya's sig: Beyond the Cycle. +12% ATK flat. Basic Attack DMG grants +10% Basic DMG
- *  Bonus for 14s, up to 3 stacks (ICD not modelled). Consuming Concerto grants +40% Basic DMG
- *  Bonus for 10s, refreshed by every spend. */
 export const RED_SPRING = refinements((r, rank) => {
   const RED_SPRING_BASIC = new Buff({
     name: `Red Spring: Beyond the Cycle${rank}`, maxStacks: 3, duration: 60 * 14,
@@ -60,8 +51,6 @@ export const RED_SPRING = refinements((r, rank) => {
   });
 });
 
-/** Brant's sig: Laughter Prevails. +8% Crit Rate flat. Two independent +24% Basic Attack DMG
- *  Bonus instances (Liberation 10s, Basic Attack DMG 4s) — both up at once is +48%, not capped. */
 export const UNFLICKERING_VALOR = refinements((r, rank) => {
   const LAUGHTER_PREVAILS_LIB = new Buff({
     name: `Unflickering Valor: Laughter Prevails${rank} (liberation)`,
@@ -84,19 +73,13 @@ export const UNFLICKERING_VALOR = refinements((r, rank) => {
   });
 });
 
-/** Qiuyuan's sig: When A Heart Settles. +12% ATK flat; his Intro grants the team +20% Echo
- *  Skill DMG Bonus, permanent once granted. Bamboo Cleaver: an Echo Skill cast within 10s of an
- *  Intro/Basic grants a stack, up to two. */
 export const EMERALD_SENTENCE = refinements((r, rank) => {
   const HEART_SETTLES_TEAM = new Buff({
     name: `Emerald Sentence: When A Heart Settles${rank}`,
     duration: 60 * 30,
     stats: [[Stat.DmgBonus, [20, 25, 30, 35, 40][r]!, Type.Echo]],
   });
-  /** The 10s window an Intro or Basic opens for the next Echo Skills — nameless, so it stays out
-   *  of the held list: it says only that the stacks below can be earned, and pays nothing itself. */
   const BAMBOO_READY = new Buff({ duration: 60 * 10 });
-  /** Lost entirely if switched off field, same as Quietude Within. */
   const BAMBOO_CLEAVER: Buff = new Buff({
     name: `Emerald Sentence: Bamboo Cleaver${rank}`, maxStacks: 2, duration: 60 * 12, lostOnSwap: true,
     stats: [[Stat.DmgBonus, [30, 37.5, 45, 52.5, 60][r]!, Type.Heavy]], perStack: true,
@@ -113,10 +96,6 @@ export const EMERALD_SENTENCE = refinements((r, rank) => {
   });
 });
 
-/** Glint of Clouds, Qingxiao's sig: Evil's Scourge. +12% ATK flat. Inflicting Tune Strain -
- *  Shifting grants +11.2% Aero DMG Bonus a stack, up to 5, 2s each (once per 0.5s) — short, but
- *  every cast of hers re-inflicts, so it climbs straight to five and stays: at max the window
- *  becomes 30s and her Aero DMG ignores 10% of the target's DEF. */
 export const GLINT_OF_CLOUDS = refinements((r, rank) => {
   const EVILS_SCOURGE: Buff = new Buff({
     name: `Glint of Clouds: Evil's Scourge${rank}`, maxStacks: 5,
@@ -134,12 +113,6 @@ export const GLINT_OF_CLOUDS = refinements((r, rank) => {
   });
 });
 
-/** Frostburn, Hiyuki's sig: Self No More. +12% ATK flat, and two payouts off the wielder's own
- *  Glacio Chafe. The page states no duration on the first pair, so they stand once granted; the
- *  Glacio Chafe DMG amplification is a 6s window. Both are ordinary self
- *  buffs — "if the wielder is the active Resonator" needs no check of its own, because a Glacio
- *  Chafe hit resolves on whoever is on field (evaluate.ts's own `evaluate()`), so the wielder's own
- *  amplification reaches it exactly when they are the one holding the field. */
 export const FROSTBURN = refinements((r, rank) => {
   const SELF_NO_MORE = new Buff({
     name: `Frostburn: Self No More${rank}`,
@@ -154,8 +127,6 @@ export const FROSTBURN = refinements((r, rank) => {
     id: 21020086,
     weaponType: WeaponType.Sword, name: `Frostburn${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    // `onInflict`: a "when *you* inflict" payout, so the two extra stacks Lucilla's Film Roll
-    // adds to the wielder's own are hers and pay nothing here
     grants: [
       { on: onInflict(GLACIO_CHAFE), buff: SELF_NO_MORE },
       { on: onInflict(GLACIO_CHAFE), buff: SELF_NO_MORE_CHAFE },
@@ -163,11 +134,6 @@ export const FROSTBURN = refinements((r, rank) => {
   });
 });
 
-/** Azure Oath, Yangyang: Xuanling's sig: Unbending. +12% All-Attribute DMG Bonus flat (plain
- *  Dmg Bonus, no tag), and inflicting Havoc Bane pays the wielder +36% Heavy Attack DMG
- *  Amplification and 12% Heavy Attack DEF ignore for 8s — a short self window, so lost after the
- *  outro. `onInflict`: a "when *you* inflict" payout, so a stack Chisa's Thread of Bane hands
- *  out off the wielder's swing is hers and pays nothing here. */
 export const AZURE_OATH = refinements((r, rank) => {
   const UNBENDING = new Buff({
     name: `Azure Oath: Unbending${rank}`,
@@ -183,10 +149,6 @@ export const AZURE_OATH = refinements((r, rank) => {
   });
 });
 
-/** Everbright Polestar, Aemeath's sig: Starchaser. +12% All-Attribute DMG Bonus flat (plain
- *  Dmg Bonus, no tag), and inflicting Tune Rupture - Shifting or Fusion Burst has the wielder's
- *  Resonance Liberation DMG ignore 32% DEF and 10% Fusion RES for 8s — a short self window, so
- * . `onInflict`: a "when *you* inflict" payout. */
 export const EVERBRIGHT_POLESTAR = refinements((r, rank) => {
   const STARCHASER = new Buff({
     name: `Everbright Polestar: Starchaser${rank}`,
@@ -204,11 +166,6 @@ export const EVERBRIGHT_POLESTAR = refinements((r, rank) => {
   });
 });
 
-/** Defier's Thorn, Cartethyia's sig: A Free Knight's Tarantella. +12% Max HP flat. An Intro
- *  Skill or any Basic Attack DMG opens a 15s window: the wielder's damage ignores 8% of the
- *  target's DEF, and takes 20% amplification while the target holds at least one Aero Erosion,
- *  whoever put it there. The Erosion is read live, so that half pays nothing once the stacks
- *  lapse; the window itself is short, so it is. */
 export const DEFIERS_THORN = refinements((r, rank) => {
   const FREE_KNIGHTS_TARANTELLA = new Buff({
     name: `Defier's Thorn: A Free Knight's Tarantella${rank}`,
@@ -219,18 +176,11 @@ export const DEFIERS_THORN = refinements((r, rank) => {
   return new Weapon({
     id: 21020056,
     weaponType: WeaponType.Sword, name: `Defier's Thorn${rank}`,
-    // the 12% is A Free Knight's Tarantella's own flat half
     stats: [[Stat.BaseAtk, 412.5], [Stat.BonusHp, 72.225], [Stat.BonusHp, [12, 15, 18, 21, 24][r]!]],
     grants: [{ on: onCast(Cast.Intro, Cast.Basic), buff: FREE_KNIGHTS_TARANTELLA }],
   });
 });
 
-/** Unspoken Rue: Locked Thunder, Trapped Rain. +12% ATK flat. Obtaining Unison grants +30%
- *  Electro DMG Bonus for 30s (permanent once granted) and Binding Mind — the whole team's +24%
- *  Electro DMG Bonus for 30s, one instance by name — clearing Yearning Mind. Consuming Concerto
- *  grants Yearning Mind — the wielder's own +40% Electro DMG Bonus for 14s, ended early by
- *  switching out — clearing Binding Mind. The two replace each other, so whichever the wielder
- *  did last is the one standing. */
 export const UNSPOKEN_RUE = refinements((r, rank) => {
   const LOCKED_THUNDER = new Buff({
     name: `Unspoken Rue: Locked Thunder, Trapped Rain${rank}`,

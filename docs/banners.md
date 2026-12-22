@@ -1,11 +1,25 @@
 # banners
-How a resonator gets its art: the static banner, the animated set, and the tools that fetch and
-prepare both. Read before adding art for a new resonator or changing how either is shown.
+How a resonator gets its art: the static banner, the animated set, and the tools that fetch and prepare both.
 
 # what the page shows
-- static banner: `res/banners/<id>.webp`, 1920 wide, listed in `BANNER_ART` (`src/page/ui/banners.ts`).
-  The banner tabs above the table use it, and so does a team page's backdrop where there is no animated set
-- animated set: `res/animated/<id>/`, listed in `ANIMATED_ART` with its stage's place on its banner
+- `assets/banners/`, a folder per source:
+  - `drip/<id>.webp`: the official 16:9 drip art, 1920 wide. Anna's, Lucielle's and the
+    Waybreaker's have their name printed on
+  - `posters/<id>.webp`: the official portrait poster, name and logo printed on, up to 1080 wide: everyone but the Rovers
+    and the Waybreaker
+  - `static/<id>/`: the five standard resonators, who have no animated set: `art.webp`, their see-through convene art,
+    laid over `backdrop.webp`, a convene backdrop, both the whole 1920×1080 screen (# sources)
+  - `animated/<id>/`: the game's Spine set, with the `plate.webp` and `firstframe.webp` made for it (below)
+  - `preview/<id>@<scale>x.webp`: made for the resonators page (`src/page/resonators.ts`), which shows them at
+    360×90: cut at exactly that, 1.5× and 2×, so the browser never has to shrink one far, which blurs it
+- the full banner (`bannerLayers`, ids in `BANNER_ART`, `src/page/ui/banners.ts`): the drip art, or the static one for
+  the ids in `STATIC_BANNER` (no drip art). A team page's backdrop uses it where
+  there is no animated set
+- a preview is cut by `python tools/banners/preview.py [id ...]` from the drip art, else the static one, else the
+  poster, a lettered one
+  cropped past its name (`PAST_NAME`). Its `FACES` table, set by hand, holds where each face is, whether its eyes land
+  1/3 or 2/3 down, and how much of the art's width shows
+- animated set: `assets/banners/animated/<id>/`, listed in `ANIMATED_ART` with its stage's place on its banner
   (`[x, y, w, a]`: left and top over the banner's width and height, side over its width, the banner's width
   over its height). The stage is the square the player draws a set in, framed around its setup pose. A set
   plays only over its plate: one with no banner (so no plate) isn't listed, and the page doesn't play it
@@ -40,7 +54,7 @@ prepare both. Read before adding art for a new resonator or changing how either 
 - where the stage goes: `ANIMATED_ART`'s `[x, y, w, a]` is compiled into the bundle. `backdropArt` hands it
   to `showBackdrop`, which sets it on the backdrop as `--x --y --w --a`; the CSS above lays the art and the
   stage from those, and the player reads the same four to draw the right part of the plate. Each team code's
-  backdrop (art, set folder, those four) is kept in localStorage (`wuwa.backdrops`) for team.html's head
+  backdrop (art, set folder, those four) is kept in localStorage (`wuwa.backdroplayers`) for team.html's head
   script. `tools/banners/fit/fit.json` is never read by the site
 - no ground colour on the page: a set's mean colour (`sets.json`) is for animtest.html's comparison only
 
@@ -51,34 +65,18 @@ prepare both. Read before adding art for a new resonator or changing how either 
   on `api.wuwalab.com/api/app/characters/<slug>`). A kit wuwalab hasn't published (`registered: false`) has
   no per-character page; its card on the character list carries the one credit. The Rovers go by slug
   (`roveraero`, `roverelectro`, `roverspectro`, `roverhavoc`): wuwalab's ids for them are the other gender's
-- static, from the client (1213 Anna, 1513 Lucielle): not key art but the convene screen, rendered: the set's
+- posters: the wiki's `<name> Card` (Xuanling's is `Yangyang Xuanling Card.jpg`), shrunk to 1080 wide, WebP q85. The wiki
+  refuses a plain download: fetch it from a wiki page open in `browse.py`'s Chrome
+- the Waybreaker's drip art (7101) is the wiki's `Strider Mechsuit.png`, its official announcement, name printed on
+- Anna's and Lucielle's drip art (1213, 1513) is the wiki's `<name> Character Sheet.png`, name printed on. Their plates
+  are painted from the convene screen instead (`setup.py screen`, kept in `dist/banners/screens/`): the set's
   convene idle at frame 0 over its convene backdrop (`T_LuckdrawBg<name>_R`), the set placed and scaled as its
-  `UiItem_LuckdrawRole<name>` prefab lays it out (`../wuwa_extract` `scripts/lgui_prefab.py`). The extract viewer
-  draws it as its default convene frame: `viewer/?set=spine/<folder>&side=2160&still=1`, the canvas
-  (3840×2160) scaled to 1920×1080 (Lanczos) and saved as WebP q80 like the others. No name text or UI. The
+  `UiItem_LuckdrawRole<name>` prefab lays it out (`../wuwa_extract` `scripts/lgui_prefab.py`). No name text or UI. The
   game puts the character right of centre (its UI goes on the left), and the set runs past the screen's edges
-- static, from the client (four of the standard five: 1104 Lingyang, 1203 Encore, 1405 Jianxin, 1503 Verina; 1301
-  Calcharo keeps his wuwalab hero art, which has its own background): the standard selector's convene screen
-  (GachaViewInfo rows 41–45 and 51–55, Type 6), composited by `../wuwa_extract` `scripts/selector_banner.py
-  T_LuckdrawBg<nn> <name> <id>.webp`. They have no Spine set; the screen is flat layers, in
-  `UiItem_LuckdrawPixF`'s order:
-  1. a backdrop covering the 1920×1080 frame, centred. The game's own (`UnderBgTexturePath`: `T_LuckdrawBg07`, a
-     flat grey; `T_LuckdrawBg04` in the older rows) left a grey band down the left, so each takes another of the
-     client's generic convene backdrops (`Common/Image/BgCgBig/T_LuckdrawBg<nn>`), picked by hand to its art:
-
-     | id | resonator | `<name>` | backdrop |
-     |---|---|---|---|
-     | 1104 | Lingyang | Lingyang | `T_LuckdrawBg53` (ice blue) |
-     | 1203 | Encore | Anke | `T_LuckdrawBg54` (crimson) |
-     | 1405 | Jianxin | Jianxin | `T_LuckdrawBg52` (sea green) |
-     | 1503 | Verina | Weilinai | `T_LuckdrawBg03` (deep green) |
-
-  2. `T_LuckdraRole<name>Bg` (`ContentTextureBgPath`) on `TexRolePixA`, then `T_LuckdraRole<name>`
-     (`ContentTexturePath`) on `TexRolePixB`: both centred 371.5 right of the screen's centre on the prefab's
-     2560×1440 root (decoded by `scripts/lgui_prefab.py`). `UpRoleGachaPoolItem.js` sizes each from its texture:
-     taken at the imported 2048 (the size the prefab lays them out at), which at 1920 wide is the cooked 1536,
-     pixel for pixel
-  3. no name text (`TextTexture`), effects or UI. WebP q80 like the others
+- static, from the client (the standard five): the standard selector's convene art, which `static.py` renders through the
+  extract viewer (`character/Role<name>`, past its entrance). Calcharo has wuwalab hero art too, which the site uses.
+  The game's own backdrop (`T_LuckdrawBg07`, a flat grey; `T_LuckdrawBg04` in the older rows) left a grey band down the
+  left, so each takes another of the client's generic ones, picked by hand to its art (`STANDARD` in `static.py`)
 - animated: the game client's luckdraw (convene banner) Spine sets, extracted in `../wuwa_extract` (its README):
   `out/spine/<folder>/` holds each set's `.skel`, `.atlas` and one `.png` page. The folder is the client's name for
   the character (`C_Xin_01` is 1311 Hsin, `C_Lucy_1` 1511, `C_Rebecca_1` 1308); its convene config links them
@@ -88,8 +86,9 @@ prepare both. Read before adding art for a new resonator or changing how either 
 - fetch with curl: Python's own certificate store rejects api.wuwalab.com
 
 # banner sources (Dec 11 2026)
-Static: where `res/banners/<id>.webp` came from, checked against wuwalab's current pieces (1920×1080 unless
-noted). Animated: the client folder of `res/animated/<id>/` (`sets.json` `client`).
+Static: where the full banner came from (`drip/`, or `static/` for the standard selector),
+checked against wuwalab's current pieces (1920×1080 unless
+noted). Animated: the client folder of `assets/banners/animated/<id>/` (`sets.json` `client`).
 
 | id | resonator | static banner | animated set |
 |---|---|---|---|
@@ -108,7 +107,7 @@ noted). Animated: the client folder of `res/animated/<id>/` (`sets.json` `client
 | 1210 | Aemeath | wuwalab hero (`aemeath`) | client `C_AiMiSi_1` |
 | 1211 | Denia | wuwalab hero (`denia`) | client `C_DaNiYa_01` |
 | 1212 | Jingran | wuwalab splash (`jingran`), 1600×900 | client `C_JingRan_01` |
-| 1213 | Anna | convene render (# sources) | client `C_AnNa_01` |
+| 1213 | Anna | wiki character sheet (# sources) | client `C_AnNa_01` |
 | 1301 | Calcharo | wuwalab hero (`calcharo`) | - |
 | 1302 | Yinlin | wuwalab hero (`yinlin`) | client `C_YinLin_01` |
 | 1304 | Jinhsi | wuwalab hero (`jinhsi`) | client `C_JinXi_1` |
@@ -137,34 +136,39 @@ noted). Animated: the client folder of `res/animated/<id>/` (`sets.json` `client
 | 1510 | Luuk Herssen | wuwalab hero (`luukherssen`) | client `C_LuHesi_1` |
 | 1511 | Lucy | wuwalab hero (`lucy`) | client `C_Lucy_1` |
 | 1512 | Lily | wuwalab hero (`lily`) | client `C_LiLi_01` |
-| 1513 | Lucielle | convene render (# sources) | client `C_LuXiEr_01` |
+| 1513 | Lucielle | wiki character sheet (# sources) | client `C_LuXiEr_01` |
 | 1603 | Camellya | wuwalab hero (`camellya`) | client `C_Chun_01` |
+| 1604 | Havoc Rover | wuwalab hero (`roverspectro`): all four Rovers share the piece | - |
 | 1606 | Roccia | wuwalab hero (`roccia`) | client `C_LuoKeKe_01` |
 | 1607 | Cantarella | wuwalab hero (`cantarella`) | client `C_KanTeLeiLa_01` |
 | 1608 | Phrolova | wuwalab hero (`phrolova`) | client `C_FuLuoLuo_01` |
 | 1610 | Xuanling | wuwalab hero (`xuanling`) | client `C_XuanLing_1` |
 
 # adding a resonator
-`tools/banners/setup.py` runs every step; each also runs on its own (see its docstring).
+`tools/banners/setup.py` runs every step; each also runs on its own (# tools/banners/).
 
 1. the set exported in `../wuwa_extract` (its README), and `python tools/dev.py` running (the still and frame
    steps drive the shipped player through it)
-2. `python tools/banners/setup.py all <id>:<folder>`: banner, set, measure, shrink, still, fit, frame
+2. `python tools/banners/setup.py all <id>:<folder>`: banner, set, measure, screen, shrink, still, fit, frame
 3. add what it prints to `src/page/ui/banners.ts`: the id to `BANNER_ART`, `[id, [x, y, w, a]]` to
    `ANIMATED_ART`. A set needs its banner: with none there is no plate, and it isn't listed. A banner with no set
    whose subject is off the middle gets its centre in `BANNER_FOCUS`
-4. check it in `tools/banners/animtest.html?id=<id>` (it lists every set in `sets.json`)
+4. add its line to `FACES` in `tools/banners/preview.py` and run that for the id
+5. check it in `tools/banners/animtest.html?id=<id>` (it lists every set in `sets.json`)
 
 The fit step needs `opencv-python-headless` (and fetches LaMa, ~90 MB, into `models/` on first use); the
 frame step needs python playwright.
 
 # tools/banners/
+- `static.py [id ...]`: the standard five's `static/<id>/`, through the extract viewer, which it serves itself while
+  it runs
 - `setup.py`: the steps
   - `banner`: the static banner, as in # sources
   - `set`: the animated set, as in # sources (`<id>:<folder>`, or a plain id for the folder in `sets.json`), its
-    full-size page also kept in `full/<id>.webp`. It overwrites the set's shipped files
+    full-size page also kept in `dist/banners/full/<id>.webp`. It overwrites the set's shipped files
   - `measure`: `measure.cjs` reads each set's setup pose (bounds and texels per skeleton unit, the
     player's `texelsPerUnit`) into `sets.json`
+  - `screen`: the convene screen of the ids in `LETTERED`, whose drip art can't be painted into a plate, into `dist/banners/screens/`
   - `shrink`: `texture.webp` = the full page at half the width where a 1280 canvas draws the lower-quartile
     density 1:1, resampled premultiplied
   - `still`: the set's setup pose (every attachment, so the plate's hole covers all the idle shows) as the
@@ -181,12 +185,13 @@ frame step needs python playwright.
 - `animtest.html`: the player on one set, with the shipped look plus what it could be (below)
 - `sets.json`: the shrunk width, the full-res canvas side (the sharpest tenth at 1:1, at most 4096) and the
   ground colour per set
-- `full/`: the full-size pages, rebuilt by `set`. `animtest.html`'s full-res mode draws them
+- `dist/banners/full/`: the full-size pages, rebuilt by `set`. `animtest.html`'s full-res mode draws them
 - `fit/`: `fit.json`, a few KB: what animtest.html lays a set out by. The site never reads it
-- `still/`: each set's setup-pose still, rebuilt by `still`: what `fit` matches to the banner and `frame` takes
+- `dist/banners/still/`: each set's setup-pose still, rebuilt by `still`: what `fit` matches to the banner and `frame` takes
   the ground colour from. The site never reads it
 - `models/`: `lama.onnx`, ~90 MB, re-downloadable
-- `full/`, `still/` and `models/` are in .gitignore. The rest is committed, and GitHub Pages serves the branch as
+- no image is kept under `tools/`: `dist/banners/` holds what the steps make and reuse. It and `models/` are in
+  .gitignore. The rest is committed, and GitHub Pages serves the branch as
   committed: a committed file here is public, though no page of the site loads it
 
 # plates
@@ -213,16 +218,12 @@ background with no second copy of itself.
 # animtest.html
 - Behind: the plate (shipped), the raw banner (the set beside its own copy where it moves), or the
   ground (the set's mean colour, for comparison: the page has none)
-- Frame: center stage within right banner (the art's right edge kept while the subject stays at or right of the
-  centre, then the subject centred; `bannerFocus` read off `dist/`), center stage, attach bottom (the stage
-  covering the window, the banner scaled around it, its edges bare where the banner is narrower), center banner
-  (the banner covering the window centred, the set on its fit), or always center stage (shipped, as in # what the
-  page shows; the subject, a stage's centre or a banner's `bannerFocus`, centred across: the art grown only as far
-  as that needs for neither side to come inside the window, so as much of its height shows as can; down, the art
-  centred, its extra height cut evenly off the top and bottom. The further the subject sits from the middle
-  across, the closer it frames). Anchor doesn't apply to it
+- Frame: always center stage (shipped: # what the page shows; Anchor doesn't apply), center stage within right banner
+  (the art's right edge kept while the subject stays at or right of the centre, then the subject centred), center
+  stage, attach bottom (the stage covering the window, the banner scaled around it, its edges bare where the banner is
+  narrower), center banner (the banner covering the window centred, the set on its fit)
 - Anchor: the art's bottom edge at the window's bottom (shipped), or centred (the old page)
-- Textures: shipped, or full res from `full/`
+- Textures: shipped, or full res from `dist/banners/full/`
 - URL only: `side=<px>` sets the canvas's side, `pose=setup` holds the setup pose (both for `setup.py still`)
 - Set: hidden shows the plate alone
 - Who: the sets, then each `BANNER_ART` id with no set (1301 Calcharo, ...), shown as the page shows them: the
@@ -244,17 +245,14 @@ background with no second copy of itself.
   outer band and painted in (# plates) inside, which shows only where the idle moves off the setup pose.
   The raw banner shows a frozen double of those parts there instead
 
-# coverage (Dec 11 2026, 59 resonators)
-- both: 42 (1213 Anna and 1513 Lucielle all from the game client, their banners rendered: # sources)
-- static only, no animated set: 1104 Lingyang, 1203 Encore, 1405 Jianxin and 1503 Verina (the standard
-  selector, # sources), 1301 Calcharo, 1309 Electro Rover, 1406 Aero Rover, 1501 Spectro Rover. The client has no
-  luckdraw set for them (no `UiItem_LuckdrawRole*` prefab)
-- animated only: none. 1302 Yinlin, 1305 Xiangli Yao and 1404 Jiyan got their hero art on Dec 11. They're
-  unpublished on wuwalab, with no credit on their cards, and each fits its animated set (the same official art)
-- neither:
-  - 1103 Baizhi: his banner (wuwalab art) was taken out on Dec 11 2026
-  - uncredited art on wuwalab: 1601 Taoqi (added in 05a6e29, removed in dafc50d)
-  - credited art only: 1102 Sanhua (Kuroduki), 1204 Mortefi (荒火燎原), 1307 Buling (Likeer), 1402 Yangyang
-    (Rafa), 1602 Danjin (mento)
-  - unpublished on wuwalab, no credit on the card: 1403 Aalto (hero and splash), 1604 Havoc Rover
-    (splash only, 1600×900)
+# coverage
+The table in # banner sources is every resonator with a banner. One with no animated set there has none in the client (no
+`UiItem_LuckdrawRole*` prefab). No banner at all:
+- uncredited art on wuwalab: 1601 Taoqi. Taken out: 1103 Baizhi
+- credited art only: 1102 Sanhua (Kuroduki), 1204 Mortefi (荒火燎原), 1307 Buling (Likeer), 1402 Yangyang
+  (Rafa), 1602 Danjin (mento)
+- unpublished on wuwalab, no credit on the card: 1403 Aalto (hero and splash)
+
+# peebs
+`assets/peebs` is by @yumetheyumyum, except: artist unknown 1206, 1207, 1409 (+_alt), 1410, 1506 (+_alt), 1508,
+1508_alt_alt; artist's account deleted 1209, 1210, 1412, iris.

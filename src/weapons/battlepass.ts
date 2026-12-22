@@ -1,13 +1,8 @@
-/** Pioneer Podcast (battle pass) 4-star weapons: the original five and the Oath of Tide Hunters five.
- *  Each export is the weapon's five refinements, R1 first (resonator.ts's own `refinements()`). */
 import { WeaponType, Stat, Type, Cast, Rarity } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
 import { isType, onCast, applyCurrent, isHeld } from "../engine/hooks/context.js";
 
-/* ------------------------------------------------------------------ Pioneer Podcast (original) */
-
-/** Autumntrace: Edge Direction. Dealing Basic or Heavy Attack DMG stacks ATK 5x over, 7s, once every 1s. */
 export const AUTUMNTRACE = refinements((r, rank) => {
   const EDGE_DIRECTION = new Buff({
     name: `Autumntrace: Edge Direction${rank}`, maxStacks: 5, duration: 60 * 7,
@@ -26,7 +21,6 @@ export const AUTUMNTRACE = refinements((r, rank) => {
   });
 });
 
-/** Lumingloss: Pale Gale. A Resonance Skill cast grants Basic and Heavy Attack DMG Bonus for 10s. */
 export const LUMINGLOSS = refinements((r, rank) => {
   const PALE_GALE = new Buff({
     name: `Lumingloss: Pale Gale${rank}`, duration: 60 * 10,
@@ -43,8 +37,6 @@ export const LUMINGLOSS = refinements((r, rank) => {
   });
 });
 
-/** Thunderbolt: Unstoppable. Basic or Heavy Attack hits stack Resonance Skill DMG Bonus 3x over, 10s,
- *  once every 1s. */
 export const THUNDERBOLT = refinements((r, rank) => {
   const UNSTOPPABLE = new Buff({
     name: `Thunderbolt: Unstoppable${rank}`, maxStacks: 3, duration: 60 * 10,
@@ -63,7 +55,6 @@ export const THUNDERBOLT = refinements((r, rank) => {
   });
 });
 
-/** Stonard: Wallbreaker. A Resonance Skill cast grants the wielder Liberation DMG Bonus for 15s. */
 export const STONARD = refinements((r, rank) => {
   const WALLBREAKER = new Buff({
     name: `Stonard: Wallbreaker${rank}`, duration: 60 * 15,
@@ -77,7 +68,6 @@ export const STONARD = refinements((r, rank) => {
   });
 });
 
-/** Augment: Forgiving Resilience. A Resonance Liberation cast grants the wielder ATK for 15s. */
 export const AUGMENT = refinements((r, rank) => {
   const FORGIVING_RESILIENCE = new Buff({
     name: `Augment: Forgiving Resilience${rank}`, duration: 60 * 15,
@@ -91,9 +81,6 @@ export const AUGMENT = refinements((r, rank) => {
   });
 });
 
-/* ---------------------------------------------------------------------- Oath of Tide Hunters */
-
-/** Aureate Zenith. A Resonance Liberation cast grants ATK and Heavy Attack DMG Bonus for 15s. */
 export const AUREATE_ZENITH = refinements((r, rank) => {
   const TIDE_HUNTERS = new Buff({
     name: `Aureate Zenith: Oath of Tide Hunters${rank}`, duration: 60 * 15,
@@ -110,7 +97,6 @@ export const AUREATE_ZENITH = refinements((r, rank) => {
   });
 });
 
-/** Feather Edge. A Resonance Liberation cast grants ATK and Liberation DMG Bonus for 15s. */
 export const FEATHER_EDGE = refinements((r, rank) => {
   const TIDE_HUNTERS = new Buff({
     name: `Feather Edge: Oath of Tide Hunters${rank}`, duration: 60 * 15,
@@ -127,8 +113,6 @@ export const FEATHER_EDGE = refinements((r, rank) => {
   });
 });
 
-/** Solar Flame. Dealing Basic or Heavy Attack DMG stacks ATK and Heavy Attack DMG Bonus 4x over, 7s,
- *  once every 1s. */
 export const SOLAR_FLAME = refinements((r, rank) => {
   const TIDE_HUNTERS = new Buff({
     name: `Solar Flame: Oath of Tide Hunters${rank}`, maxStacks: 4, duration: 60 * 7,
@@ -151,7 +135,6 @@ export const SOLAR_FLAME = refinements((r, rank) => {
   });
 });
 
-/** Aether Strike. A Resonance Liberation cast grants ATK and Liberation DMG Bonus for 15s. */
 export const AETHER_STRIKE = refinements((r, rank) => {
   const TIDE_HUNTERS = new Buff({
     name: `Aether Strike: Oath of Tide Hunters${rank}`, duration: 60 * 15,
@@ -168,7 +151,6 @@ export const AETHER_STRIKE = refinements((r, rank) => {
   });
 });
 
-/** Radiant Dawn. A Resonance Skill cast grants ATK and Basic Attack DMG Bonus for 10s. */
 export const RADIANT_DAWN = refinements((r, rank) => {
   const TIDE_HUNTERS = new Buff({
     name: `Radiant Dawn: Oath of Tide Hunters${rank}`, duration: 60 * 10,

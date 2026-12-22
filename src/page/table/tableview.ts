@@ -1,34 +1,27 @@
-/** The comparison table: its markup, the windowed rows, ranks and hue. */
 import { Rarity } from "../../engine/def/stats.js";
 import { axisUsed, compares, echoLabel, axisOpen, shownRanks, weaponBase, sequenceLevels, echoLines, costRefine } from "../../solve/solver.js";
 import type { Combo, Member } from "../../solve/solver.js";
 import type { TeamRun } from "../../solve/teamrun.js";
-import { BANNERS, memberOfId, rolesOfId } from "../ui/banners.js";
 import { fmt } from "../display.js";
 import { esc, CLICK, deferredPop, rect } from "../ui/dom.js";
 import { comparisonFilters } from "./filterbar.js";
 import { iconOf, loadoutIcon, ICON_SLOT } from "../ui/icons.js";
-import { pinnedRows, results, filters, weaponPart, sequenceTag, refineTag, memberLabel, weaponHue, resonatorFilters, included, memberBare, signatureOf } from "../model.js";
+import { pinnedRows, results, filters, weaponPart, sequenceTag, refineTag, memberLabel, weaponHue, signatureOf } from "../model.js";
 import type { OptionKind, TeamRow } from "../model.js";
 import { subsLabel } from "../ui/popovers.js";
 import { teamMode } from "../ui/options.js";
-import { app, withRowCap } from "./tableactions.js";
+import { app } from "./tableactions.js";
 
-/* ------------------------------------------------------------------------------ the table */
 const PIN_MARK = `<svg class="pinmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 `
   + `0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7l1 1 1-1v-7H19v-2a3 3 0 0 1-3-3z"/></svg>`;
-/** The row's Pin toggle: lit while the row is pinned (`pinnedRows`). */
 const pinCell = (key: string): string => {
   const on = pinnedRows.has(key);
   return `<div class="c pin${on ? " on" : ""}" data-pin="${esc(key)}"`
     + ` title="${CLICK} to ${on ? "unpin this row" : "pin this row, shown whatever the other "
       + "filters say"}">${PIN_MARK}</div>`;
 };
-/** A gear pick cell; `data-kind`/`data-value` are what the click handlers filter on. Empty when
- *  the axis is open at this position but not for this member. */
 function optionCell(kind: OptionKind | "weapon", value: string, color: string, lines: string[] = [value],
     resonator = "", icons: string[] = [], ink = ""): string {
-  // the wash is the member's; a weapon's text reads in its own colour (`weaponHue`)
   const style = ink ? `--mem:${color};--wpn:${ink}` : `--mem:${color}`;
   if (!value) return `<div class="c option" style="${style}"></div>`;
   return `<div class="c option" `
@@ -37,53 +30,36 @@ function optionCell(kind: OptionKind | "weapon", value: string, color: string, l
 }
 let hueShown = true;
 export const toggleHue = (): boolean => (hueShown = !hueShown);
-/** Which positions show a Personal DPR column of their own, opened and shut on that position's Slot
- *  heading. It opens itself only for a new Sequences or Weapons compare; every Compare % column shows
- *  only while it is open, being a share of that figure. */
 export const personalOpen = [false, false, false];
-/** The `axis|position` Compare columns standing on the last draw — a key arriving is the edge
- *  `personalOpen` opens on, so each new Compare opens the figure it is a share of. */
 const cmpDrawn = new Set<string>();
-// the team column reads, and the table ranks by, the Settings box's DPR or DPS (`teamMode`)
 const TEAM_HEAD = { dpr: "Team Avg DPR", dps: "Team DPS" };
 export const teamFigure = (run: TeamRun): number => Math.floor(teamMode === "dpr"
   ? run.sectionTotals.reduce((a, b) => a + b, 0) / Math.max(1, run.sectionTotals.length)
   : run.total);
-/** One member's share of those sections, always per section whatever the team column reads. */
 export const personalFigure = (run: TeamRun, name: string): number => Math.floor(run.sectionBySlot.reduce((a,
   by) => a + (by.get(name) ?? 0), 0) / Math.max(1, run.sectionTotals.length));
-/** Beside DPR, the first 4 rotations' average length as a dimmed subscript — plain for the sizing
- *  row. DPS reads alone. Truncated like the summary card's (panels.ts), never rounded up. */
 const loopTime = (run: TeamRun): string => `${fmt(run.sectionSeconds.slice(0, 4).reduce((a, b) => a + b, 0)
   / Math.max(1, Math.min(4, run.sectionSeconds.length)), 1, true)}s`;
 const teamText = (run: TeamRun): string => (run.error !== undefined ? "error"
   : fmt(teamFigure(run)) + (teamMode === "dpr" ? loopTime(run) : ""));
-// a team whose solve threw reads "error", the message on hover; its row still opens to the log so far
 const teamHtml = (run: TeamRun): string => (run.error !== undefined
   ? `<span class="runerr" title="${esc(run.error)}">error</span>`
   : fmt(teamFigure(run)) + (teamMode === "dpr" ? `<sub class="looptime">${loopTime(run)}</sub>` : ""));
-/** A compare's share, one decimal truncated — never rounded up to a gain it didn't make. */
 export const pctTrunc = (ratio: number): string => `${fmt(Math.trunc(ratio * 1000) / 10, 1, true)}%`;
 interface TableView {
   sorted: (readonly [string, TeamRun])[];
   ranks: RowRank[];
   head: string;
-  /** The zero-height sizing row, for the team column's current mode (see `teamMode`). */
   ghost: () => string;
   rowHtml: (key: string, run: TeamRun, rank: RowRank) => string;
-  /** Lines per row (echo cells stack a line per set) and the running extra-line count above each. */
   lines: number[];
   extra: number[];
 }
 interface RowRank { hue: number; pct: string; pinned: boolean; }
 export let tableView: TableView | null = null;
-/** The whole page's markup: the aside and the table shell. Rows are drawn by `drawWindow()`. */
 export function comparisonTable(rows: TeamRow[]): string {
   const seq = (run: TeamRun): number => run.combo.reduce((n, c) => n + c.sequence, 0);
-  // a tie is the rank buying nothing, and the row that paid for it is the one that answers
-  // "is R5 worth it" — so the higher rank stands above the one it drew with rather than under it
   const rank = (run: TeamRun): number => run.combo.reduce((n, c) => n + c.weapon.refinement, 0);
-  // pinned rows stand above the rest; both run down the column on Team DPR/DPS alone, ties to the deeper chain
   const keyed = rows.map((row) => ({ pair: [row.key, results.get(row.key)!] as const,
     run: results.get(row.key)!, pinned: pinnedRows.has(row.key) }));
   const sorted = keyed.sort((a, b) => {
@@ -91,14 +67,10 @@ export function comparisonTable(rows: TeamRow[]): string {
     return teamFigure(b.run) - teamFigure(a.run) || seq(b.run) - seq(a.run) || rank(b.run) - rank(a.run);
   }).map((k) => k.pair);
 
-  // column order, left to right — the same order the name menu offers the compares in
-  // (solver.ts's own AXES), with the substat spread last: it is the whole build's investment
-  // rather than one of the picks beside it
   const GEAR_AXES = ["weapons", "echoes", "mainstats", "substats"] as const;
   type GearAxis = typeof GEAR_AXES[number];
   type CmpAxis = GearAxis | "sequences" | "refines";
   const CMP_AXES: readonly CmpAxis[] = [...GEAR_AXES, "sequences", "refines"];
-  // a cost chip puts another level, rank or weapon beside the cost's own build, so it compares as an open box does
   const hasChip = (m: Member): boolean => shownRanks(m, filters).length > 0;
   const shows = (m: Member, axis: CmpAxis): boolean => axisUsed(m, filters, axis)
     || (axis === "sequences" || axis === "refines" || axis === "weapons") && hasChip(m);
@@ -106,13 +78,8 @@ export function comparisonTable(rows: TeamRow[]): string {
   const AXIS_HEAD: Record<GearAxis, string> = { weapons: "Weapon", echoes: "Echo Set", mainstats: "Mainstats",
     substats: "Substats" };
 
-  // Gear compares: a row measures against its "twins" — same gear everywhere but main stats
-  // (free for everyone) and, on the compared member, the one axis. Teammates' sonatas are held
-  // (they can buff the member); the solver's hidden rows supply baselines the table never shows.
-  // Refines have a column of their own beside this one, so a sequence compare holds the rank
-  // rather than folding it in. The closed-echo re-search settles each level's build on its own,
-  // so a row's twin — the baseline level in *its* sets — is a hidden row the solver runs for it
-  // (solver.ts's `rowPicks()`), never a row wearing other sets.
+  // Rows with equal keys are "twins": the same gear but for main stats and the compared axis.
+  // A row is measured against its best twin, which may be a hidden row
   const gearKey = (c: Combo, axis: CmpAxis | null): string => {
     const [w, e, , seq, ref, ...rest] = c.key.split(".");
     const anyRank = axis === "weapons" || axis === "refines";
@@ -121,7 +88,6 @@ export function comparisonTable(rows: TeamRow[]): string {
   };
   const twinKey = (run: TeamRun, pos: number, axis: CmpAxis): string =>
     `${run.teamKey}|${pos}|${axis}|${run.combo.map((c, k) => gearKey(c, k === pos ? axis : null)).join("-")}`;
-  // which axes have a column at each position, off the rows on screen
   const openAt: Record<CmpAxis, boolean[]> = { weapons: [false, false, false], echoes: [false, false, false],
     mainstats: [false, false, false], substats: [false, false, false], sequences: [false, false, false],
     refines: [false, false, false] };
@@ -130,11 +96,6 @@ export function comparisonTable(rows: TeamRow[]): string {
       for (const axis of CMP_AXES) if (shows(m, axis)) openAt[axis][pos] = true;
     });
   }
-  // ...and a column only earns its place while there is more than one option left behind it. A
-  // compare filtered down to a single level or set (`sr=Jinhsi S1` with Jinhsi's sequences open)
-  // repeats the one pick down the table with nothing to measure it against, so it closes again.
-  // Counted per member rather than per position: a position several resonators share keeps its
-  // column as long as any one of them still has a choice there.
   const optionOf = (axis: CmpAxis, m: Member, c: Combo): string =>
     axis === "weapons" ? c.weapon.name
       : axis === "echoes" ? echoLabel(m.loadout, c.echo)
@@ -154,8 +115,6 @@ export function comparisonTable(rows: TeamRow[]): string {
       }
     });
   }
-  // ...except a compared Weapon column, which keeps its cell on a single weapon so the reader can still
-  // read which one is running — only the Compare beside it goes. One only a cost chip opened just closes
   const soloWeapon = [false, false, false];
   for (const axis of CMP_AXES) {
     openAt[axis].forEach((open, pos) => {
@@ -166,8 +125,6 @@ export function comparisonTable(rows: TeamRow[]): string {
       else openAt[axis][pos] = false;
     });
   }
-  // a shown rank can put two weapons in a team's rows that the name would read alike, so the Weapon
-  // column opens on them (no Compare). A signature's rank rides on the name, a standard's never does
   const worn = new Map<string, Map<string, Set<string>>>();
   for (const row of rows) {
     row.members.forEach((m, pos) => {
@@ -181,8 +138,6 @@ export function comparisonTable(rows: TeamRow[]): string {
   }
   const multiWeapon = new Set([...worn].filter(([, byName]) => [...byName.values()].some((seen) => seen.size > 1))
     .map(([key]) => key));
-  // ...and a weapon the tag has to name (neither their signature nor their standard at the cost's rank)
-  // is read in that column whatever else the team's rows wear
   for (const row of rows) {
     row.members.forEach((m, pos) => {
       const part = axisOpen(m, filters, "weapons") ? "" : weaponPart(m, row.combo[pos]!.weapon);
@@ -194,14 +149,10 @@ export function comparisonTable(rows: TeamRow[]): string {
     if (!openAt.weapons[pos]) soloWeapon[pos] = true;
     openAt.weapons[pos] = true;
   }
-  /** Whether a cost chip puts a weapon other than this member's own beside their rows at `pos`. */
   const chipWeapons = (m: Member, pos: number): boolean =>
     hasChip(m) && (seenAt.get(`weapons|${pos}|${m.name}`)?.size ?? 0) > 1;
-  /** Whether this row's member at `pos` has a Weapon cell of their own. */
   const weaponCell = (run: TeamRun, m: Member, pos: number): boolean =>
     axisOpen(m, filters, "weapons") || multiWeapon.has(`${run.teamKey}|${pos}`) || chipWeapons(m, pos);
-  // the Personal column, which the reader holds (`personalOpen`), opens itself only for a new
-  // Sequences or Weapons column: those are what it is read against by eye
   for (let i = 0; i < personalOpen.length; i++) for (const axis of CMP_AXES) {
     const key = `${axis}|${i}`;
     if (!openAt[axis][i]) cmpDrawn.delete(key);
@@ -211,22 +162,15 @@ export function comparisonTable(rows: TeamRow[]): string {
     }
   }
   const dprAt = (i: number): boolean => !!personalOpen[i];
-  /** Whether this axis draws a Compare cell at this position: only beside the Personal figure it is a
-   *  share of, and never where there is nothing to measure — a Weapon column standing on one weapon,
-   *  or a refine one beside a Weapon Compare that already measures against R1. */
   const cmpOpen = (axis: CmpAxis, i: number): boolean =>
     !openAt[axis][i] ? false
     : axis === "weapons" ? !soloWeapon[i]
     : axis === "refines" ? !cmpOpen("weapons", i)
     : true;
   const cmpAt = (axis: CmpAxis, i: number): boolean => dprAt(i) && cmpOpen(axis, i);
-  // indexed only for the axes and positions with a Compare on screen, over the teams on screen —
-  // `results` holds every run of the session, and the default table has no compare at all
   const onScreen = new Set(rows.map((r) => r.key));
   const teamsOnScreen = new Set(rows.map((r) => r.teamKey));
   const openAxes = CMP_AXES.filter((axis) => openAt[axis].some((_, pos) => cmpAt(axis, pos)));
-  // which options each team still has on screen at a compared position: a twin wearing one the
-  // filters took off the table stands for nothing the reader can see, so it can't hold a baseline
   const offeredAt = new Map<string, Set<string>>();
   for (const row of rows) {
     row.members.forEach((m, pos) => {
@@ -254,13 +198,8 @@ export function comparisonTable(rows: TeamRow[]): string {
       }
     });
   }
-  // the baseline: the best twin wearing the axis's own baseline — the weapon picked below at the
-  // rank the cost hands out (R5 under an R5 cost), any sonata/main stat, the default subs, the
-  // lowest chain level — on screen or run by the solver beside them
   type Twin = { combo: Combo; dpr: number };
   const bestOf = (pool: Twin[], run: TeamRun, pos: number, axis: CmpAxis): Twin | null => {
-    // the loadout's leftmost standard weapon, the one it runs with no signature (CLAUDE.md), where
-    // the table shows it; else the best standard one; with none, `gearRatio` falls to the worst
     const shownWeapons = axis === "weapons" ? [...offeredAt.get(`weapons|${pos}|${run.teamKey}`) ??
       []].map((n) => n.replace(/ R\d$/, "")) : [];
     const leftmost = run.members[pos]!.loadout.weapons.find((w) => w.tier !== Rarity.Limited);
@@ -270,7 +209,6 @@ export function comparisonTable(rows: TeamRow[]): string {
       if (axis === "weapons") {
         if (t.combo.weapon.tier === Rarity.Limited ||
           (baseWeapon && weaponBase(t.combo.weapon) !== weaponBase(baseWeapon))) continue;
-        // R1 is the baseline under a refines compare, else the rank the cost hands out (a chip can show others)
         const [w, , , , r] = t.combo.key.split("."), m = run.members[pos]!;
         if (axisUsed(m, filters, "refines") ? r !== "r0"
           : ![true, false].some((h) => `r${costRefine(m, +w!, filters.cost, h)}` === r)) continue;
@@ -283,21 +221,15 @@ export function comparisonTable(rows: TeamRow[]): string {
     }
     return base;
   };
-  /** The row's share of its baseline, and whether that baseline is the row's own build. */
   const gearRatio = (run: TeamRun, pos: number, axis: CmpAxis): { ratio: number; self: boolean } | null => {
     const dpr = personalFigure(run, run.members[pos]!.name);
     const all = twins.get(twinKey(run, pos, axis)) ?? [];
     const shown = all.filter((t) => t.shown);
     const offered = all.filter((t) => t.offered);
-    // a hidden twin counts as much as one on screen: a standard weapon run on this row's own sets
-    // can beat every one the table lists on them (another's row settling on other sets)
     const own = run.combo[pos]!.key;
     const base = bestOf([...shown, ...offered], run, pos, axis);
     if (base) return { ratio: dpr / base.dpr, self: base.combo.key === own };
-    // a compare only a cost chip opened reads blank without its baseline, never against the row itself
     if (!axisUsed(run.members[pos]!, filters, axis)) return null;
-    // ...and with the baseline itself filtered away the weakest option still on the table takes its
-    // place, so the column reads against something on screen rather than a row nobody can see
     const left = shown.length ? shown : offered;
     if (!left.length) return null;
     const low = left.reduce((a, b) => (b.dpr < a.dpr ? b : a));
@@ -307,13 +239,11 @@ export function comparisonTable(rows: TeamRow[]): string {
     const ratio = gearRatio(run, pos, axis);
     return ratio == null ? "" : pctTrunc(ratio.ratio);
   };
-  /** Whether this member's cell reads a Compare on `axis`: its box open, a scoped compare or a cost chip. */
   const cellCompares = (m: Member, combo: Combo, axis: CmpAxis, pos: number): boolean =>
     axis === "sequences" ? axisOpen(m, filters, "sequences") || hasChip(m)
     : axis === "refines" ? compares(m, filters, "refines", combo) || hasChip(m)
     : axis === "weapons" ? showsRow(m, axis, combo) || chipWeapons(m, pos)
     : showsRow(m, axis, combo);
-  // a Compare column stands only where some row on the table is measured against another build
   const measured = new Set<string>();
   for (const [, run] of sorted) {
     run.members.forEach((m, pos) => {
@@ -331,8 +261,6 @@ export function comparisonTable(rows: TeamRow[]): string {
     const grand = teamFigure(run);
     const memberNames = run.members.map((m) => m.name).join("|");
     const memberCell = (m: Member, combo: Combo, i: number) => {
-      // the level and rank ride on the name cell as filter tags wherever the rows differ on them;
-      // with a Weapon column open the rank is that cell's business
       const seqTag = sequenceTag(m, combo);
       const inCell = weaponCell(run, m, i);
       const refTag = axisUsed(m, filters, "refines") && !inCell ? refineTag(m, combo) : null;
@@ -356,10 +284,6 @@ export function comparisonTable(rows: TeamRow[]): string {
           : axis === "echoes" ? optionCell("echo", open ? echoLabel(m.loadout, combo.echo) : "", m.color, open
             ? echoLines(m.loadout, combo.echo) : [], m.name, open ? [...combo.echo.sets,
             combo.echo.mainslot].map(iconOf) : [])
-          // Neither a main-stat roll nor a substat spread is ever filtered on — they reach nobody
-          // but their own wearer, so "every team using this roll" says nothing. Their cells carry
-          // the axis instead, and their menu only turns the compare that opened the column back
-          // off (`openStatMenu`).
           : `<div class="c option"${open ? ` data-stat="${axis}" data-resonator="${esc(m.name)}"` : ""} style="--mem:`
             + `${m.color}">`
             + `${open ? esc(axis === "mainstats" ? combo.mainstat.name : subsLabel(combo)) : ""}</div>`;
@@ -400,7 +324,6 @@ export function comparisonTable(rows: TeamRow[]): string {
     + `<div class="c pinhead mid">Pin</div>`
     + `</div>`;
 
-  // one grid track per column rendered above, position by position
   const posCols = (i: number) => `max-content`
     + `${cmpShown("sequences", i) ? " max-content" : ""}${cmpShown("refines", i) ? " max-content"
       : ""}${GEAR_AXES.map((axis) => (openAt[axis][i] ? ` max-content${cmpShown(axis, i) ? " max-content" : ""}` : ""))
@@ -415,9 +338,6 @@ export function comparisonTable(rows: TeamRow[]): string {
   for (const n of lines) extra.push(extra[extra.length - 1]! + n - 1);
   const ranks = rankAll(sorted);
 
-  // the widest cell per column over *every* row (the tracks are max-content, and a long name
-  // scrolling into the window would otherwise widen the table under the reader) — --mono, so the
-  // longest string is the widest
   const widest = (a: string, b: string): string => (b.length > a.length ? b : a);
   const blank = (): string[] => ["", "", ""];
   const wide = {
@@ -446,7 +366,6 @@ export function comparisonTable(rows: TeamRow[]): string {
     wide.total = widest(wide.total, teamText(run));
     wide.pct = widest(wide.pct, ranks[i]!.pct);
   });
-  // a zero-height ghost row (index.css `.tghost`) sizing every track to its final width
   const ghostPos = (i: number) =>
     `<div class="c name res">${ICON_SLOT}<span class="res-label">${esc(wide.name[i]!)}</span></div>`
     + (cmpShown("sequences", i) ? `<div class="c num slotcompare">${esc(wide.seqcmp[i]!)}</div>` : "")
@@ -457,8 +376,6 @@ export function comparisonTable(rows: TeamRow[]): string {
           + `${cmpShown(axis, i) ? `<div class="c num slotcompare">${esc(wide.cmp[axis][i]!)}</div>` : ""}` : ""))
       .join("")
     + (dprAt(i) ? `<div class="c num slotdpr">${esc(wide.dpr[i]!)}</div>` : "");
-  // no `.teamdpr` on the ghost's Total cell: `drawWindow()` measures the row pitch off it
-  // the heading is as wide as the figures under it can be too
   const ghost = (): string => `<div class="trow tghost" aria-hidden="true">`
     + ghostPos(0) + ghostPos(1) + ghostPos(2)
     + `<div class="c num total">${esc(widest(wide.total, TEAM_HEAD[teamMode]))}</div>`
@@ -475,41 +392,16 @@ export function comparisonTable(rows: TeamRow[]): string {
       + `class="tgrid${hueShown ? " hued" : ""}" style="${gridStyle}">${head}${ghost()}</div></div>`
     + `</div></div></main>`;
 }
-/** A banner shows its resonator's teams, in every role they field; a sub-banner shows each of its resonators'
- *  and compares the banner's on its axis. Each only adds what is missing. */
-document.addEventListener("click", (e) => {
-  const el = (e.target as Element).closest<HTMLElement>(".banner");
-  const banner = BANNERS.find((b) => b.id === +(el?.dataset.banner ?? NaN));
-  const m = banner && memberOfId(banner.id);
-  if (!el || !banner || !m) return;
-  const sub = el.dataset.sub === undefined ? undefined : banner.subs?.[+el.dataset.sub];
-  withRowCap(() => {
-    const kept = [...resonatorFilters], before = sub ? [...filters[sub.compare]] : [];
-    for (const id of sub?.show ?? [banner.id]) {
-      for (const who of rolesOfId(id)) if (!included(memberBare(who))) resonatorFilters.set(memberBare(who), "include");
-    }
-    if (sub && !filters[sub.compare].includes(m.name)) filters[sub.compare].push(m.name);
-    return () => {
-      resonatorFilters.clear();
-      for (const [n, mode] of kept) resonatorFilters.set(n, mode);
-      if (sub) filters[sub.compare] = before;
-    };
-  });
-});
-/* ------------------------------------------------------------------------ scroll window */
 export let rowHeight = 32;
 export let lineHeight = 19;
 export let measured = false;
 const OVERSCAN = 40;
 let drawnFrom = -1, drawnTo = -1;
-/** Forget the drawn window and its measured row height: the table was built again. */
 export const resetWindow = (): void => {
   measured = false;
   drawnFrom = drawnTo = -1;
 };
-/** The team every row is measured against — null for the weakest on screen. Survives redraws. */
 export let baselineTeam: string | null = null;
-/** One monotonic hue ramp: red at the best, green at the baseline, purple at the worst. */
 const BEST_HUE = 0, BASELINE_HUE = 120, WORST_HUE = 280;
 export function setBaseline(team: string | null): void {
   baselineTeam = baselineTeam === team ? null : team;
@@ -518,7 +410,6 @@ export function setBaseline(team: string | null): void {
     drawWindow(true);
   }
 }
-/** Ranked over the sorted rows as data (only a window is in the DOM); the ratio spreads straight. */
 function rankAll(sorted: TableView["sorted"]): RowRank[] {
   const totals = sorted.map(([, run]) => teamFigure(run));
   const pinned = baselineTeam == null ? -1 : sorted.findIndex(([key]) => key === baselineTeam);
@@ -536,8 +427,6 @@ function rankAll(sorted: TableView["sorted"]): RowRank[] {
     return { hue, pct: pctTrunc(ratio), pinned: i === pinned };
   });
 }
-/** Draw the rows around the scroll position: head, a spacer, ~100 rows, a spacer. Redraws only
- *  once the viewport eats into the overscan. `scrollTop`: the position a render is about to restore. */
 export function drawWindow(force = false, scrollTop?: number): void {
   const view = tableView;
   const main = app.querySelector("main");
@@ -571,7 +460,6 @@ export function drawWindow(force = false, scrollTop?: number): void {
   grid.innerHTML = view.head + view.ghost() + spacer(0, from) + body + spacer(to, n);
   drawnFrom = from; drawnTo = to;
 
-  // measure the real pitch off the rows just drawn, and redo the spacers once if the guess was off
   if (!measured && to - from >= 2) {
     measured = true;
     const cells = [...grid.querySelectorAll<HTMLElement>(".trow:not(.thead) > .c.teamdpr")];

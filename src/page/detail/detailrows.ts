@@ -1,4 +1,3 @@
-/** The detail page's action log: one row per press, its gauges and bars, and the ER requirement lines. */
 import { RATE_SECTIONS, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, fmtPct, clockAt } from "../display.js";
 import type { RawRow } from "../display.js";
 import { RESOURCE_COLUMN } from "../report.js";
@@ -15,11 +14,9 @@ import { esc, lazyPop } from "../ui/dom.js";
 import { FALLBACK_HUE, detailFor } from "../model.js";
 import { infoPopover, framesPopover, buffsPopover, hitsPopover, popover } from "../ui/popovers.js";
 
-/* ------------------------------------------------------------------------------ action log */
 const BUFF_UNDERLINE_COLUMNS = new Set(["mv", "energy", "concerto", "offtune"]);
 export const RUNNING_COLUMNS = new Set(["concerto", "energy", "offtune"]);
 const isRunning = (key: string): boolean => RUNNING_COLUMNS.has(key) || key.startsWith("gauge:");
-/** A grid track: the column's character width times --cw, plus the cell padding. */
 export const colWidth = (c: Column): string => {
   const num = c.align === "left" ? 0 : 1;
   return `calc(var(--cw) * ${c.width ?? 0} + var(--cpad) + var(--npad) * ${num})`;
@@ -29,9 +26,6 @@ function cell(col: Column, { cls = [], html = "", pop = "", style = "", attr = "
   const classes = ["c", col.align === "left" ? "" : "num", ...cls].filter(Boolean).join(" ");
   return `<span class="${classes}"${style ? ` style="${style}"` : ""}${attr}${pop}>${html}</span>`;
 }
-/** One row of the log. A running column is blank where the row left it exactly as it came in
- *  (`before:`), unless something fed it; `buffed` underlines a cell a buff actually moved, or a
- *  counter whose before + moved ≠ after (set outright: an outro's wipe, a clamped gauge). */
 function stepRow(
   columns: Column[], row: ReportRow | ReportPart, slotHue: Map<string, string>, gearByMember: Map<string, Gear[]>,
   { part = false, caret = true, bars = null }: { part?: boolean; caret?: boolean; bars?: Bars | null; } = {}
@@ -42,7 +36,6 @@ function stepRow(
     if (!bars || aggregate || !(col.key === FORTE_KEY || RUNNING_COLUMNS.has(col.key))) {
       return cell(col, cellParts(col, row, slotHue, gearByMember, part, caret));
     }
-    // the resource view: each running figure over a bar of its own, filled to the gauge's cap
     if (col.key !== FORTE_KEY) {
       const p = cellParts(col, row, slotHue, gearByMember, part, caret);
       const cap = col.key === "energy" ? bars.energyCap.get(snap.member) ?? 0 : col.key === "concerto" ? CONCERTO_CAP
@@ -51,7 +44,6 @@ function stepRow(
         html: barHtml([{ color: BAR_COLOR[col.key]!, fill: Number(row.raw[col.key]) / cap, text: p.html,
         cls: p.cls }]) });
     }
-    // ...and the forte column: the member's own gauges sharing its width evenly, each in their colour
     const hue = slotHue.get(snap.member) ?? FALLBACK_HUE;
     const gauges = bars.forte.get(snap.member) ?? [];
     return cell(col, {
@@ -63,8 +55,6 @@ function stepRow(
     });
   }).join("");
 }
-/** One column's cell content: its figure, classes, panel and data. A running column is blank where
- *  the row left it as it came in. */
 function cellParts(
   col: Column, row: ReportRow | ReportPart, slotHue: Map<string, string>, gearByMember: Map<string, Gear[]>,
     part: boolean, caret: boolean
@@ -72,27 +62,19 @@ function cellParts(
   {
     const v = row.raw[col.key];
     const sources = row.sources[col.key];
-    // a resource cell carries its balance and the one the row was entered on, blank or not, for
-    // the block a press runs down the column to read the gain over (`blockPanel`) — except where
-    // the balance is the row's own spend rather than a step in the run: an Outro spends concerto,
-    // the Tune Break takes the whole off-tune bar, and a block read across either would say so
     let attr = "";
     if (isRunning(col.key)) {
       if ("line" in row && row.line.aggregate) return { cls: [], html: "", pop: "", style: "", attr: "" };
       const act = ("line" in row ? row.line.snap : row.snap).action, cast = act.cast;
-      // a Tune Break's response casts as one too, but only the break drains the bar
       const spend = col.key === "offtune" ? cast === Cast.TuneBreak && act.castOfftune < 0
         : col.key === "energy" ? act.castEnergy < 0
           : col.key === "concerto" && cast === Cast.Outro;
       const before = Number(row.raw[`before:${col.key}`]) || 0;
       if (!spend) attr = ` data-val="${Number(v) || 0}" data-before="${before}"`;
-      // energy's block total reads what each row's own press generated, unbuffed: no ER, nothing shared
       if (!spend && col.key === "energy") attr += ` data-gen="${Number(row.raw["gen:energy"]) || 0}"`;
       const fed = (sources ?? []).some((r) => !RATE_SECTIONS.has(r.section ?? ""));
       const moved = (raw: typeof row.raw): boolean => Math.abs((Number(raw[col.key]) ||
         0) - (Number(raw[`before:${col.key}`]) || 0)) >= 1e-9;
-      // a group shows a gauge only where one of its own presses moved it: off-tune and shared energy
-      // also move between them, off another member's hits
       const blank = "parts" in row && row.parts.length
         ? !row.parts.some((p) => moved(p.raw) || (p.sources[col.key] ?? []).some((r) => !RATE_SECTIONS.has(r.section ??
           "")))
@@ -104,10 +86,7 @@ function cellParts(
     if (col.key === "avg") cls.push("avg");
     if (col.key === "member") cls.push("member");
     if (BUFF_UNDERLINE_COLUMNS.has(col.key) && row.buffed.has(col.key)) cls.push("buffed");
-    // a gauge this cast wipes before its own delta lands — the panel carries the CLEAR row that
-    // says so (display.ts), and the underline is what points at it
     if (col.key.startsWith("gauge:") && Number(row.raw[`clear:${col.key}`])) cls.push("buffed");
-    // every bar alike: outside the cast's condition, or left below empty
     if (isRunning(col.key) && Number(row.raw[`short:${col.key}`])) cls.push("negative");
 
     const text = (col.percent && typeof v === "number" ? `${fmtPctCell(v, col.key, PAD_DIGITS_COLUMNS.has(col.key))}%`
@@ -117,20 +96,16 @@ function cellParts(
       html = `${html}<span class="caret">▸</span>`;
     }
     const tag = col.key === "action" ? String(row.raw["tag:action"] ?? "") : "";
-    // the tag's own box, coloured by where the cut fell (`tagOf()`): its panel names the timing meant
     if (tag) {
       const kind = String(row.raw["tagkind:action"] ?? "cancel"), note = String(row.raw["tagnote:action"] ?? "");
       const tagPop = lazyPop(`<span class="pop note">${esc(note)}</span>`);
       html = `<span class="ctag ctag-${kind}"${tagPop}>${esc(tag.toUpperCase())}</span>${html}`;
     }
     const suffix = col.key === "mv" && row.scaling !== null ? ` ${SCALING_NAME[row.scaling]}` : "";
-    // the frame column counts from where the row's press, or its group's first, was cast: on the real timer, so
-    // frames inside a time stop still count
     const start = Math.min(...("line" in row ? (row.line.members?.length ? row.line.members : [row.line.snap])
       : [row.snap]).map((s) => s.realStarts));
     let pop = "";
     if (col.key === "action") {
-      // a group's name is its expand control, no panel
       const group = "parts" in row && row.parts.length > 0;
       pop = group ? "" : infoPopover(row.info, slotHue);
     } else if (col.key === "time") {
@@ -143,31 +118,23 @@ function cellParts(
     } else if (col.key === "avg") {
       pop = text ? hitsPopover(row.hits, slotHue, start) : "";
     } else if (text) {
-      // a running counter's panel foots to what this action moved it by, not the balance
       pop = popover(col, sources, row.raw[`moved:${col.key}`] ?? v, slotHue, suffix,
         String(row.raw[`empty:${col.key}`] ?? ""), start);
     }
 
-    // the name wears the row's hue: the enemy's gray on a Tune Break, though it names who was on field
     const mem = col.key === "member" ? rowHue("line" in row ? row.line.snap : row.snap, slotHue)
       : slotHue.get(String(v)) ?? FALLBACK_HUE;
     const style = col.key === "member" ? `--mem:${mem}`
       : col.key === "avg" ? `--mem:${slotHue.get(String(row.raw["member"] ?? "")) ?? FALLBACK_HUE}` : "";
-    // the figure itself, unformatted, for the run a press down the column adds up (`blockPanel`)
     if (col.key === "avg" && typeof v === "number") attr = ` data-avg="${v}"`;
-    // ...and the frames the row's presses took, for the time a block of them spent
     if (col.key === "time") {
       const snaps = "line" in row ? (row.line.members?.length ? row.line.members : [row.line.snap]) : [row.snap];
-      // time off the field isn't the fight's: a press made by someone not on field adds none of its
-      // own frames, though the swap frames a handoff row carries are the fight's all the same
       const frames = snaps.reduce((n, s) => n + (s.active ? s.frames : 0) + (s.swapFrames ?? 0), 0);
       attr = ` data-frames="${frames}"`;
     }
     return { cls, html, pop, style, attr };
   }
 }
-/* ------------------------------------------------------------------------------ resource bars */
-/** The resource view's single forte column, standing in for every gauge column. */
 export const FORTE_KEY = "forte";
 export const GAUGE_KEYS = [Resource.Forte1, Resource.Forte2, Resource.Forte3, Resource.Forte4,
   Resource.Forte5].map((r) => `gauge:${RESOURCE_NAME[r]}`);
@@ -175,15 +142,11 @@ const BAR_COLOR: Record<string, string> = {
   concerto: "var(--concerto)", energy: "var(--energy)", offtune: "var(--offtune)",
 };
 const CONCERTO_CAP = 10000 / CONCERTO_UNIT, OFFTUNE_CAP = ENEMY_MAX_OFFTUNE / 10000;
-/** What the bars need: each member's energy cap, the forte gauges they use with each one's cap,
- *  and a gauge column to format any of the five by. */
 export interface Bars {
   energyCap: Map<string, number>;
   forte: Map<string, { key: string; cap: number; }[]>;
   gauge: Column;
 }
-/** Every gauge each member uses in the report — capped, or ever off zero — with its cap; an
- *  uncapped gauge fills to the most it held. */
 export function forteUse(report: Report): Map<string, { key: string; cap: number; }[]> {
   const seen = new Map<string, { caps: number[]; peak: number[]; }>();
   const read = (snap: ResolvedSnapshot, raw: Report["rows"][number]["raw"]): void => {
@@ -207,18 +170,14 @@ export function forteUse(report: Report): Map<string, { key: string; cap: number
   }
   return out;
 }
-/** Bars side by side, each filled to its share of its cap, its figure over it in its own colour. */
 const barHtml = (bars: { color: string; fill: number; text: string; cls: string[]; pop?: string }[]): string =>
   `<span class="rbars">${bars.map((b) => `<span class="rbar${b.text ? "" : " empty"}" style="--bar:${b.color};--fill:`
     + `${Math.max(0, Math.min(1, b.fill || 0))}"${b.pop ?? ""}>`
     + `<span class="rfill"></span><span `
       + `class="rtext${b.cls.length ? ` ${b.cls.join(" ")}` : ""}">${b.text}</span></span>`).join("")}</span>`;
 
-/** The hue a log row wears: its member's, but the enemy's gray on a Tune Break — nobody's damage,
- *  though it still names whoever was on field. */
 const rowHue = (snap: ResolvedSnapshot, slotHue: Map<string, string>): string => snap.slot === TUNE_BREAK_ENEMY.name
   ? TUNE_BREAK_ENEMY.color : slotHue.get(snap.member) ?? FALLBACK_HUE;
-/** An opened group's rows, each in its *own* member's hue (a follow-up can land on anybody). */
 function partRows(
   columns: Column[], parts: ReportPart[], slotHue: Map<string, string>, gearByMember: Map<string, Gear[]>,
   fieldOf: Map<ResolvedSnapshot, number>, bars: Bars | null
@@ -231,21 +190,15 @@ function partRows(
       + `${stepRow(columns, p, slotHue, gearByMember, { part: true, bars })}</div>`;
   }).join("");
 }
-/** Where a loop begins: a short row of the table's own columns, LOOP n centred in the action one. Not selectable
- *  (`.loop`). */
 const loopBar = (columns: Column[],
   n: number): string => `<div class="step loopbar" aria-hidden="true"><div class="r short loop">`
   + columns.map((c) => cell(c, { cls: c.key === "action" ? ["action"] : [], html: c.key === "action" ? `LOOP ${n}`
     : "" })).join("")
   + `</div></div>`;
-/** The whole team's rotation as one grid. A group's block holds its parts (shown open) and its
- *  spill follow-ups (shown closed); a field's summons swap with its summary row by a stylesheet
- *  keyed on the summary's checkbox, since they are scattered through the section. */
 export function rotationTable(report: Report, slotHue: Map<string, string>, gearByMember: Map<string, Gear[]>,
     starts: Map<number, number>, bars: Bars | null): string {
   const columns = report.columns;
   const cols = columns.map(colWidth).join(" ");
-  // the resources' headings sit centred over their bars
   const head = columns.map((c) => cell(c, { html: esc(c.label), cls: RESOURCE_COLUMN(c.key) || c.key === FORTE_KEY
     ? ["rhead"] : [] })).join("");
 
@@ -326,12 +279,6 @@ export function rotationTable(report: Report, slotHue: Map<string, string>, gear
     <div class="r totalrow">${totalRow}</div>
   </div></div>`;
 }
-/* ---------------------------------------------------------------------------------- energy */
-/**
- * What each member's Liberations asked of their constant ER — the most any one of them wanted, which
- * the Energy Regen menu stat carries in its own label. Its colour says whether what the build wears
- * covers it.
- */
 export function energyRequirements(run: TeamRun): Map<string, Map<string, string>> {
   const { needs } = detailFor(run);
   const erOf = erRollsFor(run.teamKey, run.members, run.combo);
@@ -342,9 +289,6 @@ export function energyRequirements(run: TeamRun): Map<string, Map<string, string
     cells.set(m.name, own);
     const combo = run.combo[idx]!;
     const { bar, minEr, constant, gen } = needs.get(m.name)!;
-    // One hover row per line — its label, its figure in a right-aligned column, then any note — a
-    // requirement's figure green where the build's character screen covers it and red where it
-    // falls short; the label carries the higher of them.
     const row = (what: string, figure: string,
       note = ""): string =>
       `<tr><td class="k">${esc(what)}</td><td class="v">${figure}</td><td class="n">${note}</td></tr>`;
@@ -362,8 +306,6 @@ export function energyRequirements(run: TeamRun): Map<string, Map<string, string
       const lines: { html: string; met: boolean; }[] = [];
       if (minEr) lines.push(line("Energy Regen requirement for kit", minEr, constant));
       if (bar != null) lines.push(line("Energy Regen requirement", bar, constant));
-      // what went into the spend that asked it, before any ER: their own gen (flat gains in), then
-      // each ally's half
       if (bar != null && gen) {
         const pt = (v: number): string => fmt(v / ENERGY_UNIT, 2, true);
         const gained = (text: string, v: number) => ({ met: true, html: row(text, pt(v)) });
@@ -376,7 +318,6 @@ export function energyRequirements(run: TeamRun): Map<string, Map<string, string
       const need = Math.max(bar ?? 0, minEr);
       own.set(statLabel(Stat.ER), tag(need, need <= constant + ER_TOLERANCE, lines.map((l) => l.html)));
     }
-    // and the kit's own Crit Rate minimum, against what the character screen shows
     const minCr = m.loadout.minCritRate;
     if (minCr) {
       const cr = menuStats(m.loadout.pieces(combo.weapon, combo.echo, combo.mainstat, combo.sequence,
@@ -389,14 +330,10 @@ export function energyRequirements(run: TeamRun): Map<string, Map<string, string
 
   return cells;
 }
-/* ------------------------------------------------------------------------------------ page */
-/** Loop 1 alone: the full fight's own rows that hold its presses, their clock re-read from its first press. A field
- *  opened in the opener is left out with all its hits; one opened in Loop 1 keeps every hit, later loops' included. */
 const loopReports = new WeakMap<TeamRun, Report>();
 export function loopReport(run: TeamRun): Report {
   const seen = loopReports.get(run);
   if (seen) return seen;
-  // a run fresh off a pick is untraced: detailFor re-runs it for the lines
   const full = detailFor(run).report;
   const [, loop = [], ...later] = run.rotationLines!;
   const opened = new Set(loop.filter((l) => l.aggregate).map((l) => l.fieldKey));
@@ -416,5 +353,4 @@ export function loopReport(run: TeamRun): Report {
   loopReports.set(run, report);
   return report;
 }
-/** The columns the log's Resources view leaves to the Stats view (mv% shows in both). */
 export const STAT_COLUMNS = new Set(["scaler", "dmgBonus", "amp", "cr", "cd", "effDef", "effRes", "dealt"]);

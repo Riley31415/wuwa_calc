@@ -1,9 +1,7 @@
 # transitions
 How a press hands over to the next: what it is pressed on and what it may cut (inputs and `Timing` kinds, priority,
-dashes and dodges, the swap cooldown), then the cut itself (written timings, the watch that finds it, buffers,
-holds and mashes, swaps, the Tune Break as a cut) — read before setting a press's input, priority or no-swap frames,
-writing a rotation's timings, or changing a cut. `INPUT_PRECISION` (10), `HOLD_BUFFER` (12). a transform echo's own
-input block is docs/echoes.md.
+blocks, dashes and dodges, the swap cooldown), then the cut itself (written timings, the watch that finds it, buffers,
+holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10), `HOLD_BUFFER` (12).
 
 # inputs and timings
 - every action has an input; one that names none is `Input.Background`. off field: an `Input.Background` press with a
@@ -11,8 +9,7 @@ input block is docs/echoes.md.
   never null) is the rotation's written one, else set by its constructor: `Resolver` on a resolver (never cast; `run()`
   resolves until a press comes out), `Implied` on an ordinary press, and off its input alone, which nothing else can
   set: `Input.Background` (with a cast or a bullet: no wait, marker or resolver) and an Outro with no animation are
-  `Timing.Background`. `Input.Auto` is a press nobody presses that brings
-  its owner onto the field or plays on it (Brant's flips, Lupa's Set the Arena Ablaze, Hecate's own attacks), written
+  `Timing.Background`. `Input.Auto` (`docs/resonators.md` # presses) is written
   in the rotation or queued; it takes a timing like any press (`Implied` unwritten, a written one standing). only
   those two kinds may be queued (`queue()` and the rest throw for anything else; the Tune Break is the engine's); a
   written timing (`.instant()`, ...) on a background press throws. an
@@ -22,7 +19,7 @@ input block is docs/echoes.md.
 - priority: a press's `animPriority` (`{ 0: 5, 10: 2 }`, frame -> tier) is what it holds while it
   plays, its `castPriority` what it cuts in at; one press cuts another only with a `castPriority`
   above the other's `animPriority` at the frame it comes out (`freeForNext()`, read by the watch every frame; nothing
-  holds past the animation's end), into an Outro past the press's `blocks.swap` too, and every press beats the floor
+  holds past the animation's end), and every press beats the floor
   of 0, so a press cast at 0 (or declaring none) throws — a cast-less one with hits included; what the engine queues
   aside, and a wait, never does. a DASH or JUMP is weighed like any press (the plain grounded dash casts at 6 and holds 6, 20 frames back
   (MaleXL 18), 21 forward; the mid-air one casts at 7, holds 7 for 18 frames back, 19 forward, no swap through 12; the
@@ -36,15 +33,14 @@ input block is docs/echoes.md.
   SUCCESSFUL_DODGE are the back press (no direction held); DASH_FORWARD and SUCCESSFUL_DODGE_FORWARD give the same press
   in its forward form where it has one (`withForward()`), a form of the back one for `after`. a kit's own dodge that only
   swaps the animation is a form of the plain one (`formOf`), so a Tune Break can stand in for it). a press on no input (`Input.Background`) is weighed by no priority, and nor is
-  the swap input (SWAP, every Outro): only the press's `blocks.swap` holds it off (`cutIn` null). a press with a
-  `timestop` has its `blocks.swap` run at least to the stop's end, capped at its `animFrames`, which is what keeps a
-  swap out of a Liberation. an Outro with animation frames is cut into like any press, at its own `castPriority`
+  the swap input (SWAP, every Outro): only the press's `blocks.swap` holds it off (`cutIn` null). an Outro with animation frames is cut into like any press, at its own `castPriority`
 
 # blocks
 - `blocks` (blocks.ts) are the game's tags a press puts on its owner that refuse other presses, each its frames from
   the cast; a press one refuses waits it out (`freeForNext()`), past the animation's end too, and a cut ends them:
-  - `swap`, 不能切人: an Outro or a swap (`noSwapUntil`); wuwalab's `no_swap`, at least to a `timestop`'s end
-  - `morph`, a transform echo's morph tag: everything but the swap, dodge and echo inputs and none; no swap-in or
+  - `swap`, 不能切人: an Outro or a swap (`noSwapUntil`), the only thing that holds one back; wuwalab's `no_swap`,
+    raised by the engine to a `timestop`'s end (capped at `animFrames`), which keeps a swap out of a Liberation
+  - `morph`, a transform echo's morph tag (`docs/echoes.md` # transforms): everything but the swap, dodge and echo inputs and none; no swap-in or
     Intro into its owner (`transformUntil`)
   - `input`, 输入硬直 (the common input check): Basic, Skill, Liberation, Echo and the Tune Break, held or not; a
     jump's take-off puts it on for 7 (6-6.24, its BreakPoint replaying the press at 7). Dodge, swap and jump pass
@@ -52,8 +48,15 @@ input block is docs/echoes.md.
     its end on most bodies
 - the dodge lockout (below) is a buff, not a block: it outlives the press
 
+# jumps and the glide
+- the plain jump is `castPosition: Position.Grounded`: the game has no second jump, and a jump pressed mid-air resolves to
+  a kit's own `Input.Jump` press or to the glide, else to `NO_VALID_JUMP`
+- the glide (`GLIDE`, every body's, on `Input.Jump`) needs mid-air, 11 stamina and `CAN_GLIDE`, which Jué grants its
+  caster for 3s (the client's buff 280012003). it casts at 5 (`fly_priority`), so it cuts a basic and not a plunge, and
+  holds nothing: any press ends it. gliding from a height with no such buff isn't modelled
+
 # dodges and swaps
-- dodge lockout, on the dodge definitions alone (dodge.ts): every grounded press on Dodge, a kit's own and a successful dodge included, `grants: DODGE_GRANTS` and `lacks: DODGE_LACKS` (the game's start buff 1101003012 and its 1s 1101003010); the plain mid-air dash neither counts nor is held off. the first starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s)
+- dodge lockout, on the dodge definitions alone (dodge.ts): every grounded press on Dodge, a kit's own and a successful dodge included (Camellya's Blossom Mode dash aside), `grants: DODGE_GRANTS` and `lacks: DODGE_LACKS` (the game's start buff 1101003012 and its 1s 1101003010); the plain mid-air dash neither counts nor is held off. the first starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s)
 - swap cooldown: leaving the field (a swap or an Outro) starts 60 real frames (they run through time stop) before a swap may bring that member back, else it throws (`TeamMember.swappedInto`); an Intro into them bypasses and clears it, and leaving during their own Intro starts none. An exit resolver that plays a plain `SWAP` hands over as a written SWAP does: the next member opens on their SWAPIN chain
 
 # cuts
@@ -66,7 +69,6 @@ input block is docs/echoes.md.
   the break waiting for a later one (Shorekeeper's swap-in Stage 3, whose last forte hit must land after Illation). the
   engine finds the cut into the next written press as the fight plays, "valid at f" meaning that press comes out at frame
   f of this one (past its priority, transform and no-swap frames, its conditions met as the fight stands then).
-  `INPUT_PRECISION` (10), `HOLD_BUFFER` (12)
   - every press its owner makes off the rotation that splits and animates is watched (`TransitionWatch`), at its timing:
     it holds the field for as long as any timing could cut it, and each frame, everything due there played, records
     what the fight shows — the next press available, castable, mashing its input safe — then cuts on the first frame the
@@ -95,7 +97,7 @@ input block is docs/echoes.md.
     one may land between an `ActionGroup`'s members. it needs the break available: a damaging hit, anyone's, landing
     on a bar already full (the one filling it doesn't count), from that hit's frame until an Intro input's cast, a
     transform's or the first frame of any time stop (the break's own too) clears it
-  - a press on `Input.Auto` (no button: Brant's flips) plays itself the frame the press before it finishes its
+  - a press on `Input.Auto` plays itself the frame the press before it finishes its
     animation, nothing else read, then hands over at its own timing like any press (last commit unwritten); any timing
     on the press before it but last commit throws
   - a press's own move (`.dash()`, `.instantDash()`, ...) is a `MoveAfter`: it resolves to `SKIP` wherever its press is

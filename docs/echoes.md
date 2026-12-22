@@ -1,7 +1,7 @@
 # echoes
-Echo casts — summons, transforms, pseudo-transforms, multi-stage chains — their frames and priorities, and where
-echo and sonata data comes from: read before adding or changing an echo. the game-data findings behind the frames
-are wuwa_extract's docs/echoes.md.
+Echo casts (summons, transforms, pseudo-transforms, multi-stage chains), their frames and priorities, and where
+echo and sonata data comes from. The game-data findings behind the frames are wuwa_extract's `docs/echoes.md`; known
+gaps are `docs/kits.md` # echoes and sonatas.
 
 # casts
 - echo casts: a summon (`Timing.Summon`, set by its definition) is cast where the press before it is cut into the press past it (that cut is
@@ -12,7 +12,7 @@ are wuwa_extract's docs/echoes.md.
   pseudo-transform (wuwalab's `semi_transform`: Bell-Borne Geochelone, Mech Abomination, Chisa's
   Threnodian - Leviathan, Thousand-Puppet Pavilion) at 5, held to its EndSkill at 33 (Pavilion 12: its GA drops it
   to priority 0); the class follows wuwalab's
-  `type`. an echo's cast is a `SummonEcho` (12 frames), `TransformEcho` (60) or
+  `type`. an echo's cast is a `SummonEcho` (12 frames), `InstaSummonEcho` (0: it throws no gourd), `TransformEcho` (60) or
   `PseudoTransformEcho` (33) from `src/echoes/echo.ts`, which fills in its cast, frames and
   priorities; its def only overrides what differs. the cast takes the echo's own name (`FALLACY`), its Mainslot the same with `_MAINSLOT` (`FALLACY_MAINSLOT`). it names its `mainslot:` (the Mainslot names no
   action) and is a resolver: it plays only while that mainslot is worn, skipped with its timing and its own move
@@ -25,7 +25,7 @@ are wuwa_extract's docs/echoes.md.
   the cooldown on the first, each but the last with its window's priority drop (# transforms); a rotation writes as many stages as it presses.
 
 # transforms
-- a transform echo casts and holds at 5 (the role's skill 200001, IL 5) to `animFrames`: the morph tag's removal (the vision's `幻象.变身.正常结束` or its montage's end, hitlag played) plus the grounded StandUp's 10 frames, or where its montage frees its summoner early (the child morph tag). its `blocks.morph` are the morph itself (the input check refuses every press while the tag is up): inside them only a press on the swap input (a SWAP, an Outro), a Dodge input (the move component's own check), the echo input (the vision's own input layer) or no input (`Input.Background`) comes out, priority permitting, so a dodge (6) cuts it and a swap is free — every other input waits them out, an Intro and a swap-in included (`freeForNext()`). unmeasured, the transform frames are the whole animation. it holds its owner through them: a swap-in or Intro into them before then throws (`Slot.arrive`; the game's swap-out listener is dead code); their own next press ends it. the frames come from wuwa_extract (`echoes.py anims`, its docs/echoes.md)
+- a transform echo casts and holds at 5 (the role's skill 200001, IL 5) to `animFrames`: the morph tag's removal (the vision's `幻象.变身.正常结束` or its montage's end, hitlag played) plus the grounded StandUp's 10 frames, or where its montage frees its summoner early (the child morph tag). its `blocks.morph` are the morph itself (what they refuse: `docs/transitions.md` # blocks), so a dodge (6) cuts it and a swap is free. unmeasured, the transform frames are the whole animation. it holds its owner through them: a swap-in or Intro into them before then throws (`Slot.arrive`; the game's swap-out listener is dead code); their own next press ends it. the frames come from wuwa_extract (`echoes.py anims`, its docs/echoes.md)
 - a multi-stage transform's next stage: the vision takes it from its skill's CooldownConfig window while the morph still holds every other input, so a stage with a next one drops to 4 from that window to its morph's end (`animPriority: { 0: 5, W: 4, B: 5 }`), and the next stage, an echo press at 5, cuts it there
 
 # data

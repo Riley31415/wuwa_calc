@@ -16,19 +16,10 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { CROWNLESS_MAINSLOT, HAVOC_ECLIPSE_5PC, HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, REJUV_5PC, HERON, FALLACY, CROWNLESS_1, FALLACY_MAINSLOT } from "../../echoes/jinzhou.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function danjinAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, ...def });
 }
 
-// energy/concerto/offtune all come off nanoka's own "Damage Data" table — Energy column ->
-// energy, Elemental DMG column -> concerto, Weakness Break DMG column x10000 -> offtune, same
-// convention Rover Havoc's own file established. A flat listed "Concerto Regen" adds on top of
-// whatever the table's own Elemental DMG column already gives.
-/** The two follow-up windows that pick her Skill's form: Crimson Erosion after Basic Attack 2, the
- *  Dodge Counter or her Intro, Sanguine Pulse after Basic Attack 3. Each holds through its own
- *  chain and ends on any other cast — bar the engine's auto Tune Break, which no rotation writes. */
 const EROSION_READY: Buff = new Buff({
   name: "Danjin: Crimson Erosion Ready",
   updateBuffs: () => {
@@ -47,18 +38,18 @@ const SANGUINE_READY: Buff = new Buff({
 });
 const READY_EROSION = { updateBuffs: () => applyCurrent(EROSION_READY, 1) };
 
-const MA = danjinAction("Mid-air - Execution Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const MA = danjinAction("Mid-air - Execution Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 62, animPriority: { 50: 2 }, castPriority: 6, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 36, mv: 9861, energy: 51, concerto: 100,
     offtune: 9600 }]});
-const HA = danjinAction("Heavy - Execution", { input: Input.BasicHold, animFrames: 40, castPriority: 2,
+const HA = danjinAction("Heavy - Execution", { castStamina: -2000, input: Input.BasicHold, animFrames: 40,
+  castPriority: 2,
   node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 9, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
     { hitFrame: 13, commitFrame: 12, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
     { hitFrame: 17, commitFrame: 16, mv: 3712, energy: 58, concerto: 70, offtune: 1786 },
   ]});
- // 37.12% x3
-/** A successful Dodge Counter opens the Skill's own Crimson Erosion form, and grants Crimson Light. */
 const DC = danjinAction("Dodge Counter - Ruby Shades", { inputPriority: 10, input: Input.Basic,
   after: [SUCCESSFUL_DODGE], animFrames: 43,
   castPriority: 2, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
@@ -66,10 +57,7 @@ const DC = danjinAction("Dodge Counter - Ruby Shades", { inputPriority: 10, inpu
     { hitFrame: 15, mv: 6362, energy: 100, concerto: 60, offtune: 1600 },
     { hitFrame: 29, mv: 6362, energy: 100, concerto: 60, offtune: 1600 },
   ], ...READY_EROSION });
- // 63.62% x3
 
-// three forms depending on the preceding action (see file header)
-// Ruby Blossom and the Concerto Regen land on wuwalab's resource_gain frames, a hit's where one shares it
 const CarmineGleam = danjinAction("Skill - Carmine Gleam", { input: Input.Skill, animFrames: 29, castPriority: 2,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 12, mv: 3818, energy: 60, offtune: 1480 },
@@ -77,13 +65,9 @@ const CarmineGleam = danjinAction("Skill - Carmine Gleam", { input: Input.Skill,
     { hitFrame: 21, mv: 3818, energy: 60, offtune: 1480 },
     { hitFrame: 25, element: null, type: null, subtype: null, forte1: 5 },
   ]});
- // 64.42% x3
 
-// Chaoscleave (Heavy Attack DMG, at 60+ Ruby Blossom) into Scatterbloom
-// updateDebuffs on both Chaoscleaves is her own healing marker, read by every healing sonata and
-// weapon (status.ts) — applied to the healer alone, never the team
-// at 120 Ruby Blossom the Full Energy form is cast instead
-const Chaoscleave = danjinAction("Forte Heavy - Chaoscleave", { input: Input.BasicHold, inputPriority: 11,
+const Chaoscleave = danjinAction("Forte Heavy - Chaoscleave", { castStamina: -2000, input: Input.BasicHold,
+  inputPriority: 11,
   minForte1: 60,
   animFrames: 72, castPriority: 2,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
@@ -97,13 +81,11 @@ const Chaoscleave = danjinAction("Forte Heavy - Chaoscleave", { input: Input.Bas
     { hitFrame: 62, commitFrame: 61, mv: 5965, energy: 200, offtune: 1654 },
   ], castConcerto: 5000, resetForte1: true
 });
-// "Use Basic Attack after Heavy Attack Chaoscleave"
 const Scatterbloom = danjinAction("Forte Heavy - Scatterbloom", { input: Input.Basic, inputPriority: 10,
   after: [Chaoscleave], animFrames: 49, castPriority: 2, bullets: [{ hitFrame: 19, mv: 17893, energy: 600,
   offtune: 5360 }], node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy});
-/** Full Energy variants, at 120 Ruby Blossom — spends 120 instead of 60. No separate Concerto
- *  Regen is given, so it carries Chaoscleave's own. */
-const FullChaoscleave = danjinAction("Forte Heavy - Chaoscleave (Full Energy)", { input: Input.BasicHold,
+const FullChaoscleave = danjinAction("Forte Heavy - Chaoscleave (Full Energy)", { castStamina: -2000,
+  input: Input.BasicHold,
   inputPriority: 12, minForte1: 120,
   animFrames: 72, castPriority: 2,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
@@ -118,7 +100,6 @@ const FullChaoscleave = danjinAction("Forte Heavy - Chaoscleave (Full Energy)", 
   ], castForte1: -120, castConcerto: 5000,
 });
 
-// --- basics, mid-air, dodge counter (Execution)
 const BA1 = danjinAction("Basic - Execution 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 16,
   castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
     bullets: [{ hitFrame: 9, mv: 5726, energy: 90,
@@ -133,14 +114,12 @@ const BA3 = danjinAction("Basic - Execution 3", { input: Input.Basic, inputPrior
 });
 
 // NOTE 40.5 forte for sanguine pulse 123, not sure on individual
-// "Use Resonance Skill after Basic Attack 3"
 const SanguinePulse1 = danjinAction("Skill - Sanguine Pulse 1", { input: Input.Skill, inputPriority: 1, after: [BA3],
   holds: SANGUINE_READY, animFrames: 33, castPriority: 2, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [
     { hitFrame: 8, mv: 5607, energy: 150, concerto: 800, offtune: 1880, forte1: 5 },
     { hitFrame: 20, mv: 5607, energy: 150, offtune: 1880, forte1: 5 },
   ]});
- // 56.07% x2
 const SanguinePulse2 = danjinAction("Skill - Sanguine Pulse 2", { input: Input.Skill, inputPriority: 1,
   after: [SanguinePulse1], holds: SANGUINE_READY, animFrames: 37, castPriority: 2, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill, bullets: [
@@ -150,7 +129,6 @@ const SanguinePulse2 = danjinAction("Skill - Sanguine Pulse 2", { input: Input.S
     { hitFrame: 9, element: null, type: null, subtype: null, concerto: 800 },
     { hitFrame: 24, mv: 4295, energy: 100, offtune: 1413, forte1: 5 },
   ]});
- // 42.95% x3
 const SanguinePulse3 = danjinAction("Skill - Sanguine Pulse 3", { input: Input.Skill, inputPriority: 1,
   after: [SanguinePulse2], holds: SANGUINE_READY, animFrames: 59, castPriority: 2, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill, bullets: [
@@ -164,7 +142,6 @@ const FullScatterbloom = danjinAction("Heavy - Scatterbloom (Full Energy)", { in
   after: [FullChaoscleave], animFrames: 49, castPriority: 2, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [{ hitFrame: 19, mv: 42943, energy: 600, offtune: 5360 }]});
 
-// consecutive attacks plus one Scarlet Burst, lumped into one hit
 const Liberation = danjinAction("Liberation - Crimson Bloom", { input: Input.Liberation, animFrames: 192,
   castPriority: 10, timestop: [0, 195], motionStop: [0, 180], cooldown: 60 * 16, node: Node.Liberation,
   cast: Cast.Liberation, type: Type.Liberation, bullets: [
@@ -178,7 +155,6 @@ const Liberation = danjinAction("Liberation - Crimson Bloom", { input: Input.Lib
     { hitFrame: 128, mv: 4909, offtune: 3840 },
     { hitFrame: 169, mv: 39265, offtune: 30720 },
   ], castEnergy: -10000 });
- // 49.09%x8+392.65%
 
 const Intro = danjinAction("Intro - Vindication", { input: Input.Intro, endPosition: Position.Grounded, qteFrames: 62,
   animFrames: 103, blocks: { swap: 92 }, animPriority: { 99: 1 }, castPriority: 11, motionStop: [4, 51],
@@ -189,15 +165,12 @@ const Intro = danjinAction("Intro - Vindication", { input: Input.Intro, endPosit
     { hitFrame: 73, mv: 4971, energy: 250, offtune: 3060 },
     { hitFrame: 81, mv: 4971, energy: 250, offtune: 3060 },
   ], castEnergy: 1000, ...READY_EROSION });
- // 38.18% x2
-// "After Basic Attack 2, Dodge Counter or Intro Skill Vindication, use Resonance Skill"
 const CrimsonErosion1 = danjinAction("Skill - Crimson Erosion 1", { input: Input.Skill, inputPriority: 1,
   after: [BA2, DC, Intro], holds: EROSION_READY, animFrames: 37, castPriority: 2, node: Node.Skill, cast: Cast.Skill,
   type: Type.Skill, bullets: [
     { hitFrame: 10, mv: 6442, energy: 125, concerto: 800, offtune: 2120, forte1: 5 },
     { hitFrame: 18, mv: 6442, energy: 125, offtune: 2120, forte1: 5 },
   ]});
- // 64.42% x2
 const CrimsonErosion2 = danjinAction("Skill - Crimson Erosion 2", {
   input: Input.Skill, inputPriority: 1, after: [CrimsonErosion1], holds: EROSION_READY, animFrames: 46, castPriority: 2,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
@@ -206,24 +179,17 @@ const CrimsonErosion2 = danjinAction("Skill - Crimson Erosion 2", {
     { hitFrame: 20, mv: 5965, energy: 125, offtune: 2000 },
   ],
 });
- // 49.71% x4
 const Outro = danjinAction("Outro - Duality", {
   animFrames: 0,
   cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => queueQTE(DANJIN_OUTRO),
 });
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** A genuine debuff on the enemy — applied by Crimson Erosion's own second hit, +20% (unscoped)
- *  DMG Bonus to whoever's actually landing the hit. 12s. */
 const INCINERATING_WILL = new Debuff({
   name: "Danjin: Incinerating Will", duration: 60 * 12,
   applyStats: () => { if (isHeld(DANJIN_RESONATOR)) addStat(Stat.DmgBonus, 20); },
 });
 
-/** Overflow (Inherent Skill): +30% Heavy Attack DMG Bonus, 5s, once granted after Sanguine Pulse —
- *  a real time window, not consumed by the next hit alone. */
 const OVERFLOW = new Buff({
   name: "Inherent: Overflow",
   duration: 60 * 5,
@@ -234,14 +200,9 @@ const DJ_INHERENT_OVERFLOW = new Inherent({
   grants: [{ on: onAction(SanguinePulse3), buff: OVERFLOW }],
 });
 
-/** Crimson Light (Inherent Skill): granted the instant Dodge Counter lands. Survives into
- *  whatever comes right after: if that's Crimson Erosion 1, it pays out (+20% unscoped DMG
- *  Bonus, doubles that action's own Ruby Blossom gain via `addGain()`); on anything else it
- *  revokes itself in updateBuffs() before that action's hits run. */
 const CRIMSON_LIGHT = new Buff({
   name: "Inherent: Crimson Light",
   applyStats: () => { if (runningAction(CrimsonErosion1)) addStat(Stat.DmgBonus, 20); },
-  // each hit re-adds its own gain
   updateDebuffs: () => { if (runningAction(CrimsonErosion1)) addGain({ forte1: currentHit().forte1 }); },
   updateBuffs: () => { if (!runningAction(CrimsonErosion1)) revokeCurrent(CRIMSON_LIGHT); },
 });
@@ -250,8 +211,6 @@ const DJ_INHERENT_CRIMSON_LIGHT = new Inherent({
   grants: [{ on: onAction(DC), buff: CRIMSON_LIGHT }],
 });
 
-/** The window her outro hands the incoming resonator — "or until they are switched out" is
- *  lost-on-swap wording, so it ends on the swap-out action rather than at the outro. */
 const DANJIN_OUTRO = new Buff({
   name: "Danjin: Outro",
   duration: 60 * 14,
@@ -259,13 +218,11 @@ const DANJIN_OUTRO = new Buff({
   lostOnSwap: true,
 });
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from her kit
 const DANJIN_TALENTS = new Talent({
   name: "Danjin: Talents",
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.DmgBonus, 12, Attribute.Havoc]],
 });
 
-// Crimson Fragment's HP cost and Chaoscleave's healing are not modelled
 const DANJIN_RESONATOR = new Resonator({
   id: 1602,
   body: Body.FemaleM,
@@ -287,39 +244,27 @@ const DANJIN_RESONATOR = new Resonator({
   stats: [[Stat.BaseHp, 9437.5], [Stat.BaseAtk, 262.5], [Stat.BaseDef, 1148.8868]],
 });
 
-/* -------------------------------------------------------------------------------- sequences */
-// all six live here as their own always-equipped gear pieces (Tier.Free — see file
-// header); every trigger a sequence needs lives in its own piece, not the central updateBuffs() above
-
-/** +5% ATK a stack, up to 6, 6s, on any hit landed while Incinerating Will is up. "Loses 1 stack
- *  each time she takes damage" isn't modelled — no damage-taken tracking here. */
 const DJ_S1_STACKS = new Buff({
   name: "Danjin S1: Crimson Heart of Justice", maxStacks: 6, duration: 60 * 6,
   stats: [[Stat.BonusAtk, 5]], perStack: true,
 });
 const DJ_S1 = new Sequence({
   name: "Danjin S1: Crimson Heart of Justice",
-  // on the hit, behind the Incinerating Will Crimson Erosion 2's own hit lays
   updateDebuffs: () => {
     if (stacksOfEnemy(INCINERATING_WILL) > 0) applyCurrent(DJ_S1_STACKS, 1);
   },
 });
 
-/** S2: +20% (unscoped) DMG Bonus on any hit landed while Incinerating Will is up. */
 const DJ_S2 = new Sequence({
   name: "Danjin S2: Dusted Mirror",
   applyStats: () => { if (stacksOfEnemy(INCINERATING_WILL)) addStat(Stat.DmgBonus, 20); },
 });
 
-/** S3: flat +30% Resonance Liberation DMG Bonus. */
 const DJ_S3 = new Sequence({
   name: "Danjin S3: Fleeting Blossom",
   stats: [[Stat.DmgBonus, 30, Type.Liberation]],
 });
 
-/** S4: +15% Crit Rate above 60 Ruby Blossom, stated to persist through Chaoscleave/Scatterbloom
- *  even as Chaoscleave itself spends the gauge below 60 — granted whenever forte1 > 60, only
- *  revoked once it's below 60 AND the current action isn't Chaoscleave/Scatterbloom (either form). */
 const DJ_S4_ACTIVE = new Buff({
   name: "Danjin S4: Solitary Carnation",
   stats: [[Stat.CritRate, 15]],
@@ -333,14 +278,11 @@ const DJ_S4 = new Sequence({
   },
 });
 
-/** S5: +15% Havoc DMG Bonus flat, +15% more below 60% HP — no HP tracking, so the low-HP half is
- *  assumed always true. */
 const DJ_S5 = new Sequence({
   name: "Danjin S5: Reigning Blade",
   stats: [[Stat.DmgBonus, 30, Attribute.Havoc]],
 });
 
-/** S6: Chaoscleave grants the whole team +20% ATK, 20s — lost on her own next Intro. */
 const DJ_S6_TEAM = new Buff({
   name: "Danjin S6: Bloodied Jade",
   duration: 60 * 20,
@@ -351,15 +293,6 @@ const DJ_S6 = new Sequence({
   name: "Danjin S6: Bloodied Jade",
   updateBuffs: () => { if (runningAction(Chaoscleave) || runningAction(FullChaoscleave)) applyTeam(DJ_S6_TEAM, 1); },
 });
-
-// a kit-valid line: Intro is a listed Crimson Erosion trigger, so the Skill press right after
-// opens Incinerating Will; Liberation early banks Fleeting Blossom's own scoped bonus; Carmine
-// Gleam into Execution 2/3 into Sanguine Pulse is the other listed Skill form; plain
-// Chaoscleave/Scatterbloom close the forte circuit. Plain Chaoscleave (60), not Full Energy
-// (120), on purpose: this line only banks 72 Ruby Blossom a pass, so Full Energy was never
-// really reachable — forcing it would've compounded a shortfall loop over loop, permanently
-// killing S4's threshold after the first pass. She's never the team's own lead, so this covers
-// both opener and loop.
 
 const BA123 = new ActionGroup("Basic - Execution 123", [BA1, BA2, BA3]);
 const Crimson12 = new ActionGroup("Skill - Crimson Erosion 12", [CrimsonErosion1, CrimsonErosion2])
@@ -375,10 +308,6 @@ const DJ_ROTATION = new Rotation([
   NM_HERON.insta(), HERON.insta(), FALLACY, CROWNLESS_1, Outro,
 ]);
 
-/* ----------------------------------------------------------------------------------- loadout */
-
-// her real build: resonator + talents + both Inherent Skills + every sequence node
-// (Tier.Free — see file header), weapon, mainslot echo, sonata pieces, mainstat/substat
 export const DANJIN = new Loadout({
   id: 16021,
   resonator: DANJIN_RESONATOR,

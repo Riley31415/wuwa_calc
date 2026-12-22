@@ -1,7 +1,5 @@
-// The subset of spine-webgl 4.1 (vendor/spine-webgl.min.js, loaded on first use as `window.spine`) played here
 interface SpineContext { gl: WebGLRenderingContext; removeRestorable(r: unknown): void }
 interface SkeletonData { animations: { name: string }[] }
-/** A mesh attachment: its triangles, page-normalised UVs, and world vertices as its slot places them. */
 interface Mesh {
   triangles: ArrayLike<number>;
   uvs: ArrayLike<number>;
@@ -59,23 +57,17 @@ function loadRuntime(): Promise<Spine> {
   });
 }
 
-/** What a set is drawn on, in linear light as the game adds its light to what is behind: the backdrop's art where its
- *  stage lies on it (`at` as ANIMATED_ART has it), a flat `#rrggbb` off its edges or with none (black unless given:
- *  only animtest.html gives one). */
 export interface Under { art: string | null; at: readonly number[]; ground?: string }
 
-/** What plays in the backdrop now: its set's folder, what it is on, and how to stop it. */
 let playing: { el: HTMLElement; key: string; stop(): void } | null = null;
 
-/** Play the animated set in `dir` (res/animated/<id>/) in `el`, its stage on the backdrop, drawn on `under`. Its
- *  firstframe.webp stays up until the first frame, for good where WebGL2 or the load fails; null stops it. */
 export function animateBackdrop(el: HTMLElement | null, dir: string | null, under: Under | null = null): void {
   const key = `${dir} ${JSON.stringify(under)}`;
   if (playing && playing.el === el && playing.key === key) return;
   playing?.stop();
   playing = null;
   if (!el || !dir || !under || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  // 4 GB or less (Chromium's rounded figure; others leave it unset): an 8192-wide page's decode can cost the tab
+  // Decoding an 8192px texture page can crash the tab on a device with 4 GB or less
   if (((navigator as { deviceMemory?: number }).deviceMemory ?? Infinity) <= 4) return;
   const canvas = el.appendChild(document.createElement("canvas"));
   let stopped = false, dispose = (): void => {};
@@ -96,8 +88,6 @@ export function animateBackdrop(el: HTMLElement | null, dir: string | null, unde
   });
 }
 
-/** Load and start the set in `dir` on `canvas`, its stage: a square around its setup pose, as firstframe.webp is.
- *  Drawn as a game engine draws it, blended in linear light (`linearTarget`), over `under`. */
 async function play(canvas: HTMLCanvasElement, dir: string, under: Under, stopped: () => boolean,
     lost: () => void): Promise<() => void> {
   const spine = await loadRuntime();
@@ -108,17 +98,16 @@ async function play(canvas: HTMLCanvasElement, dir: string, under: Under, stoppe
   };
   const [skel, atlasText] = await Promise.all([
     fetchOk("skel.skel").then((r) => r.arrayBuffer()), fetchOk("atlas.atlas").then((r) => r.text())]);
-  // blurred and dimmed under the page: half the window's longer side, at most 640, looks the same as full size
   const side = Math.min(640, Math.ceil(Math.max(innerWidth, innerHeight) / 2));
   canvas.width = canvas.height = side;
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
   if (!gl) throw new Error("no WebGL2");
-  // an additive layer (dst ONE) leaves the alpha under it: light on what the set is on, not cover over it
+  // Additive layers must leave the canvas alpha alone: they add light, not coverage
   const blend = gl.blendFuncSeparate.bind(gl);
   gl.blendFuncSeparate = (sc, dc, sa, da) => blend(sc, dc, dc === gl.ONE ? gl.ZERO : sa, da);
   const ctx = new spine.ManagedWebGLRenderingContext(gl);
   const atlas = new spine.TextureAtlas(atlasText);
-  // meshes take their UVs off the page's size as they load: a stand-in until the real texture is up
+  // Meshes read the page size while loading, before the real texture exists: give them a stand-in
   for (const page of atlas.pages) page.setTexture({ getImage: () => page, setFilters() {}, setWraps() {} });
   const skeleton = new spine.Skeleton(new spine.SkeletonBinary(new spine.AtlasAttachmentLoader(atlas))
     .readSkeletonData(new Uint8Array(skel)));
@@ -127,13 +116,11 @@ async function play(canvas: HTMLCanvasElement, dir: string, under: Under, stoppe
   const at = new spine.Vector2(), size = new spine.Vector2();
   skeleton.getBounds(at, size, []);
   const view = Math.max(size.x, size.y);
-  // pages shrunk to what the canvas shows and the GPU holds: by the texels per unit the meshes draw at, the atlas's
-  // `scale:` only where there are none (it is wrong on some sets: Hsin's says 1, her meshes draw 0.3)
+  // The atlas's own `scale:` is wrong on some sets, so it is only the fallback
   const density = texelsPerUnit(skeleton) ?? Number(/^scale:\s*([\d.]+)/m.exec(atlasText)?.[1] ?? 1);
   const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
   const target = linearTarget(gl, side);
   const [x, y, w, aspect] = under.at as [number, number, number, number];
-  // the art at the canvas's own scale, so it matches the stage's texels
   const bitmap = under.art === null ? null : await createImageBitmap(await (await fetchOk(under.art, "")).blob(), {
     premultiplyAlpha: "none", colorSpaceConversion: "none", resizeQuality: "high",
     resizeWidth: Math.round(side / w), resizeHeight: Math.round(side / w / aspect) });
@@ -142,17 +129,15 @@ async function play(canvas: HTMLCanvasElement, dir: string, under: Under, stoppe
   for (const page of atlas.pages) {
     const blob = await (await fetchOk(page.name)).blob();
     const k = Math.min(1, side / view / density, maxTex / page.width, maxTex / page.height);
-    // straight alpha, premultiplied below in linear light
     const bitmap = await createImageBitmap(blob, {
       premultiplyAlpha: "none", colorSpaceConversion: "none", resizeQuality: "high",
       resizeWidth: Math.max(1, Math.round(page.width * k)), resizeHeight: Math.max(1, Math.round(page.height * k)),
     });
     const texture = new spine.GLTexture(ctx, bitmap);
     texture.texture = target.premultiply(bitmap, texture.texture);
-    // a lost context drops the whole player rather than re-uploading from a closed bitmap
     ctx.removeRestorable(texture);
     bitmap.close();
-    // a sequence's region swaps redo those UVs off the image's size: the page's, not the shrunk one
+    // Sequence attachments redo UVs from the image size: it must be the page's, not the shrunk one
     texture._image = page;
     page.setTexture(texture);
   }
@@ -168,9 +153,7 @@ async function play(canvas: HTMLCanvasElement, dir: string, under: Under, stoppe
   let frame = 0, last = performance.now(), first = true;
   const tick = (now: number): void => {
     frame = requestAnimationFrame(tick);
-    // 30 a second: the blur over it is redrawn with every frame
     if (now - last < 1000 / 30 || stopped() || document.body.classList.contains("nobanners")) return;
-    // the first drawn frame is the idle's own first, the one firstframe.webp was captured at, so the swap holds still
     state.update(first ? 0 : Math.min((now - last) / 1000, 0.1));
     last = now;
     state.apply(skeleton);
@@ -202,8 +185,6 @@ async function play(canvas: HTMLCanvasElement, dir: string, under: Under, stoppe
   return dispose;
 }
 
-/** The texels per skeleton unit the set's meshes draw at in its setup pose: the lower quartile over their triangles, so
- *  its sparser parts keep their texels too (Changli's banners blur at the median). Undefined with no meshes. */
 function texelsPerUnit(skeleton: Skeleton): number | undefined {
   const found: number[] = [];
   for (const slot of skeleton.slots) {
@@ -219,7 +200,6 @@ function texelsPerUnit(skeleton: Skeleton): number | undefined {
       const world = Math.abs((v[q]! - v[p]!) * (v[r + 1]! - v[p + 1]!) - (v[r]! - v[p]!) * (v[q + 1]! - v[p + 1]!));
       const texels = page.width * page.height
         * Math.abs((uv[q]! - uv[p]!) * (uv[r + 1]! - uv[p + 1]!) - (uv[r]! - uv[p]!) * (uv[q + 1]! - uv[p + 1]!));
-      // slivers and near-empty triangles say nothing about the scale
       if (world > 200 && texels > 8) found.push(Math.sqrt(texels / world));
     }
   }
@@ -227,9 +207,6 @@ function texelsPerUnit(skeleton: Skeleton): number | undefined {
   return found[found.length >> 2];
 }
 
-/** An sRGB framebuffer for the set to blend into in linear light, the pass that puts it on the canvas (decoded as it
- *  is read, laid over what it is on, encoded back by the shader), and the one that premultiplies a page in linear light
- *  for every blend mode. */
 function linearTarget(gl: WebGL2RenderingContext, side: number): { fbo: WebGLFramebuffer; present(): void;
     premultiply(image: ImageBitmap, old: WebGLTexture): WebGLTexture; dispose(): void;
     under(ground: string, art: ImageBitmap | null, at: readonly number[]): void; } {
@@ -271,15 +248,11 @@ function linearTarget(gl: WebGL2RenderingContext, side: number): { fbo: WebGLFra
     gl.linkProgram(prog);
     return prog;
   };
-  // premultiplied linear in, laid over what it is on in linear light, encoded by hand (the canvas is no sRGB
-  // buffer): the art at `m` (the stage's left, top, width and height on it), the ground `g` off its edges
   const over = program(`vec2 a = m.xy + vec2(uv.x, 1.0 - uv.y) * m.zw;
     vec3 l = (a == clamp(a, 0.0, 1.0) ? texture(b, a).rgb : g) * (1.0 - c.a) + c.rgb;
     l = min(l, vec3(1.0)); o = vec4(${encode("l")}, 1.0);`);
   let art: WebGLTexture | null = null;
-  // read decoded, written to an sRGB texture: premultiplied in linear light, encoded on the way out
   const premul = program("o = vec4(c.rgb * c.a, c.a);");
-  // its own vertex array, so the runtime's attribute state is never touched
   const vao = gl.createVertexArray(), buf = gl.createBuffer();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -314,14 +287,12 @@ function linearTarget(gl: WebGL2RenderingContext, side: number): { fbo: WebGLFra
       gl.uniform3f(gl.getUniformLocation(over, "g"), hex(1), hex(3), hex(5));
       gl.uniform4f(gl.getUniformLocation(over, "m"), at[0]!, at[1]!, at[2]!, at[3]!);
       if (!image) return;
-      // decoded as it is read, its rows top first as the art's fractions run
       art = srgbTexture(image.width, image.height, gl.LINEAR);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, image);
       gl.uniform1i(gl.getUniformLocation(over, "b"), 1);
     },
     premultiply(image, old) {
-      // the page as sRGB, so the read decodes it; then its premultiplied copy takes the runtime texture's place
       const straight = srgbTexture(image.width, image.height, gl.NEAREST);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, image);

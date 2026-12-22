@@ -1,7 +1,3 @@
-/** Standard/f2p weapons — no signature character, usable by anyone of the matching weapon type.
- *  Three generations, 5 weapons each: Ceaseless Aria (4-star), Stormy Resolution (5-star), and
- *  the "new standard" 5-star set. Each export is the weapon's five refinements, R1 first
- *  (resonator.ts's own `refinements()`); a number that grows with rank is written as its five values. */
 import { WeaponType, Stat, Type, Cast, Attribute, Rarity, BuffTarget } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
@@ -9,18 +5,8 @@ import { casting, isActive, onCast, onType, onApplied, isType, applyCurrent, sta
 import { HEALS, SPECTRO_FRAZZLE } from "../engine/def/status.js";
 import { TUNE_STRAIN_INTERFERED } from "../engine/def/tunebreak.js";
 
-/* ---------------------------------------------------------------- Ceaseless Aria (4-star, 5) */
-
-/** The five 4-star standard weapons — identical stats and behavior, only the name differs. Four
- *  are the craftable (`Tier.Free`, so a loadout runs them at R5); Variation is a standard weapon,
- *  so a loadout runs it at R1; neither shows a rank by the name (page/model.ts's `rankToken()`).
- *  Ceaseless Aria pays on the wielder's Resonance Skill cast (restoring `concerto` — 8 at R1, 16
- *  at R5), once every 20s; the wielder's own Outro makes it ready again. */
 function concertoWeapon(id: number, name: string, weaponType: WeaponType, tier: Rarity = Rarity.FreeS0): Weapon[] {
   return refinements((r, rank) => {
-    /** The charge the Skill spends: held from the moment the weapon is equipped, gone the cast it
-     *  pays for, and back on the wielder's own Outro. A charge the wielder is holding, so it reads
-     *  in the held-buffs list by name — a repeat Skill while it is spent finds nothing to spend. */
     const CEASELESS_ARIA: Buff = new Buff({
       name: `${name}: Ceaseless Aria${rank} (ready)`,
       updateBuffs: () => {
@@ -45,9 +31,6 @@ export const CADENZA = concertoWeapon(21030024, "Cadenza", WeaponType.Pistols);
 export const OVERTURE = concertoWeapon(21020024, "Overture", WeaponType.Sword);
 export const DISCORD = concertoWeapon(21010024, "Discord", WeaponType.Broadblade);
 
-/* --------------------------------------------------------------- Stormy Resolution (5-star, 5) */
-
-/** Static Mist. +12.8% ER flat. On the wielder's own Outro, hands the incoming resonator +10% ATK. */
 export const STATIC_MIST = refinements((r, rank) => {
   const STATIC_MIST_HANDOFF = new Buff({
     name: `Static Mist: Stormy Resolution${rank}`,
@@ -62,7 +45,6 @@ export const STATIC_MIST = refinements((r, rank) => {
   });
 });
 
-/** Emerald of Genesis. +12.8% ER flat. Skill DMG stacks ATK twice over (6% a stack). */
 export const EMERALD_OF_GENESIS = refinements((r, rank) => {
   const EOG_STACKS = new Buff({
     name: `Emerald of Genesis: Stormy Resolution${rank}`, maxStacks: 2, duration: 60 * 10,
@@ -76,7 +58,6 @@ export const EMERALD_OF_GENESIS = refinements((r, rank) => {
   });
 });
 
-/** Cosmic Ripples. +12.8% ER flat. Basic Attack DMG stacks Basic DMG Bonus 5x over (3.2% a stack). */
 export const COSMIC_RIPPLES = refinements((r, rank) => {
   const COSMIC_RIPPLES_STACKS = new Buff({
     name: `Cosmic Ripples: Stormy Resolution${rank}`, maxStacks: 5, duration: 60 * 8,
@@ -90,8 +71,6 @@ export const COSMIC_RIPPLES = refinements((r, rank) => {
   });
 });
 
-/** Abyss Surges. +12.8% ER flat. A Skill hit grants Basic DMG Bonus; a Basic hit grants
- *  Skill DMG Bonus. */
 export const ABYSS_SURGES = refinements((r, rank) => {
   const ABYSS_SKILL_HIT = new Buff({
     name: `Abyss Surges: Stormy Resolution${rank} (skill)`,
@@ -114,7 +93,6 @@ export const ABYSS_SURGES = refinements((r, rank) => {
   });
 });
 
-/** Lustrous Razor. +12.8% ER flat. Skill cast stacks Liberation DMG Bonus 3x over (7% a stack). */
 export const LUSTROUS_RAZOR = refinements((r, rank) => {
   const LUSTROUS_RAZOR_STACKS = new Buff({
     name: `Lustrous Razor: Stormy Resolution${rank}`, maxStacks: 3, duration: 60 * 12,
@@ -128,20 +106,8 @@ export const LUSTROUS_RAZOR = refinements((r, rank) => {
   });
 });
 
-/* ------------------------------------------------------------------- new standard (5-star, 5) */
-
-/** The five new-standard weapons all key off the Tune Break system (see tunebreak.ts). Three pay
- *  off *hitting* a target under Tune Strain - Interfered — 3s windows that every hit retriggers,
- *  so they hold for as long as the wielder keeps swinging at an Interfered target, and go after
- *  the outro like any other short self buff. Two pay off *any team member's* Tune Break cast, so
- *  they watch from updateGlobal() rather than the wielder's own turns. */
-
-/** Whether the target is Tune Strain - Interfered, read on the wielder's own hit (`onHit`) — what
- *  Radiance Cleaver, Laser Shearer and Pulsation Bracer all trigger on. */
 const hitInterfered = (): boolean => stacksOfEnemy(TUNE_STRAIN_INTERFERED) > 0;
 
-/** Radiance Cleaver: Edge Breaker, +12% ATK flat. Hitting a Tune Strain - Interfered target
- *  grants +24% Resonance Liberation DMG Bonus for 3s, retriggered by every hit. */
 export const NEW_STD_BRAUDBLADE = refinements((r, rank) => {
   const EDGE_BREAKER_BUFF = new Buff({
     name: `Radiance Cleaver: Edge Breaker${rank}`,
@@ -156,9 +122,6 @@ export const NEW_STD_BRAUDBLADE = refinements((r, rank) => {
   });
 });
 
-/** Pulsation Bracer: Barrier Breacher, +12% ATK flat. Hitting a Tune Strain - Interfered target
- *  grants +6% Basic Attack DMG Bonus a stack, up to 4, 3s, retriggered by every hit — the once-per-
- *  0.5s limit is one stack per action here. */
 export const NEW_STD_GAUNTLET = refinements((r, rank) => {
   const BARRIER_BREACHER_STACKS = new Buff({
     name: `Pulsation Bracer: Barrier Breacher${rank}`, maxStacks: 4, duration: 60 * 3,
@@ -172,8 +135,6 @@ export const NEW_STD_GAUNTLET = refinements((r, rank) => {
   });
 });
 
-/** Laser Shearer: Signal Catcher, +12% ATK flat. Hitting a Tune Strain - Interfered target
- *  grants +24% Resonance Skill DMG Bonus for 3s, retriggered by every hit. */
 export const NEW_STD_SWORD = refinements((r, rank) => {
   const SIGNAL_CATCHER_BUFF = new Buff({
     name: `Laser Shearer: Signal Catcher${rank}`,
@@ -188,12 +149,6 @@ export const NEW_STD_SWORD = refinements((r, rank) => {
   });
 });
 
-/** Bloodpact's Pledge: Harmonious Vibrancy. +38.88% ER flat. Providing healing pays the wielder
- *  +26% Resonance Skill DMG Bonus (at R5) for 6s — that half works for anyone, so it lives here.
- *  The other half names Rover: Aero's own Unbound Flow outright, so its trigger lives in their kit
- *  file instead (rover_aero.ts's own updateBuffs(), gated on holding this weapon): importing those
- *  two actions here would make weapons/standard.ts and resonators/aero/rover_aero.ts a cycle, and
- *  whichever loaded second would read the other's exports before they were initialized. */
 export const BLOODPACTS_PLEDGE = refinements((r, rank) => {
   const HARMONIOUS_VIBRANCY = new Buff({
     name: `Bloodpact's Pledge: Harmonious Vibrancy${rank}`,
@@ -208,20 +163,12 @@ export const BLOODPACTS_PLEDGE = refinements((r, rank) => {
   });
 });
 
-/** The Unbound Flow half, one buff per refinement in step with `BLOODPACTS_PLEDGE`: 26% team Aero
- *  Amplification at R5 for 30s, so permanent uptime, and only on the resonators actually on the
- *  field. Applied by Rover: Aero themselves off whichever rank they hold — see the weapon's own
- *  comment above for why the trigger lives there rather than here. */
 export const BLOODPACT_AERO_AMP: Buff[] = [10, 14, 18, 22, 26].map((amp, r) => new Buff({
   name: `Bloodpact's Pledge: Harmonious Vibrancy R${r + 1}`,
   duration: 60 * 30,
   stats: [[Stat.Amp, amp, Attribute.Aero]], when: isActive,
 }));
 
-/** Boson Astrolabe: Path Observer, +12% ATK flat. Any team member's Tune Break cast grants the
- *  wielder +12% ATK and +12% Basic Attack DMG Bonus for 14s — watched from updateGlobal() so a
- *  break on a teammate's turn counts, landing on the wielder's own slot; a short self buff, lost
- *  after the wielder's outro. */
 export const NEW_STD_RECTIFIER = refinements((r, rank) => {
   const PATH_OBSERVER_BUFF = new Buff({
     name: `Boson Astrolabe: Path Observer${rank}`,
@@ -236,8 +183,6 @@ export const NEW_STD_RECTIFIER = refinements((r, rank) => {
   });
 });
 
-/** Phasic Homogenizer: Insight Bearer, +12% ATK flat. Any team member's Tune Break landing grants
- *  the wielder +20% All-Attribute DMG Bonus for 14s — same shape as Boson Astrolabe above. */
 export const NEW_STD_PISTOL = refinements((r, rank) => {
   const INSIGHT_BEARER_BUFF = new Buff({
     name: `Phasic Homogenizer: Insight Bearer${rank}`,
@@ -252,11 +197,6 @@ export const NEW_STD_PISTOL = refinements((r, rank) => {
   });
 });
 
-/* ------------------------------------------------------------------- free event 4-stars */
-
-/** Old Fang: Bone Grip, +12% Liberation DMG Bonus flat. Calcharo's own (the text names him as the
- *  wielder; only his loadout lists it): a Liberation DMG hit stacks +12% Crit. DMG on his Liberation
- *  DMG, up to 3, 30s, once every 0.5s. */
 export const OLD_FANG = refinements((r, rank) => {
   const BONE_GRIP_STACKS = new Buff({
     name: `Old Fang: Bone Grip${rank}`, maxStacks: 3, duration: 60 * 30,
@@ -277,8 +217,6 @@ export const OLD_FANG = refinements((r, rank) => {
   });
 });
 
-/** Ocean's Gift: Fish Catch. Hitting a Spectro Frazzle target gains +6% Spectro DMG Bonus a stack,
- *  one a second, up to 4, each run lasting 6s. */
 export const OCEANS_GIFT = refinements((r, rank) => {
   const FISH_CATCH_STACKS = new Buff({
     name: `Ocean's Gift: Fish Catch${rank}`, maxStacks: 4, duration: 60 * 6,

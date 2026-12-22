@@ -1,5 +1,3 @@
-// One clone team in the terminal: its solved build, its damage by member and its first rows.
-// <node 20+> tools/clones/mono.mjs [name] [cost] [rows]   e.g.   node tools/clones/mono.mjs Lupa s0r1 40
 import { dist } from "./node.mjs";
 
 // solver.js ends on a worker's `self.onmessage`
@@ -15,7 +13,6 @@ const members = ALL_TEAMS[at].loadouts.map((l, i) => solver.member(l, ALL_TEAMS[
 
 const began = Date.now();
 const solved = solver.solveTeam(teamKey(at), members, { ...solver.defaultFilters(), cost });
-// a solve that threw still runs on the cost's own build, for its log as far as it got
 if (solved.scores[0]?.error) console.log(`solve threw: ${solved.scores[0].error}`);
 const combo = solved.picks.map((p, i) => solver.comboOf(members[i].loadout, p));
 const run = teamrun.runTeamTraced(teamKey(at), members, combo);

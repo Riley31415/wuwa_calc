@@ -1,12 +1,6 @@
-/**
- * The Settings box every page shows in its aside: DPR or DPS, Matrix Buffs and the Team Cost. Markup and the
- * DPR/DPS state — each page wires its own handlers (table.ts on the main page, tierlist.ts).
- */
 import type { TeamCost } from "../../solve/solver.js";
 import { knobFor } from "./tabs.js";
 
-/** What a team is ranked and read by: the average damage of its first 4 rotations (DPR), or their damage per
- *  second (DPS). Carried in the link (`dps=true`). */
 export let teamMode: "dpr" | "dps" = "dpr";
 export const setTeamMode = (mode: "dpr" | "dps"): void => {
   teamMode = mode;
@@ -29,19 +23,15 @@ const COST_LABEL: [TeamCost, string][] = [
   ["s6r1mdps_s2r1", "s6r1 mdps +s2r1 supports"], ["s6r5mdps", "s6r5 mdps +s0r1 supports"], ["s6r5", "s6r5 team"],
 ];
 
-/** A two-way switch: `attr`'s two values, the one `on` lit (`data-<attr>` on each half). */
 const segment = (attr: string, label: string, halves: [string, string][], on: string): string =>
   `<div class="seg" role="group" aria-label="${label}">${knobFor(halves.length, halves.findIndex(([v]) => v === on))}`
   + halves.map(([value, text]) => `<button type="button" data-${attr}="${value}" aria-pressed="${value === on}"`
     + `${value === on ? ` class="on"` : ""}>${text}</button>`).join("")
   + `</div>`;
 
-/** One Settings line: its label, then its control, every line's control starting level with the others'. */
 const setRow = (label: string, control: string): string =>
   `<div class="setrow"><span class="setlabel">${label}</span>${control}</div>`;
 
-/** The Settings box, a line each: Numbers, DPR/DPS (`data-mode`) where `mode`; Matrix on or off (`data-matrix`) where
- *  `matrix` is given; Team Cost, its select (`#cost`). */
 export function settingsBox(opts: { cost: TeamCost; mode?: boolean; matrix?: boolean }): string {
   const { cost, mode = false, matrix } = opts;
   return `<div class="tcopt settings">`
@@ -58,14 +48,8 @@ export function settingsBox(opts: { cost: TeamCost; mode?: boolean; matrix?: boo
     + `</div>`;
 }
 
-/**
- * `host.innerHTML = html`, but the Team Cost select (`#cost`) on the page now stays the same element:
- * a native select's open list shuts the moment its element leaves the document, and the pages redraw
- * many times while they load. Everything around it is swapped for the new markup, level by level down
- * from `host`: each ancestor stays and takes the new one's attributes, its other children are replaced,
- * and the select takes the new value only where the cost changed. Its handlers are delegated
- * (`change` on the document), so nothing is wired twice.
- */
+// innerHTML, but the live `#cost` select never leaves the document: removing it would shut
+// its open list, and the page redraws many times while loading
 export function drawKeeping(host: HTMLElement, html: string): void {
   const live = host.querySelector<HTMLSelectElement>("select#cost");
   const tpl = document.createElement("template");
@@ -75,7 +59,6 @@ export function drawKeeping(host: HTMLElement, html: string): void {
     host.innerHTML = html;
     return;
   }
-  // the two paths from the host down to each select
   const liveChain: Node[] = [], freshChain: Node[] = [];
   for (let n: Node | null = live; n && n !== host; n = n.parentNode) liveChain.unshift(n);
   for (let n: Node | null = fresh; n && n !== tpl.content; n = n.parentNode) freshChain.unshift(n);

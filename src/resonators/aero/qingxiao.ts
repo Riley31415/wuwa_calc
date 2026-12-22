@@ -19,18 +19,12 @@ import { CARTETHYIA_RESONATOR } from "./cartethyia.js";
 import { CIACCONA_RESONATOR } from "./ciaccona.js";
 import { ROVER_AERO_RESONATOR } from "./rover_aero.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function qxAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
 }
 
-/** Ephemeral Transcendence: entered on casting Heavy Attack - Stringblade, ended by casting
- *  Heaven's Reckoning. Its basics, dodge counter and Heaven's Reckoning exist only inside it. */
 const EPHEMERAL = new Buff({ name: "Qingxiao: Ephemeral Transcendence" });
 
-/** "While casting Basic Attack Stage 2, Stage 3 or Dodge Counter, Resonance Skill is replaced by
- *  Severing Note: Ascendant": up on those casts, gone on the next press of any other. */
 const ASCENDANT_WINDOW = new Buff({
   name: "Qingxiao: Severing Note: Ascendant Ready",
   updateBuffs: () => {
@@ -38,10 +32,6 @@ const ASCENDANT_WINDOW = new Buff({
   },
 });
 
-// --- Stringblade. Stages 1 and 4 are Sheathed Stance (Qin Heart, forte1); 2, 3, the mid-air
-//     chain and the dodge counter are Drawn Stance (Sword Cadence, forte2). Gauge gains at their
-//     plain rate, doubled by HEAVENS_CLARITY; everything else is the same row either way.
-//     Sword Flight is airborne ("Exit ... by returning to the ground"): what enters it leaves her mid-air.
 const BA1 = qxAction("Basic - Stringblade 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: EPHEMERAL,
   animFrames: 29, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 15, mv: 3013, energy: 55, concerto: 109, offtune: 1732, forte1: 487 },
@@ -70,7 +60,6 @@ const MA2 = qxAction("Mid-air - Stringblade 2", { input: Input.Basic, inputPrior
     { hitFrame: 18, mv: 2245, energy: 41, concerto: 81, offtune: 1290, forte2: 216 },
     { hitFrame: 23, mv: 2245, energy: 41, concerto: 81, offtune: 1290, forte2: 216 },
   ]});
-// the mid-air chain's third press, off Stage 2; "After landing from Mid-air Attack - Stringblade Stage 3"
 const MA3 = qxAction("Mid-air - Stringblade 3", { input: Input.Basic, inputPriority: 1, after: [MA2],
   castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 86, animPriority: { 68: 2 }, castPriority: 2, node: Node.Normal,
@@ -82,15 +71,12 @@ const MA3 = qxAction("Mid-air - Stringblade 3", { input: Input.Basic, inputPrior
     { hitFrame: 42, commitFrame: 18, mv: 1114, energy: 20, concerto: 40, offtune: 640, forte2: 107 },
     { hitFrame: 70, mv: 8351, energy: 150, concerto: 300, offtune: 4800, forte2: 802 },
   ]});
-// "While in mid-air, Resonance Skill is replaced by Mid-air Attack - Stringblade Stage 3": the same press on the
-// Skill button, with no Stage 2 before it
 const MA3Skill = MA3.variant("Mid-air - Stringblade 3 (Skill)", { input: Input.Skill, inputPriority: 0, castPriority: 4,
   castPosition: Position.Midair });
-// "While in the Sword Flight state, Jump is replaced by Plunging Attack"
-const Plunge = qxAction("Mid-air - Plunging Attack", { input: Input.Jump, castPosition: Position.Midair,
+const Plunge = qxAction("Mid-air - Plunging Attack", { castStamina: -3000, input: Input.Jump,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 63, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [{ hitFrame: 39, mv: 8629, energy: 155, concerto: 310, offtune: 4960 }]});
-// Stage 3 also follows landing from Mid-air Stage 3, the Plunging Attack and her Tune Break
 const BA3 = qxAction("Basic - Stringblade 3", { input: Input.Basic, inputPriority: 1, after: [BA2, MA3, MA3Skill,
   Plunge,
   TUNE_BREAK], animFrames: 48, castPriority: 2, updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1), node: Node.Normal,
@@ -110,10 +96,8 @@ const DC = qxAction("Dodge Counter - Stringblade", { inputPriority: 10, input: I
     { hitFrame: 20, mv: 4523, energy: 82, concerto: 163, offtune: 2600, forte2: 434 },
   ]});
 
-/** Spends both gauges in full — pre-clamped here so its own declared -100s land exactly on 0 —
- *  and opens Ephemeral Transcendence. Under Clarity it also arms the enhanced Heaven's Reckoning,
- *  which is Clarity's own doing (see HEAVENS_CLARITY). */
-const HA = qxAction("Heavy - Stringblade", { endPosition: Position.Midair, input: Input.BasicHold, minForte1: 10000,
+const HA = qxAction("Heavy - Stringblade", { castStamina: -3000, endPosition: Position.Midair, input: Input.BasicHold,
+  minForte1: 10000,
   minForte2: 10000,
   animFrames: 137, animPriority: { 137: 0 }, castPriority: 4, blocks: { swap: 126 },
   node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
@@ -132,10 +116,6 @@ const HA = qxAction("Heavy - Stringblade", { endPosition: Position.Midair, input
   updateBuffs: () => applyCurrent(EPHEMERAL, 1),
 });
 
-// --- Severing Note: Judgement banks its 45 Qin Heart at 80 (wuwalab's judgement_qin_heart),
-//     past its last hit; Resonant Chime adds 30 after an Intro. Ascendant is the Drawn-stance
-//     skill inside a basic chain.
-// in mid-air her Resonance Skill is Mid-air Attack Stage 3 instead
 const Skill = qxAction("Skill - Severing Note: Judgement", { input: Input.Skill, castPosition: Position.Grounded,
   animFrames: 81, castPriority: 5, cooldown: 60 * 20, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 4, mv: 2088, energy: 38, concerto: 75, offtune: 1200 },
@@ -143,7 +123,6 @@ const Skill = qxAction("Skill - Severing Note: Judgement", { input: Input.Skill,
     { hitFrame: 72, mv: 9742, energy: 175, concerto: 350, offtune: 5600 },
     { hitFrame: 80, element: null, type: null, subtype: null, forte1: 4500 },
   ]});
-// Stage 4 also follows the Dodge Counter and Severing Note: Judgement
 const BA4 = qxAction("Basic - Stringblade 4", { input: Input.Basic, inputPriority: 1, after: [BA3, DC, Skill],
   animFrames: 52, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 17, mv: 8673, energy: 156, concerto: 312, offtune: 4986, forte1: 1402 },
@@ -152,7 +131,6 @@ const BA4 = qxAction("Basic - Stringblade 4", { input: Input.Basic, inputPriorit
     { hitFrame: 39, mv: 543, energy: 10, concerto: 20, offtune: 312, forte1: 88 },
     { hitFrame: 42, mv: 543, energy: 10, concerto: 20, offtune: 312, forte1: 88 },
   ]});
-// "While casting Basic Attack - Stringblade Stage 2, Stage 3, or Dodge Counter - Stringblade"
 const Ascendant = qxAction("Skill - Severing Note: Ascendant", { input: Input.Skill, inputPriority: 1,
   after: [BA2, BA3, DC], castPosition: Position.Grounded, holds: ASCENDANT_WINDOW, endPosition: Position.Midair,
   animFrames: 64, animPriority: { 49: 0 }, castPriority: 5, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
@@ -162,11 +140,6 @@ const Ascendant = qxAction("Skill - Severing Note: Ascendant", { input: Input.Sk
     { hitFrame: 25, commitFrame: 16, mv: 3313, energy: 60, concerto: 119, offtune: 1904, forte2: 318 },
   ]});
 
-// --- Ephemeral Transcendence: the basics bank Heart Sword Intent (forte1, cleared by the Heavy
-//     on the way in) and, while it's short of full, deal double — see EPHEMERAL and QINGXIAO_RESONATOR's own
-//     applyStats. Heaven's Reckoning spends it all and ends the state. Stage 1 is nanoka's
-//     44.89%+22.45%*2. Both dodge counters carry +10 Concerto (CLAUDE.md). All of them enter
-//     Sword Flight, as do Heavy Attack - Stringblade, Ascendant and the Intro.
 const FBA1 = qxAction("Basic - Ephemeral Transcendence 1", { input: Input.Basic, inputPriority: 2, holds: EPHEMERAL,
   endPosition: Position.Midair, animFrames: 40, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
   bullets: [
@@ -209,7 +182,6 @@ const FBA4 = qxAction("Basic - Ephemeral Transcendence 4", { input: Input.Basic,
   ],
 applyStats: () => { if (forte1() < 10000) addStat(Stat.MulMv, 100); }
 });
-// wuwalab's "Ephemeral Transcendence 4 (Dodge Counter)": stage 4's counter form, so Basic after it restarts at FBA1
 const FDC = qxAction("Dodge Counter - Ephemeral Transcendence", { input: Input.Basic, inputPriority: 11,
   after: [SUCCESSFUL_DODGE], holds: EPHEMERAL, endPosition: Position.Midair, animFrames: 87, castPriority: 2,
   node: Node.Forte, cast: Cast.DodgeCounter, type: Type.Basic, bullets: [
@@ -221,7 +193,6 @@ const FDC = qxAction("Dodge Counter - Ephemeral Transcendence", { input: Input.B
   ],
 applyStats: () => { if (forte1() < 10000) addStat(Stat.MulMv, 100); }
 });
-/** Spends all Heart Sword Intent and takes Heaven's Clarity with it. */
 const FHA = qxAction("Forte Heavy - Heaven's Reckoning", { endPosition: Position.Midair, input: Input.BasicHold,
   minForte1: 10000, holds: EPHEMERAL,
   animFrames: 180, castPriority: 6, blocks: { swap: 180 }, timestop: [0, 180], motionStop: [0, 180],
@@ -244,7 +215,6 @@ const FHA = qxAction("Forte Heavy - Heaven's Reckoning", { endPosition: Position
   resetForte2: true,
 });
 
-// it grounds her, wherever it was cast
 const Liberation = qxAction("Liberation - Billows Beneath Heaven", {
   input: Input.Liberation, endPosition: Position.Grounded, animFrames: 300, castPriority: 10, timestop: [0, 300],
     motionStop: [0, 300],
@@ -266,8 +236,6 @@ const Liberation = qxAction("Liberation - Billows Beneath Heaven", {
   updateBuffs: () => applyCurrent(HEAVENS_CLARITY, 1),
 });
 
-/** Banks nothing on the table — the page's "restores 30 Sword Cadence" isn't there — and arms
- *  Resonant Chime. */
 const Intro = qxAction("Intro - Tonality Shift", {
   input: Input.Intro, endPosition: Position.Midair, qteFrames: 28, animFrames: 64, blocks: { swap: 57 },
     animPriority: { 64: 0 }, castPriority: 11, motionStop: [3, 31],
@@ -278,23 +246,15 @@ const Intro = qxAction("Intro - Tonality Shift", {
   ], castForte2: 3000,
   updateBuffs: () => applyCurrent(RESONANT_CHIME, 1),
 });
-/** S1's Juque Perdition: 400% as Basic Attack DMG, off the first Stringblade/Ephemeral basic to land
- *  while she holds Exorcising Seal, which it then spends — every stack spent is +4% more damage
- *  taken from it. Not a row on the kit page, so no energy, concerto or off-tune of its own. */
 const JuquePerdition = qxAction("Basic - Juque Perdition (S1)", {
   node: Node.Normal, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 40000 }],
   applyStats: () => addStat(Stat.DamageReduce, -4 * stacksOf(EXORCISING_SEAL)),
   afterAction: () => revokeCurrent(EXORCISING_SEAL),
 });
 
-/** Lingering Song: a real 800% Aero hit on the way out. */
 const Outro = qxAction("Outro - Lingering Song", { animFrames: 0, cast: Cast.Outro, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 80000 }], input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000});
 
-/* ------------------------------------------------------------------------------------- buffs */
-
-/** Mindlock, her own enemy debuff — 15 frozenStacks, never decays. Nothing but her reads it. */
-// the +1 against an Overlord/Calamity target is assumed: the standing target is a boss
 const MINDLOCK = new Debuff({ name: "Qingxiao: Mindlock",
   maxStacks: 15,
   applyStats: () => {
@@ -304,32 +264,19 @@ const MINDLOCK = new Debuff({ name: "Qingxiao: Mindlock",
   },
 });
 
-/** What Mindlock pays on — those five plus Heavy Attack - Stringblade, Heaven's Reckoning and the
- *  Liberation; Juque Perdition too from S6, which is her own node, read off her slot (the
- *  Perdition lands there). */
 const MINDLOCK_PAYS = new Set<Action>([HA, FBA1, FBA2, FBA3, FBA4, FDC, FHA, Liberation]);
 const mindlockPays = (): boolean => runningAnyOf(MINDLOCK_PAYS) || (runningAction(JuquePerdition) && isHeld(QX_S6));
 
-/** Gathered Mind: 1 stack from combat start (only a kill of a Mindlocked target grows it, which
- *  there's nothing to model against one standing target). It pays out twice, each once per target:
- *  Mindlock equal to its stacks on the team's first damaging hit — laid at combat start with the
- *  stack itself, see QX_INHERENT_1, since that hit is the very next action either way — and one
- *  extra Tune Strain - Interfered on the first Tune Break, which spends it. Held team-wide rather
- *  than on her slot so that break is seen whoever lands it, and inflicted from updateDebuffs so
- *  both Mindlock sources below count it on that same break. */
 const GATHERED_MIND = new Buff({
   name: "Qingxiao: Gathered Mind", maxStacks: 15, duration: 60 * 30,
   updateDebuffs: () => {
     if (!runningAction(TUNE_BREAK) || stacksOfEnemy(TUNE_STRAIN_SHIFTING) <= 0) return;
-    // two of them from S3 — her own node, read off her slot since this buff is the team's
     applyEnemy(TUNE_STRAIN_INTERFERED, currentTeam().slots.find((m) => m.resonator === QINGXIAO_RESONATOR)
       ?.isHeld(QX_S3) ? 2 : 1);
     revokeTeam(GATHERED_MIND);
   },
 });
 
-/** Resonant Chime: her Intro arms it, the next Severing Note: Judgement banks 30 more Qin Heart
- *  and spends it. */
 const RESONANT_CHIME = new Buff({
   name: "Qingxiao: Resonant Chime",
   updateBuffs: () => {
@@ -340,15 +287,10 @@ const RESONANT_CHIME = new Buff({
 });
 
 const CLARITY_FORTE = new Set<Action>([BA1, BA2, BA3, BA4, MA1, MA2, MA3, MA3Skill, DC, Ascendant]);
-/** Heaven's Clarity: up from combat start and again off every Liberation, gone the moment
- *  Heaven's Reckoning is cast. While up, Sheathed/Drawn hits bank their gauges twice as fast, and
- *  Heavy Attack - Stringblade lays 3 Mindlock and enhances the next Heaven's Reckoning. */
 const HEAVENS_CLARITY = new Buff({
   name: "Qingxiao: Heaven's Clarity",
   grants: [{ on: onAction(HA), buff: () => RECKONING_ENHANCED }],
   updateDebuffs: () => {
-    // what this hit gains, doubled: Sheathed/Drawn stance hits only — Heart Sword Intent rides
-    // forte1 as well, and Ephemeral Transcendence is neither stance, so its own gains never are
     if (!runningAnyOf(CLARITY_FORTE)) return;
     const hit = currentHit();
     if (hit.forte1 > 0) addGain({ forte1: hit.forte1 });
@@ -356,8 +298,6 @@ const HEAVENS_CLARITY = new Buff({
   },
 });
 
-/** The enhanced Heaven's Reckoning: x2 multiplier and 160,000 off-tune in place of the plain
- *  8,000 (nanoka's own enhanced rows) — x20 on each hit's own. Ends on switching out or once it's cast. */
 const RECKONING_ENHANCED = new Buff({
   name: "Qingxiao: Heaven's Reckoning Enhancement",
   lostOnSwap: true,
@@ -366,24 +306,13 @@ const RECKONING_ENHANCED = new Buff({
   afterAction: () => { if (runningAction(FHA)) revokeCurrent(RECKONING_ENHANCED); },
 });
 
-/* --------------------------------------------------------------------------- kit and loadout */
-
-/** Sea of Thought, World of Dust — Gathered Mind's own grant, one stack on entering combat, plus
- *  the Mindlock that stack lays on the team's first damaging hit (see GATHERED_MIND). */
 const QX_INHERENT_1 = new Inherent({
   name: "Inherent: Sea of Thought, World of Dust",
   combatStart: () => { applyTeam(GATHERED_MIND, 1); applyEnemy(MINDLOCK, 1); },
 });
 
-/** To Know, To Banish: her Heavy, the Ephemeral casts, Heaven's Reckoning and the Liberation deal
- *  2% more DMG per stack of Mindlock, and 5% more again per stack for the first seven — and the
- *  Forte Circuit's own Mindlock line amplifies those same casts by the same amount, so both halves
- *  are read off the target here (the migrated sheet's own split: one Amp, one DMG Bonus). The extra
- *  Mindlock per Interfered is inflicted with the break itself, see QINGXIAO_RESONATOR's own hitGlobal. */
 const QX_INHERENT_2 = new Inherent({
   name: "Inherent: To Know, To Banish",
-  // its own Mindlock, on top of the Forte Circuit's: one more per Tune Strain - Interfered the team
-  // inflicts, since the target is Overlord/Calamity Class (assumed — this project's is a boss)
   hitGlobal: () => {
     const interfered = applied(TUNE_STRAIN_INTERFERED);
     if (interfered) applyEnemy(MINDLOCK, interfered);
@@ -400,7 +329,6 @@ const QINGXIAO_TALENTS = new Talent({
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritDmg, 16]],
 });
 
-/** This kit's own carrier for the Tune Strain payout (tunebreak.ts's `strainPayout`). */
 const QX_STRAIN_PAYOUT = strainPayout();
 
 export const QINGXIAO_RESONATOR = new Resonator({
@@ -424,72 +352,49 @@ export const QINGXIAO_RESONATOR = new Resonator({
   maxForte1: 10000,
   maxForte2: 10000,
 
-  // Draw and Sunder: "while Qingxiao is in the team"; Heaven's Clarity and Formless Heart Sword
-  // are up from the first action
   combatStart: () => {
     maxStackIncrease(TUNE_STRAIN_INTERFERED, 1); applyCurrent(QX_STRAIN_PAYOUT, 1);
     applyCurrent(HEAVENS_CLARITY, 1);
     applyEnemy(TUNE_SHIFTABLE, 1);
   },
 
-  // every damaging cast of hers lays Tune Strain - Shifting (the echo is its own cast, not hers)
   updateDebuffs: () => {
     const cast = currentCast().cast;
     if (cast !== Cast.None && cast !== Cast.Echo) applyStrain();
   },
 
-  // The Forte Circuit's own Mindlock line: +1 for every Tune Strain - Interfered the team inflicts.
-  // To Know, To Banish adds its own on top (QX_INHERENT_2) and Heaven's Clarity its three, each
-  // from the piece that grants them.
   hitGlobal: () => {
-    // 1 mindlock per interfered baseline
     const interfered = applied(TUNE_STRAIN_INTERFERED);
     if (interfered) applyEnemy(MINDLOCK, interfered);
   },
 
 });
 
-/* --------------------------------------------------------------------------------- sequences */
-
-/** Exorcising Seal (S1): 25 on entering combat, and from S6 as many as the target's Mindlock off
- *  every Heavy Attack - Stringblade. The first Stringblade or Ephemeral basic to land while any is
- *  held spends the lot on a Juque Perdition. */
 const EXORCISING_SEAL = new Buff({ name: "Qingxiao S1: Exorcising Seal", maxStacks: 25 });
 const SEAL_SPENDERS = new Set<Action>([BA1, BA2, BA3, BA4, MA1, MA2, MA3, MA3Skill, FBA1, FBA2, FBA3, FBA4]);
-/** S1: +16% Crit. Rate, and the Seal above. Swordlight Ward is damage taken. */
 const QX_S1 = new Sequence({
   name: "Qingxiao S1: Like Clouds That Meet and Drift Apart",
   stats: [[Stat.CritRate, 16]],
   combatStart: () => applyCurrent(EXORCISING_SEAL, 25),
-  // Juque Perdition spends the Seal the moment it lands, so a later hit of the press finds none
   updateDebuffs: () => { if (runningAnyOf(SEAL_SPENDERS) && stacksOf(EXORCISING_SEAL) > 0) queue(JuquePerdition); },
 });
 
-/** S2: +40% multiplier on Heavy Attack - Stringblade, Mindlock stacks to 25, and Heaven's Clarity
- *  has that Heavy lay 6 Mindlock rather than 3 (`stringbladeMindlock()`). The
- *  Gathered Mind cap only ever matters off kills. */
 const QX_S2 = new Sequence({
   name: "Qingxiao S2: Like Petals That Fall Without a Sound",
   combatStart: () => maxStackIncrease(MINDLOCK, 10),
   applyStats: () => { if (runningAction(HA)) addStat(Stat.MulMv, 40); },
 });
 
-/** World in Chorus (S3): Heavy Attack - Stringblade banks the target's Mindlock count as stacks,
- *  +3% multiplier each on Heaven's Reckoning, which spends them. */
 const WORLD_IN_CHORUS = new Buff({
   name: "Qingxiao S3: World in Chorus", maxStacks: 25,
   applyStats: () => { if (runningAction(FHA)) addStat(Stat.MulMv, 3 * frozenStacks()); },
   afterAction: () => { if (runningAction(FHA)) revokeCurrent(WORLD_IN_CHORUS); },
 });
-/** S3: +100% Crit. DMG on the Liberation, World in Chorus above, and Gathered Mind's break lays two
- *  Interfered (in GATHERED_MIND itself). */
 const QX_S3 = new Sequence({
   name: "Qingxiao S3: Dreams Fade, Sword Abides",
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.CritDmg, 100); },
 });
 
-/** S4: +20% ATK for 8s to whoever on the team lays Tune Strain - Shifting — every damaging cast of
- *  hers does, so hers holds for her whole window; a teammate's goes with their swap-out. */
 const SIDE_BY_SIDE = new Buff({
   name: "Qingxiao S4: Wherever the Road Leads, Side by Side",
   duration: 60 * 8,
@@ -497,31 +402,23 @@ const SIDE_BY_SIDE = new Buff({
 });
 const QX_S4 = new Sequence({
   name: "Qingxiao S4: Wherever the Road Leads, Side by Side",
-  // from hitGlobal "me" is the holder, so the acting slot has to be named (status.ts)
   hitGlobal: () => {
     const acting = currentTeam().slot;
     if (acting.resonator && appliedByMember(TUNE_STRAIN_SHIFTING, acting)) addBuff(acting.resonator, SIDE_BY_SIDE, 1);
   },
 });
 
-/** S5: +100% multiplier on Severing Note: Judgement. Flight Qi is movement. */
 const QX_S5 = new Sequence({
   name: "Qingxiao S5: Cold Steel That Longs to Warm the Snow",
   applyStats: () => { if (runningAction(Skill)) addStat(Stat.MulMv, 100); },
 });
 
-/** S6: the target takes 40% more from Stringblade, Heaven's Reckoning, the Liberation and Juque
- *  Perdition; Stringblade banks Exorcising Seal equal to the target's Mindlock; Mindlock pays on
- *  Juque Perdition the same twice-over way it pays her Heavies (`mindlockPays()`); and her own
- *  Strain response is a fifth stronger — a fifth of tunebreak.ts's own 0.12 a point of Tune Break
- *  Boost, late, once every Tbb source has landed. */
 const QX_S6 = new Sequence({
   name: "Qingxiao S6: Cleanse This Tarnished Age, Till All Runs Clear",
   applyStats: () => {
     if (runningAction(HA) || runningAction(FHA) || runningAction(Liberation) || runningAction(JuquePerdition))
       addStat(Stat.DamageReduce, -40);
   },
-  // like the payout it strengthens, never on the Tune Break's own hit
   lateConvertStats: () => {
     if (!isType(Type.Break))
       addStat(Stat.UniqueAmp2, 0.2 * 0.12 * getStat(Stat.TBB) * stacksOfEnemy(TUNE_STRAIN_INTERFERED));
@@ -530,22 +427,13 @@ const QX_S6 = new Sequence({
 
 const QX_SEQUENCES = [QX_S1, QX_S2, QX_S3, QX_S4, QX_S5, QX_S6];
 
-/** Stringblade's finishing hit: Heaven's Clarity's 3 Mindlock, S2's 3 more on top. */
 function stringbladeMindlock(): void {
   if (isHeld(HEAVENS_CLARITY)) applyEnemy(MINDLOCK, isHeld(QX_S2) ? 6 : 3);
 }
-/** ...and, once every inflicting is in, S3's World in Chorus and S6's Seal off the Mindlock count. */
 function stringbladeBanks(): void {
   if (isHeld(QX_S3)) applyCurrent(WORLD_IN_CHORUS, stacksOfEnemy(MINDLOCK));
   if (isHeld(QX_S6)) applyCurrent(EXORCISING_SEAL, stacksOfEnemy(MINDLOCK));
 }
-
-/* ---------------------------------------------------------------------------------- rotation */
-
-/** The migrated sheet's own "qx" line: Intro into the mid-air finisher, Judgement, the full
- *  Stringblade chain to fill both gauges, Heavy Attack - Stringblade into Ephemeral Transcendence,
- *  its four basics to fill Heart Sword Intent, Heaven's Reckoning (enhanced, off the Heavy), the
- *  Liberation to bring Clarity back, the echo and out. Both opener and loop. */
 
 const FBA1234 = new ActionGroup("Forte - Ephemeral Transcendence 1234", [FBA1, FBA2, FBA3, FBA4]);
 const FBA123 = new ActionGroup("Forte - Ephemeral Transcendence 123", [FBA1, FBA2, FBA3]);
@@ -595,7 +483,6 @@ export const QINGXIAO = new Loadout({
   weapons: [GLINT_OF_CLOUDS, EMERALD_OF_GENESIS, NEW_STD_SWORD, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
   echoes: new Echoes({
     sets: [new EchoLoadout(CALAMITY_EFFIGY_MAINSLOT, HEART_OF_EVILS_PURGE_5PC),
-      // Windward's 5pc needs Aero Erosion on the target, which only these three inflict
       new EchoLoadout(NM_KELPIE_MAINSLOT, WINDWARD_5PC).requires(CARTETHYIA_RESONATOR, CIACCONA_RESONATOR,
         ROVER_AERO_RESONATOR),],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ATK1),
@@ -613,7 +500,6 @@ export const QINGXIAO_16s = new Loadout({
   weapons: [GLINT_OF_CLOUDS, EMERALD_OF_GENESIS, NEW_STD_SWORD, RED_SPRING, LUMINGLOSS, FEATHER_EDGE],
   echoes: new Echoes({
     sets: [new EchoLoadout(CALAMITY_EFFIGY_MAINSLOT, HEART_OF_EVILS_PURGE_5PC),
-      // Windward's 5pc needs Aero Erosion on the target, which only these three inflict
       new EchoLoadout(NM_KELPIE_MAINSLOT, WINDWARD_5PC).requires(CARTETHYIA_RESONATOR, CIACCONA_RESONATOR,
         ROVER_AERO_RESONATOR),],
     mainstats: mainstatOptions(Mainstat.CR4, Mainstat.CD4, Mainstat.ATK3, Mainstat.Aero3, Mainstat.ATK1),

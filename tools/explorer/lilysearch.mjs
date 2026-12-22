@@ -1,7 +1,3 @@
-// Lily's three rotations re-searched (argv[2]): "opener" (solo, Basic 1 first, one Skill), "first" (her first
-// arrival on First Bloom, one Skill: Shorekeeper / Lily, one rotation) or "loop" (Eternal Bloom, no Skill: Lily /
-// Shorekeeper, three rotations, both loop visits timed). Each string runs to 300 Dream Perfume and stops, then the
-// kit's own close: Woven Phantasm (hold), Phantasm's End (cancel), the echoes' insta cuts, Liberation (swap cancel), Outro
 const mode = process.argv[2] ?? "opener";
 const dist = new URL("./build/src/", import.meta.url).href;
 const load = (f) => import(new URL(f, dist).href);
@@ -26,26 +22,20 @@ const members = mode === "opener" ? [solver.member(lily.LILY, true)] : mode === 
 const combo = members.map((m) => solver.comboOf(m.loadout, pick));
 const sections = mode === "loop" ? 3 : mode === "eternalft" ? 2 : 1;
 
-// FORM=fairytale plays the slow heavy instead: no Skill anywhere, so she never leaves Fairytale form
 const fairy = process.env.FORM === "fairytale";
 const B = lily.__B;
 const TAIL = () => [fairy ? B.WovenFairytale.holdCancel() : A.WovenPhantasm.holdCancel(), fairy ? B.FairytalesFinale.cancel() : A.PhantasmsEnd.cancel(),
   A.FALLACY.instaCancel(), A.FORMRENDER.instaCancel(), A.SPACETREK_EXPLORER.instaCancel(), A.Liberation.mashSwap(), A.Outro];
-// the kit's own chains, each replaced by the candidate where it is the one searched
 const KIT = {
   opener: fairy ? [A.SWAPIN, A.BA1, A.BA2, A.BA3, A.BA4, ...TAIL()] : [A.SWAPIN, A.BA12.cancel(), A.NightmareBlend, A.BA1, ...TAIL()],
-  // "eternalft": an opener with no Skill, so her next Eternal Bloom arrives in Fairytale form
   openerFairytale: [A.SWAPIN, A.BA1, A.BA2, A.BA3, A.BA4, B.WovenFairytale.holdCancel(), B.FairytalesFinale.cancel(), A.FALLACY.instaCancel(), A.FORMRENDER.instaCancel(), A.SPACETREK_EXPLORER.instaCancel(), A.Liberation.mashSwap(), A.Outro],
   first: fairy ? [A.IntroFirst, A.BA3, A.BA4, ...TAIL()] : [A.IntroFirst, A.BA3.cancel(), A.NightmareBlend, A.BA1, ...TAIL()],
   loop: [A.IntroEternal, A.BA3.jumpCancel(), A.MA, ...TAIL()],
 };
 
-// each press's Dream Perfume (her release kit's), for where a string reaches 300
 const FORTE = { BA1: 49, BA2: 88, BA3: 72, BA4: 112, MA: 81, SK: 130 };
 const ACT = { BA1: A.BA1, BA2: A.BA2, BA3: A.BA3, BA4: A.BA4, MA: A.MA, SK: A.NightmareBlend };
 const CUT = { none: (a) => a, cancel: (a) => a.cancel(), dodge: (a) => a.dashCancel(), jump: (a) => a.jumpCancel(), hold: (a) => a.holdCancel() };
-// a plunge only after a jump, a jump only into one, a dash breaks a Basic string, a plain cancel only into the
-// Skill; the kit's own after/notAfter decide the rest (IE: the Intro)
 function follows(X, P, c) {
   if (c === "jump") return X === "MA";
   if (X === "MA") return false;
@@ -72,7 +62,6 @@ function dfs(seq, forte, skill) {
     }
   }
 }
-// the opener swaps in on Basic 1; First Bloom banks nothing, Eternal Bloom 130
 if (mode === "opener") dfs([["BA1", null]], FORTE.BA1, false);
 else dfs([["IE", null]], mode === "first" ? 0 : 130, false);
 console.log(`${mode}: ${cands.length} candidates`);
@@ -106,7 +95,6 @@ for (const seq of cands) {
   }
   const all = run.rotationLines.flat().map((l) => l.snap);
   const rows = all.filter((s) => !s.queued);
-  // her visits, each to the press after her Liberation; the opener from frame 0; the duo's cooldown waits left out
   const visits = [];
   for (let at = 0; at < rows.length;) {
     if (rows[at].member !== "Lily") { at++; continue; }

@@ -17,25 +17,14 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
-/** "After Basic Attack 3 or Heavy Attack, press the Basic Attack button at the right time to perform
- *  Heavy Attack Resonance": armed by those casts, spent by Resonance. */
 const RESONANCE_READY = new Buff({ name: "Spectro Rover: Heavy Attack Resonance Ready" });
-/** "After Heavy Attack Resonance or Dodge Counter hits a target, press the Basic Attack button to
- *  perform Heavy Attack Aftertune": armed by those hits, spent by Aftertune. */
 const AFTERTUNE_READY = new Buff({ name: "Spectro Rover: Heavy Attack Aftertune Ready" });
-/** "After Resonance Skill Resonating Spin ends, follow up with Basic Attack to cast Resonating
- *  Echoes": armed by the Spin, spent by Echoes. */
 const ECHOES_READY = new Buff({ name: "Spectro Rover: Resonating Echoes Ready" });
 
 function roverAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-// --- basics, heavies, mid-air, dodge counter. Every Normal Attack banks a little Diminutive
-//     Sound (forte1); Heavy Attack Aftertune is the big one at 45.
-// Resonance and Aftertune are Basic-button presses, so they (and Resonating Echoes) bar Stage 1
 const BA1 = roverAction("Basic - Vibration Manifestation 1", { input: Input.Basic, castPosition: Position.Grounded,
   animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 10, mv: 5915, energy: 50, concerto: 200, offtune: 2800, forte1: 3 }]});
@@ -53,7 +42,8 @@ const BA3 = roverAction("Basic - Vibration Manifestation 3", { input: Input.Basi
 const BA4 = roverAction("Basic - Vibration Manifestation 4", { input: Input.Basic, inputPriority: 1, after: [BA3],
   animFrames: 49, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 20, mv: 13013, energy: 200, concerto: 600, offtune: 6160, forte1: 7 }]});
-const MA = roverAction("Mid-air - Vibration Manifestation Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const MA = roverAction("Mid-air - Vibration Manifestation Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 54, animPriority: { 43: 2 }, castPriority: 6, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 39, mv: 10478, energy: 51, concerto: 100, offtune: 4960,
   forte1: 5 }]});
@@ -65,7 +55,8 @@ const DC = roverAction("Dodge Counter - Vibration Manifestation", { inputPriorit
       updateDebuffs: () => applyCurrent(AFTERTUNE_READY, 1) },
   ]});
 
-const HA1 = roverAction("Heavy - Vibration Manifestation", { input: Input.BasicHold, animFrames: 33, castPriority: 2,
+const HA1 = roverAction("Heavy - Vibration Manifestation", { castStamina: -2500, input: Input.BasicHold, animFrames: 33,
+  castPriority: 2,
   node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 },
     { hitFrame: 18, commitFrame: 12, mv: 1927, energy: 28, concerto: 91, offtune: 4560, forte1: 1 },
@@ -87,26 +78,18 @@ const HA3 = roverAction("Heavy - Aftertune", { input: Input.Basic, inputPriority
   energy: 187, concerto: 600, offtune: 6000, forte1: 45 }]});
 const HA123 = new ActionGroup("Heavy - Attack + Resonance + Aftertune", [HA1, HA2, HA3]);
 
-// --- resonance skill, and the forte circuit that replaces it at 50 Diminutive Sound: Resonating
-//     Spin (two hits, plus the 39.77% Resonating Whirl tick the page lists without describing —
-//     the sheet's own FSkill row is all three together, so Whirl is queued off the Spin) into the
-//     Resonating Echoes follow-up, whose two stages the sheet keeps as one row.
-/** Resonating Spin is the same Skill button, enhanced: one 6s cooldown between them. */
 const SKILL_CD = new Cooldown({ frames: 60 * 6 });
 const Skill = roverAction("Skill - Resonating Slashes", { input: Input.Skill, animFrames: 41, animPriority: { 33: 1 },
   castPriority: 4, cooldown: SKILL_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 16, mv: 23619, energy: 1000, offtune: 4800 }], castConcerto: 1000});
 const FSkill1 = roverAction("Forte Skill - Resonating Spin", {
   cooldown: SKILL_CD,
-  // "If Diminutive Sound exceeds 50 when Resonance Skill is used"
   input: Input.Skill, inputPriority: 1, minForte1: 50,
   updateBuffs: () => applyCurrent(ECHOES_READY, 1),
   animFrames: 58, animPriority: { 43: 0 }, castPriority: 4,
   node: Node.Forte, cast: Cast.Skill, type: Type.Skill, bullets: [
     {
       hitFrame: 19, mv: 12908, energy: 500, offtune: 10920,
-      // Shimmer rides along with the two stacks, and holds every Frazzle stack on the target for its
-      // own 9s rather than letting the ticks eat them (engine/def/status.ts)
       updateDebuffs: () => {
         applyEnemy(SPECTRO_FRAZZLE, 2);
         applyEnemy(SHIMMER, 1);
@@ -118,7 +101,6 @@ const FSkill1 = roverAction("Forte Skill - Resonating Spin", {
 });
 const ResonatingWhirl = roverAction("Forte Skill - Resonating Whirl", { node: Node.Forte, type: Type.Skill,
   bullets: [{ hitFrame: 0, mv: 3977, energy: 200 }] });
-// "After Resonance Skill Resonating Spin ends, follow up with Basic Attack"
 const FBA = roverAction("Basic - Resonating Echoes", { input: Input.Basic, inputPriority: 1, after: [FSkill1],
   holds: ECHOES_READY, updateBuffs: () => revokeCurrent(ECHOES_READY), animFrames: 60, animPriority: { 60: 2 },
   castPriority: 3, node: Node.Forte, cast: Cast.Basic, type: Type.Skill, bullets: [
@@ -126,9 +108,6 @@ const FBA = roverAction("Basic - Resonating Echoes", { input: Input.Basic, input
     { hitFrame: 36, mv: 15905, energy: 200, concerto: 500, offtune: 4800 },
   ]});
 
-// --- liberation / intro / outro. Instant is a stasis field only — no damage, no stat.
-// HEALS is her own healing marker, read by every healing sonata and weapon (status.ts) —
-// applied to the healer alone, never the team
 const Liberation = roverAction("Liberation - Echoing Orchestra", {
   input: Input.Liberation, animFrames: 129, castPriority: 10, timestop: [0, 129], motionStop: [0, 79],
     cooldown: 60 * 20,
@@ -151,16 +130,11 @@ const Intro = roverAction("Intro - Waveshock", { input: Input.Intro, endPosition
 const Outro = roverAction("Outro - Instant", { animFrames: 0, cast: Cast.Outro, input: Input.SwapOut,
   minConcerto: 10000, castConcerto: -10000});
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** Reticence (Inherent Skill): Resonating Echoes deals 60% more DMG — always on, so it pays
- *  straight out of the piece rather than through a buff. */
 const SPR_INHERENT_1 = new Inherent({
   name: "Inherent: Reticence",
-  applyStats: () => { if (runningAction(FBA)) addStat(Stat.DmgBonus, 60); }, // TODO unsure if dmg bonus
+  applyStats: () => { if (runningAction(FBA)) addStat(Stat.DmgBonus, 60); },
 });
 
-/** Silent Listener (Inherent Skill): +15% ATK for 5s off Heavy Attack Resonance. */
 const SILENT_LISTENER = new Buff({
   name: "Inherent: Silent Listener",
   duration: 60 * 5,
@@ -171,25 +145,18 @@ const SPR_INHERENT_2 = new Inherent({
   grants: [{ on: onAction(HA2), buff: SILENT_LISTENER }],
 });
 
-/** S1 Odyssey of Beginnings: +15% Crit Rate for 7s off either Resonance Skill. Trigger in SPR_S1. */
 const S1_CRIT = new Buff({
   name: "Spectro Rover S1: Odyssey of Beginnings",
   duration: 60 * 7,
   stats: [[Stat.CritRate, 15]],
 });
 
-/** S6 Echoes of Wanderlust: a real target-side Spectro RES shred, not a personal ignore — lost on
- *  his own next Intro rather than tracked as permanent, same shape as Havoc Rover's own S4. */
 const S6_RES_SHRED = new Debuff({
   name: "Spectro Rover S6: Echoes of Wanderlust",
   duration: 60 * 20,
   applyStats: () => addEnemyStat(EnemyStat.ResReduce, 10, Attribute.Spectro),
   afterAction: () => { if (casting(Cast.Intro) && isHeld(ROVER_SPECTRO_RESONATOR)) revokeEnemy(S6_RES_SHRED); },
 });
-
-/* -------------------------------------------------------------------------------- sequences */
-// All six live here as their own always-equipped gear pieces (Tier.Free), each owning its
-// own trigger rather than the central Resonator updateBuffs() below.
 
 const SPR_S1 = new Sequence({
   name: "Spectro Rover S1: Odyssey of Beginnings",
@@ -208,7 +175,6 @@ const SPR_S3 = new Sequence({
   stats: [[Stat.ER, 20]],
 });
 
-// S4 Resonating Lamella: a heal over time off Liberation — out of scope, a no-op held for the name
 const SPR_S4 = new Sequence({ name: "Spectro Rover S4: Resonating Lamella" });
 
 const SPR_S5 = new Sequence({
@@ -216,7 +182,6 @@ const SPR_S5 = new Sequence({
   stats: [[Stat.DmgBonus, 40, Type.Liberation]],
 });
 
-// S6 Echoes of Wanderlust's own trigger — payout lives in S6_RES_SHRED above
 const SPR_S6 = new Sequence({
   name: "Spectro Rover S6: Echoes of Wanderlust",
   afterAction: () => {
@@ -224,14 +189,11 @@ const SPR_S6 = new Sequence({
   },
 });
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from their kit
 const ROVER_SPECTRO_TALENTS = new Talent({
   name: "Spectro Rover: Talents",
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.DmgBonus, 12, Attribute.Spectro]],
 });
 
-/** Them, as a Resonator: name/element/weapon, every grant/spend/queue rule their kit needs, and
- *  their own base stat line. `Tier.Free` — see the file header. */
 const ROVER_SPECTRO_RESONATOR = new Resonator({
   id: 1501,
   body: Body.FemaleM,
@@ -263,7 +225,6 @@ const SPR_ROTATION = new Rotation([
   FALLACY, HERON.insta(), Outro,
 ]);
 
-// whichever Outro-input press is valid: the Outro with a full bar, else the Swap, keeping the bar for the next visit
 const OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: Cast.Outro, resolve: () => pickInput(currentMember(),
   Input.SwapOut)! });
 
@@ -275,10 +236,6 @@ const SPR_ROTATION_FAST = new Rotation([
 ]);
 
 
-/* ----------------------------------------------------------------------------------- loadout */
-
-// their real build: resonator + talents + both Inherent Skills + every sequence node
-// (Tier.Free — see file header), weapon, mainslot echo, sonata pieces, mainstat/substat
 export const ROVER_SPECTRO = new Loadout({
   id: 15011,
   resonator: ROVER_SPECTRO_RESONATOR,

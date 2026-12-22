@@ -16,13 +16,10 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function yinlinAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Electro, scaling: Scaling.Atk, ...def });
 }
 
-// --- basics, mid-air, dodge counter, heavy (Zapstring's Dance)
 const BA1 = yinlinAction("Basic - Zapstring's Dance 1", { input: Input.Basic, castPosition: Position.Grounded,
   animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 12, mv: 2881, energy: 60, concerto: 200, offtune: 3144, forte1: 200 }] });
@@ -41,18 +38,19 @@ const BA3 = yinlinAction("Basic - Zapstring's Dance 3", { input: Input.Basic, in
     { hitFrame: 37, mv: 1399, energy: 35, concerto: 100, offtune: 1021 },
     { hitFrame: 41, mv: 1399, energy: 35, concerto: 100, offtune: 1021, forte1: 700 },
   ]});
-// Stage 4 also follows her Intro (iriscalcs' own chain; the kit text doesn't say): set below the Intro
 const BA4 = yinlinAction("Basic - Zapstring's Dance 4", { input: Input.Basic, inputPriority: 1, animFrames: 83,
   animPriority: { 0: 2, 22: 4, 40: 2 }, castPriority: 2,
   bullets: [{ hitFrame: 40, mv: 7516, energy: 150, concerto: 600, offtune: 4976, forte1: 800 }], node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic});
 
-const HA = yinlinAction("Heavy - Zapstring's Dance", { input: Input.BasicHold, animFrames: 71, castPriority: 3,
+const HA = yinlinAction("Heavy - Zapstring's Dance", { castStamina: -2500, input: Input.BasicHold, animFrames: 71,
+  castPriority: 3,
   node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 9, mv: 2983, energy: 90, concerto: 225, offtune: 4696 },
     { hitFrame: 34, mv: 2983, energy: 90, concerto: 225, offtune: 4696, forte1: 2000 },
   ]});
-const MA = yinlinAction("Mid-air - Zapstring's Dance Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const MA = yinlinAction("Mid-air - Zapstring's Dance Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 59, animPriority: { 0: 8 }, castPriority: 6, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 35, mv: 12327, energy: 51, concerto: 500, offtune: 4960, forte1: 500 }] });
@@ -69,13 +67,9 @@ const DC = yinlinAction("Dodge Counter - Zapstring's Dance", { inputPriority: 10
     { hitFrame: 41, mv: 2422, energy: 57, concerto: 100, offtune: 1678, forte1: 700 },
   ]});
 
-/** Lightning Execution's window off Magnetic Roar, ended by switching out; "not activated in a
- *  while" read as Execution Mode's own 10s. */
 const LIGHTNING_EXECUTION_READY = new Buff({ name: "Yinlin: Lightning Execution Ready", duration: 60 * 10,
   lostOnSwap: true });
 
-// Magnetic Roar opens Execution Mode; Lightning Execution is the follow-up Skill press
-// PLACEHOLDER FRAMES
 const Skill1 = yinlinAction("Skill - Magnetic Roar", {
   input: Input.Skill, animFrames: 59, animPriority: { 0: 4, 48: 2 }, castPriority: 4, cooldown: 60 * 12,
   node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
@@ -97,8 +91,6 @@ const Skill2 = yinlinAction("Skill - Lightning Execution", { input: Input.Skill,
     { hitFrame: 89, commitFrame: 39, mv: 8947, energy: 375, offtune: 1332 },
     { hitFrame: 97, commitFrame: 39, mv: 8947, energy: 375, offtune: 1332, forte1: 1000 },
   ], castConcerto: 1500});
-/** One Electromagnetic Blast — queued onto her own slot by EXECUTION_MODE below, once per charge
- *  her Basic/Dodge Counter casts against a Sinner-marked target consume. */
 const ACTION_BLAST = yinlinAction("Skill - Electromagnetic Blast", { node: Node.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 0, mv: 1989, concerto: 500, forte1: 500 }] });
 
@@ -114,12 +106,10 @@ const Liberation = yinlinAction("Liberation - Thundering Wrath", { input: Input.
     { hitFrame: 164, commitFrame: 106, mv: 11656, offtune: 5143 },
   ], castEnergy: -12500 });
 
-/** Chameleon Cipher: spends every Judgement Point, upgrades Sinner's Mark to Punishment Mark. */
 const FHA = yinlinAction("Forte Heavy - Chameleon Cipher", { input: Input.BasicHold, inputPriority: 1, minForte1: 10000,
   animFrames: 101, animPriority: { 0: 3, 1: 10, 39: 8, 70: 2 }, castPriority: 3,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 29, mv: 17893, energy: 500, concerto: 1000, offtune: 26000,
-      // the upgrade is its hit on a Sinner-marked target
       updateDebuffs: () => {
         if (stacksOfEnemy(SINNERS_MARK)) {
           revokeEnemy(SINNERS_MARK);
@@ -129,14 +119,10 @@ const FHA = yinlinAction("Forte Heavy - Chameleon Cipher", { input: Input.BasicH
     { hitFrame: 68, commitFrame: 29, mv: 17893, energy: 500, concerto: 1000, offtune: 26000 },
   ], castForte1: -10000,
 });
-/** One Judgment Strike — Resonance Skill DMG, drawn per qualifying action by PUNISHMENT_MARK. */
 const PUNISHMENT_FIELD = new ActionField("Yinlin: Punishment Mark");
 const ACTION_JUDGMENT_STRIKE = yinlinAction("Forte - Judgment Strike", { node: Node.Forte, type: Type.Skill,
   subtype: Subtype.Coordinated, bullets: [{ hitFrame: 0, mv: 7864 }], field: PUNISHMENT_FIELD });
 
-/** S6's Furious Thunder: 419.59% of her ATK as Resonance Skill DMG off a Basic Attack that lands
- *  inside the window her Liberation opens. Not a row on the kit page, so no energy, concerto or
- *  off-tune of its own. */
 const FuriousThunder = yinlinAction("Skill - Furious Thunder (S6)", { node: Node.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 0, mv: 41959 }] });
 
@@ -160,24 +146,13 @@ const Outro = yinlinAction("Outro - Strategist", {
   updateBuffs: () => queueQTE(YINLIN_OUTRO),
 });
 
-/* ------------------------------------------------------------------------------------ marks */
-
-/** Sinner's Mark: applied by her Basic Attacks/Liberation/Intro on hit — no stat, it gates the
- *  Blasts, Deadly Focus and the Cipher upgrade. "Removed when Yinlin is switched out" = removed
- *  on any inactive action of hers (her own lostOnSwap can't carry the check — the mark has to
- *  survive other members' inactive actions, so it tests whose slot is acting itself). */
 const SINNERS_MARK: Debuff = new Debuff({
   name: "Yinlin: Sinner's Mark",
   updateBuffs: () => { if (currentCast().swapOut && isHeld(YINLIN_RESONATOR)) revokeEnemy(SINNERS_MARK); },
 });
 
-/** Punishment Mark: what Chameleon Cipher turns a Sinner's Mark into — "when a target marked
- *  with Punishment Mark takes damage, Judgement Strike will fall". */
 const PUNISHMENT_MARK = coordinatedBuff("Yinlin: Punishment Mark", 18, () => YINLIN_RESONATOR, ACTION_JUDGMENT_STRIKE);
 
-/** Execution Mode: 4 Blast charges off Magnetic Roar — each Basic/Dodge Counter cast against a
- *  Sinner-marked target spends one for an Electromagnetic Blast. Whatever's left is lost when
- *  she leaves the field. */
 const EXECUTION_MODE: Buff = new Buff({
   name: "Yinlin: Execution Mode", maxStacks: 4, duration: 60 * 10,
   updateBuffs: () => {
@@ -188,9 +163,6 @@ const EXECUTION_MODE: Buff = new Buff({
   },
 });
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** Pain Immersion (Inherent Skill): +15% Crit Rate for 5s after Magnetic Roar. */
 const PAIN_IMMERSION = new Buff({
   name: "Inherent: Pain Immersion",
   duration: 60 * 5,
@@ -201,8 +173,6 @@ const YL_INHERENT_1 = new Inherent({
   grants: [{ on: onAction(Skill1), buff: PAIN_IMMERSION }],
 });
 
-/** Deadly Focus (Inherent Skill): the +10% ATK half — the +10% on Lightning Execution itself
- *  lives on YL_INHERENT_2's own apply below. Both halves need the target Sinner-marked. */
 const DEADLY_FOCUS = new Buff({
   name: "Inherent: Deadly Focus",
   duration: 60 * 4,
@@ -214,7 +184,6 @@ const YL_INHERENT_2 = new Inherent({
   afterAction: () => { if (runningAction(Skill2) && stacksOfEnemy(SINNERS_MARK)) applyCurrent(DEADLY_FOCUS, 1); },
 });
 
-/** Strategist — the outro handoff: "for 14s or until they are switched out". */
 const YINLIN_OUTRO = new Buff({
   name: "Yinlin: Outro",
   duration: 60 * 14,
@@ -222,7 +191,6 @@ const YINLIN_OUTRO = new Buff({
   lostOnSwap: true,
 });
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from her kit
 const YINLIN_TALENTS = new Talent({
   name: "Yinlin: Talents",
   stats: [[Stat.CritRate, 8], [Stat.BonusAtk, 11.9999997]],
@@ -250,7 +218,6 @@ const YINLIN_RESONATOR = new Resonator({
   forteScale: [0.01, 1, 1, 1, 1],
   maxForte1: 10000,
 
-  // the mark goes on with the hit, so a Basic's Blast is gated by the mark it found at its cast
   updateDebuffs: () => {
     if (casting(Cast.Basic) || casting(Cast.DodgeCounter) || casting(Cast.Intro) || runningAction(Liberation)) {
       applyEnemy(SINNERS_MARK, 1);
@@ -259,11 +226,6 @@ const YINLIN_RESONATOR = new Resonator({
 
 });
 
-/* --------------------------------------------------------------------------------- sequences */
-
-/** S1: Magnetic Roar and Lightning Execution deal 70% more — a damage bonus, not a multiplier,
- *  which is both how the sentence reads and why nanoka's second Lightning Execution row is the
- *  same 89.47% as the first. */
 const YL_S1 = new Sequence({
   name: "Yinlin S1: Morality's Crossroads",
   applyStats: () => {
@@ -271,22 +233,16 @@ const YL_S1 = new Sequence({
   },
 });
 
-/** S2: every Electromagnetic Blast hands back 5 Resonance Energy and 5 Judgement Points. */
 const YL_S2 = new Sequence({
   name: "Yinlin S2: Ensnarled by Rapport",
   updateDebuffs: () => { if (runningAction(ACTION_BLAST)) addGain({ energy: 500, forte1: 500 }); },
 });
 
-/** S3: Judgment Strike at x1.55 — multiplicative, nanoka's own second row (121.89% against
- *  78.64%). */
 const YL_S3 = new Sequence({
   name: "Yinlin S3: Unyielding Verdict",
   applyStats: () => { if (runningAction(ACTION_JUDGMENT_STRIKE)) addStat(Stat.MulMv, 55); },
 });
 
-/** S4: +20% ATK to the team for 12s off every Judgment Strike that lands — one falls on virtually
- *  every action while Punishment Mark stands, and the Cipher renews the mark each loop, so it
- *  never lapses. */
 const STEADFAST_CONVICTION = new Buff({ name: "Yinlin S4: Steadfast Conviction", duration: 60 * 12,
   stats: [[Stat.BonusAtk, 20]] });
 const YL_S4 = new Sequence({
@@ -294,8 +250,6 @@ const YL_S4 = new Sequence({
   grants: [{ on: onAction(ACTION_JUDGMENT_STRIKE), buff: STEADFAST_CONVICTION, to: BuffTarget.Team, onHit: true }],
 });
 
-/** S5: Thundering Wrath deals 100% extra to a marked target — her Liberation lays Sinner's Mark
- *  itself, ahead of this (the resonator's own updateDebuffs), so it always reads one. */
 const YL_S5 = new Sequence({
   name: "Yinlin S5: Resounding Will",
   applyStats: () => {
@@ -304,12 +258,8 @@ const YL_S5 = new Sequence({
   },
 });
 
-/** Pursuit of Justice (S6): four charges off Thundering Wrath, one spent by each Basic Attack that
- *  lands, for a Furious Thunder apiece. The window is 30s, so it stands past her outro and the
- *  Basics of her next visit spend what the last one left. */
 const PURSUIT_OF_JUSTICE = new Buff({
   name: "Yinlin S6: Pursuit of Justice", maxStacks: 4, duration: 60 * 30,
-  // spent by each Basic hit that lands
   updateDebuffs: () => {
     if (!casting(Cast.Basic) || frozenStacks() <= 0) return;
     removeStack(PURSUIT_OF_JUSTICE, 1);
@@ -323,10 +273,6 @@ const YL_S6 = new Sequence({
 
 const YL_SEQUENCES = [YL_S1, YL_S2, YL_S3, YL_S4, YL_S5, YL_S6];
 
-// the kit-valid line: Magnetic Roar opens Execution Mode, the full combo (marked by its own first
-// hits) fires all 4 Blasts and fills the gauge for Chameleon Cipher, which upgrades the mark for
-// Judgment Strikes. She's never the team's own lead, so this covers both opener and loop.
-
 const BA1234 = new ActionGroup("Basic - Zapstring's Dance 1234", [BA1, BA2, BA3, BA4]);
 
 const YL_ROTATION = new Rotation([
@@ -334,11 +280,6 @@ const YL_ROTATION = new Rotation([
   Outro,
 ]);
 
-/* ----------------------------------------------------------------------------------- loadout */
-
-// her real 43311 build: resonator + talents + both Inherent Skills, viable weapons, and two real
-// echo choices — Empyrean Anthem behind her Coordinated Judgment Strikes, or Moonlit Clouds
-/** Matrix: her Liberation grants the team +30% Resonance Liberation DMG Bonus for 30s — permanent. */
 const YINLIN_MATRIX_TEAM = new Buff({
   name: "Yinlin: Matrix Buff", duration: 60 * 30,
   stats: [[Stat.DmgBonus, 30, Type.Liberation]],

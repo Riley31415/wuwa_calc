@@ -16,23 +16,14 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function yangyangAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, ...def });
 }
 
-/** The two stances, each entered by its own Switch or Flow and left by the other's; she starts in
- *  Azure (the Resonator's combatStart). Every stance press requires its own. */
 const AZURE_STANCE = new Buff({ name: "Xuanling: Azure Sword Stance" });
 const FEATHER_STANCE = new Buff({ name: "Xuanling: Feather Sword Stance" });
-/** Hark the Wind: 12s off Feather Fall, Feather basics becoming Havoc in Bloom; Stage 3 ends it. */
 const HARK_THE_WIND = new Buff({ name: "Xuanling: Hark the Wind", duration: 60 * 12 });
 
-/** Both Sword Stance Flow forms, which are where every stored payout is cashed. Feather Release
- *  inflicts in `updateDebuffs`, the hit's first phase, so the team's own "on inflicting Havoc Bane"
- *  passives see all six stacks this action; the Flow's own "consume 1 stack on hit" is its first
- *  hit's (FLOW_CONSUME, wuwalab's consume_havoc_bane), behind that inflict. */
 const FLOW = {
   updateDebuffs: () => {
     if (!isHeld(ONE_WITH_THE_WIND)) return;
@@ -45,21 +36,17 @@ const FLOW = {
     revokeCurrent(VOICE_UPON_VOICE);
   },
 };
-// `consume`, not a plain remove: this is the kit spending a stack, and a teammate's own "when you
-// consume Havoc Bane" passive has no other way to see it (context.ts's own `consumed()`)
 const FLOW_CONSUME = { updateDebuffs: () => consume(HAVOC_BANE, 1) };
 
-// --- Succor and Smite: the two four-stage Basic chains, the only ordinary Basic Attack DMG she
-//     has. Stage 4 of each lands a stack of Havoc Bane.
 const BA_A1 = yangyangAction("Basic - Azure Sword Stance 1", { input: Input.Basic, castPosition: Position.Grounded,
   holds: AZURE_STANCE, animFrames: 19, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 14, mv: 4772, energy: 75, concerto: 150, offtune: 2400, forte1: -1200 }]});
-const MA_A = yangyangAction("Mid-air - Azure Sword Stance Plunge", { input: Input.Basic, castPosition: Position.Midair,
+const MA_A = yangyangAction("Mid-air - Azure Sword Stance Plunge", { castStamina: -3000, input: Input.Basic,
+  castPosition: Position.Midair,
   holds: AZURE_STANCE, endPosition: Position.Grounded, animFrames: 53, animPriority: { 53: 2 }, castPriority: 6,
   node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 34, mv: 9861, energy: 155,
     concerto: 310,
   offtune: 4960, forte1: -1200 }]});
-// Stage 2 also follows the stance's Plunging Attack, Stage 3 its Dodge Counter (which "counts as" Stage 2)
 const BA_A2 = yangyangAction("Basic - Azure Sword Stance 2", { input: Input.Basic, inputPriority: 1,
   after: [BA_A1, MA_A], holds: AZURE_STANCE, animFrames: 44, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Basic, bullets: [
@@ -98,7 +85,7 @@ const BA_F1 = yangyangAction("Basic - Feather Sword Stance 1", { input: Input.Ba
     { hitFrame: 16, mv: 3977, energy: 63, concerto: 125, offtune: 2000, forte1: -600 },
     { hitFrame: 27, mv: 3977, energy: 63, concerto: 125, offtune: 2000, forte1: -600 },
   ]});
-const MA_F = yangyangAction("Mid-air - Feather Sword Stance Plunge", { input: Input.Basic,
+const MA_F = yangyangAction("Mid-air - Feather Sword Stance Plunge", { castStamina: -3000, input: Input.Basic,
   castPosition: Position.Midair, holds: FEATHER_STANCE, lacks: AZURE_STANCE, endPosition: Position.Grounded,
   animFrames: 53, animPriority: { 53: 2 }, castPriority: 6, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 34, mv: 9861, energy: 155, concerto: 310, offtune: 4960, forte1: -1200 }]});
@@ -137,10 +124,6 @@ const BA_F4 = yangyangAction("Basic - Feather Sword Stance 4", { input: Input.Ba
   ],
 });
 
-// --- Feather's Edge: the plain stance switch, castable any time and worth nothing but its own
-//     hit — the Flow forms below replace it the moment Melody empties.
-// Melody empty replaces either Switch with its Flow. Each is pressed "within a short time after
-// casting Basic Attack" of the stance it leaves, whose Dodge Counter counts as its Stage 2
 const SwitchAzure = yangyangAction("Skill - Sword Stance Switch: Azure", { input: Input.Skill, after: [BA_F1, BA_F2,
   BA_F3, BA_F4, DC_F], minForte1: 1, holds: FEATHER_STANCE, animFrames: 59, animPriority: { 46: 2 }, castPriority: 4,
   node: Node.Skill, cast: Cast.Skill, type: Type.Heavy, bullets: [
@@ -167,9 +150,6 @@ const SwitchFeather = yangyangAction("Skill - Sword Stance Switch: Feather", { i
   },
 });
 
-// --- The Way of Ten Thousand Voices. Sword Stance Flow refills Melody outright rather than
-//     adding to it, so the refill is a set (the bar is at 0 by the time either is castable).
-// "When Melody is depleted while in Feather Sword Stance" (Azure for the Feather Flow)
 const FlowAzure = yangyangAction("Skill - Sword Stance Flow: Azure", { input: Input.Skill, maxForte1: 0,
   holds: FEATHER_STANCE,
   animFrames: 59, animPriority: { 46: 2 }, castPriority: 4,
@@ -186,7 +166,6 @@ const FlowAzure = yangyangAction("Skill - Sword Stance Flow: Azure", { input: In
     FLOW.updateBuffs();
   },
 });
-// wuwalab disagrees (15 Concerto against 10.02); encore's rows match these — to check another time
 const FlowFeather = yangyangAction("Skill - Sword Stance Flow: Feather", { input: Input.Skill, maxForte1: 0,
   holds: AZURE_STANCE,
   animFrames: 44, animPriority: { 44: 2 }, castPriority: 4,
@@ -203,8 +182,8 @@ const FlowFeather = yangyangAction("Skill - Sword Stance Flow: Feather", { input
   },
 });
 
-// wuwalab disagrees (8.67 Concerto against 15); encore's rows match these — to check another time
-const HeavyAzure = yangyangAction("Forte Heavy - Azure Sword Stance", { input: Input.BasicHold, minForte2: 2,
+const HeavyAzure = yangyangAction("Forte Heavy - Azure Sword Stance", { castStamina: -1000, input: Input.BasicHold,
+  minForte2: 2,
   holds: AZURE_STANCE,
   animFrames: 105, animPriority: { 105: 2 }, castPriority: 4,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
@@ -219,11 +198,9 @@ const HeavyAzure = yangyangAction("Forte Heavy - Azure Sword Stance", { input: I
     applyCurrent(BATED_BREATH, 1);
     applyCurrent(BATED_BREATH_CD, 1);
   },
-  // "consumes all Azure Plume": -100 shows the whole-bar drain; the bar reads empty after it
   castForte2: -2,
 });
-// "if Yangyang: Xuanling is on the ground", and Mid-air Attack - Feather Fall is cast automatically after it
-const HeavyFeather = yangyangAction("Forte Heavy - Feather Sword Stance", { input: Input.BasicHold,
+const HeavyFeather = yangyangAction("Forte Heavy - Feather Sword Stance", { castStamina: -1000, input: Input.BasicHold,
   castPosition: Position.Grounded, minForte2: 2, holds: FEATHER_STANCE, endPosition: Position.Midair,
   animFrames: 45, castPriority: 4,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
@@ -238,8 +215,8 @@ const HeavyFeather = yangyangAction("Forte Heavy - Feather Sword Stance", { inpu
     applyCurrent(STREAMING_STORM_CD, 1);
   },
 });
-// "while in Feather Sword Stance and airborne" it replaces her Plunging Attack, so it lands her
-const FeatherFall = yangyangAction("Forte Mid-air - Feather Fall", { input: Input.Basic, inputPriority: 1,
+const FeatherFall = yangyangAction("Forte Mid-air - Feather Fall", { castStamina: -2000, input: Input.Basic,
+  inputPriority: 1,
   castPosition: Position.Midair, minForte2: 2, holds: FEATHER_STANCE, lacks: AZURE_STANCE,
   endPosition: Position.Grounded,
   animFrames: 76, animPriority: { 76: 2 }, castPriority: 6,
@@ -249,7 +226,6 @@ const FeatherFall = yangyangAction("Forte Mid-air - Feather Fall", { input: Inpu
     { hitFrame: 28, commitFrame: 10, mv: 1480, energy: 17, concerto: 42, offtune: 662 },
     { hitFrame: 58, mv: 6657, energy: 75, concerto: 186, offtune: 2976 },
   ],
-  // Feather Sword Stance itself spends none — this auto-cast follow-up consumes all Azure Plume
   castForte2: -2,
   updateBuffs: () => applyCurrent(HARK_THE_WIND, 1),
 });
@@ -267,7 +243,6 @@ const HiB2 = yangyangAction("Basic - Havoc in Bloom 2", { input: Input.Basic, in
     { hitFrame: 48, mv: 6694, energy: 75, concerto: 188, offtune: 2993 },
     { hitFrame: 60, mv: 6694, energy: 75, concerto: 188, offtune: 2993 },
   ]});
-// wuwalab disagrees (8.67 Concerto against 12.67); encore's rows match these — to check another time
 const HiB3 = yangyangAction("Basic - Havoc in Bloom 3", { input: Input.Basic, inputPriority: 1, after: [HiB2],
   holds: HARK_THE_WIND, animFrames: 108, animPriority: { 108: 2 }, castPriority: 6, node: Node.Forte,
     cast: Cast.Basic,
@@ -282,26 +257,18 @@ const HiB3 = yangyangAction("Basic - Havoc in Bloom 3", { input: Input.Basic, in
   updateBuffs: () => revokeCurrent(HARK_THE_WIND),
 });
 
-// --- Hush of a Thousand Voices. Heavy Attack DMG despite the cast, and it ends holding a plume.
-// wuwalab disagrees (12.32 off-tune against 13.64); encore's row matches this — to check another time
 const Lib = yangyangAction("Liberation - Hush of a Thousand Voices", {
   input: Input.Liberation, animFrames: 300, animPriority: { 294: 2 }, castPriority: 10, timestop: [0, 300],
     motionStop: [0, 300], cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Heavy, bullets: [
-    // One Life, One Blade's own first line: the hit raises Havoc Bane to the target's limit, which
-    // is the fight's rather than the declared 3 (Chisa's +3 to every Negative Status cap)
     { hitFrame: 252, mv: 198810, offtune: 136400, updateDebuffs: () => applyEnemy(HAVOC_BANE, currentTeam()
       .enemyMax(HAVOC_BANE)) },
   ], resetForte1: true,
   castForte2: 1, castEnergy: -12500,
   updateBuffs: () => applyCurrent(VOICE_UPON_VOICE, 1),
 });
-/** Voice upon Voice cashed on the next Sword Stance Flow. A summon, so it is queued rather than
- *  named by the rotation. */
 const ShadowOfXuanling = yangyangAction("Liberation - Shadow of Xuanling", { animFrames: 12, node: Node.Liberation,
   type: Type.Heavy, bullets: [{ hitFrame: 12, commitFrame: 0, mv: 33798 }]});
-/** The three sequence Shadows — the Liberation's own 337.98% row (no energy/concerto/off-tune of
- *  its own), Heavy DMG, each filed under the cast that summons it. */
 const ShadowUnfaltering = yangyangAction("Liberation - Shadow of Xuanling: Unfaltering (S1)",
   { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
 const ShadowStrungNotes = yangyangAction("Liberation - Shadow of Xuanling: Strung Notes (S2)",
@@ -309,8 +276,6 @@ const ShadowStrungNotes = yangyangAction("Liberation - Shadow of Xuanling: Strun
 const ShadowWitheredWood = yangyangAction("Liberation - Shadow of Xuanling: Still as Withered Wood (S6)",
   { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
 
-/** Skybound Feather is one Intro with one animation per stance (nanoka's two identical damage
- *  entries; wuwalab's "Skytouch" and "Aria of the Feather"), picked by the stance she left in. */
 const INTRO = {
   endPosition: Position.Grounded, animFrames: 47, animPriority: { 38: 2 }, castPriority: 11, blocks: { swap: 44 },
     motionStop: [5, 35],
@@ -331,45 +296,26 @@ const Outro = yangyangAction("Outro - As the Wind Wills", {
   updateBuffs: () => applyTeam(TONAL_SWITCH, 1),
 });
 
-/* ------------------------------------------------------------------------------------- buffs */
-
-/** The six casts Feathered Oath names, and the five of them Streaming Storm does — she has other
- *  Heavy Attack DMG (both stance switches, both Flows, the Liberation), so neither can be a plain
- *  `isType(Type.Heavy)` check. */
 const FEATHER_HEAVIES: Action[] = [HeavyFeather, FeatherFall, HiB1, HiB2, HiB3];
 const OATH_ACTIONS = new Set<Action>([HeavyAzure, ...FEATHER_HEAVIES]);
 const STORM_ACTIONS = new Set<Action>(FEATHER_HEAVIES);
 
-/** Feathered Oath (Forte Circuit): a stack whenever anyone on the team inflicts Havoc Bane, at
- *  most one a second (`OATH_ICD`), up to 6, each +25% Crit. DMG on the casts above. "While
- *  Yangyang is the active Resonator" needs no check — every cast it names is one of hers, made on
- *  field. A stack lasts 4s and every fresh Havoc Bane renews the set, so a gap with no Bane in it
- *  runs it out on its own; her outro ends it too, per CLAUDE.md's own wording rule. */
 const FEATHERED_OATH = new Buff({
   name: "Xuanling: Feathered Oath", maxStacks: 6, duration: 60 * 4,
   applyStats: () => { if (runningAnyOf(OATH_ACTIONS)) addStat(Stat.CritDmg, 25 * frozenStacks()); },
 });
 
-/** Bated Breath and Streaming Storm: the two +160% Crit. DMG windows, each opened by its own Heavy
- *  Attack and each gained at most once every 25s — the cooldown starts as the window is gained
- *  (`BATED_BREATH_CD`, `STREAMING_STORM_CD`). "While Yangyang: Xuanling is the active Resonator"
- *  needs no check on either: every cast either window pays is one of hers, made on field. */
 const BATED_BREATH_CD = new Buff({ duration: 60 * 25 });
 const STREAMING_STORM_CD = new Buff({ duration: 60 * 25 });
 
 const BATED_BREATH = new Buff({
   name: "Xuanling: Bated Breath",
   stats: [[Stat.CritDmg, 160]], when: () => runningAction(HeavyAzure),
-  // "when Heavy Attack - Azure Sword Stance ends, Bated Breath is removed" — it closes on the very
-  // cast that opened it, once that press is over
   afterAction: () => {
     if (runningAction(HeavyAzure)) revokeCurrent(BATED_BREATH);
   },
 });
 
-/** Streaming Storm: the same shape, but the window stays open across the whole Feather Heavy chain
- *  it starts — the Heavy itself, Feather Fall, and Havoc in Bloom — rather than closing on its own
- *  cast, so it is spent when Stage 3 ends instead. */
 const STREAMING_STORM = new Buff({
   name: "Xuanling: Streaming Storm",
   duration: 60 * 15,
@@ -379,31 +325,18 @@ const STREAMING_STORM = new Buff({
   },
 });
 
-/** Windbound and what it becomes. Neither carries a stat: Windbound is a counter, and One with the
- *  Wind is spent by the next Sword Stance Flow for Feather Release's 6 stacks of Havoc Bane (see
- *  `FLOW` above, which is also what removes it). */
 const WINDBOUND = new Buff({ name: "Xuanling: Windbound", maxStacks: 6 });
-/** The 1s gates on a Windbound stack and a Feathered Oath stack — nameless, so no popover row. */
 const WINDBOUND_ICD = new Buff({ duration: 60 });
 const OATH_ICD = new Buff({ duration: 60 });
 const ONE_WITH_THE_WIND = new Buff({ name: "Xuanling: One with the Wind" });
 
-/** Voice upon Voice: banked by the Liberation, spent by the next Sword Stance Flow for the Shadow
- *  of Xuanling summon. Does not stack, and no stat of its own. */
 const VOICE_UPON_VOICE = new Buff({ 
   name: "Xuanling: Voice upon Voice" 
 });
 
-/** Tonal Switch (Outro Skill): 20s on every resonator in the team *but* her, and it pays out only
- *  once that resonator has inflicted Havoc Bane themselves — so the window is one buff and the
- *  payout another, granted on the turn they actually inflict. Held team-wide so it ticks on
- *  whoever is acting; the payout is local and is granted with whatever the window has left, so the
- *  two run out together rather than the payout outliving what it belongs to. */
 const TONAL_SWITCH = new Buff({
   name: "Xuanling: Tonal Switch",
   duration: 60 * 20,
-  // `onInflict` (`appliedByMe`): the amplification is that resonator's for inflicting it themselves,
-  // and Chisa's Unseen Snare hands Havoc Bane out off whoever is hitting her marked target
   grants: [{
     on: both(onInflict(HAVOC_BANE), () => currentTeam().slot.resonator !== XUANLING_RESONATOR),
     buff: (): Buff => TONAL_SWITCH_AMP,
@@ -415,18 +348,13 @@ const TONAL_SWITCH_AMP = new Buff({
   stats: [[Stat.Amp, 20, Attribute.Havoc]],
 });
 
-/* --------------------------------------------------------------------------------- sequences */
-
 const isFlow = (): boolean => runningAction(FlowAzure) || runningAction(FlowFeather);
 
-/** S1: a Shadow of Xuanling: Unfaltering off every Sword Stance Flow. Stagnation and the interrupt
- *  immunity are no stat. */
 const XL_S1 = new Sequence({
   name: "Xuanling S1: At the Wind's Breath, the Blossoms Wake",
   updateBuffs: () => { if (isFlow()) queue(ShadowUnfaltering); },
 });
 
-/** Strung Notes (S2): one stack, spent by her first stance Basic for a Shadow of Xuanling. */
 const STRUNG_NOTES = new Buff({
   name: "Xuanling S2: Strung Notes",
   updateBuffs: () => {
@@ -435,28 +363,18 @@ const STRUNG_NOTES = new Buff({
     queue(ShadowStrungNotes);
   },
 });
-/** S2: +100% DMG on both Heavies, Feather Fall and Havoc in Bloom. The out-of-combat lines are
- *  taken once at the start of the fight: Strung Notes above and 2 Azure Plume (the cooldown reset
- *  has nothing to reset yet). The plume is banked, not pressed — this line opens no Heavy before
- *  the swap. */
 const XL_S2 = new Sequence({
   name: "Xuanling S2: River Carries Her Song Away",
   combatStart: () => { applyCurrent(STRUNG_NOTES, 1); setForte2(2); },
   applyStats: () => { if (runningAnyOf(OATH_ACTIONS)) addStat(Stat.DmgBonus, 100); },
 });
 
-/** S3: the Liberation Amplified by 175%; the Intro and both Flows raise the target's Havoc Bane
- *  cap by 3 (20s, renewed every visit, and the engine takes one raise a source) — which is what
- *  the Liberation's raise-to-max then fills; and the extra stack on both Stage 4s and both
- *  Heavies is inside their own inflicts above. */
 const XL_S3 = new Sequence({
   name: "Xuanling S3: My Grief Follows You into the Clouds",
   updateDebuffs: () => { if (runningAnyOf(INTROS) || isFlow()) maxStackIncrease(HAVOC_BANE, 3); },
   applyStats: () => { if (runningAction(Lib)) addStat(Stat.Amp, 175); },
 });
 
-/** S4: +20% ATK to the team for 20s off the Intro, either Switch or either Flow — granted on every
- *  visit's first cast and again mid-visit, so it never lapses between them. */
 const A_LETTER_AND_MY_LONGING = new Buff({
   name: "Xuanling S4: Across the Miles, a Letter and My Longing",
   duration: 60 * 20,
@@ -470,30 +388,17 @@ const XL_S4 = new Sequence({
   },
 });
 
-/** S5: a once-per-fight cheat death. No formula effect. */
 const XL_S5 = new Sequence({ name: "Xuanling S5: Take Wing. Take Wing." });
 
-/** Voice Flux (S6): the target takes 40% more Heavy Attack DMG from her, 30s off her own first Havoc
- *  Bane — permanent. */
 const VOICE_FLUX = new Buff({
   name: "Xuanling S6: Voice Flux",
   duration: 60 * 30,
   stats: [[Stat.DamageReduce, -40, Type.Heavy]],
 });
-/** Still as Withered Wood (S6): five charges off a Sword Stance Flow, one spent whenever *anyone*
- *  on the team inflicts any of the six Negative Statuses while she is on field — hers, a teammate's,
- *  or a marker's, which is why this reads `anyNegativeStatusInflicted()` rather than her own share.
- *  Watched from hitGlobal so a teammate's hit reaches it; "me" there is her, so `isActive()` is
- *  the "if Yangyang: Xuanling is on the field" the node asks for and the Shadow is queued onto her
- *  by name. A Shadow comes at most once a second (`WITHERED_WOOD_ICD`). */
 const WITHERED_WOOD = new Buff({
   name: "Xuanling S6: Still as Withered Wood", maxStacks: 5, duration: 60 * 30,
   hitGlobal: () => {
-    // never off its own Shadow's damage: a marker that re-inflicts on whatever hits the target
-    // (Chisa's Thread of Bane) would otherwise have each summon trigger the next until the charges
-    // ran out, which is the runaway the node's own 1s limiter stops in game
-    // `triggeredAction()`, the row's own flag: a queued follow-up like the Pavilion's Blades is one,
-    // so it never spends a charge off each Blade
+    // never off its own Shadow: a marker that inflicts on any hit (Chisa's Snare) would chain them
     if (!isActive() || isHeld(WITHERED_WOOD_ICD) || runningAction(ShadowWitheredWood) ||
       !anyNegativeStatusInflicted() || triggeredAction()) return;
     applyCurrent(WITHERED_WOOD_ICD, 1);
@@ -501,17 +406,13 @@ const WITHERED_WOOD = new Buff({
     queueOn(XUANLING_RESONATOR, ShadowWitheredWood);
   },
 });
-/** The window's own 25s cooldown, from the Flow that opens it, and the Shadow's 1s gate. No
- *  `name`: a cooldown is not a buff she holds. */
 const WITHERED_WOOD_CD = new Buff({ duration: 60 * 25 });
 const WITHERED_WOOD_ICD = new Buff({ duration: 60 });
 const XL_S6 = new Sequence({
   name: "Xuanling S6: Let the Azure Keep Its Light",
-  // her own Havoc Bane, read as the action's own inflict — Chisa's marker re-sources it onto
-  // herself, which `appliedByMe()` (`onInflict`) would then read as nobody's
+  // `onApplied`, not `onInflict`: Chisa's marker takes the credit for the Bane laid on her hits
   grants: [{ on: onApplied(HAVOC_BANE), buff: VOICE_FLUX }],
-  // opened after the window above has had its look at this hit, so the Flow that opens it never
-  // spends a charge on its own Feather Release
+  // in `afterAction`, so the Flow that opens it doesn't spend a charge on its own Bane
   afterAction: () => {
     if (isFlow() && !isHeld(WITHERED_WOOD_CD)) {
       applyCurrent(WITHERED_WOOD, 5);
@@ -523,12 +424,6 @@ const XL_S6 = new Sequence({
 
 const XL_SEQUENCES = [XL_S1, XL_S2, XL_S3, XL_S4, XL_S5, XL_S6];
 
-/* --------------------------------------------------------------------------- kit and loadout */
-
-/** Unbroken Vow (Inherent Skill): 10% amplification a stack up to 3, 12% a stack — capped, so a
- *  flat 36% — from 4 to 6. Only ever her own damage, which is what holding it locally already
- *  means. The count is read live rather than frozen: the stacks a cast lands are on the target by
- *  the time it hits, which is the same "on hit" the Liberation's own raise-to-max is written as. */
 const XUANLING_INHERENT_1 = new Inherent({
   name: "Inherent: Unbroken Vow",
   applyStats: () => {
@@ -538,9 +433,6 @@ const XUANLING_INHERENT_1 = new Inherent({
   },
 });
 
-/** One Life, One Blade (Inherent Skill), the Windbound half — its other line rides on the
- *  Liberation itself. From `hitGlobal`, so a teammate's own hit is seen; that runs with the
- *  "current" slot already pointed at her, so every read and grant below is hers. */
 const XUANLING_INHERENT_2 = new Inherent({
   name: "Inherent: One Life, One Blade",
   hitGlobal: () => {
@@ -579,16 +471,12 @@ export const XUANLING_RESONATOR = new Resonator({
   maxForte1: 10000,
   maxForte2: 2,
 
-  /* Feathered Oath is Forte Circuit machinery, which lives on the Resonator rather than a loadout
-   * slot of its own. Same trigger as Windbound above and the same `hitGlobal` reason: it counts
-   * Havoc Bane inflicted by anyone on the team, her own casts included. */
   hitGlobal: () => {
     if (isHeld(OATH_ICD) || !applied(HAVOC_BANE)) return;
     applyCurrent(OATH_ICD, 1);
     applyCurrent(FEATHERED_OATH, 1);
   },
 
-  /* Melody starts a fight full, unlike every other gauge in this engine; Azure is her default stance. */
   combatStart: () => {
     setForte1(10000);
     applyCurrent(AZURE_STANCE, 1);
@@ -597,30 +485,17 @@ export const XUANLING_RESONATOR = new Resonator({
   applyStats: () => {
     if (currentCast().node === Node.Normal && forte1() > 0) addStat(Stat.ER, 20);
   },
-  // "During Hark the Wind, a Dodge Counter counts towards the Basic Attack - Havoc in Bloom cycle"
   updateBuffs: () => {
     if (casting(Cast.Dash) && isHeld(HARK_THE_WIND)) chainAs(previousPress());
   },
 
 });
 
-/* ---------------------------------------------------------------------------------- rotation */
-
 const BA_F1234 = new ActionGroup("Basic - Feather Sword Stance 1234", [BA_F1, BA_F2, BA_F3, BA_F4]);
 const BA_A1234 = new ActionGroup("Basic - Azure Sword Stance 1234", [BA_A1, BA_A2, BA_A3, BA_A4]);
 const HiB123 = new ActionGroup("Forte Basic: Havoc in Bloom 123", [HiB1, HiB2, HiB3]);
 
-/** One visit, in gauge order. The Intro banks a plume, the Azure chain spends the whole Melody
- *  bar, and Sword Stance Flow: Feather refills it and takes the plume to 2 — which opens the
- *  Feather Heavy, and with it Streaming Storm, Feather Fall, Hark the Wind and the Havoc in Bloom
- *  chain, the largest run of Heavy Attack DMG she has. The Liberation then spends the refilled
- *  Melody and banks the next plume, Sword Stance Flow: Azure tops it back to 2 and cashes Voice
- *  upon Voice for the Shadow, and the Azure Heavy spends it on the way out with Bated Breath up.
- *  The echo goes in early rather than at the exit: its four Blades of Thousand Memories are spent
- *  one per Havoc Bane she inflicts, and the four casts that inflict one all come after it. She is
- *  always the team's main DPS, so this covers the loop and there is no opener chain. */
 const XUANLING_ROTATION = new Rotation([
-  // start in feather stance, so the first cast is a switch to Azure
   START, BA_A1.insta(), SwitchFeather.insta(), SWAP,
 
   IntroFeather, BA_F1234, FlowAzure, HeavyAzure,
@@ -629,7 +504,6 @@ const XUANLING_ROTATION = new Rotation([
 ]);
 
 const XUANLING_ROTATION_S2 = new Rotation([
-  // start in feather stance, so the first cast is a switch to Azure
   START, BA_A1.insta(), HeavyAzure, BA_A1.insta(), SwitchFeather.insta(), SWAP,
 
   IntroFeather, BA_F1234, FlowAzure, HeavyAzure,

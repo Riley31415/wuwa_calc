@@ -1,7 +1,3 @@
-/**
- * `Rotation`: a kit's one written array compiled into its action chains — one per way of arriving on
- * field (START sections, SWAPIN, each Intro) — and the checks on what was written. docs/rotations.md has the rules.
- */
 import type { Mainslot } from "./resonator.js";
 import { Cast, Input } from "./stats.js";
 import { Timing, delaysWith, useDelays } from "./actiondef.js";
@@ -12,14 +8,10 @@ import { DOUBLE_ENTRY, SWAP_EXIT, SWAPIN_OPENER, startPosition, STARTS, SWAPIN, 
 
 export { Timing };
 
-/** A kit's own Outro, written bare. */
 const bareOutro = (a: Action): boolean => a.cast === Cast.Outro && !a.resolveFn && !(a instanceof TimedStep);
-/** A rotation's entries with each run of Intros written back to back (`Intro, EIntro`) made one
- *  entry: the Intros its chain may open on, each cut alike and opening the same kind of chain. */
 function mergeIntros(written: readonly Action[]): Action[] {
   const out: Action[] = [];
   for (let k = 0; k < written.length;) {
-    // a chain leaves on the one Outro it really casts
     if (bareOutro(written[k]!) && written[k + 1] && bareOutro(written[k + 1]!)) {
       throw new Error(
         `rotation: ${written[k]!.name}, ${written[k + 1]!.name} — write only the Outro this chain leaves on`);
@@ -44,16 +36,14 @@ function mergeIntros(written: readonly Action[]): Action[] {
   }
   return out;
 }
-/** The Intro entry a written press opens on, cut or grouped — null for any other press. */
 function entryOf(a: Action): IntroEntry | null {
   const first = unstep(a instanceof ActionGroup ? a.actions[0]! : a)[0];
   const x = first.formOf ?? first;
   return first instanceof IntroEntry ? first : x instanceof IntroEntry ? x : null;
 }
 
-/** The named position slot `i` stands in — 0 first, 1 last, -1 neither. The last slot is only
- *  last when nobody plays after it: a double-Intro leader brings their own main visit, and every
- *  other double-Intro member's, round after a last slot without one. */
+// A double-Intro leader plays their main visit after a last slot with no pre-visit, so that slot
+// isn't last.
 export function slotPosition(rotations: Rotation[], i: number): number {
   const last = rotations.length - 1;
   if (i === 0) return 0;
@@ -61,32 +51,16 @@ export function slotPosition(rotations: Rotation[], i: number): number {
   return !rotations[0]!.doubles.length || rotations[last]!.doubles.length ? 1 : -1;
 }
 
-/* ------------------------------------------------------------------------------ the rotation */
-
-/** One visit to the field: what this resonator does, and how they leave. The entry marker is not
- *  in `body` — an Intro is prepended by the scheduler, and neither of the other two is a cast. An
- *  inline start-of-combat section still is, brackets and all: the scheduler strips the markers and,
- *  on a first visit, everything between them (see `runRotations()`). */
 export interface Chain {
   entry: Action;
-  /** The Intro an entry casts, as the rotation wrote it (`Intro.instant()`) — unused by a SWAPIN
-   *  chain. */
   cast?: Action;
-  /** The Intros it opens on — the arrival whose `intro` picks one of them plays it. */
   intros?: readonly Action[];
-  /** A SWAPIN chain's first press — the arrival whose `swapIn` picks it plays the chain. */
   swapIn?: Action;
   body: Action[];
-  /** The outro the rotation wrote, or SWAP_EXIT for a chain that leaves on a written SWAP. */
   exit: Action;
-  /** A pre-visit's swap-in entry (`Rotation.preOpeners`): a SWAPIN chain, but a pre-visit all the same. */
   pre?: boolean;
 }
 
-/** A chain as the compiler builds it: its casts so far and how it leaves — an Intro chain's (or a
- *  pre-visit's) with every Intro entry it holds where it is written, each a place an arrival on one
- *  of its Intros starts — and `into`, for a no-Intro chain, the Intro chain it ran into and shares
- *  its tail with. */
 interface Building {
   kind: "intro" | "preVisit" | "noIntro" | "noIntroOpener";
   body: Action[];
@@ -94,45 +68,19 @@ interface Building {
   into: Building | null;
 }
 
-/** A resonator's rotation, compiled into the ways they can arrive. Only an every-visit Intro chain
- *  is required: a resonator with no start-of-combat section for the position they stand in sits
- *  out the fight's opening scramble, one with no SWAPIN chain simply can't lead a team, and
- *  `doubles` are the pre-visits a double Intro declares (see `runRotations()`). Each kind of Intro
- *  chain is a list, one chain per set of Intros it opens on: the arrival plays the one listing the
- *  Intro their `intro` picks. */
 export class Rotation {
-  /** What each start-of-combat section holds, by the team position it is for (START_FIRST/LAST,
-   *  then START's for any) — body only, closing cast included. `null` where none is declared. */
   startCombat: (Action[] | null)[] = [null, null, null];
-  /** The SWAPIN chains, one per press a swap-in may open on (`swapInPress()`). */
   openers: Chain[] = [];
-  /** The every-visit Intro chains. */
   mains: Chain[] = [];
-  /** The double-Intro pre-visits: each `exit` SWAP_EXIT for the swap-back form (a written
-   *  SWAP, running into the Intro) or its outro for the outro-back form, all alike. */
   doubles: Chain[] = [];
-  /** The pre-visits' swap-in entries: a SWAPIN chain run into a `.previsit()` chain, played when the
-   *  pre-visit is reached on a swap rather than an outro. */
   preOpeners: Chain[] = [];
-  /** The pre-visits' first-arrival forms (`.firstPrevisit()`), played in place of one on this
-   *  resonator's first arrival. */
   firstDoubles: Chain[] = [];
-  /** The first-arrival chains (`.firstIntro()`), played in place of an every-visit one on this
-   *  resonator's first arrival. */
   firstIntros: Chain[] = [];
-  /** The SWAPIN_OPENER chains, played in place of `openers` on that same first arrival. */
   firstOpeners: Chain[] = [];
-  /** The chains played in place of an every-visit one while this resonator stands first or last
-   *  (`.inFirstSlot()` / `.inLastSlot()`, `slotPosition()`). */
   slotIntros: [Chain[], Chain[]] = [[], []];
-  /** What compiling the written list threw: the loadout naming this rotation throws it under its
-   *  resonator's name (`Loadout`), which the list itself doesn't know. */
   error: Error | null = null;
-  /** The delays its member's presses play at (`withDelays()`), null for the defaults. */
   delays: Delays | null = null;
 
-  /** A rotation played at delays of its own (`{ precision: 1 }`): `write` builds its list
-   *  under them, so its insta and on-hit cuts keep what they commit by then, and its member's presses play at them. */
   static withDelays(d: Partial<Delays>, write: () => readonly Action[]): Rotation {
     const delays = delaysWith(d);
     useDelays(delays);
@@ -154,9 +102,6 @@ export class Rotation {
   }
 
   private compile(written: readonly Action[]): void {
-    // which positions' start-of-combat sections are open — more than one where the markers were
-    // written back to back, which is how a section that reads the same from two positions is
-    // spelled (`START_FIRST, START_LAST, Skill, SWAP`) — and what each has collected
     let inStart: number[] = [];
     const starts: (Action[] | null)[] = [null, null, null];
     const built: Building[] = [];
@@ -167,13 +112,11 @@ export class Rotation {
       open = b;
       return b;
     };
-    // an Outro entry or SWAP_EXIT ending whichever chain is open
     const close = (exit: Action): void => {
       if (!open) throw new Error(`rotation: ${exit.name} closes a chain that was never opened`);
       open.exit = exit;
       open = null;
     };
-    // the chain open, its last entry a group ending on SWAP — what closes it without an outro
     const leftOnSwap = (): boolean => {
       const b = open as Building | null;
       return !!b && !inStart.length && b.body.length > 0 && leavesField(b.body[b.body.length - 1]!);
@@ -189,8 +132,6 @@ export class Rotation {
       const [bare, step] = unstep(action);
       const entry = entryOf(action);
       const now = open as Building | null;
-      // a written SWAP closes the chain open on the press before it — the scheduler plays it as the visit's
-      // last press like any written one, behind any wait for the next visit (a section keeps it as its last entry)
       if (action === SWAP && !inStart.length) {
         if (entries[0] && isOutro(unstep(entries[0])[0])) throw new Error(
           "rotation: SWAP right before an Outro — the Outro is the swap: write one or the other");
@@ -205,9 +146,6 @@ export class Rotation {
         const at = startPosition(action);
         if (starts[at]) throw new Error(`rotation: only one ${action.name} section`);
         if (now) throw new Error(`rotation: ${action.name} opens its section inside a chain; it goes ahead of them`);
-        // opens alongside whatever is already open rather than closing it: every position whose
-        // marker is still open collects what follows, so back-to-back markers share one body and
-        // a marker written part-way through takes only the tail after it
         starts[at] = [];
         inStart.push(at);
       } else if (inStart.length) {
@@ -216,23 +154,17 @@ export class Rotation {
             `rotation: the ${inStart.map((at) => STARTS[at]!.name).join(" / ")} section is never closed by a SWAP`);
         }
         for (const at of inStart) starts[at]!.push(action);
-        // the cast that leaves the field is the section's last, the other mainslots' beside it included
         if (leavesField(action) && !besideEcho(action, entries[0])) inStart = [];
       } else if (opensChain(action) && leftOnSwap()) {
-        // a chain whose last entry left on its SWAP is closed by it: the entry opens the next
         close(SWAP_EXIT);
         entries.unshift(action);
       } else if (action === SWAPIN || action === SWAPIN_OPENER) {
         const kind = action === SWAPIN ? "noIntro" : "noIntroOpener";
-        // a no-Intro chain still open runs into the next of its kind, sharing its tail: a grounded
-        // swap-in's lead-in into the mid-air one (`SWAPIN, BA1.instaJump(), SWAPIN, MA12, ...`)
         if (now && now.kind !== kind) throw new Error(`rotation: ${action.name} opens a chain while one is still open`);
         const b = begin(kind);
         if (now) now.into = b;
       } else if (entry) {
         const kind = entry.kind, pre = kind === "double" || kind === "firstDouble";
-        // an Intro inside an open Intro chain is another place it starts: an arrival on it opens
-        // there, and one opening earlier passes it by
         if (now && (now.kind === "intro" || now.kind === "preVisit")) {
           if ((now.kind === "preVisit") !== pre) {
             throw new Error(pre
@@ -242,9 +174,6 @@ export class Rotation {
           now.body.push(action);
           continue;
         }
-        // the walk-through: an Intro reached inside an open no-Intro chain isn't cast there, it just
-        // marks where the tail the two share begins — a SWAPIN chain into an every-visit or a
-        // pre-visit chain, a SWAPIN_OPENER into a first-arrival one
         const walks = now && ((now.kind === "noIntro" && (kind === "main" || kind === "double")) ||
           (now.kind === "noIntroOpener" && kind === "opener"));
         if (now && !walks)
@@ -266,11 +195,8 @@ export class Rotation {
     if (open) throw new Error("rotation: a chain is left open with neither an outro nor a SWAP to close it");
     this.startCombat = starts.map((cast) => (cast && cast.length ? cast : null));
 
-    // what an arrival starting at `k` plays: the casts after it, every other Intro entry passed by with the move
-    // written on it (`Intro.dash()`); `own` false where entry `k` itself is passed by (a no-Intro chain's walk-through)
     const tail = (b: Building, k: number, own = true): Action[] => {
       const out: Action[] = [];
-      // the move behind an Intro goes where its Intro does: kept behind the entry cast, dropped behind one passed by
       let cast = own;
       for (const a of b.body.slice(k + 1)) {
         if (entryOf(a)) cast = false;
@@ -283,8 +209,6 @@ export class Rotation {
       b.body.forEach((cast, k) => {
         const at = entryOf(cast);
         if (!at) return;
-        // a first-arrival chain's entry is an Intro chain's: it is one in every way the scheduler
-        // cares about, and only which visit plays it differs
         const chain: Chain = { entry: b.kind === "preVisit" ? DOUBLE_ENTRY : INTRO_ENTRY, cast, intros: at.intros,
           body: tail(b, k), exit: b.exit! };
         const into = { main: this.mains, opener: this.firstIntros, first: this.slotIntros[0], last: this.slotIntros[1],
@@ -292,8 +216,6 @@ export class Rotation {
         into.push(chain);
       });
     }
-    // a rotation written only for named positions has no every-visit chain of its own: the first
-    // position written stands in wherever no chain is named
     if (!this.mains.length) this.mains = [...(this.slotIntros.find((c) => c.length) ?? [])];
     if (!this.mains.length) throw new Error("rotation: every rotation needs an Intro chain closed by an outro");
     if (this.firstDoubles.length && !this.doubles.length) throw new Error(
@@ -314,10 +236,6 @@ export class Rotation {
       }
     }
 
-    // a no-Intro chain: its own casts, then whatever the Intro chain it ran into does, minus the
-    // Intro nobody could have handed them — leaving as that chain does, or on an outro of its own
-    // a no-Intro chain whole: its own casts, then whatever it ran into — another no-Intro chain's
-    // whole body, or an Intro chain's tail minus the Intro nobody could have handed them
     const resolved = (b: Building): { body: Action[]; exit: Action | null } => {
       const into = b.into;
       if (!into) return { body: b.body, exit: b.exit };
@@ -327,13 +245,10 @@ export class Rotation {
       }
       return { body: [...b.body, ...tail(into, 0, false)], exit: b.exit ?? into.exit };
     };
-    // the chain a no-Intro chain finally runs into, past any other no-Intro chains on the way
     const target = (b: Building): Building | null =>
       !b.into ? null : b.into.kind === "noIntro" || b.into.kind === "noIntroOpener" ? target(b.into) : b.into;
     for (const b of built) {
       if (b.kind !== "noIntro" && b.kind !== "noIntroOpener") continue;
-      // run into a pre-visit leaving on a swap, it is that pre-visit's swap-in entry rather than a visit
-      // of its own; one run into an outro-form pre-visit stays the plain SWAPIN chain it always was
       const into = target(b);
       const pre = into?.kind === "preVisit" && (!into.exit || into.exit === SWAP_EXIT);
       const { body, exit } = resolved(b);
@@ -349,47 +264,35 @@ export class Rotation {
   }
 }
 
-/** The press a written entry makes, whatever its cut — a group's first: what a swap-in opens on. */
 export function pressOf(a: Action): Action {
   let x = unstep(a instanceof ActionGroup ? a.actions[0]! : a)[0];
   while (x.formOf) x = x.formOf;
   return x;
 }
-/** The Intro-cast press a written entry holds — cut or not, or a group's first. */
 function introOf(a: Action): Action {
   const first = a instanceof ActionGroup ? a.actions[0]! : a;
   const bare = unstep(first)[0];
   return bare;
 }
-/** Is this written entry an Intro cast (`cast` Intro), however it is written? */
 const isIntro = (a: Action): boolean => introOf(a).cast === Cast.Intro;
-/** Is it an outro — the kit's Outro or its Outro Resolver? What closes a chain. */
 const isOutro = (a: Action): boolean => a.cast === Cast.Outro;
-/** Does it open a chain — an Intro or an entry marker — what a chain left
- *  open on a SWAP runs into. */
 const opensChain = (a: Action): boolean =>
   isIntro(a) || [SWAPIN, SWAPIN_OPENER].includes(a);
 const unstep = (a: Action): [Action, TimedStep | null] => (a instanceof TimedStep ? [a.of, a] : [a, null]);
 
-/** The mainslot an entry's echo cast plays for, cut or grouped, or null for no echo's. */
 function echoOf(a: Action): Mainslot | null {
   const first = a instanceof ActionGroup ? a.actions[0]! : a;
   return unstep(first)[0].mainslot;
 }
-/** Is `b` another mainslot's echo written beside `a`'s: of the two, at most one ever plays. */
 function besideEcho(a: Action, b: Action | undefined): boolean {
   const own = echoOf(a), other = b ? echoOf(b) : null;
   return own !== null && other !== null && own !== other;
 }
-/** Where the run of mainslot echoes `list` ends on starts — `list.length - 1` where it ends on
- *  anything else. */
 export function trailingRun(list: Action[]): number {
   let k = list.length - 1;
   while (k > 0 && echoOf(list[k]!) && echoOf(list[k - 1]!)) k--;
   return k;
 }
-/** A run of echoes written for several mainslots, each its stages in turn, is one entry to whatever
- *  reads where the visit leaves: every mainslot's last press leaves the field, or none does. */
 function checkEchoRuns(list: readonly Action[]): void {
   let lead: Action | null = null;
   for (let k = 0; k < list.length; k++) {
@@ -398,7 +301,6 @@ function checkEchoRuns(list: readonly Action[]): void {
       lead = null;
       continue;
     }
-    // a mainslot's earlier stages: only its last press can leave
     if (next && echoOf(next) === own) continue;
     if (lead && leavesField(lead) !== leavesField(a)) {
       throw new Error(
@@ -408,7 +310,6 @@ function checkEchoRuns(list: readonly Action[]): void {
     lead ??= a;
   }
 }
-/** The presses a written entry holds: a group's each, the press under a timing, `everyOther()` or `.dash()`. */
 function pressesIn(a: Action): Action[] {
   if (a instanceof ActionGroup) return a.actions.flatMap(pressesIn);
   if (a instanceof TimedStep) return pressesIn(a.of);
@@ -416,15 +317,12 @@ function pressesIn(a: Action): Action[] {
   if (a instanceof ThenMove) return [...pressesIn(a.first), ...pressesIn(a.then)];
   return [a];
 }
-/** A Tune Break is the engine's own, cast where a full bar lets it: no rotation writes a press on its input. */
 function checkNoBreaks(list: readonly Action[]): void {
   for (const a of list.flatMap(pressesIn)) {
     if (a.input === Input.TuneBreak) throw new Error(
       `rotation: ${a.name} is a Tune Break — the engine casts it on a full bar, so no rotation writes one`);
   }
 }
-/** A SWAP goes last in its chain or section — `list` as `who`
- *  plays it. The other mainslots' echoes written beside it never play with it. */
 export function checkSwapOuts(who: string, list: Action[]): void {
   list.forEach((a, k) => {
     let n = k + 1;
@@ -437,26 +335,11 @@ export function checkSwapOuts(who: string, list: Action[]): void {
   });
 }
 
-/* ----------------------------------------------------------------------------- the scheduler */
-
-/** Why a team can't be scheduled at all, or `null` if it can — the checks the scheduler makes
- *  up front, per team, so a failure names the composition rather than surfacing mid-fight. Also
- *  what teams.ts asks before listing a team: one that can't play is left out of the roster.
- *
- *  - the leader needs a no-Intro chain to open on (none under `FREE_INTRO`);
- *  - a chain closed by a SWAP rather than an outro hands to the next slot's no-Intro chain;
- *  - a swap-form double Intro bounces to the previous slot's no-Intro chain — unless the leader has
- *    one too: then every pre-visit plays in team order and then every main visit, and a swap out of
- *    either hands forward to the next slot's no-Intro chain;
- *  A lone outro-form double Intro right after a leader without one is playable: the leader has
- *  already played, so its outro hands forward to the third slot, whose visit runs between the
- *  owner's two (Lupa > Brant > Denia > Brant). */
 export function teamPlayable(rotations: Rotation[], names: string[]): string | null {
   const openerChain = (i: number): Chain | null => rotations[i]!.openers[0] ?? rotations[i]!.firstOpeners[0] ?? null;
   const leaderPre = rotations[0]!.doubles.length > 0;
   if (!FREE_INTRO.on && !openerChain(0) && !(leaderPre && rotations[0]! .preOpeners.length))
     return `${names[0]} leads the team but declares no SWAPIN chain`;
-  // a leader with a pre-visit: pre-visits in team order, then main visits — every swap hands forward
   if (leaderPre) {
     for (let i = 0; i < rotations.length; i++) {
       const r = rotations[i]!, nxt = (i + 1) % rotations.length;
@@ -484,9 +367,7 @@ export function teamPlayable(rotations: Rotation[], names: string[]): string | n
     if (d.exit === SWAP_EXIT && rotations[0]! .doubles.length)
       return `${names[i]}: a swap-form double Intro can't play in a team whose leader has a `
         + `double Intro`;
-    // a lone outro-form double Intro right behind a leader without one hands forward instead of back
-    // (`visit()`), so the slot after it plays between its two visits
+    // A lone outro-form pre-visit needs no check: it hands forward, not back.
   }
   return null;
 }
-

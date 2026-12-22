@@ -13,20 +13,15 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function changliAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, ...def });
 }
 
-/** Opened by BA4/MA4/Skill/Intro — 12s, and ended by whichever of Conquest/Charge spends it:
- *  "When in True Sight" is what lets either of them be cast at all. */
 const TRUE_SIGHT = new Buff({
   name: "Changli: True Sight",
   duration: 60 * 12,
 });
 
-// --- basics, dodge counter, heavy (Blazing Enlightenment). Stage 4 opens True Sight.
 const BA1 = changliAction("Basic - Blazing Enlightenment 1", { input: Input.Basic, castPosition: Position.Grounded,
   lacks: TRUE_SIGHT, animFrames: 27, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
     bullets: [
@@ -46,9 +41,8 @@ const DC = changliAction("Dodge Counter - Blazing Enlightenment 3", { inputPrior
     { hitFrame: 21, mv: 8264, energy: 104, concerto: 208, offtune: 3326 },
     { hitFrame: 29, mv: 8264, energy: 104, concerto: 208, offtune: 3326 },
   ]});
-// "Hold Basic Attack on the ground to perform an upward strike ... Use Basic Attack within a certain
-// time to release Mid-Air Attack 3": it leaves her airborne
-const HA = changliAction("Heavy - Blazing Enlightenment", { input: Input.BasicHold, castPosition: Position.Grounded,
+const HA = changliAction("Heavy - Blazing Enlightenment", { castStamina: -2500, input: Input.BasicHold,
+  castPosition: Position.Grounded,
   endPosition: Position.Midair, animFrames: 47, animPriority: { 47: 2 }, castPriority: 3, node: Node.Normal,
   cast: Cast.Heavy, type: Type.Heavy, bullets: [
     { hitFrame: 14, mv: 2899, energy: 43, concerto: 86, offtune: 1372 },
@@ -57,18 +51,20 @@ const HA = changliAction("Heavy - Blazing Enlightenment", { input: Input.BasicHo
     { hitFrame: 35, mv: 3727, energy: 56, concerto: 111, offtune: 1764 },
   ]});
 
-// --- mid-air basics, mid-air heavy — the same combo, airborne. Stage 4 also opens True Sight.
-const MA1 = changliAction("Mid-air - Blazing Enlightenment 1", { input: Input.Basic, castPosition: Position.Midair,
+const MA1 = changliAction("Mid-air - Blazing Enlightenment 1", { castStamina: -500, input: Input.Basic,
+  castPosition: Position.Midair,
   lacks: TRUE_SIGHT, animFrames: 24, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 13, mv: 6135, energy: 91, concerto: 182, offtune: 2904 }]});
-const MA2 = changliAction("Mid-air - Blazing Enlightenment 2", { input: Input.Basic, inputPriority: 1, after: [MA1],
+const MA2 = changliAction("Mid-air - Blazing Enlightenment 2", { castStamina: -500, input: Input.Basic,
+  inputPriority: 1, after: [MA1],
   castPosition: Position.Midair, animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
     type: Type.Basic,
   bullets: [
     { hitFrame: 17, mv: 5087, energy: 76, concerto: 151, offtune: 2408 },
     { hitFrame: 27, mv: 5087, energy: 76, concerto: 151, offtune: 2408 },
   ]});
-const MA3 = changliAction("Mid-air - Blazing Enlightenment 3", { input: Input.Basic, inputPriority: 1, after: [MA2, HA],
+const MA3 = changliAction("Mid-air - Blazing Enlightenment 3", { castStamina: -500, input: Input.Basic,
+  inputPriority: 1, after: [MA2, HA],
   castPosition: Position.Midair, animFrames: 47, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
     type: Type.Basic,
   bullets: [
@@ -76,7 +72,8 @@ const MA3 = changliAction("Mid-air - Blazing Enlightenment 3", { input: Input.Ba
     { hitFrame: 25, mv: 4400, energy: 66, concerto: 131, offtune: 2083 },
     { hitFrame: 35, mv: 4400, energy: 66, concerto: 131, offtune: 2083 },
   ]});
-const MA4 = changliAction("Mid-air - Blazing Enlightenment 4", { input: Input.Basic, inputPriority: 1, after: [MA3],
+const MA4 = changliAction("Mid-air - Blazing Enlightenment 4", { castStamina: -500, input: Input.Basic,
+  inputPriority: 1, after: [MA3],
   castPosition: Position.Midair, animFrames: 53, animPriority: { 53: 2 }, castPriority: 2, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 6, mv: 3803, energy: 57, concerto: 113, offtune: 1800, updateDebuffs: () => applyCurrent(TRUE_SIGHT,
@@ -86,12 +83,10 @@ const MA4 = changliAction("Mid-air - Blazing Enlightenment 4", { input: Input.Ba
     { hitFrame: 29, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
     { hitFrame: 35, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
   ]});
-// a plunging attack: it lands
-const MHA = changliAction("Heavy - Blazing Enlightenment (Mid-Air)", { input: Input.BasicHold,
+const MHA = changliAction("Heavy - Blazing Enlightenment (Mid-Air)", { castStamina: -2500, input: Input.BasicHold,
   castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 54, animPriority: { 49: 2 },
   castPriority: 6, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [{ hitFrame: 42, mv: 12327, energy: 155, concerto: 100, offtune: 4960 }]});
-// Mid-air Heavy: "Use Basic Attack within a certain time to release Basic Attack 3"
 const BA3 = changliAction("Basic - Blazing Enlightenment 3", { input: Input.Basic, inputPriority: 1, after: [BA2, MHA],
   animFrames: 39, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 11, mv: 3645, energy: 54, concerto: 108, offtune: 1726 },
@@ -109,9 +104,6 @@ const BA4 = changliAction("Basic - Blazing Enlightenment 4", { input: Input.Basi
     { hitFrame: 44, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
   ]});
 
-// --- True Sight's own finishers: Conquest (ground Basic), Charge (jump/mid-air Basic) — both
-//     Resonance Skill DMG, both bank a stack of Enflamement and end True Sight
-// Conquest is "Ground Basic Attack", Charge is "after using Jump or while in mid-air"
 const SBA = changliAction("Basic - True Sight: Conquest", { input: Input.Basic, inputPriority: 2,
   castPosition: Position.Grounded, holds: TRUE_SIGHT, animFrames: 73, animPriority: { 78: 2 }, castPriority: 3,
   node: Node.Skill, cast: Cast.Basic, type: Type.Skill, bullets: [
@@ -120,20 +112,15 @@ const SBA = changliAction("Basic - True Sight: Conquest", { input: Input.Basic, 
     { hitFrame: 60, mv: 8252, energy: 113, offtune: 2516 },
     { hitFrame: 68, mv: 9431, energy: 129, offtune: 2875 },
   ], castConcerto: 700});
-// Charge on Jump, ground or air: it leaves her airborne (the mid-air plunge follows it)
 const SMA = changliAction("Basic - True Sight: Charge", { input: Input.Jump, endPosition: Position.Midair,
   holds: TRUE_SIGHT, animFrames: 40, animPriority: { 40: 2 }, castPriority: 2, node: Node.Skill, cast: Cast.Basic,
   type: Type.Skill, bullets: [
     { hitFrame: 13, mv: 7268, energy: 103, offtune: 1741, forte1: 1 },
     { hitFrame: 26, mv: 10902, energy: 154, offtune: 2612 },
   ], castConcerto: 600});
-// ...and on Basic in mid-air, where a ground Basic is Conquest
 const SMA_AIR = SMA.variant("Basic - True Sight: Charge", { input: Input.Basic, inputPriority: 2,
   castPosition: Position.Midair, holds: TRUE_SIGHT, endPosition: undefined });
 
-// --- resonance skill: Tripartite Flames — also opens True Sight: Capture (bundled into this
-//     one hit's own total per wuwalab, not a separate press)
-// True Sight: Capture holds 2 charges, one back every 12s
 const Skill = changliAction("Skill - Tripartite Flames", { input: Input.Skill, animFrames: 89, animPriority: { 0: 7,
   88: 2 }, castPriority: 4, cooldown: new Cooldown({ frames: 60 * 12, charges: 2 }), node: Node.Skill,
     cast: Cast.Skill,
@@ -145,9 +132,6 @@ const Skill = changliAction("Skill - Tripartite Flames", { input: Input.Skill, a
     { hitFrame: 74, mv: 16376, energy: 320, offtune: 4992 },
   ], castConcerto: 1400});
 
-/** At 4 Enflamement — Sweeping Force's own +20% Fusion DMG Bonus/15% DEF ignore pays on this
- *  same hit (intrinsic to the cast, no separate lingering buff). */
-// "Hold [LeftMouseButton] while on the ground"
 const FlamingSacrifice = changliAction("Forte Heavy - Flaming Sacrifice", { input: Input.BasicHold, inputPriority: 1,
   castPosition: Position.Grounded, minForte1: 4, animFrames: 76, castPriority: 5, node: Node.Forte, cast: Cast.Heavy,
   type: Type.Skill, bullets: [
@@ -159,7 +143,6 @@ const FlamingSacrifice = changliAction("Forte Heavy - Flaming Sacrifice", { inpu
     { hitFrame: 52, mv: 45785, energy: 461, offtune: 21796 },
   ], castConcerto: 1000, castForte1: -4});
 
-// --- liberation: Radiance of Fealty — grants 4 Enflamement outright and opens Fiery Feather
 const Liberation = changliAction("Liberation - Radiance of Fealty", {
   input: Input.Liberation, animFrames: 191, animPriority: { 191: 2 }, castPriority: 10, timestop: [0, 189],
     motionStop: [0, 158], cooldown: 60 * 20,
@@ -168,8 +151,6 @@ const Liberation = changliAction("Liberation - Radiance of Fealty", {
   updateBuffs: () => applyCurrent(FIERY_FEATHER, 1),
 });
 
-// --- intro / outro. Intro also opens True Sight.
-// "Changli appears in mid-air, attacks the target"
 const Intro = changliAction("Intro - Obedience of Rules", { input: Input.Intro, endPosition: Position.Midair,
   qteFrames: 12, animFrames: 45, blocks: { swap: 46 }, animPriority: { 45: 2 }, castPriority: 11, motionStop: [5, 44],
   node: Node.Intro, cast: Cast.Intro, type: Type.Intro, bullets: [
@@ -185,10 +166,6 @@ const Outro = changliAction("Outro - Strategy of Duality", {
   updateBuffs: () => queueQTE(CHANGLI_OUTRO),
 });
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** Secret Strategist (Inherent Skill): each Enflamement stack held grants +5% Fusion DMG Bonus
- *  on Conquest/Charge specifically — genuinely unconditional. */
 const CH_INHERENT_1 = new Inherent({
   name: "Inherent: Secret Strategist",
   applyStats: () => {
@@ -197,8 +174,6 @@ const CH_INHERENT_1 = new Inherent({
   },
 });
 
-/** Sweeping Force (Inherent Skill): +20% Fusion DMG Bonus/15% DEF ignore, intrinsic to Flaming
- *  Sacrifice and Liberation themselves. */
 const CH_INHERENT_2 = new Inherent({
   name: "Inherent: Sweeping Force",
   applyStats: () => {
@@ -209,8 +184,6 @@ const CH_INHERENT_2 = new Inherent({
   },
 });
 
-/** Radiance of Fealty grants a 10s window where the next Flaming Sacrifice gets +25% ATK —
- *  one-shot, consumed once that press runs out. */
 const FIERY_FEATHER = new Buff({
   name: "Changli: Fiery Feather",
   duration: 60 * 10,
@@ -218,11 +191,6 @@ const FIERY_FEATHER = new Buff({
   afterAction: () => { if (runningAction(FlamingSacrifice)) revokeCurrent(FIERY_FEATHER); },
 });
 
-/** Strategy of Duality: the outro handoff — 10s, or the receiver switching out, whichever comes
- *  first. The stacks are the seconds it has run for, one added per engine second (Red Spring's own
- *  shape in sword.ts, counting up rather than down: an outro handoff is adopted one stack at a
- *  time, so there is no full bar to spend). They are not a payout — the stats below stand whole
- *  while any stack remains — so what the count is shown as is the time it has left. */
 const CHANGLI_OUTRO: Buff = new Buff({
   name: "Changli: Outro",
   duration: 60 * 10,
@@ -230,21 +198,14 @@ const CHANGLI_OUTRO: Buff = new Buff({
   lostOnSwap: true,
 });
 
-/* --------------------------------------------------------------------------- resonance chain */
-
-// "Resonance Skill Tripartite Flames" is the whole skill entry on nanoka — Conquest and Charge are
-// listed under it as Resonance Skill DMG — so S1 and S6 read it as all three presses
 const tripartite = (): boolean => runningAction(Skill) || runningAction(SBA) || runningAction(SMA) ||
   runningAction(SMA_AIR);
 
-/** S1: Tripartite Flames and Flaming Sacrifice deal +10% DMG. */
 const CH_S1 = new Sequence({
   name: "Changli S1: Hidden Thoughts",
   applyStats: () => { if (tripartite() || runningAction(FlamingSacrifice)) addStat(Stat.DmgBonus, 10); },
 });
 
-/** S2: +25% Crit Rate for 8s on gaining Enflamement. Conquest/Charge/Liberation each bank a stack
- *  and land within 8s of each other all visit, so it stands until the outro. */
 const PURSUIT_OF_DESIRES = new Buff({
   name: "Changli S2: Pursuit of Desires",
   duration: 60 * 8,
@@ -258,13 +219,11 @@ const CH_S2 = new Sequence({
   },
 });
 
-/** S3: Radiance of Fealty's DMG +80% — read as DMG dealt, same as S1/S5. */
 const CH_S3 = new Sequence({
   name: "Changli S3: Learned Secrets",
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.DmgBonus, 80); },
 });
 
-/** S4: +20% ATK for the whole team for 30s off her Intro — long enough to be permanent. */
 const POLISHED_WORDS = new Buff({
   name: "Changli S4: Polished Words",
   duration: 60 * 30,
@@ -275,13 +234,11 @@ const CH_S4 = new Sequence({
   grants: [{ on: onAction(Intro), buff: POLISHED_WORDS, to: BuffTarget.Team }],
 });
 
-/** S5: Flaming Sacrifice's multiplier +50% and its DMG dealt +50%. */
 const CH_S5 = new Sequence({
   name: "Changli S5: Sacrificed Gains",
   applyStats: () => { if (runningAction(FlamingSacrifice)) { addStat(Stat.MulMv, 50); addStat(Stat.DmgBonus, 50); } },
 });
 
-/** S6: Tripartite Flames, Flaming Sacrifice and Radiance of Fealty ignore a further 40% DEF. */
 const CH_S6 = new Sequence({
   name: "Changli S6: Realized Plans",
   applyStats: () => {
@@ -289,7 +246,6 @@ const CH_S6 = new Sequence({
   },
 });
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from her kit
 const CHANGLI_TALENTS = new Talent({
   name: "Changli: Talents",
   stats: [[Stat.CritRate, 8], [Stat.BonusAtk, 11.9999997]],
@@ -313,8 +269,6 @@ const CHANGLI_RESONATOR = new Resonator({
   maxEnergy: 12500,
   maxForte1: 4,
 
-  // True Sight is armed on the bullets wuwalab's gain_true_sight lands on; the two Sword-of-Fealty
-  // casts spend it
   updateBuffs: () => {
     if (runningAction(SBA) || runningAction(SMA) || runningAction(SMA_AIR)) revokeCurrent(TRUE_SIGHT);
   },
@@ -336,10 +290,6 @@ const CH_ROTATION = new Rotation([
   Outro,
 ]);
 
-/* ----------------------------------------------------------------------------------- loadout */
-
-// her real 43311 build: resonator + talents + both Inherent Skills, weapon, mainslot echo,
-// sonata pieces, mainstat/substat
 export const CHANGLI = new Loadout({
   id: 12051,
   resonator: CHANGLI_RESONATOR,

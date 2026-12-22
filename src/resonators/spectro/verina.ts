@@ -21,14 +21,10 @@ import { JINHSI_RESONATOR } from "./jinhsi.js";
 import { SUOMING_RESONATOR } from "../electro/suoming.js";
 import { HSIN_RESONATOR } from "../electro/hsin.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function verinaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-// energy/concerto/offtune come off nanoka's own Damage Data table; BA3/MA3 are each multiple
-// repeated hits folded into one action, same as their own mv already was.
 const BA1 = verinaAction("Basic - Cultivation 1", { input: Input.Basic, castPosition: Position.Grounded, animFrames: 29,
   castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 14, mv: 3786, energy: 95, concerto: 304, offtune: 7600 }]});
@@ -47,14 +43,16 @@ const BA4 = verinaAction("Basic - Cultivation 4", { input: Input.Basic, inputPri
 const BA5 = verinaAction("Basic - Cultivation 5", { input: Input.Basic, inputPriority: 1, after: [BA4], animFrames: 58,
   castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 10, mv: 7162, energy: 180, concerto: 576, offtune: 14400, forte1: 1 }]});
-const HA = verinaAction("Heavy - Cultivation", { input: Input.BasicHold, maxForte1: 0, castPosition: Position.Grounded,
+const HA = verinaAction("Heavy - Cultivation", { castStamina: -3000, input: Input.BasicHold, maxForte1: 0,
+  castPosition: Position.Grounded,
   animFrames: 54, animPriority: { 24: 1 }, castPriority: 5, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
   bullets: [{ hitFrame: 38, mv: 9941, energy: 250, concerto: 800, offtune: 20000 }]});
-const MA1 = verinaAction("Mid-air - Cultivation 1", { input: Input.Basic, castPosition: Position.Midair, maxForte1: 0,
+const MA1 = verinaAction("Mid-air - Cultivation 1", { castStamina: -500, input: Input.Basic,
+  castPosition: Position.Midair, maxForte1: 0,
   animFrames: 21, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 15, mv: 5637, energy: 141, concerto: 453, offtune: 11340 }]});
-// a Plunging Attack: it lands
-const MHA = verinaAction("Heavy - Cultivation (Mid-air)", { input: Input.BasicHold, castPosition: Position.Midair,
+const MHA = verinaAction("Heavy - Cultivation (Mid-air)", { castStamina: -3000, input: Input.BasicHold,
+  castPosition: Position.Midair,
   endPosition: Position.Grounded, animFrames: 39, animPriority: { 29: 3 }, castPriority: 6, node: Node.Normal,
   cast: Cast.Heavy, type: Type.Heavy, bullets: [{ hitFrame: 31, mv: 6164, energy: 51, concerto: 100,
   offtune: 12400 }]});
@@ -63,7 +61,6 @@ const DC = verinaAction("Dodge Counter - Cultivation", { inputPriority: 10, inpu
   animPriority: { 18: 2 }, castPriority: 8, node: Node.Normal, cast: Cast.DodgeCounter, type: Type.Basic,
   bullets: [{ hitFrame: 14, mv: 12923, energy: 325, concerto: 560, offtune: 14000 }]});
 
-// base gain only — S2's own extra Photosynthesis Energy/Energy is traced separately (VERINA_S2)
 const Skill = verinaAction("Skill - Botany Experiment", { input: Input.Skill, animFrames: 65, animPriority: { 64: 2 },
   castPriority: 4, cooldown: 60 * 12, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 24, mv: 3579, energy: 300, offtune: 5320 },
@@ -72,15 +69,8 @@ const Skill = verinaAction("Skill - Botany Experiment", { input: Input.Skill, an
     { hitFrame: 45, commitFrame: 24, mv: 7158, energy: 600, offtune: 10640 },
   ], castConcerto: 3000, castForte1: 1});
 
-/** Starflower Blooms spends a Photosynthesis Energy stack "to recover Concerto Energy" — the
- *  Forte Circuit's own `"Photosynthesis Energy" Concerto Regen = 12` row, which has no damage row
- *  of its own to hang off so nanoka's per-hit figures never carry it. Once per Starflower cast,
- *  not once per mid-air stage: the gauge is spent once for the whole combo (see the actions'
- *  own note), so only the Heavy and the mid-air's own stage 1 pay out. */
 const STARFLOWER_CONCERTO = { updateDebuffs: () => addGain({ concerto: 1200 }) };
 
-// Starflower Blooms spends 1 Photosynthesis Energy either way, heals; the Heavy leaves her in mid-air
-// ("Mid-air Attack: Starflower Blooms ... by using Basic Attack after casting Heavy Attack: Starflower Blooms")
 const StarflowerHeavy = verinaAction("Forte Heavy - Starflower Blooms", { endPosition: Position.Midair,
   input: Input.BasicHold, castPosition: Position.Grounded, minForte1: 1, animFrames: 60, animPriority: { 30: 1 },
   castPriority: 5, node: Node.Forte, cast: Cast.Heavy, type: Type.Heavy, bullets: [
@@ -88,22 +78,24 @@ const StarflowerHeavy = verinaAction("Forte Heavy - Starflower Blooms", { endPos
       ...STARFLOWER_CONCERTO },
     { hitFrame: 49, mv: 9742, energy: 175, concerto: 280, offtune: 8760 },
   ], castForte1: -1});
-// Mid-air Starflower Blooms is its own 3-stage combo (same shape as the MA1-3 chain it replaces);
-// each stage is a Mid-air Attack cast "if Verina carries Photosynthesis Energy", spending one.
 const ForteMidair1 = verinaAction("Forte Mid-air - Starflower Blooms 1",
-    { input: Input.Basic, castPosition: Position.Midair, minForte1: 1, animFrames: 21, castPriority: 2,
+    { castStamina: -500, input: Input.Basic, castPosition: Position.Midair, minForte1: 1, animFrames: 21,
+      castPriority: 2,
       node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 15, mv: 6764, energy: 141,
       concerto: 453, offtune: 11340 }], castForte1: -1, ...STARFLOWER_CONCERTO });
-const MA2 = verinaAction("Mid-air - Cultivation 2", { input: Input.Basic, inputPriority: 1, maxForte1: 0,
+const MA2 = verinaAction("Mid-air - Cultivation 2", { castStamina: -500, input: Input.Basic, inputPriority: 1,
+  maxForte1: 0,
   after: [MA1, ForteMidair1], castPosition: Position.Midair, animFrames: 18, castPriority: 2, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [{ hitFrame: 12, mv: 5319, energy: 133, concerto: 428,
   offtune: 10700 }]});
 const ForteMidair2 = verinaAction("Forte Mid-air - Starflower Blooms 2",
-    { input: Input.Basic, inputPriority: 1, after: [ForteMidair1, MA1], castPosition: Position.Midair, minForte1: 1,
+    { castStamina: -500, input: Input.Basic, inputPriority: 1, after: [ForteMidair1, MA1],
+      castPosition: Position.Midair, minForte1: 1,
       animFrames: 18, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic,
       bullets: [{ hitFrame: 12, mv: 6382, energy: 133, concerto: 428, offtune: 10700 }], castForte1: -1,
       ...STARFLOWER_CONCERTO });
-const MA3 = verinaAction("Mid-air - Cultivation 3", { input: Input.Basic, inputPriority: 1, maxForte1: 0,
+const MA3 = verinaAction("Mid-air - Cultivation 3", { castStamina: -500, input: Input.Basic, inputPriority: 1,
+  maxForte1: 0,
   after: [MA2, ForteMidair2], castPosition: Position.Midair, animFrames: 33, castPriority: 2, node: Node.Normal,
   cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 2542, energy: 63, concerto: 204, offtune: 5114 },
@@ -111,7 +103,8 @@ const MA3 = verinaAction("Mid-air - Cultivation 3", { input: Input.Basic, inputP
     { hitFrame: 32, commitFrame: 24, mv: 2542, energy: 63, concerto: 204, offtune: 5114 },
   ]});
 const ForteMidair3 = verinaAction("Forte Mid-air - Starflower Blooms 3",
-    { input: Input.Basic, inputPriority: 1, after: [ForteMidair2, MA2], castPosition: Position.Midair, minForte1: 1,
+    { castStamina: -500, input: Input.Basic, inputPriority: 1, after: [ForteMidair2, MA2],
+      castPosition: Position.Midair, minForte1: 1,
       animFrames: 33, castPriority: 2, node: Node.Forte, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 24, mv: 3050, energy: 63, concerto: 204, offtune: 5114,
       ...STARFLOWER_CONCERTO },
@@ -119,69 +112,48 @@ const ForteMidair3 = verinaAction("Forte Mid-air - Starflower Blooms 3",
     { hitFrame: 32, commitFrame: 24, mv: 3050, energy: 63, concerto: 204, offtune: 5114 },
   ], castForte1: -1});
 
-// Arboreal Flourish places Photosynthesis Mark on the enemy (see file header), heals
 const Liberation = verinaAction("Liberation - Arboreal Flourish", {
   input: Input.Liberation, animFrames: 150, blocks: { swap: 138 }, castPriority: 10, timestop: [0, 106],
     motionStop: [0, 59], cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation, bullets: [
     { hitFrame: 58, mv: 19881 },
-    // the team heal, 27f behind the hit (wuwalab)
     { hitFrame: 85, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
   ], castEnergy: -17500,
   updateBuffs: () => applyEnemy(PHOTOSYNTHESIS_MARK, 12),
 });
-/** One Coordinated Attack tick — the mark's own per-action proc, and S6's single-hit reuse. It
- *  banks nothing: nanoka's damage row (1503031013) and wuwalab's per-hit entry both give 0
- *  energy/concerto/off-tune — the 1.46/4.04/20000 the old x12 lump declared match neither source
- *  and are dropped, not divided up. Each tick heals, on its own hit. */
 const PHOTOSYNTHESIS_FIELD = new ActionField("Verina: Photosynthesis Mark");
 const PhotosynthesisTick = verinaAction("Liberation - Photosynthesis Mark", {
   node: Node.Liberation, type: Type.Basic, subtype: Subtype.Coordinated, field: PHOTOSYNTHESIS_FIELD,
   bullets: [{ hitFrame: 22, mv: 995, updateDebuffs: () => applyCurrent(HEALS, 1) }],
 });
-/** S6's one-off reuse of the same hit — her own follow-up off her own combo, not the mark's, so
- *  this copy names no field and stays out of the report's field row. wuwalab lands it at 32f. */
 const S6Tick = PhotosynthesisTick.variant("Liberation - Photosynthesis Mark (S6)", { field: null,
   bullets: [{ hitFrame: 32, commitFrame: 0, mv: 995, updateDebuffs: () => applyCurrent(HEALS, 1) }],
 });
 
-// wuwalab disagrees (2.5 Energy, 8 Concerto, 2 off-tune: Heavy - Cultivation's own); encore's row matches
-// these — to check another time
 const Intro = verinaAction("Intro - Verdant Growth", { input: Input.Intro, endPosition: Position.Grounded,
   qteFrames: 52, animFrames: 98, blocks: { swap: 83 }, animPriority: { 52: 4, 76: 1 }, castPriority: 11,
   motionStop: [4, 54], node: Node.Intro, cast: Cast.Intro, type: Type.Intro,
   bullets: [{ hitFrame: 62, mv: 9941, energy: 1000, offtune: 11230 }], castForte1: 1});
-/** Blossom: no damage of its own, just the outro handoff, the Gift of Nature/S4 trigger and its
- *  heals on the incoming resonator — the first on cast, five more a second apart (wuwalab 0-300f). */
 const Outro = verinaAction("Outro - Blossom", {
   animFrames: 0,
   cast: Cast.Outro, input: Input.SwapOut, minConcerto: 10000, castConcerto: -10000,
   updateBuffs: () => {
     applyTeam(VERINA_OUTRO, 1);
     applyTeam(BLOSSOM_HEALS, BLOSSOM_HEALS.maxStacks);
-    // S1 heals once more on cast, then every 5s (wuwalab 0-1500f)
     if (isHeld(VERINA_S1)) {
       applyCurrent(HEALS, 1);
       applyTeam(S1_HEALS, S1_HEALS.maxStacks);
     }
   },
 });
-/** Blossom's heals after its first, each her healing marker. */
 const BLOSSOM_HEALS = coordinatedBuff("Verina: Blossom (heals)", 5, () => VERINA_RESONATOR, heal);
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** Gift of Nature (Inherent Skill) — see the file header for why this ends on her own next Intro
- *  rather than outro. Still pays out on that Intro itself: afterAction() revokes once its hits are in. */
 const GIFT_OF_NATURE = new Buff({
   name: "Inherent: Gift of Nature",
   duration: 60 * 20,
   stats: [[Stat.BonusAtk, 20]],
-  // granted from VERINA_RESONATOR's own updateBuffs() below since a global buff's own updateBuffs() can't fire before
-  // it's held once, and the Resonator itself is always self-held from team setup
   afterAction: () => { if (casting(Cast.Intro) && isHeld(VERINA_RESONATOR)) revokeTeam(GIFT_OF_NATURE); },
 });
-/** Gift of Nature's own trigger — always-equipped Inherent Skill piece. */
 const VR_INHERENT_1 = new Inherent({
   name: "Inherent: Gift of Nature",
   updateBuffs: () => {
@@ -191,23 +163,16 @@ const VR_INHERENT_1 = new Inherent({
 });
 
 const VR_INHERENT_2 = new Inherent({ name: "Inherent: Grace of Life" });
- // revive teammate
 
-/** Blossom's own team-wide DMG Amp — 30s is past the 21s permanent-uptime threshold, so it's
- *  granted once and never revoked. Its heals are BLOSSOM_HEALS. */
 const VERINA_OUTRO = new Buff({
   name: "Verina: Blossom",
   duration: 60 * 30,
   stats: [[Stat.Amp, 15]],
 });
 
-/** Photosynthesis Mark: a genuine debuff on the enemy, 12 stacks that are the mark's own 12s —
- *  one Coordinated tick drawn per qualifying action at the marked target. */
 const PHOTOSYNTHESIS_MARK = coordinatedBuff("Verina: Photosynthesis Mark", 12, () => VERINA_RESONATOR,
   PhotosynthesisTick);
 
-/** S2 Sprouting Reflections: Botany Experiment's own +1 Photosynthesis Energy/+10 Energy on top
- *  of its base gain. */
 const VERINA_S2 = new Sequence({
   name: "Verina S2: Sprouting Reflections",
   updateBuffs: () => {
@@ -215,12 +180,9 @@ const VERINA_S2 = new Sequence({
   },
 });
 
-/** S4 Blossoming Embrace: the trigger lives here; the payout is `S4_TEAM` (permanent uptime once
- *  granted, per the standing duration rule). */
 const VERINA_S4 = new Sequence({
   name: "Verina S4: Blossoming Embrace",
   updateBuffs: () => {
-    // ForteMidair1 stands in for "cast Starflower Blooms (Mid-Air)" — only needs to trigger once
     if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(Liberation) ||
       runningAction(Outro)) applyTeam(S4_TEAM, 1);
   },
@@ -229,11 +191,8 @@ const S4_TEAM = new Buff({
   name: "Verina S4: Blossoming Embrace", duration: 60 * 24, stats: [[Stat.DmgBonus, 15, Attribute.Spectro]],
 });
 
-/** S6 Joyous Harvest: Starflower Blooms deals +20% more DMG and also triggers one Coordinated
- *  Attack — the same single-hit value Photosynthesis Mark's own periodic proc has. */
 const VERINA_S6 = new Sequence({
   name: "Verina S6: Joyous Harvest",
-  // the DMG boost lands on every hit of every Starflower press; the Coordinated Attack once a press
   updateBuffs: () => {
     if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(ForteMidair2) ||
       runningAction(ForteMidair3)) queue(S6Tick);
@@ -244,27 +203,18 @@ const VERINA_S6 = new Sequence({
   },
 });
 
-/** S1 Moment of Emergence: Blossom heals the incoming resonator every 5s for 30s — her healing
- *  marker per tick; the first lands on the Outro's cast, these are the five after it. */
 const VERINA_S1 = new Sequence({ name: "Verina S1: Moment of Emergence" });
 const S1_HEALS = coordinatedBuff("Verina S1: Moment of Emergence (heals)", 25, () => VERINA_RESONATOR, heal,
   { every: 5 });
 
-// S3 The Choice to Flourish, S5 Miraculous Blooms — healing-only, do-nothing gear pieces held for
-// the name only (see file header)
 const VERINA_S3 = new Sequence({ name: "Verina S3: The Choice to Flourish" });
 const VERINA_S5 = new Sequence({ name: "Verina S5: Miraculous Blooms" });
 
-// stat-tree bonus alone — Healing Bonus+ unused by the formula (healing out of scope), kept for
-// completeness only
 const VERINA_TALENTS = new Talent({
   name: "Verina: Talents",
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.HealingBonus, 12]],
 });
 
-/** Her, as a Resonator: name/element/weapon, every grant/spend/queue rule her kit needs, and her
- *  own base stat line. `Tier.Standard` — see the file header. */
-// anything nanoka's Skill Attributes table does not expose stays 0
 const VERINA_RESONATOR = new Resonator({
   id: 1503,
   body: Body.FemaleS,
@@ -279,13 +229,11 @@ const VERINA_RESONATOR = new Resonator({
   color: "#cfee7a",
   actions: [BA1, BA2, BA3, BA3.swapIn(), BA4, BA5, HA, MA1, MA1.swapIn(), MA2, MA3, MHA, DC, Skill, StarflowerHeavy,
     ForteMidair1, ForteMidair2, ForteMidair3, Liberation, Intro, Outro],
-  maxEnergy: 17500, // her own real 175%, not the generic 125% default — matches Shorekeeper's own
+  maxEnergy: 17500,
   maxForte1: 4,
 
   tier: Rarity.FreeS0,
 
-  // her healing marker, read by every healing sonata and weapon (status.ts): every Starflower press
-  // heals on its cast (wuwalab 0f), the Outro too; the Liberation's and the mark's sit on their bullets
   updateBuffs: () => {
     if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(ForteMidair2) ||
       runningAction(ForteMidair3) || runningAction(Outro)) applyCurrent(HEALS, 1);
@@ -305,10 +253,6 @@ const VR_LOOP = new Rotation([
   FALLACY, SPACETREK_EXPLORER, FORMRENDER, Outro,
 ]);
 
-/* ----------------------------------------------------------------------------------- loadout */
-
-// her real support/healer spread rather than the usual 43311 crit build; both Inherent Skills +
-// every sequence node (Tier.Standard — see file header) alongside resonator + talents
 export const VERINA = new Loadout({
   id: 15031,
   resonator: VERINA_RESONATOR,
@@ -316,7 +260,6 @@ export const VERINA = new Loadout({
   echoes: new Echoes({
     sets: [
     new EchoLoadout(FALLACY_MAINSLOT, REJUV_5PC),
-    // worn for Spacetrek's shield, which Jingran's Trace the Vestige feeds on; Tinged Yearning for a Unison
     new EchoLoadout(SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC).requires(JINGRAN_RESONATOR),
     new EchoLoadout(FORMRENDER_MAINSLOT, TINGED_YEARNING_5PC).requires(JINHSI_RESONATOR, SUOMING_RESONATOR,
       HSIN_RESONATOR),

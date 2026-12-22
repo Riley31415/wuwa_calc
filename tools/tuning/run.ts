@@ -1,13 +1,3 @@
-/**
- * Runs the tuning simulator over Qingxiao's goals — internal testing only. Each goal, mode and
- * strategy in turn runs its runs split over worker threads, every core by default, stopped together
- * once the median is settled.
- * `npx tsc && node dist/tools/tuning/run.js [runs=1000] [seed=1] [limit=<tuners>] [strategies=index-all,greedy]
- *  [goals=554421,555321] [modes=er,er-cr,er-cr-cd] [shards=<threads, every core by default>] [fresh=1]`
- * A job's finished runs are kept in tools/tuning/out/goals/ under a hash of the simulation code and the main
- * stats, and reused by the next run asking for the same job, so a new column needs no new runs;
- * `fresh=1` runs them anyway.
- */
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { cpus } from "node:os";
 import { createHash } from "node:crypto";
@@ -19,13 +9,9 @@ import { buildOf, linesOf, tierUpPercentile, goalOf, Batch, mediansOf } from "./
 import type { Tuned, Median, Strategy, Bucket } from "./sim.js";
 
 const S = Substat;
-// her priority, ER's two lines put in where each goal's 2 falls
 const priority = [S.CritRate, S.CritDmg, S.AtkPct, S.FlatAtk, S.Heavy, S.Liberation];
 
-/** Which stats' own sums a setup has to fill besides the target damage, and which steer the climb
- *  (`goalOf`). min er, cr steers by CD as well: it never costs more than min er, cr, cd that way,
- *  and at 2,000 runs it came out cheaper than steering by ER and CR alone on all five goals. ER
- *  alone steered best by itself — CD as a guide was no better, CR and CD 40% worse. */
+// er-cr steers by CD too: over 2,000 runs that was cheaper than ER and CR alone on all five goals.
 const MODES: Record<string, { label: string; mins: Bucket[]; guides?: Bucket[] }> = {
   "er": { label: "min er + target damage", mins: [S.Er] },
   "er-cr": { label: "min er, cr + target damage", mins: [S.Er, S.CritRate], guides: [S.Er, S.CritRate, S.CritDmg] },
@@ -39,7 +25,6 @@ interface Shard extends Job { seed: number; from: number; count: number }
 interface Progress { round: number; running: number; done: Tuned[] }
 
 const p = tierUpPercentile();
-// the main stats every simulated setup wears, and the ChemX32 build dmg% is measured against
 const MAINSTAT = "43311 CD ATK Aero atk atk";
 const target = Target.solved(["Mornye", "Denia", "Qingxiao"], "Qingxiao", MAINSTAT, linesOf(buildOf("554421", priority),
   p));
@@ -50,7 +35,7 @@ if (!isMainThread) {
   const { label, mins, guides } = MODES[shard.mode]!;
   const goal = goalOf(label, target, build, p, mins, guides);
   const batch = new Batch(goal, shard.strategy, shard.seed, shard.from, shard.count);
-  // rounds go on the event loop, off module evaluation, so the main thread's "stop" gets through
+  // on the event loop, so the main thread's "stop" gets through between rounds
   let stopped = false;
   parentPort!.once("message", () => {
     stopped = true;
@@ -84,7 +69,6 @@ if (!isMainThread) {
     strategy }))));
   const shards = +arg("shards", String(cpus().length));
 
-  // a job's runs as it stopped: what finished, and how far the rest had got
   interface Kept { done: Tuned[]; round: number; running: number; seconds: number }
   const code = createHash("sha1").update(readFileSync(new URL("./sim.js", import.meta.url)))
     .update(readFileSync(new URL("./target.js", import.meta.url))).update(MAINSTAT).digest("hex").slice(0, 8);
@@ -102,7 +86,6 @@ if (!isMainThread) {
       const worker = new Worker(new URL(import.meta.url),
         { workerData: { ...job, seed, from, count: to - from } satisfies Shard });
       worker.on("message", (m: Progress) => {
-        // a job's runs are what had finished when it stopped, whatever lands after
         if (finished) return;
         done.push(...m.done);
         state[k] = { round: m.round, running: m.running };
@@ -119,7 +102,6 @@ if (!isMainThread) {
     });
   });
 
-  // the substat columns are the finished runs' average setup
   const shown: [Substat, string, number][] = [[S.Er, "ER", 1], [S.CritRate, "CR", 1], [S.CritDmg, "CD", 1],
     [S.AtkPct, "ATK%", 1],
     [S.FlatAtk, "Flat", 0], [S.Basic, "Basic", 1], [S.Heavy, "Heavy", 1], [S.Skill, "Skill", 1], [S.Liberation, "Lib",
@@ -138,9 +120,6 @@ if (!isMainThread) {
       ...figures, r.seconds.toFixed(0)],
       shown.map(([s, , places]) => (m ? m.subs[s]!.toFixed(places) + (s === S.FlatAtk ? "" : "%") : "-")));
   };
-  // one job at a time: a job's threads have to run side by side for the median to settle, and
-  // running them alone keeps every core on the job still going. Each row as it finishes, then the
-  // whole table grouped
   console.log(header);
   const results: Kept[] = [];
   mkdirSync(dir, { recursive: true });
@@ -155,7 +134,6 @@ if (!isMainThread) {
     results.push(kept);
     console.log(rowOf(job, kept));
   }
-  // the whole table grouped, also kept as tools/tuning/out/goals.txt
   const table = [header, ...jobs.flatMap((job, i) => [...(i && job.mode !== jobs[i - 1]!.mode ? [""] : []),
     rowOf(job, results[i]!)])];
   writeFileSync(new URL("../goals.txt", dir), `${table.join("\n")}\n`);

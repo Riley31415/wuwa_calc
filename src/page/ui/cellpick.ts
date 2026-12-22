@@ -1,14 +1,9 @@
-/** The cell-block gestures both grids share: a finger's tap / long press / scroll (`watchTouch`),
- *  and the dot a finger's block wears to reshape it (`grabDot`). */
 import { dropPanel } from "./panels.js";
 import { zoom } from "./dom.js";
 
-/** How long (ms) a press is held before it is a hold rather than a click or a tap. */
 export const HOLD = 500;
 
-/** A touch long press raises `contextmenu`, which would open a cell's menu: on touch, a tap opens them. */
 let touching = false;
-/** A finger pressed while a menu or panel a tap opened is up: the press only shuts it, the block kept. */
 let shutting: PointerEvent | null = null;
 addEventListener("pointerdown", (e) => {
   touching = e.pointerType === "touch";
@@ -21,7 +16,6 @@ addEventListener("contextmenu", (e) => {
   e.stopImmediatePropagation();
 }, true);
 
-/** Keep the click a press is about to end on from reaching the page; `wait` (ms) for a tap's late click. */
 export function swallowClick(wait = 0): void {
   const swallow = (e: Event): void => {
     e.preventDefault();
@@ -31,7 +25,6 @@ export function swallowClick(wait = 0): void {
   setTimeout(() => removeEventListener("click", swallow, true), wait);
 }
 
-/** A finger down, not yet read; `w`/`h` its cell's size, as far as it may move and still be a press. */
 let watch: {
   event: PointerEvent; x: number; y: number; w: number; h: number;
   tap: () => void; long: () => void;
@@ -39,10 +32,7 @@ let watch: {
   fired: boolean; scrolled: boolean;
 } | null = null;
 
-/** `tap` where the finger lifts without the page scrolling, `long` where it is still down `HOLD` later
- *  and within a cell's size of where it landed — anything further is a scroll, and picks nothing. */
 export function watchTouch(e: PointerEvent, cell: Element | null, tap: () => void, long: () => void = () => {}): void {
-  // the grid nearest the finger reads it first; a page-wide listener after it stands aside
   if (watch?.event === e || shutting === e) return;
   if (watch) clearTimeout(watch.timer);
   const r = cell?.getBoundingClientRect();
@@ -56,11 +46,10 @@ export function watchTouch(e: PointerEvent, cell: Element | null, tap: () => voi
   };
   watch = w;
 }
-/** The finger down has scrolled something (the page, or the log sideways, logscroll.ts): its lift is no tap. */
 export function touchScrolled(): void {
   if (watch) watch.scrolled = true;
 }
-// a scroll cancels the pointer, but the touch still reports where the finger is
+// Scrolling cancels the pointer, but touch events still report the finger
 addEventListener("pointercancel", (e) => {
   if (e.pointerType === "touch") touchScrolled();
 }, true);
@@ -72,7 +61,6 @@ addEventListener("touchmove", (e) => {
   watch = null;
 }, { passive: true, capture: true });
 addEventListener("touchend", () => {
-  // the menu shuts on its own outside click, which goes no further; a panel is taken down here
   if (shutting) {
     shutting = null;
     dropPanel();
@@ -83,12 +71,10 @@ addEventListener("touchend", () => {
   if (!w) return;
   watch = null;
   clearTimeout(w.timer);
-  // a long press already picked its cell; the click its release raises would open a menu over it
   if (w.fired) swallowClick(600);
   else if (!w.scrolled) w.tap();
 }, true);
 
-/** The nearest scrolling box above `el` along one axis — the page itself where none is. */
 function scrollerOf(el: Element, axis: "x" | "y"): Element {
   for (let at: Element | null = el.parentElement; at; at = at.parentElement) {
     const s = getComputedStyle(at);
@@ -99,27 +85,18 @@ function scrollerOf(el: Element, axis: "x" | "y"): Element {
   return document.scrollingElement ?? document.documentElement;
 }
 
-/** A grid's block for the dot, in edges: row edge `r` is row `r`'s top, column edge `c` column `c`'s left. */
 export interface DotGrid {
   grid: Element;
-  /** The block's own corners as edges: top-left, then bottom-right. */
   corners(): [[number, number], [number, number]];
   edgeAt(x: number, y: number): [number, number];
-  /** Where an edge pair sits, in page px. */
   edgePoint(r: number, c: number): [number, number];
-  /** The first and last row and column edges. */
   limits(): [[number, number], [number, number]];
-  /** Redraw the block between `from` and `to`, the dot on `to`. */
   aim(from: [number, number], to: [number, number]): void;
-  /** The drag let go, the block left as it was last aimed. */
   done(): void;
 }
 
-/** How near an edge of the screen (px) the dot starts the page scrolling, and its fastest step. */
 const EDGE = 48, STEP = 18;
 
-/** Drag the dot: the block's top-left stays, the other corner follows the finger edge to edge, and
- *  the page scrolls only while the finger is near the screen's edge. */
 export function grabDot(e: PointerEvent, host: DotGrid): void {
   e.preventDefault();
   e.stopPropagation();
@@ -130,7 +107,6 @@ export function grabDot(e: PointerEvent, host: DotGrid): void {
   const sx = scrollerOf(host.grid, "x"), sy = scrollerOf(host.grid, "y");
   const [[rFirst, cFirst], [rLast, cLast]] = host.limits();
   const [ax, ay] = host.edgePoint(from[0], from[1]);
-  // an edge the anchor shares would leave no cells: the next one over on the finger's side instead
   const past = (edge: number, after: boolean, first: number, last: number): number =>
     (after ? (edge < last ? edge + 1 : edge - 1) : (edge > first ? edge - 1 : edge + 1));
   const aim = (): void => {
@@ -173,7 +149,6 @@ export function grabDot(e: PointerEvent, host: DotGrid): void {
   addEventListener("pointercancel", up);
 }
 
-/** The dot itself, `touch-action: none` so a press on it is never the page scrolling. */
 export function makeDot(parent: Element, grab: (e: PointerEvent) => void): HTMLElement {
   const dot = parent.appendChild(document.createElement("div"));
   dot.className = "celldot";

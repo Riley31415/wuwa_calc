@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, casting, applied, currentTeam, resetCooldown, runningAnyOf, onApplied, previousPress, chainAs, queueQTE, stacksOfTeam, applyCurrent, applyTeam, applyOthers, isHeld, revokeCurrent, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { runningAction, casting, applied, currentTeam, resetCooldown, runningAnyOf, onApplied, previousPress, chainAs, queueQTE, stacksOfTeam, applyCurrent, applyTeam, applyOthers, isHeld, revokeCurrent, addGain, addStatAs, addStat, frozenStacks, isActive, addStamina } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SHIELD } from "../../engine/def/status.js";
@@ -19,23 +19,14 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 
-/* ----------------------------------------------------------------------------------- actions */
-
 function iunoAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
 }
 
-/** Lunar Cycle, 15s: entered by Closing Refrain or the Liberation (Half Moon by default), ended
- *  by Absolute Fullness. Half Moon is Lunar Cycle without NEW_MOON. */
 const LUNAR_CYCLE = new Buff({ name: "Iuno: Lunar Cycle", duration: 60 * 15 });
-/** Lunar Cycle - New Moon: Flux: Moonbow switches into it, Flux: Moonring back out; it ends with
- *  the cycle, so the New Moon presses require it alone. */
 const NEW_MOON = new Buff({ name: "Iuno: New Moon", lostWith: LUNAR_CYCLE });
-/** "When not in Lunar Cycle, casting Moonring - Basic Attack Stage 3, Intro Skill, or Pulse of
- *  Origins replaces Iuno's Resonance Skill with Closing Refrain for 5s." */
 const CLOSING_REFRAIN_READY = new Buff({ name: "Iuno: Closing Refrain Ready", duration: 60 * 5 });
 
-// --- basics and dodge counter, all shielding
 const BA1 = iunoAction("Basic - Moonring 1", { input: Input.Basic, castPosition: Position.Grounded, lacks: NEW_MOON,
   animFrames: 29, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic,
   bullets: [{ hitFrame: 16, mv: 8768, energy: 123, concerto: 123, offtune: 3920, forte1: 5 }]});
@@ -53,7 +44,6 @@ const DC = iunoAction("Dodge Counter - Moonring", { inputPriority: 10, input: In
     { hitFrame: 32, mv: 8208, energy: 66, concerto: 131, offtune: 2086 },
     { hitFrame: 42, mv: 8457, energy: 68, concerto: 135, offtune: 2149, forte1: 10 },
   ]});
-// Moonring - Dodge Counter: "Press Normal Attack again shortly after ... to cast Moonring - Basic Attack Stage 3"
 const BA3 = iunoAction("Basic - Moonring 3", { input: Input.Basic, inputPriority: 1, after: [BA2, DC], animFrames: 100,
   castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
     { hitFrame: 29, mv: 8798, energy: 123, concerto: 123, offtune: 3934 },
@@ -65,9 +55,6 @@ const BA3 = iunoAction("Basic - Moonring 3", { input: Input.Basic, inputPriority
 
 const BA123 = new ActionGroup("Basic - Moonring 123", [BA1, BA2, BA3]);
 
-// --- Moonbow basics (Lunar Cycle - New Moon), considered liberation damage; also shield. A stage
-//     follows the one before it plain or Sentience-enhanced (FMA1-3), the same string either way; "Can be cast in
-//     mid-air"
 const MA1 = iunoAction("Basic - Moonbow 1", { input: Input.Basic, maxForte1: 0,
   holds: NEW_MOON, animFrames: 34, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Liberation,
   bullets: [{ hitFrame: 15, mv: 12645, energy: 233, concerto: 265, offtune: 4240 }]});
@@ -80,7 +67,6 @@ const MDC = iunoAction("Dodge Counter - Moonbow", { inputPriority: 10, input: In
     { hitFrame: 24, mv: 10339, energy: 59, concerto: 117, offtune: 1867 },
   ]});
 
-// --- resonance skill
 const Skill = iunoAction("Skill - Pulse of Origins", { input: Input.Skill, animFrames: 69, animPriority: { 69: 2 },
   castPriority: 4, cooldown: 60 * 6, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [
     { hitFrame: 28, mv: 1865, energy: 33, offtune: 578 },
@@ -102,13 +88,11 @@ const ESkill = iunoAction("Skill - Closing Refrain", { input: Input.Skill, input
     { hitFrame: 82, mv: 14500, energy: 277, offtune: 4488 },
   ], castConcerto: 800, castForte1: 25,
   updateBuffs: () => revokeCurrent(CLOSING_REFRAIN_READY),
-  // "deals Aero DMG, and activates Lunar Cycle": Half Moon unless already inside it
   afterAction: () => {
     if (!isHeld(LUNAR_CYCLE)) revokeCurrent(NEW_MOON);
     applyCurrent(LUNAR_CYCLE, 1);
   },
 });
-/** Arc Beyond the Edge: 2 charges on a 10s cooldown, its enhanced form the same press. */
 const ARC_CD = new Cooldown({ frames: 60 * 10, charges: 2 });
 const MSkill = iunoAction("Skill - Arc Beyond the Edge", { input: Input.Skill, inputPriority: 2, maxForte1: 0,
   holds: NEW_MOON, animFrames: 85, animPriority: { 85: 2 }, castPriority: 4, cooldown: ARC_CD, node: Node.Skill,
@@ -117,20 +101,17 @@ const MSkill = iunoAction("Skill - Arc Beyond the Edge", { input: Input.Skill, i
     { hitFrame: 78, commitFrame: 50, mv: 21979, energy: 468, offtune: 5360 },
   ], castConcerto: 800});
 
-// --- liberation: shields and grants Blessing
 const Liberation = iunoAction("Liberation - Beneath Lunar Tides", {
   input: Input.Liberation, animFrames: 250, animPriority: { 240: 2 }, castPriority: 10, timestop: [0, 240],
     motionStop: [0, 240], cooldown: 60 * 25,
   node: Node.Liberation, cast: Cast.Liberation, type: Type.Liberation,
     bullets: [{ hitFrame: 196, mv: 109346, offtune: 96000 }], castForte1: 60, castEnergy: -12500,
-  // "Deal Aero DMG and activate the Lunar Cycle state": Half Moon unless already inside it
   afterAction: () => {
     if (!isHeld(LUNAR_CYCLE)) revokeCurrent(NEW_MOON);
     applyCurrent(LUNAR_CYCLE, 1);
   },
 });
 
-// --- intro / outro
 const Intro = iunoAction("Intro - Illuminated Manifestation", {
   input: Input.Intro, endPosition: Position.Grounded, qteFrames: 36, animFrames: 81, blocks: { swap: 84 },
     animPriority: { 81: 2 }, castPriority: 11, motionStop: [6, 32],
@@ -153,15 +134,14 @@ const Outro = iunoAction("Outro - From Gloom to Gleam", {
   updateBuffs: () => queueQTE(IUNO_OUTRO),
 });
 
-// --- forte (jump / Flux) casts, all liberation damage while in Lunar Cycle, same shielding; both off the Jump button
-// leaves her mid-air
-const JumpHeavy = iunoAction("Heavy - Flux: Moonbow", { input: Input.Jump, holds: LUNAR_CYCLE,
+const JumpHeavy = iunoAction("Heavy - Flux: Moonbow", { castStamina: -2500, input: Input.Jump, holds: LUNAR_CYCLE,
   endPosition: Position.Midair, animFrames: 86,
   animPriority: { 86: 2 }, castPriority: 4, node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation,
   bullets: [{ hitFrame: 70, mv: 25051, energy: 350, concerto: 700, offtune: 11200 }],
   updateBuffs: () => applyCurrent(NEW_MOON, 1),
 });
-const FJump = iunoAction("Heavy - Flux: Moonring", { input: Input.Jump, inputPriority: 1, holds: NEW_MOON,
+const FJump = iunoAction("Heavy - Flux: Moonring", { castStamina: -2500, input: Input.Jump, inputPriority: 1,
+  holds: NEW_MOON,
   animFrames: 114, animPriority: { 114: 2 }, castPriority: 4, node: Node.Forte,
     cast: Cast.Heavy, type: Type.Liberation,
   bullets: [
@@ -190,7 +170,6 @@ const FMA2 = iunoAction("Forte Basic - Enhanced Moonbow 2", { input: Input.Basic
     { hitFrame: 17, mv: 9543, energy: 109, concerto: 117, offtune: 1867 },
     { hitFrame: 24, mv: 9543, energy: 109, concerto: 117, offtune: 1867 },
   ], castConcerto: 600, castForte1: -15});
-// Moonbow - Dodge Counter: "press Normal Attack again shortly after ... to cast Moonbow - Basic Attack Stage 3"
 const MA3 = iunoAction("Basic - Moonbow 3", { input: Input.Basic, inputPriority: 1, maxForte1: 0,
   after: [MA2, FMA2, MDC], holds: NEW_MOON, animFrames: 92, castPriority: 2, node: Node.Normal, cast: Cast.Basic,
   type: Type.Liberation, bullets: [
@@ -214,8 +193,6 @@ const FMSkill = iunoAction("Forte Skill - Enhanced Arc Beyond the Edge", { input
 
 const FMA123 = new ActionGroup("Forte - Enhanced Moonbow 123", [FMA1, FMA2, FMA3]);
 
-/** Ends Lunar Cycle and conjures the Full Moon domain. Needs a full Concerto bar, and spends none.
- *  S6 puts her straight back into New Moon on the same cast. */
 const FHA = iunoAction("Heavy - Absolute Fullness", {
   animFrames: 89, cooldown: 60 * 25, animPriority: { 0: 5, 89: 2 }, castPriority: 8,
   node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation, bullets: [{ hitFrame: 66, mv: 15905, energy: 500,
@@ -230,11 +207,6 @@ const FHA = iunoAction("Heavy - Absolute Fullness", {
   },
 });
 
-/* ------------------------------------------------------------------------------------ buffs */
-
-/** 4% all-damage amplification a stack, ten stacks — amp, not bonus, so it multiplies its own
- *  term. Lost entirely if switched off field. S2 pays a full ten stacks 40% more, read off her
- *  own slot: the node is her local gear and this buff sits on whoever was shielded. */
 const IUNO_BLESSING = new Buff({
   name: "Iuno: Blessing of the Wan Light", maxStacks: 10, duration: 60 * 10,
   stats: [[Stat.Amp, 4]], perStack: true,
@@ -246,12 +218,10 @@ const IUNO_BLESSING = new Buff({
   lostOnSwap: true,
 });
 
-/** What FHA leaves at her feet — team-wide, permanent uptime. Its grant fires on every member's
- *  hit; Blessing still stacks per-member off their own shielding. */
 const IUNO_DOMAIN = new Buff({
   name: "Iuno: Full Moon Domain", duration: 60 * 30,
+  tick: { every: 60 * 5, fire: () => { if (isActive()) addStamina(2000); } },
   grants: [{ on: onApplied(SHIELD), buff: IUNO_BLESSING, stacks: () => applied(SHIELD) }],
-  // S1's own point of Energy a second is paid by that node (it reads this domain instead)
 });
 
 const IO_INHERENT_2 = new Inherent({
@@ -259,9 +229,7 @@ const IO_INHERENT_2 = new Inherent({
   updateBuffs: () => { if (casting(Cast.Intro) || casting(Cast.Liberation)) applyCurrent(IUNO_BLESSING, 5); },
 });
 const IO_INHERENT_1 = new Inherent({ name: "Inherent: Waxing Ascent" });
- // gains shields
 
-/** The window her outro hands the incoming resonator. */
 const IUNO_OUTRO = new Buff({
   name: "Iuno: Outro",
   duration: 60 * 14,
@@ -269,10 +237,7 @@ const IUNO_OUTRO = new Buff({
   lostOnSwap: true,
 });
 
-/** The three S3 names: Moonbow - Basic Attack, Arc Beyond the Edge and Moonbow - Dodge Counter —
- *  the Sentience-spending forms are the same skills enhanced, so they count. */
 const MOONBOW = new Set<Action>([MA1, MA2, MA3, MDC, MSkill, FMA1, FMA2, FMA3, FMSkill]);
-/** S3's other half: "after performing Moonbow - Basic Attack or Moonbow - Dodge Counter". */
 const MOONBOW_CYCLE = new Set<Action>([MA1, MA2, MA3, MDC, FMA1, FMA2, FMA3]);
 
 const SHIELDING = new Set<Action>([
@@ -280,7 +245,6 @@ const SHIELDING = new Set<Action>([
   JumpHeavy, FJump, FMA1, FMA2, FMA3, FMSkill, FHA,
 ]);
 
-// stat-tree bonus alone, its own piece of gear so it's independently identifiable from her kit
 const IUNO_TALENTS = new Talent({
   name: "Iuno: Talents",
   stats: [[Stat.CritRate, 8], [Stat.BonusAtk, 11.9999997]],
@@ -303,17 +267,12 @@ const IUNO_RESONATOR = new Resonator({
   maxEnergy: 12500,
   maxForte1: 100,
 
-  // Waxing Ascent: a shield on every cast of these, no cooldown
   updateBuffs: () => {
     if (runningAnyOf(SHIELDING)) applyCurrent(SHIELD, 1);
   },
 
 });
 
-/* --------------------------------------------------------------------------------- sequences */
-
-/** S1's point of Energy a second while she herself stands in her own Full Moon Domain: a clock that
- *  runs only while the domain is up and she is the one on field. */
 const IO_S1_REGEN = new Buff({
   name: "Iuno S1: Wax or Wane, All Gild the Bough (Energy)",
   tick: {
@@ -323,8 +282,6 @@ const IO_S1_REGEN = new Buff({
   },
 });
 
-/** S1: +40% ATK while Lunar Cycle is held, and the domain's Energy above. The interrupt immunity
- *  is no stat. */
 const IO_S1 = new Sequence({
   name: "Iuno S1: Wax or Wane, All Gild the Bough",
   combatStart: () => applyCurrent(IO_S1_REGEN, 1),
@@ -333,16 +290,10 @@ const IO_S1 = new Sequence({
   },
 });
 
-/** S2: +40% all DMG Amplification on top for anyone at ten Blessing stacks — paid by the Blessing
- *  itself (above). */
 const IO_S2 = new Sequence({ name: "Iuno S2: Day or Night, Let This Be Eternal" });
 
-/** S3: Moonbow presses, Arc Beyond the Edge and the Moonbow Dodge Counter amplified 65% while in
- *  Lunar Cycle. Its cycle-keeping half is control flow, not a stat. */
 const IO_S3 = new Sequence({
   name: "Iuno S3: I Drink Deep of Their Forgetting",
-  // "casting Arc Beyond the Edge does not reset the cycle of Moonbow - Basic Attack": the Moonbow
-  // press before the Arc stays the one the next Moonbow press follows
   updateBuffs: () => {
     if (!runningAction(MSkill) && !runningAction(FMSkill)) return;
     for (let p = previousPress(); p; p = p.formOf) {
@@ -352,8 +303,6 @@ const IO_S3 = new Sequence({
   applyStats: () => { if (runningAnyOf(MOONBOW) && isHeld(LUNAR_CYCLE)) addStat(Stat.Amp, 65); },
 });
 
-/** S4: Absolute Fullness shields the whole team, and a shield gained inside the domain it conjures
- *  is a Blessing stack — she gains her own off that cast already, so the others get theirs here. */
 const IO_S4 = new Sequence({
   name: "Iuno S4: Rainy Season Dwell in My Eyes",
   updateDebuffs: () => {
@@ -361,16 +310,11 @@ const IO_S4 = new Sequence({
   },
 });
 
-/** S5: +20% Resonance Liberation DMG Bonus. */
 const IO_S5 = new Sequence({
   name: "Iuno S5: A Thousand Futile Glimpses",
   stats: [[Stat.DmgBonus, 20, Type.Liberation]],
 });
 
-/** S6: Absolute Fullness gains 1600% of ATK on its multiplier — additive, nanoka's own S6 row is
- *  1759.05% against the plain 159.05% — and casting it puts her straight back into New Moon (FHA's
- *  own updateBuffs) with a full 100 Sentience and both Arc charges: the second Moonbow string the
- *  S6 rotations press after it. */
 const IO_S6 = new Sequence({
   name: "Iuno S6: I Am the Constant in the Chaos",
   applyStats: () => { if (runningAction(FHA)) addStat(Stat.AddMv, 160000); },
@@ -397,20 +341,15 @@ const IO_ROTATION_MDPS = new Rotation([
   FHA.insta(), Outro,
 ]);
 
-/** The same at S6 — see IO_ROTATION_S6. */
 const IO_ROTATION_MDPS_S6 = new Rotation([
   Intro, Liberation, JumpHeavy,
   FMSkill.dash(),
   FMA123, FMSkill,
   FHA, MYA,
-  FMSkill, //.dash() if we can do 2
+  FMSkill,
   FMA123, FMSkill, Outro,
 ]);
 
-/* ----------------------------------------------------------------------------------- loadout */
-
-// her real 43311 build: resonator + talents + both Inherent Skills, weapon, mainslot echo,
-// sonata pieces, mainstat/substat
 export const IUNO = new Loadout({
   id: 14101,
   resonator: IUNO_RESONATOR,
@@ -427,15 +366,10 @@ export const IUNO = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.Liberation, Substat.AtkPct, Substat.FlatAtk,
       Substat.Skill, Substat.Basic),
   }),
-  // an ER 3-cost is on the table: behind Roccia her bar wants more Energy than her spread can carry
   rotation: IO_ROTATION,
   sequences: IO_SEQUENCES,
 });
 
-/* ----------------------------------------------------------------------------------- loadout */
-
-// her real 43311 build: resonator + talents + both Inherent Skills, weapon, mainslot echo,
-// sonata pieces, mainstat/substat
 export const IUNO_MDPS = new Loadout({
   id: 14102,
   resonator: IUNO_RESONATOR,
@@ -443,7 +377,6 @@ export const IUNO_MDPS = new Loadout({
   echoes: new Echoes({
     sets: [
     new EchoLoadout(MYA_MAINSLOT, COV_3PC, SIERRA_GALE_2PC),
-    // Windward's 5pc needs Aero Erosion on the target, which only these three inflict
     new EchoLoadout(NM_KELPIE_MAINSLOT, WINDWARD_5PC).requires(CARTETHYIA_RESONATOR, CIACCONA_RESONATOR,
       ROVER_AERO_RESONATOR),
   ],

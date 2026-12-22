@@ -1,26 +1,3 @@
-/**
- * Shorekeeper's fastest loop and the fastest opener it plays behind, and the fastest opener with the fastest
- * loop behind that. Basic 1 first (her swap-in) or her Intro, the Liberation once anywhere, the echoes right
- * before it or as the swap, every string run to an Outro with 100 Concerto; a loop leaves the forte it arrived with.
- *
- * A shortest-path search: each round grows the strings whose last press starts earliest, every next press at
- * every engine timing (skbench.ts `CUTS`) played in parallel on the workers (untraced). The engine decides what
- * may follow what: a press it refuses, cuts no frame for or casts outside its condition drops the string. A
- * string is dropped only where one ending the same way (its last press, forte and Collapsed Cores, all read off
- * her state in the engine) is no later and no worse on Concerto landed, in hand as its last press is cast, and
- * still to land past it. One Skill and one Liberation a visit: the bench takes cooldown waits out of the timing.
- * The fastest opener gets the fastest loop behind it. For the fastest loop, the opener that leaves exactly LEFT
- * (1) forte and carries the most Concerto into the next Intro, of the OPENERS (200) fastest that do, has the
- * loops searched behind it, and the best one is then tried behind the others for the fastest opener it allows.
- *
- *     npx tsc && node dist/tools/explorer/sksearch.js
- *
- * PRELOAD=1 asks the opener to leave 1 forte; LIB_BY=n has its Liberation cast by game frame n. START=ba123 | ba1
- * fixes how the opener begins: Basic 1-3, or Basic 1, into the Liberation. KEEP, LEFT, OPENERS, WORKERS, BATCH:
- * results shown, the forte the loop's opener leaves, openers it is picked from, threads, strings grown a round.
- * PRECISION/HOLD_BUFFER override the delays (frames); WEAPON (an index into her loadout's weapons) and REFINE
- * (1-5) pick her weapon, R1 signature by default.
- */
 import { Worker } from "node:worker_threads";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { Cut, CUTS, P, toWire, readingFromWire } from "./skbench.js";
@@ -29,7 +6,6 @@ import type { Job, Press, Reading, Step } from "./skbench.js";
 const KEEP = Number(process.env.KEEP ?? 10), WORKERS = Number(process.env.WORKERS ?? 12),
   BATCH = Number(process.env.BATCH ?? 8);
 
-// the presses a string may add, the high-Concerto ones first so a good string is found early
 const GROWS: Press[] = [P.Skill, P.Illation, P.Transmutation, P.Liberation, P.EchoesLiberation, P.MA, P.BA4, P.BA3,
   P.BA2, P.BA1];
 const LIBERATIONS = new Set<Press>([P.Liberation, P.EchoesLiberation]);
@@ -37,7 +13,6 @@ const LIBERATIONS = new Set<Press>([P.Liberation, P.EchoesLiberation]);
 interface Node { steps: Step[]; at: number; forte: number; cores: number; skill: boolean; lib: boolean; echo: boolean;
   conc: number }
 
-// a worker pool, each candidate handed to the next in turn
 const workers = await Promise.all(Array.from({ length: WORKERS }, () => new Promise<Worker>((ok) => {
   const w = new Worker(new URL("./skworker.js", import.meta.url));
   w.once("message", () => ok(w));
@@ -59,9 +34,6 @@ interface Seen { at: number; conc: number; now: number; pend: number }
 interface Found { steps: Step[]; echoAtEnd: boolean; frames: number; libAt: number | null; forteLeft: number;
   carried: number }
 
-/** The KEEP fastest strings from `start`, a loop's behind `opener`. `wantForte`: the forte it must leave
- *  (a preload opener at least 1, a steady loop exactly what it arrived with); `libBy`: the latest game frame
- *  its Liberation may be cast on. */
 async function search(start: Node, opener: Step[] | null, wantForte: (left: number) => boolean, keep = KEEP,
     libBy = Infinity): Promise<Found[]> {
   const loop = opener !== null;
@@ -90,12 +62,9 @@ async function search(start: Node, opener: Step[] | null, wantForte: (left: numb
     const children: { next: Press; skill: boolean; lib: boolean; echo: boolean; r: Reading }[] = [];
     for (const n of batch) {
       const last = n.steps[n.steps.length - 1]![0];
-      // close it where its Concerto could reach 100: the echoes as the swap where they haven't gone before the
-      // Liberation; its last press left at last commit, which the engine plays instant into the swap
       if (n.lib && n.conc >= 75) {
         const echoAtEnd = !n.echo;
         const steps = [...n.steps.slice(0, -1), [last, Cut.Last] as const];
-        // a finished loop is played twice, so it has to stand behind itself as well as behind the opener
         tasks.push(evaluate({ ...job(steps, echoAtEnd ? [[P.EchoSwap, Cut.Last], [P.Outro, Cut.Last]]
             : [[P.Outro, Cut.Last]]), repeat: loop }).then((r) => {
           if (r.error || !r.concOk || r.outroAt === null || !wantForte(r.forteLeft) || (r.libAt ?? Infinity) > libBy)
@@ -104,14 +73,11 @@ async function search(start: Node, opener: Step[] | null, wantForte: (left: numb
             carried: r.carried });
         }));
       }
-      // past LIB_BY with no Liberation yet, nothing grown from it can cast one in time
       if (n.steps.length >= 15 || (n.lib && n.conc >= 170) || (!n.lib && n.at > libBy)) continue;
       for (const next of GROWS) {
         if (next === P.Skill && n.skill) continue;
         if (LIBERATIONS.has(next) && n.lib) continue;
         for (const cut of CUTS) {
-          // played at last commit, then the probe and the Outro: where it starts, and what the string banks once it
-          // lands
           const steps = [...n.steps.slice(0, -1), [last, cut] as const, [next, Cut.Last] as const];
           tasks.push(evaluate(job(steps, [[P.Probe, Cut.Last], [P.Outro, Cut.Last]])).then((r) => {
             if (!r.error && !Number.isNaN(r.concerto)) children.push({ next, skill: n.skill || next === P.Skill,
@@ -126,9 +92,8 @@ async function search(start: Node, opener: Step[] | null, wantForte: (left: numb
       const forte = ch.r.forte, cores = ch.r.cores;
       const key = `${GROWS.indexOf(ch.next)}|${forte}|${cores}|${ch.skill}|${ch.lib}|${ch.echo}`;
       const kept = seen.get(key) ?? [];
-      // in hand as the last press is cast (an Outro waits on what isn't) and still to land past it (what lands
-      // after a swap carries into the next Intro, an Illation's butterflies) count as well as what has landed by the
-      // probe
+      // A string is dropped only if a kept one is no later and no worse on all three: Concerto landed,
+      // in hand at the last press (an Outro waits on it), and still to land (it carries past a swap).
       const at = ch.r.lastStart, conc = ch.r.concerto, now = ch.r.concertoNow, pend = conc - now;
       const beats = (k: Seen): boolean => k.at <= at && k.conc >= conc && k.now >= now && k.pend >= pend;
       if (kept.some(beats)) continue;
@@ -140,7 +105,6 @@ async function search(start: Node, opener: Step[] | null, wantForte: (left: numb
   return results.sort((a, b) => a.frames - b.frames).slice(0, keep);
 }
 
-// how a step reads in the output: the press's short name, its cut, the close after the last
 const NAMES = new Map<Press, string>([[P.BA1, "BA1"], [P.BA2, "BA2"], [P.BA3, "BA3"], [P.BA4, "BA4"], [P.MA, "MA"],
   [P.Skill, "Skill"],
   [P.Illation, "Illation"], [P.Transmutation, "Transmutation"], [P.Liberation, "Liberation"], [P.EchoesLiberation,
@@ -151,7 +115,6 @@ const CUT_NAMES: Record<Cut, string> = { [Cut.Last]: "", [Cut.Insta]: ".instant(
 const label = (f: Found): string => f.steps.map(([p, c]) => `${NAMES.get(p)}${CUT_NAMES[c]}`).join(" → ") + (f.echoAtEnd
   ? " → echoes → Outro" : " → Outro");
 
-/** The whole visit as the rotation writes it, the close included, for the next search to play first. */
 const written = (f: Found): Step[] => [...f.steps, ...(f.echoAtEnd ? [[P.EchoSwap, Cut.Last] as const] : []),
   [P.Outro, Cut.Last]];
 
@@ -163,10 +126,8 @@ function show(title: string, found: Found[]): void {
 }
 
 const preload = process.env.PRELOAD === "1";
-// the latest game frame the opener's Liberation may be cast on, from her first press
 const LIB_BY = Number(process.env.LIB_BY ?? Infinity);
 const t0 = performance.now();
-// where a string starts: played once, its forte, Cores and Concerto read off the engine as every other string's are
 async function seed(steps: Step[], lib: boolean, what: string): Promise<Node> {
   const r = await evaluate({ loop: false, opener: [], steps, close: [[P.Probe, Cut.Last], [P.Outro, Cut.Last]] });
   if (r.error) throw new Error(`${what}: ${r.error}`);
@@ -180,7 +141,6 @@ const FIXED: Partial<Record<string, Step[]>> = {
 const fixed = FIXED[process.env.START ?? ""];
 const first = fixed ? await seed(fixed, true, `START=${process.env.START}`) : await seed([[P.BA1, Cut.Last]], false,
   "Basic 1");
-// a loop's start: her Intro, read behind the opener it follows
 async function intro(o: Found): Promise<Node> {
   const r = await evaluate({ loop: true, opener: written(o), steps: [[P.Intro, Cut.Last]], close: [[P.Probe, Cut.Last],
     [P.Outro, Cut.Last]] });
@@ -194,7 +154,6 @@ const pairing = (o: Found, l: Found): string => `  loop ${(l.frames / 60).toFixe
     ${label(o)}
     ${label(l)}`;
 
-// the fastest opener: the fastest one, then the fastest steady loop behind it
 const openers = await search(first, null, (left) => !preload || left >= 1, KEEP, LIB_BY);
 show(`opener${preload ? ", leaving forte" : ""}`, openers);
 if (!openers.length) throw new Error("no opener found");
@@ -203,9 +162,6 @@ const behindFastest = await loopsBehind(fastest);
 console.log("fastest opener:");
 for (const l of behindFastest) console.log(pairing(fastest, l));
 
-// the fastest loop: of the OPENERS fastest openers leaving exactly LEFT forte, the one carrying the most
-// Concerto into the next Intro (the faster on a tie) has the fastest steady loop searched behind it; then
-// that loop is tried behind each of them, for the fastest opener it plays behind as fast
 const LEFT = Number(process.env.LEFT ?? 1);
 const carriers = await search(first, null, (left) => left === LEFT, Number(process.env.OPENERS ?? 200), LIB_BY);
 const richest = carriers.reduce((a, b) => (b.carried > a.carried || (b.carried === a.carried && b.frames < a.frames) ? b

@@ -1,25 +1,42 @@
-# general
-- never change the engine (`src/engine/`, the solver, the run harness) unless I specifically tell you to. a kit request, a check or a search is kit-side or scratch-side work; where it seems to need an engine change, say so and ask
-- avoid creating special cases unless I specifically tell you to. Systems should be generalized and simple.
-- do not read TODO.md
-- comments: 1-2 lines max
-- read web pages as a human would; never screenshot them. If a page cannot be fetched automatically (WebFetch or a
-  web-fetch agent refused, a Cloudflare check), get its data with
-  `python C:/Users/Riley/Documents/python/wuwa_krillion/tools/browse.py URL [selector]`: it opens the installed Chrome
-  on a hidden desktop of its own, so it never takes focus (Playwright, a kept profile), and prints the page's text;
-  `#mw-content-text` gives a wiki article alone. Runs may overlap (each locks its own profile); it waits out bot
-  checks and scrolls until the text stops growing. Reddit asks a human to prove itself, so it cannot be read.
-  The wiki is https://wutheringwaves.wiki.gg/
-- DO NOT stage changes, commit changes, or push changes to git
-- use LF for newlines not CRLF
-- the dev server (`tools/dev.py`, 127.0.0.1:8731) runs as the VS Code task `dev server` (`.vscode/tasks.json`, started when the folder opens); never start it, or any other long-lived server, from Claude (a Claude task dies with the session, a separate window pops up): if it is down, tell me to run the task
-- `.ts` code: no line over 120 columns (an import stays on one line, however long), no file over 1000 lines, no cycle of value imports — `npm run check` tests all three, `npm run wrap` breaks long lines
-- no header comment on a resonator file: what explains a buff or action goes above it
+@README.md
 
-# where the rest lives
-- `docs/resonators.md` — implementing a kit: reading its text, gauges and conditions, buff wording, naming, units, and sourcing/importing its numbers (wuwalab, nanoka, encore, frames, concerto): before adding, changing or re-syncing a kit or an echo; its # beta kits: frame, hit and priority assumptions for a kit with only its text
-- `docs/rotations.md` — SWAPIN and Intro chains, `ResonanceMode`, `after`/`notAfter`, positions: before writing or changing a rotation
-- `docs/banners.md` — static and animated banner art: sources, `tools/banners/setup.py`, coverage: before adding or changing a resonator's art
-- `docs/engine.md` — fight length, a press's cast and bullets, cast/hit/end hooks, gains, stat hooks, Outro handoffs, the timers: before writing hooks, gains or stats
-- `docs/transitions.md` — inputs and `Timing` kinds, priority, dashes and dodges, the swap cooldown, and cuts: timings, the watch, buffers, hold/mash and `heldInput`, swaps, the Tune Break as a cut: before setting a press's input, priority or no-swap frames, or writing timings or cuts
-- `docs/echoes.md` — echo casts (summons, transforms, pseudo-transforms, chains) and echo/sonata data: before adding or changing an echo
+The README above has the commands, the layout and the index of `docs/`. Read the doc listed for an area before working
+in it. This file holds only the working rules.
+
+# scope
+- never change the engine (`src/engine/`, the solver, the run harness) unless I specifically tell you to. a kit
+  request, a check or a search is kit-side or scratch-side work; where it seems to need an engine change, say so and ask
+- avoid creating special cases unless I specifically tell you to. systems should be generalized and simple
+- do not read TODO.md
+- DO NOT stage changes, commit changes, or push changes to git
+- never `git checkout --`, `git restore`, `git stash` or `git reset --hard`, not even on one file: the tree carries
+  uncommitted work. read committed content with `git show HEAD:<path>`
+- no task (an agent, a batch, a benchmark) runs past 10 minutes: size it to fit, and stop one that goes over
+- run `npm run precompute` only when I ask; stale solves between edits are fine
+- never start `tools/dev.py` or any other long-lived server (a Claude task dies with the session, a separate window pops
+  up). it runs as the VS Code task `dev server`, started when the folder opens: if it is down, tell me to run the task. to restart
+  a running one, end the python process listening on 8731: the task starts it again in its own terminal
+
+# code
+- code is self documenting: no comments, except on highly complex or confusing parts (1-2 lines). that includes file
+  headers, section dividers and docstrings. better names come before a comment
+- never remove a `TODO` or commented-out code that is parked on purpose (a team row, a rotation, a loadout), unless I ask
+- an enum member may have a one-line description where its name does not explain it
+- what a comment used to record goes in `docs/`: a kit's placeholder, predicted or unconfirmed numbers in
+  `docs/kits.md` # gaps
+- `.ts`: no line over 120 columns (an import stays on one line, however long), no file over 1000 lines, no cycle of
+  value imports: `npm run check` tests all three, `npm run wrap` breaks long lines
+- LF newlines, not CRLF
+- no images under `tools/`: the site's go in `assets/`, a tool's working ones in `dist/`
+
+# docs and memory
+- do not use memories: never write or rely on them. a lasting rule goes in this file, a lasting fact in `docs/`
+- every fact lives in one place; anywhere else links to it (`docs/engine.md` # timers) instead of repeating it
+- a new doc gets a row in the README's index
+
+# web pages
+- read web pages as a human would; never screenshot them
+- where a page cannot be fetched automatically (WebFetch or a web-fetch agent refused, a Cloudflare check), run
+  `python C:/Users/Riley/Documents/python/wuwa_krillion/tools/browse.py URL [selector]`: it prints the page's text from
+  a hidden Chrome that never takes focus, waiting out bot checks. runs may overlap. Reddit cannot be read
+- the wiki is https://wutheringwaves.wiki.gg/ (`#mw-content-text` selects the article alone)
