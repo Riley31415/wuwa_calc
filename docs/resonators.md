@@ -144,6 +144,14 @@ a generated press (# generated frames) brings its own, an Outro none: its tag la
 ## wording
 - "lost on swap / switching out" = `lostOnSwap: true` (or `lostOnSwap()` in a hook): lost on the swap-out action — the Outro's cast, or the `SWAP` after a swap form (the swap form itself pays in full); "while on field" = `isActive()`
 - a buff lasts its stated `duration`; with none stated it is permanent
+- "DMG Multiplier increased by X%" is read off the damage rows, never off the text, which words a multiplied and an
+  added amount alike. compare the plain row with the one the state picks (`branches`, a play's `held`, or a bullet
+  named 共鸣N in the role's `DT_ReBulletDataMain`):
+  - the row grows by a ratio: `Stat.MulMv`. it grows by points: `Stat.AddMv`, 100 a percent point
+  - a per-stack amount is in the row itself (`formula` 1: `formulaParams` name a gauge and the points each adds):
+    `Stat.AddMv` per stack, so that a Sequence's `MulMv` multiplies it too, as its row does
+  - two `MulMv` on one hit add up. where the game's rows multiply, one of them is an `AddMv`
+  - no row at all, but a buff on `DamageChange...` (attribute 15 in a SnapshotModify): `Stat.DmgBonus`
 - "all active resonators" = no stat on inactive actions; "all nearby resonators" = applies even when inactive
 - "all attribute dmg bonus/amp" = plain dmg bonus/amp, no tag
 - a team buff scaled by the applier's own stats: assume the maximum threshold is met

@@ -54,7 +54,7 @@ const furiousReady = (): void => { applyCurrent(FURIOUS_READY, 1); };
 const Intro = lingyangAction("Lion Awakens", timed(FRAMES["1104091 AM_SkillQTE"], { cast: Cast.Intro, castForte1: 0,
   bullets: [{ hit: 1, mv: 6627 }, { hit: 2, mv: 6627 }], atCast: [{ when: not(whileHeld(LIONS_SPIRIT_DRAIN)),
     gains: { forte1: 40 } }, { when: () => isHeld(LY_S2) && !isHeld(S2_COOLDOWN), gives: [() => S2_COOLDOWN],
-    gains: { energy: 1000 } }], stats: [[Stat.MulMv, 50]], when: () => isHeld(LY_INHERENT_1)
+    gains: { energy: 1000 } }]
 }));
 const Outro = lingyangAction("Frosty Marks", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 58794 }]
@@ -141,7 +141,7 @@ const s6Grant = (): void => { if (isHeld(LY_S6)) applyCurrent(DEMONS_TREMBLE, 1)
 const MountainRoamer = new Action("Mountain Roamer Resolver",
   { cast: Cast.Skill, resolve: () => (isHeld(DILIGENT_WINDOW) ? RoamerDiligent : Roamer) });
 
-const LY_INHERENT_1 = new Inherent({ name: "Inherent: Lion's Pride" });
+const LY_INHERENT_1 = new Inherent({ name: "Inherent: Lion's Pride", stats: [[Stat.DmgBonus, 50, Type.Intro]] });
 const LY_INHERENT_2 = new Inherent({ name: "Inherent: Diligent Practice" });
 
 const LY_S1 = new Sequence({ name: "Lingyang S1: Lion of Light, Blessings Abound" });

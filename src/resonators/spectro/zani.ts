@@ -26,7 +26,7 @@ function zaniAction(id: string, def: object): Action {
 
 const INFERNO_MODE = new Buff({
   name: "Zani: Inferno Mode", duration: 60 * 20,
-  stats: [[Stat.MulMv, 25, Type.Basic]],
+  stats: [[Stat.MulMv, 25]], when: () => runningAnyOf(INFERNO_BASICS),
 });
 
 const BLOCK_STANCE = new Buff({ name: "Zani: Block Stance", lostOnSwap: true });
@@ -62,6 +62,7 @@ const Breakthrough = zaniAction("Breakthrough", timed(FRAMES["1507101 AM_AttackS
 const BA4 = zaniAction("Routine Negotiation 4", timed(FRAMES["1507004 AM_Attack04"],
   { cast: Cast.Basic, inputPriority: 1, after: [Breakthrough] }));
 BA3.setAfter([BA2, HA, MA]);
+const INFERNO_BASICS = new Set<Action>([BA1, BA2, BA3, BA3Follow, Breakthrough, BA4]);
 
 const HEAVY_SLASH = { node: Node.Forte, cast: Cast.Basic, type: Type.Heavy, subtype: Subtype.SpectroFrazzle };
 

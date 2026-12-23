@@ -186,7 +186,7 @@ const RESOLUTION = new Buff({
 });
 const JY_S5 = new Sequence({
   name: "Jiyan S5: Resolution",
-  stats: [[Stat.MulMv, 120]], when: onAction(ACTION_OUTRO_COORD),
+  stats: [[Stat.AddMv, 12000]], when: onAction(ACTION_OUTRO_COORD),
   atCast: { when: onAction(Intro), gives: [[RESOLUTION, 15]] },
   atEnd: { when: both(not(onAction(Intro)), not(triggeredAction), isActive), gives: [RESOLUTION] },
 });

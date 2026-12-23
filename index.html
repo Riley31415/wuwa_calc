@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="d8c4d20c62">
+<html lang="en" data-build="cdd89f9066">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,7 +19,7 @@
 
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/favicon.png">
 <link rel="preload" href="./assets/fonts/lagu-sans/LaguSans-Black.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./dist/bundle/index.min.css?v=d8c4d20c62">
+<link rel="stylesheet" href="./dist/bundle/index.min.css?v=cdd89f9066">
 </head>
 <body>
 <script>
@@ -135,7 +135,7 @@
 </script>
 
 <!-- a hidden tab never paints, so the timer below starts the page there -->
-<link rel="modulepreload" href="./dist/bundle/index.js?v=d8c4d20c62">
+<link rel="modulepreload" href="./dist/bundle/index.js?v=cdd89f9066">
 <script type="module">
   let started = false;
   // a page from the last deploy asks for chunks the new one replaced: reload once per build
@@ -148,7 +148,7 @@
     location.reload();
   };
   const start = () => {
-    if (!started) import("./dist/bundle/index.js?v=d8c4d20c62").catch(reloadOnce);
+    if (!started) import("./dist/bundle/index.js?v=cdd89f9066").catch(reloadOnce);
     started = true;
   };
   const begin = () => (window.navSlide || Promise.resolve()).then(start);

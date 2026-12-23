@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { applied, currentCast, currentHit, onAction, runningAction, isType, currentTeam, appliedByMember, runningAnyOf, applyCurrent, applyEnemy, maxStackIncrease, revokeTeam, stacksOfEnemy, stacksOf, isHeld, addBuff, forte1, addGain, addStat, getStat, toTeam, toEnemy } from "../../engine/hooks/context.js";
+import { applied, currentCast, currentHit, onAction, runningAction, isType, currentTeam, appliedByMember, runningAnyOf, applyCurrent, applyEnemy, maxStackIncrease, revokeTeam, stacksOfEnemy, stacksOf, isHeld, addBuff, forte1, addGain, addStat, frozenStacks, getStat, toTeam, toEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, JUMP } from "../../engine/def/action.js";
 import { START, START_LAST } from "../../engine/def/markers.js";
@@ -249,7 +249,7 @@ const QX_S2 = new Sequence({
 
 const WORLD_IN_CHORUS = new Buff({
   name: "Qingxiao S3: World in Chorus", maxStacks: 25,
-  stats: [[Stat.MulMv, 3]], perStack: true, when: onAction(FHA),
+  applyStats: () => { if (runningAction(FHA)) addStat(Stat.AddMv, 0.03 * currentHit().mv * frozenStacks()); },
   lostAfter: onAction(FHA),
 });
 const QX_S3 = new Sequence({

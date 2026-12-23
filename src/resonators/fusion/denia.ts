@@ -47,7 +47,7 @@ const DARK_CORE = new Buff({
     const over = stacksOf(DARK_CORE) - (isHeld(DN_S3) ? 5 : 3);
     if (over > 0) removeStack(DARK_CORE, over);
   },
-  stats: [[Stat.MulMv, 150]], perStack: true, when: () => runningAction(Banish2),
+  stats: [[Stat.AddMv, 11201 * 1.5]], perStack: true, when: () => runningAction(Banish2),
   afterHit: () => { if (runningAction(Banish2) && lastHit()) revokeCurrent(DARK_CORE); },
 });
 
