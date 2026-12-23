@@ -186,8 +186,9 @@ export const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
   push("Subtype", kinds((h) => h.subtype));
   push("End Position", press.endPosition === null ? null : POSITION_NAME[press.endPosition]);
   push("Cast Priority", press.castPriority === null ? null : String(press.castPriority));
-  push("Chain Window", press.chainFrames === null ? null : `${press.chainFrames}f`);
-  push("Animation", `${press.totalFrames}f`);
+  push("Chain Frame", press.chainFrame === null ? null : `${press.chainFrame}f`);
+  push("Break Point", press.breakPoint === null ? null : `${press.breakPoint}f`);
+  push("End Skill", press.endSkill ? `${press.endSkill}f` : null);
   push("Anim Priority", press.animPriority.length ? press.animPriority.map(([f, t]) => `${f}f: ${t}`).join(", ")
     : null);
   const blocks = Object.entries(press.blocks).filter(([, f]) => f > 0);

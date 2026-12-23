@@ -42,7 +42,7 @@ const RazorWind = roverAction("Razor Wind", timed(FRAMES["1408103 AM_W_Attack04_
   updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1) }));
 
 const Skill = roverAction("Awakening Gale", timed(FRAMES["1408201 AM_Skill01"],
-  { cast: Cast.Skill, castPosition: Position.Grounded, endPosition: Position.Midair, cooldown: 60 * 3,
+  { cast: Cast.Skill, castPosition: Position.Grounded, endPosition: Position.Midair,
   updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1) }));
 const CONVERT_TO_EROSION = {
   updateDebuffs: () => {
@@ -55,7 +55,7 @@ const CONVERT_TO_EROSION = {
   },
 };
 const SkyfallSeverance = roverAction("Skyfall Severance", timed(FRAMES["1408204 AM_W_Attack11"],
-  { cast: Cast.Skill, castPosition: Position.Midair, cooldown: 60 * 12, bullets: [{ hit: 1, ...CONVERT_TO_EROSION },
+  { cast: Cast.Skill, castPosition: Position.Midair, bullets: [{ hit: 1, ...CONVERT_TO_EROSION },
   { hit: 2, ...CONVERT_TO_EROSION }, { hit: 3, ...CONVERT_TO_EROSION }, { hit: 4, ...CONVERT_TO_EROSION }] }));
 const UNBOUND_SWAP_WINDOW: Buff = new Buff({
   name: "Aero Rover: Unbound Flow Swap Window",
@@ -86,7 +86,7 @@ const UnboundFlow2 = roverAction("Unbound Flow 2", timed(FRAMES["1408203 AM_Skil
 const UnboundFlow2Swap = UnboundFlow2.onInput(Input.None);
 
 const Liberation = roverAction("Omega Storm", timed(FRAMES["1408301 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 24, bullets: [{ hitFrame: 151, element: null, type: null, subtype: null,
+  bullets: [{ hitFrame: 151, element: null, type: null, subtype: null,
   updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
 const Intro = roverAction("Relentless Squall", timed(FRAMES["1408401 AM_SkillQTE"],
   { cast: Cast.Intro, endPosition: Position.Midair, updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1) }));

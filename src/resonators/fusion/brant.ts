@@ -15,7 +15,7 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC, NM_INFERNO_RIDER } from "../../echoes/jinzhou.js";
-import { timed } from "../timed.js";
+import { alone, timed } from "../timed.js";
 import FRAMES from "../../../import/1206.json" with { type: "json" };
 
 function brantAction(id: string, def: object): Action {
@@ -30,9 +30,9 @@ const Outro = brantAction("The Course is Set!", { cast: Cast.Outro,
   updateBuffs: () => queueQTE(BRANT_OUTRO) });
 
 const Skill = brantAction("Anchors Aweigh!", timed(FRAMES["1206201 AM_Skill01"],
-  { cast: Cast.Skill, castPosition: Position.Grounded, endPosition: Position.Midair, cooldown: 60 * 4 }));
+  { cast: Cast.Skill, castPosition: Position.Grounded, endPosition: Position.Midair }));
 const Liberation = brantAction("To the Horizon", timed(FRAMES["1206300 AM_Burst_Fall"], { cast: Cast.Liberation,
-    cooldown: 60 * 24, endPosition: Position.Midair, afterAction: () => {
+    endPosition: Position.Midair, afterAction: () => {
     applyCurrent(AFLAME, 1);
     revokeCurrent(THEATRICAL_MOMENT);
     applyCurrent(MY_MOMENT, 1);
@@ -88,10 +88,12 @@ const AFLAME = new Buff({
 
 const THEATRICAL_MOMENT = new Buff({
   name: "Brant: Theatrical Moment",
+  readsStats: [Stat.ER],
   convertStats: () => addStat(Stat.FlatAtk, Math.min(1560, 12 * Math.max(0, getStat(Stat.ER) - 150))),
 });
 const MY_MOMENT = new Buff({
   name: "Brant: \"My\" Moment",
+  readsStats: [Stat.ER],
   convertStats: () => addStat(Stat.FlatAtk, Math.min(2600, 20 * Math.max(0, getStat(Stat.ER) - 150))),
 });
 
@@ -166,49 +168,21 @@ const BRANT_TALENTS = new Talent({
   name: "Brant: Talents",
   stats: [[Stat.CritRate, 8], [Stat.BonusAtk, 11.9999997]],
 });
-const MA1C = brantAction("Captain's Rhapsody 1 (Charged)", { cast: Cast.Basic, input: Input.BasicHold,
-  castPosition: Position.Midair, totalFrames: 155, animPriority: { 16: 2 }, castPriority: 3, bullets: [
-    { hitFrame: 13, mv: 12286, energy: 182, concerto: 364, offtune: 5816, forte1: 451 },
-    { hitFrame: 51, mv: 3325, energy: 50, concerto: 99, offtune: 1574, forte1: 122 },
-    { hitFrame: 66, mv: 4987, energy: 74, concerto: 148, offtune: 2360, forte1: 183 },
-    { hitFrame: 86, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-    { hitFrame: 96, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-    { hitFrame: 109, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-    { hitFrame: 121, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-    { hitFrame: 133, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-    { hitFrame: 146, mv: 4156, energy: 62, concerto: 123, offtune: 1967, forte1: 153 },
-  ]});
-const MAFlip1 = brantAction("Captain's Rhapsody 1 (Flip)", { cast: Cast.Basic, input: Input.Auto, after: [MA1, MA1C],
-  castPosition: Position.Midair, chainFrames: 31, totalFrames: 90, castPriority: 3, bullets: [
-    { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
-    { hitFrame: 20, mv: 5915, energy: 88, concerto: 175, offtune: 2800, forte1: 326 },
-  ]});
+const MA1C = brantAction("Captain's Rhapsody 1 (Charged)", timed([FRAMES["1206010 AM_SwAttack01_Pre_Sec02"],
+  FRAMES["1206010 AM_SwAttack01_R"]], { cast: Cast.Basic, input: Input.BasicHold, castPosition: Position.Midair }));
+const MAFlip1 = brantAction("Captain's Rhapsody 1 (Flip)", timed(alone(FRAMES["1206010 AM_SwAttack01_F"]),
+  { cast: Cast.Basic, input: Input.Auto, after: [MA1, MA1C], castPosition: Position.Midair }));
 const MA2 = brantAction("Captain's Rhapsody 2", timed(FRAMES["1206020 AM_SwAttack02_Pre_Sec02"],
   { cast: Cast.Basic, inputPriority: 1, after: [MAFlip1], castPosition: Position.Midair }));
-const MA2C = brantAction("Captain's Rhapsody 2 (Charged)", { cast: Cast.Basic, castStamina: -500,
-  input: Input.BasicHold, inputPriority: 1, after: [MAFlip1], castPosition: Position.Midair, totalFrames: 114,
-  animPriority: { 54: 2 }, castPriority: 3, bullets: [
-    { hitFrame: 27, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
-    { hitFrame: 46, mv: 8492, energy: 126, concerto: 252, offtune: 4020, forte1: 312 },
-    { hitFrame: 56, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-    { hitFrame: 65, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-    { hitFrame: 75, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-    { hitFrame: 86, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-    { hitFrame: 96, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-    { hitFrame: 106, mv: 3287, energy: 49, concerto: 98, offtune: 1556, forte1: 211 },
-  ]});
-const MAFlip2 = brantAction("Captain's Rhapsody 2 (Flip)", { cast: Cast.Basic, input: Input.Auto, after: [MA2, MA2C],
-  castPosition: Position.Midair, chainFrames: 30, totalFrames: 88, castPriority: 3, bullets: [
-    { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
-    { hitFrame: 20, mv: 5915, energy: 88, concerto: 175, offtune: 2800, forte1: 326 },
-  ]});
+const MA2C = brantAction("Captain's Rhapsody 2 (Charged)", timed([FRAMES["1206020 AM_SwAttack02_Pre_Sec02"],
+  FRAMES["1206020 AM_SwAttack02_R"]], { cast: Cast.Basic, input: Input.BasicHold, inputPriority: 1, after: [MAFlip1],
+  castPosition: Position.Midair }));
+const MAFlip2 = brantAction("Captain's Rhapsody 2 (Flip)", timed(alone(FRAMES["1206020 AM_SwAttack02_F"]),
+  { cast: Cast.Basic, input: Input.Auto, after: [MA2, MA2C], castPosition: Position.Midair }));
 const MA3 = brantAction("Captain's Rhapsody 3", timed(FRAMES["1206030 AM_SwAttack03_Pre"],
   { cast: Cast.Basic, inputPriority: 1, after: [MAFlip2, DODGE], castPosition: Position.Midair }));
-const MAFlip3 = brantAction("Captain's Rhapsody 3 (Flip)", { cast: Cast.Basic, input: Input.Auto, after: [MA3],
-  castPosition: Position.Midair, chainFrames: 30, totalFrames: 90, castPriority: 3, bullets: [
-    { hitFrame: 8, mv: 3380, energy: 50, concerto: 100, offtune: 1600, forte1: 186 },
-    { hitFrame: 20, mv: 5915, energy: 88, concerto: 175, offtune: 2800, forte1: 326 },
-  ]});
+const MAFlip3 = brantAction("Captain's Rhapsody 3 (Flip)", timed(alone(FRAMES["1206030 AM_SwAttack03_F midair"]),
+  { cast: Cast.Basic, input: Input.Auto, after: [MA3], castPosition: Position.Midair }));
 const MA4 = brantAction("Captain's Rhapsody 4", timed(FRAMES["1206040 AM_SwAttack_DS01_Start"],
   { cast: Cast.Basic, inputPriority: 1, after: [MAFlip3], castPosition: Position.Midair,
   endPosition: Position.Grounded }));

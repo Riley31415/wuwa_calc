@@ -18,8 +18,8 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
 # priority
 - priority: a press's `animPriority` (`{ 0: 5, 10: 2 }`, frame -> tier) is what it holds while it
   plays, its `castPriority` what it cuts in at. a press comes out of another at a frame where its `castPriority` is
-  above the other's `animPriority`, or equal to it from the other's `chainFrames` on, or anything at all from its
-  `totalFrames` on (`Action.opensTo()`, read by the watch every frame; the game's `DoCheckInterrupt`), and every press beats the floor
+  above the other's `animPriority`, or equal to it from the other's `chainFrame` on, or anything at all from its
+  `endSkill` on (`Action.opensTo()`, read by the watch every frame; the game's `DoCheckInterrupt`), and every press beats the floor
   of 0, so a press cast at 0 (or declaring none) throws — a cast-less one with hits included; what the engine queues
   aside, and a wait, never does. a DODGE or JUMP is weighed like any press (the plain grounded dodge casts at 6 and holds 6, 20 frames back
   (MaleXL 18), 21 forward; the mid-air one casts at 7, holds 7 for 18 frames back, 19 forward (window at 20, end at 54), no swap through 12; the
@@ -35,14 +35,14 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
   the swap input (SWAP, every Outro): only the press's `blocks.swap` holds it off (`cutIn` null). an Outro with animation frames is cut into like any press, at its own `castPriority`
 
 ## the window and the end
-- `chainFrames`, the chaining window: the frame the game's next-attack window (`S:NextAtt`) opens. from it on a press
+- `chainFrame`, the chaining window: the frame the game's next-attack window (`S:NextAtt`) opens. from it on a press
   of equal priority comes out: a Basic (2) out of a Basic (2), but not out of a Skill still at 4. a press with none has
   no such window: only a priority drop or the end lets the next one out. the window's close is not modelled: it shuts more than a
   frame before the end on 110 of 1,579 animations
-- `totalFrames`, the end of the skill (`EndSkill`, else the animation's own length): anything comes out. it also sets how
+- `endSkill`, the end of the skill (`EndSkill`, else the animation's own length): anything comes out. it also sets how
   long the press holds stamina, how long a member swapped out stays (# dodges and swaps) and where a wait begins
 - a buffered input is replayed twice, as the window opens and as the skill ends (`CallAnimBreakPoint`), and never on a
-  priority drop. so a buffer comes out at `chainFrames` where the press is strong enough there, else at `totalFrames`
+  priority drop. so a buffer comes out at `chainFrame` where the press is strong enough there, else at `endSkill`
   (`Action.replayTo()`); a drop between the two is for a precise input alone. 36 animations replay it once more, on a
   `BreakPoint` of their own: not modelled
 - a press's `afterAction` and its chain are ready at `Action.opensAt`, the first of its window, a drop to 0 and its end
@@ -51,7 +51,7 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
 - `blocks` (blocks.ts) are the game's tags a press puts on its owner that refuse other presses, each its frames from
   the cast; a press one refuses waits it out (`opensTo()`), past the skill's end too, and a cut ends them:
   - `swap`, 不能切人: an Outro or a swap (`noSwapUntil`), the only thing that holds one back; wuwalab's `no_swap`,
-    raised by the engine to a `timestop`'s end (capped at `totalFrames`), which keeps a swap out of a Liberation
+    raised by the engine to a `timestop`'s end (capped at `endSkill`), which keeps a swap out of a Liberation
   - `morph`, a transform echo's morph tag (`docs/echoes.md` # transforms): everything but the swap, dodge and echo inputs and none
   - `arrival`, the same tag seen from the team: no swap-in or Intro into its owner before it (`transformUntil`). it is
     `morph` unless the echo gives the input back early; it refuses no press of its owner's
@@ -59,7 +59,7 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
     jump's take-off puts it on for 7 (6-6.24, its BreakPoint replaying the press at 7). Dodge, swap and jump pass
   - `dodge`, 不可闪避/禁止闪避: the dodge inputs; a successful dodge's (body.ts `noDodge`) runs 22-39 frames, past
     its end on most bodies
-  - `tuneBreak`: the Tune Break alone. a Liberation's and an Intro's is their `totalFrames` unless set: the game hides the
+  - `tuneBreak`: the Tune Break alone. a Liberation's and an Intro's is their `endSkill` unless set: the game hides the
     button until the skill ends (`docs/engine.md` # the Tune Break button), its window and priority drops aside
 - the dodge lockout (below) is a buff, not a block: it outlives the press
 
@@ -73,7 +73,7 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
 # dodges and swaps
 - dodge lockout, on the dodge definitions alone (dodge.ts): every grounded press on Dodge, a kit's own and a successful dodge included (Camellya's Blossom Mode dodge aside), `grants: DODGE_GRANTS` and `lacks: DODGE_LACKS` (the game's start buff 1101003012 and its 1s 1101003010); a mid-air dodge neither counts nor is held off. the first starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s)
 - swap cooldown: leaving the field (a swap or an Outro) starts 60 real frames (they run through time stop) before a swap may bring that member back, else it throws (`TeamMember.swappedInto`); an Intro into them bypasses and clears it, and leaving during their own Intro starts none. An exit resolver that plays a plain `SWAP` hands over as a written SWAP does: the next member opens on their SWAPIN chain
-- a member swapped out of a move stays on the field to its `fieldFrames` (its `totalFrames` where it declares none), then
+- a member swapped out of a move stays on the field to its `fieldFrames` (its `endSkill` where it declares none), then
   fades for 18f (`DESPAWN_TIME`; `TeamMember.standsAt`). one who leaves with the move played out is gone at once, with no
   fade (`TeamMember.fades`, set by `leaveField`). another's motion stop holds the stay, and a transform's end, as it does
   their hits. an Outro with an animation is itself the move they stay for (Lynae, Phoebe, Qiuyuan, Sigrika), and ends the

@@ -37,7 +37,7 @@ const MA = lynaeAction("Chroma Drift Plunge", timed([FRAMES["1509007 AM_AirAttac
   FRAMES["1509007 AM_AirAttack_End midair"]], { cast: Cast.Basic, castPosition: Position.Midair,
     endPosition: Position.Grounded, bullets: [{ at: "forte2" }] }));
 const SparkCollision = lynaeAction("Spark Collision Lv. 3", { cast: Cast.Heavy, lacks: KALEIDOSCOPIC_PARADE,
-  minForte1: 120, totalFrames: 157, animPriority: { 154: 1 }, castPriority: 4, blocks: { swap: 84 }, type: Type.Basic,
+  minForte1: 120, endSkill: 157, animPriority: { 154: 1 }, castPriority: 4, blocks: { swap: 84 }, type: Type.Basic,
   bullets: [
     { hitFrame: 100, mv: 27778, energy: 411, concerto: 1480, offtune: 13150 },
     { hitFrame: 111, mv: 27778, energy: 411, concerto: 1480, offtune: 13150 },
@@ -83,7 +83,7 @@ const Outro = lynaeAction("Let's Hit the Road!", timed(FRAMES["1509038 AM_SkillQ
 }));
 
 const SpectralAnalysis = lynaeAction("Spectral Analysis", {
-  totalFrames: 0,
+  endSkill: 0,
   node: Node.Forte, cast: Cast.RuptureResponse, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 188075 }],
     scaling: Scaling.Tune
 });

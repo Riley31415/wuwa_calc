@@ -1,4 +1,4 @@
-import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, BuffTarget, Body } from "../../engine/def/stats.js";
+import { Rarity, Input, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, BuffTarget, Body } from "../../engine/def/stats.js";
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
@@ -51,19 +51,16 @@ const startDrain = (): void => {
 };
 const furiousReady = (): void => { applyCurrent(FURIOUS_READY, 1); };
 
-const Intro = lingyangAction("Lion Awakens", { cast: Cast.Intro, qteFrames: 67,
-  totalFrames: 101, blocks: { swap: 90 }, animPriority: { 0: 11, 101: 2 }, motionStop: [0, 58], bullets: [
-    { hitFrame: 59, mv: 6627, energy: 500, offtune: 6188 },
-    { hitFrame: 83, mv: 6627, energy: 500, offtune: 6188 },
-  ], updateBuffs: () => {
+const Intro = lingyangAction("Lion Awakens", timed(FRAMES["1104091 AM_SkillQTE"], { cast: Cast.Intro, castForte1: 0,
+  bullets: [{ hit: 1, mv: 6627 }, { hit: 2, mv: 6627 }], updateBuffs: () => {
     if (!isHeld(LIONS_SPIRIT_DRAIN)) addGain({ forte1: 40 });
     if (isHeld(LY_S2) && !isHeld(S2_COOLDOWN)) {
       addGain({ energy: 1000 });
       applyCurrent(S2_COOLDOWN, 1);
     }
   }, applyStats: () => { if (isHeld(LY_INHERENT_1)) addStat(Stat.MulMv, 50); }
-});
-const Outro = lingyangAction("Frosty Marks", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
+}));
+const Outro = lingyangAction("Frosty Marks", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 58794 }]
 });
 
@@ -99,7 +96,7 @@ const FuriousPunches = lingyangAction("Furious Punches", timed(FRAMES["1104045 A
     } }] }));
 
 const Liberation = lingyangAction("Strive: Lion's Vigor", timed(FRAMES["1104060 AM_Burst01"], { cast: Cast.Liberation,
-    cooldown: 60 * 20, updateBuffs: () => {
+    updateBuffs: () => {
     if (!isHeld(LIONS_SPIRIT_DRAIN)) addGain({ forte1: 60 });
     applyCurrent(LIONS_VIGOR, 1);
     if (isHeld(LY_S5)) queue(LiberationS5, 150);
@@ -107,24 +104,22 @@ const Liberation = lingyangAction("Strive: Lion's Vigor", timed(FRAMES["1104060 
 const LiberationS5 = lingyangAction("Liberation - Strive: Lion's Vigor (S5)", { node: Node.Liberation,
   type: Type.Liberation, bullets: [{ hitFrame: 0, mv: 20000, offtune: 42000 }] });
 
-const ENTRY_HIT = { hitFrame: 24, mv: 17237, energy: 260, concerto: 260, offtune: 6960, updateDebuffs: startDrain };
+const PoleHop = lingyangAction("Pole Hop", { cast: Cast.Basic, input: Input.None, endSkill: 0, type: null,
+  node: Node.Forte, updateBuffs: () => { if (isHeld(LY_INHERENT_2)) applyCurrent(DILIGENT_WINDOW, 1); } });
+// a direction held hops him to the next pole, whatever the priority, unless a press cut the move before
+const hopAt = (hitFrame: number) => ({ hitFrame, element: null, type: null, updateDebuffs: () => queue(PoleHop) });
+
+const ENTRY = [{ hit: 1, updateDebuffs: startDrain }, hopAt(57)];
 // opens no DILIGENT_WINDOW: wuwalab says it does, and is wrong
-const GloriousPlunge = lingyangAction("Glorious Plunge", { cast: Cast.Heavy, inputPriority: 1, minForte1: 100,
-  endPosition: Position.Midair, chainFrames: 54, totalFrames: 97, animPriority: { 0: 3, 36: 3 }, castPriority: 3,
-    node: Node.Forte,
-  bullets: [ENTRY_HIT], updateBuffs: () => {
+const GloriousPlunge = lingyangAction("Glorious Plunge", timed(FRAMES["1104010 AM_AttAck10"], { cast: Cast.Heavy,
+  inputPriority: 1, minForte1: 100, endPosition: Position.Midair, node: Node.Forte, bullets: ENTRY, updateBuffs: () => {
     applyCurrent(STRIDING_LION, 1);
     // if (isHeld(LY_INHERENT_2)) applyCurrent(DILIGENT_WINDOW, 1); // wuwalab is wrong, it shouldnt open the window
   }
-});
-const StridingLionEntry = lingyangAction("Striding Lion", { cast: Cast.Basic, inputPriority: 2,
-  after: [Intro, Liberation], minForte1: 100, endPosition: Position.Midair, chainFrames: 54, totalFrames: 97,
-    animPriority: { 0: 4,
-  36: 3 }, castPriority: 4, node: Node.Forte, type: Type.Heavy, bullets: [ENTRY_HIT], updateBuffs: () => {
-    applyCurrent(STRIDING_LION, 1);
-    if (isHeld(LY_INHERENT_2)) applyCurrent(DILIGENT_WINDOW, 1);
-  }
-});
+}));
+const StridingLionEntry = lingyangAction("Striding Lion", timed(FRAMES["1104007 AM_AttAck09"], { cast: Cast.Basic,
+  inputPriority: 2, after: [Intro, Liberation], minForte1: 100, endPosition: Position.Midair, node: Node.Forte,
+  type: Type.Heavy, bullets: ENTRY, updateBuffs: () => applyCurrent(STRIDING_LION, 1) }));
 
 const FMA1 = lingyangAction("Feral Gyrate 1", timed(FRAMES["1104021 AM_AirAttack01"],
     { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Midair, minForte1: 10, holds: STRIDING_LION,
@@ -140,7 +135,7 @@ const StormyKicks = lingyangAction("Stormy Kicks", timed(FRAMES["1104026 AM_AirA
   { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Midair, holds: STRIDING_LION, maxForte1: 9,
   node: Node.Forte, updateBuffs: () => revokeCurrent(STRIDING_LION) }));
 const Dismount = lingyangAction("Dismount", { cast: Cast.Jump, holds: STRIDING_LION, endPosition: Position.Grounded,
-  totalFrames: 20, animPriority: { 0: 9 }, castPriority: 8, node: Node.Forte,
+  endSkill: 20, animPriority: { 0: 9 }, castPriority: 8, node: Node.Forte,
   updateBuffs: () => revokeCurrent(STRIDING_LION)
 });
 const TailStrike = lingyangAction("Tail Strike", timed(FRAMES["1104016 AM_AirAttck_End_Pro"],
@@ -197,16 +192,17 @@ const DEMONS_TREMBLE: Buff = new Buff({
     const spent = runningAction(FMA1) ? 53 : runningAction(FMA2) ? 48 : runningAction(StormyKicks) ? 90 : Infinity;
     if (currentHit().hitFrame < spent) addStat(Stat.DmgBonus, 100, Type.Basic);
   },
-  afterAction: () => { if (casting(Cast.Basic)) revokeCurrent(DEMONS_TREMBLE); },
+  afterAction: () => { if (casting(Cast.Basic) && !runningAction(PoleHop)) revokeCurrent(DEMONS_TREMBLE); },
 });
 const LY_S6 = new Sequence({ name: "Lingyang S6: Demons Tremble, Divine Power Nigh" });
 const Roamer = lingyangAction("Mountain Roamer", timed(FRAMES["1104033 AM_AirSkill05"],
-  { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair, holds: STRIDING_LION, node: Node.Forte,
-  updateBuffs: roamerCast, bullets: [{ hit: 1, ...ROAMER_HIT, updateDebuffs: s6Grant }, { hit: 2, ...ROAMER_HIT }] }));
+  { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair, minForte1: 10, holds: STRIDING_LION,
+  node: Node.Forte, updateBuffs: roamerCast,
+  bullets: [{ hit: 1, ...ROAMER_HIT, updateDebuffs: s6Grant }, { hit: 2, ...ROAMER_HIT }, hopAt(56)] }));
 const RoamerDiligent = lingyangAction("Mountain Roamer (Diligent Practice)",
   timed(FRAMES["1104033 AM_AirSkill05 被动充能激活"], { cast: Cast.Skill, inputPriority: 2, castPosition: Position.Midair,
-  holds: DILIGENT_WINDOW, node: Node.Forte, updateBuffs: roamerCast,
-  bullets: [{ hit: 1, ...ROAMER_HIT, updateDebuffs: s6Grant }, { hit: 3, ...ROAMER_HIT }] }));
+  minForte1: 10, holds: DILIGENT_WINDOW, node: Node.Forte, updateBuffs: roamerCast,
+  bullets: [{ hit: 1, ...ROAMER_HIT, updateDebuffs: s6Grant }, { hit: 3, ...ROAMER_HIT }, hopAt(56)] }));
 
 const LY_TB_BASE = tuneBreak(94, 94, [0, 94], [0, 70], [[72, 160000]]);
 const LY_TUNE_BREAK = LY_TB_BASE.variant(LY_TB_BASE.label, { updateBuffs: () => revokeCurrent(STRIDING_LION) });
@@ -244,9 +240,9 @@ const LY_ROTATION_BASIC = new Rotation([
   Intro, MECH_ABOMINATION, SENTRY_CONSTRUCT.commit(0, DODGE), LAMPYLUMEN_MYRIAD_1, LAMPYLUMEN_MYRIAD_2,
     LAMPYLUMEN_MYRIAD_3.commit(0, DODGE),
   Liberation, StridingLionEntry,
-  FMA1, MountainRoamer, FMA2, MountainRoamer,
-  FMA1, MountainRoamer, FMA2, MountainRoamer,
-  FMA1, MountainRoamer, //FMA2.instant(), MountainRoamer, // best is 9 skill in practice?
+  MountainRoamer, MountainRoamer, MountainRoamer, MountainRoamer,
+  MountainRoamer, MountainRoamer, MountainRoamer, MountainRoamer,
+  //FMA2.instant(), MountainRoamer, // best is 9 skill in practice?
   StormyKicks.insta(),
   Outro,
 ]);

@@ -2,7 +2,7 @@ import { Cast, Position, SUBTYPE_BITS, isDodge } from "../def/stats.js";
 import type { Type, Subtype } from "../def/stats.js";
 import type { Action, Cooldown } from "../def/action.js";
 import type { Bullet } from "../def/actiondef.js";
-import { ctx, noteMutation, tagWord, applied as appliedRecord, consumed as consumedRecord } from "../state/runtime.js";
+import { ctx, guardMutation, tagWord, applied as appliedRecord, consumed as consumedRecord } from "../state/runtime.js";
 import type { Gear, Trigger } from "../def/gear.js";
 import type { State } from "../state/state.js";
 import type { TeamMember } from "../state/member.js";
@@ -73,8 +73,8 @@ export const castFrame = (): number => (ctx.act!.half === "hit" || ctx.act!.half
 const cooldownOf = (of: Action | Cooldown): Cooldown | null => ("wait" in of ? of : of.cooldown);
 
 export function chainAs(action: Action | null): void {
-  noteMutation(0x5e, 1);
-  if (ctx.dryRun || !action) return;
+  guardMutation();
+  if (!action) return;
   ctx.slot!.chainKept = action;
 }
 export const nextPresses = (): Iterable<Action> => ctx.nextPresses();
@@ -107,18 +107,18 @@ const missed = (ok: boolean): boolean => {
 };
 
 export function resetCooldown(of: Action | Cooldown, charges = Infinity): void {
-  noteMutation(0x5c, 1);
+  guardMutation();
   const cd = cooldownOf(of);
-  if (ctx.dryRun || !cd) return;
+  if (!cd) return;
   const s = ctx.slot!.cooldownAt(cd, ctx.state!.frame);
   s.charges = Math.min(cd.charges(), s.charges + charges);
   if (s.charges === cd.charges()) s.next = Infinity;
 }
 
 export function reduceCooldown(of: Action | Cooldown, frames: number): void {
-  noteMutation(0x5d, frames);
+  guardMutation();
   const cd = cooldownOf(of);
-  if (ctx.dryRun || !cd) return;
+  if (!cd) return;
   const s = ctx.slot!.cooldownAt(cd, ctx.state!.frame);
   if (s.next === Infinity) return;
   s.next -= frames;

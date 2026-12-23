@@ -207,7 +207,7 @@ export function teamCell(sections: ChainGroup[][], slotHue: Map<string, string>)
         const cost = atDelays(snap.delays, () => snap.action.cost());
         let root = snap.action;
         while (root.formOf) root = root.formOf;
-        const frames = off ? root.totalFrames : cost.action + cost.global;
+        const frames = off ? root.endSkill : cost.action + cost.global;
         bars.push({ dmg: avg, frames, color: acts[at]!.color, act: at });
       });
     }

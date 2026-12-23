@@ -62,7 +62,7 @@ const Skill = phoebeAction("To Where Light Shines", timed(FRAMES["1506101 AM_Ski
 const SkillTeleport = phoebeAction("To Where Light Shines (Teleport)", timed(FRAMES["1506102 AM_Skill05"],
   { cast: Cast.Skill, inputPriority: 1, after: [Skill], holds: RING_OF_MIRRORS, cooldown: 42 }));
 const Refracted = phoebeAction("Skill - Ring of Mirrors: Refracted Holy Light", {
-  totalFrames: 18,
+  endSkill: 18,
   node: Node.Skill, type: Type.Basic, bullets: [{ hitFrame: 6, mv: 1492 }, { hitFrame: 18, mv: 1492 }],
 });
 

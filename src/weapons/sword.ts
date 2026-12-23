@@ -1,10 +1,11 @@
 import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, isType, isActive, onCast, onType, onInflict, revokeCurrent, applyCurrent, applyTeam, stacksOfEnemy, revokeTeam, isHeld, stacksOf, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { casting, isType, isActive, onCast, onType, onInflict, both, revokeCurrent, applyCurrent, applyTeam, stacksOfEnemy, revokeTeam, isHeld, stacksOf, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { consumedConcerto, gainedUnison } from "../engine/def/unison.js";
 import { TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 import { AERO_EROSION, FUSION_BURST, GLACIO_CHAFE, HAVOC_BANE } from "../engine/def/status.js";
+import { stackEvery, stackPerEcho } from "./shared.js";
 
 export const BLAZING_BRILLIANCE = refinements((r, rank) => {
   // no duration below 14 stacks; reaching 14 starts the 12s, and no stack lands while it runs
@@ -37,17 +38,15 @@ export const RED_SPRING = refinements((r, rank) => {
     stats: [[Stat.DmgBonus, [10, 12.5, 15, 17.5, 20][r]!, Type.Basic]], perStack: true,
   });
   const RED_SPRING_CONSUME = new Buff({
-    name: `Red Spring: Beyond the Cycle${rank}`, duration: 60 * 10,
+    name: `Red Spring: Beyond the Cycle${rank} (concerto)`, duration: 60 * 10, lostOnSwap: true,
     stats: [[Stat.DmgBonus, [40, 50, 60, 70, 80][r]!, Type.Basic]],
   });
   return new Weapon({
     id: 21020026,
     weaponType: WeaponType.Sword, name: `Red Spring${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [
-      { on: onType(Type.Basic), buff: RED_SPRING_BASIC, onHit: true },
-      { on: consumedConcerto, buff: RED_SPRING_CONSUME },
-    ],
+    afterHit: stackEvery(60, onType(Type.Basic), RED_SPRING_BASIC),
+    grants: [{ on: consumedConcerto, buff: RED_SPRING_CONSUME }],
   });
 });
 
@@ -79,7 +78,6 @@ export const EMERALD_SENTENCE = refinements((r, rank) => {
     duration: 60 * 30,
     stats: [[Stat.DmgBonus, [20, 25, 30, 35, 40][r]!, Type.Echo]],
   });
-  const BAMBOO_READY = new Buff({ duration: 60 * 10 });
   const BAMBOO_CLEAVER: Buff = new Buff({
     name: `Emerald Sentence: Bamboo Cleaver${rank}`, maxStacks: 2, duration: 60 * 12, lostOnSwap: true,
     stats: [[Stat.DmgBonus, [30, 37.5, 45, 52.5, 60][r]!, Type.Heavy]], perStack: true,
@@ -88,15 +86,13 @@ export const EMERALD_SENTENCE = refinements((r, rank) => {
     id: 21020066,
     weaponType: WeaponType.Sword, name: `Emerald Sentence${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [
-      { on: onCast(Cast.Intro), buff: HEART_SETTLES_TEAM, to: BuffTarget.Team },
-      { on: () => casting(Cast.Intro) || casting(Cast.Basic), buff: BAMBOO_READY },
-      { on: () => casting(Cast.Echo) && isHeld(BAMBOO_READY), buff: BAMBOO_CLEAVER },
-    ],
+    updateBuffs: stackPerEcho(BAMBOO_CLEAVER),
+    grants: [{ on: onCast(Cast.Intro), buff: HEART_SETTLES_TEAM, to: BuffTarget.Team }],
   });
 });
 
 export const GLINT_OF_CLOUDS = refinements((r, rank) => {
+  const EVILS_GAP = new Buff({ duration: 30 });
   const EVILS_SCOURGE: Buff = new Buff({
     name: `Glint of Clouds: Evil's Scourge${rank}`, maxStacks: 5,
     duration: () => (stacksOf(EVILS_SCOURGE) >= 5 ? 60 * 30 : 60 * 2),
@@ -109,13 +105,16 @@ export const GLINT_OF_CLOUDS = refinements((r, rank) => {
     id: 21020106,
     weaponType: WeaponType.Sword, name: `Glint of Clouds${rank}`,
     stats: [[Stat.BaseAtk, 500], [Stat.CritRate, 36], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onInflict(TUNE_STRAIN_SHIFTING), buff: EVILS_SCOURGE }],
+    grants: [
+      { on: both(onInflict(TUNE_STRAIN_SHIFTING), () => !isHeld(EVILS_GAP)), buff: EVILS_SCOURGE },
+      { on: both(onInflict(TUNE_STRAIN_SHIFTING), () => !isHeld(EVILS_GAP)), buff: EVILS_GAP },
+    ],
   });
 });
 
 export const FROSTBURN = refinements((r, rank) => {
   const SELF_NO_MORE = new Buff({
-    name: `Frostburn: Self No More${rank}`,
+    name: `Frostburn: Self No More${rank}`, duration: 60 * 6,
     stats: [[Stat.Amp, [28, 35, 42, 49, 56][r]!, Attribute.Glacio], [Stat.DefIgnore, [10, 12.5, 15, 17.5, 20][r]!,
       Type.Liberation]],
   });

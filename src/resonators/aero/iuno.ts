@@ -50,12 +50,12 @@ const MA1 = iunoAction("Moonbow 1", timed(FRAMES["1410101 AM_Attack01_Ex"], { ca
 const MDC = iunoAction("Moonbow", timed(FRAMES["1410500 AM_Attack02_Ex_LimitDodge"], { cast: Cast.DodgeCounter,
   holds: NEW_MOON, type: Type.Liberation, castConcerto: 0, castForte1: 0 }));
 
-const Skill = iunoAction("Pulse of Origins", timed(FRAMES["1410201 AM_Skill01"], { cast: Cast.Skill, cooldown: 60 * 6,
+const Skill = iunoAction("Pulse of Origins", timed(FRAMES["1410201 AM_Skill01"], { cast: Cast.Skill,
     updateBuffs: () => {
   if (!isHeld(LUNAR_CYCLE)) applyCurrent(CLOSING_REFRAIN_READY, 1);
 } }));
 const ESkill = iunoAction("Closing Refrain", timed(FRAMES["1410202 AM_Skill02"], { cast: Cast.Skill, inputPriority: 1,
-    holds: CLOSING_REFRAIN_READY, cooldown: 60 * 8, updateBuffs: () => revokeCurrent(CLOSING_REFRAIN_READY),
+    holds: CLOSING_REFRAIN_READY, updateBuffs: () => revokeCurrent(CLOSING_REFRAIN_READY),
     afterAction: () => {
     if (!isHeld(LUNAR_CYCLE)) revokeCurrent(NEW_MOON);
     applyCurrent(LUNAR_CYCLE, 1);
@@ -66,7 +66,7 @@ const MSkill = iunoAction("Arc Beyond the Edge", timed(FRAMES["1410204 AM_Skill0
   castForte1: 0 }));
 
 const Liberation = iunoAction("Beneath Lunar Tides", timed(FRAMES["1410300 AM_Burst01"], { cast: Cast.Liberation,
-    cooldown: 60 * 25, afterAction: () => {
+    afterAction: () => {
     if (!isHeld(LUNAR_CYCLE)) revokeCurrent(NEW_MOON);
     applyCurrent(LUNAR_CYCLE, 1);
   } }));
@@ -75,7 +75,7 @@ const Intro = iunoAction("Illuminated Manifestation", timed(FRAMES["1410600 AM_S
     { cast: Cast.Intro, updateBuffs: () => {
   if (!isHeld(LUNAR_CYCLE)) applyCurrent(CLOSING_REFRAIN_READY, 1);
 } }));
-const Outro = iunoAction("From Gloom to Gleam", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
+const Outro = iunoAction("From Gloom to Gleam", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 10000 }],
   updateBuffs: () => queueQTE(IUNO_OUTRO)
 });

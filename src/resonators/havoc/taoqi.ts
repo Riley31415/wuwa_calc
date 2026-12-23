@@ -35,7 +35,7 @@ const DC = taoqiAction("Concealed Edge", timed(FRAMES["1601022 AM_LimitAttack"],
 const HA = taoqiAction("Concealed Edge", timed(FRAMES["1601011 AM_Skill01_End"],
   { cast: Cast.Heavy, castStamina: -3000 }));
 // never valid: it answers an enemy attack, and none is modelled
-// const Parry = taoqiAction("Heavy - Strategic Parry", { input: Input.BasicHold, valid: () => false, totalFrames: 61,
+// const Parry = taoqiAction("Heavy - Strategic Parry", { input: Input.BasicHold, valid: () => false, endSkill: 61,
 // animPriority: { 0: 5, 30: 2 }, castPriority: 5, node: Node.Normal, cast: Cast.Heavy, type: Type.Basic, bullets: [
 //     { hitFrame: 4, mv: 7870, energy: 346, concerto: 500, updateDebuffs: () => heavylifting() },
 //   ]});
@@ -46,17 +46,16 @@ const counterHit = (): void => {
 };
 
 const Skill = taoqiAction("Fortified Defense", timed(FRAMES["1601030 AM_Skill02"],
-    { cast: Cast.Skill, cooldown: 60 * 15, updateBuffs: () => {
+    { cast: Cast.Skill, updateBuffs: () => {
   applyCurrent(ROCKSTEADY, 3);
 }, bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
 
-const Liberation = taoqiAction("Unmovable", timed(FRAMES["1601040 AM_Burst01"], {
-  // the drop to 2 at 124 is left out: it let a dodge cut this inside its time stop (untested)
-  animPriority: { 0: 10 }, cooldown: 60 * 16, cast: Cast.Liberation, scaling: Scaling.Def }));
+const Liberation = taoqiAction("Unmovable", timed(FRAMES["1601040 AM_Burst01"], { cast: Cast.Liberation,
+  scaling: Scaling.Def }));
 
 const Intro = taoqiAction("Defense Formation", timed(FRAMES["1601061 AM_SkillQte"], { cast: Cast.Intro }));
 
-const Outro = taoqiAction("Iron Will", { cast: Cast.Outro, totalFrames: 0,
+const Outro = taoqiAction("Iron Will", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(IRON_WILL)
 });
 

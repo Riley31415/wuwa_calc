@@ -26,7 +26,7 @@ const MA_SWAPIN = MA.onInput(Input.SwapIn, timed(FRAMES["1203007 AM_AirSkill01_E
 const DC = encoreAction("Wooly Attack", timed(FRAMES["1203407 AM_Attack03_LimitDodge"], { cast: Cast.DodgeCounter }));
 
 const Skill1 = encoreAction("Flaming Woolies", timed(FRAMES["1203200 AM_Skill03_1"],
-  { cast: Cast.Skill, cooldown: 60 * 10 }));
+  { cast: Cast.Skill }));
 const Skill2 = encoreAction("Energetic Welcome", timed(FRAMES["1203201 AM_Skill04"],
   { cast: Cast.Skill, inputPriority: 1, after: [Skill1] }));
 
@@ -68,14 +68,14 @@ const UBA4 = encoreAction("Cosmos: Frolicking 4", timed(FRAMES["1203305 AM_Burst
 const CosmosHeavy = encoreAction("Cosmos: Heavy Attack", timed(FRAMES["1203101 AM_Burst_Attack10"],
   { inputPriority: 1, holds: COSMOS_RAVE, ...RAVE, node: Node.Liberation, cast: Cast.Heavy }));
 const USkill = encoreAction("Cosmos: Rampage", timed(FRAMES["1203202 AM_Burst_Attack03"],
-  { inputPriority: 1, holds: COSMOS_RAVE, ...RAVE, cooldown: 60 * 4, node: Node.Liberation, cast: Cast.Skill }));
+  { inputPriority: 1, holds: COSMOS_RAVE, ...RAVE, node: Node.Liberation, cast: Cast.Skill }));
 const CosmosDodgeCounter = encoreAction("Cosmos", timed(FRAMES["1203408 AM_Burst_Attack_LimitDodge"],
   { holds: COSMOS_RAVE, ...RAVE, node: Node.Liberation, cast: Cast.DodgeCounter }));
 const FHA = encoreAction("Cosmos Rupture", timed(FRAMES["1203311 AM_Skill02"], { inputPriority: 2, minForte1: 100,
   holds: COSMOS_RAVE, ...RAVE, node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation, ...SPEND_MAYHEM }));
 
 const Intro = encoreAction("Woolies Helpers", timed(FRAMES["1203601 AM_SkillQte"], { cast: Cast.Intro }));
-const Outro = encoreAction("Thermal Field", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
+const Outro = encoreAction("Thermal Field", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 17676 }, { hitFrame: 90, mv: 17676 }, { hitFrame: 180, mv: 17676 },
   { hitFrame: 270, mv: 17676 }]});
 

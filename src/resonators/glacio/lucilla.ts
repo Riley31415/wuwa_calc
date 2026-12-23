@@ -17,7 +17,7 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { GLOMMOTH_MAINSLOT, QUIET_SNOWFALL_2PC, QUIET_SNOWFALL_5PC, GLOMMOTH } from "../../echoes/lahairoi.js";
-import { timed } from "../timed.js";
+import { alone, timed } from "../timed.js";
 import FRAMES from "../../../import/1109.json" with { type: "json" };
 
 function lucillaAction(id: string, def: object): Action {
@@ -32,13 +32,9 @@ const CHAFE_RUNGS: (Action | null)[] = GLACIO_CHAFE_ACTIONS.map((a) => a?.varian
 const REMINISCENCE = new Buff({ name: "Lucilla: Reminiscence" });
 const Intro = lucillaAction("Clip It", timed(FRAMES["1109601 AM_Skill_QTE"], { cast: Cast.Intro, lacks: REMINISCENCE,
   updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1), bullets: [{ hit: 1, ...CHAFES }] }));
-const HardCut = lucillaAction("Clip It: Hard Cut", { cast: Cast.Intro, qteFrames: 5,
-  holds: REMINISCENCE, chainFrames: 52, totalFrames: 53, animPriority: { 52: 0 }, blocks: { swap: 52 },
-    motionStop: [5, 51],
-  bullets: [{ hitFrame: 27, mv: 14941, energy: 1209,
-    concerto: 493, offtune: 6680, ...CHAFES }], updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1)
-});
-const Outro = lucillaAction("Montage", { cast: Cast.Outro, totalFrames: 0,
+const HardCut = lucillaAction("Clip It: Hard Cut", timed(FRAMES["1109601 AM_Skill_SpQTE"], { cast: Cast.Intro,
+  holds: REMINISCENCE, bullets: [{ hit: 1, ...CHAFES }], updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1) }));
+const Outro = lucillaAction("Montage", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     if (isHeld(MODE_CHAFE)) applyTeam(MONTAGE_CHAFE, 1);
     else queueQTE(MONTAGE_HANDOFF);
@@ -52,29 +48,15 @@ const MA = lucillaAction("Snapshot Plunge", timed(FRAMES["1109006 AM_AirAttack_E
 const DC = lucillaAction("Snapshot", timed(FRAMES["1109501 AM_Attack02_LimitDodge"], { cast: Cast.DodgeCounter }));
 
 const SKILL_CD = new Cooldown({ frames: 60 * 16 });
-const Compensate = lucillaAction("Compensate", { cast: Cast.Skill, lacks: REMINISCENCE, totalFrames: 60,
-  castPriority: 5,
-  cooldown: SKILL_CD, bullets: [
-    { hitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
-    { hitFrame: 22, commitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
-    { hitFrame: 28, commitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
-    { hitFrame: 53, mv: 24907, energy: 931, concerto: 308, offtune: 4176, forte1: 25 },
-  ], updateBuffs: () => reduceCooldown(SKILL_CD, 60 * 8)
-});
-const Spotlight = lucillaAction("Spotlight", { cast: Cast.Skill, input: Input.SkillHold, lacks: REMINISCENCE,
-  totalFrames: 107, castPriority: 5, blocks: { swap: 101 }, cooldown: SKILL_CD, bullets: [
-    { hitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
-    { hitFrame: 22, commitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
-    { hitFrame: 28, commitFrame: 16, mv: 1326, energy: 42, concerto: 69, offtune: 1334 },
-    { hitFrame: 57, mv: 8235, energy: 419, concerto: 102, offtune: 1381 },
-    { hitFrame: 70, mv: 8235, energy: 419, concerto: 102, offtune: 1381 },
-    { hitFrame: 101, mv: 27448, energy: 1394, concerto: 2340, offtune: 4602, forte1: 50,
-      updateDebuffs: () => {
-        if (isHeld(MODE_CHAFE)) applyEnemy(GLACIO_CHAFE, 1);
-      } },
-    { hitFrame: 143, commitFrame: 101, mv: 10980, energy: 558, concerto: 136, offtune: 1841 },
-  ]
-});
+const Compensate = lucillaAction("Compensate", timed([FRAMES["1109201 AM_Skill01_Start"],
+  FRAMES["1109202 AM_Skill01_End1"]], { cast: Cast.Skill, lacks: REMINISCENCE, cooldown: SKILL_CD,
+  updateBuffs: () => reduceCooldown(SKILL_CD, 60 * 8) }));
+const Spotlight = lucillaAction("Spotlight", timed([FRAMES["1109201 AM_Skill01_Start"],
+  FRAMES["1109203 AM_Skill01_End2"]], { cast: Cast.Skill, input: Input.SkillHold, lacks: REMINISCENCE,
+  cooldown: SKILL_CD, bullets: [{ hit: 6, updateDebuffs: () => {
+    if (isHeld(MODE_CHAFE)) applyEnemy(GLACIO_CHAFE, 1);
+  } }]
+  }));
 const BA2 = lucillaAction("Snapshot 2", timed(FRAMES["1109002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA1, MA, Compensate,
   Spotlight] }));
@@ -82,7 +64,7 @@ const BA3 = lucillaAction("Snapshot 3 - Commendable", timed(FRAMES["1109005 AM_A
   { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC] }));
 
 const Liberation = lucillaAction("Clear As Day", timed(FRAMES["1109401 AM_Burst01"], { cast: Cast.Liberation,
-    minForte1: 150, lacks: REMINISCENCE, cooldown: 60 * 25, type: Type.Echo, castForte1: -150,
+    minForte1: 150, lacks: REMINISCENCE, type: Type.Echo, castForte1: -150,
     updateDebuffs: () => addGain({ forte1: 150 }), updateBuffs: () => {
     applyCurrent(LIB_SELF_DMG, 1);
     applyCurrent(REMINISCENCE, 1);
@@ -104,23 +86,16 @@ const UBA3 = lucillaAction("Tracing Forms 3", timed(FRAMES["1109103 AM_Attack_Sp
       } }] }));
 
 const OBLIVION_ECHO = [1, 2, 3].map((n) => lucillaAction(`Oblivion ${n}`, { cast: Cast.Basic, input: Input.None,
-  totalFrames: 0, castPriority: 2, node: Node.Forte, subcast: Cast.Echo, type: Type.Echo,
+  endSkill: 0, castPriority: 2, node: Node.Forte, subcast: Cast.Echo, type: Type.Echo,
   bullets: [{ hitFrame: 0, mv: 28548, offtune: 9600 }], castForte1: -50 }));
-const OBLIVION_CHAFE = [1, 2, 3].map((n) => lucillaAction(`Forte - Oblivion ${n} (Chafe)`, { totalFrames: 0,
+const OBLIVION_CHAFE = [1, 2, 3].map((n) => lucillaAction(`Forte - Oblivion ${n} (Chafe)`, { endSkill: 0,
   node: Node.Forte, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 28548, offtune: 9600 }], castForte1: -50,
   ...CHAFES }));
 const OBLIVIONS: ReadonlySet<Action> = new Set([...OBLIVION_ECHO, ...OBLIVION_CHAFE]);
 
-const LettingGo = lucillaAction("Letting It Go", { cast: Cast.Basic, input: Input.Auto, inputPriority: 2, after: [UBA3],
-  holds: REMINISCENCE, chainFrames: 61, totalFrames: 78, animPriority: { 0: 4 }, blocks: { swap: 90 },
-    node: Node.Liberation,
-  type: Type.Echo, bullets: [
-    { hitFrame: 0, mv: 8481, energy: 34, concerto: 79, offtune: 3652 },
-    { hitFrame: 12, commitFrame: 0, mv: 8481, energy: 34, concerto: 79, offtune: 3652 },
-    { hitFrame: 24, commitFrame: 0, mv: 8481, energy: 34, concerto: 79, offtune: 3652 },
-    { hitFrame: 54, mv: 59364, energy: 234, concerto: 2551, offtune: 25558 },
-  ], updateBuffs: () => revokeCurrent(REMINISCENCE)
-});
+const LettingGo = lucillaAction("Letting It Go", timed(alone(FRAMES["1109103 AM_Attack_Sp04"]), { cast: Cast.Basic,
+  input: Input.Auto, inputPriority: 2, after: [UBA3], holds: REMINISCENCE, node: Node.Liberation, type: Type.Echo,
+  bullets: [{ at: "concerto" }], updateBuffs: () => revokeCurrent(REMINISCENCE) }));
 
 const MODE_ECHO = new ResonanceMode({ name: "Resonance Mode - Echo" });
 const MODE_CHAFE = new ResonanceMode({

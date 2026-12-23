@@ -48,7 +48,7 @@ const SPRING = { cast: Cast.Skill, endPosition: Position.Midair, scaling: Scalin
   applyTeam(ENRICHMENT, 2);
 } };
 const ESkill = suisuiAction("Awakening Spring", timed(FRAMES["1110010 AM_Skill02"], { inputPriority: 1, minForte1: 120,
-  ...SPRING, cooldown: 60 * 15 }));
+  ...SPRING }));
 const ESkillSky = suisuiAction("Awakening Spring (Sky Over Water)", timed(FRAMES["1110010 AM_Skill02 ceaf58f4"],
   { inputPriority: 2, minForte1: 120, ...SPRING, cooldown: SKY_CD }));
 
@@ -73,7 +73,7 @@ const FSkill = suisuiAction("Vernal Screen: Drizzle Stance", timed(FRAMES["11101
   { cast: Cast.Skill, endPosition: Position.Grounded, inputPriority: 3, holds: DRIZZLE_STANCE, cooldown: SKILL_CD }));
 
 const Liberation = suisuiAction("Song of Thoroughfare", timed(FRAMES["1110016 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 25, endPosition: Position.Midair, updateBuffs: () => applyTeam(CEASELESS_LANDSCAPE, 1) }));
+  endPosition: Position.Midair, updateBuffs: () => applyTeam(CEASELESS_LANDSCAPE, 1) }));
 
 const JADE = { cast: Cast.Intro, endPosition: Position.Midair, scaling: Scaling.Hp,
     updateBuffs: () => applyCurrent(DRIZZLE_STANCE, 1), updateDebuffs: () => {
@@ -95,7 +95,7 @@ const ENRICHMENT = new Buff({
 const SKY_FORMS = new Set([ESkillSky, IntroSky]);
 const SPRINGS_BIRTH = coordinatedBuff("Suisui: Spring's Birth", 20, () => SUISUI_RESONATOR, heal, { every: 2 });
 
-const Outro = suisuiAction("Rippling Waters", { cast: Cast.Outro, totalFrames: 0,
+const Outro = suisuiAction("Rippling Waters", { cast: Cast.Outro, endSkill: 0,
   resetForte2: true, updateBuffs: () => {
     revokeCurrent(DRIZZLE_STANCE);
     applyTeam(RIPPLING_WATERS, 1);
@@ -163,7 +163,7 @@ const ROAMING_TRANSCENDENT = new Buff({
 });
 
 const PlumeStep = suisuiAction("Outro - Plume Step", {
-  totalFrames: 0,
+  endSkill: 0,
   bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
     applyEnemy(GLACIO_CHAFE, 1);
     applyCurrent(HEALS, 1);

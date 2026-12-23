@@ -18,7 +18,7 @@ import { NM_KELPIE_MAINSLOT, WINDWARD_5PC } from "../../echoes/rinascita.js";
 import { CARTETHYIA_RESONATOR } from "./cartethyia.js";
 import { CIACCONA_RESONATOR } from "./ciaccona.js";
 import { ROVER_AERO_RESONATOR } from "./rover_aero.js";
-import { timedAs } from "../timed.js";
+import { alone, timedAs } from "../timed.js";
 import FRAMES from "../../../import/1404.json" with { type: "json" };
 
 const timed = timedAs({ forte1: null, forte2: "forte1" });
@@ -27,11 +27,9 @@ function jiyanAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
 }
 
-const HA = jiyanAction("Lone Lance", timed(FRAMES["1404100 AM_attack6"],
-  { cast: Cast.Heavy, bullets: [{ hit: 1, forte1: 2 }, { hit: 2, forte1: 2 }, { hit: 3, forte1: 2 },
-  { hit: 4, forte1: 2 }, { hit: 5, forte1: 2 }, { hit: 6, forte1: 2 }] }));
-const HA3 = jiyanAction("Abyssal Slash", { cast: Cast.Heavy, after: [HA], totalFrames: 37, castPriority: 2,
-  bullets: [{ hitFrame: 22, mv: 8171, energy: 102, concerto: 205, offtune: 3288, forte1: 2 }] });
+const HA = jiyanAction("Lone Lance", timed(FRAMES["1404100 AM_attack6"], { cast: Cast.Heavy }));
+const HA3 = jiyanAction("Abyssal Slash", timed(alone(FRAMES["1404100 AM_attack6_1"]),
+  { cast: Cast.Heavy, after: [HA] }));
 
 const MA = jiyanAction("Lone Lance Plunge", timed(FRAMES["1404007 AM_AirAttack02_End01 midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));

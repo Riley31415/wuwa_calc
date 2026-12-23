@@ -93,7 +93,7 @@ function cutIntoAnimatedOutro(lines: ChainGroup[]): Set<ResolvedSnapshot> {
     let outro = snaps[k]?.action;
     if (!outro || outro.cast !== Cast.Outro) continue;
     while (outro.formOf) outro = outro.formOf;
-    if (outro.totalFrames > 0) out.add(s);
+    if (outro.endSkill > 0) out.add(s);
   }
   return out;
 }
@@ -132,7 +132,7 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     snap.action.input === Input.Auto;
   const isShortLine = (line: ChainGroup) => isShort(line.members?.[0] ?? line.snap);
 
-  const endOf = (s: ResolvedSnapshot): number => (s.action.cast === Cast.Outro ? s.frame + s.action.totalFrames
+  const endOf = (s: ResolvedSnapshot): number => (s.action.cast === Cast.Outro ? s.frame + s.action.endSkill
     : s.triggered && s.hitAt !== undefined ? s.hitAt : s.frame + s.frames + (s.swapFrames ?? 0));
   const partOf = (snap: ResolvedSnapshot, avg: number, shown: ResolvedSnapshot): ReportPart => {
     const part = rowValues(snap, { mv: landedMv(snap), avg });

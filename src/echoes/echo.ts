@@ -22,23 +22,23 @@ export class EchoAction extends Action {
 const STAND_UP = 10;
 export class TransformEcho extends EchoAction {
   constructor(name: string, def: EchoDef) {
-    const { totalFrames = 60, blocks } = def, arrival = blocks?.arrival ?? blocks?.morph ??
-      Math.max(0, totalFrames - STAND_UP);
-    super(name, { input: Input.Echo, cast: Cast.Echo, castPriority: 5, fieldFrames: Math.max(totalFrames, arrival +
-      STAND_UP), ...def, totalFrames, blocks: { morph: totalFrames, ...blocks, arrival } });
+    const { endSkill = 60, blocks } = def, arrival = blocks?.arrival ?? blocks?.morph ??
+      Math.max(0, endSkill - STAND_UP);
+    super(name, { input: Input.Echo, cast: Cast.Echo, castPriority: 5, fieldFrames: Math.max(endSkill, arrival +
+      STAND_UP), ...def, endSkill, blocks: { morph: endSkill, ...blocks, arrival } });
   }
 }
 
 export class PseudoTransformEcho extends EchoAction {
   constructor(name: string, def: EchoDef) {
-    super(name, { input: Input.Echo, cast: Cast.Echo, totalFrames: 33, animPriority: { 0: 5 }, castPriority: 5,
+    super(name, { input: Input.Echo, cast: Cast.Echo, endSkill: 33, animPriority: { 0: 5 }, castPriority: 5,
       ...def });
   }
 }
 
 export class SummonEcho extends EchoAction {
   constructor(name: string, def: EchoDef) {
-    super(name, { input: Input.Echo, cast: Cast.Echo, totalFrames: 12, animPriority: { 0: 8 }, castPriority: 1,
+    super(name, { input: Input.Echo, cast: Cast.Echo, endSkill: 12, animPriority: { 0: 8 }, castPriority: 1,
       keepsChain: true, timing: Timing.Summon, ...def });
   }
 }
@@ -46,6 +46,6 @@ export class SummonEcho extends EchoAction {
 // a summon on its own ability: it throws no gourd, so its caster is never slowed
 export class InstaSummonEcho extends SummonEcho {
   constructor(name: string, def: EchoDef) {
-    super(name, { totalFrames: 0, ...def });
+    super(name, { endSkill: 0, ...def });
   }
 }

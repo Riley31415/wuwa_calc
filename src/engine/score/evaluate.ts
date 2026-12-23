@@ -1,5 +1,5 @@
-import { setPhaseMask, clearHookLog, actionHook, capCounts, capHooks, capList, capture, CAST_PHASES, END_PHASES, hasConversions, HIT_PHASES, logPhase, ON_HIT_PHASES, phaseMask, runGlobals, runPhase } from "./phases.js";
-import { clearPrimaryAvg, anyNonZero, avgOf, cachedBase, dryVariants, primaryAvg, scorePart, scoreWithAfter } from "./variants.js";
+import { setPhaseMask, clearHookLog, actionHook, capCounts, capHooks, capList, capture, CAST_PHASES, END_PHASES, hasConversions, HIT_PHASES, logPhase, ON_HIT_PHASES, runGlobals, runPhase } from "./phases.js";
+import { clearPrimaryAvg, anyNonZero, avgOf, cachedBase, convertVariants, primaryAvg, scorePart } from "./variants.js";
 import { Stat, Cast, Position, POSITION_NAME, Input } from "../def/stats.js";
 import { Timing, splitStop, DELAYS } from "../def/actiondef.js";
 import type { EnemyStat } from "../def/stats.js";
@@ -7,7 +7,7 @@ import type { Action } from "../def/action.js";
 import { swapInPress } from "../play/inputs.js";
 import type { ActionField } from "../def/field.js";
 import { bank, UNIT_FORTE, erWindow, NO_CAPS } from "../state/gauges.js";
-import { ctx, tagWordOf, replay, READ_APPLY, READ_CONVERT, applied as appliedRecord, hookReads, noteBackground } from "../state/runtime.js";
+import { ctx, tagWordOf, replay, applied as appliedRecord, noteBackground } from "../state/runtime.js";
 import { PHASE_COUNT } from "../def/gear.js";
 import type { Gear } from "../def/gear.js";
 import type { TeamMember } from "../state/member.js";
@@ -43,7 +43,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   const realStart = state.real;
   let charged = action.cost();
   if (castSide && action.gameWait) {
-    state.waitUntil = state.frame + action.totalFrames;
+    state.waitUntil = state.frame + action.endSkill;
     const len = state.realOf(state.waitUntil) - realStart;
     charged = { action: len, timestop: 0, global: 0, total: len };
   } else if (castSide && !triggered && state.real >= state.playsTo) state.waitUntil = 0;
@@ -116,7 +116,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   capture(slot, state);
   const heldPools = ctx.tracing ? heldPoolsOf(state, slot) : null;
   let pre: StatRow | null = null, constRow: StatRow | null = null;
-  let anyDry = false;
+  let converted = false;
   const statless = !hitSide;
   if (!statless && !ctx.tracing && slot.variants.length !== 0) {
     if (ctx.wrote === 0) pre = ZERO_STATS;
@@ -125,7 +125,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
       pre.set(slot.effective);
     }
   }
-  let replay2 = 0, applyMoved = false, post2 = slot.post2;
+  let replay2 = 0, post2 = slot.post2;
   if (!statless) {
     if (ctx.tracing) runPhase(6, true);
     else {
@@ -147,21 +147,16 @@ export function evaluate(state: State, action: Action, triggered = false, source
     }
     // A variant that moves no index a phase read would run the very same path, so the journaled
     // writes stand for it. Only one that moves an index a hook read runs the conversions again.
-    ctx.mutHash = 0;
     ctx.recording = pre !== null;
-    ctx.readStamp++;
-    ctx.readPhase = READ_APPLY;
+    ctx.journalStamp++;
     replay.length = 0;
     actionHook(action.applyStatsFn, 2);
     runPhase(2, true);
     replay2 = replay.length;
-    applyMoved = ctx.mutHash !== 0;
     if (pre !== null && hasConversions(action)) post2.set(slot.effective);
     else post2 = slot.effective;
-    ctx.readPhase = READ_CONVERT;
     if (pre !== null) {
       clearHookLog();
-      hookReads.length = 0;
       logPhase(action.convertStatsFn, 3);
       logPhase(action.lateConvertStatsFn, 4);
     } else {
@@ -171,10 +166,9 @@ export function evaluate(state: State, action: Action, triggered = false, source
       runPhase(4, true);
     }
     ctx.recording = false;
-    ctx.dryRun = false;
   }
 
-  if (pre !== null) anyDry = dryVariants(slot, action, pre, post2, replay2, applyMoved);
+  if (pre !== null) converted = convertVariants(slot, pre, post2, replay2);
   let heldLocal: HeldBuff[] = EMPTY_HELD, heldGlobal: HeldBuff[] = EMPTY_HELD, heldEnemy: HeldBuff[] = EMPTY_HELD;
   if (ctx.tracing) {
     [heldLocal, heldGlobal, heldEnemy] = heldRosters(state, slot, heldPools!);
@@ -245,17 +239,11 @@ export function evaluate(state: State, action: Action, triggered = false, source
     ctx.buff = null;
   }
 
-  let variantAvg: number[] | null = null;
   clearPrimaryAvg();
-  if (pre !== null && (phaseMask & END_PHASES) === 0) variantAvg = scorePart(slot, action, effective, pre, constRow,
-    anyDry);
-  else if (pre !== null) variantAvg = scoreWithAfter(state, slot, action, effective, pre, constRow, anyDry);
-  else {
-    ctx.mutHash = 0;
-    actionHook(action.afterActionFn, 5);
-    runPhase(5, false);
-    ctx.buff = null;
-  }
+  actionHook(action.afterActionFn, 5);
+  runPhase(5, false);
+  ctx.buff = null;
+  const variantAvg = pre === null ? null : scorePart(slot, action, effective, pre, constRow, converted);
   if (realStart + realLen > state.playsTo) state.playsTo = realStart + realLen;
   const mv = (action.mv + effective[Stat.AddMv]!) * (1 + effective[Stat.MulMv]! / 100);
   const avg = Number.isNaN(primaryAvg) ? avgOf(action, effective) : primaryAvg;

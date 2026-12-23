@@ -62,7 +62,7 @@ const HA = qxAction("Stringblade", timed(FRAMES["1413070 AM_Skill01"], { cast: C
   1), bullets: [{ hit: 10, updateDebuffs: () => stringbladeMindlock(), hitGlobal: () => stringbladeBanks() }] }));
 
 const Skill = qxAction("Severing Note: Judgement", timed(FRAMES["1413060 AM_AttackSpecial02"],
-  { cast: Cast.Skill, castPosition: Position.Grounded, cooldown: 60 * 20, castForte1: 0,
+  { cast: Cast.Skill, castPosition: Position.Grounded, castForte1: 0,
   bullets: [{ hitFrame: 80, element: null, type: null, subtype: null, forte1: 4500 }] }));
 const BA4 = qxAction("Stringblade 4", timed(FRAMES["1413040 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA3, DC, Skill] }));
@@ -121,7 +121,7 @@ const FHA = qxAction("Heaven's Reckoning", timed(FRAMES["14130100 AM_Skill02"],
   }, resetForte2: true }));
 
 const Liberation = qxAction("Billows Beneath Heaven", timed(FRAMES["14130140 AM_Burst01"], { cast: Cast.Liberation,
-  endPosition: Position.Grounded, cooldown: 60 * 25, updateBuffs: () => applyCurrent(HEAVENS_CLARITY, 1) }));
+  endPosition: Position.Grounded, updateBuffs: () => applyCurrent(HEAVENS_CLARITY, 1) }));
 
 const Intro = qxAction("Tonality Shift", timed(FRAMES["14130150 AM_QTE"],
   { cast: Cast.Intro, endPosition: Position.Midair, updateBuffs: () => applyCurrent(RESONANT_CHIME, 1) }));
@@ -131,7 +131,7 @@ const JuquePerdition = qxAction("Basic - Juque Perdition (S1)", {
   afterAction: () => revokeCurrent(EXORCISING_SEAL),
 });
 
-const Outro = qxAction("Lingering Song", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
+const Outro = qxAction("Lingering Song", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 80000 }]});
 
 const MINDLOCK = new Debuff({ name: "Qingxiao: Mindlock",
@@ -299,6 +299,7 @@ const QX_S6 = new Sequence({
     if (runningAction(HA) || runningAction(FHA) || runningAction(Liberation) || runningAction(JuquePerdition))
       addStat(Stat.DamageReduce, -40);
   },
+  readsStats: [Stat.TBB],
   lateConvertStats: () => {
     if (!isType(Type.Break))
       addStat(Stat.UniqueAmp2, 0.2 * 0.12 * getStat(Stat.TBB) * stacksOfEnemy(TUNE_STRAIN_INTERFERED));

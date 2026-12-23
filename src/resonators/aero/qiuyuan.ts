@@ -61,7 +61,7 @@ const SkillHold = qiuyuanAction("Undaunted Wayfarer (Hold)", timed(FRAMES["14112
   { cast: Cast.Skill, input: Input.SkillHold, cooldown: SKILL_CD, type: Type.Echo }));
 
 const Liberation = qiuyuanAction("Sundering Strike", timed(FRAMES["1411300 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 25, type: Type.Echo, updateBuffs: () => applyTeam(SUNDERING_STRIKE, 1) }));
+  type: Type.Echo, updateBuffs: () => applyTeam(SUNDERING_STRIKE, 1) }));
 
 const Intro = qiuyuanAction("Attack the Must-Defend", timed(FRAMES["1411400 AM_SkillQte"],
   { cast: Cast.Intro, type: Type.Heavy }));

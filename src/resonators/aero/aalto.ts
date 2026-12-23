@@ -50,7 +50,7 @@ const BA5_MIST = throughMist("Basic - Half Truths 5", 4494);
 const BA5 = aaltoAction("Half Truths 5", timed(FRAMES["1403005 AM_Attack05"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA4], bullets: [{ hit: 1, updateDebuffs: BA5_MIST }] }));
 
-const HA = aaltoAction("Half Truths (Charged)", { cast: Cast.Heavy, totalFrames: 60, castPriority: 2,
+const HA = aaltoAction("Half Truths (Charged)", { cast: Cast.Heavy, endSkill: 60, castPriority: 2,
   bullets: [{ hitFrame: 60, mv: 8052, energy: 300, concerto: 324 }]});
 const MA_MIST = throughMist("Mid-air - Half Truths", 1492);
 const MA_SHOT = { mv: 5965, energy: 200, offtune: 3450, updateDebuffs: MA_MIST };
@@ -71,7 +71,7 @@ const Skill = aaltoAction("Shift Trick", timed(FRAMES["1403010 AM_Skill01_Self"]
   } }));
 
 const Liberation = aaltoAction("Flower in the Mist", timed(FRAMES["1403080 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 20, updateBuffs: () => applyCurrent(GATE, 1), castConcerto: 0 }));
+  updateBuffs: () => applyCurrent(GATE, 1), castConcerto: 0 }));
 
 const MIST = new Buff({ name: "Aalto: Mist", duration: 60 * 8 });
 const MIST_SPREAD = new Buff({ name: "Aalto: Mist (Basic Attack 4)", duration: 90 });
@@ -98,7 +98,7 @@ const MistcloakGate = MistcloakDash.variant(MistcloakDash.label, { inputPriority
 MistcloakGate.formOf = MistcloakDash;
 
 const Intro = aaltoAction("Feint Shot", timed(FRAMES["1403070 AM_SkillQte"], { cast: Cast.Intro }));
-const Outro = aaltoAction("Dissolving Mist", { cast: Cast.Outro, totalFrames: 0,
+const Outro = aaltoAction("Dissolving Mist", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(DISSOLVING_MIST)
 });
 

@@ -1,26 +1,18 @@
 import { WeaponType, Stat, Type, Cast, Attribute, Rarity, BuffTarget } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, isActive, onCast, onType, onApplied, isType, applyCurrent, stacksOfEnemy, revokeCurrent, isHeld, addGain } from "../engine/hooks/context.js";
+import { casting, isActive, onCast, onType, onApplied, isType, applyCurrent, stacksOfEnemy, isHeld } from "../engine/hooks/context.js";
 import { HEALS, SPECTRO_FRAZZLE } from "../engine/def/status.js";
 import { TUNE_STRAIN_INTERFERED } from "../engine/def/tunebreak.js";
+import { concertoOn, stackEvery } from "./shared.js";
 
 function concertoWeapon(id: number, name: string, weaponType: WeaponType, tier: Rarity = Rarity.FreeS0): Weapon[] {
   return refinements((r, rank) => {
-    const CEASELESS_ARIA: Buff = new Buff({
-      name: `${name}: Ceaseless Aria${rank} (ready)`,
-      updateBuffs: () => {
-        if (!casting(Cast.Skill)) return;
-        addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! });
-        revokeCurrent(CEASELESS_ARIA);
-      },
-    });
     return new Weapon({
       id,
       weaponType, tier, name: `${name}${rank}`,
       stats: [[Stat.BaseAtk, 337.5], [Stat.ER, 51.84]],
-      combatStart: () => applyCurrent(CEASELESS_ARIA, 1),
-      grants: [{ on: onCast(Cast.Outro), buff: CEASELESS_ARIA }],
+      updateBuffs: concertoOn(Cast.Skill, [800, 1000, 1200, 1400, 1600][r]!),
     });
   });
 }
@@ -67,7 +59,7 @@ export const COSMIC_RIPPLES = refinements((r, rank) => {
     id: 21050015,
     weaponType: WeaponType.Rectifier, tier: Rarity.FreeS0, name: `Cosmic Ripples${rank}`,
     stats: [[Stat.BaseAtk, 500], [Stat.BonusAtk, 54], [Stat.ER, [12.8, 16, 19.2, 22.4, 25.6][r]!]],
-    grants: [{ on: onType(Type.Basic), buff: COSMIC_RIPPLES_STACKS, onHit: true }],
+    afterHit: stackEvery(30, onType(Type.Basic), COSMIC_RIPPLES_STACKS),
   });
 });
 
@@ -131,7 +123,7 @@ export const NEW_STD_GAUNTLET = refinements((r, rank) => {
     id: 21040045,
     weaponType: WeaponType.Gauntlets, tier: Rarity.FreeS0, name: `Pulsation Bracer${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: hitInterfered, buff: BARRIER_BREACHER_STACKS, onHit: true }],
+    afterHit: stackEvery(30, hitInterfered, BARRIER_BREACHER_STACKS),
   });
 });
 

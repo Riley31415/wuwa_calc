@@ -115,7 +115,7 @@ export function framesPopover(snaps: ResolvedSnapshot[]): string {
   for (const s of snaps) {
     if (!s.active) continue;
     const press = s.hitAt !== undefined ? s.action.castPart() : s.action;
-    const solved = s.cutAt >= 0 && s.cutAt !== press.totalFrames;
+    const solved = s.cutAt >= 0 && s.cutAt !== press.endSkill;
     const cost = atDelays(s.delays, () => (solved ? press.holdCost(s.cutAt) : press.cost()));
     total += cost.total - s.timestopBanked;
     const delay = solved || s.cutAt < 0 ? Math.min(s.inputDelay ?? 0, cost.action + cost.global) : 0;

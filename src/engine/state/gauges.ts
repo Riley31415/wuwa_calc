@@ -1,5 +1,5 @@
 import type { TeamMember } from "./member.js";
-import { ctx, noteBackground, noteMutation } from "./runtime.js";
+import { ctx, noteBackground, guardMutation } from "./runtime.js";
 import type { State } from "./state.js";
 import { STAMINA_MAX } from "./stamina.js";
 
@@ -102,14 +102,14 @@ function forteGauge(i: 0 | 1 | 2) {
   return {
     get: (): number => ctx.slot!.forte[i],
     set: (value: number): number => {
-      noteMutation(-1 - i, value);
+      guardMutation();
       const was = ctx.slot!.forte[i]!;
       ctx.slot!.forte[i] = value;
       noteLoose(2 + i, value - was);
       return value;
     },
     add: (delta: number): number => {
-      noteMutation(-1 - i, delta);
+      guardMutation();
       const was = ctx.slot!.forte[i]!;
       ctx.slot!.forte[i] = Math.max(delta > 0 ? 0 : -Infinity, was) + delta;
       noteLoose(2 + i, ctx.slot!.forte[i]! - was);
@@ -127,8 +127,8 @@ export function stamina(): number {
 }
 export function addStamina(n: number): void {
   if (ctx.inConst) throw new Error(`${ctx.buff?.name ?? "?"}: addStamina() from a stat hook (${ctx.act?.name ?? "?"})`);
-  noteMutation(-12, n);
-  if (!ctx.dryRun) ctx.state!.stamina.add(ctx.state!.frame, n);
+  guardMutation();
+  ctx.state!.stamina.add(ctx.state!.frame, n);
 }
 export interface Gain {
   energy?: number; concerto?: number; forte1?: number; forte2?: number; forte3?: number;
@@ -140,8 +140,8 @@ export function addGain(gain: Gain): void {
   if (!ctx.inCast && !ctx.inHit) {
     if (gain.offtune) throw new Error(`${ctx.buff?.name ?? "?"}: addGain({ offtune }) outside a hit — nothing runs a `
       + `stat to build it, use directOfftune (${ctx.act?.name ?? "?"})`);
-    noteMutation(-11, gain.energy ?? 0);
-    if (!ctx.dryRun) bankLoose(ctx.state!, ctx.slot!, gain);
+    guardMutation();
+    bankLoose(ctx.state!, ctx.slot!, gain);
     return;
   }
   if (ctx.inCast && gain.offtune) throw new Error(`${ctx.buff?.name ?? "?"}: addGain({ offtune }) from a cast `
@@ -165,14 +165,14 @@ function traceGain(gain: Gain): void {
 }
 export function gained(key: keyof Gain): number { return ctx.gain[GAIN_KEYS.indexOf(key)]!; }
 export function setConcerto(value: number): number {
-  noteMutation(-10, value);
+  guardMutation();
   const was = ctx.slot!.concerto;
   ctx.slot!.concerto = value;
   noteLoose(1, value - was);
   return value;
 }
 function noteLoose(bar: number, delta: number): void {
-  if (!ctx.tracing || ctx.dryRun || !delta) return;
+  if (!ctx.tracing || !delta) return;
   if (ctx.slot === ctx.rowSlot) return traceGain({ [GAIN_KEYS[bar]!]: delta });
   const moved = [0, 0, 0, 0, 0];
   moved[bar] = delta;

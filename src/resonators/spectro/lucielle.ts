@@ -69,25 +69,16 @@ const MA = lucielleAction("Rod Technique Plunge", timed(FRAMES["1513601 AM_DownA
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
 
 // PLACEHOLDER FRAMES (Flash and Perfect)
-const QuickDrawFlash = lucielleAction("Quick Draw: Flash", { cast: Cast.Heavy, input: Input.None, totalFrames: 60,
-  castPriority: 2, bullets: atEnd([12247, 220, 704, 7040]) });
-const QuickDrawPerfect = lucielleAction("Quick Draw: Perfect", { cast: Cast.Heavy, input: Input.None,
-  totalFrames: 60, castPriority: 2, bullets: atEnd([24494, 220, 704, 7040], [7349, 66, 212, 2112, 5]),
-  updateBuffs: () => {
+const QuickDrawFlash = lucielleAction("Quick Draw: Flash", timed(FRAMES["1513201 AM_Attack_Hold01_End"],
+  { cast: Cast.Heavy, input: Input.None }));
+const QuickDrawPerfect = lucielleAction("Quick Draw: Perfect", timed(FRAMES["1513201 AM_Attack_Hold01_End03"],
+  { cast: Cast.Heavy, input: Input.None, updateBuffs: () => {
     if (!isHeld(QUICK_DRAW_DUEL)) return;
     revokeCurrent(QUICK_DRAW_DUEL);
     queue(QuickDrawDuel);
-  }
-});
-const QuickDrawOvercharge = lucielleAction("Quick Draw: Overcharge", { cast: Cast.Heavy, castStamina: -2000,
-  castPosition: Position.Grounded, totalFrames: 187, animPriority: { 0: 4 }, castPriority: 4, bullets: [
-    { hitFrame: 152, commitFrame: 151, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
-    { hitFrame: 159, commitFrame: 158, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
-    { hitFrame: 166, commitFrame: 165, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
-    { hitFrame: 173, commitFrame: 172, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
-    { hitFrame: 180, commitFrame: 179, mv: 3675, energy: 66, concerto: 212, offtune: 2112 },
-    { hitFrame: 187, commitFrame: 186, mv: 12247, energy: 220, concerto: 704, offtune: 7040 },
-  ] });
+  } }));
+const QuickDrawOvercharge = lucielleAction("Quick Draw: Overcharge", timed(FRAMES["1513201 AM_Attack_Hold01_End02"],
+  { cast: Cast.Heavy, castPosition: Position.Grounded }));
 
 const Skill = lucielleAction("Rod Technique", timed(FRAMES["1513301 AM_Skill01"], { cast: Cast.Skill, lacks: STORM,
     updateBuffs: () => {
@@ -114,7 +105,7 @@ const WC1Chained = WC1.onInput([Input.Basic, Input.BasicHold], { inputPriority: 
 const WAVE_CHASER = new Set<Action>([WC1, WC2, WC3]);
 // PLACEHOLDER FRAMES
 const Shock = lucielleAction("Moby Jr.'s Shock", { cast: Cast.Basic, input: Input.Jump, holds: WAVE_FORM,
-  totalFrames: 60, node: Node.Forte, bullets: atEnd([1392, 25, 80, 800, 5]),
+  endSkill: 60, node: Node.Forte, bullets: atEnd([1392, 25, 80, 800, 5]),
   updateBuffs: () => revokeCurrent(WAVE_FORM) });
 
 const Liberation = lucielleAction("Reel in the Big One", timed(FRAMES["1513401 AM_Burst01 3930f229"],
@@ -133,7 +124,7 @@ const Liberation = lucielleAction("Reel in the Big One", timed(FRAMES["1513401 A
     addGain({ forte2: restored });
     applyCurrent(HP_LOSS, 1);
     if (restored > 1) applyCurrent(WATCH_DRAIN, restored - 1);
-  }, convertStats: () => {
+  }, readsStats: [Stat.ER], convertStats: () => {
     const over = Math.max(0, getStat(Stat.ER) - 100);
     addStat(Stat.CritRate, Math.min(80, 0.5 * over));
     addStat(Stat.DmgBonus, Math.min(120, 0.75 * over), Attribute.Spectro);
@@ -149,7 +140,7 @@ const Intro = lucielleAction("High Noon", timed(FRAMES["1513501 AM_Skill_QTE"], 
     applyCurrent(HEALS, 1);
   } }));
 
-const Outro = lucielleAction("Justice Calls", { cast: Cast.Outro, totalFrames: 0,
+const Outro = lucielleAction("Justice Calls", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     applyTeam(JUSTICE_CALLS, 1);
     revokeCurrent(MOBY_AID);
@@ -158,7 +149,7 @@ const Outro = lucielleAction("Justice Calls", { cast: Cast.Outro, totalFrames: 0
 });
 const MOBY_AID_FIELD = new ActionField("Lucielle: Moby Jr.'s Aid");
 const MobyAid = lucielleAction("Outro - Moby Jr.'s Aid", {
-  totalFrames: 0, field: MOBY_AID_FIELD,
+  endSkill: 0, field: MOBY_AID_FIELD,
   type: Type.Outro, bullets: [{ hitFrame: 0, mv: 1989, updateDebuffs: () => {
     if (!stacksOf(WATCH)) return;
     removeStack(WATCH, 5355);
@@ -167,12 +158,12 @@ const MobyAid = lucielleAction("Outro - Moby Jr.'s Aid", {
 });
 
 const ChamberedConcord = lucielleAction("Chambered Round", {
-  totalFrames: 0, field: concordResponseField("Lucielle: Chambered Round"),
+  endSkill: 0, field: concordResponseField("Lucielle: Chambered Round"),
   node: Node.Forte, cast: Cast.ConcordResponse, type: Type.Concord, scaling: Scaling.Concord,
     bullets: [{ hitFrame: 0, mv: 2983 }],
 });
 const ChamberedRupture = lucielleAction("Chambered Round", {
-  totalFrames: 0,
+  endSkill: 0,
   node: Node.Forte, cast: Cast.RuptureResponse, type: Type.Rupture, scaling: Scaling.Tune,
     bullets: [{ hitFrame: 0, mv: 29822 }],
 });
@@ -262,7 +253,7 @@ const MOBY_AID = new Buff({
 
 const QUICK_DRAW_DUEL = new Buff({ name: "Lucielle S1: Quick-Draw Duel" });
 const QuickDrawDuel = lucielleAction("Heavy - Quick Draw: Perfect (S1)", {
-  totalFrames: 0,
+  endSkill: 0,
   type: Type.Rupture, scaling: Scaling.Tune, bullets: [{ hitFrame: 0, mv: 145000 }],
 });
 const LU_S1 = new Sequence({
@@ -311,6 +302,7 @@ const LU_S4 = new Sequence({
 });
 const LU_S5 = new Sequence({
   name: "Lucielle S5: Unspoken Understanding",
+  readsStats: [Stat.ER],
   convertStats: () => {
     if (!runningAnyOf(WAVE_CHASER)) return;
     const over = Math.max(0, getStat(Stat.ER) - 100);
@@ -366,21 +358,22 @@ export const LUCIELLE_RESONATOR = new Resonator({
 });
 
 const BA123 = new ActionGroup([BA1, BA2, BA3]);
-const WC123 = new ActionGroup([WC1, WC2, WC3]);
+const WC12 = new ActionGroup([WC1, WC2]);
+const WC23 = new ActionGroup([WC2, WC3]);
 const LU_ROTATION = new Rotation([
-  SWAPIN, BA123, Skill, WC123, Liberation, BA1.insta(),
-  VOW_FOR_TOMORROW_ECHO, FALLACY, FORMRENDER, SPACETREK_EXPLORER, Outro,
+  SWAPIN, BA123, Skill, WC12.commit(0, DODGE), WC23.hit(1),
+  VOW_FOR_TOMORROW_ECHO, FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation, BA1.insta(), Outro,
 
-  Intro, Skill, WC123, Liberation, BA1.insta(),
-  VOW_FOR_TOMORROW_ECHO, FALLACY, FORMRENDER, SPACETREK_EXPLORER, Outro,
+  Intro, Skill, WC12.commit(0, DODGE), WC23.hit(1),
+  VOW_FOR_TOMORROW_ECHO, FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation, BA1.insta(), Outro,
 ]);
 
 const LU_ROTATION_S3 = new Rotation([
   SWAPIN, BA1, LiberationWatch, Skill,
   VOW_FOR_TOMORROW_ECHO, FALLACY, FORMRENDER, SPACETREK_EXPLORER, Outro,
 
-  Intro, Skill, WC123, Liberation, BA1.insta(),
-  VOW_FOR_TOMORROW_ECHO, FALLACY, FORMRENDER, SPACETREK_EXPLORER, Outro,
+  Intro, Skill, WC12.commit(0, DODGE), WC23.hit(1),
+  VOW_FOR_TOMORROW_ECHO, FALLACY, FORMRENDER, SPACETREK_EXPLORER, Liberation, BA1.insta(), Outro,
 ]);
 
 const LU_ECHOES = [

@@ -2,7 +2,7 @@ import type { Action } from "../def/action.js";
 import type { Gear } from "../def/gear.js";
 import type { TeamMember } from "../state/member.js";
 import type { StatRow } from "../state/row.js";
-import { ctx, replay, moved, hookReads } from "../state/runtime.js";
+import { ctx, replay, moved } from "../state/runtime.js";
 import type { State } from "../state/state.js";
 
 export const capList: Gear[][] = [[], [], []];
@@ -41,17 +41,20 @@ export const setPhaseMask = (mask: number): void => {
 export function runPhase(p: number, withStacks: boolean): void {
   if (!(((phaseMask & capPhases) >> p) & 1)) return;
   ctx.inStats = ((STAT_PHASES >> p) & 1) === 1;
+  ctx.converting = ((CONVERT_PHASES >> p) & 1) === 1;
   ctx.inEnd = p === 5;
   ctx.inConst = p === 6;
   try {
     runHooks(p, withStacks);
   } finally {
     ctx.inStats = false;
+    ctx.converting = false;
     ctx.inEnd = false;
     ctx.inConst = false;
   }
 }
-const STAT_PHASES = (1 << 2) | (1 << 3) | (1 << 4) | (1 << 6);
+const CONVERT_PHASES = (1 << 3) | (1 << 4);
+const STAT_PHASES = (1 << 2) | CONVERT_PHASES | (1 << 6);
 function runHooks(p: number, withStacks: boolean): void {
   for (let q = 0; q < 3; q++) {
     const list = capList[q]!, counts = capCounts[q]!, hooks = capHooks[q]![p]!, fns = capFns[q]![p]!;
@@ -63,7 +66,7 @@ function runHooks(p: number, withStacks: boolean): void {
     }
   }
 }
-interface HookCall { fn: () => void; buff: Gear; stacks: number; r0: number; r1: number; w0: number; w1: number; }
+interface HookCall { fn: () => void; buff: Gear; stacks: number; w0: number; w1: number; }
 const hookLog: HookCall[] = [];
 export let hookLogLen = 0;
 export const clearHookLog = (): void => {
@@ -84,40 +87,38 @@ export function logPhase(own: (() => void) | undefined, p: number): void {
   }
 }
 function logCall(fn: () => void, buff: Gear, stacks: number): void {
-  const r0 = hookReads.length, w0 = replay.length;
+  const w0 = replay.length;
   ctx.buff = buff;
   ctx.stacks = stacks;
-  ctx.inStats = true;
+  ctx.inStats = ctx.converting = true;
   try {
     fn();
   } finally {
-    ctx.inStats = false;
+    ctx.inStats = ctx.converting = false;
   }
   let call = hookLog[hookLogLen];
-  if (!call) hookLog[hookLogLen] = call = { fn, buff, stacks, r0, r1: 0, w0, w1: 0 };
+  if (!call) hookLog[hookLogLen] = call = { fn, buff, stacks, w0, w1: 0 };
   call.fn = fn;
   call.buff = buff;
   call.stacks = stacks;
-  call.r0 = r0;
-  call.r1 = hookReads.length;
   call.w0 = w0;
   call.w1 = replay.length;
   hookLogLen++;
 }
-// A logged call that read no index this row differs at would run the same: its journaled writes
+export function conversionsRead(indices: readonly number[]): boolean {
+  for (let h = 0; h < hookLogLen; h++) for (const r of hookLog[h]!.buff.statReads) if (indices.includes(r)) return true;
+  return false;
+}
+// A logged call that reads no index this row differs at would run the same: its journaled writes
 // go in. Any other runs again, and every index either version wrote then counts as differing.
 export function replayConversions(diff: number[], eff: StatRow): void {
   const key = ++moved.key, at = moved.at;
   for (let d = 0; d < diff.length; d++) at[diff[d]!] = key;
-  const index = replay.index, value = replay.value, read = hookReads.index;
+  const index = replay.index, value = replay.value;
   for (let h = 0; h < hookLogLen; h++) {
     const call = hookLog[h]!;
     let rerun = false;
-    for (let r = call.r0; r < call.r1; r++) {
-      if (at[read[r]!] !== key) continue;
-      rerun = true;
-      break;
-    }
+    for (const r of call.buff.statReads) if (at[r] === key) rerun = true;
     if (!rerun) {
       for (let k = call.w0; k < call.w1; k++) {
         const i = index[k]!;
@@ -128,12 +129,12 @@ export function replayConversions(diff: number[], eff: StatRow): void {
     for (let k = call.w0; k < call.w1; k++) at[index[k]!] = key;
     ctx.buff = call.buff;
     ctx.stacks = call.stacks;
-    ctx.inStats = true;
+    ctx.inStats = ctx.converting = true;
     ctx.trackWrites = true;
     try {
       call.fn();
     } finally {
-      ctx.inStats = false;
+      ctx.inStats = ctx.converting = false;
       ctx.trackWrites = false;
     }
   }
@@ -171,11 +172,13 @@ export function actionHook(fn: (() => void) | undefined, p: number): void {
   ctx.buff = ctx.act;
   ctx.stacks = 1;
   ctx.inStats = ((STAT_PHASES >> p) & 1) === 1;
+  ctx.converting = ((CONVERT_PHASES >> p) & 1) === 1;
   ctx.inEnd = p === 5;
   try {
     fn();
   } finally {
     ctx.inStats = false;
+    ctx.converting = false;
     ctx.inEnd = false;
   }
 }

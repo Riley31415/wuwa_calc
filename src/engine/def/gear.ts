@@ -24,6 +24,8 @@ export interface GearDef {
   constantStats?: () => void;
   applyStats?: () => void;
   convertStats?: () => void;
+  // What convertStats and lateConvertStats read, a base stat standing for its bonus and flat too.
+  readsStats?: readonly number[];
   afterAction?: () => void;
   afterHit?: () => void;
   // A phase after convertStats, to read what another gear's convertStats() granted.
@@ -76,6 +78,7 @@ export class Gear {
   engineId: number;
   poolIdx = -1;
   hookFns: ((() => void) | undefined)[] = [];
+  readonly statReads: readonly number[];
 
   constructor(def: GearDef) {
     this.engineId = nextGearId++;
@@ -95,6 +98,8 @@ export class Gear {
     this.onHitFn = def.afterHit;
     this.lateConvertStatsFn = def.lateConvertStats;
     this.displayFn = def.display;
+    this.statReads = (def.readsStats ?? []).flatMap((s) => (s <= Stat.BaseDef
+      ? [s, Stat.BonusAtk + s, Stat.FlatAtk + s] : [s]));
     this.decl = { stats: def.stats ?? [], grants: def.grants ?? [] };
     if (def.stats?.length && !(this instanceof Buff)) {
       const lines = def.stats, own = def.constantStats;

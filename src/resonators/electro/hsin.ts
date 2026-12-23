@@ -58,14 +58,14 @@ const MA = hsinAction("Answering Form Plunge", timed(FRAMES["13111005 AM_AirAtta
 const ReignHold = hsinAction("Answering Form: Reign at Ease (Mid-Air)", timed(FRAMES["13111007 AM_Attack03_InAir"],
   { cast: Cast.Heavy, staminaRate: -500, castPosition: Position.Midair, holds: ANSWERING_FORM }));
 const ReignPlunge = hsinAction("Answering Form: Reign at Ease Plunge", timed(FRAMES["13112403 AM_AirAttack_End midair"],
-  { cast: Cast.Basic, cooldown: 60 * 1.5, after: [ReignHold], castPosition: Position.Midair, holds: ANSWERING_FORM,
+  { cast: Cast.Basic, after: [ReignHold], castPosition: Position.Midair, holds: ANSWERING_FORM,
   endPosition: Position.Grounded }));
 export const BA2 = hsinAction("Answering Form 2", timed(FRAMES["13111002 AM_Attack02"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA1, HA, MA,
   ReignPlunge], holds: ANSWERING_FORM }));
 const DC = hsinAction("Answering Form", timed(FRAMES["13111501 AM_Attack02_Child_LimitDodge"],
   { cast: Cast.DodgeCounter, holds: ANSWERING_FORM }));
-export const Skill = hsinAction("Answering Form", { cast: Cast.Skill, holds: ANSWERING_FORM, totalFrames: 95,
+export const Skill = hsinAction("Answering Form", { cast: Cast.Skill, holds: ANSWERING_FORM, endSkill: 95,
   animPriority: { 45: 6, 95: 2 }, castPriority: 4, cooldown: 60 * 12, bullets: [
     { hitFrame: 14, mv: 2506, energy: 45, concerto: 36, offtune: 1440, forte1: 128 },
     { hitFrame: 26, mv: 2506, energy: 45, concerto: 36, offtune: 1440, forte1: 128 },
@@ -94,7 +94,7 @@ const collapseHeartlock = (): void => {
 };
 export const IBA1 = hsinAction("Illumining Form 1", timed(FRAMES["13112001 AM_Attack01"],
   { cast: Cast.Basic, holds: ILLUMINING_FORM, updateBuffs: () => applyCurrent(HEARTLOCK, 1) }));
-const Heartlock = hsinAction("Basic - Illumining Form: Modular Heartlock", { totalFrames: 7, node: Node.Normal,
+const Heartlock = hsinAction("Basic - Illumining Form: Modular Heartlock", { endSkill: 7, node: Node.Normal,
   type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 2092, energy: 38, concerto: 61, offtune: 1203, forte2: 952 },
     { hitFrame: 7, commitFrame: 0, mv: 2092, energy: 38, concerto: 61, offtune: 1203, forte2: 952 },
@@ -103,7 +103,7 @@ const UpwardCut = hsinAction("Illumining Form: Upward Cut", timed(FRAMES["131120
   { cast: Cast.Basic, input: Input.Jump, castPosition: Position.Grounded, holds: ILLUMINING_FORM }));
 const IMA = hsinAction("Illumining Form Plunge", timed(FRAMES["13111403 AM_AirAttack_End midair"],
   { cast: Cast.Basic, input: Input.Skill, castPosition: Position.Midair, holds: ILLUMINING_FORM,
-  endPosition: Position.Grounded, cooldown: 60 * 1.5 }));
+  endPosition: Position.Grounded }));
 
 const thunderHit = (form: string, s1Rate: boolean): Action => flareHit(`Skill - ${form}: Heart of Thunder`,
   () => (s1Rate && isHeld(HS_S1) && isHeld(MODE_FLARE) ? 42 : 35) * stacksOfTeam(HEART_OF_THUNDER) - 100,
@@ -190,7 +190,7 @@ const MANIFOLD = {
     else revokeCurrent(SOURCE_INTENT);
   },
 };
-export const Outro = hsinAction("Herself a Thousand Lanterns", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
+export const Outro = hsinAction("Herself a Thousand Lanterns", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
 
   bullets: [{ hitFrame: 0, mv: 5000 }, { hitFrame: 5, commitFrame: 0, mv: 5000 }], updateBuffs: () => {
     if (!isHeld(NIGHTGLOW)) return;
@@ -511,8 +511,8 @@ export const HSIN_RESONATOR = new Resonator({
 const SUHSIN_HSIN = new SummonEcho("Reminiscence: Suhsin (Hsin)", {
   mainslot: SUHSIN_MAINSLOT, cooldown: 60 * 20, inputPriority: 1, holds: HSIN_RESONATOR,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
-  bullets: [...[11, 14, 21, 24, 31].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 1368, energy: 19 })),
-  { hitFrame: 54, commitFrame: 0, mv: 23256, energy: 323 }],
+  bullets: [...[54, 58, 64, 68, 74].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 1368, energy: 19 })),
+  { hitFrame: 98, commitFrame: 0, mv: 23256, energy: 323 }],
 });
 const BA34 = new ActionGroup([BA3, BA4]);
 const BA1234 = new ActionGroup([BA1, BA2, BA3, BA4]);

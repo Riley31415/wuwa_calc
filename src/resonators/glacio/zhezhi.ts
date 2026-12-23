@@ -43,7 +43,7 @@ const DC = zhezhiAction("Dimming Brush", timed(FRAMES["1105005 AM_LimmitAtt"], {
 const HA = zhezhiAction("Dimming Brush", timed(FRAMES["1105010 AM_Attack04"],
   { cast: Cast.Heavy, updateBuffs: () => chainAs(previousPress()) }));
 
-const Skill = zhezhiAction("Manifestation", timed(FRAMES["1105101 AM_Skill01"], { cast: Cast.Skill, cooldown: 60 * 6,
+const Skill = zhezhiAction("Manifestation", timed(FRAMES["1105101 AM_Skill01"], { cast: Cast.Skill,
     castForte1: -6000, updateBuffs: () => {
     if (forte1() >= 6000) applyCurrent(PHANTASMIC_IMPRINT, 2);
   } }));
@@ -84,7 +84,7 @@ const ACTION_HERALD_S6 = zhezhiAction("Skill - Ivory Herald (S6)", {
 });
 
 const Intro = zhezhiAction("Radiant Ruin", timed(FRAMES["1105030 AM_SkillQTE"], { cast: Cast.Intro }));
-const Outro = zhezhiAction("Carve and Draw", { cast: Cast.Outro, totalFrames: 0,
+const Outro = zhezhiAction("Carve and Draw", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(ZHEZHI_OUTRO)
 });
 

@@ -52,13 +52,13 @@ export function bodyPresses(body: Body, gate?: BodyGate): readonly Action[] {
   const dp = f.priority ?? 6, ap = f.priority ?? 7, [drop, dropF] = f.perfectDrop ?? [f.perfect, f.perfectF];
   const [noDodge, noDodgeF] = f.noDodge ?? [0, 0];
   const drops = (from: number, to: number, at: number) => ({ 0: from, [at]: to });
-  const inAir = (free: number): ActionDef => ({ chainFrames: f.airWindow, totalFrames: f.airEnd ?? free,
+  const inAir = (free: number): ActionDef => ({ chainFrame: f.airWindow, endSkill: f.airEnd ?? free,
     animPriority: drops(ap, 0, free) });
-  const perfect = (window: number, at: number, end: number, dodge: number): ActionDef => ({ chainFrames: window,
-    totalFrames: end, animPriority: drops(8, 2, at), blocks: { dodge } });
+  const perfect = (window: number, at: number, end: number, dodge: number): ActionDef => ({ chainFrame: window,
+    endSkill: end, animPriority: drops(8, 2, at), blocks: { dodge } });
   out = [
     ...pair(DEFAULT_DODGE, { cast: Cast.GroundDodge, animPriority: { 0: dp },
-      castPriority: dp, lacks, grants: DODGE_GRANTS }, { totalFrames: f.ground }, { totalFrames: f.groundF }),
+      castPriority: dp, lacks, grants: DODGE_GRANTS }, { endSkill: f.ground }, { endSkill: f.groundF }),
     ...pair(DEFAULT_AIR_DODGE, { cast: Cast.AirDodge, castPriority: ap, blocks: { swap: 12 },
       ...(f.airLockout ? { lacks, grants: DODGE_GRANTS } : { lacks: formLacks }) }, inAir(f.air), inAir(f.airF)),
     ...pair(SUCCESSFUL_DODGE, { cast: Cast.PerfectDodge, castPriority: 8, lacks, grants: DODGE_GRANTS },

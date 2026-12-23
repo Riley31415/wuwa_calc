@@ -97,7 +97,7 @@ const FHA = hiyukiAction("Bitterfrost: Foreclaimed Self", timed(FRAMES["1108107 
   bullets: [{ hit: 9, ...CHAFE }] }));
 
 const Skill = hiyukiAction("Frostblight: Present Self", timed(FRAMES["1108011 AM_Skill01"],
-  { cast: Cast.Skill, holds: PRESENT_SELF, cooldown: 60 * 20, updateBuffs: () => applyCurrent(FROSTBLIGHT_ENHANCED,
+  { cast: Cast.Skill, holds: PRESENT_SELF, updateBuffs: () => applyCurrent(FROSTBLIGHT_ENHANCED,
   1) }));
 const USKILL_CD = new Cooldown({ frames: 60 * 12, charges: 2 });
 const USkill1 = hiyukiAction("Frostblight: Jade Cleave", timed(FRAMES["1108111 AM_SkillBurst01"],
@@ -107,7 +107,7 @@ const USkill2 = hiyukiAction("Frostblight: Petalfall", timed([FRAMES["1108112 AM
   endPosition: Position.Grounded, holds: FORECLAIMED_SELF, cooldown: USKILL_CD }));
 
 const Lib1 = hiyukiAction("Foreclaiming: Inward Vision", timed(FRAMES["1108031 AM_Burst01"], { cast: Cast.Liberation,
-    holds: INWARD_VISION_READY, cooldown: 60 * 25, castForte2: 50, resetForte2: true, updateBuffs: () => {
+    holds: INWARD_VISION_READY, castForte2: 50, resetForte2: true, updateBuffs: () => {
     applyCurrent(FROSTHARDEN_IAI, 3);
     revokeCurrent(PRESENT_SELF);
     applyCurrent(FORECLAIMED_SELF, 1);
@@ -159,7 +159,7 @@ const FBA4 = hiyukiAction("Foreclaimed Self 4", timed(FRAMES["1108104 AM_AttackB
 const FBA5 = hiyukiAction("Foreclaimed Self 5", timed(FRAMES["1108105 AM_AttackBurst05"],
   { cast: Cast.Basic, inputPriority: 1, after: [FBA4], holds: FORECLAIMED_SELF, type: Type.Liberation,
   bullets: [{ hit: 1, ...CHAFE }] }));
-const Outro = hiyukiAction("Snowlight Blessing", { cast: Cast.Outro, totalFrames: 0,
+const Outro = hiyukiAction("Snowlight Blessing", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(SNOWLIGHT_BLESSING, true)
 });
 
@@ -348,7 +348,7 @@ const Iai = hiyukiAction("Iai", timed(FRAMES["1108122 AM_AttackSp03"], { cast: C
         FROSTBIND.updateDebuffs();
       } }] }));
 
-const IAI_FLASH = { castStamina: -2000, minForte2: 100, totalFrames: 30, castPriority: 6, animPriority: { 0: 9 },
+const IAI_FLASH = { castStamina: -2000, minForte2: 100, endSkill: 30, castPriority: 6, animPriority: { 0: 9 },
   after: [UBA1, UBA2, UBA3, FBA4, FBA5, UHA, UMA1, UMA2, UMA3, FDC, USkill1, USkill2, Iai, Intro, UIntro],
   updateBuffs: () => applyCurrent(IAI_STANCE, 1) };
 const IaiFlash = hiyukiAction("Iai Stance", { cast: Cast.GroundDodge, castPosition: Position.Grounded, ...IAI_FLASH,

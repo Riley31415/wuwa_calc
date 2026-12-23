@@ -1,13 +1,12 @@
 import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
-import { handoff } from "../engine/hooks/buffs.js";
-import { applied, onApplied, onInflict, onCast, either, cancelHits, queue, queueOutro, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { applied, isActive, onApplied, onInflict, onCast, either, queue, queueOutro, applyCurrent, setStacksSelf, removeStack, revokeCurrent, isHeld, stacksOfTeam, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { Action } from "../engine/def/action.js";
 import { SHIELD, HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, HEALS } from "../engine/def/status.js";
 import { gainedUnison, unisonResponse } from "../engine/def/unison.js";
 import { TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
-import { PseudoTransformEcho, InstaSummonEcho, SummonEcho, TransformEcho } from "./echo.js";
+import { PseudoTransformEcho, SummonEcho, TransformEcho } from "./echo.js";
 
 export const MYRIAD_SNARE_MAINSLOT = new Mainslot({
   id: 6000217,
@@ -18,8 +17,8 @@ export const MYRIAD_SNARE_MAINSLOT = new Mainslot({
 export const MYRIAD_SNARE = new SummonEcho("Myriad Snare", {
   mainslot: MYRIAD_SNARE_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Hp, type: Type.Echo,
-  bullets: [{ hitFrame: 24, commitFrame: 0, mv: 1020, energy: 380 },
-    ...[24, 30, 36, 65, 67].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 37 }))],
+  bullets: [{ hitFrame: 43, commitFrame: 0, mv: 1020, energy: 380 },
+    ...[43, 49, 55, 84, 86].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 37 }))],
 });
 
 export const LAMP_STACKS = new Buff({
@@ -49,7 +48,7 @@ export const CALAMITY_EFFIGY_MAINSLOT = new Mainslot({
   grants: [{ on: onInflict(TUNE_STRAIN_SHIFTING), buff: CALAMITY_EFFIGY_STRAIN }],
 });
 export const CALAMITY_EFFIGY = new TransformEcho("Calamity Effigy", {
-  mainslot: CALAMITY_EFFIGY_MAINSLOT, endPosition: Position.Grounded, totalFrames: 106, blocks: { morph: 96 },
+  mainslot: CALAMITY_EFFIGY_MAINSLOT, endPosition: Position.Grounded, endSkill: 106, blocks: { morph: 96 },
   bullets: [{ hitFrame: 80, commitFrame: 61, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Aero, scaling: Scaling.Atk, type: Type.Echo,
@@ -77,19 +76,24 @@ export const THOUSAND_PUPPET_PAVILION_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Heavy]],
 });
 export const THOUSAND_PUPPET_PAVILION = new PseudoTransformEcho("Thousand-Puppet Pavilion", {
-  mainslot: THOUSAND_PUPPET_PAVILION_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, totalFrames: 12,
+  mainslot: THOUSAND_PUPPET_PAVILION_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, endSkill: 12,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 47, commitFrame: 0, mv: 10944,
     energy: 152 }],
-  updateBuffs: () => {
-    cancelHits(BLADES_OF_THOUSAND_MEMORIES);
+  updateBuffs: () => setStacksSelf(BLADES_OF_THOUSAND_MEMORIES, 4),
+});
+export const BLADE_OF_THOUSAND_MEMORIES = new Action("Echo - Blade of Thousand Memories", {
+  element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 20, mv: 4104, energy: 57 }],
+});
+const BLADE_GAP = new Buff({ duration: 60 });
+const BLADES_OF_THOUSAND_MEMORIES: Buff = new Buff({
+  name: "Blades of Thousand Memories", maxStacks: 4, duration: 60 * 15,
+  hitGlobal: () => {
+    if (!isActive() || isHeld(BLADE_GAP) || !applied(HAVOC_BANE)) return;
+    removeStack(BLADES_OF_THOUSAND_MEMORIES, 1);
+    applyCurrent(BLADE_GAP, 1);
     queue(BLADE_OF_THOUSAND_MEMORIES);
   },
 });
-export const BLADE_OF_THOUSAND_MEMORIES = new Action("Echo - Blade of Thousand Memories", {
-  element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
-  bullets: Array.from({ length: 4 }, (_, k) => ({ hitFrame: 60 * (k + 1), mv: 4104, energy: 57 })),
-});
-const BLADES_OF_THOUSAND_MEMORIES = new Set<Action>([BLADE_OF_THOUSAND_MEMORIES]);
 
 export const FEATHERED_TRACE_2PC = new Sonata2pc({ id: 33, name: "Song of Feathered Trace 2pc",
   echoes: () => [THOUSAND_PUPPET_PAVILION_MAINSLOT, FORBIDDEN_BASTION_MAINSLOT], stats: [[Stat.ER, 10]] });
@@ -121,7 +125,7 @@ export const FORBIDDEN_BASTION_MAINSLOT = new Mainslot({
 });
 export const FORBIDDEN_BASTION = new SummonEcho("Forbidden Bastion", {
   mainslot: FORBIDDEN_BASTION_MAINSLOT, cooldown: 60 * 20,
-  element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 34, commitFrame: 0, mv: 23760,
+  element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 78, commitFrame: 0, mv: 23760,
     energy: 330 }],
 });
 
@@ -141,8 +145,8 @@ export const SUHSIN_MAINSLOT = new Mainslot({
 export const SUHSIN = new SummonEcho("Reminiscence: Suhsin", {
   mainslot: SUHSIN_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
-  bullets: [...[14, 19, 23, 29].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736, energy: 38 })),
-    { hitFrame: 48, commitFrame: 0, mv: 16416, energy: 228 }],
+  bullets: [...[58, 63, 67, 73].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736, energy: 38 })),
+    { hitFrame: 93, commitFrame: 0, mv: 16416, energy: 228 }],
 });
 
 export const SOULFRAYER_MAINSLOT = new Mainslot({
@@ -153,10 +157,11 @@ export const SOULFRAYER_MAINSLOT = new Mainslot({
 export const SOULFRAYER = new SummonEcho("Soulfrayer", {
   mainslot: SOULFRAYER_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
-    bullets: [0, 1, 2].map(() => ({ hitFrame: 0, mv: 9118, energy: 126 })),
+  bullets: [240, 257, 274].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 9118, energy: 126 })),
   updateBuffs: () => queueOutro(SOULFRAYER_OUTRO),
 });
-export const SOULFRAYER_OUTRO = handoff("Soulfrayer: Outro", () => addStat(Stat.DmgBonus, 12, Attribute.Electro));
+export const SOULFRAYER_OUTRO = new Buff({ name: "Soulfrayer: Outro", duration: 60 * 15,
+  stats: [[Stat.DmgBonus, 12, Attribute.Electro]] });
 
 export const SWORN_VIGIL_2PC = new Sonata2pc({ id: 36, name: "Heart of Sworn Vigil 2pc", echoes: () => [SUHSIN_MAINSLOT,
   FORMRENDER_MAINSLOT, SOULFRAYER_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Electro]] });
@@ -186,8 +191,9 @@ export const ELECTRIC_REFLECTION_BUFF = new Buff({
   stats: [[Stat.DmgBonus, 10, Attribute.Electro]],
   grants: [{ on: onCast(Cast.Outro), buff: () => ELECTRIC_REFLECTION_HANDOFF, to: BuffTarget.Next }],
 });
-export const ELECTRIC_REFLECTION_HANDOFF = handoff("Flash of Electric Reflection 5pc (outro)",
-  () => addStat(Stat.DmgBonus, 25, Attribute.Electro));
+export const ELECTRIC_REFLECTION_HANDOFF = new Buff({ name: "Flash of Electric Reflection 5pc (outro)",
+  duration: 60 * 15,
+  stats: [[Stat.DmgBonus, 25, Attribute.Electro]] });
 
 export const FORMRENDER_MAINSLOT = new Mainslot({
   id: 6000223,
@@ -195,9 +201,9 @@ export const FORMRENDER_MAINSLOT = new Mainslot({
   cost: 3,
   stats: [[Stat.ER, 10]],
 });
-export const FORMRENDER = new InstaSummonEcho("Formrender", {
+export const FORMRENDER = new SummonEcho("Formrender", {
   mainslot: FORMRENDER_MAINSLOT, cooldown: 60 * 20,
-  element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 39, commitFrame: 0, mv: 27360,
+  element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 68, commitFrame: 0, mv: 27360,
     energy: 380 }],
 });
 
@@ -209,13 +215,14 @@ export const TINGED_YEARNING_5PC = new Sonata({
   sonata2pc: TINGED_YEARNING_2PC,
   grants: [{ on: onApplied(HEALS), buff: () => TINGED_YEARNING_TEAM, to: BuffTarget.Team }],
 });
-export const TINGED_YEARNING_TEAM = new Buff({
+export const TINGED_YEARNING_TEAM: Buff = new Buff({
   name: "Flower of Tinged Yearning 5pc (team)",
   duration: 60 * 30,
   stats: [[Stat.BonusAtk, 10]],
   grants: [{ on: either(gainedUnison, unisonResponse), buff: () => TINGED_YEARNING_UNISON }],
 });
-export const TINGED_YEARNING_UNISON = new Buff({
-  name: "Flower of Tinged Yearning 5pc",
-  stats: [[Stat.BonusAtk, 15]],
+export const TINGED_YEARNING_UNISON: Buff = new Buff({
+  name: "Flower of Tinged Yearning 5pc (unison)",
+  stats: [[Stat.BonusAtk, 15]], when: () => stacksOfTeam(TINGED_YEARNING_TEAM) > 0,
+  updateBuffs: () => { if (!stacksOfTeam(TINGED_YEARNING_TEAM)) revokeCurrent(TINGED_YEARNING_UNISON); },
 });

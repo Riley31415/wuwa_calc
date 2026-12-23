@@ -76,7 +76,7 @@ const EHA = carlottaAction("Silent Execution: Containment Tactics", timed(FRAMES
   { cast: Cast.Heavy, inputPriority: 1, minForte2: 120, updateBuffs: () => reduceCooldown(Skill1, 60 * 6) }));
 
 const Skill1 = carlottaAction("Art of Violence", timed(FRAMES["1107051 AM_Skill01"],
-  { cast: Cast.Skill, cooldown: 60 * 14, castForte1: 3, updateBuffs: () => applyCurrent(CHROMATIC_SPLENDOR_READY, 1),
+  { cast: Cast.Skill, castForte1: 3, updateBuffs: () => applyCurrent(CHROMATIC_SPLENDOR_READY, 1),
   bullets: [{ hit: 1, ...DISPERSE }, { hit: 2, ...DISPERSE }] }));
 const Skill2 = carlottaAction("Chromatic Splendor", timed(FRAMES["1107052 AM_Attack07"],
     { cast: Cast.Skill, inputPriority: 1, holds: CHROMATIC_SPLENDOR_READY, endPosition: Position.Midair,
@@ -92,7 +92,7 @@ const FHA = carlottaAction("Imminent Oblivion", timed(FRAMES["1107061 AM_Attack1
   updateBuffs: () => reduceCooldown(Skill1, 60 * 6), bullets: [{ hit: 6, ...DECONSTRUCT }] }));
 
 const Lib1 = carlottaAction("Era of New Wave", timed(FRAMES["1107091 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 25, type: Type.Skill, updateBuffs: () => applyCurrent(TWILIGHT_TANGO, 1), resetForte3: true,
+  type: Type.Skill, updateBuffs: () => applyCurrent(TWILIGHT_TANGO, 1), resetForte3: true,
   bullets: [{ hit: 1, ...DECONSTRUCT }] }));
 const DeathKnellResolver = new Action("Death Knell Resolver", { resolve: () => (isHeld(CL_S6) ? DeathKnellS6
   : DeathKnell) });
@@ -107,7 +107,7 @@ const SuccessfulDodge = plainDodge(Body.FemaleMS).variant("", { inputPriority: 0
 SuccessfulDodge.formOf = SUCCESSFUL_DODGE;
 const SuccessfulDodgeF = withForward(SuccessfulDodge, plainDodge(Body.FemaleMS, true).variant(
   "Forward", { inputPriority: 0, castForte1: 3 }));
-const Outro = carlottaAction("Closing Remark", { cast: Cast.Outro, totalFrames: 0, castPriority: 10, type: Type.Outro,
+const Outro = carlottaAction("Closing Remark", { cast: Cast.Outro, endSkill: 0, castPriority: 10, type: Type.Outro,
   bullets: [
     { hitFrame: 0, mv: 79420 },
     { hitFrame: 9, commitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
@@ -160,7 +160,7 @@ const FatalFinale = carlottaAction("Fatal Finale", timed(FRAMES["1107092 AM_Burs
 const FatalFinaleS2 = FatalFinale.variant("Fatal Finale (S2)", timed(FRAMES["1107092 AM_Burst02 共鸣2"],
   { inputPriority: 2, minForte3: 4, holds: [TWILIGHT_TANGO, CL_S2] }));
 
-const Sparks = carlottaAction("Outro - Kaleidoscope Sparks", { totalFrames: 0, type: Type.Outro,
+const Sparks = carlottaAction("Outro - Kaleidoscope Sparks", { endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 103218 }]});
 const CL_S3 = new Sequence({
   name: "Carlotta S3: Adelante, Cortado, Spinning in Grace",

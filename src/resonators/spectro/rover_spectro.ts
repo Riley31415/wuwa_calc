@@ -53,23 +53,13 @@ const HA123 = new ActionGroup([HA1, HA2, HA3], "Attack + Resonance + Aftertune")
 const SKILL_CD = new Cooldown({ frames: 60 * 6 });
 const Skill = roverAction("Resonating Slashes", timed(FRAMES["1502100 AM_Skill01"],
   { cast: Cast.Skill, cooldown: SKILL_CD }));
-const FSkill1 = roverAction("Resonating Spin", { cast: Cast.Skill, cooldown: SKILL_CD, inputPriority: 1, minForte1: 50,
-  updateBuffs: () => applyCurrent(ECHOES_READY, 1), chainFrames: 58, totalFrames: 78, animPriority: { 43: 0 },
-    castPriority: 4,
-  node: Node.Forte, bullets: [
-    {
-      hitFrame: 19, mv: 12908, energy: 500, offtune: 10920,
-      updateDebuffs: () => {
-        applyEnemy(SPECTRO_FRAZZLE, 2);
-        applyEnemy(SHIMMER, 1);
-        queue(ResonatingWhirl);
-      },
-    },
-    { hitFrame: 31, mv: 12908, energy: 500, offtune: 10920 },
-  ], castConcerto: 2000, castForte1: -50
-});
-const ResonatingWhirl = roverAction("Forte Skill - Resonating Whirl", { node: Node.Forte, type: Type.Skill,
-  bullets: [{ hitFrame: 0, mv: 3977, energy: 200 }] });
+const FSkill1 = roverAction("Resonating Spin", timed(FRAMES["1502101 AM_Skill02"],
+  { cast: Cast.Skill, cooldown: SKILL_CD,
+  inputPriority: 1, minForte1: 50, node: Node.Forte, updateBuffs: () => applyCurrent(ECHOES_READY, 1),
+  bullets: [{ hit: 1, updateDebuffs: () => {
+    applyEnemy(SPECTRO_FRAZZLE, 2);
+    applyEnemy(SHIMMER, 1);
+  } }] }));
 const FBA = roverAction("Resonating Echoes", timed(FRAMES["1502401 AM_Attack05"], { cast: Cast.Basic, inputPriority: 1,
   after: [FSkill1], holds: ECHOES_READY, updateBuffs: () => revokeCurrent(ECHOES_READY), node: Node.Forte,
   type: Type.Skill }));
@@ -81,7 +71,7 @@ const Liberation = roverAction("Echoing Orchestra", timed(FRAMES["1502301 AM_Bur
       } }], castEnergy: -12500 }));
 const Intro = roverAction("Waveshock", timed(FRAMES["1502501 AM_SkillQte"],
   { cast: Cast.Intro }));
-const Outro = roverAction("Instant", { cast: Cast.Outro, totalFrames: 0});
+const Outro = roverAction("Instant", { cast: Cast.Outro, endSkill: 0});
 
 const SPR_INHERENT_1 = new Inherent({
   name: "Inherent: Reticence",

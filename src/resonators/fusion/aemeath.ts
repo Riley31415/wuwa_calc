@@ -102,13 +102,13 @@ const Duet = new Action("Seraphic Duet Resolver", { cast: Cast.Skill, resolve: (
   : AmyFSkill) });
 
 const Lib1 = aemeathAction("Heavenfall Edict: Overdrive", timed(FRAMES["12101201 AM_Burst01"], { cast: Cast.Liberation,
-    cooldown: 60 * 25, castForte3: 1, updateBuffs: () => {
+    castForte3: 1, updateBuffs: () => {
     toMech();
     applyCurrent(UNBOUND, 1);
     applyCurrent(STARDUST, 2);
   } }));
 const Lib2 = aemeathAction("Heavenfall Edict: Finale", timed(FRAMES["12101202 AM_Burst02"], { cast: Cast.Liberation,
-    inputPriority: 1, minForte2: 20000, minForte3: 4, holds: UNBOUND, cooldown: 60 * 25, castForte3: -4,
+    inputPriority: 1, minForte2: 20000, minForte3: 4, holds: UNBOUND, castForte3: -4,
     updateBuffs: () => {
     toAemeath();
     revokeCurrent(SERAPHIC_DUO);
@@ -123,7 +123,7 @@ const EIntro = aemeathAction("Debut of Meteoric Radiance", timed(FRAMES["1210100
   { holds: MECH_FORM, endPosition: Position.Grounded, ...MECH, ...laysEvery3s("Debut of Meteoric Radiance"),
   ...INTRO_DEF, castConcerto: 1000 }));
 
-const Outro = aemeathAction("Silent Protection", { cast: Cast.Outro, totalFrames: 0,
+const Outro = aemeathAction("Silent Protection", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     const buff = isHeld(MODE_BURST) ? SILENT_PROTECTION_BURST : SILENT_PROTECTION_RUPTURE;
     for (const m of currentTeam().slots) {
@@ -282,7 +282,7 @@ const AE_S6 = new Sequence({
 
 const AE_SEQUENCES = [AE_S1, AE_S2, AE_S3, AE_S4, AE_S5, AE_S6];
 
-const Starburst = aemeathAction("Starburst", { totalFrames: 0, node: Node.Forte,
+const Starburst = aemeathAction("Starburst", { endSkill: 0, node: Node.Forte,
   cast: Cast.RuptureResponse, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 59643 }], scaling: Scaling.Tune });
 
 const Volley = aemeathAction("Forte - Seraphic Duet: Tune Rupture", { node: Node.Forte, type: Type.Rupture,

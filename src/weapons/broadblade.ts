@@ -1,8 +1,9 @@
 import { WeaponType, Stat, Attribute, Type, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, currentTeam, currentMember, applied, onCast, onApplied, isActive, isType, addBuff, applyCurrent, removeStack, revokeCurrent, setStacksSelf, applyTeam, extendCurrent, isHeld, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { casting, currentTeam, currentMember, applied, onCast, onApplied, isActive, isType, addBuff, applyCurrent, removeStack, revokeCurrent, setStacksSelf, applyTeam, extendCurrent, isHeld, addStat, frozenStacks } from "../engine/hooks/context.js";
 import { SHIELD, HEALS, inflictedNegativeStatusBy } from "../engine/def/status.js";
+import { concertoOn } from "./shared.js";
 
 export const VERDANT_SUMMIT = refinements((r, rank) => {
   const SWORDSWORN_STACKS = new Buff({
@@ -128,22 +129,13 @@ export const STARFIELD_CALIBRATOR = refinements((r, rank) => {
     duration: 60 * 4,
     stats: [[Stat.CritDmg, [20, 25, 30, 35, 40][r]!]], when: isActive,
   });
-  const DEFINITE_SOLUTION: Buff = new Buff({
-    name: `Starfield Calibrator: Definite Solution${rank} (ready)`,
-    updateBuffs: () => {
-      if (!casting(Cast.Skill)) return;
-      addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! });
-      revokeCurrent(DEFINITE_SOLUTION);
-    },
-  });
   return new Weapon({
     id: 21010066,
     weaponType: WeaponType.Broadblade, name: `Starfield Calibrator${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.ER, 77.04], [Stat.BonusDef, [16, 20, 24, 28, 32][r]!]],
-    combatStart: () => applyCurrent(DEFINITE_SOLUTION, 1),
+    updateBuffs: concertoOn(Cast.Skill, [800, 1000, 1200, 1400, 1600][r]!),
     grants: [
       { on: onApplied(HEALS), buff: DEFINITE_SOLUTION_TEAM, to: BuffTarget.Team },
-      { on: onCast(Cast.Outro), buff: DEFINITE_SOLUTION },
     ],
   });
 });

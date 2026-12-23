@@ -1,10 +1,11 @@
 import { WeaponType, Stat, EnemyStat, Attribute, Type, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff, Debuff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, isActive, onCast, onType, onInflict, onApplied, both, either, isHeld, stacksOf, revokeCurrent, applyTeam, addGain, addStat } from "../engine/hooks/context.js";
+import { isActive, onCast, onType, onInflict, onApplied, both, either, isHeld, stacksOf, revokeCurrent, applyTeam, addStat, stacksOfEnemy, stacksOfTeam } from "../engine/hooks/context.js";
 import { AERO_EROSION, HEALS, HP_LOSS } from "../engine/def/status.js";
 import { gainedUnison, unisonResponse } from "../engine/def/unison.js";
 import { TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
+import { concertoOn } from "./shared.js";
 
 export const THE_LAST_DANCE = refinements((r, rank) => {
   const SILENT_EULOGY = new Buff({
@@ -63,7 +64,7 @@ export const WOODLAND_ARIA = refinements((r, rank) => {
     stats: [[Stat.BaseAtk, 500], [Stat.CritRate, 36], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
       { on: onInflict(AERO_EROSION), buff: LINGERING_SUMMER_TUNE },
-      { on: onInflict(AERO_EROSION), buff: LINGERING_SUMMER_SHRED, to: BuffTarget.Enemy },
+      { on: () => stacksOfEnemy(AERO_EROSION) > 0, buff: LINGERING_SUMMER_SHRED, to: BuffTarget.Enemy, onHit: true },
     ],
   });
 });
@@ -141,28 +142,29 @@ export const SPECTRAL_TRIGGER = refinements((r, rank) => {
 });
 
 export const LULLABY = refinements((r, rank) => {
-  const SOOTHED_SOUL_UNISON = new Buff({
-    name: `Lullaby: Dreamland Solace${rank} (unison)`,
-    stats: [[Stat.BonusAtk, [16, 20, 24, 28, 32][r]!]],
+  const SOOTHED_SOUL_UNISON: Buff = new Buff({
+    name: `Lullaby: Dreamland Solace${rank} (unison)`, duration: 60 * 30,
+    stats: [[Stat.BonusAtk, [16, 20, 24, 28, 32][r]!]], when: () => stacksOfTeam(SOOTHED_SOUL) > 0,
+    updateBuffs: () => { if (!stacksOfTeam(SOOTHED_SOUL)) revokeCurrent(SOOTHED_SOUL_UNISON); },
   });
-  const SOOTHED_SOUL = new Buff({
+  const SOOTHED_SOUL: Buff = new Buff({
     name: `Lullaby: Soothed Soul${rank}`,
     duration: 60 * 30,
     grants: [{ on: either(gainedUnison, unisonResponse), buff: SOOTHED_SOUL_UNISON }],
   });
   const DREAMLAND_ECHO = new Buff({
     name: `Lullaby: Dreamland Solace${rank} (echo)`,
-    duration: 60 * 6,
-    applyStats: () => { if (isActive()) addStat(Stat.DmgBonus, [24, 30, 36, 42, 48][r]!, Type.Echo); },
+    duration: 60 * 30,
+    stats: [[Stat.DmgBonus, [24, 30, 36, 42, 48][r]!, Type.Echo]], when: isActive,
   });
   return new Weapon({
     id: 21030076,
     weaponType: WeaponType.Pistols, name: `Lullaby${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.ER, 77.04], [Stat.BonusHp, [12, 15, 18, 21, 24][r]!]],
-    updateBuffs: () => { if (casting(Cast.Liberation)) addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! }); },
+    updateBuffs: concertoOn(Cast.Liberation, [800, 1000, 1200, 1400, 1600][r]!),
     grants: [
-      { on: onApplied(HEALS), buff: SOOTHED_SOUL, to: BuffTarget.Team },
-      { on: onApplied(HEALS), buff: DREAMLAND_ECHO, to: BuffTarget.Team },
+      { on: both(onCast(Cast.Heavy), onApplied(HEALS)), buff: SOOTHED_SOUL, to: BuffTarget.Team },
+      { on: both(onCast(Cast.Heavy), onApplied(HEALS)), buff: DREAMLAND_ECHO, to: BuffTarget.Team },
     ],
   });
 });
@@ -186,7 +188,7 @@ export const MEOW = refinements((r, rank) => {
     id: 21030086,
     weaponType: WeaponType.Pistols, name: `Meow${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.ER, 77.04], [Stat.BonusHp, [12, 15, 18, 21, 24][r]!]],
-    updateBuffs: () => { if (casting(Cast.Liberation)) addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! }); },
+    updateBuffs: concertoOn(Cast.Liberation, [800, 1000, 1200, 1400, 1600][r]!),
     grants: [{ on: onApplied(HP_LOSS), buff: FINAL_BLAZE }],
   });
 });

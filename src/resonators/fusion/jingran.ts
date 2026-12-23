@@ -67,22 +67,22 @@ const EDC = jingranAction("Nether Dive", timed(FRAMES["12120205 AM_Attack_N_03_C
 
 const Skill1 = jingranAction("Scorching Yang", timed(FRAMES["12120301 AM_Skill_G_01"],
   { cast: Cast.Skill, endPosition: Position.Midair, holds: YANG_FONT, castPosition: Position.Grounded,
-  cooldown: 60 * 15, updateBuffs: () => applyCurrent(YANG_CLEANSE, 1) }));
+    updateBuffs: () => applyCurrent(YANG_CLEANSE, 1) }));
 const Skill2 = jingranAction("Afterlife's Guide", timed([FRAMES["12120401 AM_Skill_G_02"],
   FRAMES["12120401 AM_Skill_G_02_End"]], { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair,
   endPosition: Position.Grounded, holds: YANG_CLEANSE, type: Type.Heavy,
   updateBuffs: () => revokeCurrent(YANG_CLEANSE) }));
 const ESkill1 = jingranAction("Encroaching Yin", timed(FRAMES["12120301 AM_Skill_G_01"],
   { cast: Cast.Skill, endPosition: Position.Midair, holds: YIN_VESSEL, castPosition: Position.Grounded,
-  cooldown: 60 * 15, updateBuffs: () => applyCurrent(YIN_CLEANSE, 1) }));
+    updateBuffs: () => applyCurrent(YIN_CLEANSE, 1) }));
 const ESkill2 = jingranAction("Netherworld Traverse", timed([FRAMES["12120402 AM_Skill_N_02"],
   FRAMES["12120402 AM_Skill_N_02_End midair"]], { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair,
   endPosition: Position.Grounded, holds: YIN_CLEANSE, type: Type.Heavy,
   updateBuffs: () => revokeCurrent(YIN_CLEANSE) }));
 
 const Lib = jingranAction("Burial of Thousand Souls", timed(FRAMES["12120801 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 25, type: Type.Heavy, castForte1: 200 }));
-const ACTION_LIB_FUA = jingranAction("Liberation - Chimei Wangliang", { totalFrames: 54, node: Node.Liberation,
+  type: Type.Heavy, castForte1: 200 }));
+const ACTION_LIB_FUA = jingranAction("Liberation - Chimei Wangliang", { endSkill: 54, node: Node.Liberation,
   type: Type.Heavy, bullets: [{ hitFrame: 54, commitFrame: 0, mv: 8351 }]});
 
 const Intro = jingranAction("Question the Tombs", timed(FRAMES["12121001 AM_Skill_Qte_G"],
@@ -91,7 +91,7 @@ const Intro = jingranAction("Question the Tombs", timed(FRAMES["12121001 AM_Skil
     if (shroud) { revokeTeam(JINGRAN_GHOST_SHROUD); applyCurrent(JINGRAN_FORTUNE, shroud); }
   } }));
 // Lowered from 11: above 10 an Outro would cut into a Liberation holding 10
-const Outro = jingranAction("Rising Fortune and Ebbing Evil", { cast: Cast.Outro, totalFrames: 0, castPriority: 10,
+const Outro = jingranAction("Rising Fortune and Ebbing Evil", { cast: Cast.Outro, endSkill: 0, castPriority: 10,
   type: Type.Outro, bullets: [{ hitFrame: 0, mv: 79500 }], resetForte2: true,
   updateBuffs: () => revokeCurrent(JINGRAN_FORTUNE)
 });
@@ -115,6 +115,7 @@ const JR_INHERENT_1 = new Inherent({
 
 const JINGRAN_FORTUNE = new Buff({
   name: "Jingran: Fortune in Disguise", maxStacks: 50, duration: 60 * 15,
+  readsStats: [Stat.BaseHp],
   convertStats: () => {
     const steps = hpSteps();
     addStat(Stat.DmgBonus, Math.min(2.5, 0.05 * steps) * frozenStacks(), Attribute.Fusion);
@@ -143,6 +144,7 @@ const JR_INHERENT_2 = new Inherent({
 
 const JINGRAN_HP_TO_FUSION = new Buff({
   name: "Jingran: Nether to Light",
+  readsStats: [Stat.BaseHp, Stat.BaseDef],
   convertStats: () => {
     addStat(Stat.FlatDef, -def());
     const steps = hpSteps();
@@ -152,6 +154,7 @@ const JINGRAN_HP_TO_FUSION = new Buff({
 });
 const JINGRAN_HP_TO_ATK = new Buff({
   name: "Jingran: Yang Changes, Yin Unites",
+  readsStats: [Stat.BaseHp],
   convertStats: () => {
     const steps = hpSteps();
     addStat(Stat.FlatAtk, 36 * steps);
@@ -163,6 +166,7 @@ function fireSteps(): number { return Math.max(0, Math.floor((Math.min(hp(), 500
 
 const JINGRAN_FIRE_OF_LIFE = new Buff({
   name: "Jingran: Fire of Life",
+  readsStats: [Stat.BaseHp],
   convertStats: () => {
     if (runningBullet(FHA, -1)) addStat(Stat.AddMv, 2165 * fireSteps());
     if (runningBullet(EFHA, -1)) addStat(Stat.AddMv, 2110 * fireSteps());
@@ -256,7 +260,7 @@ const JINGRAN_TALENTS = new Talent({
 
 const ShadowStep = jingranAction("Shadow Step", { cast: Cast.GroundDodge, castStamina: -2000,
   castPosition: Position.Grounded,
-  lacks: DODGE_LACKS, grants: DODGE_GRANTS, totalFrames: 20, animPriority: { 20: 0 }, castPriority: 6, type: Type.Basic,
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS, endSkill: 20, animPriority: { 20: 0 }, castPriority: 6, type: Type.Basic,
   scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 3000 },
   { hitFrame: 16, mv: 2500 }]});
 const BA2 = jingranAction("Devil's Bane 2", timed(FRAMES["12120102 AM_Attack_G_02"],

@@ -54,7 +54,7 @@ const UppercutAfterHeavy = FJump.onInput(Input.Basic, timed(FRAMES["1306311 AM_R
   { inputPriority: 2, after: [HA], minForte1: 660 }));
 
 const Skill = augustaAction("Warrior's Blade", timed(FRAMES["1306300 AM_Skill_JumpHack"],
-  { cast: Cast.Skill, endPosition: Position.Grounded, cooldown: 60 * 15, castForte2: 500 }));
+  { cast: Cast.Skill, endPosition: Position.Grounded, castForte2: 500 }));
 const UppercutAfterSkill = FJump.onInput(Input.Skill, timed(FRAMES["1306311 AM_RiseKick_Zero"],
   { inputPriority: 1, after: [Skill], minForte1: 660, maxForte2: 3999 }));
 const FSkill1 = augustaAction("Undying Sunlight: Strike", timed(FRAMES["1306400 AM_Skill_Strike"],
@@ -71,7 +71,7 @@ const FSkill3 = augustaAction("Undying Sunlight: Plunge", timed([FRAMES["1306420
   castPosition: Position.Midair, holds: PLUNGE_WINDOW, endPosition: Position.Grounded, node: Node.Forte,
   type: Type.Heavy, updateBuffs: () => revokeCurrent(PLUNGE_WINDOW), bullets: [{ hit: 2, forte3: 1 }] }));
 
-const Lib1 = augustaAction("Sword of Eternal Oath", { cast: Cast.Liberation, chainFrames: 106, totalFrames: 124,
+const Lib1 = augustaAction("Sword of Eternal Oath", { cast: Cast.Liberation, chainFrame: 106, endSkill: 124,
   castPriority: 8,
   cooldown: 60 * 25, type: Type.Heavy, bullets: [
     { hitFrame: 4, mv: 3299, energy: 15, offtune: 881 },
@@ -84,7 +84,7 @@ const Lib1 = augustaAction("Sword of Eternal Oath", { cast: Cast.Liberation, cha
     { hitFrame: 85, mv: 57170, energy: 243, offtune: 15255 },
   ], castConcerto: 2000, castForte2: 2000, castEnergy: -12500 });
 const Lib2 = augustaAction("Sublime is the Sun", { cast: Cast.Liberation, input: Input.LiberationHold, minForte3: 2,
-  totalFrames: 503, timestop: [0, 503], motionStop: [0, 503], cooldown: 60 * 25, castForte3: -2, type: Type.Heavy,
+  endSkill: 503, timestop: [0, 503], motionStop: [0, 503], cooldown: 60 * 25, castForte3: -2, type: Type.Heavy,
   bullets: [
     { hitFrame: 100, mv: 11929, concerto: 200, offtune: 7200 },
     { hitFrame: 116, mv: 11929, concerto: 200, offtune: 7200 },
@@ -115,7 +115,7 @@ const ThunderRage = augustaAction("Heavy - Thunder Rage (S6)", { node: Node.Fort
 
 const Intro = augustaAction("Stride of Goldenflare", timed(FRAMES["1306800 AM_SkillQTE"],
   { cast: Cast.Intro, castForte1: 660 }));
-const Outro = augustaAction("Battlesong of the Unyielding", { cast: Cast.Outro, totalFrames: 0,
+const Outro = augustaAction("Battlesong of the Unyielding", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(BATTLESONG)
 });
 
@@ -212,6 +212,7 @@ const AG_S1 = new Sequence({
 
 const AG_S2 = new Sequence({
   name: "Augusta S2: Cleansed in Crimson War",
+  readsStats: [Stat.CritRate],
   lateConvertStats: () => addStat(Stat.CritDmg, Math.min(100, Math.max(0, (getStat(Stat.CritRate) - 100) * 2))),
 });
 
@@ -237,6 +238,7 @@ const AG_S6 = new Sequence({
     gainCrown(2);
     queue(ThunderRage);
   },
+  readsStats: [Stat.CritRate],
   lateConvertStats: () => addStat(Stat.CritDmg, Math.min(50, Math.max(0, (getStat(Stat.CritRate) - 150) * 2))),
 });
 

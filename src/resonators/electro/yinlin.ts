@@ -39,7 +39,7 @@ const DC = yinlinAction("Zapstring's Dance", timed(FRAMES["1302070 AM_LimitAttac
 const LIGHTNING_EXECUTION_READY = new Buff({ name: "Yinlin: Lightning Execution Ready", duration: 60 * 10,
   lostOnSwap: true });
 
-const Skill1 = yinlinAction("Magnetic Roar", timed(FRAMES["1302020 AM_Skill01"], { cast: Cast.Skill, cooldown: 60 * 12,
+const Skill1 = yinlinAction("Magnetic Roar", timed(FRAMES["1302020 AM_Skill01"], { cast: Cast.Skill,
     updateBuffs: () => {
     setStacksSelf(EXECUTION_MODE, 4);
     applyCurrent(LIGHTNING_EXECUTION_READY, 1);
@@ -50,8 +50,7 @@ const Skill2 = yinlinAction("Lightning Execution", timed(FRAMES["1302021 AM_Skil
 const ACTION_BLAST = yinlinAction("Skill - Electromagnetic Blast", { node: Node.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 0, mv: 1989, concerto: 500, forte1: 500 }] });
 
-const Liberation = yinlinAction("Thundering Wrath", timed(FRAMES["1302040 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 16 }));
+const Liberation = yinlinAction("Thundering Wrath", timed(FRAMES["1302040 AM_Burst01"], { cast: Cast.Liberation }));
 
 const FHA = yinlinAction("Chameleon Cipher", timed(FRAMES["1302013 AM_Attack06"], { cast: Cast.Heavy, inputPriority: 1,
     minForte1: 10000, node: Node.Forte, bullets: [{ hit: 1, updateDebuffs: () => {

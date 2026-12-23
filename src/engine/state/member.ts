@@ -1,12 +1,11 @@
 import type { Gear, GlobalHook } from "../def/gear.js";
 import type { Resonator, Mainslot } from "../def/resonator.js";
 import { Pool } from "./pool.js";
-import type { PoolSnapshot } from "./pool.js";
 import type { Cooldown, Action } from "../def/action.js";
 import type { Result } from "../score/result.js";
 import { statRow } from "./row.js";
 import type { StatRow, StatEntry } from "./row.js";
-import { noteMutation, ctx, recordApplied, dryLog } from "./runtime.js";
+import { guardMutation, recordApplied } from "./runtime.js";
 import type { GainAdd } from "./runtime.js";
 import { DESPAWN_TIME } from "../def/stats.js";
 import type { Position, StatKey } from "../def/stats.js";
@@ -29,8 +28,6 @@ export interface VariantMemo {
   unsafe: number[];
   primary: number;
 }
-export interface MemberSnapshot { pool: PoolSnapshot; castHooks: Set<GlobalHook>; hitHooks: Set<GlobalHook>;
-  forte: number[]; concerto: number; }
 export class TeamMember {
   name: string;
   delays: Delays | null = null;
@@ -92,9 +89,8 @@ export class TeamMember {
   variantUnsafe: boolean[] = [];
   pre: StatRow = statRow();
   post2: StatRow = statRow();
-  post4: StatRow = statRow();
   variantEff: StatRow[] = [];
-  variantDry: boolean[] = [];
+  variantConverts: boolean[] = [];
 
   constructor(name: string) { this.name = name; }
 
@@ -102,8 +98,8 @@ export class TeamMember {
   isHeld(gear: Gear): boolean { return this.stacks.has(gear); }
 
   addStack(gear: Gear, n = 1): number {
-    noteMutation(gear.engineId, n);
-    if (!ctx.dryRun) recordApplied(gear, n);
+    guardMutation();
+    recordApplied(gear, n);
     const next = Math.min(gear.maxStacks, this.stacksOf(gear) + n);
     if (this.stacks.get(gear) === next) { this.stacks.touch(gear); return next; }
     this.stacks.set(gear, next);
@@ -111,7 +107,7 @@ export class TeamMember {
     return next;
   }
   removeStack(gear: Gear, n = 1): number {
-    noteMutation(gear.engineId, -n);
+    guardMutation();
     const next = Math.max(0, this.stacksOf(gear) - n);
     if (next === 0) {
       if (!this.stacks.has(gear)) return 0;
@@ -125,8 +121,8 @@ export class TeamMember {
     return next;
   }
   setStacks(gear: Gear, n: number): number {
-    noteMutation(gear.engineId, 1e6 + n);
-    if (!ctx.dryRun) recordApplied(gear, n - this.stacksOf(gear));
+    guardMutation();
+    recordApplied(gear, n - this.stacksOf(gear));
     const next = Math.max(0, Math.min(gear.maxStacks, n));
     if (next === 0) {
       if (!this.stacks.has(gear)) return 0;
@@ -141,36 +137,21 @@ export class TeamMember {
     return next;
   }
   revoke(gear: Gear): void {
-    noteMutation(gear.engineId, -1e6);
+    guardMutation();
     if (!this.stacks.has(gear)) return;
     this.stacks.delete(gear);
     for (const d of gear.lostWithThis) this.revoke(d);
     this.dropHook(gear);
   }
   private addHook(entry: GlobalHook): void {
-    this.writeHooks(entry);
     if (entry.cast) this.castHooks.add(entry);
     if (entry.hit) this.hitHooks.add(entry);
   }
   private dropHook(gear: Gear): void {
     const entry = gear.globalEntry;
     if (!entry) return;
-    this.writeHooks(entry);
     this.castHooks.delete(entry);
     this.hitHooks.delete(entry);
-  }
-
-  private hooksCloned = false;
-  private writeHooks(entry: GlobalHook): void {
-    if (ctx.dryRun) {
-      const was = entry as unknown as Gear;
-      dryLog.push(this.castHooks as unknown as Set<Gear>, was, this.castHooks.has(entry));
-      dryLog.push(this.hitHooks as unknown as Set<Gear>, was, this.hitHooks.has(entry));
-    } else if (ctx.guarded && !this.hooksCloned) {
-      this.castHooks = new Set(this.castHooks);
-      this.hitHooks = new Set(this.hitHooks);
-      this.hooksCloned = true;
-    }
   }
   cooldownAt(cd: Cooldown, now: number): { charges: number; next: number; } {
     const max = cd.charges();
@@ -211,21 +192,5 @@ export class TeamMember {
     const s = this.cooldownAt(cd, now);
     if (s.next === Infinity) s.next = now + frames;
     if (s.charges > 0) s.charges--;
-  }
-
-  snapshotInto(s: MemberSnapshot): void {
-    this.stacks.snapshotInto(s.pool);
-    s.castHooks = this.castHooks;
-    s.hitHooks = this.hitHooks;
-    for (let i = 0; i < 3; i++) s.forte[i] = this.forte[i]!;
-    s.concerto = this.concerto;
-  }
-  restore(s: MemberSnapshot): void {
-    this.stacks.restore(s.pool);
-    this.castHooks = s.castHooks;
-    this.hitHooks = s.hitHooks;
-    this.hooksCloned = false;
-    for (let i = 0; i < 3; i++) this.forte[i] = s.forte[i]!;
-    this.concerto = s.concerto;
   }
 }

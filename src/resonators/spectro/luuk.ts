@@ -35,10 +35,8 @@ function luukAction(id: string, def: object): Action {
 }
 const HA = luukAction("Such is Light", timed(FRAMES["1510010 AM_AttackL"],
   { cast: Cast.Heavy, castPosition: Position.Grounded, endPosition: Position.Midair }));
-const DC = luukAction("Such is Light", { cast: Cast.DodgeCounter,
-  castPosition: Position.Grounded, totalFrames: 56, animPriority: { 0: 5 }, castPriority: 8,
-  bullets: [{ hitFrame: 50, mv: 25180, energy: 224, concerto: 746,
-  offtune: 7120, forte1: 1113 }]});
+const DC = luukAction("Such is Light", timed(FRAMES["1510504 AM_Attack02_DodgeAttack"], { cast: Cast.DodgeCounter,
+  castPosition: Position.Grounded }));
 const STRAIN = { updateDebuffs: () => applyStrain() };
 const aureole = (next: Buff | null, impale: boolean) => ({
   ...STRAIN,
@@ -53,11 +51,8 @@ const aureole = (next: Buff | null, impale: boolean) => ({
     if (impale) applyCurrent(IMPALE_READY, 1);
   },
 });
-const MDC = luukAction("Such is Light (Mid-Air)", { cast: Cast.DodgeCounter, totalFrames: 69,
-  castPosition: Position.Midair, animPriority: { 0: 5 }, castPriority: 8,
-  bullets: [{ hitFrame: 37, mv: 25687, energy: 230, concerto: 760,
-  offtune: 7360, forte1: 2300 }], updateBuffs: () => revokeCurrent(IMPALE_READY)
-});
+const MDC = luukAction("Such is Light (Mid-Air)", timed(FRAMES["1510504 AM_Skill01_Normal_DodgeAttack"],
+  { cast: Cast.DodgeCounter, castPosition: Position.Midair, updateBuffs: () => revokeCurrent(IMPALE_READY) }));
 
 const SKILL_CD = new Cooldown({ frames: () => (isHeld(LK_S5) ? 60 * 6 : 60 * 8), charges: () => (isHeld(LK_S5) ? 3
   : 2) });
@@ -76,7 +71,7 @@ const BA3 = luukAction("Such is Light 3", timed(FRAMES["1510003 AM_Attack03"], {
   after: [BA2, DC] }));
 const BA4 = luukAction("Such is Light 4", timed(FRAMES["1510004 AM_Attack04"], { inputPriority: 1, after: [BA3],
   ...ARM_AUREOLE, cast: Cast.Basic }));
-const Glare = luukAction("Aureole of Execution: Glare", { totalFrames: 106, animPriority: { 49: 0 }, castPriority: 5,
+const Glare = luukAction("Aureole of Execution: Glare", { endSkill: 106, animPriority: { 49: 0 }, castPriority: 5,
   cast: Cast.Skill, type: Type.Basic, bullets: [
     { hitFrame: 50, mv: 35411, energy: 600, concerto: 1000, offtune: 7840, forte1: 2450,
       updateDebuffs: () => applyCurrent(GAVEL_READY, 1) },
@@ -87,7 +82,7 @@ const MA1 = luukAction("Such is Light 1", timed(FRAMES["1510101 AM_Weapon01_Atta
 const GoldenImpale = luukAction("Golden Impale", timed(FRAMES["1510601 AM_Skill01_Normal 5f7e078f"],
   { cast: Cast.Skill, input: Input.Basic, inputPriority: 11, holds: IMPALE_READY, cooldown: undefined,
     updateBuffs: () => revokeCurrent(IMPALE_READY), type: Type.Basic }));
-const IchorDeposit = luukAction("Skill - Ichor Deposit", { totalFrames: 0, node: Node.Skill, type: Type.Basic,
+const IchorDeposit = luukAction("Skill - Ichor Deposit", { endSkill: 0, node: Node.Skill, type: Type.Basic,
   bullets: [{ hitFrame: 0, mv: 15345 }]});
 
 const Gavel = luukAction("Gavel of Earthshaker", timed(FRAMES["1510305 AM_Weapon01_Attack04_End"],
@@ -97,7 +92,7 @@ const Gavel = luukAction("Gavel of Earthshaker", timed(FRAMES["1510305 AM_Weapon
     addStamina(STAMINA_MAX);
   }, updateDebuffs: () => queue(IchorDeposit) }));
 
-const IchorBlade = luukAction("Forte - Ichor Blade", { totalFrames: 357, node: Node.Forte, type: Type.Basic,
+const IchorBlade = luukAction("Forte - Ichor Blade", { endSkill: 357, node: Node.Forte, type: Type.Basic,
   scaling: Scaling.Fixed, bullets: [
     { hitFrame: 60, mv: 971 },
     { hitFrame: 69, mv: 971 },
@@ -155,7 +150,7 @@ const MA4 = luukAction("Such is Light 4 Plunge", timed(FRAMES["1510401 AM_AirAtt
   { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Midair, after: [MA3, MA3R],
     endPosition: Position.Grounded }));
 const MA4Hold = MA4.onInput(Input.BasicHold, { castPosition: Position.Midair });
-const Outro = luukAction("Bow to the Last Light", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
+const Outro = luukAction("Bow to the Last Light", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 50000 }],
   updateBuffs: () => applyCurrent(GOLDEN_RULE)
 });
@@ -216,6 +211,7 @@ const LK_INHERENT_2 = new Inherent({
     if (applied(TUNE_STRAIN_SHIFTING) || runningAction(TUNE_BREAK)) applyCurrent(UNCAUSED_DIAGNOSIS_ATK, 1);
   },
   // late: a teammate's Tune Break Boost can itself come from a `convertStats` (Denia's)
+  readsStats: [Stat.TBB],
   lateConvertStats: () => {
     if (stacksOfEnemy(TUNE_STRAIN_INTERFERED) > 0)
       addStat(Stat.Amp, Math.min(30, 5 * Math.floor(getStat(Stat.TBB) / 10)));
@@ -281,6 +277,7 @@ const LK_S1 = new Sequence({
 const LK_S2 = new Sequence({
   name: "Luuk S2: Avalanche Roaring in Eyes",
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 60); },
+  readsStats: [Stat.TBB],
   lateConvertStats: () => {
     if (stacksOfEnemy(TUNE_STRAIN_INTERFERED) > 0)
       addStat(Stat.Amp, Math.min(30, 5 * Math.floor(getStat(Stat.TBB) / 10)));

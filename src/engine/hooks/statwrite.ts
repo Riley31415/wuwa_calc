@@ -3,8 +3,8 @@ import type { Gear, StatLine } from "../def/gear.js";
 import type { TeamMember } from "../state/member.js";
 import { SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_UNIQUE_AMP1_INDEX, SUBTYPE_UNIQUE_AMP2_INDEX, SUBTYPE_DAMAGE_REDUCE_INDEX, BASIC_DMG_BONUS_INDEX } from "../state/row.js";
 import type { StatRow } from "../state/row.js";
-import { ctx, recordWrite, moved, recordRead } from "../state/runtime.js";
-import { Stat, tagBand, scopedStat, SUBTYPE_BITS, Type } from "../def/stats.js";
+import { ctx, recordWrite, moved } from "../state/runtime.js";
+import { Stat, STAT_NAME, tagBand, scopedStat, SUBTYPE_BITS, Type } from "../def/stats.js";
 import type { EnemyStat, Tag, StatKey } from "../def/stats.js";
 
 // Frozen at the phase's start: a buff that revoked itself this action still pays its full count.
@@ -84,24 +84,21 @@ export function addStat(stat: Stat, value: number, tag?: Tag): void {
 export function addEnemyStat(stat: EnemyStat, value: number, tag?: Tag): void {
   pushStat(stat, tag, value);
 }
-export function getStat(stat: Stat): number {
-  if (ctx.recording) recordRead(stat);
-  return ctx.slot!.effective[stat]!;
+function read(index: number): number {
+  if (!ctx.converting || !ctx.buff!.statReads.includes(index)) {
+    throw new Error(`${ctx.buff?.name ?? "?"}: reads ${STAT_NAME[index as Stat] ?? "Basic Dmg Bonus"} — only `
+      + `convertStats/lateConvertStats read a stat, one listed in \`readsStats\``);
+  }
+  return ctx.slot!.effective[index]!;
 }
+export function getStat(stat: Stat): number { return read(stat); }
 export function pct(stat: Stat): number { return getStat(stat) / 100; }
 export function finalStat(base: Stat.BaseAtk | Stat.BaseHp | Stat.BaseDef): number {
   const bonus = Stat.BonusAtk + base, flat = Stat.FlatAtk + base;
-  if (ctx.recording) {
-    recordRead(base);
-    recordRead(bonus);
-    recordRead(flat);
-  }
+  read(base);
   return foldStat(ctx.slot!.effective, base, bonus, flat);
 }
-export function basicDmgBonus(): number {
-  if (ctx.recording) recordRead(BASIC_DMG_BONUS_INDEX);
-  return ctx.slot!.effective[BASIC_DMG_BONUS_INDEX]!;
-}
+export function basicDmgBonus(): number { return read(BASIC_DMG_BONUS_INDEX); }
 export function addStatAs(gear: Gear, stat: Stat, value: number, tag?: Tag): void {
   const prev = ctx.buff, prevStacks = ctx.stacks;
   ctx.buff = gear;

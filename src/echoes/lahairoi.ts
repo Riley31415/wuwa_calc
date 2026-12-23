@@ -1,7 +1,6 @@
 import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc, Sonata1pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
-import { handoff } from "../engine/hooks/buffs.js";
 import { isType, casting, currentMember, onType, onCast, onApplied, onInflict, both, queueOutro, applyCurrent, revokeCurrent, isHeld, wears, extendCurrent, stacksOf, applyTeam, addStat, getStat, frozenStacks } from "../engine/hooks/context.js";
 import { Cooldown } from "../engine/def/action.js";
 import { FUSION_BURST, HEALS, HP_LOSS, GLACIO_CHAFE, gainShield } from "../engine/def/status.js";
@@ -16,7 +15,7 @@ export const NAMELESS_EXPLORER_MAINSLOT = new Mainslot({
 });
 export const NAMELESS_EXPLORER = new SummonEcho("Nameless Explorer", {
   mainslot: NAMELESS_EXPLORER_MAINSLOT, cooldown: 60 * 20,
-  element: Attribute.Aero, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 26, commitFrame: 0, mv: 27360,
+  element: Attribute.Aero, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 70, commitFrame: 0, mv: 27360,
     energy: 380 }],
 });
 
@@ -43,12 +42,13 @@ export const HYVATIA_MAINSLOT = new Mainslot({
 export const HYVATIA = new SummonEcho("Hyvatia", {
   mainslot: HYVATIA_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo,
-  bullets: [185, 192, 198, 205, 211, 216, 223, 238, 244, 250].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736,
+  bullets: [227, 234, 240, 246, 251, 258, 263, 276, 282, 287].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736,
     energy: 3 })),
   updateBuffs: () => queueOutro(HYVATIA_HANDOFF),
 });
 
-export const HYVATIA_HANDOFF = handoff("Hyvatia: Outro", () => addStat(Stat.DmgBonus, 10));
+export const HYVATIA_HANDOFF = new Buff({ name: "Hyvatia: Outro", duration: 60 * 15,
+  stats: [[Stat.DmgBonus, 10]] });
 
 export const REACTOR_HUSK_MAINSLOT = new Mainslot({
   id: 6000190,
@@ -57,7 +57,7 @@ export const REACTOR_HUSK_MAINSLOT = new Mainslot({
   stats: [[Stat.ER, 10]],
 });
 export const REACTOR_HUSK = new TransformEcho("Reactor Husk", {
-  mainslot: REACTOR_HUSK_MAINSLOT, endPosition: Position.Grounded, totalFrames: 76, blocks: { morph: 66 },
+  mainslot: REACTOR_HUSK_MAINSLOT, endPosition: Position.Grounded, endSkill: 76, blocks: { morph: 66 },
   bullets: [{ hitFrame: 49, commitFrame: 30, mv: 35100, energy: 487 }],
   cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
@@ -70,7 +70,7 @@ export const SPACETREK_EXPLORER_MAINSLOT = new Mainslot({
 });
 export const SPACETREK_EXPLORER = new SummonEcho("Spacetrek Explorer", {
   mainslot: SPACETREK_EXPLORER_MAINSLOT, cooldown: 60 * 20,
-  bullets: [{ hitFrame: 135, commitFrame: 0, element: null, type: null, subtype: null,
+  bullets: [{ hitFrame: 154, commitFrame: 0, element: null, type: null, subtype: null,
     updateDebuffs: () => gainShield() }],
 });
 
@@ -83,8 +83,8 @@ export const VOIDBORNE_CONSTRUCT_MAINSLOT = new Mainslot({
 export const VOIDBORNE_CONSTRUCT = new SummonEcho("Reminiscence: Voidborne Construct", {
   mainslot: VOIDBORNE_CONSTRUCT_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo,
-  bullets: [...[33, 42, 51, 60, 69].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2188, energy: 12 })),
-    { hitFrame: 91, commitFrame: 0, mv: 16416, energy: 136 }],
+  bullets: [...[77, 86, 95, 104, 113].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2188, energy: 12 })),
+    { hitFrame: 133, commitFrame: 0, mv: 16416, energy: 136 }],
 });
 
 export const GLOMMOTH_MAINSLOT = new Mainslot({
@@ -94,11 +94,12 @@ export const GLOMMOTH_MAINSLOT = new Mainslot({
 });
 export const GLOMMOTH = new SummonEcho("Glommoth", {
   mainslot: GLOMMOTH_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
-  element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 54, commitFrame: 0, mv: 27360,
+  element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 99, commitFrame: 0, mv: 27360,
     energy: 380 }],
   updateBuffs: () => queueOutro(GLOMMOTH_HANDOFF),
 });
-export const GLOMMOTH_HANDOFF = handoff("Glommoth: Outro", () => addStat(Stat.DmgBonus, 12, Attribute.Glacio));
+export const GLOMMOTH_HANDOFF = new Buff({ name: "Glommoth: Outro", duration: 60 * 15,
+  stats: [[Stat.DmgBonus, 12, Attribute.Glacio]] });
 
 export const QUIET_SNOWFALL_2PC = new Sonata2pc({ id: 30, name: "Wishes of Quiet Snowfall 2pc",
   echoes: [VOIDBORNE_CONSTRUCT_MAINSLOT, GLOMMOTH_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Glacio]] });
@@ -154,8 +155,8 @@ export const SNOWFALL_CRIT = new Buff({
 const SNOWFALL_EXTENDS = new Buff({ maxStacks: 6 });
 const SNOWFALL_EXTEND_GAP = new Buff({ duration: 30 });
 
-export const SNOWFALL_OUTRO = handoff("Wishes of Quiet Snowfall 5pc (outro)", () => addStat(Stat.DmgBonus, 25,
-  Attribute.Glacio));
+export const SNOWFALL_OUTRO = new Buff({ name: "Wishes of Quiet Snowfall 5pc (outro)", duration: 60 * 15,
+  stats: [[Stat.DmgBonus, 25, Attribute.Glacio]] });
 
 export const NEONLIGHT_LEAP_2PC = new Sonata2pc({ id: 24, name: "Pact of Neonlight Leap 2pc",
   echoes: [HYVATIA_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Spectro]] });
@@ -170,6 +171,7 @@ export const NEONLIGHT_LEAP_HANDOFF = new Buff({
   duration: 60 * 15,
   stats: [[Stat.BonusAtk, 15]],
   // late: Denia grants Tune Break Boost from her own convertStats(), which this would race
+  readsStats: [Stat.TBB],
   lateConvertStats: () => {
     addStat(Stat.BonusAtk, Math.min(15, 0.3 * getStat(Stat.TBB)));
   },
@@ -186,6 +188,7 @@ export const STARRY_RADIANCE_5PC = new Sonata({
 export const STARRY_RADIANCE_TEAM = new Buff({
   name: "Halo of Starry Radiance 5pc",
   duration: 60 * 4,
+  readsStats: [Stat.OfftuneBuildup],
   convertStats: () => {
     addStat(Stat.BonusAtk, Math.min(25, 0.2 * getStat(Stat.OfftuneBuildup)));
   }
@@ -249,7 +252,7 @@ export const NEBULOUS_CANNON_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Spectro], [Stat.DmgBonus, 12, Type.Basic]],
 });
 export const NEBULOUS_CANNON = new TransformEcho("Twin Nova: Nebulous Cannon", {
-  mainslot: NEBULOUS_CANNON_MAINSLOT, endPosition: Position.Grounded, totalFrames: 34,
+  mainslot: NEBULOUS_CANNON_MAINSLOT, endPosition: Position.Grounded, endSkill: 34,
   blocks: { arrival: 40 },
   bullets: [{ hitFrame: 11, commitFrame: 0, mv: 8051, energy: 55 }, { hitFrame: 32, commitFrame: 13, mv: 8051,
     energy: 55 }],
@@ -266,7 +269,7 @@ export const COLLAPSAR_BLADE_MAINSLOT = new Mainslot({
 const COLLAPSAR_SHOTS = Array.from({ length: 60 }, (_, i) => Math.floor(i / 8) * 40 +
   [0, 5, 11, 16, 22, 27, 32, 38][i % 8]!);
 export const COLLAPSAR_BLADE = new TransformEcho("Twin Nova: Collapsar Blade", {
-  mainslot: COLLAPSAR_BLADE_MAINSLOT, totalFrames: 310, animPriority: { 0: 0, 300: 5 }, blocks: { morph: 0 },
+  mainslot: COLLAPSAR_BLADE_MAINSLOT, endSkill: 310, animPriority: { 0: 0, 300: 5 }, blocks: { morph: 0 },
   bullets: COLLAPSAR_SHOTS.map((f) => ({ hitFrame: f + 2, commitFrame: Math.max(0, f - 18), mv: 201 })),
   cooldown: 60 * 8,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
@@ -277,9 +280,9 @@ export const TRICKSTER_MAINSLOT = new Mainslot({
   name: "Reminiscence: Denia",
   cost: 4,
 });
-export const TRICKSTER = new InstaSummonEcho("Trickster", {
+export const TRICKSTER = new SummonEcho("Trickster", {
   mainslot: TRICKSTER_MAINSLOT, cooldown: 60 * 20,
-  element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 35, commitFrame: 0, mv: 27360,
+  element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 79, commitFrame: 0, mv: 27360,
     energy: 380 }],
   updateBuffs: () => queueOutro(TRICKSTER_HANDOFF),
 });
@@ -295,13 +298,14 @@ export const VOIDWING_MOTH_MAINSLOT = new Mainslot({
   cost: 3,
 });
 export const VOIDWING_MOTH = new TransformEcho("Voidwing Moth", {
-  mainslot: VOIDWING_MOTH_MAINSLOT, endPosition: Position.Grounded, totalFrames: 67, blocks: { morph: 57 },
+  mainslot: VOIDWING_MOTH_MAINSLOT, endPosition: Position.Grounded, endSkill: 67, blocks: { morph: 57 },
   bullets: [{ hitFrame: 39, commitFrame: 20, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo,
   updateBuffs: () => queueOutro(VOIDWING_HANDOFF),
 });
-export const VOIDWING_HANDOFF = handoff("Voidwing Moth: Outro", () => addStat(Stat.BonusAtk, 12));
+export const VOIDWING_HANDOFF = new Buff({ name: "Voidwing Moth: Outro", duration: 60 * 15,
+  stats: [[Stat.BonusAtk, 12]] });
 
 export const REEL_2PC = new Sonata2pc({ id: 31, name: "Reel of Spliced Memories 2pc",
   echoes: [NAMELESS_EXPLORER_MAINSLOT, VOIDWING_MOTH_MAINSLOT], stats: [[Stat.BonusAtk, 10]] });
@@ -348,7 +352,7 @@ export const SIGILLUM_MAINSLOT = new Mainslot({
 export const SIGILLUM = new SummonEcho("Sigillum", {
   mainslot: SIGILLUM_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
-  bullets: [{ hitFrame: 25, commitFrame: 0, mv: 6840, energy: 23 }, { hitFrame: 55, commitFrame: 0, mv: 20520,
+  bullets: [{ hitFrame: 45, commitFrame: 0, mv: 6840, energy: 23 }, { hitFrame: 75, commitFrame: 0, mv: 20520,
     energy: 213 }],
 });
 
@@ -360,13 +364,14 @@ export const POLEMOS_MAINSLOT = new Mainslot({
 export const POLEMOS = new SummonEcho("Polemos", {
   mainslot: POLEMOS_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [
-    { hitFrame: 60, commitFrame: 0, mv: 4104, energy: 57 },
-    ...Array.from({ length: 6 }, () => ({ hitFrame: 60, commitFrame: 0, mv: 1094, energy: 15 })),
-    { hitFrame: 60, commitFrame: 0, mv: 17784, energy: 247 },
+    { hitFrame: 50, commitFrame: 0, mv: 4104, energy: 57 },
+    ...[75, 81, 87, 93, 99, 105].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 1094, energy: 15 })),
+    { hitFrame: 134, commitFrame: 0, mv: 17784, energy: 247 },
   ],
   updateBuffs: () => queueOutro(POLEMOS_HANDOFF),
 });
-export const POLEMOS_HANDOFF = handoff("Polemos: Outro", () => addStat(Stat.BonusAtk, 10));
+export const POLEMOS_HANDOFF = new Buff({ name: "Polemos: Outro", duration: 60 * 15,
+  stats: [[Stat.BonusAtk, 10]] });
 
 export const THORNS_OF_AMBITION_2PC = new Sonata2pc({ id: 39, name: "Thorns of Ambition 2pc",
   echoes: () => [POLEMOS_MAINSLOT], stats: [[Stat.DmgBonus, 10, Attribute.Fusion]] });
@@ -396,11 +401,11 @@ export const VOW_FOR_TOMORROW_ECHO_MAINSLOT = new Mainslot({
   cost: 4,
   stats: [[Stat.ER, 10]],
 });
-export const VOW_FOR_TOMORROW_ECHO = new SummonEcho("Vow for Tomorrow Echo", {
+export const VOW_FOR_TOMORROW_ECHO = new InstaSummonEcho("Vow for Tomorrow Echo", {
   mainslot: VOW_FOR_TOMORROW_ECHO_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Spectro, scaling: Scaling.Hp, type: Type.Echo, bullets: [
-    { hitFrame: 60, commitFrame: 0, mv: 940, energy: 209 },
-    ...Array.from({ length: 6 }, () => ({ hitFrame: 60, commitFrame: 0, mv: 128, energy: 28 })),
+    { hitFrame: 0, mv: 940, energy: 209 },
+    ...[15, 29, 40, 54, 62, 69].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 128, energy: 28 })),
   ],
 });
 

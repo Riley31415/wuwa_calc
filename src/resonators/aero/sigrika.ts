@@ -51,7 +51,7 @@ const EDC = sigrikaAction("Decipher", timed(FRAMES["1412602 AM_Dodgeatk_A5"], { 
   bullets: [{ hit: 1, ...RUNE_TRUST, forte1: 1 }] }));
 
 const Skill = sigrikaAction("BOOMY BOOM!", timed(FRAMES["1412100 AM_Skill01"],
-  { cast: Cast.Skill, cooldown: 60 * 10 }));
+  { cast: Cast.Skill }));
 const ESkill = sigrikaAction("BIG BOOMY BOOM!", timed(FRAMES["1412101 AM_Attack02_wind"],
   { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Grounded, holds: DECIPHER, type: Type.Echo,
   bullets: [{ hit: 1, ...RUNE_ANSWER, forte1: 1 }, { hit: 5, ...RUNE_ANSWER, forte1: 1 }] }));
@@ -89,13 +89,13 @@ const ESKILL = new Action("Decipher Skill Resolver", { cast: Cast.Skill,
   resolve: () => (forte2() >= 50 ? runeForm(ESkill50, ESkill50_C, ESkill50_D) : runeForm(ESkill, ESkill_C,
     ESkill_D)) });
 
-const RunicOutburst = sigrikaAction("Forte - Runic Outburst", { totalFrames: 68,
+const RunicOutburst = sigrikaAction("Forte - Runic Outburst", { endSkill: 68,
    node: Node.Forte, type: Type.Echo, bullets: [
      { hitFrame: 20, commitFrame: 0, mv: 11767, energy: 200, concerto: 140, offtune: 4960 },
      { hitFrame: 36, commitFrame: 0, mv: 20592, energy: 350, concerto: 245, offtune: 8680 },
      { hitFrame: 68, commitFrame: 0, mv: 26475, energy: 450, concerto: 315, offtune: 11160 },
    ]});
-const RunicChainWhip = sigrikaAction("Forte - Runic Chain Whip", { totalFrames: 66,
+const RunicChainWhip = sigrikaAction("Forte - Runic Chain Whip", { endSkill: 66,
   node: Node.Forte, type: Type.Echo, bullets: [
     { hitFrame: 6, commitFrame: 0, mv: 4970, energy: 125, concerto: 88, offtune: 3100 },
     { hitFrame: 12, commitFrame: 0, mv: 4970, energy: 125, concerto: 88, offtune: 3100 },
@@ -105,7 +105,7 @@ const RunicChainWhip = sigrikaAction("Forte - Runic Chain Whip", { totalFrames: 
     { hitFrame: 60, commitFrame: 0, mv: 6626, energy: 167, concerto: 117, offtune: 4134 },
     { hitFrame: 66, commitFrame: 0, mv: 6626, energy: 167, concerto: 117, offtune: 4134 },
   ]});
-const RunicSoliskin = sigrikaAction("Forte - Runic Soliskin", { totalFrames: 78,
+const RunicSoliskin = sigrikaAction("Forte - Runic Soliskin", { endSkill: 78,
    node: Node.Forte, type: Type.Echo, bullets: [
      { hitFrame: 18, commitFrame: 0, mv: 3976, energy: 100, concerto: 70, offtune: 2480 },
      { hitFrame: 36, commitFrame: 0, mv: 5963, energy: 150, concerto: 105, offtune: 3720 },
@@ -161,16 +161,16 @@ function spendRunes(follow: Action): void {
   queue(follow);
 }
 
-// totalFrames and the swap block are set by hand to the last hit's 140: it lands after the
+// endSkill and the swap block are set by hand to the last hit's 140: it lands after the
 // animation ends, and a cut must not lose it
 const FSkill = sigrikaAction("Learn My True Name", timed(FRAMES["1412104 AM_Skill02"], { input: Input.SkillHold,
-    minForte2: 100, cooldown: 60 * 25, node: Node.Forte, cast: Cast.Skill, type: Type.Echo, castForte2: -100,
+    minForte2: 100, node: Node.Forte, cast: Cast.Skill, type: Type.Echo, castForte2: -100,
     updateBuffs: () => {
     const word = stacksOf(RUNES);
     setRunes((word & ~0xff) | ((word & 0xff) >> (2 * fullStops(word))));
   } }));
 
-const Liberation = sigrikaAction("Where Trust Leads Me!", timed(FRAMES["1412301 AM_Burst01"], { cooldown: 60 * 25,
+const Liberation = sigrikaAction("Where Trust Leads Me!", timed(FRAMES["1412301 AM_Burst01"], {
   cast: Cast.Liberation, type: Type.Echo, updateBuffs: () => applyCurrent(DIVERGENT) }));
 
 const Intro = sigrikaAction("Solsworn Etymology", timed(FRAMES["1412401 AM_Skill_Qte"], { cast: Cast.Intro }));
@@ -208,6 +208,7 @@ const BLESSING_ECHOES = new EchoRecord();
 const SR_INHERENT_2 = new Inherent({
   name: "Inherent: True Names Aligned",
   updateGlobal: () => { if (casting(Cast.Echo) && BLESSING_ECHOES.claim()) applyTeam(BLESSING_OF_RUNES, 1); },
+  readsStats: [Stat.ER],
   convertStats: () => addStat(Stat.DmgBonus, Math.min(50, 2 * Math.max(0, Math.floor(getStat(Stat.ER)) - 125)),
     Type.Echo),
 });

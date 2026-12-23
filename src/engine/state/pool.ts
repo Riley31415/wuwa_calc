@@ -2,12 +2,8 @@ import { PHASE_COUNT } from "../def/gear.js";
 import type { Gear, GlobalHook } from "../def/gear.js";
 import type { State } from "./state.js";
 import type { TeamMember } from "./member.js";
-import { ctx, dryLog } from "./runtime.js";
+import { ctx } from "./runtime.js";
 
-
-export interface PoolSnapshot { list: Gear[]; counts: number[]; hooks: number[][]; phases: number;
-  fns: (() => void)[][]; globalHooks: GlobalHook[]; at: Int32Array; dead: number; expires: number[]; nextExpiry: number;
-  progress: number[]; ticks: number[]; ticking: number; }
 const OWN_LIST = 1, OWN_COUNTS = 2, OWN_HOOKS = 4, OWN_GLOBAL = 8;
 let nextPoolIdx = 0;
 
@@ -39,7 +35,6 @@ export class Pool {
   globalHooks: GlobalHook[] = [];
   // Position in `list` plus one, by `poolIdx`; 0 where not held.
   private at = new Int32Array(Math.max(256, nextPoolIdx * 2));
-  private atCloned = false;
   private pos(gear: Gear): number {
     const k = gear.poolIdx;
     return k >= 0 && k < this.at.length ? this.at[k]! - 1 : -1;
@@ -49,20 +44,15 @@ export class Pool {
     if (k >= this.at.length) {
       const grown = new Int32Array(Math.max(k + 1, this.at.length * 2));
       grown.set(this.at);
-      if (ctx.dryRun) dryLog.push(this, 0 as unknown as Gear, this.at as unknown as number);
       this.at = grown;
-      if (ctx.guarded) this.atCloned = true;
     }
     return k;
   }
-  undoGrow(prev: Int32Array): void { this.at = prev; }
   private dead = 0;
   private expires: number[] = [];
-  private expiresCloned = false;
   nextExpiry = Infinity;
   private progress: number[] = [];
   private ticks: number[] = [];
-  private ticksCloned = false;
 
   has(gear: Gear): boolean { return this.pos(gear) >= 0; }
 
@@ -99,46 +89,10 @@ export class Pool {
     return this.globalHooks;
   }
 
-  snapshotInto(s: PoolSnapshot): void {
-    this.share();
-    s.list = this.list; s.counts = this.counts; s.hooks = this.hooks; s.phases = this.phases; s.fns =
-      this.fns; s.globalHooks = this.globalHooks; s.at = this.at; s.dead = this.dead;
-    s.expires = this.expires; s.nextExpiry = this.nextExpiry;
-    s.progress = this.progress; s.ticks = this.ticks; s.ticking = this.ticking;
-  }
-  restore(s: PoolSnapshot): void {
-    this.list = s.list; this.counts = s.counts; this.hooks = s.hooks; this.phases = s.phases; this.fns =
-      s.fns; this.globalHooks = s.globalHooks; this.at = s.at; this.dead = s.dead;
-    this.share();
-    ctx.poolVersion++;
-    this.expires = s.expires; this.nextExpiry = s.nextExpiry;
-    this.progress = s.progress; this.ticks = s.ticks; this.ticking = s.ticking;
-    this.atCloned = false; this.expiresCloned = false; this.ticksCloned = false;
-  }
-  // May swap `this.at` for another array: call it before reading `this.at`.
-  private write(gear: Gear): number {
-    const k = this.reach(gear);
-    if (ctx.dryRun) dryLog.push(this.at, k as unknown as Gear, this.at[k]);
-    else if (ctx.guarded && !this.atCloned) { this.at = this.at.slice(); this.atCloned = true; }
-    return k;
-  }
-  private writeExpiry(i: number): void {
-    if (ctx.dryRun) dryLog.push(this.expires, i as unknown as Gear, this.expires[i]);
-    else if (ctx.guarded && !this.expiresCloned) { this.expires = this.expires.slice(); this.expiresCloned = true; }
-  }
-  private writeTick(i: number): void {
-    if (ctx.dryRun) {
-      dryLog.push(this.progress, i as unknown as Gear, this.progress[i]);
-      dryLog.push(this.ticks, i as unknown as Gear, this.ticks[i]);
-    } else if (ctx.guarded && !this.ticksCloned) {
-      this.progress = this.progress.slice(); this.ticks = this.ticks.slice(); this.ticksCloned = true;
-    }
-  }
   private stamp(i: number, gear: Gear): void {
     const duration = gear.durationFn ? gear.durationFn(this.counts[i]!) : gear.duration;
     if (!duration) return;
     const at = ctx.state!.frame + duration;
-    this.writeExpiry(i);
     this.expires[i] = at;
     if (at < this.nextExpiry) this.nextExpiry = at;
     if (at < ctx.state!.nextExpiry) ctx.state!.nextExpiry = at;
@@ -150,7 +104,6 @@ export class Pool {
   extend(gear: Gear, frames: number): void {
     const i = this.pos(gear);
     if (i < 0 || !this.expires[i]) return;
-    this.writeExpiry(i);
     this.expires[i] += frames;
   }
   left(gear: Gear): number {
@@ -224,7 +177,6 @@ export class Pool {
       ctx.buff = gear;
       let every = gear.tickEvery!();
       if (every <= 0) continue;
-      this.writeTick(i);
       let tick = a - this.progress[i]! + skip;
       let progress = this.progress[i]! + span;
       while (progress >= every) {
@@ -285,7 +237,7 @@ export class Pool {
       return;
     }
     const k = this.list.length;
-    const w = this.write(gear);
+    const w = this.reach(gear);
     this.at[w] = k + 1;
     if (!(this.own & OWN_LIST)) {
       this.list = this.list.slice();
@@ -296,9 +248,7 @@ export class Pool {
     // `list` may have grown in place, which the identity check in `hasTicks()` can't see.
     this.tickFor = null;
     ctx.poolVersion++;
-    this.writeExpiry(k);
     this.expires[k] = 0;
-    this.writeTick(k);
     this.progress[k] = 0; this.ticks[k] = 0;
     this.stamp(k, gear);
     if (gear.hookMask) {
@@ -318,8 +268,7 @@ export class Pool {
     const i = this.pos(gear);
     if (i < 0) return;
     if (ctx.inHit) this.noteChange(gear);
-    const w = this.write(gear);
-    this.at[w] = 0;
+    this.at[gear.poolIdx] = 0;
     if (gear.constantStatsFn) ctx.constVersion++;
     if (gear.tickFn) this.ticking--;
     this.unhook(gear, i);
@@ -352,8 +301,7 @@ export class Pool {
       const gear = this.list[i]!;
       if (this.pos(gear) !== i) continue;
       const k = list.length;
-      const w = this.write(gear);
-      this.at[w] = k + 1;
+      this.at[gear.poolIdx] = k + 1;
       list.push(gear); counts.push(this.counts[i]!); expires.push(this.expires[i]!);
       progress.push(this.progress[i]!); ticks.push(this.ticks[i]!);
       for (let mask = gear.hookMask, p = 0; mask; mask >>= 1, p++) {
@@ -367,8 +315,8 @@ export class Pool {
     this.own = OWN_LIST | OWN_COUNTS | OWN_HOOKS | (this.own & OWN_GLOBAL);
     this.ownPhases = (1 << PHASE_COUNT) - 1;
     ctx.poolVersion++;
-    this.expires = expires; this.expiresCloned = true;
-    this.progress = progress; this.ticks = ticks; this.ticksCloned = true;
+    this.expires = expires;
+    this.progress = progress; this.ticks = ticks;
   }
 }
 

@@ -70,12 +70,12 @@ const FlamingSacrifice = changliAction("Flaming Sacrifice", timed(FRAMES["120540
   type: Type.Skill, castForte1: -4 }));
 
 const Liberation = changliAction("Radiance of Fealty", timed(FRAMES["1205401 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 20, updateBuffs: () => applyCurrent(FIERY_FEATHER, 1), bullets: [{ at: "forte1" }] }));
+  updateBuffs: () => applyCurrent(FIERY_FEATHER, 1), bullets: [{ at: "forte1" }] }));
 
 const Intro = changliAction("Obedience of Rules", timed(FRAMES["1205301 AM_QTE"],
   { cast: Cast.Intro, endPosition: Position.Midair, bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(TRUE_SIGHT,
   1) }] }));
-const Outro = changliAction("Strategy of Duality", { cast: Cast.Outro, totalFrames: 0,
+const Outro = changliAction("Strategy of Duality", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(CHANGLI_OUTRO)
 });
 

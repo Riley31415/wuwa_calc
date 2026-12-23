@@ -31,7 +31,7 @@ function roverAction(id: string, def: object): Action {
 
 const BA1 = roverAction("Deterrence 1", timed(FRAMES["1310001 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded }));
-const ParryStance = roverAction("Parry Stance", { cast: Cast.Heavy, castStamina: -2000, totalFrames: 10,
+const ParryStance = roverAction("Parry Stance", { cast: Cast.Heavy, castStamina: -2000, endSkill: 10,
   castPriority: 2 });
 const Riposte = roverAction("Riposte Strike", timed(FRAMES["1310101 AM_Skill01_E"],
   { cast: Cast.Basic, inputPriority: 1, after: [ParryStance] }));
@@ -50,7 +50,7 @@ const APEX_RESONANCE = new Buff({
 });
 
 const Skill1 = roverAction("Thunderclap", timed(FRAMES["1310011 AM_Attack11_2"],
-  { cast: Cast.Skill, cooldown: 60 * 10 }));
+  { cast: Cast.Skill }));
 const Skill2 = roverAction("Repel", timed(FRAMES["1310005 AM_Attack04_End"], { cast: Cast.Basic, inputPriority: 1,
   after: [Skill1], node: Node.Skill }));
 const MA = roverAction("Deterrence Plunge", timed(FRAMES["1310020 AM_AirAttack_End midair"],
@@ -89,7 +89,7 @@ const ThrumHavoc3 = roverAction("Thrum of All Sounds: Havoc 3", timed(thrum(FRAM
   { cast: Cast.Skill, inputPriority: 2, after: [ThrumHavoc2], castPosition: Position.Grounded, minForte2: 1,
   holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) }));
 const ThrumAeroLeap = roverAction("Thrum of All Sounds: Aero (Hold)", { cast: Cast.Skill, input: Input.SkillHold,
-  castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, endPosition: Position.Midair, totalFrames: 28,
+  castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, endPosition: Position.Midair, endSkill: 28,
   animPriority: { 47: 2 }, castPriority: 2,
   bullets: [{ hitFrame: 20, mv: 15809, energy: 128, concerto: 459, offtune: 10200, forte2: 561 }], node: Node.Forte,
   element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) });
@@ -106,11 +106,10 @@ const ThrumAeroFinal = roverAction("Thrum of All Sounds: Silencing Blade",
 const ThunderBane = roverAction("Forte Skill - Thunder Bane", { node: Node.Forte, type: Type.Skill,
   bullets: [{ hitFrame: 2, mv: THUNDER_BANE_MV }] });
 
-const Liberation = roverAction("Ultimate Tactics", timed(FRAMES["1310200 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 25 }));
+const Liberation = roverAction("Ultimate Tactics", timed(FRAMES["1310200 AM_Burst01"], { cast: Cast.Liberation }));
 const Intro = roverAction("Thunderous Fury", timed(FRAMES["1310300 AM_SkillQte"],
   { cast: Cast.Intro, updateBuffs: () => revokeTeam(OVERSHOCK_ATK) }));
-const Outro = roverAction("Rumbling Thunders", { cast: Cast.Outro, totalFrames: 0,
+const Outro = roverAction("Rumbling Thunders", { cast: Cast.Outro, endSkill: 0,
   resetForte2: true, updateBuffs: () => queueQTE(ELECTRO_CORE)
 });
 

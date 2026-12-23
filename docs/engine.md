@@ -74,6 +74,9 @@ every motion value is a bullet's
   Substance when it hits"), is that gear's `updateDebuffs` calling `addGain()` on that bullet alone
   (`runningBullet(X, k)`), so it pays once and is sourced to the gear. a hook re-adding a hit's own
   gain reads `currentHit()`
+- a stat is read (`getStat`, `finalStat`, `basicDmgBonus`) only in `convertStats` and `lateConvertStats`, and the gear
+  lists what they read in `readsStats`: the search reruns a conversion only for the builds that move one of those. a base
+  stat (`Stat.BaseHp`) stands for its bonus and flat too. the engine throws on a read that is not listed
 - a gauge a cast converts ("consumes every crystal") is spent in `updateBuffs`, off what the cast
   found — a stat hook re-reads it on every hit
 

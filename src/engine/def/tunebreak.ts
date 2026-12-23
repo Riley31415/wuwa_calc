@@ -26,6 +26,7 @@ export const BASE_RESISTANCE = new Gear({
 export const TUNE_BREAK_COOLDOWN: Debuff = new Debuff({
   name: "Tune Break Cooldown", duration: 60 * 3,
   // In the last stat phase, to cancel every Buildup Rate source; direct off-tune still lands.
+  readsStats: [Stat.OfftuneBuildup],
   lateConvertStats: () => addStat(Stat.OfftuneBuildup, -getStat(Stat.OfftuneBuildup)),
 });
 
@@ -130,7 +131,7 @@ export const TUNE_BREAK = new Action("Auto Generated", {
   element: Attribute.Physical, scaling: Scaling.Tune, cast: Cast.TuneBreak, type: Type.Break,
   input: Input.TuneBreak, minOfftune: ENEMY_MAX_OFFTUNE,
   bullets: [{ hitFrame: 90, mv: 160000 }], slot: TUNE_BREAK_ENEMY.name,
-  totalFrames: 90, castPriority: 11, timestop: [0, 90], motionStop: [0, 70],
+  endSkill: 90, castPriority: 11, timestop: [0, 90], motionStop: [0, 70],
   castOfftune: -ENEMY_MAX_OFFTUNE,
   endPosition: Position.Grounded,
   updateBuffs: () => chainAs(currentCast() as Action),
@@ -147,10 +148,10 @@ export const SWORD_BREAK: TuneBreakHit[] = [[30, 10000], [36, 10000, 30], [42, 1
   [72, 120000]];
 export const BROADBLADE_BREAK: TuneBreakHit[] = [[4, 17334], [26, 22666], [66, 120000]];
 
-export function tuneBreak(totalFrames: number, noSwap: number, timestop: readonly [number, number],
+export function tuneBreak(endSkill: number, noSwap: number, timestop: readonly [number, number],
     motionStop: readonly [number, number], bullets: TuneBreakHit[],
     animPriority = TUNE_BREAK.def.animPriority): Action {
-  const out = TUNE_BREAK.variant(TUNE_BREAK.label, { totalFrames, blocks: { swap: noSwap }, animPriority, timestop,
+  const out = TUNE_BREAK.variant(TUNE_BREAK.label, { endSkill, blocks: { swap: noSwap }, animPriority, timestop,
     motionStop, bullets: bullets.map(([hitFrame, mv, commitFrame]) => ({ hitFrame, mv, commitFrame })) });
   out.formOf = TUNE_BREAK;
   return out;
@@ -192,6 +193,7 @@ export const TUNE_RUPTURE_INTERFERED = interferedWindow({ name: "Tune Rupture - 
 export const TUNE_STRAIN_INTERFERED = new Debuff({ name: "Tune Strain - Interfered", maxStacks: 1, duration: 60 * 30 });
 
 export const strainPayout = (): Buff => new Buff({
+  readsStats: [Stat.TBB],
   lateConvertStats: () => tuneStrainPayout(),
 });
 

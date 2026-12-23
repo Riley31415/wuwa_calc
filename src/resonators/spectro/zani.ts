@@ -78,10 +78,10 @@ const Nightfall = blazeSlash("Heavy Slash: Nightfall", timed(FRAMES["1507402 AM_
   { inputPriority: 3, after: [Dawning, Lightsmash], bullets: [{ hit: 1, forte2: -5 }, { hit: 3, forte2: -5 },
     { hit: 5, forte2: -10 }, { hit: 9, forte2: -20 }] }));
 const ScorchTap = zaniAction("Scorching Light", { cast: Cast.Skill, inputPriority: 1, holds: INFERNO_MODE,
-  minForte2: 30, totalFrames: 30, castPriority: 2, node: Node.Forte });
+  minForte2: 30, endSkill: 30, castPriority: 2, node: Node.Forte });
 const ScorchHold = zaniAction("Scorching Light (Hold)", { cast: Cast.Skill, input: [Input.SkillHold, Input.BasicHold],
   inputPriority: 1,
-  holds: INFERNO_MODE, minForte2: 30, totalFrames: 78, castPriority: 2, node: Node.Forte });
+  holds: INFERNO_MODE, minForte2: 30, endSkill: 78, castPriority: 2, node: Node.Forte });
 const DaybreakTap = Daybreak.onInput(Input.Auto, { after: [ScorchTap], holds: INFERNO_MODE });
 const NightfallHold = Nightfall.onInput(Input.Auto, { after: [ScorchHold], holds: INFERNO_MODE });
 const UBA123 = new ActionGroup([Daybreak, Dawning, Nightfall], "Daybreak + Dawning + Nightfall");
@@ -107,7 +107,7 @@ const Lib2 = zaniAction("The Last Stand", timed(FRAMES["1507502 AM_Burst02_1"], 
 const Intro = zaniAction("Immediate Execution", timed(FRAMES["1507901 AM_AttackSP1_2"],
   { cast: Cast.Intro, updateBuffs: () => revokeTeam(BEACON) }));
 
-const Outro = zaniAction("Beacon For the Future", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
+const Outro = zaniAction("Beacon For the Future", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   subtype: Subtype.SpectroFrazzle, bullets: [{ hitFrame: 0, mv: 15000 }],
   applyStats: () => addStatAs(HELIACAL_EMBER, Stat.DamageReduce, -10 * stacksOfEnemy(HELIACAL_EMBER)),
   updateBuffs: () => applyTeam(BEACON, 1), afterAction: () => revokeEnemy(HELIACAL_EMBER)

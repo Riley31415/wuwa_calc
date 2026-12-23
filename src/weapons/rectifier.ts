@@ -1,10 +1,11 @@
 import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff, Debuff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, isType, isActive, applied, onCast, onType, onInflict, onApplied, either, both, inflicting, isHeld, applyCurrent, applyTeam, revokeCurrent, stacksOfEnemy, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { casting, isType, isActive, onCast, onType, onInflict, onApplied, either, both, inflicting, isHeld, applyCurrent, revokeCurrent, stacksOfEnemy, addStat, frozenStacks, currentTeam, appliedByMember, addBuff } from "../engine/hooks/context.js";
 import { GLACIO_CHAFE, FUSION_BURST, HEALS, ELECTRO_FLARE, SPECTRO_FRAZZLE } from "../engine/def/status.js";
 import { TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 import { unisonResponse } from "../engine/def/unison.js";
+import { concertoOn, stackPerEcho } from "./shared.js";
 
 export const RIME_DRAPED_SPROUTS = refinements((r, rank) => {
   const PANORAMA_OFFIELD = new Buff({
@@ -34,8 +35,7 @@ export const STRINGMASTER = refinements((r, rank) => {
   const STRINGMASTER_STACKS = new Buff({
     name: `Stringmaster: Electric Amplification${rank}`, maxStacks: 2, duration: 60 * 5,
     applyStats: () => {
-      if (!isActive()) addStat(Stat.BonusAtk, [12, 15, 18, 21, 24][r]!);
-      addStat(Stat.BonusAtk, [12, 15, 18, 21, 24][r]! * frozenStacks());
+      addStat(Stat.BonusAtk, [12, 15, 18, 21, 24][r]! * frozenStacks() * (isActive() ? 1 : 2));
     },
   });
   return new Weapon({
@@ -58,7 +58,7 @@ export const WHISPERS_OF_SIRENS = refinements((r, rank) => {
     id: 21050056,
     weaponType: WeaponType.Rectifier, name: `Whispers of Sirens${rank}`,
     stats: [[Stat.BaseAtk, 500], [Stat.CritDmg, 72], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onCast(Cast.Echo), buff: GENTLE_DREAM }],
+    updateBuffs: stackPerEcho(GENTLE_DREAM),
   });
 });
 
@@ -108,22 +108,13 @@ export const STELLAR_SYMPHONY = refinements((r, rank) => {
     duration: 60 * 30,
     stats: [[Stat.BonusAtk, [14, 17.5, 21, 24.5, 28][r]!]],
   });
-  const SK_SIG_CHARGE: Buff = new Buff({
-    name: `Stellar Symphony: Astral Evolvement${rank} (ready)`,
-    updateBuffs: () => {
-      if (!casting(Cast.Liberation)) return;
-      addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! });
-      revokeCurrent(SK_SIG_CHARGE);
-    },
-  });
   return new Weapon({
     id: 21050036,
     weaponType: WeaponType.Rectifier, name: `Stellar Symphony${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.ER, 77.04], [Stat.BonusHp, [12, 15, 18, 21, 24][r]!]],
-    combatStart: () => applyCurrent(SK_SIG_CHARGE, 1),
+    updateBuffs: concertoOn(Cast.Liberation, [800, 1000, 1200, 1400, 1600][r]!),
     grants: [
       { on: both(onCast(Cast.Skill), onApplied(HEALS)), buff: SK_SIG_TEAM, to: BuffTarget.Team },
-      { on: onCast(Cast.Outro), buff: SK_SIG_CHARGE },
     ],
   });
 });
@@ -162,7 +153,10 @@ export const FORGED_DWARF_STAR = refinements((r, rank) => {
     name: `Forged Dwarf Star: Dissolution${rank}`,
     duration: 60 * 5,
     stats: [[Stat.DmgBonus, [36, 45, 54, 63, 72][r]!, Type.Liberation]],
-    hitGlobal: () => { if (applied(FUSION_BURST) || applied(TUNE_STRAIN_SHIFTING)) applyTeam(DISSOLUTION_TEAM, 1); },
+    hitGlobal: () => {
+      for (const m of currentTeam().slots) if (m.resonator && (appliedByMember(FUSION_BURST, m) ||
+        appliedByMember(TUNE_STRAIN_SHIFTING, m))) addBuff(m.resonator, DISSOLUTION_TEAM, 1);
+    },
   });
   return new Weapon({
     id: 21050076,
@@ -173,14 +167,6 @@ export const FORGED_DWARF_STAR = refinements((r, rank) => {
 });
 
 export const FIRSTLIGHTS_HERALD = refinements((r, rank) => {
-  const SPRING_WREATH: Buff = new Buff({
-    name: `Firstlight's Herald: Spring Wreath${rank} (ready)`,
-    updateBuffs: () => {
-      if (!casting(Cast.Liberation)) return;
-      addGain({ concerto: [800, 1000, 1200, 1400, 1600][r]! });
-      revokeCurrent(SPRING_WREATH);
-    },
-  });
   const SNOW_TAINT = new Buff({ name: `Firstlight's Herald: Snow Taint${rank}`, duration: 60 * 6 });
   const RIPPLES = new Buff({ name: `Firstlight's Herald: Ripples${rank}`, duration: 60 * 6 });
   const SPRING_WREATH_TEAM = new Buff({
@@ -192,25 +178,23 @@ export const FIRSTLIGHTS_HERALD = refinements((r, rank) => {
     id: 21050096,
     weaponType: WeaponType.Rectifier, name: `Firstlight's Herald${rank}`,
     stats: [[Stat.BaseAtk, 412.5], [Stat.ER, 77.04], [Stat.BonusHp, [12, 15, 18, 21, 24][r]!]],
-    combatStart: () => applyCurrent(SPRING_WREATH, 1),
+    updateBuffs: concertoOn(Cast.Liberation, [800, 1000, 1200, 1400, 1600][r]!),
     grants: [
       { on: onInflict(GLACIO_CHAFE), buff: SNOW_TAINT },
       { on: onApplied(HEALS), buff: RIPPLES },
       { on: inflicting(bothMarks), buff: SPRING_WREATH_TEAM, to: BuffTarget.Team },
       { on: () => casting(Cast.Outro) && bothMarks(), buff: SNOW_TAINT },
       { on: () => casting(Cast.Outro) && bothMarks(), buff: RIPPLES },
-      { on: onCast(Cast.Outro), buff: SPRING_WREATH },
     ],
   });
 });
 
 export const BLOOMING_JADEHAVEN = refinements((r, rank) => {
   const HUNDREDFOLD_ARTIFICE = new Buff({
-    name: `Blooming Jadehaven: Hundredfold Artifice${rank}`,
+    name: `Blooming Jadehaven: Hundredfold Artifice${rank}`, duration: 60 * 30,
     stats: [[Stat.Amp, [36, 45, 54, 63, 72][r]!, Type.Skill]],
     applyStats: () => {
       if (isType(Type.Skill)) addStat(Stat.ResIgnore, [10, 13.5, 17, 20.5, 24][r]!, Attribute.Electro);
-      if (isActive()) addStat(Stat.Amp, [30, 37.5, 45, 52.5, 60][r]!, Subtype.ElectroFlare);
     },
   });
   const HUNDREDFOLD_ARTIFICE_FLARE = new Buff({

@@ -4,6 +4,7 @@ import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
 import { casting, currentHit, onAction, runningAction, currentTeam, isActive, applied, inflicting, queue, queueQTE, addBuff, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, stacksOf, forte2, setForte2, addGain, addStat, basicDmgBonus } from "../../engine/hooks/context.js";
+import { BASIC_DMG_BONUS_INDEX } from "../../engine/state/row.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, JUMP, ActionGroup, Action, Cooldown, withForward } from "../../engine/def/action.js";
 import { DODGE_GRANTS, DODGE_LACKS } from "../../engine/def/dodge.js";
@@ -84,7 +85,7 @@ const FHAGuts = rebeccaAction("Bang-bang-bang!: Guts", timed(FRAMES["1308012 AM_
 
 const Lib1 = rebeccaAction("Party 'til Dawn!", timed(FRAMES["1308301 AM_Burst01"], { cast: Cast.Liberation,
   updateBuffs: () => applyCurrent(MK31_HMG, 1) }));
-const Lib2 = rebeccaAction("Mk. 31 HMG x5", { cast: Cast.Liberation, after: [Lib1], holds: MK31_HMG, totalFrames: 0,
+const Lib2 = rebeccaAction("Mk. 31 HMG x5", { cast: Cast.Liberation, after: [Lib1], holds: MK31_HMG, endSkill: 0,
   type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 2430, concerto: 56, offtune: 1609 },
     { hitFrame: 0, mv: 2430, concerto: 56, offtune: 1609 },
@@ -94,7 +95,7 @@ const Lib2 = rebeccaAction("Mk. 31 HMG x5", { cast: Cast.Liberation, after: [Lib
   ]
 });
 const Lib3 = rebeccaAction("Mk. 31 HMG 1st Enhancement x5", { cast: Cast.Liberation, after: [Lib2], holds: MK31_HMG,
-  totalFrames: 0, type: Type.Basic, bullets: [
+  endSkill: 0, type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 4860, concerto: 112, offtune: 3218 },
     { hitFrame: 0, mv: 4860, concerto: 112, offtune: 3218 },
     { hitFrame: 0, mv: 4860, concerto: 112, offtune: 3218 },
@@ -103,7 +104,7 @@ const Lib3 = rebeccaAction("Mk. 31 HMG 1st Enhancement x5", { cast: Cast.Liberat
   ]
 });
 const Lib4 = rebeccaAction("Mk. 31 HMG 2nd Enhancement x10", { cast: Cast.Liberation, after: [Lib3], holds: MK31_HMG,
-  totalFrames: 0, type: Type.Basic, bullets: [
+  endSkill: 0, type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
     { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
     { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
@@ -145,7 +146,7 @@ const GTDF = withForward(GTD, GTD.variant(`${GTD.label} Forward`, timed(FRAMES["
 const HUNTRESS_DODGES = new Set<Action>([HBA1, HBA2, HBA3, HHA, EatLead, CominInHot, HTD]);
 const GUTS_DODGES = new Set<Action>([GBA1, GBA2, GBA3, GTD]);
 
-const Outro = rebeccaAction("Preem Choom", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
+const Outro = rebeccaAction("Preem Choom", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   updateBuffs: () => {
     const st = currentTeam();
     const next = st.slots[(st.active + st.outroDir + st.slots.length) % st.slots.length]!;
@@ -165,7 +166,7 @@ const REBECCA_TURRET_LUCY = coordinatedBuff("Rebecca: Outro Turret (Lucy)", 4, (
   { hits: 5 });
 
 const Meltdown = rebeccaAction("Meltdown", {
-  totalFrames: 0,
+  endSkill: 0,
   node: Node.Forte, cast: Cast.HackResponse, type: Type.Hack, scaling: Scaling.Tune,
     bullets: [{ hitFrame: 0, mv: 235889 }],
 });
@@ -288,6 +289,7 @@ const RB_S6 = new Sequence({
   updateDebuffs: () => {
     if ((runningAction(FHAHunt) || runningAction(FHAGuts)) && !isHeld(A_GIRL)) addGain({ forte2: 20 });
   },
+  readsStats: [BASIC_DMG_BONUS_INDEX],
   lateConvertStats: () => { addStat(Stat.DmgBonus, 0.4 * basicDmgBonus(), Type.Basic); },
   updateBuffs: () => {
     if (runningAction(FHAHunt)) queue(S6Hunt);

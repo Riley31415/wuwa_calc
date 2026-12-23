@@ -104,8 +104,9 @@ export interface ActionDef extends GearDef {
   endPosition?: Position;
   resolve?: () => Action | null;
   mainslot?: Mainslot;
-  chainFrames?: number;
-  totalFrames?: number;
+  chainFrame?: number;
+  breakPoint?: number;
+  endSkill?: number;
   fieldFrames?: number;
   animPriority?: Readonly<Record<number, number>>;
   castPriority?: number;

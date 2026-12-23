@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="0cf481b9ca">
+<html lang="en" data-build="d82926b713">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -35,7 +35,7 @@
   } catch (e) { }
 </script>
 <link rel="preload" href="./assets/fonts/lagu-sans/LaguSans-Black.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./dist/bundle/index.min.css?v=0cf481b9ca">
+<link rel="stylesheet" href="./dist/bundle/index.min.css?v=d82926b713">
 </head>
 <body class="teampage">
 <script>
@@ -180,7 +180,7 @@
 </script>
 
 <!-- a hidden tab never paints, so the timer below starts the page there -->
-<link rel="modulepreload" href="./dist/bundle/team.js?v=0cf481b9ca">
+<link rel="modulepreload" href="./dist/bundle/team.js?v=d82926b713">
 <script type="module">
   let started = false;
   // a page from the last deploy asks for chunks the new one replaced: reload once per build
@@ -193,7 +193,7 @@
     location.reload();
   };
   const start = () => {
-    if (!started) import("./dist/bundle/team.js?v=0cf481b9ca").catch(reloadOnce);
+    if (!started) import("./dist/bundle/team.js?v=d82926b713").catch(reloadOnce);
     started = true;
   };
   const begin = () => (window.navSlide || Promise.resolve()).then(start);

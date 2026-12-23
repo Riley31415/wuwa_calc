@@ -33,9 +33,9 @@ const MA = rocciaAction("Pero, Easy Plunge", timed(FRAMES["1606015 AM_AirAttack0
   { cast: Cast.Basic, castPosition: Position.Midair, lacks: BEYOND_IMAGINATION, endPosition: Position.Grounded }));
 const DC = rocciaAction("Pero, Easy", timed(FRAMES["1606022 AM_Attack02_LimitDodge"], { cast: Cast.DodgeCounter }));
 
-const HA = rocciaAction("Pero, Easy", { cast: Cast.Heavy, castStamina: -1000, totalFrames: 16,
+const HA = rocciaAction("Pero, Easy", { cast: Cast.Heavy, castStamina: -1000, endSkill: 16,
   castPriority: 2 });
-const HALoop = rocciaAction("Pero, Easy (Loop)", { cast: Cast.Heavy, type: null, staminaRate: -1500, totalFrames: 12,
+const HALoop = rocciaAction("Pero, Easy (Loop)", { cast: Cast.Heavy, type: null, staminaRate: -1500, endSkill: 12,
   castPriority: 2, bullets: [{ hitFrame: 1, element: null, type: null, subtype: null,
   forte1: 19 }] });
 HALoop.setAfter([HA, HALoop]);
@@ -47,7 +47,7 @@ const HAEnd = rocciaAction("Pero, Easy (End)", timed(FRAMES["1606014 AM_Attack05
     } }] }));
 
 const Skill = rocciaAction("Acrobatic Trick", timed(FRAMES["1606009 AM_Skill01"],
-  { cast: Cast.Skill, endPosition: Position.Midair, cooldown: 60 * 10, castForte1: 100,
+  { cast: Cast.Skill, endPosition: Position.Midair, castForte1: 100,
   updateBuffs: () => applyCurrent(BEYOND_IMAGINATION, 1) }));
 
 const landed = (): void => revokeCurrent(BEYOND_IMAGINATION);
@@ -71,14 +71,14 @@ const FBA3 = rocciaAction("Real Fantasy 3", timed(FRAMES["1606021 AM_AirAttack01
   bullets: [{ hit: 1, updateDebuffs: landed }] }));
 // the Fail rows are an outcome, not a state: disabled
 // const FBA1Fail = FBA1.variant("Forte Basic - Real Fantasy 1 (Fail)", { valid: () => false, endPosition:
-// Position.Grounded, totalFrames: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA1.def.bullets!.slice(0, 1)
+// Position.Grounded, endSkill: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA1.def.bullets!.slice(0, 1)
 // });
 // const FBA2Fail = FBA2.variant("Forte Basic - Real Fantasy 2 (Fail)", { valid: () => false, endPosition:
-// Position.Grounded, totalFrames: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA2.def.bullets!.slice(0, 1)
+// Position.Grounded, endSkill: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA2.def.bullets!.slice(0, 1)
 // });
 
 const Liberation = rocciaAction("Commedia Improvviso!", timed(FRAMES["1606010 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 20, type: Type.Heavy, updateBuffs: () => applyTeam(COMMEDIA_TEAM_ATK) }));
+  type: Type.Heavy, updateBuffs: () => applyTeam(COMMEDIA_TEAM_ATK) }));
 
 const Intro = rocciaAction("Pero, Help", timed(FRAMES["1606024 AM_SkillQte"], { cast: Cast.Intro }));
 const BA4 = rocciaAction("Pero, Easy 4", timed(FRAMES["1606004 AM_Attack04_NoWeapon"],
@@ -192,7 +192,7 @@ const GOLDEN_WINGS = new Buff({
 const GOLDEN_WINGS_RELAUNCH = new Buff({ name: "Roccia S6: Golden Wings (relaunch)", duration: 60 * 12 - 55 });
 const FBA3Success = FBA3.variant("Real Fantasy 3 (Success)", { inputPriority: 2, after: [FBA2],
   castPosition: Position.Midair, minForte1: 100, holds: [BEYOND_IMAGINATION, GOLDEN_WINGS], endPosition: undefined,
-  chainFrames: undefined, totalFrames: 66, animPriority: { 72: 5 }, castPriority: 6, bullets: [
+  chainFrame: undefined, endSkill: 66, animPriority: { 72: 5 }, castPriority: 6, bullets: [
     ...FBA3.def.bullets!,
     { hitFrame: 56, element: null, type: null, subtype: null, updateDebuffs: relaunchInGoldenWings },
   ] });
@@ -206,7 +206,7 @@ RealityRecreation.setAfter([FBA3Success, RealityRecreation]);
 // `variant()` drops all the base's conditions once one is overridden, so they are repeated here
 const RealityRecreationFail = RealityRecreation.variant("Reality Recreation (S6 Fail)",
   { after: [FBA3Success, RealityRecreation], castPosition: Position.Midair,
-  holds: GOLDEN_WINGS, lacks: GOLDEN_WINGS_RELAUNCH, endPosition: Position.Grounded, chainFrames: 86, totalFrames: 94,
+  holds: GOLDEN_WINGS, lacks: GOLDEN_WINGS_RELAUNCH, endPosition: Position.Grounded, chainFrame: 86, endSkill: 94,
     animPriority: { 43: 2 }, castPriority: 6, bullets: RealityRecreation.def.bullets!.slice(0, 1) });
 
 const ROCCIA_RESONATOR = new Resonator({

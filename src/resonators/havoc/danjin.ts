@@ -76,8 +76,7 @@ const FullScatterbloom = danjinAction("Scatterbloom (Full Energy)", timed(FRAMES
   { cast: Cast.Heavy, input: [Input.BasicHold,
   Input.Basic], inputPriority: 10, after: [FullChaoscleave], node: Node.Forte }));
 
-const Liberation = danjinAction("Crimson Bloom", timed(FRAMES["1602301 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 16 }));
+const Liberation = danjinAction("Crimson Bloom", timed(FRAMES["1602301 AM_Burst01"], { cast: Cast.Liberation }));
 
 const Intro = danjinAction("Vindication", timed(FRAMES["1602501 AM_SkillQte"], { cast: Cast.Intro, castEnergy: 1000,
   ...READY_EROSION }));
@@ -86,7 +85,7 @@ const CrimsonErosion1 = danjinAction("Crimson Erosion 1", timed(FRAMES["1602202 
 const CrimsonErosion2 = danjinAction("Crimson Erosion 2", timed(FRAMES["1602203 AM_NewSkill02_2"],
   { cast: Cast.Skill, inputPriority: 1, after: [CrimsonErosion1], holds: EROSION_READY,
   bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(INCINERATING_WILL, 1) }] }));
-const Outro = danjinAction("Duality", { cast: Cast.Outro, totalFrames: 0,
+const Outro = danjinAction("Duality", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(DANJIN_OUTRO)
 });
 

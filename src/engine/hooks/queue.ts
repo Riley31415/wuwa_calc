@@ -2,7 +2,7 @@ import type { Action } from "../def/action.js";
 import { castFrame } from "./reads.js";
 import type { Buff } from "../def/gear.js";
 import type { Resonator } from "../def/resonator.js";
-import { noteMutation, ctx, pendingQueue } from "../state/runtime.js";
+import { guardMutation, ctx, pendingQueue } from "../state/runtime.js";
 import { attribute, inheritPiece, asSource } from "./stacks.js";
 import type { HeldBuff } from "../state/state.js";
 import { Cast, INPUT_NAME, Input } from "../def/stats.js";
@@ -10,14 +10,12 @@ import { Timing } from "../def/actiondef.js";
 import { insertByDue, timedEntry, sortByDue, dropUnspawned } from "../state/timed.js";
 
 export function queueOutro(buff: Buff): void {
-  noteMutation(buff.engineId, 3e6);
-  if (ctx.dryRun) return;
+  guardMutation();
   attribute(buff);
   ctx.state!.outroQueue.push(buff);
 }
 export function queueQTE(buff: Buff, team = false): void {
-  noteMutation(buff.engineId, 3e6 + 1);
-  if (ctx.dryRun) return;
+  guardMutation();
   attribute(buff);
   (team ? ctx.state!.qteTeamQueue : ctx.state!.qteQueue).push(buff);
 }
@@ -38,8 +36,7 @@ function backgroundOnly(action: Action): void {
 export function queue(action: Action, delay = 0): void {
   backgroundOnly(action);
   inheritPiece(action);
-  noteMutation(action.engineId, 4e6);
-  if (ctx.dryRun) return;
+  guardMutation();
   const slot = ctx.state!.slots.indexOf(ctx.slot!);
   if (!delay) {
     queueOnSlot(slot, action);
@@ -60,28 +57,25 @@ function queueOnSlot(slot: number, action: Action): void {
 export function queueEvent(action: Action): void {
   backgroundOnly(action);
   inheritPiece(action);
-  noteMutation(action.engineId, 5e6);
-  if (ctx.dryRun) return;
+  guardMutation();
   pendingQueue.push({ action, slot: -1, by: queuedBy(), event: true });
 }
 export function queueOn(resonator: Resonator, action: Action): void {
   backgroundOnly(action);
   inheritPiece(action);
-  noteMutation(action.engineId, 6e6);
-  if (ctx.dryRun) return;
+  guardMutation();
   queueOnSlot(ctx.state!.slots.indexOf(ctx.state!.memberOf(resonator)), action);
 }
 export function queueOnBehindNext(resonator: Resonator, action: Action): void {
   backgroundOnly(action);
   inheritPiece(action);
-  noteMutation(action.engineId, 9e6);
-  if (ctx.dryRun) return;
+  guardMutation();
   const state = ctx.state!;
   state.behindNext.push({ action, slot: state.slots.indexOf(state.memberOf(resonator)), by: queuedBy(),
     at: ctx.tickAt ?? castFrame(), stamp: ctx.actionStamp });
 }
 export function applyOn(resonator: Resonator | null, fn: () => void): void {
-  if (ctx.dryRun) return;
+  guardMutation();
   const slot = resonator ? ctx.state!.slots.indexOf(ctx.state!.memberOf(resonator)) : ctx.state!
     .slots.indexOf(ctx.slot!);
   if (ctx.tickAt === null) {
@@ -97,16 +91,14 @@ export function sendOthersOff(): void {
   const state = ctx.state!, prev = ctx.slot, now = state.real;
   for (const member of state.slots) {
     if (member === prev) continue;
-    if (!ctx.dryRun) {
-      const slot = state.slots.indexOf(member);
-      for (const end of state.timed.filter((h) => h.behind && h.slot === slot && h.due > now)) {
-        state.timed = dropUnspawned(state.timed, end.into, now);
-        end.due = now;
-      }
-      sortByDue(state.timed);
-      member.endsAt = Math.min(member.endsAt, now);
-      member.transformUntil = Math.min(member.transformUntil, now);
+    const slot = state.slots.indexOf(member);
+    for (const end of state.timed.filter((h) => h.behind && h.slot === slot && h.due > now)) {
+      state.timed = dropUnspawned(state.timed, end.into, now);
+      end.due = now;
     }
+    sortByDue(state.timed);
+    member.endsAt = Math.min(member.endsAt, now);
+    member.transformUntil = Math.min(member.transformUntil, now);
     const r = member.resonator;
     if (!r?.sentOff) continue;
     ctx.slot = member;
@@ -114,7 +106,7 @@ export function sendOthersOff(): void {
   }
 }
 export function cancelHits(presses: Set<Action>): void {
-  if (ctx.dryRun) return;
+  guardMutation();
   const state = ctx.state!;
   const cut = (a: Action | null): boolean => {
     for (let x = a; x; x = x.formOf) if (presses.has(x)) return true;

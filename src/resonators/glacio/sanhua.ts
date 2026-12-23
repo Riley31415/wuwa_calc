@@ -23,14 +23,14 @@ function sanhuaAction(id: string, def: object): Action {
 
 const Intro = sanhuaAction("Freezing Thorns", timed(FRAMES["1102040 AM_SkillQte"],
   { cast: Cast.Intro, updateBuffs: () => applyCurrent(THORN_BUFF, 1) }));
-const Outro = sanhuaAction("Silversnow", { cast: Cast.Outro, totalFrames: 0,
+const Outro = sanhuaAction("Silversnow", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(SANHUA_OUTRO)
 });
 
-const Skill = sanhuaAction("Eternal Frost", timed(FRAMES["1102020 AM_Skill02"], { cast: Cast.Skill, cooldown: 60 * 10,
+const Skill = sanhuaAction("Eternal Frost", timed(FRAMES["1102020 AM_Skill02"], { cast: Cast.Skill,
   updateBuffs: () => applyCurrent(PRISM_BUFF, 1) }));
 const Liberation = sanhuaAction("Glacial Gaze", timed(FRAMES["1102030 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 16, updateBuffs: () => applyCurrent(GLACIER_BUFF, 1) }));
+  updateBuffs: () => applyCurrent(GLACIER_BUFF, 1) }));
 
 const BA1 = sanhuaAction("Frigid Light 1", timed(FRAMES["1102001 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded }));

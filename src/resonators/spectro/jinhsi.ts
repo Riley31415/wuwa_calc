@@ -96,7 +96,7 @@ const Intro = jinhsiAction("Loong's Halo", timed(FRAMES["1304402 AM_SkillQte"],
   { cast: Cast.Intro, updateBuffs: () => {
     if (!isHeld(INCARNATION)) applyCurrent(RADIANCE_WINDOW, 1);
   } }));
-const Outro = jinhsiAction("Temporal Bender", { cast: Cast.Outro, totalFrames: 0,
+const Outro = jinhsiAction("Temporal Bender", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => applyCurrent(TEMPORAL_BENDER, 1)
 });
 const OutroUnison = unisonOutro(Outro);

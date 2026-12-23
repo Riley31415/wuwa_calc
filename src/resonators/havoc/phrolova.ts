@@ -105,7 +105,7 @@ const EIntro = phroAction("Suite of Immortality", timed(FRAMES["1608402 AM_Skill
 const BA3 = phroAction("Movement of Life and Death 3", timed(FRAMES["1608003 AM_Attack03"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA2, Intro, EIntro, DC], updateBuffs: () => applyCurrent(REINCARNATE,
   1), bullets: [{ hit: 1, updateDebuffs: () => gainNote(1), forte1: 1 }] }));
-const Outro = phroAction("Unfinished Piece", { cast: Cast.Outro, totalFrames: 0,
+const Outro = phroAction("Unfinished Piece", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     queueQTE(PHROLOVA_OUTRO);
     if (stacksOf(MAESTRO)) queueEnhanced(2, true);
@@ -116,9 +116,9 @@ function hecateAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, node: Node.Liberation, type: Type.Echo,
     ...def });
 }
-const hecateMove = (id: string, totalFrames: number, bullets: [number, number, object?][], animPriority: Record<number,
+const hecateMove = (id: string, endSkill: number, bullets: [number, number, object?][], animPriority: Record<number,
     number>, castPriority: number): Action => hecateAction(id, {
-  input: Input.Auto, totalFrames, animPriority, castPriority,
+  input: Input.Auto, endSkill, animPriority, castPriority,
     bullets: bullets.map(([hitFrame, mv, extra]) => ({ hitFrame, mv, ...extra })), afterAction: () => hecateEnded(),
 });
 const HECATE_1 = hecateMove("Basic - Hecate 1", 40, [[10, 2784]], { 0: 2, 35: 0 }, 2);
@@ -224,7 +224,7 @@ function hecateHold(next: Action): Action | null {
   for (let k = queued() & 63; k > 0 && end < maestroEnds; k--) {
     const note = (word >> (2 * consumedBy(end))) & 3;
     if (!note) break;
-    end += NOTE_MOVES[note - 1]!.totalFrames;
+    end += NOTE_MOVES[note - 1]!.endSkill;
   }
   end = Math.min(end, maestroEnds);
   const introAt = Math.max(team.real, team.playsTo);

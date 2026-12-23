@@ -19,13 +19,8 @@ export const ctx: {
   tickAt: number | null;
   stacks: number;
   tagWord: number;
-  // Set while a variant's hooks re-run: grants and spends go ahead, then the snapshot undoes them.
-  dryRun: boolean;
-  // Set while a fight snapshot is live: copy what is written in place before its first write.
-  guarded: boolean;
-  // Hash of every change attempted: a variant whose hash differs from the real build's is unsafe.
-  mutHash: number;
   inStats: boolean;
+  converting: boolean;
   inConst: boolean;
   inResolve: boolean;
   inCast: boolean;
@@ -37,8 +32,7 @@ export const ctx: {
   adds: GainAdd[];
   wrote: number;
   recording: boolean;
-  readPhase: number;
-  readStamp: number;
+  journalStamp: number;
   constVersion: number;
   overrideType: Type | null;
   overrideSubtype: Subtype | null;
@@ -76,10 +70,8 @@ export const ctx: {
   tickAt: null,
   stacks: -1,
   tagWord: 0,
-  dryRun: false,
-  guarded: false,
-  mutHash: 0,
   inStats: false,
+  converting: false,
   inConst: false,
   inResolve: false,
   inCast: false,
@@ -91,8 +83,7 @@ export const ctx: {
   adds: [],
   wrote: 0,
   recording: false,
-  readPhase: 0,
-  readStamp: 0,
+  journalStamp: 0,
   constVersion: 0,
   overrideType: null,
   overrideSubtype: null,
@@ -132,24 +123,6 @@ export const tagWordOf = (action: Action): number => {
   return word;
 };
 
-// Flat triples (container, key, value before), undone last to first by `undoDry()`.
-export const dryLog: (Map<Gear, number> | Set<Gear> | number[] | Int32Array | Undoable | Gear | number | boolean
-  | undefined)[] = [];
-export interface Undoable { undoGrow(prev: Int32Array): void }
-export function undoDry(): void {
-  if (dryLog.length === 0) return;
-  for (let i = dryLog.length - 3; i >= 0; i -= 3) {
-    const target = dryLog[i], gear = dryLog[i + 1] as Gear, prev = dryLog[i + 2];
-    if (target instanceof Map) { if (prev === undefined) target.delete(gear); else target.set(gear, prev as number); }
-    // For a Pool's arrays, `gear` is really the index written.
-    else if (Array.isArray(target) || target instanceof Int32Array) target[gear as unknown as number] = prev as number;
-    else if (typeof (target as Undoable).undoGrow === "function")
-      (target as Undoable).undoGrow(prev as unknown as Int32Array);
-    else if (prev) (target as Set<Gear>).add(gear); else (target as Set<Gear>).delete(gear);
-  }
-  dryLog.length = 0;
-}
-
 // Flat (index, value) pairs. `length` is the live count: the arrays only ever grow.
 export const replay = { index: [] as number[], value: [] as number[], length: 0 };
 export const recordWrite = (index: number, value: number): void => {
@@ -157,30 +130,14 @@ export const recordWrite = (index: number, value: number): void => {
   replay.index[n] = index; replay.value[n] = value;
 };
 
-export const READ_APPLY = 1, READ_CONVERT = 2, READ_AFTER = 4;
-export const reads = { stamp: new Int32Array(64), phases: new Int32Array(64) };
-export const recordRead = (index: number): void => {
-  if (reads.stamp[index] !== ctx.readStamp) { reads.stamp[index] = ctx.readStamp; reads.phases[index] = ctx.readPhase; }
-  else reads.phases[index] = reads.phases[index]! | ctx.readPhase;
-  if (ctx.readPhase === READ_CONVERT) hookReads.index[hookReads.length++] = index;
-};
-export const hookReads = { index: [] as number[], length: 0 };
 export const moved = { at: new Int32Array(64), key: 0 };
-export const readAny = (indices: number[], phases: number): boolean => {
-  for (let d = 0; d < indices.length; d++) {
-    const i = indices[d]!;
-    if (reads.stamp[i] === ctx.readStamp && (reads.phases[i]! & phases) !== 0) return true;
-  }
-  return false;
-};
 
-export const noteMutation = (id: number, n: number): void => {
+export const guardMutation = (): void => {
   if (ctx.inResolve) throw new Error(`${ctx.act?.name ?? "a marker"}: a resolver changed the fight — it only `
     + `picks the `
     + `cast; the cast it picks does the rest`);
   if (ctx.inStats) throw new Error(`${ctx.buff?.name ?? "?"}: a stat hook changed the fight (${ctx.act?.name ?? "?"}) `
     + `— buffs, gauges and queues move outside applyStats/convertStats`);
-  ctx.mutHash = (Math.imul(ctx.mutHash ^ id, 0x9e3779b1) + n) | 0;
 };
 export const RESOURCE_STATS: Stat[] = [Stat.OfftuneBuildup, Stat.HitEnergyMult, Stat.OfftuneMult];
 

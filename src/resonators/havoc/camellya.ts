@@ -37,7 +37,7 @@ const MA = camellyaAction("Plunging Attack", timed([FRAMES["1603100 AM_AirAttack
 // no DODGE_GRANTS or DODGE_LACKS: in the game this dodge is outside the dodge lockout
 const blossomDodge = (cast: Cast, castPosition: Position, formOf: Action): Action => {
   const dodge = new Action("Blossom Mode", { cast, castPosition, castStamina: -2000, holds: BLOSSOM_MODE,
-    totalFrames: 21, animPriority: { 0: 6, 20: 5 }, castPriority: 6, blocks: { swap: 12 } });
+    endSkill: 21, animPriority: { 0: 6, 20: 5 }, castPriority: 6, blocks: { swap: 12 } });
   dodge.formOf = formOf;
   return dodge;
 };
@@ -47,7 +47,7 @@ const DC = camellyaAction("Burgeoning", timed(FRAMES["1603500 AM_Attack03_LimitD
 const HA = camellyaAction("Pruning", timed(FRAMES["1603200 AM_Attack06"], { cast: Cast.Heavy, type: Type.Basic }));
 
 const CrimsonBlossom = camellyaAction("Crimson Blossom", timed(FRAMES["1603010 AM_Skill01"],
-  { cast: Cast.Skill, cooldown: 60 * 4, type: Type.Basic, updateBuffs: () => applyCurrent(BLOSSOM_MODE, 1) }));
+  { cast: Cast.Skill, type: Type.Basic, updateBuffs: () => applyCurrent(BLOSSOM_MODE, 1) }));
 
 const VW1 = camellyaAction("Vining Waltz 1", timed(FRAMES["1603111 AM_Attack01_Ex"],
   { cast: Cast.Basic, inputPriority: 2, holds: BLOSSOM_MODE, node: Node.Skill }));
@@ -67,9 +67,9 @@ const Atonement = camellyaAction("Atonement", timed(FRAMES["1603500 AM_Attack02_
 
 const FloralRavage = camellyaAction("Floral Ravage",
   timed([FRAMES["1603011 AM_Skill02"], FRAMES["1603011 AM_Skill02_End"]], { cast: Cast.Skill, inputPriority: 1,
-  holds: BLOSSOM_MODE, cooldown: 60 * 4, type: Type.Basic }));
+  holds: BLOSSOM_MODE, type: Type.Basic }));
 
-const Ephemeral = camellyaAction("Ephemeral", timed(FRAMES["1603014 AM_Skill03"], { cast: Cast.Skill, cooldown: 60 * 25,
+const Ephemeral = camellyaAction("Ephemeral", timed(FRAMES["1603014 AM_Skill03"], { cast: Cast.Skill,
     node: Node.Forte, type: Type.Basic, resetForte1: true, inputPriority: 2, minConcerto: 10000, castForte1: 10000,
     updateBuffs: () => {
     const buds = stacksOf(CRIMSON_BUD);
@@ -81,7 +81,7 @@ const Ephemeral = camellyaAction("Ephemeral", timed(FRAMES["1603014 AM_Skill03"]
   } }));
 
 const Perennial = camellyaAction("Perennial (S6)", timed(FRAMES["1603014 AM_Skill03"],
-    { cast: Cast.Skill, inputPriority: 3, minConcerto: 10000, holds: PERENNIAL_WINDOW, cooldown: 60 * 25,
+    { cast: Cast.Skill, inputPriority: 3, minConcerto: 10000, holds: PERENNIAL_WINDOW,
     node: Node.Forte, type: Type.Basic, castConcerto: -5000, castForte1: 5000, updateBuffs: () => {
     revokeCurrent(BUDDING_MODE);
     applyCurrent(BUDDING_MODE, 11);
@@ -89,8 +89,8 @@ const Perennial = camellyaAction("Perennial (S6)", timed(FRAMES["1603014 AM_Skil
     revokeCurrent(PERENNIAL_WINDOW);
   } }));
 
-const Liberation = camellyaAction("Fervor Efflorescent", timed(FRAMES["1603300 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 25 }));
+const Liberation = camellyaAction("Fervor Efflorescent", timed(FRAMES["1603300 AM_Burst01"],
+  { cast: Cast.Liberation }));
 
 const Intro = camellyaAction("Everblooming", timed(FRAMES["1603600 AM_SkillQte"], { cast: Cast.Intro, resetForte1: true,
   castForte1: 10000 }));

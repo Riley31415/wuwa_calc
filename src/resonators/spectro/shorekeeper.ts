@@ -139,7 +139,7 @@ const EIntro = skAction("Discernment", timed(FRAMES["1505505 AM_Burst02"], { cas
     if (rover) revokeBuff(rover, SK_ROVER_GRAVITATION);
   } }));
 
-const Outro = skAction("Binary Butterfly", { cast: Cast.Outro, totalFrames: 0,
+const Outro = skAction("Binary Butterfly", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => applyTeam(SK_OUTRO, 1)
 });
 

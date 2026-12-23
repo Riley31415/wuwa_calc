@@ -39,12 +39,12 @@ const MA = xlyAction("Probe Plunge", timed(FRAMES["1305043 AM_AirAttack_End mida
 const DC = xlyAction("Probe", timed(FRAMES["1305020 AM_Attack05_LimitDodge"], { cast: Cast.DodgeCounter }));
 
 const Skill = xlyAction("Deduction", timed(FRAMES["1305051 AM_Skill01_Ground"],
-  { cast: Cast.Skill, cooldown: 60 * 5 }));
+  { cast: Cast.Skill }));
 const FSkill = xlyAction("Decipher", timed(FRAMES["1305052 AM_Skill02_Air"],
   { cast: Cast.Skill, endPosition: Position.Midair, minForte1: 100, node: Node.Forte, type: Type.Liberation }));
 
 const Liberation = xlyAction("Cogitation Model", timed(FRAMES["1305061 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 25, updateBuffs: () => setStacksSelf(INTUITION, 3) }));
+  updateBuffs: () => setStacksSelf(INTUITION, 3) }));
 
 const UBA1 = xlyAction("Pivot: Impale 1", timed(FRAMES["1305011 AM_Attack03_Pro"],
   { cast: Cast.Basic, castPosition: Position.Grounded, holds: INTUITION, node: Node.Liberation,
@@ -54,7 +54,7 @@ const UBA2 = xlyAction("Pivot: Impale 2", timed(FRAMES["1305012 AM_Attack04_Pro"
 const UBA3 = xlyAction("Pivot: Impale 3", timed(FRAMES["1305013 AM_Attack05_Pro"], { cast: Cast.Basic, inputPriority: 1,
   after: [UBA2], holds: INTUITION, node: Node.Liberation, bullets: [{ hit: 2, forte2: 2 }] }));
 const USkill = xlyAction("Divergence", timed(FRAMES["1305031 AM_Attack12"],
-  { cast: Cast.Skill, endPosition: Position.Midair, inputPriority: 1, holds: INTUITION, cooldown: 60 * 7,
+  { cast: Cast.Skill, endPosition: Position.Midair, inputPriority: 1, holds: INTUITION,
   node: Node.Liberation }));
 
 const UForte = xlyAction("Law of Reigns", timed(FRAMES["1305053 AM_Skill02_Ground_Spec"],

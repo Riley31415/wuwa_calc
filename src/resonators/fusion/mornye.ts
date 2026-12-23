@@ -16,7 +16,7 @@ import { JINGRAN_RESONATOR } from "./jingran.js";
 import { mainstats, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { timed } from "../timed.js";
+import { firstHits, timed } from "../timed.js";
 import FRAMES from "../../../import/1209.json" with { type: "json" };
 
 function mornyeAction(id: string, def: object): Action {
@@ -34,7 +34,7 @@ const MA = mornyeAction("Ground State Calibration Plunge", timed(FRAMES["1209025
   { cast: Cast.Basic, castPosition: Position.Midair, lacks: WIDE_FIELD, endPosition: Position.Grounded }));
 const Dodge = DEFAULT_DODGE.variant(DEFAULT_DODGE.label, { inputPriority: 0 });
 Dodge.formOf = DEFAULT_DODGE;
-const DodgeF = withForward(Dodge, Dodge.variant("Forward", { chainFrames: 10, totalFrames: 21,
+const DodgeF = withForward(Dodge, Dodge.variant("Forward", { chainFrame: 10, endSkill: 21,
   animPriority: { 0: 6, 9: 0 } }));
 const DC = mornyeAction("Ground State Calibration", timed(FRAMES["1209014 AM_Move_Limit_Attack01"],
   { cast: Cast.DodgeCounter }));
@@ -62,7 +62,7 @@ function raiseSyntonyField(): void {
   queue(SyntonyFieldHit);
 }
 const SyntonyFieldHit = mornyeAction("Forte - Syntony Field", {
-  totalFrames: 0,
+  endSkill: 0,
   node: Node.Forte, type: Type.Liberation, bullets: [
     { hitFrame: 0, mv: 3977 },
     { hitFrame: 27, commitFrame: 0, mv: 3977 },
@@ -104,12 +104,12 @@ const OptimalSolution = mornyeAction("Optimal Solution", timed(FRAMES["1209022 A
     reduceCooldown(Skill, 60 * 2);
   } }));
 const DistributedArray = mornyeAction("Distributed Array", timed(FRAMES["1209023 AM_Skill02"],
-  { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair, holds: WIDE_FIELD, cooldown: 60 * 16,
+  { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair, holds: WIDE_FIELD,
   bullets: [{ hit: 1, forte1: 0, forte2: 1500 }, { hit: 2, forte2: 1500 }, { hit: 3, forte1: 0, forte2: 1500 },
   { hit: 4, forte2: 1500 }, { hitFrame: 0, element: null, type: null, subtype: null, ...SKILL_HEAL }] }));
 
 const Liberation = mornyeAction("Critical Protocol", timed(FRAMES["1209200 AM_Burst"], { cast: Cast.Liberation,
-    cooldown: 60 * 25, scaling: Scaling.Def, updateBuffs: () => {
+    scaling: Scaling.Def, updateBuffs: () => {
     applyCurrent(CRITICAL_PROTOCOL, 1);
     if (stacksOfTeam(SYNTONY_FIELD) || stacksOfTeam(HIGH_SYNTONY_FIELD)) {
       revokeTeam(SYNTONY_FIELD);
@@ -118,16 +118,16 @@ const Liberation = mornyeAction("Critical Protocol", timed(FRAMES["1209200 AM_Bu
     }
   } }));
 
-const Intro = mornyeAction("Convergence", timed({ ...FRAMES["1209400 AM_SkillQTE"],
-  hits: FRAMES["1209400 AM_SkillQTE"].hits.slice(0, 1) }, { cast: Cast.Intro, endPosition: Position.Midair,
-  qteFrames: 35, bullets: [{ hitFrame: 70, commitFrame: 38, element: null, type: null, subtype: null,
+const Intro = mornyeAction("Convergence", timed(firstHits(1, FRAMES["1209400 AM_SkillQTE"]),
+  { cast: Cast.Intro, endPosition: Position.Midair,
+  bullets: [{ hitFrame: 70, commitFrame: 38, element: null, type: null, subtype: null,
   updateDebuffs: raiseSyntonyField }], resetForte1: true, updateBuffs: () => applyCurrent(WIDE_FIELD, 1) }));
-const Outro = mornyeAction("Recursion", { cast: Cast.Outro, totalFrames: 0,
+const Outro = mornyeAction("Recursion", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => applyTeam(RECURSION)
 });
 
 const ParticleJet = mornyeAction("Particle Jet", {
-  totalFrames: 0,
+  endSkill: 0,
   node: Node.Forte, cast: Cast.RuptureResponse, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 29822 }],
     scaling: Scaling.Tune,
 });
@@ -153,6 +153,7 @@ const RECURSION = new Buff({
 
 const CRITICAL_PROTOCOL = new Buff({
   name: "Mornye: Critical Protocol",
+  readsStats: [Stat.ER],
   convertStats: () => {
     if (!runningAction(Liberation)) return;
     const converted = getStat(Stat.ER) - 100;

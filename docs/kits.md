@@ -21,21 +21,21 @@ Every kit's plain dodges and successful dodges are datamined, by body (`src/engi
 | Anna | Fusion | iris | generated from the live 4.0.0 client |
 | Augusta | Electro | wuwalab | generated from the live 4.0.0 client but Hunter's Path (Mid-Air), Sword of Eternal Oath, Sublime is the Sun, Heavy - Thunder Rage (S6) |
 | Baizhi | Glacio | wuwalab | generated from the live 4.0.0 client but Heavy - Destined Promise, Liberation - Remnant Entities |
-| Brant | Fusion | wuwalab | generated from the live 4.0.0 client but Captain's Rhapsody, Outro - The Course is Set! (S2 Blast), Forte - Returned from Ashes (S6 Blast), Captain's Rhapsody 1 (Charged), Captain's Rhapsody 1 (Flip), Captain's Rhapsody 2 (Charged), Captain's Rhapsody 2 (Flip), Captain's Rhapsody 3 (Flip) |
+| Brant | Fusion | wuwalab | generated from the live 4.0.0 client but Captain's Rhapsody, Outro - The Course is Set! (S2 Blast), Forte - Returned from Ashes (S6 Blast) |
 | Buling | Electro | wuwalab | generated from the live 4.0.0 client |
-| Calcharo | Electro | iris | generated from the live 4.0.0 client but Hounds Roar 2, Hounds Roar 5, Forte Heavy - Death Messenger (S6 Phantom), Wanted Outlaw |
+| Calcharo | Electro | iris | generated from the live 4.0.0 client but Forte Heavy - Death Messenger (S6 Phantom), Wanted Outlaw |
 | Camellya | Havoc | wuwalab | generated from the live 4.0.0 client |
 | Cantarella | Havoc | wuwalab | generated from the live 4.0.0 client but Liberation - Diffusion, Intro - Dreamweaver, Basic - Dreamweaver |
 | Carlotta | Glacio | datamine | generated from the live 4.0.0 client but Outro - Kaleidoscope Sparks |
 | Cartethyia | Aero | wuwalab | generated from the live 4.0.0 client but Plunging Attack, Plunging Attack (1 Sword Shadow), Plunging Attack (2 Sword Shadows), Plunging Attack (3 Sword Shadows) |
 | Changli | Fusion | wuwalab | generated from the live 4.0.0 client |
-| Chisa | Havoc | wuwalab | generated from the live 4.0.0 client but Death Snip, Death Snip: Spread, Basic - Death Snip (End), Basic - Thread Withdrawn, Sawring Blitz 2, Sawring Blitz 2 (After Plunge), Forte Basic - Sawring Blitz 2: Discordance, Sawring Blitz 3, Forte Basic - Sawring Blitz 3: Falltone, Basic - Unseen Snare (S1) |
+| Chisa | Havoc | wuwalab | generated from the live 4.0.0 client but Death Snip, Death Snip: Spread, Basic - Death Snip (End), Basic - Thread Withdrawn, Basic - Unseen Snare (S1) |
 | Ciaccona | Aero | wuwalab | generated from the live 4.0.0 client but Basic - Solo Concert (S6) |
 | Danjin | Havoc | wuwalab | generated from the live 4.0.0 client |
-| Denia | Fusion | wuwalab | generated from the live 4.0.0 client but Breakdown Form 3 (Mid-Air), Breakdown Form 3, Banish 2 |
+| Denia | Fusion | wuwalab | generated from the live 4.0.0 client but Banish 2's hit |
 | Electro Rover | Electro | wuwalab | generated from the live 4.0.0 client but Thrum of All Sounds: Aero (Hold), Forte Skill - Thunder Bane |
 | Encore | Fusion | wuwalab | generated from the live 4.0.0 client |
-| Galbrena | Fusion | wuwalab | generated from the live 4.0.0 client but Ashfall Barrage (Sustained Fire), Encroach, Ravage, Hellstride |
+| Galbrena | Fusion | wuwalab | generated from the live 4.0.0 client but Ashfall Barrage (Sustained Fire), Hellstride |
 | Havoc Rover | Havoc | iris | generated from the live 4.0.0 client |
 | Hiyuki | Glacio | wuwalab | generated from the live 4.0.0 client |
 | Hsin | Electro | wuwalab | generated from the live 4.0.0 client but Answering Form, Basic - Illumining Form: Modular Heartlock, Liberation - Soaring Pillar |
@@ -43,14 +43,14 @@ Every kit's plain dodges and successful dodges are datamined, by body (`src/engi
 | Jianxin | Aero | iris | generated from the live 4.0.0 client but Calming Air: Chi Parry, Primordial Chi Spiral, Minor Zhoutian: Shock, Major Zhoutian (Inner): Shock, Major Zhoutian (Outer): Shock |
 | Jingran | Fusion | wuwalab | generated from the live 4.0.0 client but Liberation - Chimei Wangliang, Shadow Step |
 | Jinhsi | Spectro | wuwalab | whole kit, generated from the live 4.0.0 client |
-| Jiyan | Aero | iris | generated from the live 4.0.0 client but Abyssal Slash, Outro - Discipline (Coordinated Lance) |
-| Lily | Spectro | wuwalab | generated from the live 4.0.0 client but Mend and Cleanse 2, First Bloom, Wake Up and Into the Dream Cradle's length and priority |
-| Lingyang | Glacio | wuwalab | generated from the live 4.0.0 client but Lion Awakens, Liberation - Strive: Lion's Vigor (S5), Glorious Plunge, Striding Lion |
-| Lucielle | Spectro | iris | generated from the live 4.0.0 client but Quick Draw's three grades and Moby Jr.'s Shock |
-| Lucilla | Glacio | wuwalab | generated from the live 4.0.0 client but Clip It: Hard Cut, Compensate, Spotlight, Letting It Go |
-| Lucy | Spectro | wuwalab | generated from the live 4.0.0 client but Locked Thread 1, Payload, Pulse Interference and Multi-threading |
-| Lupa | Fusion | wuwalab | generated from the live 4.0.0 client but Forte Skill - Set the Arena Ablaze |
-| Luuk Herssen | Spectro | wuwalab | generated from the live 4.0.0 client but both Dodge Counters, Glare and Ichor Blade |
+| Jiyan | Aero | iris | generated from the live 4.0.0 client but Outro - Discipline (Coordinated Lance) |
+| Lily | Spectro | wuwalab | generated from the live 4.0.0 client but Wake Up and Into the Dream Cradle's length and priority |
+| Lingyang | Glacio | wuwalab | generated from the live 4.0.0 client but Liberation - Strive: Lion's Vigor (S5), Pole Hop |
+| Lucielle | Spectro | iris | generated from the live 4.0.0 client but Moby Jr.'s Shock |
+| Lucilla | Glacio | wuwalab | generated from the live 4.0.0 client |
+| Lucy | Spectro | wuwalab | generated from the live 4.0.0 client but Locked Thread 1 |
+| Lupa | Fusion | wuwalab | generated from the live 4.0.0 client |
+| Luuk Herssen | Spectro | wuwalab | generated from the live 4.0.0 client but Glare and Ichor Blade |
 | Lynae | Spectro | wuwalab | generated from the live 4.0.0 client but Spark Collision Lv. 3 |
 | Mornye | Fusion | wuwalab | generated from the live 4.0.0 client but Forte - Syntony Field |
 | Mortefi | Fusion | wuwalab | generated from the live 4.0.0 client but Impromptu Show, Impromptu Show 1, Impromptu Show 2, Liberation - Marcato, Liberation - Marcato (S5 Funerary Quartet) |
@@ -63,7 +63,7 @@ Every kit's plain dodges and successful dodges are datamined, by body (`src/engi
 | Sanhua | Glacio | wuwalab | generated from the live 4.0.0 client but Forte - Ice Burst (Thorn), Forte - Ice Burst (Prism), Forte - Ice Burst (Glacier) |
 | Shorekeeper | Spectro | datamine | whole kit, generated from the live 4.0.0 client |
 | Sigrika | Aero | wuwalab | generated from the live 4.0.0 client but Forte - Runic Outburst, Forte - Runic Chain Whip, Forte - Runic Soliskin |
-| Spectro Rover | Spectro | wuwalab | generated from the live 4.0.0 client but Resonating Spin |
+| Spectro Rover | Spectro | wuwalab | generated from the live 4.0.0 client |
 | Suisui | Glacio | wuwalab | generated from the live 4.0.0 client but Outro - Plume Step |
 | Suoming | Electro | wuwalab | generated from the live 4.0.0 client but Liberation - Blight Rain, Miasmic Thunder |
 | Taoqi | Havoc | wuwalab | generated from the live 4.0.0 client |
@@ -71,7 +71,7 @@ Every kit's plain dodges and successful dodges are datamined, by body (`src/engi
 | Waybreaker | Electro | datamine | whole kit, from the live 4.0.0 client |
 | Xiangli Yao | Electro | iris | generated from the live 4.0.0 client but Forte Skill - Convolution Matrices (S1), Outro - Chain Rule (Laser) |
 | Xuanling | Havoc | wuwalab | generated from the live 4.0.0 client but Liberation - Shadow of Xuanling, Liberation - Shadow of Xuanling: Unfaltering (S1), Liberation - Shadow of Xuanling: Strung Notes (S2), Liberation - Shadow of Xuanling: Still as Withered Wood (S6) |
-| Yangyang | Aero | wuwalab | generated from the live 4.0.0 client but Stormy Strike |
+| Yangyang | Aero | wuwalab | generated from the live 4.0.0 client |
 | Yinlin | Electro | iris | generated from the live 4.0.0 client but Skill - Electromagnetic Blast, Forte - Judgment Strike, Skill - Furious Thunder (S6) |
 | Zani | Spectro | wuwalab | generated from the live 4.0.0 client but Scorching Light and Targeted Action's swap block |
 | Zhezhi | Glacio | wuwalab | generated from the live 4.0.0 client but Liberation - Inklit Spirit, Liberation - Inklit Spirit (S5), Skill - Ivory Herald (S6) |
@@ -89,14 +89,14 @@ The code carries no comment for these, so an entry goes here when a number is gu
 | Brant | Dodge Counter (no source has its Bravo value either) |
 | Calcharo | the S6 Ultimatum Phantom |
 | Galbrena | Ashfall Barrage held: one of its rounds, at 0 |
-| Lucielle | Quick Draw Flash and Perfect, Moby Jr.'s Shock: until they are real, a held Heavy is always Overcharge |
+| Lucielle | Moby Jr.'s Shock |
 | Mortefi | the Heavy |
 | Rebecca | the three Mk. 31 HMG volleys: no montage plays them |
 | Waybreaker | Exploration's Heavy: 3 rounds, 20 frames apart; Charged Round's charge (50 frames for all 8 missiles) and its missiles' spacing |
 
 ## one length only
-These presses matched no animation in wuwa_extract's export, so their old single length stands as `totalFrames` with no
-`chainFrames`. it is mostly the window's start, so a press weaker than what they hold comes out too early and a member
+These presses matched no animation in wuwa_extract's export, so their old single length stands as `endSkill` with no
+`chainFrame`. it is mostly the window's start, so a press weaker than what they hold comes out too early and a member
 swapped out of one leaves too soon. every echo is the same (its transform's own window is unread), and so are the Tune
 Breaks, whose length is their end within 3 frames (Hiyuki's and Aemeath's end 10 later).
 
@@ -105,24 +105,18 @@ Breaks, whose length is their end within 3 frames (Hiyuki's and Aemeath's end 10
 | Aalto | Heavy - Half Truths (Charged) |
 | Augusta | Liberation - Sublime is the Sun |
 | Baizhi | Heavy - Destined Promise |
-| Brant | Mid-air - Captain's Rhapsody 1 (Charged); Mid-air - Captain's Rhapsody 2 (Charged) |
-| Calcharo | Basic - Hounds Roar 2; Intro - Wanted Outlaw |
+| Calcharo | Intro - Wanted Outlaw |
 | Cantarella | Basic - Dreamweaver; Intro - Dreamweaver |
 | Cartethyia | Mid-air - Plunging Attack; Mid-air - Plunging Attack (1 Sword Shadow); Mid-air - Plunging Attack (2 Sword Shadows); Mid-air - Plunging Attack (3 Sword Shadows) |
-| Chisa | Basic - Death Snip; Basic - Death Snip (End); Basic - Death Snip: Spread; Forte Basic - Sawring Blitz 2 (After Plunge); Forte Basic - Sawring Blitz 3; Forte Basic - Sawring Blitz 3 (Hold); Forte Basic - Sawring Blitz 3: Falltone |
-| Denia | Skill - Banish 2 |
+| Chisa | Basic - Death Snip; Basic - Death Snip (End); Basic - Death Snip: Spread |
 | Electro Rover | Forte Skill - Thrum of All Sounds: Aero (Hold) |
-| Galbrena | Forte Skill - Ravage; Ground Dodge - Hellstride; Skill - Encroach |
+| Galbrena | Ground Dodge - Hellstride |
 | Hsin | Basic - Illumining Form: Modular Heartlock; Dodge Counter - Answering Form; Skill - Answering Form |
 | Jianxin | Forte Heavy - Major Zhoutian (Inner): Shock; Forte Heavy - Major Zhoutian (Outer): Shock; Forte Heavy - Minor Zhoutian: Shock; Forte Heavy - Primordial Chi Spiral; Skill - Calming Air: Chi Parry |
 | Jingran | Ground Dodge - Shadow Step; Liberation - Chimei Wangliang |
-| Jiyan | Heavy - Abyssal Slash |
-| Lingyang | Intro - Lion Awakens |
-| Lucielle | Forte Basic - Moby Jr.'s Shock; Heavy - Quick Draw: Flash; Heavy - Quick Draw: Overcharge; Heavy - Quick Draw: Perfect |
-| Lucilla | Skill - Compensate; Skill - Spotlight |
-| Lucy | Basic - Locked Thread 1; Heavy - Multi-threading; Skill - Payload; Skill - Pulse Interference |
-| Lupa | Forte Skill - Set the Arena Ablaze |
-| Luuk | Dodge Counter - Such is Light; Dodge Counter - Such is Light (Mid-Air); Forte - Ichor Blade; Skill - Aureole of Execution: Glare |
+| Lucielle | Forte Basic - Moby Jr.'s Shock |
+| Lucy | Basic - Locked Thread 1 |
+| Luuk | Forte - Ichor Blade; Skill - Aureole of Execution: Glare |
 | Lynae | Heavy - Spark Collision Lv. 3 |
 | Mortefi | Mid-air - Impromptu Show 1; Mid-air - Impromptu Show 2 |
 | Phoebe | Skill - Ring of Mirrors: Refracted Holy Light |
@@ -130,7 +124,6 @@ Breaks, whose length is their end within 3 frames (Hiyuki's and Aemeath's end 10
 | Sigrika | Forte - Runic Chain Whip; Forte - Runic Outburst; Forte - Runic Soliskin |
 | Waybreaker | Basic - Kinetic Fusion 3; Basic - Resonance Deploy; Forte Heavy - Helix Turbine; Forte Skill - Threshold Execution; Ground Dodge; Heavy - Kinetic Fusion; Intro - Assault Vent; Perfect Dodge; Skill - Charged Round |
 | Xuanling | Liberation - Shadow of Xuanling |
-| Yangyang | Forte Dodge Counter - Stormy Strike; Forte Heavy - Stormy Strike |
 
 ## predicted or assumed values
 | kit | value |
@@ -149,8 +142,9 @@ Breaks, whose length is their end within 3 frames (Hiyuki's and Aemeath's end 10
 | Danjin | S5's bonus below 60% HP is always on; Sanguine Pulse 1-3's 40.5 forte is known only as a total |
 | Denia | per-cast Void Particle and Conformal Charge are the old migrated sheet's |
 | Encore | energy and concerto are an old reference file's; always above 70% HP |
-| Jiyan | iris gives Resolve per press: the per-hit split is ours |
 | Lily | S6's "deals 100%/700% more" is read as Spectro DMG Bonus |
+| Lingyang | the frames of the Pole Hop are read by hand, not exported: a direction held hops him from raw frame 50 of Striding Lion and Mountain Roamer, 57 and 56 with their hitlag. The hop itself is not timed, since any press cuts it |
+| Lucielle | a held Heavy is always Quick Draw: Overcharge: how long it was held is not a state the presses can tell apart |
 | Lucielle | the Intro's `castConcerto: 200`: no buff, damage row or text in the 4.0.0 client gives it |
 | Lucielle | the Liberation's `minForte2: 4` is not in the text, which only says 4 grants the team buffs (S3's, which refills them itself, is a press of its own without it); her Energy Regen team buffs are at their cap (260%) |
 | Lucilla | Perfect Focus always hits |
@@ -178,7 +172,7 @@ swap-ins, every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta clien
 - Aalto's and Mortefi's mid-air ones (1403062, 1204050) have no frames in the export: they take the pressed one's
 - Waybreaker's is predicted: the client has no blueprint for a mech
 - a move's stay on the field (`fieldFrames`, `docs/resonators.md` # frames) is unread where the press matched no
-  animation, or its hits are more than 3 frames off the export's: it is `totalFrames` there
+  animation, or its hits are more than 3 frames off the export's: it is `endSkill` there
 - one who swaps out after the next-attack window closes but before the move ends stays to its end, not to
   `fieldFrames`: one number a press can't say both
 
@@ -189,12 +183,10 @@ swap-ins, every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta clien
 | Camellya | the Blossom Mode dodges are outside the dodge lockout, as in the game |
 | Hiyuki | the ground Iai Stance takes the dodge lockout, which its skill row lacks; the air one and the held-Skill ones don't. the air Iai is taken to hit as the ground one does: only their timings were compared |
 | Carlotta, Galbrena, Jingran | the Outro casts at 10, not 11, so it can't cut a Liberation holding 10 |
-| Denia | the Breakdown dodge counters take wuwalab's Stage 3 values |
 | Galbrena | wuwalab lists Encroach and Ravage as one row: Encroach keeps the Sinflame gain, Ravage the Purging Flame spend |
 | Hsin | Tides of Succession's Electro Rover clause is 30s: the text's 7s is wrong |
 | Jingran | Fire of Life's per-HP multiplier is paid whole on the heavy's last hit |
-| Jiyan | iris's single 81f Heavy and Abyssal Slash is split at the 6th hit |
-| Lingyang | Glorious Plunge opens no Diligent Practice window. Feral Gyrate holds priority 4 until its last hit (montage, live 4.0.0 and beta 4.0.3), so Mountain Roamer, a 4 too, can't cancel it before: wuwalab has 3, which let nine Skills into a Striding Lion where five fit |
+| Lingyang | Diligent Practice opens on any skill of the basic genre that starts in Striding Lion (buff 1104011001, tag 激活空战状态 from frame 24 of the entry), so neither Glorious Plunge nor Striding Lion opens it and the Pole Hop does (1104051, genre 0): wuwalab opens it on both entries and has no hop. The hop ignores priority (`GA_Lingyang_AirAtt` OnTick ends the skill once 可跳桩 is up) and holds 2, so Mountain Roamer cuts it from its first frame: eight a Striding Lion at the usual input precision, nine with presses within 6 frames. Feral Gyrate holds priority 4 to its last hit, where wuwalab has 3 throughout, so Mountain Roamer can't cancel it. Under 10% Lion's Spirit both buttons give Stormy Kicks (`BP_InputComponent_Baihu`), which leaves no fifth pair of Feral Gyrate and Mountain Roamer |
 | Luuk | S6 "ignores the max stack limit" is +2 to the Interfered cap |
 | Phoebe | Silent Prayer is team-wide |
 | Rebecca | both Intros share a 24s cooldown that is not in the kit |
@@ -202,8 +194,7 @@ swap-ins, every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta clien
 | Suoming | Blight Rain is six Crests evenly over 8s, and not Coordinated damage |
 | Waybreaker | Its weapon, echo and sonata are empty pieces. Resonance Overrun's 80% Amplification comes with every Barrage: it is an unconditional start buff of the skill, and the brief texts and the full zh-Hant one agree; the full zh-Hans, EN, JA and KO ones ask for a full Overclock Charge. Harmonic Response has the data's 25s cooldown from its end, which the text leaves out. Impetus Surge is the text's 8s (data 10s, 15s once Helix Turbine starts), Fire Support its 20% (data 30%) and Helix Turbine its 2000 STA and 2 hits (data 1500, up to 4) |
 
-wuwalab and the kit disagree, encore backs the kit, to be checked again: Luuk's mid-air Dodge Counter (7.5 Concerto
-against 7.6), Verina's Intro, Xuanling's Flow: Feather (15 against 10.02), Azure Heavy (8.67 against 15), Havoc in Bloom 3
+wuwalab and the kit disagree, encore backs the kit, to be checked again: Verina's Intro, Xuanling's Flow: Feather (15 against 10.02), Azure Heavy (8.67 against 15), Havoc in Bloom 3
 (8.67 against 12.67) and the Liberation's off-tune (12.32 against 13.64). Real zeros, not gaps: Sanhua's Ice Thorn burst
 (Concerto), Verina's Photosynthesis Mark tick.
 
@@ -216,7 +207,7 @@ against 7.6), Verina's Intro, Xuanling's Flow: Feather (15 against 10.02), Azure
 | Buling, Encore, Mortefi | S2's trigger cooldown (24s, 10s, 20s) |
 | Cantarella | S1's 1 forte on every Resonance Skill |
 | Cartethyia | the transform Liberation's HP cost |
-| Chisa | Retraction and lock-on; Thread Withdrawn |
+| Chisa | Retraction and lock-on; Thread Withdrawn. Death Snip steps up a level on the next press, by an event and not at a frame (`GA_Sp_Dash_Hold`), so its three pieces are timed by hand |
 | Hsin | S1's Radiance Ward |
 | Jiyan | Windborne Strike; Discipline's 1s trigger cooldown |
 | Lily | Dreambind's continuous 19.89% (no published tick rate) |
@@ -265,32 +256,16 @@ modelled (rotations re-inflict inside it). Aemeath's Mech dodge lengths are the 
 | echo or set | gap |
 |---|---|
 | Stonewall Bracer | its charge is taken to reach the enemy 3 frames after the press, worked back from the smash's measured 32. its montage launches the contact bullet twice (20000102, from two notifies), each good for one hit: counted once, as in its text |
-| Feilian Beringal 2 | its ~12 frames of slow start are worked out from 1's hitlag and the 84 its hit was measured at: whether hitlag carries into the next skill was not traced in the game's code |
-| Polemos, Vow for Tomorrow's echo (unnamed in every source) | no frame data: every hit at 60 |
-| Soulfrayer | hits at 0 and the 20s cooldown are placeholders |
-| Reminiscence: Suhsin | summon or transform is unconfirmed: taken as a summon |
-| Formrender | its Fusion element is from a CN translation |
-| Tempest Mephis, Myriad Snare | the hit counts (4 strikes, 5 crushes) are wuwalab's: the text gives none, and "up to 19" |
+| Tempest Mephis | the 4 strikes are wuwalab's: the client has 10 bolts, chained off its own moving body. no kit wears it |
 | Collapsar Blade | predicted: 60 shots, the client's looped animation (8 every 40 frames) over its 300, each landing 2 frames on from 250 cm. unseen in game |
-| Collapsar Blade, Nebulous Cannon | their pairing isn't modelled: the alternating casts, Collapsar's Spectro, Dyad Origins. Nebulous Cannon has the pair's 2 charges all the same. the client's Dyad Origins buff (200117005) names Collapsar's lone bullets, not the ones it fires when paired |
-| Nightmare: Crownless | +20% on consecutive hits isn't modelled |
-| Bell-Borne Geochelone | the 50% DMG Reduction, and vanishing after 3 hits, aren't modelled |
-| False Sovereign | its Intro summon is taken to use no Echo Skill charge |
-| Thousand-Puppet Pavilion | the four blades fire 1s apart, as if the wearer always inflicts Bane in time |
+| Collapsar Blade, Nebulous Cannon | their pairing isn't modelled, since it needs a second equipped echo: each looks for the other's tag (buffs 200116, 200117001-7), for the alternating casts, Collapsar's Spectro and Dyad Origins (+10% a stack to 6, 8s). Nebulous Cannon has the pair's 2 charges all the same. Dyad Origins (200117005) names Collapsar's lone bullets, not the ones it fires when paired |
+| False Sovereign | its Intro summon is taken to use no Echo Skill charge: the server starts it (`VisionTriggerNotify`), not skill 200001, which holds the charges |
 | Empyrean Anthem | the team ATK comes on every Coordinated hit, not only a crit |
-| Thorns of Ambition | read off the CN text |
-| Rite of Gilded Revelation, Flower of Tinged Yearning | no stated duration for the 5pc bonus |
+| Halo of Starry Radiance, Song of Feathered Trace, Vow for Tomorrow | the team bonus scales on the wearer's own stat (Off-Tune Buildup, Chongming, Energy Regen), which a team buff can't read here: taken at its cap or off the receiver's |
 
 ## weapons
 | weapon | gap |
 |---|---|
-| Verity's Handle | Skill casts don't extend its 8s window |
-| Red Spring | no cooldown on its Basic stacks |
-| Woodland Aria | the RES shred comes on inflicting Erosion, not on hitting an eroded target |
-| Pulsation Bracer | no 0.5s limit on its stacks |
-| Whispers of Sirens | "within 10s of an Intro/Basic" is always met |
-| Lullaby, Meow | the 20s cooldown on +8 Concerto isn't coded: Lily and Lucielle's 25s Liberations cover it, another wielder's might not |
-| Lullaby | 3.8.1 beta numbers; no duration found for the Unison ATK |
-| Meow | the 10% Max HP loss isn't checked |
-| Blooming Jadehaven, Frostburn | no stated duration: permanent once granted |
+| Lullaby | its stats are the 3.8.1 beta's |
+| Meow | the 10% Max HP loss isn't checked: each of Lucielle's is 15% |
 | Old Fang | the Lawless Zone clause is left out: region-locked |

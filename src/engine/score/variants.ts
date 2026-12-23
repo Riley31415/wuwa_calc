@@ -2,16 +2,15 @@ import type { Action } from "../def/action.js";
 import { avgFromFactors, damageFactorsInto, FACTOR_COUNT, foldStat } from "./damage.js";
 import type { Gear } from "../def/gear.js";
 import type { PieceSwap, TeamMember, VariantAt, VariantMemo } from "../state/member.js";
-import { replayConversions, actionHook, runPhase, capList, capHooks, capCounts } from "./phases.js";
+import { replayConversions, conversionsRead, capList, capHooks, capCounts } from "./phases.js";
 import { statRow, SUBTYPE_UNIQUE_AMP1_INDEX, SUBTYPE_UNIQUE_AMP2_INDEX, SUBTYPE_DAMAGE_REDUCE_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_AMP_INDEX, ZERO_STATS, BASIC_DMG_BONUS_INDEX } from "../state/row.js";
 import type { StatRow } from "../state/row.js";
-import { ctx, readAny, READ_APPLY, READ_CONVERT, replay, READ_AFTER, RESOURCE_STATS } from "../state/runtime.js";
-import { enemyRes, enemyDef, FightSnapshot } from "../state/state.js";
-import type { State } from "../state/state.js";
+import { ctx, replay, RESOURCE_STATS } from "../state/runtime.js";
+import { enemyRes, enemyDef } from "../state/state.js";
 import { Scaling, Stat } from "../def/stats.js";
 
-export function dryVariants(slot: TeamMember, action: Action, pre: StatRow, post2: StatRow, replay2: number,
-    applyMoved: boolean): boolean {
+// Reruns the conversions of every variant that moves a stat one of them reads.
+export function convertVariants(slot: TeamMember, pre: StatRow, post2: StatRow, replay2: number): boolean {
   const primaryEff = slot.effective, variantEff = slot.variantEff;
   let at = slot.lastAtTag === ctx.tagWord ? slot.lastAt! : slot.variantAt.get(ctx.tagWord);
   if (at === undefined) {
@@ -20,93 +19,34 @@ export function dryVariants(slot: TeamMember, action: Action, pre: StatRow, post
   }
   slot.lastAtTag = ctx.tagWord;
   slot.lastAt = at;
-  let anyDry = false;
-  const clean = !readAny(at.union, READ_APPLY | READ_CONVERT);
-  if (clean) for (let v = 0; v < slot.variants.length; v++) slot.variantDry[v] = false;
-  for (let v = 0; v < slot.variants.length && !clean; v++) {
-    const diff = at.diffs[v]!, vbase = at.bases[v]!;
-    slot.variantDry[v] = readAny(diff, READ_APPLY | READ_CONVERT);
-    if (!slot.variantDry[v]) continue;
+  if (!conversionsRead(at.union)) return false;
+  let any = false;
+  for (let v = 0; v < slot.variants.length; v++) {
+    const diff = at.diffs[v]!;
+    slot.variantConverts[v] = conversionsRead(diff);
+    if (!slot.variantConverts[v]) continue;
+    any = true;
     const eff = (variantEff[v] ??= statRow());
-    if (!anyDry) { anyDry = true; ctx.dryRun = true; }
-    const replayable = !applyMoved && !readAny(diff, READ_APPLY);
-    if (replayable) sparseRow(diff, vbase, eff, post2, pre, 0, replay2);
-    else for (let i = 0; i < eff.length; i++) eff[i] = pre[i]! + vbase[i]!;
+    sparseRow(diff, at.bases[v]!, eff, post2, pre, replay2);
     slot.effective = eff;
-    if (replayable) replayConversions(diff, eff);
-    else {
-      actionHook(action.applyStatsFn, 2);
-      runPhase(2, true);
-      actionHook(action.convertStatsFn, 3);
-      runPhase(3, true);
-      actionHook(action.lateConvertStatsFn, 4);
-      runPhase(4, true);
-    }
+    replayConversions(diff, eff);
     for (let r = 0; r < RESOURCE_LIST.length; r++) {
       const s = RESOURCE_LIST[r]!;
       if (eff[s] !== primaryEff[s]) slot.variantUnsafe[v] = true;
     }
   }
-  if (anyDry) { ctx.dryRun = false; slot.effective = primaryEff; }
-  return anyDry;
+  slot.effective = primaryEff;
+  return any;
 }
 export function scorePart(slot: TeamMember, action: Action, effective: StatRow, pre: StatRow, constRow: StatRow | null,
-    anyDry: boolean): number[] {
+    converted: boolean): number[] {
   const at = slot.lastAt!;
-  if (!anyDry) return scoreVariants(slot, action, at, effective, pre, constRow);
+  if (!converted) return scoreVariants(slot, action, at, effective, pre, constRow);
   const variantAvg: number[] = [];
   for (let v = 0; v < slot.variants.length; v++) {
-    variantAvg.push(slot.variantDry[v] ? avgOf(action, slot.variantEff[v]!) : scoreVariant(slot, v, action, at,
+    variantAvg.push(slot.variantConverts[v] ? avgOf(action, slot.variantEff[v]!) : scoreVariant(slot, v, action, at,
       effective, pre));
   }
-  return variantAvg;
-}
-// The real build's afterAction runs first, from the banked fight. A variant it would run
-// differently for reruns it dry from that same fight, then the real result is put back.
-export function scoreWithAfter(state: State, slot: TeamMember, action: Action, effective: StatRow, pre: StatRow,
-    constRow: StatRow | null, anyDry: boolean): number[] {
-  const variantAt = slot.lastAt!, variantEff = slot.variantEff;
-  ctx.guarded = true;
-  const [banked, done] = (state.snapshots ??= [new FightSnapshot(state), new FightSnapshot(state)]);
-  const replay4 = replay.length;
-  const post4 = slot.post4;
-  post4.set(effective);
-  banked.take(state);
-  ctx.mutHash = 0;
-  ctx.recording = true;
-  ctx.readPhase = READ_AFTER;
-  actionHook(action.afterActionFn, 5);
-  runPhase(5, false);
-  ctx.recording = false;
-  ctx.buff = null;
-  const primaryHash = ctx.mutHash;
-  const pure = !anyDry && !readAny(variantAt.union, READ_AFTER);
-  const variantAvg = pure ? scoreVariants(slot, action, variantAt, effective, pre, constRow) : [];
-  let anyDone = false;
-  for (let v = 0; v < slot.variants.length && !pure; v++) {
-    const eff = (variantEff[v] ??= statRow());
-    const diff = variantAt.diffs[v]!, vbase = variantAt.bases[v]!;
-    const dry = slot.variantDry[v]!;
-    if (!dry && !readAny(diff, READ_AFTER)) {
-      variantAvg.push(scoreVariant(slot, v, action, variantAt, effective, pre));
-      continue;
-    }
-    if (!dry) {
-      sparseRow(diff, vbase, eff, post4, pre, 0, replay4);
-      if (resourceMoved(diff, eff, post4)) slot.variantUnsafe[v] = true;
-    }
-    if (!anyDone) { anyDone = true; done.take(state); ctx.dryRun = true; }
-    slot.effective = eff;
-    banked.restore(state);
-    ctx.mutHash = 0;
-    ctx.stacks = -1;
-    actionHook(action.afterActionFn, 5);
-    runPhase(5, false);
-    if (ctx.mutHash !== primaryHash) slot.variantUnsafe[v] = true;
-    variantAvg.push(avgOf(action, eff));
-  }
-  if (anyDone) { ctx.dryRun = false; done.restore(state); ctx.buff = null; slot.effective = effective; }
-  ctx.guarded = false;
   return variantAvg;
 }
 export function anyNonZero(list: number[]): boolean {
@@ -130,15 +70,14 @@ export function factorsOf(out: Float64Array, k: number, scaling: Scaling | null,
   );
 }
 // The same additions in the same order as a run wearing the piece, so floats match to the bit.
-export function sparseRow(diff: number[], vbase: StatRow, eff: StatRow, from: StatRow, pre: StatRow, k0: number,
-    k1: number): void {
+function sparseRow(diff: number[], vbase: StatRow, eff: StatRow, from: StatRow, pre: StatRow, end: number): void {
   eff.set(from);
   chainJournal();
   const value = replay.value;
   for (let d = 0; d < diff.length; d++) {
     const i = diff[d]!;
     let x = pre[i]! + vbase[i]!;
-    for (let k = chainHeadOf(i); k >= 0 && k < k1; k = chainNext[k]!) if (k >= k0) x = x + value[k]!;
+    for (let k = chainHeadOf(i); k >= 0 && k < end; k = chainNext[k]!) x = x + value[k]!;
     eff[i] = x;
   }
 }
@@ -147,8 +86,8 @@ export const chainHead = new Int32Array(64), chainHeadKey = new Int32Array(64);
 export let chainKey = 0, chainLen = -1, chainStamp = -1;
 export function chainJournal(): void {
   const n = replay.length;
-  if (chainStamp === ctx.readStamp && chainLen === n) return;
-  chainStamp = ctx.readStamp;
+  if (chainStamp === ctx.journalStamp && chainLen === n) return;
+  chainStamp = ctx.journalStamp;
   chainLen = n;
   chainKey++;
   if (chainNext.length < n) chainNext = new Int32Array(n * 2);
@@ -291,10 +230,6 @@ export function keep(at: VariantAt, n: number, scaling: Scaling | null, eff: Sta
   }
   memo.length = len;
   return memo;
-}
-export function resourceMoved(diff: number[], eff: StatRow, from: StatRow): boolean {
-  for (let d = 0; d < diff.length; d++) { const i = diff[d]!; if (RESOURCE_MASK[i] && eff[i] !== from[i]) return true; }
-  return false;
 }
 export const RESOURCE_MASK: boolean[] = Array.from(ZERO_STATS, () => false);
 for (const s of RESOURCE_STATS) RESOURCE_MASK[s] = true;

@@ -35,11 +35,8 @@ function lilyAction(id: string, def: object): Action {
 
 const BA1 = lilyAction("Mend and Cleanse 1", timed(FRAMES["15124001 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded, lacks: SLUMBERLAND_STATE }));
-const BA2 = lilyAction("Mend and Cleanse 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], chainFrames: 44,
-  totalFrames: 120,
-  bullets:
-    [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 2915, energy: 46, concerto: 120, offtune: 1466, forte1: 22 }))
-});
+const BA2 = lilyAction("Mend and Cleanse 2", timed(FRAMES["15124002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
 const MA = lilyAction("Plunging Attack", timed(FRAMES["15124201 AM_AirAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, lacks: SLUMBERLAND_STATE, endPosition: Position.Grounded }));
 const DC = lilyAction("Mend and Cleanse", timed(FRAMES["151240032 AM_Attack03_Counter"], { cast: Cast.DodgeCounter }));
@@ -97,7 +94,7 @@ const FINALE = { cast: Cast.Heavy, resetForte2: true, cooldown: SILVERED_CD, nod
 const FINALE_HIT = { hit: 1, updateDebuffs: () => applyCurrent(SILLAGE, 1) };
 
 const Liberation = lilyAction("Into the Dream Cradle", timed(FRAMES["15128001 AM_Burst01"], { cast: Cast.Liberation,
-  type: null, lacks: SLUMBERLAND_STATE, totalFrames: 3302, blocks: { swap: 302 }, animPriority: { 0: 10, 302: 2 },
+  type: null, lacks: SLUMBERLAND_STATE, endSkill: 3302, blocks: { swap: 302 }, animPriority: { 0: 10, 302: 2 },
     updateBuffs: () => {
     applyTeam(CRADLE_LULLABY, 1);
     applyCurrent(ETERNAL_READY, 1);
@@ -106,7 +103,7 @@ const Liberation = lilyAction("Into the Dream Cradle", timed(FRAMES["15128001 AM
   bullets: Array.from({ length: 17 }, () => HEAL),
 }));
 const SLUMBERLAND = new Set<Action>([Liberation]);
-const WAKE_UP = { input: Input.Liberation, inputPriority: 1, totalFrames: 30, animPriority: { 0: 4 }, castPriority: 10,
+const WAKE_UP = { input: Input.Liberation, inputPriority: 1, endSkill: 30, animPriority: { 0: 4 }, castPriority: 10,
   cast: Cast.None,
   bullets: [event(0, { updateDebuffs: () => {
     revokeCurrent(SLUMBERLAND_STATE);
@@ -117,9 +114,8 @@ const WakeUpPhantasm = lilyAction("Liberation - Wake Up", { ...WAKE_UP, holds: [
 const WakeUpFairytale = lilyAction("Liberation - Wake Up", { ...WAKE_UP, holds: SLUMBERLAND_STATE,
   lacks: PHANTASM_MODE });
 
-const IntroBase = lilyAction("First Bloom", { lacks: ETERNAL_READY, cast: Cast.Intro,
-  chainFrames: 44, totalFrames: 120, blocks: { swap: 44 }, motionStop: [3, 44], animPriority: { 0: 11, 44: 2 },
-  bullets: [6, 16, 22, 28].map((hitFrame) => ({ hitFrame, mv: 5436, energy: 86, offtune: 2734 })) });
+const IntroBase = lilyAction("First Bloom", timed(FRAMES["15129001 AM_QTE"], { lacks: ETERNAL_READY,
+  cast: Cast.Intro }));
 const ETERNAL = timed(FRAMES["15129002 AM_Burst01_QTE"], { cast: Cast.Intro, scaling: Scaling.Hp,
     bullets: [{ at: "forte1" }], updateBuffs: () => {
     revokeCurrent(ETERNAL_READY);
@@ -137,7 +133,7 @@ const BA4 = lilyAction("Mend and Cleanse 4", timed(FRAMES["15124004 AM_Attack04"
 }));
 const ETERNALS = new Set<Action>([IntroEternalPhantasm, IntroEternalFairytale]);
 
-const Outro = lilyAction("Blooming Fragrance", { cast: Cast.Outro, totalFrames: 0,
+const Outro = lilyAction("Blooming Fragrance", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     applyTeam(BLOOMING_FRAGRANCE, 1);
     if (!isHeld(SILLAGE)) return;
@@ -289,6 +285,7 @@ export const LILY_RESONATOR = new Resonator({
   maxForte1: 300,
   maxForte2: 300,
   stats: [[Stat.BaseHp, 16712.5], [Stat.BaseAtk, 287.5], [Stat.BaseDef, 1099.998]],
+  readsStats: [Stat.ER],
   convertStats: () => {
     if (!runningAnyOf(ER_CRIT_HITS)) return;
     const converted = getStat(Stat.ER) - 100;

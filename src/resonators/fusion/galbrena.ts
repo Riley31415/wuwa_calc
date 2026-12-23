@@ -45,13 +45,11 @@ const MASustained = galbrenaAction("Ashfall Barrage (Sustained Fire)", { cast: C
 
 const DRIVE = { updateBuffs: () => applyCurrent(BURNING_DRIVE, 1) };
 const ENCROACH_CD = new Cooldown({ frames: 60 * 5 });
-const Encroach = galbrenaAction("Encroach", { endPosition: Position.Midair, totalFrames: 66,
-  animPriority: { 0: 4, 14: 2 }, castPriority: 4, cooldown: ENCROACH_CD, cast: Cast.Skill, type: Type.Heavy, bullets: [
-    { hitFrame: 12, mv: 1074, energy: 198, concerto: 67, offtune: 1512, forte1: 5 },
-    { hitFrame: 32, commitFrame: 17, mv: 2504, energy: 461, concerto: 155, offtune: 3527, forte1: 5 },
-  ], ...DRIVE });
+const Encroach = galbrenaAction("Encroach", timed([FRAMES["1208007 AM_Attack_Jump_start"],
+  FRAMES["1208007 AM_Attack_Jump_next"]], { endPosition: Position.Midair, cooldown: ENCROACH_CD, cast: Cast.Skill,
+  type: Type.Heavy, ...DRIVE }));
 const AscentOfMalice = galbrenaAction("Ascent of Malice", timed(FRAMES["1208101 AM_Skill01"],
-    { cast: Cast.Skill, inputPriority: 1, minForte1: 100, cooldown: 60 * 13, type: Type.Heavy, castForte2: 100,
+    { cast: Cast.Skill, inputPriority: 1, minForte1: 100, type: Type.Heavy, castForte2: 100,
     resetForte2: true, updateBuffs: () => {
     applyCurrent(BURNING_DRIVE, 1);
     applyCurrent(DEMON_HYPOSTASIS, 1);
@@ -64,13 +62,10 @@ const SeraphicExecution1 = galbrenaAction("Seraphic Execution 1", timed(FRAMES["
 const FlamewingVerdict1 = galbrenaAction("Flamewing Verdict 1", timed(FRAMES["1208020 AM_HeavyAttack_evil01"],
   { cast: Cast.Heavy, inputPriority: 1, holds: DEMON_HYPOSTASIS, node: Node.Forte }));
 
-const Ravage = galbrenaAction("Ravage", { cast: Cast.Skill, endPosition: Position.Midair, totalFrames: 60,
-  animPriority: { 0: 6, 32: 2 }, castPriority: 4, cooldown: ENCROACH_CD, inputPriority: 1, holds: DEMON_HYPOSTASIS,
-  node: Node.Forte, type: Type.Heavy, bullets: [
-    { hitFrame: 12, mv: 1074, energy: 198, concerto: 67, offtune: 1512, forte2: -5 },
-    { hitFrame: 32, commitFrame: 17, mv: 2504, energy: 461, concerto: 155, offtune: 3527, forte2: -5 },
-  ], updateBuffs: () => applyCurrent(BURNING_DRIVE, 1)
-});
+const Ravage = galbrenaAction("Ravage", timed([FRAMES["1208007 AM_Attack_Jump_start 0c77b016"],
+  FRAMES["1208007 AM_Attack_Jump_next 0c77b016"]], { cast: Cast.Skill, endPosition: Position.Midair,
+  cooldown: ENCROACH_CD, inputPriority: 1, holds: DEMON_HYPOSTASIS, node: Node.Forte, type: Type.Heavy,
+  bullets: [{ hit: 1, forte1: 0 }, { hit: 2, forte1: 0 }], ...DRIVE }));
 
 const PurgatoryScourge = galbrenaAction("Purgatory Scourge", timed(FRAMES["1208019 AM_Attack03_EX_Lim"],
   { cast: Cast.DodgeCounter, inputPriority: 11, holds: DEMON_HYPOSTASIS, node: Node.Forte, type: Type.Heavy }));
@@ -84,7 +79,7 @@ const demonForm = (): boolean => runningAction(SeraphicExecution1) || runningAct
   || runningAction(HellsentBarrage) || runningAction(PurgatoryScourge);
 
 const Liberation = galbrenaAction("Hellfire Absolution", timed(FRAMES["1208301 AM_Burst"], { cast: Cast.Liberation,
-  cooldown: 60 * 25, type: Type.Echo, updateBuffs: () => applyCurrent(HELLFIRE_WINDOW, 1) }));
+  type: Type.Echo, updateBuffs: () => applyCurrent(HELLFIRE_WINDOW, 1) }));
 
 const Intro = galbrenaAction("Hellflare Overload", timed(FRAMES["1208401 AM_QTE"], { lacks: DEMON_HYPOSTASIS,
   cast: Cast.Intro, ...DRIVE }));
@@ -196,7 +191,7 @@ const GALBRENA_TALENTS = new Talent({
 });
 
 const Hellstride = galbrenaAction("Hellstride", { castStamina: -2000, castPosition: Position.Grounded,
-  lacks: DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.GroundDodge, totalFrames: 20,
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.GroundDodge, endSkill: 20,
   animPriority: { 0: 7, 19: 6 }, castPriority: 7, type: Type.Basic, scaling: Scaling.Fixed,
   bullets: [{ hitFrame: 4, mv: 66600 }], ...DRIVE });
 

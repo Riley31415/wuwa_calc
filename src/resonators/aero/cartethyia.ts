@@ -72,14 +72,14 @@ const RECALL = {
 };
 const PLUNGE = { endPosition: Position.Grounded, cast: Cast.Basic, subtype: Subtype.AeroErosion, ...RECALL };
 const Plunge = cartethyiaAction("Plunging Attack", { castStamina: -3000, castPosition: Position.Midair,
-  lacks: MANIFEST, totalFrames: 45, castPriority: 5, ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133,
+  lacks: MANIFEST, endSkill: 45, castPriority: 5, ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133,
   concerto: 186, offtune: 4248 }]});
 const Plunge1 = cartethyiaAction("Plunging Attack (1 Sword Shadow)", { castStamina: -3000,
-  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[0]!, lacks: MANIFEST, totalFrames: 45,
+  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[0]!, lacks: MANIFEST, endSkill: 45,
     castPriority: 5,
   ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133, concerto: 186, offtune: 4248 }]});
 const Plunge2 = cartethyiaAction("Plunging Attack (2 Sword Shadows)", { castStamina: -3000,
-  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[1]!, lacks: MANIFEST, totalFrames: 51,
+  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[1]!, lacks: MANIFEST, endSkill: 51,
     castPriority: 5,
   ...PLUNGE, bullets: [
     { hitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
@@ -87,7 +87,7 @@ const Plunge2 = cartethyiaAction("Plunging Attack (2 Sword Shadows)", { castStam
     { hitFrame: 48, commitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
   ]});
 const Plunge3 = cartethyiaAction("Plunging Attack (3 Sword Shadows)", { castStamina: -3000,
-  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[2]!, lacks: MANIFEST, totalFrames: 51,
+  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[2]!, lacks: MANIFEST, endSkill: 51,
     castPriority: 5,
   ...PLUNGE, bullets: [
     { hitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
@@ -96,7 +96,7 @@ const Plunge3 = cartethyiaAction("Plunging Attack (3 Sword Shadows)", { castStam
   ]});
 
 const Skill = cartethyiaAction("Sword to Bear Their Names", timed(FRAMES["1409012 AM_Skill1"],
-    { cast: Cast.Skill, endPosition: Position.Midair, cooldown: 60 * 14, type: Type.Basic,
+    { cast: Cast.Skill, endPosition: Position.Midair, type: Type.Basic,
     bullets: [{ hit: 4, updateDebuffs: () => {
       applyEnemy(AERO_EROSION, 2);
       revokeCurrent(SWORD_OF_VIRTUE);
@@ -159,7 +159,7 @@ const UpwardCutAfterHeavy = UpwardCut.onInput(Input.Basic, timed(FRAMES["1409260
 
 // Lowered from 69: her mid-air chain and second Skill already outrank it there
 const FSkill1 = cartethyiaAction("Sword to Answer Waves' Call", timed(FRAMES["1409253 AM_DAttack02"],
-  { cast: Cast.Skill, inputPriority: 1, holds: MANIFEST, endPosition: Position.Midair, cooldown: 60 * 14,
+  { cast: Cast.Skill, inputPriority: 1, holds: MANIFEST, endPosition: Position.Midair,
   node: Node.Forte, updateBuffs: () => applyCurrent(MAY_TEMPEST_READY, 1) }));
 const FSkill2 = cartethyiaAction("May Tempest Break the Tides", timed(FRAMES["1409252 AM_DAttack03_End"],
   { cast: Cast.Skill, inputPriority: 2, holds: MAY_TEMPEST_READY, node: Node.Forte,
@@ -183,7 +183,7 @@ const Liberation = cartethyiaAction("A Knight's Heartfelt Prayers", timed(FRAMES
   { cast: Cast.Liberation, bullets: [ { hitFrame: 154, element: null, type: null, subtype: null,
   updateDebuffs: () => applyCurrent(MANIFEST, 1) }, { hitFrame: 198, mv: 0 }, ] }));
 const Lib2 = cartethyiaAction("Blade of Howling Squall", timed(FRAMES["1409281 AM_Burst02"], { cast: Cast.Liberation,
-    inputPriority: 1, minForte2: 120, holds: MANIFEST, cooldown: 60 * 25, castForte2: -120,
+    inputPriority: 1, minForte2: 120, holds: MANIFEST, castForte2: -120,
     applyStats: () => addStat(Stat.Amp, 20 * Math.min(5, stacksOfEnemy(AERO_EROSION))),
     bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 200, element: null, type: null, subtype: null, updateDebuffs: () => {
@@ -197,7 +197,7 @@ const Lib2 = cartethyiaAction("Blade of Howling Squall", timed(FRAMES["1409281 A
       else consume(AERO_EROSION, stacksOfEnemy(AERO_EROSION));
       revokeCurrent(CROWN_OF_FATE);
     } }] }));
-const Outro = cartethyiaAction("Wind's Divine Blessing", { cast: Cast.Outro, totalFrames: 0,
+const Outro = cartethyiaAction("Wind's Divine Blessing", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => applyTeam(WINDS_DIVINE_BLESSING, 1)
 });
 

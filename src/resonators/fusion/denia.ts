@@ -20,7 +20,7 @@ import { CLAWPRINT_5PC, LIONESS_OF_GLORY_MAINSLOT, LIONESS_OF_GLORY } from "../.
 import { AEMEATH_RESONATOR } from "./aemeath.js";
 import { LUUK_RESONATOR } from "../spectro/luuk.js";
 import { QINGXIAO_RESONATOR } from "../aero/qingxiao.js";
-import { timedAs } from "../timed.js";
+import { firstHits, timedAs } from "../timed.js";
 import FRAMES from "../../../import/1211.json" with { type: "json" };
 
 const timed = timedAs({ forte2: null, forte3: "forte2" });
@@ -94,15 +94,14 @@ const UMHA = deniaAction("Breakdown Form", timed([FRAMES["1211022 AM_AirAttack_S
   FRAMES["1211022 AM_AirAttack_End02 midair"]], { input: Input.BasicHold, castPosition: Position.Midair,
   holds: BREAKDOWN_FORM, endPosition: Position.Grounded, ...BREAK, cast: Cast.Basic, type: Type.Heavy,
   castForte1: -37 }));
-const UDC = deniaAction("Breakdown Form 3", timed(FRAMES["1211007 AM_AttackII_03"], { ...LAYS_BREAKDOWN_3,
+const UDC = deniaAction("Breakdown Form 3", timed(FRAMES["1211007 AM_AttackII_03 极限闪避反击"], { ...LAYS_BREAKDOWN_3,
   holds: BREAKDOWN_FORM, ...BREAK, cast: Cast.DodgeCounter, castForte1: -30 }));
-const UMDC = deniaAction("Breakdown Form 3 (Mid-Air)", { castStamina: -500, ...LAYS_MIDAIR_3,
-  castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, chainFrames: 36, totalFrames: 118,
-  animPriority: { 0: 4, 32: 2 }, castPriority: 4, cast: Cast.DodgeCounter,
-  bullets: [{ hitFrame: 23, mv: 6239, energy: 131, concerto: 262, offtune: 4184, forte2: 6 }], castForte1: -30});
+const UMDC = deniaAction("Breakdown Form 3 (Mid-Air)", timed(FRAMES["1211027 AM_AirAttackII_03_Start 极限闪避反击"],
+  { ...LAYS_MIDAIR_3, castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, cast: Cast.DodgeCounter,
+  castForte1: -30 }));
 
 const Skill = deniaAction("Phantom Bubble", timed(FRAMES["1211041 AM_Skill_01"],
-  { inputPriority: 2, holds: STAGECRAFT_FORM, ...STAGE, cooldown: 60 * 20, cast: Cast.Skill }));
+  { inputPriority: 2, holds: STAGECRAFT_FORM, ...STAGE, cast: Cast.Skill }));
 const BECKON_CD = new Cooldown({ frames: 60 * 4 });
 const Beckon = deniaAction("Beckon", timed(FRAMES["1211045 AM_Skill_02_Start"], { holds: BREAKDOWN_FORM, ...BREAK,
   cooldown: BECKON_CD, cast: Cast.Skill }));
@@ -123,29 +122,27 @@ const UMBA1 = deniaAction("Breakdown Form 1", timed(FRAMES["1211025 AM_AirAttack
 const UMBA2 = deniaAction("Breakdown Form 2", timed(FRAMES["1211026 AM_AirAttackII_02_Start"],
   { inputPriority: 1, after: [UMBA1], castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, cast: Cast.Basic,
   castForte1: -46 }));
-const UMBA3 = deniaAction("Breakdown Form 3", { castStamina: -500, ...LAYS_MIDAIR_3, inputPriority: 1, after: [UMBA2],
-  castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, chainFrames: 36, totalFrames: 118,
-    animPriority: { 0: 2 }, castPriority: 4, cast: Cast.Basic,
-  bullets: [{ hitFrame: 23, mv: 6239, energy: 131, concerto: 262, offtune: 4184, forte2: 6 }], castForte1: -30});
+const UMBA3 = deniaAction("Breakdown Form 3", timed(FRAMES["1211027 AM_AirAttackII_03_Start"], { ...LAYS_MIDAIR_3,
+  inputPriority: 1, after: [UMBA2], castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, cast: Cast.Basic,
+  castForte1: -30 }));
 const UMBA4 = deniaAction("Breakdown Form 4", timed(FRAMES["1211028 AM_AirAttackII_04_Start"],
   { ...laysEvery2s("Mid-air Breakdown Form Stage 4", 1), inputPriority: 1, after: [UMBA3, UDC, UMDC],
   castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, cast: Cast.Basic, castForte1: -58 }));
-const Banish2 = deniaAction("Banish 2", { input: [Input.Skill, Input.Basic], inputPriority: 2, after: [Banish1],
-  holds: BREAKDOWN_FORM, ...BREAK,
-  totalFrames: 71, animPriority: { 53: 2 }, castPriority: 5, cooldown: 30, cast: Cast.Skill, type: Type.Liberation,
-  bullets: [{ hitFrame: 23, commitFrame: 0, mv: 11201,
-  energy: 235, concerto: 1470, offtune: 7512 }], castForte2: 40});
+const Banish2 = deniaAction("Banish 2", timed(FRAMES["1211048 AM_Skill_02_Ex2_Start"],
+  { input: [Input.Skill, Input.Basic], inputPriority: 2, after: [Banish1], holds: BREAKDOWN_FORM, ...BREAK,
+  cast: Cast.Skill, type: Type.Liberation,
+  bullets: [{ hitFrame: 23, commitFrame: 0, mv: 11201, energy: 235, concerto: 1470, offtune: 7512 }] }));
 
 const Lib1 = deniaAction("Final Act (Stagecraft)", timed(FRAMES["1211051 AM_Burst01"], { holds: STAGECRAFT_FORM,
-    ...laysEvery2s("Final Act - Stagecraft Form", 2), ...STAGE, cooldown: 60 * 25, cast: Cast.Liberation,
+    ...laysEvery2s("Final Act - Stagecraft Form", 2), ...STAGE, cast: Cast.Liberation,
     updateBuffs: () => {
     revokeCurrent(ENTROPY_STAGECRAFT);
     applyCurrent(ENTROPY_BREAKDOWN);
     revokeCurrent(STAGECRAFT_FORM);
     applyCurrent(BREAKDOWN_FORM, 1);
   } }));
-const Lib2 = deniaAction("Final Act (Breakdown)", timed({ ...FRAMES["1211053 AM_Burst02"],
-    hits: FRAMES["1211053 AM_Burst02"].hits.slice(0, 4) }, { ...laysEvery2s("Final Act - Breakdown Form", 2), ...BREAK,
+const Lib2 = deniaAction("Final Act (Breakdown)", timed(firstHits(4, FRAMES["1211053 AM_Burst02"]),
+  { ...laysEvery2s("Final Act - Breakdown Form", 2), ...BREAK,
     minForte2: 100, holds: BREAKDOWN_FORM, cast: Cast.Liberation, resetForte1: true, updateBuffs: () => {
   applyCurrent(ENTROPY_STAGECRAFT);
   revokeCurrent(BREAKDOWN_FORM);
@@ -180,7 +177,7 @@ const EIntro = deniaAction("Knock Knock", timed(FRAMES["1211062 AM_SkillQTE_02"]
     applyCurrent(ENTROPY_BREAKDOWN);
     applyCurrent(DARK_CORE); 
   } }));
-const Outro = deniaAction("Unfinished Lies", { cast: Cast.Outro, totalFrames: 0,
+const Outro = deniaAction("Unfinished Lies", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     if (isHeld(MODE_BURST)) applyTeam(UNFINISHED_LIES_BURST, 1);
     else queueQTE(UNFINISHED_LIES_STRAIN);
@@ -263,6 +260,7 @@ const ETCHED_COLORS_BURST = new Buff({
 
 const ETCHED_COLORS_STRAIN = new Buff({
   name: "Inherent: Etched Colors (strain)",
+  readsStats: [Stat.OfftuneBuildup],
   convertStats: () => {
     addStat(Stat.TBB, 10 + Math.min(40, Math.max(0, 8 * (getStat(Stat.OfftuneBuildup) - 100) / 10)));
   },

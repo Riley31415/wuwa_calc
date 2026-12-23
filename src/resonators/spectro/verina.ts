@@ -83,7 +83,7 @@ const S6Tick = PhotosynthesisTick.variant("Liberation - Photosynthesis Mark (S6)
 
 const Intro = verinaAction("Verdant Growth", timed([FRAMES["1503401 AM_SkillQte"], FRAMES["1503402 AM_Skill03_End"]],
   { cast: Cast.Intro }));
-const Outro = verinaAction("Blossom", { cast: Cast.Outro, totalFrames: 0,
+const Outro = verinaAction("Blossom", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     applyTeam(VERINA_OUTRO, 1);
     applyTeam(BLOSSOM_HEALS, BLOSSOM_HEALS.maxStacks);

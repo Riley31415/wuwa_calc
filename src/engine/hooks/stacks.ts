@@ -1,7 +1,7 @@
 import type { Action } from "../def/action.js";
 import type { Gear, Buff, Debuff } from "../def/gear.js";
 import type { Resonator } from "../def/resonator.js";
-import { ctx, noteMutation, recordConsumed } from "../state/runtime.js";
+import { ctx, guardMutation, recordConsumed } from "../state/runtime.js";
 
 export function stacksOf(gear: Gear): number { return ctx.slot!.stacksOf(gear); }
 export function isHeld(gear: Gear): boolean { return ctx.slot!.isHeld(gear); }
@@ -43,7 +43,7 @@ export function setStacksSelf(buff: Buff, n: number): number {
 export function removeStack(buff: Buff, n = 1): number { return ctx.slot!.removeStack(buff, n); }
 export function revokeCurrent(buff: Buff): void { ctx.slot!.revoke(buff); }
 export function extendCurrent(buff: Buff, frames: number): void {
-  noteMutation(buff.engineId, 9e6 + frames);
+  guardMutation();
   ctx.slot!.stacks.extend(buff, frames);
 }
 export function currentGear(): Gear { return ctx.buff!; }
@@ -85,7 +85,7 @@ export function removeStackEnemy(debuff: Debuff, n = 1): number { return ctx.sta
 export function consume(debuff: Debuff, n = 1): number {
   const before = ctx.state!.stacksOfEnemy(debuff);
   const after = ctx.state!.removeStackEnemy(debuff, n);
-  if (!ctx.dryRun) recordConsumed(debuff, before - after);
+  recordConsumed(debuff, before - after);
   return after;
 }
 export function revokeEnemy(debuff: Debuff): void { ctx.state!.revokeEnemy(debuff); }

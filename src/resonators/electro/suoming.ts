@@ -39,7 +39,7 @@ const UDC = suomingAction("Unfurled Canopy", timed(FRAMES["1312015 AM_Attack_II_
   holds: DEEP_MIND }));
 
 const RiftCleaver = suomingAction("Furled Canopy: Rift Cleaver", timed(FRAMES["1312005 AM_Skill_02"],
-    { cast: Cast.Skill, lacks: ENGRAVED_HEART_READY, cooldown: 60 * 8, updateBuffs: () => {
+    { cast: Cast.Skill, lacks: ENGRAVED_HEART_READY, updateBuffs: () => {
     if (!isHeld(UNISON)) return;
     addGain({ concerto: -2000 });
     setForte1(0);
@@ -56,7 +56,7 @@ const BA3 = suomingAction("Furled Canopy 3", timed(FRAMES["1312003 AM_Attack03"]
   after: [BA2, DC, CrimsonGleamParry], holds: AWAKENED_MIND }));
 
 const Liberation = suomingAction("Umbral Canopy: Miasma Lock", timed(FRAMES["1312050 AM_Burst01"],
-    { cast: Cast.Liberation, holds: DEEP_MIND, cooldown: 60 * 25, updateBuffs: () => {
+    { cast: Cast.Liberation, holds: DEEP_MIND, updateBuffs: () => {
   applyCurrent(UNISON, 1);
 } }));
 const BLIGHT_RAIN_FIELD = new ActionField("Suoming: Blight Rain, Miasmic Thunder");
@@ -110,7 +110,7 @@ const EngravedHeart = suomingAction("Umbral Canopy: Engraved Heart", timed([FRAM
     revokeCurrent(ENGRAVED_HEART_READY);
   }, afterAction: () => applyCurrent(AWAKENED_MIND, 1) }));
 
-const Outro = suomingAction("Canopy Rumble", { cast: Cast.Outro, totalFrames: 0,
+const Outro = suomingAction("Canopy Rumble", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     queueQTE(CANOPY_RUMBLE);
     queueQTE(CANOPY_RUMBLE_SKILL);

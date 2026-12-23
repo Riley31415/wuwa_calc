@@ -65,7 +65,7 @@ const Downbeat = ciacconaAction("Quadruple Downbeat", timed(FRAMES["1407111 AM_S
 function cadenza(name: string, input: Input, inflict: () => void): Action {
   const TONIC = { updateDebuffs: inflict };
   // Priority 10 for the time stop only: held longer it would bar a swap for all 2240 frames
-  return ciacconaAction(name, { cast: Cast.Liberation, input, totalFrames: 2240, animPriority: { 0: 10, 220: 2 },
+  return ciacconaAction(name, { cast: Cast.Liberation, input, endSkill: 2240, animPriority: { 0: 10, 220: 2 },
     timestop: [0, 220], motionStop: [0, 215], cooldown: 60 * 20, endsOnReturn: true, bullets: [
       { hitFrame: 200, mv: 110042, offtune: 48000, updateDebuffs: () => gainShield() },
       { hitFrame: 246, commitFrame: 220, mv: 612, offtune: 2182, ...TONIC },
@@ -118,7 +118,7 @@ const BA4 = ciacconaAction("Quadruple Time Steps 4", timed([FRAMES["1407004 AM_A
       applyTeam(SOLO_CONCERT, 1);
       if (isHeld(CI_S6)) queue(SoloConcertS6);
     } }] }));
-const Outro = ciacconaAction("Windcalling Tune", { cast: Cast.Outro, totalFrames: 0,
+const Outro = ciacconaAction("Windcalling Tune", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => applyTeam(WINDCALLING_TUNE, 1)
 });
 

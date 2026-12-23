@@ -80,8 +80,7 @@ const Skill = roverAction("Wingblade", timed(FRAMES["1604101 AM_Skill02"], { cas
 const ESkill = roverAction("Umbra: Lifetaker", timed(FRAMES["1604122 AM_Ex_Skill02 命中"],
   { cast: Cast.Skill, inputPriority: 1, holds: DARK_SURGE, cooldown: SKILL_CD, node: Node.Forte }));
 
-const Liberation = roverAction("Deadening Abyss", timed(FRAMES["1604301 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 16 }));
+const Liberation = roverAction("Deadening Abyss", timed(FRAMES["1604301 AM_Burst01"], { cast: Cast.Liberation }));
 
 const Intro = roverAction("Instant of Annihilation", timed(FRAMES["1604302 AM_SkillQte"],
   { cast: Cast.Intro, endPosition: Position.Midair }));

@@ -19,7 +19,7 @@ import { HSIN_RESONATOR } from "./hsin.js";
 import { mainstats, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { timed } from "../timed.js";
+import { firstHits, timed } from "../timed.js";
 import FRAMES from "../../../import/1307.json" with { type: "json" };
 
 function bulingAction(id: string, def: object): Action {
@@ -99,13 +99,13 @@ const HA = new Action("Heavy - Trigram", {
 });
 
 const Skill = bulingAction("In Shadow Thunder Stirs", timed(FRAMES["1307041 AM_Skill01"],
-  { cast: Cast.Skill, cooldown: 60 * 15, updateBuffs: () => gainTrigram(2) }));
+  { cast: Cast.Skill, updateBuffs: () => gainTrigram(2) }));
 const BA4 = bulingAction("Hexagram Calls, Lightning Falls 4", timed(FRAMES["1307004 AM_Attack04"],
   { inputPriority: 1, after: [BA3, Skill, DC], cast: Cast.Basic, ...THUNDER }));
 
 const LIB_CD = new Cooldown({ frames: 60 * 24 });
-const Harmony = bulingAction("Flashing Thunder Spell - Harmony", timed({ ...FRAMES["1307051 AM_Burst01 c01fa921"],
-    hits: FRAMES["1307051 AM_Burst01 c01fa921"].hits.slice(0, 1) }, { cast: Cast.Liberation, inputPriority: 1,
+const Harmony = bulingAction("Flashing Thunder Spell - Harmony",
+  timed(firstHits(1, FRAMES["1307051 AM_Burst01 c01fa921"]), { cast: Cast.Liberation, inputPriority: 1,
     holds: YIN_YANG_BALANCE, cooldown: LIB_CD, bullets: [{ hitFrame: 0, element: null, type: null, subtype: null,
     updateDebuffs: () => {
   if (isHeld(BL_S5)) inflictElectroFlare(6);
@@ -145,7 +145,7 @@ const ARRAYS = new Set<Action>([FiveThundersArray]);
 const Intro = bulingAction("Summon and Smite", timed(FRAMES["1307061 AM_SkillQte"],
   { cast: Cast.Intro, bullets: [{ hit: 1, updateDebuffs: () => inflictElectroFlare(4) }, { hitFrame: 0, element: null,
   type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
-const Outro = bulingAction("Exorcism Spell", { cast: Cast.Outro, totalFrames: 0,
+const Outro = bulingAction("Exorcism Spell", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     applyTeam(BULING_OUTRO, 1);
     applyTeam(EXORCISM_HEALS, 16);

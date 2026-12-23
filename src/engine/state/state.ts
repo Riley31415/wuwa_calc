@@ -1,15 +1,13 @@
 import type { Action } from "../def/action.js";
 import type { ActionField } from "../def/field.js";
 import type { Result } from "../score/result.js";
-import { ctx, undoDry, noteMutation, recordApplied, MEMBERS } from "./runtime.js";
+import { ctx, guardMutation, recordApplied, MEMBERS } from "./runtime.js";
 import type { Gear, Buff } from "../def/gear.js";
 import type { Resonator } from "../def/resonator.js";
 import type { Timed } from "./timed.js";
 import { Pool } from "./pool.js";
 import { Stamina } from "./stamina.js";
-import type { PoolSnapshot } from "./pool.js";
 import { TeamMember } from "./member.js";
-import type { MemberSnapshot } from "./member.js";
 
 export interface HeldBuff {
   name: string;
@@ -157,8 +155,6 @@ export class State {
 
   grantedOn = new Map<Gear, string>();
 
-  snapshots: [FightSnapshot, FightSnapshot] | null = null;
-
   constructor(names: string[]) {
     this.slots = names.map((n, i) => { const m = new TeamMember(n); m.index = i; return m; });
     this.enemy.index = names.length;
@@ -179,15 +175,15 @@ export class State {
 
   stacksOfGlobal(gear: Gear): number { return this.globalStacks.get(gear) ?? 0; }
   addStackGlobal(gear: Gear, n = 1): number {
-    noteMutation(gear.engineId, n);
+    guardMutation();
     const next = Math.min(gear.maxStacks, this.stacksOfGlobal(gear) + n);
-    if (!ctx.dryRun) recordApplied(gear, n);
+    recordApplied(gear, n);
     if (this.globalStacks.get(gear) === next) { this.globalStacks.touch(gear); return next; }
     this.globalStacks.set(gear, next);
     return next;
   }
   removeStackGlobal(gear: Gear, n = 1): number {
-    noteMutation(gear.engineId, -n);
+    guardMutation();
     const next = Math.max(0, this.stacksOfGlobal(gear) - n);
     if (next === 0) {
       if (!this.globalStacks.has(gear)) return 0;
@@ -200,7 +196,7 @@ export class State {
     return next;
   }
   revokeGlobal(gear: Gear): void {
-    noteMutation(gear.engineId, -1e6);
+    guardMutation();
     if (!this.globalStacks.has(gear)) return;
     this.globalStacks.delete(gear);
     for (const d of gear.lostWithThis) this.revokeGlobal(d);
@@ -209,8 +205,7 @@ export class State {
   stacksOfEnemy(gear: Gear): number { return this.enemyStacks.get(gear) ?? 0; }
   enemyMax(gear: Gear): number { return gear.maxStacks + (this.enemyMaxIncrease.get(gear) ?? 0); }
   increaseMaxEnemy(gear: Gear, n: number, source: string): void {
-    noteMutation(gear.engineId, 2e6 + n);
-    if (ctx.dryRun) return;
+    guardMutation();
     let sources = this.enemyMaxSources.get(gear);
     if (!sources) this.enemyMaxSources.set(gear, (sources = new Map()));
     if (sources.has(source)) return;
@@ -220,23 +215,22 @@ export class State {
   dropMaxEnemy(gear: Gear, source: string): void {
     const n = this.enemyMaxSources.get(gear)?.get(source);
     if (n === undefined) return;
-    noteMutation(gear.engineId, 2e6 - n);
-    if (ctx.dryRun) return;
+    guardMutation();
     this.enemyMaxSources.get(gear)!.delete(source);
     this.enemyMaxIncrease.set(gear, this.enemyMaxIncrease.get(gear)! - n);
     const over = this.stacksOfEnemy(gear) - this.enemyMax(gear);
     if (over > 0) this.removeStackEnemy(gear, over);
   }
   addStackEnemy(gear: Gear, n = 1): number {
-    noteMutation(gear.engineId, n);
+    guardMutation();
     const next = Math.min(this.enemyMax(gear), this.stacksOfEnemy(gear) + n);
-    if (!ctx.dryRun) recordApplied(gear, n);
+    recordApplied(gear, n);
     if (this.enemyStacks.get(gear) === next) { this.enemyStacks.touch(gear); return next; }
     this.enemyStacks.set(gear, next);
     return next;
   }
   removeStackEnemy(gear: Gear, n = 1): number {
-    noteMutation(gear.engineId, -n);
+    guardMutation();
     const next = Math.max(0, this.stacksOfEnemy(gear) - n);
     if (next === 0) {
       if (!this.enemyStacks.has(gear)) return 0;
@@ -249,7 +243,7 @@ export class State {
     return next;
   }
   revokeEnemy(gear: Gear): void {
-    noteMutation(gear.engineId, -1e6);
+    guardMutation();
     if (!this.enemyStacks.has(gear)) return;
     this.enemyStacks.delete(gear);
     for (const d of gear.lostWithThis) this.revokeEnemy(d);
@@ -335,32 +329,3 @@ const byTickFrame = (x: { at: number }, y: { at: number }): number => x.at - y.a
 const ENEMY_RES = 0, ENEMY_DEF_LEVEL = 100;
 export const enemyDef = () => 792 + 8 * ENEMY_DEF_LEVEL;
 export const enemyRes = () => ENEMY_RES;
-
-export class FightSnapshot {
-  members: MemberSnapshot[];
-  global: PoolSnapshot;
-  enemy: PoolSnapshot;
-  offtune = 0;
-  constructor(state: State) {
-    const pool = (): PoolSnapshot => ({ list: [], counts: [], hooks: [], phases: 0, fns: [], globalHooks: [],
-      at: new Int32Array(0), dead: 0, expires: [], nextExpiry: Infinity, progress: [], ticks: [], ticking: 0 });
-    const member = (): MemberSnapshot => ({ pool: pool(), castHooks: new Set(), hitHooks: new Set(),
-      forte: [0, 0, 0], concerto: 0 });
-    this.members = state.slots.map(member);
-    this.global = pool(); this.enemy = pool();
-  }
-  take(state: State): void {
-    const slots = state.slots;
-    for (let i = 0; i < slots.length; i++) slots[i]!.snapshotInto(this.members[i]!);
-    state.globalStacks.snapshotInto(this.global); state.enemyStacks.snapshotInto(this.enemy);
-    this.offtune = state.offtune;
-  }
-  restore(state: State): void {
-    undoDry();
-    const slots = state.slots;
-    for (let i = 0; i < slots.length; i++) slots[i]!.restore(this.members[i]!);
-    state.globalStacks.restore(this.global); state.enemyStacks.restore(this.enemy);
-    state.nextExpiry = state.earliestExpiry();
-    state.offtune = this.offtune;
-  }
-}

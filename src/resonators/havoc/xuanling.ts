@@ -128,10 +128,10 @@ const HiB3 = yangyangAction("Havoc in Bloom 3", timed(FRAMES["1610135 AM_Attack0
   updateBuffs: () => revokeCurrent(HARK_THE_WIND) }));
 
 const Lib = yangyangAction("Hush of a Thousand Voices", timed(FRAMES["1610299 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 25, type: Type.Heavy, castForte2: 1, updateBuffs: () => applyCurrent(VOICE_UPON_VOICE, 1),
+  type: Type.Heavy, castForte2: 1, updateBuffs: () => applyCurrent(VOICE_UPON_VOICE, 1),
   bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(HAVOC_BANE, currentTeam()
       .enemyMax(HAVOC_BANE)) }] }));
-const ShadowOfXuanling = yangyangAction("Liberation - Shadow of Xuanling", { totalFrames: 12, node: Node.Liberation,
+const ShadowOfXuanling = yangyangAction("Liberation - Shadow of Xuanling", { endSkill: 12, node: Node.Liberation,
   type: Type.Heavy, bullets: [{ hitFrame: 12, commitFrame: 0, mv: 33798 }]});
 const ShadowUnfaltering = yangyangAction("Liberation - Shadow of Xuanling: Unfaltering (S1)",
   { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
@@ -145,7 +145,7 @@ const INTRO = timed(FRAMES["1610201 AM_SkillQte01"],
 const IntroAzure = yangyangAction("Skybound Feather (Azure)", { qteFrames: 32, ...INTRO, lacks: FEATHER_STANCE,  });
 const IntroFeather = yangyangAction("Skybound Feather (Feather)", { qteFrames: 32, ...INTRO, holds: FEATHER_STANCE,  });
 const INTROS = new Set<Action>([IntroAzure, IntroFeather]);
-const Outro = yangyangAction("As the Wind Wills", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
+const Outro = yangyangAction("As the Wind Wills", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 30000 }],
   updateBuffs: () => applyTeam(TONAL_SWITCH, 1)
 });

@@ -35,21 +35,21 @@ const HA = mortefiAction("Impromptu Show", { cast: Cast.Heavy, castPriority: 2,
   bullets: [{ hitFrame: 0, mv: 16701, energy: 240, concerto: 768,
   offtune: 9600 }] });
 const MA1 = mortefiAction("Impromptu Show 1", { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair,
-  totalFrames: 11, castPriority: 2,
+  endSkill: 11, castPriority: 2,
   bullets: [{ hitFrame: 0, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }]});
 const MA2 = mortefiAction("Impromptu Show 2", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, after: [MA1],
-  castPosition: Position.Midair, totalFrames: 11, castPriority: 2,
+  castPosition: Position.Midair, endSkill: 11, castPriority: 2,
   bullets: [{ hitFrame: 0, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }]});
 const DC = mortefiAction("Impromptu Show", timed(FRAMES["1204006 AM_Limit_Attack"], { cast: Cast.DodgeCounter }));
 
 const Skill = mortefiAction("Passionate Variation", timed(FRAMES["1204011 AM_Skill01"],
-  { cast: Cast.Skill, cooldown: 60 * 14, updateBuffs: () => applyCurrent(PASSIONATE_TAIL, 1) }));
+  { cast: Cast.Skill, updateBuffs: () => applyCurrent(PASSIONATE_TAIL, 1) }));
 
 const FSkill = mortefiAction("Fury Fugue", timed(FRAMES["1204021 AM_Skill02"], { cast: Cast.Skill, inputPriority: 1,
   minForte1: 100, node: Node.Forte }));
 
 const Liberation = mortefiAction("Violent Finale", timed(FRAMES["1204070 AM_Burst01"], { cast: Cast.Liberation,
-    cooldown: 60 * 20, updateBuffs: () => {
+    updateBuffs: () => {
   revokeCurrent(VIBRATO);
   applyTeam(BURNING_RHAPSODY, 28);
 }, bullets: [{ at: "energy" }] }));
@@ -67,7 +67,7 @@ const ACTION_S5_MARCATO = mortefiAction("Liberation - Marcato (S5 Funerary Quart
 });
 
 const Intro = mortefiAction("Dissonance", timed(FRAMES["1204060 AM_SkillQte"], { cast: Cast.Intro }));
-const Outro = mortefiAction("Rage Transposition", { cast: Cast.Outro, totalFrames: 0,
+const Outro = mortefiAction("Rage Transposition", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(MORTEFI_OUTRO)
 });
 

@@ -80,7 +80,6 @@ function closePress(state: State, action: Action, triggered: boolean, cut: boole
   ctx.actionStamp++;
   state.expireBuffs(state.frame);
   capture(slot, state);
-  ctx.mutHash = 0;
   actionHook(action.afterActionFn, 5);
   runPhase(5, false);
   ctx.buff = null;
@@ -271,7 +270,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     const splits = whole.splitsHit();
     const castAt = step.at ?? state.real, away = splits && whole.hitsAway();
     if (!step.into && (mover || pressed.castStamina)) state.stamina.press(state.gameOf(castAt), pressed.castStamina,
-      pressed.totalFrames, pressed.staminaRate);
+      pressed.endSkill, pressed.staminaRate);
     let split: Timed[] | null = null, splitEnd: Timed | null = null;
     if (splits) {
       split = left ? hitsLeft(state, left) : queueHits(state, whole, castAt, away);
@@ -291,7 +290,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (step.away) state.onField = -1;
     ctx.pressFrames = step.frames ?? 0;
     ctx.pressStart = step.into?.realStarts ?? state.real;
-    const watch = mover && !step.into && !step.dodge && splits && whole.totalFrames > 0 &&
+    const watch = mover && !step.into && !step.dodge && splits && whole.endSkill > 0 &&
       pressed.timing !== Timing.Summon && whole.cast !== Cast.Outro
       ? openWatch(state, steps, mover, pressed, whole, castAt, timing, timedFrame,
         step.breakIntent ?? BreakIntent.Default) : null;
@@ -339,7 +338,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     }
     if (mover) {
       if (pressed.endPosition !== null) mover.position = pressed.endPosition;
-      if (!pressed.swapOut || whole.totalFrames) {
+      if (!pressed.swapOut || whole.endSkill) {
         if (whole.cast === Cast.Intro) state.timed = dropUnspawned(state.timed, mover.playing, castAt);
         mover.lastPress = mover.chainKept ?? (pressed.keepsChain && mover.lastPress ? mover.lastPress : pressed);
         mover.playing = result;

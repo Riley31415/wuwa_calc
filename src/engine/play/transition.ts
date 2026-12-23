@@ -78,7 +78,7 @@ export function openWatch(state: State, steps: StepQueue, owner: TeamMember, pre
   if (next.input === Input.Auto && !(timing === Timing.Commit && bulletTarget(x, timing, timedFrame) === x.cutFrame)) {
     fail(`${timing} timing into ${next.name}, which plays itself as the animation ends — leave it at .commit()`);
   }
-  let last = Math.max(whole.totalFrames, whole.blocks.swap, whole.lastHitDelay());
+  let last = Math.max(whole.endSkill, whole.blocks.swap, whole.lastHitDelay());
   for (const h of state.timed)
     if (state.slots[h.slot] === owner && h.due > castAt) last = Math.max(last, h.due - castAt);
   if (next.swapOut) last = Math.max(last, state.noSwapUntil - castAt);
@@ -349,7 +349,7 @@ function freeDodge(w: TransitionWatch, f: number): boolean {
   const ok = !!behind && root(behind) === root(next), mash = behind === null || ok || !behind.ready(owner);
   const dc: boolean[] = [], da: boolean[] = [], dm: boolean[] = [];
   let out = -1, after = 0;
-  for (let g = 0; f + g < own && g <= dodge.totalFrames + P + HOLD_BUFFER; g++) {
+  for (let g = 0; f + g < own && g <= dodge.endSkill + P + HOLD_BUFFER; g++) {
     dc[g] = ok && dodge.opensTo(next, g) && (!swapsOff || w.start + f + g >= state.noSwapUntil);
     da[g] = ok;
     dm[g] = mash;
@@ -423,7 +423,7 @@ function cutsAt(f: number, t: Timing, target: number, held: number | null, swaps
 ): number | null {
   const P = INPUT_PRECISION;
   if (f < target || !castable[f]) return null;
-  const total = x.totalFrames, replay = swaps ? total : x.replayTo(next), atReplay = f === replay;
+  const total = x.endSkill, replay = swaps ? total : x.replayWhere((at) => !!castable[at]), atReplay = f === replay;
   if (held !== null) {
     if (f - P - HOLD_BUFFER < Math.max(held, target - P - HOLD_BUFFER)) return null;
     let open = false;
@@ -452,7 +452,7 @@ function holdFrom(x: Action, next: Action): number | null {
 }
 function applyCut(state: State, w: TransitionWatch, cut: number): void {
   const brk = w.breakAt === cut, swaps = w.swaps && !brk;
-  const total = w.whole.totalFrames;
+  const total = w.whole.endSkill;
   const wait = !swaps && !brk && !w.dodge && cut > total + w.inputDelay ? cut - total : 0, stop = cut - wait;
   const row = w.row!, at = w.start + stop, held = w.start + w.horizon + 1;
   if (state.playsTo === held) state.playsTo = Math.max(w.playsToBefore === held ? w.start : w.playsToBefore, at);
@@ -490,5 +490,5 @@ function applyCut(state: State, w: TransitionWatch, cut: number): void {
   if (cut <= INPUT_PRECISION && w.pressed.cast !== Cast.Jump) w.owner.position = w.standBefore;
   if (brk && state.lastOwn === row) state.breakCut = true;
 }
-const swapsOut = (next: Action): boolean => next.cast === Cast.Outro ? !next.totalFrames
+const swapsOut = (next: Action): boolean => next.cast === Cast.Outro ? !next.endSkill
   : next.plainSwap || next.timing === Timing.Background;

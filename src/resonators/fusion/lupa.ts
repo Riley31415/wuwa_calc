@@ -46,14 +46,14 @@ const EHA3 = lupaAction("Wolf's Gnawing", timed(FRAMES["1207511 AM_Attack06"], {
 const EHA4 = lupaAction("Wolf's Claw", timed(FRAMES["1207512 AM_Attack07"], { cast: Cast.Heavy, inputPriority: 2,
   castPosition: Position.Grounded, minForte1: 5000, minForte2: 1, castForte1: -5000, castForte2: 1 }));
 
-const Skill1 = lupaAction("Shewolf's Hunt", timed(FRAMES["1207601 AM_Skill01"], { cast: Cast.Skill, cooldown: 60 * 12,
+const Skill1 = lupaAction("Shewolf's Hunt", timed(FRAMES["1207601 AM_Skill01"], { cast: Cast.Skill,
   updateBuffs: () => applyCurrent(FERAL_FANG_READY, 1), updateDebuffs: () => applyEnemy(LUPA_MARK, 1),
   bullets: [{ at: "forte1" }] }));
 const Skill2 = lupaAction("Feral Fang", timed(FRAMES["1207602 AM_Skill02"], { cast: Cast.Skill, inputPriority: 1,
   holds: FERAL_FANG_READY, updateBuffs: () => revokeCurrent(FERAL_FANG_READY), bullets: [{ at: "forte1" }] }));
 
 const Liberation = lupaAction("Fire-Kissed Glory", timed(FRAMES["1207901 AM_Burst01"], { cast: Cast.Liberation,
-    endPosition: Position.Grounded, cooldown: 60 * 20, castForte1: 15000, resetForte1: true, resetForte2: true,
+    endPosition: Position.Grounded, castForte1: 15000, resetForte1: true, resetForte2: true,
     updateBuffs: () => {
     revokeTeam(PACK_HUNT);
     applyTeam(PACK_HUNT, 1);
@@ -77,9 +77,8 @@ const FSkill = lupaAction("Dance With the Wolf", timed(FRAMES["1207513 AM_Skill0
 const UFSkill = lupaAction("Dance With the Wolf: Climax", timed(FRAMES["1207612 AM_Skill02_Sp_Ultra"],
   { inputPriority: 11, minForte2: 2, holds: BURNING_MATCHPOINT, node: Node.Forte, cast: Cast.Skill,
   type: Type.Liberation, castForte2: -2, ...BACKUP, resetForte1: false }));
-const fskillFUA = lupaAction("Forte Skill - Set the Arena Ablaze", { input: Input.Auto, totalFrames: 96,
-  node: Node.Forte, type: Type.Skill, bullets: [{ hitFrame: 57, mv: 4235, offtune: 1920 }, { hitFrame: 70, mv: 16940,
-  offtune: 7680 }]});
+const fskillFUA = lupaAction("Forte Skill - Set the Arena Ablaze", timed([FRAMES["1207902 AM_Skill02_Exit"],
+  FRAMES["1207902 AM_Skill02_Exit_End"]], { input: Input.Auto, node: Node.Forte, type: Type.Skill }));
 
 const Intro = lupaAction("Try Focusing, Eh?", timed(FRAMES["1207800 AM_SkillQTE"], { cast: Cast.Intro, lacks: WILD_HUNT,
   endPosition: Position.Midair }));
@@ -111,7 +110,7 @@ const EIntro = lupaAction("Nowhere to Run!", timed(FRAMES["1207801 AM_SkillQte_S
     revokeTeam(PACK_HUNT);
     revokeTeam(GLORY);
   } }));
-const Outro = lupaAction("Stand by Me, Warrior", { cast: Cast.Outro, totalFrames: 0,
+const Outro = lupaAction("Stand by Me, Warrior", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(LUPA_OUTRO)
 });
 

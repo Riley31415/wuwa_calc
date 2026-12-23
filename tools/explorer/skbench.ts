@@ -40,7 +40,7 @@ export interface Press { action: Action; echoesFirst?: true; intro?: true; echoS
 export type Step = readonly [Press, Cut];
 
 let probed = NaN, probedForte = NaN, probedCores = NaN;
-const PROBE_ACTION = new Action("Probe - Concerto", { totalFrames: 1, castPriority: 100, updateBuffs: () => {
+const PROBE_ACTION = new Action("Probe - Concerto", { endSkill: 1, castPriority: 100, updateBuffs: () => {
   const m = currentMember();
   probed = m.concerto / 100;
   probedForte = m.forte[0]!;

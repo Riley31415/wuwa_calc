@@ -60,27 +60,27 @@ const FBA3 = cantaAction("Phantom Sting 3", timed(FRAMES["1607013 AM_Sp_Attack03
 
 const STING_NEXT = [new Buff({ lostWith: MIRAGE }), new Buff({ lostWith: MIRAGE })];
 
-const Skill = cantaAction("Graceful Step", timed(FRAMES["1607201 AM_Skill01"], { cast: Cast.Skill, cooldown: 60 * 6,
+const Skill = cantaAction("Graceful Step", timed(FRAMES["1607201 AM_Skill01"], { cast: Cast.Skill,
   castConcerto: 1000 }));
 const ESkill = cantaAction("Flickering Reverie", timed(FRAMES["1607210 AM_Skill02"],
-  { cast: Cast.Skill, inputPriority: 1, holds: MIRAGE, cooldown: 60 * 12, subcast: Cast.Echo, castConcerto: 1000,
+  { cast: Cast.Skill, inputPriority: 1, holds: MIRAGE, subcast: Cast.Echo, castConcerto: 1000,
   afterAction: () => applyEnemy(HAZY_DREAM, 1), castForte1: 0 }));
 const FSkill = cantaAction("Perception Drain", timed(FRAMES["1607220 AM_Sp_Attack04"],
-  { cast: Cast.Skill, inputPriority: 2, minForte2: 3, holds: MIRAGE, cooldown: 60 * 18, node: Node.Forte,
+  { cast: Cast.Skill, inputPriority: 2, minForte2: 3, holds: MIRAGE, node: Node.Forte,
   subcast: Cast.Echo, type: Type.Basic, castConcerto: 1200, castForte2: -3, updateBuffs: () => applyCurrent(HEALS, 1),
   afterAction: () => applyEnemy(HAZY_DREAM, 1), castForte1: 0 }));
 
 const Liberation = cantaAction("Beneath the Sea", timed(FRAMES["1607301 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 25, subcast: Cast.Echo, type: Type.Basic, updateBuffs: () => applyTeam(DIFFUSION_WINDOW, isHeld(CA_S5)
+  subcast: Cast.Echo, type: Type.Basic, updateBuffs: () => applyTeam(DIFFUSION_WINDOW, isHeld(CA_S5)
   ? 26 : 21) }));
 const DIFFUSION_FIELD = new ActionField("Cantarella: Diffusion");
 const ACTION_DIFFUSION = cantaAction("Liberation - Diffusion", { node: Node.Liberation, type: Type.Basic,
   subtype: Subtype.Coordinated, bullets: [{ hitFrame: 0, mv: 1454 }], field: DIFFUSION_FIELD });
 
 const DREAMWEAVER = { type: Type.Basic, subtype: Subtype.Coordinated };
-const IntroDreamweaver = cantaAction("Intro - Dreamweaver", { totalFrames: 5, node: Node.Liberation, ...DREAMWEAVER,
+const IntroDreamweaver = cantaAction("Intro - Dreamweaver", { endSkill: 5, node: Node.Liberation, ...DREAMWEAVER,
   bullets: [{ hitFrame: 5, commitFrame: 0, mv: 1454 }] });
-const StingDreamweaver = cantaAction("Basic - Dreamweaver", { totalFrames: 5, node: Node.Liberation, ...DREAMWEAVER,
+const StingDreamweaver = cantaAction("Basic - Dreamweaver", { endSkill: 5, node: Node.Liberation, ...DREAMWEAVER,
   bullets: [{ hitFrame: 5, commitFrame: 0, mv: 1454 }] });
 function dreamweavers(tick: Action): void { for (let i = 0; i < 3; i++) queue(tick); }
 
@@ -90,16 +90,16 @@ const IntroRebirth = Intro.variant("Ripple (Abyssal Rebirth)", timed(FRAMES["160
   { inputPriority: 1, cooldown: REBIRTH_CD, updateBuffs: () => applyCurrent(ABYSSAL_REBIRTH, 6) }));
 const BA3 = cantaAction("Illusion Collapse 3", timed(FRAMES["1607003 AM_Attack03"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA2, Intro, IntroRebirth], bullets: [{ hit: 1, forte1: 1 }] }));
-const EIntro = cantaAction("Tidal Surge", timed(FRAMES["1607401 AM_Sp_SkillQTE"], { cast: Cast.Intro, qteFrames: 36,
-  holds: MIRAGE, bullets: [1, 2, 3].map((hit) => ({ hit, subtype: Subtype.Coordinated })),
+const EIntro = cantaAction("Tidal Surge", timed(FRAMES["1607401 AM_Sp_SkillQTE"], { cast: Cast.Intro, holds: MIRAGE,
+  bullets: [1, 2, 3].map((hit) => ({ hit, subtype: Subtype.Coordinated })),
   updateBuffs: () => dreamweavers(IntroDreamweaver) }));
 const EIntroRebirth = EIntro.variant("Tidal Surge (Abyssal Rebirth)", { inputPriority: 1, cooldown: REBIRTH_CD,
   updateBuffs: () => { applyCurrent(ABYSSAL_REBIRTH, 6); dreamweavers(IntroDreamweaver); } });
-const Outro = cantaAction("Gentle Tentacles", { cast: Cast.Outro, totalFrames: 0,
+const Outro = cantaAction("Gentle Tentacles", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => queueQTE(CANTARELLA_OUTRO)
 });
 
-const ESKILL_JOLT = new Action("Jolt", { totalFrames: 0, node: Node.Skill, element: Attribute.Havoc,
+const ESKILL_JOLT = new Action("Jolt", { endSkill: 0, node: Node.Skill, element: Attribute.Havoc,
   scaling: Scaling.Atk, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 19881 }]});
 
 const DIFFUSION_WINDOW = coordinatedBuff("Cantarella: Diffusion", 26, () => CANTARELLA_RESONATOR, ACTION_DIFFUSION);

@@ -49,10 +49,10 @@ const MA = baizhiAction("Destined Promise", timed(FRAMES["1103100 AM_AirAttack"]
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
 const MA_SWAPIN = MA.onInput(Input.SwapIn, timed(FRAMES["1103802 AM_Skill01_End"], { castPosition: Position.Midair }));
 const SuccessfulDodge = plainDodge(Body.FemaleXL).variant("", { inputPriority: 0,
-  chainFrames: undefined, totalFrames: 15, animPriority: { 0: 9 }, castPriority: 9 });
+  chainFrame: undefined, endSkill: 15, animPriority: { 0: 9 }, castPriority: 9 });
 SuccessfulDodge.formOf = SUCCESSFUL_DODGE;
 const SuccessfulDodgeF = withForward(SuccessfulDodge, plainDodge(Body.FemaleXL, true).variant(
-  "Forward", { inputPriority: 0, chainFrames: undefined, totalFrames: 13, animPriority: { 0: 9 }, castPriority: 9 }));
+  "Forward", { inputPriority: 0, chainFrame: undefined, endSkill: 13, animPriority: { 0: 9 }, castPriority: 9 }));
 const DC = baizhiAction("Destined Promise", timed(FRAMES["1103004 AM_Attack05"], { cast: Cast.DodgeCounter }));
 
 const CONCENTRATION_HEALS = coordinatedBuff("Baizhi: Concentration (heals)", 8, () => BAIZHI_RESONATOR, heal,
@@ -61,7 +61,7 @@ const CONCENTRATION_HEALS = coordinatedBuff("Baizhi: Concentration (heals)", 8, 
 const stimulus = (): void => {
   applyCurrent(HEALS, 1);
 };
-const HA = baizhiAction("Destined Promise", { cast: Cast.Heavy, staminaRate: -1250, totalFrames: 66,
+const HA = baizhiAction("Destined Promise", { cast: Cast.Heavy, staminaRate: -1250, endSkill: 66,
   animPriority: { 0: 3 }, castPriority: 3, bullets: [
     { hitFrame: 66, mv: 4886, energy: 60, concerto: 240, offtune: 5808, updateDebuffs: stimulus },
   ], updateBuffs: () => {
@@ -73,12 +73,12 @@ const HA = baizhiAction("Destined Promise", { cast: Cast.Heavy, staminaRate: -12
 });
 // the hold's Loop and End are its length, not a state: disabled
 // const HALoop = baizhiAction("Heavy - Destined Promise (Loop)", { input: Input.BasicHold, valid: () => false,
-// totalFrames: 18, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
+// endSkill: 18, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,
 // bullets: [
 //     { hitFrame: 18, mv: 4886, energy: 60, concerto: 249, offtune: 5808, updateDebuffs: stimulus },
 //   ]});
 // const HAEnd = baizhiAction("Heavy - Destined Promise (End)", { input: Input.BasicHold, valid: () => false,
-// totalFrames: 50, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy });
+// endSkill: 50, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy });
 
 const Skill = baizhiAction("Emergency Plan", timed(FRAMES["1103101 AM_Skill02"],
   { cast: Cast.Skill, scaling: Scaling.Hp, bullets: [healAt(18), { hit: 1,
@@ -111,7 +111,7 @@ const Intro = baizhiAction("Overflowing Frost", timed(FRAMES["1103601 AM_SkillQt
     if (isHeld(BZ_S3)) applyCurrent(S3_VERITAS, 1);
   } }));
 
-const Outro = baizhiAction("Rejuvenating Flow", { cast: Cast.Outro, totalFrames: 0,
+const Outro = baizhiAction("Rejuvenating Flow", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     revokeTeam(REJUV_HEALS);
     revokeTeam(REJUV_FLOW);

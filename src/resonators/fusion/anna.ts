@@ -54,12 +54,12 @@ const EfflorescentHold = annaAction("Thornrose Prelude: Efflorescent (Liberation
 const MA = annaAction("Rosed Silverthorn Plunge", timed(FRAMES["1213005 AM_AirAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, lacks: ECLIPSE }));
 const RosetteVoracity = annaAction("Rosette Voracity", timed(FRAMES["1213011 AM_Skill01"],
-  { cast: Cast.Skill, lacks: ECLIPSE, maxForte1: 99, cooldown: 60 * 12, updateBuffs: () => applyCurrent(BUD, 1) }));
+  { cast: Cast.Skill, lacks: ECLIPSE, maxForte1: 99, updateBuffs: () => applyCurrent(BUD, 1) }));
 
 const EDC = annaAction("Eclipse Phantom", timed(FRAMES["1213109 AM_AttackAlter02_LimitDodge"],
   { cast: Cast.DodgeCounter, holds: ECLIPSE, bullets: devours([3, 3, 2, 2]) }));
 const Thorncage = annaAction("Voracity: Thorncage", timed(FRAMES["1213111 AM_SkillAlter01"],
-  { cast: Cast.Skill, holds: ECLIPSE, cooldown: 60 * 12, updateBuffs: () => devour(30, currentCast().castForte[1]) }));
+  { cast: Cast.Skill, holds: ECLIPSE, updateBuffs: () => devour(30, currentCast().castForte[1]) }));
 const CBA1 = annaAction("Crescent Moon Waltz 1", timed(FRAMES["1213101 AM_AttackAlter01"],
   { cast: Cast.Basic, castPosition: Position.Grounded, holds: ECLIPSE, bullets: devours([5]) }));
 const CBA2 = annaAction("Crescent Moon Waltz 2", timed(FRAMES["1213102 AM_AttackAlter02"],
@@ -104,14 +104,14 @@ const Evernight = annaAction("Voracity: Evernight", timed(FRAMES["1213113 AM_Att
   { cast: Cast.Skill, inputPriority: 1, holds: ECLIPSE, minForte2: 100, node: Node.Forte, type: Type.Basic }));
 
 const Liberation = annaAction("Moonlit Kiss", timed(FRAMES["1213031 AM_Burst01"], { cast: Cast.Liberation,
-  cooldown: 60 * 25, updateBuffs: () => applyCurrent(BLOODTHIRST, 40) }));
+  updateBuffs: () => applyCurrent(BLOODTHIRST, 40) }));
 
 const Intro = annaAction("Thornrose Bloodrite", timed(FRAMES["1213201 AM_SkillQte"],
   { cast: Cast.Intro, resetForte1: true, castForte1: 70, updateBuffs: () => revokeCurrent(ECLIPSE) }));
 
 const TuneBreak = tuneBreak(91, 90, [0, 90], [0, 54], [[76, 160000]]);
 
-const Outro = annaAction("Lingering Scent", { cast: Cast.Outro, totalFrames: 0,
+const Outro = annaAction("Lingering Scent", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     queueQTE(isHeld(MODE_CONCORD) ? LINGERING_CONCORD : LINGERING_RUPTURE);
     if (!isHeld(BLOODBATHED_READY)) return;
@@ -124,12 +124,12 @@ const Outro = annaAction("Lingering Scent", { cast: Cast.Outro, totalFrames: 0,
 });
 
 const BloomConcord = annaAction("Bloom of Voracity", {
-  totalFrames: 0, field: concordResponseField("Anna: Bloom of Voracity"),
+  endSkill: 0, field: concordResponseField("Anna: Bloom of Voracity"),
   node: Node.Forte, cast: Cast.ConcordResponse, type: Type.Concord, scaling: Scaling.Concord,
     bullets: [{ hitFrame: 0, mv: 19881 }],
 });
 const BloomRupture = annaAction("Bloom of Voracity", {
-  totalFrames: 0,
+  endSkill: 0,
   node: Node.Forte, cast: Cast.RuptureResponse, type: Type.Rupture, scaling: Scaling.Tune,
     bullets: [{ hitFrame: 0, mv: 225894 }],
 });
@@ -196,6 +196,7 @@ const BLOODBATHED_SHIFTED = new Buff({ lostWith: BLOODBATHED });
 const BLOODBATHED_TBB = new Buff({
   name: "Anna: Bloodbathed (Tune Break Boost)",
   duration: 60 * 30,
+  readsStats: [Stat.OfftuneBuildup],
   convertStats: () => {
     const tens = Math.floor((getStat(Stat.OfftuneBuildup) - 100) / 10);
     if (tens <= 0) return;

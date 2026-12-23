@@ -1,7 +1,7 @@
 import { WeaponType, Stat, Attribute, Type, Subtype, Cast } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, applied, onCast, onType, onInflict, onApplied, setStacksSelf } from "../engine/hooks/context.js";
+import { casting, applied, onCast, onType, onInflict, onApplied, isHeld, applyCurrent, extendCurrent, removeStack, setStacksSelf } from "../engine/hooks/context.js";
 import { SHIELD } from "../engine/def/status.js";
 import { TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 
@@ -11,11 +11,20 @@ export const VERITYS_HANDLE = refinements((r, rank) => {
     duration: 60 * 8,
     stats: [[Stat.DmgBonus, [48, 60, 72, 84, 96][r]!, Type.Liberation]],
   });
+  const EXTENSIONS = new Buff({ maxStacks: 3, lostWith: AD_VERITATEM });
   return new Weapon({
     id: 21040016,
     weaponType: WeaponType.Gauntlets, name: `Verity's Handle${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.DmgBonus, [12, 15, 18, 21, 24][r]!]],
-    grants: [{ on: onCast(Cast.Liberation), buff: AD_VERITATEM }],
+    updateBuffs: () => {
+      if (casting(Cast.Skill) && isHeld(EXTENSIONS)) {
+        extendCurrent(AD_VERITATEM, 60 * 5);
+        removeStack(EXTENSIONS, 1);
+      }
+      if (!casting(Cast.Liberation)) return;
+      applyCurrent(AD_VERITATEM, 1);
+      setStacksSelf(EXTENSIONS, 3);
+    },
   });
 });
 
@@ -77,9 +86,14 @@ export const IUNO_SIG = refinements((r, rank) => {
     duration: 60 * 15,
     stats: [[Stat.DmgBonus, [20, 25, 30, 35, 40][r]!, Type.Liberation]],
   });
+  const MOONGAZER_INTRO = new Buff({
+    name: `Moongazer's Sigil: Plenilune Radiance${rank} (intro)`, duration: 60 * 3,
+    stats: [[Stat.DefIgnore, 5 * [7.2, 8.4, 9.6, 10.8, 12][r]!, Type.Liberation]],
+  });
   const MOONGAZER_STACKS = new Buff({
     name: `Moongazer's Sigil: Plenilune Radiance${rank} (shield)`, maxStacks: 5, duration: 60 * 7,
     stats: [[Stat.DefIgnore, [7.2, 8.4, 9.6, 10.8, 12][r]!, Type.Liberation]], perStack: true,
+    when: () => !isHeld(MOONGAZER_INTRO),
   });
   return new Weapon({
     id: 21040046,
@@ -87,9 +101,9 @@ export const IUNO_SIG = refinements((r, rank) => {
     stats: [[Stat.BaseAtk, 500], [Stat.CritRate, 36], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [
       { on: onCast(Cast.Intro, Cast.Liberation), buff: PLENILUNE_DMG },
+      { on: onCast(Cast.Intro), buff: MOONGAZER_INTRO },
       { on: onApplied(SHIELD), buff: MOONGAZER_STACKS, stacks: () => applied(SHIELD) },
     ],
-    updateBuffs: () => { if (casting(Cast.Intro)) setStacksSelf(MOONGAZER_STACKS, 5); },
   });
 });
 
