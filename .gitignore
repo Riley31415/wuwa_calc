@@ -3,7 +3,7 @@ __pycache__/
 
 dist/
 
-src_rust/target/
+engine/target/
 
 tools/banners/models/
 

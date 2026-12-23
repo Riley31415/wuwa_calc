@@ -23,7 +23,7 @@ from static import render
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 FIT, SETS = os.path.join(HERE, "fit"), os.path.join(HERE, "sets.json")
-FULL, STILL, SCREENS = (os.path.join(ROOT, "dist", "banners", d) for d in ("full", "still", "screens"))
+FULL, STILL, SCREENS = (os.path.join(ROOT, "web", "dist", "banners", d) for d in ("full", "still", "screens"))
 ANIMATED, DRIP = (os.path.join(ROOT, "assets", "banners", d) for d in ("animated", "drip"))
 LETTERED = {"1213", "1513"}
 WUWALAB = "https://api.wuwalab.com/api/app/characters"

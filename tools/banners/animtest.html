@@ -54,7 +54,7 @@
 <div class="backdrop blur" id="backdrop"><img id="plate" alt=""><div id="stage"></div></div>
 <script type="module">
 // the shipped player's source, patched so tests can set its canvas size and hold the setup pose
-const playerSrc = await (await fetch("./dist/tools/page/detail/backdropanim.js")).text();
+const playerSrc = await (await fetch("./tools/backdropanim.js")).text();
 const patch = (text, from, to) => {
   if (!text.includes(from)) throw new Error(`animtest: the player changed at ${from.slice(0, 60)}`);
   return text.replace(from, () => to);
@@ -78,7 +78,7 @@ window.animtestSetup = params.get("pose") === "setup";
 const realFetch = window.fetch.bind(window);
 window.fetch = (url, init) => {
   const m = full && /assets\/banners\/animated\/(\d+)\/texture\.webp$/.exec(String(url));
-  return realFetch(m ? `./dist/banners/full/${m[1]}.webp` : url, init);
+  return realFetch(m ? `./web/dist/banners/full/${m[1]}.webp` : url, init);
 };
 const json = (url) => realFetch(url).then((r) => r.json()).catch(() => ({}));
 const sets = await json("./tools/banners/sets.json");
@@ -88,16 +88,16 @@ let groundPick = /^[0-9a-f]{6}$/i.test(params.get("ground") ?? "") ? `#${params.
 
 const grounds = new Map(Object.entries(sets).filter(([, s]) => s.ground).map(([id, s]) => [id, s.ground]));
 // the shipped player's source, patched so tests can set its canvas size and hold the setup pose
-const src = await (await fetch("./src/page/ui/banners.ts")).text();
+const src = await (await fetch("./web/page/ui/banners.ts")).text();
 
-const { ALL_TEAMS } = await import("./dist/tools/resonators/teams.js");
-const { bannerFocus } = await import("./dist/tools/page/ui/banners.js");
+const { ALL_TEAMS } = await import("./tools/catalog.js");
+const { bannerFocus } = await import("./tools/banners.js");
 const names = new Map(ALL_TEAMS.flatMap((t) => t.loadouts).map((l) => [String(l.resonator.id), l.resonator.name]));
 const $ = (id) => document.getElementById(id);
 const who = $("who"), backdrop = $("backdrop"), stage = $("stage"), plate = $("plate");
 const ids = Object.keys(sets);
 const LETTERED = ["1213", "1513"];
-const bannerOf = (id) => LETTERED.includes(id) ? [`./dist/banners/screens/${id}.webp`]
+const bannerOf = (id) => LETTERED.includes(id) ? [`./web/dist/banners/screens/${id}.webp`]
   : statics.includes(id) ? ["art", "backdrop"].map((layer) => `./assets/banners/static/${id}/${layer}.webp`)
     : [`./assets/banners/drip/${id}.webp`];
 const statics = /STATIC_BANNER = new Set<[^>]*>\(\[([^\]]*)\]/.exec(src)[1].match(/\d{4}/g);

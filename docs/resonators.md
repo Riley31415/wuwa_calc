@@ -1,201 +1,212 @@
 # resonators
 Implementing a kit: how its text becomes presses, gauges and buffs, then naming, units, and where its numbers come from
-and how to import them. An echo's casts and data are `docs/echoes.md`; what is still guessed is `docs/kits.md` # gaps.
+and how to import them. An echo's casts and data are `docs/echoes.md`; what is still guessed is `docs/kits.md` # gaps. A kit
+is one file in `engine/src/resonators/<attribute>/`, written in what `engine::prelude` brings: read a finished one beside
+this.
 
 # kits
 - the game's code and data, read with wuwa_extract, are the source of truth (# sources). wuwalab, iris and the kit text on
   encore or nanoka only support it: where one disagrees with the game, the game wins
-- every resonator names its `body` (`Body`, the game's `Character/Role/<body>/` folder): it picks their plain dodge and
-  successful dodge (body.ts). a buff that puts them in another model (Cartethyia's Manifest, Aemeath's Mech) is a
-  `forms` entry, never kit presses. a kit whose own montage changes a dodge (Mornye's forward dodge, Galbrena's back
-  one) lists its own
-- a resonator with no kit yet (Chixia, Lumi, Youhu, Yuanwu) has a file with a plain record, not a `Resonator`, which
-  throws without talents and presses. the resonators page greys them out (`NO_KIT`, `src/page/resonators.ts`)
+- what every resonator of the game is (element, weapon type, body, stats, talents, caps) comes from
+  `import/resonators.json`, and a kit writes none of it: `docs/rust.md` # resonators
+- the body picks their plain dodge and perfect dodge. a buff that puts them in another model (Cartethyia's Manifest,
+  Aemeath's Mech) is a `forms` entry, never kit presses. a kit whose own montage changes a dodge (Mornye's forward dodge,
+  Galbrena's back one) lists its own, built off `..GROUND`
+- everything is a `static` that names only what differs from a default: `Action { ..ACTION }`, `Bullet { ..BULLET }`,
+  `Gear { ..BUFF }` (`..PIECE` for what is worn for good), `Resonator { ..RESONATOR }`, `Loadout { ..LOADOUT }`. a kit
+  has a default of its own for what its presses share (`const HSIN_ACTION: Action = Action { element: ELECTRO, scaling:
+  Scaling::Atk, ..ACTION }`)
+- a resonator with no kit yet (Chixia, Lumi, Youhu, Yuanwu) has a file with a bare `Resonator` and no loadout. the
+  resonators page greys them out (`KITLESS`, `web/page/resonators.ts`)
 - implement every Sequence, S1-S6, whatever the kit's `tier` (`Limited`, `FreeS0`, `FreeS2`, `FreeS6`): a free or
-  costed-from-S0 kit still lists all six in `sequences`, an effect with nothing to read a named do-nothing `Sequence`
+  costed-from-S0 kit still lists all six in `sequences`, an effect with nothing to read a named do-nothing piece
 - a loadout's `weapons` list its best signature first and its best standard weapon second: with the weapons box closed
   the solver runs only that one
+- what only the pages show of a resonator (colour, release, a gauge shown in hundredths) is in `web/page/game/looks.ts` and
+  `web/page/ui/hues.ts`
 
 # presses
-- every press writes its `cast`, which fills in the usual `input`, `type` and `node`, and `castPriority` for a grounded
-  Basic, a Liberation and an Intro (`CAST_DEFAULTS` in castdefaults.ts). it also fills in an Intro's `endPosition`
-  (grounded), a dodge counter's `after: [SUCCESSFUL_DODGE]` and `inputPriority: 10`, and an Outro's
-  `castConcerto: -10000`; an Outro's `minConcerto` is what it spends, so a Unison one, which spends none
-  (`unisonOutro()`), needs none. write one of these only where it differs:
-  `node: Node.Forte`, a Skill's `castPriority`; `null` for a `type` or `node` it has none of
-- `Cast` (stats.ts) mirrors the game's skill genre, numbered in its comments: take a kit's from its skill row, a dodge's
-  above all (ground 6, perfect 7, air 11). `dodging()` is true for all three
-- the Resonator lists every pressed action in `actions` (an echo's are its mainslot's). its `input` (`Input` in stats.ts)
+- every press writes its `cast`, which fills in the usual `input` and `node`, and `cast_priority` for a grounded
+  Basic, a Liberation and an Intro (`cast_defaults()` in `action.rs`). it also fills in an Intro's `end_position`
+  (grounded), a dodge counter's perfect dodge to follow and `input_priority` of 10, and an Outro's
+  `(Concerto, -10000.0)`, which it needs; a Unison one, which spends none, writes `(Concerto, 0.0)`. write one of these only
+  where it differs: `node: Node::Forte`, a Skill's `cast_priority`. the damage type comes with the data's hits: a hit written
+  by hand needs a `kind`
+- `Cast` mirrors the game's skill genre: take a kit's from its skill row, a dodge's
+  above all (ground 6, perfect 7, air 11). `Cast::is_dodge()` is true for all three
+- the `Resonator` lists every pressed action in `actions` (an echo's are its mainslot's). its `input`
   follows the button the text presses: write it where that is not the cast's own, as for a press the text says is held
   ("hold Normal Attack in the air", a held Liberation) or one "the next Normal Attack triggers" whatever it is cast as
-- a press the text gives several buttons takes them all (`input: [Input.Skill, Input.Basic]`, Lupa's Foebreaker), the
-  one a rotation presses first: it is then what the game gives on each of them. a button that works only sometimes
-  is an entry of its own, `X.onInput(Input.Skill, { after: [...] })` with that button's whole condition, listed in
+- a press the text gives several buttons lists the others in `also` (`also: &[Input::Basic]`, Lupa's Foebreaker), its `input`
+  the one a rotation presses first: it is then what the game gives on each of them. a button that works only sometimes
+  is an entry of its own, `Action { after: ..., ..on_input(&X, Input::Skill) }` with that button's whole condition, listed in
   `actions` beside `X` (Augusta's Uppercut after Warrior's Blade)
-- a press nobody makes (a coordinated or field hit, a status tick, a summon, a queued Oblivion) is `Input.None`, and
-  stays out of `actions`. with no `cast` that is what it gets; with one, write `input: Input.None`. one that brings its owner onto the
-  field or plays on it by itself (Brant's flips, Lupa's Set the Arena Ablaze, Hecate's own attacks) is `Input.Auto`
-- a successful dodge is a Dodge press told apart by its cast (`Cast.PerfectDodge`), and picked only against others.
-  an Intro (`Input.Intro`), an Outro or SWAP (`Input.SwapOut`) and a swap-in with no Intro (`Input.SwapIn`) keep an
-  input of their own, for `inputPriority`
+- a press nobody makes (a coordinated or field hit, a status tick, a summon, a queued Oblivion) is `Input::None`, and
+  stays out of `actions`. with no `cast` that is what it gets; with one, write `input: Input::None`. one that brings its owner
+  onto the field or plays on it by itself (Brant's flips, Lupa's Set the Arena Ablaze, Hecate's own attacks) is `Input::Auto`.
+  one that a field left on the ground plays has `field: true`: the log puts its hits under the field
+- a perfect dodge is a Dodge press told apart by its cast (`Cast::PerfectDodge`), and picked only against others.
+  an Intro (`Input::Intro`), an Outro or `SWAP` (`Input::SwapOut`) and a swap-in with no Intro (`Input::SwapIn`) keep an
+  input of their own, for `input_priority`
 
 ## conditions
-- a cast's condition is its condition fields, ANDed: `after`, `notAfter`, `castPosition` (`docs/rotations.md` # chains
-  and positions), `holds`, `lacks`, `minConcerto`/`maxConcerto`, `minForteN`/`maxForteN` (inclusive), `minStamina` (a
-  `castStamina` cost brings its own: `docs/engine.md` # stamina), `minOfftune` (the
-  target's bar: a Tune Break's full one). there is no `valid` function. always plain arrays: declare what they name above
-  them, and where presses follow each other in a loop set the later one's `after` once both exist
-  (`X.setAfter([...])`). a press cast where they read false throws
+- a cast's condition is its condition fields, all of them met: `after`, `after_casts`, `cast_position` (`docs/rotations.md` #
+  chains and positions), `holds`, `lacks`, and `needs`: `Need::Least(bar, n)` and `Need::Most(bar, n)`, both inclusive, on
+  `Forte1`.., `Concerto`, `Stamina` (a cost brings its own: `docs/engine.md` # stamina) or `Offtune` (the
+  target's bar: a Tune Break's full one). a press cast where they aren't met stops the fight
 - take a condition from text that gates the cast ("when X is full, Heavy Attack is replaced with...", "requires full
   Concerto", "with 4 Meta Vectors"), never off what it spends: "consumes all X" alone is a spend. Iuno's Absolute
-  Fullness is `minConcerto: 10000` and spends none; Hsin's Stilling All Horizons is `maxForte2: 0` with
-  `resetForte2: true`; an Outro's is filled in (# presses). energy is never a condition
-- a state the cast needs (a stance, a summon, a "replaces the next Heavy Attack" window) is `holds: X`, held by her, the
-  team or the target as the cast finds it. one buff per cast: a state that only stands inside another declares `lostWith`
-  (it ends with it) and the cast requires the inner one. a state kept in bits or a count is a hidden marker buff kept in
-  sync where the store is written (Buling's pair markers, Cartethyia's shadow count)
-- a field never ORs: a press reached two ways is two presses, one a form of the other (Sigrika's `BA2` and `BA2Start`)
-- a press never reads its own cooldown: that is part of what makes it valid to pick or search (`Action.ready()`), and a
+  Fullness needs a full Concerto and spends none; Hsin's Stilling All Horizons needs an empty Forte 2 and empties it;
+  an Outro's is filled in (# presses). energy is never a condition
+- a state the cast needs (a stance, a summon, a "replaces the next Heavy Attack" window) is `holds: &[&X]`, held by her, the
+  team or the target as the cast finds it. one buff per cast: a state that only stands inside another is in that one's
+  `lost_with_it` (it ends with it) and the cast requires the inner one. a state kept in bits or a count is a hidden marker
+  buff kept in sync where the store is written (Buling's pair markers, Cartethyia's shadow count)
+- a field never ORs: a press reached two ways is two presses, one a form of the other (`form_of`; Sigrika's `BA2` and
+  `BA2_START`)
+- a press never reads its own cooldown: that is part of what makes it valid to pick or search (`Fight::ready()`), and a
   written press waits it out
 - a press the game can't separate from another by state (the hold's length, a parry, a hit landing) is listed for the
   user, not guessed
 
 ## which press an input makes
-- `inputPriority` (default 0): of the presses on an input whose conditions hold with a charge ready, the highest comes
-  out, and any below it is invalid there. two valid at one priority throws
+- `input_priority` (default 0): of the presses on an input whose conditions hold with a charge ready, the highest comes
+  out, and any below it is invalid there. no two may be valid at one priority
 - a press the text says replaces another ("when X is full, Heavy Attack is replaced with Y", a stage that follows stage
   n−1, a stance's Basic over the plain one, Carlotta's Imminent Oblivion over Containment Tactics while ready) sits one
-  above it. the replaced press names none of it: no `notAfter` of its later stages, no `lacks` of the stance, no
-  `maxForteN` under the replacer's `minForteN`. `notAfter`/`lacks`/a max stay only where no press takes the input instead
+  above it. the replaced press names none of it: no `lacks` of the stance, no
+  `Need::Most` under the replacer's `Need::Least`. those stay only where no press takes the input instead
   (Lucilla's Skill in Reminiscence)
-- a bar the replacer needs is its `minForteN` at the cast's cost or the cap; a press that needs an empty bar `maxForteN: 0`
-- a special follow-up ("Basic Attack after the Liberation casts ..."), every dodge counter (`after: [SUCCESSFUL_DODGE]`)
-  included, lists what it follows in `after` and sits well above the plain press there (10)
-- the defaults (`Resonator.defaultActions`: the plain dodges, `Jump`, `Swap`) are -1 on every list and never listed by a
-  kit. a kit's own dodge or break built off one (`DEFAULT_DODGE.variant`, `breakWhen()`) is 0
+- a bar the replacer needs is its `Need::Least` at the cast's cost or the cap; a press that needs an empty bar
+  `Need::Most(Forte1, 0.0)`
+- a special follow-up ("Basic Attack after the Liberation casts ..."), every dodge counter included, lists what it follows in
+  `after` and sits well above the plain press there (10)
+- the defaults (the plain dodges, the jump, the glide, `SWAP`) are -1 or lower on every list and never listed by a
+  kit. a kit's own dodge or break is 0
 
 ## swap-ins
 - the skill cast on arriving with no Intro is named by the client per role, for the ground, the air and each state;
   never guess it from the pressed string. `python -I fullkit.py beta <slug>` (wuwa_extract, `src/combat/kit/`) prints
   each with its conditions, its frames and the pressed skill it copies. run it first for a new kit: it prints
   every skill's frames too, and its other sections are still TODO and name the file to read instead
-- `X.swapIn()` where X's own conditions are already the game's; else `X.onInput(Input.SwapIn, { castPosition, holds,
-  lacks })` with the game's condition whole: passing any condition drops all of X's. `after`/`notAfter` read true on an
+- `also: &[Input::SwapIn]` where X's own conditions are already the game's; else `Action { cast_position, holds, lacks,
+  ..on_input(&X, Input::SwapIn) }` with the game's condition whole, as `on_input` keeps none of X's. `after` reads true on an
   arrival, so a Basic 2 needs no `after` dropped, but a chain stage kept while off field needs a buff to tell it
   (Jinhsi's Incarnation, Cantarella's Phantom Sting)
-- where the swap-in has frames of its own, the same call overrides them (`chainFrame`, `endSkill`, `bullets`, Verina); where its
-  damage row is no press's, it is an action on `input: Input.SwapIn` (Baizhi, Carlotta) and the rotation writes it
+- where the swap-in has frames of its own, or its damage row is no press's, it is an action of its own on
+  `input: Input::SwapIn`, a form of the press it stands for where it stands for one (Baizhi, Carlotta, Verina)
 - a press that ends a performance on return (Lily's Wake Up) is no swap-in unless the client names it (Phrolova's
   Curtain Call): it keeps its own input alone (`docs/transitions.md` # dodges and swaps)
 - a state the client has no branch for casts the plain swap-in, never the state's own press (Lingyang's Striding Lion,
   Jiyan's Qingloong Mode)
 
 ## tune break
-each weapon class has its own default (tunebreak.ts), listed only where the kit has none. a kit whose "Tune Break Skill"
-differs lists `tuneBreak(endSkill, noSwap, [ts0, ts1], [ms0, ms1], [[frame, mv, commit?], ...])` in its `actions` (every
-break is `Input.TuneBreak`, valid only on a full bar), one a form with `breakWhen(tb, () => ...)` where it depends on form
-(Aemeath's Mech, Cartethyia's Fleurdelys)
+each weapon class has its own default (`class_break()` in `mechanics.rs`), used where the kit has none. a kit whose "Tune
+Break Skill" differs lists `tune_break(frames, motion stop, &[break_hit(at, commit, mv), ...])` in its `actions` (every
+break is on `Input::TuneBreak`, valid only on a full bar), one a form where it depends on the form, told apart by `holds` and
+`lacks` (Aemeath's Mech, Cartethyia's Fleurdelys)
 
-`clearsBreak` says what a press does to the Tune Break button (`docs/engine.md` # the Tune Break button): the frame before
-which its hits don't bring the button back, or `false` where it leaves the button up. unset, a press with a `timestop` or a
-transform clears it and one without leaves it, so set it only where the client differs:
+what a press does to the Tune Break button (`docs/engine.md` # the Tune Break button) comes with its data, as `clearsBreak`:
+the frame before which its hits don't bring the button back, or `false` where it leaves the button up. with none, a press with
+a `timestop` or a transform clears it and one without leaves it. the moves whose data differs:
 - `false`, a time stop with no cutscene camera: Lupa's Nowhere to Run!
 - `0`, a cutscene camera with no time stop: Mornye's Inversion, Qingxiao's Heavy - Stringblade, Calcharo's Necessary
   Means
 - a frame, a tag that keeps the button away for that long: Anna's Pyre of Desire and Eclipse, Hiyuki's Bitterfrost,
   Hsin's Pillars Aligned and Illumining Form Intros, Lynae's To a Vivid Tomorrow!, Suoming's Engraved Heart
 
-a generated press (# generated frames) brings its own, an Outro none: its tag lands once the character has left
+an Outro has none: its tag lands once the character has left
 
 # gauges
 - NEVER invent missing forte values: read them off the game's damage rows (`SpecialEnergy1`..`5`) and buffs (# sources)
-- forte deltas go on the bullet that banks them (`forte1`..`forte3`) or on the cast (`castForte1`..`castForte3`), never via
+- forte deltas go on the bullet that banks them (its `gives`) or on the cast (`casts`), never via
   manual set calls. forte, concerto or energy a kit lists elsewhere for a cast goes directly on that action too
-- they can go negative when spent, so there is no floor. the *ceiling* is `maxForte1`..`maxForte3` on the Resonator and
+- they can go negative when spent, so there is no floor. the *ceiling* is the import's cap, or the kit's `max_forte`
+  (`docs/rust.md` # resonators), and
   only bites when a cast spends: the spend starts from the cap, not from the overrun. a gauge whose real ceiling moves
   with state (Zani's Blaze: 100, 150 in Inferno Mode) declares the higher one and clamps the lower itself
-- a cast that drains a gauge whole ("depletes all", "consumes the whole bar") sets `resetForteN: true`: the gauge zeroes
-  *ahead of* that same cast's own `castForteN`, so `resetForte1: true, castForte1: 200` lands on 200. a drain that is
-  **conditional** (only while some buff is held) can't use it: declare the cap as a negative delta (`castForte1: -200`)
-  and clamp to that cap in the cast's own `updateBuffs` (`if (forte1() > 200) setForte1(200)`) so the delta lands exactly
-  at 0. never a bare `setForteN(0)`
+- a cast that drains a gauge whole ("depletes all", "consumes the whole bar") sets `empties: &[Forte1]`: the gauge zeroes
+  *ahead of* that same cast's own `casts`, so `(Forte1, 200.0)` beside it lands on 200. a drain that is
+  **conditional** (only while some buff is held) can't use it: declare the cap as a negative delta (`(Forte1, -200.0)`)
+  and clamp to that cap in the cast's own `on_cast` (`if f.forte(1) > 200.0 { f.set_forte(1, 200.0) }`) so the delta lands
+  exactly at 0. never a bare `f.set_forte(1, 0.0)`
 
 # buffs
-- stats go in `stats: [[Stat.X, n, tag?], ...]`: a Buff's pay while held, a press's on its own hits, worn gear's always.
-  `when` gives them a condition and `perStack: true` multiplies them by the stacks, on any gear. stats that need more
-  than one condition are `pays: [{ when, stats }, ...]`
-- a condition is `onAction(...)` (presses, or a Set of them), `onBullet(press, i)`, `onCast`, `onType`,
-  `whileHeld(buff)`, `teamHas(buff)`, `enemyHas(debuff)`, `atStacks(n)` or `isActive`, joined by `both`, `either` and
-  `not`. one naming a press or buff declared further down the file is a closure: `when: () => runningAction(X)`
-- a trigger that grants a buff is `grants: [{ on: onCast(...) | onType(...) | onInflict(...) | onApplied(...), buff,
-  stacks?, to?: BuffTarget.Team | BuffTarget.Enemy | BuffTarget.Next }]`
-- what a gear does to buffs, gauges and the queue goes in `atCast`, `atHit` (on a bullet too), `atEnd` or `atStart` (of
-  combat): `{ when?, takes: [BUD], gives: [ECLIPSE], gains: { forte1: 30 }, plays: [Ping] }`, done in that order. a list of
+- stats go in `stats: &[(DmgBonus, 20.0, AERO), ...]` (`ANY` where they have no tag): a buff's pay while held, a press's on its
+  own hits, worn gear's always. `when` gives them a condition and `per_stack: true` multiplies them by the stacks, on any
+  gear. stats that need more than one condition are `pays: &[Pay { when, stats, ..PAY }, ...]`
+- a condition is a `Trigger`: `Cast`, `Action` (presses), `Bullet(&press, i)`, `Type`, `Held(&buff)`, `Team(&buff)`,
+  `Enemy(&debuff)`, `Stacks(n)`, `Active`, `SwapOut`, `Inflicts`, `Applied`, joined by `All`, `Any` and
+  `Not`. what none of them says is `If(|f| ...)`, or `Inflicting(|f| ...)` where it asks what was just put up
+- what a gear does to buffs, gauges and the queue is a `Change` in `at_cast`, `at_hit` (on a bullet too), `after_hit`,
+  `at_end` or `at_start` (of combat): `Change { when, takes: &[own(&BUD)], gives: &[own(&ECLIPSE)], gains: &[(Forte1, 30.0)],
+  plays: &[&PING], ..CHANGE }`, done in that order. a list of
   them goes one after the other, each reading its `when` as its turn comes
-  - bare is the holder's own: `gives: [X]` is one stack, `[X, 15]` fifteen; `takes: [X]` is all of it, `[X, 1]` one stack.
-    elsewhere it is `toTeam(X, n?)`, `toEnemy`, `toNext` (`queueOutro`), `toQTE` (`queueQTE`), `fromTeam`, `fromEnemy`
-  - one declared further down the file, or the buff itself, is `() => X`
-  - each is the declared form of one hook (`updateBuffs`, `updateDebuffs`, `afterAction`, `combatStart`): a def with both
-    throws, and a `variant()` that sets either replaces the other
-- a buff that ends itself: `lostOn` a cast, `lostAfter` the press that ends it (both take a condition), `lostOnSwap`
-- anything the forms don't fit stays a closure (`applyStats`, `updateBuffs`, ...: `docs/engine.md` # sides of a press)
+  - `own(&X)` is the holder's: one stack to give, all of it to take, `.n(15)` fifteen, `.each()` one for every stack its
+    trigger asks about. elsewhere it is `team`, `enemy`, `next` and `qte` (`docs/engine.md` # handoffs)
+  - which side each runs on, and the function beside it, is `docs/engine.md` # sides of a press
+- a trigger that grants a buff is a `Change` in `grants`: asked after `at_cast`, and on every hit too where it asks what was
+  inflicted
+- a buff that ends itself: `lost_on` a cast, `lost_after` the press that ends it (both a `Trigger`), `lost_on_swap`
+- anything the forms don't fit is a function (`apply` for stats, `on_cast`, ...: `docs/engine.md` # sides of a press)
 - an inherent that applies only to specific actions = a buff added and removed on just those actions
+- what the log writes for a buff whose stacks are no plain count is its `shows` (bits, slots, a name alone)
 
 ## wording
-- "lost on swap / switching out" = `lostOnSwap: true` (or `lostOnSwap()` in a hook): lost on the swap-out action — the Outro's cast, or the `SWAP` after a swap form (the swap form itself pays in full); "while on field" = `isActive()`
+- "lost on swap / switching out" = `lost_on_swap: true`: lost on the swap-out action, the Outro's cast or the `SWAP` after a
+  swap form (the swap form itself pays in full); "while on field" = `Trigger::Active`
 - a buff lasts its stated `duration`; with none stated it is permanent
 - "DMG Multiplier increased by X%" is read off the damage rows, never off the text, which words a multiplied and an
   added amount alike. compare the plain row with the one the state picks (`branches`, a play's `held`, or a bullet
   named 共鸣N in the role's `DT_ReBulletDataMain`):
-  - the row grows by a ratio: `Stat.MulMv`. it grows by points: `Stat.AddMv`, 100 a percent point
+  - the row grows by a ratio: `MulMv`. it grows by points: `AddMv`, 100 a percent point
   - a per-stack amount is in the row itself (`formula` 1: `formulaParams` name a gauge and the points each adds):
-    `Stat.AddMv` per stack, so that a Sequence's `MulMv` multiplies it too, as its row does
+    `AddMv` per stack, so that a Sequence's `MulMv` multiplies it too, as its row does
   - two `MulMv` on one hit add up. where the game's rows multiply, one of them is an `AddMv`
-  - no row at all, but a buff on `DamageChange...` (attribute 15 in a SnapshotModify): `Stat.DmgBonus`
+  - no row at all, but a buff on `DamageChange...` (attribute 15 in a SnapshotModify): `DmgBonus`
 - "all active resonators" = no stat on inactive actions; "all nearby resonators" = applies even when inactive
 - "all attribute dmg bonus/amp" = plain dmg bonus/amp, no tag
 - a team buff scaled by the applier's own stats: assume the maximum threshold is met
-- "when X enters combat, ... (cooldowns reset / gauge restored). This effect can be triggered once every Ns" = a start-of-combat effect (`combatStart`), fired once — never again on a loop or an intro; ignore the cooldown
+- "when X enters combat, ... (cooldowns reset / gauge restored). This effect can be triggered once every Ns" = a
+  start-of-combat effect (`at_start`, `on_start`), fired once: never again on a loop or an intro; ignore the cooldown
 
 # naming
-- write the bare name: `Action` puts the prefix on it from the press's `cast` (`castPrefix` in castdefaults.ts), as in
-  `Basic - Umbra 1` or `Dodge Counter - Moonbow`, with `Forte` in front of any press in `Node.Forte`. a kit's own dodge or
-  jump press is `cast: Cast.GroundDodge`/`Cast.AirDodge`/`Cast.Jump`, whatever damage type it deals
-- `.label` is the bare name and `.name` the full one: a variant that keeps its name takes `.label`. an `ActionGroup`
-  names itself when it is numbered stages of one move: `new ActionGroup([BA1, BA2, BA3])` over `Umbra 1` to `Umbra 3` is
-  `Umbra 123`. any other mix throws until it is given a name, bare as well, since the group takes its first press's
-  prefix: `new ActionGroup([Skill1, Skill2], "Art of Violence + Chromatic Splendor")`
-- mid-air presses are Basic Attacks: `cast: Cast.Basic` with `castPosition: Position.Midair` reads `Mid-air` (no "(Mid-Air)"
-  suffix), so `casting(Cast.Basic)` already covers them; there is no mid-air cast type, so a "mid-air attack" clause names
-  its presses with `runningAction(X)`; mid-air heavies/dodge counters keep their own cast and carry "(Mid-Air)" in the name
+- an action's `label` is the bare name: `Press::name()` puts the prefix on it from the press's `cast`, as in
+  `Basic - Umbra 1` or `Dodge Counter - Moonbow`, with `Forte` in front of any press in `Node::Forte`. a kit's own dodge or
+  jump press is `Cast::GroundDodge`/`Cast::AirDodge`/`Cast::Jump`, whatever damage type it deals
+- the log joins the stages of one move played in a row by their labels: `Umbra 1` to `Umbra 3` read `Umbra 123`
+- mid-air presses are Basic Attacks: `Cast::Basic` with `cast_position: Midair` reads `Mid-air` (no "(Mid-Air)"
+  suffix), so `Trigger::Cast(&[Cast::Basic])` already covers them; there is no mid-air cast type, so a "mid-air attack"
+  clause names its presses with `Trigger::Action`; mid-air heavies/dodge counters keep their own cast and carry "(Mid-Air)" in
+  the name
 - a plunging attack is a mid-air press too (`Plunging Attack` for a bare one), and a "mid-air attack" clause lists it
   alongside the aerial chain, unless its cast is not Basic (`Undying Sunlight: Plunge`, a Skill)
-- every dodge counter is `cast: Cast.DodgeCounter` and takes its chain's name (a bare one the basic chain's:
+- every dodge counter is `Cast::DodgeCounter` and takes its chain's name (a bare one the basic chain's:
   `Captain's Rhapsody`)
-- extras after the name go in parentheses: `(Charged)`, `(Hold)`, `(Follow-Up)`, `(S6 Blast)`; sub-moves after a colon: `Thrum: Aero Plunge`. A press cut into a swap (`.insta(SWAP)`) keeps its cast's name: its tag marks it
-- an action with no cast (a coordinated hit, tick or field) gets no prefix, so write the source it belongs to: `Liberation - Marcato`
+- extras after the name go in parentheses: `(Charged)`, `(Hold)`, `(Follow-Up)`, `(S6 Blast)`; sub-moves after a colon:
+  `Thrum: Aero Plunge`. a press cut into a swap keeps its cast's name: its tag marks it
+- an action with no cast (a coordinated hit, tick or field) gets no prefix, so write the source it belongs to:
+  `Liberation - Marcato`
+- a buff's name is `Resonator: Buff`, a weapon's its passive after the weapon (`Blazing Brilliance: Crimson Phoenix`)
 
 # units
 every gauge value is a whole number; one that needs decimals means the gauge needs a finer scale, never a fraction
 
 | value | engine units |
 |---|---|
-| energy, concerto | ×100 (`ENERGY_UNIT`, `CONCERTO_UNIT`): a full bar is 10000 |
-| MV | ×100 of its percent (`MV_UNIT`): 22.06% = 2206 |
+| energy, concerto | ×100: a full Concerto bar is 10000 (`FULL_CONCERTO`) |
+| MV | ×100 of its percent: 22.06% = 2206 |
 | off-tune | ×10000 |
 | stamina | ×100: a full bar is 14000, a dodge -2000 |
-| forte | the Resonator's `forteScale`: 1 by default, 0.01 for a gauge held in hundredths, 0.0001 for Lupa's Wolflame |
-
-a cast hook reading what the press banks reads `currentCast()`: its `castForte`, and its bullets' own where it counts the
-whole press as it is cast (`RING_CONSUMED`'s spend)
+| forte | the import's own; a gauge a page shows in hundredths is in `HUNDREDTHS` (`web/page/game/looks.ts`) |
 
 # stamina
-- `castStamina` is the skill's `StrengthCost` in the client's `DT_SkillInfo` (wuwa_extract, the `sk` export), signed as
-  there; a press with none has none in the data either (most Forte heavies). the plain dodges and successful dodges carry theirs
-- `timed()` brings all three from the data: the cost, the gains and spends after the cast (`stamina`) and the drains and
-  regen stops (`staminaRate`). the kit writes one itself only for a press without generated frames, a state that outlives
+- a press's cost is the skill's `StrengthCost` in the client's `DT_SkillInfo` (wuwa_extract, the `sk` export), signed as
+  there; a press with none has none in the data either (most Forte heavies). the plain dodges and perfect dodges carry theirs
+- the data brings all three: the cost, the gains and spends after the cast (`stamina_gains`) and the drains and
+  regen stops (`stamina_rate`). the kit writes one itself only for a press without generated frames, a state that outlives
   its press (Iuno's New Moon, Mornye's Wide Field: `NO_REGEN` on its presses) or a refund that depends on a state
-  (`addStamina()` in the hook of what gives it)
+  (`f.add_stamina()` in the hook of what gives it)
 
 # sources
 the game's own code and data are the source of truth; everything else supports them. a supporting source is for finding
@@ -242,13 +253,13 @@ take the new ones from the page's own Network requests. `frames` answers `{ fort
 count from 1 (a hit wuwalab has at 46 is at 47): the script's `ability()` moves each hit's `frame` and `keptFrom`
 back one to wuwalab's count from 0, and totals, cancels, windows and marks already match. its `totals.onCast`
 energy leaves out a Liberation's cost. `skills[*]` is one ability:
-- `endSkill` = the frame of its priority-0 mark, else `totalFrame` (no `chainFrame`: # frames); `castPriority` = `priority`;
-  `marks[*]` (`kind: "priority"`) are the rest of `animPriority` (`{ 0: priority, frame: p }`)
-- one bullet per `hits[*]` at its `frame` − 1 (the real one, not `gameFrame`), `commitFrame` = `keptFrom` − 1
+- `end_skill` = the frame of its priority-0 mark, else `totalFrame` (no `chain_frame`: # frames); `cast_priority` =
+  `priority`; `marks[*]` (`kind: "priority"`) are the rest of `anim_priority` (`&[(0, priority), (frame, p)]`)
+- one bullet per `hits[*]` at its `frame` − 1 (the real one, not `gameFrame`), `commit` = `keptFrom` − 1
   where they differ; each hit's `damage.motionValue`/`offTune` must agree with the kit's row (a mismatch
   keeps the kit's)
-- `windows[*]` `time-stop`/`motion-stop` are `timestop`/`motionStop` `[start, end]`, `no-swap` is `blocks.swap`
-- `totals.forte[*]` per `attribute` (one per `forteGauges` entry, in `maxForteN` order) is the press's
+- `windows[*]` `time-stop`/`motion-stop` are `timestop`/`motion_stop` `Some((start, end))`, `no-swap` is `blocks.swap`
+- `totals.forte[*]` per `attribute` (one per `forteGauges` entry, in the order of the Forte caps) is the press's
   gain/spend; `totals.onCast` its cast energy/concerto (×100 here); `cooldown` is seconds
 - `reach` says what a press follows (`after`), `swap: true` marks a swap-in press of its own
 
@@ -266,83 +277,88 @@ back empty.
 
 - `skill.damage[*]` = one hit: `rate_lv[9]` = level-10 MV ×100, `energy` ×100, `element_power` = concerto ×100, `weakness_lvl` = off-tune in engine units
 - match against `skill.level[*]` rows: `param[0][9]` is the row text ("22.06%*3+33.08%*2") — resolve each term to its damage entry, multiply, sum. an engine action = the 1-4 rows summing to its MV. more than one distinct answer = unmatched, don't guess
-- lv90 Base HP/ATK/DEF (the Rust kits have them from `import/`: `docs/rust.md` # resonators) are `stats["6"]["90"]`'s `life`/`atk`/`def`, unrounded; the flat Tune Break Boost is `stats_weakness.weakness_mastery`
+- lv90 Base HP/ATK/DEF (the kits have them from `import/`: `docs/rust.md` # resonators) are `stats["6"]["90"]`'s `life`/`atk`/`def`, unrounded; the flat Tune Break Boost is `stats_weakness.weakness_mastery`
 - a buff's duration is never in `skill.desc` — it is a `skill.level[*]` row named "<Thing> Duration", and a `{n}` the text never substitutes is usually it
 
 # frames
-every pressed action declares `endSkill`, its `chainFrame` where it has a window, its `breakPoint` where it has one, and its `bullets`; a field's own bullets and coordinated or response ones
-(OFF_FIELD-tagged, no `cast`) take neither length. they come from the game's export (# generated frames). only a press it
-lacks is timed by hand, off wuwalab, iriscalcs or a frame table the user pastes (the same columns); with none, list the
-row's bullets all at `endSkill` and add the press to `docs/kits.md` # placeholder frames. the engine field for each, with
-wuwalab's name for a press timed by hand:
+a pressed action's lengths, windows and hits come from the game's export (# generated frames). only a press it lacks is timed
+by hand, off wuwalab, iriscalcs or a frame table the user pastes (the same columns): it then writes its `end_skill`, its
+`chain_frame` where it has a window, and its `bullets`. with no source, list the row's bullets all at `end_skill` and add
+the press to `docs/kits.md` # placeholder frames. a field's own bullets and coordinated or response ones (no `cast`) take
+neither length. the engine field for each, with wuwalab's name for a press timed by hand:
 
-- `chainFrame`, `breakPoint` and `endSkill` (`docs/transitions.md` # the window and the end) come from wuwa_extract's frame export
-  (`export/<build>/combat/frames/`, its docs/framecount.md): `next`, `breakPoint` and `end`, `length` where a play has no `end`; a
-  window on or past the end is left out. wuwalab's `total_frames` is one number for both, most often the window: with
-  only that, write it as `endSkill` and add the press to `docs/kits.md` # one length only
-- `fieldFrames`, how long a swapped-out member stays (`docs/transitions.md` # dodges and swaps), is the export's `stay`.
-  it is `endSkill` by default: write it where the two are more than 3 frames apart
-- a variant takes its parent's `chainFrame`, `breakPoint` and `fieldFrames`: one with no window of its own writes
-  `chainFrame: undefined`, one with an `endSkill` of its own and no `stay` writes `fieldFrames: undefined`
-- one bullet per hit, never merged: its `hitFrame` = `hits[*].frame` and its `commitFrame` = `hits[*].commit_frame` (left
-  out where the two agree). its mv/energy/concerto/offtune/forte are the kit's own totals shared out by wuwalab's per-hit
-  weights (the game's damage rows win)
-- `timestop` / `motionStop` are `[start, end)` frame ranges: `time_stop_start`..`time_stop`
-  (`motion_stop_start`..`motion_stop`), `end - start` frames from `start` (`[10, 100]` = 90). a table's `5-37F` tag is
-  `[5, 37]`, a bare `122F` `[0, 122]`; a kit with neither writes `[0, n]` as a placeholder. a zero stop is left out
+- `chain_frame`, `break_point` and `end_skill` (`docs/transitions.md` # the window and the end) come from wuwa_extract's frame
+  export (`export/<build>/combat/frames/`, its docs/framecount.md): `next`, `breakPoint` and `end`, `length` where a play has
+  no `end`; a window on or past the end is left out. only a play has a `break_point`. wuwalab's `total_frames` is one number
+  for both, most often the window: with only that, write it as `end_skill` and add the press to `docs/kits.md` # one length
+  only
+- `field_frames`, how long a swapped-out member stays (`docs/transitions.md` # dodges and swaps), is the export's `stay`.
+  it is `end_skill` by default: write it where the two are more than 3 frames apart
+- one bullet per hit, never merged: its `at: At::Frame(n)` = `hits[*].frame` and its `commit` = `hits[*].commit_frame` (left
+  out where the two agree). its MV, Energy, Concerto, off-tune and Forte are the kit's own totals shared out by wuwalab's
+  per-hit weights (the game's damage rows win)
+- `timestop` / `motion_stop` are `(start, end)` frame ranges, the end not in them: `time_stop_start`..`time_stop`
+  (`motion_stop_start`..`motion_stop`), `end - start` frames from `start` (`(10, 100)` = 90). a table's `5-37F` tag is
+  `(5, 37)`, a bare `122F` `(0, 122)`; a kit with neither writes `(0, n)` as a placeholder. a zero stop is left out
 - `events[*]` are the ability's non-hit happenings (an infliction, a stack gained, `resource_gain`). one on a hit's frame
-  is part of that hit: its effect goes in that bullet's own `updateDebuffs`, its gauge on that bullet. one between hits
+  is part of that hit: its effect goes in that bullet's own `at_hit`, its gauge in its `gives`. one between hits
   stays where the kit already has it, for now
-- `animPriority` = `priority_timeline` whole (`[[0,10],[163,2]]` -> `{ 0: 10, 163: 2 }`): a frame listed twice keeps the
-  tier listed later (Schemata of Runes' `[[0,9],[0,5],...]` is `{ 0: 5, ... }`); its 0 windows and the windows on or past
+- `anim_priority` = `priority_timeline` whole (`[[0,10],[163,2]]` -> `&[(0, 10), (163, 2)]`): a frame listed twice keeps the
+  tier listed later (Schemata of Runes' `[[0,9],[0,5],...]` is `(0, 5), ...`); its 0 windows and the windows on or past
   the last frame stay, for the record
-- `castPriority` = `skill_priority`; 0 over an all-0 timeline is missing, not 0. none on an OFF_FIELD hit or an Outro with
+- `cast_priority` = `skill_priority`; 0 over an all-0 timeline is missing, not 0. none on an off-field hit or an Outro with
   no animation. a press with no priority there takes the usual one for its kind (below), held its whole length
 - `blocks.swap` = `no_swap` (`docs/transitions.md` # blocks), left out where it is 0 or no longer than the `timestop`. a
-  kit wuwalab lacks takes its `motionStop`'s end
-- `cooldown: 60 * s` off the ability's `cooldown` (frames) or the text's "... Cooldown" row; two presses on one button share
-  a `new Cooldown({ frames })`
+  kit wuwalab lacks takes its `motion_stop`'s end
+- `cooldown: Some(60 * s)` off the ability's `cooldown` (frames) or the text's "... Cooldown" row; two presses on one button
+  share a `static ...: Cooldown`, named in the `shared_cooldown` of each. its `upgrade` is what a Sequence makes of it
 - an effect's "once every Ns" that enhances a cast with its own damage rows (Suisui's Sky Over Water) is that cast's
-  own enhanced action drawing on a shared `new Cooldown({ frames })`, written into the rotation so the cooldown is
+  own enhanced action drawing on a shared `Cooldown`, written into the rotation so the cooldown is
   enforced. an Intro's cooldown holds the handoff into it, never a wait row
 
 ## generated frames
-a kit can read its frames from `import/<resonator id>.json`, which wuwa_extract writes from its export, never edited by hand:
+a kit reads its frames from `import/<resonator id>.json`, which wuwa_extract writes from its export, never edited by hand:
 
 - `python ../wuwa_extract/src/combat/frames/publish.py shorekeeper` (or `1505`) writes the file, without a name every file already
   there; `--build beta` reads the beta export (live by default). its docs/framecount.md covers the export itself
 - a play's key is `"<skill id> <montage>"`, with ` midair`, a tag or a number behind it only where one montage plays out
   several ways. the export already holds hitlag, travel over 250 cm and frames held by a motion stop
-- `timed(FRAMES["1505001 AM_Attack01"], { ... })` (`src/resonators/timed.ts`) is the press, with every hit
-  of the play: frames, MV at level 10, Energy, Concerto, off-tune and Forte. the kit writes the cast, conditions and hooks
-- `bullets` lists only what the kit adds: `{ hit: 2, updateDebuffs: ... }` puts the hook on the play's second hit (`-1` the
-  last), and a number written there stands over the file's
+- `plays: &[play(M1505, "1505001 AM_Attack01")]` gives the press every hit of the play: frames, MV at level 10, damage type,
+  Energy, Concerto, off-tune and Forte. the kit writes the cast, conditions and hooks. a key the file lacks fails the build
+- `bullets` lists only what the kit adds: `Bullet { at: At::Hit(2), at_hit: ..., ..BULLET }` puts the effect on the play's
+  second hit (`-1` the last), and a number written there stands over the file's. `At::BehindEach(n)` is a bullet n frames
+  behind each of the others
 - a play that hits otherwise in some state has its own key, with the tag behind it (`"1511003 AM_Attack03 极限闪避反击"`, Lucy's
   dodge counter): point the action at that key before writing numbers over the plain one
-- a press of several montages lists them in order, `timed([FRAMES[...], FRAMES[...]], { ... })`: priority runs on from one
-  to the next, its cast priority and blocks come from the first, its lengths from the last, and a time stop spans them all
-- hits another body deals in the same press (Calcharo's phantom, Ciaccona's Vision) go in that list as `apart(FRAMES[...])`: no
+- a press of several montages lists them in order in `plays`: priority runs on from one
+  to the next, its cast priority and blocks come from the first (the blocks from the last where it has any), its lengths from
+  the last, and a time stop spans them all
+- `.later(n)` starts a play n frames after its press, `.during(from, to)` and `.from(n)` play part of one, where another
+  goes on or it is let go
+- hits another body deals in the same press (Calcharo's phantom, Ciaccona's Vision) go in that list with `.apart()`: no
   cut of the caster's stops them, and the play's own length and gains are left out
-- `alone(FRAMES[...])` makes a later part of a skill a press of its own, its frames counted from where it starts (Brant's
-  flips); `firstHits(8, FRAMES[...])` is a press let go after its first hits (Chisa's tapped Blitzes)
+- `.alone()` makes a later part of a skill a press of its own, its frames counted from where it starts (Brant's
+  flips); `.first_hits(8)` is a press let go after its first hits (Chisa's tapped Blitzes)
 - a number the kit writes itself stands over the generated one: that is where a correction goes. a bullet with a
-  `hitFrame` of its own (a queued hit the export cannot place) is one more, all the kit's own
+  frame of its own (`At::Frame`, a queued hit the export cannot place) is one more, all the kit's own
 - what the press costs and gives as it is cast comes with it: cooldown, stamina, Energy, Concerto and Forte (`onCast`, "all"
-  where the gauge is emptied: `resetForteN`). they stay on the cast and are no hit at frame 0: the game settles them in the call that
-  begins the skill (`BaseSkillComponent.DoSkillBegin`), and a hit's Energy is scaled by Energy Regen and shared. the kit writes only what depends on a state or what the file lacks
-- a gain after the cast (`effects`) that lands with a hit goes on that hit's bullet. one with no hit is a bullet of its own, with
-  `at` in place of a frame: `{ at: "forte2" }` lands on the next of the play's `effects.forte2`, brings its amount and needs no
-  `mv` or type. a heal (`at: "heal"`) has no amount and takes the hook that applies it. a kind the kit names must be placed as
-  often as the play has it; one that is neither named nor on a hit is left out
-- `forte1` to `forte5` are the game's own gauge numbers. a kit that counts them otherwise says so once,
-  `const timed = timedAs({ forte1: "forte2", forte2: "forte1" })` (the game's, then the kit's), and gives null to a gauge it
-  doesn't model or keeps by itself because its gain depends on a state (Lucielle's Forge Energy, which stops in her storm)
+  where the gauge is emptied: `empties`). they stay on the cast and are no hit at frame 0: the game settles them in the call
+  that begins the skill (`BaseSkillComponent.DoSkillBegin`), and a hit's Energy is scaled by Energy Regen and shared. the kit
+  writes only what depends on a state or what the file lacks
+- a gain after the cast (`effects`) that lands with a hit goes on that hit's bullet. one with no hit is a bullet of its own:
+  `at: At::Effect(Forte2)` lands on the next of the play's Forte 2 effects, brings its amount and needs no
+  `mv` or `kind`. a heal (`At::Effect(Heal)`) has no amount and takes the hook that applies it. one bullet for each the play
+  has: once a kind is named, those with no bullet are left out, and one that is neither named nor on a hit is too
+- `forte1` to `forte5` in the file are the game's own gauge numbers. a kit that counts them otherwise says so once, in the
+  default its presses share: `renames: &[(Forte1, Forte2), (Forte2, Forte1)]` (the game's, then the kit's), with `Kind::None`
+  for a gauge it doesn't model or keeps by itself because its gain depends on a state (Lucielle's Forge Energy, which stops
+  in her storm)
 
 ## pairing
 pair an engine action to its ability by name, then check off-tune/MV agree; a row the kit has no action for is left alone,
 and a kit action with no row keeps what it has: say which
 
-| kind | usual castPriority |
+| kind | usual `cast_priority` |
 |---|---|
 | Basic, Mid-air, Heavy | 2 |
 | Skill | 4 |
@@ -358,18 +374,18 @@ a kit is done only when all three places are read:
 1. per-hit `ElementPower` (nanoka's `element_power`)
 2. flat "Concerto Regen" rows in `skill.level[*]` — they *add* on top (5 hits ×2 + "Concerto Regen 20" = 30). most skills/liberations/intros get all their concerto here; forte circuits too. the row counts the shared
    Concerto below, so a kit writes the row less it: an Intro's 10 is all shared (none written), a Liberation's 20 too. bare "Concerto Regen" = the skill's main action, prefixed = that sub-action, "Extra …" = match on words. take the damage row from the *same* skill (MVs collide across skills) and require node/cast to match. regen only adds — a proposal that lowers a value is a mis-match
-3. skill/inherent *descriptions* (substitute `param` into `{0}` placeholders, grep Concerto) — put these in a buff via `addGain({ concerto: n })` from the hook the text names, never the action's own, so a re-sync can't overwrite them
+3. skill/inherent *descriptions* (substitute `param` into `{0}` placeholders, grep Concerto) — put these in a buff (`gains: &[(Concerto, n)]` of a `Change`) on the moment the text names, never in the action's own, so a re-sync can't overwrite them
 
-the shared Concerto (engine/def/cast.ts, the game's buffs 3127, 1101002010, 3134) banks on its own on every press
+the shared Concerto (`engine/src/engine/eval.rs`, the game's buffs 3127, 1101002010, 3134) banks on its own on every press
 of a cast, each on the caster's own cooldown (game timer, so a time stop holds it), in the Concerto hover under
-the press's name: an Intro +10 (1.5s), a Liberation +20 (5s), a successful dodge (`Cast.PerfectDodge`) +10
+the press's name: an Intro +10 (1.5s), a Liberation +20 (5s), a successful dodge (`Cast::PerfectDodge`) +10
 (0.3s). an Intro's stacks with any of its own (Discernment's 10 + 10). a dodge
 counter's hidden +10 is the successful dodge's, never written on the counter. a Liberation's yields: a kit whose
-Liberations carry their own Concerto buffs in the game data writes them as `castConcerto` and never gets the
-shared one (Carlotta, Denia, Aemeath, Phrolova, Augusta, Hsin, Zani, Jianxin, Rebecca, Ciaccona,
+Liberations carry their own Concerto buffs in the game data has them on the cast (from the file, or its `casts`) and never
+gets the shared one (Carlotta, Denia, Aemeath, Phrolova, Augusta, Hsin, Zani, Jianxin, Rebecca, Ciaccona,
 Hiyuki); every other kit writes none on a Liberation.
 
-also: never write 0 over an existing value; "Resonance Cost" = liberation energy cost = `maxEnergy`.
+also: never write 0 over an existing value; "Resonance Cost" = liberation energy cost = the max Energy.
 
 the check: every rotation must reach 100 concerto or its outro can't fire.
 
@@ -377,14 +393,14 @@ the check: every rotation must reach 100 concerto or its outro can't fire.
 Assumptions for a kit implemented from its text alone. Everything else still follows the sections above. Swap the
 predictions for the game's own numbers once a client has them (`publish.py --build beta`), and list each in `docs/kits.md` # gaps until then.
 
-- every action is `endSkill: 60`, whatever the text describes; an Outro with no animation of its own stays 0, as in the
+- every action is `end_skill: Some(60)`, whatever the text describes; an Outro with no animation of its own stays 0, as in the
   released kits
-- every hit lands at the end of the animation: each bullet is `hitFrame: 60`, no `commitFrame`. a multi-hit press keeps
-  one bullet per hit the text lists, all on frame 60; a summon echo's hits too (`commitFrame: 0`, as every summon)
-- a Liberation adds `timestop: [0, 60]` and `motionStop: [0, 60]`; no other press gets either. a press whose text says she
-  "cannot be switched out" while casting it takes `blocks: { swap: 60 }`
-- set the usual `castPriority` (# frames) only, never `animPriority`
-- a predicted on-hit gain goes on a marker bullet at frame 60 (`element: null, type: null, subtype: null`), so it banks
+- every hit lands at the end of the animation: each bullet is `at: At::Frame(60)`, no `commit`. a multi-hit press keeps
+  one bullet per hit the text lists, all on frame 60; a summon echo's hits too (`commit: Some(0)`, as every summon)
+- a Liberation adds `timestop: Some((0, 60))` and `motion_stop: Some((0, 60))`; no other press gets either. a press whose text
+  says she "cannot be switched out" while casting it takes `blocks: Blocks { swap: Some(60), ..BLOCKS }`
+- set the usual `cast_priority` (# frames) only, never `anim_priority`
+- a predicted on-hit gain goes on a marker bullet at frame 60 (`element`, `kind` and `subtype` all `NONE`), so it banks
   with the press it belongs to
 - since every hit commits on the last frame, a cancel or dodge cancel saves nothing and can cost hits: press plainly unless
   the text gives a reason to cut

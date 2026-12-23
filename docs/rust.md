@@ -1,26 +1,32 @@
 # rust
-The engine, kits, gear, solver and precompute of `src/`, ported to `src_rust/` to run as WASM. The account and
-insights pages run on it, through `src/page/state/rust.ts` and `npm run wasm`; the other pages still run `src/`, on
-solves precomputed in Rust. The game rules both follow are in the other docs: this one holds what is only true of the
-port.
+The engine, kits, gear, solver and precompute, in `engine/`. Every page asks it for its teams, compiled to WASM
+(`web/page/state/rust.ts`, `npm run wasm` in `web/`), and the precompute runs it natively. The game's rules are in the other docs:
+this one is about the program.
 
 # layout
-`src_rust/src/` mirrors `src/`: `engine/`, `resonators/`, `weapons/`, `echoes/`, `solve/`. the engine is one folder of
-fewer, larger files: what `src/engine/` splits by step is one file by subject. on top of those:
+in `engine/`:
 
 | path | what it holds |
 | --- | --- |
+| `src/engine/` | the simulation, one file by subject: what a kit declares (`action.rs`, `gear.rs`, `resonator.rs`, `rotation.rs`), the game's own rules (`mechanics.rs`), the fight and its clock (`fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs`), the damage math (`eval.rs`, `stats.rs`) and its record (`trace.rs`) |
+| `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team |
+| `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
+| `src/solve/` | the build search, and the team run it scores |
 | `build.rs` | turns `import/` into tables at compile time; a kit names its rows with `play(M1310, "...")` |
-| `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/` (# gear), and the base stats and talents of `import/resonators.json` (# resonators) |
-| `src/site/` | what a page asks and is answered: solves, a traced fight, the catalog, the precompute |
+| `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/` (# gear), and what each resonator is from `import/resonators.json` (# resonators) |
+| `src/site/` | what a page asks and is answered: solves, a traced fight, the catalog; the precompute and the `kits` command |
 | `src/wasm.rs` | the functions the WASM exports |
 | `src/main.rs` | the command line below |
 | `tests/` | team and loadout lists that hold together, and rated main stats against their own fights |
 
 # resonators
-- base stats and talents are in no kit: `import/resonators.json` has them by the resonator's id, and
-  `Resonator::stats()` and `Resonator::talents()` read it. what a loadout has past them goes on its gear (the
-  Waybreaker's mechsuit level is its weapon)
+- `import/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
+  type, body, max Energy, Forte caps, base stats and talents. a kit writes none of them: `r.element()`, `r.stats()` and
+  the like read them. what a loadout has past them goes on its gear (the Waybreaker's mechsuit level is its weapon)
+- a Forte cap there is 0 where no play fills or spends the gauge. a kit that counts a gauge in units of its own, or
+  leaves one out, gives its three caps as `max_forte: Some(..)`
+- `body: Some(..)` is for a kit that plays another body's moves than its id's (Spectro Rover, id 1501 with the female
+  1502's)
 - a play's hits bring their damage type, one each. a cast gives none: a hit the kit writes by hand (`At::Frame`,
   `At::BehindEach`) needs a `kind`, on its bullet or on its action. an action's `kind` also stands over its plays'
 - a play that deals another type in some state has its own key: name that one, not a `kind` (Camellya's Pruning)
@@ -33,22 +39,22 @@ writes from the game's rows (its `docs/gear.md`: making the files, what each row
 A name in `src/echoes/` or `src/weapons/` is one line:
 ```rust
 HERON_MAINSLOT [HERON] = echo_with("Impermanence Heron", heron);        // its casts in brackets, in order
-MOONLIT_CLOUDS = sonata("Moonlit Clouds");
-VERDANT_SUMMIT = weapon(Rarity::Limited, "Verdant Summit");             // its tier is not in the game's data
+MOONLIT_CLOUDS = sonata("Moonlit Clouds", MOONLIT_CLOUDS_FIVE);
+VERDANT_SUMMIT = weapon(Rarity::Limited, "Verdant Summit", VERDANT_SUMMIT_GEAR); // its tier is not in the game's data
 ```
 
-- an entry has its stats, casts and buffs. a buff says what it is given `on`, `to` whom, for how many `seconds`. one
-  given on an Outro only while something else is `ready` has the seconds of that too. a list of five numbers is one a
-  refinement
-- `"special": true`: it does something this doesn't fit. its stats, cost and frames are there and its buffs are not:
-  they are written in Rust, with `echo_with`, `sonata_with` or `weapon_with`. without, using it panics with its name
-- `echo_with` takes a function that edits the mainslot and its casts. it also corrects one that isn't special
-- `sonata_with` and `weapon_with` take what the last piece or the weapon does as `Gear`, in place of the entry's
-  buffs. the entry's name and stats are added to it
+- an entry has only what always holds: its stats, an echo's cost and casts, a sonata's echoes, a weapon's type. a list
+  of five numbers is one a refinement. every buff is written in Rust, until buffs have an export of their own
+- `sonata` takes what its last piece does as `Gear`, `weapon` what it does at each of its five refinements (`ranks!`).
+  the entry's name and stats are added to it
+- `echo` is for one that only deals damage. an entry with `"buffs": true` does more, and using it through `echo` panics
+  with its name: `echo_with` takes a function that edits the mainslot and its casts. it also corrects any other echo
+- `readies_outro!` writes the edit of an echo that only readies a buff for the next Outro, `gaze!` and
+  `CONCERTO_ON_SKILL` (`weapons/shared.rs`) the effects several 4-star weapons share
 - a weapon only had at one refinement is another name: `MARCATO_R5 = only(&MARCATO[4])`
 
 # commands
-from `src_rust/`:
+from `engine/`:
 
 ```
 cargo build --release                            # `--profile quick` in its place while working on a kit
@@ -56,6 +62,7 @@ cargo test --release
 cargo run --release -- trace builds.txt          # every moment of each fight, then its totals
 cargo run --release -- bench builds.txt 20       # how long a team takes, over 20 rounds
 cargo run --release -- solve requests.txt        # one JSON request a line, one answer a line
+cargo run --release -- kits                      # every press of every kit and echo as JSON, for wuwa_extract to check
 cargo run --release -- precompute <folder>       # every team's solves: `npm run precompute`
 cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 ```
@@ -70,8 +77,10 @@ one JSON request, one JSON answer, `{"error": why}` where it can't be met:
 | request | answer |
 | --- | --- |
 | `{"catalog": true}` | every loadout with its options, every team, the costs |
-| `{"team": [[loadout id, main DPS], ...], "filters": {...}, "picks": null, "listed": true}` | the solve, packed as in `shipped/solves/`. `picks` in place of null, one a member, scores that build alone |
-| `{"trace": true, "team": [...], "picks": [...]}` | the fight press by press, and the ER each member wears and needs, with who filled the bar for the Liberation that asks for most |
+| `{"team": [[loadout id, main DPS], ...], "filters": {...}, "picks": null, "listed": true}` | the solve, packed as in `web/solved/solves/`. `picks` in place of null, one a member, scores that build alone |
+| `{"team": [...], "builds": [picks, ...]}` | each of these builds as it is, nothing searched for, packed like a solve |
+| `{"team": [...], "picks": [...], "mainstatsOf": 1}` | that build on every main stat this member may take, the best first |
+| `{"trace": true, "team": [...], "picks": [...]}` | the fight press by press (`src/site/report.rs`): its rows with the stats, gauges and buffs behind them, the ER each member wears and needs, with who filled the bar for the Liberation that asks for most, their ER rolls and substats, and the score as a solve's row has it |
 
 WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it and gives the answer's length,
 `answer()` its address. the page provides `progress(share)` and `panicked(address, length)` in a module named `page`.
@@ -88,23 +97,8 @@ WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it
 - an enum that can be left out has a value for it (`Position::Any`, `Trigger::Never`, `Kind::None`), and a priority of 0
   is none. on a bullet the tag `ANY` takes its action's, `NONE` has none
 
-# where it differs from `src/`
-each is a fault of `src/` that the port does not carry:
-- a high-substats build is held to its Energy need like any other. `src/solve/teamrun.ts` skips `highSubs` members in
-  its guard and in its check for a rerun
-- a tick inside a long wait lands on its own frame, with the buffs and stacks of that frame. `src/` runs the whole wait
-  first
-- an end hook reads the stacks held at the end, not those its last hit froze
-- the end of a cast stays with the resonator who cast it, also when they have swapped out
-- sums a hair under a whole number are rounded down only past 1e-7, so no ATK or ER point is lost to a float
-- ER worn to exactly its need leaves no window open
-- a resonator who hands over and comes straight back in does not wait for their own Intro's cooldown
-- a team led by the only member with a `.previsit()` is refused: `src/` plays the leader's pre-visit off their own Outro.
-  a team with one way to put its rotations together is checked by `playable()` like any other
-
 # what is switched off
-rules of the game that `src/` plays, written in the port too but off: each has a switch in `rules`, in `engine/mod.rs`.
-a rule switched on plays as in `src/`. switching them off changed no result in the best builds of every team at S0R1 and
+rules of the game that are written but off: each has a switch in `rules`, in `engine/mod.rs`. switching them off changed no result in the best builds of every team at S0R1 and
 S6R5 (2,661) and picked no other build:
 
 | switch | the rule |
@@ -113,16 +107,15 @@ S6R5 (2,661) and picked no other build:
 | `SWAP_COOLDOWN` | nobody is swapped back to within 60 frames |
 | `FADE` | whoever leaves stays there 18 frames longer |
 
-`src/` also has a wait of its own for a plain swap's input and for an Outro's Concerto. the port has neither: every press
-is held until it is valid, an Outro for its bar like any other (`Wait Outro - ...` in the log), and its 10 frames of
-input are part of the press it cuts.
+nothing waits by a rule of its own: every press is held until it is valid, an Outro for its bar like any other
+(`Wait Outro - ...` in the log), and a swap's 10 frames of input are part of the press it cuts.
 
 in 4,200 random fights, `FADE` refuses one that plays without it and the others change none. a kit writes its stamina as
 it always did: it does nothing until the switch is on.
 
 # what each rule is worth
 what a team's DPS moves by with one rule taken out, over the best builds of the teams on the site (752): the change one
-build in a hundred exceeds, then the largest. nothing left in the port stays under 1% for all of them.
+build in a hundred exceeds, then the largest. nothing left stays under 1% for all of them.
 
 | rule | 1 in 100 | largest |
 | --- | --- | --- |
@@ -143,6 +136,3 @@ build in a hundred exceeds, then the largest. nothing left in the port stays und
 
 a timestop is worth 44%, and a hit that a cut loses 15%. ignoring where a press can be made from (ground or air)
 changes almost nothing, but 880 of the 2,661 rotations are then refused.
-
-a traced fight names some lines another way: groups are made by one rule (`Move 1` + `Move 2` reads `Move 12`), where a
-few kits in `src/` word their own.

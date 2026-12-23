@@ -1,7 +1,7 @@
 
 #
-
-
+fix all kits.md gaps
+remove iris moe and wuwalab references
 
 #
 continue with kit export
@@ -10,9 +10,9 @@ continue with kit export
 llm interface
 generate all team pages??
 
-#
-fix all kits.md gaps
-remove iris moe and wuwalab references
+# hide
+account dps maxxer
+insights page
 
 # summon input
 fix summon echoes

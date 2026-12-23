@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phrololab colours</title>
-<link rel="stylesheet" href="../src/page/index.css">
+<link rel="stylesheet" href="../web/page/index.css">
 <style>
   body.colorpage { height: auto; overflow: auto; display: block; padding: 0 26px 60px; background: var(--page); }
   .colorpage .topnav { margin: 0 -26px 0; position: sticky; top: 0; }
@@ -165,7 +165,7 @@
 </div>
 
 <script type="module">
-  import { wireThemeToggle } from "../dist/tools/page/ui/theme.js";
+  import { wireThemeToggle } from "./theme.js";
   wireThemeToggle();
   const root = document.documentElement;
   const kit = document.getElementById("kit");
@@ -176,7 +176,7 @@
         : getComputedStyle(root).getPropertyValue(el.dataset.var).trim();
     }
   };
-  const { RESONATOR_HUE } = await import("../dist/tools/page/model.js");
+  const { RESONATOR_HUE } = await import("./model.js");
   const pick = document.getElementById("kitPick");
   pick.innerHTML = [...RESONATOR_HUE].sort(([a], [b]) => a.localeCompare(b))
     .map(([name, hue]) => `<option value="${hue}">${name}</option>`).join("");

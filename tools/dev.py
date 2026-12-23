@@ -1,8 +1,6 @@
 import ctypes
-import hashlib
 import json
 import os
-import re
 import shutil
 import socket
 import subprocess
@@ -15,38 +13,41 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE = ROOT / "dist" / "site"
-SHIPPED = ROOT / "shipped"
+WEB = ROOT / "web"
+CRATE = ROOT / "engine"
+SITE = WEB / "dist" / "site"
+SOLVED = WEB / "solved"
 BUNDLE = SITE / "bundle"
-LOGS = ROOT / "dist"
+LOGS = WEB / "dist"
 WASM = SITE / "wasm" / "phrololab.wasm"
-TSC = ROOT / "node_modules" / "typescript" / "bin" / "tsc"
-ESBUILD = ROOT / "node_modules" / "esbuild" / "bin" / "esbuild"
+TSC = WEB / "node_modules" / "typescript" / "bin" / "tsc"
+ESBUILD = WEB / "node_modules" / "esbuild" / "bin" / "esbuild"
 DEFAULT_PORT = 8731
 
 CARGO_ARGS = [
-    "rustc", "--manifest-path", "src_rust/Cargo.toml", "--profile", "quick", "--target", "wasm32-unknown-unknown",
+    "rustc", "--manifest-path", "engine/Cargo.toml", "--profile", "quick", "--target", "wasm32-unknown-unknown",
     "--lib", "--crate-type", "cdylib", "--", "-Zthreads=8", "-Cstrip=symbols",
 ]
 # lets the stable compiler take -Zthreads, which reads the crate on several cores
 CARGO_ENV = {**os.environ, "RUSTC_BOOTSTRAP": "1"}
-CARGO_WASM = ROOT / "src_rust" / "target" / "wasm32-unknown-unknown" / "quick" / WASM.name
-CARGO_LOG = ROOT / "src_rust" / "target" / "cargo.log"
+CARGO_WASM = CRATE / "target" / "wasm32-unknown-unknown" / "quick" / WASM.name
+CARGO_LOG = CRATE / "target" / "cargo.log"
 ESBUILD_ARGS = [
-    "src/page/index.ts", "src/page/team.ts", "src/page/tierlist.ts", "src/page/resonators.ts", "src/page/account.ts",
-    "src/page/insights.ts", "src/page/state/rustworker.ts", "src/solve/solver.ts", "--bundle", "--splitting", "--format=esm",
+    "page/index.ts", "page/team.ts", "page/tierlist.ts", "page/resonators.ts", "page/account.ts",
+    "page/insights.ts", "page/state/rustworker.ts", "--bundle", "--splitting", "--format=esm",
     "--outdir=dist/site/bundle", "--entry-names=[name]", "--log-level=warning",
     "--minify", "--sourcemap",
 ]
 # the modules the pages under tools/ load
 TOOLS_ARGS = [
-    "src/page/detail/backdropanim.ts", "src/page/model.ts", "src/page/ui/banners.ts", "src/page/ui/theme.ts", "src/resonators/teams.ts",
-    "--bundle", "--splitting", "--format=esm", "--outbase=src", "--outdir=dist/tools", "--log-level=warning",
+    "page/detail/backdropanim.ts", "page/model.ts", "page/game/catalog.ts", "page/ui/banners.ts",
+    "page/ui/theme.ts", "page/state/rustworker.ts", "--bundle", "--splitting", "--format=esm",
+    "--outdir=dist/site/tools", "--entry-names=[name]", "--log-level=warning",
 ]
 
 WATCH_EXTS = {".html", ".css", ".js", ".wasm"}
 SKIP_DIRS = {"node_modules", ".git", "target", "__pycache__"}
-BUILT = (("dist", "site", "bundle"), ("dist", "site", "wasm"))
+BUILT = (("web", "dist", "site", "bundle"), ("web", "dist", "site", "wasm"))
 POLL_SECONDS = 2.0
 RUST_POLL_SECONDS = 0.5
 SETTLE_SECONDS = 0.15
@@ -54,125 +55,17 @@ RESCAN_SECONDS = 30
 FAILED_SECONDS = 3
 _changed = threading.Event()
 
-# a checksum, not a counter: pages key their solve cache on it, so it must survive a restart
+# a checksum, not a counter, so it survives a restart
 _stamp = "0"
 _lock = threading.Lock()
 
-_solve_stamp = b'{"global":"0","kits":{}}'
-SOLVER_ROOT = ROOT / "src" / "solve" / "solver.ts"
-KITS_DIR = ROOT / "src" / "resonators"
-_IMPORT = re.compile(r'(?:\bfrom\s*|\bimport\s*\(?\s*)"(\.{1,2}/[^"]+)"')
-_KIT_NAME = re.compile(r'new Resonator\(\{.{0,400}?\bname:\s*"([^"]+)"', re.S)
-_code_cache: dict[str, str] = {}
-
-
-def _code_of(text: str) -> str:
-    if (hit := _code_cache.get(text)) is not None:
-        return hit
-    out, i, n = [], 0, len(text)
-    braces = []  # per open `${`: the brace depth its code started at
-    depth, prev = 0, ""  # prev: the last code char, to tell a regex `/` from division
-
-    def template_end(i: int) -> int:
-        while i < n:
-            if text[i] == "\\":
-                i += 2
-            elif text[i] == "`":
-                return i + 1
-            elif text.startswith("${", i):
-                braces.append(depth)
-                return i + 2
-            else:
-                i += 1
-        return i
-
-    while i < n:
-        c = text[i]
-        if text.startswith("//", i):
-            j = text.find("\n", i)
-            i = n if j < 0 else j
-        elif text.startswith("/*", i):
-            j = text.find("*/", i + 2)
-            i = n if j < 0 else j + 2
-        elif c.isspace():
-            while i < n and text[i].isspace():
-                i += 1
-            out.append(" ")
-        elif c in "'\"":
-            j = i + 1
-            while j < n and text[j] != c and text[j] != "\n":
-                j += 2 if text[j] == "\\" else 1
-            out.append(text[i:j + 1])
-            i, prev = j + 1, c
-        elif c == "`" or (c == "}" and braces and depth == braces[-1]):
-            if c == "}":
-                braces.pop()
-            j = template_end(i + 1)
-            out.append(text[i:j])
-            i, prev = j, "`"
-        elif c == "/" and (prev == "" or prev in "(,=:[!&|?{};+-*%<>~^"):
-            j, klass = i + 1, False
-            while j < n and text[j] != "\n" and (klass or text[j] != "/"):
-                if text[j] == "\\":
-                    j += 1
-                elif text[j] == "[":
-                    klass = True
-                elif text[j] == "]":
-                    klass = False
-                j += 1
-            out.append(text[i:j + 1])
-            i, prev = j + 1, "/"
-        else:
-            depth += (c == "{") - (c == "}")
-            out.append(c)
-            i, prev = i + 1, c
-    code = "".join(out)
-    if len(_code_cache) > 4000:
-        _code_cache.clear()
-    _code_cache[text] = code
-    return code
-
-
-def _solve_stamps() -> bytes:
-    texts, deps, todo = {}, {}, [SOLVER_ROOT]
-    while todo:
-        p = todo.pop()
-        if p in texts:
-            continue
-        try:
-            texts[p] = _code_of(p.read_text(encoding="utf-8"))
-        except OSError:
-            continue
-        deps[p] = [(p.parent / re.sub(r"\.js$", ".ts", m)).resolve() for m in _IMPORT.findall(texts[p])]
-        todo.extend(deps[p])
-    kit_files = {p for p in texts if p.parent.parent == KITS_DIR}
-    kits = {p: m.group(1) for p in kit_files if (m := _KIT_NAME.search(texts[p]))}
-    importers = {}
-    for p in kit_files:
-        for d in deps.get(p, []):
-            importers.setdefault(d, []).append(p)
-    digest = lambda files: hashlib.sha1("".join(hashlib.sha1(texts[f].encode()).hexdigest() for f in sorted(files)).encode()).hexdigest()[:12]
-    stamps = {}
-    for p, name in kits.items():
-        seen, todo = set(), [p]
-        while todo:
-            q = todo.pop()
-            if q in seen or q not in kit_files:
-                continue
-            seen.add(q)
-            todo.extend(deps.get(q, []))
-            # the kit's own extra files import it, not the other way round
-            todo.extend(f for f in importers.get(q, []) if f not in kits)
-        stamps[name] = digest(seen)
-    out = {"global": digest(f for f in texts if f not in kit_files), "kits": stamps}
-    return json.dumps(out, sort_keys=True).encode()
 
 def _wanted(rel: str) -> bool:
-    # of dist/ only what a page loads
+    # of web/dist/ only what a page loads
     parts = rel.replace("\\", "/").split("/")
     if Path(parts[-1]).suffix not in WATCH_EXTS or SKIP_DIRS.intersection(parts):
         return False
-    return parts[0] != "dist" or tuple(parts[:3]) in BUILT
+    return parts[:2] != ["web", "dist"] or tuple(parts[:4]) in BUILT
 
 
 def _snapshot() -> dict:
@@ -180,7 +73,7 @@ def _snapshot() -> dict:
     for folder, dirs, files in os.walk(ROOT):
         at = Path(folder).relative_to(ROOT).parts
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS
-                   and (at[:1] != ("dist",) or (*at, d)[:3] in BUILT or (*at, d) == BUILT[0][:2])]
+                   and (at[:2] != ("web", "dist") or (*at, d)[:4] in BUILT or (*at, d) == BUILT[0][:3])]
         for f in files:
             p = os.path.join(folder, f)
             if _wanted(os.path.relpath(p, ROOT)):
@@ -251,18 +144,17 @@ def _sweep_chunks() -> None:
 
 def _stamp_pages() -> None:
     try:
-        subprocess.run(["node", str(ROOT / "tools" / "build" / "stamp.mjs")], cwd=ROOT, capture_output=True, timeout=30,
+        subprocess.run(["node", str(WEB / "build" / "stamp.mjs")], cwd=ROOT, capture_output=True, timeout=30,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
         pass
 
 
 def _watch_loop() -> None:
-    global _stamp, _solve_stamp
+    global _stamp
     last = _snapshot()
     with _lock:
         _stamp = str(zlib.crc32(repr(sorted(last.items())).encode()))
-        _solve_stamp = _solve_stamps()
     polling = not _watch_folder(ROOT)
     if polling:
         print(f"hot reload by scanning every {POLL_SECONDS:g} s (no change watcher)")
@@ -279,21 +171,19 @@ def _watch_loop() -> None:
             _sweep_chunks()
             _stamp_pages()
             cur = _snapshot()
-            solve = _solve_stamps()
             with _lock:
                 _stamp = str(zlib.crc32(repr(sorted(cur.items())).encode()))
-                _solve_stamp = solve
             last = cur
 
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
-    # what isn't in the built site is served from what is shipped, then off the repo: assets, vendor, tools
+    # what isn't in the built site is served from what is solved, then off the repo: assets, vendor, tools
     def translate_path(self, path):
         built = super().translate_path(path)
         within = Path(built).relative_to(SITE)
-        return next((str(p) for p in (SITE / within, SHIPPED / within) if p.exists()), str(ROOT / within))
+        return next((str(p) for p in (SITE / within, SOLVED / within) if p.exists()), str(ROOT / within))
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, must-revalidate")
@@ -307,15 +197,6 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
                 body = _stamp.encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/plain")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return
-        if self.path == "/__solvestamp":
-            with _lock:
-                body = _solve_stamp
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -392,7 +273,7 @@ def reap_orphans() -> list[int]:
                 return True
         return False
 
-    mine = str(ROOT / "node_modules").lower()
+    mine = str(WEB / "node_modules").lower()
     orphans = [pid for pid, (_, cmd, name) in procs.items()
                if ("node" in name or "esbuild" in name) and mine in cmd and "--watch" in cmd and not owned(pid)]
     for pid in orphans:
@@ -436,19 +317,18 @@ def kill_with_me() -> None:
 
 def start_watcher(name: str, bin_path: Path, args: list[str]) -> subprocess.Popen | None:
     if not bin_path.exists():
-        print(f"no node_modules/{name} — run `npm install`; serving without it")
+        print(f"no web/node_modules/{name}: run `npm install` in web/; serving without it")
         return None
     LOGS.mkdir(exist_ok=True)
     log = open(LOGS / f"{name}.log", "w", encoding="utf-8", buffering=1)
     return subprocess.Popen(
-        ["node", str(bin_path), *args], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+        ["node", str(bin_path), *args], cwd=WEB, stdout=log, stderr=subprocess.STDOUT,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
 
 
 def _rust_edited() -> float:
-    crate = ROOT / "src_rust"
-    sources = [crate / "build.rs", crate / "Cargo.toml", *(crate / "src").rglob("*.rs"), *(ROOT / "import").rglob("*.json")]
+    sources = [CRATE / "build.rs", CRATE / "Cargo.toml", *(CRATE / "src").rglob("*.rs"), *(ROOT / "import").rglob("*.json")]
     try:
         return max(p.stat().st_mtime for p in sources)
     except OSError:
@@ -466,7 +346,7 @@ def _build_wasm() -> None:
         WASM.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(CARGO_WASM, WASM)
     else:
-        print("src_rust does not build, the pages keep the last WASM: src_rust/target/cargo.log", flush=True)
+        print("engine/ does not build, the pages keep the last WASM: engine/target/cargo.log", flush=True)
 
 
 def _wasm_loop() -> None:
@@ -563,7 +443,7 @@ def main() -> int:
 
     if "--detach" in args:
         detach()
-        print(f"serving http://127.0.0.1:{port}/index.html in the background (dist/dev.log)")
+        print(f"serving http://127.0.0.1:{port}/index.html in the background (web/dist/dev.log)")
         return 0
 
     if reaped := reap_orphans():

@@ -16,6 +16,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,15 +27,16 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm run shipped
+          cache-dependency-path: web/package-lock.json
+      - run: npm run solved
       - run: npm ci
       - run: npm run build
       - run: |
           rm dist/site/bundle/*.map
-          cp -r assets vendor shipped/solves shipped/wasm dist/site/
+          cp -r ../assets ../vendor solved/solves solved/wasm dist/site/
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist/site
+          path: web/dist/site
 
   deploy:
     needs: build

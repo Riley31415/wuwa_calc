@@ -11,9 +11,9 @@ How a resonator gets its art: the static banner, the animated set, and the tools
   - `static/<id>/`: the five standard resonators, who have no animated set: `art.webp`, their see-through convene art,
     laid over `backdrop.webp`, a convene backdrop, both the whole 1920×1080 screen (# sources)
   - `animated/<id>/`: the game's Spine set, with the `plate.webp` and `firstframe.webp` made for it (below)
-  - `preview/<id>@<scale>x.webp`: made for the resonators page (`src/page/resonators.ts`), which shows them at
+  - `preview/<id>@<scale>x.webp`: made for the resonators page (`web/page/resonators.ts`), which shows them at
     360×90: cut at exactly that, 1.5× and 2×, so the browser never has to shrink one far, which blurs it
-- the full banner (`bannerLayers`, ids in `BANNER_ART`, `src/page/ui/banners.ts`): the drip art, or the static one for
+- the full banner (`bannerLayers`, ids in `BANNER_ART`, `web/page/ui/banners.ts`): the drip art, or the static one for
   the ids in `STATIC_BANNER` (no drip art). A team page's backdrop uses it where
   there is no animated set
 - a preview is cut by `python tools/banners/preview.py [id ...]` from the drip art, else the alt art, else
@@ -28,7 +28,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
      (`.backdrop.waiting`), so the plate never shows with its hole empty. A resonator with no set gets their
      banner instead. team.html's head script does the same from the first paint, off what the page kept for
      that team code (`keepBackdrop`)
-  2. the player (`src/page/detail/backdropanim.ts`) takes over from the first frame once it has drawn one
+  2. the player (`web/page/detail/backdropanim.ts`) takes over from the first frame once it has drawn one
 - the player draws the plate under the stage into its own canvas and lays the set over it in linear light, as
   the game does. Its glows are additive: a see-through canvas left the browser to add that light in sRGB,
   which lifts a glow's faint tail into a hard-edged shape (Hiyuki's wisps, Dec 11 2026); the banner shows them
@@ -69,7 +69,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
   refuses a plain download: fetch it from a wiki page open in `browse.py`'s Chrome
 - the Waybreaker's drip art (7101) is the wiki's `Strider Mechsuit.png`, its official announcement, name printed on
 - Anna's and Lucielle's drip art (1213, 1513) is the wiki's `<name> Character Sheet.png`, name printed on. Their plates
-  are painted from the convene screen instead (`setup.py screen`, kept in `dist/banners/screens/`): the set's
+  are painted from the convene screen instead (`setup.py screen`, kept in `web/dist/banners/screens/`): the set's
   convene idle at frame 0 over its convene backdrop (`T_LuckdrawBg<name>_R`), the set placed and scaled as its
   `UiItem_LuckdrawRole<name>` prefab lays it out (`../wuwa_extract` `scripts/lgui_prefab.py`). No name text or UI. The
   game puts the character right of centre (its UI goes on the left), and the set runs past the screen's edges
@@ -90,7 +90,7 @@ Nine fan pieces for 4.0, from the official fan account 鸣潮先行公约
 (`https://www.bilibili.com/opus/1284604227005448290`, Dec 22 2026), scaled to 1920×1080.
 - ids: 1213 Anna, 1512 Lily, 1513 Lucielle, whose previews use their drip art instead. The unreleased
   go by name until they have an id: `april`, `cairn`, `gordia`, `iya`, `simulsys`, `amethyst`. The resonators page
-  lists them grayed out, by the patch in `UNRELEASED` (`src/page/resonators.ts`), and not by attribute
+  lists them grayed out, by the patch in `UNRELEASED` (`web/page/resonators.ts`), and not by attribute
 - the post names no characters: they were told apart by eye. `amethyst` is matched to the textures of the client's
   `R2T1AimoxishiMd10011`, and isn't announced
 - artists, as the post lists them (it doesn't say who drew which): 九钱算六卦, -inoriac-, KANA酱, 大地寂寂, 来自异世界的雨,
@@ -161,7 +161,7 @@ noted). Animated: the client folder of `assets/banners/animated/<id>/` (`sets.js
 1. the set exported in `../wuwa_extract` (its README), and `python tools/dev.py` running (the still and frame
    steps drive the shipped player through it)
 2. `python tools/banners/setup.py all <id>:<folder>`: banner, set, measure, screen, shrink, still, fit, frame
-3. add what it prints to `src/page/ui/banners.ts`: the id to `BANNER_ART`, `[id, [x, y, w, a]]` to
+3. add what it prints to `web/page/ui/banners.ts`: the id to `BANNER_ART`, `[id, [x, y, w, a]]` to
    `ANIMATED_ART`. A set needs its banner: with none there is no plate, and it isn't listed. A banner with no set
    whose subject is off the middle gets its centre in `BANNER_FOCUS`
 4. add its line to `FACES` in `tools/banners/preview.py` and run that for the id
@@ -176,10 +176,10 @@ frame step needs python playwright.
 - `setup.py`: the steps
   - `banner`: the static banner, as in # sources
   - `set`: the animated set, as in # sources (`<id>:<folder>`, or a plain id for the folder in `sets.json`), its
-    full-size page also kept in `dist/banners/full/<id>.webp`. It overwrites the set's shipped files
+    full-size page also kept in `web/dist/banners/full/<id>.webp`. It overwrites the set's shipped files
   - `measure`: `measure.cjs` reads each set's setup pose (bounds and texels per skeleton unit, the
     player's `texelsPerUnit`) into `sets.json`
-  - `screen`: the convene screen of the ids in `LETTERED`, whose drip art can't be painted into a plate, into `dist/banners/screens/`
+  - `screen`: the convene screen of the ids in `LETTERED`, whose drip art can't be painted into a plate, into `web/dist/banners/screens/`
   - `shrink`: `texture.webp` = the full page at half the width where a 1280 canvas draws the lower-quartile
     density 1:1, resampled premultiplied
   - `still`: the set's setup pose (every attachment, so the plate's hole covers all the idle shows) as the
@@ -196,12 +196,12 @@ frame step needs python playwright.
 - `animtest.html`: the player on one set, with the shipped look plus what it could be (below)
 - `sets.json`: the shrunk width, the full-res canvas side (the sharpest tenth at 1:1, at most 4096) and the
   ground colour per set
-- `dist/banners/full/`: the full-size pages, rebuilt by `set`. `animtest.html`'s full-res mode draws them
+- `web/dist/banners/full/`: the full-size pages, rebuilt by `set`. `animtest.html`'s full-res mode draws them
 - `fit/`: `fit.json`, a few KB: what animtest.html lays a set out by. The site never reads it
-- `dist/banners/still/`: each set's setup-pose still, rebuilt by `still`: what `fit` matches to the banner and `frame` takes
+- `web/dist/banners/still/`: each set's setup-pose still, rebuilt by `still`: what `fit` matches to the banner and `frame` takes
   the ground colour from. The site never reads it
 - `models/`: `lama.onnx`, ~90 MB, re-downloadable
-- no image is kept under `tools/`: `dist/banners/` holds what the steps make and reuse. It and `models/` are in
+- no image is kept under `tools/`: `web/dist/banners/` holds what the steps make and reuse. It and `models/` are in
   .gitignore. The rest is committed, and GitHub Pages serves the branch as
   committed: a committed file here is public, though no page of the site loads it
 
@@ -234,7 +234,7 @@ background with no second copy of itself.
   stage, attach bottom (the stage covering the window, the banner scaled around it, its edges bare where the banner is
   narrower), center banner (the banner covering the window centred, the set on its fit)
 - Anchor: the art's bottom edge at the window's bottom (shipped), or centred (the old page)
-- Textures: shipped, or full res from `dist/banners/full/`
+- Textures: shipped, or full res from `web/dist/banners/full/`
 - URL only: `side=<px>` sets the canvas's side, `pose=setup` holds the setup pose (both for `setup.py still`)
 - Set: hidden shows the plate alone
 - Who: the sets, then each `BANNER_ART` id with no set (1301 Calcharo, ...), shown as the page shows them: the
