@@ -1,6 +1,6 @@
-import { bestKey } from "../solve/solver.js";
-import { breathe, cancelQueued } from "./state/pool.js";
-import { runTeam } from "../solve/teamrun.js";
+import { bestKey } from "./game/picks.js";
+import { runOf, scoreBuilds } from "./game/run.js";
+import { cancelQueued } from "./state/pool.js";
 import { TEAMS, filters, results, bestPicks, teamWanted, teamRows, setVisibleRows, visibleRows } from "./model.js";
 import type { TeamRow } from "./model.js";
 import { applyHash, syncHash, hashParams, pageUrl } from "./state/hash.js";
@@ -23,13 +23,12 @@ function leaveForTeam(): boolean {
   return true;
 }
 
-async function runPins(rows: TeamRow[], stale: () => boolean): Promise<void> {
-  for (const row of rows) {
-    if (results.has(row.key)) continue;
-    if (stale()) return;
-    results.set(row.key, runTeam(row.teamKey, row.members, row.combo));
-    await breathe();
-  }
+// A pinned build no solve lists
+async function runPins(rows: TeamRow[]): Promise<void> {
+  await Promise.all(rows.filter((row) => !results.has(row.key)).map(async ({ key, teamKey, members, combo, picks }) => {
+    const [score] = await scoreBuilds(members, [picks]);
+    results.set(key, runOf(teamKey, members, combo, picks, score!));
+  }));
 }
 
 let generation = 0;
@@ -73,7 +72,7 @@ async function refresh(): Promise<void> {
     if (stale()) return;
     saveSolves();
     const rows = teamRows();
-    await runPins(rows, stale);
+    await runPins(rows);
     if (stale()) return;
     setVisibleRows(rows);
     route(true);
@@ -106,9 +105,9 @@ async function boot(): Promise<void> {
     if (el?.dataset.team) location.assign(pageUrl(el.dataset.team));
   });
   applyHash();
+  syncHash(null);
   await loadSolves();
   await refresh();
-  syncHash(null);
 
   addEventListener("hashchange", () => {
     if (applyHash()) {

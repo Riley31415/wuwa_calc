@@ -12,6 +12,15 @@ fn every_loadout_has_its_own_id() {
 }
 
 #[test]
+fn every_damaging_hit_has_a_type() {
+    for a in LOADOUTS.iter().flat_map(|l| l.resonator.actions) {
+        for shot in a.press().shots.iter().filter(|shot| shot.mv > 0.0) {
+            assert!(shot.word >> 6 & 0x3f != 0, "{} at {}: its kit gives no `kind`", a.press().name, shot.at);
+        }
+    }
+}
+
+#[test]
 fn every_listed_team_has_rotations_that_go_together() {
     for team in TEAMS.iter() {
         let names: Vec<&str> = team.members.iter().map(|m| m.of.resonator.name).collect();

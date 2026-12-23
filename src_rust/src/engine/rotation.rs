@@ -405,8 +405,6 @@ pub struct Step {
     pub every_other: bool,
     // Stays where a fight from rest could open past it.
     pub no_skip: bool,
-    // Has had the wait a swap asks for.
-    pub waited: bool,
     // The visit an Intro opens.
     pub visit: Visit,
     // Not the active member's.
@@ -422,7 +420,6 @@ pub const STEP: Step = Step {
     rides: None,
     every_other: false,
     no_skip: false,
-    waited: false,
     visit: Visit::Every,
     who: None,
     gear: None,

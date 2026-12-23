@@ -104,7 +104,6 @@ static SPOTLIGHT: Action = Action {
 static CLEAR_AS_DAY: Action = Action {
     label: "Clear As Day",
     cast: Cast::Liberation,
-    kind: ECHO,
     plays: &[play(M1109, "1109401 AM_Burst01")],
     needs: &[Need::Least(Forte1, 150.0)],
     lacks: &[&REMINISCENCE],
@@ -163,7 +162,6 @@ static UBA3: Action = Action {
 };
 static LETTING_IT_GO: Action = Action {
     label: "Letting It Go",
-    kind: ECHO,
     plays: &[play(M1109, "1109103 AM_Attack_Sp04").alone()],
     input: Input::Auto,
     input_priority: 2,
@@ -349,17 +347,13 @@ static REMEMBRANCE: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Lucilla: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 pub static LUCILLA_RESONATOR: Resonator = Resonator {
     id: 1109,
     name: "Lucilla",
     element: GLACIO,
     weapon: WeaponType::Rectifier,
     body: Body::FemaleXL,
-    stats: &[(BaseHp, 12237.5, ANY), (BaseAtk, 375.0, ANY), (BaseDef, 1197.7756, ANY)],
     gear: Gear { name: "Lucilla", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: [150.0, 0.0, 0.0],
     actions: &[

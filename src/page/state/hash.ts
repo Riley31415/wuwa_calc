@@ -1,20 +1,16 @@
-import { AXES, scopedKey, weaponBase, bestKey, comboOf } from "../../solve/solver.js";
-import type { Pick, Axis, TeamCost, ScopedCompare, Filters } from "../../solve/solver.js";
-import { ALL_TEAMS, teamKey, teamAt } from "../../resonators/teams.js";
+import { ALL_TEAMS, currentLoadout, teamKey, teamAt } from "../game/catalog.js";
+import { AXES, scopedKey, bestKey, comboOf } from "../game/picks.js";
+import type { Pick, Axis, TeamCost, ScopedCompare, Filters } from "../game/picks.js";
 import { resonatorFilters, echoFilters, buildFilters, tagOwner, RESONATOR_NAME_BY_COMPACT, MATRIX_RESONATORS, filters, memberNamed, joinTag, weaponPart, splitTag, rankTag, rankOfTag, rowFromKey, pinnedRows, bestPicks, TEAMS, picksOfKey, results } from "../model.js";
 import type { ResonatorFilter } from "../model.js";
 import { readTeamCode, teamCode } from "./teamcode.js";
-import { teamMode, setTeamMode } from "../ui/options.js";
+import { COST_CODE, teamMode, setTeamMode } from "../ui/options.js";
 
 export const hashParams = (): URLSearchParams => new URLSearchParams(location.hash.replace(/^#/, ""));
 const COMPARE_PARAM: Record<Axis, string> = { weapons: "cw", echoes: "ce", mainstats: "cm", substats: "cb",
   sequences: "cq", refines: "cr" };
 const SCOPED_PARAM = "c";
 const MDPS_PARAM = "m";
-const COST_CODE: Record<TeamCost, string> = {
-  s0r0: "r0", s0r1mdps: "r1m", s0r1: "r1",
-  s2r1mdps: "s2m", s3r1mdps: "s3m", s6r1mdps: "s6m", s6r1mdps_s2r1: "s6ms2", s6r5mdps: "s6r5m", s6r5: "s6r5",
-};
 const TAG_PARAMS: [string, ResonatorFilter, boolean][] = [[MDPS_PARAM, "include", true], ["r", "include", false],
   ["xm", "exclude", true], ["xr", "exclude", false]];
 const ECHO_INCLUDE = "er", ECHO_EXCLUDE = "ex", BUILD_EXCLUDE = "xb";
@@ -53,7 +49,7 @@ export function applyHash(): boolean {
   const weaponKey = (v: string): string | null => {
     const owner = tagOwner(v), m = memberNamed(owner);
     const [, seq, name] = /^(?: S(\d))? (.+)$/.exec(v.slice(owner.length)) ?? [];
-    const w = m && name ? m.loadout.refinements.flat().find((x) => x.name === name || weaponBase(x) === name)
+    const w = m && name ? m.loadout.refinements.flat().find((x) => x.name === name || x.base === name)
       : undefined;
     return m && w ? joinTag(owner, +(seq ?? 0), weaponPart(m, w, filters.cost), m.mainDps) : null;
   };
@@ -135,8 +131,6 @@ export const tagFilters = (tag: string, f: Filters = filters): Filters => (readT
   : f);
 const TEAM_BY_LOADOUTS = new Map(ALL_TEAMS.map((t, i): [string, string] => [t.loadouts.map((l) => l.id).join("."),
   teamKey(i)]));
-const RETIRED = new Map(ALL_TEAMS.flatMap((t) => t.loadouts).flatMap((l) => l.retired.map((id) => [id, l.id])));
-const currentId = (id: number): number => RETIRED.get(id) ?? id;
 function teamTag(key: string, full = false): string {
   const team = teamAt(key.split("-")[0] ?? "");
   const picks = picksOfKey(key);
@@ -167,7 +161,7 @@ const knownTeam = (): string | null => {
 export function tagTeam(tag: string): string | null {
   const read = readTeamCode(tag);
   if (!read) return null;
-  return TEAM_BY_LOADOUTS.get(read.members.map((m) => currentId(m.resonator * 10 + m.loadout)).join(".")) ?? null;
+  return TEAM_BY_LOADOUTS.get(read.members.map((m) => currentLoadout(m.resonator * 10 + m.loadout)).join(".")) ?? null;
 }
 export function keyOfTag(tag: string): string {
   const read = readTeamCode(tag);

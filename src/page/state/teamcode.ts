@@ -1,7 +1,4 @@
-import type { Resonator, Weapon } from "../../engine/def/resonator.js";
-import type { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { Mainstat } from "../../echoes/mainstats.js";
-import type { MainstatBuild } from "../../echoes/mainstats.js";
+import type { EchoLoadout, MainstatBuild } from "../game/catalog.js";
 
 const TAG_DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
@@ -20,7 +17,8 @@ const SETS = 64n;
 const MAINSLOT_SERIES = [[6000000, 512], [390077000, 64], [390080000, 64]] as const;
 const MAINSLOTS = BigInt(MAINSLOT_SERIES.reduce((n, [, size]) => n + size, 0));
 const SONATA_SPAN = SETS + SETS ** 2n + SETS ** 3n;
-const COSTS = [{ from: Mainstat.CR4, n: 5 }, { from: Mainstat.ER3, n: 10 }, { from: Mainstat.ATK1, n: 3 }];
+// Main stats by echo cost, 4 to 1, each a run in the catalog's list
+const COSTS = [{ from: 0, n: 5 }, { from: 5, n: 10 }, { from: 15, n: 3 }];
 const LAYOUTS = [[1, 2, 2], [2, 0, 3], [1, 0, 4]];
 const choose = (n: number, k: number): number => {
   let r = 1;
@@ -44,10 +42,11 @@ const ROTATIONS = 16n, ROTATION_DIGITS = 2;
 
 const MECHS = 7101, MECH_SERIAL = SERIALS - 1n;
 
+interface Named { id: number; name: string }
 interface CodeMember {
-  loadout: Loadout;
+  loadout: { id: number; resonator: Named };
   sequence: number;
-  weapon: Weapon;
+  weapon: Named & { refinement: number };
   highSubs: boolean;
   gear?: { echo: EchoLoadout; mainstat: MainstatBuild } | null;
 }
@@ -61,7 +60,7 @@ interface DecodedMember {
   highSubs: boolean;
   gear: DecodedGear | null;
 }
-interface DecodedGear { mainslot: number; sets: number[]; mainstats: Mainstat[] }
+interface DecodedGear { mainslot: number; sets: number[]; mainstats: number[] }
 
 const digits = (n: bigint, count: number): string => {
   let out = "";
@@ -90,7 +89,7 @@ const unrank = (r: number, k: number): number[] => {
   return out;
 };
 
-function resonatorSlot({ id, name }: Resonator): bigint {
+function resonatorSlot({ id, name }: Named): bigint {
   if (id >= 7000) return fits(`${name}'s id`, id, MECHS, MECHS + Number(ELEMENTS) - 1) * SERIALS + MECH_SERIAL;
   return fits(`${name}'s element`, Math.floor(id / 100) % 10, 1, Number(ELEMENTS)) * SERIALS
     + fits(`${name}'s serial`, id % 100, 1, Number(MECH_SERIAL));
@@ -141,10 +140,10 @@ function readGear(g: bigint): DecodedGear {
   }
   let layout = 0;
   while (mainstat >= LAYOUT_SPANS[layout]!) mainstat -= LAYOUT_SPANS[layout++]!;
-  const mainstats: Mainstat[] = [];
+  const mainstats: number[] = [];
   for (let i = COSTS.length - 1; i >= 0; i--) {
     const k = LAYOUTS[layout]![i]!, span = multisets(i, k);
-    mainstats.unshift(...unrank(mainstat % span, k).map((v) => (v + COSTS[i]!.from) as Mainstat));
+    mainstats.unshift(...unrank(mainstat % span, k).map((v) => v + COSTS[i]!.from));
     mainstat = Math.floor(mainstat / span);
   }
   return { mainslot, sets: sets.map((s) => Number(s) + 1), mainstats };

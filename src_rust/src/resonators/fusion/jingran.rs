@@ -40,16 +40,10 @@ static BA2: Action = Action {
     ..YANG_BASIC
 };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, holds: &[&YANG_FONT], ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action {
-    label: "Devil's Bane 3",
-    kind: HEAVY,
-    plays: &[play(M1212, "12120103 AM_Attack_G_03")],
-    after: &[&BA2],
-    ..YANG_BASIC
-};
+static BA3: Action =
+    Action { label: "Devil's Bane 3", plays: &[play(M1212, "12120103 AM_Attack_G_03")], after: &[&BA2], ..YANG_BASIC };
 static BA4: Action = Action {
     label: "Devil's Bane 4",
-    kind: HEAVY,
     plays: &[play(M1212, "12120104 AM_Attack_G_04")],
     after: &[&BA3, &LIGHT_WATCH],
     ..YANG_BASIC
@@ -89,14 +83,12 @@ static DRINK_SOUL2_SWAP_IN: Action =
     Action { cast_position: Grounded, holds: &[&YIN_VESSEL], ..on_input(&DRINK_SOUL2, Input::SwapIn) };
 static DRINK_SOUL3: Action = Action {
     label: "Drink Soul 3",
-    kind: HEAVY,
     plays: &[play(M1212, "12120203 AM_Attack_N_03")],
     after: &[&DRINK_SOUL2],
     ..YIN_BASIC
 };
 static DRINK_SOUL4: Action = Action {
     label: "Drink Soul 4",
-    kind: HEAVY,
     plays: &[play(M1212, "12120204 AM_Attack_N_04")],
     after: &[&DRINK_SOUL3, &NETHER_DIVE],
     ..YIN_BASIC
@@ -104,14 +96,12 @@ static DRINK_SOUL4: Action = Action {
 static LIGHT_WATCH: Action = Action {
     label: "Light Watch",
     cast: Cast::DodgeCounter,
-    kind: HEAVY,
     plays: &[play(M1212, "12120105 AM_Attack_G_03_Child")],
     ..YANG
 };
 static NETHER_DIVE: Action = Action {
     label: "Nether Dive",
     cast: Cast::DodgeCounter,
-    kind: HEAVY,
     plays: &[play(M1212, "12120205 AM_Attack_N_03_Child")],
     input_priority: 11,
     ..YIN
@@ -139,14 +129,8 @@ const RISING_SKILL: Action = Action {
     end_position: Midair,
     ..KIT_ACTION
 };
-const FALLING_SKILL: Action = Action {
-    cast: Cast::Skill,
-    kind: HEAVY,
-    input_priority: 1,
-    cast_position: Midair,
-    end_position: Grounded,
-    ..KIT_ACTION
-};
+const FALLING_SKILL: Action =
+    Action { cast: Cast::Skill, input_priority: 1, cast_position: Midair, end_position: Grounded, ..KIT_ACTION };
 static SCORCHING_YANG: Action = Action {
     label: "Scorching Yang",
     holds: &[&YANG_FONT],
@@ -177,7 +161,6 @@ static NETHERWORLD_TRAVERSE: Action = Action {
 static BURIAL_OF_THOUSAND_SOULS: Action = Action {
     label: "Burial of Thousand Souls",
     cast: Cast::Liberation,
-    kind: HEAVY,
     plays: &[play(M1212, "12120801 AM_Burst01")],
     casts: &[(Forte1, 200.0)],
     ..KIT_ACTION
@@ -427,8 +410,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Jingran: Talents", stats: &[(CritRate, 8.0, ANY), (BonusHp, 11.9999997, ANY)], ..PIECE };
 static JINGRAN_BREAK: Action =
     tune_break(94, 64, &[break_hit(4, 4, 17334.0), break_hit(26, 26, 22666.0), break_hit(80, 80, 120000.0)]);
 pub static JINGRAN_RESONATOR: Resonator = Resonator {
@@ -437,7 +418,6 @@ pub static JINGRAN_RESONATOR: Resonator = Resonator {
     element: FUSION,
     weapon: WeaponType::Broadblade,
     body: Body::MaleM,
-    stats: &[(BaseHp, 15375.0, ANY), (BaseAtk, 312.5, ANY)],
     gear: Gear {
         name: "Jingran",
         at_start: &[Change {
@@ -452,7 +432,6 @@ pub static JINGRAN_RESONATOR: Resonator = Resonator {
         grants: &[Change { when: Trigger::Applied(&[&SHIELD]), gives: &[team(&GHOST_SHROUD).each()], ..CHANGE }],
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&HARK_THE_DUST, &TRACE_THE_VESTIGE],
     max_energy: 12500.0,
     max_forte: [300.0, 10000.0, 0.0],

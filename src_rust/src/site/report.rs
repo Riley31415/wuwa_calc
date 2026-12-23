@@ -1,15 +1,17 @@
 use serde_json::{Value, json};
 
 use super::pack::number;
+use super::scored::substat_values;
 use crate::engine::action::{NEVER, P, Shot, Timing};
-use crate::engine::fight::{Fight, Part, Wait};
+use crate::engine::fight::{Fight, Part, Played, Wait};
 use crate::engine::frames::Kind;
 use crate::engine::gauges::Bars;
 use crate::engine::gear::G;
 use crate::engine::mechanics::TUNE_BREAK;
 use crate::engine::stats::{Input, Position};
 use crate::engine::trace::{Moment, Moved, Pressed, Rosters, Shown, Source, Trace, When};
-use crate::solve::team::Run;
+use crate::solve::loadout::Pick;
+use crate::solve::team::{Build, Run};
 
 // Everything said more than once, by its place in a list.
 #[derive(Default)]
@@ -207,6 +209,11 @@ impl<'a> Report<'a> {
         };
         out.into_iter().map(join).collect()
     }
+    // Up from the start of the fight, so no press laid it.
+    fn is_innate(&self, gear: G) -> bool {
+        let given = self.f.members.iter().flat_map(|m| m.resonator.gear.at_start).flat_map(|c| c.gives);
+        given.into_iter().any(|g| std::ptr::eq(g.gear, gear))
+    }
     fn is_field(&self, row: usize) -> bool {
         self.f.rows[row].press.action.field
     }
@@ -234,7 +241,9 @@ impl<'a> Report<'a> {
     fn with_fields(&self, mut sections: Vec<Vec<Line>>) -> Vec<Vec<Line>> {
         struct Field {
             gear: G,
-            laid_at: Option<usize>,
+            press: P,
+            // The line that laid it, or else its section.
+            laid_at: Result<usize, usize>,
             under: usize,
             rows: Vec<usize>,
         }
@@ -242,17 +251,23 @@ impl<'a> Report<'a> {
         let mut put_up: Vec<(G, usize)> = Vec::new();
         for (at, line) in sections.iter_mut().flatten().enumerate() {
             if let Some(gear) = self.field(line) {
-                let laid_at = put_up.iter().rev().find(|(of, _)| std::ptr::eq(*of, gear)).map(|&(_, at)| at);
-                let same = |f: &Field| std::ptr::eq(f.gear, gear) && f.laid_at == laid_at;
+                let Played { press, section, .. } = self.f.rows[line.shown];
+                let laid = put_up.iter().rev().find(|(of, _)| std::ptr::eq(*of, gear));
+                let laid_at = laid.map(|&(_, at)| at).ok_or(section);
+                let same =
+                    |f: &Field| f.laid_at == laid_at && (std::ptr::eq(f.gear, gear) || std::ptr::eq(f.press, press));
                 let known = fields.iter().position(same).unwrap_or_else(|| {
-                    fields.push(Field { gear, laid_at, under: laid_at.unwrap_or(at), rows: Vec::new() });
+                    fields.push(Field { gear, press, laid_at, under: laid_at.unwrap_or(at), rows: Vec::new() });
                     fields.len() - 1
                 });
                 line.field = Some(known);
                 fields[known].rows.extend(&line.rows);
             }
+            // A press lays what its own gear plays.
+            put_up.extend(line.rows.iter().map(|&row| (&self.f.rows[row].press.action.gear, at)));
             let moments = line.rows.iter().flat_map(|&row| self.of(row));
-            put_up.extend(moments.flat_map(|m| &m.put_up).map(|&gear| (gear, at)));
+            let laid = moments.flat_map(|m| &m.put_up).filter(|&&gear| !self.is_innate(gear));
+            put_up.extend(laid.map(|&gear| (gear, at)));
         }
         let mut at = 0;
         let mut placed = |line: Line| {
@@ -378,7 +393,7 @@ fn pressed(p: P) -> Value {
     json!({
         "name": p.name,
         "inputs": inputs,
-        "node": format!("{:?}", a.node),
+        "node": format!("{:?}", a.node()),
         "cast": format!("{:?}", p.cast),
         "subcast": format!("{:?}", a.subcast),
         "scaling": format!("{:?}", a.scaling),
@@ -417,7 +432,7 @@ fn energy(f: &Fight, trace: &Trace, who: usize, (worn, need): (f64, f64)) -> Val
 }
 
 // A traced fight, press by press.
-pub fn report(run: &Run) -> Value {
+pub fn report(run: &Run, team: &[Build]) -> Value {
     let f = run.traced.as_ref().expect("a traced run");
     let trace = f.trace.as_ref().expect("a traced fight");
     let report = Report::new(f, trace);
@@ -431,7 +446,15 @@ pub fn report(run: &Run) -> Value {
         })
     };
     let sections: Vec<Vec<Value>> = report.lines().iter().map(|lines| lines.iter().map(line).collect()).collect();
+    // How many ER rolls each takes, on their substats and on high ones.
+    let rolls = |(&(of, pick), &(_, need)): (&Build, &(f64, f64))| {
+        json!([false, true].map(|high_subs| Pick { high_subs, ..pick }.er_rolls(of, need)))
+    };
+    let value = |&(_, value, damage): &_| json!([number(value), number(damage)]);
+    let substats = substat_values(f, run, team);
     json!({
+        "erRolls": team.iter().zip(&run.er).map(rolls).collect::<Value>(),
+        "substats": substats.iter().map(|own| own.iter().map(value).collect::<Value>()).collect::<Value>(),
         "members": f.members.iter().map(|m| m.resonator.name).collect::<Vec<_>>(),
         "energy": run.er.iter().enumerate().map(|(who, &er)| energy(f, trace, who, er)).collect::<Value>(),
         "presses": said.presses.iter().map(|p| pressed(p)).collect::<Vec<_>>(),

@@ -1,9 +1,6 @@
-import type { Resonator } from "../engine/def/resonator.js";
-import { Attribute, Rarity } from "../engine/def/stats.js";
-import { LUMI_RESONATOR } from "../resonators/electro/lumi.js";
-import { YUANWU_RESONATOR } from "../resonators/electro/yuanwu.js";
-import { CHIXIA_RESONATOR } from "../resonators/fusion/chixia.js";
-import { YOUHU_RESONATOR } from "../resonators/glacio/youhu.js";
+import { KITLESS } from "./game/catalog.js";
+import type { Resonator } from "./game/catalog.js";
+import { Attribute, Rarity } from "./game/stats.js";
 import { TEAMS, memberBare } from "./model.js";
 import { applyHash, syncHash, resonatorUrl } from "./state/hash.js";
 import { previewUrls, rolesOfId } from "./ui/banners.js";
@@ -38,13 +35,11 @@ const ATTRIBUTES = new Map([
   ["Aero", Attribute.Aero], ["Spectro", Attribute.Spectro], ["Havoc", Attribute.Havoc],
 ]);
 
-const NO_KIT: Listed[] = [CHIXIA_RESONATOR, LUMI_RESONATOR, YOUHU_RESONATOR, YUANWU_RESONATOR];
-
 const isRover = (r: Listed): boolean => r.name.endsWith("Rover");
 const isStandard = (r: Listed): boolean => r.release === 1 && r.tier !== Rarity.Limited && !isRover(r);
 const isFreeFiveStar = (r: Listed): boolean => isRover(r) || (r.tier === Rarity.FreeS0 && !isStandard(r));
 const kits = new Set<Listed>(Object.values(TEAMS).flat().map((m) => m.loadout.resonator));
-const resonators = [...kits, ...NO_KIT]
+const resonators = [...kits, ...KITLESS]
   .sort((a, b) => b.release - a.release || +isFreeFiveStar(b) - +isFreeFiveStar(a) || a.name.localeCompare(b.name));
 
 const regional: Shown[] = [...UNRELEASED, ...resonators.filter((r) => !isStandard(r))]

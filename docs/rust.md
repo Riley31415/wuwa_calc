@@ -11,11 +11,19 @@ fewer, larger files: what `src/engine/` splits by step is one file by subject. o
 | path | what it holds |
 | --- | --- |
 | `build.rs` | turns `import/` into tables at compile time; a kit names its rows with `play(M1310, "...")` |
-| `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/` (# gear) |
+| `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/` (# gear), and the base stats and talents of `import/resonators.json` (# resonators) |
 | `src/site/` | what a page asks and is answered: solves, a traced fight, the catalog, the precompute |
 | `src/wasm.rs` | the functions the WASM exports |
 | `src/main.rs` | the command line below |
 | `tests/` | team and loadout lists that hold together, and rated main stats against their own fights |
+
+# resonators
+- base stats and talents are in no kit: `import/resonators.json` has them by the resonator's id, and
+  `Resonator::stats()` and `Resonator::talents()` read it. what a loadout has past them goes on its gear (the
+  Waybreaker's mechsuit level is its weapon)
+- a play's hits bring their damage type, one each. a cast gives none: a hit the kit writes by hand (`At::Frame`,
+  `At::BehindEach`) needs a `kind`, on its bullet or on its action. an action's `kind` also stands over its plays'
+- a play that deals another type in some state has its own key: name that one, not a `kind` (Camellya's Pruning)
 
 # gear
 `import/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which wuwa_extract
@@ -96,16 +104,18 @@ each is a fault of `src/` that the port does not carry:
 
 # what is switched off
 rules of the game that `src/` plays, written in the port too but off: each has a switch in `rules`, in `engine/mod.rs`.
-a rule switched on plays as in `src/`. all five off changed no result in the best builds of every team at S0R1 and S6R5
-(2,661) and picked no other build:
+a rule switched on plays as in `src/`. switching them off changed no result in the best builds of every team at S0R1 and
+S6R5 (2,661) and picked no other build:
 
 | switch | the rule |
 | --- | --- |
 | `STAMINA` | the stamina bar (`engine/stamina.rs`), with every cost, gain and drain a kit or `import/` has |
 | `SWAP_COOLDOWN` | nobody is swapped back to within 60 frames |
-| `SWAP_INPUT` | a plain swap takes 10 frames where no cut has waited for it |
-| `CONCERTO_WAIT` | an Outro waits for a hit still landing to fill its bar |
 | `FADE` | whoever leaves stays there 18 frames longer |
+
+`src/` also has a wait of its own for a plain swap's input and for an Outro's Concerto. the port has neither: every press
+is held until it is valid, an Outro for its bar like any other (`Wait Outro - ...` in the log), and its 10 frames of
+input are part of the press it cuts.
 
 in 4,200 random fights, `FADE` refuses one that plays without it and the others change none. a kit writes its stamina as
 it always did: it does nothing until the switch is on.

@@ -38,7 +38,8 @@ fn play(m: &Value) -> String {
         let commit = h.get("commitFrame").unwrap_or(at);
         let gives =
             list(pairs(h).filter_map(|(name, n)| Some(format!("(Kind::{}, {})", kind(name)?, number(Some(n))))));
-        format!("Hit {{ at: {at}, commit: {commit}, mv: {}, gives: {gives} }}", number(h.get("mv")))
+        let kind = h["type"].as_str().unwrap().to_uppercase();
+        format!("Hit {{ at: {at}, commit: {commit}, mv: {}, kind: {kind}, gives: {gives} }}", number(h.get("mv")))
     }));
     let on_cast = list(pairs(&m["onCast"]).map(|(name, v)| {
         let kind = kind(name).unwrap_or_else(|| panic!("onCast {name}"));
@@ -93,7 +94,7 @@ fn main() {
     let mut out = String::new();
     let mut files: Vec<_> = fs::read_dir(&import).unwrap().map(|f| f.unwrap().path()).collect();
     files.sort();
-    for file in files.iter().filter(|f| f.extension().is_some_and(|e| e == "json")) {
+    for file in files.iter().filter(|f| f.extension().is_some_and(|e| e == "json") && !f.ends_with("resonators.json")) {
         let id = file.file_stem().unwrap().to_str().unwrap();
         let data: Value = serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
         if !pairs(&data).all(|(_, m)| m["endSkill"].is_number()) {

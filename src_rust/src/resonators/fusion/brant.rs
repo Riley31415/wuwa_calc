@@ -53,7 +53,6 @@ static TO_THE_HORIZON: Action = Action {
 static RETURNED_FROM_ASHES: Action = Action {
     label: "Returned from Ashes",
     cast: Cast::Skill,
-    kind: BASIC,
     node: Node::Forte,
     plays: &[play(M1206, "1206203 AM_Skill_DS01_Start"), play(M1206, "1206203 AM_Skill_DS01_End")],
     input_priority: 1,
@@ -96,7 +95,6 @@ static DC: Action = Action {
 static PLUNGE: Action = Action {
     label: "Plunging Attack",
     cast: Cast::Skill,
-    kind: BASIC,
     plays: &[play(M1206, "1206200 AM_Skill_DS00_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -335,15 +333,12 @@ static S6: Gear = Gear {
 };
 
 static MATRIX: Gear = Gear { name: "Brant: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
-static TALENTS: Gear =
-    Gear { name: "Brant: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 static BRANT_RESONATOR: Resonator = Resonator {
     id: 1206,
     name: "Brant",
     element: FUSION,
     weapon: WeaponType::Sword,
     body: Body::MaleXL,
-    stats: &[(BaseHp, 11675.0, ANY), (BaseAtk, 375.0, ANY), (BaseDef, 1307.7754, ANY)],
     gear: Gear {
         name: "Brant",
         at_start: &[Change { gives: &[own(&THEATRICAL_MOMENT)], ..CHANGE }],
@@ -364,7 +359,6 @@ static BRANT_RESONATOR: Resonator = Resonator {
         }],
         ..PIECE
     },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 17500.0,

@@ -220,8 +220,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Havoc Rover: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (DmgBonus, 12.0, HAVOC)], ..PIECE };
 pub static ROVER_HAVOC_RESONATOR: Resonator = Resonator {
     id: 1604,
     name: "Havoc Rover",
@@ -229,9 +227,7 @@ pub static ROVER_HAVOC_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Sword,
     body: Body::FemaleM,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 10825.0, ANY), (BaseAtk, 412.5, ANY), (BaseDef, 1258.8866, ANY)],
     gear: Gear { name: "Havoc Rover", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [100.0, 0.0, 0.0],

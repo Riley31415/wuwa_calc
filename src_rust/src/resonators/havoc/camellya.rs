@@ -60,13 +60,8 @@ static DC: Action = Action {
     plays: &[play(M1603, "1603500 AM_Attack03_LimitDodge")],
     ..KIT_ACTION
 };
-static PRUNING: Action = Action {
-    label: "Pruning",
-    cast: Cast::Heavy,
-    kind: BASIC,
-    plays: &[play(M1603, "1603200 AM_Attack06")],
-    ..KIT_ACTION
-};
+static PRUNING: Action =
+    Action { label: "Pruning", cast: Cast::Heavy, plays: &[play(M1603, "1603200 AM_Attack06 被动1")], ..KIT_ACTION };
 
 // In the game this dodge is outside the dodge lockout.
 const BLOSSOM_DODGE_DEF: Action = Action {
@@ -87,7 +82,6 @@ static BLOSSOM_AIR_DODGE: Action =
 static CRIMSON_BLOSSOM: Action = Action {
     label: "Crimson Blossom",
     cast: Cast::Skill,
-    kind: BASIC,
     plays: &[play(M1603, "1603010 AM_Skill01")],
     gear: Gear { at_cast: &[Change { gives: &[own(&BLOSSOM_MODE)], ..CHANGE }], ..BUFF },
     ..KIT_ACTION
@@ -131,7 +125,6 @@ static ATONEMENT: Action = Action {
 static FLORAL_RAVAGE: Action = Action {
     label: "Floral Ravage",
     cast: Cast::Skill,
-    kind: BASIC,
     plays: &[play(M1603, "1603011 AM_Skill02"), play(M1603, "1603011 AM_Skill02_End")],
     input_priority: 1,
     holds: &[&BLOSSOM_MODE],
@@ -140,7 +133,6 @@ static FLORAL_RAVAGE: Action = Action {
 
 const EPHEMERAL_DEF: Action = Action {
     cast: Cast::Skill,
-    kind: BASIC,
     node: Node::Forte,
     plays: &[play(M1603, "1603014 AM_Skill03")],
     needs: CONCERTO_FILLED,
@@ -268,8 +260,6 @@ static CONSUME_CRIMSON_PISTIL: Gear = Gear {
 
 static SEEDBED: Gear = Gear { name: "Inherent: Seedbed", stats: &[(DmgBonus, 15.0, HAVOC)], ..PIECE };
 static EPIPHYTE: Gear = Gear { name: "Inherent: Epiphyte", stats: &[(DmgBonus, 15.0, BASIC)], ..PIECE };
-static TALENTS: Gear =
-    Gear { name: "Camellya: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritDmg, 16.0, ANY)], ..PIECE };
 static MATRIX: Gear = Gear { name: "Camellya: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 
 const ON_INTRO: Trigger = Trigger::Action(&[&EVERBLOOMING]);
@@ -324,7 +314,6 @@ static CAMELLYA_RESONATOR: Resonator = Resonator {
     element: HAVOC,
     weapon: WeaponType::Sword,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 10325.0, ANY), (BaseAtk, 450.0, ANY), (BaseDef, 1161.109, ANY)],
     gear: Gear {
         name: "Camellya",
         on_cast: Some(|f| {
@@ -346,7 +335,6 @@ static CAMELLYA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&SEEDBED, &EPIPHYTE],
     max_energy: 12500.0,

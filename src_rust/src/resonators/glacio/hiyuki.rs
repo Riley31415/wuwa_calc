@@ -10,7 +10,7 @@ use crate::weapons::sword::FROSTBURN;
 const HIYUKI_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
 const PRESENT: Action = Action { holds: &[&PRESENT_SELF], ..HIYUKI_ACTION };
 const PRESENT_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..PRESENT };
-const FORECLAIMED: Action = Action { kind: LIBERATION, holds: &[&FORECLAIMED_SELF], ..HIYUKI_ACTION };
+const FORECLAIMED: Action = Action { holds: &[&FORECLAIMED_SELF], ..HIYUKI_ACTION };
 const FORECLAIMED_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..FORECLAIMED };
 
 static GLACIO_BITE: Gear = Gear { name: "Glacio Bite", max_stacks: 10, ..BUFF };
@@ -75,7 +75,6 @@ static DC: Action = Action {
 static FROST_SPLINTER: Action = Action {
     label: "Frost Splinter: Present Self",
     cast: Cast::Heavy,
-    kind: LIBERATION,
     plays: &[play(M1108, "1108005 AM_Attack04Pro")],
     needs: &[Need::Least(Forte1, 300.0)],
     casts: &[(Forte1, -300.0)],
@@ -250,6 +249,7 @@ static INWARD_VISION: Action = Action {
 const BLADE_LIBERATION_DEF: Action = Action {
     label: "Foreclaiming: Blade Liberation",
     cast: Cast::Liberation,
+    kind: LIBERATION,
     plays: &[play(M1108, "1108131 AM_Burst02")],
     holds: &[&FORECLAIMED_SELF],
     shared_cooldown: Some(&BLADE_LIBERATION_COOLDOWN),
@@ -270,7 +270,6 @@ static BLADE_LIBERATION_HOLD: Action = Action { input: Input::LiberationHold, ..
 
 const FROSTEDGE: Action = Action {
     cast: Cast::Intro,
-    kind: LIBERATION,
     plays: &[play(M1108, "1108201 AM_SkillQte")],
     bullets: &[Bullet { at: At::Hit(1), ..LAYS_CHAFE }],
     gear: Gear { at_cast: &[Change { takes: &[team(&SNOWLIGHT_BLESSING)], ..CHANGE }], ..BUFF },
@@ -290,7 +289,6 @@ static OUTRO_SKILL: Action = Action {
 static IAI: Action = Action {
     label: "Iai",
     cast: Cast::Basic,
-    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1108, "1108122 AM_AttackSp03")],
     input_priority: 1,
@@ -555,15 +553,12 @@ static NIGHT_WITHOUT_END: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Hiyuki: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 pub static HIYUKI_RESONATOR: Resonator = Resonator {
     id: 1108,
     name: "Hiyuki",
     element: GLACIO,
     weapon: WeaponType::Sword,
     body: Body::FemaleXL,
-    stats: &[(BaseHp, 10300.0, ANY), (BaseAtk, 462.5, ANY), (BaseDef, 1112.2202, ANY)],
     gear: Gear {
         name: "Hiyuki",
         at_start: &[Change { gives: &[enemy(&LATE_BITE), own(&PRESENT_SELF)], ..CHANGE }],
@@ -593,7 +588,6 @@ pub static HIYUKI_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [300.0, 300.0, 3.0],

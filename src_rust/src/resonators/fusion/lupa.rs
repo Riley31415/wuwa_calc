@@ -115,7 +115,6 @@ static HA: Action =
 const FOR_WOLFAITH: &[(Kind, f64)] = &[(Forte1, -5000.0), (Forte2, 1.0)];
 static FIRESTRIKE: Action = Action {
     label: "Firestrike",
-    kind: HEAVY,
     plays: &[play(M1207, "1207404 AM_AirAttack03SP_Start"), play(M1207, "1207404 AM_AirAttack03SP_End midair")],
     input_priority: 2,
     after: &[&MA2, &TRY_FOCUSING_EH],
@@ -210,7 +209,6 @@ static FOEBREAKER: Action = Action {
 
 const DANCE: Action = Action {
     cast: Cast::Skill,
-    kind: LIBERATION,
     node: Node::Forte,
     needs: &[Need::Least(Forte2, 2.0)],
     casts: &[(Forte2, -2.0)],
@@ -234,7 +232,6 @@ static DANCE_WITH_THE_WOLF_CLIMAX: Action = Action {
 };
 static SET_THE_ARENA_ABLAZE: Action = Action {
     label: "Forte Skill - Set the Arena Ablaze",
-    kind: SKILL,
     node: Node::Forte,
     plays: &[play(M1207, "1207902 AM_Skill02_Exit"), play(M1207, "1207902 AM_Skill02_Exit_End")],
     input: Input::Auto,
@@ -264,7 +261,6 @@ static TRY_FOCUSING_EH: Action = Action {
 static NOWHERE_TO_RUN: Action = Action {
     label: "Nowhere to Run!",
     cast: Cast::Intro,
-    kind: LIBERATION,
     plays: &[play(M1207, "1207801 AM_SkillQte_Sp")],
     holds: &[&WILD_HUNT],
     gear: Gear {
@@ -416,8 +412,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Lupa: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 // static MATRIX_TEAM: Gear = Gear {
 //     name: "Lupa: Matrix Buff",
 //     duration: Duration::Frames(60 * 30),
@@ -437,7 +431,6 @@ pub static LUPA_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Broadblade,
     body: Body::FemaleM,
     // matrix: Some(&MATRIX),
-    stats: &[(BaseHp, 11912.5, ANY), (BaseAtk, 387.5, ANY), (BaseDef, 1185.5534, ANY)],
     gear: Gear {
         name: "Lupa",
         every_cast: Some(|f| {
@@ -467,7 +460,6 @@ pub static LUPA_RESONATOR: Resonator = Resonator {
         }],
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [10000.0, 2.0, 0.0],

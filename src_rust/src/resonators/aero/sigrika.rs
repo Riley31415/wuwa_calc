@@ -182,7 +182,6 @@ static BA4: Action = Action {
 const ELUCIDATED_DEF: Action = Action {
     label: "Elucidated",
     cast: Cast::Basic,
-    kind: ECHO,
     plays: &[play(M1412, "1412005 AM_Attack04_burst")],
     ..SIGRIKA_ACTION
 };
@@ -207,7 +206,6 @@ static ELUCIDATED_DIVERGENT: Action = Action {
 const DECIPHER_COUNTER_DEF: Action = Action {
     label: "Decipher",
     cast: Cast::DodgeCounter,
-    kind: ECHO,
     plays: &[play(M1412, "1412602 AM_Dodgeatk_A5")],
     ..SIGRIKA_ACTION
 };
@@ -235,7 +233,6 @@ static BOOMY_BOOM: Action =
 const BIG_BOOMY_BOOM_DEF: Action = Action {
     label: "BIG BOOMY BOOM!",
     cast: Cast::Skill,
-    kind: ECHO,
     plays: &[play(M1412, "1412101 AM_Attack02_wind")],
     ..SIGRIKA_ACTION
 };
@@ -265,7 +262,6 @@ static BIG_BOOMY_BOOM_DIVERGENT: Action = Action {
 const SOLISKIN_TO_THE_AID_DEF: Action = Action {
     label: "Soliskin to the Aid",
     cast: Cast::Skill,
-    kind: ECHO,
     plays: &[play(M1412, "1412102 AM_Attack03_knife")],
     ..SIGRIKA_ACTION
 };
@@ -391,7 +387,6 @@ const SCHEMATA_HIT: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte2, 50.0)], 
 const SCHEMATA: Action = Action {
     label: "Schemata of Runes",
     cast: Cast::Heavy,
-    kind: ECHO,
     node: Node::Forte,
     plays: &[play(M1412, "1412202 AM_SpSkill")],
     input_priority: 2,
@@ -439,7 +434,6 @@ static ANY_SCHEMATA: Action = Action {
 static LEARN_MY_TRUE_NAME: Action = Action {
     label: "Learn My True Name",
     cast: Cast::Skill,
-    kind: ECHO,
     node: Node::Forte,
     plays: &[play(M1412, "1412104 AM_Skill02")],
     input: Input::SkillHold,
@@ -457,7 +451,6 @@ static LEARN_MY_TRUE_NAME: Action = Action {
 static WHERE_TRUST_LEADS_ME: Action = Action {
     label: "Where Trust Leads Me!",
     cast: Cast::Liberation,
-    kind: ECHO,
     plays: &[play(M1412, "1412301 AM_Burst01")],
     gear: Gear { at_cast: &[Change { gives: &[own(&DIVERGENT)], ..CHANGE }], ..BUFF },
     ..SIGRIKA_ACTION
@@ -471,7 +464,6 @@ static SOLSWORN_ETYMOLOGY: Action = Action {
 static IN_THIS_VERY_MOMENT: Action = Action {
     label: "In This Very Moment",
     cast: Cast::Outro,
-    kind: OUTRO,
     plays: &[play(M1412, "1412402 AM_OUT")],
     gear: Gear { on_cast: Some(|f| f.revoke(&SOLISKIN_ECHOES)), ..BUFF },
     ..SIGRIKA_ACTION
@@ -590,15 +582,12 @@ static S5: Gear = Gear {
 static S6: Gear =
     Gear { name: "Sigrika S6: True Names Resurfaced, Rising in Light", stats: &[(DamageReduce, -30.0, ANY)], ..PIECE };
 
-static TALENTS: Gear =
-    Gear { name: "Sigrika: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 static SIGRIKA_RESONATOR: Resonator = Resonator {
     id: 1412,
     name: "Sigrika",
     element: AERO,
     weapon: WeaponType::Gauntlets,
     body: Body::FemaleMS,
-    stats: &[(BaseHp, 10775.0, ANY), (BaseAtk, 437.5, ANY), (BaseDef, 1136.6646, ANY)],
     gear: Gear {
         name: "Sigrika",
         at_start: &[Change { gives: &[own(&RUNES).n(1 << 8)], ..CHANGE }],
@@ -609,7 +598,6 @@ static SIGRIKA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [2.0, 100.0, 0.0],

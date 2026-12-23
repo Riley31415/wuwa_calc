@@ -105,6 +105,7 @@ static BA5: Action = Action {
 static HA: Action = Action {
     label: "Half Truths (Charged)",
     cast: Cast::Heavy,
+    kind: HEAVY,
     end_skill: Some(52),
     cast_priority: 2,
     bullets: &[Bullet {
@@ -120,7 +121,6 @@ const MA_SHOT: Bullet = Bullet { on_hit: Some(|f| through_mist(f, &HAZEY_MA)), .
 const MA_DEF: Action = Action {
     label: "Half Truths",
     cast: Cast::Basic,
-    kind: SKILL,
     plays: &[play(M1403, "1403020 AM_Skill01_Sub_Attack")],
     bullets: &[
         Bullet { at: At::Hit(1), ..MA_SHOT },
@@ -277,8 +277,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Aalto: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (DmgBonus, 12.0, AERO)], ..PIECE };
 pub static AALTO_RESONATOR: Resonator = Resonator {
     id: 1403,
     name: "Aalto",
@@ -286,9 +284,7 @@ pub static AALTO_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Pistols,
     body: Body::MaleXL,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 9850.0, ANY), (BaseAtk, 262.5, ANY), (BaseDef, 1075.5536, ANY)],
     gear: Gear { name: "Aalto", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 15000.0,
     max_forte: [6.0, 0.0, 0.0],

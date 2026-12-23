@@ -1,22 +1,12 @@
-import { hitDamage } from "../engine/score/result.js";
-import type { HitDamage, ResolvedSnapshot } from "../engine/score/result.js";
-import { Stat, EnemyStat, Resource, Scaling, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, GENRE_NAME, NODE_NAME, SCALING_NAME, RESOURCE_NAME, Cast, Input, POSITION_NAME, INPUT_NAME, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "../engine/def/stats.js";
-import { Timing } from "../engine/def/actiondef.js";
-import type { Subtype, StatKey, Tag } from "../engine/def/stats.js";
-import { effectiveShred, defFactorOf, OWN_DEF, effectiveRes, damageFactors, RESONATOR_LEVEL, DOT_CONSTANT, TUNE_CONSTANT } from "../engine/score/damage.js";
-import { BASE_RESISTANCE, TUNE_BREAK } from "../engine/def/tunebreak.js";
-import type { Action } from "../engine/def/action.js";
-import type { Bullet } from "../engine/def/actiondef.js";
-import type { StatEntry } from "../engine/state/row.js";
+import { damageFactors, defFactorOf, DOT_CONSTANT, effectiveRes, effectiveShred, ENEMY_DEF, OWN_DEF, Part, RESONATOR_LEVEL, TUNE_CONSTANT } from "./game/damage.js";
+import { Stat, EnemyStat, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, CAST_NAME, INPUT_NAME, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "./game/stats.js";
+import type { Input, Scaling, StatKey, Tag } from "./game/stats.js";
+import { Bar, HIT_PRECISION, scalerValue } from "./game/trace.js";
+import type { Bullet, Hit, Snap, StatEntry, TimingKind } from "./game/trace.js";
 import type { Column } from "./report.js";
 import { fmt } from "./ui/format.js";
 
 export { fmt };
-
-const shown = (s: ResolvedSnapshot, i: number): number => s.shownAfter?.[i] ?? [s.energy, s.concerto, s.offtune,
-  ...s.forte][i]!;
-const shownBefore = (s: ResolvedSnapshot, i: number): number =>
-  s.shownBefore?.[i] ?? [s.energyBefore, s.concertoBefore, s.offtuneBefore, ...s.forteBefore][i]!;
 
 export interface TraceEntry {
   source: string;
@@ -52,7 +42,8 @@ const exact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 export const fmtExact = (v: number | string | null | undefined): string =>
   (typeof v === "number" ? exact.format(v) : String(v ?? ""));
 
-export const FORTE_GAUGES = [Resource.Forte1, Resource.Forte2, Resource.Forte3];
+const BLOCKS = ["swap", "morph", "arrival", "input", "dodge", "tuneBreak"];
+export const FORTE_GAUGES = ["gauge:forte1", "gauge:forte2", "gauge:forte3"];
 
 export const clockAt = (frame: number): string => {
   const cs = Math.floor((frame * 100) / 60);
@@ -62,7 +53,7 @@ export const clockAt = (frame: number): string => {
 
 export const PAD_DIGITS_COLUMNS = new Set(["energy", "concerto", "offtune", "mv", "dmgBonus", "amp", "cr", "cd",
   "dealt", "effDef",
-  ...FORTE_GAUGES.map((key) => `gauge:${RESOURCE_NAME[key]}`)]);
+  ...FORTE_GAUGES]);
 export const GROUPED_COLUMNS = new Set(["avg"]);
 
 export const decimalsOf = (v: number): number => {
@@ -75,65 +66,54 @@ export const digitsOf = (raw: RawRow, col: Column): number => {
   return typeof own === "number" ? own : (col.digits ?? 0);
 };
 
-const keysFor = (action: Action, ...stats: (Stat | EnemyStat)[]): StatKey[] =>
-  stats.flatMap((stat) => [
-    stat,
-    ...[action.lastDamage?.element ?? null, action.lastDamage?.type ?? null, action.lastDamage?.subtype ??
-      null].filter((tag) => tag !== null)
-      .map((tag) => scopedStat(tag!, stat)),
-  ]);
+const keysFor = (snap: Snap, ...stats: (Stat | EnemyStat)[]): StatKey[] => stats.flatMap((stat) =>
+  [stat, ...[snap.element, snap.type, snap.subtype].flatMap((tag) => (tag === null ? [] : scopedStat(tag, stat)))]);
 
-const sub = (action: Action): Subtype | null => action.lastDamage?.subtype ?? null;
-const tune = (action: Action): boolean => action.scaling === Scaling.Tune || action.scaling === Scaling.Concord;
-const special = (action: Action): boolean =>
-  action.scaling === Scaling.Dot || tune(action) || action.scaling === Scaling.Fixed;
-const fixed = (action: Action): boolean => action.scaling === Scaling.Fixed;
-const concord = (action: Action): boolean => action.scaling === Scaling.Concord;
+const scalingOf = (snap: Snap): Scaling => snap.press.scaling;
+const tune = (snap: Snap): boolean => ["Tune", "Concord"].includes(scalingOf(snap));
+const dot = (snap: Snap): boolean => scalingOf(snap) === "Dot";
+const fixed = (snap: Snap): boolean => scalingOf(snap) === "Fixed";
+const concord = (snap: Snap): boolean => scalingOf(snap) === "Concord";
+const special = (snap: Snap): boolean => dot(snap) || tune(snap) || fixed(snap);
 
-const SCALERS: Partial<Record<Scaling, { key: "atk" | "hp" | "def"; word: string; full: string;
-    stats: [Stat, Stat, Stat] }>> = {
-  [Scaling.Atk]: { key: "atk", word: "ATK", full: "Attack", stats: [Stat.BaseAtk, Stat.BonusAtk, Stat.FlatAtk] },
-  [Scaling.Hp]: { key: "hp", word: "HP", full: "HP", stats: [Stat.BaseHp, Stat.BonusHp, Stat.FlatHp] },
-  [Scaling.Def]: { key: "def", word: "DEF", full: "Defense", stats: [Stat.BaseDef, Stat.BonusDef, Stat.FlatDef] },
+const SCALERS: Partial<Record<Scaling, { word: string; full: string; stats: [Stat, Stat, Stat] }>> = {
+  Atk: { word: "ATK", full: "Attack", stats: [Stat.BaseAtk, Stat.BonusAtk, Stat.FlatAtk] },
+  Hp: { word: "HP", full: "HP", stats: [Stat.BaseHp, Stat.BonusHp, Stat.FlatHp] },
+  Def: { word: "DEF", full: "Defense", stats: [Stat.BaseDef, Stat.BonusDef, Stat.FlatDef] },
 };
+const scalerOf = (snap: Snap) => SCALERS[scalingOf(snap)];
 
-const scalerOf = (action: Action) => (action.scaling === null ? undefined : SCALERS[action.scaling]);
-
+const TUNE_SCALER = { value: TUNE_CONSTANT, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` };
 const CONSTANT_SCALERS: Partial<Record<Scaling, { value: number; label: string }>> = {
-  [Scaling.Dot]: { value: DOT_CONSTANT, label: `Negative Status constant at resonator level ${RESONATOR_LEVEL}` },
-  [Scaling.Tune]: { value: TUNE_CONSTANT, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
-  [Scaling.Concord]: { value: TUNE_CONSTANT, label: `Tune Break constant at resonator level ${RESONATOR_LEVEL}` },
+  Dot: { value: DOT_CONSTANT, label: `Negative Status constant at resonator level ${RESONATOR_LEVEL}` },
+  Tune: TUNE_SCALER, Concord: TUNE_SCALER,
 };
-const constantScalerOf = (action: Action) => (action.scaling === null ? undefined : CONSTANT_SCALERS[action.scaling]);
 
 const VULN_PARTS = [Stat.DamageReduce, Stat.UniqueAmp1, Stat.UniqueAmp2, Stat.MatrixEqualizer] as const;
-const vulnLift = (snap: ResolvedSnapshot): number => {
-  const f = damageFactors(snap);
-  return (f.uniqueAmp1Factor * f.uniqueAmp2Factor * f.reduceFactor * f.matrixFactor * f.tbbFactor - 1) * 100;
+const factorsOf = (snap: Snap) => damageFactors(snap.stats, scalingOf(snap), scalerValue(snap.stats, scalingOf(snap)));
+const vulnLift = (snap: Snap): number => {
+  const f = factorsOf(snap);
+  return (f.uniqueAmp1 * f.uniqueAmp2 * f.reduce * f.matrix * f.tuneBreakBoost - 1) * 100;
 };
 
-const FEEDS: Record<string, (action: Action) => StatKey[]> = {
-  scaler: (a) => { const s = scalerOf(a); return s ? keysFor(a, ...s.stats) : []; },
-  mv: (a) => keysFor(a, Stat.AddMv, Stat.MulMv),
-  cr: (a) => (fixed(a) ? [] : !special(a) ? keysFor(a, Stat.CritRate) : !sub(a) ? []
-    : [scopedStat(sub(a)!, Stat.CritRate)]),
-  cd: (a) => (fixed(a) ? [] : !special(a) ? keysFor(a, Stat.CritDmg) : !sub(a) ? []
-    : [scopedStat(sub(a)!, Stat.CritDmg)]),
-  dmgBonus: (a) => (special(a) ? [] : keysFor(a, Stat.DmgBonus)),
-  amp: (a) => (tune(a) || fixed(a) ? []
-    : a.scaling !== Scaling.Dot ? keysFor(a, Stat.Amp)
-    : !sub(a) ? [] : [scopedStat(sub(a)!, Stat.Amp)]),
-  dealt: (a) => (fixed(a) ? []
-    : tune(a) ? keysFor(a, ...VULN_PARTS, Stat.TBB)
-    : a.scaling !== Scaling.Dot ? keysFor(a, ...VULN_PARTS)
-    : !sub(a) ? [] : VULN_PARTS.map((stat) => scopedStat(sub(a)!, stat))),
-  effDef: (a) => (fixed(a) || concord(a) ? []
-    : a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.DefReduce)
-    : keysFor(a, EnemyStat.DefReduce, Stat.DefPen, Stat.DefIgnore)),
-  effRes: (a) => (a.scaling === Scaling.Dot ? keysFor(a, EnemyStat.ResReduce)
-    : fixed(a) ? []
-    : keysFor(a, Stat.ResIgnore, EnemyStat.ResReduce)),
+const FEEDS: Record<string, (snap: Snap) => StatKey[]> = {
+  scaler: (s) => keysFor(s, ...scalerOf(s)?.stats ?? []),
+  mv: (s) => keysFor(s, Stat.AddMv, Stat.MulMv),
+  cr: (s) => (fixed(s) ? [] : special(s) ? ownKeys(s, Stat.CritRate) : keysFor(s, Stat.CritRate)),
+  cd: (s) => (fixed(s) ? [] : special(s) ? ownKeys(s, Stat.CritDmg) : keysFor(s, Stat.CritDmg)),
+  dmgBonus: (s) => (special(s) ? [] : keysFor(s, Stat.DmgBonus)),
+  amp: (s) => (tune(s) || fixed(s) ? [] : dot(s) ? ownKeys(s, Stat.Amp) : keysFor(s, Stat.Amp)),
+  dealt: (s) => (fixed(s) ? [] : tune(s) ? keysFor(s, ...VULN_PARTS, Stat.TBB)
+    : dot(s) ? ownKeys(s, ...VULN_PARTS) : keysFor(s, ...VULN_PARTS)),
+  effDef: (s) => (fixed(s) || concord(s) ? [] : dot(s) ? keysFor(s, EnemyStat.DefReduce)
+    : keysFor(s, EnemyStat.DefReduce, Stat.DefPen, Stat.DefIgnore)),
+  effRes: (s) => (fixed(s) ? [] : dot(s) ? keysFor(s, EnemyStat.ResReduce)
+    : keysFor(s, Stat.ResIgnore, EnemyStat.ResReduce)),
 };
+// Of a stat, only what was given to the hit's own subtype.
+function ownKeys({ subtype }: Snap, ...stats: Stat[]): StatKey[] {
+  return subtype === null ? [] : stats.map((stat) => scopedStat(subtype, stat));
+}
 
 const SECTION_OF: Partial<Record<Stat | EnemyStat, string>> = {
   [Stat.BaseAtk]: "Base ATK", [Stat.BonusAtk]: "Bonus ATK", [Stat.FlatAtk]: "Flat ATK",
@@ -148,42 +128,36 @@ const SECTION_OF: Partial<Record<Stat | EnemyStat, string>> = {
 
 export interface InfoEntry { label: string; value: string; source?: string }
 
-export const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
-  const { action, type, source } = snap;
+const spanText = (span: [number, number] | null): string | null => span && `${span[0]}f-${span[1]}f`;
+export const actionInfo = ({ press, type, source }: Snap): InfoEntry[] => {
   const info: InfoEntry[] = [];
-  const push = (label: string, value: string | null) => { if (value) info.push({ label, value }); };
-  let press = action;
-  while (press.formOf && press.formOf !== TUNE_BREAK) press = press.formOf!;
-  push("Input", press.input === Input.None ? null
-    : [press.input, ...press.alsoOn].map((i) => INPUT_NAME[i]).join(" / "));
-  push("Node", action.node === null ? null : NODE_NAME[action.node]);
-  push("Cast", action.cast === Cast.None ? null : GENRE_NAME[action.cast]);
-  push("Subcast", action.subcast === Cast.None ? null : GENRE_NAME[action.subcast]);
-  const kinds = (of: (h: Bullet) => Tag | null, also: Tag | null = null): string | null => {
-    const seen = new Set<Tag>(action.bullets.map(of).filter((v): v is Tag => v !== null));
-    if (also !== null) seen.add(also);
-    return seen.size ? [...seen].map((v) => TAG_NAME[v]).join(", ") : null;
-  };
+  const push = (label: string, value: string | null): void => { if (value) info.push({ label, value }); };
+  const frame = (n: number | null): string | null => (n === null ? null : `${n}f`);
+  const named = (name: string): string | null => (name === "None" ? null : name);
+  push("Input", press.input === "None" ? null : press.inputs.map((i) => INPUT_NAME[i]).join(" / "));
+  push("Node", named(press.node));
+  push("Cast", named(CAST_NAME[press.cast]));
+  push("Subcast", named(CAST_NAME[press.subcast]));
+  const { bullets } = press;
+  const kinds = (of: (h: Bullet) => Tag | null, also: Tag | null = null): string | null =>
+    [...new Set([...bullets.map(of), also])].flatMap((tag) => (tag === null ? [] : TAG_NAME[tag])).join(", ");
   push("Attribute", kinds((h) => h.element));
-  push("Scaling", action.scaling === null || !press.bullets.length ? null : SCALING_NAME[action.scaling]);
+  push("Scaling", bullets.length ? named(press.scaling)?.toUpperCase() ?? null : null);
   push("Type", kinds((h) => h.type, type));
   push("Subtype", kinds((h) => h.subtype));
-  push("End Position", press.endPosition === null ? null : POSITION_NAME[press.endPosition]);
+  push("End Position", press.ends?.toUpperCase() ?? null);
   push("Cast Priority", press.castPriority === null ? null : String(press.castPriority));
-  push("Chain Frame", press.chainFrame === null ? null : `${press.chainFrame}f`);
-  push("Break Point", press.breakPoint === null ? null : `${press.breakPoint}f`);
-  push("End Skill", press.endSkill ? `${press.endSkill}f` : null);
-  push("Anim Priority", press.animPriority.length ? press.animPriority.map(([f, t]) => `${f}f: ${t}`).join(", ")
-    : null);
-  const blocks = Object.entries(press.blocks).filter(([, f]) => f > 0);
-  push("Blocks", blocks.length ? blocks.map(([b, f]) => `${b} ${f}f`).join(", ") : null);
-  push("Outro Buff", press.qteFrames ? `${press.qteFrames}f` : null);
-  push("Time Stop", press.timestop ? `${press.timestopFrom}f-${press.timestopFrom + press.timestop}f` : null);
-  push("Motion Stop", press.motionStop ? `${press.motionStopFrom}f-${press.motionStopFrom + press.motionStop}f` : null);
-  push("Bullets", press.bullets.length ? press.bullets.map((h) => `${h.hitFrame}f`).join(", ") : null);
-  push("Commits", press.bullets.some((h) => h.commitFrame !== h.hitFrame)
-    ? press.bullets.map((h) => `${h.commitFrame}f`).join(", ") : null);
-  if (source) info.push({ label: "Source", value: source.name, source: source.source });
+  push("Chain Frame", frame(press.chainFrame));
+  push("Break Point", frame(press.breakPoint));
+  push("End Skill", frame(press.endSkill || null));
+  push("Anim Priority", press.animPriority.map(([f, level]) => `${f}f: ${level}`).join(", "));
+  push("Blocks", BLOCKS.filter((b) => press.blocks[b]! > 0).map((b) => `${b} ${press.blocks[b]}f`).join(", "));
+  push("Outro Buff", frame(press.outroBuff || null));
+  push("Time Stop", spanText(press.timeStop));
+  push("Motion Stop", spanText(press.motionStop));
+  push("Bullets", bullets.map((h) => `${h.at}f`).join(", "));
+  push("Commits", bullets.some((h) => h.commit !== h.at) ? bullets.map((h) => `${h.commit}f`).join(", ") : null);
+  if (source) info.push({ label: "Source", value: source.name, source: source.owner });
   return info;
 };
 
@@ -212,18 +186,18 @@ function entriesOf(entries: StatEntry[], stats: StatKey[]): number[] {
   return out.sort((a, b) => a - b);
 }
 
-function tracing(snapshot: ResolvedSnapshot, stats: StatKey[], merge = true): TraceEntry[] {
+function tracing(snapshot: Snap, stats: StatKey[], merge = true): TraceEntry[] {
   const by = new Map<string, TraceEntry>();
   const rows: TraceEntry[] = [];
   const entries = snapshot.entries;
   for (const i of entriesOf(entries, stats)) {
     const e = entries[i]!;
-    const key = `${e.gear ? `#${e.gear.engineId}` : e.source} ${e.source} ${e.stat}`;
+    const key = `${e.owner} ${e.source} ${e.stat}`;
     const seen = merge ? by.get(key) : undefined;
     if (seen) seen.value += e.value / statDisplayScale(splitStat(e.stat)[0]);
     else {
       const [stat, tag] = splitStat(e.stat);
-      const base = e.source === BASE_RESISTANCE.name;
+      const base = e.source === BASE_RESISTANCE;
       const row = {
         source: e.source ?? "", stat: e.stat, value: e.value / statDisplayScale(stat),
         section: base ? "Base RES" : SECTION_OF[stat] ?? (tag === null ? null : statLabel(e.stat)),
@@ -241,6 +215,7 @@ export const gaugeSuffix = (raw: RawRow, key: string): string => {
   return typeof cap === "number" ? `/${fmt(cap, decimalsOf(cap), false, false)}` : "";
 };
 
+const BASE_RESISTANCE = "Base Resistance";
 const RESOURCE_SCALE = { energy: ENERGY_UNIT, concerto: CONCERTO_UNIT, offtune: 10000 } as const;
 
 export interface RowValues {
@@ -250,10 +225,11 @@ export interface RowValues {
   hits: RowHit[];
 }
 
-export type RowHit = HitDamage & { n: number; source: string; owner: string; frame: number };
+export interface RowHit extends Hit { source: string; owner: string }
 
+const RUNNING = [["energy", Bar.Energy], ["concerto", Bar.Concerto], ["offtune", Bar.Offtune]] as const;
 const COMBINED_COLUMNS = ["mv", "energy", "concerto", "offtune",
-  ...FORTE_GAUGES.map((key) => `gauge:${RESOURCE_NAME[key]}`)];
+  ...FORTE_GAUGES];
 
 const wentThrough = (row: TraceEntry): boolean => row.mult === true || row.section === MV_MULTIPLIER;
 
@@ -292,40 +268,33 @@ export const RATE_SECTIONS = new Set([OFFTUNE_RATE, OFFTUNE_MULT, HIT_ENERGY_MUL
 const ENERGY_REGEN = "Energy Regen";
 const MV_MULTIPLIER = "MV Multiplier";
 
-export function tagOf(snap: ResolvedSnapshot, next = snap.nextInput):
-    { text: string; kind: string; note: string } | null {
-  let press = snap.action;
-  const cut = snap.cutAt;
-  const pressed = cut - (snap.inputDelay ?? 0);
-  if (cut < 0 || press.input === Input.None || press.cast === Cast.Outro || cut === press.opensAt ||
-    pressed >= press.opensAt) return null;
-  const word = NEXT_WORD[next] ?? "cancel";
-  const kind = word === "swap" ? "swap" : cut <= snap.delays.precision ? "insta" : cut < press.cutFrame ? "hit"
+export function tagOf(snap: Snap, next = snap.cut?.into): { text: string; kind: string; note: string } | null {
+  const { cut, press } = snap;
+  if (!cut || press.input === "None" || press.cast === "Outro" || cut.at === press.opensAt ||
+    cut.at - cut.delay >= press.opensAt) return null;
+  const word = next && NEXT_WORD[next] || "cancel";
+  const kind = word === "swap" ? "swap" : cut.at <= HIT_PRECISION ? "insta" : cut.at < press.cutFrame ? "hit"
     : "cancel";
-  return { text: `${word} @ ${cut}f`, kind, note: intentNote(snap) };
+  return { text: `${word} @ ${cut.at}f`, kind, note: intentNote(snap) };
 }
-function intentNote(snap: ResolvedSnapshot): string {
-  const kind = snap.timing ?? Timing.Commit, n = snap.timedFrame ?? 0;
-  if (kind === Timing.Hit && n > 1) return `Cancel after hit ${n}`;
-  if (kind === Timing.Hit && n === 0) return "Cancel after last hit";
-  if (kind === Timing.Hit && n < 0) return `Cancel after hit ${1 - n} from the end`;
-  if (kind === Timing.Commit && n > 0 && n < snap.action.bullets.length) return `Cancel endlag after commit ${n}`;
-  if (kind === Timing.Commit && n < 0) return `Cancel endlag after commit ${1 - n} from the end`;
-  return INTENT_NOTE[kind];
+function intentNote({ cut, press }: Snap): string {
+  const { timing, nth } = cut!;
+  if (timing === "Hit" && nth > 1) return `Cancel after hit ${nth}`;
+  if (timing === "Hit" && nth === 0) return "Cancel after last hit";
+  if (timing === "Hit" && nth < 0) return `Cancel after hit ${1 - nth} from the end`;
+  if (timing === "Commit" && nth > 0 && nth < press.bullets.length) return `Cancel endlag after commit ${nth}`;
+  if (timing === "Commit" && nth < 0) return `Cancel endlag after commit ${1 - nth} from the end`;
+  return INTENT_NOTE[timing];
 }
-const INTENT_NOTE: Record<Timing, string> = {
-  [Timing.Implied]: "Cancel endlag after lastcommit, or into a swap as soon as possible",
-  [Timing.Instant]: "Cancel as soon as possible",
-  [Timing.Hit]: "Cancel after first hit",
-  [Timing.Commit]: "Cancel endlag after lastcommit",
-  [Timing.Summon]: "Plays its animation as the press before it is cut",
-  [Timing.Background]: "Plays behind the field",
-  [Timing.Resolver]: "Stands for the press it gives",
+const INTENT_NOTE: Record<TimingKind, string> = {
+  Implied: "Cancel endlag after lastcommit, or into a swap as soon as possible",
+  Instant: "Cancel as soon as possible",
+  Hit: "Cancel after first hit",
+  Commit: "Cancel endlag after lastcommit",
 };
-export const swappedIn = (snap: ResolvedSnapshot): boolean => snap.swapIn;
-const NEXT_WORD: Partial<Record<Input, string>> = { [Input.Dodge]: "dodge",
-  [Input.Jump]: "jump", [Input.SwapOut]: "swap", [Input.TuneBreak]: "break" };
-export function putTag(raw: RawRow, snap: ResolvedSnapshot, swapIn = swappedIn(snap), next = snap.nextInput): void {
+const NEXT_WORD: Partial<Record<Input, string>> = { Dodge: "dodge", Jump: "jump", SwapOut: "swap",
+  TuneBreak: "break" };
+export function putTag(raw: RawRow, snap: Snap, swapIn = snap.opens, next = snap.cut?.into): void {
   const tag = tagOf(snap, next);
   if (!tag) return;
   const swapCut = swapIn && tag.kind === "insta";
@@ -339,121 +308,101 @@ function apart(rows: TraceEntry[]): TraceEntry[] {
   for (const r of rows) perBullet.add(r);
   return rows;
 }
-function ownShares(snap: ResolvedSnapshot, cast: number, key: BankKey, unit: number, castSection?: string,
+type Share = "mv" | Bar;
+const shareOf = (b: Bullet, of: Share): number => (of === "mv" ? b.mv : b.gives[of]!);
+function ownShares(snap: Snap, cast: number, of: Share, unit: number, castSection?: string,
     hitSection?: string): TraceEntry[] {
-  const own = (value: number, frame: number | undefined, section?: string): TraceEntry => ({ source: snap.action.name,
-    value, owner: snap.member, frame, ...(section ? { section } : {}) });
-  const rows = cast ? [own(cast, snap.realStarts, castSection)] : [];
-  const bullets = snap.action.bullets;
-  for (let k = 0; k < bullets.length; k++) {
-    const b = bullets[k]!;
-    if (!b[key] || !landed(snap, k)) continue;
-    const at = snap.gaugeLog ? snap.gaugeLog.find((s) => s.hit === k)?.at : snap.realStarts;
-    const row = own(b[key] * unit, at, hitSection);
+  const own = (value: number, frame: number, section?: string): TraceEntry => ({ source: snap.press.name, value,
+    owner: snap.member, frame, ...(section ? { section } : {}) });
+  const rows = cast ? [own(cast, snap.at, castSection)] : [];
+  snap.press.bullets.forEach((b, k) => {
+    if (!shareOf(b, of) || !landed(snap, k)) return;
+    const row = own(shareOf(b, of) * unit, landedAt(snap, k)?.at ?? snap.at + b.at, hitSection);
     perBullet.add(row);
     rows.push(row);
-  }
+  });
   return rows;
 }
-type BankKey = "energy" | "concerto" | "offtune" | "mv" | "forte1" | "forte2" | "forte3";
-const landed = (s: ResolvedSnapshot, k: number): boolean => s.pending === undefined ||
-  !!s.gaugeLog?.some((step) => step.hit === k);
-export const landedBullets = (s: ResolvedSnapshot): readonly Bullet[] => s.action.bullets.filter((_, k) =>
-  landed(s, k));
-const hitsBank = (s: ResolvedSnapshot, key: BankKey): number =>
-  landedBullets(s).reduce((n, b) => n + b[key], 0);
-export const landedMv = (s: ResolvedSnapshot): number => {
-  const base = hitsBank(s, "mv");
-  return base || !s.action.mv ? (base + s.stats[Stat.AddMv]!) * (1 + s.stats[Stat.MulMv]! / 100) : 0;
-};
+const landedAt = (s: Snap, k: number): Hit | undefined => s.hits.find((hit) => hit.bullet === k);
+const landed = (s: Snap, k: number): boolean => !s.press.bullets[k]!.mv || !!landedAt(s, k);
+const hitsBank = (s: Snap, of: Share): number =>
+  s.press.bullets.reduce((n, b, k) => n + (landed(s, k) ? shareOf(b, of) : 0), 0);
 
 const STAT_COLUMNS = ["scaler", "mv", "dmgBonus", "amp", "cr", "cd", "dealt", "effDef", "effRes", "avg"] as const;
 
-export function rowValues(
-  snap: ResolvedSnapshot,
-  { mv, avg }: { mv: number; avg: number },
-  members: ResolvedSnapshot[] = [],
-): RowValues {
-  const dealsDamage = mv !== 0;
-  const scaler = scalerOf(snap.action);
-  const constant = constantScalerOf(snap.action);
+export function rowValues(snap: Snap, { mv, avg }: { mv: number; avg: number }, members: Snap[] = []): RowValues {
+  const dealsDamage = mv !== 0, { stats, press } = snap;
+  const scaler = scalerOf(snap), constant = CONSTANT_SCALERS[scalingOf(snap)];
+  const scaled = scalerValue(stats, scalingOf(snap));
+  const own = (whole: Stat, ofSubtype: Part): number => stats[special(snap) ? ofSubtype : whole]!;
   const buffed = new Set<string>();
   const raw: RawRow = {
     member: snap.member,
-    scaler: scaler ? snap[scaler.key] : constant?.value ?? null,
-    mv: dealsDamage && !fixed(snap.action) ? mv / MV_UNIT : null,
-    dmgBonus: special(snap.action) ? null : snap.dmgBonus,
-    amp: fixed(snap.action) ? null : tune(snap.action) ? null
-      : snap.action.scaling === Scaling.Dot ? snap.subtypeAmp : snap.amp,
-    cr: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritRate : snap.stat(Stat.CritRate),
-    cd: fixed(snap.action) ? null : special(snap.action) ? snap.subtypeCritDmg : snap.stat(Stat.CritDmg),
-    dealt: fixed(snap.action) ? null : vulnLift(snap),
-    effDef: fixed(snap.action) || concord(snap.action) ? null : effectiveShred(snap) * 100,
-    effRes: fixed(snap.action) ? null : effectiveRes(snap),
-    energy: shown(snap, 0) / RESOURCE_SCALE.energy,
-    concerto: shown(snap, 1) / RESOURCE_SCALE.concerto,
-    offtune: shown(snap, 2) / RESOURCE_SCALE.offtune,
-    "before:energy": shownBefore(snap, 0) / RESOURCE_SCALE.energy,
-    "before:concerto": shownBefore(snap, 1) / RESOURCE_SCALE.concerto,
-    "before:offtune": shownBefore(snap, 2) / RESOURCE_SCALE.offtune,
+    scaler: scaler ? scaled : constant?.value ?? null,
+    mv: dealsDamage && !fixed(snap) ? mv / MV_UNIT : null,
+    dmgBonus: special(snap) ? null : stats[Stat.DmgBonus]!,
+    amp: fixed(snap) || tune(snap) ? null : own(Stat.Amp, Part.SubtypeAmp),
+    cr: fixed(snap) ? null : own(Stat.CritRate, Part.SubtypeCritRate),
+    cd: fixed(snap) ? null : own(Stat.CritDmg, Part.SubtypeCritDmg),
+    dealt: fixed(snap) ? null : vulnLift(snap),
+    effDef: fixed(snap) || concord(snap) ? null : effectiveShred(stats, scalingOf(snap)) * 100,
+    effRes: fixed(snap) ? null : effectiveRes(stats, scalingOf(snap)),
     avg: dealsDamage ? avg : null,
   };
+  for (const [key, bar] of RUNNING) {
+    raw[key] = snap.after[bar]! / RESOURCE_SCALE[key];
+    raw[`before:${key}`] = snap.before[bar]! / RESOURCE_SCALE[key];
+    raw[`short:${key}`] = snap.short[bar] ? 1 : 0;
+  }
   FORTE_GAUGES.forEach((key, i) => {
     const unit = snap.forteScale[i]!;
-    raw[`gauge:${RESOURCE_NAME[key]}`] = shown(snap, 3 + i) * unit;
-    raw[`before:gauge:${RESOURCE_NAME[key]}`] = shownBefore(snap, 3 + i) * unit;
-    if (snap.maxForte[i]) raw[`max:gauge:${RESOURCE_NAME[key]}`] = snap.maxForte[i]! * unit;
+    raw[key] = snap.after[Bar.Forte + i]! * unit;
+    raw[`before:${key}`] = snap.before[Bar.Forte + i]! * unit;
+    if (snap.maxForte[i]) raw[`max:${key}`] = snap.maxForte[i]! * unit;
+    raw[`short:${key}`] = snap.short[Bar.Forte + i] ? 1 : 0;
   });
-  const low = (i: number): boolean => snap.shownShort?.[i] ?? shown(snap, i) < 0;
-  raw["short:energy"] = low(0) ? 1 : 0;
-  raw["short:concerto"] = low(1) ? 1 : 0;
-  raw["short:offtune"] = low(2) ? 1 : 0;
-  FORTE_GAUGES.forEach((key, i) => { raw[`short:gauge:${RESOURCE_NAME[key]}`] = low(3 + i) ? 1 : 0; });
 
   const sources: Sources = {};
-  for (const [key, feeds] of Object.entries(FEEDS)) sources[key] = tracing(snap, feeds(snap.action));
+  for (const [key, feeds] of Object.entries(FEEDS)) sources[key] = tracing(snap, feeds(snap));
   if (constant) raw["empty:scaler"] = constant.label;
   sources.effRes = (sources.effRes ?? []).map((r) => ({ ...r, value: -r.value }));
-  if (!fixed(snap.action) && !concord(snap.action)) {
-    const dot = snap.action.scaling === Scaling.Dot;
+  if (!fixed(snap) && !concord(snap)) {
     const pct = (v: number): string => `${fmtPct(v)}%`;
-    const reduce = snap.stat(EnemyStat.DefReduce);
-    const pen = dot ? 0 : snap.stat(Stat.DefPen);
-    const ignore = dot ? 0 : snap.stat(Stat.DefIgnore);
+    const reduce = stats[EnemyStat.DefReduce]!;
+    const pen = dot(snap) ? 0 : stats[Stat.DefPen]!;
+    const ignore = dot(snap) ? 0 : stats[Stat.DefIgnore]!;
     const n = (v: number): string => fmt(v, 4, false, false);
-    const floored = reduce ? Math.floor(snap.enemyDef * (1 - reduce / 100)) : snap.enemyDef;
-    const reducedDef = floored - snap.enemyDef * pen / 100;
-    const finalDef = (1 - effectiveShred(snap)) * snap.enemyDef;
-    const base = n(snap.enemyDef), final = n(finalDef), own = n(OWN_DEF);
+    const floored = reduce ? Math.floor(ENEMY_DEF * (1 - reduce / 100)) : ENEMY_DEF;
+    const reducedDef = floored - ENEMY_DEF * pen / 100;
+    const finalDef = (1 - effectiveShred(stats, scalingOf(snap))) * ENEMY_DEF;
+    const base = n(ENEMY_DEF), final = n(finalDef), own = n(OWN_DEF);
     const step = (label: string, formula: string, value: number, more: Partial<TraceEntry> = {}): TraceEntry =>
       ({ source: "", label, formula, value, summary: true, place: "afterTotal", joined: true, ...more });
     sources.effDef = [
       ...(sources.effDef ?? []),
-      step("Enemy Base DEF", `792 + 8 × ${n((snap.enemyDef - 792) / 8)}`, snap.enemyDef, { joined: false }),
+      step("Enemy Base DEF", `792 + 8 × ${n((ENEMY_DEF - 792) / 8)}`, ENEMY_DEF, { joined: false }),
       ...reduce ? [step("Enemy Reduced DEF", `floor(${base} × (1 − ${pct(reduce)}))`, floored)] : [],
       ...pen ? [step("Enemy Penetrated DEF", `${n(floored)} − ${base} × ${pct(pen)}`, reducedDef)] : [],
       ...ignore ? [step("Enemy Ignored DEF", `${n(reducedDef)} × (1 − ${pct(ignore)})`, finalDef)] : [],
-      ...reduce || pen || ignore ? [step("Total DEF Shred", `1 − ${final} / ${base}`, effectiveShred(snap) * 100,
+      ...reduce || pen || ignore ? [step("Total DEF Shred", `1 − ${final} / ${base}`, effectiveShred(stats,
+        scalingOf(snap)) * 100,
         { percent: true })] : [],
       step("Attacker Value", `800 + 8 × ${RESONATOR_LEVEL}`, OWN_DEF, { joined: false }),
-      step("Defense Multiplier", `${own} / (${own} + ${final})`, defFactorOf(snap), { digits: 4, mult: true }),
+      step("Defense Multiplier", `${own} / (${own} + ${final})`, defFactorOf(stats, scalingOf(snap)),
+        { digits: 4, mult: true }),
     ];
   }
 
-  const CAST_SHARE = { energy: snap.action.castEnergy, concerto: snap.action.castConcerto,
-    offtune: snap.action.castOfftune } as const;
-  const added = (i: number): TraceEntry[] => (snap.adds ?? [])
-    .filter((c) => c.gains[i] !== 0 && !(c.background && c.label === "shared"))
-    .map((c) => ({
-      source: c.source, value: c.gains[i]!, owner: c.owner ?? undefined, frame: c.at,
-      ...(c.background ? { label: c.label ?? "between actions", section: BETWEEN } : c.onCast ? { label: "on cast" }
-        : {}),
+  const added = (bar: Bar): TraceEntry[] => snap.gains.filter((g) => g.gains[bar] !== 0 && g.when !== "shared")
+    .map((g) => ({
+      source: g.source, value: g.gains[bar]!, owner: g.owner ?? undefined, frame: g.at,
+      ...(g.when === "between" ? { label: "between actions", section: BETWEEN }
+        : g.when === "cast" ? { label: "on cast" } : {}),
     }));
-  const ADDED = { energy: 0, concerto: 1, offtune: 5 } as const;
-  for (const key of ["energy", "concerto", "offtune"] as const) {
-    let traced = added(ADDED[key]).map((r) => ({ ...r, value: r.value / RESOURCE_SCALE[key] }));
+  for (const [key, bar] of RUNNING) {
+    let traced = added(bar).map((r) => ({ ...r, value: r.value / RESOURCE_SCALE[key] }));
     const energy = key === "energy";
-    const own = ownShares(snap, CAST_SHARE[key] / RESOURCE_SCALE[key], key, 1 / RESOURCE_SCALE[key],
+    const own = ownShares(snap, press.gives[bar]! / RESOURCE_SCALE[key], bar, 1 / RESOURCE_SCALE[key],
       energy ? CAST_ENERGY : undefined, energy ? HIT_ENERGY : undefined);
     if (energy) {
       const at = (section: string) => (r: TraceEntry): TraceEntry => ({ ...r, section });
@@ -467,16 +416,16 @@ export function rowValues(
     if (traced.length) buffed.add(key);
     raw[`moved:${key}`] = rows.reduce((n, r) => n + r.value, 0);
   }
-  raw["gen:energy"] = (hitsBank(snap, "energy") + Math.max(0, snap.action.castEnergy)) / RESOURCE_SCALE.energy;
-  const hitEnergy = hitsBank(snap, "energy");
+  raw["gen:energy"] = (hitsBank(snap, Bar.Energy) + Math.max(0, press.gives[Bar.Energy]!)) / RESOURCE_SCALE.energy;
+  const hitEnergy = hitsBank(snap, Bar.Energy);
   if (hitEnergy > 0) {
-    const scaled = hitEnergy / RESOURCE_SCALE.energy * (1 + snap.stat(Stat.HitEnergyMult) / 100);
-    const rate = tracing(snap, keysFor(snap.action, Stat.HitEnergyMult));
+    const scaled = hitEnergy / RESOURCE_SCALE.energy * (1 + stats[Stat.HitEnergyMult]! / 100);
+    const rate = tracing(snap, keysFor(snap, Stat.HitEnergyMult));
     sources.energy = [...(sources.energy ?? []), ...rate.map((r) => ({ ...r, section: HIT_ENERGY_MULT }))];
     raw["moved:energy"] = (Number(raw["moved:energy"]) || 0) - hitEnergy / RESOURCE_SCALE.energy + scaled;
     const shared: TraceEntry = { source: "", label: "Energy Shared", value: scaled / 2, summary: true, joined: true,
       place: "afterTotal" };
-    const regen = tracing(snap, keysFor(snap.action, Stat.ER), false)
+    const regen = tracing(snap, keysFor(snap, Stat.ER), false)
       .map((r) => ({ ...r, percent: true, section: ENERGY_REGEN, place: "afterTotal" as const }));
     sources.energy = [...sources.energy, shared, ...regen];
     if (regen.length) {
@@ -486,41 +435,40 @@ export function rowValues(
       });
     }
   }
-  const declaredOfftune = hitsBank(snap, "offtune") + added(5).reduce((n, r) => n + r.value, 0);
+  const declaredOfftune = hitsBank(snap, Bar.Offtune) + added(Bar.Offtune).reduce((n, r) => n + r.value, 0);
   const buildingOfftune = declaredOfftune < 0 ? declaredOfftune
-    : declaredOfftune * (1 + snap.stat(Stat.OfftuneMult) / 100);
+    : declaredOfftune * (1 + stats[Stat.OfftuneMult]! / 100);
   if (buildingOfftune > 0) {
-    const mult = tracing(snap, keysFor(snap.action, Stat.OfftuneMult));
+    const mult = tracing(snap, keysFor(snap, Stat.OfftuneMult));
     if (mult.length) sources.offtune = [...(sources.offtune ?? []),
       ...mult.map((r) => ({ ...r, section: OFFTUNE_MULT }))];
-    const rate = tracing(snap, keysFor(snap.action, Stat.OfftuneBuildup));
+    const rate = tracing(snap, keysFor(snap, Stat.OfftuneBuildup));
     if (rate.length) sources.offtune = [...(sources.offtune ?? []),
       ...rate.map((r) => ({ ...r, section: OFFTUNE_RATE }))];
   }
-  const direct = added(6);
+  const direct = added(Bar.DirectOfftune);
   raw["moved:offtune"] = ((buildingOfftune < 0
     ? buildingOfftune
-    : buildingOfftune * (snap.stat(Stat.OfftuneBuildup) / 100))
-    + snap.action.castOfftune + direct.reduce((n, r) => n + r.value, 0)) / RESOURCE_SCALE.offtune;
+    : buildingOfftune * (stats[Stat.OfftuneBuildup]! / 100))
+    + press.gives[Bar.Offtune]! + direct.reduce((n, r) => n + r.value, 0)) / RESOURCE_SCALE.offtune;
   if (direct.length) {
     sources.offtune = [...(sources.offtune ?? []), ...apart(direct.map((r) => ({
       ...r, value: r.value / RESOURCE_SCALE.offtune, section: "Direct Offtune",
     })))];
     buffed.add("offtune");
   }
-  const FORTE_FIELD = ["forte1", "forte2", "forte3"] as const;
   FORTE_GAUGES.forEach((key, i) => {
     const unit = snap.forteScale[i]!;
-    const traced = added(2 + i).map((r) => ({ ...r, value: r.value * unit }));
+    const traced = added(Bar.Forte + i).map((r) => ({ ...r, value: r.value * unit }));
     const rows: TraceEntry[] = [];
-    if (snap.action.resetForte[i]) {
-      rows.push({ source: snap.action.name, value: 0, text: "Reset", owner: snap.member, frame: snap.realStarts });
+    if (press.empties[i]) {
+      rows.push({ source: press.name, value: 0, text: "Reset", owner: snap.member, frame: snap.at });
     }
-    rows.push(...ownShares(snap, snap.action.castForte[i]! * unit, FORTE_FIELD[i]!, unit));
+    rows.push(...ownShares(snap, press.gives[Bar.Forte + i]! * unit, Bar.Forte + i, unit));
     rows.push(...apart(traced));
-    if (rows.length) sources[`gauge:${RESOURCE_NAME[key]}`] = rows;
-    raw[`moved:gauge:${RESOURCE_NAME[key]}`] = rows.reduce((n, r) => n + r.value, 0);
-    if (snap.action.resetForte[i]) raw[`clear:gauge:${RESOURCE_NAME[key]}`] = 1;
+    if (rows.length) sources[key] = rows;
+    raw[`moved:${key}`] = rows.reduce((n, r) => n + r.value, 0);
+    if (press.empties[i]) raw[`clear:${key}`] = 1;
   });
   if (!raw.mv) delete sources.mv;
   else {
@@ -557,29 +505,29 @@ export function rowValues(
       sources.scaler = [
         ...tracedScaler,
         ...subtotal(baseStat, false), ...subtotal(bonusStat, true), ...subtotal(flatStat, false),
-        { source: "", label: "Total", value: snap[scaler.key], section: final, summary: true },
-        { source: "", label: `${scaler.full} Multiplier`, value: damageFactors(snap).finalStat, mult: true,
+        { source: "", label: "Total", value: scaled, section: final, summary: true },
+        { source: "", label: `${scaler.full} Multiplier`, value: factorsOf(snap).finalStat, mult: true,
           section: final, summary: true, joined: true },
-        { source: "", label: `Effective ${scaler.word} Bonus`, value: (snap[scaler.key] / base - 1) * 100,
+        { source: "", label: `Effective ${scaler.word} Bonus`, value: (scaled / base - 1) * 100,
           section: final, percent: true, digits: 2, summary: true },
       ];
     }
   }
 
-  if (dealsDamage && !fixed(snap.action)) {
-    const f = damageFactors(snap);
+  if (dealsDamage && !fixed(snap)) {
+    const f = factorsOf(snap);
     const below = (key: string, label: string, value: number, mult = true): void => {
       if (!sources[key]) return;
       sources[key] = [...sources[key]!, { source: "", label, value, digits: 3, summary: true, joined: true,
         place: "afterTotal", ...(mult ? { mult: true } : {}) }];
     };
-    below("dmgBonus", "Damage Bonus Multiplier", f.bonusFactor);
-    below("amp", "Amplification Multiplier", f.ampFactor);
+    below("dmgBonus", "Damage Bonus Multiplier", f.bonus);
+    below("amp", "Amplification Multiplier", f.amp);
     if (sources.dealt) {
       const pct = (factor: number): string => `${fmtPct((factor - 1) * 100)}%`;
-      const terms = [f.reduceFactor, f.uniqueAmp1Factor, f.uniqueAmp2Factor, f.tbbFactor]
+      const terms = [f.reduce, f.uniqueAmp1, f.uniqueAmp2, f.tuneBreakBoost]
         .filter((x) => x !== 1).map((x) => `(1 + ${pct(x)})`).join(" × ")
-        + (f.matrixFactor !== 1 ? ` / (1 + ${pct(1 / f.matrixFactor)})` : "");
+        + (f.matrix !== 1 ? ` / (1 + ${pct(1 / f.matrix)})` : "");
       const lift = vulnLift(snap);
       sources.dealt = [...sources.dealt,
         { source: "", label: "Total Vulnerability", formula: terms ? `${terms} − 1` : undefined, value: lift,
@@ -587,15 +535,14 @@ export function rowValues(
         { source: "", label: "Vulnerability Multiplier", formula: `1 + ${fmtPct(lift)}%`, value: 1 + lift / 100,
           digits: 3, mult: true, summary: true, joined: true, place: "afterTotal" }];
     }
-    below("effRes", "Resistance Multiplier", f.resFactor);
-    below("cr", "Average Crit Multiplier", f.critFactor);
-    below("cd", "Average Crit Multiplier", f.critFactor);
+    below("effRes", "Resistance Multiplier", f.res);
+    below("cr", "Average Crit Multiplier", f.crit);
+    below("cd", "Average Crit Multiplier", f.crit);
   }
 
   if (members.length > 1) {
-    const per = members.map((m) => rowValues(m, { mv: landedMv(m), avg: 0 }));
-    for (const key of ["short:energy", "short:concerto", "short:offtune",
-        ...FORTE_GAUGES.map((k) => `short:gauge:${RESOURCE_NAME[k]}`)]) {
+    const per = members.map((m) => rowValues(m, { mv: m.mv, avg: 0 }));
+    for (const key of [...RUNNING.map(([k]) => k), ...FORTE_GAUGES].map((k) => `short:${k}`)) {
       raw[key] = per.some((p) => Number(p.raw[key])) ? 1 : 0;
     }
     for (const key of COMBINED_COLUMNS) {
@@ -615,29 +562,25 @@ export function rowValues(
     }
     raw["gen:energy"] = per.reduce((n, p, k) => n + (members[k]!.member === snap.member ? Number(p.raw["gen:energy"]) ||
       0 : 0), 0);
+    const first = members[0]!, mine = members.filter((m) => m.member === snap.member), end = mine.at(-1) ?? snap;
     FORTE_GAUGES.forEach((key, i) => {
-      raw[`before:gauge:${RESOURCE_NAME[key]}`] = shownBefore(members[0]!, 3 + i) * members[0]!.forteScale[i]!;
+      raw[`before:${key}`] = first.before[Bar.Forte + i]! * first.forteScale[i]!;
+      raw[key] = end.after[Bar.Forte + i]! * end.forteScale[i]!;
     });
-    raw["before:energy"] = shownBefore(members[0]!, 0) / RESOURCE_SCALE.energy;
-    raw["before:concerto"] = shownBefore(members[0]!, 1) / RESOURCE_SCALE.concerto;
-    raw["before:offtune"] = shownBefore(members[0]!, 2) / RESOURCE_SCALE.offtune;
-    const own = members.filter((m) => m.member === snap.member), end = own[own.length - 1] ?? snap;
-    (["energy", "concerto", "offtune"] as const).forEach((key, i) => {
+    for (const [key, bar] of RUNNING) {
+      raw[`before:${key}`] = first.before[bar]! / RESOURCE_SCALE[key];
       const k = per.map((p, j) => members[j]!.member === snap.member && (Math.abs((Number(p.raw[key]) || 0)
         - (Number(p.raw[`before:${key}`]) || 0)) >= 1e-9 || (p.sources[key] ?? []).some((r) =>
         !RATE_SECTIONS.has(r.section ?? "")))).lastIndexOf(true);
-      raw[key] = shown(k < 0 ? end : members[k]!, i) / RESOURCE_SCALE[key];
-    });
-    FORTE_GAUGES.forEach((key, i) => { raw[`gauge:${RESOURCE_NAME[key]}`] = shown(end, 3 + i) * end.forteScale[i]!; });
+      raw[key] = (k < 0 ? end : members[k]!).after[bar]! / RESOURCE_SCALE[key];
+    }
   }
 
-  const hits: RowHit[] = dealsDamage
-    ? (members.length ? members : [snap]).flatMap((m) => (m.hitLog ?? (landedMv(m) ? [hitDamage(m)] : [])).map((h,
-      k) => ({ ...h, n: k + 1, source: m.action.name, owner: m.member, frame: h.at ?? m.realStarts })))
-    : [];
+  const hits = dealsDamage ? (members.length ? members : [snap]).flatMap((m) =>
+    m.hits.map((hit): RowHit => ({ ...hit, source: m.press.name, owner: m.member }))) : [];
   if (dealsDamage) sources.avg = [];
 
-  if (!(members.length ? members : [snap]).some((m) => m.action.bullets.length)) {
+  if (!(members.length ? members : [snap]).some((m) => m.press.bullets.length)) {
     for (const key of STAT_COLUMNS) {
       raw[key] = null;
       delete sources[key];

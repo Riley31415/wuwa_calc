@@ -26,10 +26,8 @@ pub enum Part {
 
 #[derive(Clone, Copy)]
 pub enum Reason {
-    Swap,
     NoSwap,
     SwapCooldown,
-    Concerto,
     Input,
     Cooldown(P),
     Before(P),
@@ -56,10 +54,8 @@ impl Wait {
 impl fmt::Display for Reason {
     fn fmt(&self, to: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            Reason::Swap => write!(to, "Swap"),
             Reason::NoSwap => write!(to, "No-swap frames"),
             Reason::SwapCooldown => write!(to, "Swap cooldown"),
-            Reason::Concerto => write!(to, "Concerto"),
             Reason::Input => write!(to, "Input"),
             Reason::Cooldown(p) => write!(to, "{}'s cooldown", p.action.label),
             Reason::Before(p) => write!(to, "{}", p.name),
@@ -192,9 +188,6 @@ struct Count {
     by: usize,
     n: i32,
 }
-fn total(of: &[Count], met: impl Fn(&Count) -> bool) -> i32 {
-    of.iter().filter(|c| met(c)).map(|c| c.n).sum()
-}
 
 #[derive(Default)]
 pub struct Fight {
@@ -235,8 +228,6 @@ pub struct Fight {
     pub wait_cut: Option<Wait>,
     pub neutral: bool,
     pub no_swap_until: i32,
-    // The input of the swap under way has had its frames.
-    pub(super) swap_paid: bool,
     // Who comes in once whoever is active leaves.
     pub next: usize,
     // In the presses before the first visit.
@@ -268,8 +259,8 @@ pub struct Fight {
     pub(super) hooks: Vec<Held>,
     // Emptied after every use, and kept to be filled again.
     pub(super) ticked: Vec<Ticked>,
-    inflicted: Vec<Count>,
-    consumed: Vec<Count>,
+    // What the running moment put up, and what it spent of the enemy's, below 0.
+    counts: Vec<Count>,
     // How much each gear lets the enemy hold of another past its own cap.
     raises: Vec<(G, &'static str, i32)>,
     source: Vec<u8>,
@@ -424,24 +415,26 @@ impl Fight {
         }
         self.source[k] = by as u8;
     }
+    fn counted(&self, met: impl Fn(&Count) -> bool) -> i32 {
+        self.counts.iter().filter(|c| met(c)).map(|c| c.n).sum()
+    }
     pub fn applied(&self, gear: G) -> i32 {
-        total(&self.inflicted, |c| std::ptr::eq(c.gear, gear))
+        self.counted(|c| c.n > 0 && std::ptr::eq(c.gear, gear))
     }
     pub fn applied_by(&self, gear: G, who: usize) -> i32 {
-        total(&self.inflicted, |c| c.by == who && std::ptr::eq(c.gear, gear))
+        self.counted(|c| c.n > 0 && c.by == who && std::ptr::eq(c.gear, gear))
     }
     pub(super) fn put_up(&self) -> impl Iterator<Item = G> {
-        self.inflicted.iter().map(|c| c.gear)
+        self.counts.iter().filter(|c| c.n > 0).map(|c| c.gear)
     }
     pub fn consumed_any(&self) -> i32 {
-        total(&self.consumed, |_| true)
+        -self.counted(|c| c.n < 0)
     }
     pub fn consumed_by(&self, gear: G, who: usize) -> i32 {
-        total(&self.consumed, |c| c.by == who && std::ptr::eq(c.gear, gear))
+        -self.counted(|c| c.n < 0 && c.by == who && std::ptr::eq(c.gear, gear))
     }
     pub(super) fn next_moment(&mut self) {
-        self.inflicted.clear();
-        self.consumed.clear();
+        self.counts.clear();
     }
 
     fn raiser(&self) -> &'static str {
@@ -476,7 +469,7 @@ impl Fight {
     pub fn consume(&mut self, gear: G, n: i32) {
         let n = n.min(self.enemy_stacks(gear));
         if n > 0 {
-            self.consumed.push(Count { gear, by: self.who, n });
+            self.counts.push(Count { gear, by: self.who, n: -n });
             self.remove_on(self.enemy(), gear, n);
         }
     }
@@ -485,7 +478,7 @@ impl Fight {
     fn put(&mut self, on: usize, gear: G, n: i32) {
         if n > 0 {
             let by = self.source_of(gear).unwrap_or(usize::MAX);
-            self.inflicted.push(Count { gear, by, n });
+            self.counts.push(Count { gear, by, n });
         }
         let held = self.stacks_on(on, gear);
         let max = if on == self.enemy() { self.enemy_max(gear) } else { gear.max_stacks };

@@ -131,7 +131,6 @@ const TO_FEATHER: Change = Change { takes: &[own(&AZURE_STANCE)], gives: &[own(&
 static SWITCH_AZURE: Action = Action {
     label: "Sword Stance Switch: Azure",
     cast: Cast::Skill,
-    kind: HEAVY,
     plays: &[play(M1610, "1610151 AM_Skill01")],
     after: &[&BA_F1, &BA_F2, &BA_F3, &BA_F4, &DC_F],
     needs: &[Need::Least(Forte1, 1.0)],
@@ -141,7 +140,6 @@ static SWITCH_AZURE: Action = Action {
 static SWITCH_FEATHER: Action = Action {
     label: "Sword Stance Switch: Feather",
     cast: Cast::Skill,
-    kind: HEAVY,
     plays: &[play(M1610, "1610051 AM_Skill02")],
     after: &[&BA_A1, &BA_A2, &BA_A3, &BA_A4, &DC_A],
     needs: &[Need::Least(Forte1, 1.0)],
@@ -151,7 +149,6 @@ static SWITCH_FEATHER: Action = Action {
 
 const FLOW: Action = Action {
     cast: Cast::Skill,
-    kind: HEAVY,
     node: Node::Forte,
     needs: &[Need::Most(Forte1, 0.0)],
     casts: &[(Forte2, 1.0)],
@@ -238,7 +235,6 @@ static HEAVY_FEATHER: Action = Action {
 };
 static FEATHER_FALL: Action = Action {
     label: "Feather Fall",
-    kind: HEAVY,
     node: Node::Forte,
     plays: &[play(M1610, "1610132 AM_AirAttack_Start_Sp"), play(M1610, "1610132 AM_AirAttack_End_Sp midair")],
     cast_position: Midair,
@@ -256,14 +252,8 @@ static FEATHER_FALL_SWAP_IN: Action = Action {
     lacks: &[&AZURE_STANCE],
     ..on_input(&FEATHER_FALL, Input::SwapIn)
 };
-const HAVOC_IN_BLOOM: Action = Action {
-    cast: Cast::Basic,
-    kind: HEAVY,
-    node: Node::Forte,
-    input_priority: 1,
-    holds: &[&HARK_THE_WIND],
-    ..XUANLING_ACTION
-};
+const HAVOC_IN_BLOOM: Action =
+    Action { cast: Cast::Basic, node: Node::Forte, input_priority: 1, holds: &[&HARK_THE_WIND], ..XUANLING_ACTION };
 static HAVOC_IN_BLOOM1: Action = Action {
     label: "Havoc in Bloom 1",
     plays: &[play(M1610, "1610133 AM_Attack02_Sp01")],
@@ -289,7 +279,6 @@ static HAVOC_IN_BLOOM3: Action = Action {
 static HUSH_OF_A_THOUSAND_VOICES: Action = Action {
     label: "Hush of a Thousand Voices",
     cast: Cast::Liberation,
-    kind: HEAVY,
     plays: &[play(M1610, "1610299 AM_Burst01")],
     casts: &[(Forte2, 1.0)],
     bullets: &[Bullet {
@@ -532,15 +521,12 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Xuanling: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 pub static XUANLING_RESONATOR: Resonator = Resonator {
     id: 1610,
     name: "Xuanling",
     element: HAVOC,
     weapon: WeaponType::Sword,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 11025.0, ANY), (BaseAtk, 425.0, ANY), (BaseDef, 1148.8868, ANY)],
     gear: Gear {
         name: "Xuanling",
         on_start: Some(|f| {
@@ -568,7 +554,6 @@ pub static XUANLING_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [10000.0, 2.0, 0.0],

@@ -1,15 +1,18 @@
-import { unpack } from "../../solve/shipped.js";
-import type { PackedSave } from "../../solve/shipped.js";
-import { defaultFilters, AXES, costLevel, member, axisOpen, eligibleWeapons, sequenceLevels, shownWeapons, refineLevels, shownExtraLevels, filterSignature, bestKey, picksKey } from "../../solve/solver.js";
-import type { Pick, SolveSave, Member, Filters, TeamCost, ScopedCompare, Solved } from "../../solve/solver.js";
-import { teamAt } from "../../resonators/teams.js";
-import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
+import { fits, teamAt, wearable } from "../game/catalog.js";
+import { defaultFilters, AXES, costLevel, member, axisOpen, eligibleWeapons, sequenceLevels, shownWeapons, refineLevels, shownExtraLevels, filterSignature, bestKey, picksKey } from "../game/picks.js";
+import type { Pick, Member, Filters, TeamCost, ScopedCompare } from "../game/picks.js";
+import { unpack, unpackPicks } from "../game/run.js";
+import type { Packed, Solved } from "../game/run.js";
+import { TUNE_BREAK_ENEMY } from "../game/trace.js";
 import { bestPicks, picksCache, results, filters, TEAMS } from "../model.js";
+import { engineStamp } from "./ask.js";
 
-const SOLVES_KEY = "wuwa.solves.v1";
-let buildStamp: string | null = null;
-let kitStamps: Record<string, string> | null = null;
-type DevSave = SolveSave & { kits?: Record<string, string>; };
+interface Shipped { solves: [key: string, solved: Packed][]; picks: [key: string, flat: number[]][] }
+// What the browser solved itself, kept for as long as the engine is the same one.
+interface Kept { engine: string; solves: [key: string, solved: Solved][]; picks: [key: string, picks: Pick[]][] }
+
+const SOLVES_KEY = "wuwa.solves.v2";
+let engine: string | null = null;
 let solvesDirty = false;
 let shippedStates: Record<string, string | string[]> | null = null;
 const shippedFetched = new Set<string>();
@@ -46,12 +49,11 @@ function filtersOfKey(key: string, members: Member[]): Filters {
 function picksFit(key: string, picks: Pick[]): boolean {
   const team = teamAt(key.split("|")[0]!);
   if (!team) return false;
-  const roster = team.loadouts.map((l) => l.resonator);
   return picks.length === team.loadouts.length && picks.every((p, i) => {
     const l = team.loadouts[i]!;
     return p.weapon < l.weapons.length && p.refine < (l.refinements[p.weapon]?.length ?? 0) &&
-      !!l.echoLoadouts[p.echo]?.fits(roster) && p.mainstat < l.mainstats.length && l.fits(p.echo, p.mainstat)
-      && p.sequence >= l.minSequence && p.rotation < l.rotationsAt(p.sequence).length;
+      fits(l, p.echo, p.mainstat) && wearable(l.echoLoadouts[p.echo]!, team.loadouts)
+      && p.sequence >= l.minSequence && p.rotation < l.rotations[p.sequence]!;
   });
 }
 function levelsFit(key: string, picks: Pick[]): boolean {
@@ -69,8 +71,8 @@ function namesFit(key: string, solved: Solved): boolean {
   const members = team.loadouts.map((l, i) => member(l, team.mdps[i]!));
   const names = new Set([...members.map((m) => m.name), TUNE_BREAK_ENEMY.name]);
   const dps = members.filter((m) => m.mainDps).map((m) => m.name);
-  return solved.scores.every((s) => s.bySlot.every(([n]) => names.has(n)) &&
-    dps.every((d) => s.bySlot.some(([n]) => n === d)));
+  return solved.scores.every((s) => s.fightBySlot.every(([n]) => names.has(n)) &&
+    dps.every((d) => s.fightBySlot.some(([n]) => n === d)));
 }
 const movedTeams = (solves: [string, Solved][]): Set<string> => new Set(solves.filter(([k, v]) => !namesFit(k, v))
   .map(([k]) => k.split("|")[0]!));
@@ -81,7 +83,7 @@ export function solveFits(key: string, solved: Solved, f?: Filters): boolean {
   const members = team.loadouts.map((l, i) => member(l, team.mdps[i]!));
   f ??= filtersOfKey(key, members);
   if (!picksFit(key, solved.picks) || !solved.rows.every((r) => picksFit(key, r)) ||
-    !(solved.hidden ?? []).every((r) => picksFit(key, r))) return false;
+    !solved.hidden.every((r) => picksFit(key, r))) return false;
   if (!levelsFit(key, solved.picks) || !namesFit(key, solved)) return false;
   if (solved.scores.some((s) => s.error !== undefined)) return true;
   const expected = members.reduce((n, m, i) => {
@@ -112,7 +114,9 @@ export async function loadShipped(f: Filters): Promise<void> {
       // "no-cache" still caches: it revalidates, and an unchanged file is a 304
       const res = await fetch(`./solves/${file}`, { cache: "no-cache" });
       if (!res.ok) continue;
-      const saved = unpack((await res.json()) as PackedSave);
+      const { solves, picks } = (await res.json()) as Shipped;
+      const saved = { solves: solves.map(([key, solved]): [string, Solved] => [key, unpack(solved)]),
+        picks: picks.map(([key, flat]): [string, Pick[]] => [key, unpackPicks(flat)]) };
       const moved = movedTeams(saved.solves);
       for (const [k, v] of saved.solves) if (!bestPicks.has(k) && !moved.has(k.split("|")[0]!) && solveFits(k, v)) {
         bestPicks.set(k, v);
@@ -128,61 +132,42 @@ export async function loadShipped(f: Filters): Promise<void> {
   }
 }
 
+function restore(saved: Kept): void {
+  if (saved.engine !== engine) return;
+  for (const [k, v] of saved.solves) if (solveFits(k, v)) {
+    bestPicks.set(k, v);
+    restoredSolves = true;
+  }
+  for (const [k, v] of saved.picks) if (picksFit(k, v) && levelsFit(k, v)) {
+    picksCache.set(k, v);
+    restoredSolves = true;
+  }
+}
 export async function loadSolves(): Promise<void> {
-  const restore = (saved: DevSave): void => {
-    if (saved.stamp !== buildStamp) return;
-    const kitsSame = (key: string): boolean => !kitStamps || !!teamAt(key.split("|")[0]!)?.loadouts
-      .every((l) => saved.kits?.[l.resonator.name] === kitStamps![l.resonator.name]);
-    const moved = movedTeams(saved.solves);
-    for (const [k, v] of saved.solves) {
-      if (v.scores.some((s) => s.error !== undefined)) continue;
-      if (kitsSame(k) && !moved.has(k.split("|")[0]!) && solveFits(k, v)) {
-        bestPicks.set(k, v);
-        restoredSolves = true;
-      }
-    }
-    for (const [k, v] of saved.picks) if (kitsSame(k) && !moved.has(k.split("|")[0]!) && picksFit(k, v) &&
-        levelsFit(k, v)) {
-      picksCache.set(k, v);
-      restoredSolves = true;
-    }
-  };
+  engine = await engineStamp;
   try {
-    const live = await fetch("/__solvestamp", { cache: "no-store" }).catch(() => null);
-    if (live?.ok) {
-      const dev = (await live.json()) as { global: string; kits: Record<string, string>; };
-      buildStamp = `dev:${dev.global}`;
-      kitStamps = dev.kits;
-    } else {
-      const idx = await fetch("./solves/index.json", { cache: "no-cache" });
-      if (!idx.ok) return;
-      const meta = (await idx.json()) as { stamp: string; states: Record<string, string | string[]>; };
-      buildStamp = meta.stamp;
-      shippedStates = meta.states;
-      await loadShipped(filters);
-    }
-    const raw = localStorage.getItem(SOLVES_KEY);
-    if (raw) restore(JSON.parse(raw) as SolveSave);
+    const index = await fetch("./solves/index.json", { cache: "no-cache" });
+    if (index.ok) shippedStates = ((await index.json()) as { states: Record<string, string | string[]> }).states;
+    await loadShipped(filters);
+    const kept = localStorage.getItem(SOLVES_KEY);
+    if (kept) restore(JSON.parse(kept) as Kept);
   } catch {}
 }
 
+const errored = (solved: Solved): boolean => solved.scores.some((s) => s.error !== undefined);
 export function saveSolves(): void {
-  if (buildStamp === null || !solvesDirty) return;
+  if (engine === null || !solvesDirty) return;
   solvesDirty = false;
   try {
-    const save: DevSave = {
-      stamp: buildStamp,
-      solves: [...bestPicks].filter(([k, v]) => !shippedKeys.has(k) && !v.scores.some((s) => s.error !== undefined)),
-      picks: [...picksCache],
-      ...(kitStamps ? { kits: kitStamps } : {}),
-    };
-    localStorage.setItem(SOLVES_KEY, JSON.stringify(save));
+    localStorage.setItem(SOLVES_KEY, JSON.stringify({
+      engine, solves: [...bestPicks].filter(([k, v]) => !shippedKeys.has(k) && !errored(v)), picks: [...picksCache],
+    } satisfies Kept));
   } catch {}
 }
 export function storeSolved(teamKey: string, solved: Solved, f: Filters = filters): void {
   bestPicks.set(bestKey(teamKey, TEAMS[teamKey]!, f), solved);
   // Picks cached from a solve that threw would skip the search that throws, and read as solved
-  if (solved.scores.some((s) => s.error !== undefined)) picksCache.delete(picksKey(teamKey, TEAMS[teamKey]!, f));
+  if (errored(solved)) picksCache.delete(picksKey(teamKey, TEAMS[teamKey]!, f));
   else picksCache.set(picksKey(teamKey, TEAMS[teamKey]!, f), solved.picks);
   solvesDirty = true;
 }

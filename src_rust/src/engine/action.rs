@@ -136,9 +136,8 @@ pub struct Action {
     pub renames: &'static [(Kind, Kind)],
     pub cooldown: Option<i32>,
     pub charges: i32,
+    // Its own length counts where it writes both.
     pub shared_cooldown: Option<&'static Cooldown>,
-    // What it spends on the cooldown, where not the cooldown's own frames.
-    pub cooldown_frames: Option<i32>,
     pub input: Input,
     // Listed on these as well.
     pub also: &'static [Input],
@@ -194,7 +193,6 @@ pub const ACTION: Action = Action {
     cooldown: None,
     charges: 1,
     shared_cooldown: None,
-    cooldown_frames: None,
     input: Input::Any,
     also: &[],
     input_priority: 0,
@@ -353,33 +351,33 @@ fn sorted(frames: impl Iterator<Item = i32>) -> Vec<i32> {
     frames
 }
 
-// The input, type and priority a cast has where nothing says otherwise.
-fn cast_defaults(cast: Cast) -> (Input, Tag, i32) {
+// The input and priority a cast has where nothing says otherwise.
+fn cast_defaults(cast: Cast) -> (Input, i32) {
     match cast {
-        Cast::Basic => (Input::Basic, BASIC, 2),
-        Cast::DodgeCounter => (Input::Basic, BASIC, 0),
-        Cast::Heavy => (Input::BasicHold, HEAVY, 0),
-        Cast::Skill => (Input::Skill, SKILL, 0),
-        Cast::Liberation => (Input::Liberation, LIBERATION, 10),
-        Cast::Intro => (Input::Intro, INTRO, 11),
-        Cast::Outro => (Input::SwapOut, ANY, 0),
-        Cast::PerfectDodge => (Input::PerfectDodge, ANY, 0),
-        Cast::GroundDodge | Cast::AirDodge => (Input::Dodge, ANY, 0),
-        Cast::Jump => (Input::Jump, ANY, 0),
-        _ => (Input::None, ANY, 0),
+        Cast::Basic => (Input::Basic, 2),
+        Cast::DodgeCounter => (Input::Basic, 0),
+        Cast::Heavy => (Input::BasicHold, 0),
+        Cast::Skill => (Input::Skill, 0),
+        Cast::Liberation => (Input::Liberation, 10),
+        Cast::Intro => (Input::Intro, 11),
+        Cast::Outro => (Input::SwapOut, 0),
+        Cast::PerfectDodge => (Input::PerfectDodge, 0),
+        Cast::GroundDodge | Cast::AirDodge => (Input::Dodge, 0),
+        Cast::Jump => (Input::Jump, 0),
+        _ => (Input::None, 0),
     }
 }
 
 impl Press {
     fn new(a: &'static Action) -> Press {
-        let (default_input, kind, priority) = cast_defaults(a.cast);
+        let (default_input, priority) = cast_defaults(a.cast);
         let all: Vec<Play> = a.plays.iter().map(|p| p.settled()).collect();
         // What another body deals gives its hits alone.
         let plays: Vec<Play> = all.iter().copied().filter(|p| !p.is_apart()).collect();
         let (first, last) = (plays.first(), plays.last());
         let end_skill = a.end_skill.or(last.map(|p| p.end_skill)).unwrap_or(0);
         let anim_priority = if a.anim_priority.is_empty() { Self::levels(&plays) } else { a.anim_priority.to_vec() };
-        let shots = Self::shots(a, &all, kind);
+        let shots = Self::shots(a, &all);
         let midair_basic = a.cast == Cast::Basic && a.cast_position == Position::Midair;
         let input = match a.input {
             Input::Any if a.mainslot.is_some() => Input::Echo,
@@ -440,7 +438,7 @@ impl Press {
         });
         let shared = a.shared_cooldown.map(|cd| Recharge {
             key: cd as *const Cooldown as usize,
-            frames: cd.frames,
+            frames: a.cooldown.filter(|&own| own > 0).unwrap_or(cd.frames),
             charges: cd.charges,
             upgrade: cd.upgrade,
         });
@@ -516,15 +514,15 @@ impl Press {
         }
         out
     }
-    fn shots(a: &Action, plays: &[Play], kind: Tag) -> Vec<Shot> {
-        let kind = a.kind.or(kind);
-        let word = |element: Tag, own: Tag, subtype: Tag| {
-            Tag::word(element.or(a.element), own.or(kind), subtype.or(a.subtype))
+    fn shots(a: &Action, plays: &[Play]) -> Vec<Shot> {
+        let word = |element: Tag, kind: Tag, subtype: Tag| {
+            Tag::word(element.or(a.element), kind.or(a.kind), subtype.or(a.subtype))
         };
         let shot = |at, commit, mv, gives, word| Shot { at, commit, mv, gives, word, ..Shot::default() };
         let hits = plays.iter().flat_map(|p| p.hits);
-        let mut shots: Vec<Shot> =
-            hits.map(|h| shot(h.at, h.commit, h.mv, a.renamed_gives(h.gives), word(ANY, ANY, ANY))).collect();
+        let mut shots: Vec<Shot> = hits
+            .map(|h| shot(h.at, h.commit, h.mv, a.renamed_gives(h.gives), word(ANY, a.kind.or(h.kind), ANY)))
+            .collect();
         let placed = |kind: Kind| a.bullets.iter().any(|b| matches!(b.at, At::Effect(k) if k == kind));
         let effects = || plays.iter().flat_map(|p| p.effects);
         for &(kind, rows) in effects().filter(|(kind, _)| !placed(*kind)) {

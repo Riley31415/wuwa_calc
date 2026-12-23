@@ -113,6 +113,7 @@ static DC: Action = Action {
 static WHISPERS: Action = Action {
     label: "Whispers in a Fleeting Dream",
     cast: Cast::Skill,
+    kind: SKILL,
     plays: &[play(M1608, "1608101 AM_Skill01")],
     bullets: &[
         Bullet {
@@ -142,7 +143,6 @@ const REINCARNATED: Action = Action {
 static FATE_AND_FINALITY: Action = Action {
     label: "Movement of Fate and Finality",
     cast: Cast::Basic,
-    kind: SKILL,
     plays: &[play(M1608, "1608004 AM_AttackPro01")],
     input_priority: 2,
     bullets: &[GAINS_STRINGS],
@@ -160,7 +160,6 @@ static SCARLET_CODA: Action = Action {
     label: "Scarlet Coda",
     cast: Cast::Heavy,
     subcast: Cast::Echo,
-    kind: SKILL,
     plays: &[play(M1608, "1608006 AM_Attack04Pro")],
     input_priority: 1,
     needs: &[Need::Least(Forte1, 6.0)],
@@ -174,7 +173,6 @@ const TAKES_CHORD: &[Change] = &[Change { takes: &[own(&RESOLVING_CHORD)], ..CHA
 static WALTZ: Action = Action {
     label: "Waltz of Forsaken Depths",
     cast: Cast::Liberation,
-    kind: NONE,
     plays: &[play(M1608, "1608301 AM_Burst01")],
     end_position: Midair,
     empties: &[Forte1],
@@ -212,7 +210,6 @@ static SUITE_OF_QUIETUS: Action = Action {
 static SUITE_OF_IMMORTALITY: Action = Action {
     label: "Suite of Immortality",
     cast: Cast::Intro,
-    kind: SKILL,
     plays: &[play(M1608, "1608402 AM_SkillQte_Pro")],
     empties: &[Forte1],
     holds: &[&MAESTRO],
@@ -661,8 +658,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Phrolova: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 // static MATRIX: Gear = Gear { name: "Phrolova: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static PHROLOVA_RESONATOR: Resonator = Resonator {
     id: 1608,
@@ -670,7 +665,6 @@ pub static PHROLOVA_RESONATOR: Resonator = Resonator {
     element: HAVOC,
     weapon: WeaponType::Rectifier,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 10775.0, ANY), (BaseAtk, 437.5, ANY), (BaseDef, 1136.6646, ANY)],
     gear: Gear {
         name: "Phrolova",
         on_start: Some(|f| {
@@ -691,7 +685,6 @@ pub static PHROLOVA_RESONATOR: Resonator = Resonator {
     },
     sent_off: Some(|f| end_maestro(f, true)),
     hold_before: Some(hecate_hold),
-    talent: &TALENTS,
     // matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: [6.0, 0.0, 0.0],

@@ -172,7 +172,7 @@ static RELENTLESS_SQUALL: Action = Action {
     ..ROVER_ACTION
 };
 const CLOUDBURST_DANCE: Action =
-    Action { kind: SKILL, node: Node::Forte, cast_position: Midair, bullets: &[HEAL_MARK], ..BASIC_ATTACK };
+    Action { node: Node::Forte, cast_position: Midair, bullets: &[HEAL_MARK], ..BASIC_ATTACK };
 static CLOUDBURST_DANCE1: Action = Action {
     label: "Cloudburst Dance 1",
     plays: &[play(M1408, "1408005 AM_W_Attack05")],
@@ -253,8 +253,6 @@ static S6: Gear = Gear {
 };
 const UNBOUND_FLOW: &[&Action] = &[&UNBOUND_FLOW1, &UNBOUND_FLOW2];
 
-static TALENTS: Gear =
-    Gear { name: "Aero Rover: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (HealingBonus, 12.0, ANY)], ..PIECE };
 pub static ROVER_AERO_RESONATOR: Resonator = Resonator {
     id: 1406,
     name: "Aero Rover",
@@ -262,7 +260,6 @@ pub static ROVER_AERO_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Sword,
     body: Body::MaleM,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 10775.0, ANY), (BaseAtk, 437.5, ANY), (BaseDef, 1136.6646, ANY)],
     gear: Gear {
         name: "Aero Rover",
         on_cast: Some(|f| {
@@ -276,7 +273,6 @@ pub static ROVER_AERO_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 15000.0,
     max_forte: [120.0, 0.0, 0.0],

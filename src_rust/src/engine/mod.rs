@@ -19,10 +19,6 @@ pub mod valid;
 pub mod rules {
     pub const STAMINA: bool = false;
     pub const SWAP_COOLDOWN: bool = false;
-    // The input of a plain swap that no cut has waited for.
-    pub const SWAP_INPUT: bool = false;
-    // An Outro waits for a hit still landing to fill its bar.
-    pub const CONCERTO_WAIT: bool = false;
     // Whoever leaves stays there a moment longer.
     pub const FADE: bool = false;
 }

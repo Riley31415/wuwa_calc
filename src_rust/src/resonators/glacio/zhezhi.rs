@@ -100,7 +100,6 @@ static MANIFESTATION: Action = Action {
 };
 const IMPRINT_SKILL: Action = Action {
     cast: Cast::Skill,
-    kind: BASIC,
     node: Node::Forte,
     holds: &[&PHANTASMIC_IMPRINT],
     bullets: &[Bullet {
@@ -311,17 +310,13 @@ static MATRIX_TEAM: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Zhezhi: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 pub static ZHEZHI_RESONATOR: Resonator = Resonator {
     id: 1105,
     name: "Zhezhi",
     element: GLACIO,
     weapon: WeaponType::Rectifier,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 12250.0, ANY), (BaseAtk, 375.0, ANY), (BaseDef, 1197.7756, ANY)],
     gear: Gear { name: "Zhezhi", ..PIECE },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,

@@ -202,7 +202,6 @@ const OPENS_WINDOW: Gear =
 static POLE_HOP: Action = Action {
     label: "Pole Hop",
     cast: Cast::Basic,
-    kind: NONE,
     node: Node::Forte,
     input: Input::None,
     end_skill: Some(0),
@@ -234,7 +233,6 @@ static GLORIOUS_PLUNGE: Action = Action {
 static STRIDING_LION_ENTRY: Action = Action {
     label: "Striding Lion",
     cast: Cast::Basic,
-    kind: HEAVY,
     plays: &[play(M1104, "1104007 AM_AttAck09")],
     input_priority: 2,
     after: &[&LION_AWAKENS, &STRIVE],
@@ -380,8 +378,6 @@ static LINGYANG_BREAK: Action = Action {
     gear: Gear { at_cast: LEAVES_LION, ..ANY_BREAK.gear },
     ..tune_break(94, 70, &[break_hit(72, 72, 160000.0)])
 };
-static TALENTS: Gear =
-    Gear { name: "Lingyang: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (DmgBonus, 12.0, GLACIO)], ..PIECE };
 pub static LINGYANG_RESONATOR: Resonator = Resonator {
     id: 1104,
     name: "Lingyang",
@@ -389,9 +385,7 @@ pub static LINGYANG_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Gauntlets,
     body: Body::MaleS,
     tier: Rarity::FreeS0,
-    stats: &[(BaseHp, 10387.5, ANY), (BaseAtk, 437.5, ANY), (BaseDef, 1209.9978, ANY)],
     gear: Gear { name: "Lingyang", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [100.0, 0.0, 0.0],

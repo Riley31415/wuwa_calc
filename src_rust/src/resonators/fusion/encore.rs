@@ -48,7 +48,6 @@ const SPEND_MAYHEM: &[(Kind, f64)] = &[(Forte1, -100.0)];
 static CLOUDY_FRENZY: Action = Action {
     label: "Cloudy Frenzy",
     cast: Cast::Heavy,
-    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1203, "1203312 AM_Skill02_1")],
     input_priority: 1,
@@ -153,7 +152,6 @@ static COSMOS_DODGE_COUNTER: Action = Action {
 static COSMOS_RUPTURE: Action = Action {
     label: "Cosmos Rupture",
     cast: Cast::Heavy,
-    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1203, "1203311 AM_Skill02")],
     input_priority: 2,
@@ -261,8 +259,6 @@ static LOST_LAMB: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Encore: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (DmgBonus, 12.0, FUSION)], ..PIECE };
 pub static ENCORE_RESONATOR: Resonator = Resonator {
     id: 1203,
     name: "Encore",
@@ -270,9 +266,7 @@ pub static ENCORE_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Rectifier,
     body: Body::FemaleS,
     tier: Rarity::FreeS0,
-    stats: &[(BaseHp, 10512.5, ANY), (BaseAtk, 425.0, ANY), (BaseDef, 1246.6644, ANY)],
     gear: Gear { name: "Encore", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [100.0, 0.0, 0.0],

@@ -17,7 +17,7 @@ pub enum Sub {
     Liberation,
 }
 use Sub::{AtkPct, DefPct, Er, HpPct};
-const ALL: [Sub; 13] = [
+pub const ALL: [Sub; 13] = [
     Sub::CritRate,
     Sub::CritDmg,
     Er,
@@ -34,7 +34,7 @@ const ALL: [Sub; 13] = [
 ];
 impl Sub {
     // A middling roll of it, and a high one: the highest percentile an ER roll still lands on 10% at.
-    fn line(self, high: bool) -> StatLine {
+    pub fn line(self, high: bool) -> StatLine {
         let (stat, middling, best, tag) = match self {
             Sub::CritRate => (CritRate, 7.5, 8.1, ANY),
             Sub::CritDmg => (CritDmg, 15.0, 16.2, ANY),

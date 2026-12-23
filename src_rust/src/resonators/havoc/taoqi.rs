@@ -208,8 +208,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Taoqi: Talents", stats: &[(DmgBonus, 12.0, HAVOC), (BonusDef, 15.2, ANY)], ..PIECE };
 pub static TAOQI_RESONATOR: Resonator = Resonator {
     id: 1601,
     name: "Taoqi",
@@ -217,9 +215,7 @@ pub static TAOQI_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Broadblade,
     body: Body::FemaleM,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 8950.0, ANY), (BaseAtk, 225.0, ANY), (BaseDef, 1564.4416, ANY)],
     gear: Gear { name: "Taoqi", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [3.0, 0.0, 0.0],

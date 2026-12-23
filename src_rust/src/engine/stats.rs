@@ -72,7 +72,7 @@ tags! {
     COORDINATED = 1 << SUBTYPE, SPECTRO_FRAZZLE = 2 << SUBTYPE, AERO_EROSION = 3 << SUBTYPE,
     FUSION_BURST = 4 << SUBTYPE, GLACIO_CHAFE = 5 << SUBTYPE, ELECTRO_FLARE = 6 << SUBTYPE,
 }
-// Of no element, type or subtype, where ANY on a bullet takes its action's, and on an action its cast's.
+// Of no element, type or subtype, where ANY on a bullet takes its action's, and on an action its type is the data's.
 pub const NONE: Tag = Tag(1 << 18);
 impl Tag {
     pub const fn or(self, other: Tag) -> Tag {

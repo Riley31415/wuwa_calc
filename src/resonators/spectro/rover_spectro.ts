@@ -38,7 +38,7 @@ const BA4 = roverAction("Vibration Manifestation 4", timed(FRAMES["1502004 AM_At
 const MA = roverAction("Vibration Manifestation Plunge", timed(FRAMES["1502009 AM_AirAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
 const DC = roverAction("Vibration Manifestation", timed(FRAMES["1502007 AM_LimitAttack_01"], { cast: Cast.DodgeCounter,
-  bullets: [{ hit: 1, atHit: { gives: [AFTERTUNE_READY] } }] }));
+  type: Type.Heavy, bullets: [{ hit: 1, atHit: { gives: [AFTERTUNE_READY] } }] }));
 
 const HA1 = roverAction("Vibration Manifestation", timed(FRAMES["1502008 AM_Attack09"],
   { cast: Cast.Heavy, atCast: { gives: [RESONANCE_READY] } }));

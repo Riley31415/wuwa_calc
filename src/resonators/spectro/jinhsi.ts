@@ -59,8 +59,7 @@ const IncBA4 = jinhsiAction("Incarnation 4", timed(FRAMES["1304104 AM_Skill_Atta
   { cast: Cast.Basic, inputPriority: 3, after: [IncBA3], holds: INCARNATION, node: Node.Forte, type: Type.Skill,
       atCast: { takes: [INCARNATION], gives: [ORDINATION_GLOW] } }));
 const IncHeavy = jinhsiAction("Incarnation", timed([FRAMES["1304106 AM_SkillAirAttack_Start"],
-  FRAMES["1304106 AM_SkillAirAttack_End"]], { cast: Cast.Basic, holds: ORDINATION_GLOW, node: Node.Forte,
-    type: Type.Heavy }));
+  FRAMES["1304106 AM_SkillAirAttack_End"]], { cast: Cast.Basic, holds: ORDINATION_GLOW, node: Node.Forte }));
 const IncDodge = jinhsiAction("Incarnation", timed(FRAMES["1304601 AM_Skill03_LimitDodge"], { cast: Cast.DodgeCounter,
   inputPriority: 14, holds: INCARNATION, node: Node.Forte }));
 const Skill3 = jinhsiAction("Crescent Divinity", timed(FRAMES["1304110 AM_Skill03"],

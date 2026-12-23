@@ -405,8 +405,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Electro Rover: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 pub static ROVER_ELECTRO_RESONATOR: Resonator = Resonator {
     id: 1309,
     name: "Electro Rover",
@@ -414,7 +412,6 @@ pub static ROVER_ELECTRO_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Sword,
     body: Body::MaleM,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 10775.0, ANY), (BaseAtk, 437.5, ANY), (BaseDef, 1136.6646, ANY)],
     gear: Gear {
         name: "Electro Rover",
         at_hit: &[Change {
@@ -424,7 +421,6 @@ pub static ROVER_ELECTRO_RESONATOR: Resonator = Resonator {
         }],
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [12000.0, 10000.0, 0.0],

@@ -1,25 +1,24 @@
 import { clearBlock, wireCellSelect } from "./detailcells.js";
 import type { Report, Column } from "../report.js";
 import { esc, clearPops, zoom } from "../ui/dom.js";
-import { ENERGY_UNIT } from "../../engine/def/stats.js";
-import type { Gear } from "../../engine/def/gear.js";
-import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
-import type { ResolvedSnapshot } from "../../engine/score/result.js";
-import { erRollsFor } from "../../solve/teamrun.js";
-import type { TeamRun } from "../../solve/teamrun.js";
-import type { Member } from "../../solve/solver.js";
-import { results, detailFor } from "../model.js";
+import type { TeamRun } from "../game/run.js";
+import type { Member } from "../game/picks.js";
+import { ENERGY_UNIT } from "../game/stats.js";
+import { TUNE_BREAK_ENEMY } from "../game/trace.js";
+import type { Snap } from "../game/trace.js";
+import { results } from "../model.js";
 import { hashParams } from "../state/hash.js";
 import { backdropArt, keepBackdrop, type Backdrop } from "../ui/banners.js";
 import { animateBackdrop } from "./backdropanim.js";
 import { dprTable, summaryTable, loadoutTable, dropPanel } from "../ui/panels.js";
 import { distributionTable, substatValueTable, wireDistribution } from "./charts.js";
-import { equippedGear } from "../ui/popovers.js";
 import { rememberTableScroll } from "../table/table.js";
 import { canPick } from "./pickmenu.js";
-import { substatGains, cachedGains } from "./substatvalue.js";
-import { showError, syncPageError } from "../ui/errors.js";
-import { loopReport, energyRequirements, rotationTable, forteUse, FORTE_KEY, RUNNING_COLUMNS, GAUGE_KEYS, STAT_COLUMNS } from "./detailrows.js";
+import { substatGains } from "./substatvalue.js";
+import { fightIn, reportOf } from "./traced.js";
+import { syncPageError } from "../ui/errors.js";
+import { loopReport, energyRequirements, rotationTable, forteUse, FORTE_KEY, RUNNING_COLUMNS, STAT_COLUMNS } from "./detailrows.js";
+import { FORTE_GAUGES } from "../display.js";
 import { RESOURCE_COLUMN } from "../report.js";
 import type { Bars } from "./detailrows.js";
 import { wireBlockSelect, distCopy, clearTableSel } from "./detailcopy.js";
@@ -29,20 +28,17 @@ import { tabButtons, selectTab } from "../ui/tabs.js";
 
 const app = document.getElementById("app")!;
 
-const shownReport = (run: TeamRun): Report => (rotView === "loop" ? loopReport(run) : detailFor(run).report);
+const shownReport = (run: TeamRun): Report => (rotView === "loop" ? loopReport(run) : reportOf(run));
 
 function page(run: TeamRun): string {
   const report = shownReport(run);
-  const lines = run.rotationLines!;
+  const lines = fightIn(run).sections;
   const { members } = run;
   const slotHue = new Map([...members.map((m): [string, string] => [m.name, m.color]), [TUNE_BREAK_ENEMY.name,
     TUNE_BREAK_ENEMY.color]]);
-  const erRolls = erRollsFor(run.teamKey, run.members, run.combo);
-  const gearByMember = new Map(members.map((m, i): [string, Gear[]] => [m.name, equippedGear(m, run.combo[i]!,
-    erRolls[i]!).map(([, g]) => g)]));
   const starts = new Map<number, number>();
   if (rotView === "full") {
-    const sectionOf = new Map<ResolvedSnapshot, number>();
+    const sectionOf = new Map<Snap, number>();
     lines.forEach((sec, k) => {
       for (const l of sec) sectionOf.set(l.snap, k);
     });
@@ -60,7 +56,7 @@ function page(run: TeamRun): string {
     team: loadoutTable(run, energyRequirements(run), (slot, kind) => canPick(run, slot, kind)),
     contribution: dprTable(run, lines),
     distribution: distributionTable(run, lines),
-    substats: substatValueTable(run, cachedGains(run) ?? null),
+    substats: substatValueTable(run, substatGains(run)),
   };
   return `<main>
   <div class="rtables">
@@ -79,7 +75,7 @@ function page(run: TeamRun): string {
       <div class="rtabs" role="tablist">${tabButtons("log", [["resources", "Resources"], ["stats", "Stats"]],
         logView)}</div>
     </div>
-    ${rotationTable({ ...report, columns: shownColumns(run) }, slotHue, gearByMember, starts, logView === "resources"
+    ${rotationTable({ ...report, columns: shownColumns(run) }, slotHue, starts, logView === "resources"
       ? barsOf(run, report) : null)}
     <div class="logscroll" hidden><div></div></div>
   </div>
@@ -104,7 +100,7 @@ let tab: Tab = TABS.find(([k]) => k === savedViews.tab)?.[0] ?? "team";
 let logView: "resources" | "stats" = savedViews.log === "stats" ? "stats" : "resources";
 let rotView: "full" | "loop" = savedViews.rot === "loop" ? "loop" : "full";
 function shownColumns(run: TeamRun): Column[] {
-  return viewColumns(shownReport(run), detailFor(run).report, logView);
+  return viewColumns(shownReport(run), reportOf(run), logView);
 }
 function viewColumns(report: Report, full: Report, view: "resources" | "stats"): Column[] {
   if (view === "stats") return report.columns.filter((c) => !RESOURCE_COLUMN(c.key));
@@ -122,9 +118,10 @@ function viewColumns(report: Report, full: Report, view: "resources" | "stats"):
   ]);
 }
 function barsOf(run: TeamRun, report: Report): Bars | null {
-  const gauge = report.columns.find((c) => c.key.startsWith("gauge:")) ?? { key: GAUGE_KEYS[0]!, label: "", digits: 2 };
+  const gauge = report.columns.find((c) => c.key.startsWith("gauge:")) ?? { key: FORTE_GAUGES[0]!, label: "",
+    digits: 2 };
   return {
-    energyCap: new Map(run.members.map((m) => [m.name, (m.loadout.resonator.maxEnergy ?? 0) / ENERGY_UNIT])),
+    energyCap: new Map(run.members.map((m) => [m.name, m.loadout.resonator.maxEnergy / ENERGY_UNIT])),
     forte: forteUse(report),
     gauge,
   };
@@ -276,17 +273,7 @@ export function renderDetail(key: string): void {
     play(app.querySelector(".rpane.on"));
     play(app.querySelector(".rtable.tsum"));
   }
-  if (tab === "substats") fillSubstats();
   syncPageError();
-}
-
-function fillSubstats(): void {
-  const key = shownKey, run = results.get(key);
-  if (!run || run.error !== undefined || cachedGains(run)) return;
-  void substatGains(run, () => shownKey !== key || results.get(key) !== run).then((gains) => {
-    const pane = app.querySelector<HTMLElement>('.rpane[data-pane="substats"]');
-    if (gains && pane && shownKey === key && results.get(key) === run) pane.innerHTML = substatValueTable(run, gains);
-  }).catch(showError);
 }
 
 function sizeSummary(root: HTMLElement, col: HTMLElement | undefined): void {
@@ -327,7 +314,6 @@ app.addEventListener("click", (e) => {
   selectTab(btn);
   for (const el of app.querySelectorAll<HTMLElement>(".rpane")) el.classList.toggle("on", el.dataset.pane === tab);
   play(app.querySelector(".rpane.on"));
-  if (tab === "substats") fillSubstats();
 });
 
 app.addEventListener("click", (e) => {

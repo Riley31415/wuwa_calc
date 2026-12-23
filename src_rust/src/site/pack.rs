@@ -26,7 +26,7 @@ fn packed_picks(picks: &[Pick]) -> Vec<usize> {
 
 // Names, then damage: the fight's, by member, by section and both, seconds and DPS in tenths, section lengths in
 // frames; an error or a warning last.
-fn packed_row(team: &Team, row: &Row) -> Value {
+pub fn packed_row(team: &Team, row: &Row) -> Value {
     let run = match &row.run {
         Err(why) => return json!([[], 0, 0, [], [], [], [], 0, why]),
         Ok(run) => run,

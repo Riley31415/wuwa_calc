@@ -1,9 +1,9 @@
 import { iconNamed, loadoutIcon, weaponIconByName, echoLabelHtml } from "../ui/icons.js";
 import { readme } from "../ui/readme.js";
 import { settingsBox } from "../ui/options.js";
-import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
-import { scopedKey, weaponBase, echoLabel, echoPicks, axisOpen, hasBuild, AXES } from "../../solve/solver.js";
-import type { Axis, ScopedCompare } from "../../solve/solver.js";
+import { scopedKey, echoPicks, axisOpen, hasBuild, AXES } from "../game/picks.js";
+import type { Axis, ScopedCompare } from "../game/picks.js";
+import { TUNE_BREAK_ENEMY } from "../game/trace.js";
 import { TEAMS, RESONATOR_HUE, filters, resonatorFilters, OPTION_FILTER_MAPS, tagOwner, parseTag, joinTag, roleWord, tagText, memberBare, bareTag, rankTag, comparable, pinnedRows, rowFromKey } from "../model.js";
 import type { ResonatorFilter, OptionKind } from "../model.js";
 import { esc, CLICK } from "../ui/dom.js";
@@ -44,8 +44,8 @@ function searchCandidates(): SearchHit[] {
     if (!members.every((m) => hasBuild(m, filters))) continue;
     for (const m of members) {
       add("resonator", memberBare(m));
-      if (axisOpen(m, filters, "echoes")) for (const e of echoPicks(m, members)) add("echo", echoLabel(m.loadout,
-        m.loadout.echoLoadouts[e]!));
+      if (axisOpen(m, filters, "echoes"))
+        for (const e of echoPicks(m, members)) add("echo", m.loadout.echoLoadouts[e]!.label);
     }
   }
   for (const name of new Set([...resonatorFilters].filter(([, mode]) => mode === "include")
@@ -247,8 +247,8 @@ function resonatorChips(): string {
     const lead = row.members.find((m) => m.mainDps) ?? row.members[0]!;
     const builds = row.members.map((m, i) => {
       const c = row.combo[i]!;
-      return `${m.name} S${c.sequence}: ${weaponBase(c.weapon)} R${c.weapon.refinement}, `
-        + `${echoLabel(m.loadout, c.echo)}`;
+      return `${m.name} S${c.sequence}: ${c.weapon.base} R${c.weapon.refinement}, `
+        + `${c.echo.label}`;
     });
     pins.push(`<button type="button" class="rchip" data-pin="${esc(key)}" style="--mem:${lead.color}"`
       + ` title="${esc(builds.join("\n"))}\nShown whatever the other filters say. ${CLICK} to unpin.">`

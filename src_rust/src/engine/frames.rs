@@ -1,4 +1,5 @@
 use super::stamina::Rate;
+use super::stats::*;
 
 // The bars of a member, then what fills others'.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -22,6 +23,7 @@ pub struct Hit {
     pub at: i32,
     pub commit: i32,
     pub mv: f64,
+    pub kind: Tag,
     pub gives: &'static [(Kind, f64)],
 }
 // One montage of the game's, as wuwa_extract writes it to `import/`.

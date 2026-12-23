@@ -1,19 +1,14 @@
-import { Sonata, Sonata1pc, Sonata2pc, Sonata3pc } from "../../engine/def/gear.js";
-import type { Gear } from "../../engine/def/gear.js";
-import { Resonator, Weapon, Mainslot } from "../../engine/def/resonator.js";
-import type { Loadout } from "../../engine/def/loadout.js";
-import { ALL_TEAMS } from "../../resonators/teams.js";
+import { ALL_TEAMS } from "../game/catalog.js";
+import type { Gear, GearKind, Loadout } from "../game/catalog.js";
 import { UNKNOWN, portrait, resonatorSrc } from "./portraits.js";
 
-const dirOf = (g: Gear): string | null =>
-  g instanceof Resonator ? "resonators" : g instanceof Weapon ? "weapons" : g instanceof Mainslot ? "echoes"
-  : g instanceof Sonata || g instanceof Sonata1pc || g instanceof Sonata2pc || g instanceof Sonata3pc ? "sonatas"
-    : null;
+const DIRS: Partial<Record<GearKind, string>> =
+  { resonator: "resonators", weapon: "weapons", mainslot: "echoes", sonata: "sonatas" };
 
 export const iconOf = (g: Gear | null | undefined): string => imageOf(g, "icon");
 export const loadoutIcon = (l: Loadout): string => imageOf(l.resonator, "icon", l.useAltIcon);
 function imageOf(g: Gear | null | undefined, cls: string, alt = false): string {
-  const dir = g ? dirOf(g) : null;
+  const dir = g ? DIRS[g.kind] : null;
   if (!dir) return "";
   if (g!.id && dir === "resonators") {
     return `<img class="${cls}" data-res="${g!.id}"${alt ? " data-alt" : ""} ${resonatorSrc(g!.id, false, alt)} `
@@ -36,7 +31,7 @@ function gearNamed(): Map<string, Gear> {
     add(l.resonator);
     for (const w of l.refinements.flat()) {
       add(w);
-      add(w, w.name.replace(/ R\d$/, ""));
+      add(w, w.base);
     }
     for (const e of l.echoLoadouts) {
       add(e.mainslot);
@@ -56,7 +51,7 @@ export function weaponIconByName(tag: string): string {
   const bare = tag.replace(/ R\d$/, "");
   let best: Gear | undefined, len = 0;
   for (const [name, g] of gearNamed()) {
-    if (g instanceof Weapon && name.length > len && (bare === name || bare.endsWith(` ${name}`))) {
+    if (g.kind === "weapon" && name.length > len && (bare === name || bare.endsWith(` ${name}`))) {
       best = g;
       len = name.length;
     }

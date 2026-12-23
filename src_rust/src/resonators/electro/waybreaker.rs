@@ -50,6 +50,7 @@ const HELD_SHOT: Bullet =
 static EHA: Action = Action {
     label: "Kinetic Fusion",
     cast: Cast::Heavy,
+    kind: HEAVY,
     plays: &[HELD_FIRE, play(M7101, "71013303 AM_ExploreMode_Attack04_SuperShoot").later(HELD_FIRE.end_skill)],
     lacks: &[&ANNIHILATION],
     stamina_gains: &[(HELD_FIRE.end_skill, -2800.0)],
@@ -165,7 +166,6 @@ static BLADE_QUAKE: Action = Action {
 static KINETIC_RESET: Action = Action {
     label: "Kinetic Reset",
     cast: Cast::Basic,
-    kind: SKILL,
     node: Node::Liberation,
     plays: &[play(M7101, "71012701 AM_Switch_ExploreMode")],
     input: Input::Liberation,
@@ -306,34 +306,29 @@ const SUPPORT: Action = Action {
 };
 static SUPPORT_EBA1: Action = Action {
     label: "Fire Support - Kinetic Fusion 1",
-    kind: BASIC,
     plays: &[play(M7101, "71013101 AM_ExploreMode_Attack01")],
     ..SUPPORT
 };
 static SUPPORT_EBA2: Action = Action {
     label: "Fire Support - Kinetic Fusion 2",
-    kind: BASIC,
     plays: &[play(M7101, "71013102 AM_ExploreMode_Attack02")],
     ..SUPPORT
 };
 static SUPPORT_EBA3: Action = Action {
     label: "Fire Support - Kinetic Fusion 3",
-    kind: BASIC,
     plays: &[play(M7101, "71013103 AM_ExploreMode_Attack03")],
     ..SUPPORT
 };
 static SUPPORT_TRACER_FLARE: Action =
-    Action { label: "Fire Support - Tracer Flare", kind: SKILL, plays: TRACER_FLARE_PLAYS, ..SUPPORT };
+    Action { label: "Fire Support - Tracer Flare", plays: TRACER_FLARE_PLAYS, ..SUPPORT };
 static SUPPORT_RESONANCE_DEPLOY: Action = Action {
     label: "Fire Support - Resonance Deploy",
-    kind: BASIC,
     node: Node::Liberation,
     plays: RESONANCE_DEPLOY_PLAYS,
     ..SUPPORT
 };
 static SUPPORT_BA1: Action = Action {
     label: "Fire Support - Resonance Smite 1",
-    kind: BASIC,
     plays: &[play(M7101, "71012101 AM_WipeoutMode_Attack01")],
     ..SUPPORT
 };
@@ -346,34 +341,29 @@ static SUPPORT_BA2: Action = Action {
 };
 static SUPPORT_BA3: Action = Action {
     label: "Fire Support - Resonance Smite 3",
-    kind: BASIC,
     plays: &[play(M7101, "71012103 AM_WipeoutMode_Attack03")],
     ..SUPPORT
 };
 static SUPPORT_BA4: Action = Action {
     label: "Fire Support - Resonance Smite 4",
-    kind: BASIC,
     plays: &[play(M7101, "71012104 AM_WipeoutMode_Attack04")],
     ..SUPPORT
 };
 static SUPPORT_BLADE_QUAKE: Action = Action {
     label: "Fire Support - Blade Quake",
-    kind: SKILL,
     plays: &[play(M7101, "71012403 AM_WipeoutMode_Attack05")],
     ..SUPPORT
 };
 static SUPPORT_HELIX: Action =
-    Action { label: "Fire Support - Helix Turbine", kind: HEAVY, node: Node::Forte, plays: &[HELIX], ..SUPPORT };
+    Action { label: "Fire Support - Helix Turbine", node: Node::Forte, plays: &[HELIX], ..SUPPORT };
 static SUPPORT_HEAVY_BOOM: Action = Action {
     label: "Fire Support - Heavy Boom",
-    kind: HEAVY,
     node: Node::Forte,
     plays: &[play(M7101, "71012603 AM_WipeoutMode_Attack07_SuperAttack")],
     ..SUPPORT
 };
 static SUPPORT_THRESHOLD: Action = Action {
     label: "Fire Support - Threshold Execution",
-    kind: SKILL,
     node: Node::Forte,
     plays: &[play(M7101, "71012404 AM_WipeoutMode_Attack05_SuperAttack")],
     ..SUPPORT
@@ -462,18 +452,6 @@ static SUPPORT_MODULE: Gear = Gear {
 };
 static OVERCLOCK: Gear = Gear { name: "Resonance Circuit: Overclock Charge (unimplemented)", ..PIECE };
 
-static TALENTS: Gear = Gear {
-    name: "Waybreaker: Mechsuit Lv. 20",
-    stats: &[
-        (FlatHp, 7000.0, ANY),
-        (BonusAtk, 130.0, ANY),
-        (CritRate, 65.0, ANY),
-        (CritDmg, 120.0, ANY),
-        (ER, 20.0, ANY),
-        (DmgBonus, 120.0, ELECTRO),
-    ],
-    ..PIECE
-};
 pub static WAYBREAKER_RESONATOR: Resonator = Resonator {
     id: 7101,
     name: "Waybreaker",
@@ -481,9 +459,7 @@ pub static WAYBREAKER_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Sword,
     body: Body::MaleXL,
     tier: Rarity::FreeS0,
-    stats: &[(BaseHp, 10775.0, ANY), (BaseAtk, 1024.0, ANY), (BaseDef, 1137.0, ANY)],
     gear: Gear { name: "Waybreaker", ..PIECE },
-    talent: &TALENTS,
     inherents: [&SUPPORT_MODULE, &OVERCLOCK],
     max_energy: 12500.0,
     max_forte: [ARCFLASH_FULL, 0.0, 0.0],
@@ -519,14 +495,25 @@ pub static WAYBREAKER_RESONATOR: Resonator = Resonator {
     ..RESONATOR
 };
 
-static NO_WEAPON: Weapon = Weapon {
+static MECHSUIT: Weapon = Weapon {
     rank: 1,
     id: 21020164,
     kind: WeaponType::Sword,
     tier: Rarity::FreeS0,
-    gear: Gear { name: "No Weapon", ..PIECE },
+    gear: Gear {
+        name: "Mechsuit Lv. 20",
+        stats: &[
+            (FlatHp, 7000.0, ANY),
+            (BonusAtk, 130.0, ANY),
+            (CritRate, 65.0, ANY),
+            (CritDmg, 120.0, ANY),
+            (ER, 20.0, ANY),
+            (DmgBonus, 120.0, ELECTRO),
+        ],
+        ..PIECE
+    },
 };
-static WEAPONLESS: Weapons = Loaded::new(|| only(&NO_WEAPON));
+static MECHSUITS: Weapons = Loaded::new(|| only(&MECHSUIT));
 static ECHOLESS: Mainslot = Mainslot { gear: Gear { name: "No Echo", ..PIECE }, cost: 4, stats: &[], actions: &[] };
 static NO_ECHO: Loaded<Mainslot> = Loaded::new(|| &ECHOLESS);
 static NO_SONATA: Loaded<Sonata> = Loaded::new(|| keep(Sonata { echoes: const { &[&ECHOLESS] }, ..SONATA }));
@@ -534,7 +521,7 @@ static NO_SONATA: Loaded<Sonata> = Loaded::new(|| keep(Sonata { echoes: const { 
 pub static WAYBREAKER: Loadout = Loadout {
     id: 71011,
     resonator: &WAYBREAKER_RESONATOR,
-    weapons: &[&WEAPONLESS],
+    weapons: &[&MECHSUITS],
     sets: &[five(&NO_ECHO, &NO_SONATA)],
     mainstats: || vec![vec![]],
     rotations: |_| {

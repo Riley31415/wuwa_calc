@@ -161,7 +161,6 @@ fn enter_deep_mind(f: &mut Fight) {
 }
 const FURLED_INTRO: Action = Action {
     cast: Cast::Intro,
-    kind: BASIC,
     plays: &[play(M1312, "1312040 AM_Skill_01_QTE")],
     casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
     empties: &[Forte1],
@@ -189,7 +188,6 @@ static INTRO_SEALED_DELUSION: Action = Action {
 };
 const UNFURLED_INTRO: Action = Action {
     cast: Cast::Intro,
-    kind: BASIC,
     plays: &[play(M1312, "1312040 AM_Attack_III_01_QTE")],
     casts: &[(Concerto, 1000.0)],
     ..SUOMING_ACTION
@@ -208,7 +206,6 @@ const INTROS: Trigger =
 
 const FULL_FORTE: Action = Action {
     cast: Cast::Skill,
-    kind: BASIC,
     node: Node::Forte,
     input_priority: 1,
     needs: &[Need::Least(Forte1, 800.0)],
@@ -401,8 +398,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Suoming: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 static FREQUENCY_BREAK: Action =
     Action { blocks: Blocks { swap: Some(92), ..BLOCKS }, timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 pub static SUOMING_RESONATOR: Resonator = Resonator {
@@ -411,7 +406,6 @@ pub static SUOMING_RESONATOR: Resonator = Resonator {
     element: ELECTRO,
     weapon: WeaponType::Sword,
     body: Body::FemaleS,
-    stats: &[(BaseHp, 10300.0, ANY), (BaseAtk, 462.5, ANY), (BaseDef, 1112.2202, ANY)],
     gear: Gear {
         name: "Suoming",
         at_start: &[Change { gives: &[own(&BOON_REACTOR), own(&AWAKENED_MIND)], ..CHANGE }],
@@ -422,7 +416,6 @@ pub static SUOMING_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&RAIN_SOAKED_INHERENT, &SUNKEN_SEAL],
     max_energy: 12500.0,
     max_forte: [800.0, 0.0, 0.0],

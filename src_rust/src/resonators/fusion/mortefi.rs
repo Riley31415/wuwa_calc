@@ -29,6 +29,7 @@ static BA4_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA4, 
 static HA: Action = Action {
     label: "Impromptu Show",
     cast: Cast::Heavy,
+    kind: HEAVY,
     cast_priority: 2,
     end_skill: Some(49),
     bullets: &[Bullet {
@@ -41,6 +42,7 @@ static HA: Action = Action {
     ..MORTEFI_ACTION
 };
 const MIDAIR_ATTACK: Action = Action {
+    kind: BASIC,
     casts: &[(Stamina, -500.0)],
     cast_position: Midair,
     chain_frame: Some(11),
@@ -221,8 +223,6 @@ static S6_TEAM_ATK: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Mortefi: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (DmgBonus, 12.0, FUSION)], ..PIECE };
 pub static MORTEFI_RESONATOR: Resonator = Resonator {
     id: 1204,
     name: "Mortefi",
@@ -230,9 +230,7 @@ pub static MORTEFI_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Pistols,
     body: Body::MaleXL,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 10025.0, ANY), (BaseAtk, 250.0, ANY), (BaseDef, 1136.6646, ANY)],
     gear: Gear { name: "Mortefi", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [100.0, 0.0, 0.0],

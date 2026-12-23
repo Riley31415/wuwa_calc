@@ -153,7 +153,7 @@ impl Fight {
         let Some(of) = self.recharge(who, p) else { return };
         let mut spent = self.members[who].spent(of, now);
         if spent.next == NEVER {
-            spent.next = now + p.action.cooldown_frames.unwrap_or(of.frames);
+            spent.next = now + of.frames;
         }
         spent.charges = (spent.charges - 1).max(0);
         self.members[who].set_spent(spent);

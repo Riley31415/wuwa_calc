@@ -146,7 +146,6 @@ static HANGING_FINALITY: Action = Action {
 };
 static DEATH_SNIP: Action = Action {
     label: "Death Snip",
-    kind: LIBERATION,
     plays: &[play(M1508, "1508004 AM_Attack_Ex2_Lv1").during(0, 26)],
     after: &[&RENDING_LUNGE, &HANGING_FINALITY],
     cast_position: Grounded,
@@ -154,14 +153,12 @@ static DEATH_SNIP: Action = Action {
 };
 static SPREAD: Action = Action {
     label: "Death Snip: Spread",
-    kind: LIBERATION,
     plays: &[play(M1508, "1508004 AM_Attack_Ex2_Lv2").during(0, 16)],
     after: &[&DEATH_SNIP],
     ..BASIC_ATTACK
 };
 const SNIP_END: Action = Action {
     label: "Basic - Death Snip (End)",
-    kind: LIBERATION,
     node: Node::Normal,
     bullets: &[Bullet { at: At::Effect(Heal), at_hit: GIVE_HEAL, ..BULLET }],
     input: Input::Auto,
@@ -203,7 +200,6 @@ const WITHDRAWN_GAINS: &[(Kind, f64)] =
 
 const BLITZ: Action = Action {
     cast: Cast::Basic,
-    kind: LIBERATION,
     node: Node::Forte,
     holds: &[&CHAINSAW_MODE],
     gear: Gear {
@@ -497,15 +493,12 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Chisa: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 pub static CHISA_RESONATOR: Resonator = Resonator {
     id: 1508,
     name: "Chisa",
     element: HAVOC,
     weapon: WeaponType::Broadblade,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 10775.0, ANY), (BaseAtk, 437.5, ANY), (BaseDef, 1136.6646, ANY)],
     gear: Gear {
         name: "Chisa",
         every_hit: Some(|f| {
@@ -523,7 +516,6 @@ pub static CHISA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [100.0, 0.0, 0.0],

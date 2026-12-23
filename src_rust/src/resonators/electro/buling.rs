@@ -91,7 +91,6 @@ static HA_THUNDER_OVER_MOUNTAIN: Action = Action {
 };
 static HA_TWIN_MOUNTAINS: Action = Action {
     label: "Twin Mountains",
-    kind: NONE,
     plays: &[play(M1307, "1307013 AM_Attack_Hold02AA")],
     holds: &[&TWIN_MOUNTAINS_READY],
     bullets: &[Bullet {
@@ -105,7 +104,6 @@ static HA_TWIN_MOUNTAINS: Action = Action {
 };
 static HA_TWIN_THUNDERS: Action = Action {
     label: "Twin Thunders",
-    kind: NONE,
     plays: &[play(M1307, "1307014 AM_Attack_Hold02BB")],
     holds: &[&TWIN_THUNDERS_READY],
     bullets: &[Bullet {
@@ -352,8 +350,6 @@ static S4: Gear = Gear { name: "Buling S4", stats: &[(HealingBonus, 20.0, ANY)],
 static S5: Gear = Gear { name: "Buling S5", ..PIECE };
 static S6: Gear = Gear { name: "Buling S6", ..PIECE };
 
-static TALENTS: Gear =
-    Gear { name: "Buling: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (HealingBonus, 12.0, ANY)], ..PIECE };
 pub static BULING_RESONATOR: Resonator = Resonator {
     id: 1307,
     name: "Buling",
@@ -361,9 +357,7 @@ pub static BULING_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Rectifier,
     body: Body::FemaleMS,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 10625.0, ANY), (BaseAtk, 225.0, ANY), (BaseDef, 1258.8866, ANY)],
     gear: Gear { name: "Buling", at_start: &[Change { gives: &[own(&TRIGRAMS).n(NO_TRIGRAMS)], ..CHANGE }], ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 15000.0,
     max_forte: [4.0, 0.0, 0.0],

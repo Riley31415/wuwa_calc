@@ -1,6 +1,6 @@
-import { scopedKey } from "../../solve/solver.js";
-import type { Axis, ScopedCompare } from "../../solve/solver.js";
-import { fmt } from "../display.js";
+import { scopedKey } from "../game/picks.js";
+import type { Axis, ScopedCompare } from "../game/picks.js";
+import { fmt } from "../ui/format.js";
 import { syncHash } from "../state/hash.js";
 import { lift, dismissOn } from "../ui/layer.js";
 import { ROW_CAP, prospectiveRows, teamRows, results, setVisibleRows, filters, resonatorFilters, OPTION_FILTER_MAPS, buildFilters, pruneGearFilters, pinnedRows } from "../model.js";

@@ -381,8 +381,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Mornye: Talents", stats: &[(BonusDef, 15.1999999, ANY), (HealingBonus, 12.0, ANY)], ..PIECE };
 static MORNYE_STRAIN_PAYOUT: Gear = STRAIN_PAYOUT;
 pub static MORNYE_RESONATOR: Resonator = Resonator {
     id: 1209,
@@ -390,7 +388,6 @@ pub static MORNYE_RESONATOR: Resonator = Resonator {
     element: FUSION,
     weapon: WeaponType::Broadblade,
     body: Body::FemaleMS,
-    stats: &[(BaseHp, 15375.0, ANY), (BaseAtk, 287.5, ANY), (BaseDef, 1356.6642, ANY), (TBB, 10.0, ANY)],
     gear: Gear {
         name: "Mornye",
         on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 1)),
@@ -402,7 +399,6 @@ pub static MORNYE_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 17500.0,
     max_forte: [10000.0, 10000.0, 0.0],

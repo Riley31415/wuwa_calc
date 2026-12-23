@@ -1,8 +1,11 @@
-import { comboOf, compares, echoPicks, gateOf, loadoutName, mainstatRanking, scopedOpen, sequenceLevels, weaponBase } from "../../solve/solver.js";
-import type { Axis, Filters, Gate, Member, Pick } from "../../solve/solver.js";
-import { erRollsFor } from "../../solve/teamrun.js";
-import type { TeamRun } from "../../solve/teamrun.js";
-import { Rarity } from "../../engine/def/stats.js";
+import { comboOf, compares, echoPicks, gateOf, loadoutName, scopedOpen, sequenceLevels } from "../game/picks.js";
+import type { Axis, Filters, Gate, Member, Pick } from "../game/picks.js";
+import { spreadOf } from "../game/catalog.js";
+import { mainstatsOf, runOf } from "../game/run.js";
+import type { TeamRun } from "../game/run.js";
+import { Rarity } from "../game/stats.js";
+import { fightIn } from "./traced.js";
+import { showError } from "../ui/errors.js";
 import { iconOf, echoLabelHtml, loadoutIcon } from "../ui/icons.js";
 import { filters, results, picksOfKey, prospectiveRows, snapshotFilters, admitTeam, admitBuild, pruneGearFilters, solvedRows, ROW_CAP, weaponHue } from "../model.js";
 import type { TeamRow } from "../model.js";
@@ -20,8 +23,6 @@ interface Choice { label: string; axis: Axis; pick: Pick; is: (p: Pick) => boole
 
 const FIELDS = ["weapon", "echo", "mainstat", "sequence", "refine", "highSubs"] as const;
 
-const picksOf = (run: TeamRun): Pick[] => picksOfKey(`${run.teamKey}-${run.combo.map((c) => c.key).join("-")}`)!;
-
 export interface Attempt { setUp: () => boolean; choose: (rows: TeamRow[]) => TeamRow | null }
 
 let switchTo: (teamKey: string, attempts: Attempt[], undo: () => void) => Promise<void> = async () => {};
@@ -33,9 +34,9 @@ export const onSolve = (fn: typeof solveQuiet): void => {
   solveQuiet = fn;
 };
 
-function choices(run: TeamRun, i: number, kind: PickKind): Choice[] {
+function choices(run: TeamRun, i: number, kind: PickKind, ranked: TeamRun[] = []): Choice[] {
   const m = run.members[i]!, l = m.loadout;
-  const cur = picksOf(run)[i]!;
+  const cur = run.picks[i]!;
   const choice = (label: string, axis: Axis, pick: Pick, is: (p: Pick) => boolean, free: (keyof Pick)[]): Choice =>
     ({ label, axis, pick, is, free, current: is(cur) });
   const regear: (keyof Pick)[] = ["echo", "mainstat"];
@@ -68,13 +69,14 @@ function choices(run: TeamRun, i: number, kind: PickKind): Choice[] {
     });
   }
   if (kind === "mainstats") {
-    return mainstatRanking(run.teamKey, run.members, picksOf(run), i).map(({ mainstat: k, run: ranked }) =>
-      ({ ...choice(l.mainstats[k]!.name, "mainstats", { ...cur, mainstat: k }, (p) => p.mainstat === k, []),
-        run: ranked }));
+    return ranked.map((scored) => {
+      const { mainstat: k } = scored.picks[i]!;
+      return { ...choice(l.mainstats[k]!.name, "mainstats", { ...cur, mainstat: k }, (p) => p.mainstat === k, []),
+        run: scored };
+    });
   }
   return [false, true].map((h) => {
-    const combo = run.combo.map((c, j) => (j === i ? comboOf(l, { ...cur, highSubs: h }) : c));
-    const name = l.spread(h, erRollsFor(run.teamKey, run.members, combo)[i]!).name;
+    const { name } = spreadOf(l, h, fightIn(run).erRolls[i]?.[h ? 1 : 0] ?? 0);
     return choice(name, "substats", { ...cur, highSubs: h }, (p) => p.highSubs === h, regear);
   });
 }
@@ -104,7 +106,7 @@ function closest(rows: TeamRow[], cur: Pick[], i: number, c: Choice): TeamRow | 
 function opened(m: Member, axis: Axis, gate: Gate, from: Filters = filters): Filters {
   const f = structuredClone(from);
   if (compares(m, f, axis, gate)) return f;
-  if (axis === "refines") f.scoped.push({ resonator: m.name, on: "weapon", value: weaponBase(gate.weapon),
+  if (axis === "refines") f.scoped.push({ resonator: m.name, on: "weapon", value: gate.weapon.base,
     axis: "refines" });
   else f[axis].push(m.name);
   return f;
@@ -120,7 +122,7 @@ function shutCompare(m: Member, axis: Axis, gate: Gate): void {
 
 function take(run: TeamRun, i: number, c: Choice): void {
   const m = run.members[i]!;
-  const cur = picksOf(run);
+  const cur = run.picks;
   const gate = gateOf(m.loadout, c.pick);
   const undo = snapshotFilters();
   const admit = (): number => {
@@ -170,7 +172,7 @@ function ratios(m: Member, owns: [Choice, number][]): [Choice, number][] {
 async function showRatios(run: TeamRun, i: number, list: Choice[], pcts: Map<Choice, HTMLElement>,
     menu: HTMLElement): Promise<void> {
   const m = run.members[i]!;
-  const cur = picksOf(run);
+  const cur = run.picks;
   const gate = gateOf(m.loadout, cur[i]!);
   const axes = [...new Set(list.map((c) => c.axis))];
   const groups = axes.includes("refines") ? [axes] : axes.map((a) => [a]);
@@ -196,7 +198,12 @@ async function showRatios(run: TeamRun, i: number, list: Choice[], pcts: Map<Cho
   }
 }
 
-const openPickMenu = (e: MouseEvent): void => {
+async function ranking(run: TeamRun, i: number): Promise<TeamRun[]> {
+  const { rows, scores } = await mainstatsOf(run, i);
+  return rows.map((picks, r) => runOf(run.teamKey, run.members, picks.map((p, j) =>
+    comboOf(run.members[j]!.loadout, p)), picks, scores[r]!));
+}
+const openPickMenu = async (e: MouseEvent): Promise<void> => {
   const el = (e.target as Element).closest<HTMLElement>(".rtable.loadout .c[data-pick]");
   const key = el ? routeTeam() : null;
   const run = key ? results.get(key) : undefined;
@@ -204,8 +211,10 @@ const openPickMenu = (e: MouseEvent): void => {
   e.preventDefault();
   if (reopened === el) return;
   openCell = el;
-  const i = Number(el.dataset.slot);
-  const list = choices(run, i, el.dataset.pick as PickKind);
+  const i = Number(el.dataset.slot), kind = el.dataset.pick as PickKind;
+  const ranked = kind === "mainstats" ? await ranking(run, i) : [];
+  if (openCell !== el || !el.isConnected) return;
+  const list = choices(run, i, kind, ranked);
   const lines = list.filter((c, n) => !c.current || !list.slice(n + 1).some((d) => d.current));
   const shown = [...lines.filter((c) => c.current), ...lines.filter((c) => !c.current)];
   const items = shown.map((c): MenuItem => ({ label: c.label, run: c.current ? () => {} : () => take(run, i, c) }));
@@ -244,5 +253,8 @@ for (const type of ["click", "contextmenu"]) {
     reopened = openCell?.contains(e.target as Node) ? openCell : null;
   }, true);
 }
-document.addEventListener("click", openPickMenu);
-document.addEventListener("contextmenu", openPickMenu);
+for (const type of ["click", "contextmenu"] as const) {
+  document.addEventListener(type, (e) => {
+    openPickMenu(e).catch(showError);
+  });
+}

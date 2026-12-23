@@ -134,7 +134,6 @@ static SKILL_PRESS: Action = Action {
 const REALM: Action = Action {
     cast: Cast::Heavy,
     node: Node::Forte,
-    kind: SKILL,
     needs: &[Need::Least(Forte1, 10000.0)],
     casts: &[(Forte1, -10000.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED)], ..CHANGE }], ..BUFF },
@@ -176,6 +175,7 @@ const IBA2_HIT: Bullet = Bullet {
 };
 static IBA2: Action = Action {
     label: "Illumining Form 2",
+    kind: BASIC,
     plays: &[play(M1311, "13112002 AM_Attack02")],
     after: &[&IBA1],
     bullets: &[
@@ -368,7 +368,6 @@ static PILLARS_COUNTER: Action = Action {
 
 const HORIZONS: Action = Action {
     cast: Cast::Heavy,
-    kind: SKILL,
     needs: &[Need::Most(Forte2, 0.0)],
     empties: &[Forte2],
     casts: &[(Concerto, 2000.0)],
@@ -396,6 +395,7 @@ static STILLING_ALL_HORIZONS: Action = Action {
 static FORMSHIFT: Action = Action {
     label: "Formshift",
     cast: Cast::Liberation,
+    kind: LIBERATION,
     plays: &[play(M1311, "13111401 AM_Burst01")],
     holds: &[&FORMSHIFT_UNLOCKED],
     bullets: &[Bullet {
@@ -443,7 +443,6 @@ fn fill_flare(f: &mut Fight, to: i32) {
 static PILLARS_ACROSS_HEAVEN: Action = Action {
     label: "Pillars Across Heaven",
     cast: Cast::Liberation,
-    kind: SKILL,
     plays: &[play(M1311, "13112401 AM_Burst02")],
     holds: &[&PILLARS_UNLOCKED],
     bullets: &[Bullet {
@@ -481,6 +480,7 @@ static SOARING_PILLAR: Action = Action {
     label: "Liberation - Soaring Pillar",
     kind: LIBERATION,
     subtype: COORDINATED,
+    field: true,
     bullets: &[Bullet { at: At::Frame(24), commit: Some(0), mv: Some(1137.0), ..BULLET }],
     ..HSIN_ACTION
 };
@@ -505,7 +505,6 @@ fn answer_unison(f: &mut Fight) {
 }
 const MANIFOLD_ANSWERING_DEF: Action = Action {
     label: "Answering Form: Manifold Unison",
-    kind: SKILL,
     plays: &[play(M1311, "13111302 AM_SkillQTE fc2ce244")],
     input_priority: 1,
     holds: &[&MODE_UNISON, &UNISON_INTRO],
@@ -527,7 +526,6 @@ static UNISON_ILLUMINING_INTRO: Action = Action {
 };
 const MANIFOLD_ILLUMINING_DEF: Action = Action {
     label: "Illumining Form: Manifold Unison",
-    kind: SKILL,
     plays: &[play(M1311, "13111302 AM_SkillQTE_Ex_Child fc2ce244")],
     input_priority: 1,
     holds: &[&MODE_UNISON, &ILLUMINING_FORM, &UNISON_INTRO],
@@ -799,8 +797,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Hsin: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 pub static HSIN_RESONATOR: Resonator = Resonator {
     id: 1311,
     name: "Hsin",
@@ -808,7 +804,6 @@ pub static HSIN_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Rectifier,
     body: Body::FemaleXL,
     tier: Rarity::Limited,
-    stats: &[(BaseHp, 10300.0, ANY), (BaseAtk, 462.5, ANY), (BaseDef, 1112.2202, ANY)],
     gear: Gear {
         name: "Hsin",
         at_start: &[Change { gives: &[own(&NIGHTGLOW), own(&ANSWERING_FORM)], ..CHANGE }],
@@ -837,7 +832,6 @@ pub static HSIN_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [10000.0, 30000.0, 0.0],

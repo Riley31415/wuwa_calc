@@ -87,7 +87,6 @@ static DC: Action = Action {
 static HA: Action = Action {
     label: "Sword to Carve My Forms",
     cast: Cast::Heavy,
-    kind: BASIC,
     plays: &[play(M1409, "1409041 AM_Hattack")],
     cast_position: Grounded,
     bullets: &[
@@ -151,7 +150,6 @@ const PLUNGES: &[&Action] = &[&PLUNGE0, &PLUNGE1, &PLUNGE2, &PLUNGE3];
 static SWORD_TO_BEAR: Action = Action {
     label: "Sword to Bear Their Names",
     cast: Cast::Skill,
-    kind: BASIC,
     plays: &[play(M1409, "1409012 AM_Skill1")],
     end_position: Midair,
     bullets: &[
@@ -270,7 +268,6 @@ static MIDAIR_TEMPEST3: Action = Action {
 static TEMPEST_HEAVY: Action = Action {
     label: "Tempest",
     cast: Cast::Heavy,
-    kind: BASIC,
     plays: &[play(M1409, "1409211 AM_HAtt01")],
     cast_position: Grounded,
     ..IN_MANIFEST
@@ -278,7 +275,6 @@ static TEMPEST_HEAVY: Action = Action {
 static TEMPEST_ENHANCED: Action = Action {
     label: "Tempest (Enhanced)",
     cast: Cast::Heavy,
-    kind: BASIC,
     plays: &[play(M1409, "1409212 AM_AttackH_chracter")],
     input: Input::Basic,
     after: &[&TEMPEST_HEAVY],
@@ -350,6 +346,7 @@ static TEMPEST5: Action = Action {
 static KNIGHTS_PRAYERS: Action = Action {
     label: "A Knight's Heartfelt Prayers",
     cast: Cast::Liberation,
+    kind: LIBERATION,
     plays: &[play(M1409, "1409052 AM_Bust01_Air")],
     bullets: &[
         Bullet { at: At::Frame(154), at_hit: &[Change { gives: &[own(&MANIFEST)], ..CHANGE }], ..MARK },
@@ -563,8 +560,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Cartethyia: Talents", stats: &[(CritRate, 8.0, ANY), (BonusHp, 11.9999997, ANY)], ..PIECE };
 // static MATRIX: Gear = Gear { name: "Cartethyia: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static CARTETHYIA_RESONATOR: Resonator = Resonator {
     id: 1409,
@@ -573,10 +568,8 @@ pub static CARTETHYIA_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Sword,
     body: Body::FemaleMS,
     forms: &[(&MANIFEST, Body::FemaleZ)],
-    stats: &[(BaseHp, 14800.0, ANY), (BaseAtk, 312.5, ANY), (BaseDef, 611.11, ANY)],
     gear: Gear { name: "Cartethyia", on_cast: Some(sync_shadows), ..PIECE },
     // matrix: Some(&MATRIX),
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [0.0, 120.0, 0.0],

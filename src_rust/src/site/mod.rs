@@ -4,33 +4,51 @@ pub mod pack;
 pub mod precompute;
 pub mod report;
 pub mod request;
+pub mod scored;
 
 use serde_json::{Value, json};
 
 use crate::solve::breakplan::break_plan;
+use crate::solve::filters::Filters;
 use crate::solve::rows;
-use crate::solve::search::Search;
+use crate::solve::search::{Picks, Search, Team};
 use crate::solve::team::Fights;
 
-// For `"catalog": true` all there is to pick from, for `"trace": true` a fight, its picks the build. Else
-// `{"team": [[loadout id, main DPS], ...], "filters": {...}, "picks": null, "listed": true}`, answered as packed rows.
+// Every request is in docs/rust.md # what a page asks.
 pub fn solve(asked: &str, progress: &mut dyn FnMut(f64)) -> String {
     let answered = || -> request::Asked<Value> {
         let asked: Value = serde_json::from_str(asked).map_err(|e| e.to_string())?;
         if asked["catalog"] == true {
             return Ok(catalog::catalog());
         }
+        let team = request::team(&asked["team"])?;
         if asked["trace"] == true {
-            let builds = request::builds(&asked)?;
-            let holds = break_plan(&builds);
-            let run = Fights { holds: holds.as_deref(), traced: true, ..Fights::default() }.run(&builds)?;
-            return Ok(report::report(&run));
+            return traced(&team, request::picks(&asked["picks"])?);
         }
-        let (team, filters) = (request::team(&asked["team"])?, request::filters(&asked["filters"])?);
+        if let Some(builds) = asked["builds"].as_array() {
+            let builds = builds.iter().map(request::picks).collect::<request::Asked<Vec<_>>>()?;
+            return Ok(pack::packed(&team, &scored::scored(&team, builds)));
+        }
+        if let Some(who) = asked["mainstatsOf"].as_u64() {
+            let builds = scored::on_mainstats(&team, &request::picks(&asked["picks"])?, who as usize)?;
+            return Ok(pack::packed(&team, &scored::scored(&team, builds)));
+        }
+        let filters = request::filters(&asked["filters"])?;
         let known = if asked["picks"].is_null() { None } else { Some(request::picks(&asked["picks"])?) };
         let solved = rows::solve(&mut Search::new(&team, &filters), known, asked["listed"] != false, progress);
         Ok(pack::packed(&team, &solved))
     };
     let answer = { answered }().unwrap_or_else(|why| json!({ "error": why }));
     answer.to_string()
+}
+
+// A fight press by press, with its score as a row has it.
+fn traced(team: &Team, picks: Picks) -> request::Asked<Value> {
+    let search = Search::new(team, &Filters::default());
+    let builds = search.builds(&picks);
+    let holds = break_plan(&builds);
+    let run = Fights { holds: holds.as_deref(), traced: true, ..Fights::default() }.run(&builds)?;
+    let mut answer = report::report(&run, &builds);
+    answer["score"] = pack::packed_row(team, &scored::row(&search, Ok(run), picks));
+    Ok(answer)
 }

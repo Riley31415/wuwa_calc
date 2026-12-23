@@ -64,7 +64,6 @@ static HA: Action = Action {
 static HA_LOOP: Action = Action {
     label: "Pero, Easy (Loop)",
     cast: Cast::Heavy,
-    kind: NONE,
     stamina_rate: &[Rate { from: 0, to: NEVER, per_second: -1500.0, midair: false }],
     end_skill: Some(12),
     cast_priority: 2,
@@ -115,7 +114,6 @@ const GOLDEN_RELAUNCH: Bullet = Bullet {
 };
 const FANTASY: Action = Action {
     node: Node::Forte,
-    kind: HEAVY,
     cast_position: Midair,
     needs: &[Need::Least(Forte1, 100.0)],
     holds: &[&BEYOND_IMAGINATION],
@@ -152,7 +150,6 @@ static REAL_FANTASY3_SUCCESS: Action = Action {
 };
 const RECREATION: Action = Action {
     node: Node::Forte,
-    kind: HEAVY,
     plays: &[play(M1606, "1606027 AM_AirAttack01Pro_End_GM6 midair")],
     after: &[&REAL_FANTASY3_SUCCESS, &REALITY_RECREATION],
     cast_position: Midair,
@@ -182,7 +179,6 @@ const ANY_REAL_FANTASY: Trigger =
 static COMMEDIA_IMPROVVISO: Action = Action {
     label: "Commedia Improvviso!",
     cast: Cast::Liberation,
-    kind: HEAVY,
     plays: &[play(M1606, "1606010 AM_Burst01")],
     gear: Gear { at_cast: &[Change { gives: &[team(&COMMEDIA_ATK)], ..CHANGE }], ..BUFF },
     ..ROCCIA_ACTION
@@ -332,17 +328,13 @@ static MATRIX_TEAM: Gear = Gear {
     stats: &[(DmgBonus, 20.0, HAVOC)],
     ..BUFF
 };
-static TALENTS: Gear =
-    Gear { name: "Roccia: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritDmg, 16.0, ANY)], ..PIECE };
 pub static ROCCIA_RESONATOR: Resonator = Resonator {
     id: 1606,
     name: "Roccia",
     element: HAVOC,
     weapon: WeaponType::Gauntlets,
     body: Body::FemaleS,
-    stats: &[(BaseHp, 12250.0, ANY), (BaseAtk, 375.0, ANY), (BaseDef, 1197.7756, ANY)],
     gear: Gear { name: "Roccia", ..PIECE },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,

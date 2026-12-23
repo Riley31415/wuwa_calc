@@ -62,7 +62,6 @@ static CHI_PARRY: Action = Action {
 static SPECIAL_CHI_COUNTER: Action = Action {
     label: "Special Chi Counter",
     cast: Cast::Skill,
-    kind: HEAVY,
     plays: &[play(M1405, "1405020 AM_Skill01_3")],
     holds: &[&SPECIAL_CHI_COUNTER_READY],
     gear: Gear {
@@ -204,8 +203,6 @@ static S4_REFLECTION: Gear = Gear {
 static S5: Gear = Gear { name: "Jianxin S5", ..PIECE };
 static S6: Gear = Gear { name: "Jianxin S6", ..PIECE };
 
-static TALENTS: Gear =
-    Gear { name: "Jianxin: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 pub static JIANXIN_RESONATOR: Resonator = Resonator {
     id: 1405,
     name: "Jianxin",
@@ -213,9 +210,7 @@ pub static JIANXIN_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Gauntlets,
     body: Body::FemaleM,
     tier: Rarity::FreeS2,
-    stats: &[(BaseHp, 14112.5, ANY), (BaseAtk, 337.5, ANY), (BaseDef, 1124.4424, ANY)],
     gear: Gear { name: "Jianxin", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 15000.0,
     max_forte: [120.0, 0.0, 0.0],

@@ -16,7 +16,7 @@ const LUCY_ACTION: Action =
 const LOCKED_THREAD: Action = Action { cast: Cast::Basic, input_priority: 1, ..LUCY_ACTION };
 const IN_COMPACTION: Action =
     Action { renames: &[(Forte1, Forte2), (Forte2, Kind::None)], holds: &[&ALGORITHM_COMPACTION], ..LUCY_ACTION };
-const THREAD_SHREDDING: Action = Action { cast: Cast::Basic, kind: HEAVY, input_priority: 1, ..IN_COMPACTION };
+const THREAD_SHREDDING: Action = Action { cast: Cast::Basic, input_priority: 1, ..IN_COMPACTION };
 const HACKS: Bullet = Bullet { on_hit: Some(|f| lay_shifting(f, &HACK_SHIFTING)), ..BULLET };
 
 static ALGORITHM_COMPACTION: Gear = Gear {
@@ -190,6 +190,7 @@ const MULTI_THREADING_DEF: Action = Action {
 };
 static MULTI_THREADING: Action = MULTI_THREADING_DEF;
 const WITH_SQL: Action = Action {
+    kind: HEAVY,
     plays: &[play(M1511, "1511306 AM_Sp_H_Attack02_End_2").first_hits(0)],
     casts: &[(Stamina, -2000.0)],
     input_priority: 4,
@@ -284,7 +285,6 @@ static PULSE_INTERFERENCE: Action = Action {
 static DEADLOCK: Action = Action {
     label: "Deadlock",
     cast: Cast::Skill,
-    kind: HEAVY,
     plays: &[play(M1511, "1511200 AM_Skill05")],
     input_priority: 1,
     needs: &[Need::Least(Forte1, FULL_BAR)],
@@ -302,7 +302,6 @@ static DEADLOCK: Action = Action {
 
 const OVERRIDE_DEF: Action = Action {
     cast: Cast::Liberation,
-    kind: HEAVY,
     empties: &[Forte1],
     shared_cooldown: Some(&OVERRIDE_COOLDOWN),
     gear: Gear {
@@ -502,8 +501,6 @@ static S6: Gear = Gear {
 
 static INHERENT_1: Gear = Gear { name: "Inherent: Ghost Cyberware", ..PIECE };
 static INHERENT_2: Gear = Gear { name: "Inherent: Function Cracking", ..PIECE };
-static TALENTS: Gear =
-    Gear { name: "Lucy: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 static MATRIX: Gear = Gear {
     name: "Lucy: Matrix Buff",
     at_cast: &[Change { when: Trigger::Action(&[&OVERRIDE]), gives: &[team(&NETWORK_BACKDOOR)], ..CHANGE }],
@@ -525,7 +522,6 @@ pub static LUCY_RESONATOR: Resonator = Resonator {
     element: SPECTRO,
     weapon: WeaponType::Pistols,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 11025.0, ANY), (BaseAtk, 425.0, ANY), (BaseDef, 1148.8868, ANY), (TBB, 10.0, ANY)],
     gear: Gear {
         name: "Lucy",
         at_start: &[Change { gives: &[enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
@@ -536,7 +532,6 @@ pub static LUCY_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,

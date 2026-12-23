@@ -10,7 +10,7 @@ const GALBRENA_ACTION: Action =
     Action { element: FUSION, scaling: Scaling::Atk, renames: &[(Forte3, Forte2)], ..ACTION };
 const HUMAN_BASIC: Action = Action { cast: Cast::Basic, kind: HEAVY, ..GALBRENA_ACTION };
 const IN_DEMON: Action = Action { node: Node::Forte, holds: &[&DEMON_HYPOSTASIS], ..GALBRENA_ACTION };
-const EXECUTION: Action = Action { cast: Cast::Basic, kind: HEAVY, input_priority: 3, ..IN_DEMON };
+const EXECUTION: Action = Action { cast: Cast::Basic, input_priority: 3, ..IN_DEMON };
 const VERDICT: Action = Action { cast: Cast::Heavy, input_priority: 1, ..IN_DEMON };
 
 static DEMON_HYPOSTASIS: Gear = Gear {
@@ -138,7 +138,6 @@ static HA2: Action = Action {
 static HA3: Action = Action {
     label: "Volley of Death 3",
     cast: Cast::Heavy,
-    kind: ECHO,
     plays: &[play(M1208, "1208018 AM_HeavyAttack_Human03")],
     after: &[&HA2],
     ..GALBRENA_ACTION
@@ -162,7 +161,6 @@ static ENCROACH_COOLDOWN: Cooldown = Cooldown { frames: 60 * 5, ..COOLDOWN };
 static ENCROACH: Action = Action {
     label: "Encroach",
     cast: Cast::Skill,
-    kind: HEAVY,
     plays: &[play(M1208, "1208007 AM_Attack_Jump_start"), play(M1208, "1208007 AM_Attack_Jump_next")],
     end_position: Midair,
     shared_cooldown: Some(&ENCROACH_COOLDOWN),
@@ -172,7 +170,6 @@ static ENCROACH: Action = Action {
 static RAVAGE: Action = Action {
     label: "Ravage",
     cast: Cast::Skill,
-    kind: HEAVY,
     plays: &[play(M1208, "1208007 AM_Attack_Jump_start 0c77b016"), play(M1208, "1208007 AM_Attack_Jump_next 0c77b016")],
     bullets: &[
         Bullet { at: At::Hit(1), gives: &[(Forte1, 0.0)], ..BULLET },
@@ -187,7 +184,6 @@ static RAVAGE: Action = Action {
 static ASCENT_OF_MALICE: Action = Action {
     label: "Ascent of Malice",
     cast: Cast::Skill,
-    kind: HEAVY,
     plays: &[play(M1208, "1208101 AM_Skill01")],
     input_priority: 1,
     needs: &[Need::Least(Forte1, 100.0)],
@@ -220,7 +216,6 @@ static SERAPHIC_EXECUTION3: Action = Action {
 };
 static SERAPHIC_EXECUTION4: Action = Action {
     label: "Seraphic Execution 4",
-    kind: ECHO,
     plays: &[play(M1208, "1208009 AM_Attack04_EXH")],
     after: &[&SERAPHIC_EXECUTION3, &PURGATORY_SCOURGE],
     gear: DRIVE,
@@ -228,7 +223,6 @@ static SERAPHIC_EXECUTION4: Action = Action {
 };
 static SERAPHIC_EXECUTION5: Action = Action {
     label: "Seraphic Execution 5",
-    kind: ECHO,
     plays: &[play(M1208, "1208006 AM_Attack05_1_N")],
     after: &[&SERAPHIC_EXECUTION4],
     ..EXECUTION
@@ -243,7 +237,6 @@ static FLAMEWING_VERDICT2: Action = Action {
 };
 static FLAMEWING_VERDICT3: Action = Action {
     label: "Flamewing Verdict 3",
-    kind: ECHO,
     plays: &[play(M1208, "1208022 AM_HeavyAttack_evil03")],
     after: &[&FLAMEWING_VERDICT2],
     ..VERDICT
@@ -270,7 +263,6 @@ static HELLSENT_BARRAGE_SWAP_IN: Action =
 static HELLFIRE_ABSOLUTION: Action = Action {
     label: "Hellfire Absolution",
     cast: Cast::Liberation,
-    kind: ECHO,
     plays: &[play(M1208, "1208301 AM_Burst")],
     gear: Gear { at_cast: &[Change { gives: &[own(&HELLFIRE_WINDOW)], ..CHANGE }], ..BUFF },
     ..GALBRENA_ACTION
@@ -407,15 +399,12 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Galbrena: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritDmg, 16.0, ANY)], ..PIECE };
 pub static GALBRENA_RESONATOR: Resonator = Resonator {
     id: 1208,
     name: "Galbrena",
     element: FUSION,
     weapon: WeaponType::Pistols,
     body: Body::FemaleXL,
-    stats: &[(BaseHp, 10300.0, ANY), (BaseAtk, 462.5, ANY), (BaseDef, 1112.2202, ANY)],
     gear: Gear {
         name: "Galbrena",
         every_cast: Some(|f| {
@@ -425,7 +414,6 @@ pub static GALBRENA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [100.0, 100.0, 0.0],

@@ -209,7 +209,6 @@ fn rover_on_team(f: &Fight) -> Option<usize> {
 static ENLIGHTENMENT: Action = Action {
     label: "Enlightenment",
     cast: Cast::Intro,
-    kind: SKILL,
     plays: &[play(M1505, "1505505 AM_SkillQte01")],
     bullets: HEALING,
     ..SHOREKEEPER_ACTION
@@ -217,7 +216,6 @@ static ENLIGHTENMENT: Action = Action {
 static DISCERNMENT: Action = Action {
     label: "Discernment",
     cast: Cast::Intro,
-    kind: LIBERATION,
     scaling: Scaling::Hp,
     plays: &[play(M1505, "1505505 AM_Burst02")],
     input_priority: 1,
@@ -291,15 +289,12 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Shorekeeper: Talents", stats: &[(BonusHp, 11.9999997, ANY), (HealingBonus, 12.0, ANY)], ..PIECE };
 pub static SHOREKEEPER_RESONATOR: Resonator = Resonator {
     id: 1505,
     name: "Shorekeeper",
     element: SPECTRO,
     weapon: WeaponType::Rectifier,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 16712.5, ANY), (BaseAtk, 287.5, ANY), (BaseDef, 1099.998, ANY)],
     gear: Gear {
         name: "Shorekeeper",
         at_cast: &[Change { when: Trigger::Action(&[&END_LOOP]), ..HEALS_SELF }],
@@ -317,7 +312,6 @@ pub static SHOREKEEPER_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 17500.0,
     max_forte: [5.0, 0.0, 0.0],

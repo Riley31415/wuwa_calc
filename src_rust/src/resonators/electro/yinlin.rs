@@ -286,15 +286,12 @@ static MATRIX_TEAM: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Yinlin: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 pub static YINLIN_RESONATOR: Resonator = Resonator {
     id: 1302,
     name: "Yinlin",
     element: ELECTRO,
     weapon: WeaponType::Rectifier,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 11000.0, ANY), (BaseAtk, 400.0, ANY), (BaseDef, 1283.331, ANY)],
     gear: Gear {
         name: "Yinlin",
         at_hit: &[Change {
@@ -307,7 +304,6 @@ pub static YINLIN_RESONATOR: Resonator = Resonator {
         }],
         ..PIECE
     },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,

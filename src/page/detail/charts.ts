@@ -1,17 +1,14 @@
-import { Substat } from "../../echoes/substats.js";
-import type { ChainGroup, ResolvedSnapshot } from "../../engine/score/result.js";
-import { Type, TAG_NAME, NODE_NAME, Cast, Input } from "../../engine/def/stats.js";
-import { atDelays } from "../../engine/def/actiondef.js";
-import type { Subtype } from "../../engine/def/stats.js";
-import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
-import { loadoutName } from "../../solve/solver.js";
-import type { TeamRun } from "../../solve/teamrun.js";
-import { fmt } from "../display.js";
+import { loadoutName } from "../game/picks.js";
+import type { TeamRun } from "../game/run.js";
+import { TAG_NAME } from "../game/stats.js";
+import type { Tag } from "../game/stats.js";
+import { TUNE_BREAK_ENEMY } from "../game/trace.js";
+import type { Line, Snap } from "../game/trace.js";
+import { fmt } from "../ui/format.js";
 import { esc, lazyPop } from "../ui/dom.js";
 import { lift } from "../ui/layer.js";
 import { loadoutIcon } from "../ui/icons.js";
 import { eachHit } from "../ui/popovers.js";
-import { SUBSTAT_LABEL } from "./substatvalue.js";
 import type { SubstatGain } from "./substatvalue.js";
 
 interface Slice { label: string; value: number; color: string | null; }
@@ -37,34 +34,22 @@ function toHsl(hex: string): [number, number, number] {
       : (r - g) / spread + 4;
   return [h * 60, (spread / (1 - Math.abs(2 * l - 1))) * 100, l * 100];
 }
-const typeLabel = (type: Type | null, subtype: Subtype | null): string => [subtype, type].filter((t): t is Type
-  | Subtype => t !== null).map((t) => TAG_NAME[t]).join(" ") || "Untyped";
-function distCell(lines: ChainGroup[], slot: string, hue: string): PieCell {
-  const types = new Map<number, Slice>();
-  const nodes = new Map<number, Slice>();
+function distCell(lines: Line[], slot: string, hue: string): PieCell {
+  const types = new Map<string, number>(), nodes = new Map<string, number>();
+  const add = (to: Map<string, number>, label: string, n: number): void => { to.set(label, (to.get(label) ?? 0) + n); };
   let total = 0;
-  let nodeless = 0;
-  eachHit(lines, slot, (snap, avg) => {
+  eachHit(lines, slot, ({ avg, type, subtype, press }) => {
     total += avg;
-    const subtype = snap.action.lastDamage?.subtype ?? null;
-    const type = snap.type === Type.Status && subtype !== null ? null : snap.type;
-    const key = (type ?? 0) | (subtype ?? 0);
-    const slice = types.get(key);
-    if (slice) slice.value += avg;
-    else types.set(key, { label: typeLabel(type, subtype), value: avg, color: "" });
-
-    const node = snap.action.node;
-    if (node === null) { nodeless += avg; return; }
-    const cur = nodes.get(node);
-    if (cur) cur.value += avg;
-    else nodes.set(node, { label: NODE_NAME[node], value: avg, color: "" });
+    const tags: (Tag | null)[] = [subtype, subtype !== null && type !== null && TAG_NAME[type] === "Status" ? null
+      : type];
+    add(types, tags.flatMap((tag) => (tag === null ? [] : TAG_NAME[tag])).join(" ") || "Untyped", avg);
+    add(nodes, press.node, avg);
   });
-
-  const ranked = (by: Map<number, Slice>): Slice[] => {
-    const out = [...by.values()].filter((v) => v.value > 0).sort((a, b) => b.value - a.value);
-    for (const [i, slice] of out.entries()) slice.color = sliceColor(hue, i, out.length);
-    return out;
+  const ranked = (by: Map<string, number>): Slice[] => {
+    const named = [...by].filter(([label, v]) => v > 0 && label !== "None").sort(([, a], [, b]) => b - a);
+    return named.map(([label, value], i) => ({ label, value, color: sliceColor(hue, i, named.length) }));
   };
+  const nodeless = nodes.get("None") ?? 0;
   const gap: Slice[] = nodeless > 0 ? [{ label: "None", value: nodeless, color: null }] : [];
   return { types: ranked(types), nodes: [...ranked(nodes), ...gap], total };
 }
@@ -162,56 +147,37 @@ function pieSvg(slices: Slice[], total: number): string {
     + `viewBox="0 0 ${width} ${f(height)}" font-size="${font}" role="img" style="--c:${cx}px ${f(cy)}px">`
       + `${groups}${labels}</svg>`;
 }
-export function teamCell(sections: ChainGroup[][], slotHue: Map<string, string>): TeamChart {
-  const bars: Bar[] = [];
-  const acts: BarAction[] = [];
-  const by = new Map<string, number>();
+// A move cut into stages or forms keeps one name.
+export function teamCell(sections: Line[][], slotHue: Map<string, string>): TeamChart {
+  const bars: Bar[] = [], acts: BarAction[] = [], by = new Map<string, number>();
+  const keyOf = (snap: Snap): string => `${snap.slot} ${snap.press.name}`;
   let total = 0;
-  sections.forEach((lines) => {
+  for (const lines of sections) {
     let own = 0;
-    const field = new Map<string, number>();
-    eachHit(lines, null, (snap, avg) => {
-      own += avg;
-      if (snap.action.input !== Input.None && snap.action.cast !== Cast.Outro) return;
-      const key = `${snap.slot} ${snap.action.name}`;
-      field.set(key, (field.get(key) ?? 0) + avg);
+    const offField = new Map<string, number>();
+    const unpressed = ({ press }: Snap): boolean => press.input === "None" || press.cast === "Outro";
+    eachHit(lines, null, (snap) => {
+      own += snap.avg;
+      if (unpressed(snap)) offField.set(keyOf(snap), (offField.get(keyOf(snap)) ?? 0) + snap.avg);
     });
-    const actOf = (snap: ResolvedSnapshot, dmg: number): number => {
-      let act = snap.action;
-      while (act.formOf) act = act.formOf;
-      const key = `${snap.slot} ${act.name}`;
-      let at = by.get(key);
-      if (at === undefined) {
-        at = acts.push({ name: act.name, color: slotHue.get(snap.slot) ?? TUNE_BREAK_ENEMY.color, dmg: 0,
-          casts: 0 }) - 1;
-        by.set(key, at);
-      }
+    const add = (snap: Snap, dmg: number, frames: number): void => {
+      const key = keyOf(snap), at = by.get(key) ?? acts.push({ name: snap.press.name, dmg: 0, casts: 0,
+        color: slotHue.get(snap.slot) ?? TUNE_BREAK_ENEMY.color }) - 1;
+      by.set(key, at);
       acts[at]!.dmg += dmg;
       acts[at]!.casts++;
-      return at;
+      bars.push({ dmg, frames, color: acts[at]!.color, act: at });
     };
     for (const line of lines) {
-      if (line.aggregate) {
-        if (line.avg <= 0) continue;
-        const at = actOf(line.snap, line.avg);
-        bars.push({ dmg: line.avg, frames: 0, color: acts[at]!.color, act: at });
-        continue;
-      }
-      eachHit([line], null, (snap, avg) => {
-        if (avg <= 0) return;
-        total += avg;
-        if (line.fieldKey !== undefined) return;
-        if ((field.get(`${snap.slot} ${snap.action.name}`) ?? Infinity) < own * 0.02) return;
-        const at = actOf(snap, avg);
-        const off = !snap.active || snap.action.input === Input.None;
-        const cost = atDelays(snap.delays, () => snap.action.cost());
-        let root = snap.action;
-        while (root.formOf) root = root.formOf;
-        const frames = off ? root.endSkill : cost.action + cost.global;
-        bars.push({ dmg: avg, frames, color: acts[at]!.color, act: at });
+      if (line.aggregate && line.avg > 0) add(line.snap, line.avg, 0);
+      eachHit([line], null, (snap) => {
+        if (snap.avg <= 0) return;
+        total += snap.avg;
+        if (line.field !== null || (offField.get(keyOf(snap)) ?? Infinity) < own * 0.02) return;
+        add(snap, snap.avg, !snap.active || snap.press.input === "None" ? snap.press.endSkill : snap.press.opensAt);
       });
     }
-  });
+  }
   return { total, bars, acts };
 }
 function barChart(bars: Bar[]): string {
@@ -248,13 +214,12 @@ const memberHead = (run: TeamRun): string => `<div class="rtrow rthead"><div cla
     + `${loadoutIcon(m.loadout)}${esc(loadoutName(m.loadout, run.combo[i]!.sequence || undefined))}</div>`)
       .join("")
   + `</div>`;
-export function substatValueTable(run: TeamRun, gains: SubstatGain[][] | null): string {
+export function substatValueTable(run: TeamRun, gains: SubstatGain[][]): string {
   const wrap = (body: string): string =>
     `<div class="rtable memcols substatval" style="--cols:${run.members.length}">${memberHead(run)}${body}</div>`;
   const note = (text: string): string =>
     wrap(`<div class="rtrow"><div class="c tbdbody"><p class="nodist">${text}</p></div></div>`);
   if (run.error !== undefined) return note("No values: this team's fight stops before it finishes.");
-  if (!gains) return note("Calculating…");
   const shown = gains.map((own) => own.filter((g) => Math.abs(g.dmg) >= 1));
   const all = shown.flat().map((g) => g.pct);
   if (!all.length) return note("No substat changes the team's damage.");
@@ -274,19 +239,18 @@ export function substatValueTable(run: TeamRun, gains: SubstatGain[][] | null): 
     + `<div class="svplot">${ticks.map((t) => `<span class="svtick" `
       + `style="bottom:${at(t)}%">${fmt(t, digits, true)}%</span>`).join("")}</div>`
     + `<div class="svx"></div></div></div>`;
-  const flat = new Set([Substat.FlatAtk, Substat.FlatHp, Substat.FlatDef]);
   const cells = run.members.map((m, i) => {
     const own = shown[i]!;
     const bars = own.map((g) => {
-      const name = SUBSTAT_LABEL[g.sub];
+      const { name } = g;
+      const value = `${fmt(g.value, 1)}${name.startsWith("Flat") ? "" : "%"}`;
       const pop = lazyPop(`<span class="pop note">`
-        + `${esc(`${name} (${fmt(g.value, 1)}${flat.has(g.sub) ? "" : "%"}): ${fmt(g.pct, 2, true)}% of team total, `
-          + `${fmt(g.dmg)} dmg`)}</span>`);
+        + `${esc(`${name} (${value}): ${fmt(g.pct, 2, true)}% of team total, ${fmt(g.dmg)} dmg`)}</span>`);
       const from = at(Math.min(0, g.pct)), to = at(Math.max(0, g.pct));
       return `<span class="svbar has"${pop}><i${g.pct < 0 ? ` class="neg"` : ""} style="bottom:${from}%;height:`
         + `${to - from}%"></i></span>`;
     }).join("");
-    const labels = own.map((g) => `<span><b>${esc(SUBSTAT_LABEL[g.sub])}</b></span>`).join("");
+    const labels = own.map((g) => `<span><b>${esc(g.name)}</b></span>`).join("");
     return `<div class="c svcell" `
       + `style="--mem:${m.color}"><div class="svplot">${grid}<div class="svbars">${bars}</div></div>`
       + `<div class="svx">${labels}</div></div>`;
@@ -296,7 +260,7 @@ export function substatValueTable(run: TeamRun, gains: SubstatGain[][] | null): 
       + `substat and measuring the damage loss.</div></div>`);
 }
 
-export function distributionTable(run: TeamRun, lines: ChainGroup[][]): string {
+export function distributionTable(run: TeamRun, lines: Line[][]): string {
   const flat = lines.flat();
   const cells = run.members.map((m) => distCell(flat, m.name, m.color));
   const pieRow = (label: string,

@@ -99,7 +99,6 @@ static MHA: Action = Action {
 
 const TRUE_SIGHT_ATTACK: Action = Action {
     cast: Cast::Basic,
-    kind: SKILL,
     node: Node::Skill,
     holds: &[&TRUE_SIGHT],
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
@@ -144,7 +143,6 @@ static TRIPARTITE_FLAMES: Action = Action {
 static FLAMING_SACRIFICE: Action = Action {
     label: "Flaming Sacrifice",
     cast: Cast::Heavy,
-    kind: SKILL,
     node: Node::Forte,
     plays: &[play(M1205, "1205402 AM_Burst02")],
     input_priority: 1,
@@ -266,8 +264,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Changli: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 static MATRIX: Gear = Gear { name: "Changli: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static CHANGLI_RESONATOR: Resonator = Resonator {
     id: 1205,
@@ -275,7 +271,6 @@ pub static CHANGLI_RESONATOR: Resonator = Resonator {
     element: FUSION,
     weapon: WeaponType::Sword,
     body: Body::FemaleXL,
-    stats: &[(BaseHp, 10387.5, ANY), (BaseAtk, 462.5, ANY), (BaseDef, 1099.998, ANY)],
     gear: Gear {
         name: "Changli",
         at_cast: &[Change {
@@ -286,7 +281,6 @@ pub static CHANGLI_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [4.0, 0.0, 0.0],

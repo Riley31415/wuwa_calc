@@ -146,7 +146,6 @@ static PERCEPTION_DRAIN: Action = Action {
     label: "Perception Drain",
     cast: Cast::Skill,
     subcast: Cast::Echo,
-    kind: BASIC,
     node: Node::Forte,
     plays: &[play(M1607, "1607220 AM_Sp_Attack04")],
     input_priority: 2,
@@ -161,7 +160,6 @@ static BENEATH_THE_SEA: Action = Action {
     label: "Beneath the Sea",
     cast: Cast::Liberation,
     subcast: Cast::Echo,
-    kind: BASIC,
     plays: &[play(M1607, "1607301 AM_Burst01")],
     gear: Gear {
         on_cast: Some(|f| {
@@ -350,8 +348,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Cantarella: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 static MATRIX: Gear = Gear { name: "Cantarella: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 static CANTARELLA_RESONATOR: Resonator = Resonator {
     id: 1607,
@@ -359,7 +355,6 @@ static CANTARELLA_RESONATOR: Resonator = Resonator {
     element: HAVOC,
     weapon: WeaponType::Rectifier,
     body: Body::FemaleXL,
-    stats: &[(BaseHp, 11600.0, ANY), (BaseAtk, 400.0, ANY), (BaseDef, 1099.998, ANY)],
     gear: Gear {
         name: "Cantarella",
         at_cast: &[
@@ -379,7 +374,6 @@ static CANTARELLA_RESONATOR: Resonator = Resonator {
         ],
         ..PIECE
     },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,

@@ -71,7 +71,6 @@ static HA: Action = Action {
 };
 static RESONANCE: Action = Action {
     label: "Resonance",
-    kind: HEAVY,
     plays: &[play(M1502, "1502006 AM_Attack_EX01")],
     bullets: READIES_AFTERTUNE,
     after: &[&BA3, &HA],
@@ -81,7 +80,6 @@ static RESONANCE: Action = Action {
 };
 static AFTERTUNE: Action = Action {
     label: "Aftertune",
-    kind: HEAVY,
     plays: &[play(M1502, "1502016 AM_Attack_EX02 Debuff")],
     after: &[&RESONANCE, &DC],
     holds: &[&AFTERTUNE_READY],
@@ -116,7 +114,6 @@ static RESONATING_SPIN: Action = Action {
 const SKILLS: Trigger = Trigger::Action(&[&RESONATING_SLASHES, &RESONATING_SPIN]);
 static RESONATING_ECHOES: Action = Action {
     label: "Resonating Echoes",
-    kind: SKILL,
     node: Node::Forte,
     plays: &[play(M1502, "1502401 AM_Attack05")],
     after: &[&RESONATING_SPIN],
@@ -191,8 +188,6 @@ static S6_RES_SHRED: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Spectro Rover: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (DmgBonus, 12.0, SPECTRO)], ..PIECE };
 static ROVER_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
 pub static ROVER_SPECTRO_RESONATOR: Resonator = Resonator {
     id: 1501,
@@ -201,9 +196,7 @@ pub static ROVER_SPECTRO_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Sword,
     body: Body::FemaleM,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 11400.0, ANY), (BaseAtk, 375.0, ANY), (BaseDef, 1368.8864, ANY)],
     gear: Gear { name: "Spectro Rover", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [100.0, 0.0, 0.0],

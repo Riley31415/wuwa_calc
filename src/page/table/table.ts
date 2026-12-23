@@ -3,8 +3,8 @@ import { resetWindow, toggleHue, drawWindow, comparisonTable, setBaseline, perso
 import { clearPops } from "../ui/dom.js";
 import { fitSide } from "../ui/sidefit.js";
 import { syncHash } from "../state/hash.js";
-import { scopedKey, axisOpen, AXES } from "../../solve/solver.js";
-import type { Axis, TeamCost } from "../../solve/solver.js";
+import { scopedKey, axisOpen, AXES } from "../game/picks.js";
+import type { Axis, TeamCost } from "../game/picks.js";
 import { filters, visibleRows, resonatorFilters, OPTION_FILTER_MAPS, comparable, memberBare, tagText, MATRIX_RESONATORS, pinnedRows } from "../model.js";
 import type { ResonatorFilter, OptionKind } from "../model.js";
 import { focusSearch, clearSearch, searchHits, searchChoice, cycleSearch, drawSearch, AXIS_LABEL, scopedLabel } from "./filterbar.js";

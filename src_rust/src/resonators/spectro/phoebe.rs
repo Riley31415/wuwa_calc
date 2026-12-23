@@ -200,7 +200,6 @@ const FREE: &[(Kind, f64)] = &[(Forte2, 0.0)];
 static FREE_STARFLASH_ABSOLUTION: Action = Action {
     label: "Forte Heavy - Starflash (Ring of Mirrors, Absolution)",
     cast: Cast::None,
-    kind: HEAVY,
     casts: FREE,
     gear: AGAINST_FRAZZLE,
     ..STARFLASH_DEF
@@ -208,7 +207,6 @@ static FREE_STARFLASH_ABSOLUTION: Action = Action {
 static FREE_STARFLASH_CONFESSION: Action = Action {
     label: "Forte Heavy - Starflash (Ring of Mirrors, Confession)",
     cast: Cast::None,
-    kind: HEAVY,
     casts: FREE,
     gear: BUFF,
     ..STARFLASH_CONFESSION_DEF
@@ -216,7 +214,6 @@ static FREE_STARFLASH_CONFESSION: Action = Action {
 static FREE_STARFLASH_S3: Action = Action {
     label: "Forte Heavy - Starflash (Ring of Mirrors, S3 Confession)",
     cast: Cast::None,
-    kind: HEAVY,
     casts: FREE,
     gear: BUFF,
     ..STARFLASH_S3_DEF
@@ -296,7 +293,6 @@ static GOLDEN_GRACE: Action =
 static ATTENTIVE_HEART: Action = Action {
     label: "Attentive Heart",
     cast: Cast::Outro,
-    kind: OUTRO,
     plays: &[play(M1506, "1506400 AM_ExitSkill")],
     gear: Gear {
         pays: &[
@@ -409,17 +405,13 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Phoebe: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritDmg, 16.0, ANY)], ..PIECE };
 static PHOEBE_RESONATOR: Resonator = Resonator {
     id: 1506,
     name: "Phoebe",
     element: SPECTRO,
     weapon: WeaponType::Rectifier,
     body: Body::FemaleMS,
-    stats: &[(BaseHp, 10825.0, ANY), (BaseAtk, 412.5, ANY), (BaseDef, 1258.8866, ANY)],
     gear: Gear { name: "Phoebe", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [0.0, 60.0, 0.0],

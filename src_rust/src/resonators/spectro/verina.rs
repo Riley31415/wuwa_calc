@@ -256,8 +256,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Verina: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (HealingBonus, 12.0, ANY)], ..PIECE };
 pub static VERINA_RESONATOR: Resonator = Resonator {
     id: 1503,
     name: "Verina",
@@ -265,13 +263,11 @@ pub static VERINA_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Rectifier,
     body: Body::FemaleS,
     tier: Rarity::FreeS0,
-    stats: &[(BaseHp, 14237.5, ANY), (BaseAtk, 337.5, ANY), (BaseDef, 1099.998, ANY)],
     gear: Gear {
         name: "Verina",
         at_cast: &[Change { when: Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&BLOSSOM])]), ..HEALS_SELF[0] }],
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 17500.0,
     max_forte: [4.0, 0.0, 0.0],

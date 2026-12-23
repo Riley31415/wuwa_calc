@@ -84,7 +84,7 @@ const HA = deniaAction("Stagecraft Form", timed(FRAMES["1211011 AM_Hold01"], { h
   cast: Cast.Heavy }));
 const MA = deniaAction("Stagecraft Form Plunge", timed([FRAMES["1211022 AM_AirAttack_Start02"],
   FRAMES["1211022 AM_AirAttack_End02 midair"]], { castPosition: Position.Midair, holds: STAGECRAFT_FORM,
-  lacks: BREAKDOWN_FORM, endPosition: Position.Grounded, ...STAGE, cast: Cast.Basic,
+  lacks: BREAKDOWN_FORM, endPosition: Position.Grounded, ...STAGE, cast: Cast.Basic, type: Type.Heavy,
   bullets: [{ hit: 1, forte1: 4, forte2: 0 }, { hit: 2, forte1: 6, forte2: 0 }] }));
 const DC = deniaAction("Stagecraft Form 3", timed(FRAMES["1211031 AM_AttackI-03_limit"], { holds: STAGECRAFT_FORM,
   ...STAGE, cast: Cast.DodgeCounter }));
@@ -106,7 +106,7 @@ const BECKON_CD = new Cooldown({ frames: 60 * 4 });
 const Beckon = deniaAction("Beckon", timed(FRAMES["1211045 AM_Skill_02_Start"], { holds: BREAKDOWN_FORM, ...BREAK,
   cooldown: BECKON_CD, cast: Cast.Skill }));
 const Banish1 = deniaAction("Banish 1", timed(FRAMES["1211047 AM_Skill_02_Ex1_Start"],
-  { cast: Cast.Skill, inputPriority: 1, holds: DARK_CORE, cooldown: BECKON_CD }));
+  { cast: Cast.Skill, type: Type.Liberation, inputPriority: 1, holds: DARK_CORE, cooldown: BECKON_CD }));
 
 const UBA1 = deniaAction("Breakdown Form 1", timed(FRAMES["1211005 AM_AttackII_01"], { castPosition: Position.Grounded,
   holds: BREAKDOWN_FORM, ...BREAK, cast: Cast.Basic, castForte1: -18 }));

@@ -404,15 +404,12 @@ static INHERENT_1: Gear = Gear {
 };
 static INHERENT_2: Gear = Gear { name: "Inherent: Glimmering Gold", ..PIECE };
 
-static TALENTS: Gear =
-    Gear { name: "Suisui: Talents", stats: &[(BonusHp, 11.9999997, ANY), (HealingBonus, 12.0, ANY)], ..PIECE };
 static SUISUI_RESONATOR: Resonator = Resonator {
     id: 1110,
     name: "Suisui",
     element: GLACIO,
     weapon: WeaponType::Rectifier,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 16712.5, ANY), (BaseAtk, 287.5, ANY), (BaseDef, 1099.998, ANY)],
     gear: Gear {
         name: "Suisui",
         on_cast: Some(|f| {
@@ -426,7 +423,6 @@ static SUISUI_RESONATOR: Resonator = Resonator {
         every_hit: Some(landscape_caps),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 17500.0,
     max_forte: [120.0, 600.0, 0.0],

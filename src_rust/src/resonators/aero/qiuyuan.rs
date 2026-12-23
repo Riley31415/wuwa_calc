@@ -56,7 +56,7 @@ const MA_DEF: Action = Action {
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
-const THUS_SPOKE: Action = Action { cast: Cast::Basic, kind: HEAVY, input_priority: 2, ..QIUYUAN_ACTION };
+const THUS_SPOKE: Action = Action { cast: Cast::Basic, input_priority: 2, ..QIUYUAN_ACTION };
 const ENOUGH_SOLILOQUY: &[Need] = &[Need::Least(Forte1, 200.0)];
 const EBA1_DEF: Action = Action {
     label: "Thus Spoke the Blade: Inkwash 1",
@@ -93,7 +93,6 @@ static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 14, ..COOLDOWN };
 static THROUGH_THE_GROVES: Action = Action {
     label: "Through the Groves",
     cast: Cast::Skill,
-    kind: ECHO,
     plays: &[play(M1411, "1411200 AM_Skill04")],
     shared_cooldown: Some(&SKILL_COOLDOWN),
     ..QIUYUAN_ACTION
@@ -101,7 +100,6 @@ static THROUGH_THE_GROVES: Action = Action {
 static UNDAUNTED_WAYFARER: Action = Action {
     label: "Undaunted Wayfarer (Hold)",
     cast: Cast::Skill,
-    kind: ECHO,
     plays: &[play(M1411, "1411210 AM_EX_Skill01_Hit")],
     input: Input::SkillHold,
     shared_cooldown: Some(&SKILL_COOLDOWN),
@@ -110,7 +108,6 @@ static UNDAUNTED_WAYFARER: Action = Action {
 static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     label: "Straw Cape in Drizzly Rain (S3)",
     cast: Cast::Skill,
-    kind: ECHO,
     plays: &[play(M1411, "1411280 AM_EX_Skill01_Qianghua")],
     cooldown: Some(60 * 20),
     input_priority: 1,
@@ -127,7 +124,6 @@ static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
 static SUNDERING_STRIKE_CAST: Action = Action {
     label: "Sundering Strike",
     cast: Cast::Liberation,
-    kind: ECHO,
     plays: &[play(M1411, "1411300 AM_Burst01")],
     gear: Gear { at_cast: &[Change { gives: &[team(&SUNDERING_STRIKE)], ..CHANGE }], ..BUFF },
     ..QIUYUAN_ACTION
@@ -135,14 +131,12 @@ static SUNDERING_STRIKE_CAST: Action = Action {
 static ATTACK_THE_MUST_DEFEND: Action = Action {
     label: "Attack the Must-Defend",
     cast: Cast::Intro,
-    kind: HEAVY,
     plays: &[play(M1411, "1411400 AM_SkillQte")],
     ..QIUYUAN_ACTION
 };
 static STRIKE_BEFORE_READY: Action = Action {
     label: "Strike Before Ready",
     cast: Cast::Outro,
-    kind: ECHO,
     plays: &[play(M1411, "1411601 AM_EX_SkillQte")],
     gear: Gear { at_cast: &[Change { gives: &[qte(&QIUYUAN_OUTRO)], ..CHANGE }], ..BUFF },
     ..QIUYUAN_ACTION
@@ -150,7 +144,6 @@ static STRIKE_BEFORE_READY: Action = Action {
 static SHEATH_FALLEN: Action = Action {
     label: "Sheath Fallen, New Shoots Revealed (S3)",
     cast: Cast::Outro,
-    kind: ECHO,
     plays: &[play(M1411, "1411601 AM_EX_SkillQte 0502f6de")],
     input_priority: 1,
     holds: &[&STRAW_CAPE],
@@ -229,7 +222,6 @@ static BAMBOOS_SHADE: Gear = Gear {
 };
 static QUIETUDE_WITHIN: Gear = Gear {
     name: "Inherent: Quietude Within",
-    shows: Shows::Name,
     duration: Duration::Frames(60 * 10),
     stats: &[(DamageReduce, -50.0, ANY)],
     when: Trigger::Action(BLADES),
@@ -314,15 +306,12 @@ static THUS_I_SPOKE: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Qiuyuan: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 pub static QIUYUAN_RESONATOR: Resonator = Resonator {
     id: 1411,
     name: "Qiuyuan",
     element: AERO,
     weapon: WeaponType::Sword,
     body: Body::MaleXL,
-    stats: &[(BaseHp, 12237.5, ANY), (BaseAtk, 375.0, ANY), (BaseDef, 1197.7756, ANY)],
     gear: Gear {
         name: "Qiuyuan",
         at_cast: &[
@@ -337,7 +326,6 @@ pub static QIUYUAN_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [600.0, 0.0, 0.0],

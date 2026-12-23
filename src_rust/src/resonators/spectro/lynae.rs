@@ -71,7 +71,6 @@ const SPARK_LV3: Bullet =
 static SPARK_COLLISION: Action = Action {
     label: "Spark Collision Lv. 3",
     cast: Cast::Heavy,
-    kind: BASIC,
     plays: &[play(M1509, "1509023 AM_Skill02_End")],
     lacks: &[&KALEIDOSCOPIC_PARADE],
     needs: &[Need::Least(Forte1, 120.0)],
@@ -122,7 +121,6 @@ static KBA5: Action = Action {
 static KHA: Action = Action {
     label: "Kaleidoscopic Parade (Ground)",
     cast: Cast::Heavy,
-    kind: BASIC,
     plays: &[play(M1509, "1509040 AM_AttackL02_F"), play(M1509, "1509040 AM_AttackL02_End")],
     input_priority: 1,
     cast_position: Grounded,
@@ -226,7 +224,6 @@ static TIME_TO_SHOW_SOME_COLORS: Action = Action {
 static LETS_HIT_THE_ROAD: Action = Action {
     label: "Let's Hit the Road!",
     cast: Cast::Outro,
-    kind: OUTRO,
     plays: &[play(M1509, "1509038 AM_SkillQte02")],
     gear: Gear {
         at_cast: &[
@@ -360,17 +357,13 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Lynae: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 pub static LYNAE_RESONATOR: Resonator = Resonator {
     id: 1509,
     name: "Lynae",
     element: SPECTRO,
     weapon: WeaponType::Pistols,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 12237.5, ANY), (BaseAtk, 375.0, ANY), (BaseDef, 1197.7756, ANY), (TBB, 10.0, ANY)],
     gear: Gear { name: "Lynae", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [120.0, 12000.0, 0.0],

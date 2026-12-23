@@ -166,6 +166,7 @@ const fn cadenza(tonic: Hook, last: Hook) -> [Bullet; 21] {
 // Priority 10 for the time stop only: held longer it would bar a swap for all 2240 frames
 const TRIPLE_CADENZA: Action = Action {
     cast: Cast::Liberation,
+    kind: LIBERATION,
     end_skill: Some(2240),
     anim_priority: &[(0, 10), (220, 2)],
     timestop: Some((0, 220)),
@@ -286,15 +287,12 @@ static S5: Gear =
     Gear { name: "Ciaccona S5: Eternal Idyll to Lasting Summer", stats: &[(DmgBonus, 40.0, LIBERATION)], ..PIECE };
 static S6: Gear = Gear { name: "Ciaccona S6: Unending Cadence", ..PIECE };
 
-static TALENTS: Gear =
-    Gear { name: "Ciaccona: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritDmg, 16.0, ANY)], ..PIECE };
 pub static CIACCONA_RESONATOR: Resonator = Resonator {
     id: 1407,
     name: "Ciaccona",
     element: AERO,
     weapon: WeaponType::Pistols,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 12237.5, ANY), (BaseAtk, 375.0, ANY), (BaseDef, 1197.7756, ANY)],
     gear: Gear {
         name: "Ciaccona",
         on_cast: Some(|f| {
@@ -315,7 +313,6 @@ pub static CIACCONA_RESONATOR: Resonator = Resonator {
         end_recital(f);
         f.revoke_on(f.team(), &SOLO_CONCERT);
     }),
-    talent: &TALENTS,
     // matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,

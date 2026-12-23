@@ -1,6 +1,6 @@
-import { fmt } from "../display.js";
-import { hasBuild, bestKey } from "../../solve/solver.js";
-import type { Member, Filters } from "../../solve/solver.js";
+import { fmt } from "../ui/format.js";
+import { hasBuild, bestKey } from "../game/picks.js";
+import type { Member, Filters } from "../game/picks.js";
 import { TEAMS, bestPicks, estimatedRowCount } from "../model.js";
 import { loadShipped, saveSolves, isShipped } from "./solvestore.js";
 import { paint, solveAll } from "./pool.js";

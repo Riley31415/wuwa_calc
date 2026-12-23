@@ -1,6 +1,6 @@
 import { TEAMS, rowFromKey } from "../model.js";
 import { keyOfTag, pageUrl } from "../state/hash.js";
-import type { Member } from "../../solve/solver.js";
+import type { Member } from "../game/picks.js";
 
 const BANNER_ART = new Set<number>([1104, 1105, 1107, 1108, 1109, 1110, 1203, 1205, 1206, 1207, 1208, 1209, 1210, 1211,
   1212, 1213, 1301, 1302, 1304, 1305, 1306, 1308, 1309, 1311, 1312, 1404, 1405, 1406, 1407, 1409, 1410, 1411, 1412,

@@ -1,4 +1,4 @@
-import type { TeamCost } from "../../solve/solver.js";
+import type { TeamCost } from "../game/picks.js";
 import { knobFor } from "./tabs.js";
 
 export let teamMode: "dpr" | "dps" = "dpr";
@@ -16,6 +16,10 @@ const COST_HELP = [
   "s6r5 team: everyone S6R5.",
 ];
 
+export const COST_CODE: Record<TeamCost, string> = {
+  s0r0: "r0", s0r1mdps: "r1m", s0r1: "r1",
+  s2r1mdps: "s2m", s3r1mdps: "s3m", s6r1mdps: "s6m", s6r1mdps_s2r1: "s6ms2", s6r5mdps: "s6r5m", s6r5: "s6r5",
+};
 const COST_LABEL: [TeamCost, string][] = [
   ["s0r0", "s0r0 team"], ["s0r1mdps", "s0r1 mdps +r0 supports"], ["s0r1", "s0r1 team"],
   ["s2r1mdps", "s2r1 mdps +r1 supports"], ["s3r1mdps", "s3r1 mdps +r1 supports"],
@@ -32,6 +36,11 @@ export const segment = (attr: string, label: string, halves: [string, string][],
 export const setRow = (label: string, control: string): string =>
   `<div class="setrow"><span class="setlabel">${label}</span>${control}</div>`;
 
+export const costRow = (chosen: TeamCost, costs: readonly TeamCost[] = COST_LABEL.map(([cost]) => cost)): string =>
+  setRow("Team Cost", `<select id="cost" class="tcselect" aria-label="Team Cost">`
+    + COST_LABEL.filter(([cost]) => costs.includes(cost)).map(([cost, label]) =>
+      `<option value="${cost}"${cost === chosen ? " selected" : ""}>${label}</option>`).join("") + `</select>`);
+
 export function settingsBox(opts: { cost: TeamCost; mode?: boolean; matrix?: boolean }): string {
   const { cost, mode = false, matrix } = opts;
   return `<div class="tcopt settings">`
@@ -40,10 +49,7 @@ export function settingsBox(opts: { cost: TeamCost; mode?: boolean; matrix?: boo
     + (mode ? setRow("Numbers", segment("mode", "DPR or DPS", [["dpr", "DPR"], ["dps", "DPS"]], teamMode)) : "")
     + (matrix === undefined ? "" : setRow("Matrix Kits",
       segment("matrix", "Matrix Buffs", [["on", "Enabled"], ["off", "Disabled"]], matrix ? "on" : "off")))
-    + setRow("Team Cost", `<select id="cost" class="tcselect" aria-label="Team Cost">`
-      + COST_LABEL.map(([value,
-        label]) => `<option value="${value}"${cost === value ? " selected" : ""}>${label}</option>`).join("")
-      + `</select>`)
+    + costRow(cost)
     + `</div>`
     + `</div>`;
 }

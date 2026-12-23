@@ -172,14 +172,14 @@ impl Pick {
     pub fn gear(self, of: &'static Loadout) -> impl Iterator<Item = G> {
         let (r, set) = (of.resonator, &of.sets[self.set]);
         let weapon = &of.weapons[self.weapon][self.refinement].gear;
-        let own = [&r.gear, r.talent, r.inherents[0], r.inherents[1], weapon, &set.mainslot.gear];
+        let own = [&r.gear, r.talents(), r.inherents[0], r.inherents[1], weapon, &set.mainslot.gear];
         let matrix = r.matrix.filter(|_| self.matrix);
         let sequences = of.sequences.iter().take(self.sequence).copied();
         own.into_iter().chain(set.pieces()).chain(sequences).chain(of.mode).chain(matrix)
     }
     // What it always has but for its main stats and substats, outside its gear.
     pub fn base(self, of: &'static Loadout) -> Vec<StatLine> {
-        [of.resonator.stats, INNATE, of.sets[self.set].mainslot.stats].concat()
+        [of.resonator.stats(), INNATE, of.sets[self.set].mainslot.stats].concat()
     }
     pub fn echoes(self, of: &'static Loadout, tier: usize) -> Vec<StatLine> {
         let mains = of.kit().mainstats[self.mainstat].iter().flat_map(|m| m.lines());
@@ -191,7 +191,7 @@ impl Pick {
         let subs = if self.high_subs { "High Invest" } else { "ChemX32" };
         let mains =
             kit.mainstats[self.mainstat].iter().map(|m| (format!("{}C {}", m.cost(), m.name()), m.lines().to_vec()));
-        std::iter::once((of.resonator.name.into(), [of.resonator.stats, INNATE].concat()))
+        std::iter::once((of.resonator.name.into(), [of.resonator.stats(), INNATE].concat()))
             .chain([(set.mainslot.gear.name.into(), set.mainslot.stats.to_vec())])
             .chain(mains)
             .chain([(subs.into(), self.spread(of).tiers[tier].lines.clone())])

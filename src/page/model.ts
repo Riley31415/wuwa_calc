@@ -1,24 +1,19 @@
-import { Rarity, Stat } from "../engine/def/stats.js";
-import { menuStats } from "../engine/state/setup.js";
-import { baseSequence } from "../engine/def/gear.js";
-import type { Weapon } from "../engine/def/resonator.js";
-import { buildReport } from "./report.js";
-import type { Report } from "./report.js";
-import { member, comboOf, eligibleWeapons, shownRanks, sequenceLevels, grantToOne, scopedKey, axisUsed, weaponBase, echoLabel, echoPicks, defaultFilters, bestKey, axisOpen, filterSignature, loadoutName, compares, costBuild, costRefine, standardWeapon, rankValue, rankShown } from "../solve/solver.js";
-import type { Member, Combo, Pick, Filters, Solved, Axis, TeamCost, ScopedCompare } from "../solve/solver.js";
-import { runTeamTraced, runFromScore, erRollsFor } from "../solve/teamrun.js";
-import type { TeamRun } from "../solve/teamrun.js";
-import { teamKey, ALL_TEAMS, PRIMARY_TEAM } from "../resonators/teams.js";
-import { erFallback } from "../echoes/mainstats.js";
+import { ALL_TEAMS, baseSequence, fits, teamKey } from "./game/catalog.js";
+import type { Weapon } from "./game/catalog.js";
+import { member, comboOf, eligibleWeapons, shownRanks, sequenceLevels, grantToOne, scopedKey, axisUsed, echoPicks, defaultFilters, bestKey, axisOpen, filterSignature, loadoutName, compares, costBuild, costRefine, standardWeapon, rankValue, rankShown } from "./game/picks.js";
+import type { Member, Combo, Pick, Filters, Axis, TeamCost, ScopedCompare } from "./game/picks.js";
+import { runOf } from "./game/run.js";
+import type { Solved, TeamRun } from "./game/run.js";
+import { Rarity, Stat } from "./game/stats.js";
 
-const listedMainstats = (m: Member): number => m.loadout.mainstats.filter((b) => !erFallback(b)).length;
+const listedMainstats = (m: Member): number => m.loadout.mainstats.filter((b) => !b.fallback).length;
 
 export const TEAMS: Record<string, Member[]> = Object.fromEntries(ALL_TEAMS.map(({ loadouts, mdps }, i) => [
   teamKey(i),
   loadouts.map((l, j) => member(l, mdps[j]!)),
 ]));
 
-const PRIMARY_TEAMS = new Set(PRIMARY_TEAM.flatMap((primary, i) => (primary ? [teamKey(i)] : [])));
+const PRIMARY_TEAMS = new Set(ALL_TEAMS.flatMap(({ shown }, i) => (shown ? [teamKey(i)] : [])));
 
 const TWO_VIGOR = new Set(["Shorekeeper", "Mornye", "Suisui", "Lily", "Verina", "Buling", "Baizhi", "Lucielle"]);
 type Role = "mdps" | "subdps" | "support";
@@ -40,18 +35,18 @@ export const RESONATOR_HUE = new Map(
 export const FALLBACK_HUE = "#ff0000";
 
 const SIGNATURE_HUE = new Map<string, string>([["Blazing Brilliance", "#f38b68"], ["Verity's Handle", "#6b74e8"]]);
-const takesHolderHue = (w: Weapon): boolean => w.tier === Rarity.Limited || !w.decl.stats.length;
+const takesHolderHue = (w: Weapon): boolean => w.tier === Rarity.Limited || !w.stats.length;
 for (const pass of [true, false]) {
   for (const l of ALL_TEAMS.flatMap((t) => t.loadouts)) {
     for (const w of pass ? l.weapons.slice(0, 1) : l.weapons) {
-      if (takesHolderHue(w) && !SIGNATURE_HUE.has(weaponBase(w))) SIGNATURE_HUE.set(weaponBase(w),
+      if (takesHolderHue(w) && !SIGNATURE_HUE.has(w.base)) SIGNATURE_HUE.set(w.base,
         l.resonator.color);
     }
   }
 }
 export function weaponHue(w: Weapon): string {
-  if (takesHolderHue(w)) return SIGNATURE_HUE.get(weaponBase(w)) ?? FALLBACK_HUE;
-  const atk = w.decl.stats.find((line) => line[0] === Stat.BaseAtk)?.[1] ?? 0;
+  if (takesHolderHue(w)) return SIGNATURE_HUE.get(w.base) ?? FALLBACK_HUE;
+  const atk = w.stats.find(([key]) => key === Stat.BaseAtk)?.[1] ?? 0;
   return atk >= 500 ? "#ffffff" : "var(--purple)";
 }
 
@@ -78,8 +73,8 @@ function offeredGear(kind: GearKind, f: Filters = filters): Set<string> {
     const offered: Record<GearKind, Set<string>> = { echo: new Set() };
     for (const members of Object.values(TEAMS)) {
       for (const m of members) {
-        if (axisOpen(m, f, "echoes")) for (const e of echoPicks(m, members)) offered.echo.add(echoLabel(m.loadout,
-          m.loadout.echoLoadouts[e]!));
+        if (axisOpen(m, f, "echoes"))
+          for (const e of echoPicks(m, members)) offered.echo.add(m.loadout.echoLoadouts[e]!.label);
       }
     }
     gearCache = { sig, offered };
@@ -116,7 +111,7 @@ export const bestPicks = new Map<string, Solved>();
 export const picksCache = new Map<string, Pick[]>();
 export const results = new Map<string, TeamRun>();
 
-export interface TeamRow { key: string; teamKey: string; members: Member[]; combo: Combo[]; }
+export interface TeamRow { key: string; teamKey: string; members: Member[]; combo: Combo[]; picks: Pick[] }
 
 export let visibleRows: TeamRow[] = [];
 export const setVisibleRows = (rows: TeamRow[]): void => { visibleRows = rows; };
@@ -150,11 +145,11 @@ export const memberNamed = (name: string, mdps?: boolean): Member | undefined =>
   return undefined;
 };
 export const signatureOf = (m: Member): string | null =>
-  ([Rarity.Limited, Rarity.FreeS6].includes(m.loadout.weapons[0]!.tier) ? weaponBase(m.loadout.weapons[0]!) : null);
+  ([Rarity.Limited, Rarity.FreeS6].includes(m.loadout.weapons[0]!.tier) ? m.loadout.weapons[0]!.base : null);
 export function weaponPart(m: Member, weapon: Weapon, cost: TeamCost = filters.cost): string {
-  const l = m.loadout, base = weaponBase(weapon), std = standardWeapon(l);
+  const l = m.loadout, base = weapon.base, std = standardWeapon(l);
   if (base === signatureOf(m)) return `R${weapon.refinement}`;
-  if (weapon.tier !== Rarity.FreeS6 && base === weaponBase(l.weapons[std]!)
+  if (weapon.tier !== Rarity.FreeS6 && base === l.weapons[std]!.base
     && [true, false].some((h) => l.refinements[std]![costRefine(m, std, cost, h)]!.name === weapon.name)) return "";
   return `${base} R${weapon.refinement}`;
 }
@@ -182,7 +177,7 @@ function tagWeapon(m: Member, part: string, cost: TeamCost): Weapon | undefined 
   }
   if (/^R\d$/.test(part)) return signatureOf(m) ? l.refinements[0]!.find((w) => `R${w.refinement}` === part)
     : undefined;
-  return all.find((w) => `${weaponBase(w)} R${w.refinement}` === part);
+  return all.find((w) => `${w.base} R${w.refinement}` === part);
 }
 const memberLevels = (m: Member, f: Filters = filters): number[] =>
   [...new Set(grantToOne(f.cost) ? sequenceLevels(m, f, m.mainDps) : sequenceLevels(m, f, true))].sort((a, b) => a - b);
@@ -240,12 +235,12 @@ export const sequenceTag = (m: Member, combo: Combo): string | null => sequenceT
 export const refineTag = (m: Member, combo: Combo): string => `${m.name} R${combo.weapon.refinement}`;
 
 const rowWanted = (row: TeamRow): boolean =>
-  namesHold(echoFilters, row.combo.map((c, i) => echoLabel(row.members[i]!.loadout, c.echo))) && (!buildFilters.size
+  namesHold(echoFilters, row.combo.map((c, i) => c.echo.label)) && (!buildFilters.size
     || row.combo.every((c, i) => !buildFilters.has(scopedKey(rankShow(row.members[i]!.name, c.weapon.name,
       c.sequence)))));
 
 export function admitBuild(members: Member[], combo: Combo[]): void {
-  const names = combo.map((c, i) => echoLabel(members[i]!.loadout, c.echo));
+  const names = combo.map((c, i) => c.echo.label);
   for (const [name, mode] of [...echoFilters]) {
     if (names.includes(name) !== (mode === "include")) echoFilters.delete(name);
   }
@@ -285,11 +280,11 @@ function expandTeam(teamKey: string, members: Member[], all = false, f: Filters 
   const file = (picks: Pick[], score: Solved["scores"][number] | undefined, list: boolean): void => {
     const combo = picks.map((p, i) => comboOf(members[i]!.loadout, p));
     const key = `${teamKey}-${combo.map((c) => c.key).join("-")}`;
-    if (list && !rows.has(key)) rows.set(key, { key, teamKey, members, combo });
-    if (score && !results.has(key)) results.set(key, runFromScore(teamKey, members, combo, score));
+    if (list && !rows.has(key)) rows.set(key, { key, teamKey, members, combo, picks });
+    if (score && !results.has(key)) results.set(key, runOf(teamKey, members, combo, picks, score));
   };
   solved.rows.forEach((picks, r) => file(picks, solved.scores[r], true));
-  (solved.hidden ?? []).forEach((picks, r) => file(picks, solved.hiddenScores?.[r], false));
+  solved.hidden.forEach((picks, r) => file(picks, solved.hiddenScores[r], false));
   return all ? [...rows.values()] : [...rows.values()].filter(rowWanted);
 }
 
@@ -324,7 +319,7 @@ export function estimatedRowCount(members: Member[], f: Filters = filters): numb
   return axisWays(members.map((m) => (axisOpen(m, f, "weapons")
       ? eligibleWeapons(m, f).map((i) => m.loadout.weapons[i]!.name) : null)), new Map())
     * axisWays(members.map((m) => (axisOpen(m, f, "echoes")
-      ? echoPicks(m, members).map((e) => echoLabel(m.loadout, m.loadout.echoLoadouts[e]!)) : null)), echoFilters)
+      ? echoPicks(m, members).map((e) => m.loadout.echoLoadouts[e]!.label) : null)), echoFilters)
     * members.reduce((n, m) => n * (axisOpen(m, f, "mainstats") ? listedMainstats(m) : 1), 1)
     * members.reduce((n, m) => n * Math.max(1, memberLevels(m, f).length), 1)
     * members.reduce((n, m) => n * (axisOpen(m, f, "substats") ? 2 : 1), 1)
@@ -365,50 +360,11 @@ export function rowFromKey(key: string): TeamRow | null {
     const l = members[i]!.loadout;
     const pick = picks[i]!;
     if (!l.refinements[pick.weapon]?.[pick.refine] || !echoPicks(members[i]!, members).includes(pick.echo) ||
-      !l.mainstats[pick.mainstat] || !l.fits(pick.echo, pick.mainstat) || (pick.matrix && !l.resonator.matrix) ||
-      pick.sequence < l.minSequence || !l.rotationsAt(pick.sequence)[pick.rotation]) return null;
+      !l.mainstats[pick.mainstat] || !fits(l, pick.echo, pick.mainstat) || (pick.matrix && !l.resonator.matrix) ||
+      pick.sequence < l.minSequence || pick.rotation >= l.rotations[pick.sequence]!) return null;
     combo.push(comboOf(l, pick));
   }
-  return { key, teamKey, members, combo };
-}
-
-export function detailFor(run: TeamRun): { report: Report; needs: Map<string, EnergyNeed> } {
-  if (run.detail) return run.detail;
-  if (!run.rotationLines || !run.state) {
-    const traced = runTeamTraced(run.teamKey, run.members, run.combo);
-    run.rotationLines = traced.rotationLines;
-    run.state = traced.state;
-    if (traced.error !== undefined) run.error = traced.error;
-    if (traced.warning !== undefined) run.warning = traced.warning;
-  }
-  run.detail = { report: buildReport(run.rotationLines!.flat()), needs: energyNeeds(run) };
-  return run.detail;
-}
-
-export interface EnergyNeed {
-  bar: number | null;
-  minEr: number;
-  constant: number;
-  gen: { hit: number; flat: number; spend: number; shared: [string, number][] } | null;
-}
-
-function energyNeeds(run: TeamRun): Map<string, EnergyNeed> {
-  const erOf = erRollsFor(run.teamKey, run.members, run.combo);
-  return new Map(run.members.map((m, idx) => {
-    const combo = run.combo[idx]!;
-    const constant = menuStats(m.loadout.pieces(combo.weapon, combo.echo, combo.mainstat, combo.sequence,
-      combo.matrix !== null, combo.highSubs, erOf[idx]!))
-      .reduce((n, e) => n + (e.stat === Stat.ER ? e.value : 0), 0);
-    const slot = run.state!.slots[idx]!;
-    const worst = m.loadout.resonator.maxEnergy ? slot.erWorst : 0;
-    const parts = worst > 0 ? slot.erParts[slot.erWants.indexOf(worst)] : undefined;
-    const gen = parts ? {
-      hit: parts.hit, flat: parts.flat, spend: parts.spend,
-      shared: run.state!.slots.filter((s) => s !== slot).map((s): [string, number] => [s.name, parts.got[s.index] ??
-        0]),
-    } : null;
-    return [m.name, { bar: worst > 0 ? worst : null, minEr: m.loadout.minEr, constant, gen }];
-  }));
+  return { key, teamKey, members, combo, picks };
 }
 
 export function memberLabel(m: Member, combo: Combo, inCell: boolean, showMode = true): string {
@@ -420,8 +376,8 @@ const seqToken = (m: Member, combo: Combo): string =>
 const rankToken = (m: Member, combo: Combo, inCell: boolean): string =>
   inCell ? ""
   : compares(m, filters, "refines", combo) || combo.weapon.tier === Rarity.Limited
-    || weaponBase(combo.weapon) === signatureOf(m)
+    || combo.weapon.base === signatureOf(m)
     || weaponPart(m, combo.weapon) !== "" && shownRanks(m, filters).some(([w, , s]) =>
-      weaponBase(m.loadout.weapons[w]!) === weaponBase(combo.weapon) && s === combo.sequence)
+      m.loadout.weapons[w]!.base === combo.weapon.base && s === combo.sequence)
     ? `R${combo.weapon.refinement}`
   : "";

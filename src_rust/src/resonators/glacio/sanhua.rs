@@ -210,8 +210,6 @@ static S6_ATK: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Sanhua: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (DmgBonus, 12.0, GLACIO)], ..PIECE };
 static SANHUA_BREAK: Action = tune_break(92, 70, SWORD_BREAK);
 pub static SANHUA_RESONATOR: Resonator = Resonator {
     id: 1102,
@@ -220,9 +218,7 @@ pub static SANHUA_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Sword,
     body: Body::FemaleM,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 10062.5, ANY), (BaseAtk, 275.0, ANY), (BaseDef, 941.1094, ANY)],
     gear: Gear { name: "Sanhua", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 10000.0,
     max_forte: [0.0; 3],

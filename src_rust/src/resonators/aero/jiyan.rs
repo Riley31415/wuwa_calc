@@ -120,7 +120,6 @@ static PRELUDE: Action =
     Action { label: "Emerald Storm: Prelude", plays: &[play(M1404, "1404300 AM_BurstStart")], ..EMERALD_STORM };
 static FINALE: Action = Action {
     label: "Emerald Storm: Finale",
-    kind: HEAVY,
     plays: &[play(M1404, "1404304 AM_Burst_Attack04")],
     input_priority: 1,
     needs: &[Need::Least(Forte1, 30.0)],
@@ -279,17 +278,13 @@ static MOMENTUM: Gear = Gear {
 };
 
 static MATRIX: Gear = Gear { name: "Jiyan: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
-static TALENTS: Gear =
-    Gear { name: "Jiyan: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 pub static JIYAN_RESONATOR: Resonator = Resonator {
     id: 1404,
     name: "Jiyan",
     element: AERO,
     weapon: WeaponType::Broadblade,
     body: Body::MaleXL,
-    stats: &[(BaseHp, 10487.5, ANY), (BaseAtk, 437.5, ANY), (BaseDef, 1185.5534, ANY)],
     gear: Gear { name: "Jiyan", ..PIECE },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,

@@ -1,17 +1,16 @@
-import { RATE_SECTIONS, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, fmtPct, clockAt } from "../display.js";
+import { FORTE_GAUGES, RATE_SECTIONS, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, fmtPct, clockAt } from "../display.js";
 import type { RawRow } from "../display.js";
 import { RESOURCE_COLUMN } from "../report.js";
 import type { Report, Column, ReportRow, ReportPart } from "../report.js";
-import { ER_TOLERANCE } from "../../engine/state/gauges.js";
-import type { Gear } from "../../engine/def/gear.js";
-import type { ChainGroup, ResolvedSnapshot } from "../../engine/score/result.js";
-import { menuStats } from "../../engine/state/setup.js";
-import { Cast, SCALING_NAME, Resource, RESOURCE_NAME, CONCERTO_UNIT, ENERGY_UNIT, statLabel, Stat } from "../../engine/def/stats.js";
-import { ENEMY_MAX_OFFTUNE, TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
-import { hitsOf, erRollsFor } from "../../solve/teamrun.js";
-import type { TeamRun } from "../../solve/teamrun.js";
+import type { TeamRun } from "../game/run.js";
+import { CONCERTO_UNIT, ENERGY_UNIT, statLabel, Stat } from "../game/stats.js";
+import { ENEMY_MAX_OFFTUNE } from "../game/damage.js";
+import { wornIn } from "../game/worn.js";
+import { Bar, TUNE_BREAK_ENEMY } from "../game/trace.js";
+import type { Snap } from "../game/trace.js";
 import { esc, lazyPop } from "../ui/dom.js";
-import { FALLBACK_HUE, detailFor } from "../model.js";
+import { FALLBACK_HUE } from "../model.js";
+import { fightIn, reportOf } from "./traced.js";
 import { infoPopover, framesPopover, buffsPopover, hitsPopover, popover } from "../ui/popovers.js";
 
 const BUFF_UNDERLINE_COLUMNS = new Set(["mv", "energy", "concerto", "offtune"]);
@@ -27,17 +26,17 @@ function cell(col: Column, { cls = [], html = "", pop = "", style = "", attr = "
   return `<span class="${classes}"${style ? ` style="${style}"` : ""}${attr}${pop}>${html}</span>`;
 }
 function stepRow(
-  columns: Column[], row: ReportRow | ReportPart, slotHue: Map<string, string>, gearByMember: Map<string, Gear[]>,
+  columns: Column[], row: ReportRow | ReportPart, slotHue: Map<string, string>,
   { part = false, caret = true, bars = null }: { part?: boolean; caret?: boolean; bars?: Bars | null; } = {}
 ): string {
   const snap = "line" in row ? row.line.snap : row.snap;
   const aggregate = "line" in row && !!row.line.aggregate;
   return columns.map((col) => {
     if (!bars || aggregate || !(col.key === FORTE_KEY || RUNNING_COLUMNS.has(col.key))) {
-      return cell(col, cellParts(col, row, slotHue, gearByMember, part, caret));
+      return cell(col, cellParts(col, row, slotHue, part, caret));
     }
     if (col.key !== FORTE_KEY) {
-      const p = cellParts(col, row, slotHue, gearByMember, part, caret);
+      const p = cellParts(col, row, slotHue, part, caret);
       const cap = col.key === "energy" ? bars.energyCap.get(snap.member) ?? 0 : col.key === "concerto" ? CONCERTO_CAP
         : OFFTUNE_CAP;
       return cell(col, { cls: ["barcell"], attr: p.attr, pop: p.pop,
@@ -49,14 +48,14 @@ function stepRow(
     return cell(col, {
       cls: ["barcell"], html: barHtml(gauges.map(({ key, cap }) => {
         const name = key.slice("gauge:".length);
-        const p = cellParts({ ...bars.gauge, key, label: name, full: name }, row, slotHue, gearByMember, part, caret);
+        const p = cellParts({ ...bars.gauge, key, label: name, full: name }, row, slotHue, part, caret);
         return { color: hue, fill: Number(row.raw[key]) / cap, text: p.html, cls: p.cls, pop: p.pop };
       }))
     });
   }).join("");
 }
 function cellParts(
-  col: Column, row: ReportRow | ReportPart, slotHue: Map<string, string>, gearByMember: Map<string, Gear[]>,
+  col: Column, row: ReportRow | ReportPart, slotHue: Map<string, string>,
     part: boolean, caret: boolean
 ): { cls: string[]; html: string; pop: string; style: string; attr: string; } {
   {
@@ -65,10 +64,10 @@ function cellParts(
     let attr = "";
     if (isRunning(col.key)) {
       if ("line" in row && row.line.aggregate) return { cls: [], html: "", pop: "", style: "", attr: "" };
-      const act = ("line" in row ? row.line.snap : row.snap).action, cast = act.cast;
-      const spend = col.key === "offtune" ? cast === Cast.TuneBreak && act.castOfftune < 0
-        : col.key === "energy" ? act.castEnergy < 0
-          : col.key === "concerto" && cast === Cast.Outro;
+      const { cast, gives } = ("line" in row ? row.line.snap : row.snap).press;
+      const spend = col.key === "offtune" ? cast === "TuneBreak" && gives[Bar.Offtune]! < 0
+        : col.key === "energy" ? gives[Bar.Energy]! < 0
+          : col.key === "concerto" && cast === "Outro";
       const before = Number(row.raw[`before:${col.key}`]) || 0;
       if (!spend) attr = ` data-val="${Number(v) || 0}" data-before="${before}"`;
       if (!spend && col.key === "energy") attr += ` data-gen="${Number(row.raw["gen:energy"]) || 0}"`;
@@ -101,20 +100,18 @@ function cellParts(
       const tagPop = lazyPop(`<span class="pop note">${esc(note)}</span>`);
       html = `<span class="ctag ctag-${kind}"${tagPop}>${esc(tag.toUpperCase())}</span>${html}`;
     }
-    const suffix = col.key === "mv" && row.scaling !== null ? ` ${SCALING_NAME[row.scaling]}` : "";
-    const start = Math.min(...("line" in row ? (row.line.members?.length ? row.line.members : [row.line.snap])
-      : [row.snap]).map((s) => s.realStarts));
+    const suffix = col.key === "mv" && row.scaling !== "None" ? ` ${row.scaling.toUpperCase()}` : "";
+    const snaps = "line" in row ? row.line.members : [row.snap];
+    const start = Math.min(...snaps.map((s) => s.at));
     let pop = "";
     if (col.key === "action") {
       const group = "parts" in row && row.parts.length > 0;
       pop = group ? "" : infoPopover(row.info, slotHue);
     } else if (col.key === "time") {
-      const snaps = "line" in row ? (row.line.members?.length ? row.line.members : [row.line.snap]) : [row.snap];
       pop = framesPopover(snaps);
     } else if (col.key === "member") {
       const snap = "line" in row ? row.line.snap : row.snap;
-      const gear = gearByMember.get(snap.member) ?? [];
-      pop = buffsPopover(snap.member, gear, snap.heldLocal, snap.heldGlobal, snap.heldEnemy, slotHue);
+      pop = buffsPopover(snap.held, slotHue);
     } else if (col.key === "avg") {
       pop = text ? hitsPopover(row.hits, slotHue, start) : "";
     } else if (text) {
@@ -128,15 +125,13 @@ function cellParts(
       : col.key === "avg" ? `--mem:${slotHue.get(String(row.raw["member"] ?? "")) ?? FALLBACK_HUE}` : "";
     if (col.key === "avg" && typeof v === "number") attr = ` data-avg="${v}"`;
     if (col.key === "time") {
-      const snaps = "line" in row ? (row.line.members?.length ? row.line.members : [row.line.snap]) : [row.snap];
-      const frames = snaps.reduce((n, s) => n + (s.active ? s.frames : 0) + (s.swapFrames ?? 0), 0);
+      const frames = snaps.reduce((n, s) => n + (s.active ? s.frames - s.frozen : 0), 0);
       attr = ` data-frames="${frames}"`;
     }
     return { cls, html, pop, style, attr };
   }
 }
 export const FORTE_KEY = "forte";
-export const GAUGE_KEYS = [Resource.Forte1, Resource.Forte2, Resource.Forte3].map((r) => `gauge:${RESOURCE_NAME[r]}`);
 const BAR_COLOR: Record<string, string> = {
   concerto: "var(--concerto)", energy: "var(--energy)", offtune: "var(--offtune)",
 };
@@ -148,10 +143,10 @@ export interface Bars {
 }
 export function forteUse(report: Report): Map<string, { key: string; cap: number; }[]> {
   const seen = new Map<string, { caps: number[]; peak: number[]; }>();
-  const read = (snap: ResolvedSnapshot, raw: Report["rows"][number]["raw"]): void => {
+  const read = (snap: Snap, raw: Report["rows"][number]["raw"]): void => {
     const m = seen.get(snap.member) ?? { caps: [0, 0, 0], peak: [0, 0, 0] };
     seen.set(snap.member, m);
-    GAUGE_KEYS.forEach((key, i) => {
+    FORTE_GAUGES.forEach((key, i) => {
       if (snap.maxForte[i]) m.caps[i] = snap.maxForte[i]! * snap.forteScale[i]!;
       m.peak[i] = Math.max(m.peak[i]!, Math.abs(Number(raw[key]) || 0));
     });
@@ -163,7 +158,7 @@ export function forteUse(report: Report): Map<string, { key: string; cap: number
   }
   const out = new Map<string, { key: string; cap: number; }[]>();
   for (const [member, { caps, peak }] of seen) {
-    const used = GAUGE_KEYS.flatMap((key, i) => (caps[i] || peak[i]! > 1e-9 ? [{ key, cap: caps[i] || peak[i]! }]
+    const used = FORTE_GAUGES.flatMap((key, i) => (caps[i] || peak[i]! > 1e-9 ? [{ key, cap: caps[i] || peak[i]! }]
       : []));
     if (used.length) out.set(member, used);
   }
@@ -175,18 +170,18 @@ const barHtml = (bars: { color: string; fill: number; text: string; cls: string[
     + `<span class="rfill"></span><span `
       + `class="rtext${b.cls.length ? ` ${b.cls.join(" ")}` : ""}">${b.text}</span></span>`).join("")}</span>`;
 
-const rowHue = (snap: ResolvedSnapshot, slotHue: Map<string, string>): string => snap.slot === TUNE_BREAK_ENEMY.name
+const rowHue = (snap: Snap, slotHue: Map<string, string>): string => snap.slot === TUNE_BREAK_ENEMY.name
   ? TUNE_BREAK_ENEMY.color : slotHue.get(snap.member) ?? FALLBACK_HUE;
 function partRows(
-  columns: Column[], parts: ReportPart[], slotHue: Map<string, string>, gearByMember: Map<string, Gear[]>,
-  fieldOf: Map<ResolvedSnapshot, number>, bars: Bars | null
+  columns: Column[], parts: ReportPart[], slotHue: Map<string, string>,
+  fieldOf: Map<Snap, number>, bars: Bars | null
 ): string {
   return parts.map((p) => {
     const hue = rowHue(p.snap, slotHue);
     const field = fieldOf.get(p.snap);
     const mark = field === undefined ? "" : ` data-fh="${field}"`;
     return `<div class="r${p.short ? " short" : ""}" style="--m:${hue}"${mark}>`
-      + `${stepRow(columns, p, slotHue, gearByMember, { part: true, bars })}</div>`;
+      + `${stepRow(columns, p, slotHue, { part: true, bars })}</div>`;
   }).join("");
 }
 const loopBar = (columns: Column[],
@@ -194,26 +189,26 @@ const loopBar = (columns: Column[],
   + columns.map((c) => cell(c, { cls: c.key === "action" ? ["action"] : [], html: c.key === "action" ? `LOOP ${n}`
     : "" })).join("")
   + `</div></div>`;
-export function rotationTable(report: Report, slotHue: Map<string, string>, gearByMember: Map<string, Gear[]>,
+export function rotationTable(report: Report, slotHue: Map<string, string>,
     starts: Map<number, number>, bars: Bars | null): string {
   const columns = report.columns;
   const cols = columns.map(colWidth).join(" ");
   const head = columns.map((c) => cell(c, { html: esc(c.label), cls: RESOURCE_COLUMN(c.key) || c.key === FORTE_KEY
     ? ["rhead"] : [] })).join("");
 
-  const fieldIds = new Map<string, number>();
-  const fieldId = (key: string): number => {
+  const fieldIds = new Map<number, number>();
+  const fieldId = (key: number): number => {
     const seen = fieldIds.get(key);
     if (seen !== undefined) return seen;
     fieldIds.set(key, fieldIds.size);
     return fieldIds.size - 1;
   };
-  const fieldOf = new Map<ResolvedSnapshot, number>();
+  const fieldOf = new Map<Snap, number>();
   for (const row of report.rows) {
     const line = row.line;
-    if (line.fieldKey === undefined || line.aggregate) continue;
-    const id = fieldId(line.fieldKey);
-    for (const snap of hitsOf(line)) fieldOf.set(snap, id);
+    if (line.field === null || line.aggregate) continue;
+    const id = fieldId(line.field);
+    for (const snap of line.members) fieldOf.set(snap, id);
   }
 
   const out: string[] = [];
@@ -225,10 +220,10 @@ export function rotationTable(report: Report, slotHue: Map<string, string>, gear
     const snap = row.line.snap;
     const hue = rowHue(snap, slotHue);
     const style = ` style="--m:${hue}"`;
-    const cells = stepRow(columns, row, slotHue, gearByMember, { bars });
+    const cells = stepRow(columns, row, slotHue, { bars });
     const shortCls = row.short ? " short" : "";
-    const key = row.line.fieldKey;
-    const mark = key === undefined || row.line.aggregate ? "" : ` data-fh="${fieldId(key)}"`;
+    const key = row.line.field;
+    const mark = key === null || row.line.aggregate ? "" : ` data-fh="${fieldId(key)}"`;
     if (row.line.aggregate) {
       closeBlock();
       const id = `fg${fieldId(key!)}`;
@@ -244,12 +239,12 @@ export function rotationTable(report: Report, slotHue: Map<string, string>, gear
         out.push(`<div class="chain"${style}${mark}>`
           + `<input class="tgl" type="checkbox" id="${id}">`
           + `<label class="r${shortCls}" for="${id}">${cells}</label>`
-          + `<div class="parts">${partRows(columns, row.parts, slotHue, gearByMember, fieldOf, bars)}</div>`
+          + `<div class="parts">${partRows(columns, row.parts, slotHue, fieldOf, bars)}</div>`
           + `</div>`);
         return;
       }
       out.push(`<div class="r${shortCls}"${style}${mark}>`
-        + `${stepRow(columns, row, slotHue, gearByMember, { caret: false, bars })}</div>`);
+        + `${stepRow(columns, row, slotHue, { caret: false, bars })}</div>`);
       return;
     }
     closeBlock();
@@ -261,7 +256,7 @@ export function rotationTable(report: Report, slotHue: Map<string, string>, gear
     out.push(`<div class="step chain"${style}${mark}>`
       + `<input class="tgl" type="checkbox" id="${id}">`
       + `<label class="r${shortCls}" for="${id}">${cells}</label>`
-      + `<div class="parts">${partRows(columns, row.parts, slotHue, gearByMember, fieldOf, bars)}</div>`
+      + `<div class="parts">${partRows(columns, row.parts, slotHue, fieldOf, bars)}</div>`
       + `<div class="spill">`);
     spilling = true;
   });
@@ -278,21 +273,18 @@ export function rotationTable(report: Report, slotHue: Map<string, string>, gear
     <div class="r totalrow">${totalRow}</div>
   </div></div>`;
 }
-export function energyRequirements(run: TeamRun): Map<string, Map<string, string>> {
-  const { needs } = detailFor(run);
-  const erOf = erRollsFor(run.teamKey, run.members, run.combo);
-
-  const cells = new Map<string, Map<string, string>>();
-  run.members.forEach((m, idx) => {
-    const own = new Map<string, string>();
-    cells.set(m.name, own);
-    const combo = run.combo[idx]!;
-    const { bar, minEr, constant, gen } = needs.get(m.name)!;
+// What each member needs of a stat, as the menu's stat rows say it, by the stat's name.
+export function energyRequirements(run: TeamRun): Map<string, string>[] {
+  const { needs } = fightIn(run);
+  return run.members.map((m, idx) => {
+    const own = new Map<string, string>(), need = needs[idx];
+    if (!need) return own;
+    const { bar, constant, gen } = need, { minEr, minCritRate: minCr } = m.loadout;
     const row = (what: string, figure: string,
       note = ""): string =>
       `<tr><td class="k">${esc(what)}</td><td class="v">${figure}</td><td class="n">${note}</td></tr>`;
     const line = (what: string, need: number, held: number): { html: string; met: boolean; } => {
-      const met = need <= held + ER_TOLERANCE;
+      const met = need <= held + 1e-9;
       return { met, html: row(what, `<span class="${met ? "need-met" : "need-miss"}">${fmtPct(need)}%</span>`, met
         ? "(Met)" : "(Not Met)") };
     };
@@ -309,43 +301,38 @@ export function energyRequirements(run: TeamRun): Map<string, Map<string, string
         const pt = (v: number): string => fmt(v / ENERGY_UNIT, 2, true);
         const gained = (text: string, v: number) => ({ met: true, html: row(text, pt(v)) });
         lines.push(
-          gained(`${m.name} energy gen`, gen.hit + gen.flat),
+          gained(`${m.name} energy gen`, gen.own),
           ...gen.shared.map(([ally, v]) => gained(`${ally} energy shared`, v)),
-          gained("Total energy gen", gen.hit + gen.flat + gen.shared.reduce((n, [, v]) => n + v, 0))
+          gained("Total energy gen", gen.own + gen.shared.reduce((n, [, v]) => n + v, 0))
         );
       }
       const need = Math.max(bar ?? 0, minEr);
-      own.set(statLabel(Stat.ER), tag(need, need <= constant + ER_TOLERANCE, lines.map((l) => l.html)));
+      own.set(statLabel(Stat.ER), tag(need, need <= constant + 1e-9, lines.map((l) => l.html)));
     }
-    const minCr = m.loadout.minCritRate;
     if (minCr) {
-      const cr = menuStats(m.loadout.pieces(combo.weapon, combo.echo, combo.mainstat, combo.sequence,
-        combo.matrix !== null, combo.highSubs, erOf[idx]!))
-        .reduce((n, e) => n + (e.stat === Stat.CritRate ? e.value : 0), 0);
-      const kit = line("Kit Crit Rate Requirement", minCr, cr);
+      const critRate = wornIn(run, idx).lines.reduce((n, [key, v]) => n + (key === Stat.CritRate ? v : 0), 0);
+      const kit = line("Kit Crit Rate Requirement", minCr, critRate);
       own.set(statLabel(Stat.CritRate), tag(minCr, kit.met, [kit.html]));
     }
+    return own;
   });
-
-  return cells;
 }
 const loopReports = new WeakMap<TeamRun, Report>();
 export function loopReport(run: TeamRun): Report {
   const seen = loopReports.get(run);
   if (seen) return seen;
-  const full = detailFor(run).report;
-  const [, loop = [], ...later] = run.rotationLines!;
-  const opened = new Set(loop.filter((l) => l.aggregate).map((l) => l.fieldKey));
-  const snapsOf = (l: ChainGroup): ResolvedSnapshot[] => (l.members?.length ? l.members : [l.snap]);
+  const full = reportOf(run);
+  const [, loop = [], ...later] = fightIn(run).sections;
+  const opened = new Set(loop.filter((l) => l.aggregate).map((l) => l.field));
   const held = new Set([
-    ...loop.filter((l) => l.aggregate || l.fieldKey === undefined || opened.has(l.fieldKey)),
-    ...later.flat().filter((l) => !l.aggregate && l.fieldKey !== undefined && opened.has(l.fieldKey)),
-  ].flatMap(snapsOf));
+    ...loop.filter((l) => l.aggregate || l.field === null || opened.has(l.field)),
+    ...later.flat().filter((l) => !l.aggregate && l.field !== null && opened.has(l.field)),
+  ].flatMap((l) => l.members));
   const first = loop.find((l) => !l.aggregate);
-  const origin = first ? Math.min(...snapsOf(first).map((s) => s.frame)) : 0;
+  const origin = first ? Math.min(...first.members.map((s) => s.clock)) : 0;
   const clocked = <R extends { raw: RawRow; }>(r: R): R => ({ ...r, raw: { ...r.raw,
     time: clockAt(Number(r.raw["end:time"]) - origin) } });
-  const rows = full.rows.filter((r) => snapsOf(r.line).some((s) => held.has(s)))
+  const rows = full.rows.filter((r) => r.line.members.some((s) => held.has(s)))
     .map((r) => ({ ...clocked(r), parts: r.parts.map(clocked) }));
   const total = rows.reduce((n, r) => n + (r.line.aggregate ? 0 : Number(r.raw.avg) || 0), 0);
   const report = { ...full, rows, total };

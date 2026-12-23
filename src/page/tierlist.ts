@@ -1,11 +1,11 @@
 import { portraitNamed } from "./ui/icons.js";
 import { wirePeebToggle } from "./ui/portraits.js";
 import { wireThemeToggle } from "./ui/theme.js";
-import { fmt } from "./display.js";
-import { defaultFilters, hasBuild, bestKey } from "../solve/solver.js";
-import type { Filters, TeamCost } from "../solve/solver.js";
+import { fmt } from "./ui/format.js";
+import { defaultFilters, hasBuild, bestKey } from "./game/picks.js";
+import type { Filters, TeamCost } from "./game/picks.js";
 import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS, weaponPart, memberTag, roleOf } from "./model.js";
-import { applyHash, syncHash, resonatorUrl } from "./state/hash.js";
+import { applyHash, syncHash, pageUrl, resonatorUrl } from "./state/hash.js";
 import { loadSolves, saveSolves } from "./state/solvestore.js";
 import { settingsBox, teamMode, setTeamMode } from "./ui/options.js";
 import { paint } from "./state/pool.js";
@@ -90,7 +90,7 @@ function blocksOf(f: Filters): Entry[][] {
     if (!members.every((m) => hasBuild(m, f))) continue;
     const score = bestPicks.get(bestKey(teamKey, members, f))?.scores[0];
     if (!score) continue;
-    const figure = teamMode === "dpr" ? dprOf(score.sectionTotals) : Math.floor(score.total);
+    const figure = teamMode === "dpr" ? dprOf(score.sectionTotals) : Math.floor(score.dps);
     for (const m of members) {
       const block = best[{ mdps: 0, subdps: 1, support: 2 }[roleOf(m)]]!;
       if ((block.get(m.name)?.figure ?? -1) < figure) block.set(m.name, { name: m.name, figure, teamKey });
@@ -106,7 +106,7 @@ function compute(): void {
 }
 
 function costOf(teamKey: string, name: string): string {
-  const row = buildOf(teamKey);
+  const row = buildOf(teamKey, tierFilters());
   const at = row ? row.members.findIndex((m) => m.name === name) : -1;
   if (!row || at < 0) return "";
   const combo = row.combo[at]!, part = weaponPart(row.members[at]!, combo.weapon);
@@ -114,7 +114,7 @@ function costOf(teamKey: string, name: string): string {
 }
 
 function tagOf(teamKey: string, name: string): string {
-  const row = buildOf(teamKey);
+  const row = buildOf(teamKey, tierFilters());
   const at = row ? row.members.findIndex((m) => m.name === name) : -1;
   return row && at >= 0 ? memberTag(row.members[at]!, row.combo[at]!) : name;
 }
@@ -135,9 +135,12 @@ function render(done = false): void {
   const matrixOn = filters.matrix.length > 0;
   const card = (e: Entry): string => {
     const mx = matrixOn && MATRIX_RESONATORS.has(e.name) ? `<span class="tcard-up" title="Matrix Buff">▲</span>` : "";
-    return `<a class="tcard" href="${esc(resonatorUrl(tagOf(e.teamKey, e.name)))}" data-team="${esc(e.teamKey)}" `
-      + `aria-label="${esc(e.name)}">${artOf(e.teamKey, e.name, "tcard-art")}`
-      + `<span class="tcard-dpr">${fmt(e.figure)}${mx}</span></a>`;
+    return `<div class="tcard" data-team="${esc(e.teamKey)}">`
+      + `<a href="${esc(resonatorUrl(tagOf(e.teamKey, e.name)))}" aria-label="${esc(e.name)}">`
+      + `${artOf(e.teamKey, e.name, "tcard-art")}</a>`
+      + `<a class="tcard-dpr gotodetail" href="${esc(pageUrl(buildOf(e.teamKey, tierFilters())?.key ?? null))}" `
+      + `aria-label="${esc(e.name)}'s best team: ${fmt(e.figure)}">${fmt(e.figure)}${mx}`
+      + `<span class="arrow">›</span></a></div>`;
   };
   const shown = TIERS.map((tier, t) => ({ tier,
     inTier: BLOCKS.map((_, i) => (blocks[i] ?? []).filter((e) => tierOf(e.figure) === t)) }))
@@ -159,7 +162,7 @@ function render(done = false): void {
     `Tier cutoffs are auto generated multiples of ${fmt(CUT_STEP[teamMode])} ${figure} that roughly equalize the `
       + `number of resonators in each tier.`,
     "Hover a resonator to see the best team used for placement.",
-    "Click a resonator to see their teams in that role.",
+    "Click a resonator to see their teams in that role, or their number to view that best team's details.",
   ]);
 }
 

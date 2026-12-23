@@ -231,7 +231,6 @@ static UHA: Action = Action {
 const UMHA_DEF: Action = Action {
     label: "Breakdown Form",
     cast: Cast::Basic,
-    kind: HEAVY,
     plays: PLUNGE,
     casts: &[(Forte1, -37.0)],
     input: Input::BasicHold,
@@ -639,21 +638,17 @@ static S6_STRAIN: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Denia: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritDmg, 16.0, ANY)], ..PIECE };
 pub static DENIA_RESONATOR: Resonator = Resonator {
     id: 1211,
     name: "Denia",
     element: FUSION,
     weapon: WeaponType::Rectifier,
     body: Body::FemaleMS,
-    stats: &[(BaseHp, 11025.0, ANY), (BaseAtk, 425.0, ANY), (BaseDef, 1148.8868, ANY), (TBB, 10.0, ANY)],
     gear: Gear {
         name: "Denia",
         at_start: &[Change { gives: &[own(&STAGECRAFT_FORM), own(&DARK_CORE_REGEN)], ..CHANGE }],
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [100.0, 100.0, 0.0],

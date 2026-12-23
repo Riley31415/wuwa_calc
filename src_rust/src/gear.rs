@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, Mutex, OnceLock};
 
 use serde_json::Value;
 
@@ -12,13 +12,14 @@ pub type Weapons = Loaded<[Weapon]>;
 
 macro_rules! import {
     ($file:literal) => {
-        LazyLock::new(|| serde_json::from_str(include_str!(concat!("../../import/gear/", $file))).unwrap())
+        LazyLock::new(|| serde_json::from_str(include_str!(concat!("../../import/", $file))).unwrap())
     };
 }
 type Entries = LazyLock<BTreeMap<String, Value>>;
-static ECHOES: Entries = import!("echoes.json");
-static SONATAS: Entries = import!("sonatas.json");
-static WEAPONS: Entries = import!("weapons.json");
+static ECHOES: Entries = import!("gear/echoes.json");
+static SONATAS: Entries = import!("gear/sonatas.json");
+static WEAPONS: Entries = import!("gear/weapons.json");
+static RESONATORS: Entries = import!("resonators.json");
 
 macro_rules! loaded {
     ($of:ty: $($name:ident = $from:expr;)*) => {
@@ -208,6 +209,39 @@ fn entry(from: &'static Entries, name: &str, by_hand: bool) -> &'static Value {
     v
 }
 
+// The game's ids of an echo and of a sonata. An echo's is kept by the name its edit left it with.
+static ECHO_IDS: Mutex<BTreeMap<&'static str, i32>> = Mutex::new(BTreeMap::new());
+pub fn echo_id(name: &str) -> Option<i32> {
+    ECHO_IDS.lock().unwrap().get(name).copied()
+}
+pub fn sonata_id(name: &str) -> Option<i32> {
+    whole(&SONATAS.get(name)?["id"])
+}
+
+struct Own {
+    stats: &'static [StatLine],
+    talents: &'static [StatLine],
+    gear: OnceLock<Gear>,
+}
+static OWN: LazyLock<BTreeMap<u32, Own>> = LazyLock::new(|| {
+    let own = |v: &Value| Own {
+        stats: list(stats(&v["stats"], 0)),
+        talents: list(stats(&v["talents"], 0)),
+        gear: OnceLock::new(),
+    };
+    RESONATORS.iter().map(|(id, v)| (id.parse().unwrap(), own(v))).collect()
+});
+impl Resonator {
+    pub fn stats(&self) -> &'static [StatLine] {
+        OWN[&self.id].stats
+    }
+    pub fn talents(&self) -> G {
+        let own = &OWN[&self.id];
+        let name = || if own.talents.is_empty() { "" } else { keep(format!("{}: Talents", self.name)) };
+        own.gear.get_or_init(|| Gear { name: name(), stats: own.talents, ..PIECE })
+    }
+}
+
 pub fn weapon(tier: Rarity, name: &str) -> &'static [Weapon] {
     weapons(tier, name, None)
 }
@@ -283,6 +317,7 @@ fn echo_of(name: &str, by_hand: bool, edit: fn(&mut Mainslot, &mut Vec<Action>))
     let stats = std::mem::take(&mut gear.stats);
     let mut slot = Mainslot { gear, cost: whole(&v["cost"]).unwrap(), stats, actions: &[] };
     edit(&mut slot, &mut casts);
+    ECHO_IDS.lock().unwrap().extend(whole(&v["id"]).map(|id| (slot.gear.name, id)));
     // Its casts name its gear, and it names its casts: they are filled in once it has a place.
     let slot = Box::into_raw(Box::new(slot));
     let gear: G = unsafe { &(*slot).gear };

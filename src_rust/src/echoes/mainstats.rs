@@ -5,6 +5,7 @@ macro_rules! mains {
         #[derive(Clone, Copy, PartialEq, Eq, Debug)]
         pub enum Main { $($name),* }
         impl Main {
+            pub const ALL: &[Main] = &[$(Main::$name),*];
             pub const fn cost(self) -> i32 {
                 match self { $(Main::$name => $cost),* }
             }

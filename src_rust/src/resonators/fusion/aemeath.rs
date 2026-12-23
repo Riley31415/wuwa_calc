@@ -94,7 +94,7 @@ static ABA4: Action = Action {
     gear: GIVES_DUO,
     ..AEMEATH_BASIC
 };
-const CHARGED: Action = Action { cast: Cast::Heavy, kind: LIBERATION, bullets: LAYS_IN_S3, ..AEMEATH_ACTION };
+const CHARGED: Action = Action { cast: Cast::Heavy, bullets: LAYS_IN_S3, ..AEMEATH_ACTION };
 static AHA1: Action = Action {
     label: "Aemeath: Charged I",
     plays: &[play(M1210, "12101009 AM_AttackL01_End1")],
@@ -216,7 +216,6 @@ const DUET_FLUMES: &[Change] = &[Change { when: Trigger::Held(&MODE_RUPTURE), pl
 const DUET_DETONATES: &[Change] = &[Change { when: Trigger::Held(&MODE_BURST), plays: &[&DUET_BURST], ..CHANGE }];
 const DUET: Action = Action {
     cast: Cast::Skill,
-    kind: LIBERATION,
     node: Node::Forte,
     input_priority: 1,
     needs: &[Need::Least(Forte2, 10000.0)],
@@ -616,8 +615,6 @@ static S6_CRIT: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Aemeath: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 static AEMEATH_BREAK: Action =
     Action { timestop: Some((0, 89)), lacks: &[&MECH_FORM], ..tune_break(90, 68, SWORD_BREAK) };
 static MECH_BREAK: Action = Action {
@@ -631,9 +628,7 @@ pub static AEMEATH_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Sword,
     body: Body::FemaleM,
     forms: &[(&MECH_FORM, Body::FemaleZ2)],
-    stats: &[(BaseHp, 11025.0, ANY), (BaseAtk, 425.0, ANY), (BaseDef, 1148.8868, ANY), (TBB, 10.0, ANY)],
     gear: Gear { name: "Aemeath", at_start: &[Change { gives: &[own(&AEMEATH_FORM)], ..CHANGE }], ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [0.0, 20000.0, 4.0],

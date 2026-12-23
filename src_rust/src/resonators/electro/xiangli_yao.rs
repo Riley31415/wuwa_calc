@@ -54,7 +54,6 @@ static DEDUCTION: Action =
 static DECIPHER: Action = Action {
     label: "Decipher",
     cast: Cast::Skill,
-    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1305, "1305052 AM_Skill02_Air")],
     needs: &[Need::Least(Forte1, 100.0)],
@@ -99,7 +98,6 @@ static DIVERGENCE: Action = Action {
 static LAW_OF_REIGNS: Action = Action {
     label: "Law of Reigns",
     cast: Cast::Skill,
-    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1305, "1305053 AM_Skill02_Ground_Spec")],
     input_priority: 2,
@@ -110,7 +108,6 @@ static LAW_OF_REIGNS: Action = Action {
 };
 static REVAMP: Action = Action {
     label: "Revamp",
-    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1305, "1305044 AM_AirAttack_Start_Pro"), play(M1305, "1305044 AM_AirAttack_End_Pro midair")],
     bullets: &[Bullet { at: At::Hit(6), gives: &[(Forte2, 3.0)], ..BULLET }],
@@ -231,8 +228,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Xiangli Yao: Talents", stats: &[(CritDmg, 16.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 static MATRIX: Gear = Gear { name: "Xiangli Yao: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static XIANGLI_YAO_RESONATOR: Resonator = Resonator {
     id: 1305,
@@ -240,9 +235,7 @@ pub static XIANGLI_YAO_RESONATOR: Resonator = Resonator {
     element: ELECTRO,
     weapon: WeaponType::Gauntlets,
     body: Body::MaleM,
-    stats: &[(BaseHp, 10625.0, ANY), (BaseAtk, 425.0, ANY), (BaseDef, 1222.22, ANY)],
     gear: Gear { name: "Xiangli Yao", ..PIECE },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,

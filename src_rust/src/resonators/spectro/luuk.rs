@@ -10,7 +10,7 @@ const LUUK_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..
 const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..LUUK_ACTION };
 const DISSECTION: Action = Action { cast_position: Midair, ..BASIC_ATTACK };
 const RESECTION: Action = Action { input: Input::Jump, input_priority: 0, ..DISSECTION };
-const AUREOLE_OF_EXECUTION: Action = Action { cast: Cast::Skill, kind: BASIC, input_priority: 1, ..LUUK_ACTION };
+const AUREOLE_OF_EXECUTION: Action = Action { cast: Cast::Skill, input_priority: 1, ..LUUK_ACTION };
 
 const UNTIL_SWAP: Gear = Gear { lost_on_swap: true, ..BUFF };
 static BREACH_NEXT: Gear = Gear { name: "Luuk: Aureole Breach Next", ..UNTIL_SWAP };
@@ -171,7 +171,6 @@ static GLARE: Action = Action {
 static GOLDEN_IMPALE: Action = Action {
     label: "Golden Impale",
     cast: Cast::Skill,
-    kind: BASIC,
     plays: &[play(M1510, "1510601 AM_Skill01_Normal 5f7e078f")],
     cooldown: Some(0),
     input: Input::Basic,
@@ -211,7 +210,6 @@ const AUREATE: Trigger = Trigger::Action(&[&RING, &BREACH, &GLARE, &GAVEL_OF_EAR
 static WINTERS_MARGINS: Action = Action {
     label: "Rewritten in Winter's Margins",
     cast: Cast::Liberation,
-    kind: BASIC,
     plays: &[play(M1510, "1510801 AM_Burst01")],
     end_position: Midair,
     gear: Gear { at_cast: &[Change { takes: &[own(&GAVEL_READY)], ..CHANGE }], ..BUFF },
@@ -385,8 +383,6 @@ static DAWN_UNFURLING: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Luuk: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 static LUUK_STRAIN_PAYOUT: Gear = STRAIN_PAYOUT;
 
 pub static LUUK_RESONATOR: Resonator = Resonator {
@@ -395,7 +391,6 @@ pub static LUUK_RESONATOR: Resonator = Resonator {
     element: SPECTRO,
     weapon: WeaponType::Gauntlets,
     body: Body::MaleXL,
-    stats: &[(BaseHp, 10300.0, ANY), (BaseAtk, 462.5, ANY), (BaseDef, 1112.2202, ANY), (TBB, 10.0, ANY)],
     gear: Gear {
         name: "Luuk Herssen",
         on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 1)),
@@ -413,7 +408,6 @@ pub static LUUK_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [30000.0, 0.0, 0.0],

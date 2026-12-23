@@ -199,7 +199,6 @@ const FINALES: Trigger = Trigger::Action(&[&FAIRYTALES_FINALE, &PHANTASMS_END]);
 static INTO_THE_DREAM_CRADLE: Action = Action {
     label: "Into the Dream Cradle",
     cast: Cast::Liberation,
-    kind: NONE,
     plays: &[play(M1512, "15128001 AM_Burst01")],
     lacks: &[&SLUMBERLAND_STATE],
     end_skill: Some(3302),
@@ -385,15 +384,12 @@ static INHERENT_1: Gear = Gear {
 static INHERENT_2: Gear = Gear { name: "Inherent: Flowers for You", ..PIECE };
 
 const BOTH_ENDS: Trigger = Trigger::Any(&[FINALES, ETERNALS]);
-static TALENTS: Gear =
-    Gear { name: "Lily: Talents", stats: &[(BonusHp, 11.9999997, ANY), (HealingBonus, 12.0, ANY)], ..PIECE };
 pub static LILY_RESONATOR: Resonator = Resonator {
     id: 1512,
     name: "Lily",
     element: SPECTRO,
     weapon: WeaponType::Pistols,
     body: Body::FemaleMS,
-    stats: &[(BaseHp, 16712.5, ANY), (BaseAtk, 287.5, ANY), (BaseDef, 1099.998, ANY)],
     gear: Gear {
         name: "Lily",
         converts: &[
@@ -402,7 +398,6 @@ pub static LILY_RESONATOR: Resonator = Resonator {
         ],
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 17500.0,
     max_forte: [300.0, 300.0, 0.0],

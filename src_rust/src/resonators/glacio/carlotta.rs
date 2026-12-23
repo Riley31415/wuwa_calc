@@ -145,7 +145,6 @@ static CONTAINMENT_TACTICS: Action = Action {
 };
 static IMMINENT_OBLIVION: Action = Action {
     label: "Imminent Oblivion",
-    kind: SKILL,
     node: Node::Forte,
     plays: &[play(M1107, "1107061 AM_Attack10")],
     input_priority: 2,
@@ -188,7 +187,7 @@ static CHROMATIC_SPLENDOR: Action = Action {
     ..CARLOTTA_ACTION
 };
 
-const SKILL_LIBERATION: Action = Action { cast: Cast::Liberation, kind: SKILL, ..CARLOTTA_ACTION };
+const SKILL_LIBERATION: Action = Action { cast: Cast::Liberation, ..CARLOTTA_ACTION };
 static ERA_OF_NEW_WAVE: Action = Action {
     label: "Era of New Wave",
     plays: &[play(M1107, "1107091 AM_Burst01")],
@@ -359,8 +358,6 @@ fn mold_crystals(f: &mut Fight) {
         f.revoke(&MOLDABLE_CRYSTALS);
     }
 }
-static TALENTS: Gear =
-    Gear { name: "Carlotta: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 static MATRIX: Gear = Gear { name: "Carlotta: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static CARLOTTA_RESONATOR: Resonator = Resonator {
     id: 1107,
@@ -368,7 +365,6 @@ pub static CARLOTTA_RESONATOR: Resonator = Resonator {
     element: GLACIO,
     weapon: WeaponType::Pistols,
     body: Body::FemaleMS,
-    stats: &[(BaseHp, 12450.0, ANY), (BaseAtk, 462.5, ANY), (BaseDef, 1197.7756, ANY)],
     gear: Gear {
         name: "Carlotta",
         on_end: Some(|f| {
@@ -380,7 +376,6 @@ pub static CARLOTTA_RESONATOR: Resonator = Resonator {
         on_dealt: Some(mold_crystals),
         ..PIECE
     },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,

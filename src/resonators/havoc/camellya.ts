@@ -42,7 +42,7 @@ const blossomDodge = (cast: Cast, castPosition: Position, formOf: Action): Actio
 const BlossomDodge = blossomDodge(Cast.GroundDodge, Position.Grounded, DEFAULT_DODGE);
 const BlossomAirDodge = blossomDodge(Cast.AirDodge, Position.Midair, DEFAULT_AIR_DODGE);
 const DC = camellyaAction("Burgeoning", timed(FRAMES["1603500 AM_Attack03_LimitDodge"], { cast: Cast.DodgeCounter }));
-const HA = camellyaAction("Pruning", timed(FRAMES["1603200 AM_Attack06"], { cast: Cast.Heavy, type: Type.Basic }));
+const HA = camellyaAction("Pruning", timed(FRAMES["1603200 AM_Attack06 被动1"], { cast: Cast.Heavy, type: Type.Basic }));
 
 const CrimsonBlossom = camellyaAction("Crimson Blossom", timed(FRAMES["1603010 AM_Skill01"],
   { cast: Cast.Skill, type: Type.Basic, atCast: { gives: [BLOSSOM_MODE] } }));

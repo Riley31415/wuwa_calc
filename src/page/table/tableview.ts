@@ -1,8 +1,8 @@
-import { Rarity } from "../../engine/def/stats.js";
-import { axisUsed, compares, echoLabel, axisOpen, shownRanks, weaponBase, sequenceLevels, echoLines, costRefine } from "../../solve/solver.js";
-import type { Combo, Member } from "../../solve/solver.js";
-import type { TeamRun } from "../../solve/teamrun.js";
-import { fmt } from "../display.js";
+import { axisUsed, compares, axisOpen, shownRanks, sequenceLevels, echoLines, costRefine } from "../game/picks.js";
+import type { Combo, Member } from "../game/picks.js";
+import type { TeamRun } from "../game/run.js";
+import { Rarity } from "../game/stats.js";
+import { fmt } from "../ui/format.js";
 import { esc, CLICK, deferredPop, rect } from "../ui/dom.js";
 import { comparisonFilters } from "./filterbar.js";
 import { iconOf, loadoutIcon, ICON_SLOT } from "../ui/icons.js";
@@ -98,7 +98,7 @@ export function comparisonTable(rows: TeamRow[]): string {
   }
   const optionOf = (axis: CmpAxis, m: Member, c: Combo): string =>
     axis === "weapons" ? c.weapon.name
-      : axis === "echoes" ? echoLabel(m.loadout, c.echo)
+      : axis === "echoes" ? c.echo.label
         : axis === "mainstats" ? c.mainstat.name
           : axis === "substats" ? subsLabel(c)
             : axis === "sequences" ? String(c.sequence)
@@ -130,7 +130,7 @@ export function comparisonTable(rows: TeamRow[]): string {
     row.members.forEach((m, pos) => {
       if (axisOpen(m, filters, "weapons") || !shownRanks(m, filters).length) return;
       const key = `${row.teamKey}|${pos}`, c = row.combo[pos]!;
-      const reads = `${c.sequence}${c.weapon.tier === Rarity.Limited || weaponBase(c.weapon) === signatureOf(m)
+      const reads = `${c.sequence}${c.weapon.tier === Rarity.Limited || c.weapon.base === signatureOf(m)
         ? `R${c.weapon.refinement}` : ""}`;
       const byName = worn.get(key) ?? new Map<string, Set<string>>();
       worn.set(key, byName.set(reads, (byName.get(reads) ?? new Set()).add(c.weapon.name)));
@@ -203,12 +203,12 @@ export function comparisonTable(rows: TeamRow[]): string {
     const shownWeapons = axis === "weapons" ? [...offeredAt.get(`weapons|${pos}|${run.teamKey}`) ??
       []].map((n) => n.replace(/ R\d$/, "")) : [];
     const leftmost = run.members[pos]!.loadout.weapons.find((w) => w.tier !== Rarity.Limited);
-    const baseWeapon = leftmost && shownWeapons.includes(weaponBase(leftmost)) ? leftmost : undefined;
+    const baseWeapon = leftmost && shownWeapons.includes(leftmost.base) ? leftmost : undefined;
     let base: Twin | null = null;
     for (const t of pool) {
       if (axis === "weapons") {
         if (t.combo.weapon.tier === Rarity.Limited ||
-          (baseWeapon && weaponBase(t.combo.weapon) !== weaponBase(baseWeapon))) continue;
+          (baseWeapon && t.combo.weapon.base !== baseWeapon.base)) continue;
         const [w, , , , r] = t.combo.key.split("."), m = run.members[pos]!;
         if (axisUsed(m, filters, "refines") ? r !== "r0"
           : ![true, false].some((h) => `r${costRefine(m, +w!, filters.cost, h)}` === r)) continue;
@@ -281,8 +281,8 @@ export function comparisonTable(rows: TeamRow[]): string {
         const open = axis === "weapons" ? inCell : showsRow(m, axis, combo);
         const cell = axis === "weapons" ? optionCell("weapon", open ? combo.weapon.name : "", m.color,
           [combo.weapon.name], m.name, [iconOf(combo.weapon)], open ? weaponHue(combo.weapon) : "")
-          : axis === "echoes" ? optionCell("echo", open ? echoLabel(m.loadout, combo.echo) : "", m.color, open
-            ? echoLines(m.loadout, combo.echo) : [], m.name, open ? [...combo.echo.sets,
+          : axis === "echoes" ? optionCell("echo", open ? combo.echo.label : "", m.color, open
+            ? echoLines(combo.echo) : [], m.name, open ? [...combo.echo.sets,
             combo.echo.mainslot].map(iconOf) : [])
           : `<div class="c option"${open ? ` data-stat="${axis}" data-resonator="${esc(m.name)}"` : ""} style="--mem:`
             + `${m.color}">`
@@ -332,7 +332,7 @@ export function comparisonTable(rows: TeamRow[]): string {
     `grid-template-columns:${posCols(0)} ${posCols(1)} ${posCols(2)} max-content max-content max-content max-content`;
 
   const rowLines = (run: TeamRun): number => Math.max(1, ...run.members.map((m, i) =>
-    (openAt.echoes[i] && axisOpen(m, filters, "echoes")) ? echoLines(m.loadout, run.combo[i]!.echo).length : 1));
+    (openAt.echoes[i] && axisOpen(m, filters, "echoes")) ? echoLines(run.combo[i]!.echo).length : 1));
   const lines = sorted.map(([, run]) => rowLines(run));
   const extra: number[] = [0];
   for (const n of lines) extra.push(extra[extra.length - 1]! + n - 1);
@@ -356,7 +356,7 @@ export function comparisonTable(rows: TeamRow[]): string {
         gearCompare(run, pos, "refines"));
       for (const axis of GEAR_AXES) {
         if (!(axis === "weapons" ? weaponCell(run, m, pos) : showsRow(m, axis, combo))) continue;
-        const text = axis === "weapons" ? [combo.weapon.name] : axis === "echoes" ? echoLines(m.loadout, combo.echo)
+        const text = axis === "weapons" ? [combo.weapon.name] : axis === "echoes" ? echoLines(combo.echo)
           : axis === "mainstats" ? [combo.mainstat.name] : [subsLabel(combo)];
         for (const line of text) wide.gear[axis][pos] = widest(wide.gear[axis][pos]!, line);
         if (cellCompares(m, combo, axis, pos))

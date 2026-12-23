@@ -1,3 +1,4 @@
+import { carry, params } from "./state/carried.js";
 import { Tier, filtersOf, readCatalog, solveAll, solvedOf } from "./state/rust.js";
 import type { Cost, Job, Loadout, Member, Team, Weapon } from "./state/rust.js";
 import { esc } from "./ui/dom.js";
@@ -67,7 +68,7 @@ function readAccount(): Account {
 }
 let account = readAccount(), solving = false;
 const removed: Account = new Map();
-const chosen = { matrix: new URLSearchParams(location.hash.slice(1)).has("mx") ? "on" : "off", size: "2" };
+const chosen = { matrix: params.has("mx") ? "on" : "off", size: "2" };
 const presetJob = (team: Team, cost: Cost): Job => ({ team, filters: filtersOf(team, cost, chosen.matrix === "on") });
 function playedBy(member: Member, held: Account): Played[] {
   const own = held.get(nameOf(member)), { weapons, rotations } = member.loadout;
@@ -189,7 +190,7 @@ function fill(host: Element, html: string): void {
   host.querySelectorAll<HTMLElement>("button, select")[at]?.focus({ preventScroll: true });
 }
 function drawTitle(): void {
-  history.replaceState(null, "", chosen.matrix === "on" ? "#mx=true" : location.pathname);
+  carry({ mx: chosen.matrix === "on" ? "true" : null });
   byId("teamCount").innerHTML = heading();
   document.title = `Phrololab - ${byId("teamCount").textContent}`;
 }

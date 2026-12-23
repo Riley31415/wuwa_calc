@@ -77,7 +77,6 @@ static DC: Action = Action {
 };
 
 const MOONBOW: Action = Action {
-    kind: LIBERATION,
     holds: &[&NEW_MOON],
     stamina_rate: NO_REGEN,
     needs: &[Need::Most(Forte1, 0.0)],
@@ -187,8 +186,7 @@ static FROM_GLOOM_TO_GLEAM: Action = Action {
     ..IUNO_ACTION
 };
 
-const FLUX: Action =
-    Action { cast: Cast::Heavy, kind: LIBERATION, node: Node::Forte, input: Input::Jump, ..IUNO_ACTION };
+const FLUX: Action = Action { cast: Cast::Heavy, node: Node::Forte, input: Input::Jump, ..IUNO_ACTION };
 static FLUX_MOONBOW: Action = Action {
     label: "Flux: Moonbow",
     plays: &[play(M1410, "1410004 AM_Attack04_Ex")],
@@ -209,7 +207,6 @@ static FLUX_MOONRING: Action = Action {
 static ABSOLUTE_FULLNESS: Action = Action {
     label: "Absolute Fullness",
     cast: Cast::Heavy,
-    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1410, "1410205 AM_Skill04")],
     cooldown: Some(60 * 25),
@@ -340,15 +337,12 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Iuno: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 pub static IUNO_RESONATOR: Resonator = Resonator {
     id: 1410,
     name: "Iuno",
     element: AERO,
     weapon: WeaponType::Gauntlets,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 10525.0, ANY), (BaseAtk, 450.0, ANY), (BaseDef, 1124.4424, ANY)],
     gear: Gear {
         name: "Iuno",
         at_cast: &[Change {
@@ -379,7 +373,6 @@ pub static IUNO_RESONATOR: Resonator = Resonator {
         }],
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [100.0, 0.0, 0.0],

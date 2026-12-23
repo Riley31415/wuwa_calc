@@ -62,7 +62,7 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | `site/` | the pages, `__BUILD__` standing for the build's stamp: the comparison table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment adds |
 | `src/engine/` | the simulation: what a kit declares (`def/`), the API its hooks call (`hooks/`), the fight's state (`state/`), the clock (`play/`) and the damage math (`score/`) |
 | `src/resonators/` | one file per resonator, in a folder per attribute; `teams.ts` lists every team, `timed.ts` puts `import/` on a kit's presses |
-| `import/` | game data written by wuwa_extract, never by hand: one file per resonator, named by its id, and every mainslot echo, sonata and weapon in `gear/` |
+| `import/` | game data written by wuwa_extract, never by hand: one file per resonator, named by its id, the base stats and talents of all of them in `resonators.json`, and every mainslot echo, sonata and weapon in `gear/` |
 | `src/weapons/` | weapons, one file per weapon type |
 | `src/echoes/` | echoes and sonata sets by region, plus main-stat and substat builds |
 | `src/solve/` | the build search and the DOM-free team run it scores |

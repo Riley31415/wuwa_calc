@@ -259,8 +259,6 @@ static S6: Gear = Gear { name: "Baizhi S6: Seeker's Devotion", ..PIECE };
 //     ..BUFF
 // };
 
-static TALENTS: Gear =
-    Gear { name: "Baizhi: Talents", stats: &[(BonusHp, 12.0, ANY), (HealingBonus, 12.0, ANY)], ..PIECE };
 pub static BAIZHI_RESONATOR: Resonator = Resonator {
     id: 1103,
     name: "Baizhi",
@@ -268,9 +266,7 @@ pub static BAIZHI_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Rectifier,
     body: Body::FemaleXL,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 12812.5, ANY), (BaseAtk, 212.5, ANY), (BaseDef, 1002.2204, ANY)],
     gear: Gear { name: "Baizhi", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 17500.0,
     max_forte: [4.0, 0.0, 0.0],

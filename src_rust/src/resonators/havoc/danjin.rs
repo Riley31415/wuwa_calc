@@ -282,8 +282,6 @@ static S6_TEAM: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Danjin: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (DmgBonus, 12.0, HAVOC)], ..PIECE };
 static DANJIN_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
 pub static DANJIN_RESONATOR: Resonator = Resonator {
     id: 1602,
@@ -292,9 +290,7 @@ pub static DANJIN_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Sword,
     body: Body::FemaleM,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 9437.5, ANY), (BaseAtk, 262.5, ANY), (BaseDef, 1148.8868, ANY)],
     gear: Gear { name: "Danjin", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 10000.0,
     max_forte: [120.0, 0.0, 0.0],

@@ -5,7 +5,6 @@ use crate::solve::cost::{COSTS, Cost};
 use crate::solve::filters::{Axis, Compared, Filters, Where};
 use crate::solve::loadout::Pick;
 use crate::solve::search::{Member, Picks};
-use crate::solve::team::Build;
 
 pub type Asked<T> = Result<T, String>;
 
@@ -52,14 +51,6 @@ pub fn picks(of: &Value) -> Asked<Picks> {
         })
     };
     each(of).map(pick).collect()
-}
-
-pub fn builds(of: &Value) -> Asked<Vec<Build>> {
-    let (team, picks) = (team(&of["team"])?, picks(&of["picks"])?);
-    if team.len() != picks.len() {
-        return Err(format!("{} picks for {}", picks.len(), team.len()));
-    }
-    Ok(team.iter().zip(picks).map(|(m, pick)| (m.of, pick)).collect())
 }
 
 fn compared<'a>(all: &'a mut Vec<(String, Compared)>, name: &str) -> &'a mut Compared {

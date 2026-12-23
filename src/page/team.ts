@@ -1,9 +1,10 @@
-import { runTeamTraced } from "../solve/teamrun.js";
 import { TEAMS, filters, results, rowFromKey, solvedRows, admitBuild } from "./model.js";
+import type { TeamRow } from "./model.js";
 import { applyHash, syncHash, hashTeam, pageUrl, reopenDetail, tagTeam, gearShut, tagFilters } from "./state/hash.js";
 import { discardRestoredSolves, loadSolves, saveSolves } from "./state/solvestore.js";
 import { wireSourcePanels } from "./ui/panels.js";
 import { renderDetail, previewBackdrop } from "./detail/detail.js";
+import { tracedRun } from "./detail/traced.js";
 import { onSwitch, onSolve } from "./detail/pickmenu.js";
 import type { Attempt } from "./detail/pickmenu.js";
 import { cancelQueued, paint } from "./state/pool.js";
@@ -15,9 +16,13 @@ import { wireThemeToggle } from "./ui/theme.js";
 const app = document.getElementById("app")!;
 const calcLink = document.getElementById("calcLink") as HTMLAnchorElement;
 
-const show = (key: string): void => {
-  renderDetail(key);
-};
+async function show(row: TeamRow, stale = (): boolean => false): Promise<void> {
+  const run = await tracedRun(row);
+  if (stale()) return;
+  results.set(row.key, run);
+  renderDetail(row.key);
+  overlayHide();
+}
 
 let generation = 0;
 
@@ -44,8 +49,7 @@ async function pick(teamKey: string, attempts: Attempt[], undo: () => void, stal
       if (!row) continue;
       admitBuild(row.members, row.combo);
       reopenDetail(row.key);
-      show(row.key);
-      overlayHide();
+      await show(row, stale);
       return;
     }
   } catch (err) {
@@ -65,9 +69,7 @@ async function bootDetail(): Promise<boolean> {
   }
   const row = key ? rowFromKey(key) : null;
   if (!key || !row) return false;
-  results.set(key, runTeamTraced(row.teamKey, row.members, row.combo));
-  renderDetail(key);
-  overlayHide();
+  await show(row);
   return true;
 }
 

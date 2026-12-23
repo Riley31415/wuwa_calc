@@ -158,6 +158,7 @@ static ASCENDANT: Action = Action {
 };
 
 const EPHEMERAL: Action = Action {
+    kind: BASIC,
     input_priority: 3,
     holds: &[&EPHEMERAL_TRANSCENDENCE],
     end_position: Midair,
@@ -485,8 +486,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Qingxiao: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritDmg, 16.0, ANY)], ..PIECE };
 static QINGXIAO_STRAIN_PAYOUT: Gear = STRAIN_PAYOUT;
 pub static QINGXIAO_RESONATOR: Resonator = Resonator {
     id: 1413,
@@ -494,7 +493,6 @@ pub static QINGXIAO_RESONATOR: Resonator = Resonator {
     element: AERO,
     weapon: WeaponType::Sword,
     body: Body::FemaleXL,
-    stats: &[(BaseHp, 10300.0, ANY), (BaseAtk, 462.5, ANY), (BaseDef, 1112.2202, ANY), (TBB, 10.0, ANY)],
     gear: Gear {
         name: "Qingxiao",
         on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 1)),
@@ -510,7 +508,6 @@ pub static QINGXIAO_RESONATOR: Resonator = Resonator {
         every_hit: Some(INTERFERED_TO_MINDLOCK),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [10000.0, 10000.0, 0.0],

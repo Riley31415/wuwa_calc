@@ -198,7 +198,6 @@ static PYRE_OF_DESIRE: Action = Action {
 };
 const VORACITY: Action = Action {
     cast: Cast::Skill,
-    kind: BASIC,
     node: Node::Forte,
     holds: PHANTOM,
     needs: &[Need::Least(Forte2, 100.0)],
@@ -498,16 +497,13 @@ static EVERNIGHT_REVELRY_AMP: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear = Gear { name: "Anna: Talents", stats: &[(BonusAtk, 12.0, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 pub static ANNA_RESONATOR: Resonator = Resonator {
     id: 1213,
     name: "Anna",
     element: FUSION,
     weapon: WeaponType::Rectifier,
     body: Body::FemaleXL,
-    stats: &[(BaseHp, 12237.5, ANY), (BaseAtk, 375.0, ANY), (BaseDef, 1197.7756, ANY), (TBB, 10.0, ANY)],
     gear: Gear { name: "Anna", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [100.0, 100.0, 0.0],

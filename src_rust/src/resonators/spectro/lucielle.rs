@@ -517,15 +517,12 @@ static S6: Gear = Gear {
 
 static INHERENT_1: Gear = Gear { name: "Inherent: Second Heartbeat", ..PIECE };
 static INHERENT_2: Gear = Gear { name: "Inherent: Moby Jr.'s Blessing", ..PIECE };
-static TALENTS: Gear =
-    Gear { name: "Lucielle: Talents", stats: &[(BonusHp, 12.0, ANY), (HealingBonus, 12.0, ANY)], ..PIECE };
 pub static LUCIELLE_RESONATOR: Resonator = Resonator {
     id: 1513,
     name: "Lucielle",
     element: SPECTRO,
     weapon: WeaponType::Pistols,
     body: Body::FemaleMS,
-    stats: &[(BaseHp, 16712.5, ANY), (BaseAtk, 287.5, ANY), (BaseDef, 1099.998, ANY), (TBB, 10.0, ANY)],
     gear: Gear {
         name: "Lucielle",
         at_start: &[Change { gives: &[own(&CONCORD_RESPONDER), own(&FORGE_CLOCK)], ..CHANGE }],
@@ -538,7 +535,6 @@ pub static LUCIELLE_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 17500.0,
     max_forte: [100.0, 4.0, 0.0],

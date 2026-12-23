@@ -129,7 +129,6 @@ static LEAP: Action = Action {
 };
 static PLUNGE: Action = Action {
     label: "Undying Sunlight: Plunge",
-    kind: HEAVY,
     plays: &[play(M1306, "1306420 AM_AirAttack01_Sp_Start"), play(M1306, "1306420 AM_AirAttack01_Sp_End midair")],
     after: &[&LEAP],
     cast_position: Midair,
@@ -143,7 +142,6 @@ static PLUNGE: Action = Action {
 static ETERNAL_OATH: Action = Action {
     label: "Sword of Eternal Oath",
     cast: Cast::Liberation,
-    kind: HEAVY,
     plays: &[play(M1306, "1306500 AM_Attack_SpSkill")],
     ..AUGUSTA_ACTION
 };
@@ -170,7 +168,6 @@ const SUN_END: i32 = sun_opens(9) + SUN_STAGES[9].end_skill;
 static SUBLIME_IS_THE_SUN: Action = Action {
     label: "Sublime is the Sun",
     cast: Cast::Liberation,
-    kind: HEAVY,
     plays: &[
         play(M1306, "1306600 AM_Trigger_Attack").later(0),
         sun(0),
@@ -341,15 +338,12 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Augusta: Talents", stats: &[(CritRate, 8.0, ANY), (BonusAtk, 11.9999997, ANY)], ..PIECE };
 pub static AUGUSTA_RESONATOR: Resonator = Resonator {
     id: 1306,
     name: "Augusta",
     element: ELECTRO,
     weapon: WeaponType::Broadblade,
     body: Body::FemaleXL,
-    stats: &[(BaseHp, 10300.0, ANY), (BaseAtk, 462.5, ANY), (BaseDef, 1112.2202, ANY)],
     gear: Gear {
         name: "Augusta",
         every_cast: Some(|f| {
@@ -368,7 +362,6 @@ pub static AUGUSTA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [660.0, 4000.0, 2.0],

@@ -59,17 +59,11 @@ static HA: Action = Action {
 static DC: Action = Action {
     label: "Feather as Blade",
     cast: Cast::DodgeCounter,
-    kind: HEAVY,
     plays: &[play(M1402, "1402407 AM_Attack05_limitdodge")],
     ..YANGYANG_ACTION
 };
-static ZEPHYR_SONG: Action = Action {
-    label: "Zephyr Song",
-    kind: HEAVY,
-    plays: &[play(M1402, "1402007 AM_Attack06")],
-    after: &[&HA, &DC],
-    ..BASIC_ATTACK
-};
+static ZEPHYR_SONG: Action =
+    Action { label: "Zephyr Song", plays: &[play(M1402, "1402007 AM_Attack06")], after: &[&HA, &DC], ..BASIC_ATTACK };
 const MA_DEF: Action = Action {
     label: "Feather as Blade Plunge",
     cast: Cast::Basic,
@@ -94,7 +88,6 @@ static STORMY_STRIKE: Action = Action {
 static STORMY_STRIKE_COUNTER: Action = Action {
     label: "Stormy Strike",
     cast: Cast::DodgeCounter,
-    kind: HEAVY,
     plays: &[play(M1402, "1402408 AM_Attack05_limitdodge_Sp"), play(M1402, "1402408 AM_Skill01_01")],
     input_priority: 11,
     end_position: Midair,
@@ -220,8 +213,6 @@ static S6_TEAM_ATK: Gear = Gear {
     ..BUFF
 };
 
-static TALENTS: Gear =
-    Gear { name: "Yangyang: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (DmgBonus, 12.0, AERO)], ..PIECE };
 static YANGYANG_BREAK: Action = Action { timestop: Some((0, 90)), ..tune_break(89, 70, SWORD_BREAK) };
 pub static YANGYANG_RESONATOR: Resonator = Resonator {
     id: 1402,
@@ -230,9 +221,7 @@ pub static YANGYANG_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Sword,
     body: Body::FemaleM,
     tier: Rarity::FreeS6,
-    stats: &[(BaseHp, 10200.0, ANY), (BaseAtk, 250.0, ANY), (BaseDef, 1099.998, ANY)],
     gear: Gear { name: "Yangyang", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 10000.0,
     max_forte: [3.0, 0.0, 0.0],

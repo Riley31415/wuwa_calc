@@ -113,14 +113,8 @@ static BA4: Action = Action {
     ..BASIC_ATTACK
 };
 
-const HEAVY_SLASH: Action = Action {
-    cast: Cast::Basic,
-    kind: HEAVY,
-    subtype: SPECTRO_FRAZZLE,
-    node: Node::Forte,
-    holds: &[&INFERNO_MODE],
-    ..ZANI_ACTION
-};
+const HEAVY_SLASH: Action =
+    Action { cast: Cast::Basic, subtype: SPECTRO_FRAZZLE, node: Node::Forte, holds: &[&INFERNO_MODE], ..ZANI_ACTION };
 const ENOUGH_BLAZE: &[Need] = &[Need::Least(Forte2, 30.0)];
 const fn spends(hit: i32, blaze: &'static [(Kind, f64)]) -> Bullet {
     Bullet { at: At::Hit(hit), gives: blaze, ..BULLET }
@@ -349,8 +343,6 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-static TALENTS: Gear =
-    Gear { name: "Zani: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 static TUNE_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 pub static ZANI_RESONATOR: Resonator = Resonator {
     id: 1507,
@@ -358,7 +350,6 @@ pub static ZANI_RESONATOR: Resonator = Resonator {
     element: SPECTRO,
     weapon: WeaponType::Gauntlets,
     body: Body::FemaleXL,
-    stats: &[(BaseHp, 10775.0, ANY), (BaseAtk, 437.5, ANY), (BaseDef, 1136.6646, ANY)],
     gear: Gear {
         name: "Zani",
         on_cast: Some(|f| {
@@ -389,7 +380,6 @@ pub static ZANI_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     // matrix: Some(&MATRIX), with matrix_stats!(25.0)
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,

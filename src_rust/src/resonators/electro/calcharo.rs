@@ -188,7 +188,6 @@ static HOUNDS_ROAR5: Action = Action {
 static DEATHBLADE_HEAVY: Action = Action {
     label: "Gnawing Fangs (Deathblade Gear)",
     cast: Cast::Heavy,
-    kind: LIBERATION,
     plays: &[play(M1301, "1301648 AM_BurstAttack10_1")],
     input_priority: 1,
     ..IN_DEATHBLADE
@@ -196,7 +195,6 @@ static DEATHBLADE_HEAVY: Action = Action {
 static DEATHBLADE_COUNTER: Action = Action {
     label: "Gnawing Fangs (Deathblade Gear)",
     cast: Cast::DodgeCounter,
-    kind: LIBERATION,
     plays: &[play(M1301, "1301800 AM_Attack04_Burst_LimitDodge")],
     input_priority: 11,
     ..IN_DEATHBLADE
@@ -216,7 +214,6 @@ static PHANTOM2: Action = Action { bullets: &[Bullet { at: At::Frame(109), ..PHA
 static DEATH_MESSENGER: Action = Action {
     label: "Death Messenger",
     cast: Cast::Heavy,
-    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1301, "1301651 AM_BurstAttack10_2")],
     input: Input::Basic,
@@ -328,8 +325,6 @@ static S4: Gear = Gear {
 static S5: Gear = Gear { name: "Calcharo S5: Unconventional Compact", stats: &[(DmgBonus, 50.0, INTRO)], ..PIECE };
 static S6: Gear = Gear { name: "Calcharo S6: The Ultimatum", ..PIECE };
 
-static TALENTS: Gear =
-    Gear { name: "Calcharo: Talents", stats: &[(CritDmg, 16.0, ANY), (BonusAtk, 12.0, ANY)], ..PIECE };
 pub static CALCHARO_RESONATOR: Resonator = Resonator {
     id: 1301,
     name: "Calcharo",
@@ -337,9 +332,7 @@ pub static CALCHARO_RESONATOR: Resonator = Resonator {
     weapon: WeaponType::Broadblade,
     body: Body::MaleXL,
     tier: Rarity::FreeS0,
-    stats: &[(BaseHp, 10500.0, ANY), (BaseAtk, 437.5, ANY), (BaseDef, 1185.5534, ANY)],
     gear: Gear { name: "Calcharo", ..PIECE },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [3.0, 5.0, 0.0],

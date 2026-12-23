@@ -1,9 +1,6 @@
-import { rowName } from "../engine/score/result.js";
-import type { ChainGroup, ResolvedSnapshot } from "../engine/score/result.js";
-import { Input, RESOURCE_NAME, Cast } from "../engine/def/stats.js";
-import { Timing } from "../engine/def/actiondef.js";
-import type { Scaling, Type } from "../engine/def/stats.js";
-import { tagOf, FORTE_GAUGES, rowValues, landedMv, putTag, clockAt, actionInfo, swappedIn, decimalsOf, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, gaugeSuffix } from "./display.js";
+import type { Input, Scaling, Type } from "./game/stats.js";
+import type { Line, Snap } from "./game/trace.js";
+import { tagOf, FORTE_GAUGES, rowValues, putTag, clockAt, actionInfo, decimalsOf, fmtPctCell, PAD_DIGITS_COLUMNS, fmt, digitsOf, GROUPED_COLUMNS, gaugeSuffix } from "./display.js";
 import type { RawRow, Sources, RowHit, InfoEntry, RowValues } from "./display.js";
 import { cellChars, esc } from "./ui/dom.js";
 import type { LogCell } from "./ui/dom.js";
@@ -25,23 +22,23 @@ export interface Column {
 }
 
 export interface ReportRow {
-  line: ChainGroup;
+  line: Line;
   raw: RawRow;
   sources: Sources;
   buffed: Set<string>;
   hits: RowHit[];
   info: InfoEntry[];
-  scaling: Scaling | null;
+  scaling: Scaling;
   short: boolean;
   parts: ReportPart[];
 }
 export interface ReportPart extends RowValues {
   info: InfoEntry[];
   type: Type | null;
-  scaling: Scaling | null;
+  scaling: Scaling;
   isShown: boolean;
   short: boolean;
-  snap: ResolvedSnapshot;
+  snap: Snap;
 }
 
 export interface Report {
@@ -49,60 +46,48 @@ export interface Report {
   rows: ReportRow[];
   total: number;
 }
-function foldCutDodges(lines: ChainGroup[]): ChainGroup[] {
+const gaugeName = (key: string): string => key.slice("gauge:".length);
+
+function foldCutDodges(lines: Line[]): Line[] {
   const out = lines.slice();
   for (let i = 0; i < out.length; i++) {
-    const line = out[i]!, snap = line.snap;
-    const via = snap.nextInput;
-    if ((via !== Input.Dodge && via !== Input.Jump) || line.aggregate || line.spill || !tagOf(snap)) continue;
+    const line = out[i]!, { snap } = line, into = snap.cut?.into;
+    if ((into !== "Dodge" && into !== "Jump") || line.aggregate || line.spill || !tagOf(snap)) continue;
     let k = i + 1;
     while (k < out.length && (out[k]!.aggregate || out[k]!.snap.triggered)) k++;
     const dodge = out[k];
-    if (!dodge || dodge.isChain || dodge.spill || dodge.fieldKey !== undefined || dodge.snap.member !== snap.member ||
-      dodge.snap.action.input !== via) continue;
-    const parts = line.isChain ? line.parts : [{ snap, dmg: { avg: line.avg } }];
+    if (!dodge || dodge.parts.length || dodge.spill || dodge.field !== null || dodge.snap.member !== snap.member ||
+      dodge.snap.press.input !== into) continue;
     out[i] = {
-      ...line, isChain: true,
-      parts: [...parts, { snap: dodge.snap, dmg: { avg: dodge.avg } }],
-      members: [...(line.members?.length ? line.members : [snap]), dodge.snap],
-      mv: line.mv + dodge.mv, avg: line.avg + dodge.avg,
+      ...line, parts: [...(line.parts.length ? line.parts : [snap]), dodge.snap],
+      members: [...line.members, dodge.snap], mv: line.mv + dodge.mv, avg: line.avg + dodge.avg,
     };
     out.splice(k, 1);
   }
   return out;
 }
-function cutIntoBreak(lines: ChainGroup[]): Set<ResolvedSnapshot> {
-  const pressed = lines.filter((line) => !line.aggregate)
-    .flatMap((line) => (line.isChain ? line.parts.map((p) => p.snap) : [line.snap]))
-    .filter((s) => !s.triggered || s.action.input === Input.TuneBreak);
-  const out = new Set<ResolvedSnapshot>();
-  for (let i = 0; i + 1 < pressed.length; i++)
-    if (pressed[i + 1]!.action.input === Input.TuneBreak) out.add(pressed[i]!);
+const pressesOf = (lines: Line[]): Snap[] =>
+  lines.flatMap((line) => (line.aggregate ? [] : line.parts.length ? line.parts : [line.snap]));
+function cutIntoBreak(lines: Line[]): Set<Snap> {
+  const pressed = pressesOf(lines).filter((s) => !s.triggered || s.press.input === "TuneBreak");
+  return new Set(pressed.filter((_, i) => pressed[i + 1]?.press.input === "TuneBreak"));
+}
+function cutIntoAnimatedOutro(lines: Line[]): Set<Snap> {
+  const snaps = pressesOf(lines), out = new Set<Snap>();
+  snaps.forEach((s, i) => {
+    if (s.triggered || s.press.cast === "Outro") return;
+    const passed = (n: Snap): boolean => n.member !== s.member || (n.press.cast !== "Outro" &&
+      (n.triggered || (n.press.input === "None" && n.press.cast === "None")));
+    const next = snaps.slice(i + 1).find((n) => !passed(n));
+    if (next?.press.cast === "Outro" && next.press.endSkill > 0) out.add(s);
+  });
   return out;
 }
-function cutIntoAnimatedOutro(lines: ChainGroup[]): Set<ResolvedSnapshot> {
-  const snaps = lines.filter((line) => !line.aggregate)
-    .flatMap((line) => (line.isChain ? line.parts.map((p) => p.snap) : [line.snap]));
-  const out = new Set<ResolvedSnapshot>();
-  for (let i = 0; i < snaps.length; i++) {
-    const s = snaps[i]!;
-    if (s.triggered || s.action.cast === Cast.Outro) continue;
-    const passed = (n: ResolvedSnapshot): boolean => n.member !== s.member || (n.action.cast !== Cast.Outro &&
-      (n.triggered || (n.action.input === Input.None && n.action.cast === Cast.None)));
-    let k = i + 1;
-    while (k < snaps.length && passed(snaps[k]!)) k++;
-    let outro = snaps[k]?.action;
-    if (!outro || outro.cast !== Cast.Outro) continue;
-    while (outro.formOf) outro = outro.formOf;
-    if (outro.endSkill > 0) out.add(s);
-  }
-  return out;
-}
-export function buildReport(lines: ChainGroup[], origin = 0): Report {
+export function buildReport(lines: Line[], origin = 0): Report {
   lines = foldCutDodges(lines);
   const intoBreak = cutIntoBreak(lines), intoOutro = cutIntoAnimatedOutro(lines);
-  const nextOf = (snap: ResolvedSnapshot): Input => (intoBreak.has(snap) ? Input.TuneBreak : intoOutro.has(snap)
-    ? Input.Intro : snap.nextInput);
+  const nextOf = (snap: Snap): Input | undefined => (intoBreak.has(snap) ? "TuneBreak"
+    : intoOutro.has(snap) ? "Intro" : snap.cut?.into ?? undefined);
   const columns: Column[] = [
     { key: "member", label: "member", align: "left" },
     { key: "action", label: "action", align: "left" },
@@ -124,20 +109,18 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     { key: "energy", label: "energy", digits: 2, hideIfZero: true, full: "Energy" },
     { key: "offtune", label: "offtune", digits: 2, hideIfZero: true, full: "OffTune" },
     ...FORTE_GAUGES.map((key) => ({
-      key: `gauge:${RESOURCE_NAME[key]}`, label: RESOURCE_NAME[key], digits: 2, hideIfZero: true,
-      full: RESOURCE_NAME[key],
+      key, label: gaugeName(key), digits: 2, hideIfZero: true, full: gaugeName(key),
     })),
   ];
 
-  const isShort = (snap: ResolvedSnapshot) => snap.action.timing === Timing.Background ||
-    snap.action.input === Input.Auto;
-  const isShortLine = (line: ChainGroup) => isShort(line.members?.[0] ?? line.snap);
+  const isShort = ({ press }: Snap): boolean => press.pace === "Background" || press.input === "Auto";
+  const isShortLine = (line: Line) => isShort(line.members[0]!);
 
-  const endOf = (s: ResolvedSnapshot): number => (s.action.cast === Cast.Outro ? s.frame + s.action.endSkill
-    : s.triggered && s.hitAt !== undefined ? s.hitAt : s.frame + s.frames + (s.swapFrames ?? 0));
-  const partOf = (snap: ResolvedSnapshot, avg: number, shown: ResolvedSnapshot): ReportPart => {
-    const part = rowValues(snap, { mv: landedMv(snap), avg });
-    part.raw.action = rowName(snap);
+  const endOf = (s: Snap): number => (s.press.cast === "Outro" ? s.clock + s.press.endSkill
+    : s.triggered && s.hits.length ? s.hits.at(-1)!.clock : s.clock + s.frames - s.frozen);
+  const partOf = (snap: Snap, shown: Snap): ReportPart => {
+    const part = rowValues(snap, snap);
+    part.raw.action = snap.name;
     putTag(part.raw, snap, undefined, nextOf(snap));
     const end = endOf(snap);
     part.raw.time = clockAt(end - origin);
@@ -145,16 +128,15 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     return {
       ...part,
       info: actionInfo(snap),
-      type: snap.type, scaling: snap.action.scaling, isShown: snap === shown, snap, short: isShort(snap),
+      type: snap.type, scaling: snap.press.scaling, isShown: snap === shown, snap, short: isShort(snap),
     };
   };
 
   const rows: ReportRow[] = lines.map((line) => {
-    const snap = line.snap;
-    const { raw, sources, buffed, hits } = rowValues(snap, { mv: line.mv, avg: line.avg }, line.members ?? []);
-    raw.action = line.id;
-    putTag(raw, snap, !line.members?.length && swappedIn(snap), nextOf(snap));
-    const members = line.members?.length ? line.members : [snap];
+    const { snap, members } = line, lone = members.length === 1;
+    const { raw, sources, buffed, hits } = rowValues(snap, line, lone ? [] : line.members);
+    raw.action = line.name;
+    putTag(raw, snap, lone && snap.opens, nextOf(snap));
     const pressed = members.filter((m) => !isShort(m));
     const end = pressed.length ? endOf(pressed[pressed.length - 1]!) : Math.max(...members.map(endOf));
     raw.time = clockAt(end - origin);
@@ -162,13 +144,13 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     return {
       line, raw, sources, buffed, hits,
       info: actionInfo(snap),
-      scaling: snap.action.scaling,
+      scaling: snap.press.scaling,
       short: isShortLine(line) || raw["tagkind:action"] === "swapin",
-      parts: line.isChain ? line.parts.map((p) => partOf(p.snap, p.dmg.avg, snap)) : [],
+      parts: line.parts.map((p) => partOf(p, snap)),
     };
   });
 
-  for (const key of FORTE_GAUGES.map((k) => `gauge:${RESOURCE_NAME[k]}`)) {
+  for (const key of FORTE_GAUGES) {
     const per = new Map<string, number>();
     const note = (r: { raw: RawRow; }) => {
       const v = r.raw[key];

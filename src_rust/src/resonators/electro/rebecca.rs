@@ -52,7 +52,6 @@ static HBA3: Action = Action {
 static HHA: Action = Action {
     label: "Huntress",
     cast: Cast::Heavy,
-    kind: BASIC,
     plays: &[play(M1308, "1308111 AM_Attack_Hold01_S")],
     gear: Gear {
         on_cast: Some(|f| {
@@ -135,7 +134,6 @@ fn hack_every_3s(f: &mut Fight, cooldown: G) {
 }
 const FULL_FORTE: Action = Action {
     cast: Cast::Heavy,
-    kind: BASIC,
     node: Node::Forte,
     input_priority: 1,
     needs: &[Need::Least(Forte1, 12000.0)],
@@ -223,7 +221,6 @@ static BOOM_COOLDOWN: Gear = Gear { name: "Rebecca: BOOM! Fireworks! (Hack coold
 const BOOM_DEF: Action = Action {
     label: "BOOM! Fireworks!",
     cast: Cast::Liberation,
-    kind: BASIC,
     plays: &[play(M1308, "1308302 AM_BurstAttack_Ex")],
     holds: &[&MK31_HMG],
     gear: Gear {
@@ -269,7 +266,6 @@ static STREET_SMARTS: Gear =
     Gear { name: "Rebecca S1: Street Smarts", max_stacks: 3, duration: Duration::Frames(60 * 12), ..BUFF };
 const TACTICAL_DODGE: Action = Action {
     cast: Cast::GroundDodge,
-    kind: BASIC,
     node: Node::Normal,
     cast_position: Grounded,
     lacks: GROUND.lacks,
@@ -322,7 +318,6 @@ const LUCY_NEXT: Trigger = Trigger::If(|f| f.members[f.next].resonator.id == LUC
 static PREEM_CHOOM: Action = Action {
     label: "Preem Choom",
     cast: Cast::Outro,
-    kind: OUTRO,
     end_skill: Some(0),
     gear: Gear {
         at_cast: &[
@@ -553,15 +548,12 @@ const S6_STRIKE: Action =
 static RAT_TAT_TAT_STRIKE: Action = Action { label: "Forte Heavy - Rat-tat-tat!: Huntress (S6 Strike)", ..S6_STRIKE };
 static BANG_BANG_BANG_STRIKE: Action = Action { label: "Forte Heavy - Bang-bang-bang!: Guts (S6 Strike)", ..S6_STRIKE };
 
-static TALENTS: Gear =
-    Gear { name: "Rebecca: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 pub static REBECCA_RESONATOR: Resonator = Resonator {
     id: 1308,
     name: "Rebecca",
     element: ELECTRO,
     weapon: WeaponType::Pistols,
     body: Body::FemaleMS,
-    stats: &[(BaseHp, 11600.0, ANY), (BaseAtk, 400.0, ANY), (BaseDef, 1173.3312, ANY), (TBB, 10.0, ANY)],
     gear: Gear {
         name: "Rebecca",
         on_start: Some(|f| f.set_forte(2, FULL_HOT_HAND)),
@@ -586,7 +578,6 @@ pub static REBECCA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     inherents: [&INHERENT_1, &INHERENT_2],
     max_energy: 12500.0,
     max_forte: [12000.0, FULL_HOT_HAND, 0.0],

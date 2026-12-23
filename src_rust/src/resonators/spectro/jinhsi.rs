@@ -96,14 +96,8 @@ static OVERFLOWING_RADIANCE: Action = Action {
     ..JINHSI_ACTION
 };
 
-const IN_INCARNATION: Action = Action {
-    cast: Cast::Basic,
-    kind: SKILL,
-    node: Node::Forte,
-    input_priority: 3,
-    holds: &[&INCARNATION],
-    ..JINHSI_ACTION
-};
+const IN_INCARNATION: Action =
+    Action { cast: Cast::Basic, node: Node::Forte, input_priority: 3, holds: &[&INCARNATION], ..JINHSI_ACTION };
 static INCARNATION1: Action = Action {
     label: "Incarnation 1",
     plays: &[play(M1304, "1304101 AM_Skill_Attack01")],
@@ -154,7 +148,6 @@ static INCARNATION4_SWAP_IN: Action = Action {
 static INCARNATION_HEAVY: Action = Action {
     label: "Incarnation",
     cast: Cast::Basic,
-    kind: HEAVY,
     node: Node::Forte,
     plays: &[play(M1304, "1304106 AM_SkillAirAttack_Start"), play(M1304, "1304106 AM_SkillAirAttack_End")],
     holds: &[&ORDINATION_GLOW],
@@ -178,8 +171,8 @@ static CRESCENT_DIVINITY: Action = Action {
     plays: &[play(M1304, "1304110 AM_Skill03")],
     input_priority: 1,
     holds: &[&INCARNATION],
+    cooldown: Some(60 * 10),
     shared_cooldown: Some(&SKILL_CD),
-    cooldown_frames: Some(60 * 10),
     ..JINHSI_ACTION
 };
 
@@ -344,8 +337,6 @@ static S5: Gear = Gear {
 };
 static S6: Gear = Gear { name: "Jinhsi S6: Thawing Triumph", stats: &[(MulMv, 45.0, ANY)], when: EPIPHANY, ..PIECE };
 
-static TALENTS: Gear =
-    Gear { name: "Jinhsi: Talents", stats: &[(BonusAtk, 11.9999997, ANY), (CritRate, 8.0, ANY)], ..PIECE };
 static MATRIX: Gear = Gear { name: "Jinhsi: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static JINHSI_RESONATOR: Resonator = Resonator {
     id: 1304,
@@ -353,7 +344,6 @@ pub static JINHSI_RESONATOR: Resonator = Resonator {
     element: SPECTRO,
     weapon: WeaponType::Broadblade,
     body: Body::FemaleM,
-    stats: &[(BaseHp, 10825.0, ANY), (BaseAtk, 412.5, ANY), (BaseDef, 1258.8866, ANY)],
     gear: Gear {
         name: "Jinhsi",
         at_start: &[Change { gives: &[own(&ERAS_IN_UNITY)], ..CHANGE }],
@@ -370,7 +360,6 @@ pub static JINHSI_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    talent: &TALENTS,
     matrix: Some(&MATRIX),
     inherents: [&RADIANT_SURGE, &CONVERGED_FLASH],
     max_energy: 15000.0,

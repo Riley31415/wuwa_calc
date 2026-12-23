@@ -1,46 +1,38 @@
 import { iconOf, iconNamed, loadoutIcon } from "./icons.js";
-import { Sonata } from "../../engine/def/gear.js";
-import type { Gear } from "../../engine/def/gear.js";
-import { Weapon } from "../../engine/def/resonator.js";
-import { substatRollBuffs, litStats } from "../../echoes/substats.js";
-import { erRollsFor } from "../../solve/teamrun.js";
-import type { TeamRun } from "../../solve/teamrun.js";
-import { mainstatSlotBuffs } from "../../echoes/mainstats.js";
-import { TUNE_BREAK_ENEMY } from "../../engine/def/tunebreak.js";
-import { Echo } from "../../echoes/echoes.js";
-import type { ChainGroup } from "../../engine/score/result.js";
-import { fmt } from "../display.js";
-import { loadoutName } from "../../solve/solver.js";
+import type { Gear, Weapon } from "../game/catalog.js";
+import { loadoutName } from "../game/picks.js";
+import type { Combo } from "../game/picks.js";
+import type { TeamRun } from "../game/run.js";
+import { scopedStat, Stat, statLabel, Type } from "../game/stats.js";
+import type { StatKey } from "../game/stats.js";
+import { TUNE_BREAK_ENEMY } from "../game/trace.js";
+import type { Line } from "../game/trace.js";
+import { wornIn } from "../game/worn.js";
+import { fmt } from "./format.js";
 import { results, weaponHue } from "../model.js";
 import { esc, clearPops, rect, zoom } from "./dom.js";
 import { lift } from "./layer.js";
-import { resonatorPopover, piecePopover, statsPanel, declaredRows, menuStatRows, eachHit } from "./popovers.js";
+import { resonatorPopover, piecePopover, statsPanel, menuStatRows, eachHit } from "./popovers.js";
 import type { PanelRow } from "./popovers.js";
 import { TEAM_ROW, teamChart, teamCell } from "../detail/charts.js";
 
 export type PickKind = "sequences" | "weapons" | "mainslot" | "sonata" | "mainstats" | "substats";
 
-export function loadoutTable(run: TeamRun, needs?: Map<string, Map<string, string>>, pickable?: (slot: number,
+const NOTHING: Gear = { kind: "other", id: 0, name: "", stats: [], gives: [] };
+export function loadoutTable(run: TeamRun, needs: Map<string, string>[], pickable: (slot: number,
     kind: PickKind) => boolean): string {
-  const erRolls = erRollsFor(run.teamKey, run.members, run.combo);
-  const builds = run.members.map((m, i) => ({ member: m, combo: run.combo[i]!, erRolls: erRolls[i]!, slot: i }));
+  const builds = run.members.map((m, i) => {
+    return { member: m, combo: run.combo[i]!, slot: i, worn: wornIn(run, i) };
+  });
   const slotHue = new Map([...run.members.map((m): [string, string] => [m.name, m.color]),
     [TUNE_BREAK_ENEMY.name, TUNE_BREAK_ENEMY.color]]);
-  const kitOf = ({ member, combo }: typeof builds[number]): Gear[] => {
-    const l = member.loadout, r = l.resonator;
-    return [r, r.talent, r.inherent1, r.inherent2, combo.matrix, l.mode, ...l.sequences.slice(0, combo.sequence)]
-      .filter((g): g is Gear => g != null);
-  };
   const pick = (slot: number, kind: PickKind): string =>
-    (pickable?.(slot, kind) ? ` data-pick="${kind}" data-slot="${slot}"` : "");
-  const equipped = new Set(builds.flatMap(({ member, combo, erRolls: n }) =>
-    member.loadout.pieces(combo.weapon, combo.echo, combo.mainstat, combo.sequence, combo.matrix !== null,
-      combo.highSubs, n)
-      .flatMap((g) => (g instanceof Echo ? [g, ...g.sources] : [g]))));
+    (pickable(slot, kind) ? ` data-pick="${kind}" data-slot="${slot}"` : "");
 
   const head = `<div class="rtrow rthead"><div class="c lbl">Resonator</div>`
     + builds.map((b) => {
-      const hover = resonatorPopover(run, kitOf(b), equipped, b.member.name, slotHue);
+      const hover = resonatorPopover(run, b.worn.kit, [...b.worn.pieces, { ...NOTHING, name: b.worn.prefix }],
+        b.member.name, slotHue);
       return `<div class="c mem${hover ? " has" : ""}"${hover}${pick(b.slot, "sequences")} style="--mem:`
         + `${b.member.color}">`
         + `${loadoutIcon(b.member.loadout)}${esc(loadoutName(b.member.loadout, b.combo.sequence ||
@@ -52,7 +44,7 @@ export function loadoutTable(run: TeamRun, needs?: Map<string, Map<string, strin
   const gearCell = (owner: string, g: Gear | null, pieces?: Gear[], picks = ""): string => {
     if (!g) return `<div class="c"></div>`;
     const hover = piecePopover(run, pieces ?? [g], owner, slotHue);
-    const hue = g instanceof Weapon ? ` wpn" style="--mem:${weaponHue(g)}` : "";
+    const hue = g.kind === "weapon" ? ` wpn" style="--mem:${weaponHue(g as Weapon)}` : "";
     return `<div class="c${hover ? " has" : ""}${hue}"${hover}${picks}>${iconOf(g)}${esc(g.name)}</div>`;
   };
 
@@ -62,30 +54,25 @@ export function loadoutTable(run: TeamRun, needs?: Map<string, Map<string, strin
   rows.push(row("Mainslot", builds.map((b) => gearCell(b.member.name, b.combo.echo.mainslot, undefined,
     pick(b.slot, "mainslot")))));
   rows.push(row("Sonata", builds.map((b) => {
-    const sets = b.combo.echo.sets;
-    const pieces = sets.flatMap((g): Gear[] => (g instanceof Sonata ? [g, g.sonata2pc] : [g]));
+    const { sets, two } = b.combo.echo, pieces = two ? [...sets, two] : sets;
     return gearCell(b.member.name, sets[0] ?? null, pieces, pick(b.slot, "sonata"));
   })));
-  const spreadCell = (piece: { name: string }, owner: string, stats: PanelRow[], heading: string, noStat = false,
-      picks = ""): string => {
-    const hover = statsPanel(stats, [], owner, slotHue, heading, noStat);
-    return `<div class="c has"${hover}${picks}>${esc(piece.name)}</div>`;
-  };
-  rows.push(row("Mainstats", builds.map((b) =>
-    spreadCell(b.combo.mainstat, b.member.name,
-      declaredRows(mainstatSlotBuffs(b.combo.mainstat), b.member.name, false), "Mainstats & Secondary Stats", false,
-        pick(b.slot, "mainstats")))));
-  rows.push(row("Substats", builds.map((b) => {
-    const l = b.member.loadout;
-    const piece = l.spread(b.combo.highSubs, b.erRolls);
-    const rolls = substatRollBuffs(piece);
-    const lit = litStats(l.resonator.maxEnergy);
-    return spreadCell(piece, b.member.name, declaredRows(rolls, b.member.name, true, lit),
-      `Substats (${rolls.length} lines)`, true, pick(b.slot, "substats"));
+  const statsCell = (name: string, owner: string, stats: PanelRow[], heading: string, noStat: boolean,
+    picks: string): string =>
+    `<div class="c has"${statsPanel(stats, [], owner, slotHue, heading, noStat)}${picks}>${esc(name)}</div>`;
+  rows.push(row("Mainstats", builds.map(({ member, combo, slot }) => statsCell(combo.mainstat.name, member.name,
+    combo.mainstat.pieces.flatMap((g) => g.stats.map(([stat, value]) => ({ source: g.name, stat, value }))),
+    "Mainstats & Secondary Stats", false, pick(slot, "mainstats")))));
+  rows.push(row("Substats", builds.map(({ member, slot, worn: { rolls, prefix, spread } }) => {
+    const wantsEr = member.loadout.resonator.maxEnergy > 0;
+    const stats = rolls.map(({ key, value, count }): PanelRow => ({ stat: key, value: value * count,
+      source: `${prefix} - ${statLabel(key)} x${count}`, dim: count === 1 && !(wantsEr && key === Stat.ER) }));
+    return statsCell(spread, member.name, stats, `Substats (${rolls.reduce((n, r) => n + r.count, 0)} lines)`, true,
+      pick(slot, "substats"));
   })));
   rows.push(row("Menu Stats", builds.map((b) => {
-    const req = needs?.get(b.member.name);
-    const stats = menuStatRows(b.member, b.combo, b.erRolls)
+    const req = needs[b.slot];
+    const stats = menuStatRows(b.worn.lines)
       .map((r) => {
         const need = req?.get(r.label);
         const label = need ? `${esc(r.label)} ${need}` : esc(r.label);
@@ -97,19 +84,8 @@ export function loadoutTable(run: TeamRun, needs?: Map<string, Map<string, strin
   return `<div class="rtable loadout" style="--cols:${builds.length}">${head}${rows.join("")}</div>`;
 }
 
-export function dprTable(run: TeamRun, lines?: ChainGroup[][]): string {
-  const errored = run.error !== undefined && lines ? lines : null;
-  const sectionBySlot = errored ? errored.map((sec, k) => {
-    const by = new Map<string, number>();
-    if (k < errored.length - 1) eachHit(sec, null, (snap, avg) => by.set(snap.slot, (by.get(snap.slot) ?? 0) + avg));
-    return by;
-  }) : run.sectionBySlot;
-  const sectionTotals = errored ? sectionBySlot.map((by) => [...by.values()].reduce((a, b) => a + b, 0))
-    : run.sectionTotals;
-  const fightBySlot = errored ? new Map<string, number>() : run.fightBySlot;
-  if (errored) for (const by of sectionBySlot) for (const [slot, v] of by) fightBySlot.set(slot,
-    (fightBySlot.get(slot) ?? 0) + v);
-  const grand = errored ? sectionTotals.reduce((a, b) => a + b, 0) : run.fightTotal;
+export function dprTable(run: TeamRun, lines?: Line[][]): string {
+  const { sectionBySlot, sectionTotals, fightBySlot, fightTotal } = run;
   const whole = Math.min(sectionTotals.length, 4);
   const slotHue = new Map([...run.members.map((m): [string, string] => [m.name, m.color]),
     [TUNE_BREAK_ENEMY.name, TUNE_BREAK_ENEMY.color]]);
@@ -134,7 +110,7 @@ export function dprTable(run: TeamRun, lines?: ChainGroup[][]): string {
   const totalRow = `<div class="rtrow total">`
     + rowLabel(TEAM_ROW, "")
     + sectionTotals.slice(0, whole).map((v) => valueCell(v)).join("")
-    + valueCell(grand, " tot")
+    + valueCell(fightTotal, " tot")
     + `</div>`;
 
   const chartRow = lines

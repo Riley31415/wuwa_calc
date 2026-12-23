@@ -191,7 +191,6 @@ impl Fight {
             self.steps.put_back(Step { who: self.presser, ..Step::wait(wait) });
             return false;
         }
-        self.swap_paid &= self.presser == Some(who);
         self.presser = Some(who);
         if still_there {
             self.last_actor = Some(who);
@@ -238,12 +237,11 @@ impl Fight {
 
     fn waits(&mut self, step: Step, p: P) -> bool {
         let now = self.clock.game;
-        let swap = if p.swap_out { self.swap_waits(&step, p) } else { None };
+        let swap = if p.swap_out { self.swap_waits(p) } else { None };
         if let Some(wait) = swap.or_else(|| self.cooldown(self.active, p, now)) {
-            self.wait_before(Step { waited: true, ..step }, wait);
+            self.wait_before(step, wait);
             return true;
         }
-        self.swap_paid |= p.swap_out;
         if p.plain_swap {
             self.leave_field();
         }
@@ -251,7 +249,7 @@ impl Fight {
         false
     }
     // What a press that hands the field over has to wait for.
-    fn swap_waits(&self, step: &Step, p: P) -> Option<Wait> {
+    fn swap_waits(&self, p: P) -> Option<Wait> {
         let cast_at = self.free_at();
         if cast_at < self.no_swap_until {
             return Some(Wait::real(self.no_swap_until - cast_at, Reason::NoSwap));
@@ -262,41 +260,13 @@ impl Fight {
             if rules::SWAP_COOLDOWN && cast_at < ready {
                 return Some(Wait::real(ready - cast_at, Reason::SwapCooldown));
             }
-            let opens = self.swap_in_now(self.next).filter(|_| !self.members[self.next].stands_at(cast_at));
-            let cooldown = opens.and_then(|p| self.cooldown(self.next, p.action.root().press(), now));
-            let input = rules::SWAP_INPUT && !self.swap_paid && !step.waited;
-            return cooldown.or(input.then(|| Wait::real(INPUT_PRECISION, Reason::Swap)));
+            let opens = self.swap_in_now(self.next).filter(|_| !self.members[self.next].stands_at(cast_at))?;
+            return self.cooldown(self.next, opens.action.root().press(), now);
         }
         if let Some(wait) = self.hold_before(self.next, ANY_INTRO.press()) {
             return Some(wait);
         }
-        if rules::CONCERTO_WAIT
-            && let Some(at) = self.concerto_filled_at(p).filter(|&at| at > cast_at)
-        {
-            return Some(Wait::real(at - cast_at, Reason::Concerto));
-        }
         self.cooldown(self.next, self.intro(self.next, self.view(self.next))?, now)
-    }
-    // When what is still landing fills the bar the Outro takes, where it isn't full.
-    fn concerto_filled_at(&self, outro: P) -> Option<i32> {
-        let cost = -outro.gives[Kind::Concerto];
-        let mut concerto = self.members[self.active].bars[Kind::Concerto];
-        if concerto >= cost {
-            return None;
-        }
-        for t in self.timed.iter().filter(|t| t.who == self.active) {
-            if let Due::Play(p, part) = t.does {
-                concerto += match part {
-                    Part::Hit(n) => p.shots[n].gives[Kind::Concerto],
-                    Part::Whole => p.shots.iter().map(|s| s.gives[Kind::Concerto]).sum(),
-                    _ => 0.0,
-                };
-                if concerto >= cost {
-                    return Some(t.due);
-                }
-            }
-        }
-        None
     }
     fn leave_field(&mut self) {
         let real = self.free_at();
@@ -408,7 +378,6 @@ impl Fight {
         if mover {
             self.settle_mover(who, p, row, cast_at, if swaps { p.field_frames } else { out.frames });
         }
-        self.swap_paid |= swaps;
         if own {
             self.trace_ending(row);
             if !triggered {
