@@ -2,7 +2,6 @@ use crate::engine::prelude::*;
 use crate::gear::{Loaded, Weapons, keep, only};
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 
-const WAYBREAKER_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
 const ARCFLASH_FULL: f64 = 10000.0;
 const DODGE_HOLD: i32 = 12;
 const FULL_CHARGE: i32 = 72;
@@ -25,7 +24,7 @@ static DODGED: Action = Action { input_priority: 0, plays: &[FLOATING_DODGE], ..
 static DODGED_PERFECT: Action =
     Action { input_priority: 0, plays: &[play(M7101, "71011110 AM_FloatingMode_LimiteDodge_B")], ..PERFECT };
 
-const EXPLORE_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..WAYBREAKER_ACTION };
+const EXPLORE_BASIC: Action = Action { input_priority: 1, ..ACTION };
 static EBA1: Action = Action {
     label: "Kinetic Fusion 1",
     plays: &[play(M7101, "71013101 AM_ExploreMode_Attack01")],
@@ -45,11 +44,12 @@ static EBA3: Action = Action {
     ..EXPLORE_BASIC
 };
 const HELD_FIRE: Play = play(M7101, "71013301 AM_ExploreMode_Attack04_Start");
-const HELD_SHOT: Bullet =
-    Bullet { mv: Some(654.0), gives: &[(Energy, 24.0), (Concerto, 48.0), (Offtune, 960.0)], ..BULLET };
+const HELD_HIT: Hit = play(M7101, "damage 71013301162").hits[0];
+const HELD_SHOT: Bullet = Bullet { mv: Some(HELD_HIT.mv), gives: HELD_HIT.gives, ..BULLET };
 static EHA: Action = Action {
     label: "Kinetic Fusion",
-    cast: Cast::Heavy,
+    element: ELECTRO,
+    scaling: Scaling::Atk,
     kind: HEAVY,
     plays: &[HELD_FIRE, play(M7101, "71013303 AM_ExploreMode_Attack04_SuperShoot").later(HELD_FIRE.end_skill)],
     lacks: &[&ANNIHILATION],
@@ -59,21 +59,12 @@ static EHA: Action = Action {
         Bullet { at: At::Frame(38), commit: Some(37), ..HELD_SHOT },
         Bullet { at: At::Frame(46), commit: Some(45), ..HELD_SHOT },
     ],
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
-static EDC: Action = Action {
-    label: "Kinetic Fusion",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M7101, "71013501 AM_ExploreMode_Attack03_LimitDodge")],
-    ..WAYBREAKER_ACTION
-};
-static TRACER_FLARE: Action = Action {
-    label: "Tracer Flare",
-    cast: Cast::Skill,
-    plays: TRACER_FLARE_PLAYS,
-    lacks: &[&ANNIHILATION],
-    ..WAYBREAKER_ACTION
-};
+static EDC: Action =
+    Action { label: "Kinetic Fusion", plays: &[play(M7101, "71013501 AM_ExploreMode_Attack03_LimitDodge")], ..ACTION };
+static TRACER_FLARE: Action =
+    Action { label: "Tracer Flare", input: Input::Skill, plays: TRACER_FLARE_PLAYS, lacks: &[&ANNIHILATION], ..ACTION };
 const TRACER_FLARE_PLAYS: &[Play] = &[
     play(M7101, "71013401 AM_ExploreMode_Attack05_Fire_Start"),
     play(M7101, "71013401 AM_ExploreMode_Attack05_Fire_Loop"),
@@ -82,7 +73,6 @@ const TRACER_FLARE_PLAYS: &[Play] = &[
 const CHARGED_START: Play = play(M7101, "71013403 AM_ExploreMode_Attack05_Fire_Start");
 static CHARGED_ROUND: Action = Action {
     label: "Charged Round",
-    cast: Cast::Skill,
     plays: &[
         play(M7101, "71013402 AM_ExploreMode_Attack05_LockOn_Start"),
         CHARGED_START.later(FULL_CHARGE),
@@ -92,16 +82,14 @@ static CHARGED_ROUND: Action = Action {
     input: Input::SkillHold,
     lacks: &[&ANNIHILATION],
     cooldown: CHARGED_START.cooldown,
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 static RESONANCE_DEPLOY: Action = Action {
     label: "Resonance Deploy",
-    cast: Cast::Basic,
     node: Node::Liberation,
     plays: RESONANCE_DEPLOY_PLAYS,
-    input: Input::Liberation,
     gear: Gear { at_cast: &[Change { gives: &[own(&ANNIHILATION)], ..CHANGE }], ..BUFF },
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 const RESONANCE_DEPLOY_PLAYS: &[Play] = &[
     play(M7101, "71013201 AM_ExploreMode_Attack06_Start01"),
@@ -109,7 +97,7 @@ const RESONANCE_DEPLOY_PLAYS: &[Play] = &[
     play(M7101, "71013201 AM_ExploreMode_Attack06_End"),
 ];
 
-const RESONANCE_SMITE: Action = Action { cast: Cast::Basic, input_priority: 2, ..WAYBREAKER_ACTION };
+const RESONANCE_SMITE: Action = Action { input_priority: 2, ..ACTION };
 static BA1: Action = Action {
     label: "Resonance Smite 1",
     plays: &[play(M7101, "71012101 AM_WipeoutMode_Attack01")],
@@ -119,11 +107,10 @@ static BA1: Action = Action {
 };
 static DC: Action = Action {
     label: "Resonance Smite",
-    cast: Cast::DodgeCounter,
     plays: &[play(M7101, "71012901 AM_WipeoutMode_Attack01_LimitDodge")],
     input_priority: 11,
     holds: &[&ANNIHILATION],
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 static BA2: Action = Action {
     label: "Resonance Smite 2",
@@ -161,25 +148,21 @@ static BLADE_QUAKE: Action = Action {
     input: Input::SkillHold,
     holds: &[&ANNIHILATION],
     cooldown: Some(60 * 5),
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 static KINETIC_RESET: Action = Action {
     label: "Kinetic Reset",
-    cast: Cast::Basic,
     node: Node::Liberation,
     plays: &[play(M7101, "71012701 AM_Switch_ExploreMode")],
-    input: Input::Liberation,
     input_priority: 1,
     holds: &[&ANNIHILATION],
     gear: Gear { at_cast: &[Change { takes: &[own(&ANNIHILATION)], ..CHANGE }], ..BUFF },
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 
 const HELIX: Play = play(M7101, "71012605 AM_WipeoutMode_Attack07_Loop_01");
 const HELIX_ACTION: Action = Action {
-    cast: Cast::Heavy,
     node: Node::Forte,
-    input: Input::Dodge,
     holds: &[&IMPETUS_SURGE],
     gear: Gear {
         at_cast: &[
@@ -193,11 +176,12 @@ const HELIX_ACTION: Action = Action {
         ],
         ..BUFF
     },
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 // The press dodges first: Dodge counts as held from 12 frames on, and stays held through the Helix Turbines after it.
 static HELIX_START: Action = Action {
     label: "Helix Turbine (Start)",
+    cast: Cast::Heavy,
     plays: &[FLOATING_DODGE.during(0, DODGE_HOLD), HELIX.later(DODGE_HOLD)],
     input_priority: 1,
     casts: &[(Forte1, 250.0)],
@@ -206,6 +190,7 @@ static HELIX_START: Action = Action {
 };
 static HELIX_TURBINE: Action = Action {
     label: "Helix Turbine",
+    input: Input::Dodge,
     plays: &[HELIX],
     input_priority: 2,
     after: &[&HELIX_START, &HELIX_TURBINE],
@@ -213,24 +198,24 @@ static HELIX_TURBINE: Action = Action {
 };
 static HEAVY_BOOM: Action = Action {
     label: "Heavy Boom",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M7101, "71012603 AM_WipeoutMode_Attack07_SuperAttack")],
     holds: &[&HEAVY_BOOM_READY],
     gear: Gear { at_cast: &[Change { takes: &[own(&IMPETUS_SURGE)], ..CHANGE }], ..BUFF },
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 const FULL_ARCFLASH: &[Need] = &[Need::Least(Forte1, ARCFLASH_FULL)];
 static THRESHOLD_EXECUTION: Action = Action {
     label: "Threshold Execution",
-    cast: Cast::Skill,
+    input: Input::Skill,
     node: Node::Forte,
     plays: &[play(M7101, "71012404 AM_WipeoutMode_Attack05_SuperAttack")],
     input_priority: 1,
     holds: &[&ANNIHILATION],
     needs: FULL_ARCFLASH,
     cooldown: Some(60 * 25),
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 static THRESHOLD_FOLLOW_UP: Action = Action {
     input_priority: 10,
@@ -248,23 +233,20 @@ static RESONANCE_OVERRUN: Gear = Gear {
 };
 static RESONANCE_BARRAGE: Action = Action {
     label: "Resonance Barrage",
-    cast: Cast::Liberation,
     plays: &[play(M7101, "71012801 AM_Burst01")],
     renames: &[(Forte2, Kind::None)],
-    input: Input::LiberationHold,
     gear: Gear { at_cast: &[Change { gives: &[own(&RESONANCE_OVERRUN)], ..CHANGE }], ..BUFF },
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 
 static ASSAULT_VENT: Action = Action {
     label: "Assault Vent",
-    cast: Cast::Intro,
     plays: &[
         play(M7101, "71011115 AM_ExploreMode_Attack06_Start01_QTE"),
         play(M7101, "71011115 AM_ExploreMode_Attack06_Loop_QTE"),
         play(M7101, "71011115 AM_ExploreMode_Attack06_End_QTE_02"),
     ],
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 static ASSAULT_SURGE_BUFF: Gear = Gear {
     name: "Waybreaker: Outro - Assault Surge",
@@ -275,10 +257,11 @@ static ASSAULT_SURGE_BUFF: Gear = Gear {
 };
 static ASSAULT_SURGE: Action = Action {
     label: "Assault Surge",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte(&ASSAULT_SURGE_BUFF)], ..CHANGE }], ..BUFF },
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 static FREQUENCY_SHOCK: Action = Action {
     blocks: Blocks { swap: Some(92), ..BLOCKS },
@@ -302,33 +285,43 @@ const SUPPORT: Action = Action {
     end_skill: Some(0),
     cooldown: Some(0),
     gear: Gear { stats: &[(DamageReduce, 50.0, ANY)], ..BUFF },
-    ..WAYBREAKER_ACTION
+    ..ACTION
 };
 static SUPPORT_EBA1: Action = Action {
     label: "Fire Support - Kinetic Fusion 1",
+    cast: Cast::None,
+    input: Input::None,
     plays: &[play(M7101, "71013101 AM_ExploreMode_Attack01")],
     ..SUPPORT
 };
 static SUPPORT_EBA2: Action = Action {
     label: "Fire Support - Kinetic Fusion 2",
+    cast: Cast::None,
+    input: Input::None,
     plays: &[play(M7101, "71013102 AM_ExploreMode_Attack02")],
     ..SUPPORT
 };
 static SUPPORT_EBA3: Action = Action {
     label: "Fire Support - Kinetic Fusion 3",
+    cast: Cast::None,
+    input: Input::None,
     plays: &[play(M7101, "71013103 AM_ExploreMode_Attack03")],
     ..SUPPORT
 };
 static SUPPORT_TRACER_FLARE: Action =
-    Action { label: "Fire Support - Tracer Flare", plays: TRACER_FLARE_PLAYS, ..SUPPORT };
+    Action { label: "Fire Support - Tracer Flare", cast: Cast::None, plays: TRACER_FLARE_PLAYS, ..SUPPORT };
 static SUPPORT_RESONANCE_DEPLOY: Action = Action {
     label: "Fire Support - Resonance Deploy",
+    cast: Cast::None,
+    input: Input::None,
     node: Node::Liberation,
     plays: RESONANCE_DEPLOY_PLAYS,
     ..SUPPORT
 };
 static SUPPORT_BA1: Action = Action {
     label: "Fire Support - Resonance Smite 1",
+    cast: Cast::None,
+    input: Input::None,
     plays: &[play(M7101, "71012101 AM_WipeoutMode_Attack01")],
     ..SUPPORT
 };
@@ -336,34 +329,51 @@ const SMITE2_PLAY: Play = play(M7101, "71012102 AM_WipeoutMode_Attack02");
 const SMITE2: &[Hit] = SMITE2_PLAY.hits;
 static SUPPORT_BA2: Action = Action {
     label: "Fire Support - Resonance Smite 2",
+    cast: Cast::None,
+    input: Input::None,
     plays: &[Play { hits: &[SMITE2[0], SMITE2[1], SMITE2[2], SMITE2[3], SMITE2[5]], ..SMITE2_PLAY }],
     ..SUPPORT
 };
 static SUPPORT_BA3: Action = Action {
     label: "Fire Support - Resonance Smite 3",
+    cast: Cast::None,
+    input: Input::None,
     plays: &[play(M7101, "71012103 AM_WipeoutMode_Attack03")],
     ..SUPPORT
 };
 static SUPPORT_BA4: Action = Action {
     label: "Fire Support - Resonance Smite 4",
+    cast: Cast::None,
+    input: Input::None,
     plays: &[play(M7101, "71012104 AM_WipeoutMode_Attack04")],
     ..SUPPORT
 };
 static SUPPORT_BLADE_QUAKE: Action = Action {
     label: "Fire Support - Blade Quake",
+    input: Input::None,
     plays: &[play(M7101, "71012403 AM_WipeoutMode_Attack05")],
     ..SUPPORT
 };
-static SUPPORT_HELIX: Action =
-    Action { label: "Fire Support - Helix Turbine", node: Node::Forte, plays: &[HELIX], ..SUPPORT };
+static SUPPORT_HELIX: Action = Action {
+    label: "Fire Support - Helix Turbine",
+    cast: Cast::None,
+    input: Input::None,
+    node: Node::Forte,
+    plays: &[HELIX],
+    ..SUPPORT
+};
 static SUPPORT_HEAVY_BOOM: Action = Action {
     label: "Fire Support - Heavy Boom",
+    cast: Cast::None,
+    input: Input::None,
     node: Node::Forte,
     plays: &[play(M7101, "71012603 AM_WipeoutMode_Attack07_SuperAttack")],
     ..SUPPORT
 };
 static SUPPORT_THRESHOLD: Action = Action {
     label: "Fire Support - Threshold Execution",
+    cast: Cast::None,
+    input: Input::None,
     node: Node::Forte,
     plays: &[play(M7101, "71012404 AM_WipeoutMode_Attack05_SuperAttack")],
     ..SUPPORT

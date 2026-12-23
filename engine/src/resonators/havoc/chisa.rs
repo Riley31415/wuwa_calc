@@ -8,9 +8,8 @@ use crate::weapons::battlepass::AUTUMNTRACE;
 use crate::weapons::broadblade::{KUMOKIRI, STARFIELD_CALIBRATOR, WILDFIRE_MARK};
 use crate::weapons::standard::{DISCORD, LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
-const CHISA_ACTION: Action =
-    Action { element: HAVOC, scaling: Scaling::Atk, renames: &[(Forte2, Kind::None), (Forte3, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..CHISA_ACTION };
+const CHISA_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..CHISA_ACTION };
 
 static CHAINSAW_MODE: Gear = Gear { name: "Chisa: Chainsaw Mode", ..BUFF };
 static RENDING_LUNGE_READY: Gear = Gear { name: "Chisa: Rending Lunge Ready", ..BUFF };
@@ -18,14 +17,11 @@ const READY_LUNGE: Gear = Gear { at_cast: &[Change { gives: &[own(&RENDING_LUNGE
 const MARK_SNARE: Gear = Gear { at_hit: &[Change { gives: &[enemy(&UNSEEN_SNARE)], ..CHANGE }], ..BUFF };
 const GIVE_HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
-static INTRO_CAST: Action = Action {
-    label: "Reverberance - Return",
-    cast: Cast::Intro,
-    plays: &[play(M1508, "1508600 AM_SkillQte")],
-    ..CHISA_ACTION
-};
+static INTRO_CAST: Action =
+    Action { label: "Reverberance - Return", plays: &[play(M1508, "1508600 AM_SkillQte")], ..CHISA_ACTION };
 static LAW_ZERO: Action = Action {
     label: "Unraveling - Law Zero",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[team(&RESONANT_THREAD_OF_CLOSURE)], ..CHANGE }], ..BUFF },
@@ -51,7 +47,6 @@ static BA2: Action = Action {
 };
 static DC: Action = Action {
     label: "Reign of Silence 2",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1508, "1508011 AM_Attack02_LimitDodge")],
     gear: READY_LUNGE,
     ..CHISA_ACTION
@@ -67,14 +62,12 @@ static MA: Action = Action {
 static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
 static HA: Action = Action {
     label: "Reign of Silence",
-    cast: Cast::Heavy,
     plays: &[play(M1508, "1508000 AM_H_Attack01")],
     end_position: Midair,
     ..CHISA_ACTION
 };
 static SEVERED_FACET: Action = Action {
     label: "Severed Facet (Mid-Air)",
-    cast: Cast::Heavy,
     plays: &[play(M1508, "1508016 AM_Attack_Ex2_Air")],
     after: &[&HA],
     cast_position: Midair,
@@ -83,7 +76,6 @@ static SEVERED_FACET: Action = Action {
 
 static EYE_OF_UNRAVELING: Action = Action {
     label: "Eye of Unraveling",
-    cast: Cast::Skill,
     plays: &[play(M1508, "1508200 AM_Skill01")],
     gear: Gear {
         at_cast: &[Change {
@@ -96,7 +88,6 @@ static EYE_OF_UNRAVELING: Action = Action {
     ..CHISA_ACTION
 };
 const CHAINSAW_ENTRY: Action = Action {
-    cast: Cast::Skill,
     cast_position: Grounded,
     needs: &[Need::Least(Forte1, 100.0)],
     gear: Gear {
@@ -122,7 +113,6 @@ static SERRATED_LOOP_HOLD: Action = Action {
 
 static MOMENT_OF_NIHILITY: Action = Action {
     label: "Moment of Nihility",
-    cast: Cast::Liberation,
     plays: &[play(M1508, "1508500 AM_Burst01")],
     bullets: &[Bullet { at: At::Frame(170), element: NONE, kind: NONE, subtype: NONE, at_hit: GIVE_HEAL, ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[own(&WOVEN_MYRIAD_CONVERGENCE)], ..CHANGE }], ..BUFF },
@@ -159,6 +149,7 @@ static SPREAD: Action = Action {
 };
 const SNIP_END: Action = Action {
     label: "Basic - Death Snip (End)",
+    cast: Cast::None,
     node: Node::Normal,
     bullets: &[Bullet { at: At::Effect(Heal), at_hit: GIVE_HEAL, ..BULLET }],
     input: Input::Auto,
@@ -184,7 +175,6 @@ static THREAD_WITHDRAWN: Action = Action {
 */
 
 const BLITZ: Action = Action {
-    cast: Cast::Basic,
     node: Node::Forte,
     holds: &[&CHAINSAW_MODE],
     gear: Gear {
@@ -216,7 +206,6 @@ static BLITZ2: Action = Action {
 };
 static BLITZ2_DODGE_COUNTER: Action = Action {
     label: "Sawring Blitz 2",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1508, "1508422 AM_Sp_Attack05_LimitDodge").first_hits(8)],
     ..BLITZ
 };
@@ -244,7 +233,6 @@ static BLITZ2_HOLD: Action = Action {
 };
 static BLITZ2_HOLD_DODGE_COUNTER: Action = Action {
     label: "Sawring Blitz 2 (Hold)",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1508, "1508422 AM_Sp_Attack05_LimitDodge")],
     input: Input::BasicHold,
     input_priority: 12,
@@ -269,6 +257,7 @@ const AFTER_STAGE_2: &[&Action] = &[
 ];
 static BLITZ3: Action = Action {
     label: "Sawring Blitz 3",
+    input: Input::Basic,
     plays: &[play(M1508, "1508403 AM_Sp_Attack03").first_hits(8)],
     input_priority: 1,
     after: AFTER_STAGE_2,
@@ -411,6 +400,7 @@ static DESOLATE_CORRIDORS: Gear = Gear {
 };
 static SNARE_STRIKE: Action = Action {
     label: "Basic - Unseen Snare (S1)",
+    element: HAVOC,
     kind: BASIC,
     scaling: Scaling::Fixed,
     bullets: &[Bullet { mv: Some(6180300.0), ..BULLET }],

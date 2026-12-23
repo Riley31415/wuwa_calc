@@ -8,11 +8,10 @@ use crate::weapons::battlepass::{AUREATE_ZENITH, AUTUMNTRACE};
 use crate::weapons::broadblade::{JINGRAN_SIG, THUNDERFLARE_DOMINION, VERDANT_SUMMIT};
 use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
-const KIT_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
-const YANG: Action = Action { holds: &[&YANG_FONT], ..KIT_ACTION };
-const YIN: Action = Action { holds: &[&YIN_VESSEL], ..KIT_ACTION };
-const YANG_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..YANG };
-const YIN_BASIC: Action = Action { cast: Cast::Basic, input_priority: 2, ..YIN };
+const YANG: Action = Action { holds: &[&YANG_FONT], ..ACTION };
+const YIN: Action = Action { holds: &[&YIN_VESSEL], ..ACTION };
+const YANG_BASIC: Action = Action { input_priority: 1, ..YANG };
+const YIN_BASIC: Action = Action { input_priority: 2, ..YIN };
 
 static YANG_FONT: Gear = Gear { name: "Jingran: Yang Font", lost_with_it: &[&YANG_CLEANSE], ..BUFF };
 static YIN_VESSEL: Gear = Gear { name: "Jingran: Yin Vessel", lost_with_it: &[&YIN_CLEANSE], ..BUFF };
@@ -50,11 +49,10 @@ static BA4: Action = Action {
 };
 const MA_DEF: Action = Action {
     label: "Edge of Life and Death Plunge",
-    cast: Cast::Basic,
     plays: &[play(M1212, "12120501 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..KIT_ACTION
+    ..ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
@@ -93,22 +91,13 @@ static DRINK_SOUL4: Action = Action {
     after: &[&DRINK_SOUL3, &NETHER_DIVE],
     ..YIN_BASIC
 };
-static LIGHT_WATCH: Action = Action {
-    label: "Light Watch",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1212, "12120105 AM_Attack_G_03_Child")],
-    ..YANG
-};
-static NETHER_DIVE: Action = Action {
-    label: "Nether Dive",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1212, "12120205 AM_Attack_N_03_Child")],
-    input_priority: 11,
-    ..YIN
-};
+static LIGHT_WATCH: Action =
+    Action { label: "Light Watch", plays: &[play(M1212, "12120105 AM_Attack_G_03_Child")], ..YANG };
+static NETHER_DIVE: Action =
+    Action { label: "Nether Dive", plays: &[play(M1212, "12120205 AM_Attack_N_03_Child")], input_priority: 11, ..YIN };
 static SHADOW_STEP: Action = Action {
     label: "Shadow Step",
-    cast: Cast::GroundDodge,
+    element: FUSION,
     kind: BASIC,
     scaling: Scaling::Fixed,
     plays: &[play(M1212, "12120901 AM_Move_F_G")],
@@ -119,18 +108,12 @@ static SHADOW_STEP: Action = Action {
     cast_position: Grounded,
     lacks: GROUND.lacks,
     gear: GROUND.gear,
-    ..KIT_ACTION
+    ..ACTION
 };
 
-const RISING_SKILL: Action = Action {
-    cast: Cast::Skill,
-    plays: &[play(M1212, "12120301 AM_Skill_G_01")],
-    cast_position: Grounded,
-    end_position: Midair,
-    ..KIT_ACTION
-};
-const FALLING_SKILL: Action =
-    Action { cast: Cast::Skill, input_priority: 1, cast_position: Midair, end_position: Grounded, ..KIT_ACTION };
+const RISING_SKILL: Action =
+    Action { plays: &[play(M1212, "12120301 AM_Skill_G_01")], cast_position: Grounded, end_position: Midair, ..ACTION };
+const FALLING_SKILL: Action = Action { input_priority: 1, cast_position: Midair, end_position: Grounded, ..ACTION };
 static SCORCHING_YANG: Action = Action {
     label: "Scorching Yang",
     holds: &[&YANG_FONT],
@@ -160,24 +143,22 @@ static NETHERWORLD_TRAVERSE: Action = Action {
 
 static BURIAL_OF_THOUSAND_SOULS: Action = Action {
     label: "Burial of Thousand Souls",
-    cast: Cast::Liberation,
     plays: &[play(M1212, "12120801 AM_Burst01")],
     casts: &[(Forte1, 200.0)],
-    ..KIT_ACTION
+    ..ACTION
 };
 const CHIMEI_DEF: Action = Action {
     label: "Liberation - Chimei Wangliang",
     node: Node::Liberation,
-    plays: &[play(M1212, "bullet 1212080114").later(54)],
+    plays: &[play(M1212, "bullet 1212080114").later(33)],
     bullets: &[Bullet { at: At::Hit(1), commit: Some(0), ..BULLET }],
-    ..KIT_ACTION
+    ..ACTION
 };
 static CHIMEI_WANGLIANG: Action = CHIMEI_DEF;
 static PARADE_CHIMEI_WANGLIANG: Action = Action { field: true, ..CHIMEI_DEF };
 
 static QUESTION_THE_TOMBS: Action = Action {
     label: "Question the Tombs",
-    cast: Cast::Intro,
     plays: &[play(M1212, "12121001 AM_Skill_Qte_G")],
     gear: Gear {
         on_cast: Some(|f| {
@@ -189,17 +170,17 @@ static QUESTION_THE_TOMBS: Action = Action {
         }),
         ..BUFF
     },
-    ..KIT_ACTION
+    ..ACTION
 };
 static RISING_FORTUNE: Action = Action {
     label: "Rising Fortune and Ebbing Evil",
+    input: Input::SwapOut,
     cast: Cast::Outro,
-    kind: OUTRO,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(79500.0), ..BULLET }],
+    plays: &[play(M1212, "damage 1212201001").apart()],
     empties: &[Forte2],
     gear: Gear { at_cast: &[Change { takes: &[own(&FORTUNE_IN_DISGUISE)], ..CHANGE }], ..BUFF },
-    ..KIT_ACTION
+    ..ACTION
 };
 
 fn burn_life(f: &mut Fight) {
@@ -208,16 +189,17 @@ fn burn_life(f: &mut Fight) {
         return;
     }
     f.apply(&FIRE_OF_LIFE, 1);
-    f.queue(&CHIMEI_WANGLIANG);
     let refund = if essence > 2500.0 { 200.0 } else { 0.0 };
     f.gain(&[(Forte1, refund), (Forte2, -2500.0)]);
 }
+const LAUNCHES_CHIMEI: &[Change] =
+    &[Change { when: Trigger::Held(&FIRE_OF_LIFE), plays: &[&CHIMEI_WANGLIANG], ..CHANGE }];
 const FORTE_HEAVY: Action = Action {
-    cast: Cast::Heavy,
     node: Node::Forte,
     needs: &[Need::Least(Forte1, 300.0)],
     casts: &[(Forte2, 0.0), (Energy, 0.0)],
-    ..KIT_ACTION
+    bullets: &[Bullet { at: At::Hit(1), at_hit: LAUNCHES_CHIMEI, ..BULLET }],
+    ..ACTION
 };
 static STARDOME_MEANDER: Action = Action {
     label: "Stardome Meander",
@@ -380,19 +362,20 @@ static S4: Gear = Gear {
     ..PIECE
 };
 static S5: Gear = Gear { name: "Jingran S5: Ends Return to Beginnings, Truth of Life Laid Bare", ..PIECE };
+static PARADE_GAP: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
 static PARADE_OF_THOUSAND_SOULS: Gear = Gear {
     name: "Jingran S6: Parade of Thousand Souls",
     max_stacks: 8,
     duration: Duration::Frames(60 * 15),
-    at_cast: &[Change {
-        when: Trigger::All(&[
-            Trigger::Not(&Trigger::Action(&[&BURIAL_OF_THOUSAND_SOULS, &CHIMEI_WANGLIANG, &PARADE_CHIMEI_WANGLIANG])),
-            Trigger::If(|f| !f.press.shots.is_empty()),
-        ]),
-        takes: &[own(&PARADE_OF_THOUSAND_SOULS).n(1)],
-        plays: &[&PARADE_CHIMEI_WANGLIANG],
-        ..CHANGE
-    }],
+    on_dealt: Some(|f| {
+        let ghost = f.runs_any(&[&BURIAL_OF_THOUSAND_SOULS, &CHIMEI_WANGLIANG, &PARADE_CHIMEI_WANGLIANG]);
+        if ghost || f.is_held(&PARADE_GAP) {
+            return;
+        }
+        f.queue(&PARADE_CHIMEI_WANGLIANG);
+        f.apply(&PARADE_GAP, 1);
+        f.remove(&PARADE_OF_THOUSAND_SOULS, 1);
+    }),
     ..BUFF
 };
 static S6: Gear = Gear {

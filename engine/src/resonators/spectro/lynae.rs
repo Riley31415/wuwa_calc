@@ -11,25 +11,19 @@ use crate::solve::loadout::{EchoSet, LOADOUT, Loadout, five};
 use crate::weapons::pistol::SPECTRUM_BLASTER;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
-const LYNAE_ACTION: Action = Action {
-    element: SPECTRO,
-    scaling: Scaling::Atk,
-    renames: &[(Forte1, Forte2), (Forte2, Forte1), (Forte3, Kind::None)],
-    ..ACTION
-};
+const LYNAE_ACTION: Action = Action { renames: &[(Forte1, Forte2), (Forte2, Forte1), (Forte3, Kind::None)], ..ACTION };
 const OVERFLOW: &[Bullet] = &[Bullet { at: At::Effect(Forte2), ..BULLET }];
 
 static KALEIDOSCOPIC_PARADE: Gear = Gear { name: "Lynae: Kaleidoscopic Parade", ..BUFF };
 static VIVID_TOMORROW_READY: Gear = Gear { name: "Lynae: To a Vivid Tomorrow! Ready", ..BUFF };
 
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, ..LYNAE_ACTION };
 const BA1_DEF: Action = Action {
     label: "Chroma Drift 1",
     plays: &[play(M1509, "1509001 AM_Attack01")],
     cast_position: Grounded,
     lacks: &[&KALEIDOSCOPIC_PARADE],
     bullets: OVERFLOW,
-    ..BASIC_ATTACK
+    ..LYNAE_ACTION
 };
 static BA1: Action = BA1_DEF;
 static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
@@ -38,7 +32,7 @@ static BA2: Action = Action {
     plays: &[play(M1509, "1509002 AM_Attack02")],
     input_priority: 1,
     after: &[&BA1, &LYNAE_STYLE_PALETTES],
-    ..BASIC_ATTACK
+    ..LYNAE_ACTION
 };
 static BA3: Action = Action {
     label: "Chroma Drift 3",
@@ -46,11 +40,10 @@ static BA3: Action = Action {
     input_priority: 1,
     after: &[&BA2],
     bullets: OVERFLOW,
-    ..BASIC_ATTACK
+    ..LYNAE_ACTION
 };
 static DC: Action = Action {
     label: "Chroma Drift",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1509, "1509006 AM_Attack03_SF")],
     bullets: OVERFLOW,
     ..LYNAE_ACTION
@@ -61,15 +54,16 @@ const MA_DEF: Action = Action {
     cast_position: Midair,
     end_position: Grounded,
     bullets: OVERFLOW,
-    ..BASIC_ATTACK
+    ..LYNAE_ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
-const SPARK_LV3: Bullet =
-    Bullet { mv: Some(27778.0), gives: &[(Energy, 411.0), (Concerto, 1480.0), (Offtune, 13150.0)], ..BULLET };
+const SPARK_HIT: Hit = play(M1509, "damage 15090230012").hits[0];
+const SPARK_LV3: Bullet = Bullet { mv: Some(SPARK_HIT.mv), gives: SPARK_HIT.gives, ..BULLET };
 static SPARK_COLLISION: Action = Action {
     label: "Spark Collision Lv. 3",
+    input: Input::BasicHold,
     cast: Cast::Heavy,
     plays: &[play(M1509, "1509023 AM_Skill02_End")],
     lacks: &[&KALEIDOSCOPIC_PARADE],
@@ -83,7 +77,7 @@ static SPARK_COLLISION: Action = Action {
     ..LYNAE_ACTION
 };
 
-const IN_PARADE: Action = Action { holds: &[&KALEIDOSCOPIC_PARADE], input_priority: 3, ..BASIC_ATTACK };
+const IN_PARADE: Action = Action { holds: &[&KALEIDOSCOPIC_PARADE], input_priority: 3, ..LYNAE_ACTION };
 const KBA1_DEF: Action = Action {
     label: "Kaleidoscopic Parade 1",
     plays: &[play(M1509, "1509031 AM_Attack06")],
@@ -120,7 +114,6 @@ static KBA5: Action = Action {
 };
 static KHA: Action = Action {
     label: "Kaleidoscopic Parade (Ground)",
-    cast: Cast::Heavy,
     plays: &[play(M1509, "1509040 AM_AttackL02_F"), play(M1509, "1509040 AM_AttackL02_End")],
     input_priority: 1,
     cast_position: Grounded,
@@ -137,7 +130,6 @@ const LEAP: Action = Action {
 static POLYCHROME_LEAP1: Action = Action {
     label: "Polychrome Leap 1",
     plays: &[play(M1509, "1509025 AM_Skill08")],
-    input: Input::Jump,
     input_priority: 0,
     cast_position: Position::Any,
     end_position: Midair,
@@ -172,7 +164,6 @@ const TRUE_COLORS: Trigger = Trigger::Action(&[&IRIDESCENT_SPLASH, &VISUAL_IMPAC
 static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 6, ..COOLDOWN };
 const PALETTES_DEF: Action = Action {
     label: "Lynae-Style Palettes",
-    cast: Cast::Skill,
     plays: &[play(M1509, "1509008 AM_Skill01")],
     shared_cooldown: Some(&SKILL_COOLDOWN),
     bullets: OVERFLOW,
@@ -188,7 +179,6 @@ static LYNAE_STYLE_PALETTES_HOLD: Action = Action {
 };
 static ADDITIVE_COLOR: Action = Action {
     label: "Additive Color",
-    cast: Cast::Skill,
     plays: &[play(M1509, "1509008 AM_Skill02_EndE")],
     input_priority: 1,
     cast_position: Grounded,
@@ -198,7 +188,6 @@ static ADDITIVE_COLOR: Action = Action {
 
 static PRISMATIC_OVERBLAST_CAST: Action = Action {
     label: "Prismatic Overblast",
-    cast: Cast::Liberation,
     plays: &[play(M1509, "1509005 AM_Burst01")],
     gear: Gear {
         at_cast: &[Change { gives: &[team(&PRISMATIC_OVERBLAST), own(&VIVID_TOMORROW_READY)], ..CHANGE }],
@@ -213,16 +202,13 @@ static VIVID_TOMORROW: Action = Action {
     after: &[&PRISMATIC_OVERBLAST_CAST],
     holds: &[&VIVID_TOMORROW_READY],
     gear: Gear { at_cast: &[Change { takes: &[own(&VIVID_TOMORROW_READY)], ..CHANGE }], ..BUFF },
-    ..BASIC_ATTACK
-};
-static TIME_TO_SHOW_SOME_COLORS: Action = Action {
-    label: "Time to Show Some Colors!",
-    cast: Cast::Intro,
-    plays: &[play(M1509, "1509044 AM_SkillQte01")],
     ..LYNAE_ACTION
 };
+static TIME_TO_SHOW_SOME_COLORS: Action =
+    Action { label: "Time to Show Some Colors!", plays: &[play(M1509, "1509044 AM_SkillQte01")], ..LYNAE_ACTION };
 static LETS_HIT_THE_ROAD: Action = Action {
     label: "Let's Hit the Road!",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1509, "1509038 AM_SkillQte02")],
     gear: Gear {
@@ -236,12 +222,12 @@ static LETS_HIT_THE_ROAD: Action = Action {
 };
 static SPECTRAL_ANALYSIS: Action = Action {
     label: "Spectral Analysis",
+    input: Input::None,
     cast: Cast::RuptureResponse,
-    kind: RUPTURE,
     node: Node::Forte,
     scaling: Scaling::Tune,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(188075.0), ..BULLET }],
+    plays: &[play(M1509, "bullet 1509056001").apart()],
     ..LYNAE_ACTION
 };
 

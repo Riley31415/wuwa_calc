@@ -11,8 +11,7 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::{EMERALD_OF_GENESIS, LASER_SHEARER};
 use crate::weapons::sword::{GLINT_OF_CLOUDS, RED_SPRING};
 
-const QINGXIAO_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..QINGXIAO_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static EPHEMERAL_TRANSCENDENCE: Gear = Gear { name: "Qingxiao: Ephemeral Transcendence", ..BUFF };
 static ASCENDANT_READY: Gear = Gear {
@@ -63,7 +62,6 @@ static MA3: Action = Action {
 static MA3_SKILL: Action = Action {
     label: "Stringblade 3 (Skill)",
     plays: &[play(M1413, "14130114 AM_AirAttack02_2"), play(M1413, "14130114 AM_AirAttack02_End midair")],
-    input: Input::Skill,
     input_priority: 0,
     cast_position: Midair,
     end_position: Grounded,
@@ -72,7 +70,6 @@ static MA3_SKILL: Action = Action {
 static PLUNGE: Action = Action {
     label: "Plunging Attack",
     plays: &[play(M1413, "14130110 AM_AirAttack_End midair")],
-    input: Input::Jump,
     also: &[Input::SwapIn],
     input_priority: 0,
     cast_position: Midair,
@@ -91,12 +88,11 @@ static DC: Action = Action {
     cast: Cast::DodgeCounter,
     plays: &[play(M1413, "1413030 AM_Attack03 极限闪避反击")],
     gear: READIES_ASCENDANT,
-    ..QINGXIAO_ACTION
+    ..ACTION
 };
 
 static STRINGBLADE_HEAVY: Action = Action {
     label: "Stringblade",
-    cast: Cast::Heavy,
     plays: &[play(M1413, "1413070 AM_Skill01")],
     end_position: Midair,
     needs: &[Need::Least(Forte1, 10000.0), Need::Least(Forte2, 10000.0)],
@@ -120,12 +116,11 @@ static STRINGBLADE_HEAVY: Action = Action {
         ..BULLET
     }],
     gear: Gear { at_cast: &[Change { gives: &[own(&EPHEMERAL_TRANSCENDENCE)], ..CHANGE }], ..BUFF },
-    ..QINGXIAO_ACTION
+    ..ACTION
 };
 
 static JUDGEMENT: Action = Action {
     label: "Severing Note: Judgement",
-    cast: Cast::Skill,
     plays: &[play(M1413, "1413060 AM_AttackSpecial02")],
     cast_position: Grounded,
     casts: &[(Forte1, 0.0)],
@@ -137,7 +132,7 @@ static JUDGEMENT: Action = Action {
         gives: &[(Forte1, 4500.0)],
         ..BULLET
     }],
-    ..QINGXIAO_ACTION
+    ..ACTION
 };
 static BA4: Action = Action {
     label: "Stringblade 4",
@@ -147,18 +142,16 @@ static BA4: Action = Action {
 };
 static ASCENDANT: Action = Action {
     label: "Severing Note: Ascendant",
-    cast: Cast::Skill,
     plays: &[play(M1413, "1413050 AM_AttackSpecial01")],
     input_priority: 1,
     after: &[&BA2, &BA3, &DC],
     cast_position: Grounded,
     holds: &[&ASCENDANT_READY],
     end_position: Midair,
-    ..QINGXIAO_ACTION
+    ..ACTION
 };
 
 const EPHEMERAL: Action = Action {
-    kind: BASIC,
     input_priority: 3,
     holds: &[&EPHEMERAL_TRANSCENDENCE],
     end_position: Midair,
@@ -183,6 +176,9 @@ macro_rules! hits {
 }
 static EPHEMERAL1: Action = Action {
     label: "Ephemeral Transcendence 1",
+    element: AERO,
+    kind: BASIC,
+    scaling: Scaling::Atk,
     plays: &[play(M1413, "1413080 AM_AttackEX01")],
     also: &[Input::SwapIn],
     input_priority: 2,
@@ -195,6 +191,9 @@ static EPHEMERAL1: Action = Action {
 };
 static EPHEMERAL2: Action = Action {
     label: "Ephemeral Transcendence 2",
+    element: AERO,
+    kind: BASIC,
+    scaling: Scaling::Atk,
     plays: &[play(M1413, "1413081 AM_AttackEX02")],
     after: &[&EPHEMERAL1],
     bullets: hits![
@@ -208,6 +207,9 @@ static EPHEMERAL2: Action = Action {
 };
 static EPHEMERAL3: Action = Action {
     label: "Ephemeral Transcendence 3",
+    element: AERO,
+    kind: BASIC,
+    scaling: Scaling::Atk,
     plays: &[play(M1413, "1413082 AM_AttackEX03")],
     after: &[&EPHEMERAL2],
     bullets: hits![
@@ -221,6 +223,9 @@ static EPHEMERAL3: Action = Action {
 };
 static EPHEMERAL4: Action = Action {
     label: "Ephemeral Transcendence 4",
+    element: AERO,
+    kind: BASIC,
+    scaling: Scaling::Atk,
     plays: &[play(M1413, "1413083 AM_AttackEX04")],
     after: &[&EPHEMERAL3],
     bullets: hits![
@@ -234,6 +239,9 @@ static EPHEMERAL4: Action = Action {
 };
 static EPHEMERAL_DODGE_COUNTER: Action = Action {
     label: "Ephemeral Transcendence",
+    element: AERO,
+    kind: BASIC,
+    scaling: Scaling::Atk,
     cast: Cast::DodgeCounter,
     plays: &[play(M1413, "1413083 AM_AttackEX04")],
     input_priority: 11,
@@ -248,7 +256,6 @@ static EPHEMERAL_DODGE_COUNTER: Action = Action {
 };
 static HEAVENS_RECKONING: Action = Action {
     label: "Heaven's Reckoning",
-    cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1413, "14130100 AM_Skill02")],
     end_position: Midair,
@@ -260,38 +267,36 @@ static HEAVENS_RECKONING: Action = Action {
         at_cast: &[Change { takes: &[own(&HEAVENS_CLARITY), own(&EPHEMERAL_TRANSCENDENCE)], ..CHANGE }],
         ..BUFF
     },
-    ..QINGXIAO_ACTION
+    ..ACTION
 };
 
 static BILLOWS_BENEATH_HEAVEN: Action = Action {
     label: "Billows Beneath Heaven",
-    cast: Cast::Liberation,
     plays: &[play(M1413, "14130140 AM_Burst01")],
     end_position: Grounded,
     gear: Gear { at_cast: &[Change { gives: &[own(&HEAVENS_CLARITY)], ..CHANGE }], ..BUFF },
-    ..QINGXIAO_ACTION
+    ..ACTION
 };
 static TONALITY_SHIFT: Action = Action {
     label: "Tonality Shift",
-    cast: Cast::Intro,
     plays: &[play(M1413, "14130150 AM_QTE")],
     end_position: Midair,
     gear: Gear { at_cast: &[Change { gives: &[own(&RESONANT_CHIME)], ..CHANGE }], ..BUFF },
-    ..QINGXIAO_ACTION
+    ..ACTION
 };
 static JUQUE_PERDITION: Action = Action {
     label: "Basic - Juque Perdition (S1)",
     node: Node::Normal,
     plays: &[play(M1413, "bullet 1413019001").apart()],
-    ..QINGXIAO_ACTION
+    ..ACTION
 };
 static LINGERING_SONG: Action = Action {
     label: "Lingering Song",
+    input: Input::SwapOut,
     cast: Cast::Outro,
-    kind: OUTRO,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(80000.0), ..BULLET }],
-    ..QINGXIAO_ACTION
+    plays: &[play(M1413, "bullet 1413018001").apart()],
+    ..ACTION
 };
 static STRINGBLADE_BREAK: Action = tune_break(
     120,

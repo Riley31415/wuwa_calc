@@ -27,8 +27,8 @@ in `engine/`:
   leaves one out, gives its three caps as `max_forte: Some(..)`
 - `body: Some(..)` is for a kit that plays another body's moves than its id's (Spectro Rover, id 1501 with the female
   1502's)
-- a play's hits bring their damage type, one each. a cast gives none: a hit the kit writes by hand (`At::Frame`,
-  `At::BehindEach`) needs a `kind`, on its bullet or on its action. an action's `kind` also stands over its plays'
+- a play's hits bring their element, damage type, subtype and scaling, one each. a cast gives none: a hit the kit writes by hand
+  (`At::Frame`, `At::BehindEach`) needs them on its bullet or on its action. an action's also stand over its plays'
 - a play that deals another type in some state has its own key: name that one, not a `kind` (Camellya's Pruning)
 
 # gear

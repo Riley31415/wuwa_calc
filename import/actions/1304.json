@@ -43,9 +43,9 @@
   "1304601 AM_AirSkill03_LimitDodge": {"cast": "DodgeCounter", "input": "Basic", "castPriority": 2, "endSkill": 87, "animPriority": {"0": 2}, "hits": [{"hitFrame": 20, "mv": 4389, "concerto": 62, "offtune": 1962, "type": "Basic", "element": "Spectro", "scaling": "Atk"}, {"hitFrame": 49, "mv": 3292, "concerto": 46, "offtune": 1472, "type": "Basic", "element": "Spectro", "scaling": "Atk"}, {"hitFrame": 57, "mv": 3292, "concerto": 46, "offtune": 1472, "type": "Basic", "element": "Spectro", "scaling": "Atk"}, {"hitFrame": 70, "mv": 10971, "concerto": 154, "offtune": 4904, "type": "Basic", "element": "Spectro", "scaling": "Atk"}]},
   "1304800 AM_MoveF_Special": {"cast": "AirDodge", "input": "Dodge", "castPriority": 7, "chainFrame": 20, "endSkill": 54, "blocks": {"swap": 12}, "animPriority": {"0": 7, "18": 0}, "onCast": {"stamina": -2000}},
   "1304801 AM_MoveB_Special": {"cast": "AirDodge", "input": "Dodge", "castPriority": 7, "chainFrame": 20, "endSkill": 54, "blocks": {"swap": 12}, "animPriority": {"0": 7, "18": 0}, "onCast": {"stamina": -2000}},
-  "1304900 AirSkill03_suiguangfei": {"cast": "Basic", "input": "Basic", "endSkill": 192, "animPriority": {"0": 0}},
-  "1304901 AM_MoveF_Special_N": {"cast": "AirDodge", "input": "Dodge", "castPriority": 7, "chainFrame": 20, "endSkill": 54, "blocks": {"swap": 12}, "animPriority": {"0": 7, "18": 0}, "onCast": {"stamina": -2000}},
-  "1304902 AM_MoveB_Special_N": {"cast": "AirDodge", "input": "Dodge", "castPriority": 7, "chainFrame": 20, "endSkill": 54, "blocks": {"swap": 12}, "animPriority": {"0": 7, "18": 0}, "onCast": {"stamina": -2000}},
+  "1304900 AirSkill03_suiguangfei": {"cast": "Basic", "endSkill": 192, "animPriority": {"0": 0}},
+  "1304901 AM_MoveF_Special_N": {"cast": "AirDodge", "castPriority": 7, "chainFrame": 20, "endSkill": 54, "blocks": {"swap": 12}, "animPriority": {"0": 7, "18": 0}, "onCast": {"stamina": -2000}},
+  "1304902 AM_MoveB_Special_N": {"cast": "AirDodge", "castPriority": 7, "chainFrame": 20, "endSkill": 54, "blocks": {"swap": 12}, "animPriority": {"0": 7, "18": 0}, "onCast": {"stamina": -2000}},
   "1304991 AM_Execute01": {"cast": "TuneBreak", "input": "TuneBreak", "castPriority": 11, "endSkill": 94, "blocks": {"swap": 94}, "animPriority": {"0": 11}, "timestop": [0, 94], "motionStop": [0, 65]},
   "1304992 AM_Execute02": {"cast": "TuneBreak", "input": "TuneBreak", "castPriority": 11, "endSkill": 94, "blocks": {"swap": 94}, "animPriority": {"0": 11}, "timestop": [0, 94], "motionStop": [0, 65]}
 }

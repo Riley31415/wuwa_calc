@@ -6,9 +6,8 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::gauntlet::SOLSWORN_CIPHERS;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
-const SIGRIKA_ACTION: Action =
-    Action { element: AERO, scaling: Scaling::Atk, renames: &[(Forte2, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 2, ..SIGRIKA_ACTION };
+const SIGRIKA_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 2, ..SIGRIKA_ACTION };
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
 static DECIPHER: Gear = Gear {
@@ -133,7 +132,6 @@ static MA: Action = Action {
 };
 static MIDAIR_COUNTER: Action = Action {
     label: "One, Two, Three (Mid-Air)",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1412, "1412603 AM_DodgeAirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -141,17 +139,11 @@ static MIDAIR_COUNTER: Action = Action {
 };
 static DC: Action = Action {
     label: "One, Two, Three",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1412, "1412601 AM_Dodgeatk")],
     cast_position: Grounded,
     ..SIGRIKA_ACTION
 };
-static HA: Action = Action {
-    label: "One, Two, Three",
-    cast: Cast::Heavy,
-    plays: &[play(M1412, "1412201 AM_Skill_2")],
-    ..SIGRIKA_ACTION
-};
+static HA: Action = Action { label: "One, Two, Three", plays: &[play(M1412, "1412201 AM_Skill_2")], ..SIGRIKA_ACTION };
 const BA2_DEF: Action =
     Action { label: "One, Two, Three 2", plays: &[play(M1412, "1412002 AM_Attack02")], ..BASIC_ATTACK };
 static BA2: Action =
@@ -179,12 +171,8 @@ static BA4: Action = Action {
     ..BASIC_ATTACK
 };
 
-const ELUCIDATED_DEF: Action = Action {
-    label: "Elucidated",
-    cast: Cast::Basic,
-    plays: &[play(M1412, "1412005 AM_Attack04_burst")],
-    ..SIGRIKA_ACTION
-};
+const ELUCIDATED_DEF: Action =
+    Action { label: "Elucidated", plays: &[play(M1412, "1412005 AM_Attack04_burst")], ..SIGRIKA_ACTION };
 static ELUCIDATED: Action =
     Action { input_priority: 3, cast_position: Grounded, holds: DECIPHERING, bullets: GAINS_TRUST, ..ELUCIDATED_DEF };
 static ELUCIDATED_CONVERGENT: Action = Action {
@@ -203,12 +191,8 @@ static ELUCIDATED_DIVERGENT: Action = Action {
     bullets: TRUST_DIVERGENT,
     ..ELUCIDATED_DEF
 };
-const DECIPHER_COUNTER_DEF: Action = Action {
-    label: "Decipher",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1412, "1412602 AM_Dodgeatk_A5")],
-    ..SIGRIKA_ACTION
-};
+const DECIPHER_COUNTER_DEF: Action =
+    Action { label: "Decipher", plays: &[play(M1412, "1412602 AM_Dodgeatk_A5")], ..SIGRIKA_ACTION };
 static DECIPHER_COUNTER: Action =
     Action { cast_position: Grounded, holds: DECIPHERING, bullets: GAINS_TRUST, ..DECIPHER_COUNTER_DEF };
 static DECIPHER_COUNTER_CONVERGENT: Action = Action {
@@ -229,13 +213,9 @@ static DECIPHER_COUNTER_DIVERGENT: Action = Action {
 };
 
 static BOOMY_BOOM: Action =
-    Action { label: "BOOMY BOOM!", cast: Cast::Skill, plays: &[play(M1412, "1412100 AM_Skill01")], ..SIGRIKA_ACTION };
-const BIG_BOOMY_BOOM_DEF: Action = Action {
-    label: "BIG BOOMY BOOM!",
-    cast: Cast::Skill,
-    plays: &[play(M1412, "1412101 AM_Attack02_wind")],
-    ..SIGRIKA_ACTION
-};
+    Action { label: "BOOMY BOOM!", plays: &[play(M1412, "1412100 AM_Skill01")], ..SIGRIKA_ACTION };
+const BIG_BOOMY_BOOM_DEF: Action =
+    Action { label: "BIG BOOMY BOOM!", plays: &[play(M1412, "1412101 AM_Attack02_wind")], ..SIGRIKA_ACTION };
 static BIG_BOOMY_BOOM: Action = Action {
     input_priority: 1,
     cast_position: Grounded,
@@ -259,12 +239,8 @@ static BIG_BOOMY_BOOM_DIVERGENT: Action = Action {
     bullets: ANSWER_DIVERGENT,
     ..BIG_BOOMY_BOOM_DEF
 };
-const SOLISKIN_TO_THE_AID_DEF: Action = Action {
-    label: "Soliskin to the Aid",
-    cast: Cast::Skill,
-    plays: &[play(M1412, "1412102 AM_Attack03_knife")],
-    ..SIGRIKA_ACTION
-};
+const SOLISKIN_TO_THE_AID_DEF: Action =
+    Action { label: "Soliskin to the Aid", plays: &[play(M1412, "1412102 AM_Attack03_knife")], ..SIGRIKA_ACTION };
 static SOLISKIN_TO_THE_AID: Action = Action {
     input_priority: 4,
     cast_position: Grounded,
@@ -317,12 +293,15 @@ fn rune_form(f: &Fight, [plain, convergent, divergent]: [&'static Action; 3]) ->
 }
 static ANY_ELUCIDATED: Action = Action {
     label: "Elucidated Resolver",
+    input: Input::Basic,
+    cast_priority: 2,
     cast: Cast::Basic,
     resolve: Some(|f, _| rune_form(f, [&ELUCIDATED, &ELUCIDATED_CONVERGENT, &ELUCIDATED_DIVERGENT])),
     ..ACTION
 };
 static ANY_DECIPHER_SKILL: Action = Action {
     label: "Decipher Skill Resolver",
+    input: Input::Skill,
     cast: Cast::Skill,
     resolve: Some(|f, _| {
         rune_form(
@@ -337,19 +316,25 @@ static ANY_DECIPHER_SKILL: Action = Action {
     ..ACTION
 };
 
-const RUNIC: Action = Action { node: Node::Forte, kind: ECHO, ..SIGRIKA_ACTION };
+const RUNIC: Action = Action { node: Node::Forte, ..SIGRIKA_ACTION };
 const fn runic_hit(at: i32, bullet: &str) -> Bullet {
     let hit = play(M1412, bullet).hits[0];
     Bullet { at: At::Frame(at), commit: Some(0), mv: Some(hit.mv), gives: hit.gives, ..BULLET }
 }
 static RUNIC_OUTBURST: Action = Action {
     label: "Forte - Runic Outburst",
+    element: AERO,
+    kind: ECHO,
+    scaling: Scaling::Atk,
     end_skill: Some(68),
     bullets: &[runic_hit(20, "bullet 141220241"), runic_hit(36, "bullet 141220242"), runic_hit(68, "bullet 141220243")],
     ..RUNIC
 };
 static RUNIC_CHAIN_WHIP: Action = Action {
     label: "Forte - Runic Chain Whip",
+    element: AERO,
+    kind: ECHO,
+    scaling: Scaling::Atk,
     end_skill: Some(66),
     bullets: &[
         runic_hit(6, "bullet 141220271"),
@@ -364,6 +349,9 @@ static RUNIC_CHAIN_WHIP: Action = Action {
 };
 static RUNIC_SOLISKIN: Action = Action {
     label: "Forte - Runic Soliskin",
+    element: AERO,
+    kind: ECHO,
+    scaling: Scaling::Atk,
     end_skill: Some(78),
     bullets: &[
         runic_hit(18, "bullet 141220281"),
@@ -380,7 +368,6 @@ const RUNICS: &[&Action] = &[&RUNIC_OUTBURST, &RUNIC_CHAIN_WHIP, &RUNIC_SOLISKIN
 const SCHEMATA_HIT: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte2, 50.0)], ..BULLET };
 const SCHEMATA: Action = Action {
     label: "Schemata of Runes",
-    cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1412, "1412202 AM_SpSkill")],
     input_priority: 2,
@@ -417,6 +404,7 @@ static SCHEMATA_CHAIN_WHIP: Action = Action {
 };
 static ANY_SCHEMATA: Action = Action {
     label: "Schemata of Runes Resolver",
+    input: Input::BasicHold,
     cast: Cast::Heavy,
     resolve: Some(|f, _| {
         let ready = [&SCHEMATA_OUTBURST, &SCHEMATA_SOLISKIN, &SCHEMATA_CHAIN_WHIP];
@@ -430,7 +418,6 @@ static LEARN_MY_TRUE_NAME: Action = Action {
     cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1412, "1412104 AM_Skill02")],
-    input: Input::SkillHold,
     needs: &[Need::Least(Forte2, 100.0)],
     casts: &[(Forte2, -100.0)],
     gear: Gear {
@@ -444,19 +431,15 @@ static LEARN_MY_TRUE_NAME: Action = Action {
 };
 static WHERE_TRUST_LEADS_ME: Action = Action {
     label: "Where Trust Leads Me!",
-    cast: Cast::Liberation,
     plays: &[play(M1412, "1412301 AM_Burst01")],
     gear: Gear { at_cast: &[Change { gives: &[own(&DIVERGENT)], ..CHANGE }], ..BUFF },
     ..SIGRIKA_ACTION
 };
-static SOLSWORN_ETYMOLOGY: Action = Action {
-    label: "Solsworn Etymology",
-    cast: Cast::Intro,
-    plays: &[play(M1412, "1412401 AM_Skill_Qte")],
-    ..SIGRIKA_ACTION
-};
+static SOLSWORN_ETYMOLOGY: Action =
+    Action { label: "Solsworn Etymology", plays: &[play(M1412, "1412401 AM_Skill_Qte")], ..SIGRIKA_ACTION };
 static IN_THIS_VERY_MOMENT: Action = Action {
     label: "In This Very Moment",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1412, "1412402 AM_OUT")],
     gear: Gear { on_cast: Some(|f| f.revoke(&SOLISKIN_ECHOES)), ..BUFF },

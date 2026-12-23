@@ -23,12 +23,18 @@ pub struct Hit {
     pub at: i32,
     pub commit: i32,
     pub mv: f64,
+    pub element: Tag,
     pub kind: Tag,
+    pub subtype: Tag,
+    pub scaling: Scaling,
     pub gives: &'static [(Kind, f64)],
 }
 // One montage of the game's, as wuwa_extract writes it to `import/`.
 #[derive(Clone, Copy)]
 pub struct Play {
+    // `Any` where the game names none: the kit does.
+    pub cast: Cast,
+    pub button: Input,
     pub cast_priority: i32,
     pub cooldown: Option<i32>,
     pub chain_frame: Option<i32>,
@@ -160,6 +166,8 @@ fn leak<T>(of: impl Iterator<Item = T>) -> &'static [T] {
     Vec::leak(of.collect())
 }
 const NO_PLAY: Play = Play {
+    cast: Cast::Any,
+    button: Input::Any,
     cast_priority: 0,
     cooldown: None,
     chain_frame: None,

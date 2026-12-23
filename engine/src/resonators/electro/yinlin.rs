@@ -9,8 +9,7 @@ use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{LETHEAN_ELEGY, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-const YINLIN_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..YINLIN_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static BA1: Action = Action {
     label: "Zapstring's Dance 1",
@@ -38,69 +37,51 @@ static BA4: Action = Action {
     after: &[&BA3, &RAGING_STORM],
     ..BASIC_ATTACK
 };
-static HA: Action = Action {
-    label: "Zapstring's Dance",
-    cast: Cast::Heavy,
-    plays: &[play(M1302, "1302010 AM_XuliAttack01")],
-    ..YINLIN_ACTION
-};
+static HA: Action = Action { label: "Zapstring's Dance", plays: &[play(M1302, "1302010 AM_XuliAttack01")], ..ACTION };
 static MA: Action = Action {
     label: "Zapstring's Dance Plunge",
-    cast: Cast::Basic,
     plays: &[play(M1302, "1302060 AM_Airattack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..YINLIN_ACTION
+    ..ACTION
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Zapstring's Dance",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1302, "1302070 AM_LimitAttack")],
-    ..YINLIN_ACTION
-};
+static DC: Action = Action { label: "Zapstring's Dance", plays: &[play(M1302, "1302070 AM_LimitAttack")], ..ACTION };
 
 static LIGHTNING_EXECUTION_READY: Gear =
     Gear { name: "Yinlin: Lightning Execution Ready", duration: Duration::Frames(60 * 8), lost_on_swap: true, ..BUFF };
 static MAGNETIC_ROAR: Action = Action {
     label: "Magnetic Roar",
-    cast: Cast::Skill,
     plays: &[play(M1302, "1302020 AM_Skill01")],
     gear: Gear {
         on_cast: Some(|f| f.hold(&EXECUTION_MODE, 4)),
         at_cast: &[Change { gives: &[own(&LIGHTNING_EXECUTION_READY)], ..CHANGE }],
         ..BUFF
     },
-    ..YINLIN_ACTION
+    ..ACTION
 };
 static LIGHTNING_EXECUTION: Action = Action {
     label: "Lightning Execution",
-    cast: Cast::Skill,
     plays: &[play(M1302, "1302021 AM_Skill02")],
     input_priority: 1,
     holds: &[&LIGHTNING_EXECUTION_READY],
     cooldown: Some(0),
     gear: Gear { at_cast: &[Change { takes: &[own(&LIGHTNING_EXECUTION_READY)], ..CHANGE }], ..BUFF },
-    ..YINLIN_ACTION
+    ..ACTION
 };
 static ELECTROMAGNETIC_BLAST: Action = Action {
     label: "Skill - Electromagnetic Blast",
     node: Node::Skill,
     plays: &[play(M1302, "bullet 1302020030").apart()],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 500.0)], ..BULLET }],
-    ..YINLIN_ACTION
+    ..ACTION
 };
-static THUNDERING_WRATH: Action = Action {
-    label: "Thundering Wrath",
-    cast: Cast::Liberation,
-    plays: &[play(M1302, "1302040 AM_Burst01")],
-    ..YINLIN_ACTION
-};
+static THUNDERING_WRATH: Action =
+    Action { label: "Thundering Wrath", plays: &[play(M1302, "1302040 AM_Burst01")], ..ACTION };
 
 const MARKED: Trigger = Trigger::Enemy(&SINNERS_MARK);
 static CHAMELEON_CIPHER: Action = Action {
     label: "Chameleon Cipher",
-    cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1302, "1302013 AM_Attack06")],
     input_priority: 1,
@@ -115,35 +96,30 @@ static CHAMELEON_CIPHER: Action = Action {
         }],
         ..BULLET
     }],
-    ..YINLIN_ACTION
+    ..ACTION
 };
 static JUDGMENT_STRIKE: Action = Action {
     label: "Forte - Judgment Strike",
     node: Node::Forte,
-    subtype: COORDINATED,
     plays: &[play(M1302, "bullet 1302020041").apart()],
     field: true,
-    ..YINLIN_ACTION
+    ..ACTION
 };
 static FURIOUS_THUNDER: Action = Action {
     label: "Skill - Furious Thunder (S6)",
     node: Node::Skill,
     plays: &[play(M1302, "bullet 1302020032").apart()],
-    ..YINLIN_ACTION
+    ..ACTION
 };
 
-static RAGING_STORM: Action = Action {
-    label: "Raging Storm",
-    cast: Cast::Intro,
-    plays: &[play(M1302, "1302050 AM_SkillQte")],
-    casts: &[(Energy, 800.0)],
-    ..YINLIN_ACTION
-};
+static RAGING_STORM: Action =
+    Action { label: "Raging Storm", plays: &[play(M1302, "1302050 AM_SkillQte")], casts: &[(Energy, 800.0)], ..ACTION };
 static STRATEGIST: Action = Action {
     label: "Strategist",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     gear: Gear { at_cast: &[Change { gives: &[qte(&YINLIN_OUTRO)], ..CHANGE }], ..BUFF },
-    ..YINLIN_ACTION
+    ..ACTION
 };
 
 static SINNERS_MARK: Gear = Gear {

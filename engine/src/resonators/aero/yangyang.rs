@@ -6,22 +6,17 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::{EMERALD_OF_GENESIS, OVERTURE};
 
-const YANGYANG_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..YANGYANG_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static CERULEAN_SONG: Action = Action {
-    label: "Cerulean Song",
-    cast: Cast::Intro,
-    plays: &[play(M1402, "1402601 AM_SkillQte")],
-    end_position: Midair,
-    ..YANGYANG_ACTION
-};
+static CERULEAN_SONG: Action =
+    Action { label: "Cerulean Song", plays: &[play(M1402, "1402601 AM_SkillQte")], end_position: Midair, ..ACTION };
 static WHISPERING_BREEZE: Action = Action {
     label: "Whispering Breeze",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte(&YANGYANG_OUTRO)], ..CHANGE }], ..BUFF },
-    ..YANGYANG_ACTION
+    ..ACTION
 };
 
 static BA1: Action = Action {
@@ -50,36 +45,25 @@ static BA4: Action = Action {
     after: &[&BA3],
     ..BASIC_ATTACK
 };
-static HA: Action = Action {
-    label: "Feather as Blade",
-    cast: Cast::Heavy,
-    plays: &[play(M1402, "1402100 AM_Skill02")],
-    ..YANGYANG_ACTION
-};
-static DC: Action = Action {
-    label: "Feather as Blade",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1402, "1402407 AM_Attack05_limitdodge")],
-    ..YANGYANG_ACTION
-};
+static HA: Action = Action { label: "Feather as Blade", plays: &[play(M1402, "1402100 AM_Skill02")], ..ACTION };
+static DC: Action =
+    Action { label: "Feather as Blade", plays: &[play(M1402, "1402407 AM_Attack05_limitdodge")], ..ACTION };
 static ZEPHYR_SONG: Action =
     Action { label: "Zephyr Song", plays: &[play(M1402, "1402007 AM_Attack06")], after: &[&HA, &DC], ..BASIC_ATTACK };
 const MA_DEF: Action = Action {
     label: "Feather as Blade Plunge",
-    cast: Cast::Basic,
     plays: &[play(M1402, "1402006 AM_AirAttack_End midair")],
     cast_position: Midair,
     needs: &[Need::Most(Forte1, 2.0)],
     end_position: Grounded,
-    ..YANGYANG_ACTION
+    ..ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
-const FULL_MELODIES: Action = Action { node: Node::Forte, needs: &[Need::Least(Forte1, 3.0)], ..YANGYANG_ACTION };
+const FULL_MELODIES: Action = Action { node: Node::Forte, needs: &[Need::Least(Forte1, 3.0)], ..ACTION };
 static STORMY_STRIKE: Action = Action {
     label: "Stormy Strike",
-    cast: Cast::Heavy,
     plays: &[play(M1402, "1402101 AM_Skill02_01"), play(M1402, "1402101 AM_Skill01_01")],
     input_priority: 1,
     end_position: Midair,
@@ -87,7 +71,6 @@ static STORMY_STRIKE: Action = Action {
 };
 static STORMY_STRIKE_COUNTER: Action = Action {
     label: "Stormy Strike",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1402, "1402408 AM_Attack05_limitdodge_Sp"), play(M1402, "1402408 AM_Skill01_01")],
     input_priority: 11,
     end_position: Midair,
@@ -95,7 +78,6 @@ static STORMY_STRIKE_COUNTER: Action = Action {
 };
 const FEATHER_RELEASE_DEF: Action = Action {
     label: "Feather Release",
-    cast: Cast::Basic,
     plays: &[play(M1402, "1402304 AM_AirAttack_Start_2"), play(M1402, "1402304 AM_AirAttack_End_2 midair")],
     input_priority: 1,
     cast_position: Midair,
@@ -107,19 +89,13 @@ static FEATHER_RELEASE: Action = FEATHER_RELEASE_DEF;
 static FEATHER_RELEASE_SWAP_IN: Action =
     Action { input: Input::SwapIn, form_of: Some(&FEATHER_RELEASE), ..FEATHER_RELEASE_DEF };
 
-static ZEPHYR_DOMAIN: Action = Action {
-    label: "Zephyr Domain",
-    cast: Cast::Skill,
-    plays: &[play(M1402, "1402401 AM_Skill01")],
-    casts: &[(Forte1, 1.0)],
-    ..YANGYANG_ACTION
-};
+static ZEPHYR_DOMAIN: Action =
+    Action { label: "Zephyr Domain", plays: &[play(M1402, "1402401 AM_Skill01")], casts: &[(Forte1, 1.0)], ..ACTION };
 static WIND_SPIRALS: Action = Action {
     label: "Wind Spirals",
-    cast: Cast::Liberation,
     plays: &[play(M1402, "1402300 AM_Burst01")],
     casts: &[(Energy, -10000.0)],
-    ..YANGYANG_ACTION
+    ..ACTION
 };
 
 static LAZULINE_MERCY: Gear = Gear {

@@ -8,10 +8,9 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::rectifier::FIRSTLIGHTS_HERALD;
 use crate::weapons::standard::VARIATION;
 
-const SUISUI_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
-const ZEPHYR_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..SUISUI_ACTION };
-const DRIZZLE: Action = Action { holds: &[&DRIZZLE_STANCE], node: Node::Forte, ..SUISUI_ACTION };
-const DRIZZLE_BASIC: Action = Action { cast: Cast::Basic, input_priority: 2, ..DRIZZLE };
+const ZEPHYR_BASIC: Action = Action { input_priority: 1, ..ACTION };
+const DRIZZLE: Action = Action { holds: &[&DRIZZLE_STANCE], node: Node::Forte, ..ACTION };
+const DRIZZLE_BASIC: Action = Action { input_priority: 2, ..DRIZZLE };
 
 static DRIZZLE_STANCE: Gear = Gear { name: "Suisui: Drizzle Stance", duration: Duration::Frames(60 * 15), ..BUFF };
 
@@ -45,35 +44,27 @@ static MA: Action = Action {
     ..ZEPHYR_BASIC
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: &[&DRIZZLE_STANCE], ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Zephyr Stance 3",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1110, "1110200 AM_SpDodge_2")],
-    ..SUISUI_ACTION
-};
+static DC: Action = Action { label: "Zephyr Stance 3", plays: &[play(M1110, "1110200 AM_SpDodge_2")], ..ACTION };
 static VERNAL_SCREEN_CD: Cooldown = Cooldown { frames: 60 * 6, ..COOLDOWN };
 static VERNAL_SCREEN_ZEPHYR: Action = Action {
     label: "Vernal Screen: Zephyr Stance",
-    cast: Cast::Skill,
     plays: &[play(M1110, "1110005 AM_Skill01_Lower")],
     shared_cooldown: Some(&VERNAL_SCREEN_CD),
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
-    ..SUISUI_ACTION
+    ..ACTION
 };
 
 static SKY_OVER_WATER_CD: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
 const ENTERS_DRIZZLE: Action = Action {
     end_position: Midair,
-    scaling: Scaling::Hp,
     gear: Gear {
         at_cast: &[Change { gives: &[own(&DRIZZLE_STANCE)], ..CHANGE }],
         at_hit: &[Change { gives: &[enemy(&CHAFE), team(&ENRICHMENT).n(2)], ..CHANGE }],
         ..BUFF
     },
-    ..SUISUI_ACTION
+    ..ACTION
 };
-const SPRING: Action =
-    Action { cast: Cast::Skill, needs: &[Need::Least(Forte1, 120.0)], input_priority: 1, ..ENTERS_DRIZZLE };
+const SPRING: Action = Action { needs: &[Need::Least(Forte1, 120.0)], input_priority: 1, ..ENTERS_DRIZZLE };
 static AWAKENING_SPRING: Action =
     Action { label: "Awakening Spring", plays: &[play(M1110, "1110010 AM_Skill02")], ..SPRING };
 static AWAKENING_SPRING_SKY: Action = Action {
@@ -112,17 +103,11 @@ static FBA4: Action = Action {
     gear: Gear { at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BUFF },
     ..DRIZZLE_BASIC
 };
-static FHA: Action = Action {
-    label: "Drizzle Stance",
-    cast: Cast::Heavy,
-    plays: &[play(M1110, "1110014 AM_HAttack2_3")],
-    end_position: Midair,
-    ..DRIZZLE
-};
+static FHA: Action =
+    Action { label: "Drizzle Stance", plays: &[play(M1110, "1110014 AM_HAttack2_3")], end_position: Midair, ..DRIZZLE };
 static ILLUMINATING_DEW: Action = Action {
     label: "Illuminating Dew",
     plays: &[play(M1110, "1110015 AM_Airattack_2_End")],
-    input: Input::BasicHold,
     input_priority: 1,
     after: &[&FHA],
     end_position: Grounded,
@@ -140,28 +125,25 @@ static SWALLOWS_CUT_SWAP_IN: Action =
     Action { cast_position: Midair, holds: &[&DRIZZLE_STANCE], ..on_input(&SWALLOWS_CUT, Input::SwapIn) };
 static VERNAL_SCREEN_DRIZZLE: Action = Action {
     label: "Vernal Screen: Drizzle Stance",
-    cast: Cast::Skill,
     plays: &[play(M1110, "1110105 AM_Skill01")],
     holds: &[&DRIZZLE_STANCE],
     end_position: Grounded,
     input_priority: 3,
     shared_cooldown: Some(&VERNAL_SCREEN_CD),
-    ..SUISUI_ACTION
+    ..ACTION
 };
 
 static SONG_OF_THOROUGHFARE: Action = Action {
     label: "Song of Thoroughfare",
-    cast: Cast::Liberation,
     plays: &[play(M1110, "1110016 AM_Burst01")],
     end_position: Midair,
     gear: Gear { at_cast: &[Change { gives: &[team(&CEASELESS_LANDSCAPE)], ..CHANGE }], ..BUFF },
-    ..SUISUI_ACTION
+    ..ACTION
 };
 static TINKLING_JADE: Action =
-    Action { label: "Tinkling Jade", cast: Cast::Intro, plays: &[play(M1110, "1110022 AM_QTE")], ..ENTERS_DRIZZLE };
+    Action { label: "Tinkling Jade", plays: &[play(M1110, "1110022 AM_QTE")], ..ENTERS_DRIZZLE };
 static TINKLING_JADE_SKY: Action = Action {
     label: "Tinkling Jade (Sky Over Water)",
-    cast: Cast::Intro,
     plays: &[play(M1110, "1110022 AM_QTE ceaf58f4")],
     input_priority: 1,
     shared_cooldown: Some(&SKY_OVER_WATER_CD),
@@ -185,6 +167,7 @@ static SPRINGS_BIRTH: Gear = coordinated("Suisui: Spring's Birth", 10, 120, &SUI
 
 static RIPPLING_WATERS: Action = Action {
     label: "Rippling Waters",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     empties: &[Forte2],
@@ -196,7 +179,7 @@ static RIPPLING_WATERS: Action = Action {
         }],
         ..BUFF
     },
-    ..SUISUI_ACTION
+    ..ACTION
 };
 static SUISUI_OUTRO: Gear =
     Gear { name: "Suisui: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 25.0, ANY)], ..BUFF };

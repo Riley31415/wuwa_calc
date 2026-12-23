@@ -12,9 +12,7 @@ static DEEP_MIND: Gear = Gear { name: "Suoming: Deep Mind", ..BUFF };
 static AWAKENED_MIND: Gear = Gear { name: "Suoming: Awakened Mind", ..BUFF };
 static ENGRAVED_HEART_READY: Gear = Gear { name: "Suoming: Engraved Heart Ready", ..BUFF };
 
-const SUOMING_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
-
-const FURLED: Action = Action { cast: Cast::Basic, holds: &[&AWAKENED_MIND], ..SUOMING_ACTION };
+const FURLED: Action = Action { holds: &[&AWAKENED_MIND], ..ACTION };
 static BA1: Action = Action {
     label: "Furled Canopy 1",
     plays: &[play(M1312, "1312001 AM_Attack01")],
@@ -40,19 +38,16 @@ static BA3: Action = Action {
 };
 static MA: Action = Action {
     label: "Furled Canopy Plunge",
-    cast: Cast::Basic,
     plays: &[play(M1312, "1312007 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..SUOMING_ACTION
+    ..ACTION
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
-static DC: Action =
-    Action { label: "Furled Canopy", cast: Cast::DodgeCounter, plays: &[play(M1312, "1312004 AM_Attack02")], ..FURLED };
+static DC: Action = Action { label: "Furled Canopy", plays: &[play(M1312, "1312004 AM_Attack02")], ..FURLED };
 
 static RIFT_CLEAVER: Action = Action {
     label: "Furled Canopy: Rift Cleaver",
-    cast: Cast::Skill,
     plays: &[play(M1312, "1312005 AM_Skill_02")],
     lacks: &[&ENGRAVED_HEART_READY],
     gear: Gear {
@@ -73,17 +68,17 @@ static RIFT_CLEAVER: Action = Action {
         }),
         ..BUFF
     },
-    ..SUOMING_ACTION
+    ..ACTION
 };
 static CRIMSON_GLEAM_PARRY: Action = Action {
     label: "Unfurled Canopy: Crimson Gleam",
-    cast: Cast::Skill,
+    input: Input::Auto,
     plays: &[play(M1312, "1312053 AM_AttackGP")],
     after: &[&RIFT_CLEAVER],
-    ..SUOMING_ACTION
+    ..ACTION
 };
 
-const UNFURLED: Action = Action { cast: Cast::Basic, input_priority: 1, holds: &[&DEEP_MIND], ..SUOMING_ACTION };
+const UNFURLED: Action = Action { input_priority: 1, holds: &[&DEEP_MIND], ..ACTION };
 static UBA1: Action = Action {
     label: "Unfurled Canopy 1",
     plays: &[play(M1312, "1312011 AM_Attack_II_01")],
@@ -112,7 +107,7 @@ static UBA4: Action = Action {
     after: &[&UBA3, &CRIMSON_GLEAM_PARRY],
     ..UNFURLED
 };
-const WHIRLING_THUNDER: Action = Action { input: Input::BasicHold, lacks: &[&ENGRAVED_HEART_READY], ..UNFURLED };
+const WHIRLING_THUNDER: Action = Action { lacks: &[&ENGRAVED_HEART_READY], ..UNFURLED };
 static UHA1: Action = Action {
     label: "Unfurled Canopy: Whirling Thunder 1",
     plays: &[play(M1312, "1312021 AM_Attack_III_01")],
@@ -121,13 +116,13 @@ static UHA1: Action = Action {
 };
 static UHA2: Action = Action {
     label: "Unfurled Canopy: Whirling Thunder 2",
+    input: Input::BasicHold,
     plays: &[play(M1312, "1312022 AM_Attack_III_02")],
     after: &[&UHA1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER],
     ..WHIRLING_THUNDER
 };
 static UDC: Action = Action {
     label: "Unfurled Canopy",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1312, "1312015 AM_Attack_II_02")],
     input_priority: 0,
     ..UNFURLED
@@ -136,19 +131,17 @@ const SEAL_MASTER_STAGES: Trigger = Trigger::Action(&[&UBA1, &UBA2, &UBA3, &UBA4
 
 static LIBERATION_CAST: Action = Action {
     label: "Umbral Canopy: Miasma Lock",
-    cast: Cast::Liberation,
     plays: &[play(M1312, "1312050 AM_Burst01")],
     holds: &[&DEEP_MIND],
     gear: Gear { at_cast: &[Change { gives: &[own(&UNISON)], ..CHANGE }], ..BUFF },
-    ..SUOMING_ACTION
+    ..ACTION
 };
 // Not COORDINATED: the game data does not mark it as coordinated damage.
 static THUNDER_CREST: Action = Action {
     label: "Liberation - Blight Rain, Miasmic Thunder",
-    kind: LIBERATION,
     plays: &[play(M1312, "1312073").apart()],
     field: true,
-    ..SUOMING_ACTION
+    ..ACTION
 };
 static BLIGHT_RAIN: Gear =
     coordinated("Suoming: Blight Rain, Miasmic Thunder", 6, 60, &SUOMING_RESONATOR, Fire::Play(&THUNDER_CREST))
@@ -160,13 +153,12 @@ fn enter_deep_mind(f: &mut Fight) {
     f.reset_cooldown(&RIFT_CLEAVER, i32::MAX / 2);
 }
 const FURLED_INTRO: Action = Action {
-    cast: Cast::Intro,
     plays: &[play(M1312, "1312040 AM_Skill_01_QTE")],
     casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
     empties: &[Forte1],
     lacks: &[&DEEP_MIND],
     end_position: Grounded,
-    ..SUOMING_ACTION
+    ..ACTION
 };
 static INTRO_FLASH_RIFT: Action = Action {
     label: "Furled Canopy: Flash Rift",
@@ -186,12 +178,8 @@ static INTRO_SEALED_DELUSION: Action = Action {
     },
     ..FURLED_INTRO
 };
-const UNFURLED_INTRO: Action = Action {
-    cast: Cast::Intro,
-    plays: &[play(M1312, "1312040 AM_Attack_III_01_QTE")],
-    casts: &[(Concerto, 1000.0)],
-    ..SUOMING_ACTION
-};
+const UNFURLED_INTRO: Action =
+    Action { plays: &[play(M1312, "1312040 AM_Attack_III_01_QTE")], casts: &[(Concerto, 1000.0)], ..ACTION };
 static INTRO_THUNDER_RENDING: Action =
     Action { label: "Unfurled Canopy: Thunder Rending", holds: &[&DEEP_MIND], ..UNFURLED_INTRO };
 static INTRO_WHIRLING_THUNDER: Action = Action {
@@ -204,13 +192,8 @@ static INTRO_WHIRLING_THUNDER: Action = Action {
 const INTROS: Trigger =
     Trigger::Action(&[&INTRO_FLASH_RIFT, &INTRO_THUNDER_RENDING, &INTRO_SEALED_DELUSION, &INTRO_WHIRLING_THUNDER]);
 
-const FULL_FORTE: Action = Action {
-    cast: Cast::Skill,
-    node: Node::Forte,
-    input_priority: 1,
-    needs: &[Need::Least(Forte1, 800.0)],
-    ..SUOMING_ACTION
-};
+const FULL_FORTE: Action =
+    Action { node: Node::Forte, input_priority: 1, needs: &[Need::Least(Forte1, 800.0)], ..ACTION };
 static SEALED_DELUSION: Action = Action {
     label: "Furled Canopy: Sealed Delusion",
     plays: &[play(M1312, "1312010 AM_Skill_01")],
@@ -228,7 +211,6 @@ static UNFORSAKEN_MIND: Action = Action {
 };
 static ENGRAVED_HEART: Action = Action {
     label: "Umbral Canopy: Engraved Heart",
-    cast: Cast::Basic,
     node: Node::Forte,
     plays: &[
         play(M1312, "1312031 AM_Attack_01_SP_Start"),
@@ -244,11 +226,12 @@ static ENGRAVED_HEART: Action = Action {
         at_end: &[Change { gives: &[own(&AWAKENED_MIND)], ..CHANGE }],
         ..BUFF
     },
-    ..SUOMING_ACTION
+    ..ACTION
 };
 
 const OUTRO_DEF: Action = Action {
     label: "Canopy Rumble",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear {
@@ -268,7 +251,7 @@ const OUTRO_DEF: Action = Action {
         ],
         ..BUFF
     },
-    ..SUOMING_ACTION
+    ..ACTION
 };
 static CANOPY_RUMBLE_CAST: Action = OUTRO_DEF;
 static CANOPY_RUMBLE_UNISON: Action = Action {

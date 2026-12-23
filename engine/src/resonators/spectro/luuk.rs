@@ -6,11 +6,10 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::gauntlet::DAYBREAKERS_SPINE;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
-const LUUK_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..LUUK_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 const DISSECTION: Action = Action { cast_position: Midair, ..BASIC_ATTACK };
-const RESECTION: Action = Action { input: Input::Jump, input_priority: 0, ..DISSECTION };
-const AUREOLE_OF_EXECUTION: Action = Action { cast: Cast::Skill, input_priority: 1, ..LUUK_ACTION };
+const RESECTION: Action = Action { input_priority: 0, ..DISSECTION };
+const AUREOLE_OF_EXECUTION: Action = Action { input_priority: 1, ..ACTION };
 
 const UNTIL_SWAP: Gear = Gear { lost_on_swap: true, ..BUFF };
 static BREACH_NEXT: Gear = Gear { name: "Luuk: Aureole Breach Next", ..UNTIL_SWAP };
@@ -62,26 +61,23 @@ static BA4: Action = Action {
 };
 static HA: Action = Action {
     label: "Such is Light",
-    cast: Cast::Heavy,
     plays: &[play(M1510, "1510010 AM_AttackL")],
     cast_position: Grounded,
     end_position: Midair,
-    ..LUUK_ACTION
+    ..ACTION
 };
 static DC: Action = Action {
     label: "Such is Light",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1510, "1510504 AM_Attack02_DodgeAttack")],
     cast_position: Grounded,
-    ..LUUK_ACTION
+    ..ACTION
 };
 static MDC: Action = Action {
     label: "Such is Light (Mid-Air)",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1510, "1510504 AM_Skill01_Normal_DodgeAttack")],
     cast_position: Midair,
     gear: Gear { at_cast: &[Change { takes: &[own(&IMPALE_READY)], ..CHANGE }], ..BUFF },
-    ..LUUK_ACTION
+    ..ACTION
 };
 
 static MA1: Action = Action {
@@ -132,16 +128,16 @@ const MIDAIR_CYCLE: &[&Action] = &[&MA1, &MA2, &MA3, &MA2R, &MA3R];
 static GOLDEN_REFLUX_COOLDOWN: Cooldown = Cooldown { frames: 60 * 8, charges: 2, upgrade: Some((&S5, 60 * 6, 3)) };
 static GOLDEN_REFLUX: Action = Action {
     label: "Golden Reflux",
-    cast: Cast::Skill,
     plays: &[play(M1510, "1510601 AM_Skill01_Normal")],
     cooldown: Some(0),
     shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN),
     end_position: Midair,
     gear: STRAIN,
-    ..LUUK_ACTION
+    ..ACTION
 };
 static RING: Action = Action {
     label: "Aureole of Execution: Ring",
+    input: Input::Skill,
     plays: &[play(M1510, "1510104 AM_Weapon02_Skill01_Start")],
     holds: &[&RING_READY],
     gear: Gear {
@@ -170,18 +166,15 @@ static GLARE: Action = Action {
 };
 static GOLDEN_IMPALE: Action = Action {
     label: "Golden Impale",
-    cast: Cast::Skill,
-    plays: &[play(M1510, "1510601 AM_Skill01_Normal 5f7e078f")],
-    cooldown: Some(0),
-    input: Input::Basic,
+    plays: &[play(M1510, "1510602 AM_Skill01_Normal")],
+    node: Node::Skill,
     input_priority: 11,
     holds: &[&IMPALE_READY],
     gear: Gear { at_cast: &[Change { takes: &[own(&IMPALE_READY)], ..CHANGE }], ..BUFF },
-    ..LUUK_ACTION
+    ..ACTION
 };
 static GAVEL_OF_EARTHSHAKER: Action = Action {
     label: "Gavel of Earthshaker",
-    cast: Cast::Basic,
     node: Node::Forte,
     plays: &[play(M1510, "1510305 AM_Weapon01_Attack04_End midair")],
     input_priority: 11,
@@ -194,43 +187,40 @@ static GAVEL_OF_EARTHSHAKER: Action = Action {
         at_hit: &[Change { plays: &[&ICHOR_DEPOSIT], ..CHANGE }],
         ..BUFF
     },
-    ..LUUK_ACTION
+    ..ACTION
 };
 static ICHOR_DEPOSIT: Action = Action {
     label: "Skill - Ichor Deposit",
     end_skill: Some(0),
     node: Node::Skill,
-    kind: BASIC,
-    bullets: &[Bullet { mv: Some(15345.0), ..BULLET }],
-    ..LUUK_ACTION
+    plays: &[play(M1510, "bullet 151030452").apart()],
+    ..ACTION
 };
 const AUREOLES: &[&Action] = &[&RING, &BREACH, &GLARE];
 const AUREATE: Trigger = Trigger::Action(&[&RING, &BREACH, &GLARE, &GAVEL_OF_EARTHSHAKER, &ICHOR_DEPOSIT]);
 
 static WINTERS_MARGINS: Action = Action {
     label: "Rewritten in Winter's Margins",
-    cast: Cast::Liberation,
     plays: &[play(M1510, "1510801 AM_Burst01")],
     end_position: Midair,
     gear: Gear { at_cast: &[Change { takes: &[own(&GAVEL_READY)], ..CHANGE }], ..BUFF },
-    ..LUUK_ACTION
+    ..ACTION
 };
 static BEFORE_INJECTION_OF_DAWN: Action = Action {
     label: "Before Injection of Dawn",
-    cast: Cast::Intro,
     plays: &[play(M1510, "1510701 AM_QTE")],
     end_position: Midair,
     gear: STRAIN,
-    ..LUUK_ACTION
+    ..ACTION
 };
 static BOW_TO_THE_LAST_LIGHT: Action = Action {
     label: "Bow to the Last Light",
+    input: Input::SwapOut,
     cast: Cast::Outro,
-    kind: OUTRO,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(50000.0), ..BULLET }],
+    plays: &[play(M1510, "bullet 151070301").apart()],
     gear: Gear { at_cast: &[Change { gives: &[own(&GOLDEN_RULE)], ..CHANGE }], ..BUFF },
-    ..LUUK_ACTION
+    ..ACTION
 };
 static MIDAIR_BREAK: Action = Action {
     end_position: Midair,

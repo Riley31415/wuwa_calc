@@ -113,7 +113,7 @@ impl Moves {
         for list in &mut by {
             list.sort_by_key(|p| -p.input_priority);
         }
-        let pays = |a: &&'static Action| a.cast == Cast::Liberation && a.press().gives[Kind::Concerto] > 0.0;
+        let pays = |a: &&'static Action| a.press().cast == Cast::Liberation && a.press().gives[Kind::Concerto] > 0.0;
         Moves { by, liberation_pays: resonator.actions.iter().any(pays) }
     }
     pub fn on(&self, input: Input) -> &[P] {
@@ -146,6 +146,7 @@ const LOCKS: Gear = Gear { grants: DODGE_GRANTS, ..BUFF };
 const DODGES: Action = Action { input_priority: -1, casts: &[(Kind::Stamina, -2000.0)], ..ACTION };
 pub const GROUND: Action = Action {
     cast: Cast::GroundDodge,
+    input: Input::Dodge,
     form_of: Some(&GROUND_DODGE),
     cast_position: Position::Grounded,
     cast_priority: 6,
@@ -155,6 +156,7 @@ pub const GROUND: Action = Action {
 };
 pub const AIR: Action = Action {
     cast: Cast::AirDodge,
+    input: Input::Dodge,
     form_of: Some(&AIR_DODGE),
     cast_position: Position::Midair,
     cast_priority: 7,
@@ -163,6 +165,7 @@ pub const AIR: Action = Action {
 };
 pub const PERFECT: Action = Action {
     cast: Cast::PerfectDodge,
+    input: Input::PerfectDodge,
     form_of: Some(&PERFECT_DODGE),
     cast_priority: 8,
     lacks: LOCKED,
@@ -171,6 +174,7 @@ pub const PERFECT: Action = Action {
 };
 static JUMP: Action = Action {
     cast: Cast::Jump,
+    input: Input::Jump,
     input_priority: -1,
     end_skill: Some(7),
     anim_priority: &[(0, 0)],
@@ -185,6 +189,7 @@ pub static CAN_GLIDE: Gear = Gear { duration: Duration::Frames(180), ..BUFF };
 pub static GLIDE: Action = Action {
     label: "Glide",
     cast: Cast::Jump,
+    input: Input::Jump,
     input_priority: -1,
     end_skill: Some(18),
     anim_priority: &[(0, 0)],

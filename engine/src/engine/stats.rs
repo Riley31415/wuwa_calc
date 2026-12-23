@@ -93,6 +93,10 @@ impl Tag {
             0
         }
     }
+    // Whether a word has both an element and a type.
+    pub const fn is_whole(word: u32) -> bool {
+        word & 0x3f != 0 && word & 0x3f << TYPE != 0
+    }
     // The word with this in its own band.
     pub const fn over(self, word: u32) -> u32 {
         word & !self.band() | self.0
@@ -223,6 +227,8 @@ pub enum Cast {
     TuneBreak,
     #[default]
     None,
+    // As the data has it.
+    Any,
     Jump,
     ConcordResponse,
     RuptureResponse,
@@ -246,7 +252,7 @@ impl Cast {
             Cast::AirDodge => "Air Dodge",
             Cast::Outro => "Outro",
             Cast::TuneBreak => "Tune Break",
-            Cast::None => "",
+            Cast::None | Cast::Any => "",
             Cast::Jump => "Jump",
             Cast::ConcordResponse => "Tune Concord Response",
             Cast::RuptureResponse => "Tune Rupture Response",
@@ -291,7 +297,7 @@ pub enum Input {
     Auto,
     // Nobody's press: a summon, a field's hit, a wait.
     None,
-    // Whatever its cast is on.
+    // As the data has it.
     Any,
 }
 pub const INPUTS: usize = Input::None as usize + 1;
@@ -300,7 +306,20 @@ impl Position {
         if self == Position::Any { other } else { self }
     }
 }
+impl Cast {
+    pub fn or(self, other: Cast) -> Cast {
+        if self == Cast::Any { other } else { self }
+    }
+}
+impl Scaling {
+    pub fn or(self, other: Scaling) -> Scaling {
+        if self == Scaling::None { other } else { self }
+    }
+}
 impl Input {
+    pub fn or(self, other: Input) -> Input {
+        if self == Input::Any { other } else { self }
+    }
     pub const fn held(self) -> bool {
         matches!(self, Input::BasicHold | Input::SkillHold | Input::LiberationHold)
     }
@@ -319,8 +338,9 @@ pub enum Node {
     Intro,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Scaling {
+    #[default]
     None,
     Fixed,
     Atk,
@@ -344,6 +364,7 @@ pub struct Landed {
     pub row: usize,
     pub who: usize,
     pub mv: f64,
+    pub scaling: Scaling,
     pub stats: Row,
     // What those have a part in, in `Fight::converted`.
     pub converts: Range<usize>,
@@ -352,7 +373,7 @@ impl Fight {
     pub fn hit_with(&self, hit: &Landed, echoes: &Row) -> (Row, Dealt) {
         let mut row = hit.stats.plus(echoes);
         self.converted[hit.converts.clone()].iter().for_each(|(convert, stacks)| convert.pay(*stacks, &mut row));
-        let dealt = dealt(self.rows[hit.row].press.action.scaling, hit.mv, &row);
+        let dealt = dealt(hit.scaling, hit.mv, &row);
         (row, dealt)
     }
 }

@@ -12,8 +12,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::pistol::LULLABY;
 use crate::weapons::standard::CADENZA;
 
-const LILY_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..LILY_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static PHANTASM_MODE: Gear = Gear { name: "Lily: Woven Phantasm", ..BUFF };
 static ETERNAL_READY: Gear = Gear { name: "Lily: Eternal Bloom Ready", ..BUFF };
@@ -58,20 +57,12 @@ static MA: Action = Action {
 };
 static MA_SWAP_IN: Action =
     Action { cast_position: Midair, lacks: &[&SLUMBERLAND_STATE], ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Mend and Cleanse",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1512, "151240032 AM_Attack03_Counter")],
-    ..LILY_ACTION
-};
+static DC: Action =
+    Action { label: "Mend and Cleanse", plays: &[play(M1512, "151240032 AM_Attack03_Counter")], ..ACTION };
 
 static BLEND_CD: Cooldown = Cooldown { frames: 60 * 13, ..COOLDOWN };
-const BLEND: Action = Action {
-    cast: Cast::Skill,
-    plays: &[play(M1512, "15126001 AM_Skill01_1")],
-    shared_cooldown: Some(&BLEND_CD),
-    ..LILY_ACTION
-};
+const BLEND: Action =
+    Action { plays: &[play(M1512, "15126001 AM_Skill01_1")], shared_cooldown: Some(&BLEND_CD), ..ACTION };
 static NIGHTMARE_BLEND: Action = Action {
     label: "Nightmare Blend",
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&PHANTASM_MODE)], ..CHANGE }], ..BULLET }],
@@ -98,7 +89,6 @@ const fn weaving<const N: usize>(concertos: usize) -> [Bullet; N] {
     bullets
 }
 const WOVEN: Action = Action {
-    cast: Cast::Heavy,
     node: Node::Forte,
     renames: &[(Forte1, Forte2)],
     needs: &[Need::Least(Forte1, 300.0)],
@@ -123,7 +113,7 @@ const WOVEN: Action = Action {
         }),
         ..BUFF
     },
-    ..LILY_ACTION
+    ..ACTION
 };
 static WOVEN_FAIRYTALE_BASE: Action = Action {
     label: "Woven Fairytale",
@@ -158,12 +148,14 @@ static WOVEN_PHANTASM_S3: Action = Action {
 };
 static WOVEN_FAIRYTALE: Action = Action {
     label: "Woven Fairytale Resolver",
+    input: Input::BasicHold,
     cast: Cast::Heavy,
     resolve: Some(|f, _| Some(if f.is_held(&S3) { &WOVEN_FAIRYTALE_S3 } else { &WOVEN_FAIRYTALE_BASE })),
     ..ACTION
 };
 static WOVEN_PHANTASM: Action = Action {
     label: "Woven Phantasm Resolver",
+    input: Input::BasicHold,
     cast: Cast::Heavy,
     resolve: Some(|f, _| Some(if f.is_held(&S3) { &WOVEN_PHANTASM_S3 } else { &WOVEN_PHANTASM_BASE })),
     ..ACTION
@@ -171,14 +163,13 @@ static WOVEN_PHANTASM: Action = Action {
 
 static SILVERED_CD: Cooldown = Cooldown { frames: 60 * 20, ..COOLDOWN };
 const FINALE: Action = Action {
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     node: Node::Forte,
-    scaling: Scaling::Hp,
     needs: &[Need::Least(Forte2, 300.0)],
     empties: &[Forte2],
     shared_cooldown: Some(&SILVERED_CD),
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&SILLAGE)], ..CHANGE }], ..BULLET }],
-    ..LILY_ACTION
+    ..ACTION
 };
 static FAIRYTALES_FINALE: Action = Action {
     label: "Fairytale's Finale",
@@ -198,7 +189,6 @@ const FINALES: Trigger = Trigger::Action(&[&FAIRYTALES_FINALE, &PHANTASMS_END]);
 
 static INTO_THE_DREAM_CRADLE: Action = Action {
     label: "Into the Dream Cradle",
-    cast: Cast::Liberation,
     plays: &[play(M1512, "15128001 AM_Burst01")],
     lacks: &[&SLUMBERLAND_STATE],
     end_skill: Some(3302),
@@ -209,7 +199,7 @@ static INTO_THE_DREAM_CRADLE: Action = Action {
         at_cast: &[Change { gives: &[team(&CRADLE_LULLABY), own(&ETERNAL_READY), own(&SLUMBERLAND_STATE)], ..CHANGE }],
         ..BUFF
     },
-    ..LILY_ACTION
+    ..ACTION
 };
 fn leave_slumberland(f: &mut Fight) {
     f.revoke(&SLUMBERLAND_STATE);
@@ -217,26 +207,18 @@ fn leave_slumberland(f: &mut Fight) {
 }
 const WAKE_UP: Action = Action {
     label: "Liberation - Wake Up",
-    input: Input::Liberation,
     input_priority: 1,
     plays: &[play(M1512, "15128002 AM_Burst01_End")],
     bullets: &[Bullet { element: NONE, on_hit: Some(leave_slumberland), ..BULLET }],
-    ..LILY_ACTION
+    ..ACTION
 };
 static WAKE_UP_PHANTASM: Action = Action { holds: &[&SLUMBERLAND_STATE, &PHANTASM_MODE], ..WAKE_UP };
 static WAKE_UP_FAIRYTALE: Action = Action { holds: &[&SLUMBERLAND_STATE], lacks: &[&PHANTASM_MODE], ..WAKE_UP };
 
-static FIRST_BLOOM: Action = Action {
-    label: "First Bloom",
-    cast: Cast::Intro,
-    plays: &[play(M1512, "15129001 AM_QTE")],
-    lacks: &[&ETERNAL_READY],
-    ..LILY_ACTION
-};
+static FIRST_BLOOM: Action =
+    Action { label: "First Bloom", plays: &[play(M1512, "15129001 AM_QTE")], lacks: &[&ETERNAL_READY], ..ACTION };
 const ETERNAL_BLOOM: Action = Action {
     label: "Eternal Bloom",
-    cast: Cast::Intro,
-    scaling: Scaling::Hp,
     plays: &[play(M1512, "15129002 AM_Burst01_QTE")],
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
     gear: Gear {
@@ -247,7 +229,7 @@ const ETERNAL_BLOOM: Action = Action {
         }),
         ..BUFF
     },
-    ..LILY_ACTION
+    ..ACTION
 };
 static ETERNAL_BLOOM_PHANTASM: Action = Action { holds: &[&ETERNAL_READY, &PHANTASM_MODE], ..ETERNAL_BLOOM };
 static ETERNAL_BLOOM_FAIRYTALE: Action = Action { holds: &[&ETERNAL_READY], lacks: &[&PHANTASM_MODE], ..ETERNAL_BLOOM };
@@ -255,6 +237,7 @@ const ETERNALS: Trigger = Trigger::Action(&[&ETERNAL_BLOOM_PHANTASM, &ETERNAL_BL
 
 static BLOOMING_FRAGRANCE: Action = Action {
     label: "Blooming Fragrance",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear {
@@ -273,7 +256,7 @@ static BLOOMING_FRAGRANCE: Action = Action {
         }),
         ..BUFF
     },
-    ..LILY_ACTION
+    ..ACTION
 };
 static LILY_OUTRO: Gear =
     Gear { name: "Lily: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 25.0, ANY)], ..BUFF };

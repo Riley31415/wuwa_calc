@@ -5,8 +5,7 @@ use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::MARCATO_R5;
 
-const JIANXIN_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..JIANXIN_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static BA1: Action = Action {
     label: "Fengyiquan 1",
@@ -30,34 +29,26 @@ static BA3: Action =
     Action { label: "Fengyiquan 3", plays: &[play(M1405, "1405003 AM_Attack03")], after: &[&BA2, &DC], ..BASIC_ATTACK };
 static BA4: Action =
     Action { label: "Fengyiquan 4", plays: &[play(M1405, "1405004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
-static HA: Action =
-    Action { label: "Fengyiquan", cast: Cast::Heavy, plays: &[play(M1405, "1405005 AM_Attack06")], ..JIANXIN_ACTION };
+static HA: Action = Action { label: "Fengyiquan", plays: &[play(M1405, "1405005 AM_Attack06")], ..ACTION };
 const MA_DEF: Action = Action {
     label: "Fengyiquan Plunge",
-    cast: Cast::Basic,
     plays: &[play(M1405, "1405014 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..JIANXIN_ACTION
+    ..ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
-static DC: Action = Action {
-    label: "Fengyiquan",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1405, "1405017 AM_Limit_Attack")],
-    ..JIANXIN_ACTION
-};
+static DC: Action = Action { label: "Fengyiquan", plays: &[play(M1405, "1405017 AM_Limit_Attack")], ..ACTION };
 
 static CALMING_AIR_CD: Cooldown = Cooldown { frames: 60 * 12, charges: 1, upgrade: Some((&S2, 60 * 12, 2)) };
 const ON_CONCERTO: &[Bullet] = &[Bullet { at: At::Effect(Concerto), ..BULLET }];
 static CHI_PARRY: Action = Action {
     label: "Calming Air: Chi Parry",
-    cast: Cast::Skill,
     plays: &[play(M1405, "1405011 AM_Skill01_4")],
     bullets: ON_CONCERTO,
     shared_cooldown: Some(&CALMING_AIR_CD),
-    ..JIANXIN_ACTION
+    ..ACTION
 };
 // static CHI_COUNTER: Action = Action {
 //     label: "Calming Air: Chi Counter",
@@ -73,11 +64,10 @@ static CHI_PARRY: Action = Action {
 //     }],
 //     casts: &[(Concerto, 2200.0)],
 //     shared_cooldown: Some(&CALMING_AIR_CD),
-//     ..JIANXIN_ACTION
+//     ..ACTION
 // };
 static SPECIAL_CHI_COUNTER: Action = Action {
     label: "Special Chi Counter",
-    cast: Cast::Skill,
     plays: &[play(M1405, "1405020 AM_Skill01_3")],
     holds: &[&SPECIAL_CHI_COUNTER_READY],
     gear: Gear {
@@ -85,20 +75,16 @@ static SPECIAL_CHI_COUNTER: Action = Action {
         on_hit: Some(gain_shield),
         ..BUFF
     },
-    ..JIANXIN_ACTION
+    ..ACTION
 };
 static SPECIAL_CHI_COUNTER_READY: Gear =
     Gear { name: "Jianxin S6: Special Chi Counter Ready", duration: Duration::Frames(60 * 5), ..BUFF };
-static PURIFICATION_FORCE_FIELD: Action = Action {
-    label: "Purification Force Field",
-    cast: Cast::Liberation,
-    plays: &[play(M1405, "1405015 AM_Burst01")],
-    ..JIANXIN_ACTION
-};
+static PURIFICATION_FORCE_FIELD: Action =
+    Action { label: "Purification Force Field", plays: &[play(M1405, "1405015 AM_Burst01")], ..ACTION };
 
 // One hold, split where each ring closes; the kit takes its Forte at once and gives its shield itself
 const SPIRAL: Play = play(M1405, "1405007 AM_Attack07_Shield");
-const FORTE_HEAVY: Action = Action { cast: Cast::Heavy, node: Node::Forte, ..JIANXIN_ACTION };
+const FORTE_HEAVY: Action = Action { node: Node::Forte, ..ACTION };
 const RING: Action = Action { renames: &[(Forte1, Kind::None), (Heal, Kind::None)], ..FORTE_HEAVY };
 const SHIELDS: Gear = Gear { on_hit: Some(gain_shield), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BUFF };
 static ZHOUTIAN_PROGRESS: Gear =
@@ -182,17 +168,14 @@ static YIELDING_PULL: Action = Action {
     ..FORTE_HEAVY
 };
 
-static ESSENCE_OF_TAO: Action = Action {
-    label: "Essence of Tao",
-    cast: Cast::Intro,
-    plays: &[play(M1405, "1405018 AM_SkillQTE")],
-    ..JIANXIN_ACTION
-};
+static ESSENCE_OF_TAO: Action =
+    Action { label: "Essence of Tao", plays: &[play(M1405, "1405018 AM_SkillQTE")], ..ACTION };
 static TRANSCENDENCE: Action = Action {
     label: "Transcendence",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     gear: Gear { at_cast: &[Change { gives: &[qte(&JIANXIN_OUTRO)], ..CHANGE }], ..BUFF },
-    ..JIANXIN_ACTION
+    ..ACTION
 };
 static JIANXIN_OUTRO: Gear = Gear {
     name: "Jianxin: Outro",

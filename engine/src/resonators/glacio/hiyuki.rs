@@ -7,11 +7,10 @@ use crate::weapons::battlepass::FEATHER_EDGE;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::FROSTBURN;
 
-const HIYUKI_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
-const PRESENT: Action = Action { holds: &[&PRESENT_SELF], ..HIYUKI_ACTION };
-const PRESENT_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..PRESENT };
-const FORECLAIMED: Action = Action { holds: &[&FORECLAIMED_SELF], ..HIYUKI_ACTION };
-const FORECLAIMED_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..FORECLAIMED };
+const PRESENT: Action = Action { holds: &[&PRESENT_SELF], ..ACTION };
+const PRESENT_BASIC: Action = Action { input_priority: 1, ..PRESENT };
+const FORECLAIMED: Action = Action { holds: &[&FORECLAIMED_SELF], ..ACTION };
+const FORECLAIMED_BASIC: Action = Action { input_priority: 1, ..FORECLAIMED };
 
 static GLACIO_BITE: Gear = Gear { name: "Glacio Bite", max_stacks: 10, ..BUFF };
 const LAYS_CHAFE: Bullet = Bullet { at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BULLET };
@@ -66,15 +65,10 @@ static MA_SWAP_IN: Action = Action {
     lacks: &[&FORECLAIMED_SELF],
     ..on_input(&MA, Input::SwapIn)
 };
-static DC: Action = Action {
-    label: "Present Self 2",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1108, "1108007 AM_Attack02_LimitDodge")],
-    ..PRESENT
-};
+static DC: Action =
+    Action { label: "Present Self 2", plays: &[play(M1108, "1108007 AM_Attack02_LimitDodge")], ..PRESENT };
 static FROST_SPLINTER: Action = Action {
     label: "Frost Splinter: Present Self",
-    cast: Cast::Heavy,
     plays: &[play(M1108, "1108005 AM_Attack04Pro")],
     needs: &[Need::Least(Forte1, 300.0)],
     casts: &[(Forte1, -300.0)],
@@ -133,12 +127,8 @@ static UBA5: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), ..LAYS_CHAFE }],
     ..FORECLAIMED_BASIC
 };
-static UDC: Action = Action {
-    label: "Foreclaimed Self 2",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1108, "1108109 AM_AttackBurst02_LimitDodge")],
-    ..FORECLAIMED
-};
+static UDC: Action =
+    Action { label: "Foreclaimed Self 2", plays: &[play(M1108, "1108109 AM_AttackBurst02_LimitDodge")], ..FORECLAIMED };
 static UMA1: Action = Action {
     label: "Foreclaimed Self 1",
     plays: &[play(M1108, "1108141 AM_AirAttack_Burst01")],
@@ -176,15 +166,10 @@ static UMA3_HOLD: Action = Action {
     holds: &[&FORECLAIMED_SELF],
     ..on_input(&UMA3, Input::BasicHold)
 };
-static UHA: Action = Action {
-    label: "Foreclaimed Self",
-    cast: Cast::Heavy,
-    plays: &[play(M1108, "1108106 AM_AttackBurst06_End")],
-    ..FORECLAIMED
-};
+static UHA: Action =
+    Action { label: "Foreclaimed Self", plays: &[play(M1108, "1108106 AM_AttackBurst06_End")], ..FORECLAIMED };
 static BITTERFROST: Action = Action {
     label: "Bitterfrost: Foreclaimed Self",
-    cast: Cast::Heavy,
     plays: &[play(M1108, "1108107 AM_AttackBurst06Pro")],
     end_position: Grounded,
     input_priority: 1,
@@ -197,18 +182,13 @@ static BITTERFROST: Action = Action {
 
 static FROSTBLIGHT: Action = Action {
     label: "Frostblight: Present Self",
-    cast: Cast::Skill,
     plays: &[play(M1108, "1108011 AM_Skill01")],
     gear: Gear { at_cast: &[Change { gives: &[own(&FROSTBLIGHT_ENHANCED)], ..CHANGE }], ..BUFF },
     ..PRESENT
 };
 static FORECLAIMED_SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 12, charges: 2, ..COOLDOWN };
-const FORECLAIMED_SKILL: Action = Action {
-    cast: Cast::Skill,
-    holds: &[&FORECLAIMED_SELF],
-    shared_cooldown: Some(&FORECLAIMED_SKILL_COOLDOWN),
-    ..HIYUKI_ACTION
-};
+const FORECLAIMED_SKILL: Action =
+    Action { holds: &[&FORECLAIMED_SELF], shared_cooldown: Some(&FORECLAIMED_SKILL_COOLDOWN), ..ACTION };
 static JADE_CLEAVE: Action = Action {
     label: "Frostblight: Jade Cleave",
     plays: &[play(M1108, "1108111 AM_SkillBurst01")],
@@ -225,7 +205,6 @@ static PETALFALL: Action = Action {
 
 static INWARD_VISION: Action = Action {
     label: "Foreclaiming: Inward Vision",
-    cast: Cast::Liberation,
     plays: &[play(M1108, "1108031 AM_Burst01")],
     holds: &[&INWARD_VISION_READY],
     empties: &[Forte2, Forte3],
@@ -244,11 +223,10 @@ static INWARD_VISION: Action = Action {
         }],
         ..BUFF
     },
-    ..HIYUKI_ACTION
+    ..ACTION
 };
 const BLADE_LIBERATION_DEF: Action = Action {
     label: "Foreclaiming: Blade Liberation",
-    cast: Cast::Liberation,
     plays: &[play(M1108, "1108131 AM_Burst02 2fca1ea3=0")],
     holds: &[&FORECLAIMED_SELF],
     shared_cooldown: Some(&BLADE_LIBERATION_COOLDOWN),
@@ -257,33 +235,32 @@ const BLADE_LIBERATION_DEF: Action = Action {
         at_cast: &[Change { takes: &[own(&FORECLAIMED_SELF)], gives: &[own(&PRESENT_SELF)], ..CHANGE }],
         ..BUFF
     },
-    ..HIYUKI_ACTION
+    ..ACTION
 };
 static BLADE_LIBERATION_COOLDOWN: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
-static BLADE_LIBERATION: Action = BLADE_LIBERATION_DEF;
+static BLADE_LIBERATION: Action = Action { input: Input::Liberation, ..BLADE_LIBERATION_DEF };
 static BLADE_LIBERATION_HOLD: Action = Action { input: Input::LiberationHold, ..BLADE_LIBERATION_DEF };
 
 const FROSTEDGE: Action = Action {
-    cast: Cast::Intro,
     plays: &[play(M1108, "1108201 AM_SkillQte")],
     bullets: &[Bullet { at: At::Hit(1), ..LAYS_CHAFE }],
     gear: Gear { at_cast: &[Change { takes: &[team(&SNOWLIGHT_BLESSING)], ..CHANGE }], ..BUFF },
-    ..HIYUKI_ACTION
+    ..ACTION
 };
 static INTRO: Action = Action { label: "Frostedge: Present Self", lacks: &[&FORECLAIMED_SELF], ..FROSTEDGE };
 static FORECLAIMED_INTRO: Action =
     Action { label: "Frostedge: Foreclaimed Self", holds: &[&FORECLAIMED_SELF], casts: &[(Forte1, 0.0)], ..FROSTEDGE };
 static OUTRO_SKILL: Action = Action {
     label: "Snowlight Blessing",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte_team(&SNOWLIGHT_BLESSING)], ..CHANGE }], ..BUFF },
-    ..HIYUKI_ACTION
+    ..ACTION
 };
 
 static IAI: Action = Action {
     label: "Iai",
-    cast: Cast::Basic,
     node: Node::Forte,
     plays: &[play(M1108, "1108122 AM_AttackSp03")],
     input_priority: 1,
@@ -298,11 +275,12 @@ static IAI: Action = Action {
         ..BULLET
     }],
     gear: Gear { at_cast: &[Change { gives: &[own(&IAI_PLAYING)], ..CHANGE }], ..BUFF },
-    ..HIYUKI_ACTION
+    ..ACTION
 };
 const FULL_FROSTHEART: &[Need] = &[Need::Least(Forte2, 100.0)];
 const FLASH: Action = Action {
     label: "Iai Stance",
+    input: Input::Dodge,
     end_skill: Some(30),
     cast_priority: 6,
     anim_priority: &[(0, 9)],
@@ -326,7 +304,7 @@ const FLASH: Action = Action {
         &FORECLAIMED_INTRO,
     ],
     gear: Gear { at_cast: &[Change { gives: &[own(&IAI_STANCE)], ..CHANGE }], ..BUFF },
-    ..HIYUKI_ACTION
+    ..ACTION
 };
 static IAI_FLASH: Action = Action { cast: Cast::GroundDodge, cast_position: Grounded, ..FLASH };
 static IAI_AIR_FLASH: Action = Action { cast: Cast::AirDodge, cast_position: Midair, ..FLASH };

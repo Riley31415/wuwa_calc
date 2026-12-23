@@ -176,7 +176,7 @@ impl Building {
         for s in &self.body[k + 1..] {
             if matches!(s.does, Does::Intro) {
                 own = false;
-            } else if own || !s.rides.is_some_and(|on| on.cast == Cast::Intro) {
+            } else if own || !s.rides.is_some_and(|on| on.press().cast == Cast::Intro) {
                 out.push(*s);
             }
         }
@@ -187,7 +187,7 @@ pub fn is_swap(step: &Step) -> bool {
     matches!(step.does, Does::Press(a) if std::ptr::eq(a, &SWAP))
 }
 fn is_outro(step: &Step) -> bool {
-    matches!(step.does, Does::Press(a) if a.cast == Cast::Outro)
+    matches!(step.does, Does::Press(a) if a.press().cast == Cast::Outro)
 }
 fn leak(intros: Vec<P>, opens: Option<&'static Action>, early: bool, steps: Vec<Step>) -> &'static Chain {
     let swaps = steps.last().is_some_and(is_swap);
@@ -241,7 +241,7 @@ impl Rotation {
                 }
                 let follows_intro = std::mem::take(&mut after_intro);
                 match step.does {
-                    Does::Press(a) if a.cast == Cast::Intro => {
+                    Does::Press(a) if a.press().cast == Cast::Intro => {
                         after_intro = true;
                         if follows_intro {
                             built[open.unwrap()].opens.last_mut().unwrap().2.push(a.press());

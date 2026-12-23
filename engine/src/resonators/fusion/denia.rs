@@ -12,12 +12,11 @@ use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{FORGED_DWARF_STAR, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-const DENIA_ACTION: Action =
-    Action { element: FUSION, scaling: Scaling::Atk, renames: &[(Forte2, Kind::None), (Forte3, Forte2)], ..ACTION };
+const DENIA_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Forte2)], ..ACTION };
 const IN_STAGECRAFT: Action = Action { holds: &[&STAGECRAFT_FORM], ..DENIA_ACTION };
 const IN_BREAKDOWN: Action = Action { holds: &[&BREAKDOWN_FORM], ..DENIA_ACTION };
-const STAGECRAFT_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..IN_STAGECRAFT };
-const BREAKDOWN_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..IN_BREAKDOWN };
+const STAGECRAFT_BASIC: Action = Action { input_priority: 1, ..IN_STAGECRAFT };
+const BREAKDOWN_BASIC: Action = Action { input_priority: 1, ..IN_BREAKDOWN };
 
 static STAGECRAFT_FORM: Gear = Gear { name: "Denia: Stagecraft Form", ..BUFF };
 static BREAKDOWN_FORM: Gear = Gear {
@@ -129,11 +128,9 @@ static BA4: Action = Action {
     after: &[&BA3, &DC, &ITS_BEEN_A_WHILE],
     ..STAGECRAFT_BASIC
 };
-static HA: Action =
-    Action { label: "Stagecraft Form", cast: Cast::Heavy, plays: &[play(M1211, "1211011 AM_Hold01")], ..IN_STAGECRAFT };
+static HA: Action = Action { label: "Stagecraft Form", plays: &[play(M1211, "1211011 AM_Hold01")], ..IN_STAGECRAFT };
 const MA_DEF: Action = Action {
     label: "Stagecraft Form Plunge",
-    cast: Cast::Basic,
     plays: &[play(M1211, "1211021 AM_AirAttack_Start"), play(M1211, "1211021 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -142,12 +139,8 @@ const MA_DEF: Action = Action {
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
-static DC: Action = Action {
-    label: "Stagecraft Form 3",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1211, "1211031 AM_AttackI-03_limit")],
-    ..IN_STAGECRAFT
-};
+static DC: Action =
+    Action { label: "Stagecraft Form 3", plays: &[play(M1211, "1211031 AM_AttackI-03_limit")], ..IN_STAGECRAFT };
 
 const UBA1_DEF: Action = Action {
     label: "Breakdown Form 1",
@@ -218,7 +211,6 @@ static UMBA4: Action = Action {
 };
 static UHA: Action = Action {
     label: "Breakdown Form",
-    cast: Cast::Heavy,
     plays: &[play(M1211, "1211015 AM_Hold02")],
     casts: &[(Forte1, -66.0)],
     cast_position: Grounded,
@@ -226,25 +218,25 @@ static UHA: Action = Action {
 };
 const UMHA_DEF: Action = Action {
     label: "Breakdown Form",
-    cast: Cast::Basic,
     plays: &[play(M1211, "1211022 AM_AirAttack_Start02"), play(M1211, "1211022 AM_AirAttack_End02 midair")],
     casts: &[(Forte1, -37.0)],
-    input: Input::BasicHold,
     cast_position: Midair,
     end_position: Grounded,
     ..IN_BREAKDOWN
 };
 static UMHA: Action = UMHA_DEF;
 static UMHA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&UMHA), ..UMHA_DEF };
-const BREAKDOWN_COUNTER: Action = Action { cast: Cast::DodgeCounter, casts: &[(Forte1, -52.0)], ..IN_BREAKDOWN };
+const BREAKDOWN_COUNTER: Action = Action { casts: &[(Forte1, -52.0)], ..IN_BREAKDOWN };
 static UDC: Action = Action {
     label: "Breakdown Form 3",
+    cast: Cast::DodgeCounter,
     plays: &[play(M1211, "1211007 AM_AttackII_03 极限闪避反击")],
     bullets: &[laid(LAY_BREAKDOWN_3)],
     ..BREAKDOWN_COUNTER
 };
 static UMDC: Action = Action {
     label: "Breakdown Form 3 (Mid-Air)",
+    cast: Cast::DodgeCounter,
     plays: &[play(M1211, "1211027 AM_AirAttackII_03_Start 极限闪避反击")],
     bullets: &[laid(LAY_MIDAIR_3)],
     cast_position: Midair,
@@ -253,7 +245,6 @@ static UMDC: Action = Action {
 
 static PHANTOM_BUBBLE: Action = Action {
     label: "Phantom Bubble",
-    cast: Cast::Skill,
     plays: &[play(M1211, "1211041 AM_Skill_01")],
     input_priority: 2,
     ..IN_STAGECRAFT
@@ -261,14 +252,12 @@ static PHANTOM_BUBBLE: Action = Action {
 static BECKON_CD: Cooldown = Cooldown { frames: 60 * 4, ..COOLDOWN };
 static BECKON: Action = Action {
     label: "Beckon",
-    cast: Cast::Skill,
     plays: &[play(M1211, "1211045 AM_Skill_02_Start")],
     shared_cooldown: Some(&BECKON_CD),
     ..IN_BREAKDOWN
 };
 static BANISH1: Action = Action {
     label: "Banish 1",
-    cast: Cast::Skill,
     plays: &[play(M1211, "1211047 AM_Skill_02_Ex1_Start")],
     shared_cooldown: Some(&BECKON_CD),
     input_priority: 1,
@@ -277,7 +266,6 @@ static BANISH1: Action = Action {
 };
 static BANISH2: Action = Action {
     label: "Banish 2",
-    cast: Cast::Skill,
     plays: &[play(M1211, "1211048 AM_Skill_02_Ex2_Start forte2=1")],
     input: Input::Skill,
     also: &[Input::Basic],
@@ -288,7 +276,6 @@ static BANISH2: Action = Action {
 
 static FINAL_ACT_STAGECRAFT: Action = Action {
     label: "Final Act (Stagecraft)",
-    cast: Cast::Liberation,
     plays: &[play(M1211, "1211051 AM_Burst01")],
     bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_STAGECRAFT_GAP, 2))],
     gear: Gear {
@@ -303,7 +290,6 @@ static FINAL_ACT_STAGECRAFT: Action = Action {
 };
 static FINAL_ACT_BREAKDOWN: Action = Action {
     label: "Final Act (Breakdown)",
-    cast: Cast::Liberation,
     plays: &[play(M1211, "1211053 AM_Burst02").first_hits(4)],
     bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_BREAKDOWN_GAP, 2))],
     needs: &[Need::Least(Forte2, 100.0)],
@@ -324,26 +310,32 @@ static FINAL_ACT_BREAKDOWN: Action = Action {
     ..IN_BREAKDOWN
 };
 const LAST_PULL: &[Change] = &[Change { takes: &[team(&EROSION_SET)], ..CHANGE }];
+const EROSION_PULL: Hit = play(M1211, "damage 1211990011").hits[0];
 const fn erosion_pulls<const BULLETS: usize>(every: i32) -> [Bullet; BULLETS] {
     let mut out = [laid(LAY_EROSION_FIELD); BULLETS];
     let mut i = 0;
     while i < BULLETS - 1 {
-        out[i] = Bullet { at: At::Frame(158 + every * i as i32), mv: Some(13633.0), ..BULLET };
+        out[i] = Bullet { at: At::Frame(157 + every * i as i32), mv: Some(EROSION_PULL.mv), ..BULLET };
         i += 1;
     }
     out[BULLETS - 2].at_hit = LAST_PULL;
     out
 }
-const EROSION_FIELD_DEF: Action =
-    Action { label: "Forte - Erosion Field", node: Node::Forte, kind: LIBERATION, ..DENIA_ACTION };
+const EROSION_FIELD_DEF: Action = Action {
+    label: "Forte - Erosion Field",
+    element: FUSION,
+    scaling: Scaling::Atk,
+    node: Node::Forte,
+    kind: LIBERATION,
+    ..DENIA_ACTION
+};
 static EROSION_FIELD: Action = Action { bullets: &erosion_pulls::<9>(240), ..EROSION_FIELD_DEF };
 static EROSION_FIELD_S4: Action =
-    Action { bullets: &erosion_pulls::<12>(180), form_of: Some(&EROSION_FIELD), ..EROSION_FIELD_DEF };
+    Action { bullets: &erosion_pulls::<11>(180), form_of: Some(&EROSION_FIELD), ..EROSION_FIELD_DEF };
 static EROSION_SET: Gear = Gear { name: "Denia: Erosion Field", ..BUFF };
 
 static ITS_BEEN_A_WHILE: Action = Action {
     label: "It's Been A While!",
-    cast: Cast::Intro,
     plays: &[play(M1211, "1211061 AM_SkillQTE_01")],
     bullets: &[laid(|f| lay_every_2s(f, &ITS_BEEN_A_WHILE_GAP, 2))],
     lacks: &[&BREAKDOWN_FORM],
@@ -352,7 +344,6 @@ static ITS_BEEN_A_WHILE: Action = Action {
 };
 static KNOCK_KNOCK: Action = Action {
     label: "Knock Knock",
-    cast: Cast::Intro,
     plays: &[play(M1211, "1211062 AM_SkillQTE_02")],
     bullets: &[laid(|f| lay_every_2s(f, &KNOCK_KNOCK_GAP, 2))],
     gear: Gear {
@@ -367,6 +358,7 @@ static KNOCK_KNOCK: Action = Action {
 };
 static UNFINISHED_LIES: Action = Action {
     label: "Unfinished Lies",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear {

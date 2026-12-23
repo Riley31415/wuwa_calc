@@ -314,11 +314,12 @@ impl Fight {
         }
         self.plays_to = self.plays_to.max(start + out.frames);
         let converts = converted..self.converted.len();
-        let hit = Landed { at: out.at, row: self.row, who: self.who, mv, stats: row, converts };
+        let scaling = self.scaling();
+        let hit = Landed { at: out.at, row: self.row, who: self.who, mv, scaling, stats: row, converts };
         if self.trace.is_some() || self.log.is_some() {
             self.show(start, &hit, wait);
         }
-        if press.action.scaling != Scaling::None && motion_value(mv, &hit.stats) != 0.0 {
+        if scaling != Scaling::None && motion_value(mv, &hit.stats) != 0.0 {
             self.hits.push(hit);
         }
         if casts && self.casting(Cast::Outro) {

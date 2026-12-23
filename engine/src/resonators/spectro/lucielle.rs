@@ -15,13 +15,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::pistol::MEOW;
 use crate::weapons::standard::CADENZA;
 
-const LUCIELLE_ACTION: Action = Action {
-    element: SPECTRO,
-    scaling: Scaling::Atk,
-    renames: &[(Forte1, Kind::None), (Forte2, Kind::None)],
-    ..ACTION
-};
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, ..LUCIELLE_ACTION };
+const LUCIELLE_ACTION: Action = Action { renames: &[(Forte1, Kind::None), (Forte2, Kind::None)], ..ACTION };
 const HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
 static STORM: Gear = Gear { name: "Lucielle: Simulated Storm Season", lost_with_it: &[&WAVE_FORM], ..BUFF };
@@ -54,7 +48,6 @@ fn restore_heartforge(f: &mut Fight, costs_hp: bool) {
 
 static DC: Action = Action {
     label: "Rod Technique",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1513, "1513012 AM_LimitAttack_2")],
     gear: Gear { on_cast: Some(|f| forge(f, 32.0)), ..BUFF },
     ..LUCIELLE_ACTION
@@ -64,7 +57,7 @@ const BA1_DEF: Action = Action {
     plays: &[play(M1513, "1513001 AM_Attack01")],
     cast_position: Grounded,
     gear: Gear { on_cast: Some(|f| forge(f, 12.0)), ..BUFF },
-    ..BASIC_ATTACK
+    ..LUCIELLE_ACTION
 };
 static BA1: Action = BA1_DEF;
 static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
@@ -74,7 +67,7 @@ static BA2: Action = Action {
     input_priority: 1,
     after: &[&BA1],
     gear: Gear { on_cast: Some(|f| forge(f, 16.0)), ..BUFF },
-    ..BASIC_ATTACK
+    ..LUCIELLE_ACTION
 };
 static BA3: Action = Action {
     label: "Rod Technique 3",
@@ -82,24 +75,23 @@ static BA3: Action = Action {
     input_priority: 1,
     after: &[&BA2, &DC],
     gear: Gear { on_cast: Some(|f| forge(f, 22.0)), at_cast: HEAL, ..BUFF },
-    ..BASIC_ATTACK
+    ..LUCIELLE_ACTION
 };
 const MA_DEF: Action = Action {
     label: "Rod Technique Plunge",
     plays: &[play(M1513, "1513601 AM_DownAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..BASIC_ATTACK
+    ..LUCIELLE_ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
-const QUICK_DRAW: Action = Action { cast: Cast::Heavy, ..LUCIELLE_ACTION };
 static QUICK_DRAW_FLASH: Action = Action {
     label: "Quick Draw: Flash",
     plays: &[play(M1513, "1513201 AM_Attack_Hold01_End")],
     input: Input::None,
-    ..QUICK_DRAW
+    ..LUCIELLE_ACTION
 };
 static QUICK_DRAW_PERFECT: Action = Action {
     label: "Quick Draw: Perfect",
@@ -115,18 +107,17 @@ static QUICK_DRAW_PERFECT: Action = Action {
         }],
         ..BULLET
     }],
-    ..QUICK_DRAW
+    ..LUCIELLE_ACTION
 };
 static QUICK_DRAW_OVERCHARGE: Action = Action {
     label: "Quick Draw: Overcharge",
     plays: &[play(M1513, "1513201 AM_Attack_Hold01_End02")],
     input: Input::None,
-    ..QUICK_DRAW
+    ..LUCIELLE_ACTION
 };
 
 static ROD_SKILL: Action = Action {
     label: "Rod Technique",
-    cast: Cast::Skill,
     plays: &[play(M1513, "1513301 AM_Skill01")],
     lacks: &[&STORM],
     gear: Gear { on_cast: Some(|f| forge(f, 50.0)), at_cast: HEAL, ..BUFF },
@@ -134,13 +125,12 @@ static ROD_SKILL: Action = Action {
 };
 
 const RESTORES_FOR_HP: Bullet = Bullet { at: At::Hit(1), on_hit: Some(|f| restore_heartforge(f, true)), ..BULLET };
-const WAVE_CHASER: Action = Action { scaling: Scaling::Hp, node: Node::Forte, ..BASIC_ATTACK };
+const WAVE_CHASER: Action = Action { node: Node::Forte, ..LUCIELLE_ACTION };
 const ENTERS_FORM: Gear = Gear { at_cast: &[Change { gives: &[own(&WAVE_FORM)], ..CHANGE }], ..BUFF };
 const LEAVES_FORM: Gear = Gear { at_cast: &[Change { takes: &[own(&WAVE_FORM)], ..CHANGE }], ..BUFF };
 const WC1_DEF: Action = Action {
     label: "Wave Chaser 1",
     plays: &[play(M1513, "1513103 AM_Attack03_Sp")],
-    input: Input::Skill,
     also: &[Input::SkillHold],
     input_priority: 1,
     holds: &[&STORM],
@@ -148,7 +138,7 @@ const WC1_DEF: Action = Action {
     gear: ENTERS_FORM,
     ..WAVE_CHASER
 };
-static WC1: Action = WC1_DEF;
+static WC1: Action = Action { input: Input::Skill, ..WC1_DEF };
 static WC1_SWAP_IN: Action = Action { input: Input::SwapIn, also: &[], form_of: Some(&WC1), ..WC1_DEF };
 static WC1_IN_FORM: Action =
     Action { also: &[Input::BasicHold], holds: &[&STORM, &WAVE_FORM], ..on_input(&WC1, Input::Basic) };
@@ -159,14 +149,11 @@ static WC1_CHAINED: Action = Action {
     lacks: &[&WAVE_FORM],
     ..on_input(&WC1, Input::Basic)
 };
-const NEXT_WAVE: Action = Action {
-    input: Input::Skill,
-    also: &[Input::SkillHold, Input::Basic, Input::BasicHold],
-    input_priority: 2,
-    ..WAVE_CHASER
-};
+const NEXT_WAVE: Action =
+    Action { also: &[Input::SkillHold, Input::Basic, Input::BasicHold], input_priority: 2, ..WAVE_CHASER };
 static WC2: Action = Action {
     label: "Wave Chaser 2",
+    input: Input::Skill,
     plays: &[play(M1513, "1513104 AM_Attack04")],
     after: &[&WC1],
     after_casts: &[Cast::GroundDodge, Cast::AirDodge, Cast::PerfectDodge],
@@ -177,6 +164,7 @@ static WC2: Action = Action {
 };
 static WC3: Action = Action {
     label: "Wave Chaser 3",
+    input: Input::Skill,
     plays: &[play(M1513, "1513105 AM_Attack05")],
     after: &[&WC2],
     holds: &[&STORM],
@@ -194,7 +182,7 @@ static MOBY_JRS_SHOCK: Action = Action {
     holds: &[&WAVE_FORM],
     node: Node::Forte,
     gear: LEAVES_FORM,
-    ..BASIC_ATTACK
+    ..LUCIELLE_ACTION
 };
 
 const fn per_er(per: f64, most: f64, to: (Stat, Tag)) -> Convert {
@@ -202,8 +190,6 @@ const fn per_er(per: f64, most: f64, to: (Stat, Tag)) -> Convert {
 }
 static REEL_IN: Action = Action {
     label: "Reel in the Big One",
-    cast: Cast::Liberation,
-    scaling: Scaling::Hp,
     plays: &[play(M1513, "1513401 AM_Burst01 3930f229")],
     needs: &[Need::Least(Forte2, 4.0)],
     empties: &[Forte1],
@@ -251,7 +237,6 @@ static REEL_IN_WATCH: Action =
 
 static HIGH_NOON: Action = Action {
     label: "High Noon",
-    cast: Cast::Intro,
     plays: &[play(M1513, "1513501 AM_Skill_QTE")],
     gear: Gear {
         on_cast: Some(|f| forge(f, 50.0)),
@@ -262,6 +247,7 @@ static HIGH_NOON: Action = Action {
 };
 static JUSTICE_CALLS: Action = Action {
     label: "Justice Calls",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear {
@@ -276,37 +262,40 @@ static JUSTICE_CALLS: Action = Action {
 };
 static MOBY_AID_SHOT: Action = Action {
     label: "Outro - Moby Jr.'s Aid",
-    kind: OUTRO,
     field: true,
     end_skill: Some(0),
-    bullets: &[Bullet {
-        mv: Some(1989.0),
-        at_hit: &[Change {
+    plays: &[play(M1513, "bullet 1513901002").later(54)],
+    gear: Gear {
+        at_cast: &[Change {
             when: Trigger::Held(&WATCH),
             takes: &[own(&WATCH).n(5355)],
             gives: &[own(&HEALS)],
             ..CHANGE
         }],
-        ..BULLET
-    }],
+        ..BUFF
+    },
     ..LUCIELLE_ACTION
 };
 
-const CHAMBERED_ROUND: Action =
-    Action { label: "Chambered Round", end_skill: Some(0), node: Node::Forte, ..LUCIELLE_ACTION };
+const CHAMBERED_ROUND: Action = Action {
+    label: "Chambered Round",
+    input: Input::None,
+    element: SPECTRO,
+    end_skill: Some(0),
+    node: Node::Forte,
+    ..LUCIELLE_ACTION
+};
 static CHAMBERED_CONCORD: Action = Action {
     cast: Cast::ConcordResponse,
-    kind: CONCORD,
     field: true,
     scaling: Scaling::Concord,
-    bullets: &[Bullet { mv: Some(2983.0), ..BULLET }],
+    plays: &[play(M1513, "damage 1513800001").apart()],
     ..CHAMBERED_ROUND
 };
 static CHAMBERED_RUPTURE: Action = Action {
     cast: Cast::RuptureResponse,
-    kind: RUPTURE,
     scaling: Scaling::Tune,
-    bullets: &[Bullet { mv: Some(29822.0), ..BULLET }],
+    plays: &[play(M1513, "damage 1513815005").apart()],
     ..CHAMBERED_ROUND
 };
 
@@ -435,10 +424,9 @@ static MOBY_AID: Gear = Gear {
 static QUICK_DRAW_DUEL: Gear = Gear { name: "Lucielle S1: Quick-Draw Duel", ..BUFF };
 static QUICK_DRAW_DUEL_SHOT: Action = Action {
     label: "Heavy - Quick Draw: Perfect (S1)",
-    kind: RUPTURE,
     scaling: Scaling::Tune,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(145000.0), ..BULLET }],
+    plays: &[play(M1513, "damage 15132010240").apart()],
     ..LUCIELLE_ACTION
 };
 static S1: Gear = Gear {

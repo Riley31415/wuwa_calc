@@ -9,8 +9,7 @@ use crate::resonators::spectro::jinhsi::JINHSI_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::VARIATION;
 
-const BULING_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..BULING_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static MINOR_YANG: Gear = Gear { name: "Buling: Minor Yang", ..BUFF };
 static MINOR_YIN: Gear = Gear { name: "Buling: Minor Yin", ..BUFF };
@@ -60,7 +59,7 @@ static DC: Action = Action {
     label: "Hexagram Calls, Lightning Falls 3",
     cast: Cast::DodgeCounter,
     plays: &[play(M1307, "1307003 AM_Attack03")],
-    ..BULING_ACTION
+    ..ACTION
 };
 
 static MOUNTAIN_OVER_THUNDER_READY: Gear = BUFF;
@@ -69,11 +68,10 @@ static TWIN_MOUNTAINS_READY: Gear = BUFF;
 static TWIN_THUNDERS_READY: Gear = BUFF;
 
 const TRIGRAM_HEAVY: Action = Action {
-    cast: Cast::Heavy,
     input_priority: 1,
     needs: &[Need::Least(Forte1, 2.0)],
     bullets: &[Bullet { on_hit: Some(|f| bank_minor(f, &MINOR_YANG, &MINOR_YIN)), ..SPENDS_TRIGRAMS }],
-    ..BULING_ACTION
+    ..ACTION
 };
 const SPENDS_TRIGRAMS: Bullet =
     Bullet { at: At::Frame(40), gives: &[(Concerto, 1500.0), (Forte1, -2.0)], element: NONE, kind: NONE, ..BULLET };
@@ -120,12 +118,13 @@ static TWIN_THUNDERS_HEALS: Gear =
     coordinated("Buling: Twin Thunders (heals)", 7, 60, &BULING_RESONATOR, Fire::Do(heal));
 static GHOST_GATE_OMEN: Action = Action {
     label: "Ghost Gate Omen",
+    input: Input::BasicHold,
     cast: Cast::Heavy,
     casts: &[(Stamina, -2000.0)],
     cast_priority: 2,
     empties: &[Forte1],
     gear: Gear { on_cast: Some(|f| set_trigrams(f, NO_TRIGRAMS)), ..BUFF },
-    ..BULING_ACTION
+    ..ACTION
 };
 static HA: Action = Action {
     label: "Heavy - Trigram",
@@ -144,16 +143,14 @@ static HA: Action = Action {
 
 static IN_SHADOW_THUNDER_STIRS: Action = Action {
     label: "In Shadow Thunder Stirs",
-    cast: Cast::Skill,
     plays: &[play(M1307, "1307041 AM_Skill01")],
     gear: Gear { on_cast: Some(|f| gain_trigram(f, THUNDER)), ..BUFF },
-    ..BULING_ACTION
+    ..ACTION
 };
 
 static LIBERATION_CD: Cooldown = Cooldown { frames: 60 * 24, ..COOLDOWN };
 static HARMONY: Action = Action {
     label: "Flashing Thunder Spell - Harmony",
-    cast: Cast::Liberation,
     plays: &[play(M1307, "1307051 AM_Burst01 c01fa921").first_hits(1)],
     input_priority: 1,
     holds: &[&YIN_YANG_BALANCE],
@@ -178,14 +175,13 @@ static HARMONY: Action = Action {
         }],
         ..BUFF
     },
-    ..BULING_ACTION
+    ..ACTION
 };
 static FLASHING_THUNDER_SPELL: Action = Action {
     label: "Flashing Thunder Spell",
-    cast: Cast::Liberation,
     plays: &[play(M1307, "1307051 AM_Burst01")],
     shared_cooldown: Some(&LIBERATION_CD),
-    ..BULING_ACTION
+    ..ACTION
 };
 static LIB: Action = Action {
     label: "Lib",
@@ -193,11 +189,14 @@ static LIB: Action = Action {
     ..ACTION
 };
 
+const ARRAY_PULL: Hit = play(M1307, "damage 1307019002").hits[0];
 const fn pull(nth: i32) -> Bullet {
-    Bullet { at: At::Frame(271 + 120 * nth), mv: Some(1989.0), on_hit: Some(|f| inflict_flare(f, 2)), ..BULLET }
+    Bullet { at: At::Frame(301 + 120 * nth), mv: Some(ARRAY_PULL.mv), on_hit: Some(|f| inflict_flare(f, 2)), ..BULLET }
 }
 static ARRAY_PULLS: Action = Action {
     label: "Liberation - Five Thunders Spell Array",
+    element: ELECTRO,
+    scaling: Scaling::Atk,
     node: Node::Forte,
     kind: LIBERATION,
     field: true,
@@ -221,26 +220,26 @@ static ARRAY_PULLS: Action = Action {
             ..pull(11)
         },
     ],
-    ..BULING_ACTION
+    ..ACTION
 };
 static FIVE_THUNDERS_SPELL_ARRAY: Gear = Gear { name: "Buling: Five Thunders Spell Array", ..BUFF };
 
 static SUMMON_AND_SMITE: Action = Action {
     label: "Summon and Smite",
-    cast: Cast::Intro,
     plays: &[play(M1307, "1307061 AM_SkillQte")],
     bullets: &[
         Bullet { at: At::Hit(1), on_hit: Some(|f| inflict_flare(f, 4)), ..BULLET },
         Bullet { element: NONE, kind: NONE, at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET },
     ],
-    ..BULING_ACTION
+    ..ACTION
 };
 static EXORCISM_SPELL: Action = Action {
     label: "Exorcism Spell",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[team(&BULING_OUTRO), team(&EXORCISM_HEALS).n(16)], ..CHANGE }], ..BUFF },
-    ..BULING_ACTION
+    ..ACTION
 };
 static EXORCISM_HEALS: Gear = coordinated("Buling: Outro (heals)", 16, 60, &BULING_RESONATOR, Fire::Do(heal));
 static BULING_OUTRO: Gear =

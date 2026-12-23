@@ -11,7 +11,7 @@ use super::valid::View;
 const MAX_PRESSES: usize = 100_000;
 const SWAP_COOLDOWN: i32 = 60;
 // Whichever Intro of theirs it will be.
-static ANY_INTRO: Action = Action { cast: Cast::Intro, ..ACTION };
+static ANY_INTRO: Action = Action { cast: Cast::Intro, input: Input::Intro, cast_priority: 11, ..ACTION };
 
 impl Fight {
     pub fn play(&mut self, chain: &'static [Step]) {
@@ -173,7 +173,7 @@ impl Fight {
     fn takes_field(&mut self, step: Step) -> bool {
         let (who, now) = (self.active, self.clock.real);
         let cast = match step.does {
-            Does::Press(a) => a.cast,
+            Does::Press(a) => a.press().cast,
             Does::Intro => Cast::Intro,
             _ => Cast::None,
         };
@@ -274,7 +274,7 @@ impl Fight {
             self.stamina.leave(self.clock.game_of(real));
         }
         let own = self.last_own.map(|row| &self.rows[row]).filter(|row| row.who == self.active);
-        let arrived = own.is_some_and(|row| row.press.action.root().cast == Cast::Intro);
+        let arrived = own.is_some_and(|row| row.press.action.root().press().cast == Cast::Intro);
         let m = &mut self.members[self.active];
         m.fades = m.ends_at > real;
         m.swap_ready_at = if arrived { -NEVER } else { real + SWAP_COOLDOWN };

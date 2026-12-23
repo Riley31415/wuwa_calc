@@ -7,9 +7,8 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::gauntlet::BLAZING_JUSTICE;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
-const LINGYANG_ACTION: Action =
-    Action { element: GLACIO, scaling: Scaling::Atk, renames: &[(Forte1, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..LINGYANG_ACTION };
+const LINGYANG_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..LINGYANG_ACTION };
 
 static LIONS_SPIRIT_DRAIN: Gear = Gear {
     name: "Lingyang: Lion's Spirit (drain)",
@@ -44,7 +43,6 @@ const NOT_DRAINING: Trigger = Trigger::Not(&Trigger::Held(&LIONS_SPIRIT_DRAIN));
 
 static LION_AWAKENS: Action = Action {
     label: "Lion Awakens",
-    cast: Cast::Intro,
     plays: &[play(M1104, "1104091 AM_SkillQTE")],
     gear: Gear {
         at_cast: &[
@@ -62,10 +60,10 @@ static LION_AWAKENS: Action = Action {
 };
 static FROSTY_MARKS: Action = Action {
     label: "Frosty Marks",
+    input: Input::SwapOut,
     cast: Cast::Outro,
-    kind: OUTRO,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(58794.0), ..BULLET }],
+    plays: &[play(M1104, "bullet 1104090001").apart()],
     ..LINGYANG_ACTION
 };
 
@@ -111,12 +109,7 @@ static FERAL_ROARS: Action = Action {
     gear: Gear { at_cast: &[Change { takes: &[own(&ROARS_READY)], ..CHANGE }], ..BUFF },
     ..BASIC_ATTACK
 };
-static HA: Action = Action {
-    label: "Majestic Fists",
-    cast: Cast::Heavy,
-    plays: &[play(M1104, "1104011 AM_AttAck11")],
-    ..LINGYANG_ACTION
-};
+static HA: Action = Action { label: "Majestic Fists", plays: &[play(M1104, "1104011 AM_AttAck11")], ..LINGYANG_ACTION };
 static MA: Action = Action {
     label: "Majestic Fists Plunge",
     plays: &[play(M1104, "1104015 AM_AirAttack_End midair")],
@@ -126,16 +119,10 @@ static MA: Action = Action {
     ..BASIC_ATTACK
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Majestic Fists",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1104, "1104080 AM_LimitAtt")],
-    ..LINGYANG_ACTION
-};
+static DC: Action = Action { label: "Majestic Fists", plays: &[play(M1104, "1104080 AM_LimitAtt")], ..LINGYANG_ACTION };
 
 static ANCIENT_ARTS: Action = Action {
     label: "Ancient Arts",
-    cast: Cast::Skill,
     plays: &[play(M1104, "1104040 AM_Skill01")],
     gear: Gear {
         on_cast: Some(|f| {
@@ -149,7 +136,6 @@ static ANCIENT_ARTS: Action = Action {
 };
 static FURIOUS_PUNCHES: Action = Action {
     label: "Furious Punches",
-    cast: Cast::Skill,
     plays: &[play(M1104, "1104045 AM_Skill01_Spec2")],
     input_priority: 1,
     holds: &[&FURIOUS_READY],
@@ -171,7 +157,6 @@ static FURIOUS_PUNCHES: Action = Action {
 };
 static STRIVE: Action = Action {
     label: "Strive: Lion's Vigor",
-    cast: Cast::Liberation,
     plays: &[play(M1104, "1104060 AM_Burst01")],
     gear: Gear {
         on_cast: Some(|f| {
@@ -222,16 +207,10 @@ const POLE_ENTRY: Action = Action {
     ..LINGYANG_ACTION
 };
 // Opens no Diligent Practice window: wuwalab says it does, and is wrong.
-static GLORIOUS_PLUNGE: Action = Action {
-    label: "Glorious Plunge",
-    cast: Cast::Heavy,
-    plays: &[play(M1104, "1104010 AM_AttAck10")],
-    input_priority: 1,
-    ..POLE_ENTRY
-};
+static GLORIOUS_PLUNGE: Action =
+    Action { label: "Glorious Plunge", plays: &[play(M1104, "1104010 AM_AttAck10")], input_priority: 1, ..POLE_ENTRY };
 static STRIDING_LION_ENTRY: Action = Action {
     label: "Striding Lion",
-    cast: Cast::Basic,
     plays: &[play(M1104, "1104007 AM_AttAck09")],
     input_priority: 2,
     after: &[&LION_AWAKENS, &STRIVE],
@@ -240,7 +219,6 @@ static STRIDING_LION_ENTRY: Action = Action {
 
 const SPIRIT_LEFT: &[Need] = &[Need::Least(Forte1, 10.0)];
 const FERAL_GYRATE: Action = Action {
-    cast: Cast::Basic,
     node: Node::Forte,
     cast_position: Midair,
     needs: SPIRIT_LEFT,
@@ -274,6 +252,7 @@ static STORMY_KICKS: Action = Action {
 };
 static DISMOUNT: Action = Action {
     label: "Dismount",
+    input: Input::Jump,
     cast: Cast::Jump,
     node: Node::Forte,
     holds: &[&STRIDING_LION],
@@ -300,7 +279,6 @@ const ROAMER_HIT1: Bullet = Bullet {
     ..BULLET
 };
 const MOUNTAIN_ROAMER: Action = Action {
-    cast: Cast::Skill,
     node: Node::Forte,
     cast_position: Midair,
     needs: SPIRIT_LEFT,
@@ -333,6 +311,7 @@ static ROAMER_DILIGENT: Action = Action {
 };
 static ANY_ROAMER: Action = Action {
     label: "Mountain Roamer Resolver",
+    input: Input::Skill,
     cast: Cast::Skill,
     resolve: Some(|f, _| Some(if f.is_held(&DILIGENT_WINDOW) { &ROAMER_DILIGENT } else { &ROAMER })),
     ..ACTION

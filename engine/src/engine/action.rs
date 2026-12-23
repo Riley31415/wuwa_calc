@@ -1,5 +1,5 @@
 use super::fight::{Fight, Wait};
-use super::frames::{Kind, Play};
+use super::frames::{Hit, Kind, Play};
 use super::gauges::Bars;
 use super::gear::{BUFF, Change, G, Gear, Hook};
 use super::stamina::Rate;
@@ -102,7 +102,7 @@ pub struct Recharge {
     pub upgrade: Option<(G, i32, i32)>,
 }
 
-// Everything unset (`None`, empty) takes the game's data in `plays`, then the cast's own default.
+// Everything unset (`None`, `Any`, empty) is as the game's data in `plays` has it: what is written is the exception.
 #[derive(Clone)]
 pub struct Action {
     pub label: &'static str,
@@ -167,7 +167,7 @@ pub struct Action {
 }
 pub const ACTION: Action = Action {
     label: "",
-    cast: Cast::None,
+    cast: Cast::Any,
     subcast: Cast::None,
     element: ANY,
     kind: ANY,
@@ -252,8 +252,8 @@ impl Action {
         out
     }
     // The talent it levels with: its cast's, unless the kit names another.
-    pub fn node(&self) -> Node {
-        match (self.node, self.cast) {
+    pub fn node(&'static self) -> Node {
+        match (self.node, self.press().cast) {
             (Node::None, Cast::Basic | Cast::Heavy | Cast::DodgeCounter) => Node::Normal,
             (Node::None, Cast::Skill) => Node::Skill,
             (Node::None, Cast::Liberation) => Node::Liberation,
@@ -288,12 +288,13 @@ pub struct Shot {
     pub mv: f64,
     pub gives: Bars,
     pub word: u32,
+    pub scaling: Scaling,
     pub at_hit: &'static [Change],
     pub on_hit: Option<Hook>,
     pub every_hit: Option<Hook>,
 }
 
-// An action worked out for the fight: the data, the kit's words over it and the cast's defaults, each settled.
+// An action worked out for the fight: the data, and the kit's words over it.
 pub struct Press {
     pub action: &'static Action,
     pub name: String,
@@ -351,39 +352,20 @@ fn sorted(frames: impl Iterator<Item = i32>) -> Vec<i32> {
     frames
 }
 
-// The input and priority a cast has where nothing says otherwise.
-fn cast_defaults(cast: Cast) -> (Input, i32) {
-    match cast {
-        Cast::Basic => (Input::Basic, 2),
-        Cast::DodgeCounter => (Input::Basic, 0),
-        Cast::Heavy => (Input::BasicHold, 0),
-        Cast::Skill => (Input::Skill, 0),
-        Cast::Liberation => (Input::Liberation, 10),
-        Cast::Intro => (Input::Intro, 11),
-        Cast::Outro => (Input::SwapOut, 0),
-        Cast::PerfectDodge => (Input::PerfectDodge, 0),
-        Cast::GroundDodge | Cast::AirDodge => (Input::Dodge, 0),
-        Cast::Jump => (Input::Jump, 0),
-        _ => (Input::None, 0),
-    }
-}
-
 impl Press {
     fn new(a: &'static Action) -> Press {
-        let (default_input, priority) = cast_defaults(a.cast);
         let all: Vec<Play> = a.plays.iter().map(|p| p.settled()).collect();
         // What another body deals gives its hits alone.
         let plays: Vec<Play> = all.iter().copied().filter(|p| !p.is_apart()).collect();
         let (first, last) = (plays.first(), plays.last());
+        let cast = a.cast.or(first.map_or(Cast::Any, |p| p.cast)).or(Cast::None);
+        let input = a.input.or(first.map_or(Input::Any, |p| p.button));
+        assert!(input != Input::Any || cast == Cast::None, "{}: neither the data nor its kit has its input", a.label);
+        let input = input.or(Input::None);
         let end_skill = a.end_skill.or(last.map(|p| p.end_skill)).unwrap_or(0);
         let anim_priority = if a.anim_priority.is_empty() { Self::levels(&plays) } else { a.anim_priority.to_vec() };
         let shots = Self::shots(a, &all);
-        let midair_basic = a.cast == Cast::Basic && a.cast_position == Position::Midair;
-        let input = match a.input {
-            Input::Any if a.mainslot.is_some() => Input::Echo,
-            Input::Any => default_input,
-            own => own,
-        };
+        let midair_basic = cast == Cast::Basic && a.cast_position == Position::Midair;
 
         let mut casts = Bars::NONE;
         let mut empties = a.empties.to_vec();
@@ -396,7 +378,7 @@ impl Press {
                 None => empties.push(kind),
             }
         }
-        if a.cast == Cast::Outro && !a.casts.iter().any(|&(kind, _)| kind == Kind::Concerto) {
+        if cast == Cast::Outro && !a.casts.iter().any(|&(kind, _)| kind == Kind::Concerto) {
             casts[Kind::Concerto] = -FULL_CONCERTO;
         }
 
@@ -412,24 +394,24 @@ impl Press {
         if timestop.1 > 0 {
             swap = swap.max((timestop.0 + timestop.1).min(end_skill));
         }
-        let hides_break = matches!(a.cast, Cast::Liberation | Cast::Intro);
+        let hides_break = matches!(cast, Cast::Liberation | Cast::Intro);
         let default_clears = if timestop.1 > 0 { Some(timestop.0) } else { (morph > 0).then_some(0) };
 
         let mut needs = a.needs.to_vec();
         if casts[Kind::Stamina] < 0.0 {
             needs.push(Need::Least(Kind::Stamina, 2.0));
         }
-        if a.cast == Cast::Outro {
+        if cast == Cast::Outro {
             needs.push(Need::Least(Kind::Concerto, -casts[Kind::Concerto]));
         }
-        let after_dodge = a.cast == Cast::DodgeCounter;
+        let after_dodge = cast == Cast::DodgeCounter;
         let after_casts = if after_dodge && a.after.is_empty() && a.after_casts.is_empty() {
             &[Cast::PerfectDodge]
         } else {
             a.after_casts
         };
         let chain_bound = !a.after.is_empty() || !after_casts.is_empty() || a.cast_position != Position::Any;
-        let swap_out = a.cast == Cast::Outro || input == Input::SwapOut;
+        let swap_out = cast == Cast::Outro || input == Input::SwapOut;
         let recharge = a.cooldown.or(first.and_then(|p| p.cooldown)).filter(|&n| n > 0).map(|frames| Recharge {
             key: a.root() as *const Action as usize,
             frames,
@@ -442,14 +424,14 @@ impl Press {
             charges: cd.charges,
             upgrade: cd.upgrade,
         });
-        let background = swap_out && a.cast == Cast::None
-            || a.cast == Cast::Outro
-            || input == Input::None && (a.cast != Cast::None || !shots.is_empty());
+        let background = swap_out && cast == Cast::None
+            || cast == Cast::Outro
+            || input == Input::None && (cast != Cast::None || !shots.is_empty());
         Press {
             action: a,
             phases: a.gear.phases_used(),
-            name: Self::name(a, midair_basic),
-            cast: a.cast,
+            name: Self::name(a, cast, midair_basic),
+            cast,
             cut_frame: shots.iter().map(|s| s.commit).fold(0, i32::max),
             commits: sorted(shots.iter().map(|s| s.commit)),
             hits: sorted(shots.iter().filter(|s| s.mv > 0.0).map(|s| s.at)),
@@ -460,12 +442,7 @@ impl Press {
             end_skill,
             field_frames: a.field_frames.or(last.and_then(|p| p.field_frames)).unwrap_or(end_skill),
             anim_priority,
-            cast_priority: match (a.cast_priority, first.map_or(0, |p| p.cast_priority)) {
-                (0, 0) if midair_basic || input == Input::None => 0,
-                (0, 0) => priority,
-                (0, data) => data,
-                (own, _) => own,
-            },
+            cast_priority: if a.cast_priority != 0 { a.cast_priority } else { first.map_or(0, |p| p.cast_priority) },
             swap,
             morph,
             arrival: a.blocks.arrival.unwrap_or(morph),
@@ -487,18 +464,18 @@ impl Press {
             needs,
             after_casts,
             chain_bound,
-            end_position: a.end_position.or(if a.cast == Cast::Intro { Position::Grounded } else { Position::Any }),
+            end_position: a.end_position.or(if cast == Cast::Intro { Position::Grounded } else { Position::Any }),
             pace: match a.pace {
                 Pace::Any if background => Pace::Background,
                 Pace::Any => Pace::Pressed,
                 own => own,
             },
             swap_out,
-            plain_swap: swap_out && a.cast != Cast::Outro,
+            plain_swap: swap_out && cast != Cast::Outro,
         }
     }
-    fn name(a: &Action, midair_basic: bool) -> String {
-        let kind = if midair_basic { "Mid-air" } else { a.cast.name() };
+    fn name(a: &Action, cast: Cast, midair_basic: bool) -> String {
+        let kind = if midair_basic { "Mid-air" } else { cast.name() };
         let forte = if a.node == Node::Forte && !kind.is_empty() { "Forte " } else { "" };
         let dash = if kind.is_empty() || a.label.is_empty() { "" } else { " - " };
         format!("{forte}{kind}{dash}{}", a.label)
@@ -518,11 +495,24 @@ impl Press {
         let word = |element: Tag, kind: Tag, subtype: Tag| {
             Tag::word(element.or(a.element), kind.or(a.kind), subtype.or(a.subtype))
         };
-        let shot = |at, commit, mv, gives, word| Shot { at, commit, mv, gives, word, ..Shot::default() };
+        let shot =
+            |at, commit, mv, gives, word| Shot { at, commit, mv, gives, word, scaling: a.scaling, ..Shot::default() };
+        // What is written on the hit, else on its action, else what the data has.
+        let tags = |b: &Bullet, h: &Hit| {
+            let of = |hit: Tag, action: Tag, data: Tag| hit.or(action).or(data);
+            Tag::word(
+                of(b.element, a.element, h.element),
+                of(b.kind, a.kind, h.kind),
+                of(b.subtype, a.subtype, h.subtype),
+            )
+        };
         let hits: Vec<_> = plays.iter().flat_map(|p| p.hits).collect();
         let mut shots: Vec<Shot> = hits
             .iter()
-            .map(|h| shot(h.at, h.commit, h.mv, a.renamed_gives(h.gives), word(ANY, a.kind.or(h.kind), ANY)))
+            .map(|h| Shot {
+                scaling: a.scaling.or(h.scaling),
+                ..shot(h.at, h.commit, h.mv, a.renamed_gives(h.gives), tags(&BULLET, h))
+            })
             .collect();
         let placed = |kind: Kind| a.bullets.iter().any(|b| matches!(b.at, At::Effect(k) if k == kind));
         let effects = || plays.iter().flat_map(|p| p.effects);
@@ -540,12 +530,12 @@ impl Press {
                 At::BehindEach(_) => continue,
                 At::Hit(n) => {
                     let nth = if n > 0 { n as usize - 1 } else { (data as i32 + n) as usize };
-                    shots[nth].word = word(b.element, b.kind.or(a.kind).or(hits[nth].kind), b.subtype);
+                    shots[nth].word = tags(b, hits[nth]);
                     &mut shots[nth]
                 }
                 At::Frame(frame) => {
-                    let tags = word(b.element, b.kind, b.subtype);
-                    shots.push(shot(frame, b.commit.unwrap_or(frame), 0.0, Bars::NONE, tags));
+                    let word = word(b.element, b.kind, b.subtype);
+                    shots.push(shot(frame, b.commit.unwrap_or(frame), 0.0, Bars::NONE, word));
                     shots.last_mut().unwrap()
                 }
                 At::Effect(kind) => {
@@ -565,14 +555,19 @@ impl Press {
             (own.at_hit, own.on_hit, own.every_hit) = (b.at_hit, b.on_hit, b.every_hit);
         }
         shots.sort_by_key(|s| s.at);
+        assert!(
+            shots.iter().all(|s| if Tag::is_whole(s.word) { s.scaling != Scaling::None } else { s.mv == 0.0 }),
+            "{}: neither the data nor its kit has a hit's element, type and scaling",
+            a.label
+        );
         for b in a.bullets {
             let At::BehindEach(frames) = b.at else { continue };
-            let tags = word(b.element, b.kind, b.subtype);
+            let word = word(b.element, b.kind, b.subtype);
             let behind = |s: &Shot| Shot {
                 at_hit: b.at_hit,
                 on_hit: b.on_hit,
                 every_hit: b.every_hit,
-                ..shot(s.at + frames, s.commit, b.mv.unwrap_or(0.0), Bars::of(b.gives), tags)
+                ..shot(s.at + frames, s.commit, b.mv.unwrap_or(0.0), Bars::of(b.gives), word)
             };
             shots = shots.into_iter().flat_map(|s| [behind(&s), s].into_iter().rev()).collect();
             shots.sort_by_key(|s| s.at);
@@ -582,6 +577,10 @@ impl Press {
 
     pub fn is(&self, action: &'static Action) -> bool {
         self.action.is(action)
+    }
+    // One for all of its hits.
+    pub fn scaling(&self) -> Scaling {
+        self.shots.iter().map(|s| s.scaling).find(|&s| s != Scaling::None).unwrap_or(Scaling::None)
     }
     pub fn casts(&self, cast: Cast) -> bool {
         self.cast == cast || self.action.subcast == cast

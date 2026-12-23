@@ -11,8 +11,7 @@ use crate::resonators::spectro::jinhsi::JINHSI_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::VARIATION;
 
-const VERINA_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..VERINA_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 const NO_FORTE: &[Need] = &[Need::Most(Forte1, 0.0)];
 const A_FORTE: &[Need] = &[Need::Least(Forte1, 1.0)];
 const SPEND_FORTE: &[(Kind, f64)] = &[(Forte1, -1.0)];
@@ -47,12 +46,12 @@ static BA5: Action =
     Action { label: "Cultivation 5", plays: &[play(M1503, "1503005 AM_Attack06")], after: &[&BA4], ..BASIC_ATTACK };
 static HA: Action = Action {
     label: "Cultivation",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     plays: &[play(M1503, "1503608 AM_Skill03_End")],
     casts: &[(Stamina, -3000.0)],
     needs: NO_FORTE,
     cast_position: Grounded,
-    ..VERINA_ACTION
+    ..ACTION
 };
 static MA1: Action = Action {
     label: "Cultivation 1",
@@ -89,24 +88,14 @@ static MA3: Action = Action {
 };
 static MHA: Action = Action {
     label: "Cultivation (Mid-air)",
-    cast: Cast::Heavy,
     plays: &[play(M1503, "1503103 AM_AirSkill01_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..VERINA_ACTION
+    ..ACTION
 };
-static DC: Action = Action {
-    label: "Cultivation",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1503, "1503007 AM_Attack03_Limitdodge")],
-    ..VERINA_ACTION
-};
-static BOTANY_EXPERIMENT: Action = Action {
-    label: "Botany Experiment",
-    cast: Cast::Skill,
-    plays: &[play(M1503, "1503021 AM_Skill02")],
-    ..VERINA_ACTION
-};
+static DC: Action = Action { label: "Cultivation", plays: &[play(M1503, "1503007 AM_Attack03_Limitdodge")], ..ACTION };
+static BOTANY_EXPERIMENT: Action =
+    Action { label: "Botany Experiment", plays: &[play(M1503, "1503021 AM_Skill02")], ..ACTION };
 
 const STARFLOWER_CONCERTO: &[Change] = &[Change { gains: &[(Concerto, 1200.0)], ..CHANGE }];
 const STARFLOWER_MIDAIR: Action = Action {
@@ -119,7 +108,7 @@ const STARFLOWER_MIDAIR: Action = Action {
 };
 static STARFLOWER_HEAVY: Action = Action {
     label: "Starflower Blooms",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M1503, "1503609 AM_Skill03_End_Special")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: STARFLOWER_CONCERTO, ..BULLET }],
@@ -127,7 +116,7 @@ static STARFLOWER_HEAVY: Action = Action {
     cast_position: Grounded,
     end_position: Midair,
     needs: A_FORTE,
-    ..VERINA_ACTION
+    ..ACTION
 };
 static STARFLOWER_MIDAIR1: Action = Action {
     label: "Starflower Blooms 1",
@@ -156,40 +145,44 @@ const BLOSSOMS: Trigger = Trigger::Action(&[&STARFLOWER_HEAVY, &STARFLOWER_MIDAI
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 static ARBOREAL_FLOURISH: Action = Action {
     label: "Arboreal Flourish",
-    cast: Cast::Liberation,
     plays: &[play(M1503, "1503031 AM_Burst01")],
     bullets: &[Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[enemy(&PHOTOSYNTHESIS_MARK).n(12)], ..CHANGE }], ..BUFF },
-    ..VERINA_ACTION
+    ..ACTION
 };
 static PHOTOSYNTHESIS_MARK: Gear =
     coordinated("Verina: Photosynthesis Mark", 12, 60, &VERINA_RESONATOR, Fire::Play(&PHOTOSYNTHESIS_TICK)).in_field();
+const MARK_HIT: Hit = play(M1503, "bullet 1503031112").hits[0];
 static PHOTOSYNTHESIS_TICK: Action = Action {
     label: "Liberation - Photosynthesis Mark",
+    element: SPECTRO,
+    scaling: Scaling::Atk,
     node: Node::Liberation,
     kind: LIBERATION,
     subtype: COORDINATED,
-    bullets: &[Bullet { at: At::Frame(22), mv: Some(995.0), at_hit: HEALS_SELF, ..BULLET }],
+    bullets: &[Bullet { at: At::Frame(22), mv: Some(MARK_HIT.mv), at_hit: HEALS_SELF, ..BULLET }],
     field: true,
-    ..VERINA_ACTION
+    ..ACTION
 };
 static PHOTOSYNTHESIS_TICK_S6: Action = Action {
     label: "Liberation - Photosynthesis Mark (S6)",
+    element: SPECTRO,
+    scaling: Scaling::Atk,
     node: Node::Liberation,
     kind: LIBERATION,
     subtype: COORDINATED,
-    bullets: &[Bullet { at: At::Frame(32), commit: Some(0), mv: Some(995.0), at_hit: HEALS_SELF, ..BULLET }],
-    ..VERINA_ACTION
+    bullets: &[Bullet { at: At::Frame(32), commit: Some(0), mv: Some(MARK_HIT.mv), at_hit: HEALS_SELF, ..BULLET }],
+    ..ACTION
 };
 
 static VERDANT_GROWTH: Action = Action {
     label: "Verdant Growth",
-    cast: Cast::Intro,
     plays: &[play(M1503, "1503401 AM_SkillQte"), play(M1503, "1503402 AM_Skill03_End")],
-    ..VERINA_ACTION
+    ..ACTION
 };
 static BLOSSOM: Action = Action {
     label: "Blossom",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear {
@@ -199,7 +192,7 @@ static BLOSSOM: Action = Action {
         ],
         ..BUFF
     },
-    ..VERINA_ACTION
+    ..ACTION
 };
 static VERINA_OUTRO: Gear =
     Gear { name: "Verina: Blossom", duration: Duration::Frames(60 * 30), stats: &[(Amp, 15.0, ANY)], ..BUFF };

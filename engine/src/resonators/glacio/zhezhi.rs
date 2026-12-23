@@ -9,9 +9,6 @@ use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER, WHISPERS_OF_SIRENS};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES, VARIATION};
 
-const ZHEZHI_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, ..ZHEZHI_ACTION };
-
 static PHANTASMIC_IMPRINT: Gear =
     Gear { name: "Zhezhi: Phantasmic Imprint", max_stacks: 3, duration: Duration::Frames(60 * 15), ..BUFF };
 
@@ -19,7 +16,7 @@ static BA1: Action = Action {
     label: "Dimming Brush 1",
     plays: &[play(M1105, "1105001 AM_Attack01")],
     cast_position: Grounded,
-    ..BASIC_ATTACK
+    ..ACTION
 };
 static BA1_SWAP_IN: Action = Action {
     label: "Dimming Brush 1",
@@ -27,28 +24,28 @@ static BA1_SWAP_IN: Action = Action {
     cast_position: Grounded,
     input: Input::SwapIn,
     form_of: Some(&BA1),
-    ..BASIC_ATTACK
+    ..ACTION
 };
 static BA2: Action = Action {
     label: "Dimming Brush 2",
     plays: &[play(M1105, "1105002 AM_Attack02")],
     input_priority: 1,
     after: &[&BA1],
-    ..BASIC_ATTACK
+    ..ACTION
 };
 static BA3: Action = Action {
     label: "Dimming Brush 3",
     plays: &[play(M1105, "1105003 AM_Attack03")],
     input_priority: 1,
     after: &[&BA2],
-    ..BASIC_ATTACK
+    ..ACTION
 };
 
 const MA1_DEF: Action = Action {
     label: "Dimming Brush 1",
     plays: &[play(M1105, "1105007 AM_Attack02_Air")],
     cast_position: Midair,
-    ..BASIC_ATTACK
+    ..ACTION
 };
 static MA1: Action = MA1_DEF;
 static MA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA1), ..MA1_DEF };
@@ -59,18 +56,16 @@ static MA2: Action = Action {
     after: &[&MA1],
     cast_position: Midair,
     end_position: Grounded,
-    ..BASIC_ATTACK
+    ..ACTION
 };
 static DC: Action = Action {
     label: "Dimming Brush",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1105, "1105005 AM_LimmitAtt")],
     casts: &[(Concerto, 1000.0)],
-    ..ZHEZHI_ACTION
+    ..ACTION
 };
 static HA: Action = Action {
     label: "Dimming Brush",
-    cast: Cast::Heavy,
     plays: &[play(M1105, "1105010 AM_Attack04")],
     gear: Gear {
         on_cast: Some(|f| {
@@ -80,12 +75,11 @@ static HA: Action = Action {
         }),
         ..BUFF
     },
-    ..ZHEZHI_ACTION
+    ..ACTION
 };
 
 static MANIFESTATION: Action = Action {
     label: "Manifestation",
-    cast: Cast::Skill,
     plays: &[play(M1105, "1105101 AM_Skill01")],
     casts: &[(Forte1, -6000.0)],
     gear: Gear {
@@ -96,10 +90,9 @@ static MANIFESTATION: Action = Action {
         }],
         ..BUFF
     },
-    ..ZHEZHI_ACTION
+    ..ACTION
 };
-const IMPRINT_SKILL: Action =
-    Action { cast: Cast::Skill, node: Node::Forte, holds: &[&PHANTASMIC_IMPRINT], ..ZHEZHI_ACTION };
+const IMPRINT_SKILL: Action = Action { node: Node::Forte, holds: &[&PHANTASMIC_IMPRINT], ..ACTION };
 static STROKE_OF_GENIUS: Action = Action {
     label: "Stroke of Genius",
     plays: &[play(M1105, "1105110 AM_Skill03")],
@@ -122,7 +115,7 @@ static CREATIONS_ZENITH: Action = Action {
 };
 static CONJURATION: Action = Action {
     label: "Conjuration",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     plays: &[play(M1105, "1105015 AM_Attack05")],
     input_priority: 1,
     after: &[&BA3, &MANIFESTATION, &STROKE_OF_GENIUS, &CREATIONS_ZENITH, &MA1, &MA2],
@@ -137,12 +130,11 @@ static CONJURATION: Action = Action {
         }],
         ..BUFF
     },
-    ..ZHEZHI_ACTION
+    ..ACTION
 };
 
 static LIVING_CANVAS: Action = Action {
     label: "Living Canvas",
-    cast: Cast::Liberation,
     plays: &[play(M1105, "1105040 AM_Burst01")],
     gear: Gear {
         on_cast: Some(|f| {
@@ -151,10 +143,9 @@ static LIVING_CANVAS: Action = Action {
         }),
         ..BUFF
     },
-    ..ZHEZHI_ACTION
+    ..ACTION
 };
-const COORDINATED_SPIRIT: Action =
-    Action { node: Node::Liberation, kind: BASIC, subtype: COORDINATED, field: true, ..ZHEZHI_ACTION };
+const COORDINATED_SPIRIT: Action = Action { node: Node::Liberation, field: true, ..ACTION };
 static INKLIT_SPIRIT: Action =
     Action { label: "Liberation - Inklit Spirit", plays: &[play(M1105, "1105042").apart()], ..COORDINATED_SPIRIT };
 const SPIRIT_S5_PLAY: Play = play(M1105, "bullet 110504102");
@@ -165,8 +156,7 @@ static INKLIT_SPIRIT_S5: Action = Action {
     plays: &[Play { hits: &[SPIRIT_S5_HIT], ..SPIRIT_S5_PLAY }.apart()],
     ..COORDINATED_SPIRIT
 };
-const IVORY_HERALD_S6: Action =
-    Action { label: "Skill - Ivory Herald (S6)", node: Node::Forte, subtype: COORDINATED, ..ZHEZHI_ACTION };
+const IVORY_HERALD_S6: Action = Action { label: "Skill - Ivory Herald (S6)", node: Node::Forte, ..ACTION };
 const STROKE_S6_PLAY: Play = play(M1105, "1105110 AM_Skill03 共鸣6");
 const STROKE_HERALD_PLAY: Play = Play { hits: &[STROKE_S6_PLAY.hits[1]], ..STROKE_S6_PLAY };
 static STROKE_HERALD: Action = Action { plays: &[STROKE_HERALD_PLAY.apart()], ..IVORY_HERALD_S6 };
@@ -193,14 +183,14 @@ static INKLIT_SPIRITS: Gear = Gear {
 }
 .in_field();
 
-static RADIANT_RUIN: Action =
-    Action { label: "Radiant Ruin", cast: Cast::Intro, plays: &[play(M1105, "1105030 AM_SkillQTE")], ..ZHEZHI_ACTION };
+static RADIANT_RUIN: Action = Action { label: "Radiant Ruin", plays: &[play(M1105, "1105030 AM_SkillQTE")], ..ACTION };
 static CARVE_AND_DRAW: Action = Action {
     label: "Carve and Draw",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte(&ZHEZHI_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ZHEZHI_ACTION
+    ..ACTION
 };
 static ZHEZHI_OUTRO: Gear = Gear {
     name: "Zhezhi: Outro",

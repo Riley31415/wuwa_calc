@@ -5,8 +5,7 @@ use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::STATIC_MIST;
 
-const AALTO_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..AALTO_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 fn through_mist(f: &mut Fight, hazey: &'static Action) {
     if !f.is_held(&MIST) {
@@ -18,40 +17,40 @@ fn through_mist(f: &mut Fight, hazey: &'static Action) {
         f.queue(hazey);
     }
 }
-const HAZEY_TRANSITION: Action = Action { node: Node::Normal, kind: BASIC, ..AALTO_ACTION };
+const HAZEY_TRANSITION: Action = Action { node: Node::Normal, ..ACTION };
 static HAZEY_BA1: Action = Action {
     label: "Basic - Half Truths 1 (S3 Hazey Transition)",
-    bullets: &[Bullet { mv: Some(796.0), ..BULLET }],
+    plays: &[play(M1403, "damage 1403001011").apart()],
     ..HAZEY_TRANSITION
 };
 static HAZEY_BA2: Action = Action {
     label: "Basic - Half Truths 2 (S3 Hazey Transition)",
-    bullets: &[Bullet { mv: Some(1326.0), ..BULLET }],
+    plays: &[play(M1403, "damage 1403002021").apart()],
     ..HAZEY_TRANSITION
 };
 static HAZEY_BA3: Action = Action {
     label: "Basic - Half Truths 3 (S3 Hazey Transition)",
-    bullets: &[Bullet { mv: Some(1193.0), ..BULLET }],
+    plays: &[play(M1403, "damage 1403003012").apart()],
     ..HAZEY_TRANSITION
 };
 static HAZEY_BA4: Action = Action {
     label: "Basic - Half Truths 4 (S3 Hazey Transition)",
-    bullets: &[Bullet { mv: Some(1260.0), ..BULLET }],
+    plays: &[play(M1403, "damage 1403004012").apart()],
     ..HAZEY_TRANSITION
 };
 static HAZEY_BA5: Action = Action {
     label: "Basic - Half Truths 5 (S3 Hazey Transition)",
-    bullets: &[Bullet { mv: Some(4494.0), ..BULLET }],
+    plays: &[play(M1403, "damage 1403005011").apart()],
     ..HAZEY_TRANSITION
 };
 static HAZEY_MA: Action = Action {
     label: "Mid-air - Half Truths (S3 Hazey Transition)",
-    bullets: &[Bullet { mv: Some(1492.0), ..BULLET }],
+    plays: &[play(M1403, "damage 1403060011").apart()],
     ..HAZEY_TRANSITION
 };
 static HAZEY_DC: Action = Action {
     label: "Dodge Counter - Half Truths (S3 Hazey Transition)",
-    bullets: &[Bullet { mv: Some(5353.0), ..BULLET }],
+    plays: &[play(M1403, "damage 1403009012").apart()],
     ..HAZEY_TRANSITION
 };
 
@@ -104,47 +103,42 @@ static BA5: Action = Action {
 };
 static HA: Action = Action {
     label: "Half Truths (Charged)",
-    cast: Cast::Heavy,
     plays: &[play(M1403, "1403040 AM_AimShot_Attack 瞄准蓄力完成").later(50)],
     end_skill: Some(52),
-    ..AALTO_ACTION
+    ..ACTION
 };
 const MA_DEF: Action = Action {
     label: "Half Truths",
-    cast: Cast::Basic,
     plays: &[play(M1403, "1403062 AM_AirAttack01_FR")],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_MA)), ..BULLET }],
     cast_position: Midair,
-    ..AALTO_ACTION
+    ..ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Half Truths",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1403, "1403009 AM_Limit_Attack")],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_DC)), ..BULLET }],
-    ..AALTO_ACTION
+    ..ACTION
 };
 
 static SHIFT_TRICK_COOLDOWN: Cooldown = Cooldown { frames: 60 * 10, charges: 1, upgrade: Some((&S1, 60 * 6, 1)) };
 static SHIFT_TRICK: Action = Action {
     label: "Shift Trick",
-    cast: Cast::Skill,
     plays: &[play(M1403, "1403010 AM_Skill01_Self")],
     bullets: &[Bullet { at: At::Frame(14), commit: Some(8), ..SPREADS_MIST }],
     shared_cooldown: Some(&SHIFT_TRICK_COOLDOWN),
     gear: Gear { at_cast: &[Change { gives: &[own(&MIST_AVATAR)], ..CHANGE }], ..BUFF },
-    ..AALTO_ACTION
+    ..ACTION
 };
 static MIST_AVATAR: Gear = Gear { name: "Aalto: Mist Avatar", duration: Duration::Frames(60 * 8), ..BUFF };
 static FLOWER_IN_THE_MIST: Action = Action {
     label: "Flower in the Mist",
-    cast: Cast::Liberation,
     plays: &[play(M1403, "1403080 AM_Burst01")],
     casts: &[(Concerto, 0.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&GATE)], ..CHANGE }], ..BUFF },
-    ..AALTO_ACTION
+    ..ACTION
 };
 const PAST_THE_CAST: Trigger = Trigger::Not(&Trigger::Action(&[&FLOWER_IN_THE_MIST]));
 static GATE: Gear = Gear {
@@ -159,7 +153,7 @@ static MIST_BULLET: Action = Action {
     label: "Forte - Mist Bullet",
     node: Node::Forte,
     plays: &[play(M1403, "bullet 1403030030").apart()],
-    ..AALTO_ACTION
+    ..ACTION
 };
 const MISTCLOAK_DEF: Action = Action {
     label: "Mistcloak Dash",
@@ -182,14 +176,14 @@ static MISTCLOAK_DASH: Action = Action { input_priority: 0, holds: &[&MIST], ..M
 static MISTCLOAK_GATE: Action =
     Action { input_priority: 1, holds: &[&GATE], form_of: Some(&MISTCLOAK_DASH), ..MISTCLOAK_DEF };
 
-static FEINT_SHOT: Action =
-    Action { label: "Feint Shot", cast: Cast::Intro, plays: &[play(M1403, "1403070 AM_SkillQte")], ..AALTO_ACTION };
+static FEINT_SHOT: Action = Action { label: "Feint Shot", plays: &[play(M1403, "1403070 AM_SkillQte")], ..ACTION };
 static DISSOLVING_MIST: Action = Action {
     label: "Dissolving Mist",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte(&AALTO_OUTRO)], ..CHANGE }], ..BUFF },
-    ..AALTO_ACTION
+    ..ACTION
 };
 static AALTO_OUTRO: Gear = Gear {
     name: "Aalto: Outro",

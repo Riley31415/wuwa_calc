@@ -7,36 +7,33 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::{EMERALD_OF_GENESIS, OVERTURE};
 use crate::weapons::sword::BLAZING_BRILLIANCE;
 
-const SANHUA_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..SANHUA_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static FREEZING_THORNS: Action = Action {
     label: "Freezing Thorns",
-    cast: Cast::Intro,
     plays: &[play(M1102, "1102040 AM_SkillQte")],
     gear: Gear { at_cast: &[Change { gives: &[own(&THORN)], ..CHANGE }], ..BUFF },
-    ..SANHUA_ACTION
+    ..ACTION
 };
 static SILVERSNOW: Action = Action {
     label: "Silversnow",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte(&SANHUA_OUTRO)], ..CHANGE }], ..BUFF },
-    ..SANHUA_ACTION
+    ..ACTION
 };
 static ETERNAL_FROST: Action = Action {
     label: "Eternal Frost",
-    cast: Cast::Skill,
     plays: &[play(M1102, "1102020 AM_Skill02")],
     gear: Gear { at_cast: &[Change { gives: &[own(&PRISM)], ..CHANGE }], ..BUFF },
-    ..SANHUA_ACTION
+    ..ACTION
 };
 static GLACIAL_GAZE: Action = Action {
     label: "Glacial Gaze",
-    cast: Cast::Liberation,
     plays: &[play(M1102, "1102030 AM_Burst01")],
     gear: Gear { at_cast: &[Change { gives: &[own(&GLACIER)], ..CHANGE }], ..BUFF },
-    ..SANHUA_ACTION
+    ..ACTION
 };
 
 static BA1: Action = Action {
@@ -61,22 +58,19 @@ static BA4: Action =
     Action { label: "Frigid Light 4", plays: &[play(M1102, "1102004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
 static BA5: Action =
     Action { label: "Frigid Light 5", plays: &[play(M1102, "1102005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
-static HA: Action =
-    Action { label: "Frigid Light", cast: Cast::Heavy, plays: &[play(M1102, "1102010 AM_Skill01_2")], ..SANHUA_ACTION };
+static HA: Action = Action { label: "Frigid Light", plays: &[play(M1102, "1102010 AM_Skill01_2")], ..ACTION };
 const MA_DEF: Action = Action {
     label: "Frigid Light Plunge",
-    cast: Cast::Basic,
     plays: &[play(M1102, "1102007 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..SANHUA_ACTION
+    ..ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
 static DETONATE: Action = Action {
     label: "Detonate",
-    cast: Cast::Heavy,
     plays: &[play(M1102, "1102011 AM_Skill01_1")],
     input_priority: 1,
     after: &[&BA5, &ETERNAL_FROST, &FREEZING_THORNS, &GLACIAL_GAZE],
@@ -100,20 +94,26 @@ static DETONATE: Action = Action {
         }),
         ..BUFF
     },
-    ..SANHUA_ACTION
+    ..ACTION
 };
-const ICE_BURST: Action = Action { node: Node::Normal, kind: SKILL, ..SANHUA_ACTION };
+const ICE_BURST: Action = Action { node: Node::Normal, ..ACTION };
 const THORN_HIT: Hit = play(M1102, "bullet 1102040010").hits[0];
 const PRISM_HIT: Hit = play(M1102, "bullet 1102020003").hits[0];
 const GLACIER_HIT: Hit = play(M1102, "bullet 1102030010").hits[0];
 const BURST_CONCERTO: (Kind, f64) = (Concerto, 1500.0);
 static BURST_THORN: Action = Action {
     label: "Forte - Ice Burst (Thorn)",
+    element: GLACIO,
+    kind: SKILL,
+    scaling: Scaling::Atk,
     bullets: &[Bullet { at: At::Frame(75), mv: Some(THORN_HIT.mv), gives: THORN_HIT.gives, ..BULLET }],
     ..ICE_BURST
 };
 static BURST_PRISM: Action = Action {
     label: "Forte - Ice Burst (Prism)",
+    element: GLACIO,
+    kind: SKILL,
+    scaling: Scaling::Atk,
     bullets: &[Bullet {
         at: At::Frame(62),
         mv: Some(PRISM_HIT.mv),
@@ -124,6 +124,9 @@ static BURST_PRISM: Action = Action {
 };
 static BURST_GLACIER: Action = Action {
     label: "Forte - Ice Burst (Glacier)",
+    element: GLACIO,
+    kind: SKILL,
+    scaling: Scaling::Atk,
     bullets: &[Bullet {
         at: At::Frame(75),
         mv: Some(GLACIER_HIT.mv),

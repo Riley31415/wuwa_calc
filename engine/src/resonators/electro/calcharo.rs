@@ -6,9 +6,8 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::broadblade::{AGES_OF_HARVEST, KUMOKIRI, WILDFIRE_MARK};
 use crate::weapons::standard::{LUSTROUS_RAZOR, OLD_FANG_R5, RADIANCE_CLEAVER};
 
-const CALCHARO_ACTION: Action =
-    Action { element: ELECTRO, scaling: Scaling::Atk, renames: &[(Forte1, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..CALCHARO_ACTION };
+const CALCHARO_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..CALCHARO_ACTION };
 
 static DEATHBLADE_GEAR: Gear = Gear { name: "Calcharo: Deathblade Gear", duration: Duration::Frames(60 * 11), ..BUFF };
 static NECESSARY_MEANS_READY: Gear = Gear { name: "Calcharo: Necessary Means (ready)", ..BUFF };
@@ -41,12 +40,8 @@ static BA4: Action = Action {
     after: &[&BA3],
     ..BASIC_ATTACK
 };
-static HA: Action = Action {
-    label: "Gnawing Fangs",
-    cast: Cast::Heavy,
-    plays: &[play(M1301, "1301649 AM_Attack10_1")],
-    ..CALCHARO_ACTION
-};
+static HA: Action =
+    Action { label: "Gnawing Fangs", plays: &[play(M1301, "1301649 AM_Attack10_1")], ..CALCHARO_ACTION };
 static MA: Action = Action {
     label: "Gnawing Fangs",
     plays: &[play(M1301, "1301300 AM_AirAttack_End midair")],
@@ -56,12 +51,8 @@ static MA: Action = Action {
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static DC: Action = Action {
-    label: "Gnawing Fangs",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1301, "1301700 AM_Attack04_LimitDodge")],
-    ..CALCHARO_ACTION
-};
+static DC: Action =
+    Action { label: "Gnawing Fangs", plays: &[play(M1301, "1301700 AM_Attack04_LimitDodge")], ..CALCHARO_ACTION };
 static DODGED: Action = Action {
     input_priority: 0,
     end_skill: Some(18),
@@ -80,7 +71,7 @@ static DODGED_FORWARD: Action = Action {
     ..PERFECT
 };
 
-const EXTERMINATION_ORDER: Action = Action { cast: Cast::Skill, keeps_chain: true, ..CALCHARO_ACTION };
+const EXTERMINATION_ORDER: Action = Action { keeps_chain: true, ..CALCHARO_ACTION };
 const GAINS_CRUELTY: Bullet = Bullet {
     at: At::Hit(1),
     at_hit: &[Change { when: Trigger::Not(&Trigger::Held(&DEATHBLADE_GEAR)), gains: &[(Forte1, 1.0)], ..CHANGE }],
@@ -127,7 +118,7 @@ static EXTERMINATION_ORDER3: Action = Action {
 };
 static MERCY: Action = Action {
     label: "Mercy",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M1301, "1301650 AM_Attack10_2")],
     input_priority: 2,
@@ -138,7 +129,6 @@ static MERCY: Action = Action {
 
 static PHANTOM_ETCHING: Action = Action {
     label: "Phantom Etching",
-    cast: Cast::Liberation,
     plays: &[play(M1301, "1301400 AM_Burst01")],
     empties: &[Forte2],
     casts: &[(Forte2, 5.0)],
@@ -150,7 +140,6 @@ static PHANTOM_ETCHING: Action = Action {
 };
 const IN_DEATHBLADE: Action = Action { node: Node::Liberation, holds: &[&DEATHBLADE_GEAR], ..CALCHARO_ACTION };
 const HOUNDS_ROAR: Action = Action {
-    cast: Cast::Basic,
     input_priority: 2,
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }],
     ..IN_DEATHBLADE
@@ -187,14 +176,12 @@ static HOUNDS_ROAR5: Action = Action {
 };
 static DEATHBLADE_HEAVY: Action = Action {
     label: "Gnawing Fangs (Deathblade Gear)",
-    cast: Cast::Heavy,
     plays: &[play(M1301, "1301648 AM_BurstAttack10_1")],
     input_priority: 1,
     ..IN_DEATHBLADE
 };
 static DEATHBLADE_COUNTER: Action = Action {
     label: "Gnawing Fangs (Deathblade Gear)",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1301, "1301800 AM_Attack04_Burst_LimitDodge")],
     input_priority: 11,
     ..IN_DEATHBLADE
@@ -205,16 +192,13 @@ const PHANTOM_PLAY: Play = Play { hits: &[MESSENGER_S6_PLAY.hits[7], MESSENGER_S
 static PHANTOM: Action = Action {
     label: "Forte Heavy - Death Messenger (S6 Phantom)",
     node: Node::Forte,
-    subtype: COORDINATED,
     plays: &[PHANTOM_PLAY.apart()],
     ..CALCHARO_ACTION
 };
 static DEATH_MESSENGER: Action = Action {
     label: "Death Messenger",
-    cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1301, "1301651 AM_BurstAttack10_2")],
-    input: Input::Basic,
     input_priority: 3,
     needs: &[Need::Least(Forte2, 5.0)],
     casts: &[(Energy, 500.0)],
@@ -224,12 +208,13 @@ static DEATH_MESSENGER: Action = Action {
 
 static WANTED_OUTLAW: Action = Action {
     label: "Wanted Outlaw",
-    cast: Cast::Intro,
     plays: &[play(M1301, "1301992 AM_SkillQTE_Shadow").apart(), play(M1301, "1303603 AM_SkillQTE")],
     ..CALCHARO_ACTION
 };
 static INTERRUPTED_INTRO: Action = Action {
     label: "Wanted Outlaw (Interrupted)",
+    input: Input::Intro,
+    cast_priority: 11,
     cast: Cast::Intro,
     input_priority: 1,
     holds: &[&NECESSARY_MEANS_READY],
@@ -239,7 +224,6 @@ static INTERRUPTED_INTRO: Action = Action {
 };
 static NECESSARY_MEANS: Action = Action {
     label: "Necessary Means",
-    cast: Cast::Intro,
     node: Node::Liberation,
     plays: &[play(M1301, "1301410 AM_Burst02")],
     input: Input::Auto,
@@ -254,10 +238,10 @@ static NECESSARY_MEANS_IF_READY: Action = Action {
 };
 static SHADOWY_RAID: Action = Action {
     label: "Shadowy Raid",
+    input: Input::SwapOut,
     cast: Cast::Outro,
-    kind: OUTRO,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(19598.0), ..BULLET }, Bullet { mv: Some(39196.0), ..BULLET }],
+    plays: &[play(M1301, "bullet 1301600007").later(21), play(M1301, "bullet 1301600008").later(42)],
     ..CALCHARO_ACTION
 };
 

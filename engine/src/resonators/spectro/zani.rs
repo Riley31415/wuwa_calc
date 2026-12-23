@@ -6,9 +6,8 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::gauntlet::{BLAZING_JUSTICE, TRAGICOMEDY};
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
-const ZANI_ACTION: Action =
-    Action { element: SPECTRO, scaling: Scaling::Atk, renames: &[(Forte2, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ZANI_ACTION };
+const ZANI_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ZANI_ACTION };
 
 static INFERNO_MODE: Gear = Gear {
     name: "Zani: Inferno Mode",
@@ -21,7 +20,6 @@ static BLOCK_STANCE: Gear = Gear { name: "Zani: Block Stance", lost_on_swap: tru
 
 const MA_DEF: Action = Action {
     label: "Routine Negotiation",
-    cast: Cast::Basic,
     plays: &[play(M1507, "1507601 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -29,29 +27,20 @@ const MA_DEF: Action = Action {
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
-static HA: Action = Action {
-    label: "Routine Negotiation",
-    cast: Cast::Heavy,
-    plays: &[play(M1507, "1507201 AM_Attack_Hard")],
-    ..ZANI_ACTION
-};
-static DC: Action = Action {
-    label: "Routine Negotiation",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1507, "1507013 AM_Attack03_2")],
-    ..ZANI_ACTION
-};
+static HA: Action =
+    Action { label: "Routine Negotiation", plays: &[play(M1507, "1507201 AM_Attack_Hard")], ..ZANI_ACTION };
+static DC: Action =
+    Action { label: "Routine Negotiation", plays: &[play(M1507, "1507013 AM_Attack03_2")], ..ZANI_ACTION };
 static STANDARD_DEFENSE_PROTOCOL: Action = Action {
     label: "Standard Defense Protocol",
-    cast: Cast::Skill,
     plays: &[play(M1507, "1507701 AM_SkillE_1")],
     gear: Gear { at_cast: &[Change { gives: &[own(&BLOCK_STANCE)], ..CHANGE }], ..BUFF },
     ..ZANI_ACTION
 };
 static TARGETED_ACTION: Action = Action {
     label: "Targeted Action",
+    input: Input::Skill,
     cast: Cast::Skill,
-    subtype: SPECTRO_FRAZZLE,
     node: Node::Forte,
     plays: &[play(M1507, "1507301 AM_AttackSP2")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&EMBER)], ..CHANGE }], ..BULLET }],
@@ -112,14 +101,14 @@ static BA4: Action = Action {
     ..BASIC_ATTACK
 };
 
-const HEAVY_SLASH: Action =
-    Action { cast: Cast::Basic, subtype: SPECTRO_FRAZZLE, node: Node::Forte, holds: &[&INFERNO_MODE], ..ZANI_ACTION };
+const HEAVY_SLASH: Action = Action { node: Node::Forte, holds: &[&INFERNO_MODE], ..ZANI_ACTION };
 const ENOUGH_BLAZE: &[Need] = &[Need::Least(Forte2, 30.0)];
 const fn spends(hit: i32, blaze: &'static [(Kind, f64)]) -> Bullet {
     Bullet { at: At::Hit(hit), gives: blaze, ..BULLET }
 }
 static DAYBREAK: Action = Action {
     label: "Heavy Slash: Daybreak",
+    input: Input::Basic,
     plays: &[play(M1507, "1507401 AM_AttackSP1_Burst")],
     bullets: &[spends(2, &[(Forte2, -10.0)])],
     input_priority: 2,
@@ -137,7 +126,6 @@ static DAWNING: Action = Action {
 };
 static LIGHTSMASH: Action = Action {
     label: "Heavy Slash: Lightsmash",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1507, "1507423 AM_AttackSP15_Burst_CarryOn")],
     bullets: &[spends(1, &[(Forte2, -10.0)]), spends(3, &[(Forte2, -10.0)])],
     needs: ENOUGH_BLAZE,
@@ -145,6 +133,7 @@ static LIGHTSMASH: Action = Action {
 };
 static NIGHTFALL: Action = Action {
     label: "Heavy Slash: Nightfall",
+    input: Input::Basic,
     plays: &[play(M1507, "1507402 AM_AttackSP1_2_Burst")],
     bullets: &[
         spends(1, &[(Forte2, -5.0)]),
@@ -156,18 +145,20 @@ static NIGHTFALL: Action = Action {
     after: &[&DAWNING, &LIGHTSMASH],
     ..HEAVY_SLASH
 };
-const SCORCHING_LIGHT: Action = Action {
+const SCORCHING_LIGHT: Action =
+    Action { node: Node::Forte, input_priority: 1, holds: &[&INFERNO_MODE], needs: ENOUGH_BLAZE, ..ZANI_ACTION };
+static SCORCHING_LIGHT_TAP: Action = Action {
+    label: "Scorching Light",
     cast: Cast::Skill,
-    node: Node::Forte,
-    input_priority: 1,
-    holds: &[&INFERNO_MODE],
-    needs: ENOUGH_BLAZE,
+    input: Input::Skill,
     cast_priority: 2,
-    ..ZANI_ACTION
+    end_skill: Some(30),
+    ..SCORCHING_LIGHT
 };
-static SCORCHING_LIGHT_TAP: Action = Action { label: "Scorching Light", end_skill: Some(30), ..SCORCHING_LIGHT };
 static SCORCHING_LIGHT_HOLD: Action = Action {
     label: "Scorching Light (Hold)",
+    cast: Cast::Skill,
+    cast_priority: 2,
     input: Input::SkillHold,
     also: &[Input::BasicHold],
     end_skill: Some(78),
@@ -191,7 +182,6 @@ fn gain_blaze(f: &mut Fight, n: i32) {
 
 static REKINDLE: Action = Action {
     label: "Rekindle",
-    cast: Cast::Liberation,
     plays: &[play(M1507, "1507501 AM_Burst01")],
     casts: &[(Forte2, 50.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&INFERNO_MODE), team(&BLAZE).n(50)], ..CHANGE }], ..BUFF },
@@ -199,7 +189,6 @@ static REKINDLE: Action = Action {
 };
 static THE_LAST_STAND: Action = Action {
     label: "The Last Stand",
-    cast: Cast::Liberation,
     plays: &[play(M1507, "1507502 AM_Burst02_1")],
     holds: &[&INFERNO_MODE],
     gear: Gear {
@@ -216,18 +205,17 @@ static THE_LAST_STAND: Action = Action {
 };
 static IMMEDIATE_EXECUTION: Action = Action {
     label: "Immediate Execution",
-    cast: Cast::Intro,
     plays: &[play(M1507, "1507901 AM_AttackSP1_2")],
     gear: Gear { at_cast: &[Change { takes: &[team(&BEACON)], ..CHANGE }], ..BUFF },
     ..ZANI_ACTION
 };
 static BEACON_FOR_THE_FUTURE: Action = Action {
     label: "Beacon For the Future",
+    input: Input::SwapOut,
     cast: Cast::Outro,
-    kind: OUTRO,
     subtype: SPECTRO_FRAZZLE,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(15000.0), ..BULLET }],
+    plays: &[play(M1507, "bullet 150790103").apart()],
     gear: Gear {
         apply: Some(|f, row| row.add(DamageReduce, -10.0 * f.enemy_stacks(&EMBER) as f64, ANY)),
         at_cast: &[Change { gives: &[team(&BEACON)], ..CHANGE }],

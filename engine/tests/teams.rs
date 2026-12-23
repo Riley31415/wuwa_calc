@@ -13,12 +13,16 @@ fn every_loadout_has_its_own_id() {
 }
 
 #[test]
-fn every_damaging_hit_has_a_type() {
-    for a in LOADOUTS.iter().flat_map(|l| l.resonator.actions) {
-        for shot in a.press().shots.iter().filter(|shot| shot.mv > 0.0) {
-            assert!(shot.word >> 6 & 0x3f != 0, "{} at {}: its kit gives no `kind`", a.press().name, shot.at);
-        }
-    }
+fn every_press_has_what_the_data_lacks_from_its_kit() {
+    LOADOUTS.iter().flat_map(|l| l.resonator.actions).for_each(|a| _ = a.press());
+}
+#[test]
+fn a_press_is_what_the_data_has() {
+    static BARE: Action = Action { plays: &[play(M1607, "1607013 AM_Sp_Attack03")], ..ACTION };
+    let p = BARE.press();
+    assert_eq!((p.cast, p.input, p.cast_priority), (Cast::Basic, Input::Basic, 2));
+    let last = p.shots.last().unwrap();
+    assert_eq!((last.word, last.scaling), (Tag::word(HAVOC, BASIC, ANY), Scaling::Atk));
 }
 
 #[test]
@@ -33,8 +37,6 @@ fn every_listed_team_has_rotations_that_go_together() {
 }
 
 static TAGGED: Action = Action {
-    element: HAVOC,
-    kind: BASIC,
     plays: &[play(M1607, "1607013 AM_Sp_Attack03")],
     bullets: &[Bullet { at: At::Hit(1), element: AERO, kind: SKILL, subtype: COORDINATED, ..BULLET }],
     ..ACTION
@@ -43,5 +45,5 @@ static TAGGED: Action = Action {
 fn a_tag_written_on_a_hit_of_the_data_counts() {
     let shots = &TAGGED.press().shots;
     assert_eq!(shots[0].word, Tag::word(AERO, SKILL, COORDINATED));
-    assert_eq!(shots[1].word, Tag::word(HAVOC, BASIC, ANY));
+    assert_eq!(shots[1].word, Tag::word(HAVOC, BASIC, COORDINATED));
 }

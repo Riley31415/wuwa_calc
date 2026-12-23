@@ -7,8 +7,7 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING};
 
-const ROVER_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ROVER_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static RESONANCE_READY: Gear = Gear { name: "Spectro Rover: Heavy Attack Resonance Ready", ..BUFF };
 static AFTERTUNE_READY: Gear = Gear { name: "Spectro Rover: Heavy Attack Aftertune Ready", ..BUFF };
@@ -46,28 +45,25 @@ static BA4: Action = Action {
 };
 const MA_DEF: Action = Action {
     label: "Vibration Manifestation Plunge",
-    cast: Cast::Basic,
     plays: &[play(M1502, "1502009 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..ROVER_ACTION
+    ..ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Vibration Manifestation",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1502, "1502007 AM_LimitAttack_01")],
     bullets: READIES_AFTERTUNE,
-    ..ROVER_ACTION
+    ..ACTION
 };
 
 static HA: Action = Action {
     label: "Vibration Manifestation",
-    cast: Cast::Heavy,
     plays: &[play(M1502, "1502008 AM_Attack09")],
     gear: READIES_RESONANCE,
-    ..ROVER_ACTION
+    ..ACTION
 };
 static RESONANCE: Action = Action {
     label: "Resonance",
@@ -90,14 +86,12 @@ static AFTERTUNE: Action = Action {
 static SKILL_CD: Cooldown = Cooldown { frames: 60 * 6, ..COOLDOWN };
 static RESONATING_SLASHES: Action = Action {
     label: "Resonating Slashes",
-    cast: Cast::Skill,
     plays: &[play(M1502, "1502100 AM_Skill01")],
     shared_cooldown: Some(&SKILL_CD),
-    ..ROVER_ACTION
+    ..ACTION
 };
 static RESONATING_SPIN: Action = Action {
     label: "Resonating Spin",
-    cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1502, "1502101 AM_Skill02")],
     bullets: &[Bullet {
@@ -109,7 +103,7 @@ static RESONATING_SPIN: Action = Action {
     input_priority: 1,
     needs: &[Need::Least(Forte1, 50.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&ECHOES_READY)], ..CHANGE }], ..BUFF },
-    ..ROVER_ACTION
+    ..ACTION
 };
 const SKILLS: Trigger = Trigger::Action(&[&RESONATING_SLASHES, &RESONATING_SPIN]);
 static RESONATING_ECHOES: Action = Action {
@@ -124,7 +118,6 @@ static RESONATING_ECHOES: Action = Action {
 
 static ECHOING_ORCHESTRA: Action = Action {
     label: "Echoing Orchestra",
-    cast: Cast::Liberation,
     plays: &[play(M1502, "1502301 AM_Burst01")],
     bullets: &[Bullet {
         at: At::Hit(1),
@@ -132,11 +125,11 @@ static ECHOING_ORCHESTRA: Action = Action {
         ..BULLET
     }],
     casts: &[(Energy, -12500.0)],
-    ..ROVER_ACTION
+    ..ACTION
 };
-static WAVESHOCK: Action =
-    Action { label: "Waveshock", cast: Cast::Intro, plays: &[play(M1502, "1502501 AM_SkillQte")], ..ROVER_ACTION };
-static INSTANT: Action = Action { label: "Instant", cast: Cast::Outro, end_skill: Some(0), ..ROVER_ACTION };
+static WAVESHOCK: Action = Action { label: "Waveshock", plays: &[play(M1502, "1502501 AM_SkillQte")], ..ACTION };
+static INSTANT: Action =
+    Action { label: "Instant", input: Input::SwapOut, cast: Cast::Outro, end_skill: Some(0), ..ACTION };
 
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Reticence",
@@ -221,6 +214,7 @@ pub static ROVER_SPECTRO_RESONATOR: Resonator = Resonator {
 
 static OUTRO_OR_SWAP: Action = Action {
     label: "Outro Or Swap Resolver",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     resolve: Some(|f, view| f.pick(f.active, Input::SwapOut, view).map(|p| p.action)),
     ..ACTION

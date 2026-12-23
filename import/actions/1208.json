@@ -53,5 +53,6 @@
   "1208601 AM_Charge": {"cast": "GroundDodge", "input": "Dodge", "castPriority": 7, "chainFrame": 20, "endSkill": 29, "animPriority": {"0": 7, "20": 2}, "onCast": {"stamina": -2000}},
   "1208901 AM_Execute01": {"cast": "TuneBreak", "input": "TuneBreak", "castPriority": 11, "endSkill": 96, "blocks": {"swap": 96}, "animPriority": {"0": 11}, "timestop": [0, 96], "motionStop": [0, 70]},
   "1208999 AM_Stand3": {"endSkill": 0, "animPriority": {}},
-  "1208999 AM_StandChange02": {"endSkill": 312, "animPriority": {"312": 0}}
+  "1208999 AM_StandChange02": {"endSkill": 312, "animPriority": {"312": 0}},
+  "bullet 1208007003": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 7950, "type": "Outro", "element": "Fusion", "scaling": "Atk"}, {"hitFrame": 9, "commitFrame": 0, "mv": 7950, "type": "Outro", "element": "Fusion", "scaling": "Atk"}, {"hitFrame": 18, "commitFrame": 0, "mv": 7950, "type": "Outro", "element": "Fusion", "scaling": "Atk"}, {"hitFrame": 33, "commitFrame": 0, "mv": 55650, "type": "Outro", "element": "Fusion", "scaling": "Atk"}]}
 }

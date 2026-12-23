@@ -8,9 +8,8 @@ use crate::weapons::battlepass::SOLAR_FLAME;
 use crate::weapons::pistol::WOODLAND_ARIA;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
-const CIACCONA_ACTION: Action =
-    Action { element: AERO, scaling: Scaling::Atk, renames: &[(Forte3, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..CIACCONA_ACTION };
+const CIACCONA_ACTION: Action = Action { renames: &[(Forte3, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..CIACCONA_ACTION };
 const ERODES: Bullet = Bullet { at_hit: &[Change { gives: &[enemy(&EROSION)], ..CHANGE }], ..BULLET };
 
 const BA1_DEF: Action = Action {
@@ -63,7 +62,6 @@ static SOLO_CONCERT_S6: Action = Action {
 };
 static HA: Action = Action {
     label: "Attack",
-    cast: Cast::Heavy,
     plays: &[play(M1407, "1407010 AM_Attack_Hold 2")],
     end_position: Midair,
     ..CIACCONA_ACTION
@@ -113,7 +111,6 @@ static MA2: Action = Action { after: &[&MA1], ..MA2_DEF };
 static MA2_SWAP_IN: Action = Action { casts: &[(Stamina, 0.0)], input: Input::SwapIn, form_of: Some(&MA2), ..MA2_DEF };
 static DC: Action = Action {
     label: "Quadruple Time Steps",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1407, "1407030 AM_Move_Attack 2"), play(M1407, "1407030 AM_Move_Attack")],
     ..CIACCONA_ACTION
 };
@@ -121,7 +118,6 @@ static DC: Action = Action {
 static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 10, charges: 1, upgrade: Some((&S3, 60 * 10, 2)) };
 static HARMONIC_ALLEGRO: Action = Action {
     label: "Harmonic Allegro",
-    cast: Cast::Skill,
     plays: &[play(M1407, "1407101 AM_Skill01")],
     shared_cooldown: Some(&SKILL_COOLDOWN),
     bullets: &[Bullet { at: At::Hit(1), ..ERODES }],
@@ -129,7 +125,6 @@ static HARMONIC_ALLEGRO: Action = Action {
 };
 static QUADRUPLE_DOWNBEAT: Action = Action {
     label: "Quadruple Downbeat",
-    cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1407, "1407111 AM_Skill03")],
     input_priority: 1,
@@ -158,7 +153,8 @@ const fn cadenza(tonic: Hook, last: Hook) -> [Bullet; 21] {
 }
 // Priority 10 for the time stop only: held longer it would bar a swap for all 2240 frames
 const TRIPLE_CADENZA: Action = Action {
-    cast: Cast::Liberation,
+    element: AERO,
+    scaling: Scaling::Atk,
     kind: LIBERATION,
     plays: &[play(M1407, "1407200 AM_Burst01")],
     anim_priority: &[(0, 10), (220, 2)],
@@ -197,7 +193,6 @@ fn end_recital(f: &mut Fight) {
 }
 static ROAMING_WITH_THE_WIND: Action = Action {
     label: "Roaming with the Wind",
-    cast: Cast::Intro,
     plays: &[play(M1407, "1407300 AM_SkillQte")],
     casts: &[(Forte1, 1.0)],
     bullets: &[Bullet { at: At::Hit(1), ..ERODES }],
@@ -205,6 +200,7 @@ static ROAMING_WITH_THE_WIND: Action = Action {
 };
 static WINDCALLING_TUNE_CAST: Action = Action {
     label: "Windcalling Tune",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[team(&WINDCALLING_TUNE)], ..CHANGE }], ..BUFF },

@@ -12,9 +12,7 @@ use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER, WHISPERS_OF_SIRENS};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-const HAVOC_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..HAVOC_ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, ..KIT_ACTION };
+const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 
 static MIRAGE: Gear = Gear {
     name: "Cantarella: Mirage",
@@ -31,7 +29,7 @@ const BA1_DEF: Action = Action {
     label: "Illusion Collapse 1",
     plays: &[play(M1607, "1607001 AM_Attack01")],
     cast_position: Grounded,
-    ..BASIC_ATTACK
+    ..KIT_ACTION
 };
 static BA1: Action = BA1_DEF;
 static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
@@ -40,7 +38,7 @@ static BA2: Action = Action {
     plays: &[play(M1607, "1607002 AM_Attack02")],
     input_priority: 1,
     after: &[&BA1],
-    ..BASIC_ATTACK
+    ..KIT_ACTION
 };
 static BA3: Action = Action {
     label: "Illusion Collapse 3",
@@ -48,14 +46,14 @@ static BA3: Action = Action {
     input_priority: 1,
     after: &[&BA2, &RIPPLE, &RIPPLE_REBIRTH],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], ..BULLET }],
-    ..BASIC_ATTACK
+    ..KIT_ACTION
 };
 const MA_DEF: Action = Action {
     label: "Illusion Collapse Plunge",
     plays: &[play(M1607, "1607111 AM_AirAttack_Start"), play(M1607, "1607111 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..BASIC_ATTACK
+    ..KIT_ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
@@ -63,7 +61,6 @@ static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), .
 const TRANCE: &[Need] = &[Need::Least(Forte1, 1.0)];
 static DELUSIVE_DIVE: Action = Action {
     label: "Delusive Dive",
-    cast: Cast::Heavy,
     plays: &[play(M1607, "1607101 AM_H_Attack03")],
     casts: &[(Stamina, -2000.0)],
     end_position: Midair,
@@ -89,7 +86,7 @@ const PHANTOM_STING: Action = Action {
     holds: &[&MIRAGE],
     bullets: &[SPENDS_TRANCE],
     gear: PAYS_MIDAIR,
-    ..BASIC_ATTACK
+    ..KIT_ACTION
 };
 const STING1_DEF: Action = Action {
     label: "Phantom Sting 1",
@@ -121,7 +118,6 @@ static STING3_SWAP_IN: Action = Action { holds: &[&MIRAGE, &STING_NEXT[1]], ..on
 
 static GRACEFUL_STEP: Action = Action {
     label: "Graceful Step",
-    cast: Cast::Skill,
     plays: &[play(M1607, "1607201 AM_Skill01")],
     casts: &[(Concerto, 1000.0)],
     ..KIT_ACTION
@@ -129,7 +125,6 @@ static GRACEFUL_STEP: Action = Action {
 const LEAVES_DREAM: &[Change] = &[Change { gives: &[enemy(&HAZY_DREAM)], ..CHANGE }];
 static FLICKERING_REVERIE: Action = Action {
     label: "Flickering Reverie",
-    cast: Cast::Skill,
     subcast: Cast::Echo,
     plays: &[play(M1607, "1607210 AM_Skill02")],
     input_priority: 1,
@@ -154,7 +149,6 @@ static PERCEPTION_DRAIN: Action = Action {
 
 static BENEATH_THE_SEA: Action = Action {
     label: "Beneath the Sea",
-    cast: Cast::Liberation,
     subcast: Cast::Echo,
     plays: &[play(M1607, "1607301 AM_Burst01")],
     gear: Gear {
@@ -169,23 +163,16 @@ static BENEATH_THE_SEA: Action = Action {
 static DIFFUSION_TICK: Action = Action {
     label: "Liberation - Diffusion",
     node: Node::Liberation,
-    kind: BASIC,
-    subtype: COORDINATED,
     plays: &[play(M1607, "1607303").apart()],
     field: true,
-    ..HAVOC_ACTION
+    ..ACTION
 };
 static DIFFUSION: Gear =
     coordinated("Cantarella: Diffusion", 26, 60, &CANTARELLA_RESONATOR, Fire::Play(&DIFFUSION_TICK)).in_field();
 
 static REBIRTH_CD: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
-const RIPPLE_DEF: Action = Action {
-    label: "Ripple",
-    cast: Cast::Intro,
-    plays: &[play(M1607, "1607401 AM_SkillQTE")],
-    lacks: &[&MIRAGE],
-    ..KIT_ACTION
-};
+const RIPPLE_DEF: Action =
+    Action { label: "Ripple", plays: &[play(M1607, "1607401 AM_SkillQTE")], lacks: &[&MIRAGE], ..KIT_ACTION };
 static RIPPLE: Action = RIPPLE_DEF;
 static RIPPLE_REBIRTH: Action = Action {
     label: "Ripple (Abyssal Rebirth)",
@@ -196,7 +183,6 @@ static RIPPLE_REBIRTH: Action = Action {
 };
 const TIDAL_SURGE_DEF: Action = Action {
     label: "Tidal Surge",
-    cast: Cast::Intro,
     plays: &[play(M1607, "1607401 AM_Sp_SkillQTE")],
     holds: &[&MIRAGE],
     bullets: &[
@@ -216,6 +202,7 @@ static TIDAL_SURGE_REBIRTH: Action = Action {
 };
 static GENTLE_TENTACLES: Action = Action {
     label: "Gentle Tentacles",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte(&CANTARELLA_OUTRO)], ..CHANGE }], ..BUFF },
@@ -225,10 +212,9 @@ static GENTLE_TENTACLES: Action = Action {
 static JOLT: Action = Action {
     label: "Jolt",
     node: Node::Skill,
-    kind: BASIC,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(19881.0), ..BULLET }],
-    ..HAVOC_ACTION
+    plays: &[play(M1607, "bullet 1607210002").apart()],
+    ..ACTION
 };
 const DREAM_FRAMES: i32 = 402;
 const INFLICTS_DREAM: &[&Action] = &[&FLICKERING_REVERIE, &PERCEPTION_DRAIN, &BENEATH_THE_SEA];

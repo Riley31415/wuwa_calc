@@ -392,7 +392,7 @@ fn pressed(p: P) -> Value {
         "node": format!("{:?}", a.node()),
         "cast": format!("{:?}", p.cast),
         "subcast": format!("{:?}", a.subcast),
-        "scaling": format!("{:?}", a.scaling),
+        "scaling": format!("{:?}", p.scaling()),
         "pace": format!("{:?}", p.pace),
         "field": a.field,
         "gives": numbers(&gives.0[..SHOWN]),

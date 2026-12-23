@@ -46,5 +46,6 @@
   "bullet 161040001": {"endSkill": 0, "hits": [{"hitFrame": 3, "commitFrame": 0, "mv": 33798, "type": "Heavy", "element": "Havoc", "scaling": "Atk"}]},
   "bullet 161040101": {"endSkill": 0, "hits": [{"hitFrame": 3, "commitFrame": 0, "mv": 33798, "type": "Heavy", "element": "Havoc", "scaling": "Atk"}]},
   "bullet 161040201": {"endSkill": 0, "hits": [{"hitFrame": 3, "commitFrame": 0, "mv": 33798, "type": "Heavy", "element": "Havoc", "scaling": "Atk"}]},
-  "bullet 161040602": {"endSkill": 0, "hits": [{"hitFrame": 3, "commitFrame": 0, "mv": 33798, "type": "Heavy", "element": "Havoc", "scaling": "Atk"}]}
+  "bullet 161040602": {"endSkill": 0, "hits": [{"hitFrame": 3, "commitFrame": 0, "mv": 33798, "type": "Heavy", "element": "Havoc", "scaling": "Atk"}]},
+  "bullet 161020401": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 30000, "type": "Outro", "element": "Havoc", "scaling": "Atk"}]}
 }

@@ -15,20 +15,17 @@ use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{NIGHTMARES_DESIRE, STRINGMASTER, WHISPERS_OF_SIRENS};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-const ANNA_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
-
 static ECLIPSE_PHANTOM: Gear = Gear { name: "Anna: Eclipse Phantom", ..BUFF };
 static BUD: Gear = Gear { name: "Anna: Bud of Desire", ..BUFF };
 static BLOODTHIRST: Gear = Gear { name: "Anna: Bloodthirst", max_stacks: 100, ..BUFF };
 const PHANTOM: &[G] = &[&ECLIPSE_PHANTOM];
 
-const PRELUDE: Action = Action { cast: Cast::Basic, input_priority: 1, lacks: PHANTOM, ..ANNA_ACTION };
+const PRELUDE: Action = Action { input_priority: 1, lacks: PHANTOM, ..ACTION };
 static DC: Action = Action {
     label: "Rosed Silverthorn",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1213, "1213009 AM_Attack02_LimitDodge")],
     lacks: PHANTOM,
-    ..ANNA_ACTION
+    ..ACTION
 };
 static BA1: Action = Action {
     label: "Thornrose Prelude 1",
@@ -49,22 +46,19 @@ static BA3: Action = Action {
 };
 static EFFLORESCENT: Action = Action {
     label: "Thornrose Prelude: Efflorescent",
-    cast: Cast::Basic,
     plays: &[play(M1213, "1213004 AM_Attack04")],
     input_priority: 2,
     cast_position: Grounded,
     holds: &[&BUD],
     gear: Gear { at_cast: &[Change { takes: &[own(&BUD)], ..CHANGE }], ..BUFF },
-    ..ANNA_ACTION
+    ..ACTION
 };
 static EFFLORESCENT_RETURN: Action = Action {
     label: "Thornrose Prelude: Efflorescent (Liberation)",
-    cast: Cast::Basic,
     plays: &[play(M1213, "1213191 AM_Attack04_Return")],
-    input: Input::LiberationHold,
     holds: PHANTOM,
     gear: Gear { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
-    ..ANNA_ACTION
+    ..ACTION
 };
 static MA: Action = Action {
     label: "Rosed Silverthorn Plunge",
@@ -77,12 +71,11 @@ static MA: Action = Action {
 static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: PHANTOM, ..on_input(&MA, Input::SwapIn) };
 static ROSETTE_VORACITY: Action = Action {
     label: "Rosette Voracity",
-    cast: Cast::Skill,
     plays: &[play(M1213, "1213011 AM_Skill01")],
     lacks: PHANTOM,
     needs: &[Need::Most(Forte1, 99.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&BUD)], ..CHANGE }], ..BUFF },
-    ..ANNA_ACTION
+    ..ACTION
 };
 
 // `n` is what a hit devours while Gluttony lasts; the data's own Blood Frenzy is what it gives without.
@@ -99,22 +92,20 @@ const fn devours<const N: i32>(hit: i32) -> Bullet {
     Bullet { at: At::Hit(hit), on_hit: Some(on_hit), ..BULLET }
 }
 
-const WALTZ: Action = Action { cast: Cast::Basic, input_priority: 1, holds: PHANTOM, ..ANNA_ACTION };
+const WALTZ: Action = Action { input_priority: 1, holds: PHANTOM, ..ACTION };
 static PHANTOM_DODGE_COUNTER: Action = Action {
     label: "Eclipse Phantom",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1213, "1213109 AM_AttackAlter02_LimitDodge")],
     holds: PHANTOM,
     bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4)],
-    ..ANNA_ACTION
+    ..ACTION
 };
 static THORNCAGE: Action = Action {
     label: "Voracity: Thorncage",
-    cast: Cast::Skill,
     plays: &[play(M1213, "1213111 AM_SkillAlter01")],
     holds: PHANTOM,
     gear: Gear { on_cast: Some(|f| devour(f, 30.0, f.press.gives[Forte2])), ..BUFF },
-    ..ANNA_ACTION
+    ..ACTION
 };
 static WALTZ1: Action = Action {
     label: "Crescent Moon Waltz 1",
@@ -187,22 +178,15 @@ static PHANTOM_PLUNGE_SWAP_IN: Action =
 
 static PYRE_OF_DESIRE: Action = Action {
     label: "Pyre of Desire",
-    cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1213, "1213012 AM_Skill01Pro")],
     input_priority: 1,
     lacks: PHANTOM,
     needs: &[Need::Least(Forte1, 100.0)],
     gear: Gear { at_cast: &[Change { takes: &[own(&BUD)], gives: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
-    ..ANNA_ACTION
+    ..ACTION
 };
-const VORACITY: Action = Action {
-    cast: Cast::Skill,
-    node: Node::Forte,
-    holds: PHANTOM,
-    needs: &[Need::Least(Forte2, 100.0)],
-    ..ANNA_ACTION
-};
+const VORACITY: Action = Action { node: Node::Forte, holds: PHANTOM, needs: &[Need::Least(Forte2, 100.0)], ..ACTION };
 static ECLIPSE: Action = Action {
     label: "Voracity: Eclipse",
     plays: &[play(M1213, "1213112 AM_AttackAlter06pro")],
@@ -228,19 +212,17 @@ static EVERNIGHT: Action = Action {
 };
 static MOONLIT_KISS: Action = Action {
     label: "Moonlit Kiss",
-    cast: Cast::Liberation,
     plays: &[play(M1213, "1213031 AM_Burst01")],
     gear: Gear { at_cast: &[Change { gives: &[own(&BLOODTHIRST).n(40)], ..CHANGE }], ..BUFF },
-    ..ANNA_ACTION
+    ..ACTION
 };
 static THORNROSE_BLOODRITE: Action = Action {
     label: "Thornrose Bloodrite",
-    cast: Cast::Intro,
     plays: &[play(M1213, "1213201 AM_SkillQte")],
     empties: &[Forte1],
     casts: &[(Forte1, 70.0)],
     gear: Gear { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
-    ..ANNA_ACTION
+    ..ACTION
 };
 static ANNA_BREAK: Action = Action { end_skill: Some(91), ..tune_break(90, 54, &[break_hit(76, 76, 160000.0)]) };
 
@@ -255,6 +237,7 @@ const BLOODBATHES_NEXT: &[Change] = &[
 ];
 static LINGERING_SCENT: Action = Action {
     label: "Lingering Scent",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear {
@@ -272,23 +255,28 @@ static LINGERING_SCENT: Action = Action {
         ],
         ..BUFF
     },
-    ..ANNA_ACTION
+    ..ACTION
 };
 
-const BLOOM_OF_VORACITY: Action =
-    Action { label: "Bloom of Voracity", end_skill: Some(0), node: Node::Forte, field: true, ..ANNA_ACTION };
+const BLOOM_OF_VORACITY: Action = Action {
+    label: "Bloom of Voracity",
+    input: Input::None,
+    element: FUSION,
+    end_skill: Some(0),
+    node: Node::Forte,
+    field: true,
+    ..ACTION
+};
 static BLOOM_CONCORD: Action = Action {
     cast: Cast::ConcordResponse,
-    kind: CONCORD,
     scaling: Scaling::Concord,
-    bullets: &[Bullet { mv: Some(19881.0), ..BULLET }],
+    plays: &[play(M1213, "damage 1213601002").apart()],
     ..BLOOM_OF_VORACITY
 };
 static BLOOM_RUPTURE: Action = Action {
     cast: Cast::RuptureResponse,
-    kind: RUPTURE,
     scaling: Scaling::Tune,
-    bullets: &[Bullet { mv: Some(225894.0), ..BULLET }],
+    plays: &[play(M1213, "damage 1213601003").apart()],
     ..BLOOM_OF_VORACITY
 };
 

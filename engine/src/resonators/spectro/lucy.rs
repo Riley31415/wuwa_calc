@@ -11,12 +11,11 @@ use crate::weapons::pistol::SPECTRAL_TRIGGER;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
 const FULL_BAR: f64 = 10000.0;
-const LUCY_ACTION: Action =
-    Action { element: SPECTRO, scaling: Scaling::Atk, renames: &[(Forte2, Kind::None)], ..ACTION };
-const LOCKED_THREAD: Action = Action { cast: Cast::Basic, input_priority: 1, ..LUCY_ACTION };
+const LUCY_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
+const LOCKED_THREAD: Action = Action { input_priority: 1, ..LUCY_ACTION };
 const IN_COMPACTION: Action =
     Action { renames: &[(Forte1, Forte2), (Forte2, Kind::None)], holds: &[&ALGORITHM_COMPACTION], ..LUCY_ACTION };
-const THREAD_SHREDDING: Action = Action { cast: Cast::Basic, input_priority: 1, ..IN_COMPACTION };
+const THREAD_SHREDDING: Action = Action { input_priority: 1, ..IN_COMPACTION };
 const HACKS: Bullet = Bullet { on_hit: Some(|f| lay_shifting(f, &HACK_SHIFTING)), ..BULLET };
 
 static ALGORITHM_COMPACTION: Gear = Gear {
@@ -81,15 +80,9 @@ static DC: Action = Action {
     plays: &[play(M1511, "1511003 AM_Attack03 极限闪避反击")],
     ..LUCY_ACTION
 };
-static HA1: Action = Action {
-    label: "Locked Thread 1",
-    cast: Cast::Heavy,
-    plays: &[play(M1511, "1511011 AM_H_Attack01")],
-    ..LUCY_ACTION
-};
+static HA1: Action = Action { label: "Locked Thread 1", plays: &[play(M1511, "1511011 AM_H_Attack01")], ..LUCY_ACTION };
 static HA2: Action = Action {
     label: "Locked Thread 2",
-    cast: Cast::Heavy,
     plays: &[play(M1511, "1511012 AM_H_Attack02")],
     input_priority: 1,
     after: &[&HA1, &BA3, &DC, &PAYLOAD],
@@ -136,7 +129,6 @@ static EBA4: Action = Action {
 };
 static EMA: Action = Action {
     label: "Algorithm Compaction Plunge",
-    cast: Cast::Basic,
     plays: &[play(M1511, "1511316 AM_Sp_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -152,14 +144,12 @@ static EDC: Action = Action {
 };
 static SINGLE_THREADING: Action = Action {
     label: "Single Threading",
-    cast: Cast::Heavy,
     plays: &[play(M1511, "1511315 AM_Sp_H_Attack01")],
     input_priority: 1,
     ..IN_COMPACTION
 };
 static DUAL_THREADING: Action = Action {
     label: "Dual Threading",
-    cast: Cast::Heavy,
     plays: &[play(M1511, "1511305 AM_Sp_H_Attack01_Ult")],
     input_priority: 2,
     needs: &[Need::Least(Forte2, FULL_BAR)],
@@ -168,7 +158,7 @@ static DUAL_THREADING: Action = Action {
 };
 const MULTI_THREADING_DEF: Action = Action {
     label: "Multi-threading",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     plays: &[play(M1511, "1511306 AM_Sp_H_Attack02_End_2")],
     input_priority: 3,
     after: &[&DUAL_THREADING],
@@ -190,6 +180,8 @@ const MULTI_THREADING_DEF: Action = Action {
 };
 static MULTI_THREADING: Action = MULTI_THREADING_DEF;
 const WITH_SQL: Action = Action {
+    element: SPECTRO,
+    scaling: Scaling::Atk,
     kind: HEAVY,
     plays: &[play(M1511, "1511306 AM_Sp_H_Attack02_End_2").first_hits(0)],
     casts: &[(Stamina, -2000.0)],
@@ -232,7 +224,6 @@ static MULTI_THREADING_RESOLVER: Action = Action {
 
 static PAYLOAD: Action = Action {
     label: "Payload",
-    cast: Cast::Skill,
     plays: &[play(M1511, "1511100 AM_Skill01"), play(M1511, "1511100 AM_Skill01_Ex")],
     bullets: &[
         Bullet { at: At::Hit(1), ..HACKS },
@@ -264,7 +255,6 @@ static OLD_NET_WAIT_RESOLVER: Action = Action {
 };
 static PULSE_INTERFERENCE: Action = Action {
     label: "Pulse Interference",
-    cast: Cast::Skill,
     plays: &[play(M1511, "1511101 AM_Skill02"), play(M1511, "1511101 AM_Skill03_End")],
     casts: &[(Forte1, 0.0)],
     holds: &[&PULSE_READY],
@@ -284,7 +274,6 @@ static PULSE_INTERFERENCE: Action = Action {
 };
 static DEADLOCK: Action = Action {
     label: "Deadlock",
-    cast: Cast::Skill,
     plays: &[play(M1511, "1511200 AM_Skill05")],
     input_priority: 1,
     needs: &[Need::Least(Forte1, FULL_BAR)],
@@ -301,7 +290,6 @@ static DEADLOCK: Action = Action {
 };
 
 const OVERRIDE_DEF: Action = Action {
-    cast: Cast::Liberation,
     empties: &[Forte1],
     shared_cooldown: Some(&OVERRIDE_COOLDOWN),
     gear: Gear {
@@ -331,17 +319,21 @@ static OLD_NET_OVERRIDE: Action = Action {
 const SPOOFING_PROGRAM: Action = Action {
     end_skill: Some(0),
     node: Node::Liberation,
-    kind: HEAVY,
-    bullets: &[Bullet { mv: Some(7953.0), ..BULLET }],
+    plays: &[play(M1511, "bullet 1511500002").apart()],
     ..LUCY_ACTION
 };
-static PING: Action = Action { label: "Liberation - Spoofing Program: Ping", ..SPOOFING_PROGRAM };
-static SYNAPSE_BURNOUT: Action = Action { label: "Liberation - Spoofing Program: Synapse Burnout", ..SPOOFING_PROGRAM };
+static PING: Action =
+    Action { label: "Liberation - Spoofing Program: Ping", kind: HEAVY, scaling: Scaling::Atk, ..SPOOFING_PROGRAM };
+static SYNAPSE_BURNOUT: Action = Action {
+    label: "Liberation - Spoofing Program: Synapse Burnout",
+    kind: HEAVY,
+    scaling: Scaling::Atk,
+    ..SPOOFING_PROGRAM
+};
 static CRIPPLE_MOVEMENT: Action = Action {
     label: "Liberation - Spoofing Program: Cripple Movement",
-    kind: HACK,
     scaling: Scaling::Tune,
-    bullets: &[Bullet { mv: Some(91183.0), ..BULLET }],
+    plays: &[play(M1511, "damage 151102003").apart()],
     ..SPOOFING_PROGRAM
 };
 static CYBERWARE_MALFUNCTION: Gear = Gear {
@@ -359,7 +351,6 @@ static BREACH_PROTOCOL: Gear = Gear {
 
 static OUTDATED_HALLUCINATION_INTRO: Action = Action {
     label: "Outdated Hallucination",
-    cast: Cast::Intro,
     plays: &[play(M1511, "1511800 AM_SkillQte")],
     gear: Gear { at_cast: &[Change { gives: &[own(&OUTDATED_HALLUCINATION)], ..CHANGE }], ..BUFF },
     ..LUCY_ACTION
@@ -396,6 +387,7 @@ fn shake_hands(f: &mut Fight) {
 
 static COUNTERMEASURE_PROGRAM: Action = Action {
     label: "Countermeasure Program",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear {
@@ -425,16 +417,16 @@ static COUNTERMEASURE_MARKER: Gear = Gear {
 static COUNTERMEASURE_AMP: Gear =
     Gear { name: "Lucy: Countermeasure Program", lost_on_swap: true, stats: &[(Amp, 20.0, ANY)], ..BUFF };
 
-const CRASH: Bullet = Bullet { mv: Some(6839.0), ..BULLET };
+const CRASH: Play = play(M1511, "damage 151107111").apart();
 static DATA_CRASH_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 8), ..BUFF };
 static DATA_CRASH: Action = Action {
     label: "Data Crash",
+    input: Input::None,
     cast: Cast::HackResponse,
-    kind: HACK,
     node: Node::Forte,
     scaling: Scaling::Tune,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(109419.0), ..BULLET }, CRASH, CRASH, CRASH, CRASH],
+    plays: &[play(M1511, "damage 151107101").apart(), CRASH, CRASH, CRASH, CRASH],
     ..LUCY_ACTION
 };
 
@@ -457,8 +449,7 @@ static S2: Gear = Gear {
 static S2_PULSE: Action = Action {
     label: "Skill - Pulse Interference (S2 Additional)",
     node: Node::Skill,
-    kind: HEAVY,
-    bullets: &[Bullet { mv: Some(45000.0), ..BULLET }],
+    plays: &[play(M1511, "damage 151103601").apart()],
     gear: Gear {
         at_end: &[Change { gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)], ..CHANGE }],
         ..BUFF

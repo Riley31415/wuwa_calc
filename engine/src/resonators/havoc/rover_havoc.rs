@@ -7,8 +7,7 @@ use crate::weapons::battlepass::LUMINGLOSS;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING};
 
-const ROVER_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ROVER_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static DARK_SURGE: Gear = Gear {
     name: "Havoc Rover: Dark Surge",
@@ -54,18 +53,11 @@ static MA: Action = Action {
     ..BASIC_ATTACK
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: &[&DARK_SURGE], ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Tuneslayer",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1604, "1604501 AM_LimitAttack01")],
-    ..ROVER_ACTION
-};
-static HA: Action =
-    Action { label: "Attack", cast: Cast::Heavy, plays: &[play(M1604, "1604114 AM_Skill01")], ..ROVER_ACTION };
+static DC: Action = Action { label: "Tuneslayer", plays: &[play(M1604, "1604501 AM_LimitAttack01")], ..ACTION };
+static HA: Action = Action { label: "Attack", plays: &[play(M1604, "1604114 AM_Skill01")], ..ACTION };
 
 static DEVASTATION: Action = Action {
     label: "Devastation",
-    cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1604, "1604106 AM_Ex_Skill01_01")],
     input_priority: 1,
@@ -80,11 +72,11 @@ static DEVASTATION: Action = Action {
         }),
         ..BUFF
     },
-    ..ROVER_ACTION
+    ..ACTION
 };
 
-const UMBRA: Action = Action { node: Node::Forte, holds: &[&DARK_SURGE], ..ROVER_ACTION };
-const UMBRA_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..UMBRA };
+const UMBRA: Action = Action { node: Node::Forte, holds: &[&DARK_SURGE], ..ACTION };
+const UMBRA_BASIC: Action = Action { input_priority: 1, ..UMBRA };
 static EBA1: Action = Action {
     label: "Umbra 1",
     plays: &[play(M1604, "1604006 AM_Ex_Attack01")],
@@ -120,18 +112,10 @@ static EMA: Action = Action {
     ..UMBRA_BASIC
 };
 static EMA_SWAP_IN: Action = Action { cast_position: Midair, holds: &[&DARK_SURGE], ..on_input(&EMA, Input::SwapIn) };
-static EDC: Action =
-    Action { label: "Umbra", cast: Cast::DodgeCounter, plays: &[play(M1604, "1604502 AM_LimitAttack02")], ..UMBRA };
-static EHA: Action = Action {
-    label: "Umbra",
-    cast: Cast::Heavy,
-    plays: &[play(M1604, "1604123 AM_Skill01")],
-    input_priority: 2,
-    ..UMBRA
-};
+static EDC: Action = Action { label: "Umbra", plays: &[play(M1604, "1604502 AM_LimitAttack02")], ..UMBRA };
+static EHA: Action = Action { label: "Umbra", plays: &[play(M1604, "1604123 AM_Skill01")], input_priority: 2, ..UMBRA };
 static THWACKBLADE: Action = Action {
     label: "Umbra: Thwackblade",
-    cast: Cast::Heavy,
     plays: &[play(M1604, "1604124 AM_Ex_Skill01_02 命中")],
     input: Input::BasicHold,
     also: &[Input::Basic],
@@ -143,38 +127,41 @@ static THWACKBLADE: Action = Action {
 static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 12, ..COOLDOWN };
 static WINGBLADE: Action = Action {
     label: "Wingblade",
-    cast: Cast::Skill,
     plays: &[play(M1604, "1604101 AM_Skill02")],
     shared_cooldown: Some(&SKILL_COOLDOWN),
-    ..ROVER_ACTION
+    ..ACTION
 };
 static LIFETAKER: Action = Action {
     label: "Umbra: Lifetaker",
-    cast: Cast::Skill,
     plays: &[play(M1604, "1604122 AM_Ex_Skill02 命中")],
     input_priority: 1,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     ..UMBRA
 };
-static DEADENING_ABYSS: Action = Action {
-    label: "Deadening Abyss",
-    cast: Cast::Liberation,
-    plays: &[play(M1604, "1604301 AM_Burst01")],
-    ..ROVER_ACTION
-};
+static DEADENING_ABYSS: Action =
+    Action { label: "Deadening Abyss", plays: &[play(M1604, "1604301 AM_Burst01")], ..ACTION };
 static INSTANT_OF_ANNIHILATION: Action = Action {
     label: "Instant of Annihilation",
-    cast: Cast::Intro,
     plays: &[play(M1604, "1604302 AM_SkillQte")],
     end_position: Midair,
-    ..ROVER_ACTION
+    ..ACTION
 };
+const FIELD_HIT: Hit = play(M1604, "bullet 1604009010").hits[0];
+const FIELD_TICK: Bullet = Bullet { commit: Some(0), mv: Some(FIELD_HIT.mv), ..BULLET };
 static SOUNDWEAVER: Action = Action {
     label: "Soundweaver",
+    input: Input::SwapOut,
+    element: HAVOC,
+    scaling: Scaling::Atk,
     cast: Cast::Outro,
     kind: OUTRO,
-    bullets: &[Bullet { mv: Some(42990.0), ..BULLET }],
-    ..ROVER_ACTION
+    bullets: &[
+        FIELD_TICK,
+        Bullet { at: At::Frame(60), ..FIELD_TICK },
+        Bullet { at: At::Frame(120), ..FIELD_TICK },
+        Bullet { at: At::Frame(180), ..FIELD_TICK },
+    ],
+    ..ACTION
 };
 
 static INHERENT_1: Gear =
@@ -265,6 +252,7 @@ pub static ROVER_HAVOC_RESONATOR: Resonator = Resonator {
 
 static OUTRO_OR_SWAP: Action = Action {
     label: "Outro Or Swap Resolver",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     resolve: Some(|f, view| f.pick(f.active, Input::SwapOut, view).map(|p| p.action)),
     ..ACTION

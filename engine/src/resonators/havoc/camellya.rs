@@ -8,11 +8,10 @@ use crate::weapons::battlepass::LUMINGLOSS;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::RED_SPRING;
 
-const HAVOC_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Kind::None)], ..HAVOC_ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..KIT_ACTION };
+const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..KIT_ACTION };
 const BLOSSOM: Action = Action { node: Node::Skill, holds: &[&BLOSSOM_MODE], ..KIT_ACTION };
-const WALTZ: Action = Action { cast: Cast::Basic, input_priority: 3, ..BLOSSOM };
+const WALTZ: Action = Action { input_priority: 3, ..BLOSSOM };
 const CONCERTO_FILLED: &[Need] = &[Need::Least(Concerto, FULL_CONCERTO)];
 
 static BLOSSOM_MODE: Gear =
@@ -54,18 +53,15 @@ const MA_DEF: Action = Action {
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
-static DC: Action = Action {
-    label: "Burgeoning",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1603, "1603500 AM_Attack03_LimitDodge")],
-    ..KIT_ACTION
-};
+static DC: Action =
+    Action { label: "Burgeoning", plays: &[play(M1603, "1603500 AM_Attack03_LimitDodge")], ..KIT_ACTION };
 static PRUNING: Action =
-    Action { label: "Pruning", cast: Cast::Heavy, plays: &[play(M1603, "1603200 AM_Attack06 被动1")], ..KIT_ACTION };
+    Action { label: "Pruning", plays: &[play(M1603, "1603200 AM_Attack06 被动1")], ..KIT_ACTION };
 
 // In the game this dodge is outside the dodge lockout.
 const BLOSSOM_DODGE_DEF: Action = Action {
     label: "Blossom Mode",
+    input: Input::Dodge,
     casts: &[(Stamina, -2000.0)],
     holds: &[&BLOSSOM_MODE],
     end_skill: Some(21),
@@ -81,7 +77,6 @@ static BLOSSOM_AIR_DODGE: Action =
 
 static CRIMSON_BLOSSOM: Action = Action {
     label: "Crimson Blossom",
-    cast: Cast::Skill,
     plays: &[play(M1603, "1603010 AM_Skill01")],
     gear: Gear { at_cast: &[Change { gives: &[own(&BLOSSOM_MODE)], ..CHANGE }], ..BUFF },
     ..KIT_ACTION
@@ -97,7 +92,6 @@ static VW3: Action =
 static BLAZING_WALTZ: Action = Action {
     label: "Blazing Waltz",
     plays: &[play(M1603, "1603114 AM_Attack03_Ex_Loop")],
-    input: Input::BasicHold,
     input_priority: 2,
     after: &[&VW3],
     ..WALTZ
@@ -108,23 +102,16 @@ static VW4: Action = Action {
     after: &[&VW3, &BLAZING_WALTZ],
     ..WALTZ
 };
-static VINING_RONDE: Action = Action {
-    label: "Vining Ronde",
-    cast: Cast::Basic,
-    plays: &[play(M1603, "1603012 AM_Attack05_Ex_Long")],
-    input: Input::Jump,
-    ..BLOSSOM
-};
+static VINING_RONDE: Action =
+    Action { label: "Vining Ronde", plays: &[play(M1603, "1603012 AM_Attack05_Ex_Long")], ..BLOSSOM };
 static ATONEMENT: Action = Action {
     label: "Atonement",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1603, "1603500 AM_Attack02_Ex_LimitDodge")],
     input_priority: 11,
     ..BLOSSOM
 };
 static FLORAL_RAVAGE: Action = Action {
     label: "Floral Ravage",
-    cast: Cast::Skill,
     plays: &[play(M1603, "1603011 AM_Skill02"), play(M1603, "1603011 AM_Skill02_End")],
     input_priority: 1,
     holds: &[&BLOSSOM_MODE],
@@ -173,28 +160,27 @@ static PERENNIAL: Action = Action {
     },
     ..EPHEMERAL_DEF
 };
-static FERVOR_EFFLORESCENT: Action = Action {
-    label: "Fervor Efflorescent",
-    cast: Cast::Liberation,
-    plays: &[play(M1603, "1603300 AM_Burst01")],
-    ..KIT_ACTION
-};
+static FERVOR_EFFLORESCENT: Action =
+    Action { label: "Fervor Efflorescent", plays: &[play(M1603, "1603300 AM_Burst01")], ..KIT_ACTION };
 static EVERBLOOMING: Action = Action {
     label: "Everblooming",
-    cast: Cast::Intro,
     plays: &[play(M1603, "1603600 AM_SkillQte")],
     empties: &[Forte1],
     casts: &[(Forte1, 10000.0)],
     ..KIT_ACTION
 };
-const TWINING_HIT: Bullet = Bullet { mv: Some(32924.0), ..BULLET };
-const OUTRO_DEF: Action =
-    Action { label: "Twining", cast: Cast::Outro, kind: OUTRO, bullets: &[TWINING_HIT], ..HAVOC_ACTION };
+const OUTRO_DEF: Action = Action {
+    label: "Twining",
+    input: Input::SwapOut,
+    cast: Cast::Outro,
+    plays: &[play(M1603, "bullet 1603602000").apart()],
+    ..ACTION
+};
 static TWINING_OUTRO: Action = OUTRO_DEF;
 static TWINING_EPHEMERAL: Action = Action {
     label: "Twining (Ephemeral)",
     input_priority: 1,
-    bullets: &[TWINING_HIT, Bullet { at: At::Frame(37), commit: Some(0), mv: Some(45902.0), ..BULLET }],
+    plays: &[play(M1603, "bullet 1603602001").apart()],
     needs: CONCERTO_FILLED,
     holds: &[&TWINING],
     gear: Gear { at_cast: &[Change { takes: &[own(&TWINING)], ..CHANGE }], ..BUFF },

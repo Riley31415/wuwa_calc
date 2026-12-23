@@ -11,8 +11,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::gauntlet::TRAGICOMEDY;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
-const ROCCIA_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ROCCIA_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
 static BEYOND_IMAGINATION: Gear = Gear { name: "Roccia: Beyond Imagination", lost_on_swap: true, ..BUFF };
@@ -46,33 +45,31 @@ static MA: Action = Action {
 };
 static MA_SWAP_IN: Action =
     Action { cast_position: Midair, lacks: &[&BEYOND_IMAGINATION], ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Pero, Easy",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1606, "1606022 AM_Attack02_LimitDodge")],
-    ..ROCCIA_ACTION
-};
+static DC: Action = Action { label: "Pero, Easy", plays: &[play(M1606, "1606022 AM_Attack02_LimitDodge")], ..ACTION };
 
 static HA: Action = Action {
     label: "Pero, Easy",
+    input: Input::BasicHold,
     cast: Cast::Heavy,
     casts: &[(Stamina, -1000.0)],
     end_skill: Some(18),
     cast_priority: 2,
-    ..ROCCIA_ACTION
+    ..ACTION
 };
 static HA_LOOP: Action = Action {
     label: "Pero, Easy (Loop)",
+    input: Input::BasicHold,
     cast: Cast::Heavy,
     stamina_rate: &[Rate { from: 0, to: NEVER, per_second: -1500.0, midair: false }],
     end_skill: Some(12),
     cast_priority: 2,
     bullets: &[Bullet { at: At::Frame(1), gives: &[(Forte1, 19.0)], ..MARK }],
     after: &[&HA, &HA_LOOP],
-    ..ROCCIA_ACTION
+    ..ACTION
 };
 static HA_END: Action = Action {
     label: "Pero, Easy (End)",
+    input: Input::BasicHold,
     cast: Cast::Heavy,
     plays: &[play(M1606, "1606014 AM_Attack05_01_End_02")],
     after: &[&HA, &HA_LOOP],
@@ -82,17 +79,16 @@ static HA_END: Action = Action {
         at_hit: &[Change { when: Trigger::If(|f| f.forte(1) >= 200.0), gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }],
         ..MARK
     }],
-    ..ROCCIA_ACTION
+    ..ACTION
 };
 
 static ACROBATIC_TRICK: Action = Action {
     label: "Acrobatic Trick",
-    cast: Cast::Skill,
     plays: &[play(M1606, "1606009 AM_Skill01")],
     end_position: Midair,
     casts: &[(Forte1, 100.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }], ..BUFF },
-    ..ROCCIA_ACTION
+    ..ACTION
 };
 
 const LANDING: Bullet = Bullet { at: At::Hit(1), on_hit: Some(|f| f.revoke(&BEYOND_IMAGINATION)), ..BULLET };
@@ -144,7 +140,6 @@ static REAL_FANTASY3_SUCCESS: Action = Action {
     chain_frame: Some(NEVER),
     end_skill: Some(66),
     anim_priority: &[(72, 5)],
-    cast_priority: 6,
     bullets: &[LANDING, Bullet { at: At::Frame(56), ..GOLDEN_RELAUNCH }],
     ..REAL_FANTASY3_DEF
 };
@@ -189,7 +184,6 @@ static REALITY_RECREATION_FAIL: Action = Action {
     chain_frame: Some(86),
     end_skill: Some(94),
     anim_priority: &[(43, 2)],
-    cast_priority: 6,
     bullets: &[LANDING],
     ..RECREATION
 };
@@ -198,10 +192,9 @@ const ANY_REAL_FANTASY: Trigger =
 
 static COMMEDIA_IMPROVVISO: Action = Action {
     label: "Commedia Improvviso!",
-    cast: Cast::Liberation,
     plays: &[play(M1606, "1606010 AM_Burst01")],
     gear: Gear { at_cast: &[Change { gives: &[team(&COMMEDIA_ATK)], ..CHANGE }], ..BUFF },
-    ..ROCCIA_ACTION
+    ..ACTION
 };
 static COMMEDIA_ATK: Gear = Gear {
     name: "Roccia: Commedia Improvviso!",
@@ -209,13 +202,13 @@ static COMMEDIA_ATK: Gear = Gear {
     stats: &[(FlatAtk, 200.0, ANY)],
     ..BUFF
 };
-static PERO_HELP: Action =
-    Action { label: "Pero, Help", cast: Cast::Intro, plays: &[play(M1606, "1606024 AM_SkillQte")], ..ROCCIA_ACTION };
+static PERO_HELP: Action = Action { label: "Pero, Help", plays: &[play(M1606, "1606024 AM_SkillQte")], ..ACTION };
 static APPLAUSE_PLEASE: Action = Action {
     label: "Applause, Please!",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     gear: Gear { at_cast: &[Change { gives: &[qte(&APPLAUSE_HANDOFF)], ..CHANGE }], ..BUFF },
-    ..ROCCIA_ACTION
+    ..ACTION
 };
 static APPLAUSE_HANDOFF: Gear = Gear {
     name: "Roccia: Outro",
@@ -243,12 +236,14 @@ static INHERENT_1: Gear = Gear {
 };
 static SUPER_ATTRACTIVE_MAGIC_BOX: Action = Action {
     label: "Super Attractive Magic Box",
+    input: Input::None,
+    element: HAVOC,
     cast: Cast::Echo,
     cast_priority: 6,
     kind: UTILITY,
     scaling: Scaling::Fixed,
     bullets: &[Bullet { mv: Some(10000.0), ..BULLET }],
-    ..ROCCIA_ACTION
+    ..ACTION
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Super Attractive Magic Box",

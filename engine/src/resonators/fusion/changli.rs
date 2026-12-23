@@ -7,8 +7,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::BLAZING_BRILLIANCE;
 
-const CHANGLI_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..CHANGLI_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static TRUE_SIGHT: Gear = Gear { name: "Changli: True Sight", duration: Duration::Frames(60 * 12), ..BUFF };
 const GIVES_TRUE_SIGHT: Bullet =
@@ -42,19 +41,14 @@ static BA4: Action = Action {
     bullets: &[Bullet { at: At::Frame(23), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }],
     ..BASIC_ATTACK
 };
-static DC: Action = Action {
-    label: "Blazing Enlightenment 3",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1205, "1205013 AM_Attack03_LimitDodge")],
-    ..CHANGLI_ACTION
-};
+static DC: Action =
+    Action { label: "Blazing Enlightenment 3", plays: &[play(M1205, "1205013 AM_Attack03_LimitDodge")], ..ACTION };
 static HA: Action = Action {
     label: "Blazing Enlightenment",
-    cast: Cast::Heavy,
     plays: &[play(M1205, "1205006 AM_AttackL")],
     cast_position: Grounded,
     end_position: Midair,
-    ..CHANGLI_ACTION
+    ..ACTION
 };
 
 static MA1: Action = Action {
@@ -90,19 +84,18 @@ static MA4: Action = Action {
 };
 static MHA: Action = Action {
     label: "Blazing Enlightenment (Mid-Air)",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     plays: &[play(M1205, "1205105 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..CHANGLI_ACTION
+    ..ACTION
 };
 
 const TRUE_SIGHT_ATTACK: Action = Action {
-    cast: Cast::Basic,
     node: Node::Skill,
     holds: &[&TRUE_SIGHT],
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
-    ..CHANGLI_ACTION
+    ..ACTION
 };
 static CONQUEST: Action = Action {
     label: "True Sight: Conquest",
@@ -123,7 +116,6 @@ static CHARGE: Action = Action {
 static MIDAIR_CHARGE: Action = Action {
     label: "True Sight: Charge",
     plays: &[play(M1205, "1205106 AM_AirAttack05")],
-    input: Input::Basic,
     input_priority: 2,
     cast_position: Midair,
     ..TRUE_SIGHT_ATTACK
@@ -133,46 +125,44 @@ static MIDAIR_CHARGE_SWAP_IN: Action =
 
 static TRIPARTITE_FLAMES: Action = Action {
     label: "Tripartite Flames",
-    cast: Cast::Skill,
     plays: &[play(M1205, "1205201 AM_Skill01_Start"), play(M1205, "1205201 AM_Skill01_End")],
     cooldown: Some(60 * 12),
     charges: 2,
     bullets: &[Bullet { at: At::Frame(47), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }],
-    ..CHANGLI_ACTION
+    ..ACTION
 };
 static FLAMING_SACRIFICE: Action = Action {
     label: "Flaming Sacrifice",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M1205, "1205402 AM_Burst02")],
     input_priority: 1,
     cast_position: Grounded,
     needs: &[Need::Least(Forte1, 4.0)],
     casts: &[(Forte1, -4.0)],
-    ..CHANGLI_ACTION
+    ..ACTION
 };
 static RADIANCE_OF_FEALTY: Action = Action {
     label: "Radiance of Fealty",
-    cast: Cast::Liberation,
     plays: &[play(M1205, "1205401 AM_Burst01")],
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[own(&FIERY_FEATHER)], ..CHANGE }], ..BUFF },
-    ..CHANGLI_ACTION
+    ..ACTION
 };
 static OBEDIENCE_OF_RULES: Action = Action {
     label: "Obedience of Rules",
-    cast: Cast::Intro,
     plays: &[play(M1205, "1205301 AM_QTE")],
     end_position: Midair,
     bullets: &[GIVES_TRUE_SIGHT],
-    ..CHANGLI_ACTION
+    ..ACTION
 };
 static STRATEGY_OF_DUALITY: Action = Action {
     label: "Strategy of Duality",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte(&CHANGLI_OUTRO)], ..CHANGE }], ..BUFF },
-    ..CHANGLI_ACTION
+    ..ACTION
 };
 
 static INHERENT_1: Gear = Gear {

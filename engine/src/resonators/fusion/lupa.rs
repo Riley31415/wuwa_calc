@@ -9,8 +9,7 @@ use crate::weapons::battlepass::AUTUMNTRACE;
 use crate::weapons::broadblade::WILDFIRE_MARK;
 use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
-const LUPA_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..LUPA_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static FERAL_FANG_READY: Gear =
     Gear { name: "Lupa: Feral Fang Ready", duration: Duration::Frames(60 * 8), lost_on_swap: true, ..BUFF };
@@ -76,12 +75,7 @@ static PLUNGE: Action = Action {
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static DC: Action = Action {
-    label: "Flaming Star",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1207, "1207301 AM_LimitAttack")],
-    ..LUPA_ACTION
-};
+static DC: Action = Action { label: "Flaming Star", plays: &[play(M1207, "1207301 AM_LimitAttack")], ..ACTION };
 static MA1: Action = Action {
     label: "Flaming Star 1",
     plays: &[play(M1207, "1207401 AM_AirAttack01")],
@@ -105,8 +99,7 @@ static MA3: Action = Action {
     ..BASIC_ATTACK
 };
 
-static HA: Action =
-    Action { label: "Flaming Star", cast: Cast::Heavy, plays: &[play(M1207, "1207501 AM_Attack05")], ..LUPA_ACTION };
+static HA: Action = Action { label: "Flaming Star", plays: &[play(M1207, "1207501 AM_Attack05")], ..ACTION };
 const FOR_WOLFAITH: &[(Kind, f64)] = &[(Forte1, -5000.0), (Forte2, 1.0)];
 static FIRESTRIKE: Action = Action {
     label: "Firestrike",
@@ -121,26 +114,24 @@ static FIRESTRIKE: Action = Action {
 };
 static WOLFS_GNAWING: Action = Action {
     label: "Wolf's Gnawing",
-    cast: Cast::Heavy,
     plays: &[play(M1207, "1207511 AM_Attack06")],
     input_priority: 1,
     needs: &[Need::Least(Forte1, 5000.0)],
     casts: FOR_WOLFAITH,
-    ..LUPA_ACTION
+    ..ACTION
 };
 static WOLFS_CLAW: Action = Action {
     label: "Wolf's Claw",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     plays: &[play(M1207, "1207512 AM_Attack07")],
     input_priority: 2,
     cast_position: Grounded,
     needs: &[Need::Least(Forte1, 5000.0), Need::Least(Forte2, 1.0)],
     casts: FOR_WOLFAITH,
-    ..LUPA_ACTION
+    ..ACTION
 };
 
-const HUNT_SKILL: Action =
-    Action { cast: Cast::Skill, bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }], ..LUPA_ACTION };
+const HUNT_SKILL: Action = Action { bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }], ..ACTION };
 static SHEWOLFS_HUNT: Action = Action {
     label: "Shewolf's Hunt",
     plays: &[play(M1207, "1207601 AM_Skill01")],
@@ -174,7 +165,6 @@ static LUPA_MARK: Gear = Gear {
 
 static FIRE_KISSED_GLORY: Action = Action {
     label: "Fire-Kissed Glory",
-    cast: Cast::Liberation,
     plays: &[play(M1207, "1207901 AM_Burst01")],
     end_position: Grounded,
     casts: &[(Forte1, 15000.0)],
@@ -183,11 +173,11 @@ static FIRE_KISSED_GLORY: Action = Action {
         at_cast: &[Change { takes: &[team(&PACK_HUNT)], gives: &[team(&PACK_HUNT), own(&FOEBREAKER_READY)], ..CHANGE }],
         ..BUFF
     },
-    ..LUPA_ACTION
+    ..ACTION
 };
 static FOEBREAKER: Action = Action {
     label: "Foebreaker",
-    cast: Cast::Skill,
+    input: Input::Skill,
     node: Node::Liberation,
     plays: &[play(M1207, "1207610 AM_Skill01_Sp")],
     also: &[Input::Basic],
@@ -199,18 +189,17 @@ static FOEBREAKER: Action = Action {
         at_cast: &[Change { takes: &[own(&FOEBREAKER_READY)], gives: &[own(&BURNING_MATCHPOINT)], ..CHANGE }],
         ..BUFF
     },
-    ..LUPA_ACTION
+    ..ACTION
 };
 
 const DANCE: Action = Action {
-    cast: Cast::Skill,
     node: Node::Forte,
     needs: &[Need::Least(Forte2, 2.0)],
     casts: &[(Forte2, -2.0)],
     // The data's cast empties Wolflame, which it keeps.
     renames: &[(Forte1, Kind::None)],
     gear: Gear { at_cast: &[Change { gives: &[team(&SET_THE_ARENA_ABLAZE_READY)], ..CHANGE }], ..BUFF },
-    ..LUPA_ACTION
+    ..ACTION
 };
 static DANCE_WITH_THE_WOLF: Action = Action {
     label: "Dance With the Wolf",
@@ -227,10 +216,11 @@ static DANCE_WITH_THE_WOLF_CLIMAX: Action = Action {
 };
 static SET_THE_ARENA_ABLAZE: Action = Action {
     label: "Forte Skill - Set the Arena Ablaze",
+    cast: Cast::None,
     node: Node::Forte,
     plays: &[play(M1207, "1207902 AM_Skill02_Exit"), play(M1207, "1207902 AM_Skill02_Exit_End")],
     input: Input::Auto,
-    ..LUPA_ACTION
+    ..ACTION
 };
 static SET_THE_ARENA_ABLAZE_READY: Gear = Gear {
     name: "Lupa: Set the Arena Ablaze",
@@ -247,15 +237,13 @@ static SET_THE_ARENA_ABLAZE_READY: Gear = Gear {
 
 static TRY_FOCUSING_EH: Action = Action {
     label: "Try Focusing, Eh?",
-    cast: Cast::Intro,
     plays: &[play(M1207, "1207800 AM_SkillQTE")],
     lacks: &[&WILD_HUNT],
     end_position: Midair,
-    ..LUPA_ACTION
+    ..ACTION
 };
 static NOWHERE_TO_RUN: Action = Action {
     label: "Nowhere to Run!",
-    cast: Cast::Intro,
     plays: &[play(M1207, "1207801 AM_SkillQte_Sp")],
     holds: &[&WILD_HUNT],
     gear: Gear {
@@ -268,14 +256,15 @@ static NOWHERE_TO_RUN: Action = Action {
         }),
         ..BUFF
     },
-    ..LUPA_ACTION
+    ..ACTION
 };
 static STAND_BY_ME_WARRIOR: Action = Action {
     label: "Stand by Me, Warrior",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte(&LUPA_OUTRO)], ..CHANGE }], ..BUFF },
-    ..LUPA_ACTION
+    ..ACTION
 };
 
 fn fusion_count(f: &Fight) -> i32 {

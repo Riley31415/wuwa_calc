@@ -8,8 +8,7 @@ use crate::weapons::battlepass::{AUREATE_ZENITH, AUTUMNTRACE};
 use crate::weapons::broadblade::{THUNDERFLARE_DOMINION, VERDANT_SUMMIT};
 use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
-const AUGUSTA_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..AUGUSTA_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static SPINSLASH_WINDOW: Gear = Gear { name: "Augusta: Thunderoar: Spinslash Window", ..BUFF };
 static LEAP_WINDOW: Gear = Gear { name: "Augusta: Undying Sunlight: Leap Window", ..BUFF };
@@ -46,43 +45,36 @@ static DC: Action = Action {
     label: "Hunter's Path 2",
     cast: Cast::DodgeCounter,
     plays: &[play(M1306, "1306002 AM_Attack02")],
-    ..AUGUSTA_ACTION
+    ..ACTION
 };
 static MIDAIR_DC: Action = Action {
     label: "Hunter's Path (Mid-Air)",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1306, "1306730 AM_AirAttack01_Start"), play(M1306, "1306730 AM_AirAttack01_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..AUGUSTA_ACTION
+    ..ACTION
 };
-static HA: Action = Action {
-    label: "Hunter's Path",
-    cast: Cast::Heavy,
-    plays: &[play(M1306, "1306100 AM_Attack_HeavyHack")],
-    ..AUGUSTA_ACTION
-};
+static HA: Action = Action { label: "Hunter's Path", plays: &[play(M1306, "1306100 AM_Attack_HeavyHack")], ..ACTION };
 
 const FULL_PROWESS: Need = Need::Least(Forte1, 650.0);
 static BACKSTEP: Action = Action {
     label: "Thunderoar: Backstep",
-    cast: Cast::Heavy,
     plays: &[play(M1306, "1306210 AM_Attack_Pull")],
     input_priority: 1,
     needs: &[FULL_PROWESS],
     gear: Gear { at_cast: &[Change { gives: &[own(&SPINSLASH_WINDOW)], ..CHANGE }], ..BUFF },
-    ..AUGUSTA_ACTION
+    ..ACTION
 };
 const SPINSLASH_DEF: Action = Action {
     label: "Thunderoar: Spinslash",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     plays: &[play(M1306, "1306211 AM_Attack_SpeedDrive")],
     input_priority: 1,
     after: &[&BACKSTEP],
     holds: &[&SPINSLASH_WINDOW],
     lacks: &[&S6],
     gear: Gear { at_cast: &[Change { takes: &[own(&SPINSLASH_WINDOW)], ..CHANGE }], ..BUFF },
-    ..AUGUSTA_ACTION
+    ..ACTION
 };
 static SPINSLASH: Action = SPINSLASH_DEF;
 const SPINSLASH_S6_PLAY: Play = play(M1306, "1306211 AM_Attack_SpeedDrive 47a2fb5d");
@@ -102,12 +94,11 @@ static SPINSLASH_RESOLVER: Action = Action {
 };
 const UPPERCUT_DEF: Action = Action {
     label: "Thunderoar: Uppercut",
-    cast: Cast::Heavy,
     plays: &[play(M1306, "1306311 AM_RiseKick_Zero")],
     input: Input::Jump,
     needs: &[FULL_PROWESS],
     lacks: &[&S6],
-    ..AUGUSTA_ACTION
+    ..ACTION
 };
 static UPPERCUT: Action = UPPERCUT_DEF;
 const UPPERCUT_S6_PLAY: Play = play(M1306, "1306311 AM_RiseKick_Zero 47a2fb5d");
@@ -155,13 +146,12 @@ static UPPERCUT_AFTER_SKILL_S6: Action = Action {
 
 static WARRIORS_BLADE: Action = Action {
     label: "Warrior's Blade",
-    cast: Cast::Skill,
     plays: &[play(M1306, "1306300 AM_Skill_JumpHack")],
     end_position: Grounded,
     casts: &[(Forte2, 500.0)],
-    ..AUGUSTA_ACTION
+    ..ACTION
 };
-const UNDYING_SUNLIGHT: Action = Action { cast: Cast::Skill, node: Node::Forte, input_priority: 2, ..AUGUSTA_ACTION };
+const UNDYING_SUNLIGHT: Action = Action { node: Node::Forte, input_priority: 2, ..ACTION };
 static STRIKE: Action = Action {
     label: "Undying Sunlight: Strike",
     plays: &[play(M1306, "1306400 AM_Skill_Strike")],
@@ -173,6 +163,7 @@ static STRIKE: Action = Action {
 };
 static LEAP: Action = Action {
     label: "Undying Sunlight: Leap",
+    input: Input::Skill,
     plays: &[play(M1306, "1306411 AM_Skill_Strike_Rise")],
     after: &[&STRIKE],
     cast_position: Midair,
@@ -182,6 +173,7 @@ static LEAP: Action = Action {
 };
 static PLUNGE: Action = Action {
     label: "Undying Sunlight: Plunge",
+    input: Input::Skill,
     plays: &[play(M1306, "1306420 AM_AirAttack01_Sp_Start"), play(M1306, "1306420 AM_AirAttack01_Sp_End midair")],
     after: &[&LEAP],
     cast_position: Midair,
@@ -192,12 +184,8 @@ static PLUNGE: Action = Action {
     ..UNDYING_SUNLIGHT
 };
 
-static ETERNAL_OATH: Action = Action {
-    label: "Sword of Eternal Oath",
-    cast: Cast::Liberation,
-    plays: &[play(M1306, "1306500 AM_Attack_SpSkill")],
-    ..AUGUSTA_ACTION
-};
+static ETERNAL_OATH: Action =
+    Action { label: "Sword of Eternal Oath", plays: &[play(M1306, "1306500 AM_Attack_SpSkill")], ..ACTION };
 const SUN_STAGES: [Play; 10] = [
     play(M1306, "1306610 AM_SpAttack01"),
     play(M1306, "1306620 AM_SpAttack02"),
@@ -220,7 +208,6 @@ const fn sun(stage: usize) -> Play {
 const SUN_END: i32 = sun_opens(9) + SUN_STAGES[9].end_skill;
 static SUBLIME_IS_THE_SUN: Action = Action {
     label: "Sublime is the Sun",
-    cast: Cast::Liberation,
     plays: &[
         play(M1306, "1306600 AM_Trigger_Attack").later(0),
         sun(0),
@@ -234,33 +221,29 @@ static SUBLIME_IS_THE_SUN: Action = Action {
         sun(8),
         sun(9),
     ],
-    input: Input::LiberationHold,
     needs: &[Need::Least(Forte3, 2.0)],
     timestop: Some((0, SUN_END)),
     motion_stop: Some((0, SUN_END)),
     casts: &[(Forte3, -2.0)],
     bullets: &[Bullet { at: At::Hit(10), on_hit: Some(Fight::send_others_off), ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[team(&RULERS_REALM)], ..CHANGE }], ..BUFF },
-    ..AUGUSTA_ACTION
+    ..ACTION
 };
-const THUNDER_RAGE: Action = Action { label: "Heavy - Thunder Rage (S6)", node: Node::Forte, ..AUGUSTA_ACTION };
+const THUNDER_RAGE: Action = Action { label: "Heavy - Thunder Rage (S6)", node: Node::Forte, ..ACTION };
 const SPINSLASH_RAGE_PLAY: Play = Play { hits: &[SPINSLASH_HITS[1], SPINSLASH_HITS[3]], ..SPINSLASH_S6_PLAY };
 static SPINSLASH_RAGE: Action = Action { plays: &[SPINSLASH_RAGE_PLAY.apart()], ..THUNDER_RAGE };
 const UPPERCUT_RAGE_PLAY: Play =
     Play { hits: &[UPPERCUT_S6_PLAY.hits[2], UPPERCUT_S6_PLAY.hits[3]], ..UPPERCUT_S6_PLAY };
 static UPPERCUT_RAGE: Action = Action { plays: &[UPPERCUT_RAGE_PLAY.apart()], ..THUNDER_RAGE };
-static STRIDE_OF_GOLDENFLARE: Action = Action {
-    label: "Stride of Goldenflare",
-    cast: Cast::Intro,
-    plays: &[play(M1306, "1306800 AM_SkillQTE")],
-    ..AUGUSTA_ACTION
-};
+static STRIDE_OF_GOLDENFLARE: Action =
+    Action { label: "Stride of Goldenflare", plays: &[play(M1306, "1306800 AM_SkillQTE")], ..ACTION };
 static BATTLESONG: Action = Action {
     label: "Battlesong of the Unyielding",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte(&AUGUSTA_OUTRO)], ..CHANGE }], ..BUFF },
-    ..AUGUSTA_ACTION
+    ..ACTION
 };
 
 static CROWN_OF_WILLS: Gear = Gear {

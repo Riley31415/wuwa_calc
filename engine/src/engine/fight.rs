@@ -331,6 +331,9 @@ impl Fight {
     pub fn hit(&self) -> Option<&'static Shot> {
         self.bullet.map(|n| &self.press.shots[n])
     }
+    pub fn scaling(&self) -> Scaling {
+        self.hit().map_or(Scaling::None, |s| s.scaling)
+    }
     pub fn last_hit(&self) -> bool {
         self.bullet.is_some() && (self.part == Part::Whole || self.rows[self.row].pending <= 1)
     }

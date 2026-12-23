@@ -45,5 +45,6 @@
   "12121001 AM_Skill_Qte_N": {"cast": "Intro", "input": "Intro", "castPriority": 11, "chainFrame": 60, "endSkill": 66, "qteFrames": 0, "blocks": {"swap": 60}, "animPriority": {"0": 11, "60": 0}, "motionStop": [0, 60], "hits": [{"hitFrame": 46, "mv": 19881, "energy": 1000, "offtune": 8000, "type": "Intro", "element": "Fusion", "scaling": "Atk"}], "onCast": {"forte1": 100}},
   "12121101 AM_Execute01": {"cast": "TuneBreak", "input": "TuneBreak", "castPriority": 11, "endSkill": 94, "blocks": {"swap": 94}, "animPriority": {"0": 11}, "timestop": [0, 94], "motionStop": [0, 64]},
   "12121101 AM_Execute01_N": {"cast": "TuneBreak", "input": "TuneBreak", "castPriority": 11, "endSkill": 94, "blocks": {"swap": 94}, "animPriority": {"0": 11}, "timestop": [0, 94], "motionStop": [0, 64]},
-  "bullet 1212080114": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 8351, "type": "Heavy", "element": "Fusion", "scaling": "Atk"}]}
+  "bullet 1212080114": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 8351, "type": "Heavy", "element": "Fusion", "scaling": "Atk"}]},
+  "damage 1212201001": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 79500, "type": "Outro", "element": "Fusion", "scaling": "Atk"}]}
 }

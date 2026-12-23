@@ -11,52 +11,41 @@ use crate::weapons::battlepass::LUMINGLOSS;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::EMERALD_SENTENCE;
 
-const QIUYUAN_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-
 static INKSPLASH_OF_MIND: Gear =
     Gear { name: "Qiuyuan: Inksplash of Mind", duration: Duration::Frames(60 * 8), ..BUFF };
 
-const BA1_DEF: Action = Action {
-    label: "Inkwash 1",
-    cast: Cast::Basic,
-    plays: &[play(M1411, "1411001 AM_Attack01")],
-    cast_position: Grounded,
-    ..QIUYUAN_ACTION
-};
+const BA1_DEF: Action =
+    Action { label: "Inkwash 1", plays: &[play(M1411, "1411001 AM_Attack01")], cast_position: Grounded, ..ACTION };
 static BA1: Action = BA1_DEF;
 static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Inkwash 2",
-    cast: Cast::Basic,
     plays: &[play(M1411, "1411002 AM_Attack02")],
     input_priority: 2,
     after: &[&BA1],
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
 const ON_FORTE: &[Bullet] = &[Bullet { at: At::Effect(Forte1), ..BULLET }];
 static BA3: Action = Action {
     label: "Inkwash 3",
-    cast: Cast::Basic,
     plays: &[play(M1411, "1411003 AM_Attack03")],
     bullets: ON_FORTE,
     input_priority: 2,
     after: &[&BA2],
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
-static HA: Action =
-    Action { label: "Inkwash", cast: Cast::Heavy, plays: &[play(M1411, "1411100 AM_Attack_Hold")], ..QIUYUAN_ACTION };
+static HA: Action = Action { label: "Inkwash", plays: &[play(M1411, "1411100 AM_Attack_Hold")], ..ACTION };
 const MA_DEF: Action = Action {
     label: "Inkwash Plunge",
-    cast: Cast::Basic,
     plays: &[play(M1411, "1411010 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
-const THUS_SPOKE: Action = Action { cast: Cast::Basic, input_priority: 2, ..QIUYUAN_ACTION };
+const THUS_SPOKE: Action = Action { input_priority: 2, ..ACTION };
 const ENOUGH_SOLILOQUY: &[Need] = &[Need::Least(Forte1, 200.0)];
 const EBA1_DEF: Action = Action {
     label: "Thus Spoke the Blade: Inkwash 1",
@@ -92,22 +81,18 @@ static EBA4: Action = Action {
 static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 14, ..COOLDOWN };
 static THROUGH_THE_GROVES: Action = Action {
     label: "Through the Groves",
-    cast: Cast::Skill,
     plays: &[play(M1411, "1411200 AM_Skill04")],
     shared_cooldown: Some(&SKILL_COOLDOWN),
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
 static UNDAUNTED_WAYFARER: Action = Action {
     label: "Undaunted Wayfarer (Hold)",
-    cast: Cast::Skill,
     plays: &[play(M1411, "1411210 AM_EX_Skill01_Hit")],
-    input: Input::SkillHold,
     shared_cooldown: Some(&SKILL_COOLDOWN),
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
 static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     label: "Straw Cape in Drizzly Rain (S3)",
-    cast: Cast::Skill,
     plays: &[play(M1411, "1411280 AM_EX_Skill01_Qianghua")],
     cooldown: Some(60 * 20),
     input_priority: 1,
@@ -119,42 +104,39 @@ static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
         at_cast: &[Change { takes: &[own(&QUIETUDE_WITHIN)], gives: &[own(&STRAW_CAPE)], ..CHANGE }],
         ..BUFF
     },
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
 static SUNDERING_STRIKE_CAST: Action = Action {
     label: "Sundering Strike",
-    cast: Cast::Liberation,
     plays: &[play(M1411, "1411300 AM_Burst01")],
     gear: Gear { at_cast: &[Change { gives: &[team(&SUNDERING_STRIKE)], ..CHANGE }], ..BUFF },
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
-static ATTACK_THE_MUST_DEFEND: Action = Action {
-    label: "Attack the Must-Defend",
-    cast: Cast::Intro,
-    plays: &[play(M1411, "1411400 AM_SkillQte")],
-    ..QIUYUAN_ACTION
-};
+static ATTACK_THE_MUST_DEFEND: Action =
+    Action { label: "Attack the Must-Defend", plays: &[play(M1411, "1411400 AM_SkillQte")], ..ACTION };
 static STRIKE_BEFORE_READY: Action = Action {
     label: "Strike Before Ready",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1411, "1411601 AM_EX_SkillQte")],
     gear: Gear { at_cast: &[Change { gives: &[qte(&QIUYUAN_OUTRO)], ..CHANGE }], ..BUFF },
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
 static SHEATH_FALLEN: Action = Action {
     label: "Sheath Fallen, New Shoots Revealed (S3)",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1411, "1411601 AM_EX_SkillQte 0502f6de")],
     input_priority: 1,
     holds: &[&STRAW_CAPE],
     gear: Gear { at_cast: &[Change { takes: &[own(&STRAW_CAPE)], gives: &[qte(&QIUYUAN_OUTRO)], ..CHANGE }], ..BUFF },
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
 static INKSPLASH_EXIT: Action = Action {
     label: "Forte - Inksplash of Mind (S6)",
     node: Node::Forte,
     plays: &[play(M1411, "bullet 1411900008").apart()],
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
 
 // Its three stages count as an Echo Skill once a visit.
@@ -166,13 +148,12 @@ fn drop_spent_echo(f: &mut Fight) {
 }
 const BLADE_ECHO: Gear = Gear { every_cast: Some(drop_spent_echo), ..BUFF };
 const BLADE: Action = Action {
-    cast: Cast::Heavy,
     subcast: Cast::Echo,
     node: Node::Forte,
     input_priority: 2,
     holds: &[&INKSPLASH_OF_MIND],
     gear: BLADE_ECHO,
-    ..QIUYUAN_ACTION
+    ..ACTION
 };
 static TO_TEACH: Action = Action {
     label: "Thus Spoke the Blade: To Teach",
@@ -182,12 +163,14 @@ static TO_TEACH: Action = Action {
 };
 static TO_SAVE: Action = Action {
     label: "Thus Spoke the Blade: To Save",
+    input: Input::BasicHold,
     plays: &[play(M1411, "1411120 AM_EX_Attack_Hold_02_2")],
     after: &[&TO_TEACH],
     ..BLADE
 };
 static TO_SACRIFICE: Action = Action {
     label: "Thus Spoke the Blade: To Sacrifice",
+    input: Input::BasicHold,
     plays: &[play(M1411, "1411130 AM_EX_Attack_Hold_03")],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Concerto, 701.0)], ..BULLET }],
     after: &[&TO_SAVE],

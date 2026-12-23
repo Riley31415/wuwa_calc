@@ -5,8 +5,7 @@ use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::{DISCORD, LUSTROUS_RAZOR};
 
-const TAOQI_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..TAOQI_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static BA1: Action = Action {
     label: "Concealed Edge 1",
@@ -29,26 +28,19 @@ static BA4: Action = Action {
 };
 const MA_DEF: Action = Action {
     label: "Concealed Edge",
-    cast: Cast::Basic,
     plays: &[play(M1601, "1601005 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..TAOQI_ACTION
+    ..ACTION
 };
 static MA: Action = MA_DEF;
 static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
-static DC: Action = Action {
-    label: "Concealed Edge",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1601, "1601022 AM_LimitAttack")],
-    ..TAOQI_ACTION
-};
+static DC: Action = Action { label: "Concealed Edge", plays: &[play(M1601, "1601022 AM_LimitAttack")], ..ACTION };
 static HA: Action = Action {
     label: "Concealed Edge",
-    cast: Cast::Heavy,
     plays: &[play(M1601, "1601011 AM_Skill01_End")],
     casts: &[(Stamina, -3000.0)],
-    ..TAOQI_ACTION
+    ..ACTION
 };
 // Never valid: it answers an enemy attack, and none is modelled.
 // static PARRY: Action = Action {
@@ -71,7 +63,7 @@ static HA: Action = Action {
 //         }],
 //         ..BULLET
 //     }],
-//     ..TAOQI_ACTION
+//     ..ACTION
 // };
 // static HEAVYLIFTING: Gear = Gear {
 //     name: "Taoqi S4: Heavylifting Duty",
@@ -82,6 +74,8 @@ static HA: Action = Action {
 // static HEAVYLIFTING_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 15), ..BUFF };
 
 const TIMED_COUNTER: Action = Action {
+    cast: Cast::Basic,
+    scaling: Scaling::Atk,
     node: Node::Forte,
     needs: &[Need::Least(Forte1, 1.0)],
     bullets: &[Bullet {
@@ -117,31 +111,22 @@ static TC3: Action = Action {
 
 static FORTIFIED_DEFENSE: Action = Action {
     label: "Fortified Defense",
-    cast: Cast::Skill,
+    scaling: Scaling::Atk,
     plays: &[play(M1601, "1601030 AM_Skill02")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[own(&ROCKSTEADY).n(3)], ..CHANGE }], ..BUFF },
-    ..TAOQI_ACTION
+    ..ACTION
 };
-static UNMOVABLE: Action = Action {
-    label: "Unmovable",
-    cast: Cast::Liberation,
-    plays: &[play(M1601, "1601040 AM_Burst01")],
-    scaling: Scaling::Def,
-    ..TAOQI_ACTION
-};
-static DEFENSE_FORMATION: Action = Action {
-    label: "Defense Formation",
-    cast: Cast::Intro,
-    plays: &[play(M1601, "1601061 AM_SkillQte")],
-    ..TAOQI_ACTION
-};
+static UNMOVABLE: Action = Action { label: "Unmovable", plays: &[play(M1601, "1601040 AM_Burst01")], ..ACTION };
+static DEFENSE_FORMATION: Action =
+    Action { label: "Defense Formation", plays: &[play(M1601, "1601061 AM_SkillQte")], ..ACTION };
 static IRON_WILL: Action = Action {
     label: "Iron Will",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[qte(&TAOQI_OUTRO)], ..CHANGE }], ..BUFF },
-    ..TAOQI_ACTION
+    ..ACTION
 };
 
 fn shield_life(f: &Fight) -> i32 {

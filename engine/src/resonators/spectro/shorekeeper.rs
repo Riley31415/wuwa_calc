@@ -12,8 +12,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::rectifier::STELLAR_SYMPHONY;
 use crate::weapons::standard::VARIATION;
 
-const SHOREKEEPER_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..SHOREKEEPER_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 const fn realm_life(seconds: i32) -> Gear {
     Gear { duration: Duration::Frames(60 * seconds), ..BUFF }
@@ -50,10 +49,10 @@ static REALM_HEALS: Gear = Gear {
     ..BUFF
 };
 
-const FLARE_STAR: Bullet =
-    Bullet { commit: Some(0), mv: Some(3729.0), gives: &[(Energy, 59.0), (Concerto, 100.0)], ..BULLET };
+const STAR_HIT: Hit = play(M1505, "bullet 1505009980").hits[0];
+const FLARE_STAR: Bullet = Bullet { commit: Some(0), mv: Some(STAR_HIT.mv), gives: STAR_HIT.gives, ..BULLET };
 const fn butterfly(label: &'static str, bullets: &'static [Bullet]) -> Action {
-    Action { label, node: Node::Forte, kind: BASIC, bullets, ..SHOREKEEPER_ACTION }
+    Action { label, element: SPECTRO, scaling: Scaling::Atk, node: Node::Forte, kind: BASIC, bullets, ..ACTION }
 }
 static BUTTERFLY: Action = butterfly("Forte - Flare Star Butterfly", &[Bullet { at: At::Frame(36), ..FLARE_STAR }]);
 static CONSUMED_STARS: [Action; 5] = [
@@ -130,17 +129,15 @@ static BA4: Action = Action {
 };
 static DC: Action = Action {
     label: "Origin Calculus",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1505, "1505012 AM_Attack02_limitdodge")],
     bullets: &[FIRST_COLLAPSES, SECOND_COLLAPSES],
-    ..SHOREKEEPER_ACTION
+    ..ACTION
 };
 const PLUNGE: Action = Action {
-    cast: Cast::Basic,
     plays: &[play(M1505, "1505202 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
-    ..SHOREKEEPER_ACTION
+    ..ACTION
 };
 const MA_DEF: Action = Action {
     label: "Origin Calculus Plunge",
@@ -154,12 +151,11 @@ static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), .
 const FULL_SEGMENTS: &[Need] = &[Need::Least(Forte1, 5.0)];
 static ILLATION: Action = Action {
     label: "Illation",
-    cast: Cast::Heavy,
     plays: &[play(M1505, "1505211 AM_AttackL02")],
     needs: FULL_SEGMENTS,
     node: Node::Forte,
     gear: TURNS_CORES,
-    ..SHOREKEEPER_ACTION
+    ..ACTION
 };
 const TRANSMUTATION_DEF: Action = Action {
     label: "Transmutation",
@@ -175,16 +171,10 @@ static TRANSMUTATION_SWAP_IN: Action =
 
 const HEALS_SELF: Change = Change { gives: &[own(&HEALS)], ..CHANGE };
 const HEALING: &[Bullet] = &[Bullet { at: At::Effect(Heal), at_hit: &[HEALS_SELF], ..BULLET }];
-static CHAOS_THEORY: Action = Action {
-    label: "Chaos Theory",
-    cast: Cast::Skill,
-    plays: &[play(M1505, "1505301 AM_Skill01")],
-    bullets: HEALING,
-    ..SHOREKEEPER_ACTION
-};
+static CHAOS_THEORY: Action =
+    Action { label: "Chaos Theory", plays: &[play(M1505, "1505301 AM_Skill01")], bullets: HEALING, ..ACTION };
 static END_LOOP: Action = Action {
     label: "End Loop",
-    cast: Cast::Liberation,
     plays: &[play(M1505, "1505401 AM_Burst01")],
     gear: Gear {
         on_cast: Some(|f| {
@@ -200,23 +190,16 @@ static END_LOOP: Action = Action {
         }),
         ..BUFF
     },
-    ..SHOREKEEPER_ACTION
+    ..ACTION
 };
 
 fn rover_on_team(f: &Fight) -> Option<usize> {
     f.members.iter().position(|m| m.resonator.name.ends_with(" Rover"))
 }
-static ENLIGHTENMENT: Action = Action {
-    label: "Enlightenment",
-    cast: Cast::Intro,
-    plays: &[play(M1505, "1505505 AM_SkillQte01")],
-    bullets: HEALING,
-    ..SHOREKEEPER_ACTION
-};
+static ENLIGHTENMENT: Action =
+    Action { label: "Enlightenment", plays: &[play(M1505, "1505505 AM_SkillQte01")], bullets: HEALING, ..ACTION };
 static DISCERNMENT: Action = Action {
     label: "Discernment",
-    cast: Cast::Intro,
-    scaling: Scaling::Hp,
     plays: &[play(M1505, "1505505 AM_Burst02")],
     input_priority: 1,
     holds: &[&SUPERNAL_REALM],
@@ -234,14 +217,15 @@ static DISCERNMENT: Action = Action {
         }),
         ..BUFF
     },
-    ..SHOREKEEPER_ACTION
+    ..ACTION
 };
 static BINARY_BUTTERFLY: Action = Action {
     label: "Binary Butterfly",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[team(&SHOREKEEPER_OUTRO)], ..CHANGE }], ..BUFF },
-    ..SHOREKEEPER_ACTION
+    ..ACTION
 };
 static SHOREKEEPER_OUTRO: Gear =
     Gear { name: "Shorekeeper: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 15.0, ANY)], ..BUFF };

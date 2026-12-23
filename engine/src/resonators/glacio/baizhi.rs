@@ -12,8 +12,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::rectifier::STELLAR_SYMPHONY;
 use crate::weapons::standard::VARIATION;
 
-const BAIZHI_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..BAIZHI_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 const ONE_CONCENTRATION: &[(Kind, f64)] = &[(Forte1, 1.0)];
 
@@ -69,19 +68,13 @@ const DODGE_BACK: Action = Action {
     input_priority: 0,
     end_skill: Some(15),
     anim_priority: &[(0, 9)],
-    cast_priority: 9,
     blocks: Blocks { dodge: Some(39), ..BLOCKS },
     ..PERFECT
 };
-static SUCCESSFUL_DODGE: Action = DODGE_BACK;
+static SUCCESSFUL_DODGE: Action = Action { cast_priority: 9, ..DODGE_BACK };
 static SUCCESSFUL_DODGE_FORWARD: Action =
-    Action { label: "Forward", end_skill: Some(13), form_of: Some(&SUCCESSFUL_DODGE), ..DODGE_BACK };
-static DC: Action = Action {
-    label: "Destined Promise",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1103, "1103004 AM_Attack05")],
-    ..BAIZHI_ACTION
-};
+    Action { label: "Forward", cast_priority: 9, end_skill: Some(13), form_of: Some(&SUCCESSFUL_DODGE), ..DODGE_BACK };
+static DC: Action = Action { label: "Destined Promise", plays: &[play(M1103, "1103004 AM_Attack05")], ..ACTION };
 
 static CONCENTRATION_HEALS: Gear =
     coordinated("Baizhi: Concentration (heals)", 4, 120, &BAIZHI_RESONATOR, Fire::Do(heal));
@@ -95,7 +88,6 @@ fn spend_concentration(f: &mut Fight, concerto: f64, energy: f64) {
 }
 static HA: Action = Action {
     label: "Destined Promise",
-    cast: Cast::Heavy,
     plays: &[
         play(M1103, "1103002 AM_Attack_Hold_Start"),
         play(M1103, "1103002 AM_Attack_Hold_Loop").during(0, 65),
@@ -104,7 +96,7 @@ static HA: Action = Action {
     chain_frame: Some(64),
     bullets: &[Bullet { at: At::Hit(1), at_hit: HEALS_SELF, ..BULLET }],
     gear: Gear { on_cast: Some(|f| spend_concentration(f, 400.0, 250.0)), ..BUFF },
-    ..BAIZHI_ACTION
+    ..ACTION
 };
 // static HA_LOOP: Action = Action {
 //     label: "Destined Promise (Loop)",
@@ -122,7 +114,7 @@ static HA: Action = Action {
 //         at_hit: HEALS_SELF,
 //         ..BULLET
 //     }],
-//     ..BAIZHI_ACTION
+//     ..ACTION
 // };
 // static HA_END: Action = Action {
 //     label: "Destined Promise (End)",
@@ -132,12 +124,10 @@ static HA: Action = Action {
 //     end_skill: Some(50),
 //     anim_priority: &[(0, 3)],
 //     cast_priority: 3,
-//     ..BAIZHI_ACTION
+//     ..ACTION
 // };
 static EMERGENCY_PLAN: Action = Action {
     label: "Emergency Plan",
-    cast: Cast::Skill,
-    scaling: Scaling::Hp,
     plays: &[play(M1103, "1103101 AM_Skill02")],
     bullets: &[
         Bullet { at: At::Frame(18), element: NONE, kind: NONE, at_hit: HEALS_SELF, ..BULLET },
@@ -160,25 +150,21 @@ static EMERGENCY_PLAN: Action = Action {
         ],
         ..BUFF
     },
-    ..BAIZHI_ACTION
+    ..ACTION
 };
 
 static REMNANT: Action = Action {
     label: "Liberation - Remnant Entities",
     field: true,
     node: Node::Liberation,
-    kind: LIBERATION,
-    subtype: COORDINATED,
-    scaling: Scaling::Hp,
     plays: &[play(M1103, "bullet 11030130001").apart()],
     bullets: &[Bullet { at: At::Hit(1), at_hit: HEALS_SELF, ..BULLET }],
-    ..BAIZHI_ACTION
+    ..ACTION
 };
 static REMNANT_ENTITIES: Gear =
     coordinated("Baizhi: Remnant Entities", 5, 150, &BAIZHI_RESONATOR, Fire::Play(&REMNANT)).in_field();
 static MOMENTARY_UNION: Action = Action {
     label: "Momentary Union",
-    cast: Cast::Liberation,
     plays: &[play(M1103, "1103300 AM_Burst01")],
     bullets: &[Bullet {
         at: At::Effect(Heal),
@@ -189,21 +175,21 @@ static MOMENTARY_UNION: Action = Action {
         ],
         ..BULLET
     }],
-    ..BAIZHI_ACTION
+    ..ACTION
 };
 
 static OVERFLOWING_FROST: Action = Action {
     label: "Overflowing Frost",
-    cast: Cast::Intro,
     plays: &[play(M1103, "1103601 AM_SkillQte")],
     gear: Gear {
         at_cast: &[HEALS_SELF[0], Change { when: Trigger::Held(&S3), gives: &[own(&S3_VERITAS)], ..CHANGE }],
         ..BUFF
     },
-    ..BAIZHI_ACTION
+    ..ACTION
 };
 static REJUVENATING_FLOW: Action = Action {
     label: "Rejuvenating Flow",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear {
@@ -214,7 +200,7 @@ static REJUVENATING_FLOW: Action = Action {
         }],
         ..BUFF
     },
-    ..BAIZHI_ACTION
+    ..ACTION
 };
 static FLOW_HEALS: Gear = coordinated("Baizhi: Rejuvenating Flow (heals)", 9, 180, &BAIZHI_RESONATOR, Fire::Do(heal));
 static FLOW_AMP: Gear =

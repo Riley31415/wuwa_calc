@@ -28,7 +28,7 @@ impl Fight {
     fn follows(after: Option<P>, p: P) -> bool {
         let mut prev = after.map(|p| p.action);
         while let Some(a) = prev {
-            if p.action.after.iter().any(|of| std::ptr::eq(*of, a)) || p.after_casts.contains(&a.cast) {
+            if p.action.after.iter().any(|of| std::ptr::eq(*of, a)) || p.after_casts.contains(&a.press().cast) {
                 return true;
             }
             prev = a.form_of;

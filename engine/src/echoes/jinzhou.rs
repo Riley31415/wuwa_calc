@@ -178,6 +178,7 @@ fn mech_abomination(_: &mut Mainslot, casts: &mut Vec<Action>) {
 static MECH_WASTE: Action = Action {
     label: "Mech Abomination: Mech Waste",
     cast: Cast::Echo,
+    input: Input::None,
     element: ELECTRO,
     scaling: Scaling::Atk,
     kind: OUTRO,

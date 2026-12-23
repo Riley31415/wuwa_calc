@@ -31,8 +31,7 @@ macro_rules! thrum {
     }};
 }
 
-const ROVER_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ROVER_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static BA1: Action = Action {
     label: "Deterrence 1",
@@ -44,15 +43,17 @@ static BA1: Action = Action {
 static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
 static PARRY_STANCE: Action = Action {
     label: "Parry Stance",
+    input: Input::BasicHold,
     cast: Cast::Heavy,
     casts: &[(Stamina, -2000.0)],
     stamina_rate: play(M1310, "1310100 AM_Skill01_S").stamina_rate,
     end_skill: Some(10),
     cast_priority: 2,
-    ..ROVER_ACTION
+    ..ACTION
 };
 static RIPOSTE_STRIKE: Action = Action {
     label: "Riposte Strike",
+    input: Input::Basic,
     plays: &[play(M1310, "1310101 AM_Skill01_E")],
     after: &[&PARRY_STANCE],
     ..BASIC_ATTACK
@@ -65,10 +66,9 @@ static BA2: Action = Action {
 };
 static DC: Action = Action {
     label: "Deterrence",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1310, "1310030 AM_Attack02_LimitDodge")],
     cast_position: Grounded,
-    ..ROVER_ACTION
+    ..ACTION
 };
 static BA3: Action =
     Action { label: "Deterrence 3", plays: &[play(M1310, "1310003 AM_Attack03")], after: &[&BA2, &DC], ..BASIC_ATTACK };
@@ -88,8 +88,7 @@ static MA: Action = Action {
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
 
-static THUNDERCLAP: Action =
-    Action { label: "Thunderclap", cast: Cast::Skill, plays: &[play(M1310, "1310011 AM_Attack11_2")], ..ROVER_ACTION };
+static THUNDERCLAP: Action = Action { label: "Thunderclap", plays: &[play(M1310, "1310011 AM_Attack11_2")], ..ACTION };
 static REPEL: Action = Action {
     label: "Repel",
     node: Node::Skill,
@@ -137,8 +136,7 @@ static OVERSHOCK_ATK: Gear = Gear {
 static OVERSHOCK_COOLDOWN: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
 const OVERSHOCK_HIT: Bullet =
     Bullet { at: At::Hit(9), gives: &[(Forte1, -12000.0)], on_hit: Some(|f| inflict_flare(f, 10)), ..BULLET };
-const OVERSHOCK_SKILL: Action =
-    Action { cast: Cast::Skill, node: Node::Forte, shared_cooldown: Some(&OVERSHOCK_COOLDOWN), ..ROVER_ACTION };
+const OVERSHOCK_SKILL: Action = Action { node: Node::Forte, shared_cooldown: Some(&OVERSHOCK_COOLDOWN), ..ACTION };
 static OVERSHOCK: Action = Action {
     label: "Overshock",
     plays: &[play(M1310, "1310111 AM_Skill02_Air")],
@@ -151,7 +149,6 @@ static OVERSHOCK: Action = Action {
 static OVERSHOCK_HOLD: Action = Action {
     label: "Overshock (Hold)",
     plays: &[play(M1310, "1310112 AM_Skill02_Air")],
-    input: Input::SkillHold,
     needs: &[Need::Least(Concerto, 6000.0), Need::Least(Forte1, 12000.0)],
     empties: &[Forte2],
     casts: &[(Forte2, 10000.0)],
@@ -171,68 +168,61 @@ static OVERSHOCK_HOLD: Action = Action {
 
 static THUNDER_BANE: Action = Action {
     label: "Forte Skill - Thunder Bane",
+    element: ELECTRO,
+    scaling: Scaling::Atk,
     node: Node::Forte,
     kind: SKILL,
     bullets: &[Bullet { at: At::Frame(2), mv: Some(THUNDER_BANE_MV), ..BULLET }],
-    ..ROVER_ACTION
+    ..ACTION
 };
 const THRUM: Action = Action {
-    cast: Cast::Skill,
     node: Node::Forte,
     input_priority: 2,
     cast_position: Grounded,
     needs: &[Need::Least(Forte2, 1.0)],
     holds: &[&APEX_RESONANCE],
     gear: Gear { every_hit: Some(|f| f.queue(&THUNDER_BANE)), ..BUFF },
-    ..ROVER_ACTION
+    ..ACTION
 };
 static THRUM_SPECTRO1: Action = Action {
     label: "Thrum of All Sounds: Spectro 1",
-    element: SPECTRO,
     plays: &[thrum!("1310125 AM_Skill02_Light_A3")],
     input_priority: 1,
     ..THRUM
 };
 static THRUM_SPECTRO2: Action = Action {
     label: "Thrum of All Sounds: Spectro 2",
-    element: SPECTRO,
     plays: &[thrum!("1310117 AM_Skill02_Light_A1")],
     after: &[&THRUM_SPECTRO1],
     ..THRUM
 };
 static THRUM_SPECTRO3: Action = Action {
     label: "Thrum of All Sounds: Spectro 3",
-    element: SPECTRO,
     plays: &[thrum!("1310118 AM_Skill02_Light_A2")],
     after: &[&THRUM_SPECTRO2],
     ..THRUM
 };
 static THRUM_HAVOC1: Action = Action {
     label: "Thrum of All Sounds: Havoc 1",
-    element: HAVOC,
     plays: &[thrum!("1310119 AM_Skill02_Dark_A1")],
     after: &[&THRUM_SPECTRO3],
     ..THRUM
 };
 static THRUM_HAVOC2: Action = Action {
     label: "Thrum of All Sounds: Havoc 2",
-    element: HAVOC,
     plays: &[thrum!("1310120 AM_Skill02_Dark_A2")],
     after: &[&THRUM_HAVOC1],
     ..THRUM
 };
 static THRUM_HAVOC3: Action = Action {
     label: "Thrum of All Sounds: Havoc 3",
-    element: HAVOC,
     plays: &[thrum!("1310121 AM_Skill02_Dark_A3")],
     after: &[&THRUM_HAVOC2],
     ..THRUM
 };
 static THRUM_AERO_LEAP: Action = Action {
     label: "Thrum of All Sounds: Aero (Hold)",
-    element: AERO,
     plays: &[thrum!("1310116 AM_Skill02_Wind_G_Long")],
-    input: Input::SkillHold,
     input_priority: 0,
     end_position: Midair,
     end_skill: Some(31),
@@ -240,7 +230,6 @@ static THRUM_AERO_LEAP: Action = Action {
 };
 const THRUM_AERO_PLUNGE_DEF: Action = Action {
     label: "Thrum of All Sounds: Aero (Plunge)",
-    element: AERO,
     plays: &[play(M1310, "1310113 AM_Skill02_Wind_A_Start"), thrum!("1310113 AM_Skill02_Wind_A_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -251,14 +240,12 @@ static THRUM_AERO_PLUNGE_STAGE: Action =
     Action { form_of: Some(&THRUM_AERO_PLUNGE), after: &[&THRUM_MIDAIR_AERO2], ..THRUM_AERO_PLUNGE_DEF };
 static SILENCING_BLADE: Action = Action {
     label: "Thrum of All Sounds: Silencing Blade",
-    element: AERO,
     plays: &[thrum!("1310126 AM_Skill02_Wind_A3"), thrum!("1310126 AM_Skill02_Wind_A4")],
     after: &[&THRUM_HAVOC3, &THRUM_AERO_PLUNGE],
     ..THRUM
 };
 static THRUM_MIDAIR_HAVOC1: Action = Action {
     label: "Thrum of All Sounds: Havoc 1 (Mid-Air)",
-    element: HAVOC,
     plays: &[thrum!("1310122 AM_Skill02_Dark_Air1")],
     input_priority: 1,
     cast_position: Midair,
@@ -266,7 +253,6 @@ static THRUM_MIDAIR_HAVOC1: Action = Action {
 };
 static THRUM_MIDAIR_HAVOC2: Action = Action {
     label: "Thrum of All Sounds: Havoc 2 (Mid-Air)",
-    element: HAVOC,
     plays: &[thrum!("1310123 AM_Skill02_Dark_Air2")],
     after: &[&THRUM_MIDAIR_HAVOC1],
     cast_position: Midair,
@@ -274,7 +260,6 @@ static THRUM_MIDAIR_HAVOC2: Action = Action {
 };
 static THRUM_MIDAIR_HAVOC3: Action = Action {
     label: "Thrum of All Sounds: Havoc 3 (Mid-Air)",
-    element: HAVOC,
     plays: &[thrum!("1310124 AM_Skill02_Dark_Air3")],
     after: &[&THRUM_MIDAIR_HAVOC2],
     cast_position: Midair,
@@ -282,7 +267,6 @@ static THRUM_MIDAIR_HAVOC3: Action = Action {
 };
 static THRUM_MIDAIR_AERO1: Action = Action {
     label: "Thrum of All Sounds: Aero 1 (Mid-Air)",
-    element: AERO,
     plays: &[thrum!("1310114 AM_Skill02_Wind_A1")],
     after: &[&THRUM_MIDAIR_HAVOC3],
     cast_position: Midair,
@@ -290,33 +274,28 @@ static THRUM_MIDAIR_AERO1: Action = Action {
 };
 static THRUM_MIDAIR_AERO2: Action = Action {
     label: "Thrum of All Sounds: Aero 2 (Mid-Air)",
-    element: AERO,
     plays: &[thrum!("1310115 AM_Skill02_Wind_A2")],
     after: &[&THRUM_MIDAIR_AERO1],
     cast_position: Midair,
     ..THRUM
 };
 
-static ULTIMATE_TACTICS: Action = Action {
-    label: "Ultimate Tactics",
-    cast: Cast::Liberation,
-    plays: &[play(M1310, "1310200 AM_Burst01")],
-    ..ROVER_ACTION
-};
+static ULTIMATE_TACTICS: Action =
+    Action { label: "Ultimate Tactics", plays: &[play(M1310, "1310200 AM_Burst01")], ..ACTION };
 static THUNDEROUS_FURY: Action = Action {
     label: "Thunderous Fury",
-    cast: Cast::Intro,
     plays: &[play(M1310, "1310300 AM_SkillQte")],
     gear: Gear { at_cast: &[Change { takes: &[team(&OVERSHOCK_ATK)], ..CHANGE }], ..BUFF },
-    ..ROVER_ACTION
+    ..ACTION
 };
 static RUMBLING_THUNDERS: Action = Action {
     label: "Rumbling Thunders",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     empties: &[Forte2],
     gear: Gear { at_cast: &[Change { gives: &[qte(&ELECTRO_CORE)], ..CHANGE }], ..BUFF },
-    ..ROVER_ACTION
+    ..ACTION
 };
 static TUNE_BREAK: Action = Action { timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 

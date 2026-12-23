@@ -14,8 +14,7 @@ use crate::weapons::battlepass::{AETHER_STRIKE, STONARD};
 use crate::weapons::gauntlet::{IUNO_SIG, VERITYS_HANDLE};
 use crate::weapons::standard::{ABYSS_SURGES, MARCATO, PULSATION_BRACER};
 
-const IUNO_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..IUNO_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static LUNAR_CYCLE: Gear =
     Gear { name: "Iuno: Lunar Cycle", duration: Duration::Frames(60 * 15), lost_with_it: &[&NEW_MOON], ..BUFF };
@@ -80,11 +79,10 @@ static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), .
 const PAYS_NOTHING: &[(Kind, f64)] = &[(Concerto, 0.0), (Forte1, 0.0)];
 static DC: Action = Action {
     label: "Moonring",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1410, "1410500 AM_Attack02_LimitDodge")],
     casts: PAYS_NOTHING,
     bullets: &[sentience::<1, 7>(), sentience::<2, 7>(), sentience::<3, 6>()],
-    ..IUNO_ACTION
+    ..ACTION
 };
 
 const MOONBOW: Action = Action {
@@ -108,7 +106,6 @@ static MA3: Action = Action {
 };
 static MDC: Action = Action {
     label: "Moonbow",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1410, "1410500 AM_Attack02_Ex_LimitDodge")],
     input_priority: 0,
     needs: &[],
@@ -137,26 +134,19 @@ static FMA3: Action = Action {
     ..ENHANCED_MOONBOW
 };
 
-static PULSE_OF_ORIGINS: Action = Action {
-    label: "Pulse of Origins",
-    cast: Cast::Skill,
-    plays: &[play(M1410, "1410201 AM_Skill01")],
-    gear: READIES_REFRAIN,
-    ..IUNO_ACTION
-};
+static PULSE_OF_ORIGINS: Action =
+    Action { label: "Pulse of Origins", plays: &[play(M1410, "1410201 AM_Skill01")], gear: READIES_REFRAIN, ..ACTION };
 static CLOSING_REFRAIN: Action = Action {
     label: "Closing Refrain",
-    cast: Cast::Skill,
     plays: &[play(M1410, "1410202 AM_Skill02")],
     input_priority: 1,
     holds: &[&CLOSING_REFRAIN_READY],
     gear: Gear { at_cast: &[Change { takes: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], at_end: STARTS_CYCLE, ..BUFF },
-    ..IUNO_ACTION
+    ..ACTION
 };
 static ARC_COOLDOWN: Cooldown = Cooldown { frames: 60 * 10, charges: 2, ..COOLDOWN };
 static ARC_BEYOND_THE_EDGE: Action = Action {
     label: "Arc Beyond the Edge",
-    cast: Cast::Skill,
     plays: &[play(M1410, "1410204 AM_Skill03")],
     input_priority: 2,
     shared_cooldown: Some(&ARC_COOLDOWN),
@@ -165,7 +155,6 @@ static ARC_BEYOND_THE_EDGE: Action = Action {
 };
 static ENHANCED_ARC: Action = Action {
     label: "Enhanced Arc Beyond the Edge",
-    cast: Cast::Skill,
     plays: &[play(M1410, "1410204 AM_Skill03 2ae167bf")],
     input_priority: 2,
     shared_cooldown: Some(&ARC_COOLDOWN),
@@ -175,29 +164,27 @@ static ENHANCED_ARC: Action = Action {
 
 static BENEATH_LUNAR_TIDES: Action = Action {
     label: "Beneath Lunar Tides",
-    cast: Cast::Liberation,
     plays: &[play(M1410, "1410300 AM_Burst01")],
     gear: Gear { at_end: STARTS_CYCLE, ..BUFF },
-    ..IUNO_ACTION
+    ..ACTION
 };
 static ILLUMINATED_MANIFESTATION: Action = Action {
     label: "Illuminated Manifestation",
-    cast: Cast::Intro,
     plays: &[play(M1410, "1410600 AM_SkillQte")],
     gear: READIES_REFRAIN,
-    ..IUNO_ACTION
+    ..ACTION
 };
 static FROM_GLOOM_TO_GLEAM: Action = Action {
     label: "From Gloom to Gleam",
+    input: Input::SwapOut,
     cast: Cast::Outro,
-    kind: OUTRO,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(10000.0), ..BULLET }],
+    plays: &[play(M1410, "bullet 1410701004").apart()],
     gear: Gear { at_cast: &[Change { gives: &[qte(&IUNO_OUTRO)], ..CHANGE }], ..BUFF },
-    ..IUNO_ACTION
+    ..ACTION
 };
 
-const FLUX: Action = Action { cast: Cast::Heavy, node: Node::Forte, input: Input::Jump, ..IUNO_ACTION };
+const FLUX: Action = Action { node: Node::Forte, ..ACTION };
 static FLUX_MOONBOW: Action = Action {
     label: "Flux: Moonbow",
     plays: &[play(M1410, "1410004 AM_Attack04_Ex")],
@@ -217,7 +204,7 @@ static FLUX_MOONRING: Action = Action {
 };
 static ABSOLUTE_FULLNESS: Action = Action {
     label: "Absolute Fullness",
-    cast: Cast::Heavy,
+    input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M1410, "1410205 AM_Skill04")],
     cooldown: Some(60 * 25),
@@ -231,7 +218,7 @@ static ABSOLUTE_FULLNESS: Action = Action {
         ],
         ..BUFF
     },
-    ..IUNO_ACTION
+    ..ACTION
 };
 
 static BLESSING_OF_THE_WAN_LIGHT: Gear = Gear {

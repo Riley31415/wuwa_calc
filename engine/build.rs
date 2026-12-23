@@ -32,14 +32,26 @@ fn pairs(v: &Value) -> impl Iterator<Item = (&String, &Value)> {
     v.as_object().into_iter().flatten()
 }
 
+fn variant(of: &str, v: &Value, unset: &str) -> String {
+    format!("{of}::{}", v.as_str().unwrap_or(unset))
+}
+// SpectroFrazzle is SPECTRO_FRAZZLE.
+fn tag(v: &Value) -> String {
+    let split = |c: char| if c.is_uppercase() { format!("_{c}") } else { c.to_uppercase().to_string() };
+    v.as_str().unwrap_or("Any").chars().map(split).collect::<String>().trim_start_matches('_').into()
+}
+
 fn play(m: &Value) -> String {
     let hits = list(m["hits"].as_array().into_iter().flatten().map(|h| {
         let at = &h["hitFrame"];
         let commit = h.get("commitFrame").unwrap_or(at);
         let gives =
             list(pairs(h).filter_map(|(name, n)| Some(format!("(Kind::{}, {})", kind(name)?, number(Some(n))))));
-        let kind = h["type"].as_str().unwrap().to_uppercase();
-        format!("Hit {{ at: {at}, commit: {commit}, mv: {}, kind: {kind}, gives: {gives} }}", number(h.get("mv")))
+        let tags =
+            format!("element: {}, kind: {}, subtype: {}", tag(&h["element"]), tag(&h["type"]), tag(&h["subtype"]));
+        let scaling = variant("Scaling", &h["scaling"], "None");
+        let mv = number(h.get("mv"));
+        format!("Hit {{ at: {at}, commit: {commit}, mv: {mv}, {tags}, scaling: {scaling}, gives: {gives} }}")
     }));
     let on_cast = list(pairs(&m["onCast"]).map(|(name, v)| {
         let kind = kind(name).unwrap_or_else(|| panic!("onCast {name}"));
@@ -68,10 +80,12 @@ fn play(m: &Value) -> String {
         format!("Rate {{ from: {}, to: {}, per_second: {:?}, midair: {midair} }}", r[0], r[1], r[2].as_f64().unwrap())
     }));
     format!(
-        "Play {{ cast_priority: {}, cooldown: {}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
+        "Play {{ cast: {}, button: {}, cast_priority: {}, cooldown: {}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
          qte_frames: {}, anim_priority: {}, swap: {}, input: {}, dodge: {}, clears_break: {clears}, timestop: {}, \
          motion_stop: {}, hits: {hits}, on_cast: {on_cast}, effects: {effects}, stamina: {stamina}, \
          stamina_rate: {rates}, slice: WHOLE }}",
+        variant("Cast", &m["cast"], "Any"),
+        variant("Input", &m["input"], "Any"),
         m["castPriority"].as_i64().unwrap_or(0),
         option(&m["cooldown"]),
         option(&m["chainFrame"]),

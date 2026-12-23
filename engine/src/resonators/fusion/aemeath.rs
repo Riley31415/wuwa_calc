@@ -7,8 +7,7 @@ use crate::weapons::battlepass::FEATHER_EDGE;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::EVERBRIGHT_POLESTAR;
 
-const AEMEATH_ACTION: Action =
-    Action { element: FUSION, scaling: Scaling::Atk, renames: &[(Forte1, Kind::None)], ..ACTION };
+const AEMEATH_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
 
 static AEMEATH_FORM: Gear = Gear { name: "Aemeath: Aemeath Form", ..BUFF };
 static MECH_FORM: Gear = Gear { name: "Aemeath: Mech Form", ..BUFF };
@@ -16,8 +15,8 @@ const TO_MECH: Change = Change { takes: &[own(&AEMEATH_FORM)], gives: &[own(&MEC
 const TO_AEMEATH: Change = Change { takes: &[own(&MECH_FORM)], gives: &[own(&AEMEATH_FORM)], ..CHANGE };
 const AEMEATH: Action = Action { holds: &[&AEMEATH_FORM], ..AEMEATH_ACTION };
 const MECH: Action = Action { holds: &[&MECH_FORM], ..AEMEATH_ACTION };
-const AEMEATH_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..AEMEATH };
-const MECH_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..MECH };
+const AEMEATH_BASIC: Action = Action { input_priority: 1, ..AEMEATH };
+const MECH_BASIC: Action = Action { input_priority: 1, ..MECH };
 
 static SERAPHIC_DUO: Gear = Gear { name: "Aemeath: Seraphic Duo", duration: Duration::Frames(60 * 5), ..BUFF };
 const GIVES_DUO: Gear = Gear { at_cast: &[Change { gives: &[own(&SERAPHIC_DUO)], ..CHANGE }], ..BUFF };
@@ -94,7 +93,7 @@ static ABA4: Action = Action {
     gear: GIVES_DUO,
     ..AEMEATH_BASIC
 };
-const CHARGED: Action = Action { cast: Cast::Heavy, bullets: LAYS_IN_S3, ..AEMEATH_ACTION };
+const CHARGED: Action = Action { input: Input::BasicHold, bullets: LAYS_IN_S3, ..AEMEATH_ACTION };
 static AHA1: Action = Action {
     label: "Aemeath: Charged I",
     plays: &[play(M1210, "12101009 AM_AttackL01_End1")],
@@ -121,12 +120,7 @@ const AMA_DEF: Action = Action {
 };
 static AMA: Action = AMA_DEF;
 static AMA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&AMA), ..AMA_DEF };
-static ADC: Action = Action {
-    label: "Aemeath",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1210, "12101006 AM_LmitDodge_A3_New")],
-    ..AEMEATH
-};
+static ADC: Action = Action { label: "Aemeath", plays: &[play(M1210, "12101006 AM_LmitDodge_A3_New")], ..AEMEATH };
 
 static MBA1: Action = Action {
     label: "Mech 1",
@@ -181,16 +175,10 @@ const MMA_DEF: Action = Action {
 };
 static MMA: Action = MMA_DEF;
 static MMA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MMA), ..MMA_DEF };
-static MDC: Action = Action {
-    label: "Mech",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1210, "12102005 AM_LimitDoge_A3_GD_New")],
-    ..MECH
-};
+static MDC: Action = Action { label: "Mech", plays: &[play(M1210, "12102005 AM_LimitDoge_A3_GD_New")], ..MECH };
 
 static ARMAMENT_MERGE: Action = Action {
     label: "Sync Strike: Armament Merge",
-    cast: Cast::Skill,
     plays: &[play(M1210, "12101102 AM_Skill02_GD")],
     bullets: LAYS,
     after: &[&ABA2, &ABA3, &ABA4, &AHA1, &AHA2, &ADC],
@@ -199,7 +187,6 @@ static ARMAMENT_MERGE: Action = Action {
 };
 static CALL_OF_DAWN: Action = Action {
     label: "Sync Strike: Call of Dawn",
-    cast: Cast::Skill,
     plays: &[play(M1210, "12102102 AM_Skill01")],
     bullets: LAYS,
     after: &[&MBA2, &MBA3, &MBA4, &MHA1, &MHA2, &MDC],
@@ -227,7 +214,6 @@ const DUET_FLUMES: &[Change] = &[
 ];
 const DUET_DETONATES: &[Change] = &[Change { when: Trigger::Held(&MODE_BURST), plays: &[&DUET_BURST], ..CHANGE }];
 const DUET: Action = Action {
-    cast: Cast::Skill,
     node: Node::Forte,
     input_priority: 1,
     needs: &[Need::Least(Forte2, 10000.0)],
@@ -262,6 +248,7 @@ static DUET_ENCORE: Action = Action {
 };
 static SERAPHIC_DUET: Action = Action {
     label: "Seraphic Duet Resolver",
+    input: Input::Skill,
     cast: Cast::Skill,
     resolve: Some(|f, _| Some(if f.is_held(&MECH_FORM) { &DUET_ENCORE } else { &DUET_OVERTURE })),
     ..ACTION
@@ -303,18 +290,17 @@ static DUET_BURST: Action = Action {
 };
 static STARBURST: Action = Action {
     label: "Starburst",
+    input: Input::None,
     cast: Cast::RuptureResponse,
-    kind: RUPTURE,
     node: Node::Forte,
     scaling: Scaling::Tune,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(59643.0), ..BULLET }],
+    plays: &[play(M1210, "damage 121099004").apart()],
     ..AEMEATH_ACTION
 };
 
 static OVERDRIVE: Action = Action {
     label: "Heavenfall Edict: Overdrive",
-    cast: Cast::Liberation,
     plays: &[play(M1210, "12101201 AM_Burst01")],
     casts: &[(Forte3, 1.0)],
     gear: Gear {
@@ -325,7 +311,7 @@ static OVERDRIVE: Action = Action {
 };
 static FINALE: Action = Action {
     label: "Heavenfall Edict: Finale",
-    cast: Cast::Liberation,
+    input: Input::Liberation,
     plays: &[play(M1210, "12101202 AM_Burst02")],
     input_priority: 1,
     needs: &[Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
@@ -380,7 +366,6 @@ static INSTANT_RESPONSE: Gear = Gear {
 const GIVES_STARLUME: Gear = Gear { at_cast: &[Change { gives: &[own(&STARLUME)], ..CHANGE }], ..BUFF };
 static SONGS_ACROSS_THE_UNIVERSE: Action = Action {
     label: "Songs Across the Universe",
-    cast: Cast::Intro,
     plays: &[play(M1210, "12101008 AM_SkillQTE_New")],
     bullets: LAYS,
     casts: &[(Concerto, 1000.0)],
@@ -390,7 +375,6 @@ static SONGS_ACROSS_THE_UNIVERSE: Action = Action {
 };
 static DEBUT_OF_METEORIC_RADIANCE: Action = Action {
     label: "Debut of Meteoric Radiance",
-    cast: Cast::Intro,
     plays: &[play(M1210, "12101008 AM_SkillQTE_GD")],
     bullets: LAYS,
     casts: &[(Concerto, 1000.0)],
@@ -406,6 +390,7 @@ static STARLUME: Gear = Gear {
 };
 static SILENT_PROTECTION: Action = Action {
     label: "Silent Protection",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear {

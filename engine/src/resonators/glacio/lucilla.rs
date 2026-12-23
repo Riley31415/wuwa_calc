@@ -12,19 +12,14 @@ use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{FREEZE_FRAME, LETHEAN_ELEGY, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-const LUCILLA_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..LUCILLA_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 const IN_ECHO: Trigger = Trigger::Held(&MODE_ECHO);
 const IN_CHAFE: Trigger = Trigger::Held(&MODE_CHAFE);
 const LAYS_CHAFE: Change = Change { gives: &[enemy(&CHAFE)], ..CHANGE };
 static REMINISCENCE: Gear = Gear { name: "Lucilla: Reminiscence", ..BUFF };
 
-const INTRO: Action = Action {
-    cast: Cast::Intro,
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[LAYS_CHAFE], ..BULLET }],
-    ..LUCILLA_ACTION
-};
+const INTRO: Action = Action { bullets: &[Bullet { at: At::Hit(1), at_hit: &[LAYS_CHAFE], ..BULLET }], ..ACTION };
 static CLIP_IT: Action =
     Action { label: "Clip It", plays: &[play(M1109, "1109601 AM_Skill_QTE")], lacks: &[&REMINISCENCE], ..INTRO };
 static HARD_CUT: Action = Action {
@@ -35,6 +30,7 @@ static HARD_CUT: Action = Action {
 };
 static MONTAGE: Action = Action {
     label: "Montage",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear {
@@ -44,7 +40,7 @@ static MONTAGE: Action = Action {
         ],
         ..BUFF
     },
-    ..LUCILLA_ACTION
+    ..ACTION
 };
 
 static BA1: Action = Action {
@@ -65,7 +61,8 @@ static BA2: Action = Action {
 };
 static BA3: Action = Action {
     label: "Snapshot 3 - Commendable",
-    plays: &[play(M1109, "1109005 AM_Attack03_End2")],
+    input: Input::BasicHold,
+    plays: &[play(M1109, "1109003 AM_Attack03_Start"), play(M1109, "1109005 AM_Attack03_End2")],
     after: &[&BA2, &DC],
     ..BASIC_ATTACK
 };
@@ -78,16 +75,10 @@ static MA: Action = Action {
     ..BASIC_ATTACK
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Snapshot",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1109, "1109501 AM_Attack02_LimitDodge")],
-    ..LUCILLA_ACTION
-};
+static DC: Action = Action { label: "Snapshot", plays: &[play(M1109, "1109501 AM_Attack02_LimitDodge")], ..ACTION };
 
 static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 16, ..COOLDOWN };
-const RESONANCE_SKILL: Action =
-    Action { cast: Cast::Skill, lacks: &[&REMINISCENCE], shared_cooldown: Some(&SKILL_COOLDOWN), ..LUCILLA_ACTION };
+const RESONANCE_SKILL: Action = Action { lacks: &[&REMINISCENCE], shared_cooldown: Some(&SKILL_COOLDOWN), ..ACTION };
 static COMPENSATE: Action = Action {
     label: "Compensate",
     plays: &[play(M1109, "1109201 AM_Skill01_Start"), play(M1109, "1109202 AM_Skill01_End1")],
@@ -103,7 +94,6 @@ static SPOTLIGHT: Action = Action {
 };
 static CLEAR_AS_DAY: Action = Action {
     label: "Clear As Day",
-    cast: Cast::Liberation,
     plays: &[play(M1109, "1109401 AM_Burst01")],
     needs: &[Need::Least(Forte1, 150.0)],
     lacks: &[&REMINISCENCE],
@@ -117,7 +107,7 @@ static CLEAR_AS_DAY: Action = Action {
         at_hit: &[Change { gains: &[(Forte1, 150.0)], ..CHANGE }],
         ..BUFF
     },
-    ..LUCILLA_ACTION
+    ..ACTION
 };
 
 const TRACING_FORMS: Action = Action { holds: &[&REMINISCENCE], node: Node::Liberation, ..BASIC_ATTACK };
@@ -174,9 +164,9 @@ static LETTING_IT_GO: Action = Action {
 const OBLIVION: Action = Action {
     end_skill: Some(0),
     node: Node::Forte,
-    bullets: &[Bullet { mv: Some(28548.0), gives: &[(Offtune, 9600.0)], ..BULLET }],
+    plays: &[play(M1109, "damage 1109010022").apart()],
     casts: &[(Forte1, -50.0)],
-    ..LUCILLA_ACTION
+    ..ACTION
 };
 const fn oblivion_echo(label: &'static str) -> Action {
     Action {

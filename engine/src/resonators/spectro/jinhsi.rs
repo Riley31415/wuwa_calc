@@ -8,8 +8,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::broadblade::AGES_OF_HARVEST;
 use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
-const JINHSI_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..JINHSI_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static RADIANCE_WINDOW: Gear =
     Gear { name: "Jinhsi: Overflowing Radiance", duration: Duration::Frames(60 * 5), ..BUFF };
@@ -51,12 +50,7 @@ static BA4: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[own(&RADIANCE_WINDOW)], ..CHANGE }], ..BUFF },
     ..BASIC_ATTACK
 };
-static HA: Action = Action {
-    label: "Slash of Breaking Dawn",
-    cast: Cast::Heavy,
-    plays: &[play(M1304, "1304100 AM_Attack06")],
-    ..JINHSI_ACTION
-};
+static HA: Action = Action { label: "Slash of Breaking Dawn", plays: &[play(M1304, "1304100 AM_Attack06")], ..ACTION };
 static MA: Action = Action {
     label: "Slash of Breaking Dawn Plunge",
     plays: &[play(M1304, "1304006 AM_AirAttack_Start"), play(M1304, "1304006 AM_AirAttack_End midair")],
@@ -69,23 +63,20 @@ static MA: Action = Action {
 };
 static DC: Action = Action {
     label: "Slash of Breaking Dawn",
-    cast: Cast::DodgeCounter,
     plays: &[play(M1304, "1304600 AM_Attack03_LimitDodge")],
     input_priority: 11,
-    ..JINHSI_ACTION
+    ..ACTION
 };
 
 static SKILL_CD: Cooldown = Cooldown { frames: 60 * 3, ..COOLDOWN };
 static TRAILING_LIGHTS_OF_EONS: Action = Action {
     label: "Trailing Lights of Eons",
-    cast: Cast::Skill,
     plays: &[play(M1304, "1304200 AM_Skill01_1")],
     shared_cooldown: Some(&SKILL_CD),
-    ..JINHSI_ACTION
+    ..ACTION
 };
 static OVERFLOWING_RADIANCE: Action = Action {
     label: "Overflowing Radiance",
-    cast: Cast::Skill,
     plays: &[play(M1304, "1304210 AM_Skill01_2")],
     input_priority: 1,
     holds: &[&RADIANCE_WINDOW],
@@ -93,11 +84,10 @@ static OVERFLOWING_RADIANCE: Action = Action {
         at_cast: &[Change { takes: &[own(&RADIANCE_WINDOW)], gives: &[own(&INCARNATION)], ..CHANGE }],
         ..BUFF
     },
-    ..JINHSI_ACTION
+    ..ACTION
 };
 
-const IN_INCARNATION: Action =
-    Action { cast: Cast::Basic, node: Node::Forte, input_priority: 3, holds: &[&INCARNATION], ..JINHSI_ACTION };
+const IN_INCARNATION: Action = Action { node: Node::Forte, input_priority: 3, holds: &[&INCARNATION], ..ACTION };
 static INCARNATION1: Action = Action {
     label: "Incarnation 1",
     plays: &[play(M1304, "1304101 AM_Skill_Attack01")],
@@ -147,44 +137,40 @@ static INCARNATION4_SWAP_IN: Action = Action {
 };
 static INCARNATION_HEAVY: Action = Action {
     label: "Incarnation",
-    cast: Cast::Basic,
     node: Node::Forte,
     plays: &[play(M1304, "1304106 AM_SkillAirAttack_Start"), play(M1304, "1304106 AM_SkillAirAttack_End")],
     holds: &[&ORDINATION_GLOW],
-    ..JINHSI_ACTION
+    ..ACTION
 };
 static INCARNATION_HEAVY_SWAP_IN: Action =
     Action { cast_position: Midair, holds: &[&ORDINATION_GLOW], ..on_input(&INCARNATION_HEAVY, Input::SwapIn) };
 static INCARNATION_COUNTER: Action = Action {
     label: "Incarnation",
-    cast: Cast::DodgeCounter,
     node: Node::Forte,
     plays: &[play(M1304, "1304601 AM_Skill03_LimitDodge")],
     input_priority: 14,
     holds: &[&INCARNATION],
-    ..JINHSI_ACTION
+    ..ACTION
 };
 static CRESCENT_DIVINITY: Action = Action {
     label: "Crescent Divinity",
-    cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1304, "1304110 AM_Skill03")],
     input_priority: 1,
     holds: &[&INCARNATION],
     cooldown: Some(60 * 10),
     shared_cooldown: Some(&SKILL_CD),
-    ..JINHSI_ACTION
+    ..ACTION
 };
 
 const ILLUMINOUS_EPIPHANY_DEF: Action = Action {
     label: "Illuminous Epiphany",
-    cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1304, "1304310 AM_Skill02")],
     input_priority: 1,
     holds: &[&ORDINATION_GLOW],
     gear: Gear { at_cast: &[Change { takes: &[own(&ORDINATION_GLOW)], ..CHANGE }], ..BUFF },
-    ..JINHSI_ACTION
+    ..ACTION
 };
 static ILLUMINOUS_EPIPHANY: Action = ILLUMINOUS_EPIPHANY_DEF;
 static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
@@ -197,14 +183,12 @@ const EPIPHANY: Trigger = Trigger::Action(&[&ILLUMINOUS_EPIPHANY, &ILLUMINOUS_EP
 
 static PURGE_OF_LIGHT: Action = Action {
     label: "Purge of Light",
-    cast: Cast::Liberation,
     plays: &[play(M1304, "1304300 AM_Burst01")],
     casts: &[(Energy, -15000.0)],
-    ..JINHSI_ACTION
+    ..ACTION
 };
 static LOONGS_HALO: Action = Action {
     label: "Loong's Halo",
-    cast: Cast::Intro,
     plays: &[play(M1304, "1304402 AM_SkillQte")],
     gear: Gear {
         at_cast: &[Change {
@@ -214,14 +198,15 @@ static LOONGS_HALO: Action = Action {
         }],
         ..BUFF
     },
-    ..JINHSI_ACTION
+    ..ACTION
 };
 const OUTRO_DEF: Action = Action {
     label: "Temporal Bender",
+    input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
     gear: Gear { at_cast: &[Change { gives: &[own(&TEMPORAL_BENDER)], ..CHANGE }], ..BUFF },
-    ..JINHSI_ACTION
+    ..ACTION
 };
 static TEMPORAL_BENDER_CAST: Action = OUTRO_DEF;
 static TEMPORAL_BENDER_UNISON: Action = Action {
@@ -243,7 +228,7 @@ static ERAS_IN_UNITY: Gear = Gear {
     name: "Jinhsi: Eras in Unity",
     every_hit: Some(|f| {
         let element = ERAS_ELEMENTS.iter().position(|&element| f.is_type(element));
-        let Some(element) = element.filter(|_| f.press.action.scaling != Scaling::Dot) else {
+        let Some(element) = element.filter(|_| f.scaling() != Scaling::Dot) else {
             return;
         };
         let now = f.clock.game;

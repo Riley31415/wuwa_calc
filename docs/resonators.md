@@ -14,8 +14,8 @@ this.
   Galbrena's back one) lists its own, built off `..GROUND`
 - everything is a `static` that names only what differs from a default: `Action { ..ACTION }`, `Bullet { ..BULLET }`,
   `Gear { ..BUFF }` (`..PIECE` for what is worn for good), `Resonator { ..RESONATOR }`, `Loadout { ..LOADOUT }`. a kit
-  has a default of its own for what its presses share (`const HSIN_ACTION: Action = Action { element: ELECTRO, scaling:
-  Scaling::Atk, ..ACTION }`)
+  may have a default of its own for conditions, `renames` or an `input_priority` its presses share, never for what the export
+  has (# presses)
 - a resonator with no kit yet (Chixia, Lumi, Youhu, Yuanwu) has a file with a bare `Resonator` and no loadout. the
   resonators page greys them out (`KITLESS`, `web/src/resonators.ts`)
 - implement every Sequence, S1-S6, whatever the kit's `tier` (`Limited`, `FreeS0`, `FreeS2`, `FreeS6`): a free or
@@ -26,24 +26,27 @@ this.
   `web/src/ui/hues.ts`
 
 # presses
-- every press writes its `cast`, which fills in the usual `input` and `node`, and `cast_priority` for a grounded
-  Basic, a Liberation and an Intro (`cast_defaults()` in `action.rs`). it also fills in an Intro's `end_position`
-  (grounded), a dodge counter's perfect dodge to follow and `input_priority` of 10, and an Outro's
-  `(Concerto, -10000.0)`, which it needs; a Unison one, which spends none, writes `(Concerto, 0.0)`. write one of these only
-  where it differs: `node: Node::Forte`, a Skill's `cast_priority`. the damage type comes with the data's hits: a hit written
-  by hand needs a `kind`
-- `Cast` mirrors the game's skill genre: take a kit's from its skill row, a dodge's
-  above all (ground 6, perfect 7, air 11). `Cast::is_dodge()` is true for all three
+- a press's `cast`, `input`, `cast_priority`, `element`, `kind`, `subtype` and `scaling` are those of its first play and of each
+  hit in `import/`. nothing stands in for one the data lacks: a kit writes it, as it writes one that is to differ, on the press
+  itself and never in a default several presses share. so whatever a kit writes of these is an exception. a cast with no
+  input, or damage with no element, type or scaling, stops the build's tests (`Press::new()` in `action.rs`)
+- what the data mostly lacks: an Outro (`cast: Cast::Outro, input: Input::SwapOut`), a held Skill or Liberation, a press on
+  another button in some state, and all of a hit written by hand
+- the cast settles what no export has: the usual `node`, an Intro's `end_position` (grounded), a dodge counter's perfect dodge
+  to follow and `input_priority` of 10, and an Outro's `(Concerto, -10000.0)`, which it needs; a Unison one, which spends
+  none, writes `(Concerto, 0.0)`. write one of these only where it differs: `node: Node::Forte`
+- `Cast` mirrors the game's skill genre (`ESkillGenreName`): ground dodge 6, perfect 7, air 11. `Cast::is_dodge()` is true for all three
 - the `Resonator` lists every pressed action in `actions` (an echo's are its mainslot's). its `input`
-  follows the button the text presses: write it where that is not the cast's own, as for a press the text says is held
+  follows the button the text presses: write it where that is not the data's, as for a press the text says is held
   ("hold Normal Attack in the air", a held Liberation) or one "the next Normal Attack triggers" whatever it is cast as
 - a press the text gives several buttons lists the others in `also` (`also: &[Input::Basic]`, Lupa's Foebreaker), its `input`
   the one a rotation presses first: it is then what the game gives on each of them. a button that works only sometimes
   is an entry of its own, `Action { after: ..., ..on_input(&X, Input::Skill) }` with that button's whole condition, listed in
   `actions` beside `X` (Augusta's Uppercut after Warrior's Blade)
 - a press nobody makes (a coordinated or field hit, a status tick, a summon, a queued Oblivion) is `Input::None`, and
-  stays out of `actions`. with no `cast` that is what it gets; with one, write `input: Input::None`. one that brings its owner
-  onto the field or plays on it by itself (Brant's flips, Lupa's Set the Arena Ablaze, Hecate's own attacks) is `Input::Auto`.
+  stays out of `actions`. with no `cast` and no play that is what it gets; with either, write `input: Input::None`. one that brings its owner
+  onto the field or plays on it by itself (Brant's flips, Lupa's Set the Arena Ablaze, Hecate's own attacks, a counter
+  the parried hit sets off) is `Input::Auto`.
   one that a field left on the ground plays has `field: true`: the log puts its hits under the field
 - a perfect dodge is a Dodge press told apart by its cast (`Cast::PerfectDodge`), and picked only against others.
   an Intro (`Input::Intro`), an Outro or `SWAP` (`Input::SwapOut`) and a swap-in with no Intro (`Input::SwapIn`) keep an
@@ -323,8 +326,9 @@ by hand:
   there; `--build beta` reads the beta export (live by default). its docs/framecount.md covers the export itself
 - a play's key is `"<skill id> <montage>"`, with ` midair`, a tag or a number behind it only where one montage plays out
   several ways. the export already holds hitlag, travel over 250 cm and frames held by a motion stop
-- `plays: &[play(M1505, "1505001 AM_Attack01")]` gives the press every hit of the play: frames, MV at level 10, damage type,
-  Energy, Concerto, off-tune and Forte. the kit writes the cast, conditions and hooks. a key the file lacks fails the build
+- `plays: &[play(M1505, "1505001 AM_Attack01")]` gives the press its cast and input and every hit of the play: frames, MV at
+  level 10, element, damage type, subtype, scaling, Energy, Concerto, off-tune and Forte. the kit writes the conditions and
+  hooks. a key the file lacks fails the build
 - `bullets` lists only what the kit adds: `Bullet { at: At::Hit(2), at_hit: ..., ..BULLET }` puts the effect on the play's
   second hit (`-1` the last), and a number written there stands over the file's. `At::BehindEach(n)` is a bullet n frames
   behind each of the others
@@ -419,5 +423,5 @@ used with `.apart()`:
 - when the hit is fired, its conditions and its subtype stay in the kit
 - a wait before the hit is the kit's, listed in `docs/kits.md` # by hand, with a reason. `.apart()` ignores `.later()`: add
   the wait to the hit's own frame (`SPIRIT_S5_HIT` in `zhezhi.rs`), or use `.later(n)` without `.apart()` where the action
-  has no other play (`MARCATO` in `mortefi.rs`)
+  has no other play (`CHIMEI_DEF` in `jingran.rs`)
 - a key that ends in a test, `forte2=1` or `<tag>=2`, is what the play does while a gauge or a tag's count has that value
