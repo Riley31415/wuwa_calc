@@ -13,9 +13,7 @@ use crate::weapons::rectifier::{FREEZE_FRAME, LETHEAN_ELEGY, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 const LUCILLA_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..LUCILLA_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..LUCILLA_ACTION };
 
 const IN_ECHO: Trigger = Trigger::Held(&MODE_ECHO);
 const IN_CHAFE: Trigger = Trigger::Held(&MODE_CHAFE);
@@ -52,13 +50,13 @@ static MONTAGE: Action = Action {
 static BA1: Action = Action {
     label: "Snapshot 1",
     plays: &[play(M1109, "1109001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&REMINISCENCE],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, lacks: &[&REMINISCENCE], ..on_input(&BA1, Input::SwapIn) };
+    Action { cast_position: Grounded, lacks: &[&REMINISCENCE], ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
     label: "Snapshot 2",
     plays: &[play(M1109, "1109002 AM_Attack02")],
@@ -74,12 +72,12 @@ static BA3: Action = Action {
 static MA: Action = Action {
     label: "Snapshot Plunge",
     plays: &[play(M1109, "1109006 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
-    input_priority: None,
+    cast_position: Midair,
+    end_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA_SWAP_IN: Action = Action { cast_position: MIDAIR, ..on_input(&MA, Input::SwapIn) };
+static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
 static DC: Action = Action {
     label: "Snapshot",
     cast: Cast::DodgeCounter,
@@ -99,25 +97,25 @@ static COMPENSATE: Action = Action {
 static SPOTLIGHT: Action = Action {
     label: "Spotlight",
     plays: &[play(M1109, "1109201 AM_Skill01_Start"), play(M1109, "1109203 AM_Skill01_End2")],
-    input: Some(Input::SkillHold),
+    input: Input::SkillHold,
     bullets: &[Bullet { at: At::Hit(6), at_hit: &[Change { when: IN_CHAFE, ..LAYS_CHAFE }], ..BULLET }],
     ..RESONANCE_SKILL
 };
 static CLEAR_AS_DAY: Action = Action {
     label: "Clear As Day",
     cast: Cast::Liberation,
-    kind: Some(ECHO),
+    kind: ECHO,
     plays: &[play(M1109, "1109401 AM_Burst01")],
-    needs: &[Need::Least(Bar::Forte1, 150.0)],
+    needs: &[Need::Least(Forte1, 150.0)],
     lacks: &[&REMINISCENCE],
-    casts: &[(Kind::Forte1, -150.0)],
+    casts: &[(Forte1, -150.0)],
     gear: Gear {
         at_cast: &[
             Change { gives: &[own(&CLEAR_AS_DAY_BUFF), own(&REMINISCENCE)], ..CHANGE },
             Change { when: IN_CHAFE, gives: &[team(&FILM_ROLL).n(4)], ..CHANGE },
             Change { when: Trigger::Not(&IN_CHAFE), gives: &[team(&ZOOM)], ..CHANGE },
         ],
-        at_hit: &[Change { gains: Some(Gain { forte: [150.0, 0.0, 0.0], ..GAIN }), ..CHANGE }],
+        at_hit: &[Change { gains: &[(Forte1, 150.0)], ..CHANGE }],
         ..BUFF
     },
     ..LUCILLA_ACTION
@@ -127,30 +125,30 @@ const TRACING_FORMS: Action = Action { holds: &[&REMINISCENCE], node: Node::Libe
 static UBA1: Action = Action {
     label: "Tracing Forms 1",
     plays: &[play(M1109, "1109101 AM_Attack_Sp01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..TRACING_FORMS
 };
 static UBA1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&REMINISCENCE], ..on_input(&UBA1, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&REMINISCENCE], ..on_input(&UBA1, Input::SwapIn) };
 static UMA: Action = Action {
     label: "Tracing Forms Plunge",
     plays: &[play(M1109, "1109104 AM_AirAttack_Sp_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..TRACING_FORMS
 };
-static UMA_SWAP_IN: Action = Action { cast_position: MIDAIR, holds: &[&REMINISCENCE], ..on_input(&UMA, Input::SwapIn) };
+static UMA_SWAP_IN: Action = Action { cast_position: Midair, holds: &[&REMINISCENCE], ..on_input(&UMA, Input::SwapIn) };
 static UBA2: Action = Action {
     label: "Tracing Forms 2",
     plays: &[play(M1109, "1109102 AM_Attack_Sp02")],
-    input_priority: Some(2),
+    input_priority: 2,
     after: &[&UBA1, &UMA],
     ..TRACING_FORMS
 };
 static UBA3: Action = Action {
     label: "Tracing Forms 3",
     plays: &[play(M1109, "1109103 AM_Attack_Sp03")],
-    input_priority: Some(2),
+    input_priority: 2,
     after: &[&UBA2, &HARD_CUT],
     bullets: &[Bullet {
         at: At::Hit(1),
@@ -165,12 +163,12 @@ static UBA3: Action = Action {
 };
 static LETTING_IT_GO: Action = Action {
     label: "Letting It Go",
-    kind: Some(ECHO),
+    kind: ECHO,
     plays: &[play(M1109, "1109103 AM_Attack_Sp04").alone()],
-    input: Some(Input::Auto),
-    input_priority: Some(2),
+    input: Input::Auto,
+    input_priority: 2,
     after: &[&UBA3],
-    bullets: &[Bullet { at: At::Effect(Kind::Concerto), ..BULLET }],
+    bullets: &[Bullet { at: At::Effect(Concerto), ..BULLET }],
     gear: Gear { at_cast: &[Change { takes: &[own(&REMINISCENCE)], ..CHANGE }], ..BUFF },
     ..TRACING_FORMS
 };
@@ -178,8 +176,8 @@ static LETTING_IT_GO: Action = Action {
 const OBLIVION: Action = Action {
     end_skill: Some(0),
     node: Node::Forte,
-    bullets: &[Bullet { mv: Some(28548.0), gives: &[(Kind::Offtune, 9600.0)], ..BULLET }],
-    casts: &[(Kind::Forte1, -50.0)],
+    bullets: &[Bullet { mv: Some(28548.0), gives: &[(Offtune, 9600.0)], ..BULLET }],
+    casts: &[(Forte1, -50.0)],
     ..LUCILLA_ACTION
 };
 const fn oblivion_echo(label: &'static str) -> Action {
@@ -187,16 +185,16 @@ const fn oblivion_echo(label: &'static str) -> Action {
         label,
         cast: Cast::Basic,
         subcast: Cast::Echo,
-        kind: Some(ECHO),
-        input: Some(Input::None),
-        cast_priority: Some(2),
+        kind: ECHO,
+        input: Input::None,
+        cast_priority: 2,
         ..OBLIVION
     }
 }
 static OBLIVION_ECHO: [Action; 3] =
     [oblivion_echo("Oblivion 1"), oblivion_echo("Oblivion 2"), oblivion_echo("Oblivion 3")];
 const fn oblivion_chafe(label: &'static str) -> Action {
-    Action { label, kind: Some(BASIC), gear: Gear { at_hit: &[LAYS_CHAFE], ..BUFF }, ..OBLIVION }
+    Action { label, kind: BASIC, gear: Gear { at_hit: &[LAYS_CHAFE], ..BUFF }, ..OBLIVION }
 }
 static OBLIVION_CHAFE: [Action; 3] = [
     oblivion_chafe("Forte - Oblivion 1 (Chafe)"),
@@ -351,7 +349,7 @@ static REMEMBRANCE: Gear = Gear {
     stats: &[(DmgBonus, 200.0, ANY)],
     per_stack: true,
     when: Trigger::Action(&[&LETTING_IT_GO]),
-    lost_after: Some(Trigger::Action(&[&LETTING_IT_GO])),
+    lost_after: Trigger::Action(&[&LETTING_IT_GO]),
     ..BUFF
 };
 

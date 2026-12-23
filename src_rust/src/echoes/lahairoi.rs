@@ -17,7 +17,7 @@ pub static NAMELESS_EXPLORER: Action = Action {
     cooldown: Some(60 * 20),
     element: AERO,
     scaling: Scaling::Atk,
-    bullets: &[blow(70, 0, 27360.0, &[(Kind::Energy, 380.0)])],
+    bullets: &[blow(70, 0, 27360.0, &[(Energy, 380.0)])],
     ..SUMMON
 };
 
@@ -47,16 +47,16 @@ pub static HYVATIA: Action = Action {
     element: SPECTRO,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(227, 0, 2736.0, &[(Kind::Energy, 3.0)]),
-        blow(234, 0, 2736.0, &[(Kind::Energy, 3.0)]),
-        blow(240, 0, 2736.0, &[(Kind::Energy, 3.0)]),
-        blow(246, 0, 2736.0, &[(Kind::Energy, 3.0)]),
-        blow(251, 0, 2736.0, &[(Kind::Energy, 3.0)]),
-        blow(258, 0, 2736.0, &[(Kind::Energy, 3.0)]),
-        blow(263, 0, 2736.0, &[(Kind::Energy, 3.0)]),
-        blow(276, 0, 2736.0, &[(Kind::Energy, 3.0)]),
-        blow(282, 0, 2736.0, &[(Kind::Energy, 3.0)]),
-        blow(287, 0, 2736.0, &[(Kind::Energy, 3.0)]),
+        blow(227, 0, 2736.0, &[(Energy, 3.0)]),
+        blow(234, 0, 2736.0, &[(Energy, 3.0)]),
+        blow(240, 0, 2736.0, &[(Energy, 3.0)]),
+        blow(246, 0, 2736.0, &[(Energy, 3.0)]),
+        blow(251, 0, 2736.0, &[(Energy, 3.0)]),
+        blow(258, 0, 2736.0, &[(Energy, 3.0)]),
+        blow(263, 0, 2736.0, &[(Energy, 3.0)]),
+        blow(276, 0, 2736.0, &[(Energy, 3.0)]),
+        blow(282, 0, 2736.0, &[(Energy, 3.0)]),
+        blow(287, 0, 2736.0, &[(Energy, 3.0)]),
     ],
     gear: Gear { at_cast: &[Change { gives: &[next(&HYVATIA_HANDOFF)], ..CHANGE }], ..BUFF },
     ..SUMMON
@@ -73,11 +73,11 @@ pub static REACTOR_HUSK_MAINSLOT: Mainslot = Mainslot {
 pub static REACTOR_HUSK: Action = Action {
     label: "Reactor Husk",
     mainslot: Some(&REACTOR_HUSK_MAINSLOT.gear),
-    end_position: Some(Position::Grounded),
+    end_position: Grounded,
     cooldown: Some(60 * 20),
     element: FUSION,
     scaling: Scaling::Atk,
-    bullets: &[blow(49, 30, 35100.0, &[(Kind::Energy, 487.0)])],
+    bullets: &[blow(49, 30, 35100.0, &[(Energy, 487.0)])],
     ..transform(76, Some(66))
 };
 
@@ -91,7 +91,7 @@ pub static SPACETREK_EXPLORER: Action = Action {
     label: "Spacetrek Explorer",
     mainslot: Some(&SPACETREK_EXPLORER_MAINSLOT.gear),
     cooldown: Some(60 * 20),
-    bullets: &[Bullet { at: At::Frame(154), commit: Some(0), kind: Some(ANY), on_hit: Some(gain_shield), ..BULLET }],
+    bullets: &[Bullet { at: At::Frame(154), commit: Some(0), kind: NONE, on_hit: Some(gain_shield), ..BULLET }],
     ..SUMMON
 };
 
@@ -108,12 +108,12 @@ pub static VOIDBORNE_CONSTRUCT: Action = Action {
     element: GLACIO,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(77, 0, 2188.0, &[(Kind::Energy, 12.0)]),
-        blow(86, 0, 2188.0, &[(Kind::Energy, 12.0)]),
-        blow(95, 0, 2188.0, &[(Kind::Energy, 12.0)]),
-        blow(104, 0, 2188.0, &[(Kind::Energy, 12.0)]),
-        blow(113, 0, 2188.0, &[(Kind::Energy, 12.0)]),
-        blow(133, 0, 16416.0, &[(Kind::Energy, 136.0)]),
+        blow(77, 0, 2188.0, &[(Energy, 12.0)]),
+        blow(86, 0, 2188.0, &[(Energy, 12.0)]),
+        blow(95, 0, 2188.0, &[(Energy, 12.0)]),
+        blow(104, 0, 2188.0, &[(Energy, 12.0)]),
+        blow(113, 0, 2188.0, &[(Energy, 12.0)]),
+        blow(133, 0, 16416.0, &[(Energy, 136.0)]),
     ],
     ..SUMMON
 };
@@ -123,11 +123,11 @@ pub static GLOMMOTH_MAINSLOT: Mainslot =
 pub static GLOMMOTH: Action = Action {
     label: "Glommoth",
     mainslot: Some(&GLOMMOTH_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     element: GLACIO,
     scaling: Scaling::Atk,
-    bullets: &[blow(99, 0, 27360.0, &[(Kind::Energy, 380.0)])],
+    bullets: &[blow(99, 0, 27360.0, &[(Energy, 380.0)])],
     gear: Gear { at_cast: &[Change { gives: &[next(&GLOMMOTH_HANDOFF)], ..CHANGE }], ..BUFF },
     ..SUMMON
 };
@@ -213,7 +213,7 @@ pub static NEONLIGHT_LEAP_HANDOFF: Gear = Gear {
     duration: Duration::Frames(60 * 15),
     stats: &[(BonusAtk, 15.0, ANY)],
     // Late: Denia grants Tune Break Boost from her own `convert`, which this would race.
-    convert_late: Some(|_, row| row.add(BonusAtk, (0.3 * row.get(TBB)).min(15.0), ANY)),
+    converts: &[Convert { from: TBB, per: 0.3, most: 15.0, to: (BonusAtk, ANY), late: true, ..CONVERT }],
     ..BUFF
 };
 
@@ -230,7 +230,7 @@ pub static STARRY_RADIANCE: Sonata = Sonata {
 pub static STARRY_RADIANCE_TEAM: Gear = Gear {
     name: "Halo of Starry Radiance 5pc",
     duration: Duration::Frames(60 * 4),
-    convert: Some(|_, row| row.add(BonusAtk, (0.2 * row.get(OfftuneBuildup)).min(25.0), ANY)),
+    converts: &[Convert { from: OfftuneBuildup, per: 0.2, most: 25.0, to: (BonusAtk, ANY), ..CONVERT }],
     ..BUFF
 };
 
@@ -312,14 +312,14 @@ pub static NEBULOUS_CANNON_MAINSLOT: Mainslot = Mainslot {
 pub static NEBULOUS_CANNON: Action = Action {
     label: "Twin Nova: Nebulous Cannon",
     mainslot: Some(&NEBULOUS_CANNON_MAINSLOT.gear),
-    end_position: Some(Position::Grounded),
+    end_position: Grounded,
     field_frames: Some(50),
     blocks: Blocks { morph: Some(34), arrival: Some(40), ..BLOCKS },
     cooldown: Some(60 * 8),
     charges: 2,
     element: SPECTRO,
     scaling: Scaling::Atk,
-    bullets: &[blow(11, 0, 8051.0, &[(Kind::Energy, 55.0)]), blow(32, 13, 8051.0, &[(Kind::Energy, 55.0)])],
+    bullets: &[blow(11, 0, 8051.0, &[(Energy, 55.0)]), blow(32, 13, 8051.0, &[(Energy, 55.0)])],
     ..transform(34, None)
 };
 
@@ -342,7 +342,7 @@ const COLLAPSAR_SHOTS: [Bullet; 61] = {
 pub static COLLAPSAR_BLADE: Action = Action {
     label: "Twin Nova: Collapsar Blade",
     mainslot: Some(&COLLAPSAR_BLADE_MAINSLOT.gear),
-    anim_priority: Some(&[(0, 0), (300, 5)]),
+    anim_priority: &[(0, 0), (300, 5)],
     cooldown: Some(60 * 8),
     element: ELECTRO,
     scaling: Scaling::Atk,
@@ -358,7 +358,7 @@ pub static TRICKSTER: Action = Action {
     cooldown: Some(60 * 20),
     element: FUSION,
     scaling: Scaling::Atk,
-    bullets: &[blow(79, 0, 27360.0, &[(Kind::Energy, 380.0)])],
+    bullets: &[blow(79, 0, 27360.0, &[(Energy, 380.0)])],
     gear: Gear { at_cast: &[Change { gives: &[next(&TRICKSTER_HANDOFF)], ..CHANGE }], ..BUFF },
     ..SUMMON
 };
@@ -370,11 +370,11 @@ pub static VOIDWING_MOTH_MAINSLOT: Mainslot =
 pub static VOIDWING_MOTH: Action = Action {
     label: "Voidwing Moth",
     mainslot: Some(&VOIDWING_MOTH_MAINSLOT.gear),
-    end_position: Some(Position::Grounded),
+    end_position: Grounded,
     cooldown: Some(60 * 25),
     element: SPECTRO,
     scaling: Scaling::Atk,
-    bullets: &[blow(39, 20, 40500.0, &[(Kind::Energy, 562.0)])],
+    bullets: &[blow(39, 20, 40500.0, &[(Energy, 562.0)])],
     gear: Gear { at_cast: &[Change { gives: &[next(&VOIDWING_HANDOFF)], ..CHANGE }], ..BUFF },
     ..transform(67, Some(57))
 };
@@ -440,22 +440,22 @@ pub static ADAM_SMASHER: Action = Action {
     element: PHYSICAL,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(85, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(85, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(92, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(92, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(97, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(97, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(104, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(104, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(110, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(110, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(116, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(116, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(122, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(122, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(128, 0, 1026.0, &[(Kind::Energy, 14.0)]),
-        blow(128, 0, 1026.0, &[(Kind::Energy, 14.0)]),
+        blow(85, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(85, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(92, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(92, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(97, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(97, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(104, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(104, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(110, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(110, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(116, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(116, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(122, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(122, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(128, 0, 1026.0, &[(Energy, 14.0)]),
+        blow(128, 0, 1026.0, &[(Energy, 14.0)]),
     ],
     ..INSTA_SUMMON
 };
@@ -477,7 +477,7 @@ pub static SIGILLUM: Action = Action {
     cooldown: Some(60 * 20),
     element: FUSION,
     scaling: Scaling::Atk,
-    bullets: &[blow(45, 0, 6840.0, &[(Kind::Energy, 23.0)]), blow(75, 0, 20520.0, &[(Kind::Energy, 213.0)])],
+    bullets: &[blow(45, 0, 6840.0, &[(Energy, 23.0)]), blow(75, 0, 20520.0, &[(Energy, 213.0)])],
     ..SUMMON
 };
 
@@ -490,14 +490,14 @@ pub static POLEMOS: Action = Action {
     element: FUSION,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(50, 0, 4104.0, &[(Kind::Energy, 57.0)]),
-        blow(75, 0, 1094.0, &[(Kind::Energy, 15.0)]),
-        blow(81, 0, 1094.0, &[(Kind::Energy, 15.0)]),
-        blow(87, 0, 1094.0, &[(Kind::Energy, 15.0)]),
-        blow(93, 0, 1094.0, &[(Kind::Energy, 15.0)]),
-        blow(99, 0, 1094.0, &[(Kind::Energy, 15.0)]),
-        blow(105, 0, 1094.0, &[(Kind::Energy, 15.0)]),
-        blow(134, 0, 17784.0, &[(Kind::Energy, 247.0)]),
+        blow(50, 0, 4104.0, &[(Energy, 57.0)]),
+        blow(75, 0, 1094.0, &[(Energy, 15.0)]),
+        blow(81, 0, 1094.0, &[(Energy, 15.0)]),
+        blow(87, 0, 1094.0, &[(Energy, 15.0)]),
+        blow(93, 0, 1094.0, &[(Energy, 15.0)]),
+        blow(99, 0, 1094.0, &[(Energy, 15.0)]),
+        blow(105, 0, 1094.0, &[(Energy, 15.0)]),
+        blow(134, 0, 17784.0, &[(Energy, 247.0)]),
     ],
     gear: Gear { at_cast: &[Change { gives: &[next(&POLEMOS_HANDOFF)], ..CHANGE }], ..BUFF },
     ..SUMMON
@@ -551,13 +551,13 @@ pub static VOW_FOR_TOMORROW_ECHO: Action = Action {
     element: SPECTRO,
     scaling: Scaling::Hp,
     bullets: &[
-        blow(0, 0, 940.0, &[(Kind::Energy, 209.0)]),
-        blow(15, 0, 128.0, &[(Kind::Energy, 28.0)]),
-        blow(29, 0, 128.0, &[(Kind::Energy, 28.0)]),
-        blow(40, 0, 128.0, &[(Kind::Energy, 28.0)]),
-        blow(54, 0, 128.0, &[(Kind::Energy, 28.0)]),
-        blow(62, 0, 128.0, &[(Kind::Energy, 28.0)]),
-        blow(69, 0, 128.0, &[(Kind::Energy, 28.0)]),
+        blow(0, 0, 940.0, &[(Energy, 209.0)]),
+        blow(15, 0, 128.0, &[(Energy, 28.0)]),
+        blow(29, 0, 128.0, &[(Energy, 28.0)]),
+        blow(40, 0, 128.0, &[(Energy, 28.0)]),
+        blow(54, 0, 128.0, &[(Energy, 28.0)]),
+        blow(62, 0, 128.0, &[(Energy, 28.0)]),
+        blow(69, 0, 128.0, &[(Energy, 28.0)]),
     ],
     ..INSTA_SUMMON
 };

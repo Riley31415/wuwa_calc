@@ -1,5 +1,6 @@
 use super::action::{ACTION, Action, HOLD_BUFFER, INPUT_PRECISION, NEVER, P, Pace};
 use super::fight::*;
+use super::frames::Kind;
 use super::gear::NOTHING;
 use super::rotation::is_swap;
 use super::stats::*;
@@ -266,16 +267,16 @@ impl Fight {
     }
     // When what is still landing fills the bar the Outro takes, where it isn't full.
     fn concerto_filled_at(&self, outro: P) -> Option<i32> {
-        let cost = -outro.gives[1];
-        let mut concerto = self.members[self.active].concerto;
+        let cost = -outro.gives[Kind::Concerto];
+        let mut concerto = self.members[self.active].bars[Kind::Concerto];
         if concerto >= cost {
             return None;
         }
         for t in self.timed.iter().filter(|t| t.who == self.active) {
             if let Due::Play(p, part) = t.does {
                 concerto += match part {
-                    Part::Hit(n) => p.shots[n].gives[1],
-                    Part::Whole => p.shots.iter().map(|s| s.gives[1]).sum(),
+                    Part::Hit(n) => p.shots[n].gives[Kind::Concerto],
+                    Part::Whole => p.shots.iter().map(|s| s.gives[Kind::Concerto]).sum(),
                     _ => 0.0,
                 };
                 if concerto >= cost {
@@ -299,9 +300,9 @@ impl Fight {
         if self.stop.is_some() {
             return;
         }
-        if !landing && (mover || p.stamina != 0.0) {
+        if !landing && (mover || p.gives[Kind::Stamina] != 0.0) {
             let at = p.end_position.or(self.members[who].position);
-            self.stamina.press(self.clock.game_of(cast_at), p, at == Some(Position::Midair));
+            self.stamina.press(self.clock.game_of(cast_at), p, at == Position::Midair);
         }
         let splits = !landing && (wait.is_some() || p.splits());
         let part = if splits { Part::Cast } else { step.part };
@@ -311,12 +312,13 @@ impl Fight {
             let (pending, queued) = (if splits { p.shots.len() } else { 0 }, step.by != By::Rotation);
             self.rows.push(Played { press: p, who, at: cast_at, section: self.section, pending, queued, cut: false });
         }
+        let timed = |due, part, behind| {
+            let (does, row, by) = (Due::Play(p, part), Some(row), step.gear);
+            Timed { due, does, who, row, away, triggered, behind, cast_at, by }
+        };
         if splits {
             for (n, shot) in p.shots.iter().enumerate() {
-                let does = Due::Play(p, Part::Hit(n));
-                let due = cast_at + shot.at;
-                let (row, by) = (Some(row), step.gear);
-                self.insert(Timed { due, does, who, row, away, triggered, behind: false, cast_at, by });
+                self.insert(timed(cast_at + shot.at, Part::Hit(n), false));
             }
             if step.shift != 0 {
                 self.timed.iter_mut().filter(|t| t.row == Some(row)).for_each(|t| t.due += step.shift);
@@ -367,9 +369,6 @@ impl Fight {
         if p.plain_swap {
             self.on_field = None;
         }
-        if out.avg != 0.0 {
-            self.damage.push(Damage { at: out.at, row, who, avg: out.avg, rated: out.rated });
-        }
         if let (Some(cut), false) = (held, watched) {
             self.drop_shots(row, |p, n, _| p.shots[n].commit > cut);
         }
@@ -380,9 +379,7 @@ impl Fight {
             let shots = self.timed.iter().filter(|t| t.row == Some(row)).map(|t| t.due);
             let last = shots.fold(cast_at, i32::max);
             let stops = if p.casts_instantly() || watched { p.opens_at() } else { out.frames };
-            let (due, does) = (last.max(cast_at + stops + step.shift), Due::Play(p, Part::End));
-            let (row, by) = (Some(row), step.gear);
-            self.insert(Timed { due, does, who, row, away, triggered, behind: swaps, cast_at, by });
+            self.insert(timed(last.max(cast_at + stops + step.shift), Part::End, swaps));
         }
         if p.cast == Cast::TuneBreak && !landing {
             let m = &mut self.members[who];
@@ -436,16 +433,17 @@ impl Fight {
         let who = self.active;
         let arriving = self.last_actor != Some(who);
         if arriving {
-            let from = self.last_actor.filter(|_| !self.in_start).and_then(|from| self.members[from].position);
+            let from = self.stand_left();
             let m = &mut self.members[who];
             m.last_press = None;
-            m.position = m.position.filter(|_| m.stands_at(at)).or(from).or(Some(Position::Grounded));
+            let own = if m.stands_at(at) { m.position } else { Position::Any };
+            m.position = own.or(from).or(Position::Grounded);
             self.last_actor = Some(who);
         }
         let neutral = std::mem::take(&mut self.neutral);
         let mut view = self.view(who);
         if arriving && p.cast != Cast::Intro && !neutral {
-            let stood = view.position.filter(|_| !self.in_start).unwrap_or(Position::Grounded);
+            let stood = if self.in_start { Position::Grounded } else { view.position.or(Position::Grounded) };
             let wanted = self.swap_in(who, stood);
             if !wanted.is_some_and(|want| p.is(want.action.root())) {
                 self.fail(|f| format!("{}: {} opens no swap-in there", f.name(who), p.name));

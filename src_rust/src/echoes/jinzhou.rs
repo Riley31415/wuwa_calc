@@ -10,11 +10,11 @@ pub static BELL_BORNE_GEOCHELONE_MAINSLOT: Mainslot = Mainslot {
 pub static BELL_BORNE_GEOCHELONE: Action = Action {
     label: "Bell-Borne Geochelone",
     mainslot: Some(&BELL_BORNE_GEOCHELONE_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     element: GLACIO,
     scaling: Scaling::Def,
-    bullets: &[blow(21, 0, 14592.0, &[(Kind::Energy, 455.0)])],
+    bullets: &[blow(21, 0, 14592.0, &[(Energy, 455.0)])],
     gear: Gear { at_cast: &[Change { gives: &[team(&BELL_BORNE_SHIELD)], ..CHANGE }], ..BUFF },
     ..PSEUDO_TRANSFORM
 };
@@ -30,13 +30,13 @@ pub static HERON_MAINSLOT: Mainslot =
 pub static HERON: Action = Action {
     label: "Impermanence Heron",
     mainslot: Some(&HERON_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     element: HAVOC,
     scaling: Scaling::Atk,
     bullets: &[Bullet {
-        at_hit: &[Change { gains: energy(1000.0), ..CHANGE }],
-        ..blow(78, 59, 31056.0, &[(Kind::Energy, 485.0)])
+        at_hit: &[Change { gains: &[(Energy, 1000.0)], ..CHANGE }],
+        ..blow(78, 59, 31056.0, &[(Energy, 485.0)])
     }],
     gear: Gear { at_cast: &[Change { gives: &[next(&HERON_HANDOFF)], ..CHANGE }], ..BUFF },
     ..transform(102, Some(92))
@@ -53,11 +53,11 @@ pub static STONEWALL_BRACER_MAINSLOT: Mainslot =
 pub static STONEWALL_BRACER_1: Action = Action {
     label: "Stonewall Bracer 1",
     mainslot: Some(&STONEWALL_BRACER_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 15),
     element: PHYSICAL,
     scaling: Scaling::Atk,
-    bullets: &[blow(0, 0, 11264.0, &[(Kind::Energy, 176.0)]), blow(34, 15, 16896.0, &[(Kind::Energy, 264.0)])],
+    bullets: &[blow(0, 0, 11264.0, &[(Energy, 176.0)]), blow(34, 15, 16896.0, &[(Energy, 264.0)])],
     gear: Gear { on_cast: Some(gain_shield), ..BUFF },
     ..transform(64, Some(54))
 };
@@ -118,11 +118,11 @@ pub static NM_INFERNO_RIDER_MAINSLOT: Mainslot = Mainslot {
 pub static NM_INFERNO_RIDER: Action = Action {
     label: "Nightmare: Inferno Rider",
     mainslot: Some(&NM_INFERNO_RIDER_MAINSLOT.gear),
-    end_position: Some(Position::Grounded),
+    end_position: Grounded,
     cooldown: Some(60 * 25),
     element: FUSION,
     scaling: Scaling::Atk,
-    bullets: &[blow(64, 45, 40500.0, &[(Kind::Energy, 562.0)])],
+    bullets: &[blow(64, 45, 40500.0, &[(Energy, 562.0)])],
     ..transform(120, Some(110))
 };
 
@@ -135,7 +135,7 @@ pub static INFERNO_RIDER_MAINSLOT: Mainslot = Mainslot {
 const fn inferno_rider(end: i32) -> Action {
     Action {
         mainslot: Some(&INFERNO_RIDER_MAINSLOT.gear),
-        cast_position: Some(Position::Grounded),
+        cast_position: Grounded,
         element: FUSION,
         scaling: Scaling::Atk,
         ..transform(end, Some(end - 10))
@@ -143,22 +143,22 @@ const fn inferno_rider(end: i32) -> Action {
 }
 pub static INFERNO_RIDER_1: Action = Action {
     label: "Inferno Rider 1",
-    anim_priority: Some(&[(0, 5), (19, 4), (59, 5)]),
+    anim_priority: &[(0, 5), (19, 4), (59, 5)],
     cooldown: Some(60 * 20),
-    bullets: &[blow(15, 0, 24240.0, &[(Kind::Energy, 378.0)])],
+    bullets: &[blow(15, 0, 24240.0, &[(Energy, 378.0)])],
     ..inferno_rider(69)
 };
 pub static INFERNO_RIDER_2: Action = Action {
     label: "Inferno Rider 2",
     after: &[&INFERNO_RIDER_1],
-    anim_priority: Some(&[(0, 5), (33, 4), (87, 5)]),
-    bullets: &[blow(24, 5, 28280.0, &[(Kind::Energy, 441.0)])],
+    anim_priority: &[(0, 5), (33, 4), (87, 5)],
+    bullets: &[blow(24, 5, 28280.0, &[(Energy, 441.0)])],
     ..inferno_rider(97)
 };
 pub static INFERNO_RIDER_3: Action = Action {
     label: "Inferno Rider 3",
     after: &[&INFERNO_RIDER_2],
-    bullets: &[blow(59, 40, 28280.0, &[(Kind::Energy, 441.0)])],
+    bullets: &[blow(59, 40, 28280.0, &[(Energy, 441.0)])],
     gear: Gear { at_end: &[Change { gives: &[own(&INFERNO_RIDER_WINDOW)], ..CHANGE }], ..BUFF },
     ..inferno_rider(110)
 };
@@ -188,17 +188,17 @@ pub static DREAMLESS_MAINSLOT: Mainslot = Mainslot {
 pub static DREAMLESS: Action = Action {
     label: "Dreamless",
     mainslot: Some(&DREAMLESS_MAINSLOT.gear),
-    end_position: Some(Position::Grounded),
+    end_position: Grounded,
     cooldown: Some(60 * 20),
     element: HAVOC,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(31, 12, 5408.0, &[(Kind::Energy, 84.0)]),
-        blow(39, 20, 5408.0, &[(Kind::Energy, 84.0)]),
-        blow(48, 29, 5408.0, &[(Kind::Energy, 84.0)]),
-        blow(54, 35, 5408.0, &[(Kind::Energy, 84.0)]),
-        blow(62, 43, 5408.0, &[(Kind::Energy, 84.0)]),
-        blow(129, 110, 27040.0, &[(Kind::Energy, 422.0)]),
+        blow(31, 12, 5408.0, &[(Energy, 84.0)]),
+        blow(39, 20, 5408.0, &[(Energy, 84.0)]),
+        blow(48, 29, 5408.0, &[(Energy, 84.0)]),
+        blow(54, 35, 5408.0, &[(Energy, 84.0)]),
+        blow(62, 43, 5408.0, &[(Energy, 84.0)]),
+        blow(129, 110, 27040.0, &[(Energy, 422.0)]),
     ],
     gear: Gear { stats: &[(DmgBonus, 50.0, ANY)], when: Trigger::Held(&DREAMLESS_ABYSS), ..BUFF },
     ..transform(138, Some(128))
@@ -214,12 +214,12 @@ static NM_CROWNLESS_FOLLOW_UP: Gear = Gear { name: "Nightmare: Crownless", durat
 pub static NM_CROWNLESS: Action = Action {
     label: "Nightmare: Crownless",
     mainslot: Some(&NM_CROWNLESS_MAINSLOT.gear),
-    end_position: Some(Position::Grounded),
+    end_position: Grounded,
     cooldown: Some(60 * 12),
     charges: 3,
     element: HAVOC,
     scaling: Scaling::Atk,
-    bullets: &[blow(11, 0, 26460.0, &[(Kind::Energy, 367.0)])],
+    bullets: &[blow(11, 0, 26460.0, &[(Energy, 367.0)])],
     gear: Gear {
         stats: &[(DmgBonus, 20.0, ANY)],
         when: Trigger::Held(&NM_CROWNLESS_FOLLOW_UP),
@@ -238,7 +238,7 @@ pub static CROWNLESS_MAINSLOT: Mainslot = Mainslot {
 const fn crownless(end: i32) -> Action {
     Action {
         mainslot: Some(&CROWNLESS_MAINSLOT.gear),
-        cast_position: Some(Position::Grounded),
+        cast_position: Grounded,
         element: HAVOC,
         scaling: Scaling::Atk,
         ..transform(end, Some(end - 10))
@@ -246,33 +246,33 @@ const fn crownless(end: i32) -> Action {
 }
 pub static CROWNLESS_1: Action = Action {
     label: "Crownless 1",
-    anim_priority: Some(&[(0, 5), (30, 4), (76, 5)]),
+    anim_priority: &[(0, 5), (30, 4), (76, 5)],
     cooldown: Some(60 * 20),
-    bullets: &[blow(10, 0, 13408.0, &[(Kind::Energy, 209.0)])],
+    bullets: &[blow(10, 0, 13408.0, &[(Energy, 209.0)])],
     gear: Gear { at_cast: &[Change { gives: &[own(&CROWNLESS_WINDOW)], ..CHANGE }], ..BUFF },
     ..crownless(86)
 };
 pub static CROWNLESS_2: Action = Action {
     label: "Crownless 2",
     after: &[&CROWNLESS_1],
-    anim_priority: Some(&[(0, 5), (30, 4), (97, 5)]),
-    bullets: &[blow(21, 2, 13408.0, &[(Kind::Energy, 209.0)])],
+    anim_priority: &[(0, 5), (30, 4), (97, 5)],
+    bullets: &[blow(21, 2, 13408.0, &[(Energy, 209.0)])],
     ..crownless(107)
 };
 pub static CROWNLESS_3: Action = Action {
     label: "Crownless 3",
     after: &[&CROWNLESS_2],
-    anim_priority: Some(&[(0, 5), (27, 4), (64, 5)]),
-    bullets: &[blow(8, 0, 10056.0, &[(Kind::Energy, 157.0)]), blow(20, 1, 10056.0, &[(Kind::Energy, 157.0)])],
+    anim_priority: &[(0, 5), (27, 4), (64, 5)],
+    bullets: &[blow(8, 0, 10056.0, &[(Energy, 157.0)]), blow(20, 1, 10056.0, &[(Energy, 157.0)])],
     ..crownless(74)
 };
 pub static CROWNLESS_4: Action = Action {
     label: "Crownless 4",
     after: &[&CROWNLESS_3],
     bullets: &[
-        blow(42, 23, 6704.0, &[(Kind::Energy, 104.0)]),
-        blow(49, 30, 6704.0, &[(Kind::Energy, 104.0)]),
-        blow(73, 54, 6704.0, &[(Kind::Energy, 104.0)]),
+        blow(42, 23, 6704.0, &[(Energy, 104.0)]),
+        blow(49, 30, 6704.0, &[(Energy, 104.0)]),
+        blow(73, 54, 6704.0, &[(Energy, 104.0)]),
     ],
     ..crownless(105)
 };
@@ -315,7 +315,7 @@ pub static LAMPYLUMEN_MYRIAD_MAINSLOT: Mainslot = Mainslot {
 const fn lampylumen_myriad(end: i32) -> Action {
     Action {
         mainslot: Some(&LAMPYLUMEN_MYRIAD_MAINSLOT.gear),
-        cast_position: Some(Position::Grounded),
+        cast_position: Grounded,
         element: GLACIO,
         scaling: Scaling::Atk,
         ..transform(end, Some(end - 10))
@@ -323,24 +323,24 @@ const fn lampylumen_myriad(end: i32) -> Action {
 }
 pub static LAMPYLUMEN_MYRIAD_1: Action = Action {
     label: "Lampylumen Myriad 1",
-    anim_priority: Some(&[(0, 5), (36, 4), (73, 5)]),
+    anim_priority: &[(0, 5), (36, 4), (73, 5)],
     cooldown: Some(60 * 20),
-    bullets: &[blow(32, 13, 20016.0, &[(Kind::Energy, 312.0)])],
+    bullets: &[blow(32, 13, 20016.0, &[(Energy, 312.0)])],
     gear: Gear { at_hit: &[Change { gives: &[own(&LAMPYLUMEN_MYRIAD_STACKS)], ..CHANGE }], ..BUFF },
     ..lampylumen_myriad(83)
 };
 pub static LAMPYLUMEN_MYRIAD_2: Action = Action {
     label: "Lampylumen Myriad 2",
     after: &[&LAMPYLUMEN_MYRIAD_1],
-    anim_priority: Some(&[(0, 5), (48, 4), (94, 5)]),
-    bullets: &[blow(46, 27, 20016.0, &[(Kind::Energy, 312.0)])],
+    anim_priority: &[(0, 5), (48, 4), (94, 5)],
+    bullets: &[blow(46, 27, 20016.0, &[(Energy, 312.0)])],
     gear: Gear { at_hit: &[Change { gives: &[own(&LAMPYLUMEN_MYRIAD_STACKS)], ..CHANGE }], ..BUFF },
     ..lampylumen_myriad(104)
 };
 pub static LAMPYLUMEN_MYRIAD_3: Action = Action {
     label: "Lampylumen Myriad 3",
     after: &[&LAMPYLUMEN_MYRIAD_2],
-    bullets: &[blow(48, 29, 26688.0, &[(Kind::Energy, 417.0)])],
+    bullets: &[blow(48, 29, 26688.0, &[(Energy, 417.0)])],
     gear: Gear { at_hit: &[Change { gives: &[own(&LAMPYLUMEN_MYRIAD_STACKS)], ..CHANGE }], ..BUFF },
     ..lampylumen_myriad(89)
 };
@@ -389,12 +389,12 @@ pub static NM_FEILIAN_BERINGAL: Action = Action {
     element: AERO,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(93, 0, 16416.0, &[(Kind::Energy, 228.0)]),
-        blow(115, 0, 2188.0, &[(Kind::Energy, 30.0)]),
-        blow(145, 0, 2188.0, &[(Kind::Energy, 30.0)]),
-        blow(175, 0, 2188.0, &[(Kind::Energy, 30.0)]),
-        blow(205, 0, 2188.0, &[(Kind::Energy, 30.0)]),
-        blow(235, 0, 2188.0, &[(Kind::Energy, 30.0)]),
+        blow(93, 0, 16416.0, &[(Energy, 228.0)]),
+        blow(115, 0, 2188.0, &[(Energy, 30.0)]),
+        blow(145, 0, 2188.0, &[(Energy, 30.0)]),
+        blow(175, 0, 2188.0, &[(Energy, 30.0)]),
+        blow(205, 0, 2188.0, &[(Energy, 30.0)]),
+        blow(235, 0, 2188.0, &[(Energy, 30.0)]),
     ],
     ..SUMMON
 };
@@ -408,21 +408,21 @@ pub static FEILIAN_BERINGAL_MAINSLOT: Mainslot = Mainslot {
 pub static FEILIAN_BERINGAL_1: Action = Action {
     label: "Feilian Beringal 1",
     mainslot: Some(&FEILIAN_BERINGAL_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     element: AERO,
     scaling: Scaling::Atk,
-    bullets: &[blow(24, 5, 23184.0, &[(Kind::Energy, 362.0)])],
+    bullets: &[blow(24, 5, 23184.0, &[(Energy, 362.0)])],
     ..transform(24, Some(24))
 };
 pub static FEILIAN_BERINGAL_2: Action = Action {
     label: "Feilian Beringal 2",
     mainslot: Some(&FEILIAN_BERINGAL_MAINSLOT.gear),
     after: &[&FEILIAN_BERINGAL_1],
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     element: AERO,
     scaling: Scaling::Atk,
-    bullets: &[blow(84, 65, 28336.0, &[(Kind::Energy, 442.0)])],
+    bullets: &[blow(84, 65, 28336.0, &[(Energy, 442.0)])],
     gear: Gear { after_hit: &[Change { gives: &[own(&FEILIAN_BERINGAL_WINDOW)], ..CHANGE }], ..BUFF },
     ..transform(136, Some(126))
 };
@@ -455,14 +455,14 @@ pub static JUE: Action = Action {
     element: SPECTRO,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(58, 0, 4864.0, &[(Kind::Energy, 76.0)]),
-        blow(108, 0, 1946.0, &[(Kind::Energy, 30.0)]),
-        blow(121, 0, 1946.0, &[(Kind::Energy, 30.0)]),
-        blow(130, 0, 1946.0, &[(Kind::Energy, 30.0)]),
-        blow(143, 0, 1946.0, &[(Kind::Energy, 30.0)]),
-        blow(153, 0, 1946.0, &[(Kind::Energy, 30.0)]),
-        blow(192, 0, 4864.0, &[(Kind::Energy, 76.0)]),
-        blow(221, 0, 4864.0, &[(Kind::Energy, 76.0)]),
+        blow(58, 0, 4864.0, &[(Energy, 76.0)]),
+        blow(108, 0, 1946.0, &[(Energy, 30.0)]),
+        blow(121, 0, 1946.0, &[(Energy, 30.0)]),
+        blow(130, 0, 1946.0, &[(Energy, 30.0)]),
+        blow(143, 0, 1946.0, &[(Energy, 30.0)]),
+        blow(153, 0, 1946.0, &[(Energy, 30.0)]),
+        blow(192, 0, 4864.0, &[(Energy, 76.0)]),
+        blow(221, 0, 4864.0, &[(Energy, 76.0)]),
     ],
     gear: Gear {
         on_cast: Some(|f| f.cancel(&[&JUE_TICK])),
@@ -475,7 +475,7 @@ pub static JUE_TICK: Action = Action {
     label: "Echo - Jué: Blessing of Time",
     element: SPECTRO,
     scaling: Scaling::Atk,
-    kind: Some(SKILL),
+    kind: SKILL,
     bullets: &{
         let mut every_second = [BULLET; 15];
         let mut k = 0;
@@ -500,11 +500,11 @@ pub static MOURNING_AIX_MAINSLOT: Mainslot =
 pub static MOURNING_AIX: Action = Action {
     label: "Mourning Aix",
     mainslot: Some(&MOURNING_AIX_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     element: SPECTRO,
     scaling: Scaling::Atk,
-    bullets: &[blow(23, 4, 15744.0, &[(Kind::Energy, 246.0)]), blow(68, 49, 23616.0, &[(Kind::Energy, 369.0)])],
+    bullets: &[blow(23, 4, 15744.0, &[(Energy, 246.0)]), blow(68, 49, 23616.0, &[(Energy, 369.0)])],
     gear: Gear { at_cast: &[Change { gives: &[own(&MOURNING_AIX_WINDOW)], ..CHANGE }], ..BUFF },
     ..transform(95, Some(85))
 };
@@ -537,11 +537,11 @@ pub static MECH_ABOMINATION_MAINSLOT: Mainslot =
 pub static MECH_ABOMINATION: Action = Action {
     label: "Mech Abomination",
     mainslot: Some(&MECH_ABOMINATION_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     element: ELECTRO,
     scaling: Scaling::Atk,
-    bullets: &[blow(0, 0, 4864.0, &[(Kind::Energy, 76.0)])],
+    bullets: &[blow(0, 0, 4864.0, &[(Energy, 76.0)])],
     gear: Gear { at_hit: &[Change { gives: &[own(&MECH_ABOMINATION_ATK)], plays: &[&MECH_WASTE], ..CHANGE }], ..BUFF },
     ..PSEUDO_TRANSFORM
 };
@@ -550,8 +550,8 @@ pub static MECH_WASTE: Action = Action {
     cast: Cast::Echo,
     element: ELECTRO,
     scaling: Scaling::Atk,
-    kind: Some(OUTRO),
-    bullets: &[blow(53, 53, 32000.0, &[(Kind::Energy, 152.0)]), blow(121, 121, 16000.0, &[])],
+    kind: OUTRO,
+    bullets: &[blow(53, 53, 32000.0, &[(Energy, 152.0)]), blow(121, 121, 16000.0, &[])],
     ..ACTION
 };
 pub static MECH_ABOMINATION_ATK: Gear =
@@ -599,7 +599,7 @@ pub static THUNDERING_MEPHIS_MAINSLOT: Mainslot = Mainslot {
 const fn thundering_mephis(end: i32) -> Action {
     Action {
         mainslot: Some(&THUNDERING_MEPHIS_MAINSLOT.gear),
-        cast_position: Some(Position::Grounded),
+        cast_position: Grounded,
         element: ELECTRO,
         scaling: Scaling::Atk,
         ..transform(end, Some(end - 10))
@@ -607,47 +607,47 @@ const fn thundering_mephis(end: i32) -> Action {
 }
 pub static THUNDERING_MEPHIS_1: Action = Action {
     label: "Thundering Mephis 1",
-    anim_priority: Some(&[(0, 5), (21, 4), (55, 5)]),
+    anim_priority: &[(0, 5), (21, 4), (55, 5)],
     cooldown: Some(60 * 20),
-    bullets: &[blow(6, 0, 13261.0, &[(Kind::Energy, 207.0)])],
+    bullets: &[blow(6, 0, 13261.0, &[(Energy, 207.0)])],
     ..thundering_mephis(65)
 };
 pub static THUNDERING_MEPHIS_2: Action = Action {
     label: "Thundering Mephis 2",
     after: &[&THUNDERING_MEPHIS_1],
-    anim_priority: Some(&[(0, 5), (27, 4), (54, 5)]),
-    bullets: &[blow(11, 0, 13261.0, &[(Kind::Energy, 207.0)])],
+    anim_priority: &[(0, 5), (27, 4), (54, 5)],
+    bullets: &[blow(11, 0, 13261.0, &[(Energy, 207.0)])],
     ..thundering_mephis(64)
 };
 pub static THUNDERING_MEPHIS_3: Action = Action {
     label: "Thundering Mephis 3",
     after: &[&THUNDERING_MEPHIS_2],
-    anim_priority: Some(&[(0, 5), (27, 4), (55, 5)]),
-    bullets: &[blow(8, 0, 13261.0, &[(Kind::Energy, 207.0)])],
+    anim_priority: &[(0, 5), (27, 4), (55, 5)],
+    bullets: &[blow(8, 0, 13261.0, &[(Energy, 207.0)])],
     ..thundering_mephis(65)
 };
 pub static THUNDERING_MEPHIS_4: Action = Action {
     label: "Thundering Mephis 4",
     after: &[&THUNDERING_MEPHIS_3],
-    anim_priority: Some(&[(0, 5), (33, 4), (56, 5)]),
-    bullets: &[blow(16, 0, 13261.0, &[(Kind::Energy, 207.0)])],
+    anim_priority: &[(0, 5), (33, 4), (56, 5)],
+    bullets: &[blow(16, 0, 13261.0, &[(Energy, 207.0)])],
     ..thundering_mephis(66)
 };
 pub static THUNDERING_MEPHIS_5: Action = Action {
     label: "Thundering Mephis 5",
     after: &[&THUNDERING_MEPHIS_4],
-    anim_priority: Some(&[(0, 5), (27, 4), (50, 5)]),
-    bullets: &[blow(11, 0, 13261.0, &[(Kind::Energy, 207.0)])],
+    anim_priority: &[(0, 5), (27, 4), (50, 5)],
+    bullets: &[blow(11, 0, 13261.0, &[(Energy, 207.0)])],
     ..thundering_mephis(60)
 };
 pub static THUNDERING_MEPHIS_6: Action = Action {
     label: "Thundering Mephis 6",
     after: &[&THUNDERING_MEPHIS_5],
     bullets: &[
-        blow(42, 23, 18944.0, &[(Kind::Energy, 296.0)]),
-        blow(55, 36, 3156.0, &[(Kind::Energy, 49.0)]),
-        blow(59, 40, 3156.0, &[(Kind::Energy, 49.0)]),
-        blow(65, 46, 3156.0, &[(Kind::Energy, 49.0)]),
+        blow(42, 23, 18944.0, &[(Energy, 296.0)]),
+        blow(55, 36, 3156.0, &[(Energy, 49.0)]),
+        blow(59, 40, 3156.0, &[(Energy, 49.0)]),
+        blow(65, 46, 3156.0, &[(Energy, 49.0)]),
     ],
     gear: Gear {
         after_hit: &[Change { when: Trigger::If(Fight::last_hit), gives: &[own(&THUNDERING_MEPHIS_WINDOW)], ..CHANGE }],
@@ -671,16 +671,16 @@ pub static TEMPEST_MEPHIS_MAINSLOT: Mainslot = Mainslot {
 pub static TEMPEST_MEPHIS_1: Action = Action {
     label: "Tempest Mephis 1",
     mainslot: Some(&TEMPEST_MEPHIS_MAINSLOT.gear),
-    anim_priority: Some(&[(0, 5), (60, 4), (107, 5)]),
-    cast_position: Some(Position::Grounded),
+    anim_priority: &[(0, 5), (60, 4), (107, 5)],
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     element: ELECTRO,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(46, 27, 10248.0, &[(Kind::Energy, 160.0)]),
-        blow(64, 27, 10248.0, &[(Kind::Energy, 160.0)]),
-        blow(82, 27, 10248.0, &[(Kind::Energy, 160.0)]),
-        blow(100, 27, 10248.0, &[(Kind::Energy, 160.0)]),
+        blow(46, 27, 10248.0, &[(Energy, 160.0)]),
+        blow(64, 27, 10248.0, &[(Energy, 160.0)]),
+        blow(82, 27, 10248.0, &[(Energy, 160.0)]),
+        blow(100, 27, 10248.0, &[(Energy, 160.0)]),
     ],
     ..transform(117, Some(107))
 };
@@ -688,10 +688,10 @@ pub static TEMPEST_MEPHIS_2: Action = Action {
     label: "Tempest Mephis 2",
     mainslot: Some(&TEMPEST_MEPHIS_MAINSLOT.gear),
     after: &[&TEMPEST_MEPHIS_1],
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     element: ELECTRO,
     scaling: Scaling::Atk,
-    bullets: &[blow(28, 9, 17568.0, &[(Kind::Energy, 274.0)])],
+    bullets: &[blow(28, 9, 17568.0, &[(Energy, 274.0)])],
     gear: Gear { after_hit: &[Change { gives: &[own(&TEMPEST_MEPHIS_WINDOW)], ..CHANGE }], ..BUFF },
     ..transform(60, Some(50))
 };
@@ -711,11 +711,11 @@ pub static NM_MEPHIS_MAINSLOT: Mainslot = Mainslot {
 pub static NM_MEPHIS: Action = Action {
     label: "Nightmare: Thundering Mephis",
     mainslot: Some(&NM_MEPHIS_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 25),
     element: ELECTRO,
     scaling: Scaling::Atk,
-    bullets: &[blow(59, 40, 40500.0, &[(Kind::Energy, 562.0)])],
+    bullets: &[blow(59, 40, 40500.0, &[(Energy, 562.0)])],
     ..transform(93, Some(83))
 };
 
@@ -728,11 +728,11 @@ pub static NM_TEMPEST_MEPHIS_MAINSLOT: Mainslot = Mainslot {
 pub static NM_TEMPEST_MEPHIS: Action = Action {
     label: "Nightmare: Tempest Mephis",
     mainslot: Some(&NM_TEMPEST_MEPHIS_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 25),
     element: ELECTRO,
     scaling: Scaling::Atk,
-    bullets: &[blow(138, 119, 40500.0, &[(Kind::Energy, 562.0)])],
+    bullets: &[blow(138, 119, 40500.0, &[(Energy, 562.0)])],
     ..transform(212, Some(202))
 };
 
@@ -780,7 +780,7 @@ pub static FALLACY: Action = Action {
     cooldown: Some(60 * 20),
     element: SPECTRO,
     scaling: Scaling::Hp,
-    bullets: &[blow(50, 0, 1585.0, &[(Kind::Energy, 304.0)])],
+    bullets: &[blow(50, 0, 1585.0, &[(Energy, 304.0)])],
     gear: Gear { at_cast: &[Change { gives: &[team(&FALLACY_TEAM)], ..CHANGE }], ..BUFF },
     ..SUMMON
 };

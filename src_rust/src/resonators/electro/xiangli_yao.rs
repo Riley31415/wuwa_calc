@@ -9,9 +9,7 @@ use crate::weapons::gauntlet::{IUNO_SIG, VERITYS_HANDLE};
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
 const XLY_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..XLY_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..XLY_ACTION };
 
 static INTUITION: Gear =
     Gear { name: "Xiangli Yao: Intuition", max_stacks: 3, duration: Duration::Frames(60 * 24), ..BUFF };
@@ -19,14 +17,14 @@ static INTUITION: Gear =
 static BA1: Action = Action {
     label: "Probe 1",
     plays: &[play(M1305, "1305001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&INTUITION],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
     Action { label: "Probe 2", plays: &[play(M1305, "1305002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, lacks: &[&INTUITION], ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&INTUITION], ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action =
     Action { label: "Probe 3", plays: &[play(M1305, "1305003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action =
@@ -39,12 +37,12 @@ const MA_DEF: Action = Action {
     label: "Probe Plunge",
     cast: Cast::Basic,
     plays: &[play(M1305, "1305043 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..XLY_ACTION
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Probe",
     cast: Cast::DodgeCounter,
@@ -56,11 +54,11 @@ static DEDUCTION: Action =
 static DECIPHER: Action = Action {
     label: "Decipher",
     cast: Cast::Skill,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1305, "1305052 AM_Skill02_Air")],
-    needs: &[Need::Least(Bar::Forte1, 100.0)],
-    end_position: MIDAIR,
+    needs: &[Need::Least(Forte1, 100.0)],
+    end_position: Midair,
     ..XLY_ACTION
 };
 
@@ -75,19 +73,19 @@ const PIVOT: Action = Action { node: Node::Liberation, holds: &[&INTUITION], ..B
 const PIVOT1_DEF: Action = Action {
     label: "Pivot: Impale 1",
     plays: &[play(M1305, "1305011 AM_Attack03_Pro")],
-    bullets: &[Bullet { at: At::Hit(1), gives: &[(Kind::Forte2, 1.0)], ..BULLET }],
-    cast_position: GROUNDED,
-    input_priority: None,
+    bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }],
+    cast_position: Grounded,
+    input_priority: 0,
     ..PIVOT
 };
 static PIVOT1: Action = PIVOT1_DEF;
-static PIVOT1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&PIVOT1), ..PIVOT1_DEF };
+static PIVOT1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&PIVOT1), ..PIVOT1_DEF };
 static PIVOT2: Action =
     Action { label: "Pivot: Impale 2", plays: &[play(M1305, "1305012 AM_Attack04_Pro")], after: &[&PIVOT1], ..PIVOT };
 static PIVOT3: Action = Action {
     label: "Pivot: Impale 3",
     plays: &[play(M1305, "1305013 AM_Attack05_Pro")],
-    bullets: &[Bullet { at: At::Hit(2), gives: &[(Kind::Forte2, 2.0)], ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(2), gives: &[(Forte2, 2.0)], ..BULLET }],
     after: &[&PIVOT2],
     ..PIVOT
 };
@@ -95,35 +93,35 @@ static DIVERGENCE: Action = Action {
     label: "Divergence",
     cast: Cast::Skill,
     plays: &[play(M1305, "1305031 AM_Attack12")],
-    end_position: MIDAIR,
+    end_position: Midair,
     ..PIVOT
 };
 static LAW_OF_REIGNS: Action = Action {
     label: "Law of Reigns",
     cast: Cast::Skill,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1305, "1305053 AM_Skill02_Ground_Spec")],
-    input_priority: Some(2),
-    needs: &[Need::Least(Bar::Forte2, 5.0)],
+    input_priority: 2,
+    needs: &[Need::Least(Forte2, 5.0)],
     holds: &[&INTUITION],
     gear: Gear { at_cast: &[Change { takes: &[own(&INTUITION).n(1)], ..CHANGE }], ..BUFF },
     ..XLY_ACTION
 };
 static REVAMP: Action = Action {
     label: "Revamp",
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1305, "1305044 AM_AirAttack_Start_Pro"), play(M1305, "1305044 AM_AirAttack_End_Pro midair")],
-    bullets: &[Bullet { at: At::Hit(6), gives: &[(Kind::Forte2, 3.0)], ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(6), gives: &[(Forte2, 3.0)], ..BULLET }],
     after: &[&DECIPHER, &DIVERGENCE],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..BASIC_ATTACK
 };
 static CONVOLUTION_MATRICES: Action = Action {
     label: "Forte Skill - Convolution Matrices (S1)",
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
     bullets: &[Bullet { mv: Some(5106.0 * 6.0), ..BULLET }],
     ..XLY_ACTION
@@ -139,7 +137,7 @@ static CHAIN_RULE: Action = Action {
 };
 static CHAIN_RULE_LASER: Action = Action {
     label: "Outro - Chain Rule (Laser)",
-    kind: Some(OUTRO),
+    kind: OUTRO,
     bullets: &[Bullet { mv: Some(23763.0), ..BULLET }],
     field: true,
     ..XLY_ACTION

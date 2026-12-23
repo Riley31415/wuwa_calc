@@ -13,22 +13,21 @@ use crate::weapons::sword::{BLAZING_BRILLIANCE, EMERALD_SENTENCE};
 
 const DANJIN_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
 const BASIC_ATTACK: Action = Action { cast: Cast::Basic, ..DANJIN_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
 
 static EROSION_READY: Gear = Gear {
     name: "Danjin: Crimson Erosion Ready",
-    lost_on: Some(Trigger::Not(&Trigger::Any(&[
+    lost_on: Trigger::Not(&Trigger::Any(&[
         Trigger::Cast(&[Cast::TuneBreak]),
         Trigger::Action(&[&BA2, &RUBY_SHADES, &VINDICATION, &CRIMSON_EROSION1]),
-    ]))),
+    ])),
     ..BUFF
 };
 static SANGUINE_READY: Gear = Gear {
     name: "Danjin: Sanguine Pulse Ready",
-    lost_on: Some(Trigger::Not(&Trigger::Any(&[
+    lost_on: Trigger::Not(&Trigger::Any(&[
         Trigger::Cast(&[Cast::TuneBreak]),
         Trigger::Action(&[&BA3, &SANGUINE_PULSE1, &SANGUINE_PULSE2]),
-    ]))),
+    ])),
     ..BUFF
 };
 const READIES_EROSION: Gear = Gear { at_cast: &[Change { gives: &[own(&EROSION_READY)], ..CHANGE }], ..BUFF };
@@ -36,15 +35,15 @@ const READIES_EROSION: Gear = Gear { at_cast: &[Change { gives: &[own(&EROSION_R
 const BA1_DEF: Action = Action {
     label: "Execution 1",
     plays: &[play(M1602, "1602001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..BASIC_ATTACK
 };
 static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&BA1), ..BA1_DEF };
+static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Execution 2",
     plays: &[play(M1602, "1602002 AM_Attack02")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA1],
     gear: READIES_EROSION,
     ..BASIC_ATTACK
@@ -52,7 +51,7 @@ static BA2: Action = Action {
 static BA3: Action = Action {
     label: "Execution 3",
     plays: &[play(M1602, "1602003 AM_Attack03")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA2],
     gear: Gear { at_cast: &[Change { gives: &[own(&SANGUINE_READY)], ..CHANGE }], ..BUFF },
     ..BASIC_ATTACK
@@ -60,12 +59,12 @@ static BA3: Action = Action {
 const MA_DEF: Action = Action {
     label: "Execution Plunge",
     plays: &[play(M1602, "1602021 AM_AirAttack_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..BASIC_ATTACK
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static HA: Action = Action {
     label: "Execution",
     cast: Cast::Heavy,
@@ -87,7 +86,7 @@ static CARMINE_GLEAM: Action = Action {
     ..DANJIN_ACTION
 };
 const CRIMSON_EROSION: Action =
-    Action { cast: Cast::Skill, input_priority: Some(1), holds: &[&EROSION_READY], ..DANJIN_ACTION };
+    Action { cast: Cast::Skill, input_priority: 1, holds: &[&EROSION_READY], ..DANJIN_ACTION };
 static CRIMSON_EROSION1: Action = Action {
     label: "Crimson Erosion 1",
     plays: &[play(M1602, "1602202 AM_NewSkill02_1")],
@@ -106,7 +105,7 @@ static CRIMSON_EROSION2: Action = Action {
     ..CRIMSON_EROSION
 };
 const SANGUINE_PULSE: Action =
-    Action { cast: Cast::Skill, input_priority: Some(1), holds: &[&SANGUINE_READY], ..DANJIN_ACTION };
+    Action { cast: Cast::Skill, input_priority: 1, holds: &[&SANGUINE_READY], ..DANJIN_ACTION };
 static SANGUINE_PULSE1: Action = Action {
     label: "Sanguine Pulse 1",
     plays: &[play(M1602, "1602204 AM_NewSkill03_1")],
@@ -119,11 +118,11 @@ static SANGUINE_PULSE2: Action = Action {
     after: &[&SANGUINE_PULSE1],
     ..SANGUINE_PULSE
 };
-const RUBY_BLOSSOM: Bullet = Bullet { at: At::Effect(Kind::Forte1), ..BULLET };
+const RUBY_BLOSSOM: Bullet = Bullet { at: At::Effect(Forte1), ..BULLET };
 static SANGUINE_PULSE3: Action = Action {
     label: "Sanguine Pulse 3",
     plays: &[play(M1602, "1602206 AM_NewSkill03_3")],
-    bullets: &[RUBY_BLOSSOM, RUBY_BLOSSOM, RUBY_BLOSSOM, Bullet { at: At::Effect(Kind::Concerto), ..BULLET }],
+    bullets: &[RUBY_BLOSSOM, RUBY_BLOSSOM, RUBY_BLOSSOM, Bullet { at: At::Effect(Concerto), ..BULLET }],
     after: &[&SANGUINE_PULSE2],
     ..SANGUINE_PULSE
 };
@@ -135,16 +134,16 @@ static CHAOSCLEAVE: Action = Action {
     label: "Chaoscleave",
     plays: &[play(M1602, "1602101 AM_Burst_Attack02")],
     bullets: HEALS_SELF,
-    casts: &[(Kind::Energy, 0.0)],
-    input_priority: Some(11),
-    needs: &[Need::Least(Bar::Forte1, 60.0)],
+    casts: &[(Energy, 0.0)],
+    input_priority: 11,
+    needs: &[Need::Least(Forte1, 60.0)],
     ..FORTE_HEAVY
 };
 static SCATTERBLOOM: Action = Action {
     label: "Scatterbloom",
     plays: &[play(M1602, "1602102 AM_Burst_Attack03")],
-    input: Some(Input::Basic),
-    input_priority: Some(10),
+    input: Input::Basic,
+    input_priority: 10,
     after: &[&CHAOSCLEAVE],
     ..FORTE_HEAVY
 };
@@ -152,15 +151,15 @@ static FULL_CHAOSCLEAVE: Action = Action {
     label: "Chaoscleave (Full Energy)",
     plays: &[play(M1602, "1602103 AM_Burst_Attack02_FallPower")],
     bullets: HEALS_SELF,
-    input_priority: Some(12),
-    needs: &[Need::Least(Bar::Forte1, 120.0)],
+    input_priority: 12,
+    needs: &[Need::Least(Forte1, 120.0)],
     ..FORTE_HEAVY
 };
 static FULL_SCATTERBLOOM: Action = Action {
     label: "Scatterbloom (Full Energy)",
     plays: &[play(M1602, "1602104 AM_Burst_Attack03_FullPower")],
     also: &[Input::Basic],
-    input_priority: Some(10),
+    input_priority: 10,
     after: &[&FULL_CHAOSCLEAVE],
     ..FORTE_HEAVY
 };
@@ -175,7 +174,7 @@ static VINDICATION: Action = Action {
     label: "Vindication",
     cast: Cast::Intro,
     plays: &[play(M1602, "1602501 AM_SkillQte")],
-    casts: &[(Kind::Energy, 1000.0)],
+    casts: &[(Energy, 1000.0)],
     gear: READIES_EROSION,
     ..DANJIN_ACTION
 };
@@ -217,10 +216,10 @@ static CRIMSON_LIGHT: Gear = Gear {
         if let Some(hit) = f.hit()
             && f.runs(&CRIMSON_EROSION1)
         {
-            f.add_gain(&Gain { forte: [hit.gives[Kind::Forte1.bank().unwrap()], 0.0, 0.0], ..GAIN });
+            f.gain(&[(Forte1, hit.gives[Forte1])]);
         }
     }),
-    lost_on: Some(Trigger::Not(&FIRST_EROSION)),
+    lost_on: Trigger::Not(&FIRST_EROSION),
     ..BUFF
 };
 static INHERENT_2: Gear = Gear {

@@ -7,13 +7,10 @@ use crate::weapons::gauntlet::DAYBREAKERS_SPINE;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
 const LUUK_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..LUUK_ACTION };
-const DISSECTION: Action = Action { cast_position: MIDAIR, ..BASIC_ATTACK };
-const RESECTION: Action = Action { input: Some(Input::Jump), input_priority: None, ..DISSECTION };
-const AUREOLE_OF_EXECUTION: Action =
-    Action { cast: Cast::Skill, kind: Some(BASIC), input_priority: Some(1), ..LUUK_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..LUUK_ACTION };
+const DISSECTION: Action = Action { cast_position: Midair, ..BASIC_ATTACK };
+const RESECTION: Action = Action { input: Input::Jump, input_priority: 0, ..DISSECTION };
+const AUREOLE_OF_EXECUTION: Action = Action { cast: Cast::Skill, kind: BASIC, input_priority: 1, ..LUUK_ACTION };
 
 const UNTIL_SWAP: Gear = Gear { lost_on_swap: true, ..BUFF };
 static BREACH_NEXT: Gear = Gear { name: "Luuk: Aureole Breach Next", ..UNTIL_SWAP };
@@ -43,13 +40,13 @@ const SPEND_AUREOLE: Change = Change {
 static BA1: Action = Action {
     label: "Such is Light 1",
     plays: &[play(M1510, "1510001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
     Action { label: "Such is Light 2", plays: &[play(M1510, "1510002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Such is Light 3",
     plays: &[play(M1510, "1510003 AM_Attack03")],
@@ -67,22 +64,22 @@ static HA: Action = Action {
     label: "Such is Light",
     cast: Cast::Heavy,
     plays: &[play(M1510, "1510010 AM_AttackL")],
-    cast_position: GROUNDED,
-    end_position: MIDAIR,
+    cast_position: Grounded,
+    end_position: Midair,
     ..LUUK_ACTION
 };
 static DC: Action = Action {
     label: "Such is Light",
     cast: Cast::DodgeCounter,
     plays: &[play(M1510, "1510504 AM_Attack02_DodgeAttack")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..LUUK_ACTION
 };
 static MDC: Action = Action {
     label: "Such is Light (Mid-Air)",
     cast: Cast::DodgeCounter,
     plays: &[play(M1510, "1510504 AM_Skill01_Normal_DodgeAttack")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     gear: Gear { at_cast: &[Change { takes: &[own(&IMPALE_READY)], ..CHANGE }], ..BUFF },
     ..LUUK_ACTION
 };
@@ -91,7 +88,7 @@ static MA1: Action = Action {
     label: "Such is Light 1",
     plays: &[play(M1510, "1510101 AM_Weapon01_Attack01")],
     lacks: &[&IMPALE_READY],
-    input_priority: None,
+    input_priority: 0,
     ..DISSECTION
 };
 static MA2: Action = Action {
@@ -100,7 +97,7 @@ static MA2: Action = Action {
     after: &[&MA1, &BEFORE_INJECTION_OF_DAWN],
     ..DISSECTION
 };
-static MA2_SWAP_IN: Action = Action { cast_position: MIDAIR, ..on_input(&MA2, Input::SwapIn) };
+static MA2_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA2, Input::SwapIn) };
 static MA3: Action = Action {
     label: "Scythe: Dissection 3",
     plays: &[play(M1510, "1510103 AM_Weapon01_Attack03 ca655b52")],
@@ -126,10 +123,10 @@ static MA4: Action = Action {
     label: "Such is Light 4 Plunge",
     plays: &[play(M1510, "1510401 AM_AirAttack_End midair")],
     after: &[&MA3, &MA3R],
-    end_position: GROUNDED,
+    end_position: Grounded,
     ..DISSECTION
 };
-static MA4_HOLD: Action = Action { cast_position: MIDAIR, ..on_input(&MA4, Input::BasicHold) };
+static MA4_HOLD: Action = Action { cast_position: Midair, ..on_input(&MA4, Input::BasicHold) };
 const MIDAIR_CYCLE: &[&Action] = &[&MA1, &MA2, &MA3, &MA2R, &MA3R];
 
 static GOLDEN_REFLUX_COOLDOWN: Cooldown = Cooldown { frames: 60 * 8, charges: 2, upgrade: Some((&S5, 60 * 6, 3)) };
@@ -139,7 +136,7 @@ static GOLDEN_REFLUX: Action = Action {
     plays: &[play(M1510, "1510601 AM_Skill01_Normal")],
     cooldown: Some(0),
     shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN),
-    end_position: MIDAIR,
+    end_position: Midair,
     gear: STRAIN,
     ..LUUK_ACTION
 };
@@ -174,11 +171,11 @@ static GLARE: Action = Action {
 static GOLDEN_IMPALE: Action = Action {
     label: "Golden Impale",
     cast: Cast::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1510, "1510601 AM_Skill01_Normal 5f7e078f")],
     cooldown: Some(0),
-    input: Some(Input::Basic),
-    input_priority: Some(11),
+    input: Input::Basic,
+    input_priority: 11,
     holds: &[&IMPALE_READY],
     gear: Gear { at_cast: &[Change { takes: &[own(&IMPALE_READY)], ..CHANGE }], ..BUFF },
     ..LUUK_ACTION
@@ -188,9 +185,9 @@ static GAVEL_OF_EARTHSHAKER: Action = Action {
     cast: Cast::Basic,
     node: Node::Forte,
     plays: &[play(M1510, "1510305 AM_Weapon01_Attack04_End midair")],
-    input_priority: Some(11),
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    input_priority: 11,
+    cast_position: Midair,
+    end_position: Grounded,
     holds: &[&GAVEL_READY],
     gear: Gear {
         on_cast: Some(|f| f.add_stamina(STAMINA_MAX)),
@@ -204,7 +201,7 @@ static ICHOR_DEPOSIT: Action = Action {
     label: "Skill - Ichor Deposit",
     end_skill: Some(0),
     node: Node::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     bullets: &[Bullet { mv: Some(15345.0), ..BULLET }],
     ..LUUK_ACTION
 };
@@ -214,9 +211,9 @@ const AUREATE: Trigger = Trigger::Action(&[&RING, &BREACH, &GLARE, &GAVEL_OF_EAR
 static WINTERS_MARGINS: Action = Action {
     label: "Rewritten in Winter's Margins",
     cast: Cast::Liberation,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1510, "1510801 AM_Burst01")],
-    end_position: MIDAIR,
+    end_position: Midair,
     gear: Gear { at_cast: &[Change { takes: &[own(&GAVEL_READY)], ..CHANGE }], ..BUFF },
     ..LUUK_ACTION
 };
@@ -224,22 +221,22 @@ static BEFORE_INJECTION_OF_DAWN: Action = Action {
     label: "Before Injection of Dawn",
     cast: Cast::Intro,
     plays: &[play(M1510, "1510701 AM_QTE")],
-    end_position: MIDAIR,
+    end_position: Midair,
     gear: STRAIN,
     ..LUUK_ACTION
 };
 static BOW_TO_THE_LAST_LIGHT: Action = Action {
     label: "Bow to the Last Light",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     end_skill: Some(0),
     bullets: &[Bullet { mv: Some(50000.0), ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[own(&GOLDEN_RULE)], ..CHANGE }], ..BUFF },
     ..LUUK_ACTION
 };
 static MIDAIR_BREAK: Action = Action {
-    end_position: MIDAIR,
-    anim_priority: Some(&[(0, 11), (90, 0)]),
+    end_position: Midair,
+    anim_priority: &[(0, 11), (90, 0)],
     ..tune_break(94, 70, &[break_hit(72, 72, 160000.0)])
 };
 
@@ -249,32 +246,29 @@ static AUREATE_JUDGE: Gear = Gear {
         if f.forte(1) <= 0.0 && !f.runs_any(&[&GAVEL_OF_EARTHSHAKER, &ICHOR_DEPOSIT, &TUNE_BREAK]) {
             f.revoke(&AUREATE_JUDGE);
         } else if f.runs_any(AUREOLES) {
-            f.add_gain(&forte(-10000.0));
+            f.gain(&[(Forte1, -10000.0)]);
         }
     }),
     on_hit: Some(|f| {
-        let gained = f.hit().map_or(0.0, |hit| hit.gives[Kind::Forte1.bank().unwrap()]);
+        let gained = f.hit().map_or(0.0, |hit| hit.gives[Forte1]);
         if gained > 0.0 {
-            f.add_gain(&forte(-gained));
+            f.gain(&[(Forte1, -gained)]);
         }
         if f.on_bullet(0) && (f.runs_any(AUREOLES) || f.runs(&GAVEL_OF_EARTHSHAKER)) {
-            f.add_gain(&Gain { offtune: 25200.0, ..GAIN });
+            f.gain(&[(Offtune, 25200.0)]);
         }
     }),
     stats: &[(MulMv, 110.0, ANY)],
     when: AUREATE,
     ..BUFF
 };
-const fn forte(n: f64) -> Gain {
-    Gain { forte: [n, 0.0, 0.0], ..GAIN }
-}
 static ENDNOTES: Gear = Gear {
     name: "Luuk: Endnotes on the Endgame",
     max_stacks: 3,
     stats: &[(MulMv, 25.0, ANY)],
     per_stack: true,
     when: Trigger::Action(&[&WINTERS_MARGINS]),
-    lost_after: Some(Trigger::Action(&[&WINTERS_MARGINS])),
+    lost_after: Trigger::Action(&[&WINTERS_MARGINS]),
     ..UNTIL_SWAP
 };
 static GOLDEN_RULE: Gear = Gear {
@@ -282,7 +276,7 @@ static GOLDEN_RULE: Gear = Gear {
     at_cast: &[Change {
         when: Trigger::Cast(&[Cast::Intro]),
         takes: &[own(&GOLDEN_RULE)],
-        gains: Some(Gain { concerto: 1200.0, ..forte(20000.0) }),
+        gains: &[(Concerto, 1200.0), (Forte1, 20000.0)],
         ..CHANGE
     }],
     ..BUFF
@@ -296,7 +290,7 @@ static INHERENT_2: Gear = Gear {
             f.apply(&UNCAUSED_DIAGNOSIS, 1);
         }
     }),
-    convert_late: Some(strain_amp),
+    converts: &[STRAIN_AMP],
     ..PIECE
 };
 static UNCAUSED_DIAGNOSIS: Gear = Gear {
@@ -306,11 +300,16 @@ static UNCAUSED_DIAGNOSIS: Gear = Gear {
     ..BUFF
 };
 // Late: a teammate's Tune Break Boost can itself come from a `convert` (Denia's).
-fn strain_amp(f: &Fight, row: &mut Row) {
-    if f.enemy_stacks(&STRAIN_INTERFERED) > 0 {
-        row.add(Amp, (5.0 * floored(row.get(TBB) / 10.0)).min(30.0), ANY);
-    }
-}
+const STRAIN_AMP: Convert = Convert {
+    when: Trigger::Enemy(&STRAIN_INTERFERED),
+    from: TBB,
+    step: 10.0,
+    per: 5.0,
+    most: 30.0,
+    to: (Amp, ANY),
+    late: true,
+    ..CONVERT
+};
 
 static S1: Gear = Gear {
     name: "Luuk S1: Gold Kindled in Ash",
@@ -322,7 +321,7 @@ static S2: Gear = Gear {
     name: "Luuk S2: Avalanche Roaring in Eyes",
     stats: &[(MulMv, 60.0, ANY)],
     when: Trigger::Action(&[&WINTERS_MARGINS]),
-    convert_late: Some(strain_amp),
+    converts: &[STRAIN_AMP],
     ..PIECE
 };
 static S3: Gear = Gear {
@@ -405,7 +404,7 @@ pub static LUUK_RESONATOR: Resonator = Resonator {
             if f.forte(1) >= 30000.0 {
                 f.apply(&AUREATE_JUDGE, 1);
             }
-            if f.me().position != MIDAIR || f.runs_any(MIDAIR_CYCLE) || f.runs_any(&[&RING, &BREACH]) {
+            if f.me().position != Midair || f.runs_any(MIDAIR_CYCLE) || f.runs_any(&[&RING, &BREACH]) {
                 return;
             }
             if let Some(last) = f.me().last_press.filter(|p| MIDAIR_CYCLE.iter().any(|a| p.is(a))) {

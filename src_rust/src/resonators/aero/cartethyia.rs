@@ -8,10 +8,8 @@ use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{DEFIERS_THORN, RED_SPRING};
 
 const CARTETHYIA_ACTION: Action = Action { element: AERO, scaling: Scaling::Hp, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..CARTETHYIA_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
-const MARK: Bullet = Bullet { element: Some(ANY), kind: Some(ANY), subtype: Some(ANY), ..BULLET };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..CARTETHYIA_ACTION };
+const MARK: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
 
 const SWORD_SHADOW: Gear = Gear { duration: Duration::Frames(60 * 20), ..BUFF };
 static SWORD_OF_DIVINITY: Gear = Gear { name: "Cartethyia: Sword of Divinity's Shadow", ..SWORD_SHADOW };
@@ -75,9 +73,9 @@ const FLEURDELYS_EROSION: Bullet = Bullet {
 static BA1: Action = Action {
     label: "Sword to Carve My Forms 1",
     plays: &[play(M1409, "1409001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&MANIFEST],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static DC: Action = Action {
@@ -89,9 +87,9 @@ static DC: Action = Action {
 static HA: Action = Action {
     label: "Sword to Carve My Forms",
     cast: Cast::Heavy,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1409, "1409041 AM_Hattack")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     bullets: &[
         Bullet { at: At::Hit(1), on_hit: Some(|f| take_sword(f, &SWORD_OF_DISCORD)), ..BULLET },
         Bullet { at: At::Hit(4), on_hit: Some(|f| leave_sword(f, &SWORD_OF_DISCORD)), ..BULLET },
@@ -117,8 +115,8 @@ const RECALL: Gear = Gear {
 };
 const PLUNGE: Action = Action {
     subtype: AERO_EROSION,
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     lacks: &[&MANIFEST],
     also: &[Input::SwapIn],
     gear: RECALL,
@@ -127,7 +125,7 @@ const PLUNGE: Action = Action {
 static PLUNGE0: Action = Action {
     label: "Plunging Attack",
     plays: &[play(M1409, "1409021 AM_AirAttack_End midair")],
-    input_priority: None,
+    input_priority: 0,
     ..PLUNGE
 };
 static PLUNGE1: Action = Action {
@@ -153,9 +151,9 @@ const PLUNGES: &[&Action] = &[&PLUNGE0, &PLUNGE1, &PLUNGE2, &PLUNGE3];
 static SWORD_TO_BEAR: Action = Action {
     label: "Sword to Bear Their Names",
     cast: Cast::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1409, "1409012 AM_Skill1")],
-    end_position: MIDAIR,
+    end_position: Midair,
     bullets: &[
         Bullet {
             at: At::Hit(4),
@@ -190,7 +188,7 @@ static BA2: Action = Action {
     after: &[&BA1, &PLUNGE0, &PLUNGE1, &PLUNGE2, &PLUNGE3, &SWORD_TO_MARK],
     ..BASIC_ATTACK
 };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, lacks: &[&MANIFEST], ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&MANIFEST], ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Sword to Carve My Forms 3",
     plays: &[play(M1409, "1409003 AM_Attack03")],
@@ -215,41 +213,40 @@ static BA4: Action = Action {
     ..BASIC_ATTACK
 };
 
-const IN_MANIFEST: Action =
-    Action { holds: &[&MANIFEST], node: Node::Forte, input_priority: Some(1), ..CARTETHYIA_ACTION };
+const IN_MANIFEST: Action = Action { holds: &[&MANIFEST], node: Node::Forte, input_priority: 1, ..CARTETHYIA_ACTION };
 const TEMPEST: Action = Action { cast: Cast::Basic, ..IN_MANIFEST };
 static TEMPEST1: Action = Action {
     label: "Tempest 1",
     plays: &[play(M1409, "1409201 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..TEMPEST
 };
 static TEMPEST_DODGE_COUNTER: Action = Action {
     label: "Tempest",
     cast: Cast::DodgeCounter,
     plays: &[play(M1409, "1409208 AM_Attack03_limitdodge")],
-    input_priority: None,
+    input_priority: 0,
     ..IN_MANIFEST
 };
 static UPWARD_CUT: Action = Action {
     label: "Tempest Upward Cut",
     plays: &[play(M1409, "1409260 AM_Jump_Start")],
-    input: Some(Input::Jump),
-    input_priority: None,
-    cast_position: GROUNDED,
-    end_position: MIDAIR,
+    input: Input::Jump,
+    input_priority: 0,
+    cast_position: Grounded,
+    end_position: Midair,
     ..TEMPEST
 };
 static MIDAIR_TEMPEST1: Action = Action {
     label: "Tempest 1",
     plays: &[play(M1409, "1409275 AM_AirAttack03_new")],
     also: &[Input::SwapIn],
-    input_priority: None,
-    cast_position: MIDAIR,
+    input_priority: 0,
+    cast_position: Midair,
     bullets: &[
-        Bullet { at: At::Hit(1), gives: &[(Kind::Forte2, 3.0)], ..BULLET },
-        Bullet { at: At::Hit(2), gives: &[(Kind::Forte2, 3.0)], ..BULLET },
+        Bullet { at: At::Hit(1), gives: &[(Forte2, 3.0)], ..BULLET },
+        Bullet { at: At::Hit(2), gives: &[(Forte2, 3.0)], ..BULLET },
     ],
     ..TEMPEST
 };
@@ -257,41 +254,41 @@ static MIDAIR_TEMPEST2: Action = Action {
     label: "Tempest 2",
     plays: &[play(M1409, "1409279 AM_AirAttack04_new")],
     after: &[&MIDAIR_TEMPEST1],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(3), ..EROSION_BURST }],
     ..TEMPEST
 };
 static MIDAIR_TEMPEST3: Action = Action {
     label: "Tempest 3",
     plays: &[play(M1409, "1409272 AM_AirAttack02_End midair")],
-    input: Some(Input::BasicHold),
-    input_priority: None,
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    input: Input::BasicHold,
+    input_priority: 0,
+    cast_position: Midair,
+    end_position: Grounded,
     ..TEMPEST
 };
 static TEMPEST_HEAVY: Action = Action {
     label: "Tempest",
     cast: Cast::Heavy,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1409, "1409211 AM_HAtt01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..IN_MANIFEST
 };
 static TEMPEST_ENHANCED: Action = Action {
     label: "Tempest (Enhanced)",
     cast: Cast::Heavy,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1409, "1409212 AM_AttackH_chracter")],
-    input: Some(Input::Basic),
+    input: Input::Basic,
     after: &[&TEMPEST_HEAVY],
     bullets: &[FLEURDELYS_EROSION],
     ..IN_MANIFEST
 };
 static UPWARD_CUT_AFTER_HEAVY: Action = Action {
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&TEMPEST_ENHANCED],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     holds: &[&MANIFEST],
     ..on_input(&UPWARD_CUT, Input::Basic)
 };
@@ -300,7 +297,7 @@ static SWORD_TO_ANSWER: Action = Action {
     label: "Sword to Answer Waves' Call",
     cast: Cast::Skill,
     plays: &[play(M1409, "1409253 AM_DAttack02")],
-    end_position: MIDAIR,
+    end_position: Midair,
     gear: Gear { at_cast: &[Change { gives: &[own(&MAY_TEMPEST_READY)], ..CHANGE }], ..BUFF },
     ..IN_MANIFEST
 };
@@ -308,7 +305,7 @@ static MAY_TEMPEST: Action = Action {
     label: "May Tempest Break the Tides",
     cast: Cast::Skill,
     plays: &[play(M1409, "1409252 AM_DAttack03_End")],
-    input_priority: Some(2),
+    input_priority: 2,
     holds: &[&MAY_TEMPEST_READY],
     bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(5), ..EROSION_BURST }],
     gear: Gear { at_cast: &[Change { takes: &[own(&MAY_TEMPEST_READY)], ..CHANGE }], ..BUFF },
@@ -335,7 +332,7 @@ static TEMPEST3: Action = Action {
     ..TEMPEST
 };
 static TEMPEST3_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&MANIFEST], ..on_input(&TEMPEST3, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&MANIFEST], ..on_input(&TEMPEST3, Input::SwapIn) };
 static TEMPEST4: Action = Action {
     label: "Tempest 4",
     plays: &[play(M1409, "1409204 AM_Attack04")],
@@ -364,10 +361,10 @@ static BLADE_OF_HOWLING_SQUALL: Action = Action {
     label: "Blade of Howling Squall",
     cast: Cast::Liberation,
     plays: &[play(M1409, "1409281 AM_Burst02")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte2, 120.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte2, 120.0)],
     holds: &[&MANIFEST],
-    casts: &[(Kind::Forte2, -120.0)],
+    casts: &[(Forte2, -120.0)],
     bullets: &[
         Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..MARK },
         Bullet {
@@ -408,10 +405,9 @@ static OUTRO_SKILL: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[team(&WINDS_DIVINE_BLESSING)], ..CHANGE }], ..BUFF },
     ..CARTETHYIA_ACTION
 };
-static CARTETHYIA_BREAK: Action =
-    Action { input_priority: Some(0), lacks: &[&MANIFEST], ..tune_break(91, 70, SWORD_BREAK) };
+static CARTETHYIA_BREAK: Action = Action { input_priority: 0, lacks: &[&MANIFEST], ..tune_break(91, 70, SWORD_BREAK) };
 static FLEURDELYS_BREAK: Action =
-    Action { input_priority: Some(0), holds: &[&MANIFEST], ..tune_break(94, 64, BROADBLADE_BREAK) };
+    Action { input_priority: 0, holds: &[&MANIFEST], ..tune_break(94, 64, BROADBLADE_BREAK) };
 
 static HEART_OF_VIRTUE: Gear = Gear { name: "Cartethyia: Heart of Virtue", ..BUFF };
 static MANDATE_OF_DIVINITY: Gear = Gear {
@@ -441,7 +437,7 @@ static TRUEST_WISHES: Gear = Gear {
     stats: &[(HealingReceived, 20.0, ANY)],
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Liberation]), Trigger::If(|f| f.me().resonator.id == ROVER_AERO)]),
-        gains: Some(Gain { forte: [0.0, 25.0, 0.0], ..GAIN }),
+        gains: &[(Forte2, 25.0)],
         ..CHANGE
     }],
     ..BUFF

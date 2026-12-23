@@ -13,22 +13,20 @@ use crate::weapons::battlepass::FEATHER_EDGE;
 use crate::weapons::standard::{BLOODPACT_AERO_AMP, BLOODPACTS_PLEDGE};
 
 const ROVER_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..ROVER_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
-const MARK: Bullet = Bullet { element: Some(ANY), kind: Some(ANY), ..BULLET };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ROVER_ACTION };
+const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 const HEAL_MARK: Bullet = Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..MARK };
 
 static BA1: Action = Action {
     label: "Wind Cutter 1",
     plays: &[play(M1408, "1408001 AM_W_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
     Action { label: "Wind Cutter 2", plays: &[play(M1408, "1408002 AM_W_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static HA: Action =
     Action { label: "Wind Cutter", cast: Cast::Heavy, plays: &[play(M1408, "1408101 AM_W_Attack10")], ..ROVER_ACTION };
 static BA3: Action = Action {
@@ -40,10 +38,10 @@ static BA3: Action = Action {
 static MA: Action = Action {
     label: "Wind Cutter Plunge",
     plays: &[play(M1408, "1408007 AM_AirAttack_End02 midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     also: &[Input::SwapIn],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA4: Action = Action {
@@ -63,7 +61,7 @@ static RAZOR_WIND: Action = Action {
     cast: Cast::Heavy,
     plays: &[play(M1408, "1408103 AM_W_Attack04_1")],
     after: &[&BA3, &DC, &HA],
-    end_position: MIDAIR,
+    end_position: Midair,
     ..ROVER_ACTION
 };
 
@@ -71,8 +69,8 @@ static AWAKENING_GALE: Action = Action {
     label: "Awakening Gale",
     cast: Cast::Skill,
     plays: &[play(M1408, "1408201 AM_Skill01")],
-    cast_position: GROUNDED,
-    end_position: MIDAIR,
+    cast_position: Grounded,
+    end_position: Midair,
     ..ROVER_ACTION
 };
 const CONVERTS_TO_EROSION: Bullet = Bullet {
@@ -92,7 +90,7 @@ static SKYFALL_SEVERANCE: Action = Action {
     label: "Skyfall Severance",
     cast: Cast::Skill,
     plays: &[play(M1408, "1408204 AM_W_Attack11")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     bullets: &[
         Bullet { at: At::Hit(1), ..CONVERTS_TO_EROSION },
         Bullet { at: At::Hit(2), ..CONVERTS_TO_EROSION },
@@ -119,8 +117,8 @@ static UNBOUND_FLOW1: Action = Action {
     cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1408, "1408202 AM_Skill02")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 120.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 120.0)],
     bullets: &[
         Bullet {
             on_hit: Some(|f| {
@@ -154,13 +152,12 @@ const UNBOUND_FLOW2_DEF: Action = Action {
     cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1408, "1408203 AM_Skill03")],
-    input_priority: Some(2),
+    input_priority: 2,
     after: &[&UNBOUND_FLOW1],
     ..ROVER_ACTION
 };
 static UNBOUND_FLOW2: Action = UNBOUND_FLOW2_DEF;
-static UNBOUND_FLOW2_SWAP: Action =
-    Action { input: Some(Input::None), form_of: Some(&UNBOUND_FLOW2), ..UNBOUND_FLOW2_DEF };
+static UNBOUND_FLOW2_SWAP: Action = Action { input: Input::None, form_of: Some(&UNBOUND_FLOW2), ..UNBOUND_FLOW2_DEF };
 
 static OMEGA_STORM: Action = Action {
     label: "Omega Storm",
@@ -173,11 +170,11 @@ static RELENTLESS_SQUALL: Action = Action {
     label: "Relentless Squall",
     cast: Cast::Intro,
     plays: &[play(M1408, "1408401 AM_SkillQTE")],
-    end_position: MIDAIR,
+    end_position: Midair,
     ..ROVER_ACTION
 };
 const CLOUDBURST_DANCE: Action =
-    Action { kind: Some(SKILL), node: Node::Forte, cast_position: MIDAIR, bullets: &[HEAL_MARK], ..BASIC_ATTACK };
+    Action { kind: SKILL, node: Node::Forte, cast_position: Midair, bullets: &[HEAL_MARK], ..BASIC_ATTACK };
 static CLOUDBURST_DANCE1: Action = Action {
     label: "Cloudburst Dance 1",
     plays: &[play(M1408, "1408005 AM_W_Attack05")],
@@ -187,7 +184,7 @@ static CLOUDBURST_DANCE1: Action = Action {
 static CLOUDBURST_DANCE2: Action = Action {
     label: "Cloudburst Dance 2",
     plays: &[play(M1408, "1408006 AM_W_Attack06")],
-    input_priority: Some(2),
+    input_priority: 2,
     after: &[&CLOUDBURST_DANCE1],
     ..CLOUDBURST_DANCE
 };

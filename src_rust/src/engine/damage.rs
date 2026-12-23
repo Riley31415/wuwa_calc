@@ -1,9 +1,32 @@
+use std::ops::Range;
+
+use super::fight::Fight;
 use super::stats::{Row, Scaling, Stat, floored};
 
 const DOT: f64 = 3674.0;
 const TUNE: f64 = 10027.0;
 const OWN_DEF: f64 = 1520.0;
 const ENEMY_DEF: f64 = 1592.0;
+
+// All a hit's damage comes to but for its member's main stats and substats, which play the same fight whatever they are.
+pub struct Hit {
+    // On the game clock.
+    pub at: i32,
+    pub row: usize,
+    pub who: usize,
+    pub mv: f64,
+    pub stats: Row,
+    // What those have a part in, in `Fight::converted`.
+    pub converts: Range<usize>,
+}
+impl Fight {
+    pub fn hit_with(&self, hit: &Hit, echoes: &Row) -> (Row, Dealt) {
+        let mut row = hit.stats.plus(echoes);
+        self.converted[hit.converts.clone()].iter().for_each(|(convert, stacks)| convert.pay(*stacks, &mut row));
+        let dealt = dealt(self.rows[hit.row].press.action.scaling, hit.mv, &row);
+        (row, dealt)
+    }
+}
 
 pub fn motion_value(mv: f64, row: &Row) -> f64 {
     (mv + row.get(Stat::AddMv)) * (1.0 + row.pct(Stat::MulMv))
@@ -78,7 +101,7 @@ pub fn dealt(scaling: Scaling, mv: f64, row: &Row) -> Dealt {
         (row.pct(Stat::CritRate), row.pct(Stat::CritDmg))
     };
 
-    let final_mv = (mv + row.get(Stat::AddMv)) * (1.0 + row.pct(Stat::MulMv)) / 10000.0;
+    let final_mv = motion_value(mv, row) / 10000.0;
     let plain = final_mv
         * floored(stat)
         * amp

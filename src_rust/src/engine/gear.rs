@@ -2,6 +2,7 @@ use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 use super::action::Action;
 use super::fight::Fight;
+use super::frames::Kind;
 use super::resonator::Resonator;
 use super::stats::*;
 
@@ -12,6 +13,7 @@ pub type StatHook = fn(&Fight, &mut Row);
 #[derive(Clone, Copy)]
 pub enum Trigger {
     Always,
+    Never,
     Cast(&'static [Cast]),
     Action(&'static [&'static Action]),
     // Its nth bullet, 0 the first and -1 the last.
@@ -55,6 +57,7 @@ impl Trigger {
     pub fn met(&self, f: &Fight) -> bool {
         match *self {
             Trigger::Always => true,
+            Trigger::Never => false,
             Trigger::Cast(casts) => casts.iter().any(|&c| f.casting(c)),
             Trigger::Action(actions) => actions.iter().any(|a| f.runs(a)),
             Trigger::Bullet(action, n) => f.runs(action) && f.on_bullet(n),
@@ -116,43 +119,16 @@ macro_rules! holders {
 }
 holders! { own = Own, team = Team, enemy = Enemy, next = Next, qte = Qte, qte_team = QteTeam }
 
-#[derive(Clone, Copy)]
-pub struct Gain {
-    pub energy: f64,
-    pub concerto: f64,
-    pub forte: [f64; 3],
-    pub offtune: f64,
-    pub direct_offtune: f64,
-}
-pub const GAIN: Gain = Gain { energy: 0.0, concerto: 0.0, forte: [0.0; 3], offtune: 0.0, direct_offtune: 0.0 };
-pub const fn energy(energy: f64) -> Option<Gain> {
-    Some(Gain { energy, ..GAIN })
-}
-pub const fn concerto(concerto: f64) -> Option<Gain> {
-    Some(Gain { concerto, ..GAIN })
-}
-impl Gain {
-    pub fn add(&mut self, by: &Gain) {
-        self.energy += by.energy;
-        self.concerto += by.concerto;
-        for i in 0..3 {
-            self.forte[i] += by.forte[i];
-        }
-        self.offtune += by.offtune;
-        self.direct_offtune += by.direct_offtune;
-    }
-}
-
 // Runs in this order: taken, given, gained, played.
 #[derive(Clone, Copy)]
 pub struct Change {
     pub when: Trigger,
     pub takes: &'static [Stacks],
     pub gives: &'static [Stacks],
-    pub gains: Option<Gain>,
+    pub gains: &'static [(Kind, f64)],
     pub plays: &'static [&'static Action],
 }
-pub const CHANGE: Change = Change { when: Trigger::Always, takes: &[], gives: &[], gains: None, plays: &[] };
+pub const CHANGE: Change = Change { when: Trigger::Always, takes: &[], gives: &[], gains: &[], plays: &[] };
 
 #[derive(Clone, Copy)]
 pub struct Pay {
@@ -163,6 +139,42 @@ pub struct Pay {
     pub by: Option<G>,
 }
 pub const PAY: Pay = Pay { when: Trigger::Always, stats: &[], per_stack: false, by: None };
+
+// What one stat gives another: `per` for every `step` it is past `over`, any part of one where that is 0.
+pub struct Convert {
+    pub when: Trigger,
+    // A base stat stands for its bonus and flat too.
+    pub from: Stat,
+    pub over: f64,
+    pub step: f64,
+    pub per: f64,
+    pub most: f64,
+    pub to: (Stat, Tag),
+    // For each stack of this they, the team and the enemy hold.
+    pub each: Option<G>,
+    // Reads what the others gave.
+    pub late: bool,
+    pub by: Option<G>,
+}
+pub const CONVERT: Convert = Convert {
+    when: Trigger::Always,
+    from: Stat::ER,
+    over: 0.0,
+    step: 0.0,
+    per: 0.0,
+    most: f64::INFINITY,
+    to: (Stat::DmgBonus, ANY),
+    each: None,
+    late: false,
+    by: None,
+};
+impl Convert {
+    pub fn pay(&self, stacks: f64, row: &mut Row) {
+        let past = (row.read(self.from) - self.over).max(0.0);
+        let steps = if self.step > 0.0 { floored(past / self.step) } else { past };
+        row.add(self.to.0, (self.per * steps).min(self.most) * stacks, self.to.1);
+    }
+}
 
 #[derive(Clone, Copy)]
 pub enum Fire {
@@ -250,10 +262,9 @@ pub struct Gear {
     pub every_cast: Option<Hook>,
     pub every_hit: Option<Hook>,
     pub apply: Option<StatHook>,
-    pub convert: Option<StatHook>,
-    pub convert_late: Option<StatHook>,
-    pub lost_on: Option<Trigger>,
-    pub lost_after: Option<Trigger>,
+    pub converts: &'static [Convert],
+    pub lost_on: Trigger,
+    pub lost_after: Trigger,
     pub lost_on_swap: bool,
     pub lost_with_it: &'static [G],
     pub barred_by: Option<G>,
@@ -284,10 +295,9 @@ pub const BUFF: Gear = Gear {
     every_cast: None,
     every_hit: None,
     apply: None,
-    convert: None,
-    convert_late: None,
-    lost_on: None,
-    lost_after: None,
+    converts: &[],
+    lost_on: Trigger::Never,
+    lost_after: Trigger::Never,
     lost_on_swap: false,
     lost_with_it: &[],
     barred_by: None,
@@ -319,6 +329,11 @@ pub const HANDOFF: Gear = Gear {
 pub const PIECE: Gear = Gear { worn: true, ..BUFF };
 // What a cast part or a bullet's own hooks run as.
 pub static NOTHING: Gear = BUFF;
+impl Default for G {
+    fn default() -> G {
+        &NOTHING
+    }
+}
 
 // The phases gear has something to run in, one bit each.
 pub mod phase {
@@ -330,10 +345,9 @@ pub mod phase {
     pub const CONSTANT: u32 = 1 << 5;
     pub const APPLY: u32 = 1 << 6;
     pub const CONVERT: u32 = 1 << 7;
-    pub const CONVERT_LATE: u32 = 1 << 8;
-    pub const DEALT: u32 = 1 << 9;
-    pub const END: u32 = 1 << 10;
-    pub const TICK: u32 = 1 << 11;
+    pub const DEALT: u32 = 1 << 8;
+    pub const END: u32 = 1 << 9;
+    pub const TICK: u32 = 1 << 10;
 }
 
 // A dense number given on first use, for O(1) lookups; 0 is gear nobody ever held. Phases sit in its high bits.
@@ -376,7 +390,7 @@ impl Gear {
             (
                 phase::CAST,
                 self.on_cast.is_some()
-                    || self.lost_on.is_some()
+                    || !matches!(self.lost_on, Trigger::Never)
                     || self.lost_on_swap
                     || !self.at_cast.is_empty()
                     || !self.grants.is_empty(),
@@ -386,44 +400,35 @@ impl Gear {
             (phase::INFLICT, self.grants.iter().any(|g| g.when.inflicts())),
             (phase::CONSTANT, own_stats && self.constant()),
             (phase::APPLY, own_stats && !self.constant() || !self.pays.is_empty() || self.apply.is_some()),
-            (phase::CONVERT, self.convert.is_some()),
-            (phase::CONVERT_LATE, self.convert_late.is_some()),
+            (phase::CONVERT, !self.converts.is_empty()),
             (phase::DEALT, self.on_dealt.is_some() || !self.after_hit.is_empty()),
-            (phase::END, self.on_end.is_some() || self.lost_after.is_some() || !self.at_end.is_empty()),
+            (
+                phase::END,
+                self.on_end.is_some() || !matches!(self.lost_after, Trigger::Never) || !self.at_end.is_empty(),
+            ),
             (phase::TICK, self.tick.is_some()),
         ];
         bits.iter().filter(|(_, used)| *used).fold(0, |all, (bit, _)| all | bit)
     }
 
     // `f.stacks` holds its stacks as the phase started.
-    pub fn pay(&self, f: &Fight, at: u32, row: &mut Row) {
+    pub fn pay(&self, f: &Fight, row: &mut Row) {
         let pay = |stats, when: &Trigger, per_stack: bool, row: &mut Row| {
             if when.met(f) {
                 row.pay(stats, if per_stack { f.stacks as f64 } else { 1.0 });
             }
         };
-        match at {
-            phase::CONSTANT => row.pay(self.stats, 1.0),
-            phase::APPLY => {
-                if !self.constant() {
-                    pay(self.stats, &self.when, self.per_stack, row);
-                }
-                for p in self.pays {
-                    match p.by {
-                        Some(by) => row.credit(by, |row| pay(p.stats, &p.when, p.per_stack, row)),
-                        None => pay(p.stats, &p.when, p.per_stack, row),
-                    }
-                }
-                if let Some(apply) = self.apply {
-                    apply(f, row);
-                }
+        if !self.constant() {
+            pay(self.stats, &self.when, self.per_stack, row);
+        }
+        for p in self.pays {
+            match p.by {
+                Some(by) => row.credit(by, |row| pay(p.stats, &p.when, p.per_stack, row)),
+                None => pay(p.stats, &p.when, p.per_stack, row),
             }
-            _ => {
-                let hook = if at == phase::CONVERT { self.convert } else { self.convert_late };
-                if let Some(hook) = hook {
-                    hook(f, row);
-                }
-            }
+        }
+        if let Some(apply) = self.apply {
+            apply(f, row);
         }
     }
     pub fn start(&'static self, f: &mut Fight) {
@@ -442,7 +447,7 @@ impl Gear {
             phase::END => (self.on_end, self.at_end),
             _ => (None, &[][..]),
         };
-        if at == phase::CAST && (self.lost_on_swap && f.press.swap_out || self.lost_on.is_some_and(|t| t.met(f))) {
+        if at == phase::CAST && (self.lost_on_swap && f.press.swap_out || self.lost_on.met(f)) {
             f.revoke(self);
         }
         if let Some(hook) = hook {
@@ -458,7 +463,7 @@ impl Gear {
         if at == phase::INFLICT {
             self.grant(f, true);
         }
-        if at == phase::END && self.lost_after.is_some_and(|t| t.met(f)) {
+        if at == phase::END && self.lost_after.met(f) {
             f.revoke(self);
         }
     }

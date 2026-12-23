@@ -10,9 +10,8 @@ use crate::weapons::rectifier::{LETHEAN_ELEGY, STRINGMASTER};
 use crate::weapons::standard::COSMIC_RIPPLES;
 
 const HAVOC_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const KIT_ACTION: Action = Action { renames: &[(Kind::Forte3, None)], ..HAVOC_ACTION };
+const KIT_ACTION: Action = Action { renames: &[(Forte3, Kind::None)], ..HAVOC_ACTION };
 const BASIC_ATTACK: Action = Action { cast: Cast::Basic, ..KIT_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
 
 static REINCARNATE: Gear = Gear { name: "Phrolova: Reincarnate", ..BUFF };
 static RESOLVING_CHORD: Gear = Gear { name: "Phrolova: Resolving Chord", ..BUFF };
@@ -61,29 +60,29 @@ const MAESTRO_TICK: i32 = 240;
 static ECHOES_SENT: Gear = BUFF;
 
 const GAINS_STRINGS: Bullet =
-    Bullet { at: At::Hit(1), gives: &[(Kind::Forte1, 1.0)], on_hit: Some(|f| gain_note(f, STRINGS_NOTE)), ..BULLET };
+    Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], on_hit: Some(|f| gain_note(f, STRINGS_NOTE)), ..BULLET };
 const GAINS_WINDS: Bullet = Bullet { on_hit: Some(|f| gain_note(f, WINDS_NOTE)), ..GAINS_STRINGS };
 
 static BA1: Action = Action {
     label: "Movement of Life and Death 1",
     plays: &[play(M1608, "1608001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
     label: "Movement of Life and Death 2",
     plays: &[play(M1608, "1608002 AM_Attack02")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA1, &HA],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&REINCARNATE, &MAESTRO, &CURTAIN_CALL_READY],
     ..BASIC_ATTACK
 };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Movement of Life and Death 3",
     plays: &[play(M1608, "1608003 AM_Attack03")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA2, &SUITE_OF_QUIETUS, &SUITE_OF_IMMORTALITY, &DC],
     bullets: &[GAINS_STRINGS],
     gear: GIVES_REINCARNATE,
@@ -92,12 +91,12 @@ static BA3: Action = Action {
 const MA_DEF: Action = Action {
     label: "Movement of Life and Death Plunge",
     plays: &[play(M1608, "1608007 AM_AirAttack01_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..BASIC_ATTACK
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static HA: Action = Action {
     label: "Movement of Life and Death",
     cast: Cast::Heavy,
@@ -119,14 +118,14 @@ static WHISPERS: Action = Action {
         Bullet {
             at: At::Frame(10),
             mv: Some(10597.0),
-            gives: &[(Kind::Energy, 667.0), (Kind::Offtune, 2132.0), (Kind::Forte1, 1.0)],
+            gives: &[(Energy, 667.0), (Offtune, 2132.0), (Forte1, 1.0)],
             ..GAINS_WINDS
         },
         Bullet {
             at: At::Frame(48),
             commit: Some(18),
             mv: Some(10597.0),
-            gives: &[(Kind::Energy, 667.0), (Kind::Offtune, 2132.0)],
+            gives: &[(Energy, 667.0), (Offtune, 2132.0)],
             ..BULLET
         },
     ],
@@ -135,7 +134,7 @@ static WHISPERS: Action = Action {
 };
 const REINCARNATED: Action = Action {
     node: Node::Forte,
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     holds: &[&REINCARNATE],
     gear: TAKES_REINCARNATE,
     ..KIT_ACTION
@@ -143,9 +142,9 @@ const REINCARNATED: Action = Action {
 static FATE_AND_FINALITY: Action = Action {
     label: "Movement of Fate and Finality",
     cast: Cast::Basic,
-    kind: Some(SKILL),
+    kind: SKILL,
     plays: &[play(M1608, "1608004 AM_AttackPro01")],
-    input_priority: Some(2),
+    input_priority: 2,
     bullets: &[GAINS_STRINGS],
     ..REINCARNATED
 };
@@ -153,7 +152,7 @@ static MURMURS: Action = Action {
     label: "Murmurs in a Haunting Dream",
     cast: Cast::Skill,
     plays: &[play(M1608, "1608102 AM_SkillPro01")],
-    input_priority: Some(1),
+    input_priority: 1,
     bullets: &[GAINS_WINDS],
     ..REINCARNATED
 };
@@ -161,11 +160,11 @@ static SCARLET_CODA: Action = Action {
     label: "Scarlet Coda",
     cast: Cast::Heavy,
     subcast: Cast::Echo,
-    kind: Some(SKILL),
+    kind: SKILL,
     plays: &[play(M1608, "1608006 AM_Attack04Pro")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 6.0)],
-    casts: &[(Kind::Forte1, -6.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 6.0)],
+    casts: &[(Forte1, -6.0)],
     cooldown: Some(60 * 25),
     bullets: &[Bullet { at: At::Hit(11), at_hit: &[Change { gives: &[own(&RESOLVING_CHORD)], ..CHANGE }], ..BULLET }],
     ..KIT_ACTION
@@ -175,10 +174,10 @@ const TAKES_CHORD: &[Change] = &[Change { takes: &[own(&RESOLVING_CHORD)], ..CHA
 static WALTZ: Action = Action {
     label: "Waltz of Forsaken Depths",
     cast: Cast::Liberation,
-    kind: Some(ANY),
+    kind: NONE,
     plays: &[play(M1608, "1608301 AM_Burst01")],
-    end_position: Some(Position::Midair),
-    empties: [true, false, false],
+    end_position: Midair,
+    empties: &[Forte1],
     holds: &[&RESOLVING_CHORD],
     gear: Gear {
         at_cast: TAKES_CHORD,
@@ -195,13 +194,13 @@ static CURTAIN_CALL: Action = Action {
     label: "Curtain Call",
     cast: Cast::Liberation,
     plays: &[play(M1608, "1608302 AM_Burst_NomalEnd")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     holds: &[&CURTAIN_CALL_OPEN],
     gear: Gear { at_cast: TAKES_CHORD, on_cast: Some(|f| end_maestro(f, false)), ..BUFF },
     ..KIT_ACTION
 };
 static CURTAIN_CALL_SWAP_IN: Action =
-    Action { input_priority: Some(2), holds: &[&CURTAIN_CALL_OPEN], ..on_input(&CURTAIN_CALL, Input::SwapIn) };
+    Action { input_priority: 2, holds: &[&CURTAIN_CALL_OPEN], ..on_input(&CURTAIN_CALL, Input::SwapIn) };
 
 static SUITE_OF_QUIETUS: Action = Action {
     label: "Suite of Quietus",
@@ -213,9 +212,9 @@ static SUITE_OF_QUIETUS: Action = Action {
 static SUITE_OF_IMMORTALITY: Action = Action {
     label: "Suite of Immortality",
     cast: Cast::Intro,
-    kind: Some(SKILL),
+    kind: SKILL,
     plays: &[play(M1608, "1608402 AM_SkillQte_Pro")],
-    empties: [true, false, false],
+    empties: &[Forte1],
     holds: &[&MAESTRO],
     gear: Gear { on_cast: Some(|f| end_maestro(f, false)), ..BUFF },
     ..KIT_ACTION
@@ -241,44 +240,44 @@ const fn blow(at: i32, mv: f64) -> Bullet {
 }
 const HECATE_MOVE: Action = Action {
     node: Node::Liberation,
-    kind: Some(ECHO),
-    input: Some(Input::Auto),
-    cast_priority: Some(2),
+    kind: ECHO,
+    input: Input::Auto,
+    cast_priority: 2,
     gear: Gear { on_end: Some(hecate_ended), ..BUFF },
     ..HAVOC_ACTION
 };
 const HECATE_1_DEF: Action = Action {
     label: "Basic - Hecate 1",
     end_skill: Some(40),
-    anim_priority: Some(&[(0, 2), (35, 0)]),
+    anim_priority: &[(0, 2), (35, 0)],
     bullets: &[blow(10, 2784.0)],
     ..HECATE_MOVE
 };
 const HECATE_2_DEF: Action = Action {
     label: "Basic - Hecate 2",
     end_skill: Some(49),
-    anim_priority: Some(&[(0, 2), (43, 0)]),
+    anim_priority: &[(0, 2), (43, 0)],
     bullets: &[blow(4, 1392.0), blow(22, 1392.0)],
     ..HECATE_MOVE
 };
 static HECATE_1: Action = HECATE_1_DEF;
 static HECATE_2: Action = HECATE_2_DEF;
 const ENHANCED: Action = Action {
-    cast_priority: Some(4),
+    cast_priority: 4,
     gear: Gear { at_cast: &[Change { gives: &[own(&AFTERSOUND)], ..CHANGE }], ..HECATE_MOVE.gear },
     ..HECATE_MOVE
 };
 const STRINGS_DEF: Action = Action {
     label: "Enhanced Hecate Strings",
     end_skill: Some(91),
-    anim_priority: Some(&[(0, 4), (90, 0)]),
+    anim_priority: &[(0, 4), (90, 0)],
     bullets: &[blow(26, 10438.0), blow(56, 24355.0)],
     ..ENHANCED
 };
 const WINDS_DEF: Action = Action {
     label: "Enhanced Hecate Winds",
     end_skill: Some(71),
-    anim_priority: Some(&[(0, 4), (70, 0)]),
+    anim_priority: &[(0, 4), (70, 0)],
     bullets: &[blow(26, 9916.0), blow(56, 23137.0)],
     ..ENHANCED
 };
@@ -291,8 +290,8 @@ static CADENZA: Action = CADENZA_DEF;
 static HBA1: Action = Action {
     label: "Hecate 1",
     cast: Cast::Basic,
-    input: Some(Input::Basic),
-    input_priority: Some(1),
+    input: Input::Basic,
+    input_priority: 1,
     holds: &[&MAESTRO],
     gear: BUFF,
     ..HECATE_1_DEF
@@ -300,8 +299,8 @@ static HBA1: Action = Action {
 static HBA2: Action = Action {
     label: "Hecate 2",
     cast: Cast::Basic,
-    input: Some(Input::Basic),
-    input_priority: Some(2),
+    input: Input::Basic,
+    input_priority: 2,
     after: &[&HBA1],
     holds: &[&MAESTRO],
     gear: BUFF,
@@ -309,10 +308,10 @@ static HBA2: Action = Action {
 };
 const COMMAND: Action = Action {
     cast: Cast::Basic,
-    input: Some(Input::Basic),
-    input_priority: Some(2),
+    input: Input::Basic,
+    input_priority: 2,
     after: &[&HBA2],
-    cast_priority: Some(4),
+    cast_priority: 4,
     gear: Gear {
         on_cast: Some(|f| {
             let enhanced = f.stacks_of(&HECATE_QUEUE) & ENHANCED_BITS;
@@ -349,14 +348,14 @@ static CADENZA_COMMAND: Action = Action {
 static HECATE_DODGE: Action = Action {
     label: "Hecate",
     end_skill: Some(20),
-    anim_priority: Some(&[(0, 6)]),
-    input_priority: Some(0),
+    anim_priority: &[(0, 6)],
+    input_priority: 0,
     holds: &[&MAESTRO],
     form_of: None,
     ..GROUND
 };
 static BREAK: Action =
-    Action { input_priority: Some(0), lacks: &[&MAESTRO], ..tune_break(90, 54, &[break_hit(56, 56, 160000.0)]) };
+    Action { input_priority: 0, lacks: &[&MAESTRO], ..tune_break(90, 54, &[break_hit(56, 56, 160000.0)]) };
 // static ENHANCED_HECATE: Action = Action {
 //     label: "Enhanced Hecate Resolver",
 //     resolve: Some(|f, _| {
@@ -592,7 +591,7 @@ static PHROLOVA_OUTRO: Gear = Gear {
 
 static APPARITION: Action = Action {
     label: "Hecate - Apparition of Beyond",
-    kind: Some(ECHO),
+    kind: ECHO,
     bullets: &[Bullet { at: At::Frame(70), commit: Some(0), mv: Some(21642.0), ..BULLET }],
     ..HAVOC_ACTION
 };

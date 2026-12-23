@@ -13,29 +13,28 @@ static AWAKENED_MIND: Gear = Gear { name: "Suoming: Awakened Mind", ..BUFF };
 static ENGRAVED_HEART_READY: Gear = Gear { name: "Suoming: Engraved Heart Ready", ..BUFF };
 
 const SUOMING_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
 
 const FURLED: Action = Action { cast: Cast::Basic, holds: &[&AWAKENED_MIND], ..SUOMING_ACTION };
 static BA1: Action = Action {
     label: "Furled Canopy 1",
     plays: &[play(M1312, "1312001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&DEEP_MIND],
     ..FURLED
 };
 static BA1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&AWAKENED_MIND], lacks: &[&DEEP_MIND], ..on_input(&BA1, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&AWAKENED_MIND], lacks: &[&DEEP_MIND], ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
     label: "Furled Canopy 2",
     plays: &[play(M1312, "1312002 AM_Attack02")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA1, &RIFT_CLEAVER],
     ..FURLED
 };
 static BA3: Action = Action {
     label: "Furled Canopy 3",
     plays: &[play(M1312, "1312003 AM_Attack03")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA2, &DC, &CRIMSON_GLEAM_PARRY],
     ..FURLED
 };
@@ -43,11 +42,11 @@ static MA: Action = Action {
     label: "Furled Canopy Plunge",
     cast: Cast::Basic,
     plays: &[play(M1312, "1312007 AM_AirAttack_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..SUOMING_ACTION
 };
-static MA_SWAP_IN: Action = Action { cast_position: Some(Position::Midair), ..on_input(&MA, Input::SwapIn) };
+static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
 static DC: Action =
     Action { label: "Furled Canopy", cast: Cast::DodgeCounter, plays: &[play(M1312, "1312004 AM_Attack02")], ..FURLED };
 
@@ -61,7 +60,7 @@ static RIFT_CLEAVER: Action = Action {
             if !f.is_held(&UNISON) {
                 return;
             }
-            f.add_gain(&Gain { concerto: -2000.0, ..GAIN });
+            f.gain(&[(Concerto, -2000.0)]);
             f.set_forte(1, 0.0);
             f.revoke(&UNISON);
             if f.is_held(&BOON_RESPONSE) {
@@ -84,17 +83,17 @@ static CRIMSON_GLEAM_PARRY: Action = Action {
     ..SUOMING_ACTION
 };
 
-const UNFURLED: Action = Action { cast: Cast::Basic, input_priority: Some(1), holds: &[&DEEP_MIND], ..SUOMING_ACTION };
+const UNFURLED: Action = Action { cast: Cast::Basic, input_priority: 1, holds: &[&DEEP_MIND], ..SUOMING_ACTION };
 static UBA1: Action = Action {
     label: "Unfurled Canopy 1",
     plays: &[play(M1312, "1312011 AM_Attack_II_01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&ENGRAVED_HEART_READY],
-    input_priority: None,
+    input_priority: 0,
     ..UNFURLED
 };
 static UBA1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&DEEP_MIND], ..on_input(&UBA1, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&DEEP_MIND], ..on_input(&UBA1, Input::SwapIn) };
 static UBA2: Action = Action {
     label: "Unfurled Canopy 2",
     plays: &[play(M1312, "1312012 AM_Attack_II_02")],
@@ -113,7 +112,7 @@ static UBA4: Action = Action {
     after: &[&UBA3, &CRIMSON_GLEAM_PARRY],
     ..UNFURLED
 };
-const WHIRLING_THUNDER: Action = Action { input: Some(Input::BasicHold), lacks: &[&ENGRAVED_HEART_READY], ..UNFURLED };
+const WHIRLING_THUNDER: Action = Action { input: Input::BasicHold, lacks: &[&ENGRAVED_HEART_READY], ..UNFURLED };
 static UHA1: Action = Action {
     label: "Unfurled Canopy: Whirling Thunder 1",
     plays: &[play(M1312, "1312021 AM_Attack_III_01")],
@@ -130,7 +129,7 @@ static UDC: Action = Action {
     label: "Unfurled Canopy",
     cast: Cast::DodgeCounter,
     plays: &[play(M1312, "1312015 AM_Attack_II_02")],
-    input_priority: None,
+    input_priority: 0,
     ..UNFURLED
 };
 const SEAL_MASTER_STAGES: Trigger = Trigger::Action(&[&UBA1, &UBA2, &UBA3, &UBA4, &UHA1, &UHA2]);
@@ -146,7 +145,7 @@ static LIBERATION_CAST: Action = Action {
 // Not COORDINATED: the game data does not mark it as coordinated damage.
 static THUNDER_CREST: Action = Action {
     label: "Liberation - Blight Rain, Miasmic Thunder",
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     bullets: &[Bullet { at: At::Frame(2), commit: Some(0), mv: Some(5965.0), ..BULLET }],
     field: true,
     ..SUOMING_ACTION
@@ -162,12 +161,12 @@ fn enter_deep_mind(f: &mut Fight) {
 }
 const FURLED_INTRO: Action = Action {
     cast: Cast::Intro,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1312, "1312040 AM_Skill_01_QTE")],
-    casts: &[(Kind::Concerto, 1000.0), (Kind::Forte1, 0.0)],
-    empties: [true, false, false],
+    casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
+    empties: &[Forte1],
     lacks: &[&DEEP_MIND],
-    end_position: GROUNDED,
+    end_position: Grounded,
     ..SUOMING_ACTION
 };
 static INTRO_FLASH_RIFT: Action = Action {
@@ -177,7 +176,7 @@ static INTRO_FLASH_RIFT: Action = Action {
 };
 static INTRO_SEALED_DELUSION: Action = Action {
     label: "Furled Canopy: Sealed Delusion (Unison)",
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&UNISON_INTRO],
     gear: Gear {
         on_cast: Some(|f| {
@@ -190,16 +189,16 @@ static INTRO_SEALED_DELUSION: Action = Action {
 };
 const UNFURLED_INTRO: Action = Action {
     cast: Cast::Intro,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1312, "1312040 AM_Attack_III_01_QTE")],
-    casts: &[(Kind::Concerto, 1000.0)],
+    casts: &[(Concerto, 1000.0)],
     ..SUOMING_ACTION
 };
 static INTRO_THUNDER_RENDING: Action =
     Action { label: "Unfurled Canopy: Thunder Rending", holds: &[&DEEP_MIND], ..UNFURLED_INTRO };
 static INTRO_WHIRLING_THUNDER: Action = Action {
     label: "Unfurled Canopy: Whirling Thunder (Unison)",
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&DEEP_MIND, &UNISON_INTRO],
     gear: Gear { on_cast: Some(respond_to_unison), ..BUFF },
     ..UNFURLED_INTRO
@@ -209,10 +208,10 @@ const INTROS: Trigger =
 
 const FULL_FORTE: Action = Action {
     cast: Cast::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     node: Node::Forte,
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 800.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 800.0)],
     ..SUOMING_ACTION
 };
 static SEALED_DELUSION: Action = Action {
@@ -239,9 +238,9 @@ static ENGRAVED_HEART: Action = Action {
         play(M1312, "1312031 AM_Attack_01_SP_Loop_L"),
         play(M1312, "1312031 AM_Attack_01_SP_End"),
     ],
-    input: Some(Input::SkillHold),
+    input: Input::SkillHold,
     also: &[Input::Skill, Input::BasicHold, Input::Basic],
-    input_priority: Some(2),
+    input_priority: 2,
     holds: &[&ENGRAVED_HEART_READY],
     gear: Gear {
         at_cast: &[Change { takes: &[own(&DEEP_MIND), own(&ENGRAVED_HEART_READY)], ..CHANGE }],
@@ -278,9 +277,9 @@ static CANOPY_RUMBLE_CAST: Action = OUTRO_DEF;
 static CANOPY_RUMBLE_UNISON: Action = Action {
     label: "Canopy Rumble (Unison)",
     form_of: Some(&CANOPY_RUMBLE_CAST),
-    casts: &[(Kind::Concerto, 0.0)],
+    casts: &[(Concerto, 0.0)],
     holds: &[&UNISON],
-    input_priority: Some(1),
+    input_priority: 1,
     ..OUTRO_DEF
 };
 
@@ -296,7 +295,7 @@ static RAIN_SOAKED_INHERENT: Gear = Gear {
     grants: &[Change { when: INTROS, gives: &[own(&RAIN_SOAKED_COVENANT)], ..CHANGE }],
     at_cast: &[Change {
         when: Trigger::Action(&[&INTRO_SEALED_DELUSION, &INTRO_WHIRLING_THUNDER]),
-        gains: concerto(1000.0),
+        gains: &[(Concerto, 1000.0)],
         ..CHANGE
     }],
     ..PIECE
@@ -308,7 +307,7 @@ static SEAL_MASTER: Gear = Gear {
         if f.is_held(&UNISON) && f.casting(Cast::Liberation) {
             f.revoke(&SEAL_MASTER);
         } else if SEAL_MASTER_STAGES.met(f) {
-            f.add_gain(&Gain { concerto: 500.0, ..GAIN });
+            f.gain(&[(Concerto, 500.0)]);
         }
         if f.runs(&UBA4) {
             f.chain_as(UBA1.press());

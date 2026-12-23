@@ -8,9 +8,7 @@ use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING};
 
 const ROVER_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..ROVER_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ROVER_ACTION };
 
 static DARK_SURGE: Gear = Gear {
     name: "Havoc Rover: Dark Surge",
@@ -19,7 +17,7 @@ static DARK_SURGE: Gear = Gear {
         every: Every::Frames(12),
         first: Some(2.0),
         fire: Fire::Now(|f| {
-            f.add_gain(&Gain { forte: [-2.0, 0.0, 0.0], ..GAIN });
+            f.gain(&[(Forte1, -2.0)]);
             if f.forte(1) <= 0.0 {
                 f.revoke(&DARK_SURGE);
             }
@@ -32,14 +30,14 @@ static DARK_SURGE: Gear = Gear {
 static BA1: Action = Action {
     label: "Tuneslayer 1",
     plays: &[play(M1604, "1604001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&DARK_SURGE],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
     Action { label: "Tuneslayer 2", plays: &[play(M1604, "1604002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, lacks: &[&DARK_SURGE], ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&DARK_SURGE], ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action =
     Action { label: "Tuneslayer 3", plays: &[play(M1604, "1604003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action =
@@ -49,13 +47,13 @@ static BA5: Action =
 static MA: Action = Action {
     label: "Plunging Attack",
     plays: &[play(M1604, "1604103 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     lacks: &[&DARK_SURGE],
-    end_position: GROUNDED,
-    input_priority: None,
+    end_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA_SWAP_IN: Action = Action { cast_position: MIDAIR, lacks: &[&DARK_SURGE], ..on_input(&MA, Input::SwapIn) };
+static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: &[&DARK_SURGE], ..on_input(&MA, Input::SwapIn) };
 static DC: Action = Action {
     label: "Tuneslayer",
     cast: Cast::DodgeCounter,
@@ -70,9 +68,9 @@ static DEVASTATION: Action = Action {
     cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1604, "1604106 AM_Ex_Skill01_01")],
-    input_priority: Some(1),
+    input_priority: 1,
     lacks: &[&DARK_SURGE],
-    needs: &[Need::Least(Bar::Forte1, 100.0)],
+    needs: &[Need::Least(Forte1, 100.0)],
     gear: Gear {
         at_cast: &[Change { gives: &[own(&DARK_SURGE)], ..CHANGE }],
         on_cast: Some(|f| {
@@ -86,18 +84,18 @@ static DEVASTATION: Action = Action {
 };
 
 const UMBRA: Action = Action { node: Node::Forte, holds: &[&DARK_SURGE], ..ROVER_ACTION };
-const UMBRA_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..UMBRA };
+const UMBRA_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..UMBRA };
 static EBA1: Action = Action {
     label: "Umbra 1",
     plays: &[play(M1604, "1604006 AM_Ex_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..UMBRA_BASIC
 };
 static EBA2: Action =
     Action { label: "Umbra 2", plays: &[play(M1604, "1604007 AM_Ex_Attack02")], after: &[&EBA1], ..UMBRA_BASIC };
 static EBA2_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&DARK_SURGE], ..on_input(&EBA2, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&DARK_SURGE], ..on_input(&EBA2, Input::SwapIn) };
 static EBA3: Action = Action {
     label: "Umbra 3",
     plays: &[play(M1604, "1604008 AM_Ex_Attack03")],
@@ -116,28 +114,28 @@ static EBA5: Action = Action {
 static EMA: Action = Action {
     label: "Umbra Plunge",
     plays: &[play(M1604, "1604107 AM_Ex_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
-    input_priority: None,
+    cast_position: Midair,
+    end_position: Grounded,
+    input_priority: 0,
     ..UMBRA_BASIC
 };
-static EMA_SWAP_IN: Action = Action { cast_position: MIDAIR, holds: &[&DARK_SURGE], ..on_input(&EMA, Input::SwapIn) };
+static EMA_SWAP_IN: Action = Action { cast_position: Midair, holds: &[&DARK_SURGE], ..on_input(&EMA, Input::SwapIn) };
 static EDC: Action =
     Action { label: "Umbra", cast: Cast::DodgeCounter, plays: &[play(M1604, "1604502 AM_LimitAttack02")], ..UMBRA };
 static EHA: Action = Action {
     label: "Umbra",
     cast: Cast::Heavy,
     plays: &[play(M1604, "1604123 AM_Skill01")],
-    input_priority: Some(2),
+    input_priority: 2,
     ..UMBRA
 };
 static THWACKBLADE: Action = Action {
     label: "Umbra: Thwackblade",
     cast: Cast::Heavy,
     plays: &[play(M1604, "1604124 AM_Ex_Skill01_02 命中")],
-    input: Some(Input::BasicHold),
+    input: Input::BasicHold,
     also: &[Input::Basic],
-    input_priority: Some(10),
+    input_priority: 10,
     after: &[&EHA],
     ..UMBRA
 };
@@ -154,7 +152,7 @@ static LIFETAKER: Action = Action {
     label: "Umbra: Lifetaker",
     cast: Cast::Skill,
     plays: &[play(M1604, "1604122 AM_Ex_Skill02 命中")],
-    input_priority: Some(1),
+    input_priority: 1,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     ..UMBRA
 };
@@ -168,13 +166,13 @@ static INSTANT_OF_ANNIHILATION: Action = Action {
     label: "Instant of Annihilation",
     cast: Cast::Intro,
     plays: &[play(M1604, "1604302 AM_SkillQte")],
-    end_position: MIDAIR,
+    end_position: Midair,
     ..ROVER_ACTION
 };
 static SOUNDWEAVER: Action = Action {
     label: "Soundweaver",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     bullets: &[Bullet { mv: Some(42990.0), ..BULLET }],
     ..ROVER_ACTION
 };
@@ -185,7 +183,7 @@ static INHERENT_2: Gear = Gear {
     name: "Inherent: Bleak Crescendo",
     at_hit: &[Change {
         when: Trigger::All(&[Trigger::Held(&DARK_SURGE), Trigger::Cast(&[Cast::Basic])]),
-        gains: energy(100.0),
+        gains: &[(Energy, 100.0)],
         ..CHANGE
     }],
     ..PIECE

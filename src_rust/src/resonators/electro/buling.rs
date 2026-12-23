@@ -10,7 +10,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::VARIATION;
 
 const BULING_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..BULING_ACTION };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..BULING_ACTION };
 
 static MINOR_YANG: Gear = Gear { name: "Buling: Minor Yang", ..BUFF };
 static MINOR_YIN: Gear = Gear { name: "Buling: Minor Yin", ..BUFF };
@@ -21,9 +21,9 @@ const GAINS_THUNDER: Gear = Gear { on_hit: Some(|f| gain_trigram(f, THUNDER)), .
 static BA1: Action = Action {
     label: "Hexagram Calls, Lightning Falls 1",
     plays: &[play(M1307, "1307001 AM_Attack01")],
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     also: &[Input::SwapIn],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
@@ -49,10 +49,10 @@ static BA4: Action = Action {
 static MA: Action = Action {
     label: "Hexagram Calls, Lightning Falls Plunge",
     plays: &[play(M1307, "1307022 AM_AirSkill01_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: Some(Position::Grounded),
+    cast_position: Midair,
+    end_position: Grounded,
     also: &[Input::SwapIn],
-    input_priority: None,
+    input_priority: 0,
     gear: GAINS_THUNDER,
     ..BASIC_ATTACK
 };
@@ -70,18 +70,13 @@ static TWIN_THUNDERS_READY: Gear = BUFF;
 
 const TRIGRAM_HEAVY: Action = Action {
     cast: Cast::Heavy,
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 2.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 2.0)],
     bullets: &[Bullet { on_hit: Some(|f| bank_minor(f, &MINOR_YANG, &MINOR_YIN)), ..SPENDS_TRIGRAMS }],
     ..BULING_ACTION
 };
-const SPENDS_TRIGRAMS: Bullet = Bullet {
-    at: At::Frame(40),
-    gives: &[(Kind::Concerto, 1500.0), (Kind::Forte1, -2.0)],
-    element: Some(ANY),
-    kind: Some(ANY),
-    ..BULLET
-};
+const SPENDS_TRIGRAMS: Bullet =
+    Bullet { at: At::Frame(40), gives: &[(Concerto, 1500.0), (Forte1, -2.0)], element: NONE, kind: NONE, ..BULLET };
 static HA_MOUNTAIN_OVER_THUNDER: Action = Action {
     label: "Mountain Over Thunder",
     plays: &[play(M1307, "1307011 AM_Attack_Hold01AB")],
@@ -96,7 +91,7 @@ static HA_THUNDER_OVER_MOUNTAIN: Action = Action {
 };
 static HA_TWIN_MOUNTAINS: Action = Action {
     label: "Twin Mountains",
-    kind: Some(ANY),
+    kind: NONE,
     plays: &[play(M1307, "1307013 AM_Attack_Hold02AA")],
     holds: &[&TWIN_MOUNTAINS_READY],
     bullets: &[Bullet {
@@ -110,7 +105,7 @@ static HA_TWIN_MOUNTAINS: Action = Action {
 };
 static HA_TWIN_THUNDERS: Action = Action {
     label: "Twin Thunders",
-    kind: Some(ANY),
+    kind: NONE,
     plays: &[play(M1307, "1307014 AM_Attack_Hold02BB")],
     holds: &[&TWIN_THUNDERS_READY],
     bullets: &[Bullet {
@@ -128,9 +123,9 @@ static TWIN_THUNDERS_HEALS: Gear =
 static GHOST_GATE_OMEN: Action = Action {
     label: "Ghost Gate Omen",
     cast: Cast::Heavy,
-    casts: &[(Kind::Stamina, -2000.0)],
-    cast_priority: Some(2),
-    empties: [true, false, false],
+    casts: &[(Stamina, -2000.0)],
+    cast_priority: 2,
+    empties: &[Forte1],
     gear: Gear { on_cast: Some(|f| set_trigrams(f, NO_TRIGRAMS)), ..BUFF },
     ..BULING_ACTION
 };
@@ -162,12 +157,12 @@ static HARMONY: Action = Action {
     label: "Flashing Thunder Spell - Harmony",
     cast: Cast::Liberation,
     plays: &[play(M1307, "1307051 AM_Burst01 c01fa921").first_hits(1)],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&YIN_YANG_BALANCE],
     shared_cooldown: Some(&LIBERATION_CD),
     bullets: &[Bullet {
-        element: Some(ANY),
-        kind: Some(ANY),
+        element: NONE,
+        kind: NONE,
         on_hit: Some(|f| {
             if f.is_held(&S5) {
                 inflict_flare(f, 6);
@@ -206,7 +201,7 @@ const fn pull(nth: i32) -> Bullet {
 static ARRAY_PULLS: Action = Action {
     label: "Liberation - Five Thunders Spell Array",
     node: Node::Forte,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     field: true,
     bullets: &[
         pull(0),
@@ -238,7 +233,7 @@ static SUMMON_AND_SMITE: Action = Action {
     plays: &[play(M1307, "1307061 AM_SkillQte")],
     bullets: &[
         Bullet { at: At::Hit(1), on_hit: Some(|f| inflict_flare(f, 4)), ..BULLET },
-        Bullet { element: Some(ANY), kind: Some(ANY), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET },
+        Bullet { element: NONE, kind: NONE, at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET },
     ],
     ..BULING_ACTION
 };
@@ -302,7 +297,7 @@ fn gain_trigram(f: &mut Fight, kind: i32) {
         trigrams >>= 2;
         n = 3;
     } else {
-        f.add_gain(&Gain { forte: [1.0, 0.0, 0.0], ..GAIN });
+        f.gain(&[(Forte1, 1.0)]);
     }
     set_trigrams(f, NO_TRIGRAMS | trigrams | kind << (2 * n));
 }
@@ -347,7 +342,7 @@ static S2: Gear = Gear {
             Trigger::Not(&Trigger::Held(&MINOR_YANG)),
             Trigger::Not(&Trigger::Held(&MINOR_YIN)),
         ]),
-        gains: energy(2500.0),
+        gains: &[(Energy, 2500.0)],
         ..CHANGE
     }],
     ..PIECE

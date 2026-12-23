@@ -11,9 +11,8 @@ use crate::weapons::rectifier::{LUMINOUS_HYMN, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES, OCEANS_GIFT};
 
 const PHOEBE_ACTION: Action =
-    Action { element: SPECTRO, scaling: Scaling::Atk, renames: &[(Kind::Forte1, None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..PHOEBE_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
+    Action { element: SPECTRO, scaling: Scaling::Atk, renames: &[(Forte1, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..PHOEBE_ACTION };
 
 static ABSOLUTION: Gear = Gear { name: "Phoebe: Absolution", ..BUFF };
 static CONFESSION: Gear = Gear { name: "Phoebe: Confession", ..BUFF };
@@ -27,13 +26,13 @@ const READIES_STARFLASH: Gear = Gear {
 static BA1: Action = Action {
     label: "O Come Divine Light 1",
     plays: &[play(M1506, "1506001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&RING_OF_MIRRORS],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, lacks: &[&RING_OF_MIRRORS], ..on_input(&BA1, Input::SwapIn) };
+    Action { cast_position: Grounded, lacks: &[&RING_OF_MIRRORS], ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
     label: "O Come Divine Light 2",
     plays: &[play(M1506, "1506002 AM_Attack02")],
@@ -57,13 +56,13 @@ static DC: Action = Action {
 static MA: Action = Action {
     label: "O Come Divine Light",
     plays: &[play(M1506, "1506020 AM_AirAttack_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: GROUNDED,
-    input_priority: None,
+    cast_position: Midair,
+    end_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA_SWAP_IN: Action = Action { cast_position: Some(Position::Midair), ..on_input(&MA, Input::SwapIn) };
-const HAS_PRAYER: &[Need] = &[Need::Least(Bar::Forte2, 1.0)];
+static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
+const HAS_PRAYER: &[Need] = &[Need::Least(Forte2, 1.0)];
 static HA: Action = Action {
     label: "O Come Divine Light",
     cast: Cast::Heavy,
@@ -77,12 +76,12 @@ const CHAMUELS_STAR: Action = Action { holds: &[&RING_OF_MIRRORS], ..BASIC_ATTAC
 static CHAMUELS_STAR1: Action = Action {
     label: "Chamuel's Star 1",
     plays: &[play(M1506, "1506004 AM_Attack01Ex")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..CHAMUELS_STAR
 };
 static CHAMUELS_STAR1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&RING_OF_MIRRORS], ..on_input(&CHAMUELS_STAR1, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&RING_OF_MIRRORS], ..on_input(&CHAMUELS_STAR1, Input::SwapIn) };
 static CHAMUELS_STAR2: Action = Action {
     label: "Chamuel's Star 2",
     plays: &[play(M1506, "1506005 AM_Attack02Ex")],
@@ -116,7 +115,7 @@ static TELEPORT: Action = Action {
     label: "To Where Light Shines (Teleport)",
     cast: Cast::Skill,
     plays: &[play(M1506, "1506102 AM_Skill05")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&TO_WHERE_LIGHT_SHINES],
     holds: &[&RING_OF_MIRRORS],
     cooldown: Some(42),
@@ -125,7 +124,7 @@ static TELEPORT: Action = Action {
 
 const ENTERS_MODE: Action = Action {
     node: Node::Forte,
-    needs: &[Need::Most(Bar::Forte2, 0.0)],
+    needs: &[Need::Most(Forte2, 0.0)],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE)], ..CHANGE }], ..BULLET }],
     ..PHOEBE_ACTION
 };
@@ -140,7 +139,7 @@ static UTTER_CONFESSION: Action = Action {
     label: "Utter Confession",
     cast: Cast::Skill,
     plays: &[play(M1506, "1506502 AM_Mode2")],
-    input: Some(Input::SkillHold),
+    input: Input::SkillHold,
     gear: Gear { at_cast: &[Change { takes: &[own(&ABSOLUTION)], gives: &[own(&CONFESSION)], ..CHANGE }], ..BUFF },
     ..ENTERS_MODE
 };
@@ -151,7 +150,7 @@ const STARFLASH_DEF: Action = Action {
     cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1506, "1506012 AM_Attack_HoldEx1")],
-    casts: &[(Kind::Forte2, -30.0)],
+    casts: &[(Forte2, -30.0)],
     holds: &[&STARFLASH_READY],
     needs: HAS_PRAYER,
     gear: STARFLASH_GEAR,
@@ -161,15 +160,15 @@ static STARFLASH: Action = STARFLASH_DEF;
 const AGAINST_FRAZZLE: Gear = Gear { stats: &[(Amp, 256.0, ANY)], when: Trigger::Enemy(&FRAZZLE), ..BUFF };
 static STARFLASH_ABSOLUTION: Action = Action {
     label: "Starflash (Absolution)",
-    input_priority: Some(2),
+    input_priority: 2,
     holds: &[&ABSOLUTION, &STARFLASH_READY],
-    casts: &[(Kind::Forte2, -15.0)],
+    casts: &[(Forte2, -15.0)],
     gear: Gear { at_cast: STARFLASH_GEAR.at_cast, ..AGAINST_FRAZZLE },
     ..STARFLASH_DEF
 };
 const STARFLASH_CONFESSION_DEF: Action = Action {
     label: "Starflash (Confession)",
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&CONFESSION, &STARFLASH_READY],
     lacks: &[&S3],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE).n(5)], ..CHANGE }], ..BULLET }],
@@ -199,11 +198,11 @@ static STARFLASH_RESOLVER: Action = Action {
     }),
     ..ACTION
 };
-const FREE: &[(Kind, f64)] = &[(Kind::Forte2, 0.0)];
+const FREE: &[(Kind, f64)] = &[(Forte2, 0.0)];
 static FREE_STARFLASH_ABSOLUTION: Action = Action {
     label: "Forte Heavy - Starflash (Ring of Mirrors, Absolution)",
     cast: Cast::None,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     casts: FREE,
     gear: AGAINST_FRAZZLE,
     ..STARFLASH_DEF
@@ -211,7 +210,7 @@ static FREE_STARFLASH_ABSOLUTION: Action = Action {
 static FREE_STARFLASH_CONFESSION: Action = Action {
     label: "Forte Heavy - Starflash (Ring of Mirrors, Confession)",
     cast: Cast::None,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     casts: FREE,
     gear: BUFF,
     ..STARFLASH_CONFESSION_DEF
@@ -219,7 +218,7 @@ static FREE_STARFLASH_CONFESSION: Action = Action {
 static FREE_STARFLASH_S3: Action = Action {
     label: "Forte Heavy - Starflash (Ring of Mirrors, S3 Confession)",
     cast: Cast::None,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     casts: FREE,
     gear: BUFF,
     ..STARFLASH_S3_DEF
@@ -240,7 +239,7 @@ const DAWN_DEF: Action = Action {
     label: "Dawn of Enlightenment",
     cast: Cast::Liberation,
     plays: &[play(M1506, "1506200 AM_Burst")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     bullets: &[DAWN_HIT],
     shared_cooldown: Some(&DAWN_COOLDOWN),
     ..PHOEBE_ACTION
@@ -249,7 +248,7 @@ static DAWN: Action = DAWN_DEF;
 static DAWN_ABSOLUTION: Action = Action {
     label: "Dawn of Enlightenment (Absolution)",
     plays: &[play(M1506, "1506200 AM_Burst 65bec1d9")],
-    input_priority: Some(2),
+    input_priority: 2,
     holds: &[&ABSOLUTION],
     lacks: &[&S1],
     ..DAWN_DEF
@@ -257,23 +256,23 @@ static DAWN_ABSOLUTION: Action = Action {
 static DAWN_ABSOLUTION_S1: Action = Action {
     label: "Dawn of Enlightenment (Absolution S1)",
     plays: &[play(M1506, "1506200 AM_Burst 65bec1d9")],
-    input_priority: Some(2),
+    input_priority: 2,
     holds: &[&ABSOLUTION, &S1],
-    bullets: &[Bullet { mv: Some(232926.0), gives: &[(Kind::Offtune, 48000.0)], ..DAWN_HIT }],
+    bullets: &[Bullet { mv: Some(232926.0), gives: &[(Offtune, 48000.0)], ..DAWN_HIT }],
     ..DAWN_DEF
 };
 static DAWN_CONFESSION: Action = Action {
     label: "Dawn of Enlightenment (Confession)",
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&CONFESSION],
     lacks: &[&S1],
     ..DAWN_DEF
 };
 static DAWN_CONFESSION_S1: Action = Action {
     label: "Dawn of Enlightenment (Confession S1)",
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&CONFESSION, &S1],
-    bullets: &[Bullet { mv: Some(76304.0), gives: &[(Kind::Offtune, 84000.0)], ..DAWN_HIT }],
+    bullets: &[Bullet { mv: Some(76304.0), gives: &[(Offtune, 84000.0)], ..DAWN_HIT }],
     ..DAWN_DEF
 };
 static DAWN_RESOLVER: Action = Action {
@@ -299,7 +298,7 @@ static GOLDEN_GRACE: Action =
 static ATTENTIVE_HEART: Action = Action {
     label: "Attentive Heart",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     plays: &[play(M1506, "1506400 AM_ExitSkill")],
     gear: Gear {
         pays: &[

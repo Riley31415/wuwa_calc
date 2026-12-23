@@ -43,6 +43,12 @@ pub enum Stat {
     SubtypeUniqueAmp2,
     SubtypeDamageReduce,
 }
+impl Stat {
+    // Whether main stats and substats leave it as it is.
+    pub const fn off_echoes(self) -> bool {
+        matches!(self, Stat::TBB | Stat::OfftuneBuildup)
+    }
+}
 pub const STATS: usize = Stat::SubtypeDamageReduce as usize + 1;
 
 // One word holds a hit's tags: Attribute in bits 0-5, Type in 6-11, Subtype in 12-17.
@@ -64,7 +70,15 @@ tags! {
     COORDINATED = 1 << SUBTYPE, SPECTRO_FRAZZLE = 2 << SUBTYPE, AERO_EROSION = 3 << SUBTYPE,
     FUSION_BURST = 4 << SUBTYPE, GLACIO_CHAFE = 5 << SUBTYPE, ELECTRO_FLARE = 6 << SUBTYPE,
 }
+// Of no element, type or subtype, where ANY on a bullet takes its action's, and on an action its cast's.
+pub const NONE: Tag = Tag(1 << 18);
 impl Tag {
+    pub const fn or(self, other: Tag) -> Tag {
+        if self.0 == ANY.0 { other } else { self }
+    }
+    pub const fn word(element: Tag, kind: Tag, subtype: Tag) -> u32 {
+        (element.0 | kind.0 | subtype.0) & !NONE.0
+    }
     pub const fn is_subtype(self) -> bool {
         self.0 >> SUBTYPE != 0
     }
@@ -103,6 +117,11 @@ impl Row {
     pub const fn new(word: u32) -> Row {
         Row { of: [0.0; STATS], word, log: None }
     }
+    pub fn paid(word: u32, lines: &[StatLine]) -> Row {
+        let mut row = Row::new(word);
+        row.pay(lines, 1.0);
+        row
+    }
     pub fn get(&self, stat: Stat) -> f64 {
         self.of[stat as usize]
     }
@@ -113,6 +132,9 @@ impl Row {
         let b = base as usize;
         let (whole, bonus) = (self.of[b].floor(), self.of[b + Stat::BonusAtk as usize]);
         whole + floored(whole * bonus / 100.0) + self.of[b + Stat::FlatAtk as usize]
+    }
+    pub fn read(&self, stat: Stat) -> f64 {
+        if matches!(stat, Stat::BaseAtk | Stat::BaseHp | Stat::BaseDef) { self.fold(stat) } else { self.get(stat) }
     }
     pub fn add(&mut self, stat: Stat, value: f64, tag: Tag) {
         if !tag.tags(self.word) {
@@ -143,8 +165,12 @@ impl Row {
         lines(self);
         self.log.iter_mut().flatten().skip(from).for_each(|(by, _)| *by = Some(gear));
     }
-    pub fn plus(&self, other: &Row, times: f64) -> Row {
-        Row { of: std::array::from_fn(|k| self.of[k] + other.of[k] * times), word: self.word, log: None }
+    // Its log goes on there.
+    pub fn shown_with(&mut self, lines: &[StatLine]) -> Row {
+        Row { log: self.log.take(), ..self.plus(&Row::paid(self.word, lines)) }
+    }
+    pub fn plus(&self, other: &Row) -> Row {
+        Row { of: std::array::from_fn(|k| self.of[k] + other.of[k]), word: self.word, log: None }
     }
     pub fn pay(&mut self, lines: &[StatLine], stacks: f64) {
         for &(stat, value, tag) in lines {
@@ -170,13 +196,16 @@ pub enum Rarity {
     FreeS0,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Position {
+    // Either, or as it was.
+    #[default]
+    Any,
     Grounded,
     Midair,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Cast {
     Basic,
     Heavy,
@@ -190,6 +219,7 @@ pub enum Cast {
     AirDodge,
     Outro,
     TuneBreak,
+    #[default]
     None,
     Jump,
     ConcordResponse,
@@ -259,8 +289,15 @@ pub enum Input {
     Auto,
     // Nobody's press: a summon, a field's hit, a wait.
     None,
+    // Whatever its cast is on.
+    Any,
 }
 pub const INPUTS: usize = Input::None as usize + 1;
+impl Position {
+    pub fn or(self, other: Position) -> Position {
+        if self == Position::Any { other } else { self }
+    }
+}
 impl Input {
     pub const fn held(self) -> bool {
         matches!(self, Input::BasicHold | Input::SkillHold | Input::LiberationHold)

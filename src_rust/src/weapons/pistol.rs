@@ -207,7 +207,7 @@ pub static LULLABY: [Weapon; 5] = ranks!(R => {
         duration: Duration::Frames(60 * 30),
         stats: &[(BonusAtk, [16.0, 20.0, 24.0, 28.0, 32.0][R], ANY)],
         when: Trigger::Team(&SOOTHED_SOUL),
-        lost_on: Some(Trigger::Not(&Trigger::Team(&SOOTHED_SOUL))),
+        lost_on: Trigger::Not(&Trigger::Team(&SOOTHED_SOUL)),
         ..BUFF
     };
     static SOOTHED_SOUL: Gear = Gear {

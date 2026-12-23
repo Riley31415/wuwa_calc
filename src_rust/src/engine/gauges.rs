@@ -1,7 +1,53 @@
-use super::action::FULL_CONCERTO;
-use super::fight::{Fight, Stop};
-use super::gear::Gain;
+use std::ops::{Add, AddAssign, Index, IndexMut, Sub};
+
+use super::fight::{Fight, Member};
+use super::frames::Kind;
 use super::tunebreak::MAX_OFFTUNE;
+
+const KINDS: usize = Kind::None as usize + 1;
+// A member's own: up to its last Forte bar.
+const OWN: usize = Kind::Forte3 as usize + 1;
+
+#[derive(Clone, Copy, Default)]
+pub struct Bars(pub [f64; KINDS]);
+impl Bars {
+    pub const NONE: Bars = Bars([0.0; KINDS]);
+    pub fn of(gains: &[(Kind, f64)]) -> Bars {
+        let mut out = Bars::NONE;
+        gains.iter().for_each(|&(kind, n)| out[kind] += n);
+        out
+    }
+}
+impl Index<Kind> for Bars {
+    type Output = f64;
+    fn index(&self, kind: Kind) -> &f64 {
+        &self.0[kind as usize]
+    }
+}
+impl IndexMut<Kind> for Bars {
+    fn index_mut(&mut self, kind: Kind) -> &mut f64 {
+        &mut self.0[kind as usize]
+    }
+}
+impl Add for Bars {
+    type Output = Bars;
+    fn add(mut self, by: Bars) -> Bars {
+        self += by;
+        self
+    }
+}
+impl AddAssign for Bars {
+    fn add_assign(&mut self, by: Bars) {
+        self.0.iter_mut().zip(by.0).for_each(|(n, by)| *n += by);
+    }
+}
+impl Sub for Bars {
+    type Output = Bars;
+    fn sub(mut self, by: Bars) -> Bars {
+        self.0.iter_mut().zip(by.0).for_each(|(n, by)| *n -= by);
+        self
+    }
+}
 
 // Fills past `cap` freely (0: no cap), but a spend starts from the cap, and a gain on a bar below 0 starts from 0: a
 // shortfall is never paid off.
@@ -27,19 +73,22 @@ struct Window {
     got: Energy,
     spent: Energy,
 }
-// The constant ER a member needs for every Liberation of the fight to find its bar full.
+// What a member's bar took and gave, for the constant ER that fills it for every Liberation of the fight.
 #[derive(Default)]
 pub struct Regen {
-    pub constant: f64,
-    pub worst: f64,
-    // How much of the constant is over what it takes: the bar shown leaves it out.
-    pub spare: f64,
-    // Gives the run up as soon as it falls short.
-    pub guard: bool,
     got: Energy,
     windows: Vec<Window>,
 }
 impl Regen {
+    // `scaled` is what the constant ER multiplies.
+    pub fn bank(&mut self, scaled: f64, flat: f64) {
+        if flat < 0.0 {
+            self.windows.push(Window { got: std::mem::take(&mut self.got), spent: Energy { scaled, flat } });
+        } else {
+            self.got.scaled += scaled;
+            self.got.flat += flat;
+        }
+    }
     fn holds(&self, max: f64, er: f64) -> bool {
         let mut bar = max;
         self.windows.iter().all(|w| {
@@ -48,26 +97,10 @@ impl Regen {
             bar >= -1e-9
         })
     }
-    pub fn share(&mut self, scaled: f64) {
-        self.got.scaled += scaled;
-    }
-    // The need, where this spends and the bar can't fall below empty from here back to the start.
-    fn bank(&mut self, max: f64, scaled: f64, flat: f64) -> Option<f64> {
-        if flat >= 0.0 {
-            self.got.scaled += scaled;
-            self.got.flat += flat;
-            return None;
-        }
-        let spent = Energy { scaled, flat };
-        self.windows.push(Window { got: std::mem::take(&mut self.got), spent });
-        let want = if self.holds(max, self.worst) { 0.0 } else { self.least(max) };
-        self.worst = self.worst.max(want);
-        Some(want)
-    }
-    fn least(&self, max: f64) -> f64 {
+    pub fn need(&self, max: f64) -> f64 {
         let scaled: f64 = self.windows.iter().map(|w| w.got.scaled + w.spent.scaled).sum();
         let (mut lo, mut hi) = (0.0, 1000.0);
-        if scaled <= 0.0 {
+        if scaled <= 0.0 || self.holds(max, lo) {
             return 0.0;
         }
         if self.holds(max, hi) {
@@ -80,46 +113,32 @@ impl Regen {
     }
 }
 
+impl Member {
+    pub fn bank(&mut self, moved: &Bars) {
+        for k in 0..OWN {
+            self.bars.0[k] = bank(self.bars.0[k], moved.0[k], self.caps.0[k]);
+        }
+    }
+}
 impl Fight {
-    // `scaled` is the energy the constant ER multiplies.
-    pub(super) fn bank_regen(&mut self, who: usize, scaled: f64, flat: f64) {
-        let m = &mut self.members[who];
-        if let Some(need) = m.er.bank(m.resonator.max_energy, scaled, flat)
-            && m.er.guard
-            && need > m.er.constant + 1e-9
-            && self.stop.is_none()
-        {
-            self.stop = Some(Stop::Energy { who, need });
-        }
-    }
     // Inside a press it goes in with what the press gives; outside one, at once.
-    // Banked now, where `add_gain` in a press's cast waits for the rest of it.
-    pub fn bank_concerto(&mut self, n: f64) {
-        let was = self.traced_bars();
-        let m = &mut self.members[self.who];
-        m.concerto = bank(m.concerto, n, FULL_CONCERTO);
-        self.trace_loose(was);
-    }
-    pub fn add_gain(&mut self, gain: &Gain) {
+    pub fn gain(&mut self, gains: &[(Kind, f64)]) {
         if self.gaining {
-            self.gain.add(gain);
-            self.trace_gain(gain);
-            return;
+            let gains = Bars::of(gains);
+            self.gained += gains;
+            self.trace_gain(gains);
+        } else {
+            self.bank_now(gains);
         }
-        let was = self.traced_bars();
+    }
+    pub fn bank_now(&mut self, gains: &[(Kind, f64)]) {
+        let (was, gains) = (self.traced_bars(), Bars::of(gains));
         let m = &mut self.members[self.who];
-        let r = m.resonator;
-        if gain.energy != 0.0 {
-            m.energy = bank(m.energy, gain.energy, r.max_energy);
+        m.bank(&gains);
+        if gains[Kind::Energy] != 0.0 {
+            m.regen.bank(0.0, gains[Kind::Energy]);
         }
-        m.concerto = bank(m.concerto, gain.concerto, FULL_CONCERTO);
-        for i in 0..3 {
-            m.forte[i] = bank(m.forte[i], gain.forte[i], r.max_forte[i]);
-        }
-        if gain.energy != 0.0 {
-            self.bank_regen(self.who, 0.0, gain.energy);
-        }
-        self.offtune = bank(self.offtune, gain.direct_offtune, MAX_OFFTUNE);
+        self.offtune = bank(self.offtune, gains[Kind::DirectOfftune], MAX_OFFTUNE);
         self.trace_loose(was);
     }
 }

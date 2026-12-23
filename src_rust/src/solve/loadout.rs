@@ -176,12 +176,13 @@ impl Pick {
         let sequences = of.sequences.iter().take(self.sequence).copied();
         own.into_iter().chain(set.pieces()).chain(sequences).chain(of.mode).chain(matrix)
     }
-    // What nothing in a fight changes, outside its gear.
-    pub fn stats(self, of: &'static Loadout, tier: usize) -> Vec<StatLine> {
-        let (kit, own) = (of.kit(), of.resonator.stats.iter());
-        let mains = kit.mainstats[self.mainstat].iter().flat_map(|m| m.lines());
-        let subs = self.spread(of).tiers[tier].lines.iter();
-        own.chain(INNATE).copied().chain(mains).chain(subs.chain(of.sets[self.set].mainslot.stats).copied()).collect()
+    // What it always has but for its main stats and substats, outside its gear.
+    pub fn base(self, of: &'static Loadout) -> Vec<StatLine> {
+        [of.resonator.stats, INNATE, of.sets[self.set].mainslot.stats].concat()
+    }
+    pub fn echoes(self, of: &'static Loadout, tier: usize) -> Vec<StatLine> {
+        let mains = of.kit().mainstats[self.mainstat].iter().flat_map(|m| m.lines());
+        mains.chain(self.spread(of).tiers[tier].lines.iter().copied()).collect()
     }
     // The same lines, by what they come from.
     pub fn worn(self, of: &'static Loadout, tier: usize) -> Vec<Worn> {
@@ -197,10 +198,12 @@ impl Pick {
     }
     // What it always has of a stat.
     pub fn constant(self, of: &'static Loadout, tier: usize, stat: Stat) -> f64 {
-        let sum = |lines: &[StatLine]| {
-            lines.iter().filter(|(s, _, tag)| *s == stat && *tag == ANY).map(|(_, n, _)| n).sum::<f64>()
-        };
-        sum(&self.stats(of, tier)) + self.gear(of).filter(|g| g.constant()).map(|g| sum(g.stats)).sum::<f64>()
+        self.bare(of, stat) + total(&self.echoes(of, tier), stat)
+    }
+    // The same without its main stats and substats.
+    pub fn bare(self, of: &'static Loadout, stat: Stat) -> f64 {
+        let gear = self.gear(of).filter(|g| g.constant()).map(|g| total(g.stats, stat));
+        total(&self.base(of), stat) + gear.sum::<f64>()
     }
     // How many ER substats it takes to have that much ER, and what the loadout asks for.
     pub fn er_rolls(self, of: &'static Loadout, need: f64) -> i32 {
@@ -211,4 +214,7 @@ impl Pick {
         }
         base + (((need - self.constant(of, 0, ER)) / spread.er_roll).ceil() as i32).max(0)
     }
+}
+fn total(lines: &[StatLine], stat: Stat) -> f64 {
+    lines.iter().filter(|(s, _, tag)| *s == stat && *tag == ANY).map(|(_, n, _)| n).sum()
 }

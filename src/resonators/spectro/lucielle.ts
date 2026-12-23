@@ -67,10 +67,10 @@ const MA = lucielleAction("Rod Technique Plunge", timed(FRAMES["1513601 AM_DownA
 const QuickDrawFlash = lucielleAction("Quick Draw: Flash", timed(FRAMES["1513201 AM_Attack_Hold01_End"],
   { cast: Cast.Heavy, input: Input.None }));
 const QuickDrawPerfect = lucielleAction("Quick Draw: Perfect", timed(FRAMES["1513201 AM_Attack_Hold01_End03"],
-  { cast: Cast.Heavy, input: Input.None, atCast: { when: () => isHeld(QUICK_DRAW_DUEL), takes: [() => QUICK_DRAW_DUEL],
-    plays: [() => QuickDrawDuel] } }));
+  { cast: Cast.Heavy, castPosition: Position.Grounded, bullets: [{ hit: -1, atHit: {
+    when: () => isHeld(QUICK_DRAW_DUEL), takes: [() => QUICK_DRAW_DUEL], plays: [() => QuickDrawDuel] } }] }));
 const QuickDrawOvercharge = lucielleAction("Quick Draw: Overcharge", timed(FRAMES["1513201 AM_Attack_Hold01_End02"],
-  { cast: Cast.Heavy, castPosition: Position.Grounded }));
+  { cast: Cast.Heavy, input: Input.None }));
 
 const Skill = lucielleAction("Rod Technique", timed(FRAMES["1513301 AM_Skill01"], { cast: Cast.Skill, lacks: STORM,
     updateBuffs: () => {
@@ -319,7 +319,7 @@ export const LUCIELLE_RESONATOR = new Resonator({
   element: Attribute.Spectro,
   weapon: WeaponType.Pistols,
   color: "#e8b66a",
-  actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, QuickDrawOvercharge, Skill, WC1, WC1.swapIn(), WC1InForm,
+  actions: [BA1, BA1.swapIn(), BA2, BA3, MA, MA.swapIn(), DC, QuickDrawPerfect, Skill, WC1, WC1.swapIn(), WC1InForm,
     WC1Chained, WC2, WC3,
     Shock, Liberation, LiberationWatch, Intro, Outro, TuneBreak],
   maxEnergy: 17500,

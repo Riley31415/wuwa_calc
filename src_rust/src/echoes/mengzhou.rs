@@ -14,7 +14,7 @@ pub static MYRIAD_SNARE: Action = Action {
     element: FUSION,
     scaling: Scaling::Hp,
     bullets: &[
-        blow(43, 0, 1020.0, &[(Kind::Energy, 380.0)]),
+        blow(43, 0, 1020.0, &[(Energy, 380.0)]),
         blow(43, 0, 37.0, &[]),
         blow(49, 0, 37.0, &[]),
         blow(55, 0, 37.0, &[]),
@@ -67,11 +67,11 @@ pub static CALAMITY_EFFIGY_MAINSLOT: Mainslot = Mainslot {
 pub static CALAMITY_EFFIGY: Action = Action {
     label: "Calamity Effigy",
     mainslot: Some(&CALAMITY_EFFIGY_MAINSLOT.gear),
-    end_position: Some(Position::Grounded),
+    end_position: Grounded,
     cooldown: Some(60 * 25),
     element: AERO,
     scaling: Scaling::Atk,
-    bullets: &[blow(80, 61, 40500.0, &[(Kind::Energy, 562.0)])],
+    bullets: &[blow(80, 61, 40500.0, &[(Energy, 562.0)])],
     ..transform(106, Some(96))
 };
 
@@ -105,12 +105,12 @@ pub static THOUSAND_PUPPET_PAVILION_MAINSLOT: Mainslot = Mainslot {
 pub static THOUSAND_PUPPET_PAVILION: Action = Action {
     label: "Thousand-Puppet Pavilion",
     mainslot: Some(&THOUSAND_PUPPET_PAVILION_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     end_skill: Some(12),
     element: HAVOC,
     scaling: Scaling::Atk,
-    bullets: &[blow(47, 0, 10944.0, &[(Kind::Energy, 152.0)])],
+    bullets: &[blow(47, 0, 10944.0, &[(Energy, 152.0)])],
     gear: Gear { on_cast: Some(|f| f.hold(&BLADES_OF_THOUSAND_MEMORIES, 4)), ..BUFF },
     ..PSEUDO_TRANSFORM
 };
@@ -118,8 +118,8 @@ pub static BLADE_OF_THOUSAND_MEMORIES: Action = Action {
     label: "Echo - Blade of Thousand Memories",
     element: HAVOC,
     scaling: Scaling::Atk,
-    kind: Some(ECHO),
-    bullets: &[blow(20, 20, 4104.0, &[(Kind::Energy, 57.0)])],
+    kind: ECHO,
+    bullets: &[blow(20, 20, 4104.0, &[(Energy, 57.0)])],
     ..ACTION
 };
 static BLADE_GAP: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
@@ -175,7 +175,7 @@ pub static FORBIDDEN_BASTION: Action = Action {
     cooldown: Some(60 * 20),
     element: GLACIO,
     scaling: Scaling::Atk,
-    bullets: &[blow(78, 0, 23760.0, &[(Kind::Energy, 330.0)])],
+    bullets: &[blow(78, 0, 23760.0, &[(Energy, 330.0)])],
     ..SUMMON
 };
 
@@ -203,11 +203,11 @@ pub static SUHSIN: Action = Action {
     element: ELECTRO,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(58, 0, 2736.0, &[(Kind::Energy, 38.0)]),
-        blow(63, 0, 2736.0, &[(Kind::Energy, 38.0)]),
-        blow(67, 0, 2736.0, &[(Kind::Energy, 38.0)]),
-        blow(73, 0, 2736.0, &[(Kind::Energy, 38.0)]),
-        blow(93, 0, 16416.0, &[(Kind::Energy, 228.0)]),
+        blow(58, 0, 2736.0, &[(Energy, 38.0)]),
+        blow(63, 0, 2736.0, &[(Energy, 38.0)]),
+        blow(67, 0, 2736.0, &[(Energy, 38.0)]),
+        blow(73, 0, 2736.0, &[(Energy, 38.0)]),
+        blow(93, 0, 16416.0, &[(Energy, 228.0)]),
     ],
     ..SUMMON
 };
@@ -217,14 +217,14 @@ pub static SOULFRAYER_MAINSLOT: Mainslot =
 pub static SOULFRAYER: Action = Action {
     label: "Soulfrayer",
     mainslot: Some(&SOULFRAYER_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     element: ELECTRO,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(240, 0, 9118.0, &[(Kind::Energy, 126.0)]),
-        blow(257, 0, 9118.0, &[(Kind::Energy, 126.0)]),
-        blow(274, 0, 9118.0, &[(Kind::Energy, 126.0)]),
+        blow(240, 0, 9118.0, &[(Energy, 126.0)]),
+        blow(257, 0, 9118.0, &[(Energy, 126.0)]),
+        blow(274, 0, 9118.0, &[(Energy, 126.0)]),
     ],
     gear: Gear { at_cast: &[Change { gives: &[next(&SOULFRAYER_OUTRO)], ..CHANGE }], ..BUFF },
     ..SUMMON
@@ -289,7 +289,7 @@ pub static FORMRENDER: Action = Action {
     cooldown: Some(60 * 20),
     element: FUSION,
     scaling: Scaling::Atk,
-    bullets: &[blow(68, 0, 27360.0, &[(Kind::Energy, 380.0)])],
+    bullets: &[blow(68, 0, 27360.0, &[(Energy, 380.0)])],
     ..SUMMON
 };
 
@@ -318,6 +318,6 @@ pub static TINGED_YEARNING_UNISON: Gear = Gear {
     name: "Flower of Tinged Yearning 5pc (unison)",
     stats: &[(BonusAtk, 15.0, ANY)],
     when: Trigger::Team(&TINGED_YEARNING_TEAM),
-    lost_on: Some(Trigger::Not(&Trigger::Team(&TINGED_YEARNING_TEAM))),
+    lost_on: Trigger::Not(&Trigger::Team(&TINGED_YEARNING_TEAM)),
     ..BUFF
 };

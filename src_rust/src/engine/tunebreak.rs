@@ -1,4 +1,4 @@
-use super::action::{ACTION, Action, At, BLOCKS, BULLET, Bar, Blocks, Bullet, Need, P};
+use super::action::{ACTION, Action, At, BLOCKS, BULLET, Blocks, Bullet, Need, P};
 use super::body::is_plain_dodge;
 use super::fight::Fight;
 use super::frames::Kind;
@@ -27,7 +27,13 @@ static BREAK_COOLDOWN: Gear = Gear {
     name: "Tune Break Cooldown",
     duration: Duration::Frames(180),
     // Last of the stats, to cancel every Buildup Rate; direct off-tune still lands.
-    convert_late: Some(|_, row| row.add(Stat::OfftuneBuildup, -row.get(Stat::OfftuneBuildup), ANY)),
+    converts: &[Convert {
+        from: Stat::OfftuneBuildup,
+        per: -1.0,
+        to: (Stat::OfftuneBuildup, ANY),
+        late: true,
+        ..CONVERT
+    }],
     ..BUFF
 };
 static BREAK_QUEUED: Gear = BUFF;
@@ -85,7 +91,7 @@ pub static TUNE_BREAK_ENEMY: Gear = Gear {
         }
     }),
     on_hit: Some(|f| {
-        if f.is_active() && f.bullet.is_some_and(|n| f.press.shots[n].gives[Kind::Offtune.bank().unwrap()] > 0.0) {
+        if f.is_active() && f.bullet.is_some_and(|n| f.press.shots[n].gives[Kind::Offtune] > 0.0) {
             f.show_button();
         }
     }),
@@ -98,12 +104,12 @@ pub const ANY_BREAK: Action = Action {
     element: PHYSICAL,
     scaling: Scaling::Tune,
     cast: Cast::TuneBreak,
-    kind: Some(BREAK_TYPE),
-    input: Some(Input::TuneBreak),
+    kind: BREAK_TYPE,
+    input: Input::TuneBreak,
     needs: &[BREAK_FILLED],
-    cast_priority: Some(11),
+    cast_priority: 11,
     casts: &[(Kind::Offtune, -MAX_OFFTUNE)],
-    end_position: Some(Position::Grounded),
+    end_position: Position::Grounded,
     gear: Gear {
         on_cast: Some(|f| {
             let press = f.press;
@@ -115,7 +121,7 @@ pub const ANY_BREAK: Action = Action {
 };
 const BREAK_TYPE: Tag = super::stats::BREAK;
 
-pub const BREAK_FILLED: Need = Need::Least(Bar::Offtune, MAX_OFFTUNE);
+pub const BREAK_FILLED: Need = Need::Least(Kind::Offtune, MAX_OFFTUNE);
 pub const fn break_hit(at: i32, commit: i32, mv: f64) -> Bullet {
     Bullet { at: At::Frame(at), commit: Some(commit), mv: Some(mv), ..BULLET }
 }
@@ -206,10 +212,10 @@ impl Fight {
                 return (at == view.position).then_some(tb);
             }
             let stand = next.action.cast_position;
-            if stand.is_some() && stand != at {
+            if stand != Position::Any && stand != at {
                 return None;
             }
-            if !keeps && (stand.is_some() || next.end_position.is_some()) {
+            if !keeps && (stand != Position::Any || next.end_position != Position::Any) {
                 break;
             }
         }
@@ -275,15 +281,16 @@ pub fn broke_into(f: &Fight, interfered: G) -> bool {
     f.runs(&TUNE_BREAK) && f.applied(interfered) > 0
 }
 // Everybody's payout while the enemy is in Tune Strain - Interfered.
-pub const STRAIN_PAYOUT: Gear = Gear {
-    convert_late: Some(|f, row| {
-        let stacks = f.enemy_stacks(&STRAIN_INTERFERED);
-        if stacks > 0 && !f.is_type(BREAK_TYPE) {
-            row.add(Stat::UniqueAmp2, 0.12 * row.get(Stat::TBB) * stacks as f64, ANY);
-        }
-    }),
-    ..BUFF
+pub const STRAIN_CONVERT: Convert = Convert {
+    when: Trigger::Not(&Trigger::Type(&[BREAK_TYPE])),
+    from: Stat::TBB,
+    per: 0.12,
+    to: (Stat::UniqueAmp2, ANY),
+    each: Some(&STRAIN_INTERFERED),
+    late: true,
+    ..CONVERT
 };
+pub const STRAIN_PAYOUT: Gear = Gear { converts: &[STRAIN_CONVERT], ..BUFF };
 pub static CONCORD_RESPONDER: Gear = BUFF;
 // Asked on every hit: the first to land in a marker's second spends a stack, and everybody responds to it.
 pub fn concord_response(f: &mut Fight, response: &'static Action) {

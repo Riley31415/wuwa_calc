@@ -46,7 +46,7 @@ export const RED_SPRING = refinements((r, rank) => {
     weaponType: WeaponType.Sword, name: `Red Spring${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     afterHit: stackEvery(60, onType(Type.Basic), RED_SPRING_BASIC),
-    grants: [{ on: consumedConcerto, buff: RED_SPRING_CONSUME }],
+    atCast: { when: consumedConcerto, gives: [RED_SPRING_CONSUME] },
   });
 });
 

@@ -15,7 +15,7 @@ macro_rules! concerto_weapon {
                     stats: &[(BaseAtk, 337.5, ANY), (ER, 51.84, ANY)],
                     at_cast: &[Change {
                         when: Trigger::All(&[Trigger::Cast(&[Cast::Skill]), Trigger::Not(&Trigger::Held(&GAP))]),
-                        gains: concerto([800.0, 1000.0, 1200.0, 1400.0, 1600.0][R]),
+                        gains: &[(Concerto, [800.0, 1000.0, 1200.0, 1400.0, 1600.0][R])],
                         gives: &[own(&GAP)],
                         ..CHANGE
                     }],

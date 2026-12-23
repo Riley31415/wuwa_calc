@@ -1,10 +1,12 @@
 use std::fmt;
 
-use super::action::{Action, DESPAWN_TIME, NEVER, P, Shot};
+use super::action::{Action, DESPAWN_TIME, FULL_CONCERTO, NEVER, P, Shot, Timing};
 use super::clock::Clock;
 use super::cooldowns::Spent;
-use super::gauges::Regen;
-use super::gear::{Change, Duration, G, GAIN, Gain, Holder, Hook, NOTHING, Stacks, phase};
+use super::damage::Hit;
+use super::frames::Kind;
+use super::gauges::{Bars, Regen};
+use super::gear::{Change, Convert, Duration, G, Holder, Hook, NOTHING, Stacks, phase};
 use super::pool::{Held, Pool};
 use super::resonator::{Moves, Resonator};
 use super::rotation::Chain;
@@ -17,8 +19,9 @@ use super::tunebreak::Placed;
 use super::watch::Watch;
 
 // Which of a press's moments runs: all of it at once, or its cast, one bullet, its end.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Part {
+    #[default]
     Whole,
     Cast,
     Hit(usize),
@@ -118,21 +121,13 @@ pub struct Played {
     // The next press came out of it, before or as it ended.
     pub cut: bool,
 }
-pub struct Damage {
-    pub at: i32,
-    pub row: usize,
-    pub who: usize,
-    pub avg: f64,
-    // Where what it comes to on each of their other builds starts in `Fight::rated`.
-    pub rated: usize,
-}
 
 pub struct Member {
     pub resonator: &'static Resonator,
     pub moves: &'static Moves,
-    pub energy: f64,
-    pub concerto: f64,
-    pub forte: [f64; 3],
+    pub bars: Bars,
+    // 0: none.
+    pub caps: Bars,
     pub cooldowns: Vec<Spent>,
     // Every Intro its rotation opens a chain on.
     pub intros: Vec<P>,
@@ -141,7 +136,7 @@ pub struct Member {
     pub every_other: usize,
     pub last_press: Option<P>,
     pub chain_kept: Option<P>,
-    pub position: Option<Position>,
+    pub position: Position,
     pub playing: Option<usize>,
     pub ends_at: i32,
     pub fades: bool,
@@ -149,41 +144,49 @@ pub struct Member {
     // Its transform holds the field until then: nobody may come in.
     pub transform_until: i32,
     pub swap_ready_at: i32,
-    pub er: Regen,
-    // Its innate, echo and other stats that nothing in a fight changes.
+    pub regen: Regen,
+    // Its innate and its main echo's stats, which nothing in a fight changes.
     pub stats: Vec<StatLine>,
     // Those and what constant gear pays, by the tags of the hit.
     pub constants: Vec<Row>,
-    // Other stats to rate every hit on, which play the same fight, and what they change by those tags.
-    pub others: Vec<Vec<StatLine>>,
-    pub changes: Vec<(u32, Vec<Row>)>,
+    // The ER of those and its gear that buffs come on top of.
+    pub worn_er: f64,
+    // Where the fight is shown: its main stats and substats, and all the constant ER its bar fills at.
+    pub echoes: Vec<StatLine>,
+    pub er: f64,
 }
 impl Member {
     pub fn new(resonator: &'static Resonator, moves: &'static Moves, stats: Vec<StatLine>) -> Member {
         Member {
             resonator,
             moves,
-            energy: resonator.max_energy,
-            concerto: 0.0,
-            forte: [0.0; 3],
+            bars: Bars::of(&[(Kind::Energy, resonator.max_energy)]),
+            caps: Bars::of(&[
+                (Kind::Energy, resonator.max_energy),
+                (Kind::Concerto, FULL_CONCERTO),
+                (Kind::Forte1, resonator.max_forte[0]),
+                (Kind::Forte2, resonator.max_forte[1]),
+                (Kind::Forte3, resonator.max_forte[2]),
+            ]),
             cooldowns: Vec::new(),
             intros: Vec::new(),
             visit: None,
             every_other: 0,
             last_press: None,
             chain_kept: None,
-            position: None,
+            position: Position::Any,
             playing: None,
             ends_at: -NEVER,
             fades: false,
             handoff_at: -1,
             transform_until: -NEVER,
             swap_ready_at: -NEVER,
-            er: Default::default(),
+            regen: Regen::default(),
             stats,
             constants: Vec::new(),
-            others: Vec::new(),
-            changes: Vec::new(),
+            worn_er: 0.0,
+            echoes: Vec::new(),
+            er: 0.0,
         }
     }
     pub fn stands_at(&self, real: i32) -> bool {
@@ -191,20 +194,9 @@ impl Member {
     }
 }
 
-// Why a fight can't be played on.
-#[derive(Clone, Debug)]
-pub enum Stop {
-    // A Liberation came up short: this member wants this much constant ER.
-    Energy { who: usize, need: f64 },
-    Invalid(String),
-}
-
 // Lists a fight fills over and over.
 #[derive(Default)]
 pub(super) struct Scratch {
-    pub hooks: Vec<Held>,
-    pub ends: Vec<Held>,
-    pub gone: Vec<G>,
     pub ticks: Vec<Ticked>,
     pub due: Vec<Timed>,
     pub frames: Vec<u8>,
@@ -218,6 +210,7 @@ fn total(of: &[Count], met: impl Fn(&Count) -> bool) -> i32 {
     of.iter().filter(|c| met(c)).map(|c| c.n).sum()
 }
 
+#[derive(Default)]
 pub struct Fight {
     pub members: Vec<Member>,
     // Each member's, then the team's, then the enemy's.
@@ -231,16 +224,16 @@ pub struct Fight {
     pub rows: Vec<Played>,
     // Those pressed after the frame the fight ends on.
     pub past_end: std::ops::Range<usize>,
-    pub damage: Vec<Damage>,
-    pub rated: Vec<f64>,
+    pub hits: Vec<Hit>,
+    pub converted: Vec<(&'static Convert, f64)>,
     pub section: usize,
     pub offtune: f64,
     pub stamina: Stamina,
-    pub outro_queue: Vec<G>,
-    pub qte_queue: Vec<G>,
-    pub qte_team_queue: Vec<G>,
+    // On their way to who comes in next.
+    handed: Vec<(Holder, G)>,
     pub(super) behind: Vec<Behind>,
-    pub stop: Option<Stop>,
+    // Why it can't be played on.
+    pub stop: Option<String>,
     pub log: Option<Vec<String>>,
     pub trace: Option<Box<Trace>>,
 
@@ -283,14 +276,16 @@ pub struct Fight {
     pub row: usize,
     pub cast_at: i32,
     pub waited: i32,
-    pub dropped: Option<Cast>,
+    pub dropped: Cast,
     pub tick_at: Option<i32>,
     pub tick_nth: i32,
-    pub gain: Gain,
+    pub gained: Bars,
     pub gaining: bool,
     pub in_hit: bool,
     // Each on a member, or on whoever holds the field.
     pub queued: Vec<(Does, Option<usize>, Option<G>)>,
+    // Those still to run, the innermost phase's on top.
+    pub(super) hooks: Vec<Held>,
     pub(super) scratch: Scratch,
     inflicted: Vec<Count>,
     consumed: Vec<Count>,
@@ -305,74 +300,15 @@ pub type Successors = Vec<(&'static Chain, usize)>;
 
 impl Fight {
     pub fn new(members: Vec<Member>) -> Fight {
-        let pools = vec![Pool::new(); members.len() + 2];
+        let pools = vec![Pool::default(); members.len() + 2];
         Fight {
             members,
             pools,
-            clock: Clock::default(),
-            plays_to: 0,
-            wait_until: 0,
-            next_expiry: NEVER,
-            timed: Vec::new(),
-            steps: Steps::default(),
-            rows: Vec::with_capacity(256),
-            past_end: 0..0,
-            damage: Vec::with_capacity(512),
-            rated: Vec::new(),
-            section: 0,
-            offtune: 0.0,
-            stamina: Stamina::new(),
-            outro_queue: Vec::new(),
-            qte_queue: Vec::new(),
-            qte_team_queue: Vec::new(),
-            behind: Vec::new(),
-            stop: None,
-            log: None,
-            trace: None,
-            active: 0,
-            on_field: Some(0),
-            presser: None,
-            last_actor: None,
-            last_own: None,
-            swap_paid: false,
-            break_cut: false,
-            watch: None,
-            wait_cut: None,
-            shifted: 0,
-            neutral: false,
-            no_swap_until: -NEVER,
-            swap_to: None,
-            hands_back: false,
-            in_start: false,
-            to_opener: false,
-            handoff: None,
-            successors: None,
-            successor_missed: false,
-            placed: None,
-            who: 0,
-            gear: &NOTHING,
-            stacks: 0,
             press: WAIT.press(),
-            part: Part::Whole,
-            bullet: None,
-            word: 0,
-            triggered: false,
-            row: 0,
-            cast_at: 0,
-            waited: 0,
-            dropped: None,
-            tick_at: None,
-            tick_nth: 0,
-            gain: GAIN,
-            gaining: false,
-            in_hit: false,
-            queued: Vec::new(),
-            scratch: Scratch::default(),
-            inflicted: Vec::new(),
-            consumed: Vec::new(),
-            raises: Vec::new(),
-            source: Vec::new(),
-            echoes: Vec::new(),
+            next_expiry: NEVER,
+            on_field: Some(0),
+            no_swap_until: -NEVER,
+            ..Fight::default()
         }
     }
     pub fn team(&self) -> usize {
@@ -394,7 +330,7 @@ impl Fight {
     }
     pub fn fail(&mut self, why: impl FnOnce(&Fight) -> String) {
         if self.stop.is_none() {
-            self.stop = Some(Stop::Invalid(why(self)));
+            self.stop = Some(why(self));
         }
     }
     pub fn name(&self, who: usize) -> &'static str {
@@ -405,7 +341,7 @@ impl Fight {
         &self.members[self.who]
     }
     pub fn casting(&self, cast: Cast) -> bool {
-        self.dropped != Some(cast) && self.press.casts(cast)
+        self.dropped != cast && self.press.casts(cast)
     }
     // Whether the running press is this one or a form of it.
     pub fn runs(&self, action: &'static Action) -> bool {
@@ -433,7 +369,7 @@ impl Fight {
     }
     // The frames the running part holds the clock when nothing cuts it: its own, and those past its end.
     pub(super) fn cast_cost(&self) -> (i32, i32) {
-        if self.part == Part::Cast && self.press.casts_instantly() { (0, 0) } else { self.press.cost(None) }
+        if self.part == Part::Cast && self.press.casts_instantly() { (0, 0) } else { self.press.cost(Timing::Implied) }
     }
     // Whether the running cast holds the clock at all.
     pub fn takes_time(&self) -> bool {
@@ -464,11 +400,11 @@ impl Fight {
         self.members[self.who].chain_kept = Some(press);
     }
     pub fn forte(&self, bar: usize) -> f64 {
-        self.me().forte[bar - 1]
+        self.me().bars.0[Kind::Concerto as usize + bar]
     }
     pub fn set_forte(&mut self, bar: usize, to: f64) {
         let was = self.traced_bars();
-        self.members[self.who].forte[bar - 1] = to;
+        self.members[self.who].bars.0[Kind::Concerto as usize + bar] = to;
         self.trace_loose(was);
     }
     pub fn add_stamina(&mut self, n: f64) {
@@ -581,7 +517,6 @@ impl Fight {
         let max = if on == self.enemy() { self.enemy_max(gear) } else { gear.max_stacks };
         let stacks = (held + n).min(max);
         self.set_stacks(on, gear, stacks, held);
-        self.next_expiry = self.next_expiry.min(self.pools[on].next_expiry);
     }
     fn set_stacks(&mut self, on: usize, gear: G, stacks: i32, held: i32) {
         let frames = match gear.duration {
@@ -592,7 +527,9 @@ impl Fight {
         if self.in_hit && stacks != held {
             pool.keep();
         }
-        pool.set(gear, stacks, (frames > 0).then_some(self.clock.game + frames));
+        let expires = (frames > 0).then_some(self.clock.game + frames);
+        pool.set(gear, stacks, expires);
+        self.next_expiry = self.next_expiry.min(expires.unwrap_or(NEVER));
         if held == 0 && gear.phases() & phase::CONSTANT != 0 {
             self.constants_changed();
         }
@@ -625,7 +562,6 @@ impl Fight {
         } else {
             self.attribute(gear);
             self.set_stacks(on, gear, n, held);
-            self.next_expiry = self.next_expiry.min(self.pools[on].next_expiry);
         }
     }
     pub fn extend(&mut self, gear: G, frames: i32) {
@@ -699,18 +635,13 @@ impl Fight {
                 match on {
                     Holder::Next | Holder::Qte | Holder::QteTeam => {
                         self.attribute(gear);
-                        let queue = match on {
-                            Holder::Next => &mut self.outro_queue,
-                            Holder::Qte => &mut self.qte_queue,
-                            _ => &mut self.qte_team_queue,
-                        };
-                        queue.extend((0..n).map(|_| gear));
+                        self.handed.extend((0..n).map(|_| (on, gear)));
                     }
                     _ => self.apply_on(self.holder(on), gear, n),
                 }
             }
-            if let Some(gain) = &c.gains {
-                self.add_gain(gain);
+            if !c.gains.is_empty() {
+                self.gain(c.gains);
             }
             for action in c.plays {
                 self.queue(action);
@@ -726,18 +657,17 @@ impl Fight {
         }
     }
     pub(super) fn hand_over(&mut self, qte: bool) {
-        for gear in std::mem::take(if qte { &mut self.qte_queue } else { &mut self.outro_queue }) {
-            self.put(self.who, gear, 1);
+        let handed: Vec<_> = self.handed.extract_if(.., |(on, _)| (*on != Holder::Next) == qte).collect();
+        for (on, gear) in handed {
+            self.put(if on == Holder::QteTeam { self.team() } else { self.who }, gear, 1);
         }
-        if qte {
-            for gear in std::mem::take(&mut self.qte_team_queue) {
-                self.put(self.team(), gear, 1);
-            }
-        }
+    }
+    pub fn is_handed(&self, on: Holder, gear: G) -> bool {
+        self.handed.iter().any(|(to, g)| *to == on && std::ptr::eq(*g, gear))
     }
     pub fn to_next(&mut self, gear: G) {
         self.attribute(gear);
-        self.outro_queue.push(gear);
+        self.handed.push((Holder::Next, gear));
     }
 
     // Plays beside the fight, on whoever holds the gear that asks.
@@ -840,16 +770,14 @@ impl Fight {
         self.next_moment();
         self.apply(gear, 1);
         let by = self.gear;
-        let mut held = std::mem::take(&mut self.scratch.hooks);
-        held.extend(self.pools[self.who].held());
-        for g in held.drain(..).map(|h| h.gear) {
-            if !g.grants.is_empty() && self.is_held(g) {
+        let from = self.collect(&[self.who], phase::CAST);
+        for g in self.hooks.split_off(from).into_iter().map(|h| h.gear) {
+            if self.is_held(g) {
                 self.gear = g;
                 g.grant(self, false);
                 g.grant(self, true);
             }
         }
-        self.scratch.hooks = held;
         self.gear = by;
         self.press = was;
     }

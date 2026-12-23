@@ -1,4 +1,5 @@
 use super::action::{NEVER, P};
+use super::frames::Kind;
 
 pub const STAMINA_MAX: f64 = 14000.0;
 const REGEN: f64 = 40.0;
@@ -25,8 +26,8 @@ pub struct Stamina {
     press: Option<P>,
     midair: bool,
 }
-impl Stamina {
-    pub fn new() -> Stamina {
+impl Default for Stamina {
+    fn default() -> Stamina {
         Stamina {
             value: STAMINA_MAX,
             read: 0.0,
@@ -37,6 +38,8 @@ impl Stamina {
             midair: false,
         }
     }
+}
+impl Stamina {
     pub fn at(&self, frame: i32) -> f64 {
         self.played_to(frame as f64).0
     }
@@ -60,11 +63,12 @@ impl Stamina {
         self.empty_until = if value > 0.0 && self.value == 0.0 { self.read + EMPTY_HOLD } else { empty_until };
     }
     pub fn press(&mut self, frame: i32, press: P, midair: bool) {
-        self.add(frame, press.stamina);
+        self.add(frame, press.gives[Kind::Stamina]);
         self.pressed_at = frame;
         self.press = Some(press);
         self.midair = midair;
-        self.skill_until = if press.stamina < 0.0 { (frame + press.end_skill.min(SKILL_HOLD)) as f64 } else { 0.0 };
+        self.skill_until =
+            if press.gives[Kind::Stamina] < 0.0 { (frame + press.end_skill.min(SKILL_HOLD)) as f64 } else { 0.0 };
     }
     pub fn leave(&mut self, frame: i32) {
         self.add(frame, 0.0);

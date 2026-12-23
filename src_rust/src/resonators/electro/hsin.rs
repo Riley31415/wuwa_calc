@@ -10,8 +10,6 @@ use crate::weapons::rectifier::{BLOOMING_JADEHAVEN, FREEZE_FRAME, LETHEAN_ELEGY,
 use crate::weapons::standard::COSMIC_RIPPLES;
 
 const HSIN_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
 
 static ANSWERING_FORM: Gear = Gear { name: "Hsin: Answering Form", ..BUFF };
 static ILLUMINING_FORM: Gear = Gear { name: "Hsin: Illumining Form", lost_with_it: &[&MECHANISM_DOMINION], ..BUFF };
@@ -34,7 +32,7 @@ static MECHANISM_DOMINION: Gear = Gear {
             &ILLUMINING_SKILL,
         ]);
         if gated && let Some(hit) = f.hit() {
-            f.add_gain(&Gain { forte: [0.0, -hit.gives[3], 0.0], ..GAIN });
+            f.gain(&[(Forte2, -hit.gives[Forte2])]);
         }
     }),
     ..BUFF
@@ -42,7 +40,7 @@ static MECHANISM_DOMINION: Gear = Gear {
 
 const FLARE_HIT: Action = Action {
     element: ELECTRO,
-    kind: Some(STATUS),
+    kind: STATUS,
     subtype: ELECTRO_FLARE,
     scaling: Scaling::Dot,
     bullets: &[BULLET],
@@ -60,36 +58,36 @@ const FLARE_5: Option<Hook> = Some(|f| {
 });
 
 const ANSWERING: Action = Action { holds: &[&ANSWERING_FORM], ..HSIN_ACTION };
-const ANSWERING_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..ANSWERING };
+const ANSWERING_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..ANSWERING };
 const OUT_OF_FORMS: &[G] = &[&MECHANISM_DOMINION, &ILLUMINING_FORM];
 const BA1_DEF: Action = Action {
     label: "Answering Form 1",
     plays: &[play(M1311, "13111001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: OUT_OF_FORMS,
-    input_priority: None,
+    input_priority: 0,
     ..ANSWERING_BASIC
 };
 static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&BA1), ..BA1_DEF };
+static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static HA: Action =
     Action { label: "Answering Form", cast: Cast::Heavy, plays: &[play(M1311, "13111101 AM_Hold")], ..ANSWERING };
 const MA_DEF: Action = Action {
     label: "Answering Form Plunge",
     cast: Cast::Basic,
     plays: &[play(M1311, "13111005 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     lacks: OUT_OF_FORMS,
-    end_position: GROUNDED,
+    end_position: Grounded,
     ..ANSWERING
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static REIGN_AT_EASE: Action = Action {
     label: "Answering Form: Reign at Ease (Mid-Air)",
     cast: Cast::Heavy,
     plays: &[play(M1311, "13111007 AM_Attack03_InAir")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..ANSWERING
 };
 static REIGN_AT_EASE_PLUNGE: Action = Action {
@@ -97,8 +95,8 @@ static REIGN_AT_EASE_PLUNGE: Action = Action {
     cast: Cast::Basic,
     plays: &[play(M1311, "13112403 AM_AirAttack_End midair")],
     after: &[&REIGN_AT_EASE],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..ANSWERING
 };
 static BA2: Action = Action {
@@ -136,22 +134,22 @@ static SKILL_PRESS: Action = Action {
 const REALM: Action = Action {
     cast: Cast::Heavy,
     node: Node::Forte,
-    kind: Some(SKILL),
-    needs: &[Need::Least(Bar::Forte1, 10000.0)],
-    casts: &[(Kind::Forte1, -10000.0)],
+    kind: SKILL,
+    needs: &[Need::Least(Forte1, 10000.0)],
+    casts: &[(Forte1, -10000.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED)], ..CHANGE }], ..BUFF },
     ..ANSWERING
 };
 static REALM_WANDERER: Action = Action {
     label: "Answering Form: Realm Wanderer",
     plays: &[play(M1311, "13111102 AM_Skill02")],
-    input_priority: Some(1),
+    input_priority: 1,
     ..REALM
 };
 static REALM_PROTECTOR: Action = Action {
     label: "Answering Form: Realm Protector",
     plays: &[play(M1311, "13111102 AM_Skill02 1655ef6e")],
-    input_priority: Some(2),
+    input_priority: 2,
     cooldown: Some(60 * 24),
     bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_1, ..BULLET }],
     ..REALM
@@ -161,19 +159,19 @@ const COLLAPSE_HEARTLOCK: &[Change] =
     &[Change { when: Trigger::Held(&HEARTLOCK), takes: &[own(&HEARTLOCK)], plays: &[&HEARTLOCK_COLLAPSE], ..CHANGE }];
 const COLLAPSES: Bullet = Bullet { at: At::Hit(1), at_hit: COLLAPSE_HEARTLOCK, ..BULLET };
 const ILLUMINING: Action = Action { holds: &[&ILLUMINING_FORM], ..HSIN_ACTION };
-const ILLUMINING_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..ILLUMINING };
+const ILLUMINING_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..ILLUMINING };
 const IBA1_DEF: Action = Action {
     label: "Illumining Form 1",
     plays: &[play(M1311, "13112001 AM_Attack01")],
-    input_priority: None,
+    input_priority: 0,
     gear: Gear { at_cast: &[Change { gives: &[own(&HEARTLOCK)], ..CHANGE }], ..BUFF },
     ..ILLUMINING_BASIC
 };
 static IBA1: Action = IBA1_DEF;
-static IBA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&IBA1), ..IBA1_DEF };
+static IBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&IBA1), ..IBA1_DEF };
 const IBA2_HIT: Bullet = Bullet {
     mv: Some(3480.0),
-    gives: &[(Kind::Energy, 63.0), (Kind::Concerto, 100.0), (Kind::Offtune, 2000.0), (Kind::Forte2, 1583.0)],
+    gives: &[(Energy, 63.0), (Concerto, 100.0), (Offtune, 2000.0), (Forte2, 1583.0)],
     ..BULLET
 };
 static IBA2: Action = Action {
@@ -203,17 +201,17 @@ static UPWARD_CUT: Action = Action {
     label: "Illumining Form: Upward Cut",
     cast: Cast::Basic,
     plays: &[play(M1311, "13112012 AM_JumpAttack")],
-    input: Some(Input::Jump),
-    cast_position: GROUNDED,
+    input: Input::Jump,
+    cast_position: Grounded,
     ..ILLUMINING
 };
 static ILLUMINING_PLUNGE: Action = Action {
     label: "Illumining Form Plunge",
     cast: Cast::Basic,
     plays: &[play(M1311, "13111403 AM_AirAttack_End midair")],
-    input: Some(Input::Skill),
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    input: Input::Skill,
+    cast_position: Midair,
+    end_position: Grounded,
     ..ILLUMINING
 };
 static ILLUMINING_COUNTER: Action = Action {
@@ -227,7 +225,7 @@ static ILLUMINING_SKILL: Action = Action {
     label: "Illumining Form",
     cast: Cast::Skill,
     plays: &[play(M1311, "13112101 AM_Skill01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     bullets: &[
         COLLAPSES,
@@ -237,14 +235,14 @@ static ILLUMINING_SKILL: Action = Action {
 };
 const HEARTLOCK_HIT: Bullet = Bullet {
     mv: Some(2092.0),
-    gives: &[(Kind::Energy, 38.0), (Kind::Concerto, 61.0), (Kind::Offtune, 1203.0), (Kind::Forte2, 952.0)],
+    gives: &[(Energy, 38.0), (Concerto, 61.0), (Offtune, 1203.0), (Forte2, 952.0)],
     ..BULLET
 };
 static HEARTLOCK_COLLAPSE: Action = Action {
     label: "Basic - Illumining Form: Modular Heartlock",
     end_skill: Some(8),
     node: Node::Normal,
-    kind: Some(BASIC),
+    kind: BASIC,
     bullets: &[HEARTLOCK_HIT, Bullet { at: At::Frame(8), commit: Some(0), ..HEARTLOCK_HIT }],
     ..HSIN_ACTION
 };
@@ -254,7 +252,7 @@ static HEARTLOCK_PRIMED: Gear = Gear {
     at_cast: &[Change {
         when: Trigger::Action(&[&HEARTLOCK_COLLAPSE]),
         takes: &[own(&HEARTLOCK_PRIMED)],
-        gains: Some(Gain { forte: [0.0, 15000.0, 0.0], ..GAIN }),
+        gains: &[(Forte2, 15000.0)],
         ..CHANGE
     }],
     ..BUFF
@@ -311,36 +309,35 @@ static PILLARS_ALIGNED: Action = Action {
     cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1311, "13112200 AM_HoldEx")],
-    input_priority: Some(1),
-    cast_position: GROUNDED,
-    needs: &[Need::Least(Bar::Forte2, 30000.0)],
+    input_priority: 1,
+    cast_position: Grounded,
+    needs: &[Need::Least(Forte2, 30000.0)],
     cooldown: Some(60 * 12),
-    casts: &[(Kind::Concerto, 2000.0)],
+    casts: &[(Concerto, 2000.0)],
     bullets: &[
-        Bullet { on_hit: FLARE_5, ..pays_concerto(1, &[(Kind::Concerto, 263.0)]) },
-        pays_concerto(2, &[(Kind::Concerto, 263.0)]),
-        pays_concerto(3, &[(Kind::Concerto, 263.0)]),
-        pays_concerto(4, &[(Kind::Concerto, 263.0)]),
-        pays_concerto(5, &[(Kind::Concerto, 27.0)]),
-        pays_concerto(6, &[(Kind::Concerto, 53.0)]),
-        pays_concerto(7, &[(Kind::Concerto, 53.0)]),
-        pays_concerto(8, &[(Kind::Concerto, 66.0)]),
-        pays_concerto(9, &[(Kind::Concerto, 66.0)]),
+        Bullet { on_hit: FLARE_5, ..pays_concerto(1, &[(Concerto, 263.0)]) },
+        pays_concerto(2, &[(Concerto, 263.0)]),
+        pays_concerto(3, &[(Concerto, 263.0)]),
+        pays_concerto(4, &[(Concerto, 263.0)]),
+        pays_concerto(5, &[(Concerto, 27.0)]),
+        pays_concerto(6, &[(Concerto, 53.0)]),
+        pays_concerto(7, &[(Concerto, 53.0)]),
+        pays_concerto(8, &[(Concerto, 66.0)]),
+        pays_concerto(9, &[(Concerto, 66.0)]),
     ],
     gear: Gear { at_cast: &[Change { gives: &[own(&MECHANISM_DOMINION)], ..CHANGE }], ..BUFF },
     ..ILLUMINING
 };
 const IN_DOMINION: Action = Action { node: Node::Forte, holds: &[&MECHANISM_DOMINION], ..HSIN_ACTION };
-const PILLARS_BASIC: Action =
-    Action { cast: Cast::Basic, input_priority: Some(2), bullets: &[PILLAR_FLARE], ..IN_DOMINION };
+const PILLARS_BASIC: Action = Action { cast: Cast::Basic, input_priority: 2, bullets: &[PILLAR_FLARE], ..IN_DOMINION };
 const FBA1_DEF: Action = Action {
     label: "Illumining Form: Pillars Aligned 1",
     plays: &[play(M1311, "13112201 AM_Skill_Attack01")],
-    input_priority: Some(1),
+    input_priority: 1,
     ..PILLARS_BASIC
 };
 static FBA1: Action = FBA1_DEF;
-static FBA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&FBA1), ..FBA1_DEF };
+static FBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&FBA1), ..FBA1_DEF };
 static FBA2: Action = Action {
     label: "Illumining Form: Pillars Aligned 2",
     plays: &[play(M1311, "13112202 AM_Skill_Attack02")],
@@ -364,17 +361,17 @@ static PILLARS_COUNTER: Action = Action {
     label: "Illumining Form: Pillars Aligned",
     cast: Cast::DodgeCounter,
     plays: &[play(M1311, "13112006 AM_Skill_Attack02_Child")],
-    input_priority: Some(11),
+    input_priority: 11,
     bullets: &[PILLAR_FLARE],
     ..IN_DOMINION
 };
 
 const HORIZONS: Action = Action {
     cast: Cast::Heavy,
-    kind: Some(SKILL),
-    needs: &[Need::Most(Bar::Forte2, 0.0)],
-    empties: [false, true, false],
-    casts: &[(Kind::Concerto, 2000.0)],
+    kind: SKILL,
+    needs: &[Need::Most(Forte2, 0.0)],
+    empties: &[Forte2],
+    casts: &[(Concerto, 2000.0)],
     gear: Gear {
         at_cast: &[Change { takes: &[own(&MECHANISM_DOMINION)], gives: &[own(&PILLARS_UNLOCKED)], ..CHANGE }],
         ..BUFF
@@ -384,13 +381,13 @@ const HORIZONS: Action = Action {
 static BEHOLDING_ALL_HORIZONS: Action = Action {
     label: "Illumining Form: Beholding All Horizons",
     plays: &[play(M1311, "13112205 AM_Skill02")],
-    input_priority: Some(1),
+    input_priority: 1,
     ..HORIZONS
 };
 static STILLING_ALL_HORIZONS: Action = Action {
     label: "Illumining Form: Stilling All Horizons",
     plays: &[play(M1311, "13112205 AM_Skill02 9cf65cdd")],
-    input_priority: Some(2),
+    input_priority: 2,
     cooldown: Some(60 * 24),
     bullets: &[Bullet { at: At::Hit(5), on_hit: FLARE_5, ..BULLET }],
     ..HORIZONS
@@ -446,7 +443,7 @@ fn fill_flare(f: &mut Fight, to: i32) {
 static PILLARS_ACROSS_HEAVEN: Action = Action {
     label: "Pillars Across Heaven",
     cast: Cast::Liberation,
-    kind: Some(SKILL),
+    kind: SKILL,
     plays: &[play(M1311, "13112401 AM_Burst02")],
     holds: &[&PILLARS_UNLOCKED],
     bullets: &[Bullet {
@@ -482,7 +479,7 @@ static PILLARS_FLARE: Action = Action {
 };
 static SOARING_PILLAR: Action = Action {
     label: "Liberation - Soaring Pillar",
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     subtype: COORDINATED,
     bullets: &[Bullet { at: At::Frame(24), commit: Some(0), mv: Some(1137.0), ..BULLET }],
     ..HSIN_ACTION
@@ -490,7 +487,7 @@ static SOARING_PILLAR: Action = Action {
 static EDICT: Gear = coordinated("Hsin: Edict", 21, 60, &HSIN_RESONATOR, Fire::Play(&SOARING_PILLAR)).in_field();
 
 const UNISON_INTRO_CAST: Action =
-    Action { cast: Cast::Intro, holds: &[&MODE_UNISON], casts: &[(Kind::Forte2, 0.0)], ..HSIN_ACTION };
+    Action { cast: Cast::Intro, holds: &[&MODE_UNISON], casts: &[(Forte2, 0.0)], ..HSIN_ACTION };
 static UNISON_ANSWERING_INTRO: Action = Action {
     label: "Answering Form",
     plays: &[play(M1311, "13111302 AM_SkillQTE 8b3e624b")],
@@ -508,9 +505,9 @@ fn answer_unison(f: &mut Fight) {
 }
 const MANIFOLD_ANSWERING_DEF: Action = Action {
     label: "Answering Form: Manifold Unison",
-    kind: Some(SKILL),
+    kind: SKILL,
     plays: &[play(M1311, "13111302 AM_SkillQTE fc2ce244")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&MODE_UNISON, &UNISON_INTRO],
     lacks: &[&ILLUMINING_FORM],
     gear: Gear { on_cast: Some(answer_unison), ..BUFF },
@@ -524,17 +521,17 @@ static UNISON_ILLUMINING_INTRO: Action = Action {
     label: "Illumining Form",
     plays: &[play(M1311, "13111302 AM_SkillQTE_Ex_Child")],
     holds: &[&MODE_UNISON, &ILLUMINING_FORM],
-    casts: &[(Kind::Forte1, 0.0)],
+    casts: &[(Forte1, 0.0)],
     gear: Gear { at_cast: ENTER_DOMINION, ..BUFF },
     ..UNISON_INTRO_CAST
 };
 const MANIFOLD_ILLUMINING_DEF: Action = Action {
     label: "Illumining Form: Manifold Unison",
-    kind: Some(SKILL),
+    kind: SKILL,
     plays: &[play(M1311, "13111302 AM_SkillQTE_Ex_Child fc2ce244")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&MODE_UNISON, &ILLUMINING_FORM, &UNISON_INTRO],
-    casts: &[(Kind::Forte1, 0.0)],
+    casts: &[(Forte1, 0.0)],
     gear: Gear { on_cast: Some(answer_unison), at_cast: ENTER_DOMINION, ..BUFF },
     ..UNISON_INTRO_CAST
 };
@@ -557,14 +554,14 @@ static FLARE_ILLUMINING_INTRO: Action = Action {
     plays: &[play(M1311, "13111301 AM_Attack03_QTE_Tag2")],
     holds: &[&ILLUMINING_FORM],
     lacks: &[&MODE_UNISON],
-    casts: &[(Kind::Forte1, 0.0)],
+    casts: &[(Forte1, 0.0)],
     ..FLARE_INTRO
 };
 
 const LANTERNS_DEF: Action = Action {
     label: "Herself a Thousand Lanterns",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     end_skill: Some(0),
     bullets: &[
         Bullet { mv: Some(5000.0), ..BULLET },
@@ -590,9 +587,9 @@ static LANTERNS: Action = LANTERNS_DEF;
 static LANTERNS_UNISON: Action = Action {
     label: "Herself a Thousand Lanterns (Unison)",
     form_of: Some(&LANTERNS),
-    casts: &[(Kind::Concerto, 0.0)],
+    casts: &[(Concerto, 0.0)],
     holds: &[&UNISON],
-    input_priority: Some(1),
+    input_priority: 1,
     ..LANTERNS_DEF
 };
 static NIGHTGLOW: Gear = Gear { name: "Hsin: Nightglow", ..BUFF };
@@ -835,7 +832,7 @@ pub static HSIN_RESONATOR: Resonator = Resonator {
                 && !f.is_active()
                 && let Some(hit) = f.hit()
             {
-                f.add_gain(&Gain { forte: [-hit.gives[2], 0.0, 0.0], ..GAIN });
+                f.gain(&[(Forte1, -hit.gives[Forte1])]);
             }
         }),
         ..PIECE
@@ -893,12 +890,12 @@ pub static HSIN_RESONATOR: Resonator = Resonator {
     ..RESONATOR
 };
 
-const SUHSIN_ENERGY: &[(Kind, f64)] = &[(Kind::Energy, 19.0)];
+const SUHSIN_ENERGY: &[(Kind, f64)] = &[(Energy, 19.0)];
 static SUHSIN_HSIN: Action = Action {
     label: "Reminiscence: Suhsin (Hsin)",
     mainslot: Some(&SUHSIN_MAINSLOT.gear),
     cooldown: Some(60 * 20),
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&HSIN_RESONATOR.gear],
     element: ELECTRO,
     scaling: Scaling::Atk,
@@ -908,7 +905,7 @@ static SUHSIN_HSIN: Action = Action {
         blow(64, 0, 1368.0, SUHSIN_ENERGY),
         blow(68, 0, 1368.0, SUHSIN_ENERGY),
         blow(74, 0, 1368.0, SUHSIN_ENERGY),
-        blow(98, 0, 23256.0, &[(Kind::Energy, 323.0)]),
+        blow(98, 0, 23256.0, &[(Energy, 323.0)]),
     ],
     ..SUMMON
 };

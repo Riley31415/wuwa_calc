@@ -6,14 +6,13 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::MARCATO;
 
 const JIANXIN_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..JIANXIN_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..JIANXIN_ACTION };
 
 static BA1: Action = Action {
     label: "Fengyiquan 1",
     plays: &[play(M1405, "1405001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
@@ -21,10 +20,10 @@ static BA2: Action =
 static BA2_SWAP_IN: Action = Action {
     label: "Fengyiquan 2",
     plays: &[play(M1405, "1405021 AM_Switch_Skill")],
-    cast_position: GROUNDED,
-    input: Some(Input::SwapIn),
+    cast_position: Grounded,
+    input: Input::SwapIn,
     form_of: Some(&BA2),
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA3: Action =
@@ -37,12 +36,12 @@ const MA_DEF: Action = Action {
     label: "Fengyiquan Plunge",
     cast: Cast::Basic,
     plays: &[play(M1405, "1405014 AM_AirAttack_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..JIANXIN_ACTION
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Fengyiquan",
     cast: Cast::DodgeCounter,
@@ -51,7 +50,7 @@ static DC: Action = Action {
 };
 
 static CALMING_AIR_CD: Cooldown = Cooldown { frames: 60 * 12, charges: 1, upgrade: Some((&S2, 60 * 12, 2)) };
-const ON_CONCERTO: &[Bullet] = &[Bullet { at: At::Effect(Kind::Concerto), ..BULLET }];
+const ON_CONCERTO: &[Bullet] = &[Bullet { at: At::Effect(Concerto), ..BULLET }];
 static CHI_PARRY: Action = Action {
     label: "Calming Air: Chi Parry",
     cast: Cast::Skill,
@@ -63,7 +62,7 @@ static CHI_PARRY: Action = Action {
 static SPECIAL_CHI_COUNTER: Action = Action {
     label: "Special Chi Counter",
     cast: Cast::Skill,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1405, "1405020 AM_Skill01_3")],
     holds: &[&SPECIAL_CHI_COUNTER_READY],
     gear: Gear {
@@ -85,7 +84,7 @@ static PURIFICATION_FORCE_FIELD: Action = Action {
 // One hold, split where each ring closes; the kit takes its Forte at once and gives its shield itself
 const SPIRAL: Play = play(M1405, "1405007 AM_Attack07_Shield");
 const FORTE_HEAVY: Action = Action { cast: Cast::Heavy, node: Node::Forte, ..JIANXIN_ACTION };
-const RING: Action = Action { renames: &[(Kind::Forte1, None), (Kind::Heal, None)], ..FORTE_HEAVY };
+const RING: Action = Action { renames: &[(Forte1, Kind::None), (Heal, Kind::None)], ..FORTE_HEAVY };
 const SHIELDS: Gear = Gear { on_hit: Some(gain_shield), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BUFF };
 static ZHOUTIAN_PROGRESS: Gear =
     Gear { name: "Jianxin: Zhoutian Progress", lost_with_it: &[&MINOR_ZHOUTIAN, &MAJOR_INNER_ZHOUTIAN], ..BUFF };
@@ -94,9 +93,9 @@ static MAJOR_INNER_ZHOUTIAN: Gear = Gear { name: "Jianxin: Major Zhoutian (Inner
 static PRIMORDIAL_CHI_SPIRAL: Action = Action {
     label: "Primordial Chi Spiral",
     plays: &[SPIRAL.during(0, 99)],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 120.0)],
-    casts: &[(Kind::Forte1, -120.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 120.0)],
+    casts: &[(Forte1, -120.0)],
     gear: Gear {
         at_cast: &[Change { takes: &[own(&ZHOUTIAN_PROGRESS)], gives: &[own(&ZHOUTIAN_PROGRESS)], ..CHANGE }],
         ..BUFF
@@ -107,7 +106,7 @@ static MINOR_SHOCK: Action = Action {
     label: "Minor Zhoutian: Shock",
     plays: &[SPIRAL.during(99, 113)],
     bullets: ON_CONCERTO,
-    input_priority: Some(2),
+    input_priority: 2,
     after: &[&PRIMORDIAL_CHI_SPIRAL],
     holds: &[&ZHOUTIAN_PROGRESS],
     gear: Gear { at_cast: &[Change { gives: &[own(&MINOR_ZHOUTIAN)], ..CHANGE }], ..BUFF },
@@ -116,7 +115,7 @@ static MINOR_SHOCK: Action = Action {
 static INNER_SHOCK: Action = Action {
     label: "Major Zhoutian (Inner): Shock",
     plays: &[SPIRAL.during(113, 241)],
-    input_priority: Some(4),
+    input_priority: 4,
     after: &[&MINOR_SHOCK],
     holds: &[&MINOR_ZHOUTIAN],
     gear: Gear { at_cast: &[Change { gives: &[own(&MAJOR_INNER_ZHOUTIAN)], ..CHANGE }], ..BUFF },
@@ -127,7 +126,7 @@ static OUTER_SHOCK: Action = Action {
     label: "Major Zhoutian (Outer): Shock",
     plays: &[SPIRAL.from(241)],
     chain_frame: Some(62),
-    input_priority: Some(5),
+    input_priority: 5,
     after: &[&INNER_SHOCK],
     holds: &[&MAJOR_INNER_ZHOUTIAN],
     gear: ENDS_ZHOUTIAN,
@@ -136,7 +135,7 @@ static OUTER_SHOCK: Action = Action {
 static YIELDING_PULL: Action = Action {
     label: "Yielding Pull",
     plays: &[play(M1405, "1405009 AM_Attack08_2")],
-    input: Some(Input::Auto),
+    input: Input::Auto,
     after: &[&MINOR_SHOCK, &INNER_SHOCK],
     holds: &[&MINOR_ZHOUTIAN],
     gear: ENDS_ZHOUTIAN,
@@ -183,7 +182,7 @@ static S1_BRANCHLET: Gear = Gear {
         if let Some(hit) = f.hit()
             && f.casting(Cast::Basic)
         {
-            f.add_gain(&Gain { forte: [hit.gives[2], 0.0, 0.0], ..GAIN });
+            f.gain(&[(Forte1, hit.gives[Forte1])]);
         }
     }),
     ..BUFF

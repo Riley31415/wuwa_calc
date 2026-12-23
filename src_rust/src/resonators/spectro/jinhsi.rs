@@ -9,9 +9,7 @@ use crate::weapons::broadblade::AGES_OF_HARVEST;
 use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
 const JINHSI_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..JINHSI_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..JINHSI_ACTION };
 
 static RADIANCE_WINDOW: Gear =
     Gear { name: "Jinhsi: Overflowing Radiance", duration: Duration::Frames(60 * 5), ..BUFF };
@@ -26,20 +24,20 @@ static ORDINATION_GLOW: Gear = Gear { name: "Jinhsi: Ordination Glow", duration:
 static BA1: Action = Action {
     label: "Slash of Breaking Dawn 1",
     plays: &[play(M1304, "1304001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&ORDINATION_GLOW],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
     label: "Slash of Breaking Dawn 2",
     plays: &[play(M1304, "1304002 AM_Attack02")],
     after: &[&BA1],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&ORDINATION_GLOW],
     ..BASIC_ATTACK
 };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Slash of Breaking Dawn 3",
     plays: &[play(M1304, "1304003 AM_Attack03")],
@@ -62,18 +60,18 @@ static HA: Action = Action {
 static MA: Action = Action {
     label: "Slash of Breaking Dawn Plunge",
     plays: &[play(M1304, "1304006 AM_AirAttack_Start"), play(M1304, "1304006 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     lacks: &[&ORDINATION_GLOW],
-    end_position: GROUNDED,
+    end_position: Grounded,
     also: &[Input::SwapIn],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static DC: Action = Action {
     label: "Slash of Breaking Dawn",
     cast: Cast::DodgeCounter,
     plays: &[play(M1304, "1304600 AM_Attack03_LimitDodge")],
-    input_priority: Some(11),
+    input_priority: 11,
     ..JINHSI_ACTION
 };
 
@@ -89,7 +87,7 @@ static OVERFLOWING_RADIANCE: Action = Action {
     label: "Overflowing Radiance",
     cast: Cast::Skill,
     plays: &[play(M1304, "1304210 AM_Skill01_2")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&RADIANCE_WINDOW],
     gear: Gear {
         at_cast: &[Change { takes: &[own(&RADIANCE_WINDOW)], gives: &[own(&INCARNATION)], ..CHANGE }],
@@ -100,16 +98,16 @@ static OVERFLOWING_RADIANCE: Action = Action {
 
 const IN_INCARNATION: Action = Action {
     cast: Cast::Basic,
-    kind: Some(SKILL),
+    kind: SKILL,
     node: Node::Forte,
-    input_priority: Some(3),
+    input_priority: 3,
     holds: &[&INCARNATION],
     ..JINHSI_ACTION
 };
 static INCARNATION1: Action = Action {
     label: "Incarnation 1",
     plays: &[play(M1304, "1304101 AM_Skill_Attack01")],
-    input_priority: Some(2),
+    input_priority: 2,
     lacks: &[&ORDINATION_GLOW],
     also: &[Input::SwapIn],
     ..IN_INCARNATION
@@ -156,20 +154,20 @@ static INCARNATION4_SWAP_IN: Action = Action {
 static INCARNATION_HEAVY: Action = Action {
     label: "Incarnation",
     cast: Cast::Basic,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     node: Node::Forte,
     plays: &[play(M1304, "1304106 AM_SkillAirAttack_Start"), play(M1304, "1304106 AM_SkillAirAttack_End")],
     holds: &[&ORDINATION_GLOW],
     ..JINHSI_ACTION
 };
 static INCARNATION_HEAVY_SWAP_IN: Action =
-    Action { cast_position: MIDAIR, holds: &[&ORDINATION_GLOW], ..on_input(&INCARNATION_HEAVY, Input::SwapIn) };
+    Action { cast_position: Midair, holds: &[&ORDINATION_GLOW], ..on_input(&INCARNATION_HEAVY, Input::SwapIn) };
 static INCARNATION_COUNTER: Action = Action {
     label: "Incarnation",
     cast: Cast::DodgeCounter,
     node: Node::Forte,
     plays: &[play(M1304, "1304601 AM_Skill03_LimitDodge")],
-    input_priority: Some(14),
+    input_priority: 14,
     holds: &[&INCARNATION],
     ..JINHSI_ACTION
 };
@@ -178,7 +176,7 @@ static CRESCENT_DIVINITY: Action = Action {
     cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1304, "1304110 AM_Skill03")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&INCARNATION],
     shared_cooldown: Some(&SKILL_CD),
     cooldown_frames: Some(60 * 10),
@@ -190,14 +188,14 @@ const ILLUMINOUS_EPIPHANY_DEF: Action = Action {
     cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1304, "1304310 AM_Skill02")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&ORDINATION_GLOW],
     gear: Gear { at_cast: &[Change { takes: &[own(&ORDINATION_GLOW)], ..CHANGE }], ..BUFF },
     ..JINHSI_ACTION
 };
 static ILLUMINOUS_EPIPHANY: Action = ILLUMINOUS_EPIPHANY_DEF;
 static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
-    input_priority: Some(2),
+    input_priority: 2,
     cooldown: Some(60 * 25),
     gear: Gear { at_cast: &[Change { takes: &[own(&ORDINATION_GLOW)], gives: &[own(&UNISON)], ..CHANGE }], ..BUFF },
     ..ILLUMINOUS_EPIPHANY_DEF
@@ -208,7 +206,7 @@ static PURGE_OF_LIGHT: Action = Action {
     label: "Purge of Light",
     cast: Cast::Liberation,
     plays: &[play(M1304, "1304300 AM_Burst01")],
-    casts: &[(Kind::Energy, -15000.0)],
+    casts: &[(Energy, -15000.0)],
     ..JINHSI_ACTION
 };
 static LOONGS_HALO: Action = Action {
@@ -236,9 +234,9 @@ static TEMPORAL_BENDER_CAST: Action = OUTRO_DEF;
 static TEMPORAL_BENDER_UNISON: Action = Action {
     label: "Temporal Bender (Unison)",
     form_of: Some(&TEMPORAL_BENDER_CAST),
-    casts: &[(Kind::Concerto, 0.0)],
+    casts: &[(Concerto, 0.0)],
     holds: &[&UNISON],
-    input_priority: Some(1),
+    input_priority: 1,
     ..OUTRO_DEF
 };
 static TEMPORAL_BENDER: Gear = Gear { name: "Jinhsi: Temporal Bender", duration: Duration::Frames(60 * 20), ..BUFF };
@@ -293,7 +291,7 @@ static HERALD_OF_REVIVAL: Gear = Gear {
     stats: &[(DmgBonus, 20.0, ANY)],
     per_stack: true,
     when: EPIPHANY,
-    lost_after: Some(EPIPHANY),
+    lost_after: EPIPHANY,
     ..BUFF
 };
 static S1: Gear = Gear {

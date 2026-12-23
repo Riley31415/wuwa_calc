@@ -73,7 +73,7 @@ pub static WHISPERS_OF_SIRENS: [Weapon; 5] = ranks!(R => {
         name: "Whispers of Sirens: Gentle Dream",
         max_stacks: 2,
         duration: Duration::Frames(60 * 10),
-        lost_on: Some(Trigger::SwapOut),
+        lost_on: Trigger::SwapOut,
         pays: &[
             Pay { stats: &[(DmgBonus, [40.0, 50.0, 60.0, 70.0, 80.0][R], BASIC)], ..PAY },
             Pay {

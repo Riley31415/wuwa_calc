@@ -13,18 +13,16 @@ use crate::weapons::rectifier::STELLAR_SYMPHONY;
 use crate::weapons::standard::VARIATION;
 
 const BAIZHI_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..BAIZHI_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..BAIZHI_ACTION };
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
-const ONE_CONCENTRATION: &[(Kind, f64)] = &[(Kind::Forte1, 1.0)];
+const ONE_CONCENTRATION: &[(Kind, f64)] = &[(Forte1, 1.0)];
 
 static BA1: Action = Action {
     label: "Destined Promise 1",
     plays: &[play(M1103, "1103005 AM_Attack01")],
     bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
@@ -51,31 +49,27 @@ static BA4: Action = Action {
 static BASIC_SWAP_IN: Action = Action {
     label: "Destined Promise (Swap-In)",
     plays: &[play(M1103, "1103803 AM_ChangeCharacterAttack02")],
-    input: Some(Input::SwapIn),
-    cast_position: GROUNDED,
-    input_priority: None,
+    input: Input::SwapIn,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 const MA_DEF: Action = Action {
     label: "Destined Promise",
     plays: &[play(M1103, "1103100 AM_AirAttack")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
-    input_priority: None,
+    cast_position: Midair,
+    end_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action {
-    plays: &[play(M1103, "1103802 AM_Skill01_End")],
-    input: Some(Input::SwapIn),
-    form_of: Some(&MA),
-    ..MA_DEF
-};
+static MA_SWAP_IN: Action =
+    Action { plays: &[play(M1103, "1103802 AM_Skill01_End")], input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 const DODGE_BACK: Action = Action {
-    input_priority: Some(0),
+    input_priority: 0,
     end_skill: Some(15),
-    anim_priority: Some(&[(0, 9)]),
-    cast_priority: Some(9),
+    anim_priority: &[(0, 9)],
+    cast_priority: 9,
     blocks: Blocks { dodge: Some(39), ..BLOCKS },
     ..PERFECT
 };
@@ -96,7 +90,7 @@ fn spend_concentration(f: &mut Fight, concerto: f64, energy: f64) {
     if n <= 0.0 {
         return;
     }
-    f.add_gain(&Gain { forte: [-n, 0.0, 0.0], concerto: concerto * n, energy: energy * n, ..GAIN });
+    f.gain(&[(Forte1, -n), (Concerto, concerto * n), (Energy, energy * n)]);
     f.apply_on(f.team(), &CONCENTRATION_HEALS, n as i32);
 }
 static HA: Action = Action {
@@ -118,7 +112,7 @@ static EMERGENCY_PLAN: Action = Action {
     scaling: Scaling::Hp,
     plays: &[play(M1103, "1103101 AM_Skill02")],
     bullets: &[
-        Bullet { at: At::Frame(18), element: Some(ANY), kind: Some(ANY), at_hit: HEALS_SELF, ..BULLET },
+        Bullet { at: At::Frame(18), element: NONE, kind: NONE, at_hit: HEALS_SELF, ..BULLET },
         Bullet {
             at: At::Hit(1),
             on_hit: Some(|f| spend_concentration(f, 800.0, if f.is_held(&S1) { 250.0 } else { 0.0 })),
@@ -145,7 +139,7 @@ static REMNANT: Action = Action {
     label: "Liberation - Remnant Entities",
     field: true,
     node: Node::Liberation,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     subtype: COORDINATED,
     scaling: Scaling::Hp,
     bullets: &[Bullet { mv: Some(407.0), at_hit: HEALS_SELF, ..BULLET }],
@@ -158,7 +152,7 @@ static MOMENTARY_UNION: Action = Action {
     cast: Cast::Liberation,
     plays: &[play(M1103, "1103300 AM_Burst01")],
     bullets: &[Bullet {
-        at: At::Effect(Kind::Heal),
+        at: At::Effect(Heal),
         at_hit: &[
             Change { gives: &[own(&HEALS)], plays: &[&REMNANT], ..CHANGE },
             Change { when: Trigger::Held(&S4), gives: &[team(&REMNANT_ENTITIES).n(5)], ..CHANGE },

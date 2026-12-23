@@ -7,19 +7,17 @@ use crate::weapons::pistol::LUX_UMBRA;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
 const GALBRENA_ACTION: Action =
-    Action { element: FUSION, scaling: Scaling::Atk, renames: &[(Kind::Forte3, Some(Kind::Forte2))], ..ACTION };
-const HUMAN_BASIC: Action = Action { cast: Cast::Basic, kind: Some(HEAVY), ..GALBRENA_ACTION };
+    Action { element: FUSION, scaling: Scaling::Atk, renames: &[(Forte3, Forte2)], ..ACTION };
+const HUMAN_BASIC: Action = Action { cast: Cast::Basic, kind: HEAVY, ..GALBRENA_ACTION };
 const IN_DEMON: Action = Action { node: Node::Forte, holds: &[&DEMON_HYPOSTASIS], ..GALBRENA_ACTION };
-const EXECUTION: Action = Action { cast: Cast::Basic, kind: Some(HEAVY), input_priority: Some(3), ..IN_DEMON };
-const VERDICT: Action = Action { cast: Cast::Heavy, input_priority: Some(1), ..IN_DEMON };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const EXECUTION: Action = Action { cast: Cast::Basic, kind: HEAVY, input_priority: 3, ..IN_DEMON };
+const VERDICT: Action = Action { cast: Cast::Heavy, input_priority: 1, ..IN_DEMON };
 
 static DEMON_HYPOSTASIS: Gear = Gear {
     name: "Galbrena: Demon Hypostasis",
     duration: Duration::Frames(60 * 50),
     on_dealt: Some(|f| {
-        let spends = f.hit().is_some_and(|hit| hit.gives[3] < 0.0) || f.runs(&RAVAGE);
+        let spends = f.hit().is_some_and(|hit| hit.gives[Forte2] < 0.0) || f.runs(&RAVAGE);
         if f.forte(2) <= 0.0 && spends {
             f.revoke_on(f.team(), &AFTERFLAME);
             f.revoke(&DEMON_HYPOSTASIS);
@@ -32,30 +30,30 @@ static DEMON_HYPOSTASIS: Gear = Gear {
 static BA1: Action = Action {
     label: "Slayer's Trigger 1",
     plays: &[play(M1208, "1208001 AM_Attack01_N_S")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&DEMON_HYPOSTASIS],
     ..HUMAN_BASIC
 };
 static BA2: Action = Action {
     label: "Slayer's Trigger 2",
     plays: &[play(M1208, "1208002 AM_Attack02_N")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA1, &BA4, &HA1, &HELLFIRE_ABSOLUTION, &HELLFLARE_OVERLOAD],
     ..HUMAN_BASIC
 };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Slayer's Trigger 3",
     plays: &[play(M1208, "1208003 AM_Attack03_N")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA2, &HA2, &HA3, &MA],
     ..HUMAN_BASIC
 };
 static BA4: Action = Action {
     label: "Slayer's Trigger 4",
-    kind: Some(ECHO),
+    kind: ECHO,
     plays: &[play(M1208, "1208004 AM_Attack04_N")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA3, &DC],
     ..HUMAN_BASIC
 };
@@ -68,33 +66,33 @@ static DC: Action = Action {
 const MA_DEF: Action = Action {
     label: "Ashfall Barrage (Plunge)",
     plays: &[play(M1208, "1208008 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..HUMAN_BASIC
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static MA_SUSTAINED: Action = Action {
     label: "Ashfall Barrage (Sustained Fire)",
-    input: Some(Input::BasicHold),
-    casts: &[(Kind::Stamina, -3000.0)],
+    input: Input::BasicHold,
+    casts: &[(Stamina, -3000.0)],
     stamina_rate: &[Rate { from: 0, to: NEVER, per_second: -2000.0, midair: false }],
-    cast_position: MIDAIR,
-    cast_priority: Some(2),
+    cast_position: Midair,
+    cast_priority: 2,
     end_skill: Some(1),
     bullets: &[Bullet {
         at: At::Frame(1),
         mv: Some(2684.0),
-        gives: &[(Kind::Energy, 38.0), (Kind::Concerto, 53.0), (Kind::Offtune, 1200.0)],
+        gives: &[(Energy, 38.0), (Concerto, 53.0), (Offtune, 1200.0)],
         ..BULLET
     }],
     ..HUMAN_BASIC
 };
 static MA_RELEASE: Action = Action {
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&MA_SUSTAINED],
-    casts: &[(Kind::Stamina, 0.0)],
-    cast_position: None,
+    casts: &[(Stamina, 0.0)],
+    cast_position: Position::Any,
     form_of: Some(&MA),
     ..MA_DEF
 };
@@ -102,7 +100,7 @@ static HA1: Action = Action {
     label: "Volley of Death 1",
     cast: Cast::Heavy,
     plays: &[play(M1208, "1208016 AM_HeavyAttack_Human01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     after: &[
         &BA1,
         &BA2,
@@ -140,7 +138,7 @@ static HA2: Action = Action {
 static HA3: Action = Action {
     label: "Volley of Death 3",
     cast: Cast::Heavy,
-    kind: Some(ECHO),
+    kind: ECHO,
     plays: &[play(M1208, "1208018 AM_HeavyAttack_Human03")],
     after: &[&HA2],
     ..GALBRENA_ACTION
@@ -150,11 +148,11 @@ const DRIVE: Gear = Gear { at_cast: &[Change { gives: &[own(&BURNING_DRIVE)], ..
 static HELLSTRIDE: Action = Action {
     label: "Hellstride",
     cast: Cast::GroundDodge,
-    kind: Some(BASIC),
+    kind: BASIC,
     scaling: Scaling::Fixed,
     plays: &[play(M1208, "1208601 AM_Charge")],
     bullets: &[Bullet { at: At::Frame(4), mv: Some(66600.0), ..BULLET }],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: GROUND.lacks,
     keeps_chain: true,
     gear: Gear { at_cast: DRIVE.at_cast, ..GROUND.gear },
@@ -164,9 +162,9 @@ static ENCROACH_COOLDOWN: Cooldown = Cooldown { frames: 60 * 5, ..COOLDOWN };
 static ENCROACH: Action = Action {
     label: "Encroach",
     cast: Cast::Skill,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1208, "1208007 AM_Attack_Jump_start"), play(M1208, "1208007 AM_Attack_Jump_next")],
-    end_position: MIDAIR,
+    end_position: Midair,
     shared_cooldown: Some(&ENCROACH_COOLDOWN),
     gear: DRIVE,
     ..GALBRENA_ACTION
@@ -174,14 +172,14 @@ static ENCROACH: Action = Action {
 static RAVAGE: Action = Action {
     label: "Ravage",
     cast: Cast::Skill,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1208, "1208007 AM_Attack_Jump_start 0c77b016"), play(M1208, "1208007 AM_Attack_Jump_next 0c77b016")],
     bullets: &[
-        Bullet { at: At::Hit(1), gives: &[(Kind::Forte1, 0.0)], ..BULLET },
-        Bullet { at: At::Hit(2), gives: &[(Kind::Forte1, 0.0)], ..BULLET },
+        Bullet { at: At::Hit(1), gives: &[(Forte1, 0.0)], ..BULLET },
+        Bullet { at: At::Hit(2), gives: &[(Forte1, 0.0)], ..BULLET },
     ],
-    input_priority: Some(1),
-    end_position: MIDAIR,
+    input_priority: 1,
+    end_position: Midair,
     shared_cooldown: Some(&ENCROACH_COOLDOWN),
     gear: DRIVE,
     ..IN_DEMON
@@ -189,12 +187,12 @@ static RAVAGE: Action = Action {
 static ASCENT_OF_MALICE: Action = Action {
     label: "Ascent of Malice",
     cast: Cast::Skill,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1208, "1208101 AM_Skill01")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 100.0)],
-    casts: &[(Kind::Forte2, 100.0)],
-    empties: [false, true, false],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 100.0)],
+    casts: &[(Forte2, 100.0)],
+    empties: &[Forte2],
     gear: Gear { at_cast: &[Change { gives: &[own(&BURNING_DRIVE), own(&DEMON_HYPOSTASIS)], ..CHANGE }], ..BUFF },
     ..GALBRENA_ACTION
 };
@@ -202,8 +200,8 @@ static ASCENT_OF_MALICE: Action = Action {
 static SERAPHIC_EXECUTION1: Action = Action {
     label: "Seraphic Execution 1",
     plays: &[play(M1208, "1208011 AM_Attack01_EX")],
-    input_priority: Some(2),
-    cast_position: GROUNDED,
+    input_priority: 2,
+    cast_position: Grounded,
     ..EXECUTION
 };
 static SERAPHIC_EXECUTION2: Action = Action {
@@ -213,7 +211,7 @@ static SERAPHIC_EXECUTION2: Action = Action {
     ..EXECUTION
 };
 static SERAPHIC_EXECUTION2_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&DEMON_HYPOSTASIS], ..on_input(&SERAPHIC_EXECUTION2, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&DEMON_HYPOSTASIS], ..on_input(&SERAPHIC_EXECUTION2, Input::SwapIn) };
 static SERAPHIC_EXECUTION3: Action = Action {
     label: "Seraphic Execution 3",
     plays: &[play(M1208, "1208013 AM_Attack03_EX")],
@@ -222,7 +220,7 @@ static SERAPHIC_EXECUTION3: Action = Action {
 };
 static SERAPHIC_EXECUTION4: Action = Action {
     label: "Seraphic Execution 4",
-    kind: Some(ECHO),
+    kind: ECHO,
     plays: &[play(M1208, "1208009 AM_Attack04_EXH")],
     after: &[&SERAPHIC_EXECUTION3, &PURGATORY_SCOURGE],
     gear: DRIVE,
@@ -230,7 +228,7 @@ static SERAPHIC_EXECUTION4: Action = Action {
 };
 static SERAPHIC_EXECUTION5: Action = Action {
     label: "Seraphic Execution 5",
-    kind: Some(ECHO),
+    kind: ECHO,
     plays: &[play(M1208, "1208006 AM_Attack05_1_N")],
     after: &[&SERAPHIC_EXECUTION4],
     ..EXECUTION
@@ -245,7 +243,7 @@ static FLAMEWING_VERDICT2: Action = Action {
 };
 static FLAMEWING_VERDICT3: Action = Action {
     label: "Flamewing Verdict 3",
-    kind: Some(ECHO),
+    kind: ECHO,
     plays: &[play(M1208, "1208022 AM_HeavyAttack_evil03")],
     after: &[&FLAMEWING_VERDICT2],
     ..VERDICT
@@ -254,25 +252,25 @@ static PURGATORY_SCOURGE: Action = Action {
     label: "Purgatory Scourge",
     cast: Cast::DodgeCounter,
     plays: &[play(M1208, "1208019 AM_Attack03_EX_Lim")],
-    input_priority: Some(11),
+    input_priority: 11,
     ..EXECUTION
 };
 const HELLSENT_BARRAGE_DEF: Action = Action {
     label: "Hellsent Barrage (Plunge)",
     plays: &[play(M1208, "1208008 AM_AirAttack_End 0c77b016")],
-    input_priority: Some(2),
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    input_priority: 2,
+    cast_position: Midair,
+    end_position: Grounded,
     ..EXECUTION
 };
 static HELLSENT_BARRAGE: Action = HELLSENT_BARRAGE_DEF;
 static HELLSENT_BARRAGE_SWAP_IN: Action =
-    Action { input: Some(Input::SwapIn), form_of: Some(&HELLSENT_BARRAGE), ..HELLSENT_BARRAGE_DEF };
+    Action { input: Input::SwapIn, form_of: Some(&HELLSENT_BARRAGE), ..HELLSENT_BARRAGE_DEF };
 
 static HELLFIRE_ABSOLUTION: Action = Action {
     label: "Hellfire Absolution",
     cast: Cast::Liberation,
-    kind: Some(ECHO),
+    kind: ECHO,
     plays: &[play(M1208, "1208301 AM_Burst")],
     gear: Gear { at_cast: &[Change { gives: &[own(&HELLFIRE_WINDOW)], ..CHANGE }], ..BUFF },
     ..GALBRENA_ACTION
@@ -282,7 +280,7 @@ const INTRO_DEF: Action =
 static HELLFLARE_OVERLOAD: Action = Action { label: "Hellflare Overload", lacks: &[&DEMON_HYPOSTASIS], ..INTRO_DEF };
 static DEMON_INTRO: Action = Action {
     label: "Hellflare Overload (Demon Hypostasis)",
-    bullets: &[Bullet { at: At::Hit(1), gives: &[(Kind::Forte1, 0.0)], ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 0.0)], ..BULLET }],
     holds: &[&DEMON_HYPOSTASIS],
     ..INTRO_DEF
 };
@@ -290,7 +288,7 @@ const PURSUIT_SHOT: Bullet = Bullet { commit: Some(0), mv: Some(7950.0), ..BULLE
 static ASHEN_PURSUIT: Action = Action {
     label: "Ashen Pursuit",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     bullets: &[
         PURSUIT_SHOT,
         Bullet { at: At::Frame(9), ..PURSUIT_SHOT },

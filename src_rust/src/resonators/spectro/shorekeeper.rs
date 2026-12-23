@@ -13,9 +13,7 @@ use crate::weapons::rectifier::STELLAR_SYMPHONY;
 use crate::weapons::standard::VARIATION;
 
 const SHOREKEEPER_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..SHOREKEEPER_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..SHOREKEEPER_ACTION };
 
 const fn realm_life(seconds: i32) -> Gear {
     Gear { duration: Duration::Frames(60 * seconds), ..BUFF }
@@ -53,9 +51,9 @@ static REALM_HEALS: Gear = Gear {
 };
 
 const FLARE_STAR: Bullet =
-    Bullet { commit: Some(0), mv: Some(3729.0), gives: &[(Kind::Energy, 59.0), (Kind::Concerto, 100.0)], ..BULLET };
+    Bullet { commit: Some(0), mv: Some(3729.0), gives: &[(Energy, 59.0), (Concerto, 100.0)], ..BULLET };
 const fn butterfly(label: &'static str, bullets: &'static [Bullet]) -> Action {
-    Action { label, node: Node::Forte, kind: Some(BASIC), bullets, ..SHOREKEEPER_ACTION }
+    Action { label, node: Node::Forte, kind: BASIC, bullets, ..SHOREKEEPER_ACTION }
 }
 static BUTTERFLY: Action = butterfly("Forte - Flare Star Butterfly", &[Bullet { at: At::Frame(36), ..FLARE_STAR }]);
 static CONSUMED_STARS: [Action; 5] = [
@@ -102,17 +100,17 @@ const SECOND_COLLAPSES: Bullet = Bullet { at: At::Hit(2), ..COLLAPSES };
 static BA1: Action = Action {
     label: "Origin Calculus 1",
     plays: &[play(M1505, "1505001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     bullets: &[FIRST_COLLAPSES],
     ..BASIC_ATTACK
 };
-static BA1_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA1, Input::SwapIn) };
+static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
     label: "Origin Calculus 2",
     plays: &[play(M1505, "1505002 AM_Attack02")],
     after: &[&BA1, &MA, &TRANSMUTATION, &CHAOS_THEORY],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     bullets: &[FIRST_COLLAPSES, SECOND_COLLAPSES],
     ..BASIC_ATTACK
 };
@@ -120,7 +118,7 @@ static BA3: Action = Action {
     label: "Origin Calculus 3",
     plays: &[play(M1505, "1505003 AM_Attack03")],
     after: &[&BA2],
-    bullets: &[FIRST_COLLAPSES, Bullet { at: At::Hit(3), gives: &[(Kind::Forte1, 1.0)], ..BULLET }],
+    bullets: &[FIRST_COLLAPSES, Bullet { at: At::Hit(3), gives: &[(Forte1, 1.0)], ..BULLET }],
     ..BASIC_ATTACK
 };
 static BA4: Action = Action {
@@ -140,20 +138,20 @@ static DC: Action = Action {
 const PLUNGE: Action = Action {
     cast: Cast::Basic,
     plays: &[play(M1505, "1505202 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..SHOREKEEPER_ACTION
 };
 const MA_DEF: Action = Action {
     label: "Origin Calculus Plunge",
-    needs: &[Need::Most(Bar::Forte1, 4.0)],
+    needs: &[Need::Most(Forte1, 4.0)],
     bullets: &[FIRST_COLLAPSES],
     ..PLUNGE
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
-const FULL_SEGMENTS: &[Need] = &[Need::Least(Bar::Forte1, 5.0)];
+const FULL_SEGMENTS: &[Need] = &[Need::Least(Forte1, 5.0)];
 static ILLATION: Action = Action {
     label: "Illation",
     cast: Cast::Heavy,
@@ -173,10 +171,10 @@ const TRANSMUTATION_DEF: Action = Action {
 };
 static TRANSMUTATION: Action = TRANSMUTATION_DEF;
 static TRANSMUTATION_SWAP_IN: Action =
-    Action { input: Some(Input::SwapIn), form_of: Some(&TRANSMUTATION), ..TRANSMUTATION_DEF };
+    Action { input: Input::SwapIn, form_of: Some(&TRANSMUTATION), ..TRANSMUTATION_DEF };
 
 const HEALS_SELF: Change = Change { gives: &[own(&HEALS)], ..CHANGE };
-const HEALING: &[Bullet] = &[Bullet { at: At::Effect(Kind::Heal), at_hit: &[HEALS_SELF], ..BULLET }];
+const HEALING: &[Bullet] = &[Bullet { at: At::Effect(Heal), at_hit: &[HEALS_SELF], ..BULLET }];
 static CHAOS_THEORY: Action = Action {
     label: "Chaos Theory",
     cast: Cast::Skill,
@@ -211,7 +209,7 @@ fn rover_on_team(f: &Fight) -> Option<usize> {
 static ENLIGHTENMENT: Action = Action {
     label: "Enlightenment",
     cast: Cast::Intro,
-    kind: Some(SKILL),
+    kind: SKILL,
     plays: &[play(M1505, "1505505 AM_SkillQte01")],
     bullets: HEALING,
     ..SHOREKEEPER_ACTION
@@ -219,10 +217,10 @@ static ENLIGHTENMENT: Action = Action {
 static DISCERNMENT: Action = Action {
     label: "Discernment",
     cast: Cast::Intro,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     scaling: Scaling::Hp,
     plays: &[play(M1505, "1505505 AM_Burst02")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&SUPERNAL_REALM],
     bullets: HEALING,
     gear: Gear {
@@ -276,7 +274,7 @@ static S2_TEAM: Gear =
     Gear { name: "Shorekeeper S2: Night's Gift and Refusal", stats: &[(BonusAtk, 40.0, ANY)], ..BUFF };
 static S3: Gear = Gear {
     name: "Shorekeeper S3: Infinity Awaits Me",
-    at_cast: &[Change { when: Trigger::Action(&[&END_LOOP]), gains: concerto(2000.0), ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&END_LOOP]), gains: &[(Concerto, 2000.0)], ..CHANGE }],
     ..PIECE
 };
 static S4: Gear = Gear {

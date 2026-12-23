@@ -9,10 +9,8 @@ use crate::weapons::broadblade::{KUMOKIRI, STARFIELD_CALIBRATOR, WILDFIRE_MARK};
 use crate::weapons::standard::{DISCORD, LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
 const CHISA_ACTION: Action =
-    Action { element: HAVOC, scaling: Scaling::Atk, renames: &[(Kind::Forte2, None), (Kind::Forte3, None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..CHISA_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+    Action { element: HAVOC, scaling: Scaling::Atk, renames: &[(Forte2, Kind::None), (Forte3, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..CHISA_ACTION };
 
 static CHAINSAW_MODE: Gear = Gear { name: "Chisa: Chainsaw Mode", ..BUFF };
 static RENDING_LUNGE_READY: Gear = Gear { name: "Chisa: Rending Lunge Ready", ..BUFF };
@@ -37,13 +35,13 @@ static LAW_ZERO: Action = Action {
 static BA1: Action = Action {
     label: "Reign of Silence 1",
     plays: &[play(M1508, "1508001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&CHAINSAW_MODE],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, lacks: &[&CHAINSAW_MODE], ..on_input(&BA1, Input::SwapIn) };
+    Action { cast_position: Grounded, lacks: &[&CHAINSAW_MODE], ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
     label: "Reign of Silence 2",
     plays: &[play(M1508, "1508002 AM_Attack02")],
@@ -61,17 +59,17 @@ static DC: Action = Action {
 static MA: Action = Action {
     label: "Reign of Silence Plunge",
     plays: &[play(M1508, "1508008 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
-    input_priority: None,
+    cast_position: Midair,
+    end_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA_SWAP_IN: Action = Action { cast_position: MIDAIR, ..on_input(&MA, Input::SwapIn) };
+static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
 static HA: Action = Action {
     label: "Reign of Silence",
     cast: Cast::Heavy,
     plays: &[play(M1508, "1508000 AM_H_Attack01")],
-    end_position: MIDAIR,
+    end_position: Midair,
     ..CHISA_ACTION
 };
 static SEVERED_FACET: Action = Action {
@@ -79,7 +77,7 @@ static SEVERED_FACET: Action = Action {
     cast: Cast::Heavy,
     plays: &[play(M1508, "1508016 AM_Attack_Ex2_Air")],
     after: &[&HA],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..CHISA_ACTION
 };
 
@@ -99,8 +97,8 @@ static EYE_OF_UNRAVELING: Action = Action {
 };
 const CHAINSAW_ENTRY: Action = Action {
     cast: Cast::Skill,
-    cast_position: GROUNDED,
-    needs: &[Need::Least(Bar::Forte1, 100.0)],
+    cast_position: Grounded,
+    needs: &[Need::Least(Forte1, 100.0)],
     gear: Gear {
         at_cast: &[Change { takes: &[own(&RENDING_LUNGE_READY)], gives: &[own(&CHAINSAW_MODE)], ..CHANGE }],
         ..MARK_SNARE
@@ -110,15 +108,15 @@ const CHAINSAW_ENTRY: Action = Action {
 static SERRATED_LOOP: Action = Action {
     label: "Serrated Loop",
     plays: &[play(M1508, "1508300 AM_Skill02").first_hits(8)],
-    input_priority: Some(1),
-    casts: &[(Kind::Forte1, -100.0)],
-    bullets: &[Bullet { at: At::Hit(8), gives: &[(Kind::Forte1, 100.0)], ..BULLET }],
+    input_priority: 1,
+    casts: &[(Forte1, -100.0)],
+    bullets: &[Bullet { at: At::Hit(8), gives: &[(Forte1, 100.0)], ..BULLET }],
     ..CHAINSAW_ENTRY
 };
 static SERRATED_LOOP_HOLD: Action = Action {
     label: "Serrated Loop (Hold)",
     plays: &[play(M1508, "1508300 AM_Skill02")],
-    input: Some(Input::SkillHold),
+    input: Input::SkillHold,
     ..CHAINSAW_ENTRY
 };
 
@@ -126,14 +124,7 @@ static MOMENT_OF_NIHILITY: Action = Action {
     label: "Moment of Nihility",
     cast: Cast::Liberation,
     plays: &[play(M1508, "1508500 AM_Burst01")],
-    bullets: &[Bullet {
-        at: At::Frame(170),
-        element: Some(ANY),
-        kind: Some(ANY),
-        subtype: Some(ANY),
-        at_hit: GIVE_HEAL,
-        ..BULLET
-    }],
+    bullets: &[Bullet { at: At::Frame(170), element: NONE, kind: NONE, subtype: NONE, at_hit: GIVE_HEAL, ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[own(&WOVEN_MYRIAD_CONVERGENCE)], ..CHANGE }], ..BUFF },
     ..CHISA_ACTION
 };
@@ -149,38 +140,38 @@ static HANGING_FINALITY: Action = Action {
     label: "Hanging Finality",
     plays: &[play(M1508, "1508003 AM_Attack03_Start"), play(M1508, "1508003 AM_Attack03_End midair")],
     after: &[&HA, &SEVERED_FACET, &RENDING_LUNGE],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..BASIC_ATTACK
 };
 static DEATH_SNIP: Action = Action {
     label: "Death Snip",
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     plays: &[play(M1508, "1508004 AM_Attack_Ex2_Lv1").during(0, 26)],
     after: &[&RENDING_LUNGE, &HANGING_FINALITY],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..BASIC_ATTACK
 };
 static SPREAD: Action = Action {
     label: "Death Snip: Spread",
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     plays: &[play(M1508, "1508004 AM_Attack_Ex2_Lv2").during(0, 16)],
     after: &[&DEATH_SNIP],
     ..BASIC_ATTACK
 };
 const SNIP_END: Action = Action {
     label: "Basic - Death Snip (End)",
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Normal,
-    bullets: &[Bullet { at: At::Effect(Kind::Heal), at_hit: GIVE_HEAL, ..BULLET }],
-    input: Some(Input::Auto),
+    bullets: &[Bullet { at: At::Effect(Heal), at_hit: GIVE_HEAL, ..BULLET }],
+    input: Input::Auto,
     ..CHISA_ACTION
 };
 static DEATH_SNIP_END: Action =
     Action { plays: &[play(M1508, "1508004 AM_Attack_Ex2_Lv1").from(26)], after: &[&DEATH_SNIP], ..SNIP_END };
 static SNIP_AFTER_SPREAD: Action = Action {
     plays: &[play(M1508, "1508004 AM_Attack_Ex2_Lv3")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&SPREAD],
     form_of: Some(&DEATH_SNIP_END),
     ..SNIP_END
@@ -191,8 +182,8 @@ static THREAD_WITHDRAWN: Action = Action {
     node: Node::Normal,
     after: &[&SPREAD],
     end_skill: Some(56),
-    anim_priority: Some(&[(0, 4), (34, 2)]),
-    cast_priority: Some(2),
+    anim_priority: &[(0, 4), (34, 2)],
+    cast_priority: 2,
     bullets: &[
         Bullet { at: At::Frame(6), mv: Some(1015.0), gives: WITHDRAWN_GAINS, ..BULLET },
         Bullet { at: At::Frame(15), commit: Some(6), mv: Some(1015.0), gives: WITHDRAWN_GAINS, ..BULLET },
@@ -200,44 +191,44 @@ static THREAD_WITHDRAWN: Action = Action {
             at: At::Frame(48),
             commit: Some(6),
             mv: Some(4735.0),
-            gives: &[(Kind::Energy, 100.0), (Kind::Concerto, 199.0), (Kind::Offtune, 3176.0), (Kind::Forte1, 10.0)],
+            gives: &[(Energy, 100.0), (Concerto, 199.0), (Offtune, 3176.0), (Forte1, 10.0)],
             ..BULLET
         },
     ],
     ..BASIC_ATTACK
 };
 const WITHDRAWN_GAINS: &[(Kind, f64)] =
-    &[(Kind::Energy, 22.0), (Kind::Concerto, 43.0), (Kind::Offtune, 681.0), (Kind::Forte1, 3.0)];
+    &[(Energy, 22.0), (Concerto, 43.0), (Offtune, 681.0), (Forte1, 3.0)];
 */
 
 const BLITZ: Action = Action {
     cast: Cast::Basic,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
     holds: &[&CHAINSAW_MODE],
     gear: Gear {
         on_cast: Some(|f| {
-            let spent: f64 = f.press.shots.iter().map(|s| -s.gives[Kind::Forte1.bank().unwrap()]).sum();
+            let spent: f64 = f.press.shots.iter().map(|s| -s.gives[Forte1]).sum();
             f.apply(&RING_CONSUMED, spent as i32);
         }),
         ..BUFF
     },
     ..CHISA_ACTION
 };
-const RINGS_LEFT: &[Need] = &[Need::Least(Bar::Forte1, 1.0)];
+const RINGS_LEFT: &[Need] = &[Need::Least(Forte1, 1.0)];
 const AFTER_PLUNGE: &[&Action] = &[&MA, &HANGING_FINALITY];
 static BLITZ1: Action = Action {
     label: "Sawring Blitz 1",
     plays: &[play(M1508, "1508401 AM_Sp_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..BLITZ
 };
 static BLITZ1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&CHAINSAW_MODE], ..on_input(&BLITZ1, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&CHAINSAW_MODE], ..on_input(&BLITZ1, Input::SwapIn) };
 static BLITZ2: Action = Action {
     label: "Sawring Blitz 2",
     plays: &[play(M1508, "1508402 AM_Sp_Attack05").first_hits(8)],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BLITZ1, &SERRATED_LOOP],
     needs: RINGS_LEFT,
     ..BLITZ
@@ -251,7 +242,7 @@ static BLITZ2_DODGE_COUNTER: Action = Action {
 static BLITZ2_AFTER_PLUNGE: Action = Action {
     label: "Sawring Blitz 2 (After Plunge)",
     plays: &[play(M1508, "1508432 AM_Sp_Attack05_1").first_hits(8)],
-    input_priority: Some(1),
+    input_priority: 1,
     after: AFTER_PLUNGE,
     ..BLITZ
 };
@@ -259,45 +250,47 @@ static BLITZ2_DISCORDANCE: Action = Action {
     label: "Forte Basic - Sawring Blitz 2: Discordance",
     cast: Cast::None,
     plays: &[play(M1508, "1508412 AM_Sp_Attack05_Ex_F")],
-    input: Some(Input::Auto),
+    input: Input::Auto,
+    after: &[&BLITZ2, &BLITZ2_AFTER_PLUNGE, &BLITZ2_DODGE_COUNTER],
     ..BLITZ
 };
 static BLITZ2_HOLD: Action = Action {
     label: "Sawring Blitz 2 (Hold)",
     plays: &[play(M1508, "1508402 AM_Sp_Attack05")],
-    input: Some(Input::BasicHold),
-    input_priority: Some(1),
+    input: Input::BasicHold,
+    input_priority: 1,
     ..BLITZ
 };
 static BLITZ2_HOLD_DODGE_COUNTER: Action = Action {
     label: "Sawring Blitz 2 (Hold)",
     cast: Cast::DodgeCounter,
     plays: &[play(M1508, "1508422 AM_Sp_Attack05_LimitDodge")],
-    input: Some(Input::BasicHold),
-    input_priority: Some(12),
+    input: Input::BasicHold,
+    input_priority: 12,
     ..BLITZ
 };
 static BLITZ2_HOLD_AFTER_PLUNGE: Action = Action {
     label: "Sawring Blitz 2 (Hold After Plunge)",
     plays: &[play(M1508, "1508432 AM_Sp_Attack05_1")],
-    input: Some(Input::BasicHold),
-    input_priority: Some(2),
+    input: Input::BasicHold,
+    input_priority: 2,
     after: AFTER_PLUNGE,
     ..BLITZ
 };
-const STAGE_2: &[&Action] = &[
+const AFTER_STAGE_2: &[&Action] = &[
     &BLITZ2,
     &BLITZ2_HOLD,
     &BLITZ2_AFTER_PLUNGE,
     &BLITZ2_HOLD_AFTER_PLUNGE,
     &BLITZ2_DODGE_COUNTER,
     &BLITZ2_HOLD_DODGE_COUNTER,
+    &BLITZ2_DISCORDANCE,
 ];
 static BLITZ3: Action = Action {
     label: "Sawring Blitz 3",
     plays: &[play(M1508, "1508403 AM_Sp_Attack03").first_hits(8)],
-    input_priority: Some(1),
-    after: STAGE_2,
+    input_priority: 1,
+    after: AFTER_STAGE_2,
     needs: RINGS_LEFT,
     ..BLITZ
 };
@@ -305,22 +298,23 @@ static BLITZ3_FALLTONE: Action = Action {
     label: "Forte Basic - Sawring Blitz 3: Falltone",
     cast: Cast::None,
     plays: &[play(M1508, "1508403 AM_Sp_Attack03_End").alone()],
-    input: Some(Input::Auto),
+    input: Input::Auto,
+    after: &[&BLITZ3],
     ..BLITZ
 };
 static BLITZ3_HOLD: Action = Action {
     label: "Sawring Blitz 3 (Hold)",
     plays: &[play(M1508, "1508403 AM_Sp_Attack03")],
-    input: Some(Input::BasicHold),
-    input_priority: Some(2),
-    after: STAGE_2,
+    input: Input::BasicHold,
+    input_priority: 2,
+    after: AFTER_STAGE_2,
     ..BLITZ
 };
 static ERADICATION: Action = Action {
     label: "Sawring Eradication",
     plays: &[play(M1508, "1508404 AM_Sp_Attack03_Ex")],
-    input_priority: Some(1),
-    after: &[&BLITZ3, &BLITZ3_HOLD],
+    input_priority: 1,
+    after: &[&BLITZ3, &BLITZ3_FALLTONE, &BLITZ3_HOLD],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(gain_shield), ..BULLET }],
     gear: Gear { at_cast: &[Change { takes: &[own(&CHAINSAW_MODE)], ..CHANGE }], ..BUFF },
     ..BLITZ
@@ -345,7 +339,7 @@ static WOVEN_MYRIAD_CONVERGENCE: Gear = Gear {
     duration: Duration::Frames(60 * 15),
     stats: &[(MulMv, 120.0, ANY)],
     when: BLITZ_CHAIN,
-    lost_after: Some(Trigger::Action(&[&ERADICATION])),
+    lost_after: Trigger::Action(&[&ERADICATION]),
     ..BUFF
 };
 static RING_CONSUMED: Gear = Gear {
@@ -354,7 +348,7 @@ static RING_CONSUMED: Gear = Gear {
     stats: &[(AddMv, 259.0, ANY)],
     per_stack: true,
     when: Trigger::Bullet(&ERADICATION, -1),
-    lost_after: Some(Trigger::Action(&[&ERADICATION])),
+    lost_after: Trigger::Action(&[&ERADICATION]),
     ..BUFF
 };
 
@@ -436,7 +430,7 @@ static DESOLATE_CORRIDORS: Gear = Gear {
 };
 static SNARE_STRIKE: Action = Action {
     label: "Basic - Unseen Snare (S1)",
-    kind: Some(BASIC),
+    kind: BASIC,
     scaling: Scaling::Fixed,
     bullets: &[Bullet { mv: Some(6180300.0), ..BULLET }],
     ..CHISA_ACTION

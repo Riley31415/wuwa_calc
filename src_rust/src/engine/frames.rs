@@ -1,5 +1,6 @@
 use super::stamina::Rate;
 
+// The bars of a member, then what fills others'.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
     Energy,
@@ -7,25 +8,13 @@ pub enum Kind {
     Forte1,
     Forte2,
     Forte3,
-    Forte4,
+    // What the actor's buildup stats scale.
     Offtune,
+    DirectOfftune,
+    Forte4,
     Stamina,
     Heal,
-}
-// Energy, concerto, the three fortes, off-tune: the order `Hit::gives` and `Press::banks` hold them in.
-pub const BANKS: usize = 6;
-impl Kind {
-    pub const fn bank(self) -> Option<usize> {
-        match self {
-            Kind::Energy => Some(0),
-            Kind::Concerto => Some(1),
-            Kind::Forte1 => Some(2),
-            Kind::Forte2 => Some(3),
-            Kind::Forte3 => Some(4),
-            Kind::Offtune => Some(5),
-            _ => None,
-        }
-    }
+    None,
 }
 
 #[derive(Clone, Copy)]
@@ -33,12 +22,12 @@ pub struct Hit {
     pub at: i32,
     pub commit: i32,
     pub mv: f64,
-    pub gives: [f64; BANKS],
+    pub gives: &'static [(Kind, f64)],
 }
 // One montage of the game's, as wuwa_extract writes it to `import/`.
 #[derive(Clone, Copy)]
 pub struct Play {
-    pub cast_priority: Option<i32>,
+    pub cast_priority: i32,
     pub cooldown: Option<i32>,
     pub chain_frame: Option<i32>,
     pub break_point: Option<i32>,
@@ -169,7 +158,7 @@ fn leak<T>(of: impl Iterator<Item = T>) -> &'static [T] {
     Vec::leak(of.collect())
 }
 const NO_PLAY: Play = Play {
-    cast_priority: None,
+    cast_priority: 0,
     cooldown: None,
     chain_frame: None,
     break_point: None,

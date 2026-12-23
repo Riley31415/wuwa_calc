@@ -11,8 +11,6 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES, VARIATION};
 
 const ZHEZHI_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
 const BASIC_ATTACK: Action = Action { cast: Cast::Basic, ..ZHEZHI_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
 
 static PHANTASMIC_IMPRINT: Gear =
     Gear { name: "Zhezhi: Phantasmic Imprint", max_stacks: 3, duration: Duration::Frames(60 * 15), ..BUFF };
@@ -20,28 +18,28 @@ static PHANTASMIC_IMPRINT: Gear =
 static BA1: Action = Action {
     label: "Dimming Brush 1",
     plays: &[play(M1105, "1105001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..BASIC_ATTACK
 };
 static BA1_SWAP_IN: Action = Action {
     label: "Dimming Brush 1",
     plays: &[play(M1105, "1105006 AM_Attack01_1")],
-    cast_position: GROUNDED,
-    input: Some(Input::SwapIn),
+    cast_position: Grounded,
+    input: Input::SwapIn,
     form_of: Some(&BA1),
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
     label: "Dimming Brush 2",
     plays: &[play(M1105, "1105002 AM_Attack02")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA1],
     ..BASIC_ATTACK
 };
 static BA3: Action = Action {
     label: "Dimming Brush 3",
     plays: &[play(M1105, "1105003 AM_Attack03")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA2],
     ..BASIC_ATTACK
 };
@@ -49,25 +47,25 @@ static BA3: Action = Action {
 const MA1_DEF: Action = Action {
     label: "Dimming Brush 1",
     plays: &[play(M1105, "1105007 AM_Attack02_Air")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..BASIC_ATTACK
 };
 static MA1: Action = MA1_DEF;
-static MA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA1), ..MA1_DEF };
+static MA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA1), ..MA1_DEF };
 static MA2: Action = Action {
     label: "Dimming Brush 2",
     plays: &[play(M1105, "1105004 AM_Airattack_End midair")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&MA1],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..BASIC_ATTACK
 };
 static DC: Action = Action {
     label: "Dimming Brush",
     cast: Cast::DodgeCounter,
     plays: &[play(M1105, "1105005 AM_LimmitAtt")],
-    casts: &[(Kind::Concerto, 1000.0)],
+    casts: &[(Concerto, 1000.0)],
     ..ZHEZHI_ACTION
 };
 static HA: Action = Action {
@@ -89,7 +87,7 @@ static MANIFESTATION: Action = Action {
     label: "Manifestation",
     cast: Cast::Skill,
     plays: &[play(M1105, "1105101 AM_Skill01")],
-    casts: &[(Kind::Forte1, -6000.0)],
+    casts: &[(Forte1, -6000.0)],
     gear: Gear {
         at_cast: &[Change {
             when: Trigger::If(|f| f.forte(1) >= 6000.0),
@@ -102,7 +100,7 @@ static MANIFESTATION: Action = Action {
 };
 const IMPRINT_SKILL: Action = Action {
     cast: Cast::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     node: Node::Forte,
     holds: &[&PHANTASMIC_IMPRINT],
     bullets: &[Bullet {
@@ -115,17 +113,17 @@ const IMPRINT_SKILL: Action = Action {
 static STROKE_OF_GENIUS: Action = Action {
     label: "Stroke of Genius",
     plays: &[play(M1105, "1105110 AM_Skill03")],
-    end_position: GROUNDED,
-    casts: &[(Kind::Forte2, 1.0)],
+    end_position: Grounded,
+    casts: &[(Forte2, 1.0)],
     gear: Gear { at_cast: &[Change { takes: &[own(&PHANTASMIC_IMPRINT).n(1)], ..CHANGE }], ..BUFF },
     ..IMPRINT_SKILL
 };
 static CREATIONS_ZENITH: Action = Action {
     label: "Creation's Zenith",
     plays: &[play(M1105, "1105112 AM_Skill05")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte2, 2.0)],
-    casts: &[(Kind::Forte2, -2.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte2, 2.0)],
+    casts: &[(Forte2, -2.0)],
     gear: Gear {
         at_cast: &[Change { takes: &[own(&PHANTASMIC_IMPRINT).n(1)], gives: &[own(&IVORY_HERALD)], ..CHANGE }],
         ..BUFF
@@ -136,11 +134,11 @@ static CONJURATION: Action = Action {
     label: "Conjuration",
     cast: Cast::Heavy,
     plays: &[play(M1105, "1105015 AM_Attack05")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA3, &MANIFESTATION, &STROKE_OF_GENIUS, &CREATIONS_ZENITH, &MA1, &MA2],
     after_casts: &[Cast::GroundDodge, Cast::AirDodge, Cast::PerfectDodge, Cast::Jump],
     node: Node::Forte,
-    casts: &[(Kind::Forte1, -3000.0)],
+    casts: &[(Forte1, -3000.0)],
     gear: Gear {
         at_cast: &[Change {
             when: Trigger::If(|f| f.forte(1) >= 3000.0),
@@ -166,10 +164,10 @@ static LIVING_CANVAS: Action = Action {
     ..ZHEZHI_ACTION
 };
 const COORDINATED_SPIRIT: Action =
-    Action { node: Node::Liberation, kind: Some(BASIC), subtype: COORDINATED, field: true, ..ZHEZHI_ACTION };
+    Action { node: Node::Liberation, kind: BASIC, subtype: COORDINATED, field: true, ..ZHEZHI_ACTION };
 static INKLIT_SPIRIT: Action = Action {
     label: "Liberation - Inklit Spirit",
-    bullets: &[Bullet { at: At::Frame(37), mv: Some(6521.0), gives: &[(Kind::Offtune, 4572.0)], ..BULLET }],
+    bullets: &[Bullet { at: At::Frame(37), mv: Some(6521.0), gives: &[(Offtune, 4572.0)], ..BULLET }],
     ..COORDINATED_SPIRIT
 };
 static INKLIT_SPIRIT_S5: Action = Action {
@@ -180,7 +178,7 @@ static INKLIT_SPIRIT_S5: Action = Action {
 static IVORY_HERALD_S6: Action = Action {
     label: "Skill - Ivory Herald (S6)",
     node: Node::Forte,
-    kind: Some(BASIC),
+    kind: BASIC,
     bullets: &[Bullet { mv: Some(35786.0), ..BULLET }],
     ..ZHEZHI_ACTION
 };
@@ -246,8 +244,8 @@ static IVORY_HERALD: Gear = Gear {
 };
 static FLOURISH: Gear = Gear {
     name: "Inherent: Flourish",
-    at_cast: &[Change { when: Trigger::Cast(&[Cast::Intro]), gains: energy(1500.0), ..CHANGE }],
-    lost_after: Some(Trigger::Cast(&[Cast::Intro])),
+    at_cast: &[Change { when: Trigger::Cast(&[Cast::Intro]), gains: &[(Energy, 1500.0)], ..CHANGE }],
+    lost_after: Trigger::Cast(&[Cast::Intro]),
     ..BUFF
 };
 static INHERENT_2: Gear = Gear {
@@ -258,7 +256,7 @@ static INHERENT_2: Gear = Gear {
 
 static S1: Gear = Gear {
     name: "Zhezhi S1: Brushwork's Finish",
-    at_cast: &[Change { when: Trigger::Action(&[&CREATIONS_ZENITH]), gains: energy(1500.0), ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&CREATIONS_ZENITH]), gains: &[(Energy, 1500.0)], ..CHANGE }],
     grants: &[Change { when: Trigger::Action(&[&CREATIONS_ZENITH]), gives: &[own(&BRUSHWORKS_FINISH)], ..CHANGE }],
     ..PIECE
 };

@@ -8,7 +8,7 @@ use crate::weapons::standard::{EMERALD_OF_GENESIS, OVERTURE};
 use crate::weapons::sword::BLAZING_BRILLIANCE;
 
 const SANHUA_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..SANHUA_ACTION };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..SANHUA_ACTION };
 
 static FREEZING_THORNS: Action = Action {
     label: "Freezing Thorns",
@@ -42,19 +42,19 @@ static GLACIAL_GAZE: Action = Action {
 static BA1: Action = Action {
     label: "Frigid Light 1",
     plays: &[play(M1102, "1102001 AM_Attack01")],
-    cast_position: Some(Position::Grounded),
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 const BA2_DEF: Action = Action {
     label: "Frigid Light 2",
     plays: &[play(M1102, "1102002 AM_Attack02")],
     after: &[&BA1],
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     ..BASIC_ATTACK
 };
 static BA2: Action = BA2_DEF;
-static BA2_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&BA2), ..BA2_DEF };
+static BA2_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA2), ..BA2_DEF };
 static BA3: Action =
     Action { label: "Frigid Light 3", plays: &[play(M1102, "1102003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action =
@@ -67,18 +67,18 @@ const MA_DEF: Action = Action {
     label: "Frigid Light Plunge",
     cast: Cast::Basic,
     plays: &[play(M1102, "1102007 AM_AirAttack_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: Some(Position::Grounded),
+    cast_position: Midair,
+    end_position: Grounded,
     ..SANHUA_ACTION
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
 static DETONATE: Action = Action {
     label: "Detonate",
     cast: Cast::Heavy,
     plays: &[play(M1102, "1102011 AM_Skill01_1")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA5, &ETERNAL_FROST, &FREEZING_THORNS, &GLACIAL_GAZE],
     bullets: &[Bullet {
         at: At::Hit(1),
@@ -102,11 +102,11 @@ static DETONATE: Action = Action {
     },
     ..SANHUA_ACTION
 };
-const ICE_BURST: Action = Action { node: Node::Normal, kind: Some(SKILL), ..SANHUA_ACTION };
-const BURST_GAINS: &[(Kind, f64)] = &[(Kind::Energy, 700.0), (Kind::Concerto, 1500.0)];
+const ICE_BURST: Action = Action { node: Node::Normal, kind: SKILL, ..SANHUA_ACTION };
+const BURST_GAINS: &[(Kind, f64)] = &[(Energy, 700.0), (Concerto, 1500.0)];
 static BURST_THORN: Action = Action {
     label: "Forte - Ice Burst (Thorn)",
-    bullets: &[Bullet { at: At::Frame(75), mv: Some(5965.0), gives: &[(Kind::Energy, 200.0)], ..BULLET }],
+    bullets: &[Bullet { at: At::Frame(75), mv: Some(5965.0), gives: &[(Energy, 200.0)], ..BULLET }],
     ..ICE_BURST
 };
 static BURST_PRISM: Action = Action {
@@ -128,7 +128,7 @@ static SANHUA_OUTRO: Gear = Gear {
     name: "Sanhua: Outro",
     duration: Duration::Frames(60 * 14),
     stats: &[(Amp, 38.0, BASIC)],
-    lost_on: Some(Trigger::SwapOut),
+    lost_on: Trigger::SwapOut,
     ..BUFF
 };
 
@@ -179,7 +179,7 @@ static S4_WINDOW: Gear = Gear {
     duration: Duration::Frames(60 * 5),
     stats: &[(DmgBonus, 120.0, ANY)],
     when: Trigger::Action(&[&DETONATE]),
-    lost_after: Some(Trigger::Action(&[&DETONATE])),
+    lost_after: Trigger::Action(&[&DETONATE]),
     ..BUFF
 };
 static S5: Gear = Gear {

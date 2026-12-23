@@ -14,12 +14,10 @@ use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 const LYNAE_ACTION: Action = Action {
     element: SPECTRO,
     scaling: Scaling::Atk,
-    renames: &[(Kind::Forte1, Some(Kind::Forte2)), (Kind::Forte2, Some(Kind::Forte1)), (Kind::Forte3, None)],
+    renames: &[(Forte1, Forte2), (Forte2, Forte1), (Forte3, Kind::None)],
     ..ACTION
 };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
-const OVERFLOW: &[Bullet] = &[Bullet { at: At::Effect(Kind::Forte2), ..BULLET }];
+const OVERFLOW: &[Bullet] = &[Bullet { at: At::Effect(Forte2), ..BULLET }];
 
 static KALEIDOSCOPIC_PARADE: Gear = Gear { name: "Lynae: Kaleidoscopic Parade", ..BUFF };
 static VIVID_TOMORROW_READY: Gear = Gear { name: "Lynae: To a Vivid Tomorrow! Ready", ..BUFF };
@@ -28,24 +26,24 @@ const BASIC_ATTACK: Action = Action { cast: Cast::Basic, ..LYNAE_ACTION };
 const BA1_DEF: Action = Action {
     label: "Chroma Drift 1",
     plays: &[play(M1509, "1509001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&KALEIDOSCOPIC_PARADE],
     bullets: OVERFLOW,
     ..BASIC_ATTACK
 };
 static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&BA1), ..BA1_DEF };
+static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Chroma Drift 2",
     plays: &[play(M1509, "1509002 AM_Attack02")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA1, &LYNAE_STYLE_PALETTES],
     ..BASIC_ATTACK
 };
 static BA3: Action = Action {
     label: "Chroma Drift 3",
     plays: &[play(M1509, "1509003 AM_Attack03")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA2],
     bullets: OVERFLOW,
     ..BASIC_ATTACK
@@ -60,50 +58,47 @@ static DC: Action = Action {
 const MA_DEF: Action = Action {
     label: "Chroma Drift Plunge",
     plays: &[play(M1509, "1509007 AM_AirAttack_Start"), play(M1509, "1509007 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     bullets: OVERFLOW,
     ..BASIC_ATTACK
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
-const SPARK_LV3: Bullet = Bullet {
-    mv: Some(27778.0),
-    gives: &[(Kind::Energy, 411.0), (Kind::Concerto, 1480.0), (Kind::Offtune, 13150.0)],
-    ..BULLET
-};
+const SPARK_LV3: Bullet =
+    Bullet { mv: Some(27778.0), gives: &[(Energy, 411.0), (Concerto, 1480.0), (Offtune, 13150.0)], ..BULLET };
 static SPARK_COLLISION: Action = Action {
     label: "Spark Collision Lv. 3",
     cast: Cast::Heavy,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1509, "1509023 AM_Skill02_End")],
     lacks: &[&KALEIDOSCOPIC_PARADE],
-    needs: &[Need::Least(Bar::Forte1, 120.0)],
-    casts: &[(Kind::Forte1, -120.0), (Kind::Forte2, 12000.0)],
-    cast_priority: Some(4),
-    anim_priority: Some(&[(0, 4), (84, 5), (156, 1)]),
+    needs: &[Need::Least(Forte1, 120.0)],
+    casts: &[(Forte1, -120.0), (Forte2, 12000.0)],
+    cast_priority: 4,
+    anim_priority: &[(0, 4), (84, 5), (156, 1)],
     blocks: Blocks { swap: Some(84), ..BLOCKS },
     bullets: &[Bullet { at: At::Hit(1), ..SPARK_LV3 }, Bullet { at: At::Hit(2), ..SPARK_LV3 }],
     gear: Gear { at_cast: &[Change { gives: &[own(&KALEIDOSCOPIC_PARADE)], ..CHANGE }], ..BUFF },
     ..LYNAE_ACTION
 };
 
-const IN_PARADE: Action = Action { holds: &[&KALEIDOSCOPIC_PARADE], input_priority: Some(3), ..BASIC_ATTACK };
+const IN_PARADE: Action = Action { holds: &[&KALEIDOSCOPIC_PARADE], input_priority: 3, ..BASIC_ATTACK };
 const KBA1_DEF: Action = Action {
     label: "Kaleidoscopic Parade 1",
     plays: &[play(M1509, "1509031 AM_Attack06")],
-    input_priority: Some(2),
-    cast_position: GROUNDED,
+    input_priority: 2,
+    cast_position: Grounded,
     ..IN_PARADE
 };
 static KBA1: Action = KBA1_DEF;
-static KBA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&KBA1), ..KBA1_DEF };
+static KBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&KBA1), ..KBA1_DEF };
 static KBA2: Action = Action {
     label: "Kaleidoscopic Parade 2",
     plays: &[play(M1509, "1509032 AM_Attack07")],
     after: &[&KBA1, &ADDITIVE_COLOR, &VIVID_TOMORROW, &POLYCHROME_LEAP1, &IRIDESCENT_SPLASH, &VISUAL_IMPACT],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..IN_PARADE
 };
 static KBA3: Action = Action {
@@ -127,27 +122,27 @@ static KBA5: Action = Action {
 static KHA: Action = Action {
     label: "Kaleidoscopic Parade (Ground)",
     cast: Cast::Heavy,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1509, "1509040 AM_AttackL02_F"), play(M1509, "1509040 AM_AttackL02_End")],
-    input_priority: Some(1),
-    cast_position: GROUNDED,
+    input_priority: 1,
+    cast_position: Grounded,
     ..IN_PARADE
 };
 
 const LEAP: Action = Action {
     node: Node::Forte,
-    input_priority: Some(1),
-    cast_position: MIDAIR,
-    needs: &[Need::Least(Bar::Forte2, 4000.0)],
+    input_priority: 1,
+    cast_position: Midair,
+    needs: &[Need::Least(Forte2, 4000.0)],
     ..IN_PARADE
 };
 static POLYCHROME_LEAP1: Action = Action {
     label: "Polychrome Leap 1",
     plays: &[play(M1509, "1509025 AM_Skill08")],
-    input: Some(Input::Jump),
-    input_priority: None,
-    cast_position: None,
-    end_position: MIDAIR,
+    input: Input::Jump,
+    input_priority: 0,
+    cast_position: Position::Any,
+    end_position: Midair,
     ..LEAP
 };
 static POLYCHROME_LEAP2: Action = Action {
@@ -163,13 +158,13 @@ static POLYCHROME_LEAP3: Action = Action {
     ..LEAP
 };
 // Both need 3 True Color, which isn't modelled: following Leap 3 stands in for it.
-const TRUE_COLOR: Action = Action { needs: &[], after: &[&POLYCHROME_LEAP3], end_position: GROUNDED, ..LEAP };
+const TRUE_COLOR: Action = Action { needs: &[], after: &[&POLYCHROME_LEAP3], end_position: Grounded, ..LEAP };
 static IRIDESCENT_SPLASH: Action =
     Action { label: "Iridescent Splash", plays: &[play(M1509, "1509055 AM_AirAttack_EndE midair")], ..TRUE_COLOR };
 static VISUAL_IMPACT: Action = Action {
     label: "Visual Impact",
     plays: &[play(M1509, "1509037 AM_Skill06_End midair")],
-    input_priority: Some(2),
+    input_priority: 2,
     gear: Gear { at_cast: &[Change { gives: &[team(&SPECTRAL_ANALYSIS_TBB)], ..CHANGE }], ..BUFF },
     ..TRUE_COLOR
 };
@@ -188,7 +183,7 @@ const PALETTES_DEF: Action = Action {
 static LYNAE_STYLE_PALETTES: Action = PALETTES_DEF;
 static LYNAE_STYLE_PALETTES_HOLD: Action = Action {
     label: "Lynae-Style Palettes (Hold)",
-    input: Some(Input::SkillHold),
+    input: Input::SkillHold,
     holds: &[&KALEIDOSCOPIC_PARADE],
     gear: Gear { at_cast: &[Change { takes: &[own(&KALEIDOSCOPIC_PARADE)], ..CHANGE }], ..BUFF },
     ..PALETTES_DEF
@@ -197,8 +192,8 @@ static ADDITIVE_COLOR: Action = Action {
     label: "Additive Color",
     cast: Cast::Skill,
     plays: &[play(M1509, "1509008 AM_Skill02_EndE")],
-    input_priority: Some(1),
-    cast_position: GROUNDED,
+    input_priority: 1,
+    cast_position: Grounded,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     ..IN_PARADE
 };
@@ -216,7 +211,7 @@ static PRISMATIC_OVERBLAST_CAST: Action = Action {
 static VIVID_TOMORROW: Action = Action {
     label: "To a Vivid Tomorrow!",
     plays: &[play(M1509, "1509063 AM_SkillQte02")],
-    input_priority: Some(3),
+    input_priority: 3,
     after: &[&PRISMATIC_OVERBLAST_CAST],
     holds: &[&VIVID_TOMORROW_READY],
     gear: Gear { at_cast: &[Change { takes: &[own(&VIVID_TOMORROW_READY)], ..CHANGE }], ..BUFF },
@@ -231,7 +226,7 @@ static TIME_TO_SHOW_SOME_COLORS: Action = Action {
 static LETS_HIT_THE_ROAD: Action = Action {
     label: "Let's Hit the Road!",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     plays: &[play(M1509, "1509038 AM_SkillQte02")],
     gear: Gear {
         at_cast: &[
@@ -245,7 +240,7 @@ static LETS_HIT_THE_ROAD: Action = Action {
 static SPECTRAL_ANALYSIS: Action = Action {
     label: "Spectral Analysis",
     cast: Cast::RuptureResponse,
-    kind: Some(RUPTURE),
+    kind: RUPTURE,
     node: Node::Forte,
     scaling: Scaling::Tune,
     end_skill: Some(0),
@@ -349,7 +344,7 @@ static COLOR_OF_SOUL: Gear = Gear {
     stats: &[(DamageReduce, -30.0, ANY)],
     per_stack: true,
     when: TRUE_COLORS,
-    lost_after: Some(TRUE_COLORS),
+    lost_after: TRUE_COLORS,
     ..BUFF
 };
 static S6: Gear = Gear {
@@ -358,7 +353,7 @@ static S6: Gear = Gear {
         Change { when: Trigger::Action(&[&KHA]), gives: &[own(&COLOR_OF_SOUL)], ..CHANGE },
         Change {
             when: Trigger::All(&[Trigger::Action(&[&TIME_TO_SHOW_SOME_COLORS]), Trigger::Held(&KALEIDOSCOPIC_PARADE)]),
-            gains: Some(Gain { forte: [0.0, 12000.0, 0.0], ..GAIN }),
+            gains: &[(Forte2, 12000.0)],
             ..CHANGE
         },
     ],

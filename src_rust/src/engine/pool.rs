@@ -13,6 +13,12 @@ pub struct Held {
     pub nth: u32,
 }
 
+impl Held {
+    pub fn new(gear: G, stacks: i32) -> Held {
+        Held { gear, stacks, expires: NEVER, progress: 0.0, ticks: 0, phases: gear.phases(), nth: 0 }
+    }
+}
+
 #[derive(Clone, Default)]
 struct List {
     held: Vec<Held>,
@@ -23,7 +29,7 @@ struct List {
 }
 
 // What one member, the team or the enemy holds, in the order it was put up.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct Pool {
     now: List,
     // As it stood when the hit landed: what the hit's own hooks change, its stats don't read.
@@ -31,12 +37,8 @@ pub struct Pool {
     kept: bool,
     reading: bool,
     puts: u32,
-    pub next_expiry: i32,
 }
 impl Pool {
-    pub fn new() -> Pool {
-        Pool { now: List::default(), before: List::default(), kept: false, reading: false, puts: 0, next_expiry: NEVER }
-    }
     fn list(&self) -> &List {
         if self.reading { &self.before } else { &self.now }
     }
@@ -98,17 +100,15 @@ impl Pool {
             self.now.at.resize(k + 128, 0);
         }
         if self.now.at[k] == 0 {
-            let phases = gear.phases();
             self.puts += 1;
-            self.now.held.push(Held { gear, stacks, expires: NEVER, progress: 0.0, ticks: 0, phases, nth: self.puts });
+            self.now.held.push(Held { nth: self.puts, ..Held::new(gear, stacks) });
             self.now.at[k] = self.now.held.len() as u16;
-            self.now.phases |= phases;
+            self.now.phases |= gear.phases();
         }
         let held = &mut self.now.held[self.now.at[k] as usize - 1];
         held.stacks = stacks;
         if let Some(expires) = expires {
             held.expires = expires;
-            self.next_expiry = self.next_expiry.min(expires);
         }
     }
     pub fn extend(&mut self, gear: G, frames: i32) {
@@ -124,19 +124,6 @@ impl Pool {
             self.now.at[h.gear.index()] -= 1;
         }
         self.now.phases = self.now.held.iter().fold(0, |all, h| all | h.phases);
-    }
-    pub fn expired(&mut self, now: i32, gone: &mut Vec<G>) {
-        if self.next_expiry > now {
-            return;
-        }
-        self.next_expiry = NEVER;
-        for h in &self.now.held {
-            if h.expires <= now {
-                gone.push(h.gear);
-            } else {
-                self.next_expiry = self.next_expiry.min(h.expires);
-            }
-        }
     }
     pub fn ticking(&self) -> bool {
         self.now.phases & phase::TICK != 0

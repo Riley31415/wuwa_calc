@@ -7,15 +7,13 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::{EMERALD_OF_GENESIS, OVERTURE};
 
 const YANGYANG_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..YANGYANG_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..YANGYANG_ACTION };
 
 static CERULEAN_SONG: Action = Action {
     label: "Cerulean Song",
     cast: Cast::Intro,
     plays: &[play(M1402, "1402601 AM_SkillQte")],
-    end_position: MIDAIR,
+    end_position: Midair,
     ..YANGYANG_ACTION
 };
 static WHISPERING_BREEZE: Action = Action {
@@ -29,8 +27,8 @@ static WHISPERING_BREEZE: Action = Action {
 static BA1: Action = Action {
     label: "Feather as Blade 1",
     plays: &[play(M1402, "1402001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
@@ -45,7 +43,7 @@ static BA3: Action = Action {
     after: &[&BA2],
     ..BASIC_ATTACK
 };
-static BA3_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA3, Input::SwapIn) };
+static BA3_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA3, Input::SwapIn) };
 static BA4: Action = Action {
     label: "Feather as Blade 4",
     plays: &[play(M1402, "1402004 AM_Attack04")],
@@ -61,13 +59,13 @@ static HA: Action = Action {
 static DC: Action = Action {
     label: "Feather as Blade",
     cast: Cast::DodgeCounter,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1402, "1402407 AM_Attack05_limitdodge")],
     ..YANGYANG_ACTION
 };
 static ZEPHYR_SONG: Action = Action {
     label: "Zephyr Song",
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1402, "1402007 AM_Attack06")],
     after: &[&HA, &DC],
     ..BASIC_ATTACK
@@ -76,61 +74,61 @@ const MA_DEF: Action = Action {
     label: "Feather as Blade Plunge",
     cast: Cast::Basic,
     plays: &[play(M1402, "1402006 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    needs: &[Need::Most(Bar::Forte1, 2.0)],
-    end_position: GROUNDED,
+    cast_position: Midair,
+    needs: &[Need::Most(Forte1, 2.0)],
+    end_position: Grounded,
     ..YANGYANG_ACTION
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
-const FULL_MELODIES: Action = Action { node: Node::Forte, needs: &[Need::Least(Bar::Forte1, 3.0)], ..YANGYANG_ACTION };
+const FULL_MELODIES: Action = Action { node: Node::Forte, needs: &[Need::Least(Forte1, 3.0)], ..YANGYANG_ACTION };
 static STORMY_STRIKE: Action = Action {
     label: "Stormy Strike",
     cast: Cast::Heavy,
     plays: &[play(M1402, "1402101 AM_Skill02_01"), play(M1402, "1402101 AM_Skill01_01")],
-    input_priority: Some(1),
-    end_position: MIDAIR,
+    input_priority: 1,
+    end_position: Midair,
     ..FULL_MELODIES
 };
 static STORMY_STRIKE_COUNTER: Action = Action {
     label: "Stormy Strike",
     cast: Cast::DodgeCounter,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1402, "1402408 AM_Attack05_limitdodge_Sp"), play(M1402, "1402408 AM_Skill01_01")],
-    input_priority: Some(11),
-    end_position: MIDAIR,
+    input_priority: 11,
+    end_position: Midair,
     ..FULL_MELODIES
 };
 const FEATHER_RELEASE_DEF: Action = Action {
     label: "Feather Release",
     cast: Cast::Basic,
     plays: &[play(M1402, "1402304 AM_AirAttack_Start_2"), play(M1402, "1402304 AM_AirAttack_End_2 midair")],
-    input_priority: Some(1),
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
-    empties: [true, false, false],
+    input_priority: 1,
+    cast_position: Midair,
+    end_position: Grounded,
+    empties: &[Forte1],
     ..FULL_MELODIES
 };
 static FEATHER_RELEASE: Action = FEATHER_RELEASE_DEF;
 static FEATHER_RELEASE_SWAP_IN: Action =
-    Action { input: Some(Input::SwapIn), form_of: Some(&FEATHER_RELEASE), ..FEATHER_RELEASE_DEF };
+    Action { input: Input::SwapIn, form_of: Some(&FEATHER_RELEASE), ..FEATHER_RELEASE_DEF };
 
 static ZEPHYR_DOMAIN: Action = Action {
     label: "Zephyr Domain",
     cast: Cast::Skill,
     plays: &[play(M1402, "1402401 AM_Skill01")],
-    casts: &[(Kind::Forte1, 1.0)],
+    casts: &[(Forte1, 1.0)],
     ..YANGYANG_ACTION
 };
 const fn spiral(n: i32) -> Bullet {
-    Bullet { at: At::Hit(n), commit: Some(63), mv: Some(4658.0), gives: &[(Kind::Offtune, 3072.0)], ..BULLET }
+    Bullet { at: At::Hit(n), commit: Some(63), mv: Some(4658.0), gives: &[(Offtune, 3072.0)], ..BULLET }
 }
 static WIND_SPIRALS: Action = Action {
     label: "Wind Spirals",
     cast: Cast::Liberation,
     plays: &[play(M1402, "1402300 AM_Burst01")],
-    casts: &[(Kind::Energy, -10000.0)],
+    casts: &[(Energy, -10000.0)],
     bullets: &[
         spiral(1),
         spiral(2),
@@ -171,11 +169,7 @@ static INHERENT_2: Gear = Gear {
 static YANGYANG_OUTRO: Gear = Gear {
     name: "Yangyang: Outro",
     duration: Duration::Frames(60 * 5),
-    tick: Some(Tick {
-        every: Every::Frames(60),
-        fire: Fire::Now(|f| f.add_gain(&Gain { energy: 400.0, ..GAIN })),
-        ..TICK
-    }),
+    tick: Some(Tick { every: Every::Frames(60), fire: Fire::Now(|f| f.gain(&[(Energy, 400.0)])), ..TICK }),
     ..BUFF
 };
 
@@ -195,7 +189,7 @@ static S2: Gear = Gear {
     at_hit: &[Change {
         when: Trigger::All(&[Trigger::Type(&[HEAVY]), Trigger::Not(&Trigger::Held(&S2_COOLDOWN))]),
         gives: &[own(&S2_COOLDOWN)],
-        gains: energy(1000.0),
+        gains: &[(Energy, 1000.0)],
         ..CHANGE
     }],
     ..PIECE

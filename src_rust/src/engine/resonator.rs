@@ -1,6 +1,7 @@
 use super::action::{Action, P};
 use super::body::body_presses;
 use super::fight::{Fight, Wait};
+use super::frames::Kind;
 use super::gear::{BUFF, G, Gear, Hook, NOTHING};
 use super::stats::*;
 use super::tunebreak::class_break;
@@ -119,7 +120,7 @@ impl Moves {
         for list in &mut by {
             list.sort_by_key(|p| -p.input_priority);
         }
-        let pays = |a: &&'static Action| a.cast == Cast::Liberation && a.press().gives[1] > 0.0;
+        let pays = |a: &&'static Action| a.cast == Cast::Liberation && a.press().gives[Kind::Concerto] > 0.0;
         Moves { by, liberation_pays: resonator.actions.iter().any(pays) }
     }
     pub fn on(&self, input: Input) -> &[P] {

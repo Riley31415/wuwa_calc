@@ -113,7 +113,8 @@ const Blitz2AfterPlunge = chisaAction("Sawring Blitz 2 (After Plunge)",
     cast: Cast.Basic, type: Type.Liberation, ...blitz() }));
 const Blitz2Discordance = chisaAction("Forte Basic - Sawring Blitz 2: Discordance",
   timed(FRAMES["1508412 AM_Sp_Attack05_Ex_F"],
-  { input: Input.Auto, holds: CHAINSAW_MODE, node: Node.Forte, type: Type.Liberation, ...blitz() }));
+  { input: Input.Auto, after: [Blitz2, Blitz2AfterPlunge, Blitz2DodgeCounter], holds: CHAINSAW_MODE, node: Node.Forte,
+    type: Type.Liberation, ...blitz() }));
 
 const Blitz2Hold = chisaAction("Sawring Blitz 2 (Hold)", timed(FRAMES["1508402 AM_Sp_Attack05"],
   { input: Input.BasicHold, inputPriority: 1, holds: CHAINSAW_MODE, node: Node.Forte, cast: Cast.Basic,
@@ -125,22 +126,23 @@ const Blitz2HoldAfterPlunge = chisaAction("Sawring Blitz 2 (Hold After Plunge)",
   timed(FRAMES["1508432 AM_Sp_Attack05_1"], { input: Input.BasicHold, inputPriority: 2, after: [ReignOfSilenceMidAir,
   HangingFinality], holds: CHAINSAW_MODE, node: Node.Forte, cast: Cast.Basic, type: Type.Liberation, ...blitz() }));
 
-const STAGE_2 = [Blitz2, Blitz2Hold, Blitz2AfterPlunge, Blitz2HoldAfterPlunge, Blitz2DodgeCounter,
-  Blitz2HoldDodgeCounter];
+const AFTER_STAGE_2 = [Blitz2, Blitz2Hold, Blitz2AfterPlunge, Blitz2HoldAfterPlunge, Blitz2DodgeCounter,
+  Blitz2HoldDodgeCounter, Blitz2Discordance];
 const Blitz3 = chisaAction("Sawring Blitz 3", timed(firstHits(8, FRAMES["1508403 AM_Sp_Attack03"]),
-  { inputPriority: 1, after: [...STAGE_2], minForte1: 1, holds: CHAINSAW_MODE, node: Node.Forte, cast: Cast.Basic,
+  { inputPriority: 1, after: AFTER_STAGE_2, minForte1: 1, holds: CHAINSAW_MODE, node: Node.Forte, cast: Cast.Basic,
     type: Type.Liberation, ...blitz() }));
 const Blitz3Falltone = chisaAction("Forte Basic - Sawring Blitz 3: Falltone",
   timed(alone(FRAMES["1508403 AM_Sp_Attack03_End"]),
-  { input: Input.Auto, holds: CHAINSAW_MODE, node: Node.Forte, type: Type.Liberation, ...blitz() }));
+  { input: Input.Auto, after: [Blitz3], holds: CHAINSAW_MODE, node: Node.Forte, type: Type.Liberation, ...blitz() }));
 const Blitz3Hold = chisaAction("Sawring Blitz 3 (Hold)", timed(FRAMES["1508403 AM_Sp_Attack03"],
-  { input: Input.BasicHold, inputPriority: 2, after: [...STAGE_2], holds: CHAINSAW_MODE, node: Node.Forte,
+  { input: Input.BasicHold, inputPriority: 2, after: AFTER_STAGE_2, holds: CHAINSAW_MODE, node: Node.Forte,
   cast: Cast.Basic, type: Type.Liberation, ...blitz() }));
 
 const Blitz2D = new ActionGroup([Blitz2, Blitz2Discordance], "Sawring Blitz 2 (Discordance)");
 const Blitz3F = new ActionGroup([Blitz3, Blitz3Falltone], "Sawring Blitz 3 (Falltone)");
 const Eradication = chisaAction("Sawring Eradication", timed(FRAMES["1508404 AM_Sp_Attack03_Ex"],
-  { cast: Cast.Basic, inputPriority: 1, after: [Blitz3, Blitz3Hold], holds: CHAINSAW_MODE, node: Node.Forte,
+  { cast: Cast.Basic, inputPriority: 1, after: [Blitz3, Blitz3Falltone, Blitz3Hold], holds: CHAINSAW_MODE,
+    node: Node.Forte,
   type: Type.Liberation, atCast: { takes: [CHAINSAW_MODE] },
   bullets: [{ hit: 1, updateDebuffs: () => gainShield() }] }));
 
@@ -305,7 +307,7 @@ const CHISA_RESONATOR = new Resonator({
     SnipAfterSpread, ReignOfSilenceMidAir, ReignOfSilenceMidAir.swapIn(), HA, SeveredFacet, HangingFinality, Skill,
       SerratedLoop,
     SerratedLoopHold, Liberation, Blitz1, Blitz1.swapIn(), Blitz2, Blitz2DodgeCounter, Blitz2AfterPlunge, Blitz2Hold,
-    Blitz2HoldDodgeCounter, Blitz2HoldAfterPlunge, Blitz3, Blitz3Hold, Eradication],
+    Blitz2HoldDodgeCounter, Blitz2HoldAfterPlunge, Blitz2Discordance, Blitz3, Blitz3Hold, Blitz3Falltone, Eradication],
   maxEnergy: 12500,
   maxForte1: 100,
 

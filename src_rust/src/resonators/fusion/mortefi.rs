@@ -10,15 +10,13 @@ use crate::weapons::pistol::THE_LAST_DANCE;
 use crate::weapons::standard::{CADENZA, PHASIC_HOMOGENIZER, STATIC_MIST};
 
 const MORTEFI_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..MORTEFI_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..MORTEFI_ACTION };
 
 static BA1: Action = Action {
     label: "Impromptu Show 1",
     plays: &[play(M1204, "1204001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
@@ -27,38 +25,38 @@ static BA3: Action =
     Action { label: "Impromptu Show 3", plays: &[play(M1204, "1204003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action =
     Action { label: "Impromptu Show 4", plays: &[play(M1204, "1204004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
-static BA4_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA4, Input::SwapIn) };
+static BA4_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA4, Input::SwapIn) };
 static HA: Action = Action {
     label: "Impromptu Show",
     cast: Cast::Heavy,
-    cast_priority: Some(2),
+    cast_priority: 2,
     end_skill: Some(49),
     bullets: &[Bullet {
         at: At::Frame(50),
         commit: Some(49),
         mv: Some(16701.0),
-        gives: &[(Kind::Energy, 240.0), (Kind::Concerto, 768.0), (Kind::Offtune, 9600.0)],
+        gives: &[(Energy, 240.0), (Concerto, 768.0), (Offtune, 9600.0)],
         ..BULLET
     }],
     ..MORTEFI_ACTION
 };
 const MIDAIR_ATTACK: Action = Action {
-    casts: &[(Kind::Stamina, -500.0)],
-    cast_position: MIDAIR,
+    casts: &[(Stamina, -500.0)],
+    cast_position: Midair,
     chain_frame: Some(11),
     end_skill: Some(18),
-    cast_priority: Some(2),
+    cast_priority: 2,
     bullets: &[Bullet {
         at: At::Frame(2),
         commit: Some(1),
         mv: Some(2325.0),
-        gives: &[(Kind::Energy, 41.0), (Kind::Concerto, 100.0), (Kind::Offtune, 1360.0), (Kind::Forte1, 2.0)],
+        gives: &[(Energy, 41.0), (Concerto, 100.0), (Offtune, 1360.0), (Forte1, 2.0)],
         ..BULLET
     }],
     ..BASIC_ATTACK
 };
-static MA1: Action = Action { label: "Impromptu Show 1", input_priority: None, ..MIDAIR_ATTACK };
-static MA1_SWAP_IN: Action = Action { cast_position: MIDAIR, ..on_input(&MA1, Input::SwapIn) };
+static MA1: Action = Action { label: "Impromptu Show 1", input_priority: 0, ..MIDAIR_ATTACK };
+static MA1_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA1, Input::SwapIn) };
 static MA2: Action = Action { label: "Impromptu Show 2", after: &[&MA1], ..MIDAIR_ATTACK };
 static DC: Action = Action {
     label: "Impromptu Show",
@@ -79,15 +77,15 @@ static FURY_FUGUE: Action = Action {
     cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1204, "1204021 AM_Skill02")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 100.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 100.0)],
     ..MORTEFI_ACTION
 };
 static VIOLENT_FINALE: Action = Action {
     label: "Violent Finale",
     cast: Cast::Liberation,
     plays: &[play(M1204, "1204070 AM_Burst01")],
-    bullets: &[Bullet { at: At::Effect(Kind::Energy), ..BULLET }],
+    casts: &[(Energy, -12500.0)],
     gear: Gear {
         at_cast: &[Change { takes: &[own(&VIBRATO)], gives: &[team(&BURNING_RHAPSODY).n(28)], ..CHANGE }],
         ..BUFF
@@ -96,7 +94,7 @@ static VIOLENT_FINALE: Action = Action {
 };
 const MARCATO_HIT: Bullet = Bullet { mv: Some(3181.0), ..BULLET };
 const COORDINATED_ATTACK: Action =
-    Action { node: Node::Liberation, kind: Some(LIBERATION), subtype: COORDINATED, ..MORTEFI_ACTION };
+    Action { node: Node::Liberation, kind: LIBERATION, subtype: COORDINATED, ..MORTEFI_ACTION };
 const GIVES_VIBRATO: &[Change] = &[Change { gives: &[own(&VIBRATO)], ..CHANGE }];
 const MARCATO_DEF: Action = Action {
     label: "Liberation - Marcato",
@@ -125,11 +123,7 @@ static RAGE_TRANSPOSITION: Action = Action {
 static PASSIONATE_TAIL: Gear = Gear {
     name: "Mortefi: Passionate Variation",
     duration: Duration::Frames(60 * 5),
-    at_hit: &[Change {
-        when: Trigger::Cast(&[Cast::Basic]),
-        gains: Some(Gain { forte: [7.0, 0.0, 0.0], ..GAIN }),
-        ..CHANGE
-    }],
+    at_hit: &[Change { when: Trigger::Cast(&[Cast::Basic]), gains: &[(Forte1, 7.0)], ..CHANGE }],
     ..BUFF
 };
 static BURNING_RHAPSODY: Gear = Gear {
@@ -196,7 +190,7 @@ static S1: Gear = Gear {
 };
 static S2: Gear = Gear {
     name: "Mortefi S2: Hypocritical Hymn",
-    at_cast: &[Change { when: Trigger::Cast(&[Cast::Echo]), gains: energy(1000.0), ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Cast(&[Cast::Echo]), gains: &[(Energy, 1000.0)], ..CHANGE }],
     ..PIECE
 };
 static S3: Gear = Gear { name: "Mortefi S3: Flaming Recitativo", stats: &[(CritDmg, 30.0, COORDINATED)], ..PIECE };

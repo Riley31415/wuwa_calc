@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use super::aero::aalto::AALTO;
@@ -114,6 +115,10 @@ pub static TEAMS: LazyLock<Vec<Team>> = LazyLock::new(|| {
             }
         }
     }
+    // One a `..` fills in gives way to one listed with the same resonators.
+    let resonators = |t: &Team| t.members.iter().map(|m| (m.of.resonator.id, m.main_dps)).collect::<Vec<_>>();
+    let listed: HashSet<_> = teams.iter().filter(|t| t.shown).map(resonators).collect();
+    teams.retain(|t| t.shown || !listed.contains(&resonators(t)));
     teams
 });
 
@@ -145,7 +150,7 @@ fn listed() -> Vec<[Slot; 3]> {
         [[BULING, CHISA], [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
 
         [[MORNYE, LUCIELLE, CHISA, ..], [LYNAE_RUPTURE, REBECCA], ROVER_ELECTRO_MDPS],
-        [[MORNYE, ..], [ANNA_RUPTURE], ROVER_ELECTRO_MDPS],
+        [[MORNYE], [ANNA_RUPTURE], ROVER_ELECTRO_MDPS],
         [[LUCIELLE, CHISA, ..], [ANNA_CONCORD], ROVER_ELECTRO_MDPS],
 
         [[LUPA], [MORTEFI, BRANT], JINGRAN],

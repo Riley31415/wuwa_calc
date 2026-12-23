@@ -7,9 +7,8 @@ use crate::weapons::gauntlet::{BLAZING_JUSTICE, TRAGICOMEDY};
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
 const ZANI_ACTION: Action =
-    Action { element: SPECTRO, scaling: Scaling::Atk, renames: &[(Kind::Forte2, None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..ZANI_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
+    Action { element: SPECTRO, scaling: Scaling::Atk, renames: &[(Forte2, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ZANI_ACTION };
 
 static INFERNO_MODE: Gear = Gear {
     name: "Zani: Inferno Mode",
@@ -24,12 +23,12 @@ const MA_DEF: Action = Action {
     label: "Routine Negotiation",
     cast: Cast::Basic,
     plays: &[play(M1507, "1507601 AM_AirAttack_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..ZANI_ACTION
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static HA: Action = Action {
     label: "Routine Negotiation",
     cast: Cast::Heavy,
@@ -56,10 +55,10 @@ static TARGETED_ACTION: Action = Action {
     node: Node::Forte,
     plays: &[play(M1507, "1507301 AM_AttackSP2")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&EMBER)], ..CHANGE }], ..BULLET }],
-    input_priority: Some(1),
+    input_priority: 1,
     lacks: &[&INFERNO_MODE],
-    needs: &[Need::Least(Bar::Forte1, 100.0)],
-    empties: [true, false, false],
+    needs: &[Need::Least(Forte1, 100.0)],
+    empties: &[Forte1],
     blocks: Blocks { swap: Some(29), ..BLOCKS },
     gear: Gear {
         on_cast: Some(|f| {
@@ -75,8 +74,8 @@ static TARGETED_ACTION: Action = Action {
 static BA1: Action = Action {
     label: "Routine Negotiation 1",
     plays: &[play(M1507, "1507001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
@@ -85,7 +84,7 @@ static BA2: Action = Action {
     after: &[&BA1],
     ..BASIC_ATTACK
 };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Routine Negotiation 3",
     plays: &[play(M1507, "1507003 AM_Attack03")],
@@ -95,7 +94,7 @@ static BA3: Action = Action {
 static BA3_FOLLOW_UP: Action = Action {
     label: "Routine Negotiation 3 (Follow-Up)",
     plays: &[play(M1507, "1507003 AM_Attack03")],
-    bullets: &[Bullet { at: At::Hit(3), gives: &[(Kind::Forte1, 20.0)], ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(3), gives: &[(Forte1, 20.0)], ..BULLET }],
     after: &[&STANDARD_DEFENSE_PROTOCOL],
     holds: &[&BLOCK_STANCE],
     gear: Gear { at_cast: &[Change { takes: &[own(&BLOCK_STANCE)], ..CHANGE }], ..BUFF },
@@ -116,30 +115,30 @@ static BA4: Action = Action {
 
 const HEAVY_SLASH: Action = Action {
     cast: Cast::Basic,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     subtype: SPECTRO_FRAZZLE,
     node: Node::Forte,
     holds: &[&INFERNO_MODE],
     ..ZANI_ACTION
 };
-const ENOUGH_BLAZE: &[Need] = &[Need::Least(Bar::Forte2, 30.0)];
+const ENOUGH_BLAZE: &[Need] = &[Need::Least(Forte2, 30.0)];
 const fn spends(hit: i32, blaze: &'static [(Kind, f64)]) -> Bullet {
     Bullet { at: At::Hit(hit), gives: blaze, ..BULLET }
 }
 static DAYBREAK: Action = Action {
     label: "Heavy Slash: Daybreak",
     plays: &[play(M1507, "1507401 AM_AttackSP1_Burst")],
-    bullets: &[spends(2, &[(Kind::Forte2, -10.0)])],
-    input_priority: Some(2),
+    bullets: &[spends(2, &[(Forte2, -10.0)])],
+    input_priority: 2,
     needs: ENOUGH_BLAZE,
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..HEAVY_SLASH
 };
 static DAWNING: Action = Action {
     label: "Heavy Slash: Dawning",
     plays: &[play(M1507, "1507403 AM_AttackSP15_Burst")],
-    bullets: &[spends(1, &[(Kind::Forte2, -10.0)]), spends(3, &[(Kind::Forte2, -10.0)])],
-    input_priority: Some(3),
+    bullets: &[spends(1, &[(Forte2, -10.0)]), spends(3, &[(Forte2, -10.0)])],
+    input_priority: 3,
     after: &[&DAYBREAK],
     ..HEAVY_SLASH
 };
@@ -147,7 +146,7 @@ static LIGHTSMASH: Action = Action {
     label: "Heavy Slash: Lightsmash",
     cast: Cast::DodgeCounter,
     plays: &[play(M1507, "1507423 AM_AttackSP15_Burst_CarryOn")],
-    bullets: &[spends(1, &[(Kind::Forte2, -10.0)]), spends(3, &[(Kind::Forte2, -10.0)])],
+    bullets: &[spends(1, &[(Forte2, -10.0)]), spends(3, &[(Forte2, -10.0)])],
     needs: ENOUGH_BLAZE,
     ..HEAVY_SLASH
 };
@@ -155,28 +154,28 @@ static NIGHTFALL: Action = Action {
     label: "Heavy Slash: Nightfall",
     plays: &[play(M1507, "1507402 AM_AttackSP1_2_Burst")],
     bullets: &[
-        spends(1, &[(Kind::Forte2, -5.0)]),
-        spends(3, &[(Kind::Forte2, -5.0)]),
-        spends(5, &[(Kind::Forte2, -10.0)]),
-        spends(9, &[(Kind::Forte2, -20.0)]),
+        spends(1, &[(Forte2, -5.0)]),
+        spends(3, &[(Forte2, -5.0)]),
+        spends(5, &[(Forte2, -10.0)]),
+        spends(9, &[(Forte2, -20.0)]),
     ],
-    input_priority: Some(3),
+    input_priority: 3,
     after: &[&DAWNING, &LIGHTSMASH],
     ..HEAVY_SLASH
 };
 const SCORCHING_LIGHT: Action = Action {
     cast: Cast::Skill,
     node: Node::Forte,
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&INFERNO_MODE],
     needs: ENOUGH_BLAZE,
-    cast_priority: Some(2),
+    cast_priority: 2,
     ..ZANI_ACTION
 };
 static SCORCHING_LIGHT_TAP: Action = Action { label: "Scorching Light", end_skill: Some(30), ..SCORCHING_LIGHT };
 static SCORCHING_LIGHT_HOLD: Action = Action {
     label: "Scorching Light (Hold)",
-    input: Some(Input::SkillHold),
+    input: Input::SkillHold,
     also: &[Input::BasicHold],
     end_skill: Some(78),
     ..SCORCHING_LIGHT
@@ -188,20 +187,20 @@ static NIGHTFALL_HOLD: Action =
 
 const SLASHES: &[&Action] = &[&DAYBREAK, &DAWNING, &NIGHTFALL, &LIGHTSMASH];
 fn slash_spend(f: &Fight) -> i32 {
-    f.hit().filter(|_| f.runs_any(SLASHES)).map_or(0, |hit| -hit.gives[3] as i32)
+    f.hit().filter(|_| f.runs_any(SLASHES)).map_or(0, |hit| -hit.gives[Forte2] as i32)
 }
 fn gain_blaze(f: &mut Fight, n: i32) {
     let before = f.team_stacks(&BLAZE);
     f.apply_on(f.team(), &BLAZE, n);
     let gained = f.team_stacks(&BLAZE) - before;
-    f.add_gain(&Gain { forte: [0.0, gained as f64, 0.0], ..GAIN });
+    f.gain(&[(Forte2, gained as f64)]);
 }
 
 static REKINDLE: Action = Action {
     label: "Rekindle",
     cast: Cast::Liberation,
     plays: &[play(M1507, "1507501 AM_Burst01")],
-    casts: &[(Kind::Forte2, 50.0)],
+    casts: &[(Forte2, 50.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&INFERNO_MODE), team(&BLAZE).n(50)], ..CHANGE }], ..BUFF },
     ..ZANI_ACTION
 };
@@ -216,7 +215,7 @@ static THE_LAST_STAND: Action = Action {
             f.revoke(&CLOCK_OUT_REFILL);
             let over = (f.team_stacks(&BLAZE) - 100).max(0);
             f.remove_on(f.team(), &BLAZE, over);
-            f.add_gain(&Gain { forte: [0.0, -over as f64, 0.0], ..GAIN });
+            f.gain(&[(Forte2, -over as f64)]);
         }),
         ..BUFF
     },
@@ -232,7 +231,7 @@ static IMMEDIATE_EXECUTION: Action = Action {
 static BEACON_FOR_THE_FUTURE: Action = Action {
     label: "Beacon For the Future",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     subtype: SPECTRO_FRAZZLE,
     end_skill: Some(0),
     bullets: &[Bullet { mv: Some(15000.0), ..BULLET }],

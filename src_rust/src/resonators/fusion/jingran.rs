@@ -11,10 +11,8 @@ use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 const KIT_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
 const YANG: Action = Action { holds: &[&YANG_FONT], ..KIT_ACTION };
 const YIN: Action = Action { holds: &[&YIN_VESSEL], ..KIT_ACTION };
-const YANG_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..YANG };
-const YIN_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(2), ..YIN };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const YANG_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..YANG };
+const YIN_BASIC: Action = Action { cast: Cast::Basic, input_priority: 2, ..YIN };
 
 static YANG_FONT: Gear = Gear { name: "Jingran: Yang Font", lost_with_it: &[&YANG_CLEANSE], ..BUFF };
 static YIN_VESSEL: Gear = Gear { name: "Jingran: Yin Vessel", lost_with_it: &[&YIN_CLEANSE], ..BUFF };
@@ -30,28 +28,28 @@ static YIN_CLEANSE: Gear =
 static BA1: Action = Action {
     label: "Devil's Bane 1",
     plays: &[play(M1212, "12120101 AM_Attack_G_01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..YANG_BASIC
 };
 static BA2: Action = Action {
     label: "Devil's Bane 2",
     plays: &[play(M1212, "12120102 AM_Attack_G_02")],
-    input_priority: Some(2),
+    input_priority: 2,
     after: &[&BA1, &MA, &SHADOW_STEP, &AFTERLIFES_GUIDE, &SOUL_RAID, &QUESTION_THE_TOMBS, &TUNE_BREAK],
     ..YANG_BASIC
 };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, holds: &[&YANG_FONT], ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, holds: &[&YANG_FONT], ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Devil's Bane 3",
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1212, "12120103 AM_Attack_G_03")],
     after: &[&BA2],
     ..YANG_BASIC
 };
 static BA4: Action = Action {
     label: "Devil's Bane 4",
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1212, "12120104 AM_Attack_G_04")],
     after: &[&BA3, &LIGHT_WATCH],
     ..YANG_BASIC
@@ -60,17 +58,17 @@ const MA_DEF: Action = Action {
     label: "Edge of Life and Death Plunge",
     cast: Cast::Basic,
     plays: &[play(M1212, "12120501 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..KIT_ACTION
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DRINK_SOUL1: Action = Action {
     label: "Drink Soul 1",
     plays: &[play(M1212, "12120201 AM_Attack_N_01")],
-    cast_position: GROUNDED,
-    input_priority: Some(1),
+    cast_position: Grounded,
+    input_priority: 1,
     ..YIN_BASIC
 };
 static DRINK_SOUL2: Action = Action {
@@ -88,17 +86,17 @@ static DRINK_SOUL2: Action = Action {
     ..YIN_BASIC
 };
 static DRINK_SOUL2_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&YIN_VESSEL], ..on_input(&DRINK_SOUL2, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&YIN_VESSEL], ..on_input(&DRINK_SOUL2, Input::SwapIn) };
 static DRINK_SOUL3: Action = Action {
     label: "Drink Soul 3",
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1212, "12120203 AM_Attack_N_03")],
     after: &[&DRINK_SOUL2],
     ..YIN_BASIC
 };
 static DRINK_SOUL4: Action = Action {
     label: "Drink Soul 4",
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1212, "12120204 AM_Attack_N_04")],
     after: &[&DRINK_SOUL3, &NETHER_DIVE],
     ..YIN_BASIC
@@ -106,29 +104,29 @@ static DRINK_SOUL4: Action = Action {
 static LIGHT_WATCH: Action = Action {
     label: "Light Watch",
     cast: Cast::DodgeCounter,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1212, "12120105 AM_Attack_G_03_Child")],
     ..YANG
 };
 static NETHER_DIVE: Action = Action {
     label: "Nether Dive",
     cast: Cast::DodgeCounter,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1212, "12120205 AM_Attack_N_03_Child")],
-    input_priority: Some(11),
+    input_priority: 11,
     ..YIN
 };
 static SHADOW_STEP: Action = Action {
     label: "Shadow Step",
     cast: Cast::GroundDodge,
-    kind: Some(BASIC),
+    kind: BASIC,
     scaling: Scaling::Fixed,
     plays: &[play(M1212, "12120901 AM_Move_F_G")],
     bullets: &[
         Bullet { at: At::Frame(4), mv: Some(3000.0), ..BULLET },
         Bullet { at: At::Frame(16), mv: Some(2500.0), ..BULLET },
     ],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: GROUND.lacks,
     gear: GROUND.gear,
     ..KIT_ACTION
@@ -137,16 +135,16 @@ static SHADOW_STEP: Action = Action {
 const RISING_SKILL: Action = Action {
     cast: Cast::Skill,
     plays: &[play(M1212, "12120301 AM_Skill_G_01")],
-    cast_position: GROUNDED,
-    end_position: MIDAIR,
+    cast_position: Grounded,
+    end_position: Midair,
     ..KIT_ACTION
 };
 const FALLING_SKILL: Action = Action {
     cast: Cast::Skill,
-    kind: Some(HEAVY),
-    input_priority: Some(1),
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    kind: HEAVY,
+    input_priority: 1,
+    cast_position: Midair,
+    end_position: Grounded,
     ..KIT_ACTION
 };
 static SCORCHING_YANG: Action = Action {
@@ -179,14 +177,14 @@ static NETHERWORLD_TRAVERSE: Action = Action {
 static BURIAL_OF_THOUSAND_SOULS: Action = Action {
     label: "Burial of Thousand Souls",
     cast: Cast::Liberation,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1212, "12120801 AM_Burst01")],
-    casts: &[(Kind::Forte1, 200.0)],
+    casts: &[(Forte1, 200.0)],
     ..KIT_ACTION
 };
 const CHIMEI_DEF: Action = Action {
     label: "Liberation - Chimei Wangliang",
-    kind: Some(HEAVY),
+    kind: HEAVY,
     node: Node::Liberation,
     end_skill: Some(54),
     bullets: &[Bullet { at: At::Frame(54), commit: Some(0), mv: Some(8351.0), ..BULLET }],
@@ -214,10 +212,10 @@ static QUESTION_THE_TOMBS: Action = Action {
 static RISING_FORTUNE: Action = Action {
     label: "Rising Fortune and Ebbing Evil",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     end_skill: Some(0),
     bullets: &[Bullet { mv: Some(79500.0), ..BULLET }],
-    empties: [false, true, false],
+    empties: &[Forte2],
     gear: Gear { at_cast: &[Change { takes: &[own(&FORTUNE_IN_DISGUISE)], ..CHANGE }], ..BUFF },
     ..KIT_ACTION
 };
@@ -230,13 +228,13 @@ fn burn_life(f: &mut Fight) {
     f.apply(&FIRE_OF_LIFE, 1);
     f.queue(&CHIMEI_WANGLIANG);
     let refund = if essence > 2500.0 { 200.0 } else { 0.0 };
-    f.add_gain(&Gain { forte: [refund, -2500.0, 0.0], ..GAIN });
+    f.gain(&[(Forte1, refund), (Forte2, -2500.0)]);
 }
 const FORTE_HEAVY: Action = Action {
     cast: Cast::Heavy,
     node: Node::Forte,
-    needs: &[Need::Least(Bar::Forte1, 300.0)],
-    casts: &[(Kind::Forte2, 0.0), (Kind::Energy, 0.0)],
+    needs: &[Need::Least(Forte1, 300.0)],
+    casts: &[(Forte2, 0.0), (Energy, 0.0)],
     ..KIT_ACTION
 };
 static STARDOME_MEANDER: Action = Action {
@@ -269,48 +267,47 @@ static SOUL_RAID: Action = Action {
 };
 const FORTE_HEAVIES: Trigger = Trigger::Action(&[&STARDOME_MEANDER, &SOUL_RAID]);
 
-fn hp(row: &Row) -> f64 {
-    row.fold(BaseHp).min(50000.0)
-}
-fn hp_steps(row: &Row) -> f64 {
-    (hp(row) / 1000.0).floor()
+// For every 1000 HP, up to 50000.
+const fn per_hp(per: f64, to: (Stat, Tag)) -> Convert {
+    Convert { from: BaseHp, step: 1000.0, per, most: 50.0 * per, to, ..CONVERT }
 }
 static NETHER_TO_LIGHT: Gear = Gear {
     name: "Jingran: Nether to Light",
-    convert: Some(|_, row| {
-        row.add(FlatDef, -row.fold(BaseDef), ANY);
-        let steps = hp_steps(row);
-        row.add(HealingReceived, 6.2 * steps, ANY);
-        row.add(DmgBonus, 1.5 * steps, FUSION);
-    }),
+    converts: &[
+        Convert { from: BaseDef, per: -1.0, to: (FlatDef, ANY), ..CONVERT },
+        per_hp(6.2, (HealingReceived, ANY)),
+        per_hp(1.5, (DmgBonus, FUSION)),
+    ],
     ..BUFF
 };
 static YANG_CHANGES_YIN_UNITES: Gear = Gear {
     name: "Jingran: Yang Changes, Yin Unites",
-    convert: Some(|f, row| {
-        let steps = hp_steps(row);
-        row.add(FlatAtk, 36.0 * steps, ANY);
-        if f.is_held(&YIN_YANG_EVERFLOW) {
-            row.credit(&S3, |row| row.add(FlatAtk, 14.0 * steps, ANY));
-        }
-    }),
+    converts: &[
+        per_hp(36.0, (FlatAtk, ANY)),
+        Convert { when: Trigger::Held(&YIN_YANG_EVERFLOW), by: Some(&S3), ..per_hp(14.0, (FlatAtk, ANY)) },
+    ],
     ..BUFF
 };
-const FIRE_MV: [(&Action, &[f64]); 2] =
-    [(&STARDOME_MEANDER, &[217.0, 217.0, 433.0, 1298.0]), (&SOUL_RAID, &[148.0, 148.0, 190.0, 190.0, 190.0, 1244.0])];
+// What one of a heavy's hits gains for every 1000 HP past 25000, up to 50000.
+const fn fire(heavy: &'static Action, hit: i32, per: f64) -> Convert {
+    let when = Trigger::Bullet(heavy, hit);
+    Convert { when, from: BaseHp, over: 25000.0, step: 1000.0, per, most: 25.0 * per, to: (AddMv, ANY), ..CONVERT }
+}
 static FIRE_OF_LIFE: Gear = Gear {
     name: "Jingran: Fire of Life",
-    convert: Some(|f, row| {
-        let steps = ((hp(row) - 25000.0) / 1000.0).floor().max(0.0);
-        for (heavy, per_step) in FIRE_MV {
-            for (i, mv) in per_step.iter().enumerate() {
-                if f.runs(heavy) && f.on_bullet(i as i32) {
-                    row.add(AddMv, mv * steps, ANY);
-                }
-            }
-        }
-    }),
-    lost_after: Some(FORTE_HEAVIES),
+    converts: &[
+        fire(&STARDOME_MEANDER, 0, 217.0),
+        fire(&STARDOME_MEANDER, 1, 217.0),
+        fire(&STARDOME_MEANDER, 2, 433.0),
+        fire(&STARDOME_MEANDER, 3, 1298.0),
+        fire(&SOUL_RAID, 0, 148.0),
+        fire(&SOUL_RAID, 1, 148.0),
+        fire(&SOUL_RAID, 2, 190.0),
+        fire(&SOUL_RAID, 3, 190.0),
+        fire(&SOUL_RAID, 4, 190.0),
+        fire(&SOUL_RAID, 5, 1244.0),
+    ],
+    lost_after: FORTE_HEAVIES,
     ..BUFF
 };
 
@@ -329,7 +326,7 @@ static FORTUNE_IN_DISGUISE: Gear = Gear {
     name: "Jingran: Fortune in Disguise",
     max_stacks: 50,
     duration: Duration::Frames(60 * 15),
-    convert: Some(|f, row| row.add(DmgBonus, (0.05 * hp_steps(row)).min(2.5) * f.stacks as f64, FUSION)),
+    converts: &[Convert { each: Some(&FORTUNE_IN_DISGUISE), ..per_hp(0.05, (DmgBonus, FUSION)) }],
     ..BUFF
 };
 static FIXATION: Gear = Gear { name: "Jingran: Fixation", ..BUFF };
@@ -363,10 +360,10 @@ static S1: Gear = Gear {
 };
 static NETHERWORLDS_BOON: Gear = Gear {
     name: "Jingran S2: Netherworld's Boon",
-    at_cast: &[Change { when: FORTE_HEAVIES, gains: energy(3125.0), ..CHANGE }],
+    at_cast: &[Change { when: FORTE_HEAVIES, gains: &[(Energy, 3125.0)], ..CHANGE }],
     stats: &[(Amp, 180.0, ANY)],
     when: FORTE_HEAVIES,
-    lost_after: Some(FORTE_HEAVIES),
+    lost_after: FORTE_HEAVIES,
     ..BUFF
 };
 static S2: Gear = Gear {

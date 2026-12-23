@@ -8,8 +8,7 @@ use crate::weapons::rectifier::{LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 const ENCORE_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..ENCORE_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ENCORE_ACTION };
 
 static HA: Action =
     Action { label: "Wooly Attack", cast: Cast::Heavy, plays: &[play(M1203, "1203100 AM_Attack10")], ..ENCORE_ACTION };
@@ -17,12 +16,12 @@ const MA_DEF: Action = Action {
     label: "Wooly Attack Plunge",
     cast: Cast::Basic,
     plays: &[play(M1203, "1203007 AM_AirSkill01_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..ENCORE_ACTION
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Wooly Attack",
     cast: Cast::DodgeCounter,
@@ -39,20 +38,20 @@ static ENERGETIC_WELCOME: Action = Action {
     label: "Energetic Welcome",
     cast: Cast::Skill,
     plays: &[play(M1203, "1203201 AM_Skill04")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&FLAMING_WOOLIES],
     ..ENCORE_ACTION
 };
 
-const FULL_MAYHEM: &[Need] = &[Need::Least(Bar::Forte1, 100.0)];
-const SPEND_MAYHEM: &[(Kind, f64)] = &[(Kind::Forte1, -100.0)];
+const FULL_MAYHEM: &[Need] = &[Need::Least(Forte1, 100.0)];
+const SPEND_MAYHEM: &[(Kind, f64)] = &[(Forte1, -100.0)];
 static CLOUDY_FRENZY: Action = Action {
     label: "Cloudy Frenzy",
     cast: Cast::Heavy,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1203, "1203312 AM_Skill02_1")],
-    input_priority: Some(1),
+    input_priority: 1,
     needs: FULL_MAYHEM,
     casts: SPEND_MAYHEM,
     ..ENCORE_ACTION
@@ -61,15 +60,15 @@ static CLOUDY_FRENZY: Action = Action {
 static COSMOS_RAVE: Gear = Gear {
     name: "Encore: Cosmos Rave",
     duration: Duration::Frames(60 * 10),
-    lost_after: Some(Trigger::Action(&[&COSMOS_RUPTURE])),
+    lost_after: Trigger::Action(&[&COSMOS_RUPTURE]),
     ..BUFF
 };
 static BA1: Action = Action {
     label: "Wooly Attack 1",
     plays: &[play(M1203, "1203001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&COSMOS_RAVE],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
@@ -79,9 +78,9 @@ static BA3: Action =
 static BA3_SWAP_IN: Action = Action {
     label: "Wooly Attack 3",
     plays: &[play(M1203, "1203800 AM_SwitchSkill")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&COSMOS_RAVE],
-    input: Some(Input::SwapIn),
+    input: Input::SwapIn,
     form_of: Some(&BA3),
     ..BASIC_ATTACK
 };
@@ -97,14 +96,13 @@ static COSMOS_RAVE_CAST: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[own(&COSMOS_RAVE)], ..CHANGE }], ..BUFF },
     ..ENCORE_ACTION
 };
-const IN_RAVE: Action =
-    Action { node: Node::Liberation, holds: &[&COSMOS_RAVE], input_priority: Some(1), ..ENCORE_ACTION };
+const IN_RAVE: Action = Action { node: Node::Liberation, holds: &[&COSMOS_RAVE], input_priority: 1, ..ENCORE_ACTION };
 const FROLICKING: Action = Action { cast: Cast::Basic, ..IN_RAVE };
 static FROLICKING1: Action = Action {
     label: "Cosmos: Frolicking 1",
     plays: &[play(M1203, "1203301 AM_Burst_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..FROLICKING
 };
 static FROLICKING2: Action = Action {
@@ -116,8 +114,8 @@ static FROLICKING2: Action = Action {
 static FROLICKING2_SWAP_IN: Action = Action {
     label: "Cosmos: Frolicking 2",
     plays: &[play(M1203, "1203302 AM_Burst_Attack02")],
-    cast_position: GROUNDED,
-    input: Some(Input::SwapIn),
+    cast_position: Grounded,
+    input: Input::SwapIn,
     form_of: Some(&FROLICKING2),
     ..FROLICKING
 };
@@ -149,16 +147,16 @@ static COSMOS_DODGE_COUNTER: Action = Action {
     label: "Cosmos",
     cast: Cast::DodgeCounter,
     plays: &[play(M1203, "1203408 AM_Burst_Attack_LimitDodge")],
-    input_priority: None,
+    input_priority: 0,
     ..IN_RAVE
 };
 static COSMOS_RUPTURE: Action = Action {
     label: "Cosmos Rupture",
     cast: Cast::Heavy,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1203, "1203311 AM_Skill02")],
-    input_priority: Some(2),
+    input_priority: 2,
     needs: FULL_MAYHEM,
     casts: SPEND_MAYHEM,
     ..IN_RAVE
@@ -174,7 +172,7 @@ const FIELD_TICK: Bullet = Bullet { mv: Some(17676.0), ..BULLET };
 static THERMAL_FIELD: Action = Action {
     label: "Thermal Field",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     end_skill: Some(0),
     bullets: &[
         FIELD_TICK,
@@ -204,7 +202,7 @@ static ANGRY_COSMOS: Gear = Gear {
     name: "Inherent: Angry Cosmos",
     duration: Duration::Frames(60 * 10),
     stats: &[(DmgBonus, 10.0, ANY)],
-    lost_after: Some(Trigger::Action(&[&COSMOS_RUPTURE])),
+    lost_after: Trigger::Action(&[&COSMOS_RUPTURE]),
     ..BUFF
 };
 static INHERENT_1: Gear = Gear {
@@ -228,7 +226,7 @@ static S1_STACKS: Gear = Gear {
 };
 static S2: Gear = Gear {
     name: "Encore S2",
-    at_hit: &[Change { when: Trigger::Action(&[&ENERGETIC_WELCOME]), gains: energy(1000.0), ..CHANGE }],
+    at_hit: &[Change { when: Trigger::Action(&[&ENERGETIC_WELCOME]), gains: &[(Energy, 1000.0)], ..CHANGE }],
     ..PIECE
 };
 static S3: Gear = Gear {

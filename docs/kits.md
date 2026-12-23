@@ -102,7 +102,7 @@ taken as given about the fight or the player:
 |---|---|
 | Danjin | S5's bonus below 60% HP is always on |
 | Encore | always above 70% HP |
-| Lucielle | a held Heavy is always Quick Draw: Overcharge: how long it was held is not a state the presses can tell apart |
+| Lucielle | a held Heavy is always let go at Quick Draw: Perfect, the strongest and the one S1 and S4 add to: how long it was held is not a state the presses can tell apart. no rotation plays it: S1's shot is worth less than the 2s it takes, bar 3 of 28 teams at S4 (up to 1.7%) |
 | Lucielle | the Liberation's `minForte2: 4` is not in the text, which only says 4 grants the team buffs (S3's, which refills them itself, is a press of its own without it); her Energy Regen team buffs are at their cap (260%) |
 | Lucielle | Moby Jr.'s Shock lands 4 of its 5 ticks: the fifth is out of reach from 250 cm |
 | Lucilla | Perfect Focus always hits |

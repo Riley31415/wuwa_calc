@@ -9,9 +9,8 @@ use crate::weapons::broadblade::{AGES_OF_HARVEST, KUMOKIRI, WILDFIRE_MARK};
 use crate::weapons::standard::{LUSTROUS_RAZOR, OLD_FANG, RADIANCE_CLEAVER};
 
 const CALCHARO_ACTION: Action =
-    Action { element: ELECTRO, scaling: Scaling::Atk, renames: &[(Kind::Forte1, None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..CALCHARO_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
+    Action { element: ELECTRO, scaling: Scaling::Atk, renames: &[(Forte1, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..CALCHARO_ACTION };
 
 static DEATHBLADE_GEAR: Gear = Gear { name: "Calcharo: Deathblade Gear", duration: Duration::Frames(60 * 11), ..BUFF };
 static NECESSARY_MEANS_READY: Gear = Gear { name: "Calcharo: Necessary Means (ready)", ..BUFF };
@@ -21,8 +20,8 @@ static STAGE3_OPEN: Gear = Gear { lost_on_swap: true, duration: Duration::Frames
 static BA1: Action = Action {
     label: "Gnawing Fangs 1",
     plays: &[play(M1301, "1301001 AM_Attack01_New")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
@@ -31,7 +30,7 @@ static BA2: Action = Action {
     after: &[&BA1],
     ..BASIC_ATTACK
 };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Gnawing Fangs 3",
     plays: &[play(M1301, "1301003 AM_Attack03_New")],
@@ -53,10 +52,10 @@ static HA: Action = Action {
 static MA: Action = Action {
     label: "Gnawing Fangs",
     plays: &[play(M1301, "1301300 AM_AirAttack_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     also: &[Input::SwapIn],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static DC: Action = Action {
@@ -66,19 +65,19 @@ static DC: Action = Action {
     ..CALCHARO_ACTION
 };
 static DODGED: Action = Action {
-    input_priority: Some(0),
+    input_priority: 0,
     end_skill: Some(18),
-    anim_priority: Some(&[(0, 8), (31, 2)]),
+    anim_priority: &[(0, 8), (31, 2)],
     blocks: Blocks { dodge: Some(39), ..BLOCKS },
     ..PERFECT
 };
 static DODGED_FORWARD: Action = Action {
     label: "Forward",
     form_of: Some(&DODGED),
-    input_priority: Some(0),
+    input_priority: 0,
     chain_frame: Some(35),
     end_skill: Some(49),
-    anim_priority: Some(&[(0, 8), (35, 2)]),
+    anim_priority: &[(0, 8), (35, 2)],
     blocks: Blocks { dodge: Some(36), ..BLOCKS },
     ..PERFECT
 };
@@ -86,14 +85,10 @@ static DODGED_FORWARD: Action = Action {
 const EXTERMINATION_ORDER: Action = Action { cast: Cast::Skill, keeps_chain: true, ..CALCHARO_ACTION };
 const GAINS_CRUELTY: Bullet = Bullet {
     at: At::Hit(1),
-    at_hit: &[Change {
-        when: Trigger::Not(&Trigger::Held(&DEATHBLADE_GEAR)),
-        gains: Some(Gain { forte: [1.0, 0.0, 0.0], ..GAIN }),
-        ..CHANGE
-    }],
+    at_hit: &[Change { when: Trigger::Not(&Trigger::Held(&DEATHBLADE_GEAR)), gains: &[(Forte1, 1.0)], ..CHANGE }],
     ..BULLET
 };
-const OPENS_STAGE: Bullet = Bullet { commit: Some(0), element: Some(ANY), kind: Some(ANY), ..BULLET };
+const OPENS_STAGE: Bullet = Bullet { commit: Some(0), element: NONE, kind: NONE, ..BULLET };
 static EXTERMINATION_ORDER1: Action = Action {
     label: "Extermination Order 1",
     plays: &[play(M1301, "1301610 AM_Skill01_New"), play(M1301, "1301911 AM_Skill01_Shadow_New").apart()],
@@ -110,7 +105,7 @@ static EXTERMINATION_ORDER1: Action = Action {
 static EXTERMINATION_ORDER2: Action = Action {
     label: "Extermination Order 2",
     plays: &[play(M1301, "1301620 AM_Skill02_New"), play(M1301, "1301912 AM_Skill02_Shadow_New").apart()],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&STAGE2_OPEN],
     bullets: &[
         Bullet {
@@ -126,7 +121,7 @@ static EXTERMINATION_ORDER2: Action = Action {
 static EXTERMINATION_ORDER3: Action = Action {
     label: "Extermination Order 3",
     plays: &[play(M1301, "1301630 AM_Skill03_New")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&STAGE3_OPEN],
     bullets: &[GAINS_CRUELTY],
     gear: Gear { at_cast: &[Change { takes: &[own(&STAGE3_OPEN)], ..CHANGE }], ..BUFF },
@@ -137,9 +132,9 @@ static MERCY: Action = Action {
     cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1301, "1301650 AM_Attack10_2")],
-    input_priority: Some(2),
-    needs: &[Need::Least(Bar::Forte1, 3.0)],
-    casts: &[(Kind::Forte1, -3.0), (Kind::Energy, 600.0)],
+    input_priority: 2,
+    needs: &[Need::Least(Forte1, 3.0)],
+    casts: &[(Forte1, -3.0), (Energy, 600.0)],
     ..CALCHARO_ACTION
 };
 
@@ -147,8 +142,8 @@ static PHANTOM_ETCHING: Action = Action {
     label: "Phantom Etching",
     cast: Cast::Liberation,
     plays: &[play(M1301, "1301400 AM_Burst01")],
-    empties: [false, true, false],
-    casts: &[(Kind::Forte2, 5.0)],
+    empties: &[Forte2],
+    casts: &[(Forte2, 5.0)],
     gear: Gear {
         at_cast: &[Change { gives: &[own(&DEATHBLADE_GEAR), own(&NECESSARY_MEANS_READY)], ..CHANGE }],
         ..BUFF
@@ -158,14 +153,14 @@ static PHANTOM_ETCHING: Action = Action {
 const IN_DEATHBLADE: Action = Action { node: Node::Liberation, holds: &[&DEATHBLADE_GEAR], ..CALCHARO_ACTION };
 const HOUNDS_ROAR: Action = Action {
     cast: Cast::Basic,
-    input_priority: Some(2),
-    bullets: &[Bullet { at: At::Hit(1), gives: &[(Kind::Forte2, 1.0)], ..BULLET }],
+    input_priority: 2,
+    bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }],
     ..IN_DEATHBLADE
 };
 static HOUNDS_ROAR1: Action = Action {
     label: "Hounds Roar 1",
     plays: &[play(M1301, "1301401 AM_Attack01_Burst")],
-    input_priority: Some(1),
+    input_priority: 1,
     ..HOUNDS_ROAR
 };
 static HOUNDS_ROAR2: Action = Action {
@@ -195,41 +190,41 @@ static HOUNDS_ROAR5: Action = Action {
 static DEATHBLADE_HEAVY: Action = Action {
     label: "Gnawing Fangs (Deathblade Gear)",
     cast: Cast::Heavy,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     plays: &[play(M1301, "1301648 AM_BurstAttack10_1")],
-    input_priority: Some(1),
+    input_priority: 1,
     ..IN_DEATHBLADE
 };
 static DEATHBLADE_COUNTER: Action = Action {
     label: "Gnawing Fangs (Deathblade Gear)",
     cast: Cast::DodgeCounter,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     plays: &[play(M1301, "1301800 AM_Attack04_Burst_LimitDodge")],
-    input_priority: Some(11),
+    input_priority: 11,
     ..IN_DEATHBLADE
 };
 
 const PHANTOM: Action = Action {
     label: "Forte Heavy - Death Messenger (S6 Phantom)",
     node: Node::Forte,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     subtype: COORDINATED,
     ..CALCHARO_ACTION
 };
 const PHANTOM_HIT: Bullet =
-    Bullet { commit: Some(0), mv: Some(10000.0), gives: &[(Kind::Energy, 100.0), (Kind::Concerto, 100.0)], ..BULLET };
+    Bullet { commit: Some(0), mv: Some(10000.0), gives: &[(Energy, 100.0), (Concerto, 100.0)], ..BULLET };
 static PHANTOM1: Action = Action { bullets: &[Bullet { at: At::Frame(106), ..PHANTOM_HIT }], ..PHANTOM };
 static PHANTOM2: Action = Action { bullets: &[Bullet { at: At::Frame(109), ..PHANTOM_HIT }], ..PHANTOM };
 static DEATH_MESSENGER: Action = Action {
     label: "Death Messenger",
     cast: Cast::Heavy,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1301, "1301651 AM_BurstAttack10_2")],
-    input: Some(Input::Basic),
-    input_priority: Some(3),
-    needs: &[Need::Least(Bar::Forte2, 5.0)],
-    casts: &[(Kind::Energy, 500.0)],
+    input: Input::Basic,
+    input_priority: 3,
+    needs: &[Need::Least(Forte2, 5.0)],
+    casts: &[(Energy, 500.0)],
     gear: Gear { at_cast: &[Change { when: Trigger::Held(&S6), plays: &[&PHANTOM1, &PHANTOM2], ..CHANGE }], ..BUFF },
     ..IN_DEATHBLADE
 };
@@ -243,7 +238,7 @@ static WANTED_OUTLAW: Action = Action {
 static INTERRUPTED_INTRO: Action = Action {
     label: "Wanted Outlaw (Interrupted)",
     cast: Cast::Intro,
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&NECESSARY_MEANS_READY],
     lacks: &[&DEATHBLADE_GEAR],
     end_skill: Some(0),
@@ -254,7 +249,7 @@ static NECESSARY_MEANS: Action = Action {
     cast: Cast::Intro,
     node: Node::Liberation,
     plays: &[play(M1301, "1301410 AM_Burst02")],
-    input: Some(Input::Auto),
+    input: Input::Auto,
     after: &[&INTERRUPTED_INTRO],
     gear: Gear { at_cast: &[Change { takes: &[own(&NECESSARY_MEANS_READY)], ..CHANGE }], ..BUFF },
     ..CALCHARO_ACTION
@@ -267,7 +262,7 @@ static NECESSARY_MEANS_IF_READY: Action = Action {
 static SHADOWY_RAID: Action = Action {
     label: "Shadowy Raid",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     end_skill: Some(0),
     bullets: &[Bullet { mv: Some(19598.0), ..BULLET }, Bullet { mv: Some(39196.0), ..BULLET }],
     ..CALCHARO_ACTION
@@ -295,7 +290,7 @@ static S1: Gear = Gear {
             Trigger::Not(&Trigger::Held(&COVERT_NEGOTIATION_CD)),
         ]),
         gives: &[own(&COVERT_NEGOTIATION_CD)],
-        gains: energy(1000.0),
+        gains: &[(Energy, 1000.0)],
         ..CHANGE
     }],
     ..PIECE

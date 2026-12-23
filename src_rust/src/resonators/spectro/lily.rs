@@ -13,9 +13,7 @@ use crate::weapons::pistol::LULLABY;
 use crate::weapons::standard::CADENZA;
 
 const LILY_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..LILY_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..LILY_ACTION };
 
 static PHANTASM_MODE: Gear = Gear { name: "Lily: Woven Phantasm", ..BUFF };
 static ETERNAL_READY: Gear = Gear { name: "Lily: Eternal Bloom Ready", ..BUFF };
@@ -24,13 +22,13 @@ static SLUMBERLAND_STATE: Gear = Gear { name: "Lily: Slumberland", duration: Dur
 static BA1: Action = Action {
     label: "Mend and Cleanse 1",
     plays: &[play(M1512, "15124001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&SLUMBERLAND_STATE],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, lacks: &[&SLUMBERLAND_STATE], ..on_input(&BA1, Input::SwapIn) };
+    Action { cast_position: Grounded, lacks: &[&SLUMBERLAND_STATE], ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
     label: "Mend and Cleanse 2",
     plays: &[play(M1512, "15124002 AM_Attack02")],
@@ -52,14 +50,14 @@ static BA4: Action = Action {
 static MA: Action = Action {
     label: "Plunging Attack",
     plays: &[play(M1512, "15124201 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     lacks: &[&SLUMBERLAND_STATE],
-    end_position: GROUNDED,
-    input_priority: None,
+    end_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static MA_SWAP_IN: Action =
-    Action { cast_position: MIDAIR, lacks: &[&SLUMBERLAND_STATE], ..on_input(&MA, Input::SwapIn) };
+    Action { cast_position: Midair, lacks: &[&SLUMBERLAND_STATE], ..on_input(&MA, Input::SwapIn) };
 static DC: Action = Action {
     label: "Mend and Cleanse",
     cast: Cast::DodgeCounter,
@@ -81,20 +79,20 @@ static NIGHTMARE_BLEND: Action = Action {
 };
 static REVERIE_BLEND: Action = Action {
     label: "Reverie Blend",
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&PHANTASM_MODE],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[own(&PHANTASM_MODE)], ..CHANGE }], ..BULLET }],
     ..BLEND
 };
 
 const HEALING: Bullet =
-    Bullet { at: At::Effect(Kind::Heal), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET };
+    Bullet { at: At::Effect(Heal), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET };
 const fn weaving<const N: usize>(concertos: usize) -> [Bullet; N] {
-    let mut bullets = [Bullet { at: At::Effect(Kind::Forte1), ..BULLET }; N];
+    let mut bullets = [Bullet { at: At::Effect(Forte1), ..BULLET }; N];
     (bullets[0], bullets[1]) = (HEALING, HEALING);
     let mut i = 0;
     while i < concertos {
-        bullets[2 + i].at = At::Effect(Kind::Concerto);
+        bullets[2 + i].at = At::Effect(Concerto);
         i += 1;
     }
     bullets
@@ -102,14 +100,14 @@ const fn weaving<const N: usize>(concertos: usize) -> [Bullet; N] {
 const WOVEN: Action = Action {
     cast: Cast::Heavy,
     node: Node::Forte,
-    renames: &[(Kind::Forte1, Some(Kind::Forte2))],
-    needs: &[Need::Least(Bar::Forte1, 300.0)],
-    empties: [true, false, false],
+    renames: &[(Forte1, Forte2)],
+    needs: &[Need::Least(Forte1, 300.0)],
+    empties: &[Forte1],
     gear: Gear {
         at_cast: &[Change {
             when: Trigger::Held(&DEEP_DREAM),
             takes: &[own(&DEEP_DREAM)],
-            gains: Some(Gain { forte: [0.0, 100.0, 0.0], ..GAIN }),
+            gains: &[(Forte2, 100.0)],
             ..CHANGE
         }],
         on_end: Some(|f| {
@@ -120,7 +118,7 @@ const WOVEN: Action = Action {
             }
             let left = f.forte(2);
             if left > 0.0 && left < 300.0 {
-                f.add_gain(&Gain { forte: [left, -left, 0.0], ..GAIN });
+                f.gain(&[(Forte1, left), (Forte2, -left)]);
             }
         }),
         ..BUFF
@@ -144,7 +142,7 @@ static WOVEN_FAIRYTALE_S3: Action = Action {
 static WOVEN_PHANTASM_BASE: Action = Action {
     label: "Woven Phantasm",
     plays: &[play(M1512, "15124103 AM_ChargeAttack02")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&PHANTASM_MODE],
     lacks: &[&S3],
     bullets: &weaving::<20>(3),
@@ -153,7 +151,7 @@ static WOVEN_PHANTASM_BASE: Action = Action {
 static WOVEN_PHANTASM_S3: Action = Action {
     label: "Woven Phantasm",
     plays: &[play(M1512, "15124103 AM_ChargeAttack02 022009ce")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&PHANTASM_MODE, &S3],
     bullets: &weaving::<19>(2),
     ..WOVEN
@@ -176,8 +174,8 @@ const FINALE: Action = Action {
     cast: Cast::Heavy,
     node: Node::Forte,
     scaling: Scaling::Hp,
-    needs: &[Need::Least(Bar::Forte2, 300.0)],
-    empties: [false, true, false],
+    needs: &[Need::Least(Forte2, 300.0)],
+    empties: &[Forte2],
     shared_cooldown: Some(&SILVERED_CD),
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&SILLAGE)], ..CHANGE }], ..BULLET }],
     ..LILY_ACTION
@@ -191,7 +189,7 @@ static FAIRYTALES_FINALE: Action = Action {
 static PHANTASMS_END: Action = Action {
     label: "Phantasm's End",
     plays: &[play(M1512, "15124104 AM_ChargeAttack02_End")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&WOVEN_PHANTASM_BASE, &WOVEN_PHANTASM_S3],
     holds: &[&PHANTASM_MODE],
     ..FINALE
@@ -201,12 +199,12 @@ const FINALES: Trigger = Trigger::Action(&[&FAIRYTALES_FINALE, &PHANTASMS_END]);
 static INTO_THE_DREAM_CRADLE: Action = Action {
     label: "Into the Dream Cradle",
     cast: Cast::Liberation,
-    kind: Some(ANY),
+    kind: NONE,
     plays: &[play(M1512, "15128001 AM_Burst01")],
     lacks: &[&SLUMBERLAND_STATE],
     end_skill: Some(3302),
     blocks: Blocks { swap: Some(302), ..BLOCKS },
-    anim_priority: Some(&[(0, 10), (302, 2)]),
+    anim_priority: &[(0, 10), (302, 2)],
     bullets: &[HEALING; 17],
     gear: Gear {
         at_cast: &[Change { gives: &[team(&CRADLE_LULLABY), own(&ETERNAL_READY), own(&SLUMBERLAND_STATE)], ..CHANGE }],
@@ -220,12 +218,12 @@ fn leave_slumberland(f: &mut Fight) {
 }
 const WAKE_UP: Action = Action {
     label: "Liberation - Wake Up",
-    input: Some(Input::Liberation),
-    input_priority: Some(1),
+    input: Input::Liberation,
+    input_priority: 1,
     end_skill: Some(30),
-    anim_priority: Some(&[(0, 4)]),
-    cast_priority: Some(10),
-    bullets: &[Bullet { element: Some(ANY), on_hit: Some(leave_slumberland), ..BULLET }],
+    anim_priority: &[(0, 4)],
+    cast_priority: 10,
+    bullets: &[Bullet { element: NONE, on_hit: Some(leave_slumberland), ..BULLET }],
     ..LILY_ACTION
 };
 static WAKE_UP_PHANTASM: Action = Action { holds: &[&SLUMBERLAND_STATE, &PHANTASM_MODE], ..WAKE_UP };
@@ -243,7 +241,7 @@ const ETERNAL_BLOOM: Action = Action {
     cast: Cast::Intro,
     scaling: Scaling::Hp,
     plays: &[play(M1512, "15129002 AM_Burst01_QTE")],
-    bullets: &[Bullet { at: At::Effect(Kind::Forte1), ..BULLET }],
+    bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
     gear: Gear {
         on_cast: Some(|f| {
             f.revoke(&ETERNAL_READY);
@@ -342,15 +340,15 @@ static S2: Gear = Gear {
     at_start: &[Change { gives: &[team(&REQUIEM)], ..CHANGE }],
     ..PIECE
 };
-const S3_FORTE: Change = Change { gains: Some(Gain { forte: [170.0, 0.0, 0.0], ..GAIN }), ..CHANGE };
+const S3_FORTE: Change = Change { gains: &[(Forte1, 170.0)], ..CHANGE };
 static S3: Gear = Gear {
     name: "Lily S3: May Your Soul Wander No More",
     at_start: &[S3_FORTE],
     at_cast: &[
         Change { when: ETERNALS, ..S3_FORTE },
-        Change { when: Trigger::Action(&[&INTO_THE_DREAM_CRADLE]), gains: concerto(1000.0), ..CHANGE },
+        Change { when: Trigger::Action(&[&INTO_THE_DREAM_CRADLE]), gains: &[(Concerto, 1000.0)], ..CHANGE },
     ],
-    at_hit: &[Change { when: FINALES, gains: energy(1000.0), ..CHANGE }],
+    at_hit: &[Change { when: FINALES, gains: &[(Energy, 1000.0)], ..CHANGE }],
     ..PIECE
 };
 static S4: Gear = Gear { name: "Lily S4: May Your Past Sink into Silence", ..PIECE };
@@ -372,13 +370,13 @@ static INHERENT_1: Gear = Gear {
         Change {
             when: Trigger::All(&[ETERNALS, Trigger::Not(&Trigger::Held(&ETERNAL_SCENT_ICD))]),
             gives: &[own(&ETERNAL_SCENT_ICD)],
-            gains: concerto(1000.0),
+            gains: &[(Concerto, 1000.0)],
             ..CHANGE
         },
         Change {
             when: Trigger::All(&[FINALES, Trigger::Not(&Trigger::Held(&FINALE_SCENT_ICD))]),
             gives: &[own(&FINALE_SCENT_ICD)],
-            gains: concerto(1500.0),
+            gains: &[(Concerto, 1500.0)],
             ..CHANGE
         },
     ],
@@ -386,6 +384,7 @@ static INHERENT_1: Gear = Gear {
 };
 static INHERENT_2: Gear = Gear { name: "Inherent: Flowers for You", ..PIECE };
 
+const BOTH_ENDS: Trigger = Trigger::Any(&[FINALES, ETERNALS]);
 static TALENTS: Gear =
     Gear { name: "Lily: Talents", stats: &[(BonusHp, 11.9999997, ANY), (HealingBonus, 12.0, ANY)], ..PIECE };
 pub static LILY_RESONATOR: Resonator = Resonator {
@@ -397,13 +396,10 @@ pub static LILY_RESONATOR: Resonator = Resonator {
     stats: &[(BaseHp, 16712.5, ANY), (BaseAtk, 287.5, ANY), (BaseDef, 1099.998, ANY)],
     gear: Gear {
         name: "Lily",
-        convert: Some(|f, row| {
-            if FINALES.met(f) || ETERNALS.met(f) {
-                let converted = row.get(ER) - 100.0;
-                row.add(CritRate, (0.5 * converted).min(80.0), ANY);
-                row.add(CritDmg, converted.min(160.0), ANY);
-            }
-        }),
+        converts: &[
+            Convert { when: BOTH_ENDS, over: 100.0, per: 0.5, most: 80.0, to: (CritRate, ANY), ..CONVERT },
+            Convert { when: BOTH_ENDS, over: 100.0, per: 1.0, most: 160.0, to: (CritDmg, ANY), ..CONVERT },
+        ],
         ..PIECE
     },
     talent: &TALENTS,

@@ -1,7 +1,7 @@
 use crate::engine::prelude::*;
 
 const STAND_UP: i32 = 10;
-const ECHO_CAST: Action = Action { cast: Cast::Echo, kind: Some(ECHO), cast_priority: Some(5), ..ACTION };
+const ECHO_CAST: Action = Action { cast: Cast::Echo, kind: ECHO, cast_priority: 5, ..ACTION };
 
 // The resonator turns into it. `morph`: the first frame anything but a dodge comes out, where not its end.
 pub const fn transform(end: i32, morph: Option<i32>) -> Action {
@@ -19,13 +19,13 @@ pub const fn transform(end: i32, morph: Option<i32>) -> Action {
         ..ECHO_CAST
     }
 }
-pub const PSEUDO_TRANSFORM: Action = Action { end_skill: Some(33), anim_priority: Some(&[(0, 5)]), ..ECHO_CAST };
+pub const PSEUDO_TRANSFORM: Action = Action { end_skill: Some(33), anim_priority: &[(0, 5)], ..ECHO_CAST };
 pub const SUMMON: Action = Action {
     end_skill: Some(12),
-    anim_priority: Some(&[(0, 8)]),
-    cast_priority: Some(1),
+    anim_priority: &[(0, 8)],
+    cast_priority: 1,
     keeps_chain: true,
-    pace: Some(Pace::Summon),
+    pace: Pace::Summon,
     ..ECHO_CAST
 };
 pub const INSTA_SUMMON: Action = Action { end_skill: Some(0), ..SUMMON };

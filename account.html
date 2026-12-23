@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-build="14d3a0c04c">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>Phrololab - Account DPS Maxxer</title>
+<!-- the old name stays in the snippet so searches for it still land here -->
+<meta name="description" content="WuWa pull advice: enter the resonators and weapons you own and see which character, sequence or signature adds the most team damage.">
+
+<meta property="og:title" content="Phrololab - Account DPS Maxxer">
+<meta property="og:description" content="WuWa pull advice: enter the resonators and weapons you own and see which character, sequence or signature adds the most team damage.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://phrololab.com/account">
+<meta property="og:image" content="https://phrololab.com/assets/gifs/phrolova-cooking-upscale.gif">
+
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#f2074a">
+
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/favicon.png">
+<link rel="preload" href="./assets/fonts/lagu-sans/LaguSans-Black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./dist/bundle/index.min.css?v=14d3a0c04c">
+</head>
+<body class="valuepage accountpage">
+<script>
+  try { if (localStorage.getItem("wuwa.theme") === "light") document.documentElement.classList.add("light"); } catch (e) { }
+  addEventListener("pagereveal", function (e) { window.navSlide = e.viewTransition && e.viewTransition.finished; });
+  try { if (localStorage.getItem("wuwa.peebs") === "on") document.body.classList.add("peebs"); } catch (e) { }
+  (function () {
+    var probe = document.createElement("div");
+    probe.style.cssText = "position: absolute; visibility: hidden; width: 100px; overflow: scroll";
+    document.body.append(probe);
+    document.documentElement.style.setProperty("--sbw", (probe.offsetWidth - probe.clientWidth) + "px");
+    probe.remove();
+  })();
+</script>
+
+<script>
+  (function poll() {
+    let last = null;
+    const tick = async () => {
+      try {
+        const res = await fetch("/__livereload", { cache: "no-store" });
+        // only a 404 means "not on dev.py"; any other miss is the server restarting
+        if (res.status === 404) { clearInterval(timer); return; }
+        if (!res.ok) return;
+        const v = await res.text();
+        if (last === null) { last = v; return; }
+        if (v !== last) location.reload();
+      } catch {}
+    };
+    const timer = setInterval(tick, 500);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  })();
+</script>
+
+<nav class="topnav">
+  <span class="brand">Phrololab</span>
+  <div class="pagetoggle"><span class="knob"></span>
+    <a href="./resonators" aria-label="Resonators"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg><span>Resonators</span></a>
+    <a href="./" aria-label="Calculator"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6M9 11h.01M12 11h.01M15 11h.01M9 14.5h.01M12 14.5h.01M15 14.5h.01M9 18h.01M12 18h.01M15 18h.01"/></svg><span>Calculator</span></a>
+    <a href="./tierlist" aria-label="Tier List"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H4v1a3 3 0 0 0 3 3M17 5h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 21l1-3h4l1 3"/></svg><span>Tier List</span></a>
+  </div>
+  <div class="navend">
+    <div class="peebbar">
+      <div class="peebcredit"><div><span>Most icons by <a href="https://carrotbang.carrd.co/" target="_blank" rel="noopener">@yumetheyumyum</a></span></div></div>
+      <button id="peebToggle" class="peebtoggle" type="button" role="switch" aria-checked="false" aria-label="Peeb icons"><span class="knob"></span><img class="peeb" src="./assets/peebs/1608.png" alt="" width="22" height="22"><img class="real" src="./assets/resonators/80/1608.webp" alt="" width="22" height="22"></button>
+    </div>
+    <button id="themeToggle" class="themetoggle" type="button" role="switch" aria-checked="false" aria-label="Light theme"><span class="knob"></span><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
+  </div>
+</nav>
+
+<div id="app"><main></main></div>
+
+<img class="bootgif" src="./assets/gifs/phrolova-squish.gif" alt="" width="181" height="137">
+
+<div id="loading" hidden>
+  <div class="loading-box">
+    <p class="loading-status">
+      <span class="status-text"></span>
+      <span class="progress-count"></span>
+    </p>
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <img class="loading-gif" src="./assets/gifs/phrolova-cooking.gif" alt="" width="110" height="79">
+  </div>
+</div>
+
+<div id="errors" hidden>
+  <span class="error-gif" aria-hidden="true"></span>
+  <pre class="error-box"><span class="error-help">Send a screenshot of this error to <span class="error-user" data-copy="rileyy._." title="Copy username">@rileyy._.</span> in <a href="https://discord.gg/fracturedshores" target="_blank" rel="noopener">discord.gg/fracturedshores</a></span><span class="error-text"></span></pre>
+</div>
+
+<script>
+  (function () {
+    function show(text) {
+      if (document.querySelector(".errorspot")) return;
+      var screen = document.getElementById("errors");
+      if (!screen) return;
+      var out = screen.querySelector(".error-text");
+      out.textContent += (out.textContent ? "\n\n" : "") + text;
+      screen.hidden = false;
+    }
+    addEventListener("error", function (e) {
+      var err = e.error;
+      show(err && err.stack ? err.stack : e.message ? e.message + (e.filename ? " (" + e.filename + ":" + e.lineno + ")" : "") : String(e));
+    });
+    addEventListener("unhandledrejection", function (e) {
+      var r = e.reason;
+      show(r && r.stack ? r.stack : String(r));
+    });
+    document.addEventListener("click", function (e) {
+      var box = e.target && e.target.closest && e.target.closest(".error-box");
+      if (!box || e.target.closest("a")) return;
+      var user = e.target.closest(".error-user");
+      if (user) {
+        if (navigator.clipboard) navigator.clipboard.writeText(user.dataset.copy);
+        user.textContent = "Copied!";
+        setTimeout(function () { user.textContent = "@" + user.dataset.copy; }, 1200);
+        return;
+      }
+      box = box.querySelector(".error-text") || box;
+      var sel = getSelection();
+      if (sel && !sel.isCollapsed) return;
+      var range = document.createRange();
+      range.selectNodeContents(box);
+      if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+      // no clipboard API outside a secure context
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(box.innerText).catch(function () { document.execCommand("copy"); });
+      } else {
+        document.execCommand("copy");
+      }
+    });
+  })();
+</script>
+
+<!-- a hidden tab never paints, so the timer below starts the page there -->
+<link rel="modulepreload" href="./dist/bundle/account.js?v=14d3a0c04c">
+<script type="module">
+  let started = false;
+  // a page from the last deploy asks for chunks the new one replaced: reload once per build
+  const reloadOnce = (e) => {
+    const build = document.documentElement.dataset.build;
+    try {
+      if (sessionStorage.getItem("wuwa.reloaded") === build) throw e;
+      sessionStorage.setItem("wuwa.reloaded", build);
+    } catch { throw e; }
+    location.reload();
+  };
+  const start = () => {
+    if (!started) import("./dist/bundle/account.js?v=14d3a0c04c").catch(reloadOnce);
+    started = true;
+  };
+  const begin = () => (window.navSlide || Promise.resolve()).then(start);
+  requestAnimationFrame(() => setTimeout(begin));
+  setTimeout(begin, 200);
+</script>
+</body>
+</html>

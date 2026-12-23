@@ -12,23 +12,21 @@ use crate::weapons::gauntlet::TRAGICOMEDY;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
 const ROCCIA_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..ROCCIA_ACTION };
-const MARK: Bullet = Bullet { element: Some(ANY), kind: Some(ANY), ..BULLET };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ROCCIA_ACTION };
+const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
 static BEYOND_IMAGINATION: Gear = Gear { name: "Roccia: Beyond Imagination", lost_on_swap: true, ..BUFF };
 
 static BA1: Action = Action {
     label: "Pero, Easy 1",
     plays: &[play(M1606, "1606001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
     Action { label: "Pero, Easy 2", plays: &[play(M1606, "1606002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action =
     Action { label: "Pero, Easy 3", plays: &[play(M1606, "1606003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action = Action {
@@ -40,14 +38,14 @@ static BA4: Action = Action {
 static MA: Action = Action {
     label: "Pero, Easy Plunge",
     plays: &[play(M1606, "1606015 AM_AirAttack01_End midair")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     lacks: &[&BEYOND_IMAGINATION],
-    end_position: GROUNDED,
-    input_priority: None,
+    end_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static MA_SWAP_IN: Action =
-    Action { cast_position: MIDAIR, lacks: &[&BEYOND_IMAGINATION], ..on_input(&MA, Input::SwapIn) };
+    Action { cast_position: Midair, lacks: &[&BEYOND_IMAGINATION], ..on_input(&MA, Input::SwapIn) };
 static DC: Action = Action {
     label: "Pero, Easy",
     cast: Cast::DodgeCounter,
@@ -58,19 +56,19 @@ static DC: Action = Action {
 static HA: Action = Action {
     label: "Pero, Easy",
     cast: Cast::Heavy,
-    casts: &[(Kind::Stamina, -1000.0)],
+    casts: &[(Stamina, -1000.0)],
     end_skill: Some(18),
-    cast_priority: Some(2),
+    cast_priority: 2,
     ..ROCCIA_ACTION
 };
 static HA_LOOP: Action = Action {
     label: "Pero, Easy (Loop)",
     cast: Cast::Heavy,
-    kind: Some(ANY),
+    kind: NONE,
     stamina_rate: &[Rate { from: 0, to: NEVER, per_second: -1500.0, midair: false }],
     end_skill: Some(12),
-    cast_priority: Some(2),
-    bullets: &[Bullet { at: At::Frame(1), gives: &[(Kind::Forte1, 19.0)], ..MARK }],
+    cast_priority: 2,
+    bullets: &[Bullet { at: At::Frame(1), gives: &[(Forte1, 19.0)], ..MARK }],
     after: &[&HA, &HA_LOOP],
     ..ROCCIA_ACTION
 };
@@ -92,8 +90,8 @@ static ACROBATIC_TRICK: Action = Action {
     label: "Acrobatic Trick",
     cast: Cast::Skill,
     plays: &[play(M1606, "1606009 AM_Skill01")],
-    end_position: MIDAIR,
-    casts: &[(Kind::Forte1, 100.0)],
+    end_position: Midair,
+    casts: &[(Forte1, 100.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }], ..BUFF },
     ..ROCCIA_ACTION
 };
@@ -117,16 +115,16 @@ const GOLDEN_RELAUNCH: Bullet = Bullet {
 };
 const FANTASY: Action = Action {
     node: Node::Forte,
-    kind: Some(HEAVY),
-    cast_position: MIDAIR,
-    needs: &[Need::Least(Bar::Forte1, 100.0)],
+    kind: HEAVY,
+    cast_position: Midair,
+    needs: &[Need::Least(Forte1, 100.0)],
     holds: &[&BEYOND_IMAGINATION],
     ..BASIC_ATTACK
 };
 static REAL_FANTASY1: Action = Action {
     label: "Real Fantasy 1",
     plays: &[play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair")],
-    input_priority: None,
+    input_priority: 0,
     bullets: &[LANDING, Bullet { at: At::Frame(54), ..RELAUNCH }],
     ..FANTASY
 };
@@ -140,24 +138,24 @@ static REAL_FANTASY2: Action = Action {
 const REAL_FANTASY3_DEF: Action =
     Action { plays: &[play(M1606, "1606021 AM_AirAttack01Pro_End_LV3 midair")], after: &[&REAL_FANTASY2], ..FANTASY };
 static REAL_FANTASY3: Action =
-    Action { label: "Real Fantasy 3", end_position: GROUNDED, bullets: &[LANDING], ..REAL_FANTASY3_DEF };
+    Action { label: "Real Fantasy 3", end_position: Grounded, bullets: &[LANDING], ..REAL_FANTASY3_DEF };
 static REAL_FANTASY3_SUCCESS: Action = Action {
     label: "Real Fantasy 3 (Success)",
-    input_priority: Some(2),
+    input_priority: 2,
     holds: &[&BEYOND_IMAGINATION, &GOLDEN_WINGS],
     chain_frame: Some(NEVER),
     end_skill: Some(66),
-    anim_priority: Some(&[(72, 5)]),
-    cast_priority: Some(6),
+    anim_priority: &[(72, 5)],
+    cast_priority: 6,
     bullets: &[LANDING, Bullet { at: At::Frame(56), ..GOLDEN_RELAUNCH }],
     ..REAL_FANTASY3_DEF
 };
 const RECREATION: Action = Action {
     node: Node::Forte,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1606, "1606027 AM_AirAttack01Pro_End_GM6 midair")],
     after: &[&REAL_FANTASY3_SUCCESS, &REALITY_RECREATION],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..BASIC_ATTACK
 };
 static REALITY_RECREATION: Action = Action {
@@ -170,11 +168,11 @@ static REALITY_RECREATION_FAIL: Action = Action {
     label: "Reality Recreation (S6 Fail)",
     holds: &[&GOLDEN_WINGS],
     lacks: &[&GOLDEN_WINGS_RELAUNCH],
-    end_position: GROUNDED,
+    end_position: Grounded,
     chain_frame: Some(86),
     end_skill: Some(94),
-    anim_priority: Some(&[(43, 2)]),
-    cast_priority: Some(6),
+    anim_priority: &[(43, 2)],
+    cast_priority: 6,
     bullets: &[LANDING],
     ..RECREATION
 };
@@ -184,7 +182,7 @@ const ANY_REAL_FANTASY: Trigger =
 static COMMEDIA_IMPROVVISO: Action = Action {
     label: "Commedia Improvviso!",
     cast: Cast::Liberation,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1606, "1606010 AM_Burst01")],
     gear: Gear { at_cast: &[Change { gives: &[team(&COMMEDIA_ATK)], ..CHANGE }], ..BUFF },
     ..ROCCIA_ACTION
@@ -230,8 +228,8 @@ static INHERENT_1: Gear = Gear {
 static SUPER_ATTRACTIVE_MAGIC_BOX: Action = Action {
     label: "Super Attractive Magic Box",
     cast: Cast::Echo,
-    cast_priority: Some(6),
-    kind: Some(UTILITY),
+    cast_priority: 6,
+    kind: UTILITY,
     scaling: Scaling::Fixed,
     bullets: &[Bullet { mv: Some(10000.0), ..BULLET }],
     ..ROCCIA_ACTION
@@ -239,8 +237,7 @@ static SUPER_ATTRACTIVE_MAGIC_BOX: Action = Action {
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Super Attractive Magic Box",
     every_cast: Some(|f| {
-        let handed = f.stacks_on(f.active, &APPLAUSE_HANDOFF) > 0
-            || f.qte_queue.iter().any(|&g| std::ptr::eq(g, &APPLAUSE_HANDOFF));
+        let handed = f.stacks_on(f.active, &APPLAUSE_HANDOFF) > 0 || f.is_handed(Holder::Qte, &APPLAUSE_HANDOFF);
         if f.press.input == Input::Intro && handed {
             f.queue_on(f.active, &SUPER_ATTRACTIVE_MAGIC_BOX);
         }
@@ -252,7 +249,7 @@ static S1: Gear = Gear {
     name: "Roccia S1: When Shadows Engulf the Hull",
     at_cast: &[Change {
         when: Trigger::Action(&[&ACROBATIC_TRICK]),
-        gains: Some(Gain { concerto: 1000.0, forte: [100.0, 0.0, 0.0], ..GAIN }),
+        gains: &[(Concerto, 1000.0), (Forte1, 100.0)],
         ..CHANGE
     }],
     ..PIECE

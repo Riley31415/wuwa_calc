@@ -6,18 +6,18 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::{DISCORD, LUSTROUS_RAZOR};
 
 const TAOQI_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..TAOQI_ACTION };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..TAOQI_ACTION };
 
 static BA1: Action = Action {
     label: "Concealed Edge 1",
     plays: &[play(M1601, "1601001 AM_Attack01")],
-    cast_position: Some(Position::Grounded),
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
     Action { label: "Concealed Edge 2", plays: &[play(M1601, "1601002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: Some(Position::Grounded), ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action =
     Action { label: "Concealed Edge 3", plays: &[play(M1601, "1601003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action = Action {
@@ -31,12 +31,12 @@ const MA_DEF: Action = Action {
     label: "Concealed Edge",
     cast: Cast::Basic,
     plays: &[play(M1601, "1601005 AM_AirAttack_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: Some(Position::Grounded),
+    cast_position: Midair,
+    end_position: Grounded,
     ..TAOQI_ACTION
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Concealed Edge",
     cast: Cast::DodgeCounter,
@@ -47,23 +47,23 @@ static HA: Action = Action {
     label: "Concealed Edge",
     cast: Cast::Heavy,
     plays: &[play(M1601, "1601011 AM_Skill01_End")],
-    casts: &[(Kind::Stamina, -3000.0)],
+    casts: &[(Stamina, -3000.0)],
     ..TAOQI_ACTION
 };
 // Never valid: it answers an enemy attack, and none is modelled.
 // static PARRY: Action = Action {
 //     label: "Heavy - Strategic Parry",
-//     input: Some(Input::BasicHold),
+//     input: Input::BasicHold,
 //     end_skill: Some(61),
-//     anim_priority: Some(&[(0, 5), (30, 2)]),
-//     cast_priority: Some(5),
+//     anim_priority: &[(0, 5), (30, 2)],
+//     cast_priority: 5,
 //     node: Node::Normal,
 //     cast: Cast::Heavy,
-//     kind: Some(BASIC),
+//     kind: BASIC,
 //     bullets: &[Bullet {
 //         at: At::Frame(4),
 //         mv: Some(7870.0),
-//         gives: &[(Kind::Energy, 346.0), (Kind::Concerto, 500.0)],
+//         gives: &[(Energy, 346.0), (Concerto, 500.0)],
 //         at_hit: &[Change {
 //             when: Trigger::All(&[Trigger::Held(&S4), Trigger::Not(&Trigger::Held(&HEAVYLIFTING_COOLDOWN))]),
 //             gives: &[own(&HEAVYLIFTING), own(&HEAVYLIFTING_COOLDOWN)],
@@ -83,13 +83,13 @@ static HA: Action = Action {
 
 const TIMED_COUNTER: Action = Action {
     node: Node::Forte,
-    needs: &[Need::Least(Bar::Forte1, 1.0)],
+    needs: &[Need::Least(Forte1, 1.0)],
     bullets: &[Bullet {
         at: At::Hit(1),
         on_hit: Some(|f| {
             gain_shield(f);
             if f.is_held(&S5) {
-                f.add_gain(&Gain { energy: 2000.0, ..GAIN });
+                f.gain(&[(Energy, 2000.0)]);
             }
         }),
         ..BULLET
@@ -166,7 +166,7 @@ static ROCKSTEADY: Gear = Gear {
 fn convert_shields(f: &mut Fight) {
     let shields = f.stacks_of(&ROCKSTEADY);
     if shields > 0 {
-        f.add_gain(&Gain { forte: [shields as f64, 0.0, 0.0], ..GAIN });
+        f.gain(&[(Forte1, shields as f64)]);
         f.revoke(&ROCKSTEADY);
     }
 }

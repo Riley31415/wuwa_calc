@@ -1,8 +1,8 @@
 use super::breakplan::break_plan;
 use super::loadout::{Loadout, Pick};
-use crate::engine::fight::{Fight, Member, Stop, Successors};
+use crate::engine::fight::{Fight, Member, Successors};
 use crate::engine::schedule::Sections;
-use crate::engine::stats::{Cast, Stat::ER};
+use crate::engine::stats::{Cast, Row, Stat::ER, StatLine};
 use crate::engine::trace::Trace;
 use crate::engine::tunebreak::{BASE_RESISTANCE, Placed, TUNE_BREAK, TUNE_BREAK_ENEMY};
 
@@ -50,30 +50,6 @@ fn add(by_source: &mut Vec<(usize, f64)>, source: usize, damage: f64) {
 
 pub type Build = (&'static Loadout, Pick);
 
-struct Wearer<'a> {
-    of: &'static Loadout,
-    pick: Pick,
-    rate: &'a [usize],
-    need: f64,
-    // Keeps a rerun from undoing what a Liberation that fell short asked for.
-    least: i32,
-}
-impl Wearer<'_> {
-    fn tier(&self) -> usize {
-        self.pick.spread(self.of).tier(self.pick.er_rolls(self.of, self.need).max(self.least))
-    }
-    // How much of the ER worn no Liberation needs. A hair is left, so none finds a bar just under empty.
-    fn spare(&self, worn: f64) -> f64 {
-        if self.need == 0.0 { 0.0 } else { (worn - self.need.max(self.of.min_er) - 1e-6).max(0.0) }
-    }
-    fn rated(&self) -> impl Iterator<Item = (Pick, usize)> {
-        self.rate.iter().map(|&mainstat| {
-            let pick = Pick { mainstat, ..self.pick };
-            (pick, pick.spread(self.of).tier(pick.er_rolls(self.of, self.need)))
-        })
-    }
-}
-
 // Plays a team's rotations, on the fewest ER substats that keep every Liberation on time.
 pub fn run_team(team: &[Build], logged: bool) -> Result<Run, String> {
     Fights { holds: break_plan(team).as_deref(), logged, ..Fights::default() }.run(team)
@@ -86,99 +62,97 @@ pub struct Fights<'a> {
     pub traced: bool,
     // The mainstats to rate for each member.
     pub rate: &'a [Vec<usize>],
-    // The ER each is likely to need: a good guess saves fights.
-    pub needs: &'a [f64],
+}
+// What a member's own gear and echoes come to, whatever the fight.
+struct Worn {
+    tier: usize,
+    echoes: Vec<StatLine>,
+    er: f64,
+    // How much of it no Liberation needs. A hair is left, so none finds a bar just under empty.
+    spare: f64,
+}
+fn worn(&(of, pick): &Build, need: f64) -> Worn {
+    let tier = pick.spread(of).tier(pick.er_rolls(of, need));
+    let er = pick.constant(of, tier, ER);
+    let spare = if need == 0.0 { 0.0 } else { (er - need.max(of.min_er) - 1e-6).max(0.0) };
+    Worn { tier, echoes: pick.echoes(of, tier), er, spare }
 }
 impl Fights<'_> {
+    // How a fight goes, no main stat or substat changes: one tells the ER each needs, and what every other build deals.
     pub fn run(self, team: &[Build]) -> Result<Run, String> {
         let mut successors = Successors::new();
-        let wearer = |(who, &(of, pick)): (usize, &Build)| Wearer {
-            of,
-            pick,
-            rate: self.rate.get(who).map_or(&[], |list| list),
-            need: self.needs.get(who).copied().unwrap_or(0.0),
-            least: 0,
+        let (f, played) = self.fight(team, &mut successors, &[])?;
+        let needs: Vec<f64> = f.members.iter().map(|m| m.regen.need(m.resonator.max_energy)).collect();
+        let wears = |build: &Build, need: f64, rate: &[usize]| -> Vec<Worn> {
+            let &(of, pick) = build;
+            let others = rate.iter().map(|&mainstat| (of, Pick { mainstat, ..pick }));
+            std::iter::once(*build).chain(others).map(|build| worn(&build, need)).collect()
         };
-        let mut wearers: Vec<Wearer> = team.iter().enumerate().map(wearer).collect();
-        let (mut measured, mut traces) = (false, false);
+        let rate = |who: usize| self.rate.get(who).map_or(&[][..], |list| list);
+        let worn: Vec<Vec<Worn>> =
+            team.iter().zip(&needs).enumerate().map(|(who, (build, &need))| wears(build, need, rate(who))).collect();
+        let mut run = tally(&f, &played, &worn);
+        run.er = worn.iter().map(|w| w[0].er).zip(needs).collect();
+        run.placed = f.placed;
+        if self.logged || self.traced {
+            let own: Vec<&Worn> = worn.iter().map(|w| &w[0]).collect();
+            let (mut f, _) = self.fight(team, &mut successors, &own)?;
+            run.log = f.log.take().unwrap_or_default();
+            run.traced = self.traced.then_some(f);
+        }
+        Ok(run)
+    }
+    // Played again where a double Intro's visits went round in no way the last fight knew. `shown`: on what they wear.
+    fn fight(self, team: &[Build], known: &mut Successors, shown: &[&Worn]) -> Result<(Fight, Sections), String> {
+        let rotation = |(of, pick): &Build| &of.kit().sets[pick.set].rotations[pick.sequence][pick.rotation];
+        let rotations: Vec<_> = team.iter().map(rotation).collect();
         loop {
-            let worn: Vec<Vec<usize>> = wearers.iter().map(tiers).collect();
-            match self.fight(&wearers, &mut successors, traces) {
-                Err(Stop::Energy { who, need }) => {
-                    let w = &mut wearers[who];
-                    w.need = w.need.max(need);
-                    w.least = w.pick.er_rolls(w.of, w.need);
-                }
-                Err(Stop::Invalid(why)) => return Err(why),
-                Ok(run) => {
-                    if !measured {
-                        measured = true;
-                        wearers.iter_mut().zip(&run.er).for_each(|(w, er)| w.need = er.1);
-                    }
-                    if wearers.iter().zip(&worn).all(|(w, worn)| tiers(w) == *worn) {
-                        if self.traced && run.traced.is_none() {
-                            traces = true;
-                            continue;
-                        }
-                        return Ok(run);
-                    }
-                }
+            let mut f = self.set_up(team, shown);
+            f.successors = Some(std::mem::take(known));
+            let again = f.successors.as_ref().is_some_and(|known| !known.is_empty());
+            let played = f.play_rotations(&rotations, SECTIONS);
+            *known = f.successors.take().unwrap_or_default();
+            match f.stop.take() {
+                Some(why) => return Err(why),
+                None if f.successor_missed && !again => {}
+                None => return Ok((f, played)),
             }
         }
     }
-
-    fn fight(self, wearers: &[Wearer], successors: &mut Successors, traces: bool) -> Result<Run, Stop> {
-        let rotation = |w: &Wearer| &w.of.kit().sets[w.pick.set].rotations[w.pick.sequence][w.pick.rotation];
-        let rotations: Vec<_> = wearers.iter().map(rotation).collect();
-        let mut play = || {
-            let mut f = set_up(wearers, traces);
-            f.log = self.logged.then(Vec::new);
-            f.placed = self.holds.map(Placed::new);
-            f.successors = Some(std::mem::take(successors));
-            let played = f.play_rotations(&rotations, SECTIONS);
-            *successors = f.successors.take().unwrap_or_default();
-            f.stop.take().map_or(Ok((f, played)), Err)
+    fn set_up(self, team: &[Build], shown: &[&Worn]) -> Fight {
+        let member = |(who, &(of, pick)): (usize, &Build)| {
+            let mut m = Member::new(of.resonator, &of.kit().sets[pick.set].moves, pick.base(of));
+            m.worn_er = pick.bare(of, ER);
+            if let Some(worn) = shown.get(who) {
+                m.echoes.clone_from(&worn.echoes);
+                m.er = worn.er - if self.traced { worn.spare } else { 0.0 };
+            }
+            m
         };
-        let (mut f, mut played) = play()?;
-        if f.successor_missed {
-            (f, played) = play()?;
+        let mut f = Fight::new(team.iter().enumerate().map(member).collect());
+        f.log = (self.logged && !shown.is_empty()).then(Vec::new);
+        f.placed = self.holds.map(Placed::new);
+        if self.traced && !shown.is_empty() {
+            let worn = team.iter().zip(shown).map(|(&(of, pick), worn)| pick.worn(of, worn.tier));
+            f.trace = Some(Box::new(Trace::new(worn.collect())));
         }
-        Ok(tally(f, &played))
-    }
-}
-fn tiers(w: &Wearer) -> Vec<usize> {
-    std::iter::once(w.tier()).chain(w.rated().map(|(_, tier)| tier)).collect()
-}
-fn set_up(wearers: &[Wearer], traces: bool) -> Fight {
-    let member = |w: &Wearer| {
-        let (tier, moves) = (w.tier(), &w.of.kit().sets[w.pick.set].moves);
-        let mut m = Member::new(w.of.resonator, moves, w.pick.stats(w.of, tier));
-        m.er.constant = w.pick.constant(w.of, tier, ER);
-        m.er.guard = tier + 1 < w.pick.spread(w.of).tiers.len();
-        m.others = w.rated().map(|(pick, tier)| pick.stats(w.of, tier)).collect();
-        m
-    };
-    let mut f = Fight::new(wearers.iter().map(member).collect());
-    if traces {
-        f.trace = Some(Box::new(Trace::new(wearers.iter().map(|w| w.pick.worn(w.of, w.tier())).collect())));
-        for (m, w) in f.members.iter_mut().zip(wearers) {
-            m.er.spare = w.spare(m.er.constant);
+        for (who, &(of, pick)) in team.iter().enumerate() {
+            pick.gear(of).for_each(|gear| f.equip(who, gear));
         }
+        f.equip(f.enemy(), &TUNE_BREAK_ENEMY);
+        f.equip(f.enemy(), &BASE_RESISTANCE);
+        f
     }
-    for (who, w) in wearers.iter().enumerate() {
-        w.pick.gear(w.of).for_each(|gear| f.equip(who, gear));
-    }
-    f.equip(f.enemy(), &TUNE_BREAK_ENEMY);
-    f.equip(f.enemy(), &BASE_RESISTANCE);
-    f
 }
 
-fn tally(mut f: Fight, played: &Sections) -> Run {
+fn tally(f: &Fight, played: &Sections, worn: &[Vec<Worn>]) -> Run {
     let closes = played.starts.iter().skip(1).chain([&played.end]);
     let section = |(from, to): (&i32, &i32)| Section { seconds: (to - from) as f64 / 60.0, ..Section::default() };
     let mut sections: Vec<Section> = played.starts.iter().zip(closes).map(section).collect();
-    let mut rated: Vec<Vec<f64>> = f.members.iter().map(|m| vec![0.0; m.others.len()]).collect();
-    for hit in &f.damage {
+    let mut rated: Vec<Vec<f64>> = worn.iter().map(|w| vec![0.0; w.len() - 1]).collect();
+    // What each wears comes to, by the tags of the hit.
+    let mut by_word: Vec<Vec<(u32, Vec<Row>)>> = worn.iter().map(|_| Vec::new()).collect();
+    for hit in &f.hits {
         let row = &f.rows[hit.row];
         // An Outro's hits belong past its handoff; any other on the frame a section closes stays in it.
         let outro = row.press.cast == Cast::Outro;
@@ -189,21 +163,21 @@ fn tally(mut f: Fight, played: &Sections) -> Run {
         if k > 0 && hit.at == played.starts[k] && !outro && row.section == k - 1 {
             k -= 1;
         }
+        let known = &mut by_word[hit.who];
+        let word = hit.stats.word;
+        let at = known.iter().position(|(of, _)| *of == word).unwrap_or_else(|| {
+            known.push((word, worn[hit.who].iter().map(|w| Row::paid(word, &w.echoes)).collect()));
+            known.len() - 1
+        });
+        let mut dealt = known[at].1.iter().map(|echoes| f.hit_with(hit, echoes).1.average());
+        let own = dealt.next().unwrap();
+        rated[hit.who].iter_mut().zip(dealt).for_each(|(sum, avg)| *sum += avg - own);
         let source = if row.press.is(&TUNE_BREAK) { f.members.len() } else { hit.who };
-        sections[k].damage += hit.avg;
-        add(&mut sections[k].by_source, source, hit.avg);
-        rated[hit.who].iter_mut().zip(&f.rated[hit.rated..]).for_each(|(sum, avg)| *sum += avg - hit.avg);
+        sections[k].damage += own;
+        add(&mut sections[k].by_source, source, own);
     }
     let damage: f64 = sections.iter().map(|s| s.damage).sum();
     rated.iter_mut().flatten().for_each(|n| *n += damage);
-    Run {
-        seconds: played.end as f64 / 60.0,
-        sections,
-        er: f.members.iter().map(|m| (m.er.constant, m.er.worst)).collect(),
-        rated,
-        hits: f.damage.len(),
-        placed: f.placed.take(),
-        log: f.log.take().unwrap_or_default(),
-        traced: f.trace.is_some().then_some(f),
-    }
+    let seconds = played.end as f64 / 60.0;
+    Run { seconds, sections, er: vec![], rated, hits: f.hits.len(), placed: None, log: vec![], traced: None }
 }

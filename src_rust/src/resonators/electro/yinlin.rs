@@ -10,15 +10,13 @@ use crate::weapons::rectifier::{LETHEAN_ELEGY, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 const YINLIN_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..YINLIN_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..YINLIN_ACTION };
 
 static BA1: Action = Action {
     label: "Zapstring's Dance 1",
     plays: &[play(M1302, "1302001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
@@ -27,7 +25,7 @@ static BA2: Action = Action {
     after: &[&BA1],
     ..BASIC_ATTACK
 };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Zapstring's Dance 3",
     plays: &[play(M1302, "1302003 AM_Attack03")],
@@ -50,11 +48,11 @@ static MA: Action = Action {
     label: "Zapstring's Dance Plunge",
     cast: Cast::Basic,
     plays: &[play(M1302, "1302060 AM_Airattack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..YINLIN_ACTION
 };
-static MA_SWAP_IN: Action = Action { cast_position: MIDAIR, ..on_input(&MA, Input::SwapIn) };
+static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
 static DC: Action = Action {
     label: "Zapstring's Dance",
     cast: Cast::DodgeCounter,
@@ -79,7 +77,7 @@ static LIGHTNING_EXECUTION: Action = Action {
     label: "Lightning Execution",
     cast: Cast::Skill,
     plays: &[play(M1302, "1302021 AM_Skill02")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&LIGHTNING_EXECUTION_READY],
     cooldown: Some(0),
     gear: Gear { at_cast: &[Change { takes: &[own(&LIGHTNING_EXECUTION_READY)], ..CHANGE }], ..BUFF },
@@ -88,8 +86,8 @@ static LIGHTNING_EXECUTION: Action = Action {
 static ELECTROMAGNETIC_BLAST: Action = Action {
     label: "Skill - Electromagnetic Blast",
     node: Node::Skill,
-    kind: Some(SKILL),
-    bullets: &[Bullet { mv: Some(1989.0), gives: &[(Kind::Concerto, 500.0), (Kind::Forte1, 500.0)], ..BULLET }],
+    kind: SKILL,
+    bullets: &[Bullet { mv: Some(1989.0), gives: &[(Concerto, 500.0), (Forte1, 500.0)], ..BULLET }],
     ..YINLIN_ACTION
 };
 static THUNDERING_WRATH: Action = Action {
@@ -105,8 +103,8 @@ static CHAMELEON_CIPHER: Action = Action {
     cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1302, "1302013 AM_Attack06")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 10000.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 10000.0)],
     bullets: &[Bullet {
         at: At::Hit(1),
         at_hit: &[Change {
@@ -122,7 +120,7 @@ static CHAMELEON_CIPHER: Action = Action {
 static JUDGMENT_STRIKE: Action = Action {
     label: "Forte - Judgment Strike",
     node: Node::Forte,
-    kind: Some(SKILL),
+    kind: SKILL,
     subtype: COORDINATED,
     bullets: &[Bullet { mv: Some(7864.0), ..BULLET }],
     field: true,
@@ -131,7 +129,7 @@ static JUDGMENT_STRIKE: Action = Action {
 static FURIOUS_THUNDER: Action = Action {
     label: "Skill - Furious Thunder (S6)",
     node: Node::Skill,
-    kind: Some(SKILL),
+    kind: SKILL,
     bullets: &[Bullet { mv: Some(41959.0), ..BULLET }],
     ..YINLIN_ACTION
 };
@@ -140,7 +138,7 @@ static RAGING_STORM: Action = Action {
     label: "Raging Storm",
     cast: Cast::Intro,
     plays: &[play(M1302, "1302050 AM_SkillQte")],
-    casts: &[(Kind::Energy, 800.0)],
+    casts: &[(Energy, 800.0)],
     ..YINLIN_ACTION
 };
 static STRATEGIST: Action = Action {
@@ -218,7 +216,7 @@ static S2: Gear = Gear {
     name: "Yinlin S2: Ensnarled by Rapport",
     at_hit: &[Change {
         when: Trigger::Action(&[&ELECTROMAGNETIC_BLAST]),
-        gains: Some(Gain { energy: 500.0, forte: [500.0, 0.0, 0.0], ..GAIN }),
+        gains: &[(Energy, 500.0), (Forte1, 500.0)],
         ..CHANGE
     }],
     ..PIECE

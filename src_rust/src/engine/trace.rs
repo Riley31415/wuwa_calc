@@ -1,14 +1,12 @@
 use super::action::{NEVER, Timing};
 use super::damage::Dealt;
 use super::fight::{Fight, Part, Wait};
-use super::frames::BANKS;
-use super::gear::{G, GAIN, Gain, Shows, phase};
+use super::frames::Kind;
+use super::gauges::Bars;
+use super::gear::{G, Shows};
 use super::pool::Held;
 use super::stats::*;
 use super::steps::{By, Step};
-
-// Energy, Concerto, the three Forte bars and Offtune.
-pub type Bars = [f64; BANKS];
 
 #[derive(Clone)]
 pub struct Source {
@@ -28,7 +26,7 @@ pub struct Moved {
     pub by: Source,
     pub when: When,
     pub at: i32,
-    pub gain: Gain,
+    pub gain: Bars,
 }
 pub struct Paid {
     pub by: Source,
@@ -80,9 +78,9 @@ pub struct Cut {
     pub at: i32,
     // From the input to the next press coming out.
     pub delay: i32,
-    pub into: Option<Input>,
+    pub into: Input,
     // As the rotation has it.
-    pub timing: Option<Timing>,
+    pub timing: Timing,
 }
 
 // What wears it, and its lines.
@@ -108,18 +106,6 @@ impl Trace {
     }
 }
 
-fn plus(a: Bars, b: Bars, times: f64) -> Bars {
-    std::array::from_fn(|k| a[k] + b[k] * times)
-}
-fn gain_of(bars: Bars) -> Gain {
-    let [energy, concerto, a, b, c, direct_offtune] = bars;
-    Gain { energy, concerto, forte: [a, b, c], direct_offtune, ..GAIN }
-}
-fn bars_of(gain: &Gain) -> Bars {
-    let [a, b, c] = gain.forte;
-    [gain.energy, gain.concerto, a, b, c, 0.0]
-}
-
 impl Fight {
     fn called(&self, gear: G, stacks: i32) -> String {
         match gear.shows {
@@ -141,8 +127,9 @@ impl Fight {
     }
     pub(super) fn bars(&self, who: usize) -> Bars {
         let m = &self.members[who];
-        let [a, b, c] = m.forte;
-        [m.energy, m.concerto, a, b, c, self.offtune]
+        let mut bars = m.bars;
+        bars[Kind::Offtune] = self.offtune;
+        bars
     }
     // The gear running, or the press where it is one of its own hooks.
     fn source(&self) -> Source {
@@ -187,11 +174,11 @@ impl Fight {
         self.trace.as_mut().unwrap().presses.push(press);
     }
     // `written`: a press of the rotation's, with how it is cut there.
-    pub(super) fn trace_length(&mut self, row: usize, frames: i32, written: Option<Option<Timing>>) {
+    pub(super) fn trace_length(&mut self, row: usize, frames: i32, written: Option<Timing>) {
         if self.trace.is_none() {
             return;
         }
-        let next = self.next_written(self.view(self.who)).map(|(p, _)| p.input);
+        let next = self.next_written(self.view(self.who)).map_or(Input::None, |(p, _)| p.input);
         let cut = written.map(|timing| Cut { at: frames, delay: 0, into: next, timing });
         let press = &mut self.trace.as_mut().unwrap().presses[row];
         (press.frames, press.cut) = (frames, cut);
@@ -200,7 +187,7 @@ impl Fight {
         if let Some(t) = &mut self.trace {
             let press = &mut t.presses[row];
             press.frames = at;
-            press.cut = press.cut.map(|cut| Cut { at, delay, into: Some(into), ..cut });
+            press.cut = press.cut.map(|cut| Cut { at, delay, into, ..cut });
         }
     }
 
@@ -210,14 +197,14 @@ impl Fight {
         let casts = !matches!(part, Part::Hit(_)) && self.press.cast != Cast::TuneBreak;
         let (row, real, game, word) = (self.row, self.clock.real, self.clock.game, self.word);
         let Some(t) = &mut self.trace else { return };
-        let lag = t.between[who].iter().fold([0.0; BANKS], |all, m| plus(all, bars_of(&m.gain), 1.0));
+        let lag = t.between[who].iter().fold(Bars::NONE, |all, m| all + m.gain);
         let carries = own && casts;
         t.now = Some(Moment {
             row,
             part,
             real,
             game,
-            before: plus(bars, lag, -1.0),
+            before: bars - lag,
             after: bars,
             moved: if carries { std::mem::take(&mut t.between[who]) } else { Vec::new() },
             paid: Vec::new(),
@@ -226,7 +213,7 @@ impl Fight {
             dealt: None,
             held: Rosters::default(),
             put_up: Vec::new(),
-            behind: if carries { [0.0; BANKS] } else { lag },
+            behind: if carries { Bars::NONE } else { lag },
         });
     }
     pub(super) fn trace_held(&mut self) {
@@ -237,53 +224,43 @@ impl Fight {
         let now = self.trace.as_mut().unwrap().now.as_mut().unwrap();
         (now.held, now.put_up) = (held, put_up);
     }
-    // Every line the hit is paid, by who pays it.
-    pub(super) fn trace_paid(&mut self, hooks: &[Held]) {
-        if self.trace.is_none() {
-            return;
-        }
-        let who = self.who;
-        let mut row = Row { log: Some(Vec::new()), ..Row::new(self.word) };
+    // From here on `row` logs what it is paid; what every hit is paid the same comes first.
+    pub(super) fn trace_worn_lines(&mut self, row: &mut Row) {
+        let Some(trace) = &self.trace else { return };
+        row.log = Some(Vec::new());
+        let mut worn = Row { log: Some(Vec::new()), ..Row::new(self.word) };
         let mut paid = Vec::new();
-        let take = |f: &Fight, paid: &mut Vec<Paid>, row: &mut Row, by: Source| {
-            paid.extend(row.log.as_mut().unwrap().drain(..).map(|(credit, line)| {
-                let credited = credit.map(|gear| Source { name: gear.name.into(), owner: f.owner(gear) });
-                Paid { by: credited.unwrap_or_else(|| by.clone()), line }
-            }));
-        };
-        for (name, lines) in &self.trace.as_ref().unwrap().worn[who] {
-            row.pay(lines, 1.0);
-            take(self, &mut paid, &mut row, Source { name: name.clone(), owner: Some(who) });
-        }
-        let constant = [who, self.team(), self.enemy()].into_iter().flat_map(|on| self.pools[on].held().to_vec());
-        let own = Held {
-            gear: &self.press.action.gear,
-            stacks: 1,
-            phases: u32::MAX,
-            expires: NEVER,
-            progress: 0.0,
-            ticks: 0,
-            nth: 0,
-        };
-        let constant: Vec<Held> = constant.collect();
-        let all: Vec<Held> = std::iter::once(own).chain(hooks.iter().copied()).collect();
-        for (at, held) in
-            [(phase::CONSTANT, &constant), (phase::APPLY, &all), (phase::CONVERT, &all), (phase::CONVERT_LATE, &all)]
-        {
-            for h in held.iter().filter(|h| h.phases & at != 0) {
-                (self.gear, self.stacks) = (h.gear, h.stacks);
-                h.gear.pay(self, at, &mut row);
-                take(self, &mut paid, &mut row, self.source());
-            }
+        for (name, lines) in &trace.worn[self.who] {
+            worn.pay(lines, 1.0);
+            let by = Source { name: name.clone(), owner: Some(self.who) };
+            paid.extend(
+                worn.log.iter_mut().flat_map(|log| log.drain(..)).map(|(_, line)| Paid { by: by.clone(), line }),
+            );
         }
         self.trace.as_mut().unwrap().now.as_mut().unwrap().paid = paid;
+        for h in self.worn().copied().collect::<Vec<_>>() {
+            (self.gear, self.stacks) = (h.gear, h.stacks);
+            worn.pay(h.gear.stats, 1.0);
+            self.trace_lines(&mut worn, None);
+        }
     }
-    pub(super) fn trace_gain(&mut self, gain: &Gain) {
+    // What the running gear just paid, `by` another where it says so.
+    pub(super) fn trace_lines(&mut self, row: &mut Row, by: Option<G>) {
+        let Some(log) = &mut row.log else { return };
+        let own = self.source();
+        let paid = log.drain(..).filter(|(_, line)| line.1 != 0.0).map(|(credit, line)| {
+            let credited = credit.or(by).map(|gear| Source { name: gear.name.into(), owner: self.owner(gear) });
+            Paid { by: credited.unwrap_or_else(|| own.clone()), line }
+        });
+        let paid: Vec<Paid> = paid.collect();
+        self.trace.as_mut().unwrap().now.as_mut().unwrap().paid.extend(paid);
+    }
+    pub(super) fn trace_gain(&mut self, gain: Bars) {
         if self.trace.is_none() {
             return;
         }
         let when = if self.in_hit || !self.gaining { When::Hit } else { When::Cast };
-        let moved = Moved { by: self.source(), when, at: self.tick_at.unwrap_or(self.clock.real), gain: *gain };
+        let moved = Moved { by: self.source(), when, at: self.tick_at.unwrap_or(self.clock.real), gain };
         self.note_moved(self.who, moved);
     }
     fn note_moved(&mut self, who: usize, moved: Moved) {
@@ -300,29 +277,30 @@ impl Fight {
     // All that changed since, given by itself.
     pub(super) fn trace_loose(&mut self, was: Option<Bars>) {
         let Some(was) = was else { return };
-        let moved = plus(self.bars(self.who), was, -1.0);
-        if moved.iter().any(|&n| n != 0.0) {
-            self.trace_gain(&gain_of(moved));
+        let mut moved = self.bars(self.who) - was;
+        if moved.0.iter().any(|&n| n != 0.0) {
+            moved[Kind::DirectOfftune] = std::mem::take(&mut moved[Kind::Offtune]);
+            self.trace_gain(moved);
         }
     }
     pub(super) fn trace_shared(&mut self, was: Option<Vec<Bars>>) {
         let Some(was) = was else { return };
         let by = Source { name: self.press.name.clone(), owner: Some(self.who) };
         for (who, was) in was.iter().enumerate().filter(|(who, _)| *who != self.who) {
-            let energy = self.members[who].energy - was[0];
+            let energy = self.members[who].bars[Kind::Energy] - was[Kind::Energy];
             if energy != 0.0 {
-                let gain = Gain { energy, ..GAIN };
+                let gain = Bars::of(&[(Kind::Energy, energy)]);
                 let moved = Moved { by: by.clone(), when: When::Shared, at: self.clock.real, gain };
                 self.trace.as_mut().unwrap().between[who].push(moved);
             }
         }
     }
-    pub(super) fn trace_close(&mut self, mv: f64, dealt: Option<Dealt>, stats: &Row) {
+    pub(super) fn trace_close(&mut self, mv: f64, dealt: Option<Dealt>, stats: Row) {
         let bars = self.bars(self.who);
         let Some(t) = &mut self.trace else { return };
         let mut now = t.now.take().unwrap();
-        now.after = plus(bars, now.behind, -1.0);
-        (now.mv, now.dealt, now.stats) = (mv, dealt, stats.clone());
+        now.after = bars - now.behind;
+        (now.mv, now.dealt, now.stats) = (mv, dealt, stats);
         t.moments.push(now);
     }
 

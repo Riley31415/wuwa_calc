@@ -48,7 +48,6 @@ pub struct Search<'a> {
     pub compared: Vec<Compared>,
     // By the build, its mainstats left out: one fight rates them all.
     fights: HashMap<Picks, Rc<Fought>>,
-    needs: Vec<f64>,
 }
 pub struct Fought {
     pub run: Run,
@@ -90,7 +89,7 @@ pub fn fitted(of: &'static Loadout, pick: Pick) -> Pick {
 impl Search<'_> {
     pub fn new<'a>(team: &'a Team, filters: &Filters) -> Search<'a> {
         let compared = team.iter().map(|m| filters.of(m.of)).collect();
-        Search { team, cost: filters.cost, compared, fights: HashMap::new(), needs: vec![0.0; team.len()] }
+        Search { team, cost: filters.cost, compared, fights: HashMap::new() }
     }
     pub fn builds(&self, picks: &[Pick]) -> Vec<Build> {
         self.team.iter().zip(picks).map(|(m, &pick)| (m.of, pick)).collect()
@@ -109,9 +108,8 @@ impl Search<'_> {
         let team = self.builds(&worn);
         let rate: Vec<Vec<usize>> = team.iter().map(|&(of, p)| of.fitting(p.set).collect()).collect();
         let holds = break_plan(&team);
-        let fights = Fights { holds: holds.as_deref(), rate: &rate, needs: &self.needs, ..Fights::default() };
+        let fights = Fights { holds: holds.as_deref(), rate: &rate, ..Fights::default() };
         let run = fights.run(&team).map_err(|why| Failed { why, on: Some(picks.to_vec()) })?;
-        self.needs = run.er.iter().map(|er| er.1).collect();
         let by_mainstat = |((of, _), (rate, rated)): (&Build, (&Vec<usize>, &Vec<f64>))| {
             let mut all = vec![f64::NAN; of.kit().mainstats.len()];
             rate.iter().zip(rated).for_each(|(&m, &damage)| all[m] = damage);

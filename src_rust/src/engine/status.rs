@@ -31,7 +31,7 @@ pub fn rungs(name: &str, element: Tag, subtype: Tag, mvs: &[f64]) -> Vec<&'stati
     let rung = |(i, &mv): (usize, &f64)| -> &'static Action {
         let label = format!("{name} - {} Stack{}", i + 1, if i > 0 { "s" } else { "" }).leak();
         let bullets = vec![Bullet { mv: Some(mv), ..BULLET }].leak();
-        let kind = Some(STATUS);
+        let kind = STATUS;
         Box::leak(Box::new(Action { label, element, kind, subtype, scaling: Scaling::Dot, bullets, ..ACTION }))
     };
     mvs.iter().enumerate().map(rung).collect()

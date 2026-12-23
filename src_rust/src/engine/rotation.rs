@@ -1,4 +1,5 @@
-use super::action::{ACTION, Action, Bar, FULL_CONCERTO, Need, P, Timing};
+use super::action::{ACTION, Action, FULL_CONCERTO, Need, P, Timing};
+use super::frames::Kind;
 use super::gear::G;
 use super::stats::*;
 use super::steps::{Does, STEP, Step, Visit};
@@ -7,9 +8,9 @@ pub const DODGE: Step = STEP;
 pub const JUMP: Step = Step { does: Does::Jump, ..STEP };
 pub static SWAP: Action = Action {
     label: "Swap",
-    input: Some(Input::SwapOut),
-    input_priority: Some(-1),
-    needs: &[Need::Most(Bar::Concerto, FULL_CONCERTO - 1.0)],
+    input: Input::SwapOut,
+    input_priority: -1,
+    needs: &[Need::Most(Kind::Concerto, FULL_CONCERTO - 1.0)],
     ..ACTION
 };
 
@@ -52,9 +53,9 @@ macro_rules! written {
     };
 }
 written! {
-    commit(n: i32) = |s| last(&mut s).timing = Some(Timing::Commit(n));
-    hit(n: i32) = |s| last(&mut s).timing = Some(Timing::Hit(n));
-    insta() = |s| last(&mut s).timing = Some(Timing::Instant);
+    commit(n: i32) = |s| last(&mut s).timing = Timing::Commit(n);
+    hit(n: i32) = |s| last(&mut s).timing = Timing::Hit(n);
+    insta() = |s| last(&mut s).timing = Timing::Instant;
     no_break() = |s| last(&mut s).no_break = true;
     no_skip() = |s| s[0].no_skip = true;
     every_other() = |s| s[0].every_other = true;
@@ -149,14 +150,14 @@ pub struct Rotation {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Kind {
+enum Order {
     Intro,
     Early,
     SwapIn,
     SwapInOpener,
 }
 struct Building {
-    kind: Kind,
+    kind: Order,
     body: Vec<Step>,
     // Where in the body an Intro opens a chain of its own.
     opens: Vec<(usize, Visit, Vec<P>)>,
@@ -166,7 +167,7 @@ struct Building {
 }
 impl Building {
     fn swaps_in(&self) -> bool {
-        matches!(self.kind, Kind::SwapIn | Kind::SwapInOpener)
+        matches!(self.kind, Order::SwapIn | Order::SwapInOpener)
     }
     // What follows the Intro at `k`: neither another Intro, nor what rides on one it didn't open with.
     fn tail(&self, k: usize, mut own: bool) -> Vec<Step> {
@@ -215,11 +216,11 @@ impl Rotation {
                     continue;
                 }
                 Word::SwapIn => {
-                    begin(&mut built, &mut open, Kind::SwapIn);
+                    begin(&mut built, &mut open, Order::SwapIn);
                     continue;
                 }
                 Word::SwapInOpener => {
-                    begin(&mut built, &mut open, Kind::SwapInOpener);
+                    begin(&mut built, &mut open, Order::SwapInOpener);
                     continue;
                 }
                 Word::Steps(steps) => steps,
@@ -247,7 +248,7 @@ impl Rotation {
                         }
                         let early = matches!(step.visit, Visit::Double | Visit::FirstDouble);
                         if open.is_none_or(|now| built[now].swaps_in()) {
-                            begin(&mut built, &mut open, if early { Kind::Early } else { Kind::Intro });
+                            begin(&mut built, &mut open, if early { Order::Early } else { Order::Intro });
                         }
                         let now = &mut built[open.unwrap()];
                         now.opens.push((now.body.len(), step.visit, vec![a.press()]));
@@ -282,7 +283,7 @@ impl Rotation {
                     Visit::Double => &mut self.doubles,
                     Visit::FirstDouble => &mut self.first_doubles,
                 };
-                list.push(leak(intros.clone(), None, b.kind == Kind::Early, steps));
+                list.push(leak(intros.clone(), None, b.kind == Order::Early, steps));
             }
         }
         if self.mains.is_empty() {
@@ -301,11 +302,11 @@ impl Rotation {
             }
             steps.extend(exit);
             let swaps = exit.as_ref().is_some_and(is_swap);
-            let early = into.is_some_and(|k| built[k].kind == Kind::Early) && swaps;
+            let early = into.is_some_and(|k| built[k].kind == Order::Early) && swaps;
             let opens = if let Does::Press(a) = steps[0].does { Some(a.root()) } else { None };
             let list = match b.kind {
                 _ if early => &mut self.early_openers,
-                Kind::SwapIn => &mut self.openers,
+                Order::SwapIn => &mut self.openers,
                 _ => &mut self.first_openers,
             };
             list.push(leak(Vec::new(), opens, early, steps));

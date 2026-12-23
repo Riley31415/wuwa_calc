@@ -9,19 +9,14 @@ use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::RED_SPRING;
 
 const HAVOC_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const KIT_ACTION: Action = Action { renames: &[(Kind::Forte2, None), (Kind::Forte3, None)], ..HAVOC_ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..KIT_ACTION };
+const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Kind::None)], ..HAVOC_ACTION };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..KIT_ACTION };
 const BLOSSOM: Action = Action { node: Node::Skill, holds: &[&BLOSSOM_MODE], ..KIT_ACTION };
-const WALTZ: Action = Action { cast: Cast::Basic, input_priority: Some(3), ..BLOSSOM };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
-const CONCERTO_FILLED: &[Need] = &[Need::Least(Bar::Concerto, FULL_CONCERTO)];
+const WALTZ: Action = Action { cast: Cast::Basic, input_priority: 3, ..BLOSSOM };
+const CONCERTO_FILLED: &[Need] = &[Need::Least(Concerto, FULL_CONCERTO)];
 
-static BLOSSOM_MODE: Gear = Gear {
-    name: "Camellya: Blossom Mode",
-    lost_after: Some(Trigger::Action(&[&FLORAL_RAVAGE, &VINING_RONDE])),
-    ..BUFF
-};
+static BLOSSOM_MODE: Gear =
+    Gear { name: "Camellya: Blossom Mode", lost_after: Trigger::Action(&[&FLORAL_RAVAGE, &VINING_RONDE]), ..BUFF };
 static TWINING: Gear = Gear { name: "Camellya: Twining", ..BUFF };
 static PERENNIAL_WINDOW: Gear =
     Gear { name: "Camellya S6: Perennial Window", duration: Duration::Frames(60 * 15), ..BUFF };
@@ -29,20 +24,20 @@ static PERENNIAL_WINDOW: Gear =
 static BA1: Action = Action {
     label: "Burgeoning 1",
     plays: &[play(M1603, "1603001 AM_Attack01_1")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&BLOSSOM_MODE],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
     Action { label: "Burgeoning 2", plays: &[play(M1603, "1603002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action =
     Action { label: "Burgeoning 3", plays: &[play(M1603, "1603003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action = Action {
     label: "Burgeoning 4 (Hold)",
     plays: &[play(M1603, "1603004 AM_Attack04")],
-    input: Some(Input::BasicHold),
+    input: Input::BasicHold,
     after: &[&BA3, &PRUNING],
     ..BASIC_ATTACK
 };
@@ -51,14 +46,14 @@ static BA5: Action =
 const MA_DEF: Action = Action {
     label: "Plunging Attack",
     plays: &[play(M1603, "1603100 AM_AirAttack_Start"), play(M1603, "1603100 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     lacks: &[&BLOSSOM_MODE],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Burgeoning",
     cast: Cast::DodgeCounter,
@@ -68,7 +63,7 @@ static DC: Action = Action {
 static PRUNING: Action = Action {
     label: "Pruning",
     cast: Cast::Heavy,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1603, "1603200 AM_Attack06")],
     ..KIT_ACTION
 };
@@ -76,35 +71,31 @@ static PRUNING: Action = Action {
 // In the game this dodge is outside the dodge lockout.
 const BLOSSOM_DODGE_DEF: Action = Action {
     label: "Blossom Mode",
-    casts: &[(Kind::Stamina, -2000.0)],
+    casts: &[(Stamina, -2000.0)],
     holds: &[&BLOSSOM_MODE],
     end_skill: Some(21),
-    anim_priority: Some(&[(0, 6), (20, 5)]),
-    cast_priority: Some(6),
+    anim_priority: &[(0, 6), (20, 5)],
+    cast_priority: 6,
     blocks: Blocks { swap: Some(12), ..BLOCKS },
     ..ACTION
 };
 static BLOSSOM_DODGE: Action =
-    Action { cast: Cast::GroundDodge, cast_position: GROUNDED, form_of: Some(&GROUND_DODGE), ..BLOSSOM_DODGE_DEF };
+    Action { cast: Cast::GroundDodge, cast_position: Grounded, form_of: Some(&GROUND_DODGE), ..BLOSSOM_DODGE_DEF };
 static BLOSSOM_AIR_DODGE: Action =
-    Action { cast: Cast::AirDodge, cast_position: MIDAIR, form_of: Some(&AIR_DODGE), ..BLOSSOM_DODGE_DEF };
+    Action { cast: Cast::AirDodge, cast_position: Midair, form_of: Some(&AIR_DODGE), ..BLOSSOM_DODGE_DEF };
 
 static CRIMSON_BLOSSOM: Action = Action {
     label: "Crimson Blossom",
     cast: Cast::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1603, "1603010 AM_Skill01")],
     gear: Gear { at_cast: &[Change { gives: &[own(&BLOSSOM_MODE)], ..CHANGE }], ..BUFF },
     ..KIT_ACTION
 };
-const VW1_DEF: Action = Action {
-    label: "Vining Waltz 1",
-    plays: &[play(M1603, "1603111 AM_Attack01_Ex")],
-    input_priority: Some(2),
-    ..WALTZ
-};
+const VW1_DEF: Action =
+    Action { label: "Vining Waltz 1", plays: &[play(M1603, "1603111 AM_Attack01_Ex")], input_priority: 2, ..WALTZ };
 static VW1: Action = VW1_DEF;
-static VW1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&VW1), ..VW1_DEF };
+static VW1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&VW1), ..VW1_DEF };
 static VW2: Action =
     Action { label: "Vining Waltz 2", plays: &[play(M1603, "1603112 AM_Attack02_Ex")], after: &[&VW1], ..WALTZ };
 static VW3: Action =
@@ -112,8 +103,8 @@ static VW3: Action =
 static BLAZING_WALTZ: Action = Action {
     label: "Blazing Waltz",
     plays: &[play(M1603, "1603114 AM_Attack03_Ex_Loop")],
-    input: Some(Input::BasicHold),
-    input_priority: Some(2),
+    input: Input::BasicHold,
+    input_priority: 2,
     after: &[&VW3],
     ..WALTZ
 };
@@ -127,29 +118,29 @@ static VINING_RONDE: Action = Action {
     label: "Vining Ronde",
     cast: Cast::Basic,
     plays: &[play(M1603, "1603012 AM_Attack05_Ex_Long")],
-    input: Some(Input::Jump),
+    input: Input::Jump,
     ..BLOSSOM
 };
 static ATONEMENT: Action = Action {
     label: "Atonement",
     cast: Cast::DodgeCounter,
     plays: &[play(M1603, "1603500 AM_Attack02_Ex_LimitDodge")],
-    input_priority: Some(11),
+    input_priority: 11,
     ..BLOSSOM
 };
 static FLORAL_RAVAGE: Action = Action {
     label: "Floral Ravage",
     cast: Cast::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1603, "1603011 AM_Skill02"), play(M1603, "1603011 AM_Skill02_End")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&BLOSSOM_MODE],
     ..KIT_ACTION
 };
 
 const EPHEMERAL_DEF: Action = Action {
     cast: Cast::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     node: Node::Forte,
     plays: &[play(M1603, "1603014 AM_Skill03")],
     needs: CONCERTO_FILLED,
@@ -157,9 +148,9 @@ const EPHEMERAL_DEF: Action = Action {
 };
 static EPHEMERAL: Action = Action {
     label: "Ephemeral",
-    input_priority: Some(2),
-    empties: [true, false, false],
-    casts: &[(Kind::Forte1, 10000.0)],
+    input_priority: 2,
+    empties: &[Forte1],
+    casts: &[(Forte1, 10000.0)],
     gear: Gear {
         on_cast: Some(|f| {
             let buds = f.stacks_of(&CRIMSON_BUD);
@@ -177,9 +168,9 @@ static EPHEMERAL: Action = Action {
 };
 static PERENNIAL: Action = Action {
     label: "Perennial (S6)",
-    input_priority: Some(3),
+    input_priority: 3,
     holds: &[&PERENNIAL_WINDOW],
-    casts: &[(Kind::Concerto, -5000.0), (Kind::Forte1, 5000.0)],
+    casts: &[(Concerto, -5000.0), (Forte1, 5000.0)],
     gear: Gear {
         at_cast: &[Change {
             takes: &[own(&SWEET_DREAM), own(&CRIMSON_BUD), own(&PERENNIAL_WINDOW)],
@@ -200,17 +191,17 @@ static EVERBLOOMING: Action = Action {
     label: "Everblooming",
     cast: Cast::Intro,
     plays: &[play(M1603, "1603600 AM_SkillQte")],
-    empties: [true, false, false],
-    casts: &[(Kind::Forte1, 10000.0)],
+    empties: &[Forte1],
+    casts: &[(Forte1, 10000.0)],
     ..KIT_ACTION
 };
 const TWINING_HIT: Bullet = Bullet { mv: Some(32924.0), ..BULLET };
 const OUTRO_DEF: Action =
-    Action { label: "Twining", cast: Cast::Outro, kind: Some(OUTRO), bullets: &[TWINING_HIT], ..HAVOC_ACTION };
+    Action { label: "Twining", cast: Cast::Outro, kind: OUTRO, bullets: &[TWINING_HIT], ..HAVOC_ACTION };
 static TWINING_OUTRO: Action = OUTRO_DEF;
 static TWINING_EPHEMERAL: Action = Action {
     label: "Twining (Ephemeral)",
-    input_priority: Some(1),
+    input_priority: 1,
     bullets: &[TWINING_HIT, Bullet { at: At::Frame(37), commit: Some(0), mv: Some(45902.0), ..BULLET }],
     needs: CONCERTO_FILLED,
     holds: &[&TWINING],
@@ -252,10 +243,10 @@ static SWEET_DREAM: Gear = Gear {
         }
     }),
     lost_on_swap: true,
-    lost_after: Some(Trigger::All(&[
+    lost_after: Trigger::All(&[
         Trigger::Not(&Trigger::Action(&[&EPHEMERAL, &PERENNIAL])),
         Trigger::If(|f| f.forte(1) <= 0.0),
-    ])),
+    ]),
     ..BUFF
 };
 static CRIMSON_BUD: Gear =
@@ -330,8 +321,7 @@ static CAMELLYA_RESONATOR: Resonator = Resonator {
     gear: Gear {
         name: "Camellya",
         on_cast: Some(|f| {
-            let forte1 = Kind::Forte1.bank().unwrap();
-            let spent = f.press.gives[forte1] + f.press.shots.iter().map(|s| s.gives[forte1]).sum::<f64>();
+            let spent = f.press.gives[Forte1] + f.press.shots.iter().map(|s| s.gives[Forte1]).sum::<f64>();
             if spent >= 0.0 {
                 return;
             }
@@ -344,7 +334,7 @@ static CAMELLYA_RESONATOR: Resonator = Resonator {
             }
             f.apply(&CONSUME_CRIMSON_PISTIL, 1 + buds as i32);
             if buds > 0.0 {
-                f.add_gain(&Gain { concerto: 400.0 * buds, ..GAIN });
+                f.gain(&[(Concerto, 400.0 * buds)]);
             }
         }),
         ..PIECE

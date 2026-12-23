@@ -6,20 +6,19 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::STATIC_MIST;
 
 const AALTO_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..AALTO_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..AALTO_ACTION };
 
 fn through_mist(f: &mut Fight, hazey: &'static Action) {
     if !f.is_held(&MIST) {
         return;
     }
-    f.add_gain(&Gain { forte: [1.0, 0.0, 0.0], ..GAIN });
+    f.gain(&[(Forte1, 1.0)]);
     if f.is_held(&S3) {
         f.queue(hazey);
         f.queue(hazey);
     }
 }
-const HAZEY_TRANSITION: Action = Action { node: Node::Normal, kind: Some(BASIC), ..AALTO_ACTION };
+const HAZEY_TRANSITION: Action = Action { node: Node::Normal, kind: BASIC, ..AALTO_ACTION };
 static HAZEY_BA1: Action = Action {
     label: "Basic - Half Truths 1 (S3 Hazey Transition)",
     bullets: &[Bullet { mv: Some(796.0), ..BULLET }],
@@ -57,20 +56,15 @@ static HAZEY_DC: Action = Action {
 };
 
 static MIST: Gear = Gear { name: "Aalto: Mist", duration: Duration::Frames(174), ..BUFF };
-const SPREADS_MIST: Bullet = Bullet {
-    element: Some(ANY),
-    kind: Some(ANY),
-    subtype: Some(ANY),
-    at_hit: &[Change { gives: &[own(&MIST)], ..CHANGE }],
-    ..BULLET
-};
+const SPREADS_MIST: Bullet =
+    Bullet { element: NONE, kind: NONE, subtype: NONE, at_hit: &[Change { gives: &[own(&MIST)], ..CHANGE }], ..BULLET };
 
 static BA1: Action = Action {
     label: "Half Truths 1",
     plays: &[play(M1403, "1403001 AM_Attack01")],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_BA1)), ..BULLET }],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
@@ -88,7 +82,7 @@ static BA3: Action = Action {
     after: &[&BA2],
     ..BASIC_ATTACK
 };
-static BA3_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA3, Input::SwapIn) };
+static BA3_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA3, Input::SwapIn) };
 const BA4_SHOT: Bullet = Bullet { on_hit: Some(|f| through_mist(f, &HAZEY_BA4)), ..BULLET };
 static BA4: Action = Action {
     label: "Half Truths 4",
@@ -112,12 +106,12 @@ static HA: Action = Action {
     label: "Half Truths (Charged)",
     cast: Cast::Heavy,
     end_skill: Some(52),
-    cast_priority: Some(2),
+    cast_priority: 2,
     bullets: &[Bullet {
         at: At::Frame(53),
         commit: Some(52),
         mv: Some(8052.0),
-        gives: &[(Kind::Energy, 300.0), (Kind::Concerto, 324.0)],
+        gives: &[(Energy, 300.0), (Concerto, 324.0)],
         ..BULLET
     }],
     ..AALTO_ACTION
@@ -126,7 +120,7 @@ const MA_SHOT: Bullet = Bullet { on_hit: Some(|f| through_mist(f, &HAZEY_MA)), .
 const MA_DEF: Action = Action {
     label: "Half Truths",
     cast: Cast::Basic,
-    kind: Some(SKILL),
+    kind: SKILL,
     plays: &[play(M1403, "1403020 AM_Skill01_Sub_Attack")],
     bullets: &[
         Bullet { at: At::Hit(1), ..MA_SHOT },
@@ -138,12 +132,12 @@ const MA_DEF: Action = Action {
         Bullet { at: At::Hit(7), ..MA_SHOT },
         Bullet { at: At::Hit(8), ..MA_SHOT },
     ],
-    casts: &[(Kind::Stamina, -500.0)],
-    cast_position: Some(Position::Midair),
+    casts: &[(Stamina, -500.0)],
+    cast_position: Midair,
     ..AALTO_ACTION
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Half Truths",
     cast: Cast::DodgeCounter,
@@ -167,7 +161,7 @@ static FLOWER_IN_THE_MIST: Action = Action {
     label: "Flower in the Mist",
     cast: Cast::Liberation,
     plays: &[play(M1403, "1403080 AM_Burst01")],
-    casts: &[(Kind::Concerto, 0.0)],
+    casts: &[(Concerto, 0.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&GATE)], ..CHANGE }], ..BUFF },
     ..AALTO_ACTION
 };
@@ -184,11 +178,11 @@ static GATE: Gear = Gear {
 const MIST_SHOT: Bullet = Bullet {
     commit: Some(0),
     mv: Some(5965.0),
-    gives: &[(Kind::Energy, 100.0), (Kind::Concerto, 150.0), (Kind::Offtune, 3450.0)],
+    gives: &[(Energy, 100.0), (Concerto, 150.0), (Offtune, 3450.0)],
     ..BULLET
 };
 const fn mist_bullet(bullets: &'static [Bullet]) -> Action {
-    Action { label: "Forte - Mist Bullet", node: Node::Forte, kind: Some(SKILL), bullets, ..AALTO_ACTION }
+    Action { label: "Forte - Mist Bullet", node: Node::Forte, kind: SKILL, bullets, ..AALTO_ACTION }
 }
 static MIST_BULLETS: [Action; 6] = [
     mist_bullet(&[Bullet { at: At::Frame(60), ..MIST_SHOT }]),
@@ -202,11 +196,11 @@ const MISTCLOAK_DEF: Action = Action {
     label: "Mistcloak Dash",
     node: Node::Forte,
     end_skill: Some(20),
-    anim_priority: Some(&[(0, 6)]),
-    casts: &[(Kind::Stamina, 0.0)],
+    anim_priority: &[(0, 6)],
+    casts: &[(Stamina, 0.0)],
     stamina_gains: &[(2, 100.0), (14, 100.0)],
-    empties: [true, false, false],
-    cast_position: None,
+    empties: &[Forte1],
+    cast_position: Position::Any,
     form_of: None,
     gear: Gear {
         on_cast: Some(|f| MIST_BULLETS.iter().take(f.forte(1) as usize).for_each(|bullet| f.queue(bullet))),
@@ -214,9 +208,9 @@ const MISTCLOAK_DEF: Action = Action {
     },
     ..GROUND
 };
-static MISTCLOAK_DASH: Action = Action { input_priority: None, holds: &[&MIST], ..MISTCLOAK_DEF };
+static MISTCLOAK_DASH: Action = Action { input_priority: 0, holds: &[&MIST], ..MISTCLOAK_DEF };
 static MISTCLOAK_GATE: Action =
-    Action { input_priority: Some(1), holds: &[&GATE], form_of: Some(&MISTCLOAK_DASH), ..MISTCLOAK_DEF };
+    Action { input_priority: 1, holds: &[&GATE], form_of: Some(&MISTCLOAK_DASH), ..MISTCLOAK_DEF };
 
 static FEINT_SHOT: Action =
     Action { label: "Feint Shot", cast: Cast::Intro, plays: &[play(M1403, "1403070 AM_SkillQte")], ..AALTO_ACTION };

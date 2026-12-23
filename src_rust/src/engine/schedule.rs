@@ -180,7 +180,7 @@ impl Schedule<'_> {
         }
         let rides = steps.get(1).is_some_and(|s| s.rides.is_some());
         let rest = &steps[if rides { 2 } else { 1 }..];
-        let rested = View { after: None, position: Some(Position::Grounded), opening: false };
+        let rested = View { after: None, position: Position::Grounded, opening: false };
         if !rest.iter().find_map(press).is_some_and(|p| f.valid(p, f.active, rested)) {
             return steps;
         }
@@ -203,18 +203,29 @@ impl Schedule<'_> {
         Ok(())
     }
 
+    // The first of them that opens there, or the only one they could play.
+    fn choose(
+        &mut self,
+        who: usize,
+        lists: &[&'static Chains],
+        opens: impl Fn(&Chain) -> bool,
+        on: &str,
+    ) -> Going<&'static Chain> {
+        let fitting = lists.iter().find_map(|list| list.iter().find(|c| opens(c)));
+        let only = || lists.iter().find(|l| !l.is_empty()).filter(|l| l.len() == 1).map(|l| &l[0]);
+        match fitting.or_else(only) {
+            Some(chain) => Ok(chain),
+            None => self.halt(|f| format!("{}: no chain opens on {on}", f.name(who))),
+        }
+    }
     // What a chain opening after a swap would start on, where the resonator isn't still on the field.
     fn opening_on(&mut self, who: usize, lists: &[&'static Chains]) -> Going<&'static Chain> {
         if self.f.members[who].stands_at(self.f.free_at()) {
             return self.over_last_press(who, lists);
         }
         let want = self.f.swap_in_now(who).map(|p| p.action.root());
-        let opens = |c: &&&'static Chain| c.opens.is_some_and(|a| want.is_some_and(|w| std::ptr::eq(a, w)));
-        let chain = lists.iter().find_map(|list| list.iter().find(opens));
-        match chain.or(lists.iter().find(|l| !l.is_empty()).filter(|l| l.len() == 1).map(|l| &l[0])) {
-            Some(chain) => Ok(chain),
-            None => self.halt(|f| format!("{}: no chain opens on the press they swap in on", f.name(who))),
-        }
+        let opens = |c: &Chain| c.opens.is_some_and(|a| want.is_some_and(|w| std::ptr::eq(a, w)));
+        self.choose(who, lists, opens, "the press they swap in on")
     }
     // Back while their last press plays on: a chain whose press can end it.
     fn over_last_press(&mut self, who: usize, lists: &[&'static Chains]) -> Going<&'static Chain> {
@@ -251,12 +262,8 @@ impl Schedule<'_> {
     fn opening_intro(&mut self, who: usize, lists: &[&'static Chains]) -> Going<&'static Chain> {
         self.f.who = who;
         let intro = self.f.intro(who, self.f.view(who));
-        let opens = |c: &&&'static Chain| c.intros.iter().any(|p| intro.is_some_and(|i| std::ptr::eq(i, *p)));
-        let chain = lists.iter().find_map(|list| list.iter().find(opens));
-        match chain.or(lists.iter().find(|l| !l.is_empty()).filter(|l| l.len() == 1).map(|l| &l[0])) {
-            Some(chain) => Ok(chain),
-            None => self.halt(|f| format!("{}: no chain opens on the Intro they arrive on", f.name(who))),
-        }
+        let opens = |c: &Chain| c.intros.iter().any(|p| intro.is_some_and(|i| std::ptr::eq(i, *p)));
+        self.choose(who, lists, opens, "the Intro they arrive on")
     }
     // The first visit of a double Intro, where they have one.
     fn double(&mut self, who: usize) -> Going<Option<&'static Chain>> {
@@ -480,7 +487,10 @@ impl Fight {
     }
     // The press a swap in would open on, or none where they are still on the field.
     pub(super) fn swap_in_now(&self, who: usize) -> Option<super::action::P> {
-        let from = self.last_actor.filter(|_| !self.in_start).and_then(|from| self.members[from].position);
-        self.swap_in(who, from.unwrap_or(Position::Grounded))
+        self.swap_in(who, self.stand_left().or(Position::Grounded))
+    }
+    // How whoever acted last stands, for who comes in.
+    pub(super) fn stand_left(&self) -> Position {
+        self.last_actor.filter(|_| !self.in_start).map_or(Position::Any, |from| self.members[from].position)
     }
 }

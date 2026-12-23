@@ -3,7 +3,7 @@ use crate::engine::prelude::*;
 static CONCERTO_GAP: Gear = Gear { duration: Duration::Frames(60 * 20), ..BUFF };
 pub fn concerto_on(f: &mut Fight, cast: Cast, amount: f64) {
     if f.casting(cast) && !f.is_held(&CONCERTO_GAP) {
-        f.add_gain(&Gain { concerto: amount, ..GAIN });
+        f.gain(&[(Concerto, amount)]);
         f.apply(&CONCERTO_GAP, 1);
     }
 }

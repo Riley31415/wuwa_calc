@@ -9,11 +9,9 @@ use crate::weapons::sword::FROSTBURN;
 
 const HIYUKI_ACTION: Action = Action { element: GLACIO, scaling: Scaling::Atk, ..ACTION };
 const PRESENT: Action = Action { holds: &[&PRESENT_SELF], ..HIYUKI_ACTION };
-const PRESENT_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..PRESENT };
-const FORECLAIMED: Action = Action { kind: Some(LIBERATION), holds: &[&FORECLAIMED_SELF], ..HIYUKI_ACTION };
-const FORECLAIMED_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..FORECLAIMED };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const PRESENT_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..PRESENT };
+const FORECLAIMED: Action = Action { kind: LIBERATION, holds: &[&FORECLAIMED_SELF], ..HIYUKI_ACTION };
+const FORECLAIMED_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..FORECLAIMED };
 
 static GLACIO_BITE: Gear = Gear { name: "Glacio Bite", max_stacks: 10, ..BUFF };
 const LAYS_CHAFE: Bullet = Bullet { at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BULLET };
@@ -29,23 +27,23 @@ static INWARD_VISION_READY: Gear = Gear { name: "Hiyuki: Inward Vision Ready", .
 static IAI_STANCE: Gear = Gear {
     name: "Hiyuki: Iai Stance",
     lost_on_swap: true,
-    lost_after: Some(Trigger::All(&[Trigger::Action(&[&IAI]), Trigger::If(|f| f.forte(2) < 100.0)])),
+    lost_after: Trigger::All(&[Trigger::Action(&[&IAI]), Trigger::If(|f| f.forte(2) < 100.0)]),
     ..BUFF
 };
-static IAI_PLAYING: Gear = Gear { lost_after: Some(Trigger::Action(&[&IAI])), ..BUFF };
+static IAI_PLAYING: Gear = Gear { lost_after: Trigger::Action(&[&IAI]), ..BUFF };
 
 static BA1: Action = Action {
     label: "Present Self 1",
     plays: &[play(M1108, "1108001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&FORECLAIMED_SELF],
-    input_priority: None,
+    input_priority: 0,
     ..PRESENT_BASIC
 };
 static BA2: Action =
     Action { label: "Present Self 2", plays: &[play(M1108, "1108002 AM_Attack02")], after: &[&BA1], ..PRESENT_BASIC };
 static BA2_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, lacks: &[&FORECLAIMED_SELF], ..on_input(&BA2, Input::SwapIn) };
+    Action { cast_position: Grounded, lacks: &[&FORECLAIMED_SELF], ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Present Self 3",
     plays: &[play(M1108, "1108003 AM_Attack03")],
@@ -56,14 +54,14 @@ static BA3: Action = Action {
 static MA: Action = Action {
     label: "Present Self Plunge",
     plays: &[play(M1108, "1108006 AM_AirAttack_End_Common")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     lacks: &[&FORECLAIMED_SELF],
-    end_position: GROUNDED,
-    input_priority: None,
+    end_position: Grounded,
+    input_priority: 0,
     ..PRESENT_BASIC
 };
 static MA_SWAP_IN: Action = Action {
-    cast_position: MIDAIR,
+    cast_position: Midair,
     holds: &[&PRESENT_SELF],
     lacks: &[&FORECLAIMED_SELF],
     ..on_input(&MA, Input::SwapIn)
@@ -77,10 +75,10 @@ static DC: Action = Action {
 static FROST_SPLINTER: Action = Action {
     label: "Frost Splinter: Present Self",
     cast: Cast::Heavy,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     plays: &[play(M1108, "1108005 AM_Attack04Pro")],
-    needs: &[Need::Least(Bar::Forte1, 300.0)],
-    casts: &[(Kind::Forte1, -300.0)],
+    needs: &[Need::Least(Forte1, 300.0)],
+    casts: &[(Forte1, -300.0)],
     bullets: &[Bullet {
         at: At::Hit(3),
         at_hit: &[Change { gives: &[enemy(&CHAFE), own(&INWARD_VISION_READY)], ..CHANGE }],
@@ -92,9 +90,9 @@ static FROST_SPLINTER: Action = Action {
 static UBA1: Action = Action {
     label: "Foreclaimed Self 1",
     plays: &[play(M1108, "1108101 AM_AttackBurst01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&IAI_STANCE],
-    input_priority: None,
+    input_priority: 0,
     bullets: &[Bullet {
         at: At::Hit(1),
         at_hit: &[Change { when: Trigger::Held(&SPRINGLESS_1), gives: &[enemy(&CHAFE)], ..CHANGE }],
@@ -114,7 +112,7 @@ static UBA2: Action = Action {
     ..FORECLAIMED_BASIC
 };
 static UBA2_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&FORECLAIMED_SELF], ..on_input(&UBA2, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&FORECLAIMED_SELF], ..on_input(&UBA2, Input::SwapIn) };
 static UBA3: Action = Action {
     label: "Foreclaimed Self 3",
     plays: &[play(M1108, "1108103 AM_AttackBurst03")],
@@ -145,13 +143,13 @@ static UDC: Action = Action {
 static UMA1: Action = Action {
     label: "Foreclaimed Self 1",
     plays: &[play(M1108, "1108141 AM_AirAttack_Burst01")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     lacks: &[&IAI_STANCE],
-    input_priority: None,
+    input_priority: 0,
     ..FORECLAIMED_BASIC
 };
 static UMA1_SWAP_IN: Action = Action {
-    cast_position: MIDAIR,
+    cast_position: Midair,
     holds: &[&FORECLAIMED_SELF],
     lacks: &[&IAI_STANCE],
     ..on_input(&UMA1, Input::SwapIn)
@@ -160,7 +158,7 @@ static UMA2: Action = Action {
     label: "Foreclaimed Self 2",
     plays: &[play(M1108, "1108142 AM_AirAttack_Burst02")],
     after: &[&UMA1],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     bullets: &[Bullet { at: At::Hit(4), ..LAYS_CHAFE }],
     ..FORECLAIMED_BASIC
 };
@@ -168,14 +166,14 @@ static UMA3: Action = Action {
     label: "Foreclaimed Self 3",
     plays: &[play(M1108, "1108143 AM_AirAttack_End midair")],
     after: &[&UMA2],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     bullets: &[Bullet { at: At::Hit(1), ..LAYS_CHAFE }],
     ..FORECLAIMED_BASIC
 };
 static UMA3_HOLD: Action = Action {
-    input_priority: Some(2),
-    cast_position: MIDAIR,
+    input_priority: 2,
+    cast_position: Midair,
     holds: &[&FORECLAIMED_SELF],
     ..on_input(&UMA3, Input::BasicHold)
 };
@@ -189,10 +187,10 @@ static BITTERFROST: Action = Action {
     label: "Bitterfrost: Foreclaimed Self",
     cast: Cast::Heavy,
     plays: &[play(M1108, "1108107 AM_AttackBurst06Pro")],
-    end_position: GROUNDED,
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte3, 3.0)],
-    casts: &[(Kind::Forte3, -3.0)],
+    end_position: Grounded,
+    input_priority: 1,
+    needs: &[Need::Least(Forte3, 3.0)],
+    casts: &[(Forte3, -3.0)],
     bullets: &[Bullet { at: At::Hit(9), ..LAYS_CHAFE }],
     gear: Gear { at_cast: &[Change { gives: &[own(&SNOWFORGED_BLADE)], ..CHANGE }], ..BUFF },
     ..FORECLAIMED
@@ -215,14 +213,14 @@ const FORECLAIMED_SKILL: Action = Action {
 static JADE_CLEAVE: Action = Action {
     label: "Frostblight: Jade Cleave",
     plays: &[play(M1108, "1108111 AM_SkillBurst01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..FORECLAIMED_SKILL
 };
 static PETALFALL: Action = Action {
     label: "Frostblight: Petalfall",
     plays: &[play(M1108, "1108112 AM_SkillBurst02_Start"), play(M1108, "1108112 AM_SkillBurst02_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..FORECLAIMED_SKILL
 };
 
@@ -231,8 +229,8 @@ static INWARD_VISION: Action = Action {
     cast: Cast::Liberation,
     plays: &[play(M1108, "1108031 AM_Burst01")],
     holds: &[&INWARD_VISION_READY],
-    empties: [false, true, true],
-    casts: &[(Kind::Forte2, 50.0)],
+    empties: &[Forte2, Forte3],
+    casts: &[(Forte2, 50.0)],
     bullets: &[Bullet {
         at: At::Hit(1),
         at_hit: &[Change { gives: &[enemy(&CHAFE).n(4)], ..CHANGE }],
@@ -255,7 +253,7 @@ const BLADE_LIBERATION_DEF: Action = Action {
     plays: &[play(M1108, "1108131 AM_Burst02")],
     holds: &[&FORECLAIMED_SELF],
     shared_cooldown: Some(&BLADE_LIBERATION_COOLDOWN),
-    empties: [true; 3],
+    empties: &[Forte1, Forte2, Forte3],
     bullets: &[
         Bullet { at: At::Frame(216), mv: Some(19881.0), ..BULLET },
         Bullet { at: At::Frame(270), mv: Some(79524.0), ..BULLET },
@@ -268,23 +266,19 @@ const BLADE_LIBERATION_DEF: Action = Action {
 };
 static BLADE_LIBERATION_COOLDOWN: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
 static BLADE_LIBERATION: Action = BLADE_LIBERATION_DEF;
-static BLADE_LIBERATION_HOLD: Action = Action { input: Some(Input::LiberationHold), ..BLADE_LIBERATION_DEF };
+static BLADE_LIBERATION_HOLD: Action = Action { input: Input::LiberationHold, ..BLADE_LIBERATION_DEF };
 
 const FROSTEDGE: Action = Action {
     cast: Cast::Intro,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     plays: &[play(M1108, "1108201 AM_SkillQte")],
     bullets: &[Bullet { at: At::Hit(1), ..LAYS_CHAFE }],
     gear: Gear { at_cast: &[Change { takes: &[team(&SNOWLIGHT_BLESSING)], ..CHANGE }], ..BUFF },
     ..HIYUKI_ACTION
 };
 static INTRO: Action = Action { label: "Frostedge: Present Self", lacks: &[&FORECLAIMED_SELF], ..FROSTEDGE };
-static FORECLAIMED_INTRO: Action = Action {
-    label: "Frostedge: Foreclaimed Self",
-    holds: &[&FORECLAIMED_SELF],
-    casts: &[(Kind::Forte1, 0.0)],
-    ..FROSTEDGE
-};
+static FORECLAIMED_INTRO: Action =
+    Action { label: "Frostedge: Foreclaimed Self", holds: &[&FORECLAIMED_SELF], casts: &[(Forte1, 0.0)], ..FROSTEDGE };
 static OUTRO_SKILL: Action = Action {
     label: "Snowlight Blessing",
     cast: Cast::Outro,
@@ -296,10 +290,10 @@ static OUTRO_SKILL: Action = Action {
 static IAI: Action = Action {
     label: "Iai",
     cast: Cast::Basic,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1108, "1108122 AM_AttackSp03")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&IAI_FLASH, &IAI_AIR_FLASH, &IAI],
     holds: &[&IAI_STANCE],
     lacks: &[&IAI_PLAYING],
@@ -313,13 +307,13 @@ static IAI: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[own(&IAI_PLAYING)], ..CHANGE }], ..BUFF },
     ..HIYUKI_ACTION
 };
-const FULL_FROSTHEART: &[Need] = &[Need::Least(Bar::Forte2, 100.0)];
+const FULL_FROSTHEART: &[Need] = &[Need::Least(Forte2, 100.0)];
 const FLASH: Action = Action {
     label: "Iai Stance",
     end_skill: Some(30),
-    cast_priority: Some(6),
-    anim_priority: Some(&[(0, 9)]),
-    casts: &[(Kind::Stamina, -2000.0)],
+    cast_priority: 6,
+    anim_priority: &[(0, 9)],
+    casts: &[(Stamina, -2000.0)],
     needs: FULL_FROSTHEART,
     after: &[
         &UBA1,
@@ -341,16 +335,16 @@ const FLASH: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[own(&IAI_STANCE)], ..CHANGE }], ..BUFF },
     ..HIYUKI_ACTION
 };
-static IAI_FLASH: Action = Action { cast: Cast::GroundDodge, cast_position: GROUNDED, ..FLASH };
-static IAI_AIR_FLASH: Action = Action { cast: Cast::AirDodge, cast_position: MIDAIR, ..FLASH };
+static IAI_FLASH: Action = Action { cast: Cast::GroundDodge, cast_position: Grounded, ..FLASH };
+static IAI_AIR_FLASH: Action = Action { cast: Cast::AirDodge, cast_position: Midair, ..FLASH };
 static IAI_HOLD: Action = Action {
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     after: &[&JADE_CLEAVE, &PETALFALL],
     needs: FULL_FROSTHEART,
     ..on_input(&IAI_FLASH, Input::SkillHold)
 };
 static IAI_AIR_HOLD: Action = Action {
-    cast_position: MIDAIR,
+    cast_position: Midair,
     after: &[&JADE_CLEAVE, &PETALFALL],
     needs: FULL_FROSTHEART,
     ..on_input(&IAI_AIR_FLASH, Input::SkillHold)
@@ -359,7 +353,7 @@ static IAI_AIR_HOLD: Action = Action {
 static FINE_SNOW_BITE: Action = Action {
     label: "Glacio Bite - Fine Snow",
     element: GLACIO,
-    kind: Some(STATUS),
+    kind: STATUS,
     subtype: GLACIO_CHAFE,
     scaling: Scaling::Dot,
     bullets: &[Bullet { mv: Some(10200.0), ..BULLET }],
@@ -369,11 +363,7 @@ static FINE_SNOW_BITE: Action = Action {
 static FROSTHARDEN_IAI: Gear = Gear {
     name: "Hiyuki: Frostharden Iai",
     max_stacks: 3,
-    at_cast: &[Change {
-        when: Trigger::Action(&[&IAI]),
-        gains: Some(Gain { forte: [0.0, 0.0, 1.0], ..GAIN }),
-        ..CHANGE
-    }],
+    at_cast: &[Change { when: Trigger::Action(&[&IAI]), gains: &[(Forte3, 1.0)], ..CHANGE }],
     at_end: &[Change { when: Trigger::Action(&[&IAI]), takes: &[own(&FROSTHARDEN_IAI).n(1)], ..CHANGE }],
     ..BUFF
 };
@@ -386,21 +376,17 @@ static SNOWFORGED_BLADE: Gear = Gear {
         Trigger::Bullet(&BLADE_LIBERATION_HOLD, -1),
         Trigger::All(&[Trigger::Bullet(&BLADE_LIBERATION, -1), Trigger::Stacks(3)]),
     ]),
-    lost_after: Some(Trigger::Any(&[
+    lost_after: Trigger::Any(&[
         Trigger::Action(&[&BLADE_LIBERATION_HOLD]),
         Trigger::All(&[Trigger::Action(&[&BLADE_LIBERATION]), Trigger::Stacks(3)]),
-    ])),
+    ]),
     ..BUFF
 };
 static FROSTBLIGHT_ENHANCED: Gear = Gear {
     name: "Hiyuki: Frostblight (Stage 3)",
     lost_on_swap: true,
-    at_cast: &[Change {
-        when: Trigger::Action(&[&BA3]),
-        gains: Some(Gain { forte: [100.0, 0.0, 0.0], ..GAIN }),
-        ..CHANGE
-    }],
-    lost_after: Some(Trigger::Action(&[&BA3])),
+    at_cast: &[Change { when: Trigger::Action(&[&BA3]), gains: &[(Forte1, 100.0)], ..CHANGE }],
+    lost_after: Trigger::Action(&[&BA3]),
     ..BUFF
 };
 
@@ -507,9 +493,9 @@ static LATE_BITE: Gear = Gear {
 };
 
 static SPRINGLESS_1: Gear =
-    Gear { name: "Hiyuki S1: Springless (Stage 1)", lost_after: Some(Trigger::Action(&[&UBA1])), ..BUFF };
+    Gear { name: "Hiyuki S1: Springless (Stage 1)", lost_after: Trigger::Action(&[&UBA1]), ..BUFF };
 static SPRINGLESS_2: Gear =
-    Gear { name: "Hiyuki S1: Springless (Stage 2)", lost_after: Some(Trigger::Action(&[&UBA2])), ..BUFF };
+    Gear { name: "Hiyuki S1: Springless (Stage 2)", lost_after: Trigger::Action(&[&UBA2]), ..BUFF };
 static S1: Gear = Gear {
     name: "Hiyuki S1: Springless",
     stats: &[(MulMv, 120.0, ANY)],
@@ -525,7 +511,7 @@ const FORECLAIMED_SKILLS: Trigger = Trigger::Action(&[&JADE_CLEAVE, &PETALFALL])
 static FROSTHEART_SURGE: Gear = Gear {
     name: "Hiyuki S2: To Burn Cold in Silence",
     max_stacks: 2,
-    at_cast: &[Change { when: FORECLAIMED_SKILLS, gains: Some(Gain { forte: [0.0, 50.0, 0.0], ..GAIN }), ..CHANGE }],
+    at_cast: &[Change { when: FORECLAIMED_SKILLS, gains: &[(Forte2, 50.0)], ..CHANGE }],
     at_end: &[Change { when: FORECLAIMED_SKILLS, takes: &[own(&FROSTHEART_SURGE).n(1)], ..CHANGE }],
     ..BUFF
 };

@@ -1,11 +1,13 @@
 use serde_json::{Value, json};
 
 use super::pack::number;
-use crate::engine::action::{NEVER, P, Shot};
+use crate::engine::action::{NEVER, P, Shot, Timing};
 use crate::engine::fight::{Fight, Part, Wait};
-use crate::engine::frames::BANKS;
+use crate::engine::frames::Kind;
+use crate::engine::gauges::Bars;
 use crate::engine::gear::G;
-use crate::engine::trace::{Bars, Moment, Moved, Pressed, Rosters, Shown, Source, Trace, When};
+use crate::engine::stats::{Input, Position};
+use crate::engine::trace::{Moment, Moved, Pressed, Rosters, Shown, Source, Trace, When};
 use crate::engine::tunebreak::TUNE_BREAK;
 
 // Everything said more than once, by its place in a list.
@@ -59,11 +61,12 @@ const HALF: f64 = 1e-9;
 fn wait_name(wait: &Wait) -> String {
     format!("Wait {:.2}s for {}", wait.frames as f64 / 60.0, wait.why)
 }
+// Energy, Concerto, the three Forte bars and Offtune.
+const SHOWN: usize = Kind::Offtune as usize + 1;
 // What a moment did to the bars: a gain on one below 0 starts from 0.
 fn moved(m: &Moment) -> Bars {
-    let of =
-        |k: usize| if m.before[k] < 0.0 && m.after[k] > m.before[k] { m.after[k] } else { m.after[k] - m.before[k] };
-    std::array::from_fn(of)
+    let of = |(before, after): (f64, f64)| if before < 0.0 && after > before { after } else { after - before };
+    Bars(std::array::from_fn(|k| of((m.before.0[k], m.after.0[k]))))
 }
 
 impl<'a> Report<'a> {
@@ -87,7 +90,7 @@ impl<'a> Report<'a> {
 
     // The bars before and after each press, and which of them came up short: as if every press landed whole, in the
     // order they were cast, whenever its hits came.
-    fn bars(&self) -> Vec<(Bars, Bars, [bool; BANKS])> {
+    fn bars(&self) -> Vec<(Bars, Bars, [bool; SHOWN])> {
         let rows = 0..self.f.rows.len();
         let late: Vec<usize> = rows.clone().filter(|&row| self.moments[row].len() > 1).collect();
         let settled = |row: usize| {
@@ -97,17 +100,17 @@ impl<'a> Report<'a> {
                 let same = self.f.rows[other].who == who;
                 for &step in self.moments[other].iter().filter(|&&step| step > seq) {
                     let by = moved(&self.trace.moments[step]);
-                    (0..BANKS).filter(|&k| same || k == BANKS - 1).for_each(|k| before[k] += by[k]);
+                    (0..SHOWN).filter(|&k| same || k == SHOWN - 1).for_each(|k| before.0[k] += by.0[k]);
                 }
             }
-            for (k, _) in self.f.rows[row].press.empties.iter().enumerate().filter(|(_, empties)| **empties) {
-                before[2 + k] = before[2 + k].max(0.0);
+            for &bar in &self.f.rows[row].press.empties {
+                before[bar] = before[bar].max(0.0);
             }
-            let (mut after, mut short) = (before, [false; BANKS]);
+            let (mut after, mut short) = (before, [false; SHOWN]);
             for by in self.of(row).map(moved) {
-                for k in 0..BANKS {
-                    after[k] = if by[k] > 0.0 { after[k].max(0.0) } else { after[k] } + by[k];
-                    short[k] |= by[k] != 0.0 && after[k] < -HALF;
+                for ((n, by), short) in after.0.iter_mut().zip(by.0).zip(&mut short) {
+                    *n = if by > 0.0 { n.max(0.0) } else { *n } + by;
+                    *short |= by != 0.0 && *n < -HALF;
                 }
             }
             (before, after, short)
@@ -289,7 +292,7 @@ impl<'a> Report<'a> {
         };
         of.iter().map(|pool| pool.iter().map(&mut one).collect::<Value>()).collect()
     }
-    fn row(&self, row: usize, bars: &(Bars, Bars, [bool; BANKS]), said: &mut Said) -> Value {
+    fn row(&self, row: usize, bars: &(Bars, Bars, [bool; SHOWN]), said: &mut Said) -> Value {
         let (played, press) = (&self.f.rows[row], self.press(row));
         let gain = |m: &Moved, said: &mut Said| {
             let when = match m.when {
@@ -299,9 +302,7 @@ impl<'a> Report<'a> {
                 When::Shared => "shared",
             };
             let [name, owner] = said.source(&m.by);
-            let g = &m.gain;
-            let of = [g.energy, g.concerto, g.forte[0], g.forte[1], g.forte[2], g.offtune, g.direct_offtune];
-            json!([name, owner, when, m.at, numbers(&of)])
+            json!([name, owner, when, m.at, numbers(&m.gain.0[..=SHOWN])])
         };
         let moved: Vec<Value> = self.of(row).flat_map(|m| &m.moved).map(|m| gain(m, said)).collect();
         // The stats of its last hit that dealt anything: a marker behind it changes none of them.
@@ -336,8 +337,8 @@ impl<'a> Report<'a> {
             "active": press.active,
             "opens": press.opens,
             "triggered": press.triggered,
-            "before": numbers(&bars.0),
-            "after": numbers(&bars.1),
+            "before": numbers(&bars.0.0[..SHOWN]),
+            "after": numbers(&bars.1.0[..SHOWN]),
             "short": bars.2,
             "moved": moved,
             "hits": hits,
@@ -353,15 +354,16 @@ impl<'a> Report<'a> {
             out["by"] = said.source(by).into_iter().collect();
         }
         if let Some(cut) = press.cut {
-            let into = cut.into.map(|input| format!("{input:?}"));
-            out["cut"] = json!([cut.at, cut.delay, into, cut.timing.map(|t| format!("{t:?}"))]);
+            let into = (cut.into != Input::None).then(|| format!("{:?}", cut.into));
+            let timing = (cut.timing != Timing::Implied).then(|| format!("{:?}", cut.timing));
+            out["cut"] = json!([cut.at, cut.delay, into, timing]);
         }
         out
     }
 }
 
 fn bullet(s: &Shot) -> Value {
-    json!({ "at": s.at, "commit": s.commit, "mv": number(s.mv), "gives": numbers(&s.gives), "word": s.word })
+    json!({ "at": s.at, "commit": s.commit, "mv": number(s.mv), "gives": numbers(&s.gives.0[..SHOWN]), "word": s.word })
 }
 // What the site says of a press wherever it is played.
 fn pressed(p: P) -> Value {
@@ -369,6 +371,9 @@ fn pressed(p: P) -> Value {
     let known = |frame: i32| (frame < NEVER).then_some(frame);
     let span = |(from, frames): (i32, i32)| (frames > 0).then_some([from, from + frames]);
     let inputs: Vec<String> = std::iter::once(&p.input).chain(a.also).map(|input| format!("{input:?}")).collect();
+    let empties = [Kind::Forte1, Kind::Forte2, Kind::Forte3].map(|bar| p.empties.contains(&bar));
+    let mut gives = p.gives;
+    gives[Kind::Offtune] += gives[Kind::DirectOfftune];
     json!({
         "name": p.name,
         "inputs": inputs,
@@ -378,11 +383,11 @@ fn pressed(p: P) -> Value {
         "scaling": format!("{:?}", a.scaling),
         "pace": format!("{:?}", p.pace),
         "field": a.field,
-        "gives": numbers(&p.gives),
-        "empties": p.empties,
+        "gives": numbers(&gives.0[..SHOWN]),
+        "empties": empties,
         "bullets": p.shots.iter().map(bullet).collect::<Vec<_>>(),
-        "ends": p.end_position.map(|at| format!("{at:?}")),
-        "castPriority": p.cast_priority,
+        "ends": (p.end_position != Position::Any).then(|| format!("{:?}", p.end_position)),
+        "castPriority": Some(p.cast_priority).filter(|&n| n != 0),
         "animPriority": p.anim_priority,
         "chainFrame": known(p.chain_frame),
         "breakPoint": known(p.break_point),

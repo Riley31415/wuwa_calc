@@ -41,7 +41,7 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 
 | path | what it holds |
 | --- | --- |
-| `index.html`, `team.html`, `tierlist.html`, `resonators.html` | the pages: the comparison table, one team, the tier list, every resonator by region |
+| `index.html`, `team.html`, `tierlist.html`, `resonators.html`, `account.html`, `insights.html` | the pages: the comparison table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment adds |
 | `src/engine/` | the simulation: what a kit declares (`def/`), the API its hooks call (`hooks/`), the fight's state (`state/`), the clock (`play/`) and the damage math (`score/`) |
 | `src/resonators/` | one file per resonator, in a folder per attribute; `teams.ts` lists every team, `timed.ts` puts `import/` on a kit's presses |
 | `import/` | game data written by wuwa_extract, never by hand: one file per resonator, named by its id |
@@ -64,7 +64,7 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | [engine.md](docs/engine.md) | how a press plays out: fight length, casts and bullets, hooks, gains and stats, timers | writing hooks, gains or stats |
 | [transitions.md](docs/transitions.md) | how a press hands over to the next: inputs, priority, blocks, dodges, the swap cooldown, cuts | setting a press's input or priority, writing timings |
 | [echoes.md](docs/echoes.md) | echo casts (summons, transforms, chains) and where echo and sonata data comes from | adding or changing an echo |
-| [rust.md](docs/rust.md) | the Rust port: commands, what a page asks of it, where it differs from `src/`, faults found while porting | working in `src_rust/` |
+| [rust.md](docs/rust.md) | the Rust port: commands, what a page asks of it, where it differs from `src/` | working in `src_rust/` |
 | [banners.md](docs/banners.md) | static and animated banner art, and the tools that prepare it | adding or changing a resonator's art |
 | [tools/explorer](tools/explorer/README.md) | the rotation optimizers | running a rotation search |
 

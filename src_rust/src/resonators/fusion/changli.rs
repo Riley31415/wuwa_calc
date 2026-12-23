@@ -8,9 +8,7 @@ use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::BLAZING_BRILLIANCE;
 
 const CHANGLI_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..CHANGLI_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..CHANGLI_ACTION };
 
 static TRUE_SIGHT: Gear = Gear { name: "Changli: True Sight", duration: Duration::Frames(60 * 12), ..BUFF };
 const GIVES_TRUE_SIGHT: Bullet =
@@ -19,9 +17,9 @@ const GIVES_TRUE_SIGHT: Bullet =
 static BA1: Action = Action {
     label: "Blazing Enlightenment 1",
     plays: &[play(M1205, "1205001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&TRUE_SIGHT],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
@@ -30,7 +28,7 @@ static BA2: Action = Action {
     after: &[&BA1],
     ..BASIC_ATTACK
 };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Blazing Enlightenment 3",
     plays: &[play(M1205, "1205003 AM_Attack03")],
@@ -41,7 +39,7 @@ static BA4: Action = Action {
     label: "Blazing Enlightenment 4",
     plays: &[play(M1205, "1205004 AM_Attack04")],
     after: &[&BA3],
-    bullets: &[Bullet { at: At::Frame(23), element: Some(ANY), kind: Some(ANY), ..GIVES_TRUE_SIGHT }],
+    bullets: &[Bullet { at: At::Frame(23), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }],
     ..BASIC_ATTACK
 };
 static DC: Action = Action {
@@ -54,39 +52,39 @@ static HA: Action = Action {
     label: "Blazing Enlightenment",
     cast: Cast::Heavy,
     plays: &[play(M1205, "1205006 AM_AttackL")],
-    cast_position: GROUNDED,
-    end_position: MIDAIR,
+    cast_position: Grounded,
+    end_position: Midair,
     ..CHANGLI_ACTION
 };
 
 static MA1: Action = Action {
     label: "Blazing Enlightenment 1",
     plays: &[play(M1205, "1205101 AM_AirAttack01")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     lacks: &[&TRUE_SIGHT],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA1_SWAP_IN: Action = Action { cast_position: MIDAIR, lacks: &[&TRUE_SIGHT], ..on_input(&MA1, Input::SwapIn) };
+static MA1_SWAP_IN: Action = Action { cast_position: Midair, lacks: &[&TRUE_SIGHT], ..on_input(&MA1, Input::SwapIn) };
 static MA2: Action = Action {
     label: "Blazing Enlightenment 2",
     plays: &[play(M1205, "1205102 AM_AirAttack02")],
     after: &[&MA1],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..BASIC_ATTACK
 };
 static MA3: Action = Action {
     label: "Blazing Enlightenment 3",
     plays: &[play(M1205, "1205103 AM_AirAttack03")],
     after: &[&MA2, &HA],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..BASIC_ATTACK
 };
 static MA4: Action = Action {
     label: "Blazing Enlightenment 4",
     plays: &[play(M1205, "1205104 AM_AirAttack04")],
     after: &[&MA3],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     bullets: &[GIVES_TRUE_SIGHT],
     ..BASIC_ATTACK
 };
@@ -94,45 +92,45 @@ static MHA: Action = Action {
     label: "Blazing Enlightenment (Mid-Air)",
     cast: Cast::Heavy,
     plays: &[play(M1205, "1205105 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..CHANGLI_ACTION
 };
 
 const TRUE_SIGHT_ATTACK: Action = Action {
     cast: Cast::Basic,
-    kind: Some(SKILL),
+    kind: SKILL,
     node: Node::Skill,
     holds: &[&TRUE_SIGHT],
-    bullets: &[Bullet { at: At::Effect(Kind::Forte1), ..BULLET }],
+    bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
     ..CHANGLI_ACTION
 };
 static CONQUEST: Action = Action {
     label: "True Sight: Conquest",
     plays: &[play(M1205, "1205005 AM_Attack04_1")],
-    input_priority: Some(2),
-    cast_position: GROUNDED,
+    input_priority: 2,
+    cast_position: Grounded,
     ..TRUE_SIGHT_ATTACK
 };
 static CONQUEST_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&TRUE_SIGHT], ..on_input(&CONQUEST, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&TRUE_SIGHT], ..on_input(&CONQUEST, Input::SwapIn) };
 static CHARGE: Action = Action {
     label: "True Sight: Charge",
     plays: &[play(M1205, "1205106 AM_AirAttack05")],
-    input: Some(Input::Jump),
-    end_position: MIDAIR,
+    input: Input::Jump,
+    end_position: Midair,
     ..TRUE_SIGHT_ATTACK
 };
 static MIDAIR_CHARGE: Action = Action {
     label: "True Sight: Charge",
     plays: &[play(M1205, "1205106 AM_AirAttack05")],
-    input: Some(Input::Basic),
-    input_priority: Some(2),
-    cast_position: MIDAIR,
+    input: Input::Basic,
+    input_priority: 2,
+    cast_position: Midair,
     ..TRUE_SIGHT_ATTACK
 };
 static MIDAIR_CHARGE_SWAP_IN: Action =
-    Action { cast_position: MIDAIR, holds: &[&TRUE_SIGHT], ..on_input(&MIDAIR_CHARGE, Input::SwapIn) };
+    Action { cast_position: Midair, holds: &[&TRUE_SIGHT], ..on_input(&MIDAIR_CHARGE, Input::SwapIn) };
 
 static TRIPARTITE_FLAMES: Action = Action {
     label: "Tripartite Flames",
@@ -140,26 +138,26 @@ static TRIPARTITE_FLAMES: Action = Action {
     plays: &[play(M1205, "1205201 AM_Skill01_Start"), play(M1205, "1205201 AM_Skill01_End")],
     cooldown: Some(60 * 12),
     charges: 2,
-    bullets: &[Bullet { at: At::Frame(47), element: Some(ANY), kind: Some(ANY), ..GIVES_TRUE_SIGHT }],
+    bullets: &[Bullet { at: At::Frame(47), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }],
     ..CHANGLI_ACTION
 };
 static FLAMING_SACRIFICE: Action = Action {
     label: "Flaming Sacrifice",
     cast: Cast::Heavy,
-    kind: Some(SKILL),
+    kind: SKILL,
     node: Node::Forte,
     plays: &[play(M1205, "1205402 AM_Burst02")],
-    input_priority: Some(1),
-    cast_position: GROUNDED,
-    needs: &[Need::Least(Bar::Forte1, 4.0)],
-    casts: &[(Kind::Forte1, -4.0)],
+    input_priority: 1,
+    cast_position: Grounded,
+    needs: &[Need::Least(Forte1, 4.0)],
+    casts: &[(Forte1, -4.0)],
     ..CHANGLI_ACTION
 };
 static RADIANCE_OF_FEALTY: Action = Action {
     label: "Radiance of Fealty",
     cast: Cast::Liberation,
     plays: &[play(M1205, "1205401 AM_Burst01")],
-    bullets: &[Bullet { at: At::Effect(Kind::Forte1), ..BULLET }],
+    bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[own(&FIERY_FEATHER)], ..CHANGE }], ..BUFF },
     ..CHANGLI_ACTION
 };
@@ -167,7 +165,7 @@ static OBEDIENCE_OF_RULES: Action = Action {
     label: "Obedience of Rules",
     cast: Cast::Intro,
     plays: &[play(M1205, "1205301 AM_QTE")],
-    end_position: MIDAIR,
+    end_position: Midair,
     bullets: &[GIVES_TRUE_SIGHT],
     ..CHANGLI_ACTION
 };
@@ -199,7 +197,7 @@ static FIERY_FEATHER: Gear = Gear {
     duration: Duration::Frames(60 * 10),
     stats: &[(BonusAtk, 25.0, ANY)],
     when: Trigger::Action(&[&FLAMING_SACRIFICE]),
-    lost_after: Some(Trigger::Action(&[&FLAMING_SACRIFICE])),
+    lost_after: Trigger::Action(&[&FLAMING_SACRIFICE]),
     ..BUFF
 };
 static CHANGLI_OUTRO: Gear = Gear {

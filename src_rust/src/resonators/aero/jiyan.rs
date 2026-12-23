@@ -12,17 +12,11 @@ use crate::weapons::battlepass::{AUREATE_ZENITH, AUTUMNTRACE};
 use crate::weapons::broadblade::VERDANT_SUMMIT;
 use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
-const JIYAN_ACTION: Action = Action {
-    element: AERO,
-    scaling: Scaling::Atk,
-    renames: &[(Kind::Forte1, None), (Kind::Forte2, Some(Kind::Forte1))],
-    ..ACTION
-};
+const JIYAN_ACTION: Action =
+    Action { element: AERO, scaling: Scaling::Atk, renames: &[(Forte1, Kind::None), (Forte2, Forte1)], ..ACTION };
 const BASIC_ATTACK: Action = Action { cast: Cast::Basic, ..JIYAN_ACTION };
-const NEXT_BASIC: Action = Action { input_priority: Some(1), ..BASIC_ATTACK };
+const NEXT_BASIC: Action = Action { input_priority: 1, ..BASIC_ATTACK };
 const HEAVY_ATTACK: Action = Action { cast: Cast::Heavy, ..JIYAN_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
 
 static HA: Action = Action { label: "Lone Lance", plays: &[play(M1404, "1404100 AM_attack6")], ..HEAVY_ATTACK };
 static ABYSSAL_SLASH: Action = Action {
@@ -34,8 +28,8 @@ static ABYSSAL_SLASH: Action = Action {
 static MA: Action = Action {
     label: "Lone Lance Plunge",
     plays: &[play(M1404, "1404007 AM_AirAttack02_End01 midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..BASIC_ATTACK
 };
 static MA2: Action = Action {
@@ -56,7 +50,7 @@ static QINGLOONG_MODE: Gear = Gear { duration: Duration::Frames(60 * 10), ..BUFF
 static BA1: Action = Action {
     label: "Lone Lance 1",
     plays: &[play(M1404, "1404001 AM_attack1")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&QINGLOONG_MODE],
     ..BASIC_ATTACK
 };
@@ -65,8 +59,8 @@ static BA2: Action =
 static BA2_SWAP_IN: Action = Action {
     label: "Lone Lance 2",
     plays: &[play(M1404, "1404901 AM_SwitchSkill")],
-    cast_position: GROUNDED,
-    input: Some(Input::SwapIn),
+    cast_position: Grounded,
+    input: Input::SwapIn,
     form_of: Some(&BA2),
     ..BASIC_ATTACK
 };
@@ -88,7 +82,7 @@ static WINDQUELLER: Action = Action {
         on_cast: Some(|f| {
             let cost = if f.is_held(&S1) { 15.0 } else { 30.0 };
             if !f.is_held(&QINGLOONG_MODE) && f.forte(1) >= cost {
-                f.add_gain(&Gain { forte: [-cost, 0.0, 0.0], ..GAIN });
+                f.gain(&[(Forte1, -cost)]);
                 f.apply(&WINDQUELLER_BOUGHT, 1);
             }
         }),
@@ -103,14 +97,14 @@ static BANNER_OF_TRIUMPH: Action = Action {
     label: "Banner of Triumph",
     plays: &[play(M1404, "1404006 AM_AirAttack01_Start")],
     after: &[&WINDQUELLER],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..BASIC_ATTACK
 };
 static BANNER_OF_TRIUMPH_SWAP_IN: Action = Action {
     label: "Banner of Triumph",
     plays: &[play(M1404, "1404902 AM_AirAttack01_Start")],
-    cast_position: MIDAIR,
-    input: Some(Input::SwapIn),
+    cast_position: Midair,
+    input: Input::SwapIn,
     form_of: Some(&BANNER_OF_TRIUMPH),
     ..BASIC_ATTACK
 };
@@ -126,21 +120,21 @@ static PRELUDE: Action =
     Action { label: "Emerald Storm: Prelude", plays: &[play(M1404, "1404300 AM_BurstStart")], ..EMERALD_STORM };
 static FINALE: Action = Action {
     label: "Emerald Storm: Finale",
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1404, "1404304 AM_Burst_Attack04")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 30.0)],
-    bullets: &[Bullet { at: At::Effect(Kind::Forte2), ..BULLET }],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 30.0)],
+    bullets: &[Bullet { at: At::Effect(Forte2), ..BULLET }],
     ..EMERALD_STORM
 };
 
 const LANCE_OF_QINGLOONG: Action =
-    Action { node: Node::Liberation, input_priority: Some(2), holds: &[&QINGLOONG_MODE], ..HEAVY_ATTACK };
+    Action { node: Node::Liberation, input_priority: 2, holds: &[&QINGLOONG_MODE], ..HEAVY_ATTACK };
 static LANCE1: Action = Action {
     label: "Lance of Qingloong 1",
     plays: &[play(M1404, "1404301 AM_Burst_NewAttack03")],
-    input_priority: Some(1),
-    cast_position: GROUNDED,
+    input_priority: 1,
+    cast_position: Grounded,
     ..LANCE_OF_QINGLOONG
 };
 static LANCE2: Action = Action {
@@ -170,7 +164,7 @@ static DISCIPLINE: Action = Action {
 };
 static DISCIPLINE_LANCE: Action = Action {
     label: "Outro - Discipline (Coordinated Lance)",
-    kind: Some(OUTRO),
+    kind: OUTRO,
     subtype: COORDINATED,
     field: true,
     bullets: &[Bullet { mv: Some(31340.0), ..BULLET }],
@@ -217,7 +211,7 @@ static S1: Gear = Gear { name: "Jiyan S1: Benevolence", ..PIECE };
 const ON_INTRO: Trigger = Trigger::Action(&[&TACTICAL_STRIKE]);
 static S2: Gear = Gear {
     name: "Jiyan S2: Versatility",
-    at_cast: &[Change { when: ON_INTRO, gains: Some(Gain { forte: [30.0, 0.0, 0.0], ..GAIN }), ..CHANGE }],
+    at_cast: &[Change { when: ON_INTRO, gains: &[(Forte1, 30.0)], ..CHANGE }],
     grants: &[Change { when: ON_INTRO, gives: &[own(&VERSATILITY)], ..CHANGE }],
     ..PIECE
 };
@@ -280,7 +274,7 @@ static MOMENTUM: Gear = Gear {
     stats: &[(MulMv, 120.0, ANY)],
     per_stack: true,
     when: Trigger::Action(&[&FINALE]),
-    lost_after: Some(Trigger::Action(&[&FINALE])),
+    lost_after: Trigger::Action(&[&FINALE]),
     ..BUFF
 };
 

@@ -218,21 +218,6 @@ const JY_ROTATION = new Rotation([
   Skill.insta(), Outro,
 ]);
 
-const JY_ROTATION_S6 = new Rotation([
-  START_LAST, BA1.insta(), Skill.insta(), SWAP,
-
-  Intro, NM_FEILIAN_BERINGAL,
-  Finale,
-  Lance1, Skill,
-  Lance1.commit(0, DODGE),
-  Lance1.commit(0, DODGE),
-  Lance1.commit(0, DODGE),
-  Lance1.commit(0, DODGE),
-  Lance1.commit(0, DODGE),
-  Lance1,
-  Skill.insta(), Outro,
-]);
-
 export const JIYAN = new Loadout({
   id: 14041,
   resonator: JIYAN_RESONATOR,
@@ -247,6 +232,6 @@ export const JIYAN = new Loadout({
     highSubstats: highSubs(Substat.CritRate, Substat.CritDmg, Substat.AtkPct, Substat.Heavy, Substat.FlatAtk,
       Substat.Skill, Substat.Basic),
   }),
-  rotation: { 0: JY_ROTATION, 6: JY_ROTATION_S6 },
+  rotation: JY_ROTATION,
   sequences: JY_SEQUENCES,
 });

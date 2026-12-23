@@ -1695,6 +1695,28 @@ body.backdropped:not(.nobanners) main { background: transparent; }
 body.nobanners .backdrop { display: none; }
 body.nobanners.backdropped { background: var(--page); }
 
+.insightspage { --rank: 46px; --member: 146px; --who: 130px; --dpr: 96px; --gain: 82px; }
+.insightspage .tgrid { grid-template-columns: var(--rank) repeat(3, var(--member)) var(--cols); }
+.insightspage .trow .c.team { grid-column: span 3; }
+.insightspage .trow .sec {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  color: inherit;
+  text-decoration: none;
+}
+.insightspage .trow .sec:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.insightspage .trow .c.best { color: var(--good); font-weight: 650; }
+.insightspage .trow .c.negative { color: var(--error); }
+@media (max-width: 760px) {
+  .insightspage { --rank: 28px; --member: 30px; --who: 84px; --dpr: 60px; --gain: 50px; }
+  .insightspage .trow .c { padding-inline: 4px; font-size: 12px; }
+  .insightspage .trow.thead .c { font-size: 10px; letter-spacing: 0; }
+  .insightspage .trow .res-label { display: none; }
+  .insightspage .rtabs { width: 100%; height: 38px; box-sizing: border-box; }
+  .insightspage .rtab { min-width: 0; padding: 0 5px; font-size: 11.5px; line-height: 14px; white-space: normal; }
+}
+
 .tierpage { --tiercol: 64px; --tiermax: calc(3 * 82px + 2 * 6px + 8px); --rolegap: 9px; }
 .tierpage .tcwrap { width: fit-content; max-width: 100%; }
 /* A backdrop filter, since a filter on the box itself lets rows scroll over its sticky headings */

@@ -26,7 +26,7 @@ pub static FALSE_SOVEREIGN_MAINSLOT: Mainslot = Mainslot {
 pub static FALSE_SOVEREIGN: Action = Action {
     label: "False Sovereign",
     mainslot: Some(&FALSE_SOVEREIGN_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     field_frames: Some(70),
     blocks: Blocks { morph: Some(52), arrival: Some(60), ..BLOCKS },
     cooldown: Some(60 * 8),
@@ -34,10 +34,10 @@ pub static FALSE_SOVEREIGN: Action = Action {
     element: ELECTRO,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(25, 6, 5535.0, &[(Kind::Energy, 76.0)]),
-        blow(31, 12, 5535.0, &[(Kind::Energy, 76.0)]),
-        blow(40, 21, 5535.0, &[(Kind::Energy, 76.0)]),
-        blow(48, 29, 5535.0, &[(Kind::Energy, 76.0)]),
+        blow(25, 6, 5535.0, &[(Energy, 76.0)]),
+        blow(31, 12, 5535.0, &[(Energy, 76.0)]),
+        blow(40, 21, 5535.0, &[(Energy, 76.0)]),
+        blow(48, 29, 5535.0, &[(Energy, 76.0)]),
     ],
     ..transform(52, None)
 };
@@ -45,7 +45,7 @@ pub static FALSE_SOVEREIGN_INTRO: Action = Action {
     label: "Echo - False Sovereign (Intro)",
     element: ELECTRO,
     scaling: Scaling::Atk,
-    kind: Some(ECHO),
+    kind: ECHO,
     bullets: &[blow(80, 0, 40500.0, &[])],
     ..ACTION
 };
@@ -81,17 +81,17 @@ pub static MYA: Action = Action {
     element: AERO,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(44, 0, 1368.0, &[(Kind::Energy, 19.0)]),
-        blow(44, 0, 1368.0, &[(Kind::Energy, 19.0)]),
-        blow(56, 0, 1368.0, &[(Kind::Energy, 19.0)]),
-        blow(56, 0, 1368.0, &[(Kind::Energy, 19.0)]),
-        blow(68, 0, 1368.0, &[(Kind::Energy, 19.0)]),
-        blow(68, 0, 1368.0, &[(Kind::Energy, 19.0)]),
-        blow(80, 0, 1368.0, &[(Kind::Energy, 19.0)]),
-        blow(80, 0, 1368.0, &[(Kind::Energy, 19.0)]),
-        blow(92, 0, 1368.0, &[(Kind::Energy, 19.0)]),
-        blow(92, 0, 1368.0, &[(Kind::Energy, 19.0)]),
-        blow(104, 0, 16416.0, &[(Kind::Energy, 228.0)]),
+        blow(44, 0, 1368.0, &[(Energy, 19.0)]),
+        blow(44, 0, 1368.0, &[(Energy, 19.0)]),
+        blow(56, 0, 1368.0, &[(Energy, 19.0)]),
+        blow(56, 0, 1368.0, &[(Energy, 19.0)]),
+        blow(68, 0, 1368.0, &[(Energy, 19.0)]),
+        blow(68, 0, 1368.0, &[(Energy, 19.0)]),
+        blow(80, 0, 1368.0, &[(Energy, 19.0)]),
+        blow(80, 0, 1368.0, &[(Energy, 19.0)]),
+        blow(92, 0, 1368.0, &[(Energy, 19.0)]),
+        blow(92, 0, 1368.0, &[(Energy, 19.0)]),
+        blow(104, 0, 16416.0, &[(Energy, 228.0)]),
     ],
     ..SUMMON
 };
@@ -108,7 +108,7 @@ pub static LIONESS_OF_GLORY: Action = Action {
     cooldown: Some(60 * 20),
     element: FUSION,
     scaling: Scaling::Atk,
-    bullets: &[blow(67, 0, 8208.0, &[(Kind::Energy, 114.0)]), blow(154, 0, 19152.0, &[(Kind::Energy, 266.0)])],
+    bullets: &[blow(67, 0, 8208.0, &[(Energy, 114.0)]), blow(154, 0, 19152.0, &[(Energy, 266.0)])],
     ..SUMMON
 };
 
@@ -151,7 +151,7 @@ pub static CORROSAURUS: Action = Action {
     cooldown: Some(60 * 20),
     element: FUSION,
     scaling: Scaling::Atk,
-    bullets: &[blow(66, 0, 27360.0, &[(Kind::Energy, 380.0)])],
+    bullets: &[blow(66, 0, 27360.0, &[(Energy, 380.0)])],
     ..SUMMON
 };
 
@@ -191,11 +191,11 @@ pub static FENRICO_MAINSLOT: Mainslot = Mainslot {
 pub static FENRICO: Action = Action {
     label: "Reminiscence: Fenrico",
     mainslot: Some(&FENRICO_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     element: AERO,
     scaling: Scaling::Atk,
-    bullets: &[blow(65, 0, 27360.0, &[(Kind::Energy, 380.0)])],
+    bullets: &[blow(65, 0, 27360.0, &[(Energy, 380.0)])],
     ..SUMMON
 };
 
@@ -237,7 +237,7 @@ pub static THRENODIAN_LEVIATHAN_MAINSLOT: Mainslot = Mainslot {
 pub static THRENODIAN_LEVIATHAN: Action = Action {
     label: "Reminiscence: Leviathan",
     mainslot: Some(&THRENODIAN_LEVIATHAN_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 25),
     element: HAVOC,
     scaling: Scaling::Atk,
@@ -247,9 +247,9 @@ pub static THRENODIAN_LEVIATHAN: Action = Action {
                 f.cancel(&[&CORE_OF_COLLAPSE]);
                 f.queue(&CORE_OF_COLLAPSE);
             }),
-            ..blow(19, 0, 13104.0, &[(Kind::Energy, 91.0)])
+            ..blow(19, 0, 13104.0, &[(Energy, 91.0)])
         },
-        blow(91, 0, 13104.0, &[(Kind::Energy, 91.0)]),
+        blow(91, 0, 13104.0, &[(Energy, 91.0)]),
     ],
     ..PSEUDO_TRANSFORM
 };
@@ -257,16 +257,16 @@ pub static CORE_OF_COLLAPSE: Action = Action {
     label: "Echo - Core of Collapse",
     element: HAVOC,
     scaling: Scaling::Atk,
-    kind: Some(ECHO),
+    kind: ECHO,
     bullets: &[
-        blow(30, 30, 2457.0, &[(Kind::Energy, 17.0)]),
-        blow(60, 60, 2457.0, &[(Kind::Energy, 17.0)]),
-        blow(90, 90, 2457.0, &[(Kind::Energy, 17.0)]),
-        blow(120, 120, 2457.0, &[(Kind::Energy, 17.0)]),
-        blow(150, 150, 2457.0, &[(Kind::Energy, 17.0)]),
-        blow(180, 180, 2457.0, &[(Kind::Energy, 17.0)]),
-        blow(210, 210, 2457.0, &[(Kind::Energy, 17.0)]),
-        blow(240, 240, 2457.0, &[(Kind::Energy, 17.0)]),
+        blow(30, 30, 2457.0, &[(Energy, 17.0)]),
+        blow(60, 60, 2457.0, &[(Energy, 17.0)]),
+        blow(90, 90, 2457.0, &[(Energy, 17.0)]),
+        blow(120, 120, 2457.0, &[(Energy, 17.0)]),
+        blow(150, 150, 2457.0, &[(Energy, 17.0)]),
+        blow(180, 180, 2457.0, &[(Energy, 17.0)]),
+        blow(210, 210, 2457.0, &[(Energy, 17.0)]),
+        blow(240, 240, 2457.0, &[(Energy, 17.0)]),
     ],
     gear: Gear { stats: &[(DmgBonus, 100.0, ANY)], when: Trigger::Enemy(&HAVOC_BANE), ..BUFF },
     ..ACTION

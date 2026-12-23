@@ -23,13 +23,13 @@ const COST_LABEL: [TeamCost, string][] = [
   ["s6r1mdps_s2r1", "s6r1 mdps +s2r1 supports"], ["s6r5mdps", "s6r5 mdps +s0r1 supports"], ["s6r5", "s6r5 team"],
 ];
 
-const segment = (attr: string, label: string, halves: [string, string][], on: string): string =>
+export const segment = (attr: string, label: string, halves: [string, string][], on: string): string =>
   `<div class="seg" role="group" aria-label="${label}">${knobFor(halves.length, halves.findIndex(([v]) => v === on))}`
   + halves.map(([value, text]) => `<button type="button" data-${attr}="${value}" aria-pressed="${value === on}"`
     + `${value === on ? ` class="on"` : ""}>${text}</button>`).join("")
   + `</div>`;
 
-const setRow = (label: string, control: string): string =>
+export const setRow = (label: string, control: string): string =>
   `<div class="setrow"><span class="setlabel">${label}</span>${control}</div>`;
 
 export function settingsBox(opts: { cost: TeamCost; mode?: boolean; matrix?: boolean }): string {

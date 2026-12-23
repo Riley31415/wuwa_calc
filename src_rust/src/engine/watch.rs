@@ -29,7 +29,7 @@ pub struct Watch {
     start: i32,
     horizon: i32,
     pub swaps: bool,
-    stood: Option<Position>,
+    stood: Position,
     row: usize,
     plays_to: i32,
     target: i32,
@@ -151,7 +151,7 @@ impl Fight {
             last = last.max(self.no_swap_until - start);
         }
         let swaps = if next.cast == Cast::Outro { next.end_skill == 0 } else { next.pace == Pace::Background };
-        let timing = step.timing.unwrap_or(Timing::Commit(0));
+        let timing = if step.timing == Timing::Implied { Timing::Commit(0) } else { step.timing };
         let first_hit = if press.shots.is_empty() { 0 } else { press.target(Timing::Hit(1)) };
         Some(Box::new(Watch {
             owner,
@@ -268,12 +268,15 @@ impl Fight {
         while f < end {
             let open = f >= shut_until && w.press.gives_way_to(w.next, f);
             let breaks = f >= no_break_until && w.tune_break.is_some_and(|tb| w.press.gives_way_to(tb, f));
-            w.frames.push(same | if open { OPEN } else { 0 } | if breaks { BREAKS } else { 0 });
-            w.ahead = w.decide(f);
+            let shut = !open && !breaks && w.next.input != Input::Auto;
+            let turns = [shut_until, no_break_until, if shut { w.press.level_ends(f) } else { f + 1 }];
+            let to = turns.into_iter().filter(|&at| at > f).fold(end, i32::min);
+            w.frames.resize(to as usize, same | if open { OPEN } else { 0 } | if breaks { BREAKS } else { 0 });
+            w.ahead = if shut { None } else { w.decide(f) };
             if w.ahead.is_some() {
                 break;
             }
-            f += 1;
+            f = to;
         }
         w.strides_to = w.start + f;
     }

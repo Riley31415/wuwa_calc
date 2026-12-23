@@ -111,7 +111,7 @@ const TEAMS: Slot[][] = [
   [[BULING, CHISA], [LYNAE_RUPTURE, REBECCA], HSIN_FLARE],
 
   [[MORNYE, LUCIELLE, CHISA].orSupport(), [LYNAE_RUPTURE, REBECCA], ROVER_ELECTRO_MDPS],
-  [[MORNYE].orSupport(), [ANNA_RUPTURE], ROVER_ELECTRO_MDPS],
+  [[MORNYE], [ANNA_RUPTURE], ROVER_ELECTRO_MDPS],
   [[LUCIELLE, CHISA].orSupport(), [ANNA_CONCORD], ROVER_ELECTRO_MDPS],
 
   [[LUPA], [MORTEFI, BRANT], JINGRAN],
@@ -341,6 +341,11 @@ const EXPANDED: TeamEntry[] = TEAMS.flatMap((slots, from) => {
 });
 const keyOf = (team: TeamEntry): string => `${team.loadouts.map(idOf).join(".")}|${team.mdps.map(Number).join("")}`;
 
+const resonatorsOf = (team: TeamEntry): string =>
+  team.loadouts.map((l, i) => `${l.resonator.name}${team.mdps[i] ? "*" : ""}`).join();
+const LISTED = new Set(EXPANDED.filter((team) => team.shown).map(resonatorsOf));
+
+// A team `orSupport` fills in gives way to one listed with the same resonators.
 export const ALL_TEAMS: TeamEntry[] = [...EXPANDED.reduce((by, team) => {
   const key = keyOf(team);
   const seen = by.get(key);
@@ -350,7 +355,7 @@ export const ALL_TEAMS: TeamEntry[] = [...EXPANDED.reduce((by, team) => {
   }
   seen.shown ||= team.shown;
   return by;
-}, new Map<string, TeamEntry>()).values()];
+}, new Map<string, TeamEntry>()).values()].filter((team) => team.shown || !LISTED.has(resonatorsOf(team)));
 
 {
   const label = (l: Loadout): string =>

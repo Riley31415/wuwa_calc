@@ -12,18 +12,16 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::VARIATION;
 
 const VERINA_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..VERINA_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
-const NO_FORTE: &[Need] = &[Need::Most(Bar::Forte1, 0.0)];
-const A_FORTE: &[Need] = &[Need::Least(Bar::Forte1, 1.0)];
-const SPEND_FORTE: &[(Kind, f64)] = &[(Kind::Forte1, -1.0)];
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..VERINA_ACTION };
+const NO_FORTE: &[Need] = &[Need::Most(Forte1, 0.0)];
+const A_FORTE: &[Need] = &[Need::Least(Forte1, 1.0)];
+const SPEND_FORTE: &[(Kind, f64)] = &[(Forte1, -1.0)];
 
 static BA1: Action = Action {
     label: "Cultivation 1",
     plays: &[play(M1503, "1503001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action =
@@ -32,14 +30,14 @@ static BA3: Action = Action {
     label: "Cultivation 3",
     plays: &[play(M1503, "1503003 AM_Attack03")],
     after: &[&BA2],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..BASIC_ATTACK
 };
 static BA3_SWAP_IN: Action = Action {
     label: "Cultivation 3",
     plays: &[play(M1503, "1503008 AM_EnterSkill_Floor")],
-    cast_position: GROUNDED,
-    input: Some(Input::SwapIn),
+    cast_position: Grounded,
+    input: Input::SwapIn,
     form_of: Some(&BA3),
     ..BASIC_ATTACK
 };
@@ -51,33 +49,33 @@ static HA: Action = Action {
     label: "Cultivation",
     cast: Cast::Heavy,
     plays: &[play(M1503, "1503608 AM_Skill03_End")],
-    casts: &[(Kind::Stamina, -3000.0)],
+    casts: &[(Stamina, -3000.0)],
     needs: NO_FORTE,
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..VERINA_ACTION
 };
 static MA1: Action = Action {
     label: "Cultivation 1",
     plays: &[play(M1503, "1503011 AM_AirAttack01")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     needs: NO_FORTE,
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static MA1_SWAP_IN: Action = Action {
     label: "Cultivation 1",
     plays: &[play(M1503, "1503011 AM_AirAttack01")],
-    cast_position: MIDAIR,
-    input: Some(Input::SwapIn),
+    cast_position: Midair,
+    input: Input::SwapIn,
     form_of: Some(&MA1),
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static MA2: Action = Action {
     label: "Cultivation 2",
     plays: &[play(M1503, "1503012 AM_AirAttack02")],
     after: &[&MA1, &STARFLOWER_MIDAIR1],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     needs: NO_FORTE,
     ..BASIC_ATTACK
 };
@@ -85,7 +83,7 @@ static MA3: Action = Action {
     label: "Cultivation 3",
     plays: &[play(M1503, "1503013 AM_AirAttack03")],
     after: &[&MA2, &STARFLOWER_MIDAIR2],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     needs: NO_FORTE,
     ..BASIC_ATTACK
 };
@@ -93,8 +91,8 @@ static MHA: Action = Action {
     label: "Cultivation (Mid-air)",
     cast: Cast::Heavy,
     plays: &[play(M1503, "1503103 AM_AirSkill01_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..VERINA_ACTION
 };
 static DC: Action = Action {
@@ -110,11 +108,11 @@ static BOTANY_EXPERIMENT: Action = Action {
     ..VERINA_ACTION
 };
 
-const STARFLOWER_CONCERTO: &[Change] = &[Change { gains: concerto(1200.0), ..CHANGE }];
+const STARFLOWER_CONCERTO: &[Change] = &[Change { gains: &[(Concerto, 1200.0)], ..CHANGE }];
 const STARFLOWER_MIDAIR: Action = Action {
     node: Node::Forte,
     casts: SPEND_FORTE,
-    cast_position: MIDAIR,
+    cast_position: Midair,
     needs: A_FORTE,
     gear: Gear { at_hit: STARFLOWER_CONCERTO, ..BUFF },
     ..BASIC_ATTACK
@@ -126,15 +124,15 @@ static STARFLOWER_HEAVY: Action = Action {
     plays: &[play(M1503, "1503609 AM_Skill03_End_Special")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: STARFLOWER_CONCERTO, ..BULLET }],
     casts: SPEND_FORTE,
-    cast_position: GROUNDED,
-    end_position: MIDAIR,
+    cast_position: Grounded,
+    end_position: Midair,
     needs: A_FORTE,
     ..VERINA_ACTION
 };
 static STARFLOWER_MIDAIR1: Action = Action {
     label: "Starflower Blooms 1",
     plays: &[play(M1503, "1503011 AM_AirAttack01 强化空中攻击1")],
-    input_priority: None,
+    input_priority: 0,
     ..STARFLOWER_MIDAIR
 };
 static STARFLOWER_MIDAIR2: Action = Action {
@@ -160,7 +158,7 @@ static ARBOREAL_FLOURISH: Action = Action {
     label: "Arboreal Flourish",
     cast: Cast::Liberation,
     plays: &[play(M1503, "1503031 AM_Burst01")],
-    bullets: &[Bullet { at: At::Effect(Kind::Heal), at_hit: HEALS_SELF, ..BULLET }],
+    bullets: &[Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[enemy(&PHOTOSYNTHESIS_MARK).n(12)], ..CHANGE }], ..BUFF },
     ..VERINA_ACTION
 };
@@ -169,7 +167,7 @@ static PHOTOSYNTHESIS_MARK: Gear =
 static PHOTOSYNTHESIS_TICK: Action = Action {
     label: "Liberation - Photosynthesis Mark",
     node: Node::Liberation,
-    kind: Some(BASIC),
+    kind: BASIC,
     subtype: COORDINATED,
     bullets: &[Bullet { at: At::Frame(22), mv: Some(995.0), at_hit: HEALS_SELF, ..BULLET }],
     field: true,
@@ -178,7 +176,7 @@ static PHOTOSYNTHESIS_TICK: Action = Action {
 static PHOTOSYNTHESIS_TICK_S6: Action = Action {
     label: "Liberation - Photosynthesis Mark (S6)",
     node: Node::Liberation,
-    kind: Some(BASIC),
+    kind: BASIC,
     subtype: COORDINATED,
     bullets: &[Bullet { at: At::Frame(32), commit: Some(0), mv: Some(995.0), at_hit: HEALS_SELF, ..BULLET }],
     ..VERINA_ACTION
@@ -232,7 +230,7 @@ static S2: Gear = Gear {
     name: "Verina S2: Sprouting Reflections",
     at_cast: &[Change {
         when: Trigger::Action(&[&BOTANY_EXPERIMENT]),
-        gains: Some(Gain { concerto: 1000.0, forte: [1.0, 0.0, 0.0], ..GAIN }),
+        gains: &[(Concerto, 1000.0), (Forte1, 1.0)],
         ..CHANGE
     }],
     ..PIECE

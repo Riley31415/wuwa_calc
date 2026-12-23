@@ -49,7 +49,7 @@ const FSkill = mortefiAction("Fury Fugue", timed(FRAMES["1204021 AM_Skill02"], {
   minForte1: 100, node: Node.Forte }));
 
 const Liberation = mortefiAction("Violent Finale", timed(FRAMES["1204070 AM_Burst01"], { cast: Cast.Liberation,
-    atCast: { takes: [() => VIBRATO], gives: [toTeam(() => BURNING_RHAPSODY, 28)] }, bullets: [{ at: "energy" }] }));
+  castEnergy: -12500, atCast: { takes: [() => VIBRATO], gives: [toTeam(() => BURNING_RHAPSODY, 28)] } }));
 const MARCATO_FIELD = new ActionField("Mortefi: Burning Rhapsody");
 const ACTION_MARCATO = mortefiAction("Liberation - Marcato", {
   node: Node.Liberation, type: Type.Liberation, subtype: Subtype.Coordinated, bullets: [{ hitFrame: 32, mv: 3181 }],

@@ -14,15 +14,18 @@ impl Fight {
         if self.next_expiry > now {
             return;
         }
-        let mut gone = std::mem::take(&mut self.scratch.gone);
-        for on in 0..self.pools.len() {
-            self.pools[on].expired(now, &mut gone);
-            for gear in gone.drain(..) {
-                self.revoke_on(on, gear);
+        self.next_expiry = NEVER;
+        let mut gone = Vec::new();
+        for (on, pool) in self.pools.iter().enumerate() {
+            for h in pool.held() {
+                if h.expires <= now {
+                    gone.push((on, h.gear));
+                } else {
+                    self.next_expiry = self.next_expiry.min(h.expires);
+                }
             }
         }
-        self.scratch.gone = gone;
-        self.next_expiry = self.pools.iter().map(|p| p.next_expiry).min().unwrap();
+        gone.into_iter().for_each(|(on, gear)| self.revoke_on(on, gear));
     }
 
     // From one game frame to another, `real_from` being the first on the real clock.

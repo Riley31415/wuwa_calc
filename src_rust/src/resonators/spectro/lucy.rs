@@ -11,35 +11,26 @@ use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
 const FULL_BAR: f64 = 10000.0;
 const LUCY_ACTION: Action =
-    Action { element: SPECTRO, scaling: Scaling::Atk, renames: &[(Kind::Forte2, None)], ..ACTION };
-const LOCKED_THREAD: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..LUCY_ACTION };
-const IN_COMPACTION: Action = Action {
-    renames: &[(Kind::Forte1, Some(Kind::Forte2)), (Kind::Forte2, None)],
-    holds: &[&ALGORITHM_COMPACTION],
-    ..LUCY_ACTION
-};
-const THREAD_SHREDDING: Action =
-    Action { cast: Cast::Basic, kind: Some(HEAVY), input_priority: Some(1), ..IN_COMPACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+    Action { element: SPECTRO, scaling: Scaling::Atk, renames: &[(Forte2, Kind::None)], ..ACTION };
+const LOCKED_THREAD: Action = Action { cast: Cast::Basic, input_priority: 1, ..LUCY_ACTION };
+const IN_COMPACTION: Action =
+    Action { renames: &[(Forte1, Forte2), (Forte2, Kind::None)], holds: &[&ALGORITHM_COMPACTION], ..LUCY_ACTION };
+const THREAD_SHREDDING: Action = Action { cast: Cast::Basic, kind: HEAVY, input_priority: 1, ..IN_COMPACTION };
 const HACKS: Bullet = Bullet { on_hit: Some(|f| lay_shifting(f, &HACK_SHIFTING)), ..BULLET };
 
 static ALGORITHM_COMPACTION: Gear = Gear {
     name: "Lucy: Algorithm Compaction",
     duration: Duration::Frames(60 * 8),
     stats: &[(DmgBonus, 65.0, SPECTRO)],
-    lost_after: Some(Trigger::Action(&[&CRIPPLE_MOVEMENT])),
+    lost_after: Trigger::Action(&[&CRIPPLE_MOVEMENT]),
     lost_with_it: &[&OLD_NET_READY],
     ..BUFF
 };
 static PULSE_READY: Gear = Gear { name: "Lucy: Pulse Interference Ready", ..BUFF };
 static MULTI_THREADING_READY: Gear = Gear { name: "Lucy: Multi-threading Ready", ..BUFF };
 static OLD_NET_READY: Gear = Gear { name: "Lucy: Old Net Deep Dive Ready", ..BUFF };
-static SQL: Gear = Gear {
-    name: "Lucy: SQL",
-    lost_after: Some(Trigger::Action(&[&MULTI_THREADING_SQL, &MULTI_THREADING_SQL_S2])),
-    ..BUFF
-};
+static SQL: Gear =
+    Gear { name: "Lucy: SQL", lost_after: Trigger::Action(&[&MULTI_THREADING_SQL, &MULTI_THREADING_SQL_S2]), ..BUFF };
 
 static BA1: Action = Action {
     label: "Locked Thread 1",
@@ -47,13 +38,13 @@ static BA1: Action = Action {
         play(M1511, "1511001 AM_Attack01_Start").during(0, 12),
         play(M1511, "1511001 AM_Attack01_End").alone().later(12),
     ],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&ALGORITHM_COMPACTION],
-    input_priority: None,
+    input_priority: 0,
     ..LOCKED_THREAD
 };
 static BA1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, lacks: &[&ALGORITHM_COMPACTION], ..on_input(&BA1, Input::SwapIn) };
+    Action { cast_position: Grounded, lacks: &[&ALGORITHM_COMPACTION], ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
     label: "Locked Thread 2",
     plays: &[play(M1511, "1511002 AM_Attack02")],
@@ -75,14 +66,14 @@ static BA4: Action = Action {
 static MA: Action = Action {
     label: "Locked Thread Plunge",
     plays: &[play(M1511, "1511005 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     lacks: &[&ALGORITHM_COMPACTION],
-    input_priority: None,
+    input_priority: 0,
     ..LOCKED_THREAD
 };
 static MA_SWAP_IN: Action =
-    Action { cast_position: MIDAIR, lacks: &[&ALGORITHM_COMPACTION], ..on_input(&MA, Input::SwapIn) };
+    Action { cast_position: Midair, lacks: &[&ALGORITHM_COMPACTION], ..on_input(&MA, Input::SwapIn) };
 static DC: Action = Action {
     label: "Locked Thread",
     cast: Cast::DodgeCounter,
@@ -99,7 +90,7 @@ static HA2: Action = Action {
     label: "Locked Thread 2",
     cast: Cast::Heavy,
     plays: &[play(M1511, "1511012 AM_H_Attack02")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&HA1, &BA3, &DC, &PAYLOAD],
     ..LUCY_ACTION
 };
@@ -107,16 +98,16 @@ static HA2: Action = Action {
 static EBA1: Action = Action {
     label: "Thread Shredding 1",
     plays: &[play(M1511, "1511301 AM_Sp_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..THREAD_SHREDDING
 };
 static EBA1_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&ALGORITHM_COMPACTION], ..on_input(&EBA1, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&ALGORITHM_COMPACTION], ..on_input(&EBA1, Input::SwapIn) };
 static EBA2: Action = Action {
     label: "Thread Shredding 2",
     plays: &[play(M1511, "1511302 AM_Sp_Attack02")],
-    input_priority: Some(10),
+    input_priority: 10,
     after: &[
         &EBA1,
         &SINGLE_THREADING,
@@ -146,12 +137,12 @@ static EMA: Action = Action {
     label: "Algorithm Compaction Plunge",
     cast: Cast::Basic,
     plays: &[play(M1511, "1511316 AM_Sp_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..IN_COMPACTION
 };
 static EMA_SWAP_IN: Action =
-    Action { cast_position: MIDAIR, holds: &[&ALGORITHM_COMPACTION], ..on_input(&EMA, Input::SwapIn) };
+    Action { cast_position: Midair, holds: &[&ALGORITHM_COMPACTION], ..on_input(&EMA, Input::SwapIn) };
 static EDC: Action = Action {
     label: "Algorithm Compaction",
     cast: Cast::DodgeCounter,
@@ -162,15 +153,15 @@ static SINGLE_THREADING: Action = Action {
     label: "Single Threading",
     cast: Cast::Heavy,
     plays: &[play(M1511, "1511315 AM_Sp_H_Attack01")],
-    input_priority: Some(1),
+    input_priority: 1,
     ..IN_COMPACTION
 };
 static DUAL_THREADING: Action = Action {
     label: "Dual Threading",
     cast: Cast::Heavy,
     plays: &[play(M1511, "1511305 AM_Sp_H_Attack01_Ult")],
-    input_priority: Some(2),
-    needs: &[Need::Least(Bar::Forte2, FULL_BAR)],
+    input_priority: 2,
+    needs: &[Need::Least(Forte2, FULL_BAR)],
     gear: Gear { at_cast: &[Change { gives: &[own(&MULTI_THREADING_READY)], ..CHANGE }], ..BUFF },
     ..IN_COMPACTION
 };
@@ -178,7 +169,7 @@ const MULTI_THREADING_DEF: Action = Action {
     label: "Multi-threading",
     cast: Cast::Heavy,
     plays: &[play(M1511, "1511306 AM_Sp_H_Attack02_End_2")],
-    input_priority: Some(3),
+    input_priority: 3,
     after: &[&DUAL_THREADING],
     holds: &[&MULTI_THREADING_READY],
     bullets: &[
@@ -199,12 +190,12 @@ const MULTI_THREADING_DEF: Action = Action {
 static MULTI_THREADING: Action = MULTI_THREADING_DEF;
 const WITH_SQL: Action = Action {
     plays: &[play(M1511, "1511306 AM_Sp_H_Attack02_End_2").first_hits(0)],
-    casts: &[(Kind::Stamina, -2000.0)],
-    input_priority: Some(4),
+    casts: &[(Stamina, -2000.0)],
+    input_priority: 4,
     ..MULTI_THREADING_DEF
 };
 const fn sql_hits(mv: f64) -> [Bullet; 4] {
-    let hit = Bullet { mv: Some(mv), gives: &[(Kind::Energy, 250.0), (Kind::Offtune, 16920.0)], ..HACKS };
+    let hit = Bullet { mv: Some(mv), gives: &[(Energy, 250.0), (Offtune, 16920.0)], ..HACKS };
     [
         Bullet { at: At::Frame(38), ..hit },
         Bullet { at: At::Frame(43), ..hit },
@@ -246,8 +237,8 @@ static PAYLOAD: Action = Action {
         Bullet { at: At::Hit(2), ..HACKS },
         Bullet {
             at: At::Frame(26),
-            element: Some(ANY),
-            kind: Some(ANY),
+            element: NONE,
+            kind: NONE,
             at_hit: &[Change { gives: &[own(&PULSE_READY)], ..CHANGE }],
             ..BULLET
         },
@@ -273,7 +264,7 @@ static PULSE_INTERFERENCE: Action = Action {
     label: "Pulse Interference",
     cast: Cast::Skill,
     plays: &[play(M1511, "1511101 AM_Skill02"), play(M1511, "1511101 AM_Skill03_End")],
-    casts: &[(Kind::Forte1, 0.0)],
+    casts: &[(Forte1, 0.0)],
     holds: &[&PULSE_READY],
     gear: Gear {
         on_cast: Some(|f| {
@@ -292,10 +283,10 @@ static PULSE_INTERFERENCE: Action = Action {
 static DEADLOCK: Action = Action {
     label: "Deadlock",
     cast: Cast::Skill,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1511, "1511200 AM_Skill05")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, FULL_BAR)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, FULL_BAR)],
     bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }],
     gear: Gear {
         at_cast: &[Change {
@@ -310,8 +301,8 @@ static DEADLOCK: Action = Action {
 
 const OVERRIDE_DEF: Action = Action {
     cast: Cast::Liberation,
-    kind: Some(HEAVY),
-    empties: [true, false, false],
+    kind: HEAVY,
+    empties: &[Forte1],
     shared_cooldown: Some(&OVERRIDE_COOLDOWN),
     gear: Gear {
         on_cast: Some(|f| f.reset_cooldown(&DEADLOCK, i32::MAX / 2)),
@@ -333,14 +324,14 @@ static OVERRIDE: Action = Action {
 static OLD_NET_OVERRIDE: Action = Action {
     label: "Old Net Deep Dive: Override",
     plays: &[play(M1511, "1511400 AM_Burst01"), play(M1511, "1511400 AM_Burst01_Ex 54ed058a")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&OLD_NET_READY],
     ..OVERRIDE_DEF
 };
 const SPOOFING_PROGRAM: Action = Action {
     end_skill: Some(0),
     node: Node::Liberation,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     bullets: &[Bullet { mv: Some(7953.0), ..BULLET }],
     ..LUCY_ACTION
 };
@@ -348,7 +339,7 @@ static PING: Action = Action { label: "Liberation - Spoofing Program: Ping", ..S
 static SYNAPSE_BURNOUT: Action = Action { label: "Liberation - Spoofing Program: Synapse Burnout", ..SPOOFING_PROGRAM };
 static CRIPPLE_MOVEMENT: Action = Action {
     label: "Liberation - Spoofing Program: Cripple Movement",
-    kind: Some(HACK),
+    kind: HACK,
     scaling: Scaling::Tune,
     bullets: &[Bullet { mv: Some(91183.0), ..BULLET }],
     ..SPOOFING_PROGRAM
@@ -378,7 +369,7 @@ static OUTDATED_HALLUCINATION: Gear = Gear {
     at_cast: &[Change {
         when: Trigger::Action(&[&PULSE_INTERFERENCE]),
         takes: &[own(&OUTDATED_HALLUCINATION)],
-        gains: Some(Gain { forte: [2000.0, 0.0, 0.0], ..GAIN }),
+        gains: &[(Forte1, 2000.0)],
         ..CHANGE
     }],
     ..BUFF
@@ -393,7 +384,7 @@ static DIGITAL_HANDSHAKE: Gear = Gear {
         }),
         ..TICK
     }),
-    lost_on: Some(Trigger::Cast(&[Cast::Liberation])),
+    lost_on: Trigger::Cast(&[Cast::Liberation]),
     on_dealt: Some(shake_hands),
     ..BUFF
 };
@@ -438,7 +429,7 @@ const CRASH: Bullet = Bullet { mv: Some(6839.0), ..BULLET };
 static DATA_CRASH: Action = Action {
     label: "Data Crash",
     cast: Cast::HackResponse,
-    kind: Some(HACK),
+    kind: HACK,
     node: Node::Forte,
     scaling: Scaling::Tune,
     end_skill: Some(0),
@@ -465,7 +456,7 @@ static S2: Gear = Gear {
 static S2_PULSE: Action = Action {
     label: "Skill - Pulse Interference (S2 Additional)",
     node: Node::Skill,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     bullets: &[Bullet { mv: Some(45000.0), ..BULLET }],
     gear: Gear {
         at_end: &[Change { gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)], ..CHANGE }],
@@ -588,11 +579,11 @@ static ADAM_SMASHER_LUCY: Action = Action {
     label: "Adam Smasher",
     mainslot: Some(&ADAM_SMASHER_MAINSLOT.gear),
     cooldown: Some(60 * 20),
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&LUCY_RESONATOR.gear],
     element: SPECTRO,
     scaling: Scaling::Atk,
-    bullets: &[Bullet { mv: Some(27360.0), gives: &[(Kind::Energy, 380.0)], ..BULLET }],
+    bullets: &[Bullet { mv: Some(27360.0), gives: &[(Energy, 380.0)], ..BULLET }],
     ..INSTA_SUMMON
 };
 

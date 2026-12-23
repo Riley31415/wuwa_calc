@@ -1,5 +1,6 @@
 use super::fight::{Fight, Wait};
-use super::frames::{BANKS, Kind, Play};
+use super::frames::{Kind, Play};
+use super::gauges::Bars;
 use super::gear::{BUFF, Change, G, Gear, Hook};
 use super::made::Made;
 use super::stamina::Rate;
@@ -14,6 +15,8 @@ pub enum Timing {
     Commit(i32),
     Hit(i32),
     Instant,
+    // Unwritten: at its last commit.
+    Implied,
 }
 // How a press takes the clock: a summon plays to its end uncut, a background one beside the fight.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -21,6 +24,8 @@ pub enum Pace {
     Pressed,
     Summon,
     Background,
+    // As its cast and input have it.
+    Any,
 }
 
 pub const INPUT_PRECISION: i32 = 10;
@@ -44,9 +49,9 @@ pub struct Bullet {
     pub commit: Option<i32>,
     pub mv: Option<f64>,
     pub gives: &'static [(Kind, f64)],
-    pub element: Option<Tag>,
-    pub kind: Option<Tag>,
-    pub subtype: Option<Tag>,
+    pub element: Tag,
+    pub kind: Tag,
+    pub subtype: Tag,
     pub at_hit: &'static [Change],
     pub on_hit: Option<Hook>,
     pub every_hit: Option<Hook>,
@@ -56,9 +61,9 @@ pub const BULLET: Bullet = Bullet {
     commit: None,
     mv: None,
     gives: &[],
-    element: None,
-    kind: None,
-    subtype: None,
+    element: ANY,
+    kind: ANY,
+    subtype: ANY,
     at_hit: &[],
     on_hit: None,
     every_hit: None,
@@ -77,19 +82,10 @@ pub struct Blocks {
 pub const BLOCKS: Blocks =
     Blocks { swap: None, morph: None, arrival: None, input: None, dodge: None, tune_break: None };
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Bar {
-    Concerto,
-    Forte1,
-    Forte2,
-    Forte3,
-    Offtune,
-    Stamina,
-}
 #[derive(Clone, Copy)]
 pub enum Need {
-    Least(Bar, f64),
-    Most(Bar, f64),
+    Least(Kind, f64),
+    Most(Kind, f64),
 }
 
 // Presses that name one spend it together. `upgrade`: while this is held, these frames and charges instead.
@@ -115,7 +111,7 @@ pub struct Action {
     pub cast: Cast,
     pub subcast: Cast,
     pub element: Tag,
-    pub kind: Option<Tag>,
+    pub kind: Tag,
     pub subtype: Tag,
     pub scaling: Scaling,
     pub node: Node,
@@ -128,17 +124,18 @@ pub struct Action {
     pub break_point: Option<i32>,
     pub end_skill: Option<i32>,
     pub field_frames: Option<i32>,
-    pub anim_priority: Option<&'static [(i32, i32)]>,
-    pub cast_priority: Option<i32>,
+    pub anim_priority: &'static [(i32, i32)],
+    // 0: none of its own.
+    pub cast_priority: i32,
     pub blocks: Blocks,
     pub qte_frames: Option<i32>,
     pub timestop: Option<(i32, i32)>,
     pub motion_stop: Option<(i32, i32)>,
     pub casts: &'static [(Kind, f64)],
     // The cast empties these Forte bars before it gives.
-    pub empties: [bool; 3],
+    pub empties: &'static [Kind],
     // What its data gives one Forte bar goes on another, or on none.
-    pub renames: &'static [(Kind, Option<Kind>)],
+    pub renames: &'static [(Kind, Kind)],
     pub stamina_gains: &'static [(i32, f64)],
     pub stamina_rate: &'static [Rate],
     pub cooldown: Option<i32>,
@@ -146,21 +143,21 @@ pub struct Action {
     pub shared_cooldown: Option<&'static Cooldown>,
     // What it spends on the cooldown, where not the cooldown's own frames.
     pub cooldown_frames: Option<i32>,
-    pub input: Option<Input>,
+    pub input: Input,
     // Listed on these as well.
     pub also: &'static [Input],
-    pub input_priority: Option<i32>,
+    pub input_priority: i32,
     pub after: &'static [&'static Action],
     // Any press of one of these casts does for `after`.
     pub after_casts: &'static [Cast],
     pub not_after: &'static [&'static Action],
-    pub cast_position: Option<Position>,
+    pub cast_position: Position,
     pub holds: &'static [G],
     pub lacks: &'static [G],
     pub needs: &'static [Need],
-    pub end_position: Option<Position>,
+    pub end_position: Position,
     pub keeps_chain: bool,
-    pub pace: Option<Pace>,
+    pub pace: Pace,
     // The echo this is the cast of: skipped where another is worn.
     pub mainslot: Option<G>,
     // The press this is the same move as, on another input or frames.
@@ -179,7 +176,7 @@ pub const ACTION: Action = Action {
     cast: Cast::None,
     subcast: Cast::None,
     element: ANY,
-    kind: None,
+    kind: ANY,
     subtype: ANY,
     scaling: Scaling::None,
     node: Node::None,
@@ -190,14 +187,14 @@ pub const ACTION: Action = Action {
     break_point: None,
     end_skill: None,
     field_frames: None,
-    anim_priority: None,
-    cast_priority: None,
+    anim_priority: &[],
+    cast_priority: 0,
     blocks: BLOCKS,
     qte_frames: None,
     timestop: None,
     motion_stop: None,
     casts: &[],
-    empties: [false; 3],
+    empties: &[],
     renames: &[],
     stamina_gains: &[],
     stamina_rate: &[],
@@ -205,19 +202,19 @@ pub const ACTION: Action = Action {
     charges: 1,
     shared_cooldown: None,
     cooldown_frames: None,
-    input: None,
+    input: Input::Any,
     also: &[],
-    input_priority: None,
+    input_priority: 0,
     after: &[],
     after_casts: &[],
     not_after: &[],
-    cast_position: None,
+    cast_position: Position::Any,
     holds: &[],
     lacks: &[],
     needs: &[],
-    end_position: None,
+    end_position: Position::Any,
     keeps_chain: false,
-    pace: None,
+    pace: Pace::Any,
     mainslot: None,
     form_of: None,
     inherits: false,
@@ -228,12 +225,12 @@ pub const ACTION: Action = Action {
 };
 // The same press on another input, its conditions written anew.
 pub const fn on_input(of: &'static Action, input: Input) -> Action {
-    Action { form_of: Some(of), inherits: true, input: Some(input), input_priority: of.input_priority, ..ACTION }
+    Action { form_of: Some(of), inherits: true, input, input_priority: of.input_priority, ..ACTION }
 }
 impl Action {
     // The same press on another input, on the same conditions.
     pub fn also_on(&'static self, input: Input) -> &'static Action {
-        Box::leak(Box::new(Action { form_of: Some(self), input: Some(input), ..self.settled().clone() }))
+        Box::leak(Box::new(Action { form_of: Some(self), input, ..self.settled().clone() }))
     }
     fn settled(&'static self) -> &'static Action {
         if !self.inherits {
@@ -257,19 +254,12 @@ impl Action {
     pub fn press(&'static self) -> P {
         self.press.get_or(|| Press::new(self.settled()))
     }
-    fn renamed(&self, kind: Kind) -> Option<Kind> {
-        self.renames.iter().find(|(from, _)| *from == kind).map_or(Some(kind), |(_, to)| *to)
+    fn renamed(&self, kind: Kind) -> Kind {
+        self.renames.iter().find(|(from, _)| *from == kind).map_or(kind, |(_, to)| *to)
     }
-    fn renamed_gives(&self, of: [f64; BANKS]) -> [f64; BANKS] {
-        if self.renames.is_empty() {
-            return of;
-        }
-        let mut out = [0.0; BANKS];
-        for kind in [Kind::Energy, Kind::Concerto, Kind::Forte1, Kind::Forte2, Kind::Forte3, Kind::Offtune] {
-            if let Some(k) = self.renamed(kind).and_then(Kind::bank) {
-                out[k] += of[kind.bank().unwrap()];
-            }
-        }
+    fn renamed_gives(&self, of: &[(Kind, f64)]) -> Bars {
+        let mut out = Bars::NONE;
+        of.iter().for_each(|&(kind, n)| out[self.renamed(kind)] += n);
         out
     }
     // The talent it levels with: its cast's, unless the kit names another.
@@ -302,11 +292,12 @@ impl Action {
     }
 }
 
+#[derive(Default)]
 pub struct Shot {
     pub at: i32,
     pub commit: i32,
     pub mv: f64,
-    pub gives: [f64; BANKS],
+    pub gives: Bars,
     pub word: u32,
     pub at_hit: &'static [Change],
     pub on_hit: Option<Hook>,
@@ -332,7 +323,8 @@ pub struct Press {
     pub end_skill: i32,
     pub field_frames: i32,
     pub anim_priority: Vec<(i32, i32)>,
-    pub cast_priority: Option<i32>,
+    // 0: weighed against nothing.
+    pub cast_priority: i32,
     pub swap: i32,
     pub morph: i32,
     pub arrival: i32,
@@ -344,9 +336,8 @@ pub struct Press {
     // From and length.
     pub timestop: (i32, i32),
     pub motion_stop: (i32, i32),
-    pub gives: [f64; BANKS],
-    pub empties: [bool; 3],
-    pub stamina: f64,
+    pub gives: Bars,
+    pub empties: Vec<Kind>,
     pub stamina_gains: Vec<(i32, f64)>,
     pub stamina_rate: Vec<Rate>,
     pub cooldown: Option<Recharge>,
@@ -356,7 +347,7 @@ pub struct Press {
     pub after_casts: &'static [Cast],
     pub conditions: bool,
     pub chain_bound: bool,
-    pub end_position: Option<Position>,
+    pub end_position: Position,
     pub pace: Pace,
     pub swap_out: bool,
     pub plain_swap: bool,
@@ -370,65 +361,54 @@ fn sorted(frames: impl Iterator<Item = i32>) -> Vec<i32> {
     frames.sort_unstable();
     frames
 }
-fn gives(of: &[(Kind, f64)]) -> [f64; BANKS] {
-    let mut out = [0.0; BANKS];
-    for (kind, n) in of {
-        if let Some(k) = kind.bank() {
-            out[k] = *n;
-        }
-    }
-    out
-}
 
-struct CastDefaults {
-    input: Input,
-    kind: Tag,
-    priority: Option<i32>,
-}
-fn cast_defaults(cast: Cast) -> CastDefaults {
-    let of = |input, kind, priority| CastDefaults { input, kind, priority };
+// The input, type and priority a cast has where nothing says otherwise.
+fn cast_defaults(cast: Cast) -> (Input, Tag, i32) {
     match cast {
-        Cast::Basic => of(Input::Basic, BASIC, Some(2)),
-        Cast::DodgeCounter => of(Input::Basic, BASIC, None),
-        Cast::Heavy => of(Input::BasicHold, HEAVY, None),
-        Cast::Skill => of(Input::Skill, SKILL, None),
-        Cast::Liberation => of(Input::Liberation, LIBERATION, Some(10)),
-        Cast::Intro => of(Input::Intro, INTRO, Some(11)),
-        Cast::Outro => of(Input::SwapOut, ANY, None),
-        Cast::PerfectDodge => of(Input::PerfectDodge, ANY, None),
-        Cast::GroundDodge | Cast::AirDodge => of(Input::Dodge, ANY, None),
-        Cast::Jump => of(Input::Jump, ANY, None),
-        _ => of(Input::None, ANY, None),
+        Cast::Basic => (Input::Basic, BASIC, 2),
+        Cast::DodgeCounter => (Input::Basic, BASIC, 0),
+        Cast::Heavy => (Input::BasicHold, HEAVY, 0),
+        Cast::Skill => (Input::Skill, SKILL, 0),
+        Cast::Liberation => (Input::Liberation, LIBERATION, 10),
+        Cast::Intro => (Input::Intro, INTRO, 11),
+        Cast::Outro => (Input::SwapOut, ANY, 0),
+        Cast::PerfectDodge => (Input::PerfectDodge, ANY, 0),
+        Cast::GroundDodge | Cast::AirDodge => (Input::Dodge, ANY, 0),
+        Cast::Jump => (Input::Jump, ANY, 0),
+        _ => (Input::None, ANY, 0),
     }
 }
 
 impl Press {
     fn new(a: &'static Action) -> Press {
-        let cast = cast_defaults(a.cast);
+        let (default_input, kind, priority) = cast_defaults(a.cast);
         let all: Vec<Play> = a.plays.iter().map(|p| p.settled()).collect();
         // What another body deals gives its hits alone.
         let plays: Vec<Play> = all.iter().copied().filter(|p| !p.is_apart()).collect();
         let (first, last) = (plays.first(), plays.last());
         let end_skill = a.end_skill.or(last.map(|p| p.end_skill)).unwrap_or(0);
-        let anim_priority = a.anim_priority.map_or_else(|| Self::levels(&plays), <[_]>::to_vec);
-        let shots = Self::shots(a, &all, cast.kind);
-        let midair_basic = a.cast == Cast::Basic && a.cast_position == Some(Position::Midair);
-        let input = a.input.unwrap_or(if a.mainslot.is_some() { Input::Echo } else { cast.input });
+        let anim_priority = if a.anim_priority.is_empty() { Self::levels(&plays) } else { a.anim_priority.to_vec() };
+        let shots = Self::shots(a, &all, kind);
+        let midair_basic = a.cast == Cast::Basic && a.cast_position == Position::Midair;
+        let input = match a.input {
+            Input::Any if a.mainslot.is_some() => Input::Echo,
+            Input::Any => default_input,
+            own => own,
+        };
 
-        let mut casts = [0.0; BANKS];
-        let (mut empties, mut stamina) = (a.empties, 0.0);
+        let mut casts = Bars::NONE;
+        let mut empties = a.empties.to_vec();
         let data = first.into_iter().flat_map(|p| p.on_cast.iter().copied());
-        let data = data.filter_map(|(kind, n)| Some((a.renamed(kind)?, n)));
+        let data = data.map(|(kind, n)| (a.renamed(kind), n));
         for (kind, amount) in data.chain(a.casts.iter().map(|&(kind, n)| (kind, Some(n)))) {
-            match (kind.bank(), amount) {
-                (Some(k), Some(n)) => casts[k] = n,
-                (Some(k), None) => empties[k - 2] = true,
-                (None, n) if kind == Kind::Stamina => stamina = n.unwrap(),
-                _ => {}
+            match amount {
+                Some(n) if kind == Kind::Offtune => casts[Kind::DirectOfftune] = n,
+                Some(n) => casts[kind] = n,
+                None => empties.push(kind),
             }
         }
         if a.cast == Cast::Outro && !a.casts.iter().any(|&(kind, _)| kind == Kind::Concerto) {
-            casts[1] = -FULL_CONCERTO;
+            casts[Kind::Concerto] = -FULL_CONCERTO;
         }
 
         let span = |stop: Option<(i32, i32)>| stop.map_or((0, 0), |(from, to)| (from, to - from));
@@ -448,10 +428,10 @@ impl Press {
 
         let mut needs = a.needs.to_vec();
         if a.cast == Cast::Outro {
-            needs.push(Need::Least(Bar::Concerto, -casts[1]));
+            needs.push(Need::Least(Kind::Concerto, -casts[Kind::Concerto]));
         }
-        if stamina < 0.0 {
-            needs.push(Need::Least(Bar::Stamina, 2.0));
+        if casts[Kind::Stamina] < 0.0 {
+            needs.push(Need::Least(Kind::Stamina, 2.0));
         }
         let after_dodge = a.cast == Cast::DodgeCounter;
         let after_casts = if after_dodge && a.after.is_empty() && a.after_casts.is_empty() {
@@ -459,8 +439,10 @@ impl Press {
         } else {
             a.after_casts
         };
-        let chain_bound =
-            !a.after.is_empty() || !after_casts.is_empty() || !a.not_after.is_empty() || a.cast_position.is_some();
+        let chain_bound = !a.after.is_empty()
+            || !after_casts.is_empty()
+            || !a.not_after.is_empty()
+            || a.cast_position != Position::Any;
         let swap_out = a.cast == Cast::Outro || input == Input::SwapOut;
         let recharge = a.cooldown.or(first.and_then(|p| p.cooldown)).filter(|&n| n > 0).map(|frames| Recharge {
             key: a.root() as *const Action as usize,
@@ -492,10 +474,12 @@ impl Press {
             end_skill,
             field_frames: a.field_frames.or(last.and_then(|p| p.field_frames)).unwrap_or(end_skill),
             anim_priority,
-            cast_priority: a
-                .cast_priority
-                .or(first.and_then(|p| p.cast_priority))
-                .or(if midair_basic || input == Input::None { None } else { cast.priority }),
+            cast_priority: match (a.cast_priority, first.map_or(0, |p| p.cast_priority)) {
+                (0, 0) if midair_basic || input == Input::None => 0,
+                (0, 0) => priority,
+                (0, data) => data,
+                (own, _) => own,
+            },
             swap,
             morph,
             arrival: a.blocks.arrival.unwrap_or(morph),
@@ -508,18 +492,21 @@ impl Press {
             motion_stop,
             gives: casts,
             empties,
-            stamina,
             stamina_gains: plays.iter().flat_map(|p| p.stamina).chain(a.stamina_gains).copied().collect(),
             stamina_rate: plays.iter().flat_map(|p| p.stamina_rate).chain(a.stamina_rate).copied().collect(),
             cooldown: shared.or(recharge),
             input,
-            input_priority: a.input_priority.unwrap_or(if after_dodge { 10 } else { 0 }),
+            input_priority: if after_dodge && a.input_priority == 0 { 10 } else { a.input_priority },
             conditions: chain_bound || !needs.is_empty() || !a.holds.is_empty() || !a.lacks.is_empty(),
             needs,
             after_casts,
             chain_bound,
-            end_position: a.end_position.or((a.cast == Cast::Intro).then_some(Position::Grounded)),
-            pace: a.pace.unwrap_or(if background { Pace::Background } else { Pace::Pressed }),
+            end_position: a.end_position.or(if a.cast == Cast::Intro { Position::Grounded } else { Position::Any }),
+            pace: match a.pace {
+                Pace::Any if background => Pace::Background,
+                Pace::Any => Pace::Pressed,
+                own => own,
+            },
             swap_out,
             plain_swap: swap_out && a.cast != Cast::Outro,
         }
@@ -542,30 +529,20 @@ impl Press {
         out
     }
     fn shots(a: &Action, plays: &[Play], kind: Tag) -> Vec<Shot> {
-        let own_kind = a.kind.unwrap_or(kind);
-        let word = |element: Option<Tag>, kind: Option<Tag>, subtype: Option<Tag>| {
-            element.unwrap_or(a.element).0 | kind.unwrap_or(own_kind).0 | subtype.unwrap_or(a.subtype).0
+        let kind = a.kind.or(kind);
+        let word = |element: Tag, own: Tag, subtype: Tag| {
+            Tag::word(element.or(a.element), own.or(kind), subtype.or(a.subtype))
         };
-        let shot = |at, commit, mv, gives, word| Shot {
-            at,
-            commit,
-            mv,
-            gives,
-            word,
-            at_hit: &[],
-            on_hit: None,
-            every_hit: None,
-        };
+        let shot = |at, commit, mv, gives, word| Shot { at, commit, mv, gives, word, ..Shot::default() };
         let hits = plays.iter().flat_map(|p| p.hits);
         let mut shots: Vec<Shot> =
-            hits.map(|h| shot(h.at, h.commit, h.mv, a.renamed_gives(h.gives), word(None, None, None))).collect();
+            hits.map(|h| shot(h.at, h.commit, h.mv, a.renamed_gives(h.gives), word(ANY, ANY, ANY))).collect();
         let placed = |kind: Kind| a.bullets.iter().any(|b| matches!(b.at, At::Effect(k) if k == kind));
         let effects = || plays.iter().flat_map(|p| p.effects);
         for &(kind, rows) in effects().filter(|(kind, _)| !placed(*kind)) {
             for &(frame, amount) in rows {
-                let bank = a.renamed(kind).and_then(Kind::bank);
-                if let (Some(k), Some(s)) = (bank, shots.iter_mut().find(|s| s.at == frame)) {
-                    s.gives[k] += amount;
+                if let Some(s) = shots.iter_mut().find(|s| s.at == frame) {
+                    s.gives[a.renamed(kind)] += amount;
                 }
             }
         }
@@ -577,7 +554,7 @@ impl Press {
                 At::Hit(n) => &mut shots[if n > 0 { n as usize - 1 } else { (data as i32 + n) as usize }],
                 At::Frame(frame) => {
                     let tags = word(b.element, b.kind, b.subtype);
-                    shots.push(shot(frame, b.commit.unwrap_or(frame), 0.0, [0.0; BANKS], tags));
+                    shots.push(shot(frame, b.commit.unwrap_or(frame), 0.0, Bars::NONE, tags));
                     shots.last_mut().unwrap()
                 }
                 At::Effect(kind) => {
@@ -585,15 +562,14 @@ impl Press {
                     used.push(kind);
                     let rows = effects().filter(|(k, _)| *k == kind).flat_map(|(_, rows)| rows.iter());
                     let &(frame, amount) = rows.clone().nth(nth).expect("the data has no such effect left");
-                    let moved: Vec<_> = a.renamed(kind).map(|kind| (kind, amount)).into_iter().collect();
-                    shots.push(shot(frame, frame, 0.0, gives(&moved), 0));
+                    shots.push(shot(frame, frame, 0.0, Bars::of(&[(a.renamed(kind), amount)]), 0));
                     shots.last_mut().unwrap()
                 }
             };
             own.commit = b.commit.unwrap_or(own.commit);
             own.mv = b.mv.unwrap_or(own.mv);
             for &(kind, n) in b.gives {
-                own.gives[kind.bank().unwrap()] = n;
+                own.gives[kind] = n;
             }
             (own.at_hit, own.on_hit, own.every_hit) = (b.at_hit, b.on_hit, b.every_hit);
         }
@@ -605,7 +581,7 @@ impl Press {
                 at_hit: b.at_hit,
                 on_hit: b.on_hit,
                 every_hit: b.every_hit,
-                ..shot(s.at + frames, s.commit, b.mv.unwrap_or(0.0), gives(b.gives), tags)
+                ..shot(s.at + frames, s.commit, b.mv.unwrap_or(0.0), Bars::of(b.gives), tags)
             };
             shots = shots.into_iter().flat_map(|s| [behind(&s), s].into_iter().rev()).collect();
             shots.sort_by_key(|s| s.at);
@@ -628,7 +604,12 @@ impl Press {
     }
     pub fn priority_at(&self, frame: i32) -> i32 {
         let level = self.anim_priority.iter().take_while(|(from, _)| *from <= frame).last();
-        level.map_or(self.cast_priority.unwrap_or(0), |(_, tier)| *tier)
+        level.map_or(self.cast_priority, |(_, tier)| *tier)
+    }
+    // The next frame it may give way to something else from.
+    pub fn level_ends(&self, frame: i32) -> i32 {
+        let turns = self.anim_priority.iter().map(|(from, _)| *from).chain([self.chain_frame, self.end_skill]);
+        turns.filter(|&at| at > frame).min().unwrap_or(NEVER)
     }
     pub fn blocked_until(&self, next: &Press) -> i32 {
         let mut out = 0;
@@ -665,7 +646,10 @@ impl Press {
     }
     pub fn gives_way_to(&self, next: &Press, frame: i32) -> bool {
         let cuts = next.input != Input::None && !next.swap_out;
-        let Some(cast) = next.cast_priority.filter(|_| cuts) else { return true };
+        let cast = next.cast_priority;
+        if !cuts || cast == 0 {
+            return true;
+        }
         if self.end_skill != 0 && frame >= self.end_skill {
             return true;
         }
@@ -690,12 +674,12 @@ impl Press {
     }
 
     // The frames it takes when cut there: how many of its own, then how many past its end.
-    pub fn cost(&self, timing: Option<Timing>) -> (i32, i32) {
+    pub fn cost(&self, timing: Timing) -> (i32, i32) {
         let (aim, delay) = match (self.pace, timing) {
             (Pace::Background, _) => (0, 0),
-            (Pace::Summon, _) | (_, None) => (self.end_skill, 0),
-            (_, Some(Timing::Instant)) => (0, INPUT_PRECISION),
-            (_, Some(t)) => (self.target(t), INPUT_PRECISION),
+            (Pace::Summon, _) | (_, Timing::Implied) => (self.end_skill, 0),
+            (_, Timing::Instant) => (0, INPUT_PRECISION),
+            (_, t) => (self.target(t), INPUT_PRECISION),
         };
         let own = aim.min(self.end_skill);
         (own, aim - own + delay)
@@ -704,6 +688,7 @@ impl Press {
         let (n, frames) = match timing {
             Timing::Hit(n) => (n, &self.hits),
             Timing::Commit(n) => (n, &self.commits),
+            Timing::Implied => return self.cut_frame,
             Timing::Instant => return 0,
         };
         let at = if n > 0 { n - 1 } else { frames.len() as i32 - 1 + n };
@@ -719,7 +704,7 @@ impl Press {
     }
     // What it takes of the game clock, its own timestop left out.
     pub fn free_length(&self) -> i32 {
-        let (own, past) = self.cost(None);
+        let (own, past) = self.cost(Timing::Implied);
         own - split_stop(self.timestop, own, own + past).0 + past
     }
 }

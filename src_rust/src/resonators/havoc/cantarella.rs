@@ -13,15 +13,14 @@ use crate::weapons::rectifier::{LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 const HAVOC_ACTION: Action = Action { element: HAVOC, scaling: Scaling::Atk, ..ACTION };
-const KIT_ACTION: Action = Action { renames: &[(Kind::Forte2, None)], ..HAVOC_ACTION };
+const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..HAVOC_ACTION };
 const BASIC_ATTACK: Action = Action { cast: Cast::Basic, ..KIT_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
 
 static MIRAGE: Gear = Gear {
     name: "Cantarella: Mirage",
     duration: Duration::Frames(60 * 8),
     pays: &[Pay { when: Trigger::Held(&S4), stats: &[(HealingBonus, 25.0, ANY)], by: Some(&S4), ..PAY }],
-    lost_after: Some(Trigger::If(|f| f.forte(1) <= 0.0)),
+    lost_after: Trigger::If(|f| f.forte(1) <= 0.0),
     lost_with_it: &[&STING_NEXT[0], &STING_NEXT[1]],
     ..BUFF
 };
@@ -31,50 +30,50 @@ static STING_NEXT: [Gear; 2] = [BUFF; 2];
 const BA1_DEF: Action = Action {
     label: "Illusion Collapse 1",
     plays: &[play(M1607, "1607001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..BASIC_ATTACK
 };
 static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&BA1), ..BA1_DEF };
+static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Illusion Collapse 2",
     plays: &[play(M1607, "1607002 AM_Attack02")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA1],
     ..BASIC_ATTACK
 };
 static BA3: Action = Action {
     label: "Illusion Collapse 3",
     plays: &[play(M1607, "1607003 AM_Attack03")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA2, &RIPPLE, &RIPPLE_REBIRTH],
-    bullets: &[Bullet { at: At::Hit(1), gives: &[(Kind::Forte1, 1.0)], ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], ..BULLET }],
     ..BASIC_ATTACK
 };
 const MA_DEF: Action = Action {
     label: "Illusion Collapse Plunge",
     plays: &[play(M1607, "1607111 AM_AirAttack_Start"), play(M1607, "1607111 AM_AirAttack_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..BASIC_ATTACK
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
-const TRANCE: &[Need] = &[Need::Least(Bar::Forte1, 1.0)];
+const TRANCE: &[Need] = &[Need::Least(Forte1, 1.0)];
 static DELUSIVE_DIVE: Action = Action {
     label: "Delusive Dive",
     cast: Cast::Heavy,
     plays: &[play(M1607, "1607101 AM_H_Attack03")],
-    casts: &[(Kind::Stamina, -2000.0)],
-    end_position: Some(Position::Midair),
+    casts: &[(Stamina, -2000.0)],
+    end_position: Midair,
     needs: TRANCE,
     gear: Gear { at_cast: &[Change { gives: &[own(&MIRAGE)], ..CHANGE }], ..BUFF },
     ..KIT_ACTION
 };
 const PAYS_MIDAIR: Gear = Gear {
     on_cast: Some(|f| {
-        if f.me().position == Some(Position::Midair) {
+        if f.me().position == Midair {
             f.add_stamina(-500.0);
         }
     }),
@@ -82,10 +81,10 @@ const PAYS_MIDAIR: Gear = Gear {
 };
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 const SPENDS_TRANCE: Bullet =
-    Bullet { at: At::Hit(1), gives: &[(Kind::Forte1, -1.0), (Kind::Forte2, 1.0)], at_hit: HEALS_SELF, ..BULLET };
+    Bullet { at: At::Hit(1), gives: &[(Forte1, -1.0), (Forte2, 1.0)], at_hit: HEALS_SELF, ..BULLET };
 const PHANTOM_STING: Action = Action {
     node: Node::Forte,
-    input_priority: Some(3),
+    input_priority: 3,
     needs: TRANCE,
     holds: &[&MIRAGE],
     bullets: &[SPENDS_TRANCE],
@@ -95,11 +94,11 @@ const PHANTOM_STING: Action = Action {
 const STING1_DEF: Action = Action {
     label: "Phantom Sting 1",
     plays: &[play(M1607, "1607011 AM_Sp_Attack01")],
-    input_priority: Some(2),
+    input_priority: 2,
     ..PHANTOM_STING
 };
 static STING1: Action = STING1_DEF;
-static STING1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&STING1), ..STING1_DEF };
+static STING1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&STING1), ..STING1_DEF };
 static STING2: Action = Action {
     label: "Phantom Sting 2",
     plays: &[play(M1607, "1607012 AM_Sp_Attack02")],
@@ -112,9 +111,9 @@ static STING3: Action = Action {
     plays: &[play(M1607, "1607013 AM_Sp_Attack03")],
     after: &[&STING2],
     bullets: &[
-        Bullet { subtype: Some(COORDINATED), ..SPENDS_TRANCE },
-        Bullet { at: At::Hit(2), subtype: Some(COORDINATED), ..BULLET },
-        Bullet { at: At::Hit(3), subtype: Some(COORDINATED), ..BULLET },
+        Bullet { subtype: COORDINATED, ..SPENDS_TRANCE },
+        Bullet { at: At::Hit(2), subtype: COORDINATED, ..BULLET },
+        Bullet { at: At::Hit(3), subtype: COORDINATED, ..BULLET },
     ],
     gear: Gear {
         at_cast: &[Change { plays: &[&STING_DREAMWEAVER, &STING_DREAMWEAVER, &STING_DREAMWEAVER], ..CHANGE }],
@@ -128,7 +127,7 @@ static GRACEFUL_STEP: Action = Action {
     label: "Graceful Step",
     cast: Cast::Skill,
     plays: &[play(M1607, "1607201 AM_Skill01")],
-    casts: &[(Kind::Concerto, 1000.0)],
+    casts: &[(Concerto, 1000.0)],
     ..KIT_ACTION
 };
 const LEAVES_DREAM: &[Change] = &[Change { gives: &[enemy(&HAZY_DREAM)], ..CHANGE }];
@@ -137,9 +136,9 @@ static FLICKERING_REVERIE: Action = Action {
     cast: Cast::Skill,
     subcast: Cast::Echo,
     plays: &[play(M1607, "1607210 AM_Skill02")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&MIRAGE],
-    casts: &[(Kind::Concerto, 1000.0), (Kind::Forte1, 0.0)],
+    casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
     gear: Gear { at_end: LEAVES_DREAM, ..BUFF },
     ..KIT_ACTION
 };
@@ -147,13 +146,13 @@ static PERCEPTION_DRAIN: Action = Action {
     label: "Perception Drain",
     cast: Cast::Skill,
     subcast: Cast::Echo,
-    kind: Some(BASIC),
+    kind: BASIC,
     node: Node::Forte,
     plays: &[play(M1607, "1607220 AM_Sp_Attack04")],
-    input_priority: Some(2),
-    needs: &[Need::Least(Bar::Forte2, 3.0)],
+    input_priority: 2,
+    needs: &[Need::Least(Forte2, 3.0)],
     holds: &[&MIRAGE],
-    casts: &[(Kind::Concerto, 1200.0), (Kind::Forte1, 0.0), (Kind::Forte2, -3.0)],
+    casts: &[(Concerto, 1200.0), (Forte1, 0.0), (Forte2, -3.0)],
     gear: Gear { at_cast: HEALS_SELF, at_end: LEAVES_DREAM, ..BUFF },
     ..KIT_ACTION
 };
@@ -162,7 +161,7 @@ static BENEATH_THE_SEA: Action = Action {
     label: "Beneath the Sea",
     cast: Cast::Liberation,
     subcast: Cast::Echo,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1607, "1607301 AM_Burst01")],
     gear: Gear {
         on_cast: Some(|f| {
@@ -175,7 +174,7 @@ static BENEATH_THE_SEA: Action = Action {
 };
 const DREAMWEAVER: Action = Action {
     node: Node::Liberation,
-    kind: Some(BASIC),
+    kind: BASIC,
     subtype: COORDINATED,
     end_skill: Some(4),
     bullets: &[Bullet { at: At::Frame(4), commit: Some(0), mv: Some(1454.0), ..BULLET }],
@@ -204,7 +203,7 @@ const RIPPLE_DEF: Action = Action {
 static RIPPLE: Action = RIPPLE_DEF;
 static RIPPLE_REBIRTH: Action = Action {
     label: "Ripple (Abyssal Rebirth)",
-    input_priority: Some(1),
+    input_priority: 1,
     shared_cooldown: Some(&REBIRTH_CD),
     gear: Gear { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
     ..RIPPLE_DEF
@@ -217,9 +216,9 @@ const TIDAL_SURGE_DEF: Action = Action {
     plays: &[play(M1607, "1607401 AM_Sp_SkillQTE")],
     holds: &[&MIRAGE],
     bullets: &[
-        Bullet { at: At::Hit(1), subtype: Some(COORDINATED), ..BULLET },
-        Bullet { at: At::Hit(2), subtype: Some(COORDINATED), ..BULLET },
-        Bullet { at: At::Hit(3), subtype: Some(COORDINATED), ..BULLET },
+        Bullet { at: At::Hit(1), subtype: COORDINATED, ..BULLET },
+        Bullet { at: At::Hit(2), subtype: COORDINATED, ..BULLET },
+        Bullet { at: At::Hit(3), subtype: COORDINATED, ..BULLET },
     ],
     gear: Gear { at_cast: &[SENDS_DREAMWEAVERS], ..BUFF },
     ..KIT_ACTION
@@ -227,7 +226,7 @@ const TIDAL_SURGE_DEF: Action = Action {
 static TIDAL_SURGE: Action = TIDAL_SURGE_DEF;
 static TIDAL_SURGE_REBIRTH: Action = Action {
     label: "Tidal Surge (Abyssal Rebirth)",
-    input_priority: Some(1),
+    input_priority: 1,
     shared_cooldown: Some(&REBIRTH_CD),
     gear: Gear { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..SENDS_DREAMWEAVERS }], ..BUFF },
     ..TIDAL_SURGE_DEF
@@ -243,7 +242,7 @@ static GENTLE_TENTACLES: Action = Action {
 static JOLT: Action = Action {
     label: "Jolt",
     node: Node::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     end_skill: Some(0),
     bullets: &[Bullet { mv: Some(19881.0), ..BULLET }],
     ..HAVOC_ACTION
@@ -280,9 +279,9 @@ static ABYSSAL_REBIRTH: Gear = Gear {
         }
         f.remove(&ABYSSAL_REBIRTH, 1);
         if f.active == f.who {
-            f.add_gain(&Gain { concerto: 600.0, ..GAIN });
+            f.gain(&[(Concerto, 600.0)]);
         } else {
-            f.bank_concerto(600.0);
+            f.bank_now(&[(Concerto, 600.0)]);
         }
     }),
     lost_with_it: &[&REBIRTH_ECHOES],
@@ -316,7 +315,7 @@ const SKILLS: Trigger = Trigger::Action(&[&GRACEFUL_STEP, &FLICKERING_REVERIE, &
 const ON_LIBERATION: Trigger = Trigger::Action(&[&BENEATH_THE_SEA]);
 static S1: Gear = Gear {
     name: "Cantarella S1: Embrace the Endless Waves",
-    at_cast: &[Change { when: SKILLS, gains: Some(Gain { forte: [1.0, 0.0, 0.0], ..GAIN }), ..CHANGE }],
+    at_cast: &[Change { when: SKILLS, gains: &[(Forte1, 1.0)], ..CHANGE }],
     stats: &[(MulMv, 50.0, ANY)],
     when: SKILLS,
     ..PIECE

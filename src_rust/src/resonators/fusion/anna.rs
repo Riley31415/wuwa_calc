@@ -16,15 +16,13 @@ use crate::weapons::rectifier::{NIGHTMARES_DESIRE, STRINGMASTER, WHISPERS_OF_SIR
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 const ANNA_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
 
 static ECLIPSE_PHANTOM: Gear = Gear { name: "Anna: Eclipse Phantom", ..BUFF };
 static BUD: Gear = Gear { name: "Anna: Bud of Desire", ..BUFF };
 static BLOODTHIRST: Gear = Gear { name: "Anna: Bloodthirst", max_stacks: 100, ..BUFF };
 const PHANTOM: &[G] = &[&ECLIPSE_PHANTOM];
 
-const PRELUDE: Action = Action { cast: Cast::Basic, input_priority: Some(1), lacks: PHANTOM, ..ANNA_ACTION };
+const PRELUDE: Action = Action { cast: Cast::Basic, input_priority: 1, lacks: PHANTOM, ..ANNA_ACTION };
 static DC: Action = Action {
     label: "Rosed Silverthorn",
     cast: Cast::DodgeCounter,
@@ -35,13 +33,13 @@ static DC: Action = Action {
 static BA1: Action = Action {
     label: "Thornrose Prelude 1",
     plays: &[play(M1213, "1213001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..PRELUDE
 };
 static BA2: Action =
     Action { label: "Thornrose Prelude 2", plays: &[play(M1213, "1213002 AM_Attack02")], after: &[&BA1], ..PRELUDE };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, lacks: PHANTOM, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: PHANTOM, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Thornrose Prelude 3",
     plays: &[play(M1213, "1213003 AM_Attack03")],
@@ -53,8 +51,8 @@ static EFFLORESCENT: Action = Action {
     label: "Thornrose Prelude: Efflorescent",
     cast: Cast::Basic,
     plays: &[play(M1213, "1213004 AM_Attack04")],
-    input_priority: Some(2),
-    cast_position: GROUNDED,
+    input_priority: 2,
+    cast_position: Grounded,
     holds: &[&BUD],
     gear: Gear { at_cast: &[Change { takes: &[own(&BUD)], ..CHANGE }], ..BUFF },
     ..ANNA_ACTION
@@ -63,7 +61,7 @@ static EFFLORESCENT_RETURN: Action = Action {
     label: "Thornrose Prelude: Efflorescent (Liberation)",
     cast: Cast::Basic,
     plays: &[play(M1213, "1213191 AM_Attack04_Return")],
-    input: Some(Input::LiberationHold),
+    input: Input::LiberationHold,
     holds: PHANTOM,
     gear: Gear { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
     ..ANNA_ACTION
@@ -71,18 +69,18 @@ static EFFLORESCENT_RETURN: Action = Action {
 static MA: Action = Action {
     label: "Rosed Silverthorn Plunge",
     plays: &[play(M1213, "1213005 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
-    input_priority: None,
+    cast_position: Midair,
+    end_position: Grounded,
+    input_priority: 0,
     ..PRELUDE
 };
-static MA_SWAP_IN: Action = Action { cast_position: MIDAIR, lacks: PHANTOM, ..on_input(&MA, Input::SwapIn) };
+static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: PHANTOM, ..on_input(&MA, Input::SwapIn) };
 static ROSETTE_VORACITY: Action = Action {
     label: "Rosette Voracity",
     cast: Cast::Skill,
     plays: &[play(M1213, "1213011 AM_Skill01")],
     lacks: PHANTOM,
-    needs: &[Need::Most(Bar::Forte1, 99.0)],
+    needs: &[Need::Most(Forte1, 99.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&BUD)], ..CHANGE }], ..BUFF },
     ..ANNA_ACTION
 };
@@ -90,19 +88,18 @@ static ROSETTE_VORACITY: Action = Action {
 // `n` is what a hit devours while Gluttony lasts; the data's own Blood Frenzy is what it gives without.
 fn devour(f: &mut Fight, n: f64, own: f64) {
     if f.forte(1) > 0.0 {
-        f.add_gain(&Gain { forte: [-n, n - own, 0.0], ..GAIN });
+        f.gain(&[(Forte1, -n), (Forte2, n - own)]);
     }
 }
-const FORTE2: usize = Kind::Forte2.bank().unwrap();
 const fn devours<const N: i32>(hit: i32) -> Bullet {
     let on_hit: Hook = |f| {
-        let own = f.hit().map_or(0.0, |hit| hit.gives[FORTE2]);
+        let own = f.hit().map_or(0.0, |hit| hit.gives[Forte2]);
         devour(f, N as f64, own);
     };
     Bullet { at: At::Hit(hit), on_hit: Some(on_hit), ..BULLET }
 }
 
-const WALTZ: Action = Action { cast: Cast::Basic, input_priority: Some(1), holds: PHANTOM, ..ANNA_ACTION };
+const WALTZ: Action = Action { cast: Cast::Basic, input_priority: 1, holds: PHANTOM, ..ANNA_ACTION };
 static PHANTOM_DODGE_COUNTER: Action = Action {
     label: "Eclipse Phantom",
     cast: Cast::DodgeCounter,
@@ -116,14 +113,14 @@ static THORNCAGE: Action = Action {
     cast: Cast::Skill,
     plays: &[play(M1213, "1213111 AM_SkillAlter01")],
     holds: PHANTOM,
-    gear: Gear { on_cast: Some(|f| devour(f, 30.0, f.press.gives[FORTE2])), ..BUFF },
+    gear: Gear { on_cast: Some(|f| devour(f, 30.0, f.press.gives[Forte2])), ..BUFF },
     ..ANNA_ACTION
 };
 static WALTZ1: Action = Action {
     label: "Crescent Moon Waltz 1",
     plays: &[play(M1213, "1213101 AM_AttackAlter01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     bullets: &[devours::<5>(1)],
     ..WALTZ
 };
@@ -134,7 +131,7 @@ static WALTZ2: Action = Action {
     bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4)],
     ..WALTZ
 };
-static WALTZ2_SWAP_IN: Action = Action { cast_position: GROUNDED, holds: PHANTOM, ..on_input(&WALTZ2, Input::SwapIn) };
+static WALTZ2_SWAP_IN: Action = Action { cast_position: Grounded, holds: PHANTOM, ..on_input(&WALTZ2, Input::SwapIn) };
 static OVERTURE: Action = Action {
     label: "Crescent Moon Waltz: Overture",
     plays: &[play(M1213, "1213103 AM_AttackAlter03")],
@@ -144,7 +141,7 @@ static OVERTURE: Action = Action {
 static WALTZ3: Action = Action {
     label: "Crescent Moon Waltz 3",
     plays: &[play(M1213, "1213104 AM_AttackAlter04_1"), play(M1213, "1213104 AM_AttackAlter04_End")],
-    input: Some(Input::BasicHold),
+    input: Input::BasicHold,
     after: &[&WALTZ2, &OVERTURE, &PHANTOM_DODGE_COUNTER],
     bullets: &[devours::<2>(1), devours::<2>(2), devours::<2>(3), devours::<2>(4), devours::<12>(5)],
     ..WALTZ
@@ -154,7 +151,7 @@ static WALTZ3_AFTER_OVERTURE: Action =
 static WALTZ4: Action = Action {
     label: "Crescent Moon Waltz 4",
     plays: &[play(M1213, "1213105 AM_AttackAlter05")],
-    input: Some(Input::BasicHold),
+    input: Input::BasicHold,
     after: &[&WALTZ3],
     bullets: &[devours::<3>(1), devours::<3>(2), devours::<3>(3), devours::<3>(4), devours::<28>(5)],
     gear: Gear {
@@ -180,37 +177,37 @@ static FINALE: Action = Action {
 static PHANTOM_PLUNGE: Action = Action {
     label: "Eclipse Phantom Plunge",
     plays: &[play(M1213, "1213107 AM_AirAttack01_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
-    input_priority: None,
+    cast_position: Midair,
+    end_position: Grounded,
+    input_priority: 0,
     ..WALTZ
 };
 static PHANTOM_PLUNGE_SWAP_IN: Action =
-    Action { cast_position: MIDAIR, holds: PHANTOM, ..on_input(&PHANTOM_PLUNGE, Input::SwapIn) };
+    Action { cast_position: Midair, holds: PHANTOM, ..on_input(&PHANTOM_PLUNGE, Input::SwapIn) };
 
 static PYRE_OF_DESIRE: Action = Action {
     label: "Pyre of Desire",
     cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1213, "1213012 AM_Skill01Pro")],
-    input_priority: Some(1),
+    input_priority: 1,
     lacks: PHANTOM,
-    needs: &[Need::Least(Bar::Forte1, 100.0)],
+    needs: &[Need::Least(Forte1, 100.0)],
     gear: Gear { at_cast: &[Change { takes: &[own(&BUD)], gives: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
     ..ANNA_ACTION
 };
 const VORACITY: Action = Action {
     cast: Cast::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     node: Node::Forte,
     holds: PHANTOM,
-    needs: &[Need::Least(Bar::Forte2, 100.0)],
+    needs: &[Need::Least(Forte2, 100.0)],
     ..ANNA_ACTION
 };
 static ECLIPSE: Action = Action {
     label: "Voracity: Eclipse",
     plays: &[play(M1213, "1213112 AM_AttackAlter06pro")],
-    input_priority: Some(2),
+    input_priority: 2,
     cooldown: Some(60 * 25),
     gear: Gear {
         on_cast: Some(|f| {
@@ -227,7 +224,7 @@ static ECLIPSE: Action = Action {
 static EVERNIGHT: Action = Action {
     label: "Voracity: Evernight",
     plays: &[play(M1213, "1213113 AM_AttackAlter06pro_Low")],
-    input_priority: Some(1),
+    input_priority: 1,
     ..VORACITY
 };
 static MOONLIT_KISS: Action = Action {
@@ -241,8 +238,8 @@ static THORNROSE_BLOODRITE: Action = Action {
     label: "Thornrose Bloodrite",
     cast: Cast::Intro,
     plays: &[play(M1213, "1213201 AM_SkillQte")],
-    empties: [true, false, false],
-    casts: &[(Kind::Forte1, 70.0)],
+    empties: &[Forte1],
+    casts: &[(Forte1, 70.0)],
     gear: Gear { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
     ..ANNA_ACTION
 };
@@ -283,14 +280,14 @@ const BLOOM_OF_VORACITY: Action =
     Action { label: "Bloom of Voracity", end_skill: Some(0), node: Node::Forte, field: true, ..ANNA_ACTION };
 static BLOOM_CONCORD: Action = Action {
     cast: Cast::ConcordResponse,
-    kind: Some(CONCORD),
+    kind: CONCORD,
     scaling: Scaling::Concord,
     bullets: &[Bullet { mv: Some(19881.0), ..BULLET }],
     ..BLOOM_OF_VORACITY
 };
 static BLOOM_RUPTURE: Action = Action {
     cast: Cast::RuptureResponse,
-    kind: Some(RUPTURE),
+    kind: RUPTURE,
     scaling: Scaling::Tune,
     bullets: &[Bullet { mv: Some(225894.0), ..BULLET }],
     ..BLOOM_OF_VORACITY
@@ -371,20 +368,21 @@ static BLOODBATHED: Gear = Gear {
     ..BUFF
 };
 static BLOODBATHED_SHIFTED: Gear = BUFF;
+const FROM_BUILDUP: Convert = Convert { from: OfftuneBuildup, over: 100.0, step: 10.0, to: (TBB, ANY), ..CONVERT };
 static BLOODBATHED_TBB: Gear = Gear {
     name: "Anna: Bloodbathed (Tune Break Boost)",
     duration: Duration::Frames(60 * 30),
     // After every Buildup Rate source, ahead of what reads Tune Break Boost late.
-    convert: Some(|f, row| {
-        let tens = floored((row.get(OfftuneBuildup) - 100.0) / 10.0);
-        if tens <= 0.0 {
-            return;
-        }
-        row.add(TBB, (8.0 * tens).min(40.0), ANY);
-        if anna_stacks(f, &S2) > 0 && anna_stacks(f, &MODE_CONCORD) > 0 {
-            row.credit(&S2, |row| row.add(TBB, (12.0 * tens).min(60.0), ANY));
-        }
-    }),
+    converts: &[
+        Convert { per: 8.0, most: 40.0, ..FROM_BUILDUP },
+        Convert {
+            when: Trigger::If(|f| anna_stacks(f, &S2) > 0 && anna_stacks(f, &MODE_CONCORD) > 0),
+            per: 12.0,
+            most: 60.0,
+            by: Some(&S2),
+            ..FROM_BUILDUP
+        },
+    ],
     ..BUFF
 };
 

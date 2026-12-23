@@ -1,9 +1,15 @@
-use super::action::{ACTION, Action, Bar, Need, P, Pace, Timing};
+use super::action::{ACTION, Action, Need, P, Pace, Timing};
 use super::fight::{Fight, Part, Wait};
+use super::frames::Kind;
 use super::gear::G;
 use super::stats::*;
 use super::valid::View;
 
+impl Default for P {
+    fn default() -> P {
+        WAIT.press()
+    }
+}
 pub static WAIT: Action = Action { label: "Wait", ..ACTION };
 
 #[derive(Clone, Copy)]
@@ -40,7 +46,7 @@ pub struct Step {
     pub part: Part,
     pub who: Option<usize>,
     pub by: By,
-    pub timing: Option<Timing>,
+    pub timing: Timing,
     pub no_break: bool,
     // Grouped with the step before it.
     pub joined: bool,
@@ -69,7 +75,7 @@ pub const STEP: Step = Step {
     part: Part::Whole,
     who: None,
     by: By::Rotation,
-    timing: None,
+    timing: Timing::Implied,
     no_break: false,
     joined: false,
     rides: None,
@@ -149,8 +155,8 @@ pub enum Found {
     Nothing,
 }
 // Never valid: what a dodge or a jump is where none of theirs can be made.
-pub static NO_DODGE: Action = Action { input: Some(Input::Dodge), needs: &[Need::Most(Bar::Concerto, -1.0)], ..ACTION };
-pub static NO_JUMP: Action = Action { input: Some(Input::Jump), needs: &[Need::Most(Bar::Concerto, -1.0)], ..ACTION };
+pub static NO_DODGE: Action = Action { input: Input::Dodge, needs: &[Need::Most(Kind::Concerto, -1.0)], ..ACTION };
+pub static NO_JUMP: Action = Action { input: Input::Jump, needs: &[Need::Most(Kind::Concerto, -1.0)], ..ACTION };
 // What a resolver gives to stand for no press at all, without leaving out what goes with it.
 pub static NO_PRESS: Action = ACTION;
 

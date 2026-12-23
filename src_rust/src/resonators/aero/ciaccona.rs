@@ -9,21 +9,19 @@ use crate::weapons::pistol::WOODLAND_ARIA;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
 const CIACCONA_ACTION: Action =
-    Action { element: AERO, scaling: Scaling::Atk, renames: &[(Kind::Forte3, None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..CIACCONA_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+    Action { element: AERO, scaling: Scaling::Atk, renames: &[(Forte3, Kind::None)], ..ACTION };
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..CIACCONA_ACTION };
 const ERODES: Bullet = Bullet { at_hit: &[Change { gives: &[enemy(&EROSION)], ..CHANGE }], ..BULLET };
 
 const BA1_DEF: Action = Action {
     label: "Quadruple Time Steps 1",
     plays: &[play(M1407, "1407001 AM_Attack01 2"), play(M1407, "1407001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&BA1), ..BA1_DEF };
+static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Quadruple Time Steps 2",
     plays: &[play(M1407, "1407002 AM_Attack02 2"), play(M1407, "1407002 AM_Attack02")],
@@ -40,15 +38,15 @@ static BA4: Action = Action {
     label: "Quadruple Time Steps 4",
     plays: &[play(M1407, "1407004 AM_Attack04_Qin"), play(M1407, "1407004 AM_Attack04_Qin 2").apart()],
     after: &[&BA3, &MA2],
-    casts: &[(Kind::Forte1, 1.0), (Kind::Energy, 0.0)],
+    casts: &[(Forte1, 1.0), (Energy, 0.0)],
     bullets: &[
         Bullet { at: At::Hit(4), ..ERODES },
         Bullet {
             at: At::Frame(80),
             commit: Some(0),
-            element: Some(ANY),
-            kind: Some(ANY),
-            subtype: Some(ANY),
+            element: NONE,
+            kind: NONE,
+            subtype: NONE,
             at_hit: &[
                 Change { gives: &[team(&SOLO_CONCERT)], ..CHANGE },
                 Change { when: Trigger::Held(&S6), plays: &[&SOLO_CONCERT_S6], ..CHANGE },
@@ -60,7 +58,7 @@ static BA4: Action = Action {
 };
 static SOLO_CONCERT_S6: Action = Action {
     label: "Basic - Solo Concert (S6)",
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Normal,
     bullets: &[Bullet { mv: Some(22000.0), ..BULLET }],
     ..CIACCONA_ACTION
@@ -69,19 +67,19 @@ static HA: Action = Action {
     label: "Attack",
     cast: Cast::Heavy,
     plays: &[play(M1407, "1407010 AM_Attack_Hold 2")],
-    end_position: MIDAIR,
+    end_position: Midair,
     ..CIACCONA_ACTION
 };
 // The aimed shots are the hold's length, not a state: disabled.
 // const AIMED: Action = Action {
-//     cast: Cast::Heavy, kind: Some(HEAVY), node: Node::Normal, input: Some(Input::BasicHold), cast_priority: Some(2),
+//     cast: Cast::Heavy, kind: HEAVY, node: Node::Normal, input: Input::BasicHold, cast_priority: 2,
 //     ..CIACCONA_ACTION
 // };
 // static AIMED_SHOT: Action = Action {
 //     label: "Heavy - Aimed Shot",
 //     bullets: &[Bullet {
 //         mv: Some(3261.0),
-//         gives: &[(Kind::Energy, 50.0), (Kind::Concerto, 160.0), (Kind::Offtune, 1600.0)],
+//         gives: &[(Energy, 50.0), (Concerto, 160.0), (Offtune, 1600.0)],
 //         ..BULLET
 //     }],
 //     ..AIMED
@@ -90,7 +88,7 @@ static HA: Action = Action {
 //     label: "Heavy - Fully Charged Aimed Shot",
 //     bullets: &[Bullet {
 //         mv: Some(7337.0),
-//         gives: &[(Kind::Energy, 113.0), (Kind::Concerto, 360.0), (Kind::Offtune, 3600.0)],
+//         gives: &[(Energy, 113.0), (Concerto, 360.0), (Offtune, 3600.0)],
 //         ..BULLET
 //     }],
 //     ..AIMED
@@ -98,8 +96,8 @@ static HA: Action = Action {
 static MA1: Action = Action {
     label: "Attack 1",
     plays: &[play(M1407, "1407021 AM_AirAttack01 2"), play(M1407, "1407021 AM_AirAttack01")],
-    cast_position: MIDAIR,
-    input_priority: None,
+    cast_position: Midair,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 const MA2_DEF: Action = Action {
@@ -109,13 +107,12 @@ const MA2_DEF: Action = Action {
         play(M1407, "1407022 AM_AirAttack_End 2"),
         play(M1407, "1407022 AM_AirAttack_End"),
     ],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..BASIC_ATTACK
 };
 static MA2: Action = Action { after: &[&MA1], ..MA2_DEF };
-static MA2_SWAP_IN: Action =
-    Action { casts: &[(Kind::Stamina, 0.0)], input: Some(Input::SwapIn), form_of: Some(&MA2), ..MA2_DEF };
+static MA2_SWAP_IN: Action = Action { casts: &[(Stamina, 0.0)], input: Input::SwapIn, form_of: Some(&MA2), ..MA2_DEF };
 static DC: Action = Action {
     label: "Quadruple Time Steps",
     cast: Cast::DodgeCounter,
@@ -137,9 +134,9 @@ static QUADRUPLE_DOWNBEAT: Action = Action {
     cast: Cast::Heavy,
     node: Node::Forte,
     plays: &[play(M1407, "1407111 AM_Skill03")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 3.0)],
-    casts: &[(Kind::Forte1, -3.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 3.0)],
+    casts: &[(Forte1, -3.0)],
     bullets: &[Bullet { at: At::Hit(11), ..ERODES }],
     ..CIACCONA_ACTION
 };
@@ -148,7 +145,7 @@ const fn cadenza(tonic: Hook, last: Hook) -> [Bullet; 21] {
     let mut out = [Bullet {
         at: At::Frame(200),
         mv: Some(110042.0),
-        gives: &[(Kind::Offtune, 48000.0)],
+        gives: &[(Offtune, 48000.0)],
         on_hit: Some(gain_shield),
         ..BULLET
     }; 21];
@@ -158,7 +155,7 @@ const fn cadenza(tonic: Hook, last: Hook) -> [Bullet; 21] {
             at: At::Frame(if n == 1 { 246 } else { 130 + 98 * n as i32 }),
             commit: Some(220),
             mv: Some(612.0),
-            gives: &[(Kind::Offtune, 2182.0)],
+            gives: &[(Offtune, 2182.0)],
             on_hit: Some(if n < 20 { tonic } else { last }),
             ..BULLET
         };
@@ -170,11 +167,11 @@ const fn cadenza(tonic: Hook, last: Hook) -> [Bullet; 21] {
 const TRIPLE_CADENZA: Action = Action {
     cast: Cast::Liberation,
     end_skill: Some(2240),
-    anim_priority: Some(&[(0, 10), (220, 2)]),
+    anim_priority: &[(0, 10), (220, 2)],
     timestop: Some((0, 220)),
     motion_stop: Some((0, 215)),
     cooldown: Some(60 * 20),
-    casts: &[(Kind::Concerto, 2000.0), (Kind::Energy, -12500.0)],
+    casts: &[(Concerto, 2000.0), (Energy, -12500.0)],
     gear: Gear { at_cast: &[Change { gives: &[team(&RECITAL)], ..CHANGE }], ..BUFF },
     ..CIACCONA_ACTION
 };
@@ -192,7 +189,7 @@ static CADENZA: Action = Action {
 // The yellow Tonic is an on-screen button in the game: the hold input stands in for it
 static CADENZA_YELLOW: Action = Action {
     label: "Singer's Triple Cadenza (Yellow Tonic)",
-    input: Some(Input::LiberationHold),
+    input: Input::LiberationHold,
     bullets: &cadenza(
         |f| f.apply_on(f.enemy(), &FRAZZLE, 1),
         |f| {
@@ -211,7 +208,7 @@ static ROAMING_WITH_THE_WIND: Action = Action {
     label: "Roaming with the Wind",
     cast: Cast::Intro,
     plays: &[play(M1407, "1407300 AM_SkillQte")],
-    casts: &[(Kind::Forte1, 1.0)],
+    casts: &[(Forte1, 1.0)],
     bullets: &[Bullet { at: At::Hit(1), ..ERODES }],
     ..CIACCONA_ACTION
 };
@@ -224,7 +221,7 @@ static WINDCALLING_TUNE_CAST: Action = Action {
 };
 static TUNE_BREAK: Action = Action {
     blocks: Blocks { swap: Some(96), ..BLOCKS },
-    anim_priority: Some(&[(0, 11), (97, 3)]),
+    anim_priority: &[(0, 11), (97, 3)],
     ..tune_break(97, 70, &[break_hit(72, 72, 160000.0)])
 };
 
@@ -274,11 +271,7 @@ static S1: Gear = Gear {
 static S2: Gear = Gear { name: "Ciaccona S2: Song of the Four Seasons", ..PIECE };
 static S3: Gear = Gear {
     name: "Ciaccona S3: Starlit Improv",
-    at_cast: &[Change {
-        when: Trigger::Action(&[&BA4]),
-        gains: Some(Gain { forte: [1.0, 0.0, 0.0], ..GAIN }),
-        ..CHANGE
-    }],
+    at_cast: &[Change { when: Trigger::Action(&[&BA4]), gains: &[(Forte1, 1.0)], ..CHANGE }],
     ..PIECE
 };
 static S4: Gear = Gear {

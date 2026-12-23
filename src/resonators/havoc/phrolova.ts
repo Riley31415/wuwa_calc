@@ -6,7 +6,7 @@ import { currentCast, onAction, runningAction, casting, currentMember, currentTe
 import type { TeamMember } from "../../engine/state/member.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import type { Wait } from "../../engine/def/actiondef.js";
-import { DODGE, ActionGroup, Action, DEFAULT_DODGE } from "../../engine/def/action.js";
+import { DODGE, SWAP, ActionGroup, Action, DEFAULT_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { DODGE_LACKS } from "../../engine/def/dodge.js";
 import { CLASS_TUNE_BREAK, breakWhen } from "../../engine/def/tunebreak.js";
@@ -193,7 +193,7 @@ function setQueue(enhanced: number, playing: number): void {
 function offField(): boolean {
   const team = currentTeam();
   if (team.slots[team.onField] !== her()) return true;
-  return team.slot === her() && currentCast().swapOut;
+  return team.slot === her() && (casting(Cast.Outro) || runningAction(SWAP));
 }
 
 function endsMaestro(a: Readonly<Action>): boolean {

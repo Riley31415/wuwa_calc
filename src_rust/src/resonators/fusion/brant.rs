@@ -13,17 +13,15 @@ use crate::weapons::sword::UNFLICKERING_VALOR;
 
 const BRANT_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
 const NORMAL_ATTACK: Action = BRANT_ACTION;
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..NORMAL_ATTACK };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..NORMAL_ATTACK };
 
 static INTERLUDE_APPLAUSE: Gear = Gear { name: "Brant: Interlude Applause", lost_on_swap: true, ..BUFF };
 static APPLAUD_FOR_ME: Action = Action {
     label: "Applaud for Me!",
     cast: Cast::Intro,
     plays: &[play(M1206, "1206400 AM_SkillQTE_F")],
-    end_position: MIDAIR,
-    casts: &[(Kind::Forte1, 0.0)],
+    end_position: Midair,
+    casts: &[(Forte1, 0.0)],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[own(&INTERLUDE_APPLAUSE)], ..CHANGE }], ..BUFF },
     ..BRANT_ACTION
@@ -39,15 +37,15 @@ static ANCHORS_AWEIGH: Action = Action {
     label: "Anchors Aweigh!",
     cast: Cast::Skill,
     plays: &[play(M1206, "1206201 AM_Skill01")],
-    cast_position: GROUNDED,
-    end_position: MIDAIR,
+    cast_position: Grounded,
+    end_position: Midair,
     ..BRANT_ACTION
 };
 static TO_THE_HORIZON: Action = Action {
     label: "To the Horizon",
     cast: Cast::Liberation,
     plays: &[play(M1206, "1206300 AM_Burst_Fall")],
-    end_position: MIDAIR,
+    end_position: Midair,
     gear: Gear {
         at_end: &[Change { takes: &[own(&THEATRICAL_MOMENT)], gives: &[own(&AFLAME), own(&MY_MOMENT)], ..CHANGE }],
         ..BUFF
@@ -57,12 +55,12 @@ static TO_THE_HORIZON: Action = Action {
 static RETURNED_FROM_ASHES: Action = Action {
     label: "Returned from Ashes",
     cast: Cast::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     node: Node::Forte,
     plays: &[play(M1206, "1206203 AM_Skill_DS01_Start"), play(M1206, "1206203 AM_Skill_DS01_End")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 10000.0)],
-    end_position: GROUNDED,
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 10000.0)],
+    end_position: Grounded,
     bullets: &[Bullet {
         at: At::Hit(1),
         on_hit: Some(|f| {
@@ -88,7 +86,7 @@ static HA: Action = Action {
     label: "Captain's Rhapsody",
     cast: Cast::Heavy,
     plays: &[play(M1206, "1206100 AM_Attack10_N")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..NORMAL_ATTACK
 };
 static DC: Action = Action {
@@ -100,27 +98,27 @@ static DC: Action = Action {
 static PLUNGE: Action = Action {
     label: "Plunging Attack",
     cast: Cast::Skill,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1206, "1206200 AM_Skill_DS00_End midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..BRANT_ACTION
 };
 
-const MIDAIR_ATTACK: Action = Action { cast_position: MIDAIR, ..BASIC_ATTACK };
-const FLIP: Action = Action { input: Some(Input::Auto), input_priority: None, ..MIDAIR_ATTACK };
+const MIDAIR_ATTACK: Action = Action { cast_position: Midair, ..BASIC_ATTACK };
+const FLIP: Action = Action { input: Input::Auto, input_priority: 0, ..MIDAIR_ATTACK };
 static MA1: Action = Action {
     label: "Captain's Rhapsody 1",
     plays: &[play(M1206, "1206010 AM_SwAttack01_Pre_Sec01 midair"), play(M1206, "1206010 AM_SwAttack01_Pre_Sec02")],
-    input_priority: None,
+    input_priority: 0,
     ..MIDAIR_ATTACK
 };
-static MA1_SWAP_IN: Action = Action { cast_position: MIDAIR, ..on_input(&MA1, Input::SwapIn) };
+static MA1_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA1, Input::SwapIn) };
 // Never valid: the missed-Grapple branch
 // static MA_SLASH: Action = Action {
 //     label: "Captain's Rhapsody 1 Slash",
 //     node: Node::Normal,
-//     cast_priority: Some(2),
+//     cast_priority: 2,
 //     bullets: &[
 //         Bullet { mv: Some(2817.0), gives: SLASH_GIVES, ..BULLET },
 //         Bullet { mv: Some(2817.0), gives: SLASH_GIVES, ..BULLET },
@@ -128,7 +126,7 @@ static MA1_SWAP_IN: Action = Action { cast_position: MIDAIR, ..on_input(&MA1, In
 //     ],
 //     ..MIDAIR_ATTACK
 // };
-// const SLASH_GIVES: &[(Kind, f64)] = &[(Kind::Energy, 42.0), (Kind::Concerto, 84.0), (Kind::Offtune, 1333.0)];
+// const SLASH_GIVES: &[(Kind, f64)] = &[(Energy, 42.0), (Concerto, 84.0), (Offtune, 1333.0)];
 static MA1_CHARGED: Action = Action {
     label: "Captain's Rhapsody 1 (Charged)",
     plays: &[
@@ -136,8 +134,8 @@ static MA1_CHARGED: Action = Action {
         play(M1206, "1206010 AM_SwAttack01_Pre_Sec02"),
         play(M1206, "1206010 AM_SwAttack01_R"),
     ],
-    input: Some(Input::BasicHold),
-    input_priority: None,
+    input: Input::BasicHold,
+    input_priority: 0,
     ..MIDAIR_ATTACK
 };
 static MA1_FLIP: Action = Action {
@@ -155,7 +153,7 @@ static MA2: Action = Action {
 static MA2_CHARGED: Action = Action {
     label: "Captain's Rhapsody 2 (Charged)",
     plays: &[play(M1206, "1206020 AM_SwAttack02_Pre_Sec02"), play(M1206, "1206020 AM_SwAttack02_R")],
-    input: Some(Input::BasicHold),
+    input: Input::BasicHold,
     after: &[&MA1_FLIP],
     ..MIDAIR_ATTACK
 };
@@ -182,18 +180,18 @@ static MA4: Action = Action {
     label: "Captain's Rhapsody 4",
     plays: &[play(M1206, "1206040 AM_SwAttack_DS01_Start")],
     after: &[&MA3_FLIP],
-    end_position: GROUNDED,
+    end_position: Grounded,
     ..MIDAIR_ATTACK
 };
 
 static BA1: Action = Action {
     label: "Captain's Rhapsody 1",
     plays: &[play(M1206, "1206001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
-static BA1_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA1, Input::SwapIn) };
+static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
     label: "Captain's Rhapsody 2",
     plays: &[play(M1206, "1206002 AM_Attack02")],
@@ -216,12 +214,12 @@ static RHAPSODIC_RIFF: Action = Action {
     label: "Rhapsodic Riff",
     cast: Cast::Heavy,
     plays: &[play(M1206, "1206101 AM_Attack10_L")],
-    input_priority: Some(1),
+    input_priority: 1,
     after: &[&BA2, &BA4, &MA4],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..NORMAL_ATTACK
 };
-static BREAK: Action = Action { end_position: MIDAIR, ..tune_break(90, 70, SWORD_BREAK) };
+static BREAK: Action = Action { end_position: Midair, ..tune_break(90, 70, SWORD_BREAK) };
 
 const MIDAIR_ATTACKS: &[&Action] =
     &[&MA1, &MA1_CHARGED, &MA2, &MA2_CHARGED, &MA3, &MA1_FLIP, &MA2_FLIP, &MA3_FLIP, &MA4, &PLUNGE];
@@ -231,19 +229,19 @@ static AFLAME: Gear = Gear {
     duration: Duration::Frames(60 * 12),
     on_hit: Some(|f| {
         if let (Node::Normal | Node::Skill, Some(hit)) = (f.press.action.node(), f.hit()) {
-            f.add_gain(&Gain { forte: [hit.gives[2], 0.0, 0.0], ..GAIN });
+            f.gain(&[(Forte1, hit.gives[Forte1])]);
         }
     }),
     ..BUFF
 };
 static THEATRICAL_MOMENT: Gear = Gear {
     name: "Brant: Theatrical Moment",
-    convert: Some(|_, row| row.add(FlatAtk, (12.0 * (row.get(ER) - 150.0).max(0.0)).min(1560.0), ANY)),
+    converts: &[Convert { over: 150.0, per: 12.0, most: 1560.0, to: (FlatAtk, ANY), ..CONVERT }],
     ..BUFF
 };
 static MY_MOMENT: Gear = Gear {
     name: "Brant: \"My\" Moment",
-    convert: Some(|_, row| row.add(FlatAtk, (20.0 * (row.get(ER) - 150.0).max(0.0)).min(2600.0), ANY)),
+    converts: &[Convert { over: 150.0, per: 20.0, most: 2600.0, to: (FlatAtk, ANY), ..CONVERT }],
     ..BUFF
 };
 static OUTRO_BUFF: Gear = Gear {
@@ -278,7 +276,7 @@ static S1: Gear = Gear {
 };
 static COURSE_BLAST: Action = Action {
     label: "Outro - The Course is Set! (S2 Blast)",
-    kind: Some(BASIC),
+    kind: BASIC,
     bullets: &[Bullet { at: At::Frame(3), commit: Some(0), mv: Some(44000.0), ..BULLET }],
     ..NORMAL_ATTACK
 };
@@ -326,7 +324,7 @@ static S5: Gear = Gear {
 };
 static ASHES_BLAST: Action = Action {
     label: "Forte - Returned from Ashes (S6 Blast)",
-    kind: Some(BASIC),
+    kind: BASIC,
     node: Node::Forte,
     bullets: &[Bullet { mv: Some(56661.0), ..BULLET }],
     ..BRANT_ACTION
@@ -362,7 +360,7 @@ static BRANT_RESONATOR: Resonator = Resonator {
             }
         }),
         at_end: &[Change {
-            when: Trigger::If(|f| f.me().position == GROUNDED),
+            when: Trigger::If(|f| f.me().position == Grounded),
             takes: &[own(&INTERLUDE_APPLAUSE)],
             ..CHANGE
         }],

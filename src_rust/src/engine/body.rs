@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 
-use super::action::{ACTION, Action, BLOCKS, Bar, Blocks, NEVER, Need, P};
+use super::action::{ACTION, Action, BLOCKS, Blocks, NEVER, Need, P};
 use super::frames::Kind;
 use super::gear::*;
 use super::rotation::SWAP;
@@ -22,12 +22,12 @@ pub static GROUND_DODGE: Action = Action { form_of: None, ..GROUND };
 pub static AIR_DODGE: Action = Action { form_of: None, ..AIR };
 pub static PERFECT_DODGE: Action = Action { form_of: None, ..PERFECT };
 const LOCKS: Gear = Gear { grants: DODGE_GRANTS, ..BUFF };
-const DODGES: Action = Action { input_priority: Some(-1), casts: &[(Kind::Stamina, -2000.0)], ..ACTION };
+const DODGES: Action = Action { input_priority: -1, casts: &[(Kind::Stamina, -2000.0)], ..ACTION };
 pub const GROUND: Action = Action {
     cast: Cast::GroundDodge,
     form_of: Some(&GROUND_DODGE),
-    cast_position: Some(Position::Grounded),
-    cast_priority: Some(6),
+    cast_position: Position::Grounded,
+    cast_priority: 6,
     lacks: LOCKED,
     gear: LOCKS,
     ..DODGES
@@ -35,27 +35,27 @@ pub const GROUND: Action = Action {
 pub const AIR: Action = Action {
     cast: Cast::AirDodge,
     form_of: Some(&AIR_DODGE),
-    cast_position: Some(Position::Midair),
-    cast_priority: Some(7),
+    cast_position: Position::Midair,
+    cast_priority: 7,
     blocks: Blocks { swap: Some(12), ..BLOCKS },
     ..DODGES
 };
 pub const PERFECT: Action = Action {
     cast: Cast::PerfectDodge,
     form_of: Some(&PERFECT_DODGE),
-    cast_priority: Some(8),
+    cast_priority: 8,
     lacks: LOCKED,
     gear: LOCKS,
     ..DODGES
 };
 pub static JUMP: Action = Action {
     cast: Cast::Jump,
-    input_priority: Some(-1),
+    input_priority: -1,
     end_skill: Some(7),
-    anim_priority: Some(&[(0, 0)]),
-    cast_priority: Some(8),
-    cast_position: Some(Position::Grounded),
-    end_position: Some(Position::Midair),
+    anim_priority: &[(0, 0)],
+    cast_priority: 8,
+    cast_position: Position::Grounded,
+    end_position: Position::Midair,
     blocks: Blocks { input: Some(7), ..BLOCKS },
     ..ACTION
 };
@@ -63,13 +63,13 @@ pub static CAN_GLIDE: Gear = Gear { duration: Duration::Frames(180), ..BUFF };
 pub static GLIDE: Action = Action {
     label: "Glide",
     cast: Cast::Jump,
-    input_priority: Some(-1),
+    input_priority: -1,
     end_skill: Some(18),
-    anim_priority: Some(&[(0, 0)]),
-    cast_priority: Some(5),
-    cast_position: Some(Position::Midair),
+    anim_priority: &[(0, 0)],
+    cast_priority: 5,
+    cast_position: Position::Midair,
     holds: &[&CAN_GLIDE],
-    needs: &[Need::Least(Bar::Stamina, STAMINA_TO_GLIDE)],
+    needs: &[Need::Least(Kind::Stamina, STAMINA_TO_GLIDE)],
     stamina_rate: &[Rate { from: 0, to: NEVER, per_second: -300.0, midair: false }],
     ..ACTION
 };
@@ -87,7 +87,8 @@ struct Frames {
     perfect_end: [i32; 2],
     perfect_drop: Option<[i32; 2]>,
     no_dodge: [i32; 2],
-    priority: Option<i32>,
+    // 0: a person's.
+    priority: i32,
 }
 const HUMAN: Frames = Frames {
     ground: [20, 21],
@@ -98,7 +99,7 @@ const HUMAN: Frames = Frames {
     perfect_end: [47, 52],
     perfect_drop: None,
     no_dodge: [23, 22],
-    priority: None,
+    priority: 0,
 };
 const fn frames(body: Body) -> Frames {
     match body {
@@ -114,7 +115,7 @@ const fn frames(body: Body) -> Frames {
             perfect_end: [46, 48],
             perfect_drop: Some([29, 35]),
             no_dodge: [0, 0],
-            priority: Some(7),
+            priority: 7,
         },
         Body::FemaleZ2 => Frames {
             ground: [13, 12],
@@ -151,28 +152,28 @@ pub fn body_presses(body: Body, forms: &[(G, Body)]) -> Vec<P> {
 }
 fn dodges(body: Body, holds: &[G], form_lacks: &[G]) -> Vec<P> {
     let f = frames(body);
-    let levels = |from, at, to| Some(&*Vec::leak(vec![(0, from), (at, to)]));
-    let (ground, air) = (f.priority.unwrap_or(6), f.priority.unwrap_or(7));
+    let levels = |from, at, to| &*Vec::leak(vec![(0, from), (at, to)]);
+    let (ground, air) = if f.priority == 0 { (6, 7) } else { (f.priority, f.priority) };
     let holds: &[G] = Vec::leak(holds.to_vec());
     let free: &[G] = Vec::leak(form_lacks.to_vec());
     let locked: &[G] = Vec::leak([LOCKED, form_lacks].concat());
     let mut out: Vec<P> = Vec::new();
     for way in 0..2 {
-        let (label, input_priority) = (["", "Forward"][way], Some(-1 - way as i32));
+        let (label, input_priority) = (["", "Forward"][way], -1 - way as i32);
         let own = |of: Action| Action { label, input_priority, holds, lacks: locked, ..of };
         let window = f.air_end.unwrap_or((NEVER, f.air[way]));
         let falls = Action {
             chain_frame: Some(window.0),
             end_skill: Some(window.1),
             anim_priority: levels(air, f.air[way], 0),
-            cast_priority: Some(air),
+            cast_priority: air,
             ..own(AIR)
         };
         let made = [
             Action {
                 end_skill: Some(f.ground[way]),
                 anim_priority: levels(ground, NEVER, ground),
-                cast_priority: Some(ground),
+                cast_priority: ground,
                 ..own(GROUND)
             },
             if f.air_locks { Action { gear: LOCKS, ..falls } } else { Action { lacks: free, ..falls } },

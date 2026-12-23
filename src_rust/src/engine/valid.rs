@@ -1,13 +1,14 @@
-use super::action::{Action, Bar, Need, P};
+use super::action::{Action, Need, P};
 use super::fight::Fight;
-use super::gear::G;
+use super::frames::Kind;
+use super::gear::{G, Holder};
 use super::stats::*;
 
 // What a press is asked against, where not the member's own last press and stand.
 #[derive(Clone, Copy, Default)]
 pub struct View {
     pub after: Option<P>,
-    pub position: Option<Position>,
+    pub position: Position,
     // Opening a visit: `after` holds whatever came before, and nothing outranks it.
     pub opening: bool,
 }
@@ -34,15 +35,11 @@ impl Fight {
         }
         false
     }
-    fn bar(&self, who: usize, bar: Bar) -> f64 {
-        let m = &self.members[who];
+    fn bar(&self, who: usize, bar: Kind) -> f64 {
         match bar {
-            Bar::Concerto => m.concerto,
-            Bar::Forte1 => m.forte[0],
-            Bar::Forte2 => m.forte[1],
-            Bar::Forte3 => m.forte[2],
-            Bar::Offtune => self.offtune,
-            Bar::Stamina => self.stamina.at(self.clock.game),
+            Kind::Offtune => self.offtune,
+            Kind::Stamina => self.stamina.at(self.clock.game),
+            _ => self.members[who].bars[bar],
         }
     }
     fn conditions(&self, p: P, who: usize, view: View) -> Verdict {
@@ -52,11 +49,11 @@ impl Fight {
         let a = p.action;
         let free = a.after.is_empty() && p.after_casts.is_empty() || Self::follows(view.after, p);
         let chained = view.opening || free && !view.after.is_some_and(|last| a.not_after.iter().any(|of| last.is(of)));
-        if !chained || a.cast_position.is_some_and(|at| view.position != Some(at)) {
+        if !chained || a.cast_position != Position::Any && a.cast_position != view.position {
             return Verdict::Missed;
         }
         let held = |g| self.holds(who, g);
-        let coming = |g: G| p.cast == Cast::Intro && self.outro_queue.iter().any(|q| std::ptr::eq(*q, g));
+        let coming = |g: G| p.cast == Cast::Intro && self.is_handed(Holder::Next, g);
         let met = a.holds.iter().all(|g| held(g) || coming(g))
             && !a.lacks.iter().any(|g| held(g))
             && p.needs.iter().all(|need| match *need {
@@ -103,7 +100,7 @@ impl Fight {
         self.valid(action.press(), self.who, view)
     }
     pub fn swap_in(&self, who: usize, position: Position) -> Option<P> {
-        let view = View { after: None, position: Some(position), opening: true };
+        let view = View { after: None, position, opening: true };
         self.members[who].moves.on(Input::SwapIn).iter().copied().find(|p| self.valid(p, who, view))
     }
 }

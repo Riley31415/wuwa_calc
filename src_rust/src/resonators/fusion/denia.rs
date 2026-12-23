@@ -11,18 +11,12 @@ use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{FORGED_DWARF_STAR, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-const DENIA_ACTION: Action = Action {
-    element: FUSION,
-    scaling: Scaling::Atk,
-    renames: &[(Kind::Forte2, None), (Kind::Forte3, Some(Kind::Forte2))],
-    ..ACTION
-};
+const DENIA_ACTION: Action =
+    Action { element: FUSION, scaling: Scaling::Atk, renames: &[(Forte2, Kind::None), (Forte3, Forte2)], ..ACTION };
 const IN_STAGECRAFT: Action = Action { holds: &[&STAGECRAFT_FORM], ..DENIA_ACTION };
 const IN_BREAKDOWN: Action = Action { holds: &[&BREAKDOWN_FORM], ..DENIA_ACTION };
-const STAGECRAFT_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..IN_STAGECRAFT };
-const BREAKDOWN_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..IN_BREAKDOWN };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const STAGECRAFT_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..IN_STAGECRAFT };
+const BREAKDOWN_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..IN_BREAKDOWN };
 
 static STAGECRAFT_FORM: Gear = Gear { name: "Denia: Stagecraft Form", ..BUFF };
 static BREAKDOWN_FORM: Gear = Gear {
@@ -32,7 +26,7 @@ static BREAKDOWN_FORM: Gear = Gear {
             && spends_void(f)
         {
             f.retype(LIBERATION);
-            f.add_gain(&Gain { forte: [0.0, hit.gives[3], 0.0], ..GAIN });
+            f.gain(&[(Forte2, hit.gives[Forte2])]);
         }
     }),
     stats: &[(MulMv, 50.0, ANY)],
@@ -41,8 +35,8 @@ static BREAKDOWN_FORM: Gear = Gear {
 };
 // The cast has already paid its Void Particle when its hits land, so it is added back
 fn spends_void(f: &Fight) -> bool {
-    let paid = f.press.gives[2];
-    paid < 0.0 && f.press.shots.iter().any(|shot| shot.gives[3] > 0.0) && f.forte(1) - paid > 0.0
+    let paid = f.press.gives[Forte1];
+    paid < 0.0 && f.press.shots.iter().any(|shot| shot.gives[Forte2] > 0.0) && f.forte(1) - paid > 0.0
 }
 fn max_dark_core(f: &Fight) -> i32 {
     if f.is_held(&S3) { 5 } else { 3 }
@@ -85,14 +79,7 @@ fn lay_every_2s(f: &mut Fight, gap: G, n: i32) {
 }
 // On a bullet of its own behind each hit.
 const fn laid(lay: Hook) -> Bullet {
-    Bullet {
-        at: At::BehindEach(5),
-        element: Some(ANY),
-        kind: Some(ANY),
-        subtype: Some(ANY),
-        on_hit: Some(lay),
-        ..BULLET
-    }
+    Bullet { at: At::BehindEach(5), element: NONE, kind: NONE, subtype: NONE, on_hit: Some(lay), ..BULLET }
 }
 static STAGECRAFT_3_GAP: Gear = lay_gap("Denia: Stagecraft Form Stage 3 (lay cooldown)");
 static STAGECRAFT_4_GAP: Gear = lay_gap("Denia: Stagecraft Form Stage 4 (lay cooldown)");
@@ -112,13 +99,13 @@ const LAY_EROSION_FIELD: Hook = |f| lay_every_2s(f, &EROSION_FIELD_GAP, 2);
 const BA1_DEF: Action = Action {
     label: "Stagecraft Form 1",
     plays: &[play(M1211, "1211001 AM_AttackI-01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&BREAKDOWN_FORM],
-    input_priority: None,
+    input_priority: 0,
     ..STAGECRAFT_BASIC
 };
 static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&BA1), ..BA1_DEF };
+static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Stagecraft Form 2",
     plays: &[play(M1211, "1211002 AM_AttackI-02")],
@@ -148,16 +135,16 @@ const MA_DEF: Action = Action {
     cast: Cast::Basic,
     plays: PLUNGE,
     bullets: &[
-        Bullet { at: At::Hit(1), gives: &[(Kind::Forte1, 4.0), (Kind::Forte2, 0.0)], ..BULLET },
-        Bullet { at: At::Hit(2), gives: &[(Kind::Forte1, 6.0), (Kind::Forte2, 0.0)], ..BULLET },
+        Bullet { at: At::Hit(1), gives: &[(Forte1, 4.0), (Forte2, 0.0)], ..BULLET },
+        Bullet { at: At::Hit(2), gives: &[(Forte1, 6.0), (Forte2, 0.0)], ..BULLET },
     ],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     lacks: &[&BREAKDOWN_FORM],
     ..IN_STAGECRAFT
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Stagecraft Form 3",
     cast: Cast::DodgeCounter,
@@ -168,17 +155,17 @@ static DC: Action = Action {
 const UBA1_DEF: Action = Action {
     label: "Breakdown Form 1",
     plays: &[play(M1211, "1211005 AM_AttackII_01")],
-    casts: &[(Kind::Forte1, -18.0)],
-    cast_position: GROUNDED,
-    input_priority: None,
+    casts: &[(Forte1, -18.0)],
+    cast_position: Grounded,
+    input_priority: 0,
     ..BREAKDOWN_BASIC
 };
 static UBA1: Action = UBA1_DEF;
-static UBA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&UBA1), ..UBA1_DEF };
+static UBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&UBA1), ..UBA1_DEF };
 static UBA2: Action = Action {
     label: "Breakdown Form 2",
     plays: &[play(M1211, "1211006 AM_AttackII_02")],
-    casts: &[(Kind::Forte1, -46.0)],
+    casts: &[(Forte1, -46.0)],
     after: &[&UBA1],
     ..BREAKDOWN_BASIC
 };
@@ -186,7 +173,7 @@ static UBA3: Action = Action {
     label: "Breakdown Form 3",
     plays: &[play(M1211, "1211007 AM_AttackII_03")],
     bullets: &[laid(LAY_BREAKDOWN_3)],
-    casts: &[(Kind::Forte1, -30.0)],
+    casts: &[(Forte1, -30.0)],
     after: &[&UBA2],
     ..BREAKDOWN_BASIC
 };
@@ -194,66 +181,66 @@ static UBA4: Action = Action {
     label: "Breakdown Form 4",
     plays: &[play(M1211, "1211008 AM_AttackII_04")],
     bullets: &[laid(|f| lay_every_2s(f, &BREAKDOWN_4_GAP, 1))],
-    casts: &[(Kind::Forte1, -58.0)],
+    casts: &[(Forte1, -58.0)],
     after: &[&UBA3, &UDC, &UMDC],
     ..BREAKDOWN_BASIC
 };
 static UMBA1: Action = Action {
     label: "Breakdown Form 1",
     plays: &[play(M1211, "1211025 AM_AirAttackII_01_Start")],
-    casts: &[(Kind::Forte1, -18.0)],
-    cast_position: MIDAIR,
-    input_priority: None,
+    casts: &[(Forte1, -18.0)],
+    cast_position: Midair,
+    input_priority: 0,
     ..BREAKDOWN_BASIC
 };
 static UMBA2: Action = Action {
     label: "Breakdown Form 2",
     plays: &[play(M1211, "1211026 AM_AirAttackII_02_Start")],
-    casts: &[(Kind::Forte1, -46.0)],
+    casts: &[(Forte1, -46.0)],
     after: &[&UMBA1],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..BREAKDOWN_BASIC
 };
 static UMBA3: Action = Action {
     label: "Breakdown Form 3",
     plays: &[play(M1211, "1211027 AM_AirAttackII_03_Start")],
     bullets: &[laid(LAY_MIDAIR_3)],
-    casts: &[(Kind::Forte1, -30.0)],
+    casts: &[(Forte1, -30.0)],
     after: &[&UMBA2],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..BREAKDOWN_BASIC
 };
 static UMBA4: Action = Action {
     label: "Breakdown Form 4",
     plays: &[play(M1211, "1211028 AM_AirAttackII_04_Start")],
     bullets: &[laid(|f| lay_every_2s(f, &MIDAIR_4_GAP, 1))],
-    casts: &[(Kind::Forte1, -58.0)],
+    casts: &[(Forte1, -58.0)],
     after: &[&UMBA3, &UDC, &UMDC],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..BREAKDOWN_BASIC
 };
 static UHA: Action = Action {
     label: "Breakdown Form",
     cast: Cast::Heavy,
     plays: &[play(M1211, "1211015 AM_Hold02")],
-    casts: &[(Kind::Forte1, -66.0)],
-    cast_position: GROUNDED,
+    casts: &[(Forte1, -66.0)],
+    cast_position: Grounded,
     ..IN_BREAKDOWN
 };
 const UMHA_DEF: Action = Action {
     label: "Breakdown Form",
     cast: Cast::Basic,
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: PLUNGE,
-    casts: &[(Kind::Forte1, -37.0)],
-    input: Some(Input::BasicHold),
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    casts: &[(Forte1, -37.0)],
+    input: Input::BasicHold,
+    cast_position: Midair,
+    end_position: Grounded,
     ..IN_BREAKDOWN
 };
 static UMHA: Action = UMHA_DEF;
-static UMHA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&UMHA), ..UMHA_DEF };
-const BREAKDOWN_COUNTER: Action = Action { cast: Cast::DodgeCounter, casts: &[(Kind::Forte1, -52.0)], ..IN_BREAKDOWN };
+static UMHA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&UMHA), ..UMHA_DEF };
+const BREAKDOWN_COUNTER: Action = Action { cast: Cast::DodgeCounter, casts: &[(Forte1, -52.0)], ..IN_BREAKDOWN };
 static UDC: Action = Action {
     label: "Breakdown Form 3",
     plays: &[play(M1211, "1211007 AM_AttackII_03 极限闪避反击")],
@@ -264,7 +251,7 @@ static UMDC: Action = Action {
     label: "Breakdown Form 3 (Mid-Air)",
     plays: &[play(M1211, "1211027 AM_AirAttackII_03_Start 极限闪避反击")],
     bullets: &[laid(LAY_MIDAIR_3)],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     ..BREAKDOWN_COUNTER
 };
 
@@ -272,7 +259,7 @@ static PHANTOM_BUBBLE: Action = Action {
     label: "Phantom Bubble",
     cast: Cast::Skill,
     plays: &[play(M1211, "1211041 AM_Skill_01")],
-    input_priority: Some(2),
+    input_priority: 2,
     ..IN_STAGECRAFT
 };
 static BECKON_CD: Cooldown = Cooldown { frames: 60 * 4, ..COOLDOWN };
@@ -288,25 +275,25 @@ static BANISH1: Action = Action {
     cast: Cast::Skill,
     plays: &[play(M1211, "1211047 AM_Skill_02_Ex1_Start")],
     shared_cooldown: Some(&BECKON_CD),
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&DARK_CORE],
     ..DENIA_ACTION
 };
 static BANISH2: Action = Action {
     label: "Banish 2",
     cast: Cast::Skill,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     plays: &[play(M1211, "1211048 AM_Skill_02_Ex2_Start")],
     bullets: &[Bullet {
         at: At::Frame(23),
         commit: Some(0),
         mv: Some(11201.0),
-        gives: &[(Kind::Energy, 235.0), (Kind::Concerto, 1470.0), (Kind::Offtune, 7512.0)],
+        gives: &[(Energy, 235.0), (Concerto, 1470.0), (Offtune, 7512.0)],
         ..BULLET
     }],
-    input: Some(Input::Skill),
+    input: Input::Skill,
     also: &[Input::Basic],
-    input_priority: Some(2),
+    input_priority: 2,
     after: &[&BANISH1],
     ..IN_BREAKDOWN
 };
@@ -331,8 +318,8 @@ static FINAL_ACT_BREAKDOWN: Action = Action {
     cast: Cast::Liberation,
     plays: &[play(M1211, "1211053 AM_Burst02").first_hits(4)],
     bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_BREAKDOWN_GAP, 2))],
-    needs: &[Need::Least(Bar::Forte2, 100.0)],
-    empties: [true, true, false],
+    needs: &[Need::Least(Forte2, 100.0)],
+    empties: &[Forte1, Forte2],
     gear: Gear {
         on_cast: Some(|f| f.cancel(&[&EROSION_FIELD])),
         at_cast: &[
@@ -360,7 +347,7 @@ const fn erosion_pulls<const BULLETS: usize>(every: i32) -> [Bullet; BULLETS] {
     out
 }
 const EROSION_FIELD_DEF: Action =
-    Action { label: "Forte - Erosion Field", node: Node::Forte, kind: Some(LIBERATION), ..DENIA_ACTION };
+    Action { label: "Forte - Erosion Field", node: Node::Forte, kind: LIBERATION, ..DENIA_ACTION };
 static EROSION_FIELD: Action = Action { bullets: &erosion_pulls::<9>(240), ..EROSION_FIELD_DEF };
 static EROSION_FIELD_S4: Action =
     Action { bullets: &erosion_pulls::<12>(180), form_of: Some(&EROSION_FIELD), ..EROSION_FIELD_DEF };
@@ -419,10 +406,10 @@ static OFFTUNE_SURGE: Gear = Gear {
         if f.applied(&STRAIN_SHIFTING) == 0 {
             return;
         }
-        let surge = Gain { direct_offtune: MAX_OFFTUNE / 2.0, ..GAIN };
-        f.add_gain(&surge);
+        let surge = &[(DirectOfftune, MAX_OFFTUNE / 2.0)];
+        f.gain(surge);
         if f.is_held(&S2) {
-            f.as_gear(&S2, |f| f.add_gain(&surge));
+            f.as_gear(&S2, |f| f.gain(surge));
         }
         // Not in `on_dealt`: a Shifting laid by a hit that deals nothing never runs it
         f.revoke_on(f.team(), &OFFTUNE_SURGE);
@@ -440,7 +427,7 @@ static ENTROPY_BREAKDOWN: Gear = Gear {
             f.revoke(&ENTROPY_BREAKDOWN);
         }
         if f.is_held(&S3) && ends {
-            f.as_gear(&S3, |f| f.add_gain(&Gain { concerto: 3000.0, ..GAIN }));
+            f.as_gear(&S3, |f| f.gain(&[(Concerto, 3000.0)]));
         }
     }),
     ..BUFF
@@ -451,9 +438,9 @@ static ENTROPY_STAGECRAFT: Gear = Gear {
     tick: Some(Tick {
         every: Every::Frames(60),
         fire: Fire::Now(|f| {
-            f.add_gain(&Gain { forte: [1.0, 0.0, 0.0], ..GAIN });
+            f.gain(&[(Forte1, 1.0)]);
             if f.is_held(&S3) {
-                f.as_gear(&S3, |f| f.add_gain(&Gain { forte: [3.0, 0.0, 0.0], ..GAIN }));
+                f.as_gear(&S3, |f| f.gain(&[(Forte1, 3.0)]));
             }
         }),
         ..TICK
@@ -505,10 +492,8 @@ static ETCHED_COLORS_BURST: Gear =
     Gear { name: "Inherent: Etched Colors (burst)", stats: &[(DmgBonus, 30.0, FUSION)], ..BUFF };
 static ETCHED_COLORS_STRAIN: Gear = Gear {
     name: "Inherent: Etched Colors (strain)",
-    convert: Some(|_, row| {
-        let past_base = (8.0 * (row.get(OfftuneBuildup) - 100.0) / 10.0).clamp(0.0, 40.0);
-        row.add(TBB, 10.0 + past_base, ANY);
-    }),
+    stats: &[(TBB, 10.0, ANY)],
+    converts: &[Convert { from: OfftuneBuildup, over: 100.0, per: 0.8, most: 40.0, to: (TBB, ANY), ..CONVERT }],
     ..BUFF
 };
 

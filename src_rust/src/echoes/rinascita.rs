@@ -11,11 +11,11 @@ pub static SENTRY_CONSTRUCT_MAINSLOT: Mainslot = Mainslot {
 pub static SENTRY_CONSTRUCT: Action = Action {
     label: "Sentry Construct",
     mainslot: Some(&SENTRY_CONSTRUCT_MAINSLOT.gear),
-    end_position: Some(Position::Grounded),
+    end_position: Grounded,
     cooldown: Some(60 * 25),
     element: GLACIO,
     scaling: Scaling::Atk,
-    bullets: &[blow(50, 31, 40500.0, &[(Kind::Energy, 562.0)])],
+    bullets: &[blow(50, 31, 40500.0, &[(Energy, 562.0)])],
     ..transform(94, Some(84))
 };
 
@@ -56,7 +56,7 @@ pub static NM_HERON_MAINSLOT: Mainslot = Mainslot {
 pub static NM_HERON: Action = Action {
     label: "Nightmare: Impermanence Heron",
     mainslot: Some(&NM_HERON_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 25),
     element: HAVOC,
     scaling: Scaling::Atk,
@@ -75,7 +75,7 @@ pub static NM_HERON: Action = Action {
     ..transform(123, Some(113))
 };
 const fn nm_heron_blow(at: i32, commit: i32) -> Bullet {
-    blow(at, commit, 4050.0, &[(Kind::Energy, 56.0)])
+    blow(at, commit, 4050.0, &[(Energy, 56.0)])
 }
 
 pub static LORELEI_MAINSLOT: Mainslot = Mainslot {
@@ -87,11 +87,11 @@ pub static LORELEI_MAINSLOT: Mainslot = Mainslot {
 pub static LORELEI: Action = Action {
     label: "Lorelei",
     mainslot: Some(&LORELEI_MAINSLOT.gear),
-    end_position: Some(Position::Grounded),
+    end_position: Grounded,
     cooldown: Some(60 * 25),
     element: HAVOC,
     scaling: Scaling::Atk,
-    bullets: &[blow(49, 30, 40500.0, &[(Kind::Energy, 562.0)])],
+    bullets: &[blow(49, 30, 40500.0, &[(Energy, 562.0)])],
     ..transform(122, Some(112))
 };
 
@@ -99,7 +99,7 @@ pub static MIDNIGHT_VEIL_BURST: Action = Action {
     label: "Outro - Midnight Veil",
     element: HAVOC,
     scaling: Scaling::Atk,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     bullets: &[blow(0, 0, 48000.0, &[])],
     ..ACTION
 };
@@ -134,7 +134,7 @@ pub static DRAGON_OF_DIRGE_MAINSLOT: Mainslot = Mainslot {
 pub static DRAGON_OF_DIRGE: Action = Action {
     label: "Dragon of Dirge",
     mainslot: Some(&DRAGON_OF_DIRGE_MAINSLOT.gear),
-    end_position: Some(Position::Midair),
+    end_position: Midair,
     cooldown: Some(60 * 25),
     element: FUSION,
     scaling: Scaling::Atk,
@@ -154,18 +154,14 @@ pub static DRAGON_OF_DIRGE: Action = Action {
     ..transform(108, Some(108))
 };
 const fn dragon_of_dirge_blow(at: i32) -> Bullet {
-    blow(at, 27, 3681.0, &[(Kind::Energy, 51.0)])
+    blow(at, 27, 3681.0, &[(Energy, 51.0)])
 }
 
 pub static TIDEBREAKING: Sonata = Sonata {
     five: Gear {
         name: "Tidebreaking Courage 5pc",
         stats: &[(BonusAtk, 15.0, ANY)],
-        convert: Some(|_, row| {
-            if row.get(ER) >= 250.0 {
-                row.add(DmgBonus, 30.0, ANY);
-            }
-        }),
+        converts: &[Convert { from: ER, step: 250.0, per: 30.0, most: 30.0, ..CONVERT }],
         ..PIECE
     },
     two: Gear { name: "Tidebreaking Courage 2pc", stats: &[(ER, 10.0, ANY)], ..PIECE },
@@ -182,16 +178,16 @@ pub static NM_HECATE_MAINSLOT: Mainslot = Mainslot {
 pub static NM_HECATE: Action = Action {
     label: "Nightmare: Hecate",
     mainslot: Some(&NM_HECATE_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 25),
     field_frames: Some(69),
     blocks: Blocks { morph: Some(43), arrival: Some(59), ..BLOCKS },
     element: HAVOC,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(7, 0, 15239.0, &[(Kind::Energy, 105.0)]),
-        blow(35, 16, 15239.0, &[(Kind::Energy, 105.0)]),
-        blow(40, 21, 15239.0, &[(Kind::Energy, 105.0)]),
+        blow(7, 0, 15239.0, &[(Energy, 105.0)]),
+        blow(35, 16, 15239.0, &[(Energy, 105.0)]),
+        blow(40, 21, 15239.0, &[(Energy, 105.0)]),
     ],
     ..transform(43, None)
 };
@@ -208,7 +204,7 @@ pub static NM_LAMPY: Action = Action {
     cooldown: Some(60 * 20),
     element: GLACIO,
     scaling: Scaling::Atk,
-    bullets: &[blow(110, 0, 27360.0, &[(Kind::Energy, 380.0)])],
+    bullets: &[blow(110, 0, 27360.0, &[(Energy, 380.0)])],
     ..SUMMON
 };
 
@@ -238,7 +234,7 @@ pub static HECATE: Action = Action {
     ..INSTA_SUMMON
 };
 const fn hecate_blow(at: i32) -> Bullet {
-    blow(at, 0, 4559.0, &[(Kind::Energy, 63.0)])
+    blow(at, 0, 4559.0, &[(Energy, 63.0)])
 }
 
 pub static EMPYREAN_ANTHEM: Sonata = Sonata {
@@ -274,19 +270,19 @@ pub static NM_KELPIE_MAINSLOT: Mainslot = Mainslot {
 pub static NM_KELPIE: Action = Action {
     label: "Nightmare: Kelpie",
     mainslot: Some(&NM_KELPIE_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 25),
     element: GLACIO,
     scaling: Scaling::Atk,
-    bullets: &[blow(91, 72, 40500.0, &[(Kind::Energy, 281.0)])],
+    bullets: &[blow(91, 72, 40500.0, &[(Energy, 281.0)])],
     ..transform(139, Some(129))
 };
 pub static NM_KELPIE_OUTRO: Action = Action {
     label: "Echo - Nightmare: Kelpie (Outro)",
     element: AERO,
     scaling: Scaling::Atk,
-    kind: Some(ECHO),
-    bullets: &[blow(0, 0, 40500.0, &[(Kind::Energy, 281.0)])],
+    kind: ECHO,
+    bullets: &[blow(0, 0, 40500.0, &[(Energy, 281.0)])],
     ..ACTION
 };
 
@@ -341,12 +337,12 @@ pub static FLEURDELYS: Action = Action {
         fleurdelys_blow(113),
         fleurdelys_blow(122),
         fleurdelys_blow(131),
-        blow(152, 0, 13680.0, &[(Kind::Energy, 190.0)]),
+        blow(152, 0, 13680.0, &[(Energy, 190.0)]),
     ],
     ..SUMMON
 };
 const fn fleurdelys_blow(at: i32) -> Bullet {
-    blow(at, 0, 2736.0, &[(Kind::Energy, 38.0)])
+    blow(at, 0, 2736.0, &[(Energy, 38.0)])
 }
 
 pub static WINDWARD: Sonata = Sonata {
@@ -375,16 +371,16 @@ pub static CAPITANEUS_MAINSLOT: Mainslot = Mainslot {
 pub static CAPITANEUS: Action = Action {
     label: "Capitaneus",
     mainslot: Some(&CAPITANEUS_MAINSLOT.gear),
-    cast_position: Some(Position::Grounded),
+    cast_position: Grounded,
     cooldown: Some(60 * 20),
     element: SPECTRO,
     scaling: Scaling::Atk,
     bullets: &[
-        blow(86, 0, 11880.0, &[(Kind::Energy, 165.0)]),
-        blow(87, 0, 5940.0, &[(Kind::Energy, 82.0)]),
-        blow(87, 0, 5940.0, &[(Kind::Energy, 82.0)]),
-        blow(87, 0, 5940.0, &[(Kind::Energy, 82.0)]),
-        blow(87, 0, 5940.0, &[(Kind::Energy, 82.0)]),
+        blow(86, 0, 11880.0, &[(Energy, 165.0)]),
+        blow(87, 0, 5940.0, &[(Energy, 82.0)]),
+        blow(87, 0, 5940.0, &[(Energy, 82.0)]),
+        blow(87, 0, 5940.0, &[(Energy, 82.0)]),
+        blow(87, 0, 5940.0, &[(Energy, 82.0)]),
     ],
     ..SUMMON
 };
@@ -401,7 +397,7 @@ pub static NM_MOURNING_AIX: Action = Action {
     cooldown: Some(60 * 20),
     element: SPECTRO,
     scaling: Scaling::Atk,
-    bullets: &[blow(125, 0, 27360.0, &[(Kind::Energy, 380.0)])],
+    bullets: &[blow(125, 0, 27360.0, &[(Energy, 380.0)])],
     gear: Gear { stats: &[(DmgBonus, 100.0, ANY)], when: Trigger::Enemy(&FRAZZLE), ..BUFF },
     ..SUMMON
 };

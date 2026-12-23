@@ -17,15 +17,13 @@ const FULL_HOT_HAND: f64 = 120.0;
 const REBECCA_ACTION: Action = Action {
     element: ELECTRO,
     scaling: Scaling::Atk,
-    renames: &[(Kind::Forte2, None), (Kind::Forte3, None)],
+    renames: &[(Forte2, Kind::None), (Forte3, Kind::None)],
     ..ACTION
 };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
 const IN_HUNTRESS: Action = Action { holds: &[&HUNTRESS], ..REBECCA_ACTION };
 const IN_GUTS: Action = Action { holds: &[&GUTS], ..REBECCA_ACTION };
-const HUNTRESS_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..IN_HUNTRESS };
-const GUTS_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..IN_GUTS };
+const HUNTRESS_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..IN_HUNTRESS };
+const GUTS_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..IN_GUTS };
 
 static HUNTRESS: Gear = Gear { name: "Rebecca: Huntress", stats: &[(CritDmg, 30.0, ANY)], ..BUFF };
 static GUTS: Gear = Gear { name: "Rebecca: Guts", stats: &[(DefIgnore, 15.0, ANY)], ..BUFF };
@@ -35,13 +33,13 @@ const TO_HUNTRESS: &[Change] = &[Change { takes: &[own(&GUTS)], gives: &[own(&HU
 const HBA1_DEF: Action = Action {
     label: "Huntress 1",
     plays: &[play(M1308, "1308101 AM_Attack01_S")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&GUTS],
-    input_priority: None,
+    input_priority: 0,
     ..HUNTRESS_BASIC
 };
 static HBA1: Action = HBA1_DEF;
-static HBA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&HBA1), ..HBA1_DEF };
+static HBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&HBA1), ..HBA1_DEF };
 static HBA2: Action =
     Action { label: "Huntress 2", plays: &[play(M1308, "1308102 AM_Attack02_S")], after: &[&HBA1], ..HUNTRESS_BASIC };
 static HBA3: Action = Action {
@@ -53,7 +51,7 @@ static HBA3: Action = Action {
 static HHA: Action = Action {
     label: "Huntress",
     cast: Cast::Heavy,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1308, "1308111 AM_Attack_Hold01_S")],
     gear: Gear {
         on_cast: Some(|f| {
@@ -75,23 +73,23 @@ static EAT_LEAD: Action = Action {
 const HMA_DEF: Action = Action {
     label: "Huntress Plunge",
     plays: &[play(M1308, "1308131 AM_AirAttack_End_S midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
-    input_priority: None,
+    cast_position: Midair,
+    end_position: Grounded,
+    input_priority: 0,
     ..HUNTRESS_BASIC
 };
 static HMA: Action = HMA_DEF;
-static HMA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&HMA), ..HMA_DEF };
+static HMA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&HMA), ..HMA_DEF };
 
 const GBA1_DEF: Action = Action {
     label: "Guts 1",
     plays: &[play(M1308, "1308001 AM_Attack01_M")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..GUTS_BASIC
 };
 static GBA1: Action = GBA1_DEF;
-static GBA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&GBA1), ..GBA1_DEF };
+static GBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&GBA1), ..GBA1_DEF };
 static GBA2: Action =
     Action { label: "Guts 2", plays: &[play(M1308, "1308002 AM_Attack02_M")], after: &[&GBA1], ..GUTS_BASIC };
 static GBA3: Action =
@@ -101,12 +99,12 @@ static GHA: Action =
 const GMA_DEF: Action = Action {
     label: "Guts Plunge",
     plays: &[play(M1308, "1308031 AM_AirAttack_End_M midair")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..GUTS_BASIC
 };
 static GMA: Action = GMA_DEF;
-static GMA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&GMA), ..GMA_DEF };
+static GMA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&GMA), ..GMA_DEF };
 
 static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60, ..COOLDOWN };
 static BIG_BOOMIN_TIME: Action = Action {
@@ -121,7 +119,7 @@ static COME_N_GET_ME: Action = Action {
     label: "Come 'n' Get Me!",
     cast: Cast::Skill,
     plays: &[play(M1308, "1308021 AM_Skill01_Start01")],
-    end_position: GROUNDED,
+    end_position: Grounded,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     gear: Gear { at_cast: TO_HUNTRESS, ..BUFF },
     ..IN_GUTS
@@ -136,13 +134,13 @@ fn hack_every_3s(f: &mut Fight, cooldown: G) {
 }
 const FULL_FORTE: Action = Action {
     cast: Cast::Heavy,
-    kind: Some(BASIC),
+    kind: BASIC,
     node: Node::Forte,
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 12000.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 12000.0)],
     ..REBECCA_ACTION
 };
-const FORTY_HOT_HAND: &[(Kind, f64)] = &[(Kind::Forte2, 40.0)];
+const FORTY_HOT_HAND: &[(Kind, f64)] = &[(Forte2, 40.0)];
 static RAT_TAT_TAT_COOLDOWN: Gear = Gear { name: "Rebecca: Rat-tat-tat! (Hack cooldown)", ..HACK_COOLDOWN };
 static RAT_TAT_TAT: Action = Action {
     label: "Rat-tat-tat!: Huntress",
@@ -184,8 +182,8 @@ const fn volley(frames: i32) -> Action {
     const LOADED: &[G] = &[&MK31_HMG];
     Action {
         cast: Cast::Liberation,
-        kind: Some(BASIC),
-        cast_priority: Some(10),
+        kind: BASIC,
+        cast_priority: 10,
         end_skill: Some(frames),
         timestop: Some((0, frames)),
         motion_stop: Some((0, frames)),
@@ -198,7 +196,7 @@ static VOLLEY1: Action = Action {
     after: &[&PARTY_TIL_DAWN],
     bullets: &shots(
         [0, 12, 24, 36, 48],
-        Bullet { mv: Some(2430.0), gives: &[(Kind::Concerto, 56.0), (Kind::Offtune, 1609.0)], ..BULLET },
+        Bullet { mv: Some(2430.0), gives: &[(Concerto, 56.0), (Offtune, 1609.0)], ..BULLET },
     ),
     ..volley(60)
 };
@@ -207,7 +205,7 @@ static VOLLEY2: Action = Action {
     after: &[&VOLLEY1],
     bullets: &shots(
         [0, 12, 24, 36, 48],
-        Bullet { mv: Some(4860.0), gives: &[(Kind::Concerto, 112.0), (Kind::Offtune, 3218.0)], ..BULLET },
+        Bullet { mv: Some(4860.0), gives: &[(Concerto, 112.0), (Offtune, 3218.0)], ..BULLET },
     ),
     ..volley(60)
 };
@@ -216,7 +214,7 @@ static VOLLEY3: Action = Action {
     after: &[&VOLLEY2],
     bullets: &shots(
         [0, 12, 24, 36, 48, 60, 72, 84, 96, 108],
-        Bullet { mv: Some(7290.0), gives: &[(Kind::Concerto, 167.0), (Kind::Offtune, 4826.0)], ..BULLET },
+        Bullet { mv: Some(7290.0), gives: &[(Concerto, 167.0), (Offtune, 4826.0)], ..BULLET },
     ),
     ..volley(109)
 };
@@ -224,7 +222,7 @@ static BOOM_COOLDOWN: Gear = Gear { name: "Rebecca: BOOM! Fireworks! (Hack coold
 const BOOM_DEF: Action = Action {
     label: "BOOM! Fireworks!",
     cast: Cast::Liberation,
-    kind: Some(BASIC),
+    kind: BASIC,
     plays: &[play(M1308, "1308302 AM_BurstAttack_Ex")],
     holds: &[&MK31_HMG],
     gear: Gear {
@@ -234,8 +232,8 @@ const BOOM_DEF: Action = Action {
     },
     ..REBECCA_ACTION
 };
-static BOOM: Action = Action { input: Some(Input::Auto), after: &[&VOLLEY3], ..BOOM_DEF };
-static BOOM_EARLY: Action = Action { input: Some(Input::LiberationHold), form_of: Some(&BOOM), ..BOOM_DEF };
+static BOOM: Action = Action { input: Input::Auto, after: &[&VOLLEY3], ..BOOM_DEF };
+static BOOM_EARLY: Action = Action { input: Input::LiberationHold, form_of: Some(&BOOM), ..BOOM_DEF };
 
 // Not in the kit: keeps her from arriving before Hot Hand has refilled.
 static INTRO_COOLDOWN: Cooldown = Cooldown { frames: 60 * 24, ..COOLDOWN };
@@ -262,7 +260,7 @@ static COMIN_IN_HOT: Action = Action {
     label: "Comin' in Hot!: Huntress",
     plays: &[play(M1308, "1308412 AM_Dash_B_S_qte")],
     after: &[&COME_N_GET_ME, &HEY_LEADHEAD],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     ..HUNTRESS_BASIC
 };
 
@@ -270,9 +268,9 @@ static STREET_SMARTS: Gear =
     Gear { name: "Rebecca S1: Street Smarts", max_stacks: 3, duration: Duration::Frames(60 * 12), ..BUFF };
 const TACTICAL_DODGE: Action = Action {
     cast: Cast::GroundDodge,
-    kind: Some(BASIC),
+    kind: BASIC,
     node: Node::Normal,
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: GROUND.lacks,
     gear: Gear {
         on_cast: Some(|f| {
@@ -323,7 +321,7 @@ const LUCY_NEXT: Trigger = Trigger::If(|f| f.members[f.next_out()].resonator.id 
 static PREEM_CHOOM: Action = Action {
     label: "Preem Choom",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     end_skill: Some(0),
     gear: Gear {
         at_cast: &[
@@ -338,7 +336,7 @@ static PREEM_CHOOM: Action = Action {
 const TURRET_SHOT_DEF: Action = Action {
     label: "Outro - Preem Choom: Turret",
     field: true,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     bullets: &[Bullet { mv: Some(250.0), ..BULLET }],
     ..REBECCA_ACTION
 };
@@ -393,7 +391,7 @@ static OVERLIMIT: Gear = Gear {
 static MELTDOWN: Action = Action {
     label: "Meltdown",
     cast: Cast::HackResponse,
-    kind: Some(HACK),
+    kind: HACK,
     node: Node::Forte,
     scaling: Scaling::Tune,
     end_skill: Some(0),
@@ -410,17 +408,14 @@ static A_GIRL: Gear = Gear {
         Pay { when: Trigger::Held(&S4), stats: &[(CritDmg, 18.0, ANY), (DefIgnore, 9.0, ANY)], ..PAY },
     ],
     on_hit: Some(|f| {
-        let hot_hand = f.hit().map_or(0.0, |hit| hit.gives[Kind::Forte2.bank().unwrap()]);
+        let hot_hand = f.hit().map_or(0.0, |hit| hit.gives[Forte2]);
         if hot_hand > 0.0 {
-            f.add_gain(&hot_hands(-hot_hand));
+            f.gain(&[(Forte2, -hot_hand)]);
         }
     }),
-    tick: Some(Tick { every: Every::Frames(6), fire: Fire::Now(|f| f.add_gain(&hot_hands(-1.0))), ..TICK }),
+    tick: Some(Tick { every: Every::Frames(6), fire: Fire::Now(|f| f.gain(&[(Forte2, -1.0)])), ..TICK }),
     ..BUFF
 };
-const fn hot_hands(n: f64) -> Gain {
-    Gain { forte: [0.0, n, 0.0], ..GAIN }
-}
 fn refills(f: &Fight) -> bool {
     !f.is_held(&A_GIRL) && f.forte(2) < FULL_HOT_HAND
 }
@@ -430,7 +425,7 @@ static HOT_HAND: Gear = Gear {
         every: Every::By(|f| if refills(f) { 6 } else { 0 }),
         fire: Fire::Now(|f| {
             if refills(f) {
-                f.add_gain(&hot_hands(1.0));
+                f.gain(&[(Forte2, 1.0)]);
             }
         }),
         ..TICK
@@ -517,7 +512,7 @@ static S3: Gear = Gear {
     when: Trigger::Action(&[&VOLLEY1, &VOLLEY2, &VOLLEY3, &BOOM]),
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Intro]), Trigger::If(refills)]),
-        gains: Some(hot_hands(FULL_HOT_HAND)),
+        gains: &[(Forte2, FULL_HOT_HAND)],
         ..CHANGE
     }],
     ..PIECE
@@ -542,22 +537,18 @@ static S6: Gear = Gear {
     name: "Rebecca S6: Maybe, Just Maybe...",
     at_hit: &[Change {
         when: Trigger::All(&[FORTE_HEAVIES, Trigger::Not(&Trigger::Held(&A_GIRL))]),
-        gains: Some(hot_hands(20.0)),
+        gains: &[(Forte2, 20.0)],
         ..CHANGE
     }],
-    convert_late: Some(|_, row| row.add(DmgBonus, 0.4 * row.get(BasicDmgBonus), BASIC)),
+    converts: &[Convert { from: BasicDmgBonus, per: 0.4, to: (DmgBonus, BASIC), late: true, ..CONVERT }],
     at_cast: &[
         Change { when: Trigger::Action(&[&RAT_TAT_TAT]), plays: &[&RAT_TAT_TAT_STRIKE], ..CHANGE },
         Change { when: Trigger::Action(&[&BANG_BANG_BANG]), plays: &[&BANG_BANG_BANG_STRIKE], ..CHANGE },
     ],
     ..PIECE
 };
-const S6_STRIKE: Action = Action {
-    node: Node::Forte,
-    kind: Some(BASIC),
-    bullets: &[Bullet { mv: Some(90000.0), ..BULLET }],
-    ..REBECCA_ACTION
-};
+const S6_STRIKE: Action =
+    Action { node: Node::Forte, kind: BASIC, bullets: &[Bullet { mv: Some(90000.0), ..BULLET }], ..REBECCA_ACTION };
 static RAT_TAT_TAT_STRIKE: Action = Action { label: "Forte Heavy - Rat-tat-tat!: Huntress (S6 Strike)", ..S6_STRIKE };
 static BANG_BANG_BANG_STRIKE: Action = Action { label: "Forte Heavy - Bang-bang-bang!: Guts (S6 Strike)", ..S6_STRIKE };
 
@@ -584,7 +575,7 @@ pub static REBECCA_RESONATOR: Resonator = Resonator {
                 f.apply(&STREET_SMARTS, 3);
             }
             if intro {
-                f.add_gain(&Gain { forte: [5000.0, 0.0, 0.0], ..GAIN });
+                f.gain(&[(Forte1, 5000.0)]);
             }
         }),
         every_hit: Some(|f| {
@@ -640,13 +631,13 @@ static ADAM_SMASHER_REBECCA: Action = Action {
     label: "Adam Smasher",
     mainslot: Some(&ADAM_SMASHER_MAINSLOT.gear),
     cooldown: Some(60 * 20),
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&REBECCA_RESONATOR.gear],
     element: ELECTRO,
     scaling: Scaling::Atk,
     bullets: &shots(
         [32, 42, 48, 53, 56, 64, 70, 81, 84, 87, 95, 102, 106, 118, 123, 130],
-        Bullet { commit: Some(0), mv: Some(1710.0), gives: &[(Kind::Energy, 23.0)], ..BULLET },
+        Bullet { commit: Some(0), mv: Some(1710.0), gives: &[(Energy, 23.0)], ..BULLET },
     ),
     ..INSTA_SUMMON
 };

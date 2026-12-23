@@ -8,9 +8,7 @@ use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::EVERBRIGHT_POLESTAR;
 
 const AEMEATH_ACTION: Action =
-    Action { element: FUSION, scaling: Scaling::Atk, renames: &[(Kind::Forte1, None)], ..ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+    Action { element: FUSION, scaling: Scaling::Atk, renames: &[(Forte1, Kind::None)], ..ACTION };
 
 static AEMEATH_FORM: Gear = Gear { name: "Aemeath: Aemeath Form", ..BUFF };
 static MECH_FORM: Gear = Gear { name: "Aemeath: Mech Form", ..BUFF };
@@ -18,14 +16,14 @@ const TO_MECH: Change = Change { takes: &[own(&AEMEATH_FORM)], gives: &[own(&MEC
 const TO_AEMEATH: Change = Change { takes: &[own(&MECH_FORM)], gives: &[own(&AEMEATH_FORM)], ..CHANGE };
 const AEMEATH: Action = Action { holds: &[&AEMEATH_FORM], ..AEMEATH_ACTION };
 const MECH: Action = Action { holds: &[&MECH_FORM], ..AEMEATH_ACTION };
-const AEMEATH_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..AEMEATH };
-const MECH_BASIC: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..MECH };
+const AEMEATH_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..AEMEATH };
+const MECH_BASIC: Action = Action { cast: Cast::Basic, input_priority: 1, ..MECH };
 
 static SERAPHIC_DUO: Gear = Gear { name: "Aemeath: Seraphic Duo", duration: Duration::Frames(60 * 5), ..BUFF };
 const GIVES_DUO: Gear = Gear { at_cast: &[Change { gives: &[own(&SERAPHIC_DUO)], ..CHANGE }], ..BUFF };
 const SPENDS_DUO: Change = Change { takes: &[own(&SERAPHIC_DUO)], ..CHANGE };
 
-const EVENT: Bullet = Bullet { element: Some(ANY), kind: Some(ANY), subtype: Some(ANY), ..BULLET };
+const EVENT: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
 fn lays(f: &mut Fight) {
     if f.is_held(&MODE_BURST) {
         f.apply_on(f.enemy(), &BURST, 1);
@@ -68,9 +66,9 @@ const LAYS_IN_S3: &[Bullet] = &[Bullet {
 static ABA1: Action = Action {
     label: "Aemeath 1",
     plays: &[play(M1210, "12101001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&MECH_FORM],
-    input_priority: None,
+    input_priority: 0,
     ..AEMEATH_BASIC
 };
 static ABA2: Action = Action {
@@ -80,7 +78,7 @@ static ABA2: Action = Action {
     ..AEMEATH_BASIC
 };
 static ABA2_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&AEMEATH_FORM], ..on_input(&ABA2, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&AEMEATH_FORM], ..on_input(&ABA2, Input::SwapIn) };
 static ABA3: Action = Action {
     label: "Aemeath 3",
     plays: &[play(M1210, "12101003 AM_Attack03")],
@@ -96,33 +94,33 @@ static ABA4: Action = Action {
     gear: GIVES_DUO,
     ..AEMEATH_BASIC
 };
-const CHARGED: Action = Action { cast: Cast::Heavy, kind: Some(LIBERATION), bullets: LAYS_IN_S3, ..AEMEATH_ACTION };
+const CHARGED: Action = Action { cast: Cast::Heavy, kind: LIBERATION, bullets: LAYS_IN_S3, ..AEMEATH_ACTION };
 static AHA1: Action = Action {
     label: "Aemeath: Charged I",
     plays: &[play(M1210, "12101009 AM_AttackL01_End1")],
-    casts: &[(Kind::Stamina, -2000.0)],
+    casts: &[(Stamina, -2000.0)],
     holds: &[&AEMEATH_FORM],
     ..CHARGED
 };
 static AHA2: Action = Action {
     label: "Aemeath: Charged II",
     plays: &[play(M1210, "12101011 AM_AttackL01_End2")],
-    casts: &[(Kind::Stamina, -2000.0)],
-    input_priority: Some(1),
+    casts: &[(Stamina, -2000.0)],
+    input_priority: 1,
     holds: &[&AEMEATH_FORM, &INSTANT_RESPONSE],
     ..CHARGED
 };
 const AMA_DEF: Action = Action {
     label: "Aemeath Plunge",
     plays: &[play(M1210, "12101007 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     lacks: &[&MECH_FORM],
-    end_position: GROUNDED,
-    input_priority: None,
+    end_position: Grounded,
+    input_priority: 0,
     ..AEMEATH_BASIC
 };
 static AMA: Action = AMA_DEF;
-static AMA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&AMA), ..AMA_DEF };
+static AMA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&AMA), ..AMA_DEF };
 static ADC: Action = Action {
     label: "Aemeath",
     cast: Cast::DodgeCounter,
@@ -133,8 +131,8 @@ static ADC: Action = Action {
 static MBA1: Action = Action {
     label: "Mech 1",
     plays: &[play(M1210, "12102001 AM_Attack01_GD")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..MECH_BASIC
 };
 static MBA2: Action = Action {
@@ -144,7 +142,7 @@ static MBA2: Action = Action {
     ..MECH_BASIC
 };
 static MBA2_SWAP_IN: Action =
-    Action { cast_position: GROUNDED, holds: &[&MECH_FORM], ..on_input(&MBA2, Input::SwapIn) };
+    Action { cast_position: Grounded, holds: &[&MECH_FORM], ..on_input(&MBA2, Input::SwapIn) };
 static MBA3: Action = Action {
     label: "Mech 3",
     plays: &[play(M1210, "12102003 AM_Attack03_GD")],
@@ -169,20 +167,20 @@ static MHA1: Action = Action {
 static MHA2: Action = Action {
     label: "Mech: Charged II",
     plays: &[play(M1210, "12102009 AM_AttackL01_End_Ex_GD")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&MECH_FORM, &INSTANT_RESPONSE],
     ..CHARGED
 };
 const MMA_DEF: Action = Action {
     label: "Mech Plunge",
     plays: &[play(M1210, "12102008 AM_AirAttack_GD_End")],
-    cast_position: MIDAIR,
-    end_position: GROUNDED,
-    input_priority: None,
+    cast_position: Midair,
+    end_position: Grounded,
+    input_priority: 0,
     ..MECH_BASIC
 };
 static MMA: Action = MMA_DEF;
-static MMA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MMA), ..MMA_DEF };
+static MMA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MMA), ..MMA_DEF };
 static MDC: Action = Action {
     label: "Mech",
     cast: Cast::DodgeCounter,
@@ -218,18 +216,18 @@ const DUET_FLUMES: &[Change] = &[Change { when: Trigger::Held(&MODE_RUPTURE), pl
 const DUET_DETONATES: &[Change] = &[Change { when: Trigger::Held(&MODE_BURST), plays: &[&DUET_BURST], ..CHANGE }];
 const DUET: Action = Action {
     cast: Cast::Skill,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte2, 10000.0)],
-    casts: &[(Kind::Forte2, -10000.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte2, 10000.0)],
+    casts: &[(Forte2, -10000.0)],
     ..AEMEATH_ACTION
 };
 static DUET_OVERTURE: Action = Action {
     label: "Seraphic Duet: Overture",
     plays: &[play(M1210, "12101103 AM_Skill04_GD")],
     bullets: &[
-        Bullet { at: At::Hit(13), gives: &[(Kind::Forte3, 1.0)], ..BULLET },
+        Bullet { at: At::Hit(13), gives: &[(Forte3, 1.0)], ..BULLET },
         Bullet { at: At::Frame(160), on_hit: Some(duet_lands), ..EVENT },
         Bullet { at: At::Frame(165), at_hit: DUET_FLUMES, ..EVENT },
         Bullet { at: At::Frame(180), at_hit: DUET_DETONATES, ..EVENT },
@@ -242,7 +240,7 @@ static DUET_ENCORE: Action = Action {
     label: "Seraphic Duet: Encore",
     plays: &[play(M1210, "12102103 AM_Skill03")],
     bullets: &[
-        Bullet { at: At::Hit(8), gives: &[(Kind::Forte3, 1.0)], ..BULLET },
+        Bullet { at: At::Hit(8), gives: &[(Forte3, 1.0)], ..BULLET },
         Bullet { at: At::Frame(135), on_hit: Some(duet_lands), ..EVENT },
         Bullet { at: At::Frame(141), at_hit: DUET_FLUMES, ..EVENT },
         Bullet { at: At::Frame(145), at_hit: DUET_DETONATES, ..EVENT },
@@ -259,7 +257,7 @@ static SERAPHIC_DUET: Action = Action {
 };
 static DUET_RUPTURE: Action = Action {
     label: "Forte - Seraphic Duet: Tune Rupture",
-    kind: Some(RUPTURE),
+    kind: RUPTURE,
     node: Node::Forte,
     scaling: Scaling::Tune,
     bullets: &[Bullet { mv: Some(10935.0 * 5.0), ..BULLET }],
@@ -268,7 +266,7 @@ static DUET_RUPTURE: Action = Action {
 static DUET_BURST: Action = Action {
     label: "Forte - Seraphic Duet: Fusion Burst",
     element: FUSION,
-    kind: Some(STATUS),
+    kind: STATUS,
     subtype: FUSION_BURST,
     scaling: Scaling::Dot,
     bullets: &[BULLET],
@@ -277,7 +275,7 @@ static DUET_BURST: Action = Action {
 static STARBURST: Action = Action {
     label: "Starburst",
     cast: Cast::RuptureResponse,
-    kind: Some(RUPTURE),
+    kind: RUPTURE,
     node: Node::Forte,
     scaling: Scaling::Tune,
     end_skill: Some(0),
@@ -289,7 +287,7 @@ static OVERDRIVE: Action = Action {
     label: "Heavenfall Edict: Overdrive",
     cast: Cast::Liberation,
     plays: &[play(M1210, "12101201 AM_Burst01")],
-    casts: &[(Kind::Forte3, 1.0)],
+    casts: &[(Forte3, 1.0)],
     gear: Gear {
         at_cast: &[TO_MECH, Change { gives: &[own(&UNBOUND), own(&STARDUST_RESONANCE).n(2)], ..CHANGE }],
         ..BUFF
@@ -300,9 +298,9 @@ static FINALE: Action = Action {
     label: "Heavenfall Edict: Finale",
     cast: Cast::Liberation,
     plays: &[play(M1210, "12101202 AM_Burst02")],
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte2, 20000.0), Need::Least(Bar::Forte3, 4.0)],
-    casts: &[(Kind::Forte3, -4.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
+    casts: &[(Forte3, -4.0)],
     holds: &[&UNBOUND],
     gear: Gear { at_cast: &[TO_AEMEATH, SPENDS_DUO], ..BUFF },
     ..AEMEATH_ACTION
@@ -344,13 +342,10 @@ static INSTANT_RESPONSE: Gear = Gear {
     name: "Aemeath: Instant Response",
     at_cast: &[Change {
         when: Trigger::All(&[SECOND_CHARGES, Trigger::Held(&UNBOUND)]),
-        gains: Some(Gain { forte: [0.0, 20000.0, 0.0], ..GAIN }),
+        gains: &[(Forte2, 20000.0)],
         ..CHANGE
     }],
-    lost_after: Some(Trigger::All(&[
-        Trigger::Not(&Trigger::Held(&UNBOUND)),
-        Trigger::Action(&[&AHA2, &MHA2, &FINALE]),
-    ])),
+    lost_after: Trigger::All(&[Trigger::Not(&Trigger::Held(&UNBOUND)), Trigger::Action(&[&AHA2, &MHA2, &FINALE])]),
     ..BUFF
 };
 
@@ -360,7 +355,7 @@ static SONGS_ACROSS_THE_UNIVERSE: Action = Action {
     cast: Cast::Intro,
     plays: &[play(M1210, "12101008 AM_SkillQTE_New")],
     bullets: LAYS,
-    casts: &[(Kind::Concerto, 1000.0)],
+    casts: &[(Concerto, 1000.0)],
     lacks: &[&MECH_FORM],
     gear: GIVES_STARLUME,
     ..AEMEATH_ACTION
@@ -370,19 +365,15 @@ static DEBUT_OF_METEORIC_RADIANCE: Action = Action {
     cast: Cast::Intro,
     plays: &[play(M1210, "12101008 AM_SkillQTE_GD")],
     bullets: LAYS,
-    casts: &[(Kind::Concerto, 1000.0)],
+    casts: &[(Concerto, 1000.0)],
     gear: GIVES_STARLUME,
     ..MECH
 };
 static STARLUME: Gear = Gear {
     name: "Aemeath: Starlume Acceleration",
     duration: Duration::Frames(60 * 15),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&OVERDRIVE]),
-        gains: Some(Gain { forte: [0.0, 0.0, 1.0], ..GAIN }),
-        ..CHANGE
-    }],
-    lost_after: Some(Trigger::Action(&[&OVERDRIVE])),
+    at_cast: &[Change { when: Trigger::Action(&[&OVERDRIVE]), gains: &[(Forte3, 1.0)], ..CHANGE }],
+    lost_after: Trigger::Action(&[&OVERDRIVE]),
     ..BUFF
 };
 static SILENT_PROTECTION: Action = Action {
@@ -548,10 +539,10 @@ static BRILLIANCE: Gear = Gear {
     name: "Aemeath S1: Instant Response - Brilliance",
     at_cast: &[Change {
         when: Trigger::All(&[SECOND_CHARGES, Trigger::Not(&Trigger::Held(&UNBOUND))]),
-        gains: Some(Gain { forte: [0.0, 10000.0, 0.0], ..GAIN }),
+        gains: &[(Forte2, 10000.0)],
         ..CHANGE
     }],
-    lost_after: Some(Trigger::Action(&[&AHA2, &MHA2, &FINALE])),
+    lost_after: Trigger::Action(&[&AHA2, &MHA2, &FINALE]),
     ..BUFF
 };
 const INSTANT_HEAVY: Trigger = Trigger::All(&[

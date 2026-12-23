@@ -15,9 +15,7 @@ use crate::weapons::gauntlet::{IUNO_SIG, VERITYS_HANDLE};
 use crate::weapons::standard::{ABYSS_SURGES, MARCATO, PULSATION_BRACER};
 
 const IUNO_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..IUNO_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
-const MIDAIR: Option<Position> = Some(Position::Midair);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..IUNO_ACTION };
 
 static LUNAR_CYCLE: Gear =
     Gear { name: "Iuno: Lunar Cycle", duration: Duration::Frames(60 * 15), lost_with_it: &[&NEW_MOON], ..BUFF };
@@ -35,13 +33,13 @@ const STARTS_CYCLE: &[Change] = &[
 const BA1_DEF: Action = Action {
     label: "Moonring 1",
     plays: &[play(M1410, "1410001 AM_Attack01")],
-    cast_position: GROUNDED,
+    cast_position: Grounded,
     lacks: &[&NEW_MOON],
-    input_priority: None,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&BA1), ..BA1_DEF };
+static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action =
     Action { label: "Moonring 2", plays: &[play(M1410, "1410002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
 static BA3: Action = Action {
@@ -51,20 +49,20 @@ static BA3: Action = Action {
     gear: READIES_REFRAIN,
     ..BASIC_ATTACK
 };
-const NO_FORTE: Bullet = Bullet { gives: &[(Kind::Forte1, 0.0)], ..BULLET };
+const NO_FORTE: Bullet = Bullet { gives: &[(Forte1, 0.0)], ..BULLET };
 const MA_DEF: Action = Action {
     label: "Moonring Plunge",
     plays: &[play(M1410, "1410100 AM_AirAttack_Start"), play(M1410, "1410100 AM_AirAttack_End midair")],
-    cast_position: MIDAIR,
+    cast_position: Midair,
     lacks: &[&NEW_MOON],
-    end_position: GROUNDED,
-    input_priority: None,
+    end_position: Grounded,
+    input_priority: 0,
     bullets: &[Bullet { at: At::Hit(1), ..NO_FORTE }, Bullet { at: At::Hit(2), ..NO_FORTE }],
     ..BASIC_ATTACK
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
-const PAYS_NOTHING: &[(Kind, f64)] = &[(Kind::Concerto, 0.0), (Kind::Forte1, 0.0)];
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
+const PAYS_NOTHING: &[(Kind, f64)] = &[(Concerto, 0.0), (Forte1, 0.0)];
 static DC: Action = Action {
     label: "Moonring",
     cast: Cast::DodgeCounter,
@@ -73,23 +71,23 @@ static DC: Action = Action {
     bullets: &[
         Bullet { at: At::Hit(1), ..NO_FORTE },
         Bullet { at: At::Hit(2), ..NO_FORTE },
-        Bullet { at: At::Hit(3), gives: &[(Kind::Forte1, 10.0)], ..BULLET },
+        Bullet { at: At::Hit(3), gives: &[(Forte1, 10.0)], ..BULLET },
     ],
     ..IUNO_ACTION
 };
 
 const MOONBOW: Action = Action {
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     holds: &[&NEW_MOON],
     stamina_rate: NO_REGEN,
-    needs: &[Need::Most(Bar::Forte1, 0.0)],
+    needs: &[Need::Most(Forte1, 0.0)],
     casts: PAYS_NOTHING,
     ..BASIC_ATTACK
 };
 const MA1_DEF: Action =
-    Action { label: "Moonbow 1", plays: &[play(M1410, "1410101 AM_Attack01_Ex")], input_priority: None, ..MOONBOW };
+    Action { label: "Moonbow 1", plays: &[play(M1410, "1410101 AM_Attack01_Ex")], input_priority: 0, ..MOONBOW };
 static MA1: Action = MA1_DEF;
-static MA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA1), ..MA1_DEF };
+static MA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA1), ..MA1_DEF };
 static MA2: Action =
     Action { label: "Moonbow 2", plays: &[play(M1410, "1410102 AM_Attack02_Ex")], after: &[&MA1, &FMA1], ..MOONBOW };
 static MA3: Action = Action {
@@ -102,20 +100,20 @@ static MDC: Action = Action {
     label: "Moonbow",
     cast: Cast::DodgeCounter,
     plays: &[play(M1410, "1410500 AM_Attack02_Ex_LimitDodge")],
-    input_priority: None,
+    input_priority: 0,
     needs: &[],
     ..MOONBOW
 };
 const ENHANCED_MOONBOW: Action =
-    Action { node: Node::Forte, needs: &[Need::Least(Bar::Forte1, 1.0)], casts: &[], ..MOONBOW };
+    Action { node: Node::Forte, needs: &[Need::Least(Forte1, 1.0)], casts: &[], ..MOONBOW };
 const FMA1_DEF: Action = Action {
     label: "Enhanced Moonbow 1",
     plays: &[play(M1410, "1410101 AM_Attack01_Ex 2ae167bf")],
-    input_priority: None,
+    input_priority: 0,
     ..ENHANCED_MOONBOW
 };
 static FMA1: Action = FMA1_DEF;
-static FMA1_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&FMA1), ..FMA1_DEF };
+static FMA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&FMA1), ..FMA1_DEF };
 static FMA2: Action = Action {
     label: "Enhanced Moonbow 2",
     plays: &[play(M1410, "1410102 AM_Attack02_Ex 2ae167bf")],
@@ -140,7 +138,7 @@ static CLOSING_REFRAIN: Action = Action {
     label: "Closing Refrain",
     cast: Cast::Skill,
     plays: &[play(M1410, "1410202 AM_Skill02")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&CLOSING_REFRAIN_READY],
     gear: Gear { at_cast: &[Change { takes: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], at_end: STARTS_CYCLE, ..BUFF },
     ..IUNO_ACTION
@@ -150,18 +148,18 @@ static ARC_BEYOND_THE_EDGE: Action = Action {
     label: "Arc Beyond the Edge",
     cast: Cast::Skill,
     plays: &[play(M1410, "1410204 AM_Skill03")],
-    input_priority: Some(2),
+    input_priority: 2,
     shared_cooldown: Some(&ARC_COOLDOWN),
-    casts: &[(Kind::Forte1, 0.0)],
+    casts: &[(Forte1, 0.0)],
     ..MOONBOW
 };
 static ENHANCED_ARC: Action = Action {
     label: "Enhanced Arc Beyond the Edge",
     cast: Cast::Skill,
     plays: &[play(M1410, "1410204 AM_Skill03 2ae167bf")],
-    input_priority: Some(2),
+    input_priority: 2,
     shared_cooldown: Some(&ARC_COOLDOWN),
-    casts: &[(Kind::Concerto, 1800.0)],
+    casts: &[(Concerto, 1800.0)],
     ..ENHANCED_MOONBOW
 };
 
@@ -182,7 +180,7 @@ static ILLUMINATED_MANIFESTATION: Action = Action {
 static FROM_GLOOM_TO_GLEAM: Action = Action {
     label: "From Gloom to Gleam",
     cast: Cast::Outro,
-    kind: Some(OUTRO),
+    kind: OUTRO,
     end_skill: Some(0),
     bullets: &[Bullet { mv: Some(10000.0), ..BULLET }],
     gear: Gear { at_cast: &[Change { gives: &[qte(&IUNO_OUTRO)], ..CHANGE }], ..BUFF },
@@ -190,20 +188,20 @@ static FROM_GLOOM_TO_GLEAM: Action = Action {
 };
 
 const FLUX: Action =
-    Action { cast: Cast::Heavy, kind: Some(LIBERATION), node: Node::Forte, input: Some(Input::Jump), ..IUNO_ACTION };
+    Action { cast: Cast::Heavy, kind: LIBERATION, node: Node::Forte, input: Input::Jump, ..IUNO_ACTION };
 static FLUX_MOONBOW: Action = Action {
     label: "Flux: Moonbow",
     plays: &[play(M1410, "1410004 AM_Attack04_Ex")],
     holds: &[&LUNAR_CYCLE],
     stamina_rate: NO_REGEN,
-    end_position: MIDAIR,
+    end_position: Midair,
     gear: Gear { at_cast: &[Change { gives: &[own(&NEW_MOON)], ..CHANGE }], ..BUFF },
     ..FLUX
 };
 static FLUX_MOONRING: Action = Action {
     label: "Flux: Moonring",
     plays: &[play(M1410, "1410005 AM_Attack04")],
-    input_priority: Some(1),
+    input_priority: 1,
     holds: &[&NEW_MOON],
     gear: Gear { at_cast: &[Change { takes: &[own(&NEW_MOON)], ..CHANGE }], ..BUFF },
     ..FLUX
@@ -211,12 +209,12 @@ static FLUX_MOONRING: Action = Action {
 static ABSOLUTE_FULLNESS: Action = Action {
     label: "Absolute Fullness",
     cast: Cast::Heavy,
-    kind: Some(LIBERATION),
+    kind: LIBERATION,
     node: Node::Forte,
     plays: &[play(M1410, "1410205 AM_Skill04")],
     cooldown: Some(60 * 25),
-    input_priority: Some(2),
-    needs: &[Need::Least(Bar::Concerto, 10000.0)],
+    input_priority: 2,
+    needs: &[Need::Least(Concerto, 10000.0)],
     gear: Gear {
         at_cast: &[
             Change { gives: &[team(&FULL_MOON_DOMAIN)], ..CHANGE },
@@ -284,7 +282,7 @@ static S1_REGEN: Gear = Gear {
     name: "Iuno S1: Wax or Wane, All Gild the Bough (Energy)",
     tick: Some(Tick {
         every: Every::By(|f| if f.team_stacks(&FULL_MOON_DOMAIN) > 0 && f.on_field == Some(f.who) { 60 } else { 0 }),
-        fire: Fire::Now(|f| f.add_gain(&Gain { energy: 100.0, ..GAIN })),
+        fire: Fire::Now(|f| f.gain(&[(Energy, 100.0)])),
         ..TICK
     }),
     ..BUFF
@@ -338,7 +336,7 @@ static S6: Gear = Gear {
             f.reset_cooldown(&ENHANCED_ARC, i32::MAX / 2);
         }
     }),
-    at_hit: &[Change { when: FULLNESS, gains: Some(Gain { forte: [100.0, 0.0, 0.0], ..GAIN }), ..CHANGE }],
+    at_hit: &[Change { when: FULLNESS, gains: &[(Forte1, 100.0)], ..CHANGE }],
     ..PIECE
 };
 

@@ -43,6 +43,14 @@ one JSON request, one JSON answer, `{"error": why}` where it can't be met:
 WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it and gives the answer's length,
 `answer()` its address. the page provides `progress(share)` and `panicked(address, length)` in a module named `page`.
 
+# how it is built
+- one fight rates every ER tier and main stat of a build: nothing in a fight depends on them. what they have a part in
+  is settled after it (`Fight::converted`, `Regen::need`), and a second fight plays only to be shown
+- a stat that turns into another is data, a `Convert` on the gear, not a hook
+- everything given to a bar is a list of `(Kind, amount)`: a cast's, a bullet's and a `Change`'s alike
+- an enum that can be left out has a value for it (`Position::Any`, `Trigger::Never`, `Kind::None`), and a priority of 0
+  is none. on a bullet the tag `ANY` takes its action's, `NONE` has none
+
 # where it differs from `src/`
 each is a fault of `src/` that the port does not carry:
 - a high-substats build is held to its Energy need like any other. `src/solve/teamrun.ts` skips `highSubs` members in
@@ -56,22 +64,3 @@ each is a fault of `src/` that the port does not carry:
 
 a traced fight names some lines another way: groups are made by one rule (`Move 1` + `Move 2` reads `Move 12`), where a
 few kits in `src/` word their own.
-
-# found while porting
-kits are ported as `src/` has them, so these stand on both sides unless they say otherwise:
-- Lucielle: `Quick Draw: Flash` and `Perfect` are missing from `actions`, so the S1 shot and S4 do nothing
-- Chisa: Discordance and Falltone are not in `actions`
-- Baizhi: the line that grants Euphonia is parked (its field is hard to pick up), so S6, which rests on it, does nothing
-- Lingyang S6 pays on every Basic hit, not only up to frames 53, 48 and 90
-- Qingxiao: Mindlock is applied twice per Interfered
-- Sigrika: a rotation of 14122 (`SR_ROTATION_DOUBLE`) can't be played
-- Zani: `ZANI_ROTATION_SWAP` can't be played below S6 but is listed from S0
-- Changli's `START_LAST` and Havoc Rover's `BA2` after a swap in are often refused
-- Jiyan's two rotations are the same
-- Taoqi S4 is reached only through the parked Parry; Jianxin's Special Chi Counter can't be cast
-- Mortefi: the energy the Liberation costs counts as energy from hits
-- Electro Rover's tune break stops time for 91 frames but lasts 90
-- Phrolova: a commanded Enhanced Hecate gives no Aftersound
-- empty: Lucy S5 and inherents, Suisui S4, Lily S4 and S5
-- `teams.ts` lists 8 teams twice, once for each of Anna's two loadouts
-- only in `src/`: `RED_SPRING` throws for a sword user who heals; Phrolova's Notes running out on a tick throws

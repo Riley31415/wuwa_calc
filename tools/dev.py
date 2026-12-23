@@ -20,7 +20,8 @@ ESBUILD = ROOT / "node_modules" / "esbuild" / "bin" / "esbuild"
 DEFAULT_PORT = 8731
 
 ESBUILD_ARGS = [
-    "dist/src/page/index.js", "dist/src/page/team.js", "dist/src/page/tierlist.js", "dist/src/page/resonators.js", "dist/src/solve/solver.js", "--bundle", "--splitting", "--format=esm",
+    "dist/src/page/index.js", "dist/src/page/team.js", "dist/src/page/tierlist.js", "dist/src/page/resonators.js", "dist/src/page/account.js",
+    "dist/src/page/insights.js", "dist/src/solve/solver.js", "--bundle", "--splitting", "--format=esm",
     "--outdir=dist/bundle", "--entry-names=[name]", "--log-level=warning",
     "--minify", "--sourcemap",
 ]
@@ -214,7 +215,7 @@ def _sweep_chunks() -> None:
     # a chunk newer than the entries is an incoming one, written before the index.js that names it
     bundle = ROOT / "dist" / "bundle"
     entries = [bundle / "index.js", bundle / "team.js", bundle / "tierlist.js", bundle / "resonators.js",
-               bundle / "solver.js"]
+               bundle / "account.js", bundle / "insights.js", bundle / "solver.js"]
     try:
         named = "".join(e.read_text(encoding="utf-8") for e in entries)
         newest = max(e.stat().st_mtime for e in entries)

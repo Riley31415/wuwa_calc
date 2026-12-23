@@ -8,8 +8,7 @@ use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING};
 
 const ROVER_ACTION: Action = Action { element: SPECTRO, scaling: Scaling::Atk, ..ACTION };
-const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: Some(1), ..ROVER_ACTION };
-const GROUNDED: Option<Position> = Some(Position::Grounded);
+const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ROVER_ACTION };
 
 static RESONANCE_READY: Gear = Gear { name: "Spectro Rover: Heavy Attack Resonance Ready", ..BUFF };
 static AFTERTUNE_READY: Gear = Gear { name: "Spectro Rover: Heavy Attack Aftertune Ready", ..BUFF };
@@ -21,8 +20,8 @@ const READIES_AFTERTUNE: &[Bullet] =
 static BA1: Action = Action {
     label: "Vibration Manifestation 1",
     plays: &[play(M1502, "1502001 AM_Attack01")],
-    cast_position: GROUNDED,
-    input_priority: None,
+    cast_position: Grounded,
+    input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
@@ -31,7 +30,7 @@ static BA2: Action = Action {
     after: &[&BA1],
     ..BASIC_ATTACK
 };
-static BA2_SWAP_IN: Action = Action { cast_position: GROUNDED, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Vibration Manifestation 3",
     plays: &[play(M1502, "1502003 AM_Attack03")],
@@ -49,12 +48,12 @@ const MA_DEF: Action = Action {
     label: "Vibration Manifestation Plunge",
     cast: Cast::Basic,
     plays: &[play(M1502, "1502009 AM_AirAttack_End midair")],
-    cast_position: Some(Position::Midair),
-    end_position: GROUNDED,
+    cast_position: Midair,
+    end_position: Grounded,
     ..ROVER_ACTION
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Some(Input::SwapIn), form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Vibration Manifestation",
     cast: Cast::DodgeCounter,
@@ -72,7 +71,7 @@ static HA: Action = Action {
 };
 static RESONANCE: Action = Action {
     label: "Resonance",
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1502, "1502006 AM_Attack_EX01")],
     bullets: READIES_AFTERTUNE,
     after: &[&BA3, &HA],
@@ -82,7 +81,7 @@ static RESONANCE: Action = Action {
 };
 static AFTERTUNE: Action = Action {
     label: "Aftertune",
-    kind: Some(HEAVY),
+    kind: HEAVY,
     plays: &[play(M1502, "1502016 AM_Attack_EX02 Debuff")],
     after: &[&RESONANCE, &DC],
     holds: &[&AFTERTUNE_READY],
@@ -109,15 +108,15 @@ static RESONATING_SPIN: Action = Action {
         ..BULLET
     }],
     shared_cooldown: Some(&SKILL_CD),
-    input_priority: Some(1),
-    needs: &[Need::Least(Bar::Forte1, 50.0)],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 50.0)],
     gear: Gear { at_cast: &[Change { gives: &[own(&ECHOES_READY)], ..CHANGE }], ..BUFF },
     ..ROVER_ACTION
 };
 const SKILLS: Trigger = Trigger::Action(&[&RESONATING_SLASHES, &RESONATING_SPIN]);
 static RESONATING_ECHOES: Action = Action {
     label: "Resonating Echoes",
-    kind: Some(SKILL),
+    kind: SKILL,
     node: Node::Forte,
     plays: &[play(M1502, "1502401 AM_Attack05")],
     after: &[&RESONATING_SPIN],
@@ -135,7 +134,7 @@ static ECHOING_ORCHESTRA: Action = Action {
         at_hit: &[Change { gives: &[own(&HEALS), enemy(&FRAZZLE).n(6)], ..CHANGE }],
         ..BULLET
     }],
-    casts: &[(Kind::Energy, -12500.0)],
+    casts: &[(Energy, -12500.0)],
     ..ROVER_ACTION
 };
 static WAVESHOCK: Action =

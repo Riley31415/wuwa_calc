@@ -2,7 +2,7 @@ import { Rarity, Input, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, 
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, currentHit, onAction, previousPress, chainAs, queue, applyCurrent, isHeld, revokeCurrent, addGain, forte1, setForte1, addStat, whileHeld, not, onCast, both } from "../../engine/hooks/context.js";
+import { onAction, previousPress, chainAs, queue, applyCurrent, isHeld, revokeCurrent, addGain, forte1, setForte1, whileHeld, not, onCast, both } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, Action, ActionGroup } from "../../engine/def/action.js";
 import { tuneBreak } from "../../engine/def/tunebreak.js";
@@ -169,10 +169,7 @@ const LY_S5 = new Sequence({ name: "Lingyang S5: Seven Stars Shine, Stepped upon
 const DEMONS_TREMBLE: Buff = new Buff({
   name: "Lingyang S6: Demons Tremble, Divine Power Nigh",
   duration: 60 * 3,
-  applyStats: () => {
-    const spent = runningAction(FMA1) ? 53 : runningAction(FMA2) ? 48 : runningAction(StormyKicks) ? 90 : Infinity;
-    if (currentHit().hitFrame < spent) addStat(Stat.DmgBonus, 100, Type.Basic);
-  },
+  stats: [[Stat.DmgBonus, 100, Type.Basic]],
   lostAfter: both(onCast(Cast.Basic), not(onAction(PoleHop))),
 });
 const LY_S6 = new Sequence({ name: "Lingyang S6: Demons Tremble, Divine Power Nigh" });
