@@ -14,6 +14,8 @@ import { FLEURDELYS_MAINSLOT, WINDWARD_5PC, FLEURDELYS } from "../../echoes/rina
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1409.json" with { type: "json" };
 
 function cartethyiaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Hp, ...def });
@@ -45,30 +47,18 @@ const EROSION_BURST = {
   },
 };
 
-const BA1 = cartethyiaAction("Sword to Carve My Forms 1", { cast: Cast.Basic, castPosition: Position.Grounded,
-  lacks: MANIFEST, animFrames: 20, bullets: [{ hitFrame: 13, mv: 478, energy: 70, concerto: 98, offtune: 2240 }]});
-const DC = cartethyiaAction("Sword to Carve My Forms", { cast: Cast.DodgeCounter,
-  animFrames: 60, animPriority: { 3: 2 }, castPriority: 8, bullets: [
-    { hitFrame: 8, mv: 685, energy: 63, concerto: 141, offtune: 2004 },
-    { hitFrame: 20, mv: 685, energy: 63, concerto: 141, offtune: 2004 },
-    { hitFrame: 32, mv: 685, energy: 63, concerto: 141, offtune: 2004 },
-    { hitFrame: 44, mv: 685, energy: 63, concerto: 141, offtune: 2004 },
-  ]});
-const HA = cartethyiaAction("Sword to Carve My Forms", { cast: Cast.Heavy, castStamina: -2000,
-  castPosition: Position.Grounded, animFrames: 65, animPriority: { 0: 4 }, castPriority: 4, type: Type.Basic,
-  bullets: [
-    { hitFrame: 29, mv: 208, energy: 42, concerto: 59, offtune: 1334, updateDebuffs: () => {
+const BA1 = cartethyiaAction("Sword to Carve My Forms 1", timed(FRAMES["1409001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, lacks: MANIFEST }));
+const DC = cartethyiaAction("Sword to Carve My Forms", timed(FRAMES["1409013 AM_Attack03_limitdodge"],
+  { cast: Cast.DodgeCounter }));
+const HA = cartethyiaAction("Sword to Carve My Forms", timed(FRAMES["1409041 AM_Hattack"],
+    { cast: Cast.Heavy, castPosition: Position.Grounded, type: Type.Basic, bullets: [{ hit: 1, updateDebuffs: () => {
       revokeCurrent(SWORD_OF_DISCORD);
       syncSwords();
-    } },
-    { hitFrame: 36, commitFrame: 29, mv: 208, energy: 42, concerto: 59, offtune: 1334 },
-    { hitFrame: 43, commitFrame: 29, mv: 208, energy: 42, concerto: 59, offtune: 1334 },
-    { hitFrame: 56, commitFrame: 29, mv: 624, energy: 125, concerto: 175, offtune: 4000, updateDebuffs: () => {
+    } }, { hit: 4, updateDebuffs: () => {
       applyCurrent(SWORD_OF_DISCORD, 1);
       syncSwords();
-    } },
-  ]
-});
+    } }] }));
 
 const RECALL = {
   updateBuffs: () => {
@@ -82,238 +72,132 @@ const RECALL = {
 };
 const PLUNGE = { endPosition: Position.Grounded, cast: Cast.Basic, subtype: Subtype.AeroErosion, ...RECALL };
 const Plunge = cartethyiaAction("Plunging Attack", { castStamina: -3000, castPosition: Position.Midair,
-  lacks: MANIFEST, animFrames: 45, castPriority: 5, ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133,
+  lacks: MANIFEST, totalFrames: 45, castPriority: 5, ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133,
   concerto: 186, offtune: 4248 }]});
 const Plunge1 = cartethyiaAction("Plunging Attack (1 Sword Shadow)", { castStamina: -3000,
-  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[0]!, lacks: MANIFEST, animFrames: 45, castPriority: 5,
+  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[0]!, lacks: MANIFEST, totalFrames: 45,
+    castPriority: 5,
   ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133, concerto: 186, offtune: 4248 }]});
 const Plunge2 = cartethyiaAction("Plunging Attack (2 Sword Shadows)", { castStamina: -3000,
-  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[1]!, lacks: MANIFEST, animFrames: 51, castPriority: 5,
+  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[1]!, lacks: MANIFEST, totalFrames: 51,
+    castPriority: 5,
   ...PLUNGE, bullets: [
     { hitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
     { hitFrame: 41, commitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
     { hitFrame: 48, commitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
   ]});
 const Plunge3 = cartethyiaAction("Plunging Attack (3 Sword Shadows)", { castStamina: -3000,
-  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[2]!, lacks: MANIFEST, animFrames: 51, castPriority: 5,
+  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[2]!, lacks: MANIFEST, totalFrames: 51,
+    castPriority: 5,
   ...PLUNGE, bullets: [
     { hitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
     { hitFrame: 42, commitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
     { hitFrame: 52, commitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
   ]});
 
-const Skill = cartethyiaAction("Sword to Bear Their Names", { cast: Cast.Skill, endPosition: Position.Midair,
-  animFrames: 61, castPriority: 4, cooldown: 60 * 14, type: Type.Basic, bullets: [
-    { hitFrame: 4, mv: 689, energy: 380, offtune: 1680 },
-    { hitFrame: 13, commitFrame: 4, mv: 689, energy: 380, offtune: 1680 },
-    { hitFrame: 22, commitFrame: 4, mv: 689, energy: 380, offtune: 1680 },
-    { hitFrame: 40, commitFrame: 4, mv: 886, energy: 488, offtune: 2160, updateDebuffs: () => {
+const Skill = cartethyiaAction("Sword to Bear Their Names", timed(FRAMES["1409012 AM_Skill1"],
+    { cast: Cast.Skill, endPosition: Position.Midair, cooldown: 60 * 14, type: Type.Basic,
+    bullets: [{ hit: 4, updateDebuffs: () => {
       applyEnemy(AERO_EROSION, 2);
       revokeCurrent(SWORD_OF_VIRTUE);
       syncSwords();
-    } },
-    { hitFrame: 45, commitFrame: 4, element: null, type: null, subtype: null, updateDebuffs: () => {
+    } }, { hitFrame: 45, commitFrame: 4, element: null, type: null, subtype: null, updateDebuffs: () => {
       applyCurrent(SWORD_OF_VIRTUE, 1);
       syncSwords();
-    } },
-  ], castConcerto: 1000
-});
-const Intro = cartethyiaAction("Sword to Mark Tide's Trace", { cast: Cast.Intro, lacks: MANIFEST,
-  qteFrames: 32, animFrames: 56, blocks: { swap: 40 }, animPriority: { 0: 11 },
-  motionStop: [6, 34], bullets: [
-    { hitFrame: 6, element: null, type: null, subtype: null, updateDebuffs: () => {
+    } }] }));
+const Intro = cartethyiaAction("Sword to Mark Tide's Trace", timed(FRAMES["1409061 AM_QTE"],
+  { cast: Cast.Intro, lacks: MANIFEST, updateBuffs: () => revokeTeam(WINDS_DIVINE_BLESSING),
+  bullets: [{ hit: 4, updateDebuffs: () => applyEnemy(AERO_EROSION,
+      2) }, { hitFrame: 6, element: null, type: null, subtype: null, updateDebuffs: () => {
       applyCurrent(SWORD_OF_DISCORD, 1);
       syncSwords();
-    } },
-    { hitFrame: 35, mv: 208, energy: 167, offtune: 1168 },
-    { hitFrame: 47, commitFrame: 35, mv: 208, energy: 167, offtune: 1168 },
-    { hitFrame: 59, commitFrame: 35, mv: 208, energy: 167, offtune: 1168 },
-    { hitFrame: 60, commitFrame: 35, element: null, type: null, subtype: null, updateDebuffs: () => {
+    } }, { hitFrame: 60, commitFrame: 35, element: null, type: null, subtype: null, updateDebuffs: () => {
       revokeCurrent(SWORD_OF_DISCORD);
       syncSwords();
-    } },
-    { hitFrame: 65, commitFrame: 35, mv: 624, energy: 500, offtune: 3504, updateDebuffs: () => applyEnemy(AERO_EROSION,
-      2) },
-    { hitFrame: 67, commitFrame: 35, element: null, type: null, subtype: null, updateDebuffs: () => {
+    } }, { hitFrame: 67, commitFrame: 35, element: null, type: null, subtype: null, updateDebuffs: () => {
       applyCurrent(SWORD_OF_DISCORD, 1);
       syncSwords();
-    } },
-  ], updateBuffs: () => revokeTeam(WINDS_DIVINE_BLESSING)
-});
-const BA2 = cartethyiaAction("Sword to Carve My Forms 2", { cast: Cast.Basic, inputPriority: 1,
-  after: [BA1, Plunge, Plunge1, Plunge2, Plunge3, Intro], animFrames: 49, bullets: [
-    { hitFrame: 20, mv: 394, energy: 58, concerto: 81, offtune: 1844 },
-    { hitFrame: 30, mv: 394, energy: 58, concerto: 81, offtune: 1844 },
-    { hitFrame: 39, mv: 525, energy: 77, concerto: 108, offtune: 2458 },
-  ]});
-const BA3 = cartethyiaAction("Sword to Carve My Forms 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 60, bullets: [
-    { hitFrame: 8, mv: 428, energy: 63, concerto: 88, offtune: 2004 },
-    { hitFrame: 20, mv: 428, energy: 63, concerto: 88, offtune: 2004 },
-    { hitFrame: 32, mv: 428, energy: 63, concerto: 88, offtune: 2004 },
-    { hitFrame: 44, mv: 428, energy: 63, concerto: 88, offtune: 2004 },
-  ]});
-const BA4 = cartethyiaAction("Sword to Carve My Forms 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3],
-  animFrames: 62, bullets: [
-    { hitFrame: 17, commitFrame: 11, mv: 252, energy: 37, concerto: 52, offtune: 1179 },
-    { hitFrame: 24, commitFrame: 11, mv: 252, energy: 37, concerto: 52, offtune: 1179 },
-    { hitFrame: 31, commitFrame: 11, mv: 252, energy: 37, concerto: 52, offtune: 1179 },
-    { hitFrame: 41, commitFrame: 11, mv: 754, energy: 111, concerto: 155, offtune: 3536, updateDebuffs: () => {
+    } }] }));
+const BA2 = cartethyiaAction("Sword to Carve My Forms 2", timed(FRAMES["1409002 AM_Attack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1, Plunge, Plunge1, Plunge2, Plunge3, Intro] }));
+const BA3 = cartethyiaAction("Sword to Carve My Forms 3", timed(FRAMES["1409003 AM_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2] }));
+const BA4 = cartethyiaAction("Sword to Carve My Forms 4", timed(FRAMES["1409004 AM_Attack04"],
+    { cast: Cast.Basic, inputPriority: 1, after: [BA3], bullets: [{ hit: 4, updateDebuffs: () => {
       applyEnemy(AERO_EROSION, 1);
       revokeCurrent(SWORD_OF_DIVINITY);
       syncSwords();
-    } },
-    { hitFrame: 47, commitFrame: 11, element: null, type: null, subtype: null, updateDebuffs: () => {
+    } }, { hitFrame: 47, commitFrame: 11, element: null, type: null, subtype: null, updateDebuffs: () => {
       applyCurrent(SWORD_OF_DIVINITY, 1);
       syncSwords();
-    } },
-  ]
-});
+    } }] }));
 const BA234 = new ActionGroup([BA2, BA3, BA4]);
 
-const FBA1 = cartethyiaAction("Tempest 1", { cast: Cast.Basic, castPosition: Position.Grounded, holds: MANIFEST,
-  animFrames: 21, node: Node.Forte,
-  bullets: [{ hitFrame: 16, mv: 649, energy: 75, concerto: 105, offtune: 2400, forte2: 4 }]});
-const FDC = cartethyiaAction("Tempest", { cast: Cast.DodgeCounter,
-  holds: MANIFEST, animFrames: 61, animPriority: { 0: 8 }, castPriority: 8, node: Node.Forte, bullets: [
-    { hitFrame: 20, mv: 320, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-    { hitFrame: 28, mv: 320, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-    { hitFrame: 33, mv: 320, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-    { hitFrame: 51, mv: 639, energy: 90, concerto: 126, offtune: 2880, forte2: 8 },
-  ]});
-const UpwardCut = cartethyiaAction("Tempest Upward Cut", { cast: Cast.Basic, input: Input.Jump,
-  castPosition: Position.Grounded, holds: MANIFEST, endPosition: Position.Midair, animFrames: 39,
-  animPriority: { 0: 6 }, castPriority: 6, node: Node.Forte, bullets: [
-    { hitFrame: 24, mv: 454, energy: 76, concerto: 106, offtune: 2420, forte2: 4 },
-    { hitFrame: 32, commitFrame: 24, mv: 454, energy: 76, concerto: 106, offtune: 2420, forte2: 4 },
-  ]});
-const FMA1 = cartethyiaAction("Tempest 1", { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair,
-  holds: MANIFEST, animFrames: 48, castPriority: 4, node: Node.Forte, bullets: [
-    { hitFrame: 11, mv: 299, energy: 66, concerto: 93, offtune: 2107, forte2: 3 },
-    { hitFrame: 23, mv: 299, energy: 66, concerto: 93, offtune: 2107, forte2: 3 },
-    { hitFrame: 37, mv: 308, energy: 68, concerto: 95, offtune: 2171, forte2: 2 },
-  ]});
-const FMA2 = cartethyiaAction("Tempest 2", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, after: [FMA1],
-  castPosition: Position.Midair, holds: MANIFEST, animFrames: 71, animPriority: { 0: 4 }, castPriority: 4,
-  node: Node.Forte, bullets: [
-    { hitFrame: 16, mv: 739, energy: 52, concerto: 72, offtune: 1644, updateDebuffs: () => fleurdelysErosion(),
-      forte2: 5 },
-    { hitFrame: 25, commitFrame: 16, mv: 739, energy: 52, concerto: 72, offtune: 1644, forte2: 5 },
-    { hitFrame: 53, mv: 1477, energy: 103, concerto: 144, offtune: 3288, forte2: 5, ...EROSION_BURST },
-  ]});
-const FMA3 = cartethyiaAction("Tempest 3", { cast: Cast.Basic, castStamina: -3000, input: Input.BasicHold,
-  castPosition: Position.Midair, holds: MANIFEST, endPosition: Position.Grounded, animFrames: 48,
-  animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte,
-  bullets: [{ hitFrame: 38, mv: 220, energy: 48, concerto: 67,
-  offtune: 1528, forte2: 10 }]});
-const FHA = cartethyiaAction("Tempest", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 1, holds: MANIFEST,
-  castPosition: Position.Grounded, animFrames: 51, animPriority: { 1: 2 }, castPriority: 6, node: Node.Forte,
-  type: Type.Basic, bullets: [
-    { hitFrame: 34, mv: 428, energy: 53, concerto: 74, offtune: 1685, forte2: 4 },
-    { hitFrame: 45, mv: 997, energy: 123, concerto: 172, offtune: 3932, forte2: 4 },
-  ]});
-const FEHA = cartethyiaAction("Tempest (Enhanced)", { cast: Cast.Heavy, input: Input.Basic, castStamina: -2000,
-  inputPriority: 1,
-  after: [FHA], holds: MANIFEST, animFrames: 67, animPriority: { 5: 2 }, castPriority: 6, node: Node.Forte,
-  type: Type.Basic, bullets: [
-    { hitFrame: 37, mv: 778, energy: 96, concerto: 135, offtune: 3066, updateDebuffs: () => fleurdelysErosion(),
-      forte2: 8 },
-    { hitFrame: 44, commitFrame: 37, mv: 778, energy: 96, concerto: 135, offtune: 3066, forte2: 8 },
-    { hitFrame: 51, commitFrame: 37, mv: 389, energy: 48, concerto: 68, offtune: 1533, forte2: 8 },
-  ]});
-const UpwardCutAfterHeavy = UpwardCut.onInput(Input.Basic, { inputPriority: 1, after: [FEHA],
-  castPosition: Position.Grounded, holds: MANIFEST });
+const FBA1 = cartethyiaAction("Tempest 1", timed(FRAMES["1409201 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, holds: MANIFEST, node: Node.Forte }));
+const FDC = cartethyiaAction("Tempest", timed(FRAMES["1409208 AM_Attack03_limitdodge"], { cast: Cast.DodgeCounter,
+  holds: MANIFEST, node: Node.Forte }));
+const UpwardCut = cartethyiaAction("Tempest Upward Cut", timed(FRAMES["1409260 AM_Jump_Start"],
+  { cast: Cast.Basic, input: Input.Jump, castPosition: Position.Grounded, holds: MANIFEST, endPosition: Position.Midair,
+  node: Node.Forte }));
+const FMA1 = cartethyiaAction("Tempest 1", timed(FRAMES["1409275 AM_AirAttack03_new"],
+  { cast: Cast.Basic, castPosition: Position.Midair, holds: MANIFEST, node: Node.Forte, bullets: [{ hit: 1, forte2: 3 },
+  { hit: 2, forte2: 3 }] }));
+const FMA2 = cartethyiaAction("Tempest 2", timed(FRAMES["1409279 AM_AirAttack04_new"],
+  { cast: Cast.Basic, inputPriority: 1, after: [FMA1], castPosition: Position.Midair, holds: MANIFEST, node: Node.Forte,
+  bullets: [{ hit: 1, updateDebuffs: () => fleurdelysErosion() }, { hit: 3, ...EROSION_BURST }] }));
+const FMA3 = cartethyiaAction("Tempest 3", timed(FRAMES["1409272 AM_AirAttack02_End midair"],
+  { cast: Cast.Basic, input: Input.BasicHold, castPosition: Position.Midair, holds: MANIFEST,
+  endPosition: Position.Grounded, node: Node.Forte }));
+const FHA = cartethyiaAction("Tempest", timed(FRAMES["1409211 AM_HAtt01"], { cast: Cast.Heavy, inputPriority: 1,
+  holds: MANIFEST, castPosition: Position.Grounded, node: Node.Forte, type: Type.Basic }));
+const FEHA = cartethyiaAction("Tempest (Enhanced)", timed(FRAMES["1409212 AM_AttackH_chracter"],
+  { cast: Cast.Heavy, input: Input.Basic, inputPriority: 1, after: [FHA], holds: MANIFEST, node: Node.Forte,
+  type: Type.Basic, bullets: [{ hit: 1, updateDebuffs: () => fleurdelysErosion() }] }));
+const UpwardCutAfterHeavy = UpwardCut.onInput(Input.Basic, timed(FRAMES["1409260 AM_Jump_Start"],
+  { inputPriority: 1, after: [FEHA], castPosition: Position.Grounded, holds: MANIFEST }));
 
 // Lowered from 69: her mid-air chain and second Skill already outrank it there
-const FSkill1 = cartethyiaAction("Sword to Answer Waves' Call", { cast: Cast.Skill, inputPriority: 1, holds: MANIFEST,
-  endPosition: Position.Midair, animFrames: 55, animPriority: { 0: 4 }, castPriority: 4, cooldown: 60 * 14,
-  node: Node.Forte, bullets: [
-    { hitFrame: 5, mv: 186, energy: 18, offtune: 551, forte2: 2 },
-    { hitFrame: 11, commitFrame: 5, mv: 186, energy: 18, offtune: 551, forte2: 2 },
-    { hitFrame: 17, commitFrame: 5, mv: 186, energy: 18, offtune: 551, forte2: 2 },
-    { hitFrame: 23, commitFrame: 5, mv: 186, energy: 18, offtune: 551, forte2: 2 },
-    { hitFrame: 54, mv: 1736, energy: 161, offtune: 5136, forte2: 4 },
-  ], castConcerto: 1000, updateBuffs: () => applyCurrent(MAY_TEMPEST_READY, 1)
-});
-const FSkill2 = cartethyiaAction("May Tempest Break the Tides", { cast: Cast.Skill, inputPriority: 2,
-  holds: MAY_TEMPEST_READY, animFrames: 101, animPriority: { 0: 4 }, castPriority: 4, node: Node.Forte, bullets: [
-    { hitFrame: 50, mv: 186, energy: 66, offtune: 551, updateDebuffs: () => fleurdelysErosion(), forte2: 5 },
-    { hitFrame: 56, commitFrame: 50, mv: 186, energy: 66, offtune: 551, forte2: 5 },
-    { hitFrame: 80, commitFrame: 50, mv: 703, energy: 250, offtune: 2079, forte2: 6 },
-    { hitFrame: 86, commitFrame: 50, mv: 703, energy: 250, offtune: 2079, forte2: 6 },
-    { hitFrame: 92, commitFrame: 50, mv: 703, energy: 250, offtune: 2079, forte2: 6, ...EROSION_BURST },
-  ], castConcerto: 1000, updateBuffs: () => revokeCurrent(MAY_TEMPEST_READY)
-});
-const FIntro = cartethyiaAction("Sword to Call for Freedom", { cast: Cast.Intro,
-  qteFrames: 47, holds: MANIFEST, animFrames: 71, blocks: { swap: 56 }, animPriority: { 0: 11 }, motionStop: [6, 48],
-  bullets: [{ hitFrame: 48, mv: 428, energy: 53,
-    offtune: 1685 },
-    { hitFrame: 61, mv: 997, energy: 123, offtune: 3932 }], updateBuffs: () => revokeTeam(WINDS_DIVINE_BLESSING),
-  castForte2: 10
-});
-const FBA2 = cartethyiaAction("Tempest 2", { cast: Cast.Basic, inputPriority: 1, after: [FBA1, FIntro], holds: MANIFEST,
-  animFrames: 55, node: Node.Forte, bullets: [
-    { hitFrame: 16, mv: 363, energy: 77, concerto: 107, offtune: 2439, forte2: 4 },
-    { hitFrame: 43, mv: 182, energy: 39, concerto: 54, offtune: 1220, forte2: 4 },
-    { hitFrame: 49, commitFrame: 43, mv: 182, energy: 39, concerto: 54, offtune: 1220, forte2: 4 },
-    { hitFrame: 55, commitFrame: 43, mv: 182, energy: 39, concerto: 54, offtune: 1220, forte2: 2 },
-  ]});
-const FBA3 = cartethyiaAction("Tempest 3", { cast: Cast.Basic, inputPriority: 1, after: [FBA2, FMA3, FSkill2],
-  holds: MANIFEST, animFrames: 59, node: Node.Forte, bullets: [
-    { hitFrame: 20, mv: 213, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-    { hitFrame: 26, mv: 213, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-    { hitFrame: 30, mv: 213, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-    { hitFrame: 46, mv: 426, energy: 90, concerto: 126, offtune: 2880, forte2: 8 },
-  ]});
-const FBA4 = cartethyiaAction("Tempest 4", { cast: Cast.Basic, inputPriority: 1, after: [FBA3, FDC], holds: MANIFEST,
-  animFrames: 60, node: Node.Forte, bullets: [
-    { hitFrame: 22, commitFrame: 10, mv: 274, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-    { hitFrame: 31, commitFrame: 10, mv: 274, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-    { hitFrame: 40, commitFrame: 10, mv: 274, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-    { hitFrame: 49, commitFrame: 10, mv: 274, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-    { hitFrame: 58, commitFrame: 10, mv: 274, energy: 45, concerto: 63, offtune: 1440, forte2: 2 },
-  ]});
-const FBA5 = cartethyiaAction("Tempest 5", { cast: Cast.Basic, inputPriority: 1, after: [FBA4], holds: MANIFEST,
-  animFrames: 50, node: Node.Forte, bullets: [
-    { hitFrame: 24, commitFrame: 18, mv: 720, energy: 40, concerto: 56, offtune: 1268,
-      updateDebuffs: () => fleurdelysErosion(), forte2: 10 },
-    { hitFrame: 58, commitFrame: 18, mv: 2880, energy: 159, concerto: 222, offtune: 5069, forte2: 10,
-      ...EROSION_BURST },
-  ]});
+const FSkill1 = cartethyiaAction("Sword to Answer Waves' Call", timed(FRAMES["1409253 AM_DAttack02"],
+  { cast: Cast.Skill, inputPriority: 1, holds: MANIFEST, endPosition: Position.Midair, cooldown: 60 * 14,
+  node: Node.Forte, updateBuffs: () => applyCurrent(MAY_TEMPEST_READY, 1) }));
+const FSkill2 = cartethyiaAction("May Tempest Break the Tides", timed(FRAMES["1409252 AM_DAttack03_End"],
+  { cast: Cast.Skill, inputPriority: 2, holds: MAY_TEMPEST_READY, node: Node.Forte,
+  updateBuffs: () => revokeCurrent(MAY_TEMPEST_READY), bullets: [{ hit: 1, updateDebuffs: () => fleurdelysErosion() },
+  { hit: 5, ...EROSION_BURST }] }));
+const FIntro = cartethyiaAction("Sword to Call for Freedom", timed(FRAMES["1409061 AM_SkillQTE"],
+  { cast: Cast.Intro, holds: MANIFEST, updateBuffs: () => revokeTeam(WINDS_DIVINE_BLESSING) }));
+const FBA2 = cartethyiaAction("Tempest 2", timed(FRAMES["1409202 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [FBA1, FIntro], holds: MANIFEST, node: Node.Forte }));
+const FBA3 = cartethyiaAction("Tempest 3", timed(FRAMES["1409203 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [FBA2, FMA3, FSkill2], holds: MANIFEST, node: Node.Forte }));
+const FBA4 = cartethyiaAction("Tempest 4", timed(FRAMES["1409204 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
+  after: [FBA3, FDC], holds: MANIFEST, node: Node.Forte }));
+const FBA5 = cartethyiaAction("Tempest 5", timed(FRAMES["1409225 AM_Attack05_plus"],
+  { cast: Cast.Basic, inputPriority: 1, after: [FBA4], holds: MANIFEST, node: Node.Forte,
+  bullets: [{ hit: 1, updateDebuffs: () => fleurdelysErosion() }, { hit: 2, ...EROSION_BURST }] }));
 
 const FBA345 = new ActionGroup([FBA3, FBA4, FBA5]);
 
-const Liberation = cartethyiaAction("A Knight's Heartfelt Prayers", { cast: Cast.Liberation, animFrames: 198,
-  timestop: [0, 198], motionStop: [0, 198], cooldown: 60 * 25, bullets: [
-    { hitFrame: 154, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(MANIFEST, 1) },
-    { hitFrame: 198, mv: 0 },
-  ], castEnergy: -12500
-});
-const Lib2 = cartethyiaAction("Blade of Howling Squall", { cast: Cast.Liberation, inputPriority: 1, minForte2: 120,
-  holds: MANIFEST, animFrames: 301, timestop: [0, 301], motionStop: [0, 301], cooldown: 60 * 25, bullets: [
-    { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
+const Liberation = cartethyiaAction("A Knight's Heartfelt Prayers", timed(FRAMES["1409052 AM_Bust01_Air"],
+  { cast: Cast.Liberation, bullets: [ { hitFrame: 154, element: null, type: null, subtype: null,
+  updateDebuffs: () => applyCurrent(MANIFEST, 1) }, { hitFrame: 198, mv: 0 }, ] }));
+const Lib2 = cartethyiaAction("Blade of Howling Squall", timed(FRAMES["1409281 AM_Burst02"], { cast: Cast.Liberation,
+    inputPriority: 1, minForte2: 120, holds: MANIFEST, cooldown: 60 * 25, castForte2: -120,
+    applyStats: () => addStat(Stat.Amp, 20 * Math.min(5, stacksOfEnemy(AERO_EROSION))),
+    bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
     { hitFrame: 200, element: null, type: null, subtype: null, updateDebuffs: () => {
       revokeCurrent(MANIFEST);
       revokeCurrent(HEART_OF_VIRTUE);
       revokeCurrent(MANDATE_OF_DIVINITY);
       revokeCurrent(POWER_OF_DISCORD);
       revokeEnemy(EROSION_HASTE);
-    } },
-    { hitFrame: 253, mv: 1312, offtune: 24000 },
-    { hitFrame: 263, commitFrame: 253, mv: 1312, offtune: 24000 },
-    { hitFrame: 273, commitFrame: 253, mv: 1312, offtune: 24000 },
-    { hitFrame: 284, commitFrame: 253, mv: 1312, offtune: 24000 },
-    { hitFrame: 294, commitFrame: 253, mv: 1312, offtune: 24000 },
-    { hitFrame: 304, commitFrame: 253, mv: 1312, offtune: 24000 },
-    { hitFrame: 314, commitFrame: 253, mv: 1312, offtune: 24000 },
-    { hitFrame: 316, commitFrame: 253, element: null, type: null, subtype: null, updateDebuffs: () => {
+    } }, { hitFrame: 316, commitFrame: 253, element: null, type: null, subtype: null, updateDebuffs: () => {
       if (isHeld(CT_S6)) applyEnemy(AERO_EROSION, currentTeam().enemyMax(AERO_EROSION));
       else consume(AERO_EROSION, stacksOfEnemy(AERO_EROSION));
       revokeCurrent(CROWN_OF_FATE);
-    } },
-  ], castForte2: -120, applyStats: () => addStat(Stat.Amp, 20 * Math.min(5, stacksOfEnemy(AERO_EROSION)))
-});
-const Outro = cartethyiaAction("Wind's Divine Blessing", { cast: Cast.Outro, animFrames: 0,
+    } }] }));
+const Outro = cartethyiaAction("Wind's Divine Blessing", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => applyTeam(WINDS_DIVINE_BLESSING, 1)
 });
 
@@ -453,10 +337,11 @@ export const CARTETHYIA_RESONATOR = new Resonator({
   element: Attribute.Aero,
   weapon: WeaponType.Sword,
   color: "#5770fc",
-  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, lacks: MANIFEST }), BA3, BA4, DC, HA,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["1409002 AM_Attack02"], { castPosition: Position.Grounded,
+    lacks: MANIFEST })), BA3, BA4, DC, HA,
     Plunge, Plunge.swapIn(), Plunge1, Plunge1.swapIn(), Plunge2,
     Plunge2.swapIn(), Plunge3, Plunge3.swapIn(), Skill, Intro, FBA1, FBA2, FBA3, FBA3.onInput(Input.SwapIn,
-      { castPosition: Position.Grounded, holds: MANIFEST }), FBA4, FBA5, FDC,
+      timed(FRAMES["1409203 AM_Attack03"], { castPosition: Position.Grounded, holds: MANIFEST })), FBA4, FBA5, FDC,
     UpwardCut, UpwardCutAfterHeavy, FMA1, FMA1.swapIn(), FMA2, FMA3, FHA, FEHA, FSkill1, FSkill2, FIntro, Liberation,
       Lib2, Outro, TB_BASE,
     TB_FORM],

@@ -29,6 +29,12 @@ in it. This file holds only the working rules.
 - LF newlines, not CRLF
 - no images under `tools/`: the site's go in `assets/`, a tool's working ones in `dist/`
 
+# unknowns
+- how the game behaves is never a guess or a question for me: confirm it in the game's own code and data with
+  `C:/Users/Riley/Documents/python/wuwa_extract` (read its `CLAUDE.md` and README first). where its docs and exports don't
+  answer, dig deeper: the decompiled C#, the assets, the native exe. do what the code does and name the class or asset
+- only what is still open after that is unknown: say what was tried, and list it in `docs/kits.md` # gaps
+
 # docs and memory
 - do not use memories: never write or rely on them. a lasting rule goes in this file, a lasting fact in `docs/`
 - every fact lives in one place; anywhere else links to it (`docs/engine.md` # timers) instead of repeating it

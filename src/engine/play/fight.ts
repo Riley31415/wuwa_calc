@@ -1,6 +1,6 @@
 import { resolvedIntro, INTRO_ENTRY, SWAP, CONTINUE, leavesField, ActionGroup, pressBefore, TimedStep, SKIP, EveryOther } from "../def/action.js";
 import type { Action } from "../def/action.js";
-import { DOUBLE_ENTRY, SWAP_EXIT, FREE_INTRO } from "../def/markers.js";
+import { DOUBLE_ENTRY, SWAP_EXIT } from "../def/markers.js";
 import { isCast } from "../hooks/reads.js";
 import { PLAYING, run, swapInOf, swapInAt } from "./run.js";
 import type { Result } from "../score/result.js";
@@ -354,8 +354,7 @@ function playRotations(state: State, rotations: Rotation[], count: number, limit
   state.inStart = false;
   state.toOpener = false;
 
-  const opener = FREE_INTRO.on ? doubleChain(0) ?? introChain(0)
-    : rotations[0]!.doubles.length && rotations[0]!.preOpeners.length ? preOpenerChain(0) : openerChain(0)!;
+  const opener = rotations[0]!.doubles.length && rotations[0]!.preOpeners.length ? preOpenerChain(0) : openerChain(0)!;
   runChain(0, opener);
 
   let handedBack: number | null = null;

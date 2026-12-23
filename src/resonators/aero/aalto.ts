@@ -12,6 +12,8 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { START } from "../../engine/def/markers.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1403.json" with { type: "json" };
 
 function aaltoAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
@@ -30,58 +32,46 @@ function throughMist(name: string, mv: number): () => void {
 }
 
 const BA1_MIST = throughMist("Basic - Half Truths 1", 796);
-const BA1 = aaltoAction("Half Truths 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 20,
-  bullets: [{ hitFrame: 12, mv: 3181, energy: 50, concerto: 160, offtune: 1840, updateDebuffs: BA1_MIST }]});
+const BA1 = aaltoAction("Half Truths 1", timed(FRAMES["1403001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, bullets: [{ hit: 1, updateDebuffs: BA1_MIST }] }));
 const BA2_MIST = throughMist("Basic - Half Truths 2", 1326);
-const BA2 = aaltoAction("Half Truths 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 22,
-  bullets: [{ hitFrame: 11, mv: 5302, energy: 83, concerto: 266, offtune: 3067, updateDebuffs: BA2_MIST }]});
+const BA2 = aaltoAction("Half Truths 2", timed(FRAMES["1403002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1], bullets: [{ hit: 1, updateDebuffs: BA2_MIST }] }));
 const BA3_MIST = throughMist("Basic - Half Truths 3", 1193);
-const BA3 = aaltoAction("Half Truths 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 38, bullets: [
-    { hitFrame: 15, mv: 4772, energy: 75, concerto: 240, offtune: 2760, updateDebuffs: BA3_MIST },
-    { hitFrame: 26, mv: 4772, energy: 75, concerto: 240, offtune: 2760, updateDebuffs: BA3_MIST },
-  ]});
+const BA3 = aaltoAction("Half Truths 3", timed(FRAMES["1403003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2], bullets: [{ hit: 1, updateDebuffs: BA3_MIST }, { hit: 2, updateDebuffs: BA3_MIST }] }));
 const BA4_MIST = throughMist("Basic - Half Truths 4", 1260);
-const BA4 = aaltoAction("Half Truths 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 48, bullets: [
-    { hitFrame: 17, mv: 5037, energy: 79, concerto: 253, offtune: 2914, updateDebuffs: BA4_MIST },
-    { hitFrame: 26, mv: 5037, energy: 79, concerto: 253, offtune: 2914, updateDebuffs: () => {
+const BA4 = aaltoAction("Half Truths 4", timed(FRAMES["1403004 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
+    after: [BA3], bullets: [{ hit: 1, updateDebuffs: BA4_MIST }, { hit: 2, updateDebuffs: () => {
       BA4_MIST();
       applyCurrent(MIST_SPREAD, 1);
-    } },
-  ]});
+    } }] }));
 const BA5_MIST = throughMist("Basic - Half Truths 5", 4494);
-const BA5 = aaltoAction("Half Truths 5", { cast: Cast.Basic, inputPriority: 1, after: [BA4], animFrames: 47,
-  bullets: [{ hitFrame: 12, mv: 17973, energy: 282, concerto: 904, offtune: 10396, updateDebuffs: BA5_MIST }]});
+const BA5 = aaltoAction("Half Truths 5", timed(FRAMES["1403005 AM_Attack05"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA4], bullets: [{ hit: 1, updateDebuffs: BA5_MIST }] }));
 
-const HA = aaltoAction("Half Truths (Charged)", { cast: Cast.Heavy, animFrames: 60, castPriority: 2,
+const HA = aaltoAction("Half Truths (Charged)", { cast: Cast.Heavy, totalFrames: 60, castPriority: 2,
   bullets: [{ hitFrame: 60, mv: 8052, energy: 300, concerto: 324 }]});
 const MA_MIST = throughMist("Mid-air - Half Truths", 1492);
 const MA_SHOT = { mv: 5965, energy: 200, offtune: 3450, updateDebuffs: MA_MIST };
-const MA = aaltoAction("Half Truths", { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair,
-  animFrames: 65, castPriority: 4, type: Type.Skill, bullets: [
-    { hitFrame: 12, ...MA_SHOT }, { hitFrame: 12, ...MA_SHOT },
-    { hitFrame: 32, ...MA_SHOT }, { hitFrame: 32, ...MA_SHOT },
-    { hitFrame: 44, ...MA_SHOT }, { hitFrame: 44, ...MA_SHOT },
-    { hitFrame: 58, ...MA_SHOT }, { hitFrame: 58, ...MA_SHOT },
-  ]});
+const MA = aaltoAction("Half Truths", timed(FRAMES["1403020 AM_Skill01_Sub_Attack"],
+  { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair, type: Type.Skill,
+  bullets: [{ hit: 1, ...MA_SHOT }, { hit: 2, ...MA_SHOT }, { hit: 3, ...MA_SHOT }, { hit: 4, ...MA_SHOT },
+  { hit: 5, ...MA_SHOT }, { hit: 6, ...MA_SHOT }, { hit: 7, ...MA_SHOT }, { hit: 8, ...MA_SHOT }] }));
 const DC_MIST = throughMist("Dodge Counter - Half Truths", 5353);
-const DC = aaltoAction("Half Truths", { cast: Cast.DodgeCounter,
-  animFrames: 45, castPriority: 5,
-  bullets: [{ hitFrame: 12, mv: 21412, energy: 245, concerto: 381, offtune: 12386, updateDebuffs: DC_MIST }]});
+const DC = aaltoAction("Half Truths", timed(FRAMES["1403009 AM_Limit_Attack"], { cast: Cast.DodgeCounter,
+  bullets: [{ hit: 1, updateDebuffs: DC_MIST }] }));
 
 const AVATAR_BULLET = { hitFrame: 63, commitFrame: 1, mv: 5965, energy: 200, concerto: 150, offtune: 3450 };
-const Skill = aaltoAction("Shift Trick", { cast: Cast.Skill, animFrames: 30, castPriority: 5,
-  cooldown: new Cooldown({ frames: () => (isHeld(AA_S1) ? 60 * 6 : 60 * 10) }), bullets: [
-    AVATAR_BULLET, AVATAR_BULLET, AVATAR_BULLET, AVATAR_BULLET, AVATAR_BULLET, AVATAR_BULLET,
-  ], castConcerto: 1500, updateBuffs: () => {
+const Skill = aaltoAction("Shift Trick", timed(FRAMES["1403010 AM_Skill01_Self"],
+    { cast: Cast.Skill, cooldown: new Cooldown({ frames: () => (isHeld(AA_S1) ? 60 * 6 : 60 * 10) }),
+    updateBuffs: () => {
     applyCurrent(MIST, 1);
     applyCurrent(MIST_AVATAR, 1);
-  }
-});
+  } }));
 
-const Liberation = aaltoAction("Flower in the Mist", { cast: Cast.Liberation, animFrames: 91, timestop: [0, 79],
-  motionStop: [0, 79], cooldown: 60 * 20, bullets: [{ hitFrame: 74, mv: 39762, offtune: 23000 }], castEnergy: -15000,
-  updateBuffs: () => applyCurrent(GATE, 1)
-});
+const Liberation = aaltoAction("Flower in the Mist", timed(FRAMES["1403080 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 20, updateBuffs: () => applyCurrent(GATE, 1), castConcerto: 0 }));
 
 const MIST = new Buff({ name: "Aalto: Mist", duration: 60 * 8 });
 const MIST_SPREAD = new Buff({ name: "Aalto: Mist (Basic Attack 4)", duration: 90 });
@@ -107,13 +97,8 @@ MistcloakSpread.formOf = MistcloakDash;
 const MistcloakGate = MistcloakDash.variant(MistcloakDash.label, { inputPriority: 2, holds: GATE, lacks: DODGE_LACKS });
 MistcloakGate.formOf = MistcloakDash;
 
-const Intro = aaltoAction("Feint Shot", { cast: Cast.Intro, animFrames: 65,
-  blocks: { swap: 61 }, motionStop: [0, 35], bullets: [
-    { hitFrame: 43, mv: 6627, offtune: 3834 },
-    { hitFrame: 52, mv: 6627, energy: 1000, offtune: 3834 },
-    { hitFrame: 63, mv: 6627, offtune: 3834 },
-  ]});
-const Outro = aaltoAction("Dissolving Mist", { cast: Cast.Outro, animFrames: 0,
+const Intro = aaltoAction("Feint Shot", timed(FRAMES["1403070 AM_SkillQte"], { cast: Cast.Intro }));
+const Outro = aaltoAction("Dissolving Mist", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => queueQTE(DISSOLVING_MIST)
 });
 

@@ -12,131 +12,70 @@ import { MOLTEN_RIFT_5PC, NM_INFERNO_RIDER_MAINSLOT } from "../../echoes/jinzhou
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1203.json" with { type: "json" };
 
 function encoreAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, ...def });
 }
-const HA = encoreAction("Wooly Attack", { cast: Cast.Heavy, castStamina: -2500, animFrames: 56, castPriority: 3,
-  bullets: [{ hitFrame: 24, mv: 18708, energy: 235,
-  concerto: 470, offtune: 11292, forte1: 5 }]});
-const MA = encoreAction("Wooly Attack Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, castPriority: 6,
-  bullets: [{ hitFrame: 0, mv: 12326, energy: 51, concerto: 100, offtune: 14400, forte1: 11 }] });
-const MA_SWAPIN = MA.onInput(Input.SwapIn, { castPosition: Position.Midair, animFrames: 66, castPriority: 2,
-  bullets: [{ hitFrame: 29, mv: 12326, energy: 51, concerto: 100, offtune: 14400, forte1: 11 }] });
-const DC = encoreAction("Wooly Attack", { cast: Cast.DodgeCounter,
-  castPriority: 8, bullets: [{ hitFrame: 0, mv: 25188, energy: 316, concerto: 332, offtune: 8004, forte1: 6 }] });
+const HA = encoreAction("Wooly Attack", timed(FRAMES["1203100 AM_Attack10"], { cast: Cast.Heavy }));
+const MA = encoreAction("Wooly Attack Plunge", timed(FRAMES["1203007 AM_AirSkill01_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
+const MA_SWAPIN = MA.onInput(Input.SwapIn, timed(FRAMES["1203007 AM_AirSkill01_End midair"],
+  { castPosition: Position.Midair }));
+const DC = encoreAction("Wooly Attack", timed(FRAMES["1203407 AM_Attack03_LimitDodge"], { cast: Cast.DodgeCounter }));
 
-const Skill1 = encoreAction("Flaming Woolies", { cast: Cast.Skill, animFrames: 110, castPriority: 5, cooldown: 60 * 10,
-  bullets: [
-    { hitFrame: 30, mv: 7661, energy: 191, offtune: 3200, forte1: 4 },
-    { hitFrame: 42, mv: 7661, energy: 191, offtune: 3200, forte1: 4 },
-    { hitFrame: 52, mv: 7661, energy: 191, offtune: 3200, forte1: 4 },
-    { hitFrame: 63, mv: 7661, energy: 191, offtune: 3200, forte1: 4 },
-    { hitFrame: 72, mv: 7661, energy: 191, offtune: 3200, forte1: 4 },
-    { hitFrame: 83, mv: 7661, energy: 191, offtune: 3200, forte1: 4 },
-    { hitFrame: 95, mv: 7661, energy: 191, offtune: 3200, forte1: 4 },
-    { hitFrame: 105, mv: 7661, energy: 191, offtune: 3200, forte1: 4 },
-  ], castConcerto: 1500});
-const Skill2 = encoreAction("Energetic Welcome", { cast: Cast.Skill, inputPriority: 1, after: [Skill1], animFrames: 48,
-  animPriority: { 47: 2 }, castPriority: 6,
-  bullets: [{ hitFrame: 14, mv: 33916, energy: 75, concerto: 151, offtune: 9072, forte1: 30 }], castConcerto: 500});
+const Skill1 = encoreAction("Flaming Woolies", timed(FRAMES["1203200 AM_Skill03_1"],
+  { cast: Cast.Skill, cooldown: 60 * 10 }));
+const Skill2 = encoreAction("Energetic Welcome", timed(FRAMES["1203201 AM_Skill04"],
+  { cast: Cast.Skill, inputPriority: 1, after: [Skill1] }));
 
 const SPEND_MAYHEM = { castForte1: -100 };
-const CloudyFrenzy = encoreAction("Cloudy Frenzy", { inputPriority: 1, minForte1: 100, animFrames: 202, castPriority: 8,
-  node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation,
-  bullets: [{ hitFrame: 171, commitFrame: 138, mv: 33400, energy: 1000, offtune: 40320 }], castConcerto: 1000,
-  ...SPEND_MAYHEM });
+const CloudyFrenzy = encoreAction("Cloudy Frenzy", timed(FRAMES["1203312 AM_Skill02_1"],
+  { inputPriority: 1, minForte1: 100, node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation, ...SPEND_MAYHEM }));
 
 const COSMOS_RAVE = new Buff({
   name: "Encore: Cosmos Rave", duration: 60 * 10,
   afterAction: () => { if (runningAction(FHA)) revokeCurrent(COSMOS_RAVE); },
 });
 
-const BA1 = encoreAction("Wooly Attack 1", { cast: Cast.Basic, castPosition: Position.Grounded, lacks: COSMOS_RAVE,
-  animFrames: 18, bullets: [{ hitFrame: 10, mv: 5566, energy: 70, concerto: 140, offtune: 3360, forte1: 3 }]});
-const BA2 = encoreAction("Wooly Attack 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 22,
-  bullets: [{ hitFrame: 11, mv: 6620, energy: 83, concerto: 166, offtune: 3996, forte1: 5 }]});
-const BA3 = encoreAction("Wooly Attack 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 45,
-  bullets: [
-    { hitFrame: 29, commitFrame: 5, mv: 6630, energy: 83, concerto: 166, offtune: 4002, forte1: 3 },
-    { hitFrame: 34, commitFrame: 5, mv: 6630, energy: 83, concerto: 166, offtune: 4002, forte1: 3 },
-  ]});
-const BA3_SWAPIN = BA3.onInput(Input.SwapIn, { castPosition: Position.Grounded, lacks: COSMOS_RAVE, animFrames: 52,
-  bullets: [
-    { hitFrame: 25, commitFrame: 1, mv: 6630, energy: 83, concerto: 166, offtune: 4002, forte1: 3 },
-    { hitFrame: 30, commitFrame: 1, mv: 6630, energy: 83, concerto: 166, offtune: 4002, forte1: 3 },
-  ]});
-const BA4 = encoreAction("Wooly Attack 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 46,
-  bullets: [
-    { hitFrame: 13, mv: 3827, energy: 48, concerto: 96, offtune: 2310, forte1: 1 },
-    { hitFrame: 25, mv: 3827, energy: 48, concerto: 96, offtune: 2310, forte1: 1 },
-    { hitFrame: 37, mv: 3827, energy: 48, concerto: 96, offtune: 2310, forte1: 1 },
-    { hitFrame: 49, mv: 3827, energy: 48, concerto: 96, offtune: 2310, forte1: 1 },
-  ]});
-const WoolyStrike = encoreAction("Wooly Strike", { cast: Cast.Basic, inputPriority: 1, after: [BA4], animFrames: 76,
-  castPriority: 4,
-  bullets: [{ hitFrame: 34, commitFrame: 0, mv: 23857, energy: 300, concerto: 600, offtune: 14400, forte1: 25 }]});
+const BA1 = encoreAction("Wooly Attack 1", timed(FRAMES["1203001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, lacks: COSMOS_RAVE }));
+const BA2 = encoreAction("Wooly Attack 2", timed(FRAMES["1203002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const BA3 = encoreAction("Wooly Attack 3", timed(FRAMES["1203003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2] }));
+const BA3_SWAPIN = BA3.onInput(Input.SwapIn, timed(FRAMES["1203800 AM_SwitchSkill"], { castPosition: Position.Grounded,
+  lacks: COSMOS_RAVE }));
+const BA4 = encoreAction("Wooly Attack 4", timed(FRAMES["1203013 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3] }));
+const WoolyStrike = encoreAction("Wooly Strike", timed(FRAMES["1203901 AM_Skill01_New"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA4] }));
 const RAVE = {};
 
-const Liberation = encoreAction("Cosmos Rave", { cast: Cast.Liberation, animFrames: 140, timestop: [0, 140],
-  motionStop: [0, 137], cooldown: 60 * 16, castEnergy: -12500, updateBuffs: () => applyCurrent(COSMOS_RAVE, 1)
-});
+const Liberation = encoreAction("Cosmos Rave", timed(FRAMES["1203300 AM_Burst01"], { cast: Cast.Liberation,
+  updateBuffs: () => applyCurrent(COSMOS_RAVE, 1) }));
 
-const UBA1 = encoreAction("Cosmos: Frolicking 1", { castPosition: Position.Grounded, holds: COSMOS_RAVE, ...RAVE,
-  animFrames: 29, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, bullets: [
-    { hitFrame: 5, mv: 9018, energy: 66, concerto: 133, offtune: 3198, forte1: 4 },
-    { hitFrame: 22, mv: 9018, energy: 66, concerto: 133, offtune: 3198, forte1: 4 },
-  ]});
-const UBA2 = encoreAction("Cosmos: Frolicking 2", { inputPriority: 1, after: [UBA1], holds: COSMOS_RAVE, ...RAVE,
-  animFrames: 43, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, bullets: [
-    { hitFrame: 11, mv: 5640, energy: 41, concerto: 83, offtune: 2000, forte1: 4 },
-    { hitFrame: 23, mv: 5640, energy: 41, concerto: 83, offtune: 2000, forte1: 4 },
-    { hitFrame: 37, mv: 5640, energy: 41, concerto: 83, offtune: 2000, forte1: 4 },
-  ]});
-const UBA3 = encoreAction("Cosmos: Frolicking 3", { inputPriority: 1, after: [UBA2], holds: COSMOS_RAVE, ...RAVE,
-  animFrames: 47, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, bullets: [
-    { hitFrame: 14, mv: 6599, energy: 48, concerto: 97, offtune: 2340, forte1: 4 },
-    { hitFrame: 24, mv: 6599, energy: 48, concerto: 97, offtune: 2340, forte1: 4 },
-    { hitFrame: 34, mv: 6599, energy: 48, concerto: 97, offtune: 2340, forte1: 4 },
-    { hitFrame: 43, mv: 6599, energy: 48, concerto: 97, offtune: 2340, forte1: 4 },
-  ]});
-const UBA4 = encoreAction("Cosmos: Frolicking 4", { inputPriority: 1, after: [UBA3], holds: COSMOS_RAVE, ...RAVE,
-  animFrames: 110, castPriority: 2, node: Node.Liberation, cast: Cast.Basic, bullets: [
-    { hitFrame: 10, mv: 19401, energy: 143, concerto: 286, offtune: 6880, forte1: 9 },
-    { hitFrame: 50, commitFrame: 26, mv: 19401, energy: 143, concerto: 286, offtune: 6880, forte1: 9 },
-    { hitFrame: 98, commitFrame: 26, mv: 19401, energy: 143, concerto: 286, offtune: 6880, forte1: 9 },
-  ]});
+const UBA1 = encoreAction("Cosmos: Frolicking 1", timed(FRAMES["1203301 AM_Burst_Attack01"],
+  { castPosition: Position.Grounded, holds: COSMOS_RAVE, ...RAVE, node: Node.Liberation, cast: Cast.Basic }));
+const UBA2 = encoreAction("Cosmos: Frolicking 2", timed(FRAMES["1203302 AM_Burst_Attack02"],
+  { inputPriority: 1, after: [UBA1], holds: COSMOS_RAVE, ...RAVE, node: Node.Liberation, cast: Cast.Basic }));
+const UBA3 = encoreAction("Cosmos: Frolicking 3", timed(FRAMES["1203304 AM_Burst_Attack04"],
+  { inputPriority: 1, after: [UBA2], holds: COSMOS_RAVE, ...RAVE, node: Node.Liberation, cast: Cast.Basic }));
+const UBA4 = encoreAction("Cosmos: Frolicking 4", timed(FRAMES["1203305 AM_Burst_Attack05"],
+  { inputPriority: 1, after: [UBA3], holds: COSMOS_RAVE, ...RAVE, node: Node.Liberation, cast: Cast.Basic }));
 
-const CosmosHeavy = encoreAction("Cosmos: Heavy Attack", { castStamina: -2500, inputPriority: 1, holds: COSMOS_RAVE,
-  castPriority: 2, ...RAVE, node: Node.Liberation, cast: Cast.Heavy,
-  bullets: [{ hitFrame: 0, mv: 21758, energy: 160, concerto: 321, offtune: 7716, forte1: 9 }] });
-const USkill = encoreAction("Cosmos: Rampage", { inputPriority: 1, holds: COSMOS_RAVE, ...RAVE, animFrames: 47,
-  castPriority: 4, cooldown: 60 * 4, node: Node.Liberation, cast: Cast.Skill, bullets: [
-    { hitFrame: 35, mv: 6332, energy: 164, concerto: 200, offtune: 1542, forte1: 7 },
-    { hitFrame: 35, mv: 6332, energy: 164, concerto: 200, offtune: 1542, forte1: 7 },
-    { hitFrame: 35, mv: 6332, energy: 164, concerto: 200, offtune: 1542, forte1: 7 },
-    { hitFrame: 35, mv: 6332, energy: 164, concerto: 200, offtune: 1542, forte1: 7 },
-  ], castConcerto: 1000});
-const CosmosDodgeCounter = encoreAction("Cosmos", { holds: COSMOS_RAVE,
-  castPriority: 8, ...RAVE, node: Node.Liberation, cast: Cast.DodgeCounter,
-  bullets: [{ hitFrame: 0, mv: 26396, energy: 192, concerto: 388, offtune: 9360, forte1: 16 }] });
-const FHA = encoreAction("Cosmos Rupture", { inputPriority: 2, minForte1: 100, holds: COSMOS_RAVE, ...RAVE,
-  animFrames: 239, castPriority: 10, node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation, bullets: [
-    { hitFrame: 42, mv: 4642, offtune: 2803 },
-    { hitFrame: 72, commitFrame: 42, mv: 4642, offtune: 2803 },
-    { hitFrame: 102, commitFrame: 42, mv: 4642, offtune: 2803 },
-    { hitFrame: 132, commitFrame: 42, mv: 4642, offtune: 2803 },
-    { hitFrame: 162, commitFrame: 42, mv: 4642, offtune: 2803 },
-    { hitFrame: 192, commitFrame: 42, mv: 4642, offtune: 2803 },
-    { hitFrame: 203, mv: 49521, offtune: 29891 },
-  ], castConcerto: 1000, ...SPEND_MAYHEM, castForte1: -100 });
+const CosmosHeavy = encoreAction("Cosmos: Heavy Attack", timed(FRAMES["1203101 AM_Burst_Attack10"],
+  { inputPriority: 1, holds: COSMOS_RAVE, ...RAVE, node: Node.Liberation, cast: Cast.Heavy }));
+const USkill = encoreAction("Cosmos: Rampage", timed(FRAMES["1203202 AM_Burst_Attack03"],
+  { inputPriority: 1, holds: COSMOS_RAVE, ...RAVE, cooldown: 60 * 4, node: Node.Liberation, cast: Cast.Skill }));
+const CosmosDodgeCounter = encoreAction("Cosmos", timed(FRAMES["1203408 AM_Burst_Attack_LimitDodge"],
+  { holds: COSMOS_RAVE, ...RAVE, node: Node.Liberation, cast: Cast.DodgeCounter }));
+const FHA = encoreAction("Cosmos Rupture", timed(FRAMES["1203311 AM_Skill02"], { inputPriority: 2, minForte1: 100,
+  holds: COSMOS_RAVE, ...RAVE, node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation, ...SPEND_MAYHEM }));
 
-const Intro = encoreAction("Woolies Helpers", { cast: Cast.Intro, qteFrames: 60,
-  animFrames: 80, blocks: { swap: 75 }, animPriority: { 92: 1 }, motionStop: [0, 56],
-  bullets: [{ hitFrame: 60, mv: 19881, energy: 1000,
-  offtune: 15132, forte1: 40 }]});
-const Outro = encoreAction("Thermal Field", { cast: Cast.Outro, animFrames: 0, type: Type.Outro,
+const Intro = encoreAction("Woolies Helpers", timed(FRAMES["1203601 AM_SkillQte"], { cast: Cast.Intro }));
+const Outro = encoreAction("Thermal Field", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 17676 }, { hitFrame: 90, mv: 17676 }, { hitFrame: 180, mv: 17676 },
   { hitFrame: 270, mv: 17676 }]});
 
@@ -221,7 +160,8 @@ const ENCORE_RESONATOR = new Resonator({
   weapon: WeaponType.Rectifier,
   color: "#e56b9a",
   actions: [BA1, BA2, BA3, BA3_SWAPIN, BA4, WoolyStrike, HA, MA, MA_SWAPIN, DC, Skill1, Skill2, CloudyFrenzy,
-    Liberation, UBA1, UBA2, UBA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, holds: COSMOS_RAVE }), UBA3,
+    Liberation, UBA1, UBA2, UBA2.onInput(Input.SwapIn, timed(FRAMES["1203302 AM_Burst_Attack02"],
+      { castPosition: Position.Grounded, holds: COSMOS_RAVE })), UBA3,
       UBA4, CosmosHeavy, USkill, CosmosDodgeCounter, FHA, Intro, Outro],
   maxEnergy: 12500,
   maxForte1: 100,

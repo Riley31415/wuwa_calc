@@ -57,7 +57,7 @@ export const REACTOR_HUSK_MAINSLOT = new Mainslot({
   stats: [[Stat.ER, 10]],
 });
 export const REACTOR_HUSK = new TransformEcho("Reactor Husk", {
-  mainslot: REACTOR_HUSK_MAINSLOT, endPosition: Position.Grounded, animFrames: 76, blocks: { morph: 66 },
+  mainslot: REACTOR_HUSK_MAINSLOT, endPosition: Position.Grounded, totalFrames: 76, blocks: { morph: 66 },
   bullets: [{ hitFrame: 49, commitFrame: 30, mv: 35100, energy: 487 }],
   cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
@@ -249,7 +249,7 @@ export const NEBULOUS_CANNON_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Spectro], [Stat.DmgBonus, 12, Type.Basic]],
 });
 export const NEBULOUS_CANNON = new TransformEcho("Twin Nova: Nebulous Cannon", {
-  mainslot: NEBULOUS_CANNON_MAINSLOT, endPosition: Position.Grounded, animFrames: 34,
+  mainslot: NEBULOUS_CANNON_MAINSLOT, endPosition: Position.Grounded, totalFrames: 34,
   blocks: { arrival: 40 },
   bullets: [{ hitFrame: 11, commitFrame: 0, mv: 8051, energy: 55 }, { hitFrame: 32, commitFrame: 13, mv: 8051,
     energy: 55 }],
@@ -266,7 +266,7 @@ export const COLLAPSAR_BLADE_MAINSLOT = new Mainslot({
 const COLLAPSAR_SHOTS = Array.from({ length: 60 }, (_, i) => Math.floor(i / 8) * 40 +
   [0, 5, 11, 16, 22, 27, 32, 38][i % 8]!);
 export const COLLAPSAR_BLADE = new TransformEcho("Twin Nova: Collapsar Blade", {
-  mainslot: COLLAPSAR_BLADE_MAINSLOT, animFrames: 310, animPriority: { 0: 0, 300: 5 }, blocks: { morph: 0 },
+  mainslot: COLLAPSAR_BLADE_MAINSLOT, totalFrames: 310, animPriority: { 0: 0, 300: 5 }, blocks: { morph: 0 },
   bullets: COLLAPSAR_SHOTS.map((f) => ({ hitFrame: f + 2, commitFrame: Math.max(0, f - 18), mv: 201 })),
   cooldown: 60 * 8,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
@@ -295,7 +295,7 @@ export const VOIDWING_MOTH_MAINSLOT = new Mainslot({
   cost: 3,
 });
 export const VOIDWING_MOTH = new TransformEcho("Voidwing Moth", {
-  mainslot: VOIDWING_MOTH_MAINSLOT, endPosition: Position.Grounded, animFrames: 67, blocks: { morph: 57 },
+  mainslot: VOIDWING_MOTH_MAINSLOT, endPosition: Position.Grounded, totalFrames: 67, blocks: { morph: 57 },
   bullets: [{ hitFrame: 39, commitFrame: 20, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo,

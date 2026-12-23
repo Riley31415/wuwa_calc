@@ -18,6 +18,8 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { COV_3PC } from "../../echoes/septimont.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1212.json" with { type: "json" };
 
 function jingranAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, ...def });
@@ -50,111 +52,54 @@ function def(): number {
   return finalStat(Stat.BaseDef);
 }
 
-const BA1 = jingranAction("Devil's Bane 1", { cast: Cast.Basic, castPosition: Position.Grounded, holds: YANG_FONT,
-  animFrames: 20, animPriority: { 20: 0 },
-  bullets: [{ hitFrame: 14, mv: 3982, energy: 67, concerto: 134, offtune: 2136 }]});
-const MA = jingranAction("Edge of Life and Death Plunge", { cast: Cast.Basic, castStamina: -3000,
-  castPosition: Position.Midair, endPosition: Position.Grounded, castPriority: 6,
-  bullets: [{ hitFrame: 0, mv: 9245, energy: 155, concerto: 310, offtune: 4960 }] });
+const BA1 = jingranAction("Devil's Bane 1", timed(FRAMES["12120101 AM_Attack_G_01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, holds: YANG_FONT }));
+const MA = jingranAction("Edge of Life and Death Plunge", timed(FRAMES["12120501 AM_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
 
-const EBA1 = jingranAction("Drink Soul 1", { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Grounded,
-  holds: YIN_VESSEL, animFrames: 20, animPriority: { 20: 0 }, bullets: [{ hitFrame: 12, mv: 4474, energy: 75,
-    concerto: 150,
-  offtune: 2400 }]});
+const EBA1 = jingranAction("Drink Soul 1", timed(FRAMES["12120201 AM_Attack_N_01"],
+  { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Grounded, holds: YIN_VESSEL }));
 
-const DC = jingranAction("Light Watch", { cast: Cast.DodgeCounter,
-  holds: YANG_FONT, animFrames: 67, animPriority: { 67: 0 }, castPriority: 2, type: Type.Heavy, bullets: [
-    { hitFrame: 6, mv: 7457, energy: 126, concerto: 251, offtune: 4001 },
-    { hitFrame: 18, mv: 7457, energy: 126, concerto: 251, offtune: 4001 },
-    { hitFrame: 43, mv: 9943, energy: 167, concerto: 334, offtune: 5335 },
-  ], castForte1: 100 });
-const EDC = jingranAction("Nether Dive", { cast: Cast.DodgeCounter, inputPriority: 11,
-  holds: YIN_VESSEL, animFrames: 46, animPriority: { 46: 0 }, castPriority: 2, type: Type.Heavy, bullets: [
-    { hitFrame: 12, mv: 4970, energy: 84, concerto: 167, offtune: 2666 },
-    { hitFrame: 20, mv: 4970, energy: 84, concerto: 167, offtune: 2666 },
-    { hitFrame: 28, mv: 4970, energy: 84, concerto: 167, offtune: 2666 },
-    { hitFrame: 36, mv: 4970, energy: 84, concerto: 167, offtune: 2666 },
-  ], castForte1: 100 });
+const DC = jingranAction("Light Watch", timed(FRAMES["12120105 AM_Attack_G_03_Child"], { cast: Cast.DodgeCounter,
+  holds: YANG_FONT, type: Type.Heavy }));
+const EDC = jingranAction("Nether Dive", timed(FRAMES["12120205 AM_Attack_N_03_Child"], { cast: Cast.DodgeCounter,
+  inputPriority: 11, holds: YIN_VESSEL, type: Type.Heavy }));
 
-const Skill1 = jingranAction("Scorching Yang", { cast: Cast.Skill, endPosition: Position.Midair, holds: YANG_FONT,
-  castPosition: Position.Grounded, animFrames: 47, animPriority: { 47: 0 }, castPriority: 4, cooldown: 60 * 15,
-  bullets: [
-    { hitFrame: 14, mv: 6561, energy: 70, concerto: 140, offtune: 2240 },
-    { hitFrame: 24, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
-    { hitFrame: 37, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
-    { hitFrame: 47, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
-  ], updateBuffs: () => applyCurrent(YANG_CLEANSE, 1) });
-const Skill2 = jingranAction("Afterlife's Guide", { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair,
-  endPosition: Position.Grounded, holds: YANG_CLEANSE, animFrames: 79, animPriority: { 79: 0 }, castPriority: 4,
-  type: Type.Heavy, bullets: [
-    { hitFrame: 12, mv: 6587, energy: 86, concerto: 125, offtune: 2734 },
-    { hitFrame: 30, mv: 6587, energy: 86, concerto: 125, offtune: 2734 },
-    { hitFrame: 71, mv: 13174, energy: 171, concerto: 250, offtune: 5468 },
-  ], castForte1: 100, updateBuffs: () => revokeCurrent(YANG_CLEANSE) });
-const ESkill1 = jingranAction("Encroaching Yin", { cast: Cast.Skill, endPosition: Position.Midair, holds: YIN_VESSEL,
-  castPosition: Position.Grounded, animFrames: 48, animPriority: { 48: 0 }, castPriority: 4, cooldown: 60 * 15,
-  bullets: [
-    { hitFrame: 14, mv: 6561, energy: 70, concerto: 140, offtune: 2240 },
-    { hitFrame: 24, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
-    { hitFrame: 37, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
-    { hitFrame: 47, mv: 3281, energy: 35, concerto: 70, offtune: 1120 },
-  ], updateBuffs: () => applyCurrent(YIN_CLEANSE, 1) });
-const ESkill2 = jingranAction("Netherworld Traverse", { cast: Cast.Skill, inputPriority: 1,
-  castPosition: Position.Midair, endPosition: Position.Grounded, holds: YIN_CLEANSE, animFrames: 80,
-  animPriority: { 74: 0 }, castPriority: 4, type: Type.Heavy, bullets: [
-    { hitFrame: 8, mv: 5169, energy: 67, concerto: 100, offtune: 2133 },
-    { hitFrame: 24, mv: 2585, energy: 34, concerto: 50, offtune: 1067 },
-    { hitFrame: 32, mv: 2585, energy: 34, concerto: 50, offtune: 1067 },
-    { hitFrame: 64, mv: 3877, energy: 50, concerto: 75, offtune: 1600 },
-    { hitFrame: 72, commitFrame: 64, mv: 3877, energy: 50, concerto: 75, offtune: 1600 },
-    { hitFrame: 80, commitFrame: 64, mv: 3877, energy: 50, concerto: 75, offtune: 1600 },
-    { hitFrame: 88, commitFrame: 64, mv: 3877, energy: 50, concerto: 75, offtune: 1600 },
-  ], castForte1: 100, updateBuffs: () => revokeCurrent(YIN_CLEANSE) });
+const Skill1 = jingranAction("Scorching Yang", timed(FRAMES["12120301 AM_Skill_G_01"],
+  { cast: Cast.Skill, endPosition: Position.Midair, holds: YANG_FONT, castPosition: Position.Grounded,
+  cooldown: 60 * 15, updateBuffs: () => applyCurrent(YANG_CLEANSE, 1) }));
+const Skill2 = jingranAction("Afterlife's Guide", timed([FRAMES["12120401 AM_Skill_G_02"],
+  FRAMES["12120401 AM_Skill_G_02_End"]], { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair,
+  endPosition: Position.Grounded, holds: YANG_CLEANSE, type: Type.Heavy,
+  updateBuffs: () => revokeCurrent(YANG_CLEANSE) }));
+const ESkill1 = jingranAction("Encroaching Yin", timed(FRAMES["12120301 AM_Skill_G_01"],
+  { cast: Cast.Skill, endPosition: Position.Midair, holds: YIN_VESSEL, castPosition: Position.Grounded,
+  cooldown: 60 * 15, updateBuffs: () => applyCurrent(YIN_CLEANSE, 1) }));
+const ESkill2 = jingranAction("Netherworld Traverse", timed([FRAMES["12120402 AM_Skill_N_02"],
+  FRAMES["12120402 AM_Skill_N_02_End midair"]], { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair,
+  endPosition: Position.Grounded, holds: YIN_CLEANSE, type: Type.Heavy,
+  updateBuffs: () => revokeCurrent(YIN_CLEANSE) }));
 
-const Lib = jingranAction("Burial of Thousand Souls", { cast: Cast.Liberation, animFrames: 280, timestop: [0, 280],
-  motionStop: [0, 280], cooldown: 60 * 25, type: Type.Heavy, bullets: [
-    { hitFrame: 184, mv: 9315, offtune: 21000 },
-    { hitFrame: 196, mv: 9315, offtune: 21000 },
-    { hitFrame: 208, mv: 9315, offtune: 21000 },
-    { hitFrame: 262, mv: 9315, offtune: 21000 },
-    { hitFrame: 270, commitFrame: 262, mv: 9315, offtune: 21000 },
-    { hitFrame: 280, commitFrame: 262, mv: 9315, offtune: 21000 },
-    { hitFrame: 290, commitFrame: 262, mv: 9315, offtune: 21000 },
-    { hitFrame: 300, commitFrame: 262, mv: 9315, offtune: 21000 },
-  ], castForte1: 200, castForte2: 10000, castEnergy: -12500
-});
-const ACTION_LIB_FUA = jingranAction("Liberation - Chimei Wangliang", { animFrames: 54, node: Node.Liberation,
+const Lib = jingranAction("Burial of Thousand Souls", timed(FRAMES["12120801 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 25, type: Type.Heavy, castForte1: 200 }));
+const ACTION_LIB_FUA = jingranAction("Liberation - Chimei Wangliang", { totalFrames: 54, node: Node.Liberation,
   type: Type.Heavy, bullets: [{ hitFrame: 54, commitFrame: 0, mv: 8351 }]});
 
-const Intro = jingranAction("Question the Tombs", { cast: Cast.Intro, animFrames: 63,
-  blocks: { swap: 60 }, animPriority: { 60: 0 }, motionStop: [5, 58],
-  bullets: [{ hitFrame: 46, mv: 19881, energy: 1000,
-    offtune: 8000 }], castForte1: 100, updateBuffs: () => {
+const Intro = jingranAction("Question the Tombs", timed(FRAMES["12121001 AM_Skill_Qte_G"],
+    { cast: Cast.Intro, updateBuffs: () => {
     const shroud = stacksOfTeam(JINGRAN_GHOST_SHROUD);
     if (shroud) { revokeTeam(JINGRAN_GHOST_SHROUD); applyCurrent(JINGRAN_FORTUNE, shroud); }
-  }
-});
+  } }));
 // Lowered from 11: above 10 an Outro would cut into a Liberation holding 10
-const Outro = jingranAction("Rising Fortune and Ebbing Evil", { cast: Cast.Outro, animFrames: 0, castPriority: 10,
+const Outro = jingranAction("Rising Fortune and Ebbing Evil", { cast: Cast.Outro, totalFrames: 0, castPriority: 10,
   type: Type.Outro, bullets: [{ hitFrame: 0, mv: 79500 }], resetForte2: true,
   updateBuffs: () => revokeCurrent(JINGRAN_FORTUNE)
 });
-const FHA = jingranAction("Stardome Meander", { minForte1: 300, holds: YANG_FONT, animFrames: 90,
-  animPriority: { 0: 5, 90: 0 }, castPriority: 7, node: Node.Forte, cast: Cast.Heavy, bullets: [
-    { hitFrame: 20, mv: 2404, energy: 85, concerto: 130, offtune: 1040 },
-    { hitFrame: 38, mv: 2404, energy: 85, concerto: 130, offtune: 1040 },
-    { hitFrame: 67, mv: 4808, energy: 170, concerto: 260, offtune: 2080 },
-    { hitFrame: 80, mv: 14422, energy: 510, concerto: 780, offtune: 6240 },
-  ], castForte1: -300, ...forteHeavy(YANG_FONT, YIN_VESSEL) });
-const EFHA = jingranAction("Soul Raid", { minForte1: 300, holds: YIN_VESSEL, animFrames: 81,
-  animPriority: { 0: 5, 81: 0 }, castPriority: 7, node: Node.Forte, cast: Cast.Heavy, bullets: [
-    { hitFrame: 16, mv: 1640, energy: 60, concerto: 91, offtune: 710 },
-    { hitFrame: 24, mv: 1640, energy: 60, concerto: 91, offtune: 710 },
-    { hitFrame: 48, mv: 2109, energy: 77, concerto: 117, offtune: 913 },
-    { hitFrame: 61, mv: 2109, energy: 77, concerto: 117, offtune: 913 },
-    { hitFrame: 69, mv: 2109, energy: 77, concerto: 117, offtune: 913 },
-    { hitFrame: 77, mv: 13822, energy: 502, concerto: 767, offtune: 5981 },
-  ], castForte1: -300, ...forteHeavy(YIN_VESSEL, YANG_FONT) });
+const FHA = jingranAction("Stardome Meander", timed(FRAMES["12120601 AM_Skill_G_SP"],
+  { minForte1: 300, holds: YANG_FONT, node: Node.Forte, cast: Cast.Heavy, ...forteHeavy(YANG_FONT, YIN_VESSEL),
+  castForte2: 0, castEnergy: 0 }));
+const EFHA = jingranAction("Soul Raid", timed(FRAMES["12120701 AM_Skill_N_SP"], { minForte1: 300, holds: YIN_VESSEL,
+  node: Node.Forte, cast: Cast.Heavy, ...forteHeavy(YIN_VESSEL, YANG_FONT), castForte2: 0, castEnergy: 0 }));
 
 function hpSteps(): number { return Math.floor(Math.min(hp(), 50000) / 1000); }
 
@@ -311,46 +256,23 @@ const JINGRAN_TALENTS = new Talent({
 
 const ShadowStep = jingranAction("Shadow Step", { cast: Cast.GroundDodge, castStamina: -2000,
   castPosition: Position.Grounded,
-  lacks: DODGE_LACKS, grants: DODGE_GRANTS, animFrames: 20, animPriority: { 20: 0 }, castPriority: 6, type: Type.Basic,
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS, totalFrames: 20, animPriority: { 20: 0 }, castPriority: 6, type: Type.Basic,
   scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 3000 },
   { hitFrame: 16, mv: 2500 }]});
-const BA2 = jingranAction("Devil's Bane 2", { cast: Cast.Basic, inputPriority: 2, after: [BA1, MA, ShadowStep,
-  Skill2, EFHA, Intro, TUNE_BREAK], holds: YANG_FONT, animFrames: 43, animPriority: { 43: 0 }, bullets: [
-    { hitFrame: 16, mv: 5968, energy: 101, concerto: 201, offtune: 3202 },
-    { hitFrame: 30, mv: 3979, energy: 67, concerto: 134, offtune: 2135 },
-  ]});
-const BA3 = jingranAction("Devil's Bane 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], holds: YANG_FONT,
-  animFrames: 67, animPriority: { 67: 0 }, type: Type.Heavy, bullets: [
-    { hitFrame: 6, mv: 4773, energy: 81, concerto: 161, offtune: 2561 },
-    { hitFrame: 18, mv: 4773, energy: 81, concerto: 161, offtune: 2561 },
-    { hitFrame: 43, mv: 6364, energy: 107, concerto: 214, offtune: 3415 },
-  ], castForte1: 50});
-const BA4 = jingranAction("Devil's Bane 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3, DC], holds: YANG_FONT,
-  animFrames: 52, animPriority: { 52: 0 }, type: Type.Heavy, bullets: [
-    { hitFrame: 6, mv: 8695, energy: 146, concerto: 292, offtune: 4665 },
-    { hitFrame: 14, mv: 1243, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 22, mv: 1243, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 30, mv: 1243, energy: 21, concerto: 42, offtune: 667 },
-  ], castForte1: 50});
-const EBA2 = jingranAction("Drink Soul 2", { cast: Cast.Basic, inputPriority: 2, after: [EBA1, MA, ShadowStep,
-  ESkill2, FHA, Intro, TUNE_BREAK], holds: YIN_VESSEL, animFrames: 33, animPriority: { 33: 0 }, bullets: [
-    { hitFrame: 10, mv: 3728, energy: 63, concerto: 125, offtune: 2000 },
-    { hitFrame: 22, mv: 3728, energy: 63, concerto: 125, offtune: 2000 },
-  ]});
-const EBA3 = jingranAction("Drink Soul 3", { cast: Cast.Basic, inputPriority: 2, after: [EBA2], holds: YIN_VESSEL,
-  animFrames: 46, animPriority: { 46: 0 }, type: Type.Heavy, bullets: [
-    { hitFrame: 12, mv: 2733, energy: 46, concerto: 92, offtune: 1466 },
-    { hitFrame: 20, mv: 2733, energy: 46, concerto: 92, offtune: 1466 },
-    { hitFrame: 28, mv: 2733, energy: 46, concerto: 92, offtune: 1466 },
-    { hitFrame: 36, mv: 2733, energy: 46, concerto: 92, offtune: 1466 },
-  ], castForte1: 50});
-const EBA4 = jingranAction("Drink Soul 4", { cast: Cast.Basic, inputPriority: 2, after: [EBA3, EDC], holds: YIN_VESSEL,
-  animFrames: 81, animPriority: { 81: 0 }, type: Type.Heavy, bullets: [
-    { hitFrame: 14, mv: 4595, energy: 78, concerto: 155, offtune: 2465 },
-    { hitFrame: 24, mv: 4595, energy: 78, concerto: 155, offtune: 2465 },
-    { hitFrame: 51, mv: 3063, energy: 52, concerto: 103, offtune: 1644 },
-    { hitFrame: 55, mv: 3063, energy: 52, concerto: 103, offtune: 1644 },
-  ], castForte1: 50});
+const BA2 = jingranAction("Devil's Bane 2", timed(FRAMES["12120102 AM_Attack_G_02"],
+  { cast: Cast.Basic, inputPriority: 2, after: [BA1, MA, ShadowStep,
+  Skill2, EFHA, Intro, TUNE_BREAK], holds: YANG_FONT }));
+const BA3 = jingranAction("Devil's Bane 3", timed(FRAMES["12120103 AM_Attack_G_03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2], holds: YANG_FONT, type: Type.Heavy }));
+const BA4 = jingranAction("Devil's Bane 4", timed(FRAMES["12120104 AM_Attack_G_04"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA3, DC], holds: YANG_FONT, type: Type.Heavy }));
+const EBA2 = jingranAction("Drink Soul 2", timed(FRAMES["12120202 AM_Attack_N_02"],
+  { cast: Cast.Basic, inputPriority: 2, after: [EBA1, MA, ShadowStep,
+  ESkill2, FHA, Intro, TUNE_BREAK], holds: YIN_VESSEL }));
+const EBA3 = jingranAction("Drink Soul 3", timed(FRAMES["12120203 AM_Attack_N_03"],
+  { cast: Cast.Basic, inputPriority: 2, after: [EBA2], holds: YIN_VESSEL, type: Type.Heavy }));
+const EBA4 = jingranAction("Drink Soul 4", timed(FRAMES["12120204 AM_Attack_N_04"],
+  { cast: Cast.Basic, inputPriority: 2, after: [EBA3, EDC], holds: YIN_VESSEL, type: Type.Heavy }));
 
 export const JINGRAN_RESONATOR = new Resonator({
   id: 1212,
@@ -364,8 +286,10 @@ export const JINGRAN_RESONATOR = new Resonator({
   element: Attribute.Fusion,
   weapon: WeaponType.Broadblade,
   color: "#f2c13c",
-  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, holds: YANG_FONT }), BA3, BA4, MA,
-    MA.swapIn(), EBA1, EBA2, EBA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, holds: YIN_VESSEL }), EBA3,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["12120102 AM_Attack_G_02"],
+    { castPosition: Position.Grounded, holds: YANG_FONT })), BA3, BA4, MA,
+    MA.swapIn(), EBA1, EBA2, EBA2.onInput(Input.SwapIn, timed(FRAMES["12120202 AM_Attack_N_02"],
+      { castPosition: Position.Grounded, holds: YIN_VESSEL })), EBA3,
     EBA4, DC, EDC, Skill1,
     Skill2, ESkill1, ESkill2, Lib, Intro, Outro, FHA, EFHA, ShadowStep, tuneBreak(94, 94, [0, 94], [0, 64],
     [[4, 17334], [26, 22666], [80, 120000]])],

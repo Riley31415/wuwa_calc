@@ -14,6 +14,8 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { UNISON, unisonOutro } from "../../engine/def/unison.js";
 import { SUHSIN_MAINSLOT, SWORN_VIGIL_5PC, SUHSIN } from "../../echoes/mengzhou.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1304.json" with { type: "json" };
 
 function jinhsiAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
@@ -23,147 +25,56 @@ const RADIANCE_WINDOW = new Buff({ name: "Jinhsi: Overflowing Radiance", duratio
 const INCARNATION = new Buff({ name: "Jinhsi: Incarnation", duration: 60 * 10 });
 const ORDINATION_GLOW = new Buff({ name: "Jinhsi: Ordination Glow", duration: 60 * 5 });
 
-const BA1 = jinhsiAction("Slash of Breaking Dawn 1", { cast: Cast.Basic, castPosition: Position.Grounded,
-  lacks: [ORDINATION_GLOW], animFrames: 28,
-  bullets: [{ hitFrame: 17, mv: 6647, energy: 124, concerto: 248, offtune: 3960 }]});
-const BA2 = jinhsiAction("Slash of Breaking Dawn 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1],
-  castPosition: Position.Grounded, lacks: [ORDINATION_GLOW], animFrames: 45, bullets: [
-    { hitFrame: 14, mv: 3899, energy: 73, concerto: 146, offtune: 2324 },
-    { hitFrame: 27, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
-    { hitFrame: 34, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
-    { hitFrame: 42, mv: 1950, energy: 37, concerto: 73, offtune: 1162 },
-  ]});
-const BA3 = jinhsiAction("Slash of Breaking Dawn 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 47,
-  bullets: [
-    { hitFrame: 15, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
-    { hitFrame: 18, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
-    { hitFrame: 21, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
-    { hitFrame: 24, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
-    { hitFrame: 27, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
-    { hitFrame: 30, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
-    { hitFrame: 33, mv: 1065, energy: 20, concerto: 40, offtune: 635 },
-    { hitFrame: 39, mv: 3194, energy: 60, concerto: 119, offtune: 1904 },
-  ]});
-const BA4 = jinhsiAction("Slash of Breaking Dawn 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 74,
-  bullets: [
-    { hitFrame: 25, mv: 6309, energy: 118, concerto: 236, offtune: 3760 },
-    { hitFrame: 33, mv: 9463, energy: 177, concerto: 353, offtune: 5640 },
-  ], updateBuffs: () => applyCurrent(RADIANCE_WINDOW, 1)
-});
-const HA = jinhsiAction("Slash of Breaking Dawn", { cast: Cast.Heavy, castStamina: -2500, animFrames: 106,
-  castPriority: 2, bullets: [
-    { hitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
-    { hitFrame: 22, commitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
-    { hitFrame: 29, commitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
-    { hitFrame: 37, commitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
-    { hitFrame: 44, commitFrame: 15, mv: 2386, energy: 40, concerto: 80, offtune: 1280 },
-    { hitFrame: 75, mv: 3579, energy: 60, concerto: 120, offtune: 1920 },
-    { hitFrame: 90, mv: 8351, energy: 140, concerto: 280, offtune: 4480 },
-  ]});
-const MA = jinhsiAction("Slash of Breaking Dawn Plunge", { cast: Cast.Basic, castStamina: -3000,
-  castPosition: Position.Midair, lacks: [ORDINATION_GLOW], endPosition: Position.Grounded, animFrames: 95,
-  animPriority: { 71: 2 }, castPriority: 6, bullets: [
-    { hitFrame: 7, mv: 1233, energy: 6, concerto: 10, offtune: 496 },
-    { hitFrame: 38, mv: 2466, energy: 11, concerto: 20, offtune: 992 },
-    { hitFrame: 52, mv: 8629, energy: 37, concerto: 70, offtune: 3472 },
-  ]});
-const DC = jinhsiAction("Slash of Breaking Dawn", { cast: Cast.DodgeCounter, inputPriority: 11,
-  animFrames: 48, castPriority: 2, bullets: [
-    { hitFrame: 15, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
-    { hitFrame: 18, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
-    { hitFrame: 21, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
-    { hitFrame: 24, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
-    { hitFrame: 27, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
-    { hitFrame: 30, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
-    { hitFrame: 33, mv: 1468, energy: 28, concerto: 55, offtune: 875 },
-    { hitFrame: 39, mv: 4402, energy: 82, concerto: 164, offtune: 2624 },
-  ]});
+const BA1 = jinhsiAction("Slash of Breaking Dawn 1", timed(FRAMES["1304001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, lacks: [ORDINATION_GLOW] }));
+const BA2 = jinhsiAction("Slash of Breaking Dawn 2", timed(FRAMES["1304002 AM_Attack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1], castPosition: Position.Grounded, lacks: [ORDINATION_GLOW] }));
+const BA3 = jinhsiAction("Slash of Breaking Dawn 3", timed(FRAMES["1304003 AM_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2] }));
+const BA4 = jinhsiAction("Slash of Breaking Dawn 4", timed(FRAMES["1304004 AM_Attack04"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA3], updateBuffs: () => applyCurrent(RADIANCE_WINDOW, 1) }));
+const HA = jinhsiAction("Slash of Breaking Dawn", timed(FRAMES["1304100 AM_Attack06"],
+  { cast: Cast.Heavy }));
+const MA = jinhsiAction("Slash of Breaking Dawn Plunge", timed([FRAMES["1304006 AM_AirAttack_Start"],
+  FRAMES["1304006 AM_AirAttack_End midair"]], { cast: Cast.Basic, castPosition: Position.Midair,
+    lacks: [ORDINATION_GLOW], endPosition: Position.Grounded }));
+const DC = jinhsiAction("Slash of Breaking Dawn", timed(FRAMES["1304600 AM_Attack03_LimitDodge"],
+  { cast: Cast.DodgeCounter, inputPriority: 11 }));
 
 const SKILL_CD = new Cooldown({ frames: 60 * 3 });
-const Skill = jinhsiAction("Trailing Lights of Eons", { cast: Cast.Skill, animFrames: 64, animPriority: { 64: 2 },
-  castPriority: 4, cooldown: SKILL_CD, bullets: [
-    { hitFrame: 11, mv: 1946, energy: 28, concerto: 55, offtune: 870 },
-    { hitFrame: 16, mv: 1946, energy: 28, concerto: 55, offtune: 870 },
-    { hitFrame: 21, mv: 1946, energy: 28, concerto: 55, offtune: 870 },
-    { hitFrame: 26, mv: 1946, energy: 28, concerto: 55, offtune: 870 },
-    { hitFrame: 42, mv: 7784, energy: 109, concerto: 218, offtune: 3480 },
-  ]});
-const Skill2 = jinhsiAction("Overflowing Radiance", { cast: Cast.Skill, animFrames: 84, castPriority: 4,
-  cooldown: 60 * 12, inputPriority: 1, holds: RADIANCE_WINDOW, bullets: [
-    { hitFrame: 11, mv: 987, energy: 7, offtune: 199 },
-    { hitFrame: 16, mv: 987, energy: 7, offtune: 199 },
-    { hitFrame: 21, mv: 987, energy: 7, offtune: 199 },
-    { hitFrame: 26, mv: 987, energy: 7, offtune: 199 },
-    { hitFrame: 33, mv: 2959, energy: 19, offtune: 596 },
-    { hitFrame: 41, mv: 2959, energy: 19, offtune: 596 },
-    { hitFrame: 49, mv: 2959, energy: 19, offtune: 596 },
-    { hitFrame: 56, mv: 2959, energy: 19, offtune: 596 },
-    { hitFrame: 74, mv: 3945, energy: 25, offtune: 794 },
-  ], castConcerto: 400, updateBuffs: () => {
+const Skill = jinhsiAction("Trailing Lights of Eons", timed(FRAMES["1304200 AM_Skill01_1"],
+  { cast: Cast.Skill, cooldown: SKILL_CD }));
+const Skill2 = jinhsiAction("Overflowing Radiance", timed(FRAMES["1304210 AM_Skill01_2"],
+  { cast: Cast.Skill, inputPriority: 1, holds: RADIANCE_WINDOW, updateBuffs: () => {
     revokeCurrent(RADIANCE_WINDOW);
     applyCurrent(INCARNATION, 1);
-  }
-});
+  } }));
 
-const IncBA1 = jinhsiAction("Incarnation 1", { cast: Cast.Basic, inputPriority: 2, holds: INCARNATION,
-  lacks: ORDINATION_GLOW, animFrames: 26, node: Node.Forte, type: Type.Skill,
-  bullets: [{ hitFrame: 15, commitFrame: 12, mv: 8862, energy: 124, concerto: 124, offtune: 3960 }]});
-const IncBA2 = jinhsiAction("Incarnation 2", { cast: Cast.Basic, inputPriority: 3, after: [IncBA1], holds: INCARNATION,
-  animFrames: 41, node: Node.Forte, type: Type.Skill, bullets: [
-    { hitFrame: 16, commitFrame: 13, mv: 7797, energy: 109, concerto: 109, offtune: 3485 },
-    { hitFrame: 25, commitFrame: 13, mv: 2599, energy: 37, concerto: 37, offtune: 1162 },
-    { hitFrame: 29, commitFrame: 13, mv: 2599, energy: 37, concerto: 37, offtune: 1162 },
-  ]});
-const IncBA3 = jinhsiAction("Incarnation 3", { cast: Cast.Basic, inputPriority: 3, after: [IncBA2], holds: INCARNATION,
-  animFrames: 54, node: Node.Forte, type: Type.Skill, bullets: [
-    { hitFrame: 26, commitFrame: 18, mv: 9944, energy: 139, concerto: 139, offtune: 4445 },
-    { hitFrame: 31, mv: 6630, energy: 93, concerto: 93, offtune: 2964 },
-  ]});
-const IncBA4 = jinhsiAction("Incarnation 4", { cast: Cast.Basic, inputPriority: 3, after: [IncBA3], holds: INCARNATION,
-  animFrames: 87, node: Node.Forte, type: Type.Skill, bullets: [
-    { hitFrame: 0, mv: 1867, energy: 27, concerto: 27, offtune: 835 },
-    { hitFrame: 9, commitFrame: 0, mv: 1867, energy: 27, concerto: 27, offtune: 835 },
-    { hitFrame: 18, commitFrame: 0, mv: 1867, energy: 27, concerto: 27, offtune: 835 },
-    { hitFrame: 27, commitFrame: 0, mv: 1867, energy: 27, concerto: 27, offtune: 835 },
-    { hitFrame: 36, commitFrame: 0, mv: 1867, energy: 27, concerto: 27, offtune: 835 },
-    { hitFrame: 45, commitFrame: 0, mv: 1867, energy: 27, concerto: 27, offtune: 835 },
-    { hitFrame: 71, commitFrame: 0, mv: 7467, energy: 105, concerto: 105, offtune: 3338 },
-  ], updateBuffs: () => {
+const IncBA1 = jinhsiAction("Incarnation 1", timed(FRAMES["1304101 AM_Skill_Attack01"],
+  { cast: Cast.Basic, inputPriority: 2, holds: INCARNATION, lacks: ORDINATION_GLOW, node: Node.Forte,
+    type: Type.Skill }));
+const IncBA2 = jinhsiAction("Incarnation 2", timed(FRAMES["1304102 AM_Skill_Attack02"],
+  { cast: Cast.Basic, inputPriority: 3, after: [IncBA1], holds: INCARNATION, node: Node.Forte, type: Type.Skill }));
+const IncBA3 = jinhsiAction("Incarnation 3", timed(FRAMES["1304103 AM_Skill_Attack03"],
+  { cast: Cast.Basic, inputPriority: 3, after: [IncBA2], holds: INCARNATION, node: Node.Forte, type: Type.Skill }));
+const IncBA4 = jinhsiAction("Incarnation 4", timed(FRAMES["1304104 AM_Skill_Attack04"],
+  { cast: Cast.Basic, inputPriority: 3, after: [IncBA3], holds: INCARNATION, node: Node.Forte, type: Type.Skill,
+      updateBuffs: () => {
     revokeCurrent(INCARNATION);
     applyCurrent(ORDINATION_GLOW, 1);
-  }
-});
-const IncHeavy = jinhsiAction("Incarnation", { cast: Cast.Basic, castStamina: -3000, holds: ORDINATION_GLOW,
-  animFrames: 78, animPriority: { 0: 6, 67: 2 }, node: Node.Forte, type: Type.Heavy, bullets: [
-    { hitFrame: 36, mv: 4772, energy: 60, concerto: 60, offtune: 1920 },
-    { hitFrame: 48, mv: 11134, energy: 140, concerto: 140, offtune: 4480 },
-  ]});
-const IncDodge = jinhsiAction("Incarnation", { cast: Cast.DodgeCounter, inputPriority: 14,
-  holds: INCARNATION, animFrames: 87, castPriority: 2, node: Node.Forte, bullets: [
-    { hitFrame: 20, mv: 4389, concerto: 62, offtune: 1962 },
-    { hitFrame: 48, mv: 3292, concerto: 46, offtune: 1472 },
-    { hitFrame: 56, mv: 3292, concerto: 46, offtune: 1472 },
-    { hitFrame: 71, mv: 10971, concerto: 154, offtune: 4904 },
-  ]});
-const Skill3 = jinhsiAction("Crescent Divinity", { cast: Cast.Skill, inputPriority: 1, holds: INCARNATION,
-  animFrames: 87, castPriority: 4, cooldown: SKILL_CD, cooldownFrames: 60 * 10, node: Node.Forte, bullets: [
-    { hitFrame: 20, commitFrame: 29, mv: 10076, energy: 64, offtune: 2028 },
-    { hitFrame: 53, mv: 7557, energy: 48, offtune: 1521 },
-    { hitFrame: 60, mv: 7557, energy: 48, offtune: 1521 },
-    { hitFrame: 71, mv: 25190, energy: 159, offtune: 5068 },
-  ], castConcerto: 800});
+  } }));
+const IncHeavy = jinhsiAction("Incarnation", timed([FRAMES["1304106 AM_SkillAirAttack_Start"],
+  FRAMES["1304106 AM_SkillAirAttack_End"]], { cast: Cast.Basic, holds: ORDINATION_GLOW, node: Node.Forte,
+    type: Type.Heavy }));
+const IncDodge = jinhsiAction("Incarnation", timed(FRAMES["1304601 AM_Skill03_LimitDodge"], { cast: Cast.DodgeCounter,
+  inputPriority: 14, holds: INCARNATION, node: Node.Forte }));
+const Skill3 = jinhsiAction("Crescent Divinity", timed(FRAMES["1304110 AM_Skill03"],
+  { cast: Cast.Skill, inputPriority: 1, holds: INCARNATION, cooldown: SKILL_CD, cooldownFrames: 60 * 10,
+    node: Node.Forte }));
 
-const Skill4 = jinhsiAction("Illuminous Epiphany", { cast: Cast.Skill, animFrames: 174, castPriority: 10,
-  timestop: [0, 132], motionStop: [0, 174], inputPriority: 1, holds: ORDINATION_GLOW, node: Node.Forte, bullets: [
-    { hitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
-    { hitFrame: 93, commitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
-    { hitFrame: 99, commitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
-    { hitFrame: 105, commitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
-    { hitFrame: 111, commitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
-    { hitFrame: 117, commitFrame: 87, mv: 1989, energy: 33, offtune: 2400 },
-    { hitFrame: 128, mv: 34792, energy: 567, offtune: 42002 },
-  ], castConcerto: 2000, updateBuffs: () => revokeCurrent(ORDINATION_GLOW)
-});
+const Skill4 = jinhsiAction("Illuminous Epiphany", timed(FRAMES["1304310 AM_Skill02"],
+  { cast: Cast.Skill, inputPriority: 1, holds: ORDINATION_GLOW, node: Node.Forte,
+    updateBuffs: () => revokeCurrent(ORDINATION_GLOW) }));
 const UNISON_CD = new Cooldown({ frames: 60 * 25 });
 const Skill4_Unison = Skill4.variant("Illuminous Epiphany", { inputPriority: 2, cooldown: UNISON_CD,
   holds: ORDINATION_GLOW,
@@ -178,20 +89,14 @@ const INCARNATION_NEXT = [IncBA2, IncBA3, IncBA4].map(() => new Buff({ lostWith:
 const EPIPHANY = new Set<Action>([Skill4, Skill4_Unison]);
 const stellaGlamor = (): boolean => runningBullet(Skill4, -1) || runningBullet(Skill4_Unison, -1);
 
-const Liberation = jinhsiAction("Purge of Light", { cast: Cast.Liberation, animFrames: 231, animPriority: { 203: 0 },
-  timestop: [0, 231], motionStop: [0, 231], cooldown: 60 * 24,
-  bullets: [{ hitFrame: 106, mv: 49981, offtune: 25200 }, { hitFrame: 114, mv: 116622, offtune: 58800 }],
-  castEnergy: -15000
-});
+const Liberation = jinhsiAction("Purge of Light", timed(FRAMES["1304300 AM_Burst01"], { cast: Cast.Liberation,
+  castEnergy: -15000 }));
 
-const Intro = jinhsiAction("Loong's Halo", { cast: Cast.Intro, qteFrames: 42,
-  animFrames: 60, blocks: { swap: 78 }, animPriority: { 60: 1 }, motionStop: [4, 37],
-  bullets: [{ hitFrame: 49, mv: 15905, energy: 1000,
-    offtune: 8000 }], updateBuffs: () => {
+const Intro = jinhsiAction("Loong's Halo", timed(FRAMES["1304402 AM_SkillQte"],
+  { cast: Cast.Intro, updateBuffs: () => {
     if (!isHeld(INCARNATION)) applyCurrent(RADIANCE_WINDOW, 1);
-  }
-});
-const Outro = jinhsiAction("Temporal Bender", { cast: Cast.Outro, animFrames: 0,
+  } }));
+const Outro = jinhsiAction("Temporal Bender", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => applyCurrent(TEMPORAL_BENDER, 1)
 });
 const OutroUnison = unisonOutro(Outro);

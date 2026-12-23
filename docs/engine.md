@@ -45,6 +45,17 @@ every motion value is a bullet's
   what a press does once (a status it lays, a heal marker, a queued follow-up) goes on the hit that
   does it (`bullets: [{ hitFrame, ..., updateDebuffs }]`) — a held Gear's effect on one action goes there too,
   reading the Gear (`isHeld(S3)`), rather than the Gear asking `runningAction(X)` on every hit
+- a hit's damage reads every buff, debuff and status at the stacks held before the hit: what its hooks put up doesn't pay
+  yet, what they spend or revoke still does. its later hooks and grants, before and after the damage, see the change
+  (`readBeforeHit`, pool.ts). so it is in the client:
+  - the damage request goes out first (`CharacterHitComponent.OnHit`), then the bullet's buffs on hit
+    (`BulletCollisionSystem`, `SendGeIdToAttacker`/`SendGeIdToVictim`); what listens for a hit, a status or a shield after
+  - what a hit spends is on that same list: Xuanling's Havoc Bane -1 (1610006002), Cartethyia's Aero Erosion -1
+    (1409303002), Aero Rover's conversion (1406201001). where a second bullet does it (161005203, Taoqi's 1601004010) the
+    montage fires it right behind the damaging one. no role bullet removes anything from its on-enter list
+  - a stat row that uses itself up (`ExtraEffectRemoveStackNum`) is counted, then removed (`BuffEffect.PostExecuted`), and
+    the client leaves that to the server (`SnapModifyBuffEffect.CheckAuthority` is false)
+  - the server's own order is not visible: `docs/kits.md` # gaps
 - end: `afterAction`, where the press stops — a watched one at its cut, ahead of any committed bullet still to
   land; one left on a swap at its animation's end (or its owner's next press);
   an uncut one past its last bullet. state the press ends (a stance, a window it closes) goes here, and
@@ -104,3 +115,22 @@ beta 4.0.3 client's (`db_FormationProperty`, `RoleStrengthComponent`, `BaseSkill
   the Tune Break never comes out while a time stop stands; one still to come doesn't hold it
 - the row sums its hits' damage/mv/gauges and shows the last hit's stats; `applied()` and friends
   see only the part being run
+
+# the Tune Break button
+a full bar alone lets no break out: the button has to be up (`BREAK_BUTTON`, tunebreak.ts). the rules are the beta 4.0.3
+client's (`RoleBreakWeaknessComponent`, `BreakWeaknessPanel`)
+- it comes up for 5s on a hit of the on-field resonator's that has an off-tune value, landing on a bar already full, and
+  each such hit starts the 5s again. a hit from off field, an echo's or one with no `offtune` does nothing. a successful
+  dodge on a full bar brings it up too
+- the 5s run on the game timer, so a time stop holds them
+- a swap or an Outro hands it to the next resonator with a fresh 5s. the tag forbidding it on some Outros' montages
+  (Iuno, Phoebe, Qiuyuan, Sigrika, Suisui) takes nothing: `QteCooperationHandler` starts the Outro and the change runs in
+  that same call, while `Montage_Play` (native) fires no notify, so the tag comes on once the button has moved on
+- it goes when the 5s run out, and as a press that clears it is cast (`clearsBreak`): the game drops it where a cutscene
+  camera starts or a tag forbids it, and only another hit brings it back. a time stop stands in for the camera, the two
+  starting together on nearly every move, and a transform clears it as well. `docs/resonators.md` ## tune break has the
+  moves that differ
+- a Liberation or an Intro only hides it, until the skill ends: their `blocks.tuneBreak` (`docs/transitions.md` # blocks)
+- the hit filling the bar brings up nothing: the client asks the bar's full tag (弱点状态) as the hit lands, while that hit's
+  off-tune is still a request to the server (`CharacterHitComponent.OnHit`). in game a hit landing before the reply, a
+  few frames at most, does nothing either; here any hit after the filling one counts

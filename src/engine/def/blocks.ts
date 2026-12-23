@@ -7,6 +7,7 @@ export interface Blocks {
   arrival?: number;
   input?: number;
   dodge?: number;
+  tuneBreak?: number;
 }
 type PressBlock = Exclude<keyof Blocks, "arrival">;
 
@@ -18,6 +19,7 @@ const REFUSES: Record<PressBlock, (next: Action) => boolean> = {
     next.input !== Input.Echo,
   input: (next) => COMMON.has(next.input),
   dodge: (next) => next.input === Input.Dodge,
+  tuneBreak: (next) => next.input === Input.TuneBreak,
 };
 const BLOCKS = Object.keys(REFUSES) as PressBlock[];
 

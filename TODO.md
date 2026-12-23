@@ -1,3 +1,6 @@
+#
+a massive engine optimization pass
+declarative buffs where possible
 
 # 
 llm interface

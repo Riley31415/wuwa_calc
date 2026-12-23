@@ -14,6 +14,8 @@ import { VOID_THUNDER_2PC } from "../../echoes/jinzhou.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1306.json" with { type: "json" };
 
 function augustaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Electro, scaling: Scaling.Atk, ...def });
@@ -23,97 +25,54 @@ const SPINSLASH_WINDOW = new Buff({ name: "Augusta: Thunderoar: Spinslash Window
 const LEAP_WINDOW = new Buff({ name: "Augusta: Undying Sunlight: Leap Window" });
 const PLUNGE_WINDOW = new Buff({ name: "Augusta: Undying Sunlight: Plunge Window" });
 
-const BA1 = augustaAction("Hunter's Path 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 26,
-  bullets: [{ hitFrame: 12, mv: 5746, energy: 73, concerto: 145, offtune: 2312, forte1: 99, forte2: 74 }]});
-const MA = augustaAction("Hunter's Path Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 66, animPriority: { 0: 6, 66: 2 }, castPriority: 4, bullets: [
-    { hitFrame: 26, mv: 5965, energy: 75, concerto: 150, offtune: 2400, forte1: 25, forte2: 77 },
-    { hitFrame: 45, mv: 5965, energy: 75, concerto: 150, offtune: 2400, forte1: 25, forte2: 77 },
-  ]});
-const DC = augustaAction("Hunter's Path 2", { cast: Cast.DodgeCounter,
-  animFrames: 51, animPriority: { 0: 2 }, castPriority: 2, bullets: [
-    { hitFrame: 14, mv: 6700, energy: 85, concerto: 169, offtune: 2696, forte1: 115, forte2: 86 },
-    { hitFrame: 33, mv: 6700, energy: 85, concerto: 169, offtune: 2696, forte1: 115, forte2: 86 },
-  ]});
+const BA1 = augustaAction("Hunter's Path 1", timed(FRAMES["1306001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const MA = augustaAction("Hunter's Path Plunge", timed([FRAMES["1306200 AM_AirAttack01_Start"],
+  FRAMES["1306200 AM_AirAttack01_End midair"]], { cast: Cast.Basic, castPosition: Position.Midair,
+  endPosition: Position.Grounded }));
+const DC = augustaAction("Hunter's Path 2", timed(FRAMES["1306002 AM_Attack02"], { cast: Cast.DodgeCounter }));
 const MDC = augustaAction("Hunter's Path (Mid-Air)", { cast: Cast.DodgeCounter, castStamina: -3000,
   castPosition: Position.Midair, endPosition: Position.Grounded, castPriority: 8,
   bullets: [{ hitFrame: 0, mv: 11930, energy: 150, concerto: 300,
   offtune: 4800, forte1: 50, forte2: 154 }] });
 
-const HA = augustaAction("Hunter's Path", { cast: Cast.Heavy, castStamina: -2000, animFrames: 45, animPriority: { 0: 4,
-  45: 2 }, castPriority: 2, bullets: [
-    { hitFrame: 22, mv: 4639, energy: 59, concerto: 117, offtune: 1867, forte1: 114, forte2: 85 },
-    { hitFrame: 31, mv: 4639, energy: 59, concerto: 117, offtune: 1867, forte1: 114, forte2: 85 },
-    { hitFrame: 36, commitFrame: 31, mv: 4639, energy: 59, concerto: 117, offtune: 1867, forte1: 114, forte2: 85 },
-  ]});
-const BA2 = augustaAction("Hunter's Path 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1, HA], animFrames: 51,
-  animPriority: { 0: 2 }, bullets: [
-    { hitFrame: 14, mv: 6700, energy: 85, concerto: 169, offtune: 2696, forte1: 115, forte2: 86 },
-    { hitFrame: 33, mv: 6700, energy: 85, concerto: 169, offtune: 2696, forte1: 115, forte2: 86 },
-  ]});
-const BA3 = augustaAction("Hunter's Path 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 62,
-  bullets: [
-    { hitFrame: 14, mv: 6561, energy: 83, concerto: 165, offtune: 2640, forte1: 112, forte2: 84 },
-    { hitFrame: 25, mv: 6561, energy: 83, concerto: 165, offtune: 2640, forte1: 112, forte2: 84 },
-    { hitFrame: 54, mv: 6561, energy: 83, concerto: 165, offtune: 2640, forte1: 112, forte2: 84 },
-  ]});
-const BA4 = augustaAction("Hunter's Path 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 62,
-  bullets: [
-    { hitFrame: 37, mv: 6463, energy: 82, concerto: 163, offtune: 2601, forte1: 111, forte2: 83 },
-    { hitFrame: 42, mv: 6463, energy: 82, concerto: 163, offtune: 2601, forte1: 111, forte2: 83 },
-    { hitFrame: 44, mv: 6463, energy: 82, concerto: 163, offtune: 2601, forte1: 111, forte2: 83 },
-  ]});
-const FHA1 = augustaAction("Thunderoar: Backstep", { cast: Cast.Heavy, inputPriority: 1, minForte1: 660, animFrames: 34,
-  animPriority: { 0: 4, 34: 2 }, castPriority: 4,
-  bullets: [{ hitFrame: 16, mv: 5368, energy: 50, concerto: 100, offtune: 1600, forte2: 50 }], resetForte1: true,
-  updateBuffs: () => applyCurrent(SPINSLASH_WINDOW, 1)
-});
-const FHA2 = augustaAction("Thunderoar: Spinslash", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 1,
-  after: [FHA1], holds: SPINSLASH_WINDOW, animFrames: 67, animPriority: { 0: 4, 67: 2 }, castPriority: 4, bullets: [
-    { hitFrame: 24, mv: 14172, energy: 149, concerto: 297, offtune: 4752, forte2: 248 },
-    { hitFrame: 45, mv: 14172, energy: 149, concerto: 297, offtune: 4752, forte2: 248 },
-    { hitFrame: 53, commitFrame: 45, mv: 14172, energy: 149, concerto: 297, offtune: 4752, forte2: 248 },
-  ], updateBuffs: () => revokeCurrent(SPINSLASH_WINDOW) });
-const FJump = augustaAction("Thunderoar: Uppercut", { cast: Cast.Heavy, castStamina: -2000, input: Input.Jump,
-  minForte1: 660, animFrames: 46, animPriority: { 45: 2 }, castPriority: 4, bullets: [
-    { hitFrame: 6, mv: 17893, energy: 188, concerto: 375, offtune: 6000, forte2: 191 },
-    { hitFrame: 30, mv: 17893, energy: 188, concerto: 375, offtune: 6000, forte2: 191 },
-  ], resetForte1: true});
-const UppercutAfterHeavy = FJump.onInput(Input.Basic, { inputPriority: 2, after: [HA], minForte1: 660 });
+const HA = augustaAction("Hunter's Path", timed(FRAMES["1306100 AM_Attack_HeavyHack"], { cast: Cast.Heavy }));
+const BA2 = augustaAction("Hunter's Path 2", timed(FRAMES["1306002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1, HA] }));
+const BA3 = augustaAction("Hunter's Path 3", timed(FRAMES["1306003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2] }));
+const BA4 = augustaAction("Hunter's Path 4", timed(FRAMES["1306004 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3] }));
+const FHA1 = augustaAction("Thunderoar: Backstep", timed(FRAMES["1306210 AM_Attack_Pull"],
+  { cast: Cast.Heavy, inputPriority: 1, minForte1: 660, updateBuffs: () => applyCurrent(SPINSLASH_WINDOW, 1) }));
+const FHA2 = augustaAction("Thunderoar: Spinslash", timed(FRAMES["1306211 AM_Attack_SpeedDrive"],
+  { cast: Cast.Heavy, inputPriority: 1, after: [FHA1], holds: SPINSLASH_WINDOW,
+  updateBuffs: () => revokeCurrent(SPINSLASH_WINDOW) }));
+const FJump = augustaAction("Thunderoar: Uppercut", timed(FRAMES["1306311 AM_RiseKick_Zero"],
+  { cast: Cast.Heavy, input: Input.Jump, minForte1: 660 }));
+const UppercutAfterHeavy = FJump.onInput(Input.Basic, timed(FRAMES["1306311 AM_RiseKick_Zero"],
+  { inputPriority: 2, after: [HA], minForte1: 660 }));
 
-const Skill = augustaAction("Warrior's Blade", { cast: Cast.Skill, endPosition: Position.Grounded, animFrames: 43,
-  animPriority: { 49: 2 }, castPriority: 4, cooldown: 60 * 15, bullets: [
-    { hitFrame: 24, mv: 21870, energy: 300, offtune: 1497, forte1: 220 },
-    { hitFrame: 31, mv: 21870, energy: 300, offtune: 1497, forte1: 220 },
-    { hitFrame: 43, mv: 21870, energy: 300, offtune: 1497, forte1: 220 },
-  ], castConcerto: 1000, castForte2: 500});
-const UppercutAfterSkill = FJump.onInput(Input.Skill, { inputPriority: 1, after: [Skill], minForte1: 660,
-  maxForte2: 3999 });
-const FSkill1 = augustaAction("Undying Sunlight: Strike", { cast: Cast.Skill, castStamina: -1000,
-  endPosition: Position.Midair, inputPriority: 1, minForte2: 4000, animFrames: 48, animPriority: { 0: 6 },
-  castPriority: 6, node: Node.Forte, bullets: [
-    { hitFrame: 27, mv: 13917, energy: 250, concerto: 350, offtune: 9120 },
-    { hitFrame: 39, mv: 13917, energy: 250, concerto: 350, offtune: 9120 },
-  ], updateBuffs: () => applyCurrent(LEAP_WINDOW, 1) });
-const FSkill2 = augustaAction("Undying Sunlight: Leap", { cast: Cast.Skill, castStamina: -1000, inputPriority: 2,
-  after: [FSkill1], castPosition: Position.Midair, holds: LEAP_WINDOW, animFrames: 66, animPriority: { 66: 4 },
-  castPriority: 6, node: Node.Forte, bullets: [
-    { hitFrame: 6, mv: 22267, energy: 400, concerto: 560, offtune: 8960 },
-    { hitFrame: 17, mv: 2784, energy: 50, concerto: 70, offtune: 1120 },
-    { hitFrame: 58, mv: 2784, energy: 50, concerto: 70, offtune: 1120 },
-  ], updateBuffs: () => {
+const Skill = augustaAction("Warrior's Blade", timed(FRAMES["1306300 AM_Skill_JumpHack"],
+  { cast: Cast.Skill, endPosition: Position.Grounded, cooldown: 60 * 15, castForte2: 500 }));
+const UppercutAfterSkill = FJump.onInput(Input.Skill, timed(FRAMES["1306311 AM_RiseKick_Zero"],
+  { inputPriority: 1, after: [Skill], minForte1: 660, maxForte2: 3999 }));
+const FSkill1 = augustaAction("Undying Sunlight: Strike", timed(FRAMES["1306400 AM_Skill_Strike"],
+  { cast: Cast.Skill, endPosition: Position.Midair, inputPriority: 1, minForte2: 4000, node: Node.Forte,
+  updateBuffs: () => applyCurrent(LEAP_WINDOW, 1) }));
+const FSkill2 = augustaAction("Undying Sunlight: Leap", timed(FRAMES["1306411 AM_Skill_Strike_Rise"],
+    { cast: Cast.Skill, inputPriority: 2, after: [FSkill1], castPosition: Position.Midair, holds: LEAP_WINDOW,
+    node: Node.Forte, updateBuffs: () => {
     revokeCurrent(LEAP_WINDOW);
     applyCurrent(PLUNGE_WINDOW, 1);
-  }
-});
-const FSkill3 = augustaAction("Undying Sunlight: Plunge", { cast: Cast.Skill, inputPriority: 2, after: [FSkill2],
-  castPosition: Position.Midair, holds: PLUNGE_WINDOW, endPosition: Position.Grounded, animFrames: 80, castPriority: 6,
-  node: Node.Forte, type: Type.Heavy, bullets: [{ hitFrame: 38, mv: 8659, energy: 110,
-    offtune: 2400 }, { hitFrame: 69, mv: 77924, energy: 990, offtune: 21600, forte3: 1 }], castConcerto: 700,
-  resetForte2: true, updateBuffs: () => revokeCurrent(PLUNGE_WINDOW)
-});
+  } }));
+const FSkill3 = augustaAction("Undying Sunlight: Plunge", timed([FRAMES["1306420 AM_AirAttack01_Sp_Start"],
+  FRAMES["1306420 AM_AirAttack01_Sp_End midair"]], { cast: Cast.Skill, inputPriority: 2, after: [FSkill2],
+  castPosition: Position.Midair, holds: PLUNGE_WINDOW, endPosition: Position.Grounded, node: Node.Forte,
+  type: Type.Heavy, updateBuffs: () => revokeCurrent(PLUNGE_WINDOW), bullets: [{ hit: 2, forte3: 1 }] }));
 
-const Lib1 = augustaAction("Sword of Eternal Oath", { cast: Cast.Liberation, animFrames: 106, castPriority: 8,
+const Lib1 = augustaAction("Sword of Eternal Oath", { cast: Cast.Liberation, chainFrames: 106, totalFrames: 124,
+  castPriority: 8,
   cooldown: 60 * 25, type: Type.Heavy, bullets: [
     { hitFrame: 4, mv: 3299, energy: 15, offtune: 881 },
     { hitFrame: 10, commitFrame: 4, mv: 3299, energy: 15, offtune: 881 },
@@ -125,7 +84,7 @@ const Lib1 = augustaAction("Sword of Eternal Oath", { cast: Cast.Liberation, ani
     { hitFrame: 85, mv: 57170, energy: 243, offtune: 15255 },
   ], castConcerto: 2000, castForte2: 2000, castEnergy: -12500 });
 const Lib2 = augustaAction("Sublime is the Sun", { cast: Cast.Liberation, input: Input.LiberationHold, minForte3: 2,
-  animFrames: 503, timestop: [0, 503], motionStop: [0, 503], cooldown: 60 * 25, castForte3: -2, type: Type.Heavy,
+  totalFrames: 503, timestop: [0, 503], motionStop: [0, 503], cooldown: 60 * 25, castForte3: -2, type: Type.Heavy,
   bullets: [
     { hitFrame: 100, mv: 11929, concerto: 200, offtune: 7200 },
     { hitFrame: 116, mv: 11929, concerto: 200, offtune: 7200 },
@@ -154,11 +113,9 @@ const Lib2 = augustaAction("Sublime is the Sun", { cast: Cast.Liberation, input:
 const ThunderRage = augustaAction("Heavy - Thunder Rage (S6)", { node: Node.Forte, type: Type.Heavy,
   bullets: [{ hitFrame: 0, mv: 20000 }] });
 
-const Intro = augustaAction("Stride of Goldenflare", { cast: Cast.Intro, qteFrames: 59,
-  animFrames: 73, blocks: { swap: 68 }, animPriority: { 73: 2 }, motionStop: [6, 15],
-  bullets: [{ hitFrame: 46, mv: 9941, energy: 500,
-  offtune: 4800 }, { hitFrame: 63, mv: 9941, energy: 500, offtune: 4800 }], castForte1: 660, castForte2: 1000});
-const Outro = augustaAction("Battlesong of the Unyielding", { cast: Cast.Outro, animFrames: 0,
+const Intro = augustaAction("Stride of Goldenflare", timed(FRAMES["1306800 AM_SkillQTE"],
+  { cast: Cast.Intro, castForte1: 660 }));
+const Outro = augustaAction("Battlesong of the Unyielding", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => queueQTE(BATTLESONG)
 });
 

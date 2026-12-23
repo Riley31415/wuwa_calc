@@ -12,6 +12,10 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { AGES_OF_HARVEST, KUMOKIRI, WILDFIRE_MARK } from "../../weapons/broadblade.js";
+import { apart, timedAs } from "../timed.js";
+import FRAMES from "../../../import/1301.json" with { type: "json" };
+
+const timed = timedAs({ forte1: null });
 
 function calcharoAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Electro, scaling: Scaling.Atk, ...def });
@@ -22,182 +26,96 @@ const NECESSARY_MEANS = new Buff({ name: "Calcharo: Necessary Means (ready)" });
 const EO_STAGE2 = new Buff({ lostOnSwap: true });
 const EO_STAGE3 = new Buff({ lostOnSwap: true });
 
-const BA1 = calcharoAction("Gnawing Fangs 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 28,
-  animPriority: { 0: 2 }, bullets: [
-    { hitFrame: 10, mv: 4573, energy: 57, concerto: 115, offtune: 1840 },
-    { hitFrame: 19, mv: 4573, energy: 57, concerto: 115, offtune: 1840 },
-  ]});
-const BA2 = calcharoAction("Gnawing Fangs 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 31,
-  animPriority: { 0: 2 }, bullets: [
-    { hitFrame: 25, mv: 9941, energy: 125, concerto: 250, offtune: 4000 },
-  ]});
-const BA3 = calcharoAction("Gnawing Fangs 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 70,
-  animPriority: { 0: 2 }, bullets: [
-    { hitFrame: 32, mv: 8518, energy: 107, concerto: 214, offtune: 3424 },
-    { hitFrame: 48, mv: 4259, energy: 53, concerto: 107, offtune: 1712 },
-    { hitFrame: 54, commitFrame: 48, mv: 4259, energy: 53, concerto: 107, offtune: 1712 },
-    { hitFrame: 59, commitFrame: 48, mv: 4259, energy: 53, concerto: 107, offtune: 1712 },
-  ]});
-const BA4 = calcharoAction("Gnawing Fangs 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 87,
-  animPriority: { 0: 2 }, bullets: [
-    { hitFrame: 23, mv: 7951, energy: 99, concerto: 199, offtune: 3192 },
-    { hitFrame: 35, mv: 10601, energy: 133, concerto: 266, offtune: 4256 },
-    { hitFrame: 63, mv: 7951, energy: 99, concerto: 199, offtune: 3192 },
-  ]});
-const HA = calcharoAction("Gnawing Fangs", { cast: Cast.Heavy, castStamina: -3000, animFrames: 66,
-  animPriority: { 0: 2 }, castPriority: 2, bullets: [
-    { hitFrame: 34, mv: 4136, energy: 52, concerto: 104, offtune: 1664 },
-    { hitFrame: 38, mv: 4136, energy: 52, concerto: 104, offtune: 1664 },
-    { hitFrame: 44, mv: 4136, energy: 52, concerto: 104, offtune: 1664 },
-    { hitFrame: 50, mv: 4136, energy: 52, concerto: 104, offtune: 1664 },
-    { hitFrame: 55, mv: 4136, energy: 52, concerto: 104, offtune: 1664 },
-  ]});
-const MA = calcharoAction("Gnawing Fangs", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 68, animPriority: { 0: 6 }, castPriority: 6, bullets: [
-    { hitFrame: 31, mv: 12327, energy: 51, concerto: 100, offtune: 4960 },
-  ]});
+const BA1 = calcharoAction("Gnawing Fangs 1", timed(FRAMES["1301001 AM_Attack01_New"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = calcharoAction("Gnawing Fangs 2", timed(FRAMES["1301002 AM_Attack02_New"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1] }));
+const BA3 = calcharoAction("Gnawing Fangs 3", timed(FRAMES["1301003 AM_Attack03_New"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2] }));
+const BA4 = calcharoAction("Gnawing Fangs 4", timed(FRAMES["1301004 AM_Attack04_New"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA3] }));
+const HA = calcharoAction("Gnawing Fangs", timed(FRAMES["1301649 AM_Attack10_1"], { cast: Cast.Heavy }));
+const MA = calcharoAction("Gnawing Fangs", timed(FRAMES["1301300 AM_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
 const SuccessfulDodge = plainDodge(Body.MaleXL).variant("", { inputPriority: 0,
-  animFrames: 18 });
+  chainFrames: undefined, totalFrames: 18 });
 SuccessfulDodge.formOf = SUCCESSFUL_DODGE;
 const SuccessfulDodgeF = withForward(SuccessfulDodge, plainDodge(Body.MaleXL, true).variant(
   "Forward", { inputPriority: 0 }));
-const DC = calcharoAction("Gnawing Fangs", { cast: Cast.DodgeCounter,
-  animFrames: 60, animPriority: { 0: 2, 53: 1 }, castPriority: 2, bullets: [
-    { hitFrame: 4, mv: 6648, energy: 83, concerto: 186, offtune: 1555 },
-    { hitFrame: 12, commitFrame: 4, mv: 6648, energy: 83, concerto: 186, offtune: 1555 },
-    { hitFrame: 19, commitFrame: 4, mv: 6648, energy: 83, concerto: 186, offtune: 1555 },
-    { hitFrame: 39, commitFrame: 38, mv: 8547, energy: 107, concerto: 240, offtune: 2000 },
-  ]});
+const DC = calcharoAction("Gnawing Fangs", timed(FRAMES["1301700 AM_Attack04_LimitDodge"],
+  { cast: Cast.DodgeCounter }));
 
-const EOS = calcharoAction("Extermination Order 1", { cast: Cast.Skill, keepsChain: true, animFrames: 25,
-  animPriority: { 0: 4, 24: 2 }, castPriority: 4, cooldown: 60 * 10, bullets: [
-    { hitFrame: 15, commitFrame: 0, mv: 5157, energy: 94, offtune: 984, updateDebuffs: () => {
+const EOS = calcharoAction("Extermination Order 1", timed([FRAMES["1301610 AM_Skill01_New"],
+    apart(FRAMES["1301911 AM_Skill01_Shadow_New"])], { cast: Cast.Skill, keepsChain: true, cooldown: 60 * 10,
+    updateBuffs: () => {
+  applyCurrent(EO_STAGE2, 1);
+}, bullets: [{ hit: 1, updateDebuffs: () => {
       if (!isHeld(DEATHBLADE)) addGain({ forte1: 1 });
-    } },
-    { hitFrame: 21, commitFrame: 0, mv: 5157, energy: 94, offtune: 984 },
-    { hitFrame: 22, commitFrame: 0, mv: 6876, energy: 126, offtune: 1312 },
-  ], castConcerto: 400, updateBuffs: () => { applyCurrent(EO_STAGE2, 1); }
-});
-const EOS2 = calcharoAction("Extermination Order 2", { cast: Cast.Skill, inputPriority: 1, holds: EO_STAGE2,
-  keepsChain: true, animFrames: 55, animPriority: { 0: 5, 54: 2 }, castPriority: 5, bullets: [
-    { hitFrame: 27, commitFrame: 0, mv: 7736, energy: 142, offtune: 2352, updateDebuffs: () => {
-      if (!isHeld(DEATHBLADE)) addGain({ forte1: 1 });
-    } },
-    { hitFrame: 48, commitFrame: 0, mv: 7736, energy: 142, offtune: 2352 },
-    { hitFrame: 69, commitFrame: 0, mv: 10314, energy: 189, offtune: 3136 },
-  ], castConcerto: 400, updateBuffs: () => {
+    } }] }));
+const EOS2 = calcharoAction("Extermination Order 2", timed([FRAMES["1301620 AM_Skill02_New"],
+    apart(FRAMES["1301912 AM_Skill02_Shadow_New"])], { cast: Cast.Skill, inputPriority: 1, holds: EO_STAGE2,
+    keepsChain: true, updateBuffs: () => {
     revokeCurrent(EO_STAGE2);
     applyCurrent(EO_STAGE3, 1);
-  }
-});
-const EOS3 = calcharoAction("Extermination Order 3", { cast: Cast.Skill, inputPriority: 1, holds: EO_STAGE3,
-  keepsChain: true, animFrames: 69, animPriority: { 0: 6, 56: 2 }, castPriority: 6, bullets: [
-    { hitFrame: 25, mv: 21487, energy: 395, offtune: 3732, updateDebuffs: () => {
+  }, bullets: [{ hit: 1, updateDebuffs: () => {
       if (!isHeld(DEATHBLADE)) addGain({ forte1: 1 });
-    } },
-    { hitFrame: 46, mv: 21487, energy: 395, offtune: 3732 },
-  ], castConcerto: 400, updateBuffs: () => { revokeCurrent(EO_STAGE3); }
-});
+    } }] }));
+const EOS3 = calcharoAction("Extermination Order 3", timed(FRAMES["1301630 AM_Skill03_New"],
+    { cast: Cast.Skill, inputPriority: 1, holds: EO_STAGE3, keepsChain: true, updateBuffs: () => {
+  revokeCurrent(EO_STAGE3);
+}, bullets: [{ hit: 1, updateDebuffs: () => {
+      if (!isHeld(DEATHBLADE)) addGain({ forte1: 1 });
+    } }] }));
 const EXTERMINATION_ORDER = new Set<Action>([EOS, EOS2, EOS3]);
 
-const Mercy = calcharoAction("Mercy", { cast: Cast.Heavy, castStamina: -3000, inputPriority: 2, minForte1: 3,
-  animFrames: 125, animPriority: { 0: 2 }, castPriority: 2, node: Node.Forte, bullets: [
-    { hitFrame: 34, mv: 3911, offtune: 1576 },
-    { hitFrame: 38, mv: 3911, offtune: 1576 },
-    { hitFrame: 44, mv: 3911, offtune: 1576 },
-    { hitFrame: 50, mv: 3911, offtune: 1576 },
-    { hitFrame: 55, mv: 3911, offtune: 1576 },
-    { hitFrame: 91, mv: 3911, offtune: 1576 },
-    { hitFrame: 100, mv: 3911, offtune: 1576 },
-    { hitFrame: 109, mv: 3911, offtune: 1576 },
-    { hitFrame: 119, commitFrame: 109, mv: 7822, offtune: 3152 },
-  ], castForte1: -3, castEnergy: 600, castConcerto: 600});
+const Mercy = calcharoAction("Mercy", timed(FRAMES["1301650 AM_Attack10_2"], { cast: Cast.Heavy, inputPriority: 2,
+  minForte1: 3, node: Node.Forte, castForte1: -3, castEnergy: 600 }));
 
-const Liberation = calcharoAction("Phantom Etching", { cast: Cast.Liberation, animFrames: 101, animPriority: { 0: 10 },
-  timestop: [0, 101], motionStop: [0, 100], blocks: { swap: 104 }, cooldown: 60 * 20, bullets: [
-    { hitFrame: 84, mv: 59643, offtune: 168000 },
-  ], castEnergy: -12500, resetForte2: true, castForte2: 5, updateBuffs: () => {
+const Liberation = calcharoAction("Phantom Etching", timed(FRAMES["1301400 AM_Burst01"], { cast: Cast.Liberation,
+    cooldown: 60 * 20, resetForte2: true, castForte2: 5, updateBuffs: () => {
     applyCurrent(DEATHBLADE, 1);
     applyCurrent(NECESSARY_MEANS, 1);
-  }
-});
+  } }));
 
-const HR1 = calcharoAction("Hounds Roar 1", { cast: Cast.Basic, inputPriority: 1, holds: DEATHBLADE, animFrames: 17,
-  animPriority: { 0: 2 }, node: Node.Liberation, bullets: [
-    { hitFrame: 7, mv: 8807, energy: 62, concerto: 250, offtune: 2000, forte2: 1 },
-  ]});
+const HR1 = calcharoAction("Hounds Roar 1", timed(FRAMES["1301401 AM_Attack01_Burst"],
+  { cast: Cast.Basic, inputPriority: 1, holds: DEATHBLADE, node: Node.Liberation, bullets: [{ hit: 1, forte2: 1 }] }));
 const HR2 = calcharoAction("Hounds Roar 2", { cast: Cast.Basic, inputPriority: 2, after: [HR1], holds: DEATHBLADE,
-  animFrames: 31, animPriority: { 0: 2 }, node: Node.Liberation, bullets: [
+  totalFrames: 31, animPriority: { 0: 2 }, node: Node.Liberation, bullets: [
     { hitFrame: 11, mv: 3523, energy: 25, concerto: 100, offtune: 800, forte2: 1 },
     { hitFrame: 11, mv: 5284, energy: 37, concerto: 150, offtune: 1200 },
     { hitFrame: 23, mv: 3523, energy: 25, concerto: 100, offtune: 800 },
     { hitFrame: 23, mv: 5284, energy: 37, concerto: 150, offtune: 1200 },
   ]});
-const HR3 = calcharoAction("Hounds Roar 3", { cast: Cast.Basic, inputPriority: 2, after: [HR2], holds: DEATHBLADE,
-  animFrames: 40, animPriority: { 0: 2 }, node: Node.Liberation, bullets: [
-    { hitFrame: 8, mv: 16384, energy: 150, concerto: 600, offtune: 4800, forte2: 1 },
-  ]});
-const HR4 = calcharoAction("Hounds Roar 4", { cast: Cast.Basic, inputPriority: 2, after: [HR3], holds: DEATHBLADE,
-  animFrames: 54, animPriority: { 0: 2 }, node: Node.Liberation, bullets: [
-    { hitFrame: 2, mv: 3482, energy: 33, concerto: 133, offtune: 1067, forte2: 1 },
-    { hitFrame: 11, mv: 3482, energy: 33, concerto: 133 },
-    { hitFrame: 19, mv: 3482, energy: 33, concerto: 133 },
-    { hitFrame: 25, mv: 3482, energy: 33, concerto: 133 },
-    { hitFrame: 34, mv: 3482, energy: 33, concerto: 133 },
-    { hitFrame: 40, mv: 3482, energy: 33, concerto: 133 },
-  ]});
+const HR3 = calcharoAction("Hounds Roar 3", timed(FRAMES["1301403 AM_Attack03_Burst"],
+  { cast: Cast.Basic, inputPriority: 2, after: [HR2], holds: DEATHBLADE, node: Node.Liberation,
+  bullets: [{ hit: 1, forte2: 1 }] }));
+const HR4 = calcharoAction("Hounds Roar 4", timed(FRAMES["1301404 AM_Attack04_Burst"],
+  { cast: Cast.Basic, inputPriority: 2, after: [HR3], holds: DEATHBLADE, node: Node.Liberation,
+  bullets: [{ hit: 1, forte2: 1 }] }));
 const HR5 = calcharoAction("Hounds Roar 5", { cast: Cast.Basic, inputPriority: 2, after: [HR4], holds: DEATHBLADE,
-  animFrames: 55, animPriority: { 0: 2 }, node: Node.Liberation, bullets: [
+  totalFrames: 55, animPriority: { 0: 2 }, node: Node.Liberation, bullets: [
     { hitFrame: 24, mv: 15019, energy: 106, concerto: 424, offtune: 3400, forte2: 1 },
     { hitFrame: 24, mv: 15019, energy: 106, concerto: 424, offtune: 3400 },
   ]});
-const DBHA = calcharoAction("Gnawing Fangs (Deathblade Gear)", { cast: Cast.Heavy, castStamina: -3000, inputPriority: 1,
-  holds: DEATHBLADE, animFrames: 66, animPriority: { 0: 2 }, castPriority: 2, node: Node.Liberation,
-  type: Type.Liberation, bullets: [
-    { hitFrame: 34, mv: 6203, energy: 64, concerto: 129, offtune: 2064 },
-    { hitFrame: 38, mv: 6203, energy: 64, concerto: 129, offtune: 2064 },
-    { hitFrame: 44, mv: 6203, energy: 64, concerto: 129, offtune: 2064 },
-    { hitFrame: 50, mv: 6203, energy: 64, concerto: 129, offtune: 2064 },
-    { hitFrame: 55, mv: 6203, energy: 64, concerto: 129, offtune: 2064 },
-  ]});
-const DBDC = calcharoAction("Gnawing Fangs (Deathblade Gear)", { cast: Cast.DodgeCounter, inputPriority: 11,
-  holds: DEATHBLADE, animFrames: 60, animPriority: { 0: 2 }, castPriority: 2,
-  node: Node.Liberation, type: Type.Liberation, bullets: [
-    { hitFrame: 4, mv: 5699, energy: 37, concerto: 133, offtune: 960 },
-    { hitFrame: 12, mv: 5699, energy: 37, concerto: 133, offtune: 960 },
-    { hitFrame: 20, mv: 5699, energy: 37, concerto: 133, offtune: 960 },
-    { hitFrame: 28, mv: 5699, energy: 37, concerto: 133, offtune: 960 },
-    { hitFrame: 38, mv: 5699, energy: 37, concerto: 133, offtune: 960 },
-    { hitFrame: 45, mv: 5699, energy: 37, concerto: 133, offtune: 960 },
-  ]});
+const DBHA = calcharoAction("Gnawing Fangs (Deathblade Gear)", timed(FRAMES["1301648 AM_BurstAttack10_1"],
+  { cast: Cast.Heavy, inputPriority: 1, holds: DEATHBLADE, node: Node.Liberation, type: Type.Liberation }));
+const DBDC = calcharoAction("Gnawing Fangs (Deathblade Gear)", timed(FRAMES["1301800 AM_Attack04_Burst_LimitDodge"],
+  { cast: Cast.DodgeCounter, inputPriority: 11, holds: DEATHBLADE, node: Node.Liberation, type: Type.Liberation }));
 
 const UltimatumPhantom = calcharoAction("Forte Heavy - Death Messenger (S6 Phantom)",
   { node: Node.Forte, type: Type.Liberation, subtype: Subtype.Coordinated, bullets: [
     { hitFrame: 60, commitFrame: 0, mv: 10000 },
   ]});
 
-const DeathMessenger = calcharoAction("Death Messenger", { castStamina: -3000, input: Input.Basic,
-  inputPriority: 3,
-  holds: DEATHBLADE, minForte2: 5, animFrames: 125, animPriority: { 0: 2 }, castPriority: 2, node: Node.Forte,
-  cast: Cast.Heavy, type: Type.Liberation, bullets: [
-    { hitFrame: 34, mv: 9777, offtune: 1576 },
-    { hitFrame: 38, mv: 9777, offtune: 1576 },
-    { hitFrame: 44, mv: 9777, offtune: 1576 },
-    { hitFrame: 50, mv: 9777, offtune: 1576 },
-    { hitFrame: 55, mv: 9777, offtune: 1576 },
-    { hitFrame: 91, mv: 9777, offtune: 1576 },
-    { hitFrame: 100, mv: 9777, offtune: 1576 },
-    { hitFrame: 109, mv: 9777, offtune: 1576 },
-    { hitFrame: 119, commitFrame: 109, mv: 19553, offtune: 3152 },
-  ], castForte2: -5, castEnergy: 500, castConcerto: 1000,
-  updateBuffs: () => {
+const DeathMessenger = calcharoAction("Death Messenger", timed(FRAMES["1301651 AM_BurstAttack10_2"],
+    { input: Input.Basic, inputPriority: 3, holds: DEATHBLADE, minForte2: 5, node: Node.Forte, cast: Cast.Heavy,
+    type: Type.Liberation, castEnergy: 500, updateBuffs: () => {
     if (!isHeld(CA_S6)) return;
     queue(UltimatumPhantom);
     queue(UltimatumPhantom);
-  },
-});
+  } }));
 
-const Intro = calcharoAction("Wanted Outlaw", { cast: Cast.Intro, animFrames: 95,
+const Intro = calcharoAction("Wanted Outlaw", { cast: Cast.Intro, totalFrames: 95,
   animPriority: { 0: 11 }, motionStop: [0, 46], blocks: { swap: 84 }, bullets: [
     { hitFrame: 44, mv: 5965, energy: 300, offtune: 3353 },
     { hitFrame: 48, mv: 3977, energy: 200, offtune: 2236 },
@@ -205,18 +123,15 @@ const Intro = calcharoAction("Wanted Outlaw", { cast: Cast.Intro, animFrames: 95
     { hitFrame: 62, mv: 3977, energy: 200, offtune: 2236 },
   ]});
 const InterruptedIntro = calcharoAction("Wanted Outlaw (Interrupted)", { cast: Cast.Intro, inputPriority: 1,
-  holds: NECESSARY_MEANS, lacks: DEATHBLADE, animFrames: 0 });
-const NecessaryMeans = calcharoAction("Necessary Means", { cast: Cast.Intro, input: Input.Auto,
-  after: [InterruptedIntro], animFrames: 152, animPriority: { 0: 12 }, castPriority: 12,
-  motionStop: [0, 96], blocks: { swap: 138 }, node: Node.Liberation, bullets: [
-    { hitFrame: 100, mv: 19881, energy: 500, offtune: 3040 },
-    { hitFrame: 108, mv: 19881, energy: 500, offtune: 3040 },
-  ], updateBuffs: () => { revokeCurrent(NECESSARY_MEANS); }
-});
+  holds: NECESSARY_MEANS, lacks: DEATHBLADE, totalFrames: 0 });
+const NecessaryMeans = calcharoAction("Necessary Means", timed(FRAMES["1301410 AM_Burst02"],
+    { cast: Cast.Intro, input: Input.Auto, after: [InterruptedIntro], node: Node.Liberation, updateBuffs: () => {
+  revokeCurrent(NECESSARY_MEANS);
+} }));
 const NecessaryMeansIfReady = new Action("Necessary Means Resolver", {
   resolve: () => (after(InterruptedIntro) ? NecessaryMeans : SKIP) });
 
-const Outro = calcharoAction("Shadowy Raid", { cast: Cast.Outro, animFrames: 0, type: Type.Outro,
+const Outro = calcharoAction("Shadowy Raid", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 19598 }, { hitFrame: 0, mv: 39196 }]
 });
 
@@ -276,7 +191,8 @@ export const CALCHARO_RESONATOR = new Resonator({
   element: Attribute.Electro,
   weapon: WeaponType.Broadblade,
   color: "#795db5",
-  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA3, BA4, HA, MA, MA.swapIn(), DC,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["1301002 AM_Attack02_New"],
+    { castPosition: Position.Grounded })), BA3, BA4, HA, MA, MA.swapIn(), DC,
     EOS, EOS2, EOS3, Mercy, Liberation,
     HR1, HR2, HR3, HR4, HR5, DBHA, DBDC, DeathMessenger, Intro, InterruptedIntro, NecessaryMeans,
     Outro, SuccessfulDodge, SuccessfulDodgeF],

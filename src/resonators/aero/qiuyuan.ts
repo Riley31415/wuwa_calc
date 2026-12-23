@@ -14,6 +14,8 @@ import { LAW_OF_HARMONY_3PC, FENRICO_MAINSLOT, FENRICO } from "../../echoes/sept
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1411.json" with { type: "json" };
 
 function qiuyuanAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
@@ -36,107 +38,53 @@ const QY_S3 = new Sequence({
   applyStats: () => { if (runningAction(Liberation)) addStat(Stat.AddMv, 50000); },
 });
 
-const BA1 = qiuyuanAction("Inkwash 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 19,
-  bullets: [{ hitFrame: 14, mv: 4176, energy: 75, concerto: 240, offtune: 2400 }]});
-const BA2 = qiuyuanAction("Inkwash 2", { cast: Cast.Basic, inputPriority: 2, after: [BA1], animFrames: 33, bullets: [
-    { hitFrame: 10, mv: 3480, energy: 63, concerto: 200, offtune: 2000 },
-    { hitFrame: 29, mv: 3480, energy: 63, concerto: 200, offtune: 2000 },
-  ]});
-const BA3 = qiuyuanAction("Inkwash 3", { cast: Cast.Basic, inputPriority: 2, after: [BA2], animFrames: 64, bullets: [
-    { hitFrame: 24, commitFrame: 18, mv: 2464, energy: 45, concerto: 142, offtune: 1416 },
-    { hitFrame: 34, commitFrame: 18, mv: 2464, energy: 45, concerto: 142, offtune: 1416 },
-    { hitFrame: 40, commitFrame: 18, mv: 2464, energy: 45, concerto: 142, offtune: 1416 },
-    { hitFrame: 49, commitFrame: 18, mv: 2464, energy: 45, concerto: 142, offtune: 1416 },
-    { hitFrame: 58, commitFrame: 18, mv: 6569, energy: 118, concerto: 378, offtune: 3776 },
-  ], castForte1: 100});
+const BA1 = qiuyuanAction("Inkwash 1", timed(FRAMES["1411001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = qiuyuanAction("Inkwash 2", timed(FRAMES["1411002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 2,
+  after: [BA1] }));
+const BA3 = qiuyuanAction("Inkwash 3", timed(FRAMES["1411003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 2,
+  after: [BA2], bullets: [{ at: "forte1" }] }));
 
-const HA = qiuyuanAction("Inkwash", { cast: Cast.Heavy, castStamina: -2000, animFrames: 51, animPriority: { 51: 2 },
-  castPriority: 3, bullets: [{ hitFrame: 20, mv: 16561, energy: 209, concerto: 667, offtune: 6664 }]});
+const HA = qiuyuanAction("Inkwash", timed(FRAMES["1411100 AM_Attack_Hold"], { cast: Cast.Heavy }));
 
-const MA = qiuyuanAction("Inkwash Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 46, castPriority: 6,
-  bullets: [{ hitFrame: 39, mv: 11691, energy: 210, concerto: 672, offtune: 6720 }]});
-const EBA1 = qiuyuanAction("Thus Spoke the Blade: Inkwash 1", { cast: Cast.Basic, inputPriority: 1, minForte1: 200,
-  castPosition: Position.Grounded, animFrames: 39, type: Type.Heavy, bullets: [
-    { hitFrame: 10, mv: 5965, energy: 75, concerto: 240, offtune: 2400 },
-    { hitFrame: 21, mv: 5965, energy: 75, concerto: 240, offtune: 2400 },
-  ], castForte1: 100});
-const EBA2 = qiuyuanAction("Thus Spoke the Blade: Inkwash 2", { cast: Cast.Basic, inputPriority: 2, after: [EBA1],
-  minForte1: 200, animFrames: 60, type: Type.Heavy, bullets: [
-    { hitFrame: 18, mv: 5565, energy: 70, concerto: 224, offtune: 2239 },
-    { hitFrame: 27, mv: 5565, energy: 70, concerto: 224, offtune: 2239 },
-    { hitFrame: 47, mv: 7420, energy: 94, concerto: 299, offtune: 2986 },
-  ], castForte1: 100});
+const MA = qiuyuanAction("Inkwash Plunge", timed(FRAMES["1411010 AM_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
+const EBA1 = qiuyuanAction("Thus Spoke the Blade: Inkwash 1", timed(FRAMES["1411020 AM_EX_Attack01"],
+  { cast: Cast.Basic, inputPriority: 1, minForte1: 200, castPosition: Position.Grounded, type: Type.Heavy }));
+const EBA2 = qiuyuanAction("Thus Spoke the Blade: Inkwash 2", timed(FRAMES["1411030 AM_EX_Attack02"],
+  { cast: Cast.Basic, inputPriority: 2, after: [EBA1], minForte1: 200, type: Type.Heavy }));
 
 const SKILL_CD = new Cooldown({ frames: 60 * 14 });
-const Skill = qiuyuanAction("Through the Groves", { cast: Cast.Skill, animFrames: 74, animPriority: { 0: 4,
-  78: 2 }, castPriority: 4, cooldown: SKILL_CD, type: Type.Echo, bullets: [
-    { hitFrame: 31, mv: 7184, energy: 503, offtune: 2891 },
-    { hitFrame: 46, mv: 7184, energy: 503, offtune: 2891 },
-    { hitFrame: 61, mv: 7184, energy: 503, offtune: 2891 },
-  ], castConcerto: 1000});
-const SkillHold = qiuyuanAction("Undaunted Wayfarer (Hold)", { cast: Cast.Skill, input: Input.SkillHold, animFrames: 44,
-  animPriority: { 35: 1 }, castPriority: 4, cooldown: SKILL_CD, type: Type.Echo, bullets: [
-    { hitFrame: 14, mv: 3233, energy: 231, offtune: 641 },
-    { hitFrame: 23, commitFrame: 0, mv: 3233, energy: 231, offtune: 641 },
-    { hitFrame: 44, commitFrame: 0, mv: 3233, energy: 231, offtune: 641 },
-    { hitFrame: 65, commitFrame: 0, mv: 3233, energy: 231, offtune: 641 },
-    { hitFrame: 83, commitFrame: 0, mv: 8621, energy: 614, offtune: 1709 },
-  ], castConcerto: 1000});
+const Skill = qiuyuanAction("Through the Groves", timed(FRAMES["1411200 AM_Skill04"],
+  { cast: Cast.Skill, cooldown: SKILL_CD, type: Type.Echo }));
+const SkillHold = qiuyuanAction("Undaunted Wayfarer (Hold)", timed(FRAMES["1411210 AM_EX_Skill01_Hit"],
+  { cast: Cast.Skill, input: Input.SkillHold, cooldown: SKILL_CD, type: Type.Echo }));
 
-const Liberation = qiuyuanAction("Sundering Strike", { cast: Cast.Liberation, animFrames: 230, animPriority: { 230: 2 },
-  timestop: [0, 230], motionStop: [0, 230], cooldown: 60 * 25, type: Type.Echo,
-  bullets: [{ hitFrame: 210, mv: 79524, offtune: 96000 }], castEnergy: -12500,
-  updateBuffs: () => applyTeam(SUNDERING_STRIKE, 1)
-});
+const Liberation = qiuyuanAction("Sundering Strike", timed(FRAMES["1411300 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 25, type: Type.Echo, updateBuffs: () => applyTeam(SUNDERING_STRIKE, 1) }));
 
-const Intro = qiuyuanAction("Attack the Must-Defend", { cast: Cast.Intro, qteFrames: 48,
-  animFrames: 74, blocks: { swap: 70 }, motionStop: [6, 54], type: Type.Heavy, bullets: [
-    { hitFrame: 68, mv: 14315, energy: 600, offtune: 5760 },
-    { hitFrame: 73, commitFrame: 66, mv: 955, energy: 40, offtune: 384 },
-    { hitFrame: 86, commitFrame: 66, mv: 955, energy: 40, offtune: 384 },
-    { hitFrame: 98, commitFrame: 66, mv: 955, energy: 40, offtune: 384 },
-    { hitFrame: 111, commitFrame: 66, mv: 955, energy: 40, offtune: 384 },
-    { hitFrame: 124, commitFrame: 66, mv: 955, energy: 40, offtune: 384 },
-    { hitFrame: 133, commitFrame: 66, mv: 4772, energy: 200, offtune: 1920 },
-  ], castForte1: 400
-});
-const EBA3 = qiuyuanAction("Thus Spoke the Blade: Inkwash 3", { cast: Cast.Basic, inputPriority: 2,
-  after: [EBA2, Intro], animFrames: 45, type: Type.Heavy, bullets: [
-    { hitFrame: 20, mv: 1458, energy: 37, concerto: 71, offtune: 586 },
-    { hitFrame: 56, commitFrame: 20, mv: 1458, energy: 37, concerto: 71, offtune: 586 },
-    { hitFrame: 56, commitFrame: 20, mv: 1458, energy: 37, concerto: 71, offtune: 586 },
-    { hitFrame: 74, commitFrame: 20, mv: 1458, energy: 37, concerto: 71, offtune: 586 },
-    { hitFrame: 92, commitFrame: 20, mv: 1458, energy: 37, concerto: 71, offtune: 586 },
-    { hitFrame: 110, commitFrame: 20, mv: 7287, energy: 184, concerto: 352, offtune: 2932 },
-  ], castForte1: 100});
-const EBA4 = qiuyuanAction("Thus Spoke the Blade: Inkwash 4", { cast: Cast.Basic, inputPriority: 2, after: [EBA3, HA],
-  animFrames: 53, type: Type.Heavy, bullets: [{ hitFrame: 6, mv: 17237, energy: 434, concerto: 833, offtune: 6936 }],
-  castForte1: 100});
-const Outro = qiuyuanAction("Strike Before Ready", { cast: Cast.Outro, animFrames: 65, animPriority: { 0: 10, 65: 1 },
-  fieldFrames: 158, castPriority: 10, type: Type.Echo, bullets: [{ hitFrame: 82, commitFrame: 40, mv: 10000 }],
-  updateBuffs: () => queueQTE(QIUYUAN_OUTRO)
-});
+const Intro = qiuyuanAction("Attack the Must-Defend", timed(FRAMES["1411400 AM_SkillQte"],
+  { cast: Cast.Intro, type: Type.Heavy }));
+const EBA3 = qiuyuanAction("Thus Spoke the Blade: Inkwash 3", timed(FRAMES["1411040 AM_EX_Attack03"],
+  { cast: Cast.Basic, inputPriority: 2, after: [EBA2, Intro], type: Type.Heavy, bullets: [{ at: "forte1" }] }));
+const EBA4 = qiuyuanAction("Thus Spoke the Blade: Inkwash 4", timed(FRAMES["1411050 AM_EX_Attack04"],
+  { cast: Cast.Basic, inputPriority: 2, after: [EBA3, HA], type: Type.Heavy }));
+const Outro = qiuyuanAction("Strike Before Ready", timed(FRAMES["1411601 AM_EX_SkillQte"],
+  { cast: Cast.Outro, type: Type.Echo, updateBuffs: () => queueQTE(QIUYUAN_OUTRO) }));
 
-const StrawCape = qiuyuanAction("Straw Cape in Drizzly Rain (S3)", { cast: Cast.Skill, animFrames: 44,
-  animPriority: { 35: 1 }, castPriority: 4, cooldown: 60 * 20, inputPriority: 1, minConcerto: 10000, holds: QY_S3,
-  lacks: INKSPLASH, type: Type.Echo, bullets: [
-    { hitFrame: 14, mv: 7500, energy: 231, offtune: 641 },
-    { hitFrame: 23, commitFrame: 0, mv: 7500, energy: 231, offtune: 641 },
-    { hitFrame: 44, commitFrame: 0, mv: 7500, energy: 231, offtune: 641 },
-    { hitFrame: 65, commitFrame: 0, mv: 7500, energy: 231, offtune: 641 },
-    { hitFrame: 83, commitFrame: 0, mv: 20000, energy: 614, offtune: 1709 },
-  ], castConcerto: -6000, castForte1: 400, updateBuffs: () => {
+const StrawCape = qiuyuanAction("Straw Cape in Drizzly Rain (S3)", timed(FRAMES["1411280 AM_EX_Skill01_Qianghua"],
+    { cast: Cast.Skill, cooldown: 60 * 20, inputPriority: 1, minConcerto: 10000, holds: QY_S3, lacks: INKSPLASH,
+    type: Type.Echo, updateBuffs: () => {
     revokeCurrent(QUIETUDE_WITHIN);
     applyCurrent(STRAW_CAPE, 1);
     chainAs(EBA2);
-  }
-});
-const OutroS3 = qiuyuanAction("Sheath Fallen, New Shoots Revealed (S3)", { cast: Cast.Outro, animFrames: 65,
-  animPriority: { 0: 10, 65: 1 }, fieldFrames: 158, castPriority: 10, inputPriority: 1, holds: STRAW_CAPE,
-  type: Type.Echo, bullets: [{ hitFrame: 82, commitFrame: 40, mv: 50000 }],
-  updateBuffs: () => { queueQTE(QIUYUAN_OUTRO); revokeCurrent(STRAW_CAPE); }
-});
+  } }));
+const OutroS3 = qiuyuanAction("Sheath Fallen, New Shoots Revealed (S3)",
+    timed(FRAMES["1411601 AM_EX_SkillQte 0502f6de"], { cast: Cast.Outro, inputPriority: 1, holds: STRAW_CAPE,
+    type: Type.Echo, updateBuffs: () => {
+  queueQTE(QIUYUAN_OUTRO);
+  revokeCurrent(STRAW_CAPE);
+} }));
 const InksplashExit = qiuyuanAction("Forte - Inksplash of Mind (S6)", { node: Node.Forte, type: Type.Echo,
   bullets: [{ hitFrame: 0, mv: 60000 }] });
 
@@ -145,28 +93,14 @@ const BLADE_ECHO = {
   afterAction: () => { if (runningAction(FHA3)) applyCurrent(BLADE_ECHO_SPENT, 1); },
 };
 
-const FHA1 = qiuyuanAction("Thus Spoke the Blade: To Teach", { inputPriority: 1, holds: INKSPLASH, animFrames: 103,
-  animPriority: { 99: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Heavy, subcast: Cast.Echo, bullets: [
-    { hitFrame: 38, mv: 9144, energy: 154, concerto: 295, offtune: 2453 },
-    { hitFrame: 46, mv: 9144, energy: 154, concerto: 295, offtune: 2453 },
-    { hitFrame: 56, mv: 9144, energy: 154, concerto: 295, offtune: 2453 },
-    { hitFrame: 68, mv: 9144, energy: 154, concerto: 295, offtune: 2453 },
-    { hitFrame: 86, mv: 9144, energy: 154, concerto: 295, offtune: 2453 },
-  ], castForte1: -200, ...BLADE_ECHO });
-const FHA2 = qiuyuanAction("Thus Spoke the Blade: To Save", { inputPriority: 2, after: [FHA1], holds: INKSPLASH,
-  animFrames: 37, animPriority: { 0: 6, 38: 2 }, castPriority: 6, node: Node.Forte, cast: Cast.Heavy,
-  subcast: Cast.Echo, bullets: [
-    { hitFrame: 29, mv: 3844, energy: 65, concerto: 124, offtune: 1031 },
-    { hitFrame: 29, mv: 3844, energy: 65, concerto: 124, offtune: 1031 },
-    { hitFrame: 35, commitFrame: 29, mv: 3145, energy: 53, concerto: 102, offtune: 844 },
-    { hitFrame: 47, commitFrame: 29, mv: 3145, energy: 53, concerto: 102, offtune: 844 },
-    { hitFrame: 53, commitFrame: 29, mv: 3844, energy: 65, concerto: 124, offtune: 1031 },
-    { hitFrame: 59, commitFrame: 29, mv: 3145, energy: 53, concerto: 102, offtune: 844 },
-  ], castForte1: -200, ...BLADE_ECHO });
-const FHA3 = qiuyuanAction("Thus Spoke the Blade: To Sacrifice", { inputPriority: 2, after: [FHA2], holds: INKSPLASH,
-  animFrames: 57, animPriority: { 0: 5, 32: 2 }, castPriority: 6, updateBuffs: () => revokeCurrent(INKSPLASH),
-  node: Node.Forte, cast: Cast.Heavy, subcast: Cast.Echo,
-  bullets: [{ hitFrame: 32, mv: 21770, energy: 365, concerto: 701, offtune: 5840 }], castForte1: -200, ...BLADE_ECHO });
+const FHA1 = qiuyuanAction("Thus Spoke the Blade: To Teach", timed(FRAMES["1411110 AM_EX_Attack_Hold_01"],
+  { inputPriority: 1, holds: INKSPLASH, node: Node.Forte, cast: Cast.Heavy, subcast: Cast.Echo, ...BLADE_ECHO }));
+const FHA2 = qiuyuanAction("Thus Spoke the Blade: To Save", timed(FRAMES["1411120 AM_EX_Attack_Hold_02_2"],
+  { inputPriority: 2, after: [FHA1], holds: INKSPLASH, node: Node.Forte, cast: Cast.Heavy, subcast: Cast.Echo,
+  ...BLADE_ECHO }));
+const FHA3 = qiuyuanAction("Thus Spoke the Blade: To Sacrifice", timed(FRAMES["1411130 AM_EX_Attack_Hold_03"],
+  { inputPriority: 2, after: [FHA2], holds: INKSPLASH, updateBuffs: () => revokeCurrent(INKSPLASH), node: Node.Forte,
+  cast: Cast.Heavy, subcast: Cast.Echo, ...BLADE_ECHO, bullets: [{ hit: 1, concerto: 701 }] }));
 
 const BLADE_ECHO_SPENT = new Buff({});
 

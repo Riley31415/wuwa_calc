@@ -25,10 +25,10 @@ export class Stamina {
   add(frame: number, n: number): void {
     this.move(frame, n);
   }
-  press(frame: number, cost: number, animFrames: number, ratePerSecond: number | null): void {
+  press(frame: number, cost: number, totalFrames: number, ratePerSecond: number | null): void {
     this.move(frame, cost);
     this.rate = ratePerSecond === null ? null : ratePerSecond / 60;
-    this.skillUntil = cost < 0 ? frame + Math.min(SKILL_HOLD, animFrames) : 0;
+    this.skillUntil = cost < 0 ? frame + Math.min(SKILL_HOLD, totalFrames) : 0;
   }
   leave(frame: number): void {
     this.move(frame, 0);

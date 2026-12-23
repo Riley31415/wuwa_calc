@@ -4,7 +4,7 @@ import { Timing, INPUT_PRECISION, splitStop } from "./actiondef.js";
 
 export function cancelCost(a: Action, t: Timing | null, n = 0): { action: number; timestop: number; global: number;
     total: number; } {
-  const full = a.animFrames;
+  const full = a.totalFrames;
   const whole = a.half === "cast" ? a.formOf ?? a : a;
   let aim = full, delay = 0;
   if (whole.timing === Timing.Background) aim = 0;

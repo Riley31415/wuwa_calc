@@ -16,6 +16,8 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { FLEURDELYS_MAINSLOT, WINDWARD_5PC, FLEURDELYS } from "../../echoes/rinascita.js";
 import { tuneBreak, SWORD_BREAK } from "../../engine/def/tunebreak.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1408.json" with { type: "json" };
 
 function roverAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
@@ -23,95 +25,25 @@ function roverAction(id: string, def: object): Action {
 
 const CLOUDBURST_READY = new Buff({ name: "Aero Rover: Cloudburst Dance Ready" });
 
-const BA1 = roverAction("Wind Cutter 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 19,
-  bullets: [{ hitFrame: 7, mv: 3531, energy: 76, concerto: 241, offtune: 2408 }]});
-const BA2 = roverAction("Wind Cutter 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 44, bullets: [
-    { hitFrame: 15, mv: 4305, energy: 92, concerto: 294, offtune: 2936 },
-    { hitFrame: 31, mv: 4305, energy: 92, concerto: 294, offtune: 2936 },
-  ]});
-const HA = roverAction("Wind Cutter", { cast: Cast.Heavy, castStamina: -2500, animFrames: 31, animPriority: { 30: 2 },
-  castPriority: 2, bullets: [
-    { hitFrame: 2, mv: 1791, energy: 39, concerto: 123, offtune: 1222 },
-    { hitFrame: 11, commitFrame: 2, mv: 1791, energy: 39, concerto: 123, offtune: 1222 },
-    { hitFrame: 21, commitFrame: 2, mv: 1791, energy: 39, concerto: 123, offtune: 1222 },
-  ]});
-const BA3 = roverAction("Wind Cutter 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, HA], animFrames: 56,
-  bullets: [
-    { hitFrame: 12, mv: 5505, energy: 224, concerto: 715, offtune: 7144, forte1: 10 },
-    { hitFrame: 36, mv: 199 },
-    { hitFrame: 40, mv: 199 },
-    { hitFrame: 44, mv: 199 },
-    { hitFrame: 48, mv: 199 },
-    { hitFrame: 52, mv: 199 },
-    { hitFrame: 56, mv: 199 },
-    { hitFrame: 60, mv: 199 },
-    { hitFrame: 64, mv: 199 },
-    { hitFrame: 68, mv: 199 },
-    { hitFrame: 72, mv: 199 },
-    { hitFrame: 76, mv: 199 },
-    { hitFrame: 80, mv: 199 },
-    { hitFrame: 84, mv: 199 },
-    { hitFrame: 88, mv: 199 },
-    { hitFrame: 92, mv: 199 },
-    { hitFrame: 96, mv: 199 },
-    { hitFrame: 100, mv: 199 },
-    { hitFrame: 104, mv: 199 },
-    { hitFrame: 108, mv: 199 },
-    { hitFrame: 112, mv: 199 },
-    { hitFrame: 116, mv: 199 },
-    { hitFrame: 120, mv: 199 },
-    { hitFrame: 124, mv: 199 },
-    { hitFrame: 128, mv: 199 },
-    { hitFrame: 132, mv: 199 },
-  ]});
-const MA = roverAction("Wind Cutter Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 50, animPriority: { 50: 2 }, castPriority: 6,
-  bullets: [{ hitFrame: 38, mv: 14076, energy: 52, concerto: 960, offtune: 9600 }]});
-const BA4 = roverAction("Wind Cutter 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3, MA], animFrames: 44,
-  bullets: [{ hitFrame: 23, mv: 7672, energy: 164, concerto: 524, offtune: 5232,
-  forte1: 10 }]});
-const DC = roverAction("Wind Cutter", { cast: Cast.DodgeCounter, animFrames: 56,
-  animPriority: { 0: 8,
-  36: 2 }, castPriority: 8, bullets: [
-    { hitFrame: 12, mv: 12543, energy: 374, concerto: 1195, offtune: 11944 },
-    { hitFrame: 36, mv: 199 },
-    { hitFrame: 40, mv: 199 },
-    { hitFrame: 44, mv: 199 },
-    { hitFrame: 48, mv: 199 },
-    { hitFrame: 52, mv: 199 },
-    { hitFrame: 56, mv: 199 },
-    { hitFrame: 60, mv: 199 },
-    { hitFrame: 64, mv: 199 },
-    { hitFrame: 68, mv: 199 },
-    { hitFrame: 72, mv: 199 },
-    { hitFrame: 76, mv: 199 },
-    { hitFrame: 80, mv: 199 },
-    { hitFrame: 84, mv: 199 },
-    { hitFrame: 88, mv: 199 },
-    { hitFrame: 92, mv: 199 },
-    { hitFrame: 96, mv: 199 },
-    { hitFrame: 100, mv: 199 },
-    { hitFrame: 104, mv: 199 },
-    { hitFrame: 108, mv: 199 },
-    { hitFrame: 112, mv: 199 },
-    { hitFrame: 116, mv: 199 },
-    { hitFrame: 120, mv: 199 },
-    { hitFrame: 124, mv: 199 },
-    { hitFrame: 128, mv: 199 },
-    { hitFrame: 132, mv: 199, forte1: 10 },
-  ]});
-const RazorWind = roverAction("Razor Wind", { cast: Cast.Heavy, castStamina: -2500, after: [BA3, DC, HA],
-  endPosition: Position.Midair, animFrames: 38, castPriority: 4, updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1),
-  bullets: [
-    { hitFrame: 8, mv: 3637, energy: 78, concerto: 249, offtune: 2481 },
-    { hitFrame: 20, mv: 4446, energy: 95, concerto: 304, offtune: 3032 },
-  ]});
+const BA1 = roverAction("Wind Cutter 1", timed(FRAMES["1408001 AM_W_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = roverAction("Wind Cutter 2", timed(FRAMES["1408002 AM_W_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const HA = roverAction("Wind Cutter", timed(FRAMES["1408101 AM_W_Attack10"], { cast: Cast.Heavy }));
+const BA3 = roverAction("Wind Cutter 3", timed(FRAMES["1408003 AM_W_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2, HA] }));
+const MA = roverAction("Wind Cutter Plunge", timed(FRAMES["1408007 AM_AirAttack_End02 midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
+const BA4 = roverAction("Wind Cutter 4", timed(FRAMES["1408004 AM_W_Attack04"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3, MA] }));
+const DC = roverAction("Wind Cutter", timed(FRAMES["1408010 AM_W_Attack03_Child"], { cast: Cast.DodgeCounter }));
+const RazorWind = roverAction("Razor Wind", timed(FRAMES["1408103 AM_W_Attack04_1"],
+  { cast: Cast.Heavy, after: [BA3, DC, HA], endPosition: Position.Midair,
+  updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1) }));
 
-const Skill = roverAction("Awakening Gale", { cast: Cast.Skill, castPosition: Position.Grounded,
-  endPosition: Position.Midair, animFrames: 64, animPriority: { 62: 2 }, castPriority: 4, cooldown: 60 * 3,
-  updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1),
-  bullets: [{ hitFrame: 20, mv: 6644, energy: 200, offtune: 3021 }, { hitFrame: 41, mv: 9966, energy: 300,
-    offtune: 4532 }], castConcerto: 1000});
+const Skill = roverAction("Awakening Gale", timed(FRAMES["1408201 AM_Skill01"],
+  { cast: Cast.Skill, castPosition: Position.Grounded, endPosition: Position.Midair, cooldown: 60 * 3,
+  updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1) }));
 const CONVERT_TO_EROSION = {
   updateDebuffs: () => {
     let removed = 0;
@@ -122,14 +54,9 @@ const CONVERT_TO_EROSION = {
     if (removed > 0) applyEnemy(AERO_EROSION, removed);
   },
 };
-const SkyfallSeverance = roverAction("Skyfall Severance", { cast: Cast.Skill, castPosition: Position.Midair,
-  animFrames: 56, animPriority: { 3: 6, 56: 2 }, castPriority: 4, cooldown: 60 * 12, bullets: [
-    { hitFrame: 9, mv: 2337, energy: 34, offtune: 1067, ...CONVERT_TO_EROSION },
-    { hitFrame: 19, commitFrame: 9, mv: 2337, energy: 34, offtune: 1067, ...CONVERT_TO_EROSION },
-    { hitFrame: 28, commitFrame: 9, mv: 2337, energy: 34, offtune: 1067, ...CONVERT_TO_EROSION },
-    { hitFrame: 45, mv: 10515, energy: 150, offtune: 4800, ...CONVERT_TO_EROSION },
-  ], castConcerto: 500
-});
+const SkyfallSeverance = roverAction("Skyfall Severance", timed(FRAMES["1408204 AM_W_Attack11"],
+  { cast: Cast.Skill, castPosition: Position.Midair, cooldown: 60 * 12, bullets: [{ hit: 1, ...CONVERT_TO_EROSION },
+  { hit: 2, ...CONVERT_TO_EROSION }, { hit: 3, ...CONVERT_TO_EROSION }, { hit: 4, ...CONVERT_TO_EROSION }] }));
 const UNBOUND_SWAP_WINDOW: Buff = new Buff({
   name: "Aero Rover: Unbound Flow Swap Window",
   duration: 25,
@@ -141,56 +68,37 @@ const UNBOUND_SWAP_WINDOW: Buff = new Buff({
 });
 const UNBOUND_SWAP_QUEUED = new Buff({ name: "Aero Rover: Unbound Flow 2 Queued" });
 
-const UnboundFlow1 = roverAction("Unbound Flow 1", { cast: Cast.Skill, inputPriority: 1, minForte1: 120, animFrames: 63,
-  castPriority: 4, node: Node.Forte, afterAction: () => {
+const UnboundFlow1 = roverAction("Unbound Flow 1", timed(FRAMES["1408202 AM_Skill02"],
+    { cast: Cast.Skill, inputPriority: 1, minForte1: 120, node: Node.Forte, afterAction: () => {
     revokeCurrent(UNBOUND_SWAP_WINDOW);
     if (!isHeld(UNBOUND_SWAP_QUEUED)) return;
     revokeCurrent(UNBOUND_SWAP_QUEUED);
     queue(UnboundFlow2Swap);
-  }, bullets: [
-    { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
+  }, bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
       if (!isHeld(AR_S2)) return;
       applyCurrent(HEALS, 1);
       revokeTeam(S2_HEALS);
       applyTeam(S2_HEALS, S2_HEALS.maxStacks);
-    } },
-    { hitFrame: 3, element: null, type: null, subtype: null,
-      updateDebuffs: () => applyCurrent(UNBOUND_SWAP_WINDOW, 1) },
-    { hitFrame: 6, mv: 3430, energy: 200, offtune: 5970 },
-    { hitFrame: 11, commitFrame: 6, mv: 3430, energy: 200, offtune: 5970 },
-    { hitFrame: 17, commitFrame: 6, mv: 3430, energy: 200, offtune: 5970 },
-    { hitFrame: 22, commitFrame: 6, mv: 3430, energy: 200, offtune: 5970 },
-    { hitFrame: 27, commitFrame: 6, mv: 3430, energy: 200, offtune: 5970 },
-  ], castConcerto: 2000, castForte1: -60});
-const UnboundFlow2 = roverAction("Unbound Flow 2", { cast: Cast.Skill, inputPriority: 2, after: [UnboundFlow1],
-  animFrames: 36, animPriority: { 34: 2 }, castPriority: 4,
-  bullets: [{ hitFrame: 12, mv: 72303, energy: 2000, offtune: 28288 }], node: Node.Forte, castConcerto: 2000,
-  castForte1: -60});
+    } }, { hitFrame: 3, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(UNBOUND_SWAP_WINDOW,
+      1) }] }));
+const UnboundFlow2 = roverAction("Unbound Flow 2", timed(FRAMES["1408203 AM_Skill03"],
+  { cast: Cast.Skill, inputPriority: 2, after: [UnboundFlow1], node: Node.Forte }));
 const UnboundFlow2Swap = UnboundFlow2.onInput(Input.None);
 
-const Liberation = roverAction("Omega Storm", { cast: Cast.Liberation, animFrames: 211, timestop: [0, 211],
-  motionStop: [0, 211], cooldown: 60 * 24, bullets: [
-    { hitFrame: 147, mv: 53679, offtune: 48000 },
-    { hitFrame: 151, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
-  ], castEnergy: -15000 });
-const Intro = roverAction("Relentless Squall", { cast: Cast.Intro, endPosition: Position.Midair, qteFrames: 34,
-  motionStop: [0, 30], animFrames: 85, animPriority: { 85: 2 }, blocks: { swap: 67 }, bullets: [
-    { hitFrame: 37, mv: 7953, energy: 400, offtune: 4586 },
-    { hitFrame: 56, mv: 11929, energy: 600, offtune: 6879 },
-  ], castForte1: 20, updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1)
-});
+const Liberation = roverAction("Omega Storm", timed(FRAMES["1408301 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 24, bullets: [{ hitFrame: 151, element: null, type: null, subtype: null,
+  updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+const Intro = roverAction("Relentless Squall", timed(FRAMES["1408401 AM_SkillQTE"],
+  { cast: Cast.Intro, endPosition: Position.Midair, updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1) }));
 
-const Cloudburst1 = roverAction("Cloudburst Dance 1", { cast: Cast.Basic, inputPriority: 1,
-  after: [Skill, Intro, RazorWind], castPosition: Position.Midair, holds: CLOUDBURST_READY, animFrames: 25,
-  castPriority: 4, updateBuffs: () => revokeCurrent(CLOUDBURST_READY), bullets: [
-    { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
-    { hitFrame: 11, mv: 12880, energy: 92, concerto: 293, offtune: 2928, forte1: 25 },
-  ], node: Node.Forte, type: Type.Skill});
-const Cloudburst2 = roverAction("Cloudburst Dance 2", { cast: Cast.Basic, inputPriority: 2, after: [Cloudburst1],
-  castPosition: Position.Midair, animFrames: 27, animPriority: { 25: 2 }, castPriority: 4, bullets: [
-    { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
-    { hitFrame: 16, mv: 14147, energy: 101, concerto: 322, offtune: 3216, forte1: 25 },
-  ], node: Node.Forte, type: Type.Skill});
+const Cloudburst1 = roverAction("Cloudburst Dance 1", timed(FRAMES["1408005 AM_W_Attack05"],
+  { cast: Cast.Basic, inputPriority: 1, after: [Skill, Intro, RazorWind], castPosition: Position.Midair,
+  holds: CLOUDBURST_READY, updateBuffs: () => revokeCurrent(CLOUDBURST_READY), node: Node.Forte, type: Type.Skill,
+  bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+const Cloudburst2 = roverAction("Cloudburst Dance 2", timed(FRAMES["1408006 AM_W_Attack06"],
+  { cast: Cast.Basic, inputPriority: 2, after: [Cloudburst1], castPosition: Position.Midair, node: Node.Forte,
+  type: Type.Skill, bullets: [{ hitFrame: 0, element: null, type: null, subtype: null,
+  updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
 const Outro = roverAction("Storm's Echo", { cast: Cast.Outro,
   updateBuffs: () => applyTeam(AEOLIAN_REALM, 1)
 });
@@ -268,7 +176,8 @@ export const ROVER_AERO_RESONATOR = new Resonator({
   element: Attribute.Aero,
   weapon: WeaponType.Sword,
   color: "#6fd6b0",
-  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA3, BA4, HA, RazorWind, MA,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["1408002 AM_W_Attack02"],
+    { castPosition: Position.Grounded })), BA3, BA4, HA, RazorWind, MA,
     MA.swapIn(), DC, Skill, SkyfallSeverance, Cloudburst1,
     Cloudburst2, UnboundFlow1, UnboundFlow2, Liberation, Intro, Outro, tuneBreak(90, 90, [0, 91], [0, 70],
     SWORD_BREAK)],

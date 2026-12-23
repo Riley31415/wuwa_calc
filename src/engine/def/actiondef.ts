@@ -104,13 +104,16 @@ export interface ActionDef extends GearDef {
   endPosition?: Position;
   resolve?: () => Action | null;
   mainslot?: Mainslot;
-  animFrames?: number;
+  chainFrames?: number;
+  totalFrames?: number;
   fieldFrames?: number;
   animPriority?: Readonly<Record<number, number>>;
   castPriority?: number;
   blocks?: Blocks;
   qteFrames?: number;
   bullets?: BulletDef[];
+  // The Tune Break button goes as this is cast, no hit bringing it back before this frame; false: it stays.
+  clearsBreak?: number | false;
   timestop?: readonly [number, number];
   motionStop?: readonly [number, number];
   field?: ActionField | null;

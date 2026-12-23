@@ -45,7 +45,7 @@ export function queueEnd(state: State, whole: Action, split: Timed[], castAt: nu
   let last = castAt;
   for (const h of split) last = Math.max(last, h.due);
   const plays = whole.castsInstantly || swaps;
-  const stops = castAt + (plays || watched ? whole.animFrames : ctx.actReal) + holdShift;
+  const stops = castAt + (plays || watched ? whole.opensAt : ctx.actReal) + holdShift;
   const end = timedEntry(Math.max(last, stops), whole.endPart(), state.active, null, away, undefined, ctx.actFrames,
     true, triggered);
   end.cut = swaps;

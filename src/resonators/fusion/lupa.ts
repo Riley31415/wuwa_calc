@@ -15,6 +15,8 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON, STONEWALL_BRACER_MAINSLOT, STONEWALL_BRACER_1 } from "../../echoes/jinzhou.js";
 import { JINGRAN_RESONATOR } from "./jingran.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1207.json" with { type: "json" };
 
 function lupaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, ...def });
@@ -31,181 +33,85 @@ const BURNING_MATCHPOINT: Buff = new Buff({
   updateDebuffs: () => { if (isType(Type.Basic)) addGain({ forte1: 5 * currentHit().forte1 }); },
   updateBuffs: () => { if (runningAction(FSkill) || runningAction(UFSkill)) revokeCurrent(BURNING_MATCHPOINT); },
 });
-const DC = lupaAction("Flaming Star", { cast: Cast.DodgeCounter,
-  animFrames: 73, animPriority: { 63: 2 }, castPriority: 8, bullets: [
-    { hitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
-    { hitFrame: 23, commitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
-    { hitFrame: 30, commitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
-    { hitFrame: 37, commitFrame: 15, mv: 3418, energy: 51, concerto: 102, offtune: 1618, forte1: 25300 },
-    { hitFrame: 49, mv: 13672, energy: 203, concerto: 405, offtune: 6472, forte1: 101200 },
-  ]});
+const DC = lupaAction("Flaming Star", timed(FRAMES["1207301 AM_LimitAttack"], { cast: Cast.DodgeCounter }));
 
-const MA1 = lupaAction("Flaming Star 1", { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair,
-  animFrames: 30, castPriority: 2,
-  bullets: [{ hitFrame: 14, mv: 7673, energy: 114, concerto: 227, offtune: 3632, forte1: 56800 }]});
-const MA2 = lupaAction("Flaming Star 2", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, after: [MA1],
-  castPosition: Position.Midair, animFrames: 56, castPriority: 2, bullets: [
-    { hitFrame: 10, mv: 7723, energy: 115, concerto: 229, offtune: 3656, forte1: 57200 },
-    { hitFrame: 23, mv: 1931, energy: 29, concerto: 58, offtune: 914, forte1: 14300 },
-    { hitFrame: 27, commitFrame: 23, mv: 1931, energy: 29, concerto: 58, offtune: 914, forte1: 14300 },
-    { hitFrame: 32, commitFrame: 23, mv: 1931, energy: 29, concerto: 58, offtune: 914, forte1: 14300 },
-    { hitFrame: 36, commitFrame: 23, mv: 1931, energy: 29, concerto: 58, offtune: 914, forte1: 14300 },
-  ]});
+const MA1 = lupaAction("Flaming Star 1", timed(FRAMES["1207401 AM_AirAttack01"],
+  { cast: Cast.Basic, castPosition: Position.Midair }));
+const MA2 = lupaAction("Flaming Star 2", timed(FRAMES["1207402 AM_AirAttack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [MA1], castPosition: Position.Midair }));
 
-const HA = lupaAction("Flaming Star", { cast: Cast.Heavy, castStamina: -2500, animFrames: 51, castPriority: 2,
-  bullets: [
-    { hitFrame: 18, mv: 5636, energy: 84, concerto: 167, offtune: 2668, forte1: 41700 },
-    { hitFrame: 28, mv: 5636, energy: 84, concerto: 167, offtune: 2668, forte1: 41700 },
-  ]});
-const EHA3 = lupaAction("Wolf's Gnawing", { cast: Cast.Heavy, castStamina: -2500, inputPriority: 1, minForte1: 500000,
-  animFrames: 50, castPriority: 2, bullets: [
-    { hitFrame: 26, mv: 5611, energy: 83, concerto: 500, offtune: 2656 },
-    { hitFrame: 40, mv: 5611, energy: 83, concerto: 500, offtune: 2656 },
-  ], castForte1: -500000, castForte2: 1});
-const EHA4 = lupaAction("Wolf's Claw", { cast: Cast.Heavy, castStamina: -2500, inputPriority: 2,
-  castPosition: Position.Grounded, minForte1: 500000, minForte2: 1, animFrames: 96, animPriority: { 2: 4, 82: 2 },
-  castPriority: 2, bullets: [
-    { hitFrame: 24, mv: 7215, energy: 107, concerto: 300, offtune: 3415 },
-    { hitFrame: 41, mv: 1804, energy: 27, concerto: 75, offtune: 854 },
-    { hitFrame: 46, commitFrame: 41, mv: 1804, energy: 27, concerto: 75, offtune: 854 },
-    { hitFrame: 50, commitFrame: 41, mv: 1804, energy: 27, concerto: 75, offtune: 854 },
-    { hitFrame: 54, commitFrame: 41, mv: 1804, energy: 27, concerto: 75, offtune: 854 },
-    { hitFrame: 75, mv: 9619, energy: 143, concerto: 400, offtune: 4554 },
-  ], castForte1: -500000, castForte2: 1});
+const HA = lupaAction("Flaming Star", timed(FRAMES["1207501 AM_Attack05"], { cast: Cast.Heavy }));
+const EHA3 = lupaAction("Wolf's Gnawing", timed(FRAMES["1207511 AM_Attack06"], { cast: Cast.Heavy, inputPriority: 1,
+  minForte1: 5000, castForte1: -5000, castForte2: 1 }));
+const EHA4 = lupaAction("Wolf's Claw", timed(FRAMES["1207512 AM_Attack07"], { cast: Cast.Heavy, inputPriority: 2,
+  castPosition: Position.Grounded, minForte1: 5000, minForte2: 1, castForte1: -5000, castForte2: 1 }));
 
-const Skill1 = lupaAction("Shewolf's Hunt", { cast: Cast.Skill, animFrames: 56, animPriority: { 0: 4, 38: 2 },
-  castPriority: 4, cooldown: 60 * 12, bullets: [{ hitFrame: 28, mv: 14077, energy: 209,
-    concerto: 417,
-    offtune: 6664, forte1: 150000 }], updateBuffs: () => applyCurrent(FERAL_FANG_READY, 1),
-  updateDebuffs: () => applyEnemy(LUPA_MARK, 1)
-});
-const Skill2 = lupaAction("Feral Fang", { cast: Cast.Skill, inputPriority: 1, holds: FERAL_FANG_READY,
-  updateBuffs: () => revokeCurrent(FERAL_FANG_READY), animFrames: 63, animPriority: { 57: 0 }, castPriority: 4,
-  bullets: [{ hitFrame: 44, mv: 31361, energy: 1367,
-  offtune: 5328, forte1: 150000 }]});
+const Skill1 = lupaAction("Shewolf's Hunt", timed(FRAMES["1207601 AM_Skill01"], { cast: Cast.Skill, cooldown: 60 * 12,
+  updateBuffs: () => applyCurrent(FERAL_FANG_READY, 1), updateDebuffs: () => applyEnemy(LUPA_MARK, 1),
+  bullets: [{ at: "forte1" }] }));
+const Skill2 = lupaAction("Feral Fang", timed(FRAMES["1207602 AM_Skill02"], { cast: Cast.Skill, inputPriority: 1,
+  holds: FERAL_FANG_READY, updateBuffs: () => revokeCurrent(FERAL_FANG_READY), bullets: [{ at: "forte1" }] }));
 
-const Liberation = lupaAction("Fire-Kissed Glory", { cast: Cast.Liberation, endPosition: Position.Grounded,
-  animFrames: 220, animPriority: { 200: 4, 210: 2 }, timestop: [0, 220], motionStop: [13, 220], cooldown: 60 * 20,
-  bullets: [{ hitFrame: 168, mv: 82044, offtune: 48000 }], castForte1: 1500000, castEnergy: -12500, resetForte1: true,
-  resetForte2: true, updateBuffs: () => {
+const Liberation = lupaAction("Fire-Kissed Glory", timed(FRAMES["1207901 AM_Burst01"], { cast: Cast.Liberation,
+    endPosition: Position.Grounded, cooldown: 60 * 20, castForte1: 15000, resetForte1: true, resetForte2: true,
+    updateBuffs: () => {
     revokeTeam(PACK_HUNT);
     applyTeam(PACK_HUNT, 1);
     applyCurrent(FOEBREAKER_READY, 1);
-  }
-});
+  } }));
 
-const BA1 = lupaAction("Flaming Star 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 42,
-  bullets: [
-    { hitFrame: 10, mv: 2252, energy: 34, concerto: 67, offtune: 1066, forte1: 16700 },
-    { hitFrame: 23, mv: 2252, energy: 34, concerto: 67, offtune: 1066, forte1: 16700 },
-    { hitFrame: 34, mv: 4504, energy: 67, concerto: 134, offtune: 2132, forte1: 33400 },
-  ]});
+const BA1 = lupaAction("Flaming Star 1", timed(FRAMES["1207101 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
 
-const USkill = lupaAction("Foebreaker", { cast: Cast.Skill, input: [Input.Skill, Input.Basic],
-  endPosition: Position.Midair, inputPriority: 10,
-  after: [Liberation], holds: FOEBREAKER_READY, animFrames: 58, animPriority: { 10: 6, 54: 2 }, castPriority: 4,
-  node: Node.Liberation, bullets: [{ hitFrame: 48, mv: 30446, concerto: 2000,
-    offtune: 6448 }], castForte1: -1000000, updateBuffs: () => {
+const USkill = lupaAction("Foebreaker", timed(FRAMES["1207610 AM_Skill01_Sp"], { cast: Cast.Skill, input: [Input.Skill,
+    Input.Basic], endPosition: Position.Midair, inputPriority: 10, after: [Liberation], holds: FOEBREAKER_READY,
+    node: Node.Liberation, updateBuffs: () => {
     revokeCurrent(FOEBREAKER_READY);
     applyCurrent(BURNING_MATCHPOINT, 1);
-  }
-});
+  } }));
 
 const BACKUP = { updateBuffs: () => applyTeam(LUPA_BACKUP_READY, 1) };
-const FSkill = lupaAction("Dance With the Wolf", { inputPriority: 1, minForte2: 2, animFrames: 151,
-  animPriority: { 0: 8, 20: 4, 32: 4, 141: 2 }, castPriority: 4, node: Node.Forte, cast: Cast.Skill,
-  type: Type.Liberation, bullets: [
-    { hitFrame: 54, mv: 5602, energy: 300, concerto: 150, offtune: 1602 },
-    { hitFrame: 67, mv: 4202, energy: 225, concerto: 113, offtune: 1201 },
-    { hitFrame: 73, mv: 4202, energy: 225, concerto: 113, offtune: 1201 },
-    { hitFrame: 78, mv: 4202, energy: 225, concerto: 113, offtune: 1201 },
-    { hitFrame: 84, mv: 4202, energy: 225, concerto: 113, offtune: 1201 },
-    { hitFrame: 102, mv: 33611, energy: 1800, concerto: 900, offtune: 9610 },
-  ], castForte2: -2, ...BACKUP });
-const UFSkill = lupaAction("Dance With the Wolf: Climax", { inputPriority: 11, minForte2: 2, holds: BURNING_MATCHPOINT,
-  animFrames: 151, animPriority: { 0: 8, 20: 4, 32: 4, 141: 2 }, castPriority: 4, blocks: { swap: 12 },
-  node: Node.Forte, cast: Cast.Skill, type: Type.Liberation, bullets: [
-    { hitFrame: 54, mv: 7563, energy: 300, concerto: 300, offtune: 5442 },
-    { hitFrame: 67, mv: 5672, energy: 225, concerto: 225, offtune: 4081 },
-    { hitFrame: 73, mv: 5672, energy: 225, concerto: 225, offtune: 4081 },
-    { hitFrame: 78, mv: 5672, energy: 225, concerto: 225, offtune: 4081 },
-    { hitFrame: 84, mv: 5672, energy: 225, concerto: 225, offtune: 4081 },
-    { hitFrame: 102, mv: 45375, energy: 1800, concerto: 1800, offtune: 32650 },
-  ], castForte2: -2, ...BACKUP });
-const fskillFUA = lupaAction("Forte Skill - Set the Arena Ablaze", { input: Input.Auto, animFrames: 96,
+const FSkill = lupaAction("Dance With the Wolf", timed(FRAMES["1207513 AM_Skill02_Spts"],
+  { inputPriority: 1, minForte2: 2, node: Node.Forte, cast: Cast.Skill, type: Type.Liberation, castForte2: -2,
+  ...BACKUP, resetForte1: false }));
+const UFSkill = lupaAction("Dance With the Wolf: Climax", timed(FRAMES["1207612 AM_Skill02_Sp_Ultra"],
+  { inputPriority: 11, minForte2: 2, holds: BURNING_MATCHPOINT, node: Node.Forte, cast: Cast.Skill,
+  type: Type.Liberation, castForte2: -2, ...BACKUP, resetForte1: false }));
+const fskillFUA = lupaAction("Forte Skill - Set the Arena Ablaze", { input: Input.Auto, totalFrames: 96,
   node: Node.Forte, type: Type.Skill, bullets: [{ hitFrame: 57, mv: 4235, offtune: 1920 }, { hitFrame: 70, mv: 16940,
   offtune: 7680 }]});
 
-const Intro = lupaAction("Try Focusing, Eh?", { cast: Cast.Intro, lacks: WILD_HUNT, endPosition: Position.Midair,
-  qteFrames: 10, animFrames: 70, blocks: { swap: 60 }, animPriority: { 60: 2 }, motionStop: [6, 60], bullets: [
-    { hitFrame: 24, mv: 2976, energy: 150, offtune: 1409 },
-    { hitFrame: 34, mv: 4216, energy: 213, offtune: 1996 },
-    { hitFrame: 38, commitFrame: 34, mv: 4216, energy: 213, offtune: 1996 },
-    { hitFrame: 43, commitFrame: 34, mv: 4216, energy: 213, offtune: 1996 },
-    { hitFrame: 47, commitFrame: 34, mv: 4216, energy: 213, offtune: 1996 },
-  ]});
-const MA3 = lupaAction("Flaming Star 3", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, after: [MA2, Intro],
-  castPosition: Position.Midair, animFrames: 71, animPriority: { 0: 6, 46: 2 }, castPriority: 2, bullets: [
-    { hitFrame: 19, mv: 2848, energy: 43, concerto: 85, offtune: 1348, forte1: 21100 },
-    { hitFrame: 50, mv: 2848, energy: 43, concerto: 85, offtune: 1348, forte1: 21100 },
-  ]});
+const Intro = lupaAction("Try Focusing, Eh?", timed(FRAMES["1207800 AM_SkillQTE"], { cast: Cast.Intro, lacks: WILD_HUNT,
+  endPosition: Position.Midair }));
+const MA3 = lupaAction("Flaming Star 3", timed([FRAMES["1207403 AM_AirAttack03_Start"],
+  FRAMES["1207403 AM_AirAttack03_End midair"]], { cast: Cast.Basic, inputPriority: 1, after: [MA2, Intro],
+  castPosition: Position.Midair }));
 
-const MA = lupaAction("Flaming Star: Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  after: [MA3], endPosition: Position.Grounded, animFrames: 69, animPriority: { 0: 6, 40: 2 }, castPriority: 3,
-  bullets: [
-    { hitFrame: 26, mv: 2620, energy: 39, concerto: 78, offtune: 1240, forte1: 12500 },
-    { hitFrame: 40, mv: 5239, energy: 78, concerto: 155, offtune: 2480, forte1: 25000 },
-    { hitFrame: 55, mv: 2620, energy: 39, concerto: 78, offtune: 1240, forte1: 12500 },
-  ]});
-const EBA = lupaAction("Flaming Star: Starfall", { cast: Cast.Basic, inputPriority: 1, after: [MA],
-  castPosition: Position.Grounded, animFrames: 73, bullets: [
-    { hitFrame: 6, mv: 1265, energy: 19, concerto: 38, offtune: 599, forte1: 9400 },
-    { hitFrame: 13, commitFrame: 6, mv: 1265, energy: 19, concerto: 38, offtune: 599, forte1: 9400 },
-    { hitFrame: 20, commitFrame: 6, mv: 1265, energy: 19, concerto: 38, offtune: 599, forte1: 9400 },
-    { hitFrame: 28, commitFrame: 6, mv: 1265, energy: 19, concerto: 38, offtune: 599, forte1: 9400 },
-    { hitFrame: 42, mv: 11806, energy: 175, concerto: 350, offtune: 5589, forte1: 87400 },
-  ]});
-const BA2 = lupaAction("Flaming Star 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1, DC, EBA, Skill1,
-  Skill2], castPosition: Position.Grounded, animFrames: 32,
-  bullets: [{ hitFrame: 10, mv: 9008, energy: 134, concerto: 267, offtune: 4264, forte1: 66700 }]});
-const BA3 = lupaAction("Flaming Star 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2],
-  castPosition: Position.Grounded, endPosition: Position.Midair, animFrames: 67, bullets: [
-    { hitFrame: 20, mv: 7884, energy: 117, concerto: 234, offtune: 3732, forte1: 58400 },
-    { hitFrame: 24, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
-    { hitFrame: 30, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
-    { hitFrame: 35, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
-    { hitFrame: 41, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
-    { hitFrame: 46, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
-    { hitFrame: 51, mv: 1314, energy: 20, concerto: 39, offtune: 622, forte1: 9800 },
-  ]});
-const BA4 = lupaAction("Flaming Star 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3],
-  castPosition: Position.Grounded, animFrames: 89, bullets: [
-    { hitFrame: 10, mv: 7387, energy: 110, concerto: 219, offtune: 3497, forte1: 54700 },
-    { hitFrame: 47, mv: 7387, energy: 110, concerto: 219, offtune: 3497, forte1: 54700 },
-    { hitFrame: 66, mv: 4925, energy: 73, concerto: 146, offtune: 2331, forte1: 36500 },
-    { hitFrame: 73, mv: 4925, energy: 73, concerto: 146, offtune: 2331, forte1: 36500 },
-  ]});
-const EMA3 = lupaAction("Firestrike", { cast: Cast.Basic, castStamina: -3000, inputPriority: 2, after: [MA2, Intro],
-  castPosition: Position.Midair, minForte1: 500000, endPosition: Position.Grounded, animFrames: 71,
-  animPriority: { 0: 6, 46: 2 }, castPriority: 2, type: Type.Heavy, bullets: [
-    { hitFrame: 32, mv: 2848, energy: 43, concerto: 500, offtune: 1348 },
-    { hitFrame: 50, mv: 2848, energy: 43, concerto: 500, offtune: 1348 },
-  ], castForte1: -500000, castForte2: 1});
-const EIntro = lupaAction("Nowhere to Run!", { cast: Cast.Intro, qteFrames: 68,
-  animFrames: 150, animPriority: { 140: 2 }, timestop: [6, 90], motionStop: [6, 150], type: Type.Liberation,
-  holds: WILD_HUNT, updateGlobal: () => {
+const MA = lupaAction("Flaming Star: Plunge", timed([FRAMES["1207201 AM_DownAttack_Start"],
+  FRAMES["1207201 AM_DownAttack_End midair"]], { cast: Cast.Basic, castPosition: Position.Midair, after: [MA3],
+  endPosition: Position.Grounded, bullets: [{ hit: 1, forte1: 125 }, { hit: 2, forte1: 250 },
+  { hit: 3, forte1: 125 }] }));
+const EBA = lupaAction("Flaming Star: Starfall", timed(FRAMES["1207802 AM_DownAttack_End_Extra"],
+  { cast: Cast.Basic, inputPriority: 1, after: [MA], castPosition: Position.Grounded }));
+const BA2 = lupaAction("Flaming Star 2", timed(FRAMES["1207102 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1, DC, EBA, Skill1,
+  Skill2], castPosition: Position.Grounded }));
+const BA3 = lupaAction("Flaming Star 3", timed(FRAMES["1207103 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2], castPosition: Position.Grounded, endPosition: Position.Midair }));
+const BA4 = lupaAction("Flaming Star 4", timed(FRAMES["1207104 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3], castPosition: Position.Grounded }));
+const EMA3 = lupaAction("Firestrike", timed([FRAMES["1207404 AM_AirAttack03SP_Start"],
+  FRAMES["1207404 AM_AirAttack03SP_End midair"]], { cast: Cast.Basic, inputPriority: 2, after: [MA2, Intro],
+  castPosition: Position.Midair, minForte1: 5000, endPosition: Position.Grounded, type: Type.Heavy, castForte1: -5000,
+  castForte2: 1 }));
+const EIntro = lupaAction("Nowhere to Run!", timed(FRAMES["1207801 AM_SkillQte_Sp"],
+    { cast: Cast.Intro, type: Type.Liberation, holds: WILD_HUNT, updateGlobal: () => {
     revokeTeam(WILD_HUNT);
     if (isHeld(LP_S6)) return;
     revokeTeam(PACK_HUNT);
     revokeTeam(GLORY);
-  }, bullets: [
-    { hitFrame: 114, mv: 79357, energy: 800, offtune: 12800 },
-    { hitFrame: 116, mv: 4960, energy: 50, offtune: 800 },
-    { hitFrame: 120, commitFrame: 116, mv: 4960, energy: 50, offtune: 800 },
-    { hitFrame: 124, commitFrame: 116, mv: 4960, energy: 50, offtune: 800 },
-    { hitFrame: 129, commitFrame: 116, mv: 4960, energy: 50, offtune: 800 },
-  ]});
-const Outro = lupaAction("Stand by Me, Warrior", { cast: Cast.Outro, animFrames: 0,
+  } }));
+const Outro = lupaAction("Stand by Me, Warrior", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => queueQTE(LUPA_OUTRO)
 });
 
@@ -325,7 +231,7 @@ const LP_S6 = new Sequence({
   applyStats: () => {
     if (runningAction(UFSkill) || runningAction(Liberation) || runningAction(EIntro)) addStat(Stat.DefPen, 30);
   },
-  updateDebuffs: () => { if (runningAction(Skill2)) addGain({ forte1: 1000000 }); },
+  updateDebuffs: () => { if (runningAction(Skill2)) addGain({ forte1: 10000 }); },
 });
 
 const LP_SEQUENCES = [LP_S1, LP_S2, LP_S3, LP_S4, LP_S5, LP_S6];
@@ -359,8 +265,8 @@ const LUPA_RESONATOR = new Resonator({
   actions: [BA1, BA2, BA2.swapIn(), BA3, BA4, EBA, MA, DC, MA1, MA1.swapIn(), MA2, MA3, HA, EMA3, EHA3, EHA4, Skill1,
     Skill2, USkill, Liberation, FSkill, UFSkill, Intro, EIntro, Outro],
   maxEnergy: 12500,
-  forteScale: [0.0001, 1, 1],
-  maxForte1: 1000000,
+  forteScale: [0.01, 1, 1],
+  maxForte1: 10000,
   maxForte2: 2,
 
   updateGlobal: () => {

@@ -20,93 +20,58 @@ import { JINGRAN_RESONATOR } from "../fusion/jingran.js";
 import { JINHSI_RESONATOR } from "./jinhsi.js";
 import { SUOMING_RESONATOR } from "../electro/suoming.js";
 import { HSIN_RESONATOR } from "../electro/hsin.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1503.json" with { type: "json" };
 
 function verinaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = verinaAction("Cultivation 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 29,
-  bullets: [{ hitFrame: 14, mv: 3786, energy: 95, concerto: 304, offtune: 7600 }]});
-const BA2 = verinaAction("Cultivation 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 35,
-  bullets: [{ hitFrame: 20, mv: 5116, energy: 128, concerto: 411, offtune: 10200 }]});
-const BA3 = verinaAction("Cultivation 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2],
-  castPosition: Position.Grounded, animFrames: 43, bullets: [
-    { hitFrame: 20, mv: 2558, energy: 64, concerto: 205, offtune: 5100 },
-    { hitFrame: 24, commitFrame: 20, mv: 2558, energy: 64, concerto: 205, offtune: 5100 },
-  ]});
-const BA3_SWAPIN = BA3.onInput(Input.SwapIn, { castPosition: Position.Grounded, animFrames: 36, bullets: [
-    { hitFrame: 22, mv: 2558, energy: 64, concerto: 205, offtune: 5100 },
-    { hitFrame: 27, commitFrame: 22, mv: 2558, energy: 64, concerto: 205, offtune: 5100 },
-  ]});
-const BA4 = verinaAction("Cultivation 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 43,
-  bullets: [{ hitFrame: 10, mv: 6732, energy: 169, concerto: 541, offtune: 13600 }]});
-const BA5 = verinaAction("Cultivation 5", { cast: Cast.Basic, inputPriority: 1, after: [BA4], animFrames: 58,
-  bullets: [{ hitFrame: 10, mv: 7162, energy: 180, concerto: 576, offtune: 14400, forte1: 1 }]});
-const HA = verinaAction("Cultivation", { cast: Cast.Heavy, castStamina: -3000, maxForte1: 0,
-  castPosition: Position.Grounded, animFrames: 54, animPriority: { 24: 1 }, castPriority: 5,
-  bullets: [{ hitFrame: 38, mv: 9941, energy: 250, concerto: 800, offtune: 20000 }]});
-const MA1 = verinaAction("Cultivation 1", { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair,
-  maxForte1: 0, animFrames: 21, castPriority: 2,
-  bullets: [{ hitFrame: 15, mv: 5637, energy: 141, concerto: 453, offtune: 11340 }]});
-const MHA = verinaAction("Cultivation (Mid-air)", { cast: Cast.Heavy, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 39, animPriority: { 29: 3 }, castPriority: 6,
-  bullets: [{ hitFrame: 31, mv: 6164, energy: 51, concerto: 100,
-  offtune: 12400 }]});
-const DC = verinaAction("Cultivation", { cast: Cast.DodgeCounter,
-  animFrames: 20, animPriority: { 18: 2 }, castPriority: 8,
-  bullets: [{ hitFrame: 14, mv: 12923, energy: 325, concerto: 560, offtune: 14000 }]});
+const BA1 = verinaAction("Cultivation 1", timed(FRAMES["1503001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = verinaAction("Cultivation 2", timed(FRAMES["1503002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const BA3 = verinaAction("Cultivation 3", timed(FRAMES["1503003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2], castPosition: Position.Grounded }));
+const BA3_SWAPIN = BA3.onInput(Input.SwapIn, timed(FRAMES["1503008 AM_EnterSkill_Floor"],
+  { castPosition: Position.Grounded }));
+const BA4 = verinaAction("Cultivation 4", timed(FRAMES["1503004 AM_Attack05"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3] }));
+const BA5 = verinaAction("Cultivation 5", timed(FRAMES["1503005 AM_Attack06"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA4] }));
+const HA = verinaAction("Cultivation", timed(FRAMES["1503608 AM_Skill03_End"], { cast: Cast.Heavy, castStamina: -3000,
+  maxForte1: 0, castPosition: Position.Grounded }));
+const MA1 = verinaAction("Cultivation 1", timed(FRAMES["1503011 AM_AirAttack01"],
+  { cast: Cast.Basic, castPosition: Position.Midair, maxForte1: 0 }));
+const MHA = verinaAction("Cultivation (Mid-air)", timed(FRAMES["1503103 AM_AirSkill01_End midair"],
+  { cast: Cast.Heavy, castPosition: Position.Midair, endPosition: Position.Grounded }));
+const DC = verinaAction("Cultivation", timed(FRAMES["1503007 AM_Attack03_Limitdodge"], { cast: Cast.DodgeCounter }));
 
-const Skill = verinaAction("Botany Experiment", { cast: Cast.Skill, animFrames: 65, animPriority: { 64: 2 },
-  castPriority: 4, cooldown: 60 * 12, bullets: [
-    { hitFrame: 24, mv: 3579, energy: 300, offtune: 5320 },
-    { hitFrame: 27, commitFrame: 24, mv: 3579, energy: 300, offtune: 5320 },
-    { hitFrame: 30, commitFrame: 24, mv: 3579, energy: 300, offtune: 5320 },
-    { hitFrame: 45, commitFrame: 24, mv: 7158, energy: 600, offtune: 10640 },
-  ], castConcerto: 3000, castForte1: 1});
+const Skill = verinaAction("Botany Experiment", timed(FRAMES["1503021 AM_Skill02"],
+  { cast: Cast.Skill }));
 
 const STARFLOWER_CONCERTO = { updateDebuffs: () => addGain({ concerto: 1200 }) };
 
-const StarflowerHeavy = verinaAction("Starflower Blooms", { cast: Cast.Heavy, endPosition: Position.Midair,
-  castPosition: Position.Grounded, minForte1: 1, animFrames: 60, animPriority: { 30: 1 }, castPriority: 5,
-  node: Node.Forte, bullets: [
-    { hitFrame: 38, mv: 6495, energy: 116, concerto: 186, offtune: 5840,
-      ...STARFLOWER_CONCERTO },
-    { hitFrame: 49, mv: 9742, energy: 175, concerto: 280, offtune: 8760 },
-  ], castForte1: -1});
-const ForteMidair1 = verinaAction("Starflower Blooms 1",
-    { castStamina: -500, castPosition: Position.Midair, minForte1: 1, animFrames: 21, castPriority: 2, node: Node.Forte,
-      cast: Cast.Basic, bullets: [{ hitFrame: 15, mv: 6764, energy: 141,
-      concerto: 453, offtune: 11340 }], castForte1: -1, ...STARFLOWER_CONCERTO });
-const MA2 = verinaAction("Cultivation 2", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, maxForte1: 0,
-  after: [MA1, ForteMidair1], castPosition: Position.Midair, animFrames: 18, castPriority: 2,
-  bullets: [{ hitFrame: 12, mv: 5319, energy: 133, concerto: 428,
-  offtune: 10700 }]});
-const ForteMidair2 = verinaAction("Starflower Blooms 2",
-    { castStamina: -500, inputPriority: 1, after: [ForteMidair1, MA1], castPosition: Position.Midair, minForte1: 1,
-      animFrames: 18, castPriority: 2, node: Node.Forte, cast: Cast.Basic,
-      bullets: [{ hitFrame: 12, mv: 6382, energy: 133, concerto: 428, offtune: 10700 }], castForte1: -1,
-      ...STARFLOWER_CONCERTO });
-const MA3 = verinaAction("Cultivation 3", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, maxForte1: 0,
-  after: [MA2, ForteMidair2], castPosition: Position.Midair, animFrames: 33, castPriority: 2, bullets: [
-    { hitFrame: 24, mv: 2542, energy: 63, concerto: 204, offtune: 5114 },
-    { hitFrame: 28, commitFrame: 24, mv: 2542, energy: 63, concerto: 204, offtune: 5114 },
-    { hitFrame: 32, commitFrame: 24, mv: 2542, energy: 63, concerto: 204, offtune: 5114 },
-  ]});
-const ForteMidair3 = verinaAction("Starflower Blooms 3",
-    { cast: Cast.Basic, castStamina: -500, inputPriority: 1, after: [ForteMidair2, MA2], castPosition: Position.Midair,
-      minForte1: 1, animFrames: 33, castPriority: 2, node: Node.Forte, bullets: [
-    { hitFrame: 24, mv: 3050, energy: 63, concerto: 204, offtune: 5114,
-      ...STARFLOWER_CONCERTO },
-    { hitFrame: 28, commitFrame: 24, mv: 3050, energy: 63, concerto: 204, offtune: 5114 },
-    { hitFrame: 32, commitFrame: 24, mv: 3050, energy: 63, concerto: 204, offtune: 5114 },
-  ], castForte1: -1});
+const StarflowerHeavy = verinaAction("Starflower Blooms", timed(FRAMES["1503609 AM_Skill03_End_Special"],
+  { cast: Cast.Heavy, endPosition: Position.Midair, castPosition: Position.Grounded, minForte1: 1, node: Node.Forte,
+    bullets: [{ hit: 1, ...STARFLOWER_CONCERTO }], castForte1: -1 }));
+const ForteMidair1 = verinaAction("Starflower Blooms 1", timed(FRAMES["1503011 AM_AirAttack01 强化空中攻击1"],
+    { castPosition: Position.Midair, minForte1: 1, node: Node.Forte, cast: Cast.Basic, castForte1: -1,
+      ...STARFLOWER_CONCERTO }));
+const MA2 = verinaAction("Cultivation 2", timed(FRAMES["1503012 AM_AirAttack02"], { cast: Cast.Basic, inputPriority: 1,
+  maxForte1: 0, after: [MA1, ForteMidair1], castPosition: Position.Midair }));
+const ForteMidair2 = verinaAction("Starflower Blooms 2", timed(FRAMES["1503012 AM_AirAttack02 强化空中攻击2"],
+    { inputPriority: 1, after: [ForteMidair1, MA1], castPosition: Position.Midair, minForte1: 1, node: Node.Forte,
+      cast: Cast.Basic, castForte1: -1, ...STARFLOWER_CONCERTO }));
+const MA3 = verinaAction("Cultivation 3", timed(FRAMES["1503013 AM_AirAttack03"], { cast: Cast.Basic, inputPriority: 1,
+  maxForte1: 0, after: [MA2, ForteMidair2], castPosition: Position.Midair }));
+const ForteMidair3 = verinaAction("Starflower Blooms 3", timed(FRAMES["1503013 AM_AirAttack03 强化空中攻击3"],
+    { cast: Cast.Basic, inputPriority: 1, after: [ForteMidair2, MA2], castPosition: Position.Midair, minForte1: 1,
+      node: Node.Forte, bullets: [{ hit: 1, ...STARFLOWER_CONCERTO }], castForte1: -1 }));
 
-const Liberation = verinaAction("Arboreal Flourish", { cast: Cast.Liberation, animFrames: 150, blocks: { swap: 138 },
-  timestop: [0, 106], motionStop: [0, 59], cooldown: 60 * 25, bullets: [
-    { hitFrame: 58, mv: 19881 },
-    { hitFrame: 85, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
-  ], castEnergy: -17500, updateBuffs: () => applyEnemy(PHOTOSYNTHESIS_MARK, 12)
-});
+const Liberation = verinaAction("Arboreal Flourish", timed(FRAMES["1503031 AM_Burst01"], { cast: Cast.Liberation,
+  bullets: [{ at: "heal", updateDebuffs: () => applyCurrent(HEALS, 1) }],
+  updateBuffs: () => applyEnemy(PHOTOSYNTHESIS_MARK, 12) }));
 const PHOTOSYNTHESIS_FIELD = new ActionField("Verina: Photosynthesis Mark");
 const PhotosynthesisTick = verinaAction("Liberation - Photosynthesis Mark", {
   node: Node.Liberation, type: Type.Basic, subtype: Subtype.Coordinated, field: PHOTOSYNTHESIS_FIELD,
@@ -116,10 +81,9 @@ const S6Tick = PhotosynthesisTick.variant("Liberation - Photosynthesis Mark (S6)
   bullets: [{ hitFrame: 32, commitFrame: 0, mv: 995, updateDebuffs: () => applyCurrent(HEALS, 1) }],
 });
 
-const Intro = verinaAction("Verdant Growth", { cast: Cast.Intro, qteFrames: 52,
-  animFrames: 98, blocks: { swap: 83 }, animPriority: { 52: 4, 76: 1 }, motionStop: [4, 54],
-  bullets: [{ hitFrame: 62, mv: 9941, energy: 1000, offtune: 11230 }], castForte1: 1});
-const Outro = verinaAction("Blossom", { cast: Cast.Outro, animFrames: 0,
+const Intro = verinaAction("Verdant Growth", timed([FRAMES["1503401 AM_SkillQte"], FRAMES["1503402 AM_Skill03_End"]],
+  { cast: Cast.Intro }));
+const Outro = verinaAction("Blossom", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => {
     applyTeam(VERINA_OUTRO, 1);
     applyTeam(BLOSSOM_HEALS, BLOSSOM_HEALS.maxStacks);

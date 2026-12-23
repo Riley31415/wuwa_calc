@@ -17,6 +17,7 @@ import { ZERO_STATS, statRow, SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYP
 import type { StatRow } from "../state/row.js";
 import { EMPTY_HELD, EMPTY_FORTE, EMPTY_FIELDS, enemyDef, enemyRes } from "../state/state.js";
 import type { State, HeldBuff } from "../state/state.js";
+import { openHit, readBeforeHit, closeHit } from "../state/pool.js";
 import { casting } from "../hooks/reads.js";
 import { foldStat } from "./damage.js";
 import type { Result, ResolvedSnapshot } from "./result.js";
@@ -42,7 +43,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   const realStart = state.real;
   let charged = action.cost();
   if (castSide && action.gameWait) {
-    state.waitUntil = state.frame + action.animFrames;
+    state.waitUntil = state.frame + action.totalFrames;
     const len = state.realOf(state.waitUntil) - realStart;
     charged = { action: len, timestop: 0, global: 0, total: len };
   } else if (castSide && !triggered && state.real >= state.playsTo) state.waitUntil = 0;
@@ -99,7 +100,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
 
   if (hitSide) {
     ctx.hit = action.lastBullet;
-    ctx.inHit = true;
+    openHit();
     capture(slot, state);
     actionHook(action.updateDebuffsFn, 0);
     actionHook(ctx.hit!.updateDebuffs, 0);
@@ -109,7 +110,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
     runGlobals(state, slot, true);
     capture(slot, state);
     runPhase(7, true);
-    ctx.inHit = false;
+    readBeforeHit();
   }
 
   capture(slot, state);
@@ -236,6 +237,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
     ({ realLen, timestopBanked, frames } = pressLength(state, action, charged, realStart, castSide));
   }
 
+  if (hitSide) closeHit();
   if (lands) {
     capture(slot, state);
     actionHook(action.onHitFn, 8);

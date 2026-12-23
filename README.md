@@ -34,7 +34,8 @@ tries IPv6 first and stalls on every connection.
 | --- | --- |
 | `index.html`, `team.html`, `tierlist.html`, `resonators.html` | the pages: the comparison table, one team, the tier list, every resonator by region |
 | `src/engine/` | the simulation: what a kit declares (`def/`), the API its hooks call (`hooks/`), the fight's state (`state/`), the clock (`play/`) and the damage math (`score/`) |
-| `src/resonators/` | one file per resonator, in a folder per attribute; `teams.ts` lists every team |
+| `src/resonators/` | one file per resonator, in a folder per attribute; `teams.ts` lists every team, `timed.ts` puts `import/` on a kit's presses |
+| `import/` | game data written by wuwa_extract, never by hand: one file per resonator, named by its id |
 | `src/weapons/` | weapons, one file per weapon type |
 | `src/echoes/` | echoes and sonata sets by region, plus main-stat and substat builds |
 | `src/solve/` | the build search, the DOM-free team run it scores, and the offline precompute |

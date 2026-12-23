@@ -11,6 +11,8 @@ import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON } from "../../echoes/jinzhou.
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1405.json" with { type: "json" };
 
 function jianxinAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
@@ -21,45 +23,25 @@ const MINOR_ZHOUTIAN = new Buff({ name: "Jianxin: Minor Zhoutian", lostWith: ZHO
 const MAJOR_INNER_ZHOUTIAN = new Buff({ name: "Jianxin: Major Zhoutian (Inner)", lostWith: ZHOUTIAN_PROGRESS });
 const SPECIAL_CHI_COUNTER_READY = new Buff({ name: "Jianxin S6: Special Chi Counter Ready", duration: 60 * 5 });
 
-const BA1 = jianxinAction("Fengyiquan 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 24,
-  bullets: [{ hitFrame: 11, mv: 6946, energy: 102, concerto: 328, offtune: 3280, forte1: 6 }] });
-const BA2 = jianxinAction("Fengyiquan 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 57,
-  bullets: [
-    { hitFrame: 15, mv: 2664, energy: 40, concerto: 126, offtune: 1264 },
-    { hitFrame: 22, mv: 2664, energy: 40, concerto: 126, offtune: 1264 },
-    { hitFrame: 35, mv: 7990, energy: 117, concerto: 378, offtune: 3792, forte1: 10 },
-  ]});
-const BA2_SWAPIN = BA2.variant(BA2.label, { input: Input.SwapIn, inputPriority: 0, castPosition: Position.Grounded,
-  animFrames: 41, bullets: [
-    { hitFrame: 11, mv: 2664, energy: 40, concerto: 126, offtune: 1264 },
-    { hitFrame: 18, mv: 2664, energy: 40, concerto: 126, offtune: 1264 },
-    { hitFrame: 35, mv: 7990, energy: 117, concerto: 378, offtune: 3792, forte1: 10 },
-  ]});
+const BA1 = jianxinAction("Fengyiquan 1", timed(FRAMES["1405001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = jianxinAction("Fengyiquan 2", timed(FRAMES["1405002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const BA2_SWAPIN = BA2.variant(BA2.label, timed(FRAMES["1405021 AM_Switch_Skill"], { input: Input.SwapIn,
+  inputPriority: 0, castPosition: Position.Grounded }));
 BA2_SWAPIN.formOf = BA2;
-const MA = jianxinAction("Fengyiquan Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 47, castPriority: 6,
-  bullets: [{ hitFrame: 35, mv: 12327, energy: 52, concerto: 100, offtune: 4960, forte1: 6 }] });
-const DC = jianxinAction("Fengyiquan", { cast: Cast.DodgeCounter,
-  animFrames: 47, animPriority: { 0: 8, 41: 2 }, castPriority: 8, bullets: [
-    { hitFrame: 15, mv: 4083, energy: 52, concerto: 162, offtune: 3286 },
-    { hitFrame: 22, mv: 4083, energy: 52, concerto: 162, offtune: 3286 },
-    { hitFrame: 36, mv: 16328, energy: 206, concerto: 344, offtune: 6571, forte1: 17 },
-  ]});
-const BA3 = jianxinAction("Fengyiquan 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC], animFrames: 56,
-  bullets: [
-    { hitFrame: 19, mv: 4175, energy: 62, concerto: 198, offtune: 1980 },
-    { hitFrame: 27, mv: 4175, energy: 62, concerto: 198, offtune: 1980 },
-    { hitFrame: 34, mv: 4175, energy: 62, concerto: 198, offtune: 1980 },
-    { hitFrame: 41, mv: 4175, energy: 62, concerto: 198, offtune: 1980, forte1: 12 },
-  ]});
-const BA4 = jianxinAction("Fengyiquan 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 39,
-  bullets: [{ hitFrame: 5, mv: 11340, energy: 168, concerto: 537, offtune: 5360, forte1: 12 }] });
-const HA = jianxinAction("Fengyiquan", { cast: Cast.Heavy, castStamina: -2000, animFrames: 49, castPriority: 2,
-  bullets: [{ hitFrame: 28, mv: 12607, energy: 187, concerto: 596, offtune: 6000, forte1: 9 }] });
+const MA = jianxinAction("Fengyiquan Plunge", timed(FRAMES["1405014 AM_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
+const DC = jianxinAction("Fengyiquan", timed(FRAMES["1405017 AM_Limit_Attack"], { cast: Cast.DodgeCounter }));
+const BA3 = jianxinAction("Fengyiquan 3", timed(FRAMES["1405003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2, DC] }));
+const BA4 = jianxinAction("Fengyiquan 4", timed(FRAMES["1405004 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3] }));
+const HA = jianxinAction("Fengyiquan", timed(FRAMES["1405005 AM_Attack06"], { cast: Cast.Heavy }));
 const BA1234 = new ActionGroup([BA1, BA2, BA3, BA4]);
 const BA12 = new ActionGroup([BA1, BA2]);
 const CALMING_AIR_CD = new Cooldown({ frames: 60 * 12, charges: () => (isHeld(S2) ? 2 : 1) });
-const ChiParry = jianxinAction("Calming Air: Chi Parry", { cast: Cast.Skill, animFrames: 67, castPriority: 4,
+const ChiParry = jianxinAction("Calming Air: Chi Parry", { cast: Cast.Skill, totalFrames: 67, castPriority: 4,
   cooldown: CALMING_AIR_CD, bullets: [{ hitFrame: 32, mv: 25873, energy: 400, offtune: 12240, forte1: 40 }],
   castConcerto: 2200 });
 // Chi Parry or Chi Counter is whether she is attacked: only the Parry her rotation casts is valid
@@ -67,29 +49,11 @@ const ChiParry = jianxinAction("Calming Air: Chi Parry", { cast: Cast.Skill, ani
 // castPriority: 4, cooldown: CALMING_AIR_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{
 // hitFrame: 0, mv: 33460, energy: 400, offtune: 5200, forte1: 40 }], castConcerto: 2200 });
 
-const Liberation = jianxinAction("Purification Force Field", { cast: Cast.Liberation, animFrames: 188,
-  timestop: [0, 162], motionStop: [0, 125], cooldown: 60 * 20, bullets: [
-    { hitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 134, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 147, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 158, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 170, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 182, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 194, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 207, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 219, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 231, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 243, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 255, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 267, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 278, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 290, commitFrame: 122, mv: 2983, offtune: 3200 },
-    { hitFrame: 311, commitFrame: 122, mv: 63620, offtune: 48000 },
-  ], castEnergy: -15000
-});
+const Liberation = jianxinAction("Purification Force Field", timed(FRAMES["1405015 AM_Burst01"],
+  { cast: Cast.Liberation, cooldown: 60 * 20 }));
 
 const FHA = jianxinAction("Primordial Chi Spiral", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 1,
-  minForte1: 120, animFrames: 99, animPriority: { 0: 3 }, castPriority: 2, node: Node.Forte, bullets: [
+  minForte1: 120, totalFrames: 99, animPriority: { 0: 3 }, castPriority: 2, node: Node.Forte, bullets: [
     { hitFrame: 13, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 25, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 38, mv: 2486, energy: 30, offtune: 2000 },
@@ -104,14 +68,14 @@ const FHA = jianxinAction("Primordial Chi Spiral", { cast: Cast.Heavy, castStami
   }
 });
 const MinorShock = jianxinAction("Minor Zhoutian: Shock", { cast: Cast.Heavy, inputPriority: 2, after: [FHA],
-  holds: ZHOUTIAN_PROGRESS, animFrames: 12, animPriority: { 0: 3 }, castPriority: 2, node: Node.Forte,
+  holds: ZHOUTIAN_PROGRESS, totalFrames: 12, animPriority: { 0: 3 }, castPriority: 2, node: Node.Forte,
   bullets: [{ hitFrame: 12, mv: 13917, energy: 200, offtune: 3920 }], castConcerto: 500,
   updateBuffs: () => applyCurrent(MINOR_ZHOUTIAN, 1)
 });
 
 // the release before Minor Zhoutian, on its own as Yielding Pull is; disabled, no rotation plays it
 // const PushingPunch = jianxinAction("Forte Heavy - Pushing Punch", {
-//   input: Input.Auto, after: [FHA], holds: ZHOUTIAN_PROGRESS, animFrames: 40, castPriority: 3,
+//   input: Input.Auto, after: [FHA], holds: ZHOUTIAN_PROGRESS, totalFrames: 40, castPriority: 3,
 //   updateBuffs: () => {
 //     revokeCurrent(ZHOUTIAN_PROGRESS);
 //     if (isHeld(S6)) applyCurrent(SPECIAL_CHI_COUNTER_READY, 1);
@@ -126,13 +90,7 @@ const MinorShock = jianxinAction("Minor Zhoutian: Shock", { cast: Cast.Heavy, in
 
 const ZHOUTIAN_1 = new ActionGroup([FHA], "Primordial Chi Spiral (Zhoutian 1)");
 
-const Intro = jianxinAction("Essence of Tao", { cast: Cast.Intro, animFrames: 82,
-  animPriority: { 0: 11, 81: 2 }, blocks: { swap: 89 }, motionStop: [0, 62], bullets: [
-    { hitFrame: 46, mv: 3380, energy: 200, offtune: 2667 },
-    { hitFrame: 55, commitFrame: 46, mv: 3380, energy: 200, offtune: 2667 },
-    { hitFrame: 64, commitFrame: 46, mv: 3380, energy: 200, offtune: 2667 },
-    { hitFrame: 78, commitFrame: 46, mv: 6760, energy: 400, offtune: 1600, forte1: 40 },
-  ]});
+const Intro = jianxinAction("Essence of Tao", timed(FRAMES["1405018 AM_SkillQTE"], { cast: Cast.Intro }));
 const Outro = jianxinAction("Transcendence", { cast: Cast.Outro,
   updateBuffs: () => queueQTE(TRANSCENDENCE)
 });
@@ -167,11 +125,9 @@ const S4 = new Sequence({
 });
 const S5 = new Sequence({ name: "Jianxin S5" });
 
-const SpecialChiCounter = jianxinAction("Special Chi Counter", { cast: Cast.Skill, animFrames: 61, castPriority: 4,
-  holds: SPECIAL_CHI_COUNTER_READY, updateBuffs: () => revokeCurrent(SPECIAL_CHI_COUNTER_READY), type: Type.Heavy,
-  bullets: [{ hitFrame: 38, mv: 55667, energy: 2401, offtune: 6320 }], castConcerto: 3300,
-  updateDebuffs: () => gainShield()
-});
+const SpecialChiCounter = jianxinAction("Special Chi Counter", timed(FRAMES["1405020 AM_Skill01_3"],
+  { cast: Cast.Skill, holds: SPECIAL_CHI_COUNTER_READY, updateBuffs: () => revokeCurrent(SPECIAL_CHI_COUNTER_READY),
+  type: Type.Heavy, updateDebuffs: () => gainShield() }));
 const S6 = new Sequence({ name: "Jianxin S6" });
 
 const JX_INHERENT_1 = new Inherent({
@@ -186,7 +142,7 @@ const JIANXIN_TALENTS = new Talent({
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritRate, 8]],
 });
 const InnerShock = jianxinAction("Major Zhoutian (Inner): Shock", { cast: Cast.Heavy, inputPriority: 4,
-  after: [MinorShock], holds: MINOR_ZHOUTIAN, animFrames: 129, animPriority: { 0: 3 }, castPriority: 2,
+  after: [MinorShock], holds: MINOR_ZHOUTIAN, totalFrames: 129, animPriority: { 0: 3 }, castPriority: 2,
   node: Node.Forte, bullets: [
     { hitFrame: 22, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 34, mv: 2486, energy: 30, offtune: 2000 },
@@ -199,17 +155,14 @@ const InnerShock = jianxinAction("Major Zhoutian (Inner): Shock", { cast: Cast.H
     { hitFrame: 129, mv: 37774, energy: 800, offtune: 5120 },
   ], castConcerto: 1800, updateBuffs: () => applyCurrent(MAJOR_INNER_ZHOUTIAN, 1)
 });
-const YieldingPull = jianxinAction("Yielding Pull", { cast: Cast.Heavy, input: Input.Auto,
-  after: [MinorShock, InnerShock], holds: MINOR_ZHOUTIAN, animFrames: 50, castPriority: 3,
-  updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS), node: Node.Forte,
-  bullets: [{ hitFrame: 18, mv: 21870, energy: 300,
-    offtune: 7200 }], castConcerto: 700, updateDebuffs: () => {
-    gainShield();
-    applyCurrent(HEALS, 1);
-  }
-});
+const YieldingPull = jianxinAction("Yielding Pull", timed(FRAMES["1405009 AM_Attack08_2"],
+    { cast: Cast.Heavy, input: Input.Auto, after: [MinorShock, InnerShock], holds: MINOR_ZHOUTIAN,
+    updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS), node: Node.Forte, updateDebuffs: () => {
+  gainShield();
+  applyCurrent(HEALS, 1);
+} }));
 const OuterShock = jianxinAction("Major Zhoutian (Outer): Shock", { cast: Cast.Heavy, inputPriority: 5,
-  after: [InnerShock], holds: MAJOR_INNER_ZHOUTIAN, animFrames: 62, animPriority: { 0: 3 }, castPriority: 2,
+  after: [InnerShock], holds: MAJOR_INNER_ZHOUTIAN, totalFrames: 62, animPriority: { 0: 3 }, castPriority: 2,
   updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS), node: Node.Forte, bullets: [
     { hitFrame: 21, mv: 2486, energy: 30, offtune: 2000 },
     { hitFrame: 30, mv: 2486, energy: 30, offtune: 2000 },

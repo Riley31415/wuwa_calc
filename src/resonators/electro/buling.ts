@@ -19,6 +19,8 @@ import { HSIN_RESONATOR } from "./hsin.js";
 import { mainstats, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1307.json" with { type: "json" };
 
 function bulingAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Electro, scaling: Scaling.Atk, ...def });
@@ -32,30 +34,16 @@ const YIN_YANG_BALANCE = new Buff({ name: "Buling: Yin-Yang Balance" });
 const MOUNTAIN = { updateDebuffs: () => gainTrigram(1) };
 const THUNDER = { updateDebuffs: () => gainTrigram(2) };
 
-const BA1 = bulingAction("Hexagram Calls, Lightning Falls 1", { cast: Cast.Basic, castPosition: Position.Grounded,
-  animFrames: 28, bullets: [
-    { hitFrame: 14, commitFrame: 8, mv: 2073, energy: 53, concerto: 167, offtune: 1668 },
-    { hitFrame: 20, commitFrame: 8, mv: 2073, energy: 53, concerto: 167, offtune: 1668 },
-  ]});
-const BA2 = bulingAction("Hexagram Calls, Lightning Falls 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1],
-  animFrames: 45, bullets: [
-    { hitFrame: 8, commitFrame: 2, mv: 3345, energy: 85, concerto: 270, offtune: 2692,
-      ...MOUNTAIN },
-    { hitFrame: 15, commitFrame: 2, mv: 3345, energy: 85, concerto: 270, offtune: 2692 },
-  ]});
-const BA3 = bulingAction("Hexagram Calls, Lightning Falls 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2],
-  animFrames: 31, bullets: [
-    { hitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
-    { hitFrame: 10, commitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
-  ]});
-const MA = bulingAction("Hexagram Calls, Lightning Falls Plunge", { castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 46, animPriority: { 41: 3 }, castPriority: 6, cast: Cast.Basic,
-  bullets: [{ hitFrame: 39, mv: 7396, energy: 124, concerto: 496, offtune: 4960 }], ...THUNDER });
-const DC = bulingAction("Hexagram Calls, Lightning Falls 3", { cast: Cast.DodgeCounter,
-  animFrames: 31, castPriority: 2, bullets: [
-    { hitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
-    { hitFrame: 10, commitFrame: 1, mv: 2351, energy: 60, concerto: 190, offtune: 1892 },
-  ]});
+const BA1 = bulingAction("Hexagram Calls, Lightning Falls 1", timed(FRAMES["1307001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = bulingAction("Hexagram Calls, Lightning Falls 2", timed(FRAMES["1307002 AM_Attack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1], bullets: [{ hit: 1, ...MOUNTAIN }] }));
+const BA3 = bulingAction("Hexagram Calls, Lightning Falls 3", timed(FRAMES["1307003 AM_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2] }));
+const MA = bulingAction("Hexagram Calls, Lightning Falls Plunge", timed(FRAMES["1307022 AM_AirSkill01_End midair"],
+  { castPosition: Position.Midair, endPosition: Position.Grounded, cast: Cast.Basic, ...THUNDER }));
+const DC = bulingAction("Hexagram Calls, Lightning Falls 3", timed(FRAMES["1307003 AM_Attack03"],
+  { cast: Cast.DodgeCounter }));
 
 const BA12 = new ActionGroup([BA1, BA2])
 const banksMinor = (minor: Buff, other: Buff): void => {
@@ -78,29 +66,23 @@ const TWIN_THUNDERS_READY = new Buff({ /* name: "Buling: Twin Thunders Ready" */
 const PAIR_READY = new Map<number, Buff>([[1 | (2 << 2), MOUNTAIN_OVER_THUNDER_READY],
   [2 | (1 << 2), THUNDER_OVER_MOUNTAIN_READY],
   [1 | (1 << 2), TWIN_MOUNTAINS_READY], [2 | (2 << 2), TWIN_THUNDERS_READY]]);
-const HA_MOUNTAIN_OVER_THUNDER = bulingAction("Mountain Over Thunder", { cast: Cast.Heavy, castStamina: -2000,
-  inputPriority: 1, minForte1: 2, holds: MOUNTAIN_OVER_THUNDER_READY, animFrames: 70, animPriority: { 70: 2 },
-  castPriority: 3, bullets: [YANG, { hitFrame: 46, commitFrame: 40, mv: 17893, energy: 300, offtune: 8000 }] });
-const HA_THUNDER_OVER_MOUNTAIN = bulingAction("Thunder Over Mountain", { cast: Cast.Heavy, castStamina: -2000,
-  inputPriority: 1, minForte1: 2, holds: THUNDER_OVER_MOUNTAIN_READY, animFrames: 70, animPriority: { 70: 2 },
-  castPriority: 3, bullets: [YANG, { hitFrame: 46, commitFrame: 40, mv: 8947, energy: 300, offtune: 8000 }] });
-const HA_TWIN_MOUNTAINS = bulingAction("Twin Mountains", { cast: Cast.Heavy, type: null, castStamina: -2000,
-  inputPriority: 1, minForte1: 2, holds: TWIN_MOUNTAINS_READY, animFrames: 60, animPriority: { 60: 2 }, castPriority: 3,
-  bullets: [
-    consume(() => {
-      banksMinor(MINOR_YIN, MINOR_YANG);
-      applyCurrent(HEALS, 1);
-    }),
-  ]});
-const HA_TWIN_THUNDERS = bulingAction("Twin Thunders", { cast: Cast.Heavy, type: null, castStamina: -2000,
-  inputPriority: 1, minForte1: 2, holds: TWIN_THUNDERS_READY, animFrames: 60, animPriority: { 60: 2 }, castPriority: 3,
-  bullets: [
-    consume(() => {
-      banksMinor(MINOR_YIN, MINOR_YANG);
-      applyCurrent(HEALS, 1);
-      applyTeam(TWIN_THUNDERS_HEALS, 7);
-    }),
-  ]});
+const HA_MOUNTAIN_OVER_THUNDER = bulingAction("Mountain Over Thunder", timed(FRAMES["1307011 AM_Attack_Hold01AB"],
+  { cast: Cast.Heavy, inputPriority: 1, minForte1: 2, holds: MOUNTAIN_OVER_THUNDER_READY, bullets: [YANG] }));
+const HA_THUNDER_OVER_MOUNTAIN = bulingAction("Thunder Over Mountain", timed(FRAMES["1307012 AM_Attack_Hold01BA"],
+  { cast: Cast.Heavy, inputPriority: 1, minForte1: 2, holds: THUNDER_OVER_MOUNTAIN_READY, bullets: [YANG] }));
+const HA_TWIN_MOUNTAINS = bulingAction("Twin Mountains", timed(FRAMES["1307013 AM_Attack_Hold02AA"],
+    { cast: Cast.Heavy, type: null, inputPriority: 1, minForte1: 2, holds: TWIN_MOUNTAINS_READY,
+    bullets: [ consume(() => {
+  banksMinor(MINOR_YIN, MINOR_YANG);
+  applyCurrent(HEALS, 1);
+}), ] }));
+const HA_TWIN_THUNDERS = bulingAction("Twin Thunders", timed(FRAMES["1307014 AM_Attack_Hold02BB"],
+    { cast: Cast.Heavy, type: null, inputPriority: 1, minForte1: 2, holds: TWIN_THUNDERS_READY,
+    bullets: [ consume(() => {
+  banksMinor(MINOR_YIN, MINOR_YANG);
+  applyCurrent(HEALS, 1);
+  applyTeam(TWIN_THUNDERS_HEALS, 7);
+}), ] }));
 const TWIN_THUNDERS_HEALS = coordinatedBuff("Buling: Twin Thunders (heals)", 7, () => BULING_RESONATOR, heal);
 const GhostGateOmen = bulingAction("Ghost Gate Omen", { cast: Cast.Heavy, castStamina: -2000,
   castPriority: 2, resetForte1: true, updateBuffs: () => setTrigrams(1 << 8)
@@ -116,45 +98,27 @@ const HA = new Action("Heavy - Trigram", {
   },
 });
 
-const Skill = bulingAction("In Shadow Thunder Stirs", { cast: Cast.Skill, animFrames: 53, animPriority: { 47: 2 },
-  castPriority: 4, cooldown: 60 * 15, bullets: [
-    { hitFrame: 9, commitFrame: 0, mv: 5840, energy: 750, offtune: 3916 },
-    { hitFrame: 60, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
-    { hitFrame: 84, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
-    { hitFrame: 108, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
-    { hitFrame: 132, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
-    { hitFrame: 156, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
-    { hitFrame: 180, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
-    { hitFrame: 204, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
-    { hitFrame: 228, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
-    { hitFrame: 252, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
-    { hitFrame: 276, commitFrame: 0, mv: 584, energy: 75, offtune: 392 },
-  ], castConcerto: 2300, updateBuffs: () => gainTrigram(2) });
-const BA4 = bulingAction("Hexagram Calls, Lightning Falls 4", { inputPriority: 1, after: [BA3, Skill, DC],
-  animFrames: 60, castPriority: 2, cast: Cast.Basic,
-  bullets: [{ hitFrame: 23, mv: 9364, energy: 236, concerto: 754, offtune: 7536 }], ...THUNDER });
+const Skill = bulingAction("In Shadow Thunder Stirs", timed(FRAMES["1307041 AM_Skill01"],
+  { cast: Cast.Skill, cooldown: 60 * 15, updateBuffs: () => gainTrigram(2) }));
+const BA4 = bulingAction("Hexagram Calls, Lightning Falls 4", timed(FRAMES["1307004 AM_Attack04"],
+  { inputPriority: 1, after: [BA3, Skill, DC], cast: Cast.Basic, ...THUNDER }));
 
 const LIB_CD = new Cooldown({ frames: 60 * 24 });
-const Harmony = bulingAction("Flashing Thunder Spell - Harmony", { cast: Cast.Liberation, inputPriority: 1,
-  holds: YIN_YANG_BALANCE, animFrames: 244, animPriority: { 238: 2 }, timestop: [0, 231], motionStop: [0, 187],
-  cooldown: LIB_CD, bullets: [
-    { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
-      if (isHeld(BL_S5)) inflictElectroFlare(6);
-    } },
-    { hitFrame: 187, mv: 53679, offtune: 72000 },
-  ], castEnergy: -15000, updateBuffs: () => {
-    for (const stage of THUNDER_SPELL_STAGES) revokeTeam(stage);
-    applyTeam(PRIMORDIAL_QI, 1);
-    revokeCurrent(YIN_YANG_BALANCE);
-    cancelHits(ARRAYS);
-    applyTeam(FIVE_THUNDERS_ARRAY, 1);
-    queue(FiveThundersArray);
-  }
-});
-const FlashingThunderSpell = bulingAction("Flashing Thunder Spell", { cast: Cast.Liberation, animFrames: 244,
-  animPriority: { 238: 2 }, timestop: [0, 231], motionStop: [0, 187], cooldown: LIB_CD,
-  bullets: [{ hitFrame: 187, mv: 35786, offtune: 36000 }], castEnergy: -15000
-});
+const Harmony = bulingAction("Flashing Thunder Spell - Harmony", timed({ ...FRAMES["1307051 AM_Burst01 c01fa921"],
+    hits: FRAMES["1307051 AM_Burst01 c01fa921"].hits.slice(0, 1) }, { cast: Cast.Liberation, inputPriority: 1,
+    holds: YIN_YANG_BALANCE, cooldown: LIB_CD, bullets: [{ hitFrame: 0, element: null, type: null, subtype: null,
+    updateDebuffs: () => {
+  if (isHeld(BL_S5)) inflictElectroFlare(6);
+} }], updateBuffs: () => {
+  for (const stage of THUNDER_SPELL_STAGES) revokeTeam(stage);
+  applyTeam(PRIMORDIAL_QI, 1);
+  revokeCurrent(YIN_YANG_BALANCE);
+  cancelHits(ARRAYS);
+  applyTeam(FIVE_THUNDERS_ARRAY, 1);
+  queue(FiveThundersArray);
+} }));
+const FlashingThunderSpell = bulingAction("Flashing Thunder Spell", timed(FRAMES["1307051 AM_Burst01"],
+  { cast: Cast.Liberation, cooldown: LIB_CD }));
 const LIB = new Action("Lib", {
   resolve: () => (isHeld(YIN_YANG_BALANCE) ? Harmony : FlashingThunderSpell),
 });
@@ -178,13 +142,10 @@ const FiveThundersArray = bulingAction("Liberation - Five Thunders Spell Array",
 });
 const ARRAYS = new Set<Action>([FiveThundersArray]);
 
-const Intro = bulingAction("Summon and Smite", { cast: Cast.Intro, qteFrames: 7,
-  animFrames: 80, blocks: { swap: 59 }, animPriority: { 70: 2 }, motionStop: [7, 60], bullets: [
-    { hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
-    { hitFrame: 61, commitFrame: 7, mv: 13110, offtune: 8792, updateDebuffs: () => inflictElectroFlare(4) },
-  ]
-});
-const Outro = bulingAction("Exorcism Spell", { cast: Cast.Outro, animFrames: 0,
+const Intro = bulingAction("Summon and Smite", timed(FRAMES["1307061 AM_SkillQte"],
+  { cast: Cast.Intro, bullets: [{ hit: 1, updateDebuffs: () => inflictElectroFlare(4) }, { hitFrame: 0, element: null,
+  type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+const Outro = bulingAction("Exorcism Spell", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => {
     applyTeam(BULING_OUTRO, 1);
     applyTeam(EXORCISM_HEALS, 16);

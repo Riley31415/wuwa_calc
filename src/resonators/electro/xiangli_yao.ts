@@ -13,6 +13,8 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { NM_MEPHIS_MAINSLOT, VOID_THUNDER_5PC, NM_MEPHIS } from "../../echoes/jinzhou.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1305.json" with { type: "json" };
 
 const INTUITION = new Buff({ name: "Xiangli Yao: Intuition", maxStacks: 3, duration: 60 * 24 });
 
@@ -20,106 +22,53 @@ function xlyAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Electro, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = xlyAction("Probe 1", { cast: Cast.Basic, castPosition: Position.Grounded, lacks: INTUITION, animFrames: 21,
-  bullets: [
-    { hitFrame: 7, mv: 3311, energy: 42, concerto: 84, offtune: 1332 },
-    { hitFrame: 17, mv: 3311, energy: 42, concerto: 84, offtune: 1332, forte1: 8 },
-  ]});
-const BA2 = xlyAction("Probe 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 33,
-  bullets: [{ hitFrame: 13, mv: 9961, energy: 126, concerto: 251, offtune: 4008, forte1: 14 }]});
-const BA3 = xlyAction("Probe 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 48,
-  animPriority: { 0: 2, 20: 3 }, bullets: [
-    { hitFrame: 7, mv: 3976, energy: 50, concerto: 100, offtune: 1600 },
-    { hitFrame: 23, mv: 3976, energy: 50, concerto: 100, offtune: 1600 },
-    { hitFrame: 31, mv: 3976, energy: 50, concerto: 100, offtune: 1600, forte1: 15 },
-  ]});
-const BA4 = xlyAction("Probe 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 44,
-  animPriority: { 0: 3, 24: 2 }, castPriority: 3, bullets: [
-    { hitFrame: 15, mv: 5305, energy: 67, concerto: 134, offtune: 2135 },
-    { hitFrame: 26, mv: 5305, energy: 67, concerto: 134, offtune: 2135 },
-    { hitFrame: 36, mv: 2653, energy: 34, concerto: 67, offtune: 1068, forte1: 18 },
-  ]});
-const BA5 = xlyAction("Probe 5", { cast: Cast.Basic, inputPriority: 1, after: [BA4], animFrames: 65,
-  animPriority: { 0: 2, 36: 2 },
-  bullets: [{ hitFrame: 36, mv: 19881, energy: 250, concerto: 500, offtune: 8000, forte1: 20 }]});
+const BA1 = xlyAction("Probe 1", timed(FRAMES["1305001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, lacks: INTUITION }));
+const BA2 = xlyAction("Probe 2", timed(FRAMES["1305002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const BA3 = xlyAction("Probe 3", timed(FRAMES["1305003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2] }));
+const BA4 = xlyAction("Probe 4", timed(FRAMES["1305004 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3] }));
+const BA5 = xlyAction("Probe 5", timed(FRAMES["1305005 AM_Attack05"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA4] }));
 
-const HA = xlyAction("Probe", { cast: Cast.Heavy, castStamina: -2500, animFrames: 56, castPriority: 2, bullets: [
-    { hitFrame: 12, mv: 8281, energy: 105, concerto: 209, offtune: 3332 },
-    { hitFrame: 39, mv: 8281, energy: 105, concerto: 209, offtune: 3332, forte1: 18 },
-  ]});
-const MA = xlyAction("Probe Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 56, animPriority: { 0: 6 }, castPriority: 4,
-  bullets: [{ hitFrame: 32, mv: 12327, energy: 52, concerto: 100, offtune: 4960, forte1: 13 }] });
-const DC = xlyAction("Probe", { cast: Cast.DodgeCounter, animFrames: 39,
-  animPriority: { 0: 8, 14: 2 }, castPriority: 8,
-  bullets: [{ hitFrame: 13, mv: 23858, energy: 275, concerto: 250, offtune: 4000, forte1: 26 }] });
+const HA = xlyAction("Probe", timed(FRAMES["1305021 AM_Attack11"], { cast: Cast.Heavy }));
+const MA = xlyAction("Probe Plunge", timed(FRAMES["1305043 AM_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
+const DC = xlyAction("Probe", timed(FRAMES["1305020 AM_Attack05_LimitDodge"], { cast: Cast.DodgeCounter }));
 
-const Skill = xlyAction("Deduction", { cast: Cast.Skill, animFrames: 39, animPriority: { 0: 4, 14: 2 }, castPriority: 4,
-  cooldown: 60 * 5, bullets: [{ hitFrame: 14, mv: 19881, energy: 625, offtune: 4000, forte1: 40 }],
-  castConcerto: 700});
-const FSkill = xlyAction("Decipher", { cast: Cast.Skill, endPosition: Position.Midair, minForte1: 100, animFrames: 58,
-  castPriority: 4, node: Node.Forte, type: Type.Liberation,
-  bullets: [{ hitFrame: 35, mv: 39782, energy: 167, offtune: 5336 }], castConcerto: 700, castForte1: -100,
-  resetForte2: true});
+const Skill = xlyAction("Deduction", timed(FRAMES["1305051 AM_Skill01_Ground"],
+  { cast: Cast.Skill, cooldown: 60 * 5 }));
+const FSkill = xlyAction("Decipher", timed(FRAMES["1305052 AM_Skill02_Air"],
+  { cast: Cast.Skill, endPosition: Position.Midair, minForte1: 100, node: Node.Forte, type: Type.Liberation }));
 
-const Liberation = xlyAction("Cogitation Model", { cast: Cast.Liberation, resetForte2: true, animFrames: 180,
-  animPriority: { 0: 10, 170: 2 }, timestop: [0, 260], motionStop: [0, 152], cooldown: 60 * 25,
-  bullets: [{ hitFrame: 120, mv: 146606, offtune: 67200 }], castEnergy: -12500,
-  updateBuffs: () => setStacksSelf(INTUITION, 3)
-});
+const Liberation = xlyAction("Cogitation Model", timed(FRAMES["1305061 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 25, updateBuffs: () => setStacksSelf(INTUITION, 3) }));
 
-const UBA1 = xlyAction("Pivot: Impale 1", { cast: Cast.Basic, castPosition: Position.Grounded, holds: INTUITION,
-  animFrames: 31, node: Node.Liberation,
-  bullets: [{ hitFrame: 15, mv: 11967, energy: 131, concerto: 262, offtune: 4192, forte2: 1 }] });
-const UBA2 = xlyAction("Pivot: Impale 2", { cast: Cast.Basic, inputPriority: 1, after: [UBA1], holds: INTUITION,
-  animFrames: 76, node: Node.Liberation, bullets: [
-    { hitFrame: 12, mv: 6092, energy: 67, concerto: 134, offtune: 2134 },
-    { hitFrame: 17, mv: 6092, energy: 67, concerto: 134, offtune: 2134 },
-    { hitFrame: 42, mv: 6092, energy: 67, concerto: 134, offtune: 2134 },
-    { hitFrame: 61, mv: 6092, energy: 67, concerto: 134, offtune: 2134, forte2: 2 },
-  ]});
-const UBA3 = xlyAction("Pivot: Impale 3", { cast: Cast.Basic, inputPriority: 1, after: [UBA2], holds: INTUITION,
-  animFrames: 73, node: Node.Liberation, bullets: [
-    { hitFrame: 39, mv: 13325, energy: 146, concerto: 292, offtune: 4668 },
-    { hitFrame: 60, commitFrame: 39, mv: 13325, energy: 146, concerto: 292, offtune: 4668, forte2: 2 },
-  ]});
-const USkill = xlyAction("Divergence", { cast: Cast.Skill, endPosition: Position.Midair, inputPriority: 1,
-  holds: INTUITION, animFrames: 85, castPriority: 4, cooldown: 60 * 7, node: Node.Liberation, bullets: [
-    { hitFrame: 15, mv: 4959, energy: 100, concerto: 50, offtune: 932 },
-    { hitFrame: 22, mv: 4959, energy: 100, concerto: 50, offtune: 932 },
-    { hitFrame: 29, mv: 4959, energy: 100, concerto: 50, offtune: 932 },
-    { hitFrame: 58, mv: 17355, energy: 347, concerto: 175, offtune: 3260 },
-    { hitFrame: 76, mv: 17355, energy: 347, concerto: 175, offtune: 3260, forte2: 2 },
-  ], castConcerto: 1000});
+const UBA1 = xlyAction("Pivot: Impale 1", timed(FRAMES["1305011 AM_Attack03_Pro"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, holds: INTUITION, node: Node.Liberation,
+  bullets: [{ hit: 1, forte2: 1 }] }));
+const UBA2 = xlyAction("Pivot: Impale 2", timed(FRAMES["1305012 AM_Attack04_Pro"], { cast: Cast.Basic, inputPriority: 1,
+  after: [UBA1], holds: INTUITION, node: Node.Liberation }));
+const UBA3 = xlyAction("Pivot: Impale 3", timed(FRAMES["1305013 AM_Attack05_Pro"], { cast: Cast.Basic, inputPriority: 1,
+  after: [UBA2], holds: INTUITION, node: Node.Liberation, bullets: [{ hit: 2, forte2: 2 }] }));
+const USkill = xlyAction("Divergence", timed(FRAMES["1305031 AM_Attack12"],
+  { cast: Cast.Skill, endPosition: Position.Midair, inputPriority: 1, holds: INTUITION, cooldown: 60 * 7,
+  node: Node.Liberation }));
 
-const UForte = xlyAction("Law of Reigns", { cast: Cast.Skill, inputPriority: 2, minForte2: 5, holds: INTUITION,
-  animFrames: 91, animPriority: { 0: 4, 70: 2 }, castPriority: 4, node: Node.Forte, type: Type.Liberation, bullets: [
-    { hitFrame: 19, mv: 9573, energy: 72, offtune: 6840 },
-    { hitFrame: 31, commitFrame: 19, mv: 9573, energy: 72, offtune: 6840 },
-    { hitFrame: 44, commitFrame: 19, mv: 9573, energy: 72, offtune: 6840 },
-    { hitFrame: 55, commitFrame: 19, mv: 9573, energy: 72, offtune: 6840 },
-    { hitFrame: 78, commitFrame: 71, mv: 25528, energy: 190, offtune: 18240 },
-  ], castConcerto: 1000, castForte2: -5, updateBuffs: () => removeStack(INTUITION, 1)
-});
-const FBA = xlyAction("Revamp", { cast: Cast.Basic, castStamina: -3000, inputPriority: 1, after: [FSkill, USkill],
-  castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 94, animPriority: { 0: 6 },
-  castPriority: 4, node: Node.Forte, type: Type.Liberation, bullets: [
-    { hitFrame: 16, mv: 2187, energy: 28, offtune: 880 },
-    { hitFrame: 23, mv: 2187, energy: 28, offtune: 880 },
-    { hitFrame: 30, mv: 2187, energy: 28, offtune: 880 },
-    { hitFrame: 39, mv: 2187, energy: 28, offtune: 880 },
-    { hitFrame: 65, mv: 6561, energy: 83, offtune: 2640 },
-    { hitFrame: 96, commitFrame: 65, mv: 6561, energy: 83, offtune: 2640, forte2: 3 },
-  ], castConcerto: 500});
+const UForte = xlyAction("Law of Reigns", timed(FRAMES["1305053 AM_Skill02_Ground_Spec"],
+  { cast: Cast.Skill, inputPriority: 2, minForte2: 5, holds: INTUITION, node: Node.Forte, type: Type.Liberation,
+  updateBuffs: () => removeStack(INTUITION, 1) }));
+const FBA = xlyAction("Revamp", timed([FRAMES["1305044 AM_AirAttack_Start_Pro"],
+  FRAMES["1305044 AM_AirAttack_End_Pro midair"]], { cast: Cast.Basic, inputPriority: 1, after: [FSkill, USkill],
+  castPosition: Position.Midair, endPosition: Position.Grounded, node: Node.Forte, type: Type.Liberation,
+  bullets: [{ hit: 6, forte2: 3 }] }));
 
 const ConvolutionMatrices = xlyAction("Forte Skill - Convolution Matrices (S1)",
   { node: Node.Forte, type: Type.Liberation, bullets: [{ hitFrame: 0, mv: 5106 * 6 }] });
 
-const Intro = xlyAction("Principle", { cast: Cast.Intro, animFrames: 85,
-  animPriority: { 0: 11, 64: 2 }, blocks: { swap: 50 }, motionStop: [0, 50], bullets: [
-    { hitFrame: 64, mv: 9941, energy: 500, offtune: 5600 },
-    { hitFrame: 95, commitFrame: 64, mv: 9941, energy: 500, offtune: 5600 },
-  ]});
+const Intro = xlyAction("Principle", timed(FRAMES["1305081 AM_SkillQTE"], { cast: Cast.Intro }));
 const Outro = xlyAction("Chain Rule", {
   cast: Cast.Outro,
   // Queued once per charge
@@ -165,7 +114,8 @@ const XIANGLI_YAO_RESONATOR = new Resonator({
   element: Attribute.Electro,
   weapon: WeaponType.Gauntlets,
   color: "#6b74e8",
-  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, lacks: INTUITION }), BA3, BA4, BA5,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["1305002 AM_Attack02"], { castPosition: Position.Grounded,
+    lacks: INTUITION })), BA3, BA4, BA5,
     HA, MA, MA.swapIn(), DC, Skill, FSkill, Liberation, UBA1,
     UBA1.swapIn(), UBA2, UBA3, USkill, UForte, FBA, Intro, Outro],
   maxEnergy: 12500,

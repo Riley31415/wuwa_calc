@@ -3,6 +3,7 @@ import { appendFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync 
 const root = new URL("../../", import.meta.url), build = new URL("./build/", import.meta.url);
 rmSync(build, { recursive: true, force: true });
 cpSync(new URL("dist/src/", root), new URL("src/", build), { recursive: true });
+cpSync(new URL("dist/import/", root), new URL("import/", build), { recursive: true });
 mkdirSync(new URL("./out/", import.meta.url), { recursive: true });
 
 const exportFrom = (file, lines) => appendFileSync(new URL(`src/resonators/spectro/${file}`, build), `\n${lines.join("\n")}\n`);

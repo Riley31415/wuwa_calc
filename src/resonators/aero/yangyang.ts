@@ -13,64 +13,43 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { FEATHER_EDGE, LUMINGLOSS } from "../../weapons/battlepass.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1402.json" with { type: "json" };
 
 function yangyangAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
 }
 
-const Intro = yangyangAction("Cerulean Song", { cast: Cast.Intro, endPosition: Position.Midair, qteFrames: 34,
-  animFrames: 54, blocks: { swap: 48 }, animPriority: { 0: 11, 54: 1 }, motionStop: [0, 36], bullets: [
-    { hitFrame: 38, mv: 7952, energy: 500, offtune: 3600 },
-    { hitFrame: 44, commitFrame: 38, mv: 7952, energy: 500, offtune: 3600 },
-  ], castForte1: 1
-});
-const Outro = yangyangAction("Whispering Breeze", { cast: Cast.Outro, animFrames: 0,
+const Intro = yangyangAction("Cerulean Song", timed(FRAMES["1402601 AM_SkillQte"],
+  { cast: Cast.Intro, endPosition: Position.Midair }));
+const Outro = yangyangAction("Whispering Breeze", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => queueQTE(WHISPERING_BREEZE)
 });
 
-const BA1 = yangyangAction("Feather as Blade 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 21,
-  animPriority: { 0: 2 }, bullets: [{ hitFrame: 10, mv: 4473, energy: 75, concerto: 240, offtune: 2400 }]});
-const BA2 = yangyangAction("Feather as Blade 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 27,
-  animPriority: { 0: 2 }, bullets: [{ hitFrame: 13, mv: 5964, energy: 100, concerto: 320, offtune: 3200 }]});
-const BA3 = yangyangAction("Feather as Blade 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 43,
-  animPriority: { 0: 2 }, bullets: [
-    { hitFrame: 13, mv: 4681, energy: 78, concerto: 251, offtune: 2520 },
-    { hitFrame: 28, mv: 4681, energy: 78, concerto: 251, offtune: 2520 },
-  ]});
-const BA4 = yangyangAction("Feather as Blade 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 69,
-  animPriority: { 0: 2 }, bullets: [
-    { hitFrame: 5, mv: 5936, energy: 100, concerto: 318, offtune: 3192 },
-    { hitFrame: 16, mv: 5936, energy: 100, concerto: 318, offtune: 3192 },
-    { hitFrame: 48, mv: 7914, energy: 132, concerto: 424, offtune: 4256, forte1: 1 },
-  ]});
+const BA1 = yangyangAction("Feather as Blade 1", timed(FRAMES["1402001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = yangyangAction("Feather as Blade 2", timed(FRAMES["1402002 AM_Attack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1] }));
+const BA3 = yangyangAction("Feather as Blade 3", timed(FRAMES["1402003 AM_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2] }));
+const BA4 = yangyangAction("Feather as Blade 4", timed(FRAMES["1402004 AM_Attack04"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA3] }));
 
-const HA = yangyangAction("Feather as Blade", { cast: Cast.Heavy, castStamina: -2500, animFrames: 34,
-  animPriority: { 0: 2 }, castPriority: 2, bullets: [
-    { hitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
-    { hitFrame: 19, commitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
-    { hitFrame: 23, commitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
-  ]});
-const DC = yangyangAction("Feather as Blade", { cast: Cast.DodgeCounter,
-  animFrames: 35, animPriority: { 0: 8, 7: 2 }, castPriority: 8, type: Type.Heavy, bullets: [
-    { hitFrame: 21, mv: 8707, energy: 136, concerto: 198, offtune: 2000 },
-    { hitFrame: 27, commitFrame: 21, mv: 8707, energy: 136, concerto: 198, offtune: 2000 },
-  ]});
-const ZephyrSong = yangyangAction("Zephyr Song", { cast: Cast.Basic, inputPriority: 1, after: [HA, DC], animFrames: 43,
-  animPriority: { 0: 2 }, type: Type.Heavy, bullets: [
-    { hitFrame: 11, commitFrame: 2, mv: 10661, energy: 178, concerto: 572, offtune: 5760, forte1: 1 },
-  ]});
-const MA = yangyangAction("Feather as Blade Plunge", { cast: Cast.Basic, castStamina: -3000,
-  castPosition: Position.Midair, maxForte1: 2, endPosition: Position.Grounded, animFrames: 57,
-  animPriority: { 0: 6, 45: 2 }, castPriority: 6, bullets: [
-    { hitFrame: 33, mv: 9244, energy: 51, concerto: 100, offtune: 4960 },
-  ]});
+const HA = yangyangAction("Feather as Blade", timed(FRAMES["1402100 AM_Skill02"], { cast: Cast.Heavy }));
+const DC = yangyangAction("Feather as Blade", timed(FRAMES["1402407 AM_Attack05_limitdodge"], { cast: Cast.DodgeCounter,
+  type: Type.Heavy }));
+const ZephyrSong = yangyangAction("Zephyr Song", timed(FRAMES["1402007 AM_Attack06"],
+  { cast: Cast.Basic, inputPriority: 1, after: [HA, DC], type: Type.Heavy }));
+const MA = yangyangAction("Feather as Blade Plunge", timed(FRAMES["1402006 AM_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, maxForte1: 2, endPosition: Position.Grounded }));
 
 const STORMY = [
   { hitFrame: 31, mv: 3802, energy: 63, concerto: 204, offtune: 2040 },
   { hitFrame: 39, mv: 3802, energy: 63, concerto: 204, offtune: 2040 },
 ];
 const StormyStrike = yangyangAction("Stormy Strike", { cast: Cast.Heavy, castStamina: -2500,
-  endPosition: Position.Midair, inputPriority: 1, minForte1: 3, animFrames: 48, animPriority: { 0: 2 }, castPriority: 2,
+  endPosition: Position.Midair, inputPriority: 1, minForte1: 3, totalFrames: 48, animPriority: { 0: 2 },
+    castPriority: 2,
   node: Node.Forte, bullets: [
     { hitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
     { hitFrame: 19, commitFrame: 15, mv: 1988, energy: 33, concerto: 106, offtune: 1067 },
@@ -78,53 +57,25 @@ const StormyStrike = yangyangAction("Stormy Strike", { cast: Cast.Heavy, castSta
     ...STORMY,
   ]});
 const StormyDC = yangyangAction("Stormy Strike", { cast: Cast.DodgeCounter, inputPriority: 11,
-  minForte1: 3, endPosition: Position.Midair, animFrames: 64, animPriority: { 0: 8, 7: 2 },
+  minForte1: 3, endPosition: Position.Midair, totalFrames: 64, animPriority: { 0: 8, 7: 2 },
   castPriority: 8, node: Node.Forte, type: Type.Heavy, bullets: [
     { hitFrame: 21, mv: 8707, energy: 136, concerto: 198, offtune: 2000 },
     { hitFrame: 27, commitFrame: 21, mv: 8707, energy: 136, concerto: 198, offtune: 2000 },
     { hitFrame: 47, mv: 3802, energy: 63, concerto: 204, offtune: 2040 },
     { hitFrame: 54, mv: 3802, energy: 63, concerto: 204, offtune: 2040 },
   ]});
-const FeatherRelease = yangyangAction("Feather Release", { cast: Cast.Basic, inputPriority: 1,
-  castPosition: Position.Midair, minForte1: 3, endPosition: Position.Grounded, resetForte1: true, animFrames: 119,
-  animPriority: { 0: 6, 62: 2 }, castPriority: 6, node: Node.Forte, bullets: [
-    { hitFrame: 14, mv: 2173, energy: 36, concerto: 100, offtune: 1167 },
-    { hitFrame: 21, mv: 2173, energy: 36, concerto: 100, offtune: 1167 },
-    { hitFrame: 27, mv: 2173, energy: 36, concerto: 100, offtune: 1167 },
-    { hitFrame: 34, mv: 2173, energy: 36, concerto: 100, offtune: 1167 },
-    { hitFrame: 57, mv: 2173, energy: 36, concerto: 100, offtune: 1167 },
-    { hitFrame: 58, mv: 12681, energy: 212, concerto: 400, offtune: 6804 },
-    { hitFrame: 95, mv: 12681, energy: 212, concerto: 400, offtune: 6804 },
-  ], castConcerto: 3000
-});
+const FeatherRelease = yangyangAction("Feather Release", timed([FRAMES["1402304 AM_AirAttack_Start_2"],
+  FRAMES["1402304 AM_AirAttack_End_2 midair"]], { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Midair,
+  minForte1: 3, endPosition: Position.Grounded, resetForte1: true, node: Node.Forte }));
 
-const Skill = yangyangAction("Zephyr Domain", { cast: Cast.Skill, animFrames: 44, animPriority: { 0: 4,
-  44: 2 }, castPriority: 4, cooldown: 60 * 10, bullets: [
-    { hitFrame: 17, mv: 3453, energy: 118, offtune: 590 },
-    { hitFrame: 29, commitFrame: 17, mv: 3453, energy: 118, offtune: 590 },
-    { hitFrame: 41, commitFrame: 17, mv: 3453, energy: 118, offtune: 590 },
-    { hitFrame: 53, commitFrame: 17, mv: 3453, energy: 118, offtune: 590 },
-    { hitFrame: 71, commitFrame: 17, mv: 20719, energy: 710, offtune: 3538 },
-  ], castConcerto: 1500, castForte1: 1});
+const Skill = yangyangAction("Zephyr Domain", timed(FRAMES["1402401 AM_Skill01"], { cast: Cast.Skill, cooldown: 60 * 10,
+  castForte1: 1 }));
 
 const SPIRAL = { commitFrame: 63, mv: 4658, offtune: 3072 };
-const Liberation = yangyangAction("Wind Spirals", { cast: Cast.Liberation, animFrames: 133, animPriority: { 0: 10 },
-  timestop: [0, 133], motionStop: [0, 69], cooldown: 60 * 16, bullets: [
-    { hitFrame: 75, ...SPIRAL },
-    { hitFrame: 83, ...SPIRAL },
-    { hitFrame: 92, ...SPIRAL },
-    { hitFrame: 100, ...SPIRAL },
-    { hitFrame: 109, ...SPIRAL },
-    { hitFrame: 117, ...SPIRAL },
-    { hitFrame: 125, ...SPIRAL },
-    { hitFrame: 134, ...SPIRAL },
-    { hitFrame: 142, ...SPIRAL },
-    { hitFrame: 151, ...SPIRAL },
-    { hitFrame: 159, ...SPIRAL },
-    { hitFrame: 167, ...SPIRAL },
-    { hitFrame: 186, commitFrame: 63, mv: 37270, offtune: 24576 },
-  ], castEnergy: -10000
-});
+const Liberation = yangyangAction("Wind Spirals", timed(FRAMES["1402300 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 16, castEnergy: -10000, bullets: [{ hit: 1, ...SPIRAL }, { hit: 2, ...SPIRAL }, { hit: 3, ...SPIRAL },
+  { hit: 4, ...SPIRAL }, { hit: 5, ...SPIRAL }, { hit: 6, ...SPIRAL }, { hit: 7, ...SPIRAL }, { hit: 8, ...SPIRAL },
+  { hit: 9, ...SPIRAL }, { hit: 10, ...SPIRAL }, { hit: 11, ...SPIRAL }, { hit: 12, ...SPIRAL }] }));
 
 const LAZULINE_MERCY = new Buff({
   name: "Inherent: Lazuline Mercy",
@@ -208,7 +159,8 @@ const YANGYANG_RESONATOR = new Resonator({
   element: Attribute.Aero,
   weapon: WeaponType.Sword,
   color: "#4e82d9",
-  actions: [Intro, Outro, BA1, BA2, BA3, BA3.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA4, HA, DC,
+  actions: [Intro, Outro, BA1, BA2, BA3, BA3.onInput(Input.SwapIn, timed(FRAMES["1402003 AM_Attack03"],
+    { castPosition: Position.Grounded })), BA4, HA, DC,
     ZephyrSong, MA, MA.swapIn(), StormyStrike, StormyDC,
     FeatherRelease, FeatherRelease.swapIn(), Skill, Liberation, tuneBreak(89, 89, [0, 90], [0, 70], SWORD_BREAK)],
   maxEnergy: 10000,

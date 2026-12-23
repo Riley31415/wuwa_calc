@@ -6,7 +6,7 @@ import { applied, appliedByMember, casting, isType, runningAction, currentMember
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action } from "../../engine/def/action.js";
 import { START } from "../../engine/def/markers.js";
-import type { BulletDef } from "../../engine/def/actiondef.js";
+import type { ActionDef, BulletDef } from "../../engine/def/actiondef.js";
 import { TUNE_RUPTURE_SHIFTING, TUNE_SHIFTABLE, TUNE_BREAK, applyRupture, tuneRuptureResponse, tuneBreak, SWORD_BREAK, breakWhen } from "../../engine/def/tunebreak.js";
 import { FUSION_BURST, FUSION_BURST_ACTIONS, queueOnApplier } from "../../engine/def/status.js";
 import { EVERBRIGHT_POLESTAR } from "../../weapons/sword.js";
@@ -16,8 +16,12 @@ import { SIGILLUM_MAINSLOT, TRAILBLAZING_STAR_5PC, SIGILLUM } from "../../echoes
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timedAs } from "../timed.js";
+import FRAMES from "../../../import/1210.json" with { type: "json" };
 
-function aemeathAction(id: string, def: { lays?: () => void; bullets?: BulletDef[]; [key: string]: unknown }): Action {
+const timed = timedAs({ forte1: null });
+
+function aemeathAction(id: string, def: ActionDef & { lays?: () => void }): Action {
   const { lays, ...rest } = def;
   if (lays && rest.bullets) rest.bullets = laidBehind(rest.bullets, lays);
   return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, ...rest });
@@ -61,11 +65,8 @@ const DUO = { updateBuffs: () => applyCurrent(SERAPHIC_DUO, 1) };
 const AE = {};
 const MECH = {};
 
-const ABA1 = aemeathAction("Aemeath 1", { castPosition: Position.Grounded, holds: AEMEATH_FORM, lacks: MECH_FORM, ...AE,
-  animFrames: 23, animPriority: { 25: 1 }, castPriority: 2, cast: Cast.Basic,
-  bullets: [{ hitFrame: 16, mv: 4635, energy: 84,
-    concerto: 167,
-  offtune: 2664, forte2: 329 }]});
+const ABA1 = aemeathAction("Aemeath 1", timed(FRAMES["12101001 AM_Attack01"], { castPosition: Position.Grounded,
+  holds: AEMEATH_FORM, lacks: MECH_FORM, ...AE, cast: Cast.Basic }));
 function laysEvery3s(skill: string): { lays: () => void } {
   const icd = new Buff({ name: `Aemeath: ${skill} (lay cooldown)`, duration: 60 * 3 });
   return {
@@ -76,91 +77,53 @@ function laysEvery3s(skill: string): { lays: () => void } {
     },
   };
 }
-const AHA1 = aemeathAction("Aemeath: Charged I", { castStamina: -2000, holds: AEMEATH_FORM, castPriority: 2, ...AE,
-  cast: Cast.Heavy, type: Type.Liberation, bullets: [{ hitFrame: 0, mv: 9283, energy: 168,
-    concerto: 334, offtune: 5337 }], updateDebuffs: () => {
-  if (isHeld(AE_S3) && isHeld(INSTANT_RESPONSE)) aemeathLays();
-} });
-const AMA = aemeathAction("Aemeath Plunge", { castStamina: -3000, castPosition: Position.Midair, holds: AEMEATH_FORM,
-  lacks: MECH_FORM, endPosition: Position.Grounded, ...AE, animFrames: 53, animPriority: { 49: 2,
-  53: 1 }, castPriority: 6, cast: Cast.Basic,
-  bullets: [{ hitFrame: 42, mv: 8629, energy: 155, concerto: 310, offtune: 4960, forte2: 1171 }]});
-const ADC = aemeathAction("Aemeath", { holds: AEMEATH_FORM, ...AE,
-  animFrames: 54, animPriority: { 0: 2, 54: 1 }, castPriority: 8, cast: Cast.DodgeCounter, bullets: [
-    { hitFrame: 4, mv: 2602, energy: 32, concerto: 64, offtune: 1016, forte2: 290 },
-    { hitFrame: 12, mv: 2602, energy: 32, concerto: 64, offtune: 1016, forte2: 290 },
-    { hitFrame: 18, mv: 2602, energy: 32, concerto: 64, offtune: 1016, forte2: 290 },
-    { hitFrame: 25, mv: 5203, energy: 64, concerto: 127, offtune: 2031, forte2: 580 },
-    { hitFrame: 27, mv: 13006, energy: 159, concerto: 318, offtune: 5076, forte2: 1449 },
-  ]});
+const AHA1 = aemeathAction("Aemeath: Charged I", timed(FRAMES["12101009 AM_AttackL01_End1"], { castStamina: -2000,
+  holds: AEMEATH_FORM, ...AE, cast: Cast.Heavy, type: Type.Liberation, bullets: [{ hit: 1, updateDebuffs: () => {
+    if (isHeld(AE_S3) && isHeld(INSTANT_RESPONSE)) aemeathLays();
+  } }] }));
+const AMA = aemeathAction("Aemeath Plunge", timed(FRAMES["12101007 AM_AirAttack_End midair"],
+  { castPosition: Position.Midair, holds: AEMEATH_FORM, lacks: MECH_FORM, endPosition: Position.Grounded, ...AE,
+  cast: Cast.Basic }));
+const ADC = aemeathAction("Aemeath", timed(FRAMES["12101006 AM_LmitDodge_A3_New"], { holds: AEMEATH_FORM, ...AE,
+  cast: Cast.DodgeCounter }));
 
-const MBA1 = aemeathAction("Mech 1", { castPosition: Position.Grounded, holds: MECH_FORM, ...MECH, animFrames: 33,
-  animPriority: { 35: 1 },
-  castPriority: 2, cast: Cast.Basic, bullets: [
-    { hitFrame: 12, mv: 2320, energy: 42, concerto: 84, offtune: 1334, forte2: 215 },
-    { hitFrame: 20, commitFrame: 12, mv: 2320, energy: 42, concerto: 84, offtune: 1334, forte2: 215 },
-    { hitFrame: 28, commitFrame: 12, mv: 2320, energy: 42, concerto: 84, offtune: 1334, forte2: 215 },
-  ]});
-const MHA1 = aemeathAction("Mech: Charged I", { holds: MECH_FORM, castPriority: 2, ...MECH, cast: Cast.Heavy,
-  type: Type.Liberation, bullets: [{ hitFrame: 0, mv: 9283, energy: 167,
-    concerto: 334, offtune: 5336 }], updateDebuffs: () => {
-  if (isHeld(AE_S3) && isHeld(INSTANT_RESPONSE)) aemeathLays();
-} });
-const MDC = aemeathAction("Mech", { holds: MECH_FORM, ...MECH,
-  animFrames: 66, animPriority: { 0: 2, 66: 1 }, castPriority: 8, cast: Cast.DodgeCounter, bullets: [
-    { hitFrame: 0, mv: 2835, energy: 36, concerto: 72, offtune: 1150, forte2: 322 },
-    { hitFrame: 10, mv: 945, energy: 12, concerto: 24, offtune: 384, forte2: 108 },
-    { hitFrame: 14, commitFrame: 10, mv: 945, energy: 12, concerto: 24, offtune: 384, forte2: 108 },
-    { hitFrame: 19, commitFrame: 10, mv: 945, energy: 12, concerto: 24, offtune: 384, forte2: 108 },
-    { hitFrame: 23, commitFrame: 10, mv: 945, energy: 12, concerto: 24, offtune: 384, forte2: 108 },
-    { hitFrame: 28, commitFrame: 10, mv: 945, energy: 12, concerto: 24, offtune: 384, forte2: 108 },
-    { hitFrame: 32, commitFrame: 10, mv: 945, energy: 12, concerto: 24, offtune: 384, forte2: 108 },
-    { hitFrame: 51, mv: 19844, energy: 252, concerto: 503, offtune: 8048, forte2: 2250 },
-  ]});
+const MBA1 = aemeathAction("Mech 1", timed(FRAMES["12102001 AM_Attack01_GD"], { castPosition: Position.Grounded,
+  holds: MECH_FORM, ...MECH, cast: Cast.Basic }));
+const MHA1 = aemeathAction("Mech: Charged I", timed(FRAMES["12102007 AM_AttackL01_End_GD_Child"], { holds: MECH_FORM,
+  ...MECH, cast: Cast.Heavy, type: Type.Liberation, bullets: [{ hit: 1, updateDebuffs: () => {
+    if (isHeld(AE_S3) && isHeld(INSTANT_RESPONSE)) aemeathLays();
+  } }] }));
+const MDC = aemeathAction("Mech", timed(FRAMES["12102005 AM_LimitDoge_A3_GD_New"], { holds: MECH_FORM, ...MECH,
+  cast: Cast.DodgeCounter }));
 
 const DUET = { node: Node.Forte, cast: Cast.Skill, type: Type.Liberation, castForte2: -10000 };
 const isDuet = (): boolean => runningAction(AmyFSkill) || runningAction(MechFSkill);
 const Duet = new Action("Seraphic Duet Resolver", { cast: Cast.Skill, resolve: () => (isHeld(MECH_FORM) ? MechFSkill
   : AmyFSkill) });
 
-const Lib1 = aemeathAction("Heavenfall Edict: Overdrive", { cast: Cast.Liberation, animFrames: 262,
-  animPriority: { 264: 0 }, timestop: [0, 262], motionStop: [0, 262], cooldown: 60 * 25, bullets: [
-    { hitFrame: 214, mv: 20080, offtune: 16800 },
-    { hitFrame: 238, mv: 26774, offtune: 22400 },
-    { hitFrame: 245, commitFrame: 238, mv: 26774, offtune: 22400 },
-    { hitFrame: 252, commitFrame: 238, mv: 26774, offtune: 22400 },
-  ], castConcerto: 2000, castEnergy: -12500, castForte2: 3000, castForte3: 1, updateBuffs: () => {
+const Lib1 = aemeathAction("Heavenfall Edict: Overdrive", timed(FRAMES["12101201 AM_Burst01"], { cast: Cast.Liberation,
+    cooldown: 60 * 25, castForte3: 1, updateBuffs: () => {
     toMech();
     applyCurrent(UNBOUND, 1);
     applyCurrent(STARDUST, 2);
-  }
-});
-const Lib2 = aemeathAction("Heavenfall Edict: Finale", { cast: Cast.Liberation, inputPriority: 1, minForte2: 20000,
-  minForte3: 4, holds: UNBOUND, animFrames: 340, animPriority: { 342: 0 }, timestop: [0, 340], motionStop: [0, 340],
-  cooldown: 60 * 25, bullets: [{ hitFrame: 260, mv: 178929, energy: 2000, offtune: 84000 }], castConcerto: 2000,
-  castForte2: -20000, castForte3: -4, updateBuffs: () => {
+  } }));
+const Lib2 = aemeathAction("Heavenfall Edict: Finale", timed(FRAMES["12101202 AM_Burst02"], { cast: Cast.Liberation,
+    inputPriority: 1, minForte2: 20000, minForte3: 4, holds: UNBOUND, cooldown: 60 * 25, castForte3: -4,
+    updateBuffs: () => {
     toAemeath();
     revokeCurrent(SERAPHIC_DUO);
-  }
-});
+  } }));
 
 const INTRO_DEF = { cast: Cast.Intro, updateBuffs: () => applyCurrent(STARLUME,
   1) };
-const Intro = aemeathAction("Songs Across the Universe", { lacks: MECH_FORM,
-  endPosition: Position.Grounded, qteFrames: 48, ...AE, ...laysEvery3s("Songs Across the Universe"), animFrames: 72,
-  blocks: { swap: 60 }, animPriority: { 74: 2 }, castPriority: 11, motionStop: [5, 49], ...INTRO_DEF, bullets: [
-    { hitFrame: 52, mv: 1346, energy: 100, offtune: 774 },
-    { hitFrame: 56, mv: 1346, energy: 100, offtune: 774 },
-    { hitFrame: 59, mv: 10766, energy: 800, offtune: 6189 },
-  ], castConcerto: 1000, castForte2: 4000});
-const EIntro = aemeathAction("Debut of Meteoric Radiance", { holds: MECH_FORM,
-  endPosition: Position.Grounded, qteFrames: 40, ...MECH, ...laysEvery3s("Debut of Meteoric Radiance"), animFrames: 74,
-  blocks: { swap: 72 }, animPriority: { 76: 2 }, castPriority: 11, motionStop: [5, 44], ...INTRO_DEF, bullets: [
-    { hitFrame: 42, mv: 6530, energy: 400, offtune: 3754 },
-    { hitFrame: 60, mv: 9795, energy: 600, offtune: 5631 },
-  ], castConcerto: 1000, castForte2: 4000});
+const Intro = aemeathAction("Songs Across the Universe", timed(FRAMES["12101008 AM_SkillQTE_New"],
+  { lacks: MECH_FORM, endPosition: Position.Grounded, ...AE, ...laysEvery3s("Songs Across the Universe"), ...INTRO_DEF,
+  castConcerto: 1000 }));
+const EIntro = aemeathAction("Debut of Meteoric Radiance", timed(FRAMES["12101008 AM_SkillQTE_GD"],
+  { holds: MECH_FORM, endPosition: Position.Grounded, ...MECH, ...laysEvery3s("Debut of Meteoric Radiance"),
+  ...INTRO_DEF, castConcerto: 1000 }));
 
-const Outro = aemeathAction("Silent Protection", { cast: Cast.Outro, animFrames: 0,
+const Outro = aemeathAction("Silent Protection", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => {
     const buff = isHeld(MODE_BURST) ? SILENT_PROTECTION_BURST : SILENT_PROTECTION_RUPTURE;
     for (const m of currentTeam().slots) {
@@ -201,23 +164,16 @@ const INSTANT_RESPONSE = new Buff({
     if (runningAction(AHA2) || runningAction(MHA2) || runningAction(Lib2)) revokeCurrent(INSTANT_RESPONSE);
   },
 });
-const AHA2 = aemeathAction("Aemeath: Charged II", { castStamina: -2000, inputPriority: 1,
-  holds: [AEMEATH_FORM, INSTANT_RESPONSE], ...AE, animFrames: 95, animPriority: { 96: 1 }, castPriority: 3,
-  cast: Cast.Heavy, type: Type.Liberation, bullets: [
-    { hitFrame: 44, mv: 1160, energy: 21, concerto: 42, offtune: 667, updateDebuffs: () => {
+const AHA2 = aemeathAction("Aemeath: Charged II", timed(FRAMES["12101011 AM_AttackL01_End2"], { castStamina: -2000,
+    inputPriority: 1, holds: [AEMEATH_FORM, INSTANT_RESPONSE], ...AE, cast: Cast.Heavy, type: Type.Liberation,
+    bullets: [{ hit: 1, updateDebuffs: () => {
       if (isHeld(AE_S3) && isHeld(INSTANT_RESPONSE)) aemeathLays();
-    } },
-    { hitFrame: 49, commitFrame: 44, mv: 1160, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 60, mv: 1160, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 66, commitFrame: 60, mv: 1160, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 81, mv: 18560, energy: 334, concerto: 667, offtune: 10669 },
-  ]});
-const MHA2 = aemeathAction("Mech: Charged II", { inputPriority: 1, holds: [MECH_FORM, INSTANT_RESPONSE], ...MECH,
-  animFrames: 56, animPriority: { 58: 1 }, castPriority: 3, cast: Cast.Heavy, type: Type.Liberation,
-  bullets: [{ hitFrame: 40, mv: 23200, energy: 417,
-    concerto: 834, offtune: 13336, updateDebuffs: () => {
+    } }] }));
+const MHA2 = aemeathAction("Mech: Charged II", timed(FRAMES["12102009 AM_AttackL01_End_Ex_GD"],
+    { inputPriority: 1, holds: [MECH_FORM, INSTANT_RESPONSE], ...MECH, cast: Cast.Heavy, type: Type.Liberation,
+    bullets: [{ hit: 1, updateDebuffs: () => {
   if (isHeld(AE_S3) && isHeld(INSTANT_RESPONSE)) aemeathLays();
-} }]});
+} }] }));
 
 const AE_INHERENT_1 = new Inherent({
   name: "Inherent: Before All Sounds",
@@ -326,7 +282,7 @@ const AE_S6 = new Sequence({
 
 const AE_SEQUENCES = [AE_S1, AE_S2, AE_S3, AE_S4, AE_S5, AE_S6];
 
-const Starburst = aemeathAction("Starburst", { animFrames: 0, node: Node.Forte,
+const Starburst = aemeathAction("Starburst", { totalFrames: 0, node: Node.Forte,
   cast: Cast.RuptureResponse, type: Type.Rupture, bullets: [{ hitFrame: 0, mv: 59643 }], scaling: Scaling.Tune });
 
 const Volley = aemeathAction("Forte - Seraphic Duet: Tune Rupture", { node: Node.Forte, type: Type.Rupture,
@@ -446,116 +402,43 @@ const MODE_BURST = new ResonanceMode({
     if (landed > 0) applyEnemy(FUSION_TRAIL, isHeld(AE_S6) ? landed * 2 : landed);
   },
 });
-const AmyFSkill = aemeathAction("Seraphic Duet: Overture", { inputPriority: 1,
-  minForte2: 10000, holds: [SERAPHIC_DUO, AEMEATH_FORM], animFrames: 180, blocks: { swap: 180 },
-    animPriority: { 183: 2 },
-  castPriority: 10, timestop: [0, 99], motionStop: [0, 99], ...DUET, bullets: [
-    { hitFrame: 0, mv: 1790, energy: 25, concerto: 50, offtune: 800 },
-    { hitFrame: 40, mv: 1492, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 44, commitFrame: 40, mv: 1492, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 48, commitFrame: 40, mv: 1492, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 52, commitFrame: 40, mv: 1492, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 56, commitFrame: 40, mv: 1492, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 60, commitFrame: 40, mv: 1492, energy: 21, concerto: 42, offtune: 667 },
-    { hitFrame: 120, mv: 2386, energy: 34, concerto: 67, offtune: 1067 },
-    { hitFrame: 124, commitFrame: 120, mv: 2386, energy: 34, concerto: 67, offtune: 1067 },
-    { hitFrame: 128, commitFrame: 120, mv: 2386, energy: 34, concerto: 67, offtune: 1067 },
-    { hitFrame: 153, commitFrame: 120, mv: 5965, energy: 84, concerto: 167, offtune: 2667 },
-    { hitFrame: 159, commitFrame: 120, mv: 5965, energy: 84, concerto: 167, offtune: 2667 },
-    event(160, duetLands),
-    { hitFrame: 165, commitFrame: 120, mv: 5965, energy: 84, concerto: 167, offtune: 2667, forte3: 1 },
-    event(165, duetFlumes),
-    event(180, duetDetonates),
-  ], updateBuffs: () => {
-    toMech();
-    revokeCurrent(SERAPHIC_DUO);
-  } });
-const MechFSkill = aemeathAction("Seraphic Duet: Encore", { inputPriority: 1,
-  minForte2: 10000, holds: [SERAPHIC_DUO, MECH_FORM], animFrames: 145, blocks: { swap: 145 }, animPriority: { 146: 2 },
-  castPriority: 10, timestop: [0, 60], motionStop: [0, 60], ...DUET, bullets: [
-    { hitFrame: 0, mv: 1790, energy: 25, concerto: 50, offtune: 800 },
-    { hitFrame: 6, commitFrame: 0, mv: 1790, energy: 25, concerto: 50, offtune: 800 },
-    { hitFrame: 68, mv: 3579, energy: 50, concerto: 100, offtune: 1600 },
-    { hitFrame: 80, commitFrame: 68, mv: 3579, energy: 50, concerto: 100, offtune: 1600 },
-    { hitFrame: 89, mv: 1790, energy: 25, concerto: 50, offtune: 800 },
-    { hitFrame: 101, commitFrame: 89, mv: 1790, energy: 25, concerto: 50, offtune: 800 },
-    { hitFrame: 120, mv: 17893, energy: 250, concerto: 500, offtune: 8000 },
-    { hitFrame: 124, mv: 3579, energy: 50, concerto: 100, offtune: 1600, forte3: 1 },
-    event(135, duetLands),
-    event(141, duetFlumes),
-    event(145, duetDetonates),
-  ], updateBuffs: () => {
-    toAemeath();
-    revokeCurrent(SERAPHIC_DUO);
-  } });
-const ABA2 = aemeathAction("Aemeath 2", { inputPriority: 1, holds: AEMEATH_FORM, ...AE, animFrames: 43,
-  animPriority: { 45: 1 }, castPriority: 2, cast: Cast.Basic, bullets: [
-    { hitFrame: 6, mv: 1389, energy: 25, concerto: 50, offtune: 799, forte2: 129 },
-    { hitFrame: 11, mv: 2084, energy: 38, concerto: 75, offtune: 1198, forte2: 193 },
-    { hitFrame: 23, mv: 3473, energy: 63, concerto: 125, offtune: 1996, forte2: 322 },
-  ]});
-const ABA3 = aemeathAction("Aemeath 3", { inputPriority: 1, after: [ABA2, AHA2, Intro,
-  TUNE_BREAK], holds: AEMEATH_FORM, ...AE, ...laysEvery3s("Aemeath 3"), animFrames: 46, animPriority: { 48: 1 },
-  castPriority: 2, cast: Cast.Basic, bullets: [
-    { hitFrame: 4, mv: 932, energy: 17, concerto: 34, offtune: 536, forte2: 167 },
-    { hitFrame: 12, mv: 932, energy: 17, concerto: 34, offtune: 536, forte2: 167 },
-    { hitFrame: 18, mv: 932, energy: 17, concerto: 34, offtune: 536, forte2: 167 },
-    { hitFrame: 25, mv: 1863, energy: 34, concerto: 67, offtune: 1071, forte2: 333 },
-    { hitFrame: 27, mv: 4656, energy: 84, concerto: 168, offtune: 2676, forte2: 832 },
-  ]});
-const ABA4 = aemeathAction("Aemeath 4", { inputPriority: 1, after: [ABA3, ADC], holds: AEMEATH_FORM, ...AE,
-  ...laysEvery3s("Aemeath 4"), animFrames: 60, animPriority: { 62: 1 }, castPriority: 2, cast: Cast.Basic, bullets: [
-    { hitFrame: 0, mv: 673, energy: 13, concerto: 25, offtune: 387, forte2: 117 },
-    { hitFrame: 2, mv: 673, energy: 13, concerto: 25, offtune: 387, forte2: 117 },
-    { hitFrame: 11, mv: 673, energy: 13, concerto: 25, offtune: 387, forte2: 117 },
-    { hitFrame: 20, mv: 673, energy: 13, concerto: 25, offtune: 387, forte2: 117 },
-    { hitFrame: 29, mv: 673, energy: 13, concerto: 25, offtune: 387, forte2: 117 },
-    { hitFrame: 46, mv: 10094, energy: 182, concerto: 363, offtune: 5802, forte2: 1746 },
-  ], ...DUO });
+const AmyFSkill = aemeathAction("Seraphic Duet: Overture", timed(FRAMES["12101103 AM_Skill04_GD"],
+    { inputPriority: 1, minForte2: 10000, holds: [SERAPHIC_DUO, AEMEATH_FORM], ...DUET, bullets: [event(160, duetLands),
+    { hit: 13, forte3: 1 }, event(165, duetFlumes), event(180, duetDetonates)], updateBuffs: () => {
+  toMech();
+  revokeCurrent(SERAPHIC_DUO);
+} }));
+const MechFSkill = aemeathAction("Seraphic Duet: Encore", timed(FRAMES["12102103 AM_Skill03"],
+    { inputPriority: 1, minForte2: 10000, holds: [SERAPHIC_DUO, MECH_FORM], ...DUET, bullets: [{ hit: 8, forte3: 1 },
+    event(135, duetLands), event(141, duetFlumes), event(145, duetDetonates)], updateBuffs: () => {
+  toAemeath();
+  revokeCurrent(SERAPHIC_DUO);
+} }));
+const ABA2 = aemeathAction("Aemeath 2", timed(FRAMES["12101002 AM_Attack02"], { inputPriority: 1, holds: AEMEATH_FORM,
+  ...AE, cast: Cast.Basic }));
+const ABA3 = aemeathAction("Aemeath 3", timed(FRAMES["12101003 AM_Attack03"],
+  { inputPriority: 1, after: [ABA2, AHA2, Intro,
+  TUNE_BREAK], holds: AEMEATH_FORM, ...AE, ...laysEvery3s("Aemeath 3"), cast: Cast.Basic }));
+const ABA4 = aemeathAction("Aemeath 4", timed(FRAMES["12101004 AM_Attack04"], { inputPriority: 1, after: [ABA3, ADC],
+  holds: AEMEATH_FORM, ...AE, ...laysEvery3s("Aemeath 4"), cast: Cast.Basic, ...DUO }));
 
-const ArmamentMerge = aemeathAction("Sync Strike: Armament Merge", { after: [ABA2, ABA3, ABA4, AHA1, AHA2, ADC],
-  holds: AEMEATH_FORM, ...AE, ...laysEvery3s("Sync Strike: Armament Merge"), animFrames: 79, animPriority: { 81: 2 },
-  castPriority: 4, cast: Cast.Skill, bullets: [
-    { hitFrame: 6, mv: 6729, energy: 121, concerto: 242, offtune: 3868, forte2: 914 },
-    { hitFrame: 44, mv: 2692, energy: 49, concerto: 97, offtune: 1548, forte2: 366 },
-    { hitFrame: 65, mv: 4038, energy: 73, concerto: 146, offtune: 2321, forte2: 549 },
-  ], ...TO_MECH });
-const MMA = aemeathAction("Mech Plunge", { castStamina: -3000, castPosition: Position.Midair, holds: MECH_FORM, ...MECH,
-  endPosition: Position.Grounded, animFrames: 80, animPriority: { 0: 6 }, castPriority: 2, cast: Cast.Basic, bullets: [
-    { hitFrame: 45, mv: 7335, energy: 132, concerto: 264, offtune: 4216, forte2: 996 },
-    ...[59, 68, 77].map((hitFrame) => ({ hitFrame, mv: 432, energy: 8, concerto: 16, offtune: 248, forte2: 59 })),
-  ]});
-const MBA2 = aemeathAction("Mech 2", { inputPriority: 1, after: [MBA1, MMA, MHA1, ArmamentMerge,
-  Lib1, AmyFSkill], holds: MECH_FORM, ...MECH, animFrames: 47, animPriority: { 49: 1 }, castPriority: 2,
-  cast: Cast.Basic, bullets: [
-    { hitFrame: 10, mv: 1857, energy: 34, concerto: 67, offtune: 1068, forte2: 192 },
-    { hitFrame: 31, mv: 7426, energy: 134, concerto: 267, offtune: 4269, forte2: 768 },
-  ]});
-const MBA3 = aemeathAction("Mech 3", { inputPriority: 1, after: [MBA2, MHA2, EIntro,
-  TUNE_BREAK], holds: MECH_FORM, ...MECH, ...laysEvery3s("Mech 3"), animFrames: 64, animPriority: { 66: 1 },
-  castPriority: 2, cast: Cast.Basic, bullets: [
-    { hitFrame: 0, mv: 1165, energy: 21, concerto: 42, offtune: 670, forte2: 199 },
-    { hitFrame: 10, mv: 389, energy: 7, concerto: 14, offtune: 224, forte2: 67 },
-    { hitFrame: 14, commitFrame: 10, mv: 389, energy: 7, concerto: 14, offtune: 224, forte2: 67 },
-    { hitFrame: 19, commitFrame: 10, mv: 389, energy: 7, concerto: 14, offtune: 224, forte2: 67 },
-    { hitFrame: 23, commitFrame: 10, mv: 389, energy: 7, concerto: 14, offtune: 224, forte2: 67 },
-    { hitFrame: 28, commitFrame: 10, mv: 389, energy: 7, concerto: 14, offtune: 224, forte2: 67 },
-    { hitFrame: 32, commitFrame: 10, mv: 389, energy: 7, concerto: 14, offtune: 224, forte2: 67 },
-    { hitFrame: 51, mv: 8154, energy: 147, concerto: 293, offtune: 4688, forte2: 1387 },
-  ]});
-const MBA4 = aemeathAction("Mech 4", { inputPriority: 1, after: [MBA3, MDC], holds: MECH_FORM, ...MECH,
-  ...laysEvery3s("Mech 4"), animFrames: 62, animPriority: { 64: 1 }, castPriority: 2, cast: Cast.Basic, bullets: [
-    { hitFrame: 38, mv: 4038, energy: 73, concerto: 146, offtune: 2321, forte2: 699 },
-    { hitFrame: 71, commitFrame: 38, mv: 9421, energy: 170, concerto: 339, offtune: 5416, forte2: 1629 },
-  ], ...DUO });
-const CallOfDawn = aemeathAction("Sync Strike: Call of Dawn", { after: [MBA2, MBA3, MBA4,
-  MHA1, MHA2, MDC], holds: MECH_FORM, ...MECH, ...laysEvery3s("Sync Strike: Call of Dawn"), animFrames: 72,
-  animPriority: { 74: 2 }, castPriority: 4, cast: Cast.Skill, bullets: [
-    { hitFrame: 10, mv: 1633, energy: 30, concerto: 59, offtune: 939, forte2: 222 },
-    { hitFrame: 52, mv: 1633, energy: 30, concerto: 59, offtune: 939, forte2: 222 },
-    { hitFrame: 56, mv: 1633, energy: 30, concerto: 59, offtune: 939, forte2: 222 },
-    { hitFrame: 59, mv: 11428, energy: 206, concerto: 411, offtune: 6569, forte2: 1552 },
-  ], ...TO_AEMEATH });
+const ArmamentMerge = aemeathAction("Sync Strike: Armament Merge", timed(FRAMES["12101102 AM_Skill02_GD"],
+  { after: [ABA2, ABA3, ABA4, AHA1, AHA2, ADC], holds: AEMEATH_FORM, ...AE,
+  ...laysEvery3s("Sync Strike: Armament Merge"), cast: Cast.Skill, ...TO_MECH }));
+const MMA = aemeathAction("Mech Plunge", timed(FRAMES["12102008 AM_AirAttack_GD_End"], { castPosition: Position.Midair,
+  holds: MECH_FORM, ...MECH, endPosition: Position.Grounded, cast: Cast.Basic }));
+const MBA2 = aemeathAction("Mech 2", timed(FRAMES["12102002 AM_Attack02_GD"],
+  { inputPriority: 1, after: [MBA1, MMA, MHA1, ArmamentMerge,
+  Lib1, AmyFSkill], holds: MECH_FORM, ...MECH, cast: Cast.Basic }));
+const MBA3 = aemeathAction("Mech 3", timed(FRAMES["12102003 AM_Attack03_GD"],
+  { inputPriority: 1, after: [MBA2, MHA2, EIntro,
+  TUNE_BREAK], holds: MECH_FORM, ...MECH, ...laysEvery3s("Mech 3"), cast: Cast.Basic }));
+const MBA4 = aemeathAction("Mech 4", timed(FRAMES["12102004 AM_Attack04_GD"], { inputPriority: 1, after: [MBA3, MDC],
+  holds: MECH_FORM, ...MECH, ...laysEvery3s("Mech 4"), cast: Cast.Basic, ...DUO }));
+const CallOfDawn = aemeathAction("Sync Strike: Call of Dawn", timed(FRAMES["12102102 AM_Skill01"],
+  { after: [MBA2, MBA3, MBA4,
+  MHA1, MHA2, MDC], holds: MECH_FORM, ...MECH, ...laysEvery3s("Sync Strike: Call of Dawn"), cast: Cast.Skill,
+    ...TO_AEMEATH }));
 ABA2.setAfter([ABA1, AHA1, AMA, CallOfDawn, MechFSkill]);
 
 export const AEMEATH_RESONATOR = new Resonator({
@@ -570,9 +453,10 @@ export const AEMEATH_RESONATOR = new Resonator({
   element: Attribute.Fusion,
   weapon: WeaponType.Sword,
   color: "#ff4680",
-  actions: [ABA1, ABA2, ABA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, holds: AEMEATH_FORM }), ABA3,
+  actions: [ABA1, ABA2, ABA2.onInput(Input.SwapIn, timed(FRAMES["12101002 AM_Attack02"],
+    { castPosition: Position.Grounded, holds: AEMEATH_FORM })), ABA3,
     ABA4, AHA1, AHA2, AMA, AMA.swapIn(), ADC, MBA1, MMA, MMA.swapIn(), MBA2, MBA2.onInput(Input.SwapIn,
-    { castPosition: Position.Grounded, holds: MECH_FORM }), MBA3,
+    timed(FRAMES["12102002 AM_Attack02_GD"], { castPosition: Position.Grounded, holds: MECH_FORM })), MBA3,
     MBA4, MHA1, MHA2, MDC, ArmamentMerge, CallOfDawn, AmyFSkill, MechFSkill, Lib1, Lib2, Intro, EIntro, Outro, TB_BASE,
     TB_FORM],
   maxEnergy: 12500,

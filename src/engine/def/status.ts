@@ -248,8 +248,4 @@ export const inflictedNegativeStatusBy = (member: TeamMember): boolean => {
   return false;
 };
 
-export const STATUS_KIN = new Map<Debuff, Debuff[]>();
-export const inflictedBy = (d: Debuff, member: TeamMember): boolean => {
-  for (const k of STATUS_KIN.get(d) ?? [d]) if (appliedByMember(k, member) > 0) return true;
-  return false;
-};
+export const inflictedBy = (d: Debuff, member: TeamMember): boolean => appliedByMember(d, member) > 0;

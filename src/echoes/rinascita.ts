@@ -14,7 +14,7 @@ export const SENTRY_CONSTRUCT_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Glacio], [Stat.DmgBonus, 12, Type.Skill]],
 });
 export const SENTRY_CONSTRUCT = new TransformEcho("Sentry Construct", {
-  mainslot: SENTRY_CONSTRUCT_MAINSLOT, endPosition: Position.Grounded, animFrames: 82,
+  mainslot: SENTRY_CONSTRUCT_MAINSLOT, endPosition: Position.Grounded, totalFrames: 94, blocks: { morph: 84 },
   bullets: [{ hitFrame: 50, commitFrame: 31, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo,
@@ -48,7 +48,7 @@ export const NM_HERON_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Heavy]],
 });
 export const NM_HERON = new TransformEcho("Nightmare: Impermanence Heron", {
-  mainslot: NM_HERON_MAINSLOT, castPosition: Position.Grounded, animFrames: 123, blocks: { morph: 113 },
+  mainslot: NM_HERON_MAINSLOT, castPosition: Position.Grounded, totalFrames: 123, blocks: { morph: 113 },
   bullets: [11, 17, 23, 29, 35, 41, 47, 53, 59, 65].map((f) => ({ hitFrame: f, commitFrame: Math.max(0, f - 19),
     mv: 4050, energy: 56 })),
   cooldown: 60 * 25,
@@ -62,7 +62,7 @@ export const LORELEI_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Basic]],
 });
 export const LORELEI = new TransformEcho("Lorelei", {
-  mainslot: LORELEI_MAINSLOT, endPosition: Position.Grounded, animFrames: 122, blocks: { morph: 112 },
+  mainslot: LORELEI_MAINSLOT, endPosition: Position.Grounded, totalFrames: 122, blocks: { morph: 112 },
   bullets: [{ hitFrame: 49, commitFrame: 30, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
@@ -94,7 +94,7 @@ export const DRAGON_OF_DIRGE_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Fusion], [Stat.DmgBonus, 12, Type.Basic]],
 });
 export const DRAGON_OF_DIRGE = new TransformEcho("Dragon of Dirge", {
-  mainslot: DRAGON_OF_DIRGE_MAINSLOT, endPosition: Position.Midair, animFrames: 107,
+  mainslot: DRAGON_OF_DIRGE_MAINSLOT, endPosition: Position.Midair, totalFrames: 108, blocks: { morph: 108 },
   bullets: [46, 76, 106, 137, 167, 197, 226, 256, 287, 317, 346].map((f) => ({ hitFrame: f, commitFrame: 27, mv: 3681,
     energy: 51 })),
   cooldown: 60 * 25,
@@ -119,7 +119,7 @@ export const NM_HECATE_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 20, Type.Echo]],
 });
 export const NM_HECATE = new TransformEcho("Nightmare: Hecate", {
-  mainslot: NM_HECATE_MAINSLOT, castPosition: Position.Grounded, animFrames: 43, blocks: { arrival: 59 },
+  mainslot: NM_HECATE_MAINSLOT, castPosition: Position.Grounded, totalFrames: 43, blocks: { arrival: 59 },
   cooldown: 60 * 25,
   bullets: [7, 35, 40].map((f) => ({ hitFrame: f, commitFrame: Math.max(0, f - 19), mv: 15239, energy: 105 })),
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
@@ -172,7 +172,7 @@ export const NM_KELPIE_MAINSLOT = new Mainslot({
   updateBuffs: () => { if (casting(Cast.Outro)) queue(NM_KELPIE_OUTRO); },
 });
 export const NM_KELPIE = new TransformEcho("Nightmare: Kelpie", {
-  mainslot: NM_KELPIE_MAINSLOT, castPosition: Position.Grounded, animFrames: 138,
+  mainslot: NM_KELPIE_MAINSLOT, castPosition: Position.Grounded, totalFrames: 139, blocks: { morph: 129 },
   bullets: [{ hitFrame: 91, commitFrame: 72, mv: 40500, energy: 281 }],
   cooldown: 60 * 25,
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo,

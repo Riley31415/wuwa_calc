@@ -17,7 +17,7 @@ import { STAMINA_TO_GLIDE } from "../state/stamina.js";
 import { blockedUntil, type Blocks } from "./blocks.js";
 
 export const waitFor = (frames: number, what: string,
-  gameWait = false): Action => new Action(`Wait ${(frames / 60).toFixed(2)}s for ${what}`, { animFrames: frames,
+  gameWait = false): Action => new Action(`Wait ${(frames / 60).toFixed(2)}s for ${what}`, { totalFrames: frames,
   gameWait });
 export class Cooldown {
   readonly frames: () => number;
@@ -76,12 +76,14 @@ export class Action extends Gear {
   readonly gainBy: readonly (readonly number[])[];
   resolveFn?: () => Action | null;
   mainslot: Mainslot | null;
-  animFrames: number;
+  chainFrames: number | null;
+  totalFrames: number;
   fieldFrames: number;
   animPriority: readonly (readonly [number, number])[];
   castPriority: number | null;
   blocks: Required<Blocks>;
   qteFrames: number;
+  readonly clearsBreak: number | false;
   timestop: number;
   timestopFrom: number;
   motionStop: number;
@@ -107,14 +109,20 @@ export class Action extends Gear {
     this.subcast = def.subcast ?? Cast.None;
     this.node = def.node ?? null;
     this.scaling = def.scaling ?? null;
-    this.animFrames = def.animFrames ?? 0;
-    this.fieldFrames = def.fieldFrames ?? this.animFrames;
+    if ("animFrames" in def) throw new Error(`${name}: animFrames is gone — declare chainFrames and totalFrames`);
+    this.chainFrames = def.chainFrames ?? null;
+    this.totalFrames = def.totalFrames ?? 0;
+    if (this.chainFrames !== null && this.chainFrames > this.totalFrames)
+      throw new Error(`${name}: chainFrames ${this.chainFrames} is past its totalFrames ${this.totalFrames}`);
+    this.fieldFrames = def.fieldFrames ?? this.totalFrames;
     if ("prioFrames" in def) throw new Error(`${name}: prioFrames is gone — declare animPriority and castPriority`);
     this.animPriority = Object.entries(def.animPriority ?? {}).map(([f, t]) => [Number(f), t] as const)
       .sort((a, b) => a[0] - b[0]);
     this.castPriority = def.castPriority ?? null;
     if ("noSwapFrames" in def || "transformFrames" in def) throw new Error(`${name}: declare blocks.swap or .morph`);
-    this.blocks = { swap: 0, morph: 0, arrival: def.blocks?.morph ?? 0, input: 0, dodge: 0, ...def.blocks };
+    const hidesBreak = this.cast === Cast.Liberation || this.cast === Cast.Intro;
+    this.blocks = { swap: 0, morph: 0, arrival: def.blocks?.morph ?? 0, input: 0, dodge: 0,
+      tuneBreak: hidesBreak ? this.totalFrames : 0, ...def.blocks };
     this.qteFrames = def.qteFrames ?? 0;
     if (def.qteFrames !== undefined && def.cast !== Cast.Intro)
       throw new Error(`${name}: qteFrames is an Intro's alone`);
@@ -203,7 +211,8 @@ export class Action extends Gear {
     if (ts1 < ts0 || ms1 < ms0) throw new Error(`${name}: a stop's range ends before it starts`);
     this.timestopFrom = ts0;
     this.timestop = ts1 - ts0;
-    if (ts1 > ts0) this.blocks.swap = Math.max(this.blocks.swap, Math.min(ts1, this.animFrames));
+    this.clearsBreak = def.clearsBreak ?? (ts1 > ts0 ? ts0 : this.blocks.morph > 0 ? 0 : false);
+    if (ts1 > ts0) this.blocks.swap = Math.max(this.blocks.swap, Math.min(ts1, this.totalFrames));
     this.motionStopFrom = ms0;
     this.motionStop = ms1 - ms0;
     if ("tag" in def || "cut" in def)
@@ -338,11 +347,6 @@ export class Action extends Gear {
     }
     return tier;
   }
-  freeFor(cast: number | null, from = 0): number {
-    if (cast === null || this.priorityAt(from) < cast) return from;
-    for (const [f, t] of this.animPriority) if (f > from && t < cast) return f;
-    return Infinity;
-  }
   cost(t: Timing | null = null, n = 0): ReturnType<typeof cancelCost> {
     if (this.costAt !== DELAYS) {
       this.costAt = DELAYS;
@@ -356,7 +360,7 @@ export class Action extends Gear {
   private costAt?: Delays;
   private costs?: Record<string, ReturnType<typeof cancelCost>>;
   holdCost(frame: number): ReturnType<typeof cancelCost> {
-    const action = this.animFrames ? Math.min(frame, this.animFrames) : frame, global = frame - action;
+    const action = this.totalFrames ? Math.min(frame, this.totalFrames) : frame, global = frame - action;
     const timestop = splitStop(this.timestopFrom, this.timestop, action, frame).own;
     return { action, timestop, global, total: frame - timestop };
   }
@@ -391,9 +395,22 @@ export class Action extends Gear {
       ctx.validMiss = was;
     }
   }
-  freeForNext(next: Action | null, from = 0): number {
-    const start = Math.max(from, next ? blockedUntil(this.blocks, next) : 0);
-    return this.animFrames && start >= this.animFrames ? start : this.freeFor(next?.cutIn ?? null, start);
+  opensTo(next: Action, frame: number): boolean {
+    if (frame < blockedUntil(this.blocks, next)) return false;
+    const cast = next.cutIn;
+    if (cast === null || (this.totalFrames && frame >= this.totalFrames)) return true;
+    const level = this.priorityAt(frame);
+    return level < cast || (level === cast && this.chainFrames !== null && frame >= this.chainFrames);
+  }
+  // The first frame a press as strong as this one comes out: the window, a drop to 0, or the end.
+  get opensAt(): number {
+    const drop = this.animPriority.find(([f, t]) => f > 0 && t === 0)?.[0] ?? Infinity;
+    return Math.min(this.chainFrames ?? Infinity, drop, this.totalFrames);
+  }
+  // The game replays a buffered input as the chaining window opens and as the skill ends, nowhere between.
+  replayTo(next: Action): number {
+    const window = this.chainFrames;
+    return window !== null && this.opensTo(next, window) ? window : this.totalFrames;
   }
   get plainSwap(): boolean { return this.input === Input.SwapOut && this.cast !== Cast.Outro; }
   get swapOut(): boolean { return this.cast === Cast.Outro || this.plainSwap; }
@@ -425,14 +442,15 @@ export class Action extends Gear {
     if (this.continued) return this.formOf!.continuedFrom(this.continued + frame);
     let out = this.continuations?.get(frame);
     if (!out) {
-      const { swap, morph, arrival, input, dodge } = this.blocks;
+      const { swap, morph, arrival, input, dodge, tuneBreak } = this.blocks;
       const left = (until: number): number => Math.max(0, until - frame);
       out = new Action(`${this.name} (Continued)`, { input: this.input, inputPriority: Infinity, scaling: this.scaling,
-        animFrames: left(this.animFrames), castPriority: this.castPriority ?? undefined, keepsChain: true,
+        chainFrames: this.chainFrames === null ? undefined : left(this.chainFrames),
+        totalFrames: left(this.totalFrames), castPriority: this.castPriority ?? undefined, keepsChain: true,
         animPriority: { 0: this.priorityAt(frame),
           ...Object.fromEntries(this.animPriority.filter(([f]) => f > frame).map(([f, t]) => [f - frame, t])) },
         blocks: { swap: left(swap), morph: left(morph), arrival: left(arrival), input: left(input),
-          dodge: left(dodge) },
+          dodge: left(dodge), tuneBreak: left(tuneBreak) },
         fieldFrames: left(this.fieldFrames),
         staminaRate: this.staminaRate ?? undefined,
         bullets: this.bullets.map((h) => ({ ...h, hitFrame: h.hitFrame - frame, commitFrame: h.commitFrame - frame })),
@@ -503,7 +521,8 @@ export class Action extends Gear {
   private endCopy?: Action;
   castPart(): Action {
     if (!this.castCopy) {
-      const instant = this.castsInstantly ? { animFrames: 0, animPriority: undefined, blocks: {}, timestop: undefined }
+      const instant = this.castsInstantly ? { chainFrames: undefined, totalFrames: 0, animPriority: undefined,
+        blocks: {}, timestop: undefined }
         : {};
       this.castCopy = this.variant(this.label, { bullets: [], ...instant });
       this.castCopy.formOf = this;
@@ -518,7 +537,7 @@ export class Action extends Gear {
       const h = this.bullets[k]!;
       const copy = this.variant(this.label, {
         bullets: [{ ...h, hitFrame: 0, commitFrame: 0 }],
-        animFrames: 0, animPriority: undefined, blocks: {},
+        chainFrames: undefined, totalFrames: 0, animPriority: undefined, blocks: {},
           timestop: undefined, motionStop: undefined, cooldown: undefined,
         castEnergy: 0, castConcerto: 0, castOfftune: 0, castForte1: 0, castForte2: 0, castForte3: 0,
         castStamina: 0, staminaRate: undefined,
@@ -536,7 +555,7 @@ export class Action extends Gear {
     if (!this.endCopy) {
       this.endCopy = this.variant(this.label, {
         bullets: [],
-        animFrames: 0, animPriority: undefined, blocks: {},
+        chainFrames: undefined, totalFrames: 0, animPriority: undefined, blocks: {},
           timestop: undefined, motionStop: undefined, cooldown: undefined,
         castEnergy: 0, castConcerto: 0, castOfftune: 0, castForte1: 0, castForte2: 0, castForte3: 0,
         castStamina: 0, staminaRate: undefined,
@@ -590,11 +609,12 @@ export class ActionGroup extends Action {
 }
 export const DODGE_STAMINA = -2000;
 export const DEFAULT_DODGE = new Action("", {
-  inputPriority: -1, animFrames: 20, cast: Cast.GroundDodge, animPriority: { 0: 6 }, castPriority: 6,
+  inputPriority: -1, totalFrames: 20, cast: Cast.GroundDodge, animPriority: { 0: 6 }, castPriority: 6,
   castPosition: Position.Grounded, lacks: DODGE_LACKS, grants: DODGE_GRANTS, castStamina: DODGE_STAMINA,
 });
 export const DEFAULT_AIR_DODGE = new Action("", {
-  inputPriority: -1, animFrames: 18, cast: Cast.AirDodge, animPriority: { 0: 7 }, castPriority: 7,
+  inputPriority: -1, chainFrames: 20, totalFrames: 54, cast: Cast.AirDodge, animPriority: { 0: 7, 18: 0 },
+    castPriority: 7,
   castPosition: Position.Midair, blocks: { swap: 12 }, castStamina: DODGE_STAMINA,
 });
 export const SUCCESSFUL_DODGE: Action = new Action("Perfect Dodge", { input: Input.Dodge,
@@ -609,12 +629,12 @@ export function withForward(back: Action, fwd: Action): Action {
 export const SUCCESSFUL_DODGE_FORWARD: Action = new Action("Perfect Dodge - Forward", {
   input: Input.Dodge, resolve: () => forwardOf(pickInput(currentMember(), "perfectDodge")) });
 export const DEFAULT_JUMP = new Action("", {
-  inputPriority: -1, animFrames: 7, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 8,
+  inputPriority: -1, totalFrames: 7, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 8,
   castPosition: Position.Grounded, endPosition: Position.Midair, blocks: { input: 7 }, staminaRate: 0,
 });
 export const CAN_GLIDE = new Buff({ duration: 60 * 3 });
 export const GLIDE = new Action("Glide", {
-  inputPriority: -1, animFrames: 18, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 5,
+  inputPriority: -1, totalFrames: 18, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 5,
   castPosition: Position.Midair, holds: CAN_GLIDE, minStamina: STAMINA_TO_GLIDE, staminaRate: -300,
 });
 export const isPlainDodge = (a: Action): boolean => {

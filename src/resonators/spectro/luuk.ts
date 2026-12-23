@@ -13,6 +13,8 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { START } from "../../engine/def/markers.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1510.json" with { type: "json" };
 
 const BREACH_NEXT = new Buff({ name: "Luuk: Aureole Breach Next", lostOnSwap: true });
 const GLARE_NEXT = new Buff({ name: "Luuk: Aureole Glare Next", lostOnSwap: true });
@@ -31,12 +33,10 @@ const GAVEL_READY = new Buff({ name: "Luuk: Gavel of Earthshaker Ready", lostOnS
 function luukAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
-const HA = luukAction("Such is Light", { cast: Cast.Heavy, castStamina: -2500, castPosition: Position.Grounded,
-  endPosition: Position.Midair, animFrames: 60, animPriority: { 34: 0 }, castPriority: 2,
-  bullets: [{ hitFrame: 24, mv: 9126, energy: 135, concerto: 270, offtune: 4320,
-  forte1: 1350 }]});
+const HA = luukAction("Such is Light", timed(FRAMES["1510010 AM_AttackL"],
+  { cast: Cast.Heavy, castPosition: Position.Grounded, endPosition: Position.Midair }));
 const DC = luukAction("Such is Light", { cast: Cast.DodgeCounter,
-  castPosition: Position.Grounded, animFrames: 56, animPriority: { 0: 5 }, castPriority: 8,
+  castPosition: Position.Grounded, totalFrames: 56, animPriority: { 0: 5 }, castPriority: 8,
   bullets: [{ hitFrame: 50, mv: 25180, energy: 224, concerto: 746,
   offtune: 7120, forte1: 1113 }]});
 const STRAIN = { updateDebuffs: () => applyStrain() };
@@ -53,7 +53,7 @@ const aureole = (next: Buff | null, impale: boolean) => ({
     if (impale) applyCurrent(IMPALE_READY, 1);
   },
 });
-const MDC = luukAction("Such is Light (Mid-Air)", { cast: Cast.DodgeCounter, animFrames: 69,
+const MDC = luukAction("Such is Light (Mid-Air)", { cast: Cast.DodgeCounter, totalFrames: 69,
   castPosition: Position.Midair, animPriority: { 0: 5 }, castPriority: 8,
   bullets: [{ hitFrame: 37, mv: 25687, energy: 230, concerto: 760,
   offtune: 7360, forte1: 2300 }], updateBuffs: () => revokeCurrent(IMPALE_READY)
@@ -61,99 +61,43 @@ const MDC = luukAction("Such is Light (Mid-Air)", { cast: Cast.DodgeCounter, ani
 
 const SKILL_CD = new Cooldown({ frames: () => (isHeld(LK_S5) ? 60 * 6 : 60 * 8), charges: () => (isHeld(LK_S5) ? 3
   : 2) });
-const Skill = luukAction("Golden Reflux", { endPosition: Position.Midair, animFrames: 68, animPriority: { 68: 0 },
-  castPriority: 5, cooldown: SKILL_CD, cast: Cast.Skill,
-  bullets: [{ hitFrame: 46, mv: 20120, energy: 230, concerto: 460, offtune: 7360, forte1: 2300 }], ...STRAIN });
-const Ring = luukAction("Aureole of Execution: Ring", { animFrames: 81, castPriority: 5, cast: Cast.Skill,
-  type: Type.Basic, bullets: [
-    { hitFrame: 15, mv: 2656, energy: 96, concerto: 120, offtune: 1248, forte1: 390 },
-    { hitFrame: 21, mv: 2656, energy: 96, concerto: 120, offtune: 1248, forte1: 390 },
-    { hitFrame: 27, mv: 2656, energy: 96, concerto: 120, offtune: 1248, forte1: 390 },
-    { hitFrame: 33, mv: 2656, energy: 96, concerto: 120, offtune: 1248, forte1: 390 },
-    { hitFrame: 39, mv: 2656, energy: 96, concerto: 120, offtune: 1248, forte1: 390 },
-    { hitFrame: 46, mv: 8853, energy: 320, concerto: 400, offtune: 4160, forte1: 1300 },
-  ], inputPriority: 1, holds: RING_READY, ...aureole(BREACH_NEXT, true) });
-const Breach = luukAction("Aureole of Execution: Breach", { animFrames: 81, castPriority: 5, cast: Cast.Skill,
-  type: Type.Basic, bullets: [
-    { hitFrame: 33, mv: 9591, energy: 267, concerto: 334, offtune: 3440, forte1: 1075 },
-    { hitFrame: 39, mv: 9591, energy: 267, concerto: 334, offtune: 3440, forte1: 1075 },
-    { hitFrame: 45, mv: 9591, energy: 267, concerto: 334, offtune: 3440, forte1: 1075 },
-  ], inputPriority: 1, holds: BREACH_READY, ...aureole(GLARE_NEXT, true) });
+const Skill = luukAction("Golden Reflux", timed(FRAMES["1510601 AM_Skill01_Normal"], { endPosition: Position.Midair,
+  cooldown: SKILL_CD, cast: Cast.Skill, ...STRAIN }));
+const Ring = luukAction("Aureole of Execution: Ring", timed(FRAMES["1510104 AM_Weapon02_Skill01_Start"],
+  { cast: Cast.Skill, type: Type.Basic, inputPriority: 1, holds: RING_READY, ...aureole(BREACH_NEXT, true) }));
+const Breach = luukAction("Aureole of Execution: Breach", timed(FRAMES["1510204 AM_Weapon01_Skill01"],
+  { cast: Cast.Skill, type: Type.Basic, inputPriority: 1, holds: BREACH_READY, ...aureole(GLARE_NEXT, true) }));
 
-const BA1 = luukAction("Such is Light 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 31,
-  bullets: [
-    { hitFrame: 10, mv: 4056, energy: 60, concerto: 120, offtune: 1920, forte1: 600 },
-    { hitFrame: 21, mv: 4056, energy: 60, concerto: 120, offtune: 1920, forte1: 600 },
-  ]});
-const BA2 = luukAction("Such is Light 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 56,
-  bullets: [
-    { hitFrame: 8, mv: 6016, energy: 89, concerto: 178, offtune: 2848, forte1: 890 },
-    { hitFrame: 51, mv: 9024, energy: 134, concerto: 267, offtune: 4272, forte1: 1335 },
-  ]});
-const BA3 = luukAction("Such is Light 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC], animFrames: 56,
-  bullets: [
-    { hitFrame: 33, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 35, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 40, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 46, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 52, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 59, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 64, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 70, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 76, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 82, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 89, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 94, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 100, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 106, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 112, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 119, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 124, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 130, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 136, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 142, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 149, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 154, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 160, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 166, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 172, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 179, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 184, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 190, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 196, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-    { hitFrame: 202, commitFrame: 21, mv: 502, energy: 8, concerto: 15, offtune: 237, forte1: 75 },
-  ]});
-const BA4 = luukAction("Such is Light 4", { inputPriority: 1, after: [BA3], ...ARM_AUREOLE, animFrames: 39,
-  castPriority: 2, cast: Cast.Basic,
-  bullets: [{ hitFrame: 21, mv: 9633, energy: 143, concerto: 285, offtune: 4560, forte1: 1425 }]});
-const Glare = luukAction("Aureole of Execution: Glare", { animFrames: 106, animPriority: { 49: 0 }, castPriority: 5,
+const BA1 = luukAction("Such is Light 1", timed(FRAMES["1510001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = luukAction("Such is Light 2", timed(FRAMES["1510002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const BA3 = luukAction("Such is Light 3", timed(FRAMES["1510003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2, DC] }));
+const BA4 = luukAction("Such is Light 4", timed(FRAMES["1510004 AM_Attack04"], { inputPriority: 1, after: [BA3],
+  ...ARM_AUREOLE, cast: Cast.Basic }));
+const Glare = luukAction("Aureole of Execution: Glare", { totalFrames: 106, animPriority: { 49: 0 }, castPriority: 5,
   cast: Cast.Skill, type: Type.Basic, bullets: [
     { hitFrame: 50, mv: 35411, energy: 600, concerto: 1000, offtune: 7840, forte1: 2450,
       updateDebuffs: () => applyCurrent(GAVEL_READY, 1) },
   ], inputPriority: 1, holds: GLARE_READY, ...aureole(null, false) });
 
-const MA1 = luukAction("Such is Light 1", { cast: Cast.Basic, castPosition: Position.Midair, lacks: IMPALE_READY,
-  animFrames: 37, animPriority: { 25: 0 }, castPriority: 2,
-  bullets: [{ hitFrame: 10, mv: 5746, energy: 85, concerto: 170, offtune: 2720, forte1: 850 }]});
-const GoldenImpale = luukAction("Golden Impale", { cast: Cast.Skill, input: Input.Basic, inputPriority: 11,
-  holds: IMPALE_READY, updateBuffs: () => revokeCurrent(IMPALE_READY), animFrames: 68, animPriority: { 68: 0 },
-  castPriority: 5, type: Type.Basic, bullets: [{ hitFrame: 46, mv: 15547, energy: 230,
-    concerto: 460,
-  offtune: 7360, forte1: 2300 }]});
-const IchorDeposit = luukAction("Skill - Ichor Deposit", { animFrames: 0, node: Node.Skill, type: Type.Basic,
+const MA1 = luukAction("Such is Light 1", timed(FRAMES["1510101 AM_Weapon01_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Midair, lacks: IMPALE_READY }));
+const GoldenImpale = luukAction("Golden Impale", timed(FRAMES["1510601 AM_Skill01_Normal 5f7e078f"],
+  { cast: Cast.Skill, input: Input.Basic, inputPriority: 11, holds: IMPALE_READY, cooldown: undefined,
+    updateBuffs: () => revokeCurrent(IMPALE_READY), type: Type.Basic }));
+const IchorDeposit = luukAction("Skill - Ichor Deposit", { totalFrames: 0, node: Node.Skill, type: Type.Basic,
   bullets: [{ hitFrame: 0, mv: 15345 }]});
 
-const Gavel = luukAction("Gavel of Earthshaker", { cast: Cast.Basic, inputPriority: 11, castPosition: Position.Midair,
-  holds: GAVEL_READY, endPosition: Position.Grounded, animFrames: 41, animPriority: { 18: 6, 28: 3 }, castPriority: 2,
-  node: Node.Forte, bullets: [{ hitFrame: 26, mv: 30690, energy: 600,
-    offtune: 8080,
-    forte1: 2525 }], castConcerto: 1000, updateBuffs: () => {
+const Gavel = luukAction("Gavel of Earthshaker", timed(FRAMES["1510305 AM_Weapon01_Attack04_End"],
+  { cast: Cast.Basic, inputPriority: 11, castPosition: Position.Midair, holds: GAVEL_READY,
+      endPosition: Position.Grounded, node: Node.Forte, updateBuffs: () => {
     revokeCurrent(GAVEL_READY);
     addStamina(STAMINA_MAX);
-  }, updateDebuffs: () => queue(IchorDeposit)
-});
+  }, updateDebuffs: () => queue(IchorDeposit) }));
 
-const IchorBlade = luukAction("Forte - Ichor Blade", { animFrames: 357, node: Node.Forte, type: Type.Basic,
+const IchorBlade = luukAction("Forte - Ichor Blade", { totalFrames: 357, node: Node.Forte, type: Type.Basic,
   scaling: Scaling.Fixed, bullets: [
     { hitFrame: 60, mv: 971 },
     { hitFrame: 69, mv: 971 },
@@ -191,56 +135,27 @@ const IchorBlade = luukAction("Forte - Ichor Blade", { animFrames: 357, node: No
     { hitFrame: 357, mv: 970 },
   ]});
 
-const Liberation = luukAction("Rewritten in Winter's Margins", { cast: Cast.Liberation, endPosition: Position.Midair,
-  animFrames: 247, animPriority: { 250: 0 }, timestop: [0, 247], motionStop: [0, 247], cooldown: 60 * 25,
-  type: Type.Basic, bullets: [
-    { hitFrame: 230, mv: 74554, offtune: 50400 },
-    { hitFrame: 232, mv: 4971, offtune: 3360 },
-    { hitFrame: 234, commitFrame: 232, mv: 4971, offtune: 3360 },
-    { hitFrame: 237, commitFrame: 232, mv: 4971, offtune: 3360 },
-    { hitFrame: 239, commitFrame: 232, mv: 4971, offtune: 3360 },
-    { hitFrame: 242, commitFrame: 232, mv: 4971, offtune: 3360 },
-  ], castEnergy: -12500, updateBuffs: () => revokeCurrent(GAVEL_READY)
-});
+const Liberation = luukAction("Rewritten in Winter's Margins", timed(FRAMES["1510801 AM_Burst01"],
+  { cast: Cast.Liberation, endPosition: Position.Midair, type: Type.Basic,
+    updateBuffs: () => revokeCurrent(GAVEL_READY) }));
 
-const Intro = luukAction("Before Injection of Dawn", {
-  endPosition: Position.Midair, qteFrames: 23, animFrames: 75, blocks: { swap: 57 },
-    animPriority: { 73: 0 }, motionStop: [5, 25],
-  cast: Cast.Intro, bullets: [
-    { hitFrame: 27, mv: 7267, energy: 334, offtune: 3440 },
-    { hitFrame: 33, mv: 7267, energy: 334, offtune: 3440 },
-    { hitFrame: 39, mv: 7267, energy: 334, offtune: 3440, forte1: 10000 },
-  ], ...STRAIN,
-  // updateBuffs: () => applyCurrent(DAWNLIT_KEEP, 1),  // DAWNLIT_KEEP grants no stat and nothing reads it
-});
-const MA2 = luukAction("Scythe: Dissection 2", { cast: Cast.Basic, inputPriority: 1, after: [MA1, Intro],
-  castPosition: Position.Midair, animFrames: 27, animPriority: { 32: 0 }, castPriority: 2, bullets: [
-    { hitFrame: 11, mv: 2823, energy: 42, concerto: 75, offtune: 1200, forte1: 375 },
-    { hitFrame: 17, mv: 2823, energy: 42, concerto: 75, offtune: 1200, forte1: 375 },
-    { hitFrame: 27, mv: 3763, energy: 56, concerto: 100, offtune: 1600, forte1: 500 },
-  ]});
-const MA2R = luukAction("Scythe: Resection 2", { input: Input.Jump, after: [MA1, Intro], castPosition: Position.Midair,
-  animFrames: 30, animPriority: { 34: 0 }, castPriority: 2, cast: Cast.Basic, bullets: [
-    { hitFrame: 13, mv: 5042, energy: 75, concerto: 135, offtune: 2160, forte1: 675 },
-    { hitFrame: 30, mv: 5042, energy: 75, concerto: 135, offtune: 2160, forte1: 675 },
-  ], ...STRAIN });
-const MA3 = luukAction("Scythe: Dissection 3", { inputPriority: 1, after: [MA2, MA2R], castPosition: Position.Midair,
-  animFrames: 72, animPriority: { 0: 5, 52: 0 }, castPriority: 2, cast: Cast.Basic, bullets: [
-    { hitFrame: 8, mv: 4293, energy: 82, concerto: 119, offtune: 1896, forte1: 593 },
-    { hitFrame: 18, mv: 4293, energy: 82, concerto: 119, offtune: 1896, forte1: 593 },
-    { hitFrame: 64, mv: 5724, energy: 109, concerto: 158, offtune: 2528, forte1: 790 },
-  ], ...ARM_AUREOLE });
-const MA3R = luukAction("Scythe: Resection 3", { input: Input.Jump, after: [MA2, MA2R], castPosition: Position.Midair,
-  animFrames: 66, animPriority: { 0: 5, 55: 2, 66: 0 }, castPriority: 2, cast: Cast.Basic, bullets: [
-    { hitFrame: 14, mv: 7492, energy: 141, concerto: 208, offtune: 3320, forte1: 1038 },
-    { hitFrame: 47, mv: 7492, energy: 141, concerto: 208, offtune: 3320, forte1: 1038 },
-  ], ...STRAIN, ...ARM_AUREOLE });
-const MA4 = luukAction("Such is Light 4 Plunge", { cast: Cast.Basic, castStamina: -3000, inputPriority: 1,
-  castPosition: Position.Midair, after: [MA3, MA3R], endPosition: Position.Grounded, animFrames: 60,
-  animPriority: { 2: 3, 38: 3 }, castPriority: 2,
-  bullets: [{ hitFrame: 40, mv: 10478, energy: 155, concerto: 100, offtune: 4960, forte1: 1550 }]});
+const Intro = luukAction("Before Injection of Dawn", timed(FRAMES["1510701 AM_QTE"], {
+  endPosition: Position.Midair, cast: Cast.Intro, ...STRAIN,
+  // updateBuffs: () => applyCurrent(DAWNLIT_KEEP, 1), // DAWNLIT_KEEP grants no stat and nothing reads it
+}));
+const MA2 = luukAction("Scythe: Dissection 2", timed(FRAMES["1510102 AM_Weapon01_Attack02_Start"],
+  { cast: Cast.Basic, inputPriority: 1, after: [MA1, Intro], castPosition: Position.Midair }));
+const MA2R = luukAction("Scythe: Resection 2", timed(FRAMES["1510111 AM_Weapon02_Attack01"], { input: Input.Jump,
+  after: [MA1, Intro], castPosition: Position.Midair, cast: Cast.Basic, ...STRAIN }));
+const MA3 = luukAction("Scythe: Dissection 3", timed(FRAMES["1510103 AM_Weapon01_Attack03 ca655b52"],
+  { inputPriority: 1, after: [MA2, MA2R], castPosition: Position.Midair, cast: Cast.Basic, ...ARM_AUREOLE }));
+const MA3R = luukAction("Scythe: Resection 3", timed(FRAMES["1510112 AM_Weapon02_Attack02"], { input: Input.Jump,
+  after: [MA2, MA2R], castPosition: Position.Midair, cast: Cast.Basic, ...STRAIN, ...ARM_AUREOLE }));
+const MA4 = luukAction("Such is Light 4 Plunge", timed(FRAMES["1510401 AM_AirAttack_End"],
+  { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Midair, after: [MA3, MA3R],
+    endPosition: Position.Grounded }));
 const MA4Hold = MA4.onInput(Input.BasicHold, { castPosition: Position.Midair });
-const Outro = luukAction("Bow to the Last Light", { cast: Cast.Outro, animFrames: 0, type: Type.Outro,
+const Outro = luukAction("Bow to the Last Light", { cast: Cast.Outro, totalFrames: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 50000 }],
   updateBuffs: () => applyCurrent(GOLDEN_RULE)
 });
@@ -425,7 +340,7 @@ const MA23 = new ActionGroup([MA2, MA3]);
 const Jump23 = new ActionGroup([MA2R, MA3R]);
 
 const LK_ROTATION = new Rotation([
-  Intro, MA23.hit(2, DODGE), Ring.commit(0, DODGE), GoldenImpale,
+  Intro, MA23.hit(2, DODGE), Ring, GoldenImpale,
   MA123.hit(2, DODGE), Breach.commit(0, DODGE), GoldenImpale,
   MA123.hit(2, DODGE), Glare, Gavel,
   Liberation, Skill.insta(),
@@ -435,7 +350,7 @@ const LK_ROTATION = new Rotation([
 const LK_ROTATION_5LIB = new Rotation([
   START, BA1.insta(), Liberation, Skill, Skill, MA4Hold, SWAP,
   
-  Intro, MA23.hit(2, DODGE), Ring.commit(0, DODGE), GoldenImpale,
+  Intro, MA23.hit(2, DODGE), Ring, GoldenImpale,
   MA123.hit(2, DODGE), Breach.commit(0, DODGE), GoldenImpale,
   MA123.hit(2, DODGE), Glare, Gavel,
   Liberation, MA123.hit(2, DODGE), Ring.insta(),

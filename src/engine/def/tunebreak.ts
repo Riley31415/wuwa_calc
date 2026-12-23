@@ -2,7 +2,7 @@ import { Attribute, Cast, EnemyStat, Input, Position, Scaling, Stat, Type, Weapo
 import { Buff, Debuff, Gear } from "./gear.js";
 import type { BuffDef } from "./gear.js";
 import { Resonator, DEFAULT_PRESSES } from "./resonator.js";
-import { applied, currentCast, currentHit, runningAction, currentTeam, isCast, isType, hitting, lastHit, chainAs, nextPresses, currentMember, queue, queueEvent, applyEnemy, revokeEnemy, stacksOfEnemy, consume, addEnemyStat, addStat, getStat, triggeredAction } from "../hooks/context.js";
+import { applied, currentCast, currentHit, runningAction, currentTeam, isActive, isCast, isType, hitting, lastHit, chainAs, nextPresses, currentMember, queue, queueEvent, applyEnemy, revokeEnemy, stacksOfEnemy, consume, addEnemyStat, addStat, getStat, triggeredAction } from "../hooks/context.js";
 import type { State } from "../state/state.js";
 import { equip } from "../state/setup.js";
 import { Action, isPlainDodge } from "./action.js";
@@ -33,23 +33,12 @@ const TUNE_BREAK_QUEUED: Debuff = new Debuff({});
 
 export const TUNE_SHIFTABLE: Debuff = new Debuff({});
 
-// Both hold a real frame as their stack count, plus 1 so frame 0 still counts as held.
-const BREAK_AVAILABLE: Debuff = new Debuff({ maxStacks: 1e9 });
-const CLEAR_PENDING: Debuff = new Debuff({ maxStacks: 1e9 });
-const frameIn = (d: Debuff): number => stacksOfEnemy(d) - 1;
-function holdFrame(d: Debuff, frame: number): void {
-  revokeEnemy(d);
-  applyEnemy(d, Math.ceil(frame) + 1);
-}
-function availableAt(t: number): boolean {
-  const at = frameIn(BREAK_AVAILABLE), pending = frameIn(CLEAR_PENDING);
-  return at >= 0 && !(pending >= 0 && pending <= t && at <= pending);
-}
-function settleClear(t: number): void {
-  const pending = frameIn(CLEAR_PENDING);
-  if (pending < 0 || pending > t) return;
-  if (!availableAt(t)) revokeEnemy(BREAK_AVAILABLE);
-  revokeEnemy(CLEAR_PENDING);
+const BREAK_BUTTON: Debuff = new Debuff({ duration: 60 * 5 });
+function showButton(): void {
+  const team = currentTeam(), playing = currentMember().playing;
+  if (team.offtune < ENEMY_MAX_OFFTUNE) return;
+  if (playing && team.real < playing.realStarts + (playing.action.clearsBreak || 0)) return;
+  applyEnemy(BREAK_BUTTON, 1);
 }
 
 function anyShifting(): boolean {
@@ -59,7 +48,8 @@ function anyShifting(): boolean {
 
 function breakReady(behind: Readonly<Action>): boolean {
   const team = currentTeam();
-  if (team.offtune < ENEMY_MAX_OFFTUNE || stacksOfEnemy(TUNE_BREAK_QUEUED) || !availableAt(team.real)) return false;
+  if (team.offtune < ENEMY_MAX_OFFTUNE || stacksOfEnemy(TUNE_BREAK_QUEUED)) return false;
+  if (!stacksOfEnemy(BREAK_BUTTON)) return false;
   if (stacksOfEnemy(TUNE_SHIFTABLE) && !anyShifting()) return false;
   // waitFor() rows are all named "Wait ...": a wait is no press to break behind.
   if (behind.name.startsWith("Wait ")) return false;
@@ -115,10 +105,8 @@ export const TUNE_BREAK_ENEMY = new Resonator({
   updateBuffs: () => {
     const team = currentTeam(), t = team.real, press = currentCast(), placed = BREAK_FIGHTS.get(team);
     if (placed && !triggeredAction()) placed.presses++;
-    settleClear(t);
-    if (press.cast === Cast.Intro || press.blocks.morph > 0 || (press.timestop > 0 && press.timestopFrom === 0))
-      revokeEnemy(BREAK_AVAILABLE);
-    else if (press.timestop > 0) holdFrame(CLEAR_PENDING, t + press.timestopFrom);
+    if (press.clearsBreak !== false) revokeEnemy(BREAK_BUTTON);
+    else if (press.cast === Cast.PerfectDodge || (press.swapOut && stacksOfEnemy(BREAK_BUTTON))) showButton();
     if (!runningAction(TUNE_BREAK)) return;
     revokeEnemy(TUNE_BREAK_QUEUED);
     applyEnemy(TUNE_BREAK_COOLDOWN, 1);
@@ -129,10 +117,7 @@ export const TUNE_BREAK_ENEMY = new Resonator({
     }
   },
   updateDebuffs: () => {
-    if (!hitting()) return;
-    const team = currentTeam();
-    settleClear(team.real);
-    if (team.offtune >= ENEMY_MAX_OFFTUNE && currentHit().mv > 0) holdFrame(BREAK_AVAILABLE, team.real);
+    if (hitting() && isActive() && currentHit().offtune > 0) showButton();
   },
   breakFor: (behind) => (breakReady(behind) && !heldOff() ? breakPress() : null),
   takeBreak: () => {
@@ -145,7 +130,7 @@ export const TUNE_BREAK = new Action("Auto Generated", {
   element: Attribute.Physical, scaling: Scaling.Tune, cast: Cast.TuneBreak, type: Type.Break,
   input: Input.TuneBreak, minOfftune: ENEMY_MAX_OFFTUNE,
   bullets: [{ hitFrame: 90, mv: 160000 }], slot: TUNE_BREAK_ENEMY.name,
-  animFrames: 90, castPriority: 11, timestop: [0, 90], motionStop: [0, 70],
+  totalFrames: 90, castPriority: 11, timestop: [0, 90], motionStop: [0, 70],
   castOfftune: -ENEMY_MAX_OFFTUNE,
   endPosition: Position.Grounded,
   updateBuffs: () => chainAs(currentCast() as Action),
@@ -162,10 +147,10 @@ export const SWORD_BREAK: TuneBreakHit[] = [[30, 10000], [36, 10000, 30], [42, 1
   [72, 120000]];
 export const BROADBLADE_BREAK: TuneBreakHit[] = [[4, 17334], [26, 22666], [66, 120000]];
 
-export function tuneBreak(animFrames: number, noSwap: number, timestop: readonly [number, number],
+export function tuneBreak(totalFrames: number, noSwap: number, timestop: readonly [number, number],
     motionStop: readonly [number, number], bullets: TuneBreakHit[],
     animPriority = TUNE_BREAK.def.animPriority): Action {
-  const out = TUNE_BREAK.variant(TUNE_BREAK.label, { animFrames, blocks: { swap: noSwap }, animPriority, timestop,
+  const out = TUNE_BREAK.variant(TUNE_BREAK.label, { totalFrames, blocks: { swap: noSwap }, animPriority, timestop,
     motionStop, bullets: bullets.map(([hitFrame, mv, commitFrame]) => ({ hitFrame, mv, commitFrame })) });
   out.formOf = TUNE_BREAK;
   return out;

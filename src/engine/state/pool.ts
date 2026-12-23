@@ -10,6 +10,22 @@ export interface PoolSnapshot { list: Gear[]; counts: number[]; hooks: number[][
   progress: number[]; ticks: number[]; ticking: number; }
 const OWN_LIST = 1, OWN_COUNTS = 2, OWN_HOOKS = 4, OWN_GLOBAL = 8;
 let nextPoolIdx = 0;
+
+const changedInHit: Pool[] = [];
+export function openHit(): void {
+  for (const pool of changedInHit) pool.beforeHit = null;
+  changedInHit.length = 0;
+  ctx.inHit = true;
+}
+export function readBeforeHit(): void {
+  ctx.inHit = false;
+  for (const pool of changedInHit) pool.swapBeforeHit();
+}
+export function closeHit(): void {
+  for (const pool of changedInHit) pool.closeHit();
+  changedInHit.length = 0;
+}
+
 // Copy-on-write: a phase walks the arrays it captured while its hooks grant and revoke, so a
 // write to an array held elsewhere (`share()`) goes to a fresh copy.
 export class Pool {
@@ -221,6 +237,38 @@ export class Pool {
       this.progress[i] = progress;
     }
   }
+  beforeHit: { list: Gear[]; counts: number[]; hooks: number[][]; fns: (() => void)[][]; phases: number;
+    changed: { gear: Gear; at: number }[] } | null = null;
+  private noteChange(gear: Gear): void {
+    if (!this.beforeHit) {
+      const { list, counts, hooks, fns, phases } = this;
+      this.beforeHit = { list, counts, hooks, fns, phases, changed: [] };
+      this.share();
+      changedInHit.push(this);
+    }
+    for (const c of this.beforeHit.changed) if (c.gear === gear) return;
+    this.beforeHit.changed.push({ gear, at: this.pos(gear) + 1 });
+  }
+  swapBeforeHit(): void {
+    const other = this.beforeHit!;
+    const { list, counts, hooks, fns, phases } = this;
+    this.list = other.list; this.counts = other.counts; this.hooks = other.hooks; this.fns = other.fns;
+    this.phases = other.phases;
+    other.list = list; other.counts = counts; other.hooks = hooks; other.fns = fns; other.phases = phases;
+    this.share();
+    ctx.poolVersion++;
+    for (const c of other.changed) {
+      const k = c.gear.poolIdx, at = this.at[k]!;
+      if (c.gear.constantStatsFn && (at === 0) !== (c.at === 0)) ctx.constVersion++;
+      this.at[k] = c.at;
+      c.at = at;
+    }
+  }
+  closeHit(): void {
+    this.swapBeforeHit();
+    this.beforeHit = null;
+    if (this.dead > 32) this.compact();
+  }
   get(gear: Gear): number | undefined {
     const i = this.pos(gear);
     return i < 0 ? undefined : this.counts[i];
@@ -228,6 +276,7 @@ export class Pool {
   gears(): Gear[] { return this.list.filter((g, i) => this.pos(g) === i); }
 
   set(gear: Gear, n: number, refresh = true): void {
+    if (ctx.inHit) this.noteChange(gear);
     const i = this.pos(gear);
     if (i >= 0) {
       this.ownCounts()[i] = n;
@@ -268,28 +317,30 @@ export class Pool {
   delete(gear: Gear): void {
     const i = this.pos(gear);
     if (i < 0) return;
+    if (ctx.inHit) this.noteChange(gear);
     const w = this.write(gear);
     this.at[w] = 0;
     if (gear.constantStatsFn) ctx.constVersion++;
     if (gear.tickFn) this.ticking--;
-    if (gear.hookMask) {
-      for (let mask = gear.hookMask, p = 0; mask; mask >>= 1, p++) {
-        if (!(mask & 1)) continue;
-        this.ownPhase(p);
-        const hooks = this.hooks[p]!, at = hooks.indexOf(i);
-        if (at >= 0) {
-          removeAt(hooks, at);
-          removeAt(this.fns[p]!, at);
-        }
-        if (!hooks.length) this.phases &= ~(1 << p);
-      }
-    }
+    this.unhook(gear, i);
     ctx.poolVersion++;
     if (gear.globalEntry) {
       const hooks = this.ownGlobals(), at = hooks.indexOf(gear.globalEntry);
       if (at >= 0) removeAt(hooks, at);
     }
-    if (++this.dead > 32) this.compact();
+    if (++this.dead > 32 && !ctx.inHit) this.compact();
+  }
+  private unhook(gear: Gear, i: number): void {
+    for (let mask = gear.hookMask, p = 0; mask; mask >>= 1, p++) {
+      if (!(mask & 1)) continue;
+      this.ownPhase(p);
+      const hooks = this.hooks[p]!, at = hooks.indexOf(i);
+      if (at >= 0) {
+        removeAt(hooks, at);
+        removeAt(this.fns[p]!, at);
+      }
+      if (!hooks.length) this.phases &= ~(1 << p);
+    }
   }
   private compact(): void {
     const list: Gear[] = [], counts: number[] = [], expires: number[] = [], progress: number[] = [],

@@ -78,7 +78,7 @@ export function openWatch(state: State, steps: StepQueue, owner: TeamMember, pre
   if (next.input === Input.Auto && !(timing === Timing.Commit && bulletTarget(x, timing, timedFrame) === x.cutFrame)) {
     fail(`${timing} timing into ${next.name}, which plays itself as the animation ends — leave it at .commit()`);
   }
-  let last = Math.max(whole.animFrames, whole.blocks.swap, whole.lastHitDelay());
+  let last = Math.max(whole.totalFrames, whole.blocks.swap, whole.lastHitDelay());
   for (const h of state.timed)
     if (state.slots[h.slot] === owner && h.due > castAt) last = Math.max(last, h.due - castAt);
   if (next.swapOut) last = Math.max(last, state.noSwapUntil - castAt);
@@ -199,7 +199,7 @@ function quietFor(w: TransitionWatch): number {
   if (frozen > 0) return Math.min(q, frozen);
   q = Math.min(q, state.nextFreezeAfter(real) - real, state.motionFrom > real ? state.motionFrom - real : Infinity);
   const frame = state.frame;
-  q = Math.min(q, state.nextExpiry + 1 - frame, state.fightEnd - frame);
+  q = Math.min(q, state.nextExpiry - frame, state.fightEnd - frame);
   for (const s of w.owner.cooldowns.values()) if (s.next > frame && s.next - frame < q) q = s.next - frame;
   return q <= 1 ? q : Math.min(q, state.ticksIn());
 }
@@ -214,9 +214,9 @@ function readAhead(w: TransitionWatch, f: number): void {
   let g = f + 1;
   for (; g < end; g++) {
     w.available[g] = available;
-    w.castable[g] = given && x.freeForNext(next, g) === g && (!swapsOff || w.start + g >= state.noSwapUntil);
+    w.castable[g] = given && x.opensTo(next, g) && (!swapsOff || w.start + g >= state.noSwapUntil);
     w.mashSafe[g] = mashSafe;
-    if (w.breaks) w.breaks[g] = !!tb && x.freeForNext(tb, g) === g;
+    if (w.breaks) w.breaks[g] = !!tb && x.opensTo(tb, g);
     if (decideCut(w, g) !== null) {
       w.cutAhead = g;
       break;
@@ -266,43 +266,43 @@ function recordFrame(w: TransitionWatch, f: number): void {
   const isNext = !!given && root(given) === root(next);
   w.given = isNext;
   const swapsOff = next.swapOut;
-  const gate = x.freeForNext(next, f) === f && (!swapsOff || w.start + f >= w.state.noSwapUntil);
+  const gate = x.opensTo(next, f) && (!swapsOff || w.start + f >= w.state.noSwapUntil);
   w.available[f] = available;
   w.castable[f] = gate && isNext;
-  w.mashSafe[f] = given === null || isNext || !given.ready(owner) || x.freeForNext(given, f) !== f ||
+  w.mashSafe[f] = given === null || isNext || !given.ready(owner) || !x.opensTo(given, f) ||
     (swapsOff && w.start + f < w.state.noSwapUntil);
   if (w.dodges) {
     const dodge = dodgeFor(false, prev);
     const valid = dodge !== NO_VALID_DODGE;
     w.dodgeBy = valid ? dodge : null;
-    w.dodges[f] = valid && dodge.ready(owner) && x.freeForNext(dodge, f) === f;
+    w.dodges[f] = valid && dodge.ready(owner) && x.opensTo(dodge, f);
     const other = valid ? givesOn(owner, dodge.contest, prev) : null;
     w.dodgeMash[f] = !valid || other === null || root(other) === root(dodge) || !other.ready(owner) ||
-      x.freeForNext(other, f) !== f;
+      !x.opensTo(other, f);
   }
   const enemy = w.state.enemy.resonator;
   if (w.breaks && enemy?.breakFor) {
     const tb = asSource(enemy, () => enemy.breakFor!(w.whole));
     w.tb = tb;
-    w.breaks[f] = !!tb && x.freeForNext(tb, f) === f;
+    w.breaks[f] = !!tb && x.opensTo(tb, f);
   }
 }
 function decideCut(w: TransitionWatch, f: number): number | null {
   const t = w.timing, c = w.castable;
   if (w.next.input === Input.Auto) {
     w.inputDelay = 0;
-    return f >= w.whole.animFrames ? f : null;
+    return f >= w.whole.replayTo(w.next) ? f : null;
   }
   const b = w.breaks;
   const breakDelay = !b ? null
-    : cutsAt(f, t, w.target, null, true, w.whole.animFrames, w.whole.cutFrame, b, b, null);
+    : cutsAt(f, t, w.target, null, true, w.whole, w.next, b, b, null);
   if (breakDelay !== null) {
     w.breakAt = f;
     w.inputDelay = breakDelay;
     return f;
   }
-  const delay = cutsAt(f, t, w.target, holdFrom(w.x, w.next), w.swaps, w.whole.animFrames, w.whole.cutFrame, c,
-    w.available, w.mashSafe);
+  const delay = cutsAt(f, t, w.target, holdFrom(w.x, w.next), w.swaps, w.whole, w.next, c, w.available,
+    w.mashSafe);
   if (delay === null && w.dodges && freeDodge(w, f)) return f;
   if (delay === null) return null;
   w.inputDelay = delay;
@@ -327,8 +327,7 @@ function freeDodge(w: TransitionWatch, f: number): boolean {
     return false;
   }
   if (!dodge || !w.dodges![f]) return false;
-  const delay = cutsAt(f, t, w.target, null, false, w.whole.animFrames, w.whole.cutFrame, w.dodges!, w.dodges!,
-    w.dodgeMash);
+  const delay = cutsAt(f, t, w.target, null, false, w.whole, dodge, w.dodges!, w.dodges!, w.dodgeMash);
   if (delay === null) return false;
   w.dodges = null;
   const { state, owner, x, next } = w, swapsOff = next.swapOut;
@@ -336,10 +335,10 @@ function freeDodge(w: TransitionWatch, f: number): boolean {
   let own = Infinity;
   const ownFrom = holdFrom(x, next), dodgeFrom = holdFrom(dodge, next);
   for (let g = f + 1; g <= w.horizon; g++) {
-    c[g] = w.given && x.freeForNext(next, g) === g && (!swapsOff || w.start + g >= state.noSwapUntil);
+    c[g] = w.given && x.opensTo(next, g) && (!swapsOff || w.start + g >= state.noSwapUntil);
     a[g] = a[f]!;
     m[g] = m[f]!;
-    if (cutsAt(g, t, w.target, ownFrom, w.swaps, w.whole.animFrames, w.whole.cutFrame, c, a, m) !== null) {
+    if (cutsAt(g, t, w.target, ownFrom, w.swaps, w.whole, next, c, a, m) !== null) {
       own = g;
       break;
     }
@@ -350,12 +349,11 @@ function freeDodge(w: TransitionWatch, f: number): boolean {
   const ok = !!behind && root(behind) === root(next), mash = behind === null || ok || !behind.ready(owner);
   const dc: boolean[] = [], da: boolean[] = [], dm: boolean[] = [];
   let out = -1, after = 0;
-  for (let g = 0; f + g < own && g <= dodge.animFrames + P + HOLD_BUFFER; g++) {
-    dc[g] = ok && dodge.freeForNext(next, g) === g && (!swapsOff || w.start + f + g >= state.noSwapUntil);
+  for (let g = 0; f + g < own && g <= dodge.totalFrames + P + HOLD_BUFFER; g++) {
+    dc[g] = ok && dodge.opensTo(next, g) && (!swapsOff || w.start + f + g >= state.noSwapUntil);
     da[g] = ok;
     dm[g] = mash;
-    const d = cutsAt(g, Timing.Commit, dodge.cutFrame, dodgeFrom, w.swaps, dodge.animFrames, dodge.cutFrame, dc, da,
-      dm);
+    const d = cutsAt(g, Timing.Commit, dodge.cutFrame, dodgeFrom, w.swaps, dodge, next, dc, da, dm);
     if (d !== null) {
       out = g;
       after = d;
@@ -397,9 +395,9 @@ export function settleDodgeCheck(state: State, real = state.real): void {
     const given = available ? y : valid.find((a) => a.ready(owner)) ?? valid[0] ?? null;
     const isY = !!given && rootPress(given) === rootPress(y);
     c.available[f] = available;
-    c.castable[f] = isY && y.ready(owner) && x.freeForNext(y, f) === f &&
+    c.castable[f] = isY && y.ready(owner) && x.opensTo(y, f) &&
       (!swapsOff || c.start + f >= state.noSwapUntil);
-    c.mashSafe[f] = given === null || isY || !given.ready(owner) || x.freeForNext(given, f) !== f ||
+    c.mashSafe[f] = given === null || isY || !given.ready(owner) || !x.opensTo(given, f) ||
       (swapsOff && c.start + f < state.noSwapUntil);
   }
 }
@@ -412,8 +410,7 @@ export function checkWrittenDodge(state: State, pressed: Action, at: number): vo
     ? bulletTarget(c.x, c.timing, c.timedFrame) : c.x.cutFrame;
   const out = Math.round(at - c.start), swaps = swapsOut(c.y);
   for (let f = target; f <= out && f < c.castable.length; f++) {
-    if (cutsAt(f, c.timing, target, holdFrom(c.x, c.y), swaps, c.x.animFrames, c.x.cutFrame, c.castable, c.available,
-      c.mashSafe) === null)
+    if (cutsAt(f, c.timing, target, holdFrom(c.x, c.y), swaps, c.x, c.y, c.castable, c.available, c.mashSafe) === null)
       continue;
     throw new Error(
       `${c.owner.name}: ${c.pressed.name}, DODGE, ${c.y.name}: ${c.y.name} comes out at frame ${f} without the dodge, `
@@ -421,29 +418,29 @@ export function checkWrittenDodge(state: State, pressed: Action, at: number): vo
   }
 }
 // The frames from the input to its coming out at `f` (0: buffered), null where it doesn't.
-function cutsAt(f: number, t: Timing, target: number, held: number | null, swaps: boolean, anim: number,
-  lastCommit: number, castable: readonly boolean[], available: readonly boolean[], mashSafe: readonly boolean[] | null,
+function cutsAt(f: number, t: Timing, target: number, held: number | null, swaps: boolean, x: Action, next: Action,
+  castable: readonly boolean[], available: readonly boolean[], mashSafe: readonly boolean[] | null,
 ): number | null {
   const P = INPUT_PRECISION;
   if (f < target || !castable[f]) return null;
-  const atEnd = f === anim;
+  const total = x.totalFrames, replay = swaps ? total : x.replayTo(next), atReplay = f === replay;
   if (held !== null) {
     if (f - P - HOLD_BUFFER < Math.max(held, target - P - HOLD_BUFFER)) return null;
     let open = false;
     for (let g = Math.max(0, f - P); g < f; g++) if (castable[g]) open = true;
-    if (atEnd || (!open && f > anim)) return Math.min(f, P + HOLD_BUFFER);
+    if (atReplay || (!open && f >= total)) return Math.min(f, P + HOLD_BUFFER);
     return open && f >= target + P ? P + HOLD_BUFFER : null;
   }
   const p = f - P;
   if (p < 0) return null;
-  // A buffer only comes out at the animation's end, so being shut on the frame before the last
-  // commit is enough. Buffers coming out sooner would change this.
-  const shutAt = Math.max(0, Math.min(lastCommit, anim) - 1);
-  let precise = p >= target, buffered = !swaps && f >= anim && (!atEnd || !castable[shutAt]);
+  // A buffer only comes out on `replay`, so being shut on the frame before the last commit is
+  // enough. Buffers coming out sooner would change this.
+  const shutAt = Math.max(0, Math.min(x.cutFrame, replay) - 1);
+  let precise = p >= target, buffered = !swaps && (atReplay ? !castable[shutAt] : f >= total);
   for (let g = p; g < f && (precise || buffered); g++) {
     const open = g === 0 && t === Timing.Instant ? !!available[0] : !!castable[g];
     if (!open) precise = false;
-    if ((castable[g] && !atEnd) || (mashSafe !== null && !mashSafe[g])) buffered = false;
+    if ((castable[g] && !atReplay) || (mashSafe !== null && !mashSafe[g])) buffered = false;
   }
   return precise ? P : buffered ? 0 : null;
 }
@@ -455,8 +452,8 @@ function holdFrom(x: Action, next: Action): number | null {
 }
 function applyCut(state: State, w: TransitionWatch, cut: number): void {
   const brk = w.breakAt === cut, swaps = w.swaps && !brk;
-  const anim = w.whole.animFrames;
-  const wait = !swaps && !brk && !w.dodge && cut > anim + w.inputDelay ? cut - anim : 0, stop = cut - wait;
+  const total = w.whole.totalFrames;
+  const wait = !swaps && !brk && !w.dodge && cut > total + w.inputDelay ? cut - total : 0, stop = cut - wait;
   const row = w.row!, at = w.start + stop, held = w.start + w.horizon + 1;
   if (state.playsTo === held) state.playsTo = Math.max(w.playsToBefore === held ? w.start : w.playsToBefore, at);
   let last = at;
@@ -493,5 +490,5 @@ function applyCut(state: State, w: TransitionWatch, cut: number): void {
   if (cut <= INPUT_PRECISION && w.pressed.cast !== Cast.Jump) w.owner.position = w.standBefore;
   if (brk && state.lastOwn === row) state.breakCut = true;
 }
-const swapsOut = (next: Action): boolean => next.cast === Cast.Outro ? !next.animFrames
+const swapsOut = (next: Action): boolean => next.cast === Cast.Outro ? !next.totalFrames
   : next.plainSwap || next.timing === Timing.Background;

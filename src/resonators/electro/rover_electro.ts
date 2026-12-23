@@ -17,38 +17,30 @@ import { BLAZING_BRILLIANCE, RED_SPRING, UNSPOKEN_RUE } from "../../weapons/swor
 import { FEATHER_EDGE } from "../../weapons/battlepass.js";
 import { HSIN_RESONATOR } from "./hsin.js";
 import { START } from "../../engine/def/markers.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1310.json" with { type: "json" };
+
+const THUNDER_BANE_MV = 3977;
+// the data counts the Thunder Bane of each hit, which the kit queues itself
+const thrum = <T extends { hits: { mv?: number }[] }>(move: T): T =>
+  ({ ...move, hits: move.hits.filter(({ mv }) => mv !== THUNDER_BANE_MV) });
 
 function roverAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Electro, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = roverAction("Deterrence 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 22,
-  bullets: [{ hitFrame: 14, mv: 5108, energy: 92, concerto: 331, offtune: 2936, forte1: 612 }]});
-const ParryStance = roverAction("Parry Stance", { cast: Cast.Heavy, castStamina: -2000, animFrames: 10,
+const BA1 = roverAction("Deterrence 1", timed(FRAMES["1310001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const ParryStance = roverAction("Parry Stance", { cast: Cast.Heavy, castStamina: -2000, totalFrames: 10,
   castPriority: 2 });
-const Riposte = roverAction("Riposte Strike", { cast: Cast.Basic, inputPriority: 1, after: [ParryStance],
-  animFrames: 25, castPriority: 4,
-  bullets: [{ hitFrame: 12, mv: 5595, energy: 101, concerto: 362, offtune: 3216, forte1: 670 }]});
-const BA2 = roverAction("Deterrence 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1, Riposte], animFrames: 29,
-  bullets: [
-    { hitFrame: 12, mv: 2600, energy: 47, concerto: 169, offtune: 1495, forte1: 312 },
-    { hitFrame: 24, mv: 3900, energy: 71, concerto: 253, offtune: 2242, forte1: 468 },
-  ]});
-const DC = roverAction("Deterrence", { cast: Cast.DodgeCounter,
-  castPosition: Position.Grounded, animFrames: 29, castPriority: 8, bullets: [
-    { hitFrame: 12, mv: 7425, energy: 59, concerto: 211, offtune: 1868, forte1: 890 },
-    { hitFrame: 24, mv: 7425, energy: 59, concerto: 211, offtune: 1868, forte1: 890 },
-  ]});
-const BA3 = roverAction("Deterrence 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC], animFrames: 48,
-  bullets: [
-    { hitFrame: 30, mv: 1327, energy: 24, concerto: 86, offtune: 763, forte1: 159 },
-    { hitFrame: 36, commitFrame: 30, mv: 1327, energy: 24, concerto: 86, offtune: 763, forte1: 159 },
-    { hitFrame: 42, commitFrame: 30, mv: 1327, energy: 24, concerto: 86, offtune: 763, forte1: 159 },
-    { hitFrame: 48, commitFrame: 30, mv: 1327, energy: 24, concerto: 86, offtune: 763, forte1: 159 },
-    { hitFrame: 54, commitFrame: 30, mv: 1327, energy: 24, concerto: 86, offtune: 763, forte1: 159 },
-    { hitFrame: 60, commitFrame: 30, mv: 1327, energy: 24, concerto: 86, offtune: 763, forte1: 159 },
-    { hitFrame: 66, commitFrame: 30, mv: 1327, energy: 24, concerto: 86, offtune: 763, forte1: 159 },
-  ]});
+const Riposte = roverAction("Riposte Strike", timed(FRAMES["1310101 AM_Skill01_E"],
+  { cast: Cast.Basic, inputPriority: 1, after: [ParryStance] }));
+const BA2 = roverAction("Deterrence 2", timed(FRAMES["1310002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1, Riposte] }));
+const DC = roverAction("Deterrence", timed(FRAMES["1310030 AM_Attack02_LimitDodge"], { cast: Cast.DodgeCounter,
+  castPosition: Position.Grounded }));
+const BA3 = roverAction("Deterrence 3", timed(FRAMES["1310003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2, DC] }));
 
 const APEX_RESONANCE = new Buff({
   name: "Electro Rover: Apex Resonance",
@@ -57,149 +49,68 @@ const APEX_RESONANCE = new Buff({
   },
 });
 
-const Skill1 = roverAction("Thunderclap", { cast: Cast.Skill, animFrames: 30, animPriority: { 32: 2 }, castPriority: 4,
-  cooldown: 60 * 10, bullets: [
-    { hitFrame: 24, mv: 10020, energy: 567, concerto: 490, offtune: 2134, forte1: 445 },
-    { hitFrame: 30, mv: 10020, energy: 567, concerto: 490, offtune: 2134, forte1: 445 },
-  ]});
-const Skill2 = roverAction("Repel", { cast: Cast.Basic, inputPriority: 1, after: [Skill1], animFrames: 64,
-  node: Node.Skill, bullets: [
-    { hitFrame: 36, mv: 5612, energy: 101, concerto: 363, offtune: 3226, forte1: 672 },
-    { hitFrame: 49, mv: 8417, energy: 152, concerto: 545, offtune: 4839, forte1: 1008 },
-  ]});
-const MA = roverAction("Deterrence Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 45, animPriority: { 45: 2 }, castPriority: 6,
-  bullets: [{ hitFrame: 38, mv: 10494, energy: 189, concerto: 679, offtune: 6032, forte1: 1257 }]});
+const Skill1 = roverAction("Thunderclap", timed(FRAMES["1310011 AM_Attack11_2"],
+  { cast: Cast.Skill, cooldown: 60 * 10 }));
+const Skill2 = roverAction("Repel", timed(FRAMES["1310005 AM_Attack04_End"], { cast: Cast.Basic, inputPriority: 1,
+  after: [Skill1], node: Node.Skill }));
+const MA = roverAction("Deterrence Plunge", timed(FRAMES["1310020 AM_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
 
 const OVERSHOCK = { cast: Cast.Skill, cooldown: new Cooldown({ frames: 60 * 25 }), node: Node.Forte
 };
-const Overshock = roverAction("Overshock",{
-  inputPriority: 1, minForte1: 12000, animFrames: 122, blocks: { swap: 122 }, motionStop: [0, 122],
-    animPriority: { 122: 1 }, castPriority: 11,
-  ...OVERSHOCK, bullets: [
-    { hitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 28, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 34, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 40, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 46, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 52, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 58, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 104, mv: 42377, energy: 453, concerto: 549, offtune: 16392 },
-    { hitFrame: 114, mv: 42377, energy: 453, concerto: 549, offtune: 16392, forte1: -12000,
-      updateDebuffs: () => inflictElectroFlare(10) },
-  ],
-  updateBuffs: () => applyTeam(OVERSHOCK_ATK, 1),
-});
-const OvershockHold = roverAction("Overshock (Hold)", { input: Input.SkillHold, minConcerto: 6000,
-  minForte1: 12000,
-  animFrames: 122, blocks: { swap: 122 }, motionStop: [2, 122], animPriority: { 122: 1 }, castPriority: 11,
-  ...OVERSHOCK, bullets: [
-    { hitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 28, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 34, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 40, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 46, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 52, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 58, commitFrame: 22, mv: 8072, energy: 87, concerto: 105, offtune: 3123 },
-    { hitFrame: 104, mv: 42377, energy: 453, concerto: 549, offtune: 16392 },
-    { hitFrame: 107, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(RAGE_DRAIN, 1) },
-    { hitFrame: 114, mv: 42377, energy: 453, concerto: 549, offtune: 16392, forte1: -12000,
-      updateDebuffs: () => inflictElectroFlare(10) },
-  ], castConcerto: -6000, resetForte2: true,
-  castForte2: 10000,
-  updateBuffs: () => applyCurrent(APEX_RESONANCE, 1),
-});
-const BA4 = roverAction("Deterrence 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3, Overshock,
-  OvershockHold], animFrames: 78, bullets: [
-    { hitFrame: 54, mv: 7282, energy: 131, concerto: 471, offtune: 4186, forte1: 873 },
-    { hitFrame: 67, mv: 10922, energy: 197, concerto: 707, offtune: 6279, forte1: 1309 },
-  ]});
+const Overshock = roverAction("Overshock",timed(FRAMES["1310111 AM_Skill02_Air"], { inputPriority: 1, minForte1: 12000,
+  ...OVERSHOCK, updateBuffs: () => applyTeam(OVERSHOCK_ATK, 1),
+  bullets: [{ hit: 9, updateDebuffs: () => inflictElectroFlare(10), forte1: -12000 }] }));
+const OvershockHold = roverAction("Overshock (Hold)", timed(FRAMES["1310112 AM_Skill02_Air"], { input: Input.SkillHold,
+  minConcerto: 6000, minForte1: 12000, ...OVERSHOCK, resetForte2: true, castForte2: 10000,
+  updateBuffs: () => applyCurrent(APEX_RESONANCE, 1), bullets: [{ hit: 9, updateDebuffs: () => inflictElectroFlare(10),
+  forte1: -12000 }, { hitFrame: 107, element: null, type: null, subtype: null,
+  updateDebuffs: () => applyCurrent(RAGE_DRAIN, 1) }] }));
+const BA4 = roverAction("Deterrence 4", timed(FRAMES["1310004 AM_Attack04_End"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3, Overshock,
+  OvershockHold] }));
 
-const ThrumSpectro1 = roverAction("Thrum of All Sounds: Spectro 1", { cast: Cast.Skill, inputPriority: 1,
-  castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 21, animPriority: { 21: 2 },
-  castPriority: 2, bullets: [{ hitFrame: 14, mv: 9912, energy: 90, concerto: 323, offtune: 7160, forte2: 394 }],
-  node: Node.Forte, element: Attribute.Spectro, hitGlobal: () => queue(ThunderBane) });
-const ThrumSpectro2 = roverAction("Thrum of All Sounds: Spectro 2", { cast: Cast.Skill, inputPriority: 2,
-  after: [ThrumSpectro1], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 50,
-  animPriority: { 43: 2 }, castPriority: 3, node: Node.Forte, element: Attribute.Spectro,
-  hitGlobal: () => queue(ThunderBane), bullets: [
-    { hitFrame: 14, mv: 4906, energy: 55, concerto: 197, offtune: 4374, forte2: 241 },
-    { hitFrame: 35, mv: 4906, energy: 55, concerto: 197, offtune: 4374, forte2: 241 },
-    { hitFrame: 64, commitFrame: 23, mv: 6541, energy: 73, concerto: 263, offtune: 5832, forte2: 321 },
-  ]});
-const ThrumSpectro3 = roverAction("Thrum of All Sounds: Spectro 3", { cast: Cast.Skill, inputPriority: 2,
-  after: [ThrumSpectro2], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 42,
-  animPriority: { 50: 0 }, castPriority: 2, node: Node.Forte, element: Attribute.Spectro,
-  hitGlobal: () => queue(ThunderBane), bullets: [
-    { hitFrame: 7, mv: 10206, energy: 87, concerto: 311, offtune: 6902, forte2: 380 },
-    { hitFrame: 35, mv: 15308, energy: 130, concerto: 466, offtune: 10352, forte2: 570 },
-  ]});
-const ThrumHavoc1 = roverAction("Thrum of All Sounds: Havoc 1", { cast: Cast.Skill, inputPriority: 2,
-  after: [ThrumSpectro3], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 47,
-  animPriority: { 47: 0 }, castPriority: 2, node: Node.Forte, element: Attribute.Havoc,
-  hitGlobal: () => queue(ThunderBane), bullets: [
-    { hitFrame: 15, mv: 1498, energy: 20, concerto: 72, offtune: 1592, forte2: 88 },
-    { hitFrame: 21, commitFrame: 15, mv: 1498, energy: 20, concerto: 72, offtune: 1592, forte2: 88 },
-    { hitFrame: 27, commitFrame: 15, mv: 1498, energy: 20, concerto: 72, offtune: 1592, forte2: 88 },
-    { hitFrame: 40, mv: 10482, energy: 140, concerto: 502, offtune: 11144, forte2: 614 },
-  ]});
-const ThrumHavoc2 = roverAction("Thrum of All Sounds: Havoc 2", { cast: Cast.Skill, inputPriority: 2,
-  after: [ThrumHavoc1], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 49,
-  animPriority: { 50: 0 }, castPriority: 2, node: Node.Forte, element: Attribute.Havoc,
-  hitGlobal: () => queue(ThunderBane), bullets: [
-    { hitFrame: 6, mv: 1383, energy: 22, concerto: 79, offtune: 1738, forte2: 96 },
-    { hitFrame: 10, commitFrame: 6, mv: 1383, energy: 22, concerto: 79, offtune: 1738, forte2: 96 },
-    { hitFrame: 13, commitFrame: 6, mv: 1383, energy: 22, concerto: 79, offtune: 1738, forte2: 96 },
-    { hitFrame: 17, commitFrame: 6, mv: 1383, energy: 22, concerto: 79, offtune: 1738, forte2: 96 },
-    { hitFrame: 21, mv: 8298, energy: 131, concerto: 470, offtune: 10428, forte2: 574 },
-  ]});
-const ThrumHavoc3 = roverAction("Thrum of All Sounds: Havoc 3", { cast: Cast.Skill, inputPriority: 2,
-  after: [ThrumHavoc2], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, animFrames: 68,
-  animPriority: { 68: 1 }, castPriority: 2, node: Node.Forte, element: Attribute.Havoc,
-  hitGlobal: () => queue(ThunderBane), bullets: [
-    { hitFrame: 8, mv: 6251, energy: 87, concerto: 312, offtune: 6913, forte2: 381 },
-    { hitFrame: 49, mv: 6251, energy: 87, concerto: 312, offtune: 6913, forte2: 381 },
-    { hitFrame: 67, commitFrame: 49, mv: 2084, energy: 29, concerto: 104, offtune: 2305, forte2: 127 },
-    { hitFrame: 70, commitFrame: 49, mv: 2084, energy: 29, concerto: 104, offtune: 2305, forte2: 127 },
-    { hitFrame: 73, commitFrame: 49, mv: 2084, energy: 29, concerto: 104, offtune: 2305, forte2: 127 },
-    { hitFrame: 76, commitFrame: 49, mv: 2084, energy: 29, concerto: 104, offtune: 2305, forte2: 127 },
-  ]});
+const ThrumSpectro1 = roverAction("Thrum of All Sounds: Spectro 1", timed(thrum(FRAMES["1310125 AM_Skill02_Light_A3"]),
+  { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE,
+  node: Node.Forte, element: Attribute.Spectro, hitGlobal: () => queue(ThunderBane) }));
+const ThrumSpectro2 = roverAction("Thrum of All Sounds: Spectro 2", timed(thrum(FRAMES["1310117 AM_Skill02_Light_A1"]),
+  { cast: Cast.Skill, inputPriority: 2, after: [ThrumSpectro1], castPosition: Position.Grounded, minForte2: 1,
+  holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Spectro, hitGlobal: () => queue(ThunderBane) }));
+const ThrumSpectro3 = roverAction("Thrum of All Sounds: Spectro 3", timed(thrum(FRAMES["1310118 AM_Skill02_Light_A2"]),
+  { cast: Cast.Skill, inputPriority: 2, after: [ThrumSpectro2], castPosition: Position.Grounded, minForte2: 1,
+  holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Spectro, hitGlobal: () => queue(ThunderBane) }));
+const ThrumHavoc1 = roverAction("Thrum of All Sounds: Havoc 1", timed(thrum(FRAMES["1310119 AM_Skill02_Dark_A1"]),
+  { cast: Cast.Skill, inputPriority: 2, after: [ThrumSpectro3], castPosition: Position.Grounded, minForte2: 1,
+  holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) }));
+const ThrumHavoc2 = roverAction("Thrum of All Sounds: Havoc 2", timed(thrum(FRAMES["1310120 AM_Skill02_Dark_A2"]),
+  { cast: Cast.Skill, inputPriority: 2, after: [ThrumHavoc1], castPosition: Position.Grounded, minForte2: 1,
+  holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) }));
+const ThrumHavoc3 = roverAction("Thrum of All Sounds: Havoc 3", timed(thrum(FRAMES["1310121 AM_Skill02_Dark_A3"]),
+  { cast: Cast.Skill, inputPriority: 2, after: [ThrumHavoc2], castPosition: Position.Grounded, minForte2: 1,
+  holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) }));
 const ThrumAeroLeap = roverAction("Thrum of All Sounds: Aero (Hold)", { cast: Cast.Skill, input: Input.SkillHold,
-  castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, endPosition: Position.Midair, animFrames: 28,
+  castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, endPosition: Position.Midair, totalFrames: 28,
   animPriority: { 47: 2 }, castPriority: 2,
   bullets: [{ hitFrame: 20, mv: 15809, energy: 128, concerto: 459, offtune: 10200, forte2: 561 }], node: Node.Forte,
   element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) });
-const ThrumAeroPlunge = roverAction("Thrum of All Sounds: Aero (Plunge)", { cast: Cast.Skill, input: Input.SkillHold,
-  castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, endPosition: Position.Grounded, animFrames: 50,
-  animPriority: { 50: 1 }, castPriority: 2,
-  bullets: [{ hitFrame: 38, mv: 28248, energy: 208, concerto: 748, offtune: 16613, forte2: 914 }], node: Node.Forte,
-  element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) });
-const ThrumAeroFinal = roverAction("Thrum of All Sounds: Silencing Blade", { cast: Cast.Skill, inputPriority: 2,
-  after: [ThrumHavoc3, ThrumAeroPlunge], castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE,
-  animFrames: 102, animPriority: { 107: 2 }, castPriority: 2, node: Node.Forte, element: Attribute.Aero,
-  hitGlobal: () => queue(ThunderBane), bullets: [
-    { hitFrame: 6, mv: 4707, energy: 46, concerto: 165, offtune: 3657, forte2: 202 },
-    { hitFrame: 11, mv: 4707, energy: 46, concerto: 165, offtune: 3657, forte2: 202 },
-    { hitFrame: 17, mv: 4707, energy: 46, concerto: 165, offtune: 3657, forte2: 202 },
-    { hitFrame: 22, mv: 4707, energy: 46, concerto: 165, offtune: 3657, forte2: 202 },
-    { hitFrame: 27, mv: 4707, energy: 46, concerto: 165, offtune: 3657, forte2: 202 },
-    { hitFrame: 77, mv: 23533, energy: 229, concerto: 823, offtune: 18283, forte2: 1006 },
-  ]});
+const ThrumAeroPlunge = roverAction("Thrum of All Sounds: Aero (Plunge)",
+  timed([FRAMES["1310113 AM_Skill02_Wind_A_Start"], thrum(FRAMES["1310113 AM_Skill02_Wind_A_End midair"])],
+  { cast: Cast.Skill, input: Input.SkillHold, castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE,
+  endPosition: Position.Grounded, node: Node.Forte, element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) }));
+const ThrumAeroFinal = roverAction("Thrum of All Sounds: Silencing Blade",
+  timed([thrum(FRAMES["1310126 AM_Skill02_Wind_A3"]), thrum(FRAMES["1310126 AM_Skill02_Wind_A4"])],
+  { cast: Cast.Skill, inputPriority: 2, after: [ThrumHavoc3, ThrumAeroPlunge], castPosition: Position.Grounded,
+  minForte2: 1, holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Aero,
+  hitGlobal: () => queue(ThunderBane) }));
 
 const ThunderBane = roverAction("Forte Skill - Thunder Bane", { node: Node.Forte, type: Type.Skill,
-  bullets: [{ hitFrame: 2, mv: 3977 }] });
+  bullets: [{ hitFrame: 2, mv: THUNDER_BANE_MV }] });
 
-const Liberation = roverAction("Ultimate Tactics", { cast: Cast.Liberation, animFrames: 224,
-  bullets: [{ hitFrame: 190, mv: 119286, offtune: 57600 }], timestop: [0, 224], motionStop: [0, 224], cooldown: 60 * 25,
-  castEnergy: -12500 });
-const Intro = roverAction("Thunderous Fury", { cast: Cast.Intro, qteFrames: 70,
-  animFrames: 72, blocks: { swap: 72 }, motionStop: [5, 37], bullets: [
-    { hitFrame: 44, mv: 3341, energy: 60, concerto: 216, offtune: 1920, forte1: 1060 },
-    { hitFrame: 50, commitFrame: 44, mv: 3341, energy: 60, concerto: 216, offtune: 1920, forte1: 1060 },
-    { hitFrame: 68, mv: 10021, energy: 180, concerto: 648, offtune: 5760, forte1: 3180 },
-  ], updateBuffs: () => revokeTeam(OVERSHOCK_ATK)
-});
-const Outro = roverAction("Rumbling Thunders", { cast: Cast.Outro, animFrames: 0,
+const Liberation = roverAction("Ultimate Tactics", timed(FRAMES["1310200 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 25 }));
+const Intro = roverAction("Thunderous Fury", timed(FRAMES["1310300 AM_SkillQte"],
+  { cast: Cast.Intro, updateBuffs: () => revokeTeam(OVERSHOCK_ATK) }));
+const Outro = roverAction("Rumbling Thunders", { cast: Cast.Outro, totalFrames: 0,
   resetForte2: true, updateBuffs: () => queueQTE(ELECTRO_CORE)
 });
 
@@ -296,34 +207,26 @@ const ROVER_ELECTRO_TALENTS = new Talent({
 
 
 
-const ThrumMaHavoc1 = roverAction("Thrum of All Sounds: Havoc 1 (Mid-Air)", { cast: Cast.Skill, inputPriority: 1,
-  castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, animFrames: 14, animPriority: { 14: 1 },
-  castPriority: 2, node: Node.Forte,
-  bullets: [{ hitFrame: 12, mv: 5063, energy: 59, concerto: 210, offtune: 4660, forte2: 256 }],
-  element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) });
-const ThrumMaHavoc2 = roverAction("Thrum of All Sounds: Havoc 2 (Mid-Air)", { cast: Cast.Skill, inputPriority: 2,
-  after: [ThrumMaHavoc1], castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, animFrames: 17,
-  animPriority: { 16: 1 }, castPriority: 2, node: Node.Forte,
-  bullets: [{ hitFrame: 12, mv: 6382, energy: 67, concerto: 241, offtune: 5340, forte2: 294 }],
-  element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) });
-const ThrumMaHavoc3 = roverAction("Thrum of All Sounds: Havoc 3 (Mid-Air)", { cast: Cast.Skill, inputPriority: 2,
-  after: [ThrumMaHavoc2], castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, animFrames: 48,
-  animPriority: { 48: 1 }, castPriority: 2, node: Node.Forte, element: Attribute.Havoc,
-  hitGlobal: () => queue(ThunderBane), bullets: [
-    { hitFrame: 9, mv: 9151, energy: 68, concerto: 243, offtune: 5395, forte2: 297 },
-    { hitFrame: 19, mv: 9151, energy: 68, concerto: 243, offtune: 5395, forte2: 297 },
-    { hitFrame: 34, mv: 9428, energy: 70, concerto: 251, offtune: 5558, forte2: 306 },
-  ]});
-const ThrumMaAero1 = roverAction("Thrum of All Sounds: Aero 1 (Mid-Air)", { cast: Cast.Skill, inputPriority: 2,
-  after: [ThrumMaHavoc3], castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, animFrames: 19,
-  animPriority: { 19: 0 }, castPriority: 2,
-  bullets: [{ hitFrame: 11, mv: 8461, energy: 81, concerto: 289, offtune: 6412, forte2: 353 }], node: Node.Forte,
-  element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) });
-const ThrumMaAero2 = roverAction("Thrum of All Sounds: Aero 2 (Mid-Air)", { cast: Cast.Skill, inputPriority: 2,
-  after: [ThrumMaAero1], castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, animFrames: 21,
-  animPriority: { 21: 0 }, castPriority: 2,
-  bullets: [{ hitFrame: 16, mv: 9741, energy: 89, concerto: 319, offtune: 7072, forte2: 389 }], node: Node.Forte,
-  element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) });
+const ThrumMaHavoc1 = roverAction("Thrum of All Sounds: Havoc 1 (Mid-Air)",
+  timed(thrum(FRAMES["1310122 AM_Skill02_Dark_Air1"]), { cast: Cast.Skill, inputPriority: 1,
+  castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Havoc,
+  hitGlobal: () => queue(ThunderBane) }));
+const ThrumMaHavoc2 = roverAction("Thrum of All Sounds: Havoc 2 (Mid-Air)",
+  timed(thrum(FRAMES["1310123 AM_Skill02_Dark_Air2"]), { cast: Cast.Skill, inputPriority: 2, after: [ThrumMaHavoc1],
+  castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Havoc,
+  hitGlobal: () => queue(ThunderBane) }));
+const ThrumMaHavoc3 = roverAction("Thrum of All Sounds: Havoc 3 (Mid-Air)",
+  timed(thrum(FRAMES["1310124 AM_Skill02_Dark_Air3"]), { cast: Cast.Skill, inputPriority: 2, after: [ThrumMaHavoc2],
+  castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Havoc,
+  hitGlobal: () => queue(ThunderBane) }));
+const ThrumMaAero1 = roverAction("Thrum of All Sounds: Aero 1 (Mid-Air)",
+  timed(thrum(FRAMES["1310114 AM_Skill02_Wind_A1"]), { cast: Cast.Skill, inputPriority: 2, after: [ThrumMaHavoc3],
+  castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Aero,
+  hitGlobal: () => queue(ThunderBane) }));
+const ThrumMaAero2 = roverAction("Thrum of All Sounds: Aero 2 (Mid-Air)",
+  timed(thrum(FRAMES["1310115 AM_Skill02_Wind_A2"]), { cast: Cast.Skill, inputPriority: 2, after: [ThrumMaAero1],
+  castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Aero,
+  hitGlobal: () => queue(ThunderBane) }));
 const ThrumAeroPlungeStage = ThrumAeroPlunge.variant(ThrumAeroPlunge.label, { input: Input.Skill, inputPriority: 2,
   after: [ThrumMaAero2], castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE });
 ThrumAeroPlungeStage.formOf = ThrumAeroPlunge;

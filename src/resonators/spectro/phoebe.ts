@@ -15,6 +15,10 @@ import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON } from "../../echoes/jinzhou.
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timedAs } from "../timed.js";
+import FRAMES from "../../../import/1506.json" with { type: "json" };
+
+const timed = timedAs({ forte1: null });
 
 const ABSOLUTION = new Buff({ name: "Phoebe: Absolution" });
 const CONFESSION = new Buff({ name: "Phoebe: Confession" });
@@ -30,120 +34,53 @@ function phoebeAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = phoebeAction("O Come Divine Light 1", { cast: Cast.Basic, castPosition: Position.Grounded,
-  lacks: RING_OF_MIRRORS, animFrames: 26,
-  bullets: [{ hitFrame: 16, mv: 2953, energy: 100, concerto: 199, offtune: 3184 }]});
-const BA2 = phoebeAction("O Come Divine Light 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 33,
-  bullets: [
-    { hitFrame: 16, mv: 2237, energy: 60, concerto: 120, offtune: 1920 },
-    { hitFrame: 26, mv: 2734, energy: 74, concerto: 147, offtune: 2347 },
-  ]});
-const BA3 = phoebeAction("O Come Divine Light 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 60,
-  bullets: [
-    { hitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
-    { hitFrame: 42, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
-    { hitFrame: 48, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
-    { hitFrame: 54, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
-    { hitFrame: 60, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
-    { hitFrame: 66, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
-    { hitFrame: 72, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
-    { hitFrame: 78, commitFrame: 36, mv: 1424, energy: 37, concerto: 73, offtune: 1164 },
-  ], updateBuffs: () => readyStarflash()});
-const DC = phoebeAction("O Come Divine Light", { cast: Cast.DodgeCounter,
-  animFrames: 60, castPriority: 2, bullets: [
-    { hitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
-    { hitFrame: 42, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
-    { hitFrame: 48, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
-    { hitFrame: 54, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
-    { hitFrame: 60, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
-    { hitFrame: 66, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
-    { hitFrame: 72, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
-    { hitFrame: 78, commitFrame: 36, mv: 2158, energy: 56, concerto: 111, offtune: 1764 },
-  ], updateBuffs: () => readyStarflash()});
-const MA = phoebeAction("O Come Divine Light", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 111, animPriority: { 8: 3 }, castPriority: 6, bullets: [
-    { hitFrame: 37, mv: 4623, energy: 150, concerto: 300, offtune: 4800 },
-    { hitFrame: 62, mv: 4623, energy: 150, concerto: 300, offtune: 4800 },
-  ]});
-const HA = phoebeAction("O Come Divine Light", { cast: Cast.Heavy, castStamina: -2500, minForte2: 1,
-  lacks: STARFLASH_READY, animFrames: 61, castPriority: 2, bullets: [
-    { hitFrame: 40, mv: 4135, energy: 70, concerto: 139, offtune: 2218 },
-    { hitFrame: 49, commitFrame: 40, mv: 4135, energy: 70, concerto: 139, offtune: 2218 },
-    { hitFrame: 58, commitFrame: 40, mv: 4135, energy: 70, concerto: 139, offtune: 2218 },
-    { hitFrame: 67, commitFrame: 40, mv: 4135, energy: 70, concerto: 139, offtune: 2218 },
-  ]});
+const BA1 = phoebeAction("O Come Divine Light 1", timed(FRAMES["1506001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, lacks: RING_OF_MIRRORS }));
+const BA2 = phoebeAction("O Come Divine Light 2", timed(FRAMES["1506002 AM_Attack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1] }));
+const BA3 = phoebeAction("O Come Divine Light 3", timed(FRAMES["1506003 AM_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2], updateBuffs: () => readyStarflash() }));
+const DC = phoebeAction("O Come Divine Light", timed(FRAMES["1506031 AM_Move_Attack"], { cast: Cast.DodgeCounter,
+  updateBuffs: () => readyStarflash() }));
+const MA = phoebeAction("O Come Divine Light", timed(FRAMES["1506020 AM_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
+const HA = phoebeAction("O Come Divine Light", timed(FRAMES["1506011 AM_Attack_Hold"],
+  { cast: Cast.Heavy, minForte2: 1, lacks: STARFLASH_READY }));
 
-const CBA1 = phoebeAction("Chamuel's Star 1", { cast: Cast.Basic, castPosition: Position.Grounded,
-  holds: RING_OF_MIRRORS, animFrames: 22,
-  bullets: [{ hitFrame: 18, mv: 5935, energy: 100, concerto: 199, offtune: 3184 }]});
-const CBA2 = phoebeAction("Chamuel's Star 2", { cast: Cast.Basic, inputPriority: 1, after: [CBA1],
-  holds: RING_OF_MIRRORS, animFrames: 32, bullets: [
-    { hitFrame: 12, commitFrame: 0, mv: 3977, energy: 67, concerto: 134, offtune: 2134 },
-    { hitFrame: 120, commitFrame: 0, mv: 3977, energy: 67, concerto: 134, offtune: 2134 },
-  ]});
-const CBA3 = phoebeAction("Chamuel's Star 3", { cast: Cast.Basic, inputPriority: 1, after: [CBA2],
-  holds: RING_OF_MIRRORS, animFrames: 61, bullets: [
-    { hitFrame: 36, commitFrame: 0, mv: 2893, energy: 49, concerto: 97, offtune: 1552 },
-    { hitFrame: 42, commitFrame: 0, mv: 2893, energy: 49, concerto: 97, offtune: 1552 },
-    { hitFrame: 48, commitFrame: 0, mv: 2893, energy: 49, concerto: 97, offtune: 1552 },
-    { hitFrame: 54, commitFrame: 0, mv: 2893, energy: 49, concerto: 97, offtune: 1552 },
-    { hitFrame: 60, commitFrame: 0, mv: 2893, energy: 49, concerto: 97, offtune: 1552 },
-    { hitFrame: 66, commitFrame: 0, mv: 2893, energy: 49, concerto: 97, offtune: 1552 },
-  ], updateBuffs: () => readyStarflash()});
-const CDC = phoebeAction("Chamuel's Star", { cast: Cast.DodgeCounter,
-  holds: RING_OF_MIRRORS, animFrames: 60, castPriority: 2, bullets: [
-    { hitFrame: 36, commitFrame: 0, mv: 4384, energy: 74, concerto: 147, offtune: 2352 },
-    { hitFrame: 42, commitFrame: 0, mv: 4384, energy: 74, concerto: 147, offtune: 2352 },
-    { hitFrame: 48, commitFrame: 0, mv: 4384, energy: 74, concerto: 147, offtune: 2352 },
-    { hitFrame: 54, commitFrame: 0, mv: 4384, energy: 74, concerto: 147, offtune: 2352 },
-    { hitFrame: 60, commitFrame: 0, mv: 4384, energy: 74, concerto: 147, offtune: 2352 },
-    { hitFrame: 66, commitFrame: 0, mv: 4384, energy: 74, concerto: 147, offtune: 2352 },
-  ], updateBuffs: () => readyStarflash()});
+const CBA1 = phoebeAction("Chamuel's Star 1", timed(FRAMES["1506004 AM_Attack01Ex"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, holds: RING_OF_MIRRORS }));
+const CBA2 = phoebeAction("Chamuel's Star 2", timed(FRAMES["1506005 AM_Attack02Ex"],
+  { cast: Cast.Basic, inputPriority: 1, after: [CBA1], holds: RING_OF_MIRRORS }));
+const CBA3 = phoebeAction("Chamuel's Star 3", timed(FRAMES["1506006 AM_Attack03Ex"],
+  { cast: Cast.Basic, inputPriority: 1, after: [CBA2], holds: RING_OF_MIRRORS, updateBuffs: () => readyStarflash() }));
+const CDC = phoebeAction("Chamuel's Star", timed(FRAMES["1506032 AM_Move_AttackEx"], { cast: Cast.DodgeCounter,
+  holds: RING_OF_MIRRORS, updateBuffs: () => readyStarflash() }));
 const CBA123 = new ActionGroup([CBA1, CBA2, CBA3]);
 
-const Skill = phoebeAction("To Where Light Shines", { cast: Cast.Skill, animFrames: 70, castPriority: 3,
-  cooldown: 60 * 12, bullets: [
-    { hitFrame: 37, commitFrame: 0, mv: 6263, energy: 57, concerto: 114, offtune: 3360 },
-    { hitFrame: 44, commitFrame: 0, mv: 6263, energy: 57, concerto: 114, offtune: 3360 },
-  ], updateBuffs: () => applyCurrent(RING_OF_MIRRORS, 1)
-});
-const SkillTeleport = phoebeAction("To Where Light Shines (Teleport)", { cast: Cast.Skill, inputPriority: 1,
-  after: [Skill], holds: RING_OF_MIRRORS, cooldown: 42, animFrames: 91, castPriority: 4, bullets: [
-    { hitFrame: 53, mv: 6263, energy: 57, concerto: 114, offtune: 3360 },
-    { hitFrame: 59, commitFrame: 53, mv: 6263, energy: 57, concerto: 114, offtune: 3360 },
-  ]
-});
+const Skill = phoebeAction("To Where Light Shines", timed(FRAMES["1506101 AM_Skill01"],
+  { cast: Cast.Skill, updateBuffs: () => applyCurrent(RING_OF_MIRRORS, 1) }));
+const SkillTeleport = phoebeAction("To Where Light Shines (Teleport)", timed(FRAMES["1506102 AM_Skill05"],
+  { cast: Cast.Skill, inputPriority: 1, after: [Skill], holds: RING_OF_MIRRORS, cooldown: 42 }));
 const Refracted = phoebeAction("Skill - Ring of Mirrors: Refracted Holy Light", {
-  animFrames: 18,
+  totalFrames: 18,
   node: Node.Skill, type: Type.Basic, bullets: [{ hitFrame: 6, mv: 1492 }, { hitFrame: 18, mv: 1492 }],
 });
 
-const HeavyAbs = phoebeAction("Absolution Litany", { cast: Cast.Heavy, animFrames: 66, castPriority: 3,
-  node: Node.Forte, bullets: [
-    { hitFrame: 48, commitFrame: 0, mv: 63819, energy: 1000, offtune: 32872,
-      updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 1) },
-  ], castConcerto: 1000, castForte2: 60, maxForte2: 0, updateBuffs: () => {
+const HeavyAbs = phoebeAction("Absolution Litany", timed(FRAMES["1506501 AM_Mode1"],
+  { cast: Cast.Heavy, node: Node.Forte, bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 1) }],
+      maxForte2: 0, updateBuffs: () => {
     revokeCurrent(CONFESSION);
     applyCurrent(ABSOLUTION, 1);
-  }
-});
-const SkillConf = phoebeAction("Utter Confession", { cast: Cast.Skill, animFrames: 66, castPriority: 3,
-  node: Node.Forte, bullets: [
-    { hitFrame: 48, commitFrame: 0, mv: 18788, energy: 1800, offtune: 24720,
-      updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 1) },
-  ], castConcerto: 4000, castForte2: 60, input: Input.SkillHold, maxForte2: 0, updateBuffs: () => {
+  } }));
+const SkillConf = phoebeAction("Utter Confession", timed(FRAMES["1506502 AM_Mode2"],
+  { cast: Cast.Skill, node: Node.Forte, bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 1) }],
+      input: Input.SkillHold, maxForte2: 0, updateBuffs: () => {
     revokeCurrent(ABSOLUTION);
     applyCurrent(CONFESSION, 1);
-  }
-});
+  } }));
 
-const FHA = phoebeAction("Starflash", { cast: Cast.Heavy, castStamina: -2500, animFrames: 55, castPriority: 3,
-  node: Node.Forte, bullets: [
-    { hitFrame: 28, mv: 8269, energy: 153, concerto: 138, offtune: 6467 },
-    { hitFrame: 34, commitFrame: 28, mv: 8269, energy: 153, concerto: 138, offtune: 6467 },
-    { hitFrame: 40, commitFrame: 28, mv: 8269, energy: 153, concerto: 138, offtune: 6467 },
-  ], castForte2: -30, holds: STARFLASH_READY, minForte2: 1, updateBuffs: () => revokeCurrent(STARFLASH_READY)
-});
+const FHA = phoebeAction("Starflash", timed(FRAMES["1506012 AM_Attack_HoldEx1"], { cast: Cast.Heavy, node: Node.Forte,
+  castForte2: -30, holds: STARFLASH_READY, minForte2: 1, updateBuffs: () => revokeCurrent(STARFLASH_READY) }));
 const FHA_ABS = FHA.variant("Starflash (Absolution)", { castStamina: -2500, inputPriority: 2,
   castPriority: 3,
   holds: [ABSOLUTION, STARFLASH_READY], minForte2: 1,
@@ -161,14 +98,13 @@ const StarflashFreeAbs = FHA_ABS.variant("Forte Heavy - Starflash (Ring of Mirro
   cast: Cast.None, type: Type.Heavy, castForte2: 0, input: undefined, updateBuffs: undefined,
 });
 
-const libHit = (mv: number, offtune: number) => [{ hitFrame: 186, mv, offtune, updateDebuffs: () => {
-  if (!isHeld(CONFESSION)) return;
-  applyEnemy(SPECTRO_FRAZZLE, isHeld(PHOEBE_S1) ? currentTeam().enemyMax(SPECTRO_FRAZZLE) : 8);
-} }];
-const LibPlain = phoebeAction("Dawn of Enlightenment", { cast: Cast.Liberation, castPosition: Position.Grounded,
-  animFrames: 220, timestop: [0, 220], motionStop: [0, 218], cooldown: 60 * 25, bullets: libHit(40160, 48000),
-  castEnergy: -12500
-});
+const dawn = (frames: typeof FRAMES["1506200 AM_Burst"], s1 = {}) => timed(frames, { cast: Cast.Liberation,
+  castPosition: Position.Grounded, bullets: [{ hit: 1, ...s1, updateDebuffs: () => {
+    if (!isHeld(CONFESSION)) return;
+    applyEnemy(SPECTRO_FRAZZLE, isHeld(PHOEBE_S1) ? currentTeam().enemyMax(SPECTRO_FRAZZLE) : 8);
+  } }] });
+const DAWN = FRAMES["1506200 AM_Burst"], DAWN_ABSOLUTION = FRAMES["1506200 AM_Burst 65bec1d9"];
+const LibPlain = phoebeAction("Dawn of Enlightenment", dawn(DAWN));
 const Liberation = new Action("Liberation Resolver", {
   cast: Cast.Liberation,
   resolve: () => {
@@ -178,23 +114,11 @@ const Liberation = new Action("Liberation Resolver", {
   },
 });
 
-const Intro = phoebeAction("Golden Grace", { cast: Cast.Intro, qteFrames: 53,
-  animFrames: 98, blocks: { swap: 69 }, animPriority: { 69: 9 }, motionStop: [4, 46],
-  bullets: [{ hitFrame: 45, mv: 19881, energy: 1000,
-    offtune: 8000 }]
-});
+const Intro = phoebeAction("Golden Grace", timed(FRAMES["1506300 AM_SkillQte"],
+  { cast: Cast.Intro }));
 
-const Outro = phoebeAction("Attentive Heart", { cast: Cast.Outro, animFrames: 180, animPriority: { 0: 10 },
-  castPriority: 10, type: Type.Outro, bullets: [
-    { hitFrame: 30, commitFrame: 3, mv: 6606 },
-    { hitFrame: 45, mv: 6606 },
-    { hitFrame: 60, mv: 6606 },
-    { hitFrame: 75, mv: 6606 },
-    { hitFrame: 90, mv: 6606 },
-    { hitFrame: 105, mv: 6606 },
-    { hitFrame: 120, mv: 6606 },
-    { hitFrame: 135, mv: 6606 },
-  ], applyStats: () => {
+const Outro = phoebeAction("Attentive Heart", timed(FRAMES["1506400 AM_ExitSkill"],
+  { cast: Cast.Outro, type: Type.Outro, applyStats: () => {
     if (isHeld(ABSOLUTION)) addStat(Stat.MulMv, 255);
     if (isHeld(PHOEBE_S2) && isHeld(ABSOLUTION) && stacksOfEnemy(SPECTRO_FRAZZLE) > 0) addStat(Stat.Amp, 120);
   }, updateBuffs: () => {
@@ -202,8 +126,7 @@ const Outro = phoebeAction("Attentive Heart", { cast: Cast.Outro, animFrames: 18
     applyTeam(SILENT_PRAYER, 1);
     if (isHeld(PHOEBE_S2)) applyTeam(SILENT_PRAYER_S2, 1);
     applyEnemy(FRAZZLE_SLOWED, 1);
-  }
-});
+  } }));
 
 const PHOEBE_INHERENT_1 = new Inherent({ name: "Inherent: Presence" });
 
@@ -229,15 +152,17 @@ const SILENT_PRAYER_S2 = new Buff({
 
 const PHOEBE_S1 = new Sequence({ name: "Phoebe S1: Warm Light and Bedside Wishes" });
 const LibAbsolution = LibPlain.variant("Dawn of Enlightenment (Absolution)",
-  { inputPriority: 2, castPosition: Position.Grounded, holds: ABSOLUTION, lacks: PHOEBE_S1, bullets: libHit(142567,
-  84000) });
+  { inputPriority: 2, castPosition: Position.Grounded, holds: ABSOLUTION, lacks: PHOEBE_S1,
+    bullets: dawn(DAWN_ABSOLUTION).bullets });
 const LibAbsolutionS1 = LibPlain.variant("Dawn of Enlightenment (Absolution S1)",
-  { inputPriority: 2, castPosition: Position.Grounded, holds: [ABSOLUTION, PHOEBE_S1], bullets: libHit(232926,
-  48000) });
+  { inputPriority: 2, castPosition: Position.Grounded, holds: [ABSOLUTION, PHOEBE_S1], bullets: dawn(DAWN_ABSOLUTION,
+    { mv: 232926,
+  offtune: 48000 }).bullets });
 const LibConfession = LibPlain.variant("Dawn of Enlightenment (Confession)",
   { inputPriority: 1, castPosition: Position.Grounded, holds: CONFESSION, lacks: PHOEBE_S1,});
 const LibConfessionS1 = LibPlain.variant("Dawn of Enlightenment (Confession S1)",
-  { inputPriority: 1, castPosition: Position.Grounded, holds: [CONFESSION, PHOEBE_S1], bullets: libHit(76304, 84000) });
+  { inputPriority: 1, castPosition: Position.Grounded, holds: [CONFESSION, PHOEBE_S1],
+    bullets: dawn(DAWN, { mv: 76304, offtune: 84000 }).bullets });
 
 const PHOEBE_S2 = new Sequence({ name: "Phoebe S2: A Boat Adrift in Tears" });
 
@@ -248,21 +173,11 @@ const PHOEBE_S3 = new Sequence({
   },
 });
 const FHA_CONF = FHA.variant("Starflash (Confession)",
-  { castStamina: -2500, inputPriority: 1, holds: [CONFESSION, STARFLASH_READY], lacks: PHOEBE_S3, minForte2: 1,
-    bullets: [
-    { hitFrame: 28, mv: 8269, energy: 153, concerto: 138, offtune: 6467,
-      updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 5) },
-    { hitFrame: 34, commitFrame: 28, mv: 8269, energy: 153, concerto: 138, offtune: 6467 },
-    { hitFrame: 40, commitFrame: 28, mv: 8269, energy: 153, concerto: 138, offtune: 6467 },
-  ]});
-const FHA_S3 = FHA.variant("Starflash (S3 Confession)", { castStamina: -2500, inputPriority: 1,
-  holds: [CONFESSION, PHOEBE_S3,
-  STARFLASH_READY], minForte2: 1, bullets: [
-    { hitFrame: 28, mv: 28856, energy: 153, concerto: 138, offtune: 1467,
-      updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 5) },
-    { hitFrame: 34, commitFrame: 28, mv: 28856, energy: 153, concerto: 138, offtune: 1467 },
-    { hitFrame: 40, commitFrame: 28, mv: 28856, energy: 153, concerto: 138, offtune: 1467 },
-  ]});
+  timed(FRAMES["1506012 AM_Attack_HoldEx1"], { inputPriority: 1, holds: [CONFESSION, STARFLASH_READY], lacks: PHOEBE_S3,
+    minForte2: 1, bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 5) }] }));
+const FHA_S3 = FHA.variant("Starflash (S3 Confession)", timed(FRAMES["1506013 AM_Attack_HoldEx2 共鸣3"],
+  { inputPriority: 1, holds: [CONFESSION, PHOEBE_S3,
+  STARFLASH_READY], minForte2: 1, bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 5) }] }));
 const StarflashFreeConf = FHA_CONF.variant("Forte Heavy - Starflash (Ring of Mirrors, Confession)", {
   cast: Cast.None, type: Type.Heavy, castForte2: 0, input: undefined, updateBuffs: undefined,
 });

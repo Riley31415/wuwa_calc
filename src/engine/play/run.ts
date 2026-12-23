@@ -8,7 +8,6 @@ import { heldRosters, heldPoolsOf, checkPress, evaluate } from "../score/evaluat
 import type { Gear } from "../def/gear.js";
 import { inputActions, swapInPress } from "./inputs.js";
 import { pressOf } from "../def/rotation.js";
-import { FREE_INTRO } from "../def/markers.js";
 import { endHeld, dropPast, leaveField, queueHits, dropUncommitted, queueEnd, hitsLeft, endLeft, landHit, takeBehindNext, concertoFilledAt } from "./land.js";
 import type { Result, ResolvedSnapshot } from "../score/result.js";
 import { ctx, tagWordOf, resolving, pendingQueue } from "../state/runtime.js";
@@ -232,8 +231,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
           step]);
         continue;
       }
-      const to = state.swapTo, swapIn = to >= 0 && !isCast(action, Cast.Outro) && (!state.inStart || state.toOpener &&
-        !FREE_INTRO.on);
+      const to = state.swapTo, swapIn = to >= 0 && !isCast(action, Cast.Outro) && (!state.inStart || state.toOpener);
       if (swapIn && arrivalWaits(state, steps, step, to, castAt, () => swapInOf(state, to))) continue;
     }
     if (step.slot < 0 && isCast(action, Cast.Outro) && outroWaits(state, steps, step, action)) continue;
@@ -273,7 +271,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     const splits = whole.splitsHit();
     const castAt = step.at ?? state.real, away = splits && whole.hitsAway();
     if (!step.into && (mover || pressed.castStamina)) state.stamina.press(state.gameOf(castAt), pressed.castStamina,
-      pressed.animFrames, pressed.staminaRate);
+      pressed.totalFrames, pressed.staminaRate);
     let split: Timed[] | null = null, splitEnd: Timed | null = null;
     if (splits) {
       split = left ? hitsLeft(state, left) : queueHits(state, whole, castAt, away);
@@ -293,7 +291,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (step.away) state.onField = -1;
     ctx.pressFrames = step.frames ?? 0;
     ctx.pressStart = step.into?.realStarts ?? state.real;
-    const watch = mover && !step.into && !step.dodge && splits && whole.animFrames > 0 &&
+    const watch = mover && !step.into && !step.dodge && splits && whole.totalFrames > 0 &&
       pressed.timing !== Timing.Summon && whole.cast !== Cast.Outro
       ? openWatch(state, steps, mover, pressed, whole, castAt, timing, timedFrame,
         step.breakIntent ?? BreakIntent.Default) : null;
@@ -341,7 +339,8 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     }
     if (mover) {
       if (pressed.endPosition !== null) mover.position = pressed.endPosition;
-      if (!pressed.swapOut || whole.animFrames) {
+      if (!pressed.swapOut || whole.totalFrames) {
+        if (whole.cast === Cast.Intro) state.timed = dropUnspawned(state.timed, mover.playing, castAt);
         mover.lastPress = mover.chainKept ?? (pressed.keepsChain && mover.lastPress ? mover.lastPress : pressed);
         mover.playing = result;
         const outro = whole.cast === Cast.Outro;

@@ -12,6 +12,8 @@ import { NM_INFERNO_RIDER_MAINSLOT, MOLTEN_RIFT_5PC } from "../../echoes/jinzhou
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1205.json" with { type: "json" };
 
 function changliAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, ...def });
@@ -22,124 +24,58 @@ const TRUE_SIGHT = new Buff({
   duration: 60 * 12,
 });
 
-const BA1 = changliAction("Blazing Enlightenment 1", { cast: Cast.Basic, castPosition: Position.Grounded,
-  lacks: TRUE_SIGHT, animFrames: 27, bullets: [
-    { hitFrame: 12, mv: 2949, energy: 44, concerto: 88, offtune: 1396 },
-    { hitFrame: 21, mv: 2949, energy: 44, concerto: 88, offtune: 1396 },
-  ]});
-const BA2 = changliAction("Blazing Enlightenment 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 32,
-  bullets: [
-    { hitFrame: 14, mv: 3549, energy: 53, concerto: 105, offtune: 1680 },
-    { hitFrame: 21, mv: 3549, energy: 53, concerto: 105, offtune: 1680 },
-  ]});
-const DC = changliAction("Blazing Enlightenment 3", { cast: Cast.DodgeCounter,
-  animFrames: 39, animPriority: { 39: 2 }, castPriority: 8, bullets: [
-    { hitFrame: 11, mv: 8264, energy: 104, concerto: 208, offtune: 3326 },
-    { hitFrame: 21, mv: 8264, energy: 104, concerto: 208, offtune: 3326 },
-    { hitFrame: 29, mv: 8264, energy: 104, concerto: 208, offtune: 3326 },
-  ]});
-const HA = changliAction("Blazing Enlightenment", { cast: Cast.Heavy, castStamina: -2500,
-  castPosition: Position.Grounded, endPosition: Position.Midair, animFrames: 47, animPriority: { 47: 2 },
-  castPriority: 3, bullets: [
-    { hitFrame: 14, mv: 2899, energy: 43, concerto: 86, offtune: 1372 },
-    { hitFrame: 20, commitFrame: 14, mv: 2899, energy: 43, concerto: 86, offtune: 1372 },
-    { hitFrame: 26, commitFrame: 14, mv: 2899, energy: 43, concerto: 86, offtune: 1372 },
-    { hitFrame: 35, mv: 3727, energy: 56, concerto: 111, offtune: 1764 },
-  ]});
+const BA1 = changliAction("Blazing Enlightenment 1", timed(FRAMES["1205001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, lacks: TRUE_SIGHT }));
+const BA2 = changliAction("Blazing Enlightenment 2", timed(FRAMES["1205002 AM_Attack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1] }));
+const DC = changliAction("Blazing Enlightenment 3", timed(FRAMES["1205013 AM_Attack03_LimitDodge"],
+  { cast: Cast.DodgeCounter }));
+const HA = changliAction("Blazing Enlightenment", timed(FRAMES["1205006 AM_AttackL"],
+  { cast: Cast.Heavy, castPosition: Position.Grounded, endPosition: Position.Midair }));
 
-const MA1 = changliAction("Blazing Enlightenment 1", { cast: Cast.Basic, castStamina: -500,
-  castPosition: Position.Midair, lacks: TRUE_SIGHT, animFrames: 24, castPriority: 2,
-  bullets: [{ hitFrame: 13, mv: 6135, energy: 91, concerto: 182, offtune: 2904 }]});
-const MA2 = changliAction("Blazing Enlightenment 2", { cast: Cast.Basic, castStamina: -500, inputPriority: 1,
-  after: [MA1], castPosition: Position.Midair, animFrames: 39, castPriority: 2, bullets: [
-    { hitFrame: 17, mv: 5087, energy: 76, concerto: 151, offtune: 2408 },
-    { hitFrame: 27, mv: 5087, energy: 76, concerto: 151, offtune: 2408 },
-  ]});
-const MA3 = changliAction("Blazing Enlightenment 3", { cast: Cast.Basic, castStamina: -500, inputPriority: 1,
-  after: [MA2, HA], castPosition: Position.Midair, animFrames: 47, castPriority: 2, bullets: [
-    { hitFrame: 16, mv: 4400, energy: 66, concerto: 131, offtune: 2083 },
-    { hitFrame: 25, mv: 4400, energy: 66, concerto: 131, offtune: 2083 },
-    { hitFrame: 35, mv: 4400, energy: 66, concerto: 131, offtune: 2083 },
-  ]});
-const MA4 = changliAction("Blazing Enlightenment 4", { cast: Cast.Basic, castStamina: -500, inputPriority: 1,
-  after: [MA3], castPosition: Position.Midair, animFrames: 53, animPriority: { 53: 2 }, castPriority: 2, bullets: [
-    { hitFrame: 6, mv: 3803, energy: 57, concerto: 113, offtune: 1800, updateDebuffs: () => applyCurrent(TRUE_SIGHT,
-      1) },
-    { hitFrame: 18, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
-    { hitFrame: 24, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
-    { hitFrame: 29, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
-    { hitFrame: 35, commitFrame: 6, mv: 2218, energy: 33, concerto: 66, offtune: 1050 },
-  ]});
-const MHA = changliAction("Blazing Enlightenment (Mid-Air)", { cast: Cast.Heavy, castStamina: -2500,
-  castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 54, animPriority: { 49: 2 },
-  castPriority: 6, bullets: [{ hitFrame: 42, mv: 12327, energy: 155, concerto: 100, offtune: 4960 }]});
-const BA3 = changliAction("Blazing Enlightenment 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, MHA],
-  animFrames: 39, bullets: [
-    { hitFrame: 11, mv: 3645, energy: 54, concerto: 108, offtune: 1726 },
-    { hitFrame: 21, mv: 3645, energy: 54, concerto: 108, offtune: 1726 },
-    { hitFrame: 29, mv: 3645, energy: 54, concerto: 108, offtune: 1726 },
-  ]});
-const BA4 = changliAction("Blazing Enlightenment 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 68,
-  animPriority: { 68: 2 }, bullets: [
-    { hitFrame: 14, mv: 5070, energy: 75, concerto: 150, offtune: 2400 },
-    { hitFrame: 23, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
-    { hitFrame: 32, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
-    { hitFrame: 36, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
-    { hitFrame: 40, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
-    { hitFrame: 44, commitFrame: 14, mv: 2958, energy: 44, concerto: 88, offtune: 1400 },
-  ]});
+const MA1 = changliAction("Blazing Enlightenment 1", timed(FRAMES["1205101 AM_AirAttack01"],
+  { cast: Cast.Basic, castPosition: Position.Midair, lacks: TRUE_SIGHT }));
+const MA2 = changliAction("Blazing Enlightenment 2", timed(FRAMES["1205102 AM_AirAttack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [MA1], castPosition: Position.Midair }));
+const MA3 = changliAction("Blazing Enlightenment 3", timed(FRAMES["1205103 AM_AirAttack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [MA2, HA], castPosition: Position.Midair }));
+const MA4 = changliAction("Blazing Enlightenment 4", timed(FRAMES["1205104 AM_AirAttack04"],
+  { cast: Cast.Basic, inputPriority: 1, after: [MA3], castPosition: Position.Midair,
+  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(TRUE_SIGHT,
+      1) }] }));
+const MHA = changliAction("Blazing Enlightenment (Mid-Air)", timed(FRAMES["1205105 AM_AirAttack_End midair"],
+  { cast: Cast.Heavy, castPosition: Position.Midair, endPosition: Position.Grounded }));
+const BA3 = changliAction("Blazing Enlightenment 3", timed(FRAMES["1205003 AM_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2, MHA] }));
+const BA4 = changliAction("Blazing Enlightenment 4", timed(FRAMES["1205004 AM_Attack04"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA3], bullets: [{ hitFrame: 23, element: null, type: null,
+  subtype: null, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) }] }));
 
-const SBA = changliAction("True Sight: Conquest", { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Grounded,
-  holds: TRUE_SIGHT, animFrames: 73, animPriority: { 78: 2 }, castPriority: 3, node: Node.Skill, type: Type.Skill,
-  bullets: [
-    { hitFrame: 26, mv: 5895, energy: 81, offtune: 1797, forte1: 1 },
-    { hitFrame: 51, mv: 5895, energy: 81, offtune: 1797 },
-    { hitFrame: 60, mv: 8252, energy: 113, offtune: 2516 },
-    { hitFrame: 68, mv: 9431, energy: 129, offtune: 2875 },
-  ], castConcerto: 700});
-const SMA = changliAction("True Sight: Charge", { cast: Cast.Basic, input: Input.Jump, endPosition: Position.Midair,
-  holds: TRUE_SIGHT, animFrames: 40, animPriority: { 40: 2 }, node: Node.Skill, type: Type.Skill, bullets: [
-    { hitFrame: 13, mv: 7268, energy: 103, offtune: 1741, forte1: 1 },
-    { hitFrame: 26, mv: 10902, energy: 154, offtune: 2612 },
-  ], castConcerto: 600});
-const SMA_AIR = SMA.variant(SMA.label, { input: Input.Basic, inputPriority: 2, castPriority: 2,
-  castPosition: Position.Midair, holds: TRUE_SIGHT, endPosition: undefined });
+const SBA = changliAction("True Sight: Conquest", timed(FRAMES["1205005 AM_Attack04_1"],
+  { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Grounded, holds: TRUE_SIGHT, node: Node.Skill,
+  type: Type.Skill, bullets: [{ at: "forte1" }] }));
+const SMA = changliAction("True Sight: Charge", timed(FRAMES["1205106 AM_AirAttack05"],
+  { cast: Cast.Basic, input: Input.Jump, endPosition: Position.Midair, holds: TRUE_SIGHT, node: Node.Skill,
+  type: Type.Skill, bullets: [{ at: "forte1" }] }));
+const SMA_AIR = SMA.variant(SMA.label, timed(FRAMES["1205106 AM_AirAttack05"], { input: Input.Basic, inputPriority: 2,
+  castPosition: Position.Midair, holds: TRUE_SIGHT, endPosition: undefined, bullets: [{ at: "forte1" }] }));
 
-const Skill = changliAction("Tripartite Flames", { cast: Cast.Skill, animFrames: 89, animPriority: { 0: 7,
-  88: 2 }, castPriority: 4, cooldown: new Cooldown({ frames: 60 * 12, charges: 2 }), bullets: [
-    { hitFrame: 10, mv: 8188, energy: 160, offtune: 2496 },
-    { hitFrame: 18, commitFrame: 10, mv: 8188, energy: 160, offtune: 2496 },
-    { hitFrame: 27, commitFrame: 10, mv: 8188, energy: 160, offtune: 2496 },
-    { hitFrame: 47, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
-    { hitFrame: 74, mv: 16376, energy: 320, offtune: 4992 },
-  ], castConcerto: 1400});
+const Skill = changliAction("Tripartite Flames", timed([FRAMES["1205201 AM_Skill01_Start"],
+  FRAMES["1205201 AM_Skill01_End"]], { cast: Cast.Skill, cooldown: new Cooldown({ frames: 60 * 12, charges: 2 }),
+  bullets: [{ hitFrame: 47, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(TRUE_SIGHT,
+  1) }] }));
 
-const FlamingSacrifice = changliAction("Flaming Sacrifice", { cast: Cast.Heavy, inputPriority: 1,
-  castPosition: Position.Grounded, minForte1: 4, animFrames: 76, castPriority: 5, node: Node.Forte, type: Type.Skill,
-  bullets: [
-    { hitFrame: 9, mv: 3925, energy: 40, offtune: 1869 },
-    { hitFrame: 15, mv: 3925, energy: 40, offtune: 1869 },
-    { hitFrame: 21, mv: 3925, energy: 40, offtune: 1869 },
-    { hitFrame: 27, mv: 3925, energy: 40, offtune: 1869 },
-    { hitFrame: 33, mv: 3925, energy: 40, offtune: 1869 },
-    { hitFrame: 52, mv: 45785, energy: 461, offtune: 21796 },
-  ], castConcerto: 1000, castForte1: -4});
+const FlamingSacrifice = changliAction("Flaming Sacrifice", timed(FRAMES["1205402 AM_Burst02"],
+  { cast: Cast.Heavy, inputPriority: 1, castPosition: Position.Grounded, minForte1: 4, node: Node.Forte,
+  type: Type.Skill, castForte1: -4 }));
 
-const Liberation = changliAction("Radiance of Fealty", { cast: Cast.Liberation, animFrames: 191,
-  animPriority: { 191: 2 }, timestop: [0, 189], motionStop: [0, 158], cooldown: 60 * 20,
-  bullets: [{ hitFrame: 163, mv: 121275, offtune: 100800 }], castForte1: 4, castEnergy: -12500,
-  updateBuffs: () => applyCurrent(FIERY_FEATHER, 1)
-});
+const Liberation = changliAction("Radiance of Fealty", timed(FRAMES["1205401 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 20, updateBuffs: () => applyCurrent(FIERY_FEATHER, 1), bullets: [{ at: "forte1" }] }));
 
-const Intro = changliAction("Obedience of Rules", { cast: Cast.Intro, endPosition: Position.Midair, qteFrames: 12,
-  animFrames: 45, blocks: { swap: 46 }, animPriority: { 45: 2 }, motionStop: [5, 44], bullets: [
-    { hitFrame: 6, mv: 4450, energy: 300, offtune: 1791, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) },
-    { hitFrame: 18, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 },
-    { hitFrame: 24, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 },
-    { hitFrame: 29, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 },
-    { hitFrame: 35, commitFrame: 6, mv: 2596, energy: 175, offtune: 1045 },
-  ]});
-const Outro = changliAction("Strategy of Duality", { cast: Cast.Outro, animFrames: 0,
+const Intro = changliAction("Obedience of Rules", timed(FRAMES["1205301 AM_QTE"],
+  { cast: Cast.Intro, endPosition: Position.Midair, bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(TRUE_SIGHT,
+  1) }] }));
+const Outro = changliAction("Strategy of Duality", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => queueQTE(CHANGLI_OUTRO)
 });
 
@@ -241,7 +177,8 @@ const CHANGLI_RESONATOR = new Resonator({
   element: Attribute.Fusion,
   weapon: WeaponType.Sword,
   color: "#f38b68",
-  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA3, BA4, DC, HA, MA1,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["1205002 AM_Attack02"],
+    { castPosition: Position.Grounded })), BA3, BA4, DC, HA, MA1,
     MA1.swapIn(), MA2, MA3, MA4, MHA, SBA, SBA.swapIn(), SMA,
     SMA_AIR, SMA_AIR.swapIn(), Skill, FlamingSacrifice, Liberation, Intro, Outro],
   maxEnergy: 12500,

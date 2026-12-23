@@ -17,17 +17,16 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
 
 # priority
 - priority: a press's `animPriority` (`{ 0: 5, 10: 2 }`, frame -> tier) is what it holds while it
-  plays, its `castPriority` what it cuts in at; one press cuts another only with a `castPriority`
-  above the other's `animPriority` at the frame it comes out (`freeForNext()`, read by the watch every frame; nothing
-  holds past the animation's end), and every press beats the floor
+  plays, its `castPriority` what it cuts in at. a press comes out of another at a frame where its `castPriority` is
+  above the other's `animPriority`, or equal to it from the other's `chainFrames` on, or anything at all from its
+  `totalFrames` on (`Action.opensTo()`, read by the watch every frame; the game's `DoCheckInterrupt`), and every press beats the floor
   of 0, so a press cast at 0 (or declaring none) throws — a cast-less one with hits included; what the engine queues
   aside, and a wait, never does. a DODGE or JUMP is weighed like any press (the plain grounded dodge casts at 6 and holds 6, 20 frames back
-  (MaleXL 18), 21 forward; the mid-air one casts at 7, holds 7 for 18 frames back, 19 forward, no swap through 12; the
+  (MaleXL 18), 21 forward; the mid-air one casts at 7, holds 7 for 18 frames back, 19 forward (window at 20, end at 54), no swap through 12; the
   jump casts at 8, the game's `jump_priority`, holds nothing and blocks input for its 7-frame take-off (# blocks); a successful dodge casts at 8 and
-  holds 8 to the later of its next-attack window and its drop to 2: 31-32 frames back, forward 31 (male bodies 34-35),
-  the team slowed to 0.6 inside it (body.ts). where the window comes first (Fleurdelys: 21 then 29 back, 26 then 35
-  forward) it holds 7 from it, so a dodge counter (8) is let out there; where the drop does (FemaleS: 31 then 32, 30
-  then 31) it holds 2 from the drop. every frame is the tick the game fires it on, a mid-frame one rounded up. a resonator's
+  holds 8 to its drop to 2, its window opening within a frame of it: 31-32 frames back, forward 31 (male bodies 34-35),
+  the team slowed to 0.6 inside it (body.ts). where the window comes well before (Fleurdelys: 21 then 29 back, 26 then 35
+  forward) a dodge counter (8) is let out there. every frame is the tick the game fires it on, a mid-frame one rounded up. a resonator's
   `forms` swap their body while a buff is held (Fleurdelys FemaleZ, Aemeath's Mech FemaleZ2): that body's dodges
   and successful dodges, mid-air one included, behind `holds`, their own behind `lacks`. DODGE and
   SUCCESSFUL_DODGE are the back press (no direction held); DODGE_FORWARD and SUCCESSFUL_DODGE_FORWARD give the same press
@@ -35,11 +34,24 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
   swaps the animation is a form of the plain one (`formOf`), so a Tune Break can stand in for it). a press on no input (`Input.None`) is weighed by no priority, and nor is
   the swap input (SWAP, every Outro): only the press's `blocks.swap` holds it off (`cutIn` null). an Outro with animation frames is cut into like any press, at its own `castPriority`
 
+## the window and the end
+- `chainFrames`, the chaining window: the frame the game's next-attack window (`S:NextAtt`) opens. from it on a press
+  of equal priority comes out: a Basic (2) out of a Basic (2), but not out of a Skill still at 4. a press with none has
+  no such window: only a priority drop or the end lets the next one out. the window's close is not modelled: it shuts more than a
+  frame before the end on 110 of 1,579 animations
+- `totalFrames`, the end of the skill (`EndSkill`, else the animation's own length): anything comes out. it also sets how
+  long the press holds stamina, how long a member swapped out stays (# dodges and swaps) and where a wait begins
+- a buffered input is replayed twice, as the window opens and as the skill ends (`CallAnimBreakPoint`), and never on a
+  priority drop. so a buffer comes out at `chainFrames` where the press is strong enough there, else at `totalFrames`
+  (`Action.replayTo()`); a drop between the two is for a precise input alone. 36 animations replay it once more, on a
+  `BreakPoint` of their own: not modelled
+- a press's `afterAction` and its chain are ready at `Action.opensAt`, the first of its window, a drop to 0 and its end
+
 # blocks
 - `blocks` (blocks.ts) are the game's tags a press puts on its owner that refuse other presses, each its frames from
-  the cast; a press one refuses waits it out (`freeForNext()`), past the animation's end too, and a cut ends them:
+  the cast; a press one refuses waits it out (`opensTo()`), past the skill's end too, and a cut ends them:
   - `swap`, 不能切人: an Outro or a swap (`noSwapUntil`), the only thing that holds one back; wuwalab's `no_swap`,
-    raised by the engine to a `timestop`'s end (capped at `animFrames`), which keeps a swap out of a Liberation
+    raised by the engine to a `timestop`'s end (capped at `totalFrames`), which keeps a swap out of a Liberation
   - `morph`, a transform echo's morph tag (`docs/echoes.md` # transforms): everything but the swap, dodge and echo inputs and none
   - `arrival`, the same tag seen from the team: no swap-in or Intro into its owner before it (`transformUntil`). it is
     `morph` unless the echo gives the input back early; it refuses no press of its owner's
@@ -47,6 +59,8 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
     jump's take-off puts it on for 7 (6-6.24, its BreakPoint replaying the press at 7). Dodge, swap and jump pass
   - `dodge`, 不可闪避/禁止闪避: the dodge inputs; a successful dodge's (body.ts `noDodge`) runs 22-39 frames, past
     its end on most bodies
+  - `tuneBreak`: the Tune Break alone. a Liberation's and an Intro's is their `totalFrames` unless set: the game hides the
+    button until the skill ends (`docs/engine.md` # the Tune Break button), its window and priority drops aside
 - the dodge lockout (below) is a buff, not a block: it outlives the press
 
 # jumps and the glide
@@ -59,7 +73,7 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
 # dodges and swaps
 - dodge lockout, on the dodge definitions alone (dodge.ts): every grounded press on Dodge, a kit's own and a successful dodge included (Camellya's Blossom Mode dodge aside), `grants: DODGE_GRANTS` and `lacks: DODGE_LACKS` (the game's start buff 1101003012 and its 1s 1101003010); a mid-air dodge neither counts nor is held off. the first starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s)
 - swap cooldown: leaving the field (a swap or an Outro) starts 60 real frames (they run through time stop) before a swap may bring that member back, else it throws (`TeamMember.swappedInto`); an Intro into them bypasses and clears it, and leaving during their own Intro starts none. An exit resolver that plays a plain `SWAP` hands over as a written SWAP does: the next member opens on their SWAPIN chain
-- a member swapped out of a move stays on the field to its `fieldFrames` (its `animFrames` where it declares none), then
+- a member swapped out of a move stays on the field to its `fieldFrames` (its `totalFrames` where it declares none), then
   fades for 18f (`DESPAWN_TIME`; `TeamMember.standsAt`). one who leaves with the move played out is gone at once, with no
   fade (`TeamMember.fades`, set by `leaveField`). another's motion stop holds the stay, and a transform's end, as it does
   their hits. an Outro with an animation is itself the move they stay for (Lynae, Phoebe, Qiuyuan, Sigrika), and ends the
@@ -75,7 +89,8 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
     `HOLD_BUFFER` more) whatever the move's priority, on its own input and conditions. the move ends there, the hits it
     hadn't committed dropped; a state it held is the kit's to end (Ciaccona's Recital, Lily's Wake Up)
 - only the swap cooldown and a transform (`docs/echoes.md` # transforms) refuse a swap. an Intro into a move still
-  playing is no swap-in: it ends the move, though the hits still queued land
+  playing is no swap-in: it ends the move as it comes out, the hits it hadn't committed dropped. what isn't the move's own
+  (a field, a coordinated attack, a summon) goes on
 
 # cuts
 - transitions: a rotation writes each press's intended `Timing` — `Implied` unwritten (last commit, into a swap
@@ -95,8 +110,7 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
     what the fight shows — the next press available, castable, mashing its input safe — then cuts on the first frame the
     timing's rules (`cutsAt()`) are met on frames already seen, with no look-ahead: buffs its own hits grant, gauges its
     hooks fill, all read as they really land. none by its horizon: it throws; the fight ending first ends the watch. it
-    ends where its animation runs out (its `afterAction`, the chain), or at its cut where that is sooner: from its last
-    frame on, nothing it holds keeps the next press out. the next press is read as following the chain the cast left
+    ends where it opens (its `afterAction`, the chain: # the window and the end), or at its cut where that is sooner. the next press is read as following the chain the cast left
     (`chainAs()`, a press that keeps it). a resolver written next is resolved again each frame (its form may change as
     the hits land). a cut drops the bullets not committed by its frame; `pressCut()` reads, on a press's end, whether
     its watch cut it short or it left on a swap
@@ -115,11 +129,8 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
     out. tested first each frame by the press's timing (`cutsAt()`, precise only: a break is never buffered), it cuts there and plays as the next step comes
     up (`breakTaken()`): in a written plain DODGE's place, else ahead of the step — a swap or an Outro too, at any
     timing but an instant swap: the break cuts the press, so bullets it hadn't committed by then are dropped. this is the only way a break comes out: a press nothing watched lets none out, and
-    one may land between an `ActionGroup`'s members. it needs the break available: a damaging hit, anyone's, landing
-    on a bar already full (the one filling it doesn't count), from that hit's frame until an Intro's cast, a
-    transform's or the first frame of any time stop (the break's own too) clears it
-  - a press on `Input.Auto` plays itself the frame the press before it finishes its
-    animation, nothing else read, then hands over at its own timing like any press (last commit unwritten); any timing
+    one may land between an `ActionGroup`'s members. it needs the button up (`docs/engine.md` # the Tune Break button)
+  - a press on `Input.Auto` plays itself as a buffered one would (# the window and the end), nothing else read, then hands over at its own timing like any press (last commit unwritten); any timing
     on the press before it but last commit throws
   - a press's own following press (`.commit(0, DODGE)`, ...) is a `MoveAfter`: it resolves to `SKIP` wherever its press is
     skipped (an echo not worn), so it goes with it in play and in every look-ahead; a bare DODGE/JUMP always plays.
@@ -149,12 +160,11 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
   - not a held input: instant, hit and commit aim at 0 / the nth hit / the nth
     commit (the last by default) and take the first frame f from the target either way makes, searched past the animation's end
     (to the last hit still landing): precise, aimed at f - `INPUT_PRECISION` (from the target on), castable through
-    every frame from the aim to f (instant's aim at frame 0 need only be available); buffered (never a swap) only from
-    the animation's end on — a buffer never cuts early, a priority drop before the end is a precise input's alone
-    (Lynae's Liberation drops at 238, a buffered echo still comes out at 240): at the end only where it was shut on
+    every frame from the aim to f (instant's aim at frame 0 need only be available); buffered (never a swap) only on the
+    frame the game replays it (# the window and the end), and only where it was shut on
     the frame before the press's last commit — a press open there would come out as it is pressed, so it can't be buffered (Suoming's
-    Basic 1 into Skill, open throughout: precise); a buffer coming out sooner than the end would change this — past
-    it castable at f after `INPUT_PRECISION` frames it wasn't (a held input begun early likewise waits for the
+    Basic 1 into Skill, open throughout: precise) — or, past the skill's end,
+    castable at f after `INPUT_PRECISION` frames it wasn't (a held input begun early likewise waits for the
     end), its input giving no other press through them that would
     come out (a charge ready and let out by this press's priority, transform and no-swap frames: a mash into one
     on its cooldown is safe). none by its horizon: it throws

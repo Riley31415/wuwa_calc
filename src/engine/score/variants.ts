@@ -162,7 +162,7 @@ export function chainJournal(): void {
 }
 export const chainHeadOf = (i: number): number => (chainHeadKey[i] === chainKey ? chainHead[i]! : -1);
 export const RESOURCE_LIST = Int32Array.from(RESOURCE_STATS);
-export const DAMAGE_READS: boolean[][] = (() => {
+export const DAMAGE_READS: Record<Scaling, boolean[]> = (() => {
   const atk = [Stat.BaseAtk, Stat.BonusAtk, Stat.FlatAtk], hp = [Stat.BaseHp, Stat.BonusHp, Stat.FlatHp],
     def = [Stat.BaseDef, Stat.BonusDef, Stat.FlatDef];
   const never = [Stat.ER, Stat.HealingBonus, Stat.HealingReceived, BASIC_DMG_BONUS_INDEX, ...RESOURCE_STATS];
@@ -171,10 +171,12 @@ export const DAMAGE_READS: boolean[][] = (() => {
     for (const i of [...never, ...skip]) row[i] = false;
     return row;
   };
-  // Indexed by Scaling: Atk, Hp, Def, Dot, Tune, Fixed, Concord.
-  return [reads(...hp, ...def), reads(...atk, ...def), reads(...atk, ...hp), reads(...atk, ...hp, ...def),
-    reads(...atk, ...hp, ...def),
-  Array.from(ZERO_STATS, () => false), reads(...atk, ...hp, ...def)];
+  const statless = reads(...atk, ...hp, ...def);
+  return {
+    [Scaling.Fixed]: Array.from(ZERO_STATS, () => false), [Scaling.Atk]: reads(...hp, ...def),
+    [Scaling.Hp]: reads(...atk, ...def), [Scaling.Def]: reads(...atk, ...hp), [Scaling.Dot]: statless,
+    [Scaling.Tune]: statless, [Scaling.Concord]: statless,
+  };
 })();
 export const patchAt: number[] = [], patchWas: number[] = [];
 export let variantMoved = false;

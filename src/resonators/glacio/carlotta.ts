@@ -14,6 +14,10 @@ import { FROSTY_RESOLVE_5PC, SENTRY_CONSTRUCT_MAINSLOT, SENTRY_CONSTRUCT } from 
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timedAs } from "../timed.js";
+import FRAMES from "../../../import/1107.json" with { type: "json" };
+
+const timed = timedAs({ forte1: "forte2" });
 
 function carlottaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Glacio, scaling: Scaling.Atk, ...def });
@@ -41,132 +45,69 @@ const MOLDABLE_CRYSTALS = new Buff({ name: "Carlotta: Moldable Crystals" });
 const DECONSTRUCT = { updateDebuffs: () => applyEnemy(DECONSTRUCTION, 1) };
 const DISPERSE = { updateDebuffs: () => applyEnemy(DISPERSION, 1) };
 
-const BA1 = carlottaAction("Silent Execution 1", { cast: Cast.Basic, castPosition: Position.Grounded, maxForte1: 0,
-  lacks: [TWILIGHT_TANGO], animFrames: 16,
-  bullets: [{ hitFrame: 14, mv: 5408, energy: 80, concerto: 160, offtune: 2560 }]});
-const BA2 = carlottaAction("Silent Execution 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1],
-  lacks: [TWILIGHT_TANGO], animFrames: 44, bullets: [
-    { hitFrame: 17, mv: 3955, energy: 59, concerto: 117, offtune: 1872, forte1: 3 },
-    { hitFrame: 31, mv: 3955, energy: 59, concerto: 117, offtune: 1872 },
-    { hitFrame: 39, mv: 5273, energy: 78, concerto: 156, offtune: 2496 },
-  ]});
-const SwapInBasic = carlottaAction("Silent Execution (Swap-In)", { cast: Cast.Basic, input: Input.SwapIn,
-  castPosition: Position.Grounded, animFrames: 56, bullets: [
-    { hitFrame: 10, mv: 4056, energy: 60, concerto: 120, offtune: 1920 },
-    { hitFrame: 48, commitFrame: 47, mv: 6084, energy: 90, concerto: 180, offtune: 2880 },
-  ]});
-const MA1 = carlottaAction("Silent Execution Plunge", { cast: Cast.Basic, castStamina: -3000,
-  castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 47, animPriority: { 41: 2 },
-  castPriority: 6, bullets: [
-    { hitFrame: 36, mv: 10478, energy: 300, concerto: 600, offtune: 9600,
-      updateDebuffs: () => applyCurrent(CUSTOMARY_GREETINGS_READY, 1) },
-  ]});
-const MA2 = carlottaAction("Silent Execution: Customary Greetings", { cast: Cast.Basic, inputPriority: 1, after: [MA1],
-  holds: CUSTOMARY_GREETINGS_READY, animFrames: 56, bullets: [
-    { hitFrame: 8, mv: 10799, energy: 95, concerto: 189, offtune: 3024 },
-    { hitFrame: 47, mv: 13199, energy: 116, concerto: 231, offtune: 3696 },
-  ], castForte1: 3, updateBuffs: () => revokeCurrent(CUSTOMARY_GREETINGS_READY)
-});
-const DC = carlottaAction("Silent Execution", { cast: Cast.DodgeCounter,
-  minForte1: 1, bullets: [
-    { hitFrame: 12, mv: 10377, energy: 154, concerto: 308, offtune: 4913, forte1: -1 },
-    { hitFrame: 43, mv: 13755, energy: 204, concerto: 407, offtune: 6512, forte2: 10 },
-  ], animFrames: 54, animPriority: { 0: 2 }, castPriority: 8});
+const BA1 = carlottaAction("Silent Execution 1", timed(FRAMES["1107001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, maxForte1: 0, lacks: [TWILIGHT_TANGO] }));
+const BA2 = carlottaAction("Silent Execution 2", timed(FRAMES["1107002 AM_Attack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1], lacks: [TWILIGHT_TANGO], bullets: [{ hit: 1, forte1: 3 }] }));
+const SwapInBasic = carlottaAction("Silent Execution (Swap-In)", timed(FRAMES["1107000 AM_Attack03_Sp"],
+  { cast: Cast.Basic, input: Input.SwapIn, castPosition: Position.Grounded }));
+const MA1 = carlottaAction("Silent Execution Plunge", timed(FRAMES["1107021 AM_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded,
+  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(CUSTOMARY_GREETINGS_READY, 1) }] }));
+const MA2 = carlottaAction("Silent Execution: Customary Greetings", timed(FRAMES["1107003 AM_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [MA1], holds: CUSTOMARY_GREETINGS_READY, castForte1: 3,
+  updateBuffs: () => revokeCurrent(CUSTOMARY_GREETINGS_READY) }));
+const DC = carlottaAction("Silent Execution", timed(FRAMES["1107004 AM_LimitAttack"], { cast: Cast.DodgeCounter,
+  minForte1: 1, bullets: [{ hit: 1, forte1: -1 }] }));
 
-const NM1 = carlottaAction("Silent Execution: Necessary Measures 1", { cast: Cast.Basic, inputPriority: 2,
-  castPosition: Position.Grounded, minForte1: 1, holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 27,
-  bullets: [
-    { hitFrame: 13, mv: 6591, energy: 98, concerto: 195, offtune: 3120, forte1: -1, forte2: 10 },
-  ]});
-const NM2 = carlottaAction("Silent Execution: Necessary Measures 2", { cast: Cast.Basic, inputPriority: 3, after: [NM1],
-  holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 52, bullets: [
-    { hitFrame: 17, mv: 6008, energy: 89, concerto: 178, offtune: 2844, forte1: -1 },
-    { hitFrame: 40, mv: 7343, energy: 109, concerto: 218, offtune: 3476, forte2: 10 },
-  ]});
-const NM3 = carlottaAction("Silent Execution: Necessary Measures 3", { cast: Cast.Basic, inputPriority: 3, after: [NM2],
-  holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO, animFrames: 83, bullets: [
-    { hitFrame: 15, commitFrame: 6, mv: 2333, energy: 35, concerto: 69, offtune: 1104 },
-    { hitFrame: 17, commitFrame: 8, mv: 2333, energy: 35, concerto: 69, offtune: 1104 },
-    { hitFrame: 21, commitFrame: 12, mv: 2333, energy: 35, concerto: 69, offtune: 1104 },
-    { hitFrame: 23, commitFrame: 14, mv: 2333, energy: 35, concerto: 69, offtune: 1104 },
-    { hitFrame: 46, element: null, type: null, subtype: null, forte1: -1 },
-    { hitFrame: 59, mv: 13993, energy: 207, concerto: 414, offtune: 6624, forte2: 10 },
-  ]});
+const NM1 = carlottaAction("Silent Execution: Necessary Measures 1", timed(FRAMES["1107011 AM_Attack01_Pro"],
+  { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Grounded, minForte1: 1, holds: MOLDABLE_CRYSTALS,
+  lacks: TWILIGHT_TANGO, bullets: [{ hit: 1, forte1: -1 }] }));
+const NM2 = carlottaAction("Silent Execution: Necessary Measures 2", timed(FRAMES["1107012 AM_Attack02_Pro"],
+  { cast: Cast.Basic, inputPriority: 3, after: [NM1], holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO,
+  bullets: [{ hit: 1, forte1: -1 }] }));
+const NM3 = carlottaAction("Silent Execution: Necessary Measures 3", timed(FRAMES["1107013 AM_Attack03_Pro"],
+  { cast: Cast.Basic, inputPriority: 3, after: [NM2], holds: MOLDABLE_CRYSTALS, lacks: TWILIGHT_TANGO,
+  bullets: [{ hitFrame: 46, element: null, type: null, subtype: null, forte1: -1 }, { at: "forte1" }] }));
 
-const HA = carlottaAction("Silent Execution", { cast: Cast.Heavy, castStamina: -2500, animFrames: 54, castPriority: 2,
-  bullets: [
-    { hitFrame: 15, mv: 2282, energy: 34, concerto: 68, offtune: 1080 },
-    { hitFrame: 16, mv: 2282, energy: 34, concerto: 68, offtune: 1080 },
-    { hitFrame: 18, mv: 2282, energy: 34, concerto: 68, offtune: 1080 },
-    { hitFrame: 19, mv: 2282, energy: 34, concerto: 68, offtune: 1080 },
-    { hitFrame: 39, mv: 6084, energy: 90, concerto: 180, offtune: 2880 },
-  ], castForte1: 3});
-const EHA = carlottaAction("Silent Execution: Containment Tactics", { cast: Cast.Heavy, inputPriority: 1,
-  minForte2: 120, animFrames: 54, animPriority: { 0: 2 }, castPriority: 6, bullets: [
-    { hitFrame: 15, mv: 3423, energy: 34, offtune: 1080 },
-    { hitFrame: 16, mv: 3423, energy: 34, offtune: 1080 },
-    { hitFrame: 18, mv: 3423, energy: 34, offtune: 1080 },
-    { hitFrame: 19, mv: 3423, energy: 34, offtune: 1080 },
-    { hitFrame: 39, mv: 9126, energy: 90, offtune: 2880 },
-  ], castConcerto: 1500, castForte2: -120, updateBuffs: () => reduceCooldown(Skill1, 60 * 6)
-});
+const HA = carlottaAction("Silent Execution", timed(FRAMES["1107060 AM_Attack09_B"],
+  { cast: Cast.Heavy, castForte1: 3 }));
+const EHA = carlottaAction("Silent Execution: Containment Tactics", timed(FRAMES["1107061 AM_Attack09_SP"],
+  { cast: Cast.Heavy, inputPriority: 1, minForte2: 120, updateBuffs: () => reduceCooldown(Skill1, 60 * 6) }));
 
-const Skill1 = carlottaAction("Art of Violence", { cast: Cast.Skill, animFrames: 46, animPriority: { 46: 2 },
-  castPriority: 4, cooldown: 60 * 14, bullets: [
-    { hitFrame: 9, mv: 14411, energy: 100, offtune: 3068, ...DISPERSE },
-    { hitFrame: 36, mv: 14411, energy: 100, offtune: 3068, ...DISPERSE },
-  ], castConcerto: 500, castForte1: 3, updateBuffs: () => applyCurrent(CHROMATIC_SPLENDOR_READY, 1)
-});
-const Skill2 = carlottaAction("Chromatic Splendor", { cast: Cast.Skill, inputPriority: 1,
-  holds: CHROMATIC_SPLENDOR_READY, endPosition: Position.Midair, animFrames: 104, animPriority: { 0: 6 },
-  castPriority: 4, bullets: [
-    { hitFrame: 45, mv: 11273, energy: 60, offtune: 2400 },
-    { hitFrame: 58, mv: 11273, energy: 60, offtune: 2400 },
-    { hitFrame: 70, element: null, type: null, subtype: null, updateDebuffs: () => {
+const Skill1 = carlottaAction("Art of Violence", timed(FRAMES["1107051 AM_Skill01"],
+  { cast: Cast.Skill, cooldown: 60 * 14, castForte1: 3, updateBuffs: () => applyCurrent(CHROMATIC_SPLENDOR_READY, 1),
+  bullets: [{ hit: 1, ...DISPERSE }, { hit: 2, ...DISPERSE }] }));
+const Skill2 = carlottaAction("Chromatic Splendor", timed(FRAMES["1107052 AM_Attack07"],
+    { cast: Cast.Skill, inputPriority: 1, holds: CHROMATIC_SPLENDOR_READY, endPosition: Position.Midair,
+    updateBuffs: () => revokeCurrent(CHROMATIC_SPLENDOR_READY), cooldown: undefined,
+    bullets: [{ hit: 3, ...DECONSTRUCT }, { hitFrame: 70, element: null, type: null, subtype: null,
+    updateDebuffs: () => {
       const crystals = Math.min(6, forte1());
       addGain({ forte1: -crystals, forte2: 10 * crystals });
-    } },
-    { hitFrame: 87, mv: 33818, energy: 180, offtune: 7200, ...DECONSTRUCT },
-  ], castConcerto: 500, updateBuffs: () => revokeCurrent(CHROMATIC_SPLENDOR_READY)
-});
+    } }] }));
 
-const FHA = carlottaAction("Imminent Oblivion", { cast: Cast.Heavy, inputPriority: 2, minForte2: 120, animFrames: 124,
-  animPriority: { 0: 10, 104: 4, 122: 2 }, castPriority: 6, cooldown: 60 * 22, node: Node.Forte, type: Type.Skill,
-  bullets: [
-    { hitFrame: 18, mv: 6683, energy: 136, offtune: 7789 },
-    { hitFrame: 25, mv: 6683, energy: 136, offtune: 7789 },
-    { hitFrame: 31, mv: 6683, energy: 136, offtune: 7789 },
-    { hitFrame: 38, mv: 6683, energy: 136, offtune: 7789 },
-    { hitFrame: 42, mv: 6683, energy: 136, offtune: 7789 },
-    { hitFrame: 92, mv: 50121, energy: 1020, offtune: 58416, ...DECONSTRUCT },
-  ], castConcerto: 1500, castForte2: -120, updateBuffs: () => reduceCooldown(Skill1, 60 * 6)
-});
+const FHA = carlottaAction("Imminent Oblivion", timed(FRAMES["1107061 AM_Attack10"],
+  { cast: Cast.Heavy, inputPriority: 2, minForte2: 120, cooldown: 60 * 22, node: Node.Forte, type: Type.Skill,
+  updateBuffs: () => reduceCooldown(Skill1, 60 * 6), bullets: [{ hit: 6, ...DECONSTRUCT }] }));
 
-const Lib1 = carlottaAction("Era of New Wave", { cast: Cast.Liberation, animFrames: 182, animPriority: { 181: 2 },
-  timestop: [0, 182], motionStop: [0, 138], cooldown: 60 * 25, type: Type.Skill,
-  bullets: [{ hitFrame: 130, mv: 40271, offtune: 33600,
-    ...DECONSTRUCT }], castConcerto: 2000, castEnergy: -12500, resetForte2: true,
-  updateBuffs: () => applyCurrent(TWILIGHT_TANGO, 1), resetForte3: true
-});
+const Lib1 = carlottaAction("Era of New Wave", timed(FRAMES["1107091 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 25, type: Type.Skill, updateBuffs: () => applyCurrent(TWILIGHT_TANGO, 1), resetForte3: true,
+  bullets: [{ hit: 1, ...DECONSTRUCT }] }));
 const DeathKnellResolver = new Action("Death Knell Resolver", { resolve: () => (isHeld(CL_S6) ? DeathKnellS6
   : DeathKnell) });
 const FatalFinaleResolver = new Action("Fatal Finale Resolver", { resolve: () => (isHeld(CL_S2) ? FatalFinaleS2
   : FatalFinale) });
 
-const Intro = carlottaAction("Wintertime Aria", { cast: Cast.Intro, qteFrames: 58,
-  animFrames: 84, blocks: { swap: 70 }, animPriority: { 70: 2 }, motionStop: [0, 84], bullets: [
-    { hitFrame: 0, element: null, type: null, subtype: null, forte1: 3 },
-    { hitFrame: 64, commitFrame: 56, mv: 17893, energy: 600, offtune: 5601, ...DECONSTRUCT },
-    { hitFrame: 73, commitFrame: 56, mv: 5965, energy: 200, offtune: 1867, ...DECONSTRUCT },
-    { hitFrame: 88, commitFrame: 56, mv: 5965, energy: 200, offtune: 1867, ...DECONSTRUCT },
-  ], castForte2: 30
-});
+const Intro = carlottaAction("Wintertime Aria", timed(FRAMES["1107081 AM_SkillQTE"],
+  { cast: Cast.Intro, bullets: [{ hit: 1, ...DECONSTRUCT }, { hit: 2, ...DECONSTRUCT }, { hit: 3, ...DECONSTRUCT },
+  { hitFrame: 0, element: null, type: null, subtype: null, forte1: 3 }] }));
 const SuccessfulDodge = plainDodge(Body.FemaleMS).variant("", { inputPriority: 0,
   castForte1: 3 });
 SuccessfulDodge.formOf = SUCCESSFUL_DODGE;
 const SuccessfulDodgeF = withForward(SuccessfulDodge, plainDodge(Body.FemaleMS, true).variant(
   "Forward", { inputPriority: 0, castForte1: 3 }));
-const Outro = carlottaAction("Closing Remark", { cast: Cast.Outro, animFrames: 0, castPriority: 10, type: Type.Outro,
+const Outro = carlottaAction("Closing Remark", { cast: Cast.Outro, totalFrames: 0, castPriority: 10, type: Type.Outro,
   bullets: [
     { hitFrame: 0, mv: 79420 },
     { hitFrame: 9, commitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
@@ -213,16 +154,13 @@ const CL_S1 = new Sequence({
 });
 
 const CL_S2 = new Sequence({ name: "Carlotta S2: Fallen Petals Give Life to New Blooms" });
-const FatalFinale = carlottaAction("Fatal Finale", { cast: Cast.Liberation, inputPriority: 2, minForte3: 4,
-  holds: TWILIGHT_TANGO, lacks: CL_S2, animFrames: 170,
-  animPriority: { 0:10, // 0: 10 is from in-game testing, not the frame data
-     160: 2 }, castPriority: 2, timestop: [0, 170], motionStop: [0, 140], type: Type.Skill,
-  bullets: [{ hitFrame: 138, mv: 64433, offtune: 50400 }], castConcerto: 1000, castForte3: -4, resetForte2: true
-});
-const FatalFinaleS2 = FatalFinale.variant("Fatal Finale (S2)", { inputPriority: 2, minForte3: 4,
-  holds: [TWILIGHT_TANGO, CL_S2], bullets: [{ hitFrame: 138, mv: 145617, offtune: 50400 }] });
+const FatalFinale = carlottaAction("Fatal Finale", timed(FRAMES["1107092 AM_Burst02"], { cast: Cast.Liberation,
+  inputPriority: 2, minForte3: 4, holds: TWILIGHT_TANGO, lacks: CL_S2, type: Type.Skill, castForte3: -4,
+  resetForte2: true }));
+const FatalFinaleS2 = FatalFinale.variant("Fatal Finale (S2)", timed(FRAMES["1107092 AM_Burst02 共鸣2"],
+  { inputPriority: 2, minForte3: 4, holds: [TWILIGHT_TANGO, CL_S2] }));
 
-const Sparks = carlottaAction("Outro - Kaleidoscope Sparks", { animFrames: 0, type: Type.Outro,
+const Sparks = carlottaAction("Outro - Kaleidoscope Sparks", { totalFrames: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 103218 }]});
 const CL_S3 = new Sequence({
   name: "Carlotta S3: Adelante, Cortado, Spinning in Grace",
@@ -245,27 +183,12 @@ const CL_S5 = new Sequence({
 });
 
 const CL_S6 = new Sequence({ name: "Carlotta S6: As the Curtain Falls, I Remain What I Am" });
-const DeathKnell = carlottaAction("Death Knell", { cast: Cast.Liberation, animFrames: 75, animPriority: { 74: 2 },
-  castPriority: 2, inputPriority: 1, holds: TWILIGHT_TANGO, lacks: CL_S6, type: Type.Skill, bullets: [
-    { hitFrame: 41, mv: 18364, energy: 500, offtune: 9600, ...DECONSTRUCT },
-    { hitFrame: 64, commitFrame: 55, mv: 1450 },
-    { hitFrame: 64, commitFrame: 55, mv: 1450 },
-    { hitFrame: 66, commitFrame: 57, mv: 1450 },
-    { hitFrame: 66, commitFrame: 57, mv: 1450 },
-  ], castConcerto: 700, castForte3: 1
-});
-const DeathKnellS6 = DeathKnell.variant("Death Knell (S6)", { inputPriority: 1, holds: [TWILIGHT_TANGO,
-  CL_S6], bullets: [
-    { hitFrame: 41, mv: 57661, energy: 500, offtune: 9600, ...DECONSTRUCT },
-    { hitFrame: 64, commitFrame: 55, mv: 1450 },
-    { hitFrame: 64, commitFrame: 55, mv: 1450 },
-    { hitFrame: 66, commitFrame: 57, mv: 1450 },
-    { hitFrame: 66, commitFrame: 57, mv: 1450 },
-    { hitFrame: 89, commitFrame: 54, mv: 1450 },
-    { hitFrame: 89, commitFrame: 54, mv: 1450 },
-    { hitFrame: 91, commitFrame: 56, mv: 1450 },
-    { hitFrame: 91, commitFrame: 56, mv: 1450 },
-  ]});
+const DeathKnell = carlottaAction("Death Knell", timed(FRAMES["1107031 AM_AttackBurst_01_B 大招普攻记层"],
+  { cast: Cast.Liberation, inputPriority: 1, holds: TWILIGHT_TANGO, lacks: CL_S6, type: Type.Skill, castForte3: 1,
+  bullets: [{ hit: 1, ...DECONSTRUCT }] }));
+const DeathKnellS6 = DeathKnell.variant("Death Knell (S6)", timed(FRAMES["1107031 AM_AttackBurst_01_B 共鸣6"],
+  { inputPriority: 1, holds: [TWILIGHT_TANGO,
+  CL_S6], bullets: [{ hit: 1, ...DECONSTRUCT }] }));
 
 const CARLOTTA_TALENTS = new Talent({
   name: "Carlotta: Talents",

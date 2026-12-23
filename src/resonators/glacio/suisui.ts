@@ -16,6 +16,8 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE_5PC } from "../../echoes/lahairoi.js";
 import { JINGRAN_RESONATOR } from "../fusion/jingran.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1110.json" with { type: "json" };
 
 function suisuiAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Glacio, scaling: Scaling.Atk, ...def });
@@ -23,155 +25,64 @@ function suisuiAction(id: string, def: object): Action {
 
 const DRIZZLE_STANCE = new Buff({ name: "Suisui: Drizzle Stance", duration: 60 * 15 });
 
-const BA1 = suisuiAction("Zephyr Stance 1", { cast: Cast.Basic, castPosition: Position.Grounded, lacks: DRIZZLE_STANCE,
-  animFrames: 24,
-  bullets: [{ hitFrame: 8, commitFrame: 2, mv: 6315, energy: 100, concerto: 318, offtune: 3176, forte1: 24 }]});
-const BA2 = suisuiAction("Zephyr Stance 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 46,
-  bullets: [
-    { hitFrame: 12, commitFrame: 9, mv: 6100, energy: 96, concerto: 307, offtune: 3068, forte1: 23 },
-    { hitFrame: 30, commitFrame: 27, mv: 6100, energy: 96, concerto: 307, offtune: 3068, forte1: 23 },
-  ]});
-const BA3 = suisuiAction("Zephyr Stance 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 51,
-  bullets: [
-    { hitFrame: 22, commitFrame: 16, mv: 4180, energy: 66, concerto: 211, offtune: 2103, forte1: 16 },
-    { hitFrame: 29, commitFrame: 23, mv: 4180, energy: 66, concerto: 211, offtune: 2103, forte1: 16 },
-    { hitFrame: 41, commitFrame: 35, mv: 5574, energy: 88, concerto: 281, offtune: 2804, forte1: 21 },
-  ]});
-const MA = suisuiAction("Zephyr Stance Plunge", { cast: Cast.Basic, castStamina: -3000, animFrames: 45,
-  animPriority: { 0: 5,
-  45: 2 }, castPosition: Position.Midair, lacks: DRIZZLE_STANCE, endPosition: Position.Grounded, castPriority: 5,
-  bullets: [{ hitFrame: 37, mv: 7072, energy: 186, concerto: 761, offtune: 5928 }] });
-const DC = suisuiAction("Zephyr Stance 3", { cast: Cast.DodgeCounter,
-  animFrames: 35, animPriority: { 34: 2 }, castPriority: 5, bullets: [
-    { hitFrame: 13, mv: 5120, energy: 81, concerto: 258, offtune: 2576, forte1: 9 },
-    { hitFrame: 17, mv: 5120, energy: 81, concerto: 258, offtune: 2576, forte1: 9 },
-    { hitFrame: 26, mv: 6827, energy: 108, concerto: 344, offtune: 3434, forte1: 12 },
-  ]});
-const BA4 = suisuiAction("Zephyr Stance 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3, DC], animFrames: 60,
-  bullets: [
-    { hitFrame: 2, commitFrame: 0, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte1: 6 },
-    { hitFrame: 8, commitFrame: 0, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte1: 6 },
-    { hitFrame: 14, commitFrame: 0, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte1: 6 },
-    { hitFrame: 20, commitFrame: 0, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte1: 6 },
-    { hitFrame: 26, commitFrame: 0, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte1: 6 },
-    { hitFrame: 41, commitFrame: 0, mv: 7953, energy: 125, concerto: 400, offtune: 4000, forte1: 30 },
-  ]});
+const BA1 = suisuiAction("Zephyr Stance 1", timed(FRAMES["1110001 AM_Attack01_1"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, lacks: DRIZZLE_STANCE }));
+const BA2 = suisuiAction("Zephyr Stance 2", timed(FRAMES["1110002 AM_Attack01_2"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const BA3 = suisuiAction("Zephyr Stance 3", timed(FRAMES["1110003 AM_Attack01_3"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2] }));
+const MA = suisuiAction("Zephyr Stance Plunge", timed(FRAMES["1110011 AM_Airattack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, lacks: DRIZZLE_STANCE, endPosition: Position.Grounded }));
+const DC = suisuiAction("Zephyr Stance 3", timed(FRAMES["1110200 AM_SpDodge_2"], { cast: Cast.DodgeCounter }));
+const BA4 = suisuiAction("Zephyr Stance 4", timed(FRAMES["1110004 AM_Attack01_4_Lower"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA3, DC] }));
 const SKILL_CD = new Cooldown({ frames: 60 * 6 });
-const Skill = suisuiAction("Vernal Screen: Zephyr Stance", { cast: Cast.Skill, animFrames: 55, animPriority: { 54: 2 },
-  castPriority: 5, cooldown: SKILL_CD, bullets: [
-    { hitFrame: 25, mv: 2386, energy: 38, concerto: 120, offtune: 1200, forte1: 40 },
-    { hitFrame: 31, mv: 2386, energy: 38, concerto: 120, offtune: 1200 },
-    { hitFrame: 37, mv: 2386, energy: 38, concerto: 120, offtune: 1200 },
-    { hitFrame: 43, mv: 2386, energy: 38, concerto: 120, offtune: 1200 },
-    { hitFrame: 49, mv: 2386, energy: 38, concerto: 120, offtune: 1200 },
-    { hitFrame: 55, mv: 2386, energy: 38, concerto: 120, offtune: 1200 },
-  ] });
+const Skill = suisuiAction("Vernal Screen: Zephyr Stance", timed(FRAMES["1110005 AM_Skill01_Lower"],
+  { cast: Cast.Skill, cooldown: SKILL_CD, bullets: [{ at: "forte1" }] }));
 
 const SKY_CD = new Cooldown({ frames: 60 * 25 });
 
-const SPRING = { cast: Cast.Skill, animFrames: 78, animPriority: { 78: 2 }, castPriority: 7,
-  endPosition: Position.Midair, scaling: Scaling.Hp, castForte1: -120, resetForte2: true,
-  updateBuffs: () => applyCurrent(DRIZZLE_STANCE, 1), updateDebuffs: () => {
-    applyEnemy(GLACIO_CHAFE, 1);
-    applyTeam(ENRICHMENT, 2);
-  }
-};
-const ESkill = suisuiAction("Awakening Spring", { inputPriority: 1, minForte1: 120,
-  ...SPRING, cooldown: 60 * 15,
-  bullets: [{ hitFrame: 60, mv: 2863, energy: 500, concerto: 960, offtune: 9600 }] });
-const ESkillSky = suisuiAction("Awakening Spring (Sky Over Water)", { inputPriority: 2,
-  minForte1: 120, ...SPRING, cooldown: SKY_CD,
-  bullets: [{ hitFrame: 60, mv: 2863, energy: 1800, concerto: 2760, offtune: 81600 }] });
+const SPRING = { cast: Cast.Skill, endPosition: Position.Midair, scaling: Scaling.Hp,
+    updateBuffs: () => applyCurrent(DRIZZLE_STANCE, 1), updateDebuffs: () => {
+  applyEnemy(GLACIO_CHAFE, 1);
+  applyTeam(ENRICHMENT, 2);
+} };
+const ESkill = suisuiAction("Awakening Spring", timed(FRAMES["1110010 AM_Skill02"], { inputPriority: 1, minForte1: 120,
+  ...SPRING, cooldown: 60 * 15 }));
+const ESkillSky = suisuiAction("Awakening Spring (Sky Over Water)", timed(FRAMES["1110010 AM_Skill02 ceaf58f4"],
+  { inputPriority: 2, minForte1: 120, ...SPRING, cooldown: SKY_CD }));
 
-const FBA1 = suisuiAction("Drizzle Stance 1", { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Grounded,
-  holds: DRIZZLE_STANCE, animFrames: 31, node: Node.Forte, bullets: [
-    { hitFrame: 20, commitFrame: 17, mv: 1957, energy: 31, concerto: 99, offtune: 984, forte2: 21 },
-    { hitFrame: 24, commitFrame: 17, mv: 1957, energy: 31, concerto: 99, offtune: 984, forte2: 21 },
-    { hitFrame: 31, commitFrame: 28, mv: 1957, energy: 31, concerto: 99, offtune: 984, forte2: 21 },
-    { hitFrame: 34, commitFrame: 28, mv: 1957, energy: 31, concerto: 99, offtune: 984, forte2: 21 },
-  ]});
-const FBA2 = suisuiAction("Drizzle Stance 2", { cast: Cast.Basic, inputPriority: 2, after: [FBA1],
-  holds: DRIZZLE_STANCE, animFrames: 70, node: Node.Forte, bullets: [
-    { hitFrame: 23, mv: 3181, energy: 50, concerto: 160, offtune: 1600, forte2: 34 },
-    { hitFrame: 32, mv: 3181, energy: 50, concerto: 160, offtune: 1600, forte2: 34 },
-    { hitFrame: 36, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte2: 17 },
-    { hitFrame: 40, commitFrame: 36, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte2: 17 },
-    { hitFrame: 43, commitFrame: 36, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte2: 17 },
-    { hitFrame: 47, commitFrame: 36, mv: 1591, energy: 25, concerto: 80, offtune: 800, forte2: 17 },
-    { hitFrame: 51, commitFrame: 36, mv: 3181, energy: 50, concerto: 160, offtune: 1600, forte2: 34 },
-  ]});
-const FBA3 = suisuiAction("Drizzle Stance 3", { cast: Cast.Basic, inputPriority: 2, after: [FBA2],
-  holds: DRIZZLE_STANCE, animFrames: 66, node: Node.Forte, bullets: [
-    { hitFrame: 11, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 16, commitFrame: 11, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 20, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 25, commitFrame: 20, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 29, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 34, commitFrame: 29, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 38, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 43, commitFrame: 38, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 47, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 52, commitFrame: 47, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 56, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-    { hitFrame: 61, commitFrame: 56, mv: 1376, energy: 22, concerto: 70, offtune: 692, forte2: 15 },
-  ]});
-const FBA4 = suisuiAction("Drizzle Stance 4", { cast: Cast.Basic, inputPriority: 2, after: [FBA3],
-  holds: DRIZZLE_STANCE, animFrames: 64, node: Node.Forte, bullets: [{ hitFrame: 48, mv: 15905, energy: 250,
-    concerto: 800,
-    offtune: 8000, forte2: 170 }], updateDebuffs: () => applyEnemy(GLACIO_CHAFE, 1)
-});
-const FHA = suisuiAction("Drizzle Stance", { cast: Cast.Heavy, castStamina: -2000, animFrames: 97, castPriority: 4,
-  endPosition: Position.Midair, holds: DRIZZLE_STANCE, node: Node.Forte, bullets: [
-    { hitFrame: 14, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 13 },
-    { hitFrame: 17, commitFrame: 14, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 13 },
-    { hitFrame: 20, commitFrame: 14, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 13 },
-    { hitFrame: 23, commitFrame: 14, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 13 },
-    { hitFrame: 26, commitFrame: 14, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 13 },
-    { hitFrame: 29, commitFrame: 14, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 13 },
-    { hitFrame: 32, commitFrame: 14, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 13 },
-    { hitFrame: 35, commitFrame: 14, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 13 },
-    { hitFrame: 38, commitFrame: 14, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 13 },
-    { hitFrame: 41, commitFrame: 14, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 13 },
-    { hitFrame: 82, mv: 11929, energy: 188, concerto: 600, offtune: 6000, forte2: 128 },
-  ]});
-const FHA2 = suisuiAction("Illuminating Dew", { cast: Cast.Basic, castStamina: -3000, input: Input.BasicHold,
-  inputPriority: 1, after: [FHA], holds: DRIZZLE_STANCE, endPosition: Position.Grounded, animFrames: 64,
-  animPriority: { 64: 2 }, castPriority: 5, node: Node.Forte, bullets: [{ hitFrame: 30, mv: 10498, energy: 275,
-    concerto: 880,
-  offtune: 8800 }]});
-const FMA = suisuiAction("Swallow's Cut", { cast: Cast.Basic, castStamina: -3000, inputPriority: 1,
-  castPosition: Position.Midair, holds: DRIZZLE_STANCE, endPosition: Position.Grounded, animFrames: 60,
-  animPriority: { 58: 2 }, castPriority: 5, node: Node.Forte, bullets: [{ hitFrame: 33, mv: 10765, energy: 282,
-    concerto: 903,
-    offtune: 9024 }]});
-const FSkill = suisuiAction("Vernal Screen: Drizzle Stance", { cast: Cast.Skill, endPosition: Position.Grounded,
-  animFrames: 54, animPriority: { 54: 2 }, castPriority: 5, inputPriority: 3, holds: DRIZZLE_STANCE, cooldown: SKILL_CD,
-  bullets: [
-    { hitFrame: 26, mv: 1193, energy: 19, concerto: 60, offtune: 600, forte2: 100 },
-    { hitFrame: 30, commitFrame: 26, mv: 1193, energy: 19, concerto: 60, offtune: 600 },
-    { hitFrame: 35, commitFrame: 26, mv: 1193, energy: 19, concerto: 60, offtune: 600 },
-    { hitFrame: 40, commitFrame: 26, mv: 1193, energy: 19, concerto: 60, offtune: 600 },
-    { hitFrame: 45, commitFrame: 26, mv: 1193, energy: 19, concerto: 60, offtune: 600 },
-    { hitFrame: 50, commitFrame: 26, mv: 1193, energy: 19, concerto: 60, offtune: 600 },
-    { hitFrame: 57, commitFrame: 26, mv: 7158, energy: 113, concerto: 360, offtune: 3600 },
-  ]});
+const FBA1 = suisuiAction("Drizzle Stance 1", timed(FRAMES["1110006 Attack2_1_Montage"],
+  { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Grounded, holds: DRIZZLE_STANCE, node: Node.Forte }));
+const FBA2 = suisuiAction("Drizzle Stance 2", timed(FRAMES["1110007 Attack2_2_Montage"],
+  { cast: Cast.Basic, inputPriority: 2, after: [FBA1], holds: DRIZZLE_STANCE, node: Node.Forte }));
+const FBA3 = suisuiAction("Drizzle Stance 3", timed(FRAMES["1110008 AM_Attack2_3"],
+  { cast: Cast.Basic, inputPriority: 2, after: [FBA2], holds: DRIZZLE_STANCE, node: Node.Forte }));
+const FBA4 = suisuiAction("Drizzle Stance 4", timed(FRAMES["1110009 Attack2_4_Montage"],
+  { cast: Cast.Basic, inputPriority: 2, after: [FBA3], holds: DRIZZLE_STANCE, node: Node.Forte,
+  updateDebuffs: () => applyEnemy(GLACIO_CHAFE, 1) }));
+const FHA = suisuiAction("Drizzle Stance", timed(FRAMES["1110014 AM_HAttack2_3"],
+  { cast: Cast.Heavy, endPosition: Position.Midair, holds: DRIZZLE_STANCE, node: Node.Forte }));
+const FHA2 = suisuiAction("Illuminating Dew", timed(FRAMES["1110015 AM_Airattack_2_End"],
+  { cast: Cast.Basic, input: Input.BasicHold, inputPriority: 1, after: [FHA], holds: DRIZZLE_STANCE,
+  endPosition: Position.Grounded, node: Node.Forte }));
+const FMA = suisuiAction("Swallow's Cut", timed(FRAMES["1110111 AM_Airattack_2_End_Lower midair"],
+  { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Midair, holds: DRIZZLE_STANCE,
+  endPosition: Position.Grounded, node: Node.Forte }));
+const FSkill = suisuiAction("Vernal Screen: Drizzle Stance", timed(FRAMES["1110105 AM_Skill01"],
+  { cast: Cast.Skill, endPosition: Position.Grounded, inputPriority: 3, holds: DRIZZLE_STANCE, cooldown: SKILL_CD }));
 
-const Liberation = suisuiAction("Song of Thoroughfare", { cast: Cast.Liberation, animFrames: 264,
-  timestop: [0, 264], motionStop: [0, 264], cooldown: 60 * 25, endPosition: Position.Midair, castEnergy: -17500,
-  updateBuffs: () => applyTeam(CEASELESS_LANDSCAPE, 1)
-});
+const Liberation = suisuiAction("Song of Thoroughfare", timed(FRAMES["1110016 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 25, endPosition: Position.Midair, updateBuffs: () => applyTeam(CEASELESS_LANDSCAPE, 1) }));
 
-const JADE = { cast: Cast.Intro, endPosition: Position.Midair, animFrames: 78, animPriority: { 78: 2 },
-  blocks: { swap: 60 }, motionStop: [4, 58], scaling: Scaling.Hp, resetForte1: true,
-  resetForte2: true, updateBuffs: () => applyCurrent(DRIZZLE_STANCE, 1), updateDebuffs: () => {
-    applyEnemy(GLACIO_CHAFE, 1);
-    applyTeam(ENRICHMENT, 2);
-  }
-};
-const Intro = suisuiAction("Tinkling Jade", { ...JADE,
-  bullets: [{ hitFrame: 60, mv: 2863, energy: 1000, concerto: 960, offtune: 9600 }] });
-const IntroSky = suisuiAction("Tinkling Jade (Sky Over Water)", { inputPriority: 1, ...JADE,
-  cooldown: SKY_CD, bullets: [{ hitFrame: 60, mv: 2863, energy: 2300, concerto: 2760, offtune: 81600 }] });
+const JADE = { cast: Cast.Intro, endPosition: Position.Midair, scaling: Scaling.Hp,
+    updateBuffs: () => applyCurrent(DRIZZLE_STANCE, 1), updateDebuffs: () => {
+  applyEnemy(GLACIO_CHAFE, 1);
+  applyTeam(ENRICHMENT, 2);
+} };
+const Intro = suisuiAction("Tinkling Jade", timed(FRAMES["1110022 AM_QTE"], { ...JADE }));
+const IntroSky = suisuiAction("Tinkling Jade (Sky Over Water)", timed(FRAMES["1110022 AM_QTE ceaf58f4"],
+  { inputPriority: 1, ...JADE, cooldown: SKY_CD }));
 
 const ENRICHMENT = new Buff({
   name: "Suisui: Enrichment", maxStacks: 2,
@@ -184,7 +95,7 @@ const ENRICHMENT = new Buff({
 const SKY_FORMS = new Set([ESkillSky, IntroSky]);
 const SPRINGS_BIRTH = coordinatedBuff("Suisui: Spring's Birth", 20, () => SUISUI_RESONATOR, heal, { every: 2 });
 
-const Outro = suisuiAction("Rippling Waters", { cast: Cast.Outro, animFrames: 0,
+const Outro = suisuiAction("Rippling Waters", { cast: Cast.Outro, totalFrames: 0,
   resetForte2: true, updateBuffs: () => {
     revokeCurrent(DRIZZLE_STANCE);
     applyTeam(RIPPLING_WATERS, 1);
@@ -252,7 +163,7 @@ const ROAMING_TRANSCENDENT = new Buff({
 });
 
 const PlumeStep = suisuiAction("Outro - Plume Step", {
-  animFrames: 0,
+  totalFrames: 0,
   bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
     applyEnemy(GLACIO_CHAFE, 1);
     applyCurrent(HEALS, 1);
@@ -271,8 +182,7 @@ const TRANSCENDENT_DANCE = new Buff({
   },
 });
 
-// Checked from two hooks: `hitGlobal` pays the hit that spends the stack, `afterAction` catches a
-// spend made as the press ends.
+// Checked from two hooks: `afterAction` catches a spend made as the press ends.
 function mistEarned(): boolean {
   const me = currentTeam().slot;
   return consumedAny() > 0
@@ -397,7 +307,8 @@ const SUISUI_RESONATOR = new Resonator({
   element: Attribute.Glacio,
   weapon: WeaponType.Rectifier,
   color: "#e8e6a6",
-  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded, lacks: DRIZZLE_STANCE }), BA3, BA4,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["1110002 AM_Attack01_2"],
+    { castPosition: Position.Grounded, lacks: DRIZZLE_STANCE })), BA3, BA4,
     MA, MA.swapIn(), DC, Skill, ESkill, ESkillSky, FBA1, FBA1.swapIn(), FBA2,
     FBA3, FBA4, FHA, FHA2, FMA, FMA.swapIn(), FSkill, Liberation, Intro, IntroSky, Outro],
   maxEnergy: 17500,

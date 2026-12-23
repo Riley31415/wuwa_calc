@@ -83,7 +83,7 @@ and how to import them. An echo's casts and data are `docs/echoes.md`; what is s
   lacks })` with the game's condition whole: passing any condition drops all of X's. `after`/`notAfter` read true on an
   arrival, so a Basic 2 needs no `after` dropped, but a chain stage kept while off field needs a buff to tell it
   (Jinhsi's Incarnation, Cantarella's Phantom Sting)
-- where the swap-in has frames of its own, the same call overrides them (`animFrames`, `bullets`, Verina); where its
+- where the swap-in has frames of its own, the same call overrides them (`chainFrames`, `totalFrames`, `bullets`, Verina); where its
   damage row is no press's, it is an action on `input: Input.SwapIn` (Baizhi, Carlotta) and the rotation writes it
 - a press that ends a performance on return (Lily's Wake Up) is no swap-in unless the client names it (Phrolova's
   Curtain Call): it keeps its own input alone (`docs/transitions.md` # dodges and swaps)
@@ -92,9 +92,20 @@ and how to import them. An echo's casts and data are `docs/echoes.md`; what is s
 
 ## tune break
 each weapon class has its own default (tunebreak.ts), listed only where the kit has none. a kit whose "Tune Break Skill"
-differs lists `tuneBreak(animFrames, noSwap, [ts0, ts1], [ms0, ms1], [[frame, mv, commit?], ...])` in its `actions` (every
+differs lists `tuneBreak(totalFrames, noSwap, [ts0, ts1], [ms0, ms1], [[frame, mv, commit?], ...])` in its `actions` (every
 break is `Input.TuneBreak`, valid only on a full bar), one a form with `breakWhen(tb, () => ...)` where it depends on form
 (Aemeath's Mech, Cartethyia's Fleurdelys)
+
+`clearsBreak` says what a press does to the Tune Break button (`docs/engine.md` # the Tune Break button): the frame before
+which its hits don't bring the button back, or `false` where it leaves the button up. unset, a press with a `timestop` or a
+transform clears it and one without leaves it, so set it only where the client differs:
+- `false`, a time stop with no cutscene camera: Lupa's Nowhere to Run!
+- `0`, a cutscene camera with no time stop: Mornye's Inversion, Qingxiao's Heavy - Stringblade, Calcharo's Necessary
+  Means
+- a frame, a tag that keeps the button away for that long: Anna's Pyre of Desire and Eclipse, Hiyuki's Bitterfrost,
+  Hsin's Pillars Aligned and Illumining Form Intros, Lynae's To a Vivid Tomorrow!, Suoming's Engraved Heart
+
+a generated press (# generated frames) brings its own, an Outro none: its tag lands once the character has left
 
 # gauges
 - NEVER invent missing forte values: read them off wuwalab, and ask only if it has none
@@ -193,7 +204,7 @@ take the new ones from the page's own Network requests. `frames` answers `{ fort
 count from 1 (a hit wuwalab has at 46 is at 47): the script's `ability()` moves each hit's `frame` and `keptFrom`
 back one to wuwalab's count from 0, and totals, cancels, windows and marks already match. its `totals.onCast`
 energy leaves out a Liberation's cost. `skills[*]` is one ability:
-- `animFrames` = the frame of its priority-0 mark, else `totalFrame`; `castPriority` = `priority`;
+- `totalFrames` = the frame of its priority-0 mark, else `totalFrame` (no `chainFrames`: # frames); `castPriority` = `priority`;
   `marks[*]` (`kind: "priority"`) are the rest of `animPriority` (`{ 0: priority, frame: p }`)
 - one bullet per `hits[*]` at its `frame` − 1 (the real one, not `gameFrame`), `commitFrame` = `keptFrom` − 1
   where they differ; each hit's `damage.motionValue`/`offTune` must agree with the kit's row (a mismatch
@@ -221,12 +232,19 @@ back empty.
 - a buff's duration is never in `skill.desc` — it is a `skill.level[*]` row named "<Thing> Duration", and a `{n}` the text never substitutes is usually it
 
 # frames
-every pressed action declares `animFrames` and its `bullets`; a field's own bullets and coordinated or response ones
-(OFF_FIELD-tagged, no `cast`) take no `animFrames`. read them off wuwalab, or, for a kit it lacks, off iriscalcs or a frame
-table the user pastes (the same columns). with none, list the nanoka row's bullets all at `animFrames` and add the press
+every pressed action declares `totalFrames`, its `chainFrames` where it has a window, and its `bullets`; a field's own bullets and coordinated or response ones
+(OFF_FIELD-tagged, no `cast`) take neither length. read them off wuwalab, or, for a kit it lacks, off iriscalcs or a frame
+table the user pastes (the same columns). with none, list the nanoka row's bullets all at `totalFrames` and add the press
 to `docs/kits.md` # placeholder frames. the engine field for each wuwalab one:
 
-- `animFrames` = `total_frames`
+- `chainFrames` and `totalFrames` (`docs/transitions.md` # the window and the end) come from wuwa_extract's frame export
+  (`export/<build>/combat/frames/`, its docs/framecount.md): `next` and `end`, `length` where a play has no `end`; a
+  window on or past the end is left out. wuwalab's `total_frames` is one number for both, most often the window: with
+  only that, write it as `totalFrames` and add the press to `docs/kits.md` # one length only
+- `fieldFrames`, how long a swapped-out member stays (`docs/transitions.md` # dodges and swaps), is the export's `stay`.
+  it is `totalFrames` by default: write it where the two are more than 3 frames apart
+- a variant takes its parent's `chainFrames` and `fieldFrames`: one with no window of its own writes
+  `chainFrames: undefined`, one with a `totalFrames` of its own and no `stay` writes `fieldFrames: undefined`
 - one bullet per hit, never merged: its `hitFrame` = `hits[*].frame` and its `commitFrame` = `hits[*].commit_frame` (left
   out where the two agree). its mv/energy/concerto/offtune/forte are the kit's own totals shared out by wuwalab's per-hit
   weights (the kit's numbers stay the source of truth)
@@ -249,6 +267,37 @@ to `docs/kits.md` # placeholder frames. the engine field for each wuwalab one:
   own enhanced action drawing on a shared `new Cooldown({ frames })`, written into the rotation so the cooldown is
   enforced. an Intro's cooldown holds the handoff into it, never a wait row
 
+## generated frames
+a kit can read its frames from `import/<resonator id>.json`, which wuwa_extract writes from its export, never edited by hand:
+
+- `python ../wuwa_extract/src/combat/frames/publish.py shorekeeper` (or `1505`) writes the file, without a name every file already
+  there; `--build beta` reads the beta export (live by default). its docs/framecount.md covers the export itself
+- a play's key is `"<skill id> <montage>"`, with ` midair`, a tag or a number behind it only where one montage plays out
+  several ways. the export already holds hitlag, travel over 250 cm and frames held by a motion stop
+- `timed(FRAMES["1505001 AM_Attack01"], { ... })` (`src/resonators/timed.ts`) is the press, with every hit
+  of the play: frames, MV at level 10, Energy, Concerto, off-tune and Forte. the kit writes the cast, conditions and hooks
+- `bullets` lists only what the kit adds: `{ hit: 2, updateDebuffs: ... }` puts the hook on the play's second hit (`-1` the
+  last), and a number written there stands over the file's
+- a play that hits otherwise in some state has its own key, with the tag behind it (`"1511003 AM_Attack03 极限闪避反击"`, Lucy's
+  dodge counter): point the action at that key before writing numbers over the plain one
+- a press of several montages lists them in order, `timed([FRAMES[...], FRAMES[...]], { ... })`: priority runs on from one
+  to the next, its cast priority and blocks come from the first, its lengths from the last, and a time stop spans them all
+- hits another body deals in the same press (Calcharo's phantom, Ciaccona's Vision) go in that list as `apart(FRAMES[...])`: no
+  cut of the caster's stops them, and the play's own length and gains are left out
+- a number the kit writes itself stands over the generated one: that is where a correction goes. a bullet with a
+  `hitFrame` of its own (a queued hit the export cannot place) is one more, all the kit's own
+- what the press costs and gives as it is cast comes with it: cooldown, stamina, Energy, Concerto and Forte (`onCast`, "all"
+  where the gauge is emptied: `resetForteN`). they stay on the cast and are no hit at frame 0: the game settles them in the call that
+  begins the skill (`BaseSkillComponent.DoSkillBegin`), and a hit's Energy is scaled by Energy Regen and shared. the kit writes only what depends on a state or what the file lacks
+- a gain after the cast (`effects`) that lands with a hit goes on that hit's bullet. one with no hit is a bullet of its own, with
+  `at` in place of a frame: `{ at: "forte2" }` lands on the next of the play's `effects.forte2`, brings its amount and needs no
+  `mv` or type. a heal (`at: "heal"`) has no amount and takes the hook that applies it. a kind the kit names must be placed as
+  often as the play has it; one that is neither named nor on a hit is left out
+- `forte1` to `forte5` are the game's own gauge numbers. a kit that counts them otherwise says so once,
+  `const timed = timedAs({ forte1: "forte2", forte2: "forte1" })` (the game's, then the kit's), and gives null to a gauge it
+  doesn't model or keeps by itself because its gain depends on a state (Lucielle's Forge Energy, which stops in her storm)
+
+## pairing
 pair an engine action to its ability by name, then check off-tune/MV agree; a row the kit has no action for is left alone,
 and a kit action with no row keeps what it has: say which
 
@@ -276,7 +325,8 @@ the press's name: an Intro +10 (1.5s), a Liberation +20 (5s), a successful dodge
 (0.3s). an Intro's stacks with any of its own (Discernment's 10 + 10). a dodge
 counter's hidden +10 is the successful dodge's, never written on the counter. a Liberation's yields: a kit whose
 Liberations carry their own Concerto buffs in the game data writes them as `castConcerto` and never gets the
-shared one (Carlotta, Denia, Aemeath, Phrolova, Augusta, Hsin, Zani); every other kit writes none on a Liberation.
+shared one (Carlotta, Denia, Aemeath, Phrolova, Augusta, Hsin, Zani, Jianxin, Rebecca, Ciaccona,
+Hiyuki); every other kit writes none on a Liberation.
 
 also: never write 0 over an existing value; "Resonance Cost" = liberation energy cost = `maxEnergy`.
 
@@ -286,7 +336,7 @@ the check: every rotation must reach 100 concerto or its outro can't fire.
 Assumptions for a kit implemented from its text alone. Everything else still follows the sections above. Swap the
 predictions for real frames once wuwalab or a pasted table has them, and list each in `docs/kits.md` # gaps until then.
 
-- every action is `animFrames: 60`, whatever the text describes; an Outro with no animation of its own stays 0, as in the
+- every action is `totalFrames: 60`, whatever the text describes; an Outro with no animation of its own stays 0, as in the
   released kits
 - every hit lands at the end of the animation: each bullet is `hitFrame: 60`, no `commitFrame`. a multi-hit press keeps
   one bullet per hit the text lists, all on frame 60; a summon echo's hits too (`commitFrame: 0`, as every summon)

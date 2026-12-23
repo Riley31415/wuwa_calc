@@ -186,7 +186,8 @@ export const actionInfo = (snap: ResolvedSnapshot): InfoEntry[] => {
   push("Subtype", kinds((h) => h.subtype));
   push("End Position", press.endPosition === null ? null : POSITION_NAME[press.endPosition]);
   push("Cast Priority", press.castPriority === null ? null : String(press.castPriority));
-  push("Animation", `${press.animFrames}f`);
+  push("Chain Window", press.chainFrames === null ? null : `${press.chainFrames}f`);
+  push("Animation", `${press.totalFrames}f`);
   push("Anim Priority", press.animPriority.length ? press.animPriority.map(([f, t]) => `${f}f: ${t}`).join(", ")
     : null);
   const blocks = Object.entries(press.blocks).filter(([, f]) => f > 0);
@@ -311,8 +312,8 @@ export function tagOf(snap: ResolvedSnapshot, next = snap.nextInput):
   let press = snap.action;
   const cut = snap.cutAt;
   const pressed = cut - (snap.inputDelay ?? 0);
-  if (cut < 0 || press.input === Input.None || press.cast === Cast.Outro || cut === press.animFrames ||
-    pressed >= press.animFrames) return null;
+  if (cut < 0 || press.input === Input.None || press.cast === Cast.Outro || cut === press.opensAt ||
+    pressed >= press.opensAt) return null;
   const word = NEXT_WORD[next] ?? "cancel";
   const kind = word === "swap" ? "swap" : cut <= snap.delays.precision ? "insta" : cut < press.cutFrame ? "hit"
     : "cancel";

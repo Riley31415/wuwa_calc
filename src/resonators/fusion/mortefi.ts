@@ -15,55 +15,44 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { THE_LAST_DANCE } from "../../weapons/pistol.js";
 import { THUNDERBOLT } from "../../weapons/battlepass.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1204.json" with { type: "json" };
 
 function mortefiAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = mortefiAction("Impromptu Show 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 21,
-  bullets: [{ hitFrame: 12, mv: 4830, energy: 86, concerto: 277, offtune: 2800, forte1: 5 }]});
-const BA2 = mortefiAction("Impromptu Show 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 35,
-  bullets: [
-    { hitFrame: 10, mv: 4078, energy: 73, concerto: 234, offtune: 2360, forte1: 5 },
-    { hitFrame: 18, mv: 4078, energy: 73, concerto: 234, offtune: 2360, forte1: 5 },
-  ]});
-const BA3 = mortefiAction("Impromptu Show 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 40,
-  bullets: [{ hitFrame: 24, mv: 10730, energy: 192, concerto: 616, offtune: 6160, forte1: 10 }]});
-const BA4 = mortefiAction("Impromptu Show 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 91,
-  bullets: [
-    { hitFrame: 18, mv: 2102, energy: 37, concerto: 120, offtune: 1200, forte1: 2 },
-    { hitFrame: 24, mv: 2102, energy: 37, concerto: 120, offtune: 1200, forte1: 2 },
-    { hitFrame: 30, mv: 2102, energy: 37, concerto: 120, offtune: 1200, forte1: 2 },
-    { hitFrame: 36, mv: 2102, energy: 37, concerto: 120, offtune: 1200, forte1: 2 },
-    { hitFrame: 54, mv: 12693, energy: 228, concerto: 729, offtune: 7280, forte1: 17 },
-  ]});
+const BA1 = mortefiAction("Impromptu Show 1", timed(FRAMES["1204001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = mortefiAction("Impromptu Show 2", timed(FRAMES["1204002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const BA3 = mortefiAction("Impromptu Show 3", timed(FRAMES["1204003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2] }));
+const BA4 = mortefiAction("Impromptu Show 4", timed(FRAMES["1204004 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3] }));
 
 const HA = mortefiAction("Impromptu Show", { cast: Cast.Heavy, castPriority: 2,
   bullets: [{ hitFrame: 0, mv: 16701, energy: 240, concerto: 768,
   offtune: 9600 }] });
 const MA1 = mortefiAction("Impromptu Show 1", { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair,
-  animFrames: 11, castPriority: 2,
+  totalFrames: 11, castPriority: 2,
   bullets: [{ hitFrame: 0, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }]});
 const MA2 = mortefiAction("Impromptu Show 2", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, after: [MA1],
-  castPosition: Position.Midair, animFrames: 11, castPriority: 2,
+  castPosition: Position.Midair, totalFrames: 11, castPriority: 2,
   bullets: [{ hitFrame: 0, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }]});
-const DC = mortefiAction("Impromptu Show", { cast: Cast.DodgeCounter,
-  animFrames: 48, animPriority: { 7: 2 }, castPriority: 8,
-  bullets: [{ hitFrame: 32, mv: 19498, energy: 350, concerto: 640, offtune: 6400, forte1: 20 }]});
+const DC = mortefiAction("Impromptu Show", timed(FRAMES["1204006 AM_Limit_Attack"], { cast: Cast.DodgeCounter }));
 
-const Skill = mortefiAction("Passionate Variation", { cast: Cast.Skill, animFrames: 46, animPriority: { 22: 3 },
-  castPriority: 4, cooldown: 60 * 14, bullets: [{ hitFrame: 16, mv: 20876, energy: 1000,
-    offtune: 7200, forte1: 40 }], castConcerto: 1800, updateBuffs: () => applyCurrent(PASSIONATE_TAIL, 1)
-});
+const Skill = mortefiAction("Passionate Variation", timed(FRAMES["1204011 AM_Skill01"],
+  { cast: Cast.Skill, cooldown: 60 * 14, updateBuffs: () => applyCurrent(PASSIONATE_TAIL, 1) }));
 
-const FSkill = mortefiAction("Fury Fugue", { cast: Cast.Skill, inputPriority: 1, minForte1: 100, animFrames: 67,
-  animPriority: { 41: 3 }, castPriority: 4, node: Node.Forte,
-  bullets: [{ hitFrame: 20, mv: 32605, energy: 1000, offtune: 8000 }], castConcerto: 1800, castForte1: -100});
+const FSkill = mortefiAction("Fury Fugue", timed(FRAMES["1204021 AM_Skill02"], { cast: Cast.Skill, inputPriority: 1,
+  minForte1: 100, node: Node.Forte }));
 
-const Liberation = mortefiAction("Violent Finale", { cast: Cast.Liberation, animFrames: 120, timestop: [0, 120],
-  motionStop: [0, 64], cooldown: 60 * 20, bullets: [{ hitFrame: 62, mv: 15905, offtune: 96000 }], castEnergy: -12500,
-  updateBuffs: () => { revokeCurrent(VIBRATO); applyTeam(BURNING_RHAPSODY, 28); }
-});
+const Liberation = mortefiAction("Violent Finale", timed(FRAMES["1204070 AM_Burst01"], { cast: Cast.Liberation,
+    cooldown: 60 * 20, updateBuffs: () => {
+  revokeCurrent(VIBRATO);
+  applyTeam(BURNING_RHAPSODY, 28);
+}, bullets: [{ at: "energy" }] }));
 const MARCATO_FIELD = new ActionField("Mortefi: Burning Rhapsody");
 const ACTION_MARCATO = mortefiAction("Liberation - Marcato", {
   node: Node.Liberation, type: Type.Liberation, subtype: Subtype.Coordinated, bullets: [{ hitFrame: 32, mv: 3181 }],
@@ -77,10 +66,8 @@ const ACTION_S5_MARCATO = mortefiAction("Liberation - Marcato (S5 Funerary Quart
   applyStats: () => addStat(Stat.DmgBonus, -50),
 });
 
-const Intro = mortefiAction("Dissonance", { cast: Cast.Intro, qteFrames: 50,
-  animFrames: 90, blocks: { swap: 90 }, motionStop: [4, 49],
-  bullets: [{ hitFrame: 44, mv: 16899, energy: 1000, offtune: 8000, forte1: 60 }]});
-const Outro = mortefiAction("Rage Transposition", { cast: Cast.Outro, animFrames: 0,
+const Intro = mortefiAction("Dissonance", timed(FRAMES["1204060 AM_SkillQte"], { cast: Cast.Intro }));
+const Outro = mortefiAction("Rage Transposition", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => queueQTE(MORTEFI_OUTRO)
 });
 
@@ -193,7 +180,8 @@ const MORTEFI_RESONATOR = new Resonator({
   element: Attribute.Fusion,
   weapon: WeaponType.Pistols,
   color: "#d7370f",
-  actions: [BA1, BA2, BA3, BA4, BA4.onInput(Input.SwapIn, { castPosition: Position.Grounded }), HA, MA1, MA1.swapIn(),
+  actions: [BA1, BA2, BA3, BA4, BA4.onInput(Input.SwapIn, timed(FRAMES["1204004 AM_Attack04"],
+    { castPosition: Position.Grounded })), HA, MA1, MA1.swapIn(),
     MA2, DC, Skill, FSkill, Liberation, Intro, Outro],
   maxEnergy: 12500,
   maxForte1: 100,

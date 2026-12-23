@@ -14,6 +14,8 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { tuneBreak } from "../../engine/def/tunebreak.js";
+import { timed } from "../timed.js";
+import FRAMES from "../../../import/1606.json" with { type: "json" };
 
 function rocciaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, ...def });
@@ -21,56 +23,32 @@ function rocciaAction(id: string, def: object): Action {
 
 const BEYOND_IMAGINATION = new Buff({ name: "Roccia: Beyond Imagination", lostOnSwap: true });
 
-const BA1 = rocciaAction("Pero, Easy 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 27,
-  bullets: [{ hitFrame: 10, mv: 7318, energy: 109, concerto: 347, offtune: 3464, forte1: 19 }] });
-const BA2 = rocciaAction("Pero, Easy 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 45, bullets: [
-    { hitFrame: 11, mv: 3814, energy: 57, concerto: 181, offtune: 1806, forte1: 11 },
-    { hitFrame: 14, mv: 3814, energy: 57, concerto: 181, offtune: 1806, forte1: 11 },
-    { hitFrame: 18, mv: 3814, energy: 57, concerto: 181, offtune: 1806, forte1: 11 },
-  ]});
-const BA3 = rocciaAction("Pero, Easy 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 64, bullets: [
-    { hitFrame: 9, mv: 3380, energy: 50, concerto: 160, offtune: 1600, forte1: 10 },
-    { hitFrame: 22, mv: 3380, energy: 50, concerto: 160, offtune: 1600, forte1: 10 },
-    { hitFrame: 43, mv: 10140, energy: 150, concerto: 480, offtune: 4800, forte1: 29 },
-  ]});
-const MA = rocciaAction("Pero, Easy Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  lacks: BEYOND_IMAGINATION, endPosition: Position.Grounded, animFrames: 66, animPriority: { 66: 2 }, castPriority: 6,
-  bullets: [{ hitFrame: 36, mv: 10478, energy: 155,
-  concerto: 496, offtune: 4960, forte1: 38 }] });
-const DC = rocciaAction("Pero, Easy", { cast: Cast.DodgeCounter,
-  animFrames: 45, castPriority: 2, bullets: [
-    { hitFrame: 11, mv: 6890, energy: 52, concerto: 167, offtune: 1662, forte1: 13 },
-    { hitFrame: 14, mv: 6890, energy: 52, concerto: 167, offtune: 1662, forte1: 13 },
-    { hitFrame: 18, mv: 6890, energy: 52, concerto: 167, offtune: 1662, forte1: 13 },
-  ] });
+const BA1 = rocciaAction("Pero, Easy 1", timed(FRAMES["1606001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = rocciaAction("Pero, Easy 2", timed(FRAMES["1606002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const BA3 = rocciaAction("Pero, Easy 3", timed(FRAMES["1606003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2] }));
+const MA = rocciaAction("Pero, Easy Plunge", timed(FRAMES["1606015 AM_AirAttack01_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, lacks: BEYOND_IMAGINATION, endPosition: Position.Grounded }));
+const DC = rocciaAction("Pero, Easy", timed(FRAMES["1606022 AM_Attack02_LimitDodge"], { cast: Cast.DodgeCounter }));
 
-const HA = rocciaAction("Pero, Easy", { cast: Cast.Heavy, castStamina: -1000, animFrames: 16,
+const HA = rocciaAction("Pero, Easy", { cast: Cast.Heavy, castStamina: -1000, totalFrames: 16,
   castPriority: 2 });
-const HALoop = rocciaAction("Pero, Easy (Loop)", { cast: Cast.Heavy, type: null, staminaRate: -1500, animFrames: 12,
+const HALoop = rocciaAction("Pero, Easy (Loop)", { cast: Cast.Heavy, type: null, staminaRate: -1500, totalFrames: 12,
   castPriority: 2, bullets: [{ hitFrame: 1, element: null, type: null, subtype: null,
   forte1: 19 }] });
 HALoop.setAfter([HA, HALoop]);
-const HAEnd = rocciaAction("Pero, Easy (End)", { cast: Cast.Heavy, after: [HA, HALoop], animFrames: 44,
-  animPriority: { 0: 4, 44: 2 }, castPriority: 4, bullets: [
-    { hitFrame: 25, mv: 16899, energy: 250, concerto: 800, offtune: 8000, forte1: 100 },
+const HAEnd = rocciaAction("Pero, Easy (End)", timed(FRAMES["1606014 AM_Attack05_01_End_02"],
+  { cast: Cast.Heavy, after: [HA, HALoop], bullets: [
     // the release's own +100 is banked by now, so 100 at release reads 200 here
     { hitFrame: 30, element: null, type: null, subtype: null, updateDebuffs: () => {
       if (forte1() >= 200) applyCurrent(BEYOND_IMAGINATION, 1);
-    } },
-  ] });
+    } }] }));
 
-const Skill = rocciaAction("Acrobatic Trick", { cast: Cast.Skill, endPosition: Position.Midair, animFrames: 95,
-  animPriority: { 0: 4, 26: 6 }, castPriority: 4, cooldown: 60 * 10, bullets: [
-    { hitFrame: 23, mv: 6147, energy: 175, offtune: 1374 },
-    { hitFrame: 31, mv: 6147, energy: 175, offtune: 1374 },
-    { hitFrame: 38, mv: 6147, energy: 175, offtune: 1374 },
-    { hitFrame: 46, mv: 6147, energy: 175, offtune: 1374 },
-    { hitFrame: 54, mv: 6147, energy: 175, offtune: 1374 },
-    { hitFrame: 62, mv: 6147, energy: 175, offtune: 1374 },
-    { hitFrame: 70, mv: 6147, energy: 175, offtune: 1374 },
-    { hitFrame: 77, mv: 6147, energy: 175, offtune: 1374 },
-  ], castConcerto: 2000, castForte1: 100, updateBuffs: () => applyCurrent(BEYOND_IMAGINATION, 1)
-});
+const Skill = rocciaAction("Acrobatic Trick", timed(FRAMES["1606009 AM_Skill01"],
+  { cast: Cast.Skill, endPosition: Position.Midair, cooldown: 60 * 10, castForte1: 100,
+  updateBuffs: () => applyCurrent(BEYOND_IMAGINATION, 1) }));
 
 const landed = (): void => revokeCurrent(BEYOND_IMAGINATION);
 const relaunchOnImagination = (): void => {
@@ -79,47 +57,32 @@ const relaunchOnImagination = (): void => {
 const relaunchInGoldenWings = (): void => {
   if (isHeld(GOLDEN_WINGS)) applyCurrent(BEYOND_IMAGINATION, 1);
 };
-const FBA1 = rocciaAction("Real Fantasy 1", { cast: Cast.Basic, castPosition: Position.Midair, minForte1: 100,
-  holds: BEYOND_IMAGINATION, animFrames: 63, animPriority: { 69: 5 }, castPriority: 6, node: Node.Forte,
-  type: Type.Heavy, bullets: [
-    { hitFrame: 35, mv: 32208, energy: 800, concerto: 1000, offtune: 7200, forte1: -100, updateDebuffs: landed },
-    { hitFrame: 54, element: null, type: null, subtype: null, updateDebuffs: relaunchOnImagination },
-  ] });
-const FBA2 = rocciaAction("Real Fantasy 2", { cast: Cast.Basic, inputPriority: 1, after: [FBA1],
-  castPosition: Position.Midair, minForte1: 100, holds: BEYOND_IMAGINATION, animFrames: 63, animPriority: { 69: 5 },
-  castPriority: 6, node: Node.Forte, type: Type.Heavy, bullets: [
-    { hitFrame: 34, mv: 33997, energy: 800, concerto: 1600, offtune: 7600, forte1: -100, updateDebuffs: landed },
-    { hitFrame: 52, element: null, type: null, subtype: null, updateDebuffs: relaunchOnImagination },
-  ] });
-const FBA3 = rocciaAction("Real Fantasy 3", { cast: Cast.Basic, inputPriority: 1, after: [FBA2],
-  castPosition: Position.Midair, minForte1: 100, holds: BEYOND_IMAGINATION, endPosition: Position.Grounded,
-  animFrames: 86, animPriority: { 43: 2 }, castPriority: 6, node: Node.Forte, type: Type.Heavy,
-  bullets: [{ hitFrame: 34, mv: 35786, energy: 800, concerto: 2500, offtune: 8000, forte1: -100,
-  updateDebuffs: landed }] });
+const FBA1 = rocciaAction("Real Fantasy 1", timed(FRAMES["1606007 AM_AirAttack01Pro_End_LV1 midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, minForte1: 100, holds: BEYOND_IMAGINATION, node: Node.Forte,
+  type: Type.Heavy, bullets: [{ hit: 1, updateDebuffs: landed }, { hitFrame: 54, element: null, type: null,
+  subtype: null, updateDebuffs: relaunchOnImagination }] }));
+const FBA2 = rocciaAction("Real Fantasy 2", timed(FRAMES["1606020 AM_AirAttack01Pro_End_LV2 midair"],
+  { cast: Cast.Basic, inputPriority: 1, after: [FBA1], castPosition: Position.Midair, minForte1: 100,
+  holds: BEYOND_IMAGINATION, node: Node.Forte, type: Type.Heavy, bullets: [{ hit: 1, updateDebuffs: landed },
+  { hitFrame: 52, element: null, type: null, subtype: null, updateDebuffs: relaunchOnImagination }] }));
+const FBA3 = rocciaAction("Real Fantasy 3", timed(FRAMES["1606021 AM_AirAttack01Pro_End_LV3 midair"],
+  { cast: Cast.Basic, inputPriority: 1, after: [FBA2], castPosition: Position.Midair, minForte1: 100,
+  holds: BEYOND_IMAGINATION, endPosition: Position.Grounded, node: Node.Forte, type: Type.Heavy,
+  bullets: [{ hit: 1, updateDebuffs: landed }] }));
 // the Fail rows are an outcome, not a state: disabled
 // const FBA1Fail = FBA1.variant("Forte Basic - Real Fantasy 1 (Fail)", { valid: () => false, endPosition:
-// Position.Grounded, animFrames: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA1.def.bullets!.slice(0, 1)
+// Position.Grounded, totalFrames: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA1.def.bullets!.slice(0, 1)
 // });
 // const FBA2Fail = FBA2.variant("Forte Basic - Real Fantasy 2 (Fail)", { valid: () => false, endPosition:
-// Position.Grounded, animFrames: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA2.def.bullets!.slice(0, 1)
+// Position.Grounded, totalFrames: 83, animPriority: { 39: 2 }, castPriority: 6, bullets: FBA2.def.bullets!.slice(0, 1)
 // });
 
-const Liberation = rocciaAction("Commedia Improvviso!", { cast: Cast.Liberation, animFrames: 200, timestop: [0, 200],
-  motionStop: [0, 112], cooldown: 60 * 20, type: Type.Heavy, bullets: [
-    { hitFrame: 116, mv: 27834, offtune: 32000 },
-    { hitFrame: 125, commitFrame: 116, mv: 27834, offtune: 32000 },
-    { hitFrame: 134, commitFrame: 116, mv: 27834, offtune: 32000 },
-  ], castEnergy: -12500, updateBuffs: () => applyTeam(COMMEDIA_TEAM_ATK)
-});
+const Liberation = rocciaAction("Commedia Improvviso!", timed(FRAMES["1606010 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 20, type: Type.Heavy, updateBuffs: () => applyTeam(COMMEDIA_TEAM_ATK) }));
 
-const Intro = rocciaAction("Pero, Help", { cast: Cast.Intro, qteFrames: 48,
-  animFrames: 68, blocks: { swap: 84 }, animPriority: { 68: 2 }, motionStop: [6, 32],
-  bullets: [{ hitFrame: 52, mv: 16899, energy: 1000, offtune: 10824 }], castForte1: 100 });
-const BA4 = rocciaAction("Pero, Easy 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3, Intro], animFrames: 87,
-  bullets: [
-    { hitFrame: 24, mv: 10419, energy: 155, concerto: 494, offtune: 4932, forte1: 50 },
-    { hitFrame: 34, mv: 10419, energy: 155, concerto: 494, offtune: 4932, forte1: 50 },
-  ]});
+const Intro = rocciaAction("Pero, Help", timed(FRAMES["1606024 AM_SkillQte"], { cast: Cast.Intro }));
+const BA4 = rocciaAction("Pero, Easy 4", timed(FRAMES["1606004 AM_Attack04_NoWeapon"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA3, Intro] }));
 const Outro = rocciaAction("Applause, Please!", { cast: Cast.Outro,
   updateBuffs: () => queueQTE(APPLAUSE_HANDOFF)
 });
@@ -229,22 +192,21 @@ const GOLDEN_WINGS = new Buff({
 const GOLDEN_WINGS_RELAUNCH = new Buff({ name: "Roccia S6: Golden Wings (relaunch)", duration: 60 * 12 - 55 });
 const FBA3Success = FBA3.variant("Real Fantasy 3 (Success)", { inputPriority: 2, after: [FBA2],
   castPosition: Position.Midair, minForte1: 100, holds: [BEYOND_IMAGINATION, GOLDEN_WINGS], endPosition: undefined,
-  animFrames: 66, animPriority: { 72: 5 }, castPriority: 6, bullets: [
+  chainFrames: undefined, totalFrames: 66, animPriority: { 72: 5 }, castPriority: 6, bullets: [
     ...FBA3.def.bullets!,
     { hitFrame: 56, element: null, type: null, subtype: null, updateDebuffs: relaunchInGoldenWings },
   ] });
 
-const RealityRecreation = rocciaAction("Reality Recreation (S6)", { cast: Cast.Basic, inputPriority: 1,
-  castPosition: Position.Midair, holds: GOLDEN_WINGS_RELAUNCH, animFrames: 68, animPriority: { 72: 5 }, castPriority: 6,
-  node: Node.Forte, type: Type.Heavy, bullets: [
-    { hitFrame: 34, mv: 35786, energy: 120, offtune: 8000, updateDebuffs: landed },
-    { hitFrame: 55, element: null, type: null, subtype: null, updateDebuffs: relaunchInGoldenWings },
-  ] });
+const RealityRecreation = rocciaAction("Reality Recreation (S6)",
+  timed(FRAMES["1606027 AM_AirAttack01Pro_End_GM6 midair"], { cast: Cast.Basic, inputPriority: 1,
+  castPosition: Position.Midair, holds: GOLDEN_WINGS_RELAUNCH, node: Node.Forte, type: Type.Heavy,
+  bullets: [{ hit: 1, updateDebuffs: landed }, { hitFrame: 55, element: null, type: null, subtype: null,
+  updateDebuffs: relaunchInGoldenWings }] }));
 RealityRecreation.setAfter([FBA3Success, RealityRecreation]);
 // `variant()` drops all the base's conditions once one is overridden, so they are repeated here
 const RealityRecreationFail = RealityRecreation.variant("Reality Recreation (S6 Fail)",
   { after: [FBA3Success, RealityRecreation], castPosition: Position.Midair,
-  holds: GOLDEN_WINGS, lacks: GOLDEN_WINGS_RELAUNCH, endPosition: Position.Grounded, animFrames: 86,
+  holds: GOLDEN_WINGS, lacks: GOLDEN_WINGS_RELAUNCH, endPosition: Position.Grounded, chainFrames: 86, totalFrames: 94,
     animPriority: { 43: 2 }, castPriority: 6, bullets: RealityRecreation.def.bullets!.slice(0, 1) });
 
 const ROCCIA_RESONATOR = new Resonator({
@@ -259,7 +221,8 @@ const ROCCIA_RESONATOR = new Resonator({
   element: Attribute.Havoc,
   weapon: WeaponType.Gauntlets,
   color: "#9634b2",
-  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA3, BA4, MA, MA.swapIn(), DC, HA,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["1606002 AM_Attack02"],
+    { castPosition: Position.Grounded })), BA3, BA4, MA, MA.swapIn(), DC, HA,
     HALoop, HAEnd, Skill, FBA1, FBA2, FBA3,
     RealityRecreation, Liberation, Intro, Outro, FBA3Success, RealityRecreationFail, tuneBreak(94, 94, [0, 94], [0, 70],
     [[72, 160000]])],

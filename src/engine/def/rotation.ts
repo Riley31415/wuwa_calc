@@ -4,7 +4,7 @@ import { Timing, delaysWith, useDelays } from "./actiondef.js";
 import type { Delays } from "./actiondef.js";
 import { ActionGroup, CONTINUE, DODGE, EveryOther, INTRO_ENTRY, INTRO_HELPER, IntroEntry, introForm, leavesField, moveAfter, moveOf, pressBefore, SWAP, ThenMove, TimedStep } from "./action.js";
 import type { Action, IntroForm } from "./action.js";
-import { DOUBLE_ENTRY, SWAP_EXIT, SWAPIN_OPENER, startPosition, STARTS, SWAPIN, AUTO_DODGE, FREE_INTRO } from "./markers.js";
+import { DOUBLE_ENTRY, SWAP_EXIT, SWAPIN_OPENER, startPosition, STARTS, SWAPIN, AUTO_DODGE } from "./markers.js";
 
 export { Timing };
 
@@ -341,7 +341,7 @@ export function checkSwapOuts(who: string, list: Action[]): void {
 export function teamPlayable(rotations: Rotation[], names: string[]): string | null {
   const openerChain = (i: number): Chain | null => rotations[i]!.openers[0] ?? rotations[i]!.firstOpeners[0] ?? null;
   const leaderPre = rotations[0]!.doubles.length > 0;
-  if (!FREE_INTRO.on && !openerChain(0) && !(leaderPre && rotations[0]! .preOpeners.length))
+  if (!openerChain(0) && !(leaderPre && rotations[0]! .preOpeners.length))
     return `${names[0]} leads the team but declares no SWAPIN chain`;
   if (leaderPre) {
     for (let i = 0; i < rotations.length; i++) {

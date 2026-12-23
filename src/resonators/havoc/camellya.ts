@@ -13,6 +13,10 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { tuneBreak, SWORD_BREAK } from "../../engine/def/tunebreak.js";
+import { timedAs } from "../timed.js";
+import FRAMES from "../../../import/1603.json" with { type: "json" };
+
+const timed = timedAs({ forte2: null, forte3: null });
 
 function camellyaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, ...def });
@@ -27,141 +31,69 @@ const BLOSSOM_MODE: Buff = new Buff({
 const TWINING = new Buff({ name: "Camellya: Twining" });
 const PERENNIAL_WINDOW = new Buff({ name: "Camellya S6: Perennial Window", duration: 60 * 15 });
 
-const MA = camellyaAction("Plunging Attack", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  lacks: BLOSSOM_MODE, endPosition: Position.Grounded, animFrames: 63, animPriority: { 47: 5, 62: 2 }, castPriority: 6,
-  bullets: [
-    { hitFrame: 29, mv: 6561, energy: 83, concerto: 165, offtune: 2640 },
-    { hitFrame: 38, mv: 6561, energy: 83, concerto: 165, offtune: 2640 },
-  ], castForte1: -1096 });
+const MA = camellyaAction("Plunging Attack", timed([FRAMES["1603100 AM_AirAttack_Start"],
+  FRAMES["1603100 AM_AirAttack_End midair"]], { cast: Cast.Basic, castPosition: Position.Midair, lacks: BLOSSOM_MODE,
+  endPosition: Position.Grounded }));
 // no DODGE_GRANTS or DODGE_LACKS: in the game this dodge is outside the dodge lockout
 const blossomDodge = (cast: Cast, castPosition: Position, formOf: Action): Action => {
   const dodge = new Action("Blossom Mode", { cast, castPosition, castStamina: -2000, holds: BLOSSOM_MODE,
-    animFrames: 21, animPriority: { 0: 6, 20: 5 }, castPriority: 6, blocks: { swap: 12 } });
+    totalFrames: 21, animPriority: { 0: 6, 20: 5 }, castPriority: 6, blocks: { swap: 12 } });
   dodge.formOf = formOf;
   return dodge;
 };
 const BlossomDodge = blossomDodge(Cast.GroundDodge, Position.Grounded, DEFAULT_DODGE);
 const BlossomAirDodge = blossomDodge(Cast.AirDodge, Position.Midair, DEFAULT_AIR_DODGE);
-const DC = camellyaAction("Burgeoning", { cast: Cast.DodgeCounter,
-  animFrames: 62, castPriority: 2, bullets: [
-    { hitFrame: 6, mv: 9940, energy: 75, concerto: 150, offtune: 2400, forte1: -830 },
-    { hitFrame: 33, mv: 9940, energy: 75, concerto: 150, offtune: 2400, forte1: -830 },
-    { hitFrame: 45, mv: 9940, energy: 75, concerto: 150, offtune: 2400, forte1: -830 },
-  ] });
-const HA = camellyaAction("Pruning", { cast: Cast.Heavy, castStamina: -2500, animFrames: 87, castPriority: 2,
-  type: Type.Basic, bullets: [
-    { hitFrame: 32, mv: 8814, energy: 111, concerto: 222, offtune: 3547, forte1: -736 },
-    { hitFrame: 43, mv: 8814, energy: 111, concerto: 222, offtune: 3547, forte1: -736 },
-    { hitFrame: 72, mv: 8814, energy: 111, concerto: 222, offtune: 3547, forte1: -736 },
-  ] });
+const DC = camellyaAction("Burgeoning", timed(FRAMES["1603500 AM_Attack03_LimitDodge"], { cast: Cast.DodgeCounter }));
+const HA = camellyaAction("Pruning", timed(FRAMES["1603200 AM_Attack06"], { cast: Cast.Heavy, type: Type.Basic }));
 
-const CrimsonBlossom = camellyaAction("Crimson Blossom", { cast: Cast.Skill, animFrames: 85, animPriority: { 84: 2 },
-  castPriority: 4, cooldown: 60 * 4, type: Type.Basic, bullets: [
-    { hitFrame: 10, mv: 11362, energy: 159, offtune: 5080, forte1: -1055 },
-    { hitFrame: 35, mv: 11362, energy: 159, offtune: 5080, forte1: -1055 },
-  ], castConcerto: 700, updateBuffs: () => applyCurrent(BLOSSOM_MODE, 1)
-});
+const CrimsonBlossom = camellyaAction("Crimson Blossom", timed(FRAMES["1603010 AM_Skill01"],
+  { cast: Cast.Skill, cooldown: 60 * 4, type: Type.Basic, updateBuffs: () => applyCurrent(BLOSSOM_MODE, 1) }));
 
-const VW1 = camellyaAction("Vining Waltz 1", { cast: Cast.Basic, inputPriority: 2, holds: BLOSSOM_MODE, animFrames: 37,
-  node: Node.Skill, bullets: [{ hitFrame: 20, mv: 9633, energy: 143, concerto: 285, offtune: 4560, forte1: -947 }] });
-const VW2 = camellyaAction("Vining Waltz 2", { cast: Cast.Basic, inputPriority: 3, after: [VW1], holds: BLOSSOM_MODE,
-  animFrames: 36, node: Node.Skill, bullets: [
-    { hitFrame: 19, mv: 4563, energy: 68, concerto: 135, offtune: 2160, forte1: -449 },
-    { hitFrame: 30, mv: 4563, energy: 68, concerto: 135, offtune: 2160, forte1: -449 },
-  ] });
-const VW3 = camellyaAction("Vining Waltz 3", { cast: Cast.Basic, inputPriority: 3, after: [VW2], holds: BLOSSOM_MODE,
-  animFrames: 71, node: Node.Skill, bullets: [
-    { hitFrame: 28, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 34, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 40, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 46, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 52, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 58, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-  ] });
-const BlazingWaltz = camellyaAction("Blazing Waltz", { cast: Cast.Basic, input: Input.BasicHold, inputPriority: 2,
-  after: [VW3], holds: BLOSSOM_MODE, animFrames: 117, animPriority: { 0: 1 }, node: Node.Skill, bullets: [
-    { hitFrame: 0, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 6, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 12, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 18, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 24, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 30, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 36, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 42, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 48, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 54, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 60, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 66, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 72, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 78, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 84, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 90, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 96, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 102, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-    { hitFrame: 108, mv: 2195, energy: 24, concerto: 48, offtune: 768, forte1: -160 },
-  ] });
-const VW4 = camellyaAction("Vining Waltz 4", { cast: Cast.Basic, inputPriority: 3, after: [VW3, BlazingWaltz],
-  holds: BLOSSOM_MODE, animFrames: 82, node: Node.Skill, bullets: [
-    { hitFrame: 25, mv: 6759, energy: 100, concerto: 200, offtune: 3200, forte1: -664 },
-    { hitFrame: 30, mv: 6759, energy: 100, concerto: 200, offtune: 3200, forte1: -664 },
-    { hitFrame: 63, commitFrame: 30, mv: 6759, energy: 100, concerto: 200, offtune: 3200, forte1: -664 },
-  ] });
+const VW1 = camellyaAction("Vining Waltz 1", timed(FRAMES["1603111 AM_Attack01_Ex"],
+  { cast: Cast.Basic, inputPriority: 2, holds: BLOSSOM_MODE, node: Node.Skill }));
+const VW2 = camellyaAction("Vining Waltz 2", timed(FRAMES["1603112 AM_Attack02_Ex"],
+  { cast: Cast.Basic, inputPriority: 3, after: [VW1], holds: BLOSSOM_MODE, node: Node.Skill }));
+const VW3 = camellyaAction("Vining Waltz 3", timed(FRAMES["1603113 AM_Attack03_Ex"],
+  { cast: Cast.Basic, inputPriority: 3, after: [VW2], holds: BLOSSOM_MODE, node: Node.Skill }));
+const BlazingWaltz = camellyaAction("Blazing Waltz", timed(FRAMES["1603114 AM_Attack03_Ex_Loop"],
+  { cast: Cast.Basic, input: Input.BasicHold, inputPriority: 2, after: [VW3], holds: BLOSSOM_MODE, node: Node.Skill }));
+const VW4 = camellyaAction("Vining Waltz 4", timed(FRAMES["1603115 AM_Attack04_Ex"],
+  { cast: Cast.Basic, inputPriority: 3, after: [VW3, BlazingWaltz], holds: BLOSSOM_MODE, node: Node.Skill }));
 
-const ViningRonde = camellyaAction("Vining Ronde", { cast: Cast.Basic, castStamina: -500, input: Input.Jump,
-  holds: BLOSSOM_MODE, animFrames: 68, animPriority: { 2: 5, 67: 2 }, castPriority: 7, node: Node.Skill, bullets: [
-    { hitFrame: 14, mv: 5295, energy: 79, concerto: 157, offtune: 2507, forte1: -521 },
-    { hitFrame: 22, mv: 5295, energy: 79, concerto: 157, offtune: 2507, forte1: -521 },
-    { hitFrame: 54, mv: 5295, energy: 79, concerto: 157, offtune: 2507, forte1: -521 },
-  ] });
-const Atonement = camellyaAction("Atonement", { cast: Cast.DodgeCounter, inputPriority: 11,
-  holds: BLOSSOM_MODE, animFrames: 39, animPriority: { 40: 1 }, castPriority: 2, node: Node.Skill, bullets: [
-    { hitFrame: 19, mv: 11333, energy: 68, concerto: 135, offtune: 2160 },
-    { hitFrame: 31, mv: 11333, energy: 68, concerto: 135, offtune: 2160 },
-  ], castForte1: -1894 });
+const ViningRonde = camellyaAction("Vining Ronde", timed(FRAMES["1603012 AM_Attack05_Ex_Long"],
+  { cast: Cast.Basic, input: Input.Jump, holds: BLOSSOM_MODE, node: Node.Skill }));
+const Atonement = camellyaAction("Atonement", timed(FRAMES["1603500 AM_Attack02_Ex_LimitDodge"],
+  { cast: Cast.DodgeCounter, inputPriority: 11, holds: BLOSSOM_MODE, node: Node.Skill }));
 
-const FloralRavage = camellyaAction("Floral Ravage", { cast: Cast.Skill, inputPriority: 1, holds: BLOSSOM_MODE,
-  cooldown: 60 * 4, animFrames: 96, animPriority: { 95: 2 }, castPriority: 4, type: Type.Basic, bullets: [
-    { hitFrame: 14, mv: 5261, energy: 74, offtune: 2352, forte1: -489 },
-    { hitFrame: 24, mv: 5261, energy: 74, offtune: 2352, forte1: -489 },
-    { hitFrame: 32, mv: 5261, energy: 74, offtune: 2352, forte1: -489 },
-    { hitFrame: 63, mv: 5261, energy: 74, offtune: 2352, forte1: -489 },
-    { hitFrame: 71, mv: 5261, energy: 74, offtune: 2352, forte1: -489 },
-  ], castConcerto: 700 });
+const FloralRavage = camellyaAction("Floral Ravage",
+  timed([FRAMES["1603011 AM_Skill02"], FRAMES["1603011 AM_Skill02_End"]], { cast: Cast.Skill, inputPriority: 1,
+  holds: BLOSSOM_MODE, cooldown: 60 * 4, type: Type.Basic }));
 
-const Ephemeral = camellyaAction("Ephemeral", { cast: Cast.Skill, animFrames: 85, animPriority: { 2: 5, 84: 2 },
-  castPriority: 8, cooldown: 60 * 25, node: Node.Forte, type: Type.Basic,
-  bullets: [{ hitFrame: 60, mv: 126245, energy: 1200,
-    offtune: 60800 }], resetForte1: true, inputPriority: 2, minConcerto: 10000, castConcerto: -7000, castForte1: 10000,
-  updateBuffs: () => {
+const Ephemeral = camellyaAction("Ephemeral", timed(FRAMES["1603014 AM_Skill03"], { cast: Cast.Skill, cooldown: 60 * 25,
+    node: Node.Forte, type: Type.Basic, resetForte1: true, inputPriority: 2, minConcerto: 10000, castForte1: 10000,
+    updateBuffs: () => {
     const buds = stacksOf(CRIMSON_BUD);
     revokeCurrent(BUDDING_MODE);
     applyCurrent(BUDDING_MODE, 1 + buds);
     revokeCurrent(CRIMSON_BUD);
     applyCurrent(TWINING, 1);
     if (isHeld(CM_S6)) applyCurrent(PERENNIAL_WINDOW, 1);
-  }
-});
+  } }));
 
-const Perennial = camellyaAction("Perennial (S6)", { cast: Cast.Skill, inputPriority: 3, minConcerto: 10000,
-  holds: PERENNIAL_WINDOW, animFrames: 85, animPriority: { 2: 5, 84: 2 }, castPriority: 8, cooldown: 60 * 25,
-  node: Node.Forte, type: Type.Basic, bullets: [{ hitFrame: 60, mv: 126245, energy: 1200,
-    offtune: 60800 }], castConcerto: -5000, castForte1: 5000, updateBuffs: () => {
+const Perennial = camellyaAction("Perennial (S6)", timed(FRAMES["1603014 AM_Skill03"],
+    { cast: Cast.Skill, inputPriority: 3, minConcerto: 10000, holds: PERENNIAL_WINDOW, cooldown: 60 * 25,
+    node: Node.Forte, type: Type.Basic, castConcerto: -5000, castForte1: 5000, updateBuffs: () => {
     revokeCurrent(BUDDING_MODE);
     applyCurrent(BUDDING_MODE, 11);
     revokeCurrent(CRIMSON_BUD);
     revokeCurrent(PERENNIAL_WINDOW);
-  }
-});
+  } }));
 
-const Liberation = camellyaAction("Fervor Efflorescent", { cast: Cast.Liberation, animFrames: 264,
-  animPriority: { 239: 0 }, timestop: [0, 240], motionStop: [0, 240], cooldown: 60 * 25,
-  bullets: [{ hitFrame: 176, mv: 120281, offtune: 84000 }], castEnergy: -12500 });
+const Liberation = camellyaAction("Fervor Efflorescent", timed(FRAMES["1603300 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 25 }));
 
-const Intro = camellyaAction("Everblooming", { cast: Cast.Intro, qteFrames: 36,
-  animPriority: { 77: 1 }, motionStop: [6, 34], animFrames: 77, blocks: { swap: 85 },
-  bullets: [{ hitFrame: 41, mv: 19881, energy: 1000,
-    offtune: 9600 }], resetForte1: true, castForte1: 10000
-});
+const Intro = camellyaAction("Everblooming", timed(FRAMES["1603600 AM_SkillQte"], { cast: Cast.Intro, resetForte1: true,
+  castForte1: 10000 }));
 const Outro = camellyaAction("Twining", { cast: Cast.Outro, type: Type.Outro, bullets: [{ hitFrame: 0, mv: 32924 }] });
 const OutroEphemeral = Outro.variant("Twining (Ephemeral)", {
   inputPriority: 1, bullets: [{ hitFrame: 0, mv: 32924 }, { hitFrame: 37, commitFrame: 0, mv: 45902 }],
@@ -273,49 +205,16 @@ const CM_ROTATION_16s_S6 = new Rotation([
   VW1, FloralRavage, Perennial.insta(), SWAP,
 ]);
 
-const BA1 = camellyaAction("Burgeoning 1", { cast: Cast.Basic, castPosition: Position.Grounded, lacks: BLOSSOM_MODE,
-  animFrames: 19, bullets: [{ hitFrame: 9, mv: 6253, energy: 93, concerto: 185, offtune: 2960, forte1: -615 }] });
-const BA2 = camellyaAction("Burgeoning 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 33,
-  bullets: [
-    { hitFrame: 8, mv: 4648, energy: 69, concerto: 138, offtune: 2200, forte1: -457 },
-    { hitFrame: 21, mv: 4648, energy: 69, concerto: 138, offtune: 2200, forte1: -457 },
-  ] });
-const BA3 = camellyaAction("Burgeoning 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 62,
-  bullets: [
-    { hitFrame: 6, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: -498 },
-    { hitFrame: 33, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: -498 },
-    { hitFrame: 45, mv: 5070, energy: 75, concerto: 150, offtune: 2400, forte1: -498 },
-  ] });
-const BA4 = camellyaAction("Burgeoning 4 (Hold)", { cast: Cast.Basic, input: Input.BasicHold, inputPriority: 1,
-  after: [BA3, HA], animFrames: 148, animPriority: { 51: 1 }, bullets: [
-    { hitFrame: 14, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 22, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 30, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 38, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 46, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 54, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 61, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 69, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 76, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 82, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 88, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 95, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 101, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 107, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 113, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 119, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 126, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 132, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 138, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-    { hitFrame: 144, mv: 2470, energy: 27, concerto: 54, offtune: 864, forte1: -180 },
-  ] });
-const BA5 = camellyaAction("Burgeoning 5", { cast: Cast.Basic, inputPriority: 1, after: [BA4], animFrames: 94,
-  bullets: [
-    { hitFrame: 3, mv: 4817, energy: 72, concerto: 143, offtune: 2280, forte1: -474 },
-    { hitFrame: 42, mv: 4817, energy: 72, concerto: 143, offtune: 2280, forte1: -474 },
-    { hitFrame: 50, mv: 4817, energy: 72, concerto: 143, offtune: 2280, forte1: -474 },
-    { hitFrame: 83, commitFrame: 50, mv: 4817, energy: 72, concerto: 143, offtune: 2280, forte1: -474 },
-  ] });
+const BA1 = camellyaAction("Burgeoning 1", timed(FRAMES["1603001 AM_Attack01_1"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, lacks: BLOSSOM_MODE }));
+const BA2 = camellyaAction("Burgeoning 2", timed(FRAMES["1603002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const BA3 = camellyaAction("Burgeoning 3", timed(FRAMES["1603003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2] }));
+const BA4 = camellyaAction("Burgeoning 4 (Hold)", timed(FRAMES["1603004 AM_Attack04"],
+  { cast: Cast.Basic, input: Input.BasicHold, inputPriority: 1, after: [BA3, HA] }));
+const BA5 = camellyaAction("Burgeoning 5", timed(FRAMES["1603005 AM_Attack05"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA4] }));
 
 const CAMELLYA_RESONATOR = new Resonator({
   id: 1603,
@@ -329,7 +228,8 @@ const CAMELLYA_RESONATOR = new Resonator({
   element: Attribute.Havoc,
   weapon: WeaponType.Sword,
   color: "#891c2b",
-  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA3, BA4, BA5, MA, MA.swapIn(),
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["1603002 AM_Attack02"],
+    { castPosition: Position.Grounded })), BA3, BA4, BA5, MA, MA.swapIn(),
     DC, HA, CrimsonBlossom, VW1, VW1.swapIn(), VW2, VW3,
     BlazingWaltz, VW4, ViningRonde, Atonement, FloralRavage, Ephemeral, Perennial, Liberation, Intro, Outro,
     OutroEphemeral, BlossomDodge, BlossomAirDodge, tuneBreak(89, 91, [0, 91], [0, 70], SWORD_BREAK)],

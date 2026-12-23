@@ -16,6 +16,10 @@ import { InstaSummonEcho } from "../../echoes/echo.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
+import { timedAs } from "../timed.js";
+import FRAMES from "../../../import/1511.json" with { type: "json" };
+
+const timed = timedAs({ forte2: null }), rootAccess = timedAs({ forte1: "forte2", forte2: null });
 
 const ALGORITHM_COMPACTION = new Buff({
   name: "Lucy: Algorithm Compaction",
@@ -37,65 +41,29 @@ function lucyAction(id: string, def: object): Action {
 }
 
 const BA1 = lucyAction("Locked Thread 1", { cast: Cast.Basic, castPosition: Position.Grounded,
-  lacks: ALGORITHM_COMPACTION, animFrames: 31, bullets: [
+  lacks: ALGORITHM_COMPACTION, totalFrames: 31, bullets: [
     { hitFrame: 14, mv: 2430, energy: 38, concerto: 124, offtune: 1504, forte1: 320 },
     { hitFrame: 19, mv: 9719, energy: 152, concerto: 493, offtune: 6016, forte1: 1280 },
   ]});
-const MA = lucyAction("Locked Thread Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  lacks: ALGORITHM_COMPACTION, endPosition: Position.Grounded, animFrames: 97, animPriority: { 85: 2 }, castPriority: 5,
-  bullets: [
-    { hitFrame: 74, mv: 5816, energy: 113, concerto: 293, offtune: 3600, forte1: 400 },
-    { hitFrame: 79, mv: 5816, energy: 113, concerto: 293, offtune: 3600, forte1: 400 },
-  ]});
-const DC = lucyAction("Locked Thread", { cast: Cast.DodgeCounter,
-  animFrames: 70, animPriority: { 0: 4, 48: 3, 70: 2 }, castPriority: 2, bullets: [
-    { hitFrame: 10, mv: 5932, energy: 115, concerto: 299, offtune: 3672, forte1: 360 },
-    { hitFrame: 31, mv: 7909, energy: 153, concerto: 398, offtune: 4896, forte1: 480 },
-    { hitFrame: 54, mv: 5932, energy: 115, concerto: 299, offtune: 3672, forte1: 360 },
-  ]});
-const HA1 = lucyAction("Locked Thread 1", { cast: Cast.Heavy, castStamina: -2000, animFrames: 48, animPriority: { 0: 3,
-  48: 2 }, castPriority: 2, bullets: [
-    { hitFrame: 16, mv: 2210, energy: 43, concerto: 112, offtune: 1368, forte1: 300 },
-    { hitFrame: 30, mv: 2210, energy: 43, concerto: 112, offtune: 1368, forte1: 300 },
-    { hitFrame: 43, mv: 2947, energy: 57, concerto: 149, offtune: 1824, forte1: 400 },
-  ]});
-const EMA = lucyAction("Algorithm Compaction Plunge", { cast: Cast.Basic, castStamina: -3000,
-  castPosition: Position.Midair, holds: ALGORITHM_COMPACTION, endPosition: Position.Grounded, animFrames: 67,
-  animPriority: { 0: 5, 30: 3 }, castPriority: 3, bullets: [
-    { hitFrame: 34, mv: 6263, energy: 113, concerto: 293, offtune: 3600, forte1: 1661 },
-    { hitFrame: 43, mv: 6263, energy: 113, concerto: 293, offtune: 3600, forte2: 3322, forte1: 1661 },
-  ]});
-const EDC = lucyAction("Algorithm Compaction", { cast: Cast.DodgeCounter,
-  holds: ALGORITHM_COMPACTION, castPriority: 8,
-  bullets: [{ hitFrame: 0, mv: 19485, energy: 350, concerto: 1120, offtune: 11200, forte2: 2955 }] });
-const EHA = lucyAction("Single Threading", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 1,
-  holds: ALGORITHM_COMPACTION, animFrames: 67, castPriority: 3, bullets: [
-    { hitFrame: 8, mv: 2339, energy: 34, concerto: 135, offtune: 1344, forte2: 620 },
-    { hitFrame: 13, mv: 2339, energy: 34, concerto: 135, offtune: 1344, forte2: 620 },
-    { hitFrame: 19, mv: 2339, energy: 34, concerto: 135, offtune: 1344, forte2: 620 },
-    { hitFrame: 24, mv: 2339, energy: 34, concerto: 135, offtune: 1344, forte2: 620 },
-    { hitFrame: 38, mv: 2339, energy: 34, concerto: 135, offtune: 1344, forte2: 620 },
-  ]});
+const MA = lucyAction("Locked Thread Plunge", timed(FRAMES["1511005 AM_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, lacks: ALGORITHM_COMPACTION, endPosition: Position.Grounded }));
+const DC = lucyAction("Locked Thread", timed(FRAMES["1511003 AM_Attack03 极限闪避反击"], { cast: Cast.DodgeCounter }));
+const HA1 = lucyAction("Locked Thread 1", timed(FRAMES["1511011 AM_H_Attack01"], { cast: Cast.Heavy }));
+const EMA = lucyAction("Algorithm Compaction Plunge", rootAccess(FRAMES["1511316 AM_Sp_AirAttack_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, holds: ALGORITHM_COMPACTION, endPosition: Position.Grounded }));
+const EDC = lucyAction("Algorithm Compaction", rootAccess(FRAMES["1511302 AM_Sp_Attack02 极限闪避反击"],
+  { cast: Cast.DodgeCounter, holds: ALGORITHM_COMPACTION, castPriority: 8 }));
+const EHA = lucyAction("Single Threading", rootAccess(FRAMES["1511315 AM_Sp_H_Attack01"],
+  { cast: Cast.Heavy, inputPriority: 1, holds: ALGORITHM_COMPACTION }));
 const HACKS = { updateDebuffs: () => applyHack() };
-const DualThreading = lucyAction("Dual Threading", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 2,
-  minForte2: 10000, holds: ALGORITHM_COMPACTION, animFrames: 67, castPriority: 3, bullets: [
-    { hitFrame: 10, mv: 3341, energy: 60, offtune: 1344 },
-    { hitFrame: 15, mv: 3341, energy: 60, offtune: 1344 },
-    { hitFrame: 21, mv: 3341, energy: 60, offtune: 1344 },
-    { hitFrame: 26, mv: 3341, energy: 60, offtune: 1344 },
-    { hitFrame: 48, mv: 3341, energy: 60, offtune: 1344 },
-  ], castConcerto: 800, castForte2: -10000, updateBuffs: () => applyCurrent(MULTI_THREADING_READY, 1)
-});
+const DualThreading = lucyAction("Dual Threading", rootAccess(FRAMES["1511305 AM_Sp_H_Attack01_Ult"],
+  { cast: Cast.Heavy, inputPriority: 2, minForte2: 10000, holds: ALGORITHM_COMPACTION,
+    updateBuffs: () => applyCurrent(MULTI_THREADING_READY, 1) }));
 
-const EBA1 = lucyAction("Thread Shredding 1", { cast: Cast.Basic, castPosition: Position.Grounded,
-  holds: ALGORITHM_COMPACTION, animFrames: 34, castPriority: 3, type: Type.Heavy, bullets: [
-    { hitFrame: 14, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
-    { hitFrame: 19, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
-    { hitFrame: 21, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
-    { hitFrame: 23, mv: 1949, energy: 28, concerto: 112, offtune: 1120, forte2: 405 },
-  ]});
+const EBA1 = lucyAction("Thread Shredding 1", rootAccess(FRAMES["1511301 AM_Sp_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, holds: ALGORITHM_COMPACTION, type: Type.Heavy }));
 const MultiThreading = lucyAction("Multi-threading", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 3,
-  after: [DualThreading], holds: MULTI_THREADING_READY, animFrames: 61, castPriority: 3, bullets: [
+  after: [DualThreading], holds: MULTI_THREADING_READY, totalFrames: 61, castPriority: 3, bullets: [
     { hitFrame: 38, mv: 5965, energy: 75, offtune: 2520, ...HACKS },
     { hitFrame: 43, mv: 5965, energy: 75, offtune: 2520, ...HACKS },
     { hitFrame: 49, mv: 5965, energy: 75, offtune: 2520, ...HACKS },
@@ -109,7 +77,7 @@ const MultiThreadingResolver = new Action("Multi-threading Resolver", {
   resolve: () => (!isHeld(SQL) ? MultiThreading : isHeld(LC_S2) ? MultiThreadingSQLS2 : MultiThreadingSQL),
 });
 
-const Skill1 = lucyAction("Payload", { cast: Cast.Skill, animFrames: 55, animPriority: { 26: 6, 34: 2, 53: 2 },
+const Skill1 = lucyAction("Payload", { cast: Cast.Skill, totalFrames: 55, animPriority: { 26: 6, 34: 2, 53: 2 },
   castPriority: 4, cooldown: 60 * 15, bullets: [
     { hitFrame: 16, mv: 2005, energy: 100, concerto: 160, offtune: 1008, forte1: 240, ...HACKS },
     { hitFrame: 20, mv: 1003, energy: 50, concerto: 80, offtune: 504, forte1: 120, ...HACKS },
@@ -119,7 +87,7 @@ const Skill1 = lucyAction("Payload", { cast: Cast.Skill, animFrames: 55, animPri
     { hitFrame: 46, mv: 2005, energy: 100, concerto: 160, offtune: 1008, forte1: 240 },
   ]
 });
-const Skill3 = lucyAction("Pulse Interference", { cast: Cast.Skill, animFrames: 156, animPriority: { 0: 5, 156: 2 },
+const Skill3 = lucyAction("Pulse Interference", { cast: Cast.Skill, totalFrames: 156, animPriority: { 0: 5, 156: 2 },
   castPriority: 6, bullets: [
     { hitFrame: 2, mv: 3086, energy: 50, offtune: 1552, forte1: 120 },
     { hitFrame: 12, mv: 3086, energy: 50, offtune: 1552, forte1: 120 },
@@ -132,13 +100,10 @@ const Skill3 = lucyAction("Pulse Interference", { cast: Cast.Skill, animFrames: 
     applyCurrent(DIGITAL_HANDSHAKE, 1);
   }
 });
-const Deadlock = lucyAction("Deadlock", { cast: Cast.Skill, inputPriority: 1, minForte1: 10000, animFrames: 72,
-  animPriority: { 0: 10, 72: 4 }, castPriority: 5, timestop: [0, 60], motionStop: [0, 36], cooldown: 60 * 14,
-  type: Type.Heavy, bullets: [{ hitFrame: 35, mv: 5170, energy: 200, ...HACKS },
-    { hitFrame: 64, mv: 20677, energy: 800, ...HACKS }], castConcerto: 800, castForte1: -10000, updateBuffs: () => {
+const Deadlock = lucyAction("Deadlock", timed(FRAMES["1511200 AM_Skill05"], { cast: Cast.Skill, inputPriority: 1,
+    minForte1: 10000, type: Type.Heavy, bullets: [{ hit: 1, ...HACKS }, { hit: 2, ...HACKS }], updateBuffs: () => {
     if (!isHeld(ALGORITHM_COMPACTION)) { applyCurrent(ALGORITHM_COMPACTION, 1); applyCurrent(SQL, 1); }
-  }
-});
+  } }));
 
 const LIB_CD = new Cooldown({ frames: 60 * 25 });
 const OVERRIDE = {
@@ -156,66 +121,39 @@ const OVERRIDE = {
     queue(CrippleMovement);
   },
 };
-const Lib = lucyAction("Netrunner: Override", { animFrames: 262, animPriority: { 246: 2 }, timestop: [0, 202],
-  motionStop: [0, 202], cast: Cast.Liberation, type: Type.Heavy, bullets: [{ hitFrame: 251, commitFrame: 239,
-    mv: 89465, offtune: 43200 }], castEnergy: -12500, ...OVERRIDE, resetForte1: true
-});
-const ELib = lucyAction("Old Net Deep Dive: Override", { inputPriority: 1, holds: OLD_NET_READY, animFrames: 262,
-  animPriority: { 246: 2 }, timestop: [0, 262], motionStop: [0, 262], cast: Cast.Liberation, type: Type.Heavy,
-  bullets: [{ hitFrame: 251, commitFrame: 239,
-    mv: 178929, offtune: 86400 }], castEnergy: -12500, ...OVERRIDE, resetForte1: true
-});
-const Ping = lucyAction("Liberation - Spoofing Program: Ping", { animFrames: 0, node: Node.Liberation, type: Type.Heavy,
+const Lib = lucyAction("Netrunner: Override", timed([FRAMES["1511400 AM_Burst01"], FRAMES["1511400 AM_Burst01_Ex"]],
+  { cast: Cast.Liberation, type: Type.Heavy, ...OVERRIDE, resetForte1: true }));
+const ELib = lucyAction("Old Net Deep Dive: Override",
+  timed([FRAMES["1511400 AM_Burst01"], FRAMES["1511400 AM_Burst01_Ex 54ed058a"]],
+    { inputPriority: 1, holds: OLD_NET_READY, cast: Cast.Liberation, type: Type.Heavy, ...OVERRIDE,
+    resetForte1: true }));
+const Ping = lucyAction("Liberation - Spoofing Program: Ping", { totalFrames: 0, node: Node.Liberation,
+  type: Type.Heavy,
   bullets: [{ hitFrame: 0, mv: 7953 }]});
 const SynapseBurnout = lucyAction("Liberation - Spoofing Program: Synapse Burnout",
-  { animFrames: 0, node: Node.Liberation, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 7953 }]});
+  { totalFrames: 0, node: Node.Liberation, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 7953 }]});
 const CrippleMovement = lucyAction("Liberation - Spoofing Program: Cripple Movement", {
   node: Node.Liberation, type: Type.Hack, scaling: Scaling.Tune, bullets: [{ hitFrame: 0, mv: 91183 }],
 });
 
-const Intro = lucyAction("Outdated Hallucination", { cast: Cast.Intro, animFrames: 57,
-  blocks: { swap: 54 }, animPriority: { 45: 2 }, motionStop: [5, 32], bullets: [{ hitFrame: 34, mv: 6914, energy: 500,
-    offtune: 4280 }, { hitFrame: 39, mv: 6914, energy: 500, offtune: 4280 }],
-  updateBuffs: () => applyCurrent(OUTDATED_HALLUCINATION, 1)
-});
-const BA2 = lucyAction("Locked Thread 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1, MA, Skill1,
-  Skill3, Intro], animFrames: 37, bullets: [
-    { hitFrame: 12, mv: 2066, energy: 32, concerto: 105, offtune: 1279, forte1: 408 },
-    { hitFrame: 23, mv: 2005, energy: 32, concerto: 101, offtune: 1241, forte1: 396 },
-    { hitFrame: 26, mv: 2005, energy: 32, concerto: 101, offtune: 1241, forte1: 396 },
-  ]});
-const BA3 = lucyAction("Locked Thread 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, HA1], animFrames: 69,
-  animPriority: { 0: 4, 47: 3, 69: 2 }, bullets: [
-    { hitFrame: 10, mv: 3606, energy: 56, concerto: 182, offtune: 2232, forte1: 540 },
-    { hitFrame: 31, mv: 3606, energy: 56, concerto: 182, offtune: 2232, forte1: 540 },
-    { hitFrame: 53, mv: 4808, energy: 75, concerto: 242, offtune: 2976, forte1: 720 },
-  ]});
-const BA4 = lucyAction("Locked Thread 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3, DC], animFrames: 75,
-  animPriority: { 0: 4, 63: 2 }, castPriority: 3, bullets: [
-    { hitFrame: 10, mv: 3102, energy: 48, concerto: 156, offtune: 1920, forte1: 520 },
-    { hitFrame: 12, mv: 1551, energy: 24, concerto: 78, offtune: 960, forte1: 260 },
-    { hitFrame: 18, mv: 1551, energy: 24, concerto: 78, offtune: 960, forte1: 260 },
-    { hitFrame: 24, mv: 1551, energy: 24, concerto: 78, offtune: 960, forte1: 260 },
-    { hitFrame: 40, mv: 3877, energy: 60, concerto: 195, offtune: 2400, forte1: 650 },
-    { hitFrame: 63, mv: 3877, energy: 60, concerto: 195, offtune: 2400, forte1: 650 },
-  ]});
-const HA2 = lucyAction("Locked Thread 2", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 1,
+const Intro = lucyAction("Outdated Hallucination", timed(FRAMES["1511800 AM_SkillQte"],
+  { cast: Cast.Intro, updateBuffs: () => applyCurrent(OUTDATED_HALLUCINATION, 1) }));
+const BA2 = lucyAction("Locked Thread 2", timed(FRAMES["1511002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1, MA, Skill1,
+  Skill3, Intro] }));
+const BA3 = lucyAction("Locked Thread 3", timed(FRAMES["1511003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2, HA1] }));
+const BA4 = lucyAction("Locked Thread 4", timed(FRAMES["1511004 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3, DC] }));
+const HA2 = lucyAction("Locked Thread 2", timed(FRAMES["1511012 AM_H_Attack02"], { cast: Cast.Heavy, inputPriority: 1,
   after: [HA1, BA3, DC,
-  Skill1], animFrames: 109, animPriority: { 0: 4, 43: 2 }, castPriority: 3, bullets: [
-    { hitFrame: 8, mv: 5686, energy: 110, concerto: 286, offtune: 3520, forte1: 400 },
-    { hitFrame: 17, mv: 5686, energy: 110, concerto: 286, offtune: 3520, forte1: 400 },
-    { hitFrame: 25, mv: 1896, energy: 37, concerto: 96, offtune: 1174, forte1: 134 },
-    { hitFrame: 31, mv: 1896, energy: 37, concerto: 96, offtune: 1174, forte1: 134 },
-    { hitFrame: 37, mv: 1896, energy: 37, concerto: 96, offtune: 1174, forte1: 134 },
-    { hitFrame: 56, mv: 5686, energy: 110, concerto: 286, offtune: 3520, forte1: 400 },
-    { hitFrame: 73, mv: 5686, energy: 110, concerto: 286, offtune: 3520, forte1: 400 },
-  ]});
-const Outro = lucyAction("Countermeasure Program", { cast: Cast.Outro, animFrames: 0,
+  Skill1] }));
+const Outro = lucyAction("Countermeasure Program", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => { queueQTE(COUNTERMEASURE_HANDOFF); applyTeam(COUNTERMEASURE_MARKER, 1); }
 });
 
 const DataCrash = lucyAction("Data Crash", {
-  animFrames: 0,
+  totalFrames: 0,
   node: Node.Forte, cast: Cast.HackResponse, type: Type.Hack, scaling: Scaling.Tune, bullets: [
     { hitFrame: 0, mv: 109419 },
     { hitFrame: 0, mv: 6839 },
@@ -326,31 +264,13 @@ const MultiThreadingSQLS2 = MultiThreading.variant("Multi-threading (SQL S2)",
     { hitFrame: 49, mv: 39365, energy: 250, offtune: 16920, ...HACKS },
     { hitFrame: 55, mv: 39365, energy: 250, offtune: 16920, ...HACKS },
   ]});
-const EBA2 = lucyAction("Thread Shredding 2", { cast: Cast.Basic, inputPriority: 10,
-  after: [EBA1, EHA, MultiThreading, MultiThreadingSQL, MultiThreadingSQLS2, Deadlock, EMA, Intro, DualThreading],
-  holds: ALGORITHM_COMPACTION, animFrames: 55, castPriority: 3, type: Type.Heavy, bullets: [
-    { hitFrame: 24, mv: 2227, energy: 32, concerto: 128, offtune: 1280, forte2: 591 },
-    { hitFrame: 28, mv: 2227, energy: 32, concerto: 128, offtune: 1280, forte2: 591 },
-    { hitFrame: 32, mv: 2227, energy: 32, concerto: 128, offtune: 1280, forte2: 591 },
-    { hitFrame: 37, mv: 2227, energy: 32, concerto: 128, offtune: 1280, forte2: 591 },
-    { hitFrame: 41, mv: 2227, energy: 32, concerto: 128, offtune: 1280, forte2: 591 },
-  ]});
-const EBA3 = lucyAction("Thread Shredding 3", { cast: Cast.Basic, inputPriority: 1, after: [EBA2, EDC],
-  holds: ALGORITHM_COMPACTION, animFrames: 67, castPriority: 3, type: Type.Heavy, bullets: [
-    { hitFrame: 4, mv: 2812, energy: 41, concerto: 162, offtune: 1616, forte2: 746 },
-    { hitFrame: 6, mv: 2812, energy: 41, concerto: 162, offtune: 1616, forte2: 746 },
-    { hitFrame: 33, mv: 2812, energy: 41, concerto: 162, offtune: 1616, forte2: 746 },
-    { hitFrame: 45, mv: 2812, energy: 41, concerto: 162, offtune: 1616, forte2: 746 },
-    { hitFrame: 49, mv: 2812, energy: 41, concerto: 162, offtune: 1616, forte2: 746 },
-  ]});
-const EBA4 = lucyAction("Thread Shredding 4", { cast: Cast.Basic, inputPriority: 1, after: [EBA3],
-  holds: ALGORITHM_COMPACTION, animFrames: 47, castPriority: 3, type: Type.Heavy, bullets: [
-    { hitFrame: 3, mv: 2506, energy: 36, concerto: 144, offtune: 1440, forte2: 665 },
-    { hitFrame: 6, mv: 2506, energy: 36, concerto: 144, offtune: 1440, forte2: 665 },
-    { hitFrame: 9, mv: 2506, energy: 36, concerto: 144, offtune: 1440, forte2: 665 },
-    { hitFrame: 13, mv: 2506, energy: 36, concerto: 144, offtune: 1440, forte2: 665 },
-    { hitFrame: 26, mv: 2506, energy: 36, concerto: 144, offtune: 1440, forte2: 665 },
-  ]});
+const EBA2 = lucyAction("Thread Shredding 2", rootAccess(FRAMES["1511302 AM_Sp_Attack02"],
+  { cast: Cast.Basic, inputPriority: 10, after: [EBA1, EHA, MultiThreading, MultiThreadingSQL, MultiThreadingSQLS2,
+    Deadlock, EMA, Intro, DualThreading], holds: ALGORITHM_COMPACTION, type: Type.Heavy }));
+const EBA3 = lucyAction("Thread Shredding 3", rootAccess(FRAMES["1511303 AM_Sp_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [EBA2, EDC], holds: ALGORITHM_COMPACTION, type: Type.Heavy }));
+const EBA4 = lucyAction("Thread Shredding 4", rootAccess(FRAMES["1511304 AM_Sp_Attack04"],
+  { cast: Cast.Basic, inputPriority: 1, after: [EBA3], holds: ALGORITHM_COMPACTION, type: Type.Heavy }));
 
 const LC_S3 = new Sequence({
   name: "Lucy S3: Cyberpunk",

@@ -18,142 +18,76 @@ import { NM_KELPIE_MAINSLOT, WINDWARD_5PC } from "../../echoes/rinascita.js";
 import { CARTETHYIA_RESONATOR } from "./cartethyia.js";
 import { CIACCONA_RESONATOR } from "./ciaccona.js";
 import { ROVER_AERO_RESONATOR } from "./rover_aero.js";
+import { timedAs } from "../timed.js";
+import FRAMES from "../../../import/1404.json" with { type: "json" };
+
+const timed = timedAs({ forte1: null, forte2: "forte1" });
 
 function jiyanAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
 }
 
-const HA = jiyanAction("Lone Lance", { cast: Cast.Heavy, castStamina: -2500, animFrames: 44, castPriority: 2,
-  bullets: [
-    { hitFrame: 14, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
-    { hitFrame: 17, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
-    { hitFrame: 24, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
-    { hitFrame: 29, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
-    { hitFrame: 40, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
-    { hitFrame: 43, mv: 2220, energy: 27, concerto: 55, offtune: 894, forte1: 2 },
-  ]});
-const HA3 = jiyanAction("Abyssal Slash", { cast: Cast.Heavy, after: [HA], animFrames: 37, castPriority: 2,
+const HA = jiyanAction("Lone Lance", timed(FRAMES["1404100 AM_attack6"],
+  { cast: Cast.Heavy, bullets: [{ hit: 1, forte1: 2 }, { hit: 2, forte1: 2 }, { hit: 3, forte1: 2 },
+  { hit: 4, forte1: 2 }, { hit: 5, forte1: 2 }, { hit: 6, forte1: 2 }] }));
+const HA3 = jiyanAction("Abyssal Slash", { cast: Cast.Heavy, after: [HA], totalFrames: 37, castPriority: 2,
   bullets: [{ hitFrame: 22, mv: 8171, energy: 102, concerto: 205, offtune: 3288, forte1: 2 }] });
 
-const MA = jiyanAction("Lone Lance Plunge", { cast: Cast.Basic, castStamina: -3000, castPosition: Position.Midair,
-  endPosition: Position.Grounded, animFrames: 50, castPriority: 6,
-  bullets: [{ hitFrame: 41, mv: 12326, energy: 51, concerto: 100, offtune: 4960, forte1: 7 }] });
-const MA2 = jiyanAction("Lone Lance Plunge (Follow-Up)", { cast: Cast.Basic, after: [MA], animFrames: 53,
-  bullets: [{ hitFrame: 29, mv: 15566, energy: 195, concerto: 391, offtune: 6264, forte1: 5 }] });
-const DC = jiyanAction("Lone Lance", { cast: Cast.DodgeCounter,
-  animFrames: 44, animPriority: { 0: 2, 40: 2 }, castPriority: 2, bullets: [
-    { hitFrame: 14, mv: 12584, energy: 158, concerto: 166, offtune: 2664, forte1: 4 },
-    { hitFrame: 31, mv: 12584, energy: 158, concerto: 166, offtune: 2664, forte1: 4 },
-  ]});
+const MA = jiyanAction("Lone Lance Plunge", timed(FRAMES["1404007 AM_AirAttack02_End01 midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
+const MA2 = jiyanAction("Lone Lance Plunge (Follow-Up)", timed(FRAMES["1404008 AM_AirAttack02_End02"],
+  { cast: Cast.Basic, after: [MA] }));
+const DC = jiyanAction("Lone Lance", timed(FRAMES["1404407 AM_attack4_LimitDodge"], { cast: Cast.DodgeCounter }));
 
 const QINGLOONG_MODE = new Buff({ duration: 60 * 10 });
 
-const BA1 = jiyanAction("Lone Lance 1", { cast: Cast.Basic, castPosition: Position.Grounded, lacks: QINGLOONG_MODE,
-  animFrames: 24, bullets: [{ hitFrame: 12, mv: 7316, energy: 92, concerto: 184, offtune: 2944, forte1: 1 }] });
-const BA2 = jiyanAction("Lone Lance 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 17,
-  bullets: [{ hitFrame: 5, mv: 4373, energy: 55, concerto: 110, offtune: 1760, forte1: 1 }]});
-const BA2_SWAPIN = BA2.variant(BA2.label, { input: Input.SwapIn, inputPriority: 0, castPosition: Position.Grounded,
-  animFrames: 26,
-  bullets: [{ hitFrame: 12, mv: 4373, energy: 55, concerto: 110, offtune: 1760, forte1: 1 }] });
+const BA1 = jiyanAction("Lone Lance 1", timed(FRAMES["1404001 AM_attack1"],
+  { cast: Cast.Basic, castPosition: Position.Grounded, lacks: QINGLOONG_MODE }));
+const BA2 = jiyanAction("Lone Lance 2", timed(FRAMES["1404002 AM_attack2"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA1] }));
+const BA2_SWAPIN = BA2.variant(BA2.label, timed(FRAMES["1404901 AM_SwitchSkill"], { input: Input.SwapIn,
+  inputPriority: 0, castPosition: Position.Grounded }));
 BA2_SWAPIN.formOf = BA2;
-const BA3 = jiyanAction("Lone Lance 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2], animFrames: 55, bullets: [
-    { hitFrame: 14, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
-    { hitFrame: 23, commitFrame: 14, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
-    { hitFrame: 32, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
-    { hitFrame: 39, commitFrame: 32, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
-    { hitFrame: 44, commitFrame: 32, mv: 3638, energy: 45, concerto: 91, offtune: 1464, forte1: 1 },
-  ]});
-const BA4 = jiyanAction("Lone Lance 4", { cast: Cast.Basic, inputPriority: 1, after: [BA3], animFrames: 44, bullets: [
-    { hitFrame: 14, mv: 6620, energy: 83, concerto: 166, offtune: 2664, forte1: 2 },
-    { hitFrame: 31, mv: 6620, energy: 83, concerto: 166, offtune: 2664, forte1: 2 },
-  ]});
-const BA5 = jiyanAction("Lone Lance 5", { cast: Cast.Basic, inputPriority: 1, after: [BA4, DC], animFrames: 105,
-  bullets: [
-    { hitFrame: 20, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
-    { hitFrame: 32, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
-    { hitFrame: 34, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
-    { hitFrame: 36, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
-    { hitFrame: 42, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
-    { hitFrame: 47, commitFrame: 23, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
-    { hitFrame: 62, mv: 2360, energy: 29, concerto: 59, offtune: 950, forte1: 2 },
-    { hitFrame: 77, mv: 15345, energy: 192, concerto: 385, offtune: 6175, forte1: 3 },
-    { hitFrame: 88, mv: 15345, energy: 192, concerto: 385, offtune: 6175, forte1: 3 },
-  ]});
+const BA3 = jiyanAction("Lone Lance 3", timed(FRAMES["1404003 AM_attack3"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA2] }));
+const BA4 = jiyanAction("Lone Lance 4", timed(FRAMES["1404004 AM_attack4"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA3] }));
+const BA5 = jiyanAction("Lone Lance 5", timed(FRAMES["1404005 AM_attack5"], { cast: Cast.Basic, inputPriority: 1,
+  after: [BA4, DC] }));
 const WINDQUELLER_BOUGHT = new Buff({});
 
 const SKILL_CD = new Cooldown({ frames: 60 * 7, charges: () => (isHeld(JY_S1) ? 2 : 1) });
-const Skill = jiyanAction("Windqueller", { cast: Cast.Skill, animFrames: 49, animPriority: { 0: 4, 38: 2 },
-  castPriority: 4, cooldown: SKILL_CD, bullets: [
-    { hitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
-    { hitFrame: 26, commitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
-    { hitFrame: 33, commitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
-    { hitFrame: 40, commitFrame: 18, mv: 10636, energy: 225, offtune: 1620 },
-  ], castConcerto: 1600, updateBuffs: () => {
+const Skill = jiyanAction("Windqueller", timed(FRAMES["1404200 AM_Skill01"], { cast: Cast.Skill, cooldown: SKILL_CD,
+    updateBuffs: () => {
     if (isHeld(QINGLOONG_MODE)) return;
     const cost = isHeld(JY_S1) ? 15 : 30;
     if (forte1() < cost) return;
     addGain({ forte1: -cost });
     applyCurrent(WINDQUELLER_BOUGHT, 1);
-  }, applyStats: () => { if (isHeld(QINGLOONG_MODE) || isHeld(WINDQUELLER_BOUGHT)) addStat(Stat.DmgBonus, 20); },
-  afterAction: () => revokeCurrent(WINDQUELLER_BOUGHT)
-});
-const MA3 = jiyanAction("Banner of Triumph", { cast: Cast.Basic, after: [Skill], castPosition: Position.Midair,
-  animFrames: 30, castPriority: 6,
-  bullets: [{ hitFrame: 20, mv: 7952, energy: 100, concerto: 200, offtune: 3200, forte1: 3 }] });
-const MA3_SWAPIN = MA3.onInput(Input.SwapIn, { castPosition: Position.Midair, castPriority: 3 });
+  }, applyStats: () => {
+    if (isHeld(QINGLOONG_MODE) || isHeld(WINDQUELLER_BOUGHT)) addStat(Stat.DmgBonus, 20);
+  }, afterAction: () => revokeCurrent(WINDQUELLER_BOUGHT) }));
+const MA3 = jiyanAction("Banner of Triumph", timed(FRAMES["1404006 AM_AirAttack01_Start"],
+  { cast: Cast.Basic, after: [Skill], castPosition: Position.Midair }));
+const MA3_SWAPIN = MA3.onInput(Input.SwapIn, timed(FRAMES["1404902 AM_AirAttack01_Start"],
+  { castPosition: Position.Midair }));
 
 const LIBERATION_CD = new Cooldown({ frames: 60 * 16 });
-const Liberation = jiyanAction("Emerald Storm: Prelude", { cast: Cast.Liberation, animFrames: 132,
-  animPriority: { 0: 10, 131: 2 }, timestop: [0, 110], motionStop: [0, 115], cooldown: LIBERATION_CD,
-  castEnergy: -12500, updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1)
-});
-const Finale = jiyanAction("Emerald Storm: Finale", { cast: Cast.Liberation, inputPriority: 1, minForte1: 30,
-  animFrames: 175, animPriority: { 0: 10, 175: 2 }, timestop: [0, 176], motionStop: [0, 150], cooldown: LIBERATION_CD,
-  type: Type.Heavy, bullets: [
-    { hitFrame: 119, mv: 14291, offtune: 21504 },
-    { hitFrame: 134, mv: 14291, offtune: 21504 },
-    { hitFrame: 147, mv: 42873, offtune: 64512 },
-  ], castForte1: -30, castEnergy: -12500, updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1)
-});
+const Liberation = jiyanAction("Emerald Storm: Prelude", timed(FRAMES["1404300 AM_BurstStart"], { cast: Cast.Liberation,
+  cooldown: LIBERATION_CD, updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1) }));
+const Finale = jiyanAction("Emerald Storm: Finale", timed(FRAMES["1404304 AM_Burst_Attack04"], { cast: Cast.Liberation,
+  inputPriority: 1, minForte1: 30, cooldown: LIBERATION_CD, type: Type.Heavy,
+  updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1), bullets: [{ at: "forte2" }] }));
 
-const Lance1 = jiyanAction("Lance of Qingloong 1", { cast: Cast.Heavy, inputPriority: 1,
-  castPosition: Position.Grounded, holds: QINGLOONG_MODE, animFrames: 93, castPriority: 2, node: Node.Liberation,
-  bullets: [
-    { hitFrame: 2, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 11, commitFrame: 2, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 28, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 37, commitFrame: 28, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 66, commitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 73, commitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-    { hitFrame: 80, commitFrame: 58, mv: 6552, energy: 47, concerto: 95, offtune: 1534 },
-  ]});
-const Lance2 = jiyanAction("Lance of Qingloong 2", { cast: Cast.Heavy, inputPriority: 2, after: [Lance1],
-  holds: QINGLOONG_MODE, animFrames: 87, castPriority: 2, node: Node.Liberation, bullets: [
-    { hitFrame: 7, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 16, commitFrame: 7, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 29, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 38, commitFrame: 29, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 67, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 74, commitFrame: 67, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 79, commitFrame: 67, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-    { hitFrame: 85, commitFrame: 67, mv: 6155, energy: 45, concerto: 90, offtune: 1441 },
-  ]});
-const Lance3 = jiyanAction("Lance of Qingloong 3", { cast: Cast.Heavy, inputPriority: 2, after: [Lance2],
-  holds: QINGLOONG_MODE, animFrames: 94, castPriority: 2, node: Node.Liberation, bullets: [
-    { hitFrame: 4, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 13, commitFrame: 4, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 30, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 39, commitFrame: 30, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 62, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 69, commitFrame: 62, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 74, commitFrame: 62, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-    { hitFrame: 80, commitFrame: 62, mv: 6676, energy: 48, concerto: 97, offtune: 1563 },
-  ]});
+const Lance1 = jiyanAction("Lance of Qingloong 1", timed(FRAMES["1404301 AM_Burst_NewAttack03"],
+  { cast: Cast.Heavy, inputPriority: 1, castPosition: Position.Grounded, holds: QINGLOONG_MODE,
+  node: Node.Liberation }));
+const Lance2 = jiyanAction("Lance of Qingloong 2", timed(FRAMES["1404302 AM_Burst_NewAttack01"],
+  { cast: Cast.Heavy, inputPriority: 2, after: [Lance1], holds: QINGLOONG_MODE, node: Node.Liberation }));
+const Lance3 = jiyanAction("Lance of Qingloong 3", timed(FRAMES["1404303 AM_Burst_NewAttack02"],
+  { cast: Cast.Heavy, inputPriority: 2, after: [Lance2], holds: QINGLOONG_MODE, node: Node.Liberation }));
 
-const Intro = jiyanAction("Tactical Strike", { cast: Cast.Intro, animFrames: 52,
-  animPriority: { 0: 11, 52: 2 }, blocks: { swap: 41 }, motionStop: [0, 42],
-  bullets: [{ hitFrame: 43, mv: 19881, energy: 1000, offtune: 7416, forte1: 30 }]});
+const Intro = jiyanAction("Tactical Strike", timed(FRAMES["1404601 AM_SkillQTE"], { cast: Cast.Intro }));
 const Outro = jiyanAction("Discipline", {
   cast: Cast.Outro,
   // Queued once per charge

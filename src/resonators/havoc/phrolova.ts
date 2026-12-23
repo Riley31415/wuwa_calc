@@ -18,6 +18,10 @@ import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { HAVOC_ECLIPSE_2PC } from "../../echoes/jinzhou.js";
 import { EchoRecord } from "../../echoes/record.js";
+import { timedAs } from "../timed.js";
+import FRAMES from "../../../import/1608.json" with { type: "json" };
+
+const timed = timedAs({ forte3: null });
 
 function phroAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, ...def });
@@ -55,118 +59,53 @@ export const MAESTRO = new Buff({
 });
 const ECHOES_SENT = new EchoRecord({ lostWith: MAESTRO });
 
-const BA1 = phroAction("Movement of Life and Death 1", { cast: Cast.Basic, castPosition: Position.Grounded,
-  animFrames: 44, bullets: [
-    { hitFrame: 18, mv: 5345, energy: 84, concerto: 168, offtune: 2688 },
-    { hitFrame: 35, mv: 5345, energy: 84, concerto: 168, offtune: 2688 },
-  ]});
-const MA = phroAction("Movement of Life and Death Plunge", { cast: Cast.Basic, castStamina: -3000,
-  castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 61, castPriority: 6,
-  bullets: [{ hitFrame: 46, mv: 12724, energy: 200, concerto: 400, offtune: 6400 }]});
-const HA = phroAction("Movement of Life and Death", { cast: Cast.Heavy, castStamina: -2500, animFrames: 62,
-  animPriority: { 0: 2 }, castPriority: 2, bullets: [
-    { hitFrame: 26, mv: 7985, energy: 126, concerto: 251, offtune: 4016 },
-    { hitFrame: 49, mv: 7985, energy: 126, concerto: 251, offtune: 4016 },
-  ]});
-const BA2 = phroAction("Movement of Life and Death 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1, HA],
-  castPosition: Position.Grounded, lacks: [REINCARNATE, MAESTRO, CURTAIN_CALL_READY], animFrames: 36,
-  bullets: [{ hitFrame: 12, mv: 9543, energy: 150,
-    concerto: 300,
-  offtune: 4800 }]});
-const DC = phroAction("Movement of Life and Death", { cast: Cast.DodgeCounter,
-  animFrames: 50, animPriority: { 0: 8, 2: 2 }, castPriority: 8, bullets: [
-    { hitFrame: 24, mv: 12199, energy: 192, concerto: 384, offtune: 1336 },
-  ] });
+const BA1 = phroAction("Movement of Life and Death 1", timed(FRAMES["1608001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const MA = phroAction("Movement of Life and Death Plunge", timed(FRAMES["1608007 AM_AirAttack01_End midair"],
+  { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
+const HA = phroAction("Movement of Life and Death", timed(FRAMES["1608005 AM_Attack04"], { cast: Cast.Heavy }));
+const BA2 = phroAction("Movement of Life and Death 2", timed(FRAMES["1608002 AM_Attack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1, HA], castPosition: Position.Grounded, lacks: [REINCARNATE, MAESTRO,
+  CURTAIN_CALL_READY] }));
+const DC = phroAction("Movement of Life and Death", timed(FRAMES["1608008 AM_Attack02_LimitDodge"],
+  { cast: Cast.DodgeCounter }));
 
-const Skill = phroAction("Whispers in a Fleeting Dream", { cast: Cast.Skill, animFrames: 34, animPriority: { 32: 2 },
-  castPriority: 4, cooldown: 60 * 12, bullets: [
-    { hitFrame: 10, mv: 10597, energy: 667, offtune: 2132, forte1: 1,
-      updateDebuffs: () => gainNote(2) },
-    { hitFrame: 48, commitFrame: 18, mv: 10597, energy: 667, offtune: 2132 },
-  ], castConcerto: 1000, updateBuffs: () => applyCurrent(REINCARNATE, 1)
-});
+const Skill = phroAction("Whispers in a Fleeting Dream", timed(FRAMES["1608101 AM_Skill01"],
+  { cast: Cast.Skill, bullets: [ { hitFrame: 10, mv: 10597, energy: 667, offtune: 2132, forte1: 1,
+  updateDebuffs: () => gainNote(2) }, { hitFrame: 48, commitFrame: 18, mv: 10597, energy: 667, offtune: 2132 }, ],
+  updateBuffs: () => applyCurrent(REINCARNATE, 1) }));
 
-const FBA = phroAction("Movement of Fate and Finality", { cast: Cast.Basic, inputPriority: 2,
-  castPosition: Position.Grounded, holds: REINCARNATE, animFrames: 92, node: Node.Forte, type: Type.Skill,
-  updateBuffs: () => revokeCurrent(REINCARNATE), bullets: [
-    { hitFrame: 8, commitFrame: 2, mv: 3788, energy: 24, concerto: 75, offtune: 762, forte1: 1,
-      updateDebuffs: () => gainNote(1) },
-    { hitFrame: 14, commitFrame: 2, mv: 3788, energy: 24, concerto: 75, offtune: 762 },
-    { hitFrame: 20, commitFrame: 2, mv: 3788, energy: 24, concerto: 75, offtune: 762 },
-    { hitFrame: 26, commitFrame: 2, mv: 3788, energy: 24, concerto: 75, offtune: 762 },
-    { hitFrame: 53, commitFrame: 2, mv: 11783, energy: 75, concerto: 234, offtune: 2371 },
-    { hitFrame: 60, commitFrame: 2, mv: 11783, energy: 75, concerto: 234, offtune: 2371 },
-    { hitFrame: 67, commitFrame: 2, mv: 11783, energy: 75, concerto: 234, offtune: 2371 },
-  ]});
-const FSkill = phroAction("Murmurs in a Haunting Dream", { cast: Cast.Skill, inputPriority: 1,
-  castPosition: Position.Grounded, holds: REINCARNATE, animFrames: 79, animPriority: { 79: 2 }, castPriority: 4,
-  node: Node.Forte, updateBuffs: () => revokeCurrent(REINCARNATE), bullets: [
-    { hitFrame: 10, mv: 2321, energy: 15, concerto: 50, offtune: 467, forte1: 1,
-      updateDebuffs: () => gainNote(2) },
-    { hitFrame: 16, mv: 2321, energy: 15, concerto: 50, offtune: 467 },
-    { hitFrame: 22, mv: 2321, energy: 15, concerto: 50, offtune: 467 },
-    { hitFrame: 28, mv: 2321, energy: 15, concerto: 50, offtune: 467 },
-    { hitFrame: 38, mv: 4641, energy: 30, concerto: 100, offtune: 934 },
-    { hitFrame: 81, commitFrame: 38, mv: 32482, energy: 205, concerto: 700, offtune: 6536 },
-  ]});
+const FBA = phroAction("Movement of Fate and Finality", timed(FRAMES["1608004 AM_AttackPro01"],
+  { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Grounded, holds: REINCARNATE, node: Node.Forte,
+  type: Type.Skill, updateBuffs: () => revokeCurrent(REINCARNATE), bullets: [{ hit: 1, updateDebuffs: () => gainNote(1),
+  forte1: 1 }] }));
+const FSkill = phroAction("Murmurs in a Haunting Dream", timed(FRAMES["1608102 AM_SkillPro01"],
+  { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Grounded, holds: REINCARNATE, node: Node.Forte,
+  updateBuffs: () => revokeCurrent(REINCARNATE), bullets: [{ hit: 1, updateDebuffs: () => gainNote(2), forte1: 1 }] }));
 
-const ScarletCoda = phroAction("Scarlet Coda", { cast: Cast.Heavy, castStamina: -2500, inputPriority: 1, minForte1: 6,
-  animFrames: 172, castPriority: 9, cooldown: 60 * 25, subcast: Cast.Echo, type: Type.Skill, castForte1: -6, bullets: [
-    { hitFrame: 14, mv: 3301, energy: 35, offtune: 8307 },
-    { hitFrame: 41, mv: 3301, energy: 35, offtune: 8307 },
-    { hitFrame: 59, mv: 1238, energy: 13, offtune: 3116 },
-    { hitFrame: 66, mv: 1238, energy: 13, offtune: 3116 },
-    { hitFrame: 73, mv: 1238, energy: 13, offtune: 3116 },
-    { hitFrame: 80, mv: 1238, energy: 13, offtune: 3116 },
-    { hitFrame: 87, mv: 1238, energy: 13, offtune: 3116 },
-    { hitFrame: 95, mv: 1238, energy: 13, offtune: 3116 },
-    { hitFrame: 102, mv: 1238, energy: 13, offtune: 3116 },
-    { hitFrame: 109, mv: 1238, energy: 13, offtune: 3116 },
-    { hitFrame: 139, mv: 49510, energy: 519, offtune: 124602, updateDebuffs: () => applyCurrent(RESOLVING_CHORD, 1) },
-  ], castConcerto: 4000
-});
+const ScarletCoda = phroAction("Scarlet Coda", timed(FRAMES["1608006 AM_Attack04Pro"],
+  { cast: Cast.Heavy, inputPriority: 1, minForte1: 6, cooldown: 60 * 25, subcast: Cast.Echo, type: Type.Skill,
+  castForte1: -6, bullets: [{ hit: 11, updateDebuffs: () => applyCurrent(RESOLVING_CHORD, 1) }] }));
 
-const Liberation = phroAction("Waltz of Forsaken Depths", { cast: Cast.Liberation, type: null,
-  endPosition: Position.Midair, animFrames: 255, blocks: { swap: 225 }, timestop: [0, 225], motionStop: [0, 225],
-  castConcerto: 2000, resetForte1: true, holds: RESOLVING_CHORD, updateBuffs: () => {
-    revokeCurrent(RESOLVING_CHORD);
-    startMaestro();
-  }, afterAction: () => {
-    her().revoke(HECATE_BUSY);
-    hecateNext();
-  }
-});
-export const CurtainCall = phroAction("Curtain Call", { cast: Cast.Liberation, castPosition: Position.Grounded,
-  holds: CURTAIN_CALL_OPEN, animFrames: 83, animPriority: { 47: 5, 83: 2 },
-  bullets: [{ hitFrame: 42, mv: 46522, energy: 293, concerto: 585,
-    offtune: 9360 }], updateBuffs: () => {
+const Liberation = phroAction("Waltz of Forsaken Depths", timed(FRAMES["1608301 AM_Burst01"], { cast: Cast.Liberation,
+    type: null, endPosition: Position.Midair, resetForte1: true, holds: RESOLVING_CHORD, updateBuffs: () => {
+  revokeCurrent(RESOLVING_CHORD);
+  startMaestro();
+}, afterAction: () => { her().revoke(HECATE_BUSY); hecateNext(); } }));
+export const CurtainCall = phroAction("Curtain Call", timed(FRAMES["1608302 AM_Burst_NomalEnd"],
+    { cast: Cast.Liberation, castPosition: Position.Grounded, holds: CURTAIN_CALL_OPEN, updateBuffs: () => {
     revokeCurrent(RESOLVING_CHORD);
     endMaestro();
-  }
-});
+  } }));
 
-const Intro = phroAction("Suite of Quietus", { cast: Cast.Intro, lacks: MAESTRO,
-  qteFrames: 36, animFrames: 80, blocks: { swap: 76 }, animPriority: { 80: 1 }, motionStop: [6, 38],
-  bullets: [{ hitFrame: 43, commitFrame: 40, mv: 8061,
-    energy: 400, offtune: 4055 }, { hitFrame: 62, commitFrame: 59, mv: 12091, energy: 600, offtune: 6082 }]
-});
-const EIntro = phroAction("Suite of Immortality", { cast: Cast.Intro, qteFrames: 10,
-  animFrames: 93, blocks: { swap: 90 }, animPriority: { 93: 1 }, motionStop: [6, 56], type: Type.Skill,
-  bullets: [{ hitFrame: 60, mv: 59643, energy: 1000,
-    offtune: 9600 }], resetForte1: true, holds: MAESTRO, updateBuffs: () => endMaestro()
-});
-const BA3 = phroAction("Movement of Life and Death 3", { cast: Cast.Basic, inputPriority: 1,
-  after: [BA2, Intro, EIntro, DC], animFrames: 81, animPriority: { 0: 4, 81: 2 },
-  updateBuffs: () => applyCurrent(REINCARNATE, 1), bullets: [
-    { hitFrame: 30, mv: 3269, energy: 52, concerto: 103, offtune: 1644, forte1: 1,
-      updateDebuffs: () => gainNote(1) },
-    { hitFrame: 36, mv: 3269, energy: 52, concerto: 103, offtune: 1644 },
-    { hitFrame: 42, mv: 3269, energy: 52, concerto: 103, offtune: 1644 },
-    { hitFrame: 48, mv: 3269, energy: 52, concerto: 103, offtune: 1644 },
-    { hitFrame: 54, mv: 3269, energy: 52, concerto: 103, offtune: 1644 },
-    { hitFrame: 60, mv: 3269, energy: 52, concerto: 103, offtune: 1644 },
-  ]});
-const Outro = phroAction("Unfinished Piece", { cast: Cast.Outro, animFrames: 0,
+const Intro = phroAction("Suite of Quietus", timed(FRAMES["1608401 AM_SkillQte"],
+  { cast: Cast.Intro, lacks: MAESTRO }));
+const EIntro = phroAction("Suite of Immortality", timed(FRAMES["1608402 AM_SkillQte_Pro"],
+  { cast: Cast.Intro, type: Type.Skill, resetForte1: true, holds: MAESTRO, updateBuffs: () => endMaestro() }));
+const BA3 = phroAction("Movement of Life and Death 3", timed(FRAMES["1608003 AM_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2, Intro, EIntro, DC], updateBuffs: () => applyCurrent(REINCARNATE,
+  1), bullets: [{ hit: 1, updateDebuffs: () => gainNote(1), forte1: 1 }] }));
+const Outro = phroAction("Unfinished Piece", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => {
     queueQTE(PHROLOVA_OUTRO);
     if (stacksOf(MAESTRO)) queueEnhanced(2, true);
@@ -177,9 +116,9 @@ function hecateAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, node: Node.Liberation, type: Type.Echo,
     ...def });
 }
-const hecateMove = (id: string, animFrames: number, bullets: [number, number, object?][], animPriority: Record<number,
+const hecateMove = (id: string, totalFrames: number, bullets: [number, number, object?][], animPriority: Record<number,
     number>, castPriority: number): Action => hecateAction(id, {
-  input: Input.Auto, animFrames, animPriority, castPriority,
+  input: Input.Auto, totalFrames, animPriority, castPriority,
     bullets: bullets.map(([hitFrame, mv, extra]) => ({ hitFrame, mv, ...extra })), afterAction: () => hecateEnded(),
 });
 const HECATE_1 = hecateMove("Basic - Hecate 1", 40, [[10, 2784]], { 0: 2, 35: 0 }, 2);
@@ -285,7 +224,7 @@ function hecateHold(next: Action): Action | null {
   for (let k = queued() & 63; k > 0 && end < maestroEnds; k--) {
     const note = (word >> (2 * consumedBy(end))) & 3;
     if (!note) break;
-    end += NOTE_MOVES[note - 1]!.animFrames;
+    end += NOTE_MOVES[note - 1]!.totalFrames;
   }
   end = Math.min(end, maestroEnds);
   const introAt = Math.max(team.real, team.playsTo);
@@ -492,9 +431,11 @@ export const PHROLOVA_RESONATOR = new Resonator({
   element: Attribute.Havoc,
   weapon: WeaponType.Rectifier,
   color: "#c63568",
-  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA3, MA, MA.swapIn(), HA, DC,
+  actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["1608002 AM_Attack02"],
+    { castPosition: Position.Grounded })), BA3, MA, MA.swapIn(), HA, DC,
     Skill, FBA, FSkill, ScarletCoda, Liberation, CurtainCall,
-    CurtainCall.onInput(Input.SwapIn, { inputPriority: 2, holds: CURTAIN_CALL_OPEN }), Intro, EIntro, Outro, HBA1, HBA2,
+    CurtainCall.onInput(Input.SwapIn, timed(FRAMES["1608302 AM_Burst_NomalEnd"],
+      { inputPriority: 2, holds: CURTAIN_CALL_OPEN })), Intro, EIntro, Outro, HBA1, HBA2,
       ...COMMANDS, HecateDodge, PHRO_TUNE_BREAK],
   maxEnergy: 0,
   maxForte1: 6,

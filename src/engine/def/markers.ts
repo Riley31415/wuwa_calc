@@ -11,7 +11,6 @@ export const AUTO_DODGE: {
   on: false, insert: false, log: false,
   strip: false, found: []
 };
-export const FREE_INTRO = { on: false };
 export const START_FIRST = new Action("Start of Combat (First)");
 export const START_LAST = new Action("Start of Combat (Last)");
 export const START = new Action("Start of Combat");

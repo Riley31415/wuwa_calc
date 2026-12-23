@@ -26,7 +26,7 @@ export const FALSE_SOVEREIGN_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Electro], [Stat.DmgBonus, 12, Type.Heavy]],
 });
 export const FALSE_SOVEREIGN = new TransformEcho("False Sovereign", {
-  mainslot: FALSE_SOVEREIGN_MAINSLOT, castPosition: Position.Grounded, animFrames: 52, blocks: { arrival: 60 },
+  mainslot: FALSE_SOVEREIGN_MAINSLOT, castPosition: Position.Grounded, totalFrames: 52, blocks: { arrival: 60 },
   bullets: [25, 31, 40, 48].map((f) => ({ hitFrame: f, commitFrame: f - 19, mv: 5535, energy: 76 })),
   cooldown: new Cooldown({ frames: 60 * 8, charges: 2 }),
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,

@@ -18,6 +18,10 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { EchoRecord } from "../../echoes/record.js";
+import { timedAs } from "../timed.js";
+import FRAMES from "../../../import/1607.json" with { type: "json" };
+
+const timed = timedAs({ forte2: null });
 
 function cantaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, ...def });
@@ -30,121 +34,72 @@ const MIRAGE: Buff = new Buff({
   afterAction: () => { if (forte1() <= 0) revokeCurrent(MIRAGE); },
 });
 
-const BA1 = cantaAction("Illusion Collapse 1", { cast: Cast.Basic, castPosition: Position.Grounded, animFrames: 27,
-  bullets: [{ hitFrame: 14, mv: 7953, energy: 100,
-    concerto: 200,
-  offtune: 3200 }]});
-const BA2 = cantaAction("Illusion Collapse 2", { cast: Cast.Basic, inputPriority: 1, after: [BA1], animFrames: 45,
-  bullets: [
-    { hitFrame: 16, mv: 3644, energy: 46, concerto: 92, offtune: 1466 },
-    { hitFrame: 23, mv: 3644, energy: 46, concerto: 92, offtune: 1466 },
-    { hitFrame: 29, mv: 3644, energy: 46, concerto: 92, offtune: 1466 },
-    { hitFrame: 35, mv: 3644, energy: 46, concerto: 92, offtune: 1466 },
-  ]});
+const BA1 = cantaAction("Illusion Collapse 1", timed(FRAMES["1607001 AM_Attack01"],
+  { cast: Cast.Basic, castPosition: Position.Grounded }));
+const BA2 = cantaAction("Illusion Collapse 2", timed(FRAMES["1607002 AM_Attack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1] }));
 
-const MA = cantaAction("Illusion Collapse Plunge", { cast: Cast.Basic, castStamina: -3000,
-  castPosition: Position.Midair, endPosition: Position.Grounded, animFrames: 70, castPriority: 6, bullets: [
-    { hitFrame: 10, mv: 4199, energy: 66, concerto: 132, offtune: 2112 },
-    { hitFrame: 55, mv: 6299, energy: 99, concerto: 198, offtune: 3168 },
-  ]});
+const MA = cantaAction("Illusion Collapse Plunge", timed([FRAMES["1607111 AM_AirAttack_Start"],
+  FRAMES["1607111 AM_AirAttack_End midair"]], { cast: Cast.Basic, castPosition: Position.Midair,
+  endPosition: Position.Grounded }));
 
-const EHA = cantaAction("Delusive Dive", { cast: Cast.Heavy, castStamina: -2000, endPosition: Position.Midair,
-  minForte1: 1, animFrames: 43, animPriority: { 43: 1 }, castPriority: 5, bullets: [
-    { hitFrame: 10, mv: 5305, energy: 84, concerto: 167, offtune: 2668 },
-    { hitFrame: 20, mv: 5305, energy: 84, concerto: 167, offtune: 2668 },
-  ], updateBuffs: () => applyCurrent(MIRAGE, 1)
-});
+const EHA = cantaAction("Delusive Dive", timed(FRAMES["1607101 AM_H_Attack03"], { cast: Cast.Heavy, castStamina: -2000,
+  endPosition: Position.Midair, minForte1: 1, updateBuffs: () => applyCurrent(MIRAGE, 1) }));
 
-const FBA1 = cantaAction("Phantom Sting 1", { cast: Cast.Basic, inputPriority: 2, minForte1: 1, holds: MIRAGE,
-  animFrames: 47, animPriority: { 0: 5, 34: 4, 37: 2 }, node: Node.Forte, bullets: [
-    { hitFrame: 10, mv: 3533, energy: 45, concerto: 89, offtune: 1422, forte2: 1,
-      updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1 },
-    { hitFrame: 21, mv: 3533, energy: 45, concerto: 89, offtune: 1422 },
-    { hitFrame: 28, mv: 3533, energy: 45, concerto: 89, offtune: 1422 },
-  ]});
-const FBA2 = cantaAction("Phantom Sting 2", { cast: Cast.Basic, inputPriority: 3, after: [FBA1], minForte1: 1,
-  holds: MIRAGE, animFrames: 41, animPriority: { 0: 5, 24: 4, 30: 2 }, node: Node.Forte, bullets: [
-    { hitFrame: 16, mv: 6293, energy: 80, concerto: 159, offtune: 2532, forte2: 1,
-      updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1 },
-    { hitFrame: 32, mv: 6293, energy: 80, concerto: 159, offtune: 2532 },
-  ]});
-const FBA3 = cantaAction("Phantom Sting 3", { cast: Cast.Basic, inputPriority: 3, after: [FBA2], minForte1: 1,
-  holds: MIRAGE, animFrames: 82, animPriority: { 0: 5, 48: 2 }, node: Node.Forte, bullets: [
-    { hitFrame: 19, commitFrame: 0, mv: 6462, energy: 82, concerto: 163, offtune: 2600, forte2: 1,
-      subtype: Subtype.Coordinated, updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1 },
-    { hitFrame: 25, commitFrame: 8, mv: 6462, energy: 82, concerto: 163, offtune: 2600, subtype: Subtype.Coordinated },
-    { hitFrame: 27, commitFrame: 15, mv: 6462, energy: 82, concerto: 163, offtune: 2600, subtype: Subtype.Coordinated },
-    { hitFrame: 45, mv: 6462, energy: 82, concerto: 163, offtune: 2600, subtype: null },
-  ], updateBuffs: () => dreamweavers(StingDreamweaver)
-});
+const FBA1 = cantaAction("Phantom Sting 1", timed(FRAMES["1607011 AM_Sp_Attack01"],
+  { cast: Cast.Basic, inputPriority: 2, minForte1: 1, holds: MIRAGE, node: Node.Forte,
+  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1, forte2: 1 }] }));
+const FBA2 = cantaAction("Phantom Sting 2", timed(FRAMES["1607012 AM_Sp_Attack02"],
+  { cast: Cast.Basic, inputPriority: 3, after: [FBA1], minForte1: 1, holds: MIRAGE, node: Node.Forte,
+  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1, forte2: 1 }] }));
+const FBA3 = cantaAction("Phantom Sting 3", timed(FRAMES["1607013 AM_Sp_Attack03"],
+  { cast: Cast.Basic, inputPriority: 3, after: [FBA2], minForte1: 1, holds: MIRAGE, node: Node.Forte,
+  updateBuffs: () => dreamweavers(StingDreamweaver), bullets: [{ hit: 1, subtype: Subtype.Coordinated,
+  updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1, forte2: 1 }, { hit: 2, subtype: Subtype.Coordinated },
+  { hit: 3, subtype: Subtype.Coordinated }, { hit: 4, subtype: null }] }));
 
 const STING_NEXT = [new Buff({ lostWith: MIRAGE }), new Buff({ lostWith: MIRAGE })];
 
-const Skill = cantaAction("Graceful Step", { cast: Cast.Skill, animFrames: 38, animPriority: { 37: 1 }, castPriority: 3,
-  cooldown: 60 * 6,
-  bullets: [{ hitFrame: 14, mv: 7360, energy: 78, offtune: 2468 }, { hitFrame: 22, mv: 7360, energy: 78,
-  offtune: 2468 }], castConcerto: 1000, castForte1: 1});
-const ESkill = cantaAction("Flickering Reverie", { cast: Cast.Skill, inputPriority: 1, holds: MIRAGE, animFrames: 28,
-  animPriority: { 28: 2 }, castPriority: 4, cooldown: 60 * 12, subcast: Cast.Echo,
-  bullets: [{ hitFrame: 12, mv: 19623, energy: 165, offtune: 5264 }], castConcerto: 1000,
-  afterAction: () => applyEnemy(HAZY_DREAM, 1)
-});
-const FSkill = cantaAction("Perception Drain", { cast: Cast.Skill, inputPriority: 2, minForte2: 3, holds: MIRAGE,
-  animFrames: 80, animPriority: { 0: 5 }, castPriority: 8, cooldown: 60 * 18, node: Node.Forte, subcast: Cast.Echo,
-  type: Type.Basic, bullets: [
-    { hitFrame: 41, mv: 66799, energy: 1055, offtune: 28932 },
-    { hitFrame: 53, mv: 66799, energy: 1055, offtune: 28932 },
-  ], castConcerto: 1200, castForte2: -3, updateBuffs: () => applyCurrent(HEALS, 1),
-  afterAction: () => applyEnemy(HAZY_DREAM, 1)
-});
+const Skill = cantaAction("Graceful Step", timed(FRAMES["1607201 AM_Skill01"], { cast: Cast.Skill, cooldown: 60 * 6,
+  castConcerto: 1000 }));
+const ESkill = cantaAction("Flickering Reverie", timed(FRAMES["1607210 AM_Skill02"],
+  { cast: Cast.Skill, inputPriority: 1, holds: MIRAGE, cooldown: 60 * 12, subcast: Cast.Echo, castConcerto: 1000,
+  afterAction: () => applyEnemy(HAZY_DREAM, 1), castForte1: 0 }));
+const FSkill = cantaAction("Perception Drain", timed(FRAMES["1607220 AM_Sp_Attack04"],
+  { cast: Cast.Skill, inputPriority: 2, minForte2: 3, holds: MIRAGE, cooldown: 60 * 18, node: Node.Forte,
+  subcast: Cast.Echo, type: Type.Basic, castConcerto: 1200, castForte2: -3, updateBuffs: () => applyCurrent(HEALS, 1),
+  afterAction: () => applyEnemy(HAZY_DREAM, 1), castForte1: 0 }));
 
-const Liberation = cantaAction("Beneath the Sea", { cast: Cast.Liberation, animFrames: 214, timestop: [0, 214],
-  motionStop: [0, 170], cooldown: 60 * 25, subcast: Cast.Echo, type: Type.Basic,
-  bullets: [{ hitFrame: 170, mv: 37600, offtune: 48000 }], castForte1: 3, castEnergy: -12500,
-  updateBuffs: () => applyTeam(DIFFUSION_WINDOW, isHeld(CA_S5) ? 26 : 21)
-});
+const Liberation = cantaAction("Beneath the Sea", timed(FRAMES["1607301 AM_Burst01"], { cast: Cast.Liberation,
+  cooldown: 60 * 25, subcast: Cast.Echo, type: Type.Basic, updateBuffs: () => applyTeam(DIFFUSION_WINDOW, isHeld(CA_S5)
+  ? 26 : 21) }));
 const DIFFUSION_FIELD = new ActionField("Cantarella: Diffusion");
 const ACTION_DIFFUSION = cantaAction("Liberation - Diffusion", { node: Node.Liberation, type: Type.Basic,
   subtype: Subtype.Coordinated, bullets: [{ hitFrame: 0, mv: 1454 }], field: DIFFUSION_FIELD });
 
 const DREAMWEAVER = { type: Type.Basic, subtype: Subtype.Coordinated };
-const IntroDreamweaver = cantaAction("Intro - Dreamweaver", { animFrames: 5, node: Node.Liberation, ...DREAMWEAVER,
+const IntroDreamweaver = cantaAction("Intro - Dreamweaver", { totalFrames: 5, node: Node.Liberation, ...DREAMWEAVER,
   bullets: [{ hitFrame: 5, commitFrame: 0, mv: 1454 }] });
-const StingDreamweaver = cantaAction("Basic - Dreamweaver", { animFrames: 5, node: Node.Liberation, ...DREAMWEAVER,
+const StingDreamweaver = cantaAction("Basic - Dreamweaver", { totalFrames: 5, node: Node.Liberation, ...DREAMWEAVER,
   bullets: [{ hitFrame: 5, commitFrame: 0, mv: 1454 }] });
 function dreamweavers(tick: Action): void { for (let i = 0; i < 3; i++) queue(tick); }
 
-const Intro = cantaAction("Ripple", { cast: Cast.Intro, lacks: MIRAGE, qteFrames: 33,
-  animFrames: 76, blocks: { swap: 80 }, animPriority: { 76: 2 }, motionStop: [4, 30], bullets: [
-    { hitFrame: 36, mv: 4225, energy: 250, offtune: 2528 },
-    { hitFrame: 42, mv: 4225, energy: 250, offtune: 2528 },
-    { hitFrame: 48, mv: 4225, energy: 250, offtune: 2528 },
-    { hitFrame: 54, mv: 4225, energy: 250, offtune: 2528 },
-  ], castForte1: 1
-});
+const Intro = cantaAction("Ripple", timed(FRAMES["1607401 AM_SkillQTE"], { cast: Cast.Intro, lacks: MIRAGE }));
 const REBIRTH_CD = new Cooldown({ frames: 60 * 25 });
-const IntroRebirth = Intro.variant("Ripple (Abyssal Rebirth)", { inputPriority: 1, cooldown: REBIRTH_CD,
-  updateBuffs: () => applyCurrent(ABYSSAL_REBIRTH, 6) });
-const BA3 = cantaAction("Illusion Collapse 3", { cast: Cast.Basic, inputPriority: 1, after: [BA2, Intro, IntroRebirth],
-  animFrames: 50, bullets: [
-    { hitFrame: 4, mv: 7257, energy: 92, concerto: 183, offtune: 2920, forte1: 1 },
-    { hitFrame: 19, mv: 7257, energy: 92, concerto: 183, offtune: 2920 },
-  ]});
-const EIntro = cantaAction("Tidal Surge", { cast: Cast.Intro, qteFrames: 36,
-  holds: MIRAGE, animFrames: 83, blocks: { swap: 80 }, animPriority: { 83: 2 }, motionStop: [4, 49], bullets: [
-    { hitFrame: 26, mv: 1690, energy: 100, offtune: 1064, subtype: Subtype.Coordinated },
-    { hitFrame: 32, mv: 1690, energy: 100, offtune: 1064, subtype: Subtype.Coordinated },
-    { hitFrame: 35, mv: 1690, energy: 100, offtune: 1064, subtype: Subtype.Coordinated },
-    { hitFrame: 48, mv: 11830, energy: 700, offtune: 7448, subtype: null },
-  ], castForte1: 1, updateBuffs: () => dreamweavers(IntroDreamweaver)
-});
+const IntroRebirth = Intro.variant("Ripple (Abyssal Rebirth)", timed(FRAMES["1607401 AM_SkillQTE"],
+  { inputPriority: 1, cooldown: REBIRTH_CD, updateBuffs: () => applyCurrent(ABYSSAL_REBIRTH, 6) }));
+const BA3 = cantaAction("Illusion Collapse 3", timed(FRAMES["1607003 AM_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2, Intro, IntroRebirth], bullets: [{ hit: 1, forte1: 1 }] }));
+const EIntro = cantaAction("Tidal Surge", timed(FRAMES["1607401 AM_Sp_SkillQTE"], { cast: Cast.Intro, qteFrames: 36,
+  holds: MIRAGE, bullets: [1, 2, 3].map((hit) => ({ hit, subtype: Subtype.Coordinated })),
+  updateBuffs: () => dreamweavers(IntroDreamweaver) }));
 const EIntroRebirth = EIntro.variant("Tidal Surge (Abyssal Rebirth)", { inputPriority: 1, cooldown: REBIRTH_CD,
   updateBuffs: () => { applyCurrent(ABYSSAL_REBIRTH, 6); dreamweavers(IntroDreamweaver); } });
-const Outro = cantaAction("Gentle Tentacles", { cast: Cast.Outro, animFrames: 0,
+const Outro = cantaAction("Gentle Tentacles", { cast: Cast.Outro, totalFrames: 0,
   updateBuffs: () => queueQTE(CANTARELLA_OUTRO)
 });
 
-const ESKILL_JOLT = new Action("Jolt", { animFrames: 0, node: Node.Skill, element: Attribute.Havoc,
+const ESKILL_JOLT = new Action("Jolt", { totalFrames: 0, node: Node.Skill, element: Attribute.Havoc,
   scaling: Scaling.Atk, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 19881 }]});
 
 const DIFFUSION_WINDOW = coordinatedBuff("Cantarella: Diffusion", 26, () => CANTARELLA_RESONATOR, ACTION_DIFFUSION);

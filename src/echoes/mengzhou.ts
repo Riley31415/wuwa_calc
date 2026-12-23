@@ -49,7 +49,7 @@ export const CALAMITY_EFFIGY_MAINSLOT = new Mainslot({
   grants: [{ on: onInflict(TUNE_STRAIN_SHIFTING), buff: CALAMITY_EFFIGY_STRAIN }],
 });
 export const CALAMITY_EFFIGY = new TransformEcho("Calamity Effigy", {
-  mainslot: CALAMITY_EFFIGY_MAINSLOT, endPosition: Position.Grounded, animFrames: 106, blocks: { morph: 96 },
+  mainslot: CALAMITY_EFFIGY_MAINSLOT, endPosition: Position.Grounded, totalFrames: 106, blocks: { morph: 96 },
   bullets: [{ hitFrame: 80, commitFrame: 61, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Aero, scaling: Scaling.Atk, type: Type.Echo,
@@ -77,7 +77,7 @@ export const THOUSAND_PUPPET_PAVILION_MAINSLOT = new Mainslot({
   stats: [[Stat.DmgBonus, 12, Attribute.Havoc], [Stat.DmgBonus, 12, Type.Heavy]],
 });
 export const THOUSAND_PUPPET_PAVILION = new PseudoTransformEcho("Thousand-Puppet Pavilion", {
-  mainslot: THOUSAND_PUPPET_PAVILION_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, animFrames: 12,
+  mainslot: THOUSAND_PUPPET_PAVILION_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20, totalFrames: 12,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 47, commitFrame: 0, mv: 10944,
     energy: 152 }],
   updateBuffs: () => {
