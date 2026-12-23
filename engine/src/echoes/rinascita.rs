@@ -12,7 +12,7 @@ echoes! {
     HECATE_MAINSLOT [HECATE] = echo("Hecate");
     NM_KELPIE_MAINSLOT [NM_KELPIE] = echo_with("Nightmare: Kelpie", nm_kelpie);
     FLEURDELYS_MAINSLOT [FLEURDELYS] = echo_with("Reminiscence: Fleurdelys", fleurdelys);
-    CAPITANEUS_MAINSLOT [CAPITANEUS] = echo_with("Capitaneus", capitaneus);
+    CAPITANEUS_MAINSLOT [CAPITANEUS] = echo("Capitaneus");
     NM_MOURNING_AIX_MAINSLOT [NM_MOURNING_AIX] = echo_with("Nightmare: Mourning Aix", nm_mourning_aix);
 }
 
@@ -101,18 +101,6 @@ const CARTETHYIA: u32 = 1409;
 fn fleurdelys(slot: &mut Mainslot, _: &mut Vec<Action>) {
     slot.gear.stats = &[(DmgBonus, 10.0, AERO)];
     slot.gear.when = Trigger::If(|f| matches!(f.me().resonator.id, ROVER_AERO | CARTETHYIA));
-}
-
-fn capitaneus(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].bullets = const {
-        &[
-            blow(86, 0, 11880.0, &[(Energy, 165.0)]),
-            blow(87, 0, 5940.0, &[(Energy, 82.0)]),
-            blow(87, 0, 5940.0, &[(Energy, 82.0)]),
-            blow(87, 0, 5940.0, &[(Energy, 82.0)]),
-            blow(87, 0, 5940.0, &[(Energy, 82.0)]),
-        ]
-    };
 }
 
 fn dragon_of_dirge(_: &mut Mainslot, casts: &mut Vec<Action>) {

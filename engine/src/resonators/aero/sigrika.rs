@@ -338,46 +338,40 @@ static ANY_DECIPHER_SKILL: Action = Action {
 };
 
 const RUNIC: Action = Action { node: Node::Forte, kind: ECHO, ..SIGRIKA_ACTION };
-const fn runic_hit(at: i32, mv: f64, gives: &'static [(Kind, f64)]) -> Bullet {
-    Bullet { at: At::Frame(at), commit: Some(0), mv: Some(mv), gives, ..BULLET }
+const fn runic_hit(at: i32, bullet: &str) -> Bullet {
+    let hit = play(M1412, bullet).hits[0];
+    Bullet { at: At::Frame(at), commit: Some(0), mv: Some(hit.mv), gives: hit.gives, ..BULLET }
 }
 static RUNIC_OUTBURST: Action = Action {
     label: "Forte - Runic Outburst",
     end_skill: Some(68),
-    bullets: &[
-        runic_hit(20, 11767.0, &[(Energy, 200.0), (Concerto, 140.0), (Offtune, 4960.0)]),
-        runic_hit(36, 20592.0, &[(Energy, 350.0), (Concerto, 245.0), (Offtune, 8680.0)]),
-        runic_hit(68, 26475.0, &[(Energy, 450.0), (Concerto, 315.0), (Offtune, 11160.0)]),
-    ],
+    bullets: &[runic_hit(20, "bullet 141220241"), runic_hit(36, "bullet 141220242"), runic_hit(68, "bullet 141220243")],
     ..RUNIC
 };
-const WHIP_GAINS: &[(Kind, f64)] = &[(Energy, 125.0), (Concerto, 88.0), (Offtune, 3100.0)];
-const LATE_WHIP_GAINS: &[(Kind, f64)] = &[(Energy, 167.0), (Concerto, 117.0), (Offtune, 4134.0)];
 static RUNIC_CHAIN_WHIP: Action = Action {
     label: "Forte - Runic Chain Whip",
     end_skill: Some(66),
     bullets: &[
-        runic_hit(6, 4970.0, WHIP_GAINS),
-        runic_hit(12, 4970.0, WHIP_GAINS),
-        runic_hit(18, 4970.0, WHIP_GAINS),
-        runic_hit(24, 4970.0, WHIP_GAINS),
-        runic_hit(54, 6626.0, LATE_WHIP_GAINS),
-        runic_hit(60, 6626.0, LATE_WHIP_GAINS),
-        runic_hit(66, 6626.0, LATE_WHIP_GAINS),
+        runic_hit(6, "bullet 141220271"),
+        runic_hit(12, "bullet 141220271"),
+        runic_hit(18, "bullet 141220271"),
+        runic_hit(24, "bullet 141220271"),
+        runic_hit(54, "bullet 141220272"),
+        runic_hit(60, "bullet 141220272"),
+        runic_hit(66, "bullet 141220272"),
     ],
     ..RUNIC
 };
-const SOLISKIN_GAINS: &[(Kind, f64)] = &[(Energy, 150.0), (Concerto, 105.0), (Offtune, 3720.0)];
 static RUNIC_SOLISKIN: Action = Action {
     label: "Forte - Runic Soliskin",
     end_skill: Some(78),
     bullets: &[
-        runic_hit(18, 3976.0, &[(Energy, 100.0), (Concerto, 70.0), (Offtune, 2480.0)]),
-        runic_hit(36, 5963.0, SOLISKIN_GAINS),
-        runic_hit(45, 5963.0, SOLISKIN_GAINS),
-        runic_hit(54, 5963.0, SOLISKIN_GAINS),
-        runic_hit(63, 5963.0, SOLISKIN_GAINS),
-        runic_hit(78, 11926.0, &[(Energy, 300.0), (Concerto, 210.0), (Offtune, 7440.0)]),
+        runic_hit(18, "bullet 141220281"),
+        runic_hit(36, "bullet 141220282"),
+        runic_hit(45, "bullet 141220282"),
+        runic_hit(54, "bullet 141220282"),
+        runic_hit(63, "bullet 141220282"),
+        runic_hit(78, "bullet 141220283"),
     ],
     ..RUNIC
 };

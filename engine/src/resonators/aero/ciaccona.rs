@@ -139,6 +139,7 @@ static QUADRUPLE_DOWNBEAT: Action = Action {
     ..CIACCONA_ACTION
 };
 
+const SONG_TICK: Hit = play(M1407, "bullet 1407200010").hits[0];
 const fn cadenza(tonic: Hook, last: Hook) -> [Bullet; 21] {
     let mut out = [Bullet { at: At::Hit(1), on_hit: Some(gain_shield), ..BULLET }; 21];
     let mut n = 1;
@@ -146,8 +147,8 @@ const fn cadenza(tonic: Hook, last: Hook) -> [Bullet; 21] {
         out[n] = Bullet {
             at: At::Frame(if n == 1 { 246 } else { 130 + 98 * n as i32 }),
             commit: Some(220),
-            mv: Some(612.0),
-            gives: &[(Offtune, 2182.0)],
+            mv: Some(SONG_TICK.mv),
+            gives: SONG_TICK.gives,
             on_hit: Some(if n < 20 { tonic } else { last }),
             ..BULLET
         };

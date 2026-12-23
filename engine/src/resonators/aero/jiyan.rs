@@ -25,6 +25,13 @@ static ABYSSAL_SLASH: Action = Action {
     after: &[&HA],
     ..HEAVY_ATTACK
 };
+static WINDBORNE_STRIKE: Action = Action {
+    label: "Windborne Strike",
+    plays: &[play(M1404, "1404100 AM_attack6_2").alone()],
+    after: &[&HA],
+    end_position: Midair,
+    ..HEAVY_ATTACK
+};
 static MA: Action = Action {
     label: "Lone Lance Plunge",
     plays: &[play(M1404, "1404007 AM_AirAttack02_End01 midair")],
@@ -96,7 +103,7 @@ static WINDQUELLER: Action = Action {
 static BANNER_OF_TRIUMPH: Action = Action {
     label: "Banner of Triumph",
     plays: &[play(M1404, "1404006 AM_AirAttack01_Start")],
-    after: &[&WINDQUELLER],
+    after: &[&WINDBORNE_STRIKE, &WINDQUELLER],
     cast_position: Midair,
     ..BASIC_ATTACK
 };
@@ -161,21 +168,20 @@ static DISCIPLINE: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[qte(&JIYAN_OUTRO).n(2)], ..CHANGE }], ..BUFF },
     ..JIYAN_ACTION
 };
-static DISCIPLINE_LANCE: Action = Action {
-    label: "Outro - Discipline (Coordinated Lance)",
-    kind: OUTRO,
-    subtype: COORDINATED,
-    field: true,
-    bullets: &[Bullet { mv: Some(31340.0), ..BULLET }],
-    ..JIYAN_ACTION
-};
+const COORDINATED_LANCE: Action =
+    Action { label: "Outro - Discipline (Coordinated Lance)", subtype: COORDINATED, field: true, ..JIYAN_ACTION };
+static DISCIPLINE_LANCE: Action = Action { plays: &[play(M1404, "bullet 1404009014").apart()], ..COORDINATED_LANCE };
+static DISCIPLINE_LANCE_S5: Action = Action { plays: &[play(M1404, "bullet 1404009015").apart()], ..COORDINATED_LANCE };
+static LANCE_GAP: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
 static JIYAN_OUTRO: Gear = Gear {
     name: "Jiyan: Outro",
     max_stacks: 2,
     duration: Duration::Frames(60 * 8),
-    on_cast: Some(|f| {
-        if f.casting(Cast::Heavy) {
-            f.queue_on(f.member_of(&JIYAN_RESONATOR), &DISCIPLINE_LANCE);
+    on_dealt: Some(|f| {
+        if f.casting(Cast::Heavy) && !f.is_held(&LANCE_GAP) {
+            let jiyan = f.member_of(&JIYAN_RESONATOR);
+            f.queue_on(jiyan, if f.holds(jiyan, &S5) { &DISCIPLINE_LANCE_S5 } else { &DISCIPLINE_LANCE });
+            f.apply(&LANCE_GAP, 1);
             f.remove(&JIYAN_OUTRO, 1);
         }
     }),
@@ -244,8 +250,6 @@ static PRUDENCE: Gear =
     Gear { name: "Jiyan S4: Prudence", duration: Duration::Frames(60 * 30), stats: &[(DmgBonus, 25.0, HEAVY)], ..BUFF };
 static S5: Gear = Gear {
     name: "Jiyan S5: Resolution",
-    stats: &[(AddMv, 12000.0, ANY)],
-    when: Trigger::Action(&[&DISCIPLINE_LANCE]),
     at_cast: &[Change { when: ON_INTRO, gives: &[own(&RESOLUTION).n(15)], ..CHANGE }],
     at_end: &[Change { when: Trigger::All(&[Trigger::Not(&ON_INTRO), PRESSED]), gives: &[own(&RESOLUTION)], ..CHANGE }],
     ..PIECE
@@ -294,6 +298,7 @@ pub static JIYAN_RESONATOR: Resonator = Resonator {
         &BA5,
         &HA,
         &ABYSSAL_SLASH,
+        &WINDBORNE_STRIKE,
         &MA,
         &MA2,
         &BANNER_OF_TRIUMPH,

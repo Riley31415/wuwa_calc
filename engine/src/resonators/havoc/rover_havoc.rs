@@ -179,13 +179,18 @@ static SOUNDWEAVER: Action = Action {
 
 static INHERENT_1: Gear =
     Gear { name: "Inherent: Metamorph", stats: &[(DmgBonus, 20.0, HAVOC)], when: Trigger::Held(&DARK_SURGE), ..PIECE };
+static BLEAK_CRESCENDO_COOLDOWN: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Bleak Crescendo",
-    at_hit: &[Change {
-        when: Trigger::All(&[Trigger::Held(&DARK_SURGE), Trigger::Cast(&[Cast::Basic])]),
-        gains: &[(Energy, 100.0)],
-        ..CHANGE
-    }],
+    on_hit: Some(|f| {
+        if !f.casting(Cast::Basic) || f.is_held(&BLEAK_CRESCENDO_COOLDOWN) {
+            return;
+        }
+        f.apply(&BLEAK_CRESCENDO_COOLDOWN, 1);
+        if f.is_held(&DARK_SURGE) {
+            f.gain(&[(Energy, 100.0)]);
+        }
+    }),
     ..PIECE
 };
 

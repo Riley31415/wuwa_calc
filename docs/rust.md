@@ -12,7 +12,7 @@ in `engine/`:
 | `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team |
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
 | `src/solve/` | the build search, and the team run it scores |
-| `build.rs` | turns `import/` into tables at compile time; a kit names its rows with `play(M1310, "...")` |
+| `build.rs` | turns `import/actions/` into tables at compile time; a kit names its rows with `play(M1310, "...")` |
 | `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/` (# gear), and what each resonator is from `import/resonators.json` (# resonators) |
 | `src/site/` | what a page asks and is answered: solves, a traced fight, the catalog; the precompute and the `kits` command |
 | `src/wasm.rs` | the functions the WASM exports |

@@ -89,17 +89,14 @@ fn play(m: &Value) -> String {
 }
 
 fn main() {
-    let import = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../import");
+    let import = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../import/actions");
     println!("cargo:rerun-if-changed={}", import.display());
     let mut out = String::new();
     let mut files: Vec<_> = fs::read_dir(&import).unwrap().map(|f| f.unwrap().path()).collect();
     files.sort();
-    for file in files.iter().filter(|f| f.extension().is_some_and(|e| e == "json") && !f.ends_with("resonators.json")) {
+    for file in &files {
         let id = file.file_stem().unwrap().to_str().unwrap();
         let data: Value = serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
-        if !pairs(&data).all(|(_, m)| m["endSkill"].is_number()) {
-            continue;
-        }
         writeln!(out, "pub const M{id}: &[(&str, Play)] = &[").unwrap();
         for (name, m) in pairs(&data) {
             writeln!(out, "({name:?}, {}),", play(m)).unwrap();

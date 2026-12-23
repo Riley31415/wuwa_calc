@@ -200,17 +200,15 @@ static DEATHBLADE_COUNTER: Action = Action {
     ..IN_DEATHBLADE
 };
 
-const PHANTOM: Action = Action {
+const MESSENGER_S6_PLAY: Play = play(M1301, "1301651 AM_BurstAttack10_2Special");
+const PHANTOM_PLAY: Play = Play { hits: &[MESSENGER_S6_PLAY.hits[7], MESSENGER_S6_PLAY.hits[8]], ..MESSENGER_S6_PLAY };
+static PHANTOM: Action = Action {
     label: "Forte Heavy - Death Messenger (S6 Phantom)",
     node: Node::Forte,
-    kind: LIBERATION,
     subtype: COORDINATED,
+    plays: &[PHANTOM_PLAY.apart()],
     ..CALCHARO_ACTION
 };
-const PHANTOM_HIT: Bullet =
-    Bullet { commit: Some(0), mv: Some(10000.0), gives: &[(Energy, 100.0), (Concerto, 100.0)], ..BULLET };
-static PHANTOM1: Action = Action { bullets: &[Bullet { at: At::Frame(106), ..PHANTOM_HIT }], ..PHANTOM };
-static PHANTOM2: Action = Action { bullets: &[Bullet { at: At::Frame(109), ..PHANTOM_HIT }], ..PHANTOM };
 static DEATH_MESSENGER: Action = Action {
     label: "Death Messenger",
     cast: Cast::Heavy,
@@ -220,7 +218,7 @@ static DEATH_MESSENGER: Action = Action {
     input_priority: 3,
     needs: &[Need::Least(Forte2, 5.0)],
     casts: &[(Energy, 500.0)],
-    gear: Gear { at_cast: &[Change { when: Trigger::Held(&S6), plays: &[&PHANTOM1, &PHANTOM2], ..CHANGE }], ..BUFF },
+    gear: Gear { at_cast: &[Change { when: Trigger::Held(&S6), plays: &[&PHANTOM], ..CHANGE }], ..BUFF },
     ..IN_DEATHBLADE
 };
 

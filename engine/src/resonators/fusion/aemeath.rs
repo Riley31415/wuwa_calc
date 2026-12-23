@@ -212,7 +212,19 @@ fn duet_lands(f: &mut Fight) {
         f.apply_on(f.enemy(), if f.is_held(&MODE_BURST) { &FUSION_TRAIL } else { &RUPTUROUS_TRAIL }, 10);
     }
 }
-const DUET_FLUMES: &[Change] = &[Change { when: Trigger::Held(&MODE_RUPTURE), plays: &[&DUET_RUPTURE], ..CHANGE }];
+const IN_STARDUST: Trigger = Trigger::Held(&STARDUST_RESONANCE);
+const DUET_FLUMES: &[Change] = &[
+    Change {
+        when: Trigger::All(&[Trigger::Held(&MODE_RUPTURE), Trigger::Not(&IN_STARDUST)]),
+        plays: &[&DUET_RUPTURE],
+        ..CHANGE
+    },
+    Change {
+        when: Trigger::All(&[Trigger::Held(&MODE_RUPTURE), IN_STARDUST]),
+        plays: &[&DUET_RUPTURE_STARDUST],
+        ..CHANGE
+    },
+];
 const DUET_DETONATES: &[Change] = &[Change { when: Trigger::Held(&MODE_BURST), plays: &[&DUET_BURST], ..CHANGE }];
 const DUET: Action = Action {
     cast: Cast::Skill,
@@ -228,7 +240,7 @@ static DUET_OVERTURE: Action = Action {
     bullets: &[
         Bullet { at: At::Hit(13), gives: &[(Forte3, 1.0)], ..BULLET },
         Bullet { at: At::Frame(160), on_hit: Some(duet_lands), ..EVENT },
-        Bullet { at: At::Frame(165), at_hit: DUET_FLUMES, ..EVENT },
+        Bullet { at: At::Frame(166), at_hit: DUET_FLUMES, ..EVENT },
         Bullet { at: At::Frame(180), at_hit: DUET_DETONATES, ..EVENT },
     ],
     holds: &[&SERAPHIC_DUO, &AEMEATH_FORM],
@@ -241,7 +253,7 @@ static DUET_ENCORE: Action = Action {
     bullets: &[
         Bullet { at: At::Hit(8), gives: &[(Forte3, 1.0)], ..BULLET },
         Bullet { at: At::Frame(135), on_hit: Some(duet_lands), ..EVENT },
-        Bullet { at: At::Frame(141), at_hit: DUET_FLUMES, ..EVENT },
+        Bullet { at: At::Frame(140), at_hit: DUET_FLUMES, ..EVENT },
         Bullet { at: At::Frame(145), at_hit: DUET_DETONATES, ..EVENT },
     ],
     holds: &[&SERAPHIC_DUO, &MECH_FORM],
@@ -254,14 +266,32 @@ static SERAPHIC_DUET: Action = Action {
     resolve: Some(|f, _| Some(if f.is_held(&MECH_FORM) { &DUET_ENCORE } else { &DUET_OVERTURE })),
     ..ACTION
 };
-static DUET_RUPTURE: Action = Action {
+const fn from_launch<const N: usize>(play: Play, picks: [usize; N]) -> [Hit; N] {
+    let launch = play.hits[picks[0]].at;
+    let mut hits = [play.hits[picks[0]]; N];
+    let mut n = 0;
+    while n < N {
+        hits[n] = play.hits[picks[n]];
+        hits[n].at -= launch;
+        n += 1;
+    }
+    hits
+}
+const ENCORE_RUPTURE: Play = play(M1210, "12102103 AM_Skill03 8b3e624b");
+const ENCORE_STARDUST: Play = play(M1210, "12102103 AM_Skill03 ca575438");
+const RUPTURE_PLAY: Play = Play { hits: &from_launch(ENCORE_RUPTURE, [8, 12, 14, 17, 20]), ..ENCORE_RUPTURE };
+const STARDUST_PLAY: Play =
+    Play { hits: &from_launch(ENCORE_STARDUST, [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]), ..ENCORE_STARDUST };
+const DUET_RUPTURE_DEF: Action = Action {
     label: "Forte - Seraphic Duet: Tune Rupture",
-    kind: RUPTURE,
     node: Node::Forte,
     scaling: Scaling::Tune,
-    bullets: &[Bullet { mv: Some(10935.0 * 5.0), ..BULLET }],
+    plays: &[RUPTURE_PLAY.apart()],
     ..AEMEATH_ACTION
 };
+static DUET_RUPTURE: Action = DUET_RUPTURE_DEF;
+static DUET_RUPTURE_STARDUST: Action =
+    Action { plays: &[STARDUST_PLAY.apart()], form_of: Some(&DUET_RUPTURE), ..DUET_RUPTURE_DEF };
 static DUET_BURST: Action = Action {
     label: "Forte - Seraphic Duet: Fusion Burst",
     element: FUSION,
@@ -325,7 +355,6 @@ static STARDUST_RESONANCE: Gear = Gear {
     max_stacks: 2,
     duration: Duration::Frames(60 * 30),
     pays: &[
-        Pay { when: Trigger::Action(&[&DUET_RUPTURE]), stats: &[(AddMv, 10935.0 * 5.0, ANY)], ..PAY },
         Pay { when: Trigger::Action(&[&DUET_BURST]), stats: &[(MulMv, 200.0, ANY)], ..PAY },
         Pay { when: DUET_BURST_IN_S2, stats: &[(MulMv, 200.0, ANY)], by: Some(&S2), ..PAY },
     ],
@@ -479,7 +508,7 @@ static RUPTUROUS_TRAIL: Gear = Gear {
     per_stack: true,
     when: Trigger::Action(&[&DUET_RUPTURE]),
     on_dealt: Some(|f| {
-        if f.runs(&DUET_RUPTURE) && f.stacks_of(&STARDUST_RESONANCE) != 2 {
+        if f.runs(&DUET_RUPTURE) && f.last_hit() && f.stacks_of(&STARDUST_RESONANCE) != 2 {
             f.revoke_on(f.enemy(), &RUPTUROUS_TRAIL);
         }
     }),

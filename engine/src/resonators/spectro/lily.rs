@@ -219,9 +219,7 @@ const WAKE_UP: Action = Action {
     label: "Liberation - Wake Up",
     input: Input::Liberation,
     input_priority: 1,
-    end_skill: Some(30),
-    anim_priority: &[(0, 4)],
-    cast_priority: 10,
+    plays: &[play(M1512, "15128002 AM_Burst01_End")],
     bullets: &[Bullet { element: NONE, on_hit: Some(leave_slumberland), ..BULLET }],
     ..LILY_ACTION
 };

@@ -30,31 +30,15 @@ static HA: Action = Action {
     label: "Impromptu Show",
     cast: Cast::Heavy,
     kind: HEAVY,
-    cast_priority: 2,
+    plays: &[play(M1204, "1204040 AimShot_Attack_Montage 瞄准蓄力完成").later(47)],
     end_skill: Some(49),
-    bullets: &[Bullet {
-        at: At::Frame(50),
-        commit: Some(49),
-        mv: Some(16701.0),
-        gives: &[(Energy, 240.0), (Concerto, 768.0), (Forte1, 13.0)],
-        ..BULLET
-    }],
     ..MORTEFI_ACTION
 };
 const MIDAIR_ATTACK: Action = Action {
     kind: BASIC,
-    casts: &[(Stamina, -500.0)],
+    plays: &[play(M1204, "1204050 AM_AirAttack01_FR")],
     cast_position: Midair,
-    chain_frame: Some(11),
     end_skill: Some(18),
-    cast_priority: 2,
-    bullets: &[Bullet {
-        at: At::Frame(2),
-        commit: Some(1),
-        mv: Some(2325.0),
-        gives: &[(Energy, 41.0), (Concerto, 100.0), (Offtune, 1360.0), (Forte1, 2.0)],
-        ..BULLET
-    }],
     ..BASIC_ATTACK
 };
 static MA1: Action = Action { label: "Impromptu Show 1", input_priority: 0, ..MIDAIR_ATTACK };
@@ -94,22 +78,20 @@ static VIOLENT_FINALE: Action = Action {
     },
     ..MORTEFI_ACTION
 };
-const MARCATO_HIT: Bullet = Bullet { mv: Some(3181.0), ..BULLET };
-const COORDINATED_ATTACK: Action =
-    Action { node: Node::Liberation, kind: LIBERATION, subtype: COORDINATED, ..MORTEFI_ACTION };
+const COORDINATED_ATTACK: Action = Action { node: Node::Liberation, subtype: COORDINATED, ..MORTEFI_ACTION };
 const GIVES_VIBRATO: &[Change] = &[Change { gives: &[own(&VIBRATO)], ..CHANGE }];
-const MARCATO_DEF: Action = Action {
-    label: "Liberation - Marcato",
-    bullets: &[Bullet { at: At::Frame(32), ..MARCATO_HIT }],
-    field: true,
-    ..COORDINATED_ATTACK
+const MARCATO_DEF: Action =
+    Action { label: "Liberation - Marcato", end_skill: Some(0), field: true, ..COORDINATED_ATTACK };
+static MARCATO: Action = Action {
+    plays: &[play(M1204, "bullet 1204022004").later(19)],
+    gear: Gear { at_cast: GIVES_VIBRATO, ..BUFF },
+    ..MARCATO_DEF
 };
-static MARCATO: Action = Action { gear: Gear { at_cast: GIVES_VIBRATO, ..BUFF }, ..MARCATO_DEF };
-static MARCATO_PAIRED: Action = MARCATO_DEF;
+static MARCATO_PAIRED: Action = Action { plays: &[play(M1204, "bullet 1204020004").later(19)], ..MARCATO_DEF };
 static FUNERARY_MARCATO: Action = Action {
     label: "Liberation - Marcato (S5 Funerary Quartet)",
-    bullets: &[MARCATO_HIT],
-    gear: Gear { at_cast: GIVES_VIBRATO, stats: &[(DmgBonus, -50.0, ANY)], ..BUFF },
+    plays: &[play(M1204, "bullet 1204030008").apart()],
+    gear: Gear { at_hit: GIVES_VIBRATO, stats: &[(DmgBonus, -50.0, ANY)], ..BUFF },
     ..COORDINATED_ATTACK
 };
 static DISSONANCE: Action =
@@ -190,9 +172,16 @@ static S1: Gear = Gear {
     }),
     ..PIECE
 };
+static S2_GAP: Gear =
+    Gear { name: "Mortefi S2: Hypocritical Hymn (cooldown)", duration: Duration::Frames(60 * 20), ..BUFF };
 static S2: Gear = Gear {
     name: "Mortefi S2: Hypocritical Hymn",
-    at_cast: &[Change { when: Trigger::Cast(&[Cast::Echo]), gains: &[(Energy, 1000.0)], ..CHANGE }],
+    at_cast: &[Change {
+        when: Trigger::All(&[Trigger::Cast(&[Cast::Echo]), Trigger::Not(&Trigger::Held(&S2_GAP))]),
+        gives: &[own(&S2_GAP)],
+        gains: &[(Energy, 1000.0)],
+        ..CHANGE
+    }],
     ..PIECE
 };
 static S3: Gear = Gear { name: "Mortefi S3: Flaming Recitativo", stats: &[(CritDmg, 30.0, COORDINATED)], ..PIECE };
@@ -205,7 +194,7 @@ static S5: Gear = Gear {
     name: "Mortefi S5: Funerary Quartet",
     at_hit: &[Change {
         when: Trigger::Action(&[&PASSIONATE_VARIATION, &FURY_FUGUE]),
-        plays: &[&FUNERARY_MARCATO; 4],
+        plays: &[&FUNERARY_MARCATO],
         ..CHANGE
     }],
     ..PIECE

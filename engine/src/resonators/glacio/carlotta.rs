@@ -280,23 +280,21 @@ static CLOSING_REMARK: Action = Action {
     label: "Closing Remark",
     cast: Cast::Outro,
     kind: OUTRO,
+    plays: &[play(M1107, "bullet 110708501").apart()],
     end_skill: Some(0),
-    bullets: &[
-        Bullet { mv: Some(79420.0), ..BULLET },
-        Bullet {
-            at: At::Frame(9),
-            commit: Some(0),
-            at_hit: &[Change { when: Trigger::Held(&S3), plays: &[&KALEIDOSCOPE_SPARKS], ..CHANGE }],
-            ..NO_HIT
-        },
-    ],
+    bullets: &[Bullet {
+        at: At::Frame(9),
+        commit: Some(0),
+        at_hit: &[Change { when: Trigger::Held(&S3), plays: &[&KALEIDOSCOPE_SPARKS], ..CHANGE }],
+        ..NO_HIT
+    }],
     ..CARLOTTA_ACTION
 };
 static KALEIDOSCOPE_SPARKS: Action = Action {
     label: "Outro - Kaleidoscope Sparks",
     kind: OUTRO,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(103218.0), ..BULLET }],
+    plays: &[play(M1107, "bullet 110708502").apart()],
     ..CARLOTTA_ACTION
 };
 

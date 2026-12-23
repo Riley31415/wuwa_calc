@@ -152,9 +152,8 @@ static SHEATH_FALLEN: Action = Action {
 };
 static INKSPLASH_EXIT: Action = Action {
     label: "Forte - Inksplash of Mind (S6)",
-    kind: ECHO,
     node: Node::Forte,
-    bullets: &[Bullet { mv: Some(60000.0), ..BULLET }],
+    plays: &[play(M1411, "bullet 1411900008").apart()],
     ..QIUYUAN_ACTION
 };
 

@@ -155,14 +155,14 @@ static LIVING_CANVAS: Action = Action {
 };
 const COORDINATED_SPIRIT: Action =
     Action { node: Node::Liberation, kind: BASIC, subtype: COORDINATED, field: true, ..ZHEZHI_ACTION };
-static INKLIT_SPIRIT: Action = Action {
-    label: "Liberation - Inklit Spirit",
-    bullets: &[Bullet { at: At::Frame(37), mv: Some(6521.0), gives: &[(Offtune, 4572.0)], ..BULLET }],
-    ..COORDINATED_SPIRIT
-};
+static INKLIT_SPIRIT: Action =
+    Action { label: "Liberation - Inklit Spirit", plays: &[play(M1105, "1105042").apart()], ..COORDINATED_SPIRIT };
+const SPIRIT_S5_PLAY: Play = play(M1105, "bullet 110504102");
+// Its hit counts from the damage bullet, which the summoning one (110504101) puts out half a second in.
+const SPIRIT_S5_HIT: Hit = Hit { at: SPIRIT_S5_PLAY.hits[0].at + 30, ..SPIRIT_S5_PLAY.hits[0] };
 static INKLIT_SPIRIT_S5: Action = Action {
     label: "Liberation - Inklit Spirit (S5)",
-    bullets: &[Bullet { at: At::Frame(37), mv: Some(9130.0), ..BULLET }],
+    plays: &[Play { hits: &[SPIRIT_S5_HIT], ..SPIRIT_S5_PLAY }.apart()],
     ..COORDINATED_SPIRIT
 };
 const IVORY_HERALD_S6: Action =

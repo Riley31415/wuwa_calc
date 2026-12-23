@@ -64,7 +64,7 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | path | what it holds |
 | --- | --- |
 | `engine/` | the engine, kits, gear and solver, in Rust: [rust.md](docs/rust.md) # layout |
-| `import/` | game data written by wuwa_extract, never by hand: one file per resonator, named by its id, what each of them is in `resonators.json` (element, weapon type, energies, stats, talents), and every mainslot echo, sonata and weapon in `gear/` |
+| `import/` | game data written by wuwa_extract, never by hand: every resonator's actions in `actions/`, a file each, named by its id, what each of them is in `resonators.json` (element, weapon type, energies, stats, talents), and every mainslot echo, sonata and weapon in `gear/` |
 | `web/src/` | the pages and the UI they share, each page an `.html` (`__BUILD__` standing for the build's stamp) and the `.ts` it loads: the comparison table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment adds |
 | `web/build/` | source checks, the line wrapper, the page stamp, and what makes and checks `web/solved/` |
 | `web/solved/` | the whole published site but for `assets/` and `vendor/`: the pages, the WASM and the solves. built and committed, never edited |
@@ -77,7 +77,7 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | doc | what it covers | read before |
 | --- | --- | --- |
 | [resonators.md](docs/resonators.md) | implementing a kit: conditions, inputs, gauges, buff wording, naming, units, importing its numbers, kits known only from their text | adding, changing or re-syncing a kit |
-| [kits.md](docs/kits.md) | where each kit's numbers come from, where the game's code and text differ, and the known gaps in kits, echoes and weapons | trusting or replacing a number |
+| [kits.md](docs/kits.md) | what each kit still has by hand and why, where the game's code and text differ, and the known gaps in kits, echoes and weapons | trusting or replacing a number |
 | [rotations.md](docs/rotations.md) | writing a rotation: Intro and swap-in chains, several rotations on one loadout, what a press may follow, positions | writing or changing a rotation |
 | [engine.md](docs/engine.md) | how a press plays out: fight length, casts and bullets, hooks, gains and stats, timers | writing hooks, gains or stats |
 | [transitions.md](docs/transitions.md) | how a press hands over to the next: inputs, priority, blocks, dodges, the swap cooldown, cuts | setting a press's input or priority, writing timings |

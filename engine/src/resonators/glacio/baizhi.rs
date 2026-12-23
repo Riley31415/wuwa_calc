@@ -170,7 +170,8 @@ static REMNANT: Action = Action {
     kind: LIBERATION,
     subtype: COORDINATED,
     scaling: Scaling::Hp,
-    bullets: &[Bullet { mv: Some(407.0), at_hit: HEALS_SELF, ..BULLET }],
+    plays: &[play(M1103, "bullet 11030130001").apart()],
+    bullets: &[Bullet { at: At::Hit(1), at_hit: HEALS_SELF, ..BULLET }],
     ..BAIZHI_ACTION
 };
 static REMNANT_ENTITIES: Gear =

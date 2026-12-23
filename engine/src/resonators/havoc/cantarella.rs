@@ -115,10 +115,6 @@ static STING3: Action = Action {
         Bullet { at: At::Hit(2), subtype: COORDINATED, ..BULLET },
         Bullet { at: At::Hit(3), subtype: COORDINATED, ..BULLET },
     ],
-    gear: Gear {
-        at_cast: &[Change { plays: &[&STING_DREAMWEAVER, &STING_DREAMWEAVER, &STING_DREAMWEAVER], ..CHANGE }],
-        ..PAYS_MIDAIR
-    },
     ..PHANTOM_STING
 };
 static STING3_SWAP_IN: Action = Action { holds: &[&MIRAGE, &STING_NEXT[1]], ..on_input(&STING3, Input::SwapIn) };
@@ -170,25 +166,17 @@ static BENEATH_THE_SEA: Action = Action {
     },
     ..KIT_ACTION
 };
-const DREAMWEAVER: Action = Action {
+static DIFFUSION_TICK: Action = Action {
+    label: "Liberation - Diffusion",
     node: Node::Liberation,
     kind: BASIC,
     subtype: COORDINATED,
-    end_skill: Some(4),
-    bullets: &[Bullet { at: At::Frame(4), commit: Some(0), mv: Some(1454.0), ..BULLET }],
-    ..HAVOC_ACTION
-};
-static DIFFUSION_TICK: Action = Action {
-    label: "Liberation - Diffusion",
-    end_skill: None,
-    bullets: &[Bullet { mv: Some(1454.0), ..BULLET }],
+    plays: &[play(M1607, "1607303").apart()],
     field: true,
-    ..DREAMWEAVER
+    ..HAVOC_ACTION
 };
 static DIFFUSION: Gear =
     coordinated("Cantarella: Diffusion", 26, 60, &CANTARELLA_RESONATOR, Fire::Play(&DIFFUSION_TICK)).in_field();
-static INTRO_DREAMWEAVER: Action = Action { label: "Intro - Dreamweaver", ..DREAMWEAVER };
-static STING_DREAMWEAVER: Action = Action { label: "Basic - Dreamweaver", ..DREAMWEAVER };
 
 static REBIRTH_CD: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
 const RIPPLE_DEF: Action = Action {
@@ -206,8 +194,6 @@ static RIPPLE_REBIRTH: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
     ..RIPPLE_DEF
 };
-const SENDS_DREAMWEAVERS: Change =
-    Change { plays: &[&INTRO_DREAMWEAVER, &INTRO_DREAMWEAVER, &INTRO_DREAMWEAVER], ..CHANGE };
 const TIDAL_SURGE_DEF: Action = Action {
     label: "Tidal Surge",
     cast: Cast::Intro,
@@ -218,7 +204,6 @@ const TIDAL_SURGE_DEF: Action = Action {
         Bullet { at: At::Hit(2), subtype: COORDINATED, ..BULLET },
         Bullet { at: At::Hit(3), subtype: COORDINATED, ..BULLET },
     ],
-    gear: Gear { at_cast: &[SENDS_DREAMWEAVERS], ..BUFF },
     ..KIT_ACTION
 };
 static TIDAL_SURGE: Action = TIDAL_SURGE_DEF;
@@ -226,7 +211,7 @@ static TIDAL_SURGE_REBIRTH: Action = Action {
     label: "Tidal Surge (Abyssal Rebirth)",
     input_priority: 1,
     shared_cooldown: Some(&REBIRTH_CD),
-    gear: Gear { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..SENDS_DREAMWEAVERS }], ..BUFF },
+    gear: Gear { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
     ..TIDAL_SURGE_DEF
 };
 static GENTLE_TENTACLES: Action = Action {

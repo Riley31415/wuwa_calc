@@ -144,7 +144,12 @@ static RAT_TAT_TAT_COOLDOWN: Gear = Gear { name: "Rebecca: Rat-tat-tat! (Hack co
 static RAT_TAT_TAT: Action = Action {
     label: "Rat-tat-tat!: Huntress",
     plays: &[play(M1308, "1308112 AM_Attack_Hold_S_Ex")],
-    bullets: &[Bullet { at: At::Hit(5), gives: FORTY_HOT_HAND, ..BULLET }],
+    bullets: &[Bullet {
+        at: At::Hit(5),
+        gives: FORTY_HOT_HAND,
+        at_hit: &[Change { when: Trigger::Held(&S6), plays: &[&RAT_TAT_TAT_STRIKE], ..CHANGE }],
+        ..BULLET
+    }],
     holds: &[&HUNTRESS],
     gear: Gear { on_hit: Some(|f| hack_every_3s(f, &RAT_TAT_TAT_COOLDOWN)), ..BUFF },
     ..FULL_FORTE
@@ -153,7 +158,12 @@ static BANG_BANG_BANG_COOLDOWN: Gear = Gear { name: "Rebecca: Bang-bang-bang! (H
 static BANG_BANG_BANG: Action = Action {
     label: "Bang-bang-bang!: Guts",
     plays: &[play(M1308, "1308012 AM_Attack_Hold_M_Ex")],
-    bullets: &[Bullet { at: At::Hit(1), gives: FORTY_HOT_HAND, ..BULLET }],
+    bullets: &[Bullet {
+        at: At::Hit(1),
+        gives: FORTY_HOT_HAND,
+        at_hit: &[Change { when: Trigger::Held(&S6), plays: &[&BANG_BANG_BANG_STRIKE], ..CHANGE }],
+        ..BULLET
+    }],
     holds: &[&GUTS],
     gear: Gear { on_hit: Some(|f| hack_every_3s(f, &BANG_BANG_BANG_COOLDOWN)), ..BUFF },
     ..FULL_FORTE
@@ -176,6 +186,10 @@ const fn shots<const N: usize>(frames: [i32; N], shot: Bullet) -> [Bullet; N] {
     }
     out
 }
+const fn hmg_shot(bullet: &str) -> Bullet {
+    let hit = play(M1308, bullet).hits[0];
+    Bullet { mv: Some(hit.mv), gives: hit.gives, ..BULLET }
+}
 // The gun shoots every 12 frames, inside the time stop its ability holds until BOOM!
 const fn volley(frames: i32) -> Action {
     const LOADED: &[G] = &[&MK31_HMG];
@@ -193,28 +207,19 @@ const fn volley(frames: i32) -> Action {
 static VOLLEY1: Action = Action {
     label: "Mk. 31 HMG x5",
     after: &[&PARTY_TIL_DAWN],
-    bullets: &shots(
-        [0, 12, 24, 36, 48],
-        Bullet { mv: Some(2430.0), gives: &[(Concerto, 56.0), (Offtune, 1609.0)], ..BULLET },
-    ),
+    bullets: &shots([0, 12, 24, 36, 48], hmg_shot("bullet 1308201002")),
     ..volley(60)
 };
 static VOLLEY2: Action = Action {
     label: "Mk. 31 HMG 1st Enhancement x5",
     after: &[&VOLLEY1],
-    bullets: &shots(
-        [0, 12, 24, 36, 48],
-        Bullet { mv: Some(4860.0), gives: &[(Concerto, 112.0), (Offtune, 3218.0)], ..BULLET },
-    ),
+    bullets: &shots([0, 12, 24, 36, 48], hmg_shot("bullet 1308202002")),
     ..volley(60)
 };
 static VOLLEY3: Action = Action {
     label: "Mk. 31 HMG 2nd Enhancement x10",
     after: &[&VOLLEY2],
-    bullets: &shots(
-        [0, 12, 24, 36, 48, 60, 72, 84, 96, 108],
-        Bullet { mv: Some(7290.0), gives: &[(Concerto, 167.0), (Offtune, 4826.0)], ..BULLET },
-    ),
+    bullets: &shots([0, 12, 24, 36, 48, 60, 72, 84, 96, 108], hmg_shot("bullet 1308203002")),
     ..volley(109)
 };
 static BOOM_COOLDOWN: Gear = Gear { name: "Rebecca: BOOM! Fireworks! (Hack cooldown)", ..HACK_COOLDOWN };
@@ -321,40 +326,41 @@ static PREEM_CHOOM: Action = Action {
     end_skill: Some(0),
     gear: Gear {
         at_cast: &[
-            Change { when: LUCY_NEXT, gives: &[team(&TURRET_LUCY).n(4)], ..CHANGE },
-            Change { when: Trigger::Not(&LUCY_NEXT), gives: &[team(&TURRET).n(14)], ..CHANGE },
+            Change { when: LUCY_NEXT, gives: &[team(&TURRET_LUCY).n(8)], ..CHANGE },
+            Change { when: Trigger::Not(&LUCY_NEXT), gives: &[team(&TURRET).n(27)], ..CHANGE },
             Change { gives: &[qte(&EDGERUNNER_BONDS)], ..CHANGE },
         ],
         ..BUFF
     },
     ..REBECCA_ACTION
 };
-const TURRET_SHOT_DEF: Action = Action {
-    label: "Outro - Preem Choom: Turret",
-    field: true,
-    kind: OUTRO,
-    bullets: &[Bullet { mv: Some(250.0), ..BULLET }],
-    ..REBECCA_ACTION
-};
-static TURRET_SHOT: Action = TURRET_SHOT_DEF;
+const TURRET_SHOT_DEF: Action = Action { label: "Outro - Preem Choom: Turret", field: true, ..REBECCA_ACTION };
+const fn one_shot(play: Play) -> [Hit; 1] {
+    [Hit { at: 0, ..play.hits[0] }]
+}
+const TURRET_PLAY: Play = play(M1308, "13080009 AM_Burst01_Sp");
+const TURRET_LUCY_PLAY: Play = play(M1308, "13080009 AM_Burst01_Sp02");
+static TURRET_SHOT: Action =
+    Action { plays: &[Play { hits: &one_shot(TURRET_PLAY), ..TURRET_PLAY }.apart()], ..TURRET_SHOT_DEF };
 static TURRET_SHOT_LUCY: Action = Action {
     label: "Outro - Preem Choom: Turret (Enhanced)",
-    gear: Gear { stats: &[(MulMv, 250.0, ANY)], ..BUFF },
+    plays: &[Play { hits: &one_shot(TURRET_LUCY_PLAY), ..TURRET_LUCY_PLAY }.apart()],
     ..TURRET_SHOT_DEF
 };
+// A shot every 12 frames and its own 3.6 of hitlag, until the turret's buff (14s, 4s for Lucy) ends it: 54 shots, or 16.
 const TURRET_TICK: Tick = Tick {
-    every: Every::Frames(60),
+    every: Every::Frames(31),
     fire: Fire::Play(&TURRET_SHOT),
-    hits: 5,
+    hits: 2,
     owner: Some(&REBECCA_RESONATOR),
     spends: true,
     field: true,
     ..TICK
 };
-static TURRET: Gear = Gear { name: "Rebecca: Outro Turret", max_stacks: 14, tick: Some(TURRET_TICK), ..BUFF };
+static TURRET: Gear = Gear { name: "Rebecca: Outro Turret", max_stacks: 27, tick: Some(TURRET_TICK), ..BUFF };
 static TURRET_LUCY: Gear = Gear {
     name: "Rebecca: Outro Turret (Lucy)",
-    max_stacks: 4,
+    max_stacks: 8,
     tick: Some(Tick { fire: Fire::Play(&TURRET_SHOT_LUCY), ..TURRET_TICK }),
     ..BUFF
 };
@@ -384,6 +390,7 @@ static OVERLIMIT: Gear = Gear {
     ..BUFF
 };
 
+static MELTDOWN_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 8), ..BUFF };
 static MELTDOWN: Action = Action {
     label: "Meltdown",
     cast: Cast::HackResponse,
@@ -391,7 +398,7 @@ static MELTDOWN: Action = Action {
     node: Node::Forte,
     scaling: Scaling::Tune,
     end_skill: Some(0),
-    bullets: &[Bullet { mv: Some(235889.0), ..BULLET }],
+    plays: &[play(M1308, "damage 1308090001").apart()],
     ..REBECCA_ACTION
 };
 
@@ -537,16 +544,25 @@ static S6: Gear = Gear {
         ..CHANGE
     }],
     converts: &[Convert { from: BasicDmgBonus, per: 0.4, to: (DmgBonus, BASIC), late: true, ..CONVERT }],
-    at_cast: &[
-        Change { when: Trigger::Action(&[&RAT_TAT_TAT]), plays: &[&RAT_TAT_TAT_STRIKE], ..CHANGE },
-        Change { when: Trigger::Action(&[&BANG_BANG_BANG]), plays: &[&BANG_BANG_BANG_STRIKE], ..CHANGE },
-    ],
     ..PIECE
 };
-const S6_STRIKE: Action =
-    Action { node: Node::Forte, kind: BASIC, bullets: &[Bullet { mv: Some(90000.0), ..BULLET }], ..REBECCA_ACTION };
-static RAT_TAT_TAT_STRIKE: Action = Action { label: "Forte Heavy - Rat-tat-tat!: Huntress (S6 Strike)", ..S6_STRIKE };
-static BANG_BANG_BANG_STRIKE: Action = Action { label: "Forte Heavy - Bang-bang-bang!: Guts (S6 Strike)", ..S6_STRIKE };
+const fn last_shot(play: Play) -> [Hit; 1] {
+    [Hit { at: 0, ..play.hits[play.hits.len() - 1] }]
+}
+const RAT_TAT_TAT_S6: Play = play(M1308, "1308112 AM_Attack_Hold_S_Ex 5701542f");
+const BANG_BANG_BANG_S6: Play = play(M1308, "1308012 AM_Attack_Hold_M_Ex 5701542f");
+static RAT_TAT_TAT_STRIKE: Action = Action {
+    label: "Forte Heavy - Rat-tat-tat!: Huntress (S6 Strike)",
+    node: Node::Forte,
+    plays: &[Play { hits: &last_shot(RAT_TAT_TAT_S6), ..RAT_TAT_TAT_S6 }.apart()],
+    ..REBECCA_ACTION
+};
+static BANG_BANG_BANG_STRIKE: Action = Action {
+    label: "Forte Heavy - Bang-bang-bang!: Guts (S6 Strike)",
+    node: Node::Forte,
+    plays: &[Play { hits: &last_shot(BANG_BANG_BANG_S6), ..BANG_BANG_BANG_S6 }.apart()],
+    ..REBECCA_ACTION
+};
 
 pub static REBECCA_RESONATOR: Resonator = Resonator {
     id: 1308,
@@ -569,7 +585,8 @@ pub static REBECCA_RESONATOR: Resonator = Resonator {
             }
         }),
         every_hit: Some(|f| {
-            if broke_into(f, &HACK_INTERFERED) {
+            if broke_into(f, &HACK_INTERFERED) && f.stacks_on(f.enemy(), &MELTDOWN_COOLDOWN) == 0 {
+                f.apply_on(f.enemy(), &MELTDOWN_COOLDOWN, 1);
                 f.queue(&MELTDOWN);
             }
         }),

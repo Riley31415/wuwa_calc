@@ -289,20 +289,28 @@ static HUSH_OF_A_THOUSAND_VOICES: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[own(&VOICE_UPON_VOICE)], ..CHANGE }], ..BUFF },
     ..XUANLING_ACTION
 };
-const SHADOW_HIT: Bullet = Bullet { mv: Some(33798.0), ..BULLET };
 static SHADOW_OF_XUANLING: Action = Action {
     label: "Liberation - Shadow of Xuanling",
-    kind: HEAVY,
     node: Node::Liberation,
+    plays: &[play(M1610, "bullet 161040001").apart()],
     end_skill: Some(3),
-    bullets: &[Bullet { at: At::Frame(3), commit: Some(0), ..SHADOW_HIT }],
     ..XUANLING_ACTION
 };
-const SHADOW: Action = Action { kind: HEAVY, bullets: &[SHADOW_HIT], ..XUANLING_ACTION };
-static SHADOW_UNFALTERING: Action = Action { label: "Liberation - Shadow of Xuanling: Unfaltering (S1)", ..SHADOW };
-static SHADOW_STRUNG_NOTES: Action = Action { label: "Liberation - Shadow of Xuanling: Strung Notes (S2)", ..SHADOW };
-static SHADOW_WITHERED_WOOD: Action =
-    Action { label: "Liberation - Shadow of Xuanling: Still as Withered Wood (S6)", ..SHADOW };
+static SHADOW_UNFALTERING: Action = Action {
+    label: "Liberation - Shadow of Xuanling: Unfaltering (S1)",
+    plays: &[play(M1610, "bullet 161040101").apart()],
+    ..XUANLING_ACTION
+};
+static SHADOW_STRUNG_NOTES: Action = Action {
+    label: "Liberation - Shadow of Xuanling: Strung Notes (S2)",
+    plays: &[play(M1610, "bullet 161040201").apart()],
+    ..XUANLING_ACTION
+};
+static SHADOW_WITHERED_WOOD: Action = Action {
+    label: "Liberation - Shadow of Xuanling: Still as Withered Wood (S6)",
+    plays: &[play(M1610, "bullet 161040602").apart()],
+    ..XUANLING_ACTION
+};
 
 const SKYBOUND_FEATHER: Action = Action {
     cast: Cast::Intro,

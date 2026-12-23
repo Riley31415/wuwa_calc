@@ -209,14 +209,13 @@ every gauge value is a whole number; one that needs decimals means the gauge nee
   (`f.add_stamina()` in the hook of what gives it)
 
 # sources
-the game's own code and data are the source of truth; everything else supports them. a supporting source is for finding
-where to look, for a cross-check and for what the game's data can't settle yet, which goes in `docs/kits.md` # gaps. where one
-disagrees with the game, dig until the difference is explained and keep the game's. the in-game text is support too: where
-it and the code differ, the kit does what the code does (`docs/kits.md` # where the game's code and its text differ)
+which source wins is the README's # Where the numbers come from. what only a supporting source settles goes in
+`docs/kits.md` # gaps. the in-game text is support too: where it and the code differ, the kit does what the code does
+(`docs/kits.md` # where the game's code and its text differ)
 
 ## the game (wuwa_extract)
 `C:/Users/Riley/Documents/python/wuwa_extract`: read its `CLAUDE.md`, README and `docs/` first. under `export/<build>/`:
-- `combat/frames/<slug>.json`: every skill's plays, with hits, priority, windows, blocks, gates and effects. `import/` is
+- `combat/frames/<slug>.json`: every skill's plays, with hits, priority, windows, blocks, gates and effects. `import/actions/` is
   written from it (# generated frames)
 - `combat/kits/<slug>/configkit.json`: damage rows (`RateLv[9]` the level-10 MV, `Energy` and `ElementPower` ×100,
   `WeaknessLvl` the off-tune, `SpecialEnergy1`..`5` the gauges, `branches` the row a state picks), buffs (duration, stacks,
@@ -284,14 +283,14 @@ back empty.
 a pressed action's lengths, windows and hits come from the game's export (# generated frames). only a press it lacks is timed
 by hand, off wuwalab, iriscalcs or a frame table the user pastes (the same columns): it then writes its `end_skill`, its
 `chain_frame` where it has a window, and its `bullets`. with no source, list the row's bullets all at `end_skill` and add
-the press to `docs/kits.md` # placeholder frames. a field's own bullets and coordinated or response ones (no `cast`) take
+the press to `docs/kits.md` # by hand, with a reason. a field's own bullets and coordinated or response ones (no `cast`) take
 neither length. the engine field for each, with wuwalab's name for a press timed by hand:
 
 - `chain_frame`, `break_point` and `end_skill` (`docs/transitions.md` # the window and the end) come from wuwa_extract's frame
   export (`export/<build>/combat/frames/`, its docs/framecount.md): `next`, `breakPoint` and `end`, `length` where a play has
   no `end`; a window on or past the end is left out. only a play has a `break_point`. wuwalab's `total_frames` is one number
-  for both, most often the window: with only that, write it as `end_skill` and add the press to `docs/kits.md` # one length
-  only
+  for both, most often the window: with only that, write it as `end_skill` and say so in `docs/kits.md` # by hand, with a
+  reason
 - `field_frames`, how long a swapped-out member stays (`docs/transitions.md` # dodges and swaps), is the export's `stay`.
   it is `end_skill` by default: write it where the two are more than 3 frames apart
 - one bullet per hit, never merged: its `at: At::Frame(n)` = `hits[*].frame` and its `commit` = `hits[*].commit_frame` (left
@@ -317,7 +316,8 @@ neither length. the engine field for each, with wuwalab's name for a press timed
   enforced. an Intro's cooldown holds the handoff into it, never a wait row
 
 ## generated frames
-a kit reads its frames from `import/<resonator id>.json`, which wuwa_extract writes from its export, never edited by hand:
+a kit reads its frames from `import/actions/<resonator id>.json`, which wuwa_extract writes from its export, never edited
+by hand:
 
 - `python ../wuwa_extract/src/combat/frames/publish.py shorekeeper` (or `1505`) writes the file, without a name every file already
   there; `--build beta` reads the beta export (live by default). its docs/framecount.md covers the export itself
@@ -404,3 +404,20 @@ predictions for the game's own numbers once a client has them (`publish.py --bui
   with the press it belongs to
 - since every hit commits on the last frame, a cancel or dodge cancel saves nothing and can cost hits: press plainly unless
   the text gives a reason to cut
+
+# hits outside a montage
+some keys of `import/` name no montage. each is the hits alone, with no length, and is
+used with `.apart()`:
+
+| key | what it holds |
+|---|---|
+| `"<skill id>"` | a skill without a montage (`"1105042"`, Zhezhi's Inklit Spirit) |
+| `"bullet <id>"` | a bullet no play launches, its frames counted from the launch |
+| `"damage <row>"` | a damage row no play or bullet deals, one hit on frame 0 |
+
+- the last two are published only when a kit names them: write the key in the kit, then run `publish.py`
+- when the hit is fired, its conditions and its subtype stay in the kit
+- a wait before the hit is the kit's, listed in `docs/kits.md` # by hand, with a reason. `.apart()` ignores `.later()`: add
+  the wait to the hit's own frame (`SPIRIT_S5_HIT` in `zhezhi.rs`), or use `.later(n)` without `.apart()` where the action
+  has no other play (`MARCATO` in `mortefi.rs`)
+- a key that ends in a test, `forte2=1` or `<tag>=2`, is what the play does while a gauge or a tag's count has that value

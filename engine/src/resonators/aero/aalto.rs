@@ -105,34 +105,15 @@ static BA5: Action = Action {
 static HA: Action = Action {
     label: "Half Truths (Charged)",
     cast: Cast::Heavy,
-    kind: HEAVY,
+    plays: &[play(M1403, "1403040 AM_AimShot_Attack 瞄准蓄力完成").later(50)],
     end_skill: Some(52),
-    cast_priority: 2,
-    bullets: &[Bullet {
-        at: At::Frame(53),
-        commit: Some(52),
-        mv: Some(8052.0),
-        gives: &[(Energy, 300.0), (Concerto, 324.0)],
-        ..BULLET
-    }],
     ..AALTO_ACTION
 };
-const MA_SHOT: Bullet = Bullet { on_hit: Some(|f| through_mist(f, &HAZEY_MA)), ..BULLET };
 const MA_DEF: Action = Action {
     label: "Half Truths",
     cast: Cast::Basic,
-    plays: &[play(M1403, "1403020 AM_Skill01_Sub_Attack")],
-    bullets: &[
-        Bullet { at: At::Hit(1), ..MA_SHOT },
-        Bullet { at: At::Hit(2), ..MA_SHOT },
-        Bullet { at: At::Hit(3), ..MA_SHOT },
-        Bullet { at: At::Hit(4), ..MA_SHOT },
-        Bullet { at: At::Hit(5), ..MA_SHOT },
-        Bullet { at: At::Hit(6), ..MA_SHOT },
-        Bullet { at: At::Hit(7), ..MA_SHOT },
-        Bullet { at: At::Hit(8), ..MA_SHOT },
-    ],
-    casts: &[(Stamina, -500.0)],
+    plays: &[play(M1403, "1403062 AM_AirAttack01_FR")],
+    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_MA)), ..BULLET }],
     cast_position: Midair,
     ..AALTO_ACTION
 };
@@ -174,24 +155,12 @@ static GATE: Gear = Gear {
     ..BUFF
 };
 
-// The mist drains one every 12 frames, and each flies as the avatar's do.
-const MIST_SHOT: Bullet = Bullet {
-    commit: Some(0),
-    mv: Some(5965.0),
-    gives: &[(Energy, 100.0), (Concerto, 150.0), (Offtune, 3450.0)],
-    ..BULLET
+static MIST_BULLET: Action = Action {
+    label: "Forte - Mist Bullet",
+    node: Node::Forte,
+    plays: &[play(M1403, "bullet 1403030030").apart()],
+    ..AALTO_ACTION
 };
-const fn mist_bullet(bullets: &'static [Bullet]) -> Action {
-    Action { label: "Forte - Mist Bullet", node: Node::Forte, kind: SKILL, bullets, ..AALTO_ACTION }
-}
-static MIST_BULLETS: [Action; 6] = [
-    mist_bullet(&[Bullet { at: At::Frame(60), ..MIST_SHOT }]),
-    mist_bullet(&[Bullet { at: At::Frame(72), ..MIST_SHOT }]),
-    mist_bullet(&[Bullet { at: At::Frame(84), ..MIST_SHOT }]),
-    mist_bullet(&[Bullet { at: At::Frame(96), ..MIST_SHOT }]),
-    mist_bullet(&[Bullet { at: At::Frame(108), ..MIST_SHOT }]),
-    mist_bullet(&[Bullet { at: At::Frame(120), ..MIST_SHOT }]),
-];
 const MISTCLOAK_DEF: Action = Action {
     label: "Mistcloak Dash",
     node: Node::Forte,
@@ -203,7 +172,8 @@ const MISTCLOAK_DEF: Action = Action {
     cast_position: Position::Any,
     form_of: None,
     gear: Gear {
-        on_cast: Some(|f| MIST_BULLETS.iter().take(f.forte(1) as usize).for_each(|bullet| f.queue(bullet))),
+        // The mist drains one every 12 frames
+        on_cast: Some(|f| (0..f.forte(1) as i32).for_each(|n| f.queue_after(&MIST_BULLET, 12 * n))),
         ..GROUND.gear
     },
     ..GROUND

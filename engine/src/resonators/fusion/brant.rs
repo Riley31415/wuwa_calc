@@ -273,17 +273,19 @@ static S1: Gear = Gear {
 static COURSE_BLAST: Action = Action {
     label: "Outro - The Course is Set! (S2 Blast)",
     kind: BASIC,
-    bullets: &[Bullet { at: At::Frame(3), commit: Some(0), mv: Some(44000.0), ..BULLET }],
+    plays: &[play(M1206, "bullet 2002202815").apart()],
     ..NORMAL_ATTACK
 };
+static COURSE_BLAST_GAP: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
 static COURSE_BLASTS: Gear = Gear {
     name: "Brant S2: The Course is Set!",
     max_stacks: 2,
     duration: Duration::Frames(60 * 20),
-    on_cast: Some(|f| {
-        if f.takes_time() && f.casting(Cast::Skill) {
+    on_dealt: Some(|f| {
+        if f.casting(Cast::Skill) && !f.is_held(&COURSE_BLAST_GAP) {
             let brant = f.member_of(&BRANT_RESONATOR);
             f.queue_on(brant, &COURSE_BLAST);
+            f.apply(&COURSE_BLAST_GAP, 1);
             f.remove(&COURSE_BLASTS, 1);
         }
     }),

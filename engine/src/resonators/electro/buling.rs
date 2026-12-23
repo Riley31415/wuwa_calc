@@ -326,6 +326,7 @@ static INHERENT_2: Gear = Gear { name: "Inherent: Earthly Immortal is Here!", ..
 
 static S1: Gear =
     Gear { name: "Buling S1", stats: &[(CritRate, 20.0, ANY)], when: Trigger::Action(&[&HARMONY]), ..PIECE };
+static S2_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 24), ..BUFF };
 static S2: Gear = Gear {
     name: "Buling S2",
     at_hit: &[Change {
@@ -339,7 +340,9 @@ static S2: Gear = Gear {
             Trigger::Held(&YIN_YANG_BALANCE),
             Trigger::Not(&Trigger::Held(&MINOR_YANG)),
             Trigger::Not(&Trigger::Held(&MINOR_YIN)),
+            Trigger::Not(&Trigger::Held(&S2_COOLDOWN)),
         ]),
+        gives: &[own(&S2_COOLDOWN)],
         gains: &[(Energy, 2500.0)],
         ..CHANGE
     }],

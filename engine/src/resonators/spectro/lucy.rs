@@ -426,6 +426,7 @@ static COUNTERMEASURE_AMP: Gear =
     Gear { name: "Lucy: Countermeasure Program", lost_on_swap: true, stats: &[(Amp, 20.0, ANY)], ..BUFF };
 
 const CRASH: Bullet = Bullet { mv: Some(6839.0), ..BULLET };
+static DATA_CRASH_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 8), ..BUFF };
 static DATA_CRASH: Action = Action {
     label: "Data Crash",
     cast: Cast::HackResponse,
@@ -523,7 +524,8 @@ pub static LUCY_RESONATOR: Resonator = Resonator {
         name: "Lucy",
         at_start: &[Change { gives: &[enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
         every_hit: Some(|f| {
-            if broke_into(f, &HACK_INTERFERED) {
+            if broke_into(f, &HACK_INTERFERED) && f.stacks_on(f.enemy(), &DATA_CRASH_COOLDOWN) == 0 {
+                f.apply_on(f.enemy(), &DATA_CRASH_COOLDOWN, 1);
                 f.queue(&DATA_CRASH);
             }
         }),

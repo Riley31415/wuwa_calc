@@ -249,15 +249,10 @@ static INWARD_VISION: Action = Action {
 const BLADE_LIBERATION_DEF: Action = Action {
     label: "Foreclaiming: Blade Liberation",
     cast: Cast::Liberation,
-    kind: LIBERATION,
-    plays: &[play(M1108, "1108131 AM_Burst02")],
+    plays: &[play(M1108, "1108131 AM_Burst02 2fca1ea3=0")],
     holds: &[&FORECLAIMED_SELF],
     shared_cooldown: Some(&BLADE_LIBERATION_COOLDOWN),
     empties: &[Forte1, Forte2, Forte3],
-    bullets: &[
-        Bullet { at: At::Frame(216), mv: Some(19881.0), ..BULLET },
-        Bullet { at: At::Frame(270), mv: Some(79524.0), ..BULLET },
-    ],
     gear: Gear {
         at_cast: &[Change { takes: &[own(&FORECLAIMED_SELF)], gives: &[own(&PRESENT_SELF)], ..CHANGE }],
         ..BUFF
@@ -368,11 +363,11 @@ static FROSTHARDEN_IAI: Gear = Gear {
 static SNOWFORGED_BLADE: Gear = Gear {
     name: "Hiyuki: Snowforged Blade",
     max_stacks: 3,
-    stats: &[(AddMv, 79524.0, ANY)],
+    stats: &[(MulMv, 80.0, ANY)],
     per_stack: true,
     when: Trigger::Any(&[
-        Trigger::Bullet(&BLADE_LIBERATION_HOLD, -1),
-        Trigger::All(&[Trigger::Bullet(&BLADE_LIBERATION, -1), Trigger::Stacks(3)]),
+        Trigger::Action(&[&BLADE_LIBERATION_HOLD]),
+        Trigger::All(&[Trigger::Action(&[&BLADE_LIBERATION]), Trigger::Stacks(3)]),
     ]),
     lost_after: Trigger::Any(&[
         Trigger::Action(&[&BLADE_LIBERATION_HOLD]),

@@ -377,11 +377,15 @@ static S4: Gear = Gear {
     ..PIECE
 };
 static S5: Gear = Gear { name: "Augusta S5: Unshaken in Wrathful Tides", ..PIECE };
+static S6_CROWN_COOLDOWN: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
 static S6: Gear = Gear {
     name: "Augusta S6: Engraved in Radiant Light",
     on_cast: Some(|f| {
         if f.runs_any(&[&SPINSLASH, &UPPERCUT]) {
-            gain_crown(f, 2);
+            if !f.is_held(&S6_CROWN_COOLDOWN) {
+                f.apply(&S6_CROWN_COOLDOWN, 1);
+                gain_crown(f, 2);
+            }
             f.queue(if f.runs(&SPINSLASH) { &SPINSLASH_RAGE } else { &UPPERCUT_RAGE });
         }
     }),

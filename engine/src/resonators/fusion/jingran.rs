@@ -167,10 +167,9 @@ static BURIAL_OF_THOUSAND_SOULS: Action = Action {
 };
 const CHIMEI_DEF: Action = Action {
     label: "Liberation - Chimei Wangliang",
-    kind: HEAVY,
     node: Node::Liberation,
-    end_skill: Some(54),
-    bullets: &[Bullet { at: At::Frame(54), commit: Some(0), mv: Some(8351.0), ..BULLET }],
+    plays: &[play(M1212, "bullet 1212080114").later(54)],
+    bullets: &[Bullet { at: At::Hit(1), commit: Some(0), ..BULLET }],
     ..KIT_ACTION
 };
 static CHIMEI_WANGLIANG: Action = CHIMEI_DEF;

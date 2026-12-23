@@ -52,9 +52,11 @@ static DARK_CORE: Gear = Gear {
             f.remove(&DARK_CORE, over);
         }
     }),
-    stats: &[(AddMv, 11201.0 * 1.5, ANY)],
-    per_stack: true,
-    when: Trigger::Action(&[&BANISH2]),
+    apply: Some(|f, row| {
+        if f.runs(&BANISH2) {
+            row.add(AddMv, 16801.5 * (f.stacks - 1) as f64, ANY);
+        }
+    }),
     after_hit: &[Change {
         when: Trigger::All(&[Trigger::Action(&[&BANISH2]), LAST_HIT]),
         takes: &[own(&DARK_CORE)],
@@ -276,15 +278,7 @@ static BANISH1: Action = Action {
 static BANISH2: Action = Action {
     label: "Banish 2",
     cast: Cast::Skill,
-    kind: LIBERATION,
-    plays: &[play(M1211, "1211048 AM_Skill_02_Ex2_Start")],
-    bullets: &[Bullet {
-        at: At::Frame(23),
-        commit: Some(0),
-        mv: Some(11201.0),
-        gives: &[(Energy, 235.0), (Concerto, 1470.0), (Offtune, 7512.0)],
-        ..BULLET
-    }],
+    plays: &[play(M1211, "1211048 AM_Skill_02_Ex2_Start forte2=1")],
     input: Input::Skill,
     also: &[Input::Basic],
     input_priority: 2,

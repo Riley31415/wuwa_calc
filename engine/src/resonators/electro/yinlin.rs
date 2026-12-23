@@ -86,8 +86,8 @@ static LIGHTNING_EXECUTION: Action = Action {
 static ELECTROMAGNETIC_BLAST: Action = Action {
     label: "Skill - Electromagnetic Blast",
     node: Node::Skill,
-    kind: SKILL,
-    bullets: &[Bullet { mv: Some(1989.0), gives: &[(Concerto, 500.0), (Forte1, 500.0)], ..BULLET }],
+    plays: &[play(M1302, "bullet 1302020030").apart()],
+    bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 500.0)], ..BULLET }],
     ..YINLIN_ACTION
 };
 static THUNDERING_WRATH: Action = Action {
@@ -120,17 +120,15 @@ static CHAMELEON_CIPHER: Action = Action {
 static JUDGMENT_STRIKE: Action = Action {
     label: "Forte - Judgment Strike",
     node: Node::Forte,
-    kind: SKILL,
     subtype: COORDINATED,
-    bullets: &[Bullet { mv: Some(7864.0), ..BULLET }],
+    plays: &[play(M1302, "bullet 1302020041").apart()],
     field: true,
     ..YINLIN_ACTION
 };
 static FURIOUS_THUNDER: Action = Action {
     label: "Skill - Furious Thunder (S6)",
     node: Node::Skill,
-    kind: SKILL,
-    bullets: &[Bullet { mv: Some(41959.0), ..BULLET }],
+    plays: &[play(M1302, "bullet 1302020032").apart()],
     ..YINLIN_ACTION
 };
 

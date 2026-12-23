@@ -95,6 +95,16 @@ static DIVERGENCE: Action = Action {
     end_position: Midair,
     ..PIVOT
 };
+static UNFATHOMED: Action = Action {
+    label: "Unfathomed",
+    cast: Cast::DodgeCounter,
+    node: Node::Liberation,
+    plays: &[play(M1305, "1305020 AM_Attack12_LimitDodge")],
+    bullets: &[Bullet { at: At::Hit(3), gives: &[(Forte2, 2.0)], ..BULLET }],
+    input_priority: 11,
+    holds: &[&INTUITION],
+    ..XLY_ACTION
+};
 static LAW_OF_REIGNS: Action = Action {
     label: "Law of Reigns",
     cast: Cast::Skill,
@@ -137,20 +147,19 @@ static CHAIN_RULE: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[qte(&XLY_OUTRO).n(3)], ..CHANGE }], ..BUFF },
     ..XLY_ACTION
 };
-static CHAIN_RULE_LASER: Action = Action {
-    label: "Outro - Chain Rule (Laser)",
-    kind: OUTRO,
-    bullets: &[Bullet { mv: Some(23763.0), ..BULLET }],
-    field: true,
-    ..XLY_ACTION
-};
+const LASER: Action = Action { label: "Outro - Chain Rule (Laser)", field: true, ..XLY_ACTION };
+static CHAIN_RULE_LASER: Action = Action { plays: &[play(M1305, "bullet 1305090002").apart()], ..LASER };
+static CHAIN_RULE_LASER_S5: Action = Action { plays: &[play(M1305, "bullet 1305090012").apart()], ..LASER };
+static LASER_GAP: Gear = Gear { duration: Duration::Frames(60 * 2), ..BUFF };
 static XLY_OUTRO: Gear = Gear {
     name: "Xiangli Yao: Outro",
     max_stacks: 3,
     duration: Duration::Frames(60 * 8),
-    on_cast: Some(|f| {
-        if f.casting(Cast::Basic) {
-            f.queue_on(f.member_of(&XIANGLI_YAO_RESONATOR), &CHAIN_RULE_LASER);
+    on_dealt: Some(|f| {
+        if f.casting(Cast::Basic) && !f.is_held(&LASER_GAP) {
+            let xiangli_yao = f.member_of(&XIANGLI_YAO_RESONATOR);
+            f.queue_on(xiangli_yao, if f.holds(xiangli_yao, &S5) { &CHAIN_RULE_LASER_S5 } else { &CHAIN_RULE_LASER });
+            f.apply(&LASER_GAP, 1);
             f.remove(&XLY_OUTRO, 1);
         }
     }),
@@ -220,10 +229,8 @@ static VESSEL_OF_REBIRTH: Gear = Gear {
 };
 static S5: Gear = Gear {
     name: "Xiangli Yao S5: End of Stars",
-    pays: &[
-        Pay { when: Trigger::Action(&[&CHAIN_RULE_LASER]), stats: &[(AddMv, 22200.0, ANY)], ..PAY },
-        Pay { when: Trigger::Action(&[&COGITATION_MODEL]), stats: &[(MulMv, 100.0, ANY)], ..PAY },
-    ],
+    stats: &[(MulMv, 100.0, ANY)],
+    when: Trigger::Action(&[&COGITATION_MODEL]),
     ..PIECE
 };
 static S6: Gear = Gear {
@@ -258,6 +265,7 @@ pub static XIANGLI_YAO_RESONATOR: Resonator = Resonator {
         &PIVOT1_SWAP_IN,
         &PIVOT2,
         &PIVOT3,
+        &UNFATHOMED,
         &DIVERGENCE,
         &LAW_OF_REIGNS,
         &REVAMP,

@@ -168,19 +168,15 @@ const IBA1_DEF: Action = Action {
 };
 static IBA1: Action = IBA1_DEF;
 static IBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&IBA1), ..IBA1_DEF };
-const IBA2_HIT: Bullet = Bullet {
-    mv: Some(3480.0),
-    gives: &[(Energy, 63.0), (Concerto, 100.0), (Offtune, 2000.0), (Forte2, 1583.0)],
-    ..BULLET
-};
+const IBA2_HIT: Bullet = Bullet { gives: &[(Forte2, 1583.0)], ..BULLET };
 static IBA2: Action = Action {
     label: "Illumining Form 2",
-    kind: BASIC,
-    plays: &[play(M1311, "13112002 AM_Attack02")],
+    plays: &[play(M1311, "bullet 1311200205").later(18), play(M1311, "13112002 AM_Attack02")],
+    cast_priority: 2,
     after: &[&IBA1],
     bullets: &[
-        Bullet { at: At::Frame(18), at_hit: COLLAPSE_HEARTLOCK, ..IBA2_HIT },
-        Bullet { at: At::Frame(25), commit: Some(18), ..IBA2_HIT },
+        Bullet { at: At::Hit(1), at_hit: COLLAPSE_HEARTLOCK, ..IBA2_HIT },
+        Bullet { at: At::Hit(2), ..IBA2_HIT },
     ],
     ..ILLUMINING_BASIC
 };
@@ -233,17 +229,13 @@ static ILLUMINING_SKILL: Action = Action {
     ],
     ..ILLUMINING
 };
-const HEARTLOCK_HIT: Bullet = Bullet {
-    mv: Some(2092.0),
-    gives: &[(Energy, 38.0), (Concerto, 61.0), (Offtune, 1203.0), (Forte2, 952.0)],
-    ..BULLET
-};
+const HEARTLOCK_HIT: Bullet = Bullet { gives: &[(Forte2, 952.0)], ..BULLET };
 static HEARTLOCK_COLLAPSE: Action = Action {
     label: "Basic - Illumining Form: Modular Heartlock",
     end_skill: Some(8),
     node: Node::Normal,
-    kind: BASIC,
-    bullets: &[HEARTLOCK_HIT, Bullet { at: At::Frame(8), commit: Some(0), ..HEARTLOCK_HIT }],
+    plays: &[play(M1311, "bullet 1311200104").apart()],
+    bullets: &[Bullet { at: At::Hit(1), ..HEARTLOCK_HIT }, Bullet { at: At::Hit(2), ..HEARTLOCK_HIT }],
     ..HSIN_ACTION
 };
 static HEARTLOCK: Gear = Gear { name: "Hsin: Modular Heartlock", ..BUFF };
@@ -478,10 +470,9 @@ static PILLARS_FLARE: Action = Action {
 };
 static SOARING_PILLAR: Action = Action {
     label: "Liberation - Soaring Pillar",
-    kind: LIBERATION,
     subtype: COORDINATED,
     field: true,
-    bullets: &[Bullet { at: At::Frame(24), commit: Some(0), mv: Some(1137.0), ..BULLET }],
+    plays: &[play(M1311, "13112404").apart()],
     ..HSIN_ACTION
 };
 static EDICT: Gear = coordinated("Hsin: Edict", 21, 60, &HSIN_RESONATOR, Fire::Play(&SOARING_PILLAR)).in_field();

@@ -110,11 +110,11 @@ fn nm_feilian_beringal(_: &mut Mainslot, casts: &mut Vec<Action>) {
     casts[0].bullets = const {
         &[
             blow(93, 0, 16416.0, &[(Energy, 228.0)]),
-            blow(115, 0, 2188.0, &[(Energy, 30.0)]),
-            blow(145, 0, 2188.0, &[(Energy, 30.0)]),
-            blow(175, 0, 2188.0, &[(Energy, 30.0)]),
-            blow(205, 0, 2188.0, &[(Energy, 30.0)]),
-            blow(235, 0, 2188.0, &[(Energy, 30.0)]),
+            blow(107, 0, 2188.0, &[(Energy, 30.0)]),
+            blow(228, 0, 2188.0, &[(Energy, 30.0)]),
+            blow(347, 0, 2188.0, &[(Energy, 30.0)]),
+            blow(466, 0, 2188.0, &[(Energy, 30.0)]),
+            blow(588, 0, 2188.0, &[(Energy, 30.0)]),
         ]
     };
 }
@@ -205,14 +205,6 @@ static LINGERING_TUNES_STACKS: Gear = Gear {
 };
 
 fn tempest_mephis(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].bullets = const {
-        &[
-            blow(46, 27, 10248.0, &[(Energy, 160.0)]),
-            blow(64, 27, 10248.0, &[(Energy, 160.0)]),
-            blow(82, 27, 10248.0, &[(Energy, 160.0)]),
-            blow(100, 27, 10248.0, &[(Energy, 160.0)]),
-        ]
-    };
     casts[1].gear.after_hit = const { &[Change { gives: &[own(&TEMPEST_MEPHIS_BUFF)], ..CHANGE }] };
 }
 static TEMPEST_MEPHIS_BUFF: Gear = Gear {

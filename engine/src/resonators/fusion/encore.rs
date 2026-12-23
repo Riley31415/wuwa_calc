@@ -222,9 +222,18 @@ static S1_STACKS: Gear = Gear {
     per_stack: true,
     ..BUFF
 };
+static S2_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 10), ..BUFF };
 static S2: Gear = Gear {
     name: "Encore S2",
-    at_hit: &[Change { when: Trigger::Action(&[&ENERGETIC_WELCOME]), gains: &[(Energy, 1000.0)], ..CHANGE }],
+    at_cast: &[Change {
+        when: Trigger::All(&[
+            Trigger::Action(&[&ENERGETIC_WELCOME, &WOOLY_STRIKE]),
+            Trigger::Not(&Trigger::Held(&S2_COOLDOWN)),
+        ]),
+        gives: &[own(&S2_COOLDOWN)],
+        gains: &[(Energy, 1000.0)],
+        ..CHANGE
+    }],
     ..PIECE
 };
 static S3: Gear = Gear {

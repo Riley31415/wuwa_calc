@@ -103,20 +103,33 @@ static DETONATE: Action = Action {
     ..SANHUA_ACTION
 };
 const ICE_BURST: Action = Action { node: Node::Normal, kind: SKILL, ..SANHUA_ACTION };
-const BURST_GAINS: &[(Kind, f64)] = &[(Energy, 700.0), (Concerto, 1500.0)];
+const THORN_HIT: Hit = play(M1102, "bullet 1102040010").hits[0];
+const PRISM_HIT: Hit = play(M1102, "bullet 1102020003").hits[0];
+const GLACIER_HIT: Hit = play(M1102, "bullet 1102030010").hits[0];
+const BURST_CONCERTO: (Kind, f64) = (Concerto, 1500.0);
 static BURST_THORN: Action = Action {
     label: "Forte - Ice Burst (Thorn)",
-    bullets: &[Bullet { at: At::Frame(75), mv: Some(5965.0), gives: &[(Energy, 200.0)], ..BULLET }],
+    bullets: &[Bullet { at: At::Frame(75), mv: Some(THORN_HIT.mv), gives: THORN_HIT.gives, ..BULLET }],
     ..ICE_BURST
 };
 static BURST_PRISM: Action = Action {
     label: "Forte - Ice Burst (Prism)",
-    bullets: &[Bullet { at: At::Frame(62), mv: Some(7953.0), gives: BURST_GAINS, ..BULLET }],
+    bullets: &[Bullet {
+        at: At::Frame(62),
+        mv: Some(PRISM_HIT.mv),
+        gives: &[PRISM_HIT.gives[0], BURST_CONCERTO],
+        ..BULLET
+    }],
     ..ICE_BURST
 };
 static BURST_GLACIER: Action = Action {
     label: "Forte - Ice Burst (Glacier)",
-    bullets: &[Bullet { at: At::Frame(75), mv: Some(13917.0), gives: BURST_GAINS, ..BULLET }],
+    bullets: &[Bullet {
+        at: At::Frame(75),
+        mv: Some(GLACIER_HIT.mv),
+        gives: &[GLACIER_HIT.gives[0], BURST_CONCERTO],
+        ..BULLET
+    }],
     ..ICE_BURST
 };
 const BURSTS: Trigger = Trigger::Action(&[&BURST_THORN, &BURST_PRISM, &BURST_GLACIER]);

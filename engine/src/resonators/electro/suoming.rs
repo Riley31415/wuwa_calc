@@ -146,7 +146,7 @@ static LIBERATION_CAST: Action = Action {
 static THUNDER_CREST: Action = Action {
     label: "Liberation - Blight Rain, Miasmic Thunder",
     kind: LIBERATION,
-    bullets: &[Bullet { at: At::Frame(2), commit: Some(0), mv: Some(5965.0), ..BULLET }],
+    plays: &[play(M1312, "1312073").apart()],
     field: true,
     ..SUOMING_ACTION
 };

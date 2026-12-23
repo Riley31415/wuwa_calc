@@ -281,14 +281,8 @@ static TONALITY_SHIFT: Action = Action {
 };
 static JUQUE_PERDITION: Action = Action {
     label: "Basic - Juque Perdition (S1)",
-    kind: BASIC,
     node: Node::Normal,
-    bullets: &[Bullet { mv: Some(40000.0), ..BULLET }],
-    gear: Gear {
-        apply: Some(|f, row| row.add(DamageReduce, -4.0 * f.stacks_of(&EXORCISING_SEAL) as f64, ANY)),
-        at_end: &[Change { takes: &[own(&EXORCISING_SEAL)], ..CHANGE }],
-        ..BUFF
-    },
+    plays: &[play(M1413, "bullet 1413019001").apart()],
     ..QINGXIAO_ACTION
 };
 static LINGERING_SONG: Action = Action {
@@ -403,34 +397,32 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
+const SPENDS_SEALS: &[&Action] =
+    &[&BA1, &BA2, &BA3, &BA4, &MA1, &MA2, &MA3, &MA3_SKILL, &EPHEMERAL1, &EPHEMERAL2, &EPHEMERAL3, &EPHEMERAL4];
 static S1: Gear = Gear {
     name: "Qingxiao S1: Like Clouds That Meet and Drift Apart",
     stats: &[(CritRate, 16.0, ANY)],
     at_start: &[Change { gives: &[own(&EXORCISING_SEAL).n(25)], ..CHANGE }],
-    at_hit: &[Change {
-        when: Trigger::All(&[
-            Trigger::Held(&EXORCISING_SEAL),
-            Trigger::Action(&[
-                &BA1,
-                &BA2,
-                &BA3,
-                &BA4,
-                &MA1,
-                &MA2,
-                &MA3,
-                &MA3_SKILL,
-                &EPHEMERAL1,
-                &EPHEMERAL2,
-                &EPHEMERAL3,
-                &EPHEMERAL4,
-            ]),
-        ]),
-        plays: &[&JUQUE_PERDITION],
-        ..CHANGE
-    }],
+    on_hit: Some(|f| {
+        let seals = f.stacks_of(&EXORCISING_SEAL);
+        if seals > 0 && f.runs_any(SPENDS_SEALS) {
+            f.queue(&JUQUE_PERDITION);
+            f.remove(&EXORCISING_SEAL, seals);
+            f.apply(&SPENT_SEAL, seals);
+        }
+    }),
     ..PIECE
 };
 static EXORCISING_SEAL: Gear = Gear { name: "Qingxiao S1: Exorcising Seal", max_stacks: 25, ..BUFF };
+static SPENT_SEAL: Gear = Gear {
+    name: "Qingxiao S1: Exorcising Seal (spent)",
+    max_stacks: 25,
+    duration: Duration::Frames(60 * 2),
+    stats: &[(DamageReduce, -4.0, ANY)],
+    per_stack: true,
+    when: Trigger::Action(&[&JUQUE_PERDITION]),
+    ..BUFF
+};
 static S2: Gear = Gear {
     name: "Qingxiao S2: Like Petals That Fall Without a Sound",
     on_start: Some(|f| f.raise_max(&MINDLOCK, 10)),

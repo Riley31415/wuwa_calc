@@ -1,7 +1,8 @@
+Always include a description for Bash and Python commands.
+
 @README.md
 
-The README above has the commands, the layout and the index of `docs/`. Read the doc listed for an area before working
-in it. This file holds only the working rules.
+Read the doc in `docs/` for an area before working in it, and update it when what it describes changes.
 
 # scope
 - never change the engine (`engine/src/engine/`, the solver, the run harness) unless I specifically
@@ -13,11 +14,10 @@ in it. This file holds only the working rules.
 - never `git checkout --`, `git restore`, `git stash` or `git reset --hard`, not even on one file: the tree carries
   uncommitted work. read committed content with `git show HEAD:<path>`
 - no task (an agent, a batch, a benchmark) runs past 10 minutes: size it to fit, and stop one that goes over
-- run `npm run precompute` only when I ask; stale solves between edits are fine. the deploy refuses a
-  `web/solved/` that does not match `engine/` and `import/`, so say when a change leaves it stale
+- run `npm run precompute` only when I ask; stale solves between edits are fine, but say when a change leaves
+  `web/solved/` stale
 - never start `tools/dev.py` or any other long-lived server (a Claude task dies with the session, a separate window pops
-  up). it runs as the VS Code task `dev server`, started when the folder opens: if it is down, tell me to run the task. to restart
-  a running one, end the python process listening on 8731: the task starts it again in its own terminal
+  up): if it is down, tell me to run its VS Code task. to restart a running one, end the python process on its port
 
 # code
 - code is self documenting: no comments, except on highly complex or confusing parts (1-2 lines). that includes file
@@ -27,22 +27,18 @@ in it. This file holds only the working rules.
 - what a comment used to record goes in `docs/`: a kit's placeholder, predicted or unconfirmed numbers in
   `docs/kits.md` # gaps
 - `.ts`: no line over 120 columns (an import stays on one line, however long), no file over 1000 lines, no cycle of
-  value imports: in `web/`, `npm run check` tests all three, `npm run wrap` breaks long lines
+  value imports (`npm run check`)
 - `.rs`: `rustfmt` clean, and `cargo test --profile quick` in `engine/` passes
 - LF newlines, not CRLF
 - no images under `tools/`: the site's go in `assets/`, a tool's working ones in `web/page/`
-
-# sources
-- the source of truth is the game's code and data, read with `C:/Users/Riley/Documents/python/wuwa_extract`. wuwalab, iris,
-  and kit text (in game, encore, nanoka) are supporting sources only: never change a number to match one against the game
-- where a supporting source and the game disagree, dig until the difference is explained, then keep the game's. how each
-  is read: `docs/resonators.md` # sources
 
 # unknowns
 - never infer anything, dig deeper: a value or rule filled in from what is usual, similar or likely is not an answer
 - how the game behaves is never a guess or a question for me: confirm it in the game's own code and data with
   `C:/Users/Riley/Documents/python/wuwa_extract` (read its `CLAUDE.md` and README first). where its docs and exports don't
   answer, dig deeper: the decompiled C#, the assets, the native exe. do what the code does and name the class or asset
+- where a supporting source and the game disagree, dig until the difference is explained, and never change a number to
+  match one against the game
 - only what is still open after that is unknown: say what was tried, and list it in `docs/kits.md` # gaps
 
 # docs and memory
