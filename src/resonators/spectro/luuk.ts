@@ -13,7 +13,7 @@ import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
 import { START } from "../../engine/def/markers.js";
-import { timed } from "../timed.js";
+import { firstHits, timed } from "../timed.js";
 import FRAMES from "../../../import/1510.json" with { type: "json" };
 
 const BREACH_NEXT = new Buff({ name: "Luuk: Aureole Breach Next", lostOnSwap: true });
@@ -71,11 +71,9 @@ const BA3 = luukAction("Such is Light 3", timed(FRAMES["1510003 AM_Attack03"], {
   after: [BA2, DC] }));
 const BA4 = luukAction("Such is Light 4", timed(FRAMES["1510004 AM_Attack04"], { inputPriority: 1, after: [BA3],
   ...ARM_AUREOLE, cast: Cast.Basic }));
-const Glare = luukAction("Aureole of Execution: Glare", { endSkill: 106, animPriority: { 49: 0 }, castPriority: 5,
-  cast: Cast.Skill, type: Type.Basic, bullets: [
-    { hitFrame: 50, mv: 35411, energy: 600, concerto: 1000, offtune: 7840, forte1: 2450,
-      updateDebuffs: () => applyCurrent(GAVEL_READY, 1) },
-  ], inputPriority: 1, holds: GLARE_READY, ...aureole(null, false) });
+const Glare = luukAction("Aureole of Execution: Glare", timed(firstHits(1, FRAMES["1510304 AM_Weapon02_Skill02"]),
+  { cast: Cast.Skill, type: Type.Basic, inputPriority: 1, holds: GLARE_READY,
+  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(GAVEL_READY, 1) }], ...aureole(null, false) }));
 
 const MA1 = luukAction("Such is Light 1", timed(FRAMES["1510101 AM_Weapon01_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Midair, lacks: IMPALE_READY }));

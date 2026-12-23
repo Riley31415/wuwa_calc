@@ -11,7 +11,7 @@ import { HERON_MAINSLOT, MOONLIT_CLOUDS_5PC, HERON } from "../../echoes/jinzhou.
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { timed } from "../timed.js";
+import { during, timed, timedAs } from "../timed.js";
 import FRAMES from "../../../import/1405.json" with { type: "json" };
 
 function jianxinAction(id: string, def: object): Action {
@@ -41,9 +41,8 @@ const HA = jianxinAction("Fengyiquan", timed(FRAMES["1405005 AM_Attack06"], { ca
 const BA1234 = new ActionGroup([BA1, BA2, BA3, BA4]);
 const BA12 = new ActionGroup([BA1, BA2]);
 const CALMING_AIR_CD = new Cooldown({ frames: 60 * 12, charges: () => (isHeld(S2) ? 2 : 1) });
-const ChiParry = jianxinAction("Calming Air: Chi Parry", { cast: Cast.Skill, endSkill: 67, castPriority: 4,
-  cooldown: CALMING_AIR_CD, bullets: [{ hitFrame: 32, mv: 25873, energy: 400, offtune: 12240, forte1: 40 }],
-  castConcerto: 2200 });
+const ChiParry = jianxinAction("Calming Air: Chi Parry", timed(FRAMES["1405011 AM_Skill01_4"],
+  { cast: Cast.Skill, cooldown: CALMING_AIR_CD, bullets: [{ at: "concerto" }] }));
 // Chi Parry or Chi Counter is whether she is attacked: only the Parry her rotation casts is valid
 // const ChiCounter = jianxinAction("Skill - Calming Air: Chi Counter", { input: Input.Skill, valid: () => false,
 // castPriority: 4, cooldown: CALMING_AIR_CD, node: Node.Skill, cast: Cast.Skill, type: Type.Skill, bullets: [{
@@ -52,26 +51,17 @@ const ChiParry = jianxinAction("Calming Air: Chi Parry", { cast: Cast.Skill, end
 const Liberation = jianxinAction("Purification Force Field", timed(FRAMES["1405015 AM_Burst01"],
   { cast: Cast.Liberation }));
 
-const FHA = jianxinAction("Primordial Chi Spiral", { cast: Cast.Heavy, castStamina: -2000, inputPriority: 1,
-  minForte1: 120, endSkill: 99, animPriority: { 0: 3 }, castPriority: 2, node: Node.Forte, bullets: [
-    { hitFrame: 13, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 25, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 38, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 49, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 61, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 73, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 85, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 98, mv: 2486, energy: 30, offtune: 2000 },
-  ], castForte1: -120, updateBuffs: () => {
+// one hold, split where each ring closes; the kit takes its Forte at once and gives its shield itself
+const SPIRAL = FRAMES["1405007 AM_Attack07_Shield"];
+const spiral = timedAs({ forte1: null, heal: null });
+const FHA = jianxinAction("Primordial Chi Spiral", spiral(during(SPIRAL, 0, 99), { cast: Cast.Heavy, inputPriority: 1,
+  minForte1: 120, node: Node.Forte, castForte1: -120, updateBuffs: () => {
     revokeCurrent(ZHOUTIAN_PROGRESS);
     applyCurrent(ZHOUTIAN_PROGRESS, 1);
-  }
-});
-const MinorShock = jianxinAction("Minor Zhoutian: Shock", { cast: Cast.Heavy, inputPriority: 2, after: [FHA],
-  holds: ZHOUTIAN_PROGRESS, endSkill: 12, animPriority: { 0: 3 }, castPriority: 2, node: Node.Forte,
-  bullets: [{ hitFrame: 12, mv: 13917, energy: 200, offtune: 3920 }], castConcerto: 500,
-  updateBuffs: () => applyCurrent(MINOR_ZHOUTIAN, 1)
-});
+  } }));
+const MinorShock = jianxinAction("Minor Zhoutian: Shock", spiral(during(SPIRAL, 99, 113), { cast: Cast.Heavy,
+  inputPriority: 2, after: [FHA], holds: ZHOUTIAN_PROGRESS, node: Node.Forte, bullets: [{ at: "concerto" }],
+  updateBuffs: () => applyCurrent(MINOR_ZHOUTIAN, 1) }));
 
 // the release before Minor Zhoutian, on its own as Yielding Pull is; disabled, no rotation plays it
 // const PushingPunch = jianxinAction("Forte Heavy - Pushing Punch", {
@@ -141,38 +131,21 @@ const JIANXIN_TALENTS = new Talent({
   name: "Jianxin: Talents",
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritRate, 8]],
 });
-const InnerShock = jianxinAction("Major Zhoutian (Inner): Shock", { cast: Cast.Heavy, inputPriority: 4,
-  after: [MinorShock], holds: MINOR_ZHOUTIAN, endSkill: 129, animPriority: { 0: 3 }, castPriority: 2,
-  node: Node.Forte, bullets: [
-    { hitFrame: 22, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 34, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 47, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 58, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 70, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 82, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 94, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 107, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 129, mv: 37774, energy: 800, offtune: 5120 },
-  ], castConcerto: 1800, updateBuffs: () => applyCurrent(MAJOR_INNER_ZHOUTIAN, 1)
-});
+const InnerShock = jianxinAction("Major Zhoutian (Inner): Shock", spiral(during(SPIRAL, 113, 241), { cast: Cast.Heavy,
+  inputPriority: 4, after: [MinorShock], holds: MINOR_ZHOUTIAN, node: Node.Forte,
+  updateBuffs: () => applyCurrent(MAJOR_INNER_ZHOUTIAN, 1) }));
 const YieldingPull = jianxinAction("Yielding Pull", timed(FRAMES["1405009 AM_Attack08_2"],
     { cast: Cast.Heavy, input: Input.Auto, after: [MinorShock, InnerShock], holds: MINOR_ZHOUTIAN,
     updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS), node: Node.Forte, updateDebuffs: () => {
   gainShield();
   applyCurrent(HEALS, 1);
 } }));
-const OuterShock = jianxinAction("Major Zhoutian (Outer): Shock", { cast: Cast.Heavy, inputPriority: 5,
-  after: [InnerShock], holds: MAJOR_INNER_ZHOUTIAN, endSkill: 62, animPriority: { 0: 3 }, castPriority: 2,
-  updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS), node: Node.Forte, bullets: [
-    { hitFrame: 21, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 30, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 39, mv: 2486, energy: 30, offtune: 2000 },
-    { hitFrame: 62, mv: 51691, energy: 1561, offtune: 7360 },
-  ], castConcerto: 2300, updateDebuffs: () => {
+const OuterShock = jianxinAction("Major Zhoutian (Outer): Shock", spiral(during(SPIRAL, 241), { cast: Cast.Heavy,
+  inputPriority: 5, after: [InnerShock], holds: MAJOR_INNER_ZHOUTIAN, chainFrame: 62,
+  updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS), node: Node.Forte, updateDebuffs: () => {
     gainShield();
     applyCurrent(HEALS, 1);
-  }
-});
+  } }));
 const ZHOUTIAN_2 = new ActionGroup([FHA, MinorShock, YieldingPull], "Primordial Chi Spiral (Zhoutian 2)");
 const ZHOUTIAN_3 = new ActionGroup([FHA, MinorShock, InnerShock, YieldingPull], "Primordial Chi Spiral (Zhoutian 3)");
 const ZHOUTIAN_4 = new ActionGroup([FHA, MinorShock, InnerShock, OuterShock], "Primordial Chi Spiral (Zhoutian 4)");

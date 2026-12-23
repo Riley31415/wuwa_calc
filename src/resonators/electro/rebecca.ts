@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { casting, currentHit, onAction, runningAction, currentTeam, isActive, applied, inflicting, queue, queueQTE, addBuff, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, stacksOf, forte2, setForte2, addGain, addStat, basicDmgBonus } from "../../engine/hooks/context.js";
+import { casting, currentHit, onAction, runningAction, currentTeam, isActive, applied, inflicting, queue, queueQTE, addBuff, applyCurrent, applyEnemy, applyTeam, isHeld, removeStack, previousPress, revokeCurrent, stacksOf, forte2, setForte2, addGain, addStat, basicDmgBonus, addStamina } from "../../engine/hooks/context.js";
 import { BASIC_DMG_BONUS_INDEX } from "../../engine/state/row.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, JUMP, ActionGroup, Action, Cooldown, withForward } from "../../engine/def/action.js";
@@ -42,7 +42,9 @@ const HBA2 = rebeccaAction("Huntress 2", timed(FRAMES["1308102 AM_Attack02_S"], 
 const HBA3 = rebeccaAction("Huntress 3", timed(FRAMES["1308103 AM_Attack03_S_02"], { cast: Cast.Basic, inputPriority: 1,
   after: [HBA2], holds: HUNTRESS }));
 const HHA = rebeccaAction("Huntress", timed(FRAMES["1308111 AM_Attack_Hold01_S"], { cast: Cast.Heavy, holds: HUNTRESS,
-  type: Type.Basic }));
+  type: Type.Basic, updateBuffs: () => {
+    for (let p = previousPress(); p; p = p.formOf) if (p === HTD || p === CominInHot) addStamina(2000);
+  } }));
 const EatLead = rebeccaAction("Eat Lead!: Huntress", timed(FRAMES["1308114 AM_Attack_Hold01_S_End"],
   { cast: Cast.Heavy, after: [HHA], holds: HUNTRESS }));
 const HMA = rebeccaAction("Huntress Plunge", timed(FRAMES["1308131 AM_AirAttack_End_S midair"],
@@ -85,38 +87,16 @@ const FHAGuts = rebeccaAction("Bang-bang-bang!: Guts", timed(FRAMES["1308012 AM_
 
 const Lib1 = rebeccaAction("Party 'til Dawn!", timed(FRAMES["1308301 AM_Burst01"], { cast: Cast.Liberation,
   updateBuffs: () => applyCurrent(MK31_HMG, 1) }));
-const Lib2 = rebeccaAction("Mk. 31 HMG x5", { cast: Cast.Liberation, after: [Lib1], holds: MK31_HMG, endSkill: 0,
-  type: Type.Basic, bullets: [
-    { hitFrame: 0, mv: 2430, concerto: 56, offtune: 1609 },
-    { hitFrame: 0, mv: 2430, concerto: 56, offtune: 1609 },
-    { hitFrame: 0, mv: 2430, concerto: 56, offtune: 1609 },
-    { hitFrame: 0, mv: 2430, concerto: 56, offtune: 1609 },
-    { hitFrame: 0, mv: 2430, concerto: 56, offtune: 1609 },
-  ]
-});
-const Lib3 = rebeccaAction("Mk. 31 HMG 1st Enhancement x5", { cast: Cast.Liberation, after: [Lib2], holds: MK31_HMG,
-  endSkill: 0, type: Type.Basic, bullets: [
-    { hitFrame: 0, mv: 4860, concerto: 112, offtune: 3218 },
-    { hitFrame: 0, mv: 4860, concerto: 112, offtune: 3218 },
-    { hitFrame: 0, mv: 4860, concerto: 112, offtune: 3218 },
-    { hitFrame: 0, mv: 4860, concerto: 112, offtune: 3218 },
-    { hitFrame: 0, mv: 4860, concerto: 112, offtune: 3218 },
-  ]
-});
-const Lib4 = rebeccaAction("Mk. 31 HMG 2nd Enhancement x10", { cast: Cast.Liberation, after: [Lib3], holds: MK31_HMG,
-  endSkill: 0, type: Type.Basic, bullets: [
-    { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
-    { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
-    { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
-    { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
-    { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
-    { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
-    { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
-    { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
-    { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
-    { hitFrame: 0, mv: 7290, concerto: 167, offtune: 4826 },
-  ]
-});
+// the gun shoots every 12 frames, inside the time stop its ability holds until BOOM!
+const volley = (rounds: number, frames: number, gains: object): object => ({ cast: Cast.Liberation, castPriority: 10,
+  holds: MK31_HMG, type: Type.Basic, endSkill: frames, timestop: [0, frames], motionStop: [0, frames],
+  bullets: Array.from({ length: rounds }, (_, n) => ({ hitFrame: 12 * n, ...gains })) });
+const Lib2 = rebeccaAction("Mk. 31 HMG x5", { ...volley(5, 60, { mv: 2430, concerto: 56, offtune: 1609 }),
+  after: [Lib1] });
+const Lib3 = rebeccaAction("Mk. 31 HMG 1st Enhancement x5", {
+  ...volley(5, 60, { mv: 4860, concerto: 112, offtune: 3218 }), after: [Lib2] });
+const Lib4 = rebeccaAction("Mk. 31 HMG 2nd Enhancement x10", {
+  ...volley(10, 109, { mv: 7290, concerto: 167, offtune: 4826 }), after: [Lib3] });
 const Boom = rebeccaAction("BOOM! Fireworks!", timed(FRAMES["1308302 AM_BurstAttack_Ex"], { input: Input.Auto,
   after: [Lib4], holds: MK31_HMG, type: Type.Basic, cast: Cast.Liberation, ...hacksEvery3s("BOOM! Fireworks!"),
   updateBuffs: () => revokeCurrent(MK31_HMG) }));
@@ -131,12 +111,19 @@ const EIntro = rebeccaAction("Hey, Leadhead, Come 'n' Get Me!", timed(FRAMES["13
   ...TO_HUNTRESS }));
 const CominInHot = rebeccaAction("Comin' in Hot!: Huntress", { cast: Cast.Basic, inputPriority: 1,
   after: [ESkill, EIntro], castPosition: Position.Grounded, holds: HUNTRESS });
+const STREET_SMARTS = new Buff({ name: "Rebecca S1: Street Smarts", maxStacks: 3, duration: 60 * 12 });
+const spendSmarts = (): void => {
+  if (!stacksOf(STREET_SMARTS)) return;
+  removeStack(STREET_SMARTS, 1);
+  addStamina(2000);
+};
 const HTD: Action = rebeccaAction("Tactical Dodge: Huntress", timed(FRAMES["1308411 AM_Dash_B_S"],
   { cast: Cast.GroundDodge, castPosition: Position.Grounded, holds: HUNTRESS, lacks: DODGE_LACKS, grants: DODGE_GRANTS,
-  node: Node.Normal, type: Type.Basic }));
+  updateBuffs: spendSmarts, node: Node.Normal, type: Type.Basic }));
 HTD.setAfter([HBA1, HBA2, HBA3, HHA, EatLead, CominInHot, HTD, Skill, ESkill, Intro, EIntro]);
 const GTD: Action = rebeccaAction("Tactical Dodge: Guts", timed(FRAMES["1308401 AM_Dash_B_M"], { cast: Cast.GroundDodge,
-  castPosition: Position.Grounded, holds: GUTS, lacks: DODGE_LACKS, grants: DODGE_GRANTS, node: Node.Normal,
+  castPosition: Position.Grounded, holds: GUTS, lacks: DODGE_LACKS, grants: DODGE_GRANTS,
+  updateBuffs: spendSmarts, node: Node.Normal,
   type: Type.Basic, keepsChain: true }));
 GTD.setAfter([GBA1, GBA2, GBA3, GTD, Skill, ESkill, Intro, EIntro]);
 const HTDF = withForward(HTD, HTD.variant(`${HTD.label} Forward`, timed(FRAMES["1308411 AM_Dash_B_S"], {})));
@@ -349,6 +336,7 @@ const REBECCA_RESONATOR = new Resonator({
   updateBuffs: () => {
     if (forte2() >= 120 && !isHeld(A_GIRL) && (casting(Cast.Skill) || casting(Cast.Intro))) {
       applyCurrent(A_GIRL, 1);
+      if (isHeld(RB_S1)) applyCurrent(STREET_SMARTS, 3);
       if (casting(Cast.Intro)) addGain({ forte1: 5000 });
     }
   },

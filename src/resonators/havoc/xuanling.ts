@@ -131,8 +131,8 @@ const Lib = yangyangAction("Hush of a Thousand Voices", timed(FRAMES["1610299 AM
   type: Type.Heavy, castForte2: 1, updateBuffs: () => applyCurrent(VOICE_UPON_VOICE, 1),
   bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(HAVOC_BANE, currentTeam()
       .enemyMax(HAVOC_BANE)) }] }));
-const ShadowOfXuanling = yangyangAction("Liberation - Shadow of Xuanling", { endSkill: 12, node: Node.Liberation,
-  type: Type.Heavy, bullets: [{ hitFrame: 12, commitFrame: 0, mv: 33798 }]});
+const ShadowOfXuanling = yangyangAction("Liberation - Shadow of Xuanling", { endSkill: 3, node: Node.Liberation,
+  type: Type.Heavy, bullets: [{ hitFrame: 3, commitFrame: 0, mv: 33798 }]});
 const ShadowUnfaltering = yangyangAction("Liberation - Shadow of Xuanling: Unfaltering (S1)",
   { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
 const ShadowStrungNotes = yangyangAction("Liberation - Shadow of Xuanling: Strung Notes (S2)",

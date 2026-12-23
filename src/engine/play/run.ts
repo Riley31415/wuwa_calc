@@ -269,8 +269,8 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     const whole = action;
     const splits = whole.splitsHit();
     const castAt = step.at ?? state.real, away = splits && whole.hitsAway();
-    if (!step.into && (mover || pressed.castStamina)) state.stamina.press(state.gameOf(castAt), pressed.castStamina,
-      pressed.endSkill, pressed.staminaRate);
+    if (!step.into && (mover || pressed.castStamina)) state.stamina.press(state.gameOf(castAt), pressed,
+      (pressed.endPosition ?? state.slot.position) === Position.Midair);
     let split: Timed[] | null = null, splitEnd: Timed | null = null;
     if (splits) {
       split = left ? hitsLeft(state, left) : queueHits(state, whole, castAt, away);

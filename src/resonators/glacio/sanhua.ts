@@ -50,7 +50,7 @@ const BA234 = new ActionGroup([BA2, BA3, BA4]);
 
 const FHA = sanhuaAction("Detonate", timed(FRAMES["1102011 AM_Skill01_1"], { cast: Cast.Heavy, inputPriority: 1,
     after: [BA5, Skill, Intro, Liberation], updateBuffs: () => {
-  if (!isHeld(SANHUA_S2)) addStamina(-1000);
+  if (isHeld(SANHUA_S2)) addStamina(1000);
 }, bullets: [{ hit: 1, updateDebuffs: () => {
         if (stacksOf(THORN_BUFF)) { queue(DETONATE_THORN); removeStack(THORN_BUFF, 1); }
         if (stacksOf(PRISM_BUFF)) { queue(DETONATE_PRISM); removeStack(PRISM_BUFF, 1); }

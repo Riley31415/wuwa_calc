@@ -126,6 +126,10 @@ const Liberation = skAction("End Loop", timed(FRAMES["1505401 AM_Burst01"], { ca
   }
 }));
 
+const ROVERS = new Set(["Aero Rover", "Electro Rover", "Havoc Rover", "Spectro Rover"]);
+function roverOnTeam(): Resonator | null {
+  return currentTeam().slots.find((s) => s.resonator && ROVERS.has(s.resonator.name))?.resonator ?? null;
+}
 const Intro = skAction("Enlightenment", timed(FRAMES["1505505 AM_SkillQte01"], { cast: Cast.Intro, type: Type.Skill,
   bullets: [{ at: "heal", updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
 const EIntro = skAction("Discernment", timed(FRAMES["1505505 AM_Burst02"], { cast: Cast.Intro, inputPriority: 1,
@@ -135,7 +139,7 @@ const EIntro = skAction("Discernment", timed(FRAMES["1505505 AM_Burst02"], { cas
 }, updateBuffs: () => {
     if (isHeld(SK_S1)) return;
     endRealm();
-    const rover = currentTeam().slots.find((s) => s.resonator?.name.includes("Rover"))?.resonator;
+    const rover = roverOnTeam();
     if (rover) revokeBuff(rover, SK_ROVER_GRAVITATION);
   } }));
 
@@ -161,7 +165,7 @@ const SK_INHERENT_2 = new Inherent({
   },
   updateGlobal: () => {
     if (!realmStage()) return;
-    const rover = currentTeam().slots.find((s) => s.resonator?.name.includes("Rover"))?.resonator;
+    const rover = roverOnTeam();
     if (rover) addBuff(rover, SK_ROVER_GRAVITATION);
   },
 });

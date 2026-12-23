@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, casting, applied, currentTeam, resetCooldown, runningAnyOf, onApplied, previousPress, chainAs, queueQTE, stacksOfTeam, applyCurrent, applyTeam, applyOthers, isHeld, revokeCurrent, addGain, addStatAs, addStat, frozenStacks, isActive, addStamina } from "../../engine/hooks/context.js";
+import { runningAction, casting, applied, currentTeam, resetCooldown, runningAnyOf, onApplied, previousPress, chainAs, queueQTE, stacksOfTeam, applyCurrent, applyTeam, applyOthers, isHeld, revokeCurrent, addGain, addStatAs, addStat, frozenStacks, isActive, addStamina, NO_REGEN } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { SHIELD } from "../../engine/def/status.js";
@@ -46,9 +46,9 @@ const BA3 = iunoAction("Moonring 3", timed(FRAMES["1410003 AM_Attack03"], { cast
 const BA123 = new ActionGroup([BA1, BA2, BA3]);
 
 const MA1 = iunoAction("Moonbow 1", timed(FRAMES["1410101 AM_Attack01_Ex"], { cast: Cast.Basic, maxForte1: 0,
-  holds: NEW_MOON, type: Type.Liberation, castConcerto: 0, castForte1: 0 }));
+  holds: NEW_MOON, staminaRate: NO_REGEN, type: Type.Liberation, castConcerto: 0, castForte1: 0 }));
 const MDC = iunoAction("Moonbow", timed(FRAMES["1410500 AM_Attack02_Ex_LimitDodge"], { cast: Cast.DodgeCounter,
-  holds: NEW_MOON, type: Type.Liberation, castConcerto: 0, castForte1: 0 }));
+  holds: NEW_MOON, staminaRate: NO_REGEN, type: Type.Liberation, castConcerto: 0, castForte1: 0 }));
 
 const Skill = iunoAction("Pulse of Origins", timed(FRAMES["1410201 AM_Skill01"], { cast: Cast.Skill,
     updateBuffs: () => {
@@ -62,7 +62,8 @@ const ESkill = iunoAction("Closing Refrain", timed(FRAMES["1410202 AM_Skill02"],
   } }));
 const ARC_CD = new Cooldown({ frames: 60 * 10, charges: 2 });
 const MSkill = iunoAction("Arc Beyond the Edge", timed(FRAMES["1410204 AM_Skill03"],
-  { cast: Cast.Skill, inputPriority: 2, maxForte1: 0, holds: NEW_MOON, cooldown: ARC_CD, type: Type.Liberation,
+  { cast: Cast.Skill, inputPriority: 2, maxForte1: 0, holds: NEW_MOON, staminaRate: NO_REGEN, cooldown: ARC_CD,
+    type: Type.Liberation,
   castForte1: 0 }));
 
 const Liberation = iunoAction("Beneath Lunar Tides", timed(FRAMES["1410300 AM_Burst01"], { cast: Cast.Liberation,
@@ -81,27 +82,33 @@ const Outro = iunoAction("From Gloom to Gleam", { cast: Cast.Outro, endSkill: 0,
 });
 
 const JumpHeavy = iunoAction("Flux: Moonbow", timed(FRAMES["1410004 AM_Attack04_Ex"], { input: Input.Jump,
-  holds: LUNAR_CYCLE, endPosition: Position.Midair, node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation,
+  holds: LUNAR_CYCLE, staminaRate: NO_REGEN, endPosition: Position.Midair, node: Node.Forte, cast: Cast.Heavy,
+    type: Type.Liberation,
   updateBuffs: () => applyCurrent(NEW_MOON, 1) }));
 const FJump = iunoAction("Flux: Moonring", timed(FRAMES["1410005 AM_Attack04"], { input: Input.Jump, inputPriority: 1,
   holds: NEW_MOON, node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation,
   updateBuffs: () => revokeCurrent(NEW_MOON) }));
 const FMA1 = iunoAction("Enhanced Moonbow 1", timed(FRAMES["1410101 AM_Attack01_Ex 2ae167bf"],
-  { cast: Cast.Basic, minForte1: 1, holds: NEW_MOON, node: Node.Forte, type: Type.Liberation }));
+  { cast: Cast.Basic, minForte1: 1, holds: NEW_MOON, staminaRate: NO_REGEN, node: Node.Forte, type: Type.Liberation }));
 const MA2 = iunoAction("Moonbow 2", timed(FRAMES["1410102 AM_Attack02_Ex"], { cast: Cast.Basic, inputPriority: 1,
-  maxForte1: 0, after: [MA1, FMA1], holds: NEW_MOON, type: Type.Liberation, castConcerto: 0, castForte1: 0 }));
+  maxForte1: 0, after: [MA1, FMA1], holds: NEW_MOON, staminaRate: NO_REGEN, type: Type.Liberation, castConcerto: 0,
+    castForte1: 0 }));
 const FMA2 = iunoAction("Enhanced Moonbow 2", timed(FRAMES["1410102 AM_Attack02_Ex 2ae167bf"],
-  { cast: Cast.Basic, inputPriority: 1, after: [FMA1, MA1], minForte1: 1, holds: NEW_MOON, node: Node.Forte,
+  { cast: Cast.Basic, inputPriority: 1, after: [FMA1, MA1], minForte1: 1, holds: NEW_MOON, staminaRate: NO_REGEN,
+    node: Node.Forte,
   type: Type.Liberation }));
 const MA3 = iunoAction("Moonbow 3", timed(FRAMES["1410103 AM_Attack03_Ex"], { cast: Cast.Basic, inputPriority: 1,
-  maxForte1: 0, after: [MA2, FMA2, MDC], holds: NEW_MOON, type: Type.Liberation, castConcerto: 0, castForte1: 0 }));
+  maxForte1: 0, after: [MA2, FMA2, MDC], holds: NEW_MOON, staminaRate: NO_REGEN, type: Type.Liberation, castConcerto: 0,
+    castForte1: 0 }));
 
 const MA123 = new ActionGroup([MA1, MA2, MA3]);
 const FMA3 = iunoAction("Enhanced Moonbow 3", timed(FRAMES["1410103 AM_Attack03_Ex 2ae167bf"],
-  { cast: Cast.Basic, inputPriority: 1, after: [FMA2, MA2, MDC], minForte1: 1, holds: NEW_MOON, node: Node.Forte,
+  { cast: Cast.Basic, inputPriority: 1, after: [FMA2, MA2, MDC], minForte1: 1, holds: NEW_MOON, staminaRate: NO_REGEN,
+    node: Node.Forte,
   type: Type.Liberation }));
 const FMSkill = iunoAction("Enhanced Arc Beyond the Edge", timed(FRAMES["1410204 AM_Skill03 2ae167bf"],
-  { cast: Cast.Skill, inputPriority: 2, minForte1: 1, holds: NEW_MOON, cooldown: ARC_CD, node: Node.Forte,
+  { cast: Cast.Skill, inputPriority: 2, minForte1: 1, holds: NEW_MOON, staminaRate: NO_REGEN, cooldown: ARC_CD,
+    node: Node.Forte,
   type: Type.Liberation, castConcerto: 1800 }));
 
 const FMA123 = new ActionGroup([FMA1, FMA2, FMA3]);

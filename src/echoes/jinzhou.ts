@@ -45,10 +45,10 @@ export const STONEWALL_BRACER_MAINSLOT = new Mainslot({
   cost: 3,
 });
 export const STONEWALL_BRACER_1 = new TransformEcho("Stonewall Bracer 1", {
-  mainslot: STONEWALL_BRACER_MAINSLOT, castPosition: Position.Grounded, endSkill: 61, blocks: { morph: 51 },
+  mainslot: STONEWALL_BRACER_MAINSLOT, castPosition: Position.Grounded, endSkill: 64, blocks: { morph: 54 },
   cooldown: 60 * 15,
-  bullets: [{ hitFrame: 3, commitFrame: 0, mv: 11264, energy: 176 },
-    { hitFrame: 32, commitFrame: 13, mv: 16896, energy: 264 }],
+  bullets: [{ hitFrame: 0, mv: 11264, energy: 176 },
+    { hitFrame: 34, commitFrame: 15, mv: 16896, energy: 264 }],
   element: Attribute.Physical, scaling: Scaling.Atk, type: Type.Echo,
   updateBuffs: () => gainShield(),
 });
@@ -478,7 +478,7 @@ export const TEMPEST_MEPHIS_1 = new TransformEcho("Tempest Mephis 1", {
   mainslot: TEMPEST_MEPHIS_MAINSLOT, castPosition: Position.Grounded, endSkill: 117, blocks: { morph: 107 },
     animPriority: { 0: 5, 60: 4, 107: 5 },
   cooldown: 60 * 20,
-  bullets: [44, 64, 83, 102].map((f) => ({ hitFrame: f, commitFrame: Math.min(f - 19, 60), mv: 10248, energy: 160 })),
+  bullets: [46, 64, 82, 100].map((hitFrame) => ({ hitFrame, commitFrame: 27, mv: 10248, energy: 160 })),
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
 });
 export const TEMPEST_MEPHIS_2 = new TransformEcho("Tempest Mephis 2", {

@@ -31,7 +31,8 @@ function roverAction(id: string, def: object): Action {
 
 const BA1 = roverAction("Deterrence 1", timed(FRAMES["1310001 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded }));
-const ParryStance = roverAction("Parry Stance", { cast: Cast.Heavy, castStamina: -2000, endSkill: 10,
+const ParryStance = roverAction("Parry Stance", { cast: Cast.Heavy, castStamina: -2000,
+  staminaRate: FRAMES["1310100 AM_Skill01_S"].staminaRate as [number, number, number][], endSkill: 10,
   castPriority: 2 });
 const Riposte = roverAction("Riposte Strike", timed(FRAMES["1310101 AM_Skill01_E"],
   { cast: Cast.Basic, inputPriority: 1, after: [ParryStance] }));
@@ -88,11 +89,10 @@ const ThrumHavoc2 = roverAction("Thrum of All Sounds: Havoc 2", timed(thrum(FRAM
 const ThrumHavoc3 = roverAction("Thrum of All Sounds: Havoc 3", timed(thrum(FRAMES["1310121 AM_Skill02_Dark_A3"]),
   { cast: Cast.Skill, inputPriority: 2, after: [ThrumHavoc2], castPosition: Position.Grounded, minForte2: 1,
   holds: APEX_RESONANCE, node: Node.Forte, element: Attribute.Havoc, hitGlobal: () => queue(ThunderBane) }));
-const ThrumAeroLeap = roverAction("Thrum of All Sounds: Aero (Hold)", { cast: Cast.Skill, input: Input.SkillHold,
-  castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, endPosition: Position.Midair, endSkill: 28,
-  animPriority: { 47: 2 }, castPriority: 2,
-  bullets: [{ hitFrame: 20, mv: 15809, energy: 128, concerto: 459, offtune: 10200, forte2: 561 }], node: Node.Forte,
-  element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) });
+const ThrumAeroLeap = roverAction("Thrum of All Sounds: Aero (Hold)",
+  timed(thrum(FRAMES["1310116 AM_Skill02_Wind_G_Long"]), { cast: Cast.Skill, input: Input.SkillHold,
+  castPosition: Position.Grounded, minForte2: 1, holds: APEX_RESONANCE, endPosition: Position.Midair, endSkill: 31,
+  node: Node.Forte, element: Attribute.Aero, hitGlobal: () => queue(ThunderBane) }));
 const ThrumAeroPlunge = roverAction("Thrum of All Sounds: Aero (Plunge)",
   timed([FRAMES["1310113 AM_Skill02_Wind_A_Start"], thrum(FRAMES["1310113 AM_Skill02_Wind_A_End midair"])],
   { cast: Cast.Skill, input: Input.SkillHold, castPosition: Position.Midair, minForte2: 1, holds: APEX_RESONANCE,

@@ -5,4 +5,4 @@ export * from "./queue.js";
 export { maxEnergy, concerto, setConcerto, addGain, gained, forte1, forte2, forte3, setForte1, setForte2, setForte3, addForte1, addForte2, addForte3, stamina, addStamina } from "../state/gauges.js";
 export type { Gain } from "../state/gauges.js";
 export { equip, equipEnemy } from "../state/setup.js";
-export { STAMINA_MAX } from "../state/stamina.js";
+export { STAMINA_MAX, NO_REGEN } from "../state/stamina.js";

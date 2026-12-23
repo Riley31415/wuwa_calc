@@ -71,29 +71,14 @@ const RECALL = {
   },
 };
 const PLUNGE = { endPosition: Position.Grounded, cast: Cast.Basic, subtype: Subtype.AeroErosion, ...RECALL };
-const Plunge = cartethyiaAction("Plunging Attack", { castStamina: -3000, castPosition: Position.Midair,
-  lacks: MANIFEST, endSkill: 45, castPriority: 5, ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133,
-  concerto: 186, offtune: 4248 }]});
-const Plunge1 = cartethyiaAction("Plunging Attack (1 Sword Shadow)", { castStamina: -3000,
-  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[0]!, lacks: MANIFEST, endSkill: 45,
-    castPriority: 5,
-  ...PLUNGE, bullets: [{ hitFrame: 32, mv: 565, energy: 133, concerto: 186, offtune: 4248 }]});
-const Plunge2 = cartethyiaAction("Plunging Attack (2 Sword Shadows)", { castStamina: -3000,
-  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[1]!, lacks: MANIFEST, endSkill: 51,
-    castPriority: 5,
-  ...PLUNGE, bullets: [
-    { hitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
-    { hitFrame: 41, commitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
-    { hitFrame: 48, commitFrame: 33, mv: 330, energy: 45, concerto: 62, offtune: 1416 },
-  ]});
-const Plunge3 = cartethyiaAction("Plunging Attack (3 Sword Shadows)", { castStamina: -3000,
-  castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[2]!, lacks: MANIFEST, endSkill: 51,
-    castPriority: 5,
-  ...PLUNGE, bullets: [
-    { hitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
-    { hitFrame: 42, commitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
-    { hitFrame: 52, commitFrame: 32, mv: 1129, energy: 45, concerto: 62, offtune: 1416 },
-  ]});
+const Plunge = cartethyiaAction("Plunging Attack", timed(FRAMES["1409021 AM_AirAttack_End midair"],
+  { castPosition: Position.Midair, lacks: MANIFEST, ...PLUNGE }));
+const Plunge1 = cartethyiaAction("Plunging Attack (1 Sword Shadow)", timed(FRAMES["1409021 AM_AirAttack_End2"],
+  { castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[0]!, lacks: MANIFEST, ...PLUNGE }));
+const Plunge2 = cartethyiaAction("Plunging Attack (2 Sword Shadows)", timed(FRAMES["1409021 AM_AirAttack_End3"],
+  { castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[1]!, lacks: MANIFEST, ...PLUNGE }));
+const Plunge3 = cartethyiaAction("Plunging Attack (3 Sword Shadows)", timed(FRAMES["1409021 AM_AirAttack_End4"],
+  { castPosition: Position.Midair, inputPriority: 1, holds: SHADOWS[2]!, lacks: MANIFEST, ...PLUNGE }));
 
 const Skill = cartethyiaAction("Sword to Bear Their Names", timed(FRAMES["1409012 AM_Skill1"],
     { cast: Cast.Skill, endPosition: Position.Midair, type: Type.Basic,

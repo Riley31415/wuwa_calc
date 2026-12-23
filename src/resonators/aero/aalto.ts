@@ -50,8 +50,8 @@ const BA5_MIST = throughMist("Basic - Half Truths 5", 4494);
 const BA5 = aaltoAction("Half Truths 5", timed(FRAMES["1403005 AM_Attack05"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA4], bullets: [{ hit: 1, updateDebuffs: BA5_MIST }] }));
 
-const HA = aaltoAction("Half Truths (Charged)", { cast: Cast.Heavy, endSkill: 60, castPriority: 2,
-  bullets: [{ hitFrame: 60, mv: 8052, energy: 300, concerto: 324 }]});
+const HA = aaltoAction("Half Truths (Charged)", { cast: Cast.Heavy, endSkill: 52, castPriority: 2,
+  bullets: [{ hitFrame: 53, commitFrame: 52, mv: 8052, energy: 300, concerto: 324 }]});
 const MA_MIST = throughMist("Mid-air - Half Truths", 1492);
 const MA_SHOT = { mv: 5965, energy: 200, offtune: 3450, updateDebuffs: MA_MIST };
 const MA = aaltoAction("Half Truths", timed(FRAMES["1403020 AM_Skill01_Sub_Attack"],
@@ -83,12 +83,14 @@ const GATE = new Buff({
   applyStats: () => { if (!runningAction(Liberation)) addStat(Stat.BonusAtk, 10); },
 });
 
-const MIST_BULLET = aaltoAction("Forte - Mist Bullet", { node: Node.Forte, type: Type.Skill,
-  bullets: [{ hitFrame: 20, mv: 5965, energy: 100, concerto: 150, offtune: 3450 }]});
+// the mist drains one every 12 frames, and each flies as the avatar's do
+const MIST_BULLETS = Array.from({ length: 6 }, (_, n) => aaltoAction("Forte - Mist Bullet", { node: Node.Forte,
+  type: Type.Skill, bullets: [{ hitFrame: 12 * n + 60, commitFrame: 0, mv: 5965, energy: 100, concerto: 150,
+  offtune: 3450 }] }));
 const MistcloakDash = DEFAULT_DODGE.variant("Mistcloak Dash", { inputPriority: 0, holds: MIST,
-  lacks: DODGE_LACKS, node: Node.Forte, resetForte1: true,
+  castStamina: 0, stamina: [[2, 100], [14, 100]], lacks: DODGE_LACKS, node: Node.Forte, resetForte1: true,
   updateBuffs: () => {
-    for (let n = Math.min(6, forte1()); n > 0; n--) queue(MIST_BULLET);
+    for (const bullet of MIST_BULLETS.slice(0, forte1())) queue(bullet);
   },
 });
 const MistcloakSpread = MistcloakDash.variant(MistcloakDash.label, { inputPriority: 1, holds: MIST_SPREAD,

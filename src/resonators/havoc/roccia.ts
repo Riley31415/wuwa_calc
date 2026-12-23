@@ -33,9 +33,10 @@ const MA = rocciaAction("Pero, Easy Plunge", timed(FRAMES["1606015 AM_AirAttack0
   { cast: Cast.Basic, castPosition: Position.Midair, lacks: BEYOND_IMAGINATION, endPosition: Position.Grounded }));
 const DC = rocciaAction("Pero, Easy", timed(FRAMES["1606022 AM_Attack02_LimitDodge"], { cast: Cast.DodgeCounter }));
 
-const HA = rocciaAction("Pero, Easy", { cast: Cast.Heavy, castStamina: -1000, endSkill: 16,
+const HA = rocciaAction("Pero, Easy", { cast: Cast.Heavy, castStamina: -1000, endSkill: 18,
   castPriority: 2 });
-const HALoop = rocciaAction("Pero, Easy (Loop)", { cast: Cast.Heavy, type: null, staminaRate: -1500, endSkill: 12,
+const HALoop = rocciaAction("Pero, Easy (Loop)", { cast: Cast.Heavy, type: null, staminaRate: [[0, Infinity, -1500]],
+  endSkill: 12,
   castPriority: 2, bullets: [{ hitFrame: 1, element: null, type: null, subtype: null,
   forte1: 19 }] });
 HALoop.setAfter([HA, HALoop]);

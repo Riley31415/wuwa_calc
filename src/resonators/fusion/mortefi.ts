@@ -31,15 +31,15 @@ const BA3 = mortefiAction("Impromptu Show 3", timed(FRAMES["1204003 AM_Attack03"
 const BA4 = mortefiAction("Impromptu Show 4", timed(FRAMES["1204004 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA3] }));
 
-const HA = mortefiAction("Impromptu Show", { cast: Cast.Heavy, castPriority: 2,
-  bullets: [{ hitFrame: 0, mv: 16701, energy: 240, concerto: 768,
+const HA = mortefiAction("Impromptu Show", { cast: Cast.Heavy, castPriority: 2, endSkill: 49,
+  bullets: [{ hitFrame: 50, commitFrame: 49, mv: 16701, energy: 240, concerto: 768,
   offtune: 9600 }] });
 const MA1 = mortefiAction("Impromptu Show 1", { cast: Cast.Basic, castStamina: -500, castPosition: Position.Midair,
-  endSkill: 11, castPriority: 2,
-  bullets: [{ hitFrame: 0, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }]});
+  chainFrame: 11, endSkill: 18, castPriority: 2,
+  bullets: [{ hitFrame: 2, commitFrame: 1, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }]});
 const MA2 = mortefiAction("Impromptu Show 2", { cast: Cast.Basic, castStamina: -500, inputPriority: 1, after: [MA1],
-  castPosition: Position.Midair, endSkill: 11, castPriority: 2,
-  bullets: [{ hitFrame: 0, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }]});
+  castPosition: Position.Midair, chainFrame: 11, endSkill: 18, castPriority: 2,
+  bullets: [{ hitFrame: 2, commitFrame: 1, mv: 2325, energy: 41, concerto: 100, offtune: 1360, forte1: 2 }]});
 const DC = mortefiAction("Impromptu Show", timed(FRAMES["1204006 AM_Limit_Attack"], { cast: Cast.DodgeCounter }));
 
 const Skill = mortefiAction("Passionate Variation", timed(FRAMES["1204011 AM_Skill01"],

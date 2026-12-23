@@ -39,9 +39,12 @@ const DC = galbrenaAction("Blood for Blood", timed(FRAMES["1208005 AM_Attack03_N
   type: Type.Heavy }));
 const MA = galbrenaAction("Ashfall Barrage (Plunge)", timed(FRAMES["1208008 AM_AirAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, type: Type.Heavy }));
-const MASustained = galbrenaAction("Ashfall Barrage (Sustained Fire)", { cast: Cast.Basic, staminaRate: -2000,
-  input: Input.BasicHold, castPosition: Position.Midair, castPriority: 2, type: Type.Heavy,
-  bullets: [{ hitFrame: 0, mv: 2684, energy: 38, concerto: 53, offtune: 1200 }] });
+const MASustained = galbrenaAction("Ashfall Barrage (Sustained Fire)", { cast: Cast.Basic, castStamina: -3000,
+  staminaRate: [[0, Infinity, -2000]], input: Input.BasicHold, castPosition: Position.Midair, castPriority: 2,
+    type: Type.Heavy,
+  endSkill: 1, bullets: [{ hitFrame: 1, mv: 2684, energy: 38, concerto: 53, offtune: 1200 }] });
+const MARelease = MA.variant(MA.label, { inputPriority: 1, after: [MASustained], castStamina: 0 });
+MARelease.formOf = MA;
 
 const DRIVE = { updateBuffs: () => applyCurrent(BURNING_DRIVE, 1) };
 const ENCROACH_CD = new Cooldown({ frames: 60 * 5 });
@@ -191,8 +194,9 @@ const GALBRENA_TALENTS = new Talent({
 });
 
 const Hellstride = galbrenaAction("Hellstride", { castStamina: -2000, castPosition: Position.Grounded,
-  lacks: DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.GroundDodge, endSkill: 20,
-  animPriority: { 0: 7, 19: 6 }, castPriority: 7, type: Type.Basic, scaling: Scaling.Fixed,
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.GroundDodge,
+  chainFrame: 20, endSkill: 29, animPriority: { 0: 7, 19: 6 }, castPriority: 7, type: Type.Basic,
+    scaling: Scaling.Fixed,
   bullets: [{ hitFrame: 4, mv: 66600 }], ...DRIVE });
 
 const GB_WEAPONS = [LUX_UMBRA, NEW_STD_PISTOL, STATIC_MIST];
@@ -248,7 +252,7 @@ const GALBRENA_RESONATOR = new Resonator({
   color: "#3454ac",
   actions: [BA1, BA2, BA2.onInput(Input.SwapIn, timed(FRAMES["1208002 AM_Attack02_N"],
     { castPosition: Position.Grounded })), BA3, BA4, DC, MA, MA.swapIn(),
-    MASustained, HA1, HA2, HA3, Encroach, AscentOfMalice,
+    MASustained, MARelease, HA1, HA2, HA3, Encroach, AscentOfMalice,
     SeraphicExecution1, SeraphicExecution2, SeraphicExecution2.onInput(Input.SwapIn,
       timed(FRAMES["1208012 AM_Attack02_EX"], { castPosition: Position.Grounded, holds: DEMON_HYPOSTASIS })),
       SeraphicExecution3, SeraphicExecution4,

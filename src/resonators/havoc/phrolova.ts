@@ -152,6 +152,7 @@ const EnhancedHecate = new Action("Enhanced Hecate Resolver", {
 const BASIC_MOVES = new Set<Action>([HECATE_1, HECATE_2]);
 const MOVES = new Set<Action>([HECATE_1, HECATE_2, ...NOTE_MOVES, ...COMMANDS, HBA1, HBA2]);
 const NOTE_ATTACKS = new Set<Action>([...NOTE_MOVES, ...COMMANDS]);
+const TO_HIT = new Map([...NOTE_ATTACKS].map((a) => [a, `${a.name} to hit`]));
 
 export const HECATE_ACTIONS = new Set<Action>([...MOVES, HBA1, HBA2]);
 
@@ -205,11 +206,11 @@ function endsMaestro(a: Readonly<Action>): boolean {
 function hecateHold(next: Action): Action | null {
   if (!her().stacksOf(MAESTRO) || !endsMaestro(next) || ((queued() >> 6) & 3) !== 3) return null;
   const team = currentTeam();
-  let end = -1, playing = "Hecate";
+  let end = -1, toHit = "Hecate to hit";
   for (const h of team.timed) {
     if (!h.closes || !h.action) continue;
     for (let x: Action | null = h.action; x; x = x.formOf) {
-      if (NOTE_ATTACKS.has(x) && h.due > end) { end = h.due; playing = x.name; }
+      if (NOTE_ATTACKS.has(x) && h.due > end) { end = h.due; toHit = TO_HIT.get(x)!; }
     }
   }
   if (end < 0) return null;
@@ -230,8 +231,8 @@ function hecateHold(next: Action): Action | null {
   const introAt = Math.max(team.real, team.playsTo);
   const frames = end - introAt;
   if (frames <= 0) return null;
-  const wait = waitFor(frames, `${playing} to hit`);
-  return wait.variant(wait.label, { updateBuffs: () => her().setStacks(ARRIVING, end + 1) });
+  const wait = waitFor(frames, toHit), behind = end + 1;
+  return wait.variant(wait.label, { updateBuffs: () => her().setStacks(ARRIVING, behind) });
 }
 
 function playHecate(enhanced: number, playing: number, move: Action, behind: boolean): void {

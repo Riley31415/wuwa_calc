@@ -16,7 +16,7 @@ import { InstaSummonEcho } from "../../echoes/echo.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { timedAs } from "../timed.js";
+import { alone, during, later, timedAs } from "../timed.js";
 import FRAMES from "../../../import/1511.json" with { type: "json" };
 
 const timed = timedAs({ forte2: null }), rootAccess = timedAs({ forte1: "forte2", forte2: null });
@@ -40,11 +40,9 @@ function lucyAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-const BA1 = lucyAction("Locked Thread 1", { cast: Cast.Basic, castPosition: Position.Grounded,
-  lacks: ALGORITHM_COMPACTION, endSkill: 31, bullets: [
-    { hitFrame: 14, mv: 2430, energy: 38, concerto: 124, offtune: 1504, forte1: 320 },
-    { hitFrame: 19, mv: 9719, energy: 152, concerto: 493, offtune: 6016, forte1: 1280 },
-  ]});
+const BA1 = lucyAction("Locked Thread 1", timed([during(FRAMES["1511001 AM_Attack01_Start"], 0, 12),
+  later(12, alone(FRAMES["1511001 AM_Attack01_End"]))],
+  { cast: Cast.Basic, castPosition: Position.Grounded, lacks: ALGORITHM_COMPACTION }));
 const MA = lucyAction("Locked Thread Plunge", timed(FRAMES["1511005 AM_AirAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, lacks: ALGORITHM_COMPACTION, endPosition: Position.Grounded }));
 const DC = lucyAction("Locked Thread", timed(FRAMES["1511003 AM_Attack03 极限闪避反击"], { cast: Cast.DodgeCounter }));

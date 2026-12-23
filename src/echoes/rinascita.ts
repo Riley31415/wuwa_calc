@@ -158,6 +158,7 @@ export const EMPYREAN_ANTHEM_5PC = new Sonata({
   name: "Empyrean Anthem 5pc",
   sonata2pc: EMPYREAN_ANTHEM_2PC,
   stats: [[Stat.DmgBonus, 80, Subtype.Coordinated]],
+  // the buff needs a Coordinated crit: full uptime is assumed, so every Coordinated hit grants it
   grants: [{ on: onType(Subtype.Coordinated), buff: () => EMPYREAN_ANTHEM_TEAM, to: BuffTarget.Team, onHit: true }],
 });
 export const EMPYREAN_ANTHEM_TEAM = new Buff({

@@ -1,4 +1,5 @@
 import type { ActionDef, BulletDef } from "../engine/def/actiondef.js";
+import type { StaminaGain, StaminaRate } from "../engine/state/stamina.js";
 
 type Hit = Pick<BulletDef, "hitFrame" | "commitFrame" | "mv" | "energy" | "concerto" | "offtune"
   | "forte1" | "forte2" | "forte3">;
@@ -11,6 +12,7 @@ export interface MoveFrames {
   clearsBreak?: number | boolean;
   timestop?: number[]; motionStop?: number[];
   hits?: Hit[]; onCast?: Record<string, number | string>; effects?: Record<string, (number | string)[][]>;
+  stamina?: number[][]; staminaRate?: (number | boolean)[][];
 }
 // What a kit adds to the data's hits: `hit` is one of them (1 the first, -1 the last), and what is written goes on it.
 // `at` is a kind in the data's `effects` (heal, forte1.., concerto, energy): a bullet with no hit, on that kind's next
@@ -37,6 +39,8 @@ export const timedAs = (names: Names) => (frames: Part | Part[], def: TimedDef):
   const breakPoint = parts.find((part) => part.breakPoint !== undefined)?.breakPoint;
   const stops = { timestop: joined(parts.flatMap((part) => part.timestop ?? [])),
     motionStop: joined(parts.flatMap((part) => part.motionStop ?? [])) };
+  const stamina = parts.flatMap((part) => part.stamina ?? []) as unknown as StaminaGain[];
+  const staminaRate = parts.flatMap((part) => part.staminaRate ?? []) as unknown as StaminaRate[];
   const { bullets = [], ...own } = def;
 
   const nameOf = (kind: string): string | null => names[kind] === undefined ? kind : names[kind];
@@ -77,7 +81,7 @@ export const timedAs = (names: Names) => (frames: Part | Part[], def: TimedDef):
   if (ownHits.some((b) => b.hitFrame === undefined)) throw new Error("a bullet names no hit, effect or frame");
   const landed = [...hits, ...ownHits, ...added].sort((a, b) => a.hitFrame - b.hitFrame);
   const { onCast: _, effects: __, hits: ___, ...length } = last;
-  return { qteFrames, ...length, breakPoint, ...stops, castPriority, cooldown,
+  return { qteFrames, ...length, breakPoint, stamina, staminaRate, ...stops, castPriority, cooldown,
     animPriority: Object.fromEntries(animPriority),
     ...Object.fromEntries(onCast), ...own, blocks: { ...blocks, ...last.blocks, ...own.blocks },
     bullets: landed } as ActionDef;
@@ -86,19 +90,39 @@ export const timed = timedAs({});
 // a press let go after its first hits
 export const firstHits = <T extends { hits: unknown[] }>(count: number, part: T): T =>
   ({ ...part, hits: part.hits.slice(0, count) });
-// a later part of a skill as a press of its own: its frames count from where it starts, without the skill's cast
-export const alone = ({ onCast: _, ...part }: MoveFrames): MoveFrames => {
-  const start = Math.min(...Object.keys(part.animPriority).map(Number));
-  const moved = (value: unknown): any => typeof value === "number" ? value - start
+// a play that starts `by` frames after its press, without the skill's cast
+export const later = (by: number, { onCast: _, ...part }: MoveFrames): MoveFrames => {
+  const moved = (value: unknown): any => typeof value === "number" ? value + by
     : Array.isArray(value) ? value.map(moved)
       : Object.fromEntries(Object.entries(value as object).map(([key, frame]) => [key, moved(frame)]));
-  const { animPriority, hits = [], effects = {}, castPriority, cooldown, clearsBreak, ...frames } = part;
+  const { animPriority, hits = [], effects = {}, stamina = [], staminaRate = [], castPriority, cooldown, clearsBreak,
+    ...frames } = part;
   return { ...moved(frames), castPriority, cooldown, clearsBreak,
     animPriority: Object.fromEntries(Object.entries(animPriority).map(([frame, level]) => [moved(+frame), level])),
     hits: hits.map((hit) => ({ ...hit, hitFrame: moved(hit.hitFrame),
       ...(hit.commitFrame !== undefined && { commitFrame: moved(hit.commitFrame) }) })),
+    stamina: stamina.map(([frame, amount]) => [moved(frame), amount]),
+    staminaRate: staminaRate.map(([from, to, ...rate]) => [moved(from), moved(to), ...rate]),
     effects: Object.fromEntries(Object.entries(effects).map(([kind, rows]) =>
       [kind, rows.map(([frame, ...amount]) => [moved(frame), ...amount])])) } as MoveFrames;
+};
+// a later part of a skill as a press of its own: its frames count from where it starts
+export const alone = (part: MoveFrames): MoveFrames =>
+  later(-Math.min(...Object.keys(part.animPriority).map(Number)), part);
+// one play the kit splits into several presses: the one from its frame `from` up to `to`, where the next goes on
+export const during = (whole: MoveFrames, from: number, to = whole.endSkill): MoveFrames => {
+  const { chainFrame, breakPoint, fieldFrames, animPriority, ...part } = later(-from, whole);
+  const within = (rows: any[][]): any[][] => rows.filter(([frame]) => frame >= 0 && frame < to - from);
+  const levels = Object.entries(animPriority).map(([frame, level]) => [+frame, level] as const);
+  const opens = levels.filter(([frame]) => frame <= 0).sort(([x], [y]) => y - x)[0]?.[1];
+  return { ...part, ...(to === whole.endSkill && { chainFrame, breakPoint, fieldFrames }), endSkill: to - from,
+    animPriority: { ...(opens !== undefined && { 0: opens }), ...Object.fromEntries(within(levels as any)) },
+    hits: (part.hits ?? []).filter((hit) => within([[hit.hitFrame]]).length),
+    stamina: within(part.stamina ?? []),
+    staminaRate: (part.staminaRate ?? []).filter(([start, end]) => +end! > 0 && +start! < to - from)
+      .map(([start, end, ...rate]) => [Math.max(+start!, 0), Math.min(+end!, to - from), ...rate]),
+    effects: Object.fromEntries(Object.entries(part.effects ?? {}).map(([kind, rows]) => [kind, within(rows)])),
+    ...(!from && whole.onCast && { onCast: whole.onCast }) };
 };
 // another body deals these, so the caster's cut stops none: its frames and gains are not the move's
 export const apart = ({ hits = [] }: MoveFrames): Part => ({ hits: hits.map((h) => ({ ...h, commitFrame: 0 })) });

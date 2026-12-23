@@ -3,7 +3,7 @@ import { Buff, Debuff, Talent, Inherent, Sequence, matrix } from "../../engine/d
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { isType, currentCast, currentHit, onAction, runningAction, runningAnyOf, casting, currentTeam, currentMember, onCast, queue, queueQTE, stacksOfEnemy, applyEnemy, revokeEnemy, isHeld, applyCurrent, applyTeam, removeStack, revokeCurrent, forte1, concerto, setConcerto, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { isType, currentCast, currentHit, onAction, runningAction, runningAnyOf, casting, currentTeam, currentMember, onCast, queue, queueQTE, stacksOfEnemy, applyEnemy, revokeEnemy, isHeld, applyCurrent, applyTeam, removeStack, revokeCurrent, forte1, concerto, setConcerto, addGain, addStatAs, addStat, frozenStacks, addStamina } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { ActionField } from "../../engine/def/field.js";
@@ -46,15 +46,21 @@ const MA = cantaAction("Illusion Collapse Plunge", timed([FRAMES["1607111 AM_Air
 const EHA = cantaAction("Delusive Dive", timed(FRAMES["1607101 AM_H_Attack03"], { cast: Cast.Heavy, castStamina: -2000,
   endPosition: Position.Midair, minForte1: 1, updateBuffs: () => applyCurrent(MIRAGE, 1) }));
 
+const payMidair = (): void => { if (currentMember().position === Position.Midair) addStamina(-500); };
 const FBA1 = cantaAction("Phantom Sting 1", timed(FRAMES["1607011 AM_Sp_Attack01"],
   { cast: Cast.Basic, inputPriority: 2, minForte1: 1, holds: MIRAGE, node: Node.Forte,
+  updateBuffs: payMidair,
   bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1, forte2: 1 }] }));
 const FBA2 = cantaAction("Phantom Sting 2", timed(FRAMES["1607012 AM_Sp_Attack02"],
   { cast: Cast.Basic, inputPriority: 3, after: [FBA1], minForte1: 1, holds: MIRAGE, node: Node.Forte,
+  updateBuffs: payMidair,
   bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1, forte2: 1 }] }));
 const FBA3 = cantaAction("Phantom Sting 3", timed(FRAMES["1607013 AM_Sp_Attack03"],
   { cast: Cast.Basic, inputPriority: 3, after: [FBA2], minForte1: 1, holds: MIRAGE, node: Node.Forte,
-  updateBuffs: () => dreamweavers(StingDreamweaver), bullets: [{ hit: 1, subtype: Subtype.Coordinated,
+  updateBuffs: () => {
+    payMidair();
+    dreamweavers(StingDreamweaver);
+  }, bullets: [{ hit: 1, subtype: Subtype.Coordinated,
   updateDebuffs: () => applyCurrent(HEALS, 1), forte1: -1, forte2: 1 }, { hit: 2, subtype: Subtype.Coordinated },
   { hit: 3, subtype: Subtype.Coordinated }, { hit: 4, subtype: null }] }));
 
@@ -78,10 +84,10 @@ const ACTION_DIFFUSION = cantaAction("Liberation - Diffusion", { node: Node.Libe
   subtype: Subtype.Coordinated, bullets: [{ hitFrame: 0, mv: 1454 }], field: DIFFUSION_FIELD });
 
 const DREAMWEAVER = { type: Type.Basic, subtype: Subtype.Coordinated };
-const IntroDreamweaver = cantaAction("Intro - Dreamweaver", { endSkill: 5, node: Node.Liberation, ...DREAMWEAVER,
-  bullets: [{ hitFrame: 5, commitFrame: 0, mv: 1454 }] });
-const StingDreamweaver = cantaAction("Basic - Dreamweaver", { endSkill: 5, node: Node.Liberation, ...DREAMWEAVER,
-  bullets: [{ hitFrame: 5, commitFrame: 0, mv: 1454 }] });
+const IntroDreamweaver = cantaAction("Intro - Dreamweaver", { endSkill: 4, node: Node.Liberation, ...DREAMWEAVER,
+  bullets: [{ hitFrame: 4, commitFrame: 0, mv: 1454 }] });
+const StingDreamweaver = cantaAction("Basic - Dreamweaver", { endSkill: 4, node: Node.Liberation, ...DREAMWEAVER,
+  bullets: [{ hitFrame: 4, commitFrame: 0, mv: 1454 }] });
 function dreamweavers(tick: Action): void { for (let i = 0; i < 3; i++) queue(tick); }
 
 const Intro = cantaAction("Ripple", timed(FRAMES["1607401 AM_SkillQTE"], { cast: Cast.Intro, lacks: MIRAGE }));

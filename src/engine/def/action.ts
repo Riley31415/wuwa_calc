@@ -13,7 +13,7 @@ import type { Contest, Scaling, Node } from "./stats.js";
 import { DODGE_LACKS, DODGE_GRANTS } from "./dodge.js";
 import { withGiver } from "./cast.js";
 import { withCastDefaults, castPrefix, DODGE_COUNTER_AFTER } from "./castdefaults.js";
-import { STAMINA_TO_GLIDE } from "../state/stamina.js";
+import { STAMINA_TO_GLIDE, type StaminaGain, type StaminaRate } from "../state/stamina.js";
 import { blockedUntil, type Blocks } from "./blocks.js";
 
 export const waitFor = (frames: number, what: string,
@@ -54,7 +54,7 @@ export class Action extends Gear {
   castConcerto: number;
   castOfftune: number;
   castStamina: number;
-  staminaRate: number | null;
+  stamina: readonly StaminaGain[]; staminaRate: readonly StaminaRate[];
   castForte: readonly number[];
   slot: string | null;
   input: Input;
@@ -154,7 +154,8 @@ export class Action extends Gear {
     this.castConcerto = def.castConcerto ?? 0;
     this.castOfftune = def.castOfftune ?? 0;
     this.castStamina = def.castStamina ?? 0;
-    this.staminaRate = def.staminaRate ?? null;
+    this.stamina = def.stamina ?? [];
+    this.staminaRate = def.staminaRate ?? [];
     if ((def.minStamina ?? 0) > STAMINA_TO_GLIDE)
       throw new Error(`${name}: minStamina over ${STAMINA_TO_GLIDE} — raise the floor the watch reads (transition.ts)`);
     this.slot = def.slot ?? null;
@@ -462,7 +463,8 @@ export class Action extends Gear {
         blocks: { swap: left(swap), morph: left(morph), arrival: left(arrival), input: left(input),
           dodge: left(dodge), tuneBreak: left(tuneBreak) },
         fieldFrames: left(this.fieldFrames),
-        staminaRate: this.staminaRate ?? undefined,
+        stamina: this.stamina.filter(([on]) => on > frame).map(([on, amount]) => [on - frame, amount]),
+        staminaRate: this.staminaRate.map(([from, to, ...rate]) => [left(from), left(to), ...rate]),
         bullets: this.bullets.map((h) => ({ ...h, hitFrame: h.hitFrame - frame, commitFrame: h.commitFrame - frame })),
       });
       out.formOf = this;
@@ -550,7 +552,7 @@ export class Action extends Gear {
         chainFrame: undefined, breakPoint: undefined, endSkill: 0, animPriority: undefined, blocks: {},
           timestop: undefined, motionStop: undefined, cooldown: undefined,
         castEnergy: 0, castConcerto: 0, castOfftune: 0, castForte1: 0, castForte2: 0, castForte3: 0,
-        castStamina: 0, staminaRate: undefined,
+        castStamina: 0, stamina: undefined, staminaRate: undefined,
         resetForte1: false, resetForte2: false, resetForte3: false,
       });
       copy.formOf = this;
@@ -568,7 +570,7 @@ export class Action extends Gear {
         chainFrame: undefined, breakPoint: undefined, endSkill: 0, animPriority: undefined, blocks: {},
           timestop: undefined, motionStop: undefined, cooldown: undefined,
         castEnergy: 0, castConcerto: 0, castOfftune: 0, castForte1: 0, castForte2: 0, castForte3: 0,
-        castStamina: 0, staminaRate: undefined,
+        castStamina: 0, stamina: undefined, staminaRate: undefined,
         resetForte1: false, resetForte2: false, resetForte3: false,
       });
       this.endCopy.formOf = this;
@@ -640,12 +642,12 @@ export const SUCCESSFUL_DODGE_FORWARD: Action = new Action("Perfect Dodge - Forw
   input: Input.Dodge, resolve: () => forwardOf(pickInput(currentMember(), "perfectDodge")) });
 export const DEFAULT_JUMP = new Action("", {
   inputPriority: -1, endSkill: 7, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 8,
-  castPosition: Position.Grounded, endPosition: Position.Midair, blocks: { input: 7 }, staminaRate: 0,
+  castPosition: Position.Grounded, endPosition: Position.Midair, blocks: { input: 7 },
 });
 export const CAN_GLIDE = new Buff({ duration: 60 * 3 });
 export const GLIDE = new Action("Glide", {
   inputPriority: -1, endSkill: 18, cast: Cast.Jump, animPriority: { 0: 0 }, castPriority: 5,
-  castPosition: Position.Midair, holds: CAN_GLIDE, minStamina: STAMINA_TO_GLIDE, staminaRate: -300,
+  castPosition: Position.Midair, holds: CAN_GLIDE, minStamina: STAMINA_TO_GLIDE, staminaRate: [[0, Infinity, -300]],
 });
 export const isPlainDodge = (a: Action): boolean => {
   while (a.formOf) a = a.formOf;

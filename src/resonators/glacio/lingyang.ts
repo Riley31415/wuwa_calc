@@ -144,12 +144,7 @@ const TailStrike = lingyangAction("Tail Strike", timed(FRAMES["1104016 AM_AirAtt
 
 const ROAMER_HIT = { mv: 8288, energy: 166, concerto: 166, offtune: 2680 };
 const roamerCast = (): void => {
-  let p = previousPress();
-  for (let n = 0; n < 2; n++) {
-    while (p && p.formOf) p = p.formOf;
-    if (p instanceof ActionGroup) p = p.actions[p.actions.length - 1]!;
-  }
-  if (p === FMA1) chainAs(FMA1);
+  for (let p = previousPress(); p; p = p.formOf) if (p === FMA1) chainAs(FMA1);
   revokeCurrent(DILIGENT_WINDOW);
 };
 const s6Grant = (): void => { if (isHeld(LY_S6)) applyCurrent(DEMONS_TREMBLE, 1); };

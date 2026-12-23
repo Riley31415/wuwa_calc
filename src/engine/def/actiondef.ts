@@ -4,6 +4,7 @@ import type { Action, Cooldown } from "./action.js";
 import type { ActionField } from "./field.js";
 import type { Blocks } from "./blocks.js";
 import type { Attribute, Type, Subtype, Cast, Scaling, Input, Position, Node } from "./stats.js";
+import type { StaminaGain, StaminaRate } from "../state/stamina.js";
 
 // Implied is unwritten and plays as the last commit. Summon, Background and Resolver are set by
 // the constructor or an echo's def, never written in a rotation.
@@ -71,8 +72,10 @@ export interface ActionDef extends GearDef {
   castConcerto?: number;
   castOfftune?: number;
   castStamina?: number;
-  // Per second, in place of the bar's own regen until their next press.
-  staminaRate?: number;
+  // What moves the bar after the cast, by frame, and what takes the place of its regen from one frame to another: both
+  // end with their next press.
+  stamina?: readonly StaminaGain[];
+  staminaRate?: readonly StaminaRate[];
   castForte1?: number;
   castForte2?: number;
   castForte3?: number;

@@ -36,13 +36,12 @@ const DC = lynaeAction("Chroma Drift", timed(FRAMES["1509006 AM_Attack03_SF"], {
 const MA = lynaeAction("Chroma Drift Plunge", timed([FRAMES["1509007 AM_AirAttack_Start"],
   FRAMES["1509007 AM_AirAttack_End midair"]], { cast: Cast.Basic, castPosition: Position.Midair,
     endPosition: Position.Grounded, bullets: [{ at: "forte2" }] }));
-const SparkCollision = lynaeAction("Spark Collision Lv. 3", { cast: Cast.Heavy, lacks: KALEIDOSCOPIC_PARADE,
-  minForte1: 120, endSkill: 157, animPriority: { 154: 1 }, castPriority: 4, blocks: { swap: 84 }, type: Type.Basic,
-  bullets: [
-    { hitFrame: 100, mv: 27778, energy: 411, concerto: 1480, offtune: 13150 },
-    { hitFrame: 111, mv: 27778, energy: 411, concerto: 1480, offtune: 13150 },
-  ], castForte1: -120, castForte2: 12000, updateBuffs: () => applyCurrent(KALEIDOSCOPIC_PARADE, 1)
-});
+const SPARK_LV3 = { mv: 27778, energy: 411, concerto: 1480, offtune: 13150 };
+const SparkCollision = lynaeAction("Spark Collision Lv. 3", timed(FRAMES["1509023 AM_Skill02_End"],
+  { cast: Cast.Heavy, lacks: KALEIDOSCOPIC_PARADE, minForte1: 120, type: Type.Basic, castForte1: -120,
+  castForte2: 12000, castPriority: 4, animPriority: { 0: 4, 84: 5, 156: 1 }, blocks: { swap: 84 },
+  bullets: [{ hit: 1, ...SPARK_LV3 }, { hit: 2, ...SPARK_LV3 }],
+  updateBuffs: () => applyCurrent(KALEIDOSCOPIC_PARADE, 1) }));
 
 const KBA1 = lynaeAction("Kaleidoscopic Parade 1", timed(FRAMES["1509031 AM_Attack06"],
   { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE }));

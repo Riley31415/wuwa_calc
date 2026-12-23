@@ -260,7 +260,8 @@ const JINGRAN_TALENTS = new Talent({
 
 const ShadowStep = jingranAction("Shadow Step", { cast: Cast.GroundDodge, castStamina: -2000,
   castPosition: Position.Grounded,
-  lacks: DODGE_LACKS, grants: DODGE_GRANTS, endSkill: 20, animPriority: { 20: 0 }, castPriority: 6, type: Type.Basic,
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS, chainFrame: 20, endSkill: 26, animPriority: { 20: 0 }, castPriority: 6,
+    type: Type.Basic,
   scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 3000 },
   { hitFrame: 16, mv: 2500 }]});
 const BA2 = jingranAction("Devil's Bane 2", timed(FRAMES["12120102 AM_Attack_G_02"],

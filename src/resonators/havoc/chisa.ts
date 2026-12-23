@@ -15,7 +15,7 @@ import { BELL_BORNE_GEOCHELONE_MAINSLOT, FALLACY_MAINSLOT, HAVOC_ECLIPSE_2PC, HE
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { alone, firstHits, timedAs } from "../timed.js";
+import { alone, during, firstHits, timedAs } from "../timed.js";
 import FRAMES from "../../../import/1508.json" with { type: "json" };
 
 const timed = timedAs({ forte2: null, forte3: null });
@@ -82,20 +82,17 @@ const RendingLunge = chisaAction("Rending Lunge", timed(FRAMES["1508007 AM_Attac
 const HangingFinality = chisaAction("Hanging Finality", timed([FRAMES["1508003 AM_Attack03_Start"],
   FRAMES["1508003 AM_Attack03_End midair"]], { cast: Cast.Basic, inputPriority: 1, after: [HA, SeveredFacet,
   RendingLunge], castPosition: Position.Midair, endPosition: Position.Grounded }));
-const DeathSnip = chisaAction("Death Snip", { cast: Cast.Basic, inputPriority: 1, after: [RendingLunge,
-  HangingFinality], castPosition: Position.Grounded, endSkill: 15, type: Type.Liberation, bullets: [
-    { hitFrame: 14, mv: 2981, energy: 42, concerto: 84, offtune: 1333, forte1: 4 },
-  ]});
-const Spread = chisaAction("Death Snip: Spread", { cast: Cast.Basic, inputPriority: 1, after: [DeathSnip],
-  endSkill: 3, type: Type.Liberation, bullets: [
-    { hitFrame: 17, commitFrame: 0, mv: 4778, energy: 67, concerto: 134, offtune: 2136, forte1: 9 },
-  ]});
-const DeathSnipEnd = chisaAction("Basic - Death Snip (End)", { input: Input.Auto, after: [DeathSnip, Spread],
-  endSkill: 58, castPriority: 2, node: Node.Normal, type: Type.Liberation, bullets: [
-    { hitFrame: 39, mv: 1491, energy: 21, concerto: 42, offtune: 667, forte1: 2 },
-    { hitFrame: 50, mv: 10434, energy: 146, concerto: 292, offtune: 4665, forte1: 12 },
-    { hitFrame: 52, element: null, type: null, subtype: null, ...SNIP_HEAL },
-  ]});
+const DeathSnip = chisaAction("Death Snip", timed(during(FRAMES["1508004 AM_Attack_Ex2_Lv1"], 0, 26),
+  { cast: Cast.Basic, inputPriority: 1, after: [RendingLunge, HangingFinality], castPosition: Position.Grounded,
+  type: Type.Liberation }));
+const Spread = chisaAction("Death Snip: Spread", timed(during(FRAMES["1508004 AM_Attack_Ex2_Lv2"], 0, 16),
+  { cast: Cast.Basic, inputPriority: 1, after: [DeathSnip], type: Type.Liberation }));
+const DeathSnipEnd = chisaAction("Basic - Death Snip (End)", timed(during(FRAMES["1508004 AM_Attack_Ex2_Lv1"], 26),
+  { input: Input.Auto, after: [DeathSnip], node: Node.Normal, type: Type.Liberation,
+  bullets: [{ at: "heal", ...SNIP_HEAL }] }));
+const SnipAfterSpread = DeathSnipEnd.variant(DeathSnipEnd.label, timed(FRAMES["1508004 AM_Attack_Ex2_Lv3"],
+  { inputPriority: 1, after: [Spread], bullets: [{ at: "heal", ...SNIP_HEAL }] }));
+SnipAfterSpread.formOf = DeathSnipEnd;
 /*
 const ThreadWithdrawn = chisaAction("Basic - Thread Withdrawn", { input: Input.Basic, inputPriority: 1, after: [Spread],
   endSkill: 56, animPriority: { 0: 4, 34: 2 }, castPriority: 2, node: Node.Normal, cast: Cast.Basic, type:
@@ -317,6 +314,7 @@ const CHISA_RESONATOR = new Resonator({
   weapon: WeaponType.Broadblade,
   color: "#8a3b47",
   actions: [Intro, Outro, BA1, BA1.swapIn(), BA2, DodgeCounterBA2, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
+    SnipAfterSpread,
     ReignOfSilenceMidAir, ReignOfSilenceMidAir.swapIn(), HA, SeveredFacet, HangingFinality, Skill, SerratedLoop,
     SerratedLoopHold, Liberation, Blitz1, Blitz1.swapIn(), Blitz2, Blitz2DodgeCounter, Blitz2AfterPlunge, Blitz2Hold,
     Blitz2HoldDodgeCounter, Blitz2HoldAfterPlunge, Blitz3, Blitz3Hold, Eradication],

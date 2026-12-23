@@ -23,7 +23,7 @@ import { JINHSI_RESONATOR } from "../spectro/jinhsi.js";
 import { SUOMING_RESONATOR } from "../electro/suoming.js";
 import { HSIN_RESONATOR } from "../electro/hsin.js";
 import { STELLAR_SYMPHONY } from "../../weapons/rectifier.js";
-import { timed } from "../timed.js";
+import { during, later, timed } from "../timed.js";
 import FRAMES from "../../../import/1103.json" with { type: "json" };
 
 function baizhiAction(id: string, def: object): Action {
@@ -61,16 +61,14 @@ const CONCENTRATION_HEALS = coordinatedBuff("Baizhi: Concentration (heals)", 8, 
 const stimulus = (): void => {
   applyCurrent(HEALS, 1);
 };
-const HA = baizhiAction("Destined Promise", { cast: Cast.Heavy, staminaRate: -1250, endSkill: 66,
-  animPriority: { 0: 3 }, castPriority: 3, bullets: [
-    { hitFrame: 66, mv: 4886, energy: 60, concerto: 240, offtune: 5808, updateDebuffs: stimulus },
-  ], updateBuffs: () => {
+const HA = baizhiAction("Destined Promise", timed([FRAMES["1103002 AM_Attack_Hold_Start"],
+  during(FRAMES["1103002 AM_Attack_Hold_Loop"], 0, 65), later(64, FRAMES["1103002 AM_Attack_Hold_End"])],
+  { cast: Cast.Heavy, chainFrame: 64, bullets: [{ hit: 1, updateDebuffs: stimulus }], updateBuffs: () => {
     const n = Math.min(forte1(), 4);
     if (n <= 0) return;
     addGain({ forte1: -n, concerto: 400 * n, energy: 250 * n });
     applyTeam(CONCENTRATION_HEALS, n);
-  }
-});
+  } }));
 // the hold's Loop and End are its length, not a state: disabled
 // const HALoop = baizhiAction("Heavy - Destined Promise (Loop)", { input: Input.BasicHold, valid: () => false,
 // endSkill: 18, animPriority: { 0: 3 }, castPriority: 3, node: Node.Normal, cast: Cast.Heavy, type: Type.Heavy,

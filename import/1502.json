@@ -47,6 +47,7 @@
   "1502901 AM_Fuhuo": {"castPriority": 11, "endSkill": 222, "animPriority": {"0": 11}, "effects": {"heal": [[146]]}},
   "1502991 AM_Execute01": {"castPriority": 11, "endSkill": 91, "blocks": {"swap": 92}, "animPriority": {"0": 11}, "timestop": [0, 91], "motionStop": [0, 70]},
   "1502992 AM_Execute01_3_5_POI": {"castPriority": 11, "chainFrame": 74, "endSkill": 180, "blocks": {"swap": 74}, "animPriority": {"0": 11}, "timestop": [0, 74], "motionStop": [0, 70], "onCast": {"concerto": 10000}},
+  "1503000 AM_Execution_Shangheng_1_Anim_Montage": {"castPriority": 9, "endSkill": 350, "blocks": {"swap": 336}, "animPriority": {"0": 9}, "clearsBreak": 1},
   "15020001 AM_Attack01_Common": {"castPriority": 2, "chainFrame": 22, "endSkill": 28, "animPriority": {"0": 2, "21": 0}, "hits": [{"hitFrame": 11, "mv": 3800}]},
   "15020001 AM_Attack01_Feibi": {"castPriority": 2, "chainFrame": 21, "endSkill": 27, "animPriority": {"0": 2, "21": 0}, "hits": [{"hitFrame": 11, "mv": 5400}]},
   "15020001 AM_Attack01_Aogusita": {"castPriority": 2, "chainFrame": 22, "endSkill": 28, "animPriority": {"0": 2, "21": 0}, "hits": [{"hitFrame": 11, "mv": 5400}]},

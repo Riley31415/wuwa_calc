@@ -52,19 +52,13 @@ const FSkill = brantAction("Returned from Ashes", timed([FRAMES["1206203 AM_Skil
       } }] }));
 const HA = brantAction("Captain's Rhapsody", timed(FRAMES["1206100 AM_Attack10_N"],
   { cast: Cast.Heavy, castPosition: Position.Grounded }));
-const DC = brantAction("Captain's Rhapsody", { cast: Cast.DodgeCounter,
-  castPriority: 8, bullets: [
-    { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
-    { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
-    { hitFrame: 0, mv: 3803, energy: 57, concerto: 113, offtune: 1800 },
-    { hitFrame: 0, mv: 5704, energy: 85, concerto: 169, offtune: 2700 },
-    { hitFrame: 0, mv: 5704, energy: 85, concerto: 169, offtune: 2700 },
-  ]});
+const DC = brantAction("Captain's Rhapsody", timed(FRAMES["1206501 AM_LimitAttack01"],
+  { cast: Cast.DodgeCounter }));
 const Plunge = brantAction("Plunging Attack", timed(FRAMES["1206200 AM_Skill_DS00_End midair"],
   { cast: Cast.Skill, castPosition: Position.Midair, endPosition: Position.Grounded, type: Type.Basic }));
 
-const MA1 = brantAction("Captain's Rhapsody 1", timed(FRAMES["1206010 AM_SwAttack01_Pre_Sec02"],
-  { cast: Cast.Basic, castPosition: Position.Midair }));
+const MA1 = brantAction("Captain's Rhapsody 1", timed([FRAMES["1206010 AM_SwAttack01_Pre_Sec01 midair"],
+  FRAMES["1206010 AM_SwAttack01_Pre_Sec02"]], { cast: Cast.Basic, castPosition: Position.Midair }));
  // never valid: the missed-Grapple branch
 // const MASlash = brantAction("Mid-air - Captain's Rhapsody 1 Slash", { input: Input.Basic, valid: () => false,
 // castPriority: 2, node: Node.Normal, cast: Cast.Basic, type: Type.Basic, bullets: [
@@ -168,8 +162,9 @@ const BRANT_TALENTS = new Talent({
   name: "Brant: Talents",
   stats: [[Stat.CritRate, 8], [Stat.BonusAtk, 11.9999997]],
 });
-const MA1C = brantAction("Captain's Rhapsody 1 (Charged)", timed([FRAMES["1206010 AM_SwAttack01_Pre_Sec02"],
-  FRAMES["1206010 AM_SwAttack01_R"]], { cast: Cast.Basic, input: Input.BasicHold, castPosition: Position.Midair }));
+const MA1C = brantAction("Captain's Rhapsody 1 (Charged)", timed([FRAMES["1206010 AM_SwAttack01_Pre_Sec01 midair"],
+  FRAMES["1206010 AM_SwAttack01_Pre_Sec02"], FRAMES["1206010 AM_SwAttack01_R"]], { cast: Cast.Basic,
+  input: Input.BasicHold, castPosition: Position.Midair }));
 const MAFlip1 = brantAction("Captain's Rhapsody 1 (Flip)", timed(alone(FRAMES["1206010 AM_SwAttack01_F"]),
   { cast: Cast.Basic, input: Input.Auto, after: [MA1, MA1C], castPosition: Position.Midair }));
 const MA2 = brantAction("Captain's Rhapsody 2", timed(FRAMES["1206020 AM_SwAttack02_Pre_Sec02"],

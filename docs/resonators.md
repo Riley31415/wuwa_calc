@@ -171,8 +171,10 @@ whole press as it is cast (`RING_CONSUMED`'s spend)
 # stamina
 - `castStamina` is the skill's `StrengthCost` in the client's `DT_SkillInfo` (wuwa_extract, the `sk` export), signed as
   there; a press with none has none in the data either (most Forte heavies). the plain dodges and successful dodges carry theirs
-- a cost per second (the kit text's "STA Cost per Second") is `staminaRate`, a refund `addStamina()` in the hook of what
-  gives it
+- `timed()` brings all three from the data: the cost, the gains and spends after the cast (`stamina`) and the drains and
+  regen stops (`staminaRate`). the kit writes one itself only for a press without generated frames, a state that outlives
+  its press (Iuno's New Moon, Mornye's Wide Field: `NO_REGEN` on its presses) or a refund that depends on a state
+  (`addStamina()` in the hook of what gives it)
 
 # sources
 ## wuwalab
@@ -232,19 +234,19 @@ back empty.
 - a buff's duration is never in `skill.desc` — it is a `skill.level[*]` row named "<Thing> Duration", and a `{n}` the text never substitutes is usually it
 
 # frames
-every pressed action declares `endSkill`, its `chainFrame` where it has a window, and its `bullets`; a field's own bullets and coordinated or response ones
+every pressed action declares `endSkill`, its `chainFrame` where it has a window, its `breakPoint` where it has one, and its `bullets`; a field's own bullets and coordinated or response ones
 (OFF_FIELD-tagged, no `cast`) take neither length. read them off wuwalab, or, for a kit it lacks, off iriscalcs or a frame
 table the user pastes (the same columns). with none, list the nanoka row's bullets all at `endSkill` and add the press
 to `docs/kits.md` # placeholder frames. the engine field for each wuwalab one:
 
-- `chainFrame` and `endSkill` (`docs/transitions.md` # the window and the end) come from wuwa_extract's frame export
-  (`export/<build>/combat/frames/`, its docs/framecount.md): `next` and `end`, `length` where a play has no `end`; a
+- `chainFrame`, `breakPoint` and `endSkill` (`docs/transitions.md` # the window and the end) come from wuwa_extract's frame export
+  (`export/<build>/combat/frames/`, its docs/framecount.md): `next`, `breakPoint` and `end`, `length` where a play has no `end`; a
   window on or past the end is left out. wuwalab's `total_frames` is one number for both, most often the window: with
   only that, write it as `endSkill` and add the press to `docs/kits.md` # one length only
 - `fieldFrames`, how long a swapped-out member stays (`docs/transitions.md` # dodges and swaps), is the export's `stay`.
   it is `endSkill` by default: write it where the two are more than 3 frames apart
-- a variant takes its parent's `chainFrame` and `fieldFrames`: one with no window of its own writes
-  `chainFrame: undefined`, one with a `endSkill` of its own and no `stay` writes `fieldFrames: undefined`
+- a variant takes its parent's `chainFrame`, `breakPoint` and `fieldFrames`: one with no window of its own writes
+  `chainFrame: undefined`, one with an `endSkill` of its own and no `stay` writes `fieldFrames: undefined`
 - one bullet per hit, never merged: its `hitFrame` = `hits[*].frame` and its `commitFrame` = `hits[*].commit_frame` (left
   out where the two agree). its mv/energy/concerto/offtune/forte are the kit's own totals shared out by wuwalab's per-hit
   weights (the kit's numbers stay the source of truth)

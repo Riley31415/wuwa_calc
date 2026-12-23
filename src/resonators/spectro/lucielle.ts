@@ -38,10 +38,6 @@ function lucielleAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Spectro, scaling: Scaling.Atk, ...def });
 }
 
-const atEnd = (...rows: [number, number, number, number, number?][]): object[] =>
-  rows.flatMap(([mv, energy, concerto, offtune, n = 1]) => Array.from({ length: n },
-    () => ({ hitFrame: 60, mv, energy, concerto, offtune })));
-
 function forge(n: number): void {
   if (!isHeld(STORM)) addGain({ forte1: n });
 }
@@ -68,7 +64,6 @@ const BA3 = lucielleAction("Rod Technique 3", timed(FRAMES["1513003 AM_Attack03"
 const MA = lucielleAction("Rod Technique Plunge", timed(FRAMES["1513601 AM_DownAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
 
-// PLACEHOLDER FRAMES (Flash and Perfect)
 const QuickDrawFlash = lucielleAction("Quick Draw: Flash", timed(FRAMES["1513201 AM_Attack_Hold01_End"],
   { cast: Cast.Heavy, input: Input.None }));
 const QuickDrawPerfect = lucielleAction("Quick Draw: Perfect", timed(FRAMES["1513201 AM_Attack_Hold01_End03"],
@@ -103,10 +98,9 @@ const WC1InForm = WC1.onInput([Input.Basic, Input.BasicHold], { inputPriority: 1
 const WC1Chained = WC1.onInput([Input.Basic, Input.BasicHold], { inputPriority: 1, after: [Skill, WC3], holds: STORM,
   lacks: WAVE_FORM });
 const WAVE_CHASER = new Set<Action>([WC1, WC2, WC3]);
-// PLACEHOLDER FRAMES
-const Shock = lucielleAction("Moby Jr.'s Shock", { cast: Cast.Basic, input: Input.Jump, holds: WAVE_FORM,
-  endSkill: 60, node: Node.Forte, bullets: atEnd([1392, 25, 80, 800, 5]),
-  updateBuffs: () => revokeCurrent(WAVE_FORM) });
+const Shock = lucielleAction("Moby Jr.'s Shock", timed([FRAMES["1513304 AM_Skill03_Start"],
+  FRAMES["1513304 AM_Skill03_End"]], { cast: Cast.Basic, input: Input.Jump, holds: WAVE_FORM, node: Node.Forte,
+  updateBuffs: () => revokeCurrent(WAVE_FORM) }));
 
 const Liberation = lucielleAction("Reel in the Big One", timed(FRAMES["1513401 AM_Burst01 3930f229"],
     { minForte2: 4, cast: Cast.Liberation, scaling: Scaling.Hp, bullets: [{ at: "forte2", updateDebuffs: () => {

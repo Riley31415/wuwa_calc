@@ -14,7 +14,7 @@ import { VOID_THUNDER_2PC } from "../../echoes/jinzhou.js";
 import { mainstatOptions, Mainstat } from "../../echoes/mainstats.js";
 import { Echoes } from "../../echoes/echoes.js";
 import { substats, highSubs, Substat } from "../../echoes/substats.js";
-import { timed } from "../timed.js";
+import { later, timed, type MoveFrames } from "../timed.js";
 import FRAMES from "../../../import/1306.json" with { type: "json" };
 
 function augustaAction(id: string, def: object): Action {
@@ -31,10 +31,9 @@ const MA = augustaAction("Hunter's Path Plunge", timed([FRAMES["1306200 AM_AirAt
   FRAMES["1306200 AM_AirAttack01_End midair"]], { cast: Cast.Basic, castPosition: Position.Midair,
   endPosition: Position.Grounded }));
 const DC = augustaAction("Hunter's Path 2", timed(FRAMES["1306002 AM_Attack02"], { cast: Cast.DodgeCounter }));
-const MDC = augustaAction("Hunter's Path (Mid-Air)", { cast: Cast.DodgeCounter, castStamina: -3000,
-  castPosition: Position.Midair, endPosition: Position.Grounded, castPriority: 8,
-  bullets: [{ hitFrame: 0, mv: 11930, energy: 150, concerto: 300,
-  offtune: 4800, forte1: 50, forte2: 154 }] });
+const MDC = augustaAction("Hunter's Path (Mid-Air)", timed([FRAMES["1306730 AM_AirAttack01_Start"],
+  FRAMES["1306730 AM_AirAttack01_End midair"]], { cast: Cast.DodgeCounter, castPosition: Position.Midair,
+  endPosition: Position.Grounded }));
 
 const HA = augustaAction("Hunter's Path", timed(FRAMES["1306100 AM_Attack_HeavyHack"], { cast: Cast.Heavy }));
 const BA2 = augustaAction("Hunter's Path 2", timed(FRAMES["1306002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
@@ -71,44 +70,28 @@ const FSkill3 = augustaAction("Undying Sunlight: Plunge", timed([FRAMES["1306420
   castPosition: Position.Midair, holds: PLUNGE_WINDOW, endPosition: Position.Grounded, node: Node.Forte,
   type: Type.Heavy, updateBuffs: () => revokeCurrent(PLUNGE_WINDOW), bullets: [{ hit: 2, forte3: 1 }] }));
 
-const Lib1 = augustaAction("Sword of Eternal Oath", { cast: Cast.Liberation, chainFrame: 106, endSkill: 124,
-  castPriority: 8,
-  cooldown: 60 * 25, type: Type.Heavy, bullets: [
-    { hitFrame: 4, mv: 3299, energy: 15, offtune: 881 },
-    { hitFrame: 10, commitFrame: 4, mv: 3299, energy: 15, offtune: 881 },
-    { hitFrame: 22, mv: 13194, energy: 57, offtune: 3521 },
-    { hitFrame: 28, commitFrame: 22, mv: 13194, energy: 57, offtune: 3521 },
-    { hitFrame: 34, commitFrame: 22, mv: 13194, energy: 57, offtune: 3521 },
-    { hitFrame: 62, mv: 3299, energy: 15, offtune: 881 },
-    { hitFrame: 68, commitFrame: 62, mv: 3299, energy: 15, offtune: 881 },
-    { hitFrame: 85, mv: 57170, energy: 243, offtune: 15255 },
-  ], castConcerto: 2000, castForte2: 2000, castEnergy: -12500 });
-const Lib2 = augustaAction("Sublime is the Sun", { cast: Cast.Liberation, input: Input.LiberationHold, minForte3: 2,
-  endSkill: 503, timestop: [0, 503], motionStop: [0, 503], cooldown: 60 * 25, castForte3: -2, type: Type.Heavy,
-  bullets: [
-    { hitFrame: 100, mv: 11929, concerto: 200, offtune: 7200 },
-    { hitFrame: 116, mv: 11929, concerto: 200, offtune: 7200 },
-    { hitFrame: 141, mv: 11929, concerto: 200, offtune: 7200 },
-    { hitFrame: 161, mv: 11929, concerto: 200, offtune: 7200 },
-    { hitFrame: 178, mv: 11929, concerto: 200, offtune: 7200 },
-    { hitFrame: 204, mv: 11929, concerto: 200, offtune: 7200 },
-    { hitFrame: 225, mv: 11929, concerto: 200, offtune: 7200 },
-    { hitFrame: 241, mv: 11929, concerto: 200, offtune: 7200 },
-    { hitFrame: 268, mv: 11929, concerto: 200, offtune: 7200 },
-    { hitFrame: 389, mv: 23858, concerto: 200, offtune: 10080, updateDebuffs: () => sendOthersOff() },
-    { hitFrame: 425, mv: 89465, concerto: 750, offtune: 37800 },
-    { hitFrame: 435, mv: 597, concerto: 5, offtune: 252 },
-    { hitFrame: 440, commitFrame: 435, mv: 597, concerto: 5, offtune: 252 },
-    { hitFrame: 444, commitFrame: 435, mv: 597, concerto: 5, offtune: 252 },
-    { hitFrame: 449, commitFrame: 435, mv: 597, concerto: 5, offtune: 252 },
-    { hitFrame: 454, commitFrame: 435, mv: 597, concerto: 5, offtune: 252 },
-    { hitFrame: 458, commitFrame: 435, mv: 597, concerto: 5, offtune: 252 },
-    { hitFrame: 463, commitFrame: 435, mv: 597, concerto: 5, offtune: 252 },
-    { hitFrame: 468, commitFrame: 435, mv: 597, concerto: 5, offtune: 252 },
-    { hitFrame: 472, commitFrame: 435, mv: 597, concerto: 5, offtune: 252 },
-    { hitFrame: 477, commitFrame: 435, mv: 597, concerto: 5, offtune: 252 },
-  ], updateBuffs: () => applyTeam(RULERS_REALM, 1)
-});
+// the sword's own bullet, at 0 and 6, is on top of the 8 hits its text counts
+const SWORD_OATH = FRAMES["1306500 AM_Attack_SpSkill"];
+const Lib1 = augustaAction("Sword of Eternal Oath", timed({ ...SWORD_OATH,
+  hits: SWORD_OATH.hits.filter((hit) => ("commitFrame" in hit ? hit.commitFrame : hit.hitFrame) !== 0) },
+  { cast: Cast.Liberation, type: Type.Heavy }));
+// each stage opens the next as its window does, from the event on 92
+const sunStages = (): MoveFrames[] => {
+  let at = 92;
+  return [FRAMES["1306610 AM_SpAttack01"], FRAMES["1306620 AM_SpAttack02"], FRAMES["1306630 AM_SpAttack03"],
+    FRAMES["1306640 AM_SpAttack04"], FRAMES["1306650 AM_SpAttack05"], FRAMES["1306660 AM_SpAttack06"],
+    FRAMES["1306670 AM_SpAttack07"], FRAMES["1306680 AM_SpAttack08"], FRAMES["1306690 AM_SpAttack09"],
+    FRAMES["1306699 AM_SpAttack_Omni"]].map((stage: MoveFrames) => {
+    const placed = later(at, stage);
+    at += stage.chainFrame ?? 0;
+    return placed;
+  });
+};
+const SUN = [later(0, FRAMES["1306600 AM_Trigger_Attack"]), ...sunStages()];
+const SUN_END = SUN.at(-1)!.endSkill;
+const Lib2 = augustaAction("Sublime is the Sun", timed(SUN, { cast: Cast.Liberation, input: Input.LiberationHold,
+  minForte3: 2, timestop: [0, SUN_END], motionStop: [0, SUN_END], castForte3: -2, type: Type.Heavy,
+  bullets: [{ hit: 10, updateDebuffs: () => sendOthersOff() }], updateBuffs: () => applyTeam(RULERS_REALM, 1) }));
 
 const ThunderRage = augustaAction("Heavy - Thunder Rage (S6)", { node: Node.Forte, type: Type.Heavy,
   bullets: [{ hitFrame: 0, mv: 20000 }] });

@@ -96,26 +96,21 @@ const DBHA = calcharoAction("Gnawing Fangs (Deathblade Gear)", timed(FRAMES["130
 const DBDC = calcharoAction("Gnawing Fangs (Deathblade Gear)", timed(FRAMES["1301800 AM_Attack04_Burst_LimitDodge"],
   { cast: Cast.DodgeCounter, inputPriority: 11, holds: DEATHBLADE, node: Node.Liberation, type: Type.Liberation }));
 
-const UltimatumPhantom = calcharoAction("Forte Heavy - Death Messenger (S6 Phantom)",
+const phantom = (hitFrame: number): Action => calcharoAction("Forte Heavy - Death Messenger (S6 Phantom)",
   { node: Node.Forte, type: Type.Liberation, subtype: Subtype.Coordinated, bullets: [
-    { hitFrame: 60, commitFrame: 0, mv: 10000 },
+    { hitFrame, commitFrame: 0, mv: 10000, energy: 100, concerto: 100 },
   ]});
+const ULTIMATUM_PHANTOMS = [phantom(106), phantom(109)];
 
 const DeathMessenger = calcharoAction("Death Messenger", timed(FRAMES["1301651 AM_BurstAttack10_2"],
     { input: Input.Basic, inputPriority: 3, holds: DEATHBLADE, minForte2: 5, node: Node.Forte, cast: Cast.Heavy,
     type: Type.Liberation, castEnergy: 500, updateBuffs: () => {
     if (!isHeld(CA_S6)) return;
-    queue(UltimatumPhantom);
-    queue(UltimatumPhantom);
+    for (const strike of ULTIMATUM_PHANTOMS) queue(strike);
   } }));
 
-const Intro = calcharoAction("Wanted Outlaw", { cast: Cast.Intro, endSkill: 95,
-  animPriority: { 0: 11 }, motionStop: [0, 46], blocks: { swap: 84 }, bullets: [
-    { hitFrame: 44, mv: 5965, energy: 300, offtune: 3353 },
-    { hitFrame: 48, mv: 3977, energy: 200, offtune: 2236 },
-    { hitFrame: 59, mv: 5965, energy: 300, offtune: 3353 },
-    { hitFrame: 62, mv: 3977, energy: 200, offtune: 2236 },
-  ]});
+const Intro = calcharoAction("Wanted Outlaw", timed([apart(FRAMES["1301992 AM_SkillQTE_Shadow"]),
+  FRAMES["1303603 AM_SkillQTE"]], { cast: Cast.Intro }));
 const InterruptedIntro = calcharoAction("Wanted Outlaw (Interrupted)", { cast: Cast.Intro, inputPriority: 1,
   holds: NECESSARY_MEANS, lacks: DEATHBLADE, endSkill: 0 });
 const NecessaryMeans = calcharoAction("Necessary Means", timed(FRAMES["1301410 AM_Burst02"],

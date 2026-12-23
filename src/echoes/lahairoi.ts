@@ -266,7 +266,7 @@ export const COLLAPSAR_BLADE_MAINSLOT = new Mainslot({
   cost: 3,
   stats: [[Stat.DmgBonus, 12, Attribute.Electro], [Stat.DmgBonus, 12, Type.Basic]],
 });
-const COLLAPSAR_SHOTS = Array.from({ length: 60 }, (_, i) => Math.floor(i / 8) * 40 +
+const COLLAPSAR_SHOTS = Array.from({ length: 61 }, (_, i) => Math.floor(i / 8) * 40 +
   [0, 5, 11, 16, 22, 27, 32, 38][i % 8]!);
 export const COLLAPSAR_BLADE = new TransformEcho("Twin Nova: Collapsar Blade", {
   mainslot: COLLAPSAR_BLADE_MAINSLOT, endSkill: 310, animPriority: { 0: 0, 300: 5 }, blocks: { morph: 0 },

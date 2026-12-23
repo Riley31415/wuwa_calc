@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Debuff, Sequence } from "../../engine/def/gear.
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { runningAction, currentTeam, reduceCooldown, cancelHits, queue, applyCurrent, applyTeam, revokeCurrent, stacksOfTeam, maxStackIncrease, applyEnemy, revokeEnemy, stacksOfEnemy, revokeTeam, addGain, addStatAs, addStat, getStat } from "../../engine/hooks/context.js";
+import { runningAction, currentTeam, reduceCooldown, cancelHits, queue, applyCurrent, applyTeam, revokeCurrent, stacksOfTeam, maxStackIncrease, applyEnemy, revokeEnemy, stacksOfEnemy, revokeTeam, addGain, addStatAs, addStat, getStat, NO_REGEN } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, DEFAULT_DODGE, withForward } from "../../engine/def/action.js";
 import { SWAPIN, START_LAST } from "../../engine/def/markers.js";
@@ -40,21 +40,25 @@ const DC = mornyeAction("Ground State Calibration", timed(FRAMES["1209014 AM_Mov
   { cast: Cast.DodgeCounter }));
 
 const WBA1 = mornyeAction("Wide Field Observation 1", timed(FRAMES["1209007 AM_AirAttack01"],
-  { cast: Cast.Basic, castPosition: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD,
+  { cast: Cast.Basic, castPosition: Position.Midair, maxForte2: 9999, holds: WIDE_FIELD, staminaRate: NO_REGEN,
   bullets: [{ hit: 1, forte1: 0, forte2: 250 }, { hit: 2, forte1: 0, forte2: 250 }, { hit: 3, forte1: 0, forte2: 250 },
   { hit: 4, forte1: 0, forte2: 250 }] }));
 const WBA2 = mornyeAction("Wide Field Observation 2", timed(FRAMES["1209008 AM_AirAttack02"],
   { cast: Cast.Basic, inputPriority: 1, after: [WBA1], castPosition: Position.Midair, maxForte2: 9999,
-  holds: WIDE_FIELD, bullets: [{ hit: 1, forte1: 0, forte2: 300 }, { hit: 2, forte1: 0, forte2: 300 },
+  holds: WIDE_FIELD, staminaRate: NO_REGEN, bullets: [{ hit: 1, forte1: 0, forte2: 300 }, { hit: 2, forte1: 0,
+    forte2: 300 },
   { hit: 3, forte1: 0, forte2: 300 }, { hit: 4, forte1: 0, forte2: 300 }] }));
 const WDC = mornyeAction("Wide Field Observation", timed(FRAMES["1209015 AM_Move_Limit_AirAttack"],
-  { cast: Cast.DodgeCounter, castPosition: Position.Midair, holds: WIDE_FIELD, bullets: [{ hit: 4, forte2: 1200 }] }));
+  { cast: Cast.DodgeCounter, castPosition: Position.Midair, holds: WIDE_FIELD, staminaRate: NO_REGEN,
+    bullets: [{ hit: 4, forte2: 1200 }] }));
 const WBA3 = mornyeAction("Wide Field Observation 3", timed(FRAMES["1209009 AM_AirAttack03"],
   { cast: Cast.Basic, inputPriority: 1, after: [WBA2, WDC], castPosition: Position.Midair, maxForte2: 9999,
-  holds: WIDE_FIELD, bullets: [{ hit: 1, forte1: 0, forte2: 900 }, { hit: 2, forte2: 450 }, { hit: 3, forte1: 0,
+  holds: WIDE_FIELD, staminaRate: NO_REGEN, bullets: [{ hit: 1, forte1: 0, forte2: 900 }, { hit: 2, forte2: 450 },
+    { hit: 3, forte1: 0,
   forte2: 450 }] }));
 const Inversion = mornyeAction("Inversion", timed(FRAMES["1209006 AM_AttackL_ex"], { cast: Cast.Heavy, inputPriority: 1,
-  castPosition: Position.Midair, minForte2: 10000, holds: WIDE_FIELD, node: Node.Forte, castForte2: -10000,
+  castPosition: Position.Midair, minForte2: 10000, holds: WIDE_FIELD, staminaRate: NO_REGEN, node: Node.Forte,
+    castForte2: -10000,
   updateDebuffs: () => applyEnemy(OBSERVATION_MARKER, 1), resetForte1: false }));
 
 function raiseSyntonyField(): void {
@@ -104,7 +108,7 @@ const OptimalSolution = mornyeAction("Optimal Solution", timed(FRAMES["1209022 A
     reduceCooldown(Skill, 60 * 2);
   } }));
 const DistributedArray = mornyeAction("Distributed Array", timed(FRAMES["1209023 AM_Skill02"],
-  { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair, holds: WIDE_FIELD,
+  { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair, holds: WIDE_FIELD, staminaRate: NO_REGEN,
   bullets: [{ hit: 1, forte1: 0, forte2: 1500 }, { hit: 2, forte2: 1500 }, { hit: 3, forte1: 0, forte2: 1500 },
   { hit: 4, forte2: 1500 }, { hitFrame: 0, element: null, type: null, subtype: null, ...SKILL_HEAL }] }));
 

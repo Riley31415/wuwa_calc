@@ -2,12 +2,12 @@
 move to rust wasm
 a massive engine optimization pass
 
+#
+fix all kits.md gaps
+
 # 
 llm interface
 generate all team pages??
-
-# themes
-light mode or other themes/custom
 
 # summon input
 fix summon echoes
@@ -27,4 +27,7 @@ rank teams by mdps sig gain
 rank teams by best subdps sig gain
 rank teams by best sequences
 rank by best high invest substats gain
+
+# themes
+light mode or other themes/custom
 

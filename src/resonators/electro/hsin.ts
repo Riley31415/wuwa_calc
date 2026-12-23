@@ -56,7 +56,7 @@ const MA = hsinAction("Answering Form Plunge", timed(FRAMES["13111005 AM_AirAtta
   { cast: Cast.Basic, castPosition: Position.Midair, holds: ANSWERING_FORM, lacks: [MECHANISM_DOMINION,
   ILLUMINING_FORM], endPosition: Position.Grounded }));
 const ReignHold = hsinAction("Answering Form: Reign at Ease (Mid-Air)", timed(FRAMES["13111007 AM_Attack03_InAir"],
-  { cast: Cast.Heavy, staminaRate: -500, castPosition: Position.Midair, holds: ANSWERING_FORM }));
+  { cast: Cast.Heavy, castPosition: Position.Midair, holds: ANSWERING_FORM }));
 const ReignPlunge = hsinAction("Answering Form: Reign at Ease Plunge", timed(FRAMES["13112403 AM_AirAttack_End midair"],
   { cast: Cast.Basic, after: [ReignHold], castPosition: Position.Midair, holds: ANSWERING_FORM,
   endPosition: Position.Grounded }));
@@ -65,17 +65,9 @@ export const BA2 = hsinAction("Answering Form 2", timed(FRAMES["13111002 AM_Atta
   ReignPlunge], holds: ANSWERING_FORM }));
 const DC = hsinAction("Answering Form", timed(FRAMES["13111501 AM_Attack02_Child_LimitDodge"],
   { cast: Cast.DodgeCounter, holds: ANSWERING_FORM }));
-export const Skill = hsinAction("Answering Form", { cast: Cast.Skill, holds: ANSWERING_FORM, endSkill: 95,
-  animPriority: { 45: 6, 95: 2 }, castPriority: 4, cooldown: 60 * 12, bullets: [
-    { hitFrame: 14, mv: 2506, energy: 45, concerto: 36, offtune: 1440, forte1: 128 },
-    { hitFrame: 26, mv: 2506, energy: 45, concerto: 36, offtune: 1440, forte1: 128 },
-    { hitFrame: 45, mv: 2506, energy: 45, concerto: 36, offtune: 1440, forte1: 128 },
-    { hitFrame: 59, mv: 1671, energy: 30, concerto: 24, offtune: 960, forte1: 85 },
-    { hitFrame: 67, commitFrame: 59, mv: 1671, energy: 30, concerto: 24, offtune: 960, forte1: 85 },
-    { hitFrame: 69, mv: 5846, energy: 105, concerto: 84, offtune: 3360, forte1: 298,
-      updateDebuffs: () => detonateHeart(AnsweringThunderHit) },
-  ]
-});
+export const Skill = hsinAction("Answering Form", timed([FRAMES["13111201 AM_Skill01_Start"],
+  FRAMES["13111201 AM_Skill01_End_XY"]], { cast: Cast.Skill, holds: ANSWERING_FORM,
+  bullets: [{ hit: -1, updateDebuffs: () => detonateHeart(AnsweringThunderHit) }] }));
 
 const REALM = {
   node: Node.Forte, cast: Cast.Heavy, type: Type.Skill, castForte1: -10000,
@@ -94,10 +86,10 @@ const collapseHeartlock = (): void => {
 };
 export const IBA1 = hsinAction("Illumining Form 1", timed(FRAMES["13112001 AM_Attack01"],
   { cast: Cast.Basic, holds: ILLUMINING_FORM, updateBuffs: () => applyCurrent(HEARTLOCK, 1) }));
-const Heartlock = hsinAction("Basic - Illumining Form: Modular Heartlock", { endSkill: 7, node: Node.Normal,
+const Heartlock = hsinAction("Basic - Illumining Form: Modular Heartlock", { endSkill: 8, node: Node.Normal,
   type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 2092, energy: 38, concerto: 61, offtune: 1203, forte2: 952 },
-    { hitFrame: 7, commitFrame: 0, mv: 2092, energy: 38, concerto: 61, offtune: 1203, forte2: 952 },
+    { hitFrame: 8, commitFrame: 0, mv: 2092, energy: 38, concerto: 61, offtune: 1203, forte2: 952 },
   ]});
 const UpwardCut = hsinAction("Illumining Form: Upward Cut", timed(FRAMES["13112012 AM_JumpAttack"],
   { cast: Cast.Basic, input: Input.Jump, castPosition: Position.Grounded, holds: ILLUMINING_FORM }));

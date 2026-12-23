@@ -41,10 +41,13 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
   frame before the end on 110 of 1,579 animations
 - `endSkill`, the end of the skill (`EndSkill`, else the animation's own length): anything comes out. it also sets how
   long the press holds stamina, how long a member swapped out stays (# dodges and swaps) and where a wait begins
-- a buffered input is replayed twice, as the window opens and as the skill ends (`CallAnimBreakPoint`), and never on a
-  priority drop. so a buffer comes out at `chainFrame` where the press is strong enough there, else at `endSkill`
-  (`Action.replayTo()`); a drop between the two is for a precise input alone. 36 animations replay it once more, on a
-  `BreakPoint` of their own: not modelled
+- `breakPoint`, on 36 of 3,458 animations: a frame that replays a buffered input and opens nothing by itself
+  (`TsAnimNotifyBreakPoint`). most sit on the window or up to 4 frames after a priority drop
+- a buffered input is replayed at `chainFrame`, at `breakPoint` and at `endSkill` (`CallAnimBreakPoint`,
+  `AnimBreakPoint`), and never on a priority drop. it comes out at the first of them where the press is let out
+  (`Action.replayWhere()`); a drop between them is for a precise input alone
+- not modelled: on 99 animations, 40 of them backward perfect dodges, the window opens a fraction of a frame before a drop on
+  the same frame, so the game replays the buffer against the level before that drop. here the window sees the drop
 - a press's `afterAction` and its chain are ready at `Action.opensAt`, the first of its window, a drop to 0 and its end
 
 # blocks

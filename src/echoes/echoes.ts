@@ -85,7 +85,7 @@ function echoesOf(build: MainstatBuild, spread: Spread, mainslot: Mainslot): Ech
   const asMain = sourceOf(build), asSubs = sourceOf(spread);
   made = build.slots.map((key, i) => {
     const main = summed(mainLines(key)), rolled = summed(subs[i]!);
-    const own = i === at ? mainslot.echoStatsFn : undefined;
+    const worn = i === at ? mainslot : null;
     const add = (lines: StatLine[]) => () => {
       for (const [stat, value, tag] of lines) addStat(stat as Stat, value, tag);
     };
@@ -94,7 +94,7 @@ function echoesOf(build: MainstatBuild, spread: Spread, mainslot: Mainslot): Ech
       constantStats: () => {
         asSource(asMain, add(main));
         asSource(asSubs, add(rolled));
-        if (own) asSource(mainslot, own);
+        if (worn?.echoStatsFn) asSource(worn, worn.echoStatsFn);
       },
     });
     echo.sources = [asMain, asSubs];

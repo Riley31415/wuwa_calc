@@ -82,14 +82,17 @@ every motion value is a bullet's
 
 # stamina
 one bar for the whole team (`State.stamina`, stamina.ts), as in the game; no row or log shows it. the numbers are the
-beta 4.0.3 client's (`db_FormationProperty`, `RoleStrengthComponent`, `BaseSkillComponent`), in its own units
+client's, in its own units, and its rules are in wuwa_extract's `docs/skills.md` # Stamina
 - 14000 at most and at the fight's start, 2400 back a second, on the game timer
 - a press's `castStamina` is paid as it is cast. a cost needs only 2 on the bar and spends what is there, down to 0
 - a costed press lets nothing regenerate while it plays, up to 1s; emptying the bar stops it for 2s. both sit on the
   member, so leaving the field lifts them
-- `staminaRate` (a second) takes the regen's place from its press to the member's next one: 0 on a jump (the fall
-  regenerates nothing), -300 on the glide, a held heavy's drain. a hook reads `stamina()` and moves it with
-  `addStamina()`
+- `staminaRate` is `[from, to, a second]` spans that take the regen's place, by the press's own frames: 0 where the press
+  stops it (`NO_REGEN` for as long as it plays), below 0 for a drain. a fourth `true` keeps a span to a press that leaves
+  the member in mid-air. where several are on, the lowest counts
+- `stamina` is `[frame, amount]` gains and spends after the cast. their next press ends both lists, as it ends the buffs
+  behind them. a hook reads `stamina()` and moves it with `addStamina()`
+- mid-air regenerates like the ground: only a kit's own presses stop it there
 - a dodge costs 2000 and a successful one gives nothing back
 - the watch reads ahead (`docs/transitions.md` # cuts) only while the bar stands at `STAMINA_TO_GLIDE` or over and isn't
   draining, since below that a condition turns with time alone: no `minStamina` may ask for more than that

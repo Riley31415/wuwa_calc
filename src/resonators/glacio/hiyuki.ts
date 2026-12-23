@@ -250,7 +250,7 @@ const HIYUKI_TALENTS = new Talent({
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritRate, 8]],
 });
 
-const converted = [0, 0, 0];
+const CONVERTED = new Buff({ maxStacks: 1e9 });
 // Catches Chafe laid in `afterAction` (Suisui's Plume Steps), after the resonator's `hitGlobal`
 // has converted. An enemy Debuff so it runs last in that phase.
 const LATE_BITE = new Debuff({
@@ -271,7 +271,7 @@ const LATE_BITE = new Debuff({
     const rung = GLACIO_CHAFE_ACTIONS[cap]!;
     let rest = late;
     for (const s of team.slots) {
-      const n = Math.min(rest, appliedByMember(GLACIO_CHAFE, s) - converted[s.index]!);
+      const n = Math.min(rest, appliedByMember(GLACIO_CHAFE, s) - s.stacksOf(CONVERTED));
       for (let i = 0; i < n; i++) queueOn(s.resonator!, rung);
       rest -= Math.max(0, n);
     }
@@ -396,7 +396,7 @@ export const HIYUKI_RESONATOR = new Resonator({
   // `hitGlobal` runs after every infliction and before the stats, so Chafe's own damage never fires.
   // `queueOn` the applier: a plain `queue` would credit every teammate's stack to her.
   hitGlobal: () => {
-    for (const s of currentTeam().slots) converted[s.index] = appliedByMember(GLACIO_CHAFE, s);
+    for (const s of currentTeam().slots) s.setStacks(CONVERTED, appliedByMember(GLACIO_CHAFE, s));
     const inflicted = applied(GLACIO_CHAFE);
     if (inflicted === 0) return;
     revokeEnemy(GLACIO_CHAFE);
