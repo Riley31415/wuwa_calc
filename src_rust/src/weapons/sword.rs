@@ -1,8 +1,22 @@
 use super::ranks;
 use super::shared::stack_per_echo;
 use crate::engine::prelude::*;
+use crate::gear::{loaded, weapon, weapon_with};
 
-pub static BLAZING_BRILLIANCE: [Weapon; 5] = ranks!(R => {
+loaded! { [Weapon]:
+    BLAZING_BRILLIANCE = weapon_with(Rarity::Limited, "Blazing Brilliance", BLAZING_BRILLIANCE_GEAR);
+    RED_SPRING = weapon_with(Rarity::Limited, "Red Spring", RED_SPRING_GEAR);
+    UNFLICKERING_VALOR = weapon(Rarity::Limited, "Unflickering Valor");
+    EMERALD_SENTENCE = weapon_with(Rarity::Limited, "Emerald Sentence", EMERALD_SENTENCE_GEAR);
+    GLINT_OF_CLOUDS = weapon_with(Rarity::Limited, "Glint of Clouds", GLINT_OF_CLOUDS_GEAR);
+    FROSTBURN = weapon_with(Rarity::Limited, "Frostburn", FROSTBURN_GEAR);
+    AZURE_OATH = weapon(Rarity::Limited, "Azure Oath");
+    EVERBRIGHT_POLESTAR = weapon_with(Rarity::Limited, "Everbright Polestar", EVERBRIGHT_POLESTAR_GEAR);
+    DEFIERS_THORN = weapon_with(Rarity::Limited, "Defier's Thorn", DEFIERS_THORN_GEAR);
+    UNSPOKEN_RUE = weapon_with(Rarity::Limited, "Unspoken Rue", UNSPOKEN_RUE_GEAR);
+}
+
+const BLAZING_BRILLIANCE_GEAR: [Gear; 5] = ranks!(R => {
     const FULL: i32 = 14;
     // Reaching the full 14 starts its 12s, and no stack lands while they run.
     static SEARING_FEATHER: Gear = Gear {
@@ -19,35 +33,23 @@ pub static BLAZING_BRILLIANCE: [Weapon; 5] = ranks!(R => {
             f.apply(&SEARING_FEATHER, n);
         }
     }
-    Weapon {
-        rank: R + 1,
-        id: 21020016,
-        kind: WeaponType::Sword,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Blazing Brilliance",
-            stats: &[
-                (BaseAtk, 587.5, ANY),
-                (CritDmg, 48.6, ANY),
-                (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY),
-            ],
-            on_cast: Some(|f| {
-                if f.casting(Cast::Skill) {
-                    gain(f, 5);
-                }
-            }),
-            on_dealt: Some(|f| {
-                if !f.is_held(&GAP) {
-                    gain(f, 1);
-                    f.apply(&GAP, 1);
-                }
-            }),
-            ..PIECE
-        },
+    Gear {
+        on_cast: Some(|f| {
+            if f.casting(Cast::Skill) {
+                gain(f, 5);
+            }
+        }),
+        on_dealt: Some(|f| {
+            if !f.is_held(&GAP) {
+                gain(f, 1);
+                f.apply(&GAP, 1);
+            }
+        }),
+        ..PIECE
     }
 });
 
-pub static RED_SPRING: [Weapon; 5] = ranks!(R => {
+const RED_SPRING_GEAR: [Gear; 5] = ranks!(R => {
     static BEYOND_THE_CYCLE: Gear = Gear {
         name: "Red Spring: Beyond the Cycle",
         max_stacks: 3,
@@ -64,62 +66,22 @@ pub static RED_SPRING: [Weapon; 5] = ranks!(R => {
         stats: &[(DmgBonus, [40.0, 50.0, 60.0, 70.0, 80.0][R], BASIC)],
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21020026,
-        kind: WeaponType::Sword,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Red Spring",
-            stats: &[(BaseAtk, 587.5, ANY), (CritRate, 24.3, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            after_hit: &[Change {
-                when: Trigger::All(&[Trigger::Not(&Trigger::Held(&GAP)), Trigger::Type(&[BASIC])]),
-                gives: &[own(&BEYOND_THE_CYCLE), own(&GAP)],
-                ..CHANGE
-            }],
-            grants: &[Change {
-                when: Trigger::If(consumed_concerto),
-                gives: &[own(&BEYOND_THE_CYCLE_CONCERTO)],
-                ..CHANGE
-            }],
-            ..PIECE
-        },
+    Gear {
+        after_hit: &[Change {
+            when: Trigger::All(&[Trigger::Not(&Trigger::Held(&GAP)), Trigger::Type(&[BASIC])]),
+            gives: &[own(&BEYOND_THE_CYCLE), own(&GAP)],
+            ..CHANGE
+        }],
+        grants: &[Change {
+            when: Trigger::If(consumed_concerto),
+            gives: &[own(&BEYOND_THE_CYCLE_CONCERTO)],
+            ..CHANGE
+        }],
+        ..PIECE
     }
 });
 
-pub static UNFLICKERING_VALOR: [Weapon; 5] = ranks!(R => {
-    static LAUGHTER_PREVAILS_LIBERATION: Gear = Gear {
-        name: "Unflickering Valor: Laughter Prevails (liberation)",
-        duration: Duration::Frames(60 * 10),
-        stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], BASIC)],
-        ..BUFF
-    };
-    static LAUGHTER_PREVAILS_BASIC: Gear = Gear {
-        name: "Unflickering Valor: Laughter Prevails (basic)",
-        duration: Duration::Frames(60 * 4),
-        stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], BASIC)],
-        ..BUFF
-    };
-    Weapon {
-        rank: R + 1,
-        id: 21020036,
-        kind: WeaponType::Sword,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Unflickering Valor",
-            stats: &[(BaseAtk, 412.5, ANY), (ER, 77.04, ANY), (CritRate, [8.0, 10.0, 12.0, 14.0, 16.0][R], ANY)],
-            grants: &[Change {
-                when: Trigger::Cast(&[Cast::Liberation]),
-                gives: &[own(&LAUGHTER_PREVAILS_LIBERATION)],
-                ..CHANGE
-            }],
-            after_hit: &[Change { when: Trigger::Type(&[BASIC]), gives: &[own(&LAUGHTER_PREVAILS_BASIC)], ..CHANGE }],
-            ..PIECE
-        },
-    }
-});
-
-pub static EMERALD_SENTENCE: [Weapon; 5] = ranks!(R => {
+const EMERALD_SENTENCE_GEAR: [Gear; 5] = ranks!(R => {
     static WHEN_A_HEART_SETTLES: Gear = Gear {
         name: "Emerald Sentence: When A Heart Settles",
         duration: Duration::Frames(60 * 30),
@@ -135,22 +97,14 @@ pub static EMERALD_SENTENCE: [Weapon; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21020066,
-        kind: WeaponType::Sword,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Emerald Sentence",
-            stats: &[(BaseAtk, 587.5, ANY), (CritRate, 24.3, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            on_cast: Some(|f| stack_per_echo(f, &BAMBOO_CLEAVER)),
-            grants: &[Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[team(&WHEN_A_HEART_SETTLES)], ..CHANGE }],
-            ..PIECE
-        },
+    Gear {
+        on_cast: Some(|f| stack_per_echo(f, &BAMBOO_CLEAVER)),
+        grants: &[Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[team(&WHEN_A_HEART_SETTLES)], ..CHANGE }],
+        ..PIECE
     }
 });
 
-pub static GLINT_OF_CLOUDS: [Weapon; 5] = ranks!(R => {
+const GLINT_OF_CLOUDS_GEAR: [Gear; 5] = ranks!(R => {
     static EVILS_SCOURGE: Gear = Gear {
         name: "Glint of Clouds: Evil's Scourge",
         max_stacks: 5,
@@ -165,25 +119,17 @@ pub static GLINT_OF_CLOUDS: [Weapon; 5] = ranks!(R => {
         ..BUFF
     };
     static GAP: Gear = Gear { duration: Duration::Frames(30), ..BUFF };
-    Weapon {
-        rank: R + 1,
-        id: 21020106,
-        kind: WeaponType::Sword,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Glint of Clouds",
-            stats: &[(BaseAtk, 500.0, ANY), (CritRate, 36.0, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            grants: &[Change {
-                when: Trigger::All(&[Trigger::Inflicts(&[&STRAIN_SHIFTING]), Trigger::Not(&Trigger::Held(&GAP))]),
-                gives: &[own(&EVILS_SCOURGE), own(&GAP)],
-                ..CHANGE
-            }],
-            ..PIECE
-        },
+    Gear {
+        grants: &[Change {
+            when: Trigger::All(&[Trigger::Inflicts(&[&STRAIN_SHIFTING]), Trigger::Not(&Trigger::Held(&GAP))]),
+            gives: &[own(&EVILS_SCOURGE), own(&GAP)],
+            ..CHANGE
+        }],
+        ..PIECE
     }
 });
 
-pub static FROSTBURN: [Weapon; 5] = ranks!(R => {
+const FROSTBURN_GEAR: [Gear; 5] = ranks!(R => {
     static SELF_NO_MORE: Gear = Gear {
         name: "Frostburn: Self No More",
         duration: Duration::Frames(60 * 6),
@@ -200,49 +146,17 @@ pub static FROSTBURN: [Weapon; 5] = ranks!(R => {
         when: Trigger::Active,
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21020086,
-        kind: WeaponType::Sword,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Frostburn",
-            stats: &[(BaseAtk, 587.5, ANY), (CritRate, 24.3, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            grants: &[Change {
-                when: Trigger::Inflicts(&[&CHAFE]),
-                gives: &[own(&SELF_NO_MORE), own(&SELF_NO_MORE_CHAFE)],
-                ..CHANGE
-            }],
-            ..PIECE
-        },
+    Gear {
+        grants: &[Change {
+            when: Trigger::Inflicts(&[&CHAFE]),
+            gives: &[own(&SELF_NO_MORE), own(&SELF_NO_MORE_CHAFE)],
+            ..CHANGE
+        }],
+        ..PIECE
     }
 });
 
-pub static AZURE_OATH: [Weapon; 5] = ranks!(R => {
-    static UNBENDING: Gear = Gear {
-        name: "Azure Oath: Unbending",
-        duration: Duration::Frames(60 * 8),
-        stats: &[
-            (Amp, [36.0, 45.0, 54.0, 63.0, 72.0][R], HEAVY),
-            (DefIgnore, [12.0, 15.0, 18.0, 21.0, 24.0][R], HEAVY),
-        ],
-        ..BUFF
-    };
-    Weapon {
-        rank: R + 1,
-        id: 21020096,
-        kind: WeaponType::Sword,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Azure Oath",
-            stats: &[(BaseAtk, 587.5, ANY), (CritRate, 24.3, ANY), (DmgBonus, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            grants: &[Change { when: Trigger::Inflicts(&[&HAVOC_BANE]), gives: &[own(&UNBENDING)], ..CHANGE }],
-            ..PIECE
-        },
-    }
-});
-
-pub static EVERBRIGHT_POLESTAR: [Weapon; 5] = ranks!(R => {
+const EVERBRIGHT_POLESTAR_GEAR: [Gear; 5] = ranks!(R => {
     static STARCHASER: Gear = Gear {
         name: "Everbright Polestar: Starchaser",
         duration: Duration::Frames(60 * 8),
@@ -254,25 +168,17 @@ pub static EVERBRIGHT_POLESTAR: [Weapon; 5] = ranks!(R => {
         }],
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21020076,
-        kind: WeaponType::Sword,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Everbright Polestar",
-            stats: &[(BaseAtk, 587.5, ANY), (CritRate, 24.3, ANY), (DmgBonus, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            grants: &[Change {
-                when: Trigger::Inflicts(&[&RUPTURE_SHIFTING, &BURST]),
-                gives: &[own(&STARCHASER)],
-                ..CHANGE
-            }],
-            ..PIECE
-        },
+    Gear {
+        grants: &[Change {
+            when: Trigger::Inflicts(&[&RUPTURE_SHIFTING, &BURST]),
+            gives: &[own(&STARCHASER)],
+            ..CHANGE
+        }],
+        ..PIECE
     }
 });
 
-pub static DEFIERS_THORN: [Weapon; 5] = ranks!(R => {
+const DEFIERS_THORN_GEAR: [Gear; 5] = ranks!(R => {
     static FREE_KNIGHTS_TARANTELLA: Gear = Gear {
         name: "Defier's Thorn: A Free Knight's Tarantella",
         duration: Duration::Frames(60 * 15),
@@ -280,25 +186,17 @@ pub static DEFIERS_THORN: [Weapon; 5] = ranks!(R => {
         pays: &[Pay { when: Trigger::Enemy(&EROSION), stats: &[(Amp, [20.0, 25.0, 30.0, 35.0, 40.0][R], ANY)], ..PAY }],
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21020056,
-        kind: WeaponType::Sword,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Defier's Thorn",
-            stats: &[(BaseAtk, 412.5, ANY), (BonusHp, 72.225, ANY), (BonusHp, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            grants: &[Change {
-                when: Trigger::Cast(&[Cast::Intro, Cast::Basic]),
-                gives: &[own(&FREE_KNIGHTS_TARANTELLA)],
-                ..CHANGE
-            }],
-            ..PIECE
-        },
+    Gear {
+        grants: &[Change {
+            when: Trigger::Cast(&[Cast::Intro, Cast::Basic]),
+            gives: &[own(&FREE_KNIGHTS_TARANTELLA)],
+            ..CHANGE
+        }],
+        ..PIECE
     }
 });
 
-pub static UNSPOKEN_RUE: [Weapon; 5] = ranks!(R => {
+const UNSPOKEN_RUE_GEAR: [Gear; 5] = ranks!(R => {
     static LOCKED_THUNDER: Gear = Gear {
         name: "Unspoken Rue: Locked Thunder, Trapped Rain",
         duration: Duration::Frames(60 * 30),
@@ -318,29 +216,21 @@ pub static UNSPOKEN_RUE: [Weapon; 5] = ranks!(R => {
         stats: &[(DmgBonus, [40.0, 50.0, 60.0, 70.0, 80.0][R], ELECTRO)],
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21020107,
-        kind: WeaponType::Sword,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Unspoken Rue",
-            stats: &[(BaseAtk, 587.5, ANY), (CritRate, 24.3, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            at_cast: &[
-                Change {
-                    when: GAINED_UNISON,
-                    takes: &[own(&YEARNING_MIND)],
-                    gives: &[own(&LOCKED_THUNDER), team(&BINDING_MIND)],
-                    ..CHANGE
-                },
-                Change {
-                    when: Trigger::If(consumed_concerto),
-                    takes: &[team(&BINDING_MIND)],
-                    gives: &[own(&YEARNING_MIND)],
-                    ..CHANGE
-                },
-            ],
-            ..PIECE
-        },
+    Gear {
+        at_cast: &[
+            Change {
+                when: GAINED_UNISON,
+                takes: &[own(&YEARNING_MIND)],
+                gives: &[own(&LOCKED_THUNDER), team(&BINDING_MIND)],
+                ..CHANGE
+            },
+            Change {
+                when: Trigger::If(consumed_concerto),
+                takes: &[team(&BINDING_MIND)],
+                gives: &[own(&YEARNING_MIND)],
+                ..CHANGE
+            },
+        ],
+        ..PIECE
     }
 });

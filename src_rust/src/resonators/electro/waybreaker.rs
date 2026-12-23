@@ -1,4 +1,5 @@
 use crate::engine::prelude::*;
+use crate::gear::{Loaded, Weapons, keep, only};
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 
 const WAYBREAKER_ACTION: Action = Action { element: ELECTRO, scaling: Scaling::Atk, ..ACTION };
@@ -518,20 +519,22 @@ pub static WAYBREAKER_RESONATOR: Resonator = Resonator {
     ..RESONATOR
 };
 
-static NO_WEAPON: [Weapon; 1] = [Weapon {
+static NO_WEAPON: Weapon = Weapon {
     rank: 1,
     id: 21020164,
     kind: WeaponType::Sword,
     tier: Rarity::FreeS0,
     gear: Gear { name: "No Weapon", ..PIECE },
-}];
-static NO_ECHO: Mainslot = Mainslot { gear: Gear { name: "No Echo", ..PIECE }, cost: 4, stats: &[], actions: &[] };
-static NO_SONATA: Sonata = Sonata { echoes: &[&NO_ECHO], ..SONATA };
+};
+static WEAPONLESS: Weapons = Loaded::new(|| only(&NO_WEAPON));
+static ECHOLESS: Mainslot = Mainslot { gear: Gear { name: "No Echo", ..PIECE }, cost: 4, stats: &[], actions: &[] };
+static NO_ECHO: Loaded<Mainslot> = Loaded::new(|| &ECHOLESS);
+static NO_SONATA: Loaded<Sonata> = Loaded::new(|| keep(Sonata { echoes: const { &[&ECHOLESS] }, ..SONATA }));
 
 pub static WAYBREAKER: Loadout = Loadout {
     id: 71011,
     resonator: &WAYBREAKER_RESONATOR,
-    weapons: &[&NO_WEAPON],
+    weapons: &[&WEAPONLESS],
     sets: &[five(&NO_ECHO, &NO_SONATA)],
     mainstats: || vec![vec![]],
     rotations: |_| {

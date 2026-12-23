@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -14,21 +15,40 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LOGS = ROOT / "logs"
+SITE = ROOT / "dist" / "site"
+SHIPPED = ROOT / "shipped"
+BUNDLE = SITE / "bundle"
+LOGS = ROOT / "dist"
+WASM = SITE / "wasm" / "phrololab.wasm"
 TSC = ROOT / "node_modules" / "typescript" / "bin" / "tsc"
 ESBUILD = ROOT / "node_modules" / "esbuild" / "bin" / "esbuild"
 DEFAULT_PORT = 8731
 
+CARGO_ARGS = [
+    "rustc", "--manifest-path", "src_rust/Cargo.toml", "--profile", "quick", "--target", "wasm32-unknown-unknown",
+    "--lib", "--crate-type", "cdylib", "--", "-Zthreads=8", "-Cstrip=symbols",
+]
+# lets the stable compiler take -Zthreads, which reads the crate on several cores
+CARGO_ENV = {**os.environ, "RUSTC_BOOTSTRAP": "1"}
+CARGO_WASM = ROOT / "src_rust" / "target" / "wasm32-unknown-unknown" / "quick" / WASM.name
+CARGO_LOG = ROOT / "src_rust" / "target" / "cargo.log"
 ESBUILD_ARGS = [
-    "dist/src/page/index.js", "dist/src/page/team.js", "dist/src/page/tierlist.js", "dist/src/page/resonators.js", "dist/src/page/account.js",
-    "dist/src/page/insights.js", "dist/src/solve/solver.js", "--bundle", "--splitting", "--format=esm",
-    "--outdir=dist/bundle", "--entry-names=[name]", "--log-level=warning",
+    "src/page/index.ts", "src/page/team.ts", "src/page/tierlist.ts", "src/page/resonators.ts", "src/page/account.ts",
+    "src/page/insights.ts", "src/page/state/rustworker.ts", "src/solve/solver.ts", "--bundle", "--splitting", "--format=esm",
+    "--outdir=dist/site/bundle", "--entry-names=[name]", "--log-level=warning",
     "--minify", "--sourcemap",
 ]
+# the modules the pages under tools/ load
+TOOLS_ARGS = [
+    "src/page/detail/backdropanim.ts", "src/page/model.ts", "src/page/ui/banners.ts", "src/page/ui/theme.ts", "src/resonators/teams.ts",
+    "--bundle", "--splitting", "--format=esm", "--outbase=src", "--outdir=dist/tools", "--log-level=warning",
+]
 
-WATCH_EXTS = {".html", ".css", ".js"}
-SKIP_DIRS = {"node_modules", ".git", "logs", "__pycache__"}
+WATCH_EXTS = {".html", ".css", ".js", ".wasm"}
+SKIP_DIRS = {"node_modules", ".git", "target", "__pycache__"}
+BUILT = (("dist", "site", "bundle"), ("dist", "site", "wasm"))
 POLL_SECONDS = 2.0
+RUST_POLL_SECONDS = 0.5
 SETTLE_SECONDS = 0.15
 RESCAN_SECONDS = 30
 FAILED_SECONDS = 3
@@ -39,8 +59,8 @@ _stamp = "0"
 _lock = threading.Lock()
 
 _solve_stamp = b'{"global":"0","kits":{}}'
-SOLVER_ROOT = ROOT / "dist" / "src" / "solve" / "solver.js"
-KITS_DIR = ROOT / "dist" / "src" / "resonators"
+SOLVER_ROOT = ROOT / "src" / "solve" / "solver.ts"
+KITS_DIR = ROOT / "src" / "resonators"
 _IMPORT = re.compile(r'(?:\bfrom\s*|\bimport\s*\(?\s*)"(\.{1,2}/[^"]+)"')
 _KIT_NAME = re.compile(r'new Resonator\(\{.{0,400}?\bname:\s*"([^"]+)"', re.S)
 _code_cache: dict[str, str] = {}
@@ -123,7 +143,7 @@ def _solve_stamps() -> bytes:
             texts[p] = _code_of(p.read_text(encoding="utf-8"))
         except OSError:
             continue
-        deps[p] = [(p.parent / m).resolve() for m in _IMPORT.findall(texts[p])]
+        deps[p] = [(p.parent / re.sub(r"\.js$", ".ts", m)).resolve() for m in _IMPORT.findall(texts[p])]
         todo.extend(deps[p])
     kit_files = {p for p in texts if p.parent.parent == KITS_DIR}
     kits = {p: m.group(1) for p in kit_files if (m := _KIT_NAME.search(texts[p]))}
@@ -148,18 +168,19 @@ def _solve_stamps() -> bytes:
     return json.dumps(out, sort_keys=True).encode()
 
 def _wanted(rel: str) -> bool:
-    # of dist/ only the bundle: watching tsc's output too meant two reloads per edit
+    # of dist/ only what a page loads
     parts = rel.replace("\\", "/").split("/")
     if Path(parts[-1]).suffix not in WATCH_EXTS or SKIP_DIRS.intersection(parts):
         return False
-    return parts[0] != "dist" or (len(parts) > 2 and parts[1] == "bundle")
+    return parts[0] != "dist" or tuple(parts[:3]) in BUILT
 
 
 def _snapshot() -> dict:
     state = {}
     for folder, dirs, files in os.walk(ROOT):
-        rel = os.path.relpath(folder, ROOT)
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and (rel != "dist" or d == "bundle")]
+        at = Path(folder).relative_to(ROOT).parts
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS
+                   and (at[:1] != ("dist",) or (*at, d)[:3] in BUILT or (*at, d) == BUILT[0][:2])]
         for f in files:
             p = os.path.join(folder, f)
             if _wanted(os.path.relpath(p, ROOT)):
@@ -213,15 +234,13 @@ def _watch_folder(folder: Path) -> bool:
 
 def _sweep_chunks() -> None:
     # a chunk newer than the entries is an incoming one, written before the index.js that names it
-    bundle = ROOT / "dist" / "bundle"
-    entries = [bundle / "index.js", bundle / "team.js", bundle / "tierlist.js", bundle / "resonators.js",
-               bundle / "account.js", bundle / "insights.js", bundle / "solver.js"]
+    entries = [BUNDLE / f"{Path(a).stem}.js" for a in ESBUILD_ARGS if a.endswith(".ts")]
     try:
         named = "".join(e.read_text(encoding="utf-8") for e in entries)
         newest = max(e.stat().st_mtime for e in entries)
     except OSError:
         return
-    for p in bundle.glob("chunk-*.js"):
+    for p in BUNDLE.glob("chunk-*.js"):
         try:
             if p.name not in named and p.stat().st_mtime <= newest:
                 p.unlink()
@@ -270,6 +289,12 @@ def _watch_loop() -> None:
 class NoCacheHandler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
+    # what isn't in the built site is served from what is shipped, then off the repo: assets, vendor, tools
+    def translate_path(self, path):
+        built = super().translate_path(path)
+        within = Path(built).relative_to(SITE)
+        return next((str(p) for p in (SITE / within, SHIPPED / within) if p.exists()), str(ROOT / within))
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, must-revalidate")
         self.send_header("Pragma", "no-cache")
@@ -296,7 +321,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
         page = self.path.split("?")[0].split("#")[0]
-        if Path(self.translate_path(page) + ".html").is_file():
+        if not page.endswith("/") and Path(super().translate_path(page) + ".html").is_file():
             self.path = page + ".html" + self.path[len(page):]
         super().do_GET()
 
@@ -421,6 +446,41 @@ def start_watcher(name: str, bin_path: Path, args: list[str]) -> subprocess.Pope
     )
 
 
+def _rust_edited() -> float:
+    crate = ROOT / "src_rust"
+    sources = [crate / "build.rs", crate / "Cargo.toml", *(crate / "src").rglob("*.rs"), *(ROOT / "import").rglob("*.json")]
+    try:
+        return max(p.stat().st_mtime for p in sources)
+    except OSError:
+        return 0.0
+
+
+def _build_wasm() -> None:
+    CARGO_LOG.parent.mkdir(exist_ok=True)
+    with open(CARGO_LOG, "w", encoding="utf-8", buffering=1) as log:
+        built = subprocess.run(
+            ["cargo", *CARGO_ARGS], cwd=ROOT, env=CARGO_ENV, stdout=log, stderr=subprocess.STDOUT,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    if built.returncode == 0:
+        WASM.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(CARGO_WASM, WASM)
+    else:
+        print("src_rust does not build, the pages keep the last WASM: src_rust/target/cargo.log", flush=True)
+
+
+def _wasm_loop() -> None:
+    built = WASM.stat().st_mtime if WASM.exists() else 0.0
+    if _rust_edited() <= built:
+        built = _rust_edited()
+    while True:
+        edited = _rust_edited()
+        if edited and edited != built:
+            built = edited
+            _build_wasm()
+        time.sleep(RUST_POLL_SECONDS)
+
+
 def pythonw() -> Path:
     exe = Path(sys.executable)
     beside = exe.with_name("pythonw.exe")
@@ -503,7 +563,7 @@ def main() -> int:
 
     if "--detach" in args:
         detach()
-        print(f"serving http://127.0.0.1:{port}/index.html in the background (logs/dev.log)")
+        print(f"serving http://127.0.0.1:{port}/index.html in the background (dist/dev.log)")
         return 0
 
     if reaped := reap_orphans():
@@ -517,11 +577,17 @@ def main() -> int:
         children = [
             start_watcher("tsc", TSC, ["--watch", "--preserveWatchOutput"]),
             start_watcher("esbuild", ESBUILD, [*ESBUILD_ARGS, "--watch=forever"]),
+            start_watcher("tools", ESBUILD, [*TOOLS_ARGS, "--watch=forever"]),
         ]
 
+        if shutil.which("cargo"):
+            threading.Thread(target=_wasm_loop, daemon=True).start()
+        else:
+            print("no cargo: serving without rebuilding the WASM")
+
     threading.Thread(target=_watch_loop, daemon=True).start()
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), partial(NoCacheHandler, directory=str(ROOT)))
-    what = "hot reload" if serve_only else "tsc --watch + esbuild --watch + hot reload"
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), partial(NoCacheHandler, directory=str(SITE)))
+    what = "hot reload" if serve_only else "tsc --watch + esbuild --watch + cargo + hot reload"
     print(f"serving http://127.0.0.1:{port}/index.html  ({what}; ctrl-c to stop)")
     try:
         httpd.serve_forever()

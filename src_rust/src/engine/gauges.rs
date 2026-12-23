@@ -1,8 +1,7 @@
-use std::ops::{Add, AddAssign, Index, IndexMut, Sub};
-
 use super::fight::{Fight, Member};
 use super::frames::Kind;
-use super::tunebreak::MAX_OFFTUNE;
+use super::mechanics::MAX_OFFTUNE;
+use std::ops::{Add, AddAssign, Index, IndexMut, Sub};
 
 const KINDS: usize = Kind::None as usize + 1;
 // A member's own: up to its last Forte bar.
@@ -80,33 +79,43 @@ pub struct Regen {
     windows: Vec<Window>,
 }
 impl Regen {
-    // `scaled` is what the constant ER multiplies.
-    pub fn bank(&mut self, scaled: f64, flat: f64) {
-        if flat < 0.0 {
+    // `scaled` is what the constant ER multiplies. Whether that spent the bar.
+    pub fn bank(&mut self, scaled: f64, flat: f64) -> bool {
+        let spends = flat < 0.0;
+        if spends {
             self.windows.push(Window { got: std::mem::take(&mut self.got), spent: Energy { scaled, flat } });
         } else {
             self.got.scaled += scaled;
             self.got.flat += flat;
         }
+        spends
     }
-    fn holds(&self, max: f64, er: f64) -> bool {
+    fn holds(windows: &[Window], max: f64, er: f64) -> bool {
         let mut bar = max;
-        self.windows.iter().all(|w| {
+        windows.iter().all(|w| {
             bar = bank(bar, w.got.scaled * er / 100.0 + w.got.flat, max);
             bar = bank(bar, w.spent.scaled * er / 100.0 + w.spent.flat, max);
             bar >= -1e-9
         })
     }
     pub fn need(&self, max: f64) -> f64 {
-        let scaled: f64 = self.windows.iter().map(|w| w.got.scaled + w.spent.scaled).sum();
+        Regen::need_of(&self.windows, max)
+    }
+    // The first spend that asks for all of `need`.
+    pub fn tightest(&self, max: f64) -> Option<usize> {
+        let need = self.need(max);
+        (0..self.windows.len()).find(|&at| need > 0.0 && Regen::need_of(&self.windows[..=at], max) == need)
+    }
+    fn need_of(windows: &[Window], max: f64) -> f64 {
+        let scaled: f64 = windows.iter().map(|w| w.got.scaled + w.spent.scaled).sum();
         let (mut lo, mut hi) = (0.0, 1000.0);
-        if scaled <= 0.0 || self.holds(max, lo) {
+        if scaled <= 0.0 || Regen::holds(windows, max, lo) {
             return 0.0;
         }
-        if self.holds(max, hi) {
+        if Regen::holds(windows, max, hi) {
             for _ in 0..50 {
                 let mid = (lo + hi) / 2.0;
-                if self.holds(max, mid) { hi = mid } else { lo = mid }
+                if Regen::holds(windows, max, mid) { hi = mid } else { lo = mid }
             }
         }
         hi
@@ -136,7 +145,8 @@ impl Fight {
         let m = &mut self.members[self.who];
         m.bank(&gains);
         if gains[Kind::Energy] != 0.0 {
-            m.regen.bank(0.0, gains[Kind::Energy]);
+            let spends = m.regen.bank(0.0, gains[Kind::Energy]);
+            self.trace_energy(self.who, 0.0, gains[Kind::Energy], spends);
         }
         self.offtune = bank(self.offtune, gains[Kind::DirectOfftune], MAX_OFFTUNE);
         self.trace_loose(was);

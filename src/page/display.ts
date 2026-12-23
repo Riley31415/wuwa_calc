@@ -9,6 +9,9 @@ import type { Action } from "../engine/def/action.js";
 import type { Bullet } from "../engine/def/actiondef.js";
 import type { StatEntry } from "../engine/state/row.js";
 import type { Column } from "./report.js";
+import { fmt } from "./ui/format.js";
+
+export { fmt };
 
 const shown = (s: ResolvedSnapshot, i: number): number => s.shownAfter?.[i] ?? [s.energy, s.concerto, s.offtune,
   ...s.forte][i]!;
@@ -37,32 +40,13 @@ export interface TraceEntry {
 export type RawRow = Record<string, number | string | null | undefined>;
 export type Sources = Record<string, TraceEntry[]>;
 
-const formatters = new Map<string, Intl.NumberFormat>();
 
 // Truncates, never rounds up, as the game does. toFixed(6) first clears binary noise:
 // 2.67 * 100 is 266.99999999999997, which would print 2.66
-export const fmt = (v: number | string | null | undefined, digits = 0, pad = false, group = true): string => {
-  if (typeof v !== "number") return String(v ?? "");
-  const scale = 10 ** digits;
-  const key = `${digits}${pad ? "p" : ""}${group ? "g" : ""}`;
-  let f = formatters.get(key);
-  if (!f) formatters.set(key, f = new Intl.NumberFormat("en-US", { maximumFractionDigits: digits,
-    minimumFractionDigits: pad ? digits : 0, useGrouping: group }));
-  const cut = Math.trunc(Number((v * scale).toFixed(6))) / scale;
-  // Turns -0 into 0: Intl prints the sign of -0
-  const memo = `${key}|${cut === 0 ? 0 : cut}`;
-  let out = formatted.get(memo);
-  if (out === undefined) {
-    if (formatted.size > 50_000) formatted.clear();
-    formatted.set(memo, (out = f.format(cut === 0 ? 0 : cut)));
-  }
-  return out;
-};
 export const fmtPct = (v: number | string | null | undefined, pad = false): string =>
   (typeof v === "number" ? fmt(Number(v.toFixed(4)), 2, pad) : fmt(v));
 export const fmtPctCell = (v: number, key: string, pad = false): string =>
   fmt(Number(v.toFixed(4)), key === "mv" ? 2 : 1, pad);
-const formatted = new Map<string, string>();
 
 const exact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 export const fmtExact = (v: number | string | null | undefined): string =>

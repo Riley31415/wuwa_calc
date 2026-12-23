@@ -7,6 +7,7 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::SWORN_VIGIL;
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::gear::{Loaded, keep};
 use crate::resonators::fusion::jingran::JINGRAN_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five, mixed};
 use crate::weapons::pistol::SKULL_THRASHER;
@@ -317,7 +318,7 @@ static GUTS_DODGE: Action = GUTS_DODGE_DEF;
 static GUTS_DODGE_FORWARD: Action =
     Action { label: "Tactical Dodge: Guts Forward", form_of: Some(&GUTS_DODGE), ..GUTS_DODGE_DEF };
 
-const LUCY_NEXT: Trigger = Trigger::If(|f| f.members[f.next_out()].resonator.id == LUCY);
+const LUCY_NEXT: Trigger = Trigger::If(|f| f.members[f.next].resonator.id == LUCY);
 static PREEM_CHOOM: Action = Action {
     label: "Preem Choom",
     cast: Cast::Outro,
@@ -627,22 +628,26 @@ pub static REBECCA_RESONATOR: Resonator = Resonator {
     ..RESONATOR
 };
 
-static ADAM_SMASHER_REBECCA: Action = Action {
-    label: "Adam Smasher",
-    mainslot: Some(&ADAM_SMASHER_MAINSLOT.gear),
-    cooldown: Some(60 * 20),
-    input_priority: 1,
-    holds: &[&REBECCA_RESONATOR.gear],
-    element: ELECTRO,
-    scaling: Scaling::Atk,
-    bullets: &shots(
-        [32, 42, 48, 53, 56, 64, 70, 81, 84, 87, 95, 102, 106, 118, 123, 130],
-        Bullet { commit: Some(0), mv: Some(1710.0), gives: &[(Energy, 23.0)], ..BULLET },
-    ),
-    ..INSTA_SUMMON
-};
+static ADAM_SMASHER_REBECCA: Loaded<Action> = Loaded::new(|| {
+    keep(Action {
+        label: "Adam Smasher",
+        mainslot: Some(&ADAM_SMASHER_MAINSLOT.gear),
+        cooldown: Some(60 * 20),
+        input_priority: 1,
+        holds: const { &[&REBECCA_RESONATOR.gear] },
+        element: ELECTRO,
+        scaling: Scaling::Atk,
+        bullets: const {
+            &shots(
+                [32, 42, 48, 53, 56, 64, 70, 81, 84, 87, 95, 102, 106, 118, 123, 130],
+                Bullet { commit: Some(0), mv: Some(1710.0), gives: &[(Energy, 23.0)], ..BULLET },
+            )
+        },
+        ..INSTA_SUMMON
+    })
+});
 
-const SMASHER: (&Sonata, i32) = (&SHATTERED_DREAMS, 1);
+const SMASHER: (&Loaded<Sonata>, i32) = (&SHATTERED_DREAMS, 1);
 pub static REBECCA: Loadout = Loadout {
     id: 13081,
     resonator: &REBECCA_RESONATOR,

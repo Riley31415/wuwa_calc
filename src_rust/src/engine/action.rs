@@ -2,10 +2,11 @@ use super::fight::{Fight, Wait};
 use super::frames::{Kind, Play};
 use super::gauges::Bars;
 use super::gear::{BUFF, Change, G, Gear, Hook};
-use super::made::Made;
 use super::stamina::Rate;
 use super::stats::*;
 use super::valid::View;
+use std::ptr;
+use std::sync::atomic::{AtomicPtr, Ordering};
 
 pub type P = &'static Press;
 
@@ -30,7 +31,6 @@ pub enum Pace {
 
 pub const INPUT_PRECISION: i32 = 10;
 pub const HOLD_BUFFER: i32 = 12;
-pub const DESPAWN_TIME: i32 = 18;
 pub const NEVER: i32 = i32::MAX / 4;
 
 #[derive(Clone, Copy)]
@@ -77,10 +77,8 @@ pub struct Blocks {
     pub arrival: Option<i32>,
     pub input: Option<i32>,
     pub dodge: Option<i32>,
-    pub tune_break: Option<i32>,
 }
-pub const BLOCKS: Blocks =
-    Blocks { swap: None, morph: None, arrival: None, input: None, dodge: None, tune_break: None };
+pub const BLOCKS: Blocks = Blocks { swap: None, morph: None, arrival: None, input: None, dodge: None };
 
 #[derive(Clone, Copy)]
 pub enum Need {
@@ -121,23 +119,21 @@ pub struct Action {
     pub plays: &'static [Play],
     pub bullets: &'static [Bullet],
     pub chain_frame: Option<i32>,
-    pub break_point: Option<i32>,
     pub end_skill: Option<i32>,
     pub field_frames: Option<i32>,
     pub anim_priority: &'static [(i32, i32)],
     // 0: none of its own.
     pub cast_priority: i32,
     pub blocks: Blocks,
-    pub qte_frames: Option<i32>,
     pub timestop: Option<(i32, i32)>,
     pub motion_stop: Option<(i32, i32)>,
     pub casts: &'static [(Kind, f64)],
+    pub stamina_gains: &'static [(i32, f64)],
+    pub stamina_rate: &'static [Rate],
     // The cast empties these Forte bars before it gives.
     pub empties: &'static [Kind],
     // What its data gives one Forte bar goes on another, or on none.
     pub renames: &'static [(Kind, Kind)],
-    pub stamina_gains: &'static [(i32, f64)],
-    pub stamina_rate: &'static [Rate],
     pub cooldown: Option<i32>,
     pub charges: i32,
     pub shared_cooldown: Option<&'static Cooldown>,
@@ -150,7 +146,6 @@ pub struct Action {
     pub after: &'static [&'static Action],
     // Any press of one of these casts does for `after`.
     pub after_casts: &'static [Cast],
-    pub not_after: &'static [&'static Action],
     pub cast_position: Position,
     pub holds: &'static [G],
     pub lacks: &'static [G],
@@ -184,20 +179,18 @@ pub const ACTION: Action = Action {
     plays: &[],
     bullets: &[],
     chain_frame: None,
-    break_point: None,
     end_skill: None,
     field_frames: None,
     anim_priority: &[],
     cast_priority: 0,
     blocks: BLOCKS,
-    qte_frames: None,
     timestop: None,
     motion_stop: None,
     casts: &[],
-    empties: &[],
-    renames: &[],
     stamina_gains: &[],
     stamina_rate: &[],
+    empties: &[],
+    renames: &[],
     cooldown: None,
     charges: 1,
     shared_cooldown: None,
@@ -207,7 +200,6 @@ pub const ACTION: Action = Action {
     input_priority: 0,
     after: &[],
     after_casts: &[],
-    not_after: &[],
     cast_position: Position::Any,
     holds: &[],
     lacks: &[],
@@ -243,7 +235,6 @@ impl Action {
             input_priority: self.input_priority,
             after: self.after,
             after_casts: self.after_casts,
-            not_after: self.not_after,
             cast_position: self.cast_position,
             holds: self.holds,
             lacks: self.lacks,
@@ -336,10 +327,10 @@ pub struct Press {
     // From and length.
     pub timestop: (i32, i32),
     pub motion_stop: (i32, i32),
-    pub gives: Bars,
-    pub empties: Vec<Kind>,
     pub stamina_gains: Vec<(i32, f64)>,
     pub stamina_rate: Vec<Rate>,
+    pub gives: Bars,
+    pub empties: Vec<Kind>,
     pub cooldown: Option<Recharge>,
     pub input: Input,
     pub input_priority: i32,
@@ -427,11 +418,11 @@ impl Press {
         let default_clears = if timestop.1 > 0 { Some(timestop.0) } else { (morph > 0).then_some(0) };
 
         let mut needs = a.needs.to_vec();
-        if a.cast == Cast::Outro {
-            needs.push(Need::Least(Kind::Concerto, -casts[Kind::Concerto]));
-        }
         if casts[Kind::Stamina] < 0.0 {
             needs.push(Need::Least(Kind::Stamina, 2.0));
+        }
+        if a.cast == Cast::Outro {
+            needs.push(Need::Least(Kind::Concerto, -casts[Kind::Concerto]));
         }
         let after_dodge = a.cast == Cast::DodgeCounter;
         let after_casts = if after_dodge && a.after.is_empty() && a.after_casts.is_empty() {
@@ -439,10 +430,7 @@ impl Press {
         } else {
             a.after_casts
         };
-        let chain_bound = !a.after.is_empty()
-            || !after_casts.is_empty()
-            || !a.not_after.is_empty()
-            || a.cast_position != Position::Any;
+        let chain_bound = !a.after.is_empty() || !after_casts.is_empty() || a.cast_position != Position::Any;
         let swap_out = a.cast == Cast::Outro || input == Input::SwapOut;
         let recharge = a.cooldown.or(first.and_then(|p| p.cooldown)).filter(|&n| n > 0).map(|frames| Recharge {
             key: a.root() as *const Action as usize,
@@ -470,7 +458,7 @@ impl Press {
             last_hit: shots.iter().map(|s| s.at).fold(0, i32::max),
             shots,
             chain_frame: a.chain_frame.or(last.and_then(|p| p.chain_frame)).unwrap_or(NEVER),
-            break_point: a.break_point.or_else(|| plays.iter().find_map(|p| p.break_point)).unwrap_or(NEVER),
+            break_point: plays.iter().find_map(|p| p.break_point).unwrap_or(NEVER),
             end_skill,
             field_frames: a.field_frames.or(last.and_then(|p| p.field_frames)).unwrap_or(end_skill),
             anim_priority,
@@ -485,15 +473,15 @@ impl Press {
             arrival: a.blocks.arrival.unwrap_or(morph),
             common: blocked(a.blocks.input, |p| p.input),
             dodge: blocked(a.blocks.dodge, |p| p.dodge),
-            tune_break: a.blocks.tune_break.unwrap_or(if hides_break { end_skill } else { 0 }),
-            qte_frames: a.qte_frames.or(first.and_then(|p| p.qte_frames)).unwrap_or(0),
+            tune_break: if hides_break { end_skill } else { 0 },
+            qte_frames: first.and_then(|p| p.qte_frames).unwrap_or(0),
             clears_break: last.and_then(|p| p.clears_break).unwrap_or(default_clears),
             timestop,
             motion_stop,
-            gives: casts,
-            empties,
             stamina_gains: plays.iter().flat_map(|p| p.stamina).chain(a.stamina_gains).copied().collect(),
             stamina_rate: plays.iter().flat_map(|p| p.stamina_rate).chain(a.stamina_rate).copied().collect(),
+            gives: casts,
+            empties,
             cooldown: shared.or(recharge),
             input,
             input_priority: if after_dodge && a.input_priority == 0 { 10 } else { a.input_priority },
@@ -717,4 +705,31 @@ pub fn split_stop((from, len): (i32, i32), frames: i32, played: i32) -> (i32, i3
     }
     let own = ((from + len).min(frames) - from).max(0);
     (own, len - own)
+}
+
+// Worked out on first use and kept for good. Unlike a `OnceLock` it has no destructor, so a const can hold one.
+pub struct Made<T: 'static>(AtomicPtr<T>);
+impl<T> Made<T> {
+    pub const fn new() -> Made<T> {
+        Made(AtomicPtr::new(ptr::null_mut()))
+    }
+    pub fn get_or(&self, make: impl FnOnce() -> T) -> &'static T {
+        let made = self.0.load(Ordering::Acquire);
+        if !made.is_null() {
+            return unsafe { &*made };
+        }
+        let new = Box::into_raw(Box::new(make()));
+        let set = self.0.compare_exchange(ptr::null_mut(), new, Ordering::AcqRel, Ordering::Acquire);
+        unsafe { &*set.map_or_else(|other| other, |_| new) }
+    }
+}
+impl<T> Default for Made<T> {
+    fn default() -> Made<T> {
+        Made::new()
+    }
+}
+impl<T> Clone for Made<T> {
+    fn clone(&self) -> Made<T> {
+        Made::new()
+    }
 }

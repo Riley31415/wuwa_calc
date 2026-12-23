@@ -1,12 +1,10 @@
 use super::action::{Press, split_stop};
-use super::damage::{Hit, motion_value};
 use super::fight::{Due, Fight, Part, Wait};
 use super::frames::Kind;
 use super::gauges::{Bars, bank};
-use super::gear::{BUFF, Convert, Duration, Gear, NOTHING, phase};
-use super::pool::Held;
+use super::gear::{BUFF, Convert, Duration, Gear, Held, NOTHING, phase};
+use super::mechanics::MAX_OFFTUNE;
 use super::stats::*;
-use super::tunebreak::MAX_OFFTUNE;
 
 // What everybody's cast gives by itself, and how long before it does again.
 static INTRO_PAID: Gear = Gear { duration: Duration::Frames(90), ..BUFF };
@@ -118,9 +116,17 @@ impl Fight {
         self.run_everywhere(phase::EVERY_HIT);
         self.run_phase(phase::INFLICT);
         self.in_hit = false;
-        for pool in &mut self.pools {
-            pool.read_before();
+    }
+    fn retype(&mut self) {
+        let from = self.collect(&self.reached(), phase::TYPE);
+        for i in from..self.hooks.len() {
+            if let Some((when, tag)) = &self.hooks[i].gear.retypes
+                && when.met(self)
+            {
+                self.word = tag.over(self.word);
+            }
         }
+        self.hooks.truncate(from);
     }
     // What its gear pays the running hit. What its main stats and substats have a part in waits for them.
     fn stats(&mut self) -> Row {
@@ -200,12 +206,14 @@ impl Fight {
         let (scaled, rest) = if energy > 0.0 { (energy, energy * extra / 100.0) } else { (0.0, energy) };
         moved[Kind::Energy] = scaled * m.er / 100.0 + rest + flat;
         m.bank(&moved);
-        m.regen.bank(scaled, rest + flat);
+        let spends = m.regen.bank(scaled, rest + flat);
+        self.trace_energy(who, scaled, flat, spends);
         if energy != 0.0 {
             for (_, m) in self.members.iter_mut().enumerate().filter(|(i, _)| *i != who) {
                 m.bank(&Bars::of(&[(Kind::Energy, energy / 2.0 * m.er / 100.0)]));
                 m.regen.bank(energy / 2.0, 0.0);
             }
+            self.trace_energy_shared(who, energy / 2.0);
         }
         let mut built = moved[Kind::Offtune];
         if built > 0.0 {
@@ -282,17 +290,20 @@ impl Fight {
         let mv = shot.map_or(0.0, |n| press.shots[n].mv);
         let converted = self.converted.len();
         if shot.is_some() {
-            self.hit_side();
+            if mv > 0.0 {
+                self.retype();
+            }
             row = self.stats();
         }
         self.trace_held();
+        if shot.is_some() {
+            // What its own hooks change comes too late for it.
+            self.hit_side();
+        }
         self.gaining = false;
         let was = self.trace.is_some().then(|| (0..self.team()).map(|who| self.bars(who)).collect::<Vec<_>>());
         self.bank_part(casts, shot, &row);
         self.trace_shared(was);
-        for pool in &mut self.pools {
-            pool.close_hit();
-        }
         let ends = self.collect(&self.reached(), if part == Part::Whole { phase::END } else { 0 });
         if mv > 0.0 {
             self.run_phase(phase::DEALT);
@@ -303,7 +314,7 @@ impl Fight {
         }
         self.plays_to = self.plays_to.max(start + out.frames);
         let converts = converted..self.converted.len();
-        let hit = Hit { at: out.at, row: self.row, who: self.who, mv, stats: row, converts };
+        let hit = Landed { at: out.at, row: self.row, who: self.who, mv, stats: row, converts };
         if self.trace.is_some() || self.log.is_some() {
             self.show(start, &hit, wait);
         }
@@ -311,7 +322,7 @@ impl Fight {
             self.hits.push(hit);
         }
         if casts && self.casting(Cast::Outro) {
-            self.active = self.next_out();
+            self.active = self.next;
         }
         out
     }
@@ -322,7 +333,7 @@ impl Fight {
         self.run_phase(phase::END);
     }
 
-    fn show(&mut self, start: i32, hit: &Hit, wait: Option<Wait>) {
+    fn show(&mut self, start: i32, hit: &Landed, wait: Option<Wait>) {
         let worn = if self.bullet.is_some() { &self.me().echoes[..] } else { &[] };
         let echoes = Row::paid(hit.stats.word, worn);
         let (row, dealt) = self.hit_with(hit, &echoes);
@@ -342,8 +353,7 @@ impl Fight {
         let short = |n: f64| (n * 1e6).round() / 1e6 + 0.0;
         let m = self.me();
         let b = m.bars.0;
-        let bars = [b[0], b[1], b[2], b[3], b[4], self.offtune, self.stamina.at(self.clock.game)]
-            .map(|n| short(n).to_string());
+        let bars = [b[0], b[1], b[2], b[3], b[4], self.offtune].map(|n| short(n).to_string());
         let line = format!(
             "{start} {} {} | {name} | {part} | {} {} | {} | {} {}",
             at,

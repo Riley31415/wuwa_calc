@@ -147,9 +147,9 @@ impl Play {
             end_skill: len,
             anim_priority: leak(opens.into_iter().chain(later)),
             hits: leak(p.hits.iter().copied().filter(|h| within(h.at))),
+            effects: leak(p.effects.iter().map(|&(kind, of)| (kind, rows(of)))),
             stamina: rows(p.stamina),
             stamina_rate: leak(rates.map(|r| Rate { from: r.from.max(0), to: r.to.min(len), ..*r })),
-            effects: leak(p.effects.iter().map(|&(kind, of)| (kind, rows(of)))),
             ..p
         }
     }

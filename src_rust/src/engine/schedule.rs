@@ -1,12 +1,10 @@
-use std::ops::Range;
-
-use super::fight::{Fight, Handoff};
-use super::rotation::{Chain, Chains, Rotation, Seat, slot};
+use super::action::P;
+use super::fight::Fight;
+use super::rotation::{Chain, Chains, Does, Found, Rotation, Seat, Step, slot};
+use super::rules;
 use super::stats::*;
-use super::steps::{Does, Found, Step};
 use super::valid::View;
-
-const MAX_TRIPS: usize = 1000;
+use std::ops::Range;
 
 pub struct Sections {
     // The game frame each opens on, then the one the fight ends on.
@@ -17,30 +15,44 @@ pub struct Sections {
 struct Halt;
 type Going<T = ()> = Result<T, Halt>;
 
-// Who plays which chain when: the presses before the first visit, the leader's swap-in, then Intros round the team.
-// A double Intro's first visit goes ahead of its giver's own, the main one after.
+// Who comes in: for the first visit of a double Intro or their main one, and whether a section closes as they leave.
+#[derive(Clone, Copy)]
+struct Turn {
+    who: usize,
+    early: bool,
+    closes: bool,
+}
+// The visits every round of a fight goes by.
+fn round(rotations: &[&'static Rotation]) -> Vec<Turn> {
+    let n = rotations.len();
+    let main = |who| Turn { who, early: false, closes: false };
+    let double = |who: usize| rotations[who].doubles.first();
+    let mut round: Vec<Turn> = (0..n).map(main).collect();
+    // A leader's makes every first visit go ahead of every main one.
+    if double(0).is_some() {
+        round.iter_mut().for_each(|turn| turn.early = double(turn.who).is_some());
+        round.extend((0..n).filter(|&who| double(who).is_some()).map(main));
+    }
+    round.last_mut().unwrap().closes = true;
+    for who in (1..n).filter(|_| double(0).is_none()) {
+        let Some(chain) = double(who) else { continue };
+        // Ahead of the visit it was handed over by, but never of the leader's where it ends on an Outro.
+        let giver = round.iter().position(|turn| turn.who == who - 1 && !turn.early).unwrap();
+        round.insert(if chain.swaps { giver } else { giver.max(1) }, Turn { early: true, ..main(who) });
+    }
+    // Nobody hands over to themselves.
+    if let Some(k) = (2..round.len()).find(|&k| round[k].who == round[k - 1].who) {
+        round.swap(k, (k + 1) % n.max(k + 2));
+    }
+    round
+}
+
 struct Schedule<'a> {
     f: &'a mut Fight,
     rotations: &'a [&'static Rotation],
-    sections: usize,
-    starts: Vec<i32>,
-    opens_at: i32,
-    // The last visit of the section has been played: the next one opens another.
-    closing: bool,
-    closer: usize,
-    // A closing visit inside somebody's wait for their main visit closes the section only as that wait ends.
-    awaiting: usize,
-    close_pending: Option<Option<i32>>,
-    final_from: Option<usize>,
-    fight_end: Option<usize>,
     visited: Vec<bool>,
-    // First visit of a double Intro played, main one still owed; main one played this time round.
-    doubled: Vec<bool>,
-    mained: Vec<bool>,
-    cycle_start: usize,
+    // Whoever is next comes in by a swap, not on an Outro.
     swapped: bool,
-    fresh: bool,
-    handed_back: Option<usize>,
 }
 
 impl Fight {
@@ -49,31 +61,11 @@ impl Fight {
         for (m, r) in self.members.iter_mut().zip(rotations) {
             m.intros = r.intros();
         }
-        let doubles = rotations.iter().any(|r| !r.doubles.is_empty());
-        self.successors = doubles.then(|| self.successors.take().unwrap_or_default());
-        let n = rotations.len();
-        let mut s = Schedule {
-            f: self,
-            rotations,
-            sections,
-            starts: vec![0],
-            opens_at: 0,
-            closing: false,
-            closer: n - 1,
-            awaiting: 0,
-            close_pending: None,
-            final_from: None,
-            fight_end: None,
-            visited: vec![false; n],
-            doubled: vec![false; n],
-            mained: vec![false; n],
-            cycle_start: 0,
-            swapped: false,
-            fresh: true,
-            handed_back: None,
-        };
-        let end = s.play().map_or(0, |()| s.finish());
-        Sections { starts: s.starts, end }
+        let mut out = Sections { starts: vec![0], end: 0 };
+        let visited = vec![false; rotations.len()];
+        // Where that stops the fight, why is on it.
+        let _ = Schedule { f: self, rotations, visited, swapped: true }.play(sections, &mut out);
+        out
     }
 }
 
@@ -82,59 +74,26 @@ impl Schedule<'_> {
         self.f.fail(why);
         Err(Halt)
     }
-    fn going(&self) -> bool {
-        self.f.section + usize::from(self.closing) < self.sections
-    }
-    fn first_mained(&self) -> bool {
-        self.mained.iter().any(|&m| m)
-    }
 
-    fn play(&mut self) -> Going {
+    fn play(&mut self, sections: usize, out: &mut Sections) -> Going {
         self.open()?;
-        let leader = self.rotations[0];
-        let early = !leader.doubles.is_empty() && !leader.early_openers.is_empty();
-        let opener = if early { self.early_opener(0)? } else { self.opener(0)? };
-        self.run_chain(0, opener)?;
-        if !leader.doubles.is_empty() {
-            return self.play_led_by_double();
-        }
-        for _ in 0..MAX_TRIPS {
-            if !self.going() {
-                return Ok(());
+        let round = round(self.rotations);
+        let leads = Turn { who: 0, early: false, closes: false };
+        let opening = if round[0].who == 0 { None } else { Some(leads) };
+        let mut turns = opening.iter().chain(round.iter().cycle()).peekable();
+        while let Some(&turn) = turns.next() {
+            let outro = self.visit(turn, turns.peek().unwrap().who)?;
+            if turn.closes && out.starts.len() == sections {
+                out.end = self.finish(outro);
+                break;
             }
-            self.visit(self.f.active)?;
-        }
-        self.halt(|_| "the rotations never close their sections".into())
-    }
-    // Every first visit in team order, then every main one.
-    fn play_led_by_double(&mut self) -> Going {
-        let n = self.rotations.len();
-        self.closer = (0..n).rfind(|&i| !self.rotations[i].doubles.is_empty()).unwrap();
-        let mut from = 1;
-        while self.going() {
-            for i in std::mem::take(&mut from)..n {
-                if !self.going() {
-                    break;
-                }
-                let chain = if self.rotations[i].doubles.is_empty() {
-                    self.arrival(i)?
-                } else if std::mem::take(&mut self.swapped) {
-                    self.early_opener(i)?
-                } else {
-                    self.double(i)?.unwrap()
-                };
-                self.run_chain(i, chain)?;
-            }
-            for i in 0..n {
-                if self.going() && !self.rotations[i].doubles.is_empty() {
-                    let chain = self.arrival(i)?;
-                    self.run_chain(i, chain)?;
-                }
+            if turn.closes {
+                self.f.section += 1;
+                out.starts.push(self.f.clock.game_of(self.f.free_at()));
             }
         }
         Ok(())
     }
-
     // The presses before the first visit, each member's up to their swap.
     fn open(&mut self) -> Going {
         let start = |i: usize| {
@@ -147,27 +106,44 @@ impl Schedule<'_> {
         self.f.in_start = true;
         for (k, &(who, steps)) in starts.iter().enumerate() {
             let next = starts.get(k + 1).map_or(0, |s| s.0);
-            self.f.active = who;
-            self.f.to_opener = k + 1 == starts.len();
             let stays = next == who;
-            let steps = if stays { &steps[..steps.len() - 1] } else { steps };
-            self.run(steps, (!stays).then_some(next))?;
+            self.run(who, if stays { &steps[..steps.len() - 1] } else { steps }, next)?;
             if !stays {
                 self.swap_into(next)?;
             }
-            self.f.active = next;
         }
-        (self.f.in_start, self.f.to_opener) = (false, false);
+        self.f.in_start = false;
         Ok(())
     }
+    // A visit to the field, up to whoever comes in next: the Outro it ends on, where it ends on one.
+    fn visit(&mut self, turn: Turn, next: usize) -> Going<Option<usize>> {
+        let who = turn.who;
+        let chain = self.chain(turn)?;
+        if !chain.intros.is_empty() {
+            self.arrive(who)?;
+        }
+        self.f.members[who].visit = Some(chain);
+        let rows = self.run(who, &chain.steps, next)?;
+        let f = &*self.f;
+        let ends = |on: fn(P) -> bool| {
+            rows.clone().rfind(|&row| f.rows[row].who == who && !f.rows[row].queued && on(f.rows[row].press))
+        };
+        // An Outro written as one or a swap can come to either.
+        let (swap, outro) = (ends(|p| p.plain_swap), ends(|p| p.casts(Cast::Outro)));
+        self.swapped = chain.swaps || swap.is_some();
+        if self.swapped {
+            self.swap_into(next)?;
+            return Ok(None);
+        }
+        Ok(outro)
+    }
     // Which of the fight's presses it played.
-    fn run(&mut self, steps: &'static [Step], swap_to: Option<usize>) -> Going<Range<usize>> {
+    fn run(&mut self, who: usize, steps: &'static [Step], next: usize) -> Going<Range<usize>> {
+        (self.f.active, self.f.next) = (who, next);
         let from = self.f.rows.len();
-        let opens_fight = std::mem::take(&mut self.fresh) && !matches!(steps[0].does, Does::Intro);
+        let opens_fight = from == 0 && !matches!(steps[0].does, Does::Intro);
         let steps = if opens_fight { self.rested(steps) } else { steps };
-        self.f.swap_to = swap_to;
         self.f.play(steps);
-        self.f.swap_to = None;
         if self.f.stop.is_some() { Err(Halt) } else { Ok(from..self.f.rows.len()) }
     }
     // A fight starts from rest: a first press written only to lead into the next is left out where that one can open.
@@ -190,19 +166,34 @@ impl Schedule<'_> {
     }
     fn swap_into(&mut self, who: usize) -> Going {
         let (at, ready) = (self.f.free_at(), self.f.members[who].swap_ready_at);
-        if at < ready {
+        if rules::SWAP_COOLDOWN && at < ready {
             return self.halt(|f| format!("{}: swapped back into at frame {at}, before {ready}", f.name(who)));
         }
-        self.arrive(who, at)
+        self.f.active = who;
+        self.arrive(who)
     }
-    fn arrive(&mut self, who: usize, at: i32) -> Going {
-        let until = self.f.members[who].transform_until;
+    fn arrive(&mut self, who: usize) -> Going {
+        let (at, until) = (self.f.free_at(), self.f.members[who].transform_until);
         if at < until {
             return self.halt(|f| format!("{}: comes in at frame {at}, while they transform to {until}", f.name(who)));
         }
         Ok(())
     }
 
+    fn chain(&mut self, Turn { who, early, .. }: Turn) -> Going<&'static Chain> {
+        let r = self.rotations[who];
+        let first = !std::mem::replace(&mut self.visited[who], true);
+        let last = slot(self.rotations, who) == Seat::Last;
+        let lists = |lists: &[(bool, &'static Chains)]| lists.iter().filter(|(on, _)| *on).map(|l| l.1).collect();
+        let openers = if r.openers.is_empty() { &r.first_openers } else { &r.openers };
+        let of: Vec<&'static Chains> = match (self.swapped, early) {
+            (true, true) if !r.early_openers.is_empty() => vec![&r.early_openers],
+            (true, _) => lists(&[(first, &r.first_openers), (true, openers)]),
+            (_, true) => lists(&[(first, &r.first_doubles), (true, &r.doubles)]),
+            _ => lists(&[(first, &r.first_intros), (last, &r.last_intros), (true, &r.mains)]),
+        };
+        if self.swapped { self.opening_on(who, &of) } else { self.opening_intro(who, &of) }
+    }
     // The first of them that opens there, or the only one they could play.
     fn choose(
         &mut self,
@@ -250,224 +241,15 @@ impl Schedule<'_> {
             None => self.halt(|f| format!("{}: no chain opens on a press that can end their last", f.name(who))),
         }
     }
-    fn opener(&mut self, who: usize) -> Going<&'static Chain> {
-        const NONE: &Chains = &Chains::new();
-        let r = self.rotations[who];
-        let first = if self.visited[who] { NONE } else { &r.first_openers };
-        self.opening_on(who, &[first, if r.openers.is_empty() { &r.first_openers } else { &r.openers }])
-    }
-    fn early_opener(&mut self, who: usize) -> Going<&'static Chain> {
-        self.opening_on(who, &[&self.rotations[who].early_openers])
-    }
     fn opening_intro(&mut self, who: usize, lists: &[&'static Chains]) -> Going<&'static Chain> {
         self.f.who = who;
         let intro = self.f.intro(who, self.f.view(who));
         let opens = |c: &Chain| c.intros.iter().any(|p| intro.is_some_and(|i| std::ptr::eq(i, *p)));
         self.choose(who, lists, opens, "the Intro they arrive on")
     }
-    // The first visit of a double Intro, where they have one.
-    fn double(&mut self, who: usize) -> Going<Option<&'static Chain>> {
-        let r = self.rotations[who];
-        if r.doubles.is_empty() {
-            return Ok(None);
-        }
-        let lists: &[&Chains] = if self.visited[who] { &[&r.doubles] } else { &[&r.first_doubles, &r.doubles] };
-        self.opening_intro(who, lists).map(Some)
-    }
-    fn arrival(&mut self, who: usize) -> Going<&'static Chain> {
-        if std::mem::take(&mut self.swapped) {
-            return self.opener(who);
-        }
-        let r = self.rotations[who];
-        let mut lists: Vec<&'static Chains> = Vec::new();
-        if !self.visited[who] {
-            lists.push(&r.first_intros);
-        }
-        if slot(self.rotations, who) == Seat::Last {
-            lists.push(&r.last_intros);
-        }
-        lists.push(&r.mains);
-        self.opening_intro(who, &lists)
-    }
-
-    // The Outro this member wrote among those presses.
-    fn outro_in(&self, rows: Range<usize>, who: usize) -> Option<usize> {
-        rows.rev().find(|&r| {
-            let row = &self.f.rows[r];
-            row.who == who && row.press.casts(Cast::Outro) && !row.queued
-        })
-    }
-    fn place(&mut self, rows: Range<usize>) {
-        if std::mem::take(&mut self.closing) {
-            self.f.section += 1;
-            self.starts.push(self.opens_at);
-        }
-        let section = self.f.section;
-        self.f.rows[rows].iter_mut().for_each(|row| row.section = section);
-    }
-    fn run_chain(&mut self, who: usize, chain: &'static Chain) -> Going {
-        let n = self.rotations.len();
-        self.f.active = who;
-        if let Some(Handoff { from, real, game }) = self.f.handoff.take() {
-            if let (Some(known), Some(from)) = (&mut self.f.successors, from) {
-                known.retain(|(of, _)| !std::ptr::eq(*of, from));
-                known.push((from, who));
-            }
-            if !chain.intros.is_empty() {
-                self.arrive(who, real)?;
-            }
-            self.f.members[who].handoff_at = game;
-        }
-        self.f.hands_back = chain.early;
-        self.visited[who] = true;
-        if !chain.early {
-            if !self.first_mained() {
-                self.cycle_start = who;
-            }
-            self.mained[who] = true;
-        }
-        self.swapped = chain.swaps;
-        let closes = who == self.closer && !chain.early && self.awaiting == 0;
-        let last = closes && self.f.section + 1 >= self.sections;
-        self.f.members[who].visit = Some(chain);
-        let everybody = self.mained.iter().all(|&m| m);
-        let mut to = (who + 1) % n;
-        for _ in 0..n {
-            if !self.mained[to] || to == self.cycle_start && everybody || to == who {
-                break;
-            }
-            to = (to + 1) % n;
-        }
-        let rows = self.run(&chain.steps, Some(to))?;
-        self.f.hands_back = false;
-        // An Outro written as one or a swap can come to either.
-        let swapped = |r: usize| {
-            let row = &self.f.rows[r];
-            row.who == who && row.press.plain_swap && !row.queued
-        };
-        self.swapped |= rows.clone().any(swapped);
-        if last && !self.swapped {
-            let known = self.f.successors.is_none() || self.f.successor(who).is_some();
-            self.final_from = known.then_some(who);
-        }
-        if self.swapped {
-            let real = self.f.free_at();
-            let game = self.f.clock.game_of(real);
-            self.swap_into(to)?;
-            self.f.active = to;
-            self.f.members[to].handoff_at = game;
-            self.f.handoff = Some(Handoff { from: Some(chain), real, game });
-        }
-        let outro = self.outro_in(rows.clone(), who);
-        self.place(rows);
-        let handed = self.f.members[self.f.active].handoff_at;
-        if closes && !self.swapped && !last && outro.is_some() {
-            self.closing = true;
-            self.opens_at = handed;
-        } else if who == self.closer && !chain.early {
-            if self.f.section + 1 >= self.sections && !last && !self.swapped {
-                self.fight_end = self.fight_end.or(outro);
-            }
-            self.opens_at = self.f.clock.game_of(self.f.free_at());
-            if self.awaiting > 0 {
-                self.close_pending = Some(outro.map(|_| handed));
-            } else {
-                self.closing = true;
-            }
-        }
-        Ok(())
-    }
-    fn close_if_pending(&mut self) {
-        if self.awaiting > 0 {
-            return;
-        }
-        if let Some(opens) = self.close_pending.take() {
-            self.closing = true;
-            self.opens_at = opens.unwrap_or(self.opens_at);
-        }
-    }
-
-    // A first visit that ends on a swap back to whoever gave the Intro, who then plays on.
-    fn swap_back(&mut self, who: usize, chain: &'static Chain, giver: usize) -> Going {
-        self.doubled[who] = true;
-        self.f.active = who;
-        self.f.members[who].visit = Some(chain);
-        self.f.hands_back = true;
-        if let Some(handoff) = self.f.handoff {
-            self.arrive(who, handoff.real)?;
-        }
-        let rows = self.run(&chain.steps, Some(giver))?;
-        self.place(rows);
-        self.f.hands_back = false;
-        self.swap_into(giver)?;
-        self.f.active = giver;
-        let opener = self.opener(giver)?;
-        self.run_chain(giver, opener)
-    }
-    fn visit(&mut self, who: usize) -> Going {
-        let n = self.rotations.len();
-        let from = self.handed_back.take();
-        let next = (who + 1) % n;
-        if self.mained[who] {
-            if who != self.cycle_start || !self.mained.iter().all(|&m| m) {
-                self.f.active = next;
-                return Ok(());
-            }
-            self.mained.fill(false);
-        }
-        let mut giver = from.unwrap_or((who + n - 1) % n);
-        let owes = |i: usize| {
-            let leaves = |c: &&'static Chain| !c.swaps;
-            !self.mained[i] && !self.doubled[i] && self.rotations[i].doubles.first().is_some_and(leaves)
-        };
-        let paired = self.first_mained() && owes(who) && owes(next);
-        // A first visit that ends on an Outro waits for the round's opening visit; one that swaps may go before it.
-        let ahead = if !self.mained[next] && !paired { self.double(next)? } else { None };
-        if let Some(chain) = ahead.filter(|c| (self.first_mained() || c.swaps) && !self.doubled[next]) {
-            if chain.swaps {
-                return self.swap_back(next, chain, who);
-            }
-            self.doubled[next] = true;
-            self.run_chain(next, chain)?;
-            giver = next;
-        }
-        if let Some(chain) = self.double(who)?.filter(|c| c.swaps && !self.doubled[who] && !self.mained[who]) {
-            self.swap_back(who, chain, giver)?;
-        }
-        let own = if self.first_mained() { self.double(who)? } else { None };
-        let mut waited = false;
-        if let Some(chain) = own.filter(|c| !c.swaps && !self.doubled[who]) {
-            self.doubled[who] = true;
-            self.run_chain(who, chain)?;
-            self.handed_back = Some(who);
-            self.f.active = if paired || self.mained[giver] && giver != next { next } else { giver };
-            self.mained[who] = false;
-            self.awaiting += 1;
-            waited = true;
-            while self.f.active != who && !self.mained[who] && self.going() {
-                self.visit(self.f.active)?;
-            }
-            self.awaiting -= 1;
-            if self.mained[who] {
-                self.close_if_pending();
-                return Ok(());
-            }
-        }
-        self.doubled[who] = false;
-        let chain = self.arrival(who)?;
-        self.run_chain(who, chain)?;
-        if waited {
-            self.close_if_pending();
-        }
-        Ok(())
-    }
 
     // Lands what is still on its way as the last member leaves; the fight's last game frame.
-    fn finish(&mut self) -> i32 {
-        let section = self.f.section;
-        let from = self.f.rows.iter().position(|row| row.section == section).unwrap_or(0);
-        let all = from..self.f.rows.len();
-        let outro = self.fight_end.or_else(|| self.outro_in(all, self.final_from?));
+    fn finish(&mut self, outro: Option<usize>) -> i32 {
         let played = self.f.rows.len();
         let cutoff = outro.map_or_else(|| self.f.free_at(), |r| self.f.rows[r].at);
         let end = self.f.clock.game_of(cutoff);
@@ -478,15 +260,8 @@ impl Schedule<'_> {
 }
 
 impl Fight {
-    // Who comes in after this member's visit, as the last fight had it.
-    pub(super) fn successor(&mut self, who: usize) -> Option<usize> {
-        let visit = self.members[who].visit?;
-        let next = self.successors.as_ref()?.iter().find(|(of, _)| std::ptr::eq(*of, visit)).map(|(_, next)| *next);
-        self.successor_missed |= next.is_none();
-        next
-    }
     // The press a swap in would open on, or none where they are still on the field.
-    pub(super) fn swap_in_now(&self, who: usize) -> Option<super::action::P> {
+    pub(super) fn swap_in_now(&self, who: usize) -> Option<P> {
         self.swap_in(who, self.stand_left().or(Position::Grounded))
     }
     // How whoever acted last stands, for who comes in.

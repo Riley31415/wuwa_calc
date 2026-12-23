@@ -1,6 +1,6 @@
 use crate::engine::prelude::*;
 
-const STAND_UP: i32 = 10;
+pub const STAND_UP: i32 = 10;
 const ECHO_CAST: Action = Action { cast: Cast::Echo, kind: ECHO, cast_priority: 5, ..ACTION };
 
 // The resonator turns into it. `morph`: the first frame anything but a dodge comes out, where not its end.

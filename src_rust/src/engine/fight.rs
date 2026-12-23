@@ -1,22 +1,18 @@
-use std::fmt;
-
-use super::action::{Action, DESPAWN_TIME, FULL_CONCERTO, NEVER, P, Shot, Timing};
-use super::clock::Clock;
-use super::cooldowns::Spent;
-use super::damage::Hit;
+use super::action::{Action, FULL_CONCERTO, NEVER, P, Shot, Timing};
+use super::clock::{Clock, Ticked};
 use super::frames::Kind;
 use super::gauges::{Bars, Regen};
-use super::gear::{Change, Convert, Duration, G, Holder, Hook, NOTHING, Stacks, phase};
-use super::pool::{Held, Pool};
+use super::gear::{Change, Convert, Duration, G, Held, Holder, Hook, NOTHING, Pool, Stacks, phase};
+use super::mechanics::Placed;
 use super::resonator::{Moves, Resonator};
-use super::rotation::Chain;
+use super::rotation::{Chain, Step, Steps, WAIT};
+use super::rules;
+use super::run::Watch;
 use super::stamina::Stamina;
 use super::stats::*;
-use super::steps::{Does, Steps, WAIT};
-use super::ticks::Ticked;
 use super::trace::Trace;
-use super::tunebreak::Placed;
-use super::watch::Watch;
+use super::valid::Spent;
+use std::fmt;
 
 // Which of a press's moments runs: all of it at once, or its cast, one bullet, its end.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -33,8 +29,8 @@ pub enum Reason {
     Swap,
     NoSwap,
     SwapCooldown,
-    Input,
     Concerto,
+    Input,
     Cooldown(P),
     Before(P),
     Hit(P),
@@ -63,8 +59,8 @@ impl fmt::Display for Reason {
             Reason::Swap => write!(to, "Swap"),
             Reason::NoSwap => write!(to, "No-swap frames"),
             Reason::SwapCooldown => write!(to, "Swap cooldown"),
-            Reason::Input => write!(to, "Input"),
             Reason::Concerto => write!(to, "Concerto"),
+            Reason::Input => write!(to, "Input"),
             Reason::Cooldown(p) => write!(to, "{}'s cooldown", p.action.label),
             Reason::Before(p) => write!(to, "{}", p.name),
             Reason::Hit(p) => write!(to, "{} to hit", p.name),
@@ -85,29 +81,24 @@ pub struct Timed {
     pub due: i32,
     pub does: Due,
     pub who: usize,
+    // The press it is a part of, where it isn't one of its own.
     pub row: Option<usize>,
-    pub away: bool,
-    pub triggered: bool,
-    // Its press plays on behind whoever swapped in.
-    pub behind: bool,
-    pub cast_at: i32,
+    // How much later the hits of one of its own land.
+    pub shift: i32,
     // The gear whose hook asked for it.
     pub by: Option<G>,
 }
-// Set to play behind the next press, moved by the motion stop that one makes.
-#[derive(Clone, Copy)]
-pub struct Behind {
-    pub action: &'static Action,
-    pub who: usize,
-    pub at: i32,
-    pub by: G,
+impl Timed {
+    // A part of an Outro, with nobody on the field.
+    pub fn away(&self) -> bool {
+        self.row.is_some() && matches!(self.does, Due::Play(p, _) if p.cast == Cast::Outro)
+    }
+    pub fn is_end(&self) -> bool {
+        matches!(self.does, Due::Play(_, Part::End))
+    }
 }
-#[derive(Clone, Copy)]
-pub struct Handoff {
-    pub from: Option<&'static Chain>,
-    pub real: i32,
-    pub game: i32,
-}
+
+const DESPAWN_TIME: i32 = 18;
 
 pub struct Played {
     pub press: P,
@@ -116,8 +107,11 @@ pub struct Played {
     pub section: usize,
     // Hits of its own still to land.
     pub pending: usize,
-    // Queued by a hook, not written.
+    // Asked for by a hook, not written; and played beside the fight.
     pub queued: bool,
+    pub triggered: bool,
+    // Plays on behind whoever swapped in.
+    pub behind: bool,
     // The next press came out of it, before or as it ended.
     pub cut: bool,
 }
@@ -140,10 +134,10 @@ pub struct Member {
     pub playing: Option<usize>,
     pub ends_at: i32,
     pub fades: bool,
-    pub handoff_at: i32,
+    // The frame a swap back to them comes off cooldown.
+    pub swap_ready_at: i32,
     // Its transform holds the field until then: nobody may come in.
     pub transform_until: i32,
-    pub swap_ready_at: i32,
     pub regen: Regen,
     // Its innate and its main echo's stats, which nothing in a fight changes.
     pub stats: Vec<StatLine>,
@@ -178,9 +172,8 @@ impl Member {
             playing: None,
             ends_at: -NEVER,
             fades: false,
-            handoff_at: -1,
-            transform_until: -NEVER,
             swap_ready_at: -NEVER,
+            transform_until: -NEVER,
             regen: Regen::default(),
             stats,
             constants: Vec::new(),
@@ -190,17 +183,10 @@ impl Member {
         }
     }
     pub fn stands_at(&self, real: i32) -> bool {
-        real < self.ends_at + if self.fades { DESPAWN_TIME } else { 0 }
+        real < self.ends_at + if rules::FADE && self.fades { DESPAWN_TIME } else { 0 }
     }
 }
 
-// Lists a fight fills over and over.
-#[derive(Default)]
-pub(super) struct Scratch {
-    pub ticks: Vec<Ticked>,
-    pub due: Vec<Timed>,
-    pub frames: Vec<u8>,
-}
 struct Count {
     gear: G,
     by: usize,
@@ -224,14 +210,15 @@ pub struct Fight {
     pub rows: Vec<Played>,
     // Those pressed after the frame the fight ends on.
     pub past_end: std::ops::Range<usize>,
-    pub hits: Vec<Hit>,
+    pub hits: Vec<Landed>,
     pub converted: Vec<(&'static Convert, f64)>,
     pub section: usize,
     pub offtune: f64,
     pub stamina: Stamina,
     // On their way to who comes in next.
     handed: Vec<(Holder, G)>,
-    pub(super) behind: Vec<Behind>,
+    // To play behind the next press, moved by the motion stop that one makes.
+    pub(super) behind: Vec<Timed>,
     // Why it can't be played on.
     pub stop: Option<String>,
     pub log: Option<Vec<String>>,
@@ -243,24 +230,17 @@ pub struct Fight {
     pub presser: Option<usize>,
     pub last_actor: Option<usize>,
     pub last_own: Option<usize>,
-    pub swap_paid: bool,
     pub break_cut: bool,
     pub(super) watch: Option<Box<Watch>>,
-    pub wait_cut: Option<(Wait, i32)>,
-    // How much later the last press's motion stop left everybody off field.
-    pub(super) shifted: i32,
+    pub wait_cut: Option<Wait>,
     pub neutral: bool,
     pub no_swap_until: i32,
-    // Who comes in on the next swap, and which way round the team an Outro hands over.
-    pub swap_to: Option<usize>,
-    pub hands_back: bool,
-    // In the presses before the first visit, and in the last of them.
+    // The input of the swap under way has had its frames.
+    pub(super) swap_paid: bool,
+    // Who comes in once whoever is active leaves.
+    pub next: usize,
+    // In the presses before the first visit.
     pub in_start: bool,
-    pub to_opener: bool,
-    pub(super) handoff: Option<Handoff>,
-    // Which visit came after which, where a double Intro makes that more than going round the team.
-    pub successors: Option<Successors>,
-    pub successor_missed: bool,
     pub placed: Option<Placed>,
 
     // What the running hook reads: its holder, its gear and stacks, the press and which part of it.
@@ -282,11 +262,12 @@ pub struct Fight {
     pub gained: Bars,
     pub gaining: bool,
     pub in_hit: bool,
-    // Each on a member, or on whoever holds the field.
-    pub queued: Vec<(Does, Option<usize>, Option<G>)>,
+    // Asked for by the running hooks.
+    pub queued: Vec<Timed>,
     // Those still to run, the innermost phase's on top.
     pub(super) hooks: Vec<Held>,
-    pub(super) scratch: Scratch,
+    // Emptied after every use, and kept to be filled again.
+    pub(super) ticked: Vec<Ticked>,
     inflicted: Vec<Count>,
     consumed: Vec<Count>,
     // How much each gear lets the enemy hold of another past its own cap.
@@ -296,7 +277,6 @@ pub struct Fight {
     echoes: Vec<(usize, G, &'static Action)>,
 }
 const NOBODY: u8 = u8::MAX;
-pub type Successors = Vec<(&'static Chain, usize)>;
 
 impl Fight {
     pub fn new(members: Vec<Member>) -> Fight {
@@ -357,10 +337,6 @@ impl Fight {
     pub fn is_type(&self, tag: Tag) -> bool {
         self.bullet.is_some() && tag.tags(self.word)
     }
-    // Makes the running hit this type or subtype, for all that asks and pays after.
-    pub fn retype(&mut self, tag: Tag) {
-        self.word = tag.over(self.word);
-    }
     pub fn hit(&self) -> Option<&'static Shot> {
         self.bullet.map(|n| &self.press.shots[n])
     }
@@ -402,17 +378,15 @@ impl Fight {
     pub fn forte(&self, bar: usize) -> f64 {
         self.me().bars.0[Kind::Concerto as usize + bar]
     }
+    pub fn add_stamina(&mut self, n: f64) {
+        if rules::STAMINA {
+            self.stamina.add(self.clock.game, n);
+        }
+    }
     pub fn set_forte(&mut self, bar: usize, to: f64) {
         let was = self.traced_bars();
         self.members[self.who].bars.0[Kind::Concerto as usize + bar] = to;
         self.trace_loose(was);
-    }
-    pub fn add_stamina(&mut self, n: f64) {
-        self.stamina.add(self.clock.game, n);
-    }
-    pub fn next_out(&self) -> usize {
-        let n = self.team();
-        (self.active + if self.hands_back { n - 1 } else { 1 }) % n
     }
 
     pub fn stacks_on(&self, on: usize, gear: G) -> i32 {
@@ -523,12 +497,8 @@ impl Fight {
             Duration::Frames(frames) => frames,
             Duration::By(frames) => frames(self, stacks),
         };
-        let pool = &mut self.pools[on];
-        if self.in_hit && stacks != held {
-            pool.keep();
-        }
         let expires = (frames > 0).then_some(self.clock.game + frames);
-        pool.set(gear, stacks, expires);
+        self.pools[on].set(gear, stacks, expires);
         self.next_expiry = self.next_expiry.min(expires.unwrap_or(NEVER));
         if held == 0 && gear.phases() & phase::CONSTANT != 0 {
             self.constants_changed();
@@ -571,9 +541,6 @@ impl Fight {
         if !self.pools[on].has(gear) {
             return;
         }
-        if self.in_hit {
-            self.pools[on].keep();
-        }
         self.pools[on].remove(gear);
         if gear.phases() & phase::CONSTANT != 0 {
             self.constants_changed();
@@ -611,9 +578,6 @@ impl Fight {
         if left <= 0 {
             self.revoke_on(on, gear);
             return;
-        }
-        if self.in_hit {
-            self.pools[on].keep();
         }
         self.pools[on].set(gear, left, None);
     }
@@ -677,7 +641,7 @@ impl Fight {
     pub fn queue_on(&mut self, who: usize, action: &'static Action) {
         match self.tick_at {
             Some(at) => self.schedule(at, Due::Play(action.press(), Part::Whole), who),
-            None => self.queued.push((Does::Press(action), Some(who), Some(self.gear))),
+            None => self.queued.push(self.timed(self.clock.real, Due::Play(action.press(), Part::Whole), who)),
         }
     }
     // So many frames after its cast, or after the tick that asks.
@@ -686,10 +650,11 @@ impl Fight {
     }
     // On whoever holds the field once the last press is done.
     pub fn queue_on_field(&mut self, action: &'static Action) {
-        self.queued.push((Does::Press(action), None, Some(self.gear)));
+        self.steps.put_back(Step { gear: Some(self.gear), ..action.step() });
     }
     pub fn queue_behind_next(&mut self, who: usize, action: &'static Action) {
-        self.behind.push(Behind { action, who, at: self.tick_at.unwrap_or(self.cast_at), by: self.gear });
+        let at = self.tick_at.unwrap_or(self.cast_at);
+        self.behind.push(self.timed(at, Due::Play(action.press(), Part::Whole), who));
     }
     // Runs as this resonator: at once, or as a moment of its own where a tick asks.
     pub fn do_as(&mut self, who: usize, hook: Hook) {
@@ -725,12 +690,14 @@ impl Fight {
     pub fn send_others_off(&mut self) {
         let (now, who) = (self.clock.real, self.who);
         for other in (0..self.team()).filter(|&i| i != who) {
-            let ends = |t: &Timed| t.behind && t.who == other && t.due > now;
-            let rows: Vec<_> = self.timed.iter().filter(|t| ends(t)).map(|t| t.row).collect();
-            for row in rows {
-                self.drop_unspawned(row, now);
+            let mut left = Vec::new();
+            for t in self.timed.iter_mut().filter(|t| t.is_end() && t.who == other && t.due > now) {
+                if self.rows[t.row.unwrap()].behind {
+                    left.push(t.row);
+                    t.due = now;
+                }
             }
-            self.timed.iter_mut().filter(|t| ends(t)).for_each(|t| t.due = now);
+            left.into_iter().for_each(|row| self.drop_unspawned(row, now));
             self.timed.sort_by_key(|t| t.due);
             let m = &mut self.members[other];
             m.ends_at = m.ends_at.min(now);
@@ -743,18 +710,10 @@ impl Fight {
     }
 
     pub(super) fn schedule(&mut self, due: i32, does: Due, who: usize) {
-        let by = Some(self.gear);
-        self.insert(Timed {
-            due,
-            does,
-            who,
-            row: None,
-            away: false,
-            triggered: false,
-            behind: false,
-            cast_at: due,
-            by,
-        });
+        self.insert(self.timed(due, does, who));
+    }
+    fn timed(&self, due: i32, does: Due, who: usize) -> Timed {
+        Timed { due, does, who, row: None, shift: 0, by: Some(self.gear) }
     }
     pub(super) fn insert(&mut self, timed: Timed) {
         let at = self.timed.partition_point(|t| t.due <= timed.due);

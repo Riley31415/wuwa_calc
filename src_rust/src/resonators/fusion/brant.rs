@@ -1,5 +1,3 @@
-use std::slice::from_ref;
-
 use crate::echoes::jinzhou::{MOLTEN_RIFT, NM_INFERNO_RIDER, NM_INFERNO_RIDER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{DRAGON_OF_DIRGE, DRAGON_OF_DIRGE_MAINSLOT, TIDEBREAKING};
@@ -8,7 +6,7 @@ use crate::engine::prelude::*;
 use crate::matrix_stats;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::LUMINGLOSS;
-use crate::weapons::standard::{BLOODPACTS_PLEDGE, EMERALD_OF_GENESIS, LASER_SHEARER};
+use crate::weapons::standard::{BLOODPACTS_PLEDGE_R5, EMERALD_OF_GENESIS, LASER_SHEARER};
 use crate::weapons::sword::UNFLICKERING_VALOR;
 
 const BRANT_ACTION: Action = Action { element: FUSION, scaling: Scaling::Atk, ..ACTION };
@@ -403,7 +401,7 @@ static BRANT_RESONATOR: Resonator = Resonator {
 
 const BRANT_BUILD: Loadout = Loadout {
     resonator: &BRANT_RESONATOR,
-    weapons: &[&UNFLICKERING_VALOR, &EMERALD_OF_GENESIS, &LASER_SHEARER, from_ref(&BLOODPACTS_PLEDGE[4]), &LUMINGLOSS],
+    weapons: &[&UNFLICKERING_VALOR, &EMERALD_OF_GENESIS, &LASER_SHEARER, &BLOODPACTS_PLEDGE_R5, &LUMINGLOSS],
     sets: &[five(&DRAGON_OF_DIRGE_MAINSLOT, &TIDEBREAKING), five(&NM_INFERNO_RIDER_MAINSLOT, &MOLTEN_RIFT)],
     mainstats: || main_options(&[Main::CR4, Main::CD4, Main::ER3, Main::Fusion3, Main::ATK1]),
     substats: || substats([Sub::CritDmg, Sub::CritRate, Sub::Er, Sub::Basic, Sub::AtkPct, Sub::FlatAtk]),

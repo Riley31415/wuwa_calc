@@ -165,7 +165,7 @@
 </div>
 
 <script type="module">
-  import { wireThemeToggle } from "../dist/src/page/ui/theme.js";
+  import { wireThemeToggle } from "../dist/tools/page/ui/theme.js";
   wireThemeToggle();
   const root = document.documentElement;
   const kit = document.getElementById("kit");
@@ -176,7 +176,7 @@
         : getComputedStyle(root).getPropertyValue(el.dataset.var).trim();
     }
   };
-  const { RESONATOR_HUE } = await import("../dist/src/page/model.js");
+  const { RESONATOR_HUE } = await import("../dist/tools/page/model.js");
   const pick = document.getElementById("kitPick");
   pick.innerHTML = [...RESONATOR_HUE].sort(([a], [b]) => a.localeCompare(b))
     .map(([name, hue]) => `<option value="${hue}">${name}</option>`).join("");

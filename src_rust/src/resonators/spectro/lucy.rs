@@ -4,6 +4,7 @@ use crate::echoes::lahairoi::{ADAM_SMASHER_MAINSLOT, NEONLIGHT_LEAP, REEL, SHATT
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::gear::{Loaded, keep};
 use crate::solve::loadout::{LOADOUT, Loadout, mixed};
 use crate::weapons::battlepass::SOLAR_FLAME;
 use crate::weapons::pistol::SPECTRAL_TRIGGER;
@@ -575,19 +576,21 @@ pub static LUCY_RESONATOR: Resonator = Resonator {
     ..RESONATOR
 };
 
-static ADAM_SMASHER_LUCY: Action = Action {
-    label: "Adam Smasher",
-    mainslot: Some(&ADAM_SMASHER_MAINSLOT.gear),
-    cooldown: Some(60 * 20),
-    input_priority: 1,
-    holds: &[&LUCY_RESONATOR.gear],
-    element: SPECTRO,
-    scaling: Scaling::Atk,
-    bullets: &[Bullet { mv: Some(27360.0), gives: &[(Energy, 380.0)], ..BULLET }],
-    ..INSTA_SUMMON
-};
+static ADAM_SMASHER_LUCY: Loaded<Action> = Loaded::new(|| {
+    keep(Action {
+        label: "Adam Smasher",
+        mainslot: Some(&ADAM_SMASHER_MAINSLOT.gear),
+        cooldown: Some(60 * 20),
+        input_priority: 1,
+        holds: const { &[&LUCY_RESONATOR.gear] },
+        element: SPECTRO,
+        scaling: Scaling::Atk,
+        bullets: const { &[Bullet { mv: Some(27360.0), gives: &[(Energy, 380.0)], ..BULLET }] },
+        ..INSTA_SUMMON
+    })
+});
 
-const SMASHER: (&Sonata, i32) = (&SHATTERED_DREAMS, 1);
+const SMASHER: (&Loaded<Sonata>, i32) = (&SHATTERED_DREAMS, 1);
 pub static LUCY: Loadout = Loadout {
     id: 15111,
     resonator: &LUCY_RESONATOR,

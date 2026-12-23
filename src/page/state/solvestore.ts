@@ -110,7 +110,7 @@ export async function loadShipped(f: Filters): Promise<void> {
     shippedFiles.add(file);
     try {
       // "no-cache" still caches: it revalidates, and an unchanged file is a 304
-      const res = await fetch(`./dist/solves/${file}`, { cache: "no-cache" });
+      const res = await fetch(`./solves/${file}`, { cache: "no-cache" });
       if (!res.ok) continue;
       const saved = unpack((await res.json()) as PackedSave);
       const moved = movedTeams(saved.solves);
@@ -154,7 +154,7 @@ export async function loadSolves(): Promise<void> {
       buildStamp = `dev:${dev.global}`;
       kitStamps = dev.kits;
     } else {
-      const idx = await fetch("./dist/solves/index.json", { cache: "no-cache" });
+      const idx = await fetch("./solves/index.json", { cache: "no-cache" });
       if (!idx.ok) return;
       const meta = (await idx.json()) as { stamp: string; states: Record<string, string | string[]>; };
       buildStamp = meta.stamp;

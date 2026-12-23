@@ -9,7 +9,7 @@ import { wireSourcePanels } from "./ui/panels.js";
 import { renderComparison } from "./table/table.js";
 import { onRefresh } from "./table/tableactions.js";
 import { watchTeamLinks } from "./ui/banners.js";
-import { wirePeebToggle } from "./ui/icons.js";
+import { wirePeebToggle } from "./ui/portraits.js";
 import { wireThemeToggle } from "./ui/theme.js";
 import { overlayHide, barReset, ensureBestPicks, redrawWaits } from "./state/loading.js";
 import { showError } from "./ui/errors.js";

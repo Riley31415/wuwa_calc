@@ -24,7 +24,7 @@ pub fn solve(asked: &str, progress: &mut dyn FnMut(f64)) -> String {
             let builds = request::builds(&asked)?;
             let holds = break_plan(&builds);
             let run = Fights { holds: holds.as_deref(), traced: true, ..Fights::default() }.run(&builds)?;
-            return Ok(report::report(run.traced.as_ref().unwrap()));
+            return Ok(report::report(&run));
         }
         let (team, filters) = (request::team(&asked["team"])?, request::filters(&asked["filters"])?);
         let known = if asked["picks"].is_null() { None } else { Some(request::picks(&asked["picks"])?) };

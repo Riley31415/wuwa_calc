@@ -6,9 +6,10 @@ use crate::engine::fight::{Fight, Part, Wait};
 use crate::engine::frames::Kind;
 use crate::engine::gauges::Bars;
 use crate::engine::gear::G;
+use crate::engine::mechanics::TUNE_BREAK;
 use crate::engine::stats::{Input, Position};
 use crate::engine::trace::{Moment, Moved, Pressed, Rosters, Shown, Source, Trace, When};
-use crate::engine::tunebreak::TUNE_BREAK;
+use crate::solve::team::Run;
 
 // Everything said more than once, by its place in a list.
 #[derive(Default)]
@@ -404,8 +405,20 @@ fn pressed(p: P) -> Value {
     })
 }
 
+// The constant ER a member wears and the least that fills every Liberation, with what filled the one that asks for it.
+fn energy(f: &Fight, trace: &Trace, who: usize, (worn, need): (f64, f64)) -> Value {
+    let m = &f.members[who];
+    let supplied = m.regen.tightest(m.resonator.max_energy).map(|at| &trace.supplied[who][at]);
+    let filled = supplied.map(|by| {
+        let [hits, flat, spent] = [by.hits, by.flat, by.spent].map(number);
+        json!({ "hits": hits, "flat": flat, "shared": numbers(&by.shared), "spent": spent })
+    });
+    json!({ "worn": number(worn), "need": number(need), "filled": filled })
+}
+
 // A traced fight, press by press.
-pub fn report(f: &Fight) -> Value {
+pub fn report(run: &Run) -> Value {
+    let f = run.traced.as_ref().expect("a traced run");
     let trace = f.trace.as_ref().expect("a traced fight");
     let report = Report::new(f, trace);
     let mut said = Said::default();
@@ -420,6 +433,7 @@ pub fn report(f: &Fight) -> Value {
     let sections: Vec<Vec<Value>> = report.lines().iter().map(|lines| lines.iter().map(line).collect()).collect();
     json!({
         "members": f.members.iter().map(|m| m.resonator.name).collect::<Vec<_>>(),
+        "energy": run.er.iter().enumerate().map(|(who, &er)| energy(f, trace, who, er)).collect::<Value>(),
         "presses": said.presses.iter().map(|p| pressed(p)).collect::<Vec<_>>(),
         "texts": said.texts,
         "rows": rows,

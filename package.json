@@ -2,7 +2,7 @@
   "name": "wuwa_calc",
   "version": "1.0.0",
   "private": true,
-  "description": "Phrololab, a Wuthering Waves damage calculator: tsc compiles src/, esbuild bundles it into dist/bundle/ for the pages.",
+  "description": "Phrololab, a Wuthering Waves damage calculator: esbuild bundles src/ into dist/site/, src_rust/ solves the teams into shipped/.",
   "type": "module",
   "scripts": {
     "build": "tsc && npm run bundle",
@@ -10,8 +10,10 @@
     "dev": "python tools/dev.py",
     "check": "node tools/build/check.mjs",
     "wrap": "node tools/build/wrap.cjs",
-    "precompute": "\"%USERPROFILE%\\tools\\node-v24.21.0-win-x64\\node.exe\" dist/src/solve/precompute.js",
-    "bundle": "node -e \"require('node:fs').rmSync('dist/bundle',{recursive:true,force:true})\" && esbuild dist/src/page/index.js dist/src/page/team.js dist/src/page/tierlist.js dist/src/page/resonators.js dist/src/page/account.js dist/src/page/insights.js dist/src/solve/solver.js --bundle --splitting --format=esm --minify --sourcemap --outdir=dist/bundle --entry-names=[name] && node tools/build/stamp.mjs"
+    "wasm": "cargo rustc --manifest-path src_rust/Cargo.toml --release --target wasm32-unknown-unknown --lib --crate-type cdylib && node -e \"require('node:fs').cpSync('src_rust/target/wasm32-unknown-unknown/release/phrololab.wasm','shipped/wasm/phrololab.wasm')\"",
+    "precompute": "node tools/build/shipped.mjs make",
+    "shipped": "node tools/build/shipped.mjs check",
+    "bundle": "node -e \"require('node:fs').rmSync('dist/site/bundle',{recursive:true,force:true})\" && esbuild src/page/index.ts src/page/team.ts src/page/tierlist.ts src/page/resonators.ts src/page/account.ts src/page/insights.ts src/page/state/rustworker.ts src/solve/solver.ts --bundle --splitting --format=esm --minify --sourcemap --outdir=dist/site/bundle --entry-names=[name] && node tools/build/stamp.mjs"
   },
   "repository": {
     "type": "git",

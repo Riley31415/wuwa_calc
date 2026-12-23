@@ -1,5 +1,3 @@
-use std::slice::from_ref;
-
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT,
     MOONLIT_CLOUDS, REJUVENATING_GLOW,
@@ -10,7 +8,7 @@ use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::FEATHER_EDGE;
-use crate::weapons::standard::{BLOODPACT_AERO_AMP, BLOODPACTS_PLEDGE};
+use crate::weapons::standard::{BLOODPACT_AERO_AMP, BLOODPACTS_PLEDGE, BLOODPACTS_PLEDGE_R5};
 
 const ROVER_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
 const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..ROVER_ACTION };
@@ -309,7 +307,7 @@ pub static ROVER_AERO_RESONATOR: Resonator = Resonator {
 pub static ROVER_AERO: Loadout = Loadout {
     id: 14061,
     resonator: &ROVER_AERO_RESONATOR,
-    weapons: &[from_ref(&BLOODPACTS_PLEDGE[4]), &FEATHER_EDGE],
+    weapons: &[&BLOODPACTS_PLEDGE_R5, &FEATHER_EDGE],
     sets: &[
         five(&FALLACY_MAINSLOT, &REJUVENATING_GLOW),
         five(&BELL_BORNE_GEOCHELONE_MAINSLOT, &REJUVENATING_GLOW),

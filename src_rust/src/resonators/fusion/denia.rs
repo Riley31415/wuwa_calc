@@ -3,6 +3,7 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{CLAWPRINT, LIONESS_OF_GLORY, LIONESS_OF_GLORY_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::gear::Weapons;
 use crate::resonators::aero::qingxiao::QINGXIAO_RESONATOR;
 use crate::resonators::fusion::aemeath::AEMEATH_RESONATOR;
 use crate::resonators::spectro::luuk::LUUK_RESONATOR;
@@ -25,10 +26,10 @@ static BREAKDOWN_FORM: Gear = Gear {
         if let Some(hit) = f.hit().filter(|hit| hit.mv > 0.0)
             && spends_void(f)
         {
-            f.retype(LIBERATION);
             f.gain(&[(Forte2, hit.gives[Forte2])]);
         }
     }),
+    retypes: Some((Trigger::If(spends_void), LIBERATION)),
     stats: &[(MulMv, 50.0, ANY)],
     when: Trigger::If(spends_void),
     ..BUFF
@@ -577,11 +578,7 @@ static S3: Gear = Gear {
     name: "Denia S3: Through Dark and Wind, the Erlking Follows",
     on_start: Some(|f| f.set_forte(1, 100.0)),
     at_start: &[Change { gives: &[own(&DARK_CORE).n(5)], ..CHANGE }],
-    on_hit: Some(|f| {
-        if f.hit().is_some_and(|hit| hit.mv > 0.0) && SPENDS_FULL_CORE.met(f) {
-            f.retype(LIBERATION);
-        }
-    }),
+    retypes: Some((SPENDS_FULL_CORE, LIBERATION)),
     pays: &[
         Pay { when: Trigger::Action(&[&FINAL_ACT_BREAKDOWN]), stats: &[(MulMv, 80.0, ANY)], ..PAY },
         Pay {
@@ -697,7 +694,7 @@ pub static DENIA_RESONATOR: Resonator = Resonator {
     ..RESONATOR
 };
 
-const WEAPONS: &[&[Weapon]] = &[&FORGED_DWARF_STAR, &COSMIC_RIPPLES, &BOSON_ASTROLABE, &STRINGMASTER, &AUGMENT];
+const WEAPONS: &[&Weapons] = &[&FORGED_DWARF_STAR, &COSMIC_RIPPLES, &BOSON_ASTROLABE, &STRINGMASTER, &AUGMENT];
 const SEQUENCES: &[G] = &[&S1, &S2, &S3, &S4, &S5, &S6];
 fn visit(basics: Vec<Word>, echoes: Vec<Word>) -> Vec<Word> {
     let nuke = rotation![BANISH1, BANISH2, FINAL_ACT_BREAKDOWN];

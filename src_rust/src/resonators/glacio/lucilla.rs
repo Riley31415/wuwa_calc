@@ -208,11 +208,7 @@ const OBLIVIONS: Trigger = Trigger::Any(&[OBLIVION_ECHOES, OBLIVION_CHAFES]);
 static MODE_ECHO: Gear = Gear { name: "Resonance Mode - Echo", ..PIECE };
 static MODE_CHAFE: Gear = Gear {
     name: "Resonance Mode - Glacio Chafe",
-    on_hit: Some(|f| {
-        if f.runs_any(&[&CLEAR_AS_DAY, &LETTING_IT_GO]) {
-            f.retype(BASIC);
-        }
-    }),
+    retypes: Some((Trigger::Action(&[&CLEAR_AS_DAY, &LETTING_IT_GO]), BASIC)),
     ..PIECE
 };
 

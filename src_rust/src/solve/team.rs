@@ -1,10 +1,10 @@
 use super::breakplan::break_plan;
 use super::loadout::{Loadout, Pick};
-use crate::engine::fight::{Fight, Member, Successors};
+use crate::engine::fight::{Fight, Member};
+use crate::engine::mechanics::{BASE_RESISTANCE, Placed, TUNE_BREAK, TUNE_BREAK_ENEMY};
 use crate::engine::schedule::Sections;
 use crate::engine::stats::{Cast, Row, Stat::ER, StatLine};
 use crate::engine::trace::Trace;
-use crate::engine::tunebreak::{BASE_RESISTANCE, Placed, TUNE_BREAK, TUNE_BREAK_ENEMY};
 
 pub const SECTIONS: usize = 4;
 
@@ -80,8 +80,7 @@ fn worn(&(of, pick): &Build, need: f64) -> Worn {
 impl Fights<'_> {
     // How a fight goes, no main stat or substat changes: one tells the ER each needs, and what every other build deals.
     pub fn run(self, team: &[Build]) -> Result<Run, String> {
-        let mut successors = Successors::new();
-        let (f, played) = self.fight(team, &mut successors, &[])?;
+        let (f, played) = self.fight(team, &[])?;
         let needs: Vec<f64> = f.members.iter().map(|m| m.regen.need(m.resonator.max_energy)).collect();
         let wears = |build: &Build, need: f64, rate: &[usize]| -> Vec<Worn> {
             let &(of, pick) = build;
@@ -96,28 +95,19 @@ impl Fights<'_> {
         run.placed = f.placed;
         if self.logged || self.traced {
             let own: Vec<&Worn> = worn.iter().map(|w| &w[0]).collect();
-            let (mut f, _) = self.fight(team, &mut successors, &own)?;
+            let (mut f, _) = self.fight(team, &own)?;
             run.log = f.log.take().unwrap_or_default();
             run.traced = self.traced.then_some(f);
         }
         Ok(run)
     }
-    // Played again where a double Intro's visits went round in no way the last fight knew. `shown`: on what they wear.
-    fn fight(self, team: &[Build], known: &mut Successors, shown: &[&Worn]) -> Result<(Fight, Sections), String> {
+    // `shown`: on what they wear.
+    fn fight(self, team: &[Build], shown: &[&Worn]) -> Result<(Fight, Sections), String> {
         let rotation = |(of, pick): &Build| &of.kit().sets[pick.set].rotations[pick.sequence][pick.rotation];
         let rotations: Vec<_> = team.iter().map(rotation).collect();
-        loop {
-            let mut f = self.set_up(team, shown);
-            f.successors = Some(std::mem::take(known));
-            let again = f.successors.as_ref().is_some_and(|known| !known.is_empty());
-            let played = f.play_rotations(&rotations, SECTIONS);
-            *known = f.successors.take().unwrap_or_default();
-            match f.stop.take() {
-                Some(why) => return Err(why),
-                None if f.successor_missed && !again => {}
-                None => return Ok((f, played)),
-            }
-        }
+        let mut f = self.set_up(team, shown);
+        let played = f.play_rotations(&rotations, SECTIONS);
+        f.stop.take().map_or(Ok((f, played)), Err)
     }
     fn set_up(self, team: &[Build], shown: &[&Worn]) -> Fight {
         let member = |(who, &(of, pick)): (usize, &Build)| {

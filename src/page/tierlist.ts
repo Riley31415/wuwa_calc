@@ -1,4 +1,5 @@
-import { portraitNamed, wirePeebToggle } from "./ui/icons.js";
+import { portraitNamed } from "./ui/icons.js";
+import { wirePeebToggle } from "./ui/portraits.js";
 import { wireThemeToggle } from "./ui/theme.js";
 import { fmt } from "./display.js";
 import { defaultFilters, hasBuild, bestKey } from "../solve/solver.js";
@@ -10,7 +11,8 @@ import { settingsBox, teamMode, setTeamMode } from "./ui/options.js";
 import { paint } from "./state/pool.js";
 import { overlay, overlayHide, ensureBestPicks, redrawWaits } from "./state/loading.js";
 import { showError } from "./ui/errors.js";
-import { dprOf, buildOf, drawPage, clearBuilds } from "./ui/roster.js";
+import { dprOf, buildOf, clearBuilds } from "./ui/roster.js";
+import { drawPage } from "./ui/pageframe.js";
 import { esc } from "./ui/dom.js";
 import { lift } from "./ui/layer.js";
 import { rect, zoom } from "./ui/dom.js";

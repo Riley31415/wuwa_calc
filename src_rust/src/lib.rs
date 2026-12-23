@@ -1,5 +1,6 @@
 pub mod echoes;
 pub mod engine;
+pub mod gear;
 pub mod resonators;
 pub mod site;
 pub mod solve;

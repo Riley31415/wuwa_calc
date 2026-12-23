@@ -95,7 +95,7 @@ static DETONATE: Action = Action {
     gear: Gear {
         on_cast: Some(|f| {
             if f.is_held(&S2) {
-                f.stamina.add(f.clock.game, 1000.0);
+                f.add_stamina(1000.0);
             }
         }),
         ..BUFF

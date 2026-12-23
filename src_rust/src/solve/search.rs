@@ -180,9 +180,7 @@ impl Search<'_> {
         let lists: Vec<&'static Vec<Rotation>> =
             self.team.iter().zip(picks).map(|(m, p)| &m.of.kit().sets[p.set].rotations[p.sequence]).collect();
         let mut all = product(&lists.iter().map(|list| (0..list.len()).collect()).collect::<Vec<_>>());
-        if all.len() > 1 {
-            all.retain(|one| playable(&one.iter().zip(&lists).map(|(&k, list)| &list[k]).collect::<Vec<_>>()));
-        }
+        all.retain(|one| playable(&one.iter().zip(&lists).map(|(&k, list)| &list[k]).collect::<Vec<_>>()));
         all
     }
     // Each rotation on the best gear of its own, then the best of those by DPS, as damage a rotation only favours the

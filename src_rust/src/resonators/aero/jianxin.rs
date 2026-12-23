@@ -3,7 +3,7 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
-use crate::weapons::standard::MARCATO;
+use crate::weapons::standard::MARCATO_R5;
 
 const JIANXIN_ACTION: Action = Action { element: AERO, scaling: Scaling::Atk, ..ACTION };
 const BASIC_ATTACK: Action = Action { cast: Cast::Basic, input_priority: 1, ..JIANXIN_ACTION };
@@ -246,7 +246,7 @@ pub static JIANXIN_RESONATOR: Resonator = Resonator {
 pub static JIANXIN: Loadout = Loadout {
     id: 14051,
     resonator: &JIANXIN_RESONATOR,
-    weapons: &[std::slice::from_ref(&MARCATO[4])],
+    weapons: &[&MARCATO_R5],
     sets: &[five(&HERON_MAINSLOT, &MOONLIT_CLOUDS)],
     mainstats: || main_options(&[Main::CR4, Main::CD4, Main::Aero3, Main::ATK3, Main::ATK1]),
     substats: || substats([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Liberation, Sub::FlatAtk, Sub::Skill]),

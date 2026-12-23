@@ -1,17 +1,10 @@
 node_modules/
-logs/
 __pycache__/
 
-dist/*
-!dist/bundle/
-dist/bundle/*.map
-!dist/solves/
+dist/
 
 src_rust/target/
 
-tools/tuning/out/
-tools/explorer/build/
-tools/explorer/out/
 tools/banners/models/
 
 .vscode/*

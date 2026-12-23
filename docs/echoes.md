@@ -33,6 +33,9 @@ gaps are `docs/kits.md` # echoes and sonatas.
 - `blocks` and `endSkill` come from the frame export's `echoes.json` (wuwa_extract, `check.py live echoes` compares them), but for those two and Dragon of Dirge, which ends in the air with no StandUp
 
 # data
+in the Rust port, echoes and sonatas are read from the game's rows: `docs/rust.md` # gear. what follows is for
+`src/` and for looking something up by hand.
+
 a sonata's text and buffs, an echo's text and a weapon's rows are all in the client (`phantomfetter`, `phantomfettergroup`,
 `PhantomSkill`, `db_buff.db`), read with wuwa_extract: they are the source of truth, and the sources below only support them. a bonus "after releasing"
 a move comes once a cast, one on dealing damage once a hit, held to the row's `ExtraEffectCD`. a buff an Outro hands to the

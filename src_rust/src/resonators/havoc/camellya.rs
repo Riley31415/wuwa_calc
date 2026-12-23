@@ -251,11 +251,18 @@ static SWEET_DREAM: Gear = Gear {
 };
 static CRIMSON_BUD: Gear =
     Gear { name: "Camellya: Crimson Bud", max_stacks: 10, duration: Duration::Frames(60 * 15), ..BUFF };
+fn pistils_spent(f: &Fight) -> f64 {
+    f.press.gives[Forte1] + f.press.shots.iter().map(|s| s.gives[Forte1]).sum::<f64>()
+}
 static CONSUME_CRIMSON_PISTIL: Gear = Gear {
     name: "Camellya: Consume Crimson Pistil",
     max_stacks: 11,
     apply: Some(|f, row| row.add(HitEnergyMult, if f.is_held(&SWEET_DREAM) { -100.0 } else { 150.0 }, ANY)),
-    at_end: &[Change { takes: &[own(&CONSUME_CRIMSON_PISTIL)], ..CHANGE }],
+    at_end: &[Change {
+        when: Trigger::If(|f| pistils_spent(f) < 0.0),
+        takes: &[own(&CONSUME_CRIMSON_PISTIL)],
+        ..CHANGE
+    }],
     ..BUFF
 };
 
@@ -321,7 +328,7 @@ static CAMELLYA_RESONATOR: Resonator = Resonator {
     gear: Gear {
         name: "Camellya",
         on_cast: Some(|f| {
-            let spent = f.press.gives[Forte1] + f.press.shots.iter().map(|s| s.gives[Forte1]).sum::<f64>();
+            let spent = pistils_spent(f);
             if spent >= 0.0 {
                 return;
             }

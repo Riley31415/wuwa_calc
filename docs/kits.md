@@ -236,6 +236,12 @@ rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 ## echoes and sonatas
 | echo or set | gap |
 |---|---|
+| Capitaneus | its 4 follow-up hits all land on 87, as timed by hand: the export finds 2 of them, on 87 and 93, where the text has 4 |
+| Myriad Snare: Rustfire Chassis | crushes 5 times, as timed by hand: the export's bullet lands 19 |
+| Lady of the Sea, Nightmare: Feilian Beringal | the small hits, 13.68% ten times and 21.88% five times, are in the text and not in the export: their frames are timed by hand |
+| Empyrean Anthem | takes a Coordinated crit: full uptime is assumed, so every Coordinated hit gives it. what else asks for a crit in the game's rows (requirement 6) is taken as always met too |
+| Thundering Mephis | its last stage has the 5 thunder strikes the export finds, 31.56% each: not checked in game, and no kit wears it |
+| the rest | an echo, sonata or weapon marked `special` in `import/gear/` that no kit wears is not written: using it stops with its name (`docs/rust.md` # gear). wuwa_extract's `publish.py --show <name>` says what it does |
 | Stonewall Bracer | its montage launches the contact bullet twice (20000102, from two notifies), each good for one hit: counted once, as in its text |
 | Tempest Mephis | the 4 strikes are the first bolt's and the three it chains (28000403 on 46, then 18 apart), as hand timing has them. the montage has three bolts more, on notifies whose trigger chance is 0: left out, though Baizhi's basics have the same 0 and do hit. no kit wears it |
 | Collapsar Blade | predicted: 61 shots, the client's looped animation (8 every 40 frames) over its 300, each landing 2 frames on from 250 cm. the last starts within a frame or two of the mode's end, so it may be 60. unseen in game |
@@ -244,6 +250,6 @@ rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 ## weapons
 | weapon | gap |
 |---|---|
-| Lullaby | its stats are the 3.8.1 beta's |
 | Meow | the 10% Max HP loss isn't checked: each of Lucielle's is 15% |
 | Old Fang | the Lawless Zone clause is left out: region-locked |
+| Ocean's Gift | not a gap: its text says one stack a second, but its row (110018010) has no cooldown, where its sister weapons' have 1s. the row's is kept |

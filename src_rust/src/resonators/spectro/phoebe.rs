@@ -1,5 +1,3 @@
-use std::slice::from_ref;
-
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{CAPITANEUS, CAPITANEUS_MAINSLOT, ETERNAL_RADIANCE};
@@ -8,7 +6,7 @@ use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{LUMINOUS_HYMN, STRINGMASTER};
-use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES, OCEANS_GIFT};
+use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES, OCEANS_GIFT_R5};
 
 const PHOEBE_ACTION: Action =
     Action { element: SPECTRO, scaling: Scaling::Atk, renames: &[(Forte1, Kind::None)], ..ACTION };
@@ -477,7 +475,7 @@ const PHOEBE_BUILD: Loadout = Loadout {
         &STRINGMASTER,
         &AUGMENT,
         &RADIANT_DAWN,
-        from_ref(&OCEANS_GIFT[4]),
+        &OCEANS_GIFT_R5,
     ],
     mainstats: || main_options(&[Main::CR4, Main::CD4, Main::ATK3, Main::Spectro3, Main::ATK1]),
     substats: || substats([Sub::CritDmg, Sub::CritRate, Sub::AtkPct, Sub::Heavy, Sub::Basic, Sub::FlatAtk]),

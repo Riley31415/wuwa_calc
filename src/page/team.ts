@@ -9,7 +9,7 @@ import type { Attempt } from "./detail/pickmenu.js";
 import { cancelQueued, paint } from "./state/pool.js";
 import { overlayHide, ensureBestPicks, solveQuiet } from "./state/loading.js";
 import { showError } from "./ui/errors.js";
-import { wirePeebToggle } from "./ui/icons.js";
+import { wirePeebToggle } from "./ui/portraits.js";
 import { wireThemeToggle } from "./ui/theme.js";
 
 const app = document.getElementById("app")!;

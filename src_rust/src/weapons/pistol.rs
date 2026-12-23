@@ -1,33 +1,20 @@
 use super::ranks;
 use super::shared::concerto_on;
 use crate::engine::prelude::*;
+use crate::gear::{loaded, weapon, weapon_with};
 
-pub static THE_LAST_DANCE: [Weapon; 5] = ranks!(R => {
-    static SILENT_EULOGY: Gear = Gear {
-        name: "The Last Dance: Silent Eulogy",
-        duration: Duration::Frames(60 * 5),
-        stats: &[(DmgBonus, [48.0, 60.0, 72.0, 84.0, 96.0][R], SKILL)],
-        ..BUFF
-    };
-    Weapon {
-        rank: R + 1,
-        id: 21030016,
-        kind: WeaponType::Pistols,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "The Last Dance",
-            stats: &[(BaseAtk, 500.0, ANY), (CritDmg, 72.0, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            grants: &[Change {
-                when: Trigger::Cast(&[Cast::Intro, Cast::Liberation]),
-                gives: &[own(&SILENT_EULOGY)],
-                ..CHANGE
-            }],
-            ..PIECE
-        },
-    }
-});
+loaded! { [Weapon]:
+    THE_LAST_DANCE = weapon(Rarity::Limited, "The Last Dance");
+    LUX_UMBRA = weapon_with(Rarity::Limited, "Lux & Umbra", LUX_UMBRA_GEAR);
+    WOODLAND_ARIA = weapon_with(Rarity::Limited, "Woodland Aria", WOODLAND_ARIA_GEAR);
+    SPECTRUM_BLASTER = weapon_with(Rarity::Limited, "Spectrum Blaster", SPECTRUM_BLASTER_GEAR);
+    SKULL_THRASHER = weapon(Rarity::Limited, "Skull Thrasher");
+    SPECTRAL_TRIGGER = weapon(Rarity::Limited, "Spectral Trigger");
+    LULLABY = weapon_with(Rarity::Limited, "Lullaby", LULLABY_GEAR);
+    MEOW = weapon_with(Rarity::Limited, "Meow", MEOW_GEAR);
+}
 
-pub static LUX_UMBRA: [Weapon; 5] = ranks!(R => {
+const LUX_UMBRA_GEAR: [Gear; 5] = ranks!(R => {
     static HEAVY_AMP: Gear = Gear {
         name: "Lux & Umbra: To Fire She Returns (echo)",
         duration: Duration::Frames(60 * 6),
@@ -40,29 +27,21 @@ pub static LUX_UMBRA: [Weapon; 5] = ranks!(R => {
         stats: &[(Amp, [24.0, 30.0, 36.0, 42.0, 48.0][R], ECHO)],
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21030036,
-        kind: WeaponType::Pistols,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Lux & Umbra",
-            stats: &[(BaseAtk, 587.5, ANY), (CritDmg, 48.6, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            pays: &[Pay {
-                when: Trigger::All(&[Trigger::Held(&HEAVY_AMP), Trigger::Held(&ECHO_AMP)]),
-                stats: &[(DefIgnore, [8.0, 10.0, 12.0, 14.0, 16.0][R], ANY)],
-                ..PAY
-            }],
-            after_hit: &[
-                Change { when: Trigger::Type(&[ECHO]), gives: &[own(&HEAVY_AMP)], ..CHANGE },
-                Change { when: Trigger::Type(&[HEAVY]), gives: &[own(&ECHO_AMP)], ..CHANGE },
-            ],
-            ..PIECE
-        },
+    Gear {
+        pays: &[Pay {
+            when: Trigger::All(&[Trigger::Held(&HEAVY_AMP), Trigger::Held(&ECHO_AMP)]),
+            stats: &[(DefIgnore, [8.0, 10.0, 12.0, 14.0, 16.0][R], ANY)],
+            ..PAY
+        }],
+        after_hit: &[
+            Change { when: Trigger::Type(&[ECHO]), gives: &[own(&HEAVY_AMP)], ..CHANGE },
+            Change { when: Trigger::Type(&[HEAVY]), gives: &[own(&ECHO_AMP)], ..CHANGE },
+        ],
+        ..PIECE
     }
 });
 
-pub static WOODLAND_ARIA: [Weapon; 5] = ranks!(R => {
+const WOODLAND_ARIA_GEAR: [Gear; 5] = ranks!(R => {
     static LINGERING_SUMMER_TUNE: Gear = Gear {
         name: "Woodland Aria: Lingering Summer Tune",
         duration: Duration::Frames(60 * 10),
@@ -75,22 +54,14 @@ pub static WOODLAND_ARIA: [Weapon; 5] = ranks!(R => {
         stats: &[(ResReduce, [10.0, 11.5, 13.0, 14.5, 16.0][R], AERO)],
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21030026,
-        kind: WeaponType::Pistols,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Woodland Aria",
-            stats: &[(BaseAtk, 500.0, ANY), (CritRate, 36.0, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            grants: &[Change { when: Trigger::Inflicts(&[&EROSION]), gives: &[own(&LINGERING_SUMMER_TUNE)], ..CHANGE }],
-            after_hit: &[Change { when: Trigger::Enemy(&EROSION), gives: &[enemy(&RES_SHRED)], ..CHANGE }],
-            ..PIECE
-        },
+    Gear {
+        grants: &[Change { when: Trigger::Inflicts(&[&EROSION]), gives: &[own(&LINGERING_SUMMER_TUNE)], ..CHANGE }],
+        after_hit: &[Change { when: Trigger::Enemy(&EROSION), gives: &[enemy(&RES_SHRED)], ..CHANGE }],
+        ..PIECE
     }
 });
 
-pub static SPECTRUM_BLASTER: [Weapon; 5] = ranks!(R => {
+const SPECTRUM_BLASTER_GEAR: [Gear; 5] = ranks!(R => {
     static ATTENDANCE_EXEMPTION: Gear = Gear {
         name: "Spectrum Blaster: Attendance Exemption Protocol",
         duration: Duration::Frames(60 * 4),
@@ -105,103 +76,24 @@ pub static SPECTRUM_BLASTER: [Weapon; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21030046,
-        kind: WeaponType::Pistols,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Spectrum Blaster",
-            stats: &[(BaseAtk, 587.5, ANY), (CritRate, 24.3, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            grants: &[
-                Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&ATTENDANCE_EXEMPTION)], ..CHANGE },
-                Change {
-                    when: Trigger::All(&[
-                        Trigger::Cast(&[Cast::Basic]),
-                        Trigger::Inflicts(&[&RUPTURE_SHIFTING, &STRAIN_SHIFTING]),
-                    ]),
-                    gives: &[team(&TEAM)],
-                    ..CHANGE
-                },
-            ],
-            after_hit: &[Change { when: Trigger::Type(&[BASIC]), gives: &[own(&ATTENDANCE_EXEMPTION)], ..CHANGE }],
-            ..PIECE
-        },
-    }
-});
-
-pub static SKULL_THRASHER: [Weapon; 5] = ranks!(R => {
-    static INTRO_DMG: Gear = Gear {
-        name: "Skull Thrasher: Wakeful Loner (intro)",
-        duration: Duration::Frames(60 * 14),
-        stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], BASIC)],
-        ..BUFF
-    };
-    static HACK_DMG: Gear = Gear {
-        name: "Skull Thrasher: Wakeful Loner (hack)",
-        duration: Duration::Frames(60 * 14),
-        stats: &[(DmgBonus, [12.0, 15.0, 18.0, 21.0, 24.0][R], BASIC)],
-        ..BUFF
-    };
-    static TEAM: Gear = Gear {
-        name: "Skull Thrasher: Wakeful Loner (team)",
-        duration: Duration::Frames(60 * 30),
-        stats: &[(BonusAtk, [24.0, 30.0, 36.0, 42.0, 48.0][R], ANY)],
-        ..BUFF
-    };
-    Weapon {
-        rank: R + 1,
-        id: 21030066,
-        kind: WeaponType::Pistols,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Skull Thrasher",
-            stats: &[(BaseAtk, 500.0, ANY), (CritDmg, 72.0, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            grants: &[
-                Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&INTRO_DMG)], ..CHANGE },
-                Change { when: Trigger::Inflicts(&[&HACK_SHIFTING]), gives: &[own(&HACK_DMG), team(&TEAM)], ..CHANGE },
-            ],
-            ..PIECE
-        },
-    }
-});
-
-pub static SPECTRAL_TRIGGER: [Weapon; 5] = ranks!(R => {
-    static SPECTRO_DMG: Gear = Gear {
-        name: "Spectral Trigger: Sunken Dream (skill)",
-        max_stacks: 2,
-        duration: Duration::Frames(60 * 14),
-        stats: &[(DmgBonus, [20.0, 25.0, 30.0, 35.0, 40.0][R], SPECTRO)],
-        per_stack: true,
-        ..BUFF
-    };
-    static HACK: Gear = Gear {
-        name: "Spectral Trigger: Sunken Dream (hack)",
-        duration: Duration::Frames(60 * 14),
-        stats: &[
-            (Amp, [30.0, 37.5, 45.0, 52.5, 60.0][R], HEAVY),
-            (DefIgnore, [10.0, 12.5, 15.0, 17.5, 20.0][R], HEAVY),
+    Gear {
+        grants: &[
+            Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&ATTENDANCE_EXEMPTION)], ..CHANGE },
+            Change {
+                when: Trigger::All(&[
+                    Trigger::Cast(&[Cast::Basic]),
+                    Trigger::Inflicts(&[&RUPTURE_SHIFTING, &STRAIN_SHIFTING]),
+                ]),
+                gives: &[team(&TEAM)],
+                ..CHANGE
+            },
         ],
-        ..BUFF
-    };
-    Weapon {
-        rank: R + 1,
-        id: 21030056,
-        kind: WeaponType::Pistols,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Spectral Trigger",
-            stats: &[(BaseAtk, 587.5, ANY), (CritDmg, 48.6, ANY), (BonusAtk, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            grants: &[
-                Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&SPECTRO_DMG)], ..CHANGE },
-                Change { when: Trigger::Inflicts(&[&HACK_SHIFTING]), gives: &[own(&HACK)], ..CHANGE },
-            ],
-            ..PIECE
-        },
+        after_hit: &[Change { when: Trigger::Type(&[BASIC]), gives: &[own(&ATTENDANCE_EXEMPTION)], ..CHANGE }],
+        ..PIECE
     }
 });
 
-pub static LULLABY: [Weapon; 5] = ranks!(R => {
+const LULLABY_GEAR: [Gear; 5] = ranks!(R => {
     static UNISON_ATK: Gear = Gear {
         name: "Lullaby: Dreamland Solace (unison)",
         duration: Duration::Frames(60 * 30),
@@ -227,26 +119,18 @@ pub static LULLABY: [Weapon; 5] = ranks!(R => {
         when: Trigger::Active,
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21030076,
-        kind: WeaponType::Pistols,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Lullaby",
-            stats: &[(BaseAtk, 412.5, ANY), (ER, 77.04, ANY), (BonusHp, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            on_cast: Some(|f| concerto_on(f, Cast::Liberation, [800.0, 1000.0, 1200.0, 1400.0, 1600.0][R])),
-            grants: &[Change {
-                when: Trigger::All(&[Trigger::Cast(&[Cast::Heavy]), Trigger::Applied(&[&HEALS])]),
-                gives: &[team(&SOOTHED_SOUL), team(&ECHO_DMG)],
-                ..CHANGE
-            }],
-            ..PIECE
-        },
+    Gear {
+        on_cast: Some(|f| concerto_on(f, Cast::Liberation, [800.0, 1000.0, 1200.0, 1400.0, 1600.0][R])),
+        grants: &[Change {
+            when: Trigger::All(&[Trigger::Cast(&[Cast::Heavy]), Trigger::Applied(&[&HEALS])]),
+            gives: &[team(&SOOTHED_SOUL), team(&ECHO_DMG)],
+            ..CHANGE
+        }],
+        ..PIECE
     }
 });
 
-pub static MEOW: [Weapon; 5] = ranks!(R => {
+const MEOW_GEAR: [Gear; 5] = ranks!(R => {
     static TEAM: Gear = Gear {
         name: "Meow: Final Blaze (team)",
         duration: Duration::Frames(60 * 30),
@@ -265,17 +149,9 @@ pub static MEOW: [Weapon; 5] = ranks!(R => {
         }),
         ..BUFF
     };
-    Weapon {
-        rank: R + 1,
-        id: 21030086,
-        kind: WeaponType::Pistols,
-        tier: Rarity::Limited,
-        gear: Gear {
-            name: "Meow",
-            stats: &[(BaseAtk, 412.5, ANY), (ER, 77.04, ANY), (BonusHp, [12.0, 15.0, 18.0, 21.0, 24.0][R], ANY)],
-            on_cast: Some(|f| concerto_on(f, Cast::Liberation, [800.0, 1000.0, 1200.0, 1400.0, 1600.0][R])),
-            grants: &[Change { when: Trigger::Applied(&[&HP_LOSS]), gives: &[own(&FINAL_BLAZE)], ..CHANGE }],
-            ..PIECE
-        },
+    Gear {
+        on_cast: Some(|f| concerto_on(f, Cast::Liberation, [800.0, 1000.0, 1200.0, 1400.0, 1600.0][R])),
+        grants: &[Change { when: Trigger::Applied(&[&HP_LOSS]), gives: &[own(&FINAL_BLAZE)], ..CHANGE }],
+        ..PIECE
     }
 });

@@ -1,10 +1,9 @@
-use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
-
-use super::action::Action;
+use super::action::{Action, NEVER};
 use super::fight::Fight;
 use super::frames::Kind;
 use super::resonator::Resonator;
 use super::stats::*;
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 pub type G = &'static Gear;
 pub type Hook = fn(&mut Fight);
@@ -28,7 +27,6 @@ pub enum Trigger {
     // Its own stacks as the phase started: one that revoked itself still pays its full count.
     Stacks(i32),
     Active,
-    Dodging,
     SwapOut,
     Not(&'static Trigger),
     All(&'static [Trigger]),
@@ -69,7 +67,6 @@ impl Trigger {
             Trigger::Enemy(g) => f.stacks_on(f.enemy(), g) > 0,
             Trigger::Stacks(n) => f.stacks >= n,
             Trigger::Active => f.is_active(),
-            Trigger::Dodging => f.press.cast.is_dodge(),
             Trigger::SwapOut => f.press.swap_out,
             Trigger::Not(t) => !t.met(f),
             Trigger::All(parts) => parts.iter().all(|t| t.met(f)),
@@ -246,6 +243,8 @@ pub struct Gear {
     pub per_stack: bool,
     pub worn: bool,
     pub pays: &'static [Pay],
+    // The type its holder's hits take where that is met.
+    pub retypes: Option<(Trigger, Tag)>,
     // Each a hook's data; the `on_*` function beside it runs first.
     pub at_start: &'static [Change],
     pub at_cast: &'static [Change],
@@ -281,6 +280,7 @@ pub const BUFF: Gear = Gear {
     per_stack: false,
     worn: false,
     pays: &[],
+    retypes: None,
     at_start: &[],
     at_cast: &[],
     grants: &[],
@@ -348,6 +348,7 @@ pub mod phase {
     pub const DEALT: u32 = 1 << 8;
     pub const END: u32 = 1 << 9;
     pub const TICK: u32 = 1 << 10;
+    pub const TYPE: u32 = 1 << 11;
 }
 
 // A dense number given on first use, for O(1) lookups; 0 is gear nobody ever held. Phases sit in its high bits.
@@ -407,6 +408,7 @@ impl Gear {
                 self.on_end.is_some() || !matches!(self.lost_after, Trigger::Never) || !self.at_end.is_empty(),
             ),
             (phase::TICK, self.tick.is_some()),
+            (phase::TYPE, self.retypes.is_some()),
         ];
         bits.iter().filter(|(_, used)| *used).fold(0, |all, (bit, _)| all | bit)
     }
@@ -473,5 +475,105 @@ impl Gear {
                 f.change(std::slice::from_ref(g));
             }
         }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct Held {
+    pub gear: G,
+    pub stacks: i32,
+    pub expires: i32,
+    pub progress: f64,
+    pub ticks: i32,
+    pub phases: u32,
+    // Which put-up of the pool's it was.
+    pub nth: u32,
+}
+
+impl Held {
+    pub fn new(gear: G, stacks: i32) -> Held {
+        Held { gear, stacks, expires: NEVER, progress: 0.0, ticks: 0, phases: gear.phases(), nth: 0 }
+    }
+}
+
+// What one member, the team or the enemy holds, in the order it was put up.
+#[derive(Clone, Default)]
+pub struct Pool {
+    held: Vec<Held>,
+    // Position in `held` plus one, by gear index; 0 where not held.
+    at: Vec<u16>,
+    // Every phase something held runs in.
+    phases: u32,
+    puts: u32,
+}
+impl Pool {
+    pub fn held(&self) -> &[Held] {
+        &self.held
+    }
+    pub fn phases(&self) -> u32 {
+        self.phases
+    }
+    pub fn held_mut(&mut self) -> &mut [Held] {
+        &mut self.held
+    }
+    fn find(&self, gear: G) -> Option<&Held> {
+        match self.at.get(gear.index()) {
+            Some(&at) if at > 0 => Some(&self.held[at as usize - 1]),
+            _ => None,
+        }
+    }
+    pub fn stacks(&self, gear: G) -> i32 {
+        self.find(gear).map_or(0, |h| h.stacks)
+    }
+    pub fn get(&self, gear: G) -> Option<Held> {
+        self.find(gear).copied()
+    }
+    // The first put up after the `nth` that runs in one of these phases.
+    pub fn next_in(&self, nth: u32, phases: u32) -> Option<Held> {
+        if self.phases & phases == 0 {
+            return None;
+        }
+        let from = self.held.partition_point(|h| h.nth <= nth);
+        self.held[from..].iter().find(|h| h.phases & phases != 0).copied()
+    }
+    pub fn has(&self, gear: G) -> bool {
+        self.find(gear).is_some()
+    }
+
+    // `expires`: none leaves its time as it was.
+    pub fn set(&mut self, gear: G, stacks: i32, expires: Option<i32>) {
+        gear.register();
+        let k = gear.index();
+        if k >= self.at.len() {
+            self.at.resize(k + 128, 0);
+        }
+        if self.at[k] == 0 {
+            self.puts += 1;
+            self.held.push(Held { nth: self.puts, ..Held::new(gear, stacks) });
+            self.at[k] = self.held.len() as u16;
+            self.phases |= gear.phases();
+        }
+        let held = &mut self.held[self.at[k] as usize - 1];
+        held.stacks = stacks;
+        if let Some(expires) = expires {
+            held.expires = expires;
+        }
+    }
+    pub fn extend(&mut self, gear: G, frames: i32) {
+        if let Some(h) = self.held.iter_mut().find(|h| std::ptr::eq(h.gear, gear) && h.expires < NEVER) {
+            h.expires += frames;
+        }
+    }
+    pub fn remove(&mut self, gear: G) {
+        let k = gear.index();
+        let at = std::mem::take(&mut self.at[k]) as usize - 1;
+        self.held.remove(at);
+        for h in &self.held[at..] {
+            self.at[h.gear.index()] -= 1;
+        }
+        self.phases = self.held.iter().fold(0, |all, h| all | h.phases);
+    }
+    pub fn ticking(&self) -> bool {
+        self.phases & phase::TICK != 0
     }
 }

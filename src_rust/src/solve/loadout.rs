@@ -1,22 +1,23 @@
 use super::team::Build;
 use crate::echoes::mainstats::Main;
 use crate::echoes::substats::Spread;
-use crate::engine::made::Made;
+use crate::engine::action::Made;
 use crate::engine::prelude::*;
 use crate::engine::trace::Worn;
+use crate::gear::{Loaded, Weapons, keep};
 
 // Its main echo, how many pieces of each sonata go with it, and who has to be on the team for it.
 pub struct EchoSet {
-    pub mainslot: &'static Mainslot,
-    pub worn: [(&'static Sonata, i32); 3],
+    pub mainslot: &'static Loaded<Mainslot>,
+    pub worn: [(&'static Loaded<Sonata>, i32); 3],
     pub requires: &'static [&'static Resonator],
 }
-static NO_SONATA: Sonata = SONATA;
-pub const NO_SET: (&Sonata, i32) = (&NO_SONATA, 0);
-pub const fn five(mainslot: &'static Mainslot, sonata: &'static Sonata) -> EchoSet {
+static NO_SONATA: Loaded<Sonata> = Loaded::new(|| keep(SONATA));
+pub const NO_SET: (&Loaded<Sonata>, i32) = (&NO_SONATA, 0);
+pub const fn five(mainslot: &'static Loaded<Mainslot>, sonata: &'static Loaded<Sonata>) -> EchoSet {
     mixed(mainslot, [(sonata, 5), NO_SET, NO_SET])
 }
-pub const fn mixed(mainslot: &'static Mainslot, worn: [(&'static Sonata, i32); 3]) -> EchoSet {
+pub const fn mixed(mainslot: &'static Loaded<Mainslot>, worn: [(&'static Loaded<Sonata>, i32); 3]) -> EchoSet {
     EchoSet { mainslot, worn, requires: &[] }
 }
 impl EchoSet {
@@ -46,7 +47,7 @@ pub struct Loadout {
     pub id: u32,
     pub resonator: &'static Resonator,
     // Each at its refinements, one alone where it is only had at that.
-    pub weapons: &'static [&'static [Weapon]],
+    pub weapons: &'static [&'static Weapons],
     pub sets: &'static [EchoSet],
     pub mainstats: fn() -> Vec<Vec<Main>>,
     pub substats: fn() -> Spread,

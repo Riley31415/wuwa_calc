@@ -3,7 +3,7 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{SUHSIN_MAINSLOT, SWORN_VIGIL};
 use crate::echoes::substats::{Spread, Sub, high_subs, substats};
 use crate::engine::prelude::*;
-use crate::engine::resonator::Weapon;
+use crate::gear::{Loaded, Weapons, keep};
 use crate::solve::loadout::{EchoSet, LOADOUT, Loadout, five};
 use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{BLOOMING_JADEHAVEN, FREEZE_FRAME, LETHEAN_ELEGY, STRINGMASTER};
@@ -891,26 +891,30 @@ pub static HSIN_RESONATOR: Resonator = Resonator {
 };
 
 const SUHSIN_ENERGY: &[(Kind, f64)] = &[(Energy, 19.0)];
-static SUHSIN_HSIN: Action = Action {
-    label: "Reminiscence: Suhsin (Hsin)",
-    mainslot: Some(&SUHSIN_MAINSLOT.gear),
-    cooldown: Some(60 * 20),
-    input_priority: 1,
-    holds: &[&HSIN_RESONATOR.gear],
-    element: ELECTRO,
-    scaling: Scaling::Atk,
-    bullets: &[
-        blow(54, 0, 1368.0, SUHSIN_ENERGY),
-        blow(58, 0, 1368.0, SUHSIN_ENERGY),
-        blow(64, 0, 1368.0, SUHSIN_ENERGY),
-        blow(68, 0, 1368.0, SUHSIN_ENERGY),
-        blow(74, 0, 1368.0, SUHSIN_ENERGY),
-        blow(98, 0, 23256.0, &[(Energy, 323.0)]),
-    ],
-    ..SUMMON
-};
+static SUHSIN_HSIN: Loaded<Action> = Loaded::new(|| {
+    keep(Action {
+        label: "Reminiscence: Suhsin (Hsin)",
+        mainslot: Some(&SUHSIN_MAINSLOT.gear),
+        cooldown: Some(60 * 20),
+        input_priority: 1,
+        holds: const { &[&HSIN_RESONATOR.gear] },
+        element: ELECTRO,
+        scaling: Scaling::Atk,
+        bullets: const {
+            &[
+                blow(54, 0, 1368.0, SUHSIN_ENERGY),
+                blow(58, 0, 1368.0, SUHSIN_ENERGY),
+                blow(64, 0, 1368.0, SUHSIN_ENERGY),
+                blow(68, 0, 1368.0, SUHSIN_ENERGY),
+                blow(74, 0, 1368.0, SUHSIN_ENERGY),
+                blow(98, 0, 23256.0, &[(Energy, 323.0)]),
+            ]
+        },
+        ..SUMMON
+    })
+});
 
-const WEAPONS: &[&[Weapon]] =
+const WEAPONS: &[&Weapons] =
     &[&BLOOMING_JADEHAVEN, &COSMIC_RIPPLES, &STRINGMASTER, &LETHEAN_ELEGY, &FREEZE_FRAME, &AUGMENT];
 const SETS: &[EchoSet] = &[five(&SUHSIN_MAINSLOT, &SWORN_VIGIL)];
 const MAINSTATS: fn() -> Vec<Vec<Main>> =

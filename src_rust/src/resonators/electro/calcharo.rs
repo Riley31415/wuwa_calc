@@ -1,12 +1,10 @@
-use std::slice::from_ref;
-
 use crate::echoes::jinzhou::{NM_MEPHIS, NM_MEPHIS_MAINSLOT, VOID_THUNDER};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::broadblade::{AGES_OF_HARVEST, KUMOKIRI, WILDFIRE_MARK};
-use crate::weapons::standard::{LUSTROUS_RAZOR, OLD_FANG, RADIANCE_CLEAVER};
+use crate::weapons::standard::{LUSTROUS_RAZOR, OLD_FANG_R5, RADIANCE_CLEAVER};
 
 const CALCHARO_ACTION: Action =
     Action { element: ELECTRO, scaling: Scaling::Atk, renames: &[(Forte1, Kind::None)], ..ACTION };
@@ -380,7 +378,7 @@ pub static CALCHARO_RESONATOR: Resonator = Resonator {
 pub static CALCHARO: Loadout = Loadout {
     id: 13011,
     resonator: &CALCHARO_RESONATOR,
-    weapons: &[&LUSTROUS_RAZOR, from_ref(&OLD_FANG[4]), &AGES_OF_HARVEST, &WILDFIRE_MARK, &RADIANCE_CLEAVER, &KUMOKIRI],
+    weapons: &[&LUSTROUS_RAZOR, &OLD_FANG_R5, &AGES_OF_HARVEST, &WILDFIRE_MARK, &RADIANCE_CLEAVER, &KUMOKIRI],
     sets: &[five(&NM_MEPHIS_MAINSLOT, &VOID_THUNDER)],
     mainstats: || main_options(&[Main::CR4, Main::CD4, Main::ATK3, Main::Electro3, Main::ATK1]),
     substats: || substats([Sub::CritDmg, Sub::CritRate, Sub::AtkPct, Sub::Liberation, Sub::FlatAtk, Sub::Basic]),

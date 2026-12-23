@@ -1,12 +1,9 @@
 use super::action::{NEVER, Timing};
-use super::damage::Dealt;
 use super::fight::{Fight, Part, Wait};
 use super::frames::Kind;
 use super::gauges::Bars;
-use super::gear::{G, Shows};
-use super::pool::Held;
+use super::gear::{G, Held, Shows};
 use super::stats::*;
-use super::steps::{By, Step};
 
 #[derive(Clone)]
 pub struct Source {
@@ -83,6 +80,16 @@ pub struct Cut {
     pub timing: Timing,
 }
 
+// What filled a member's Energy bar for one spend, at 100% ER.
+#[derive(Clone, Default)]
+pub struct Supplied {
+    pub hits: f64,
+    pub flat: f64,
+    // By the member whose hits gave it.
+    pub shared: Vec<f64>,
+    pub spent: f64,
+}
+
 // What wears it, and its lines.
 pub type Worn = (String, Vec<StatLine>);
 
@@ -93,6 +100,8 @@ pub struct Trace {
     pub worn: Vec<Vec<Worn>>,
     pub presses: Vec<Pressed>,
     pub moments: Vec<Moment>,
+    // Each member's, a spend at a time; the last is still open.
+    pub supplied: Vec<Vec<Supplied>>,
     equipped: Vec<(usize, G)>,
     between: Vec<Vec<Moved>>,
     now: Option<Moment>,
@@ -102,7 +111,9 @@ pub struct Trace {
 }
 impl Trace {
     pub fn new(worn: Vec<Vec<Worn>>) -> Trace {
-        Trace { between: worn.iter().map(|_| Vec::new()).collect(), worn, ..Trace::default() }
+        let team = worn.len();
+        let supplied = vec![vec![Supplied { shared: vec![0.0; team], ..Supplied::default() }]; team];
+        Trace { between: vec![Vec::new(); team], supplied, worn, ..Trace::default() }
     }
 }
 
@@ -154,12 +165,13 @@ impl Fight {
             t.equipped.push((on, gear));
         }
     }
-    pub(super) fn trace_press(&mut self, wait: Option<Wait>, step: &Step, opens: bool) {
+    pub(super) fn trace_press(&mut self, wait: Option<Wait>, by: Option<G>, opens: bool) {
         if self.trace.is_none() {
             return;
         }
         let own = |gear: G| self.rows.iter().any(|row| std::ptr::eq(&row.press.action.gear, gear));
-        let by = step.gear.filter(|gear| !gear.name.is_empty() || own(gear)).map(|gear| {
+        let triggered = self.triggered || by.is_some();
+        let by = by.filter(|gear| !gear.name.is_empty() || own(gear)).map(|gear| {
             let was = std::mem::replace(&mut self.gear, gear);
             let mut source = self.source();
             if !gear.name.is_empty() {
@@ -168,7 +180,6 @@ impl Fight {
             self.gear = was;
             (source, gear)
         });
-        let triggered = self.triggered || step.by != By::Rotation;
         let (active, game) = (self.is_active(), self.clock.game);
         let press = Pressed { by, wait, triggered, opens, active, game, frames: 0, cut: None, held: None };
         self.trace.as_mut().unwrap().presses.push(press);
@@ -220,9 +231,8 @@ impl Fight {
         if self.trace.is_none() {
             return;
         }
-        let (held, put_up) = (self.rosters(self.who), self.put_up().collect());
-        let now = self.trace.as_mut().unwrap().now.as_mut().unwrap();
-        (now.held, now.put_up) = (held, put_up);
+        let held = self.rosters(self.who);
+        self.trace.as_mut().unwrap().now.as_mut().unwrap().held = held;
     }
     // From here on `row` logs what it is paid; what every hit is paid the same comes first.
     pub(super) fn trace_worn_lines(&mut self, row: &mut Row) {
@@ -283,6 +293,25 @@ impl Fight {
             self.trace_gain(moved);
         }
     }
+    pub(super) fn trace_energy(&mut self, who: usize, hits: f64, flat: f64, spends: bool) {
+        let Some(t) = &mut self.trace else { return };
+        let team = t.worn.len();
+        let open = t.supplied[who].last_mut().unwrap();
+        open.hits += hits;
+        if spends {
+            open.flat += flat.max(0.0);
+            open.spent = (-flat).max(0.0);
+            t.supplied[who].push(Supplied { shared: vec![0.0; team], ..Supplied::default() });
+        } else {
+            open.flat += flat;
+        }
+    }
+    pub(super) fn trace_energy_shared(&mut self, by: usize, each: f64) {
+        let Some(t) = &mut self.trace else { return };
+        for (_, windows) in t.supplied.iter_mut().enumerate().filter(|(who, _)| *who != by) {
+            windows.last_mut().unwrap().shared[by] += each;
+        }
+    }
     pub(super) fn trace_shared(&mut self, was: Option<Vec<Bars>>) {
         let Some(was) = was else { return };
         let by = Source { name: self.press.name.clone(), owner: Some(self.who) };
@@ -296,9 +325,10 @@ impl Fight {
         }
     }
     pub(super) fn trace_close(&mut self, mv: f64, dealt: Option<Dealt>, stats: Row) {
-        let bars = self.bars(self.who);
+        let (bars, put_up) = (self.bars(self.who), self.put_up().collect());
         let Some(t) = &mut self.trace else { return };
         let mut now = t.now.take().unwrap();
+        now.put_up = put_up;
         now.after = bars - now.behind;
         (now.mv, now.dealt, now.stats) = (mv, dealt, stats);
         t.moments.push(now);

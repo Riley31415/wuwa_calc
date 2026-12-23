@@ -2,8 +2,8 @@ use serde_json::{Value, json};
 
 use crate::echoes::mainstats::Main;
 use crate::engine::gear::{G, Gear};
-use crate::engine::resonator::Weapon;
 use crate::engine::stats::StatLine;
+use crate::gear::Weapons;
 use crate::resonators::LOADOUTS;
 use crate::resonators::teams::{TEAMS, Team};
 use crate::solve::cost::{COSTS, DEFAULT_COST};
@@ -22,7 +22,7 @@ fn all<'a>(gear: impl IntoIterator<Item = &'a G>) -> Value {
 
 fn loadout(of: &'static Loadout) -> Value {
     let (r, kit) = (of.resonator, of.kit());
-    let weapon = |(k, ranks): (usize, &&[Weapon])| {
+    let weapon = |(k, ranks): (usize, &&'static Weapons)| {
         let rank = |j: usize| json!({ "label": of.weapon_name(k, j), "stats": lines(ranks[j].gear.stats) });
         json!({
             "id": ranks[0].id, "name": ranks[0].gear.name, "tier": ranks[0].tier as u8,

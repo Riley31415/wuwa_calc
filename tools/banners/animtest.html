@@ -54,7 +54,7 @@
 <div class="backdrop blur" id="backdrop"><img id="plate" alt=""><div id="stage"></div></div>
 <script type="module">
 // the shipped player's source, patched so tests can set its canvas size and hold the setup pose
-const playerSrc = await (await fetch("./dist/src/page/detail/backdropanim.js")).text();
+const playerSrc = await (await fetch("./dist/tools/page/detail/backdropanim.js")).text();
 const patch = (text, from, to) => {
   if (!text.includes(from)) throw new Error(`animtest: the player changed at ${from.slice(0, 60)}`);
   return text.replace(from, () => to);
@@ -62,7 +62,7 @@ const patch = (text, from, to) => {
 const load = (text) => import(URL.createObjectURL(new Blob([text], { type: "text/javascript" })));
 const capped = "const side = Math.min(640, Math.ceil(Math.max(innerWidth, innerHeight) / 2));";
 const sided = patch(playerSrc, capped, `const side = window.animtestSide ?? ${capped.slice(13, -1)};`);
-const idled = "if (idle)\n        state.setAnimation(0, idle.name, true);";
+const idled = "if (idle) state.setAnimation(0, idle.name, true);";
 const { animateBackdrop } = await load(patch(sided, idled, idled.replace("(idle)", "(idle && !window.animtestSetup)")));
 
 const params = new URLSearchParams(location.search);
@@ -90,8 +90,8 @@ const grounds = new Map(Object.entries(sets).filter(([, s]) => s.ground).map(([i
 // the shipped player's source, patched so tests can set its canvas size and hold the setup pose
 const src = await (await fetch("./src/page/ui/banners.ts")).text();
 
-const { ALL_TEAMS } = await import("./dist/src/resonators/teams.js");
-const { bannerFocus } = await import("./dist/src/page/ui/banners.js");
+const { ALL_TEAMS } = await import("./dist/tools/resonators/teams.js");
+const { bannerFocus } = await import("./dist/tools/page/ui/banners.js");
 const names = new Map(ALL_TEAMS.flatMap((t) => t.loadouts).map((l) => [String(l.resonator.id), l.resonator.name]));
 const $ = (id) => document.getElementById(id);
 const who = $("who"), backdrop = $("backdrop"), stage = $("stage"), plate = $("plate");

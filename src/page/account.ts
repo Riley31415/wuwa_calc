@@ -1,90 +1,99 @@
-import { Rarity, Attribute } from "../engine/def/stats.js";
-import { baseSequence } from "../engine/def/gear.js";
-import type { Resonator } from "../engine/def/resonator.js";
-import { TEAM_COSTS, bestKey, costBuild, defaultFilters, hasBuild, isSignature, weaponBase } from "../solve/solver.js";
-import type { Filters, Member, TeamCost } from "../solve/solver.js";
-import { TEAMS, MATRIX_RESONATORS, bestPicks, filters, teamWanted, weaponHue } from "./model.js";
-import { fmt } from "./display.js";
-import { applyHash, syncHash } from "./state/hash.js";
-import { ensureBestPicks, overlayHide, redrawWaits } from "./state/loading.js";
-import { cancelQueued } from "./state/pool.js";
-import { loadSolves, saveSolves } from "./state/solvestore.js";
+import { Tier, filtersOf, readCatalog, solveAll, solvedOf } from "./state/rust.js";
+import type { Cost, Job, Loadout, Member, Team, Weapon } from "./state/rust.js";
 import { esc } from "./ui/dom.js";
 import { showError } from "./ui/errors.js";
-import { iconNamed, portraitNamed, wirePeebToggle } from "./ui/icons.js";
+import { fmt } from "./ui/format.js";
+import { HUES } from "./ui/hues.js";
 import { segment, setRow } from "./ui/options.js";
-import { dprOf, drawPage } from "./ui/roster.js";
+import { drawPage } from "./ui/pageframe.js";
+import { portrait, wirePeebToggle } from "./ui/portraits.js";
 import { wireThemeToggle } from "./ui/theme.js";
 
-type Levels = Map<string, number>;
-interface Account { resonators: Levels; weapons: Levels }
-interface Piece { name: string; hue: string; copies: number }
-type Item = Piece & ({ kind: "resonator"; sequence: number } | { kind: "weapon"; rank: number });
-interface Plan { teamKey: string; members: Member[]; missing: Item[]; dpr: number }
-interface Advice { item: Item; plan: Plan; gain: number; copies: number }
-interface Card { resonator: Resonator; signature: string | null }
-
-const app = document.getElementById("app")!;
-const STORE = "wuwa.account.v1";
-const LISTED = 20, SOLVE_DELAY = 500;
-const CROWN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5zM5 21h14"/></svg>`;
-const ELEMENTS = [[Attribute.Aero, "Aero"], [Attribute.Electro, "Electro"], [Attribute.Fusion, "Fusion"],
-  [Attribute.Glacio, "Glacio"], [Attribute.Havoc, "Havoc"], [Attribute.Spectro, "Spectro"]] as const;
-
-const teams = Object.entries(TEAMS).filter(([key, members]) => teamWanted(key, members));
-const cards = new Map(Object.values(TEAMS).flat().filter((m) => m.loadout.resonator.tier !== Rarity.FreeS6)
-  .map(({ name, loadout }): [string, Card] => [name, { resonator: loadout.resonator,
-    signature: isSignature(loadout, 0) ? weaponBase(loadout.weapons[0]!) : null }]));
-const signatures = new Set([...cards.values()].flatMap((card) => card.signature ?? []));
-
-function readLevels(value: unknown, known: { has(name: string): boolean }, min: number, max: number): Levels {
-  if (typeof value !== "object" || value === null) return new Map();
-  return new Map(Object.entries(value).filter((entry: [string, unknown]): entry is [string, number] =>
-    known.has(entry[0]) && typeof entry[1] === "number" && Number.isInteger(entry[1])
-    && entry[1] >= min && entry[1] <= max));
+interface Held { sequence: number; weapon: number; rank: number }
+type Account = Map<string, Held>;
+interface Option { weapon: Weapon; rank: number }
+interface Card { resonator: Loadout["resonator"]; signature: Weapon | null; standard: Weapon; options: Option[];
+  refined: Option[] }
+interface Played extends Held { member: Member; rotations: number }
+interface Plan { team: Team; dpr: number }
+interface Item { name: string; label: string; detail: string; art: string; who: string; copies: number; held: Held }
+interface Try { item: Item; team: Team; held: Account }
+interface Advice { item: Item; plan: Plan; gain: number; rate: number }
+const app = document.getElementById("app")!, STORE = "wuwa.account.v2", LISTED = 10, TEAMS_TRIED = 5;
+const SEQUENCES = [0, 1, 2, 3, 4, 5, 6], RANKS = [0, 1, 2, 3, 4], GOALS = [2, 3, 6];
+const CROWN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l5 4 4-7 4 7 5-4-2 11H5zM5 21h14"/></svg>`;
+const ELEMENTS = { Glacio: 4, Fusion: 3, Electro: 2, Aero: 1, Spectro: 5, Havoc: 6 };
+const PRESETS: [cost: Cost, sequence: number, signature: boolean][] = [["s6r1mdps", 6, false], ["s3r1mdps", 3, false],
+  ["s2r1mdps", 2, false], ["s0r1", 0, true], ["s0r0", 0, false]];
+const SETTINGS: [key: "matrix" | "size", label: string, halves: [string, string][]][] = [
+  ["matrix", "Matrix Kits", [["on", "Enabled"], ["off", "Disabled"]]],
+  ["size", "Teams", [["1", "1"], ["2", "2"], ["3", "3"]]],
+];
+const README = [
+  `<span class="readme-lead">Click the resonators you own, then set each one's sequence and weapon.</span>`,
+  "Your account starts with every 4-star, Rover and standard resonator.",
+  "Your best lineup is your highest DPR teams that share no resonator.",
+  "Pulls are ranked by the lineup DPR they add per copy. A new resonator counts at S0 on a standard weapon.",
+];
+const RESET = "Reset your account to every 4-star, Rover and standard resonator? This replaces everything you entered.";
+const nameOf = ({ loadout }: Member): string => loadout.resonator.name;
+const isLimited = ({ tier }: { tier: Tier }): boolean => tier === Tier.Limited;
+const standardAt = ({ weapons }: Loadout): number => Math.max(0, weapons.findIndex((w) => !isLimited(w)));
+const { loadouts, teams } = await readCatalog(), fielded = new Set(teams.flat().map(nameOf));
+const cards = new Map<string, Card>();
+for (const loadout of loadouts) {
+  const { resonator, weapons } = loadout, top = weapons[0]!, standard = weapons[standardAt(loadout)]!;
+  const signature = isLimited(top) ? top : null;
+  const card = cards.get(resonator.name) ?? { resonator, signature, standard, options: [],
+    refined: [signature, standard].flatMap((weapon) => (weapon ? RANKS.slice(1, weapon.ranks.length) : [])
+      .map((rank) => ({ weapon: weapon!, rank }))) };
+  card.options.push(...weapons.filter(({ id }) => !card.options.some(({ weapon }) => weapon.id === id))
+    .map((weapon) => ({ weapon, rank: 0 })));
+  cards.set(resonator.name, card);
 }
-function readAccount(text: string): Account {
-  let saved: unknown;
+const shown = [...cards].filter(([name]) => fielded.has(name)).sort(([a], [b]) => a.localeCompare(b));
+const fresh = (standard: Weapon): Held => ({ sequence: 0, weapon: standard.id, rank: 0 });
+const defaultAccount = (): Account => new Map([...cards].filter(([, { resonator }]) => !isLimited(resonator))
+  .map(([name, card]) => [name, { ...fresh(card.standard), sequence: card.resonator.tier === Tier.FreeS6 ? 6 : 0 }]));
+function readAccount(): Account {
   try {
-    saved = JSON.parse(text);
+    const saved = Object.entries(JSON.parse(localStorage.getItem(STORE)!) as Record<string, Held>);
+    const valid = saved.every(([, { sequence, weapon, rank }]) =>
+      SEQUENCES.includes(sequence) && Number.isInteger(weapon) && RANKS.includes(rank));
+    return valid ? new Map(saved) : defaultAccount();
   } catch {
-    saved = null;
+    return defaultAccount();
   }
-  const { resonators, weapons } = { resonators: null, weapons: null, ...(typeof saved === "object" ? saved : null) };
-  return { resonators: readLevels(resonators, cards, 0, 6), weapons: readLevels(weapons, signatures, 1, 5) };
 }
-const account = readAccount(localStorage.getItem(STORE) ?? "{}");
-let size = 2;
-
-const isMissing = ({ name }: Member): boolean => cards.has(name) && !account.resonators.has(name);
-const reachable = (): [string, Member[]][] => (account.resonators.size
-  ? teams.filter(([, members]) => members.filter(isMissing).length <= 1) : []);
-const filtersAt = (cost: TeamCost): Filters => ({ ...defaultFilters(), cost, matrix: filters.matrix });
-
-function missingOf(m: Member, cost: TeamCost): Item[] {
-  const { sequence, weapon, refine } = costBuild(m, cost, m.mainDps)!, items: Item[] = [];
-  const wielded = m.loadout.refinements[weapon]![refine]!, base = weaponBase(wielded), rank = wielded.refinement;
-  const ownedSequence = cards.has(m.name) ? account.resonators.get(m.name) ?? -1 : sequence;
-  const ownedRank = wielded.tier === Rarity.Limited ? account.weapons.get(base) ?? 0 : rank;
-  if (sequence > ownedSequence) items.push({ kind: "resonator", name: m.name, hue: m.color, sequence,
-    copies: sequence - ownedSequence });
-  if (rank > ownedRank) items.push({ kind: "weapon", name: base, hue: weaponHue(wielded), rank,
-    copies: rank - ownedRank });
-  return items;
+let account = readAccount(), solving = false;
+const removed: Account = new Map();
+const chosen = { matrix: new URLSearchParams(location.hash.slice(1)).has("mx") ? "on" : "off", size: "2" };
+const presetJob = (team: Team, cost: Cost): Job => ({ team, filters: filtersOf(team, cost, chosen.matrix === "on") });
+function playedBy(member: Member, held: Account): Played[] {
+  const own = held.get(nameOf(member)), { weapons, rotations } = member.loadout;
+  if (!own || !rotations[own.sequence]) return [];
+  const weapon = weapons.findIndex(({ id }) => id === own.weapon);
+  const worn = weapon < 0 ? { weapon: standardAt(member.loadout), rank: 0 }
+    : { weapon, rank: Math.min(own.rank, weapons[weapon]!.ranks.length - 1) };
+  return [{ ...own, ...worn, member, rotations: rotations[own.sequence]! }];
 }
-
-function solvedPlans(): Plan[] {
-  const inPlay = reachable();
-  return TEAM_COSTS.map(filtersAt).flatMap((f) => inPlay.flatMap(([teamKey, members]) => {
-    const score = members.every((m) => hasBuild(m, f)) && bestPicks.get(bestKey(teamKey, members, f))?.scores[0];
-    return score ? [{ teamKey, members, missing: members.flatMap((m) => missingOf(m, f.cost)),
-      dpr: dprOf(score.sectionTotals) }] : [];
-  })).sort((a, b) => b.dpr - a.dpr);
+// echoes, main stats and rotations come from the preset nearest to what the main DPS holds
+function jobsFor(team: Team, held: Account): Job[] {
+  const played = team.flatMap((member) => playedBy(member, held)), lead = played.find(({ member }) => member.main);
+  if (!lead || played.length < team.length) return [];
+  const signed = lead.weapon === 0 && isLimited(lead.member.loadout.weapons[0]!);
+  const near = PRESETS.filter(([, sequence, signature]) => lead.sequence >= sequence && (signed || !signature));
+  const [base] = [...near, ...PRESETS].flatMap(([cost]) => solvedOf(presetJob(team, cost)).slice(0, 1));
+  return base ? [{ team, filters: { cost: "s0r0", matrix: [] }, picks: base.picks.map((pick, i) => {
+    const { sequence, weapon, rank, rotations } = played[i]!;
+    return { ...pick, sequence, weapon, rank, rotation: Math.min(pick.rotation, rotations - 1) };
+  }) }] : [];
 }
-
+const plansFor = (team: Team, held: Account): Plan[] =>
+  jobsFor(team, held).flatMap(solvedOf).map(({ dpr }) => ({ team, dpr }));
+const ownPlans = (): Plan[] => teams.flatMap((team) => plansFor(team, account)).sort((a, b) => b.dpr - a.dpr);
 const total = (plans: Plan[]): number => plans.reduce((sum, plan) => sum + plan.dpr, 0);
-const apart = (a: Plan, b: Plan): boolean => !a.members.some((m) => b.members.some((other) => other.name === m.name));
-
+const apart = (a: Plan, b: Plan): boolean => !a.team.some((m) => b.team.some((other) => nameOf(other) === nameOf(m)));
 // `plans` run from the highest DPR down, so the search stops once the best cannot be beaten
 function lineupOf(plans: Plan[], count: number): Plan[] {
   let best: Plan[] = [];
@@ -95,157 +104,143 @@ function lineupOf(plans: Plan[], count: number): Plan[] {
   }
   return best;
 }
-
-function adviceFor(plans: Plan[], met: Plan[], present: number): Advice[] {
-  const ranked = plans.filter((plan) => plan.missing.length).map((plan) => ({
-    plan, copies: plan.missing.reduce((sum, item) => sum + item.copies, 0),
-    gain: total([plan, ...lineupOf(met.filter((other) => apart(plan, other)), size - 1)]) - present,
-  })).filter(({ gain }) => gain > 0).sort((a, b) => b.gain / b.copies - a.gain / a.copies);
-  const best = new Map<string, Advice>();
-  for (const bundle of ranked) for (const item of bundle.plan.missing) {
-    if (!best.has(labelOf(item))) best.set(labelOf(item), { item, ...bundle });
-  }
-  return [...best.values()];
+function itemsFor({ resonator, signature, standard }: Card): Item[] {
+  const { id, name } = resonator, own = account.get(name);
+  const character = { name, detail: "", art: portrait(id, "acctart"), who: name };
+  if (!own) return [{ ...character, label: `${name} S0`, copies: 1, held: fresh(standard) }];
+  const next = SEQUENCES.filter((to) => to === own.sequence + 1 || (to > own.sequence && GOALS.includes(to)));
+  const items = (isLimited(resonator) ? next : []).map((to): Item => ({ ...character, copies: to - own.sequence,
+    label: `${name} S${own.sequence} → S${to}`, held: { ...own, sequence: to } }));
+  if (!signature || [...account.values()].some(({ weapon }) => weapon === signature.id)) return items;
+  return [...items, { name: signature.name, label: `${signature.name} R1`, detail: `for ${name}`, who: name, copies: 1,
+    art: `<img class="acctart" src="./assets/weapons/${signature.id}.webp" alt="" loading="lazy">`,
+    held: { ...own, weapon: signature.id, rank: 0 } }];
 }
-
-function labelOf(item: Item): string {
-  switch (item.kind) {
-    case "resonator": return `${item.name} S${item.sequence}`;
-    case "weapon": return `${item.name} R${item.rank}`;
-  }
+function triesFor(plans: Plan[]): Try[] {
+  const best = plans.map(({ team }) => team);
+  return [...cards.values()].flatMap(itemsFor).flatMap((item) => {
+    const held = new Map([...account, [item.who, item.held]]), owned = account.has(item.who);
+    const theirs = (owned ? best : teams).filter((team) => team.some((m) => nameOf(m) === item.who));
+    return (owned ? theirs.slice(0, TEAMS_TRIED) : theirs).map((team) => ({ item, team, held }));
+  });
 }
-const artOf = (item: Item): string => (item.kind === "resonator" ? portraitNamed : iconNamed)(item.name, "acctart");
-
-function teamArt({ members }: Plan): string {
-  const names = esc(members.map((m) => m.name).join(" / "));
-  return `<span class="acctteam" role="img" aria-label="${names}" title="${names}">`
-    + `${members.map((m) => portraitNamed(m.name, "acctart", m.loadout.useAltIcon)).join("")}</span>`;
+function adviceFor(plans: Plan[], present: number): Advice[] {
+  const worstFirst = triesFor(plans).flatMap(({ item, team, held }) => plansFor(team, held).map((plan) => {
+    const gain = total([plan, ...lineupOf(plans.filter((other) => apart(plan, other)), +chosen.size - 1)]) - present;
+    return { item, plan, gain, rate: gain / item.copies };
+  })).filter(({ gain }) => gain > 0).sort((a, b) => a.rate - b.rate);
+  return [...new Map(worstFirst.map((row) => [row.item.name, row])).values()].sort((a, b) => b.rate - a.rate);
 }
-const rowOf = (hue: string, cells: [string, string, string, string]): string =>
-  `<div class="trow" style="--mem:${hue}"><div class="c name">${cells[0]}</div><div class="c num">${cells[1]}</div>`
-  + `<div class="c num">${cells[2]}</div><div class="c">${cells[3]}</div></div>`;
-
-function section(heads: [string, string, string, string], rows: string[], empty: string): string {
-  return `<div class="trow thead">${heads.map((head, i) => `<div class="c${i % 3 ? " num" : ""}">${head}</div>`)
-    .join("")}</div>${rows.join("") || `<div class="trow"><div class="c acctwide">${empty}</div></div>`}`;
+const noneHtml = (text: string): string => `<p>${solving ? "Still solving..." : text}</p>`;
+const teamHtml = ({ team }: Plan): string => `<span class="acctteam">${team.map((m) =>
+  `<span>${portrait(m.loadout.resonator.id, "acctface")}${esc(nameOf(m))}</span>`).join(" / ")}</span>`;
+const rowOf = (id: number, cells: string[]): string => `<div class="trow" role="row" style="--mem:${HUES.get(id)!}">`
+  + `${cells.map((cell, i) => `<div class="c ${i ? "num" : "name"}" role="cell">${cell}</div>`).join("")}</div>`;
+function adviceRow({ item, plan, gain, rate }: Advice, present: number): string {
+  const pull = `<b>${esc(item.label)}</b><span>${esc(item.detail)}</span>${teamHtml(plan)}`;
+  return rowOf(cards.get(item.who)!.resonator.id, [`${item.art}<span class="acctpull">${pull}</span>`,
+    `+${fmt(gain)}${present ? `<small>+${fmt(gain / present * 100, 1)}%</small>` : ""}`,
+    `${item.copies}<small>+${fmt(rate)} each</small>`]);
 }
-
-function resultsHtml(): string {
-  if (!account.resonators.size) return `<div class="trow"><div class="c acctwide">`
-    + `Click the resonators you own above to see which pulls add the most DPR.</div></div>`;
-  const plans = solvedPlans();
-  const met = [...new Map(plans.filter((plan) => !plan.missing.length).reverse()
-    .map((plan) => [plan.teamKey, plan])).values()].sort((a, b) => b.dpr - a.dpr);
-  const lineup = lineupOf(met, size), present = total(lineup), advice = adviceFor(plans, met, present);
-  const adviceRow = ({ item, plan, gain, copies }: Advice): string => {
-    const others = plan.missing.filter((other) => other !== item).map(labelOf).join(", ");
-    return rowOf(item.hue, [`${artOf(item)}<span>${esc(labelOf(item))}`
-      + `${others && `<small>with ${esc(others)}</small>`}</span>`,
-    `+${fmt(gain)}${present ? `<small>+${fmt(gain / present * 100, 1)}%</small>` : ""}`, `${copies}`, teamArt(plan)]);
-  };
-  const listOf = (title: string, kind: Item["kind"]): string => section([title, "Gain", "Copies", "For"],
-    advice.filter(({ item }) => item.kind === kind).slice(0, LISTED).map(adviceRow), "Nothing solved adds DPR yet.");
-  return section(["Current Lineup", "DPR", "", "Team"], lineup.map((plan) => rowOf(
-    plan.members.find((m) => m.mainDps)!.color,
-    [`<span>${esc(plan.members.map((m) => m.name).join(" / "))}</span>`, fmt(plan.dpr), "", teamArt(plan)])),
-  "No full team yet.") + listOf("Characters", "resonator") + listOf("Weapons", "weapon");
+function section(title: string, all: Advice[], present: number): string {
+  const rows = all.slice(0, LISTED).map((row) => adviceRow(row, present)).join("");
+  const note = rows && `<small>Top ${Math.min(LISTED, all.length)} of ${all.length}, by DPR per copy</small>`;
+  const heads = [title + note, "Lineup DPR", "Copies"].map((head, i) =>
+    `<div class="c${i ? " num" : ""}" role="columnheader">${head}</div>`).join("");
+  return `<div class="tgrid" role="table" aria-label="${title}"><div class="trow thead" role="row">${heads}</div>`
+    + `${rows || noneHtml("Nothing adds DPR here.")}</div>`;
 }
-
-function levelSelect(id: string, label: string, options: string[], at: number): string {
-  return `<select id="${esc(id)}" aria-label="${esc(label)}">${options.map((text, i) =>
-    `<option value="${i}"${i === at ? " selected" : ""}>${text}</option>`).join("")}</select>`;
+const byId = (id: string): HTMLElement => document.getElementById(id)!;
+function drawAdvice(): void {
+  const plans = ownPlans(), lineup = lineupOf(plans, Number(chosen.size)), present = total(lineup);
+  const advice = adviceFor(plans, present), teamRows = lineup.map((plan) =>
+    rowOf(plan.team.find((m) => m.main)!.loadout.resonator.id, [teamHtml(plan), fmt(plan.dpr)])).join("");
+  byId("present").textContent = present ? `${fmt(present)} DPR` : "";
+  byId("advice").innerHTML = `<div class="tgrid">${teamRows || noneHtml("You can't fill a whole team yet.")}</div>`
+    + section("Characters to Pull", advice.filter(({ item }) => item.name === item.who), present)
+    + section("Weapons for Resonators You Own", advice.filter(({ item }) => item.name !== item.who), present);
 }
-function cardHtml([name, { resonator, signature }]: [string, Card]): string {
-  const sequence = account.resonators.get(name);
-  const levels = sequence === undefined ? "" : `<span class="acctlevels">`
-    + levelSelect(`sequence:${name}`, `${name} sequence`, ["S0", "S1", "S2", "S3", "S4", "S5", "S6"], sequence)
-    + (signature === null ? "" : levelSelect(`weapon:${signature}:${name}`, `${name} signature, ${signature}`,
-      ["–", "R1", "R2", "R3", "R4", "R5"], account.weapons.get(signature) ?? 0)) + `</span>`;
-  return `<div class="acctcard" style="--mem:${resonator.color}"><button type="button" class="tcard-art" `
-    + `id="own:${esc(name)}" data-own="${esc(name)}" aria-pressed="${sequence !== undefined}" title="${esc(name)}" `
-    + `aria-label="Own ${esc(name)}">${portraitNamed(name, "tcard-img")}</button>${levels}</div>`;
+const selectHtml = (name: string, part: "sequence" | "weapon", options: string): string =>
+  `<select data-name="${esc(name)}" data-part="${part}" aria-label="${esc(name)} ${part}">${options}</select>`;
+const optionHtml = (value: string, text: string, on: boolean): string =>
+  `<option value="${value}"${on ? " selected" : ""}>${esc(text)}</option>`;
+function cardHtml(name: string, { resonator, standard, options, refined }: Card): string {
+  const held = account.get(name), button = `<button type="button" data-own="${esc(name)}" aria-pressed="${!!held}">`
+    + `${portrait(resonator.id, "acctart")}<span>${esc(name)}</span></button>`;
+  if (!held) return button;
+  const worn = options.some(({ weapon }) => weapon.id === held.weapon) ? held : fresh(standard);
+  const weapons = (of: Option[]): string => of.map(({ weapon: { id, ranks }, rank }) =>
+    optionHtml(`${id}:${rank}`, ranks[rank]!.label, id === worn.weapon && rank === worn.rank)).join("");
+  return button + selectHtml(name, "sequence", SEQUENCES.map((s) => optionHtml(`${s}`, `S${s}`, s === held.sequence))
+    .join("")) + selectHtml(name, "weapon", weapons(options)
+    + (refined.length ? `<optgroup label="Refinements">${weapons(refined)}</optgroup>` : ""));
 }
-
-function draw(): void {
-  const focused = document.activeElement?.id, matrix = filters.matrix.length > 0;
-  const title = matrix ? "Matrix Maxxer" : "Account DPS Maxxer";
-  document.title = `Phrololab - ${title}`;
-  const settings = `<div class="tcopt settings"><div class="tcopt-head"><span class="tcopt-name">SETTINGS</span></div>`
-    + `<div class="setrows">${setRow("Matrix Kits", segment("matrix", "Matrix Buffs",
-      [["on", "Enabled"], ["off", "Disabled"]], matrix ? "on" : "off"))}${setRow("Teams", segment("size",
-      "Teams in the lineup", [["1", "1"], ["2", "2"], ["3", "3"]], String(size)))}</div></div>`;
-  const groups = ELEMENTS.map(([element, label]) => `<h3>${label}</h3><div class="acctcards">${[...cards]
-    .filter(([, { resonator }]) => resonator.element === element).map(cardHtml).join("")}</div>`).join("");
-  drawPage(app, settings, `${CROWN}${title}`, `<div class="c acctwide">Your Account</div>`,
-    `<div class="trow"><div class="c acctwide">${groups}</div></div><div id="advice">${resultsHtml()}</div>`, [
-      `<span class="readme-lead">Click what you own, then set sequences and signature ranks.</span>`,
-      "Your lineup is your best teams that share no resonator.",
-      "Pulls are ranked by the lineup DPR they add per copy, counting everything the team still needs.",
-      "4-stars, Rover and standard weapons count as owned.",
-    ]);
-  if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+const entryHtml = (): string => Object.entries(ELEMENTS).map(([label, element]) => {
+  const own = shown.filter(([, { resonator }]) => resonator.element === element).map(([name, card]) =>
+    `<div class="acctcard" style="--mem:${HUES.get(card.resonator.id)!}">${cardHtml(name, card)}</div>`);
+  return `<h3>${label}</h3><div class="acctcards">${own.join("")}</div>`;
+}).join("");
+const settingRows = (): string => SETTINGS.map(([key, label, halves]) =>
+  setRow(label, segment(key, label, halves, chosen[key]))).join("");
+const heading = (): string => `${CROWN}${chosen.matrix === "on" ? "Matrix Maxxer" : "Account DPS Maxxer"}`;
+function fill(host: Element, html: string): void {
+  const at = [...host.querySelectorAll("button, select")].indexOf(document.activeElement!);
+  host.innerHTML = html;
+  host.querySelectorAll<HTMLElement>("button, select")[at]?.focus({ preventScroll: true });
 }
-
-let generation = 0, waiting = 0;
-async function load(): Promise<void> {
-  const gen = ++generation, stale = (): boolean => gen !== generation;
-  const drawAdvice = (): void => { document.getElementById("advice")!.innerHTML = resultsHtml(); };
-  const filling = setInterval(() => { if (!stale() && !redrawWaits()) drawAdvice(); }, SOLVE_DELAY);
-  try {
-    const inPlay = reachable();
-    await ensureBestPicks(TEAM_COSTS.map((cost) => [inPlay, filtersAt(cost)]), stale);
-  } finally {
-    clearInterval(filling);
-  }
-  if (stale()) return;
-  saveSolves();
+function drawTitle(): void {
+  history.replaceState(null, "", chosen.matrix === "on" ? "#mx=true" : location.pathname);
+  byId("teamCount").innerHTML = heading();
+  document.title = `Phrololab - ${byId("teamCount").textContent}`;
+}
+async function solve(): Promise<void> {
+  solving = true;
+  await solveAll(teams.flatMap((team) => PRESETS.map(([cost]) => presetJob(team, cost))), () => undefined);
+  await solveAll(teams.flatMap((team) => jobsFor(team, account)), () => undefined);
+  await solveAll(triesFor(ownPlans()).flatMap(({ team, held }) => jobsFor(team, held)), drawAdvice);
+  solving = false;
   drawAdvice();
-  overlayHide();
 }
-function changed(): void {
-  generation++;
-  cancelQueued();
-  draw();
-  clearTimeout(waiting);
-  waiting = setTimeout(() => { load().catch(showError); }, SOLVE_DELAY);
+function save(): void {
+  localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(account)));
+  solve().catch(showError);
 }
-function setLevel(levels: Levels, name: string, level: number | null): void {
-  if (level === null) levels.delete(name);
-  else levels.set(name, level);
-  localStorage.setItem(STORE, JSON.stringify({ resonators: Object.fromEntries(account.resonators),
-    weapons: Object.fromEntries(account.weapons) }));
-  changed();
-}
-
 app.addEventListener("change", ({ target }) => {
-  if (!(target instanceof HTMLSelectElement)) return;
-  const [kind, name] = target.id.split(":"), level = Number(target.value);
-  if (kind === "sequence") setLevel(account.resonators, name!, level);
-  else setLevel(account.weapons, name!, level || null);
+  const { value, dataset: { name, part } } = target as HTMLSelectElement, held = account.get(name!)!;
+  const [weapon = 0, rank = 0] = value.split(":").map(Number);
+  account.set(name!, part === "sequence" ? { ...held, sequence: Number(value) } : { ...held, weapon, rank });
+  save();
 });
-app.addEventListener("click", ({ target }) => {
-  const { own, size: count, matrix } = (target as Element).closest("button")?.dataset ?? {};
-  if (own) setLevel(account.resonators, own, account.resonators.has(own) ? null
-    : baseSequence(cards.get(own)!.resonator));
-  if (count) {
-    size = Number(count);
-    draw();
-  }
-  if (matrix) {
-    filters.matrix = matrix === "on" ? [...MATRIX_RESONATORS] : [];
-    syncHash(null);
-    changed();
-  }
-});
-
-async function boot(): Promise<void> {
-  applyHash();
-  syncHash(null);
-  addEventListener("hashchange", () => location.reload());
-  wireThemeToggle();
-  wirePeebToggle(draw);
-  await loadSolves();
-  draw();
-  await load();
+function toggle(name: string, card: Card, host: Element): void {
+  const held = account.get(name);
+  if (held) removed.set(name, held);
+  if (!account.delete(name)) account.set(name, removed.get(name) ?? fresh(card.standard));
+  fill(host, cardHtml(name, card));
+  save();
 }
-boot().catch(showError);
+app.addEventListener("click", ({ target }) => {
+  const button = (target as Element).closest("button");
+  if (!button) return;
+  const { own = "", ...setting } = button.dataset, card = cards.get(own);
+  if (card) toggle(own, card, button.parentElement!);
+  else if (button.id !== "reset") {
+    Object.assign(chosen, setting);
+    fill(byId("settings"), settingRows());
+    drawTitle();
+    solve().catch(showError);
+  } else if (confirm(RESET)) {
+    account = defaultAccount();
+    byId("entry").innerHTML = entryHtml();
+    save();
+  }
+});
+drawPage(app, `<div class="tcopt settings"><div class="tcopt-head"><span class="tcopt-name">SETTINGS</span></div>`
+  + `<div class="setrows" id="settings">${settingRows()}</div></div>`, heading(),
+`<div class="c">Your Account<button type="button" id="reset">Reset to default</button></div>`
+  + `<div class="c">Your Best Lineup<span id="present" role="status"></span></div>`,
+`<div id="entry">${entryHtml()}</div><div id="advice"></div>`, README);
+wireThemeToggle();
+wirePeebToggle(drawAdvice);
+drawTitle();
+solve().catch(showError);
+drawAdvice();
