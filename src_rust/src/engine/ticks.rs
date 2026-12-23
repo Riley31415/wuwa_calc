@@ -1,0 +1,125 @@
+use super::action::NEVER;
+use super::fight::Fight;
+use super::gear::{Every, Fire, G, NOTHING, Tick, phase};
+use super::pool::Pool;
+
+pub(super) struct Ticked {
+    at: i32,
+    on: usize,
+    gear: G,
+    nth: i32,
+}
+impl Fight {
+    pub(super) fn expire(&mut self, now: i32) {
+        if self.next_expiry > now {
+            return;
+        }
+        let mut gone = std::mem::take(&mut self.scratch.gone);
+        for on in 0..self.pools.len() {
+            self.pools[on].expired(now, &mut gone);
+            for gear in gone.drain(..) {
+                self.revoke_on(on, gear);
+            }
+        }
+        self.scratch.gone = gone;
+        self.next_expiry = self.pools.iter().map(|p| p.next_expiry).min().unwrap();
+    }
+
+    // From one game frame to another, `real_from` being the first on the real clock.
+    pub(super) fn run_ticks(&mut self, from: i32, to: i32, motion_stop: i32, real_from: i32) {
+        self.expire(from);
+        if !self.pools.iter().any(Pool::ticking) {
+            return;
+        }
+        let mut due = std::mem::take(&mut self.scratch.ticks);
+        for on in 0..self.pools.len() {
+            if !self.pools[on].ticking() {
+                continue;
+            }
+            self.who = if on < self.team() { on } else { self.active };
+            for i in 0..self.pools[on].held().len() {
+                let mut h = self.pools[on].held()[i];
+                if h.phases & phase::TICK == 0 {
+                    continue;
+                }
+                let tick = h.gear.tick.as_ref().unwrap();
+                let owner = tick.owner.map(|r| self.member_of(r)).or((on < self.team()).then_some(on));
+                let held = tick.field && owner.is_some() && self.presser.is_some() && owner != self.presser;
+                let skip = if held { motion_stop } else { 0 };
+                let span = h.expires.min(to) - from - skip;
+                let mut every = self.tick_span(tick, h.ticks);
+                if span <= 0 || every <= 0.0 {
+                    continue;
+                }
+                let mut at = (from + skip) as f64 - h.progress;
+                h.progress += span as f64;
+                while h.progress >= every {
+                    h.progress -= every;
+                    at += every;
+                    h.ticks += 1;
+                    due.push(Ticked { at: from.max((at + 0.5).floor() as i32), on, gear: h.gear, nth: h.ticks });
+                    every = self.tick_span(tick, h.ticks);
+                    if every <= 0.0 {
+                        break;
+                    }
+                }
+                self.pools[on].held_mut()[i] = h;
+            }
+        }
+        // In time order, each finding gone what ran out before its frame; one due on its buff's own last still fires.
+        due.sort_by_key(|t| t.at);
+        let game = self.clock.game;
+        for Ticked { at, on, gear, nth } in due.drain(..) {
+            self.expire(at - 1);
+            self.who = if on < self.team() { on } else { self.active };
+            (self.gear, self.stacks) = (gear, self.stacks_on(on, gear));
+            (self.tick_at, self.tick_nth) = (Some(real_from + at - from), nth);
+            self.clock.game = at;
+            let tick = gear.tick.as_ref().unwrap();
+            for _ in 0..tick.hits {
+                let who = tick.owner.map_or(self.who, |r| self.member_of(r));
+                match tick.fire {
+                    Fire::Play(action) => self.queue_on(who, action),
+                    Fire::Do(hook) => self.do_as(who, hook),
+                    Fire::Now(hook) => hook(self),
+                }
+            }
+            if let Some(hook) = tick.then {
+                hook(self);
+            }
+            if tick.spends {
+                self.remove_on(on, gear, 1);
+            }
+        }
+        self.scratch.ticks = due;
+        self.clock.game = game;
+        self.tick_at = None;
+        self.who = self.active;
+        self.gear = &NOTHING;
+    }
+    fn tick_span(&self, tick: &Tick, ticks: i32) -> f64 {
+        match (tick.first.filter(|_| ticks == 0), tick.every) {
+            (Some(first), _) => first,
+            (None, Every::Frames(frames)) => frames as f64,
+            (None, Every::By(frames)) => frames(self) as f64,
+        }
+    }
+    // The soonest anything held ticks.
+    pub(super) fn ticks_in(&mut self) -> i32 {
+        let (mut least, who) = (NEVER, self.who);
+        for on in 0..self.pools.len() {
+            if !self.pools[on].ticking() {
+                continue;
+            }
+            self.who = if on < self.team() { on } else { self.active };
+            for h in self.pools[on].held().iter().filter(|h| h.phases & phase::TICK != 0) {
+                let every = self.tick_span(h.gear.tick.as_ref().unwrap(), h.ticks);
+                if every > 0.0 {
+                    least = least.min((every - h.progress).ceil() as i32);
+                }
+            }
+        }
+        self.who = who;
+        least
+    }
+}

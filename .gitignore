@@ -7,6 +7,8 @@ dist/*
 dist/bundle/*.map
 !dist/solves/
 
+src_rust/target/
+
 tools/tuning/out/
 tools/explorer/build/
 tools/explorer/out/

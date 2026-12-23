@@ -1,0 +1,449 @@
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+
+use super::action::Action;
+use super::fight::Fight;
+use super::resonator::Resonator;
+use super::stats::*;
+
+pub type G = &'static Gear;
+pub type Hook = fn(&mut Fight);
+pub type StatHook = fn(&Fight, &mut Row);
+
+#[derive(Clone, Copy)]
+pub enum Trigger {
+    Always,
+    Cast(&'static [Cast]),
+    Action(&'static [&'static Action]),
+    // Its nth bullet, 0 the first and -1 the last.
+    Bullet(&'static Action, i32),
+    Type(&'static [Tag]),
+    // Its own holder put one of these on somebody in this action, or anybody did.
+    Inflicts(&'static [G]),
+    Applied(&'static [G]),
+    Held(G),
+    Team(G),
+    Enemy(G),
+    // Its own stacks as the phase started: one that revoked itself still pays its full count.
+    Stacks(i32),
+    Active,
+    Dodging,
+    SwapOut,
+    Not(&'static Trigger),
+    All(&'static [Trigger]),
+    Any(&'static [Trigger]),
+    If(fn(&Fight) -> bool),
+}
+impl Trigger {
+    pub const fn inflicts(&self) -> bool {
+        match self {
+            Trigger::Inflicts(_) | Trigger::Applied(_) => true,
+            Trigger::All(parts) | Trigger::Any(parts) => {
+                let mut i = 0;
+                while i < parts.len() {
+                    if parts[i].inflicts() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            _ => false,
+        }
+    }
+    pub fn met(&self, f: &Fight) -> bool {
+        match *self {
+            Trigger::Always => true,
+            Trigger::Cast(casts) => casts.iter().any(|&c| f.casting(c)),
+            Trigger::Action(actions) => actions.iter().any(|a| f.runs(a)),
+            Trigger::Bullet(action, n) => f.runs(action) && f.on_bullet(n),
+            Trigger::Type(tags) => tags.iter().any(|&t| f.is_type(t)),
+            Trigger::Inflicts(gears) => gears.iter().any(|g| f.applied_by(g, f.who) > 0),
+            Trigger::Applied(gears) => gears.iter().any(|g| f.applied(g) > 0),
+            Trigger::Held(g) => f.is_held(g),
+            Trigger::Team(g) => f.stacks_on(f.team(), g) > 0,
+            Trigger::Enemy(g) => f.stacks_on(f.enemy(), g) > 0,
+            Trigger::Stacks(n) => f.stacks >= n,
+            Trigger::Active => f.is_active(),
+            Trigger::Dodging => f.press.cast.is_dodge(),
+            Trigger::SwapOut => f.press.swap_out,
+            Trigger::Not(t) => !t.met(f),
+            Trigger::All(parts) => parts.iter().all(|t| t.met(f)),
+            Trigger::Any(parts) => parts.iter().any(|t| t.met(f)),
+            Trigger::If(test) => test(f),
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Holder {
+    Own,
+    Team,
+    Enemy,
+    // The resonator whose Intro comes next: as they press it, or as their Intro's QTE lands, which can be the team's.
+    Next,
+    Qte,
+    QteTeam,
+}
+// `n` stacks; 0 is one to give, all to take.
+const EACH: i32 = -1;
+#[derive(Clone, Copy)]
+pub struct Stacks {
+    pub gear: G,
+    pub n: i32,
+    pub on: Holder,
+}
+impl Stacks {
+    pub const fn n(self, n: i32) -> Stacks {
+        Stacks { n, ..self }
+    }
+    // One for every stack of what its trigger asks was put up.
+    pub const fn each(self) -> Stacks {
+        self.n(EACH)
+    }
+    pub(super) fn given(&self, when: &Trigger, f: &Fight) -> i32 {
+        match *when {
+            Trigger::Applied(gears) if self.n == EACH => gears.iter().map(|g| f.applied(g)).sum(),
+            _ => self.n.max(1),
+        }
+    }
+}
+macro_rules! holders {
+    ($($name:ident = $holder:ident),*) => {
+        $(pub const fn $name(gear: G) -> Stacks { Stacks { gear, n: 0, on: Holder::$holder } })*
+    };
+}
+holders! { own = Own, team = Team, enemy = Enemy, next = Next, qte = Qte, qte_team = QteTeam }
+
+#[derive(Clone, Copy)]
+pub struct Gain {
+    pub energy: f64,
+    pub concerto: f64,
+    pub forte: [f64; 3],
+    pub offtune: f64,
+    pub direct_offtune: f64,
+}
+pub const GAIN: Gain = Gain { energy: 0.0, concerto: 0.0, forte: [0.0; 3], offtune: 0.0, direct_offtune: 0.0 };
+pub const fn energy(energy: f64) -> Option<Gain> {
+    Some(Gain { energy, ..GAIN })
+}
+pub const fn concerto(concerto: f64) -> Option<Gain> {
+    Some(Gain { concerto, ..GAIN })
+}
+impl Gain {
+    pub fn add(&mut self, by: &Gain) {
+        self.energy += by.energy;
+        self.concerto += by.concerto;
+        for i in 0..3 {
+            self.forte[i] += by.forte[i];
+        }
+        self.offtune += by.offtune;
+        self.direct_offtune += by.direct_offtune;
+    }
+}
+
+// Runs in this order: taken, given, gained, played.
+#[derive(Clone, Copy)]
+pub struct Change {
+    pub when: Trigger,
+    pub takes: &'static [Stacks],
+    pub gives: &'static [Stacks],
+    pub gains: Option<Gain>,
+    pub plays: &'static [&'static Action],
+}
+pub const CHANGE: Change = Change { when: Trigger::Always, takes: &[], gives: &[], gains: None, plays: &[] };
+
+#[derive(Clone, Copy)]
+pub struct Pay {
+    pub when: Trigger,
+    pub stats: &'static [StatLine],
+    pub per_stack: bool,
+}
+pub const PAY: Pay = Pay { when: Trigger::Always, stats: &[], per_stack: false };
+
+#[derive(Clone, Copy)]
+pub enum Fire {
+    Play(&'static Action),
+    // As a moment of its own, or in the middle of the tick.
+    Do(Hook),
+    Now(Hook),
+}
+#[derive(Clone, Copy)]
+pub enum Every {
+    Frames(i32),
+    // None while it gives 0.
+    By(fn(&Fight) -> i32),
+}
+#[derive(Clone, Copy)]
+pub struct Tick {
+    pub every: Every,
+    pub first: Option<f64>,
+    pub fire: Fire,
+    pub hits: usize,
+    // After what it fires.
+    pub then: Option<Hook>,
+    // Whose press or hook it is; none: whoever holds the ticking buff.
+    pub owner: Option<&'static Resonator>,
+    pub spends: bool,
+    // Its clock stands still while the presser holds the field in a motion stop.
+    pub field: bool,
+}
+pub const TICK: Tick = Tick {
+    every: Every::Frames(0),
+    first: None,
+    fire: Fire::Now(|_| ()),
+    hits: 1,
+    then: None,
+    owner: None,
+    spends: false,
+    field: false,
+};
+
+#[derive(Clone, Copy)]
+pub enum Duration {
+    Frames(i32),
+    // By the stacks it is put up to; none where it gives 0.
+    By(fn(&Fight, i32) -> i32),
+}
+
+#[derive(Clone)]
+pub struct Gear {
+    pub name: &'static str,
+    pub max_stacks: i32,
+    pub duration: Duration,
+    // Read on every hit; worn gear's are constant unless `when` or `per_stack` says otherwise.
+    pub stats: &'static [StatLine],
+    pub when: Trigger,
+    pub per_stack: bool,
+    pub worn: bool,
+    pub pays: &'static [Pay],
+    // Each a hook's data; the `on_*` function beside it runs first.
+    pub at_start: &'static [Change],
+    pub at_cast: &'static [Change],
+    // Asked after `at_cast`, and one that asks what was inflicted, on every hit too.
+    pub grants: &'static [Change],
+    pub at_hit: &'static [Change],
+    pub after_hit: &'static [Change],
+    pub at_end: &'static [Change],
+    pub on_start: Option<Hook>,
+    pub on_cast: Option<Hook>,
+    pub on_hit: Option<Hook>,
+    pub on_dealt: Option<Hook>,
+    pub on_end: Option<Hook>,
+    pub every_cast: Option<Hook>,
+    pub every_hit: Option<Hook>,
+    pub apply: Option<StatHook>,
+    pub convert: Option<StatHook>,
+    pub convert_late: Option<StatHook>,
+    pub lost_on: Option<Trigger>,
+    pub lost_after: Option<Trigger>,
+    pub lost_on_swap: bool,
+    pub lost_with_it: &'static [G],
+    pub barred_by: Option<G>,
+    pub tick: Option<Tick>,
+    pub id: Id,
+}
+pub const BUFF: Gear = Gear {
+    name: "",
+    max_stacks: 1,
+    duration: Duration::Frames(0),
+    stats: &[],
+    when: Trigger::Always,
+    per_stack: false,
+    worn: false,
+    pays: &[],
+    at_start: &[],
+    at_cast: &[],
+    grants: &[],
+    at_hit: &[],
+    after_hit: &[],
+    at_end: &[],
+    on_start: None,
+    on_cast: None,
+    on_hit: None,
+    on_dealt: None,
+    on_end: None,
+    every_cast: None,
+    every_hit: None,
+    apply: None,
+    convert: None,
+    convert_late: None,
+    lost_on: None,
+    lost_after: None,
+    lost_on_swap: false,
+    lost_with_it: &[],
+    barred_by: None,
+    tick: None,
+    id: Id(AtomicU32::new(0)),
+};
+// Stands for a number of seconds, one stack each, playing `fire` as each runs out.
+pub const fn coordinated(name: &'static str, stacks: i32, every: i32, owner: &'static Resonator, fire: Fire) -> Gear {
+    let tick = Tick { every: Every::Frames(every), fire, owner: Some(owner), spends: true, ..TICK };
+    Gear { name, max_stacks: stacks, tick: Some(tick), ..BUFF }
+}
+// Held through its holder's visit, then on until the next one's first press past their Intro.
+pub const HANDOFF: Gear = Gear {
+    max_stacks: 2,
+    duration: Duration::Frames(60 * 15),
+    every_cast: Some(|f| {
+        let mine = f.active == f.who;
+        if f.stacks_of(f.gear) < 2 {
+            if mine && f.casting(Cast::Outro) {
+                f.apply(f.gear, 1);
+            }
+        } else if !mine && !f.casting(Cast::Intro) {
+            f.revoke(f.gear);
+        }
+    }),
+    ..BUFF
+};
+pub const PIECE: Gear = Gear { worn: true, ..BUFF };
+// What a cast part or a bullet's own hooks run as.
+pub static NOTHING: Gear = BUFF;
+
+// The phases gear has something to run in, one bit each.
+pub mod phase {
+    pub const EVERY_CAST: u32 = 1 << 0;
+    pub const CAST: u32 = 1 << 1;
+    pub const HIT: u32 = 1 << 2;
+    pub const EVERY_HIT: u32 = 1 << 3;
+    pub const INFLICT: u32 = 1 << 4;
+    pub const CONSTANT: u32 = 1 << 5;
+    pub const APPLY: u32 = 1 << 6;
+    pub const CONVERT: u32 = 1 << 7;
+    pub const CONVERT_LATE: u32 = 1 << 8;
+    pub const DEALT: u32 = 1 << 9;
+    pub const END: u32 = 1 << 10;
+    pub const TICK: u32 = 1 << 11;
+}
+
+// A dense number given on first use, for O(1) lookups; 0 is gear nobody ever held. Phases sit in its high bits.
+pub struct Id(AtomicU32);
+impl Clone for Id {
+    fn clone(&self) -> Id {
+        Id(AtomicU32::new(0))
+    }
+}
+static NEXT_ID: AtomicU32 = AtomicU32::new(1);
+const ID_BITS: u32 = 16;
+
+impl Gear {
+    // Ticks off a field its owner has down, which a motion stop holds with them.
+    pub const fn in_field(self) -> Gear {
+        let Some(tick) = self.tick else { panic!("it doesn't tick") };
+        Gear { tick: Some(Tick { field: true, ..tick }), ..self }
+    }
+    pub fn index(&self) -> usize {
+        (self.id.0.load(Relaxed) & ((1 << ID_BITS) - 1)) as usize
+    }
+    pub fn phases(&self) -> u32 {
+        self.id.0.load(Relaxed) >> ID_BITS
+    }
+    pub fn register(&self) {
+        if self.index() != 0 {
+            return;
+        }
+        let id = NEXT_ID.fetch_add(1, Relaxed);
+        assert!(id < 1 << ID_BITS, "{}: more gear than an id can number", self.name);
+        let _ = self.id.0.compare_exchange(0, id | self.phases_used() << ID_BITS, Relaxed, Relaxed);
+    }
+    pub fn constant(&self) -> bool {
+        self.worn && !self.per_stack && matches!(self.when, Trigger::Always)
+    }
+    fn phases_used(&self) -> u32 {
+        let own_stats = !self.stats.is_empty();
+        let bits = [
+            (phase::EVERY_CAST, self.every_cast.is_some()),
+            (
+                phase::CAST,
+                self.on_cast.is_some()
+                    || self.lost_on.is_some()
+                    || self.lost_on_swap
+                    || !self.at_cast.is_empty()
+                    || !self.grants.is_empty(),
+            ),
+            (phase::HIT, self.on_hit.is_some() || !self.at_hit.is_empty()),
+            (phase::EVERY_HIT, self.every_hit.is_some()),
+            (phase::INFLICT, self.grants.iter().any(|g| g.when.inflicts())),
+            (phase::CONSTANT, own_stats && self.constant()),
+            (phase::APPLY, own_stats && !self.constant() || !self.pays.is_empty() || self.apply.is_some()),
+            (phase::CONVERT, self.convert.is_some()),
+            (phase::CONVERT_LATE, self.convert_late.is_some()),
+            (phase::DEALT, self.on_dealt.is_some() || !self.after_hit.is_empty()),
+            (phase::END, self.on_end.is_some() || self.lost_after.is_some() || !self.at_end.is_empty()),
+            (phase::TICK, self.tick.is_some()),
+        ];
+        bits.iter().filter(|(_, used)| *used).fold(0, |all, (bit, _)| all | bit)
+    }
+
+    // `f.stacks` holds its stacks as the phase started.
+    pub fn pay(&self, f: &Fight, at: u32, row: &mut Row) {
+        let pay = |stats, when: &Trigger, per_stack: bool, row: &mut Row| {
+            if when.met(f) {
+                row.pay(stats, if per_stack { f.stacks as f64 } else { 1.0 });
+            }
+        };
+        match at {
+            phase::CONSTANT => row.pay(self.stats, 1.0),
+            phase::APPLY => {
+                if !self.constant() {
+                    pay(self.stats, &self.when, self.per_stack, row);
+                }
+                for p in self.pays {
+                    pay(p.stats, &p.when, p.per_stack, row);
+                }
+                if let Some(apply) = self.apply {
+                    apply(f, row);
+                }
+            }
+            _ => {
+                let hook = if at == phase::CONVERT { self.convert } else { self.convert_late };
+                if let Some(hook) = hook {
+                    hook(f, row);
+                }
+            }
+        }
+    }
+    pub fn start(&'static self, f: &mut Fight) {
+        if let Some(hook) = self.on_start {
+            hook(f);
+        }
+        f.change(self.at_start);
+    }
+    pub fn run(&'static self, f: &mut Fight, at: u32) {
+        let (hook, changes) = match at {
+            phase::EVERY_CAST => (self.every_cast, &[][..]),
+            phase::CAST => (self.on_cast, self.at_cast),
+            phase::HIT => (self.on_hit, self.at_hit),
+            phase::EVERY_HIT => (self.every_hit, &[][..]),
+            phase::DEALT => (self.on_dealt, self.after_hit),
+            phase::END => (self.on_end, self.at_end),
+            _ => (None, &[][..]),
+        };
+        if at == phase::CAST && (self.lost_on_swap && f.press.swap_out || self.lost_on.is_some_and(|t| t.met(f))) {
+            f.revoke(self);
+        }
+        if let Some(hook) = hook {
+            hook(f);
+        }
+        f.change(changes);
+        if at == phase::CAST {
+            self.grant(f, false);
+            if !f.hits_as_cast() {
+                self.grant(f, true);
+            }
+        }
+        if at == phase::INFLICT {
+            self.grant(f, true);
+        }
+        if at == phase::END && self.lost_after.is_some_and(|t| t.met(f)) {
+            f.revoke(self);
+        }
+    }
+    pub fn grant(&self, f: &mut Fight, inflicting: bool) {
+        for g in self.grants {
+            if g.when.inflicts() == inflicting {
+                f.change(std::slice::from_ref(g));
+            }
+        }
+    }
+}
