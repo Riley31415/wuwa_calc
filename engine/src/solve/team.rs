@@ -15,13 +15,26 @@ pub struct Section {
     // Each member's, and the Tune Break's past the last of them, in the order they first dealt any.
     pub by_source: Vec<(usize, f64)>,
 }
+// One member on another mainstat, nothing else changed.
+pub struct Rated {
+    // The constant ER they wear.
+    er: f64,
+    // What each section gains: by their own damage, and by the Tune Break's.
+    gains: [[f64; 2]; SECTIONS],
+}
+impl Rated {
+    pub fn gain(&self) -> f64 {
+        self.gains.iter().flatten().sum()
+    }
+}
+#[derive(Default)]
 pub struct Run {
     pub seconds: f64,
     pub sections: Vec<Section>,
     // The constant ER each wore, and the least that fills every Liberation.
     pub er: Vec<(f64, f64)>,
-    // The fight's damage with one member on each of the mainstats it was asked to rate, nothing else changed.
-    pub rated: Vec<Vec<f64>>,
+    // Each member on each of their mainstats, where it was asked to rate them.
+    pub rated: Vec<Vec<Rated>>,
     pub hits: usize,
     pub placed: Option<Placed>,
     pub log: Vec<String>,
@@ -34,6 +47,23 @@ impl Run {
     }
     pub fn dps(&self) -> f64 {
         self.damage() / self.seconds
+    }
+    pub fn damage_on(&self, picks: &[Pick]) -> f64 {
+        self.damage() + picks.iter().zip(&self.rated).map(|(p, rated)| rated[p.mainstat].gain()).sum::<f64>()
+    }
+    // The same fight on other mainstats. Every hit deals a whole number, so the sums are exact.
+    pub fn on(&self, picks: &[Pick]) -> Run {
+        let (mut sections, mut er) = (self.sections.clone(), self.er.clone());
+        for (who, pick) in picks.iter().enumerate() {
+            let rated = &self.rated[who][pick.mainstat];
+            er[who].0 = rated.er;
+            for (section, [own, breaks]) in sections.iter_mut().zip(rated.gains) {
+                section.damage += own + breaks;
+                let gains = [(who, own), (self.rated.len(), breaks)];
+                gains.into_iter().filter(|(_, n)| *n != 0.0).for_each(|(by, n)| add(&mut section.by_source, by, n));
+            }
+        }
+        Run { seconds: self.seconds, sections, er, hits: self.hits, ..Run::default() }
     }
     pub fn by_source(&self) -> Vec<(usize, f64)> {
         let mut all = Vec::new();
@@ -60,8 +90,7 @@ pub struct Fights<'a> {
     pub holds: Option<&'a [usize]>,
     pub logged: bool,
     pub traced: bool,
-    // The mainstats to rate for each member.
-    pub rate: &'a [Vec<usize>],
+    pub rated: bool,
 }
 // What a member's own gear and echoes come to, whatever the fight.
 struct Worn {
@@ -82,14 +111,13 @@ impl Fights<'_> {
     pub fn run(self, team: &[Build]) -> Result<Run, String> {
         let (f, played) = self.fight(team, &[])?;
         let needs: Vec<f64> = f.members.iter().map(|m| m.regen.need(m.resonator.max_energy())).collect();
-        let wears = |build: &Build, need: f64, rate: &[usize]| -> Vec<Worn> {
-            let &(of, pick) = build;
-            let others = rate.iter().map(|&mainstat| (of, Pick { mainstat, ..pick }));
-            std::iter::once(*build).chain(others).map(|build| worn(&build, need)).collect()
+        // On their own mainstat, then on each of those to rate.
+        let wears = |(&(of, pick), &need): (&Build, &f64)| -> Vec<Worn> {
+            let others = 0..if self.rated { of.kit().mainstats.len() } else { 0 };
+            let mainstats = std::iter::once(pick.mainstat).chain(others);
+            mainstats.map(|mainstat| worn(&(of, Pick { mainstat, ..pick }), need)).collect()
         };
-        let rate = |who: usize| self.rate.get(who).map_or(&[][..], |list| list);
-        let worn: Vec<Vec<Worn>> =
-            team.iter().zip(&needs).enumerate().map(|(who, (build, &need))| wears(build, need, rate(who))).collect();
+        let worn: Vec<Vec<Worn>> = team.iter().zip(&needs).map(wears).collect();
         let mut run = tally(&f, &played, &worn);
         run.er = worn.iter().map(|w| w[0].er).zip(needs).collect();
         run.placed = f.placed;
@@ -139,7 +167,8 @@ fn tally(f: &Fight, played: &Sections, worn: &[Vec<Worn>]) -> Run {
     let closes = played.starts.iter().skip(1).chain([&played.end]);
     let section = |(from, to): (&i32, &i32)| Section { seconds: (to - from) as f64 / 60.0, ..Section::default() };
     let mut sections: Vec<Section> = played.starts.iter().zip(closes).map(section).collect();
-    let mut rated: Vec<Vec<f64>> = worn.iter().map(|w| vec![0.0; w.len() - 1]).collect();
+    let unrated = |w: &Worn| Rated { er: w.er, gains: Default::default() };
+    let mut rated: Vec<Vec<Rated>> = worn.iter().map(|w| w[1..].iter().map(unrated).collect()).collect();
     // What each wears comes to, by the tags of the hit.
     let mut by_word: Vec<Vec<(u32, Vec<Row>)>> = worn.iter().map(|_| Vec::new()).collect();
     for hit in &f.hits {
@@ -161,13 +190,12 @@ fn tally(f: &Fight, played: &Sections, worn: &[Vec<Worn>]) -> Run {
         });
         let mut dealt = known[at].1.iter().map(|echoes| f.hit_with(hit, echoes).1.average());
         let own = dealt.next().unwrap();
-        rated[hit.who].iter_mut().zip(dealt).for_each(|(sum, avg)| *sum += avg - own);
-        let source = if row.press.is(&TUNE_BREAK) { f.members.len() } else { hit.who };
+        let breaks = row.press.is(&TUNE_BREAK);
+        rated[hit.who].iter_mut().zip(dealt).for_each(|(on, avg)| on.gains[k][usize::from(breaks)] += avg - own);
+        let source = if breaks { f.members.len() } else { hit.who };
         sections[k].damage += own;
         add(&mut sections[k].by_source, source, own);
     }
-    let damage: f64 = sections.iter().map(|s| s.damage).sum();
-    rated.iter_mut().flatten().for_each(|n| *n += damage);
     let seconds = played.end as f64 / 60.0;
-    Run { seconds, sections, er: vec![], rated, hits: f.hits.len(), placed: None, log: vec![], traced: None }
+    Run { seconds, sections, rated, hits: f.hits.len(), ..Run::default() }
 }

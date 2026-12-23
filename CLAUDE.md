@@ -30,7 +30,7 @@ in it. This file holds only the working rules.
   value imports: in `web/`, `npm run check` tests all three, `npm run wrap` breaks long lines
 - `.rs`: `rustfmt` clean, and `cargo test --profile quick` in `engine/` passes
 - LF newlines, not CRLF
-- no images under `tools/`: the site's go in `assets/`, a tool's working ones in `web/dist/`
+- no images under `tools/`: the site's go in `assets/`, a tool's working ones in `web/page/`
 
 # sources
 - the source of truth is the game's code and data, read with `C:/Users/Riley/Documents/python/wuwa_extract`. wuwalab, iris,
@@ -39,6 +39,7 @@ in it. This file holds only the working rules.
   is read: `docs/resonators.md` # sources
 
 # unknowns
+- never infer anything, dig deeper: a value or rule filled in from what is usual, similar or likely is not an answer
 - how the game behaves is never a guess or a question for me: confirm it in the game's own code and data with
   `C:/Users/Riley/Documents/python/wuwa_extract` (read its `CLAUDE.md` and README first). where its docs and exports don't
   answer, dig deeper: the decompiled C#, the assets, the native exe. do what the code does and name the class or asset

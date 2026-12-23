@@ -4,6 +4,15 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+# Every test is in `tests/`: one inside the crate compiles all of it a second time.
+[lib]
+test = false
+doctest = false
+
+[[bin]]
+name = "phrololab"
+test = false
+
 [dependencies]
 serde_json = "1"
 
@@ -16,7 +25,7 @@ declare_interior_mutable_const = "allow"
 new_without_default = "allow"
 
 [profile.release]
-lto = "fat"
+lto = "off"
 codegen-units = 1
 panic = "abort"
 
@@ -24,6 +33,14 @@ panic = "abort"
 [profile.quick]
 inherits = "release"
 opt-level = 1
-lto = "off"
 codegen-units = 16
+incremental = true
+
+# For the precompute: as fast as a release, and quick to build again. Its tests and its solves share one build, which
+# takes unwinding, as tests always do.
+[profile.solve]
+inherits = "release"
+lto = false
+codegen-units = 16
+panic = "unwind"
 incremental = true

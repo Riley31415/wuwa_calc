@@ -47,18 +47,7 @@ pub struct Search<'a> {
     // What each member is compared by.
     pub compared: Vec<Compared>,
     // By the build, its mainstats left out: one fight rates them all.
-    fights: HashMap<Picks, Rc<Fought>>,
-}
-pub struct Fought {
-    pub run: Run,
-    // The team's damage with a member on each of their mainstats.
-    rated: Vec<Vec<f64>>,
-}
-impl Fought {
-    pub fn damage(&self, picks: &[Pick]) -> f64 {
-        let all = self.run.damage();
-        picks.iter().zip(&self.rated).fold(all, |sum, (p, rated)| sum + rated[p.mainstat] - all)
-    }
+    fights: HashMap<Picks, Rc<Run>>,
 }
 struct Found {
     picks: Picks,
@@ -99,26 +88,23 @@ impl Search<'_> {
         (0..of.sets.len()).filter(|&set| of.sets[set].fits(&team)).collect()
     }
 
-    pub fn fought(&mut self, picks: &[Pick]) -> Tried<Rc<Fought>> {
+    pub fn fought(&mut self, picks: &[Pick]) -> Tried<Rc<Run>> {
         let bare: Picks = picks.iter().map(|&p| Pick { mainstat: 0, ..p }).collect();
         if let Some(known) = self.fights.get(&bare) {
             return Ok(known.clone());
         }
         let worn: Picks = self.team.iter().zip(&bare).map(|(m, &p)| fitted(m.of, p)).collect();
         let team = self.builds(&worn);
-        let rate: Vec<Vec<usize>> = team.iter().map(|&(of, p)| of.fitting(p.set).collect()).collect();
         let holds = break_plan(&team);
-        let fights = Fights { holds: holds.as_deref(), rate: &rate, ..Fights::default() };
+        let fights = Fights { holds: holds.as_deref(), rated: true, ..Fights::default() };
         let run = fights.run(&team).map_err(|why| Failed { why, on: Some(picks.to_vec()) })?;
-        let by_mainstat = |((of, _), (rate, rated)): (&Build, (&Vec<usize>, &Vec<f64>))| {
-            let mut all = vec![f64::NAN; of.kit().mainstats.len()];
-            rate.iter().zip(rated).for_each(|(&m, &damage)| all[m] = damage);
-            all
-        };
-        let rated = team.iter().zip(rate.iter().zip(&run.rated)).map(by_mainstat).collect();
-        let fought = Rc::new(Fought { run, rated });
-        self.fights.insert(bare, fought.clone());
-        Ok(fought)
+        let run = Rc::new(run);
+        self.fights.insert(bare, run.clone());
+        Ok(run)
+    }
+    // A build as it is.
+    pub fn played(&mut self, picks: &[Pick]) -> Result<Run, String> {
+        self.fought(picks).map(|run| run.on(picks)).map_err(|failed| failed.why)
     }
 
     // What a build leaves its member short of, whatever its substats.
@@ -145,9 +131,10 @@ impl Search<'_> {
         fitting.iter().copied().filter(|&m| m < kit.fallbacks || ers(m) <= allowed).collect()
     }
     // The mainstats a member may take, the best for the team first: ER that lands a Liberation can pay off on others.
-    pub fn ranked(&self, who: usize, pick: Pick, fought: &Fought) -> Vec<usize> {
-        let mut ranked = self.offered(who, pick, fought.run.er[who].1);
-        ranked.sort_by(|&a, &b| fought.rated[who][b].total_cmp(&fought.rated[who][a]));
+    pub fn ranked(&self, who: usize, pick: Pick, fought: &Run) -> Vec<usize> {
+        let mut ranked = self.offered(who, pick, fought.er[who].1);
+        let gain = |mainstat: usize| fought.rated[who][mainstat].gain();
+        ranked.sort_by(|&a, &b| gain(b).total_cmp(&gain(a)));
         ranked
     }
     // On the best mainstats that fill their Energy: nothing in a fight stops a Liberation on an empty bar.
@@ -158,7 +145,7 @@ impl Search<'_> {
                 return pick;
             }
             let ranked = self.ranked(i, pick, &fought);
-            let fills = |&&mainstat: &&usize| self.short(i, Pick { mainstat, ..pick }, fought.run.er[i].1).is_none();
+            let fills = |&&mainstat: &&usize| self.short(i, Pick { mainstat, ..pick }, fought.er[i].1).is_none();
             let mainstat = ranked.iter().find(fills).or(ranked.first()).copied().unwrap_or(pick.mainstat);
             Pick { mainstat, ..pick }
         };
@@ -170,9 +157,9 @@ impl Search<'_> {
     fn found(&mut self, trial: &[Pick]) -> Tried<Found> {
         let picks = self.settled(trial, &self.everybody())?;
         let fought = self.fought(&picks)?;
-        let fills = (0..picks.len()).all(|i| self.short(i, picks[i], fought.run.er[i].1).is_none());
-        let damage = fought.damage(&picks);
-        Ok(Found { picks, damage, dps: damage / fought.run.seconds, fills })
+        let fills = (0..picks.len()).all(|i| self.short(i, picks[i], fought.er[i].1).is_none());
+        let damage = fought.damage_on(&picks);
+        Ok(Found { picks, damage, dps: damage / fought.seconds, fills })
     }
 
     // Every way to put the members' rotations together that can be played.

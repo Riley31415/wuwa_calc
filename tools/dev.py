@@ -12,13 +12,15 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from banners.client import full_page
+
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 CRATE = ROOT / "engine"
-SITE = WEB / "dist" / "site"
+SITE = WEB / "page" / "site"
 SOLVED = WEB / "solved"
 BUNDLE = SITE / "bundle"
-LOGS = WEB / "dist"
+LOGS = WEB / "page"
 WASM = SITE / "wasm" / "phrololab.wasm"
 TSC = WEB / "node_modules" / "typescript" / "bin" / "tsc"
 ESBUILD = WEB / "node_modules" / "esbuild" / "bin" / "esbuild"
@@ -33,21 +35,21 @@ CARGO_ENV = {**os.environ, "RUSTC_BOOTSTRAP": "1"}
 CARGO_WASM = CRATE / "target" / "wasm32-unknown-unknown" / "quick" / WASM.name
 CARGO_LOG = CRATE / "target" / "cargo.log"
 ESBUILD_ARGS = [
-    "page/index.ts", "page/team.ts", "page/tierlist.ts", "page/resonators.ts", "page/account.ts",
-    "page/insights.ts", "page/state/rustworker.ts", "--bundle", "--splitting", "--format=esm",
-    "--outdir=dist/site/bundle", "--entry-names=[name]", "--log-level=warning",
+    "src/index.ts", "src/team.ts", "src/tierlist.ts", "src/resonators.ts", "src/account.ts",
+    "src/insights.ts", "src/state/rustworker.ts", "--bundle", "--splitting", "--format=esm",
+    "--outdir=page/site/bundle", "--entry-names=[name]", "--log-level=warning",
     "--minify", "--sourcemap",
 ]
 # the modules the pages under tools/ load
 TOOLS_ARGS = [
-    "page/detail/backdropanim.ts", "page/model.ts", "page/game/catalog.ts", "page/ui/banners.ts",
-    "page/ui/theme.ts", "page/state/rustworker.ts", "--bundle", "--splitting", "--format=esm",
-    "--outdir=dist/site/tools", "--entry-names=[name]", "--log-level=warning",
+    "src/detail/backdropanim.ts", "src/model.ts", "src/game/catalog.ts", "src/ui/banners.ts",
+    "src/ui/theme.ts", "src/state/rustworker.ts", "--bundle", "--splitting", "--format=esm",
+    "--outdir=page/site/tools", "--entry-names=[name]", "--log-level=warning",
 ]
 
 WATCH_EXTS = {".html", ".css", ".js", ".wasm"}
 SKIP_DIRS = {"node_modules", ".git", "target", "__pycache__"}
-BUILT = (("web", "dist", "site", "bundle"), ("web", "dist", "site", "wasm"))
+BUILT = (("web", "page", "site", "bundle"), ("web", "page", "site", "wasm"))
 POLL_SECONDS = 2.0
 RUST_POLL_SECONDS = 0.5
 SETTLE_SECONDS = 0.15
@@ -61,11 +63,11 @@ _lock = threading.Lock()
 
 
 def _wanted(rel: str) -> bool:
-    # of web/dist/ only what a page loads
+    # of web/page/ only what a page loads
     parts = rel.replace("\\", "/").split("/")
     if Path(parts[-1]).suffix not in WATCH_EXTS or SKIP_DIRS.intersection(parts):
         return False
-    return parts[:2] != ["web", "dist"] or tuple(parts[:4]) in BUILT
+    return parts[:2] != ["web", "page"] or tuple(parts[:4]) in BUILT
 
 
 def _snapshot() -> dict:
@@ -73,7 +75,7 @@ def _snapshot() -> dict:
     for folder, dirs, files in os.walk(ROOT):
         at = Path(folder).relative_to(ROOT).parts
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS
-                   and (at[:2] != ("web", "dist") or (*at, d)[:4] in BUILT or (*at, d) == BUILT[0][:3])]
+                   and (at[:2] != ("web", "page") or (*at, d)[:4] in BUILT or (*at, d) == BUILT[0][:3])]
         for f in files:
             p = os.path.join(folder, f)
             if _wanted(os.path.relpath(p, ROOT)):
@@ -144,7 +146,7 @@ def _sweep_chunks() -> None:
 
 def _stamp_pages() -> None:
     try:
-        subprocess.run(["node", str(WEB / "build" / "stamp.mjs")], cwd=ROOT, capture_output=True, timeout=30,
+        subprocess.run(["node", str(WEB / "build" / "stamp.mjs"), "page/site"], cwd=ROOT, capture_output=True, timeout=30,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
         pass
@@ -179,10 +181,13 @@ def _watch_loop() -> None:
 class NoCacheHandler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
-    # what isn't in the built site is served from what is solved, then off the repo: assets, vendor, tools
+    # what isn't in the built site is served from what is solved, then off the repo: assets, vendor, tools.
+    # spine/<id>.png is a banner set's full-size page, for tools/banners/
     def translate_path(self, path):
         built = super().translate_path(path)
         within = Path(built).relative_to(SITE)
+        if within.parts[:1] == ("spine",):
+            return str(full_page(within.stem))
         return next((str(p) for p in (SITE / within, SOLVED / within) if p.exists()), str(ROOT / within))
 
     def end_headers(self):
@@ -443,7 +448,7 @@ def main() -> int:
 
     if "--detach" in args:
         detach()
-        print(f"serving http://127.0.0.1:{port}/index.html in the background (web/dist/dev.log)")
+        print(f"serving http://127.0.0.1:{port}/index.html in the background (web/page/dev.log)")
         return 0
 
     if reaped := reap_orphans():

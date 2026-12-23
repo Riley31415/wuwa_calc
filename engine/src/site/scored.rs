@@ -5,12 +5,15 @@ use crate::solve::filters::Filters;
 use crate::solve::loadout::Pick;
 use crate::solve::rows::{Row, Solved};
 use crate::solve::search::{Picks, Search, Short, Team};
-use crate::solve::team::{Build, Run, run_team};
+use crate::solve::team::{Build, Run};
 
 // Each of these builds as it is, nothing about it searched for.
 pub fn scored(team: &Team, builds: Vec<Picks>) -> Solved {
-    let search = Search::new(team, &Filters::default());
-    let row = |picks: Picks| row(&search, run_team(&search.builds(&picks), false), picks);
+    let mut search = Search::new(team, &Filters::default());
+    let row = |picks: Picks| {
+        let run = search.played(&picks);
+        row(&search, run, picks)
+    };
     Solved { rows: builds.into_iter().map(row).collect(), ..Solved::default() }
 }
 pub fn row(search: &Search, run: Result<Run, String>, picks: Picks) -> Row {

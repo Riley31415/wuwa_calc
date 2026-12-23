@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { transformSync } from "esbuild";
 
 const root = new URL("../", import.meta.url);
-const pages = new URL("page/", root), site = new URL("dist/site/", root), bundle = new URL("bundle/", site);
+const pages = new URL("src/", root), site = new URL(`${process.argv[2]}/`, root), bundle = new URL("bundle/", site);
 const write = (url, text) => {
   let was = null;
   try {

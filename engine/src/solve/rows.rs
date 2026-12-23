@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use super::filters::Axis;
 use super::loadout::Pick;
 use super::search::{Failed, Picks, Search, Short, fitted, product, with_rotations};
-use super::team::{Run, run_team};
+use super::team::Run;
 use crate::engine::stats::Rarity;
 
 pub struct Row {
@@ -62,8 +62,8 @@ pub fn solve(search: &mut Search, known: Option<Picks>, listed: bool, progress: 
         }
     };
     let all = rows.len() as f64;
-    let played = |picks: Picks| {
-        let run = run_team(&search.builds(&picks), false);
+    let mut played = |picks: Picks| {
+        let run = search.played(&picks);
         let warning = run.as_ref().ok().and_then(|run| warning(search, &picks, run));
         Row { picks, run, warning }
     };
@@ -91,7 +91,7 @@ fn warning(search: &Search, picks: &[Pick], run: &Run) -> Option<String> {
 // A best build that still leaves somebody short is an error, or no build where the team was never listed by name.
 fn refused(search: &mut Search, best: Picks, listed: bool) -> Tried<Option<Picks>> {
     let run = search.fought(&best)?;
-    let short = (0..best.len()).find_map(|i| search.short(i, best[i], run.run.er[i].1).map(|short| (i, short)));
+    let short = (0..best.len()).find_map(|i| search.short(i, best[i], run.er[i].1).map(|short| (i, short)));
     let Some((i, short)) = short else { return Ok(Some(best)) };
     let (of, pick) = (search.team[i].of, best[i]);
     let built = search.team.iter().zip(&best).map(|(m, p)| {
@@ -113,7 +113,7 @@ fn refused(search: &mut Search, best: Picks, listed: bool) -> Tried<Option<Picks
             format!(
                 "{name} ({built}) cannot fill their Energy bar{asked}: {} ER rolls wanted on {}, {} is all a spread \
                  carries",
-                pick.er_rolls(of, run.run.er[i].1),
+                pick.er_rolls(of, run.er[i].1),
                 of.mainstat_name(pick.mainstat),
                 pick.spread(of).most()
             )
@@ -245,12 +245,12 @@ impl Rows<'_, '_> {
             }
             let home = out[who];
             let incumbent = self.settled(&out)?;
-            let mut most = self.search.fought(&incumbent)?.damage(&incumbent);
+            let mut most = self.search.fought(&incumbent)?.damage_on(&incumbent);
             let mut winner = home;
             for set in sets.into_iter().filter(|&set| set != home.set) {
                 let trial = replaced(&out, who, fitted(self.search.team[who].of, Pick { set, ..home }));
                 let trial = self.settled(&trial)?;
-                let damage = self.search.fought(&trial)?.damage(&trial);
+                let damage = self.search.fought(&trial)?.damage_on(&trial);
                 if damage > most {
                     (most, winner) = (damage, trial[who]);
                 }

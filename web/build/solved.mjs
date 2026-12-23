@@ -1,13 +1,25 @@
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
-const CRATE = "../engine", MANIFEST = `--manifest-path ${CRATE}/Cargo.toml`, HASHES = "solved/hashes.json";
+const CRATE = "../engine", HASHES = "solved/hashes.json";
 const UNBUILT = ["target", "tests", "rustfmt.toml"];
-const SOURCES = [...readdirSync(CRATE).filter((name) => !UNBUILT.includes(name)).map((name) => `${CRATE}/${name}`), "../import"];
-const BUILT = ["solved/solves", "solved/wasm"];
+const ENTRIES = ["index", "team", "tierlist", "resonators", "account", "insights", "state/rustworker"];
+const listed = (dir, not = []) => readdirSync(dir).filter((name) => !not.includes(name)).map((name) => `${dir}/${name}`);
+const PARTS = {
+  engine: {
+    sources: () => [...listed(CRATE, UNBUILT), "../import"],
+    built: () => ["solved/solves", "solved/wasm"],
+    from: "engine/ or import/", remake: "npm run precompute",
+  },
+  pages: {
+    sources: () => ["src", "build/stamp.mjs", "build/solved.mjs", "package-lock.json", "tsconfig.json"],
+    built: () => listed("solved", ["solves", "wasm", "hashes.json"]),
+    from: "web/src/", remake: "npm run build",
+  },
+};
 
 const filesOf = (path) => statSync(path).isFile() ? [path]
   : readdirSync(path).flatMap((name) => filesOf(`${path}/${name}`));
@@ -18,35 +30,75 @@ function hashOf(paths) {
   for (const file of files) hash.update(`${file}\0`).update(content(file)).update("\0");
   return hash.digest("hex").slice(0, 16);
 }
+const running = new Set();
 function fail(why) {
+  for (const child of running) child.kill();
   console.error(why);
   process.exit(1);
 }
-function run(command) {
+function run(program, args, stdio) {
+  const command = [program, ...args].join(" "), start = Date.now(), said = [];
   console.log(`> ${command}`);
-  if (spawnSync(command, { shell: true, stdio: "inherit" }).status !== 0) fail(`solved/ is not ready to publish: ${command} failed`);
+  return new Promise((done) => {
+    const child = spawn(program, args, { stdio });
+    running.add(child);
+    for (const stream of [child.stdout, child.stderr]) stream?.on("data", (text) => said.push(text));
+    child.on("error", (why) => fail(`${command}: ${why.message}`));
+    child.on("close", (code) => {
+      running.delete(child);
+      if (code !== 0) fail(`${Buffer.concat(said)}\nsolved/ is not ready to publish: ${command} failed`);
+      console.log(`${Math.round((Date.now() - start) / 1000)}s: ${command}`);
+      done();
+    });
+  });
+}
+// Prints only where it fails, as two run at once.
+const cargo = (command, ...args) => run("cargo", [command, "--manifest-path", `${CRATE}/Cargo.toml`, ...args], "pipe");
+
+async function wasm() {
+  await cargo("rustc", "--release", "--target", "wasm32-unknown-unknown", "--lib", "--crate-type", "cdylib");
+  cpSync(`${CRATE}/target/wasm32-unknown-unknown/release/phrololab.wasm`, "solved/wasm/phrololab.wasm");
+}
+async function solves(stamp) {
+  await cargo("test", "--profile", "solve");
+  await run(`${CRATE}/target/solve/phrololab`, ["precompute", "solved/solves", stamp], "inherit");
+}
+async function pages() {
+  await run(process.execPath, ["node_modules/typescript/bin/tsc"], "inherit");
+  const { build } = await import("esbuild");
+  for (const path of PARTS.pages.built()) rmSync(path, { recursive: true });
+  await build({
+    entryPoints: ENTRIES.map((name) => `src/${name}.ts`), entryNames: "[name]", outdir: "solved/bundle",
+    bundle: true, splitting: true, format: "esm", minify: true,
+  });
+  await run(process.execPath, ["build/stamp.mjs", "solved"], "inherit");
 }
 
-function make() {
-  const sources = hashOf(SOURCES);
-  rmSync(HASHES, { force: true });
-  run(`cargo test ${MANIFEST} --profile quick`);
-  run("npm run wasm");
-  run(`cargo run ${MANIFEST} --release -- precompute solved/solves ${sources}`);
-  if (hashOf(SOURCES) !== sources) fail("engine/ or import/ changed during the precompute: run it again");
-  writeFileSync(HASHES, `${JSON.stringify({ sources, built: hashOf(BUILT) }, null, 2)}\n`);
+const made = () => existsSync(HASHES) ? JSON.parse(readFileSync(HASHES, "utf8")) : {};
+// Each part's hashes are gone while it is remade, so one stopped halfway is never published.
+async function remake(names, work) {
+  const hashes = made(), sources = names.map((name) => hashOf(PARTS[name].sources()));
+  const write = () => writeFileSync(HASHES, `${JSON.stringify(hashes, null, 2)}\n`);
+  for (const name of names) delete hashes[name];
+  write();
+  await work(sources);
+  names.forEach((name, i) => {
+    const { sources: from, built, from: folder } = PARTS[name];
+    if (hashOf(from()) !== sources[i]) fail(`${folder} changed while solved/ was made from it: run it again`);
+    hashes[name] = { sources: sources[i], built: hashOf(built()) };
+  });
+  write();
 }
+const make = () => remake(["engine", "pages"], ([stamp]) => Promise.all([wasm(), solves(stamp), pages()]));
+const build = () => remake(["pages"], pages);
 function check() {
-  let made;
-  try {
-    made = JSON.parse(readFileSync(HASHES, "utf8"));
-  } catch {
-    fail(`no ${HASHES}: run npm run precompute to the end, then commit solved/`);
+  const hashes = made();
+  for (const [name, { sources, built, from, remake: command }] of Object.entries(PARTS)) {
+    if (hashes[name]?.sources !== hashOf(sources()))
+      fail(`${from} is not what solved/ was made from: run ${command} to the end and commit solved/`);
+    if (hashes[name].built !== hashOf(built())) fail(`solved/ is not what ${command} wrote: commit all of it, or run it again`);
   }
-  if (made.sources !== hashOf(SOURCES))
-    fail("engine/ or import/ is not what solved/ was made from: run npm run precompute and commit solved/");
-  if (made.built !== hashOf(BUILT)) fail("solved/ is not what the precompute wrote: commit all of it, or run it again");
-  console.log(`solved/ matches its sources (${made.sources})`);
+  console.log("solved/ matches its sources");
 }
 
-({ make, check })[process.argv[2]]();
+await { make, build, check, wasm }[process.argv[2]]();

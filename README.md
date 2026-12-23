@@ -5,8 +5,8 @@ action by action, every team plays its rotation on a frame clock, and a search p
 best weapons, echoes and stats. The site compares those teams in a table, with a detail page per
 team and a tier list.
 
-The pages are plain TypeScript with no framework and no runtime dependencies: esbuild bundles `web/page/` into
-`web/dist/site/bundle/`, and `tsc` only checks the types. The engine, kits and solver are Rust, in `engine/`: it solves
+The pages are plain TypeScript with no framework and no runtime dependencies: esbuild bundles `web/src/`,
+and `tsc` only checks the types. The engine, kits and solver are Rust, in `engine/`: it solves
 every team ahead of time, and runs as WASM on the pages for whatever they ask past that.
 
 ## Running it
@@ -18,10 +18,10 @@ python tools/dev.py            # compile, serve and hot-reload at http://127.0.0
 The rest runs from `web/`, the only part with Node packages (`npm install` there once):
 
 ```
-npm run build                  # check the types, then bundle the pages into web/dist/site/
+npm run build                  # check the types, then build the pages into web/solved/: about 10 seconds
 npm run wasm                   # build engine/ into web/solved/wasm/
-npm run precompute             # test the Rust, build its WASM and solve every team, into web/solved/
-npm run solved                 # whether web/solved/ still matches engine/ and import/
+npm run precompute             # all of web/solved/: test the Rust, build its WASM, solve every team, build the pages
+npm run solved                 # whether web/solved/ still matches engine/, import/ and web/src/
 npm run check                  # the source rules: line length, file length, import cycles
 npm run wrap                   # break the lines `check` finds too long
 ```
@@ -30,8 +30,8 @@ The Rust has its own commands: [rust.md](docs/rust.md) # commands.
 
 `dev.py` also takes a port (`dev.py 9000`), `--serve-only` (no compilers) and `--detach` (run in the background).
 It restarts itself in its own terminal when `dev.py` is saved or the process on its port ends.
-Its logs sit beside what they are about: type errors in `web/dist/tsc.log`, the bundler's in
-`web/dist/esbuild.log`, and the Rust's in `engine/target/cargo.log`.
+Its logs sit beside what they are about: type errors in `web/page/tsc.log`, the bundler's in
+`web/page/esbuild.log`, and the Rust's in `engine/target/cargo.log`.
 
 The pages have to be served, not opened off disk, since browsers block module imports on `file://`.
 Use `127.0.0.1` rather than `localhost`: the server binds IPv4 only, and on Windows `localhost`
@@ -42,15 +42,15 @@ from save to page, after a first build of about a minute. The solves it serves a
 
 ## Publishing
 
-What the Rust makes is committed, in `web/solved/`: `npm run precompute` runs the Rust tests, then builds the release WASM
-and every team's solves there. Run it and commit `web/solved/` before publishing a change to `engine/` or `import/`:
-nothing else rebuilds them. It fails, naming the team, where one has no valid build.
+The site is published from `web/solved/`, which is committed. `npm run precompute` makes all of it: the release WASM, every
+team's solves and the pages, with the Rust tests run beside them. It fails where a test does, or, naming the team, where one
+has no valid build. Before publishing, run it for a change to `engine/` or `import/`, or `npm run build` for one to
+`web/src/` alone, and commit `web/solved/`: nothing else rebuilds it.
 
-At its end it writes `web/solved/hashes.json`: a hash of `engine/` and `import/`, and one of what it made. The workflow
-runs `npm run solved` first, which stops it, and leaves the site as it was, where either no longer matches.
-
-A push to `main` runs `.github/workflows/deploy.yml`, which compiles no Rust: it builds the pages and puts
-`web/dist/site/` with `web/solved/`, `assets/` and `vendor/` on GitHub Pages.
+Both write `web/solved/hashes.json`: for the engine's part and the pages' part, a hash of the sources and one of what was
+made from them. A push to `main` runs `.github/workflows/deploy.yml`, which builds nothing: it checks those hashes, and puts
+`web/solved/` with `assets/` and `vendor/` on GitHub Pages. Where a hash no longer matches, it stops, and leaves the site as
+it was.
 
 ## Where the numbers come from
 
@@ -65,10 +65,10 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | --- | --- |
 | `engine/` | the engine, kits, gear and solver, in Rust: [rust.md](docs/rust.md) # layout |
 | `import/` | game data written by wuwa_extract, never by hand: one file per resonator, named by its id, what each of them is in `resonators.json` (element, weapon type, energies, stats, talents), and every mainslot echo, sonata and weapon in `gear/` |
-| `web/page/` | the pages and the UI they share, each page an `.html` (`__BUILD__` standing for the build's stamp) and the `.ts` it loads: the comparison table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment adds |
-| `web/build/` | source checks, the line wrapper, the bundle stamp, and the precompute with its hashes |
-| `web/solved/` | the WASM and the solves the site is published with, written by `npm run precompute` and committed |
-| `web/dist/` | the rest of what is built, none of it in git: the site in `site/`, `dev.py`'s logs, and what the pages and scripts of `tools/` use |
+| `web/src/` | the pages and the UI they share, each page an `.html` (`__BUILD__` standing for the build's stamp) and the `.ts` it loads: the comparison table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment adds |
+| `web/build/` | source checks, the line wrapper, the page stamp, and what makes and checks `web/solved/` |
+| `web/solved/` | the whole published site but for `assets/` and `vendor/`: the pages, the WASM and the solves. built and committed, never edited |
+| `web/page/` | what the dev server builds, none of it in git: its copy of the site in `site/`, its logs, and what the pages and scripts of `tools/` use |
 | `tools/` | the dev server, banner setup and internal tools |
 | `assets/` (`fonts/`, `gifs/` inside), `vendor/` | art, fonts, gifs and the vendored Spine runtime for animated banners |
 

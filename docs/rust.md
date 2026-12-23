@@ -1,6 +1,6 @@
 # rust
 The engine, kits, gear, solver and precompute, in `engine/`. Every page asks it for its teams, compiled to WASM
-(`web/page/state/rust.ts`, `npm run wasm` in `web/`), and the precompute runs it natively. The game's rules are in the other docs:
+(`web/src/state/rust.ts`, `npm run wasm` in `web/`), and the precompute runs it natively. The game's rules are in the other docs:
 this one is about the program.
 
 # layout
@@ -17,7 +17,7 @@ in `engine/`:
 | `src/site/` | what a page asks and is answered: solves, a traced fight, the catalog; the precompute and the `kits` command |
 | `src/wasm.rs` | the functions the WASM exports |
 | `src/main.rs` | the command line below |
-| `tests/` | team and loadout lists that hold together, and rated main stats against their own fights |
+| `tests/` | every test, as one inside `src/` is not run: team and loadout lists that hold together, `import/gear/` read whole, and rated main stats against their own fights |
 
 # resonators
 - `import/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
@@ -57,7 +57,7 @@ VERDANT_SUMMIT = weapon(Rarity::Limited, "Verdant Summit", VERDANT_SUMMIT_GEAR);
 from `engine/`:
 
 ```
-cargo build --release                            # `--profile quick` in its place while working on a kit
+cargo build --release                            # `--profile quick` in its place while working on a kit, `solve` in the precompute
 cargo test --release
 cargo run --release -- trace builds.txt          # every moment of each fight, then its totals
 cargo run --release -- bench builds.txt 20       # how long a team takes, over 20 rounds

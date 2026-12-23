@@ -54,7 +54,7 @@ stretches are `Vec<Word>`s joined with `.concat()`
 - a compared row on other sequences than the team's own searches again at them, on the team's own weapons; every other
   row keeps the team's pick
 - order matters to links alone: a saved one stores the index, so a new option goes last
-- `RETIRED` in `web/page/game/looks.ts` has the ids of loadouts merged into another: links saved with them still open its teams
+- `RETIRED` in `web/src/game/looks.ts` has the ids of loadouts merged into another: links saved with them still open its teams
 
 # chains and positions
 the chain (`after`) and the stand (`cast_position`) are the condition fields read first. presses played beside the fight

@@ -205,7 +205,7 @@ if (args.length === (check ? 1 : 0)) {
       else if (e.name.endsWith(".ts")) args.push(p);
     }
   };
-  walk(path.join(__dirname, "..", "page"));
+  walk(path.join(__dirname, "..", "src"));
 }
 let long = 0, bad = 0, touched = 0;
 for (const file of check ? args.slice(1) : args) {

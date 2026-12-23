@@ -2,18 +2,17 @@
   "name": "wuwa_calc",
   "version": "1.0.0",
   "private": true,
-  "description": "Phrololab's pages: esbuild bundles page/ into dist/site/, ../engine/ solves the teams into solved/.",
+  "description": "Phrololab's pages: src/ is built into solved/, beside what ../engine/ solves.",
   "type": "module",
   "scripts": {
-    "build": "tsc && npm run bundle",
+    "build": "node build/solved.mjs build",
     "watch": "tsc --watch",
     "dev": "python ../tools/dev.py",
     "check": "node build/check.mjs",
     "wrap": "node build/wrap.cjs",
-    "wasm": "cargo rustc --manifest-path ../engine/Cargo.toml --release --target wasm32-unknown-unknown --lib --crate-type cdylib && node -e \"require('node:fs').cpSync('../engine/target/wasm32-unknown-unknown/release/phrololab.wasm','solved/wasm/phrololab.wasm')\"",
+    "wasm": "node build/solved.mjs wasm",
     "precompute": "node build/solved.mjs make",
-    "solved": "node build/solved.mjs check",
-    "bundle": "node -e \"require('node:fs').rmSync('dist/site/bundle',{recursive:true,force:true})\" && esbuild page/index.ts page/team.ts page/tierlist.ts page/resonators.ts page/account.ts page/insights.ts page/state/rustworker.ts --bundle --splitting --format=esm --minify --sourcemap --outdir=dist/site/bundle --entry-names=[name] && node build/stamp.mjs"
+    "solved": "node build/solved.mjs check"
   },
   "repository": {
     "type": "git",

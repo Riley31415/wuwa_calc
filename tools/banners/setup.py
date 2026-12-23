@@ -1,11 +1,9 @@
 """A resonator's banner art, static and animated, from download to what the page ships (docs/banners.md).
 
     python tools/banners/setup.py all 1213:C_AnNa_01  # every step below, in order, for Anna off her client set
-    python tools/banners/setup.py banner 1104 1302    # one step; measure/screen/shrink/still/fit/frame take every set when
-                                                      # no id given
-    python tools/banners/setup.py frame --dry 1108    # print the ground it would pick, write nothing
+    python tools/banners/setup.py banner 1104 1302    # one step; shrink/fit/frame take every set when no id given
 
-The steps, in order: banner, set, measure, screen, shrink, still, fit, frame. What each does: docs/banners.md.
+The steps, in order: banner, set, shrink, fit, frame. What each does: docs/banners.md.
 """
 import base64
 import io
@@ -14,20 +12,20 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 
 from PIL import Image
 
+from client import full_page, set_files
 from static import render
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 FIT, SETS = os.path.join(HERE, "fit"), os.path.join(HERE, "sets.json")
-FULL, STILL, SCREENS = (os.path.join(ROOT, "web", "dist", "banners", d) for d in ("full", "still", "screens"))
 ANIMATED, DRIP = (os.path.join(ROOT, "assets", "banners", d) for d in ("animated", "drip"))
 LETTERED = {"1213", "1513"}
 WUWALAB = "https://api.wuwalab.com/api/app/characters"
-CLIENT = os.environ.get("WW_SPINE") or os.path.join(os.path.dirname(ROOT), "wuwa_extract", "out", "spine")
 SERVER = "http://127.0.0.1:8731/"
 # the Rovers by slug: wuwalab's ids for them are the other gender's
 ROVERS = {1309: "roverelectro", 1406: "roveraero", 1501: "roverspectro", 1604: "roverhavoc"}
@@ -45,16 +43,14 @@ def curl(url: str) -> bytes | None:
     return body
 
 
-def banner_path(id: str) -> str:
-    return os.path.join(SCREENS if id in LETTERED else DRIP, f"{id}.webp")
-
-
-def screen(ids: list[str]) -> None:
+def banners_of(ids: list[str]) -> dict[str, Image.Image]:
+    """The banner each set's plate is painted from: the convene screen where the drip art has its name printed on."""
     with open(SETS, encoding="utf-8") as f:
         sets = json.load(f)
-    os.makedirs(SCREENS, exist_ok=True)
-    for id, drawn in zip(ids, render([{"set": f"spine/{sets[id]['client']}"} for id in ids]) if ids else []):
-        drawn.save(os.path.join(SCREENS, f"{id}.webp"), quality=88, method=6)
+    lettered = [i for i in ids if i in LETTERED]
+    screens = render([{"set": f"spine/{sets[id]['client']}"} for id in lettered]) if lettered else []
+    drip = {i: os.path.join(DRIP, f"{i}.webp") for i in ids if i not in LETTERED}
+    return dict(zip(lettered, screens)) | {i: Image.open(p) for i, p in drip.items() if os.path.exists(p)}
 
 
 def banner(id: int) -> None:
@@ -90,33 +86,23 @@ def spine_set(args: list[str]) -> None:
         id, _, folder = arg.partition(":")
         folder = folder or sets.get(id, {}).get("client")
         if not folder:
-            raise SystemExit(f"{id}: name its client set as {id}:<folder>, a folder of {CLIENT}")
+            raise SystemExit(f"{id}: name its client set as {id}:<folder>, a folder of wuwa_extract's convene/spine/")
         jobs.append((id, folder))
-    with ProcessPoolExecutor() as pool:
-        for (id, folder), size in zip(jobs, pool.map(copy_set, *zip(*jobs))):
-            sets.setdefault(id, {})["client"] = folder
-            print(id, f"animated: client set {folder}, page {size}")
+    for id, folder in jobs:
+        copy_set(id, folder)
+        sets.setdefault(id, {})["client"] = folder
+        print(id, f"animated: client set {folder}")
     with open(SETS, "w", newline="\n") as f:
         json.dump(dict(sorted(sets.items())), f, indent=1)
 
 
-def copy_set(id: str, folder: str) -> str:
-    src = os.path.join(CLIENT, folder)
-    files = {ext: [f for f in os.listdir(src) if f.endswith(ext)] for ext in (".skel", ".atlas", ".png")}
-    if any(len(f) != 1 for f in files.values()):
-        raise SystemExit(f"{id}: {src} holds {files}: the player and animtest take one skel, atlas and page")
-    (skel,), (atlas,), (png,) = files.values()
-    out = os.path.join(ANIMATED, id)
+def copy_set(id: str, folder: str) -> None:
+    files, out = set_files(folder), os.path.join(ANIMATED, id)
     os.makedirs(out, exist_ok=True)
-    os.makedirs(FULL, exist_ok=True)
-    shutil.copyfile(os.path.join(src, skel), os.path.join(out, "skel.skel"))
-    text = open(os.path.join(src, atlas), encoding="utf-8").read().split("\n")
-    text = ["texture.webp" if line.strip() == png else line for line in text]
+    shutil.copyfile(files[".skel"], os.path.join(out, "skel.skel"))
+    text = files[".atlas"].read_text(encoding="utf-8").split("\n")
+    text = ["texture.webp" if line.strip() == files[".png"].name else line for line in text]
     open(os.path.join(out, "atlas.atlas"), "w", encoding="utf-8", newline="\n").write("\n".join(text))
-    page = Image.open(os.path.join(src, png)).convert("RGBA")
-    page.save(os.path.join(FULL, f"{id}.webp"), "WEBP", quality=95, alpha_quality=100, method=4)
-    shutil.copyfile(os.path.join(FULL, f"{id}.webp"), os.path.join(out, "texture.webp"))
-    return f"{page.width}x{page.height}"
 
 
 def measure(ids: list[str]) -> dict:
@@ -124,7 +110,7 @@ def measure(ids: list[str]) -> dict:
                                     check=True, text=True).stdout)
     sets = json.load(open(SETS)) if os.path.exists(SETS) else {}
     for id, m in got.items():
-        full = Image.open(os.path.join(FULL, f"{id}.webp")).width
+        full = Image.open(full_page(id)).width
         k = min(1, 1280 / m["view"] / m["q25"])
         sets[id] = {**sets.get(id, {}), "shrink": min(full, round(round(m["pageW"] * k) / 2)),
                     "native": min(4096, round(m["view"] * m["q90"] * full / m["pageW"]))}
@@ -141,7 +127,7 @@ def shrink(ids: list[str]) -> None:
 
 
 def shrink_one(id: str, w: int) -> str:
-    im = Image.open(os.path.join(FULL, f"{id}.webp"))
+    im = Image.open(full_page(id))
     # premultiplied while resampled, so clear texels bleed no colour into their neighbours
     small = im.convert("RGBA").convert("RGBa").resize((w, round(im.height * w / im.width)), Image.LANCZOS)
     small.convert("RGBA").save(os.path.join(ANIMATED, id, "texture.webp"), "WEBP", quality=90, alpha_quality=100,
@@ -187,67 +173,55 @@ document.addEventListener('DOMContentLoaded', () => new MutationObserver(() => {
 """
 
 
-def frame(ids: list[str], dry: bool) -> None:
+def needs_server(step: str) -> None:
+    if subprocess.run(["curl", "-sf", "-o", os.devnull, SERVER]).returncode:
+        raise SystemExit(f"{step}: no server at {SERVER}: start it with python tools/dev.py")
+
+
+def canvas(browser, query: str) -> Image.Image:
+    page = browser.new_page(viewport={"width": 1280, "height": 1280})
+    page.add_init_script(GRAB)
+    page.goto(f"{SERVER}tools/banners/animtest.html?{query}")
+    page.wait_for_function("!!window.__shot", timeout=90000)
+    side, data = page.evaluate("window.__shot")
+    page.close()
+    return Image.frombytes("RGBA", (side, side), base64.b64decode(data)).transpose(Image.FLIP_TOP_BOTTOM)
+
+
+def frame(ids: list[str]) -> None:
     from playwright.sync_api import sync_playwright
     fits = json.load(open(os.path.join(FIT, "fit.json"))) if os.path.exists(os.path.join(FIT, "fit.json")) else {}
-    sets = json.load(open(SETS)) if os.path.exists(SETS) else {}
     plated = [i for i in ids
               if fits.get(i, {}).get("place") and os.path.exists(os.path.join(ANIMATED, i, "plate.webp"))]
-    if not dry and plated and subprocess.run(["curl", "-sf", "-o", os.devnull, SERVER]).returncode:
-        raise SystemExit(f"frame: no server at {SERVER}: start it with python tools/dev.py")
+    needs_server("frame")
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         for id in ids:
-            still = Image.open(os.path.join(STILL, f"{id}.webp")).convert("RGBA").resize((320, 320))
-            ground = oklab_mean([(r, g, b) for r, g, b, a in still.get_flattened_data() if a == 255])
-            if not dry:
-                sets.setdefault(id, {})["ground"] = ground
-            if not dry and id in plated:
-                page = browser.new_page(viewport={"width": 1280, "height": 1280})
-                page.add_init_script(GRAB)
-                page.goto(f"{SERVER}tools/banners/animtest.html?id={id}&blur=0&behind=plate&frame=stage")
-                page.wait_for_function("!!window.__shot", timeout=90000)
-                side, data = page.evaluate("window.__shot")
-                page.close()
-                shot = Image.frombytes("RGBA", (side, side), base64.b64decode(data)).transpose(Image.FLIP_TOP_BOTTOM)
-                shot.convert("RGB").save(os.path.join(ANIMATED, id, "firstframe.webp"), "WEBP", quality=85, method=6)
-            print(id, f"ground {ground}" + ("" if dry else " (sets.json)")
-                  + ("" if dry or id not in plated else ", firstframe.webp written")
-                  + ("" if id in plated else ": no plate (run fit), so no firstframe and the page doesn't play it"))
+            if id not in plated:
+                print(id, "no plate (run fit), so no firstframe and the page doesn't play it")
+                continue
+            shot = canvas(browser, f"id={id}&blur=0&behind=plate&frame=stage")
+            shot.convert("RGB").save(os.path.join(ANIMATED, id, "firstframe.webp"), "WEBP", quality=85, method=6)
+            print(id, "firstframe.webp written")
         browser.close()
-    if not dry:
-        with open(SETS, "w", newline="\n") as f:
-            json.dump(dict(sorted(sets.items())), f, indent=1)
 
 
-def still(ids: list[str]) -> None:
+def stills(ids: list[str]) -> Iterator[Image.Image]:
     from playwright.sync_api import sync_playwright
     import numpy as np
-    if subprocess.run(["curl", "-sf", "-o", os.devnull, SERVER]).returncode:
-        raise SystemExit(f"still: no server at {SERVER}: start it with python tools/dev.py")
-    os.makedirs(STILL, exist_ok=True)
+    needs_server("fit")
     lin = lambda v: np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4)
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         for id in ids:
-            shots = []
-            for ground in ("000000", "ffffff"):
-                page = browser.new_page(viewport={"width": 1280, "height": 1280})
-                page.add_init_script(GRAB)
-                page.goto(f"{SERVER}tools/banners/animtest.html?id={id}&blur=0&behind=ground&ground={ground}"
-                          "&frame=stage&full=1&side=1280&pose=setup")
-                page.wait_for_function("!!window.__shot", timeout=90000)
-                side, data = page.evaluate("window.__shot")
-                page.close()
-                px = np.frombuffer(base64.b64decode(data), np.uint8).reshape(side, side, 4)[::-1, :, :3]
-                shots.append(lin(px / 255))
-            black, white = shots
+            black, white = (
+                lin(np.asarray(canvas(browser, f"id={id}&blur=0&behind=ground&ground={ground}"
+                                               "&frame=stage&full=1&side=1280&pose=setup").convert("RGB")) / 255)
+                for ground in ("000000", "ffffff"))
             a = np.clip(1 - (white - black).mean(axis=2), 0, 1)
             rgb = np.clip(black / np.maximum(a, 1e-6)[..., None], 0, 1)
             rgb = np.where(rgb <= .0031308, rgb * 12.92, 1.055 * rgb ** (1 / 2.4) - .055)
-            out = np.dstack([rgb * 255, a * 255]).round().astype(np.uint8)
-            Image.fromarray(out, "RGBA").save(os.path.join(STILL, f"{id}.webp"), "WEBP", lossless=True, method=4)
-            print(id, f"still: {side} square, {round(float((a > .99).mean()) * 100)}% solid")
+            yield Image.fromarray(np.dstack([rgb * 255, a * 255]).round().astype(np.uint8), "RGBA")
         browser.close()
 
 
@@ -325,17 +299,25 @@ def fit(ids: list[str]) -> None:
     os.makedirs(FIT, exist_ok=True)
     path = os.path.join(FIT, "fit.json")
     fits = json.load(open(path)) if os.path.exists(path) else {}
-    cpus = os.cpu_count() or 4
+    sets = json.load(open(SETS))
+    banners, cpus = banners_of(ids), os.cpu_count() or 4
     workers = max(1, min(len(ids), cpus // 2))
     with ProcessPoolExecutor(workers, initializer=cv_threads, initargs=(max(1, cpus // workers),)) as pool:
-        for id, got in zip(ids, pool.map(fit_one, ids)):
-            if got is None:
+        running = {}
+        for id, still in zip(ids, stills(ids)):
+            solid = [(r, g, b) for r, g, b, a in still.resize((320, 320)).get_flattened_data() if a == 255]
+            sets[id]["ground"] = oklab_mean(solid)
+            if id in banners:
+                running[id] = pool.submit(fit_one, id, still, banners[id].convert("RGB"))
+            else:
                 print(id, "fit: no banner")
-                continue
-            fits[id] = got
-            print(id, f"fit: [{id}, {got['place']}] for ANIMATED_ART, plate.webp written;", got)
+        for id, got in running.items():
+            fits[id] = got.result()
+            print(id, f"fit: [{id}, {fits[id]['place']}] for ANIMATED_ART, plate.webp written;", fits[id])
     with open(path, "w", newline="\n") as f:
         json.dump(dict(sorted(fits.items())), f, indent=1)
+    with open(SETS, "w", newline="\n") as f:
+        json.dump(dict(sorted(sets.items())), f, indent=1)
 
 
 def cv_threads(n: int) -> None:
@@ -343,14 +325,11 @@ def cv_threads(n: int) -> None:
     cv2.setNumThreads(n)
 
 
-def fit_one(id: str) -> dict | None:
+def fit_one(id: str, still: Image.Image, ban: Image.Image) -> dict:
     import cv2
     import numpy as np
-    if not os.path.exists(banner_path(id)):
-        return None
     sift = cv2.SIFT_create(nfeatures=8000)
-    still = np.array(Image.open(os.path.join(STILL, f"{id}.webp")).convert("RGBA"))
-    ban = np.array(Image.open(banner_path(id)).convert("RGB"))
+    still, ban = np.array(still), np.array(ban)
     a, side = still[:, :, 3], still.shape[0]
     k1, d1 = sift.detectAndCompute(cv2.cvtColor(still[:, :, :3], cv2.COLOR_RGB2GRAY),
                                    (a > 250).astype(np.uint8) * 255)
@@ -384,9 +363,7 @@ def main() -> None:
     # credit labels are often CJK, which the Windows console's codepage can't print
     sys.stdout.reconfigure(encoding="utf-8")
     args = sys.argv[1:]
-    dry = "--dry" in args
-    args = [a for a in args if a != "--dry"]
-    if not args or args[0] not in ("all", "banner", "set", "measure", "screen", "shrink", "still", "frame", "fit"):
+    if not args or args[0] not in ("all", "banner", "set", "shrink", "fit", "frame"):
         raise SystemExit(__doc__)
     step, named = args[0], args[1:]
     if step in ("all", "banner", "set") and not named:
@@ -398,18 +375,12 @@ def main() -> None:
         spine_set(named)
     sets = ids or sorted(os.listdir(ANIMATED))
     sets = [i for i in sets if os.path.exists(os.path.join(ANIMATED, i, "skel.skel"))]
-    if step == "measure":
-        measure(sets)
-    if step in ("all", "screen"):
-        screen([i for i in sets if i in LETTERED])
-    if step in ("all", "shrink"):
+    if step in ("all", "set", "shrink"):
         shrink(sets)
-    if step in ("all", "still"):
-        still(sets)
     if step in ("all", "fit"):
         fit(sets)
     if step in ("all", "frame"):
-        frame(sets, dry)
+        frame(sets)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ const walk = (dir) => {
     else if (e.name.endsWith(".ts")) files.push(dir + e.name);
   }
 };
-walk("page/");
+walk("src/");
 
 const problems = [];
 const imports = new Map();

@@ -303,16 +303,3 @@ fn echo_cast(v: &Value, label: String) -> Action {
         ..base
     }
 }
-
-#[test]
-fn every_entry_reads() {
-    for name in ECHOES.keys() {
-        echo_with(name, |_, _| ());
-    }
-    for name in SONATAS.keys() {
-        sonata(name, PIECE);
-    }
-    for name in WEAPONS.keys() {
-        weapon(Rarity::Limited, name, [PIECE; 5]);
-    }
-}

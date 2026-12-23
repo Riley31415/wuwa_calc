@@ -17,13 +17,13 @@ this.
   has a default of its own for what its presses share (`const HSIN_ACTION: Action = Action { element: ELECTRO, scaling:
   Scaling::Atk, ..ACTION }`)
 - a resonator with no kit yet (Chixia, Lumi, Youhu, Yuanwu) has a file with a bare `Resonator` and no loadout. the
-  resonators page greys them out (`KITLESS`, `web/page/resonators.ts`)
+  resonators page greys them out (`KITLESS`, `web/src/resonators.ts`)
 - implement every Sequence, S1-S6, whatever the kit's `tier` (`Limited`, `FreeS0`, `FreeS2`, `FreeS6`): a free or
   costed-from-S0 kit still lists all six in `sequences`, an effect with nothing to read a named do-nothing piece
 - a loadout's `weapons` list its best signature first and its best standard weapon second: with the weapons box closed
   the solver runs only that one
-- what only the pages show of a resonator (colour, release, a gauge shown in hundredths) is in `web/page/game/looks.ts` and
-  `web/page/ui/hues.ts`
+- what only the pages show of a resonator (colour, release, a gauge shown in hundredths) is in `web/src/game/looks.ts` and
+  `web/src/ui/hues.ts`
 
 # presses
 - every press writes its `cast`, which fills in the usual `input` and `node`, and `cast_priority` for a grounded
@@ -198,7 +198,7 @@ every gauge value is a whole number; one that needs decimals means the gauge nee
 | MV | ×100 of its percent: 22.06% = 2206 |
 | off-tune | ×10000 |
 | stamina | ×100: a full bar is 14000, a dodge -2000 |
-| forte | the import's own; a gauge a page shows in hundredths is in `HUNDREDTHS` (`web/page/game/looks.ts`) |
+| forte | the import's own; a gauge a page shows in hundredths is in `HUNDREDTHS` (`web/src/game/looks.ts`) |
 
 # stamina
 - a press's cost is the skill's `StrengthCost` in the client's `DT_SkillInfo` (wuwa_extract, the `sk` export), signed as

@@ -260,7 +260,7 @@ rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 | Ocean's Gift | not a gap: its text says one stack a second, but its row (110018010) has no cooldown, where its sister weapons' have 1s. the row's is kept |
 
 # vigor
-What the Account page's best lineup spends (`web/page/state/lineup.ts`), from Endstate Matrix, in live 4.0.8:
+What the Account page's best lineup spends (`web/src/state/lineup.ts`), from Endstate Matrix, in live 4.0.8:
 - `NewTowerParam` gives a resonator 1 Vigor (`DefaultMaxEnergy`) and lists those with 2 (`MaxEnergy`). A fight costs each
   member 1 (`DefaultCostEnergy`), and Singularity Expansion has no limit on teams (`NewTowerLevel.TeamLimit` 0)
 - the forms of Rover share one Vigor: `WheelTowerData.CheckMainCharacterCorrect` turns the id of any form into the one

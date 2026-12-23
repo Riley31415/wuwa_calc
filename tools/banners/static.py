@@ -8,14 +8,13 @@ import io
 import os
 import sys
 import threading
-from pathlib import Path
 from urllib.parse import urlencode
 
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[2]
-EXTRACT = ROOT.parent / "wuwa_extract"
+from client import EXTRACT, ROOT
+
 BACKDROPS = "convene/raw/Client/Content/Aki/UI/UIResources/Common/Image/BgCgBig"
 PAST_ENTRANCE = 6
 # id: (the viewer's entry, the backdrop picked by hand to go with the art)
@@ -27,7 +26,6 @@ STANDARD = {
 
 
 def viewer_server() -> http.server.ThreadingHTTPServer:
-    sys.path.insert(0, str(EXTRACT / "src"))
     import provider
 
     class Viewer(http.server.SimpleHTTPRequestHandler):

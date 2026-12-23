@@ -1,7 +1,7 @@
 node_modules/
 __pycache__/
 
-dist/
+web/page/
 
 engine/target/
 
