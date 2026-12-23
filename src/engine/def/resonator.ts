@@ -1,7 +1,8 @@
 import { bodyPresses } from "./body.js";
 import type { Action } from "./action.js";
+import type { Wait } from "./actiondef.js";
 import { addStat } from "../hooks/statwrite.js";
-import { Gear } from "./gear.js";
+import { Gear, withHooks } from "./gear.js";
 import type { GearDef, Matrix, Talent, Inherent } from "./gear.js";
 import { ctx } from "../state/runtime.js";
 import { Rarity, FULL_CONCERTO, Stat, Input, Body } from "./stats.js";
@@ -27,7 +28,7 @@ export interface ResonatorDef extends GearDef {
   maxForte3?: number;
   color: string;
   actions?: Action[];
-  holdBefore?: (next: Action) => Action | null;
+  holdBefore?: (next: Action) => Wait | null;
   sentOff?: () => void;
   breakFor?: (behind: Action) => Action | null;
   takeBreak?: () => void;
@@ -55,12 +56,13 @@ export class Resonator extends Gear {
   forteScale: [number, number, number];
   color: string;
   actions: readonly Action[];
-  holdFn?: (next: Action) => Action | null;
+  holdFn?: (next: Action) => Wait | null;
   sentOff?: () => void;
   breakFor?: (behind: Action) => Action | null;
   takeBreak?: () => void;
   tier: Rarity;
-  constructor(def: ResonatorDef) {
+  constructor(written: ResonatorDef) {
+    const def = withHooks(written);
     super({
       ...def,
       constantStats: () => {

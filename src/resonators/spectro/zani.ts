@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, BuffTa
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { applied, onAction, runningAction, currentHit, hitting, runningAnyOf, runningBullet, previousPress, chainAs, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, revokeEnemy, removeStackTeam, revokeTeam, stacksOfEnemy, stacksOfTeam, addForte2, addGain, addStatAs, addStat, frozenStacks, dodging } from "../../engine/hooks/context.js";
+import { applied, onAction, runningAction, currentHit, hitting, runningAnyOf, runningBullet, previousPress, chainAs, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, revokeEnemy, removeStackTeam, stacksOfEnemy, stacksOfTeam, addForte2, addGain, addStatAs, addStat, frozenStacks, dodging, toEnemy, toTeam, fromTeam, fromEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, SWAP } from "../../engine/def/action.js";
 import type { ActionDef } from "../../engine/def/actiondef.js";
@@ -37,13 +37,13 @@ const HA = zaniAction("Routine Negotiation", timed(FRAMES["1507201 AM_Attack_Har
 const DC = zaniAction("Routine Negotiation", timed(FRAMES["1507013 AM_Attack03_2"], { cast: Cast.DodgeCounter }));
 
 const Skill = zaniAction("Standard Defense Protocol", timed(FRAMES["1507701 AM_SkillE_1"],
-  { cast: Cast.Skill, updateBuffs: () => applyCurrent(BLOCK_STANCE, 1) }));
+  { cast: Cast.Skill, atCast: { gives: [BLOCK_STANCE] } }));
 const BA3Follow = zaniAction("Routine Negotiation 3 (Follow-Up)", timed(FRAMES["1507003 AM_Attack03"],
   { cast: Cast.Basic, inputPriority: 1, after: [Skill], holds: BLOCK_STANCE,
-    updateBuffs: () => revokeCurrent(BLOCK_STANCE), bullets: [{ hit: 3, forte1: 20 }] }));
+    atCast: { takes: [BLOCK_STANCE] }, bullets: [{ hit: 3, forte1: 20 }] }));
 const TargetedAction = zaniAction("Targeted Action", timed(FRAMES["1507301 AM_AttackSP2"],
   { cast: Cast.Skill, inputPriority: 1, lacks: INFERNO_MODE, blocks: { swap: 29 }, minForte1: 100, node: Node.Forte,
-      subtype: Subtype.SpectroFrazzle, bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(HELIACAL_EMBER, 1) }],
+      subtype: Subtype.SpectroFrazzle, bullets: [{ hit: 1, atHit: { gives: [toEnemy(HELIACAL_EMBER)] } }],
       resetForte1: true, updateBuffs: () => {
     applyCurrent(SUNBURST, 1);
     const before = stacksOfTeam(BLAZE);
@@ -91,10 +91,7 @@ function slashSpend(): number {
 }
 
 const Lib1 = zaniAction("Rekindle", timed(FRAMES["1507501 AM_Burst01"], { cast: Cast.Liberation, castForte2: 50,
-    updateBuffs: () => {
-    applyCurrent(INFERNO_MODE, 1);
-    applyTeam(BLAZE, 50);
-  } }));
+    atCast: { gives: [INFERNO_MODE, toTeam(() => BLAZE, 50)] } }));
 const Lib2 = zaniAction("The Last Stand", timed(FRAMES["1507502 AM_Burst02_1"], { cast: Cast.Liberation,
     holds: INFERNO_MODE, updateBuffs: () => {
     revokeCurrent(INFERNO_MODE);
@@ -105,12 +102,12 @@ const Lib2 = zaniAction("The Last Stand", timed(FRAMES["1507502 AM_Burst02_1"], 
   } }));
 
 const Intro = zaniAction("Immediate Execution", timed(FRAMES["1507901 AM_AttackSP1_2"],
-  { cast: Cast.Intro, updateBuffs: () => revokeTeam(BEACON) }));
+  { cast: Cast.Intro, atCast: { takes: [fromTeam(() => BEACON)] } }));
 
 const Outro = zaniAction("Beacon For the Future", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   subtype: Subtype.SpectroFrazzle, bullets: [{ hitFrame: 0, mv: 15000 }],
   applyStats: () => addStatAs(HELIACAL_EMBER, Stat.DamageReduce, -10 * stacksOfEnemy(HELIACAL_EMBER)),
-  updateBuffs: () => applyTeam(BEACON, 1), afterAction: () => revokeEnemy(HELIACAL_EMBER)
+  atCast: { gives: [toTeam(() => BEACON)] }, atEnd: { takes: [fromEnemy(HELIACAL_EMBER)] }
 });
 
 const SUNBURST = new Buff({
@@ -164,7 +161,7 @@ const ZANI_S1 = new Sequence({
 const ZANI_S2 = new Sequence({
   name: "Zani S2: Stale Bread With Energy Drink",
   stats: [[Stat.CritRate, 20]],
-  applyStats: () => { if (runningAction(TargetedAction)) addStat(Stat.UniqueAmp1, 80); },
+  pays: [{ when: onAction(TargetedAction), stats: [[Stat.UniqueAmp1, 80]] }],
 });
 
 const BLAZE_SPENT = new Buff({
@@ -176,7 +173,7 @@ const BLAZE_SPENT = new Buff({
 });
 const ZANI_S3 = new Sequence({
   name: "Zani S3: Each Day A New Commute",
-  afterAction: () => { if (runningAction(Lib2)) revokeCurrent(BLAZE_SPENT); },
+  atEnd: { when: onAction(Lib2), takes: [BLAZE_SPENT] },
 });
 
 const S4_ATK = new Buff({ name: "Zani S4: More Efficiency, Less Drama", stats: [[Stat.BonusAtk, 20]] });
@@ -187,19 +184,15 @@ const ZANI_S4 = new Sequence({
 
 const ZANI_S5 = new Sequence({
   name: "Zani S5: Delivered In Full On Time",
-  applyStats: () => { if (runningAction(Lib1)) addStat(Stat.UniqueAmp1, 120); },
+  stats: [[Stat.UniqueAmp1, 120]], when: onAction(Lib1),
 });
 
 const CLOCK_OUT_REFILL = new Buff({ });
 
 const ZANI_S6 = new Sequence({
   name: "Zani S6: First Things First? Clock Out!",
-  updateBuffs: () => { if (runningAction(Lib1)) applyCurrent(CLOCK_OUT_REFILL, 1); },
-  applyStats: () => {
-    if (runningAction(Daybreak) || runningAction(Dawning) || runningAction(Nightfall) || runningAction(Lightsmash)) {
-      addStat(Stat.UniqueAmp1, 40);
-    }
-  },
+  atCast: { when: onAction(Lib1), gives: [CLOCK_OUT_REFILL] },
+  stats: [[Stat.UniqueAmp1, 40]], when: onAction(Daybreak, Dawning, Nightfall, Lightsmash),
   afterAction: () => {
     if (!isHeld(INFERNO_MODE) || !isHeld(CLOCK_OUT_REFILL) || stacksOfTeam(BLAZE) >= 70) return;
     const before = stacksOfTeam(BLAZE);

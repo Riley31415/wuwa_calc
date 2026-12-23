@@ -3,6 +3,7 @@ import type { Mainslot } from "./resonator.js";
 import type { Action, Cooldown } from "./action.js";
 import type { ActionField } from "./field.js";
 import type { Blocks } from "./blocks.js";
+import type { Change } from "./change.js";
 import type { Attribute, Type, Subtype, Cast, Scaling, Input, Position, Node } from "./stats.js";
 import type { StaminaGain, StaminaRate } from "../state/stamina.js";
 
@@ -123,8 +124,10 @@ export interface ActionDef extends GearDef {
   field?: ActionField | null;
   cooldown?: number | Cooldown;
   cooldownFrames?: number;
-  gameWait?: boolean;
+  waits?: true | (() => Wait);
 }
+// `game`: counted on the game clock, not the real one. `press`: the kit's own wait press, in place of `WAIT`.
+export interface Wait { frames: number; what: string; game?: boolean; press?: Action }
 export interface BulletDef {
   hitFrame: number;
   commitFrame?: number;
@@ -139,6 +142,7 @@ export interface BulletDef {
   type?: Type | null;
   subtype?: Subtype | null;
   updateDebuffs?: () => void;
+  atHit?: Change | Change[];
   hitGlobal?: () => void;
 }
 export interface Bullet extends Readonly<BulletDef> {

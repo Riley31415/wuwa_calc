@@ -131,7 +131,10 @@ export class Pool {
   tickIn(gear: Gear): number {
     const i = this.pos(gear);
     if (i < 0 || !gear.tickFn) return 0;
-    return gear.tickEvery!() - this.progress[i]!;
+    return this.tickSpan(i, gear) - this.progress[i]!;
+  }
+  private tickSpan(i: number, gear: Gear): number {
+    return gear.tickFirst !== undefined && this.ticks[i] === 0 ? gear.tickFirst : gear.tickEvery!();
   }
   private tickFor: Gear[] | null = null;
   private tickIdx: number[] = [];
@@ -154,7 +157,7 @@ export class Pool {
       const gear = this.list[i]!;
       if (this.pos(gear) !== i) continue;
       ctx.buff = gear;
-      const every = gear.tickEvery!();
+      const every = this.tickSpan(i, gear);
       if (every <= 0) continue;
       const left = Math.ceil(every - this.progress[i]!);
       if (left < least) least = left;
@@ -175,7 +178,7 @@ export class Pool {
       const span = (at === 0 || at >= b ? b : at) - a - skip;
       if (span <= 0) continue;
       ctx.buff = gear;
-      let every = gear.tickEvery!();
+      let every = this.tickSpan(i, gear);
       if (every <= 0) continue;
       let tick = a - this.progress[i]! + skip;
       let progress = this.progress[i]! + span;

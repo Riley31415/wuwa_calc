@@ -1,5 +1,5 @@
 import { foldStat } from "../score/damage.js";
-import type { Gear, StatLine } from "../def/gear.js";
+import type { Gear, StatLine, Trigger } from "../def/gear.js";
 import type { TeamMember } from "../state/member.js";
 import { SUBTYPE_AMP_INDEX, SUBTYPE_CRIT_RATE_INDEX, SUBTYPE_CRIT_DMG_INDEX, SUBTYPE_UNIQUE_AMP1_INDEX, SUBTYPE_UNIQUE_AMP2_INDEX, SUBTYPE_DAMAGE_REDUCE_INDEX, BASIC_DMG_BONUS_INDEX } from "../state/row.js";
 import type { StatRow } from "../state/row.js";
@@ -12,6 +12,7 @@ import type { EnemyStat, Tag, StatKey } from "../def/stats.js";
 export function frozenStacks(): number {
   return ctx.stacks >= 0 ? ctx.stacks : ctx.slot!.stacksOf(ctx.buff!);
 }
+export const atStacks = (n: number): Trigger => () => frozenStacks() >= n;
 function write(effective: StatRow, index: number, value: number): void {
   effective[index] = effective[index]! + value;
   ctx.wrote++;

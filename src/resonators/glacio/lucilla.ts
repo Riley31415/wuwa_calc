@@ -2,7 +2,7 @@ import { Stat, EnemyStat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scal
 import { Buff, Debuff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { typeOverride, applied, onAction, runningAction, runningAnyOf, currentTeam, isActive, reduceCooldown, queue, queueQTE, applyCurrent, applyTeam, applyEnemy, isHeld, removeStackTeam, revokeCurrent, addGain, forte1, addStat, addEnemyStat, frozenStacks } from "../../engine/hooks/context.js";
+import { typeOverride, applied, onAction, runningAction, currentTeam, isActive, reduceCooldown, queue, queueQTE, applyCurrent, applyTeam, applyEnemy, isHeld, removeStackTeam, forte1, addStat, frozenStacks, toEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, SWAP, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { START_LAST } from "../../engine/def/markers.js";
@@ -24,16 +24,16 @@ function lucillaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Glacio, scaling: Scaling.Atk, ...def });
 }
 
-const CHAFES = { updateDebuffs: () => applyEnemy(GLACIO_CHAFE, 1) };
+const CHAFES = { atHit: { gives: [toEnemy(GLACIO_CHAFE)] } };
 const CHAFE_FIELD = new ActionField("Lucilla: Glacio Chafe");
 const CHAFE_WINDOW = new Buff({ field: CHAFE_FIELD });
 const CHAFE_RUNGS: (Action | null)[] = GLACIO_CHAFE_ACTIONS.map((a) => a?.variant(a.label, { field: CHAFE_FIELD }) ??
   null);
 const REMINISCENCE = new Buff({ name: "Lucilla: Reminiscence" });
 const Intro = lucillaAction("Clip It", timed(FRAMES["1109601 AM_Skill_QTE"], { cast: Cast.Intro, lacks: REMINISCENCE,
-  updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1), bullets: [{ hit: 1, ...CHAFES }] }));
+  atCast: { gives: [CHAFE_WINDOW] }, bullets: [{ hit: 1, ...CHAFES }] }));
 const HardCut = lucillaAction("Clip It: Hard Cut", timed(FRAMES["1109601 AM_Skill_SpQTE"], { cast: Cast.Intro,
-  holds: REMINISCENCE, bullets: [{ hit: 1, ...CHAFES }], updateBuffs: () => applyCurrent(CHAFE_WINDOW, 1) }));
+  holds: REMINISCENCE, bullets: [{ hit: 1, ...CHAFES }], atCast: { gives: [CHAFE_WINDOW] } }));
 const Outro = lucillaAction("Montage", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     if (isHeld(MODE_CHAFE)) applyTeam(MONTAGE_CHAFE, 1);
@@ -53,9 +53,7 @@ const Compensate = lucillaAction("Compensate", timed([FRAMES["1109201 AM_Skill01
   updateBuffs: () => reduceCooldown(SKILL_CD, 60 * 8) }));
 const Spotlight = lucillaAction("Spotlight", timed([FRAMES["1109201 AM_Skill01_Start"],
   FRAMES["1109203 AM_Skill01_End2"]], { cast: Cast.Skill, input: Input.SkillHold, lacks: REMINISCENCE,
-  cooldown: SKILL_CD, bullets: [{ hit: 6, updateDebuffs: () => {
-    if (isHeld(MODE_CHAFE)) applyEnemy(GLACIO_CHAFE, 1);
-  } }]
+  cooldown: SKILL_CD, bullets: [{ hit: 6, atHit: { when: () => isHeld(MODE_CHAFE), gives: [toEnemy(GLACIO_CHAFE)] } }]
   }));
 const BA2 = lucillaAction("Snapshot 2", timed(FRAMES["1109002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA1, MA, Compensate,
@@ -65,7 +63,7 @@ const BA3 = lucillaAction("Snapshot 3 - Commendable", timed(FRAMES["1109005 AM_A
 
 const Liberation = lucillaAction("Clear As Day", timed(FRAMES["1109401 AM_Burst01"], { cast: Cast.Liberation,
     minForte1: 150, lacks: REMINISCENCE, type: Type.Echo, castForte1: -150,
-    updateDebuffs: () => addGain({ forte1: 150 }), updateBuffs: () => {
+    atHit: { gains: { forte1: 150 } }, updateBuffs: () => {
     applyCurrent(LIB_SELF_DMG, 1);
     applyCurrent(REMINISCENCE, 1);
     if (isHeld(MODE_CHAFE)) applyTeam(FILM_ROLL, 4); else applyTeam(ZOOM, 1);
@@ -95,7 +93,7 @@ const OBLIVIONS: ReadonlySet<Action> = new Set([...OBLIVION_ECHO, ...OBLIVION_CH
 
 const LettingGo = lucillaAction("Letting It Go", timed(alone(FRAMES["1109103 AM_Attack_Sp04"]), { cast: Cast.Basic,
   input: Input.Auto, inputPriority: 2, after: [UBA3], holds: REMINISCENCE, node: Node.Liberation, type: Type.Echo,
-  bullets: [{ at: "concerto" }], updateBuffs: () => revokeCurrent(REMINISCENCE) }));
+  bullets: [{ at: "concerto" }], atCast: { takes: [REMINISCENCE] } }));
 
 const MODE_ECHO = new ResonanceMode({ name: "Resonance Mode - Echo" });
 const MODE_CHAFE = new ResonanceMode({
@@ -111,7 +109,7 @@ const SLOW_MOTION_TEAM = new Buff({
 const SLOW_MOTION_CHAFE = new Debuff({
   name: "Inherent: Slow Motion (chafe)",
   duration: 60 * 30,
-  applyStats: () => addEnemyStat(EnemyStat.ResReduce, 8, Attribute.Glacio),
+  stats: [[EnemyStat.ResReduce, 8, Attribute.Glacio]],
 });
 const LC_INHERENT_1 = new Inherent({
   name: "Inherent: Slow Motion",
@@ -124,7 +122,7 @@ const LC_INHERENT_1 = new Inherent({
 
 const ZOOM = new Buff({
   name: "Lucilla: Zoom", maxStacks: 4, duration: 60 * 30,
-  applyStats: () => { if (isActive()) addStat(Stat.CritDmg, 10 * frozenStacks(), Type.Echo); },
+  stats: [[Stat.CritDmg, 10, Type.Echo]], perStack: true, when: isActive,
 });
 const FILM_ROLL: Buff = new Buff({
   name: "Lucilla: Film Roll", maxStacks: 10, duration: 60 * 30,
@@ -215,7 +213,7 @@ const LC_S2 = new Sequence({
 
 const LC_S3 = new Sequence({
   name: "Lucilla S3: Days Fade Unheard",
-  applyStats: () => { if (runningAction(LettingGo)) addStat(Stat.MulMv, 100); },
+  stats: [[Stat.MulMv, 100]], when: onAction(LettingGo),
 });
 
 const PAST_FADES = new Buff({
@@ -224,28 +222,22 @@ const PAST_FADES = new Buff({
 });
 const LC_S4 = new Sequence({
   name: "Lucilla S4: The Past Fades Into Silence",
-  updateBuffs: () => {
-    if (runningAnyOf(OBLIVIONS)) applyCurrent(PAST_FADES, 1);
-  },
+  atCast: { when: onAction(OBLIVIONS), gives: [PAST_FADES] },
 });
 
 const LC_S5 = new Sequence({
   name: "Lucilla S5: Time is Like a Stream",
-  applyStats: () => {
-    if (runningAnyOf(OBLIVIONS)) addStat(Stat.MulMv, 50);
-  },
+  stats: [[Stat.MulMv, 50]], when: onAction(OBLIVIONS),
 });
 
 const REMEMBRANCE_S6 = new Buff({
   name: "Lucilla S6: Remembrance", maxStacks: 3,
-  applyStats: () => { if (runningAction(LettingGo)) addStat(Stat.DmgBonus, 200 * frozenStacks()); },
-  afterAction: () => { if (runningAction(LettingGo)) revokeCurrent(REMEMBRANCE_S6); },
+  stats: [[Stat.DmgBonus, 200]], perStack: true, when: onAction(LettingGo),
+  lostAfter: onAction(LettingGo),
 });
 const LC_S6 = new Sequence({
   name: "Lucilla S6: Gazing In the Mist of Time",
-  updateBuffs: () => {
-    if (runningAnyOf(OBLIVIONS)) applyCurrent(REMEMBRANCE_S6, 1);
-  },
+  atCast: { when: onAction(OBLIVIONS), gives: [REMEMBRANCE_S6] },
 });
 
 const LC_SEQUENCES = [LC_S1, LC_S2, LC_S3, LC_S4, LC_S5, LC_S6];

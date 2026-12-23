@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Input, Node, Scaling, 
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { isType, onAction, runningAction, queueQTE, applyCurrent, isHeld, addGain, addStat, addStamina } from "../../engine/hooks/context.js";
+import { onAction, runningAction, addGain, addStamina, toQTE, onType, whileHeld, not, both } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { JUMP, Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -23,7 +23,7 @@ function yangyangAction(id: string, def: object): Action {
 const Intro = yangyangAction("Cerulean Song", timed(FRAMES["1402601 AM_SkillQte"],
   { cast: Cast.Intro, endPosition: Position.Midair }));
 const Outro = yangyangAction("Whispering Breeze", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(WHISPERING_BREEZE)
+  atCast: { gives: [toQTE(() => WHISPERING_BREEZE)] }
 });
 
 const BA1 = yangyangAction("Feather as Blade 1", timed(FRAMES["1402001 AM_Attack01"],
@@ -101,11 +101,7 @@ const YY_S1 = new Sequence({
 
 const YY_S2 = new Sequence({
   name: "Yangyang S2: Nesting Twigs, in Beaks They Harrow",
-  updateDebuffs: () => {
-    if (!isType(Type.Heavy) || isHeld(S2_COOLDOWN)) return;
-    addGain({ energy: 1000 });
-    applyCurrent(S2_COOLDOWN, 1);
-  },
+  atHit: { when: both(onType(Type.Heavy), not(whileHeld(S2_COOLDOWN))), gives: [S2_COOLDOWN], gains: { energy: 1000 } },
 });
 
 const YY_S3 = new Sequence({
@@ -115,12 +111,12 @@ const YY_S3 = new Sequence({
 
 const YY_S4 = new Sequence({
   name: "Yangyang S4: Close Your Eyes and Listen in",
-  applyStats: () => { if (runningAction(FeatherRelease)) addStat(Stat.DmgBonus, 95); },
+  stats: [[Stat.DmgBonus, 95]], when: onAction(FeatherRelease),
 });
 
 const YY_S5 = new Sequence({
   name: "Yangyang S5: Winds Whisper in Harmony",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.DmgBonus, 85); },
+  stats: [[Stat.DmgBonus, 85]], when: onAction(Liberation),
 });
 
 const YY_S6 = new Sequence({

@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, casting, applied, currentTeam, resetCooldown, runningAnyOf, onApplied, previousPress, chainAs, queueQTE, stacksOfTeam, applyCurrent, applyTeam, applyOthers, isHeld, revokeCurrent, addGain, addStatAs, addStat, frozenStacks, isActive, addStamina, NO_REGEN } from "../../engine/hooks/context.js";
+import { runningAction, applied, currentTeam, resetCooldown, onApplied, previousPress, chainAs, stacksOfTeam, applyCurrent, applyTeam, applyOthers, isHeld, revokeCurrent, addGain, addStatAs, frozenStacks, isActive, addStamina, NO_REGEN, whileHeld, onAction, both, not, toQTE, onCast } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { SHIELD } from "../../engine/def/status.js";
@@ -39,9 +39,7 @@ const MA = iunoAction("Moonring Plunge", timed([FRAMES["1410100 AM_AirAttack_Sta
 const DC = iunoAction("Moonring", timed(FRAMES["1410500 AM_Attack02_LimitDodge"], { cast: Cast.DodgeCounter,
   castConcerto: 0, castForte1: 0, bullets: [{ hit: 1, forte1: 0 }, { hit: 2, forte1: 0 }, { hit: 3, forte1: 10 }] }));
 const BA3 = iunoAction("Moonring 3", timed(FRAMES["1410003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
-    after: [BA2, DC], updateBuffs: () => {
-  if (!isHeld(LUNAR_CYCLE)) applyCurrent(CLOSING_REFRAIN_READY, 1);
-} }));
+    after: [BA2, DC], atCast: { when: not(whileHeld(LUNAR_CYCLE)), gives: [CLOSING_REFRAIN_READY] } }));
 
 const BA123 = new ActionGroup([BA1, BA2, BA3]);
 
@@ -51,15 +49,10 @@ const MDC = iunoAction("Moonbow", timed(FRAMES["1410500 AM_Attack02_Ex_LimitDodg
   holds: NEW_MOON, staminaRate: NO_REGEN, type: Type.Liberation, castConcerto: 0, castForte1: 0 }));
 
 const Skill = iunoAction("Pulse of Origins", timed(FRAMES["1410201 AM_Skill01"], { cast: Cast.Skill,
-    updateBuffs: () => {
-  if (!isHeld(LUNAR_CYCLE)) applyCurrent(CLOSING_REFRAIN_READY, 1);
-} }));
+    atCast: { when: not(whileHeld(LUNAR_CYCLE)), gives: [CLOSING_REFRAIN_READY] } }));
 const ESkill = iunoAction("Closing Refrain", timed(FRAMES["1410202 AM_Skill02"], { cast: Cast.Skill, inputPriority: 1,
-    holds: CLOSING_REFRAIN_READY, updateBuffs: () => revokeCurrent(CLOSING_REFRAIN_READY),
-    afterAction: () => {
-    if (!isHeld(LUNAR_CYCLE)) revokeCurrent(NEW_MOON);
-    applyCurrent(LUNAR_CYCLE, 1);
-  } }));
+    holds: CLOSING_REFRAIN_READY, atCast: { takes: [CLOSING_REFRAIN_READY] },
+    atEnd: [{ when: not(whileHeld(LUNAR_CYCLE)), takes: [NEW_MOON] }, { gives: [LUNAR_CYCLE] }] }));
 const ARC_CD = new Cooldown({ frames: 60 * 10, charges: 2 });
 const MSkill = iunoAction("Arc Beyond the Edge", timed(FRAMES["1410204 AM_Skill03"],
   { cast: Cast.Skill, inputPriority: 2, maxForte1: 0, holds: NEW_MOON, staminaRate: NO_REGEN, cooldown: ARC_CD,
@@ -67,27 +60,22 @@ const MSkill = iunoAction("Arc Beyond the Edge", timed(FRAMES["1410204 AM_Skill0
   castForte1: 0 }));
 
 const Liberation = iunoAction("Beneath Lunar Tides", timed(FRAMES["1410300 AM_Burst01"], { cast: Cast.Liberation,
-    afterAction: () => {
-    if (!isHeld(LUNAR_CYCLE)) revokeCurrent(NEW_MOON);
-    applyCurrent(LUNAR_CYCLE, 1);
-  } }));
+    atEnd: [{ when: not(whileHeld(LUNAR_CYCLE)), takes: [NEW_MOON] }, { gives: [LUNAR_CYCLE] }] }));
 
 const Intro = iunoAction("Illuminated Manifestation", timed(FRAMES["1410600 AM_SkillQte"],
-    { cast: Cast.Intro, updateBuffs: () => {
-  if (!isHeld(LUNAR_CYCLE)) applyCurrent(CLOSING_REFRAIN_READY, 1);
-} }));
+    { cast: Cast.Intro, atCast: { when: not(whileHeld(LUNAR_CYCLE)), gives: [CLOSING_REFRAIN_READY] } }));
 const Outro = iunoAction("From Gloom to Gleam", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 10000 }],
-  updateBuffs: () => queueQTE(IUNO_OUTRO)
+  atCast: { gives: [toQTE(() => IUNO_OUTRO)] }
 });
 
 const JumpHeavy = iunoAction("Flux: Moonbow", timed(FRAMES["1410004 AM_Attack04_Ex"], { input: Input.Jump,
   holds: LUNAR_CYCLE, staminaRate: NO_REGEN, endPosition: Position.Midair, node: Node.Forte, cast: Cast.Heavy,
     type: Type.Liberation,
-  updateBuffs: () => applyCurrent(NEW_MOON, 1) }));
+  atCast: { gives: [NEW_MOON] } }));
 const FJump = iunoAction("Flux: Moonring", timed(FRAMES["1410005 AM_Attack04"], { input: Input.Jump, inputPriority: 1,
   holds: NEW_MOON, node: Node.Forte, cast: Cast.Heavy, type: Type.Liberation,
-  updateBuffs: () => revokeCurrent(NEW_MOON) }));
+  atCast: { takes: [NEW_MOON] } }));
 const FMA1 = iunoAction("Enhanced Moonbow 1", timed(FRAMES["1410101 AM_Attack01_Ex 2ae167bf"],
   { cast: Cast.Basic, minForte1: 1, holds: NEW_MOON, staminaRate: NO_REGEN, node: Node.Forte, type: Type.Liberation }));
 const MA2 = iunoAction("Moonbow 2", timed(FRAMES["1410102 AM_Attack02_Ex"], { cast: Cast.Basic, inputPriority: 1,
@@ -142,7 +130,7 @@ const IUNO_DOMAIN = new Buff({
 
 const IO_INHERENT_2 = new Inherent({
   name: "Inherent: Derivation",
-  updateBuffs: () => { if (casting(Cast.Intro) || casting(Cast.Liberation)) applyCurrent(IUNO_BLESSING, 5); },
+  atCast: { when: onCast(Cast.Intro, Cast.Liberation), gives: [[IUNO_BLESSING, 5]] },
 });
 const IO_INHERENT_1 = new Inherent({ name: "Inherent: Waxing Ascent" });
 
@@ -184,9 +172,7 @@ const IUNO_RESONATOR = new Resonator({
   maxEnergy: 12500,
   maxForte1: 100,
 
-  updateBuffs: () => {
-    if (runningAnyOf(SHIELDING)) applyCurrent(SHIELD, 1);
-  },
+  atCast: { when: onAction(SHIELDING), gives: [SHIELD] },
 
 });
 
@@ -201,10 +187,8 @@ const IO_S1_REGEN = new Buff({
 
 const IO_S1 = new Sequence({
   name: "Iuno S1: Wax or Wane, All Gild the Bough",
-  combatStart: () => applyCurrent(IO_S1_REGEN, 1),
-  applyStats: () => {
-    if (isHeld(LUNAR_CYCLE)) addStat(Stat.BonusAtk, 40);
-  },
+  atStart: { gives: [IO_S1_REGEN] },
+  stats: [[Stat.BonusAtk, 40]], when: whileHeld(LUNAR_CYCLE),
 });
 
 const IO_S2 = new Sequence({ name: "Iuno S2: Day or Night, Let This Be Eternal" });
@@ -217,7 +201,7 @@ const IO_S3 = new Sequence({
       if (MOONBOW_CYCLE.has(p)) chainAs(p);
     }
   },
-  applyStats: () => { if (runningAnyOf(MOONBOW) && isHeld(LUNAR_CYCLE)) addStat(Stat.Amp, 65); },
+  stats: [[Stat.Amp, 65]], when: both(onAction(MOONBOW), whileHeld(LUNAR_CYCLE)),
 });
 
 const IO_S4 = new Sequence({
@@ -234,8 +218,8 @@ const IO_S5 = new Sequence({
 
 const IO_S6 = new Sequence({
   name: "Iuno S6: I Am the Constant in the Chaos",
-  applyStats: () => { if (runningAction(FHA)) addStat(Stat.AddMv, 160000); },
-  updateDebuffs: () => { if (runningAction(FHA)) addGain({ forte1: 100 }); },
+  stats: [[Stat.AddMv, 160000]], when: onAction(FHA),
+  atHit: { when: onAction(FHA), gains: { forte1: 100 } },
   updateBuffs: () => { if (runningAction(FHA)) resetCooldown(ARC_CD); },
 });
 

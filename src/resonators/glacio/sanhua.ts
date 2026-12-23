@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Positio
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, onAction, runningAction, queue, queueQTE, applyCurrent, applyTeam, revokeTeam, isHeld, stacksOf, removeStack, revokeCurrent, addStat, frozenStacks, addStamina } from "../../engine/hooks/context.js";
+import { casting, onAction, queue, isHeld, stacksOf, removeStack, addStamina, toQTE, fromTeam, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -22,15 +22,15 @@ function sanhuaAction(id: string, def: object): Action {
 }
 
 const Intro = sanhuaAction("Freezing Thorns", timed(FRAMES["1102040 AM_SkillQte"],
-  { cast: Cast.Intro, updateBuffs: () => applyCurrent(THORN_BUFF, 1) }));
+  { cast: Cast.Intro, atCast: { gives: [() => THORN_BUFF] } }));
 const Outro = sanhuaAction("Silversnow", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(SANHUA_OUTRO)
+  atCast: { gives: [toQTE(() => SANHUA_OUTRO)] }
 });
 
 const Skill = sanhuaAction("Eternal Frost", timed(FRAMES["1102020 AM_Skill02"], { cast: Cast.Skill,
-  updateBuffs: () => applyCurrent(PRISM_BUFF, 1) }));
+  atCast: { gives: [() => PRISM_BUFF] } }));
 const Liberation = sanhuaAction("Glacial Gaze", timed(FRAMES["1102030 AM_Burst01"], { cast: Cast.Liberation,
-  updateBuffs: () => applyCurrent(GLACIER_BUFF, 1) }));
+  atCast: { gives: [() => GLACIER_BUFF] } }));
 
 const BA1 = sanhuaAction("Frigid Light 1", timed(FRAMES["1102001 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded }));
@@ -78,10 +78,7 @@ const SH_INHERENT_1 = new Inherent({
 const AVALANCHE = new Buff({
   name: "Inherent: Avalanche",
   duration: 60 * 8,
-  applyStats: () => {
-    if (runningAction(DETONATE_THORN) || runningAction(DETONATE_PRISM) || runningAction(DETONATE_GLACIER))
-      addStat(Stat.DmgBonus, 20);
-  },
+  stats: [[Stat.DmgBonus, 20]], when: onAction(DETONATE_THORN, DETONATE_PRISM, DETONATE_GLACIER),
 });
 const SH_INHERENT_2 = new Inherent({
   name: "Inherent: Avalanche",
@@ -97,14 +94,14 @@ const S1_CRIT = new Buff({
 const S4_WINDOW = new Buff({
   name: "Sanhua S4: Blade Mastery",
   duration: 60 * 5,
-  applyStats: () => { if (runningAction(FHA)) addStat(Stat.DmgBonus, 120); },
-  afterAction: () => { if (runningAction(FHA)) revokeCurrent(S4_WINDOW); },
+  stats: [[Stat.DmgBonus, 120]], when: onAction(FHA),
+  lostAfter: onAction(FHA),
 });
 
-const S6_ATK = new Buff({
+const S6_ATK: Buff = new Buff({
   name: "Sanhua S6: Daybreak Radiance", maxStacks: 2, duration: 60 * 20,
-  applyStats: () => { if (!isHeld(SANHUA_RESONATOR)) addStat(Stat.BonusAtk, 10 * frozenStacks()); },
-  updateBuffs: () => { if (casting(Cast.Intro) && isHeld(SANHUA_RESONATOR)) revokeTeam(S6_ATK); },
+  stats: [[Stat.BonusAtk, 10]], perStack: true, when: () => !isHeld(SANHUA_RESONATOR),
+  atCast: { when: () => casting(Cast.Intro) && isHeld(SANHUA_RESONATOR), takes: [fromTeam(() => S6_ATK)] },
 });
 
 const THORN_BUFF = new Buff({
@@ -142,18 +139,13 @@ const SANHUA_S4 = new Sequence({
 
 const SANHUA_S5 = new Sequence({
   name: "Sanhua S5: Unraveling Fate",
-  applyStats: () => {
-    if (runningAction(DETONATE_THORN) || runningAction(DETONATE_PRISM) || runningAction(DETONATE_GLACIER))
-      addStat(Stat.CritDmg, 100);
-  },
+  stats: [[Stat.CritDmg, 100]], when: onAction(DETONATE_THORN, DETONATE_PRISM, DETONATE_GLACIER),
   grants: [{ on: onAction(Liberation), buff: GLACIER_BUFF }],
 });
 
 const SANHUA_S6 = new Sequence({
   name: "Sanhua S6: Daybreak Radiance",
-  updateBuffs: () => {
-    if (runningAction(DETONATE_PRISM) || runningAction(DETONATE_GLACIER)) applyTeam(S6_ATK, 1);
-  },
+  atCast: { when: onAction(DETONATE_PRISM, DETONATE_GLACIER), gives: [toTeam(S6_ATK)] },
 });
 
 const SANHUA_TALENTS = new Talent({

@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Cast, Input, Node, 
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, currentCast, onAction, runningAction, isType, elapsed, queue, queueOn, queueQTE, applyCurrent, applyTeam, revokeTeam, stacksOfTeam, removeStackTeam, revokeCurrent, addGain, frozenStacks, addStat } from "../../engine/hooks/context.js";
+import { casting, currentCast, onAction, runningAction, elapsed, queue, queueOn, stacksOfTeam, removeStackTeam, onType, toTeam, toQTE, onCast, fromTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, ActionGroup, Action } from "../../engine/def/action.js";
 import { ActionField } from "../../engine/def/field.js";
@@ -43,38 +43,35 @@ const MA2 = mortefiAction("Impromptu Show 2", { cast: Cast.Basic, castStamina: -
 const DC = mortefiAction("Impromptu Show", timed(FRAMES["1204006 AM_Limit_Attack"], { cast: Cast.DodgeCounter }));
 
 const Skill = mortefiAction("Passionate Variation", timed(FRAMES["1204011 AM_Skill01"],
-  { cast: Cast.Skill, updateBuffs: () => applyCurrent(PASSIONATE_TAIL, 1) }));
+  { cast: Cast.Skill, atCast: { gives: [() => PASSIONATE_TAIL] } }));
 
 const FSkill = mortefiAction("Fury Fugue", timed(FRAMES["1204021 AM_Skill02"], { cast: Cast.Skill, inputPriority: 1,
   minForte1: 100, node: Node.Forte }));
 
 const Liberation = mortefiAction("Violent Finale", timed(FRAMES["1204070 AM_Burst01"], { cast: Cast.Liberation,
-    updateBuffs: () => {
-  revokeCurrent(VIBRATO);
-  applyTeam(BURNING_RHAPSODY, 28);
-}, bullets: [{ at: "energy" }] }));
+    atCast: { takes: [() => VIBRATO], gives: [toTeam(() => BURNING_RHAPSODY, 28)] }, bullets: [{ at: "energy" }] }));
 const MARCATO_FIELD = new ActionField("Mortefi: Burning Rhapsody");
 const ACTION_MARCATO = mortefiAction("Liberation - Marcato", {
   node: Node.Liberation, type: Type.Liberation, subtype: Subtype.Coordinated, bullets: [{ hitFrame: 32, mv: 3181 }],
     field: MARCATO_FIELD,
-  updateBuffs: () => applyCurrent(VIBRATO, 1),
+  atCast: { gives: [() => VIBRATO] },
 });
 const ACTION_MARCATO_PAIRED = ACTION_MARCATO.paired();
 const ACTION_S5_MARCATO = mortefiAction("Liberation - Marcato (S5 Funerary Quartet)", {
   node: Node.Liberation, type: Type.Liberation, subtype: Subtype.Coordinated, bullets: [{ hitFrame: 0, mv: 3181 }],
-  updateBuffs: () => applyCurrent(VIBRATO, 1),
-  applyStats: () => addStat(Stat.DmgBonus, -50),
+  atCast: { gives: [() => VIBRATO] },
+  stats: [[Stat.DmgBonus, -50]],
 });
 
 const Intro = mortefiAction("Dissonance", timed(FRAMES["1204060 AM_SkillQte"], { cast: Cast.Intro }));
 const Outro = mortefiAction("Rage Transposition", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(MORTEFI_OUTRO)
+  atCast: { gives: [toQTE(() => MORTEFI_OUTRO)] }
 });
 
 const PASSIONATE_TAIL = new Buff({
   name: "Mortefi: Passionate Variation",
   duration: 60 * 5,
-  updateDebuffs: () => { if (casting(Cast.Basic)) addGain({ forte1: 7 }); },
+  atHit: { when: onCast(Cast.Basic), gains: { forte1: 7 } },
 });
 
 const BURNING_RHAPSODY = new Buff({
@@ -99,13 +96,13 @@ const BURNING_RHAPSODY = new Buff({
 const VIBRATO = new Buff({
   name: "Inherent: Rhythmic Vibrato",
   maxStacks: 50,
-  applyStats: () => { if (isType(Subtype.Coordinated)) addStat(Stat.DmgBonus, 1.5 * frozenStacks()); },
+  stats: [[Stat.DmgBonus, 1.5]], perStack: true, when: onType(Subtype.Coordinated),
 });
 
 const HARMONIC_CONTROL = new Buff({
   name: "Inherent: Harmonic Control",
   duration: 60 * 8,
-  applyStats: () => { if (runningAction(FSkill)) addStat(Stat.DmgBonus, 25); },
+  stats: [[Stat.DmgBonus, 25]], when: onAction(FSkill),
 });
 const MO_INHERENT_1 = new Inherent({
   name: "Inherent: Harmonic Control",
@@ -121,11 +118,11 @@ const MORTEFI_OUTRO = new Buff({
   lostOnSwap: true,
 });
 
-const S6_TEAM_ATK = new Buff({
+const S6_TEAM_ATK: Buff = new Buff({
   name: "Mortefi S6: Apoplectic Instrumental",
   duration: 60 * 20,
   stats: [[Stat.BonusAtk, 20]],
-  afterAction: () => { if (runningAction(Intro)) revokeTeam(S6_TEAM_ATK); },
+  atEnd: { when: onAction(Intro), takes: [fromTeam(() => S6_TEAM_ATK)] },
 });
 
 const MORTEFI_S1 = new Sequence({
@@ -139,7 +136,7 @@ const MORTEFI_S1 = new Sequence({
 
 const MORTEFI_S2 = new Sequence({
   name: "Mortefi S2: Hypocritical Hymn",
-  updateBuffs: () => { if (casting(Cast.Echo)) addGain({ energy: 1000 }); },
+  atCast: { when: onCast(Cast.Echo), gains: { energy: 1000 } },
 });
 
 const MORTEFI_S3 = new Sequence({

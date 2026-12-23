@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { casting, currentHit, onAction, runningAction, currentTeam, isActive, applied, inflicting, queue, queueQTE, addBuff, applyCurrent, applyEnemy, applyTeam, isHeld, removeStack, previousPress, revokeCurrent, stacksOf, forte2, setForte2, addGain, addStat, basicDmgBonus, addStamina } from "../../engine/hooks/context.js";
+import { casting, currentHit, onAction, runningAction, currentTeam, isActive, applied, inflicting, queueQTE, addBuff, applyCurrent, applyEnemy, applyTeam, isHeld, removeStack, previousPress, stacksOf, forte2, setForte2, addGain, addStat, basicDmgBonus, addStamina, whileHeld, toTeam, not, both } from "../../engine/hooks/context.js";
 import { BASIC_DMG_BONUS_INDEX } from "../../engine/state/row.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, JUMP, ActionGroup, Action, Cooldown, withForward } from "../../engine/def/action.js";
@@ -60,8 +60,8 @@ const GHA = rebeccaAction("Guts", timed(FRAMES["1308011 AM_Attack_Hold_M"], { ca
 const GMA = rebeccaAction("Guts Plunge", timed(FRAMES["1308031 AM_AirAttack_End_M midair"],
   { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Midair, holds: GUTS, endPosition: Position.Grounded }));
 
-const TO_GUTS = { updateBuffs: () => { revokeCurrent(HUNTRESS); applyCurrent(GUTS, 1); } };
-const TO_HUNTRESS = { updateBuffs: () => { revokeCurrent(GUTS); applyCurrent(HUNTRESS, 1); } };
+const TO_GUTS = { atCast: { takes: [HUNTRESS], gives: [GUTS] } };
+const TO_HUNTRESS = { atCast: { takes: [GUTS], gives: [HUNTRESS] } };
 const SKILL_CD = new Cooldown({ frames: 60 });
 const Skill = rebeccaAction("It's Big Boomin' Time!", timed(FRAMES["1308121 AM_Skill02"],
   { holds: HUNTRESS, cooldown: SKILL_CD, cast: Cast.Skill, ...TO_GUTS }));
@@ -86,7 +86,7 @@ const FHAGuts = rebeccaAction("Bang-bang-bang!: Guts", timed(FRAMES["1308012 AM_
   ...hacksEvery3s("Bang-bang-bang!"), bullets: [{ hit: 1, forte2: 40 }] }));
 
 const Lib1 = rebeccaAction("Party 'til Dawn!", timed(FRAMES["1308301 AM_Burst01"], { cast: Cast.Liberation,
-  updateBuffs: () => applyCurrent(MK31_HMG, 1) }));
+  atCast: { gives: [MK31_HMG] } }));
 // the gun shoots every 12 frames, inside the time stop its ability holds until BOOM!
 const volley = (rounds: number, frames: number, gains: object): object => ({ cast: Cast.Liberation, castPriority: 10,
   holds: MK31_HMG, type: Type.Basic, endSkill: frames, timestop: [0, frames], motionStop: [0, frames],
@@ -99,7 +99,7 @@ const Lib4 = rebeccaAction("Mk. 31 HMG 2nd Enhancement x10", {
   ...volley(10, 109, { mv: 7290, concerto: 167, offtune: 4826 }), after: [Lib3] });
 const Boom = rebeccaAction("BOOM! Fireworks!", timed(FRAMES["1308302 AM_BurstAttack_Ex"], { input: Input.Auto,
   after: [Lib4], holds: MK31_HMG, type: Type.Basic, cast: Cast.Liberation, ...hacksEvery3s("BOOM! Fireworks!"),
-  updateBuffs: () => revokeCurrent(MK31_HMG) }));
+  atCast: { takes: [MK31_HMG] } }));
 const BoomEarly = Boom.onInput(Input.LiberationHold, timed(FRAMES["1308302 AM_BurstAttack_Ex"], { holds: MK31_HMG }));
 
 // Artificial, not in the kit: keeps her from arriving before Hot Hand has refilled to 120
@@ -109,8 +109,8 @@ const Intro = rebeccaAction("Yo, It's Big Boomin' Time!", timed(FRAMES["1308511 
 const EIntro = rebeccaAction("Hey, Leadhead, Come 'n' Get Me!", timed(FRAMES["1308501 AM_QTE_M_Start01"],
   { holds: GUTS, cooldown: INTRO_CD, cast: Cast.Intro, ...hacksEvery3s("Hey, Leadhead, Come 'n' Get Me!"),
   ...TO_HUNTRESS }));
-const CominInHot = rebeccaAction("Comin' in Hot!: Huntress", { cast: Cast.Basic, inputPriority: 1,
-  after: [ESkill, EIntro], castPosition: Position.Grounded, holds: HUNTRESS });
+const CominInHot = rebeccaAction("Comin' in Hot!: Huntress", timed(FRAMES["1308412 AM_Dash_B_S_qte"],
+  { cast: Cast.Basic, inputPriority: 1, after: [ESkill, EIntro], castPosition: Position.Grounded, holds: HUNTRESS }));
 const STREET_SMARTS = new Buff({ name: "Rebecca S1: Street Smarts", maxStacks: 3, duration: 60 * 12 });
 const spendSmarts = (): void => {
   if (!stacksOf(STREET_SMARTS)) return;
@@ -146,7 +146,7 @@ const TURRET_FIELD = new ActionField("Rebecca: Outro Turret");
 const TurretTick = rebeccaAction("Outro - Preem Choom: Turret", { type: Type.Outro, bullets: [{ hitFrame: 0, mv: 250 }],
   field: TURRET_FIELD });
 const TurretTickLucy = TurretTick.variant("Outro - Preem Choom: Turret (Enhanced)", {
-  applyStats: () => addStat(Stat.MulMv, 250),
+  stats: [[Stat.MulMv, 250]],
 });
 const REBECCA_TURRET = coordinatedBuff("Rebecca: Outro Turret", 14, () => REBECCA_RESONATOR, TurretTick, { hits: 5 });
 const REBECCA_TURRET_LUCY = coordinatedBuff("Rebecca: Outro Turret (Lucy)", 4, () => REBECCA_RESONATOR, TurretTickLucy,
@@ -204,7 +204,7 @@ const EDGERUNNER_BONDS = new Buff({
   name: "Rebecca: Outro - Edgerunner Bonds",
   duration: 60 * 14,
   stats: [[Stat.Amp, 15]],
-  updateBuffs: () => { if (isHeld(LUCY_RESONATOR)) applyCurrent(OVERLIMIT, 70); },
+  atCast: { when: whileHeld(LUCY_RESONATOR), gives: [[() => OVERLIMIT, 70]] },
   tick: { every: () => (stacksOf(OVERLIMIT) >= 70 ? 0 : 12), fire: () => applyCurrent(OVERLIMIT, 1) },
   lostOnSwap: true,
 });
@@ -217,10 +217,7 @@ const OVERLIMIT = new Buff({
 
 const RB_S1 = new Sequence({
   name: "Rebecca S1: Try Not to Get in the Way!",
-  applyStats: () => {
-    if (runningAction(HBA1) || runningAction(HBA2) || runningAction(HBA3) || runningAction(HHA) || runningAction(HTD) ||
-      runningAction(GBA1) || runningAction(GBA2) || runningAction(GBA3) || runningAction(GTD)) addStat(Stat.MulMv, 50);
-  },
+  stats: [[Stat.MulMv, 50]], when: onAction(HBA1, HBA2, HBA3, HHA, HTD, GBA1, GBA2, GBA3, GTD),
 });
 
 const OH_HEY_CHOOM_TEAM = new Buff({
@@ -239,20 +236,13 @@ const RB_S2 = new Sequence({
     const acting = currentTeam().slot.resonator;
     if (acting && applied(TUNE_HACK_SHIFTING)) addBuff(acting, OH_HEY_CHOOM_HACK, 1);
   },
-  updateBuffs: () => {
-    if (runningAction(Intro) || runningAction(EIntro) || runningAction(Lib1)) applyTeam(OH_HEY_CHOOM_TEAM, 1);
-  },
+  atCast: { when: onAction(Intro, EIntro, Lib1), gives: [toTeam(OH_HEY_CHOOM_TEAM)] },
 });
 
 const RB_S3 = new Sequence({
   name: "Rebecca S3: Don't Sweat Your Six!",
-  applyStats: () => {
-    if (runningAction(Lib2) || runningAction(Lib3) || runningAction(Lib4) || runningAction(Boom)) addStat(Stat.MulMv,
-      60);
-  },
-  updateBuffs: () => {
-    if (casting(Cast.Intro) && !isHeld(A_GIRL) && forte2() < 120) addGain({ forte2: 120 });
-  },
+  stats: [[Stat.MulMv, 60]], when: onAction(Lib2, Lib3, Lib4, Boom),
+  atCast: { when: () => casting(Cast.Intro) && !isHeld(A_GIRL) && forte2() < 120, gains: { forte2: 120 } },
 });
 
 const RB_S4 = new Sequence({ name: "Rebecca S4: Got Ya Covered!" });
@@ -273,15 +263,10 @@ const S6Guts = rebeccaAction("Forte Heavy - Bang-bang-bang!: Guts (S6 Strike)", 
   bullets: [{ hitFrame: 0, mv: 90000 }] });
 const RB_S6 = new Sequence({
   name: "Rebecca S6: Maybe, Just Maybe...",
-  updateDebuffs: () => {
-    if ((runningAction(FHAHunt) || runningAction(FHAGuts)) && !isHeld(A_GIRL)) addGain({ forte2: 20 });
-  },
+  atHit: { when: both(onAction(FHAHunt, FHAGuts), not(whileHeld(A_GIRL))), gains: { forte2: 20 } },
   readsStats: [BASIC_DMG_BONUS_INDEX],
   lateConvertStats: () => { addStat(Stat.DmgBonus, 0.4 * basicDmgBonus(), Type.Basic); },
-  updateBuffs: () => {
-    if (runningAction(FHAHunt)) queue(S6Hunt);
-    if (runningAction(FHAGuts)) queue(S6Guts);
-  },
+  atCast: [{ when: onAction(FHAHunt), plays: [S6Hunt] }, { when: onAction(FHAGuts), plays: [S6Guts] }],
 });
 
 const RB_INHERENT_1 = new Inherent({
@@ -290,9 +275,8 @@ const RB_INHERENT_1 = new Inherent({
     const acting = currentTeam().slot.resonator;
     if (acting && applied(TUNE_HACK_SHIFTING)) addBuff(acting, TAG_TBB, 1);
   },
-  updateBuffs: () => {
-    if (applied(A_GIRL) || runningAction(FHAHunt) || runningAction(FHAGuts)) applyCurrent(TAG_YOURE_IT, 1);
-  },
+  atCast: { when: () => applied(A_GIRL) > 0 || runningAction(FHAHunt) || runningAction(FHAGuts),
+    gives: [TAG_YOURE_IT] },
 });
 
 const RB_INHERENT_2 = new Inherent({

@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { after, runningAnyOf, onAction, queue, applyCurrent, isHeld, revokeCurrent, addGain, addStat } from "../../engine/hooks/context.js";
+import { after, runningAnyOf, onAction, queue, applyCurrent, isHeld, addGain, whileHeld, isActive, not } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, SKIP, Action, ActionGroup, SUCCESSFUL_DODGE, withForward } from "../../engine/def/action.js";
 import { plainDodge } from "../../engine/def/body.js";
@@ -23,8 +23,10 @@ function calcharoAction(id: string, def: object): Action {
 
 const DEATHBLADE = new Buff({ name: "Calcharo: Deathblade Gear", duration: 60 * 11 });
 const NECESSARY_MEANS = new Buff({ name: "Calcharo: Necessary Means (ready)" });
-const EO_STAGE2 = new Buff({ lostOnSwap: true });
-const EO_STAGE3 = new Buff({ lostOnSwap: true });
+const stageWindow = (opens: number): Buff => new Buff({ lostOnSwap: true, duration: 60 * 5 - opens });
+const EO_STAGE2 = stageWindow(33), EO_STAGE3 = stageWindow(72);
+const opensStage = (stage: Buff, frame: number) => ({ hitFrame: frame, commitFrame: 0, element: null, type: null,
+  subtype: null, atHit: { when: isActive, gives: [stage] } });
 
 const BA1 = calcharoAction("Gnawing Fangs 1", timed(FRAMES["1301001 AM_Attack01_New"],
   { cast: Cast.Basic, castPosition: Position.Grounded }));
@@ -47,35 +49,22 @@ const DC = calcharoAction("Gnawing Fangs", timed(FRAMES["1301700 AM_Attack04_Lim
 
 const EOS = calcharoAction("Extermination Order 1", timed([FRAMES["1301610 AM_Skill01_New"],
     apart(FRAMES["1301911 AM_Skill01_Shadow_New"])], { cast: Cast.Skill, keepsChain: true,
-    updateBuffs: () => {
-  applyCurrent(EO_STAGE2, 1);
-}, bullets: [{ hit: 1, updateDebuffs: () => {
-      if (!isHeld(DEATHBLADE)) addGain({ forte1: 1 });
-    } }] }));
+    bullets: [opensStage(EO_STAGE2, 33), { hit: 1, atHit: { when: not(whileHeld(DEATHBLADE)),
+      gains: { forte1: 1 } } }] }));
 const EOS2 = calcharoAction("Extermination Order 2", timed([FRAMES["1301620 AM_Skill02_New"],
     apart(FRAMES["1301912 AM_Skill02_Shadow_New"])], { cast: Cast.Skill, inputPriority: 1, holds: EO_STAGE2,
-    keepsChain: true, updateBuffs: () => {
-    revokeCurrent(EO_STAGE2);
-    applyCurrent(EO_STAGE3, 1);
-  }, bullets: [{ hit: 1, updateDebuffs: () => {
-      if (!isHeld(DEATHBLADE)) addGain({ forte1: 1 });
-    } }] }));
+    keepsChain: true, atCast: { takes: [EO_STAGE2] }, bullets: [opensStage(EO_STAGE3, 72),
+    { hit: 1, atHit: { when: not(whileHeld(DEATHBLADE)), gains: { forte1: 1 } } }] }));
 const EOS3 = calcharoAction("Extermination Order 3", timed(FRAMES["1301630 AM_Skill03_New"],
-    { cast: Cast.Skill, inputPriority: 1, holds: EO_STAGE3, keepsChain: true, updateBuffs: () => {
-  revokeCurrent(EO_STAGE3);
-}, bullets: [{ hit: 1, updateDebuffs: () => {
-      if (!isHeld(DEATHBLADE)) addGain({ forte1: 1 });
-    } }] }));
+    { cast: Cast.Skill, inputPriority: 1, holds: EO_STAGE3, keepsChain: true, atCast: { takes: [EO_STAGE3] },
+      bullets: [{ hit: 1, atHit: { when: not(whileHeld(DEATHBLADE)), gains: { forte1: 1 } } }] }));
 const EXTERMINATION_ORDER = new Set<Action>([EOS, EOS2, EOS3]);
 
 const Mercy = calcharoAction("Mercy", timed(FRAMES["1301650 AM_Attack10_2"], { cast: Cast.Heavy, inputPriority: 2,
   minForte1: 3, node: Node.Forte, castForte1: -3, castEnergy: 600 }));
 
 const Liberation = calcharoAction("Phantom Etching", timed(FRAMES["1301400 AM_Burst01"], { cast: Cast.Liberation,
-    resetForte2: true, castForte2: 5, updateBuffs: () => {
-    applyCurrent(DEATHBLADE, 1);
-    applyCurrent(NECESSARY_MEANS, 1);
-  } }));
+    resetForte2: true, castForte2: 5, atCast: { gives: [DEATHBLADE, NECESSARY_MEANS] } }));
 
 const HR1 = calcharoAction("Hounds Roar 1", timed(FRAMES["1301401 AM_Attack01_Burst"],
   { cast: Cast.Basic, inputPriority: 1, holds: DEATHBLADE, node: Node.Liberation, bullets: [{ hit: 1, forte2: 1 }] }));
@@ -114,9 +103,8 @@ const Intro = calcharoAction("Wanted Outlaw", timed([apart(FRAMES["1301992 AM_Sk
 const InterruptedIntro = calcharoAction("Wanted Outlaw (Interrupted)", { cast: Cast.Intro, inputPriority: 1,
   holds: NECESSARY_MEANS, lacks: DEATHBLADE, endSkill: 0 });
 const NecessaryMeans = calcharoAction("Necessary Means", timed(FRAMES["1301410 AM_Burst02"],
-    { cast: Cast.Intro, input: Input.Auto, after: [InterruptedIntro], node: Node.Liberation, updateBuffs: () => {
-  revokeCurrent(NECESSARY_MEANS);
-} }));
+    { cast: Cast.Intro, input: Input.Auto, after: [InterruptedIntro], node: Node.Liberation,
+      atCast: { takes: [NECESSARY_MEANS] } }));
 const NecessaryMeansIfReady = new Action("Necessary Means Resolver", {
   resolve: () => (after(InterruptedIntro) ? NecessaryMeans : SKIP) });
 
@@ -149,7 +137,7 @@ const CA_S2 = new Sequence({
 });
 const CA_S3 = new Sequence({
   name: "Calcharo S3: Iron Fist Diplomacy",
-  applyStats: () => { if (isHeld(DEATHBLADE)) addStat(Stat.DmgBonus, 25, Attribute.Electro); },
+  stats: [[Stat.DmgBonus, 25, Attribute.Electro]], when: whileHeld(DEATHBLADE),
 });
 const DARK_ALLIANCE = new Buff({ name: "Calcharo S4: Dark Alliance", duration: 60 * 30,
   stats: [[Stat.DmgBonus, 20, Attribute.Electro]] });

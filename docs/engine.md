@@ -16,6 +16,14 @@ after it can't stop it. the action itself has no element/type/subtype: a def's o
 bullets share. no `bullets` = a cast alone that deals as nothing. an action has no `mv` of its own:
 every motion value is a bullet's
 
+a fight makes no press or buff that depends on how it goes:
+- a wait is the one `WAIT` press, its length and reason on the step and the row (`Result.wait`; `rowName()` words it). a
+  kit's own wait declares `waits: () => ({ frames, what })`
+- every echo gets a number as its presses are declared (`Action.echoNumber`), so "each different echo once" is a bit per
+  echo in a buff's stacks (`EchoRecord`)
+- a press's cast, hit and end parts are copies built the first time it is played, the same in every fight. only
+  `CONTINUE` still makes a press off the frame it is picked up at (`Action.continuedFrom`)
+
 # sides of a press
 - every hook runs on one side of the press: the cast, a hit, or the end. `currentCast()` is the press
   (its name, node, `castX`) in any of the three; `currentHit()` is the bullet landing (its own `mv`,
@@ -112,6 +120,10 @@ client's, in its own units, and its rules are in wuwa_extract's `docs/skills.md`
   an earlier one is still to run. never subtract time stop by hand — `gameOf()`/`realOf()` convert
 - a duration is a window: granted on game frame 0 for 100 frames, a buff stands for 0-99 and is gone on 100 for
   every press, bullet, end and other clock landing there; only its own tick due on 100 still fires
+- a tick first fires a whole `every` after its buff lands, or `first` frames after where the game runs the period on
+  application (Aero Erosion, `BExecutePeriodicEffectOnApplication`); a refresh never restarts it
+- `barredBy` keeps a Debuff off the enemy while another stands: nothing lands and nothing counts as applied (Glacio Chafe
+  on a target it froze)
 - off-field time: a press's motion stop holds only what animates off field — every inactive
   resonator's queued hits, a swapped-out press playing on, and a field's clock (a Gear with `field`,
   `skipMotionStop` always) — on the real timer, for as long as it lasts, a new motion stop cutting off

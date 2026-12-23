@@ -1,12 +1,13 @@
 import { ctx, resolving } from "../state/runtime.js";
 import type { TeamMember } from "../state/member.js";
 import { inputActions, pickInput } from "../play/inputs.js";
-import { Buff, Gear } from "./gear.js";
+import { Buff, Gear, STAND_INS, withHooks } from "./gear.js";
+import { changes } from "./change.js";
 import type { Mainslot } from "./resonator.js";
 import { currentMember, CAST_MARKERS } from "../hooks/reads.js";
 import { GONE_CONDITIONS, buildValid, buildTerms, CONDITIONS } from "./conditions.js";
 import { names, cancelCost, timingProblem } from "./actionhelpers.js";
-import type { CooldownDef, Bullet, ActionDef, Delays } from "./actiondef.js";
+import type { CooldownDef, Bullet, ActionDef, Delays, Wait } from "./actiondef.js";
 import { Cast, Input, Position, isDodge, isHeldInput, INPUT_NAME } from "./stats.js";
 import { BreakIntent, DELAYS, Timing, splitStop } from "./actiondef.js";
 import type { Contest, Scaling, Node } from "./stats.js";
@@ -16,9 +17,6 @@ import { withCastDefaults, castPrefix, DODGE_COUNTER_AFTER } from "./castdefault
 import { STAMINA_TO_GLIDE, type StaminaGain, type StaminaRate } from "../state/stamina.js";
 import { blockedUntil, type Blocks } from "./blocks.js";
 
-export const waitFor = (frames: number, what: string,
-  gameWait = false): Action => new Action(`Wait ${(frames / 60).toFixed(2)}s for ${what}`, { endSkill: frames,
-  gameWait });
 export class Cooldown {
   readonly frames: () => number;
   readonly charges: () => number;
@@ -27,13 +25,12 @@ export class Cooldown {
     this.frames = typeof frames === "function" ? frames : () => frames;
     this.charges = typeof charges === "function" ? charges : () => charges;
   }
-  wait(frames: number, forPress: string): Action {
-    const key = `${frames}|${forPress}`;
-    let out = this.waits.get(key);
-    if (!out) this.waits.set(key, (out = waitFor(frames, `${forPress}'s cooldown`, true)));
-    return out;
-  }
-  private readonly waits = new Map<string, Action>();
+}
+const ECHO_NUMBERS = new Map<Mainslot | string, number>();
+function numberOf(echo: Mainslot | string): number {
+  let n = ECHO_NUMBERS.get(echo);
+  if (n === undefined) ECHO_NUMBERS.set(echo, (n = ECHO_NUMBERS.size));
+  return n;
 }
 export class Action extends Gear {
   cast: Cast;
@@ -76,6 +73,7 @@ export class Action extends Gear {
   readonly gainBy: readonly (readonly number[])[];
   resolveFn?: () => Action | null;
   mainslot: Mainslot | null;
+  readonly echoNumber: number;
   chainFrame: number | null;
   breakPoint: number | null;
   endSkill: number;
@@ -91,7 +89,7 @@ export class Action extends Gear {
   motionStopFrom: number;
   cooldown: Cooldown | null;
   cooldownFrames: number;
-  gameWait: boolean;
+  readonly waits: true | (() => Wait) | null;
   readonly def: ActionDef;
   formOf: Action | null = null;
   timing: Timing = Timing.Implied;
@@ -102,7 +100,7 @@ export class Action extends Gear {
   readonly prefix: string;
 
   constructor(readonly label: string, written: ActionDef = {}, wrapped?: Action) {
-    const def = withCastDefaults(written), prefix = wrapped?.prefix ?? castPrefix(def);
+    const def = withHooks(withCastDefaults(written), label), prefix = wrapped?.prefix ?? castPrefix(def);
     const name = prefix && label ? `${prefix} - ${label}` : prefix || label;
     super({ ...def, name, updateBuffs: withGiver(def) });
     this.prefix = prefix;
@@ -143,7 +141,7 @@ export class Action extends Gear {
       mv: h.mv ?? 0, energy: h.energy ?? 0, concerto: h.concerto ?? 0, offtune: h.offtune ?? 0,
       forte1: h.forte1 ?? 0, forte2: h.forte2 ?? 0, forte3: h.forte3 ?? 0,
       element: tag(h.element, def.element), type: tag(h.type, def.type), subtype: tag(h.subtype, def.subtype),
-      updateDebuffs: h.updateDebuffs, hitGlobal: h.hitGlobal,
+      updateDebuffs: h.atHit ? changes(h.atHit) : h.updateDebuffs, hitGlobal: h.hitGlobal,
       index: (h as Partial<Bullet>).index ?? i,
     }));
     this.mv = this.bullets.reduce((n, h) => n + h.mv, 0);
@@ -210,6 +208,7 @@ export class Action extends Gear {
     }
     this.resolveFn = def.resolve;
     this.mainslot = def.mainslot ?? null;
+    this.echoNumber = this.cast === Cast.Echo || this.subcast === Cast.Echo ? numberOf(this.mainslot ?? name) : -1;
     if (typeof def.timestop === "number" || typeof def.motionStop === "number")
       throw new Error(`${name}: timestop/motionStop are [start, end) ranges`);
     const [ts0, ts1] = def.timestop ?? [0, 0], [ms0, ms1] = def.motionStop ?? [0, 0];
@@ -226,13 +225,14 @@ export class Action extends Gear {
     this.cooldown = typeof def.cooldown === "number" ? new Cooldown({ frames: def.cooldown }) : def.cooldown ?? null;
     this.def = typeof def.cooldown === "number" ? { ...written, cooldown: this.cooldown! } : written;
     this.cooldownFrames = def.cooldownFrames ?? 0;
-    this.gameWait = def.gameWait ?? false;
+    this.waits = def.waits ?? null;
   }
 
   readonly cutFrame: number;
   get cutIn(): number | null {
     return this.input === Input.None || this.swapOut ? null : this.castPriority;
   }
+  override statsPerHit(): boolean { return true; }
   private met(): boolean {
     const fn = this.validFn;
     if (fn === null) return true;
@@ -428,6 +428,7 @@ export class Action extends Gear {
   variant(label: string, overrides: ActionDef): Action {
     const base: Record<string, unknown> = { ...this.def };
     if (CONDITIONS.some((k) => k in overrides)) for (const k of CONDITIONS) delete base[k];
+    for (const pair of STAND_INS) if (pair.some((k) => k in overrides)) for (const k of pair) delete base[k];
     return new Action(label, { ...base, ...overrides } as ActionDef);
   }
 
@@ -506,6 +507,7 @@ export class Action extends Gear {
 
   splitsHit(): boolean {
     if (this.half !== null) return false;
+    if (this.waits) return true;
     if (!this.bullets.length) return !this.castsInstantly && this.cost().total > 0;
     if (this.cast === Cast.Outro || this.bullets.length > 1) return true;
     return this.hitDelay(0) > 0 || (!this.castsInstantly && this.cost().total > 0);
@@ -594,12 +596,15 @@ const stagesLabel = (actions: readonly Action[]): string | null => {
 export class ActionGroup extends Action {
   actions: Action[];
   trailing: number;
+  readonly withoutFirst: ActionGroup | null;
   constructor(actions: Action[], label = stagesLabel(actions), trailing = 0) {
     if (label === null) throw new Error(
       `ActionGroup of ${names(actions)}: not the numbered stages of one move, so it needs a written name`);
     super(label, {}, actions[0]);
     this.actions = actions;
     this.trailing = trailing;
+    const rest = actions.slice(1);
+    this.withoutFirst = rest.length > trailing ? new ActionGroup(rest, stagesLabel(rest) ?? label, trailing) : null;
   }
   override cutAt(timing: Timing, n: number): Action { return this.withLast((a) => a.cutAt(timing, n)); }
   override noBreak(): Action { return this.withLast((a) => a.noBreak()); }
@@ -610,10 +615,6 @@ export class ActionGroup extends Action {
     if (leavesField(this)) throw new Error(
       `${this.name}: a SWAP can't be skipped — the visit would no longer leave on it`);
     return new ActionGroup([this.actions[0]!.everyOther(), ...this.actions.slice(1)], this.label, this.trailing);
-  }
-  withoutFirst(): ActionGroup {
-    const rest = this.actions.slice(1);
-    return new ActionGroup(rest, stagesLabel(rest) ?? this.label, this.trailing);
   }
   private withLast(cut: (a: Action) => Action): ActionGroup {
     return new ActionGroup([...this.actions.slice(0, -1), cut(this.actions[this.actions.length - 1]!)], this.label);
@@ -749,6 +750,7 @@ function withTiming(a: Action, t: Timing, frame = 0): Action {
   return new TimedStep(a, t, frame);
 }
 export const SKIP = new Action("Skip");
+export const WAIT = new Action("Wait", { waits: true });
 export class EveryOther extends Action {
   constructor(readonly gated: Action) {
     super(gated.label, {

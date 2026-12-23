@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling
 import { Buff, Debuff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { applied, appliedByMember, casting, currentHit, runningAnyOf, runningAction, currentTeam, isActive, queue, addBuff, applyCurrent, applyEnemy, applyTeam, consume, isHeld, removeStack, revokeCurrent, revokeEnemy, revokeTeam, setStacksSelf, stacksOf, stacksOfEnemy, stacksOfTeam, addForte1, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { applied, appliedByMember, casting, currentHit, runningAnyOf, runningAction, currentTeam, isActive, queue, addBuff, applyCurrent, applyEnemy, applyTeam, consume, isHeld, removeStack, revokeCurrent, revokeTeam, setStacksSelf, stacksOf, stacksOfEnemy, stacksOfTeam, addForte1, addGain, addStatAs, addStat, frozenStacks, whileHeld, onAction, fromTeam, fromEnemy } from "../../engine/hooks/context.js";
 import { DODGE, Action, ActionGroup } from "../../engine/def/action.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { Rotation } from "../../engine/def/rotation.js";
@@ -71,7 +71,7 @@ export const Skill = hsinAction("Answering Form", timed([FRAMES["13111201 AM_Ski
 
 const REALM = {
   node: Node.Forte, cast: Cast.Heavy, type: Type.Skill, castForte1: -10000,
-  updateBuffs: () => applyCurrent(FORMSHIFT_UNLOCKED, 1),
+  atCast: { gives: [FORMSHIFT_UNLOCKED] },
 };
 const RealmWanderer = hsinAction("Answering Form: Realm Wanderer", timed(FRAMES["13111102 AM_Skill02"],
   { inputPriority: 1, minForte1: 10000, holds: ANSWERING_FORM, ...REALM }));
@@ -85,7 +85,7 @@ const collapseHeartlock = (): void => {
   queue(Heartlock);
 };
 export const IBA1 = hsinAction("Illumining Form 1", timed(FRAMES["13112001 AM_Attack01"],
-  { cast: Cast.Basic, holds: ILLUMINING_FORM, updateBuffs: () => applyCurrent(HEARTLOCK, 1) }));
+  { cast: Cast.Basic, holds: ILLUMINING_FORM, atCast: { gives: [() => HEARTLOCK] } }));
 const Heartlock = hsinAction("Basic - Illumining Form: Modular Heartlock", { endSkill: 8, node: Node.Normal,
   type: Type.Basic, bullets: [
     { hitFrame: 0, mv: 2092, energy: 38, concerto: 61, offtune: 1203, forte2: 952 },
@@ -99,7 +99,7 @@ const IMA = hsinAction("Illumining Form Plunge", timed(FRAMES["13111403 AM_AirAt
 
 const thunderHit = (form: string, s1Rate: boolean): Action => flareHit(`Skill - ${form}: Heart of Thunder`,
   () => (s1Rate && isHeld(HS_S1) && isHeld(MODE_FLARE) ? 42 : 35) * stacksOfTeam(HEART_OF_THUNDER) - 100,
-  { afterAction: () => revokeTeam(HEART_OF_THUNDER) }, () => HEART_OF_THUNDER);
+  { atEnd: { takes: [fromTeam(() => HEART_OF_THUNDER)] } }, () => HEART_OF_THUNDER);
 const ThunderHit = thunderHit("Illumining Form", true);
 const AnsweringThunderHit = thunderHit("Answering Form", false);
 
@@ -110,17 +110,14 @@ const pillarFlare = (): void => {
 };
 export const PillarsAligned = hsinAction("Illumining Form: Pillars Aligned", timed(FRAMES["13112200 AM_HoldEx"],
   { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Grounded, minForte2: 30000, holds: ILLUMINING_FORM,
-  cooldown: 60 * 12, node: Node.Forte, castConcerto: 2000, updateBuffs: () => applyCurrent(MECHANISM_DOMINION, 1),
+  cooldown: 60 * 12, node: Node.Forte, castConcerto: 2000, atCast: { gives: [MECHANISM_DOMINION] },
   bullets: [{ hit: 1, ...FLARE_5, concerto: 263 }, { hit: 2, concerto: 263 }, { hit: 3, concerto: 263 },
   { hit: 4, concerto: 263 }, { hit: 5, concerto: 27 }, { hit: 6, concerto: 53 }, { hit: 7, concerto: 53 },
   { hit: 8, concerto: 66 }, { hit: 9, concerto: 66 }] }));
 
 const HORIZONS = {
   node: Node.Forte, cast: Cast.Heavy, type: Type.Skill, resetForte2: true, castConcerto: 2000,
-  updateBuffs: () => {
-    revokeCurrent(MECHANISM_DOMINION);
-    applyCurrent(PILLARS_UNLOCKED, 1);
-  },
+  atCast: { takes: [MECHANISM_DOMINION], gives: [PILLARS_UNLOCKED] },
 };
 const Beholding = hsinAction("Illumining Form: Beholding All Horizons", timed(FRAMES["13112205 AM_Skill02"],
   { inputPriority: 1, maxForte2: 0, holds: MECHANISM_DOMINION, ...HORIZONS }));
@@ -155,18 +152,10 @@ export const Lib1 = hsinAction("Formshift", timed(FRAMES["13111401 AM_Burst01"],
     }
   } }));
 export const Lib2 = hsinAction("Pillars Across Heaven", timed(FRAMES["13112401 AM_Burst02"], { cast: Cast.Liberation,
-    holds: PILLARS_UNLOCKED, type: Type.Skill, updateBuffs: () => {
-    revokeCurrent(PILLARS_UNLOCKED);
-    revokeCurrent(ILLUMINING_FORM);
-    revokeCurrent(HEART_MANIFEST);
-    applyCurrent(ANSWERING_FORM, 1);
-    revokeTeam(THUNDERGLOW);
-    revokeCurrent(PILLAR_CHARGES);
-    revokeEnemy(FLEETING_THUNDER);
-    applyCurrent(NIGHTGLOW, 1);
-  }, bullets: [{ hit: 6, updateDebuffs: () => {
-      if (isHeld(HS_S3) && isHeld(MODE_FLARE) && stacksOfEnemy(ELECTRO_FLARE) > 0) queue(PillarsFlare);
-    } }] }));
+    holds: PILLARS_UNLOCKED, type: Type.Skill, atCast: { takes: [PILLARS_UNLOCKED, ILLUMINING_FORM, HEART_MANIFEST,
+      fromTeam(() => THUNDERGLOW), () => PILLAR_CHARGES, fromEnemy(() => FLEETING_THUNDER)], gives: [ANSWERING_FORM,
+      () => NIGHTGLOW] }, bullets: [{ hit: 6, atHit: { when: () => isHeld(HS_S3) && isHeld(MODE_FLARE) &&
+      stacksOfEnemy(ELECTRO_FLARE) > 0, plays: [() => PillarsFlare] } }] }));
 
 const SANCTUM = new ActionField("Hsin: Manifold Sanctum");
 const SoaringPillar = hsinAction("Liberation - Soaring Pillar", {
@@ -198,13 +187,13 @@ const NIGHTGLOW = new Buff({ name: "Hsin: Nightglow" });
 const OUTRO_FLARE = new Buff({
   name: "Hsin: Outro (flare)",
   duration: 60 * 20,
-  applyStats: () => { if (isActive() && !isHeld(HSIN_RESONATOR)) addStat(Stat.Amp, 20, Attribute.Electro); },
+  stats: [[Stat.Amp, 20, Attribute.Electro]], when: () => isActive() && !isHeld(HSIN_RESONATOR),
 });
 
 const SHARED_LIGHT = new Buff({ name: "Hsin: Shared Light" });
 const OUTRO_UNISON = new Buff({
   name: "Hsin: Outro (unison)", duration: 60 * 30,
-  applyStats: () => { if (isHeld(SHARED_LIGHT)) addStat(Stat.Amp, 20); },
+  stats: [[Stat.Amp, 20]], when: whileHeld(SHARED_LIGHT),
 });
 
 export const MODE_FLARE = new ResonanceMode({ name: "Resonance Mode - Electro Flare",
@@ -222,7 +211,7 @@ export const MODE_FLARE = new ResonanceMode({ name: "Resonance Mode - Electro Fl
 
 export const MODE_UNISON = new ResonanceMode({
   name: "Resonance Mode - Unison",
-  combatStart: () => { applyCurrent(BOON_REACTOR, 1); },
+  atStart: { gives: [BOON_REACTOR] },
   updateBuffs: () => {
     if (unisonResponse()) grantBoon(HS_BOON_RESPONSE);
     if (casting(Cast.Intro)) applyCurrent(FORMSHIFT_UNISON, 1);
@@ -246,7 +235,7 @@ ManifoldAnsweringSI.formOf = ManifoldAnswering;
 export const BA3 = hsinAction("Answering Form 3", timed(FRAMES["13111003 AM_Attack03"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC, UIntro, ManifoldAnswering], holds: ANSWERING_FORM }));
 const UIIntro = hsinAction("Illumining Form", timed(FRAMES["13111302 AM_SkillQTE_Ex_Child"],
-  { cast: Cast.Intro, holds: [MODE_UNISON, ILLUMINING_FORM], updateBuffs: () => applyCurrent(MECHANISM_DOMINION, 1),
+  { cast: Cast.Intro, holds: [MODE_UNISON, ILLUMINING_FORM], atCast: { gives: [MECHANISM_DOMINION] },
   castForte1: 0 }));
 export const ManifoldIllumining = hsinAction("Illumining Form: Manifold Unison",
     timed(FRAMES["13111302 AM_SkillQTE_Ex_Child fc2ce244"], { cast: Cast.Intro, inputPriority: 1, holds: [MODE_UNISON,
@@ -288,13 +277,9 @@ export const ISkill = hsinAction("Illumining Form", timed(FRAMES["13112101 AM_Sk
   bullets: [{ hit: 1, ...COLLAPSE }, { hit: 5, updateDebuffs: () => detonateHeart(ThunderHit) }] }));
 
 const DOMINION_GATED = [IBA1, IBA2, IBA3, Heartlock, IHA, UpwardCut, IMA, IDC, ISkill];
-const HEARTLOCK_PRIMED = new Buff({
+const HEARTLOCK_PRIMED: Buff = new Buff({
   name: "Hsin: Formshift Extra Modular Heartlock",
-  updateBuffs: () => {
-    if (!runningAction(Heartlock)) return;
-    addGain({ forte2: 15000 });
-    revokeCurrent(HEARTLOCK_PRIMED);
-  },
+  atCast: { when: onAction(Heartlock), takes: [() => HEARTLOCK_PRIMED], gains: { forte2: 15000 } },
 });
 
 const EDICT = coordinatedBuff("Hsin: Edict", 21, () => HSIN_RESONATOR, SoaringPillar);
@@ -355,9 +340,7 @@ const THUNDEROUS_BOND = new Buff({
 });
 const HS_INHERENT_1 = new Inherent({
   name: "Inherent: Tides of Succession",
-  updateBuffs: () => {
-    if (runningAction(ManifoldAnswering) || runningAction(ManifoldIllumining)) applyCurrent(TIDES_UNISON, 1);
-  },
+  atCast: { when: onAction(ManifoldAnswering, ManifoldIllumining), gives: [TIDES_UNISON] },
   updateGlobal: () => {
     if (!isHeld(MODE_FLARE)) return;
     const actor = currentTeam().slot;
@@ -410,10 +393,7 @@ const HS_S1 = new Sequence({
 const HS_S2 = new Sequence({
   name: "Hsin S2: To Wake Is to Wonder What I Am",
   combatStart: () => addForte1(10000),
-  applyStats: () => {
-    if (runningAction(RealmWanderer) || runningAction(RealmProtector) || runningAction(Beholding) || runningAction(FHA))
-      addStat(Stat.MulMv, 60);
-  },
+  stats: [[Stat.MulMv, 60]], when: onAction(RealmWanderer, RealmProtector, Beholding, FHA),
 });
 
 const PillarsFlare = flareHit("Liberation - Pillars Across Heaven: Electro Flare", () => 1400);
@@ -449,14 +429,9 @@ const HS_S6 = new Sequence({
     if (!isHeld(MODE_UNISON)) return;
     if (currentTeam().slot.isHeld(UNISON_RESPONSE)) grantBoon(HS_BOON_S6);
   },
-  applyStats: () => {
-    addStat(Stat.DamageReduce, -40, Type.Skill);
-    addStat(Stat.DefIgnore, 20, Type.Skill);
-    if (isHeld(MODE_FLARE)) {
-      addStat(Stat.CritRate, 80, Subtype.ElectroFlare);
-      addStat(Stat.CritDmg, 230, Subtype.ElectroFlare);
-    }
-  },
+  pays: [{ stats: [[Stat.DamageReduce, -40, Type.Skill], [Stat.DefIgnore, 20, Type.Skill]] },
+    { when: whileHeld(MODE_FLARE), stats: [[Stat.CritRate, 80, Subtype.ElectroFlare],
+    [Stat.CritDmg, 230, Subtype.ElectroFlare]] }],
 });
 
 export const HS_SEQUENCES = [HS_S1, HS_S2, HS_S3, HS_S4, HS_S5, HS_S6];
@@ -480,10 +455,7 @@ export const HSIN_RESONATOR = new Resonator({
   tier: Rarity.Limited,
   element: Attribute.Electro,
   weapon: WeaponType.Rectifier,
-  combatStart: () => {
-    applyCurrent(NIGHTGLOW, 1);
-    applyCurrent(ANSWERING_FORM, 1);
-  },
+  atStart: { gives: [NIGHTGLOW, ANSWERING_FORM] },
   updateDebuffs: () => {
     if (!isActive() && runningAnyOf(ANSWERING_HEART_HITS)) addGain({ forte1: -currentHit().forte1 });
   },

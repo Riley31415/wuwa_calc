@@ -67,10 +67,11 @@ export const elapsed = (): number => (ctx.act!.half === "hit" || ctx.act!.half =
   : ctx.actFrames);
 
 export const currentFrame = (): number => ctx.state!.frame;
+export const waitedFrames = (): number => ctx.wait?.frames ?? 0;
 export const castFrame = (): number => (ctx.act!.half === "hit" || ctx.act!.half === "end" ? ctx.pressStart : ctx.state!
   .real);
 
-const cooldownOf = (of: Action | Cooldown): Cooldown | null => ("wait" in of ? of : of.cooldown);
+const cooldownOf = (of: Action | Cooldown): Cooldown | null => ("charges" in of ? of : of.cooldown);
 
 export function chainAs(action: Action | null): void {
   guardMutation();
@@ -143,10 +144,12 @@ export const onCast = (...casts: Cast[]): Trigger => () => {
   for (let i = 0; i < casts.length; i++) if (casting(casts[i]!)) return true;
   return false;
 };
-export const onAction = (...actions: Action[]): Trigger => () => {
-  for (let i = 0; i < actions.length; i++) if (runningAction(actions[i]!)) return true;
-  return false;
-};
+export function onAction(...presses: (Action | ReadonlySet<Action>)[]): Trigger {
+  const all = new Set(presses.flatMap((p) => (p instanceof Set ? [...p] : [p as Action])));
+  const [only] = all;
+  return all.size === 1 ? () => runningAction(only!) : () => runningAnyOf(all);
+}
+export const onBullet = (action: Action, index: number): Trigger => () => runningBullet(action, index);
 export const onType = (...types: (Type | Subtype)[]): Trigger => () => {
   for (let i = 0; i < types.length; i++) if (isType(types[i]!)) return true;
   return false;
@@ -167,6 +170,7 @@ export const both = (...triggers: Trigger[]): Trigger => combined(() => {
   for (let i = 0; i < triggers.length; i++) if (!triggers[i]!()) return false;
   return true;
 }, triggers);
+export const not = (trigger: Trigger): Trigger => () => !trigger();
 export function inflicting(fn: () => boolean): Trigger {
   const t: Trigger = fn;
   t.inflicts = true;

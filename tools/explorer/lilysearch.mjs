@@ -104,7 +104,7 @@ for (const seq of cands) {
     if (lib >= 0 && v[lib + 1]) {
       const from = mode === "opener" ? 0 : v[0].frame, to = v[lib + 1].frame;
       let wait = 0;
-      for (let j = 0; j < lib; j++) if (/^Wait/.test(v[j].action.name)) wait += v[j + 1].frame - v[j].frame;
+      for (let j = 0; j < lib; j++) if (v[j].wait) wait += v[j + 1].frame - v[j].frame;
       const energy = all.filter((s) => s.member === "Lily" && s.frame >= from && s.frame < to).reduce((n, s) => n + gen(s), 0) / 100;
       visits.push({ frames: to - from - wait, wait, energy });
     }

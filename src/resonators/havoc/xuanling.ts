@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Input, Node, Scaling, Position
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { applied, casting, currentCast, triggeredAction, runningAction, currentTeam, isActive, runningAnyOf, both, onInflict, onApplied, chainAs, previousPress, queue, queueOn, applyCurrent, applyEnemy, applyTeam, consume, isHeld, maxStackIncrease, removeStack, revokeCurrent, stacksOfEnemy, leftOnTeam, forte1, setForte1, setForte2, addStat, frozenStacks, dodging } from "../../engine/hooks/context.js";
+import { applied, casting, currentCast, triggeredAction, runningAction, currentTeam, isActive, runningAnyOf, both, onInflict, onApplied, chainAs, previousPress, queue, queueOn, applyCurrent, applyEnemy, consume, isHeld, maxStackIncrease, removeStack, revokeCurrent, stacksOfEnemy, leftOnTeam, forte1, setForte1, setForte2, addStat, dodging, onAction, toEnemy, toTeam, either, whileHeld, not } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action } from "../../engine/def/action.js";
 import { START, START_LAST } from "../../engine/def/markers.js";
@@ -29,11 +29,7 @@ const FEATHER_STANCE = new Buff({ name: "Xuanling: Feather Sword Stance" });
 const HARK_THE_WIND = new Buff({ name: "Xuanling: Hark the Wind", duration: 60 * 12 });
 
 const FLOW = {
-  updateDebuffs: () => {
-    if (!isHeld(ONE_WITH_THE_WIND)) return;
-    applyEnemy(HAVOC_BANE, 6);
-    revokeCurrent(ONE_WITH_THE_WIND);
-  },
+  atHit: { when: () => isHeld(ONE_WITH_THE_WIND), takes: [() => ONE_WITH_THE_WIND], gives: [toEnemy(HAVOC_BANE, 6)] },
   updateBuffs: () => {
     if (!isHeld(VOICE_UPON_VOICE)) return;
     queue(ShadowOfXuanling);
@@ -73,16 +69,12 @@ const BA_F4 = yangyangAction("Feather Sword Stance 4", timed(FRAMES["1610104 AM_
 
 const SwitchAzure = yangyangAction("Sword Stance Switch: Azure", timed(FRAMES["1610151 AM_Skill01"],
   { cast: Cast.Skill, after: [BA_F1, BA_F2,
-  BA_F3, BA_F4, DC_F], minForte1: 1, holds: FEATHER_STANCE, type: Type.Heavy, updateBuffs: () => {
-    revokeCurrent(FEATHER_STANCE);
-    applyCurrent(AZURE_STANCE, 1);
-  } }));
+  BA_F3, BA_F4, DC_F], minForte1: 1, holds: FEATHER_STANCE, type: Type.Heavy, atCast: { takes: [FEATHER_STANCE],
+    gives: [AZURE_STANCE] } }));
 const SwitchFeather = yangyangAction("Sword Stance Switch: Feather", timed(FRAMES["1610051 AM_Skill02"],
   { cast: Cast.Skill, after: [BA_A1, BA_A2,
-  BA_A3, BA_A4, DC_A], minForte1: 1, holds: AZURE_STANCE, type: Type.Heavy, updateBuffs: () => {
-    revokeCurrent(AZURE_STANCE);
-    applyCurrent(FEATHER_STANCE, 1);
-  } }));
+  BA_A3, BA_A4, DC_A], minForte1: 1, holds: AZURE_STANCE, type: Type.Heavy, atCast: { takes: [AZURE_STANCE],
+    gives: [FEATHER_STANCE] } }));
 
 const FlowAzure = yangyangAction("Sword Stance Flow: Azure", timed(FRAMES["1610152 AM_Skill01_Sp"],
     { maxForte1: 0, holds: FEATHER_STANCE, node: Node.Forte, cast: Cast.Skill, type: Type.Heavy, castForte2: 1, ...FLOW,
@@ -100,24 +92,20 @@ const FlowFeather = yangyangAction("Sword Stance Flow: Feather", timed(FRAMES["1
   }, bullets: [{ hit: 1, ...FLOW_CONSUME }] }));
 
 const HeavyAzure = yangyangAction("Azure Sword Stance", timed(FRAMES["1610021 AM_Hold01_Sp"],
-    { cast: Cast.Heavy, minForte2: 2, holds: AZURE_STANCE, node: Node.Forte, updateBuffs: () => {
-    if (isHeld(BATED_BREATH_CD)) return;
-    applyCurrent(BATED_BREATH, 1);
-    applyCurrent(BATED_BREATH_CD, 1);
-  }, castForte2: -2, bullets: [{ hitFrame: 50, element: null, type: null, subtype: null,
+    { cast: Cast.Heavy, minForte2: 2, holds: AZURE_STANCE, node: Node.Forte,
+      atCast: { when: () => !isHeld(BATED_BREATH_CD), gives: [() => BATED_BREATH, () => BATED_BREATH_CD] },
+      castForte2: -2, bullets: [{ hitFrame: 50, element: null, type: null, subtype: null,
     updateDebuffs: () => applyEnemy(HAVOC_BANE, isHeld(XL_S3) ? 3 : 2) }] }));
 const HeavyFeather = yangyangAction("Feather Sword Stance", timed(FRAMES["1610121 AM_Hold02_Sp"],
     { cast: Cast.Heavy, castPosition: Position.Grounded, minForte2: 2, holds: FEATHER_STANCE,
-    endPosition: Position.Midair, node: Node.Forte, updateBuffs: () => {
-    if (isHeld(STREAMING_STORM_CD)) return;
-    applyCurrent(STREAMING_STORM, 1);
-    applyCurrent(STREAMING_STORM_CD, 1);
-  }, bullets: [{ hitFrame: 34, element: null, type: null, subtype: null, updateDebuffs: () => applyEnemy(HAVOC_BANE,
+    endPosition: Position.Midair, node: Node.Forte, atCast: { when: () => !isHeld(STREAMING_STORM_CD),
+      gives: [() => STREAMING_STORM, () => STREAMING_STORM_CD] }, bullets: [{ hitFrame: 34, element: null, type: null,
+      subtype: null, updateDebuffs: () => applyEnemy(HAVOC_BANE,
     isHeld(XL_S3) ? 3 : 2) }] }));
 const FeatherFall = yangyangAction("Feather Fall", timed([FRAMES["1610132 AM_AirAttack_Start_Sp"],
   FRAMES["1610132 AM_AirAttack_End_Sp midair"]], { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Midair,
   minForte2: 2, holds: FEATHER_STANCE, lacks: AZURE_STANCE, endPosition: Position.Grounded, node: Node.Forte,
-  type: Type.Heavy, castForte2: -2, updateBuffs: () => applyCurrent(HARK_THE_WIND, 1) }));
+  type: Type.Heavy, castForte2: -2, atCast: { gives: [HARK_THE_WIND] } }));
 const HiB1 = yangyangAction("Havoc in Bloom 1", timed(FRAMES["1610133 AM_Attack02_Sp01"],
   { cast: Cast.Basic, castPosition: Position.Grounded, holds: HARK_THE_WIND, lacks: AZURE_STANCE, node: Node.Forte,
   type: Type.Heavy }));
@@ -125,10 +113,10 @@ const HiB2 = yangyangAction("Havoc in Bloom 2", timed(FRAMES["1610134 AM_Attack0
   { cast: Cast.Basic, inputPriority: 1, after: [HiB1], holds: HARK_THE_WIND, node: Node.Forte, type: Type.Heavy }));
 const HiB3 = yangyangAction("Havoc in Bloom 3", timed(FRAMES["1610135 AM_Attack02_Sp03"],
   { cast: Cast.Basic, inputPriority: 1, after: [HiB2], holds: HARK_THE_WIND, node: Node.Forte, type: Type.Heavy,
-  updateBuffs: () => revokeCurrent(HARK_THE_WIND) }));
+  atCast: { takes: [HARK_THE_WIND] } }));
 
 const Lib = yangyangAction("Hush of a Thousand Voices", timed(FRAMES["1610299 AM_Burst01"], { cast: Cast.Liberation,
-  type: Type.Heavy, castForte2: 1, updateBuffs: () => applyCurrent(VOICE_UPON_VOICE, 1),
+  type: Type.Heavy, castForte2: 1, atCast: { gives: [() => VOICE_UPON_VOICE] },
   bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(HAVOC_BANE, currentTeam()
       .enemyMax(HAVOC_BANE)) }] }));
 const ShadowOfXuanling = yangyangAction("Liberation - Shadow of Xuanling", { endSkill: 3, node: Node.Liberation,
@@ -141,13 +129,13 @@ const ShadowWitheredWood = yangyangAction("Liberation - Shadow of Xuanling: Stil
   { type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 33798 }] });
 
 const INTRO = timed(FRAMES["1610201 AM_SkillQte01"],
-  { cast: Cast.Intro, bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(HAVOC_BANE, 1) }], castForte2: 1 });
+  { cast: Cast.Intro, bullets: [{ hit: 1, atHit: { gives: [toEnemy(HAVOC_BANE)] } }], castForte2: 1 });
 const IntroAzure = yangyangAction("Skybound Feather (Azure)", { qteFrames: 32, ...INTRO, lacks: FEATHER_STANCE,  });
 const IntroFeather = yangyangAction("Skybound Feather (Feather)", { qteFrames: 32, ...INTRO, holds: FEATHER_STANCE,  });
 const INTROS = new Set<Action>([IntroAzure, IntroFeather]);
 const Outro = yangyangAction("As the Wind Wills", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 30000 }],
-  updateBuffs: () => applyTeam(TONAL_SWITCH, 1)
+  atCast: { gives: [toTeam(() => TONAL_SWITCH)] }
 });
 
 const FEATHER_HEAVIES: Action[] = [HeavyFeather, FeatherFall, HiB1, HiB2, HiB3];
@@ -156,7 +144,7 @@ const STORM_ACTIONS = new Set<Action>(FEATHER_HEAVIES);
 
 const FEATHERED_OATH = new Buff({
   name: "Xuanling: Feathered Oath", maxStacks: 6, duration: 60 * 4,
-  applyStats: () => { if (runningAnyOf(OATH_ACTIONS)) addStat(Stat.CritDmg, 25 * frozenStacks()); },
+  stats: [[Stat.CritDmg, 25]], perStack: true, when: onAction(OATH_ACTIONS),
 });
 
 const BATED_BREATH_CD = new Buff({ duration: 60 * 25 });
@@ -165,18 +153,14 @@ const STREAMING_STORM_CD = new Buff({ duration: 60 * 25 });
 const BATED_BREATH = new Buff({
   name: "Xuanling: Bated Breath",
   stats: [[Stat.CritDmg, 160]], when: () => runningAction(HeavyAzure),
-  afterAction: () => {
-    if (runningAction(HeavyAzure)) revokeCurrent(BATED_BREATH);
-  },
+  lostAfter: onAction(HeavyAzure),
 });
 
 const STREAMING_STORM = new Buff({
   name: "Xuanling: Streaming Storm",
   duration: 60 * 15,
   stats: [[Stat.CritDmg, 160]], when: () => runningAnyOf(STORM_ACTIONS),
-  afterAction: () => {
-    if (runningAction(HiB3)) revokeCurrent(STREAMING_STORM);
-  },
+  lostAfter: onAction(HiB3),
 });
 
 const WINDBOUND = new Buff({ name: "Xuanling: Windbound", maxStacks: 6 });
@@ -206,27 +190,24 @@ const isFlow = (): boolean => runningAction(FlowAzure) || runningAction(FlowFeat
 
 const XL_S1 = new Sequence({
   name: "Xuanling S1: At the Wind's Breath, the Blossoms Wake",
-  updateBuffs: () => { if (isFlow()) queue(ShadowUnfaltering); },
+  atCast: { when: isFlow, plays: [ShadowUnfaltering] },
 });
 
-const STRUNG_NOTES = new Buff({
+const STRUNG_NOTES: Buff = new Buff({
   name: "Xuanling S2: Strung Notes",
-  updateBuffs: () => {
-    if (!casting(Cast.Basic) || currentCast().node !== Node.Normal) return;
-    revokeCurrent(STRUNG_NOTES);
-    queue(ShadowStrungNotes);
-  },
+  atCast: { when: () => casting(Cast.Basic) && currentCast().node === Node.Normal, takes: [() => STRUNG_NOTES],
+    plays: [ShadowStrungNotes] },
 });
 const XL_S2 = new Sequence({
   name: "Xuanling S2: River Carries Her Song Away",
   combatStart: () => { applyCurrent(STRUNG_NOTES, 1); setForte2(2); },
-  applyStats: () => { if (runningAnyOf(OATH_ACTIONS)) addStat(Stat.DmgBonus, 100); },
+  stats: [[Stat.DmgBonus, 100]], when: onAction(OATH_ACTIONS),
 });
 
 const XL_S3 = new Sequence({
   name: "Xuanling S3: My Grief Follows You into the Clouds",
   updateDebuffs: () => { if (runningAnyOf(INTROS) || isFlow()) maxStackIncrease(HAVOC_BANE, 3); },
-  applyStats: () => { if (runningAction(Lib)) addStat(Stat.Amp, 175); },
+  stats: [[Stat.Amp, 175]], when: onAction(Lib),
 });
 
 const A_LETTER_AND_MY_LONGING = new Buff({
@@ -236,10 +217,8 @@ const A_LETTER_AND_MY_LONGING = new Buff({
 });
 const XL_S4 = new Sequence({
   name: "Xuanling S4: Across the Miles, a Letter and My Longing",
-  updateBuffs: () => {
-    if (runningAnyOf(INTROS) || runningAction(SwitchAzure) || runningAction(SwitchFeather) || isFlow())
-      applyTeam(A_LETTER_AND_MY_LONGING, 1);
-  },
+  atCast: { when: either(onAction(INTROS), onAction(SwitchAzure), onAction(SwitchFeather), isFlow),
+    gives: [toTeam(A_LETTER_AND_MY_LONGING)] },
 });
 
 const XL_S5 = new Sequence({ name: "Xuanling S5: Take Wing. Take Wing." });
@@ -267,13 +246,8 @@ const XL_S6 = new Sequence({
   // `onApplied`, not `onInflict`: Chisa's marker takes the credit for the Bane laid on her hits
   grants: [{ on: onApplied(HAVOC_BANE), buff: VOICE_FLUX }],
   // in `afterAction`, so the Flow that opens it doesn't spend a charge on its own Bane
-  afterAction: () => {
-    if (isFlow() && !isHeld(WITHERED_WOOD_CD)) {
-      applyCurrent(WITHERED_WOOD, 5);
-      applyCurrent(WITHERED_WOOD_CD, 1);
-    }
-  },
-  applyStats: () => { if (runningAction(ShadowWitheredWood)) addStat(Stat.CritRate, 100); },
+  atEnd: { when: both(isFlow, not(whileHeld(WITHERED_WOOD_CD))), gives: [[WITHERED_WOOD, 5], WITHERED_WOOD_CD] },
+  stats: [[Stat.CritRate, 100]], when: onAction(ShadowWitheredWood),
 });
 
 const XL_SEQUENCES = [XL_S1, XL_S2, XL_S3, XL_S4, XL_S5, XL_S6];
@@ -338,9 +312,7 @@ export const XUANLING_RESONATOR = new Resonator({
     applyCurrent(AZURE_STANCE, 1);
   },
 
-  applyStats: () => {
-    if (currentCast().node === Node.Normal && forte1() > 0) addStat(Stat.ER, 20);
-  },
+  pays: [{ when: () => currentCast().node === Node.Normal && forte1() > 0, stats: [[Stat.ER, 20]] }],
   updateBuffs: () => {
     if (dodging() && isHeld(HARK_THE_WIND)) chainAs(previousPress());
   },

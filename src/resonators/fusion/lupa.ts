@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Pos
 import { Buff, Debuff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { currentCast, isType, casting, currentHit, onAction, runningAction, currentTeam, previousPress, chainAs, queueOn, queueQTE, isHeld, applyCurrent, applyTeam, applyEnemy, revokeCurrent, revokeTeam, revokeEnemy, stacksOfTeam, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { currentCast, isType, casting, currentHit, onAction, runningAction, currentTeam, previousPress, chainAs, queueOn, isHeld, applyCurrent, applyTeam, revokeTeam, stacksOfTeam, addGain, addStatAs, addStat, frozenStacks, toEnemy, fromTeam, toTeam, toQTE, fromEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, ActionGroup, Action } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -22,7 +22,7 @@ function lupaAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Fusion, scaling: Scaling.Atk, ...def });
 }
 
-const FERAL_FANG_READY = new Buff({ name: "Lupa: Feral Fang Ready", lostOnSwap: true });
+const FERAL_FANG_READY = new Buff({ name: "Lupa: Feral Fang Ready", duration: 60 * 8, lostOnSwap: true });
 
 const FOEBREAKER_READY = new Buff({ name: "Lupa: Foebreaker Ready" });
 
@@ -31,7 +31,7 @@ const WILD_HUNT = new Buff({ name: "Lupa: Wild Hunt" });
 const BURNING_MATCHPOINT: Buff = new Buff({
   name: "Lupa: Burning Matchpoint", duration: 60 * 12,
   updateDebuffs: () => { if (isType(Type.Basic)) addGain({ forte1: 5 * currentHit().forte1 }); },
-  updateBuffs: () => { if (runningAction(FSkill) || runningAction(UFSkill)) revokeCurrent(BURNING_MATCHPOINT); },
+  lostOn: () => runningAction(FSkill) || runningAction(UFSkill),
 });
 const DC = lupaAction("Flaming Star", timed(FRAMES["1207301 AM_LimitAttack"], { cast: Cast.DodgeCounter }));
 
@@ -47,30 +47,23 @@ const EHA4 = lupaAction("Wolf's Claw", timed(FRAMES["1207512 AM_Attack07"], { ca
   castPosition: Position.Grounded, minForte1: 5000, minForte2: 1, castForte1: -5000, castForte2: 1 }));
 
 const Skill1 = lupaAction("Shewolf's Hunt", timed(FRAMES["1207601 AM_Skill01"], { cast: Cast.Skill,
-  updateBuffs: () => applyCurrent(FERAL_FANG_READY, 1), updateDebuffs: () => applyEnemy(LUPA_MARK, 1),
+  atCast: { gives: [FERAL_FANG_READY] }, atHit: { gives: [toEnemy(() => LUPA_MARK)] },
   bullets: [{ at: "forte1" }] }));
 const Skill2 = lupaAction("Feral Fang", timed(FRAMES["1207602 AM_Skill02"], { cast: Cast.Skill, inputPriority: 1,
-  holds: FERAL_FANG_READY, updateBuffs: () => revokeCurrent(FERAL_FANG_READY), bullets: [{ at: "forte1" }] }));
+  holds: FERAL_FANG_READY, atCast: { takes: [FERAL_FANG_READY] }, bullets: [{ at: "forte1" }] }));
 
 const Liberation = lupaAction("Fire-Kissed Glory", timed(FRAMES["1207901 AM_Burst01"], { cast: Cast.Liberation,
     endPosition: Position.Grounded, castForte1: 15000, resetForte1: true, resetForte2: true,
-    updateBuffs: () => {
-    revokeTeam(PACK_HUNT);
-    applyTeam(PACK_HUNT, 1);
-    applyCurrent(FOEBREAKER_READY, 1);
-  } }));
+    atCast: { takes: [fromTeam(() => PACK_HUNT)], gives: [toTeam(() => PACK_HUNT), FOEBREAKER_READY] } }));
 
 const BA1 = lupaAction("Flaming Star 1", timed(FRAMES["1207101 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded }));
 
 const USkill = lupaAction("Foebreaker", timed(FRAMES["1207610 AM_Skill01_Sp"], { cast: Cast.Skill, input: [Input.Skill,
     Input.Basic], endPosition: Position.Midair, inputPriority: 10, after: [Liberation], holds: FOEBREAKER_READY,
-    node: Node.Liberation, updateBuffs: () => {
-    revokeCurrent(FOEBREAKER_READY);
-    applyCurrent(BURNING_MATCHPOINT, 1);
-  } }));
+    node: Node.Liberation, atCast: { takes: [FOEBREAKER_READY], gives: [BURNING_MATCHPOINT] } }));
 
-const BACKUP = { updateBuffs: () => applyTeam(LUPA_BACKUP_READY, 1) };
+const BACKUP = { atCast: { gives: [toTeam(() => LUPA_BACKUP_READY)] } };
 const FSkill = lupaAction("Dance With the Wolf", timed(FRAMES["1207513 AM_Skill02_Spts"],
   { inputPriority: 1, minForte2: 2, node: Node.Forte, cast: Cast.Skill, type: Type.Liberation, castForte2: -2,
   ...BACKUP, resetForte1: false }));
@@ -111,7 +104,7 @@ const EIntro = lupaAction("Nowhere to Run!", timed(FRAMES["1207801 AM_SkillQte_S
     revokeTeam(GLORY);
   } }));
 const Outro = lupaAction("Stand by Me, Warrior", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(LUPA_OUTRO)
+  atCast: { gives: [toQTE(() => LUPA_OUTRO)] }
 });
 
 const PACK_HUNT = new Buff({
@@ -150,7 +143,7 @@ const WILDFIRE_BANNER = new Buff({
   name: "Lupa: Wildfire Banner",
   duration: 60 * 8,
   stats: [[Stat.BonusAtk, 12]],
-  afterAction: () => { if (runningAction(fskillFUA)) revokeCurrent(WILDFIRE_BANNER); },
+  lostAfter: onAction(fskillFUA),
 });
 
 const LP_INHERENT_1 = new Inherent({ name: "Inherent: Remember My Name" });
@@ -164,11 +157,11 @@ const LP_INHERENT_2 = new Inherent({
   },
 });
 
-const LUPA_MARK = new Debuff({
+const LUPA_MARK: Debuff = new Debuff({
   name: "Lupa: Mark",
   duration: 60 * 8,
-  applyStats: () => { if (runningAction(Skill2)) addStat(Stat.MulMv, 50); },
-  afterAction: () => { if (runningAction(Skill2) || runningAction(Liberation)) revokeEnemy(LUPA_MARK); },
+  stats: [[Stat.MulMv, 50]], when: onAction(Skill2),
+  atEnd: { when: onAction(Skill2, Liberation), takes: [fromEnemy(() => LUPA_MARK)] },
 });
 
 const LUPA_BACKUP_READY = new Buff({
@@ -190,7 +183,7 @@ const NAMELESS_ONE = new Buff({
 const LP_S1 = new Sequence({
   name: "Lupa S1: Behold the Nameless One",
   grants: [{ on: onAction(Liberation), buff: NAMELESS_ONE }],
-  updateDebuffs: () => { if (runningAction(Liberation)) addGain({ concerto: 1000 }); },
+  atHit: { when: onAction(Liberation), gains: { concerto: 1000 } },
 });
 
 const HER_HUNTING_FIELD = new Buff({
@@ -199,20 +192,17 @@ const HER_HUNTING_FIELD = new Buff({
 });
 const LP_S2 = new Sequence({
   name: "Lupa S2: Every Ground, Her Hunting Field",
-  updateBuffs: () => {
-    if (runningAction(Liberation) || runningAction(EHA3) || runningAction(EHA4) || runningAction(EMA3))
-      applyTeam(HER_HUNTING_FIELD, 1);
-  },
+  atCast: { when: onAction(Liberation, EHA3, EHA4, EMA3), gives: [toTeam(HER_HUNTING_FIELD)] },
 });
 
 const LP_S3 = new Sequence({
   name: "Lupa S3: Wolflame Howls in Her Wake",
-  applyStats: () => { if (runningAction(EIntro)) addStat(Stat.MulMv, 100); },
+  stats: [[Stat.MulMv, 100]], when: onAction(EIntro),
 });
 
 const LP_S4 = new Sequence({
   name: "Lupa S4: High and Aflame Is Her Banner",
-  applyStats: () => { if (runningAction(UFSkill)) addStat(Stat.MulMv, 125); },
+  stats: [[Stat.MulMv, 125]], when: onAction(UFSkill),
 });
 
 const THUNDEROUS_TRIUMPH = new Buff({
@@ -222,15 +212,13 @@ const THUNDEROUS_TRIUMPH = new Buff({
 });
 const LP_S5 = new Sequence({
   name: "Lupa S5: Embrace the Thunderous Triumph",
-  updateBuffs: () => { if (runningAction(Intro) || runningAction(EIntro)) applyCurrent(THUNDEROUS_TRIUMPH, 1); },
+  atCast: { when: onAction(Intro, EIntro), gives: [THUNDEROUS_TRIUMPH] },
 });
 
 const LP_S6 = new Sequence({
   name: "Lupa S6: To the Brightest Flaming Star",
-  applyStats: () => {
-    if (runningAction(UFSkill) || runningAction(Liberation) || runningAction(EIntro)) addStat(Stat.DefPen, 30);
-  },
-  updateDebuffs: () => { if (runningAction(Skill2)) addGain({ forte1: 10000 }); },
+  stats: [[Stat.DefPen, 30]], when: onAction(UFSkill, Liberation, EIntro),
+  atHit: { when: onAction(Skill2), gains: { forte1: 10000 } },
 });
 
 const LP_SEQUENCES = [LP_S1, LP_S2, LP_S3, LP_S4, LP_S5, LP_S6];

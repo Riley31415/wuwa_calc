@@ -1,6 +1,6 @@
 import { setPhaseMask, END_PHASES, capture, actionHook, runPhase } from "../score/phases.js";
 import { setWatching, dodgeCheck, checkWrittenDodge, openWatch, watching, settleTransition, settleDodgeCheck } from "./transition.js";
-import { ActionGroup, SWAP, SKIP, EveryOther, NO_VALID_DODGE, NO_VALID_JUMP, waitFor, CONTINUE, isPlainDodge, moveOf, DODGE, ANY_INTRO, resolvedIntro } from "../def/action.js";
+import { ActionGroup, SWAP, SKIP, EveryOther, NO_VALID_DODGE, NO_VALID_JUMP, CONTINUE, isPlainDodge, moveOf, DODGE, ANY_INTRO, resolvedIntro } from "../def/action.js";
 import type { Action, Cooldown } from "../def/action.js";
 import { isCast } from "../hooks/reads.js";
 import { asSource } from "../hooks/stacks.js";
@@ -15,7 +15,7 @@ import type { State } from "../state/state.js";
 import type { TeamMember } from "../state/member.js";
 import { Cast, Input, Position, isDodge } from "../def/stats.js";
 import { useDelays, DELAYS, Timing, BreakIntent } from "../def/actiondef.js";
-import { unwrap, newStep, StepQueue, writtenPresses, nextWritten, takeQueued, isDue, queuedStep } from "./steps.js";
+import { unwrap, newStep, waitStep, StepQueue, writtenPresses, nextWritten, takeQueued, isDue, queuedStep } from "./steps.js";
 import type { Step } from "./steps.js";
 import { sortByDue, dropUnspawned } from "../state/timed.js";
 import type { Timed } from "../state/timed.js";
@@ -196,9 +196,9 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       }
     }
     if (state.waitCut && step.slot < 0 && !step.queued) {
-      const { frames, forPress, at } = state.waitCut;
+      const { wait, at } = state.waitCut;
       state.waitCut = null;
-      steps.unshift([newStep(waitFor(frames, forPress), -1, null, null, false, null, false, at), step]);
+      steps.unshift([waitStep(wait, at), step]);
       continue;
     }
     if (state.dodgeCut && step.slot < 0 && !step.queued) {
@@ -220,14 +220,12 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (step.slot < 0 && (isCast(action, Cast.Outro) || action.swapOut)) {
       const castAt = Math.max(state.real, state.playsTo);
       if (castAt < state.noSwapUntil) {
-        steps.unshift([newStep(waitFor(Math.ceil(state.noSwapUntil - castAt), "No-swap frames"), -1, null, null, false,
-          null, false), step]);
+        steps.unshift([waitStep({ frames: Math.ceil(state.noSwapUntil - castAt), what: "No-swap frames" }), step]);
         continue;
       }
       const ready = !isCast(action, Cast.Outro) && state.swapTo >= 0 ? state.slots[state.swapTo]!.swapReadyAt : -1;
       if (castAt < ready) {
-        steps.unshift([newStep(waitFor(Math.ceil(ready - castAt), "Swap cooldown"), -1, null, null, false, null, false),
-          step]);
+        steps.unshift([waitStep({ frames: Math.ceil(ready - castAt), what: "Swap cooldown" }), step]);
         continue;
       }
       const to = state.swapTo, swapIn = to >= 0 && !isCast(action, Cast.Outro) && (!state.inStart || state.toOpener);
@@ -237,7 +235,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
     if (step.slot < 0 && action.plainSwap && !state.swapPaid &&
         !step.waited && DELAYS.precision > 0) {
       step.waited = true;
-      steps.unshift([newStep(waitFor(DELAYS.precision, "Swap"), -1, null, null, false, null, false), step]);
+      steps.unshift([waitStep({ frames: DELAYS.precision, what: "Swap" }), step]);
       continue;
     }
     if (step.slot < 0 && action.plainSwap) {
@@ -301,6 +299,7 @@ export function run(state: State, rotation: Action[], flush = false, until = Inf
       if (after && after.timestop > 0 && after.timestopFrom === 0) ctx.driveCut = () => DELAYS.precision;
     }
     ctx.hitsLeft = step.into?.pending ?? 1;
+    ctx.wait = step.wait ?? (typeof action.waits === "function" ? action.waits() : null);
     const result = evaluate(state, action, triggered, by);
     ctx.driveCut = null;
     const swapsOut = !!watch?.swaps;
@@ -466,7 +465,7 @@ function paySwap(state: State, steps: StepQueue, step: Step): void {
     ctx.slot = state.slot;
     const hold = holdFn(step.action);
     if (hold) {
-      steps.unshift([newStep(hold, state.presser, null, null, false, null, false, undefined, null, true), step]);
+      steps.unshift([waitStep(hold, undefined, state.presser, true), step]);
       return;
     }
   }
@@ -504,13 +503,13 @@ function outroWaits(state: State, steps: StepQueue, step: Step, outro: Action): 
   ctx.slot = state.slot;
   const hold = into?.holdFn && into.inputActions(Input.Intro).length ? into.holdFn(ANY_INTRO) : null;
   if (hold) {
-    steps.unshift([newStep(hold, -1, null, null, false, null, false), step]);
+    steps.unshift([waitStep(hold), step]);
     return true;
   }
   const castAt = Math.max(state.real, state.playsTo);
   const fill = concertoFilledAt(state, outro);
   if (fill !== null && fill > castAt) {
-    steps.unshift([newStep(waitFor(fill - castAt, "Concerto"), -1, null, null, false, null, false), step]);
+    steps.unshift([waitStep({ frames: fill - castAt, what: "Concerto" }), step]);
     return true;
   }
   const intro = !!into?.inputActions(Input.Intro).length;
@@ -538,7 +537,7 @@ function cooldownRow(member: TeamMember, press: Action, cd: Cooldown, now: numbe
   const other = inputActions(member, press.contest).some((a) => a !== press && a.ready(member) &&
     a.availableOn(member, null));
   const delay = other ? DELAYS.precision : 0;
-  const row = newStep(cd.wait(s.next - now + delay, press.label), -1, null, null, false, null, false);
+  const row = waitStep({ frames: s.next - now + delay, what: `${press.label}'s cooldown`, game: true });
   if (delay) row.inputDelay = delay;
   return row;
 }
@@ -576,7 +575,7 @@ function takeControl(state: State, steps: StepQueue, step: Step): void {
   }
   const input = DELAYS.precision + (step.action.heldInput ? DELAYS.holdBuffer : 0);
   state.timed = dropUnspawned(state.timed, state.slot.playing, state.real + input);
-  if (input) steps.unshift([newStep(waitFor(input, "Input"), -1, null, null, false, null, false), step]);
+  if (input) steps.unshift([waitStep({ frames: input, what: "Input" }), step]);
   else steps.unshift([step]);
 }
 function landBehind(state: State, steps: StepQueue, step: Step): boolean {

@@ -1,3 +1,4 @@
+import { rowName } from "../engine/score/result.js";
 import type { ChainGroup, ResolvedSnapshot } from "../engine/score/result.js";
 import { Input, RESOURCE_NAME, Cast } from "../engine/def/stats.js";
 import { Timing } from "../engine/def/actiondef.js";
@@ -136,7 +137,7 @@ export function buildReport(lines: ChainGroup[], origin = 0): Report {
     : s.triggered && s.hitAt !== undefined ? s.hitAt : s.frame + s.frames + (s.swapFrames ?? 0));
   const partOf = (snap: ResolvedSnapshot, avg: number, shown: ResolvedSnapshot): ReportPart => {
     const part = rowValues(snap, { mv: landedMv(snap), avg });
-    part.raw.action = snap.action.name;
+    part.raw.action = rowName(snap);
     putTag(part.raw, snap, undefined, nextOf(snap));
     const end = endOf(snap);
     part.raw.time = clockAt(end - origin);

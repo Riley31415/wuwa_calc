@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Positio
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, currentHit, onAction, runningAction, queueQTE, applyCurrent, isHeld, revokeCurrent, addGain, addStat } from "../../engine/hooks/context.js";
+import { casting, currentHit, onAction, applyCurrent, isHeld, addGain, toQTE } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { HEALS, gainShield } from "../../engine/def/status.js";
@@ -55,13 +55,11 @@ const Liberation = jianxinAction("Purification Force Field", timed(FRAMES["14050
 const SPIRAL = FRAMES["1405007 AM_Attack07_Shield"];
 const spiral = timedAs({ forte1: null, heal: null });
 const FHA = jianxinAction("Primordial Chi Spiral", spiral(during(SPIRAL, 0, 99), { cast: Cast.Heavy, inputPriority: 1,
-  minForte1: 120, node: Node.Forte, castForte1: -120, updateBuffs: () => {
-    revokeCurrent(ZHOUTIAN_PROGRESS);
-    applyCurrent(ZHOUTIAN_PROGRESS, 1);
-  } }));
+  minForte1: 120, node: Node.Forte, castForte1: -120, atCast: { takes: [ZHOUTIAN_PROGRESS],
+    gives: [ZHOUTIAN_PROGRESS] } }));
 const MinorShock = jianxinAction("Minor Zhoutian: Shock", spiral(during(SPIRAL, 99, 113), { cast: Cast.Heavy,
   inputPriority: 2, after: [FHA], holds: ZHOUTIAN_PROGRESS, node: Node.Forte, bullets: [{ at: "concerto" }],
-  updateBuffs: () => applyCurrent(MINOR_ZHOUTIAN, 1) }));
+  atCast: { gives: [MINOR_ZHOUTIAN] } }));
 
 // the release before Minor Zhoutian, on its own as Yielding Pull is; disabled, no rotation plays it
 // const PushingPunch = jianxinAction("Forte Heavy - Pushing Punch", {
@@ -82,7 +80,7 @@ const ZHOUTIAN_1 = new ActionGroup([FHA], "Primordial Chi Spiral (Zhoutian 1)");
 
 const Intro = jianxinAction("Essence of Tao", timed(FRAMES["1405018 AM_SkillQTE"], { cast: Cast.Intro }));
 const Outro = jianxinAction("Transcendence", { cast: Cast.Outro,
-  updateBuffs: () => queueQTE(TRANSCENDENCE)
+  atCast: { gives: [toQTE(() => TRANSCENDENCE)] }
 });
 
 const TRANSCENDENCE = new Buff({
@@ -107,7 +105,7 @@ const S3 = new Sequence({ name: "Jianxin S3: Principles of Wuwei" });
 const S4_REFLECTION = new Buff({
   name: "Jianxin S4: Multitide Reflection",
   duration: 60 * 14,
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.DmgBonus, 80); },
+  stats: [[Stat.DmgBonus, 80]], when: onAction(Liberation),
 });
 const S4 = new Sequence({
   name: "Jianxin S4",
@@ -116,13 +114,13 @@ const S4 = new Sequence({
 const S5 = new Sequence({ name: "Jianxin S5" });
 
 const SpecialChiCounter = jianxinAction("Special Chi Counter", timed(FRAMES["1405020 AM_Skill01_3"],
-  { cast: Cast.Skill, holds: SPECIAL_CHI_COUNTER_READY, updateBuffs: () => revokeCurrent(SPECIAL_CHI_COUNTER_READY),
+  { cast: Cast.Skill, holds: SPECIAL_CHI_COUNTER_READY, atCast: { takes: [SPECIAL_CHI_COUNTER_READY] },
   type: Type.Heavy, updateDebuffs: () => gainShield() }));
 const S6 = new Sequence({ name: "Jianxin S6" });
 
 const JX_INHERENT_1 = new Inherent({
   name: "Inherent: Formless Release",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.DmgBonus, 20); },
+  stats: [[Stat.DmgBonus, 20]], when: onAction(Liberation),
 });
 
 const JX_INHERENT_2 = new Inherent({ name: "Inherent: Reflection" });
@@ -133,16 +131,16 @@ const JIANXIN_TALENTS = new Talent({
 });
 const InnerShock = jianxinAction("Major Zhoutian (Inner): Shock", spiral(during(SPIRAL, 113, 241), { cast: Cast.Heavy,
   inputPriority: 4, after: [MinorShock], holds: MINOR_ZHOUTIAN, node: Node.Forte,
-  updateBuffs: () => applyCurrent(MAJOR_INNER_ZHOUTIAN, 1) }));
+  atCast: { gives: [MAJOR_INNER_ZHOUTIAN] } }));
 const YieldingPull = jianxinAction("Yielding Pull", timed(FRAMES["1405009 AM_Attack08_2"],
     { cast: Cast.Heavy, input: Input.Auto, after: [MinorShock, InnerShock], holds: MINOR_ZHOUTIAN,
-    updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS), node: Node.Forte, updateDebuffs: () => {
+    atCast: { takes: [ZHOUTIAN_PROGRESS] }, node: Node.Forte, updateDebuffs: () => {
   gainShield();
   applyCurrent(HEALS, 1);
 } }));
 const OuterShock = jianxinAction("Major Zhoutian (Outer): Shock", spiral(during(SPIRAL, 241), { cast: Cast.Heavy,
   inputPriority: 5, after: [InnerShock], holds: MAJOR_INNER_ZHOUTIAN, chainFrame: 62,
-  updateBuffs: () => revokeCurrent(ZHOUTIAN_PROGRESS), node: Node.Forte, updateDebuffs: () => {
+  atCast: { takes: [ZHOUTIAN_PROGRESS] }, node: Node.Forte, updateDebuffs: () => {
     gainShield();
     applyCurrent(HEALS, 1);
   } }));

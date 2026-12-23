@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { appliedByMe, currentCast, currentHit, currentTeam, isCast, lastHit, runningAction, runningAnyOf, queueQTE, applyCurrent, applyEnemy, isHeld, removeStack, revokeCurrent, setStacksSelf, stacksOf, addGain, forte1, addStatAs, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
+import { appliedByMe, currentCast, currentHit, currentTeam, isCast, lastHit, runningAction, runningAnyOf, queueQTE, applyCurrent, isHeld, removeStack, revokeCurrent, setStacksSelf, stacksOf, addGain, forte1, addStatAs, addStat, frozenStacks, getStat, onAction, toEnemy, whileHeld, not, both } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, Action, ActionGroup, SWAP } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -44,17 +44,17 @@ const BA1 = annaAction("Thornrose Prelude 1", timed(FRAMES["1213001 AM_Attack01"
 const BA2 = annaAction("Thornrose Prelude 2", timed(FRAMES["1213002 AM_Attack02"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA1], lacks: ECLIPSE }));
 const BA3 = annaAction("Thornrose Prelude 3", timed(FRAMES["1213003 AM_Attack03"],
-  { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC], lacks: ECLIPSE, updateBuffs: () => applyCurrent(BUD, 1) }));
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2, DC], lacks: ECLIPSE, atCast: { gives: [BUD] } }));
 const Efflorescent = annaAction("Thornrose Prelude: Efflorescent", timed(FRAMES["1213004 AM_Attack04"],
   { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Grounded, holds: BUD,
-    updateBuffs: () => revokeCurrent(BUD) }));
+    atCast: { takes: [BUD] } }));
 const EfflorescentHold = annaAction("Thornrose Prelude: Efflorescent (Liberation)",
   timed(FRAMES["1213191 AM_Attack04_Return"], { cast: Cast.Basic, input: Input.LiberationHold, holds: ECLIPSE,
-    updateBuffs: () => revokeCurrent(ECLIPSE) }));
+    atCast: { takes: [ECLIPSE] } }));
 const MA = annaAction("Rosed Silverthorn Plunge", timed(FRAMES["1213005 AM_AirAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, lacks: ECLIPSE }));
 const RosetteVoracity = annaAction("Rosette Voracity", timed(FRAMES["1213011 AM_Skill01"],
-  { cast: Cast.Skill, lacks: ECLIPSE, maxForte1: 99, updateBuffs: () => applyCurrent(BUD, 1) }));
+  { cast: Cast.Skill, lacks: ECLIPSE, maxForte1: 99, atCast: { gives: [BUD] } }));
 
 const EDC = annaAction("Eclipse Phantom", timed(FRAMES["1213109 AM_AttackAlter02_LimitDodge"],
   { cast: Cast.DodgeCounter, holds: ECLIPSE, bullets: devours([3, 3, 2, 2]) }));
@@ -87,10 +87,7 @@ const EMA = annaAction("Eclipse Phantom Plunge", timed(FRAMES["1213107 AM_AirAtt
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded, holds: ECLIPSE }));
 
 const Pyre = annaAction("Pyre of Desire", timed(FRAMES["1213012 AM_Skill01Pro"], { cast: Cast.Skill, inputPriority: 1,
-    lacks: ECLIPSE, minForte1: 100, node: Node.Forte, updateBuffs: () => {
-    revokeCurrent(BUD);
-    applyCurrent(ECLIPSE, 1);
-  } }));
+    lacks: ECLIPSE, minForte1: 100, node: Node.Forte, atCast: { takes: [BUD], gives: [ECLIPSE] } }));
 const Eclipse = annaAction("Voracity: Eclipse", timed(FRAMES["1213112 AM_AttackAlter06pro"], { cast: Cast.Skill,
   inputPriority: 2, holds: ECLIPSE, minForte2: 100, cooldown: 60 * 25, node: Node.Forte, type: Type.Basic,
   updateBuffs: () => {
@@ -104,10 +101,10 @@ const Evernight = annaAction("Voracity: Evernight", timed(FRAMES["1213113 AM_Att
   { cast: Cast.Skill, inputPriority: 1, holds: ECLIPSE, minForte2: 100, node: Node.Forte, type: Type.Basic }));
 
 const Liberation = annaAction("Moonlit Kiss", timed(FRAMES["1213031 AM_Burst01"], { cast: Cast.Liberation,
-  updateBuffs: () => applyCurrent(BLOODTHIRST, 40) }));
+  atCast: { gives: [[BLOODTHIRST, 40]] } }));
 
 const Intro = annaAction("Thornrose Bloodrite", timed(FRAMES["1213201 AM_SkillQte"],
-  { cast: Cast.Intro, resetForte1: true, castForte1: 70, updateBuffs: () => revokeCurrent(ECLIPSE) }));
+  { cast: Cast.Intro, resetForte1: true, castForte1: 70, atCast: { takes: [ECLIPSE] } }));
 
 const TuneBreak = tuneBreak(91, 90, [0, 90], [0, 54], [[76, 160000]]);
 
@@ -141,10 +138,7 @@ const responding = (cast: Cast): boolean => isCast(currentCast(), cast) && curre
 
 const MODE_CONCORD = new ResonanceMode({
   name: "Resonance Mode - Tune Concord",
-  combatStart: () => {
-    applyEnemy(TUNE_SHIFTABLE, 1);
-    applyCurrent(TUNE_CONCORD_RESPONDER, 1);
-  },
+  atStart: { gives: [toEnemy(TUNE_SHIFTABLE), TUNE_CONCORD_RESPONDER] },
   updateDebuffs: () => { if (shifts()) applyConcord(); },
   hitGlobal: () => {
     tuneConcordResponse(BloomConcord);
@@ -153,7 +147,7 @@ const MODE_CONCORD = new ResonanceMode({
 });
 const MODE_RUPTURE = new ResonanceMode({
   name: "Resonance Mode - Tune Rupture",
-  combatStart: () => applyEnemy(TUNE_SHIFTABLE, 1),
+  atStart: { gives: [toEnemy(TUNE_SHIFTABLE)] },
   updateDebuffs: () => { if (shifts()) applyRupture(); },
   hitGlobal: () => {
     tuneRuptureResponse(BloomRupture);
@@ -216,7 +210,7 @@ const LINGERING_RUPTURE: Buff = new Buff({
   name: "Anna: Outro",
   duration: 60 * 16,
   lostOnSwap: true,
-  updateDebuffs: () => { if (appliedByMe(TUNE_RUPTURE_SHIFTING)) applyCurrent(LINGERING_SHIFTED, 1); },
+  atHit: { when: () => appliedByMe(TUNE_RUPTURE_SHIFTING) > 0, gives: [() => LINGERING_SHIFTED] },
   applyStats: () => addStat(Stat.Amp, isHeld(LINGERING_SHIFTED) ? 40 : 15),
 });
 const LINGERING_SHIFTED = new Buff({ lostWith: LINGERING_RUPTURE });
@@ -258,7 +252,7 @@ const WALTZ = new Set<Action>([CBA1, CBA2, CBA3, CBA4, Overture, Finale]);
 
 const AN_S1 = new Sequence({
   name: "Anna S1: Scarlet Verdict",
-  applyStats: () => { if (runningAnyOf(WALTZ)) addStat(Stat.MulMv, 100); },
+  stats: [[Stat.MulMv, 100]], when: onAction(WALTZ),
 });
 const AN_S2 = new Sequence({ name: "Anna S2: New Moon Eclipsed" });
 const BLOODBATHED_S2 = new Buff({
@@ -268,19 +262,19 @@ const BLOODBATHED_S2 = new Buff({
 });
 const AN_S3 = new Sequence({
   name: "Anna S3: Full Moon Crowned",
-  updateBuffs: () => { if (runningAction(Finale)) applyCurrent(BLOODTHIRST, 20); },
-  applyStats: () => { if (runningAction(Eclipse) || runningAction(Evernight)) addStat(Stat.MulMv, 80); },
+  atCast: { when: onAction(Finale), gives: [[BLOODTHIRST, 20]] },
+  stats: [[Stat.MulMv, 80]], when: onAction(Eclipse, Evernight),
 });
 const AN_S4 = new Sequence({ name: "Anna S4: Beyond the Sun, Within the Shade", stats: [[Stat.BonusAtk, 20]] });
 const AN_S5 = new Sequence({
   name: "Anna S5: Flawed Justice",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 50); },
+  stats: [[Stat.MulMv, 50]], when: onAction(Liberation),
 });
 
 const EVERNIGHT_REVELRY = new Buff({
   name: "Anna S6: Evernight Revelry",
   duration: 60 * 8,
-  applyStats: () => { if (runningAnyOf(WALTZ) || runningAction(Eclipse)) addStat(Stat.CritDmg, 300); },
+  stats: [[Stat.CritDmg, 300]], when: onAction(WALTZ, Eclipse),
 });
 const EVERNIGHT_REVELRY_LOCK = new Buff({ duration: 60 * 25 });
 const EVERNIGHT_REVELRY_AMP = new Buff({
@@ -291,11 +285,8 @@ const EVERNIGHT_REVELRY_AMP = new Buff({
 });
 const AN_S6 = new Sequence({
   name: "Anna S6: Evernight Revelry",
-  updateBuffs: () => {
-    if (!runningAction(Pyre) || isHeld(EVERNIGHT_REVELRY_LOCK)) return;
-    applyCurrent(EVERNIGHT_REVELRY, 1);
-    applyCurrent(EVERNIGHT_REVELRY_LOCK, 1);
-  },
+  atCast: { when: both(onAction(Pyre), not(whileHeld(EVERNIGHT_REVELRY_LOCK))), gives: [EVERNIGHT_REVELRY,
+    EVERNIGHT_REVELRY_LOCK] },
 });
 
 const AN_SEQUENCES = [AN_S1, AN_S2, AN_S3, AN_S4, AN_S5, AN_S6];

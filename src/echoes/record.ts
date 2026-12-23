@@ -3,28 +3,32 @@ import type { Gear } from "../engine/def/gear.js";
 import type { Action } from "../engine/def/action.js";
 import { currentCast, stacksOf, stacksOfTeam, applyCurrent, applyTeam, revokeCurrent, revokeTeam } from "../engine/hooks/context.js";
 
-export function echoName(a: Readonly<Action>): unknown {
+const BITS = 30, WORDS = 5;
+
+function echoOf(a: Readonly<Action>): number {
   while (a.formOf) a = a.formOf;
-  return a.mainslot ?? a.name;
+  return a.echoNumber;
 }
 
+// The echoes cast so far, a bit each: a word's stack count holds 30 of them.
 export class EchoRecord {
-  private readonly markers = new Map<unknown, Buff>();
-  constructor(private readonly def: { lostWith?: Gear; team?: boolean } = {}) {}
+  private readonly words: readonly Buff[];
+  constructor(private readonly def: { lostWith?: Gear; team?: boolean } = {}) {
+    this.words = Array.from({ length: WORDS }, () => new Buff({ maxStacks: 2 ** BITS - 1, lostWith: def.lostWith }));
+  }
 
   claim(): boolean {
-    const key = echoName(currentCast());
-    let marker = this.markers.get(key);
-    if (!marker) this.markers.set(key, (marker = new Buff({ lostWith: this.def.lostWith })));
-    if (this.def.team ? stacksOfTeam(marker) : stacksOf(marker)) return false;
-    if (this.def.team) applyTeam(marker);
-    else applyCurrent(marker);
+    const echo = echoOf(currentCast()), word = this.words[Math.floor(echo / BITS)], bit = 1 << (echo % BITS);
+    if (!word) throw new Error(`${currentCast().name}: echo number ${echo} is past an EchoRecord's ${BITS * WORDS}`);
+    if ((this.def.team ? stacksOfTeam(word) : stacksOf(word)) & bit) return false;
+    if (this.def.team) applyTeam(word, bit);
+    else applyCurrent(word, bit);
     return true;
   }
   clear(): void {
-    for (const m of this.markers.values()) {
-      if (this.def.team) revokeTeam(m);
-      else revokeCurrent(m);
+    for (const word of this.words) {
+      if (this.def.team) revokeTeam(word);
+      else revokeCurrent(word);
     }
   }
 }

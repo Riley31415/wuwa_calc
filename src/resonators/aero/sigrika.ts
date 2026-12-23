@@ -27,7 +27,7 @@ const DECIPHER = new Buff({
   name: "Sigrika: Decipher",
   duration: 60 * 5,
   lostOnSwap: true,
-  updateBuffs: () => { if (gainsRune()) revokeCurrent(DECIPHER); },
+  lostOn: gainsRune,
 });
 
 const RUNE_TRUST = { forte1: 1, updateDebuffs: () => gainRune(1, null) };
@@ -54,7 +54,7 @@ const Skill = sigrikaAction("BOOMY BOOM!", timed(FRAMES["1412100 AM_Skill01"],
   { cast: Cast.Skill }));
 const ESkill = sigrikaAction("BIG BOOMY BOOM!", timed(FRAMES["1412101 AM_Attack02_wind"],
   { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Grounded, holds: DECIPHER, type: Type.Echo,
-  bullets: [{ hit: 1, ...RUNE_ANSWER, forte1: 1 }, { hit: 5, ...RUNE_ANSWER, forte1: 1 }] }));
+  bullets: [{ hit: 1, ...RUNE_ANSWER, forte1: 1 }] }));
 const ESkill50 = sigrikaAction("Soliskin to the Aid", timed(FRAMES["1412102 AM_Attack03_knife"],
   { cast: Cast.Skill, inputPriority: 2, castPosition: Position.Grounded, minForte2: 50, holds: DECIPHER,
   type: Type.Echo, bullets: [{ hit: 1, ...RUNE_ANSWER, forte1: 1 }] }));
@@ -171,7 +171,7 @@ const FSkill = sigrikaAction("Learn My True Name", timed(FRAMES["1412104 AM_Skil
   } }));
 
 const Liberation = sigrikaAction("Where Trust Leads Me!", timed(FRAMES["1412301 AM_Burst01"], {
-  cast: Cast.Liberation, type: Type.Echo, updateBuffs: () => applyCurrent(DIVERGENT) }));
+  cast: Cast.Liberation, type: Type.Echo, atCast: { gives: [() => DIVERGENT] } }));
 
 const Intro = sigrikaAction("Solsworn Etymology", timed(FRAMES["1412401 AM_Skill_Qte"], { cast: Cast.Intro }));
 const BA2 = sigrikaAction("One, Two, Three 2", timed(FRAMES["1412002 AM_Attack02"],
@@ -183,7 +183,7 @@ const BA3 = sigrikaAction("One, Two, Three 3", timed(FRAMES["1412003 AM_Attack03
   { cast: Cast.Basic, inputPriority: 2, after: [BA2, Skill] }));
 const BA4 = sigrikaAction("One, Two, Three 4", timed(FRAMES["1412004 AM_Attack04"],
   { cast: Cast.Basic, inputPriority: 2, after: [BA3, DC], bullets: [{ hitFrame: 60, element: null, type: null,
-  subtype: null, updateDebuffs: () => applyCurrent(DECIPHER, 1) }] }));
+  subtype: null, atHit: { gives: [DECIPHER] } }] }));
 
 const Outro = sigrikaAction("In This Very Moment", timed(FRAMES["1412402 AM_OUT"], { cast: Cast.Outro, type: Type.Outro,
   updateBuffs: () => SOLISKIN_ECHOES.clear() }));
@@ -281,7 +281,7 @@ const INNATE_GIFT = new Buff({
     }
   },
   updateBuffs: () => { if (!isHeld(SR_S3)) lostOnSwap(); },
-  afterAction: () => { if (runningAction(FSkill) && !isHeld(SR_S3)) revokeCurrent(INNATE_GIFT); },
+  lostAfter: () => runningAction(FSkill) && !isHeld(SR_S3),
 });
 
 const SOLISKIN_VITALITY = new Buff({
@@ -330,7 +330,7 @@ const SIGRIKA_RESONATOR = new Resonator({
   maxForte1: 2,
   maxForte2: 100,
 
-  combatStart: () => applyCurrent(RUNES, 1 << 8),
+  atStart: { gives: [[RUNES, 1 << 8]] },
   updateGlobal: () => { if (casting(Cast.Echo) && SOLISKIN_ECHOES.claim()) applyCurrent(SOLISKIN_VITALITY, 10); },
 
 });
@@ -344,8 +344,8 @@ const SR_S1 = new Sequence({
 
 const SR_S2 = new Sequence({
   name: "Sigrika S2: The Bitterness Steeped in Hope",
-  combatStart: () => applyCurrent(DIVERGENT, 1),
-  applyStats: () => { if (runningAction(FSkill)) addStat(Stat.MulMv, 120); },
+  atStart: { gives: [DIVERGENT] },
+  stats: [[Stat.MulMv, 120]], when: onAction(FSkill),
 });
 
 const SR_S3 = new Sequence({ name: "Sigrika S3: I Flee, Yet I Seek" });
@@ -359,7 +359,7 @@ const SR_S4 = new Sequence({
 
 const SR_S5 = new Sequence({
   name: "Sigrika S5: Until Submerged by the Dark",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 30); },
+  stats: [[Stat.MulMv, 30]], when: onAction(Liberation),
 });
 
 const SR_S6 = new Sequence({ name: "Sigrika S6: True Names Resurfaced, Rising in Light",

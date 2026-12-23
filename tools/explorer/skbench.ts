@@ -1,6 +1,6 @@
 import { Rotation } from "../../src/engine/def/rotation.js";
 import { runRotations } from "../../src/engine/play/fight.js";
-import { Action, DODGE, JUMP, waitFor } from "../../src/engine/def/action.js";
+import { Action, DODGE, JUMP } from "../../src/engine/def/action.js";
 import { SWAPIN } from "../../src/engine/def/markers.js";
 import type { Result, ResolvedSnapshot } from "../../src/engine/score/result.js";
 import { landedBullets } from "../../src/page/display.js";
@@ -46,7 +46,7 @@ const PROBE_ACTION = new Action("Probe - Concerto", { endSkill: 1, castPriority:
   probedForte = m.forte[0]!;
   probedCores = m.stacks.gears().filter((g) => g.name.startsWith("Collapsed Core")).length;
 } });
-const LANDING = waitFor(60, "hits to land");
+const LANDING = new Action("Landing", { waits: () => ({ frames: 60, what: "hits to land" }) });
 
 export const P = {
   BA1: { action: SK.BA1 }, BA2: { action: SK.BA2 }, BA3: { action: SK.BA3 }, BA4: { action: SK.BA4 },
@@ -68,7 +68,8 @@ function write(steps: readonly Step[]): Action[] {
   });
 }
 
-const STAND_IN = new Rotation([LILY_PRESSES.IntroBase, waitFor(60 * 19, "teammates", true), LILY_PRESSES.Outro]);
+const TEAMMATES = new Action("Teammates", { waits: () => ({ frames: 60 * 19, what: "teammates", game: true }) });
+const STAND_IN = new Rotation([LILY_PRESSES.IntroBase, TEAMMATES, LILY_PRESSES.Outro]);
 const SOME_LOOP: Step[] = [[P.Intro, Cut.Last], [P.BA1, Cut.Last], [P.BA2, Cut.Last], [P.Illation, Cut.Last],
   [P.Skill, Cut.Last],
   [P.EchoesLiberation, Cut.Last], [P.BA1, Cut.Last], [P.Outro, Cut.Last]];
@@ -152,7 +153,7 @@ export function visits({ state, rows }: { state: State; rows: Result[] }): { fir
     const outro = own.findIndex((r, j) => j >= at && r.action.cast === Cast.Outro);
     if (outro < 0) break;
     let wait = 0;
-    for (let j = at; j < outro; j++) if (own[j]!.action.gameWait) wait += game(own[j + 1]!) - game(own[j]!);
+    for (let j = at; j < outro; j++) if (own[j]!.wait?.game) wait += game(own[j + 1]!) - game(own[j]!);
     const from = out.length ? game(own[at]!) : 0, to = game(own[outro]!);
     const energy = mine.filter((r) => game(r) >= from && game(r) < to)
       .reduce((n, r) => n + landedBullets(r as ResolvedSnapshot).reduce((e, b) => e + b.energy, 0) + Math.max(0,
@@ -181,7 +182,7 @@ function read({ state, rows }: { state: State; rows: Result[] }, visitNo: number
   if (unmetCast) return failed(`${unmetCast}: cast outside its condition`, steps);
   const benchWait = (k: number): number => {
     let w = 0;
-    for (let j = 0; j < k; j++) if (visit[j]!.action.gameWait) w += game(visit[j + 1]!) - game(visit[j]!);
+    for (let j = 0; j < k; j++) if (visit[j]!.wait?.game) w += game(visit[j + 1]!) - game(visit[j]!);
     return w;
   };
   let last = upTo - 1;

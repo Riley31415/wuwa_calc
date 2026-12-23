@@ -1,7 +1,7 @@
 import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
-import { applied, isActive, onApplied, onInflict, onCast, either, queue, queueOutro, applyCurrent, setStacksSelf, removeStack, revokeCurrent, isHeld, stacksOfTeam, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { applied, isActive, onApplied, onInflict, onCast, either, queue, applyCurrent, setStacksSelf, removeStack, isHeld, stacksOfTeam, atStacks, toNext, teamHas, not } from "../engine/hooks/context.js";
 import { Action } from "../engine/def/action.js";
 import { SHIELD, HAVOC_BANE, GLACIO_CHAFE, ELECTRO_FLARE, HEALS } from "../engine/def/status.js";
 import { gainedUnison, unisonResponse } from "../engine/def/unison.js";
@@ -24,7 +24,7 @@ export const MYRIAD_SNARE = new SummonEcho("Myriad Snare", {
 export const LAMP_STACKS = new Buff({
   name: "Lamp of Nether Road 5pc", maxStacks: 4, duration: 60 * 5,
   stats: [[Stat.CritRate, 5]], perStack: true,
-  applyStats: () => { if (frozenStacks() >= 4) addStat(Stat.DmgBonus, 15, Attribute.Fusion); },
+  pays: [{ when: atStacks(4), stats: [[Stat.DmgBonus, 15, Attribute.Fusion]] }],
 });
 export const LAMP_2PC = new Sonata2pc({ id: 35, name: "Lamp of Nether Road 2pc", echoes: () => [MYRIAD_SNARE_MAINSLOT,
   CALAMITY_EFFIGY_MAINSLOT, FORBIDDEN_BASTION_MAINSLOT], stats: [[Stat.BonusHp, 10]] });
@@ -158,7 +158,7 @@ export const SOULFRAYER = new SummonEcho("Soulfrayer", {
   mainslot: SOULFRAYER_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [240, 257, 274].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 9118, energy: 126 })),
-  updateBuffs: () => queueOutro(SOULFRAYER_OUTRO),
+  atCast: { gives: [toNext(() => SOULFRAYER_OUTRO)] },
 });
 export const SOULFRAYER_OUTRO = new Buff({ name: "Soulfrayer: Outro", duration: 60 * 15,
   stats: [[Stat.DmgBonus, 12, Attribute.Electro]] });
@@ -224,5 +224,5 @@ export const TINGED_YEARNING_TEAM: Buff = new Buff({
 export const TINGED_YEARNING_UNISON: Buff = new Buff({
   name: "Flower of Tinged Yearning 5pc (unison)",
   stats: [[Stat.BonusAtk, 15]], when: () => stacksOfTeam(TINGED_YEARNING_TEAM) > 0,
-  updateBuffs: () => { if (!stacksOfTeam(TINGED_YEARNING_TEAM)) revokeCurrent(TINGED_YEARNING_UNISON); },
+  lostOn: not(teamHas(TINGED_YEARNING_TEAM)),
 });

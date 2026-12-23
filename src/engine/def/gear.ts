@@ -6,11 +6,14 @@ import { queueOutro } from "../hooks/queue.js";
 import { applyCurrent, applyTeam, applyEnemy, revokeCurrent } from "../hooks/stacks.js";
 import { addStat, compileLines, payLines, frozenStacks } from "../hooks/statwrite.js";
 import type { Resonator, Mainslot } from "./resonator.js";
+import { changes } from "./change.js";
+import type { Change } from "./change.js";
 
 export type StatLine = readonly [Stat | EnemyStat, number] | readonly [Stat | EnemyStat, number, Tag];
 export type Trigger = (() => boolean) & { inflicts?: boolean };
 export interface Grant { on: Trigger; buff?: Buff | (() => Buff); stacks?: number | (() => number); to?: BuffTarget;
   onHit?: boolean }
+export interface StatGroup { stats: StatLine[]; when?: Trigger; perStack?: boolean }
 
 export interface GearDef {
   id?: number;
@@ -35,7 +38,30 @@ export interface GearDef {
   display?: () => string;
   field?: ActionField | null;
   stats?: StatLine[];
+  // Read on every hit, where bare `stats` on worn gear are constant.
+  when?: Trigger;
+  perStack?: boolean;
+  // For stats that need more than one condition.
+  pays?: StatGroup[];
   grants?: Grant[];
+  // Each stands in for one hook: updateBuffs, updateDebuffs, afterAction, combatStart.
+  atCast?: Change | Change[];
+  atHit?: Change | Change[];
+  atEnd?: Change | Change[];
+  atStart?: Change | Change[];
+}
+export const STAND_INS = [["updateBuffs", "atCast"], ["updateDebuffs", "atHit"], ["afterAction", "atEnd"],
+  ["combatStart", "atStart"]] as const;
+export function withHooks<T extends GearDef>(def: T, name = def.name): T {
+  let out = def;
+  for (const [hook, at] of STAND_INS) {
+    if (!def[at]) continue;
+    if (def[hook]) throw new Error(`${name || "a hidden buff"}: ${at} and ${hook} are one hook, write only one`);
+    if (out === def) out = { ...def };
+    out[hook] = changes(def[at]!);
+    delete out[at];
+  }
+  return out;
 }
 
 const PHASE_DEBUFFS = 1, PHASE_BUFFS = 2, PHASE_APPLY = 4, PHASE_CONVERT = 8, PHASE_LATE = 16, PHASE_AFTER = 32;
@@ -45,6 +71,13 @@ const PHASE_ON_HIT = 256;
 export const PHASE_COUNT = 9;
 export interface GlobalHook { gear: Gear; cast: (() => void) | undefined; hit: (() => void) | undefined }
 const NO_GLOBAL = (): void => {};
+const payer = ({ stats, when, perStack = false }: StatGroup): (() => void) => {
+  const lines = compileLines(stats);
+  return () => {
+    if (when && !when()) return;
+    payLines(lines, perStack, perStack ? frozenStacks() : 1);
+  };
+};
 
 let nextGearId = 1;
 
@@ -54,7 +87,9 @@ export class Gear {
   duration = 0;
   durationFn?: (stacks: number) => number;
   lostWithThis: Gear[] = [];
+  barredBy?: Gear;
   tickEvery?: () => number;
+  tickFirst?: number;
   tickFn?: (n: number) => void;
   tickSkipsMotionStop = false;
   tickOwner?: () => Resonator;
@@ -80,7 +115,8 @@ export class Gear {
   hookFns: ((() => void) | undefined)[] = [];
   readonly statReads: readonly number[];
 
-  constructor(def: GearDef) {
+  constructor(written: GearDef) {
+    const def = withHooks(written);
     this.engineId = nextGearId++;
     this.id = def.id ?? 0;
     this.name = def.name ?? "";
@@ -101,7 +137,16 @@ export class Gear {
     this.statReads = (def.readsStats ?? []).flatMap((s) => (s <= Stat.BaseDef
       ? [s, Stat.BonusAtk + s, Stat.FlatAtk + s] : [s]));
     this.decl = { stats: def.stats ?? [], grants: def.grants ?? [] };
-    if (def.stats?.length && !(this instanceof Buff)) {
+    const perHit = !!def.when || this.statsPerHit(), groups = [...(def.pays ?? [])];
+    if (def.stats?.length && perHit) groups.unshift({ stats: def.stats, when: def.when, perStack: def.perStack });
+    if (groups.length) {
+      const parts = groups.map(payer);
+      if (def.applyStats) parts.push(def.applyStats);
+      this.applyStatsFn = parts.length === 1 ? parts[0] : () => {
+        for (let i = 0; i < parts.length; i++) parts[i]!();
+      };
+    }
+    if (def.stats?.length && !perHit) {
       const lines = def.stats, own = def.constantStats;
       this.constantStatsFn = () => { for (const line of lines) addStat(line[0] as Stat, line[1], line[2]); own?.(); };
     }
@@ -143,6 +188,7 @@ export class Gear {
   }
   decl: { stats: StatLine[]; grants: Grant[] };
   fireGrantsFn?: () => void;
+  statsPerHit(): boolean { return false; }
   protected wire(): void {
     this.hookMask = (this.updateDebuffsFn ? PHASE_DEBUFFS : 0) | (this.updateBuffsFn ? PHASE_BUFFS : 0)
       | (this.applyStatsFn ? PHASE_APPLY : 0) | (this.convertStatsFn ? PHASE_CONVERT : 0)
@@ -166,12 +212,13 @@ export class Gear {
 
 export interface BuffDef extends GearDef {
   maxStacks?: number;
-  perStack?: boolean;
-  when?: Trigger;
   lostOnSwap?: boolean;
+  // Its holder loses it on a cast that meets `lostOn`, or as one that meets `lostAfter` ends.
+  lostOn?: Trigger;
+  lostAfter?: Trigger;
   duration?: number | ((stacks: number) => number);
   lostWith?: Gear;
-  tick?: { every: number | (() => number); fire: (n: number) => void; skipMotionStop?: boolean };
+  tick?: { every: number | (() => number); first?: number; fire: (n: number) => void; skipMotionStop?: boolean };
   tickOwner?: () => Resonator;
 }
 
@@ -185,21 +232,25 @@ export class Buff extends Gear {
     if (def.tick) {
       const every = def.tick.every;
       this.tickEvery = typeof every === "function" ? every : () => every;
+      this.tickFirst = def.tick.first;
       this.tickFn = def.tick.fire;
       this.tickSkipsMotionStop = !!def.tick.skipMotionStop;
       this.tickOwner = def.tickOwner;
     }
-    if (def.stats?.length) {
-      const lines = compileLines(def.stats), when = def.when, perStack = !!def.perStack;
-      const pay = (): void => {
-        if (when && !when()) return;
-        payLines(lines, perStack, perStack ? frozenStacks() : 1);
+    const { lostOn, lostAfter } = def;
+    if (lostOn) {
+      const own = this.updateBuffsFn;
+      this.updateBuffsFn = () => {
+        if (lostOn()) revokeCurrent(this);
+        own?.();
       };
-      const own = def.applyStats;
-      this.applyStatsFn = own ? () => {
-        pay();
-        own();
-      } : pay;
+    }
+    if (lostAfter) {
+      const own = this.afterActionFn;
+      this.afterActionFn = () => {
+        own?.();
+        if (lostAfter()) revokeCurrent(this);
+      };
     }
     if (def.lostOnSwap) {
       const own = this.updateBuffsFn;
@@ -210,8 +261,17 @@ export class Buff extends Gear {
     }
     this.wire();
   }
+  override statsPerHit(): boolean { return true; }
 }
-export class Debuff extends Buff {}
+export interface DebuffDef extends BuffDef {
+  barredBy?: Debuff;
+}
+export class Debuff extends Buff {
+  constructor(def: DebuffDef) {
+    super(def);
+    this.barredBy = def.barredBy;
+  }
+}
 export class Talent extends Gear {}
 export class Inherent extends Gear {}
 export class Sequence extends Gear {}

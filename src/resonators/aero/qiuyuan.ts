@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, dropCast, currentCast, onAction, runningAction, isActive, currentTeam, runningBullet, chainAs, queueQTE, queue, applyCurrent, applyTeam, revokeCurrent, isHeld, forte1, addGain, addStatAs, addStat } from "../../engine/hooks/context.js";
+import { casting, dropCast, currentCast, onAction, runningAction, isActive, currentTeam, runningBullet, chainAs, applyCurrent, applyTeam, revokeCurrent, isHeld, forte1, addStatAs, addStat, toTeam, toQTE, both } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -25,17 +25,14 @@ const INKSPLASH = new Buff({ name: "Qiuyuan: Inksplash of Mind", duration: 60 * 
 
 const STRAW_CAPE = new Buff({
   name: "Qiuyuan S3: Straw Cape in Drizzly Rain",
-  updateBuffs: () => {
-    if (runningAction(FHA1) || runningAction(FHA2) || runningAction(FHA3)) addGain({ concerto: 3000 });
-  },
-  applyStats: () => {
-    if (runningBullet(FHA1, -1) || runningBullet(FHA2, -1) || runningBullet(FHA3, -1)) addStat(Stat.AddMv, 60000);
-  },
+  atCast: { when: () => runningAction(FHA1) || runningAction(FHA2) || runningAction(FHA3), gains: { concerto: 3000 } },
+  stats: [[Stat.AddMv, 60000]], when: () => runningBullet(FHA1, -1) || runningBullet(FHA2, -1) ||
+    runningBullet(FHA3, -1),
 });
 
 const QY_S3 = new Sequence({
   name: "Qiuyuan S3: O Blade, I, Who Save No More",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.AddMv, 50000); },
+  stats: [[Stat.AddMv, 50000]], when: () => runningAction(Liberation),
 });
 
 const BA1 = qiuyuanAction("Inkwash 1", timed(FRAMES["1411001 AM_Attack01"],
@@ -61,7 +58,7 @@ const SkillHold = qiuyuanAction("Undaunted Wayfarer (Hold)", timed(FRAMES["14112
   { cast: Cast.Skill, input: Input.SkillHold, cooldown: SKILL_CD, type: Type.Echo }));
 
 const Liberation = qiuyuanAction("Sundering Strike", timed(FRAMES["1411300 AM_Burst01"], { cast: Cast.Liberation,
-  type: Type.Echo, updateBuffs: () => applyTeam(SUNDERING_STRIKE, 1) }));
+  type: Type.Echo, atCast: { gives: [toTeam(() => SUNDERING_STRIKE)] } }));
 
 const Intro = qiuyuanAction("Attack the Must-Defend", timed(FRAMES["1411400 AM_SkillQte"],
   { cast: Cast.Intro, type: Type.Heavy }));
@@ -70,7 +67,7 @@ const EBA3 = qiuyuanAction("Thus Spoke the Blade: Inkwash 3", timed(FRAMES["1411
 const EBA4 = qiuyuanAction("Thus Spoke the Blade: Inkwash 4", timed(FRAMES["1411050 AM_EX_Attack04"],
   { cast: Cast.Basic, inputPriority: 2, after: [EBA3, HA], type: Type.Heavy }));
 const Outro = qiuyuanAction("Strike Before Ready", timed(FRAMES["1411601 AM_EX_SkillQte"],
-  { cast: Cast.Outro, type: Type.Echo, updateBuffs: () => queueQTE(QIUYUAN_OUTRO) }));
+  { cast: Cast.Outro, type: Type.Echo, atCast: { gives: [toQTE(() => QIUYUAN_OUTRO)] } }));
 
 const StrawCape = qiuyuanAction("Straw Cape in Drizzly Rain (S3)", timed(FRAMES["1411280 AM_EX_Skill01_Qianghua"],
     { cast: Cast.Skill, cooldown: 60 * 20, inputPriority: 1, minConcerto: 10000, holds: QY_S3, lacks: INKSPLASH,
@@ -81,16 +78,13 @@ const StrawCape = qiuyuanAction("Straw Cape in Drizzly Rain (S3)", timed(FRAMES[
   } }));
 const OutroS3 = qiuyuanAction("Sheath Fallen, New Shoots Revealed (S3)",
     timed(FRAMES["1411601 AM_EX_SkillQte 0502f6de"], { cast: Cast.Outro, inputPriority: 1, holds: STRAW_CAPE,
-    type: Type.Echo, updateBuffs: () => {
-  queueQTE(QIUYUAN_OUTRO);
-  revokeCurrent(STRAW_CAPE);
-} }));
+    type: Type.Echo, atCast: { takes: [STRAW_CAPE], gives: [toQTE(() => QIUYUAN_OUTRO)] } }));
 const InksplashExit = qiuyuanAction("Forte - Inksplash of Mind (S6)", { node: Node.Forte, type: Type.Echo,
   bullets: [{ hitFrame: 0, mv: 60000 }] });
 
 const BLADE_ECHO = {
   updateGlobal: () => { if (isHeld(BLADE_ECHO_SPENT)) dropCast(Cast.Echo); },
-  afterAction: () => { if (runningAction(FHA3)) applyCurrent(BLADE_ECHO_SPENT, 1); },
+  atEnd: { when: () => runningAction(FHA3), gives: [() => BLADE_ECHO_SPENT] },
 };
 
 const FHA1 = qiuyuanAction("Thus Spoke the Blade: To Teach", timed(FRAMES["1411110 AM_EX_Attack_Hold_01"],
@@ -99,7 +93,7 @@ const FHA2 = qiuyuanAction("Thus Spoke the Blade: To Save", timed(FRAMES["141112
   { inputPriority: 2, after: [FHA1], holds: INKSPLASH, node: Node.Forte, cast: Cast.Heavy, subcast: Cast.Echo,
   ...BLADE_ECHO }));
 const FHA3 = qiuyuanAction("Thus Spoke the Blade: To Sacrifice", timed(FRAMES["1411130 AM_EX_Attack_Hold_03"],
-  { inputPriority: 2, after: [FHA2], holds: INKSPLASH, updateBuffs: () => revokeCurrent(INKSPLASH), node: Node.Forte,
+  { inputPriority: 2, after: [FHA2], holds: INKSPLASH, atCast: { takes: [INKSPLASH] }, node: Node.Forte,
   cast: Cast.Heavy, subcast: Cast.Echo, ...BLADE_ECHO, bullets: [{ hit: 1, concerto: 701 }] }));
 
 const BLADE_ECHO_SPENT = new Buff({});
@@ -126,18 +120,14 @@ const QUIETUDE_WITHIN = new Buff({
   name: "Inherent: Quietude Within", duration: 60 * 10,
   display: () => "Inherent: Quietude Within",
   lostOnSwap: true,
-  updateBuffs: () => {
-    if (runningAction(FHA3)) addGain({ concerto: 3000 });
-  },
-  applyStats: () => {
-    if (runningAction(FHA1) || runningAction(FHA2) || runningAction(FHA3)) addStat(Stat.DamageReduce, -50);
-  },
+  atCast: { when: onAction(FHA3), gains: { concerto: 3000 } },
+  stats: [[Stat.DamageReduce, -50]], when: onAction(FHA1, FHA2, FHA3),
 });
 
 const SUNDERING_STRIKE = new Buff({
   name: "Qiuyuan: Sundering Strike",
   duration: 60 * 30,
-  applyStats: () => { if (isActive()) addStat(Stat.CritDmg, 30); },
+  stats: [[Stat.CritDmg, 30]], when: isActive,
 });
 
 const QIUYUAN_OUTRO = new Buff({
@@ -211,9 +201,7 @@ const THUS_I_SPOKE = new Buff({
 });
 const QY_S6 = new Sequence({
   name: "Qiuyuan S6: Thus I Heard, Thus I Saw, Thus I Spoke",
-  updateBuffs: () => {
-    if (runningAction(FHA3) && isActive()) queue(InksplashExit);
-  },
+  atCast: { when: both(onAction(FHA3), isActive), plays: [InksplashExit] },
   grants: [{ on: onAction(StrawCape), buff: THUS_I_SPOKE }],
 });
 

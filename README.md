@@ -28,6 +28,13 @@ tries IPv6 first and stalls on every connection.
 
 `dist/bundle/` and `dist/solves/` are committed: GitHub Pages serves the site straight off the branch, with no CI step.
 
+## Where the numbers come from
+
+The source of truth is the game itself: its code and data, extracted by the sibling repo wuwa_extract, which also writes
+`import/`. [wuwalab](https://wuwalab.com/), [iriscalcs](https://iriscalcs.moe/) and the kit text on encore.moe and nanoka.cc
+are supporting sources, for cross-checks and for what the game's data can't settle yet. Where one disagrees with the game,
+the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
+
 ## Layout
 
 | path | what it holds |
@@ -49,7 +56,7 @@ tries IPv6 first and stalls on every connection.
 | doc | what it covers | read before |
 | --- | --- | --- |
 | [resonators.md](docs/resonators.md) | implementing a kit: conditions, inputs, gauges, buff wording, naming, units, importing its numbers, kits known only from their text | adding, changing or re-syncing a kit |
-| [kits.md](docs/kits.md) | where each kit's frame data comes from, and the known gaps in kits, echoes and weapons | trusting or replacing a number |
+| [kits.md](docs/kits.md) | where each kit's numbers come from, where the game's code and text differ, and the known gaps in kits, echoes and weapons | trusting or replacing a number |
 | [rotations.md](docs/rotations.md) | writing a rotation: Intro and swap-in chains, several rotations on one loadout, what a press may follow, positions | writing or changing a rotation |
 | [engine.md](docs/engine.md) | how a press plays out: fight length, casts and bullets, hooks, gains and stats, timers | writing hooks, gains or stats |
 | [transitions.md](docs/transitions.md) | how a press hands over to the next: inputs, priority, blocks, dodges, the swap cooldown, cuts | setting a press's input or priority, writing timings |

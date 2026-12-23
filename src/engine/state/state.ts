@@ -1,6 +1,7 @@
 import type { Action } from "../def/action.js";
 import type { ActionField } from "../def/field.js";
 import type { Result } from "../score/result.js";
+import type { Wait } from "../def/actiondef.js";
 import { ctx, guardMutation, recordApplied, MEMBERS } from "./runtime.js";
 import type { Gear, Buff } from "../def/gear.js";
 import type { Resonator } from "../def/resonator.js";
@@ -31,7 +32,7 @@ export class State {
   swapPaid = false;
   breakCut = false;
   dodgeCut: { action: Action; at: number; out: number; delay: number } | null = null;
-  waitCut: { frames: number; forPress: string; at: number } | null = null;
+  waitCut: { wait: Wait; at: number } | null = null;
   lastActor = -1;
   inStart = false;
   toOpener = false;

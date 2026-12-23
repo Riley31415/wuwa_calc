@@ -52,8 +52,7 @@ function breakReady(behind: Readonly<Action>): boolean {
   if (team.offtune < ENEMY_MAX_OFFTUNE || stacksOfEnemy(TUNE_BREAK_QUEUED)) return false;
   if (!stacksOfEnemy(BREAK_BUTTON)) return false;
   if (stacksOfEnemy(TUNE_SHIFTABLE) && !anyShifting()) return false;
-  // waitFor() rows are all named "Wait ...": a wait is no press to break behind.
-  if (behind.name.startsWith("Wait ")) return false;
+  if (behind.waits) return false;
   if (isDodge(behind.cast) || isCast(behind, Cast.Jump)) return false;
   if (team.frozenFrom(team.real) !== 0) return false;
   const tb = breakPress();

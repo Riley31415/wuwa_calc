@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { pressCut, currentCast, currentFrame, currentMember, reduceCooldown, isActive, runningAction, runningAnyOf, cancelHits, queueEvent, applyCurrent, applyTeam, isHeld, revokeCurrent, revokeTeam, stacksOf, stacksOfTeam, addGain, forte2, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
+import { pressCut, currentCast, currentFrame, currentMember, reduceCooldown, isActive, runningAnyOf, cancelHits, queueEvent, applyCurrent, applyTeam, isHeld, revokeCurrent, revokeTeam, stacksOf, stacksOfTeam, addGain, forte2, addStat, frozenStacks, getStat, onAction, toTeam, whileHeld, not, both } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, Cooldown } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -45,20 +45,16 @@ const BLEND_CD = new Cooldown({ frames: 60 * 13 });
 const BLEND = { cast: Cast.Skill, cooldown: BLEND_CD };
 const SkillPhantasm = lilyAction("Nightmare Blend",
   timed(FRAMES["15126001 AM_Skill01_1"],
-    { ...BLEND, bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(PHANTASM_MODE, 1) }] }));
+    { ...BLEND, bullets: [{ hit: 1, atHit: { gives: [PHANTASM_MODE] } }] }));
 const SkillFairytale = lilyAction("Reverie Blend", timed(FRAMES["15126001 AM_Skill01_1"], { ...BLEND, inputPriority: 1,
-  holds: PHANTASM_MODE, bullets: [{ hit: 1, updateDebuffs: () => revokeCurrent(PHANTASM_MODE) }] }));
+  holds: PHANTASM_MODE, bullets: [{ hit: 1, atHit: { takes: [PHANTASM_MODE] } }] }));
 
 const event = (hitFrame: number, extra: object) => ({ hitFrame, mv: 0, element: null, type: null, subtype: null,
   ...extra });
-const HEAL = { at: "heal", updateDebuffs: () => applyCurrent(HEALS, 1) };
+const HEAL = { at: "heal", atHit: { gives: [HEALS] } };
 
 const WOVEN = { cast: Cast.Heavy, resetForte1: true, node: Node.Forte,
-  updateBuffs: () => {
-    if (!isHeld(DEEP_DREAM)) return;
-    revokeCurrent(DEEP_DREAM);
-    addGain({ forte2: 100 });
-  }, afterAction: () => {
+  atCast: { when: () => isHeld(DEEP_DREAM), takes: [() => DEEP_DREAM], gains: { forte2: 100 } }, afterAction: () => {
     if (!pressCut()) {
       queueEvent(runningAnyOf(PHANTASMS) ? PhantasmsEnd : FairytalesFinale);
       return;
@@ -91,15 +87,11 @@ const WovenPhantasm = new Action("Woven Phantasm Resolver", { cast: Cast.Heavy, 
 
 const SILVERED_CD = new Cooldown({ frames: 60 * 20 });
 const FINALE = { cast: Cast.Heavy, resetForte2: true, cooldown: SILVERED_CD, node: Node.Forte, scaling: Scaling.Hp };
-const FINALE_HIT = { hit: 1, updateDebuffs: () => applyCurrent(SILLAGE, 1) };
+const FINALE_HIT = { hit: 1, atHit: { gives: [() => SILLAGE] } };
 
 const Liberation = lilyAction("Into the Dream Cradle", timed(FRAMES["15128001 AM_Burst01"], { cast: Cast.Liberation,
   type: null, lacks: SLUMBERLAND_STATE, endSkill: 3302, blocks: { swap: 302 }, animPriority: { 0: 10, 302: 2 },
-    updateBuffs: () => {
-    applyTeam(CRADLE_LULLABY, 1);
-    applyCurrent(ETERNAL_READY, 1);
-    applyCurrent(SLUMBERLAND_STATE, 1);
-  },
+    atCast: { gives: [toTeam(() => CRADLE_LULLABY), ETERNAL_READY, SLUMBERLAND_STATE] },
   bullets: Array.from({ length: 17 }, () => HEAL),
 }));
 const SLUMBERLAND = new Set<Action>([Liberation]);
@@ -194,25 +186,21 @@ const DEEP_DREAM = new Buff({ name: "Lily: Deep Dream Fragrance", duration: 60 *
 const WHITE_FLOWERS = new Buff({ name: "Lily S1: Look, White Flowers from the Ruins of Dreams" });
 const SL_S1 = new Sequence({
   name: "Lily S1: Look, White Flowers from the Ruins of Dreams",
-  combatStart: () => applyTeam(WHITE_FLOWERS, 1),
+  atStart: { gives: [toTeam(WHITE_FLOWERS)] },
 });
 
 const REQUIEM = new Buff({ name: "Lily S2: Listen, a Requiem from the Dream Cradle" });
 const SL_S2 = new Sequence({
   name: "Lily S2: Listen, a Requiem from the Dream Cradle",
-  combatStart: () => applyTeam(REQUIEM, 1),
+  atStart: { gives: [toTeam(REQUIEM)] },
 });
 
 const SL_S3: Sequence = new Sequence({
   name: "Lily S3: May Your Soul Wander No More",
-  combatStart: () => addGain({ forte1: 170 }),
-  updateBuffs: () => {
-    if (runningAnyOf(ETERNALS)) addGain({ forte1: 170 });
-    if (runningAction(Liberation)) addGain({ concerto: 1000 });
-  },
-  updateDebuffs: () => {
-    if (runningAnyOf(FINALES)) addGain({ energy: 1000 });
-  },
+  atStart: { gains: { forte1: 170 } },
+  atCast: [{ when: onAction(ETERNALS), gains: { forte1: 170 } }, { when: onAction(Liberation),
+    gains: { concerto: 1000 } }],
+  atHit: { when: () => runningAnyOf(FINALES), gains: { energy: 1000 } },
 });
 const WovenFairytaleBase = wovenFairytale(false), WovenFairytaleS3 = wovenFairytale(true);
 const WovenPhantasmBase = wovenPhantasm(false), WovenPhantasmS3 = wovenPhantasm(true);
@@ -235,26 +223,17 @@ const SL_S5 = new Sequence({ name: "Lily S5: May You Find Peace in Endless Light
 
 const SL_S6 = new Sequence({
   name: "Lily S6: May My Reverie Never End",
-  applyStats: () => {
-    if (runningAnyOf(FINALES)) addStat(Stat.DmgBonus, 100, Attribute.Spectro);
-    if (runningAnyOf(ETERNALS)) addStat(Stat.DmgBonus, 700, Attribute.Spectro);
-  },
+  pays: [{ when: onAction(FINALES), stats: [[Stat.DmgBonus, 100, Attribute.Spectro]] }, { when: onAction(ETERNALS),
+    stats: [[Stat.DmgBonus, 700, Attribute.Spectro]] }],
 });
 
 const SL_SEQUENCES = [SL_S1, SL_S2, SL_S3, SL_S4, SL_S5, SL_S6];
 
 const SL_INHERENT_1 = new Inherent({
   name: "Inherent: Woven Scent",
-  updateBuffs: () => {
-    if (runningAnyOf(ETERNALS) && !isHeld(ETERNAL_SCENT_ICD)) {
-      applyCurrent(ETERNAL_SCENT_ICD, 1);
-      addGain({ concerto: 1000 });
-    }
-    if (runningAnyOf(FINALES) && !isHeld(FINALE_SCENT_ICD)) {
-      applyCurrent(FINALE_SCENT_ICD, 1);
-      addGain({ concerto: 1500 });
-    }
-  },
+  atCast: [{ when: both(onAction(ETERNALS), not(whileHeld(ETERNAL_SCENT_ICD))), gives: [ETERNAL_SCENT_ICD],
+    gains: { concerto: 1000 } }, { when: both(onAction(FINALES), not(whileHeld(FINALE_SCENT_ICD))),
+    gives: [FINALE_SCENT_ICD], gains: { concerto: 1500 } }],
 });
 
 const SL_INHERENT_2 = new Inherent({ name: "Inherent: Flowers for You" });

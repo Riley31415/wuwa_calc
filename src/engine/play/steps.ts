@@ -1,10 +1,10 @@
-import { SKIP, TimedStep } from "../def/action.js";
+import { SKIP, TimedStep, WAIT } from "../def/action.js";
 import type { Action, ActionGroup } from "../def/action.js";
 import type { Result } from "../score/result.js";
 import { ctx, resolving, pendingQueue } from "../state/runtime.js";
 import type { HeldBuff, State } from "../state/state.js";
 import { Timing } from "../def/actiondef.js";
-import type { BreakIntent } from "../def/actiondef.js";
+import type { BreakIntent, Wait } from "../def/actiondef.js";
 import type { Timed } from "../state/timed.js";
 
 export interface Step {
@@ -13,7 +13,7 @@ export interface Step {
     at?: number;
     into?: Result | null; away?: boolean; frames?: number; closes?: boolean; triggered?: boolean; hold?: boolean;
     waited?: boolean; holdShift?: number; endCut?: boolean; dodge?: { out: number; delay: number;
-    }; inputDelay?: number;
+    }; inputDelay?: number; wait?: Wait | null;
 }
 export class StepQueue {
   private front: Step[] = [];
@@ -93,8 +93,13 @@ export function newStep(
     into: from ? from.into : undefined, away: from ? from.away : undefined,
     frames: from ? from.frames : undefined, closes: from ? from.closes : undefined, triggered: from ? from.triggered
       : undefined, endCut: from?.cut,
-    hold, waited: false, holdShift: undefined,
+    hold, waited: false, holdShift: undefined, wait: null,
   };
+}
+export function waitStep(wait: Wait, at?: number, slot = -1, hold = false): Step {
+  const step = newStep(wait.press ?? WAIT, slot, null, null, false, null, false, at, null, hold);
+  step.wait = wait;
+  return step;
 }
 export function unwrap(a: Action): Action {
   return a instanceof TimedStep ? a.of : a;

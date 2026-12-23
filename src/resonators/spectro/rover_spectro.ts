@@ -2,7 +2,7 @@ import { Rarity, Stat, EnemyStat, Attribute, WeaponType, Type, Cast, Node, Scali
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, onAction, runningAction, queue, currentMember, applyCurrent, applyEnemy, revokeCurrent, revokeEnemy, isHeld, addStat, addEnemyStat } from "../../engine/hooks/context.js";
+import { casting, onAction, queue, currentMember, isHeld, toEnemy, fromEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, Cooldown, SWAP } from "../../engine/def/action.js";
 import { START, SWAPIN } from "../../engine/def/markers.js";
@@ -32,22 +32,22 @@ const BA1 = roverAction("Vibration Manifestation 1", timed(FRAMES["1502001 AM_At
 const BA2 = roverAction("Vibration Manifestation 2", timed(FRAMES["1502002 AM_Attack02"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA1] }));
 const BA3 = roverAction("Vibration Manifestation 3", timed(FRAMES["1502003 AM_Attack03"],
-  { cast: Cast.Basic, inputPriority: 1, after: [BA2], updateBuffs: () => applyCurrent(RESONANCE_READY, 1) }));
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2], atCast: { gives: [RESONANCE_READY] } }));
 const BA4 = roverAction("Vibration Manifestation 4", timed(FRAMES["1502004 AM_Attack04"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA3] }));
 const MA = roverAction("Vibration Manifestation Plunge", timed(FRAMES["1502009 AM_AirAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
 const DC = roverAction("Vibration Manifestation", timed(FRAMES["1502007 AM_LimitAttack_01"], { cast: Cast.DodgeCounter,
-  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(AFTERTUNE_READY, 1) }] }));
+  bullets: [{ hit: 1, atHit: { gives: [AFTERTUNE_READY] } }] }));
 
 const HA1 = roverAction("Vibration Manifestation", timed(FRAMES["1502008 AM_Attack09"],
-  { cast: Cast.Heavy, updateBuffs: () => applyCurrent(RESONANCE_READY, 1) }));
+  { cast: Cast.Heavy, atCast: { gives: [RESONANCE_READY] } }));
 const HA2 = roverAction("Resonance", timed(FRAMES["1502006 AM_Attack_EX01"], { cast: Cast.Basic, inputPriority: 1,
-  after: [BA3, HA1], holds: RESONANCE_READY, updateBuffs: () => revokeCurrent(RESONANCE_READY), type: Type.Heavy,
-  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(AFTERTUNE_READY, 1) }] }));
+  after: [BA3, HA1], holds: RESONANCE_READY, atCast: { takes: [RESONANCE_READY] }, type: Type.Heavy,
+  bullets: [{ hit: 1, atHit: { gives: [AFTERTUNE_READY] } }] }));
 const HA3 = roverAction("Aftertune", timed(FRAMES["1502016 AM_Attack_EX02 Debuff"],
   { cast: Cast.Basic, inputPriority: 1,
-  after: [HA2, DC], holds: AFTERTUNE_READY, updateBuffs: () => revokeCurrent(AFTERTUNE_READY), type: Type.Heavy }));
+  after: [HA2, DC], holds: AFTERTUNE_READY, atCast: { takes: [AFTERTUNE_READY] }, type: Type.Heavy }));
 const HA123 = new ActionGroup([HA1, HA2, HA3], "Attack + Resonance + Aftertune");
 
 const SKILL_CD = new Cooldown({ frames: 60 * 6 });
@@ -55,27 +55,21 @@ const Skill = roverAction("Resonating Slashes", timed(FRAMES["1502100 AM_Skill01
   { cast: Cast.Skill, cooldown: SKILL_CD }));
 const FSkill1 = roverAction("Resonating Spin", timed(FRAMES["1502101 AM_Skill02"],
   { cast: Cast.Skill, cooldown: SKILL_CD,
-  inputPriority: 1, minForte1: 50, node: Node.Forte, updateBuffs: () => applyCurrent(ECHOES_READY, 1),
-  bullets: [{ hit: 1, updateDebuffs: () => {
-    applyEnemy(SPECTRO_FRAZZLE, 2);
-    applyEnemy(SHIMMER, 1);
-  } }] }));
+  inputPriority: 1, minForte1: 50, node: Node.Forte, atCast: { gives: [ECHOES_READY] },
+  bullets: [{ hit: 1, atHit: { gives: [toEnemy(SPECTRO_FRAZZLE, 2), toEnemy(SHIMMER)] } }] }));
 const FBA = roverAction("Resonating Echoes", timed(FRAMES["1502401 AM_Attack05"], { cast: Cast.Basic, inputPriority: 1,
-  after: [FSkill1], holds: ECHOES_READY, updateBuffs: () => revokeCurrent(ECHOES_READY), node: Node.Forte,
+  after: [FSkill1], holds: ECHOES_READY, atCast: { takes: [ECHOES_READY] }, node: Node.Forte,
   type: Type.Skill }));
 
 const Liberation = roverAction("Echoing Orchestra", timed(FRAMES["1502301 AM_Burst01"], { cast: Cast.Liberation,
-    bullets: [{ hit: 1, updateDebuffs: () => {
-        applyCurrent(HEALS, 1);
-        applyEnemy(SPECTRO_FRAZZLE, 6);
-      } }], castEnergy: -12500 }));
+    bullets: [{ hit: 1, atHit: { gives: [HEALS, toEnemy(SPECTRO_FRAZZLE, 6)] } }], castEnergy: -12500 }));
 const Intro = roverAction("Waveshock", timed(FRAMES["1502501 AM_SkillQte"],
   { cast: Cast.Intro }));
 const Outro = roverAction("Instant", { cast: Cast.Outro, endSkill: 0});
 
 const SPR_INHERENT_1 = new Inherent({
   name: "Inherent: Reticence",
-  applyStats: () => { if (runningAction(FBA)) addStat(Stat.DmgBonus, 60); },
+  stats: [[Stat.DmgBonus, 60]], when: onAction(FBA),
 });
 
 const SILENT_LISTENER = new Buff({
@@ -94,18 +88,16 @@ const S1_CRIT = new Buff({
   stats: [[Stat.CritRate, 15]],
 });
 
-const S6_RES_SHRED = new Debuff({
+const S6_RES_SHRED: Debuff = new Debuff({
   name: "Spectro Rover S6: Echoes of Wanderlust",
   duration: 60 * 20,
-  applyStats: () => addEnemyStat(EnemyStat.ResReduce, 10, Attribute.Spectro),
-  afterAction: () => { if (casting(Cast.Intro) && isHeld(ROVER_SPECTRO_RESONATOR)) revokeEnemy(S6_RES_SHRED); },
+  stats: [[EnemyStat.ResReduce, 10, Attribute.Spectro]],
+  atEnd: { when: () => casting(Cast.Intro) && isHeld(ROVER_SPECTRO_RESONATOR), takes: [fromEnemy(() => S6_RES_SHRED)] },
 });
 
 const SPR_S1 = new Sequence({
   name: "Spectro Rover S1: Odyssey of Beginnings",
-  updateBuffs: () => {
-    if (runningAction(Skill) || runningAction(FSkill1)) applyCurrent(S1_CRIT, 1);
-  },
+  atCast: { when: onAction(Skill, FSkill1), gives: [S1_CRIT] },
 });
 
 const SPR_S2 = new Sequence({
@@ -127,9 +119,7 @@ const SPR_S5 = new Sequence({
 
 const SPR_S6 = new Sequence({
   name: "Spectro Rover S6: Echoes of Wanderlust",
-  afterAction: () => {
-    if (runningAction(Skill) || runningAction(FSkill1)) applyEnemy(S6_RES_SHRED, 1);
-  },
+  atEnd: { when: onAction(Skill, FSkill1), gives: [toEnemy(S6_RES_SHRED)] },
 });
 
 const ROVER_SPECTRO_TALENTS = new Talent({

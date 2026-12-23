@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { appliedByMember, casting, currentCast, runningAction, runningAnyOf, currentMember, currentTeam, isActive, reduceCooldown, queue, applyCurrent, applyEnemy, applyOthers, applyTeam, isHeld, maxStackIncrease, consume, revokeCurrent, revokeEnemy, revokeTeam, setStacksSelf, stacksOf, stacksOfEnemy, forte2, addGain, addStat } from "../../engine/hooks/context.js";
+import { appliedByMember, casting, currentCast, runningAction, currentMember, currentTeam, isActive, reduceCooldown, queue, applyCurrent, applyEnemy, applyOthers, applyTeam, isHeld, maxStackIncrease, consume, revokeCurrent, revokeEnemy, setStacksSelf, stacksOf, stacksOfEnemy, forte2, addStat, onAction, fromTeam, toEnemy, fromEnemy, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup } from "../../engine/def/action.js";
 import { tuneBreak, SWORD_BREAK, BROADBLADE_BREAK, breakWhen } from "../../engine/def/tunebreak.js";
@@ -35,8 +35,8 @@ function syncSwords(): void {
 
 const MANIFEST = new Buff({ name: "Cartethyia: Manifest", duration: 60 * 12 });
 
-const MAY_TEMPEST_READY = new Buff({ name: "Fleurdelys: May Tempest Break the Tides Ready", lostOnSwap: true,
-  lostWith: MANIFEST });
+const MAY_TEMPEST_READY = new Buff({ name: "Fleurdelys: May Tempest Break the Tides Ready", duration: 60 * 8,
+  lostOnSwap: true, lostWith: MANIFEST });
 
 const EROSION_BURST = {
   updateDebuffs: () => {
@@ -91,9 +91,9 @@ const Skill = cartethyiaAction("Sword to Bear Their Names", timed(FRAMES["140901
       syncSwords();
     } }] }));
 const Intro = cartethyiaAction("Sword to Mark Tide's Trace", timed(FRAMES["1409061 AM_QTE"],
-  { cast: Cast.Intro, lacks: MANIFEST, updateBuffs: () => revokeTeam(WINDS_DIVINE_BLESSING),
-  bullets: [{ hit: 4, updateDebuffs: () => applyEnemy(AERO_EROSION,
-      2) }, { hitFrame: 6, element: null, type: null, subtype: null, updateDebuffs: () => {
+  { cast: Cast.Intro, lacks: MANIFEST, atCast: { takes: [fromTeam(() => WINDS_DIVINE_BLESSING)] },
+  bullets: [{ hit: 4, atHit: { gives: [toEnemy(AERO_EROSION, 2)] } }, { hitFrame: 6, element: null, type: null,
+      subtype: null, updateDebuffs: () => {
       applyCurrent(SWORD_OF_DISCORD, 1);
       syncSwords();
     } }, { hitFrame: 60, commitFrame: 35, element: null, type: null, subtype: null, updateDebuffs: () => {
@@ -145,13 +145,13 @@ const UpwardCutAfterHeavy = UpwardCut.onInput(Input.Basic, timed(FRAMES["1409260
 // Lowered from 69: her mid-air chain and second Skill already outrank it there
 const FSkill1 = cartethyiaAction("Sword to Answer Waves' Call", timed(FRAMES["1409253 AM_DAttack02"],
   { cast: Cast.Skill, inputPriority: 1, holds: MANIFEST, endPosition: Position.Midair,
-  node: Node.Forte, updateBuffs: () => applyCurrent(MAY_TEMPEST_READY, 1) }));
+  node: Node.Forte, atCast: { gives: [MAY_TEMPEST_READY] } }));
 const FSkill2 = cartethyiaAction("May Tempest Break the Tides", timed(FRAMES["1409252 AM_DAttack03_End"],
   { cast: Cast.Skill, inputPriority: 2, holds: MAY_TEMPEST_READY, node: Node.Forte,
-  updateBuffs: () => revokeCurrent(MAY_TEMPEST_READY), bullets: [{ hit: 1, updateDebuffs: () => fleurdelysErosion() },
+  atCast: { takes: [MAY_TEMPEST_READY] }, bullets: [{ hit: 1, updateDebuffs: () => fleurdelysErosion() },
   { hit: 5, ...EROSION_BURST }] }));
 const FIntro = cartethyiaAction("Sword to Call for Freedom", timed(FRAMES["1409061 AM_SkillQTE"],
-  { cast: Cast.Intro, holds: MANIFEST, updateBuffs: () => revokeTeam(WINDS_DIVINE_BLESSING) }));
+  { cast: Cast.Intro, holds: MANIFEST, atCast: { takes: [fromTeam(() => WINDS_DIVINE_BLESSING)] } }));
 const FBA2 = cartethyiaAction("Tempest 2", timed(FRAMES["1409202 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
   after: [FBA1, FIntro], holds: MANIFEST, node: Node.Forte }));
 const FBA3 = cartethyiaAction("Tempest 3", timed(FRAMES["1409203 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
@@ -166,24 +166,20 @@ const FBA345 = new ActionGroup([FBA3, FBA4, FBA5]);
 
 const Liberation = cartethyiaAction("A Knight's Heartfelt Prayers", timed(FRAMES["1409052 AM_Bust01_Air"],
   { cast: Cast.Liberation, bullets: [ { hitFrame: 154, element: null, type: null, subtype: null,
-  updateDebuffs: () => applyCurrent(MANIFEST, 1) }, { hitFrame: 198, mv: 0 }, ] }));
+  atHit: { gives: [MANIFEST] } }, { hitFrame: 198, mv: 0 }, ] }));
 const Lib2 = cartethyiaAction("Blade of Howling Squall", timed(FRAMES["1409281 AM_Burst02"], { cast: Cast.Liberation,
     inputPriority: 1, minForte2: 120, holds: MANIFEST, castForte2: -120,
     applyStats: () => addStat(Stat.Amp, 20 * Math.min(5, stacksOfEnemy(AERO_EROSION))),
-    bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) },
-    { hitFrame: 200, element: null, type: null, subtype: null, updateDebuffs: () => {
-      revokeCurrent(MANIFEST);
-      revokeCurrent(HEART_OF_VIRTUE);
-      revokeCurrent(MANDATE_OF_DIVINITY);
-      revokeCurrent(POWER_OF_DISCORD);
-      revokeEnemy(EROSION_HASTE);
-    } }, { hitFrame: 316, commitFrame: 253, element: null, type: null, subtype: null, updateDebuffs: () => {
+    bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, atHit: { gives: [HEALS] } },
+    { hitFrame: 200, element: null, type: null, subtype: null, atHit: { takes: [MANIFEST, () => HEART_OF_VIRTUE,
+        () => MANDATE_OF_DIVINITY, () => POWER_OF_DISCORD, fromEnemy(EROSION_HASTE)] } },
+        { hitFrame: 316, commitFrame: 253, element: null, type: null, subtype: null, updateDebuffs: () => {
       if (isHeld(CT_S6)) applyEnemy(AERO_EROSION, currentTeam().enemyMax(AERO_EROSION));
       else consume(AERO_EROSION, stacksOfEnemy(AERO_EROSION));
       revokeCurrent(CROWN_OF_FATE);
     } }] }));
 const Outro = cartethyiaAction("Wind's Divine Blessing", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => applyTeam(WINDS_DIVINE_BLESSING, 1)
+  atCast: { gives: [toTeam(() => WINDS_DIVINE_BLESSING)] }
 });
 
 const HEART_OF_VIRTUE = new Buff({ name: "Cartethyia: Heart of Virtue" });
@@ -202,9 +198,8 @@ const POWER_OF_DISCORD = new Buff({ name: "Cartethyia: Power of Discord" });
 const TRUEST_WISHES = new Buff({
   name: "Inherent: A Heart's Truest Wishes",
   stats: [[Stat.HealingReceived, 20]],
-  updateBuffs: () => {
-    if (casting(Cast.Liberation) && currentMember().resonator?.name === "Aero Rover") addGain({ forte2: 25 });
-  },
+  atCast: { when: () => casting(Cast.Liberation) && currentMember().resonator?.name === "Aero Rover",
+    gains: { forte2: 25 } },
 });
 const CT_INHERENT_1 = new Inherent({
   name: "Inherent: A Heart's Truest Wishes",
@@ -223,10 +218,8 @@ const CT_INHERENT_2 = new Inherent({
 const WINDS_DIVINE_BLESSING = new Buff({
   name: "Cartethyia: Outro",
   duration: 60 * 20,
-  applyStats: () => {
-    if (!isActive() || isHeld(CARTETHYIA_RESONATOR) || !hasNegativeStatus()) return;
-    addStat(Stat.Amp, 17.5, Attribute.Aero);
-  },
+  stats: [[Stat.Amp, 17.5, Attribute.Aero]], when: () => isActive() && !isHeld(CARTETHYIA_RESONATOR) &&
+    hasNegativeStatus(),
 });
 
 const CROWN_OF_FATE = new Buff({
@@ -269,7 +262,7 @@ const CT_S2 = new Sequence({
 
 const CT_S3 = new Sequence({
   name: "Cartethyia S3: Prisoner Hanged in the Tower",
-  applyStats: () => { if (runningAction(Lib2)) addStat(Stat.MulMv, 100); },
+  stats: [[Stat.MulMv, 100]], when: onAction(Lib2),
 });
 function fleurdelysErosion(): void {
   if (isHeld(CT_S3)) applyEnemy(AERO_EROSION, 2);
@@ -297,7 +290,7 @@ const CT_S6 = new Sequence({
     const rung = negativeStatusRung(AERO_EROSION_ACTIONS, stacksOfEnemy(AERO_EROSION));
     if (rung) queue(rung);
   },
-  applyStats: () => { if (runningAnyOf(FLEURDELYS_ATTACKS)) addStat(Stat.DamageReduce, -40); },
+  stats: [[Stat.DamageReduce, -40]], when: onAction(FLEURDELYS_ATTACKS),
 });
 
 const CARTETHYIA_TALENTS = new Talent({

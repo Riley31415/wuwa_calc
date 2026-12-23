@@ -24,9 +24,7 @@ function camellyaAction(id: string, def: object): Action {
 
 const BLOSSOM_MODE: Buff = new Buff({
   name: "Camellya: Blossom Mode",
-  afterAction: () => {
-    if (runningAction(FloralRavage) || runningAction(ViningRonde)) revokeCurrent(BLOSSOM_MODE);
-  },
+  lostAfter: () => runningAction(FloralRavage) || runningAction(ViningRonde),
 });
 const TWINING = new Buff({ name: "Camellya: Twining" });
 const PERENNIAL_WINDOW = new Buff({ name: "Camellya S6: Perennial Window", duration: 60 * 15 });
@@ -47,7 +45,7 @@ const DC = camellyaAction("Burgeoning", timed(FRAMES["1603500 AM_Attack03_LimitD
 const HA = camellyaAction("Pruning", timed(FRAMES["1603200 AM_Attack06"], { cast: Cast.Heavy, type: Type.Basic }));
 
 const CrimsonBlossom = camellyaAction("Crimson Blossom", timed(FRAMES["1603010 AM_Skill01"],
-  { cast: Cast.Skill, type: Type.Basic, updateBuffs: () => applyCurrent(BLOSSOM_MODE, 1) }));
+  { cast: Cast.Skill, type: Type.Basic, atCast: { gives: [BLOSSOM_MODE] } }));
 
 const VW1 = camellyaAction("Vining Waltz 1", timed(FRAMES["1603111 AM_Attack01_Ex"],
   { cast: Cast.Basic, inputPriority: 2, holds: BLOSSOM_MODE, node: Node.Skill }));
@@ -82,12 +80,9 @@ const Ephemeral = camellyaAction("Ephemeral", timed(FRAMES["1603014 AM_Skill03"]
 
 const Perennial = camellyaAction("Perennial (S6)", timed(FRAMES["1603014 AM_Skill03"],
     { cast: Cast.Skill, inputPriority: 3, minConcerto: 10000, holds: PERENNIAL_WINDOW,
-    node: Node.Forte, type: Type.Basic, castConcerto: -5000, castForte1: 5000, updateBuffs: () => {
-    revokeCurrent(BUDDING_MODE);
-    applyCurrent(BUDDING_MODE, 11);
-    revokeCurrent(CRIMSON_BUD);
-    revokeCurrent(PERENNIAL_WINDOW);
-  } }));
+    node: Node.Forte, type: Type.Basic, castConcerto: -5000, castForte1: 5000,
+      atCast: { takes: [() => BUDDING_MODE, () => CRIMSON_BUD, PERENNIAL_WINDOW],
+      gives: [[() => BUDDING_MODE, 11]] } }));
 
 const Liberation = camellyaAction("Fervor Efflorescent", timed(FRAMES["1603300 AM_Burst01"],
   { cast: Cast.Liberation }));
@@ -98,7 +93,7 @@ const Outro = camellyaAction("Twining", { cast: Cast.Outro, type: Type.Outro, bu
 const OutroEphemeral = Outro.variant("Twining (Ephemeral)", {
   inputPriority: 1, bullets: [{ hitFrame: 0, mv: 32924 }, { hitFrame: 37, commitFrame: 0, mv: 45902 }],
     minConcerto: 10000, holds: TWINING,
-  updateBuffs: () => revokeCurrent(TWINING),
+  atCast: { takes: [TWINING] },
 });
 
 function inSweetDream(): boolean {
@@ -116,10 +111,8 @@ const BUDDING_MODE = new Buff({
     addStat(Stat.MulMv, 45 + 5 * frozenStacks());
     if (isHeld(CM_S6)) addStatAs(CM_S6, Stat.MulMv, 150);
   },
-  updateBuffs: () => lostOnSwap(),
-  afterAction: () => {
-    if (!runningAction(Ephemeral) && !runningAction(Perennial) && forte1() <= 0) revokeCurrent(BUDDING_MODE);
-  },
+  lostOnSwap: true,
+  lostAfter: () => !runningAction(Ephemeral) && !runningAction(Perennial) && forte1() <= 0,
   display: () => `Camellya: Sweet Dream +${frozenStacks()-1} Buds`,
 });
 
@@ -137,12 +130,12 @@ const EPIPHYTE = new Inherent({
   stats: [[Stat.DmgBonus, 15, Type.Basic]],
 });
 
-const CONSUME_CRIMSON_PISTIL = new Buff({
+const CONSUME_CRIMSON_PISTIL: Buff = new Buff({
   name: "Camellya: Consume Crimson Pistil", maxStacks: 11,
   applyStats: () => {
     addStat(Stat.HitEnergyMult, isHeld(BUDDING_MODE) ? -100 : 150);
   },
-  afterAction: () => revokeCurrent(CONSUME_CRIMSON_PISTIL),
+  atEnd: { takes: [() => CONSUME_CRIMSON_PISTIL] },
 });
 
 const CAMELLYA_TALENTS = new Talent({
@@ -162,12 +155,12 @@ const CM_S1 = new Sequence({
 
 const CM_S2 = new Sequence({
   name: "Camellya S2: Calling Upon the Silent Rose",
-  applyStats: () => { if (runningAction(Ephemeral) || runningAction(Perennial)) addStat(Stat.MulMv, 120); },
+  stats: [[Stat.MulMv, 120]], when: onAction(Ephemeral, Perennial),
 });
 
 const CM_S3 = new Sequence({
   name: "Camellya S3: A Bud Adorned by Thorns",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 50); },
+  stats: [[Stat.MulMv, 50]], when: onAction(Liberation),
 });
 
 const ROOTS_SET_DEEP = new Buff({
@@ -182,10 +175,8 @@ const CM_S4 = new Sequence({
 
 const CM_S5 = new Sequence({
   name: "Camellya S5: Infinity Held in Your Palm",
-  applyStats: () => {
-    if (runningAction(Intro)) addStat(Stat.MulMv, 303);
-    if (runningAction(Outro) || runningAction(OutroEphemeral)) addStat(Stat.MulMv, 68);
-  },
+  pays: [{ when: onAction(Intro), stats: [[Stat.MulMv, 303]] }, { when: onAction(Outro, OutroEphemeral),
+    stats: [[Stat.MulMv, 68]] }],
 });
 
 const CM_S6 = new Sequence({ name: "Camellya S6: Bloom For You Thousand Times Over" });

@@ -1,7 +1,7 @@
 import { WeaponType, Stat, Attribute, Type, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, currentTeam, currentMember, applied, onCast, onApplied, isActive, isType, addBuff, applyCurrent, removeStack, revokeCurrent, setStacksSelf, applyTeam, extendCurrent, isHeld, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { casting, currentTeam, currentMember, applied, onCast, onApplied, isActive, isType, addBuff, applyCurrent, removeStack, setStacksSelf, applyTeam, extendCurrent, isHeld, frozenStacks, atStacks } from "../engine/hooks/context.js";
 import { SHIELD, HEALS, inflictedNegativeStatusBy } from "../engine/def/status.js";
 import { concertoOn } from "./shared.js";
 
@@ -84,7 +84,7 @@ export const WILDFIRE_MARK = refinements((r, rank) => {
     weaponType: WeaponType.Broadblade, name: `Wildfire Mark${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
     grants: [{ on: onCast(Cast.Intro, Cast.Liberation), buff: WILDFIRE_LIB_DMG }],
-    updateBuffs: () => { if (casting(Cast.Intro) || casting(Cast.Liberation)) revokeCurrent(WILDFIRE_EXTENDED); },
+    atCast: { when: onCast(Cast.Intro, Cast.Liberation), takes: [WILDFIRE_EXTENDED] },
   });
 });
 
@@ -92,7 +92,7 @@ export const JINGRAN_SIG = refinements((r, rank) => {
   const NATURES_ORDER = new Buff({
     name: `Thousandfold Deliverance: Nature's Order${rank}`, maxStacks: 6, duration: 60 * 7, lostOnSwap: true,
     stats: [[Stat.CritDmg, [4, 5, 6, 7, 8][r]!]], perStack: true,
-    applyStats: () => { if (frozenStacks() >= 6) addStat(Stat.CritRate, [12, 15, 18, 21, 24][r]!, Type.Heavy); },
+    pays: [{ when: atStacks(6), stats: [[Stat.CritRate, [12, 15, 18, 21, 24][r]!, Type.Heavy]] }],
   });
   // A buff, not a stat on the press: the summons the heavy queues are actions of their own
   // and get the same DEF ignore.

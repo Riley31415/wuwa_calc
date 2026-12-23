@@ -1,7 +1,7 @@
 import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff, Debuff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, isType, isActive, onCast, onType, onInflict, onApplied, either, both, inflicting, isHeld, applyCurrent, revokeCurrent, stacksOfEnemy, addStat, frozenStacks, currentTeam, appliedByMember, addBuff } from "../engine/hooks/context.js";
+import { casting, isActive, onCast, onType, onInflict, onApplied, either, both, inflicting, isHeld, stacksOfEnemy, addStat, frozenStacks, currentTeam, appliedByMember, addBuff, atStacks } from "../engine/hooks/context.js";
 import { GLACIO_CHAFE, FUSION_BURST, HEALS, ELECTRO_FLARE, SPECTRO_FRAZZLE } from "../engine/def/status.js";
 import { TUNE_CONCORD_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 import { unisonResponse } from "../engine/def/unison.js";
@@ -16,12 +16,7 @@ export const RIME_DRAPED_SPROUTS = refinements((r, rank) => {
   const PANORAMA_STACKS: Buff = new Buff({
     name: `Rime-Draped Sprouts: Panorama${rank} (skill)`, maxStacks: 3, duration: 60 * 6,
     stats: [[Stat.DmgBonus, [12, 15, 18, 21, 24][r]!, Type.Basic]], perStack: true,
-    updateBuffs: () => {
-      if (casting(Cast.Outro) && frozenStacks() >= 3) {
-        applyCurrent(PANORAMA_OFFIELD, 1);
-        revokeCurrent(PANORAMA_STACKS);
-      }
-    },
+    atCast: { when: both(onCast(Cast.Outro), atStacks(3)), takes: [() => PANORAMA_STACKS], gives: [PANORAMA_OFFIELD] },
   });
   return new Weapon({
     id: 21050026,
@@ -49,10 +44,8 @@ export const STRINGMASTER = refinements((r, rank) => {
 export const WHISPERS_OF_SIRENS = refinements((r, rank) => {
   const GENTLE_DREAM: Buff = new Buff({
     name: `Whispers of Sirens: Gentle Dream${rank}`, maxStacks: 2, duration: 60 * 10, lostOnSwap: true,
-    applyStats: () => {
-      addStat(Stat.DmgBonus, [40, 50, 60, 70, 80][r]!, Type.Basic);
-      if (frozenStacks() >= 2) addStat(Stat.ResIgnore, [12, 15, 18, 21, 24][r]!, Attribute.Havoc);
-    },
+    pays: [{ stats: [[Stat.DmgBonus, [40, 50, 60, 70, 80][r]!, Type.Basic]] }, { when: atStacks(2),
+      stats: [[Stat.ResIgnore, [12, 15, 18, 21, 24][r]!, Attribute.Havoc]] }],
   });
   return new Weapon({
     id: 21050056,
@@ -193,9 +186,7 @@ export const BLOOMING_JADEHAVEN = refinements((r, rank) => {
   const HUNDREDFOLD_ARTIFICE = new Buff({
     name: `Blooming Jadehaven: Hundredfold Artifice${rank}`, duration: 60 * 30,
     stats: [[Stat.Amp, [36, 45, 54, 63, 72][r]!, Type.Skill]],
-    applyStats: () => {
-      if (isType(Type.Skill)) addStat(Stat.ResIgnore, [10, 13.5, 17, 20.5, 24][r]!, Attribute.Electro);
-    },
+    pays: [{ when: onType(Type.Skill), stats: [[Stat.ResIgnore, [10, 13.5, 17, 20.5, 24][r]!, Attribute.Electro]] }],
   });
   const HUNDREDFOLD_ARTIFICE_FLARE = new Buff({
     name: `Blooming Jadehaven: Hundredfold Artifice${rank} (flare)`, duration: 60 * 30,

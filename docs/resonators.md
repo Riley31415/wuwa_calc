@@ -3,8 +3,8 @@ Implementing a kit: how its text becomes presses, gauges and buffs, then naming,
 and how to import them. An echo's casts and data are `docs/echoes.md`; what is still guessed is `docs/kits.md` # gaps.
 
 # kits
-- nanoka.cc is the source of truth (# sources). cross-check a number that looks wrong against wuwalab or encore.moe,
-  and ask rather than pick
+- the game's code and data, read with wuwa_extract, are the source of truth (# sources). wuwalab, iris and the kit text on
+  encore or nanoka only support it: where one disagrees with the game, the game wins
 - every resonator names its `body` (`Body`, the game's `Character/Role/<body>/` folder): it picks their plain dodge and
   successful dodge (body.ts). a buff that puts them in another model (Cartethyia's Manifest, Aemeath's Mech) is a
   `forms` entry, never kit presses. a kit whose own montage changes a dodge (Mornye's forward dodge, Galbrena's back
@@ -108,7 +108,7 @@ transform clears it and one without leaves it, so set it only where the client d
 a generated press (# generated frames) brings its own, an Outro none: its tag lands once the character has left
 
 # gauges
-- NEVER invent missing forte values: read them off wuwalab, and ask only if it has none
+- NEVER invent missing forte values: read them off the game's damage rows (`SpecialEnergy1`..`5`) and buffs (# sources)
 - forte deltas go on the bullet that banks them (`forte1`..`forte3`) or on the cast (`castForte1`..`castForte3`), never via
   manual set calls. forte, concerto or energy a kit lists elsewhere for a cast goes directly on that action too
 - they can go negative when spent, so there is no floor. the *ceiling* is `maxForte1`..`maxForte3` on the Resonator and
@@ -121,11 +121,24 @@ a generated press (# generated frames) brings its own, an Outro none: its tag la
   at 0. never a bare `setForteN(0)`
 
 # buffs
-- flat, unconditional equipment stats go in `stats: [[Stat.X, n, tag?], ...]` (a Buff's pay while held; `perStack`,
-  `when`, `duration`, `lostOnSwap: true`)
+- stats go in `stats: [[Stat.X, n, tag?], ...]`: a Buff's pay while held, a press's on its own hits, worn gear's always.
+  `when` gives them a condition and `perStack: true` multiplies them by the stacks, on any gear. stats that need more
+  than one condition are `pays: [{ when, stats }, ...]`
+- a condition is `onAction(...)` (presses, or a Set of them), `onBullet(press, i)`, `onCast`, `onType`,
+  `whileHeld(buff)`, `teamHas(buff)`, `enemyHas(debuff)`, `atStacks(n)` or `isActive`, joined by `both`, `either` and
+  `not`. one naming a press or buff declared further down the file is a closure: `when: () => runningAction(X)`
 - a trigger that grants a buff is `grants: [{ on: onCast(...) | onType(...) | onInflict(...) | onApplied(...), buff,
   stacks?, to?: BuffTarget.Team | BuffTarget.Enemy | BuffTarget.Next }]`
-- anything the form doesn't fit stays a closure (`applyStats`, `updateBuffs`, ...: `docs/engine.md` # sides of a press)
+- what a gear does to buffs, gauges and the queue goes in `atCast`, `atHit` (on a bullet too), `atEnd` or `atStart` (of
+  combat): `{ when?, takes: [BUD], gives: [ECLIPSE], gains: { forte1: 30 }, plays: [Ping] }`, done in that order. a list of
+  them goes one after the other, each reading its `when` as its turn comes
+  - bare is the holder's own: `gives: [X]` is one stack, `[X, 15]` fifteen; `takes: [X]` is all of it, `[X, 1]` one stack.
+    elsewhere it is `toTeam(X, n?)`, `toEnemy`, `toNext` (`queueOutro`), `toQTE` (`queueQTE`), `fromTeam`, `fromEnemy`
+  - one declared further down the file, or the buff itself, is `() => X`
+  - each is the declared form of one hook (`updateBuffs`, `updateDebuffs`, `afterAction`, `combatStart`): a def with both
+    throws, and a `variant()` that sets either replaces the other
+- a buff that ends itself: `lostOn` a cast, `lostAfter` the press that ends it (both take a condition), `lostOnSwap`
+- anything the forms don't fit stays a closure (`applyStats`, `updateBuffs`, ...: `docs/engine.md` # sides of a press)
 - an inherent that applies only to specific actions = a buff added and removed on just those actions
 
 ## wording
@@ -177,7 +190,22 @@ whole press as it is cast (`RING_CONSUMED`'s spend)
   (`addStamina()` in the hook of what gives it)
 
 # sources
-## wuwalab
+the game's own code and data are the source of truth; everything else supports them. a supporting source is for finding
+where to look, for a cross-check and for what the game's data can't settle yet, which goes in `docs/kits.md` # gaps. where one
+disagrees with the game, dig until the difference is explained and keep the game's. the in-game text is support too: where
+it and the code differ, the kit does what the code does (`docs/kits.md` # where the game's code and its text differ)
+
+## the game (wuwa_extract)
+`C:/Users/Riley/Documents/python/wuwa_extract`: read its `CLAUDE.md`, README and `docs/` first. under `export/<build>/`:
+- `combat/frames/<slug>.json`: every skill's plays, with hits, priority, windows, blocks, gates and effects. `import/` is
+  written from it (# generated frames)
+- `combat/kits/<slug>/configkit.json`: damage rows (`RateLv[9]` the level-10 MV, `Energy` and `ElementPower` ×100,
+  `WeaknessLvl` the off-tune, `SpecialEnergy1`..`5` the gauges, `branches` the row a state picks), buffs (duration, stacks,
+  tags, effect), passives (what triggers one) and the in-game text of the kit and its Sequences
+- `decompile/cs/`: the client's C#, for how a rule works. name the class, buff or asset a finding rests on
+- an effect marked `server-only` runs on the server: the client holds its parameters alone, so how it runs is a gap
+
+## wuwalab (supporting)
 `https://api.wuwalab.com/api/app/characters/<slug>` (e.g. `.../characters/lynae`): stats, `abilities[*]` frames and hits,
 per-hit resources, buffs.
 - **forte there is raw points** (`abilities[*].on_cast_forte_N`, per-hit `hits[*].forte_N`), while
@@ -189,7 +217,7 @@ per-hit resources, buffs.
 - an all-zero resource there is missing, not zero; a Liberation's negative cast energy and an Outro's -100 concerto are
   the engine's own spends
 
-## iriscalcs
+## iriscalcs (supporting)
 `iriscalcs.moe/characters/<id>` is a client app; fetch its data the way `tools/iris/fetch_iris.py` does, never by
 hand. its `call(fn, data)` GETs `https://iriscalcs.moe/_serverFn/<fn id>?payload=<seroval JSON>` with a browser's
 headers (`HEADERS`: User-Agent, `x-tsr-serverFn: true`, `accept`, `Referer`, `sec-fetch-*`) — plain curl and
@@ -216,7 +244,7 @@ energy leaves out a Liberation's cost. `skills[*]` is one ability:
   gain/spend; `totals.onCast` its cast energy/concerto (×100 here); `cooldown` is seconds
 - `reach` says what a press follows (`after`), `swap: true` marks a swap-in press of its own
 
-## encore and nanoka
+## encore and nanoka (supporting)
 the CDN json below 404s now (ww.nanoka.cc is a client app). encore.moe carries the same game data:
 `https://api-v2.encore.moe/api/en/character/<id>`, `Skills[*].DamageList[*]` = one hit (`RateLv[9]`
 level-10 MV, `Energy` ×100, `ElementPower` = concerto ×100, `WeaknessLvl` ×10000 = off-tune) and
@@ -235,9 +263,10 @@ back empty.
 
 # frames
 every pressed action declares `endSkill`, its `chainFrame` where it has a window, its `breakPoint` where it has one, and its `bullets`; a field's own bullets and coordinated or response ones
-(OFF_FIELD-tagged, no `cast`) take neither length. read them off wuwalab, or, for a kit it lacks, off iriscalcs or a frame
-table the user pastes (the same columns). with none, list the nanoka row's bullets all at `endSkill` and add the press
-to `docs/kits.md` # placeholder frames. the engine field for each wuwalab one:
+(OFF_FIELD-tagged, no `cast`) take neither length. they come from the game's export (# generated frames). only a press it
+lacks is timed by hand, off wuwalab, iriscalcs or a frame table the user pastes (the same columns); with none, list the
+row's bullets all at `endSkill` and add the press to `docs/kits.md` # placeholder frames. the engine field for each, with
+wuwalab's name for a press timed by hand:
 
 - `chainFrame`, `breakPoint` and `endSkill` (`docs/transitions.md` # the window and the end) come from wuwa_extract's frame export
   (`export/<build>/combat/frames/`, its docs/framecount.md): `next`, `breakPoint` and `end`, `length` where a play has no `end`; a
@@ -249,7 +278,7 @@ to `docs/kits.md` # placeholder frames. the engine field for each wuwalab one:
   `chainFrame: undefined`, one with an `endSkill` of its own and no `stay` writes `fieldFrames: undefined`
 - one bullet per hit, never merged: its `hitFrame` = `hits[*].frame` and its `commitFrame` = `hits[*].commit_frame` (left
   out where the two agree). its mv/energy/concerto/offtune/forte are the kit's own totals shared out by wuwalab's per-hit
-  weights (the kit's numbers stay the source of truth)
+  weights (the game's damage rows win)
 - `timestop` / `motionStop` are `[start, end)` frame ranges: `time_stop_start`..`time_stop`
   (`motion_stop_start`..`motion_stop`), `end - start` frames from `start` (`[10, 100]` = 90). a table's `5-37F` tag is
   `[5, 37]`, a bare `122F` `[0, 122]`; a kit with neither writes `[0, n]` as a placeholder. a zero stop is left out
@@ -263,9 +292,9 @@ to `docs/kits.md` # placeholder frames. the engine field for each wuwalab one:
   no animation. a press with no priority there takes the usual one for its kind (below), held its whole length
 - `blocks.swap` = `no_swap` (`docs/transitions.md` # blocks), left out where it is 0 or no longer than the `timestop`. a
   kit wuwalab lacks takes its `motionStop`'s end
-- `cooldown: 60 * s` off the ability's `cooldown` (frames) or nanoka's "... Cooldown" row; two presses on one button share
+- `cooldown: 60 * s` off the ability's `cooldown` (frames) or the text's "... Cooldown" row; two presses on one button share
   a `new Cooldown({ frames })`
-- an effect's "once every Ns" that enhances a cast with its own nanoka entries (Suisui's Sky Over Water) is that cast's
+- an effect's "once every Ns" that enhances a cast with its own damage rows (Suisui's Sky Over Water) is that cast's
   own enhanced action drawing on a shared `new Cooldown({ frames })`, written into the rotation so the cooldown is
   enforced. an Intro's cooldown holds the handoff into it, never a wait row
 
@@ -317,8 +346,8 @@ and a kit action with no row keeps what it has: say which
 | echo cast | `docs/echoes.md` |
 
 # concerto
-a kit is done only when all three sources are read:
-1. per-hit `element_power`
+a kit is done only when all three places are read:
+1. per-hit `ElementPower` (nanoka's `element_power`)
 2. flat "Concerto Regen" rows in `skill.level[*]` — they *add* on top (5 hits ×2 + "Concerto Regen 20" = 30). most skills/liberations/intros get all their concerto here; forte circuits too. the row counts the shared
    Concerto below, so a kit writes the row less it: an Intro's 10 is all shared (none written), a Liberation's 20 too. bare "Concerto Regen" = the skill's main action, prefixed = that sub-action, "Extra …" = match on words. take the damage row from the *same* skill (MVs collide across skills) and require node/cast to match. regen only adds — a proposal that lowers a value is a mis-match
 3. skill/inherent *descriptions* (substitute `param` into `{0}` placeholders, grep Concerto) — put these in a buff via `addGain({ concerto: n })` from the hook the text names, never the action's own, so a re-sync can't overwrite them
@@ -338,7 +367,7 @@ the check: every rotation must reach 100 concerto or its outro can't fire.
 
 # beta kits
 Assumptions for a kit implemented from its text alone. Everything else still follows the sections above. Swap the
-predictions for real frames once wuwalab or a pasted table has them, and list each in `docs/kits.md` # gaps until then.
+predictions for the game's own numbers once a client has them (`publish.py --build beta`), and list each in `docs/kits.md` # gaps until then.
 
 - every action is `endSkill: 60`, whatever the text describes; an Outro with no animation of its own stays 0, as in the
   released kits

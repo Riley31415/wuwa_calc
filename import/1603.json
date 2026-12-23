@@ -53,5 +53,5 @@
   "1603801 AM_Stand1_Action03_QTE_RoleQuest": {"castPriority": 50, "endSkill": 333, "animPriority": {"0": 50}},
   "1603991 AM_Execute01": {"castPriority": 11, "endSkill": 90, "blocks": {"swap": 92}, "animPriority": {"0": 11}, "timestop": [0, 91], "motionStop": [0, 70]},
   "1603992 AM_Execute02": {"castPriority": 11, "endSkill": 90, "blocks": {"swap": 90}, "animPriority": {"0": 11}, "timestop": [0, 90], "motionStop": [0, 70]},
-  "1603992 AM_Excute02Guodu": {"castPriority": 11, "endSkill": 448, "animPriority": {"168": 11}}
+  "1603992 AM_Excute02Guodu": {"castPriority": 11, "endSkill": 419, "animPriority": {"139": 11}}
 }

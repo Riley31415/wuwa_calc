@@ -34,7 +34,7 @@ gaps are `docs/kits.md` # echoes and sonatas.
 
 # data
 a sonata's text and buffs, an echo's text and a weapon's rows are all in the client (`phantomfetter`, `phantomfettergroup`,
-`PhantomSkill`, `db_buff.db`), read with wuwa_extract: what they say wins over the sources below. a bonus "after releasing"
+`PhantomSkill`, `db_buff.db`), read with wuwa_extract: they are the source of truth, and the sources below only support them. a bonus "after releasing"
 a move comes once a cast, one on dealing damage once a hit, held to the row's `ExtraEffectCD`. a buff an Outro hands to the
 incoming resonator runs its full time, swapped out or not, unless its row is removed off field (`行为状态.逻辑状态.前台`).
 

@@ -2,11 +2,10 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Positi
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { applied, appliedByMe, appliedByMember, onAction, runningAction, currentTeam, isActive, currentMember, runningAnyOf, runningBullet, chainAs, previousPress, queue, queueOn, queueQTE, applyCurrent, applyEnemy, applyTeam, removeStack, consume, revokeEnemy, revokeCurrent, revokeTeam, stacksOf, stacksOfEnemy, isHeld, addGain, forte2, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { applied, appliedByMe, appliedByMember, onAction, runningAction, currentTeam, isActive, currentMember, chainAs, previousPress, queue, queueOn, queueQTE, applyCurrent, applyEnemy, consume, revokeEnemy, stacksOf, stacksOfEnemy, isHeld, forte2, addStatAs, addStat, frozenStacks, onBullet, atStacks, both, either, toEnemy, fromTeam, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, JUMP, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { SWAPIN_OPENER, SWAPIN } from "../../engine/def/markers.js";
-import { DODGE_GRANTS, DODGE_LACKS } from "../../engine/def/dodge.js";
 import { ActionField } from "../../engine/def/field.js";
 import { TUNE_BREAK } from "../../engine/def/tunebreak.js";
 import { GLACIO_CHAFE, GLACIO_CHAFE_ACTIONS, HAVOC_BANE, HEALS, OWN_CHAFE_RUNGS, inflictedBy } from "../../engine/def/status.js";
@@ -44,15 +43,11 @@ const INWARD_VISION_READY = new Buff({ name: "Hiyuki: Inward Vision Ready", lost
 const IAI_STANCE: Buff = new Buff({
   name: "Hiyuki: Iai Stance",
   lostOnSwap: true, lostWith: FORECLAIMED_SELF,
-  afterAction: () => {
-    if (runningAction(Iai) && forte2() < 100) revokeCurrent(IAI_STANCE);
-  },
+  lostAfter: () => runningAction(Iai) && forte2() < 100,
 });
 
 const IAI_PLAYING: Buff = new Buff({
-  afterAction: () => {
-    if (runningAction(Iai)) revokeCurrent(IAI_PLAYING);
-  },
+  lostAfter: () => runningAction(Iai),
 });
 
 const BA1 = hiyukiAction("Present Self 1", timed(FRAMES["1108001 AM_Attack01"],
@@ -73,9 +68,8 @@ const FrostSplinter = hiyukiAction("Frost Splinter: Present Self", timed(FRAMES[
 
 const UBA1 = hiyukiAction("Foreclaimed Self 1", timed(FRAMES["1108101 AM_AttackBurst01"],
     { cast: Cast.Basic, castPosition: Position.Grounded, holds: FORECLAIMED_SELF, lacks: IAI_STANCE,
-    type: Type.Liberation, bullets: [{ hit: 1, updateDebuffs: () => {
-  if (isHeld(SPRINGLESS_1)) applyEnemy(GLACIO_CHAFE, 1);
-} }] }));
+    type: Type.Liberation, bullets: [{ hit: 1, atHit: { when: () => isHeld(SPRINGLESS_1),
+      gives: [toEnemy(GLACIO_CHAFE)] } }] }));
 const FDC = hiyukiAction("Foreclaimed Self 2", timed(FRAMES["1108109 AM_AttackBurst02_LimitDodge"],
   { cast: Cast.DodgeCounter, holds: FORECLAIMED_SELF, type: Type.Liberation }));
 const UMA1 = hiyukiAction("Foreclaimed Self 1", timed(FRAMES["1108141 AM_AirAttack_Burst01"],
@@ -93,49 +87,37 @@ const UHA = hiyukiAction("Foreclaimed Self", timed(FRAMES["1108106 AM_AttackBurs
   { cast: Cast.Heavy, holds: FORECLAIMED_SELF, type: Type.Liberation }));
 const FHA = hiyukiAction("Bitterfrost: Foreclaimed Self", timed(FRAMES["1108107 AM_AttackBurst06Pro"],
   { cast: Cast.Heavy, endPosition: Position.Grounded, inputPriority: 1, minForte3: 3, holds: FORECLAIMED_SELF,
-  type: Type.Liberation, castForte3: -3, updateBuffs: () => applyCurrent(SNOWFORGED_BLADE, 1),
+  type: Type.Liberation, castForte3: -3, atCast: { gives: [() => SNOWFORGED_BLADE] },
   bullets: [{ hit: 9, ...CHAFE }] }));
 
 const Skill = hiyukiAction("Frostblight: Present Self", timed(FRAMES["1108011 AM_Skill01"],
-  { cast: Cast.Skill, holds: PRESENT_SELF, updateBuffs: () => applyCurrent(FROSTBLIGHT_ENHANCED,
-  1) }));
+  { cast: Cast.Skill, holds: PRESENT_SELF, atCast: { gives: [() => FROSTBLIGHT_ENHANCED] } }));
 const USKILL_CD = new Cooldown({ frames: 60 * 12, charges: 2 });
 const USkill1 = hiyukiAction("Frostblight: Jade Cleave", timed(FRAMES["1108111 AM_SkillBurst01"],
   { cast: Cast.Skill, castPosition: Position.Grounded, holds: FORECLAIMED_SELF, cooldown: USKILL_CD }));
 const USkill2 = hiyukiAction("Frostblight: Petalfall", timed([FRAMES["1108112 AM_SkillBurst02_Start"],
-  FRAMES["1108112 AM_SkillBurst02_End"]], { cast: Cast.Skill, castPosition: Position.Midair,
+  FRAMES["1108112 AM_SkillBurst02_End midair"]], { cast: Cast.Skill, castPosition: Position.Midair,
   endPosition: Position.Grounded, holds: FORECLAIMED_SELF, cooldown: USKILL_CD }));
 
 const Lib1 = hiyukiAction("Foreclaiming: Inward Vision", timed(FRAMES["1108031 AM_Burst01"], { cast: Cast.Liberation,
-    holds: INWARD_VISION_READY, castForte2: 50, resetForte2: true, updateBuffs: () => {
-    applyCurrent(FROSTHARDEN_IAI, 3);
-    revokeCurrent(PRESENT_SELF);
-    applyCurrent(FORECLAIMED_SELF, 1);
-  }, resetForte3: true, bullets: [{ hit: 1, updateDebuffs: () => {
+    holds: INWARD_VISION_READY, castForte2: 50, resetForte2: true, atCast: { takes: [PRESENT_SELF],
+        gives: [[() => FROSTHARDEN_IAI, 3], FORECLAIMED_SELF] }, resetForte3: true,
+        bullets: [{ hit: 1, updateDebuffs: () => {
         applyEnemy(GLACIO_CHAFE, 4);
         FROSTBIND.updateDebuffs();
       } }] }));
 const LIB2_CD = new Cooldown({ frames: 60 * 25 });
 const Lib2Tap = hiyukiAction("Foreclaiming: Blade Liberation", timed(FRAMES["1108131 AM_Burst02"],
     { cast: Cast.Liberation, holds: FORECLAIMED_SELF, cooldown: LIB2_CD, bullets: [{ hitFrame: 216, mv: 19881 },
-    { hitFrame: 270, mv: 79524 }], resetForte1: true, resetForte2: true, resetForte3: true, updateBuffs: () => {
-  revokeCurrent(FORECLAIMED_SELF);
-  applyCurrent(PRESENT_SELF, 1);
-} }));
+    { hitFrame: 270, mv: 79524 }], resetForte1: true, resetForte2: true, resetForte3: true,
+      atCast: { takes: [FORECLAIMED_SELF], gives: [PRESENT_SELF] } }));
 const Lib2Hold = hiyukiAction("Foreclaiming: Blade Liberation", timed(FRAMES["1108131 AM_Burst02"],
     { cast: Cast.Liberation, input: Input.LiberationHold, holds: FORECLAIMED_SELF, cooldown: LIB2_CD,
     bullets: [{ hitFrame: 216, mv: 19881 }, { hitFrame: 270, mv: 79524 }], resetForte1: true, resetForte2: true,
-    resetForte3: true, updateBuffs: () => {
-  revokeCurrent(FORECLAIMED_SELF);
-  applyCurrent(PRESENT_SELF, 1);
-} }));
+    resetForte3: true, atCast: { takes: [FORECLAIMED_SELF], gives: [PRESENT_SELF] } }));
 
 const FROSTEDGE = {
-  updateBuffs: () => {
-    revokeTeam(SNOWLIGHT_BLESSING);
-    applyCurrent(GLACIO_BITE_WINDOW, 1);
-    applyCurrent(FINE_SNOW_WINDOW, 1);
-  },
+  atCast: { takes: [fromTeam(() => SNOWLIGHT_BLESSING)], gives: [GLACIO_BITE_WINDOW, FINE_SNOW_WINDOW] },
 };
 const Intro = hiyukiAction("Frostedge: Present Self", timed(FRAMES["1108201 AM_SkillQte"], { lacks: FORECLAIMED_SELF,
   cast: Cast.Intro, type: Type.Liberation, ...FROSTEDGE, bullets: [{ hit: 1, ...CHAFE }] }));
@@ -147,9 +129,7 @@ const UIntro = hiyukiAction("Frostedge: Foreclaimed Self", timed(FRAMES["1108201
   bullets: [{ hit: 1, ...CHAFE }] }));
 const UBA2 = hiyukiAction("Foreclaimed Self 2", timed(FRAMES["1108102 AM_AttackBurst02"],
     { cast: Cast.Basic, inputPriority: 1, after: [UBA1, UHA, UIntro], holds: FORECLAIMED_SELF, type: Type.Liberation,
-    bullets: [{ hit: 1, updateDebuffs: () => {
-      if (isHeld(SPRINGLESS_2)) applyEnemy(GLACIO_CHAFE, 1);
-    } }] }));
+    bullets: [{ hit: 1, atHit: { when: () => isHeld(SPRINGLESS_2), gives: [toEnemy(GLACIO_CHAFE)] } }] }));
 const UBA3 = hiyukiAction("Foreclaimed Self 3", timed(FRAMES["1108103 AM_AttackBurst03"],
   { cast: Cast.Basic, inputPriority: 1, after: [UBA2, FDC, TUNE_BREAK], holds: FORECLAIMED_SELF, type: Type.Liberation,
   bullets: [{ hit: 5, ...CHAFE }] }));
@@ -168,31 +148,22 @@ const FineSnowBite = new Action("Glacio Bite - Fine Snow", {
   bullets: [{ hitFrame: 0, mv: 10200 }], field: FINE_SNOW,
 });
 
-const FROSTHARDEN_IAI = new Buff({ name: "Hiyuki: Frostharden Iai", maxStacks: 3 ,
-  updateBuffs: () => {
-    if (runningAction(Iai)) addGain({ forte3: 1 });
-  },
-  afterAction: () => { if (runningAction(Iai)) removeStack(FROSTHARDEN_IAI, 1); },
+const FROSTHARDEN_IAI: Buff = new Buff({ name: "Hiyuki: Frostharden Iai", maxStacks: 3 ,
+  atCast: { when: () => runningAction(Iai), gains: { forte3: 1 } },
+  atEnd: { when: () => runningAction(Iai), takes: [[() => FROSTHARDEN_IAI, 1]] },
 });
 
-const SNOWFORGED_BLADE = new Buff({ name: "Hiyuki: Snowforged Blade", maxStacks: 3 ,
-  applyStats: () => {
-    if (runningBullet(Lib2Hold, -1) || (runningBullet(Lib2Tap, -1) && frozenStacks() >= 3))
-      addStat(Stat.AddMv, 79524 * frozenStacks());
-  },
-  afterAction: () => {
-    if (runningAction(Lib2Hold) || (runningAction(Lib2Tap) && stacksOf(SNOWFORGED_BLADE) >= 3))
-      revokeCurrent(SNOWFORGED_BLADE);
-  },
+const SNOWFORGED_BLADE: Buff = new Buff({ name: "Hiyuki: Snowforged Blade", maxStacks: 3 ,
+  stats: [[Stat.AddMv, 79524]], perStack: true, when: either(onBullet(Lib2Hold, -1), both(onBullet(Lib2Tap, -1),
+    atStacks(3))),
+  lostAfter: () => runningAction(Lib2Hold) || runningAction(Lib2Tap) && stacksOf(SNOWFORGED_BLADE) >= 3,
 });
 
 const FROSTBLIGHT_ENHANCED = new Buff({
   name: "Hiyuki: Frostblight (Stage 3)",
   lostOnSwap: true,
-  updateBuffs: () => {
-    if (runningAction(BA3)) addGain({ forte1: 100 });
-  },
-  afterAction: () => { if (runningAction(BA3)) revokeCurrent(FROSTBLIGHT_ENHANCED); },
+  atCast: { when: onAction(BA3), gains: { forte1: 100 } },
+  lostAfter: onAction(BA3),
 });
 
 // The stacks are a bit set, not a count: 1, 2, 4 for each team slot that has paid, 8 for S3's free
@@ -242,7 +213,7 @@ const HY_S6_BITE = new Debuff({ name: "Hiyuki S6: Into a Night Without End (Glac
 
 const HY_INHERENT_2 = new Inherent({
   name: "Inherent: Ephemeral Realm",
-  combatStart: () => applyCurrent(SNOWFORGED_BLADE, 1),
+  atStart: { gives: [SNOWFORGED_BLADE] },
 });
 
 const HIYUKI_TALENTS = new Talent({
@@ -282,80 +253,68 @@ const LATE_BITE = new Debuff({
 const FORECLAIMED_HITS = new Set<Action>([UBA1, UBA2, UBA3, FBA4, FBA5, UHA, UMA1, UMA2, UMA3, FDC]);
 const SPRINGLESS_1 = new Buff({
   name: "Hiyuki S1: Springless (Stage 1)",
-  afterAction: () => { if (runningAction(UBA1)) revokeCurrent(SPRINGLESS_1); },
+  lostAfter: onAction(UBA1),
 });
 const SPRINGLESS_2 = new Buff({
   name: "Hiyuki S1: Springless (Stage 2)",
-  afterAction: () => { if (runningAction(UBA2)) revokeCurrent(SPRINGLESS_2); },
+  lostAfter: onAction(UBA2),
 });
 const HY_S1 = new Sequence({
   name: "Hiyuki S1: Springless",
-  applyStats: () => { if (runningAnyOf(FORECLAIMED_HITS)) addStat(Stat.MulMv, 120); },
+  stats: [[Stat.MulMv, 120]], when: onAction(FORECLAIMED_HITS),
   grants: [{ on: onAction(Lib1), buff: SPRINGLESS_1 }, { on: onAction(Lib1), buff: SPRINGLESS_2 }],
 });
 
-const FROSTHEART_SURGE = new Buff({
+const FROSTHEART_SURGE: Buff = new Buff({
   name: "Hiyuki S2: To Burn Cold in Silence", maxStacks: 2,
-  updateBuffs: () => {
-    if (runningAction(USkill1) || runningAction(USkill2)) addGain({ forte2: 50 });
-  },
-  afterAction: () => { if (runningAction(USkill1) || runningAction(USkill2)) removeStack(FROSTHEART_SURGE, 1); },
+  atCast: { when: onAction(USkill1, USkill2), gains: { forte2: 50 } },
+  atEnd: { when: onAction(USkill1, USkill2), takes: [[() => FROSTHEART_SURGE, 1]] },
 });
 const HY_S2 = new Sequence({
   name: "Hiyuki S2: To Burn Cold in Silence",
-  combatStart: () => { applyCurrent(SNOWFORGED_BLADE, 3); applyCurrent(FROSTHEART_SURGE, 2); },
-  applyStats: () => { if (runningAction(Iai)) addStat(Stat.MulMv, 125); },
+  atStart: { gives: [[SNOWFORGED_BLADE, 3], [FROSTHEART_SURGE, 2]] },
+  stats: [[Stat.MulMv, 125]], when: () => runningAction(Iai),
 });
 
 const HY_S3 = new Sequence({
   name: "Hiyuki S3: No Self, No Bound",
-  combatStart: () => applyCurrent(SNOW_RUST, 8),
-  applyStats: () => { if (runningAction(FrostSplinter) || runningAction(FHA)) addStat(Stat.MulMv, 160); },
+  atStart: { gives: [[SNOW_RUST, 8]] },
+  stats: [[Stat.MulMv, 160]], when: onAction(FrostSplinter, FHA),
 });
 
 const LIKE_REEDS_ON_TIDES = new Buff({ name: "Hiyuki S4: Like Reeds on Tides", duration: 60 * 30,
   stats: [[Stat.DmgBonus, 20]] });
 const HY_S4 = new Sequence({
   name: "Hiyuki S4: Like Reeds on Tides",
-  updateBuffs: () => {
-    if (runningAction(Skill) || runningAction(USkill1) || runningAction(USkill2)) {
-      applyTeam(LIKE_REEDS_ON_TIDES, 1);
-      applyCurrent(HEALS, 1);
-    }
-  },
+  atCast: { when: onAction(Skill, USkill1, USkill2), gives: [toTeam(LIKE_REEDS_ON_TIDES), HEALS] },
 });
 
 const HY_S5 = new Sequence({
   name: "Hiyuki S5: Vessel of Thousand Wishes",
-  applyStats: () => {
-    if (runningAction(Skill) || runningAction(USkill1) || runningAction(USkill2)) addStat(Stat.MulMv, 80);
-  },
+  stats: [[Stat.MulMv, 80]], when: onAction(Skill, USkill1, USkill2),
 });
 
 const HY_S6 = new Sequence({
   name: "Hiyuki S6: Into a Night Without End",
-  applyStats: () => {
-    if (runningAction(Lib1) || runningAction(Lib2Tap) || runningAction(Lib2Hold)) addStat(Stat.CritDmg, 500);
-  },
+  stats: [[Stat.CritDmg, 500]], when: onAction(Lib1, Lib2Tap, Lib2Hold),
 });
 
 const HY_SEQUENCES = [HY_S1, HY_S2, HY_S3, HY_S4, HY_S5, HY_S6];
 
 const Iai = hiyukiAction("Iai", timed(FRAMES["1108122 AM_AttackSp03"], { cast: Cast.Basic, inputPriority: 1,
     minForte2: 100, holds: IAI_STANCE, lacks: IAI_PLAYING, node: Node.Forte, type: Type.Liberation,
-    updateBuffs: () => applyCurrent(IAI_PLAYING, 1), bullets: [{ hit: 1, updateDebuffs: () => {
+    atCast: { gives: [IAI_PLAYING] }, bullets: [{ hit: 1, updateDebuffs: () => {
         if (isHeld(FROSTHARDEN_IAI)) applyEnemy(GLACIO_CHAFE, 3);
         FROSTBIND.updateDebuffs();
       } }] }));
 
 const IAI_FLASH = { castStamina: -2000, minForte2: 100, endSkill: 30, castPriority: 6, animPriority: { 0: 9 },
   after: [UBA1, UBA2, UBA3, FBA4, FBA5, UHA, UMA1, UMA2, UMA3, FDC, USkill1, USkill2, Iai, Intro, UIntro],
-  updateBuffs: () => applyCurrent(IAI_STANCE, 1) };
-const IaiFlash = hiyukiAction("Iai Stance", { cast: Cast.GroundDodge, castPosition: Position.Grounded, ...IAI_FLASH,
-  lacks: DODGE_LACKS, grants: DODGE_GRANTS });
+  atCast: { gives: [IAI_STANCE] } };
+const IaiFlash = hiyukiAction("Iai Stance", { cast: Cast.GroundDodge, castPosition: Position.Grounded, ...IAI_FLASH });
 const IaiAirFlash = hiyukiAction("Iai Stance", { cast: Cast.AirDodge, castPosition: Position.Midair, ...IAI_FLASH });
 const IaiHold = IaiFlash.onInput(Input.SkillHold, { castPosition: Position.Grounded, after: [USkill1, USkill2],
-  minForte2: 100, grants: undefined });
+  minForte2: 100 });
 const IaiAirHold = IaiAirFlash.onInput(Input.SkillHold, { castPosition: Position.Midair, after: [USkill1, USkill2],
   minForte2: 100 });
 Iai.setAfter([IaiFlash, IaiAirFlash, Iai]);
@@ -382,10 +341,7 @@ export const HIYUKI_RESONATOR = new Resonator({
   maxForte1: 300,
   maxForte2: 300,
   maxForte3: 3,
-  combatStart: () => {
-    applyEnemy(LATE_BITE, 1);
-    applyCurrent(PRESENT_SELF, 1);
-  },
+  atStart: { gives: [toEnemy(LATE_BITE), PRESENT_SELF] },
   updateBuffs: () => {
     const prev = previousPress();
     if (!prev || runningAction(Iai) || runningAction(IaiFlash) || runningAction(IaiAirFlash)) return;

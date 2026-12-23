@@ -1,7 +1,7 @@
 import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc, Sonata1pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
-import { isType, casting, currentMember, onType, onCast, onApplied, onInflict, both, queueOutro, applyCurrent, revokeCurrent, isHeld, wears, extendCurrent, stacksOf, applyTeam, addStat, getStat, frozenStacks } from "../engine/hooks/context.js";
+import { isType, currentMember, onType, onCast, onApplied, onInflict, both, applyCurrent, revokeCurrent, isHeld, wears, extendCurrent, stacksOf, applyTeam, addStat, getStat, atStacks, toNext, whileHeld } from "../engine/hooks/context.js";
 import { Cooldown } from "../engine/def/action.js";
 import { FUSION_BURST, HEALS, HP_LOSS, GLACIO_CHAFE, gainShield } from "../engine/def/status.js";
 import { TUNE_CONCORD_SHIFTING, TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
@@ -44,7 +44,7 @@ export const HYVATIA = new SummonEcho("Hyvatia", {
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [227, 234, 240, 246, 251, 258, 263, 276, 282, 287].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 2736,
     energy: 3 })),
-  updateBuffs: () => queueOutro(HYVATIA_HANDOFF),
+  atCast: { gives: [toNext(() => HYVATIA_HANDOFF)] },
 });
 
 export const HYVATIA_HANDOFF = new Buff({ name: "Hyvatia: Outro", duration: 60 * 15,
@@ -96,7 +96,7 @@ export const GLOMMOTH = new SummonEcho("Glommoth", {
   mainslot: GLOMMOTH_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 99, commitFrame: 0, mv: 27360,
     energy: 380 }],
-  updateBuffs: () => queueOutro(GLOMMOTH_HANDOFF),
+  atCast: { gives: [toNext(() => GLOMMOTH_HANDOFF)] },
 });
 export const GLOMMOTH_HANDOFF = new Buff({ name: "Glommoth: Outro", duration: 60 * 15,
   stats: [[Stat.DmgBonus, 12, Attribute.Glacio]] });
@@ -122,15 +122,10 @@ export const QUIET_SNOWFALL_GLACIO = new Buff({
   stats: [[Stat.DmgBonus, 10, Attribute.Glacio]],
 });
 
-export const SNOWFALL = new Buff({
+export const SNOWFALL: Buff = new Buff({
   name: "Wishes of Quiet Snowfall 5pc: Snowfall",
   duration: 60 * 15,
-  updateBuffs: () => {
-    if (casting(Cast.Outro)) {
-      revokeCurrent(SNOWFALL);
-      queueOutro(SNOWFALL_OUTRO);
-    }
-  },
+  atCast: { when: onCast(Cast.Outro), takes: [() => SNOWFALL], gives: [toNext(() => SNOWFALL_OUTRO)] },
   afterHit: () => {
     if (isType(Type.Liberation)) {
       revokeCurrent(SNOWFALL);
@@ -242,7 +237,7 @@ export const GILDED_REVELATION_5PC = new Sonata({
 export const GILDED_REVELATION_STACKS = new Buff({
   name: "Rite of Gilded Revelation 5pc", maxStacks: 3, duration: 60 * 5,
   stats: [[Stat.DmgBonus, 10, Attribute.Spectro]], perStack: true,
-  applyStats: () => { if (frozenStacks() >= 3 && casting(Cast.Liberation)) addStat(Stat.DmgBonus, 40, Type.Basic); },
+  pays: [{ when: both(atStacks(3), onCast(Cast.Liberation)), stats: [[Stat.DmgBonus, 40, Type.Basic]] }],
 });
 
 export const NEBULOUS_CANNON_MAINSLOT = new Mainslot({
@@ -284,7 +279,7 @@ export const TRICKSTER = new SummonEcho("Trickster", {
   mainslot: TRICKSTER_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 79, commitFrame: 0, mv: 27360,
     energy: 380 }],
-  updateBuffs: () => queueOutro(TRICKSTER_HANDOFF),
+  atCast: { gives: [toNext(() => TRICKSTER_HANDOFF)] },
 });
 export const TRICKSTER_HANDOFF = new Buff({
   name: "Trickster: Outro",
@@ -302,7 +297,7 @@ export const VOIDWING_MOTH = new TransformEcho("Voidwing Moth", {
   bullets: [{ hitFrame: 39, commitFrame: 20, mv: 40500, energy: 562 }],
   cooldown: 60 * 25,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo,
-  updateBuffs: () => queueOutro(VOIDWING_HANDOFF),
+  atCast: { gives: [toNext(() => VOIDWING_HANDOFF)] },
 });
 export const VOIDWING_HANDOFF = new Buff({ name: "Voidwing Moth: Outro", duration: 60 * 15,
   stats: [[Stat.BonusAtk, 12]] });
@@ -368,7 +363,7 @@ export const POLEMOS = new SummonEcho("Polemos", {
     ...[75, 81, 87, 93, 99, 105].map((f) => ({ hitFrame: f, commitFrame: 0, mv: 1094, energy: 15 })),
     { hitFrame: 134, commitFrame: 0, mv: 17784, energy: 247 },
   ],
-  updateBuffs: () => queueOutro(POLEMOS_HANDOFF),
+  atCast: { gives: [toNext(() => POLEMOS_HANDOFF)] },
 });
 export const POLEMOS_HANDOFF = new Buff({ name: "Polemos: Outro", duration: 60 * 15,
   stats: [[Stat.BonusAtk, 10]] });
@@ -382,12 +377,8 @@ export const THORNS_OF_AMBITION_5PC = new Sonata({
   name: "Thorns of Ambition 5pc",
   sonata2pc: THORNS_OF_AMBITION_2PC,
   grants: [{ on: onApplied(HEALS), buff: THORNS_TRUCE }, { on: onInflict(TUNE_CONCORD_SHIFTING), buff: THORNS_GREED }],
-  updateBuffs: () => {
-    if (!casting(Cast.Outro) || !isHeld(THORNS_TRUCE) || !isHeld(THORNS_GREED)) return;
-    revokeCurrent(THORNS_TRUCE);
-    revokeCurrent(THORNS_GREED);
-    queueOutro(THORNS_OF_AMBITION_HANDOFF);
-  },
+  atCast: { when: both(onCast(Cast.Outro), whileHeld(THORNS_TRUCE), whileHeld(THORNS_GREED)), takes: [THORNS_TRUCE,
+    THORNS_GREED], gives: [toNext(() => THORNS_OF_AMBITION_HANDOFF)] },
 });
 export const THORNS_OF_AMBITION_HANDOFF = new Buff({
   name: "Thorns of Ambition 5pc (outro)", lostOnSwap: true,

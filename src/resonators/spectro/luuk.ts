@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, currentCast, currentHit, runningAction, currentMember, previousPress, runningAnyOf, chainAs, applied, queue, applyCurrent, maxStackIncrease, revokeCurrent, stacksOfEnemy, applyEnemy, applyTeam, isHeld, stacksOf, lostOnSwap, forte1, addGain, addStat, getStat, frozenStacks, addStamina, STAMINA_MAX } from "../../engine/hooks/context.js";
+import { currentCast, currentHit, runningAction, currentMember, previousPress, runningAnyOf, chainAs, applied, applyCurrent, maxStackIncrease, revokeCurrent, stacksOfEnemy, applyEnemy, applyTeam, isHeld, stacksOf, lostOnSwap, forte1, addGain, addStat, getStat, addStamina, STAMINA_MAX, onAction, either, whileHeld, both, onCast, toEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, ActionGroup, Action, Cooldown, SWAP } from "../../engine/def/action.js";
 import { TUNE_STRAIN_SHIFTING, tuneBreak, midairBreak, applyStrain, TUNE_BREAK, TUNE_STRAIN_INTERFERED, TUNE_SHIFTABLE, strainPayout } from "../../engine/def/tunebreak.js";
@@ -52,7 +52,7 @@ const aureole = (next: Buff | null, impale: boolean) => ({
   },
 });
 const MDC = luukAction("Such is Light (Mid-Air)", timed(FRAMES["1510504 AM_Skill01_Normal_DodgeAttack"],
-  { cast: Cast.DodgeCounter, castPosition: Position.Midair, updateBuffs: () => revokeCurrent(IMPALE_READY) }));
+  { cast: Cast.DodgeCounter, castPosition: Position.Midair, atCast: { takes: [IMPALE_READY] } }));
 
 const SKILL_CD = new Cooldown({ frames: () => (isHeld(LK_S5) ? 60 * 6 : 60 * 8), charges: () => (isHeld(LK_S5) ? 3
   : 2) });
@@ -73,22 +73,22 @@ const BA4 = luukAction("Such is Light 4", timed(FRAMES["1510004 AM_Attack04"], {
   ...ARM_AUREOLE, cast: Cast.Basic }));
 const Glare = luukAction("Aureole of Execution: Glare", timed(firstHits(1, FRAMES["1510304 AM_Weapon02_Skill02"]),
   { cast: Cast.Skill, type: Type.Basic, inputPriority: 1, holds: GLARE_READY,
-  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(GAVEL_READY, 1) }], ...aureole(null, false) }));
+  bullets: [{ hit: 1, atHit: { gives: [GAVEL_READY] } }], ...aureole(null, false) }));
 
 const MA1 = luukAction("Such is Light 1", timed(FRAMES["1510101 AM_Weapon01_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Midair, lacks: IMPALE_READY }));
 const GoldenImpale = luukAction("Golden Impale", timed(FRAMES["1510601 AM_Skill01_Normal 5f7e078f"],
   { cast: Cast.Skill, input: Input.Basic, inputPriority: 11, holds: IMPALE_READY, cooldown: undefined,
-    updateBuffs: () => revokeCurrent(IMPALE_READY), type: Type.Basic }));
+    atCast: { takes: [IMPALE_READY] }, type: Type.Basic }));
 const IchorDeposit = luukAction("Skill - Ichor Deposit", { endSkill: 0, node: Node.Skill, type: Type.Basic,
   bullets: [{ hitFrame: 0, mv: 15345 }]});
 
-const Gavel = luukAction("Gavel of Earthshaker", timed(FRAMES["1510305 AM_Weapon01_Attack04_End"],
+const Gavel = luukAction("Gavel of Earthshaker", timed(FRAMES["1510305 AM_Weapon01_Attack04_End midair"],
   { cast: Cast.Basic, inputPriority: 11, castPosition: Position.Midair, holds: GAVEL_READY,
       endPosition: Position.Grounded, node: Node.Forte, updateBuffs: () => {
     revokeCurrent(GAVEL_READY);
     addStamina(STAMINA_MAX);
-  }, updateDebuffs: () => queue(IchorDeposit) }));
+  }, atHit: { plays: [IchorDeposit] } }));
 
 const IchorBlade = luukAction("Forte - Ichor Blade", { endSkill: 357, node: Node.Forte, type: Type.Basic,
   scaling: Scaling.Fixed, bullets: [
@@ -130,7 +130,7 @@ const IchorBlade = luukAction("Forte - Ichor Blade", { endSkill: 357, node: Node
 
 const Liberation = luukAction("Rewritten in Winter's Margins", timed(FRAMES["1510801 AM_Burst01"],
   { cast: Cast.Liberation, endPosition: Position.Midair, type: Type.Basic,
-    updateBuffs: () => revokeCurrent(GAVEL_READY) }));
+    atCast: { takes: [GAVEL_READY] } }));
 
 const Intro = luukAction("Before Injection of Dawn", timed(FRAMES["1510701 AM_QTE"], {
   endPosition: Position.Midair, cast: Cast.Intro, ...STRAIN,
@@ -144,13 +144,13 @@ const MA3 = luukAction("Scythe: Dissection 3", timed(FRAMES["1510103 AM_Weapon01
   { inputPriority: 1, after: [MA2, MA2R], castPosition: Position.Midair, cast: Cast.Basic, ...ARM_AUREOLE }));
 const MA3R = luukAction("Scythe: Resection 3", timed(FRAMES["1510112 AM_Weapon02_Attack02"], { input: Input.Jump,
   after: [MA2, MA2R], castPosition: Position.Midair, cast: Cast.Basic, ...STRAIN, ...ARM_AUREOLE }));
-const MA4 = luukAction("Such is Light 4 Plunge", timed(FRAMES["1510401 AM_AirAttack_End"],
+const MA4 = luukAction("Such is Light 4 Plunge", timed(FRAMES["1510401 AM_AirAttack_End midair"],
   { cast: Cast.Basic, inputPriority: 1, castPosition: Position.Midair, after: [MA3, MA3R],
     endPosition: Position.Grounded }));
 const MA4Hold = MA4.onInput(Input.BasicHold, { castPosition: Position.Midair });
 const Outro = luukAction("Bow to the Last Light", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [{ hitFrame: 0, mv: 50000 }],
-  updateBuffs: () => applyCurrent(GOLDEN_RULE)
+  atCast: { gives: [() => GOLDEN_RULE] }
 });
 
 const MIDAIR_CYCLE = new Set<Action>([MA1, MA2, MA3, MA2R, MA3R]);
@@ -171,26 +171,20 @@ const AUREATE_JUDGE = new Buff({
     if (hit.forte1 > 0) addGain({ forte1: -hit.forte1 });
     if ((isAureole() || runningAction(Gavel)) && hit.index === 0) addGain({ offtune: 25200 });
   },
-  applyStats: () => {
-    if (isAureole() || runningAction(Gavel)) addStat(Stat.MulMv, 110);
-    if (runningAction(IchorDeposit)) addStat(Stat.MulMv, 110);
-  },
+  pays: [{ when: either(isAureole, onAction(Gavel)), stats: [[Stat.MulMv, 110]] }, { when: onAction(IchorDeposit),
+    stats: [[Stat.MulMv, 110]] }],
 });
 
 const ENDNOTES = new Buff({
   name: "Luuk: Endnotes on the Endgame", maxStacks: 3,
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 25 * frozenStacks()); },
-  updateBuffs: () => lostOnSwap(),
-  afterAction: () => { if (runningAction(Liberation)) revokeCurrent(ENDNOTES); },
+  stats: [[Stat.MulMv, 25]], perStack: true, when: onAction(Liberation),
+  lostOnSwap: true,
+  lostAfter: onAction(Liberation),
 });
 
-const GOLDEN_RULE = new Buff({
+const GOLDEN_RULE: Buff = new Buff({
   name: "Luuk: Golden Rule",
-  updateBuffs: () => {
-    if (!casting(Cast.Intro)) return;
-    addGain({ forte1: 20000, concerto: 1200 });
-    revokeCurrent(GOLDEN_RULE);
-  },
+  atCast: { when: onCast(Cast.Intro), takes: [() => GOLDEN_RULE], gains: { forte1: 20000, concerto: 1200 } },
 });
 
 const UNCAUSED_DIAGNOSIS_ATK = new Buff({
@@ -269,12 +263,12 @@ const midAir = (): boolean => runningAction(MA1) || runningAction(MA2) || runnin
 
 const LK_S1 = new Sequence({
   name: "Luuk S1: Gold Kindled in Ash",
-  applyStats: () => { if (midAir()) addStat(Stat.DmgBonus, 150); },
+  stats: [[Stat.DmgBonus, 150]], when: midAir,
 });
 
 const LK_S2 = new Sequence({
   name: "Luuk S2: Avalanche Roaring in Eyes",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 60); },
+  stats: [[Stat.MulMv, 60]], when: onAction(Liberation),
   readsStats: [Stat.TBB],
   lateConvertStats: () => {
     if (stacksOfEnemy(TUNE_STRAIN_INTERFERED) > 0)
@@ -284,10 +278,8 @@ const LK_S2 = new Sequence({
 
 const LK_S3 = new Sequence({
   name: "Luuk S3: Spine Tempered by Golden Rain",
-  applyStats: () => {
-    if (!isHeld(AUREATE_JUDGE)) return;
-    if (isAureole() || runningAction(Gavel) || runningAction(IchorDeposit)) addStat(Stat.MulMv, 136);
-  },
+  stats: [[Stat.MulMv, 136]], when: both(whileHeld(AUREATE_JUDGE), either(isAureole, onAction(Gavel),
+    onAction(IchorDeposit))),
 });
 
 const PULSE_UNDER_RIME = new Buff({ name: "Luuk S4: Pulse Thrumming Under Rime", duration: 60 * 20,
@@ -299,17 +291,14 @@ const LK_S4 = new Sequence({
 
 const LK_S5 = new Sequence({
   name: "Luuk S5: Through the Stillness of Snowstorm",
-  applyStats: () => {
-    if (runningAction(Intro) || runningAction(Outro)) addStat(Stat.DmgBonus, 80);
-    if (runningAction(Skill)) addStat(Stat.MulMv, 50);
-  },
+  pays: [{ when: onAction(Intro, Outro), stats: [[Stat.DmgBonus, 80]] }, { when: onAction(Skill),
+    stats: [[Stat.MulMv, 50]] }],
 });
 
 const DAWN_UNFURLING = new Buff({
   name: "Luuk S6: Dawn Unfurling over Frostlands",
   duration: 60 * 25,
   applyStats: () => {
-    // unknown if it stacks with strain?
     if (isAureole() || runningAction(IchorDeposit) || runningAction(Gavel)) addStat(Stat.DamageReduce, -30);
   },
 });
@@ -317,10 +306,8 @@ const LK_S6 = new Sequence({
   name: "Luuk S6: Dawn Unfurling over Frostlands",
   combatStart: () => maxStackIncrease(TUNE_STRAIN_INTERFERED, 2),
   hitGlobal: () => { if (runningAction(TUNE_BREAK)) applyCurrent(DAWN_UNFURLING, 1); },
-  afterAction: () => {
-    if (currentCast().bullets.length > 0 && stacksOfEnemy(TUNE_STRAIN_INTERFERED) > 0)
-      applyEnemy(TUNE_STRAIN_INTERFERED, 2);
-  },
+  atEnd: { when: () => currentCast().bullets.length > 0 && stacksOfEnemy(TUNE_STRAIN_INTERFERED) > 0,
+    gives: [toEnemy(TUNE_STRAIN_INTERFERED, 2)] },
   applyStats: () => {
     if (runningAction(Liberation)) addStat(Stat.DmgBonus, Math.min(120, 40 * stacksOf(ENDNOTES)));
   },

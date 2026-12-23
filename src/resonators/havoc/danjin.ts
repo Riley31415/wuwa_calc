@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Positio
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, onAction, runningAction, currentHit, queueQTE, applyCurrent, applyTeam, applyEnemy, revokeCurrent, revokeTeam, isHeld, stacksOfEnemy, addGain, forte1, addStat } from "../../engine/hooks/context.js";
+import { casting, onAction, runningAction, currentHit, applyCurrent, revokeCurrent, isHeld, addGain, forte1, enemyHas, toEnemy, toQTE, not, fromTeam, onCast, whileHeld, both, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action } from "../../engine/def/action.js";
 import { tuneBreak, SWORD_BREAK } from "../../engine/def/tunebreak.js";
@@ -24,21 +24,15 @@ function danjinAction(id: string, def: object): Action {
 
 const EROSION_READY: Buff = new Buff({
   name: "Danjin: Crimson Erosion Ready",
-  updateBuffs: () => {
-    if (casting(Cast.TuneBreak)) return;
-    if (!runningAction(BA2) && !runningAction(DC) && !runningAction(Intro) && !runningAction(CrimsonErosion1))
-      revokeCurrent(EROSION_READY);
-  },
+  lostOn: () => !casting(Cast.TuneBreak) && !runningAction(BA2) && !runningAction(DC) && !runningAction(Intro) &&
+    !runningAction(CrimsonErosion1),
 });
 const SANGUINE_READY: Buff = new Buff({
   name: "Danjin: Sanguine Pulse Ready",
-  updateBuffs: () => {
-    if (casting(Cast.TuneBreak)) return;
-    if (!runningAction(BA3) && !runningAction(SanguinePulse1) && !runningAction(SanguinePulse2))
-      revokeCurrent(SANGUINE_READY);
-  },
+  lostOn: () => !casting(Cast.TuneBreak) && !runningAction(BA3) && !runningAction(SanguinePulse1) &&
+    !runningAction(SanguinePulse2),
 });
-const READY_EROSION = { updateBuffs: () => applyCurrent(EROSION_READY, 1) };
+const READY_EROSION = { atCast: { gives: [EROSION_READY] } };
 
 const MA = danjinAction("Execution Plunge", timed(FRAMES["1602021 AM_AirAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
@@ -50,21 +44,20 @@ const CarmineGleam = danjinAction("Carmine Gleam", timed(FRAMES["1602200 AM_NewS
 
 const Chaoscleave = danjinAction("Chaoscleave", timed(FRAMES["1602101 AM_Burst_Attack02"],
   { cast: Cast.Heavy, inputPriority: 11, minForte1: 60, node: Node.Forte, castEnergy: 0,
-  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+  bullets: [{ hit: 1, atHit: { gives: [HEALS] } }] }));
 const Scatterbloom = danjinAction("Scatterbloom", timed(FRAMES["1602102 AM_Burst_Attack03"],
   { cast: Cast.Heavy, input: Input.Basic, inputPriority: 10, after: [Chaoscleave], node: Node.Forte }));
 const FullChaoscleave = danjinAction("Chaoscleave (Full Energy)", timed(FRAMES["1602103 AM_Burst_Attack02_FallPower"],
   { cast: Cast.Heavy, inputPriority: 12, minForte1: 120, node: Node.Forte,
-  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+  bullets: [{ hit: 1, atHit: { gives: [HEALS] } }] }));
 
 const BA1 = danjinAction("Execution 1", timed(FRAMES["1602001 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded }));
 const BA2 = danjinAction("Execution 2", timed(FRAMES["1602002 AM_Attack02"], { inputPriority: 1, after: [BA1],
   cast: Cast.Basic, ...READY_EROSION }));
 const BA3 = danjinAction("Execution 3", timed(FRAMES["1602003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
-  after: [BA2], updateBuffs: () => applyCurrent(SANGUINE_READY, 1) }));
+  after: [BA2], atCast: { gives: [SANGUINE_READY] } }));
 
-// NOTE 40.5 forte for sanguine pulse 123, not sure on individual
 const SanguinePulse1 = danjinAction("Sanguine Pulse 1", timed(FRAMES["1602204 AM_NewSkill03_1"],
   { cast: Cast.Skill, inputPriority: 1, after: [BA3], holds: SANGUINE_READY }));
 const SanguinePulse2 = danjinAction("Sanguine Pulse 2", timed(FRAMES["1602205 AM_NewSkill03_2"],
@@ -84,14 +77,14 @@ const CrimsonErosion1 = danjinAction("Crimson Erosion 1", timed(FRAMES["1602202 
   { cast: Cast.Skill, inputPriority: 1, after: [BA2, DC, Intro], holds: EROSION_READY }));
 const CrimsonErosion2 = danjinAction("Crimson Erosion 2", timed(FRAMES["1602203 AM_NewSkill02_2"],
   { cast: Cast.Skill, inputPriority: 1, after: [CrimsonErosion1], holds: EROSION_READY,
-  bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(INCINERATING_WILL, 1) }] }));
+  bullets: [{ hit: 1, atHit: { gives: [toEnemy(() => INCINERATING_WILL)] } }] }));
 const Outro = danjinAction("Duality", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(DANJIN_OUTRO)
+  atCast: { gives: [toQTE(() => DANJIN_OUTRO)] }
 });
 
 const INCINERATING_WILL = new Debuff({
   name: "Danjin: Incinerating Will", duration: 60 * 12,
-  applyStats: () => { if (isHeld(DANJIN_RESONATOR)) addStat(Stat.DmgBonus, 20); },
+  stats: [[Stat.DmgBonus, 20]], when: () => isHeld(DANJIN_RESONATOR),
 });
 
 const OVERFLOW = new Buff({
@@ -106,9 +99,9 @@ const DJ_INHERENT_OVERFLOW = new Inherent({
 
 const CRIMSON_LIGHT = new Buff({
   name: "Inherent: Crimson Light",
-  applyStats: () => { if (runningAction(CrimsonErosion1)) addStat(Stat.DmgBonus, 20); },
+  stats: [[Stat.DmgBonus, 20]], when: onAction(CrimsonErosion1),
   updateDebuffs: () => { if (runningAction(CrimsonErosion1)) addGain({ forte1: currentHit().forte1 }); },
-  updateBuffs: () => { if (!runningAction(CrimsonErosion1)) revokeCurrent(CRIMSON_LIGHT); },
+  lostOn: not(onAction(CrimsonErosion1)),
 });
 const DJ_INHERENT_CRIMSON_LIGHT = new Inherent({
   name: "Inherent: Crimson Light",
@@ -154,14 +147,12 @@ const DJ_S1_STACKS = new Buff({
 });
 const DJ_S1 = new Sequence({
   name: "Danjin S1: Crimson Heart of Justice",
-  updateDebuffs: () => {
-    if (stacksOfEnemy(INCINERATING_WILL) > 0) applyCurrent(DJ_S1_STACKS, 1);
-  },
+  atHit: { when: enemyHas(INCINERATING_WILL), gives: [DJ_S1_STACKS] },
 });
 
 const DJ_S2 = new Sequence({
   name: "Danjin S2: Dusted Mirror",
-  applyStats: () => { if (stacksOfEnemy(INCINERATING_WILL)) addStat(Stat.DmgBonus, 20); },
+  stats: [[Stat.DmgBonus, 20]], when: enemyHas(INCINERATING_WILL),
 });
 
 const DJ_S3 = new Sequence({
@@ -187,15 +178,15 @@ const DJ_S5 = new Sequence({
   stats: [[Stat.DmgBonus, 30, Attribute.Havoc]],
 });
 
-const DJ_S6_TEAM = new Buff({
+const DJ_S6_TEAM: Buff = new Buff({
   name: "Danjin S6: Bloodied Jade",
   duration: 60 * 20,
   stats: [[Stat.BonusAtk, 20]],
-  afterAction: () => { if (casting(Cast.Intro) && isHeld(DANJIN_RESONATOR)) revokeTeam(DJ_S6_TEAM); },
+  atEnd: { when: both(onCast(Cast.Intro), whileHeld(DANJIN_RESONATOR)), takes: [fromTeam(() => DJ_S6_TEAM)] },
 });
 const DJ_S6 = new Sequence({
   name: "Danjin S6: Bloodied Jade",
-  updateBuffs: () => { if (runningAction(Chaoscleave) || runningAction(FullChaoscleave)) applyTeam(DJ_S6_TEAM, 1); },
+  atCast: { when: onAction(Chaoscleave, FullChaoscleave), gives: [toTeam(DJ_S6_TEAM)] },
 });
 
 const BA123 = new ActionGroup([BA1, BA2, BA3]);

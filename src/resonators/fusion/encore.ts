@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Input, Node, Scaling, 
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { onAction, runningAction, onCast, applyCurrent, revokeCurrent, isHeld, addGain, addStat } from "../../engine/hooks/context.js";
+import { onAction, runningAction, onCast, isHeld } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, ActionGroup, Action } from "../../engine/def/action.js";
 import { LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER, WHISPERS_OF_SIRENS } from "../../weapons/rectifier.js";
@@ -36,7 +36,7 @@ const CloudyFrenzy = encoreAction("Cloudy Frenzy", timed(FRAMES["1203312 AM_Skil
 
 const COSMOS_RAVE = new Buff({
   name: "Encore: Cosmos Rave", duration: 60 * 10,
-  afterAction: () => { if (runningAction(FHA)) revokeCurrent(COSMOS_RAVE); },
+  lostAfter: () => runningAction(FHA),
 });
 
 const BA1 = encoreAction("Wooly Attack 1", timed(FRAMES["1203001 AM_Attack01"],
@@ -54,7 +54,7 @@ const WoolyStrike = encoreAction("Wooly Strike", timed(FRAMES["1203901 AM_Skill0
 const RAVE = {};
 
 const Liberation = encoreAction("Cosmos Rave", timed(FRAMES["1203300 AM_Burst01"], { cast: Cast.Liberation,
-  updateBuffs: () => applyCurrent(COSMOS_RAVE, 1) }));
+  atCast: { gives: [COSMOS_RAVE] } }));
 
 const UBA1 = encoreAction("Cosmos: Frolicking 1", timed(FRAMES["1203301 AM_Burst_Attack01"],
   { castPosition: Position.Grounded, holds: COSMOS_RAVE, ...RAVE, node: Node.Liberation, cast: Cast.Basic }));
@@ -86,13 +86,13 @@ const WOOLIES_CHEER_DANCE = new Buff({
 });
 const EN_INHERENT_2 = new Inherent({
   name: "Inherent: Woolies Cheer Dance",
-  updateBuffs: () => { if (runningAction(Skill1) || runningAction(USkill)) applyCurrent(WOOLIES_CHEER_DANCE, 1); },
+  atCast: { when: onAction(Skill1, USkill), gives: [WOOLIES_CHEER_DANCE] },
 });
 
 const ANGRY_COSMOS = new Buff({
   name: "Inherent: Angry Cosmos", duration: 60 * 10,
   stats: [[Stat.DmgBonus, 10]],
-  afterAction: () => { if (runningAction(FHA)) revokeCurrent(ANGRY_COSMOS); },
+  lostAfter: onAction(FHA),
 });
 const EN_INHERENT_1 = new Inherent({
   name: "Inherent: Angry Cosmos",
@@ -110,12 +110,12 @@ const S1 = new Sequence({
 
 const S2 = new Sequence({
   name: "Encore S2",
-  updateDebuffs: () => { if (runningAction(Skill2)) addGain({ energy: 1000 }); },
+  atHit: { when: onAction(Skill2), gains: { energy: 1000 } },
 });
 
 const S3 = new Sequence({
   name: "Encore S3",
-  applyStats: () => { if (runningAction(CloudyFrenzy) || runningAction(FHA)) addStat(Stat.MulMv, 40); },
+  stats: [[Stat.MulMv, 40]], when: onAction(CloudyFrenzy, FHA),
 });
 
 const S4_TEAM = new Buff({

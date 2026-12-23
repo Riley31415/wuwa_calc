@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { appliedByMember, currentHit, currentMember, currentTeam, isActive, currentCast, runningAction, runningAnyOf, queue, addBuff, applyCurrent, applyTeam, isHeld, removeStack, revokeCurrent, stacksOf, stacksOfTeam, addGain, forte1, forte2, addStatAs, addStat, getStat, maxStackIncrease, dropMaxStackIncrease, applied, applyEnemy, stacksOfEnemy } from "../../engine/hooks/context.js";
+import { appliedByMember, currentHit, currentMember, currentTeam, isActive, currentCast, runningAction, runningAnyOf, queue, addBuff, applyCurrent, applyTeam, isHeld, removeStack, revokeCurrent, stacksOf, addGain, forte1, forte2, addStatAs, addStat, getStat, maxStackIncrease, dropMaxStackIncrease, applied, applyEnemy, stacksOfEnemy, teamHas, onAction, whileHeld, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -67,11 +67,8 @@ const MA = lucielleAction("Rod Technique Plunge", timed(FRAMES["1513601 AM_DownA
 const QuickDrawFlash = lucielleAction("Quick Draw: Flash", timed(FRAMES["1513201 AM_Attack_Hold01_End"],
   { cast: Cast.Heavy, input: Input.None }));
 const QuickDrawPerfect = lucielleAction("Quick Draw: Perfect", timed(FRAMES["1513201 AM_Attack_Hold01_End03"],
-  { cast: Cast.Heavy, input: Input.None, updateBuffs: () => {
-    if (!isHeld(QUICK_DRAW_DUEL)) return;
-    revokeCurrent(QUICK_DRAW_DUEL);
-    queue(QuickDrawDuel);
-  } }));
+  { cast: Cast.Heavy, input: Input.None, atCast: { when: () => isHeld(QUICK_DRAW_DUEL), takes: [() => QUICK_DRAW_DUEL],
+    plays: [() => QuickDrawDuel] } }));
 const QuickDrawOvercharge = lucielleAction("Quick Draw: Overcharge", timed(FRAMES["1513201 AM_Attack_Hold01_End02"],
   { cast: Cast.Heavy, castPosition: Position.Grounded }));
 
@@ -85,22 +82,21 @@ const WAVE_INPUTS = [Input.Skill, Input.SkillHold, Input.Basic, Input.BasicHold]
 const WC1 = lucielleAction("Wave Chaser 1", timed(FRAMES["1513103 AM_Attack03_Sp"],
   { cast: Cast.Basic, input: [Input.Skill, Input.SkillHold], inputPriority: 1, holds: STORM, scaling: Scaling.Hp,
     node: Node.Forte, bullets: [{ hit: 1, updateDebuffs: () => restoreHeartforge(true) }],
-    updateBuffs: () => applyCurrent(WAVE_FORM, 1) }));
+    atCast: { gives: [WAVE_FORM] } }));
 const WC2 = lucielleAction("Wave Chaser 2", timed(FRAMES["1513104 AM_Attack04"], { cast: Cast.Basic, input: WAVE_INPUTS,
   inputPriority: 2, after: [WC1, DODGE], holds: WAVE_FORM, scaling: Scaling.Hp, node: Node.Forte,
-  bullets: [{ hit: 1, updateDebuffs: () => restoreHeartforge(true) }], updateBuffs: () => applyCurrent(WAVE_FORM,
-  1) }));
+  bullets: [{ hit: 1, updateDebuffs: () => restoreHeartforge(true) }], atCast: { gives: [WAVE_FORM] } }));
 const WC3 = lucielleAction("Wave Chaser 3", timed(FRAMES["1513105 AM_Attack05"], { cast: Cast.Basic, input: WAVE_INPUTS,
   inputPriority: 2, after: [WC2], holds: STORM, scaling: Scaling.Hp, node: Node.Forte,
   bullets: [{ hit: 1, updateDebuffs: () => restoreHeartforge(false) },
-  { at: "forte2", updateDebuffs: () => restoreHeartforge(true) }], updateBuffs: () => revokeCurrent(WAVE_FORM) }));
+  { at: "forte2", updateDebuffs: () => restoreHeartforge(true) }], atCast: { takes: [WAVE_FORM] } }));
 const WC1InForm = WC1.onInput([Input.Basic, Input.BasicHold], { inputPriority: 1, holds: [STORM, WAVE_FORM] });
 const WC1Chained = WC1.onInput([Input.Basic, Input.BasicHold], { inputPriority: 1, after: [Skill, WC3], holds: STORM,
   lacks: WAVE_FORM });
 const WAVE_CHASER = new Set<Action>([WC1, WC2, WC3]);
 const Shock = lucielleAction("Moby Jr.'s Shock", timed([FRAMES["1513304 AM_Skill03_Start"],
   FRAMES["1513304 AM_Skill03_End"]], { cast: Cast.Basic, input: Input.Jump, holds: WAVE_FORM, node: Node.Forte,
-  updateBuffs: () => revokeCurrent(WAVE_FORM) }));
+  atCast: { takes: [WAVE_FORM] } }));
 
 const Liberation = lucielleAction("Reel in the Big One", timed(FRAMES["1513401 AM_Burst01 3930f229"],
     { minForte2: 4, cast: Cast.Liberation, scaling: Scaling.Hp, bullets: [{ at: "forte2", updateDebuffs: () => {
@@ -127,7 +123,7 @@ const Liberation = lucielleAction("Reel in the Big One", timed(FRAMES["1513401 A
 
 const LiberationWatch = Liberation.onInput(Input.Liberation, { holds: WATCH_AT_STORMS_END, inputPriority: 1 });
 
-const Intro = lucielleAction("High Noon", timed(FRAMES["1513501 AM_Skill_QTE"], { cast: Cast.Intro, castConcerto: 200,
+const Intro = lucielleAction("High Noon", timed(FRAMES["1513501 AM_Skill_QTE"], { cast: Cast.Intro,
     updateBuffs: () => {
     forge(50);
     revokeCurrent(WAVE_FORM);
@@ -144,11 +140,8 @@ const Outro = lucielleAction("Justice Calls", { cast: Cast.Outro, endSkill: 0,
 const MOBY_AID_FIELD = new ActionField("Lucielle: Moby Jr.'s Aid");
 const MobyAid = lucielleAction("Outro - Moby Jr.'s Aid", {
   endSkill: 0, field: MOBY_AID_FIELD,
-  type: Type.Outro, bullets: [{ hitFrame: 0, mv: 1989, updateDebuffs: () => {
-    if (!stacksOf(WATCH)) return;
-    removeStack(WATCH, 5355);
-    applyCurrent(HEALS, 1);
-  } }],
+  type: Type.Outro, bullets: [{ hitFrame: 0, mv: 1989, atHit: { when: whileHeld(WATCH), takes: [[WATCH, 5355]],
+    gives: [HEALS] } }],
 });
 
 const ChamberedConcord = lucielleAction("Chambered Round", {
@@ -205,17 +198,13 @@ const REEL_IN_READY = new Buff({ name: "Lucielle: Reel-In Ready", duration: 60 *
   stats: [[Stat.OfftuneBuildup, 50]] });
 const heartforge = (name: string): Buff => new Buff({
   name, duration: 60 * 30,
-  applyStats: () => { if (stacksOfTeam(REEL_IN_READY)) addStat(Stat.BonusAtk, 20); },
+  stats: [[Stat.BonusAtk, 20]], when: teamHas(REEL_IN_READY),
 });
 const SYNCHRONY = heartforge("Lucielle: Heartforge - Synchrony");
 const PURSUIT = heartforge("Lucielle: Heartforge - Pursuit");
 const AMBUSH = new Buff({
   name: "Lucielle S2: Heartforge - Ambush", duration: 60 * 30,
-  applyStats: () => {
-    if (!stacksOfTeam(REEL_IN_READY)) return;
-    addStat(Stat.CritDmg, 40);
-    addStat(Stat.OfftuneBuildup, 20);
-  },
+  stats: [[Stat.CritDmg, 40], [Stat.OfftuneBuildup, 20]], when: teamHas(REEL_IN_READY),
 });
 
 function heartforgeGrants(): void {
@@ -252,7 +241,7 @@ const QuickDrawDuel = lucielleAction("Heavy - Quick Draw: Perfect (S1)", {
 });
 const LU_S1 = new Sequence({
   name: "Lucielle S1: Quick-Draw Duel",
-  combatStart: () => applyCurrent(QUICK_DRAW_DUEL, 1),
+  atStart: { gives: [QUICK_DRAW_DUEL] },
   updateBuffs: () => {
     if (!runningAction(Liberation)) return;
     for (const m of currentTeam().slots) {
@@ -273,8 +262,8 @@ const MIND_AND_HEART_CAP = new Buff({
 });
 const LU_S2 = new Sequence({
   name: "Lucielle S2: Mind and Heart",
-  combatStart: () => applyTeam(MIND_AND_HEART_CAP, 1),
-  updateBuffs: () => { if (runningAction(Intro) || runningAction(Liberation)) applyCurrent(AMBUSH, 1); },
+  atStart: { gives: [toTeam(MIND_AND_HEART_CAP)] },
+  atCast: { when: onAction(Intro, Liberation), gives: [AMBUSH] },
 });
 const WATCH_DRAIN: Buff = new Buff({
   maxStacks: 3,
@@ -288,11 +277,11 @@ const WATCH_DRAIN: Buff = new Buff({
 });
 const LU_S3 = new Sequence({
   name: "Lucielle S3: A Watch at Storm's End",
-  combatStart: () => applyCurrent(WATCH_AT_STORMS_END, 1),
+  atStart: { gives: [WATCH_AT_STORMS_END] },
 });
 const LU_S4 = new Sequence({
   name: "Lucielle S4: Beyond the Sunset",
-  applyStats: () => { if (runningAction(QuickDrawDuel)) addStat(Stat.MulMv, 30); },
+  stats: [[Stat.MulMv, 30]], when: onAction(QuickDrawDuel),
 });
 const LU_S5 = new Sequence({
   name: "Lucielle S5: Unspoken Understanding",
@@ -306,7 +295,7 @@ const LU_S5 = new Sequence({
 });
 const LU_S6 = new Sequence({
   name: "Lucielle S6: What I Believe In",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 40); },
+  stats: [[Stat.MulMv, 40]], when: onAction(Liberation),
 });
 
 const LU_SEQUENCES = [LU_S1, LU_S2, LU_S3, LU_S4, LU_S5, LU_S6];
@@ -336,10 +325,7 @@ export const LUCIELLE_RESONATOR = new Resonator({
   maxEnergy: 17500,
   maxForte1: 100,
   maxForte2: 4,
-  combatStart: () => {
-    applyCurrent(TUNE_CONCORD_RESPONDER, 1);
-    applyCurrent(FORGE_CLOCK, 1);
-  },
+  atStart: { gives: [TUNE_CONCORD_RESPONDER, FORGE_CLOCK] },
   hitGlobal: () => {
     tuneRuptureResponse(ChamberedRupture);
     tuneConcordResponse(ChamberedConcord);

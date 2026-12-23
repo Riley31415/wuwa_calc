@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Pos
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { onAction, runningAction, queueQTE, applyCurrent, revokeCurrent, forte1, addStat } from "../../engine/hooks/context.js";
+import { onAction, runningAction, forte1, addStat, either, toQTE } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { START_LAST } from "../../engine/def/markers.js";
@@ -41,15 +41,14 @@ const MA3 = changliAction("Blazing Enlightenment 3", timed(FRAMES["1205103 AM_Ai
   { cast: Cast.Basic, inputPriority: 1, after: [MA2, HA], castPosition: Position.Midair }));
 const MA4 = changliAction("Blazing Enlightenment 4", timed(FRAMES["1205104 AM_AirAttack04"],
   { cast: Cast.Basic, inputPriority: 1, after: [MA3], castPosition: Position.Midair,
-  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(TRUE_SIGHT,
-      1) }] }));
+  bullets: [{ hit: 1, atHit: { gives: [TRUE_SIGHT] } }] }));
 const MHA = changliAction("Blazing Enlightenment (Mid-Air)", timed(FRAMES["1205105 AM_AirAttack_End midair"],
   { cast: Cast.Heavy, castPosition: Position.Midair, endPosition: Position.Grounded }));
 const BA3 = changliAction("Blazing Enlightenment 3", timed(FRAMES["1205003 AM_Attack03"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA2, MHA] }));
 const BA4 = changliAction("Blazing Enlightenment 4", timed(FRAMES["1205004 AM_Attack04"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA3], bullets: [{ hitFrame: 23, element: null, type: null,
-  subtype: null, updateDebuffs: () => applyCurrent(TRUE_SIGHT, 1) }] }));
+  subtype: null, atHit: { gives: [TRUE_SIGHT] } }] }));
 
 const SBA = changliAction("True Sight: Conquest", timed(FRAMES["1205005 AM_Attack04_1"],
   { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Grounded, holds: TRUE_SIGHT, node: Node.Skill,
@@ -62,21 +61,19 @@ const SMA_AIR = SMA.variant(SMA.label, timed(FRAMES["1205106 AM_AirAttack05"], {
 
 const Skill = changliAction("Tripartite Flames", timed([FRAMES["1205201 AM_Skill01_Start"],
   FRAMES["1205201 AM_Skill01_End"]], { cast: Cast.Skill, cooldown: new Cooldown({ frames: 60 * 12, charges: 2 }),
-  bullets: [{ hitFrame: 47, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(TRUE_SIGHT,
-  1) }] }));
+  bullets: [{ hitFrame: 47, element: null, type: null, subtype: null, atHit: { gives: [TRUE_SIGHT] } }] }));
 
 const FlamingSacrifice = changliAction("Flaming Sacrifice", timed(FRAMES["1205402 AM_Burst02"],
   { cast: Cast.Heavy, inputPriority: 1, castPosition: Position.Grounded, minForte1: 4, node: Node.Forte,
   type: Type.Skill, castForte1: -4 }));
 
 const Liberation = changliAction("Radiance of Fealty", timed(FRAMES["1205401 AM_Burst01"], { cast: Cast.Liberation,
-  updateBuffs: () => applyCurrent(FIERY_FEATHER, 1), bullets: [{ at: "forte1" }] }));
+  atCast: { gives: [() => FIERY_FEATHER] }, bullets: [{ at: "forte1" }] }));
 
 const Intro = changliAction("Obedience of Rules", timed(FRAMES["1205301 AM_QTE"],
-  { cast: Cast.Intro, endPosition: Position.Midair, bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(TRUE_SIGHT,
-  1) }] }));
+  { cast: Cast.Intro, endPosition: Position.Midair, bullets: [{ hit: 1, atHit: { gives: [TRUE_SIGHT] } }] }));
 const Outro = changliAction("Strategy of Duality", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(CHANGLI_OUTRO)
+  atCast: { gives: [toQTE(() => CHANGLI_OUTRO)] }
 });
 
 const CH_INHERENT_1 = new Inherent({
@@ -89,19 +86,14 @@ const CH_INHERENT_1 = new Inherent({
 
 const CH_INHERENT_2 = new Inherent({
   name: "Inherent: Sweeping Force",
-  applyStats: () => {
-    if (runningAction(FlamingSacrifice) || runningAction(Liberation)) {
-      addStat(Stat.DmgBonus, 20, Attribute.Fusion);
-      addStat(Stat.DefPen, 15);
-    }
-  },
+  stats: [[Stat.DmgBonus, 20, Attribute.Fusion], [Stat.DefPen, 15]], when: onAction(FlamingSacrifice, Liberation),
 });
 
 const FIERY_FEATHER = new Buff({
   name: "Changli: Fiery Feather",
   duration: 60 * 10,
-  applyStats: () => { if (runningAction(FlamingSacrifice)) addStat(Stat.BonusAtk, 25); },
-  afterAction: () => { if (runningAction(FlamingSacrifice)) revokeCurrent(FIERY_FEATHER); },
+  stats: [[Stat.BonusAtk, 25]], when: onAction(FlamingSacrifice),
+  lostAfter: onAction(FlamingSacrifice),
 });
 
 const CHANGLI_OUTRO: Buff = new Buff({
@@ -116,7 +108,7 @@ const tripartite = (): boolean => runningAction(Skill) || runningAction(SBA) || 
 
 const CH_S1 = new Sequence({
   name: "Changli S1: Hidden Thoughts",
-  applyStats: () => { if (tripartite() || runningAction(FlamingSacrifice)) addStat(Stat.DmgBonus, 10); },
+  stats: [[Stat.DmgBonus, 10]], when: either(tripartite, onAction(FlamingSacrifice)),
 });
 
 const PURSUIT_OF_DESIRES = new Buff({
@@ -126,15 +118,12 @@ const PURSUIT_OF_DESIRES = new Buff({
 });
 const CH_S2 = new Sequence({
   name: "Changli S2: Pursuit of Desires",
-  updateBuffs: () => {
-    if (runningAction(SBA) || runningAction(SMA) || runningAction(SMA_AIR) || runningAction(Liberation))
-      applyCurrent(PURSUIT_OF_DESIRES, 1);
-  },
+  atCast: { when: onAction(SBA, SMA, SMA_AIR, Liberation), gives: [PURSUIT_OF_DESIRES] },
 });
 
 const CH_S3 = new Sequence({
   name: "Changli S3: Learned Secrets",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.DmgBonus, 80); },
+  stats: [[Stat.DmgBonus, 80]], when: onAction(Liberation),
 });
 
 const POLISHED_WORDS = new Buff({
@@ -149,14 +138,12 @@ const CH_S4 = new Sequence({
 
 const CH_S5 = new Sequence({
   name: "Changli S5: Sacrificed Gains",
-  applyStats: () => { if (runningAction(FlamingSacrifice)) { addStat(Stat.MulMv, 50); addStat(Stat.DmgBonus, 50); } },
+  stats: [[Stat.MulMv, 50], [Stat.DmgBonus, 50]], when: onAction(FlamingSacrifice),
 });
 
 const CH_S6 = new Sequence({
   name: "Changli S6: Realized Plans",
-  applyStats: () => {
-    if (tripartite() || runningAction(FlamingSacrifice) || runningAction(Liberation)) addStat(Stat.DefPen, 40);
-  },
+  stats: [[Stat.DefPen, 40]], when: either(tripartite, onAction(FlamingSacrifice), onAction(Liberation)),
 });
 
 const CHANGLI_TALENTS = new Talent({
@@ -184,9 +171,7 @@ const CHANGLI_RESONATOR = new Resonator({
   maxEnergy: 12500,
   maxForte1: 4,
 
-  updateBuffs: () => {
-    if (runningAction(SBA) || runningAction(SMA) || runningAction(SMA_AIR)) revokeCurrent(TRUE_SIGHT);
-  },
+  atCast: { when: onAction(SBA, SMA, SMA_AIR), takes: [TRUE_SIGHT] },
 
 });
 

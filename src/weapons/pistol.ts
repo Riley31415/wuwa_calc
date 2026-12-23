@@ -1,7 +1,7 @@
 import { WeaponType, Stat, EnemyStat, Attribute, Type, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff, Debuff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { isActive, onCast, onType, onInflict, onApplied, both, either, isHeld, stacksOf, revokeCurrent, applyTeam, addStat, stacksOfEnemy, stacksOfTeam } from "../engine/hooks/context.js";
+import { isActive, onCast, onType, onInflict, onApplied, both, either, stacksOf, revokeCurrent, applyTeam, stacksOfEnemy, stacksOfTeam, whileHeld } from "../engine/hooks/context.js";
 import { AERO_EROSION, HEALS, HP_LOSS } from "../engine/def/status.js";
 import { gainedUnison, unisonResponse } from "../engine/def/unison.js";
 import { TUNE_HACK_SHIFTING, TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
@@ -36,10 +36,8 @@ export const LUX_UMBRA = refinements((r, rank) => {
     id: 21030036,
     weaponType: WeaponType.Pistols, name: `Lux & Umbra${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritDmg, 48.6], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    applyStats: () => {
-      if (isHeld(TO_FIRE_SHE_RETURNS_ECHO) && isHeld(TO_FIRE_SHE_RETURNS_HEAVY)) addStat(Stat.DefIgnore,
-        [8, 10, 12, 14, 16][r]!);
-    },
+    pays: [{ when: both(whileHeld(TO_FIRE_SHE_RETURNS_ECHO), whileHeld(TO_FIRE_SHE_RETURNS_HEAVY)),
+      stats: [[Stat.DefIgnore, [8, 10, 12, 14, 16][r]!]] }],
     grants: [
       { on: onType(Type.Echo), buff: TO_FIRE_SHE_RETURNS_ECHO, onHit: true },
       { on: onType(Type.Heavy), buff: TO_FIRE_SHE_RETURNS_HEAVY, onHit: true },
@@ -145,7 +143,7 @@ export const LULLABY = refinements((r, rank) => {
   const SOOTHED_SOUL_UNISON: Buff = new Buff({
     name: `Lullaby: Dreamland Solace${rank} (unison)`, duration: 60 * 30,
     stats: [[Stat.BonusAtk, [16, 20, 24, 28, 32][r]!]], when: () => stacksOfTeam(SOOTHED_SOUL) > 0,
-    updateBuffs: () => { if (!stacksOfTeam(SOOTHED_SOUL)) revokeCurrent(SOOTHED_SOUL_UNISON); },
+    lostOn: () => !stacksOfTeam(SOOTHED_SOUL),
   });
   const SOOTHED_SOUL: Buff = new Buff({
     name: `Lullaby: Soothed Soul${rank}`,

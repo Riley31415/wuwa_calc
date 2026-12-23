@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Input, Node, Scaling, Position
 import { Buff, Talent, Inherent, Sequence, Debuff, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, reduceCooldown, runningBullet, queue, applyCurrent, applyTeam, applyEnemy, stacksOfEnemy, isHeld, lostOnSwap, revokeCurrent, forte1, forte2, addGain, addStat } from "../../engine/hooks/context.js";
+import { runningAction, reduceCooldown, applyCurrent, isHeld, lostOnSwap, revokeCurrent, forte1, forte2, addGain, enemyHas, onAction, toEnemy, onBullet, both, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, SUCCESSFUL_DODGE, withForward } from "../../engine/def/action.js";
 import { plainDodge } from "../../engine/def/body.js";
@@ -28,22 +28,18 @@ const CHROMATIC_SPLENDOR_READY = new Buff({ name: "Carlotta: Chromatic Splendor 
 
 const CUSTOMARY_GREETINGS_READY: Buff = new Buff({
   name: "Carlotta: Customary Greetings Ready",
-  updateBuffs: () => {
-    if (!runningAction(MA1)) revokeCurrent(CUSTOMARY_GREETINGS_READY);
-  },
+  lostOn: () => !runningAction(MA1),
 });
 
 const TWILIGHT_TANGO = new Buff({
   name: "Carlotta: Twilight Tango", duration: 60 * 10,
-  afterAction: () => {
-    if (runningAction(FatalFinale) || runningAction(FatalFinaleS2)) revokeCurrent(TWILIGHT_TANGO);
-  },
+  lostAfter: () => runningAction(FatalFinale) || runningAction(FatalFinaleS2),
 });
 
 const MOLDABLE_CRYSTALS = new Buff({ name: "Carlotta: Moldable Crystals" });
 
-const DECONSTRUCT = { updateDebuffs: () => applyEnemy(DECONSTRUCTION, 1) };
-const DISPERSE = { updateDebuffs: () => applyEnemy(DISPERSION, 1) };
+const DECONSTRUCT = { atHit: { gives: [toEnemy(() => DECONSTRUCTION)] } };
+const DISPERSE = { atHit: { gives: [toEnemy(() => DISPERSION)] } };
 
 const BA1 = carlottaAction("Silent Execution 1", timed(FRAMES["1107001 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded, maxForte1: 0, lacks: [TWILIGHT_TANGO] }));
@@ -53,10 +49,10 @@ const SwapInBasic = carlottaAction("Silent Execution (Swap-In)", timed(FRAMES["1
   { cast: Cast.Basic, input: Input.SwapIn, castPosition: Position.Grounded }));
 const MA1 = carlottaAction("Silent Execution Plunge", timed(FRAMES["1107021 AM_AirAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded,
-  bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(CUSTOMARY_GREETINGS_READY, 1) }] }));
+  bullets: [{ hit: 1, atHit: { gives: [CUSTOMARY_GREETINGS_READY] } }] }));
 const MA2 = carlottaAction("Silent Execution: Customary Greetings", timed(FRAMES["1107003 AM_Attack03"],
   { cast: Cast.Basic, inputPriority: 1, after: [MA1], holds: CUSTOMARY_GREETINGS_READY, castForte1: 3,
-  updateBuffs: () => revokeCurrent(CUSTOMARY_GREETINGS_READY) }));
+  atCast: { takes: [CUSTOMARY_GREETINGS_READY] } }));
 const DC = carlottaAction("Silent Execution", timed(FRAMES["1107004 AM_LimitAttack"], { cast: Cast.DodgeCounter,
   minForte1: 1, bullets: [{ hit: 1, forte1: -1 }] }));
 
@@ -76,11 +72,11 @@ const EHA = carlottaAction("Silent Execution: Containment Tactics", timed(FRAMES
   { cast: Cast.Heavy, inputPriority: 1, minForte2: 120, updateBuffs: () => reduceCooldown(Skill1, 60 * 6) }));
 
 const Skill1 = carlottaAction("Art of Violence", timed(FRAMES["1107051 AM_Skill01"],
-  { cast: Cast.Skill, castForte1: 3, updateBuffs: () => applyCurrent(CHROMATIC_SPLENDOR_READY, 1),
+  { cast: Cast.Skill, castForte1: 3, atCast: { gives: [CHROMATIC_SPLENDOR_READY] },
   bullets: [{ hit: 1, ...DISPERSE }, { hit: 2, ...DISPERSE }] }));
 const Skill2 = carlottaAction("Chromatic Splendor", timed(FRAMES["1107052 AM_Attack07"],
     { cast: Cast.Skill, inputPriority: 1, holds: CHROMATIC_SPLENDOR_READY, endPosition: Position.Midair,
-    updateBuffs: () => revokeCurrent(CHROMATIC_SPLENDOR_READY), cooldown: undefined,
+    atCast: { takes: [CHROMATIC_SPLENDOR_READY] }, cooldown: undefined,
     bullets: [{ hit: 3, ...DECONSTRUCT }, { hitFrame: 70, element: null, type: null, subtype: null,
     updateDebuffs: () => {
       const crystals = Math.min(6, forte1());
@@ -92,7 +88,7 @@ const FHA = carlottaAction("Imminent Oblivion", timed(FRAMES["1107061 AM_Attack1
   updateBuffs: () => reduceCooldown(Skill1, 60 * 6), bullets: [{ hit: 6, ...DECONSTRUCT }] }));
 
 const Lib1 = carlottaAction("Era of New Wave", timed(FRAMES["1107091 AM_Burst01"], { cast: Cast.Liberation,
-  type: Type.Skill, updateBuffs: () => applyCurrent(TWILIGHT_TANGO, 1), resetForte3: true,
+  type: Type.Skill, atCast: { gives: [TWILIGHT_TANGO] }, resetForte3: true,
   bullets: [{ hit: 1, ...DECONSTRUCT }] }));
 const DeathKnellResolver = new Action("Death Knell Resolver", { resolve: () => (isHeld(CL_S6) ? DeathKnellS6
   : DeathKnell) });
@@ -107,17 +103,16 @@ const SuccessfulDodge = plainDodge(Body.FemaleMS).variant("", { inputPriority: 0
 SuccessfulDodge.formOf = SUCCESSFUL_DODGE;
 const SuccessfulDodgeF = withForward(SuccessfulDodge, plainDodge(Body.FemaleMS, true).variant(
   "Forward", { inputPriority: 0, castForte1: 3 }));
-const Outro = carlottaAction("Closing Remark", { cast: Cast.Outro, endSkill: 0, castPriority: 10, type: Type.Outro,
+const Outro = carlottaAction("Closing Remark", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
   bullets: [
     { hitFrame: 0, mv: 79420 },
-    { hitFrame: 9, commitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
-      if (isHeld(CL_S3)) queue(Sparks);
-    } },
+    { hitFrame: 9, commitFrame: 0, element: null, type: null, subtype: null, atHit: { when: () => isHeld(CL_S3),
+      plays: [() => Sparks] } },
   ]});
 
 const DECONSTRUCTION = new Debuff({
   name: "Carlotta: Deconstruction", duration: 60 * 4,
-  applyStats: () => { if (isHeld(CARLOTTA_RESONATOR)) addStat(Stat.DefPen, 18); },
+  stats: [[Stat.DefPen, 18]], when: () => isHeld(CARLOTTA_RESONATOR),
 });
 
 const DISPERSION = new Debuff({ name: "Carlotta: Dispersion", duration: 90 });
@@ -132,12 +127,9 @@ const CL_INHERENT_2 = new Inherent({
 
 const FINAL_BOW = new Buff({
   name: "Carlotta: Final Bow",
-  applyStats: () => {
-    if (runningAction(Lib1) || runningAction(DeathKnell) || runningAction(DeathKnellS6) || runningAction(FatalFinale) ||
-        runningAction(FatalFinaleS2)) {
-      addStat(Stat.MulMv, 80);
-    }
-  },
+  stats: [[Stat.MulMv, 80]], when: () => runningAction(Lib1) || runningAction(DeathKnell) ||
+    runningAction(DeathKnellS6) || runningAction(FatalFinale) ||
+        runningAction(FatalFinaleS2),
   updateBuffs: () => {
     if (isHeld(TWILIGHT_TANGO)) lostOnSwap();
   },
@@ -145,12 +137,8 @@ const FINAL_BOW = new Buff({
 
 const CL_S1 = new Sequence({
   name: "Carlotta S1: Beauty Blazes Brightest Before It Fades",
-  applyStats: () => {
-    if (stacksOfEnemy(DECONSTRUCTION) > 0) addStat(Stat.CritRate, 12.5);
-  },
-  updateDebuffs: () => {
-    if (runningBullet(Skill2, 0) && stacksOfEnemy(DISPERSION) > 0) addGain({ forte2: 30 });
-  },
+  stats: [[Stat.CritRate, 12.5]], when: enemyHas(DECONSTRUCTION),
+  atHit: { when: both(onBullet(Skill2, 0), enemyHas(DISPERSION)), gains: { forte2: 30 } },
 });
 
 const CL_S2 = new Sequence({ name: "Carlotta S2: Fallen Petals Give Life to New Blooms" });
@@ -164,7 +152,7 @@ const Sparks = carlottaAction("Outro - Kaleidoscope Sparks", { endSkill: 0, type
   bullets: [{ hitFrame: 0, mv: 103218 }]});
 const CL_S3 = new Sequence({
   name: "Carlotta S3: Adelante, Cortado, Spinning in Grace",
-  applyStats: () => { if (runningAction(Skill1) || runningAction(Skill2)) addStat(Stat.MulMv, 93); },
+  stats: [[Stat.MulMv, 93]], when: onAction(Skill1, Skill2),
 });
 
 const FINEST_WINE = new Buff({
@@ -174,12 +162,12 @@ const FINEST_WINE = new Buff({
 });
 const CL_S4 = new Sequence({
   name: "Carlotta S4: Yesterday's Raindrops Make Finest Wine",
-  updateBuffs: () => { if (runningAction(HA) || runningAction(EHA) || runningAction(FHA)) applyTeam(FINEST_WINE, 1); },
+  atCast: { when: onAction(HA, EHA, FHA), gives: [toTeam(FINEST_WINE)] },
 });
 
 const CL_S5 = new Sequence({
   name: "Carlotta S5: Toast to Past, Today, and Every Day to Come",
-  applyStats: () => { if (runningAction(FHA)) addStat(Stat.MulMv, 47); },
+  stats: [[Stat.MulMv, 47]], when: onAction(FHA),
 });
 
 const CL_S6 = new Sequence({ name: "Carlotta S6: As the Curtain Falls, I Remain What I Am" });

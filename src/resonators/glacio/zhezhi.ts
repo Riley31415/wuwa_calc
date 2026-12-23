@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { onAction, runningAction, casting, currentTeam, chainAs, previousPress, queueOutro, queueQTE, queue, queueOn, applyCurrent, revokeCurrent, applyTeam, isHeld, removeStack, addGain, forte1 } from "../../engine/hooks/context.js";
+import { onAction, currentTeam, chainAs, previousPress, queueOn, applyTeam, isHeld, forte1, toQTE, onCast, toNext, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, DODGE, JUMP } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -44,28 +44,19 @@ const HA = zhezhiAction("Dimming Brush", timed(FRAMES["1105010 AM_Attack04"],
   { cast: Cast.Heavy, updateBuffs: () => chainAs(previousPress()) }));
 
 const Skill = zhezhiAction("Manifestation", timed(FRAMES["1105101 AM_Skill01"], { cast: Cast.Skill,
-    castForte1: -6000, updateBuffs: () => {
-    if (forte1() >= 6000) applyCurrent(PHANTASMIC_IMPRINT, 2);
-  } }));
+    castForte1: -6000, atCast: { when: () => forte1() >= 6000, gives: [[PHANTASMIC_IMPRINT, 2]] } }));
 const FSkill = zhezhiAction("Stroke of Genius", timed(FRAMES["1105110 AM_Skill03"],
     { cast: Cast.Skill, holds: PHANTASMIC_IMPRINT, endPosition: Position.Grounded, node: Node.Forte, type: Type.Basic,
-    castForte2: 1, updateBuffs: () => removeStack(PHANTASMIC_IMPRINT, 1), bullets: [{ hit: 1, updateDebuffs: () => {
-    if (isHeld(ZZ_S6)) queue(ACTION_HERALD_S6);
-  } }] }));
+    castForte2: 1, atCast: { takes: [[PHANTASMIC_IMPRINT, 1]] },
+      bullets: [{ hit: 1, atHit: { when: () => isHeld(ZZ_S6), plays: [() => ACTION_HERALD_S6] } }] }));
 const FSkill3 = zhezhiAction("Creation's Zenith", timed(FRAMES["1105112 AM_Skill05"],
     { cast: Cast.Skill, inputPriority: 1, minForte2: 2, holds: PHANTASMIC_IMPRINT, node: Node.Forte, type: Type.Basic,
-    castForte2: -2, updateBuffs: () => {
-    removeStack(PHANTASMIC_IMPRINT, 1);
-    applyCurrent(IVORY_HERALD, 1);
-  }, bullets: [{ hit: 1, updateDebuffs: () => {
-      if (isHeld(ZZ_S6)) queue(ACTION_HERALD_S6);
-    } }] }));
+    castForte2: -2, atCast: { takes: [[PHANTASMIC_IMPRINT, 1]], gives: [() => IVORY_HERALD] },
+      bullets: [{ hit: 1, atHit: { when: () => isHeld(ZZ_S6), plays: [() => ACTION_HERALD_S6] } }] }));
 
 const FHA = zhezhiAction("Conjuration", timed(FRAMES["1105015 AM_Attack05"], { cast: Cast.Heavy, inputPriority: 1,
     after: [BA3, Skill, FSkill, FSkill3, DODGE, JUMP, MA1, MA2], node: Node.Forte, castForte1: -3000,
-    updateBuffs: () => {
-    if (forte1() >= 3000) applyCurrent(PHANTASMIC_IMPRINT, 1);
-  } }));
+    atCast: { when: () => forte1() >= 3000, gives: [PHANTASMIC_IMPRINT] } }));
 
 const Liberation = zhezhiAction("Living Canvas", timed(FRAMES["1105040 AM_Burst01"], { cast: Cast.Liberation,
   updateBuffs: () => applyTeam(INKLIT_SPIRITS, isHeld(ZZ_S2) ? 27 : 21) }));
@@ -85,7 +76,7 @@ const ACTION_HERALD_S6 = zhezhiAction("Skill - Ivory Herald (S6)", {
 
 const Intro = zhezhiAction("Radiant Ruin", timed(FRAMES["1105030 AM_SkillQTE"], { cast: Cast.Intro }));
 const Outro = zhezhiAction("Carve and Draw", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(ZHEZHI_OUTRO)
+  atCast: { gives: [toQTE(() => ZHEZHI_OUTRO)] }
 });
 
 const INKLIT_SPIRITS = coordinatedBuff("Zhezhi: Inklit Spirits", 27, () => ZHEZHI_RESONATOR, ACTION_INKLIT, {
@@ -101,7 +92,7 @@ const CALLIGRAPHERS_TOUCH = new Buff({
 });
 const ZZ_INHERENT_1 = new Inherent({
   name: "Inherent: Calligrapher's Touch",
-  updateBuffs: () => { if (runningAction(FSkill) || runningAction(FSkill3)) applyCurrent(CALLIGRAPHERS_TOUCH, 1); },
+  atCast: { when: onAction(FSkill, FSkill3), gives: [CALLIGRAPHERS_TOUCH] },
 });
 
 const IVORY_HERALD = new Buff({
@@ -119,19 +110,13 @@ const ZHEZHI_OUTRO = new Buff({
 
 const ZZ_FLOURISH = new Buff({
   name: "Inherent: Flourish",
-  updateBuffs: () => {
-    if (casting(Cast.Intro)) addGain({ energy: 1500 });
-  },
-  afterAction: () => { if (casting(Cast.Intro)) revokeCurrent(ZZ_FLOURISH); },
+  atCast: { when: onCast(Cast.Intro), gains: { energy: 1500 } },
+  lostAfter: onCast(Cast.Intro),
 });
 
 const ZZ_INHERENT_2 = new Inherent({
   name: "Inherent: Flourish",
-  updateBuffs: () => {
-    if (runningAction(Outro)) {
-      queueOutro(ZZ_FLOURISH);
-    }
-  }
+  atCast: { when: onAction(Outro), gives: [toNext(ZZ_FLOURISH)] }
 });
 
 const ZHEZHI_TALENTS = new Talent({
@@ -140,7 +125,7 @@ const ZHEZHI_TALENTS = new Talent({
 });
 
 const ZHEZHI_MATRIX = matrix("Zhezhi", 20, {
-  updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(ZHEZHI_MATRIX_TEAM); },
+  atCast: { when: onCast(Cast.Liberation), gives: [toTeam(() => ZHEZHI_MATRIX_TEAM)] },
 });
 
 const ZHEZHI_RESONATOR = new Resonator({
@@ -183,9 +168,7 @@ const BRUSHWORKS_FINISH = new Buff({
 });
 const ZZ_S1 = new Sequence({
   name: "Zhezhi S1: Brushwork's Finish",
-  updateBuffs: () => {
-    if (runningAction(FSkill3)) addGain({ energy: 1500 });
-  },
+  atCast: { when: onAction(FSkill3), gains: { energy: 1500 } },
   grants: [{ on: onAction(FSkill3), buff: BRUSHWORKS_FINISH }],
 });
 
@@ -197,9 +180,7 @@ const REFLECTIONS_GRACE = new Buff({
 });
 const ZZ_S3 = new Sequence({
   name: "Zhezhi S3: Reflection's Grace",
-  updateBuffs: () => {
-    if (runningAction(Skill) || runningAction(FSkill) || runningAction(FSkill3)) applyCurrent(REFLECTIONS_GRACE, 1);
-  },
+  atCast: { when: onAction(Skill, FSkill, FSkill3), gives: [REFLECTIONS_GRACE] },
 });
 
 const HUES_SPECTRUM = new Buff({

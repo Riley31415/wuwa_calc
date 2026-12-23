@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Pos
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { currentCast, casting, onAction, runningAction, currentTeam, runningAnyOf, chainAs, previousPress, currentMember, queue, queueQTE, sendOthersOff, applyCurrent, applyTeam, revokeCurrent, isHeld, stacksOf, addForte3, addStatAs, addStat, frozenStacks, getStat, dodging } from "../../engine/hooks/context.js";
+import { currentCast, casting, onAction, runningAction, currentTeam, runningAnyOf, chainAs, previousPress, currentMember, queue, sendOthersOff, applyCurrent, isHeld, stacksOf, addForte3, addStatAs, addStat, frozenStacks, getStat, dodging, toTeam, toQTE } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action } from "../../engine/def/action.js";
 import { gainShield } from "../../engine/def/status.js";
@@ -43,10 +43,10 @@ const BA3 = augustaAction("Hunter's Path 3", timed(FRAMES["1306003 AM_Attack03"]
 const BA4 = augustaAction("Hunter's Path 4", timed(FRAMES["1306004 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA3] }));
 const FHA1 = augustaAction("Thunderoar: Backstep", timed(FRAMES["1306210 AM_Attack_Pull"],
-  { cast: Cast.Heavy, inputPriority: 1, minForte1: 660, updateBuffs: () => applyCurrent(SPINSLASH_WINDOW, 1) }));
+  { cast: Cast.Heavy, inputPriority: 1, minForte1: 660, atCast: { gives: [SPINSLASH_WINDOW] } }));
 const FHA2 = augustaAction("Thunderoar: Spinslash", timed(FRAMES["1306211 AM_Attack_SpeedDrive"],
   { cast: Cast.Heavy, inputPriority: 1, after: [FHA1], holds: SPINSLASH_WINDOW,
-  updateBuffs: () => revokeCurrent(SPINSLASH_WINDOW) }));
+  atCast: { takes: [SPINSLASH_WINDOW] } }));
 const FJump = augustaAction("Thunderoar: Uppercut", timed(FRAMES["1306311 AM_RiseKick_Zero"],
   { cast: Cast.Heavy, input: Input.Jump, minForte1: 660 }));
 const UppercutAfterHeavy = FJump.onInput(Input.Basic, timed(FRAMES["1306311 AM_RiseKick_Zero"],
@@ -58,22 +58,16 @@ const UppercutAfterSkill = FJump.onInput(Input.Skill, timed(FRAMES["1306311 AM_R
   { inputPriority: 1, after: [Skill], minForte1: 660, maxForte2: 3999 }));
 const FSkill1 = augustaAction("Undying Sunlight: Strike", timed(FRAMES["1306400 AM_Skill_Strike"],
   { cast: Cast.Skill, endPosition: Position.Midair, inputPriority: 1, minForte2: 4000, node: Node.Forte,
-  updateBuffs: () => applyCurrent(LEAP_WINDOW, 1) }));
+  atCast: { gives: [LEAP_WINDOW] } }));
 const FSkill2 = augustaAction("Undying Sunlight: Leap", timed(FRAMES["1306411 AM_Skill_Strike_Rise"],
     { cast: Cast.Skill, inputPriority: 2, after: [FSkill1], castPosition: Position.Midair, holds: LEAP_WINDOW,
-    node: Node.Forte, updateBuffs: () => {
-    revokeCurrent(LEAP_WINDOW);
-    applyCurrent(PLUNGE_WINDOW, 1);
-  } }));
+    node: Node.Forte, atCast: { takes: [LEAP_WINDOW], gives: [PLUNGE_WINDOW] } }));
 const FSkill3 = augustaAction("Undying Sunlight: Plunge", timed([FRAMES["1306420 AM_AirAttack01_Sp_Start"],
   FRAMES["1306420 AM_AirAttack01_Sp_End midair"]], { cast: Cast.Skill, inputPriority: 2, after: [FSkill2],
   castPosition: Position.Midair, holds: PLUNGE_WINDOW, endPosition: Position.Grounded, node: Node.Forte,
-  type: Type.Heavy, updateBuffs: () => revokeCurrent(PLUNGE_WINDOW), bullets: [{ hit: 2, forte3: 1 }] }));
+  type: Type.Heavy, atCast: { takes: [PLUNGE_WINDOW] }, bullets: [{ hit: 2, forte3: 1 }] }));
 
-// the sword's own bullet, at 0 and 6, is on top of the 8 hits its text counts
-const SWORD_OATH = FRAMES["1306500 AM_Attack_SpSkill"];
-const Lib1 = augustaAction("Sword of Eternal Oath", timed({ ...SWORD_OATH,
-  hits: SWORD_OATH.hits.filter((hit) => ("commitFrame" in hit ? hit.commitFrame : hit.hitFrame) !== 0) },
+const Lib1 = augustaAction("Sword of Eternal Oath", timed(FRAMES["1306500 AM_Attack_SpSkill"],
   { cast: Cast.Liberation, type: Type.Heavy }));
 // each stage opens the next as its window does, from the event on 92
 const sunStages = (): MoveFrames[] => {
@@ -91,7 +85,7 @@ const SUN = [later(0, FRAMES["1306600 AM_Trigger_Attack"]), ...sunStages()];
 const SUN_END = SUN.at(-1)!.endSkill;
 const Lib2 = augustaAction("Sublime is the Sun", timed(SUN, { cast: Cast.Liberation, input: Input.LiberationHold,
   minForte3: 2, timestop: [0, SUN_END], motionStop: [0, SUN_END], castForte3: -2, type: Type.Heavy,
-  bullets: [{ hit: 10, updateDebuffs: () => sendOthersOff() }], updateBuffs: () => applyTeam(RULERS_REALM, 1) }));
+  bullets: [{ hit: 10, updateDebuffs: () => sendOthersOff() }], atCast: { gives: [toTeam(() => RULERS_REALM)] } }));
 
 const ThunderRage = augustaAction("Heavy - Thunder Rage (S6)", { node: Node.Forte, type: Type.Heavy,
   bullets: [{ hitFrame: 0, mv: 20000 }] });
@@ -99,7 +93,7 @@ const ThunderRage = augustaAction("Heavy - Thunder Rage (S6)", { node: Node.Fort
 const Intro = augustaAction("Stride of Goldenflare", timed(FRAMES["1306800 AM_SkillQTE"],
   { cast: Cast.Intro, castForte1: 660 }));
 const Outro = augustaAction("Battlesong of the Unyielding", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(BATTLESONG)
+  atCast: { gives: [toQTE(() => BATTLESONG)] }
 });
 
 const CROWN_OF_WILLS = new Buff({
@@ -110,7 +104,7 @@ const CROWN_OF_WILLS = new Buff({
     if (isHeld(AG_S1)) addStatAs(AG_S1, Stat.CritDmg, 15 * n);
     if (isHeld(AG_S2)) addStatAs(AG_S2, Stat.CritRate, 20 * n);
   },
-  afterAction: () => { if (runningAction(Lib2)) revokeCurrent(CROWN_OF_WILLS); },
+  lostAfter: onAction(Lib2),
 });
 function gainCrown(n: number): void {
   const room = (isHeld(AG_S6) ? 4 : isHeld(AG_S1) ? 2 : 1) - stacksOf(CROWN_OF_WILLS);
@@ -202,7 +196,7 @@ const AG_S2 = new Sequence({
 const AG_S3_HITS = new Set<Action>([FHA1, FHA2, FJump, FSkill3, Lib2]);
 const AG_S3 = new Sequence({
   name: "Augusta S3: Forged in Rot and Ruin",
-  applyStats: () => { if (runningAnyOf(AG_S3_HITS)) addStat(Stat.MulMv, 25); },
+  stats: [[Stat.MulMv, 25]], when: onAction(AG_S3_HITS),
 });
 
 const STRIDE_OF_GOLDENFLARE = new Buff({ name: "Augusta S4: Ascent in Sun and Glory", duration: 60 * 30,

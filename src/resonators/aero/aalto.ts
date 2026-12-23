@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Input, Node, Scaling, 
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { isType, onAction, runningAction, queue, queueQTE, applyCurrent, revokeCurrent, isHeld, forte1, addGain, addStat } from "../../engine/hooks/context.js";
+import { onAction, queue, revokeCurrent, isHeld, forte1, addGain, not, whileHeld, both, onType, toQTE } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, Cooldown, DEFAULT_DODGE, SWAP } from "../../engine/def/action.js";
 import { DODGE_LACKS } from "../../engine/def/dodge.js";
@@ -23,13 +23,17 @@ function throughMist(name: string, mv: number): () => void {
   const extra = aaltoAction(`${name} (S3 Hazey Transition)`, { node: Node.Normal, type: Type.Basic,
     bullets: [{ hitFrame: 0, mv }] });
   return () => {
-    if (!isHeld(MIST) && !isHeld(MIST_SPREAD)) return;
+    if (!isHeld(MIST)) return;
     addGain({ forte1: 1 });
     if (!isHeld(AA_S3)) return;
     queue(extra);
     queue(extra);
   };
 }
+
+const MIST = new Buff({ name: "Aalto: Mist", duration: 174 });
+const spreadsMist = (frame: number) => ({ hitFrame: frame, commitFrame: frame - 6, element: null,
+  type: null, subtype: null, atHit: { gives: [MIST] } });
 
 const BA1_MIST = throughMist("Basic - Half Truths 1", 796);
 const BA1 = aaltoAction("Half Truths 1", timed(FRAMES["1403001 AM_Attack01"],
@@ -42,10 +46,8 @@ const BA3 = aaltoAction("Half Truths 3", timed(FRAMES["1403003 AM_Attack03"], { 
   after: [BA2], bullets: [{ hit: 1, updateDebuffs: BA3_MIST }, { hit: 2, updateDebuffs: BA3_MIST }] }));
 const BA4_MIST = throughMist("Basic - Half Truths 4", 1260);
 const BA4 = aaltoAction("Half Truths 4", timed(FRAMES["1403004 AM_Attack04"], { cast: Cast.Basic, inputPriority: 1,
-    after: [BA3], bullets: [{ hit: 1, updateDebuffs: BA4_MIST }, { hit: 2, updateDebuffs: () => {
-      BA4_MIST();
-      applyCurrent(MIST_SPREAD, 1);
-    } }] }));
+    after: [BA3], bullets: [{ hit: 1, updateDebuffs: BA4_MIST }, { hit: 2, updateDebuffs: BA4_MIST },
+    spreadsMist(30)] }));
 const BA5_MIST = throughMist("Basic - Half Truths 5", 4494);
 const BA5 = aaltoAction("Half Truths 5", timed(FRAMES["1403005 AM_Attack05"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA4], bullets: [{ hit: 1, updateDebuffs: BA5_MIST }] }));
@@ -65,22 +67,17 @@ const DC = aaltoAction("Half Truths", timed(FRAMES["1403009 AM_Limit_Attack"], {
 const AVATAR_BULLET = { hitFrame: 63, commitFrame: 1, mv: 5965, energy: 200, concerto: 150, offtune: 3450 };
 const Skill = aaltoAction("Shift Trick", timed(FRAMES["1403010 AM_Skill01_Self"],
     { cast: Cast.Skill, cooldown: new Cooldown({ frames: () => (isHeld(AA_S1) ? 60 * 6 : 60 * 10) }),
-    updateBuffs: () => {
-    applyCurrent(MIST, 1);
-    applyCurrent(MIST_AVATAR, 1);
-  } }));
+    atCast: { gives: [() => MIST_AVATAR] }, bullets: [spreadsMist(14)] }));
 
 const Liberation = aaltoAction("Flower in the Mist", timed(FRAMES["1403080 AM_Burst01"], { cast: Cast.Liberation,
-  updateBuffs: () => applyCurrent(GATE, 1), castConcerto: 0 }));
+  atCast: { gives: [() => GATE] }, castConcerto: 0 }));
 
-const MIST = new Buff({ name: "Aalto: Mist", duration: 60 * 8 });
-const MIST_SPREAD = new Buff({ name: "Aalto: Mist (Basic Attack 4)", duration: 90 });
 const MIST_AVATAR = new Buff({ name: "Aalto: Mist Avatar", duration: 60 * 8 });
 
 const GATE = new Buff({
   name: "Aalto: Gate of Quandary",
   duration: 60 * 10,
-  applyStats: () => { if (!runningAction(Liberation)) addStat(Stat.BonusAtk, 10); },
+  stats: [[Stat.BonusAtk, 10]], when: not(onAction(Liberation)),
 });
 
 // the mist drains one every 12 frames, and each flies as the avatar's do
@@ -93,15 +90,12 @@ const MistcloakDash = DEFAULT_DODGE.variant("Mistcloak Dash", { inputPriority: 0
     for (const bullet of MIST_BULLETS.slice(0, forte1())) queue(bullet);
   },
 });
-const MistcloakSpread = MistcloakDash.variant(MistcloakDash.label, { inputPriority: 1, holds: MIST_SPREAD,
-  lacks: DODGE_LACKS });
-MistcloakSpread.formOf = MistcloakDash;
-const MistcloakGate = MistcloakDash.variant(MistcloakDash.label, { inputPriority: 2, holds: GATE, lacks: DODGE_LACKS });
+const MistcloakGate = MistcloakDash.variant(MistcloakDash.label, { inputPriority: 1, holds: GATE, lacks: DODGE_LACKS });
 MistcloakGate.formOf = MistcloakDash;
 
 const Intro = aaltoAction("Feint Shot", timed(FRAMES["1403070 AM_SkillQte"], { cast: Cast.Intro }));
 const Outro = aaltoAction("Dissolving Mist", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(DISSOLVING_MIST)
+  atCast: { gives: [toQTE(() => DISSOLVING_MIST)] }
 });
 
 const DISSOLVING_MIST = new Buff({
@@ -115,11 +109,8 @@ const PERFECT_PERFORMANCE_CD = new Buff({ name: "Inherent: Perfect Performance (
 const PERFECT_SHOT = new Buff({ name: "Inherent: Perfect Performance", stats: [[Stat.CritRate, 100]] });
 const AA_INHERENT_1 = new Inherent({
   name: "Inherent: Perfect Performance",
-  updateDebuffs: () => {
-    if (!isType(Type.Heavy) || isHeld(PERFECT_PERFORMANCE_CD)) return;
-    applyCurrent(PERFECT_PERFORMANCE_CD, 1);
-    applyCurrent(PERFECT_SHOT, 1);
-  },
+  atHit: { when: both(onType(Type.Heavy), not(whileHeld(PERFECT_PERFORMANCE_CD))), gives: [PERFECT_PERFORMANCE_CD,
+    PERFECT_SHOT] },
   afterHit: () => revokeCurrent(PERFECT_SHOT),
 });
 const AA_INHERENT_2 = new Inherent({ name: "Inherent: Mid-game Break" });
@@ -134,7 +125,7 @@ const AA_S1 = new Sequence({ name: "Aalto S1: Trickster's Opening Show" });
 
 const AA_S2 = new Sequence({
   name: "Aalto S2: Mistweaver's Debut",
-  applyStats: () => { if (isHeld(MIST_AVATAR)) addStat(Stat.BonusAtk, 15); },
+  stats: [[Stat.BonusAtk, 15]], when: whileHeld(MIST_AVATAR),
 });
 
 const AA_S3 = new Sequence({ name: "Aalto S3: Hazey Transition" });
@@ -151,11 +142,8 @@ const AA_S5 = new Sequence({
 
 const AA_S6 = new Sequence({
   name: "Aalto S6: Broker's Secrets",
-  applyStats: () => {
-    if (!isHeld(GATE) || runningAction(Liberation)) return;
-    addStat(Stat.CritRate, 8);
-    if (isType(Type.Heavy)) addStat(Stat.DmgBonus, 50);
-  },
+  pays: [{ when: both(whileHeld(GATE), not(onAction(Liberation))), stats: [[Stat.CritRate, 8]] },
+    { when: both(whileHeld(GATE), not(onAction(Liberation)), onType(Type.Heavy)), stats: [[Stat.DmgBonus, 50]] }],
 });
 
 const AALTO_TALENTS = new Talent({
@@ -176,7 +164,7 @@ const AALTO_RESONATOR = new Resonator({
   color: "#a7cdc1",
   actions: [BA1, BA2, BA3, BA3.onInput(Input.SwapIn, { castPosition: Position.Grounded }), BA4, BA5, HA, MA,
     MA.swapIn(), DC, Skill, Liberation, MistcloakDash,
-    MistcloakSpread, MistcloakGate, Intro, Outro],
+    MistcloakGate, Intro, Outro],
   maxEnergy: 15000,
   maxForte1: 6,
   tier: Rarity.FreeS6,

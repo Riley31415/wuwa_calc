@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Positio
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, onAction, runningAction, runningAnyOf, queue, queueQTE, applyCurrent, applyTeam, revokeTeam, isHeld, revokeCurrent, forte2, addForte2, setForte1, setForte2, addStat } from "../../engine/hooks/context.js";
+import { casting, onAction, runningAction, runningAnyOf, queue, revokeCurrent, forte2, addForte2, setForte1, setForte2, whileHeld, toTeam, fromTeam, toQTE } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown, SWAP, JUMP, DODGE } from "../../engine/def/action.js";
 import { tuneBreak, SWORD_BREAK } from "../../engine/def/tunebreak.js";
@@ -60,13 +60,13 @@ const MA = roverAction("Deterrence Plunge", timed(FRAMES["1310020 AM_AirAttack_E
 const OVERSHOCK = { cast: Cast.Skill, cooldown: new Cooldown({ frames: 60 * 25 }), node: Node.Forte
 };
 const Overshock = roverAction("Overshock",timed(FRAMES["1310111 AM_Skill02_Air"], { inputPriority: 1, minForte1: 12000,
-  ...OVERSHOCK, updateBuffs: () => applyTeam(OVERSHOCK_ATK, 1),
+  ...OVERSHOCK, atCast: { gives: [toTeam(() => OVERSHOCK_ATK)] },
   bullets: [{ hit: 9, updateDebuffs: () => inflictElectroFlare(10), forte1: -12000 }] }));
 const OvershockHold = roverAction("Overshock (Hold)", timed(FRAMES["1310112 AM_Skill02_Air"], { input: Input.SkillHold,
   minConcerto: 6000, minForte1: 12000, ...OVERSHOCK, resetForte2: true, castForte2: 10000,
-  updateBuffs: () => applyCurrent(APEX_RESONANCE, 1), bullets: [{ hit: 9, updateDebuffs: () => inflictElectroFlare(10),
+  atCast: { gives: [APEX_RESONANCE] }, bullets: [{ hit: 9, updateDebuffs: () => inflictElectroFlare(10),
   forte1: -12000 }, { hitFrame: 107, element: null, type: null, subtype: null,
-  updateDebuffs: () => applyCurrent(RAGE_DRAIN, 1) }] }));
+  atHit: { gives: [() => RAGE_DRAIN] } }] }));
 const BA4 = roverAction("Deterrence 4", timed(FRAMES["1310004 AM_Attack04_End"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA3, Overshock,
   OvershockHold] }));
@@ -108,9 +108,9 @@ const ThunderBane = roverAction("Forte Skill - Thunder Bane", { node: Node.Forte
 
 const Liberation = roverAction("Ultimate Tactics", timed(FRAMES["1310200 AM_Burst01"], { cast: Cast.Liberation }));
 const Intro = roverAction("Thunderous Fury", timed(FRAMES["1310300 AM_SkillQte"],
-  { cast: Cast.Intro, updateBuffs: () => revokeTeam(OVERSHOCK_ATK) }));
+  { cast: Cast.Intro, atCast: { takes: [fromTeam(() => OVERSHOCK_ATK)] } }));
 const Outro = roverAction("Rumbling Thunders", { cast: Cast.Outro, endSkill: 0,
-  resetForte2: true, updateBuffs: () => queueQTE(ELECTRO_CORE)
+  resetForte2: true, atCast: { gives: [toQTE(() => ELECTRO_CORE)] }
 });
 
 const RAGE_DRAIN: Buff = new Buff({
@@ -150,15 +150,10 @@ const ER_INHERENT_2 = new Inherent({
   grants: [{ on: onAction(OvershockHold), buff: REGRESSION }],
 });
 
-const ELECTRO_CORE = new Buff({
+const ELECTRO_CORE: Buff = new Buff({
   name: "Electro Rover: Electro Core",
   duration: 60 * 20,
-  updateDebuffs: () => {
-    if (inflictedNegativeStatus()) {
-      applyCurrent(ER_OUTRO, 1);
-      revokeCurrent(ELECTRO_CORE);
-    }
-  },
+  atHit: { when: inflictedNegativeStatus, takes: [() => ELECTRO_CORE], gives: [() => ER_OUTRO] },
   lostOnSwap: true,
 });
 const ER_OUTRO = new Buff({
@@ -179,24 +174,22 @@ const ER_S2 = new Sequence({
 
 const ER_S3 = new Sequence({
   name: "Electro Rover S3: Alchemy of Wonders",
-  applyStats: () => {
-    if (runningAction(Overshock) || runningAction(OvershockHold)) addStat(Stat.MulMv, 20);
-  },
+  stats: [[Stat.MulMv, 20]], when: onAction(Overshock, OvershockHold),
 });
 
 const ER_S4 = new Sequence({
   name: "Electro Rover S4: Earthquaking Rumble",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 20); },
+  stats: [[Stat.MulMv, 20]], when: onAction(Liberation),
 });
 
 const ER_S5 = new Sequence({
   name: "Electro Rover S5: Principle of Change",
-  applyStats: () => { if (isHeld(APEX_RESONANCE)) addStat(Stat.CritDmg, 20); },
+  stats: [[Stat.CritDmg, 20]], when: whileHeld(APEX_RESONANCE),
 });
 
 const ER_S6 = new Sequence({
   name: "Electro Rover S6: Mind's Depths in a Casket",
-  applyStats: () => { if (runningAction(ThunderBane) || runningAnyOf(THRUMS)) addStat(Stat.MulMv, 20); },
+  stats: [[Stat.MulMv, 20]], when: () => runningAction(ThunderBane) || runningAnyOf(THRUMS),
 });
 
 const ROVER_ELECTRO_TALENTS = new Talent({
@@ -263,9 +256,7 @@ const ROVER_ELECTRO_RESONATOR = new Resonator({
   maxForte2: 10000,
   tier: Rarity.FreeS6,
 
-  updateDebuffs: () => {
-    if (runningAction(ThrumMaAero1) || runningAction(ThrumMaAero2)) applyCurrent(HEALS, 1);
-  },
+  atHit: { when: onAction(ThrumMaAero1, ThrumMaAero2), gives: [HEALS] },
 
 });
 

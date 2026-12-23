@@ -1,7 +1,7 @@
 import { WeaponType, Stat, Attribute, Type, Subtype, Cast, BuffTarget } from "../engine/def/stats.js";
 import { Buff } from "../engine/def/gear.js";
 import { Weapon, refinements } from "../engine/def/resonator.js";
-import { casting, isType, isActive, onCast, onType, onInflict, both, revokeCurrent, applyCurrent, applyTeam, stacksOfEnemy, revokeTeam, isHeld, stacksOf, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { casting, isActive, onCast, onType, onInflict, both, applyCurrent, isHeld, stacksOf, atStacks, enemyHas, toTeam, fromTeam } from "../engine/hooks/context.js";
 import { consumedConcerto, gainedUnison } from "../engine/def/unison.js";
 import { TUNE_RUPTURE_SHIFTING, TUNE_STRAIN_SHIFTING } from "../engine/def/tunebreak.js";
 import { AERO_EROSION, FUSION_BURST, GLACIO_CHAFE, HAVOC_BANE } from "../engine/def/status.js";
@@ -97,9 +97,7 @@ export const GLINT_OF_CLOUDS = refinements((r, rank) => {
     name: `Glint of Clouds: Evil's Scourge${rank}`, maxStacks: 5,
     duration: () => (stacksOf(EVILS_SCOURGE) >= 5 ? 60 * 30 : 60 * 2),
     stats: [[Stat.DmgBonus, [11.2, 14, 16.8, 19.6, 22.4][r]!, Attribute.Aero]], perStack: true,
-    applyStats: () => {
-      if (frozenStacks() >= 5) addStat(Stat.DefIgnore, [10, 12.5, 15, 17.5, 20][r]!, Attribute.Aero);
-    },
+    pays: [{ when: atStacks(5), stats: [[Stat.DefIgnore, [10, 12.5, 15, 17.5, 20][r]!, Attribute.Aero]] }],
   });
   return new Weapon({
     id: 21020106,
@@ -153,9 +151,7 @@ export const EVERBRIGHT_POLESTAR = refinements((r, rank) => {
     name: `Everbright Polestar: Starchaser${rank}`,
     duration: 60 * 8,
     stats: [[Stat.DefIgnore, [32, 40, 48, 56, 64][r]!, Type.Liberation]],
-    applyStats: () => {
-      if (isType(Type.Liberation)) addStat(Stat.ResIgnore, [10, 15, 20, 25, 30][r]!, Attribute.Fusion);
-    },
+    pays: [{ when: onType(Type.Liberation), stats: [[Stat.ResIgnore, [10, 15, 20, 25, 30][r]!, Attribute.Fusion]] }],
   });
   return new Weapon({
     id: 21020076,
@@ -170,7 +166,7 @@ export const DEFIERS_THORN = refinements((r, rank) => {
     name: `Defier's Thorn: A Free Knight's Tarantella${rank}`,
     duration: 60 * 15,
     stats: [[Stat.DefPen, [8, 10, 12, 14, 16][r]!]],
-    applyStats: () => { if (stacksOfEnemy(AERO_EROSION) > 0) addStat(Stat.Amp, [20, 25, 30, 35, 40][r]!); },
+    pays: [{ when: enemyHas(AERO_EROSION), stats: [[Stat.Amp, [20, 25, 30, 35, 40][r]!]] }],
   });
   return new Weapon({
     id: 21020056,
@@ -200,9 +196,7 @@ export const UNSPOKEN_RUE = refinements((r, rank) => {
     id: 21020107,
     weaponType: WeaponType.Sword, name: `Unspoken Rue${rank}`,
     stats: [[Stat.BaseAtk, 587.5], [Stat.CritRate, 24.3], [Stat.BonusAtk, [12, 15, 18, 21, 24][r]!]],
-    updateBuffs: () => {
-      if (gainedUnison()) { applyCurrent(LOCKED_THUNDER, 1); applyTeam(BINDING_MIND, 1); revokeCurrent(YEARNING_MIND); }
-      if (consumedConcerto()) { applyCurrent(YEARNING_MIND, 1); revokeTeam(BINDING_MIND); }
-    },
+    atCast: [{ when: gainedUnison, takes: [YEARNING_MIND], gives: [LOCKED_THUNDER, toTeam(BINDING_MIND)] },
+      { when: consumedConcerto, takes: [fromTeam(BINDING_MIND)], gives: [YEARNING_MIND] }],
   });
 });

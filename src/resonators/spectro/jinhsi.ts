@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Input, Node, Scaling,
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { currentCast, currentHit, onAction, runningAction, runningAnyOf, runningBullet, isType, currentTeam, chainAs, applyCurrent, applyTeam, isHeld, revokeCurrent, revokeTeam, setStacksSelf, stacksOf, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { currentCast, currentHit, onAction, runningAction, runningBullet, isType, currentTeam, chainAs, applyCurrent, applyTeam, isHeld, revokeCurrent, setStacksSelf, stacksOf, whileHeld, not, fromTeam, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, JUMP, SWAP, ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { START_LAST, SWAPIN } from "../../engine/def/markers.js";
@@ -32,7 +32,7 @@ const BA2 = jinhsiAction("Slash of Breaking Dawn 2", timed(FRAMES["1304002 AM_At
 const BA3 = jinhsiAction("Slash of Breaking Dawn 3", timed(FRAMES["1304003 AM_Attack03"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA2] }));
 const BA4 = jinhsiAction("Slash of Breaking Dawn 4", timed(FRAMES["1304004 AM_Attack04"],
-  { cast: Cast.Basic, inputPriority: 1, after: [BA3], updateBuffs: () => applyCurrent(RADIANCE_WINDOW, 1) }));
+  { cast: Cast.Basic, inputPriority: 1, after: [BA3], atCast: { gives: [RADIANCE_WINDOW] } }));
 const HA = jinhsiAction("Slash of Breaking Dawn", timed(FRAMES["1304100 AM_Attack06"],
   { cast: Cast.Heavy }));
 const MA = jinhsiAction("Slash of Breaking Dawn Plunge", timed([FRAMES["1304006 AM_AirAttack_Start"],
@@ -45,10 +45,8 @@ const SKILL_CD = new Cooldown({ frames: 60 * 3 });
 const Skill = jinhsiAction("Trailing Lights of Eons", timed(FRAMES["1304200 AM_Skill01_1"],
   { cast: Cast.Skill, cooldown: SKILL_CD }));
 const Skill2 = jinhsiAction("Overflowing Radiance", timed(FRAMES["1304210 AM_Skill01_2"],
-  { cast: Cast.Skill, inputPriority: 1, holds: RADIANCE_WINDOW, updateBuffs: () => {
-    revokeCurrent(RADIANCE_WINDOW);
-    applyCurrent(INCARNATION, 1);
-  } }));
+  { cast: Cast.Skill, inputPriority: 1, holds: RADIANCE_WINDOW, atCast: { takes: [RADIANCE_WINDOW],
+    gives: [INCARNATION] } }));
 
 const IncBA1 = jinhsiAction("Incarnation 1", timed(FRAMES["1304101 AM_Skill_Attack01"],
   { cast: Cast.Basic, inputPriority: 2, holds: INCARNATION, lacks: ORDINATION_GLOW, node: Node.Forte,
@@ -59,10 +57,7 @@ const IncBA3 = jinhsiAction("Incarnation 3", timed(FRAMES["1304103 AM_Skill_Atta
   { cast: Cast.Basic, inputPriority: 3, after: [IncBA2], holds: INCARNATION, node: Node.Forte, type: Type.Skill }));
 const IncBA4 = jinhsiAction("Incarnation 4", timed(FRAMES["1304104 AM_Skill_Attack04"],
   { cast: Cast.Basic, inputPriority: 3, after: [IncBA3], holds: INCARNATION, node: Node.Forte, type: Type.Skill,
-      updateBuffs: () => {
-    revokeCurrent(INCARNATION);
-    applyCurrent(ORDINATION_GLOW, 1);
-  } }));
+      atCast: { takes: [INCARNATION], gives: [ORDINATION_GLOW] } }));
 const IncHeavy = jinhsiAction("Incarnation", timed([FRAMES["1304106 AM_SkillAirAttack_Start"],
   FRAMES["1304106 AM_SkillAirAttack_End"]], { cast: Cast.Basic, holds: ORDINATION_GLOW, node: Node.Forte,
     type: Type.Heavy }));
@@ -74,14 +69,11 @@ const Skill3 = jinhsiAction("Crescent Divinity", timed(FRAMES["1304110 AM_Skill0
 
 const Skill4 = jinhsiAction("Illuminous Epiphany", timed(FRAMES["1304310 AM_Skill02"],
   { cast: Cast.Skill, inputPriority: 1, holds: ORDINATION_GLOW, node: Node.Forte,
-    updateBuffs: () => revokeCurrent(ORDINATION_GLOW) }));
+    atCast: { takes: [ORDINATION_GLOW] } }));
 const UNISON_CD = new Cooldown({ frames: 60 * 25 });
 const Skill4_Unison = Skill4.variant("Illuminous Epiphany", { inputPriority: 2, cooldown: UNISON_CD,
   holds: ORDINATION_GLOW,
-  updateBuffs: () => {
-    revokeCurrent(ORDINATION_GLOW);
-    applyCurrent(UNISON, 1);
-  }
+  atCast: { takes: [ORDINATION_GLOW], gives: [UNISON] }
 });
 const INCARNATION_STAGES = [IncBA1, IncBA2, IncBA3, IncBA4];
 const INCARNATION_NEXT = [IncBA2, IncBA3, IncBA4].map(() => new Buff({ lostWith: INCARNATION }));
@@ -93,11 +85,9 @@ const Liberation = jinhsiAction("Purge of Light", timed(FRAMES["1304300 AM_Burst
   castEnergy: -15000 }));
 
 const Intro = jinhsiAction("Loong's Halo", timed(FRAMES["1304402 AM_SkillQte"],
-  { cast: Cast.Intro, updateBuffs: () => {
-    if (!isHeld(INCARNATION)) applyCurrent(RADIANCE_WINDOW, 1);
-  } }));
+  { cast: Cast.Intro, atCast: { when: not(whileHeld(INCARNATION)), gives: [RADIANCE_WINDOW] } }));
 const Outro = jinhsiAction("Temporal Bender", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => applyCurrent(TEMPORAL_BENDER, 1)
+  atCast: { gives: [() => TEMPORAL_BENDER] }
 });
 const OutroUnison = unisonOutro(Outro);
 
@@ -127,10 +117,10 @@ const ERAS_IN_UNITY = new Buff({
   },
 });
 
-const INCANDESCENCE = new Buff({
+const INCANDESCENCE: Buff = new Buff({
   name: "Jinhsi: Incandescence", maxStacks: 50,
-  applyStats: () => { if (stellaGlamor()) addStat(Stat.AddMv, 4454 * frozenStacks()); },
-  afterAction: () => { if (runningAnyOf(EPIPHANY)) revokeTeam(INCANDESCENCE); },
+  stats: [[Stat.AddMv, 4454]], perStack: true, when: stellaGlamor,
+  atEnd: { when: onAction(EPIPHANY), takes: [fromTeam(() => INCANDESCENCE)] },
 });
 
 const RADIANT_SURGE = new Inherent({
@@ -140,29 +130,22 @@ const RADIANT_SURGE = new Inherent({
 
 const CONVERGED_FLASH = new Inherent({
   name: "Inherent: Converged Flash",
-  applyStats: () => { if (runningAction(Intro)) addStat(Stat.MulMv, 50); },
+  stats: [[Stat.MulMv, 50]], when: onAction(Intro),
 });
 
 const HERALD_OF_REVIVAL = new Buff({
   name: "Jinhsi S1: Herald of Revival", maxStacks: 4, duration: 60 * 6,
-  applyStats: () => {
-    if (runningAnyOf(EPIPHANY)) addStat(Stat.DmgBonus, 20 * frozenStacks());
-  },
-  afterAction: () => { if (runningAnyOf(EPIPHANY)) revokeCurrent(HERALD_OF_REVIVAL); },
+  stats: [[Stat.DmgBonus, 20]], perStack: true, when: onAction(EPIPHANY),
+  lostAfter: onAction(EPIPHANY),
 });
 
 const JX_S1 = new Sequence({
   name: "Jinhsi S1: Abyssal Ascension",
-  updateBuffs: () => {
-    if (runningAction(IncBA1) || runningAction(IncBA2) || runningAction(IncBA3) || runningAction(IncBA4) ||
-        runningAction(Skill3)) {
-      applyCurrent(HERALD_OF_REVIVAL, 1);
-    }
-  },
+  atCast: { when: onAction(IncBA1, IncBA2, IncBA3, IncBA4, Skill3), gives: [HERALD_OF_REVIVAL] },
 });
 
 const JX_S2 = new Sequence({ name: "Jinhsi S2: Chronofrost Repose" ,
-  combatStart: () => { applyTeam(INCANDESCENCE, 50); },
+  atStart: { gives: [toTeam(INCANDESCENCE, 50)] },
 });
 
 const IMMORTALS_DESCENDANCY = new Buff({
@@ -183,21 +166,17 @@ const JX_S4_TEAM = new Buff({
 
 const JX_S4 = new Sequence({
   name: "Jinhsi S4: Benevolent Grace",
-  updateBuffs: () => {
-    if (runningAction(Liberation) || runningAnyOf(EPIPHANY)) applyTeam(JX_S4_TEAM, 1);
-  },
+  atCast: { when: onAction(Liberation, EPIPHANY), gives: [toTeam(JX_S4_TEAM)] },
 });
 
 const JX_S5 = new Sequence({
   name: "Jinhsi S5: Frostfire Illumination",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 120); },
+  stats: [[Stat.MulMv, 120]], when: onAction(Liberation),
 });
 
 const JX_S6 = new Sequence({
   name: "Jinhsi S6: Thawing Triumph",
-  applyStats: () => {
-    if (runningAnyOf(EPIPHANY)) addStat(Stat.MulMv, 45);
-  },
+  stats: [[Stat.MulMv, 45]], when: onAction(EPIPHANY),
 });
 
 const JINHSI_TALENTS = new Talent({
@@ -233,7 +212,7 @@ export const JINHSI_RESONATOR = new Resonator({
       chainAs(INCARNATION_STAGES[INCARNATION_NEXT.findIndex((b) => isHeld(b))] ?? null);
   },
 
-  combatStart: () => applyCurrent(ERAS_IN_UNITY, 1),
+  atStart: { gives: [ERAS_IN_UNITY] },
 
   stats: [[Stat.BaseHp, 10825], [Stat.BaseAtk, 412.5], [Stat.BaseDef, 1258.8866]],
 });

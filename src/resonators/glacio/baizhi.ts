@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { casting, runningAction, currentTeam, queue, applyCurrent, applyTeam, isHeld, stacksOfTeam, addBuff, revokeTeam, addGain, forte1, addStat } from "../../engine/hooks/context.js";
+import { casting, currentTeam, queue, applyCurrent, applyTeam, isHeld, stacksOfTeam, addBuff, revokeTeam, addGain, forte1, onAction } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, SUCCESSFUL_DODGE, withForward } from "../../engine/def/action.js";
 import { plainDodge } from "../../engine/def/body.js";
@@ -93,7 +93,7 @@ const Skill = baizhiAction("Emergency Plan", timed(FRAMES["1103101 AM_Skill02"],
 const REMNANT_FIELD = new ActionField("Baizhi: Remnant Entities");
 const Remnant = baizhiAction("Liberation - Remnant Entities", {
   node: Node.Liberation, type: Type.Liberation, subtype: Subtype.Coordinated, scaling: Scaling.Hp, field: REMNANT_FIELD,
-  bullets: [{ hitFrame: 0, mv: 407, updateDebuffs: () => applyCurrent(HEALS, 1) }],
+  bullets: [{ hitFrame: 0, mv: 407, atHit: { gives: [HEALS] } }],
 });
 const REMNANTS = coordinatedBuff("Baizhi: Remnant Entities", 12.5, () => BAIZHI_RESONATOR, Remnant, { every: 2.5 });
 const Liberation = baizhiAction("Momentary Union", timed(FRAMES["1103300 AM_Burst01"], { cast: Cast.Liberation,
@@ -104,10 +104,7 @@ const Liberation = baizhiAction("Momentary Union", timed(FRAMES["1103300 AM_Burs
 } }] }));
 
 const Intro = baizhiAction("Overflowing Frost", timed(FRAMES["1103601 AM_SkillQte"],
-    { cast: Cast.Intro, updateBuffs: () => {
-    applyCurrent(HEALS, 1);
-    if (isHeld(BZ_S3)) applyCurrent(S3_VERITAS, 1);
-  } }));
+    { cast: Cast.Intro, atCast: [{ gives: [HEALS] }, { when: () => isHeld(BZ_S3), gives: [() => S3_VERITAS] }] }));
 
 const Outro = baizhiAction("Rejuvenating Flow", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
@@ -154,7 +151,7 @@ const BZ_S3 = new Sequence({ name: "Baizhi S3: Veritas Lux Mea" });
 const S3_VERITAS = new Buff({ name: "Baizhi S3: Veritas Lux Mea", duration: 60 * 10, stats: [[Stat.BonusHp, 12]] });
 const BZ_S4 = new Sequence({
   name: "Baizhi S4: Eternal Verity",
-  applyStats: () => { if (runningAction(Remnant)) addStat(Stat.AddMv, 120); },
+  stats: [[Stat.AddMv, 120]], when: onAction(Remnant),
 });
 const BZ_S5 = new Sequence({ name: "Baizhi S5: A Wish Answered" });
 const BZ_S6 = new Sequence({ name: "Baizhi S6: Seeker's Devotion" });

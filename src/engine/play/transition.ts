@@ -486,7 +486,7 @@ function applyCut(state: State, w: TransitionWatch, cut: number): void {
     state.dodgeCut = { action: w.dodge, at, out: w.dodgeOut, delay: w.dodgeDelay };
   }
   w.owner.endsAt = w.start + (swaps ? w.whole.fieldFrames : stop);
-  if (wait) state.waitCut = { frames: wait, forPress: w.next.name, at };
+  if (wait) state.waitCut = { wait: { frames: wait, what: w.next.name }, at };
   if (cut <= INPUT_PRECISION && w.pressed.cast !== Cast.Jump) w.owner.position = w.standBefore;
   if (brk && state.lastOwn === row) state.breakCut = true;
 }

@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Debuff, Sequence } from "../../engine/def/gear.
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { runningAction, currentTeam, reduceCooldown, cancelHits, queue, applyCurrent, applyTeam, revokeCurrent, stacksOfTeam, maxStackIncrease, applyEnemy, revokeEnemy, stacksOfEnemy, revokeTeam, addGain, addStatAs, addStat, getStat, NO_REGEN } from "../../engine/hooks/context.js";
+import { runningAction, currentTeam, reduceCooldown, cancelHits, queue, applyCurrent, applyTeam, revokeCurrent, stacksOfTeam, maxStackIncrease, applyEnemy, revokeEnemy, stacksOfEnemy, addStatAs, addStat, getStat, NO_REGEN, onAction, toEnemy, fromTeam, toTeam, fromEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, DEFAULT_DODGE, withForward } from "../../engine/def/action.js";
 import { SWAPIN, START_LAST } from "../../engine/def/markers.js";
@@ -59,7 +59,7 @@ const WBA3 = mornyeAction("Wide Field Observation 3", timed(FRAMES["1209009 AM_A
 const Inversion = mornyeAction("Inversion", timed(FRAMES["1209006 AM_AttackL_ex"], { cast: Cast.Heavy, inputPriority: 1,
   castPosition: Position.Midair, minForte2: 10000, holds: WIDE_FIELD, staminaRate: NO_REGEN, node: Node.Forte,
     castForte2: -10000,
-  updateDebuffs: () => applyEnemy(OBSERVATION_MARKER, 1), resetForte1: false }));
+  atHit: { gives: [toEnemy(() => OBSERVATION_MARKER)] }, resetForte1: false }));
 
 function raiseSyntonyField(): void {
   cancelHits(SYNTONY_FIELDS);
@@ -85,19 +85,15 @@ const SYNTONY_FIELDS = new Set<Action>([SyntonyFieldHit]);
 const GeopotentialShift = mornyeAction("Geopotential Shift", timed({ ...FRAMES["1209005 AM_AttackL"],
   hits: [0, 2].map((i) => FRAMES["1209005 AM_AttackL"].hits[i]!) }, { cast: Cast.Heavy, endPosition: Position.Midair,
   inputPriority: 1, minForte1: 10000, node: Node.Forte, bullets: [{ hitFrame: 58, element: null, type: null,
-  subtype: null, forte1: -10000, updateDebuffs: raiseSyntonyField }], updateBuffs: () => applyCurrent(WIDE_FIELD,
-  1) }));
+  subtype: null, forte1: -10000, updateDebuffs: raiseSyntonyField }], atCast: { gives: [WIDE_FIELD] } }));
 
 const SYNTONY_HEALS = coordinatedBuff("Mornye: Syntony Field (heals)", 25, () => MORNYE_RESONATOR, heal, { every: 3 });
 
-const SKILL_HEAL = { updateDebuffs: () => applyCurrent(HEALS, 1) };
+const SKILL_HEAL = { atHit: { gives: [HEALS] } };
 const Skill = mornyeAction("Expectation Error", timed(FRAMES["1209021 AM_Skill01"],
-    { cast: Cast.Skill, updateBuffs: () => {
-  applyCurrent(PARRY, 1);
-  applyCurrent(HEALS, 1);
-} }));
+    { cast: Cast.Skill, atCast: { gives: [PARRY, HEALS] } }));
 const BA2 = mornyeAction("Ground State Calibration 2", timed(FRAMES["1209002 AM_Attack02"],
-  { cast: Cast.Basic, inputPriority: 1, after: [BA1, DC, Skill], updateBuffs: () => revokeCurrent(PARRY) }));
+  { cast: Cast.Basic, inputPriority: 1, after: [BA1, DC, Skill], atCast: { takes: [PARRY] } }));
 const BA3 = mornyeAction("Ground State Calibration 3", timed(FRAMES["1209003 AM_Attack03"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA2, MA] }));
 const BA4 = mornyeAction("Ground State Calibration 4", timed(FRAMES["1209004 AM_Attack04"],
@@ -113,21 +109,17 @@ const DistributedArray = mornyeAction("Distributed Array", timed(FRAMES["1209023
   { hit: 4, forte2: 1500 }, { hitFrame: 0, element: null, type: null, subtype: null, ...SKILL_HEAL }] }));
 
 const Liberation = mornyeAction("Critical Protocol", timed(FRAMES["1209200 AM_Burst"], { cast: Cast.Liberation,
-    scaling: Scaling.Def, updateBuffs: () => {
-    applyCurrent(CRITICAL_PROTOCOL, 1);
-    if (stacksOfTeam(SYNTONY_FIELD) || stacksOfTeam(HIGH_SYNTONY_FIELD)) {
-      revokeTeam(SYNTONY_FIELD);
-      applyTeam(HIGH_SYNTONY_FIELD, 1);
-      applyTeam(SYNTONY_HEALS, SYNTONY_HEALS.maxStacks);
-    }
-  } }));
+    scaling: Scaling.Def, atCast: [{ gives: [() => CRITICAL_PROTOCOL] },
+      { when: () => stacksOfTeam(SYNTONY_FIELD) > 0 || stacksOfTeam(HIGH_SYNTONY_FIELD) > 0,
+      takes: [fromTeam(() => SYNTONY_FIELD)], gives: [toTeam(() => HIGH_SYNTONY_FIELD), toTeam(SYNTONY_HEALS,
+      SYNTONY_HEALS.maxStacks)] }] }));
 
 const Intro = mornyeAction("Convergence", timed(firstHits(1, FRAMES["1209400 AM_SkillQTE"]),
   { cast: Cast.Intro, endPosition: Position.Midair,
   bullets: [{ hitFrame: 70, commitFrame: 38, element: null, type: null, subtype: null,
-  updateDebuffs: raiseSyntonyField }], resetForte1: true, updateBuffs: () => applyCurrent(WIDE_FIELD, 1) }));
+  updateDebuffs: raiseSyntonyField }], resetForte1: true, atCast: { gives: [WIDE_FIELD] } }));
 const Outro = mornyeAction("Recursion", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => applyTeam(RECURSION)
+  atCast: { gives: [toTeam(() => RECURSION)] }
 });
 
 const ParticleJet = mornyeAction("Particle Jet", {
@@ -164,7 +156,7 @@ const CRITICAL_PROTOCOL = new Buff({
     addStat(Stat.CritRate, Math.min(80, 0.5 * converted));
     addStat(Stat.CritDmg, Math.min(160, converted));
   },
-  afterAction: () => { if (runningAction(Liberation)) revokeCurrent(CRITICAL_PROTOCOL); },
+  lostAfter: onAction(Liberation),
 });
 
 const OBSERVATION_MARKER = new Debuff({
@@ -191,35 +183,27 @@ const INTERFERED_MARKER: Debuff = new Debuff({
 
 const MO_S1 = new Sequence({
   name: "Mornye S1: The Silent Observer",
-  updateDebuffs: () => {
-    if (!runningAction(Inversion)) return;
-    revokeEnemy(INTERFERED_MARKER);
-    applyEnemy(INTERFERED_MARKER, 1);
-  },
+  atHit: { when: onAction(Inversion), takes: [fromEnemy(INTERFERED_MARKER)], gives: [toEnemy(INTERFERED_MARKER)] },
 });
 
 const MO_S2 = new Sequence({ name: "Mornye S2: Morning Star of Entropy" });
 
 const MO_S3 = new Sequence({
   name: "Mornye S3: Blueprint of Recursion",
-  updateBuffs: () => {
-    if (runningAction(DistributedArray)) addGain({ concerto: 2500, forte2: 10000 });
-  },
+  atCast: { when: onAction(DistributedArray), gains: { concerto: 2500, forte2: 10000 } },
 });
 
 const MO_S4 = new Sequence({ name: "Mornye S4: Latent Variables of the Cosmos" });
 
 const MO_S5 = new Sequence({
   name: "Mornye S5: Time Dilation Effect",
-  applyStats: () => {
-    if (runningAction(Liberation)) addStat(Stat.MulMv, 40);
-    if (runningAction(ParticleJet)) addStat(Stat.MulMv, 160);
-  },
+  pays: [{ when: onAction(Liberation), stats: [[Stat.MulMv, 40]] }, { when: onAction(ParticleJet),
+    stats: [[Stat.MulMv, 160]] }],
 });
 
 const MO_S6 = new Sequence({
   name: "Mornye S6: To the Far Shores of the Stars",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.DmgBonus, 400); },
+  stats: [[Stat.DmgBonus, 400]], when: onAction(Liberation),
 });
 
 const MO_SEQUENCES = [MO_S1, MO_S2, MO_S3, MO_S4, MO_S5, MO_S6];
@@ -227,9 +211,7 @@ const MO_SEQUENCES = [MO_S1, MO_S2, MO_S3, MO_S4, MO_S5, MO_S6];
 const MO_INHERENT_1 = new Inherent({
   name: "Inherent: Blueprint",
   stats: [[Stat.ER, 10]],
-  updateBuffs: () => {
-    if (runningAction(Intro) || runningAction(WBA3)) addGain({ concerto: 2000 });
-  },
+  atCast: { when: onAction(Intro, WBA3), gains: { concerto: 2000 } },
 });
 
 const MO_INHERENT_2 = new Inherent({ name: "Inherent: Boundedness" });

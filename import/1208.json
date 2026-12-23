@@ -53,5 +53,5 @@
   "1208601 AM_Charge": {"castPriority": 7, "chainFrame": 20, "endSkill": 29, "animPriority": {"0": 7, "20": 2}, "onCast": {"stamina": -2000}},
   "1208901 AM_Execute01": {"castPriority": 11, "endSkill": 96, "blocks": {"swap": 96}, "animPriority": {"0": 11}, "timestop": [0, 96], "motionStop": [0, 70]},
   "1208999 AM_Stand3": {"endSkill": 0, "animPriority": {}},
-  "1208999 AM_StandChange02": {"endSkill": 320, "animPriority": {"320": 0}}
+  "1208999 AM_StandChange02": {"endSkill": 312, "animPriority": {"312": 0}}
 }

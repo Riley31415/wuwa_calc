@@ -3,7 +3,7 @@ import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { applied, appliedByMember, consumedAny, consumedByMember, onAction, runningAction, currentTeam, isType, isActive, casting, currentCast, currentMember, ticksOfTeam, runningAnyOf, chainAs, previousPress, queueOn, queueOutro, addBuff, applyCurrent, applyEnemy, applyTeam, maxStackIncrease, dropMaxStackIncrease, removeStackTeam, revokeCurrent, revokeTeam, stacksOfTeam, stacksOfEnemy, isHeld, addGain, addStat } from "../../engine/hooks/context.js";
+import { applied, appliedByMember, consumedAny, consumedByMember, onAction, runningAction, currentTeam, isType, isActive, casting, currentCast, currentMember, ticksOfTeam, chainAs, previousPress, queueOn, addBuff, applyCurrent, applyEnemy, applyTeam, maxStackIncrease, dropMaxStackIncrease, removeStackTeam, revokeCurrent, stacksOfTeam, stacksOfEnemy, isHeld, toEnemy, toTeam, fromTeam, toNext } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -43,10 +43,7 @@ const Skill = suisuiAction("Vernal Screen: Zephyr Stance", timed(FRAMES["1110005
 const SKY_CD = new Cooldown({ frames: 60 * 25 });
 
 const SPRING = { cast: Cast.Skill, endPosition: Position.Midair, scaling: Scaling.Hp,
-    updateBuffs: () => applyCurrent(DRIZZLE_STANCE, 1), updateDebuffs: () => {
-  applyEnemy(GLACIO_CHAFE, 1);
-  applyTeam(ENRICHMENT, 2);
-} };
+    atCast: { gives: [DRIZZLE_STANCE] }, atHit: { gives: [toEnemy(GLACIO_CHAFE), toTeam(() => ENRICHMENT, 2)] } };
 const ESkill = suisuiAction("Awakening Spring", timed(FRAMES["1110010 AM_Skill02"], { inputPriority: 1, minForte1: 120,
   ...SPRING }));
 const ESkillSky = suisuiAction("Awakening Spring (Sky Over Water)", timed(FRAMES["1110010 AM_Skill02 ceaf58f4"],
@@ -60,7 +57,7 @@ const FBA3 = suisuiAction("Drizzle Stance 3", timed(FRAMES["1110008 AM_Attack2_3
   { cast: Cast.Basic, inputPriority: 2, after: [FBA2], holds: DRIZZLE_STANCE, node: Node.Forte }));
 const FBA4 = suisuiAction("Drizzle Stance 4", timed(FRAMES["1110009 Attack2_4_Montage"],
   { cast: Cast.Basic, inputPriority: 2, after: [FBA3], holds: DRIZZLE_STANCE, node: Node.Forte,
-  updateDebuffs: () => applyEnemy(GLACIO_CHAFE, 1) }));
+  atHit: { gives: [toEnemy(GLACIO_CHAFE)] } }));
 const FHA = suisuiAction("Drizzle Stance", timed(FRAMES["1110014 AM_HAttack2_3"],
   { cast: Cast.Heavy, endPosition: Position.Midair, holds: DRIZZLE_STANCE, node: Node.Forte }));
 const FHA2 = suisuiAction("Illuminating Dew", timed(FRAMES["1110015 AM_Airattack_2_End"],
@@ -73,13 +70,10 @@ const FSkill = suisuiAction("Vernal Screen: Drizzle Stance", timed(FRAMES["11101
   { cast: Cast.Skill, endPosition: Position.Grounded, inputPriority: 3, holds: DRIZZLE_STANCE, cooldown: SKILL_CD }));
 
 const Liberation = suisuiAction("Song of Thoroughfare", timed(FRAMES["1110016 AM_Burst01"], { cast: Cast.Liberation,
-  endPosition: Position.Midair, updateBuffs: () => applyTeam(CEASELESS_LANDSCAPE, 1) }));
+  endPosition: Position.Midair, atCast: { gives: [toTeam(() => CEASELESS_LANDSCAPE)] } }));
 
 const JADE = { cast: Cast.Intro, endPosition: Position.Midair, scaling: Scaling.Hp,
-    updateBuffs: () => applyCurrent(DRIZZLE_STANCE, 1), updateDebuffs: () => {
-  applyEnemy(GLACIO_CHAFE, 1);
-  applyTeam(ENRICHMENT, 2);
-} };
+    atCast: { gives: [DRIZZLE_STANCE] }, atHit: { gives: [toEnemy(GLACIO_CHAFE), toTeam(() => ENRICHMENT, 2)] } };
 const Intro = suisuiAction("Tinkling Jade", timed(FRAMES["1110022 AM_QTE"], { ...JADE }));
 const IntroSky = suisuiAction("Tinkling Jade (Sky Over Water)", timed(FRAMES["1110022 AM_QTE ceaf58f4"],
   { inputPriority: 1, ...JADE, cooldown: SKY_CD }));
@@ -96,13 +90,8 @@ const SKY_FORMS = new Set([ESkillSky, IntroSky]);
 const SPRINGS_BIRTH = coordinatedBuff("Suisui: Spring's Birth", 20, () => SUISUI_RESONATOR, heal, { every: 2 });
 
 const Outro = suisuiAction("Rippling Waters", { cast: Cast.Outro, endSkill: 0,
-  resetForte2: true, updateBuffs: () => {
-    revokeCurrent(DRIZZLE_STANCE);
-    applyTeam(RIPPLING_WATERS, 1);
-    applyTeam(ROAMING_TRANSCENDENT, 1);
-    revokeTeam(TRANSCENDENT_DANCE);
-    applyTeam(TRANSCENDENT_DANCE, 1);
-  }
+  resetForte2: true, atCast: { takes: [DRIZZLE_STANCE, fromTeam(() => TRANSCENDENT_DANCE)],
+    gives: [toTeam(() => RIPPLING_WATERS), toTeam(() => ROAMING_TRANSCENDENT), toTeam(() => TRANSCENDENT_DANCE)] }
 });
 
 const LANDSCAPE_CAPS: [Debuff, Subtype, Debuff[], Debuff][] = [
@@ -157,29 +146,23 @@ const REFLECTING_SHADOWS = new Buff({ name: "Suisui: Reflecting Shadows", durati
 const ROAMING_TRANSCENDENT = new Buff({
   name: "Suisui: Roaming Transcendent",
   duration: 60 * 30,
-  applyStats: () => {
-    if (isActive()) addStat(Stat.DmgBonus, 12);
-  },
+  stats: [[Stat.DmgBonus, 12]], when: isActive,
 });
 
 const PlumeStep = suisuiAction("Outro - Plume Step", {
   endSkill: 0,
-  bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => {
-    applyEnemy(GLACIO_CHAFE, 1);
-    applyCurrent(HEALS, 1);
-  } }],
+  bullets: [{ hitFrame: 0, element: null, type: null, subtype: null,
+    atHit: { gives: [toEnemy(GLACIO_CHAFE), HEALS] } }],
 });
 
-const TRANSCENDENT_DANCE = new Buff({
+const TRANSCENDENT_DANCE: Buff = new Buff({
   name: "Suisui: Transcendent Dance", duration: 60 * 30,
   tick: {
     every: () => (currentTeam().slots[currentTeam().onField]!.resonator === SUISUI_RESONATOR ? 0 : 60 * 6),
     fire: (n) => { if (n <= 3) queueOn(SUISUI_RESONATOR, PlumeStep); },
   },
-  updateBuffs: () => {
-    if (currentTeam().slot.resonator === SUISUI_RESONATOR) return;
-    if (ticksOfTeam(TRANSCENDENT_DANCE) > 0 && casting(Cast.Outro)) queueOutro(UNDULATING_MIST);
-  },
+  atCast: { when: () => currentTeam().slot.resonator !== SUISUI_RESONATOR && ticksOfTeam(TRANSCENDENT_DANCE) > 0 &&
+    casting(Cast.Outro), gives: [toNext(() => UNDULATING_MIST)] },
 });
 
 // Checked from two hooks: `afterAction` catches a spend made as the press ends.
@@ -199,7 +182,7 @@ const MIST_CONSUMED: Buff = new Buff({
   name: "Suisui: Undulating Mist (consumed)", duration: 60 * 14,
   stats: [[Stat.BonusAtk, 50]],
   hitGlobal: () => { if (currentTeam().slot === currentMember() && mistEarned()) applyCurrent(MIST_CONSUMED, 1); },
-  afterAction: () => { if (mistEarned()) applyCurrent(MIST_CONSUMED, 1); },
+  atEnd: { when: mistEarned, gives: [() => MIST_CONSUMED] },
   lostOnSwap: true,
 });
 function consumeMist(): void {
@@ -213,7 +196,7 @@ const NEGATIVE_STATUS_TAGS: Subtype[] = TAGGED_STATUSES.map(([, tag]) => tag);
 const MOUNTAINS_WASHED = new Buff({ name: "Suisui S1: Mountains Washed Into Paintings" });
 const SS_S1 = new Sequence({
   name: "Suisui S1: Mountains Washed Into Paintings",
-  combatStart: () => applyTeam(MOUNTAINS_WASHED, 1),
+  atStart: { gives: [toTeam(MOUNTAINS_WASHED)] },
 });
 
 const CLOUDS_POUR = new Buff({
@@ -243,14 +226,14 @@ const CLOUDS_POUR_WATCH = new Buff({
 });
 const SS_S2 = new Sequence({
   name: "Suisui S2: Clouds Pour Like Molten Gold",
-  combatStart: () => applyTeam(CLOUDS_POUR_WATCH, 1),
+  atStart: { gives: [toTeam(CLOUDS_POUR_WATCH)] },
 });
 
 const KINGFISHER = new Buff({
   name: "Suisui S3: Kingfisher",
   lostOnSwap: true,
-  updateDebuffs: () => { if (runningAction(FBA4)) addGain({ concerto: 2000, forte2: 350 }); },
-  afterAction: () => { if (runningAction(FBA4)) revokeCurrent(KINGFISHER); },
+  atHit: { when: onAction(FBA4), gains: { concerto: 2000, forte2: 350 } },
+  lostAfter: onAction(FBA4),
 });
 const SS_S3 = new Sequence({
   name: "Suisui S3: Sparse Curtains Invite Evening Glow",
@@ -264,26 +247,19 @@ const SS_S4 = new Sequence({ name: "Suisui S4: Autumn Mountains in Choir Sing" }
 
 const SS_S5 = new Sequence({
   name: "Suisui S5: I Long To Ride The Eastern Wind",
-  applyStats: () => {
-    if (runningAction(FBA1) || runningAction(FBA2) || runningAction(FBA3) || runningAction(FBA4) || runningAction(FHA))
-      addStat(Stat.MulMv, 100);
-  },
+  stats: [[Stat.MulMv, 100]], when: onAction(FBA1, FBA2, FBA3, FBA4, FHA),
 });
 
 const SS_S6 = new Sequence({
   name: "Suisui S6: Staying True To This Splendid Realm",
-  applyStats: () => { if (runningAnyOf(SKY_FORMS) || runningAction(ESkill)) addStat(Stat.CritDmg, 500); },
+  stats: [[Stat.CritDmg, 500]], when: onAction(SKY_FORMS, ESkill),
 });
 
 const SS_SEQUENCES = [SS_S1, SS_S2, SS_S3, SS_S4, SS_S5, SS_S6];
 
 const SS_INHERENT_1 = new Inherent({
   name: "Inherent: Sky Over Water",
-  applyStats: () => {
-    if (!runningAnyOf(SKY_FORMS)) return;
-    addStat(Stat.CritRate, 80);
-    addStat(Stat.DmgBonus, 240, Attribute.Glacio);
-  },
+  stats: [[Stat.CritRate, 80], [Stat.DmgBonus, 240, Attribute.Glacio]], when: onAction(SKY_FORMS),
 });
 
 const SS_INHERENT_2 = new Inherent({ name: "Inherent: Glimmering Gold" });

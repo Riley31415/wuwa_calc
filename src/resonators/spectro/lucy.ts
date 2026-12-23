@@ -2,9 +2,9 @@ import { Stat, EnemyStat, Attribute, WeaponType, Type, Cast, Node, Scaling, Posi
 import { Buff, Debuff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { onAction, runningAction, resetCooldown, casting, isActive, applied, queue, queueQTE, applyEnemy, applyCurrent, applyTeam, isHeld, stacksOf, revokeCurrent, revokeTeam, stacksOfEnemy, addGain, addForte1, forte1, addStat, addEnemyStat, frozenStacks, currentMember, currentFrame } from "../../engine/hooks/context.js";
+import { onAction, runningAction, resetCooldown, isActive, applied, applyCurrent, applyTeam, isHeld, stacksOf, revokeCurrent, addForte1, forte1, addStat, frozenStacks, currentMember, currentFrame, enemyHas, not, both, whileHeld, toEnemy, toQTE, toTeam, onCast, fromTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { SWAP, SKIP, ActionGroup, Action, Cooldown, waitFor } from "../../engine/def/action.js";
+import { SWAP, SKIP, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { START_LAST } from "../../engine/def/markers.js";
 import { applyHack, tuneHackResponse, TUNE_HACK_SHIFTING, TUNE_HACK_INTERFERED, TUNE_SHIFTABLE } from "../../engine/def/tunebreak.js";
 import { SPECTRAL_TRIGGER } from "../../weapons/pistol.js";
@@ -25,9 +25,7 @@ const ALGORITHM_COMPACTION = new Buff({
   name: "Lucy: Algorithm Compaction",
   duration: 60 * 8,
   stats: [[Stat.DmgBonus, 65, Attribute.Spectro]],
-  afterAction: () => {
-    if (runningAction(CrippleMovement)) revokeCurrent(ALGORITHM_COMPACTION);
-  },
+  lostAfter: () => runningAction(CrippleMovement),
 });
 
 const PULSE_READY = new Buff({ name: "Lucy: Pulse Interference Ready" });
@@ -56,23 +54,21 @@ const EHA = lucyAction("Single Threading", rootAccess(FRAMES["1511315 AM_Sp_H_At
 const HACKS = { updateDebuffs: () => applyHack() };
 const DualThreading = lucyAction("Dual Threading", rootAccess(FRAMES["1511305 AM_Sp_H_Attack01_Ult"],
   { cast: Cast.Heavy, inputPriority: 2, minForte2: 10000, holds: ALGORITHM_COMPACTION,
-    updateBuffs: () => applyCurrent(MULTI_THREADING_READY, 1) }));
+    atCast: { gives: [MULTI_THREADING_READY] } }));
 
 const EBA1 = lucyAction("Thread Shredding 1", rootAccess(FRAMES["1511301 AM_Sp_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded, holds: ALGORITHM_COMPACTION, type: Type.Heavy }));
 const MultiThreading = lucyAction("Multi-threading", timed(FRAMES["1511306 AM_Sp_H_Attack02_End_2"], { cast: Cast.Heavy,
   inputPriority: 3, after: [DualThreading], holds: MULTI_THREADING_READY,
-  bullets: [1, 2, 3, 4].map((hit) => ({ hit, ...HACKS })), updateBuffs: () => {
-    revokeCurrent(MULTI_THREADING_READY);
-    if (isHeld(ALGORITHM_COMPACTION)) applyCurrent(OLD_NET_READY, 1);
-  } }));
+  bullets: [1, 2, 3, 4].map((hit) => ({ hit, ...HACKS })), atCast: [{ takes: [MULTI_THREADING_READY] },
+    { when: whileHeld(ALGORITHM_COMPACTION), gives: [OLD_NET_READY] }] }));
 const MultiThreadingResolver = new Action("Multi-threading Resolver", {
   resolve: () => (!isHeld(SQL) ? MultiThreading : isHeld(LC_S2) ? MultiThreadingSQLS2 : MultiThreadingSQL),
 });
 
 const Skill1 = lucyAction("Payload", timed([FRAMES["1511100 AM_Skill01"], FRAMES["1511100 AM_Skill01_Ex"]],
   { cast: Cast.Skill, bullets: [{ hit: 1, ...HACKS }, { hit: 2, ...HACKS }, { hitFrame: 26, element: null, type: null,
-  subtype: null, updateDebuffs: () => applyCurrent(PULSE_READY, 1) }] }));
+  subtype: null, atHit: { gives: [PULSE_READY] } }] }));
 const LIB_CD = new Cooldown({ frames: 60 * 25 });
 // Lib's cooldown is waited out before Deadlock, not inside the Algorithm Compaction it starts
 const ELIB_HOLD = new Buff({ name: "Lucy: Old Net Deep Dive (hold)", maxStacks: 60 * 25 });
@@ -83,8 +79,10 @@ const sizeELibHold = (): void => {
   revokeCurrent(ELIB_HOLD);
   if (left > 0) applyCurrent(ELIB_HOLD, left + SKILL3_TAIL);
 };
-const ELibHold = new Action("Old Net Deep Dive Hold Resolver",
-  { resolve: () => (isHeld(ELIB_HOLD) ? waitFor(stacksOf(ELIB_HOLD), "Old Net Deep Dive") : SKIP) });
+const ELibWait = new Action("Old Net Deep Dive Hold", {
+  waits: () => ({ frames: stacksOf(ELIB_HOLD), what: "Old Net Deep Dive" }) });
+const ELibHold = new Action("Old Net Deep Dive Hold Resolver", { resolve: () => (isHeld(ELIB_HOLD) ? ELibWait
+  : SKIP) });
 const Skill3 = lucyAction("Pulse Interference", timed([FRAMES["1511101 AM_Skill02"], FRAMES["1511101 AM_Skill03_End"]],
   { cast: Cast.Skill, castForte1: 0, holds: PULSE_READY, updateBuffs: () => {
     revokeCurrent(PULSE_READY);
@@ -92,9 +90,8 @@ const Skill3 = lucyAction("Pulse Interference", timed([FRAMES["1511101 AM_Skill0
     applyCurrent(DIGITAL_HANDSHAKE, 1);
   } }));
 const Deadlock = lucyAction("Deadlock", timed(FRAMES["1511200 AM_Skill05"], { cast: Cast.Skill, inputPriority: 1,
-    minForte1: 10000, type: Type.Heavy, bullets: [{ hit: 1, ...HACKS }, { hit: 2, ...HACKS }], updateBuffs: () => {
-    if (!isHeld(ALGORITHM_COMPACTION)) { applyCurrent(ALGORITHM_COMPACTION, 1); applyCurrent(SQL, 1); }
-  } }));
+    minForte1: 10000, type: Type.Heavy, bullets: [{ hit: 1, ...HACKS }, { hit: 2, ...HACKS }],
+      atCast: { when: not(whileHeld(ALGORITHM_COMPACTION)), gives: [ALGORITHM_COMPACTION, () => SQL] } }));
 
 const OVERRIDE = {
   resetForte1: true,
@@ -103,13 +100,8 @@ const OVERRIDE = {
     resetCooldown(Deadlock);
     revokeCurrent(OLD_NET_READY);
   },
-  updateDebuffs: () => {
-    applyEnemy(CYBERWARE_MALFUNCTION, 1);
-    applyEnemy(BREACH_PROTOCOL, 1);
-    queue(Ping);
-    queue(SynapseBurnout);
-    queue(CrippleMovement);
-  },
+  atHit: { gives: [toEnemy(() => CYBERWARE_MALFUNCTION), toEnemy(() => BREACH_PROTOCOL)],
+    plays: [() => Ping, () => SynapseBurnout, () => CrippleMovement] },
 };
 const Lib = lucyAction("Netrunner: Override", timed([FRAMES["1511400 AM_Burst01"], FRAMES["1511400 AM_Burst01_Ex"]],
   { cast: Cast.Liberation, type: Type.Heavy, ...OVERRIDE, resetForte1: true }));
@@ -127,7 +119,7 @@ const CrippleMovement = lucyAction("Liberation - Spoofing Program: Cripple Movem
 });
 
 const Intro = lucyAction("Outdated Hallucination", timed(FRAMES["1511800 AM_SkillQte"],
-  { cast: Cast.Intro, updateBuffs: () => applyCurrent(OUTDATED_HALLUCINATION, 1) }));
+  { cast: Cast.Intro, atCast: { gives: [() => OUTDATED_HALLUCINATION] } }));
 const BA2 = lucyAction("Locked Thread 2", timed(FRAMES["1511002 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA1, MA, Skill1,
   Skill3, Intro] }));
@@ -139,7 +131,7 @@ const HA2 = lucyAction("Locked Thread 2", timed(FRAMES["1511012 AM_H_Attack02"],
   after: [HA1, BA3, DC,
   Skill1] }));
 const Outro = lucyAction("Countermeasure Program", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => { queueQTE(COUNTERMEASURE_HANDOFF); applyTeam(COUNTERMEASURE_MARKER, 1); }
+  atCast: { gives: [toQTE(() => COUNTERMEASURE_HANDOFF), toTeam(() => COUNTERMEASURE_MARKER)] }
 });
 
 const DataCrash = lucyAction("Data Crash", {
@@ -155,18 +147,12 @@ const DataCrash = lucyAction("Data Crash", {
 
 const SQL = new Buff({
   name: "Lucy: SQL",
-  afterAction: () => {
-    if (runningAction(MultiThreadingSQL) || runningAction(MultiThreadingSQLS2)) revokeCurrent(SQL);
-  },
+  lostAfter: () => runningAction(MultiThreadingSQL) || runningAction(MultiThreadingSQLS2),
 });
 
-const OUTDATED_HALLUCINATION = new Buff({
+const OUTDATED_HALLUCINATION: Buff = new Buff({
   name: "Lucy: Outdated Hallucination",
-  updateBuffs: () => {
-    if (!runningAction(Skill3)) return;
-    addGain({ forte1: 2000 });
-    revokeCurrent(OUTDATED_HALLUCINATION);
-  },
+  atCast: { when: onAction(Skill3), takes: [() => OUTDATED_HALLUCINATION], gains: { forte1: 2000 } },
 });
 
 const DIGITAL_HANDSHAKE: Buff = new Buff({
@@ -177,7 +163,7 @@ const DIGITAL_HANDSHAKE: Buff = new Buff({
       if (addForte1(60) >= 10000) revokeCurrent(DIGITAL_HANDSHAKE);
     },
   },
-  updateBuffs: () => { if (casting(Cast.Liberation)) revokeCurrent(DIGITAL_HANDSHAKE); },
+  lostOn: onCast(Cast.Liberation),
   afterHit: () => { if (forte1() >= 10000) revokeCurrent(DIGITAL_HANDSHAKE); },
 });
 
@@ -190,7 +176,7 @@ const CYBERWARE_MALFUNCTION = new Debuff({
 const BREACH_PROTOCOL = new Debuff({
   name: "Spoofing Program: Breach Protocol",
   duration: 60 * 30,
-  applyStats: () => addEnemyStat(EnemyStat.DefReduce, 5),
+  stats: [[EnemyStat.DefReduce, 5]],
 });
 
 const COUNTERMEASURE_HANDOFF = new Buff({
@@ -200,15 +186,11 @@ const COUNTERMEASURE_HANDOFF = new Buff({
   stats: [[Stat.Amp, 25, Type.Basic]],
 });
 
-const COUNTERMEASURE_MARKER = new Buff({
+const COUNTERMEASURE_MARKER: Buff = new Buff({
   name: "Lucy: Countermeasure Program (team)",
   duration: 60 * 25,
-  updateDebuffs: () => {
-    if (applied(TUNE_HACK_SHIFTING) && !isHeld(LUCY_RESONATOR)) {
-      applyCurrent(COUNTERMEASURE_AMP, 1); 
-      revokeTeam(COUNTERMEASURE_MARKER);
-    }
-  },
+  atHit: { when: () => applied(TUNE_HACK_SHIFTING) > 0 && !isHeld(LUCY_RESONATOR),
+    takes: [fromTeam(() => COUNTERMEASURE_MARKER)], gives: [() => COUNTERMEASURE_AMP] },
 });
 const COUNTERMEASURE_AMP = new Buff({
   name: "Lucy: Countermeasure Program",
@@ -229,15 +211,12 @@ const LC_S1 = new Sequence({
 
 const S2Instance = lucyAction("Skill - Pulse Interference (S2 Additional)", {
   node: Node.Skill, type: Type.Heavy, bullets: [{ hitFrame: 0, mv: 45000 }],
-  afterAction: () => {
-    applyEnemy(CYBERWARE_MALFUNCTION, 1);
-    applyEnemy(BREACH_PROTOCOL, 1);
-  },
+  atEnd: { gives: [toEnemy(CYBERWARE_MALFUNCTION), toEnemy(BREACH_PROTOCOL)] },
 });
 
 const LC_S2 = new Sequence({
   name: "Lucy S2: The Blackwall, the Past, the Escape",
-  updateBuffs: () => { if (runningAction(Skill3)) queue(S2Instance); },
+  atCast: { when: onAction(Skill3), plays: [S2Instance] },
 });
 const MultiThreadingSQL = MultiThreading.variant("Multi-threading (SQL)",
   { castStamina: -2000, inputPriority: 4, after: [DualThreading], holds: [MULTI_THREADING_READY, SQL], lacks: LC_S2,
@@ -264,10 +243,8 @@ const EBA4 = lucyAction("Thread Shredding 4", rootAccess(FRAMES["1511304 AM_Sp_A
 
 const LC_S3 = new Sequence({
   name: "Lucy S3: Cyberpunk",
-  applyStats: () => {
-    if (runningAction(Lib) || runningAction(ELib)) { addStat(Stat.MulMv, 50); addStat(Stat.CritDmg, 100); }
-    if (runningAction(CrippleMovement) || runningAction(DataCrash)) addStat(Stat.MulMv, 65);
-  },
+  pays: [{ when: onAction(Lib, ELib), stats: [[Stat.MulMv, 50], [Stat.CritDmg, 100]] },
+    { when: onAction(CrippleMovement, DataCrash), stats: [[Stat.MulMv, 65]] }],
 });
 
 const LC_S4_TEAM = new Buff({
@@ -285,11 +262,8 @@ const LC_S5 = new Sequence({ name: "Lucy S5: A Broken Path to Hell" });
 
 const LC_S6 = new Sequence({
   name: "Lucy S6: I Really Want to Stay At Your House",
-  applyStats: () => {
-    if (!stacksOfEnemy(TUNE_HACK_SHIFTING) && !stacksOfEnemy(TUNE_HACK_INTERFERED)) return;
-    addStat(Stat.DamageReduce, -40, Type.Heavy);
-    addStat(Stat.DamageReduce, -60, Type.Hack);
-  },
+  stats: [[Stat.DamageReduce, -40, Type.Heavy], [Stat.DamageReduce, -60, Type.Hack]],
+    when: not(both(not(enemyHas(TUNE_HACK_SHIFTING)), not(enemyHas(TUNE_HACK_INTERFERED)))),
 });
 
 const LC_INHERENT_1 = new Inherent({ name: "Inherent: Ghost Cyberware" });
@@ -302,7 +276,7 @@ const LUCY_TALENTS = new Talent({
 });
 
 const LUCY_MATRIX = matrix("Lucy", 0, {
-  updateBuffs: () => { if (runningAction(Lib)) applyTeam(NETWORK_BACKDOOR, 1); },
+  atCast: { when: onAction(Lib), gives: [toTeam(() => NETWORK_BACKDOOR)] },
 });
 
 export const LUCY_RESONATOR = new Resonator({
@@ -310,7 +284,7 @@ export const LUCY_RESONATOR = new Resonator({
   body: Body.FemaleM,
   release: 3.4,
   name: "Lucy",
-  combatStart: () => applyEnemy(TUNE_SHIFTABLE, 1),
+  atStart: { gives: [toEnemy(TUNE_SHIFTABLE)] },
   matrix: LUCY_MATRIX,
   talent: LUCY_TALENTS,
   inherent1: LC_INHERENT_1,

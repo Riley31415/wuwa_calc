@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { onAction, runningAction, currentTeam, notAfter, queueQTE, applyCurrent, applyEnemy, applyTeam, maxStackIncrease, revokeCurrent, isHeld, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { onAction, runningAction, currentTeam, notAfter, applyCurrent, applyEnemy, maxStackIncrease, isHeld, addStatAs, toTeam, toQTE, toEnemy, whileHeld, both } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { applyRupture, applyStrain, TUNE_STRAIN_INTERFERED, TUNE_SHIFTABLE, strainPayout, tuneRuptureResponse } from "../../engine/def/tunebreak.js";
@@ -41,7 +41,7 @@ const SparkCollision = lynaeAction("Spark Collision Lv. 3", timed(FRAMES["150902
   { cast: Cast.Heavy, lacks: KALEIDOSCOPIC_PARADE, minForte1: 120, type: Type.Basic, castForte1: -120,
   castForte2: 12000, castPriority: 4, animPriority: { 0: 4, 84: 5, 156: 1 }, blocks: { swap: 84 },
   bullets: [{ hit: 1, ...SPARK_LV3 }, { hit: 2, ...SPARK_LV3 }],
-  updateBuffs: () => applyCurrent(KALEIDOSCOPIC_PARADE, 1) }));
+  atCast: { gives: [KALEIDOSCOPIC_PARADE] } }));
 
 const KBA1 = lynaeAction("Kaleidoscopic Parade 1", timed(FRAMES["1509031 AM_Attack06"],
   { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE }));
@@ -58,27 +58,21 @@ const BA2 = lynaeAction("Chroma Drift 2", timed(FRAMES["1509002 AM_Attack02"], {
 const BA3 = lynaeAction("Chroma Drift 3", timed(FRAMES["1509003 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA2], bullets: [{ at: "forte2" }] }));
 const SkillHold = Skill.variant("Lynae-Style Palettes (Hold)", { input: Input.SkillHold,
-  holds: KALEIDOSCOPIC_PARADE, updateBuffs: () => revokeCurrent(KALEIDOSCOPIC_PARADE) });
+  holds: KALEIDOSCOPIC_PARADE, atCast: { takes: [KALEIDOSCOPIC_PARADE] } });
 const AdditiveColor = lynaeAction("Additive Color", timed(FRAMES["1509008 AM_Skill02_EndE"],
   { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE,
     cooldown: SKILL_CD }));
 
 const Liberation = lynaeAction("Prismatic Overblast", timed(FRAMES["1509005 AM_Burst01"], { cast: Cast.Liberation,
-    updateBuffs: () => {
-    applyTeam(PRISMATIC_OVERBLAST, 1);
-    applyCurrent(VIVID_TOMORROW_READY, 1);
-  } }));
+    atCast: { gives: [toTeam(() => PRISMATIC_OVERBLAST), VIVID_TOMORROW_READY] } }));
 const VividTomorrow = lynaeAction("To a Vivid Tomorrow!", timed(FRAMES["1509063 AM_SkillQte02"],
   { cast: Cast.Basic, inputPriority: 3, after: [Liberation], holds: VIVID_TOMORROW_READY,
-    updateBuffs: () => revokeCurrent(VIVID_TOMORROW_READY) }));
+    atCast: { takes: [VIVID_TOMORROW_READY] } }));
 
 const Intro = lynaeAction("Time to Show Some Colors!", timed(FRAMES["1509044 AM_SkillQte01"], { cast: Cast.Intro }));
 const Outro = lynaeAction("Let's Hit the Road!", timed(FRAMES["1509038 AM_SkillQte02"], {
   cast: Cast.Outro, type: Type.Outro,
-  updateBuffs: () => {
-    queueQTE(LYNAE_OUTRO);
-    if (!isHeld(LY_S6)) revokeCurrent(KALEIDOSCOPIC_PARADE);
-  }
+  atCast: [{ gives: [toQTE(() => LYNAE_OUTRO)] }, { when: () => !isHeld(LY_S6), takes: [KALEIDOSCOPIC_PARADE] }]
 }));
 
 const SpectralAnalysis = lynaeAction("Spectral Analysis", {
@@ -93,7 +87,7 @@ const inflictsFlux = (): boolean =>
 
 const MODE_RUPTURE = new ResonanceMode({
   name: "Resonance Mode - Tune Rupture",
-  combatStart: () => applyEnemy(TUNE_SHIFTABLE, 1),
+  atStart: { gives: [toEnemy(TUNE_SHIFTABLE)] },
   updateDebuffs: () => { if (inflictsFlux()) applyRupture(); },
   hitGlobal: () => tuneRuptureResponse(SpectralAnalysis),
 });
@@ -151,10 +145,8 @@ const LYNAE_TALENTS = new Talent({
 
 const LY_S1 = new Sequence({
   name: "Lynae S1: Days to be Painted Like a Canvas",
-  applyStats: () => {
-    if (runningAction(PolychromeLeap1) || runningAction(PolychromeLeap2) || runningAction(PolychromeLeap3))
-      addStat(Stat.MulMv, 120);
-  },
+  stats: [[Stat.MulMv, 120]], when: () => runningAction(PolychromeLeap1) || runningAction(PolychromeLeap2) ||
+    runningAction(PolychromeLeap3),
 });
 
 const LY_S2 = new Sequence({
@@ -164,34 +156,26 @@ const LY_S2 = new Sequence({
 
 const LY_S3 = new Sequence({
   name: "Lynae S3: For One Brilliant Moment",
-  applyStats: () => {
-    if (runningAction(VisualImpact) || runningAction(IridescentSplash)) addStat(Stat.MulMv, 90);
-  },
+  stats: [[Stat.MulMv, 90]], when: () => runningAction(VisualImpact) || runningAction(IridescentSplash),
 });
 
 const LY_S4 = new Sequence({ name: "Lynae S4: Shadows of a Wind Racer", stats: [[Stat.BonusAtk, 20]] });
 
 const LY_S5 = new Sequence({
   name: "Lynae S5: Visions of a Future Unbound",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 70); },
+  stats: [[Stat.MulMv, 70]], when: onAction(Liberation),
 });
 
 const COLOR_OF_SOUL = new Buff({
   name: "Lynae S6: Color of Soul", maxStacks: 3,
-  applyStats: () => {
-    if (runningAction(IridescentSplash) || runningAction(VisualImpact))
-      addStat(Stat.DamageReduce, -30 * frozenStacks());
-  },
-  afterAction: () => {
-    if (runningAction(IridescentSplash) || runningAction(VisualImpact)) revokeCurrent(COLOR_OF_SOUL);
-  },
+  stats: [[Stat.DamageReduce, -30]], perStack: true, when: () => runningAction(IridescentSplash) ||
+    runningAction(VisualImpact),
+  lostAfter: () => runningAction(IridescentSplash) || runningAction(VisualImpact),
 });
 const LY_S6 = new Sequence({
   name: "Lynae S6: Painted in My True Color",
-  updateBuffs: () => {
-    if (runningAction(KHeavy)) applyCurrent(COLOR_OF_SOUL, 1);
-    if (runningAction(Intro) && isHeld(KALEIDOSCOPIC_PARADE)) addGain({ forte2: 12000 });
-  },
+  atCast: [{ when: onAction(KHeavy), gives: [COLOR_OF_SOUL] },
+    { when: both(onAction(Intro), whileHeld(KALEIDOSCOPIC_PARADE)), gains: { forte2: 12000 } }],
 });
 
 const LY_SEQUENCES = [LY_S1, LY_S2, LY_S3, LY_S4, LY_S5, LY_S6];
@@ -238,7 +222,7 @@ const IridescentSplash = lynaeAction("Iridescent Splash", timed(FRAMES["1509055 
 const VisualImpact = lynaeAction("Visual Impact", timed(FRAMES["1509037 AM_Skill06_End midair"],
   { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Midair, after: [PolychromeLeap3],
     holds: KALEIDOSCOPIC_PARADE, endPosition: Position.Grounded, node: Node.Forte,
-    updateBuffs: () => applyTeam(SPECTRAL_ANALYSIS_TBB, 1) }));
+    atCast: { gives: [toTeam(SPECTRAL_ANALYSIS_TBB)] } }));
 const KBA2 = lynaeAction("Kaleidoscopic Parade 2", timed(FRAMES["1509032 AM_Attack07"],
   { cast: Cast.Basic, inputPriority: 3, after: [KBA1, AdditiveColor, VividTomorrow, PolychromeLeap1, IridescentSplash,
     VisualImpact], castPosition: Position.Grounded, holds: KALEIDOSCOPIC_PARADE }));

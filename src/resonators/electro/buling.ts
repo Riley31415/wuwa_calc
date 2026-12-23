@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { currentCast, runningAction, runningAnyOf, currentHit, isActive, currentTeam, queue, cancelHits, applyTeam, applyCurrent, stacksOfTeam, isHeld, revokeCurrent, revokeTeam, setStacksSelf, stacksOf, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { currentCast, runningAnyOf, currentHit, isActive, currentTeam, queue, cancelHits, applyTeam, applyCurrent, stacksOfTeam, isHeld, revokeCurrent, revokeTeam, setStacksSelf, stacksOf, addGain, addStatAs, addStat, frozenStacks, onAction, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { JUMP, Action, Cooldown, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -144,12 +144,9 @@ const ARRAYS = new Set<Action>([FiveThundersArray]);
 
 const Intro = bulingAction("Summon and Smite", timed(FRAMES["1307061 AM_SkillQte"],
   { cast: Cast.Intro, bullets: [{ hit: 1, updateDebuffs: () => inflictElectroFlare(4) }, { hitFrame: 0, element: null,
-  type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+  type: null, subtype: null, atHit: { gives: [HEALS] } }] }));
 const Outro = bulingAction("Exorcism Spell", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => {
-    applyTeam(BULING_OUTRO, 1);
-    applyTeam(EXORCISM_HEALS, 16);
-  }
+  atCast: { gives: [toTeam(() => BULING_OUTRO), toTeam(() => EXORCISM_HEALS, 16)] }
 });
 const EXORCISM_HEALS = coordinatedBuff("Buling: Outro (heals)", 16, () => BULING_RESONATOR, heal);
 
@@ -228,15 +225,13 @@ const BL_INHERENT_2 = new Inherent({ name: "Inherent: Earthly Immortal is Here!"
 
 const BL_S1 = new Sequence({
   name: "Buling S1",
-  applyStats: () => { if (runningAction(Harmony)) addStat(Stat.CritRate, 20); }
+  stats: [[Stat.CritRate, 20]], when: onAction(Harmony)
 });
 
 const BL_S2 = new Sequence({
   name: "Buling S2",
-  updateDebuffs: () => {
-    if (!runningAnyOf(HEAVY_FORMS) || currentHit().index !== 0) return;
-    if (isHeld(YIN_YANG_BALANCE) && !isHeld(MINOR_YANG) && !isHeld(MINOR_YIN)) addGain({ energy: 2500 });
-  },
+  atHit: { when: () => runningAnyOf(HEAVY_FORMS) && currentHit().index === 0 && isHeld(YIN_YANG_BALANCE) &&
+    !isHeld(MINOR_YANG) && !isHeld(MINOR_YIN), gains: { energy: 2500 } },
 });
 
 const BL_S3 = new Sequence({ name: "Buling S3" });
@@ -274,7 +269,7 @@ const BULING_RESONATOR = new Resonator({
   maxEnergy: 15000,
   maxForte1: 4,
 
-  combatStart: () => applyCurrent(TRIGRAMS, 1 << 8),
+  atStart: { gives: [[TRIGRAMS, 1 << 8]] },
 
   stats: [[Stat.BaseHp, 10625], [Stat.BaseAtk, 225], [Stat.BaseDef, 1258.8866]],
 });

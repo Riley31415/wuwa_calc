@@ -5,7 +5,7 @@ import type { StatRow, StatEntry } from "../state/row.js";
 import type { GainAdd } from "../state/runtime.js";
 import type { HeldBuff } from "../state/state.js";
 import type { Stat, EnemyStat, Input, Position, Type } from "../def/stats.js";
-import type { Timing, Delays } from "../def/actiondef.js";
+import type { Timing, Delays, Wait } from "../def/actiondef.js";
 
 export interface Snapshot {
   action: Action;
@@ -21,6 +21,7 @@ export interface Snapshot {
 }
 export interface Result {
   action: Action;
+  wait: Wait | null;
   member: string;
   slot: string;
   triggered: boolean;
@@ -48,6 +49,8 @@ export interface Result {
   realStarts: number;
   ends: number;
 }
+export const rowName = ({ action, wait }: Pick<Result, "action" | "wait">): string => (wait
+  ? `Wait ${(wait.frames / 60).toFixed(2)}s for ${wait.what}` : action.name);
 export interface ResolvedSnapshot extends Result, Snapshot {
   entries: StatEntry[];
   adds: GainAdd[];

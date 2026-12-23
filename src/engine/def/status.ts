@@ -65,8 +65,14 @@ export const GLACIO_CHAFE_ACTIONS = negativeStatusActions("Glacio Chafe", Attrib
 
 export const OWN_CHAFE_RUNGS = new Map<Resonator, (Action | null)[]>();
 
-export const GLACIO_CHAFE = new Debuff({
-    name: "Glacio Chafe", maxStacks: 10, duration: 60 * 15,
+const FREEZE_SECONDS = [4, 4.5, 5, 5.5];
+const FROZEN = new Debuff({
+  name: "Frozen",
+  duration: () => 60 * FREEZE_SECONDS[Math.min(currentTeam().enemyMax(GLACIO_CHAFE) - 10, FREEZE_SECONDS.length - 1)]!,
+});
+
+export const GLACIO_CHAFE: Debuff = new Debuff({
+    name: "Glacio Chafe", maxStacks: 10, duration: 60 * 15, barredBy: FROZEN,
     hitGlobal: () => {
         const held = stacksOfEnemy(GLACIO_CHAFE);
         const team = currentTeam();
@@ -77,6 +83,9 @@ export const GLACIO_CHAFE = new Debuff({
         for (let n = Math.max(1, held - applied(GLACIO_CHAFE) + 1); n <= held; n++) {
             queueOnApplier(GLACIO_CHAFE, rungs[n]!);
         }
+        if (held < team.enemyMax(GLACIO_CHAFE)) return;
+        revokeEnemy(GLACIO_CHAFE);
+        applyEnemy(FROZEN, 1);
     },
 });
 
@@ -113,6 +122,7 @@ export const AERO_EROSION: Debuff = new Debuff({
   display: () => `Aero Erosion x${frozenStacks()} (tick in ${Math.round(tickInEnemy(AERO_EROSION) / 6) / 10}s)`,
   tick: {
     every: () => (stacksOfEnemy(EROSION_HASTE) ? 90 : 180),
+    first: 60 * 0.02,
     fire: () => {
       const rung = negativeStatusRung(AERO_EROSION_ACTIONS, stacksOfEnemy(AERO_EROSION));
       if (rung) queueOnApplier(AERO_EROSION, rung);

@@ -2,7 +2,7 @@ import { Stat, EnemyStat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scal
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { currentTeam, onAction, runningAction, queue, applyCurrent, applyEnemy, applyTeam, isHeld, revokeCurrent, stacksOfEnemy, forte2, addStat, addEnemyStat } from "../../engine/hooks/context.js";
+import { currentTeam, onAction, runningAction, queue, applyCurrent, applyEnemy, applyTeam, isHeld, stacksOfEnemy, forte2, enemyHas, whileHeld, either, toEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -58,7 +58,7 @@ const CDC = phoebeAction("Chamuel's Star", timed(FRAMES["1506032 AM_Move_AttackE
 const CBA123 = new ActionGroup([CBA1, CBA2, CBA3]);
 
 const Skill = phoebeAction("To Where Light Shines", timed(FRAMES["1506101 AM_Skill01"],
-  { cast: Cast.Skill, updateBuffs: () => applyCurrent(RING_OF_MIRRORS, 1) }));
+  { cast: Cast.Skill, atCast: { gives: [RING_OF_MIRRORS] } }));
 const SkillTeleport = phoebeAction("To Where Light Shines (Teleport)", timed(FRAMES["1506102 AM_Skill05"],
   { cast: Cast.Skill, inputPriority: 1, after: [Skill], holds: RING_OF_MIRRORS, cooldown: 42 }));
 const Refracted = phoebeAction("Skill - Ring of Mirrors: Refracted Holy Light", {
@@ -67,27 +67,19 @@ const Refracted = phoebeAction("Skill - Ring of Mirrors: Refracted Holy Light", 
 });
 
 const HeavyAbs = phoebeAction("Absolution Litany", timed(FRAMES["1506501 AM_Mode1"],
-  { cast: Cast.Heavy, node: Node.Forte, bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 1) }],
-      maxForte2: 0, updateBuffs: () => {
-    revokeCurrent(CONFESSION);
-    applyCurrent(ABSOLUTION, 1);
-  } }));
+  { cast: Cast.Heavy, node: Node.Forte, bullets: [{ hit: 1, atHit: { gives: [toEnemy(SPECTRO_FRAZZLE)] } }],
+      maxForte2: 0, atCast: { takes: [CONFESSION], gives: [ABSOLUTION] } }));
 const SkillConf = phoebeAction("Utter Confession", timed(FRAMES["1506502 AM_Mode2"],
-  { cast: Cast.Skill, node: Node.Forte, bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 1) }],
-      input: Input.SkillHold, maxForte2: 0, updateBuffs: () => {
-    revokeCurrent(ABSOLUTION);
-    applyCurrent(CONFESSION, 1);
-  } }));
+  { cast: Cast.Skill, node: Node.Forte, bullets: [{ hit: 1, atHit: { gives: [toEnemy(SPECTRO_FRAZZLE)] } }],
+      input: Input.SkillHold, maxForte2: 0, atCast: { takes: [ABSOLUTION], gives: [CONFESSION] } }));
 
 const FHA = phoebeAction("Starflash", timed(FRAMES["1506012 AM_Attack_HoldEx1"], { cast: Cast.Heavy, node: Node.Forte,
-  castForte2: -30, holds: STARFLASH_READY, minForte2: 1, updateBuffs: () => revokeCurrent(STARFLASH_READY) }));
+  castForte2: -30, holds: STARFLASH_READY, minForte2: 1, atCast: { takes: [STARFLASH_READY] } }));
 const FHA_ABS = FHA.variant("Starflash (Absolution)", { castStamina: -2500, inputPriority: 2,
   castPriority: 3,
   holds: [ABSOLUTION, STARFLASH_READY], minForte2: 1,
   castForte2: -15,
-  applyStats: () => {
-    if (stacksOfEnemy(SPECTRO_FRAZZLE) > 0) addStat(Stat.Amp, 256);
-  },
+  stats: [[Stat.Amp, 256]], when: enemyHas(SPECTRO_FRAZZLE),
 });
 const Starflash = new Action("Starflash Resolver", { resolve: () => {
   if (isHeld(ABSOLUTION)) return FHA_ABS;
@@ -118,10 +110,9 @@ const Intro = phoebeAction("Golden Grace", timed(FRAMES["1506300 AM_SkillQte"],
   { cast: Cast.Intro }));
 
 const Outro = phoebeAction("Attentive Heart", timed(FRAMES["1506400 AM_ExitSkill"],
-  { cast: Cast.Outro, type: Type.Outro, applyStats: () => {
-    if (isHeld(ABSOLUTION)) addStat(Stat.MulMv, 255);
-    if (isHeld(PHOEBE_S2) && isHeld(ABSOLUTION) && stacksOfEnemy(SPECTRO_FRAZZLE) > 0) addStat(Stat.Amp, 120);
-  }, updateBuffs: () => {
+  { cast: Cast.Outro, type: Type.Outro, pays: [{ when: whileHeld(ABSOLUTION), stats: [[Stat.MulMv, 255]] },
+      { when: () => isHeld(PHOEBE_S2) && isHeld(ABSOLUTION) && stacksOfEnemy(SPECTRO_FRAZZLE) > 0,
+      stats: [[Stat.Amp, 120]] }], updateBuffs: () => {
     if (!isHeld(CONFESSION)) return;
     applyTeam(SILENT_PRAYER, 1);
     if (isHeld(PHOEBE_S2)) applyTeam(SILENT_PRAYER_S2, 1);
@@ -132,21 +123,19 @@ const PHOEBE_INHERENT_1 = new Inherent({ name: "Inherent: Presence" });
 
 const PHOEBE_INHERENT_2 = new Inherent({
   name: "Inherent: Revelation",
-  applyStats: () => {
-    if (isHeld(ABSOLUTION) || isHeld(CONFESSION)) addStat(Stat.DmgBonus, 12, Attribute.Spectro);
-  },
+  stats: [[Stat.DmgBonus, 12, Attribute.Spectro]], when: either(whileHeld(ABSOLUTION), whileHeld(CONFESSION)),
 });
 
-// Team-wide, though the text hands it to one Resonator: Spectro Frazzle DMG belongs to whoever
-// applied it, rarely the one who came in.
 const SILENT_PRAYER = new Buff({
   name: "Phoebe: Silent Prayer",
+  duration: 60 * 30,
   stats: [[Stat.Amp, 100, Subtype.SpectroFrazzle]],
-  applyStats: () => addEnemyStat(EnemyStat.ResReduce, 10, Attribute.Spectro),
+  pays: [{ stats: [[EnemyStat.ResReduce, 10, Attribute.Spectro]] }],
 });
 
 const SILENT_PRAYER_S2 = new Buff({
   name: "Phoebe S2: A Boat Adrift in Tears",
+  duration: 60 * 30,
   stats: [[Stat.Amp, 120, Subtype.SpectroFrazzle]],
 });
 
@@ -168,16 +157,14 @@ const PHOEBE_S2 = new Sequence({ name: "Phoebe S2: A Boat Adrift in Tears" });
 
 const PHOEBE_S3 = new Sequence({
   name: "Phoebe S3: Daisy Wreaths and Dreams",
-  applyStats: () => {
-    if (runningAction(FHA_ABS) || runningAction(StarflashFreeAbs)) addStat(Stat.MulMv, 91);
-  },
+  stats: [[Stat.MulMv, 91]], when: onAction(FHA_ABS, StarflashFreeAbs),
 });
 const FHA_CONF = FHA.variant("Starflash (Confession)",
   timed(FRAMES["1506012 AM_Attack_HoldEx1"], { inputPriority: 1, holds: [CONFESSION, STARFLASH_READY], lacks: PHOEBE_S3,
-    minForte2: 1, bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 5) }] }));
+    minForte2: 1, bullets: [{ hit: 1, atHit: { gives: [toEnemy(SPECTRO_FRAZZLE, 5)] } }] }));
 const FHA_S3 = FHA.variant("Starflash (S3 Confession)", timed(FRAMES["1506013 AM_Attack_HoldEx2 共鸣3"],
   { inputPriority: 1, holds: [CONFESSION, PHOEBE_S3,
-  STARFLASH_READY], minForte2: 1, bullets: [{ hit: 1, updateDebuffs: () => applyEnemy(SPECTRO_FRAZZLE, 5) }] }));
+  STARFLASH_READY], minForte2: 1, bullets: [{ hit: 1, atHit: { gives: [toEnemy(SPECTRO_FRAZZLE, 5)] } }] }));
 const StarflashFreeConf = FHA_CONF.variant("Forte Heavy - Starflash (Ring of Mirrors, Confession)", {
   cast: Cast.None, type: Type.Heavy, castForte2: 0, input: undefined, updateBuffs: undefined,
 });
@@ -187,7 +174,7 @@ const StarflashFreeS3 = FHA_S3.variant("Forte Heavy - Starflash (Ring of Mirrors
 
 const S4_SPECTRO_RES = new Debuff({
   name: "Phoebe S4: Ringing Bells on Wings Aloft",
-  applyStats: () => addEnemyStat(EnemyStat.ResReduce, 10, Attribute.Spectro),
+  stats: [[EnemyStat.ResReduce, 10, Attribute.Spectro]],
 });
 const PHOEBE_S4 = new Sequence({
   name: "Phoebe S4: Ringing Bells on Wings Aloft",

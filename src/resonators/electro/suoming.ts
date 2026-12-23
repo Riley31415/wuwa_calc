@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { casting, runningAction, resetCooldown, onCast, runningAnyOf, chainAs, queueQTE, applyCurrent, applyTeam, isHeld, revokeCurrent, stacksOf, setForte1, addGain, addStat } from "../../engine/hooks/context.js";
+import { casting, runningAction, resetCooldown, onCast, runningAnyOf, chainAs, queueQTE, applyCurrent, applyTeam, isHeld, revokeCurrent, stacksOf, setForte1, addGain, addStat, onAction, whileHeld, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, SWAP, Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -56,13 +56,11 @@ const BA3 = suomingAction("Furled Canopy 3", timed(FRAMES["1312003 AM_Attack03"]
   after: [BA2, DC, CrimsonGleamParry], holds: AWAKENED_MIND }));
 
 const Liberation = suomingAction("Umbral Canopy: Miasma Lock", timed(FRAMES["1312050 AM_Burst01"],
-    { cast: Cast.Liberation, holds: DEEP_MIND, updateBuffs: () => {
-  applyCurrent(UNISON, 1);
-} }));
+    { cast: Cast.Liberation, holds: DEEP_MIND, atCast: { gives: [UNISON] } }));
 const BLIGHT_RAIN_FIELD = new ActionField("Suoming: Blight Rain, Miasmic Thunder");
 const ThunderCrest = suomingAction("Liberation - Blight Rain, Miasmic Thunder", {
   type: Type.Liberation, // No Subtype.Coordinated: the game data does not mark it as coordinated damage
-  bullets: [{ hitFrame: 3, commitFrame: 0, mv: 5965 }], field: BLIGHT_RAIN_FIELD,
+  bullets: [{ hitFrame: 2, commitFrame: 0, mv: 5965 }], field: BLIGHT_RAIN_FIELD,
 });
 
 const INTRO_FURLED = timed(FRAMES["1312040 AM_Skill_01_QTE"], { cast: Cast.Intro, resetForte1: true, type: Type.Basic,
@@ -99,16 +97,12 @@ const SealedDelusion = suomingAction("Furled Canopy: Sealed Delusion", timed(FRA
   } }));
 const UnforsakenMind = suomingAction("Unfurled Canopy: Unforsaken Mind", timed(FRAMES["1312030 AM_Skill_01_SP"],
     { cast: Cast.Skill, inputPriority: 1, minForte1: 800, holds: DEEP_MIND, lacks: ENGRAVED_HEART_READY,
-    node: Node.Forte, type: Type.Basic, afterAction: () => {
-    applyCurrent(ENGRAVED_HEART_READY, 1);
-  } }));
+    node: Node.Forte, type: Type.Basic, atEnd: { gives: [ENGRAVED_HEART_READY] } }));
 const EngravedHeart = suomingAction("Umbral Canopy: Engraved Heart", timed([FRAMES["1312031 AM_Attack_01_SP_Start"],
     FRAMES["1312031 AM_Attack_01_SP_Loop_L"], FRAMES["1312031 AM_Attack_01_SP_End"]],
     { cast: Cast.Basic, input: [Input.SkillHold, Input.Skill, Input.BasicHold, Input.Basic], inputPriority: 2,
-    holds: ENGRAVED_HEART_READY, node: Node.Forte, updateBuffs: () => {
-    revokeCurrent(DEEP_MIND);
-    revokeCurrent(ENGRAVED_HEART_READY);
-  }, afterAction: () => applyCurrent(AWAKENED_MIND, 1) }));
+    holds: ENGRAVED_HEART_READY, node: Node.Forte, atCast: { takes: [DEEP_MIND, ENGRAVED_HEART_READY] },
+      atEnd: { gives: [AWAKENED_MIND] } }));
 
 const Outro = suomingAction("Canopy Rumble", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
@@ -118,7 +112,7 @@ const Outro = suomingAction("Canopy Rumble", { cast: Cast.Outro, endSkill: 0,
       applyCurrent(ALIGNED_SEALS, 1); revokeCurrent(SEAL_MASTER);
       applyTeam(BLIGHT_RAIN, BLIGHT_RAIN.maxStacks);
     }
-    if (isHeld(ALIGNED_SEALS)) queueQTE(ALIGNED_SEALS_HANDOFF);
+    if (isHeld(ALIGNED_SEALS) && isHeld(SEAL_LOCK)) queueQTE(ALIGNED_SEALS_HANDOFF);
   }
 });
 const OutroUnison = unisonOutro(Outro);
@@ -132,9 +126,7 @@ const RAIN_SOAKED_COVENANT = new Buff({
 const RAIN_SOAKED_INHERENT = new Inherent({
   name: "Inherent: Rain-Soaked Covenant",
   grants: [{ on: () => runningAnyOf(INTROS), buff: RAIN_SOAKED_COVENANT }],
-  updateBuffs: () => {
-    if (runningAction(IntroSealedDelusion) || runningAction(IntroWhirlingThunder)) addGain({ concerto: 1000 });
-  },
+  atCast: { when: onAction(IntroSealedDelusion, IntroWhirlingThunder), gains: { concerto: 1000 } },
 });
 const SEAL_MASTER = new Buff({
   name: "Suoming: Seal Master",
@@ -144,17 +136,17 @@ const SEAL_MASTER = new Buff({
     else if (runningAnyOf(SEAL_MASTER_STAGES)) addGain({ concerto: 500 });
     if (runningAction(UBA4)) chainAs(UBA1);
   },
-  applyStats: () => {
-    addStat(Stat.CritDmg, 100);
-    if (!runningAnyOf(SEAL_MASTER_STAGES)) return;
-    addStat(Stat.MulMv, 100);
-    addStat(Stat.OfftuneMult, 40);
-  },
+  pays: [{ stats: [[Stat.CritDmg, 100]] }, { when: () => runningAnyOf(SEAL_MASTER_STAGES), stats: [[Stat.MulMv, 100],
+    [Stat.OfftuneMult, 40]] }],
   lostOnSwap: true,
 });
 
 const ALIGNED_SEALS = new Buff({ name: "Suoming: Aligned Seals", duration: 60 * 30 });
-const SUNKEN_SEAL = new Inherent({ name: "Inherent: Sunken Seal, Forged Lock" });
+const SEAL_LOCK = new Buff({ duration: 60 * 8 });
+const SUNKEN_SEAL = new Inherent({
+  name: "Inherent: Sunken Seal, Forged Lock",
+  grants: [{ on: onAction(Liberation, EngravedHeart), buff: SEAL_LOCK }],
+});
 
 const CANOPY_RUMBLE = new Buff({
   name: "Suoming: Outro",
@@ -174,15 +166,13 @@ const ALIGNED_SEALS_HANDOFF = new Buff({
   applyStats: () => addStat(Stat.DmgBonus, 30 + Math.min(40, 20 * stacksOf(UNISON_BOON)), Attribute.Electro),
 });
 
-// Six Thunder Crests over the 8s window, hence one every 4/3s
-const BLIGHT_RAIN = coordinatedBuff("Suoming: Blight Rain, Miasmic Thunder", 8, () => SUOMING_RESONATOR, ThunderCrest,
-  { every: 4 / 3 });
+const BLIGHT_RAIN = coordinatedBuff("Suoming: Blight Rain, Miasmic Thunder", 6, () => SUOMING_RESONATOR, ThunderCrest);
 
 const BOON_RESPONSE = new Buff({});
 
 const SM_S1 = new Sequence({
   name: "Suoming S1: Into the Blight Rain",
-  applyStats: () => { if (runningAnyOf(INTROS)) addStat(Stat.MulMv, 60); },
+  stats: [[Stat.MulMv, 60]], when: onAction(INTROS),
 });
 
 const BREAKING_THUNDER_HANDOFF = new Buff({
@@ -217,7 +207,7 @@ const SM_S4 = new Sequence({
 
 const SM_S5 = new Sequence({
   name: "Suoming S5: Seal Deep, Never Forgotten",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 40); },
+  stats: [[Stat.MulMv, 40]], when: onAction(Liberation),
 });
 
 const NINE_SHADOWS = new Buff({
@@ -226,11 +216,9 @@ const NINE_SHADOWS = new Buff({
 });
 const SM_S6 = new Sequence({
   name: "Suoming S6: Nine Shadows at Her Side",
-  combatStart: () => applyTeam(NINE_SHADOWS, 1),
-  applyStats: () => {
-    if (runningAction(EngravedHeart)) addStat(Stat.MulMv, 50);
-    if (isHeld(SEAL_MASTER)) addStat(Stat.CritDmg, 200);
-  },
+  atStart: { gives: [toTeam(NINE_SHADOWS)] },
+  pays: [{ when: onAction(EngravedHeart), stats: [[Stat.MulMv, 50]] }, { when: whileHeld(SEAL_MASTER),
+    stats: [[Stat.CritDmg, 200]] }],
 });
 
 const SM_SEQUENCES = [SM_S1, SM_S2, SM_S3, SM_S4, SM_S5, SM_S6];
@@ -288,10 +276,7 @@ export const SUOMING_RESONATOR = new Resonator({
   updateBuffs: () => {
     if (unisonResponse()) grantBoon(BOON_RESPONSE);
   },
-  combatStart: () => {
-    applyCurrent(BOON_REACTOR, 1);
-    applyCurrent(AWAKENED_MIND, 1);
-  },
+  atStart: { gives: [BOON_REACTOR, AWAKENED_MIND] },
 });
 
 const UBA12UHA12 = new ActionGroup([UBA1, UBA2, UHA1, UHA2], "Unfurled Canopy 12 + Whirling Thunder 12");

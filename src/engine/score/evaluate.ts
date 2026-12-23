@@ -41,9 +41,10 @@ export function evaluate(state: State, action: Action, triggered = false, source
   const swapIn = castSide && pressSwapIn;
   pressSwapIn = false;
   const realStart = state.real;
-  let charged = action.cost();
-  if (castSide && action.gameWait) {
-    state.waitUntil = state.frame + action.endSkill;
+  const wait = ctx.wait;
+  let charged = wait ? { action: wait.frames, timestop: 0, global: 0, total: wait.frames } : action.cost();
+  if (wait?.game) {
+    state.waitUntil = state.frame + wait.frames;
     const len = state.realOf(state.waitUntil) - realStart;
     charged = { action: len, timestop: 0, global: 0, total: len };
   } else if (castSide && !triggered && state.real >= state.playsTo) state.waitUntil = 0;
@@ -248,7 +249,7 @@ export function evaluate(state: State, action: Action, triggered = false, source
   const mv = (action.mv + effective[Stat.AddMv]!) * (1 + effective[Stat.MulMv]! / 100);
   const avg = Number.isNaN(primaryAvg) ? avgOf(action, effective) : primaryAvg;
   const result: Result = {
-    action, member: slot.name, slot: action.slot ?? slot.name, triggered, source,
+    action, wait, member: slot.name, slot: action.slot ?? slot.name, triggered, source,
     group: null, groupEnd: false, groupSpill: null, queued: false, cutAt: -1, nextInput: Input.None, timing: null,
       timedFrame: 0, mv, avg, variantAvg, starts: frameStart,
     gain: anyNonZero(gain) ? gain.slice() : null,

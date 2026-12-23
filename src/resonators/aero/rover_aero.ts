@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { onAction, runningAction, applyCurrent, applyTeam, revokeTeam, applyEnemy, revokeEnemy, revokeCurrent, stacksOfEnemy, maxStackIncrease, isHeld, asSource, addStat, currentCast, forte1, queue } from "../../engine/hooks/context.js";
+import { onAction, runningAction, applyCurrent, applyTeam, revokeTeam, applyEnemy, revokeEnemy, revokeCurrent, stacksOfEnemy, maxStackIncrease, isHeld, asSource, currentCast, forte1, queue, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, Action } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -23,7 +23,6 @@ function roverAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Aero, scaling: Scaling.Atk, ...def });
 }
 
-const CLOUDBURST_READY = new Buff({ name: "Aero Rover: Cloudburst Dance Ready" });
 
 const BA1 = roverAction("Wind Cutter 1", timed(FRAMES["1408001 AM_W_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded }));
@@ -38,12 +37,10 @@ const BA4 = roverAction("Wind Cutter 4", timed(FRAMES["1408004 AM_W_Attack04"], 
   after: [BA3, MA] }));
 const DC = roverAction("Wind Cutter", timed(FRAMES["1408010 AM_W_Attack03_Child"], { cast: Cast.DodgeCounter }));
 const RazorWind = roverAction("Razor Wind", timed(FRAMES["1408103 AM_W_Attack04_1"],
-  { cast: Cast.Heavy, after: [BA3, DC, HA], endPosition: Position.Midair,
-  updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1) }));
+  { cast: Cast.Heavy, after: [BA3, DC, HA], endPosition: Position.Midair }));
 
 const Skill = roverAction("Awakening Gale", timed(FRAMES["1408201 AM_Skill01"],
-  { cast: Cast.Skill, castPosition: Position.Grounded, endPosition: Position.Midair,
-  updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1) }));
+  { cast: Cast.Skill, castPosition: Position.Grounded, endPosition: Position.Midair }));
 const CONVERT_TO_EROSION = {
   updateDebuffs: () => {
     let removed = 0;
@@ -60,11 +57,8 @@ const SkyfallSeverance = roverAction("Skyfall Severance", timed(FRAMES["1408204 
 const UNBOUND_SWAP_WINDOW: Buff = new Buff({
   name: "Aero Rover: Unbound Flow Swap Window",
   duration: 25,
-  updateBuffs: () => {
-    if (!currentCast().swapOut || forte1() < 60) return;
-    revokeCurrent(UNBOUND_SWAP_WINDOW);
-    applyCurrent(UNBOUND_SWAP_QUEUED, 1);
-  },
+  atCast: { when: () => currentCast().swapOut && forte1() >= 60, takes: [() => UNBOUND_SWAP_WINDOW],
+    gives: [() => UNBOUND_SWAP_QUEUED] },
 });
 const UNBOUND_SWAP_QUEUED = new Buff({ name: "Aero Rover: Unbound Flow 2 Queued" });
 
@@ -79,28 +73,27 @@ const UnboundFlow1 = roverAction("Unbound Flow 1", timed(FRAMES["1408202 AM_Skil
       applyCurrent(HEALS, 1);
       revokeTeam(S2_HEALS);
       applyTeam(S2_HEALS, S2_HEALS.maxStacks);
-    } }, { hitFrame: 3, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(UNBOUND_SWAP_WINDOW,
-      1) }] }));
+    } }, { hitFrame: 3, element: null, type: null, subtype: null, atHit: { gives: [UNBOUND_SWAP_WINDOW] } }] }));
 const UnboundFlow2 = roverAction("Unbound Flow 2", timed(FRAMES["1408203 AM_Skill03"],
   { cast: Cast.Skill, inputPriority: 2, after: [UnboundFlow1], node: Node.Forte }));
 const UnboundFlow2Swap = UnboundFlow2.onInput(Input.None);
 
 const Liberation = roverAction("Omega Storm", timed(FRAMES["1408301 AM_Burst01"], { cast: Cast.Liberation,
   bullets: [{ hitFrame: 151, element: null, type: null, subtype: null,
-  updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+  atHit: { gives: [HEALS] } }] }));
 const Intro = roverAction("Relentless Squall", timed(FRAMES["1408401 AM_SkillQTE"],
-  { cast: Cast.Intro, endPosition: Position.Midair, updateBuffs: () => applyCurrent(CLOUDBURST_READY, 1) }));
+  { cast: Cast.Intro, endPosition: Position.Midair }));
 
 const Cloudburst1 = roverAction("Cloudburst Dance 1", timed(FRAMES["1408005 AM_W_Attack05"],
   { cast: Cast.Basic, inputPriority: 1, after: [Skill, Intro, RazorWind], castPosition: Position.Midair,
-  holds: CLOUDBURST_READY, updateBuffs: () => revokeCurrent(CLOUDBURST_READY), node: Node.Forte, type: Type.Skill,
-  bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+  node: Node.Forte, type: Type.Skill,
+  bullets: [{ hitFrame: 0, element: null, type: null, subtype: null, atHit: { gives: [HEALS] } }] }));
 const Cloudburst2 = roverAction("Cloudburst Dance 2", timed(FRAMES["1408006 AM_W_Attack06"],
   { cast: Cast.Basic, inputPriority: 2, after: [Cloudburst1], castPosition: Position.Midair, node: Node.Forte,
   type: Type.Skill, bullets: [{ hitFrame: 0, element: null, type: null, subtype: null,
-  updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+  atHit: { gives: [HEALS] } }] }));
 const Outro = roverAction("Storm's Echo", { cast: Cast.Outro,
-  updateBuffs: () => applyTeam(AEOLIAN_REALM, 1)
+  atCast: { gives: [toTeam(() => AEOLIAN_REALM)] }
 });
 
 const SAND_IN_THE_STORM = new Buff({
@@ -141,21 +134,17 @@ const AR_S3 = new Sequence({
 
 const AR_S4 = new Sequence({
   name: "Aero Rover S4: Boundaries Shatter in an Instant",
-  updateBuffs: () => {
-    if (runningAction(Cloudburst1) || runningAction(Cloudburst2)) applyCurrent(S4_SKILL_BONUS, 1);
-  },
+  atCast: { when: onAction(Cloudburst1, Cloudburst2), gives: [S4_SKILL_BONUS] },
 });
 
 const AR_S5 = new Sequence({
   name: "Aero Rover S5: Life and Death Intertwine",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 20); },
+  stats: [[Stat.MulMv, 20]], when: onAction(Liberation),
 });
 
 const AR_S6 = new Sequence({
   name: "Aero Rover S6: All Crumble in the Wind",
-  applyStats: () => {
-    if (runningAction(UnboundFlow1) || runningAction(UnboundFlow2)) addStat(Stat.MulMv, 30);
-  },
+  stats: [[Stat.MulMv, 30]], when: onAction(UnboundFlow1, UnboundFlow2),
 });
 
 const ROVER_AERO_TALENTS = new Talent({

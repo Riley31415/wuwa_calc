@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Body 
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, currentTeam, casting, queue, applyOn, applyTeam, applyCurrent, addBuff, revokeBuff, stacksOfTeam, isHeld, revokeTeam, revokeCurrent, addGain as addResource, addStat } from "../../engine/hooks/context.js";
+import { runningAction, currentTeam, casting, queue, applyOn, applyTeam, applyCurrent, addBuff, revokeBuff, stacksOfTeam, isHeld, revokeTeam, revokeCurrent, addGain as addResource, onAction, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, JUMP, ActionGroup, Action } from "../../engine/def/action.js";
 import { SWAPIN_OPENER, SWAPIN } from "../../engine/def/markers.js";
@@ -96,7 +96,7 @@ const MA = skAction("Origin Calculus Plunge", timed(FRAMES["1505202 AM_AirAttack
     bullets: [{ hit: 1, updateDebuffs: collapseCore }] }));
 
 const Skill = skAction("Chaos Theory", timed(FRAMES["1505301 AM_Skill01"],
-  { cast: Cast.Skill, bullets: [{ at: "heal", updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+  { cast: Cast.Skill, bullets: [{ at: "heal", atHit: { gives: [HEALS] } }] }));
 
 const Illation = skAction("Illation", timed(FRAMES["1505211 AM_AttackL02"], { cast: Cast.Heavy, minForte1: 5,
   node: Node.Forte, updateBuffs: turnCores }));
@@ -131,12 +131,11 @@ function roverOnTeam(): Resonator | null {
   return currentTeam().slots.find((s) => s.resonator && ROVERS.has(s.resonator.name))?.resonator ?? null;
 }
 const Intro = skAction("Enlightenment", timed(FRAMES["1505505 AM_SkillQte01"], { cast: Cast.Intro, type: Type.Skill,
-  bullets: [{ at: "heal", updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+  bullets: [{ at: "heal", atHit: { gives: [HEALS] } }] }));
 const EIntro = skAction("Discernment", timed(FRAMES["1505505 AM_Burst02"], { cast: Cast.Intro, inputPriority: 1,
     holds: SUPERNAL_REALM, type: Type.Liberation, scaling: Scaling.Hp,
-    bullets: [{ at: "heal", updateDebuffs: () => applyCurrent(HEALS, 1) }], applyStats: () => {
-  addStat(Stat.CritRate, 100);
-}, updateBuffs: () => {
+    bullets: [{ at: "heal", atHit: { gives: [HEALS] } }], stats: [[Stat.CritRate, 100]],
+        updateBuffs: () => {
     if (isHeld(SK_S1)) return;
     endRealm();
     const rover = roverOnTeam();
@@ -144,7 +143,7 @@ const EIntro = skAction("Discernment", timed(FRAMES["1505505 AM_Burst02"], { cas
   } }));
 
 const Outro = skAction("Binary Butterfly", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => applyTeam(SK_OUTRO, 1)
+  atCast: { gives: [toTeam(() => SK_OUTRO)] }
 });
 
 const SK_OUTRO = new Buff({
@@ -155,14 +154,12 @@ const SK_OUTRO = new Buff({
 
 const SK_ROVER_GRAVITATION = new Buff({
   name: "Inherent: Self Gravitation",
-  applyStats: () => { if (realmStage()) addStat(Stat.ER, 10); },
+  stats: [[Stat.ER, 10]], when: () => realmStage() > 0,
 });
 
 const SK_INHERENT_2 = new Inherent({
   name: "Inherent: Self Gravitation",
-  applyStats: () => {
-    if (realmStage()) addStat(Stat.ER, 10);
-  },
+  stats: [[Stat.ER, 10]], when: () => realmStage() > 0,
   updateGlobal: () => {
     if (!realmStage()) return;
     const rover = roverOnTeam();
@@ -188,14 +185,14 @@ const SK_S3 = new Sequence({
 
 const SK_S4 = new Sequence({
   name: "Shorekeeper S4: Overflowing Quietude",
-  applyStats: () => { if (runningAction(Skill)) addStat(Stat.HealingBonus, 70); },
+  stats: [[Stat.HealingBonus, 70]], when: onAction(Skill),
 });
 
 const SK_S5 = new Sequence({ name: "Shorekeeper S5: Echoes in Silence" });
 
 const SK_S6 = new Sequence({
   name: "Shorekeeper S6: To the New World",
-  applyStats: () => { if (runningAction(EIntro)) { addStat(Stat.MulMv, 42); addStat(Stat.CritDmg, 500); } },
+  stats: [[Stat.MulMv, 42], [Stat.CritDmg, 500]], when: onAction(EIntro),
 });
 
 const SHOREKEEPER_TALENTS = new Talent({
@@ -235,9 +232,7 @@ const SHOREKEEPER_RESONATOR = new Resonator({
     revokeTeam(REALMS[stage - 1]!);
     applyTeam(REALMS[stage]!, 1);
   },
-  updateBuffs: () => {
-    if (runningAction(Liberation)) applyCurrent(HEALS, 1);
-  },
+  atCast: { when: onAction(Liberation), gives: [HEALS] },
 
 });
 

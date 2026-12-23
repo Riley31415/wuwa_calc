@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Positi
 import { Buff, Talent, Inherent, Debuff, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { isType, appliedByMe, currentCast, currentHit, runningAction, runningAnyOf, currentTeam, currentFrame, runningBullet, queue, applyCurrent, applyTeam, addBuff, revokeCurrent, applyEnemy, isHeld, stacksOfEnemy, stacksOfTeam, maxStackIncrease, dropMaxStackIncrease, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { isType, appliedByMe, currentCast, currentHit, currentTeam, currentFrame, queue, applyCurrent, addBuff, applyEnemy, isHeld, stacksOfEnemy, stacksOfTeam, maxStackIncrease, dropMaxStackIncrease, addStat, onAction, onBullet, enemyHas, toTeam, toEnemy, whileHeld, not, both } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -26,18 +26,18 @@ function chisaAction(id: string, def: object): Action {
 
 const CHAINSAW_MODE = new Buff({ name: "Chisa: Chainsaw Mode" });
 const RENDING_LUNGE_READY = new Buff({ name: "Chisa: Rending Lunge Ready" });
-const READY_LUNGE = { updateBuffs: () => applyCurrent(RENDING_LUNGE_READY, 1) };
+const READY_LUNGE = { atCast: { gives: [RENDING_LUNGE_READY] } };
 
 const Intro = chisaAction("Reverberance - Return", timed(FRAMES["1508600 AM_SkillQte"], { cast: Cast.Intro }));
 const Outro = chisaAction("Unraveling - Law Zero", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => applyTeam(RESONANT_THREAD_OF_CLOSURE, 1)
+  atCast: { gives: [toTeam(() => RESONANT_THREAD_OF_CLOSURE)] }
 });
 
 const blitz = () => ({
   updateBuffs: () => applyCurrent(RING_CONSUMED, -currentCast().bullets.reduce((n, b) => n + b.forte1, 0)),
 });
-const MARK_SNARE = { updateDebuffs: () => applyEnemy(UNSEEN_SNARE, 1) };
-const SNIP_HEAL = { updateDebuffs: () => applyCurrent(HEALS, 1) };
+const MARK_SNARE = { atHit: { gives: [toEnemy(() => UNSEEN_SNARE)] } };
+const SNIP_HEAL = { atHit: { gives: [HEALS] } };
 
 const BA1 = chisaAction("Reign of Silence 1", timed(FRAMES["1508001 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded, lacks: CHAINSAW_MODE }));
@@ -52,15 +52,10 @@ const SeveredFacet = chisaAction("Severed Facet (Mid-Air)", timed(FRAMES["150801
   { cast: Cast.Heavy, after: [HA], castPosition: Position.Midair }));
 
 const Skill = chisaAction("Eye of Unraveling", timed(FRAMES["1508200 AM_Skill01"], {
-    cast: Cast.Skill, ...MARK_SNARE, updateBuffs: () => {
-  if (!isHeld(CHAINSAW_MODE)) applyCurrent(RENDING_LUNGE_READY, 1);
-} }));
+    cast: Cast.Skill, ...MARK_SNARE, atCast: { when: not(whileHeld(CHAINSAW_MODE)), gives: [RENDING_LUNGE_READY] } }));
 
 const ENTER_CHAINSAW = {
-  updateBuffs: () => {
-    revokeCurrent(RENDING_LUNGE_READY);
-    applyCurrent(CHAINSAW_MODE, 1);
-  },
+  atCast: { takes: [RENDING_LUNGE_READY], gives: [CHAINSAW_MODE] },
 };
 const SerratedLoop = chisaAction("Serrated Loop", timed(firstHits(8, FRAMES["1508300 AM_Skill02"]),
   { inputPriority: 1, castPosition: Position.Grounded,
@@ -71,14 +66,13 @@ const SerratedLoopHold = chisaAction("Serrated Loop (Hold)", timed(FRAMES["15083
   ...ENTER_CHAINSAW }));
 
 const Liberation = chisaAction("Moment of Nihility", timed(FRAMES["1508500 AM_Burst01"], { cast: Cast.Liberation,
-  updateBuffs: () => applyCurrent(WOVEN_MYRIAD_CONVERGENCE, 1),
-  bullets: [{ hitFrame: 170, element: null, type: null, subtype: null, updateDebuffs: () => applyCurrent(HEALS,
-  1) }] }));
+  atCast: { gives: [() => WOVEN_MYRIAD_CONVERGENCE] },
+  bullets: [{ hitFrame: 170, element: null, type: null, subtype: null, atHit: { gives: [HEALS] } }] }));
 const BA2 = chisaAction("Reign of Silence 2", timed(FRAMES["1508002 AM_Attack02"],
   { inputPriority: 1, after: [BA1, ReignOfSilenceMidAir, Liberation, Intro], cast: Cast.Basic, ...READY_LUNGE }));
 const RendingLunge = chisaAction("Rending Lunge", timed(FRAMES["1508007 AM_Attack_Ex3"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA2, DodgeCounterBA2, Skill], holds: RENDING_LUNGE_READY,
-  updateBuffs: () => revokeCurrent(RENDING_LUNGE_READY) }));
+  atCast: { takes: [RENDING_LUNGE_READY] } }));
 const HangingFinality = chisaAction("Hanging Finality", timed([FRAMES["1508003 AM_Attack03_Start"],
   FRAMES["1508003 AM_Attack03_End midair"]], { cast: Cast.Basic, inputPriority: 1, after: [HA, SeveredFacet,
   RendingLunge], castPosition: Position.Midair, endPosition: Position.Grounded }));
@@ -147,7 +141,7 @@ const Blitz2D = new ActionGroup([Blitz2, Blitz2Discordance], "Sawring Blitz 2 (D
 const Blitz3F = new ActionGroup([Blitz3, Blitz3Falltone], "Sawring Blitz 3 (Falltone)");
 const Eradication = chisaAction("Sawring Eradication", timed(FRAMES["1508404 AM_Sp_Attack03_Ex"],
   { cast: Cast.Basic, inputPriority: 1, after: [Blitz3, Blitz3Hold], holds: CHAINSAW_MODE, node: Node.Forte,
-  type: Type.Liberation, updateBuffs: () => revokeCurrent(CHAINSAW_MODE),
+  type: Type.Liberation, atCast: { takes: [CHAINSAW_MODE] },
   bullets: [{ hit: 1, updateDebuffs: () => gainShield() }] }));
 
 const BLITZ_CHAIN = new Set<Action>([
@@ -161,16 +155,14 @@ const BLITZ_CHAIN = new Set<Action>([
 const WOVEN_MYRIAD_CONVERGENCE = new Buff({
   name: "Chisa: Woven Myriad - Convergence",
   duration: 60 * 15,
-  applyStats: () => { if (runningAnyOf(BLITZ_CHAIN)) addStat(Stat.MulMv, 120); },
-  afterAction: () => { if (runningAction(Eradication)) revokeCurrent(WOVEN_MYRIAD_CONVERGENCE); },
+  stats: [[Stat.MulMv, 120]], when: onAction(BLITZ_CHAIN),
+  lostAfter: onAction(Eradication),
 });
 
 const RING_CONSUMED = new Buff({
   name: "Chisa: Ring of Chainsaw Consumed", maxStacks: 100,
-  applyStats: () => {
-    if (runningBullet(Eradication, -1)) addStat(Stat.AddMv, 259 * frozenStacks());
-  },
-  afterAction: () => { if (runningAction(Eradication)) revokeCurrent(RING_CONSUMED); },
+  stats: [[Stat.AddMv, 259]], perStack: true, when: onBullet(Eradication, -1),
+  lostAfter: onAction(Eradication),
 });
 
 const ALL_ENDS_HERE = new Buff({
@@ -224,10 +216,8 @@ function closureCaps(): void {
 const THREAD_OF_BANE = new Buff({
   name: "Chisa: Thread of Bane",
   duration: 60 * 15,
-  applyStats: () => {
-    if (stacksOfEnemy(UNSEEN_SNARE) > 0) addStat(Stat.DefIgnore, 18);
-    if (stacksOfTeam(WEB_OF_BONDS)) addStat(Stat.DmgBonus, 50);
-  },
+  pays: [{ when: enemyHas(UNSEEN_SNARE), stats: [[Stat.DefIgnore, 18]] }, { when: () => stacksOfTeam(WEB_OF_BONDS) > 0,
+    stats: [[Stat.DmgBonus, 50]] }],
 });
 
 const DESOLATE_CORRIDORS = new Buff({
@@ -253,23 +243,23 @@ const CS_S1 = new Sequence({
 const WEB_OF_BONDS = new Buff({ name: "Chisa S2: Into the Web of Endless Bonds" });
 const CS_S2 = new Sequence({
   name: "Chisa S2: Into the Web of Endless Bonds",
-  combatStart: () => applyTeam(WEB_OF_BONDS, 1),
+  atStart: { gives: [toTeam(WEB_OF_BONDS)] },
   stats: [[Stat.ResIgnore, 10, Attribute.Havoc]],
 });
 
 const CS_S3 = new Sequence({
   name: "Chisa S3: Across the Confusion of the Long Night",
-  applyStats: () => { if (runningAnyOf(BLITZ_CHAIN)) addStat(Stat.MulMv, 120); },
+  stats: [[Stat.MulMv, 120]], when: onAction(BLITZ_CHAIN),
 });
 
 const CS_S4 = new Sequence({
   name: "Chisa S4: Severing the Endless Cycle of Tragic Fate",
-  combatStart: () => applyEnemy(SNARE_HASTE, 1),
+  atStart: { gives: [toEnemy(SNARE_HASTE)] },
 });
 
 const CS_S5 = new Sequence({
   name: "Chisa S5: Thousands of Lights to Guide the Way Home",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.DmgBonus, 100); },
+  stats: [[Stat.DmgBonus, 100]], when: onAction(Liberation),
 });
 
 const SNARE_FINALITY = new Debuff({
@@ -283,9 +273,7 @@ const SNARE_FINALITY = new Debuff({
 });
 const CS_S6 = new Sequence({
   name: "Chisa S6: Thus, Hope is Rekindled with the Rising Dawn",
-  updateDebuffs: () => {
-    if (stacksOfEnemy(UNSEEN_SNARE) && !stacksOfEnemy(SNARE_FINALITY)) applyEnemy(SNARE_FINALITY, 1);
-  },
+  atHit: { when: both(enemyHas(UNSEEN_SNARE), not(enemyHas(SNARE_FINALITY))), gives: [toEnemy(SNARE_FINALITY)] },
 });
 
 const CS_SEQUENCES = [CS_S1, CS_S2, CS_S3, CS_S4, CS_S5, CS_S6];
@@ -294,7 +282,7 @@ const CS_INHERENT_1 = new Inherent({ name: "Inherent: Inescapable Fate" });
 
 const CS_INHERENT_2 = new Inherent({
   name: "Inherent: All Ends Here",
-  updateBuffs: () => { if (runningAction(Intro) || runningAction(Liberation)) applyCurrent(ALL_ENDS_HERE, 1); },
+  atCast: { when: onAction(Intro, Liberation), gives: [ALL_ENDS_HERE] },
 });
 
 const CHISA_TALENTS = new Talent({
@@ -314,8 +302,8 @@ const CHISA_RESONATOR = new Resonator({
   weapon: WeaponType.Broadblade,
   color: "#8a3b47",
   actions: [Intro, Outro, BA1, BA1.swapIn(), BA2, DodgeCounterBA2, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
-    SnipAfterSpread,
-    ReignOfSilenceMidAir, ReignOfSilenceMidAir.swapIn(), HA, SeveredFacet, HangingFinality, Skill, SerratedLoop,
+    SnipAfterSpread, ReignOfSilenceMidAir, ReignOfSilenceMidAir.swapIn(), HA, SeveredFacet, HangingFinality, Skill,
+      SerratedLoop,
     SerratedLoopHold, Liberation, Blitz1, Blitz1.swapIn(), Blitz2, Blitz2DodgeCounter, Blitz2AfterPlunge, Blitz2Hold,
     Blitz2HoldDodgeCounter, Blitz2HoldAfterPlunge, Blitz3, Blitz3Hold, Eradication],
   maxEnergy: 12500,
@@ -326,7 +314,7 @@ const CHISA_RESONATOR = new Resonator({
 });
 
 const CS_ROTATION = new Rotation([
-  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
+  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, SnipAfterSpread,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.insta(DODGE), BELL_BORNE_GEOCHELONE, Liberation,
   SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.insta(),
   Outro,
@@ -338,12 +326,12 @@ const CS_ROTATION = new Rotation([
 ]);
 
 const CS_ROTATION_FAST = new Rotation([
-  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
+  SWAPIN, BA1, BA2, Skill, RendingLunge, DeathSnip, Spread, SnipAfterSpread,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.insta(DODGE), BELL_BORNE_GEOCHELONE, Liberation,
   SerratedLoop, Blitz2Hold, Blitz3Hold, Eradication.insta(),
   Outro,
 
-  Intro, Skill, RendingLunge, DeathSnip, Spread, DeathSnipEnd,
+  Intro, Skill, RendingLunge, DeathSnip, Spread, SnipAfterSpread,
   THRENODIAN_LEVIATHAN, FALLACY, HERON.insta(DODGE), BELL_BORNE_GEOCHELONE, Liberation,
   SerratedLoop, Blitz2, Blitz3, Eradication.insta(),
   Outro,

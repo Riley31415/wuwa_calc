@@ -74,7 +74,7 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
   holds nothing: any press ends it. gliding from a height with no such buff isn't modelled
 
 # dodges and swaps
-- dodge lockout, on the dodge definitions alone (dodge.ts): every grounded press on Dodge, a kit's own and a successful dodge included (Camellya's Blossom Mode dodge aside), `grants: DODGE_GRANTS` and `lacks: DODGE_LACKS` (the game's start buff 1101003012 and its 1s 1101003010); a mid-air dodge neither counts nor is held off. the first starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s)
+- dodge lockout, on the dodge definitions alone (dodge.ts): every grounded press on Dodge, a kit's own and a successful dodge included (Camellya's Blossom Mode dodge and Hiyuki's Iai Stance aside: no start buff 1101003012, and only the common dash, `GA_Role_Move_F_Net`/`_B_Net`, checks for it), `grants: DODGE_GRANTS` and `lacks: DODGE_LACKS` (the game's start buff 1101003012 and its 1s 1101003010); a mid-air dodge neither counts nor is held off. the first starts a hidden 0.5s window, and a second inside it gives `No Dash/Dodge` (1s)
 - swap cooldown: leaving the field (a swap or an Outro) starts 60 real frames (they run through time stop) before a swap may bring that member back, else it throws (`TeamMember.swappedInto`); an Intro into them bypasses and clears it, and leaving during their own Intro starts none. An exit resolver that plays a plain `SWAP` hands over as a written SWAP does: the next member opens on their SWAPIN chain
 - a member swapped out of a move stays on the field to its `fieldFrames` (its `endSkill` where it declares none), then
   fades for 18f (`DESPAWN_TIME`; `TeamMember.standsAt`). one who leaves with the move played out is gone at once, with no
@@ -144,7 +144,7 @@ holds and mashes, swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10
     position requirement passed over, one that moves them ending the check), and ahead of a swap or Outro the break may
     not move them (the arrival takes their position)
   - nothing plans a visit ahead of play: an Outro or a swap never waits for the next visit's cooldowns (a press short
-    of a charge waits it out inside that visit), only a kit's own hold (`holdBefore`, Phrolova's Hecate); the arriving
+    of a charge waits it out inside that visit), only a kit's own hold (`holdBefore`, giving a `Wait`: Phrolova's Hecate); the arriving
     Intro is picked once the Outro handing to it is cast, its `holds` reading what that Outro queued (`queueOutro()`)
   - a swap (a written SWAP, an Outro with no animation, or any other `Timing.Background` cast; `swapsOut()`) cuts nothing
     (an Outro with an animation is no swap: it cuts the press before it, its uncommitted bullets dropped):

@@ -4,6 +4,7 @@ a massive engine optimization pass
 
 #
 fix all kits.md gaps
+remove iris moe and wuwalab references
 
 # 
 llm interface

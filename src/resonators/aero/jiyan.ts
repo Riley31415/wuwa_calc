@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Positi
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { onAction, runningAction, casting, triggeredAction, isActive, onCast, queueOn, queueQTE, applyCurrent, revokeCurrent, isHeld, removeStack, applyTeam, forte1, addGain, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { onAction, casting, triggeredAction, isActive, onCast, queueOn, applyCurrent, isHeld, removeStack, forte1, addGain, whileHeld, either, toQTE, not, both, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, SWAP, Action, Cooldown } from "../../engine/def/action.js";
 import { START_LAST } from "../../engine/def/markers.js";
@@ -62,9 +62,8 @@ const Skill = jiyanAction("Windqueller", timed(FRAMES["1404200 AM_Skill01"], { c
     if (forte1() < cost) return;
     addGain({ forte1: -cost });
     applyCurrent(WINDQUELLER_BOUGHT, 1);
-  }, applyStats: () => {
-    if (isHeld(QINGLOONG_MODE) || isHeld(WINDQUELLER_BOUGHT)) addStat(Stat.DmgBonus, 20);
-  }, afterAction: () => revokeCurrent(WINDQUELLER_BOUGHT) }));
+  }, stats: [[Stat.DmgBonus, 20]], when: either(whileHeld(QINGLOONG_MODE), whileHeld(WINDQUELLER_BOUGHT)),
+    atEnd: { takes: [WINDQUELLER_BOUGHT] } }));
 const MA3 = jiyanAction("Banner of Triumph", timed(FRAMES["1404006 AM_AirAttack01_Start"],
   { cast: Cast.Basic, after: [Skill], castPosition: Position.Midair }));
 const MA3_SWAPIN = MA3.onInput(Input.SwapIn, timed(FRAMES["1404902 AM_AirAttack01_Start"],
@@ -72,10 +71,10 @@ const MA3_SWAPIN = MA3.onInput(Input.SwapIn, timed(FRAMES["1404902 AM_AirAttack0
 
 const LIBERATION_CD = new Cooldown({ frames: 60 * 16 });
 const Liberation = jiyanAction("Emerald Storm: Prelude", timed(FRAMES["1404300 AM_BurstStart"], { cast: Cast.Liberation,
-  cooldown: LIBERATION_CD, updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1) }));
+  cooldown: LIBERATION_CD, atCast: { gives: [QINGLOONG_MODE] } }));
 const Finale = jiyanAction("Emerald Storm: Finale", timed(FRAMES["1404304 AM_Burst_Attack04"], { cast: Cast.Liberation,
   inputPriority: 1, minForte1: 30, cooldown: LIBERATION_CD, type: Type.Heavy,
-  updateBuffs: () => applyCurrent(QINGLOONG_MODE, 1), bullets: [{ at: "forte2" }] }));
+  atCast: { gives: [QINGLOONG_MODE] }, bullets: [{ at: "forte2" }] }));
 
 const Lance1 = jiyanAction("Lance of Qingloong 1", timed(FRAMES["1404301 AM_Burst_NewAttack03"],
   { cast: Cast.Heavy, inputPriority: 1, castPosition: Position.Grounded, holds: QINGLOONG_MODE,
@@ -89,7 +88,7 @@ const Intro = jiyanAction("Tactical Strike", timed(FRAMES["1404601 AM_SkillQTE"]
 const Outro = jiyanAction("Discipline", {
   cast: Cast.Outro,
   // Queued once per charge
-  updateBuffs: () => { queueQTE(JIYAN_OUTRO); queueQTE(JIYAN_OUTRO); },
+  atCast: { gives: [toQTE(() => JIYAN_OUTRO, 2)] },
 });
 const DISCIPLINE_FIELD = new ActionField("Jiyan: Discipline");
 const ACTION_OUTRO_COORD = jiyanAction("Outro - Discipline (Coordinated Lance)",
@@ -112,7 +111,7 @@ const TEMPEST_TAMING = new Buff({
 });
 const JY_INHERENT_2 = new Inherent({
   name: "Inherent: Tempest Taming",
-  afterAction: () => { if (!triggeredAction() && isActive()) applyCurrent(TEMPEST_TAMING, 1); },
+  atEnd: { when: both(not(triggeredAction), isActive), gives: [TEMPEST_TAMING] },
 });
 
 const JIYAN_OUTRO: Buff = new Buff({
@@ -157,7 +156,7 @@ const VERSATILITY = new Buff({
 });
 const JY_S2 = new Sequence({
   name: "Jiyan S2: Versatility",
-  updateBuffs: () => { if (runningAction(Intro)) addGain({ forte1: 30 }); },
+  atCast: { when: onAction(Intro), gains: { forte1: 30 } },
   grants: [{ on: onAction(Intro), buff: VERSATILITY }],
 });
 
@@ -168,10 +167,7 @@ const SPECTATION = new Buff({
 });
 const JY_S3 = new Sequence({
   name: "Jiyan S3: Spectation",
-  updateBuffs: () => {
-    if (runningAction(Skill) || runningAction(Liberation) || runningAction(Finale) || runningAction(Intro))
-      applyCurrent(SPECTATION, 1);
-  },
+  atCast: { when: onAction(Skill, Liberation, Finale, Intro), gives: [SPECTATION] },
 });
 
 const PRUDENCE = new Buff({
@@ -181,7 +177,7 @@ const PRUDENCE = new Buff({
 });
 const JY_S4 = new Sequence({
   name: "Jiyan S4: Prudence",
-  updateBuffs: () => { if (runningAction(Liberation) || runningAction(Finale)) applyTeam(PRUDENCE, 1); },
+  atCast: { when: onAction(Liberation, Finale), gives: [toTeam(PRUDENCE)] },
 });
 
 const RESOLUTION = new Buff({
@@ -190,23 +186,19 @@ const RESOLUTION = new Buff({
 });
 const JY_S5 = new Sequence({
   name: "Jiyan S5: Resolution",
-  applyStats: () => { if (runningAction(ACTION_OUTRO_COORD)) addStat(Stat.MulMv, 120); },
-  updateBuffs: () => { if (runningAction(Intro)) applyCurrent(RESOLUTION, 15); },
-  afterAction: () => {
-    if (!runningAction(Intro) && !triggeredAction() && isActive()) applyCurrent(RESOLUTION, 1);
-  },
+  stats: [[Stat.MulMv, 120]], when: onAction(ACTION_OUTRO_COORD),
+  atCast: { when: onAction(Intro), gives: [[RESOLUTION, 15]] },
+  atEnd: { when: both(not(onAction(Intro)), not(triggeredAction), isActive), gives: [RESOLUTION] },
 });
 
 const MOMENTUM = new Buff({
   name: "Jiyan S6: Momentum", maxStacks: 2,
-  applyStats: () => { if (runningAction(Finale)) addStat(Stat.MulMv, 120 * frozenStacks()); },
-  afterAction: () => { if (runningAction(Finale)) revokeCurrent(MOMENTUM); },
+  stats: [[Stat.MulMv, 120]], perStack: true, when: onAction(Finale),
+  lostAfter: onAction(Finale),
 });
 const JY_S6 = new Sequence({
   name: "Jiyan S6: Fortitude",
-  updateBuffs: () => {
-    if (casting(Cast.Heavy) || runningAction(Intro) || runningAction(Skill)) applyCurrent(MOMENTUM, 1);
-  },
+  atCast: { when: either(onCast(Cast.Heavy), onAction(Intro), onAction(Skill)), gives: [MOMENTUM] },
 });
 
 const JY_SEQUENCES = [JY_S1, JY_S2, JY_S3, JY_S4, JY_S5, JY_S6];

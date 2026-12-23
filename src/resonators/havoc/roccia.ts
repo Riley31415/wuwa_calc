@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Input, Node, Scaling, BuffTarg
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { currentCast, casting, onAction, runningAction, currentTeam, queueQTE, queueOn, applyCurrent, applyTeam, isHeld, revokeCurrent, addGain, forte1, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { currentCast, onAction, runningAction, currentTeam, queueOn, applyCurrent, isHeld, revokeCurrent, forte1, addStat, frozenStacks, toTeam, toQTE, onCast } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, ActionGroup, Action, JUMP } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -43,13 +43,12 @@ HALoop.setAfter([HA, HALoop]);
 const HAEnd = rocciaAction("Pero, Easy (End)", timed(FRAMES["1606014 AM_Attack05_01_End_02"],
   { cast: Cast.Heavy, after: [HA, HALoop], bullets: [
     // the release's own +100 is banked by now, so 100 at release reads 200 here
-    { hitFrame: 30, element: null, type: null, subtype: null, updateDebuffs: () => {
-      if (forte1() >= 200) applyCurrent(BEYOND_IMAGINATION, 1);
-    } }] }));
+    { hitFrame: 30, element: null, type: null, subtype: null, atHit: { when: () => forte1() >= 200,
+      gives: [BEYOND_IMAGINATION] } }] }));
 
 const Skill = rocciaAction("Acrobatic Trick", timed(FRAMES["1606009 AM_Skill01"],
   { cast: Cast.Skill, endPosition: Position.Midair, castForte1: 100,
-  updateBuffs: () => applyCurrent(BEYOND_IMAGINATION, 1) }));
+  atCast: { gives: [BEYOND_IMAGINATION] } }));
 
 const landed = (): void => revokeCurrent(BEYOND_IMAGINATION);
 const relaunchOnImagination = (): void => {
@@ -79,13 +78,13 @@ const FBA3 = rocciaAction("Real Fantasy 3", timed(FRAMES["1606021 AM_AirAttack01
 // });
 
 const Liberation = rocciaAction("Commedia Improvviso!", timed(FRAMES["1606010 AM_Burst01"], { cast: Cast.Liberation,
-  type: Type.Heavy, updateBuffs: () => applyTeam(COMMEDIA_TEAM_ATK) }));
+  type: Type.Heavy, atCast: { gives: [toTeam(() => COMMEDIA_TEAM_ATK)] } }));
 
 const Intro = rocciaAction("Pero, Help", timed(FRAMES["1606024 AM_SkillQte"], { cast: Cast.Intro }));
 const BA4 = rocciaAction("Pero, Easy 4", timed(FRAMES["1606004 AM_Attack04_NoWeapon"],
   { cast: Cast.Basic, inputPriority: 1, after: [BA3, Intro] }));
 const Outro = rocciaAction("Applause, Please!", { cast: Cast.Outro,
-  updateBuffs: () => queueQTE(APPLAUSE_HANDOFF)
+  atCast: { gives: [toQTE(() => APPLAUSE_HANDOFF)] }
 });
 
 const MAGIC_BOX = rocciaAction("Super Attractive Magic Box", { castPriority: 6,
@@ -99,7 +98,7 @@ const IMMERSIVE_PERFORMANCE = new Buff({
 });
 const RC_INHERENT_1 = new Inherent({
   name: "Inherent: Immersive Performance",
-  updateBuffs: () => { if (casting(Cast.Skill) || casting(Cast.Heavy)) applyCurrent(IMMERSIVE_PERFORMANCE, 1); },
+  atCast: { when: onCast(Cast.Skill, Cast.Heavy), gives: [IMMERSIVE_PERFORMANCE] },
 });
 
 const COMMEDIA_TEAM_ATK = new Buff({
@@ -130,7 +129,7 @@ const ROCCIA_TALENTS = new Talent({
 });
 
 const ROCCIA_MATRIX = matrix("Roccia", 20, {
-  updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(ROCCIA_MATRIX_TEAM); },
+  atCast: { when: onCast(Cast.Liberation), gives: [toTeam(() => ROCCIA_MATRIX_TEAM)] },
 });
 
 function realFantasy(): boolean {
@@ -139,9 +138,7 @@ function realFantasy(): boolean {
 
 const RC_S1 = new Sequence({
   name: "Roccia S1: When Shadows Engulf the Hull",
-  updateBuffs: () => {
-    if (runningAction(Skill)) addGain({ forte1: 100, concerto: 1000 });
-  },
+  atCast: { when: onAction(Skill), gains: { forte1: 100, concerto: 1000 } },
 });
 
 const LUCEANITE_GLEAMS = new Buff({
@@ -166,10 +163,8 @@ const RC_S3 = new Sequence({
 const WONDERS_GATHER = new Buff({
   name: "Roccia S4: When Wonders Gather in the Box",
   duration: 60 * 12,
-  applyStats: () => {
-    if (realFantasy() || runningAction(RealityRecreation) || runningAction(RealityRecreationFail)) addStat(Stat.MulMv,
-      60);
-  },
+  stats: [[Stat.MulMv, 60]], when: () => realFantasy() || runningAction(RealityRecreation) ||
+    runningAction(RealityRecreationFail),
 });
 const RC_S4 = new Sequence({
   name: "Roccia S4: When Wonders Gather in the Box",
@@ -178,16 +173,14 @@ const RC_S4 = new Sequence({
 
 const RC_S5 = new Sequence({
   name: "Roccia S5: When Dreams Are Reborn on Stage",
-  applyStats: () => {
-    if (runningAction(Liberation)) addStat(Stat.MulMv, 20);
-    if (runningAction(HAEnd)) addStat(Stat.MulMv, 80);
-  },
+  pays: [{ when: onAction(Liberation), stats: [[Stat.MulMv, 20]] }, { when: onAction(HAEnd),
+    stats: [[Stat.MulMv, 80]] }],
 });
 
 const GOLDEN_WINGS = new Buff({
   name: "Roccia S6: When the Golden Wings Fly",
   duration: 60 * 12,
-  applyStats: () => { if (realFantasy()) addStat(Stat.DefIgnore, 60); },
+  stats: [[Stat.DefIgnore, 60]], when: realFantasy,
 });
 // Golden Wings less 55 frames: held at the cast, the wings still stand on its frame-55 relaunch.
 const GOLDEN_WINGS_RELAUNCH = new Buff({ name: "Roccia S6: Golden Wings (relaunch)", duration: 60 * 12 - 55 });

@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Input, Node, Scaling,
 import { Buff, Debuff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { applied, appliedByMember, casting, isType, runningAction, currentMember, currentTeam, inflicting, queue, addBuff, revokeBuff, applyCurrent, applyEnemy, isHeld, applyTeam, asActor, maxStackIncrease, removeStack, revokeCurrent, revokeEnemy, stacksOf, stacksOfEnemy, forte3, addGain, addStatAs, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { applied, appliedByMember, casting, isType, runningAction, currentMember, currentTeam, inflicting, queue, addBuff, revokeBuff, applyCurrent, applyEnemy, isHeld, asActor, maxStackIncrease, revokeCurrent, revokeEnemy, stacksOf, stacksOfEnemy, forte3, addStatAs, addStat, frozenStacks, whileHeld, either, onCast, both, onAction, not, toTeam, toEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action } from "../../engine/def/action.js";
 import { START } from "../../engine/def/markers.js";
@@ -61,7 +61,7 @@ function toAemeath(): void {
 }
 const TO_MECH = { updateBuffs: toMech };
 const TO_AEMEATH = { updateBuffs: toAemeath };
-const DUO = { updateBuffs: () => applyCurrent(SERAPHIC_DUO, 1) };
+const DUO = { atCast: { gives: [SERAPHIC_DUO] } };
 const AE = {};
 const MECH = {};
 
@@ -114,8 +114,7 @@ const Lib2 = aemeathAction("Heavenfall Edict: Finale", timed(FRAMES["12101202 AM
     revokeCurrent(SERAPHIC_DUO);
   } }));
 
-const INTRO_DEF = { cast: Cast.Intro, updateBuffs: () => applyCurrent(STARLUME,
-  1) };
+const INTRO_DEF = { cast: Cast.Intro, atCast: { gives: [() => STARLUME] } };
 const Intro = aemeathAction("Songs Across the Universe", timed(FRAMES["12101008 AM_SkillQTE_New"],
   { lacks: MECH_FORM, endPosition: Position.Grounded, ...AE, ...laysEvery3s("Songs Across the Universe"), ...INTRO_DEF,
   castConcerto: 1000 }));
@@ -137,13 +136,11 @@ const Outro = aemeathAction("Silent Protection", { cast: Cast.Outro, endSkill: 0
 const STARLUME = new Buff({
   name: "Aemeath: Starlume Acceleration",
   duration: 60 * 15,
-  updateBuffs: () => {
-    if (runningAction(Lib1)) addGain({ forte3: 1 });
-  },
-  afterAction: () => { if (runningAction(Lib1)) revokeCurrent(STARLUME); },
+  atCast: { when: onAction(Lib1), gains: { forte3: 1 } },
+  lostAfter: onAction(Lib1),
 });
 
-const STARDUST = new Buff({
+const STARDUST: Buff = new Buff({
   name: "Aemeath: Stardust Resonance", maxStacks: 2, duration: 60 * 30,
   applyStats: () => {
     if (runningAction(Volley)) addStat(Stat.AddMv, 10935 * 5);
@@ -151,18 +148,14 @@ const STARDUST = new Buff({
     addStat(Stat.MulMv, 200);
     if (isHeld(AE_S2)) addStatAs(AE_S2, Stat.MulMv, 200);
   },
-  afterAction: () => { if (runningAction(Volley) || runningAction(DuetBurst)) removeStack(STARDUST, 1); },
+  atEnd: { when: () => runningAction(Volley) || runningAction(DuetBurst), takes: [[() => STARDUST, 1]] },
 });
 
-const INSTANT_RESPONSE = new Buff({
+const INSTANT_RESPONSE: Buff = new Buff({
   name: "Aemeath: Instant Response",
-  updateBuffs: () => {
-    if ((runningAction(AHA2) || runningAction(MHA2)) && isHeld(UNBOUND)) addGain({ forte2: 20000 });
-  },
-  afterAction: () => {
-    if (isHeld(UNBOUND) || !isHeld(INSTANT_RESPONSE)) return;
-    if (runningAction(AHA2) || runningAction(MHA2) || runningAction(Lib2)) revokeCurrent(INSTANT_RESPONSE);
-  },
+  atCast: { when: () => (runningAction(AHA2) || runningAction(MHA2)) && isHeld(UNBOUND), gains: { forte2: 20000 } },
+  lostAfter: () => !isHeld(UNBOUND) && isHeld(INSTANT_RESPONSE) && (runningAction(AHA2) || runningAction(MHA2) ||
+    runningAction(Lib2)),
 });
 const AHA2 = aemeathAction("Aemeath: Charged II", timed(FRAMES["12101011 AM_AttackL01_End2"], { castStamina: -2000,
     inputPriority: 1, holds: [AEMEATH_FORM, INSTANT_RESPONSE], ...AE, cast: Cast.Heavy, type: Type.Liberation,
@@ -177,9 +170,7 @@ const MHA2 = aemeathAction("Mech: Charged II", timed(FRAMES["12102009 AM_AttackL
 
 const AE_INHERENT_1 = new Inherent({
   name: "Inherent: Before All Sounds",
-  applyStats: () => {
-    if ((isHeld(INSTANT_RESPONSE) || isHeld(BRILLIANCE)) && casting(Cast.Heavy)) addStat(Stat.Amp, 200);
-  },
+  stats: [[Stat.Amp, 200]], when: () => (isHeld(INSTANT_RESPONSE) || isHeld(BRILLIANCE)) && casting(Cast.Heavy),
 });
 
 const AEMEATH_TALENTS = new Talent({
@@ -209,22 +200,14 @@ const TB_FORM = breakWhen(tuneBreak(94, 94, [0, 94], [0, 64], [[4, 17334], [48, 
 
 const BRILLIANCE = new Buff({
   name: "Aemeath S1: Instant Response - Brilliance",
-  updateBuffs: () => {
-    if ((runningAction(AHA2) || runningAction(MHA2)) && !isHeld(UNBOUND)) addGain({ forte2: 10000 });
-  },
-  afterAction: () => {
-    if (runningAction(AHA2) || runningAction(MHA2) || runningAction(Lib2)) revokeCurrent(BRILLIANCE);
-  },
+  atCast: { when: both(onAction(AHA2, MHA2), not(whileHeld(UNBOUND))), gains: { forte2: 10000 } },
+  lostAfter: onAction(AHA2, MHA2, Lib2),
 });
 const AE_S1 = new Sequence({
   name: "Aemeath S1: Gilded Glimmer of the First Dawn",
-  combatStart: () => {
-    applyCurrent(BRILLIANCE, 1);
-    applyCurrent(INSTANT_RESPONSE, 1);
-  },
-  applyStats: () => {
-    if ((isHeld(INSTANT_RESPONSE) || isHeld(BRILLIANCE)) && casting(Cast.Heavy)) addStat(Stat.CritDmg, 300);
-  },
+  atStart: { gives: [BRILLIANCE, INSTANT_RESPONSE] },
+  stats: [[Stat.CritDmg, 300]], when: both(either(whileHeld(INSTANT_RESPONSE), whileHeld(BRILLIANCE)),
+    onCast(Cast.Heavy)),
 });
 
 const AE_S2 = new Sequence({
@@ -237,10 +220,7 @@ const AE_S2 = new Sequence({
 
 const AE_S3 = new Sequence({
   name: "Aemeath S3: Fervor Sightly Burns Bright as New",
-  applyStats: () => {
-    if (runningAction(Lib2)) addStat(Stat.MulMv, 100);
-    if (runningAction(Lib1)) addStat(Stat.MulMv, 40);
-  },
+  pays: [{ when: onAction(Lib2), stats: [[Stat.MulMv, 100]] }, { when: onAction(Lib1), stats: [[Stat.MulMv, 40]] }],
 });
 
 const ETHEREAL_WALTZ = new Buff({
@@ -250,10 +230,8 @@ const ETHEREAL_WALTZ = new Buff({
 });
 const AE_S4 = new Sequence({
   name: "Aemeath S4: Ethereal Waltz on Binary Tides",
-  updateBuffs: () => {
-    if (runningAction(Intro) || runningAction(EIntro) || runningAction(ArmamentMerge) || runningAction(CallOfDawn) ||
-      isDuet()) applyTeam(ETHEREAL_WALTZ, 1);
-  },
+  atCast: { when: () => runningAction(Intro) || runningAction(EIntro) || runningAction(ArmamentMerge) ||
+    runningAction(CallOfDawn) || isDuet(), gives: [toTeam(ETHEREAL_WALTZ)] },
 });
 
 const AE_S5 = new Sequence({ name: "Aemeath S5: Voyage to the Astral Shore" });
@@ -274,10 +252,8 @@ const AE_S6 = new Sequence({
       addStat(Stat.CritDmg, 275, Subtype.FusionBurst);
     });
   },
-  applyStats: () => {
-    addStat(Stat.DamageReduce, -40, Type.Liberation);
-    if (runningAction(Volley) || runningAction(Starburst)) addStat(Stat.UniqueAmp1, 140);
-  },
+  pays: [{ stats: [[Stat.DamageReduce, -40, Type.Liberation]] }, { when: () => runningAction(Volley) ||
+    runningAction(Starburst), stats: [[Stat.UniqueAmp1, 140]] }],
 });
 
 const AE_SEQUENCES = [AE_S1, AE_S2, AE_S3, AE_S4, AE_S5, AE_S6];
@@ -290,7 +266,7 @@ const Volley = aemeathAction("Forte - Seraphic Duet: Tune Rupture", { node: Node
 
 const RUPTUROUS_TRAIL = new Debuff({
   name: "Aemeath: Rupturous Trail", maxStacks: 30, duration: 60 * 30,
-  applyStats: () => { if (runningAction(Volley)) addStat(Stat.MulMv, 4 * frozenStacks()); },
+  stats: [[Stat.MulMv, 4]], perStack: true, when: onAction(Volley),
   afterHit: () => { if (runningAction(Volley) && stacksOf(STARDUST) !== 2) revokeEnemy(RUPTUROUS_TRAIL); },
 });
 
@@ -335,7 +311,7 @@ function duetDetonates(): void {
 
 const MODE_RUPTURE = new ResonanceMode({
   name: "Resonance Mode - Tune Rupture",
-  combatStart: () => applyEnemy(TUNE_SHIFTABLE, 1),
+  atStart: { gives: [toEnemy(TUNE_SHIFTABLE)] },
   hitGlobal: () => {
     tuneRuptureResponse(Starburst);
     if (isType(Type.Rupture) && !runningAction(Volley)) applyEnemy(RUPTUROUS_TRAIL, isHeld(AE_S6) ? 20 : 10);
@@ -393,7 +369,7 @@ const BURST_CHECK = new Buff({
 
 const MODE_BURST = new ResonanceMode({
   name: "Resonance Mode - Fusion Burst",
-  combatStart: () => applyCurrent(BURST_CHECK, 1),
+  atStart: { gives: [BURST_CHECK] },
   hitGlobal: () => {
     if (stacksOfEnemy(FUSION_BURST) === 0) {
       applyEnemy(FUSION_BURST, 1);
@@ -463,7 +439,7 @@ export const AEMEATH_RESONATOR = new Resonator({
   forteScale: [1, 0.01, 1],
   maxForte2: 20000,
   maxForte3: 4,
-  combatStart: () => applyCurrent(AEMEATH_FORM, 1),
+  atStart: { gives: [AEMEATH_FORM] },
 
   stats: [
     [Stat.BaseHp, 11025], [Stat.BaseAtk, 425], [Stat.BaseDef, 1148.8868],

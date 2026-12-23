@@ -1,10 +1,13 @@
 import type { Action } from "../def/action.js";
-import type { Gear, Buff, Debuff } from "../def/gear.js";
+import type { Gear, Buff, Debuff, Trigger } from "../def/gear.js";
 import type { Resonator } from "../def/resonator.js";
 import { ctx, guardMutation, recordConsumed } from "../state/runtime.js";
 
 export function stacksOf(gear: Gear): number { return ctx.slot!.stacksOf(gear); }
 export function isHeld(gear: Gear): boolean { return ctx.slot!.isHeld(gear); }
+export const whileHeld = (gear: Gear): Trigger => () => isHeld(gear);
+export const teamHas = (gear: Gear): Trigger => () => stacksOfTeam(gear) > 0;
+export const enemyHas = (gear: Gear): Trigger => () => stacksOfEnemy(gear) > 0;
 export function holds(...gears: Gear[]): boolean {
   if (ctx.validAnyBuff) return true;
   const slot = ctx.slot!, state = ctx.state!;
@@ -78,6 +81,7 @@ export function revokeTeam(buff: Buff): void { ctx.state!.revokeGlobal(buff); }
 
 export function stacksOfEnemy(gear: Gear): number { return ctx.state!.stacksOfEnemy(gear); }
 export function applyEnemy(debuff: Debuff, n = 1): number {
+  if (debuff.barredBy && stacksOfEnemy(debuff.barredBy)) return stacksOfEnemy(debuff);
   attribute(debuff);
   return ctx.state!.addStackEnemy(debuff, n);
 }

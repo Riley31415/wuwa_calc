@@ -2,7 +2,7 @@ import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../e
 import { Buff, Sonata, Sonata3pc, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { NM_HECATE_MAINSLOT } from "./rinascita.js";
-import { casting, applied, appliedByMe, onCast, onType, onApplied, cancelHits, queue, stacksOf, stacksOfEnemy, stacksOfTeam, applyCurrent, applyTeam, maxEnergy, addStat } from "../engine/hooks/context.js";
+import { casting, applied, appliedByMe, onCast, onType, onApplied, cancelHits, queue, stacksOfTeam, applyCurrent, applyTeam, maxEnergy, addStat, whileHeld, both, enemyHas } from "../engine/hooks/context.js";
 import { Action, Cooldown } from "../engine/def/action.js";
 import { SHIELD, HAVOC_BANE } from "../engine/def/status.js";
 import { PseudoTransformEcho, SummonEcho, TransformEcho } from "./echo.js";
@@ -22,7 +22,7 @@ export const FALSE_SOVEREIGN_MAINSLOT = new Mainslot({
   id: 6000121,
   name: "False Sovereign",
   cost: 4,
-  updateBuffs: () => { if (casting(Cast.Intro)) queue(FALSE_SOVEREIGN_INTRO); },
+  atCast: { when: onCast(Cast.Intro), plays: [() => FALSE_SOVEREIGN_INTRO] },
   stats: [[Stat.DmgBonus, 12, Attribute.Electro], [Stat.DmgBonus, 12, Type.Heavy]],
 });
 export const FALSE_SOVEREIGN = new TransformEcho("False Sovereign", {
@@ -118,10 +118,8 @@ export const FLAMEWING_SHADOW_3PC = new Sonata3pc({
     { on: onType(Type.Echo), buff: FLAMEWING_SHADOW_ECHO, onHit: true },
     { on: onType(Type.Heavy), buff: FLAMEWING_SHADOW_HEAVY, onHit: true },
   ],
-  applyStats: () => {
-    if (stacksOf(FLAMEWING_SHADOW_ECHO) && stacksOf(FLAMEWING_SHADOW_HEAVY)) addStat(Stat.DmgBonus, 16,
-      Attribute.Fusion);
-  },
+  stats: [[Stat.DmgBonus, 16, Attribute.Fusion]], when: both(whileHeld(FLAMEWING_SHADOW_ECHO),
+    whileHeld(FLAMEWING_SHADOW_HEAVY)),
 });
 
 export const FENRICO_MAINSLOT = new Mainslot({
@@ -176,7 +174,7 @@ export const THRENODIAN_LEVIATHAN = new PseudoTransformEcho("Reminiscence: Levia
 export const CORE_OF_COLLAPSE = new Action("Echo - Core of Collapse", {
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
   bullets: Array.from({ length: 8 }, (_, k) => ({ hitFrame: 30 * (k + 1), mv: 2457, energy: 17 })),
-  applyStats: () => { if (stacksOfEnemy(HAVOC_BANE) > 0) addStat(Stat.DmgBonus, 100); },
+  stats: [[Stat.DmgBonus, 100]], when: enemyHas(HAVOC_BANE),
 });
 const CORES_OF_COLLAPSE = new Set<Action>([CORE_OF_COLLAPSE]);
 

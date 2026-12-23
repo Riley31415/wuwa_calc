@@ -2,7 +2,7 @@ import { Rarity, Stat, EnemyStat, Attribute, WeaponType, Type, Cast, Node, Scali
 import { Buff, Talent, Inherent, Sequence, Debuff } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, runningAction, resetCooldown, currentMember, applyCurrent, applyEnemy, isHeld, addGain, addStat, addEnemyStat } from "../../engine/hooks/context.js";
+import { resetCooldown, currentMember, applyCurrent, isHeld, addGain, revokeCurrent, forte1, whileHeld, onAction, onCast, both, toEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, SWAP, ActionGroup, Action, Cooldown, JUMP } from "../../engine/def/action.js";
 import { START, SWAPIN } from "../../engine/def/markers.js";
@@ -22,10 +22,10 @@ function roverAction(id: string, def: object): Action {
   return new Action(id, { element: Attribute.Havoc, scaling: Scaling.Atk, ...def });
 }
 
-const DARK_SURGE = new Buff({
+const DARK_SURGE: Buff = new Buff({
   name: "Havoc Rover: Dark Surge",
-  // a stand-in: the kit states no duration
-  duration: 60 * 12,
+  duration: 60 * 50,
+  tick: { every: 12, first: 2, fire: () => { addGain({ forte1: -2 }); if (forte1() <= 0) revokeCurrent(DARK_SURGE); } },
 });
 const BA1 = roverAction("Tuneslayer 1", timed(FRAMES["1604001 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded, lacks: DARK_SURGE }));
@@ -46,10 +46,10 @@ const BA5 = roverAction("Tuneslayer 5", timed(FRAMES["1604022 AM_Attack04"], { c
   after: [BA4] }));
 
 const FHA = roverAction("Devastation", timed(FRAMES["1604106 AM_Ex_Skill01_01"], { cast: Cast.Heavy, inputPriority: 1,
-    minForte1: 100, node: Node.Forte, updateBuffs: () => {
+    lacks: DARK_SURGE, minForte1: 100, node: Node.Forte, updateBuffs: () => {
     applyCurrent(DARK_SURGE, 1);
     if (isHeld(ROVER_S2)) resetCooldown(Skill);
-  }, castForte1: -100 }));
+  } }));
 
 const EMA = roverAction("Umbra Plunge", timed(FRAMES["1604107 AM_Ex_AirAttack_End midair"],
   { cast: Cast.Basic, castPosition: Position.Midair, holds: DARK_SURGE, endPosition: Position.Grounded,
@@ -72,8 +72,7 @@ const EBA3 = roverAction("Umbra 3", timed(FRAMES["1604008 AM_Ex_Attack03"], { ca
 const EBA4 = roverAction("Umbra 4", timed(FRAMES["1604009 AM_Ex_Attack04"], { cast: Cast.Basic, inputPriority: 1,
   after: [EBA3], holds: DARK_SURGE, node: Node.Forte }));
 const EBA5 = roverAction("Umbra 5", timed(FRAMES["1604011 AM_Ex_Attack05"], { cast: Cast.Basic, inputPriority: 1,
-  after: [EBA4], holds: DARK_SURGE, node: Node.Forte, bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(HEALS,
-  1) }] }));
+  after: [EBA4], holds: DARK_SURGE, node: Node.Forte, bullets: [{ hit: 1, atHit: { gives: [HEALS] } }] }));
 
 const SKILL_CD = new Cooldown({ frames: 60 * 12 });
 const Skill = roverAction("Wingblade", timed(FRAMES["1604101 AM_Skill02"], { cast: Cast.Skill, cooldown: SKILL_CD }));
@@ -88,19 +87,17 @@ const Outro = roverAction("Soundweaver", { cast: Cast.Outro, type: Type.Outro, b
 
 const RH_INHERENT_1 = new Inherent({
   name: "Inherent: Metamorph",
-  applyStats: () => { if (isHeld(DARK_SURGE)) addStat(Stat.DmgBonus, 20, Attribute.Havoc); },
+  stats: [[Stat.DmgBonus, 20, Attribute.Havoc]], when: whileHeld(DARK_SURGE),
 });
 const RH_INHERENT_2 = new Inherent({
   name: "Inherent: Bleak Crescendo",
-  updateDebuffs: () => {
-    if (isHeld(DARK_SURGE) && casting(Cast.Basic)) addGain({ energy: 100 });
-  }
+  atHit: { when: both(whileHeld(DARK_SURGE), onCast(Cast.Basic)), gains: { energy: 100 } }
 });
 
 const S4_RES_SHRED = new Debuff({
   name: "Havoc Rover S4: Annihilated Silence",
   duration: 60 * 20,
-  applyStats: () => addEnemyStat(EnemyStat.ResReduce, 10, Attribute.Havoc),
+  stats: [[EnemyStat.ResReduce, 10, Attribute.Havoc]],
 });
 
 const ROVER_TALENTS = new Talent({
@@ -142,23 +139,21 @@ const ROVER_S3 = new Sequence({ name: "Havoc Rover S3: Surging Resonance" });
 
 const ROVER_S4 = new Sequence({
   name: "Havoc Rover S4: Annihilated Silence",
-  afterAction: () => {
-    if (runningAction(FHA) || runningAction(Liberation)) applyEnemy(S4_RES_SHRED, 1);
-  },
+  atEnd: { when: onAction(FHA, Liberation), gives: [toEnemy(S4_RES_SHRED)] },
 });
 
 const ROVER_S5 = new Sequence({
   name: "Havoc Rover S5: Aeon Symphony",
-  applyStats: () => { if (runningAction(EBA5)) addStat(Stat.MulMv, 50); },
+  stats: [[Stat.MulMv, 50]], when: onAction(EBA5),
 });
 
 const ROVER_S6 = new Sequence({
   name: "Havoc Rover S6: Ebbing Undercurrent",
-  applyStats: () => { if (isHeld(DARK_SURGE)) addStat(Stat.CritRate, 25); },
+  stats: [[Stat.CritRate, 25]], when: whileHeld(DARK_SURGE),
 });
 
 const BA23 = new ActionGroup([BA2, BA3]);
-const BA123 = new ActionGroup([BA1, BA2, BA3]);
+const BA1234 = new ActionGroup([BA1, BA2, BA3, BA4]);
 const EBA12345 = new ActionGroup([EBA1, EBA2, EBA3, EBA4, EBA5]);
 
 const OutroOrSwap = new Action("Outro Or Swap Resolver", { cast: Cast.Outro, resolve: () => pickInput(currentMember(),
@@ -169,7 +164,7 @@ const RH_ROTATION = new Rotation([
   
   SWAPIN, BA23, JUMP,
   Intro, MA, Skill, NM_CROWNLESS.commit(0, DODGE),
-  BA123, FHA, NM_CROWNLESS.commit(0, DODGE),
+  BA1234, FHA, NM_CROWNLESS.commit(0, DODGE),
   EBA12345, ESkill, Liberation,
   EBA12345, OutroOrSwap,
 ]);

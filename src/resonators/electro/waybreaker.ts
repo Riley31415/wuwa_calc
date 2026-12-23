@@ -2,13 +2,15 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Input, 
 import { Buff, Talent, Inherent, Sonata, Sonata2pc } from "../../engine/def/gear.js";
 import { Mainslot, Resonator, Weapon } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { currentCast, casting, runningAction, queue, queueQTE, applyCurrent, applyTeam, revokeCurrent, revokeTeam, isHeld, stacksOf, ticksOf, forte1, addStat } from "../../engine/hooks/context.js";
+import { currentCast, casting, runningAction, queue, applyCurrent, applyTeam, revokeCurrent, revokeTeam, isHeld, stacksOf, ticksOf, forte1, toQTE } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup, DEFAULT_DODGE, SUCCESSFUL_DODGE } from "../../engine/def/action.js";
 import { plainDodge } from "../../engine/def/body.js";
 import { tuneBreak } from "../../engine/def/tunebreak.js";
 import { Echoes } from "../../echoes/echoes.js";
 import type { Echo } from "../../echoes/echoes.js";
+import { during, later, timed, timedAs } from "../timed.js";
+import FRAMES from "../../../import/7101.json" with { type: "json" };
 import { MainstatBuild, Mainstat } from "../../echoes/mainstats.js";
 import { ErSpread, Spread } from "../../echoes/substats.js";
 
@@ -17,153 +19,124 @@ function waybreakerAction(id: string, def: object): Action {
 }
 
 const ARCFLASH_FULL = 10000;
-const ROUND_FLIGHT = 2, SMITE_MISSILE_FLIGHT = 15, MISSILE_FLIGHT = 14;
-
-function shot(commitFrame: number, flight: number, hit: object) {
-  return { hitFrame: commitFrame + flight, commitFrame, ...hit };
-}
+const DODGE_HOLD = 12, FULL_CHARGE = 72, CHARGED_ROUND_LAST_SHOT = 81;
 
 const ANNIHILATION = new Buff({ name: "Waybreaker: Annihilation Mode" });
-const IMPETUS_SURGE = new Buff({ name: "Waybreaker: Impetus Surge", duration: 60 * 8, lostOnSwap: true });
+const IMPETUS_SURGE = new Buff({ name: "Waybreaker: Impetus Surge", maxStacks: 2, lostOnSwap: true,
+  duration: (stacks) => 60 * (stacks > 1 ? 15 : 10) });
 const HELIX_COUNT = new Buff({ name: "Waybreaker: Helix Turbine", maxStacks: 4, lostWith: IMPETUS_SURGE });
 const HEAVY_BOOM_READY = new Buff({ name: "Waybreaker: Heavy Boom (ready)", lostWith: IMPETUS_SURGE });
 
-const Dodge = DEFAULT_DODGE.variant(DEFAULT_DODGE.label, { inputPriority: 0, endSkill: 10 });
+const DODGE = FRAMES["71011102 AM_FloatingMode_Dodge_B"];
+const Dodge = DEFAULT_DODGE.variant(DEFAULT_DODGE.label, timed(DODGE, { inputPriority: 0 }));
 Dodge.formOf = DEFAULT_DODGE;
-const SuccessfulDodge = plainDodge(Body.MaleXL).variant("", { inputPriority: 0, chainFrame: undefined, endSkill: 6,
-  animPriority: { 0: 8 } });
+const SuccessfulDodge = plainDodge(Body.MaleXL).variant("", timed(FRAMES["71011110 AM_FloatingMode_LimiteDodge_B"],
+  { inputPriority: 0 }));
 SuccessfulDodge.formOf = SUCCESSFUL_DODGE;
 
-const EBA1 = waybreakerAction("Kinetic Fusion 1", { cast: Cast.Basic, chainFrame: 20, endSkill: 47,
-  bullets: [shot(18, ROUND_FLIGHT, { mv: 2717, energy: 100, concerto: 200, offtune: 3992 })]});
-const EBA2 = waybreakerAction("Kinetic Fusion 2", { cast: Cast.Basic, inputPriority: 1, after: [EBA1], chainFrame: 30,
-  endSkill: 55,
-  bullets: [shot(14, ROUND_FLIGHT, { mv: 3571, energy: 132, concerto: 263, offtune: 5248 })]});
-const EBA3 = waybreakerAction("Kinetic Fusion 3", { cast: Cast.Basic, inputPriority: 1, after: [EBA2], endSkill: 35,
-  bullets: [shot(33, ROUND_FLIGHT, { mv: 4502, energy: 166, concerto: 331, offtune: 6616 })]});
-const EHA = waybreakerAction("Kinetic Fusion", { cast: Cast.Heavy, lacks: ANNIHILATION, castStamina: -1500,
-  endSkill: 101, animPriority: { 100: 2 }, castPriority: 3, bullets: [
-    shot(50, ROUND_FLIGHT, { mv: 654, energy: 24, concerto: 48, offtune: 960 }),
-    shot(70, ROUND_FLIGHT, { mv: 654, energy: 24, concerto: 48, offtune: 960 }),
-    shot(90, ROUND_FLIGHT, { mv: 654, energy: 24, concerto: 48, offtune: 960 }),
-    shot(92, ROUND_FLIGHT, { mv: 2700, energy: 100, concerto: 199, offtune: 3968 }),
-  ]});
-const EDC = waybreakerAction("Kinetic Fusion", { cast: Cast.DodgeCounter,
-  chainFrame: 50, endSkill: 59, animPriority: { 0: 2 }, castPriority: 8,
-  bullets: [shot(33, ROUND_FLIGHT, { mv: 5983, energy: 220, concerto: 440, offtune: 8792 })]});
-const TracerFlare = waybreakerAction("Tracer Flare", { cast: Cast.Skill, lacks: ANNIHILATION, cooldown: 60 * 5,
-  chainFrame: 50, endSkill: 61, animPriority: { 0: 4, 14: 3, 50: 1 }, castPriority: 4, bullets: [26, 26, 38,
-    38].map((frame) => (
-    shot(frame, MISSILE_FLIGHT, { mv: 545, energy: 20, concerto: 40, offtune: 800 })))});
-const ChargedRound = waybreakerAction("Charged Round", { cast: Cast.Skill, input: Input.SkillHold, lacks: ANNIHILATION,
-  cooldown: 60 * 5, endSkill: 88, animPriority: { 0: 4, 64: 3, 88: 1 }, castPriority: 4,
-  bullets: [64, 67, 70, 73, 76, 79, 82, 85].map((frame) => (
-    shot(frame, MISSILE_FLIGHT, { mv: 817, energy: 30, concerto: 60, offtune: 1200 })))});
-const ResonanceDeploy = waybreakerAction("Resonance Deploy", { cast: Cast.Basic, input: Input.Liberation,
-  endSkill: 60, animPriority: { 0: 5, 60: 2 }, castPriority: 5, node: Node.Liberation,
-  bullets: [{ hitFrame: 44, mv: 13201, energy: 415, concerto: 1162, offtune: 13280, forte1: 1000 }],
-  updateBuffs: () => { applyCurrent(ANNIHILATION, 1); }});
+const EBA1 = waybreakerAction("Kinetic Fusion 1", timed(FRAMES["71013101 AM_ExploreMode_Attack01"],
+  { cast: Cast.Basic }));
+const EBA2 = waybreakerAction("Kinetic Fusion 2", timed(FRAMES["71013102 AM_ExploreMode_Attack02"],
+  { cast: Cast.Basic, inputPriority: 1, after: [EBA1] }));
+const EBA3 = waybreakerAction("Kinetic Fusion 3", timed(FRAMES["71013103 AM_ExploreMode_Attack03"],
+  { cast: Cast.Basic, inputPriority: 1, after: [EBA2] }));
+const HELD_FIRE = FRAMES["71013301 AM_ExploreMode_Attack04_Start"],
+  RELEASE = FRAMES["71013303 AM_ExploreMode_Attack04_SuperShoot"];
+const EHA = waybreakerAction("Kinetic Fusion", timed([HELD_FIRE, later(HELD_FIRE.endSkill, RELEASE)],
+  { cast: Cast.Heavy, lacks: ANNIHILATION, stamina: [[HELD_FIRE.endSkill, RELEASE.onCast.stamina]],
+    bullets: [29, 37, 45].map((frame) => (
+      { hitFrame: frame + 1, commitFrame: frame, mv: 654, energy: 24, concerto: 48, offtune: 960 })) }));
+const EDC = waybreakerAction("Kinetic Fusion", timed(FRAMES["71013501 AM_ExploreMode_Attack03_LimitDodge"],
+  { cast: Cast.DodgeCounter }));
+const TracerFlare = waybreakerAction("Tracer Flare", timed([FRAMES["71013401 AM_ExploreMode_Attack05_Fire_Start"],
+  FRAMES["71013401 AM_ExploreMode_Attack05_Fire_Loop"], FRAMES["71013401 AM_ExploreMode_Attack05_Fire_End"]],
+  { cast: Cast.Skill, lacks: ANNIHILATION }));
+const CHARGED_START = FRAMES["71013403 AM_ExploreMode_Attack05_Fire_Start"];
+const ChargedRound = waybreakerAction("Charged Round", timed([
+  FRAMES["71013402 AM_ExploreMode_Attack05_LockOn_Start"], later(FULL_CHARGE, CHARGED_START),
+  later(FULL_CHARGE, FRAMES["71013403 AM_ExploreMode_Attack05_Fire_Loop_02 eaf73d7b"]),
+  later(FULL_CHARGE + CHARGED_ROUND_LAST_SHOT, FRAMES["71013403 AM_ExploreMode_Attack05_Fire_End"])],
+  { cast: Cast.Skill, input: Input.SkillHold, lacks: ANNIHILATION, cooldown: CHARGED_START.cooldown }));
+const ResonanceDeploy = waybreakerAction("Resonance Deploy", timed([
+  FRAMES["71013201 AM_ExploreMode_Attack06_Start01"], FRAMES["71013201 AM_ExploreMode_Attack06_Loop"],
+  FRAMES["71013201 AM_ExploreMode_Attack06_End"]],
+  { cast: Cast.Basic, input: Input.Liberation, node: Node.Liberation,
+    atCast: { gives: [ANNIHILATION] } }));
 
-const BA1 = waybreakerAction("Resonance Smite 1", { cast: Cast.Basic, inputPriority: 1, holds: ANNIHILATION,
-  chainFrame: 42, endSkill: 68, bullets: [{ hitFrame: 24, mv: 5392, energy: 168, concerto: 469, offtune: 5360,
-    forte1: 1068 }]});
-const DC = waybreakerAction("Resonance Smite", { cast: Cast.DodgeCounter, inputPriority: 11,
-  holds: ANNIHILATION, chainFrame: 42, endSkill: 68, animPriority: { 0: 2 }, castPriority: 8,
-  bullets: [{ hitFrame: 24, mv: 10164, energy: 320, concerto: 895, offtune: 10224, forte1: 1068 }]});
-const BA2 = waybreakerAction("Resonance Smite 2", { cast: Cast.Basic, inputPriority: 2, after: [BA1, DC],
-  chainFrame: 82, endSkill: 122, bullets: [
-    { hitFrame: 11, mv: 2018, energy: 64, concerto: 178, offtune: 2030, forte1: 522 },
-    { hitFrame: 51, mv: 1009, energy: 32, concerto: 89, offtune: 1015, forte1: 131 },
-    { hitFrame: 55, commitFrame: 51, mv: 1009, energy: 32, concerto: 89, offtune: 1015, forte1: 131 },
-    { hitFrame: 60, commitFrame: 51, mv: 1009, energy: 32, concerto: 89, offtune: 1015, forte1: 131 },
-    { hitFrame: 64, mv: 2018, energy: 64, concerto: 178, offtune: 2030, forte1: 263 },
-    { hitFrame: 70, commitFrame: 51, mv: 1009, energy: 32, concerto: 89, offtune: 1015, forte1: 131 },
-  ]});
-const BA3 = waybreakerAction("Resonance Smite 3", { cast: Cast.Basic, inputPriority: 2, after: [BA2], chainFrame: 78,
-  endSkill: 104,
-  bullets: [
-    { hitFrame: 33, mv: 3824, energy: 121, concerto: 337, offtune: 3847, forte1: 645 },
-    ...[45, 50, 54, 59].map((frame) => (
-      shot(frame, SMITE_MISSILE_FLIGHT, { mv: 359, energy: 46, concerto: 127, offtune: 1443, forte1: 149 }))),
-  ]});
-const BA4 = waybreakerAction("Resonance Smite 4", { cast: Cast.Basic, inputPriority: 2, after: [BA3], chainFrame: 75,
-  endSkill: 89,
-  bullets: [
-    { hitFrame: 9, mv: 2384, energy: 75, concerto: 210, offtune: 2398, forte1: 500 },
-    { hitFrame: 40, mv: 5562, energy: 175, concerto: 490, offtune: 5595, forte1: 700,
-      updateDebuffs: () => { applyCurrent(IMPETUS_SURGE, 1); } },
-  ]});
-const BladeQuake = waybreakerAction("Blade Quake", { cast: Cast.Skill, input: Input.SkillHold, holds: ANNIHILATION,
-  cooldown: 60 * 5, chainFrame: 39, endSkill: 79, animPriority: { 0: 5, 39: 2 }, castPriority: 5, castConcerto: 500,
-  bullets: [{ hitFrame: 22, mv: 4987, energy: 105, concerto: 293, offtune: 3344, forte1: 1168 }]});
-const KineticReset = waybreakerAction("Kinetic Reset", { input: Input.Liberation, inputPriority: 1,
-  holds: ANNIHILATION, chainFrame: 60, endSkill: 91, animPriority: { 0: 5, 60: 2 }, castPriority: 5,
-    node: Node.Liberation,
-  cast: Cast.Basic, type: Type.Skill, bullets: [24, 24, 24, 24].map((frame) => (
-    shot(frame, MISSILE_FLIGHT, { mv: 796, energy: 20, concerto: 40, offtune: 800 }))),
-  updateBuffs: () => { revokeCurrent(ANNIHILATION); }});
+const BA1 = waybreakerAction("Resonance Smite 1", timed(FRAMES["71012101 AM_WipeoutMode_Attack01"],
+  { cast: Cast.Basic, inputPriority: 1, holds: ANNIHILATION }));
+const DC = waybreakerAction("Resonance Smite", timed(FRAMES["71012901 AM_WipeoutMode_Attack01_LimitDodge"],
+  { cast: Cast.DodgeCounter, inputPriority: 11, holds: ANNIHILATION }));
+const BA2 = waybreakerAction("Resonance Smite 2", timed(FRAMES["71012102 AM_WipeoutMode_Attack02"],
+  { cast: Cast.Basic, inputPriority: 2, after: [BA1, DC] }));
+const BA3 = waybreakerAction("Resonance Smite 3", timed(FRAMES["71012103 AM_WipeoutMode_Attack03"],
+  { cast: Cast.Basic, inputPriority: 2, after: [BA2] }));
+const BA4 = waybreakerAction("Resonance Smite 4", timed(FRAMES["71012104 AM_WipeoutMode_Attack04"],
+  { cast: Cast.Basic, inputPriority: 2, after: [BA3],
+    bullets: [{ hit: 2, atHit: { when: () => stacksOf(IMPETUS_SURGE) <= 1, takes: [IMPETUS_SURGE],
+    gives: [IMPETUS_SURGE] } }] }));
+const BladeQuake = waybreakerAction("Blade Quake", timed(FRAMES["71012403 AM_WipeoutMode_Attack05"],
+  { cast: Cast.Skill, input: Input.SkillHold, holds: ANNIHILATION, cooldown: 60 * 5 }));
+const KineticReset = waybreakerAction("Kinetic Reset", timed(FRAMES["71012701 AM_Switch_ExploreMode"],
+  { cast: Cast.Basic, type: Type.Skill, input: Input.Liberation, inputPriority: 1, holds: ANNIHILATION,
+    node: Node.Liberation, atCast: { takes: [ANNIHILATION] } }));
 
-const HelixTurbine = waybreakerAction("Helix Turbine", { cast: Cast.Heavy, input: Input.Dodge, inputPriority: 1,
-  holds: IMPETUS_SURGE, castStamina: -2000, endSkill: 32, animPriority: { 0: 8, 32: 2 }, castPriority: 8,
-  node: Node.Forte, castConcerto: 500, bullets: [
-    { hitFrame: 0, mv: 764, energy: 24, concerto: 68, offtune: 768, forte1: 272 },
-    { hitFrame: 9, mv: 509, energy: 16, concerto: 45, offtune: 512, forte1: 272 },
-  ], updateBuffs: () => {
-    applyCurrent(HELIX_COUNT, 1);
-    if (stacksOf(HELIX_COUNT) >= 4) applyCurrent(HEAVY_BOOM_READY, 1);
-  }});
-const HeavyBoom = waybreakerAction("Heavy Boom", { cast: Cast.Heavy, holds: HEAVY_BOOM_READY, chainFrame: 68,
-  endSkill: 131,
-  animPriority: { 0: 8, 68: 2 }, castPriority: 8, node: Node.Forte, castForte1: 3000, bullets: [
-    { hitFrame: 44, mv: 9257, energy: 117, concerto: 326, offtune: 3725, forte1: 716 },
-    ...[56, 64, 71].map((hitFrame) => (
-      { hitFrame, commitFrame: 56, mv: 4629, energy: 59, concerto: 163, offtune: 1863, forte1: 716 })),
-  ], updateBuffs: () => { revokeCurrent(IMPETUS_SURGE); }});
-const ThresholdExecution = waybreakerAction("Threshold Execution", { cast: Cast.Skill, inputPriority: 1,
-  holds: ANNIHILATION, minForte1: ARCFLASH_FULL, resetForte1: true, cooldown: 60 * 25, endSkill: 51,
-  animPriority: { 0: 8, 50: 2 }, castPriority: 8, node: Node.Forte, castConcerto: 1000,
-  bullets: [{ hitFrame: 38, mv: 56272, energy: 244, concerto: 684, offtune: 7808 }]});
+const HELIX = FRAMES["71012605 AM_WipeoutMode_Attack07_Loop_01"];
+const helix = (def: object): object => ({ cast: Cast.Heavy, input: Input.Dodge, holds: IMPETUS_SURGE, node: Node.Forte,
+  atCast: [{ when: () => stacksOf(IMPETUS_SURGE) < 2, gives: [IMPETUS_SURGE] }, { gives: [HELIX_COUNT] },
+    { when: () => stacksOf(HELIX_COUNT) >= 4, gives: [HEAVY_BOOM_READY] }], ...def });
+// The press dodges first: Dodge counts as held from 12 frames on, and stays held through the Helix Turbines after it.
+const HelixStart = waybreakerAction("Helix Turbine (Start)", timed([during(DODGE, 0, DODGE_HOLD),
+  later(DODGE_HOLD, HELIX)], helix({ inputPriority: 1, castForte1: HELIX.onCast.forte1,
+  stamina: [[DODGE_HOLD, HELIX.onCast.stamina]] })));
+const HelixTurbine = waybreakerAction("Helix Turbine", timed(HELIX, helix({ inputPriority: 2 })));
+HelixTurbine.setAfter([HelixStart, HelixTurbine]);
+const HeavyBoom = waybreakerAction("Heavy Boom", timed(FRAMES["71012603 AM_WipeoutMode_Attack07_SuperAttack"],
+  { cast: Cast.Heavy, holds: HEAVY_BOOM_READY, node: Node.Forte,
+    atCast: { takes: [IMPETUS_SURGE] } }));
+const ThresholdExecution = waybreakerAction("Threshold Execution", timed(
+  FRAMES["71012404 AM_WipeoutMode_Attack05_SuperAttack"], { cast: Cast.Skill, inputPriority: 1, holds: ANNIHILATION,
+    minForte1: ARCFLASH_FULL, cooldown: 60 * 25, node: Node.Forte }));
 const ThresholdFollowUp = ThresholdExecution.onInput(Input.Basic, { inputPriority: 10, after: [HeavyBoom],
   minForte1: ARCFLASH_FULL });
 
 const RESONANCE_OVERRUN = new Buff({ name: "Waybreaker: Resonance Overrun", duration: 60 * 25, lostOnSwap: true,
   stats: [[Stat.Amp, 80]] });
-const Barrage = waybreakerAction("Resonance Barrage", { cast: Cast.Liberation, input: Input.LiberationHold,
-  castEnergy: -12500, cooldown: 60 * 25, chainFrame: 240, endSkill: 323, animPriority: { 0: 10, 240: 2 },
-    timestop: [0, 190],
-  motionStop: [0, 190], bullets: [
-    { hitFrame: 133, mv: 20876 },
-    { hitFrame: 181, mv: 48709 },
-  ], updateBuffs: () => { applyCurrent(RESONANCE_OVERRUN, 1); }});
+const Barrage = waybreakerAction("Resonance Barrage", timedAs({ forte2: null })(FRAMES["71012801 AM_Burst01"],
+  { cast: Cast.Liberation, input: Input.LiberationHold,
+    atCast: { gives: [RESONANCE_OVERRUN] } }));
 
-const Intro = waybreakerAction("Assault Vent", { cast: Cast.Intro, qteFrames: 2,
-  endSkill: 60, animPriority: { 38: 5, 60: 2 }, motionStop: [0, 33], blocks: { swap: 68 },
-  bullets: [{ hitFrame: 44, mv: 13201, energy: 1000, concerto: 1162, offtune: 13280, forte1: 1000 }]});
+const Intro = waybreakerAction("Assault Vent", timed([FRAMES["71011115 AM_ExploreMode_Attack06_Start01_QTE"],
+  FRAMES["71011115 AM_ExploreMode_Attack06_Loop_QTE"], FRAMES["71011115 AM_ExploreMode_Attack06_End_QTE_02"]],
+  { cast: Cast.Intro }));
 const SwapIn = BA2.swapIn();
 
 const ASSAULT_SURGE = new Buff({ name: "Waybreaker: Outro - Assault Surge", duration: 60 * 14, lostOnSwap: true,
   stats: [[Stat.Amp, 38, Type.Echo]] });
 const Outro = waybreakerAction("Assault Surge", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(ASSAULT_SURGE) });
+  atCast: { gives: [toQTE(ASSAULT_SURGE)] } });
 
-const FrequencyShock = tuneBreak(120, 91, [0, 91], [0, 74],
+const FrequencyShock = tuneBreak(121, 92, [0, 92], [0, 75],
   [[41, 10000], [41, 10000], [48, 10000], [52, 10000], [77, 120000]]);
 
-function supportCast(press: Action): Action {
+function supportCast(press: Action, cutAt = Infinity): Action {
   return waybreakerAction(`Fire Support - ${press.label}`, { node: press.node, type: press.bullets[0]!.type,
     resetForte1: press.def.resetForte1,
-    bullets: press.bullets.map(({ hitFrame, commitFrame, mv, forte1 }) => ({ hitFrame, commitFrame, mv, forte1 })),
-    castForte1: press.castForte[0], applyStats: () => addStat(Stat.DamageReduce, 50) });
+    bullets: press.bullets.filter(({ hitFrame, commitFrame }) => (commitFrame ?? hitFrame) < cutAt)
+      .map(({ hitFrame, commitFrame, mv, forte1 }) => ({ hitFrame, commitFrame, mv, forte1 })),
+    castForte1: press.castForte[0], stats: [[Stat.DamageReduce, 50]] });
 }
-const SupportBA4 = supportCast(BA4), SupportBladeQuake = supportCast(BladeQuake);
+const SupportBA1 = supportCast(BA1), SupportBA2 = supportCast(BA2, 61), SupportBA4 = supportCast(BA4);
 const SupportHelix = supportCast(HelixTurbine), SupportThreshold = supportCast(ThresholdExecution);
+const SupportBladeQuake = supportCast(BladeQuake);
 const SUPPORT_CASTS: readonly { wait: number; cast: Action }[] = [
-  { wait: 60, cast: supportCast(BA1) }, { wait: 47, cast: supportCast(BA2) }, { wait: 182, cast: supportCast(EBA3) },
-  { wait: 195, cast: supportCast(ResonanceDeploy) }, { wait: 170, cast: supportCast(TracerFlare) },
-  { wait: 212, cast: supportCast(BA3) }, { wait: 78, cast: SupportBA4 },
-  { wait: 115, cast: SupportHelix }, { wait: 72, cast: SupportHelix }, { wait: 72, cast: SupportHelix },
-  { wait: 72, cast: SupportHelix }, { wait: 32, cast: supportCast(HeavyBoom) }, { wait: 68, cast: SupportThreshold },
-  { wait: 133, cast: supportCast(EBA1) }, { wait: 50, cast: supportCast(EBA2) },
+  { wait: 61, cast: SupportBA1 }, { wait: 42, cast: SupportBA2 }, { wait: 92, cast: supportCast(EBA3) },
+  { wait: 206, cast: supportCast(ResonanceDeploy) }, { wait: 102, cast: supportCast(TracerFlare) },
+  { wait: 200, cast: supportCast(BA3) }, { wait: 79, cast: SupportBA4 },
+  { wait: 226, cast: SupportHelix }, { wait: 72, cast: SupportHelix }, { wait: 72, cast: SupportHelix },
+  { wait: 72, cast: SupportHelix }, { wait: 40, cast: supportCast(HeavyBoom) }, { wait: 67, cast: SupportThreshold },
+  { wait: 89, cast: supportCast(EBA1) }, { wait: 31, cast: supportCast(EBA2) },
+  { wait: 222, cast: SupportBA1 }, { wait: 42, cast: SupportBA2 },
 ];
 
 const INTRO_LINK_CD = new Buff({ duration: 60 * 8 });
@@ -187,7 +160,7 @@ const HARMONIC_RESPONSE: Buff = new Buff({
     }
   },
 });
-const FIRE_SUPPORT = new Buff({ name: "Waybreaker: Fire Support", duration: 60 * 30, stats: [[Stat.DmgBonus, 20]] });
+const FIRE_SUPPORT = new Buff({ name: "Waybreaker: Fire Support", duration: 60 * 30, stats: [[Stat.DmgBonus, 30]] });
 // Stack 2 stands from its start to 25s past its full 30s; a return cuts it to the 25s of stack 1.
 const HARMONIC_CD = new Buff({ maxStacks: 2, duration: (stacks) => 60 * (stacks > 1 ? 55 : 25) });
 
@@ -231,8 +204,8 @@ export const WAYBREAKER_RESONATOR = new Resonator({
   weapon: WeaponType.Sword,
   color: "#6f7bd8",
   actions: [EBA1, EBA2, EBA3, EHA, EDC, TracerFlare, ChargedRound, ResonanceDeploy, BA1, BA2, SwapIn, BA3, BA4, DC,
-    BladeQuake, KineticReset, HelixTurbine, HeavyBoom, ThresholdExecution, ThresholdFollowUp, Barrage, Intro, Outro,
-    Dodge, SuccessfulDodge, FrequencyShock],
+    BladeQuake, KineticReset, HelixStart, HelixTurbine, HeavyBoom, ThresholdExecution, ThresholdFollowUp, Barrage,
+    Intro, Outro, Dodge, SuccessfulDodge, FrequencyShock],
   maxEnergy: 12500,
   maxForte1: ARCFLASH_FULL,
   forteScale: 0.01,
@@ -252,7 +225,7 @@ const BA1234 = new ActionGroup([BA1, BA2, BA3, BA4]);
 
 const WAYBREAKER_ROTATION = new Rotation([
   Intro.noBreak(), Barrage.everyOther(), BA1234,
-  HelixTurbine, HelixTurbine, HelixTurbine, HelixTurbine,
+  HelixStart, HelixTurbine, HelixTurbine, HelixTurbine,
   HeavyBoom, ThresholdExecution.insta(), Outro,
 ]);
 

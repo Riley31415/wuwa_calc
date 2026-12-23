@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Subtype, Cast, Node, Scaling, Positi
 import { Buff, Debuff, Talent, Inherent, ResonanceMode, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { typeOverride, appliedByMember, appliedByMe, onApplied, currentTeam, isType, currentCast, currentHit, runningAction, runningBullet, applied, lastHit, hitting, queue, cancelHits, queueQTE, asSource, addBuff, removeStack, stacksOfEnemy, applyCurrent, applyTeam, isHeld, maxStackIncrease, revokeCurrent, revokeTeam, stacksOf, stacksOfTeam, applyEnemy, forte1, setForte1, addGain, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
+import { typeOverride, appliedByMember, appliedByMe, onApplied, currentTeam, isType, currentCast, currentHit, runningAction, runningBullet, applied, lastHit, hitting, queue, cancelHits, queueQTE, asSource, addBuff, removeStack, stacksOfEnemy, applyCurrent, applyTeam, isHeld, maxStackIncrease, revokeCurrent, revokeTeam, stacksOf, stacksOfTeam, applyEnemy, forte1, setForte1, addGain, addStat, getStat, onAction, whileHeld, onType, both, not, fromTeam, toEnemy, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, JUMP, Action, Cooldown, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -35,7 +35,7 @@ const BREAKDOWN_FORM = new Buff({
     typeOverride(Type.Liberation);
     addGain({ forte2: currentHit().forte2 });
   },
-  applyStats: () => { if (spendsVoid()) addStat(Stat.MulMv, 50); },
+  stats: [[Stat.MulMv, 50]], when: () => spendsVoid(),
 });
 const STAGE = {};
 const BREAK = {};
@@ -47,7 +47,7 @@ const DARK_CORE = new Buff({
     const over = stacksOf(DARK_CORE) - (isHeld(DN_S3) ? 5 : 3);
     if (over > 0) removeStack(DARK_CORE, over);
   },
-  applyStats: () => { if (runningAction(Banish2)) addStat(Stat.MulMv, 150 * frozenStacks()); },
+  stats: [[Stat.MulMv, 150]], perStack: true, when: () => runningAction(Banish2),
   afterHit: () => { if (runningAction(Banish2) && lastHit()) revokeCurrent(DARK_CORE); },
 });
 
@@ -95,10 +95,10 @@ const UMHA = deniaAction("Breakdown Form", timed([FRAMES["1211022 AM_AirAttack_S
   holds: BREAKDOWN_FORM, endPosition: Position.Grounded, ...BREAK, cast: Cast.Basic, type: Type.Heavy,
   castForte1: -37 }));
 const UDC = deniaAction("Breakdown Form 3", timed(FRAMES["1211007 AM_AttackII_03 极限闪避反击"], { ...LAYS_BREAKDOWN_3,
-  holds: BREAKDOWN_FORM, ...BREAK, cast: Cast.DodgeCounter, castForte1: -30 }));
+  holds: BREAKDOWN_FORM, ...BREAK, cast: Cast.DodgeCounter, castForte1: -52 }));
 const UMDC = deniaAction("Breakdown Form 3 (Mid-Air)", timed(FRAMES["1211027 AM_AirAttackII_03_Start 极限闪避反击"],
   { ...LAYS_MIDAIR_3, castPosition: Position.Midair, holds: BREAKDOWN_FORM, ...BREAK, cast: Cast.DodgeCounter,
-  castForte1: -30 }));
+  castForte1: -52 }));
 
 const Skill = deniaAction("Phantom Bubble", timed(FRAMES["1211041 AM_Skill_01"],
   { inputPriority: 2, holds: STAGECRAFT_FORM, ...STAGE, cast: Cast.Skill }));
@@ -135,12 +135,8 @@ const Banish2 = deniaAction("Banish 2", timed(FRAMES["1211048 AM_Skill_02_Ex2_St
 
 const Lib1 = deniaAction("Final Act (Stagecraft)", timed(FRAMES["1211051 AM_Burst01"], { holds: STAGECRAFT_FORM,
     ...laysEvery2s("Final Act - Stagecraft Form", 2), ...STAGE, cast: Cast.Liberation,
-    updateBuffs: () => {
-    revokeCurrent(ENTROPY_STAGECRAFT);
-    applyCurrent(ENTROPY_BREAKDOWN);
-    revokeCurrent(STAGECRAFT_FORM);
-    applyCurrent(BREAKDOWN_FORM, 1);
-  } }));
+    atCast: { takes: [() => ENTROPY_STAGECRAFT, STAGECRAFT_FORM], gives: [() => ENTROPY_BREAKDOWN,
+      BREAKDOWN_FORM] } }));
 const Lib2 = deniaAction("Final Act (Breakdown)", timed(firstHits(4, FRAMES["1211053 AM_Burst02"]),
   { ...laysEvery2s("Final Act - Breakdown Form", 2), ...BREAK,
     minForte2: 100, holds: BREAKDOWN_FORM, cast: Cast.Liberation, resetForte1: true, updateBuffs: () => {
@@ -154,7 +150,7 @@ const Lib2 = deniaAction("Final Act (Breakdown)", timed(firstHits(4, FRAMES["121
 function erosionPulls(every: number, count: number): BulletDef[] {
   const out: BulletDef[] = [];
   for (let k = 0; k < count - 1; k++) out.push({ hitFrame: 158 + every * k, mv: 13633 });
-  out.push({ hitFrame: 158 + every * (count - 1), mv: 13633, updateDebuffs: () => revokeTeam(EROSION_SET) });
+  out.push({ hitFrame: 158 + every * (count - 1), mv: 13633, atHit: { takes: [fromTeam(() => EROSION_SET)] } });
   return laidBehind(out, FIELD_LAYS.lays);
 }
 const FIELD_LAYS = laysEvery2s("Erosion Field", 2);
@@ -167,16 +163,13 @@ const FIELDS = new Set<Action>([ErosionField]);
 const EROSION_SET = new Buff({ name: "Denia: Erosion Field" });
 
 const Intro = deniaAction("It's Been A While!", timed(FRAMES["1211061 AM_SkillQTE_01"], { lacks: BREAKDOWN_FORM,
-  ...laysEvery2s("It's Been A While!", 2), ...STAGE, cast: Cast.Intro, updateBuffs: () => applyCurrent(DARK_CORE) }));
+  ...laysEvery2s("It's Been A While!", 2), ...STAGE, cast: Cast.Intro, atCast: { gives: [DARK_CORE] } }));
 const BA4 = deniaAction("Stagecraft Form 4", timed(FRAMES["1211004 AM_AttackI-04"],
   { ...laysEvery2s("Stagecraft Form Stage 4", 1), inputPriority: 1, after: [BA3, DC, Intro], holds: STAGECRAFT_FORM,
   ...STAGE, cast: Cast.Basic }));
 const EIntro = deniaAction("Knock Knock", timed(FRAMES["1211062 AM_SkillQTE_02"], { holds: BREAKDOWN_FORM,
-    ...laysEvery2s("Knock Knock", 2), ...BREAK, cast: Cast.Intro, updateBuffs: () => {
-    revokeCurrent(ENTROPY_STAGECRAFT);
-    applyCurrent(ENTROPY_BREAKDOWN);
-    applyCurrent(DARK_CORE); 
-  } }));
+    ...laysEvery2s("Knock Knock", 2), ...BREAK, cast: Cast.Intro, atCast: { takes: [() => ENTROPY_STAGECRAFT],
+      gives: [() => ENTROPY_BREAKDOWN, DARK_CORE] } }));
 const Outro = deniaAction("Unfinished Lies", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     if (isHeld(MODE_BURST)) applyTeam(UNFINISHED_LIES_BURST, 1);
@@ -283,11 +276,8 @@ const UNFINISHED_LIES_BURST = new Buff({
 const UNFINISHED_LIES_STRAIN: Buff = new Buff({
   name: "Denia: Outro (strain)", duration: 60 * 16,
   stats: [[Stat.Amp, 15]],
-  updateBuffs: () => {
-    if (!isHeld(UNFINISHED_LIES_SHIFTING)) return;
-    revokeCurrent(UNFINISHED_LIES_STRAIN);
-    applyCurrent(UNFINISHED_LIES_SHIFTING, 1);
-  },
+  atCast: { when: () => isHeld(UNFINISHED_LIES_SHIFTING), takes: [() => UNFINISHED_LIES_STRAIN],
+    gives: [() => UNFINISHED_LIES_SHIFTING] },
   hitGlobal: () => {
     if (!appliedByMe(TUNE_STRAIN_SHIFTING)) return;
     revokeCurrent(UNFINISHED_LIES_STRAIN);
@@ -305,7 +295,7 @@ const UNFINISHED_LIES_SHIFTING: Buff = new Buff({
 const DN_S1 = new Sequence({
   name: "Denia S1: Silent Glows in a Dimlit Dream",
   stats: [[Stat.CritDmg, 30]],
-  combatStart: () => applyCurrent(ENTROPY_STAGECRAFT, 1),
+  atStart: { gives: [ENTROPY_STAGECRAFT] },
 });
 
 const TIDES_BURST = new Buff({
@@ -333,7 +323,7 @@ const DN_S2 = new Sequence({
     if (acting.resonator && appliedByMember(FUSION_BURST, acting)) addBuff(acting.resonator, TIDES_BURST, 1);
     if (isType(Subtype.FusionBurst)) applyCurrent(DEGENERATE_VOIDMATTER, 1);
   },
-  applyStats: () => { if (runningAction(Banish1) || runningAction(Banish2)) addStat(Stat.MulMv, 40); },
+  stats: [[Stat.MulMv, 40]], when: onAction(Banish1, Banish2),
 });
 
 const DN_S3 = new Sequence({
@@ -343,10 +333,9 @@ const DN_S3 = new Sequence({
     if ((runningAction(BA4) || runningAction(Skill)) && currentHit().mv && stacksOf(DARK_CORE) >= 5)
       typeOverride(Type.Liberation);
   },
-  applyStats: () => {
-    if (runningAction(Lib2)) addStat(Stat.MulMv, 80);
-    if ((runningBullet(BA4, 0) || runningBullet(Skill, -1)) && stacksOf(DARK_CORE) >= 5) addStat(Stat.AddMv, 120000);
-  },
+  pays: [{ when: onAction(Lib2), stats: [[Stat.MulMv, 80]] },
+    { when: () => (runningBullet(BA4, 0) || runningBullet(Skill, -1)) && stacksOf(DARK_CORE) >= 5,
+    stats: [[Stat.AddMv, 120000]] }],
   afterHit: () => {
     if ((runningAction(BA4) || runningAction(Skill)) && lastHit() && stacksOf(DARK_CORE) >= 5) revokeCurrent(DARK_CORE);
   },
@@ -356,7 +345,7 @@ const DN_S4 = new Sequence({ name: "Denia S4: From the Far Beyond, to the Far Be
 
 const DN_S5 = new Sequence({
   name: "Denia S5: If Lies Patch Up a Heart",
-  applyStats: () => { if (runningAction(Lib1)) addStat(Stat.DmgBonus, 100); },
+  stats: [[Stat.DmgBonus, 100]], when: onAction(Lib1),
 });
 
 const erosionStanding = (): boolean => stacksOfTeam(EROSION_SET) > 0;
@@ -365,22 +354,17 @@ const DN_S6_STRAIN_COOLDOWN = new Debuff({ duration: 60 * 3 });
 // In updateDebuffs, ahead of the break converting Shifting: the game checks the target as
 // the hit found it
 const DN_S6_STRAIN = new Buff({
-  updateDebuffs: () => {
-    if (!hitting() || !isType(Type.Break) || !currentHit().mv) return;
-    if (!stacksOfEnemy(TUNE_STRAIN_SHIFTING) || stacksOfEnemy(DN_S6_STRAIN_COOLDOWN)) return;
-    applyEnemy(DN_S6_STRAIN_COOLDOWN, 1);
-    applyEnemy(TUNE_STRAIN_INTERFERED, 1);
-  },
+  atHit: { when: () => hitting() && isType(Type.Break) && currentHit().mv > 0 &&
+    stacksOfEnemy(TUNE_STRAIN_SHIFTING) > 0 && !stacksOfEnemy(DN_S6_STRAIN_COOLDOWN),
+    gives: [toEnemy(DN_S6_STRAIN_COOLDOWN), toEnemy(TUNE_STRAIN_INTERFERED)] },
 });
 const DN_S6 = new Sequence({
   name: "Denia S6: May You Find Your Sun in the Silence",
-  combatStart: () => applyTeam(DN_S6_STRAIN, 1),
-  applyStats: () => {
-    if (isHeld(MODE_BURST) && isType(Subtype.FusionBurst) && erosionStanding()) addStat(Stat.MulMv, 200);
-    if (!isHeld(ENTROPY_BREAKDOWN) && !isHeld(ENTROPY_STAGECRAFT)) return;
-    addStat(Stat.BonusAtk, 60);
-    addStat(Stat.DmgBonus, 60, Attribute.Fusion);
-  },
+  atStart: { gives: [toTeam(DN_S6_STRAIN)] },
+  pays: [{ when: both(whileHeld(MODE_BURST), onType(Subtype.FusionBurst), erosionStanding),
+    stats: [[Stat.MulMv, 200]] },
+    { when: not(both(not(whileHeld(ENTROPY_BREAKDOWN)), not(whileHeld(ENTROPY_STAGECRAFT)))),
+    stats: [[Stat.BonusAtk, 60], [Stat.DmgBonus, 60, Attribute.Fusion]] }],
   updateDebuffs: () => {
     if (!isHeld(MODE_BURST) || !runningAction(ErosionField) || !currentHit().mv) return;
     queue(FUSION_BURST_ACTIONS[currentTeam().enemyMax(FUSION_BURST)]!);
@@ -421,10 +405,7 @@ const DENIA_RESONATOR = new Resonator({
   maxEnergy: 12500,
   maxForte1: 100,
   maxForte2: 100,
-  combatStart: () => {
-    applyCurrent(STAGECRAFT_FORM, 1);
-    applyCurrent(DARK_CORE_REGEN, 1);
-  },
+  atStart: { gives: [STAGECRAFT_FORM, DARK_CORE_REGEN] },
 
   stats: [
     [Stat.BaseHp, 11025], [Stat.BaseAtk, 425], [Stat.BaseDef, 1148.8868],

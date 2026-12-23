@@ -3,7 +3,7 @@ import { Buff, Debuff, Talent, Inherent, Sequence, matrix } from "../../engine/d
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { currentCast, onAction, runningAction, casting, queue, queueQTE, applyCurrent, setStacksSelf, removeStack, applyEnemy, revokeEnemy, revokeCurrent, stacksOfEnemy, isHeld, applyTeam, addGain, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { currentCast, onAction, casting, applyCurrent, setStacksSelf, stacksOfEnemy, isHeld, frozenStacks, enemyHas, both, either, fromEnemy, toEnemy, toQTE, onCast, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action } from "../../engine/def/action.js";
 import { ActionField } from "../../engine/def/field.js";
@@ -36,7 +36,7 @@ const MA = yinlinAction("Zapstring's Dance Plunge", timed(FRAMES["1302060 AM_Air
   { cast: Cast.Basic, castPosition: Position.Midair, endPosition: Position.Grounded }));
 const DC = yinlinAction("Zapstring's Dance", timed(FRAMES["1302070 AM_LimitAttack"], { cast: Cast.DodgeCounter }));
 
-const LIGHTNING_EXECUTION_READY = new Buff({ name: "Yinlin: Lightning Execution Ready", duration: 60 * 10,
+const LIGHTNING_EXECUTION_READY = new Buff({ name: "Yinlin: Lightning Execution Ready", duration: 60 * 8,
   lostOnSwap: true });
 
 const Skill1 = yinlinAction("Magnetic Roar", timed(FRAMES["1302020 AM_Skill01"], { cast: Cast.Skill,
@@ -46,19 +46,15 @@ const Skill1 = yinlinAction("Magnetic Roar", timed(FRAMES["1302020 AM_Skill01"],
   } }));
 const Skill2 = yinlinAction("Lightning Execution", timed(FRAMES["1302021 AM_Skill02"],
   { cast: Cast.Skill, inputPriority: 1, holds: LIGHTNING_EXECUTION_READY,
-  updateBuffs: () => revokeCurrent(LIGHTNING_EXECUTION_READY), cooldown: undefined }));
+  atCast: { takes: [LIGHTNING_EXECUTION_READY] }, cooldown: undefined }));
 const ACTION_BLAST = yinlinAction("Skill - Electromagnetic Blast", { node: Node.Skill, type: Type.Skill,
   bullets: [{ hitFrame: 0, mv: 1989, concerto: 500, forte1: 500 }] });
 
 const Liberation = yinlinAction("Thundering Wrath", timed(FRAMES["1302040 AM_Burst01"], { cast: Cast.Liberation }));
 
 const FHA = yinlinAction("Chameleon Cipher", timed(FRAMES["1302013 AM_Attack06"], { cast: Cast.Heavy, inputPriority: 1,
-    minForte1: 10000, node: Node.Forte, bullets: [{ hit: 1, updateDebuffs: () => {
-        if (stacksOfEnemy(SINNERS_MARK)) {
-          revokeEnemy(SINNERS_MARK);
-          applyEnemy(PUNISHMENT_MARK, 18);
-        }
-      } }] }));
+    minForte1: 10000, node: Node.Forte, bullets: [{ hit: 1, atHit: { when: () => stacksOfEnemy(SINNERS_MARK) > 0,
+      takes: [fromEnemy(() => SINNERS_MARK)], gives: [toEnemy(() => PUNISHMENT_MARK, 18)] } }] }));
 const PUNISHMENT_FIELD = new ActionField("Yinlin: Punishment Mark");
 const ACTION_JUDGMENT_STRIKE = yinlinAction("Forte - Judgment Strike", { node: Node.Forte, type: Type.Skill,
   subtype: Subtype.Coordinated, bullets: [{ hitFrame: 0, mv: 7864 }], field: PUNISHMENT_FIELD });
@@ -69,24 +65,20 @@ const FuriousThunder = yinlinAction("Skill - Furious Thunder (S6)", { node: Node
 const Intro = yinlinAction("Raging Storm", timed(FRAMES["1302050 AM_SkillQte"], { cast: Cast.Intro, castEnergy: 800 }));
 BA4.setAfter([BA3, Intro]);
 const Outro = yinlinAction("Strategist", { cast: Cast.Outro,
-  updateBuffs: () => queueQTE(YINLIN_OUTRO)
+  atCast: { gives: [toQTE(() => YINLIN_OUTRO)] }
 });
 
 const SINNERS_MARK: Debuff = new Debuff({
   name: "Yinlin: Sinner's Mark",
-  updateBuffs: () => { if (currentCast().swapOut && isHeld(YINLIN_RESONATOR)) revokeEnemy(SINNERS_MARK); },
+  atCast: { when: () => currentCast().swapOut && isHeld(YINLIN_RESONATOR), takes: [fromEnemy(() => SINNERS_MARK)] },
 });
 
 const PUNISHMENT_MARK = coordinatedBuff("Yinlin: Punishment Mark", 18, () => YINLIN_RESONATOR, ACTION_JUDGMENT_STRIKE);
 
 const EXECUTION_MODE: Buff = new Buff({
   name: "Yinlin: Execution Mode", maxStacks: 4, duration: 60 * 10,
-  updateBuffs: () => {
-    if ((casting(Cast.Basic) || casting(Cast.DodgeCounter)) && stacksOfEnemy(SINNERS_MARK)) {
-      queue(ACTION_BLAST);
-      removeStack(EXECUTION_MODE, 1);
-    }
-  },
+  atCast: { when: both(onCast(Cast.Basic, Cast.DodgeCounter), enemyHas(SINNERS_MARK)),
+    takes: [[() => EXECUTION_MODE, 1]], plays: [ACTION_BLAST] },
 });
 
 const PAIN_IMMERSION = new Buff({
@@ -106,8 +98,8 @@ const DEADLY_FOCUS = new Buff({
 });
 const YL_INHERENT_2 = new Inherent({
   name: "Inherent: Deadly Focus",
-  applyStats: () => { if (runningAction(Skill2) && stacksOfEnemy(SINNERS_MARK)) addStat(Stat.DmgBonus, 10); },
-  afterAction: () => { if (runningAction(Skill2) && stacksOfEnemy(SINNERS_MARK)) applyCurrent(DEADLY_FOCUS, 1); },
+  stats: [[Stat.DmgBonus, 10]], when: both(onAction(Skill2), enemyHas(SINNERS_MARK)),
+  atEnd: { when: both(onAction(Skill2), enemyHas(SINNERS_MARK)), gives: [DEADLY_FOCUS] },
 });
 
 const YINLIN_OUTRO = new Buff({
@@ -123,7 +115,7 @@ const YINLIN_TALENTS = new Talent({
 });
 
 const YINLIN_MATRIX = matrix("Yinlin", 20, {
-  updateBuffs: () => { if (casting(Cast.Liberation)) applyTeam(YINLIN_MATRIX_TEAM); },
+  atCast: { when: onCast(Cast.Liberation), gives: [toTeam(() => YINLIN_MATRIX_TEAM)] },
 });
 
 const YINLIN_RESONATOR = new Resonator({
@@ -146,29 +138,24 @@ const YINLIN_RESONATOR = new Resonator({
   forteScale: [0.01, 1, 1],
   maxForte1: 10000,
 
-  updateDebuffs: () => {
-    if (casting(Cast.Basic) || casting(Cast.DodgeCounter) || casting(Cast.Intro) || runningAction(Liberation)) {
-      applyEnemy(SINNERS_MARK, 1);
-    }
-  },
+  atHit: { when: either(onCast(Cast.Basic), onCast(Cast.DodgeCounter), onCast(Cast.Intro), onAction(Liberation)),
+    gives: [toEnemy(SINNERS_MARK)] },
 
 });
 
 const YL_S1 = new Sequence({
   name: "Yinlin S1: Morality's Crossroads",
-  applyStats: () => {
-    if (runningAction(Skill1) || runningAction(Skill2)) addStat(Stat.DmgBonus, 70);
-  },
+  stats: [[Stat.DmgBonus, 70]], when: onAction(Skill1, Skill2),
 });
 
 const YL_S2 = new Sequence({
   name: "Yinlin S2: Ensnarled by Rapport",
-  updateDebuffs: () => { if (runningAction(ACTION_BLAST)) addGain({ energy: 500, forte1: 500 }); },
+  atHit: { when: onAction(ACTION_BLAST), gains: { energy: 500, forte1: 500 } },
 });
 
 const YL_S3 = new Sequence({
   name: "Yinlin S3: Unyielding Verdict",
-  applyStats: () => { if (runningAction(ACTION_JUDGMENT_STRIKE)) addStat(Stat.MulMv, 55); },
+  stats: [[Stat.MulMv, 55]], when: onAction(ACTION_JUDGMENT_STRIKE),
 });
 
 const STEADFAST_CONVICTION = new Buff({ name: "Yinlin S4: Steadfast Conviction", duration: 60 * 12,
@@ -180,19 +167,14 @@ const YL_S4 = new Sequence({
 
 const YL_S5 = new Sequence({
   name: "Yinlin S5: Resounding Will",
-  applyStats: () => {
-    if (!runningAction(Liberation)) return;
-    if (stacksOfEnemy(SINNERS_MARK) || stacksOfEnemy(PUNISHMENT_MARK)) addStat(Stat.DmgBonus, 100);
-  },
+  stats: [[Stat.DmgBonus, 100]], when: both(onAction(Liberation), either(enemyHas(SINNERS_MARK),
+    enemyHas(PUNISHMENT_MARK))),
 });
 
-const PURSUIT_OF_JUSTICE = new Buff({
+const PURSUIT_OF_JUSTICE: Buff = new Buff({
   name: "Yinlin S6: Pursuit of Justice", maxStacks: 4, duration: 60 * 30,
-  updateDebuffs: () => {
-    if (!casting(Cast.Basic) || frozenStacks() <= 0) return;
-    removeStack(PURSUIT_OF_JUSTICE, 1);
-    queue(FuriousThunder);
-  },
+  atHit: { when: () => casting(Cast.Basic) && frozenStacks() > 0, takes: [[() => PURSUIT_OF_JUSTICE, 1]],
+    plays: [FuriousThunder] },
 });
 const YL_S6 = new Sequence({
   name: "Yinlin S6: Pursuit of Justice",

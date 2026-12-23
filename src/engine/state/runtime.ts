@@ -1,7 +1,7 @@
 import { Stat } from "../def/stats.js";
 import type { Cast, Attribute, Type, Subtype, Position } from "../def/stats.js";
 import type { Action } from "../def/action.js";
-import type { Bullet } from "../def/actiondef.js";
+import type { Bullet, Wait } from "../def/actiondef.js";
 import type { Gear } from "../def/gear.js";
 import type { State, HeldBuff } from "./state.js";
 import type { TeamMember } from "./member.js";
@@ -14,6 +14,7 @@ export const ctx: {
   slot: TeamMember | null;
   buff: Gear | null;
   act: Action | null;
+  wait: Wait | null;
   actFrames: number;
   triggered: boolean;
   tickAt: number | null;
@@ -65,6 +66,7 @@ export const ctx: {
   slot: null,
   buff: null,
   act: null,
+  wait: null,
   actFrames: 0,
   triggered: false,
   tickAt: null,

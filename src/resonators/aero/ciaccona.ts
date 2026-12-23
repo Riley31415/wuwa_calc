@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Subtype, Positi
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, runningAnyOf, currentCast, triggeredAction, currentTeam, onCast, casting, previousPress, chainAs, cancelHits, queue, applyTeam, applyEnemy, revokeTeam, isHeld, addGain, addStatAs, addStat, dodging } from "../../engine/hooks/context.js";
+import { runningAnyOf, currentCast, triggeredAction, currentTeam, onCast, casting, previousPress, chainAs, cancelHits, applyEnemy, revokeTeam, isHeld, addStatAs, dodging, onAction, toEnemy, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, JUMP, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -28,7 +28,7 @@ function ciacconaAction(id: string, def: object): Action {
 const BA1 = ciacconaAction("Quadruple Time Steps 1",
   timed([FRAMES["1407001 AM_Attack01 2"], FRAMES["1407001 AM_Attack01"]],
   { cast: Cast.Basic, castPosition: Position.Grounded }));
-const EROSION = { updateDebuffs: () => applyEnemy(AERO_EROSION, 1) };
+const EROSION = { atHit: { gives: [toEnemy(AERO_EROSION)] } };
 
 const SoloConcertS6 = ciacconaAction("Basic - Solo Concert (S6)", { node: Node.Normal, type: Type.Liberation,
   bullets: [{ hitFrame: 0, mv: 22000 }] });
@@ -94,7 +94,7 @@ function cadenza(name: string, input: Input, inflict: () => void): Action {
           revokeTeam(RECITAL);
         },
       },
-    ], castConcerto: 2000, castEnergy: -12500, updateBuffs: () => applyTeam(RECITAL, 1)
+    ], castConcerto: 2000, castEnergy: -12500, atCast: { gives: [toTeam(() => RECITAL)] }
   });
 }
 const Liberation = cadenza("Singer's Triple Cadenza", Input.Liberation, () => applyEnemy(AERO_EROSION, 1));
@@ -114,12 +114,10 @@ const BA3 = ciacconaAction("Quadruple Time Steps 3",
 const BA4 = ciacconaAction("Quadruple Time Steps 4", timed([FRAMES["1407004 AM_Attack04_Qin"],
     apart(FRAMES["1407004 AM_Attack04_Qin 2"])], { cast: Cast.Basic, inputPriority: 1, after: [BA3, MA2], castForte1: 1,
     castEnergy: 0, bullets: [{ hit: 4, ...EROSION }, { hitFrame: 80, commitFrame: 0, element: null, type: null,
-    subtype: null, updateDebuffs: () => {
-      applyTeam(SOLO_CONCERT, 1);
-      if (isHeld(CI_S6)) queue(SoloConcertS6);
-    } }] }));
+    subtype: null, atHit: [{ gives: [toTeam(() => SOLO_CONCERT)] }, { when: () => isHeld(CI_S6),
+      plays: [SoloConcertS6] }] }] }));
 const Outro = ciacconaAction("Windcalling Tune", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => applyTeam(WINDCALLING_TUNE, 1)
+  atCast: { gives: [toTeam(() => WINDCALLING_TUNE)] }
 });
 
 const SOLO_CONCERT = new Buff({
@@ -140,7 +138,7 @@ const CI_INHERENT_1 = new Inherent({ name: "Inherent: Interlude Tune" });
 
 const CI_INHERENT_2 = new Inherent({
   name: "Inherent: Winds of Rinascita",
-  applyStats: () => { if (runningAction(Downbeat)) addStat(Stat.DmgBonus, 30); },
+  stats: [[Stat.DmgBonus, 30]], when: onAction(Downbeat),
 });
 
 const WINDCALLING_TUNE = new Buff({ 
@@ -214,17 +212,13 @@ const CI_S2 = new Sequence({ name: "Ciaccona S2: Song of the Four Seasons" });
 
 const CI_S3 = new Sequence({
   name: "Ciaccona S3: Starlit Improv",
-  updateBuffs: () => {
-    if (runningAction(BA4)) addGain({ forte1: 1 });
-  },
+  atCast: { when: onAction(BA4), gains: { forte1: 1 } },
 });
 
 const CI_S4 = new Sequence({
   name: "Ciaccona S4: Toccata and Fugue",
-  applyStats: () => {
-    if (runningAction(Downbeat)) addStat(Stat.DefIgnore, 45);
-    addStat(Stat.DefIgnore, 45, Type.Liberation);
-  },
+  pays: [{ when: onAction(Downbeat), stats: [[Stat.DefIgnore, 45]] },
+    { stats: [[Stat.DefIgnore, 45, Type.Liberation]] }],
 });
 
 const CI_S5 = new Sequence({

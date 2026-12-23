@@ -1,7 +1,7 @@
 import { Stat, Attribute, Type, Cast, Scaling, BuffTarget, Position } from "../engine/def/stats.js";
 import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
-import { casting, isActive, currentMember, both, onCast, onApplied, lastHit, cancelHits, queueOutro, queue, applyCurrent, applyTeam, stacksOfTeam, revokeTeam, isHeld, lostOnSwap, addGain, addStat, frozenStacks } from "../engine/hooks/context.js";
+import { isActive, currentMember, both, onCast, onApplied, lastHit, cancelHits, queue, applyCurrent, stacksOfTeam, lostOnSwap, frozenStacks, whileHeld, toTeam, toNext, fromTeam } from "../engine/hooks/context.js";
 import { Action, CAN_GLIDE, Cooldown } from "../engine/def/action.js";
 import { HEALS, gainShield } from "../engine/def/status.js";
 import { PseudoTransformEcho, SummonEcho, TransformEcho } from "./echo.js";
@@ -15,7 +15,7 @@ export const BELL_BORNE_GEOCHELONE = new PseudoTransformEcho("Bell-Borne Geochel
   mainslot: BELL_BORNE_GEOCHELONE_MAINSLOT, castPosition: Position.Grounded, cooldown: 60 * 20,
   element: Attribute.Glacio, scaling: Scaling.Def, type: Type.Echo, bullets: [{ hitFrame: 21, commitFrame: 0, mv: 14592,
     energy: 455 }],
-  updateBuffs: () => applyTeam(BELL_BORNE_SHIELD),
+  atCast: { gives: [toTeam(() => BELL_BORNE_SHIELD)] },
 });
 
 export const BELL_BORNE_SHIELD = new Buff({
@@ -30,10 +30,10 @@ export const HERON_MAINSLOT = new Mainslot({
 });
 export const HERON = new TransformEcho("Impermanence Heron", {
   mainslot: HERON_MAINSLOT, castPosition: Position.Grounded, endSkill: 102, blocks: { morph: 92 },
-  bullets: [{ hitFrame: 78, commitFrame: 59, mv: 31056, energy: 485, updateDebuffs: () => addGain({ energy: 1000 }) }],
+  bullets: [{ hitFrame: 78, commitFrame: 59, mv: 31056, energy: 485, atHit: { gains: { energy: 1000 } } }],
   cooldown: 60 * 20,
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
-  updateBuffs: () => queueOutro(HERON_HANDOFF),
+  atCast: { gives: [toNext(() => HERON_HANDOFF)] },
 });
 
 export const HERON_HANDOFF = new Buff({ name: "Impermanence Heron: Outro", duration: 60 * 15,
@@ -126,7 +126,7 @@ export const INFERNO_RIDER_3 = new TransformEcho("Inferno Rider 3", {
     blocks: { morph: 100 },
   bullets: [{ hitFrame: 59, commitFrame: 40, mv: 28280, energy: 441 }],
   element: Attribute.Fusion, scaling: Scaling.Atk, type: Type.Echo,
-  afterAction: () => applyCurrent(INFERNO_RIDER_WINDOW, 1),
+  atEnd: { gives: [() => INFERNO_RIDER_WINDOW] },
 });
 export const INFERNO_RIDER_WINDOW = new Buff({
   name: "Inferno Rider",
@@ -148,7 +148,7 @@ export const DREAMLESS = new TransformEcho("Dreamless", {
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [...[31, 39, 48, 54, 62].map((f) => ({ hitFrame: f, commitFrame: f - 19, mv: 5408, energy: 84 })),
     { hitFrame: 129, commitFrame: 110, mv: 27040, energy: 422 }],
-  applyStats: () => { if (isHeld(DREAMLESS_ABYSS)) addStat(Stat.DmgBonus, 50); },
+  stats: [[Stat.DmgBonus, 50]], when: whileHeld(DREAMLESS_ABYSS),
 });
 
 export const NM_CROWNLESS_MAINSLOT = new Mainslot({
@@ -163,7 +163,7 @@ export const NM_CROWNLESS = new TransformEcho("Nightmare: Crownless", {
   bullets: [{ hitFrame: 11, commitFrame: 0, mv: 26460, energy: 367 }],
   cooldown: new Cooldown({ frames: 60 * 12, charges: 3 }),
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
-  applyStats: () => { if (isHeld(NM_CROWNLESS_FOLLOW_UP)) addStat(Stat.DmgBonus, 20); },
+  stats: [[Stat.DmgBonus, 20]], when: whileHeld(NM_CROWNLESS_FOLLOW_UP),
   afterHit: () => applyCurrent(NM_CROWNLESS_FOLLOW_UP, 1),
 });
 
@@ -178,7 +178,7 @@ export const CROWNLESS_1 = new TransformEcho("Crownless 1", {
   cooldown: 60 * 20,
   bullets: [{ hitFrame: 10, commitFrame: 0, mv: 13408, energy: 209 }],
   element: Attribute.Havoc, scaling: Scaling.Atk, type: Type.Echo,
-  updateBuffs: () => applyCurrent(CROWNLESS_WINDOW, 1),
+  atCast: { gives: [() => CROWNLESS_WINDOW] },
 });
 export const CROWNLESS_2 = new TransformEcho("Crownless 2", {
   mainslot: CROWNLESS_MAINSLOT, after: [CROWNLESS_1.press], castPosition: Position.Grounded, endSkill: 107,
@@ -229,21 +229,21 @@ export const LAMPYLUMEN_MYRIAD_1 = new TransformEcho("Lampylumen Myriad 1", {
   cooldown: 60 * 20,
   bullets: [{ hitFrame: 32, commitFrame: 13, mv: 20016, energy: 312 }],
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo,
-  updateDebuffs: () => applyCurrent(LAMPYLUMEN_MYRIAD_STACKS, 1),
+  atHit: { gives: [() => LAMPYLUMEN_MYRIAD_STACKS] },
 });
 export const LAMPYLUMEN_MYRIAD_2 = new TransformEcho("Lampylumen Myriad 2", {
   mainslot: LAMPYLUMEN_MYRIAD_MAINSLOT, after: [LAMPYLUMEN_MYRIAD_1.press], castPosition: Position.Grounded,
     endSkill: 104, blocks: { morph: 94 }, animPriority: { 0: 5, 48: 4, 94: 5 },
   bullets: [{ hitFrame: 46, commitFrame: 27, mv: 20016, energy: 312 }],
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo,
-  updateDebuffs: () => applyCurrent(LAMPYLUMEN_MYRIAD_STACKS, 1),
+  atHit: { gives: [() => LAMPYLUMEN_MYRIAD_STACKS] },
 });
 export const LAMPYLUMEN_MYRIAD_3 = new TransformEcho("Lampylumen Myriad 3", {
   mainslot: LAMPYLUMEN_MYRIAD_MAINSLOT, after: [LAMPYLUMEN_MYRIAD_2.press], castPosition: Position.Grounded,
     endSkill: 89, blocks: { morph: 79 },
   bullets: [{ hitFrame: 48, commitFrame: 29, mv: 26688, energy: 417 }],
   element: Attribute.Glacio, scaling: Scaling.Atk, type: Type.Echo,
-  updateDebuffs: () => applyCurrent(LAMPYLUMEN_MYRIAD_STACKS, 1),
+  atHit: { gives: [() => LAMPYLUMEN_MYRIAD_STACKS] },
 });
 export const LAMPYLUMEN_MYRIAD_STACKS = new Buff({
   name: "Lampylumen Myriad", maxStacks: 3, duration: 60 * 15,
@@ -354,7 +354,7 @@ export const MOURNING_AIX = new TransformEcho("Mourning Aix", {
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo,
   bullets: [{ hitFrame: 23, commitFrame: 4, mv: 15744, energy: 246 }, { hitFrame: 68, commitFrame: 49, mv: 23616,
     energy: 369 }],
-  updateBuffs: () => applyCurrent(MOURNING_AIX_WINDOW, 1),
+  atCast: { gives: [() => MOURNING_AIX_WINDOW] },
 });
 export const MOURNING_AIX_WINDOW = new Buff({
   name: "Mourning Aix", duration: 60 * 15,
@@ -385,10 +385,7 @@ export const MECH_ABOMINATION = new PseudoTransformEcho("Mech Abomination", {
     bullets: [{ hitFrame: 0, mv: 4864, energy: 76 }],
   cooldown: 60 * 20,
   element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Echo,
-  updateDebuffs: () => {
-    applyCurrent(MECH_ABOMINATION_ATK, 1);
-    queue(MECH_WASTE);
-  },
+  atHit: { gives: [() => MECH_ABOMINATION_ATK], plays: [() => MECH_WASTE] },
 });
 export const MECH_WASTE = new Action("Mech Abomination: Mech Waste", {
   cast: Cast.Echo, element: Attribute.Electro, scaling: Scaling.Atk, type: Type.Outro,
@@ -411,12 +408,12 @@ export const LINGERING_TUNES_5PC = new Sonata({
 });
 const LINGERING_TUNES_CLOCK: Buff = new Buff({
   tick: { every: 90, fire: () => applyCurrent(LINGERING_TUNES_STACKS, 1) },
-  updateBuffs: () => lostOnSwap(),
+  lostOnSwap: true,
 });
 export const LINGERING_TUNES_STACKS = new Buff({
   name: "Lingering Tunes 5pc", maxStacks: 4,
   stats: [[Stat.BonusAtk, 5]], perStack: true,
-  updateBuffs: () => lostOnSwap(),
+  lostOnSwap: true,
   display: () => `Lingering Tunes x${frozenStacks()}`,
 });
 
@@ -537,14 +534,14 @@ export const FALLACY_MAINSLOT = new Mainslot({
   id: 6000060,
   name: "Fallacy of No Return",
   cost: 4,
-  updateBuffs: () => { if (casting(Cast.Intro)) revokeTeam(FALLACY_TEAM); },
-  applyStats: () => { if (stacksOfTeam(FALLACY_TEAM)) addStat(Stat.ER, 10); },
+  atCast: { when: onCast(Cast.Intro), takes: [fromTeam(() => FALLACY_TEAM)] },
+  stats: [[Stat.ER, 10]], when: () => stacksOfTeam(FALLACY_TEAM) > 0,
 });
 export const FALLACY = new SummonEcho("Fallacy of No Return", {
   mainslot: FALLACY_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Spectro, scaling: Scaling.Hp, type: Type.Echo, bullets: [{ hitFrame: 50, commitFrame: 0, mv: 1585,
     energy: 304 }],
-  updateBuffs: () => applyTeam(FALLACY_TEAM, 1),
+  atCast: { gives: [toTeam(() => FALLACY_TEAM)] },
 });
 
 export const FALLACY_TEAM = new Buff({ name: "Fallacy of No Return", duration: 60 * 20, stats: [[Stat.BonusAtk, 10]] });

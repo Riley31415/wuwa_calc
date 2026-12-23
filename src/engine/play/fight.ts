@@ -35,8 +35,7 @@ function fromNeutral(state: State, list: Action[]): Action[] {
   ctx.state = state;
   ctx.slot = state.slot;
   if ((first instanceof TimedStep && first.noSkip) || !pressNow(first)) return list;
-  const rest = group && group.actions.length - 1 > group.trailing
-    ? [group.withoutFirst(), ...list.slice(1)]
+  const rest = group?.withoutFirst ? [group.withoutFirst, ...list.slice(1)]
     : list.slice(list[1] && pressBefore(list[1]) === entry ? 2 : 1);
   for (const later of rest) {
     const next = pressNow(later);

@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Debuff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { applied, currentCast, currentHit, onAction, runningAction, isType, currentTeam, appliedByMember, runningAnyOf, queue, applyCurrent, applyTeam, applyEnemy, maxStackIncrease, revokeCurrent, revokeTeam, stacksOfEnemy, stacksOf, isHeld, addBuff, forte1, addGain, addStat, frozenStacks, getStat } from "../../engine/hooks/context.js";
+import { applied, currentCast, currentHit, onAction, runningAction, isType, currentTeam, appliedByMember, runningAnyOf, applyCurrent, applyEnemy, maxStackIncrease, revokeTeam, stacksOfEnemy, stacksOf, isHeld, addBuff, forte1, addGain, addStat, getStat, toTeam, toEnemy } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action, JUMP } from "../../engine/def/action.js";
 import { START, START_LAST } from "../../engine/def/markers.js";
@@ -29,15 +29,13 @@ const EPHEMERAL = new Buff({ name: "Qingxiao: Ephemeral Transcendence" });
 
 const ASCENDANT_WINDOW = new Buff({
   name: "Qingxiao: Severing Note: Ascendant Ready",
-  updateBuffs: () => {
-    if (!(runningAction(BA2) || runningAction(BA3) || runningAction(DC))) revokeCurrent(ASCENDANT_WINDOW);
-  },
+  lostOn: () => !(runningAction(BA2) || runningAction(BA3) || runningAction(DC)),
 });
 
 const BA1 = qxAction("Stringblade 1", timed(FRAMES["1413010 AM_Attack01"],
   { cast: Cast.Basic, castPosition: Position.Grounded, lacks: EPHEMERAL }));
 const BA2 = qxAction("Stringblade 2", timed(FRAMES["1413020 AM_Attack02"], { cast: Cast.Basic, inputPriority: 1,
-  after: [BA1], updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1) }));
+  after: [BA1], atCast: { gives: [ASCENDANT_WINDOW] } }));
 const MA1 = qxAction("Stringblade 1", timed(FRAMES["14130111 AM_AirAttack01"],
   { cast: Cast.Basic, castPosition: Position.Midair }));
 const MA2 = qxAction("Stringblade 2", timed(FRAMES["14130112 AM_AttackEX01"], { cast: Cast.Basic, inputPriority: 1,
@@ -53,13 +51,13 @@ const Plunge = qxAction("Plunging Attack", timed(FRAMES["14130110 AM_AirAttack_E
 const BA3 = qxAction("Stringblade 3", timed(FRAMES["1413030 AM_Attack03"], { cast: Cast.Basic, inputPriority: 1,
   after: [BA2, MA3, MA3Skill,
   Plunge,
-  TUNE_BREAK], updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1) }));
+  TUNE_BREAK], atCast: { gives: [ASCENDANT_WINDOW] } }));
 const DC = qxAction("Stringblade", timed(FRAMES["1413030 AM_Attack03 极限闪避反击"], { cast: Cast.DodgeCounter,
-  updateBuffs: () => applyCurrent(ASCENDANT_WINDOW, 1) }));
+  atCast: { gives: [ASCENDANT_WINDOW] } }));
 
 const HA = qxAction("Stringblade", timed(FRAMES["1413070 AM_Skill01"], { cast: Cast.Heavy, endPosition: Position.Midair,
-  minForte1: 10000, minForte2: 10000, castForte1: -10000, castForte2: -10000, updateBuffs: () => applyCurrent(EPHEMERAL,
-  1), bullets: [{ hit: 10, updateDebuffs: () => stringbladeMindlock(), hitGlobal: () => stringbladeBanks() }] }));
+  minForte1: 10000, minForte2: 10000, castForte1: -10000, castForte2: -10000, atCast: { gives: [EPHEMERAL] },
+    bullets: [{ hit: 10, updateDebuffs: () => stringbladeMindlock(), hitGlobal: () => stringbladeBanks() }] }));
 
 const Skill = qxAction("Severing Note: Judgement", timed(FRAMES["1413060 AM_AttackSpecial02"],
   { cast: Cast.Skill, castPosition: Position.Grounded, castForte1: 0,
@@ -74,61 +72,49 @@ const FBA1 = qxAction("Ephemeral Transcendence 1", timed(FRAMES["1413080 AM_Atta
     { cast: Cast.Basic, inputPriority: 2, holds: EPHEMERAL, endPosition: Position.Midair, node: Node.Forte,
     bullets: [ { hitFrame: 12, mv: 4489, energy: 81, concerto: 162, offtune: 2580, forte1: 1022 },
     { hitFrame: 16, mv: 2245, energy: 41, concerto: 81, offtune: 1290, forte1: 511 }, { hitFrame: 19, mv: 2245,
-    energy: 41, concerto: 81, offtune: 1290, forte1: 511 }, ], applyStats: () => {
-  if (forte1() < 10000) addStat(Stat.MulMv, 100);
-} }));
+    energy: 41, concerto: 81, offtune: 1290, forte1: 511 }, ], stats: [[Stat.MulMv, 100]],
+      when: () => forte1() < 10000 }));
 const FBA2 = qxAction("Ephemeral Transcendence 2", timed(FRAMES["1413081 AM_AttackEX02"],
     { cast: Cast.Basic, inputPriority: 3, after: [FBA1], holds: EPHEMERAL, endPosition: Position.Midair,
     node: Node.Forte, bullets: [ { hitFrame: 14, mv: 2311, energy: 42, concerto: 83, offtune: 1328, forte1: 527 },
     { hitFrame: 17, mv: 2311, energy: 42, concerto: 83, offtune: 1328, forte1: 527 }, { hitFrame: 20, mv: 2311,
     energy: 42, concerto: 83, offtune: 1328, forte1: 527 }, { hitFrame: 26, mv: 2311, energy: 42, concerto: 83,
     offtune: 1328, forte1: 527 }, { hitFrame: 29, mv: 2311, energy: 42, concerto: 83, offtune: 1328, forte1: 527 }, ],
-    applyStats: () => {
-  if (forte1() < 10000) addStat(Stat.MulMv, 100);
-} }));
+    stats: [[Stat.MulMv, 100]], when: () => forte1() < 10000 }));
 const FBA3 = qxAction("Ephemeral Transcendence 3", timed(FRAMES["1413082 AM_AttackEX03"],
     { cast: Cast.Basic, inputPriority: 3, after: [FBA2], holds: EPHEMERAL, endPosition: Position.Midair,
     node: Node.Forte, bullets: [ { hitFrame: 10, mv: 2088, energy: 38, concerto: 75, offtune: 1200, forte1: 476 },
     { hitFrame: 20, mv: 3132, energy: 57, concerto: 113, offtune: 1800, forte1: 714 }, { hitFrame: 30, mv: 2088,
     energy: 38, concerto: 75, offtune: 1200, forte1: 476 }, { hitFrame: 40, mv: 3132, energy: 57, concerto: 113,
     offtune: 1800, forte1: 714 }, { hitFrame: 50, mv: 2088, energy: 38, concerto: 75, offtune: 1200, forte1: 476 }, ],
-    applyStats: () => {
-  if (forte1() < 10000) addStat(Stat.MulMv, 100);
-} }));
+    stats: [[Stat.MulMv, 100]], when: () => forte1() < 10000 }));
 const FBA4 = qxAction("Ephemeral Transcendence 4", timed(FRAMES["1413083 AM_AttackEX04"],
     { cast: Cast.Basic, inputPriority: 3, after: [FBA3], holds: EPHEMERAL, endPosition: Position.Midair,
     node: Node.Forte, bullets: [ { hitFrame: 10, mv: 1810, energy: 33, concerto: 65, offtune: 1040, forte1: 412 },
     { hitFrame: 23, mv: 1810, energy: 33, concerto: 65, offtune: 1040, forte1: 412 }, { hitFrame: 32, mv: 1810,
     energy: 33, concerto: 65, offtune: 1040, forte1: 412 }, { hitFrame: 43, mv: 1810, energy: 33, concerto: 65,
     offtune: 1040, forte1: 412 }, { hitFrame: 61, mv: 10856, energy: 195, concerto: 390, offtune: 6240, forte1: 2472 },
-    ], applyStats: () => {
-  if (forte1() < 10000) addStat(Stat.MulMv, 100);
-} }));
+    ], stats: [[Stat.MulMv, 100]], when: () => forte1() < 10000 }));
 const FDC = qxAction("Ephemeral Transcendence", timed(FRAMES["1413083 AM_AttackEX04"], { cast: Cast.DodgeCounter,
     inputPriority: 11, holds: EPHEMERAL, endPosition: Position.Midair, node: Node.Forte,
     bullets: [ { hitFrame: 10, mv: 2645, energy: 48, concerto: 95, offtune: 1520, forte1: 603 },
     { hitFrame: 23, mv: 2645, energy: 48, concerto: 95, offtune: 1520, forte1: 603 }, { hitFrame: 32, mv: 2645,
     energy: 48, concerto: 95, offtune: 1520, forte1: 603 }, { hitFrame: 43, mv: 2645, energy: 48, concerto: 95,
     offtune: 1520, forte1: 603 }, { hitFrame: 61, mv: 15866, energy: 285, concerto: 570, offtune: 9120, forte1: 3614 },
-    ], applyStats: () => {
-  if (forte1() < 10000) addStat(Stat.MulMv, 100);
-} }));
+    ], stats: [[Stat.MulMv, 100]], when: () => forte1() < 10000 }));
 const FHA = qxAction("Heaven's Reckoning", timed(FRAMES["14130100 AM_Skill02"],
     { cast: Cast.Heavy, endPosition: Position.Midair, minForte1: 10000, holds: EPHEMERAL, node: Node.Forte,
-    castForte1: -10000, updateBuffs: () => {
-    revokeCurrent(HEAVENS_CLARITY);
-    revokeCurrent(EPHEMERAL);
-  }, resetForte2: true }));
+    castForte1: -10000, atCast: { takes: [() => HEAVENS_CLARITY, EPHEMERAL] }, resetForte2: true }));
 
 const Liberation = qxAction("Billows Beneath Heaven", timed(FRAMES["14130140 AM_Burst01"], { cast: Cast.Liberation,
-  endPosition: Position.Grounded, updateBuffs: () => applyCurrent(HEAVENS_CLARITY, 1) }));
+  endPosition: Position.Grounded, atCast: { gives: [() => HEAVENS_CLARITY] } }));
 
 const Intro = qxAction("Tonality Shift", timed(FRAMES["14130150 AM_QTE"],
-  { cast: Cast.Intro, endPosition: Position.Midair, updateBuffs: () => applyCurrent(RESONANT_CHIME, 1) }));
+  { cast: Cast.Intro, endPosition: Position.Midair, atCast: { gives: [() => RESONANT_CHIME] } }));
 const JuquePerdition = qxAction("Basic - Juque Perdition (S1)", {
   node: Node.Normal, type: Type.Basic, bullets: [{ hitFrame: 0, mv: 40000 }],
   applyStats: () => addStat(Stat.DamageReduce, -4 * stacksOf(EXORCISING_SEAL)),
-  afterAction: () => revokeCurrent(EXORCISING_SEAL),
+  atEnd: { takes: [() => EXORCISING_SEAL] },
 });
 
 const Outro = qxAction("Lingering Song", { cast: Cast.Outro, endSkill: 0, type: Type.Outro,
@@ -156,13 +142,9 @@ const GATHERED_MIND = new Buff({
   },
 });
 
-const RESONANT_CHIME = new Buff({
+const RESONANT_CHIME: Buff = new Buff({
   name: "Qingxiao: Resonant Chime",
-  updateBuffs: () => {
-    if (!runningAction(Skill)) return;
-    addGain({ forte1: 3000 });
-    revokeCurrent(RESONANT_CHIME);
-  },
+  atCast: { when: onAction(Skill), takes: [() => RESONANT_CHIME], gains: { forte1: 3000 } },
 });
 
 const CLARITY_FORTE = new Set<Action>([BA1, BA2, BA3, BA4, MA1, MA2, MA3, MA3Skill, DC, Ascendant]);
@@ -180,14 +162,14 @@ const HEAVENS_CLARITY = new Buff({
 const RECKONING_ENHANCED = new Buff({
   name: "Qingxiao: Heaven's Reckoning Enhancement",
   lostOnSwap: true,
-  applyStats: () => { if (runningAction(FHA)) addStat(Stat.MulMv, 100); },
+  stats: [[Stat.MulMv, 100]], when: onAction(FHA),
   updateDebuffs: () => { if (runningAction(FHA)) addGain({ offtune: 19 * currentHit().offtune }); },
-  afterAction: () => { if (runningAction(FHA)) revokeCurrent(RECKONING_ENHANCED); },
+  lostAfter: onAction(FHA),
 });
 
 const QX_INHERENT_1 = new Inherent({
   name: "Inherent: Sea of Thought, World of Dust",
-  combatStart: () => { applyTeam(GATHERED_MIND, 1); applyEnemy(MINDLOCK, 1); },
+  atStart: { gives: [toTeam(GATHERED_MIND), toEnemy(MINDLOCK)] },
 });
 
 const QX_INHERENT_2 = new Inherent({
@@ -255,24 +237,24 @@ const SEAL_SPENDERS = new Set<Action>([BA1, BA2, BA3, BA4, MA1, MA2, MA3, MA3Ski
 const QX_S1 = new Sequence({
   name: "Qingxiao S1: Like Clouds That Meet and Drift Apart",
   stats: [[Stat.CritRate, 16]],
-  combatStart: () => applyCurrent(EXORCISING_SEAL, 25),
-  updateDebuffs: () => { if (runningAnyOf(SEAL_SPENDERS) && stacksOf(EXORCISING_SEAL) > 0) queue(JuquePerdition); },
+  atStart: { gives: [[EXORCISING_SEAL, 25]] },
+  atHit: { when: () => runningAnyOf(SEAL_SPENDERS) && stacksOf(EXORCISING_SEAL) > 0, plays: [JuquePerdition] },
 });
 
 const QX_S2 = new Sequence({
   name: "Qingxiao S2: Like Petals That Fall Without a Sound",
   combatStart: () => maxStackIncrease(MINDLOCK, 10),
-  applyStats: () => { if (runningAction(HA)) addStat(Stat.MulMv, 40); },
+  stats: [[Stat.MulMv, 40]], when: onAction(HA),
 });
 
 const WORLD_IN_CHORUS = new Buff({
   name: "Qingxiao S3: World in Chorus", maxStacks: 25,
-  applyStats: () => { if (runningAction(FHA)) addStat(Stat.MulMv, 3 * frozenStacks()); },
-  afterAction: () => { if (runningAction(FHA)) revokeCurrent(WORLD_IN_CHORUS); },
+  stats: [[Stat.MulMv, 3]], perStack: true, when: onAction(FHA),
+  lostAfter: onAction(FHA),
 });
 const QX_S3 = new Sequence({
   name: "Qingxiao S3: Dreams Fade, Sword Abides",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.CritDmg, 100); },
+  stats: [[Stat.CritDmg, 100]], when: onAction(Liberation),
 });
 
 const SIDE_BY_SIDE = new Buff({
@@ -290,15 +272,12 @@ const QX_S4 = new Sequence({
 
 const QX_S5 = new Sequence({
   name: "Qingxiao S5: Cold Steel That Longs to Warm the Snow",
-  applyStats: () => { if (runningAction(Skill)) addStat(Stat.MulMv, 100); },
+  stats: [[Stat.MulMv, 100]], when: onAction(Skill),
 });
 
 const QX_S6 = new Sequence({
   name: "Qingxiao S6: Cleanse This Tarnished Age, Till All Runs Clear",
-  applyStats: () => {
-    if (runningAction(HA) || runningAction(FHA) || runningAction(Liberation) || runningAction(JuquePerdition))
-      addStat(Stat.DamageReduce, -40);
-  },
+  stats: [[Stat.DamageReduce, -40]], when: onAction(HA, FHA, Liberation, JuquePerdition),
   readsStats: [Stat.TBB],
   lateConvertStats: () => {
     if (!isType(Type.Break))

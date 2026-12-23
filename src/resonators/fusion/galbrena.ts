@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, runningAction, currentHit, applyCurrent, applyTeam, revokeTeam, revokeCurrent, isHeld, forte2, addStatAs, addStat, frozenStacks, runningAnyOf, addStamina } from "../../engine/hooks/context.js";
+import { casting, runningAction, currentHit, applyTeam, revokeTeam, revokeCurrent, isHeld, forte2, addStatAs, addStat, frozenStacks, runningAnyOf, addStamina, onAction } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { DODGE, ActionGroup, Action, Cooldown } from "../../engine/def/action.js";
 import { DODGE_GRANTS, DODGE_LACKS } from "../../engine/def/dodge.js";
@@ -46,17 +46,14 @@ const MASustained = galbrenaAction("Ashfall Barrage (Sustained Fire)", { cast: C
 const MARelease = MA.variant(MA.label, { inputPriority: 1, after: [MASustained], castStamina: 0 });
 MARelease.formOf = MA;
 
-const DRIVE = { updateBuffs: () => applyCurrent(BURNING_DRIVE, 1) };
+const DRIVE = { atCast: { gives: [() => BURNING_DRIVE] } };
 const ENCROACH_CD = new Cooldown({ frames: 60 * 5 });
 const Encroach = galbrenaAction("Encroach", timed([FRAMES["1208007 AM_Attack_Jump_start"],
   FRAMES["1208007 AM_Attack_Jump_next"]], { endPosition: Position.Midair, cooldown: ENCROACH_CD, cast: Cast.Skill,
   type: Type.Heavy, ...DRIVE }));
 const AscentOfMalice = galbrenaAction("Ascent of Malice", timed(FRAMES["1208101 AM_Skill01"],
     { cast: Cast.Skill, inputPriority: 1, minForte1: 100, type: Type.Heavy, castForte2: 100,
-    resetForte2: true, updateBuffs: () => {
-    applyCurrent(BURNING_DRIVE, 1);
-    applyCurrent(DEMON_HYPOSTASIS, 1);
-  } }));
+    resetForte2: true, atCast: { gives: [() => BURNING_DRIVE, DEMON_HYPOSTASIS] } }));
 
 const SeraphicExecution1 = galbrenaAction("Seraphic Execution 1", timed(FRAMES["1208011 AM_Attack01_EX"],
   { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Grounded, holds: DEMON_HYPOSTASIS, node: Node.Forte,
@@ -82,7 +79,7 @@ const demonForm = (): boolean => runningAction(SeraphicExecution1) || runningAct
   || runningAction(HellsentBarrage) || runningAction(PurgatoryScourge);
 
 const Liberation = galbrenaAction("Hellfire Absolution", timed(FRAMES["1208301 AM_Burst"], { cast: Cast.Liberation,
-  type: Type.Echo, updateBuffs: () => applyCurrent(HELLFIRE_WINDOW, 1) }));
+  type: Type.Echo, atCast: { gives: [() => HELLFIRE_WINDOW] } }));
 
 const Intro = galbrenaAction("Hellflare Overload", timed(FRAMES["1208401 AM_QTE"], { lacks: DEMON_HYPOSTASIS,
   cast: Cast.Intro, ...DRIVE }));
@@ -98,7 +95,7 @@ const FlamewingVerdict3 = galbrenaAction("Flamewing Verdict 3", timed(FRAMES["12
   { cast: Cast.Heavy, inputPriority: 1, after: [FlamewingVerdict2], holds: DEMON_HYPOSTASIS, node: Node.Forte,
   type: Type.Echo }));
 // Lowered from 11: above 10 an Outro would cut into a Liberation holding 10
-const Outro = galbrenaAction("Ashen Pursuit", { cast: Cast.Outro, castPriority: 10, type: Type.Outro, bullets: [
+const Outro = galbrenaAction("Ashen Pursuit", { cast: Cast.Outro, type: Type.Outro, bullets: [
     { hitFrame: 0, mv: 7950 },
     { hitFrame: 9, commitFrame: 0, mv: 7950 },
     { hitFrame: 19, commitFrame: 0, mv: 7950 },
@@ -145,11 +142,7 @@ const AFTERFLAME = new Buff({
 const HELLFIRE_WINDOW = new Buff({
   name: "Galbrena: Hellfire Absolution",
   duration: 60 * 14, lostWith: DEMON_HYPOSTASIS,
-  applyStats: () => {
-    if (!demonForm()) return;
-    addStat(Stat.MulMv, 85);
-    addStat(Stat.OfftuneMult, 145.2);
-  },
+  stats: [[Stat.MulMv, 85], [Stat.OfftuneMult, 145.2]], when: demonForm,
 });
 
 const GB_S1 = new Sequence({ name: "Galbrena S1: Heart of Defiance Ever Ablaze" });
@@ -158,7 +151,7 @@ const GB_S2 = new Sequence({ name: "Galbrena S2: Hellbound Dive of Fire and Abys
 
 const GB_S3 = new Sequence({
   name: "Galbrena S3: Hunter's Blood Oath Rekindled",
-  applyStats: () => { if (runningAction(Liberation)) addStat(Stat.MulMv, 130); },
+  stats: [[Stat.MulMv, 130]], when: onAction(Liberation),
 });
 
 const CARRY_FORTH = new Buff({
@@ -173,9 +166,7 @@ const GB_S4 = new Sequence({
 
 const GB_S5 = new Sequence({
   name: "Galbrena S5: Though Light Fades, Torment Consumes",
-  applyStats: () => {
-    if (runningAction(Encroach) || runningAction(AscentOfMalice) || runningAction(Ravage)) addStat(Stat.MulMv, 150);
-  },
+  stats: [[Stat.MulMv, 150]], when: onAction(Encroach, AscentOfMalice, Ravage),
 });
 
 // S6 multiplies over Hellfire's x1.85, but MulMv adds up, hence 60 * 1.85
@@ -193,11 +184,9 @@ const GALBRENA_TALENTS = new Talent({
   stats: [[Stat.BonusAtk, 11.9999997], [Stat.CritDmg, 16]],
 });
 
-const Hellstride = galbrenaAction("Hellstride", { castStamina: -2000, castPosition: Position.Grounded,
-  lacks: DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.GroundDodge,
-  chainFrame: 20, endSkill: 29, animPriority: { 0: 7, 19: 6 }, castPriority: 7, type: Type.Basic,
-    scaling: Scaling.Fixed,
-  bullets: [{ hitFrame: 4, mv: 66600 }], ...DRIVE });
+const Hellstride = galbrenaAction("Hellstride", timed(FRAMES["1208601 AM_Charge"], { castPosition: Position.Grounded,
+  lacks: DODGE_LACKS, grants: DODGE_GRANTS, keepsChain: true, cast: Cast.GroundDodge, type: Type.Basic,
+  scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 66600 }], ...DRIVE }));
 
 const GB_WEAPONS = [LUX_UMBRA, NEW_STD_PISTOL, STATIC_MIST];
 const GB_ECHOES = [new EchoLoadout(CORROSAURUS_MAINSLOT, FLAMEWING_SHADOW_3PC, CLAWPRINT_2PC)];

@@ -2,7 +2,7 @@ import { Rarity, Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Positio
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { runningAction, runningAnyOf, queueQTE, applyCurrent, isHeld, stacksOf, revokeCurrent, addGain, addStat } from "../../engine/hooks/context.js";
+import { runningAnyOf, applyCurrent, isHeld, stacksOf, revokeCurrent, addGain, whileHeld, onAction, toQTE } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -46,9 +46,8 @@ const counterHit = (): void => {
 };
 
 const Skill = taoqiAction("Fortified Defense", timed(FRAMES["1601030 AM_Skill02"],
-    { cast: Cast.Skill, updateBuffs: () => {
-  applyCurrent(ROCKSTEADY, 3);
-}, bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+    { cast: Cast.Skill, atCast: { gives: [[() => ROCKSTEADY, 3]] },
+      bullets: [{ hit: 1, atHit: { gives: [HEALS] } }] }));
 
 const Liberation = taoqiAction("Unmovable", timed(FRAMES["1601040 AM_Burst01"], { cast: Cast.Liberation,
   scaling: Scaling.Def }));
@@ -56,7 +55,7 @@ const Liberation = taoqiAction("Unmovable", timed(FRAMES["1601040 AM_Burst01"], 
 const Intro = taoqiAction("Defense Formation", timed(FRAMES["1601061 AM_SkillQte"], { cast: Cast.Intro }));
 
 const Outro = taoqiAction("Iron Will", { cast: Cast.Outro, endSkill: 0,
-  updateBuffs: () => queueQTE(IRON_WILL)
+  atCast: { gives: [toQTE(() => IRON_WILL)] }
 });
 
 const shieldLife = (): number => (isHeld(TQ_S3) ? 60 * 30 : 60 * 12);
@@ -81,18 +80,14 @@ const IRON_WILL = new Buff({
 
 const TQ_INHERENT_1 = new Inherent({
   name: "Inherent: Steadfast Protection",
-  applyStats: () => { if (isHeld(ROCKSTEADY)) addStat(Stat.BonusDef, 15); },
+  stats: [[Stat.BonusDef, 15]], when: whileHeld(ROCKSTEADY),
 });
 const TQ_INHERENT_2 = new Inherent({ name: "Inherent: Unyielding" });
 
 const TQ_S1 = new Sequence({ name: "Taoqi S1: Essense of Tranquility" });
 const TQ_S2 = new Sequence({
   name: "Taoqi S2: Silent Strength",
-  applyStats: () => {
-    if (!runningAction(Liberation)) return;
-    addStat(Stat.CritRate, 20);
-    addStat(Stat.CritDmg, 20);
-  },
+  stats: [[Stat.CritRate, 20], [Stat.CritDmg, 20]], when: onAction(Liberation),
 });
 const TQ_S3 = new Sequence({ name: "Taoqi S3: Keen-eyed Observer" });
 const TQ_S4 = new Sequence({ name: "Taoqi S4: Heavylifting Duty" });
@@ -105,7 +100,7 @@ function heavylifting(): void {
 }
 const TQ_S5 = new Sequence({
   name: "Taoqi S5: Benevolent Guardian",
-  applyStats: () => { if (runningAnyOf(COUNTERS)) addStat(Stat.DmgBonus, 50); },
+  stats: [[Stat.DmgBonus, 50]], when: () => runningAnyOf(COUNTERS),
 });
 const TC1 = taoqiAction("Timed Counters 1", timed(FRAMES["1601025 AM_Skill04_1"], { cast: Cast.Basic, inputPriority: 1,
   after: [Intro], minForte1: 1, node: Node.Forte, bullets: [{ hit: 1, updateDebuffs: counterHit }] }));
@@ -116,11 +111,7 @@ const TC3 = taoqiAction("Timed Counters 3", timed(FRAMES["1601027 AM_Skill04_3"]
 const COUNTERS = new Set<Action>([TC1, TC2, TC3]);
 const TQ_S6 = new Sequence({
   name: "Taoqi S6: Defender of Peace",
-  applyStats: () => {
-    if (!isHeld(ROCKSTEADY)) return;
-    addStat(Stat.DmgBonus, 40, Type.Basic);
-    addStat(Stat.DmgBonus, 40, Type.Heavy);
-  },
+  stats: [[Stat.DmgBonus, 40, Type.Basic], [Stat.DmgBonus, 40, Type.Heavy]], when: whileHeld(ROCKSTEADY),
 });
 
 const TAOQI_TALENTS = new Talent({

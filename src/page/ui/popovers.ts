@@ -1,5 +1,6 @@
 import type { Action } from "../../engine/def/action.js";
 import type { Gear, Buff } from "../../engine/def/gear.js";
+import { rowName } from "../../engine/score/result.js";
 import type { ResolvedSnapshot, ChainGroup } from "../../engine/score/result.js";
 import type { StatEntry } from "../../engine/state/row.js";
 import { menuStats, panelStats } from "../../engine/state/setup.js";
@@ -116,14 +117,15 @@ export function framesPopover(snaps: ResolvedSnapshot[]): string {
     if (!s.active) continue;
     const press = s.hitAt !== undefined ? s.action.castPart() : s.action;
     const solved = s.cutAt >= 0 && s.cutAt !== press.endSkill;
-    const cost = atDelays(s.delays, () => (solved ? press.holdCost(s.cutAt) : press.cost()));
+    const cost = atDelays(s.delays, () => (s.wait ? press.holdCost(s.wait.frames) : solved ? press.holdCost(s.cutAt)
+      : press.cost()));
     total += cost.total - s.timestopBanked;
     const delay = solved || s.cutAt < 0 ? Math.min(s.inputDelay ?? 0, cost.action + cost.global) : 0;
     const delayPast = Math.min(delay, cost.global);
     if (solved) {
       const name = s.cutAt < press.opensAt ? `${s.action.name} (c)` : s.action.name;
       if (cost.action - (delay - delayPast)) rows.push(line(name, cost.action - (delay - delayPast)));
-    } else rows.push(line(s.action.name, cost.action - (delay - delayPast)));
+    } else rows.push(line(rowName(s), cost.action - (delay - delayPast)));
     if (cost.timestop) rows.push(line("Timestop", -cost.timestop));
     if (cost.global - delayPast) rows.push(line("Cancel Timing", cost.global - delayPast));
     if (delay) rows.push(line("Input Delay", Math.min(delay, s.delays.precision)));

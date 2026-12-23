@@ -5,7 +5,7 @@ import type { HitRecord } from "../engine/state/state.js";
 import type { PieceSwap } from "../engine/state/member.js";
 import { withTeam, setTracing, isCast } from "../engine/hooks/context.js";
 import { equip, equipEnemy, menuStats } from "../engine/state/setup.js";
-import { settleGauges } from "../engine/score/result.js";
+import { settleGauges, rowName } from "../engine/score/result.js";
 import type { ChainGroup, Result, ResolvedSnapshot } from "../engine/score/result.js";
 import { ER_SHORT, ER_TOLERANCE } from "../engine/state/gauges.js";
 import { runRotations } from "../engine/play/fight.js";
@@ -69,7 +69,7 @@ export const hitsOf = <S extends Result>(line: ChainGroup<S>): S[] => (line.memb
   : [line.snap]);
 
 const toLine = (snap: Result, spill = false): ChainGroup<Result> =>
-  ({ id: snap.action.name, isChain: false, parts: [], snap, mv: snap.mv, avg: snap.avg, spill });
+  ({ id: rowName(snap), isChain: false, parts: [], snap, mv: snap.mv, avg: snap.avg, spill });
 
 function toLines(snaps: Result[]): ChainGroup<Result>[] {
   const lines: ChainGroup<Result>[] = [];

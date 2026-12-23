@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Input, Node, Scaling, BuffTarg
 import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { onAction, runningAction, currentCast, isActive, currentTeam, inflicting, runningBullet, applied, queue, applyCurrent, removeStack, stacksOfTeam, revokeTeam, isHeld, revokeCurrent, applyTeam, addGain, addForte1, forte2, addStatAs, addStat, finalStat, frozenStacks } from "../../engine/hooks/context.js";
+import { onAction, runningAction, currentCast, isActive, currentTeam, inflicting, runningBullet, applied, queue, applyCurrent, stacksOfTeam, revokeTeam, isHeld, revokeCurrent, applyTeam, addGain, addForte1, forte2, addStatAs, addStat, finalStat, frozenStacks, toTeam, not, both } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, ActionGroup, Action } from "../../engine/def/action.js";
 import { START } from "../../engine/def/markers.js";
@@ -67,18 +67,18 @@ const EDC = jingranAction("Nether Dive", timed(FRAMES["12120205 AM_Attack_N_03_C
 
 const Skill1 = jingranAction("Scorching Yang", timed(FRAMES["12120301 AM_Skill_G_01"],
   { cast: Cast.Skill, endPosition: Position.Midair, holds: YANG_FONT, castPosition: Position.Grounded,
-    updateBuffs: () => applyCurrent(YANG_CLEANSE, 1) }));
+    atCast: { gives: [YANG_CLEANSE] } }));
 const Skill2 = jingranAction("Afterlife's Guide", timed([FRAMES["12120401 AM_Skill_G_02"],
-  FRAMES["12120401 AM_Skill_G_02_End"]], { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair,
+  FRAMES["12120401 AM_Skill_G_02_End midair"]], { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair,
   endPosition: Position.Grounded, holds: YANG_CLEANSE, type: Type.Heavy,
-  updateBuffs: () => revokeCurrent(YANG_CLEANSE) }));
+  atCast: { takes: [YANG_CLEANSE] } }));
 const ESkill1 = jingranAction("Encroaching Yin", timed(FRAMES["12120301 AM_Skill_G_01"],
   { cast: Cast.Skill, endPosition: Position.Midair, holds: YIN_VESSEL, castPosition: Position.Grounded,
-    updateBuffs: () => applyCurrent(YIN_CLEANSE, 1) }));
+    atCast: { gives: [YIN_CLEANSE] } }));
 const ESkill2 = jingranAction("Netherworld Traverse", timed([FRAMES["12120402 AM_Skill_N_02"],
   FRAMES["12120402 AM_Skill_N_02_End midair"]], { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Midair,
   endPosition: Position.Grounded, holds: YIN_CLEANSE, type: Type.Heavy,
-  updateBuffs: () => revokeCurrent(YIN_CLEANSE) }));
+  atCast: { takes: [YIN_CLEANSE] } }));
 
 const Lib = jingranAction("Burial of Thousand Souls", timed(FRAMES["12120801 AM_Burst01"], { cast: Cast.Liberation,
   type: Type.Heavy, castForte1: 200 }));
@@ -91,9 +91,9 @@ const Intro = jingranAction("Question the Tombs", timed(FRAMES["12121001 AM_Skil
     if (shroud) { revokeTeam(JINGRAN_GHOST_SHROUD); applyCurrent(JINGRAN_FORTUNE, shroud); }
   } }));
 // Lowered from 11: above 10 an Outro would cut into a Liberation holding 10
-const Outro = jingranAction("Rising Fortune and Ebbing Evil", { cast: Cast.Outro, endSkill: 0, castPriority: 10,
+const Outro = jingranAction("Rising Fortune and Ebbing Evil", { cast: Cast.Outro, endSkill: 0,
   type: Type.Outro, bullets: [{ hitFrame: 0, mv: 79500 }], resetForte2: true,
-  updateBuffs: () => revokeCurrent(JINGRAN_FORTUNE)
+  atCast: { takes: [() => JINGRAN_FORTUNE] }
 });
 const FHA = jingranAction("Stardome Meander", timed(FRAMES["12120601 AM_Skill_G_SP"],
   { minForte1: 300, holds: YANG_FONT, node: Node.Forte, cast: Cast.Heavy, ...forteHeavy(YANG_FONT, YIN_VESSEL),
@@ -108,9 +108,7 @@ const JINGRAN_GHOST_SHROUD = new Buff({ name: "Jingran: Ghost Shroud", maxStacks
 const JINGRAN_EARTH_CHARM = new Buff({ name: "Jingran: Earth Charm", duration: 60 * 15 });
 const JR_INHERENT_1 = new Inherent({
   name: "Inherent: Hark the Dust",
-  updateBuffs: () => {
-    if (runningAction(Intro) || runningAction(Skill1) || runningAction(ESkill1)) applyCurrent(JINGRAN_EARTH_CHARM, 1);
-  },
+  atCast: { when: onAction(Intro, Skill1, ESkill1), gives: [JINGRAN_EARTH_CHARM] },
 });
 
 const JINGRAN_FORTUNE = new Buff({
@@ -134,11 +132,7 @@ const vestige = (): void => {
 };
 const JR_INHERENT_2 = new Inherent({
   name: "Inherent: Trace the Vestige",
-  combatStart: () => {
-    applyTeam(VESTIGE, 1);
-    applyTeam(JINGRAN_FIXATION, 1);
-    applyTeam(JINGRAN_GHOST_SHROUD, 25);
-  },
+  atStart: { gives: [toTeam(() => VESTIGE), toTeam(JINGRAN_FIXATION), toTeam(JINGRAN_GHOST_SHROUD, 25)] },
   grants: [{ on: onAction(Outro), buff: JINGRAN_FIXATION, to: BuffTarget.Team }],
 });
 
@@ -164,45 +158,32 @@ const JINGRAN_HP_TO_ATK = new Buff({
 
 function fireSteps(): number { return Math.max(0, Math.floor((Math.min(hp(), 50000) - 25000) / 1000)); }
 
+const FIRE_MV = [[FHA, [217, 217, 433, 1298]], [EFHA, [148, 148, 190, 190, 190, 1244]]] as const;
 const JINGRAN_FIRE_OF_LIFE = new Buff({
   name: "Jingran: Fire of Life",
   readsStats: [Stat.BaseHp],
   convertStats: () => {
-    if (runningBullet(FHA, -1)) addStat(Stat.AddMv, 2165 * fireSteps());
-    if (runningBullet(EFHA, -1)) addStat(Stat.AddMv, 2110 * fireSteps());
+    for (const [heavy, perStep] of FIRE_MV)
+      perStep.forEach((mv, i) => { if (runningBullet(heavy, i)) addStat(Stat.AddMv, mv * fireSteps()); });
   },
-  afterAction: () => {
-    if (!runningAction(FHA) && !runningAction(EFHA)) return;
-    revokeCurrent(JINGRAN_FIRE_OF_LIFE);
-  },
+  lostAfter: not(both(not(onAction(FHA)), not(onAction(EFHA)))),
 });
 
 const JR_S1 = new Sequence({
   name: "Jingran S1: Yin and Yang in Harmony, the Ultimate Law of Being",
-  applyStats: () => {
-    if (runningAction(Skill1) || runningAction(Skill2) || runningAction(ESkill1) || runningAction(ESkill2))
-      addStat(Stat.MulMv, 80);
-  },
+  stats: [[Stat.MulMv, 80]], when: onAction(Skill1, Skill2, ESkill1, ESkill2),
 });
 
 const NETHERWORLDS_BOON = new Buff({
   name: "Jingran S2: Netherworld's Boon",
-  updateBuffs: () => {
-    if (runningAction(FHA) || runningAction(EFHA)) addGain({ energy: 3125 });
-  },
-  applyStats: () => {
-    if (runningAction(FHA) || runningAction(EFHA)) addStat(Stat.Amp, 180);
-  },
-  afterAction: () => {
-    if (runningAction(FHA) || runningAction(EFHA)) revokeCurrent(NETHERWORLDS_BOON);
-  },
+  atCast: { when: onAction(FHA, EFHA), gains: { energy: 3125 } },
+  stats: [[Stat.Amp, 180]], when: onAction(FHA, EFHA),
+  lostAfter: onAction(FHA, EFHA),
 });
 const JR_S2 = new Sequence({
   name: "Jingran S2: A Solitary Lantern, Across Lands Shade-Trodden",
   combatStart: () => { addForte1(300); applyCurrent(NETHERWORLDS_BOON, 1); },
-  applyStats: () => {
-    if (runningAction(FHA) || runningAction(EFHA)) addStat(Stat.MulMv, 46);
-  },
+  stats: [[Stat.MulMv, 46]], when: onAction(FHA, EFHA),
 });
 
 const JR_EVERFLOW = new Buff({
@@ -211,9 +192,7 @@ const JR_EVERFLOW = new Buff({
 });
 const JR_S3 = new Sequence({
   name: "Jingran S3: World's Course Shifts, Each to Their Rightful Paths",
-  updateBuffs: () => {
-    if (runningAction(FHA) || runningAction(EFHA)) applyTeam(JINGRAN_GHOST_SHROUD, 5);
-  },
+  atCast: { when: onAction(FHA, EFHA), gives: [toTeam(JINGRAN_GHOST_SHROUD, 5)] },
   grants: [{ on: onAction(Lib), buff: JR_EVERFLOW }],
 });
 
@@ -232,23 +211,18 @@ const JR_S5 = new Sequence({ name: "Jingran S5: Ends Return to Beginnings, Truth
 const PARADE_FIELD = new ActionField("Jingran: Parade of Thousand Souls");
 const ACTION_PARADE_FUA = ACTION_LIB_FUA.variant(ACTION_LIB_FUA.label, { field: PARADE_FIELD });
 
-const JR_PARADE = new Buff({
+const JR_PARADE: Buff = new Buff({
   name: "Jingran S6: Parade of Thousand Souls", maxStacks: 8, duration: 60 * 15,
   field: PARADE_FIELD,
-  updateBuffs: () => {
-    if (runningAction(Lib) || runningAction(ACTION_LIB_FUA) || runningAction(ACTION_PARADE_FUA) || !currentCast()
-      .bullets.length) return;
-    removeStack(JR_PARADE, 1);
-    queue(ACTION_PARADE_FUA);
-  },
+  atCast: { when: () => !runningAction(Lib) && !runningAction(ACTION_LIB_FUA) && !runningAction(ACTION_PARADE_FUA) &&
+    currentCast()
+      .bullets.length > 0, takes: [[() => JR_PARADE, 1]], plays: [ACTION_PARADE_FUA] },
 });
 const JR_S6 = new Sequence({
   name: "Jingran S6: As Favors and Feuds Fade, New Stories Await",
   grants: [{ on: onAction(Lib), buff: JR_PARADE, stacks: 8 }],
-  applyStats: () => {
-    addStat(Stat.DamageReduce, -40, Type.Heavy);
-    if (runningAction(ACTION_LIB_FUA) || runningAction(ACTION_PARADE_FUA)) addStat(Stat.MulMv, 80);
-  },
+  pays: [{ stats: [[Stat.DamageReduce, -40, Type.Heavy]] }, { when: onAction(ACTION_LIB_FUA, ACTION_PARADE_FUA),
+    stats: [[Stat.MulMv, 80]] }],
 });
 
 const JR_SEQUENCES = [JR_S1, JR_S2, JR_S3, JR_S4, JR_S5, JR_S6];
@@ -258,12 +232,9 @@ const JINGRAN_TALENTS = new Talent({
   stats: [[Stat.CritRate, 8], [Stat.BonusHp, 11.9999997]],
 });
 
-const ShadowStep = jingranAction("Shadow Step", { cast: Cast.GroundDodge, castStamina: -2000,
-  castPosition: Position.Grounded,
-  lacks: DODGE_LACKS, grants: DODGE_GRANTS, chainFrame: 20, endSkill: 26, animPriority: { 20: 0 }, castPriority: 6,
-    type: Type.Basic,
-  scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 3000 },
-  { hitFrame: 16, mv: 2500 }]});
+const ShadowStep = jingranAction("Shadow Step", timed(FRAMES["12120901 AM_Move_F_G"], { cast: Cast.GroundDodge,
+  castPosition: Position.Grounded, lacks: DODGE_LACKS, grants: DODGE_GRANTS, type: Type.Basic,
+  scaling: Scaling.Fixed, bullets: [{ hitFrame: 4, mv: 3000 }, { hitFrame: 16, mv: 2500 }] }));
 const BA2 = jingranAction("Devil's Bane 2", timed(FRAMES["12120102 AM_Attack_G_02"],
   { cast: Cast.Basic, inputPriority: 2, after: [BA1, MA, ShadowStep,
   Skill2, EFHA, Intro, TUNE_BREAK], holds: YANG_FONT }));
@@ -303,11 +274,7 @@ export const JINGRAN_RESONATOR = new Resonator({
   maxForte1: 300,
   maxForte2: 10000,
 
-  combatStart: () => {
-    applyCurrent(JINGRAN_HP_TO_FUSION, 1);
-    applyCurrent(JINGRAN_HP_TO_ATK, 1);
-    applyCurrent(YANG_FONT, 1);
-  },
+  atStart: { gives: [JINGRAN_HP_TO_FUSION, JINGRAN_HP_TO_ATK, YANG_FONT] },
 
   updateDebuffs: () => {
     if (isActive() && isHeld(JINGRAN_EARTH_CHARM)) gainShield();

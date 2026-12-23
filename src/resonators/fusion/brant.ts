@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, Position, Input
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { casting, currentCast, currentHit, runningAction, onType, elapsed, chainAs, currentMember, queue, queueOutro, queueQTE, queueOn, applyCurrent, isHeld, revokeCurrent, removeStack, addGain, addStat, getStat } from "../../engine/hooks/context.js";
+import { casting, currentCast, currentHit, runningAction, onType, elapsed, chainAs, currentMember, queue, queueOn, applyCurrent, isHeld, revokeCurrent, removeStack, addGain, addStat, getStat, onAction, either, toQTE, toNext } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { SWAP, Action, DODGE } from "../../engine/def/action.js";
 import { tuneBreak, midairBreak, SWORD_BREAK } from "../../engine/def/tunebreak.js";
@@ -24,29 +24,23 @@ function brantAction(id: string, def: object): Action {
 
 const INTERLUDE_APPLAUSE = new Buff({ name: "Brant: Interlude Applause", lostOnSwap: true });
 const Intro = brantAction("Applaud for Me!", timed(FRAMES["1206400 AM_SkillQTE_F"],
-  { cast: Cast.Intro, endPosition: Position.Midair, updateBuffs: () => applyCurrent(INTERLUDE_APPLAUSE, 1),
-  castForte1: 0, bullets: [{ hit: 1, updateDebuffs: () => applyCurrent(HEALS, 1) }] }));
+  { cast: Cast.Intro, endPosition: Position.Midair, atCast: { gives: [INTERLUDE_APPLAUSE] },
+  castForte1: 0, bullets: [{ hit: 1, atHit: { gives: [HEALS] } }] }));
 const Outro = brantAction("The Course is Set!", { cast: Cast.Outro,
-  updateBuffs: () => queueQTE(BRANT_OUTRO) });
+  atCast: { gives: [toQTE(() => BRANT_OUTRO)] } });
 
 const Skill = brantAction("Anchors Aweigh!", timed(FRAMES["1206201 AM_Skill01"],
   { cast: Cast.Skill, castPosition: Position.Grounded, endPosition: Position.Midair }));
 const Liberation = brantAction("To the Horizon", timed(FRAMES["1206300 AM_Burst_Fall"], { cast: Cast.Liberation,
-    endPosition: Position.Midair, afterAction: () => {
-    applyCurrent(AFLAME, 1);
-    revokeCurrent(THEATRICAL_MOMENT);
-    applyCurrent(MY_MOMENT, 1);
-  } }));
+    endPosition: Position.Midair, atEnd: { takes: [() => THEATRICAL_MOMENT], gives: [() => AFLAME,
+      () => MY_MOMENT] } }));
 
 const FSkill = brantAction("Returned from Ashes", timed([FRAMES["1206203 AM_Skill_DS01_Start"],
     FRAMES["1206203 AM_Skill_DS01_End"]], { cast: Cast.Skill, inputPriority: 1, minForte1: 10000,
     endPosition: Position.Grounded, node: Node.Forte, type: Type.Basic, updateBuffs: () => {
   if (isHeld(BR_S6)) queue(AshesBlast, 158);
-}, afterAction: () => {
-    revokeCurrent(AFLAME);
-    revokeCurrent(MY_MOMENT);
-    applyCurrent(THEATRICAL_MOMENT, 1);
-  }, bullets: [{ hit: 1, updateDebuffs: () => {
+}, atEnd: { takes: [() => AFLAME, () => MY_MOMENT], gives: [() => THEATRICAL_MOMENT] },
+    bullets: [{ hit: 1, updateDebuffs: () => {
         gainShield();
         if (isHeld(BR_S4)) applyCurrent(HEALS, 1);
       } }] }));
@@ -114,8 +108,8 @@ const BY_CURRENTS = new Buff({
 });
 const BR_S1 = new Sequence({
   name: "Brant S1: By Currents and Winds",
-  updateBuffs: () => { if (flip()) applyCurrent(BY_CURRENTS, 1); },
-  afterAction: () => { if (runningAction(Intro)) applyCurrent(BY_CURRENTS, 1); },
+  atCast: { when: flip, gives: [BY_CURRENTS] },
+  atEnd: { when: onAction(Intro), gives: [BY_CURRENTS] },
 });
 
 const CourseBlast = brantAction("Outro - The Course is Set! (S2 Blast)", { node: Node.Normal, type: Type.Basic,
@@ -130,13 +124,13 @@ const COURSE_BLAST = new Buff({
 });
 const BR_S2 = new Sequence({
   name: "Brant S2: For Smiles and Cheers",
-  applyStats: () => { if (midAir() || runningAction(FSkill)) addStat(Stat.CritRate, 30); },
-  updateBuffs: () => { if (runningAction(Outro)) { queueOutro(COURSE_BLAST); queueOutro(COURSE_BLAST); } },
+  stats: [[Stat.CritRate, 30]], when: either(midAir, onAction(FSkill)),
+  atCast: { when: onAction(Outro), gives: [toNext(COURSE_BLAST), toNext(COURSE_BLAST)] },
 });
 
 const BR_S3 = new Sequence({
   name: "Brant S3: Through Storms I Sail",
-  applyStats: () => { if (runningAction(FSkill) || runningAction(AshesBlast)) addStat(Stat.MulMv, 42); },
+  stats: [[Stat.MulMv, 42]], when: () => runningAction(FSkill) || runningAction(AshesBlast),
 });
 
 const BR_S4 = new Sequence({ name: "Brant S4: To Freedom I Sing" });
@@ -155,7 +149,7 @@ const AshesBlast = brantAction("Forte - Returned from Ashes (S6 Blast)", { node:
   bullets: [{ hitFrame: 0, mv: 56661 }] });
 const BR_S6 = new Sequence({
   name: "Brant S6: All the World's a Captain's Carnevale",
-  applyStats: () => { if (midAir()) addStat(Stat.MulMv, 30); },
+  stats: [[Stat.MulMv, 30]], when: midAir,
 });
 
 const BRANT_TALENTS = new Talent({
@@ -212,13 +206,13 @@ const BRANT_RESONATOR = new Resonator({
   forteScale: [0.01, 1, 1],
   maxForte1: 10000,
 
-  combatStart: () => applyCurrent(THEATRICAL_MOMENT, 1),
+  atStart: { gives: [THEATRICAL_MOMENT] },
   updateBuffs: () => {
     if (!isHeld(INTERLUDE_APPLAUSE)) return;
     if (midAir()) revokeCurrent(INTERLUDE_APPLAUSE);
     else chainAs(MAFlip1);
   },
-  afterAction: () => { if (currentMember().position === Position.Grounded) revokeCurrent(INTERLUDE_APPLAUSE); },
+  atEnd: { when: () => currentMember().position === Position.Grounded, takes: [INTERLUDE_APPLAUSE] },
 
   stats: [[Stat.BaseHp, 11675], [Stat.BaseAtk, 375], [Stat.BaseDef, 1307.7754]],
 });

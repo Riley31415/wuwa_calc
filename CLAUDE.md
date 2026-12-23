@@ -29,6 +29,12 @@ in it. This file holds only the working rules.
 - LF newlines, not CRLF
 - no images under `tools/`: the site's go in `assets/`, a tool's working ones in `dist/`
 
+# sources
+- the source of truth is the game's code and data, read with `C:/Users/Riley/Documents/python/wuwa_extract`. wuwalab, iris,
+  and kit text (in game, encore, nanoka) are supporting sources only: never change a number to match one against the game
+- where a supporting source and the game disagree, dig until the difference is explained, then keep the game's. how each
+  is read: `docs/resonators.md` # sources
+
 # unknowns
 - how the game behaves is never a guess or a question for me: confirm it in the game's own code and data with
   `C:/Users/Riley/Documents/python/wuwa_extract` (read its `CLAUDE.md` and README first). where its docs and exports don't

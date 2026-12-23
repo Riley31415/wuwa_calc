@@ -2,10 +2,11 @@ import { Stat, Attribute, WeaponType, Type, Cast, Node, Scaling, BuffTarget, Pos
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { currentCast, onAction, runningAction, casting, currentMember, currentTeam, isActive, onCast, runningAnyOf, triggeredAction, runningBullet, queue, queueQTE, queueOn, queueOnBehindNext, cancelHits, applyCurrent, applyEnemy, stacksOf, revokeCurrent, isHeld, setStacksSelf, asSource, lostOnSwap, addBuff, addForte1, addStat, frozenStacks } from "../../engine/hooks/context.js";
+import { currentCast, onAction, runningAction, casting, currentMember, currentTeam, isActive, onCast, runningAnyOf, triggeredAction, runningBullet, queueQTE, queueOn, queueOnBehindNext, cancelHits, applyCurrent, stacksOf, revokeCurrent, isHeld, setStacksSelf, asSource, lostOnSwap, addBuff, addForte1, addStat, frozenStacks, waitedFrames, either, toEnemy } from "../../engine/hooks/context.js";
 import type { TeamMember } from "../../engine/state/member.js";
 import { Rotation } from "../../engine/def/rotation.js";
-import { DODGE, ActionGroup, Action, waitFor, DEFAULT_DODGE } from "../../engine/def/action.js";
+import type { Wait } from "../../engine/def/actiondef.js";
+import { DODGE, ActionGroup, Action, DEFAULT_DODGE } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
 import { DODGE_LACKS } from "../../engine/def/dodge.js";
 import { CLASS_TUNE_BREAK, breakWhen } from "../../engine/def/tunebreak.js";
@@ -73,19 +74,19 @@ const DC = phroAction("Movement of Life and Death", timed(FRAMES["1608008 AM_Att
 const Skill = phroAction("Whispers in a Fleeting Dream", timed(FRAMES["1608101 AM_Skill01"],
   { cast: Cast.Skill, bullets: [ { hitFrame: 10, mv: 10597, energy: 667, offtune: 2132, forte1: 1,
   updateDebuffs: () => gainNote(2) }, { hitFrame: 48, commitFrame: 18, mv: 10597, energy: 667, offtune: 2132 }, ],
-  updateBuffs: () => applyCurrent(REINCARNATE, 1) }));
+  atCast: { gives: [REINCARNATE] } }));
 
 const FBA = phroAction("Movement of Fate and Finality", timed(FRAMES["1608004 AM_AttackPro01"],
   { cast: Cast.Basic, inputPriority: 2, castPosition: Position.Grounded, holds: REINCARNATE, node: Node.Forte,
-  type: Type.Skill, updateBuffs: () => revokeCurrent(REINCARNATE), bullets: [{ hit: 1, updateDebuffs: () => gainNote(1),
+  type: Type.Skill, atCast: { takes: [REINCARNATE] }, bullets: [{ hit: 1, updateDebuffs: () => gainNote(1),
   forte1: 1 }] }));
 const FSkill = phroAction("Murmurs in a Haunting Dream", timed(FRAMES["1608102 AM_SkillPro01"],
   { cast: Cast.Skill, inputPriority: 1, castPosition: Position.Grounded, holds: REINCARNATE, node: Node.Forte,
-  updateBuffs: () => revokeCurrent(REINCARNATE), bullets: [{ hit: 1, updateDebuffs: () => gainNote(2), forte1: 1 }] }));
+  atCast: { takes: [REINCARNATE] }, bullets: [{ hit: 1, updateDebuffs: () => gainNote(2), forte1: 1 }] }));
 
 const ScarletCoda = phroAction("Scarlet Coda", timed(FRAMES["1608006 AM_Attack04Pro"],
   { cast: Cast.Heavy, inputPriority: 1, minForte1: 6, cooldown: 60 * 25, subcast: Cast.Echo, type: Type.Skill,
-  castForte1: -6, bullets: [{ hit: 11, updateDebuffs: () => applyCurrent(RESOLVING_CHORD, 1) }] }));
+  castForte1: -6, bullets: [{ hit: 11, atHit: { gives: [RESOLVING_CHORD] } }] }));
 
 const Liberation = phroAction("Waltz of Forsaken Depths", timed(FRAMES["1608301 AM_Burst01"], { cast: Cast.Liberation,
     type: null, endPosition: Position.Midair, resetForte1: true, holds: RESOLVING_CHORD, updateBuffs: () => {
@@ -103,8 +104,8 @@ const Intro = phroAction("Suite of Quietus", timed(FRAMES["1608401 AM_SkillQte"]
 const EIntro = phroAction("Suite of Immortality", timed(FRAMES["1608402 AM_SkillQte_Pro"],
   { cast: Cast.Intro, type: Type.Skill, resetForte1: true, holds: MAESTRO, updateBuffs: () => endMaestro() }));
 const BA3 = phroAction("Movement of Life and Death 3", timed(FRAMES["1608003 AM_Attack03"],
-  { cast: Cast.Basic, inputPriority: 1, after: [BA2, Intro, EIntro, DC], updateBuffs: () => applyCurrent(REINCARNATE,
-  1), bullets: [{ hit: 1, updateDebuffs: () => gainNote(1), forte1: 1 }] }));
+  { cast: Cast.Basic, inputPriority: 1, after: [BA2, Intro, EIntro, DC], atCast: { gives: [REINCARNATE] },
+    bullets: [{ hit: 1, updateDebuffs: () => gainNote(1), forte1: 1 }] }));
 const Outro = phroAction("Unfinished Piece", { cast: Cast.Outro, endSkill: 0,
   updateBuffs: () => {
     queueQTE(PHROLOVA_OUTRO);
@@ -203,7 +204,9 @@ function endsMaestro(a: Readonly<Action>): boolean {
   return true;
 }
 
-function hecateHold(next: Action): Action | null {
+const HecateWait = new Action("Hecate Hold", {
+  waits: true, updateBuffs: () => her().setStacks(ARRIVING, currentTeam().real + waitedFrames() + 1) });
+function hecateHold(next: Action): Wait | null {
   if (!her().stacksOf(MAESTRO) || !endsMaestro(next) || ((queued() >> 6) & 3) !== 3) return null;
   const team = currentTeam();
   let end = -1, toHit = "Hecate to hit";
@@ -230,9 +233,7 @@ function hecateHold(next: Action): Action | null {
   end = Math.min(end, maestroEnds);
   const introAt = Math.max(team.real, team.playsTo);
   const frames = end - introAt;
-  if (frames <= 0) return null;
-  const wait = waitFor(frames, toHit), behind = end + 1;
-  return wait.variant(wait.label, { updateBuffs: () => her().setStacks(ARRIVING, behind) });
+  return frames > 0 ? { frames, what: toHit, press: HecateWait } : null;
 }
 
 function playHecate(enhanced: number, playing: number, move: Action, behind: boolean): void {
@@ -334,20 +335,18 @@ const ACCIDENTAL = new Buff({
 });
 const PH_INHERENT_1 = new Inherent({
   name: "Inherent: Accidental",
-  updateBuffs: () => {
-    if (runningAction(Intro) || runningAction(EIntro) || casting(Cast.Echo)) applyCurrent(ACCIDENTAL, 1);
-  },
+  atCast: { when: either(onAction(Intro), onAction(EIntro), onCast(Cast.Echo)), gives: [ACCIDENTAL] },
 });
 const PH_INHERENT_2 = new Inherent({ name: "Inherent: Octet" ,
 
-  combatStart: () => { applyCurrent(AFTERSOUND, 10); },
+  atStart: { gives: [[AFTERSOUND, 10]] },
 });
 
 const PHROLOVA_OUTRO = new Buff({
   name: "Phrolova: Outro",
   duration: 60 * 14,
   stats: [[Stat.Amp, 20, Attribute.Havoc], [Stat.Amp, 25, Type.Heavy]],
-  updateBuffs: () => lostOnSwap(),
+  lostOnSwap: true,
 });
 
 const Apparition = phroAction("Hecate - Apparition of Beyond",
@@ -361,13 +360,13 @@ const PH_S1 = new Sequence({
     syncNotes(currentMember());
     addForte1(2);
   },
-  applyStats: () => { if (runningAction(FBA) || runningAction(FSkill)) addStat(Stat.MulMv, 80); },
+  stats: [[Stat.MulMv, 80]], when: onAction(FBA, FSkill),
 });
 
 const PH_S2 = new Sequence({
   name: "Phrolova S2: A Rope Tied to a Life Beyond",
   grants: [{ on: onAction(ScarletCoda), buff: AFTERSOUND, stacks: 14 }],
-  applyStats: () => { if (runningAction(ScarletCoda)) addStat(Stat.MulMv, 75); },
+  stats: [[Stat.MulMv, 75]], when: onAction(ScarletCoda),
 });
 
 const PH_S3_ATK_DOWN = new Buff({ name: "Phrolova S3: Target ATK -20%", duration: 60 * 15 });
@@ -376,7 +375,7 @@ const CADENZA_ATTACKS = new Set<Action>([NOTE_MOVES[2]!, COMMANDS[2]!]);
 const PH_S3 = new Sequence({
   name: "Phrolova S3: A Dagger to Cut Clean Obsessions",
   stats: [[Stat.Amp, 80, Type.Echo]],
-  updateDebuffs: () => { if (runningAnyOf(CADENZA_ATTACKS)) applyEnemy(PH_S3_ATK_DOWN, 1); },
+  atHit: { when: onAction(CADENZA_ATTACKS), gives: [toEnemy(PH_S3_ATK_DOWN)] },
   updateBuffs: () => {
     if (!runningAction(ScarletCoda)) return;
     let word = stacksOf(NOTES);
@@ -400,12 +399,8 @@ const PH_S5 = new Sequence({ name: "Phrolova S5: A Forked Road in Fate's Heartla
 
 const PH_S6 = new Sequence({
   name: "Phrolova S6: A Night to Depart From Eternal Rest",
-  updateBuffs: () => {
-    if (runningAction(FBA) || runningAction(FSkill)) queue(Apparition);
-  },
-  afterAction: () => {
-    if (runningAction(Apparition)) applyCurrent(AFTERSOUND, 8);
-  },
+  atCast: { when: onAction(FBA, FSkill), plays: [Apparition] },
+  atEnd: { when: onAction(Apparition), gives: [[AFTERSOUND, 8]] },
   applyStats: () => {
     if (runningAnyOf(NOTE_ATTACKS)) addStat(Stat.MulMv, 24);
     if (stacksOf(MAESTRO)) {

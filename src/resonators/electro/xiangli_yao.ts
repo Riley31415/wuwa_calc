@@ -2,7 +2,7 @@ import { Stat, Attribute, WeaponType, Type, Cast, Input, Node, Scaling, BuffTarg
 import { Buff, Talent, Inherent, Sequence, matrix } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
-import { onAction, runningAction, casting, onCast, runningAnyOf, queueOn, queueQTE, queue, applyCurrent, removeStack, setStacksSelf, addStat } from "../../engine/hooks/context.js";
+import { onAction, casting, onCast, runningAnyOf, queueOn, removeStack, setStacksSelf, toQTE, either } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { ActionGroup, Action } from "../../engine/def/action.js";
 import { ActionField } from "../../engine/def/field.js";
@@ -59,7 +59,7 @@ const USkill = xlyAction("Divergence", timed(FRAMES["1305031 AM_Attack12"],
 
 const UForte = xlyAction("Law of Reigns", timed(FRAMES["1305053 AM_Skill02_Ground_Spec"],
   { cast: Cast.Skill, inputPriority: 2, minForte2: 5, holds: INTUITION, node: Node.Forte, type: Type.Liberation,
-  updateBuffs: () => removeStack(INTUITION, 1) }));
+  atCast: { takes: [[INTUITION, 1]] } }));
 const FBA = xlyAction("Revamp", timed([FRAMES["1305044 AM_AirAttack_Start_Pro"],
   FRAMES["1305044 AM_AirAttack_End_Pro midair"]], { cast: Cast.Basic, inputPriority: 1, after: [FSkill, USkill],
   castPosition: Position.Midair, endPosition: Position.Grounded, node: Node.Forte, type: Type.Liberation,
@@ -72,7 +72,7 @@ const Intro = xlyAction("Principle", timed(FRAMES["1305081 AM_SkillQTE"], { cast
 const Outro = xlyAction("Chain Rule", {
   cast: Cast.Outro,
   // Queued once per charge
-  updateBuffs: () => { queueQTE(XLY_OUTRO); queueQTE(XLY_OUTRO); queueQTE(XLY_OUTRO); },
+  atCast: { gives: [toQTE(() => XLY_OUTRO, 3)] },
 });
 const CHAIN_RULE_FIELD = new ActionField("Xiangli Yao: Chain Rule");
 const ACTION_OUTRO_COORD = xlyAction("Outro - Chain Rule (Laser)",
@@ -127,7 +127,7 @@ const XIANGLI_YAO_RESONATOR = new Resonator({
 
 const XLY_S1 = new Sequence({
   name: "Xiangli Yao S1: Prodigy of Protégés",
-  updateBuffs: () => { if (runningAction(UForte)) queue(ConvolutionMatrices); },
+  atCast: { when: onAction(UForte), plays: [ConvolutionMatrices] },
 });
 
 const TRACES_OF_PREDECESSORS = new Buff({
@@ -137,15 +137,13 @@ const TRACES_OF_PREDECESSORS = new Buff({
 });
 const XLY_S2 = new Sequence({
   name: "Xiangli Yao S2: Traces of Predecessors",
-  updateBuffs: () => {
-    if (casting(Cast.Skill) || runningAction(Liberation)) applyCurrent(TRACES_OF_PREDECESSORS, 1);
-  },
+  atCast: { when: either(onCast(Cast.Skill), onAction(Liberation)), gives: [TRACES_OF_PREDECESSORS] },
 });
 
-const RUINS_OF_ANCIENT = new Buff({
+const RUINS_OF_ANCIENT: Buff = new Buff({
   name: "Xiangli Yao S3: Ruins of Ancient", maxStacks: 5, duration: 60 * 24,
-  applyStats: () => { if (runningAnyOf(RUINS_PAYS)) addStat(Stat.DmgBonus, 63); },
-  afterAction: () => { if (runningAnyOf(RUINS_PAYS)) removeStack(RUINS_OF_ANCIENT, 1); },
+  stats: [[Stat.DmgBonus, 63]], when: () => runningAnyOf(RUINS_PAYS),
+  atEnd: { when: () => runningAnyOf(RUINS_PAYS), takes: [[() => RUINS_OF_ANCIENT, 1]] },
 });
 const RUINS_PAYS = new Set<Action>([FSkill, Skill, USkill, UForte]);
 const XLY_S3 = new Sequence({
@@ -165,17 +163,13 @@ const XLY_S4 = new Sequence({
 
 const XLY_S5 = new Sequence({
   name: "Xiangli Yao S5: End of Stars",
-  applyStats: () => {
-    if (runningAction(ACTION_OUTRO_COORD)) addStat(Stat.MulMv, 222);
-    if (runningAction(Liberation)) addStat(Stat.MulMv, 100);
-  },
+  pays: [{ when: onAction(ACTION_OUTRO_COORD), stats: [[Stat.AddMv, 22200]] }, { when: onAction(Liberation),
+    stats: [[Stat.MulMv, 100]] }],
 });
 
 const XLY_S6 = new Sequence({
   name: "Xiangli Yao S6: Solace of the Ordinary",
-  applyStats: () => {
-    if (runningAction(UForte) || runningAction(ConvolutionMatrices)) addStat(Stat.MulMv, 76);
-  },
+  stats: [[Stat.MulMv, 76]], when: onAction(UForte, ConvolutionMatrices),
 });
 
 const XLY_SEQUENCES = [XLY_S1, XLY_S2, XLY_S3, XLY_S4, XLY_S5, XLY_S6];

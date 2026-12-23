@@ -3,7 +3,7 @@ import { Buff, Talent, Inherent, Sequence } from "../../engine/def/gear.js";
 import { Resonator } from "../../engine/def/resonator.js";
 import { Loadout, EchoLoadout } from "../../engine/def/loadout.js";
 import { coordinatedBuff } from "../../engine/hooks/buffs.js";
-import { casting, runningAction, queue, applyTeam, revokeTeam, applyEnemy, isHeld, applyCurrent, addGain, addStat } from "../../engine/hooks/context.js";
+import { casting, applyTeam, isHeld, applyCurrent, onAction, toEnemy, fromTeam, toTeam } from "../../engine/hooks/context.js";
 import { Rotation } from "../../engine/def/rotation.js";
 import { JUMP, Action, ActionGroup } from "../../engine/def/action.js";
 import { SWAPIN } from "../../engine/def/markers.js";
@@ -50,7 +50,7 @@ const DC = verinaAction("Cultivation", timed(FRAMES["1503007 AM_Attack03_Limitdo
 const Skill = verinaAction("Botany Experiment", timed(FRAMES["1503021 AM_Skill02"],
   { cast: Cast.Skill }));
 
-const STARFLOWER_CONCERTO = { updateDebuffs: () => addGain({ concerto: 1200 }) };
+const STARFLOWER_CONCERTO = { atHit: { gains: { concerto: 1200 } } };
 
 const StarflowerHeavy = verinaAction("Starflower Blooms", timed(FRAMES["1503609 AM_Skill03_End_Special"],
   { cast: Cast.Heavy, endPosition: Position.Midair, castPosition: Position.Grounded, minForte1: 1, node: Node.Forte,
@@ -70,15 +70,15 @@ const ForteMidair3 = verinaAction("Starflower Blooms 3", timed(FRAMES["1503013 A
       node: Node.Forte, bullets: [{ hit: 1, ...STARFLOWER_CONCERTO }], castForte1: -1 }));
 
 const Liberation = verinaAction("Arboreal Flourish", timed(FRAMES["1503031 AM_Burst01"], { cast: Cast.Liberation,
-  bullets: [{ at: "heal", updateDebuffs: () => applyCurrent(HEALS, 1) }],
-  updateBuffs: () => applyEnemy(PHOTOSYNTHESIS_MARK, 12) }));
+  bullets: [{ at: "heal", atHit: { gives: [HEALS] } }],
+  atCast: { gives: [toEnemy(() => PHOTOSYNTHESIS_MARK, 12)] } }));
 const PHOTOSYNTHESIS_FIELD = new ActionField("Verina: Photosynthesis Mark");
 const PhotosynthesisTick = verinaAction("Liberation - Photosynthesis Mark", {
   node: Node.Liberation, type: Type.Basic, subtype: Subtype.Coordinated, field: PHOTOSYNTHESIS_FIELD,
-  bullets: [{ hitFrame: 22, mv: 995, updateDebuffs: () => applyCurrent(HEALS, 1) }],
+  bullets: [{ hitFrame: 22, mv: 995, atHit: { gives: [HEALS] } }],
 });
 const S6Tick = PhotosynthesisTick.variant("Liberation - Photosynthesis Mark (S6)", { field: null,
-  bullets: [{ hitFrame: 32, commitFrame: 0, mv: 995, updateDebuffs: () => applyCurrent(HEALS, 1) }],
+  bullets: [{ hitFrame: 32, commitFrame: 0, mv: 995, atHit: { gives: [HEALS] } }],
 });
 
 const Intro = verinaAction("Verdant Growth", timed([FRAMES["1503401 AM_SkillQte"], FRAMES["1503402 AM_Skill03_End"]],
@@ -95,18 +95,15 @@ const Outro = verinaAction("Blossom", { cast: Cast.Outro, endSkill: 0,
 });
 const BLOSSOM_HEALS = coordinatedBuff("Verina: Blossom (heals)", 5, () => VERINA_RESONATOR, heal);
 
-const GIFT_OF_NATURE = new Buff({
+const GIFT_OF_NATURE: Buff = new Buff({
   name: "Inherent: Gift of Nature",
   duration: 60 * 20,
   stats: [[Stat.BonusAtk, 20]],
-  afterAction: () => { if (casting(Cast.Intro) && isHeld(VERINA_RESONATOR)) revokeTeam(GIFT_OF_NATURE); },
+  atEnd: { when: () => casting(Cast.Intro) && isHeld(VERINA_RESONATOR), takes: [fromTeam(() => GIFT_OF_NATURE)] },
 });
 const VR_INHERENT_1 = new Inherent({
   name: "Inherent: Gift of Nature",
-  updateBuffs: () => {
-    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(Liberation) ||
-      runningAction(Outro)) applyTeam(GIFT_OF_NATURE, 1);
-  },
+  atCast: { when: onAction(StarflowerHeavy, ForteMidair1, Liberation, Outro), gives: [toTeam(GIFT_OF_NATURE)] },
 });
 
 const VR_INHERENT_2 = new Inherent({ name: "Inherent: Grace of Life" });
@@ -122,17 +119,12 @@ const PHOTOSYNTHESIS_MARK = coordinatedBuff("Verina: Photosynthesis Mark", 12, (
 
 const VERINA_S2 = new Sequence({
   name: "Verina S2: Sprouting Reflections",
-  updateBuffs: () => {
-    if (runningAction(Skill)) addGain({ forte1: 1, concerto: 1000 });
-  },
+  atCast: { when: onAction(Skill), gains: { forte1: 1, concerto: 1000 } },
 });
 
 const VERINA_S4 = new Sequence({
   name: "Verina S4: Blossoming Embrace",
-  updateBuffs: () => {
-    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(Liberation) ||
-      runningAction(Outro)) applyTeam(S4_TEAM, 1);
-  },
+  atCast: { when: onAction(StarflowerHeavy, ForteMidair1, Liberation, Outro), gives: [toTeam(() => S4_TEAM)] },
 });
 const S4_TEAM = new Buff({
   name: "Verina S4: Blossoming Embrace", duration: 60 * 24, stats: [[Stat.DmgBonus, 15, Attribute.Spectro]],
@@ -140,14 +132,8 @@ const S4_TEAM = new Buff({
 
 const VERINA_S6 = new Sequence({
   name: "Verina S6: Joyous Harvest",
-  updateBuffs: () => {
-    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(ForteMidair2) ||
-      runningAction(ForteMidair3)) queue(S6Tick);
-  },
-  applyStats: () => {
-    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(ForteMidair2) ||
-      runningAction(ForteMidair3)) addStat(Stat.DmgBonus, 20);
-  },
+  atCast: { when: onAction(StarflowerHeavy, ForteMidair1, ForteMidair2, ForteMidair3), plays: [S6Tick] },
+  stats: [[Stat.DmgBonus, 20]], when: onAction(StarflowerHeavy, ForteMidair1, ForteMidair2, ForteMidair3),
 });
 
 const VERINA_S1 = new Sequence({ name: "Verina S1: Moment of Emergence" });
@@ -182,10 +168,7 @@ const VERINA_RESONATOR = new Resonator({
 
   tier: Rarity.FreeS0,
 
-  updateBuffs: () => {
-    if (runningAction(StarflowerHeavy) || runningAction(ForteMidair1) || runningAction(ForteMidair2) ||
-      runningAction(ForteMidair3) || runningAction(Outro)) applyCurrent(HEALS, 1);
-  },
+  atCast: { when: onAction(StarflowerHeavy, ForteMidair1, ForteMidair2, ForteMidair3, Outro), gives: [HEALS] },
 
 });
 

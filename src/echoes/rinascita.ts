@@ -2,7 +2,7 @@ import { Stat, Attribute, Type, Subtype, Cast, Scaling, BuffTarget, Position } f
 import { Buff, Sonata, Sonata2pc } from "../engine/def/gear.js";
 import { Mainslot } from "../engine/def/resonator.js";
 import { NM_TEMPEST_MEPHIS_MAINSLOT } from "./jinzhou.js";
-import { casting, hitting, currentMember, isActive, onApplied, onCast, onType, onInflict, inflicting, queue, queueOutro, stacksOfEnemy, addStat, getStat } from "../engine/hooks/context.js";
+import { hitting, currentMember, isActive, onApplied, onCast, onType, onInflict, inflicting, stacksOfEnemy, addStat, getStat, enemyHas, toNext } from "../engine/hooks/context.js";
 import { Action } from "../engine/def/action.js";
 import { AERO_EROSION, HELIACAL_EMBER, SPECTRO_FRAZZLE } from "../engine/def/status.js";
 import { InstaSummonEcho, SummonEcho, TransformEcho } from "./echo.js";
@@ -82,9 +82,7 @@ export const MIDNIGHT_VEIL_5PC = new Sonata({
   id: 12,
   name: "Midnight Veil 5pc",
   sonata2pc: MIDNIGHT_VEIL_2PC,
-  updateBuffs: () => {
-    if (casting(Cast.Outro)) { queue(MIDNIGHT_VEIL_BURST); queueOutro(MIDNIGHT_VEIL_HANDOFF); }
-  },
+  atCast: { when: onCast(Cast.Outro), gives: [toNext(MIDNIGHT_VEIL_HANDOFF)], plays: [MIDNIGHT_VEIL_BURST] },
 });
 
 export const DRAGON_OF_DIRGE_MAINSLOT = new Mainslot({
@@ -172,7 +170,7 @@ export const NM_KELPIE_MAINSLOT = new Mainslot({
   name: "Nightmare: Kelpie",
   cost: 4,
   stats: [[Stat.DmgBonus, 12, Attribute.Glacio], [Stat.DmgBonus, 12, Attribute.Aero]],
-  updateBuffs: () => { if (casting(Cast.Outro)) queue(NM_KELPIE_OUTRO); },
+  atCast: { when: onCast(Cast.Outro), plays: [() => NM_KELPIE_OUTRO] },
 });
 export const NM_KELPIE = new TransformEcho("Nightmare: Kelpie", {
   mainslot: NM_KELPIE_MAINSLOT, castPosition: Position.Grounded, endSkill: 139, blocks: { morph: 129 },
@@ -262,7 +260,7 @@ export const NM_MOURNING_AIX = new SummonEcho("Nightmare: Mourning Aix", {
   mainslot: NM_MOURNING_AIX_MAINSLOT, cooldown: 60 * 20,
   element: Attribute.Spectro, scaling: Scaling.Atk, type: Type.Echo, bullets: [{ hitFrame: 125, commitFrame: 0,
     mv: 27360, energy: 380 }],
-  applyStats: () => { if (stacksOfEnemy(SPECTRO_FRAZZLE) > 0) addStat(Stat.DmgBonus, 100); },
+  stats: [[Stat.DmgBonus, 100]], when: enemyHas(SPECTRO_FRAZZLE),
 });
 
 export const ETERNAL_RADIANCE_2PC = new Sonata2pc({ id: 11, name: "Eternal Radiance 2pc",
