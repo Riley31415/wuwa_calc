@@ -250,10 +250,7 @@ pub static SANHUA: Loadout = Loadout {
     id: 11021,
     resonator: &SANHUA_RESONATOR,
     weapons: &[&EMERALD_OF_GENESIS, &BLAZING_BRILLIANCE, &OVERTURE, &LUMINGLOSS, &FEATHER_EDGE],
-    sets: &[
-        five(&HERON_MAINSLOT, &MOONLIT_CLOUDS),
-        five(&BELL_BORNE_GEOCHELONE_MAINSLOT, &MOONLIT_CLOUDS),
-    ],
+    sets: &[five(&HERON_MAINSLOT, &MOONLIT_CLOUDS), five(&BELL_BORNE_GEOCHELONE_MAINSLOT, &MOONLIT_CLOUDS)],
     mainstats: || main_options(&[Main::CR4, Main::CD4, Main::ATK3, Main::Glacio3, Main::ATK1]),
     substats: || substats([Sub::CritDmg, Sub::CritRate, Sub::AtkPct, Sub::Skill, Sub::FlatAtk, Sub::Liberation]),
     high_substats: || {

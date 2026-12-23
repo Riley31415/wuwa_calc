@@ -57,12 +57,9 @@ impl Watch {
         self.frames.get(frame as usize).is_some_and(|f| f & bit != 0)
     }
 
-    // The frames from the input to its coming out at `f` (0: buffered), none where it doesn't.
+    // The frames from the input to its coming out at `f`, which lets it out (0: buffered), none where it doesn't.
     fn cuts_at(&self, f: i32, open: u8, available: u8, held: Option<i32>, swaps: bool) -> Option<i32> {
         let (x, target) = (self.press, self.target);
-        if f < target || !self.has(f, open) {
-            return None;
-        }
         let total = x.end_skill;
         let replay = if swaps { total } else { x.replay_where(|at| self.has(at, open)) };
         let at_replay = f == replay;
@@ -112,10 +109,15 @@ impl Watch {
             let at = self.press.replay_where(|at| self.press.opens_to(next, at));
             return (f >= at).then_some(Cut { at: f, delay: 0, breaks: false });
         }
+        let lets_out = |bit| f >= self.target && self.has(f, bit);
         if self.takes_break
+            && lets_out(BREAKS)
             && let Some(delay) = self.cuts_at(f, BREAKS, BREAKS, None, true)
         {
             return Some(Cut { at: f, delay, breaks: true });
+        }
+        if !lets_out(OPEN) {
+            return None;
         }
         let delay = self.cuts_at(f, OPEN, AVAILABLE, self.hold_from(), self.swaps)?;
         Some(Cut { at: f, delay, breaks: false })
@@ -136,7 +138,7 @@ impl Watch {
 }
 
 impl Fight {
-    pub(super) fn open_watch(&mut self, step: &Step, press: P, start: i32, row: usize) -> Option<Watch> {
+    pub(super) fn open_watch(&mut self, step: &Step, press: P, start: i32, row: usize) -> Option<Box<Watch>> {
         let owner = self.active;
         let m = &self.members[owner];
         let after = View { after: Some(press), position: press.end_position.or(m.position), opening: false };
@@ -151,7 +153,7 @@ impl Fight {
         let swaps = if next.cast == Cast::Outro { next.end_skill == 0 } else { next.pace == Pace::Background };
         let timing = step.timing.unwrap_or(Timing::Commit(0));
         let first_hit = if press.shots.is_empty() { 0 } else { press.target(Timing::Hit(1)) };
-        Some(Watch {
+        Some(Box::new(Watch {
             owner,
             press,
             next,
@@ -172,7 +174,7 @@ impl Fight {
             given: false,
             ahead: None,
             strides_to: -1,
-        })
+        }))
     }
     pub(super) fn settle_watch(&mut self) {
         let Some(mut w) = self.watch.take() else { return };
@@ -259,10 +261,13 @@ impl Fight {
             return;
         }
         let same = w.frames[now as usize] & (AVAILABLE | MASHES);
+        let no_swap = if w.next.swap_out { self.no_swap_until - w.start } else { 0 };
+        let shut_until = if w.given { w.press.blocked_until(w.next).max(no_swap) } else { NEVER };
+        let no_break_until = w.tune_break.map_or(NEVER, |tb| w.press.blocked_until(tb));
         let mut f = now + 1;
         while f < end {
-            let open = w.given && w.press.opens_to(w.next, f) && !w.swap_blocked(f, self.no_swap_until);
-            let breaks = w.tune_break.is_some_and(|tb| w.press.opens_to(tb, f));
+            let open = f >= shut_until && w.press.gives_way_to(w.next, f);
+            let breaks = f >= no_break_until && w.tune_break.is_some_and(|tb| w.press.gives_way_to(tb, f));
             w.frames.push(same | if open { OPEN } else { 0 } | if breaks { BREAKS } else { 0 });
             w.ahead = w.decide(f);
             if w.ahead.is_some() {
@@ -272,7 +277,7 @@ impl Fight {
         }
         w.strides_to = w.start + f;
     }
-    fn cut(&mut self, mut w: Watch, cut: Cut) {
+    fn cut(&mut self, mut w: Box<Watch>, cut: Cut) {
         w.frames.clear();
         self.scratch.frames = std::mem::take(&mut w.frames);
         if let Some(why) = w.problem(cut) {
@@ -283,6 +288,8 @@ impl Fight {
         let total = w.press.end_skill;
         let waited = if !swaps && !cut.breaks && cut.at > total + cut.delay { cut.at - total } else { 0 };
         let stop = cut.at - waited;
+        let into = if cut.breaks { Input::TuneBreak } else { w.next.input };
+        self.trace_cut(w.row, stop, cut.delay, into);
         let (at, held) = (w.start + stop, w.start + w.held());
         if self.plays_to == held {
             self.plays_to = at.max(if w.plays_to == held { w.start } else { w.plays_to });

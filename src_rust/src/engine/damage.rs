@@ -1,4 +1,4 @@
-use super::stats::{Row, Scaling, Stat};
+use super::stats::{Row, Scaling, Stat, floored};
 
 const DOT: f64 = 3674.0;
 const TUNE: f64 = 10027.0;
@@ -19,11 +19,30 @@ fn res_factor(res: f64) -> f64 {
     }
 }
 
+// Before the game floors it.
+pub struct Dealt {
+    plain: f64,
+    rate: f64,
+    crit: f64,
+}
+impl Dealt {
+    pub fn average(&self) -> f64 {
+        let crit = if self.rate >= 1.0 { self.crit } else { (1.0 - self.rate) + self.crit * self.rate };
+        (self.plain * crit).floor()
+    }
+    pub fn plain(&self) -> f64 {
+        self.plain.floor()
+    }
+    pub fn crit(&self) -> f64 {
+        (self.plain * self.crit).floor()
+    }
+}
 // The order of every product is the TypeScript engine's, so both round alike.
-pub fn average(scaling: Scaling, mv: f64, row: &Row) -> f64 {
+pub fn dealt(scaling: Scaling, mv: f64, row: &Row) -> Dealt {
+    let flat = |plain| Dealt { plain, rate: 0.0, crit: 1.0 };
     let stat = match scaling {
-        Scaling::None => return 0.0,
-        Scaling::Fixed => return (mv / 100.0).floor(),
+        Scaling::None => return flat(0.0),
+        Scaling::Fixed => return flat(mv / 100.0),
         Scaling::Atk => row.fold(Stat::BaseAtk),
         Scaling::Hp => row.fold(Stat::BaseHp),
         Scaling::Def => row.fold(Stat::BaseDef),
@@ -58,11 +77,10 @@ pub fn average(scaling: Scaling, mv: f64, row: &Row) -> f64 {
     } else {
         (row.pct(Stat::CritRate), row.pct(Stat::CritDmg))
     };
-    let crit = if rate >= 1.0 { crit } else { (1.0 - rate) + crit * rate };
 
     let final_mv = (mv + row.get(Stat::AddMv)) * (1.0 + row.pct(Stat::MulMv)) / 10000.0;
     let plain = final_mv
-        * stat.floor()
+        * floored(stat)
         * amp
         * bonus
         * boost
@@ -72,5 +90,5 @@ pub fn average(scaling: Scaling, mv: f64, row: &Row) -> f64 {
         * unique2
         * reduce
         * matrix;
-    (plain * crit).floor()
+    Dealt { plain, rate, crit }
 }

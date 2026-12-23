@@ -35,6 +35,8 @@ pub enum At {
     Hit(i32),
     // The next frame of a kind in the data's effects, with its amount: a bullet that deals nothing.
     Effect(Kind),
+    // One this many frames behind every other bullet, committed with it.
+    BehindEach(i32),
 }
 #[derive(Clone, Copy)]
 pub struct Bullet {
@@ -117,6 +119,8 @@ pub struct Action {
     pub subtype: Tag,
     pub scaling: Scaling,
     pub node: Node,
+    // A field left on the ground plays it.
+    pub field: bool,
     // Several where one press runs through several montages.
     pub plays: &'static [Play],
     pub bullets: &'static [Bullet],
@@ -179,6 +183,7 @@ pub const ACTION: Action = Action {
     subtype: ANY,
     scaling: Scaling::None,
     node: Node::None,
+    field: false,
     plays: &[],
     bullets: &[],
     chain_frame: None,
@@ -267,6 +272,16 @@ impl Action {
         }
         out
     }
+    // The talent it levels with: its cast's, unless the kit names another.
+    pub fn node(&self) -> Node {
+        match (self.node, self.cast) {
+            (Node::None, Cast::Basic | Cast::Heavy | Cast::DodgeCounter) => Node::Normal,
+            (Node::None, Cast::Skill) => Node::Skill,
+            (Node::None, Cast::Liberation) => Node::Liberation,
+            (Node::None, Cast::Intro) => Node::Intro,
+            (node, _) => node,
+        }
+    }
     pub fn root(&'static self) -> &'static Action {
         let mut a = self;
         while let Some(of) = a.form_of {
@@ -302,6 +317,8 @@ pub struct Shot {
 pub struct Press {
     pub action: &'static Action,
     pub name: String,
+    // Those its own gear has something to run in.
+    pub phases: u32,
     pub cast: Cast,
     pub shots: Vec<Shot>,
     // The last commit: a cut from here on loses no bullet.
@@ -410,7 +427,7 @@ impl Press {
                 _ => {}
             }
         }
-        if a.cast == Cast::Outro && casts[1] == 0.0 {
+        if a.cast == Cast::Outro && !a.casts.iter().any(|&(kind, _)| kind == Kind::Concerto) {
             casts[1] = -FULL_CONCERTO;
         }
 
@@ -442,10 +459,8 @@ impl Press {
         } else {
             a.after_casts
         };
-        let chain_bound = !a.after.is_empty()
-            || !after_casts.is_empty()
-            || !a.not_after.is_empty()
-            || a.cast_position.is_some();
+        let chain_bound =
+            !a.after.is_empty() || !after_casts.is_empty() || !a.not_after.is_empty() || a.cast_position.is_some();
         let swap_out = a.cast == Cast::Outro || input == Input::SwapOut;
         let recharge = a.cooldown.or(first.and_then(|p| p.cooldown)).filter(|&n| n > 0).map(|frames| Recharge {
             key: a.root() as *const Action as usize,
@@ -464,6 +479,7 @@ impl Press {
             || input == Input::None && (a.cast != Cast::None || !shots.is_empty());
         Press {
             action: a,
+            phases: a.gear.phases_used(),
             name: Self::name(a, midair_basic),
             cast: a.cast,
             cut_frame: shots.iter().map(|s| s.commit).fold(0, i32::max),
@@ -557,6 +573,7 @@ impl Press {
         let mut used: Vec<Kind> = Vec::new();
         for b in a.bullets {
             let own = match b.at {
+                At::BehindEach(_) => continue,
                 At::Hit(n) => &mut shots[if n > 0 { n as usize - 1 } else { (data as i32 + n) as usize }],
                 At::Frame(frame) => {
                     let tags = word(b.element, b.kind, b.subtype);
@@ -581,6 +598,18 @@ impl Press {
             (own.at_hit, own.on_hit, own.every_hit) = (b.at_hit, b.on_hit, b.every_hit);
         }
         shots.sort_by_key(|s| s.at);
+        for b in a.bullets {
+            let At::BehindEach(frames) = b.at else { continue };
+            let tags = word(b.element, b.kind, b.subtype);
+            let behind = |s: &Shot| Shot {
+                at_hit: b.at_hit,
+                on_hit: b.on_hit,
+                every_hit: b.every_hit,
+                ..shot(s.at + frames, s.commit, b.mv.unwrap_or(0.0), gives(b.gives), tags)
+            };
+            shots = shots.into_iter().flat_map(|s| [behind(&s), s].into_iter().rev()).collect();
+            shots.sort_by_key(|s| s.at);
+        }
         shots
     }
 
@@ -632,9 +661,9 @@ impl Press {
         out
     }
     pub fn opens_to(&self, next: &Press, frame: i32) -> bool {
-        if frame < self.blocked_until(next) {
-            return false;
-        }
+        frame >= self.blocked_until(next) && self.gives_way_to(next, frame)
+    }
+    pub fn gives_way_to(&self, next: &Press, frame: i32) -> bool {
         let cuts = next.input != Input::None && !next.swap_out;
         let Some(cast) = next.cast_priority.filter(|_| cuts) else { return true };
         if self.end_skill != 0 && frame >= self.end_skill {

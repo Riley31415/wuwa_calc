@@ -1,5 +1,6 @@
 use super::action::{ACTION, Action, Bar, Need, P, Pace, Timing};
 use super::fight::{Fight, Part, Wait};
+use super::gear::G;
 use super::stats::*;
 use super::valid::View;
 
@@ -60,6 +61,8 @@ pub struct Step {
     pub row: Option<usize>,
     pub away: bool,
     pub triggered: bool,
+    // The gear whose hook asked for it.
+    pub gear: Option<G>,
 }
 pub const STEP: Step = Step {
     does: Does::Dodge,
@@ -79,13 +82,14 @@ pub const STEP: Step = Step {
     row: None,
     away: false,
     triggered: false,
+    gear: None,
 };
 impl Step {
     pub fn wait(wait: Wait, at: Option<i32>) -> Step {
         Step { does: Does::Wait(wait), at, ..STEP }
     }
-    pub fn hooked(does: Does, who: usize, at: i32) -> Step {
-        Step { does, who: Some(who), by: By::Hook, at: Some(at), ..STEP }
+    pub fn hooked(does: Does, who: usize, at: i32, gear: G) -> Step {
+        Step { does, who: Some(who), by: By::Hook, at: Some(at), gear: Some(gear), ..STEP }
     }
     pub fn written(&self) -> bool {
         self.by == By::Rotation && self.who.is_none()

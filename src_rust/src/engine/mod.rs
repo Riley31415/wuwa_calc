@@ -20,6 +20,7 @@ pub mod stats;
 pub mod status;
 pub mod steps;
 pub mod ticks;
+pub mod trace;
 pub mod tunebreak;
 pub mod unison;
 pub mod valid;

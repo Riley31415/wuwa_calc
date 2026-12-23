@@ -12,6 +12,7 @@ use super::stamina::Stamina;
 use super::stats::*;
 use super::steps::{Does, Steps, WAIT};
 use super::ticks::Ticked;
+use super::trace::Trace;
 use super::tunebreak::Placed;
 use super::watch::Watch;
 
@@ -87,6 +88,8 @@ pub struct Timed {
     // Its press plays on behind whoever swapped in.
     pub behind: bool,
     pub cast_at: i32,
+    // The gear whose hook asked for it.
+    pub by: Option<G>,
 }
 // Set to play behind the next press, moved by the motion stop that one makes.
 #[derive(Clone, Copy)]
@@ -94,6 +97,7 @@ pub struct Behind {
     pub action: &'static Action,
     pub who: usize,
     pub at: i32,
+    pub by: G,
 }
 #[derive(Clone, Copy)]
 pub struct Handoff {
@@ -119,6 +123,8 @@ pub struct Damage {
     pub row: usize,
     pub who: usize,
     pub avg: f64,
+    // Where what it comes to on each of their other builds starts in `Fight::rated`.
+    pub rated: usize,
 }
 
 pub struct Member {
@@ -148,6 +154,9 @@ pub struct Member {
     pub stats: Vec<StatLine>,
     // Those and what constant gear pays, by the tags of the hit.
     pub constants: Vec<Row>,
+    // Other stats to rate every hit on, which play the same fight, and what they change by those tags.
+    pub others: Vec<Vec<StatLine>>,
+    pub changes: Vec<(u32, Vec<Row>)>,
 }
 impl Member {
     pub fn new(resonator: &'static Resonator, moves: &'static Moves, stats: Vec<StatLine>) -> Member {
@@ -173,6 +182,8 @@ impl Member {
             er: Default::default(),
             stats,
             constants: Vec::new(),
+            others: Vec::new(),
+            changes: Vec::new(),
         }
     }
     pub fn stands_at(&self, real: i32) -> bool {
@@ -218,7 +229,10 @@ pub struct Fight {
     pub timed: Vec<Timed>,
     pub steps: Steps,
     pub rows: Vec<Played>,
+    // Those pressed after the frame the fight ends on.
+    pub past_end: std::ops::Range<usize>,
     pub damage: Vec<Damage>,
+    pub rated: Vec<f64>,
     pub section: usize,
     pub offtune: f64,
     pub stamina: Stamina,
@@ -228,6 +242,7 @@ pub struct Fight {
     pub(super) behind: Vec<Behind>,
     pub stop: Option<Stop>,
     pub log: Option<Vec<String>>,
+    pub trace: Option<Box<Trace>>,
 
     // Whose turn it is, who holds the field, who pressed last.
     pub active: usize,
@@ -237,7 +252,7 @@ pub struct Fight {
     pub last_own: Option<usize>,
     pub swap_paid: bool,
     pub break_cut: bool,
-    pub(super) watch: Option<Watch>,
+    pub(super) watch: Option<Box<Watch>>,
     pub wait_cut: Option<(Wait, i32)>,
     // How much later the last press's motion stop left everybody off field.
     pub(super) shifted: i32,
@@ -251,7 +266,7 @@ pub struct Fight {
     pub to_opener: bool,
     pub(super) handoff: Option<Handoff>,
     // Which visit came after which, where a double Intro makes that more than going round the team.
-    pub successors: Option<Vec<(&'static Chain, usize)>>,
+    pub successors: Option<Successors>,
     pub successor_missed: bool,
     pub placed: Option<Placed>,
 
@@ -275,15 +290,18 @@ pub struct Fight {
     pub gaining: bool,
     pub in_hit: bool,
     // Each on a member, or on whoever holds the field.
-    pub queued: Vec<(Does, Option<usize>)>,
+    pub queued: Vec<(Does, Option<usize>, Option<G>)>,
     pub(super) scratch: Scratch,
     inflicted: Vec<Count>,
     consumed: Vec<Count>,
     // How much each gear lets the enemy hold of another past its own cap.
     raises: Vec<(G, &'static str, i32)>,
     source: Vec<u8>,
+    // The echoes each record a holder has counts as cast.
+    echoes: Vec<(usize, G, &'static Action)>,
 }
 const NOBODY: u8 = u8::MAX;
+pub type Successors = Vec<(&'static Chain, usize)>;
 
 impl Fight {
     pub fn new(members: Vec<Member>) -> Fight {
@@ -298,7 +316,9 @@ impl Fight {
             timed: Vec::new(),
             steps: Steps::default(),
             rows: Vec::with_capacity(256),
+            past_end: 0..0,
             damage: Vec::with_capacity(512),
+            rated: Vec::new(),
             section: 0,
             offtune: 0.0,
             stamina: Stamina::new(),
@@ -308,6 +328,7 @@ impl Fight {
             behind: Vec::new(),
             stop: None,
             log: None,
+            trace: None,
             active: 0,
             on_field: Some(0),
             presser: None,
@@ -351,6 +372,7 @@ impl Fight {
             consumed: Vec::new(),
             raises: Vec::new(),
             source: Vec::new(),
+            echoes: Vec::new(),
         }
     }
     pub fn team(&self) -> usize {
@@ -362,7 +384,9 @@ impl Fight {
     // Worn from the start: a member's as themselves, the enemy's as the first of the team.
     pub fn equip(&mut self, on: usize, gear: G) {
         self.who = if on < self.team() { on } else { 0 };
+        self.trace_worn(on, gear);
         self.apply_on(on, gear, 1);
+        self.source[gear.index()] = on as u8;
         self.gear = gear;
         gear.start(self);
         self.gear = &NOTHING;
@@ -407,9 +431,13 @@ impl Fight {
     pub fn last_hit(&self) -> bool {
         self.bullet.is_some() && (self.part == Part::Whole || self.rows[self.row].pending <= 1)
     }
+    // The frames the running part holds the clock when nothing cuts it: its own, and those past its end.
+    pub(super) fn cast_cost(&self) -> (i32, i32) {
+        if self.part == Part::Cast && self.press.casts_instantly() { (0, 0) } else { self.press.cost(None) }
+    }
     // Whether the running cast holds the clock at all.
     pub fn takes_time(&self) -> bool {
-        let (own, past) = self.press.cost(None);
+        let (own, past) = self.cast_cost();
         own + past > self.press.timestop.1.max(self.clock.frozen_within(self.clock.real, NEVER))
     }
     // Whether whoever acts holds the field.
@@ -439,7 +467,9 @@ impl Fight {
         self.me().forte[bar - 1]
     }
     pub fn set_forte(&mut self, bar: usize, to: f64) {
+        let was = self.traced_bars();
         self.members[self.who].forte[bar - 1] = to;
+        self.trace_loose(was);
     }
     pub fn add_stamina(&mut self, n: f64) {
         self.stamina.add(self.clock.game, n);
@@ -490,6 +520,9 @@ impl Fight {
     pub fn applied_by(&self, gear: G, who: usize) -> i32 {
         total(&self.inflicted, |c| c.by == who && std::ptr::eq(c.gear, gear))
     }
+    pub(super) fn put_up(&self) -> impl Iterator<Item = G> {
+        self.inflicted.iter().map(|c| c.gear)
+    }
     pub fn consumed_any(&self) -> i32 {
         total(&self.consumed, |_| true)
     }
@@ -502,7 +535,8 @@ impl Fight {
     }
 
     fn raiser(&self) -> &'static str {
-        if std::ptr::eq(self.gear, &NOTHING) { &self.press.name } else { self.gear.name }
+        let own = std::ptr::eq(self.gear, &self.press.action.gear);
+        if own { &self.press.name } else { self.gear.name }
     }
     // Each gear once, by its name.
     pub fn raise_max(&mut self, gear: G, n: i32) {
@@ -615,6 +649,27 @@ impl Fight {
     pub fn revoke(&mut self, gear: G) {
         self.revoke_on(self.who, gear);
     }
+    // Whether the running echo is not in that record of theirs yet: it is from here on, while they hold the record.
+    pub fn first_echo_on(&mut self, on: usize, record: G) -> bool {
+        if self.stacks_on(on, record) == 0 {
+            self.echoes.retain(|e| e.0 != on || !std::ptr::eq(e.1, record));
+            self.apply_on(on, record, 1);
+        }
+        // Every press of a multi-press echo is that one echo, and a kit's own counts by its press.
+        let cast = self.press.action.root();
+        let same = |of: &'static Action| match (of.mainslot, cast.mainslot) {
+            (Some(of), Some(cast)) => std::ptr::eq(of, cast),
+            _ => std::ptr::eq(of, cast),
+        };
+        let first = !self.echoes.iter().any(|e| e.0 == on && std::ptr::eq(e.1, record) && same(e.2));
+        if first {
+            self.echoes.push((on, record, cast));
+        }
+        first
+    }
+    pub fn first_echo(&mut self, record: G) -> bool {
+        self.first_echo_on(self.who, record)
+    }
     pub fn remove_on(&mut self, on: usize, gear: G, n: i32) {
         let left = self.stacks_on(on, gear) - n;
         if left <= 0 {
@@ -692,7 +747,7 @@ impl Fight {
     pub fn queue_on(&mut self, who: usize, action: &'static Action) {
         match self.tick_at {
             Some(at) => self.schedule(at, Due::Play(action.press(), Part::Whole), who),
-            None => self.queued.push((Does::Press(action), Some(who))),
+            None => self.queued.push((Does::Press(action), Some(who), Some(self.gear))),
         }
     }
     // So many frames after its cast, or after the tick that asks.
@@ -701,10 +756,10 @@ impl Fight {
     }
     // On whoever holds the field once the last press is done.
     pub fn queue_on_field(&mut self, action: &'static Action) {
-        self.queued.push((Does::Press(action), None));
+        self.queued.push((Does::Press(action), None, Some(self.gear)));
     }
     pub fn queue_behind_next(&mut self, who: usize, action: &'static Action) {
-        self.behind.push(Behind { action, who, at: self.tick_at.unwrap_or(self.cast_at) });
+        self.behind.push(Behind { action, who, at: self.tick_at.unwrap_or(self.cast_at), by: self.gear });
     }
     // Runs as this resonator: at once, or as a moment of its own where a tick asks.
     pub fn do_as(&mut self, who: usize, hook: Hook) {
@@ -758,7 +813,18 @@ impl Fight {
     }
 
     pub(super) fn schedule(&mut self, due: i32, does: Due, who: usize) {
-        self.insert(Timed { due, does, who, row: None, away: false, triggered: false, behind: false, cast_at: due });
+        let by = Some(self.gear);
+        self.insert(Timed {
+            due,
+            does,
+            who,
+            row: None,
+            away: false,
+            triggered: false,
+            behind: false,
+            cast_at: due,
+            by,
+        });
     }
     pub(super) fn insert(&mut self, timed: Timed) {
         let at = self.timed.partition_point(|t| t.due <= timed.due);

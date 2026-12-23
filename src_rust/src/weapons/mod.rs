@@ -1,5 +1,9 @@
 pub mod battlepass;
+pub mod broadblade;
+pub mod gauntlet;
+pub mod pistol;
 pub mod rectifier;
+mod shared;
 pub mod standard;
 pub mod sword;
 

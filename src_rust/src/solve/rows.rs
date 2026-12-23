@@ -1,0 +1,321 @@
+use std::collections::{HashMap, HashSet};
+
+use super::filters::Axis;
+use super::loadout::Pick;
+use super::search::{Failed, Picks, Search, Short, fitted, product, with_rotations};
+use super::team::{Run, run_team};
+use crate::engine::stats::Rarity;
+
+pub struct Row {
+    pub picks: Picks,
+    pub run: Result<Run, String>,
+    // Who it leaves short, and of what.
+    pub warning: Option<String>,
+}
+#[derive(Default)]
+pub struct Solved {
+    pub best: Picks,
+    pub rows: Vec<Row>,
+    // Not listed: what the listed ones are measured against.
+    pub hidden: Vec<Row>,
+}
+type Tried<T> = Result<T, Failed>;
+// Two builds alike but for their mainstats, rotation and Matrix are one row.
+type Listed = Vec<(usize, usize, usize, usize, bool)>;
+
+fn listed(picks: &[Pick]) -> Listed {
+    picks.iter().map(|p| (p.weapon, p.set, p.sequence, p.refinement, p.high_subs)).collect()
+}
+fn replaced(picks: &[Pick], who: usize, pick: Pick) -> Picks {
+    picks.iter().enumerate().map(|(i, &p)| if i == who { pick } else { p }).collect()
+}
+
+struct Rows<'a, 'b> {
+    search: &'a mut Search<'b>,
+    best: Picks,
+    // The rotations that suit the best build at other sequences.
+    rotations: HashMap<Vec<usize>, Vec<usize>>,
+    rows: Vec<Picks>,
+    hidden: Vec<Picks>,
+}
+
+// A team's best build, unless it is known, and every other build it was asked to be compared with.
+pub fn solve(search: &mut Search, known: Option<Picks>, listed: bool, progress: &mut dyn FnMut(f64)) -> Solved {
+    let found = match known {
+        Some(best) => Ok(Some(best)),
+        None => search.best().and_then(|best| match best {
+            Some(best) => refused(search, best, listed),
+            None => Ok(None),
+        }),
+    };
+    let rows = found.and_then(|best| match best {
+        Some(best) => all_rows(search, best, &mut |share| progress(share / 2.0)).map(Some),
+        None => Ok(None),
+    });
+    let (best, rows, hidden) = match rows {
+        Ok(Some(rows)) => (rows.best, rows.rows, rows.hidden),
+        Ok(None) => return Solved::default(),
+        Err(failed) => {
+            let best = failed.on.unwrap_or_else(|| search.first_builds());
+            let row = Row { picks: best.clone(), run: Err(failed.why), warning: None };
+            return Solved { best, rows: vec![row], hidden: Vec::new() };
+        }
+    };
+    let all = rows.len() as f64;
+    let played = |picks: Picks| {
+        let run = run_team(&search.builds(&picks), false);
+        let warning = run.as_ref().ok().and_then(|run| warning(search, &picks, run));
+        Row { picks, run, warning }
+    };
+    let rows = rows.into_iter().enumerate().map(|(i, picks)| {
+        progress(0.5 + i as f64 / 2.0 / all);
+        played(picks)
+    });
+    let rows = rows.collect();
+    Solved { best, rows, hidden: hidden.into_iter().map(played).collect() }
+}
+
+fn warning(search: &Search, picks: &[Pick], run: &Run) -> Option<String> {
+    picks.iter().enumerate().find_map(|(i, &p)| {
+        let of = search.team[i].of;
+        let (name, mainstats) = (of.resonator.name, of.mainstat_name(p.mainstat));
+        search.short(i, p, run.er[i].1).map(|short| match short {
+            Short::CritRate => format!("{name} on {mainstats} shows under their {}% Crit Rate", of.min_crit_rate),
+            Short::Energy => {
+                let most = p.spread(of).most();
+                format!("{name} on {mainstats} cannot fill their Energy bar using {most} ER rolls.")
+            }
+        })
+    })
+}
+// A best build that still leaves somebody short is an error, or no build where the team was never listed by name.
+fn refused(search: &mut Search, best: Picks, listed: bool) -> Tried<Option<Picks>> {
+    let run = search.fought(&best)?;
+    let short = (0..best.len()).find_map(|i| search.short(i, best[i], run.run.er[i].1).map(|short| (i, short)));
+    let Some((i, short)) = short else { return Ok(Some(best)) };
+    let (of, pick) = (search.team[i].of, best[i]);
+    let built = search.team.iter().zip(&best).map(|(m, p)| {
+        let weapon = m.of.weapons[p.weapon][p.refinement].gear.name;
+        format!("{} s{}r{} {weapon}", m.of.resonator.name, p.sequence, p.refinement + 1)
+    });
+    let built = built.collect::<Vec<_>>().join(", ");
+    let name = of.resonator.name;
+    let why = match short {
+        Short::CritRate => format!(
+            "{name} ({built}) cannot reach their {}% Crit Rate: no weapon, echo and main stat on their list shows that \
+             much on the character screen",
+            of.min_crit_rate
+        ),
+        Short::Energy if !listed => return Ok(None),
+        Short::Energy => {
+            let asked =
+                if of.min_er > 0.0 { format!(" (their kit asks for {}% at least)", of.min_er) } else { String::new() };
+            format!(
+                "{name} ({built}) cannot fill their Energy bar{asked}: {} ER rolls wanted on {}, {} is all a spread \
+                 carries",
+                pick.er_rolls(of, run.run.er[i].1),
+                of.mainstat_name(pick.mainstat),
+                pick.spread(of).most()
+            )
+        }
+    };
+    Err(Failed { why, on: Some(best) })
+}
+
+fn all_rows<'a, 'b>(search: &'a mut Search<'b>, best: Picks, progress: &mut dyn FnMut(f64)) -> Tried<Rows<'a, 'b>> {
+    let compared = search.compared.iter().any(|c| c.any());
+    let mut rows = Rows { search, best, rotations: HashMap::new(), rows: Vec::new(), hidden: Vec::new() };
+    let options: Vec<Picks> = (0..rows.best.len()).map(|i| rows.options(i)).collect();
+    let mut builds: Vec<Picks> = Vec::new();
+    let mut seen = HashSet::new();
+    for picks in product(&options) {
+        let picks = rows.rerotated(&picks)?;
+        if seen.insert(listed(&picks)) {
+            builds.push(picks);
+        }
+    }
+    let mut twins = HashSet::new();
+    for (i, build) in builds.iter().enumerate() {
+        progress(i as f64 / builds.len() as f64);
+        let own = if compared { rows.own_echoes(build)? } else { build.clone() };
+        let settled = rows.settled(&own)?;
+        for twin in rows.twins(&settled) {
+            let twin = rows.rerotated(&twin)?;
+            if twins.insert(listed(&twin)) {
+                let twin = rows.settled(&twin)?;
+                rows.hidden.push(twin);
+            }
+        }
+        rows.list(&settled)?;
+    }
+    Ok(rows)
+}
+
+impl Rows<'_, '_> {
+    fn compares(&self, axis: Axis, who: usize, pick: Pick) -> bool {
+        self.search.compared[who].compares(axis, self.search.team[who].of, pick)
+    }
+    // Who the search picks an axis for, as nobody asked to compare it on their build.
+    fn closed(&self, axis: Axis, picks: &[Pick]) -> Vec<usize> {
+        (0..picks.len()).filter(|&i| !self.compares(axis, i, picks[i])).collect()
+    }
+    fn settled(&mut self, picks: &[Pick]) -> Tried<Picks> {
+        let closed = self.closed(Axis::Mainstats, picks);
+        if closed.is_empty() { Ok(picks.to_vec()) } else { self.search.settled(picks, &closed) }
+    }
+
+    // Everything a member is listed on, their mainstats aside.
+    fn options(&self, who: usize) -> Picks {
+        let (of, home, asked) = (self.search.team[who].of, self.best[who], &self.search.compared[who]);
+        let shown = asked.ranks(of);
+        let weapons = if asked.open(Axis::Weapons) { (0..of.weapons.len()).collect() } else { vec![home.weapon] };
+        let sequences =
+            if asked.open(Axis::Sequences) { asked.sequences(of, self.search.cost, true) } else { vec![home.sequence] };
+        let mut builds: Vec<Pick> = Vec::new();
+        let mut others: Vec<usize> = Vec::new();
+        for (w, ..) in &shown {
+            if !weapons.contains(w) && !others.contains(w) {
+                others.push(*w);
+            }
+        }
+        for &weapon in weapons.iter().chain(&others) {
+            let ranks = of.weapons[weapon].len();
+            for &sequence in &sequences {
+                let at = Pick { weapon, sequence, refinement: home.refinement.min(ranks - 1), ..home };
+                let mut listed: Vec<usize> = if self.compares(Axis::Refinements, who, at) {
+                    (0..ranks).collect()
+                } else {
+                    let own = weapons.contains(&weapon).then_some(at.refinement);
+                    let named = shown.iter().filter(|(w, _, s)| (*w, *s) == (weapon, sequence)).map(|(_, r, _)| *r);
+                    own.into_iter().chain(named).collect()
+                };
+                listed.sort_unstable();
+                listed.dedup();
+                builds.extend(listed.into_iter().map(|refinement| Pick { refinement, ..at }));
+            }
+        }
+        if !asked.open(Axis::Sequences) {
+            let playable = |s: usize| s != home.sequence && (of.min_sequence()..=of.sequences.len()).contains(&s);
+            let named = shown.iter().filter(|(.., s)| playable(*s));
+            builds.extend(named.map(|&(weapon, refinement, sequence)| Pick { weapon, refinement, sequence, ..home }));
+        }
+        let mut out = Vec::new();
+        for at in builds {
+            let sets = if self.compares(Axis::Echoes, who, at) { self.search.sets(who) } else { vec![home.set] };
+            let high = if asked.open(Axis::Substats) { vec![false, true] } else { vec![home.high_subs] };
+            for set in sets {
+                out.extend(high.iter().map(|&high_subs| fitted(of, Pick { set, high_subs, ..at })));
+            }
+        }
+        out
+    }
+
+    // On the best build's rotations, or at other sequences on those that suit it there.
+    fn rerotated(&mut self, picks: &[Pick]) -> Tried<Picks> {
+        let levels = |picks: &[Pick]| picks.iter().map(|p| p.sequence).collect::<Vec<_>>();
+        let rotations = |picks: &[Pick]| picks.iter().map(|p| p.rotation).collect::<Vec<_>>();
+        let at = levels(picks);
+        if at == levels(&self.best) {
+            return Ok(with_rotations(picks, &rotations(&self.best)));
+        }
+        if !self.rotations.contains_key(&at) {
+            let mut options = self.search.rotations(picks);
+            let suited = if options.len() > 1 {
+                let on_sets = |i: usize| {
+                    let (of, pick) = (self.search.team[i].of, Pick { sequence: at[i], ..self.best[i] });
+                    self.search.sets(i).into_iter().map(|set| fitted(of, Pick { set, ..pick })).collect()
+                };
+                let trials = product(&(0..picks.len()).map(on_sets).collect::<Vec<Picks>>());
+                rotations(&self.search.best_gear(trials)?)
+            } else {
+                options.pop().unwrap_or_else(|| rotations(picks))
+            };
+            self.rotations.insert(at.clone(), suited);
+        }
+        Ok(with_rotations(picks, &self.rotations[&at]))
+    }
+
+    // Each member who doesn't compare echoes on the set that suits this very build.
+    fn own_echoes(&mut self, picks: &[Pick]) -> Tried<Picks> {
+        let mut out = picks.to_vec();
+        for who in self.closed(Axis::Echoes, picks) {
+            let sets = self.search.sets(who);
+            if sets.len() < 2 {
+                continue;
+            }
+            let home = out[who];
+            let incumbent = self.settled(&out)?;
+            let mut most = self.search.fought(&incumbent)?.damage(&incumbent);
+            let mut winner = home;
+            for set in sets.into_iter().filter(|&set| set != home.set) {
+                let trial = replaced(&out, who, fitted(self.search.team[who].of, Pick { set, ..home }));
+                let trial = self.settled(&trial)?;
+                let damage = self.search.fought(&trial)?.damage(&trial);
+                if damage > most {
+                    (most, winner) = (damage, trial[who]);
+                }
+                self.hidden.push(trial);
+            }
+            self.hidden.push(incumbent);
+            out[who] = winner;
+        }
+        Ok(out)
+    }
+
+    // What each compared axis is measured from, in this build's own sets.
+    fn twins(&self, picks: &[Pick]) -> Vec<Picks> {
+        let mut out = Vec::new();
+        for (who, &p) in picks.iter().enumerate() {
+            let (of, asked) = (self.search.team[who].of, &self.search.compared[who]);
+            let mut twin = |pick: Pick| out.push(replaced(picks, who, pick));
+            let ranked = asked.uses(Axis::Refinements);
+            if asked.open(Axis::Sequences) {
+                let first = asked.sequences(of, self.search.cost, true)[0];
+                if p.sequence != first {
+                    twin(Pick { sequence: first, ..p });
+                }
+            }
+            if ranked && p.refinement != 0 {
+                twin(Pick { refinement: 0, ..p });
+            }
+            if asked.open(Axis::Weapons) {
+                let free = |&w: &usize| w != p.weapon && of.weapons[w][0].tier != Rarity::Limited;
+                for weapon in (0..of.weapons.len()).filter(free) {
+                    let refinement = if ranked { 0 } else { p.refinement.min(of.weapons[weapon].len() - 1) };
+                    twin(Pick { weapon, refinement, ..p });
+                }
+            }
+            if asked.open(Axis::Substats) && p.high_subs {
+                twin(Pick { high_subs: false, ..p });
+            }
+        }
+        out
+    }
+
+    // A build, on each of the mainstats that are compared, the best first.
+    fn list(&mut self, picks: &[Pick]) -> Tried<()> {
+        let compared: Vec<usize> = (0..picks.len()).filter(|&i| self.compares(Axis::Mainstats, i, picks[i])).collect();
+        if compared.is_empty() {
+            self.rows.push(picks.to_vec());
+            return Ok(());
+        }
+        let fought = self.search.fought(picks)?;
+        let on = |(i, &p): (usize, &Pick)| match compared.contains(&i) {
+            true => self.search.ranked(i, p, &fought).into_iter().map(|mainstat| Pick { mainstat, ..p }).collect(),
+            false => vec![p],
+        };
+        self.rows.extend(product(&picks.iter().enumerate().map(on).collect::<Vec<Picks>>()));
+        Ok(())
+    }
+}
+impl Search<'_> {
+    // What the cost buys everybody, on their first set.
+    fn first_builds(&self) -> Picks {
+        let first = |i: usize| {
+            let of = self.team[i].of;
+            let holds = !self.cost.main_only || self.team[i].main_dps;
+            self.bought(i, self.cost.weapon(of, holds), self.sets(i).first().copied().unwrap_or(0), holds)
+        };
+        (0..self.team.len()).map(first).collect()
+    }
+}

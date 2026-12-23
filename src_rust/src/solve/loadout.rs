@@ -1,13 +1,15 @@
+use super::team::Build;
 use crate::echoes::mainstats::Main;
 use crate::echoes::substats::Spread;
 use crate::engine::made::Made;
 use crate::engine::prelude::*;
+use crate::engine::trace::Worn;
 
 // Its main echo, how many pieces of each sonata go with it, and who has to be on the team for it.
 pub struct EchoSet {
     pub mainslot: &'static Mainslot,
     pub worn: [(&'static Sonata, i32); 3],
-    pub requires: &'static [u32],
+    pub requires: &'static [&'static Resonator],
 }
 static NO_SONATA: Sonata = SONATA;
 pub const NO_SET: (&Sonata, i32) = (&NO_SONATA, 0);
@@ -18,17 +20,25 @@ pub const fn mixed(mainslot: &'static Mainslot, worn: [(&'static Sonata, i32); 3
     EchoSet { mainslot, worn, requires: &[] }
 }
 impl EchoSet {
-    pub const fn requires(self, requires: &'static [u32]) -> EchoSet {
+    pub const fn requires(self, requires: &'static [&'static Resonator]) -> EchoSet {
         EchoSet { requires, ..self }
     }
+    pub fn fits(&self, team: &[Build]) -> bool {
+        self.requires.is_empty()
+            || team.iter().any(|(of, _)| self.requires.iter().any(|r| std::ptr::eq(*r, of.resonator)))
+    }
+    // Whether these mainstats leave its main echo a place, and it has as many 4-cost echoes as they take.
+    pub fn takes(&self, mains: &[Main]) -> bool {
+        let mut fours: Vec<_> =
+            self.worn.iter().flat_map(|(sonata, _)| sonata.echoes).filter(|e| e.cost == 4).collect();
+        fours.sort_by_key(|&&e| std::ptr::from_ref(e));
+        fours.dedup_by_key(|&mut &e| std::ptr::from_ref(e));
+        mains.is_empty()
+            || mains.iter().any(|m| m.cost() == self.mainslot.cost)
+                && mains.iter().filter(|m| m.cost() == 4).count() <= fours.len()
+    }
     pub fn pieces(&self) -> impl Iterator<Item = G> {
-        self.worn.iter().flat_map(|&(sonata, count)| match count {
-            5 => vec![&sonata.five, &sonata.two],
-            3 => vec![&sonata.three],
-            2 => vec![&sonata.two],
-            1 => vec![&sonata.one],
-            _ => vec![],
-        })
+        self.worn.iter().flat_map(|&(sonata, n)| sonata.at(n).into_iter().chain((n == 5).then_some(&sonata.two)))
     }
 }
 pub struct Loadout {
@@ -47,6 +57,8 @@ pub struct Loadout {
     pub mode: Option<G>,
     pub min_er: f64,
     pub min_crit_rate: f64,
+    // Below this sequence, where the Tune Breaks land is worth a search.
+    pub times_breaks_below: usize,
     pub made: Made<Kit>,
 }
 static NOBODY: Resonator = RESONATOR;
@@ -63,12 +75,15 @@ pub const LOADOUT: Loadout = Loadout {
     mode: None,
     min_er: 0.0,
     min_crit_rate: 0.0,
+    times_breaks_below: 0,
     made: Made::new(),
 };
 
 // A loadout worked out once for every fight.
 pub struct Kit {
     pub mainstats: Vec<Vec<Main>>,
+    // From here on they are only for who can't fill their Energy on the others: they give up a 3-cost or two to ER.
+    pub fallbacks: usize,
     pub substats: Spread,
     pub high_substats: Spread,
     pub sets: Vec<SetKit>,
@@ -80,12 +95,52 @@ pub struct SetKit {
 }
 impl Loadout {
     pub fn kit(&'static self) -> &'static Kit {
-        self.made.get_or(|| Kit {
-            mainstats: (self.mainstats)(),
-            substats: (self.substats)(),
-            high_substats: (self.high_substats)().worn_with(self.resonator.max_energy > 0.0),
-            sets: self.sets.iter().map(|set| self.set_kit(set.mainslot)).collect(),
+        self.made.get_or(|| {
+            let mainstats = (self.mainstats)();
+            Kit {
+                fallbacks: mainstats
+                    .iter()
+                    .rposition(|m| !m.contains(&Main::ER3))
+                    .map_or(mainstats.len(), |last| last + 1),
+                mainstats,
+                substats: (self.substats)(),
+                high_substats: (self.high_substats)().worn_with(self.resonator.max_energy > 0.0),
+                sets: self.sets.iter().map(|set| self.set_kit(set.mainslot)).collect(),
+            }
         })
+    }
+    // The mainstats that go with a set.
+    pub fn fitting(&'static self, set: usize) -> impl Iterator<Item = usize> {
+        self.kit().mainstats.iter().enumerate().filter(move |(_, m)| self.sets[set].takes(m)).map(|(k, _)| k)
+    }
+    pub fn min_sequence(&'static self) -> usize {
+        self.kit().sets[0].rotations.iter().position(|list| !list.is_empty()).unwrap_or(0)
+    }
+    pub fn weapon_name(&self, weapon: usize, refinement: usize) -> String {
+        let weapon = &self.weapons[weapon][refinement];
+        format!("{} R{}", weapon.gear.name, weapon.rank)
+    }
+    // Its sonatas, and its main echo where another set differs in nothing else.
+    pub fn set_name(&self, set: usize) -> String {
+        let own = &self.sets[set];
+        let twin = |other: &EchoSet| {
+            std::ptr::eq(other.worn[0].0, own.worn[0].0)
+                && other.worn[0].1 == own.worn[0].1
+                && !std::ptr::eq(other.mainslot, own.mainslot)
+        };
+        let mainslot = self.sets.iter().any(twin).then_some(own.mainslot.gear.name);
+        own.worn
+            .iter()
+            .filter_map(|&(sonata, n)| sonata.at(n))
+            .map(|g| g.name)
+            .chain(mainslot)
+            .collect::<Vec<_>>()
+            .join(" + ")
+    }
+    pub fn mainstat_name(&'static self, mainstat: usize) -> String {
+        let mains = &self.kit().mainstats[mainstat];
+        let costs: String = mains.iter().map(|m| m.cost().to_string()).collect();
+        mains.iter().fold(costs, |name, m| name + " " + &m.name())
     }
     fn set_kit(&self, mainslot: &'static Mainslot) -> SetKit {
         let compiled = |words: Vec<Vec<Word>>| words.iter().map(|w| Rotation::new(w, &mainslot.gear)).collect();
@@ -97,7 +152,7 @@ impl Loadout {
 }
 
 // One build of a loadout: everything by its place in the loadout's lists.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Pick {
     pub weapon: usize,
     pub refinement: usize,
@@ -128,8 +183,32 @@ impl Pick {
         let subs = self.spread(of).tiers[tier].lines.iter();
         own.chain(INNATE).copied().chain(mains).chain(subs.chain(of.sets[self.set].mainslot.stats).copied()).collect()
     }
-    pub fn constant_er(self, of: &'static Loadout, tier: usize) -> f64 {
-        let er = |lines: &[StatLine]| lines.iter().filter(|(s, ..)| *s == ER).map(|(_, n, _)| n).sum::<f64>();
-        er(&self.stats(of, tier)) + self.gear(of).filter(|g| g.constant()).map(|g| er(g.stats)).sum::<f64>()
+    // The same lines, by what they come from.
+    pub fn worn(self, of: &'static Loadout, tier: usize) -> Vec<Worn> {
+        let (kit, set) = (of.kit(), &of.sets[self.set]);
+        let subs = if self.high_subs { "High Invest" } else { "ChemX32" };
+        let mains =
+            kit.mainstats[self.mainstat].iter().map(|m| (format!("{}C {}", m.cost(), m.name()), m.lines().to_vec()));
+        std::iter::once((of.resonator.name.into(), [of.resonator.stats, INNATE].concat()))
+            .chain([(set.mainslot.gear.name.into(), set.mainslot.stats.to_vec())])
+            .chain(mains)
+            .chain([(subs.into(), self.spread(of).tiers[tier].lines.clone())])
+            .collect()
+    }
+    // What it always has of a stat.
+    pub fn constant(self, of: &'static Loadout, tier: usize, stat: Stat) -> f64 {
+        let sum = |lines: &[StatLine]| {
+            lines.iter().filter(|(s, _, tag)| *s == stat && *tag == ANY).map(|(_, n, _)| n).sum::<f64>()
+        };
+        sum(&self.stats(of, tier)) + self.gear(of).filter(|g| g.constant()).map(|g| sum(g.stats)).sum::<f64>()
+    }
+    // How many ER substats it takes to have that much ER, and what the loadout asks for.
+    pub fn er_rolls(self, of: &'static Loadout, need: f64) -> i32 {
+        let spread = self.spread(of);
+        let (base, need) = (spread.tiers[0].rolls, need.max(of.min_er));
+        if need == 0.0 {
+            return base;
+        }
+        base + (((need - self.constant(of, 0, ER)) / spread.er_roll).ceil() as i32).max(0)
     }
 }

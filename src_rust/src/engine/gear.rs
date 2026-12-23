@@ -32,11 +32,13 @@ pub enum Trigger {
     All(&'static [Trigger]),
     Any(&'static [Trigger]),
     If(fn(&Fight) -> bool),
+    // The same, asked once the hit or cast has put up all it does.
+    Inflicting(fn(&Fight) -> bool),
 }
 impl Trigger {
     pub const fn inflicts(&self) -> bool {
         match self {
-            Trigger::Inflicts(_) | Trigger::Applied(_) => true,
+            Trigger::Inflicts(_) | Trigger::Applied(_) | Trigger::Inflicting(_) => true,
             Trigger::All(parts) | Trigger::Any(parts) => {
                 let mut i = 0;
                 while i < parts.len() {
@@ -69,7 +71,7 @@ impl Trigger {
             Trigger::Not(t) => !t.met(f),
             Trigger::All(parts) => parts.iter().all(|t| t.met(f)),
             Trigger::Any(parts) => parts.iter().any(|t| t.met(f)),
-            Trigger::If(test) => test(f),
+            Trigger::If(test) | Trigger::Inflicting(test) => test(f),
         }
     }
 }
@@ -84,8 +86,8 @@ pub enum Holder {
     Qte,
     QteTeam,
 }
-// `n` stacks; 0 is one to give, all to take.
 const EACH: i32 = -1;
+// `n` stacks; 0 is one to give, all to take.
 #[derive(Clone, Copy)]
 pub struct Stacks {
     pub gear: G,
@@ -157,8 +159,10 @@ pub struct Pay {
     pub when: Trigger,
     pub stats: &'static [StatLine],
     pub per_stack: bool,
+    // Whose doing it is, where not the gear's own.
+    pub by: Option<G>,
 }
-pub const PAY: Pay = Pay { when: Trigger::Always, stats: &[], per_stack: false };
+pub const PAY: Pay = Pay { when: Trigger::Always, stats: &[], per_stack: false, by: None };
 
 #[derive(Clone, Copy)]
 pub enum Fire {
@@ -205,9 +209,23 @@ pub enum Duration {
     By(fn(&Fight, i32) -> i32),
 }
 
+// What a list of what is held writes for it.
+#[derive(Clone, Copy)]
+pub enum Shows {
+    // Its name, and its stacks where it can have more than one.
+    Count,
+    Name,
+    // Its stacks are a bit set: how many are set, up to a most.
+    Bits(u32),
+    // They are a row of so many 2-bit slots, oldest first: a letter for each value.
+    Slots(&'static str, i32),
+    By(fn(&Fight, i32) -> String),
+}
+
 #[derive(Clone)]
 pub struct Gear {
     pub name: &'static str,
+    pub shows: Shows,
     pub max_stacks: i32,
     pub duration: Duration,
     // Read on every hit; worn gear's are constant unless `when` or `per_stack` says otherwise.
@@ -244,6 +262,7 @@ pub struct Gear {
 }
 pub const BUFF: Gear = Gear {
     name: "",
+    shows: Shows::Count,
     max_stacks: 1,
     duration: Duration::Frames(0),
     stats: &[],
@@ -282,6 +301,7 @@ pub const fn coordinated(name: &'static str, stacks: i32, every: i32, owner: &'s
 }
 // Held through its holder's visit, then on until the next one's first press past their Intro.
 pub const HANDOFF: Gear = Gear {
+    shows: Shows::Name,
     max_stacks: 2,
     duration: Duration::Frames(60 * 15),
     every_cast: Some(|f| {
@@ -349,7 +369,7 @@ impl Gear {
     pub fn constant(&self) -> bool {
         self.worn && !self.per_stack && matches!(self.when, Trigger::Always)
     }
-    fn phases_used(&self) -> u32 {
+    pub(super) fn phases_used(&self) -> u32 {
         let own_stats = !self.stats.is_empty();
         let bits = [
             (phase::EVERY_CAST, self.every_cast.is_some()),
@@ -389,7 +409,10 @@ impl Gear {
                     pay(self.stats, &self.when, self.per_stack, row);
                 }
                 for p in self.pays {
-                    pay(p.stats, &p.when, p.per_stack, row);
+                    match p.by {
+                        Some(by) => row.credit(by, |row| pay(p.stats, &p.when, p.per_stack, row)),
+                        None => pay(p.stats, &p.when, p.per_stack, row),
+                    }
                 }
                 if let Some(apply) = self.apply {
                     apply(f, row);

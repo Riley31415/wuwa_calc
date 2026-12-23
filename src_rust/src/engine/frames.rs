@@ -130,9 +130,15 @@ impl Play {
             timestop: span(self.timestop),
             motion_stop: span(self.motion_stop),
             hits: leak(self.hits.iter().map(|h| Hit { at: h.at + by, commit: h.commit + by, ..*h })),
-            effects: leak(self.effects.iter().map(|&(kind, rows)| (kind, leak(rows.iter().map(|&(f, n)| (f + by, n)))))),
+            effects: leak(
+                self.effects.iter().map(|&(kind, rows)| (kind, leak(rows.iter().map(|&(f, n)| (f + by, n))))),
+            ),
             stamina: leak(self.stamina.iter().map(|&(frame, n)| (frame + by, n))),
-            stamina_rate: leak(self.stamina_rate.iter().map(|r| Rate { from: r.from + by, to: r.to.saturating_add(by), ..*r })),
+            stamina_rate: leak(self.stamina_rate.iter().map(|r| Rate {
+                from: r.from + by,
+                to: r.to.saturating_add(by),
+                ..*r
+            })),
             ..self
         }
     }

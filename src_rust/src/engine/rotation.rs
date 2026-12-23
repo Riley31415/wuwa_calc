@@ -1,11 +1,17 @@
-use super::action::{ACTION, Action, P, Timing};
+use super::action::{ACTION, Action, Bar, FULL_CONCERTO, Need, P, Timing};
 use super::gear::G;
 use super::stats::*;
 use super::steps::{Does, STEP, Step, Visit};
 
 pub const DODGE: Step = STEP;
 pub const JUMP: Step = Step { does: Does::Jump, ..STEP };
-pub static SWAP: Action = Action { label: "Swap", input: Some(Input::SwapOut), ..ACTION };
+pub static SWAP: Action = Action {
+    label: "Swap",
+    input: Some(Input::SwapOut),
+    input_priority: Some(-1),
+    needs: &[Need::Most(Bar::Concerto, FULL_CONCERTO - 1.0)],
+    ..ACTION
+};
 
 #[derive(Clone)]
 pub enum Word {

@@ -68,7 +68,7 @@ pub struct Spread {
 }
 impl Spread {
     pub fn none() -> Spread {
-        Spread { tiers: Vec::new(), er_roll: 0.0, no_er: None }
+        Spread::new(false, vec![(0, vec![])], None)
     }
     pub fn worn_with(mut self, energy: bool) -> Spread {
         if let Some(lines) = self.no_er.take().filter(|_| !energy) {
@@ -80,6 +80,10 @@ impl Spread {
     // The one worn for this many ER rolls, the last where none has as many.
     pub fn tier(&self, rolls: i32) -> usize {
         self.tiers.iter().position(|t| t.rolls >= rolls).unwrap_or(self.tiers.len() - 1)
+    }
+    // The most ER rolls it can carry.
+    pub fn most(&self) -> i32 {
+        self.tiers.last().map_or(0, |t| t.rolls)
     }
     fn new(high: bool, tiers: Vec<(i32, Vec<(Sub, i32)>)>, no_er: Option<Vec<(Sub, i32)>>) -> Spread {
         let line = |&(sub, n): &(Sub, i32)| {

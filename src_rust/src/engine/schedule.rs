@@ -384,6 +384,7 @@ impl Schedule<'_> {
     fn swap_back(&mut self, who: usize, chain: &'static Chain, giver: usize) -> Going {
         self.doubled[who] = true;
         self.f.active = who;
+        self.f.members[who].visit = Some(chain);
         self.f.hands_back = true;
         if let Some(handoff) = self.f.handoff {
             self.arrive(who, handoff.real)?;
@@ -460,8 +461,10 @@ impl Schedule<'_> {
         let from = self.f.rows.iter().position(|row| row.section == section).unwrap_or(0);
         let all = from..self.f.rows.len();
         let outro = self.fight_end.or_else(|| self.outro_in(all, self.final_from?));
+        let played = self.f.rows.len();
         let cutoff = outro.map_or_else(|| self.f.free_at(), |r| self.f.rows[r].at);
         let end = self.f.clock.game_of(cutoff);
+        self.f.past_end = outro.map_or(played, |r| r + 1)..played;
         self.f.drain(cutoff);
         end
     }

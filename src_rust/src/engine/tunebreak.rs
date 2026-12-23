@@ -44,6 +44,9 @@ pub struct Placed {
     presses: usize,
 }
 impl Placed {
+    pub fn new(holds: &[usize]) -> Placed {
+        Placed { holds: holds.to_vec(), ..Placed::default() }
+    }
     fn holds_off(&mut self) -> bool {
         if self.passed_at == Some(self.presses) {
             return true;
@@ -116,9 +119,15 @@ pub const BREAK_FILLED: Need = Need::Least(Bar::Offtune, MAX_OFFTUNE);
 pub const fn break_hit(at: i32, commit: i32, mv: f64) -> Bullet {
     Bullet { at: At::Frame(at), commit: Some(commit), mv: Some(mv), ..BULLET }
 }
-pub const SWORD_BREAK: &[Bullet] =
-    &[break_hit(30, 30, 10000.0), break_hit(36, 30, 10000.0), break_hit(42, 30, 10000.0), break_hit(48, 30, 10000.0), break_hit(72, 72, 120000.0)];
-pub const BROADBLADE_BREAK: &[Bullet] = &[break_hit(4, 4, 17334.0), break_hit(26, 26, 22666.0), break_hit(66, 66, 120000.0)];
+pub const SWORD_BREAK: &[Bullet] = &[
+    break_hit(30, 30, 10000.0),
+    break_hit(36, 30, 10000.0),
+    break_hit(42, 30, 10000.0),
+    break_hit(48, 30, 10000.0),
+    break_hit(72, 72, 120000.0),
+];
+pub const BROADBLADE_BREAK: &[Bullet] =
+    &[break_hit(4, 4, 17334.0), break_hit(26, 26, 22666.0), break_hit(66, 66, 120000.0)];
 
 // Nobody else swaps in or acts while it plays: `frames` is its length, its no-swap frames and its time stop.
 pub const fn tune_break(frames: i32, motion_stop: i32, bullets: &'static [Bullet]) -> Action {
@@ -215,7 +224,7 @@ impl Fight {
         } else {
             self.steps.put_back(step);
         }
-        self.queued.push((Does::Break, None));
+        self.queued.push((Does::Break, None, Some(&TUNE_BREAK_ENEMY)));
         self.take_queued(None);
     }
 }

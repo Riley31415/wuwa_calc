@@ -18,13 +18,7 @@ npm run check                  # the source rules: line length, file length, imp
 npm run wrap                   # break the lines `check` finds too long
 ```
 
-The Rust engine, from `src_rust/` (`builds.txt` has a line `F ` per build, then
-`weapon.set.mainstat.sequence.refinement.rotation.high` for each member, all by their place in the loadout's lists):
-
-```
-cargo run --release -- trace builds.txt      # every moment of each fight, then its totals
-cargo run --release -- bench builds.txt 20   # how long a team takes, over 20 rounds
-```
+The Rust port has its own commands: [rust.md](docs/rust.md) # commands.
 
 `dev.py` also takes a port (`dev.py 9000`), `--serve-only` (no compilers) and `--detach` (run in the background).
 It restarts itself in its own terminal when `dev.py` is saved or the process on its port ends.
@@ -54,7 +48,7 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | `src/weapons/` | weapons, one file per weapon type |
 | `src/echoes/` | echoes and sonata sets by region, plus main-stat and substat builds |
 | `src/solve/` | the build search, the DOM-free team run it scores, and the offline precompute |
-| `src_rust/` | the engine in Rust, to replace `src/` as WASM: so far one team's kits (Verina, Sanhua, Encore), not on the site; `build.rs` reads `import/` |
+| `src_rust/` | the engine, kits and solver in Rust, to replace `src/` as WASM; not on the site yet |
 | `src/page/` | the site: the table, detail, team and tier list pages and the UI they share |
 | `tools/` | source checks, the line wrapper, the bundle stamp, banner setup and internal tools |
 | `dist/` | the bundled pages (`bundle/`) and the precomputed `solves/` |
@@ -70,6 +64,7 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | [engine.md](docs/engine.md) | how a press plays out: fight length, casts and bullets, hooks, gains and stats, timers | writing hooks, gains or stats |
 | [transitions.md](docs/transitions.md) | how a press hands over to the next: inputs, priority, blocks, dodges, the swap cooldown, cuts | setting a press's input or priority, writing timings |
 | [echoes.md](docs/echoes.md) | echo casts (summons, transforms, chains) and where echo and sonata data comes from | adding or changing an echo |
+| [rust.md](docs/rust.md) | the Rust port: commands, what a page asks of it, where it differs from `src/`, faults found while porting | working in `src_rust/` |
 | [banners.md](docs/banners.md) | static and animated banner art, and the tools that prepare it | adding or changing a resonator's art |
 | [tools/explorer](tools/explorer/README.md) | the rotation optimizers | running a rotation search |
 

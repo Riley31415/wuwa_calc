@@ -1,7 +1,11 @@
-#
+# rust
 move to rust wasm
-a massive engine optimization pass
+a massive engine optimization+shortening+simplifying pass
 organize folders
+
+# further data automation
+automate echo export where possible
+automate weapon export where possible
 
 #
 fix all kits.md gaps

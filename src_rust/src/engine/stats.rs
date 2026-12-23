@@ -1,3 +1,5 @@
+use super::gear::Gear;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
 pub enum Stat {
@@ -90,10 +92,16 @@ pub type StatLine = (Stat, f64, Tag);
 pub struct Row {
     pub of: [f64; STATS],
     pub word: u32,
+    // Each line as it is paid, where asked for, and by whom if not by the gear running.
+    pub log: Option<Vec<(Option<&'static Gear>, StatLine)>>,
+}
+// Percents summed in another order land a hair under the whole number they make.
+pub fn floored(value: f64) -> f64 {
+    (value + 1e-7).floor()
 }
 impl Row {
     pub const fn new(word: u32) -> Row {
-        Row { of: [0.0; STATS], word }
+        Row { of: [0.0; STATS], word, log: None }
     }
     pub fn get(&self, stat: Stat) -> f64 {
         self.of[stat as usize]
@@ -104,13 +112,16 @@ impl Row {
     pub fn fold(&self, base: Stat) -> f64 {
         let b = base as usize;
         let (whole, bonus) = (self.of[b].floor(), self.of[b + Stat::BonusAtk as usize]);
-        whole + (whole * bonus / 100.0).floor() + self.of[b + Stat::FlatAtk as usize]
+        whole + floored(whole * bonus / 100.0) + self.of[b + Stat::FlatAtk as usize]
     }
     pub fn add(&mut self, stat: Stat, value: f64, tag: Tag) {
         if !tag.tags(self.word) {
             return;
         }
         self.of[stat as usize] += value;
+        if let Some(log) = &mut self.log {
+            log.push((None, (stat, value, tag)));
+        }
         if tag.is_subtype() {
             let split = match stat {
                 Stat::Amp => Stat::SubtypeAmp,
@@ -125,6 +136,15 @@ impl Row {
         } else if tag == BASIC && stat == Stat::DmgBonus {
             self.of[Stat::BasicDmgBonus as usize] += value;
         }
+    }
+    // All that `lines` adds is another gear's doing.
+    pub fn credit(&mut self, gear: &'static Gear, lines: impl FnOnce(&mut Row)) {
+        let from = self.log.as_ref().map_or(0, Vec::len);
+        lines(self);
+        self.log.iter_mut().flatten().skip(from).for_each(|(by, _)| *by = Some(gear));
+    }
+    pub fn plus(&self, other: &Row, times: f64) -> Row {
+        Row { of: std::array::from_fn(|k| self.of[k] + other.of[k] * times), word: self.word, log: None }
     }
     pub fn pay(&mut self, lines: &[StatLine], stacks: f64) {
         for &(stat, value, tag) in lines {

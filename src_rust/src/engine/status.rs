@@ -65,11 +65,8 @@ pub static CHAFE_RUNGS: Rungs = LazyLock::new(|| {
     ];
     rungs("Glacio Chafe", GLACIO, GLACIO_CHAFE, &mvs)
 });
-static FROZEN: Gear = Gear {
-    name: "Frozen",
-    duration: Duration::By(|f, _| 240 + 30 * (f.enemy_max(&CHAFE) - 10).min(3)),
-    ..BUFF
-};
+static FROZEN: Gear =
+    Gear { name: "Frozen", duration: Duration::By(|f, _| 240 + 30 * (f.enemy_max(&CHAFE) - 10).min(3)), ..BUFF };
 pub static CHAFE: Gear = Gear {
     name: "Glacio Chafe",
     max_stacks: 10,
@@ -151,8 +148,7 @@ const FRAZZLE_MVS: [f64; 16] = [
     3000.0, 5439.0, 7878.0, 10317.0, 12756.0, 15195.0, 17634.0, 20073.0, 22512.0, 24951.0, 33268.0, 41585.0, 49902.0,
     58219.0, 66536.0, 74853.0,
 ];
-pub static FRAZZLE_RUNGS: Rungs =
-    LazyLock::new(|| rungs("Spectro Frazzle", SPECTRO, SPECTRO_FRAZZLE, &FRAZZLE_MVS));
+pub static FRAZZLE_RUNGS: Rungs = LazyLock::new(|| rungs("Spectro Frazzle", SPECTRO, SPECTRO_FRAZZLE, &FRAZZLE_MVS));
 pub static FRAZZLE_SLOWED: Gear = BUFF;
 pub static SHIMMER: Gear = Gear { name: "Shimmer", duration: Duration::Frames(60 * 9), ..BUFF };
 pub static FRAZZLE: Gear = Gear {
@@ -176,11 +172,7 @@ pub static FRAZZLE: Gear = Gear {
 pub static EMBER: Gear = Gear {
     name: "Heliacal Ember",
     max_stacks: 60,
-    tick: Some(Tick {
-        every: Every::Frames(360),
-        fire: Fire::Now(|f| f.remove_on(f.enemy(), &EMBER, 1)),
-        ..TICK
-    }),
+    tick: Some(Tick { every: Every::Frames(360), fire: Fire::Now(|f| f.remove_on(f.enemy(), &EMBER, 1)), ..TICK }),
     ..BUFF
 };
 // Worth every rung of Spectro Frazzle up to its own.

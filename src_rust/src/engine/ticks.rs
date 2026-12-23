@@ -1,7 +1,7 @@
 use super::action::NEVER;
 use super::fight::Fight;
 use super::gear::{Every, Fire, G, NOTHING, Tick, phase};
-use super::pool::Pool;
+use super::pool::{Held, Pool};
 
 pub(super) struct Ticked {
     at: i32,
@@ -66,13 +66,17 @@ impl Fight {
                 self.pools[on].held_mut()[i] = h;
             }
         }
-        // In time order, each finding gone what ran out before its frame; one due on its buff's own last still fires.
+        // In time order, and none whose buff ran out or was spent before its frame.
         due.sort_by_key(|t| t.at);
         let game = self.clock.game;
         for Ticked { at, on, gear, nth } in due.drain(..) {
             self.expire(at - 1);
+            let stacks = self.stacks_on(on, gear);
+            if stacks == 0 {
+                continue;
+            }
             self.who = if on < self.team() { on } else { self.active };
-            (self.gear, self.stacks) = (gear, self.stacks_on(on, gear));
+            (self.gear, self.stacks) = (gear, stacks);
             (self.tick_at, self.tick_nth) = (Some(real_from + at - from), nth);
             self.clock.game = at;
             let tick = gear.tick.as_ref().unwrap();
@@ -104,6 +108,10 @@ impl Fight {
             (None, Every::By(frames)) => frames(self) as f64,
         }
     }
+    pub(super) fn next_tick(&self, h: &Held) -> Option<i32> {
+        let every = h.gear.tick.as_ref().map_or(0.0, |tick| self.tick_span(tick, h.ticks));
+        (every > 0.0).then(|| (every - h.progress).ceil() as i32)
+    }
     // The soonest anything held ticks.
     pub(super) fn ticks_in(&mut self) -> i32 {
         let (mut least, who) = (NEVER, self.who);
@@ -113,10 +121,7 @@ impl Fight {
             }
             self.who = if on < self.team() { on } else { self.active };
             for h in self.pools[on].held().iter().filter(|h| h.phases & phase::TICK != 0) {
-                let every = self.tick_span(h.gear.tick.as_ref().unwrap(), h.ticks);
-                if every > 0.0 {
-                    least = least.min((every - h.progress).ceil() as i32);
-                }
+                least = least.min(self.next_tick(h).unwrap_or(NEVER));
             }
         }
         self.who = who;

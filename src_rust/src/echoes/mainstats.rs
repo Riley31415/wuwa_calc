@@ -23,6 +23,10 @@ mains! {
     ATK1 = 1 BonusAtk 18.0 ANY, HP1 = 1 BonusHp 22.8 ANY, DEF1 = 1 BonusDef 18.0 ANY,
 }
 impl Main {
+    pub fn name(self) -> String {
+        let name = format!("{self:?}").trim_end_matches(|c: char| c.is_ascii_digit()).to_string();
+        if self.cost() == 1 { name.to_lowercase() } else { name }
+    }
     // Its own, then what every echo of its cost has.
     pub fn lines(self) -> [StatLine; 2] {
         let (stat, value) = match self.cost() {

@@ -1,7 +1,13 @@
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
+use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
+use crate::echoes::mengzhou::{FORMRENDER, FORMRENDER_MAINSLOT, TINGED_YEARNING};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::resonators::electro::hsin::HSIN_RESONATOR;
+use crate::resonators::electro::suoming::SUOMING_RESONATOR;
+use crate::resonators::fusion::jingran::JINGRAN_RESONATOR;
+use crate::resonators::spectro::jinhsi::JINHSI_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::VARIATION;
 
@@ -166,6 +172,7 @@ static PHOTOSYNTHESIS_TICK: Action = Action {
     kind: Some(BASIC),
     subtype: COORDINATED,
     bullets: &[Bullet { at: At::Frame(22), mv: Some(995.0), at_hit: HEALS_SELF, ..BULLET }],
+    field: true,
     ..VERINA_ACTION
 };
 static PHOTOSYNTHESIS_TICK_S6: Action = Action {
@@ -297,7 +304,16 @@ pub static VERINA_RESONATOR: Resonator = Resonator {
 };
 
 fn after_basics(basics: Vec<Word>) -> Vec<Word> {
-    let visit = rotation![BOTANY_EXPERIMENT.commit(0), JUMP, STARFLOWER_MIDAIR1, STARFLOWER_MIDAIR2, FALLACY, BLOSSOM,];
+    let visit = rotation![
+        BOTANY_EXPERIMENT.commit(0),
+        JUMP,
+        STARFLOWER_MIDAIR1,
+        STARFLOWER_MIDAIR2,
+        FALLACY,
+        SPACETREK_EXPLORER,
+        FORMRENDER,
+        BLOSSOM,
+    ];
     let liberation = || rotation![ARBOREAL_FLOURISH];
     [rotation![SWAP_IN], basics, liberation(), visit.clone(), rotation![VERDANT_GROWTH], liberation(), visit].concat()
 }
@@ -305,7 +321,17 @@ pub static VERINA: Loadout = Loadout {
     id: 15031,
     resonator: &VERINA_RESONATOR,
     weapons: &[&VARIATION],
-    sets: &[five(&FALLACY_MAINSLOT, &REJUVENATING_GLOW)],
+    sets: &[
+        five(&FALLACY_MAINSLOT, &REJUVENATING_GLOW),
+        five(&SPACETREK_EXPLORER_MAINSLOT, &STARRY_RADIANCE).requires(&[&JINGRAN_RESONATOR]),
+        five(&FORMRENDER_MAINSLOT, &TINGED_YEARNING).requires(&[
+            &JINHSI_RESONATOR,
+            &SUOMING_RESONATOR,
+            &HSIN_RESONATOR,
+        ]),
+        // five(&BELL_BORNE_GEOCHELONE_MAINSLOT, &MOONLIT_CLOUDS),
+        // five(&HERON_MAINSLOT, &MOONLIT_CLOUDS),
+    ],
     mainstats: || vec![vec![Main::ATK4, Main::ER3, Main::ER3, Main::ATK1, Main::ATK1]],
     substats: || substats([Sub::Er, Sub::CritRate, Sub::CritDmg, Sub::Liberation, Sub::AtkPct, Sub::Basic]),
     high_substats: || {

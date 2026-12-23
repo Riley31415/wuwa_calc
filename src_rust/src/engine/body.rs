@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 use super::action::{ACTION, Action, BLOCKS, Bar, Blocks, NEVER, Need, P};
 use super::frames::Kind;
 use super::gear::*;
+use super::rotation::SWAP;
 use super::stamina::Rate;
 use super::stats::*;
 
@@ -145,7 +146,7 @@ pub fn body_presses(body: Body, forms: &[(G, Body)]) -> Vec<P> {
     for &(buff, body) in forms {
         out.extend(dodges(body, &[buff], &[]));
     }
-    out.extend([JUMP.press(), GLIDE.press()]);
+    out.extend([JUMP.press(), GLIDE.press(), SWAP.press()]);
     out
 }
 fn dodges(body: Body, holds: &[G], form_lacks: &[G]) -> Vec<P> {

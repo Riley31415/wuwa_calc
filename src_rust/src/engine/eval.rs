@@ -1,9 +1,9 @@
 use super::action::{FULL_CONCERTO, Press, split_stop};
-use super::damage::{average, motion_value};
+use super::damage::{Dealt, dealt, motion_value};
 use super::fight::{Due, Fight, Part, Wait};
 use super::frames::BANKS;
 use super::gauges::bank;
-use super::gear::{BUFF, Duration, GAIN, Gear, NOTHING, phase};
+use super::gear::{BUFF, Duration, GAIN, Gain, Gear, NOTHING, phase};
 use super::pool::Held;
 use super::stats::*;
 use super::tunebreak::MAX_OFFTUNE;
@@ -22,8 +22,10 @@ pub struct Outcome {
     // How much later its motion stop leaves everybody off field, and from when.
     pub shift: i32,
     pub shift_from: i32,
+    pub rated: usize,
 }
-const STATS: u32 = phase::APPLY | phase::CONVERT | phase::CONVERT_LATE;
+const CONVERTS: u32 = phase::CONVERT | phase::CONVERT_LATE;
+const STATS: u32 = phase::APPLY | CONVERTS;
 
 impl Fight {
     fn collect(&self, on: usize, phases: u32, out: &mut Vec<Held>) {
@@ -77,8 +79,11 @@ impl Fight {
         self.scratch.hooks = hooks;
     }
     fn run_own(&mut self, at: u32) {
-        (self.gear, self.stacks) = (&NOTHING, 1);
-        self.press.action.gear.run(self, at);
+        let own = &self.press.action.gear;
+        (self.gear, self.stacks) = (own, 1);
+        if self.press.phases & at != 0 {
+            own.run(self, at);
+        }
     }
 
     fn pay_cast(&mut self) {
@@ -89,7 +94,8 @@ impl Fight {
             _ => return,
         };
         if !self.is_held(paid) {
-            self.gain.concerto += concerto;
+            self.gear = &self.press.action.gear;
+            self.add_gain(&Gain { concerto, ..GAIN });
             self.gear = &NOTHING;
             self.apply(paid, 1);
         }
@@ -135,22 +141,59 @@ impl Fight {
             pool.read_before();
         }
     }
-    fn stats(&mut self) -> Row {
+    fn stats(&mut self, mv: f64) -> Row {
         let mut row = self.constants();
         let mut hooks = std::mem::take(&mut self.scratch.hooks);
         self.collect_all(STATS, &mut hooks);
-        for at in [phase::APPLY, phase::CONVERT, phase::CONVERT_LATE] {
-            (self.gear, self.stacks) = (&NOTHING, 1);
-            self.press.action.gear.pay(self, at, &mut row);
-            for h in hooks.iter().filter(|h| h.phases & at != 0) {
-                (self.gear, self.stacks) = (h.gear, h.stacks);
-                h.gear.pay(self, at, &mut row);
-            }
+        self.pay(phase::APPLY, &hooks, &mut row);
+        if !self.me().others.is_empty() && self.press.action.scaling != Scaling::None {
+            self.rate_others(mv, &hooks, &row);
         }
+        self.pay(phase::CONVERT, &hooks, &mut row);
+        self.pay(phase::CONVERT_LATE, &hooks, &mut row);
+        self.trace_paid(&hooks);
         self.gear = &NOTHING;
         hooks.clear();
         self.scratch.hooks = hooks;
         row
+    }
+    fn pay(&mut self, at: u32, hooks: &[Held], row: &mut Row) {
+        (self.gear, self.stacks) = (&NOTHING, 1);
+        if self.press.phases & at != 0 {
+            self.press.action.gear.pay(self, at, row);
+        }
+        for h in hooks.iter().filter(|h| h.phases & at != 0) {
+            (self.gear, self.stacks) = (h.gear, h.stacks);
+            h.gear.pay(self, at, row);
+        }
+    }
+    // What the hit comes to on each of its member's other stats: they change what it pays, not what it does.
+    fn rate_others(&mut self, mv: f64, hooks: &[Held], applied: &Row) {
+        let (word, who, press) = (self.word, self.who, self.press);
+        let changes = &self.members[who].changes;
+        let at = changes.iter().position(|c| c.0 == word).unwrap_or_else(|| self.add_changes(word));
+        let own = &press.action.gear;
+        let converts =
+            own.convert.is_some() || own.convert_late.is_some() || hooks.iter().any(|h| h.phases & CONVERTS != 0);
+        for n in 0..self.members[who].others.len() {
+            let mut row = applied.plus(&self.members[who].changes[at].1[n], 1.0);
+            if converts {
+                self.pay(phase::CONVERT, hooks, &mut row);
+                self.pay(phase::CONVERT_LATE, hooks, &mut row);
+            }
+            self.rated.push(dealt(press.action.scaling, mv, &row).average());
+        }
+    }
+    fn add_changes(&mut self, word: u32) -> usize {
+        let m = &mut self.members[self.who];
+        let row = |lines: &[StatLine]| {
+            let mut row = Row::new(word);
+            row.pay(lines, 1.0);
+            row
+        };
+        let worn = row(&m.stats);
+        m.changes.push((word, m.others.iter().map(|lines| row(lines).plus(&worn, -1.0)).collect()));
+        m.changes.len() - 1
     }
     fn constants(&mut self) -> Row {
         if let Some(row) = self.me().constants.iter().find(|row| row.word == self.word) {
@@ -178,7 +221,7 @@ impl Fight {
         for (i, m) in self.members.iter_mut().enumerate() {
             let max = m.resonator.max_energy;
             if i == who {
-                let scaled = if energy > 0.0 { energy * er / 100.0 } else { energy };
+                let scaled = if energy > 0.0 { energy * (er - m.er.spare) / 100.0 } else { energy };
                 m.energy = bank(m.energy, scaled + flat, max);
                 m.concerto = bank(m.concerto, gives[1] + of(1) + gain.concerto, FULL_CONCERTO);
                 for k in 0..3 {
@@ -186,7 +229,7 @@ impl Fight {
                     m.forte[k] = bank(from, gives[2 + k] + of(2 + k) + gain.forte[k], m.resonator.max_forte[k]);
                 }
             } else if energy != 0.0 {
-                m.energy = bank(m.energy, energy / 2.0 * m.er.constant / 100.0, max);
+                m.energy = bank(m.energy, energy / 2.0 * (m.er.constant - m.er.spare) / 100.0, max);
                 m.er.share(energy / 2.0);
             }
         }
@@ -216,7 +259,7 @@ impl Fight {
                 let own = if press.end_skill > 0 { n.min(press.end_skill) } else { n };
                 (own, n - own)
             }
-            (None, None) => press.cost(None),
+            (None, None) => self.cast_cost(),
         };
         out.frames = own + past;
         let (a, b) = split_stop(press.timestop, own, own + past);
@@ -259,6 +302,7 @@ impl Fight {
         self.word = shot.map_or(0, |n| press.shots[n].word);
         self.waited = wait.map_or(0, |w| w.frames);
         self.begin(part);
+        self.trace_open(part);
         let mut out = Outcome { at: self.clock.game, ..Outcome::default() };
         (self.gain, self.gaining) = (GAIN, true);
         if casts {
@@ -269,12 +313,16 @@ impl Fight {
         let mut mv = 0.0;
         if let Some(n) = shot {
             self.hit_side(n);
-            row = self.stats();
             mv = press.shots[n].mv;
+            out.rated = self.rated.len();
+            row = self.stats(mv);
         }
+        self.trace_held();
         self.gaining = false;
         let gives = if casts { press.gives } else { [0.0; BANKS] };
+        let was = self.trace.is_some().then(|| (0..self.team()).map(|who| self.bars(who)).collect::<Vec<_>>());
         self.bank_part(&gives, shot.map(|n| &press.shots[n].gives), &row);
+        self.trace_shared(was);
         for pool in &mut self.pools {
             pool.close_hit();
         }
@@ -295,9 +343,9 @@ impl Fight {
         }
         self.scratch.ends = ends;
         self.plays_to = self.plays_to.max(start + out.frames);
-        if shot.is_some() {
-            out.avg = average(press.action.scaling, mv, &row);
-        }
+        let hit = shot.map(|_| dealt(press.action.scaling, mv, &row));
+        out.avg = hit.as_ref().map_or(0.0, Dealt::average);
+        self.trace_close(motion_value(mv, &row), hit, &row);
         if self.log.is_some() {
             self.note(start, &out, motion_value(mv, &row), wait);
         }

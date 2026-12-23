@@ -28,6 +28,7 @@ pub const SUMMON: Action = Action {
     pace: Some(Pace::Summon),
     ..ECHO_CAST
 };
+pub const INSTA_SUMMON: Action = Action { end_skill: Some(0), ..SUMMON };
 // An echo's bullet: when it lands, when it is sure to, its motion value and its energy.
 pub const fn blow(at: i32, commit: i32, mv: f64, energy: &'static [(Kind, f64)]) -> Bullet {
     Bullet { at: At::Frame(at), commit: Some(commit), mv: Some(mv), gives: energy, ..BULLET }

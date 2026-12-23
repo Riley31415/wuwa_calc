@@ -32,6 +32,8 @@ struct Window {
 pub struct Regen {
     pub constant: f64,
     pub worst: f64,
+    // How much of the constant is over what it takes: the bar shown leaves it out.
+    pub spare: f64,
     // Gives the run up as soon as it falls short.
     pub guard: bool,
     got: Energy,
@@ -91,11 +93,20 @@ impl Fight {
         }
     }
     // Inside a press it goes in with what the press gives; outside one, at once.
+    // Banked now, where `add_gain` in a press's cast waits for the rest of it.
+    pub fn bank_concerto(&mut self, n: f64) {
+        let was = self.traced_bars();
+        let m = &mut self.members[self.who];
+        m.concerto = bank(m.concerto, n, FULL_CONCERTO);
+        self.trace_loose(was);
+    }
     pub fn add_gain(&mut self, gain: &Gain) {
         if self.gaining {
             self.gain.add(gain);
+            self.trace_gain(gain);
             return;
         }
+        let was = self.traced_bars();
         let m = &mut self.members[self.who];
         let r = m.resonator;
         if gain.energy != 0.0 {
@@ -109,5 +120,6 @@ impl Fight {
             self.bank_regen(self.who, 0.0, gain.energy);
         }
         self.offtune = bank(self.offtune, gain.direct_offtune, MAX_OFFTUNE);
+        self.trace_loose(was);
     }
 }

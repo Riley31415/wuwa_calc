@@ -58,6 +58,8 @@ pub const INNATE: &[StatLine] = &[
 ];
 
 pub struct Weapon {
+    // Its refinement, 1 to 5.
+    pub rank: usize,
     pub id: u32,
     pub kind: WeaponType,
     pub tier: Rarity,
@@ -71,6 +73,17 @@ pub struct Sonata {
     pub two: Gear,
     pub one: Gear,
     pub echoes: &'static [&'static Mainslot],
+}
+impl Sonata {
+    pub fn at(&'static self, pieces: i32) -> Option<G> {
+        match pieces {
+            5 => Some(&self.five),
+            3 => Some(&self.three),
+            2 => Some(&self.two),
+            1 => Some(&self.one),
+            _ => None,
+        }
+    }
 }
 pub const SONATA: Sonata = Sonata { five: BUFF, three: BUFF, two: BUFF, one: BUFF, echoes: &[] };
 
