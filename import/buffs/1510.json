@@ -1,0 +1,21 @@
+{
+  "S3": {"stats": [["MulMv", 65]]},
+  "S5": {"stats": [["MulMv", 50]]},
+  "1510009103": {"stats": [["DmgBonus", 50]], "stacks": 99},
+  "1510009406": {"stats": [["DmgBonus", 30, "Spectro"]], "seconds": 20, "stacks": 3, "expiresBy": 1},
+  "1510009503": {"stats": [["Amp", 100]], "stacks": 99},
+  "1510009505": {"stats": [["ER", 25]]},
+  "1510010050": {"stats": [["Amp", 5]]},
+  "1510010051": {"stats": [["Amp", 10]]},
+  "1510010052": {"stats": [["Amp", 15]]},
+  "1510010053": {"stats": [["Amp", 20]]},
+  "1510010054": {"stats": [["Amp", 25]]},
+  "1510010055": {"stats": [["Amp", 30]]},
+  "1510010057": {"stats": [["BonusAtk", 25]], "seconds": 20},
+  "1510010072": {"stats": [["DmgBonus", 150]]},
+  "1510010081": {"stats": [["DmgBonus", 20]], "seconds": 20},
+  "1510010092": {"stats": [["DmgBonus", 80]]},
+  "1510010122": {"stats": [["DmgBonus", 40]]},
+  "1510010123": {"stats": [["DmgBonus", 80]]},
+  "1510010124": {"stats": [["DmgBonus", 120]]}
+}

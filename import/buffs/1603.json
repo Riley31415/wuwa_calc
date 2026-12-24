@@ -1,0 +1,16 @@
+{
+  "S2": {"stats": [["MulMv", 120]]},
+  "S3": {"stats": [["MulMv", 50]]},
+  "S5": {"stats": [["MulMv", 303]]},
+  "1603801001": {"stats": [["DmgBonus", 15, "Havoc"]]},
+  "1603802001": {"stats": [["DmgBonus", 15, "Basic"]]},
+  "1603803003": {"stats": [["CritDmg", 28]], "seconds": 18},
+  "1603806002": {"stats": [["BonusAtk", 58]]},
+  "1603807002": {"stats": [["DmgBonus", 25, "Basic"]], "seconds": 30},
+  "1603920001": {"stats": [["DefIgnore", 20]]},
+  "1603930002": {"stats": [["BonusAtk", 20]]},
+  "1603940002": {"stats": [["BonusAtk", 30]], "seconds": 5},
+  "1603950001": {"stats": [["DmgBonus", 25, "Liberation"]]},
+  "1603950002": {"stats": [["DmgBonus", 15, "Liberation"]], "seconds": 5},
+  "1603999212": {"stats": [["ResReduce", 5, "Havoc"]], "seconds": 10, "stacks": 10, "expiresBy": 1}
+}

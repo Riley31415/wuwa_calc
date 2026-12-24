@@ -1,0 +1,20 @@
+{
+  "S2": {"stats": [["MulMv", 78.38]]},
+  "S3": {"stats": [["MulMv", 50]]},
+  "1511200008": {"stats": [["DmgBonus", 65, "Spectro"]], "seconds": 8},
+  "1511500006": {"stats": [["DmgBonus", 10, "Liberation"]], "seconds": 3},
+  "1511500103": {"stats": [["BonusDef", -5]], "seconds": 30},
+  "1511500113": {"stats": [["BonusAtk", -5]], "seconds": 30},
+  "1511710003": {"stats": [["Amp", 10]], "seconds": 120, "stacks": 2, "expiresBy": 1},
+  "1511710005": {"stats": [["Amp", 5]], "seconds": 120},
+  "1511730002": {"stats": [["BonusAtk", 20]], "seconds": 14},
+  "1511910101": {"stats": [["Amp", 20]], "seconds": 25, "lostOnSwap": true},
+  "1511930004": {"stats": [["CritDmg", 100]]},
+  "1511940002": {"stats": [["DmgBonus", 20, "Glacio"]], "seconds": 20},
+  "1511940003": {"stats": [["DmgBonus", 20, "Fusion"]], "seconds": 20},
+  "1511940004": {"stats": [["DmgBonus", 20, "Electro"]], "seconds": 20},
+  "1511940005": {"stats": [["DmgBonus", 20, "Aero"]], "seconds": 20},
+  "1511940006": {"stats": [["DmgBonus", 20, "Spectro"]], "seconds": 20},
+  "1511940007": {"stats": [["DmgBonus", 20, "Havoc"]], "seconds": 20},
+  "2002204502": {"stats": [["Amp", 25, "Basic"]], "seconds": 14, "lostOnSwap": true}
+}

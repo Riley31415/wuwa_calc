@@ -1,0 +1,19 @@
+{
+  "S5 1209200": {"stats": [["MulMv", 40]]},
+  "S5 bullet 120999004": {"stats": [["MulMv", 160]]},
+  "1209200008": {"stats": [["BonusDef", 20]]},
+  "1209400003": {"stats": [["DmgBonus", 10, "Glacio"]]},
+  "1209400004": {"stats": [["DmgBonus", 10, "Fusion"]]},
+  "1209400005": {"stats": [["DmgBonus", 10, "Electro"]]},
+  "1209400006": {"stats": [["DmgBonus", 10, "Aero"]]},
+  "1209400007": {"stats": [["DmgBonus", 10, "Spectro"]]},
+  "1209400008": {"stats": [["DmgBonus", 10, "Havoc"]]},
+  "1209500001": {"stats": [["Amp", 25]], "seconds": 30},
+  "1209500002": {"stats": [["TBB", 40]], "seconds": 30},
+  "1209500003": {"stats": [["TBB", 25]], "seconds": 30},
+  "1209500004": {"stats": [["TBB", 0.25]], "seconds": 30},
+  "1209600010": {"stats": [["ER", 10]]},
+  "1209700041": {"stats": [["HealingBonus", 40]]},
+  "1209700066": {"stats": [["DmgBonus", 400]]},
+  "2002203902": {"stats": [["Amp", 25]], "seconds": 30}
+}

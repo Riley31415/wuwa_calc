@@ -1,0 +1,12 @@
+{
+  "1503031011": {"stats": [["BonusAtk", 20]], "seconds": 20},
+  "1503904002": {"stats": [["DmgBonus", 15, "Spectro"]], "seconds": 24},
+  "1503905001": {"stats": [["HealingBonus", 20]]},
+  "1503906004": {"stats": [["DmgBonus", 20]]},
+  "1503906008": {"stats": [["DmgBonus", 20]]},
+  "1503999009": {"stats": [["DmgBonus", 40, "Spectro"]]},
+  "1503999013": {"stats": [["DmgBonus", 25, "Spectro"]]},
+  "1503999019": {"stats": [["DmgBonus", 25, "Spectro"]]},
+  "1503999028": {"stats": [["CritDmg", 50]], "seconds": 5},
+  "2002201011": {"stats": [["Amp", 15]], "seconds": 30}
+}

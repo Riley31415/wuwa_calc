@@ -1,0 +1,21 @@
+{
+  "S4": {"stats": [["MulMv", 60]]},
+  "S5 1606010": {"stats": [["MulMv", 20]]},
+  "S5 1606013": {"stats": [["MulMv", 80]]},
+  "S5 1606014": {"stats": [["MulMv", 80]]},
+  "1606010002": {"stats": [["BonusAtk", 20]], "seconds": 12},
+  "1606010210": {"stats": [["DmgBonus", 10, "Havoc"]], "seconds": 30, "stacks": 3, "expiresBy": 1},
+  "1606010220": {"stats": [["DmgBonus", 10, "Havoc"]], "seconds": 30},
+  "1606010310": {"stats": [["CritRate", 10]], "seconds": 15},
+  "1606010320": {"stats": [["CritDmg", 30]], "seconds": 15},
+  "1606010610": {"stats": [["DefIgnore", 60]], "seconds": 12},
+  "1606990007": {"stats": [["BonusAtk", 30]]},
+  "1606990008": {"stats": [["DmgBonus", 30, "Havoc"]], "seconds": 12},
+  "1606990010": {"stats": [["BonusAtk", 60]], "seconds": 15},
+  "1606990011": {"stats": [["DmgBonus", 30, "Skill"]]},
+  "1606990013": {"stats": [["DmgBonus", 100, "Heavy"]], "seconds": 3, "stacks": 2, "expiresBy": 1},
+  "1606990015": {"stats": [["DmgBonus", 50, "Havoc"]]},
+  "1606990021": {"stats": [["DmgBonus", 30, "Heavy"]]},
+  "2002202611": {"stats": [["Amp", 20, "Havoc"]], "seconds": 14, "lostOnSwap": true},
+  "2002202612": {"stats": [["Amp", 25, "Basic"]], "seconds": 14, "lostOnSwap": true}
+}

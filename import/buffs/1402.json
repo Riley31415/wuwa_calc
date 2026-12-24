@@ -1,0 +1,8 @@
+{
+  "1402802002": {"stats": [["DmgBonus", 8, "Aero"]], "seconds": 8},
+  "1402901002": {"stats": [["DmgBonus", 15, "Aero"]], "seconds": 8},
+  "1402903001": {"stats": [["DmgBonus", 40, "Skill"]]},
+  "1402904001": {"stats": [["DmgBonus", 95]]},
+  "1402905001": {"stats": [["DmgBonus", 85]]},
+  "1402906002": {"stats": [["BonusAtk", 20]], "seconds": 20}
+}

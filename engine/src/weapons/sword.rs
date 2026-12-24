@@ -4,16 +4,16 @@ use crate::engine::prelude::*;
 use crate::gear::{loaded, weapon};
 
 loaded! { [Weapon]:
-    BLAZING_BRILLIANCE = weapon(Rarity::Limited, "Blazing Brilliance", BLAZING_BRILLIANCE_GEAR);
-    RED_SPRING = weapon(Rarity::Limited, "Red Spring", RED_SPRING_GEAR);
-    UNFLICKERING_VALOR = weapon(Rarity::Limited, "Unflickering Valor", UNFLICKERING_VALOR_GEAR);
-    EMERALD_SENTENCE = weapon(Rarity::Limited, "Emerald Sentence", EMERALD_SENTENCE_GEAR);
-    GLINT_OF_CLOUDS = weapon(Rarity::Limited, "Glint of Clouds", GLINT_OF_CLOUDS_GEAR);
-    FROSTBURN = weapon(Rarity::Limited, "Frostburn", FROSTBURN_GEAR);
-    AZURE_OATH = weapon(Rarity::Limited, "Azure Oath", AZURE_OATH_GEAR);
-    EVERBRIGHT_POLESTAR = weapon(Rarity::Limited, "Everbright Polestar", EVERBRIGHT_POLESTAR_GEAR);
-    DEFIERS_THORN = weapon(Rarity::Limited, "Defier's Thorn", DEFIERS_THORN_GEAR);
-    UNSPOKEN_RUE = weapon(Rarity::Limited, "Unspoken Rue", UNSPOKEN_RUE_GEAR);
+    BLAZING_BRILLIANCE = weapon(Rarity::Limited, 21020016, BLAZING_BRILLIANCE_GEAR);
+    RED_SPRING = weapon(Rarity::Limited, 21020026, RED_SPRING_GEAR);
+    UNFLICKERING_VALOR = weapon(Rarity::Limited, 21020036, UNFLICKERING_VALOR_GEAR);
+    EMERALD_SENTENCE = weapon(Rarity::Limited, 21020066, EMERALD_SENTENCE_GEAR);
+    GLINT_OF_CLOUDS = weapon(Rarity::Limited, 21020106, GLINT_OF_CLOUDS_GEAR);
+    FROSTBURN = weapon(Rarity::Limited, 21020086, FROSTBURN_GEAR);
+    AZURE_OATH = weapon(Rarity::Limited, 21020096, AZURE_OATH_GEAR);
+    EVERBRIGHT_POLESTAR = weapon(Rarity::Limited, 21020076, EVERBRIGHT_POLESTAR_GEAR);
+    DEFIERS_THORN = weapon(Rarity::Limited, 21020056, DEFIERS_THORN_GEAR);
+    UNSPOKEN_RUE = weapon(Rarity::Limited, 21020107, UNSPOKEN_RUE_GEAR);
 }
 
 const BLAZING_BRILLIANCE_GEAR: [Gear; 5] = ranks!(R => {

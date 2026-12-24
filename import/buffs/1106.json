@@ -1,0 +1,15 @@
+{
+  "1106000021": {"stats": [["DmgBonus", 15, "Glacio"]], "seconds": 14},
+  "1106000050": {"stats": [["BonusAtk", 20]]},
+  "1106000062": {"stats": [["DmgBonus", 100, "Skill"]]},
+  "1106000071": {"stats": [["CritRate", 15]], "seconds": 14},
+  "1106000081": {"stats": [["CritDmg", 15]], "seconds": 7, "stacks": 4, "expiresBy": 1},
+  "1106100341": {"stats": [["DmgBonus", 175]]},
+  "1106100342": {"stats": [["DmgBonus", 175]]},
+  "1106100361": {"stats": [["DmgBonus", 70]]},
+  "1106100362": {"stats": [["DmgBonus", 70]]},
+  "1106200101": {"stats": [["Amp", 100, "Coordinated"]], "seconds": 28},
+  "1106999201": {"stats": [["DmgBonus", 75]]},
+  "1106999304": {"stats": [["BonusAtk", 40]], "seconds": 10},
+  "1106999502": {"stats": [["DefIgnore", 50]]}
+}

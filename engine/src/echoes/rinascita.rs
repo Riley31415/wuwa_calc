@@ -3,27 +3,27 @@ use crate::engine::prelude::*;
 use crate::gear::{echo, echo_with, echoes, loaded, sonata};
 
 echoes! {
-    SENTRY_CONSTRUCT_MAINSLOT [SENTRY_CONSTRUCT] = echo("Sentry Construct");
-    NM_HERON_MAINSLOT [NM_HERON] = echo("Nightmare: Impermanence Heron");
-    LORELEI_MAINSLOT [LORELEI] = echo("Lorelei");
-    DRAGON_OF_DIRGE_MAINSLOT [DRAGON_OF_DIRGE] = echo_with("Dragon of Dirge", dragon_of_dirge);
-    NM_HECATE_MAINSLOT [NM_HECATE] = echo("Nightmare: Hecate");
-    NM_LAMPY_MAINSLOT [NM_LAMPY] = echo("Nightmare: Lampylumen Myriad");
-    HECATE_MAINSLOT [HECATE] = echo("Hecate");
-    NM_KELPIE_MAINSLOT [NM_KELPIE] = echo_with("Nightmare: Kelpie", nm_kelpie);
-    FLEURDELYS_MAINSLOT [FLEURDELYS] = echo_with("Reminiscence: Fleurdelys", fleurdelys);
-    CAPITANEUS_MAINSLOT [CAPITANEUS] = echo("Capitaneus");
-    NM_MOURNING_AIX_MAINSLOT [NM_MOURNING_AIX] = echo_with("Nightmare: Mourning Aix", nm_mourning_aix);
+    SENTRY_CONSTRUCT_MAINSLOT [SENTRY_CONSTRUCT] = echo(6000083);
+    NM_HERON_MAINSLOT [NM_HERON] = echo(6000087);
+    LORELEI_MAINSLOT [LORELEI] = echo(6000082);
+    DRAGON_OF_DIRGE_MAINSLOT [DRAGON_OF_DIRGE] = echo_with(6000084, dragon_of_dirge);
+    NM_HECATE_MAINSLOT [NM_HECATE] = echo(6000115);
+    NM_LAMPY_MAINSLOT [NM_LAMPY] = echo(6000105);
+    HECATE_MAINSLOT [HECATE] = echo(6000085);
+    NM_KELPIE_MAINSLOT [NM_KELPIE] = echo_with(6000113, nm_kelpie);
+    FLEURDELYS_MAINSLOT [FLEURDELYS] = echo_with(6000106, fleurdelys);
+    CAPITANEUS_MAINSLOT [CAPITANEUS] = echo(6000104);
+    NM_MOURNING_AIX_MAINSLOT [NM_MOURNING_AIX] = echo_with(6000092, nm_mourning_aix);
 }
 
 loaded! { Sonata:
-    FROSTY_RESOLVE = sonata("Frosty Resolve", FROSTY_RESOLVE_FIVE);
-    MIDNIGHT_VEIL = sonata("Midnight Veil", MIDNIGHT_VEIL_FIVE);
-    TIDEBREAKING = sonata("Tidebreaking Courage", TIDEBREAKING_FIVE);
-    EMPYREAN_ANTHEM = sonata("Empyrean Anthem", EMPYREAN_ANTHEM_FIVE);
-    GUSTS_OF_WELKIN = sonata("Gusts of Welkin", GUSTS_OF_WELKIN_FIVE);
-    WINDWARD = sonata("Windward Pilgrimage", WINDWARD_FIVE);
-    ETERNAL_RADIANCE = sonata("Eternal Radiance", ETERNAL_RADIANCE_FIVE);
+    FROSTY_RESOLVE = sonata(10, FROSTY_RESOLVE_FIVE);
+    MIDNIGHT_VEIL = sonata(12, MIDNIGHT_VEIL_FIVE);
+    TIDEBREAKING = sonata(14, TIDEBREAKING_FIVE);
+    EMPYREAN_ANTHEM = sonata(13, EMPYREAN_ANTHEM_FIVE);
+    GUSTS_OF_WELKIN = sonata(16, GUSTS_OF_WELKIN_FIVE);
+    WINDWARD = sonata(17, WINDWARD_FIVE);
+    ETERNAL_RADIANCE = sonata(11, ETERNAL_RADIANCE_FIVE);
 }
 
 const MIDNIGHT_VEIL_FIVE: Gear = Gear {

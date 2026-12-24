@@ -1,0 +1,17 @@
+{
+  "1608220001": {"stats": [["Amp", 40, "Havoc"]], "seconds": 18},
+  "1608220002": {"stats": [["BonusAtk", 120]]},
+  "1608250008": {"stats": [["CritDmg", 2.5]], "stacks": 24},
+  "1608250011": {"stats": [["CritDmg", 1]], "stacks": 100},
+  "1608330001": {"stats": [["Amp", 80, "Echo"]]},
+  "1608330003": {"stats": [["BonusAtk", -20]], "seconds": 15},
+  "1608340002": {"stats": [["DmgBonus", 20, "Glacio"]], "seconds": 30},
+  "1608340003": {"stats": [["DmgBonus", 20, "Fusion"]], "seconds": 30},
+  "1608340004": {"stats": [["DmgBonus", 20, "Electro"]], "seconds": 30},
+  "1608340005": {"stats": [["DmgBonus", 20, "Aero"]], "seconds": 30},
+  "1608340006": {"stats": [["DmgBonus", 20, "Spectro"]], "seconds": 30},
+  "1608340007": {"stats": [["DmgBonus", 20, "Havoc"]], "seconds": 30},
+  "1608360002": {"stats": [["DmgBonus", 60, "Havoc"]]},
+  "2002203311": {"stats": [["Amp", 20, "Havoc"]], "seconds": 14, "lostOnSwap": true},
+  "2002203312": {"stats": [["Amp", 25, "Heavy"]], "seconds": 14, "lostOnSwap": true}
+}

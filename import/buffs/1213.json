@@ -1,0 +1,16 @@
+{
+  "S1": {"stats": [["MulMv", 100]]},
+  "S3": {"stats": [["MulMv", 80]]},
+  "S5": {"stats": [["MulMv", 50]]},
+  "1213602017": {"stats": [["DmgBonus", 1]], "seconds": 16, "stacks": 40, "expiresBy": 1, "lostOnSwap": true},
+  "1213603001": {"stats": [["DmgBonus", 40, "Basic"]], "seconds": 8, "lostOnSwap": true},
+  "1213603002": {"stats": [["TBB", 40]], "seconds": 30},
+  "1213604004": {"stats": [["DmgBonus", 1]], "seconds": 16, "stacks": 40, "expiresBy": 1, "lostOnSwap": true},
+  "1213604009": {"stats": [["BonusAtk", 20]]},
+  "1213604010": {"stats": [["CritDmg", 300]], "seconds": 8},
+  "1213604012": {"stats": [["Amp", 25]], "seconds": 16, "lostOnSwap": true},
+  "2002205702": {"stats": [["Amp", 25, "Basic"]], "seconds": 16, "lostOnSwap": true},
+  "2002205703": {"stats": [["Amp", 15]], "seconds": 16, "lostOnSwap": true},
+  "2002205704": {"stats": [["Amp", 15]], "seconds": 16, "lostOnSwap": true},
+  "2002205708": {"stats": [["Amp", 40]], "seconds": 16, "lostOnSwap": true}
+}

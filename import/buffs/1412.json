@@ -1,0 +1,18 @@
+{
+  "S1": {"stats": [["MulMv", 70]]},
+  "S2": {"stats": [["MulMv", 120]]},
+  "S5": {"stats": [["MulMv", 30]]},
+  "1412003990": {"stats": [["Amp", 60]]},
+  "1412602004": {"stats": [["ER", 25]]},
+  "1412603002": {"stats": [["Amp", 30]], "stacks": 4},
+  "1412604003": {"stats": [["BonusAtk", 20]], "seconds": 20},
+  "1412606002": {"stats": [["Amp", 15]], "stacks": 4},
+  "1412606003": {"stats": [["DefIgnore", 7.5]], "stacks": 4},
+  "1412607003": {"stats": [["DmgBonus", 3, "Aero"]], "stacks": 6},
+  "1412607004": {"stats": [["DmgBonus", 3, "Echo"]], "stacks": 6},
+  "1412607010": {"stats": [["DmgBonus", 30, "Aero"]]},
+  "1412607011": {"stats": [["DmgBonus", 30, "Echo"]]},
+  "1412999985": {"stats": [["Amp", 15]]},
+  "1412999986": {"stats": [["Amp", 30]]},
+  "1412999993": {"stats": [["Amp", 30]], "stacks": 2, "lostOnSwap": true}
+}

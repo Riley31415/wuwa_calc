@@ -1,0 +1,10 @@
+{
+  "15040201": {"stats": [["DmgBonus", 10, "Electro"]]},
+  "15040203": {"stats": [["BonusAtk", 10]], "seconds": 5},
+  "15041201": {"stats": [["DefPen", 20]]},
+  "15041301": {"stats": [["DmgBonus", 30, "Liberation"]]},
+  "15041401": {"stats": [["DmgBonus", 30, "Basic"]]},
+  "15041602": {"stats": [["BonusAtk", 20]], "seconds": 20},
+  "1504990012": {"stats": [["DmgBonus", 50, "Electro"]]},
+  "2002202520": {"stats": [["Amp", 38, "Skill"]], "seconds": 10, "lostOnSwap": true}
+}

@@ -1,0 +1,11 @@
+{
+  "S3": {"stats": [["MulMv", 42]]},
+  "S6": {"stats": [["MulMv", 30]]},
+  "1206000700": {"stats": [["DmgBonus", 15, "Fusion"]]},
+  "1206999013": {"stats": [["DmgBonus", 20]], "seconds": 5, "stacks": 3, "expiresBy": 1},
+  "1206999021": {"stats": [["CritRate", 30]]},
+  "1206999023": {"stats": [["CritDmg", 30]], "seconds": 99},
+  "1206999052": {"stats": [["DmgBonus", 15, "Basic"]], "seconds": 10},
+  "2002202811": {"stats": [["Amp", 20, "Fusion"]], "seconds": 14, "lostOnSwap": true},
+  "2002202812": {"stats": [["Amp", 25, "Skill"]], "seconds": 14, "lostOnSwap": true}
+}

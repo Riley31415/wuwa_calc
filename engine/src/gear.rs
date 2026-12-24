@@ -15,7 +15,8 @@ macro_rules! import {
         LazyLock::new(|| serde_json::from_str(include_str!(concat!("../../import/", $file))).unwrap())
     };
 }
-type Entries = LazyLock<BTreeMap<String, Value>>;
+// By the game's ids.
+type Entries = LazyLock<BTreeMap<u32, Value>>;
 static ECHOES: Entries = import!("gear/echoes.json");
 static SONATAS: Entries = import!("gear/sonatas.json");
 static WEAPONS: Entries = import!("gear/weapons.json");
@@ -126,17 +127,19 @@ fn dressed(mut hand: Gear, plain: Gear) -> Gear {
     hand.stats = list([plain.stats, hand.stats].concat());
     hand
 }
-fn entry(from: &'static Entries, name: &str) -> &'static Value {
-    from.get(name).unwrap_or_else(|| panic!("{name} is not in the import"))
+// An entry and its name.
+fn entry(from: &'static Entries, id: u32) -> (&'static Value, &'static str) {
+    let v = from.get(&id).unwrap_or_else(|| panic!("{id} is not in the import"));
+    (v, text(&v["name"]))
 }
 
-// The game's ids of an echo and of a sonata. An echo's is kept by the name its edit left it with.
-static ECHO_IDS: Mutex<BTreeMap<&'static str, i32>> = Mutex::new(BTreeMap::new());
-pub fn echo_id(name: &str) -> Option<i32> {
+// An echo's is kept by the name its edit left it with.
+static ECHO_IDS: Mutex<BTreeMap<&'static str, u32>> = Mutex::new(BTreeMap::new());
+pub fn echo_id(name: &str) -> Option<u32> {
     ECHO_IDS.lock().unwrap().get(name).copied()
 }
-pub fn sonata_id(name: &str) -> Option<i32> {
-    whole(&SONATAS.get(name)?["id"])
+pub fn sonata_id(name: &str) -> Option<u32> {
+    SONATAS.iter().find(|(_, v)| v["name"] == name).map(|(&id, _)| id)
 }
 
 struct Own {
@@ -160,7 +163,7 @@ static OWN: LazyLock<BTreeMap<u32, Own>> = LazyLock::new(|| {
         talents: list(stats(&v["talents"], 0)),
         gear: OnceLock::new(),
     };
-    RESONATORS.iter().map(|(id, v)| (id.parse().unwrap(), own(v))).collect()
+    RESONATORS.iter().map(|(&id, v)| (id, own(v))).collect()
 });
 impl Resonator {
     fn own(&self) -> &'static Own {
@@ -192,9 +195,8 @@ impl Resonator {
 }
 
 // `hand`: what it does past its stat, at each refinement.
-pub fn weapon(tier: Rarity, name: &str, hand: [Gear; 5]) -> &'static [Weapon] {
-    let v = entry(&WEAPONS, name);
-    let id = whole(&v["id"]).unwrap() as u32;
+pub fn weapon(tier: Rarity, id: u32, hand: [Gear; 5]) -> &'static [Weapon] {
+    let (v, name) = entry(&WEAPONS, id);
     list(hand.into_iter().enumerate().map(|(rank, hand)| {
         let gear = dressed(hand, piece(v, name.to_string(), rank));
         Weapon { rank: rank + 1, id, kind: weapon_type(&v["kind"]), tier, gear }
@@ -202,18 +204,18 @@ pub fn weapon(tier: Rarity, name: &str, hand: [Gear; 5]) -> &'static [Weapon] {
 }
 
 // Which echoes a sonata has tells how many 4-costs it can be worn with: these are only that, a name and a cost.
-static CARRIERS: LazyLock<BTreeMap<&str, &Mainslot>> = LazyLock::new(|| {
-    let carrier = |name: &'static String, v: &Value| Mainslot {
-        gear: Gear { name, ..PIECE },
+static CARRIERS: LazyLock<BTreeMap<u32, &Mainslot>> = LazyLock::new(|| {
+    let carrier = |v: &'static Value| Mainslot {
+        gear: Gear { name: text(&v["name"]), ..PIECE },
         cost: whole(&v["cost"]).unwrap(),
         stats: &[],
         actions: &[],
     };
-    ECHOES.iter().map(|(name, v)| (name.as_str(), keep(carrier(name, v)) as &Mainslot)).collect()
+    ECHOES.iter().map(|(&id, v)| (id, keep(carrier(v)) as &Mainslot)).collect()
 });
 // `hand`: what its last piece does past its stats.
-pub fn sonata(name: &str, hand: Gear) -> &'static Sonata {
-    let v = entry(&SONATAS, name);
+pub fn sonata(id: u32, hand: Gear) -> &'static Sonata {
+    let (v, name) = entry(&SONATAS, id);
     let mut hand = Some(hand);
     let mut at = |pieces: &str, none: Gear| match v.get(pieces) {
         Some(v) => dressed(hand.take().unwrap_or(PIECE), piece(v, format!("{name} {pieces}pc"), 0)),
@@ -224,19 +226,19 @@ pub fn sonata(name: &str, hand: Gear) -> &'static Sonata {
         three: at("3", SONATA.three),
         two: at("2", SONATA.two),
         one: at("1", SONATA.one),
-        echoes: list(rows(&v["echoes"]).map(|echo| CARRIERS[text(echo)])),
+        echoes: list(rows(&v["echoes"]).map(|echo| CARRIERS[&(echo.as_u64().unwrap() as u32)])),
     })
 }
 
-pub fn echo(name: &str) -> &'static Mainslot {
-    echo_of(name, false, |_, _| ())
+pub fn echo(id: u32) -> &'static Mainslot {
+    echo_of(id, false, |_, _| ())
 }
 // `edit`: what it does past the import, or in its place.
-pub fn echo_with(name: &str, edit: fn(&mut Mainslot, &mut Vec<Action>)) -> &'static Mainslot {
-    echo_of(name, true, edit)
+pub fn echo_with(id: u32, edit: fn(&mut Mainslot, &mut Vec<Action>)) -> &'static Mainslot {
+    echo_of(id, true, edit)
 }
-fn echo_of(name: &str, by_hand: bool, edit: fn(&mut Mainslot, &mut Vec<Action>)) -> &'static Mainslot {
-    let v = entry(&ECHOES, name);
+fn echo_of(id: u32, by_hand: bool, edit: fn(&mut Mainslot, &mut Vec<Action>)) -> &'static Mainslot {
+    let (v, name) = entry(&ECHOES, id);
     assert!(by_hand || v["buffs"] != true, "{name} has buffs, which are to be written by hand");
     let stages = rows(&v["casts"]).count();
     let label = |i: usize| if stages > 1 { format!("{name} {}", i + 1) } else { name.to_string() };
@@ -245,7 +247,7 @@ fn echo_of(name: &str, by_hand: bool, edit: fn(&mut Mainslot, &mut Vec<Action>))
     let stats = std::mem::take(&mut gear.stats);
     let mut slot = Mainslot { gear, cost: whole(&v["cost"]).unwrap(), stats, actions: &[] };
     edit(&mut slot, &mut casts);
-    ECHO_IDS.lock().unwrap().extend(whole(&v["id"]).map(|id| (slot.gear.name, id)));
+    ECHO_IDS.lock().unwrap().insert(slot.gear.name, id);
     // Its casts name its gear, and it names its casts: they are filled in once it has a place.
     let slot = Box::into_raw(Box::new(slot));
     let gear: G = unsafe { &(*slot).gear };

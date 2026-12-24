@@ -1,0 +1,11 @@
+{
+  "1302901001": {"stats": [["DmgBonus", 70]]},
+  "1302904010": {"stats": [["BonusAtk", 20]], "seconds": 12},
+  "1302905001": {"stats": [["DmgBonus", 100]]},
+  "1302911010": {"stats": [["CritRate", 15]], "seconds": 5},
+  "1302912010": {"stats": [["DmgBonus", 10]]},
+  "1302912012": {"stats": [["BonusAtk", 10]]},
+  "1302912020": {"stats": [["BonusAtk", 10]], "seconds": 4},
+  "2002201711": {"stats": [["Amp", 20, "Electro"]], "seconds": 14, "lostOnSwap": true},
+  "2002201712": {"stats": [["Amp", 25, "Liberation"]], "seconds": 14, "lostOnSwap": true}
+}

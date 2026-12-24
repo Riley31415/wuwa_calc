@@ -1,0 +1,13 @@
+{
+  "1109501007": {"stats": [["CritDmg", 10, "Echo"]], "seconds": 30},
+  "1109501008": {"stats": [["DmgBonus", 30, "Echo"]], "seconds": 10},
+  "1109501011": {"stats": [["DmgBonus", 25, "Echo"]], "seconds": 30},
+  "1109502007": {"stats": [["DmgBonus", 30, "Basic"]], "seconds": 10},
+  "1109502009": {"stats": [["ResReduce", 8, "Glacio"]]},
+  "1109600102": {"stats": [["CritRate", 20]], "seconds": 10},
+  "1109600205": {"stats": [["DmgBonus", 40, "Echo"]]},
+  "1109600208": {"stats": [["DmgBonus", 40, "Echo"]], "seconds": 30},
+  "1109600403": {"stats": [["BonusAtk", 10]], "seconds": 6, "stacks": 3, "expiresBy": 1},
+  "1109600602": {"stats": [["DmgBonus", 200]], "stacks": 3},
+  "2002204403": {"stats": [["Amp", 50, "Echo"]], "seconds": 14, "lostOnSwap": true}
+}

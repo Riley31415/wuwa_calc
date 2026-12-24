@@ -3,6 +3,7 @@ pub mod electro;
 pub mod fusion;
 pub mod glacio;
 pub mod havoc;
+mod shared;
 pub mod spectro;
 pub mod teams;
 

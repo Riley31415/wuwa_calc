@@ -1,0 +1,19 @@
+{
+  "S6": {"stats": [["MulMv", 42]]},
+  "1505009010": {"stats": [["DmgBonus", 3, "Glacio"]], "seconds": 30, "stacks": 5, "expiresBy": 1},
+  "1505009011": {"stats": [["DmgBonus", 3, "Fusion"]], "seconds": 30, "stacks": 5, "expiresBy": 1},
+  "1505009012": {"stats": [["DmgBonus", 3, "Electro"]], "seconds": 30, "stacks": 5, "expiresBy": 1},
+  "1505009013": {"stats": [["DmgBonus", 3, "Aero"]], "seconds": 30, "stacks": 5, "expiresBy": 1},
+  "1505009014": {"stats": [["DmgBonus", 3, "Spectro"]], "seconds": 30, "stacks": 5, "expiresBy": 1},
+  "1505009015": {"stats": [["DmgBonus", 3, "Havoc"]], "seconds": 30, "stacks": 5, "expiresBy": 1},
+  "1505402140": {"stats": [["BonusAtk", 40]]},
+  "1505402141": {"stats": [["CritRate", 100]], "seconds": 4},
+  "1505402142": {"stats": [["CritDmg", 500]], "seconds": 4},
+  "1505402143": {"stats": [["HealingBonus", 70]], "seconds": 99},
+  "1505701002": {"stats": [["ER", 10]], "seconds": 1.1},
+  "1505701003": {"stats": [["ER", 10]], "seconds": 1.1},
+  "1505999421": {"stats": [["CritRate", 20]], "seconds": 15},
+  "1505999422": {"stats": [["CritDmg", 40]], "seconds": 15},
+  "1505999512": {"stats": [["DmgBonus", 50, "Spectro"]], "seconds": 30},
+  "2002202312": {"stats": [["Amp", 15]], "seconds": 30}
+}

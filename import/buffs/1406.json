@@ -1,0 +1,6 @@
+{
+  "1406103001": {"stats": [["DmgBonus", 15, "Aero"]]},
+  "1406104002": {"stats": [["DmgBonus", 15, "Skill"]], "seconds": 5},
+  "1406107002": {"stats": [["BonusAtk", 20]], "seconds": 10},
+  "1406108002": {"stats": [["HealingBonus", 20]], "seconds": 10}
+}

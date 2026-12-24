@@ -1,0 +1,8 @@
+{
+  "1204030003": {"stats": [["CritDmg", 30]], "seconds": 30},
+  "1204050002": {"stats": [["DmgBonus", -50]]},
+  "1204060002": {"stats": [["BonusAtk", 20]], "seconds": 20},
+  "1204080003": {"stats": [["DmgBonus", 25, "Skill"]], "seconds": 8},
+  "1204090002": {"stats": [["DmgBonus", 1.5]], "stacks": 50},
+  "2002200811": {"stats": [["Amp", 38, "Heavy"]], "seconds": 14, "lostOnSwap": true}
+}

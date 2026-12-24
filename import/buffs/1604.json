@@ -1,0 +1,8 @@
+{
+  "1604002001": {"stats": [["DmgBonus", 20, "Havoc"]]},
+  "1604004000": {"stats": [["DmgBonus", 30, "Skill"]]},
+  "1604007001": {"stats": [["ResReduce", 10, "Havoc"]], "seconds": 20},
+  "1604009001": {"stats": [["CritRate", 25]]},
+  "1604912320": {"stats": [["DmgBonus", 75, "Havoc"]]},
+  "1604912421": {"stats": [["BonusAtk", 1]], "seconds": 15, "stacks": 99, "expiresBy": 1}
+}

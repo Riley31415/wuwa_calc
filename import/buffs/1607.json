@@ -1,0 +1,8 @@
+{
+  "1607530000": {"stats": [["HealingBonus", 20]]},
+  "1607540001": {"stats": [["DmgBonus", 6, "Havoc"]], "seconds": 10, "stacks": 2, "expiresBy": 1},
+  "1607554001": {"stats": [["HealingBonus", 25]]},
+  "1607556002": {"stats": [["DefIgnore", 30]], "seconds": 10},
+  "2002202911": {"stats": [["Amp", 20, "Havoc"]], "seconds": 14, "lostOnSwap": true},
+  "2002202912": {"stats": [["Amp", 25, "Skill"]], "seconds": 14, "lostOnSwap": true}
+}

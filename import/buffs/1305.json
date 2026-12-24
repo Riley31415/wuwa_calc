@@ -1,0 +1,13 @@
+{
+  "S5": {"stats": [["MulMv", 100]]},
+  "1305070003": {"stats": [["DmgBonus", 5, "Electro"]], "seconds": 8, "stacks": 4, "expiresBy": 1},
+  "1305072003": {"stats": [["CritDmg", 30]], "seconds": 8},
+  "1305073002": {"stats": [["DmgBonus", 63]], "seconds": 1.5},
+  "1305074002": {"stats": [["DmgBonus", 25, "Liberation"]], "seconds": 30},
+  "1305999003": {"stats": [["DmgBonus", 20, "Electro"]]},
+  "1305999011": {"stats": [["DefIgnore", 30]]},
+  "1305999012": {"stats": [["DefIgnore", 30]]},
+  "1305999013": {"stats": [["DmgBonus", 20, "Electro"]]},
+  "1305999025": {"stats": [["BonusAtk", 20]], "seconds": 8},
+  "1305999037": {"stats": [["BonusAtk", 40]]}
+}

@@ -3,6 +3,7 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{SOULFRAYER, SOULFRAYER_MAINSLOT, SUHSIN, SUHSIN_MAINSLOT, SWORN_VIGIL};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::resonators::shared::{answer_field, answering};
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
@@ -143,9 +144,15 @@ static THUNDER_CREST: Action = Action {
     field: true,
     ..ACTION
 };
-static BLIGHT_RAIN: Gear =
-    coordinated("Suoming: Blight Rain, Miasmic Thunder", 6, 60, &SUOMING_RESONATOR, Fire::Play(&THUNDER_CREST))
-        .in_field();
+static BLIGHT_RAIN: Gear = Gear {
+    name: "Suoming: Blight Rain, Miasmic Thunder",
+    max_stacks: 6,
+    duration: Duration::Frames(60 * 8),
+    every_hit: Some(|f| answer_field(f, &RAIN_ANSWERS, &[&THUNDER_CREST])),
+    lost_with_it: &[&RAIN_ANSWERS],
+    ..BUFF
+};
+static RAIN_ANSWERS: Gear = answering(&SUOMING_RESONATOR, &THUNDER_CREST, |f| f.remove_on(f.team(), &BLIGHT_RAIN, 1));
 
 fn enter_deep_mind(f: &mut Fight) {
     f.apply(&DEEP_MIND, 1);

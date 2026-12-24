@@ -7,6 +7,7 @@ use crate::engine::prelude::*;
 use crate::resonators::electro::hsin::HSIN_RESONATOR;
 use crate::resonators::electro::suoming::SUOMING_RESONATOR;
 use crate::resonators::fusion::jingran::JINGRAN_RESONATOR;
+use crate::resonators::shared::{deals, once_a_second};
 use crate::resonators::spectro::jinhsi::JINHSI_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::VARIATION;
@@ -146,12 +147,22 @@ const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 static ARBOREAL_FLOURISH: Action = Action {
     label: "Arboreal Flourish",
     plays: &[play(M1503, "1503031 AM_Burst01")],
-    bullets: &[Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET }],
-    gear: Gear { at_cast: &[Change { gives: &[enemy(&PHOTOSYNTHESIS_MARK).n(12)], ..CHANGE }], ..BUFF },
+    bullets: &[
+        Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&PHOTOSYNTHESIS_MARK)], ..CHANGE }], ..BULLET },
+        Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET },
+    ],
     ..ACTION
 };
-static PHOTOSYNTHESIS_MARK: Gear =
-    coordinated("Verina: Photosynthesis Mark", 12, 60, &VERINA_RESONATOR, Fire::Play(&PHOTOSYNTHESIS_TICK)).in_field();
+static PHOTOSYNTHESIS_MARK: Gear = Gear {
+    name: "Verina: Photosynthesis Mark",
+    duration: Duration::Frames(60 * 12),
+    every_hit: Some(|f| {
+        if deals(f) && !f.is_type(STATUS) && once_a_second(f) {
+            f.queue_on_applier(f.gear, &PHOTOSYNTHESIS_TICK);
+        }
+    }),
+    ..BUFF
+};
 const MARK_HIT: Hit = play(M1503, "bullet 1503031112").hits[0];
 static PHOTOSYNTHESIS_TICK: Action = Action {
     label: "Liberation - Photosynthesis Mark",
@@ -160,7 +171,7 @@ static PHOTOSYNTHESIS_TICK: Action = Action {
     node: Node::Liberation,
     kind: LIBERATION,
     subtype: COORDINATED,
-    bullets: &[Bullet { at: At::Frame(22), mv: Some(MARK_HIT.mv), at_hit: HEALS_SELF, ..BULLET }],
+    bullets: &[Bullet { at: At::Frame(30), mv: Some(MARK_HIT.mv), at_hit: HEALS_SELF, ..BULLET }],
     field: true,
     ..ACTION
 };

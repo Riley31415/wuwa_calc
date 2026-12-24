@@ -3,22 +3,22 @@ use crate::engine::prelude::*;
 use crate::gear::{echo, echo_with, echoes, loaded, sonata};
 
 echoes! {
-    FALSE_SOVEREIGN_MAINSLOT [FALSE_SOVEREIGN] = echo_with("The False Sovereign", false_sovereign);
-    MYA_MAINSLOT [MYA] = echo_with("Lady of the Sea", mya);
-    LIONESS_OF_GLORY_MAINSLOT [LIONESS_OF_GLORY] = echo("Lioness of Glory");
-    CORROSAURUS_MAINSLOT [CORROSAURUS] = echo("Corrosaurus");
-    FENRICO_MAINSLOT [FENRICO] = echo("Reminiscence: Fenrico");
+    FALSE_SOVEREIGN_MAINSLOT [FALSE_SOVEREIGN] = echo_with(6000121, false_sovereign);
+    MYA_MAINSLOT [MYA] = echo_with(6000160, mya);
+    LIONESS_OF_GLORY_MAINSLOT [LIONESS_OF_GLORY] = echo(6000114);
+    CORROSAURUS_MAINSLOT [CORROSAURUS] = echo(6000120);
+    FENRICO_MAINSLOT [FENRICO] = echo(6000116);
     THRENODIAN_LEVIATHAN_MAINSLOT [THRENODIAN_LEVIATHAN] =
-        echo_with("Reminiscence: Threnodian - Leviathan", threnodian_leviathan);
+        echo_with(6000167, threnodian_leviathan);
 }
 
 loaded! { Sonata:
-    DREAM_OF_THE_LOST = sonata("Dream of the Lost", DREAM_OF_THE_LOST_THREE);
-    COV = sonata("Crown of Valor", CROWN_OF_VALOR_THREE);
-    CLAWPRINT = sonata("Flaming Clawprint", CLAWPRINT_FIVE);
-    FLAMEWING_SHADOW = sonata("Flamewing's Shadow", FLAMEWING_SHADOW_THREE);
-    LAW_OF_HARMONY = sonata("Law of Harmony", LAW_OF_HARMONY_THREE);
-    THREAD_OF_SEVERED_FATE = sonata("Thread of Severed Fate", THREAD_OF_SEVERED_FATE_THREE);
+    DREAM_OF_THE_LOST = sonata(19, DREAM_OF_THE_LOST_THREE);
+    COV = sonata(20, CROWN_OF_VALOR_THREE);
+    CLAWPRINT = sonata(18, CLAWPRINT_FIVE);
+    FLAMEWING_SHADOW = sonata(22, FLAMEWING_SHADOW_THREE);
+    LAW_OF_HARMONY = sonata(21, LAW_OF_HARMONY_THREE);
+    THREAD_OF_SEVERED_FATE = sonata(23, THREAD_OF_SEVERED_FATE_THREE);
 }
 
 const DREAM_OF_THE_LOST_THREE: Gear = Gear {

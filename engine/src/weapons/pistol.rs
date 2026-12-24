@@ -4,14 +4,14 @@ use crate::engine::prelude::*;
 use crate::gear::{loaded, weapon};
 
 loaded! { [Weapon]:
-    THE_LAST_DANCE = weapon(Rarity::Limited, "The Last Dance", THE_LAST_DANCE_GEAR);
-    LUX_UMBRA = weapon(Rarity::Limited, "Lux & Umbra", LUX_UMBRA_GEAR);
-    WOODLAND_ARIA = weapon(Rarity::Limited, "Woodland Aria", WOODLAND_ARIA_GEAR);
-    SPECTRUM_BLASTER = weapon(Rarity::Limited, "Spectrum Blaster", SPECTRUM_BLASTER_GEAR);
-    SKULL_THRASHER = weapon(Rarity::Limited, "Skull Thrasher", SKULL_THRASHER_GEAR);
-    SPECTRAL_TRIGGER = weapon(Rarity::Limited, "Spectral Trigger", SPECTRAL_TRIGGER_GEAR);
-    LULLABY = weapon(Rarity::Limited, "Lullaby", LULLABY_GEAR);
-    MEOW = weapon(Rarity::Limited, "Meow", MEOW_GEAR);
+    THE_LAST_DANCE = weapon(Rarity::Limited, 21030016, THE_LAST_DANCE_GEAR);
+    LUX_UMBRA = weapon(Rarity::Limited, 21030036, LUX_UMBRA_GEAR);
+    WOODLAND_ARIA = weapon(Rarity::Limited, 21030026, WOODLAND_ARIA_GEAR);
+    SPECTRUM_BLASTER = weapon(Rarity::Limited, 21030046, SPECTRUM_BLASTER_GEAR);
+    SKULL_THRASHER = weapon(Rarity::Limited, 21030066, SKULL_THRASHER_GEAR);
+    SPECTRAL_TRIGGER = weapon(Rarity::Limited, 21030056, SPECTRAL_TRIGGER_GEAR);
+    LULLABY = weapon(Rarity::Limited, 21030076, LULLABY_GEAR);
+    MEOW = weapon(Rarity::Limited, 21030086, MEOW_GEAR);
 }
 
 const LUX_UMBRA_GEAR: [Gear; 5] = ranks!(R => {

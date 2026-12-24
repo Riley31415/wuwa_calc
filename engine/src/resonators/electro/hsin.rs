@@ -4,6 +4,7 @@ use crate::echoes::mengzhou::{SUHSIN_MAINSLOT, SWORN_VIGIL};
 use crate::echoes::substats::{Spread, Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::gear::{Loaded, Weapons, keep};
+use crate::resonators::shared::{answer_field, answering};
 use crate::solve::loadout::{EchoSet, LOADOUT, Loadout, five};
 use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{BLOOMING_JADEHAVEN, FREEZE_FRAME, LETHEAN_ELEGY, STRINGMASTER};
@@ -393,7 +394,7 @@ static FORMSHIFT: Action = Action {
                 ..CHANGE
             },
             Change {
-                takes: &[own(&FORMSHIFT_UNLOCKED), own(&ANSWERING_FORM), team(&EDICT)],
+                takes: &[own(&FORMSHIFT_UNLOCKED), own(&ANSWERING_FORM)],
                 gives: &[own(&ILLUMINING_FORM), own(&HEART_MANIFEST), team(&EDICT).n(21)],
                 ..CHANGE
             },
@@ -450,7 +451,15 @@ static PILLARS_FLARE: Action = Action {
 };
 static SOARING_PILLAR: Action =
     Action { label: "Liberation - Soaring Pillar", field: true, plays: &[play(M1311, "13112404").apart()], ..ACTION };
-static EDICT: Gear = coordinated("Hsin: Edict", 21, 60, &HSIN_RESONATOR, Fire::Play(&SOARING_PILLAR)).in_field();
+static EDICT: Gear = Gear {
+    name: "Hsin: Edict",
+    max_stacks: 21,
+    duration: Duration::Frames(60 * 45),
+    every_hit: Some(|f| answer_field(f, &EDICT_ANSWERS, &[&SOARING_PILLAR])),
+    lost_with_it: &[&EDICT_ANSWERS],
+    ..BUFF
+};
+static EDICT_ANSWERS: Gear = answering(&HSIN_RESONATOR, &SOARING_PILLAR, |f| f.remove_on(f.team(), &EDICT, 1));
 
 const UNISON_INTRO_CAST: Action = Action { holds: &[&MODE_UNISON], casts: &[(Forte2, 0.0)], ..ACTION };
 static UNISON_ANSWERING_INTRO: Action = Action {

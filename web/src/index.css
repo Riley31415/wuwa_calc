@@ -202,7 +202,7 @@ body:has(> .topnav) { --navh: 76px; }
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   padding: 3px;
-  --step: calc((100% - 6px) / var(--pages, 5));
+  --step: calc((100% - 6px) / var(--pages, 3));
 }
 .pagetoggle .knob {
   position: absolute;
@@ -213,6 +213,8 @@ body:has(> .topnav) { --navh: 76px; }
   border-radius: 999px;
   background: var(--border);
 }
+.pagetoggle:has(> a:nth-of-type(4)) { --pages: 4; }
+.pagetoggle:has(> a:nth-of-type(5)) { --pages: 5; }
 .pagetoggle:has(> a:nth-of-type(6)) { --pages: 6; }
 .pagetoggle:has(> a:nth-of-type(2)[aria-current]) { --at: 1; }
 .pagetoggle:has(> a:nth-of-type(3)[aria-current]) { --at: 2; }

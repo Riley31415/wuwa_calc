@@ -1,0 +1,22 @@
+{
+  "S3": {"stats": [["MulMv", 130]]},
+  "S5": {"stats": [["MulMv", 150]]},
+  "S6": {"stats": [["MulMv", 60]]},
+  "1208003102": {"stats": [["BonusAtk", 10]], "seconds": 30, "stacks": 5, "expiresBy": 1},
+  "1208003104": {"stats": [["CritDmg", 50]], "seconds": 15, "stacks": 4, "expiresBy": 1},
+  "1208003442": {"stats": [["DmgBonus", 20, "Glacio"]], "seconds": 20},
+  "1208003443": {"stats": [["DmgBonus", 20, "Fusion"]], "seconds": 20},
+  "1208003444": {"stats": [["DmgBonus", 20, "Electro"]], "seconds": 20},
+  "1208003445": {"stats": [["DmgBonus", 20, "Aero"]], "seconds": 20},
+  "1208003446": {"stats": [["DmgBonus", 20, "Spectro"]], "seconds": 20},
+  "1208003447": {"stats": [["DmgBonus", 20, "Havoc"]], "seconds": 20},
+  "1208003481": {"stats": [["Amp", 7, "Fusion"]]},
+  "1208003482": {"stats": [["Amp", 14, "Fusion"]]},
+  "1208003483": {"stats": [["Amp", 21, "Fusion"]]},
+  "1208003484": {"stats": [["Amp", 28, "Fusion"]]},
+  "1208003485": {"stats": [["Amp", 35, "Fusion"]]},
+  "1208095103": {"stats": [["DmgBonus", 60, "Echo"]]},
+  "1208095201": {"stats": [["DmgBonus", 10, "Fusion"]], "seconds": 8, "stacks": 3, "expiresBy": 1},
+  "1208095301": {"stats": [["ResReduce", 25, "Fusion"]], "seconds": 8},
+  "1208095401": {"stats": [["CritRate", 32]]}
+}

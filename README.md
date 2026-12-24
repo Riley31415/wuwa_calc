@@ -64,8 +64,8 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | path | what it holds |
 | --- | --- |
 | `engine/` | the engine, kits, gear and solver, in Rust: [rust.md](docs/rust.md) # layout |
-| `import/` | game data written by wuwa_extract, never by hand: every resonator's actions in `actions/`, a file each, named by its id, what each of them is in `resonators.json` (element, weapon type, energies, stats, talents), and every mainslot echo, sonata and weapon in `gear/` |
-| `web/src/` | the pages and the UI they share, each page an `.html` (`__BUILD__` standing for the build's stamp) and the `.ts` it loads: the comparison table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment adds |
+| `import/` | game data written by wuwa_extract, never by hand: every resonator's actions in `actions/`, a file each, named by its id, the numbers of their buffs in `buffs/`, what each of them is in `resonators.json` (element, weapon type, energies, stats, talents), and every mainslot echo, sonata and weapon in `gear/` |
+| `web/src/` | the pages and the UI they share, each page an `.html` (`__BUILD__` standing for the build's stamp) and the `.ts` it loads: the comparison table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment adds. the last two are off the site for now: `DISABLED` in `web/build/pages.mjs` |
 | `web/build/` | source checks, the line wrapper, the page stamp, and what makes and checks `web/solved/` |
 | `web/solved/` | the whole published site but for `assets/` and `vendor/`: the pages, the WASM and the solves. built and committed, never edited |
 | `web/page/` | what the dev server builds, none of it in git: its copy of the site in `site/`, its logs, and what the pages and scripts of `tools/` use |

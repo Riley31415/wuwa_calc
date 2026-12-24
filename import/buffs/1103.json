@@ -1,0 +1,8 @@
+{
+  "1103411001": {"stats": [["BonusAtk", 15]], "seconds": 20},
+  "1103422000": {"stats": [["HealingBonus", 15]], "seconds": 12},
+  "1103422001": {"stats": [["DmgBonus", 15, "Glacio"]], "seconds": 12},
+  "1103426000": {"stats": [["DmgBonus", 12, "Glacio"]], "seconds": 20},
+  "1103427001": {"stats": [["BonusAtk", 1000]]},
+  "2002200414": {"stats": [["Amp", 15]], "seconds": 6}
+}

@@ -1,0 +1,7 @@
+{
+  "1301500011": {"stats": [["DmgBonus", 10, "Liberation"]], "seconds": 15},
+  "1301600004": {"stats": [["DmgBonus", 25, "Electro"]]},
+  "1301600007": {"stats": [["DmgBonus", 20, "Electro"]], "seconds": 30},
+  "1301600013": {"stats": [["DmgBonus", 30, "Skill"]], "seconds": 15},
+  "1301990018": {"stats": [["DmgBonus", 30, "Electro"]], "seconds": 14, "stacks": 3, "expiresBy": 1}
+}

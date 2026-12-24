@@ -3,13 +3,13 @@ use crate::engine::prelude::*;
 use crate::gear::{loaded, weapon};
 
 loaded! { [Weapon]:
-    VERDANT_SUMMIT = weapon(Rarity::Limited, "Verdant Summit", VERDANT_SUMMIT_GEAR);
-    AGES_OF_HARVEST = weapon(Rarity::Limited, "Ages of Harvest", AGES_OF_HARVEST_GEAR);
-    THUNDERFLARE_DOMINION = weapon(Rarity::Limited, "Thunderflare Dominion", THUNDERFLARE_DOMINION_GEAR);
-    WILDFIRE_MARK = weapon(Rarity::Limited, "Wildfire Mark", WILDFIRE_MARK_GEAR);
-    JINGRAN_SIG = weapon(Rarity::Limited, "Thousandfold Deliverance", JINGRAN_SIG_GEAR);
-    STARFIELD_CALIBRATOR = weapon(Rarity::Limited, "Starfield Calibrator", STARFIELD_CALIBRATOR_GEAR);
-    KUMOKIRI = weapon(Rarity::Limited, "Kumokiri", KUMOKIRI_GEAR);
+    VERDANT_SUMMIT = weapon(Rarity::Limited, 21010016, VERDANT_SUMMIT_GEAR);
+    AGES_OF_HARVEST = weapon(Rarity::Limited, 21010026, AGES_OF_HARVEST_GEAR);
+    THUNDERFLARE_DOMINION = weapon(Rarity::Limited, 21010046, THUNDERFLARE_DOMINION_GEAR);
+    WILDFIRE_MARK = weapon(Rarity::Limited, 21010036, WILDFIRE_MARK_GEAR);
+    JINGRAN_SIG = weapon(Rarity::Limited, 21010076, JINGRAN_SIG_GEAR);
+    STARFIELD_CALIBRATOR = weapon(Rarity::Limited, 21010066, STARFIELD_CALIBRATOR_GEAR);
+    KUMOKIRI = weapon(Rarity::Limited, 21010056, KUMOKIRI_GEAR);
 }
 
 const THUNDERFLARE_DOMINION_GEAR: [Gear; 5] = ranks!(R => {

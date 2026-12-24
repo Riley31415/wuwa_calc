@@ -1,0 +1,9 @@
+{
+  "S2": {"stats": [["MulMv", 40]]},
+  "S5": {"stats": [["MulMv", 100]]},
+  "1413701102": {"stats": [["CritRate", 16]]},
+  "1413701301": {"stats": [["CritDmg", 100]]},
+  "1413701402": {"stats": [["BonusAtk", 20]], "seconds": 8},
+  "1413701503": {"stats": [["CritDmg", 10]], "stacks": 10},
+  "1413701506": {"stats": [["CritDmg", 30]], "seconds": 30}
+}

@@ -1,0 +1,17 @@
+{
+  "1602201011": {"stats": [["DmgBonus", 20]]},
+  "1602300002": {"stats": [["BonusAtk", 15]], "seconds": 10},
+  "1602300007": {"stats": [["DmgBonus", 20]]},
+  "1602300009": {"stats": [["DmgBonus", 40]], "seconds": 10},
+  "1602300011": {"stats": [["DmgBonus", 30, "Heavy"]], "seconds": 5},
+  "1602310301": {"stats": [["DmgBonus", 20]]},
+  "1602310403": {"stats": [["DmgBonus", 30, "Liberation"]]},
+  "1602310502": {"stats": [["BonusAtk", 5]], "seconds": 6, "stacks": 6, "expiresBy": 1},
+  "1602310505": {"stats": [["CritRate", 15]]},
+  "1602310506": {"stats": [["CritRate", 15]], "seconds": 2.5},
+  "1602310602": {"stats": [["DmgBonus", 20, "Liberation"]]},
+  "1602310605": {"stats": [["DmgBonus", 15, "Havoc"]]},
+  "1602310702": {"stats": [["BonusAtk", 20]], "seconds": 20},
+  "1602906002": {"stats": [["BonusAtk", 20]], "seconds": 25},
+  "2002200511": {"stats": [["Amp", 23, "Havoc"]], "seconds": 14, "lostOnSwap": true}
+}

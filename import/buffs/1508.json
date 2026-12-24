@@ -1,0 +1,16 @@
+{
+  "S3": {"stats": [["MulMv", 120]]},
+  "1508095202": {"stats": [["CritRate", 35]], "seconds": 10},
+  "1508095404": {"stats": [["DmgBonus", 60, "Havoc"]], "seconds": 10},
+  "1508951007": {"stats": [["BonusAtk", 30]], "seconds": 15},
+  "1508952003": {"stats": [["DmgBonus", 50, "Glacio"]], "seconds": 1.2},
+  "1508952004": {"stats": [["DmgBonus", 50, "Fusion"]], "seconds": 1.2},
+  "1508952005": {"stats": [["DmgBonus", 50, "Electro"]], "seconds": 1.2},
+  "1508952006": {"stats": [["DmgBonus", 50, "Aero"]], "seconds": 1.2},
+  "1508952007": {"stats": [["DmgBonus", 50, "Spectro"]], "seconds": 1.2},
+  "1508952008": {"stats": [["DmgBonus", 50, "Havoc"]], "seconds": 1.2},
+  "1508955002": {"stats": [["DmgBonus", 100]]},
+  "1508970005": {"stats": [["DefIgnore", 18]], "seconds": 1.2},
+  "1508982003": {"stats": [["DmgBonus", 20, "Havoc"]], "seconds": 12},
+  "1508982004": {"stats": [["HealingBonus", 20]], "seconds": 12}
+}

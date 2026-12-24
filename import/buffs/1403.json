@@ -1,0 +1,13 @@
+{
+  "1403080001": {"stats": [["BonusAtk", 10]], "seconds": 10},
+  "1403901011": {"stats": [["BonusAtk", 15]]},
+  "1403904020": {"stats": [["DmgBonus", 30]]},
+  "1403905002": {"stats": [["DmgBonus", 25, "Aero"]], "seconds": 6},
+  "1403906010": {"stats": [["DmgBonus", 50, "Heavy"]], "seconds": 10},
+  "1403906011": {"stats": [["CritRate", 8]], "seconds": 10},
+  "1403907001": {"stats": [["CritRate", 1000]]},
+  "1403908010": {"stats": [["BonusAtk", 20]], "seconds": 15},
+  "1403912102": {"stats": [["BonusAtk", 5]], "seconds": 10, "stacks": 30, "expiresBy": 1},
+  "1403912202": {"stats": [["DmgBonus", 20, "Aero"]], "seconds": 10, "stacks": 10, "expiresBy": 1},
+  "2002200911": {"stats": [["Amp", 23, "Aero"]], "seconds": 14, "lostOnSwap": true}
+}

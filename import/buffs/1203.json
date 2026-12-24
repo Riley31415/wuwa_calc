@@ -1,0 +1,13 @@
+{
+  "S3": {"stats": [["MulMv", 40.002]]},
+  "1203801002": {"stats": [["DmgBonus", 10, "Fusion"]], "seconds": 10},
+  "1203802002": {"stats": [["DmgBonus", 10]]},
+  "1203802003": {"stats": [["DmgBonus", 10]]},
+  "1203901002": {"stats": [["DmgBonus", 3, "Fusion"]], "seconds": 6, "stacks": 4, "expiresBy": 1},
+  "1203904002": {"stats": [["DmgBonus", 20, "Fusion"]], "seconds": 30},
+  "1203905001": {"stats": [["DmgBonus", 35, "Skill"]]},
+  "1203906002": {"stats": [["BonusAtk", 5]], "seconds": 10, "stacks": 5, "expiresBy": 1},
+  "1203999002": {"stats": [["DefIgnore", 60]]},
+  "1203999011": {"stats": [["DmgBonus", 60, "Fusion"]]},
+  "1203999017": {"stats": [["DefIgnore", 60]]}
+}

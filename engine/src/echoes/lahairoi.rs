@@ -3,35 +3,35 @@ use crate::engine::prelude::*;
 use crate::gear::{echo, echo_with, echoes, loaded, sonata};
 
 echoes! {
-    NAMELESS_EXPLORER_MAINSLOT [NAMELESS_EXPLORER] = echo("Nameless Explorer");
-    HYVATIA_MAINSLOT [HYVATIA] = echo_with("Hyvatia", hyvatia);
-    REACTOR_HUSK_MAINSLOT [REACTOR_HUSK] = echo("Reactor Husk");
-    SPACETREK_EXPLORER_MAINSLOT [SPACETREK_EXPLORER] = echo_with("Spacetrek Explorer", spacetrek_explorer);
+    NAMELESS_EXPLORER_MAINSLOT [NAMELESS_EXPLORER] = echo(6000192);
+    HYVATIA_MAINSLOT [HYVATIA] = echo_with(6000189, hyvatia);
+    REACTOR_HUSK_MAINSLOT [REACTOR_HUSK] = echo(6000190);
+    SPACETREK_EXPLORER_MAINSLOT [SPACETREK_EXPLORER] = echo_with(6000184, spacetrek_explorer);
     VOIDBORNE_CONSTRUCT_MAINSLOT [VOIDBORNE_CONSTRUCT] =
-        echo_with("Reminiscence: Threnodian - Voidborne Construct", voidborne_construct);
-    GLOMMOTH_MAINSLOT [GLOMMOTH] = echo_with("Glommoth", glommoth);
-    NEBULOUS_CANNON_MAINSLOT [NEBULOUS_CANNON] = echo("Twin Nova: Nebulous Cannon");
-    COLLAPSAR_BLADE_MAINSLOT [COLLAPSAR_BLADE] = echo_with("Twin Nova: Collapsar Blade", collapsar_blade);
-    TRICKSTER_MAINSLOT [TRICKSTER] = echo_with("Reminiscence: Denia", trickster);
-    VOIDWING_MOTH_MAINSLOT [VOIDWING_MOTH] = echo_with("Voidwing Moth", voidwing_moth);
-    ADAM_SMASHER_MAINSLOT [ADAM_SMASHER] = echo_with("Reminiscence - Nightmare: Adam Smasher", adam_smasher);
-    SIGILLUM_MAINSLOT [SIGILLUM] = echo_with("Sigillum", sigillum);
-    POLEMOS_MAINSLOT [POLEMOS] = echo_with("Polemos", polemos);
-    VOW_FOR_TOMORROW_ECHO_MAINSLOT [VOW_FOR_TOMORROW_ECHO] = echo_with("Reminiscence: Satoris", vow_for_tomorrow_echo);
+        echo_with(6000199, voidborne_construct);
+    GLOMMOTH_MAINSLOT [GLOMMOTH] = echo_with(6000195, glommoth);
+    NEBULOUS_CANNON_MAINSLOT [NEBULOUS_CANNON] = echo(6000179);
+    COLLAPSAR_BLADE_MAINSLOT [COLLAPSAR_BLADE] = echo_with(6000180, collapsar_blade);
+    TRICKSTER_MAINSLOT [TRICKSTER] = echo_with(6000200, trickster);
+    VOIDWING_MOTH_MAINSLOT [VOIDWING_MOTH] = echo_with(6000198, voidwing_moth);
+    ADAM_SMASHER_MAINSLOT [ADAM_SMASHER] = echo_with(6000201, adam_smasher);
+    SIGILLUM_MAINSLOT [SIGILLUM] = echo_with(6000191, sigillum);
+    POLEMOS_MAINSLOT [POLEMOS] = echo_with(6000244, polemos);
+    VOW_FOR_TOMORROW_ECHO_MAINSLOT [VOW_FOR_TOMORROW_ECHO] = echo_with(6000245, vow_for_tomorrow_echo);
 }
 
 loaded! { Sonata:
-    SOUND_OF_TRUE_NAME = sonata("Sound of True Name", SOUND_OF_TRUE_NAME_FIVE);
-    QUIET_SNOWFALL = sonata("Wishes of Quiet Snowfall", QUIET_SNOWFALL_FIVE);
-    NEONLIGHT_LEAP = sonata("Pact of Neonlight Leap", NEONLIGHT_LEAP_FIVE);
-    STARRY_RADIANCE = sonata("Halo of Starry Radiance", STARRY_RADIANCE_FIVE);
-    CHROMATIC_FOAM = sonata("Chromatic Foam", CHROMATIC_FOAM_FIVE);
-    TRAILBLAZING_STAR = sonata("Trailblazing Star", TRAILBLAZING_STAR_FIVE);
-    GILDED_REVELATION = sonata("Rite of Gilded Revelation", GILDED_REVELATION_FIVE);
-    REEL = sonata("Reel of Spliced Memories", REEL_FIVE);
-    SHATTERED_DREAMS = sonata("Shadow of Shattered Dreams", SHATTERED_DREAMS_ONE);
-    THORNS_OF_AMBITION = sonata("Thorns of Ambition", THORNS_OF_AMBITION_FIVE);
-    VOW_FOR_TOMORROW = sonata("Vow for Tomorrow", VOW_FOR_TOMORROW_FIVE);
+    SOUND_OF_TRUE_NAME = sonata(29, SOUND_OF_TRUE_NAME_FIVE);
+    QUIET_SNOWFALL = sonata(30, QUIET_SNOWFALL_FIVE);
+    NEONLIGHT_LEAP = sonata(24, NEONLIGHT_LEAP_FIVE);
+    STARRY_RADIANCE = sonata(25, STARRY_RADIANCE_FIVE);
+    CHROMATIC_FOAM = sonata(28, CHROMATIC_FOAM_FIVE);
+    TRAILBLAZING_STAR = sonata(27, TRAILBLAZING_STAR_FIVE);
+    GILDED_REVELATION = sonata(26, GILDED_REVELATION_FIVE);
+    REEL = sonata(31, REEL_FIVE);
+    SHATTERED_DREAMS = sonata(32, SHATTERED_DREAMS_ONE);
+    THORNS_OF_AMBITION = sonata(39, THORNS_OF_AMBITION_FIVE);
+    VOW_FOR_TOMORROW = sonata(40, VOW_FOR_TOMORROW_FIVE);
 }
 
 fn voidborne_construct(slot: &mut Mainslot, _: &mut Vec<Action>) {

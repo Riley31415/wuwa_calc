@@ -9,9 +9,11 @@ gaps are `docs/kits.md` # echoes and sonatas; how the files of `import/gear/` ar
   `transform` (`transform()`) and `pseudo` (`PSEUDO_TRANSFORM`, 33). a cast's class is its `PhantomSkill.SkillGroupId`
   (wuwa_extract `docs/echoes.md` # The role's echo skills)
 - a summon (`Pace::Summon`) is cast where the press before it is cut into the press past it (that cut is watched into that
-  press), playing its own animation out: 12 frames, the gourd's caster slow. into a press with a time stop from its first
-  frame, whose lock ends the slow, it is cut as an instant press is, `INPUT_PRECISION` in. the press past it is cast as it
-  ends, never checked again for the summon's frames. it needs no timing, and no dodge after it
+  press), playing its own animation out: 12 frames, the gourd's caster slow. into a swap, an Outro or a press with a time stop
+  from its first frame, whose lock ends the slow, it is cut as an instant press is, `INPUT_PRECISION` in. one without a
+  gourd takes 0 before any press, pressed during the press before it, whose own cut into the press past it stands
+  (Liberation, Hecate, Outro: the Outro is still `INPUT_PRECISION` after the Liberation opens to it). the press past it is
+  cast as it ends, never checked again for the summon's frames. it needs no timing, and no dodge after it
 - a transform ("Transform into ...") casts at 5, held to its end (# transforms)
 - a pseudo-transform (wuwalab's `semi_transform`: Bell-Borne Geochelone, Mech Abomination, Chisa's Threnodian - Leviathan,
   Thousand-Puppet Pavilion) casts at 5, held to its EndSkill at 33 (Pavilion 12: its GA drops it to priority 0)
@@ -51,7 +53,7 @@ gaps are `docs/kits.md` # echoes and sonatas; how the files of `import/gear/` ar
   (`GA_CombooUp_QunJing_Vision`, skill 200001020), so its morph ends 48 frames after contact. its contact bullet (20000102)
   already reaches a target at 250 cm on frame 0, and that hit's 5 or so frames of hitlag slow the smash: 34, not 29, and a
   morph of 54
-- the entries' frames come from the frame export's `echoes.json` (wuwa_extract, `check.py live echoes` compares them), but for
+- the entries' frames come from the frame export's `echoes.json` (wuwa_extract, `src/phrololab/check.py live echoes` compares them), but for
   those two and Dragon of Dirge, which ends in the air with no StandUp
 
 # data

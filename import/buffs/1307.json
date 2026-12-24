@@ -1,0 +1,7 @@
+{
+  "1307091003": {"stats": [["ER", 50]]},
+  "1307092002": {"stats": [["DmgBonus", 50, "Electro"]], "seconds": 6, "stacks": 2, "expiresBy": 1},
+  "1307094001": {"stats": [["ResReduce", 10, "Electro"]], "seconds": 15, "stacks": 2, "expiresBy": 1},
+  "1307095003": {"stats": [["DmgBonus", 50]], "seconds": 6, "stacks": 2, "expiresBy": 1},
+  "2002203706": {"stats": [["Amp", 15]], "seconds": 30}
+}

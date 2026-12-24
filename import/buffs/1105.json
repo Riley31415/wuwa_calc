@@ -1,0 +1,9 @@
+{
+  "1105001028": {"stats": [["BonusAtk", 6]], "seconds": 27, "stacks": 3, "expiresBy": 1},
+  "1105001033": {"stats": [["DmgBonus", 18, "Basic"]], "seconds": 27},
+  "1105009220": {"stats": [["CritRate", 10]], "seconds": 27},
+  "1105009310": {"stats": [["BonusAtk", 15]], "seconds": 27, "stacks": 3, "expiresBy": 1},
+  "1105009410": {"stats": [["BonusAtk", 20]], "seconds": 30},
+  "2002202111": {"stats": [["Amp", 20, "Glacio"]], "seconds": 14, "lostOnSwap": true},
+  "2002202112": {"stats": [["Amp", 25, "Skill"]], "seconds": 14, "lostOnSwap": true}
+}

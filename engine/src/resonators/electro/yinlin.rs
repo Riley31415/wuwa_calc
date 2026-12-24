@@ -4,6 +4,7 @@ use crate::echoes::rinascita::EMPYREAN_ANTHEM;
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::matrix_stats;
+use crate::resonators::shared::{deals, once_a_second};
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{LETHEAN_ELEGY, STRINGMASTER};
@@ -79,7 +80,7 @@ static ELECTROMAGNETIC_BLAST: Action = Action {
 static THUNDERING_WRATH: Action =
     Action { label: "Thundering Wrath", plays: &[play(M1302, "1302040 AM_Burst01")], ..ACTION };
 
-const MARKED: Trigger = Trigger::Enemy(&SINNERS_MARK);
+const MARKED: Trigger = Trigger::Any(&[Trigger::Enemy(&SINNERS_MARK), Trigger::Enemy(&PUNISHMENT_MARK)]);
 static CHAMELEON_CIPHER: Action = Action {
     label: "Chameleon Cipher",
     node: Node::Forte,
@@ -88,14 +89,10 @@ static CHAMELEON_CIPHER: Action = Action {
     needs: &[Need::Least(Forte1, 10000.0)],
     bullets: &[Bullet {
         at: At::Hit(1),
-        at_hit: &[Change {
-            when: MARKED,
-            takes: &[enemy(&SINNERS_MARK)],
-            gives: &[enemy(&PUNISHMENT_MARK).n(18)],
-            ..CHANGE
-        }],
+        at_hit: &[Change { when: MARKED, takes: &[enemy(&SINNERS_MARK)], gives: &[enemy(&PUNISHMENT_MARK)], ..CHANGE }],
         ..BULLET
     }],
+    gear: Gear { at_cast: &[Change { gives: &[own(&JUDGING)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static JUDGMENT_STRIKE: Action = Action {
@@ -131,8 +128,16 @@ static SINNERS_MARK: Gear = Gear {
     }],
     ..BUFF
 };
-static PUNISHMENT_MARK: Gear =
-    coordinated("Yinlin: Punishment Mark", 18, 60, &YINLIN_RESONATOR, Fire::Play(&JUDGMENT_STRIKE)).in_field();
+static PUNISHMENT_MARK: Gear = Gear { name: "Yinlin: Punishment Mark", duration: Duration::Frames(60 * 18), ..BUFF };
+static JUDGING: Gear = Gear {
+    duration: Duration::Frames(60 * 18),
+    every_hit: Some(|f| {
+        if deals(f) && f.enemy_stacks(&PUNISHMENT_MARK) > 0 && once_a_second(f) {
+            f.queue(&JUDGMENT_STRIKE);
+        }
+    }),
+    ..BUFF
+};
 static EXECUTION_MODE: Gear = Gear {
     name: "Yinlin: Execution Mode",
     max_stacks: 4,
@@ -219,10 +224,7 @@ static STEADFAST_CONVICTION: Gear = Gear {
 static S5: Gear = Gear {
     name: "Yinlin S5: Resounding Will",
     stats: &[(DmgBonus, 100.0, ANY)],
-    when: Trigger::All(&[
-        Trigger::Action(&[&THUNDERING_WRATH]),
-        Trigger::Any(&[MARKED, Trigger::Enemy(&PUNISHMENT_MARK)]),
-    ]),
+    when: Trigger::All(&[Trigger::Action(&[&THUNDERING_WRATH]), MARKED]),
     ..PIECE
 };
 static S6: Gear = Gear {

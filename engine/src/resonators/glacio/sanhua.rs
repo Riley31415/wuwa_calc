@@ -1,3 +1,4 @@
+use crate::buffs::{B1102, buff, line};
 use crate::echoes::jinzhou::*;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -140,32 +141,15 @@ static THORN: Gear = Gear { name: "Sanhua: Ice Thorn", ..BUFF };
 static PRISM: Gear = Gear { name: "Sanhua: Ice Prism", ..BUFF };
 static GLACIER: Gear = Gear { name: "Sanhua: Glacier", max_stacks: 2, duration: Duration::Frames(60 * 5), ..BUFF };
 
-static SANHUA_OUTRO: Gear = Gear {
-    name: "Sanhua: Outro",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 38.0, BASIC)],
-    lost_on: Trigger::SwapOut,
-    ..BUFF
-};
+static SANHUA_OUTRO: Gear = Gear { name: "Sanhua: Outro", ..buff(B1102, "2002200611") };
 
-static CONDENSATION: Gear = Gear {
-    name: "Inherent: Condensation",
-    duration: Duration::Frames(60 * 8),
-    stats: &[(DmgBonus, 20.0, SKILL)],
-    ..BUFF
-};
+static CONDENSATION: Gear = Gear { name: "Inherent: Condensation", ..buff(B1102, "1102951002") };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Condensation",
     grants: &[Change { when: Trigger::Action(&[&FREEZING_THORNS]), gives: &[own(&CONDENSATION)], ..CHANGE }],
     ..PIECE
 };
-static AVALANCHE: Gear = Gear {
-    name: "Inherent: Avalanche",
-    duration: Duration::Frames(60 * 8),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    when: BURSTS,
-    ..BUFF
-};
+static AVALANCHE: Gear = Gear { name: "Inherent: Avalanche", when: BURSTS, ..buff(B1102, "1102952002") };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Avalanche",
     grants: &[Change { when: Trigger::Action(&[&BA5]), gives: &[own(&AVALANCHE)], ..CHANGE }],
@@ -177,12 +161,7 @@ static S1: Gear = Gear {
     grants: &[Change { when: Trigger::Action(&[&BA5]), gives: &[own(&S1_CRIT)], ..CHANGE }],
     ..PIECE
 };
-static S1_CRIT: Gear = Gear {
-    name: "Sanhua S1: Solitude's Embrace",
-    duration: Duration::Frames(60 * 10),
-    stats: &[(CritRate, 15.0, ANY)],
-    ..BUFF
-};
+static S1_CRIT: Gear = Gear { name: "Sanhua S1: Solitude's Embrace", ..buff(B1102, "1102901002") };
 static S2: Gear = Gear { name: "Sanhua S2: Snowy Clarity", ..PIECE };
 static S3: Gear = Gear { name: "Sanhua S3: Anomalous Vision", stats: &[(DmgBonus, 24.5, ANY)], ..PIECE };
 static S4: Gear = Gear {
@@ -200,7 +179,7 @@ static S4_WINDOW: Gear = Gear {
 };
 static S5: Gear = Gear {
     name: "Sanhua S5: Unraveling Fate",
-    stats: &[(CritDmg, 100.0, ANY)],
+    stats: &[line(B1102, "1102905001")],
     when: BURSTS,
     grants: &[Change { when: Trigger::Action(&[&GLACIAL_GAZE]), gives: &[own(&GLACIER)], ..CHANGE }],
     ..PIECE
@@ -213,18 +192,13 @@ static S6: Gear = Gear {
 const HERSELF: Trigger = Trigger::Held(&SANHUA_RESONATOR.gear);
 static S6_ATK: Gear = Gear {
     name: "Sanhua S6: Daybreak Radiance",
-    max_stacks: 2,
-    duration: Duration::Frames(60 * 20),
-    expires_by: 1,
-    stats: &[(BonusAtk, 10.0, ANY)],
-    per_stack: true,
     when: Trigger::Not(&HERSELF),
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Intro]), HERSELF]),
         takes: &[team(&S6_ATK)],
         ..CHANGE
     }],
-    ..BUFF
+    ..buff(B1102, "1102906002")
 };
 
 static SANHUA_BREAK: Action = tune_break(92, 70, SWORD_BREAK);

@@ -1,0 +1,18 @@
+{
+  "1407000020": {"stats": [["DmgBonus", 30]]},
+  "1407000031": {"stats": [["BonusAtk", 35]], "seconds": 10},
+  "1407000060": {"stats": [["DefIgnore", 45]]},
+  "1407000070": {"stats": [["DmgBonus", 40, "Liberation"]]},
+  "1407100014": {"stats": [["DmgBonus", 24, "Aero"]], "seconds": 0.5},
+  "1407100016": {"stats": [["DmgBonus", 12, "Aero"]], "seconds": 0.5},
+  "1407100310": {"stats": [["DmgBonus", 20, "Aero"]]},
+  "1407200201": {"stats": [["BonusAtk", 20]], "seconds": 30},
+  "1407200301": {"stats": [["BonusDef", -20]], "seconds": 30},
+  "1407300601": {"stats": [["DmgBonus", 40, "Aero"]], "seconds": 1},
+  "1407300606": {"stats": [["DmgBonus", 12, "Aero"]], "seconds": 0.5},
+  "1407300607": {"stats": [["DmgBonus", 12, "Aero"]], "seconds": 0.5},
+  "1407800000": {"stats": [["DmgBonus", 15, "Basic"]]},
+  "1407800011": {"stats": [["DmgBonus", 40, "Aero"]]},
+  "1407800051": {"stats": [["CritRate", 12]], "seconds": 8},
+  "1407800052": {"stats": [["DmgBonus", 12, "Aero"]]}
+}

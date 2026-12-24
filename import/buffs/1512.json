@@ -1,0 +1,7 @@
+{
+  "1512360204": {"stats": [["CritDmg", 6]], "seconds": 25, "stacks": 4, "expiresBy": 1},
+  "1512360207": {"stats": [["CritRate", 2]], "seconds": 25, "stacks": 4, "expiresBy": 1},
+  "1512360601": {"stats": [["DmgBonus", 100, "Spectro"]]},
+  "1512360602": {"stats": [["DmgBonus", 700, "Spectro"]]},
+  "2002205502": {"stats": [["Amp", 25]], "seconds": 30}
+}

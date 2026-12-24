@@ -1,0 +1,17 @@
+{
+  "S1": {"stats": [["MulMv", 60]]},
+  "S5": {"stats": [["MulMv", 40]]},
+  "S6": {"stats": [["MulMv", 50]]},
+  "1312010013": {"stats": [["DmgBonus", 50, "Electro"]], "seconds": 15, "lostOnSwap": true},
+  "1312010024": {"stats": [["DmgBonus", 30, "Electro"]], "seconds": 8, "lostOnSwap": true},
+  "1312010026": {"stats": [["DmgBonus", 20, "Electro"]], "seconds": 8, "stacks": 2, "expiresBy": 1, "lostOnSwap": true},
+  "1312010033": {"stats": [["CritDmg", 100]], "seconds": 12, "lostOnSwap": true},
+  "1312010051": {"stats": [["CritDmg", 40]]},
+  "1312010053": {"stats": [["CritDmg", 10]], "seconds": 30, "lostOnSwap": true},
+  "1312010055": {"stats": [["CritDmg", 6]], "stacks": 4, "lostOnSwap": true},
+  "1312010063": {"stats": [["Amp", 30, "Basic"]], "seconds": 25},
+  "1312010093": {"stats": [["CritDmg", 200]], "seconds": 12, "lostOnSwap": true},
+  "1312010104": {"stats": [["BonusAtk", 20]]},
+  "2002205402": {"stats": [["Amp", 20, "Electro"]], "seconds": 8, "lostOnSwap": true},
+  "2002205403": {"stats": [["Amp", 25, "Skill"]], "seconds": 8, "lostOnSwap": true}
+}

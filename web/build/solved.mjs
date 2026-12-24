@@ -2,11 +2,13 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { DISABLED } from "./pages.mjs";
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 const CRATE = "../engine", HASHES = "solved/hashes.json";
 const UNBUILT = ["target", "tests", "rustfmt.toml"];
-const ENTRIES = ["index", "team", "tierlist", "resonators", "account", "insights", "state/rustworker"];
+const ENTRIES = ["index", "team", "tierlist", "resonators", "account", "insights", "state/rustworker"]
+  .filter((name) => !DISABLED.includes(name));
 const listed = (dir, not = []) => readdirSync(dir).filter((name) => !not.includes(name)).map((name) => `${dir}/${name}`);
 const PARTS = {
   engine: {
@@ -15,7 +17,7 @@ const PARTS = {
     from: "engine/ or import/", remake: "npm run precompute",
   },
   pages: {
-    sources: () => ["src", "build/stamp.mjs", "build/solved.mjs", "package-lock.json", "tsconfig.json"],
+    sources: () => ["src", "build/pages.mjs", "build/stamp.mjs", "build/solved.mjs", "package-lock.json", "tsconfig.json"],
     built: () => listed("solved", ["solves", "wasm", "hashes.json"]),
     from: "web/src/", remake: "npm run build",
   },

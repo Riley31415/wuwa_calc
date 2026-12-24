@@ -89,7 +89,7 @@ this.
 
 ## swap-ins
 - the skill cast on arriving with no Intro is named by the client per role, for the ground, the air and each state;
-  never guess it from the pressed string. `python -I fullkit.py beta <slug>` (wuwa_extract, `src/combat/kit/`) prints
+  never guess it from the pressed string. `python -I fullkit.py beta <slug>` (wuwa_extract, `src/phrololab/`) prints
   each with its conditions, its frames and the pressed skill it copies. run it first for a new kit: it prints
   every skill's frames too, and its other sections are still TODO and name the file to read instead
 - `also: &[Input::SwapIn]` where X's own conditions are already the game's; else `Action { cast_position, holds, lacks,
@@ -135,6 +135,7 @@ an Outro has none: its tag lands once the character has left
   exactly at 0. never a bare `f.set_forte(1, 0.0)`
 
 # buffs
+- a buff's numbers can come from the game's row: `docs/rust.md` # buffs
 - stats go in `stats: &[(DmgBonus, 20.0, AERO), ...]` (`ANY` where they have no tag): a buff's pay while held, a press's on its
   own hits, worn gear's always. `when` gives them a condition and `per_stack: true` multiplies them by the stacks, on any
   gear. stats that need more than one condition are `pays: &[Pay { when, stats, ..PAY }, ...]`
@@ -322,7 +323,7 @@ neither length. the engine field for each, with wuwalab's name for a press timed
 a kit reads its frames from `import/actions/<resonator id>.json`, which wuwa_extract writes from its export, never edited
 by hand:
 
-- `python ../wuwa_extract/src/combat/frames/publish.py shorekeeper` (or `1505`) writes the file, without a name every file already
+- `python ../wuwa_extract/src/phrololab/actions.py shorekeeper` (or `1505`) writes the file, without a name every file already
   there; `--build beta` reads the beta export (live by default). its docs/framecount.md covers the export itself
 - a play's key is `"<skill id> <montage>"`, with ` midair`, a tag or a number behind it only where one montage plays out
   several ways. the export already holds hitlag, travel over 250 cm and frames held by a motion stop
@@ -395,7 +396,7 @@ the check: every rotation must reach 100 concerto or its outro can't fire.
 
 # beta kits
 Assumptions for a kit implemented from its text alone. Everything else still follows the sections above. Swap the
-predictions for the game's own numbers once a client has them (`publish.py --build beta`), and list each in `docs/kits.md` # gaps until then.
+predictions for the game's own numbers once a client has them (`actions.py --build beta`), and list each in `docs/kits.md` # gaps until then.
 
 - every action is `end_skill: Some(60)`, whatever the text describes; an Outro with no animation of its own stays 0, as in the
   released kits
@@ -419,7 +420,7 @@ used with `.apart()`:
 | `"bullet <id>"` | a bullet no play launches, its frames counted from the launch |
 | `"damage <row>"` | a damage row no play or bullet deals, one hit on frame 0 |
 
-- the last two are published only when a kit names them: write the key in the kit, then run `publish.py`
+- the last two are published only when a kit names them: write the key in the kit, then run `actions.py`
 - when the hit is fired, its conditions and its subtype stay in the kit
 - a wait before the hit is the kit's, listed in `docs/kits.md` # by hand, with a reason. `.apart()` ignores `.later()`: add
   the wait to the hit's own frame (`SPIRIT_S5_HIT` in `zhezhi.rs`), or use `.later(n)` without `.apart()` where the action

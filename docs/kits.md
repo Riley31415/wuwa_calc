@@ -20,7 +20,7 @@ lists what a kit writes itself. The hand times came from wuwalab or iris, unless
 | Lucielle | Moby Jr.'s Aid lands 54 frames after its trigger | bullet 1513901001 summons it after 0.9s |
 | Mortefi | the 47 frames of the charge; mid-air Impromptu Show's length | the charge: # open |
 | Mornye | the 27 frames between Syntony Field's hits | the MV is the import's (Geopotential Shift's second hit) |
-| Phrolova, Shorekeeper, Verina | the frames of Whispers in a Fleeting Dream, Apparition of Beyond, Flare Star Butterfly and the Photosynthesis Mark | the numbers are the import's. the butterfly's launch is random: the export marks its 38 as unsure, the kit has 36 |
+| Phrolova, Shorekeeper, Verina | the frames of Whispers in a Fleeting Dream, Apparition of Beyond, Flare Star Butterfly and S6's Photosynthesis Mark | the numbers are the import's. the butterfly's launch is random: the export marks its 38 as unsure, the kit has 36 |
 | Qingxiao | the hits of Ephemeral Transcendence | the export's plays (1413080, 1413081) have none |
 | Rebecca | the 12 frames between volley shots; the turret's spacing | the volleys' numbers are the import's, one bullet entry a volley. the turret shoots 54 times, 16 with Lucy: its skill starts its own 14s or 4s buff (`GA_Rebecca_ExitSkill_Jiqiangta`), and hitlag stretches 12 frames to 15.6 |
 | Sanhua | the Ice Bursts' waits: Thorn 75, Prism 62, Glacier 75 | the numbers are the import's, whose frames count from the bullet's own launch |
@@ -28,6 +28,7 @@ lists what a kit writes itself. The hand times came from wuwalab or iris, unless
 | Waybreaker | Exploration's held Heavy: 3 rounds fired on 29, 37 and 45, then the release | how long the player holds is assumed. the spacing is the game's (`GA_7101_Explore_HoldAttack_Start`: from the start montage's blend-out on, one every 0.12s and the frame it is re-armed in) |
 | Zani | Scorching Light's 30 for a tap, 78 for a hold | how long the player holds |
 | Zani | Targeted Action's swap block, 29 | no counterpart in the export |
+| Verina | the 30-frame wait of the Photosynthesis Mark | its bullet 1503031112 is a child of 1503031111, 0.5s behind it |
 | Zhezhi | the 30-frame wait of S5's Inklit Spirit | its bullet is a child of 110504101, 0.5s behind it |
 
 fixed damage: a row without a multiplier is left out of the import, so its number is the kit's.
@@ -232,7 +233,7 @@ rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 | Collapsar Blade | predicted: 61 shots, the client's looped animation (8 every 40 frames) over its 300, each landing 2 frames on from 250 cm. the last starts within a frame or two of the mode's end, so it may be 60. unseen in game |
 | Collapsar Blade, Nebulous Cannon | their pairing isn't modelled, since it needs a second equipped echo: each looks for the other's tag (buffs 200116, 200117001-7), for the alternating casts, Collapsar's Spectro and Dyad Origins (+10% a stack to 6, 8s). Nebulous Cannon has the pair's 2 charges all the same. Dyad Origins (200117005) names Collapsar's lone bullets, not the ones it fires when paired |
 | Empyrean Anthem | takes a Coordinated crit: full uptime is assumed, so every Coordinated hit gives it. what else asks for a crit in the game's rows (requirement 6) is taken as always met too |
-| the rest | an echo with `"buffs": true` in `import/gear/` that no kit wears is not written, nor are some weapons: using one takes writing its buffs (`docs/rust.md` # gear). wuwa_extract's `publish.py --show <name>` says what it does |
+| the rest | an echo with `"buffs": true` in `import/gear/` that no kit wears is not written, nor are some weapons: using one takes writing its buffs (`docs/rust.md` # gear). wuwa_extract's `src/phrololab/gear.py --show <name>` says what it does |
 
 ## weapons
 | weapon | gap |

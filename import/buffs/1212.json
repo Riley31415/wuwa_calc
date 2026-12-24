@@ -1,0 +1,13 @@
+{
+  "S1": {"stats": [["MulMv", 80]]},
+  "S2": {"stats": [["MulMv", 46]]},
+  "S6": {"stats": [["MulMv", 80]]},
+  "1212900207": {"stats": [["Amp", 180]], "seconds": 4},
+  "1212900403": {"stats": [["DmgBonus", 20, "Glacio"]], "seconds": 30},
+  "1212900404": {"stats": [["DmgBonus", 20, "Fusion"]], "seconds": 30},
+  "1212900405": {"stats": [["DmgBonus", 20, "Electro"]], "seconds": 30},
+  "1212900406": {"stats": [["DmgBonus", 20, "Aero"]], "seconds": 30},
+  "1212900407": {"stats": [["DmgBonus", 20, "Spectro"]], "seconds": 30},
+  "1212900408": {"stats": [["DmgBonus", 20, "Havoc"]], "seconds": 30},
+  "1212900819": {"stats": [["DmgBonus", 1.5, "Fusion"]], "seconds": 15, "stacks": 60, "expiresBy": 1}
+}

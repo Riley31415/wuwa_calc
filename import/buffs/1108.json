@@ -1,0 +1,12 @@
+{
+  "S1": {"stats": [["MulMv", 120]]},
+  "S2": {"stats": [["MulMv", 125]]},
+  "S3": {"stats": [["MulMv", 160]]},
+  "S5": {"stats": [["MulMv", 80]]},
+  "1108501131": {"stats": [["CritDmg", 40]]},
+  "1108501603": {"stats": [["DmgBonus", 20]], "seconds": 30},
+  "1108501820": {"stats": [["CritDmg", 40]]},
+  "1108501830": {"stats": [["CritDmg", 500]]},
+  "1108999211": {"stats": [["BonusAtk", 15]], "seconds": 6, "stacks": 6, "expiresBy": 1},
+  "2002204703": {"stats": [["Amp", 20, "Glacio"]], "seconds": 20}
+}

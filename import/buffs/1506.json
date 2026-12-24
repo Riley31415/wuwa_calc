@@ -1,0 +1,8 @@
+{
+  "1506000020": {"stats": [["DmgBonus", 12, "Spectro"]]},
+  "1506000040": {"stats": [["Amp", 120]]},
+  "1506000061": {"stats": [["ResReduce", 10, "Spectro"]], "seconds": 30},
+  "1506000071": {"stats": [["DmgBonus", 12, "Spectro"]], "seconds": 15},
+  "1506000081": {"stats": [["BonusAtk", 10]], "seconds": 20},
+  "1506200116": {"stats": [["Amp", 256]]}
+}

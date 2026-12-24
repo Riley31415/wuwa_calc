@@ -9,10 +9,11 @@ in `engine/`:
 | path | what it holds |
 | --- | --- |
 | `src/engine/` | the simulation, one file by subject: what a kit declares (`action.rs`, `gear.rs`, `resonator.rs`, `rotation.rs`), the game's own rules (`mechanics.rs`), the fight and its clock (`fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs`), the damage math (`eval.rs`, `stats.rs`) and its record (`trace.rs`) |
-| `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team |
+| `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team, and `shared.rs` has what several kits do alike |
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
 | `src/solve/` | the build search, and the team run it scores |
-| `build.rs` | turns `import/actions/` into tables at compile time; a kit names its rows with `play(M1310, "...")` |
+| `build.rs` | turns `import/actions/` and `import/buffs/` into tables at compile time; a kit names their rows with `play(M1310, "...")` and `buff(B1310, "...")` |
+| `src/buffs.rs` | what a kit takes from `import/buffs/` (# buffs) |
 | `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/` (# gear), and what each resonator is from `import/resonators.json` (# resonators) |
 | `src/site/` | what a page asks and is answered: solves, a traced fight, the catalog; the precompute and the `kits` command |
 | `src/wasm.rs` | the functions the WASM exports |
@@ -31,20 +32,41 @@ in `engine/`:
   (`At::Frame`, `At::BehindEach`) needs them on its bullet or on its action. an action's also stand over its plays'
 - a play that deals another type in some state has its own key: name that one, not a `kind` (Camellya's Pruning)
 
+# buffs
+`import/buffs/<resonator id>.json` has the numbers of a resonator's buffs, by the game's row, which wuwa_extract writes
+(its `docs/gear.md` # Resonators: what each number is read from, and what is left out). what gives a buff, when it works
+and what ends it early are the kit's:
+```rust
+static S1_CRIT: Gear = Gear { name: "Sanhua S1: Solitude's Embrace", ..buff(B1102, "1102901002") };
+static CHANGLI_OUTRO: Gear = Gear {
+    name: "Changli: Outro",
+    stats: &[line(B1205, "2002202011"), line(B1205, "2002202012")],
+    ..buff(B1205, "2002202011")
+};
+```
+- `buff` is the whole of it: its stat, paid for each stack, its time, its stacks and how they run out, and whether a swap
+  ends it. a field the kit writes stands over the row's
+- `line` is a row's stat alone, for worn gear with a `when`, or for one of the several rows the game makes a buff of
+- `"S5"` is what a sequence multiplies its moves' rates by, `"S3 12101201"` where each skill has its own. the engine adds
+  every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on a move no other `MulMv` is on
+- a row it lacks fails the build. before using one, read what it asks for: `src/phrololab/buffs.py <slug> --show` there
+- only Sanhua and Changli are written this way so far
+
 # gear
 `import/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which wuwa_extract
 writes from the game's rows (its `docs/gear.md`: making the files, what each row means, what makes one special).
-`src/gear.rs` embeds the files and reads an entry the first time it is used, then keeps it.
+`src/gear.rs` embeds the files and reads an entry the first time it is used, then keeps it. An entry is kept by the
+game's id, an echo's its monster's, and has its English `name`.
 
-A name in `src/echoes/` or `src/weapons/` is one line:
+A name in `src/echoes/` or `src/weapons/` is one line, with that id:
 ```rust
-HERON_MAINSLOT [HERON] = echo_with("Impermanence Heron", heron);        // its casts in brackets, in order
-MOONLIT_CLOUDS = sonata("Moonlit Clouds", MOONLIT_CLOUDS_FIVE);
-VERDANT_SUMMIT = weapon(Rarity::Limited, "Verdant Summit", VERDANT_SUMMIT_GEAR); // its tier is not in the game's data
+HERON_MAINSLOT [HERON] = echo_with(6000052, heron);        // its casts in brackets, in order
+MOONLIT_CLOUDS = sonata(8, MOONLIT_CLOUDS_FIVE);
+VERDANT_SUMMIT = weapon(Rarity::Limited, 21010016, VERDANT_SUMMIT_GEAR); // its tier is not in the game's data
 ```
 
 - an entry has only what always holds: its stats, an echo's cost and casts, a sonata's echoes, a weapon's type. a list
-  of five numbers is one a refinement. every buff is written in Rust, until buffs have an export of their own
+  of five numbers is one a refinement. every buff is written in Rust
 - `sonata` takes what its last piece does as `Gear`, `weapon` what it does at each of its five refinements (`ranks!`).
   the entry's name and stats are added to it
 - `echo` is for one that only deals damage. an entry with `"buffs": true` does more, and using it through `echo` panics

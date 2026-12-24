@@ -7,6 +7,7 @@ use crate::echoes::rinascita::{EMPYREAN_ANTHEM, HECATE, HECATE_MAINSLOT, LORELEI
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::matrix_stats;
+use crate::resonators::shared::{answer_field, answering};
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER, WHISPERS_OF_SIRENS};
@@ -154,7 +155,7 @@ static BENEATH_THE_SEA: Action = Action {
     gear: Gear {
         on_cast: Some(|f| {
             let ticks = if f.is_held(&S5) { 26 } else { 21 };
-            f.apply_on(f.team(), &DIFFUSION, ticks);
+            f.hold_on(f.team(), &DIFFUSION, ticks);
         }),
         ..BUFF
     },
@@ -167,8 +168,16 @@ static DIFFUSION_TICK: Action = Action {
     field: true,
     ..ACTION
 };
-static DIFFUSION: Gear =
-    coordinated("Cantarella: Diffusion", 26, 60, &CANTARELLA_RESONATOR, Fire::Play(&DIFFUSION_TICK)).in_field();
+static DIFFUSION: Gear = Gear {
+    name: "Cantarella: Diffusion",
+    max_stacks: 26,
+    duration: Duration::Frames(60 * 30),
+    every_hit: Some(|f| answer_field(f, &DIFFUSION_ANSWERS, &[&DIFFUSION_TICK])),
+    lost_with_it: &[&DIFFUSION_ANSWERS],
+    ..BUFF
+};
+static DIFFUSION_ANSWERS: Gear =
+    answering(&CANTARELLA_RESONATOR, &DIFFUSION_TICK, |f| f.remove_on(f.team(), &DIFFUSION, 1));
 
 static REBIRTH_CD: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
 const RIPPLE_DEF: Action =

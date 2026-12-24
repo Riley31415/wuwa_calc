@@ -343,7 +343,7 @@ impl Fight {
         let watch = if watched { self.open_watch(step, p, cast_at, row) } else { None };
         let held = match &watch {
             Some(w) => Some(w.held()),
-            None if mover && splits && p.pace == Pace::Summon => self.cut_by_stop(),
+            None if mover && splits && p.pace == Pace::Summon && p.end_skill > 0 => self.summon_cut(),
             None => None,
         };
         let swaps = watch.as_ref().is_some_and(|w| w.swaps);
@@ -406,10 +406,10 @@ impl Fight {
             self.no_swap_until = cast_at + p.swap;
         }
     }
-    // A summon goes straight into a press that stops time as it starts.
-    fn cut_by_stop(&self) -> Option<i32> {
+    // A summon goes straight into a swap out or a press that stops time as it starts.
+    fn summon_cut(&self) -> Option<i32> {
         let (next, _) = self.next_written(self.view(self.active))?;
-        (next.timestop.1 > 0 && next.timestop.0 == 0).then_some(INPUT_PRECISION)
+        (next.swap_out || next.timestop.1 > 0 && next.timestop.0 == 0).then_some(INPUT_PRECISION)
     }
     // Whether it opens a swap-in, stopping the fight where it isn't valid.
     fn opens(&mut self, p: P, at: i32) -> bool {

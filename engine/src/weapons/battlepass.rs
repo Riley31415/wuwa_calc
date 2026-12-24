@@ -3,16 +3,16 @@ use crate::engine::prelude::*;
 use crate::gear::{loaded, weapon};
 
 loaded! { [Weapon]:
-    AUTUMNTRACE = weapon(Rarity::FreeS0, "Autumntrace", AUTUMNTRACE_GEAR);
-    LUMINGLOSS = weapon(Rarity::FreeS0, "Lumingloss", LUMINGLOSS_GEAR);
-    THUNDERBOLT = weapon(Rarity::FreeS0, "Thunderbolt", THUNDERBOLT_GEAR);
-    STONARD = weapon(Rarity::FreeS0, "Stonard", STONARD_GEAR);
-    AUGMENT = weapon(Rarity::FreeS0, "Augment", AUGMENT_GEAR);
-    AUREATE_ZENITH = weapon(Rarity::FreeS0, "Aureate Zenith", AUREATE_ZENITH_GEAR);
-    FEATHER_EDGE = weapon(Rarity::FreeS0, "Feather Edge", FEATHER_EDGE_GEAR);
-    SOLAR_FLAME = weapon(Rarity::FreeS0, "Solar Flame", SOLAR_FLAME_GEAR);
-    AETHER_STRIKE = weapon(Rarity::FreeS0, "Aether Strike", AETHER_STRIKE_GEAR);
-    RADIANT_DAWN = weapon(Rarity::FreeS0, "Radiant Dawn", RADIANT_DAWN_GEAR);
+    AUTUMNTRACE = weapon(Rarity::FreeS0, 21010074, AUTUMNTRACE_GEAR);
+    LUMINGLOSS = weapon(Rarity::FreeS0, 21020074, LUMINGLOSS_GEAR);
+    THUNDERBOLT = weapon(Rarity::FreeS0, 21030074, THUNDERBOLT_GEAR);
+    STONARD = weapon(Rarity::FreeS0, 21040074, STONARD_GEAR);
+    AUGMENT = weapon(Rarity::FreeS0, 21050074, AUGMENT_GEAR);
+    AUREATE_ZENITH = weapon(Rarity::FreeS0, 21010104, AUREATE_ZENITH_GEAR);
+    FEATHER_EDGE = weapon(Rarity::FreeS0, 21020104, FEATHER_EDGE_GEAR);
+    SOLAR_FLAME = weapon(Rarity::FreeS0, 21030104, SOLAR_FLAME_GEAR);
+    AETHER_STRIKE = weapon(Rarity::FreeS0, 21040104, AETHER_STRIKE_GEAR);
+    RADIANT_DAWN = weapon(Rarity::FreeS0, 21050104, RADIANT_DAWN_GEAR);
 }
 
 const AUTUMNTRACE_GEAR: [Gear; 5] = ranks!(R => {

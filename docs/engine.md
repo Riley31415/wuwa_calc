@@ -134,6 +134,16 @@ client's, in its own units, and its rules are in wuwa_extract's `docs/skills.md`
   it (`StackPeriodResetPolicy` 1). the game's default, 0, does restart it: such a buff is taken and given again (Jué's
   thunder, Mornye's and Baizhi's heals). a buff that plays something every so often and spends a stack each time is
   `coordinated(...)`
+- an attack that answers damage does so at most once a second (`CDTime` 1 of its passive, `once_a_second` in
+  `resonators/shared.rs`), and its clocks are buffs', so no motion stop holds them. it is one of two:
+  - a repeating one (Zhezhi's spirits, Cantarella's Diffusion, Hsin's Edict, Suoming's Blight Rain) is two buffs: the
+    charges, and the 3s one that whoever is on field puts up by dealing damage, an Echo's aside. it attacks 0.02s in, then
+    every second for a charge each; an answer renews its 3s and never its rhythm (`answering`, `answer_field`)
+    Lucielle's Moby Jr. is one too, every 4s for 10s. a shot due while Lucielle is on field is skipped and costs no charge,
+    the rhythm running on (buff 1513406004, whose `PeriodicInhibitionPolicy` is None: `ActiveBuffInternal.PeriodCallback`)
+  - a mark attacks once for each answer, whoever hits the target, on field or off. Yinlin's (`GlobalDamageTrigger`
+    1302101064) answers any damage, Verina's (`AddBulletTrigger`, buff 1503031001) all but a status's: what a buff deals
+    fires no `ForAfterDamageAsVictim` (`BaseDamageComponent.ExecPostDamageExtraEffect`)
 - `barred_by` keeps a debuff off the enemy while another stands: nothing lands and nothing counts as applied (Glacio Chafe
   on a target it froze)
 - off-field time: a press's motion stop holds only what animates off field (every inactive

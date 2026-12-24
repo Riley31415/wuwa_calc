@@ -1,0 +1,6 @@
+{
+  "1202951012": {"stats": [["BonusAtk", 1]], "seconds": 10, "stacks": 30, "expiresBy": 1},
+  "1202951013": {"stats": [["CritRate", 100]]},
+  "1202951026": {"stats": [["BonusAtk", 30]], "seconds": 10},
+  "1202952002": {"stats": [["DmgBonus", 25, "Basic"]], "seconds": 16}
+}

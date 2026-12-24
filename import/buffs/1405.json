@@ -1,0 +1,5 @@
+{
+  "1405000010": {"stats": [["DmgBonus", 20]]},
+  "1405040002": {"stats": [["DmgBonus", 80]], "seconds": 14},
+  "2002201611": {"stats": [["Amp", 38, "Liberation"]], "seconds": 14, "lostOnSwap": true}
+}

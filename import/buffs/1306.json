@@ -1,0 +1,13 @@
+{
+  "S3": {"stats": [["MulMv", 25]]},
+  "1306003033": {"stats": [["ER", 15]], "seconds": 30},
+  "1306004030": {"stats": [["Amp", 15]], "seconds": 14, "lostOnSwap": true},
+  "1306008001": {"stats": [["DmgBonus", 15, "Electro"]]},
+  "1306008002": {"stats": [["CritDmg", 15]], "stacks": 2},
+  "1306008003": {"stats": [["CritRate", 20]], "stacks": 2},
+  "1306008041": {"stats": [["BonusAtk", 20]], "seconds": 30},
+  "1306095913": {"stats": [["DmgBonus", 25]], "seconds": 15, "stacks": 2, "expiresBy": 1},
+  "1306095925": {"stats": [["DmgBonus", 4]], "seconds": 15, "stacks": 5, "expiresBy": 1},
+  "1306095940": {"stats": [["DmgBonus", 50, "Electro"]]},
+  "1306095951": {"stats": [["DmgBonus", 12, "Heavy"]], "seconds": 15, "stacks": 5, "expiresBy": 1}
+}

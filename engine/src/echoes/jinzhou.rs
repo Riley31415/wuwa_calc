@@ -3,39 +3,39 @@ use crate::engine::prelude::*;
 use crate::gear::{echo, echo_with, echoes, loaded, sonata};
 
 echoes! {
-    BELL_BORNE_GEOCHELONE_MAINSLOT [BELL_BORNE_GEOCHELONE] = echo_with("Bell-Borne Geochelone", bell_borne_geochelone);
-    HERON_MAINSLOT [HERON] = echo_with("Impermanence Heron", heron);
-    STONEWALL_BRACER_MAINSLOT [STONEWALL_BRACER_1] = echo_with("Stonewall Bracer", stonewall_bracer);
-    NM_INFERNO_RIDER_MAINSLOT [NM_INFERNO_RIDER] = echo("Nightmare: Inferno Rider");
-    INFERNO_RIDER_MAINSLOT [INFERNO_RIDER_1 INFERNO_RIDER_2 INFERNO_RIDER_3] = echo_with("Inferno Rider", inferno_rider);
-    DREAMLESS_MAINSLOT [DREAMLESS] = echo_with("Dreamless", dreamless);
-    NM_CROWNLESS_MAINSLOT [NM_CROWNLESS] = echo_with("Nightmare: Crownless", nm_crownless);
-    CROWNLESS_MAINSLOT [CROWNLESS_1 CROWNLESS_2 CROWNLESS_3 CROWNLESS_4] = echo_with("Crownless", crownless);
+    BELL_BORNE_GEOCHELONE_MAINSLOT [BELL_BORNE_GEOCHELONE] = echo_with(390080005, bell_borne_geochelone);
+    HERON_MAINSLOT [HERON] = echo_with(6000052, heron);
+    STONEWALL_BRACER_MAINSLOT [STONEWALL_BRACER_1] = echo_with(390077021, stonewall_bracer);
+    NM_INFERNO_RIDER_MAINSLOT [NM_INFERNO_RIDER] = echo(6000091);
+    INFERNO_RIDER_MAINSLOT [INFERNO_RIDER_1 INFERNO_RIDER_2 INFERNO_RIDER_3] = echo_with(390080007, inferno_rider);
+    DREAMLESS_MAINSLOT [DREAMLESS] = echo_with(6000053, dreamless);
+    NM_CROWNLESS_MAINSLOT [NM_CROWNLESS] = echo_with(6000090, nm_crownless);
+    CROWNLESS_MAINSLOT [CROWNLESS_1 CROWNLESS_2 CROWNLESS_3 CROWNLESS_4] = echo_with(6000042, crownless);
     LAMPYLUMEN_MYRIAD_MAINSLOT [LAMPYLUMEN_MYRIAD_1 LAMPYLUMEN_MYRIAD_2 LAMPYLUMEN_MYRIAD_3] =
-        echo_with("Lampylumen Myriad", lampylumen_myriad);
-    NM_FEILIAN_BERINGAL_MAINSLOT [NM_FEILIAN_BERINGAL] = echo_with("Nightmare: Feilian Beringal", nm_feilian_beringal);
-    FEILIAN_BERINGAL_MAINSLOT [FEILIAN_BERINGAL_1 FEILIAN_BERINGAL_2] = echo_with("Feilian Beringal", feilian_beringal);
-    JUE_MAINSLOT [JUE] = echo_with("Jué", jue);
-    MOURNING_AIX_MAINSLOT [MOURNING_AIX] = echo_with("Mourning Aix", mourning_aix);
-    MECH_ABOMINATION_MAINSLOT [MECH_ABOMINATION] = echo_with("Mech Abomination", mech_abomination);
+        echo_with(6000044, lampylumen_myriad);
+    NM_FEILIAN_BERINGAL_MAINSLOT [NM_FEILIAN_BERINGAL] = echo_with(6000086, nm_feilian_beringal);
+    FEILIAN_BERINGAL_MAINSLOT [FEILIAN_BERINGAL_1 FEILIAN_BERINGAL_2] = echo_with(6000043, feilian_beringal);
+    JUE_MAINSLOT [JUE] = echo_with(6000059, jue);
+    MOURNING_AIX_MAINSLOT [MOURNING_AIX] = echo_with(6000045, mourning_aix);
+    MECH_ABOMINATION_MAINSLOT [MECH_ABOMINATION] = echo_with(6000048, mech_abomination);
     THUNDERING_MEPHIS_MAINSLOT [THUNDERING_MEPHIS_1 THUNDERING_MEPHIS_2 THUNDERING_MEPHIS_3 THUNDERING_MEPHIS_4 THUNDERING_MEPHIS_5 THUNDERING_MEPHIS_6] =
-        echo_with("Thundering Mephis", thundering_mephis);
-    TEMPEST_MEPHIS_MAINSLOT [TEMPEST_MEPHIS_1 TEMPEST_MEPHIS_2] = echo_with("Tempest Mephis", tempest_mephis);
-    NM_MEPHIS_MAINSLOT [NM_MEPHIS] = echo("Nightmare: Thundering Mephis");
-    NM_TEMPEST_MEPHIS_MAINSLOT [NM_TEMPEST_MEPHIS] = echo("Nightmare: Tempest Mephis");
-    FALLACY_MAINSLOT [FALLACY] = echo_with("Fallacy of No Return", fallacy);
+        echo_with(390080003, thundering_mephis);
+    TEMPEST_MEPHIS_MAINSLOT [TEMPEST_MEPHIS_1 TEMPEST_MEPHIS_2] = echo_with(6000039, tempest_mephis);
+    NM_MEPHIS_MAINSLOT [NM_MEPHIS] = echo(6000088);
+    NM_TEMPEST_MEPHIS_MAINSLOT [NM_TEMPEST_MEPHIS] = echo(6000089);
+    FALLACY_MAINSLOT [FALLACY] = echo_with(6000060, fallacy);
 }
 
 loaded! { Sonata:
-    MOONLIT_CLOUDS = sonata("Moonlit Clouds", MOONLIT_CLOUDS_FIVE);
-    REJUVENATING_GLOW = sonata("Rejuvenating Glow", REJUVENATING_GLOW_FIVE);
-    MOLTEN_RIFT = sonata("Molten Rift", MOLTEN_RIFT_FIVE);
-    HAVOC_ECLIPSE = sonata("Havoc Eclipse", HAVOC_ECLIPSE_FIVE);
-    FREEZING_FROST = sonata("Freezing Frost", FREEZING_FROST_FIVE);
-    SIERRA_GALE = sonata("Sierra Gale", SIERRA_GALE_FIVE);
-    CELESTIAL_LIGHT = sonata("Celestial Light", CELESTIAL_LIGHT_FIVE);
-    LINGERING_TUNES = sonata("Lingering Tunes", LINGERING_TUNES_FIVE);
-    VOID_THUNDER = sonata("Void Thunder", VOID_THUNDER_FIVE);
+    MOONLIT_CLOUDS = sonata(8, MOONLIT_CLOUDS_FIVE);
+    REJUVENATING_GLOW = sonata(7, REJUVENATING_GLOW_FIVE);
+    MOLTEN_RIFT = sonata(2, MOLTEN_RIFT_FIVE);
+    HAVOC_ECLIPSE = sonata(6, HAVOC_ECLIPSE_FIVE);
+    FREEZING_FROST = sonata(1, FREEZING_FROST_FIVE);
+    SIERRA_GALE = sonata(4, SIERRA_GALE_FIVE);
+    CELESTIAL_LIGHT = sonata(5, CELESTIAL_LIGHT_FIVE);
+    LINGERING_TUNES = sonata(9, LINGERING_TUNES_FIVE);
+    VOID_THUNDER = sonata(3, VOID_THUNDER_FIVE);
 }
 
 fn bell_borne_geochelone(_: &mut Mainslot, casts: &mut Vec<Action>) {

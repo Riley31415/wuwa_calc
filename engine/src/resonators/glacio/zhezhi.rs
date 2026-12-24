@@ -4,6 +4,7 @@ use crate::echoes::rinascita::{EMPYREAN_ANTHEM, NM_LAMPY, NM_LAMPY_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::matrix_stats;
+use crate::resonators::shared::{answer_field, answering};
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER, WHISPERS_OF_SIRENS};
@@ -139,7 +140,7 @@ static LIVING_CANVAS: Action = Action {
     gear: Gear {
         on_cast: Some(|f| {
             let spirits = if f.is_held(&S2) { 27 } else { 21 };
-            f.apply_on(f.team(), &INKLIT_SPIRITS, spirits);
+            f.hold_on(f.team(), &INKLIT_SPIRITS, spirits);
         }),
         ..BUFF
     },
@@ -166,22 +167,18 @@ static ZENITH_HERALD: Action = Action { plays: &[ZENITH_HERALD_PLAY.apart()], ..
 static INKLIT_SPIRITS: Gear = Gear {
     name: "Zhezhi: Inklit Spirits",
     max_stacks: 27,
-    tick: Some(Tick {
-        every: Every::Frames(60),
-        fire: Fire::Play(&INKLIT_SPIRIT),
-        then: Some(|f| {
-            let zhezhi = f.member_of(&ZHEZHI_RESONATOR);
-            if f.tick_nth % 3 == 0 && f.stacks_on(zhezhi, &S5) > 0 {
-                f.queue_on(zhezhi, &INKLIT_SPIRIT_S5);
-            }
-        }),
-        owner: Some(&ZHEZHI_RESONATOR),
-        spends: true,
-        ..TICK
-    }),
+    duration: Duration::Frames(60 * 30),
+    every_hit: Some(|f| answer_field(f, &SPIRIT_ANSWERS, &[&INKLIT_SPIRIT, &INKLIT_SPIRIT_S5])),
+    lost_with_it: &[&SPIRIT_ANSWERS],
     ..BUFF
-}
-.in_field();
+};
+static SPIRIT_ANSWERS: Gear = answering(&ZHEZHI_RESONATOR, &INKLIT_SPIRIT, |f| {
+    f.remove_on(f.team(), &INKLIT_SPIRITS, 1);
+    let zhezhi = f.member_of(&ZHEZHI_RESONATOR);
+    if f.team_stacks(&INKLIT_SPIRITS) % 3 == 0 && f.stacks_on(zhezhi, &S5) > 0 {
+        f.queue_on(zhezhi, &INKLIT_SPIRIT_S5);
+    }
+});
 
 static RADIANT_RUIN: Action = Action { label: "Radiant Ruin", plays: &[play(M1105, "1105030 AM_SkillQTE")], ..ACTION };
 static CARVE_AND_DRAW: Action = Action {

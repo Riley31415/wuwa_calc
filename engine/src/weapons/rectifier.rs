@@ -4,17 +4,17 @@ use crate::engine::prelude::*;
 use crate::gear::{loaded, weapon};
 
 loaded! { [Weapon]:
-    RIME_DRAPED_SPROUTS = weapon(Rarity::Limited, "Rime-Draped Sprouts", RIME_DRAPED_SPROUTS_GEAR);
-    STRINGMASTER = weapon(Rarity::Limited, "Stringmaster", STRINGMASTER_GEAR);
-    WHISPERS_OF_SIRENS = weapon(Rarity::Limited, "Whispers of Sirens", WHISPERS_OF_SIRENS_GEAR);
-    LETHEAN_ELEGY = weapon(Rarity::Limited, "Lethean Elegy", LETHEAN_ELEGY_GEAR);
-    FREEZE_FRAME = weapon(Rarity::Limited, "Freeze Frame", FREEZE_FRAME_GEAR);
-    STELLAR_SYMPHONY = weapon(Rarity::Limited, "Stellar Symphony", STELLAR_SYMPHONY_GEAR);
-    LUMINOUS_HYMN = weapon(Rarity::Limited, "Luminous Hymn", LUMINOUS_HYMN_GEAR);
-    FORGED_DWARF_STAR = weapon(Rarity::Limited, "Forged Dwarf Star", FORGED_DWARF_STAR_GEAR);
-    FIRSTLIGHTS_HERALD = weapon(Rarity::Limited, "Firstlight's Herald", FIRSTLIGHTS_HERALD_GEAR);
-    BLOOMING_JADEHAVEN = weapon(Rarity::Limited, "Blooming Jadehaven", BLOOMING_JADEHAVEN_GEAR);
-    NIGHTMARES_DESIRE = weapon(Rarity::Limited, "Nightmare's Desire", NIGHTMARES_DESIRE_GEAR);
+    RIME_DRAPED_SPROUTS = weapon(Rarity::Limited, 21050026, RIME_DRAPED_SPROUTS_GEAR);
+    STRINGMASTER = weapon(Rarity::Limited, 21050016, STRINGMASTER_GEAR);
+    WHISPERS_OF_SIRENS = weapon(Rarity::Limited, 21050056, WHISPERS_OF_SIRENS_GEAR);
+    LETHEAN_ELEGY = weapon(Rarity::Limited, 21050066, LETHEAN_ELEGY_GEAR);
+    FREEZE_FRAME = weapon(Rarity::Limited, 21050086, FREEZE_FRAME_GEAR);
+    STELLAR_SYMPHONY = weapon(Rarity::Limited, 21050036, STELLAR_SYMPHONY_GEAR);
+    LUMINOUS_HYMN = weapon(Rarity::Limited, 21050046, LUMINOUS_HYMN_GEAR);
+    FORGED_DWARF_STAR = weapon(Rarity::Limited, 21050076, FORGED_DWARF_STAR_GEAR);
+    FIRSTLIGHTS_HERALD = weapon(Rarity::Limited, 21050096, FIRSTLIGHTS_HERALD_GEAR);
+    BLOOMING_JADEHAVEN = weapon(Rarity::Limited, 21050116, BLOOMING_JADEHAVEN_GEAR);
+    NIGHTMARES_DESIRE = weapon(Rarity::Limited, 21050126, NIGHTMARES_DESIRE_GEAR);
 }
 
 const RIME_DRAPED_SPROUTS_GEAR: [Gear; 5] = ranks!(R => {

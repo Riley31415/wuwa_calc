@@ -1,0 +1,20 @@
+{
+  "S5": {"stats": [["MulMv", 50]]},
+  "1205300002": {"stats": [["BonusAtk", 40]], "seconds": 10},
+  "1205301001": {"stats": [["BonusAtk", 25]], "seconds": 10},
+  "1205301002": {"stats": [["DmgBonus", 20, "Fusion"]]},
+  "1205301003": {"stats": [["DefPen", 15]]},
+  "1205301004": {"stats": [["DmgBonus", 5, "Fusion"]]},
+  "1205301005": {"stats": [["DmgBonus", 5, "Fusion"]]},
+  "1205301006": {"stats": [["DmgBonus", 5, "Fusion"]]},
+  "1205301007": {"stats": [["DmgBonus", 5, "Fusion"]]},
+  "1205400002": {"stats": [["DefPen", 15]], "seconds": 8},
+  "1205900102": {"stats": [["DmgBonus", 10]], "seconds": 99},
+  "1205900201": {"stats": [["CritRate", 25]], "seconds": 8},
+  "1205900301": {"stats": [["DmgBonus", 80]], "seconds": 99},
+  "1205900401": {"stats": [["BonusAtk", 20]], "seconds": 30},
+  "1205900501": {"stats": [["DmgBonus", 50]], "seconds": 99},
+  "1205900601": {"stats": [["DefPen", 40]]},
+  "2002202011": {"stats": [["Amp", 20, "Fusion"]], "seconds": 10, "lostOnSwap": true},
+  "2002202012": {"stats": [["Amp", 25, "Liberation"]], "seconds": 10, "lostOnSwap": true}
+}

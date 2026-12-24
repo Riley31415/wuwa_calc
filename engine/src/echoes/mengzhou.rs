@@ -3,23 +3,23 @@ use crate::engine::prelude::*;
 use crate::gear::{echo, echo_with, echoes, loaded, sonata};
 
 echoes! {
-    MYRIAD_SNARE_MAINSLOT [MYRIAD_SNARE] = echo_with("Myriad Snare: Rustfire Chassis", myriad_snare);
-    CALAMITY_EFFIGY_MAINSLOT [CALAMITY_EFFIGY] = echo_with("Calamity Effigy", calamity_effigy);
+    MYRIAD_SNARE_MAINSLOT [MYRIAD_SNARE] = echo_with(6000217, myriad_snare);
+    CALAMITY_EFFIGY_MAINSLOT [CALAMITY_EFFIGY] = echo_with(6000221, calamity_effigy);
     THOUSAND_PUPPET_PAVILION_MAINSLOT [THOUSAND_PUPPET_PAVILION] =
-        echo_with("Thousand-Puppet Pavilion", thousand_puppet_pavilion);
-    FORBIDDEN_BASTION_MAINSLOT [FORBIDDEN_BASTION] = echo("Forbidden Bastion");
-    SUHSIN_MAINSLOT [SUHSIN] = echo_with("Reminiscence: Suhsin the Inevitable", suhsin);
-    SOULFRAYER_MAINSLOT [SOULFRAYER] = echo_with("Soulfrayer", soulfrayer);
-    FORMRENDER_MAINSLOT [FORMRENDER] = echo("Formrender");
+        echo_with(6000218, thousand_puppet_pavilion);
+    FORBIDDEN_BASTION_MAINSLOT [FORBIDDEN_BASTION] = echo(6000216);
+    SUHSIN_MAINSLOT [SUHSIN] = echo_with(6000225, suhsin);
+    SOULFRAYER_MAINSLOT [SOULFRAYER] = echo_with(6000224, soulfrayer);
+    FORMRENDER_MAINSLOT [FORMRENDER] = echo(6000223);
 }
 
 loaded! { Sonata:
-    LAMP = sonata("Lamp of Nether Road", LAMP_FIVE);
-    HEART_OF_EVILS_PURGE = sonata("Heart of Evil's Purge", HEART_OF_EVILS_PURGE_FIVE);
-    FEATHERED_TRACE = sonata("Song of Feathered Trace", FEATHERED_TRACE_FIVE);
-    SWORN_VIGIL = sonata("Heart of Sworn Vigil", SWORN_VIGIL_FIVE);
-    ELECTRIC_REFLECTION = sonata("Flash of Electric Reflection", ELECTRIC_REFLECTION_FIVE);
-    TINGED_YEARNING = sonata("Flower of Tinged Yearning", TINGED_YEARNING_FIVE);
+    LAMP = sonata(35, LAMP_FIVE);
+    HEART_OF_EVILS_PURGE = sonata(34, HEART_OF_EVILS_PURGE_FIVE);
+    FEATHERED_TRACE = sonata(33, FEATHERED_TRACE_FIVE);
+    SWORN_VIGIL = sonata(36, SWORN_VIGIL_FIVE);
+    ELECTRIC_REFLECTION = sonata(37, ELECTRIC_REFLECTION_FIVE);
+    TINGED_YEARNING = sonata(38, TINGED_YEARNING_FIVE);
 }
 
 fn myriad_snare(_: &mut Mainslot, casts: &mut Vec<Action>) {

@@ -1,3 +1,4 @@
+use crate::buffs::{B1205, buff, line};
 use crate::echoes::jinzhou::{MOLTEN_RIFT, NM_INFERNO_RIDER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -176,38 +177,29 @@ static INHERENT_1: Gear = Gear {
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Sweeping Force",
-    stats: &[(DmgBonus, 20.0, FUSION), (DefPen, 15.0, ANY)],
+    stats: &[line(B1205, "1205301002"), line(B1205, "1205301003")],
     when: Trigger::Action(&[&FLAMING_SACRIFICE, &RADIANCE_OF_FEALTY]),
     ..PIECE
 };
 static FIERY_FEATHER: Gear = Gear {
     name: "Changli: Fiery Feather",
-    duration: Duration::Frames(60 * 10),
-    stats: &[(BonusAtk, 25.0, ANY)],
     when: Trigger::Action(&[&FLAMING_SACRIFICE]),
     lost_after: Trigger::Action(&[&FLAMING_SACRIFICE]),
-    ..BUFF
+    ..buff(B1205, "1205301001")
 };
 static CHANGLI_OUTRO: Gear = Gear {
     name: "Changli: Outro",
-    duration: Duration::Frames(60 * 10),
-    stats: &[(Amp, 20.0, FUSION), (Amp, 25.0, LIBERATION)],
-    lost_on_swap: true,
-    ..BUFF
+    stats: &[line(B1205, "2002202011"), line(B1205, "2002202012")],
+    ..buff(B1205, "2002202011")
 };
 
 static S1: Gear = Gear {
     name: "Changli S1: Hidden Thoughts",
-    stats: &[(DmgBonus, 10.0, ANY)],
+    stats: &[line(B1205, "1205900102")],
     when: Trigger::Action(&[&TRIPARTITE_FLAMES, &CONQUEST, &CHARGE, &MIDAIR_CHARGE, &FLAMING_SACRIFICE]),
     ..PIECE
 };
-static PURSUIT_OF_DESIRES: Gear = Gear {
-    name: "Changli S2: Pursuit of Desires",
-    duration: Duration::Frames(60 * 8),
-    stats: &[(CritRate, 25.0, ANY)],
-    ..BUFF
-};
+static PURSUIT_OF_DESIRES: Gear = Gear { name: "Changli S2: Pursuit of Desires", ..buff(B1205, "1205900201") };
 static S2: Gear = Gear {
     name: "Changli S2: Pursuit of Desires",
     at_cast: &[Change {
@@ -219,16 +211,11 @@ static S2: Gear = Gear {
 };
 static S3: Gear = Gear {
     name: "Changli S3: Learned Secrets",
-    stats: &[(DmgBonus, 80.0, ANY)],
+    stats: &[line(B1205, "1205900301")],
     when: Trigger::Action(&[&RADIANCE_OF_FEALTY]),
     ..PIECE
 };
-static POLISHED_WORDS: Gear = Gear {
-    name: "Changli S4: Polished Words",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    ..BUFF
-};
+static POLISHED_WORDS: Gear = Gear { name: "Changli S4: Polished Words", ..buff(B1205, "1205900401") };
 static S4: Gear = Gear {
     name: "Changli S4: Polished Words",
     grants: &[Change { when: Trigger::Action(&[&OBEDIENCE_OF_RULES]), gives: &[team(&POLISHED_WORDS)], ..CHANGE }],
@@ -236,13 +223,13 @@ static S4: Gear = Gear {
 };
 static S5: Gear = Gear {
     name: "Changli S5: Sacrificed Gains",
-    stats: &[(MulMv, 50.0, ANY), (DmgBonus, 50.0, ANY)],
+    stats: &[line(B1205, "S5"), line(B1205, "1205900501")],
     when: Trigger::Action(&[&FLAMING_SACRIFICE]),
     ..PIECE
 };
 static S6: Gear = Gear {
     name: "Changli S6: Realized Plans",
-    stats: &[(DefPen, 40.0, ANY)],
+    stats: &[line(B1205, "1205900601")],
     when: Trigger::Action(&[
         &TRIPARTITE_FLAMES,
         &CONQUEST,

@@ -53,7 +53,7 @@ impl Given {
     }
 }
 // Its name, what it always gives, and the buffs that are its doing.
-fn piece(id: Option<i32>, gear: &'static Gear, always: &[StatLine], actions: &[&'static Action]) -> Value {
+fn piece(id: Option<u32>, gear: &'static Gear, always: &[StatLine], actions: &[&'static Action]) -> Value {
     let own = if gear.constant() { gear.stats } else { &[] };
     let given = Given::by(gear, actions).into_iter().filter(|name| !name.is_empty()).collect::<Vec<_>>();
     json!({ "id": id, "name": gear.name, "stats": lines(&[always, own].concat()), "gives": given })
@@ -84,7 +84,7 @@ fn loadout(of: &'static Loadout) -> Value {
     let kit = of.kit();
     let weapon = |(k, ranks): (usize, &&'static Weapons)| {
         let rank = |j: usize| {
-            let mut one = piece(Some(ranks[j].id as i32), &ranks[j].gear, &[], &[]);
+            let mut one = piece(Some(ranks[j].id), &ranks[j].gear, &[], &[]);
             one["label"] = json!(of.weapon_name(k, j));
             one["rank"] = json!(ranks[j].rank);
             one

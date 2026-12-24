@@ -1,0 +1,5 @@
+{
+  "1207666302": {"stats": [["BonusAtk", 40]]},
+  "2002203111": {"stats": [["Amp", 20, "Fusion"]], "seconds": 14, "lostOnSwap": true},
+  "2002203112": {"stats": [["Amp", 25, "Basic"]], "seconds": 14, "lostOnSwap": true}
+}

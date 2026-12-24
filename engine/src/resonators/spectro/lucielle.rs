@@ -10,6 +10,7 @@ use crate::engine::prelude::*;
 use crate::resonators::electro::hsin::HSIN_RESONATOR;
 use crate::resonators::electro::suoming::SUOMING_RESONATOR;
 use crate::resonators::fusion::jingran::JINGRAN_RESONATOR;
+use crate::resonators::shared::answer_field;
 use crate::resonators::spectro::jinhsi::JINHSI_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::pistol::MEOW;
@@ -252,8 +253,8 @@ static JUSTICE_CALLS: Action = Action {
     end_skill: Some(0),
     gear: Gear {
         at_cast: &[Change {
-            takes: &[own(&MOBY_AID)],
-            gives: &[team(&JUSTICE_CALLS_TEAM), own(&MOBY_AID).n(MOBY_AIDS)],
+            takes: &[team(&MOBY_AID)],
+            gives: &[team(&JUSTICE_CALLS_TEAM), team(&MOBY_AID).n(8)],
             ..CHANGE
         }],
         ..BUFF
@@ -404,20 +405,31 @@ fn grant_heartforge(f: &mut Fight) {
 static JUSTICE_CALLS_TEAM: Gear =
     Gear { name: "Lucielle: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 25.0, ANY)], ..BUFF };
 
-static MOBY_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 4), ..BUFF };
-const MOBY_AIDS: i32 = 8;
 static MOBY_AID: Gear = Gear {
     name: "Lucielle: Moby Jr.'s Aid",
-    max_stacks: MOBY_AIDS,
+    max_stacks: 8,
     duration: Duration::Frames(60 * 30),
     every_hit: Some(|f| {
-        let lands = f.hit().is_some_and(|hit| hit.mv > 0.0) && !f.is_type(ECHO);
-        if !lands || f.active == f.who || !f.is_active() || f.is_held(&MOBY_COOLDOWN) {
-            return;
+        if f.active != f.member_of(&LUCIELLE_RESONATOR) {
+            answer_field(f, &MOBY_ANSWERS, &[]);
         }
-        f.apply(&MOBY_COOLDOWN, 1);
-        f.remove(&MOBY_AID, 1);
-        f.queue(&MOBY_AID_SHOT);
+    }),
+    lost_with_it: &[&MOBY_ANSWERS],
+    ..BUFF
+};
+static MOBY_ANSWERS: Gear = Gear {
+    duration: Duration::Frames(60 * 10),
+    tick: Some(Tick {
+        every: Every::Frames(60 * 4),
+        first: Some(1.2),
+        fire: Fire::Now(|f| {
+            let lucielle = f.member_of(&LUCIELLE_RESONATOR);
+            if f.on_field != Some(lucielle) {
+                f.queue_on(lucielle, &MOBY_AID_SHOT);
+                f.remove_on(f.team(), &MOBY_AID, 1);
+            }
+        }),
+        ..TICK
     }),
     ..BUFF
 };

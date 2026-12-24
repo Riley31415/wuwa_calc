@@ -102,8 +102,23 @@ fn play(m: &Value) -> String {
     )
 }
 
-fn main() {
-    let import = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../import/actions");
+fn buff(v: &Value) -> String {
+    let stats = list(v["stats"].as_array().unwrap().iter().map(|s| {
+        let of = s[0].as_str().unwrap();
+        format!("(Stat::{of}, {}, {})", number(s.get(1)), tag(s.get(2).unwrap_or(&Value::Null)))
+    }));
+    format!(
+        "Row {{ stats: {stats}, frames: {}, stacks: {}, expires_by: {}, lost_on_swap: {} }}",
+        (v["seconds"].as_f64().unwrap_or(0.0) * 60.0).round(),
+        v["stacks"].as_i64().unwrap_or(1),
+        v["expiresBy"].as_i64().unwrap_or(0),
+        v["lostOnSwap"] == true,
+    )
+}
+
+// A table for each resonator's file in `from`, named by its id.
+fn tables(from: &str, to: &str, prefix: &str, of: &str, write: fn(&Value) -> String) {
+    let import = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../import").join(from);
     println!("cargo:rerun-if-changed={}", import.display());
     let mut out = String::new();
     let mut files: Vec<_> = fs::read_dir(&import).unwrap().map(|f| f.unwrap().path()).collect();
@@ -111,11 +126,16 @@ fn main() {
     for file in &files {
         let id = file.file_stem().unwrap().to_str().unwrap();
         let data: Value = serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
-        writeln!(out, "pub const M{id}: &[(&str, Play)] = &[").unwrap();
-        for (name, m) in pairs(&data) {
-            writeln!(out, "({name:?}, {}),", play(m)).unwrap();
+        writeln!(out, "pub const {prefix}{id}: &[(&str, {of})] = &[").unwrap();
+        for (name, v) in pairs(&data) {
+            writeln!(out, "({name:?}, {}),", write(v)).unwrap();
         }
         writeln!(out, "];").unwrap();
     }
-    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("frames.rs"), out).unwrap();
+    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join(to), out).unwrap();
+}
+
+fn main() {
+    tables("actions", "frames.rs", "M", "Play", play);
+    tables("buffs", "buffs.rs", "B", "Row", buff);
 }

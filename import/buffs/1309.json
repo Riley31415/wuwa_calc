@@ -1,0 +1,9 @@
+{
+  "S3": {"stats": [["MulMv", 20]]},
+  "S4": {"stats": [["MulMv", 20]]},
+  "S6": {"stats": [["MulMv", 20]]},
+  "1309800005": {"stats": [["BonusAtk", 10]], "seconds": 20},
+  "1309800009": {"stats": [["DmgBonus", 20, "Skill"]], "seconds": 20, "lostOnSwap": true},
+  "1309860001": {"stats": [["CritDmg", 20]]},
+  "2002204805": {"stats": [["Amp", 25]], "seconds": 14, "lostOnSwap": true}
+}

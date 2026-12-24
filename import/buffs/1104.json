@@ -1,0 +1,9 @@
+{
+  "1104003001": {"stats": [["DmgBonus", 20, "Basic"]]},
+  "1104003002": {"stats": [["DmgBonus", 10, "Skill"]]},
+  "1104004002": {"stats": [["DmgBonus", 20, "Glacio"]], "seconds": 30},
+  "1104006012": {"stats": [["DmgBonus", 100, "Basic"]], "seconds": 3},
+  "1104101050": {"stats": [["DmgBonus", 50, "Glacio"]], "seconds": 14},
+  "1104990004": {"stats": [["BonusAtk", 10]], "seconds": 15, "stacks": 15, "expiresBy": 1},
+  "1104990020": {"stats": [["DmgBonus", 100]], "seconds": 15}
+}

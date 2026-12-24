@@ -1,0 +1,19 @@
+{
+  "S2": {"stats": [["MulMv", 100]]},
+  "S3 12101201": {"stats": [["MulMv", 40]]},
+  "S3 12101202": {"stats": [["MulMv", 100]]},
+  "1210061007": {"stats": [["CritDmg", 300]]},
+  "1210064003": {"stats": [["DmgBonus", 20, "Glacio"]], "seconds": 30},
+  "1210064004": {"stats": [["DmgBonus", 20, "Fusion"]], "seconds": 30},
+  "1210064005": {"stats": [["DmgBonus", 20, "Electro"]], "seconds": 30},
+  "1210064006": {"stats": [["DmgBonus", 20, "Aero"]], "seconds": 30},
+  "1210064007": {"stats": [["DmgBonus", 20, "Spectro"]], "seconds": 30},
+  "1210064008": {"stats": [["DmgBonus", 20, "Havoc"]], "seconds": 30},
+  "1210075001": {"stats": [["Amp", 200]]},
+  "1210075016": {"stats": [["CritDmg", 20]], "stacks": 3},
+  "1210075017": {"stats": [["Amp", 25]]},
+  "1210075116": {"stats": [["CritDmg", 30]], "stacks": 2},
+  "1210075117": {"stats": [["Amp", 25]]},
+  "2002204002": {"stats": [["Amp", 10]], "seconds": 20},
+  "2002204003": {"stats": [["Amp", 20]], "seconds": 20}
+}

@@ -3,12 +3,12 @@ use crate::engine::prelude::*;
 use crate::gear::{loaded, weapon};
 
 loaded! { [Weapon]:
-    VERITYS_HANDLE = weapon(Rarity::Limited, "Verity's Handle", VERITYS_HANDLE_GEAR);
-    TRAGICOMEDY = weapon(Rarity::Limited, "Tragicomedy", TRAGICOMEDY_GEAR);
-    BLAZING_JUSTICE = weapon(Rarity::Limited, "Blazing Justice", BLAZING_JUSTICE_GEAR);
-    SOLSWORN_CIPHERS = weapon(Rarity::Limited, "Solsworn Ciphers", SOLSWORN_CIPHERS_GEAR);
-    IUNO_SIG = weapon(Rarity::Limited, "Moongazer's Sigil", IUNO_SIG_GEAR);
-    DAYBREAKERS_SPINE = weapon(Rarity::Limited, "Daybreaker's Spine", DAYBREAKERS_SPINE_GEAR);
+    VERITYS_HANDLE = weapon(Rarity::Limited, 21040016, VERITYS_HANDLE_GEAR);
+    TRAGICOMEDY = weapon(Rarity::Limited, 21040026, TRAGICOMEDY_GEAR);
+    BLAZING_JUSTICE = weapon(Rarity::Limited, 21040036, BLAZING_JUSTICE_GEAR);
+    SOLSWORN_CIPHERS = weapon(Rarity::Limited, 21040066, SOLSWORN_CIPHERS_GEAR);
+    IUNO_SIG = weapon(Rarity::Limited, 21040046, IUNO_SIG_GEAR);
+    DAYBREAKERS_SPINE = weapon(Rarity::Limited, 21040056, DAYBREAKERS_SPINE_GEAR);
 }
 
 const VERITYS_HANDLE_GEAR: [Gear; 5] = ranks!(R => {
