@@ -215,6 +215,7 @@ static S6_ATK: Gear = Gear {
     name: "Sanhua S6: Daybreak Radiance",
     max_stacks: 2,
     duration: Duration::Frames(60 * 20),
+    expires_by: 1,
     stats: &[(BonusAtk, 10.0, ANY)],
     per_stack: true,
     when: Trigger::Not(&HERSELF),

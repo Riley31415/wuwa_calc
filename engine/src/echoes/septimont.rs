@@ -37,7 +37,7 @@ static FALSE_SOVEREIGN_INTRO: Action = Action {
     element: ELECTRO,
     scaling: Scaling::Atk,
     kind: ECHO,
-    bullets: &[blow(80, 0, 40500.0, &[])],
+    bullets: &[blow(81, 0, 40500.0, &[])],
     ..ACTION
 };
 
@@ -119,34 +119,29 @@ static LAW_OF_HARMONY_TEAM: Gear = Gear {
 static LAW_OF_HARMONY_ECHOES: Gear = BUFF;
 
 fn threnodian_leviathan(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].bullets = const {
-        &[
-            Bullet {
-                on_hit: Some(|f| {
-                    f.cancel(&[&CORE_OF_COLLAPSE]);
-                    f.queue(&CORE_OF_COLLAPSE);
-                }),
-                ..blow(19, 0, 13104.0, &[(Energy, 91.0)])
-            },
-            blow(91, 0, 13104.0, &[(Energy, 91.0)]),
-        ]
-    };
+    gives_at(&mut casts[0], 12, const { &[Change { gives: &[own(&CORE_OF_COLLAPSE).n(8)], ..CHANGE }] });
 }
-static CORE_OF_COLLAPSE: Action = Action {
+static CORE_OF_COLLAPSE: Gear = Gear {
+    name: "Core of Collapse",
+    max_stacks: 8,
+    duration: Duration::Frames(60 * 15),
+    every_hit: Some(|f| {
+        let struck = f.hit().is_some_and(|s| s.mv > 0.0) && !f.is_type(STATUS);
+        if struck && f.is_active() && !f.is_held(&CORE_GAP) {
+            f.apply(&CORE_GAP, 1);
+            f.remove(&CORE_OF_COLLAPSE, 1);
+            f.queue(&COLLAPSE);
+        }
+    }),
+    ..BUFF
+};
+static CORE_GAP: Gear = Gear { duration: Duration::Frames(30), ..BUFF };
+static COLLAPSE: Action = Action {
     label: "Echo - Core of Collapse",
     element: HAVOC,
     scaling: Scaling::Atk,
     kind: ECHO,
-    bullets: &[
-        blow(30, 30, 2457.0, &[(Energy, 17.0)]),
-        blow(60, 60, 2457.0, &[(Energy, 17.0)]),
-        blow(90, 90, 2457.0, &[(Energy, 17.0)]),
-        blow(120, 120, 2457.0, &[(Energy, 17.0)]),
-        blow(150, 150, 2457.0, &[(Energy, 17.0)]),
-        blow(180, 180, 2457.0, &[(Energy, 17.0)]),
-        blow(210, 210, 2457.0, &[(Energy, 17.0)]),
-        blow(240, 240, 2457.0, &[(Energy, 17.0)]),
-    ],
+    bullets: &[blow(0, 0, 2457.0, &[(Energy, 17.0)])],
     gear: Gear { stats: &[(DmgBonus, 100.0, ANY)], when: Trigger::Enemy(&HAVOC_BANE), ..BUFF },
     ..ACTION
 };

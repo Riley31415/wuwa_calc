@@ -84,6 +84,7 @@ fn spend_concentration(f: &mut Fight, concerto: f64, energy: f64) {
         return;
     }
     f.gain(&[(Forte1, -n), (Concerto, concerto * n), (Energy, energy * n)]);
+    f.revoke_on(f.team(), &CONCENTRATION_HEALS);
     f.apply_on(f.team(), &CONCENTRATION_HEALS, n as i32);
 }
 static HA: Action = Action {

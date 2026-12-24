@@ -228,7 +228,7 @@ static ERAS_IN_UNITY: Gear = Gear {
     name: "Jinhsi: Eras in Unity",
     every_hit: Some(|f| {
         let element = ERAS_ELEMENTS.iter().position(|&element| f.is_type(element));
-        let Some(element) = element.filter(|_| f.scaling() != Scaling::Dot) else {
+        let Some(element) = element.filter(|_| f.scaling() != Scaling::Dot && !f.is_type(ECHO)) else {
             return;
         };
         let now = f.clock.game;

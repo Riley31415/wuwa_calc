@@ -237,6 +237,8 @@ pub struct Gear {
     pub shows: Shows,
     pub max_stacks: i32,
     pub duration: Duration,
+    // How many stacks go as its time runs out, which starts again for the rest; 0: all of them.
+    pub expires_by: i32,
     // Read on every hit; worn gear's are constant unless `when` or `per_stack` says otherwise.
     pub stats: &'static [StatLine],
     pub when: Trigger,
@@ -275,6 +277,7 @@ pub const BUFF: Gear = Gear {
     shows: Shows::Count,
     max_stacks: 1,
     duration: Duration::Frames(0),
+    expires_by: 0,
     stats: &[],
     when: Trigger::Always,
     per_stack: false,

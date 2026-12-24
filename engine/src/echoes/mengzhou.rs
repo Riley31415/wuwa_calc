@@ -43,6 +43,7 @@ static LAMP_STACKS: Gear = Gear {
     name: "Lamp of Nether Road 5pc",
     max_stacks: 4,
     duration: Duration::Frames(60 * 5),
+    expires_by: 1,
     stats: &[(CritRate, 5.0, ANY)],
     per_stack: true,
     pays: &[Pay { when: Trigger::Stacks(4), stats: &[(DmgBonus, 15.0, FUSION)], ..PAY }],

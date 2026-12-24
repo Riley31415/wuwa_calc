@@ -1,5 +1,5 @@
 use super::ranks;
-use super::shared::{CONCERTO_ON_SKILL, gaze};
+use super::shared::{CONCERTO_ON_SKILL, after_tune_break, gaze};
 use crate::engine::prelude::*;
 use crate::gear::{loaded, only, weapon};
 
@@ -68,14 +68,7 @@ const BOSON_ASTROLABE_GEAR: [Gear; 5] = ranks!(R => {
         ],
         ..BUFF
     };
-    Gear {
-        every_hit: Some(|f| {
-            if f.casting(Cast::TuneBreak) {
-                f.apply(&PATH_OBSERVER, 1);
-            }
-        }),
-        ..PIECE
-    }
+    after_tune_break!(PATH_OBSERVER)
 });
 
 const PHASIC_HOMOGENIZER_GEAR: [Gear; 5] = ranks!(R => {
@@ -85,14 +78,7 @@ const PHASIC_HOMOGENIZER_GEAR: [Gear; 5] = ranks!(R => {
         stats: &[(DmgBonus, [20.0, 22.5, 25.0, 27.5, 30.0][R], ANY)],
         ..BUFF
     };
-    Gear {
-        every_hit: Some(|f| {
-            if f.casting(Cast::TuneBreak) {
-                f.apply(&INSIGHT_BEARER, 1);
-            }
-        }),
-        ..PIECE
-    }
+    after_tune_break!(INSIGHT_BEARER)
 });
 
 const OLD_FANG_GEAR: [Gear; 5] = ranks!(R => {
@@ -270,6 +256,7 @@ const OCEANS_GIFT_GEAR: [Gear; 5] = ranks!(R => {
         name: "Ocean's Gift: Fish Catch",
         max_stacks: 4,
         duration: Duration::Frames(60 * 6),
+        expires_by: 1,
         stats: &[(DmgBonus, [6.0, 7.0, 8.0, 9.0, 10.0][R], SPECTRO)],
         per_stack: true,
         ..BUFF

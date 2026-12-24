@@ -36,6 +36,7 @@ static REALM_HEALS: Gear = Gear {
     name: "Shorekeeper: Stellarealm (heals)",
     tick: Some(Tick {
         every: Every::Frames(60 * 3),
+        first: Some(1.2),
         fire: Fire::Now(|f| {
             if realm_stage(f) == 0 {
                 f.revoke_on(f.team(), &REALM_HEALS);

@@ -154,12 +154,13 @@ static ENRICHMENT: Gear = Gear {
     name: "Suisui: Enrichment",
     max_stacks: 2,
     every_cast: Some(|f| {
-        if f.press.input != Input::Intro || f.who == f.member_of(&SUISUI_RESONATOR) {
+        let suisui = f.member_of(&SUISUI_RESONATOR);
+        if f.press.input != Input::Intro || f.who == suisui {
             return;
         }
-        let team = f.team();
-        f.remove_on(team, &ENRICHMENT, 1);
-        f.apply_on(team, &SPRINGS_BIRTH, SPRINGS_BIRTH.max_stacks);
+        f.remove_on(f.team(), &ENRICHMENT, 1);
+        f.do_as(suisui, heal);
+        f.apply(&SPRINGS_BIRTH, SPRINGS_BIRTH.max_stacks);
     }),
     ..BUFF
 };

@@ -238,6 +238,7 @@ static PURSUIT_OF_JUSTICE: Gear = Gear {
     name: "Yinlin S6: Pursuit of Justice",
     max_stacks: 4,
     duration: Duration::Frames(60 * 30),
+    expires_by: 1,
     at_hit: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Basic]), Trigger::Stacks(1)]),
         takes: &[own(&PURSUIT_OF_JUSTICE).n(1)],

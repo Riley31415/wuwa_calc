@@ -30,6 +30,7 @@ const RIME_DRAPED_SPROUTS_GEAR: [Gear; 5] = ranks!(R => {
         max_stacks: 3,
         duration: Duration::Frames(60 * 6),
         stats: &[(DmgBonus, [12.0, 15.0, 18.0, 21.0, 24.0][R], BASIC)],
+        when: Trigger::Active,
         per_stack: true,
         at_cast: &[Change {
             when: Trigger::All(&[Trigger::Cast(&[Cast::Outro]), Trigger::Stacks(3)]),

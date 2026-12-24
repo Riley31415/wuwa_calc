@@ -414,9 +414,10 @@ static ENTROPY_BREAKDOWN: Gear = Gear {
 };
 static ENTROPY_STAGECRAFT: Gear = Gear {
     name: "Entropy Shift: Stagecraft Form",
-    duration: Duration::Frames(60 * 30),
+    duration: Duration::Frames(1806),
     tick: Some(Tick {
         every: Every::Frames(60),
+        first: Some(1.2),
         fire: Fire::Now(|f| {
             f.gain(&[(Forte1, 1.0)]);
             if f.is_held(&S3) {

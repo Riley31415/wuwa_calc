@@ -123,10 +123,17 @@ client's, in its own units, and its rules are in wuwa_extract's `docs/skills.md`
   an earlier one is still to run. never subtract time stop by hand: `game_of()` and `real_of()` convert
 - a duration is a window: granted on game frame 0 for 100 frames, a buff stands for 0-99 and is gone on 100 for
   every press, bullet, end and other clock landing there; only its own tick due on 100 still fires. `Duration::Frames(0)`
-  is for good, `Duration::By` a length that depends on the stacks
+  is for good, `Duration::By` a length that depends on the stacks or the fight
+- how a stacked buff runs out is its own, and its row says it (`StackExpirationRemoveNumber`, read by
+  `BaseBuffComponent.RemoveBuffWhenTimeout`): 0, stored on most, drops every stack, what a buff does here; a row without the
+  field has 1, and loses one stack as the rest start their whole time again: `expires_by: 1`
+- giving a buff again starts its time again, unless its row's `StackDurationRefreshPolicy` is 1: then its `Duration::By`
+  returns what is `left` (Cartethyia S1)
 - a `Tick` first fires a whole `every` after its buff lands, or `first` frames after where the game runs the period on
-  application (Aero Erosion, `BExecutePeriodicEffectOnApplication`); a refresh never restarts it. a buff that plays
-  something every so often and spends a stack each time is `coordinated(...)`
+  application (Aero Erosion, `BExecutePeriodicEffectOnApplication`). a refresh never restarts it, as the statuses' rows have
+  it (`StackPeriodResetPolicy` 1). the game's default, 0, does restart it: such a buff is taken and given again (Jué's
+  thunder, Mornye's and Baizhi's heals). a buff that plays something every so often and spends a stack each time is
+  `coordinated(...)`
 - `barred_by` keeps a debuff off the enemy while another stands: nothing lands and nothing counts as applied (Glacio Chafe
   on a target it froze)
 - off-field time: a press's motion stop holds only what animates off field (every inactive

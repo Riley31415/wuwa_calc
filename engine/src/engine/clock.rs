@@ -84,21 +84,26 @@ pub(super) struct Ticked {
 }
 impl Fight {
     pub(super) fn expire(&mut self, now: i32) {
-        if self.next_expiry > now {
-            return;
-        }
-        self.next_expiry = NEVER;
-        let mut gone = Vec::new();
-        for (on, pool) in self.pools.iter().enumerate() {
-            for h in pool.held() {
-                if h.expires <= now {
-                    gone.push((on, h.gear));
+        while self.next_expiry <= now {
+            self.next_expiry = NEVER;
+            let mut gone = Vec::new();
+            for (on, pool) in self.pools.iter().enumerate() {
+                for h in pool.held() {
+                    if h.expires <= now {
+                        gone.push((on, *h));
+                    } else {
+                        self.next_expiry = self.next_expiry.min(h.expires);
+                    }
+                }
+            }
+            for (on, Held { gear, stacks, expires, .. }) in gone {
+                if gear.expires_by > 0 && stacks > gear.expires_by {
+                    self.hold_from(on, gear, stacks - gear.expires_by, expires);
                 } else {
-                    self.next_expiry = self.next_expiry.min(h.expires);
+                    self.revoke_on(on, gear);
                 }
             }
         }
-        gone.into_iter().for_each(|(on, gear)| self.revoke_on(on, gear));
     }
 
     // From one game frame to another, `real_from` being the first on the real clock.

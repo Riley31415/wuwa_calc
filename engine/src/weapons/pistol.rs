@@ -141,6 +141,7 @@ const MEOW_GEAR: [Gear; 5] = ranks!(R => {
         name: "Meow: Final Blaze",
         max_stacks: 3,
         duration: Duration::Frames(60 * 10),
+        expires_by: 1,
         on_dealt: Some(|f| {
             if f.stacks_of(&FINAL_BLAZE) >= 3 {
                 f.revoke(&FINAL_BLAZE);

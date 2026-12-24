@@ -411,7 +411,8 @@ static MOBY_AID: Gear = Gear {
     max_stacks: MOBY_AIDS,
     duration: Duration::Frames(60 * 30),
     every_hit: Some(|f| {
-        if f.active == f.who || !f.is_active() || f.is_held(&MOBY_COOLDOWN) || f.hit().is_none_or(|hit| hit.mv <= 0.0) {
+        let lands = f.hit().is_some_and(|hit| hit.mv > 0.0) && !f.is_type(ECHO);
+        if !lands || f.active == f.who || !f.is_active() || f.is_held(&MOBY_COOLDOWN) {
             return;
         }
         f.apply(&MOBY_COOLDOWN, 1);

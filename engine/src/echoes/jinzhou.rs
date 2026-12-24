@@ -139,41 +139,38 @@ static FEILIAN_BERINGAL_BUFF: Gear = Gear {
 };
 
 fn jue(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].gear = const {
-        Gear {
-            on_cast: Some(|f| f.cancel(&[&JUE_TICK])),
-            at_cast: &[Change { gives: &[own(&JUE_BLESSING), own(&CAN_GLIDE)], plays: &[&JUE_TICK], ..CHANGE }],
-            ..BUFF
-        }
-    };
+    casts[0].gear.at_cast = const { &[Change { gives: &[own(&CAN_GLIDE)], ..CHANGE }] };
+    gives_at(&mut casts[0], 44, const { &[Change { gives: &[own(&JUE_BLESSING)], ..CHANGE }] });
 }
 static JUE_TICK: Action = Action {
     label: "Echo - Jué: Blessing of Time",
     element: SPECTRO,
     scaling: Scaling::Atk,
     kind: SKILL,
-    bullets: &{
-        let mut every_second = [BULLET; 15];
-        let mut k = 0;
-        while k < every_second.len() {
-            let at = 60 * (k as i32 + 1);
-            every_second[k] = blow(at, at, 1600.0, &[]);
-            k += 1;
-        }
-        every_second
-    },
+    bullets: &[blow(0, 0, 1600.0, &[])],
     ..ACTION
+};
+static JUE_THUNDER: Gear = Gear {
+    duration: Duration::Frames(60 * 15),
+    tick: Some(Tick { every: Every::Frames(60), fire: Fire::Play(&JUE_TICK), ..TICK }),
+    ..BUFF
 };
 static JUE_BLESSING: Gear = Gear {
     name: "Jué: Blessing of Time",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 16.0, SKILL)],
+    after_hit: &[Change {
+        when: Trigger::Cast(&[Cast::Skill]),
+        takes: &[own(&JUE_THUNDER)],
+        gives: &[own(&JUE_THUNDER)],
+        ..CHANGE
+    }],
     ..BUFF
 };
 
 fn mech_abomination(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].gear.at_hit =
-        const { &[Change { gives: &[own(&MECH_ABOMINATION_ATK)], plays: &[&MECH_WASTE], ..CHANGE }] };
+    casts[0].gear.at_cast = const { &[Change { gives: &[own(&MECH_ABOMINATION_ATK)], ..CHANGE }] };
+    casts[0].gear.at_hit = const { &[Change { plays: &[&MECH_WASTE], ..CHANGE }] };
 }
 static MECH_WASTE: Action = Action {
     label: "Mech Abomination: Mech Waste",
@@ -229,13 +226,7 @@ static THUNDERING_MEPHIS_WINDOW: Gear = Gear {
 
 fn fallacy(slot: &mut Mainslot, casts: &mut Vec<Action>) {
     slot.gear = const {
-        Gear {
-            name: "Fallacy of No Return",
-            at_cast: &[Change { when: Trigger::Cast(&[Cast::Intro]), takes: &[team(&FALLACY_TEAM)], ..CHANGE }],
-            stats: &[(ER, 10.0, ANY)],
-            when: Trigger::Team(&FALLACY_TEAM),
-            ..PIECE
-        }
+        Gear { name: "Fallacy of No Return", stats: &[(ER, 10.0, ANY)], when: Trigger::Team(&FALLACY_TEAM), ..PIECE }
     };
     casts[0].gear.at_cast = const { &[Change { gives: &[team(&FALLACY_TEAM)], ..CHANGE }] };
 }

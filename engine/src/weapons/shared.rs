@@ -26,6 +26,27 @@ pub fn stack_per_echo(f: &mut Fight, stacks: G) {
     }
 }
 
+// The wearer gets it as anybody's Tune Break ends.
+macro_rules! after_tune_break {
+    ($buff:ident) => {{
+        static WORN: Gear = BUFF;
+        static BREAKS: Gear = Gear {
+            on_end: Some(|f| {
+                if f.casting(Cast::TuneBreak) {
+                    for who in 0..f.team() {
+                        if f.holds(who, &WORN) {
+                            f.as_member(who, |f| f.apply(&$buff, 1));
+                        }
+                    }
+                }
+            }),
+            ..BUFF
+        };
+        Gear { at_start: &[Change { gives: &[own(&WORN), team(&BREAKS)], ..CHANGE }], ..PIECE }
+    }};
+}
+pub(super) use after_tune_break;
+
 pub const CONCERTO_ON_SKILL: [Gear; 5] = ranks!(R => {
     static GAP: Gear = Gear { duration: Duration::Frames(60 * 20), ..BUFF };
     Gear {

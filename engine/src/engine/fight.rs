@@ -488,14 +488,18 @@ impl Fight {
         let stacks = (held + n).min(max);
         self.set_stacks(on, gear, stacks, held);
     }
-    fn set_stacks(&mut self, on: usize, gear: G, stacks: i32, held: i32) {
+    // Its time starting on game frame `from`.
+    pub(super) fn hold_from(&mut self, on: usize, gear: G, stacks: i32, from: i32) {
         let frames = match gear.duration {
             Duration::Frames(frames) => frames,
             Duration::By(frames) => frames(self, stacks),
         };
-        let expires = (frames > 0).then_some(self.clock.game + frames);
+        let expires = (frames > 0).then_some(from + frames);
         self.pools[on].set(gear, stacks, expires);
         self.next_expiry = self.next_expiry.min(expires.unwrap_or(NEVER));
+    }
+    fn set_stacks(&mut self, on: usize, gear: G, stacks: i32, held: i32) {
+        self.hold_from(on, gear, stacks, self.clock.game);
         if held == 0 && gear.phases() & phase::CONSTANT != 0 {
             self.constants_changed();
         }

@@ -49,8 +49,10 @@ VERDANT_SUMMIT = weapon(Rarity::Limited, "Verdant Summit", VERDANT_SUMMIT_GEAR);
   the entry's name and stats are added to it
 - `echo` is for one that only deals damage. an entry with `"buffs": true` does more, and using it through `echo` panics
   with its name: `echo_with` takes a function that edits the mainslot and its casts. it also corrects any other echo
-- `readies_outro!` writes the edit of an echo that only readies a buff for the next Outro, `gaze!` and
-  `CONCERTO_ON_SKILL` (`weapons/shared.rs`) the effects several 4-star weapons share
+- `readies_outro!` writes the edit of an echo that only readies a buff for the next Outro, `gives_at` has a cast give its
+  buffs that many frames in, whether it hits or not
+- `gaze!`, `CONCERTO_ON_SKILL` and `after_tune_break!` (a buff for each wearer as anybody's Tune Break ends) are effects
+  several weapons share (`weapons/shared.rs`)
 - a weapon only had at one refinement is another name: `MARCATO_R5 = only(&MARCATO[4])`
 
 # commands

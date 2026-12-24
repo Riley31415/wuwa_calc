@@ -440,17 +440,23 @@ static WINDS_DIVINE_BLESSING: Gear = Gear {
 static S1: Gear = Gear {
     name: "Cartethyia S1: Crown Destined by Fate",
     on_end: Some(|f| {
-        let crowns = ((f.forte(2) / 30.0) as i32).min(4);
-        if !f.runs(&BLADE_OF_HOWLING_SQUALL) && crowns > f.stacks_of(&CROWN_OF_FATE) {
-            f.hold(&CROWN_OF_FATE, crowns);
+        let reached = ((f.forte(2) / 30.0) as i32).min(4);
+        let gained = reached - f.stacks_of(&CONVICTION_REACHED);
+        f.hold(&CONVICTION_REACHED, reached);
+        if gained > 0 {
+            f.apply(&CROWN_OF_FATE, gained);
         }
     }),
     ..PIECE
 };
+static CONVICTION_REACHED: Gear = Gear { max_stacks: 4, ..BUFF };
 static CROWN_OF_FATE: Gear = Gear {
     name: "Cartethyia S1: Crown Destined by Fate",
     max_stacks: 4,
-    duration: Duration::Frames(60 * 15),
+    duration: Duration::By(|f, _| match f.left(f.who, &CROWN_OF_FATE) {
+        0 => 60 * 15,
+        left => left,
+    }),
     stats: &[(CritDmg, 25.0, ANY)],
     per_stack: true,
     ..BUFF

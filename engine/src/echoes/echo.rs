@@ -33,6 +33,11 @@ pub const INSTA_SUMMON: Action = Action { end_skill: Some(0), ..SUMMON };
 pub const fn blow(at: i32, commit: i32, mv: f64, energy: &'static [(Kind, f64)]) -> Bullet {
     Bullet { at: At::Frame(at), commit: Some(commit), mv: Some(mv), gives: energy, ..BULLET }
 }
+// What it gives that many frames into its cast.
+pub fn gives_at(cast: &mut Action, at: i32, gives: &'static [Change]) {
+    let mark = Bullet { at: At::Frame(at), commit: Some(0), element: NONE, kind: NONE, at_hit: gives, ..BULLET };
+    cast.bullets = [&[mark], cast.bullets].concat().leak();
+}
 // Its cast readies a buff, handed to whoever comes in on each Outro of the next 15s.
 macro_rules! readies_outro {
     ($edit:ident, $name:literal, $stat:expr) => {

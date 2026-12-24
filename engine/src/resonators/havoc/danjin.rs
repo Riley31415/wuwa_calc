@@ -202,13 +202,19 @@ static INHERENT_2: Gear = Gear {
 
 static S1: Gear = Gear {
     name: "Danjin S1: Crimson Heart of Justice",
-    at_hit: &[Change { when: Trigger::Enemy(&INCINERATING_WILL), gives: &[own(&S1_STACKS)], ..CHANGE }],
+    at_hit: &[Change {
+        when: Trigger::All(&[Trigger::Enemy(&INCINERATING_WILL), Trigger::Not(&Trigger::Held(&S1_GAP))]),
+        gives: &[own(&S1_STACKS), own(&S1_GAP)],
+        ..CHANGE
+    }],
     ..PIECE
 };
+static S1_GAP: Gear = Gear { duration: Duration::Frames(12), ..BUFF };
 static S1_STACKS: Gear = Gear {
     name: "Danjin S1: Crimson Heart of Justice",
     max_stacks: 6,
     duration: Duration::Frames(60 * 6),
+    expires_by: 1,
     stats: &[(BonusAtk, 5.0, ANY)],
     per_stack: true,
     ..BUFF

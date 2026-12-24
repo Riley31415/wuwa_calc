@@ -152,6 +152,8 @@ static SYNTONY_FIELD_HIT: Action = Action {
         on_cast: Some(|f| {
             let (team, high) = (f.team(), f.team_stacks(&HIGH_SYNTONY_FIELD) > 0);
             f.apply_on(team, if high { &HIGH_SYNTONY_FIELD } else { &SYNTONY_FIELD }, 1);
+            heal(f);
+            f.revoke_on(team, &SYNTONY_HEALS);
             f.apply_on(team, &SYNTONY_HEALS, HEALS_IN_FIELD);
         }),
         ..BUFF
@@ -225,8 +227,8 @@ static CRITICAL_PROTOCOL: Action = Action {
             Change { gives: &[own(&CRITICAL_PROTOCOL_BUFF)], ..CHANGE },
             Change {
                 when: IN_FIELD,
-                takes: &[team(&SYNTONY_FIELD)],
-                gives: &[team(&HIGH_SYNTONY_FIELD), team(&SYNTONY_HEALS).n(HEALS_IN_FIELD)],
+                takes: &[team(&SYNTONY_FIELD), team(&SYNTONY_HEALS)],
+                gives: &[own(&HEALS), team(&HIGH_SYNTONY_FIELD), team(&SYNTONY_HEALS).n(HEALS_IN_FIELD)],
                 ..CHANGE
             },
         ],

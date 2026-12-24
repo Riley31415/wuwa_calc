@@ -340,8 +340,8 @@ pub static IUNO_RESONATOR: Resonator = Resonator {
     name: "Iuno",
     gear: Gear {
         name: "Iuno",
-        at_cast: &[Change {
-            when: Trigger::Action(&[
+        on_cast: Some(|f| {
+            if f.runs_any(&[
                 &BA1,
                 &BA2,
                 &BA3,
@@ -362,10 +362,10 @@ pub static IUNO_RESONATOR: Resonator = Resonator {
                 &FMA3,
                 &ENHANCED_ARC,
                 &ABSOLUTE_FULLNESS,
-            ]),
-            gives: &[own(&SHIELD)],
-            ..CHANGE
-        }],
+            ]) {
+                gain_shield(f);
+            }
+        }),
         ..PIECE
     },
     inherents: [&INHERENT_1, &INHERENT_2],

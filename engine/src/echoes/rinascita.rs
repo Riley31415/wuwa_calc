@@ -92,7 +92,7 @@ static NM_KELPIE_OUTRO: Action = Action {
     element: AERO,
     scaling: Scaling::Atk,
     kind: ECHO,
-    bullets: &[blow(0, 0, 40500.0, &[(Energy, 281.0)])],
+    bullets: &[blow(79, 0, 40500.0, &[(Energy, 281.0)])],
     ..ACTION
 };
 
