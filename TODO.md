@@ -13,3 +13,5 @@ generate all team pages??
 # themes
 light mode or other themes/custom
 
+#
+goatcounter stats

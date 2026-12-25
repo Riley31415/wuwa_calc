@@ -181,7 +181,7 @@ def _watch_loop() -> None:
 class NoCacheHandler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
-    # what isn't in the built site is served from what is solved, then off the repo: assets, vendor, tools.
+    # what isn't in the built site is served from what is solved, then off the repo: assets, tools.
     # spine/<id>.png is a banner set's full-size page, for tools/banners/
     def translate_path(self, path):
         built = super().translate_path(path)

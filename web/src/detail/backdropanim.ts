@@ -48,7 +48,7 @@ let runtime: Promise<Spine> | null = null;
 function loadRuntime(): Promise<Spine> {
   return runtime ??= new Promise((resolve, reject) => {
     const script = document.head.appendChild(document.createElement("script"));
-    script.src = "./vendor/spine-webgl.min.js";
+    script.src = "./assets/spine-webgl.min.js";
     script.onload = () => (window.spine ? resolve(window.spine) : reject(new Error("no spine runtime")));
     script.onerror = () => {
       runtime = null;

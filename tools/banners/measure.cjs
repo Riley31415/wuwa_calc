@@ -6,7 +6,7 @@ const ctx = { console, Math, Float32Array, Uint8Array, Int32Array, Int16Array, U
 ctx.window = ctx;
 ctx.self = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(root, "vendor/spine-webgl.min.js"), "utf8") + ";this.spine=spine;", ctx);
+vm.runInContext(fs.readFileSync(path.join(root, "assets/spine-webgl.min.js"), "utf8") + ";this.spine=spine;", ctx);
 const spine = ctx.spine;
 
 const ids = process.argv.slice(2);

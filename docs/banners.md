@@ -191,7 +191,7 @@ frame step needs python playwright.
     opaque as `firstframe.webp` (~2 s a set)
 - `client.py`: finds a set's files in wuwa_extract, in the newest build that has them. `dev.py` serves its page as
   `spine/<id>.png` through it
-- `measure.cjs`: run by `setup.py`; loads `vendor/spine-webgl.min.js` in node
+- `measure.cjs`: run by `setup.py`; loads `assets/spine-webgl.min.js` in node
 - `animtest.html`: the player on one set, with the shipped look plus what it could be (below)
 - `sets.json`: the shrunk width, the full-res canvas side (the sharpest tenth at 1:1, at most 4096) and the
   ground colour per set

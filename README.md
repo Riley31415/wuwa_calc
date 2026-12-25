@@ -1,4 +1,4 @@
-# [Phrololab](https://phrololab.com)
+# [Phrololab.com](https://phrololab.com)
 
 The source of Phrololab, a Wuthering Waves damage calculator. Each resonator's kit is modelled
 action by action, every team plays its rotation on a frame clock, and a search picks each team's
@@ -49,8 +49,14 @@ has no valid build. Before publishing, run it for a change to `engine/` or `impo
 
 Both write `web/solved/hashes.json`: for the engine's part and the pages' part, a hash of the sources and one of what was
 made from them. A push to `main` runs `.github/workflows/deploy.yml`, which builds nothing: it checks those hashes, and puts
-`web/solved/` with `assets/` and `vendor/` on GitHub Pages. Where a hash no longer matches, it stops, and leaves the site as
+`web/solved/` with `assets/` on GitHub Pages. Where a hash no longer matches, it stops, and leaves the site as
 it was.
+
+## Visits
+
+[GoatCounter](https://phrololab.goatcounter.com) counts visits, and nothing else: the `count.js` tag ends the `<head>` of each
+page in `web/src/`. Its `path` setting gives a page one row, however it is reached (`/team`, `/team.html`, any query);
+a new page needs the tag with its own path. `count.js` skips local addresses, so the dev server is not counted.
 
 ## Where the numbers come from
 
@@ -67,10 +73,10 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | `import/` | game data written by wuwa_extract, never by hand: every resonator's actions in `actions/`, a file each, named by its id, the numbers of their buffs in `buffs/`, what each of them is in `resonators.json` (element, weapon type, energies, stats, talents), and every mainslot echo, sonata and weapon in `gear/` |
 | `web/src/` | the pages and the UI they share, each page an `.html` (`__BUILD__` standing for the build's stamp) and the `.ts` it loads: the comparison table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment adds. the last two are off the site for now: `DISABLED` in `web/build/pages.mjs` |
 | `web/build/` | source checks, the line wrapper, the page stamp, and what makes and checks `web/solved/` |
-| `web/solved/` | the whole published site but for `assets/` and `vendor/`: the pages, the WASM and the solves. built and committed, never edited |
+| `web/solved/` | the whole published site but for `assets/`: the pages, the WASM and the solves. built and committed, never edited |
 | `web/page/` | what the dev server builds, none of it in git: its copy of the site in `site/`, its logs, and what the pages and scripts of `tools/` use |
 | `tools/` | the dev server, banner setup and internal tools |
-| `assets/` (`fonts/`, `gifs/` inside), `vendor/` | art, fonts, gifs and the vendored Spine runtime for animated banners |
+| `assets/` (`fonts/`, `gifs/` inside) | art, fonts, gifs and the vendored Spine runtime for animated banners |
 
 ## Docs
 
