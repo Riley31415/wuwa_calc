@@ -97,6 +97,13 @@ impl Need {
             Need::Most(_, n) => has <= n,
         }
     }
+    // The most and the least a bar has to have for either answer.
+    pub fn sides(self) -> (f64, f64) {
+        match self {
+            Need::Least(_, n) => (n.next_down(), n),
+            Need::Most(_, n) => (n, n.next_up()),
+        }
+    }
 }
 
 // Presses that name one spend it together. `upgrade`: while this is held, these frames and charges instead.

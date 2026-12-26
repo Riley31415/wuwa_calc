@@ -7,7 +7,7 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
 # scope
 - never change the engine (`engine/src/engine/`, the solver, the run harness) unless I specifically
   tell you to. a kit request, a check or a search is kit-side or scratch-side work; where it seems to need an engine
-  change, say so and ask
+  change, say so and ask. significant engine changes must be optimized and benchmarked for speed.
 - avoid creating special cases unless I specifically tell you to. systems should be generalized and simple
 - do not read TODO.md
 - DO NOT stage changes, commit changes, or push changes to git

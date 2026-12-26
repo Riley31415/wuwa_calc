@@ -4,7 +4,7 @@ use super::blow::Averages;
 use super::breakplan::break_plan;
 use super::fought::Fought;
 use super::loadout::{Loadout, Pick, Slot, Worn, total};
-use super::play::Play;
+use super::play::{Between, Play};
 use crate::engine::fight::{Fight, Member};
 use crate::engine::mechanics::{BASE_RESISTANCE, Placed, TUNE_BREAK_ENEMY};
 use crate::engine::schedule::Sections;
@@ -117,6 +117,8 @@ pub struct Fights<'a> {
     pub holds: Option<&'a [usize]>,
     pub logged: bool,
     pub traced: bool,
+    // Whether a weapon's refinements between two others are worked out from those: every number of theirs grows evenly.
+    pub by_ends: bool,
 }
 // What a member's main stats and substats come to, whatever the fight.
 pub struct Echoes {
@@ -138,6 +140,29 @@ pub fn echoes_past(&(of, pick): &Build, bare: f64, need: f64) -> Echoes {
     let spare = if need == 0.0 { 0.0 } else { (er - need.max(of.min_er) - 1e-6).max(0.0) };
     Echoes { tier, lines, er, spare }
 }
+// Those a fight has to be played beside, and those between them: no refinement of a weapon but its lowest and its highest,
+// and the one that is `worn`.
+fn ends(worn: &[Choice], beside: &[Choice]) -> (Vec<Choice>, Vec<Between>) {
+    let end = |&(who, own): &Choice, is_past: fn(usize, usize) -> bool| {
+        let Worn::Weapon(weapon, of) = own else { return None };
+        let rank = |&(on, other): &Choice| match other {
+            Worn::Weapon(known, rank) if (on, known) == (who, weapon) => Some(rank),
+            _ => None,
+        };
+        let far = beside.iter().filter_map(rank).reduce(|a, b| if is_past(a, b) { a } else { b })?;
+        (far != of).then_some((far, of, (who, Worn::Weapon(weapon, far))))
+    };
+    let both = |own: &Choice| Some((end(own, |a, b| a < b)?, end(own, |a, b| a > b)?)).filter(|_| !worn.contains(own));
+    let played: Vec<Choice> = beside.iter().filter(|own| both(own).is_none()).copied().collect();
+    let between = beside.iter().filter_map(|own| {
+        let ((low, of, from), (high, _, to)) = both(own)?;
+        let layer = |end| played.iter().position(|own| *own == end).map(|at| at + 1);
+        let share = (of - low) as f64 / (high - low) as f64;
+        Some(Between { of: *own, ends: [layer(from)?, layer(to)?], share })
+    });
+    let between = between.collect();
+    (played, between)
+}
 impl Fights<'_> {
     pub fn run(self, team: &[Build]) -> Result<Run, String> {
         let mut averages = averages(team);
@@ -156,8 +181,10 @@ impl Fights<'_> {
     }
     // How a fight goes, no main stat or substat changes, nor what is worn beside it, as far as `Play` can tell.
     pub fn play(self, team: &[Build], beside: &[Choice]) -> Play {
-        let (f, played) = self.fight(team, beside, &[]);
-        Play::new(f, played, choices(team), beside.to_vec())
+        let worn = choices(team);
+        let (played, between) = if self.by_ends { ends(&worn, beside) } else { (beside.to_vec(), Vec::new()) };
+        let (f, sections) = self.fight(team, &played, &[]);
+        Play::new(f, sections, worn, played, &between)
     }
     // Where a slot has any of `beside`, those are all worn beside the fight, and nothing in it.
     fn fight(self, team: &[Build], beside: &[Choice], shown: &[Echoes]) -> (Fight, Result<Sections, String>) {

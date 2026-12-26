@@ -1,12 +1,18 @@
 pub mod catalog;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod kept;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod kits;
 pub mod pack;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod precompute;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod reach;
 pub mod report;
 pub mod request;
 pub mod scored;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod states;
 
 use serde_json::{Value, json};
 

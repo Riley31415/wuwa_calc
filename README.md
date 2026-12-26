@@ -20,7 +20,7 @@ The rest runs from `web/`, the only part with Node packages (`npm install` there
 ```
 npm run build                  # check the types, then build the pages into web/solved/: about 10 seconds
 npm run wasm                   # build engine/ into web/solved/wasm/
-npm run precompute             # all of web/solved/: test the Rust, build its WASM, solve every team, build the pages
+npm run precompute             # all of web/solved/: test the Rust, build its WASM, solve the teams that changed, build the pages
 npm run solved                 # whether web/solved/ still matches engine/, import/ and web/src/
 npm run check                  # the source rules: line length, file length, import cycles
 npm run wrap                   # break the lines `check` finds too long
@@ -44,7 +44,8 @@ from save to page, after a first build of about a minute. The solves it serves a
 
 A push to `main` runs `.github/workflows/deploy.yml`, which makes the site and puts it, with `assets/` but its `raw/`, on GitHub Pages. For a
 change to `engine/` or `import/` it runs `npm run precompute`: the Rust tests, the release WASM, every team's solves and the
-pages. It starts from the `engine/target/` of the last such run, which makes compiling faster. Any other push takes the solves and
+pages. It starts from the `engine/target/` of the last such run, which makes compiling faster, and from its solves, so that only
+the teams the change can reach are solved again ([rust.md](docs/rust.md) # kept solves). Any other push takes the solves and
 WASM of the last run that succeeded, and runs `npm run build` for the pages alone.
 Where a test fails, or a team has no valid build (it is named in the log), the deploy stops and leaves the site as it was.
 
@@ -76,6 +77,7 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | `web/src/` | the pages and the UI they share, each page an `.html` (`__BUILD__` standing for the build's stamp) and the `.ts` it loads: the comparison table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment adds. the last two are off the site for now: `DISABLED` in `web/build/pages.mjs` |
 | `web/build/` | source checks, the line wrapper, the page stamp, and what makes and checks `web/solved/` |
 | `web/solved/` | the whole published site but for `assets/`: the pages, the WASM and the solves. built and committed, never edited |
+| `web/kept/` | each team's solves from the last precompute, to use again: not in git |
 | `web/page/` | what the dev server builds, none of it in git: its copy of the site in `site/`, its logs, and what the pages and scripts of `tools/` use |
 | `tools/` | the dev server, banner setup and internal tools |
 | `assets/` | `webp/` is the art, font and gifs the site serves, `raw/` their originals, beside the vendored Spine runtime for animated banners: [assets.md](docs/assets.md) |

@@ -1,11 +1,11 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { DISABLED } from "./pages.mjs";
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
-const CRATE = "../engine", HASHES = "solved/hashes.json";
+const CRATE = "../engine", HASHES = "solved/hashes.json", KEPT = "kept";
 const UNBUILT = ["target", "tests", "rustfmt.toml"];
 const ENTRIES = ["index", "team", "tierlist", "resonators", "account", "insights", "state/rustworker"]
   .filter((name) => !DISABLED.includes(name));
@@ -38,11 +38,11 @@ function fail(why) {
   console.error(why);
   process.exit(1);
 }
-function run(program, args, stdio) {
+function run(program, args, stdio, env = {}) {
   const command = [program, ...args].join(" "), start = Date.now(), said = [];
   console.log(`> ${command}`);
   return new Promise((done) => {
-    const child = spawn(program, args, { stdio });
+    const child = spawn(program, args, { stdio, env: { ...process.env, ...env } });
     running.add(child);
     for (const stream of [child.stdout, child.stderr]) stream?.on("data", (text) => said.push(text));
     child.on("error", (why) => fail(`${command}: ${why.message}`));
@@ -55,15 +55,26 @@ function run(program, args, stdio) {
   });
 }
 // Prints only where it fails, as two run at once.
-const cargo = (command, ...args) => run("cargo", [command, "--manifest-path", `${CRATE}/Cargo.toml`, ...args], "pipe");
+const cargo = (args, env) => run("cargo", [args[0], "--manifest-path", `${CRATE}/Cargo.toml`, ...args.slice(1)], "pipe", env);
+const featuresOf = (cpu) => execFileSync("rustc", ["--print", "cfg", "-C", `target-cpu=${cpu}`], { encoding: "utf8" })
+  .split(/\r?\n/).filter((line) => line.startsWith("target_feature"));
+// AVX2 and the like, where the processor has all of it: no GitHub runner is promised to.
+function flags() {
+  const wide = "x86-64-v3", own = process.arch === "x64" ? featuresOf("native") : [];
+  const fits = own.length > 0 && featuresOf(wide).every((feature) => own.includes(feature));
+  console.log(fits ? `solving with ${wide}` : "solving without AVX2: this processor lacks some of it");
+  return fits ? { RUSTFLAGS: `${process.env.RUSTFLAGS ?? ""} -C target-cpu=${wide}`.trim() } : {};
+}
 
 async function wasm() {
-  await cargo("rustc", "--release", "--target", "wasm32-unknown-unknown", "--lib", "--crate-type", "cdylib");
+  await cargo(["rustc", "--release", "--target", "wasm32-unknown-unknown", "--lib", "--crate-type", "cdylib"]);
   cpSync(`${CRATE}/target/wasm32-unknown-unknown/release/phrololab.wasm`, "solved/wasm/phrololab.wasm");
 }
+// Only the teams that what changed can reach: docs/rust.md # kept solves.
 async function solves(stamp) {
-  await cargo("test", "--profile", "solve");
-  await run(`${CRATE}/target/solve/phrololab`, ["precompute", "solved/solves", stamp], "inherit");
+  if (process.argv.includes("fresh")) rmSync(KEPT, { recursive: true, force: true });
+  await cargo(["test", "--profile", "solve"], flags());
+  await run(`${CRATE}/target/solve/phrololab`, ["precompute", "solved/solves", stamp, KEPT], "inherit");
 }
 async function pages() {
   await run(process.execPath, ["node_modules/typescript/bin/tsc"], "inherit");

@@ -7,6 +7,7 @@ use super::team::SECTIONS;
 use crate::engine::columns::{Added, Columns, Extra};
 use crate::engine::layers;
 use crate::engine::stats::{Adds, Converts, Factors, Paid, Scaling, adds};
+use crate::engine::totals::{Counts, Light, Stand, Together, Totals};
 
 // Hits on the same stats, whatever is worn beside the fight.
 pub struct Blow {
@@ -34,6 +35,15 @@ impl Hit {
     pub fn times(&self, breaks: bool) -> f64 {
         self.landed.iter().filter(|(section, _)| (*section >= SECTIONS) == breaks).map(|(_, times)| times).sum()
     }
+}
+// What each way to dress is to one blow, everybody's ways in turn.
+pub struct Laid {
+    pub light: Vec<Light>,
+    // By place in `added`, whether where the hits stand goes by it.
+    heavy: Vec<bool>,
+    // How far along each way is among all that stand apart, and how many those are.
+    pub step: Vec<usize>,
+    pub size: usize,
 }
 fn parts(converts: &Converts) -> impl Iterator<Item = u64> {
     converts.iter().flat_map(|(convert, stacks)| [std::ptr::from_ref(*convert).addr() as u64, stacks.to_bits()])
@@ -66,6 +76,64 @@ impl Blow {
         let extra = |&at: &usize| Extra { adds: &self.added[at].1.adds, converts: &self.added[at].1.converts };
         let own = (&self.paid.row, &self.paid.converts, &self.alone);
         columns.averages(own, |on| worn[on].iter().map(extra), echoes, self.hits.iter().map(|hit| hit.mv), out);
+    }
+    // Of everything these hits come to, whatever is worn.
+    pub fn print(&self, hits: Together) -> Print {
+        let print = self.added.iter().fold(self.print, |print, (_, lines)| print.and(lines.print));
+        print.with(hits.mv.to_bits()).with(hits.hits.to_bits())
+    }
+    fn extra(&self, at: usize) -> Extra<'_> {
+        Extra { adds: &self.added[at].1.adds, converts: &self.added[at].1.converts }
+    }
+    // `worn`: by member, a place in `added` for each layer of each of their ways to dress. `echoed`: the stats some outfit
+    // adds to.
+    pub fn laid(&self, worn: &[Vec<Vec<usize>>], echoed: u64) -> Laid {
+        let layers = self.added.iter().flat_map(|(_, lines)| &lines.converts);
+        let converts = self.paid.converts.iter().chain(layers).map(|&(convert, _)| convert);
+        let counts = Counts::new(self.alone.scaling(), self.word(), converts, echoed);
+        let heavy: Vec<bool> = (0..self.added.len()).map(|at| counts.is_heavy(&self.extra(at))).collect();
+        let own: Vec<Light> = (0..self.added.len()).map(|at| counts.light(&self.extra(at))).collect();
+        let mut laid = Laid { light: Vec::new(), heavy, step: Vec::new(), size: 1 };
+        let mut apart: Vec<&Vec<usize>> = Vec::new();
+        for ways in worn {
+            apart.clear();
+            for way in ways {
+                let mut sum = [0.0; 7];
+                for &at in way.iter().filter(|&&at| !laid.heavy[at]) {
+                    sum.iter_mut().zip(own[at]).for_each(|(sum, own)| *sum += own);
+                }
+                laid.light.push(sum);
+                let is_heavy = |at: &&usize| laid.heavy[**at];
+                let is_known = |one: &&Vec<usize>| one.iter().filter(is_heavy).eq(way.iter().filter(is_heavy));
+                let known = apart.iter().position(is_known).unwrap_or_else(|| {
+                    apart.push(way);
+                    apart.len() - 1
+                });
+                laid.step.push(laid.size * known);
+            }
+            laid.size *= apart.len();
+        }
+        laid
+    }
+    // With only the heavy layers of those worn.
+    pub fn stand(
+        &self,
+        laid: &Laid,
+        worn: impl Iterator<Item = usize>,
+        echoes: &Added,
+        hits: Together,
+        totals: &mut Totals,
+    ) -> Stand {
+        let heavy = worn.filter(|&at| laid.heavy[at]).map(|at| self.extra(at));
+        totals.stand((&self.paid.row, &self.paid.converts, &self.alone), heavy, echoes, hits)
+    }
+    // Those of the Tune Break, or all the others.
+    pub fn together(&self, breaks: bool) -> Together {
+        let none = Together { mv: 0.0, hits: 0.0 };
+        self.hits.iter().fold(none, |sum, hit| {
+            let times = hit.times(breaks);
+            Together { mv: sum.mv + hit.mv * times, hits: sum.hits + times }
+        })
     }
 }
 

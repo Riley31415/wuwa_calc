@@ -14,6 +14,8 @@ concurrency:
 
 env:
   RUSTUP_TOOLCHAIN: 1.98.1
+  # one more solves every team again
+  SOLVES: 1
 
 jobs:
   build:
@@ -41,7 +43,14 @@ jobs:
             web/solved/solves
             web/solved/wasm
             web/solved/hashes.json
-          key: solves-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'import/**', 'web/build/solved.mjs') }}
+          key: solves-${{ env.SOLVES }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'import/**', 'web/build/solved.mjs') }}
+      # every team's solve in the last run that succeeded, each kept by what it came from
+      - if: steps.solves.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: web/kept
+          key: kept-${{ env.SOLVES }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'import/**') }}
+          restore-keys: kept-${{ env.SOLVES }}-
       - if: steps.solves.outputs.cache-hit != 'true'
         uses: actions/cache@v6
         with:

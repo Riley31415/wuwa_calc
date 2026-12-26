@@ -2,6 +2,7 @@ node_modules/
 __pycache__/
 
 web/page/
+web/kept/
 
 engine/target/
 

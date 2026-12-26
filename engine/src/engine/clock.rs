@@ -85,16 +85,23 @@ pub(super) struct Ticked {
     layer: usize,
 }
 impl Fight {
+    pub(super) fn note_expiry(&mut self, at: i32, layer: usize) {
+        self.next_expiry = self.next_expiry.min(at);
+        if layer == FIGHT {
+            self.next_own_expiry = self.next_own_expiry.min(at);
+        }
+    }
     pub(super) fn expire(&mut self, now: i32) {
         while self.next_expiry <= now {
-            self.next_expiry = NEVER;
+            (self.next_expiry, self.next_own_expiry) = (NEVER, NEVER);
             let mut gone = Vec::new();
-            for (on, pool) in self.pools.iter().enumerate() {
-                for h in pool.held() {
+            for on in 0..self.pools.len() {
+                for i in 0..self.pools[on].held().len() {
+                    let h = self.pools[on].held()[i];
                     if h.expires <= now {
-                        gone.push((on, *h));
+                        gone.push((on, h));
                     } else {
-                        self.next_expiry = self.next_expiry.min(h.expires);
+                        self.note_expiry(h.expires, h.layer);
                     }
                 }
             }

@@ -14,6 +14,7 @@ pub mod run;
 pub mod schedule;
 pub mod stamina;
 pub mod stats;
+pub mod totals;
 pub mod trace;
 pub mod valid;
 

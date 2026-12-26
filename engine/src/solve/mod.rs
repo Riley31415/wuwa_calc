@@ -12,3 +12,4 @@ pub mod print;
 pub mod rows;
 pub mod search;
 pub mod team;
+pub mod trial;

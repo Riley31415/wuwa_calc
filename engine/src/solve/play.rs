@@ -28,8 +28,24 @@ pub struct Play {
     rated: HashMap<(usize, Pick, Vec<usize>), (f64, Rc<[Rated]>)>,
     landed: usize,
 }
+// One that is not played but worked out from two that are, by their layers, and how far it is from the first to the
+// second.
+pub struct Between {
+    pub of: Choice,
+    pub ends: [usize; 2],
+    pub share: f64,
+}
 impl Play {
-    pub fn new(mut f: Fight, played: Result<Sections, String>, worn: Vec<Choice>, beside: Vec<Choice>) -> Play {
+    pub fn new(
+        mut f: Fight,
+        played: Result<Sections, String>,
+        worn: Vec<Choice>,
+        mut beside: Vec<Choice>,
+        between: &[Between],
+    ) -> Play {
+        let first = beside.len() + 1;
+        beside.extend(between.iter().map(|one| one.of));
+        between.iter().for_each(|one| f.layers.put_between(one.ends, one.share));
         let is_core = |own: &Choice| !beside.iter().any(|other| same_slot(own, other));
         let mut play = Play {
             placed: f.placed.take(),
@@ -49,7 +65,7 @@ impl Play {
             let closes = sections.starts.iter().skip(1).chain([&sections.end]);
             let section = |(from, to)| Section { seconds: (to - from) as f64 / 60.0, ..Section::default() };
             play.sections = sections.starts.iter().zip(closes).map(section).collect();
-            play.blows = sort_blows(&mut f, sections, &mut play.sections);
+            play.blows = sort_blows(&mut f, sections, &mut play.sections, first, between);
         }
         let regen = |m: &mut Member| (std::mem::take(&mut m.regen), m.resonator.max_energy());
         play.regens = f.members.iter_mut().map(regen).collect();
@@ -92,7 +108,8 @@ impl Play {
     // stay beside: the one with the fewest to take its place.
     pub fn gives_way(&self, layer: usize, to: usize) -> bool {
         let rivals = |l: usize| self.beside.iter().filter(|own| same_slot(own, &self.beside[l - 1])).count();
-        layer != to && self.met(layer, to) && (rivals(layer), layer) < (rivals(to), to)
+        let order = |l: usize| (rivals(l), self.beside[l - 1]);
+        layer != to && self.met(layer, to) && order(layer) < order(to)
     }
 
     pub fn scored(&mut self, team: &[Build], layers: &[usize], averages: &mut [Averages]) -> Result<Scored, String> {
@@ -149,7 +166,14 @@ impl Play {
 fn same_slot(a: &Choice, b: &Choice) -> bool {
     a.0 == b.0 && a.1.slot() == b.1.slot()
 }
-fn sort_blows(f: &mut Fight, played: &Sections, sections: &mut [Section]) -> Vec<Vec<Blow>> {
+// `first`: the layer of the first of those in `between`.
+fn sort_blows(
+    f: &mut Fight,
+    played: &Sections,
+    sections: &mut [Section],
+    first: usize,
+    between: &[Between],
+) -> Vec<Vec<Blow>> {
     let mut hits: Vec<Vec<Hit>> = Vec::new();
     let mut known: HashMap<(usize, usize, Scaling, &[(usize, usize)]), usize> = HashMap::new();
     for landed in &f.hits {
@@ -186,8 +210,20 @@ fn sort_blows(f: &mut Fight, played: &Sections, sections: &mut [Section]) -> Vec
     let mut blows: Vec<Vec<Blow>> = f.members.iter().map(|_| Vec::new()).collect();
     for ((who, paid, scaling, added), at) in sorted {
         let paid = f.members[who].paid[paid].clone();
-        let lines = |&(l, at): &(usize, usize)| (l, Lines::new(paid.row.word, &f.layers.of[l].paid[at]));
-        let added = added.iter().map(lines).collect();
+        let paid_word = paid.row.word;
+        let lines = |&(l, at): &(usize, usize)| (l, Lines::new(paid_word, &f.layers.of[l].paid[at]));
+        let paid_by = |l: usize| added.iter().find(|(own, _)| *own == l).map(|&(l, at)| &f.layers.of[l].paid[at]);
+        let mut added: Vec<(usize, Lines)> = added.iter().map(lines).collect();
+        for (layer, one) in (first..).zip(between) {
+            let ends = one.ends.map(paid_by);
+            match ends {
+                [None, None] => {}
+                [Some(low), Some(high)] if let Some(paid) = low.towards(high, one.share) => {
+                    added.push((layer, Lines::new(paid_word, &paid)));
+                }
+                _ => f.layers.meet(FIGHT, layer),
+            }
+        }
         blows[who].push(Blow::new(paid, scaling, added, std::mem::take(&mut hits[at])));
     }
     blows

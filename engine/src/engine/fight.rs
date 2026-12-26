@@ -203,6 +203,8 @@ pub struct Fight {
     pub plays_to: i32,
     pub wait_until: i32,
     pub next_expiry: i32,
+    // Of what the fight itself holds.
+    pub next_own_expiry: i32,
     pub timed: Vec<Timed>,
     pub steps: Steps,
     pub rows: Vec<Played>,
@@ -268,6 +270,7 @@ pub struct Fight {
     pub(super) hooks: Vec<Held>,
     // Emptied after every use, and kept to be filled again.
     pub(super) ticked: Vec<Ticked>,
+    pub(super) landing: Vec<Timed>,
     // What the running moment put up, and what it spent of the enemy's, below 0.
     counts: Vec<Count>,
     // How much each gear lets the enemy hold of another past its own cap.
@@ -288,6 +291,7 @@ impl Fight {
             layers,
             press: WAIT.press(),
             next_expiry: NEVER,
+            next_own_expiry: NEVER,
             on_field: Some(0),
             no_swap_until: -NEVER,
             ..Fight::default()
@@ -548,7 +552,7 @@ impl Fight {
         };
         let expires = (frames > 0).then_some(from + frames);
         self.pools[on].set(gear, stacks, expires, self.layer);
-        self.next_expiry = self.next_expiry.min(expires.unwrap_or(NEVER));
+        self.note_expiry(expires.unwrap_or(NEVER), self.layer);
     }
     fn set_stacks(&mut self, on: usize, gear: G, stacks: i32, held: i32) {
         self.hold_from(on, gear, stacks, self.clock.game);

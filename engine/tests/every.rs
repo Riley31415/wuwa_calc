@@ -38,6 +38,12 @@ fn best_by_hand(search: &Search, prices: &[&Price]) -> Option<(bool, f64)> {
     }
     best
 }
+// A price's hits are summed before they are rounded, which moves a team's damage by less than this share.
+const ROUNDING: f64 = 1e-4;
+
+fn assert_near(found: f64, exact: f64, of: f64, what: &str) {
+    assert!((found - exact).abs() <= of * ROUNDING, "{what}: {found} for {exact}");
+}
 fn assert_best(names: [&str; 3]) {
     let team = named(names);
     let filters = Filters::default();
@@ -52,15 +58,20 @@ fn assert_best(names: [&str; 3]) {
             rest /= all.len();
         }
         own.reverse();
-        let found = best[at].as_ref();
-        assert_eq!(found.map(|best| (best.fills, best.dps)), best_by_hand(&search, &own), "{names:?} at {own:?}");
-        let Some(found) = found else { continue };
+        let (found, by_hand) = (best[at].as_ref(), best_by_hand(&search, &own));
+        let what = format!("{names:?} at {own:?}");
+        assert_eq!(found.map(|best| best.fills), by_hand.map(|(fills, _)| fills), "{what}");
+        let (Some(found), Some((_, dps))) = (found, by_hand) else { continue };
+        assert_near(found.dps, dps, dps, &what);
         let worn: Vec<Build> = team.members.iter().zip(&found.picks).map(|(m, &pick)| (m.of, pick)).collect();
         let own = run_team(&worn, false).unwrap();
-        assert_eq!(own.dps(), found.dps, "{names:?}: {:?}", found.picks);
-        let by = |source: usize| own.by_source().iter().find(|(of, _)| *of == source).map_or(0.0, |(_, n)| *n);
-        assert_eq!((0..worn.len()).map(by).collect::<Vec<_>>(), found.dealt, "{names:?}: {:?}", found.picks);
-        assert_eq!(by(worn.len()), found.breaks, "{names:?}: {:?}", found.picks);
+        assert_near(found.dps, own.dps(), own.dps(), &what);
+        let sources = own.by_source();
+        let total = sources.iter().map(|(_, dealt)| dealt).sum();
+        for (source, &dealt) in found.dealt.iter().chain([&found.breaks]).enumerate() {
+            let own = sources.iter().find(|(of, _)| *of == source).map_or(0.0, |(_, dealt)| *dealt);
+            assert_near(dealt, own, total, &what);
+        }
     }
 }
 #[test]

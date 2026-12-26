@@ -410,7 +410,8 @@ impl Fight {
     }
     // The Tune Break the active member can cut into behind this press, every press after it still valid.
     pub(super) fn break_for(&mut self, behind: P) -> Option<P> {
-        let tb = self.break_ready(behind)?;
+        let same = |a: &Option<P>, b: &Option<P>| a.map(std::ptr::from_ref) == b.map(std::ptr::from_ref);
+        let tb = self.hedged(self.active, |f| f.break_ready(behind), same)?;
         let holds_off = self.placed.as_mut().is_some_and(Placed::holds_off);
         (!holds_off).then_some(tb)
     }

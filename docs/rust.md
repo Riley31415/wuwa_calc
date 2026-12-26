@@ -8,17 +8,17 @@ in `engine/`:
 
 | path | what it holds |
 | --- | --- |
-| `src/engine/` | the simulation, one file by subject: what a kit declares (`action.rs`, `gear.rs`, `resonator.rs`, `rotation.rs`), the game's own rules (`mechanics.rs`), the fight and its clock (`fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs`), the damage math (`eval.rs`, `stats.rs`, and `columns.rs` for many main stats at once) and its record (`trace.rs`), and the gear a fight is played beside (`layers.rs`) |
+| `src/engine/` | the simulation, one file by subject: what a kit declares (`action.rs`, `gear.rs`, `resonator.rs`, `rotation.rs`), the game's own rules (`mechanics.rs`), the fight and its clock (`fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs`), the damage math (`eval.rs`, `stats.rs`, `columns.rs` for many main stats at once, `totals.rs` for many hits too) and its record (`trace.rs`), and the gear a fight is played beside (`layers.rs`) |
 | `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team, and `shared.rs` has what several kits do alike |
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
-| `src/solve/` | the build search (`search.rs`, `rows.rs`), a team's best build at every price (`every.rs`, `dealt.rs`), the fights a team was played in (`fought.rs`), and what one of them scores (`play.rs`, `blow.rs`, `outfits.rs`, `team.rs`) |
+| `src/solve/` | the build search (`search.rs`, `rows.rs`), a team's best build at every price (`every.rs`, `trial.rs`, `dealt.rs`), the fights a team was played in (`fought.rs`), and what one of them scores (`play.rs`, `blow.rs`, `outfits.rs`, `team.rs`) |
 | `build.rs` | turns `import/actions/` and `import/buffs/` into tables at compile time; a kit names their rows with `play(M1310, "...")` and `buff(B1310, "...")` |
 | `src/buffs.rs` | what a kit takes from `import/buffs/` (# buffs) |
 | `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/` (# gear), and what each resonator is from `import/resonators.json` (# resonators) |
-| `src/site/` | what a page asks and is answered: solves, a traced fight, the catalog; the precompute and the `kits` command |
+| `src/site/` | what a page asks and is answered: solves, a traced fight, the catalog; the precompute (# kept solves) and the `kits` command |
 | `src/wasm.rs` | the functions the WASM exports |
 | `src/main.rs` | the command line below |
-| `tests/` | every test, as one inside `src/` is not run: team and loadout lists that hold together, `import/gear/` read whole, builds scored from a shared fight against their own, and the best build at a price against every build tried by hand |
+| `tests/` | every test, as one inside `src/` is not run: team and loadout lists that hold together, `import/gear/` read whole, builds scored from a shared fight against their own, the best build at a price against every build tried by hand, and what each loadout has against what it is said to come from |
 
 # resonators
 - `import/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
@@ -87,13 +87,17 @@ cargo run --release -- trace builds.txt          # every moment of each fight, t
 cargo run --release -- bench builds.txt 20       # how long a team takes, over 20 rounds
 cargo run --release -- solve requests.txt        # one JSON request a line, one answer a line
 cargo run --release -- kits                      # every press of every kit and echo as JSON, for wuwa_extract to check
-cargo run --release -- precompute <folder>       # every team's solves: `npm run precompute`
+cargo run --release -- precompute <folder>       # every team's solves: `npm run precompute`. given a stamp and a second
+                                                 # folder too, only those not kept there (# kept solves)
 cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 ```
 
 `builds.txt` has a line `F ` per build, then a member each of
 `loadout:weapon.set.mainstat.sequence.refinement.rotation.high.matrix`: the loadout's id, places in its lists, and 0 or
 1 for high substats and for the matrix. what follows a `#` is a remark.
+
+`npm run precompute` builds for `x86-64-v3` (AVX2) where the processor has all of it, and says which it did: the solves are
+the same either way. GitHub promises no processor for its runners, so `web/build/solved.mjs` asks each one.
 
 # what a page asks
 one JSON request, one JSON answer, `{"error": why}` where it can't be met:
@@ -129,10 +133,17 @@ WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it
   node in it, and what it does otherwise goes to the node's layer (`Layers::apart`)
 - a layer that would change the fight, or have to do with another layer, is marked (`Layers::meet`): it would move a
   cooldown or a Forte bar, make a hit, or both hold the same buff. a build that wears one gets a fight with that gear in
-  it, and so on until nothing it wears is marked
+  it, and so on until nothing it wears is marked. of two that only have to do with each other, the one with fewer others
+  for its slot goes into the fight (`Play::gives_way`): a node, say, so that every rank of a weapon stays beside it
 - Concerto marks nothing. the fight goes by the Concerto of the build it was played for (`Layers::lead`), and wherever
-  other layers would have answered a `Need` otherwise, it keeps a `Check`. a build shares the fight if it answers all of
-  them alike, so the refinements of a weapon that gives Concerto mostly share one
+  other layers would have answered a `Need` otherwise, it keeps a `Check`: how much a build may have to go the same way.
+  a build shares the fight if it is within all of them, so the refinements of a weapon that gives Concerto mostly share
+  one
+- a question that asks for Concerto on its way to something else (when the next press is let out) goes through
+  `Fight::hedged`: it is asked again on both sides of each amount that matters to it, and a `Check` is kept only where
+  the answer itself is another
+- while a press waits for its next one, only what the fight itself holds is watched for running out (`next_own_expiry`):
+  what a layer holds can't let a press out
 - so anything new on `Fight` that changes how it goes has to ask `is_beside()` first, and anything that reads what gear
   put up has to go through `seen`, `gained_of` or `bar_meets`
 - main echoes, rotations and the holds of a planned Tune Break always have fights of their own. two sequences with the
@@ -145,12 +156,56 @@ WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it
 signature or one at any rank, with the Matrix or without. nothing uses it yet but `tests/every.rs`.
 - it takes the builds in groups, not one by one: those on the same rotations, main echoes and Tune Break holds play one
   fight, and those that go another way are split off into groups with fights of their own
+- groups with a build at one of the ends (`Trial`) are played first: the first and last sequence, without a signature and
+  with the best. sets and rotations that trail by more than `MARGIN` at every one of those are then left out of the groups
+  still to be played
+- of a weapon's refinements, only the lowest and the highest are layers in a fight. what those between pay is worked out
+  from the two (`Fights::by_ends`, `Layers::put_between`), so every number of a weapon has to grow evenly with its rank.
+  Solar Flame's are rounded and so a hair off
 - in a fight, a member's damage is worked out once for each way they are dressed and each way the others' gear reaches
   them (`Dealt`). a team's is then a sum of three numbers
-- it looks at every set and rotation at a price. `Search::best` drops a rotation that trails by `ROTATION_MARGIN`, so it
-  can only find the same or less
-- all 1378 teams have 124,021,800 prices, 90,572,832 without the Matrix. a team takes about 9 s of one core, for 590
-  fights. slowest are those whose nodes really change the fight, and Jingran's, who has 48 main stats to choose from
+- hits on the same stats are one sum (`Together`), worked out on every main stat in one loop (`engine/totals.rs`). what
+  is worn is either light, a number to add to the stat, the bonus or the Crits, or heavy: where the hits stand
+  (`Stand`), with the enemy's DEF and RES in it, is only worked out again for another heavy layer
+- what hits came to is kept for the team's other fights (`Workings`), as most of them have the same ones again
+- a `Best` has what each member deals over the whole fight without the Tune Break's, and the Tune Break's on its own:
+  together they are the team's damage
+- it looks at every set and rotation that is not dropped. `Search::best` drops a rotation that trails by
+  `ROTATION_MARGIN`, so it can find less
+- it is not exact: a hit is not floored by itself but taken to lose half a point. against exact answers for 60 teams
+  (5,088,384 prices) the DPS is off by 0.004% at most, and the trial cost no price its best build. with a `MARGIN` of 2%
+  it did, by more than 0.1%
+- all 1378 teams have 124,021,800 prices, 90,572,832 without the Matrix. a team takes about 2 s of one core, for some
+  260 fights. slowest are those whose nodes really change the fight: Ciaccona, Lynae and Qingxiao have 3,682 fights, for
+  about half a minute
+
+# kept solves
+The precompute solves a team again only where something it comes from has changed. The others it takes from `web/kept/`,
+which has a file a team, named by a hash of all that team's solves come from. It says how many it took, and drops the
+files of teams that changed or left. A team with an error is never kept. `Reach` and `Kept` know nothing of what is solved,
+so another precompute can keep its own in a folder of its own.
+
+What a team comes from (`src/site/reach.rs`), read from the sources the program was built with, comments left out:
+- for every team alike: all of `src/` that is not named below, `build.rs`, `Cargo.toml`, `Cargo.lock`, the compiler, and
+  any file of `import/` it does not know. so a change to the engine or the solver solves every team again
+- of `src/site/`, only `states.rs` (a team solved at every cost), `kept.rs`, `reach.rs` and what they name: the rest
+  answers a page
+- `src/resonators/`, `src/weapons/` and `src/echoes/` are read item by item. a loadout reaches the item with its id, and
+  from each item whatever that names: in its own file, in another by its module (`shared::deals`, a `use`, a `*`), and in
+  a macro it uses. a file's `use` lines count for each of its items
+- an item nothing can be told to name (an `impl`, a macro that is not in `DECLARING`) counts for every team
+- a resonator's file in `actions/` or `buffs/` is reached by its table's name (`M1310`), an entry of `resonators.json` or
+  `gear/` by its id written as a number, a sonata's as `sonata(8, ..)`
+- the resonators an echo set `requires` are not followed: `EchoSet::fits` only asks whether one of them is on the team, and
+  then they are reached as a member. anything else that reads `requires` in a solve has to change this
+- the team's own row: its members in order, who is the main DPS, and whether it is shown. its place in the list is not kept
+
+It stops with a panic at what it can't tell: a module renamed with `as`, a `pub use` with `as` or `*`, a macro that is given
+a module (`$name::`), a `mod` with an attribute, an `include!` in a kit, or `site` named in the engine. a file
+`src/gear.rs` reads has to be under `import/`. `tests/reach.rs` holds it to what each loadout really has. how a solve is
+built (`x86-64-v3`, the profile) is not part of it: the solves are the same.
+
+To solve every team again: `npm run precompute fresh` here, one more on `SOLVES` in the workflow for the site.
 
 # what is switched off
 rules of the game that are written but off: each has a switch in `rules`, in `engine/mod.rs`. switching them off changed no result in the best builds of every team at S0R1 and

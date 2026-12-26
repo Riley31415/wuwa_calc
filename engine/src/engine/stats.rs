@@ -1,5 +1,6 @@
 use super::fight::Fight;
 use super::gear::{Convert, Gear};
+use super::totals::Together;
 use std::ops::Range;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -172,10 +173,10 @@ pub fn floored(value: f64) -> f64 {
 }
 // `f64::floor` for anything under 2^51, without the call that is on most processors: this far up only whole numbers are.
 #[inline]
-fn whole(value: f64) -> f64 {
+pub fn whole(value: f64) -> f64 {
     const UP: f64 = 6_755_399_441_055_744.0;
     let nearest = (value + UP) - UP;
-    if nearest > value { nearest - 1.0 } else { nearest }
+    nearest - if nearest > value { 1.0 } else { 0.0 }
 }
 #[inline]
 pub fn fold(base: f64, bonus: f64, flat: f64) -> f64 {
@@ -603,6 +604,19 @@ impl Factors {
     }
     pub fn raised(&self, mv: f64) -> f64 {
         raised(mv, self.mv.0, self.mv.1)
+    }
+    // What several hits deal on average, each taken to lose half a point to its floor.
+    pub fn total(&self, Together { mv, hits }: Together) -> f64 {
+        let plain = match self.scaling {
+            Scaling::None => return 0.0,
+            Scaling::Fixed => mv / 100.0,
+            _ => (mv + self.mv.0 * hits) * (1.0 + self.mv.1) / 10000.0 * self.by.iter().product::<f64>(),
+        };
+        plain * on_average(self.rate, self.crit) - hits / 2.0
+    }
+    // All but the stat, its bonus and the Crits.
+    pub fn held(&self) -> f64 {
+        self.by[1] * self.by[3..].iter().product::<f64>()
     }
     // What a hit deals on average on a stat, floored already, where that, its bonus and what a Crit is worth are others.
     #[inline]

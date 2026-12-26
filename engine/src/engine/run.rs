@@ -100,8 +100,9 @@ impl Fight {
         }
     }
     // Lands these and what is due, each with all it asks for before the next.
-    fn land(&mut self, mut left: Vec<Timed>, until: Option<i32>) {
-        left.reverse();
+    fn land(&mut self, asked: Vec<Timed>, until: Option<i32>) {
+        let mut left = std::mem::take(&mut self.landing);
+        left.extend(asked.into_iter().rev());
         while self.stop.is_none() {
             let (real, first) = (self.clock.real, self.timed.first().map_or(NEVER, |t| t.due));
             let walking = real < self.plays_to;
@@ -117,12 +118,14 @@ impl Fight {
                 left[from..].sort_by_key(|t| matches!(t.does, Due::Play(..)));
                 left[from..].reverse();
             }
-            let Some(next) = left.pop() else { return };
+            let Some(next) = left.pop() else { break };
             if until.is_none_or(|until| next.due <= until) {
                 self.land_one(next);
                 left.extend(self.queued.drain(..).rev());
             }
         }
+        left.clear();
+        self.landing = left;
     }
     fn land_one(&mut self, t: Timed) {
         let (now, field, active) = (self.clock.real, self.on_field, self.active);
@@ -463,12 +466,13 @@ impl Fight {
     // Plays the clock on to where the last press ends, stopping early where anything is due.
     fn walk(&mut self) {
         while self.clock.real < self.plays_to && self.stop.is_none() {
-            self.settle_watch();
+            let ticks = self.ticks_in();
+            self.settle_watch(ticks);
             let from = self.clock.real;
             if from >= self.plays_to {
                 break;
             }
-            let ticks = self.ticks_in().clamp(1, NEVER - from);
+            let ticks = ticks.clamp(1, NEVER - from);
             let next = self.timed.first().map_or(NEVER, |t| t.due);
             let clock = &self.clock;
             let motion = if clock.motion_from > from { clock.motion_from } else { NEVER };
@@ -558,7 +562,24 @@ pub struct Watch {
     ahead: Option<Cut>,
     strides_to: i32,
 }
+// The press a watch is for as things stand, when it stops being blocked, and whether the input would give another.
+struct Coming {
+    next: P,
+    opens: i32,
+    misfires: bool,
+}
 impl Watch {
+    // Whether either lets the same out on every frame from one to another. A tap into a swap goes by nothing before its
+    // target, but that it could be made on it.
+    fn takes_alike(&self, a: &Coming, b: &Coming, from: i32, to: i32) -> bool {
+        let is_settled = self.swaps && self.hold_from().is_none();
+        let from = if is_settled { from.max(self.target) } else { from };
+        let is_shut = |f: i32| (f >= a.opens) == (f >= b.opens) || !self.press.gives_way_to(a.next, f);
+        let misfires = |of: &Coming| of.misfires && !is_settled;
+        std::ptr::eq(a.next, b.next)
+            && misfires(a) == misfires(b)
+            && (a.opens == b.opens || !misfires(a) && a.next.input != Input::Auto && (from..to).all(is_shut))
+    }
     // One past the horizon, so the walk still reaches the horizon itself.
     pub fn held(&self) -> i32 {
         self.horizon + 1
@@ -700,7 +721,7 @@ impl Fight {
             strides_to: -1,
         }))
     }
-    pub(super) fn settle_watch(&mut self) {
+    pub(super) fn settle_watch(&mut self, ticks: i32) {
         let Some(mut w) = self.watch.take() else { return };
         let now = self.clock.real - w.start;
         self.who = w.owner;
@@ -710,8 +731,8 @@ impl Fight {
         }
         if w.asked < now {
             w.look(w.asked.max(0), now);
-            self.ask(&mut w, now);
-            let quiet = (now + self.quiet_for(w.owner)).min(w.horizon).max(now + 1);
+            let quiet = (now + self.quiet_for(w.owner, ticks)).min(w.horizon).max(now + 1);
+            self.ask(&mut w, now, quiet);
             let seen = (w.next_open, w.break_open, w.misfired);
             w.ahead = w.look(now, quiet);
             (w.next_open, w.break_open, w.misfired) = seen;
@@ -728,18 +749,23 @@ impl Fight {
         }
         self.watch = Some(w);
     }
-    // What the next press is there, and what lets it out as things stand.
-    fn ask(&mut self, w: &mut Watch, now: i32) {
+    // What the next press is there, and what lets it out as things stand, which they do until `quiet`.
+    fn ask(&mut self, w: &mut Watch, now: i32, quiet: i32) {
+        let coming = self.hedged(w.owner, |f| f.coming(w, now), |a, b| w.takes_alike(a, b, now, quiet));
+        w.asked = now;
+        (w.next, w.opens, w.misfires) = (coming.next, coming.opens, coming.misfires);
+        w.tune_break = if w.takes_break { self.break_for(w.press) } else { None };
+        w.breaks_from = w.tune_break.map_or(NEVER, |tb| w.press.blocked_until(tb));
+    }
+    fn coming(&self, w: &Watch, now: i32) -> Coming {
         let owner = w.owner;
         let mut view = self.view(owner);
         view.after = view.after.or(Some(w.press));
-        if w.step.varies()
-            && let Found::Press(next) = self.find(&w.step, self.view(owner))
-            && next.input == w.next.input
-        {
-            w.next = next;
-        }
-        let next = w.next;
+        let written = w.step.varies().then(|| self.find(&w.step, self.view(owner)));
+        let next = match written {
+            Some(Found::Press(next)) if next.input == w.next.input => next,
+            _ => w.next,
+        };
         let same = |p: P| std::ptr::eq(p.action.root(), next.action.root());
         let given = if self.valid(next, owner, view) {
             Some(next)
@@ -749,15 +775,13 @@ impl Fight {
             None
         };
         let no_swap = if next.swap_out { self.no_swap_until - w.start } else { 0 };
-        w.asked = now;
-        w.opens = if given.is_some_and(same) { w.press.blocked_until(next).max(no_swap) } else { NEVER };
-        w.misfires =
+        let opens = if given.is_some_and(same) { w.press.blocked_until(next).max(no_swap) } else { NEVER };
+        let misfires =
             now >= no_swap && given.is_some_and(|p| !same(p) && self.ready(p, owner) && w.press.opens_to(p, now));
-        w.tune_break = if w.takes_break { self.break_for(w.press) } else { None };
-        w.breaks_from = w.tune_break.map_or(NEVER, |tb| w.press.blocked_until(tb));
+        Coming { next, opens, misfires }
     }
     // How long nothing a press is asked against can change.
-    fn quiet_for(&mut self, owner: usize) -> i32 {
+    fn quiet_for(&self, owner: usize, ticks: i32) -> i32 {
         let (real, game) = (self.clock.real, self.clock.game);
         if rules::STAMINA && !self.stamina.steady_above(STAMINA_TO_GLIDE, game) {
             return 1;
@@ -769,10 +793,9 @@ impl Fight {
         }
         let motion = if self.clock.motion_from > real { self.clock.motion_from - real } else { NEVER };
         let cooldown = self.members[owner].next_charge_after(game) - game;
-        let ticks = self.ticks_in();
         due.min(self.clock.next_freeze_after(real) - real)
             .min(motion)
-            .min(self.next_expiry - game)
+            .min(self.next_own_expiry - game)
             .min(cooldown)
             .min(ticks)
     }

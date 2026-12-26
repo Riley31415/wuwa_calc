@@ -1,4 +1,6 @@
-use std::{env, fmt::Write, fs, path::Path};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::{env, fmt::Write, fs};
 
 use serde_json::Value;
 
@@ -119,7 +121,6 @@ fn buff(v: &Value) -> String {
 // A table for each resonator's file in `from`, named by its id.
 fn tables(from: &str, to: &str, prefix: &str, of: &str, write: fn(&Value) -> String) {
     let import = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../import").join(from);
-    println!("cargo:rerun-if-changed={}", import.display());
     let mut out = String::new();
     let mut files: Vec<_> = fs::read_dir(&import).unwrap().map(|f| f.unwrap().path()).collect();
     files.sort();
@@ -135,7 +136,34 @@ fn tables(from: &str, to: &str, prefix: &str, of: &str, write: fn(&Value) -> Str
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join(to), out).unwrap();
 }
 
+fn files_in(path: &Path) -> Vec<PathBuf> {
+    if path.is_file() {
+        return vec![path.to_path_buf()];
+    }
+    fs::read_dir(path).unwrap().flat_map(|f| files_in(&f.unwrap().path())).collect()
+}
+// The text of all that a solve can come from, by its path from `engine/`: `src/site/reach.rs`.
+fn sources() {
+    let root = env::var("CARGO_MANIFEST_DIR").unwrap();
+    let mut out = String::from("static SOURCES: &[(&str, &str)] = &[");
+    for from in ["build.rs", "Cargo.toml", "Cargo.lock", "src", "../import"] {
+        println!("cargo:rerun-if-changed={from}");
+        let mut files = files_in(&Path::new(&root).join(from));
+        files.sort();
+        for file in &files {
+            let name = file.strip_prefix(&root).unwrap().to_str().unwrap().replace('\\', "/");
+            writeln!(out, "({name:?}, include_str!({file:?})),").unwrap();
+        }
+    }
+    out.push_str("];\n");
+    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("sources.rs"), out).unwrap();
+    let rustc = Command::new(env::var("RUSTC").unwrap()).arg("-vV").output().unwrap();
+    let toolchain = String::from_utf8(rustc.stdout).unwrap().lines().collect::<Vec<_>>().join(", ");
+    println!("cargo:rustc-env=TOOLCHAIN={toolchain}");
+}
+
 fn main() {
+    sources();
     tables("actions", "frames.rs", "M", "Play", play);
     tables("buffs", "buffs.rs", "B", "Row", buff);
 }

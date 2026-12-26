@@ -21,6 +21,16 @@ impl PartialEq for Added {
         self.lines == other.lines && same_converts(&self.converts, &other.converts)
     }
 }
+impl Added {
+    // What gear pays whose every number is that far from this one's to the other's, where both pay the same stats.
+    pub fn towards(&self, other: &Added, share: f64) -> Option<Added> {
+        let line =
+            |(a, b): (&StatLine, &StatLine)| ((a.0, a.2) == (b.0, b.2)).then(|| (a.0, a.1 + (b.1 - a.1) * share, a.2));
+        let is_alike = self.lines.len() == other.lines.len() && same_converts(&self.converts, &other.converts);
+        let lines = self.lines.iter().zip(&other.lines).map(line).collect::<Option<_>>().filter(|_| is_alike)?;
+        Some(Added { lines, converts: self.converts.clone() })
+    }
+}
 // Energy a layer adds to what fills one of a member's spends, or to the spend itself.
 pub struct Extra {
     pub who: usize,
@@ -44,16 +54,24 @@ pub struct Layer {
 // Something the fight asked of a member's Concerto that not every build would answer alike.
 #[derive(Clone, PartialEq)]
 pub struct Check {
-    need: Need,
     // Without any layer, and what each adds.
     bar: f64,
     pub added: Vec<(usize, f64)>,
-    met: bool,
+    // From where to where the fight goes the same way, both ends with it.
+    spans: Vec<(f64, f64)>,
+}
+// A question whose answer may be the same whatever Concerto a member has: what of theirs was asked for in it, and how
+// much they are taken to have.
+struct Hedge {
+    who: usize,
+    needs: Vec<Need>,
+    has: Option<f64>,
 }
 impl Check {
     // `added`: by the layers a build wears.
     pub fn agrees(&self, added: f64) -> bool {
-        self.need.is_met(self.bar + added) == self.met
+        let has = self.bar + added;
+        self.spans.iter().any(|&(from, to)| from <= has && has <= to)
     }
     pub fn added_by(&self, worn: &[usize]) -> f64 {
         self.added.iter().filter(|(l, _)| worn.contains(l)).map(|(_, n)| n).sum()
@@ -75,6 +93,7 @@ pub struct Layers {
     // Those of the build whose Concerto the fight goes by.
     pub lead: Vec<usize>,
     checks: RefCell<Vec<Check>>,
+    hedge: RefCell<Option<Hedge>>,
     // The first `payers` are the running hit's: the rest only keep their room.
     paying: Vec<Paying>,
     payers: usize,
@@ -105,6 +124,36 @@ impl Layers {
     pub fn forget_hits(&mut self) {
         self.hits = Vec::new();
         self.of.iter_mut().for_each(|layer| (layer.paid, layer.source) = (Vec::new(), Vec::new()));
+    }
+    // A layer that was not played, as gear whose every number is that far from one's to the other's. What it pays hits is
+    // left to `Added::towards`.
+    pub fn put_between(&mut self, [low, high]: [usize; 2], share: f64) {
+        let (was, new) = (self.of.len(), self.of.len() + 1);
+        let towards = |a: f64, b: f64| a + (b - a) * share;
+        let both = |a: usize, b: usize| a < was && b < was && self.met(a, b);
+        let has_met = |a: usize, b: usize| match (a == was, b == was) {
+            (true, false) => both(low, b) || both(high, b),
+            (false, true) => both(a, low) || both(a, high),
+            _ => both(a, b),
+        };
+        self.met = (0..new * new).map(|k| Cell::new(has_met(k / new, k % new))).collect();
+        let [a, b] = [low, high].map(|l| &self.of[l].energy);
+        let extra = |(a, b): (&Extra, &Extra)| {
+            let is_alike = (a.who, a.window, a.spent) == (b.who, b.window, b.spent);
+            is_alike.then(|| Extra { flat: towards(a.flat, b.flat), ..*a })
+        };
+        let energy: Option<Vec<Extra>> = a.iter().zip(b).map(extra).collect();
+        let energy = energy.filter(|_| a.len() == b.len());
+        let is_alike = energy.is_some();
+        self.of.push(Layer { energy: energy.unwrap_or_default(), ..Layer::default() });
+        if !is_alike {
+            self.meet(FIGHT, was);
+        }
+        for check in self.checks.get_mut() {
+            let of = |l: usize| check.added.iter().find(|(own, _)| *own == l).map_or(0.0, |(_, n)| *n);
+            let added = towards(of(low), of(high));
+            check.added.extend((added != 0.0).then_some((was, added)));
+        }
     }
     // Whether the fight would have gone another way with it: nothing more it does counts.
     pub fn is_out(&self, layer: usize) -> bool {
@@ -186,14 +235,15 @@ impl Fight {
     // `flat`: what the fight's own moved the bar by past what ER scales, in this window. `energy` is what a hit gave.
     pub(super) fn fill_beside(&mut self, window: usize, flat: f64, energy: f64, paid: Range<usize>) {
         let (who, spent) = (self.who, flat < 0.0);
+        let Layers { of, paying, payers, hits, .. } = &mut self.layers;
+        for one in paying[..*payers].iter().filter(|p| p.er != 0.0) {
+            if hits[paid.clone()].iter().any(|&(of, _)| of == one.layer) {
+                of[one.layer].gained[Kind::Energy] += one.er * energy.max(0.0) / 100.0;
+            }
+        }
         let mut added = 0.0;
-        for l in 1..self.layers.of.len() {
-            let Layers { of, paying, payers, hits, .. } = &mut self.layers;
-            let own = paying[..*payers].iter().find(|p| p.er != 0.0 && p.layer == l);
-            let own = own.filter(|_| hits[paid.clone()].iter().any(|&(of, _)| of == l));
-            let er = own.map_or(0.0, |p| p.er) * energy.max(0.0) / 100.0;
-            let layer = &mut of[l];
-            let flat = std::mem::take(&mut layer.gained[Kind::Energy]) + er;
+        for layer in &mut of[1..] {
+            let flat = std::mem::take(&mut layer.gained[Kind::Energy]);
             added += flat;
             layer.fill(Extra { who, window, spent, flat });
         }
@@ -208,19 +258,76 @@ impl Fight {
         if bar != Kind::Concerto || self.layers.of.len() == 1 {
             return need.is_met(own);
         }
+        let [lead, less, more] = self.concertos(who);
+        let met = need.is_met(lead);
+        if need.is_met(less) == need.is_met(more) {
+            return met;
+        }
+        if let Some(hedge) = self.layers.hedge.borrow_mut().as_mut().filter(|hedge| hedge.who == who) {
+            if !hedge.needs.contains(&need) {
+                hedge.needs.push(need);
+            }
+            return hedge.has.map_or(met, |has| need.is_met(has));
+        }
+        let (below, above) = need.sides();
+        self.check(
+            who,
+            vec![if need.is_met(below) == met { (f64::NEG_INFINITY, below) } else { (above, f64::INFINITY) }],
+        );
+        met
+    }
+    // What the build that leads has of it, and the least and the most any may.
+    fn concertos(&self, who: usize) -> [f64; 3] {
+        let own = self.bar(who, Kind::Concerto);
         let added = || self.layers.of.iter().map(|layer| layer.concerto[who]).enumerate().filter(|(_, n)| *n != 0.0);
         let lead = added().filter(|(l, _)| self.layers.lead.contains(l)).map(|(_, n)| n).sum::<f64>();
         let less = added().map(|(_, n)| n.min(0.0)).sum::<f64>();
         let more = added().map(|(_, n)| n.max(0.0)).sum::<f64>();
-        let met = need.is_met(own + lead);
-        if need.is_met(own + less) != need.is_met(own + more) {
-            let added = added().collect();
-            let (check, mut checks) = (Check { need, bar: own, added, met }, self.layers.checks.borrow_mut());
-            if !checks.contains(&check) {
-                checks.push(check);
-            }
+        [own + lead, own + less, own + more]
+    }
+    fn check(&self, who: usize, spans: Vec<(f64, f64)>) {
+        let added = self.layers.of.iter().map(|layer| layer.concerto[who]).enumerate().filter(|(_, n)| *n != 0.0);
+        let check = Check { bar: self.bar(who, Kind::Concerto), added: added.collect(), spans };
+        let mut checks = self.layers.checks.borrow_mut();
+        if !checks.contains(&check) {
+            checks.push(check);
         }
-        met
+    }
+    // What comes of a question that may turn on a member's Concerto. A build is only held to have as much as this one
+    // where the answer isn't `alike`.
+    pub(super) fn hedged<T>(&self, who: usize, ask: impl Fn(&Fight) -> T, alike: impl Fn(&T, &T) -> bool) -> T {
+        let hedge = &self.layers.hedge;
+        if hedge.borrow().is_some() {
+            return ask(self);
+        }
+        *hedge.borrow_mut() = Some(Hedge { who, needs: Vec::new(), has: None });
+        let answer = ask(self);
+        // Between any two of the ends a need may set, every answer is the same.
+        let mut sides: Vec<(f64, bool)> = Vec::new();
+        let mut at = 0;
+        while let Some(need) = { hedge.borrow().as_ref().and_then(|hedge| hedge.needs.get(at).copied()) } {
+            for has in [need.sides().0, need.sides().1] {
+                hedge.borrow_mut().as_mut().expect("asking").has = Some(has);
+                sides.push((has, alike(&answer, &ask(self))));
+            }
+            at += 1;
+        }
+        *hedge.borrow_mut() = None;
+        if sides.iter().any(|(_, alike)| !alike) {
+            sides.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let last = sides.len() - 1;
+            let mut spans: Vec<(f64, f64)> = Vec::new();
+            for (k, &(has, _)) in sides.iter().enumerate().filter(|(_, (_, alike))| *alike) {
+                let from = if k == 0 { f64::NEG_INFINITY } else { has };
+                let to = if k == last { f64::INFINITY } else { has };
+                match spans.last_mut().filter(|_| sides[k - 1].1) {
+                    Some(span) => span.1 = to,
+                    None => spans.push((from, to)),
+                }
+            }
+            self.check(who, spans);
+        }
+        answer
     }
 
     fn paying(&mut self) -> &mut Paying {
