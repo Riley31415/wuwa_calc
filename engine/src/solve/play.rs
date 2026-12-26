@@ -1,58 +1,44 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use super::blow::{Averages, Blow, Hit, Lines};
 use super::loadout::Pick;
-use super::team::{Build, Choice, Echoes, Rated, SECTIONS, Scored, Section, add, echoes};
+use super::team::{Build, Choice, Rated, SECTIONS, Scored, Section, add};
 use crate::engine::fight::{Fight, Member};
 use crate::engine::gauges::Regen;
-use crate::engine::layers::{FIGHT, Layers};
+use crate::engine::layers::{Check, FIGHT, Layers};
 use crate::engine::mechanics::{Placed, TUNE_BREAK};
 use crate::engine::schedule::Sections;
-use crate::engine::stats::{Cast, Paid, Row, Scaling, dealt};
+use crate::engine::stats::{Cast, Scaling};
 
-// Hits alike in all but when they land, and how many land in each section: the Tune Break's apart.
-struct Blow {
-    hit: Hit,
-    // By layer, and which of all it ever paid.
-    paid: Vec<(usize, usize)>,
-    landed: [[f64; 2]; SECTIONS],
-}
-// What a hit is in the fight itself.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct Hit {
-    // In its member's.
-    paid: usize,
-    mv: u64,
-    scaling: Scaling,
-}
 // One fight, for every build that goes the same way: one wears `core`, and any of `beside` where that has no say in it.
 pub struct Play {
     pub placed: Option<Placed>,
     pub core: Vec<Choice>,
     beside: Vec<Choice>,
     layers: Layers,
+    pub checks: Vec<Check>,
     played: Result<Sections, String>,
     sections: Vec<Section>,
     regens: Vec<(Regen, f64)>,
     // Each member's.
-    paid: Vec<Vec<Paid>>,
-    blows: Vec<Vec<Blow>>,
+    pub blows: Vec<Vec<Blow>>,
     // The layers that pay any of their hits or fill their Energy: no other changes what they deal.
-    reach: Vec<Vec<usize>>,
+    pub reach: Vec<Vec<usize>>,
     rated: HashMap<(usize, Pick, Vec<usize>), (f64, Rc<[Rated]>)>,
     landed: usize,
 }
 impl Play {
     pub fn new(mut f: Fight, played: Result<Sections, String>, worn: Vec<Choice>, beside: Vec<Choice>) -> Play {
-        let is_core = |(who, worn): &Choice| !beside.iter().any(|(on, other)| on == who && other.slot() == worn.slot());
+        let is_core = |own: &Choice| !beside.iter().any(|other| same_slot(own, other));
         let mut play = Play {
             placed: f.placed.take(),
             core: worn.into_iter().filter(is_core).collect(),
             beside,
             layers: Layers::default(),
+            checks: f.layers.checks(),
             sections: Vec::new(),
             regens: Vec::new(),
-            paid: f.members.iter_mut().map(|m| std::mem::take(&mut m.paid)).collect(),
             blows: f.members.iter().map(|_| Vec::new()).collect(),
             reach: Vec::new(),
             rated: HashMap::new(),
@@ -63,15 +49,14 @@ impl Play {
             let closes = sections.starts.iter().skip(1).chain([&sections.end]);
             let section = |(from, to)| Section { seconds: (to - from) as f64 / 60.0, ..Section::default() };
             play.sections = sections.starts.iter().zip(closes).map(section).collect();
-            sort_blows(&f, sections, &mut play.sections, &mut play.blows);
+            play.blows = sort_blows(&mut f, sections, &mut play.sections);
         }
         let regen = |m: &mut Member| (std::mem::take(&mut m.regen), m.resonator.max_energy());
         play.regens = f.members.iter_mut().map(regen).collect();
         play.layers = f.layers;
-        play.layers.hits = Vec::new();
+        play.layers.forget_hits();
         let reaches = |who: usize, l: usize| {
-            play.layers.of[l].energy.iter().any(|extra| extra.who == who)
-                || play.blows[who].iter().any(|blow| blow.paid.iter().any(|&(of, _)| of == l))
+            play.fills(who, l) || play.blows[who].iter().any(|blow| blow.added.iter().any(|&(of, _)| of == l))
         };
         let reach = |who| (1..play.layers.of.len()).filter(|&l| reaches(who, l)).collect();
         play.reach = (0..play.blows.len()).map(reach).collect();
@@ -84,80 +69,89 @@ impl Play {
             match self.beside.iter().position(|beside| beside == choice) {
                 Some(at) => layers.push(at + 1),
                 None if self.core.contains(choice) => {}
+                None if choice.1.is_nothing() && !self.core.iter().any(|own| same_slot(own, choice)) => {}
                 None => return None,
             }
         }
         layers.sort_unstable();
         Some(layers)
     }
+    // Whether a build with those has all the Concerto the fight went by, and no more.
+    pub fn agrees(&self, layers: &[usize]) -> bool {
+        self.checks.iter().all(|check| check.agrees(check.added_by(layers)))
+    }
     // Those of them the fight has to be played with, as they change it or each other.
     pub fn stuck(&self, layers: &[usize]) -> Vec<Choice> {
-        let meets = |&&l: &&usize| layers.iter().any(|&other| other != l && self.layers.met(l, other));
-        let mut stuck: Vec<&usize> = layers.iter().filter(|&&l| self.layers.met(FIGHT, l)).collect();
+        let mut stuck: Vec<usize> = layers.iter().copied().filter(|&l| self.met(FIGHT, l)).collect();
         if stuck.is_empty() {
-            stuck = layers.iter().filter(meets).collect();
+            stuck.extend(layers.iter().filter(|&&l| layers.iter().any(|&other| self.gives_way(l, other))));
         }
-        stuck.into_iter().map(|&l| self.beside[l - 1]).collect()
+        stuck.into_iter().map(|l| self.beside[l - 1]).collect()
+    }
+    // Whether these two have to do with each other, and this is the one a fight is to have in it so that the other can
+    // stay beside: the one with the fewest to take its place.
+    pub fn gives_way(&self, layer: usize, to: usize) -> bool {
+        let rivals = |l: usize| self.beside.iter().filter(|own| same_slot(own, &self.beside[l - 1])).count();
+        layer != to && self.met(layer, to) && (rivals(layer), layer) < (rivals(to), to)
     }
 
-    pub fn scored(&mut self, team: &[Build], layers: &[usize]) -> Result<Scored, String> {
-        let seconds = self.played.as_ref().map_err(String::clone)?.end as f64 / 60.0;
-        let (needs, rated) = team.iter().enumerate().map(|(who, build)| self.member(who, build, layers)).unzip();
+    pub fn scored(&mut self, team: &[Build], layers: &[usize], averages: &mut [Averages]) -> Result<Scored, String> {
+        self.played.as_ref().map_err(String::clone)?;
+        let seconds = self.seconds().unwrap_or_default();
+        let (needs, rated) = team
+            .iter()
+            .zip(averages)
+            .enumerate()
+            .map(|(who, (build, averages))| self.member(who, build, layers, averages))
+            .unzip();
         Ok(Scored { seconds, sections: self.sections.clone(), rated, needs, hits: self.landed })
     }
     // The ER a member needs, and what they deal.
-    fn member(&mut self, who: usize, build: &Build, layers: &[usize]) -> (f64, Rc<[Rated]>) {
+    fn member(&mut self, who: usize, build: &Build, layers: &[usize], averages: &mut Averages) -> (f64, Rc<[Rated]>) {
         let own: Vec<usize> = self.reach[who].iter().copied().filter(|l| layers.contains(l)).collect();
         let key = (who, Pick { mainstat: 0, ..build.1 }, own);
         if let Some(known) = self.rated.get(&key) {
             return known.clone();
         }
-        let (regen, max) = &self.regens[who];
-        let extras = key.2.iter().flat_map(|&l| &self.layers.of[l].energy).filter(|extra| extra.who == who);
-        let need = regen.with(extras).need(*max);
-        let rated = (need, self.rate(who, build, need, &key.2).into());
+        let need = self.need(who, &key.2);
+        let rated = (need, self.rate(who, build, need, &key.2, averages).into());
         self.rated.entry(key).or_insert(rated).clone()
     }
-    fn rate(&self, who: usize, &(of, pick): &Build, need: f64, layers: &[usize]) -> Vec<Rated> {
-        let on = |mainstat: usize| echoes(&(of, Pick { mainstat, ..pick }), need);
-        let worn: Vec<Echoes> = (0..of.kit().mainstats.len()).map(on).collect();
-        let mut rated: Vec<Rated> = worn.iter().map(|on| Rated { er: on.er, ..Rated::default() }).collect();
-        // What each wears comes to, by the tags of the hit.
-        let mut by_word: Vec<(u32, Vec<Row>)> = Vec::new();
-        for ((hit, paid), landed) in self.alike(who, layers) {
-            let mut own = self.paid[who][hit.paid].clone();
-            for (l, at) in paid {
-                let added = &self.layers.of[l].paid[at];
-                own.row.pay(&added.lines, 1.0);
-                own.converts.extend(&added.converts);
-            }
-            own.converts.sort_by_key(|(convert, _)| convert.late);
-            let (turned, word) = (own.turned(), own.row.word);
-            let at = by_word.iter().position(|(of, _)| *of == word).unwrap_or_else(|| {
-                by_word.push((word, worn.iter().map(|on| Row::paid(word, &on.lines)).collect()));
-                by_word.len() - 1
-            });
-            for (on, echoes) in rated.iter_mut().zip(&by_word[at].1) {
-                let each = dealt(hit.scaling, f64::from_bits(hit.mv), &own.on(&turned, echoes)).average();
-                let times = landed.iter().flatten();
-                on.dealt.iter_mut().flatten().zip(times).for_each(|(sum, times)| *sum += each * times);
-            }
-        }
-        rated
+    // The ER a member needs with those layers.
+    pub fn need(&self, who: usize, layers: &[usize]) -> f64 {
+        let (regen, max) = &self.regens[who];
+        let extras = layers.iter().flat_map(|&l| &self.layers.of[l].energy).filter(|extra| extra.who == who);
+        regen.with(extras).need(*max)
     }
-    // A member's blows, as many as differ on this build.
-    fn alike(&self, who: usize, layers: &[usize]) -> HashMap<(Hit, Vec<(usize, usize)>), [[f64; 2]; SECTIONS]> {
-        let mut all: HashMap<_, [[f64; 2]; SECTIONS]> = HashMap::new();
+    pub fn fills(&self, who: usize, layer: usize) -> bool {
+        self.layers.of[layer].energy.iter().any(|extra| extra.who == who)
+    }
+    pub fn met(&self, a: usize, b: usize) -> bool {
+        self.layers.met(a, b)
+    }
+    pub fn seconds(&self) -> Option<f64> {
+        self.played.as_ref().ok().map(|sections| sections.end as f64 / 60.0)
+    }
+    fn rate(&self, who: usize, build: &Build, need: f64, layers: &[usize], averages: &mut Averages) -> Vec<Rated> {
+        let (outfit, er) = averages.outfits.place(build.0, build.1, need, 0..build.0.kit().mainstats.len());
+        let mut sums = vec![[0.0; SECTIONS * 2]; er.len()];
         for blow in &self.blows[who] {
-            let paid: Vec<(usize, usize)> = blow.paid.iter().copied().filter(|(l, _)| layers.contains(l)).collect();
-            let sums = all.entry((blow.hit, paid)).or_default().iter_mut().flatten();
-            sums.zip(blow.landed.iter().flatten()).for_each(|(sum, times)| *sum += times);
+            for (hit, each) in blow.hits.iter().zip(averages.of(blow, layers, outfit).chunks(er.len())) {
+                for (sum, each) in sums.iter_mut().zip(each) {
+                    hit.landed.iter().for_each(|&(at, times)| sum[at] += each * times);
+                }
+            }
         }
-        all
+        let by_section = |sum: [f64; SECTIONS * 2]| std::array::from_fn(|k| [sum[k], sum[SECTIONS + k]]);
+        er.into_iter().zip(sums).map(|(er, sum)| Rated { er, dealt: by_section(sum) }).collect()
     }
 }
-fn sort_blows(f: &Fight, played: &Sections, sections: &mut [Section], blows: &mut [Vec<Blow>]) {
-    let mut known: HashMap<(usize, Hit, &[(usize, usize)]), usize> = HashMap::new();
+fn same_slot(a: &Choice, b: &Choice) -> bool {
+    a.0 == b.0 && a.1.slot() == b.1.slot()
+}
+fn sort_blows(f: &mut Fight, played: &Sections, sections: &mut [Section]) -> Vec<Vec<Blow>> {
+    let mut hits: Vec<Vec<Hit>> = Vec::new();
+    let mut known: HashMap<(usize, usize, Scaling, &[(usize, usize)]), usize> = HashMap::new();
     for landed in &f.hits {
         let row = &f.rows[landed.row];
         // An Outro's hits belong past its handoff; any other on the frame a section closes stays in it.
@@ -171,12 +165,30 @@ fn sort_blows(f: &Fight, played: &Sections, sections: &mut [Section], blows: &mu
         }
         let breaks = row.press.is(&TUNE_BREAK);
         add(&mut sections[k].by_source, if breaks { f.members.len() } else { landed.who }, 0.0);
-        let hit = Hit { paid: landed.paid, mv: landed.mv.to_bits(), scaling: landed.scaling };
-        let (paid, own) = (&f.layers.hits[landed.beside.clone()], &mut blows[landed.who]);
-        let at = *known.entry((landed.who, hit, paid)).or_insert_with(|| {
-            own.push(Blow { hit, paid: paid.to_vec(), landed: Default::default() });
-            own.len() - 1
+        let key = (landed.who, landed.paid, landed.scaling, &f.layers.hits[landed.beside.clone()]);
+        let at = *known.entry(key).or_insert_with(|| {
+            hits.push(Vec::new());
+            hits.len() - 1
         });
-        own[at].landed[k][usize::from(breaks)] += 1.0;
+        let hits = &mut hits[at];
+        let at = hits.iter().position(|hit| hit.mv == landed.mv).unwrap_or_else(|| {
+            hits.push(Hit { mv: landed.mv, landed: Vec::new() });
+            hits.len() - 1
+        });
+        let (landed, section) = (&mut hits[at].landed, if breaks { SECTIONS + k } else { k });
+        match landed.iter_mut().find(|(of, _)| *of == section) {
+            Some((_, times)) => *times += 1.0,
+            None => landed.push((section, 1.0)),
+        }
     }
+    let mut sorted: Vec<_> = known.into_iter().collect();
+    sorted.sort_unstable_by_key(|(_, at)| *at);
+    let mut blows: Vec<Vec<Blow>> = f.members.iter().map(|_| Vec::new()).collect();
+    for ((who, paid, scaling, added), at) in sorted {
+        let paid = f.members[who].paid[paid].clone();
+        let lines = |&(l, at): &(usize, usize)| (l, Lines::new(paid.row.word, &f.layers.of[l].paid[at]));
+        let added = added.iter().map(lines).collect();
+        blows[who].push(Blow::new(paid, scaling, added, std::mem::take(&mut hits[at])));
+    }
+    blows
 }

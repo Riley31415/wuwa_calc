@@ -185,4 +185,4 @@ frames, its conditions met as the fight stands then).
   not move them (the arrival takes their position)
 - where a kit can lay a Shifting (`TUNE_SHIFTABLE`), no break goes ahead of one
 - a loadout below its `times_breaks_below` sequence has its breaks planned (`solve/breakplan.rs`): how many presses that could
-  have cut into one to let pass before each, where that gains the team damage
+  have cut into one to let pass before each, where that gains the team DPS

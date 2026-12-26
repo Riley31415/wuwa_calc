@@ -123,10 +123,11 @@ impl Fight {
             }
             self.who = if on < self.team() { on } else { self.active };
             for i in 0..self.pools[on].held().len() {
-                let mut h = self.pools[on].held()[i];
+                let h = &self.pools[on].held()[i];
                 if h.phases & phase::TICK == 0 || self.layers.is_out(h.layer) {
                     continue;
                 }
+                let mut h = *h;
                 self.layer = h.layer;
                 let tick = h.gear.tick.as_ref().unwrap();
                 let owner = tick.owner.map(|r| self.member_of(r)).or((on < self.team()).then_some(on));
@@ -214,8 +215,9 @@ impl Fight {
             }
             self.who = if on < self.team() { on } else { self.active };
             for i in 0..self.pools[on].held().len() {
-                let h = self.pools[on].held()[i];
+                let h = &self.pools[on].held()[i];
                 if h.phases & phase::TICK != 0 && !self.layers.is_out(h.layer) {
+                    let h = *h;
                     self.layer = h.layer;
                     least = least.min(self.next_tick(&h).unwrap_or(NEVER));
                 }

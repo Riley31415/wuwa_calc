@@ -15,7 +15,7 @@ pub static SWAP: Action = Action {
     ..ACTION
 };
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub enum Word {
     // The resonator comes in without an Intro: whenever they do, or the first time only.
     SwapIn,
@@ -372,7 +372,7 @@ impl Default for P {
 }
 pub static WAIT: Action = Action { label: "Wait", ..ACTION };
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub enum Does {
     Press(&'static Action),
     // Picked as they are pressed: the member's dodge, jump, Intro or Tune Break that is valid there.
@@ -393,7 +393,7 @@ pub enum Visit {
     Double,
     FirstDouble,
 }
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Step {
     pub does: Does,
     pub timing: Timing,

@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::cost::Cost;
 use super::filters::{Axis, Compared, Filters};
 use super::fought::Fought;
-use super::loadout::{Loadout, Pick};
+use super::loadout::{Loadout, Pick, total};
 use super::team::{Build, Run, Scored};
 use crate::echoes::mainstats::Main;
 use crate::engine::rotation::{Rotation, playable};
@@ -35,8 +35,50 @@ pub enum Short {
     CritRate,
 }
 
-// How far a build may trail on the first rotation, and a rotation on that one's best builds, and still be searched.
-const GEAR_MARGIN: f64 = 0.03;
+// What a build always has of the stats it is held to, but for its main stats and substats.
+pub struct Bare {
+    er: f64,
+    crit_rate: f64,
+}
+impl Bare {
+    pub fn new(of: &'static Loadout, pick: Pick) -> Bare {
+        let bare = |stat| pick.bare(of, stat, |_| true);
+        Bare { er: bare(Stat::ER), crit_rate: if of.min_crit_rate > 0.0 { bare(Stat::CritRate) } else { 0.0 } }
+    }
+    fn short(&self, of: &'static Loadout, pick: Pick, need: f64) -> Option<Short> {
+        let (spread, rolls) = (pick.spread(of), pick.er_rolls_past(of, self.er, need));
+        if rolls > spread.most() {
+            return Some(Short::Energy);
+        }
+        let crit = || self.crit_rate + total(&pick.echoes(of, spread.tier(rolls)), Stat::CritRate);
+        (of.min_crit_rate > 0.0 && crit() < of.min_crit_rate).then_some(Short::CritRate)
+    }
+    // Which mainstats a member may take, and whether each leaves them short of nothing: those that give up a 3-cost to ER
+    // only as far as the others fall short.
+    pub fn offered(&self, of: &'static Loadout, pick: Pick, need: f64) -> Vec<(usize, bool)> {
+        let kit = of.kit();
+        let ers = |m: usize| kit.mainstats[m].iter().filter(|&&main| main == Main::ER3).count();
+        let fitting: Vec<usize> = of.fitting(pick.set).collect();
+        let short = |mainstat: usize| self.short(of, Pick { mainstat, ..pick }, need);
+        let falls_short = |&n: &usize| {
+            let first = fitting.iter().find(|&&m| ers(m) == n);
+            first.is_some_and(|&m| short(m) == Some(Short::Energy))
+        };
+        let allowed = if kit.fallbacks < kit.mainstats.len() { (0..2).take_while(falls_short).count() } else { 0 };
+        let offered = fitting.iter().copied().filter(|&m| m < kit.fallbacks || ers(m) <= allowed);
+        offered.map(|m| (m, short(m).is_none())).collect()
+    }
+    // The best of those that leave them short of nothing, or else the best there is.
+    pub fn best(offered: &[(usize, bool)], dealt: impl Fn(usize) -> f64) -> Option<(usize, bool)> {
+        let of = |fills: bool| {
+            let own = offered.iter().copied().filter(move |on| on.1 || !fills);
+            own.reduce(|best, on| if dealt(on.0) > dealt(best.0) { on } else { best })
+        };
+        of(true).or_else(|| of(false))
+    }
+}
+
+// How far a rotation may trail on the first one's best builds and still be searched.
 const ROTATION_MARGIN: f64 = 0.05;
 
 // Everything one team was found to do.
@@ -49,13 +91,12 @@ pub struct Search<'a> {
 }
 struct Found {
     picks: Picks,
-    damage: f64,
     dps: f64,
     fills: bool,
 }
 impl Found {
-    fn beats(&self, other: Option<&Found>, by: fn(&Found) -> f64) -> bool {
-        other.is_none_or(|o| self.fills && !o.fills || self.fills == o.fills && by(self) > by(o))
+    fn beats(&self, other: Option<&Found>) -> bool {
+        other.is_none_or(|o| self.fills && !o.fills || self.fills == o.fills && self.dps > o.dps)
     }
 }
 
@@ -115,29 +156,16 @@ impl Search<'_> {
     // What a build leaves its member short of, whatever its substats.
     pub fn short(&self, who: usize, pick: Pick, need: f64) -> Option<Short> {
         let of = self.team[who].of;
-        let (spread, rolls) = (pick.spread(of), pick.er_rolls(of, need));
-        if rolls > spread.most() {
-            return Some(Short::Energy);
-        }
-        let crit = || pick.constant(of, spread.tier(rolls), Stat::CritRate);
-        (of.min_crit_rate > 0.0 && crit() < of.min_crit_rate).then_some(Short::CritRate)
-    }
-    // Which mainstats a member may take: those that give up a 3-cost to ER only as far as the others fall short.
-    pub fn offered(&self, who: usize, pick: Pick, need: f64) -> Vec<usize> {
-        let of = self.team[who].of;
-        let kit = of.kit();
-        let ers = |m: usize| kit.mainstats[m].iter().filter(|&&main| main == Main::ER3).count();
-        let fitting: Vec<usize> = of.fitting(pick.set).collect();
-        let falls_short = |&n: &usize| {
-            let first = fitting.iter().find(|&&m| ers(m) == n);
-            first.is_some_and(|&mainstat| self.short(who, Pick { mainstat, ..pick }, need) == Some(Short::Energy))
-        };
-        let allowed = if kit.fallbacks < kit.mainstats.len() { (0..2).take_while(falls_short).count() } else { 0 };
-        fitting.iter().copied().filter(|&m| m < kit.fallbacks || ers(m) <= allowed).collect()
+        Bare::new(of, pick).short(of, pick, need)
     }
     // The mainstats a member may take, the best for the team first: ER that lands a Liberation can pay off on others.
     pub fn ranked(&self, who: usize, pick: Pick, fought: &Scored) -> Vec<usize> {
-        let mut ranked = self.offered(who, pick, fought.needs[who]);
+        let of = self.team[who].of;
+        let mut ranked: Vec<usize> = Bare::new(of, pick)
+            .offered(of, pick, fought.needs[who])
+            .into_iter()
+            .map(|(mainstat, _)| mainstat)
+            .collect();
         ranked.sort_by(|&a, &b| fought.dealt(who, b).total_cmp(&fought.dealt(who, a)));
         ranked
     }
@@ -148,10 +176,10 @@ impl Search<'_> {
             if !who.contains(&i) {
                 return pick;
             }
-            let ranked = self.ranked(i, pick, &fought);
-            let fills = |&&mainstat: &&usize| self.short(i, Pick { mainstat, ..pick }, fought.needs[i]).is_none();
-            let mainstat = ranked.iter().find(fills).or(ranked.first()).copied().unwrap_or(pick.mainstat);
-            Pick { mainstat, ..pick }
+            let of = self.team[i].of;
+            let offered = Bare::new(of, pick).offered(of, pick, fought.needs[i]);
+            let best = Bare::best(&offered, |mainstat| fought.dealt(i, mainstat));
+            Pick { mainstat: best.map_or(pick.mainstat, |(mainstat, _)| mainstat), ..pick }
         };
         Ok(picks.iter().enumerate().map(best).collect())
     }
@@ -162,10 +190,15 @@ impl Search<'_> {
         let picks = self.settled(trial, &self.everybody())?;
         let fought = self.fought(&picks)?;
         let fills = (0..picks.len()).all(|i| self.short(i, picks[i], fought.needs[i]).is_none());
-        let damage = fought.damage_on(&picks);
-        Ok(Found { picks, damage, dps: damage / fought.seconds, fills })
+        let dps = fought.dps_on(&picks);
+        Ok(Found { picks, dps, fills })
     }
 
+    pub fn goes_together(&self, team: &[Build]) -> bool {
+        playable(
+            &team.iter().map(|(of, p)| &of.kit().sets[p.set].rotations[p.sequence][p.rotation]).collect::<Vec<_>>(),
+        )
+    }
     // Every way to put the members' rotations together that can be played.
     pub fn rotations(&self, picks: &[Pick]) -> Vec<Vec<usize>> {
         let lists: Vec<&'static Vec<Rotation>> =
@@ -174,16 +207,16 @@ impl Search<'_> {
         all.retain(|one| playable(&one.iter().zip(&lists).map(|(&k, list)| &list[k]).collect::<Vec<_>>()));
         all
     }
-    // Each rotation on the best gear of its own, then the best of those by DPS, as damage a rotation only favours the
-    // longer one. Gear ranks nearly alike on every rotation: the first tries it all, the others what came close on it.
+    // Each rotation on the best gear of its own, then the best of those. Gear ranks nearly alike on every rotation, so the
+    // others try it in the order of the first.
     pub fn best_gear(&mut self, trials: Vec<Picks>) -> Tried<Picks> {
         self.expect_trials(&trials);
         let mut best: Option<Found> = None;
-        let mut ranked: Option<Vec<(Picks, f64)>> = None;
+        let mut ranked: Option<Vec<Picks>> = None;
         let mut failed = None;
         for rotations in self.rotations(&trials[0]) {
             match self.best_on(&rotations, &trials, &mut ranked, best.as_ref()) {
-                Ok(own) if own.beats(best.as_ref(), |f| f.dps) => best = Some(own),
+                Ok(own) if own.beats(best.as_ref()) => best = Some(own),
                 Ok(_) => {}
                 Err(why) => failed = failed.or(Some(why)),
             }
@@ -196,7 +229,7 @@ impl Search<'_> {
         &mut self,
         rotations: &[usize],
         trials: &[Picks],
-        ranked: &mut Option<Vec<(Picks, f64)>>,
+        ranked: &mut Option<Vec<Picks>>,
         best: Option<&Found>,
     ) -> Tried<Found> {
         let Some(ranked) = ranked else {
@@ -204,18 +237,14 @@ impl Search<'_> {
             for trial in trials {
                 tried.push((trial.clone(), self.found(&with_rotations(trial, rotations))?));
             }
-            tried.sort_by(|(_, a), (_, b)| b.fills.cmp(&a.fills).then(b.damage.total_cmp(&a.damage)));
-            *ranked = Some(tried.iter().map(|(trial, found)| (trial.clone(), found.damage)).collect());
+            tried.sort_by(|(_, a), (_, b)| b.fills.cmp(&a.fills).then(b.dps.total_cmp(&a.dps)));
+            *ranked = Some(tried.iter().map(|(trial, _)| trial.clone()).collect());
             return Ok(tried.swap_remove(0).1);
         };
-        let enough = ranked[0].1 * (1.0 - GEAR_MARGIN);
         let mut own: Option<Found> = None;
-        for (trial, first) in ranked {
-            if *first < enough && own.as_ref().is_some_and(|own| own.fills) {
-                continue;
-            }
+        for trial in ranked {
             let found = self.found(&with_rotations(trial, rotations))?;
-            if found.beats(own.as_ref(), |f| f.damage) {
+            if found.beats(own.as_ref()) {
                 own = Some(found);
             }
             let dps = own.as_ref().map_or(0.0, |own| own.dps);
@@ -263,7 +292,7 @@ impl Search<'_> {
         for trials in self.trials() {
             let picks = self.best_gear(trials)?;
             let found = self.found(&picks)?;
-            if found.beats(best.as_ref(), |f| f.damage) {
+            if found.beats(best.as_ref()) {
                 best = Some(found);
             }
         }

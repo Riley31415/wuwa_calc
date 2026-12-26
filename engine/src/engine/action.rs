@@ -80,10 +80,23 @@ pub struct Blocks {
 }
 pub const BLOCKS: Blocks = Blocks { swap: None, morph: None, arrival: None, input: None, dodge: None };
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub enum Need {
     Least(Kind, f64),
     Most(Kind, f64),
+}
+impl Need {
+    pub fn bar(self) -> Kind {
+        match self {
+            Need::Least(bar, _) | Need::Most(bar, _) => bar,
+        }
+    }
+    pub fn is_met(self, has: f64) -> bool {
+        match self {
+            Need::Least(_, n) => has >= n,
+            Need::Most(_, n) => has <= n,
+        }
+    }
 }
 
 // Presses that name one spend it together. `upgrade`: while this is held, these frames and charges instead.
@@ -294,6 +307,16 @@ pub struct Shot {
     pub every_hit: Option<Hook>,
 }
 
+impl PartialEq for Action {
+    fn eq(&self, other: &Action) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+impl PartialEq for Press {
+    fn eq(&self, other: &Press) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
 // An action worked out for the fight: the data, and the kit's words over it.
 pub struct Press {
     pub action: &'static Action,

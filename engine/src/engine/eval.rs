@@ -152,7 +152,7 @@ impl Fight {
             let h = self.hooks[i];
             self.take_up(&h);
             if h.layer == FIGHT {
-                self.gear.pay(self, &mut row);
+                self.pay_fight(&mut row);
                 self.trace_lines(&mut row, None);
             } else {
                 self.pay_beside();
@@ -164,7 +164,8 @@ impl Fight {
                 let h = self.hooks[i];
                 self.take_up(&h);
                 for convert in h.gear.converts.iter().filter(|c| c.late == late) {
-                    let stacks = self.convert_stacks(convert);
+                    let stacks =
+                        if h.layer == FIGHT { self.converts_fight(convert) } else { self.convert_stacks(convert) };
                     if stacks == 0.0 {
                         continue;
                     }
@@ -185,7 +186,7 @@ impl Fight {
         row
     }
     // How many times over it pays the running hit.
-    fn convert_stacks(&self, convert: &Convert) -> f64 {
+    pub(super) fn convert_stacks(&self, convert: &Convert) -> f64 {
         if !convert.when.met(self) {
             return 0.0;
         }
@@ -349,6 +350,8 @@ impl Fight {
         if scaling != Scaling::None && motion_value(mv, &row) != 0.0 {
             let paid = self.keep(row);
             self.hits.push(Landed { at: out.at, row: self.row, who: self.who, mv, scaling, paid, beside });
+        } else if scaling != Scaling::None {
+            self.meet_makers(beside);
         }
         if casts && self.casting(Cast::Outro) {
             self.active = self.next;

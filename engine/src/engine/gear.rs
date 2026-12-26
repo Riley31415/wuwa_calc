@@ -168,9 +168,20 @@ pub const CONVERT: Convert = Convert {
 };
 impl Convert {
     pub fn pay(&self, stacks: f64, row: &mut Row) {
-        let past = (row.read(self.from) - self.over).max(0.0);
-        let steps = if self.step > 0.0 { floored(past / self.step) } else { past };
-        row.add(self.to.0, (self.per * steps).min(self.most) * stacks, self.to.1);
+        row.add(self.to.0, self.given(row.read(self.from)) * stacks, self.to.1);
+    }
+    // What one stack makes of so much of its stat.
+    pub fn given(&self, from: f64) -> f64 {
+        self.made(self.steps(from))
+    }
+    #[inline]
+    pub fn steps(&self, from: f64) -> f64 {
+        let past = (from - self.over).max(0.0);
+        if self.step > 0.0 { floored(past / self.step) } else { past }
+    }
+    #[inline]
+    pub fn made(&self, steps: f64) -> f64 {
+        (self.per * steps).min(self.most)
     }
 }
 
@@ -272,6 +283,11 @@ pub struct Gear {
     pub barred_by: Option<G>,
     pub tick: Option<Tick>,
     pub id: Id,
+}
+impl PartialEq for Gear {
+    fn eq(&self, other: &Gear) -> bool {
+        std::ptr::eq(self, other)
+    }
 }
 pub const BUFF: Gear = Gear {
     name: "",
@@ -533,6 +549,11 @@ impl Pool {
     // As a layer sees it: the fight's, or its own.
     pub fn find(&self, gear: G, layer: usize) -> Option<&Held> {
         let own = || if layer == FIGHT { None } else { self.place(gear, layer) };
+        self.place(gear, FIGHT).or_else(own).map(|at| &self.held[at])
+    }
+    // As it would be with all of these layers in the fight.
+    pub fn find_with(&self, gear: G, layers: &[usize]) -> Option<&Held> {
+        let own = || layers.iter().find_map(|&l| self.place(gear, l));
         self.place(gear, FIGHT).or_else(own).map(|at| &self.held[at])
     }
     pub fn has(&self, gear: G) -> bool {

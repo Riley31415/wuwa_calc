@@ -41,7 +41,8 @@ fn any_team(dice: &mut Dice) -> Vec<Build> {
     }
     team
 }
-// On another mainstat, weapon and sonatas, each that goes with the same main echo.
+// On another mainstat, weapon, Matrix and sonatas, and at another sequence: each that goes with the same main echo and
+// rotation.
 fn worn_otherwise(dice: &mut Dice, team: &[Build]) -> Vec<Build> {
     let mut other = |&(of, pick): &Build| {
         let same_echo = |&set: &usize| std::ptr::eq(of.sets[set].mainslot, of.sets[pick.set].mainslot);
@@ -49,7 +50,16 @@ fn worn_otherwise(dice: &mut Dice, team: &[Build]) -> Vec<Build> {
         let (set, weapon) = (sets[dice.below(sets.len())], dice.below(of.weapons.len()));
         let mains: Vec<usize> = of.fitting(set).collect();
         let (refinement, mainstat) = (dice.below(of.weapons[weapon].len()), mains[dice.below(mains.len())]);
-        (of, Pick { weapon, refinement, set, mainstat, ..pick })
+        let written = &of.kit().written;
+        let number = written[pick.sequence][pick.rotation];
+        let same_rotation = |sequence: usize| {
+            let rotation = written[sequence].iter().position(|&other| other == number);
+            rotation.map(|rotation| (sequence, rotation))
+        };
+        let levels: Vec<(usize, usize)> = (0..written.len()).filter_map(same_rotation).collect();
+        let (sequence, rotation) = levels[dice.below(levels.len())];
+        let matrix = of.resonator.matrix.is_some() && dice.below(2) == 0;
+        (of, Pick { weapon, refinement, set, mainstat, sequence, rotation, matrix, ..pick })
     };
     team.iter().map(&mut other).collect()
 }

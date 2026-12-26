@@ -8,17 +8,17 @@ in `engine/`:
 
 | path | what it holds |
 | --- | --- |
-| `src/engine/` | the simulation, one file by subject: what a kit declares (`action.rs`, `gear.rs`, `resonator.rs`, `rotation.rs`), the game's own rules (`mechanics.rs`), the fight and its clock (`fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs`), the damage math (`eval.rs`, `stats.rs`) and its record (`trace.rs`) |
+| `src/engine/` | the simulation, one file by subject: what a kit declares (`action.rs`, `gear.rs`, `resonator.rs`, `rotation.rs`), the game's own rules (`mechanics.rs`), the fight and its clock (`fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs`), the damage math (`eval.rs`, `stats.rs`, and `columns.rs` for many main stats at once) and its record (`trace.rs`), and the gear a fight is played beside (`layers.rs`) |
 | `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team, and `shared.rs` has what several kits do alike |
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
-| `src/solve/` | the build search, and the team run it scores |
+| `src/solve/` | the build search (`search.rs`, `rows.rs`), a team's best build at every price (`every.rs`, `dealt.rs`), the fights a team was played in (`fought.rs`), and what one of them scores (`play.rs`, `blow.rs`, `outfits.rs`, `team.rs`) |
 | `build.rs` | turns `import/actions/` and `import/buffs/` into tables at compile time; a kit names their rows with `play(M1310, "...")` and `buff(B1310, "...")` |
 | `src/buffs.rs` | what a kit takes from `import/buffs/` (# buffs) |
 | `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/` (# gear), and what each resonator is from `import/resonators.json` (# resonators) |
 | `src/site/` | what a page asks and is answered: solves, a traced fight, the catalog; the precompute and the `kits` command |
 | `src/wasm.rs` | the functions the WASM exports |
 | `src/main.rs` | the command line below |
-| `tests/` | every test, as one inside `src/` is not run: team and loadout lists that hold together, `import/gear/` read whole, and rated main stats against their own fights |
+| `tests/` | every test, as one inside `src/` is not run: team and loadout lists that hold together, `import/gear/` read whole, builds scored from a shared fight against their own, and the best build at a price against every build tried by hand |
 
 # resonators
 - `import/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
@@ -110,8 +110,7 @@ WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it
 `answer()` its address. the page provides `progress(share)` and `panicked(address, length)` in a module named `page`.
 
 # how it is built
-- one fight rates every ER tier and main stat of a build: nothing in a fight depends on them. what they have a part in
-  is settled after it (`Fight::converted`, `Regen::need`), and a second fight plays only to be shown
+- one fight scores every build that goes the same way (# shared fights), and a second one plays only to be shown
 - a stat that turns into another is data, a `Convert` on the gear, not a hook
 - the order everybody takes the field in is a list worked out before the fight (`round` in `schedule.rs`): who, whether
   it is their pre-visit, and whether the rotation closes with it. `Fight::next` is who comes in after
@@ -120,6 +119,38 @@ WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it
 - everything given to a bar is a list of `(Kind, amount)`: a cast's, a bullet's and a `Change`'s alike
 - an enum that can be left out has a value for it (`Position::Any`, `Trigger::Never`, `Kind::None`), and a priority of 0
   is none. on a bullet the tag `ANY` takes its action's, `NONE` has none
+
+# shared fights
+- main stats, substats and ER tiers never change a fight: each is rated after it (`Play::scored`, `Regen::need`)
+- weapons, sonatas, sequence nodes and the Matrix often don't either. where the builds to come differ in one
+  (`Fought::expect`), each is a layer: its gear runs beside the fight, reading it, and what it pays a hit, its Concerto
+  and its Energy are kept apart (`engine/layers.rs`). a build is then the fight plus its own layers
+- where the fight's own gear reads a node (`is_held`, a `Change`'s or a `Convert`'s `when`), it is asked again with that
+  node in it, and what it does otherwise goes to the node's layer (`Layers::apart`)
+- a layer that would change the fight, or have to do with another layer, is marked (`Layers::meet`): it would move a
+  cooldown or a Forte bar, make a hit, or both hold the same buff. a build that wears one gets a fight with that gear in
+  it, and so on until nothing it wears is marked
+- Concerto marks nothing. the fight goes by the Concerto of the build it was played for (`Layers::lead`), and wherever
+  other layers would have answered a `Need` otherwise, it keeps a `Check`. a build shares the fight if it answers all of
+  them alike, so the refinements of a weapon that gives Concerto mostly share one
+- so anything new on `Fight` that changes how it goes has to ask `is_beside()` first, and anything that reads what gear
+  put up has to go through `seen`, `gained_of` or `bar_meets`
+- main echoes, rotations and the holds of a planned Tune Break always have fights of their own. two sequences with the
+  same rotation written out share its number (`Kit::written`), and so its fights
+- a member's score is kept by their own build and the layers that reach their hits or Energy, so it is worked out once
+  however the others are built. what a hit deals is kept past the fight too, by all that pays it (`Averages`)
+
+# every price
+`every` (`solve/every.rs`) gives a team's best build at every price at once: each member at any sequence, with no
+signature or one at any rank, with the Matrix or without. nothing uses it yet but `tests/every.rs`.
+- it takes the builds in groups, not one by one: those on the same rotations, main echoes and Tune Break holds play one
+  fight, and those that go another way are split off into groups with fights of their own
+- in a fight, a member's damage is worked out once for each way they are dressed and each way the others' gear reaches
+  them (`Dealt`). a team's is then a sum of three numbers
+- it looks at every set and rotation at a price. `Search::best` drops a rotation that trails by `ROTATION_MARGIN`, so it
+  can only find the same or less
+- all 1378 teams have 124,021,800 prices, 90,572,832 without the Matrix. a team takes about 9 s of one core, for 590
+  fights. slowest are those whose nodes really change the fight, and Jingran's, who has 48 main stats to choose from
 
 # what is switched off
 rules of the game that are written but off: each has a switch in `rules`, in `engine/mod.rs`. switching them off changed no result in the best builds of every team at S0R1 and

@@ -275,7 +275,7 @@ static BREAK_QUEUED: Gear = BUFF;
 // Where a kit can lay a Shifting, no break goes ahead of one.
 pub static TUNE_SHIFTABLE: Gear = BUFF;
 // A plan for the fight's breaks: how many presses that could have cut into one to let pass before each.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Placed {
     pub holds: Vec<usize>,
     pub at: Vec<i32>,

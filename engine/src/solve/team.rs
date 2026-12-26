@@ -1,7 +1,9 @@
 use std::rc::Rc;
 
+use super::blow::Averages;
 use super::breakplan::break_plan;
-use super::loadout::{Loadout, Pick, Slot, Worn};
+use super::fought::Fought;
+use super::loadout::{Loadout, Pick, Slot, Worn, total};
 use super::play::Play;
 use crate::engine::fight::{Fight, Member};
 use crate::engine::mechanics::{BASE_RESISTANCE, Placed, TUNE_BREAK_ENEMY};
@@ -42,8 +44,9 @@ impl Scored {
     pub fn dealt(&self, who: usize, mainstat: usize) -> f64 {
         self.rated[who][mainstat].dealt.iter().flatten().sum()
     }
-    pub fn damage_on(&self, picks: &[Pick]) -> f64 {
-        picks.iter().enumerate().map(|(who, pick)| self.dealt(who, pick.mainstat)).sum()
+    pub fn dps_on(&self, picks: &[Pick]) -> f64 {
+        let dealt = picks.iter().enumerate().map(|(who, pick)| self.dealt(who, pick.mainstat));
+        dealt.sum::<f64>() / self.seconds
     }
     // Every hit deals a whole number, so the sums are exact.
     pub fn on(&self, picks: &[Pick]) -> Run {
@@ -96,13 +99,17 @@ pub type Build = (&'static Loadout, Pick);
 // Who wears it.
 pub type Choice = (usize, Worn);
 pub fn choices(team: &[Build]) -> Vec<Choice> {
-    let worn = |(who, (_, pick)): (usize, &Build)| pick.choices().map(|worn| (who, worn));
+    let worn = |(who, &(of, pick)): (usize, &Build)| pick.choices(of).map(move |worn| (who, worn));
     team.iter().enumerate().flat_map(worn).collect()
+}
+
+pub fn averages(team: &[Build]) -> Vec<Averages> {
+    team.iter().map(|_| Averages::default()).collect()
 }
 
 // Plays a team's rotations, on the fewest ER substats that keep every Liberation on time.
 pub fn run_team(team: &[Build], logged: bool) -> Result<Run, String> {
-    Fights { holds: break_plan(team).as_deref(), logged, ..Fights::default() }.run(team)
+    Fights { holds: break_plan(team, &mut Fought::default()).as_deref(), logged, ..Fights::default() }.run(team)
 }
 #[derive(Default, Clone, Copy)]
 pub struct Fights<'a> {
@@ -121,15 +128,21 @@ pub struct Echoes {
     spare: f64,
 }
 pub fn echoes(&(of, pick): &Build, need: f64) -> Echoes {
-    let tier = pick.spread(of).tier(pick.er_rolls(of, need));
-    let er = pick.constant(of, tier, ER);
+    echoes_past(&(of, pick), pick.bare(of, ER, |_| true), need)
+}
+// `bare`: their ER without these.
+pub fn echoes_past(&(of, pick): &Build, bare: f64, need: f64) -> Echoes {
+    let tier = pick.spread(of).tier(pick.er_rolls_past(of, bare, need));
+    let lines = pick.echoes(of, tier);
+    let er = bare + total(&lines, ER);
     let spare = if need == 0.0 { 0.0 } else { (er - need.max(of.min_er) - 1e-6).max(0.0) };
-    Echoes { tier, lines: pick.echoes(of, tier), er, spare }
+    Echoes { tier, lines, er, spare }
 }
 impl Fights<'_> {
     pub fn run(self, team: &[Build]) -> Result<Run, String> {
+        let mut averages = averages(team);
         let mut play = self.play(team, &[]);
-        let scored = play.scored(team, &[])?;
+        let scored = play.scored(team, &[], &mut averages)?;
         let mut run = scored.on(&team.iter().map(|(_, pick)| *pick).collect::<Vec<_>>());
         run.placed = play.placed;
         if self.logged || self.traced {
@@ -174,19 +187,19 @@ impl Fights<'_> {
             f.trace = Some(Box::new(Trace::new(worn.collect())));
         }
         for (who, &(of, pick)) in team.iter().enumerate() {
-            let mut last = Slot::Kit;
-            for (slot, gear) in pick.gear(of) {
+            for (slot, gear) in pick.slots(of) {
                 if !is_beside(who, slot) {
-                    f.equip(who, gear);
-                } else if slot != last {
-                    let here = |(_, (on, worn)): &(usize, &Choice)| *on == who && worn.slot() == slot;
-                    for (at, (_, worn)) in beside.iter().enumerate().filter(here) {
-                        worn.gear(of).into_iter().for_each(|gear| f.equip_beside(at + 1, who, gear));
-                    }
+                    gear.into_iter().for_each(|gear| f.equip(who, gear));
+                    continue;
                 }
-                last = slot;
+                let here = |(_, (on, worn)): &(usize, &Choice)| *on == who && worn.slot() == slot;
+                for (at, (_, worn)) in beside.iter().enumerate().filter(here) {
+                    worn.gear(of).into_iter().for_each(|gear| f.equip_beside(at + 1, who, gear));
+                }
             }
         }
+        let worn = choices(team);
+        f.layers.lead = (1..=beside.len()).filter(|&l| worn.contains(&beside[l - 1])).collect();
         f.equip(f.enemy(), &TUNE_BREAK_ENEMY);
         f.equip(f.enemy(), &BASE_RESISTANCE);
         f

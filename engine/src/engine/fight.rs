@@ -25,7 +25,7 @@ pub enum Part {
     End,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub enum Reason {
     NoSwap,
     SwapCooldown,
@@ -35,7 +35,7 @@ pub enum Reason {
     Hit(P),
     Named(&'static str),
 }
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Wait {
     pub frames: i32,
     pub why: Reason,
@@ -406,6 +406,10 @@ impl Fight {
 
     fn seen(&self, on: usize, gear: G) -> Option<&Held> {
         if self.pools[on].is_beside(gear) {
+            if let Some(asked) = &self.layers.asked {
+                asked.borrow_mut().extend(self.pools[on].beside(gear));
+                return self.pools[on].find_with(gear, &self.layers.with);
+            }
             self.meet_holders(on, gear);
         }
         self.pools[on].find(gear, self.layer)
@@ -639,29 +643,37 @@ impl Fight {
 
     pub fn change(&mut self, changes: &[Change]) {
         for c in changes {
-            if !c.when.met(self) {
-                continue;
+            let (here, beside) = self.layers_where(&c.when);
+            if here {
+                self.change_by(c);
             }
-            for &Stacks { gear, n, on } in c.takes {
-                let on = self.holder(on);
-                if n == 0 { self.revoke_on(on, gear) } else { self.remove_on(on, gear, n) }
+            for layer in beside {
+                self.layer = layer;
+                self.change_by(c);
+                self.layer = FIGHT;
             }
-            for given @ &Stacks { gear, on, .. } in c.gives {
-                let n = given.given(&c.when, self);
-                match on {
-                    Holder::Next | Holder::Qte | Holder::QteTeam => {
-                        self.attribute(gear);
-                        self.handed.extend((0..n).map(|_| (on, gear, self.layer)));
-                    }
-                    _ => self.apply_on(self.holder(on), gear, n),
+        }
+    }
+    fn change_by(&mut self, c: &Change) {
+        for &Stacks { gear, n, on } in c.takes {
+            let on = self.holder(on);
+            if n == 0 { self.revoke_on(on, gear) } else { self.remove_on(on, gear, n) }
+        }
+        for given @ &Stacks { gear, on, .. } in c.gives {
+            let n = given.given(&c.when, self);
+            match on {
+                Holder::Next | Holder::Qte | Holder::QteTeam => {
+                    self.attribute(gear);
+                    self.handed.extend((0..n).map(|_| (on, gear, self.layer)));
                 }
+                _ => self.apply_on(self.holder(on), gear, n),
             }
-            if !c.gains.is_empty() {
-                self.gain(c.gains);
-            }
-            for action in c.plays {
-                self.queue(action);
-            }
+        }
+        if !c.gains.is_empty() {
+            self.gain(c.gains);
+        }
+        for action in c.plays {
+            self.queue(action);
         }
     }
     fn holder(&self, on: Holder) -> usize {

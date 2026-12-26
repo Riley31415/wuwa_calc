@@ -1,4 +1,4 @@
-use super::action::{Action, NEVER, Need, P, Recharge};
+use super::action::{Action, NEVER, P, Recharge};
 use super::fight::{Fight, Member};
 use super::frames::Kind;
 use super::gear::{G, Holder};
@@ -56,10 +56,7 @@ impl Fight {
         let coming = |g: G| p.cast == Cast::Intro && self.is_handed(Holder::Next, g);
         let met = a.holds.iter().all(|g| held(g) || coming(g))
             && !a.lacks.iter().any(|g| held(g))
-            && p.needs.iter().all(|need| match *need {
-                Need::Least(bar, n) => self.bar_meets(who, bar, |has| has >= n),
-                Need::Most(bar, n) => self.bar_meets(who, bar, |has| has <= n),
-            });
+            && p.needs.iter().all(|&need| self.bar_meets(who, need));
         if met { Verdict::Met } else { Verdict::Unmet }
     }
     // Whether the input gives this press there, and not one above it.

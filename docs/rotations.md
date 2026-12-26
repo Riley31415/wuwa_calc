@@ -46,9 +46,9 @@ stretches are `Vec<Word>`s joined with `.concat()`
 - `rotations: |sequence| vec![...]` gives every rotation there is to pick from at a sequence, none where it can't be played
   there. two ways of playing one build are two rotations of one loadout, never two loadouts
 - the solver picks one per team (`Search::best_gear()` in `solve/search.rs`): each combination of the members' options is
-  scored on the best gear of its own, by the damage of its fight, and the winner fills everyone's Energy bar first, then has
-  the most DPS (damage per rotation only favours the longer one). the first combination tries all gear; the others try what
-  came within `GEAR_MARGIN` on it, more only until everyone's Energy fills, and stop once `ROTATION_MARGIN` behind
+  scored on the best gear of its own, and the winner fills everyone's Energy bar first, then has the most DPS, as gear does
+  (damage only favours the longer fight). every combination tries all gear, in the order it ranked on the first, and
+  stops once `ROTATION_MARGIN` behind
 - an option that stops the fight or has no chain for its slot is skipped in that team, so an option may be written for some
   teams only. one that can stop it needs a sibling that never does (Lucielle's S3 opener beside her base rotation)
 - a compared row on other sequences than the team's own searches again at them, on the team's own weapons; every other

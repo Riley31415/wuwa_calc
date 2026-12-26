@@ -264,14 +264,14 @@ impl Rows<'_, '_> {
             }
             let home = out[who];
             let incumbent = self.settled(&out)?;
-            let mut most = self.search.fought(&incumbent)?.damage_on(&incumbent);
+            let mut most = self.search.fought(&incumbent)?.dps_on(&incumbent);
             let mut winner = home;
             for set in sets.into_iter().filter(|&set| set != home.set) {
                 let trial = replaced(&out, who, fitted(self.search.team[who].of, Pick { set, ..home }));
                 let trial = self.settled(&trial)?;
-                let damage = self.search.fought(&trial)?.damage_on(&trial);
-                if damage > most {
-                    (most, winner) = (damage, trial[who]);
+                let dps = self.search.fought(&trial)?.dps_on(&trial);
+                if dps > most {
+                    (most, winner) = (dps, trial[who]);
                 }
                 self.hidden.push(trial);
             }

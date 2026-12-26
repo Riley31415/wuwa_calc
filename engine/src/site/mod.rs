@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::solve::breakplan::break_plan;
 use crate::solve::filters::Filters;
+use crate::solve::fought::Fought;
 use crate::solve::rows;
 use crate::solve::search::{Picks, Search, Team};
 use crate::solve::team::Fights;
@@ -48,7 +49,7 @@ pub fn solve(asked: &str, progress: &mut dyn FnMut(f64)) -> String {
 fn traced(team: &Team, picks: Picks) -> request::Asked<Value> {
     let search = Search::new(team, &Filters::default());
     let builds = search.builds(&picks);
-    let holds = break_plan(&builds);
+    let holds = break_plan(&builds, &mut Fought::default());
     let run = Fights { holds: holds.as_deref(), traced: true, ..Fights::default() }.run(&builds)?;
     let mut answer = report::report(&run, &builds);
     answer["score"] = pack::packed_row(team, &scored::row(&search, Ok(run), picks));

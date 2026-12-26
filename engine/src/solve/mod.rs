@@ -1,9 +1,14 @@
+pub mod blow;
 pub mod breakplan;
 pub mod cost;
+pub mod dealt;
+pub mod every;
 pub mod filters;
 pub mod fought;
 pub mod loadout;
+pub mod outfits;
 pub mod play;
+pub mod print;
 pub mod rows;
 pub mod search;
 pub mod team;
