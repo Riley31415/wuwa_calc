@@ -2,13 +2,18 @@ use std::collections::{BTreeMap, HashMap};
 
 use super::breakplan::{Holds, break_plan, is_planned};
 use super::dealt::{Dealt, Own, Workings};
+use super::forecast::{Asked, Forecast, Worn};
 use super::fought::Fought;
-use super::loadout::{Loadout, Pick};
+use super::loadout::Pick;
 use super::play::Play;
 use super::search::{Bare, Search, fitted, product, standard_weapon};
 use super::team::{Build, Choice, Fights};
-use super::trial::Trial;
 use crate::engine::layers::{Check, FIGHT};
+
+// How far below the best known at a price, of its logarithm, a team may be forecast and still be played.
+const MARGIN: f64 = 0.01;
+// Which part of those that are worth playing go before the forecast is made again.
+const BATCH: usize = 8;
 
 // What one member costs: a sequence, a weapon rank with 0 for no signature, and the Matrix.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -55,6 +60,16 @@ struct Dressed {
 }
 // Some of each member's, all of which go the same way as far as is known.
 type Group = Vec<Vec<usize>>;
+// A group with no fight yet.
+struct Waiting {
+    holds: Option<Holds>,
+    group: Group,
+    // Those of it the forecast goes by.
+    asked: Asked,
+    // How much of it the forecast had not seen when it was last asked.
+    unseen: usize,
+    hope: f64,
+}
 // Which of a member's go the same way beside a fight, whatever the others wear.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Class {
@@ -133,7 +148,9 @@ struct Solver<'a, 'b> {
     dressed: Vec<Vec<Dressed>>,
     workings: Vec<Workings>,
     best: Vec<Option<Found>>,
-    trial: Trial,
+    // The logarithm of the DPS of each that leaves nobody short.
+    tops: Vec<f64>,
+    forecast: Forecast,
 }
 
 pub fn every(search: &Search) -> Every {
@@ -150,10 +167,12 @@ pub fn every(search: &Search) -> Every {
         .collect();
     let dressed: Vec<Vec<Dressed>> = (0..search.team.len()).map(|who| dress(search, who, &prices[who])).collect();
     let best = vec![None; prices.iter().map(Vec::len).product()];
+    let tops = vec![f64::NEG_INFINITY; best.len()];
     let workings = search.team.iter().map(|_| Workings::default()).collect();
-    let team: Vec<&'static Loadout> = search.team.iter().map(|m| m.of).collect();
-    let trial = Trial::new(&team, &prices);
-    let mut solver = Solver { search, prices, dressed, workings, best, trial };
+    let ways = |all: &Vec<Dressed>| all.iter().map(|on| on.way + 1).max().unwrap_or(0);
+    let counts: Vec<Worn> = dressed.iter().zip(&prices).map(|(all, prices)| [ways(all), prices.len()]).collect();
+    let forecast = Forecast::new(&counts);
+    let mut solver = Solver { search, prices, dressed, workings, best, tops, forecast };
     solver.solve();
     let picks = |found: Found| {
         let pick = |(all, (at, mainstat, _)): (&Vec<Dressed>, (u32, u32, f64))| Pick {
@@ -199,58 +218,57 @@ impl Solver<'_, '_> {
         let first = |(who, own): (usize, &Vec<usize>)| (self.search.team[who].of, self.dressed[who][own[0]].pick);
         group.iter().enumerate().map(first).collect()
     }
-    // Whatever shares a fight with a build at a price that is tried, then all the others that came close there.
+    // First whatever shows the most of what no fight has shown yet, until there is nothing left the forecast can't tell.
+    // Then what it says may come close to the best at some price, the closest first.
     fn solve(&mut self) {
         let mut plans = Fought::default();
         let all: Group = self.dressed.iter().map(|all| (0..all.len()).collect()).collect();
-        let (mut next, mut later) = (Vec::new(), Vec::new());
+        let mut waiting: Vec<Waiting> = Vec::new();
         for group in product(&self.by_rotation(&all)) {
             if self.search.goes_together(&self.first(&group)) {
-                next.extend(self.by_plan(group, &mut plans));
+                let planned = self.by_plan(group, &mut plans);
+                waiting.extend(planned.into_iter().map(|(holds, group)| self.waiting(holds, group)));
             }
         }
-        while let Some((holds, group)) = next.pop() {
-            if self.is_tried(&group) {
-                let rest = self.play(&group, holds.as_deref());
-                next.extend(rest.into_iter().map(|group| (holds.clone(), group)));
-            } else {
-                later.push((holds, group));
+        loop {
+            while let Some(at) =
+                (0..waiting.len()).max_by_key(|&at| waiting[at].unseen).filter(|&at| waiting[at].unseen > 0)
+            {
+                // It only ever gets less, so the one that still has as much as it had is the first.
+                let unseen = self.forecast.unseen(&waiting[at].asked);
+                if unseen == waiting[at].unseen {
+                    let one = waiting.swap_remove(at);
+                    waiting.extend(self.play(&one));
+                } else {
+                    waiting[at].unseen = unseen;
+                }
             }
-        }
-        let close = self.trial.close();
-        while let Some((holds, group)) = later.pop() {
-            let group = self.close(group, &close);
-            if group.iter().all(|own| !own.is_empty()) {
-                let rest = self.play(&group, holds.as_deref());
-                later.extend(rest.into_iter().map(|group| (holds.clone(), group)));
+            self.forecast.fit();
+            waiting.iter_mut().for_each(|one| one.hope = self.forecast.above(&one.asked, &self.tops));
+            waiting.sort_by(|a, b| b.hope.total_cmp(&a.hope));
+            let worth = waiting.partition_point(|one| one.hope >= -MARGIN);
+            if worth == 0 {
+                return;
+            }
+            for one in waiting.drain(..worth.div_ceil(BATCH)).collect::<Vec<_>>() {
+                waiting.extend(self.play(&one));
             }
         }
     }
-    fn is_tried(&self, group: &Group) -> bool {
-        let has =
-            |(who, own): (usize, &Vec<usize>)| own.iter().any(|&at| self.trial.has(who, self.dressed[who][at].price));
-        group.iter().enumerate().all(has)
+    fn waiting(&self, holds: Option<Holds>, group: Group) -> Waiting {
+        let ends = group.iter().enumerate().map(|(who, own)| {
+            let worn = |at: usize| [self.dressed[who][at].way, self.dressed[who][at].price];
+            self.ends(who, own).into_iter().map(worn).collect()
+        });
+        let asked = self.forecast.ask(&ends.collect::<Vec<_>>());
+        Waiting { holds, asked, group, unseen: usize::MAX, hope: f64::INFINITY }
     }
-    // The number of a team of ways.
-    fn ways(&self, ways: impl Iterator<Item = usize>) -> usize {
-        let count = |who: usize| self.dressed[who].iter().map(|on| on.way + 1).max().unwrap_or(1);
-        ways.enumerate().fold(0, |at, (who, way)| at * count(who) + way)
-    }
-    // Those that are part of a team that came close, or of one that wasn't tried.
-    fn close(&self, group: Group, close: &HashMap<usize, bool>) -> Group {
-        let ways = |(who, own): (usize, &Vec<usize>)| {
-            let mut ways: Vec<usize> = own.iter().map(|&at| self.dressed[who][at].way).collect();
-            ways.sort_unstable();
-            ways.dedup();
-            ways
-        };
-        let teams = product(&group.iter().enumerate().map(ways).collect::<Vec<_>>());
-        let is_close = |team: &&Vec<usize>| close.get(&self.ways(team.iter().copied())) != Some(&false);
-        let teams: Vec<&Vec<usize>> = teams.iter().filter(is_close).collect();
-        let own = |(who, own): (usize, Vec<usize>)| {
-            own.into_iter().filter(|&at| teams.iter().any(|team| team[who] == self.dressed[who][at].way)).collect()
-        };
-        group.into_iter().enumerate().map(own).collect()
+    // Those of a member's that the forecast goes by: without a signature and with the best, if there are any.
+    fn ends(&self, who: usize, own: &[usize]) -> Vec<usize> {
+        let top = self.search.team[who].of.weapons[0].len();
+        let is_end = |at: &usize| [0, top].contains(&self.prices[who][self.dressed[who][*at].price].rank);
+        let ends: Vec<usize> = own.iter().copied().filter(is_end).collect();
+        if ends.is_empty() { own.to_vec() } else { ends }
     }
     // Each member's, those on one rotation and main echo together.
     fn by_rotation(&self, all: &Group) -> Vec<Group> {
@@ -283,7 +301,8 @@ impl Solver<'_, '_> {
         merged(groups.into_iter().map(plan).collect())
     }
     // One fight for as many of them as go the same way: the rest, each to get one of its own.
-    fn play(&mut self, group: &Group, holds: Option<&[usize]>) -> Vec<Group> {
+    fn play(&mut self, one: &Waiting) -> Vec<Waiting> {
+        let (group, holds) = (&one.group, one.holds.as_deref());
         let play =
             Fights { holds, by_ends: true, ..Fights::default() }.play(&self.first(group), &self.differing(group));
         let layers = |who: usize, at: usize| play.layers_of(&self.dressed[who][at].choices).expect("its own slots");
@@ -315,7 +334,7 @@ impl Solver<'_, '_> {
                 }
             }
         }
-        again
+        again.into_iter().map(|group| self.waiting(one.holds.clone(), group)).collect()
     }
     // What they wear where they don't all wear the same.
     fn differing(&self, group: &Group) -> Vec<Choice> {
@@ -347,10 +366,11 @@ impl Solver<'_, '_> {
         };
         let dealt: Vec<Dealt> = self.workings.iter_mut().enumerate().map(dealt).collect();
         let count: usize = group.iter().map(Vec::len).product();
-        let is_tried = |(who, own): (usize, &Vec<usize>)| -> Vec<bool> {
-            own.iter().map(|&at| self.trial.has(who, self.dressed[who][at].price)).collect()
+        let is_end = |(who, own): (usize, &Vec<usize>)| -> Vec<bool> {
+            let ends = self.ends(who, own);
+            own.iter().map(|at| ends.contains(at)).collect()
         };
-        let is_tried: Vec<Vec<bool>> = group.iter().enumerate().map(is_tried).collect();
+        let is_end: Vec<Vec<bool>> = group.iter().enumerate().map(is_end).collect();
         let last = &group[n - 1];
         let mut on = vec![0; n];
         for at in (0..count).step_by(last.len()) {
@@ -367,12 +387,15 @@ impl Solver<'_, '_> {
                 let all = (0..n).map(of).fold((0.0, true), |sum, one| (sum.0 + one.dealt, sum.1 && one.fills));
                 let found = (all.1, all.0 / seconds);
                 on[n - 1] = k;
-                if is_tried[n - 1][k] && is_tried.iter().zip(&on).all(|(own, &k)| own[k]) {
-                    let worn = |who: usize| &self.dressed[who][group[who][on[who]]];
-                    let ways = self.ways((0..n).map(|who| worn(who).way));
-                    self.trial.note(ways, (0..n).map(|who| worn(who).price), found.0, found.1);
+                if is_end.iter().zip(&on).all(|(own, &k)| own[k]) {
+                    let worn = |who: usize| {
+                        let own = &self.dressed[who][group[who][on[who]]];
+                        [own.way, own.price]
+                    };
+                    self.forecast.note(&(0..n).map(worn).collect::<Vec<_>>(), found.1);
                 }
-                let best = &mut self.best[ahead * self.prices[n - 1].len() + self.dressed[n - 1][own].price];
+                let at = ahead * self.prices[n - 1].len() + self.dressed[n - 1][own].price;
+                let best = &mut self.best[at];
                 if best.is_some_and(|best| (best.fills, best.dps) >= found) {
                     continue;
                 }
@@ -381,6 +404,9 @@ impl Solver<'_, '_> {
                     on.map_or((0, 0, 0.0), |(at, on)| (at as u32, on.mainstat, on.dealt - on.breaks))
                 };
                 let breaks = (0..n).map(|who| of(who).breaks).sum();
+                if found.0 {
+                    self.tops[at] = found.1.ln();
+                }
                 *best = Some(Found { fills: found.0, dps: found.1, on: std::array::from_fn(worn), breaks });
             }
         }

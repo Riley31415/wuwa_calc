@@ -11,7 +11,7 @@ in `engine/`:
 | `src/engine/` | the simulation, one file by subject: what a kit declares (`action.rs`, `gear.rs`, `resonator.rs`, `rotation.rs`), the game's own rules (`mechanics.rs`), the fight and its clock (`fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs`), the damage math (`eval.rs`, `stats.rs`, `columns.rs` for many main stats at once, `totals.rs` for many hits too) and its record (`trace.rs`), and the gear a fight is played beside (`layers.rs`) |
 | `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team, and `shared.rs` has what several kits do alike |
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
-| `src/solve/` | the build search (`search.rs`, `rows.rs`), a team's best build at every price (`every.rs`, `trial.rs`, `dealt.rs`), the fights a team was played in (`fought.rs`), and what one of them scores (`play.rs`, `blow.rs`, `outfits.rs`, `team.rs`) |
+| `src/solve/` | the build search (`search.rs`, `rows.rs`), a team's best build at every price (`every.rs`, `forecast.rs`, `dealt.rs`), the fights a team was played in (`fought.rs`), and what one of them scores (`play.rs`, `blow.rs`, `outfits.rs`, `team.rs`) |
 | `build.rs` | turns `import/actions/` and `import/buffs/` into tables at compile time; a kit names their rows with `play(M1310, "...")` and `buff(B1310, "...")` |
 | `src/buffs.rs` | what a kit takes from `import/buffs/` (# buffs) |
 | `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/` (# gear), and what each resonator is from `import/resonators.json` (# resonators) |
@@ -156,9 +156,14 @@ WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it
 signature or one at any rank, with the Matrix or without. nothing uses it yet but `tests/every.rs`.
 - it takes the builds in groups, not one by one: those on the same rotations, main echoes and Tune Break holds play one
   fight, and those that go another way are split off into groups with fights of their own
-- groups with a build at one of the ends (`Trial`) are played first: the first and last sequence, without a signature and
-  with the best. sets and rotations that trail by more than `MARGIN` at every one of those are then left out of the groups
-  still to be played
+- most groups would win nothing, so a `Forecast` says which to play. it takes the logarithm of a team's damage for a sum of
+  effects, one for each two and each three of what makes a team: every member's sets and rotation, and their price
+- until every three of those that can go together were in some fight, it plays the group that shows the most new ones. then
+  it plays what may come within `MARGIN` of the best known at any price, a `BATCH` at a time, and works the effects out
+  again after each. what is left is forecast to lose everywhere
+- a three that was in few teams so far gets the benefit of the doubt (`DOUBT`): two nodes, or a node and a rotation, can be
+  worth 30% more together, and no pair of them shows it. the forecast only looks at builds without a signature or with the
+  best, as the ranks between are in the same fights
 - of a weapon's refinements, only the lowest and the highest are layers in a fight. what those between pay is worked out
   from the two (`Fights::by_ends`, `Layers::put_between`), so every number of a weapon has to grow evenly with its rank.
   Solar Flame's are rounded and so a hair off
@@ -172,12 +177,12 @@ signature or one at any rank, with the Matrix or without. nothing uses it yet bu
   together they are the team's damage
 - it looks at every set and rotation that is not dropped. `Search::best` drops a rotation that trails by
   `ROTATION_MARGIN`, so it can find less
-- it is not exact: a hit is not floored by itself but taken to lose half a point. against exact answers for 60 teams
-  (5,088,384 prices) the DPS is off by 0.004% at most, and the trial cost no price its best build. with a `MARGIN` of 2%
-  it did, by more than 0.1%
+- it is not exact: a hit is not floored by itself but taken to lose half a point, which moves the DPS by 0.004% at most.
+  and a forecast can be wrong: against playing whatever came within 5% at the first and last sequences, 300 teams
+  (26,644,320 prices) had 100 prices lower, by 0.28% at most, and 252 higher. with `DOUBT` at 0.03 or less some were 2% lower
 - all 1378 teams have 124,021,800 prices, 90,572,832 without the Matrix. a team takes about 2 s of one core, for some
-  260 fights. slowest are those whose nodes really change the fight: Ciaccona, Lynae and Qingxiao have 3,682 fights, for
-  about half a minute
+  180 fights. slowest are those whose nodes really change the fight: Ciaccona, Lynae and Qingxiao have 1,831 fights, for
+  about 15 s
 
 # kept solves
 The precompute solves a team again only where something it comes from has changed. The others it takes from `web/kept/`,
