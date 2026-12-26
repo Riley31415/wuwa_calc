@@ -18,10 +18,10 @@ python tools/dev.py            # compile, serve and hot-reload at http://127.0.0
 The rest runs from `web/`, the only part with Node packages (`npm install` there once):
 
 ```
-npm run build                  # check the types, then build the pages into web/solved/: about 10 seconds
-npm run wasm                   # build engine/ into web/solved/wasm/
-npm run precompute             # all of web/solved/: test the Rust, build its WASM, solve the teams that changed, build the pages
-npm run solved                 # whether web/solved/ still matches engine/, import/ and web/src/
+npm run build                  # check the types, then build the pages into web/dist/: about 10 seconds
+npm run wasm                   # build engine/ into web/dist/wasm/
+npm run precompute             # all of web/dist/, as published: test the Rust, solve the teams that changed, build the WASM and the pages
+npm run solved                 # whether web/dist/ still matches engine/, import/ and web/src/
 npm run check                  # the source rules: line length, file length, import cycles
 npm run wrap                   # break the lines `check` finds too long
 ```
@@ -30,8 +30,7 @@ The Rust has its own commands: [rust.md](docs/rust.md) # commands.
 
 `dev.py` also takes a port (`dev.py 9000`), `--serve-only` (no compilers) and `--detach` (run in the background).
 It restarts itself in its own terminal when `dev.py` is saved or the process on its port ends.
-Its logs sit beside what they are about: type errors in `web/page/tsc.log`, the bundler's in
-`web/page/esbuild.log`, and the Rust's in `engine/target/cargo.log`.
+Its logs: type errors in `web/dist/logs/tsc.log`, the bundler's in `web/dist/logs/esbuild.log`, and the Rust's in `engine/target/cargo.log`.
 
 The pages have to be served, not opened off disk, since browsers block module imports on `file://`.
 Use `127.0.0.1` rather than `localhost`: the server binds IPv4 only, and on Windows `localhost`
@@ -49,7 +48,8 @@ the teams the change can reach are solved again ([rust.md](docs/rust.md) # kept 
 WASM of the last run that succeeded, and runs `npm run build` for the pages alone.
 Where a test fails, or a team has no valid build (it is named in the log), the deploy stops and leaves the site as it was.
 
-The same commands make `web/solved/` here, which the dev server takes its solves from. They write `web/solved/hashes.json`: for
+The same commands work here, on the `web/dist/` the dev server builds into and serves: none of it is in git. Without a
+precompute the pages solve their teams themselves. They write `web/dist/hashes.json`: for
 the engine's part and the pages' part, a hash of the sources and one of what was made from them. `npm run solved` checks
 them, and the deploy runs it before publishing.
 
@@ -75,10 +75,9 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | `engine/` | the engine, kits, gear and solver, in Rust: [rust.md](docs/rust.md) # layout |
 | `import/` | game data written by wuwa_extract, never by hand: every resonator's actions in `actions/`, a file each, named by its id, the numbers of their buffs in `buffs/`, what each of them is in `resonators.json` (element, weapon type, energies, stats, talents), and every mainslot echo, sonata and weapon in `gear/` |
 | `web/src/` | the pages and the UI they share, each page an `.html` (`__BUILD__` standing for the build's stamp) and the `.ts` it loads: the comparison table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment adds. the last two are off the site for now: `DISABLED` in `web/build/pages.mjs` |
-| `web/build/` | source checks, the line wrapper, the page stamp, and what makes and checks `web/solved/` |
-| `web/solved/` | the whole published site but for `assets/`: the pages, the WASM and the solves. built and committed, never edited |
+| `web/build/` | source checks, the line wrapper, the page stamp, and what makes and checks `web/dist/` |
 | `web/kept/` | each team's solves from the last precompute, to use again: not in git |
-| `web/page/` | what the dev server builds, none of it in git: its copy of the site in `site/`, its logs, and what the pages and scripts of `tools/` use |
+| `web/dist/` | everything built, none of it in git: the pages, the WASM and the solves, from the dev server or from what publishes. also the dev server's `logs/`, and in `tools/` what the pages of `tools/` load |
 | `tools/` | the dev server, banner setup and internal tools |
 | `assets/` | `webp/` is the art, font and gifs the site serves, `raw/` their originals, beside the vendored Spine runtime for animated banners: [assets.md](docs/assets.md) |
 

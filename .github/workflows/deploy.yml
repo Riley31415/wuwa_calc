@@ -34,15 +34,14 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: rm -rf solved/solves solved/wasm solved/hashes.json
       # saved only by a run that succeeds, so a failed precompute is never reused
       - uses: actions/cache@v6
         id: solves
         with:
           path: |
-            web/solved/solves
-            web/solved/wasm
-            web/solved/hashes.json
+            web/dist/solves
+            web/dist/wasm
+            web/dist/hashes.json
           key: solves-${{ env.SOLVES }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'import/**', 'web/build/solved.mjs') }}
       # every team's solve in the last run that succeeded, each kept by what it came from
       - if: steps.solves.outputs.cache-hit != 'true'
@@ -64,10 +63,10 @@ jobs:
       - if: steps.solves.outputs.cache-hit == 'true'
         run: npm run build
       - run: npm run solved
-      - run: cp -r ../assets solved/ && rm -r solved/assets/raw
+      - run: cp -r ../assets dist/ && rm -r dist/assets/raw
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: web/solved
+          path: web/dist
 
   deploy:
     needs: build

@@ -105,7 +105,7 @@ one JSON request, one JSON answer, `{"error": why}` where it can't be met:
 | request | answer |
 | --- | --- |
 | `{"catalog": true}` | every loadout with its options, every team, the costs |
-| `{"team": [[loadout id, main DPS], ...], "filters": {...}, "picks": null, "listed": true}` | the solve, packed as in `web/solved/solves/`. `picks` in place of null, one a member, scores that build alone |
+| `{"team": [[loadout id, main DPS], ...], "filters": {...}, "picks": null, "listed": true}` | the solve, packed as in `web/dist/solves/`. `picks` in place of null, one a member, scores that build alone |
 | `{"team": [...], "builds": [picks, ...]}` | each of these builds as it is, nothing searched for, packed like a solve |
 | `{"team": [...], "picks": [...], "mainstatsOf": 1}` | that build on every main stat this member may take, the best first |
 | `{"trace": true, "team": [...], "picks": [...]}` | the fight press by press (`src/site/report.rs`): its rows with the stats, gauges and buffs behind them, the ER each member wears and needs, with who filled the bar for the Liberation that asks for most, their ER rolls and substats, and the score as a solve's row has it |

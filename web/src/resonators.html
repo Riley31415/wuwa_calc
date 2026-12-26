@@ -99,6 +99,7 @@
       screen.hidden = false;
     }
     addEventListener("error", function (e) {
+      if (/^ResizeObserver loop/.test(e.message)) return;
       var err = e.error;
       show(err && err.stack ? err.stack : e.message ? e.message + (e.filename ? " (" + e.filename + ":" + e.lineno + ")" : "") : String(e));
     });

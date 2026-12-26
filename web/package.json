@@ -2,7 +2,7 @@
   "name": "wuwa_calc",
   "version": "1.0.0",
   "private": true,
-  "description": "Phrololab's pages: src/ is built into solved/, beside what ../engine/ solves.",
+  "description": "Phrololab's pages: src/ is built into dist/, beside what ../engine/ solves.",
   "type": "module",
   "scripts": {
     "build": "node build/solved.mjs build",

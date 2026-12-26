@@ -13,9 +13,7 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
 - DO NOT stage changes, commit changes, or push changes to git
 - never `git checkout --`, `git restore`, `git stash` or `git reset --hard`, not even on one file: the tree carries
   uncommitted work. read committed content with `git show HEAD:<path>`
-- no task (an agent, a batch, a benchmark) runs past 10 minutes: size it to fit, and stop one that goes over
-- run `npm run precompute` only when I ask; stale solves between edits are fine, but say when a change leaves
-  `web/solved/` stale
+- run `npm run precompute` only when I ask; stale solves between edits are fine.
 - never start `tools/dev.py` or any other long-lived server (a Claude task dies with the session, a separate window pops
   up): if it is down, tell me to run its VS Code task. to restart a running one, end the python process on its port
 
@@ -30,7 +28,7 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
   value imports (`npm run check`)
 - `.rs`: `rustfmt` clean, and `cargo test --profile quick` in `engine/` passes
 - LF newlines, not CRLF
-- no images under `tools/`: the site's go in `assets/`, a tool's working ones in `web/page/`
+- no images under `tools/`: the site's go in `assets/`, a tool's working ones in `web/dist/`
 
 # unknowns
 - never infer anything, dig deeper: a value or rule filled in from what is usual, similar or likely is not an answer
@@ -51,4 +49,3 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
 - where a page cannot be fetched automatically (WebFetch or a web-fetch agent refused, a Cloudflare check), run
   `python C:/Users/Riley/Documents/python/wuwa_krillion/tools/browse.py URL [selector]`: it prints the page's text from
   a hidden Chrome that never takes focus, waiting out bot checks. runs may overlap. Reddit cannot be read
-- the wiki is https://wutheringwaves.wiki.gg/ (`#mw-content-text` selects the article alone)

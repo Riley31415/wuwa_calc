@@ -17,10 +17,9 @@ from banners.client import full_page
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 CRATE = ROOT / "engine"
-SITE = WEB / "page" / "site"
-SOLVED = WEB / "solved"
+SITE = WEB / "dist"
 BUNDLE = SITE / "bundle"
-LOGS = WEB / "page"
+LOGS = SITE / "logs"
 WASM = SITE / "wasm" / "phrololab.wasm"
 TSC = WEB / "node_modules" / "typescript" / "bin" / "tsc"
 ESBUILD = WEB / "node_modules" / "esbuild" / "bin" / "esbuild"
@@ -37,19 +36,19 @@ CARGO_LOG = CRATE / "target" / "cargo.log"
 ESBUILD_ARGS = [
     "src/index.ts", "src/team.ts", "src/tierlist.ts", "src/resonators.ts", "src/account.ts",
     "src/insights.ts", "src/state/rustworker.ts", "--bundle", "--splitting", "--format=esm",
-    "--outdir=page/site/bundle", "--entry-names=[name]", "--log-level=warning",
+    "--outdir=dist/bundle", "--entry-names=[name]", "--log-level=warning",
     "--minify", "--sourcemap",
 ]
 # the modules the pages under tools/ load
 TOOLS_ARGS = [
     "src/detail/backdropanim.ts", "src/model.ts", "src/game/catalog.ts", "src/ui/banners.ts",
     "src/ui/theme.ts", "src/state/rustworker.ts", "--bundle", "--splitting", "--format=esm",
-    "--outdir=page/site/tools", "--entry-names=[name]", "--log-level=warning",
+    "--outdir=dist/tools", "--entry-names=[name]", "--log-level=warning",
 ]
 
 WATCH_EXTS = {".html", ".css", ".js", ".wasm"}
 SKIP_DIRS = {"node_modules", ".git", "target", "__pycache__"}
-BUILT = (("web", "page", "site", "bundle"), ("web", "page", "site", "wasm"))
+BUILT = (("web", "dist", "bundle"), ("web", "dist", "wasm"))
 POLL_SECONDS = 2.0
 RUST_POLL_SECONDS = 0.5
 SETTLE_SECONDS = 0.15
@@ -63,11 +62,11 @@ _lock = threading.Lock()
 
 
 def _wanted(rel: str) -> bool:
-    # of web/page/ only what a page loads
+    # of web/dist/ only what a page loads
     parts = rel.replace("\\", "/").split("/")
     if Path(parts[-1]).suffix not in WATCH_EXTS or SKIP_DIRS.intersection(parts):
         return False
-    return parts[:2] != ["web", "page"] or tuple(parts[:4]) in BUILT
+    return parts[:2] != ["web", "dist"] or tuple(parts[:3]) in BUILT
 
 
 def _snapshot() -> dict:
@@ -75,7 +74,7 @@ def _snapshot() -> dict:
     for folder, dirs, files in os.walk(ROOT):
         at = Path(folder).relative_to(ROOT).parts
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS
-                   and (at[:2] != ("web", "page") or (*at, d)[:4] in BUILT or (*at, d) == BUILT[0][:3])]
+                   and (at[:2] != ("web", "dist") or (*at, d)[:3] in BUILT)]
         for f in files:
             p = os.path.join(folder, f)
             if _wanted(os.path.relpath(p, ROOT)):
@@ -146,7 +145,7 @@ def _sweep_chunks() -> None:
 
 def _stamp_pages() -> None:
     try:
-        subprocess.run(["node", str(WEB / "build" / "stamp.mjs"), "page/site"], cwd=ROOT, capture_output=True, timeout=30,
+        subprocess.run(["node", str(WEB / "build" / "stamp.mjs"), "dist"], cwd=ROOT, capture_output=True, timeout=30,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
         pass
@@ -181,14 +180,14 @@ def _watch_loop() -> None:
 class NoCacheHandler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
-    # what isn't in the built site is served from what is solved, then off the repo: assets, tools.
+    # what isn't in the built site is served off the repo: assets, tools.
     # spine/<id>.png is a banner set's full-size page, for tools/banners/
     def translate_path(self, path):
         built = super().translate_path(path)
         within = Path(built).relative_to(SITE)
         if within.parts[:1] == ("spine",):
             return str(full_page(within.stem))
-        return next((str(p) for p in (SITE / within, SOLVED / within) if p.exists()), str(ROOT / within))
+        return str(SITE / within if (SITE / within).exists() else ROOT / within)
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, must-revalidate")
@@ -221,7 +220,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         except Exception:
             pass
         try:
-            LOGS.mkdir(exist_ok=True)
+            LOGS.mkdir(parents=True, exist_ok=True)
             with open(LOGS / "access.log", "a", encoding="utf-8") as fh:
                 fh.write(line)
         except Exception:
@@ -324,7 +323,7 @@ def start_watcher(name: str, bin_path: Path, args: list[str]) -> subprocess.Pope
     if not bin_path.exists():
         print(f"no web/node_modules/{name}: run `npm install` in web/; serving without it")
         return None
-    LOGS.mkdir(exist_ok=True)
+    LOGS.mkdir(parents=True, exist_ok=True)
     log = open(LOGS / f"{name}.log", "w", encoding="utf-8", buffering=1)
     return subprocess.Popen(
         ["node", str(bin_path), *args], cwd=WEB, stdout=log, stderr=subprocess.STDOUT,
@@ -373,7 +372,7 @@ def pythonw() -> Path:
 
 
 def detach() -> None:
-    LOGS.mkdir(exist_ok=True)
+    LOGS.mkdir(parents=True, exist_ok=True)
     log = open(LOGS / "dev.log", "w", encoding="utf-8", buffering=1)
     rest = [a for a in sys.argv[1:] if a != "--detach"]
     subprocess.Popen(
@@ -448,7 +447,7 @@ def main() -> int:
 
     if "--detach" in args:
         detach()
-        print(f"serving http://127.0.0.1:{port}/index.html in the background (web/page/dev.log)")
+        print(f"serving http://127.0.0.1:{port}/index.html in the background (web/dist/logs/dev.log)")
         return 0
 
     if reaped := reap_orphans():
@@ -489,7 +488,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     if Path(sys.executable).name.lower() == "pythonw.exe":
-        LOGS.mkdir(exist_ok=True)
+        LOGS.mkdir(parents=True, exist_ok=True)
         sys.stdout = sys.stderr = open(LOGS / "dev.log", "w", encoding="utf-8", buffering=1)
         raise SystemExit(main())
     raise SystemExit(main() if "--child" in sys.argv or "--detach" in sys.argv else supervise())

@@ -1,11 +1,11 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { DISABLED } from "./pages.mjs";
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
-const CRATE = "../engine", HASHES = "solved/hashes.json", KEPT = "kept";
+const CRATE = "../engine", SITE = "dist", HASHES = `${SITE}/hashes.json`, SOLVES = `${SITE}/solves`, KEPT = "kept";
 const UNBUILT = ["target", "tests", "rustfmt.toml"];
 const ENTRIES = ["index", "team", "tierlist", "resonators", "account", "insights", "state/rustworker"]
   .filter((name) => !DISABLED.includes(name));
@@ -13,12 +13,12 @@ const listed = (dir, not = []) => readdirSync(dir).filter((name) => !not.include
 const PARTS = {
   engine: {
     sources: () => [...listed(CRATE, UNBUILT), "../import"],
-    built: () => ["solved/solves", "solved/wasm"],
+    built: () => [SOLVES, `${SITE}/wasm`],
     from: "engine/ or import/", remake: "npm run precompute",
   },
   pages: {
     sources: () => ["src", "build/pages.mjs", "build/stamp.mjs", "build/solved.mjs", "package-lock.json", "tsconfig.json"],
-    built: () => listed("solved", ["solves", "wasm", "hashes.json"]),
+    built: () => listed(SITE, ["solves", "wasm", "hashes.json", "tools", "logs"]),
     from: "web/src/", remake: "npm run build",
   },
 };
@@ -48,7 +48,7 @@ function run(program, args, stdio, env = {}) {
     child.on("error", (why) => fail(`${command}: ${why.message}`));
     child.on("close", (code) => {
       running.delete(child);
-      if (code !== 0) fail(`${Buffer.concat(said)}\nsolved/ is not ready to publish: ${command} failed`);
+      if (code !== 0) fail(`${Buffer.concat(said)}\nthe site is not ready to publish: ${command} failed`);
       console.log(`${Math.round((Date.now() - start) / 1000)}s: ${command}`);
       done();
     });
@@ -68,23 +68,23 @@ function flags() {
 
 async function wasm() {
   await cargo(["rustc", "--release", "--target", "wasm32-unknown-unknown", "--lib", "--crate-type", "cdylib"]);
-  cpSync(`${CRATE}/target/wasm32-unknown-unknown/release/phrololab.wasm`, "solved/wasm/phrololab.wasm");
+  cpSync(`${CRATE}/target/wasm32-unknown-unknown/release/phrololab.wasm`, `${SITE}/wasm/phrololab.wasm`);
 }
 // Only the teams that what changed can reach: docs/rust.md # kept solves.
 async function solves(stamp) {
   if (process.argv.includes("fresh")) rmSync(KEPT, { recursive: true, force: true });
   await cargo(["test", "--profile", "solve"], flags());
-  await run(`${CRATE}/target/solve/phrololab`, ["precompute", "solved/solves", stamp, KEPT], "inherit");
+  await run(`${CRATE}/target/solve/phrololab`, ["precompute", SOLVES, stamp, KEPT], "inherit");
 }
 async function pages() {
   await run(process.execPath, ["node_modules/typescript/bin/tsc"], "inherit");
   const { build } = await import("esbuild");
   for (const path of PARTS.pages.built()) rmSync(path, { recursive: true });
   await build({
-    entryPoints: ENTRIES.map((name) => `src/${name}.ts`), entryNames: "[name]", outdir: "solved/bundle",
+    entryPoints: ENTRIES.map((name) => `src/${name}.ts`), entryNames: "[name]", outdir: `${SITE}/bundle`,
     bundle: true, splitting: true, format: "esm", minify: true,
   });
-  await run(process.execPath, ["build/stamp.mjs", "solved"], "inherit");
+  await run(process.execPath, ["build/stamp.mjs", SITE], "inherit");
 }
 
 const made = () => existsSync(HASHES) ? JSON.parse(readFileSync(HASHES, "utf8")) : {};
@@ -93,11 +93,12 @@ async function remake(names, work) {
   const hashes = made(), sources = names.map((name) => hashOf(PARTS[name].sources()));
   const write = () => writeFileSync(HASHES, `${JSON.stringify(hashes, null, 2)}\n`);
   for (const name of names) delete hashes[name];
+  mkdirSync(SITE, { recursive: true });
   write();
   await work(sources);
   names.forEach((name, i) => {
     const { sources: from, built, from: folder } = PARTS[name];
-    if (hashOf(from()) !== sources[i]) fail(`${folder} changed while solved/ was made from it: run it again`);
+    if (hashOf(from()) !== sources[i]) fail(`${folder} changed while the site was made from it: run it again`);
     hashes[name] = { sources: sources[i], built: hashOf(built()) };
   });
   write();
@@ -108,10 +109,10 @@ function check() {
   const hashes = made();
   for (const [name, { sources, built, from, remake: command }] of Object.entries(PARTS)) {
     if (hashes[name]?.sources !== hashOf(sources()))
-      fail(`${from} is not what solved/ was made from: run ${command} to the end and commit solved/`);
-    if (hashes[name].built !== hashOf(built())) fail(`solved/ is not what ${command} wrote: commit all of it, or run it again`);
+      fail(`${from} is not what the site was made from: run ${command} to the end`);
+    if (hashes[name].built !== hashOf(built())) fail(`the site is not what ${command} wrote: run it again`);
   }
-  console.log("solved/ matches its sources");
+  console.log("the site matches its sources");
 }
 
 await { make, build, check, wasm }[process.argv[2]]();

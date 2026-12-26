@@ -8,6 +8,7 @@ const emptyBox = ((): string => {
 let errorText = "";
 
 addEventListener("error", (e) => {
+  if (e.message.startsWith("ResizeObserver loop")) return;
   if (document.querySelector(".errorspot")) showError(e.error ?? e.message);
 });
 addEventListener("unhandledrejection", (e) => {
