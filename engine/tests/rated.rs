@@ -1,7 +1,7 @@
 use phrololab::resonators::LOADOUTS;
-use phrololab::solve::breakplan::break_plan;
+use phrololab::solve::fought::Fought;
 use phrololab::solve::loadout::Pick;
-use phrololab::solve::team::{Build, Fights, Run, run_team};
+use phrololab::solve::team::{Build, Run, run_team};
 
 // A xorshift, so that a run repeats.
 struct Dice(u64);
@@ -41,29 +41,44 @@ fn any_team(dice: &mut Dice) -> Vec<Build> {
     }
     team
 }
+// On another mainstat, weapon and sonatas, each that goes with the same main echo.
+fn worn_otherwise(dice: &mut Dice, team: &[Build]) -> Vec<Build> {
+    let mut other = |&(of, pick): &Build| {
+        let same_echo = |&set: &usize| std::ptr::eq(of.sets[set].mainslot, of.sets[pick.set].mainslot);
+        let sets: Vec<usize> = (0..of.sets.len()).filter(same_echo).collect();
+        let (set, weapon) = (sets[dice.below(sets.len())], dice.below(of.weapons.len()));
+        let mains: Vec<usize> = of.fitting(set).collect();
+        let (refinement, mainstat) = (dice.below(of.weapons[weapon].len()), mains[dice.below(mains.len())]);
+        (of, Pick { weapon, refinement, set, mainstat, ..pick })
+    };
+    team.iter().map(&mut other).collect()
+}
+fn assert_alike(shared: &Run, own: &Run, build: &[Build]) {
+    let told = |run: &Run| (run.by_source(), run.sections.iter().map(|s| s.damage).collect::<Vec<_>>());
+    let build = || build.iter().map(|(of, pick)| (of.id, pick)).collect::<Vec<_>>();
+    assert_eq!(told(shared), told(own), "{:?}", build());
+    let near = shared.er.iter().zip(&own.er).all(|(a, b)| (a.0 - b.0).abs() < 1e-9 && (a.1 - b.1).abs() < 1e-9);
+    assert!(near, "{:?} against {:?}: {:?}", shared.er, own.er, build());
+}
 #[test]
-fn a_rated_mainstat_deals_what_its_own_fight_does() {
+fn a_build_deals_in_a_shared_fight_what_it_does_in_its_own() {
     let mut dice = Dice(0x9e3779b97f4a7c15);
-    let mut fought = 0;
+    let mut alike = 0;
     for _ in 0..500 {
         let team = any_team(&mut dice);
-        let holds = break_plan(&team);
-        let Ok(run) = Fights { holds: holds.as_deref(), rated: true, ..Fights::default() }.run(&team) else { continue };
-        let who = dice.below(3);
-        let mut other = team.clone();
-        other[who].1.mainstat = dice.below(team[who].0.kit().mainstats.len());
-        let played = run_team(&other, false).expect("the same fight");
-        let picks: Vec<Pick> = other.iter().map(|&(_, pick)| pick).collect();
-        let rated = run.on(&picks);
-        let told =
-            |run: &Run| (run.by_source(), run.sections.iter().map(|s| s.damage).collect::<Vec<_>>(), run.er.clone());
-        assert_eq!(
-            told(&rated),
-            told(&played),
-            "{:?}",
-            other.iter().map(|(of, pick)| (of.id, pick)).collect::<Vec<_>>()
-        );
-        fought += 1;
+        let builds: Vec<Vec<Build>> = (0..4).map(|_| worn_otherwise(&mut dice, &team)).collect();
+        let mut fought = Fought::default();
+        builds.iter().for_each(|build| fought.expect(build));
+        for build in &builds {
+            let picks: Vec<Pick> = build.iter().map(|&(_, pick)| pick).collect();
+            match (fought.score(build), run_team(build, false)) {
+                (Ok(shared), Ok(own)) => {
+                    assert_alike(&shared.on(&picks), &own, build);
+                    alike += 1;
+                }
+                (shared, own) => assert_eq!(shared.err(), own.err()),
+            }
+        }
     }
-    assert!(fought > 50, "{fought} fights");
+    assert!(alike > 50, "{alike} builds");
 }

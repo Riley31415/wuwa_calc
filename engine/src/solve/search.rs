@@ -1,11 +1,10 @@
-use std::collections::HashMap;
 use std::rc::Rc;
 
-use super::breakplan::break_plan;
 use super::cost::Cost;
 use super::filters::{Axis, Compared, Filters};
+use super::fought::Fought;
 use super::loadout::{Loadout, Pick};
-use super::team::{Build, Fights, Run};
+use super::team::{Build, Run, Scored};
 use crate::echoes::mainstats::Main;
 use crate::engine::rotation::{Rotation, playable};
 use crate::engine::stats::{Rarity, Stat};
@@ -46,8 +45,7 @@ pub struct Search<'a> {
     pub cost: &'static Cost,
     // What each member is compared by.
     pub compared: Vec<Compared>,
-    // By the build, its mainstats left out: one fight rates them all.
-    fights: HashMap<Picks, Rc<Run>>,
+    pub fights: Fought,
 }
 struct Found {
     picks: Picks,
@@ -77,8 +75,12 @@ pub fn fitted(of: &'static Loadout, pick: Pick) -> Pick {
 
 impl Search<'_> {
     pub fn new<'a>(team: &'a Team, filters: &Filters) -> Search<'a> {
+        Search::after(team, filters, Fought::default())
+    }
+    // With what the team was already found to do.
+    pub fn after<'a>(team: &'a Team, filters: &Filters, fights: Fought) -> Search<'a> {
         let compared = team.iter().map(|m| filters.of(m.of)).collect();
-        Search { team, cost: filters.cost, compared, fights: HashMap::new() }
+        Search { team, cost: filters.cost, compared, fights }
     }
     pub fn builds(&self, picks: &[Pick]) -> Vec<Build> {
         self.team.iter().zip(picks).map(|(m, &pick)| (m.of, pick)).collect()
@@ -88,19 +90,22 @@ impl Search<'_> {
         (0..of.sets.len()).filter(|&set| of.sets[set].fits(&team)).collect()
     }
 
-    pub fn fought(&mut self, picks: &[Pick]) -> Tried<Rc<Run>> {
-        let bare: Picks = picks.iter().map(|&p| Pick { mainstat: 0, ..p }).collect();
-        if let Some(known) = self.fights.get(&bare) {
-            return Ok(known.clone());
+    pub fn fought(&mut self, picks: &[Pick]) -> Tried<Rc<Scored>> {
+        let team = self.builds(picks);
+        self.fights.score(&team).map_err(|why| Failed { why, on: Some(picks.to_vec()) })
+    }
+    pub fn expect(&mut self, picks: &[Pick]) {
+        let team = self.builds(picks);
+        self.fights.expect(&team);
+    }
+    fn expect_trials(&mut self, trials: &[Picks]) {
+        for rotations in self.rotations(&trials[0]) {
+            trials.iter().for_each(|trial| self.expect(&with_rotations(trial, &rotations)));
         }
-        let worn: Picks = self.team.iter().zip(&bare).map(|(m, &p)| fitted(m.of, p)).collect();
-        let team = self.builds(&worn);
-        let holds = break_plan(&team);
-        let fights = Fights { holds: holds.as_deref(), rated: true, ..Fights::default() };
-        let run = fights.run(&team).map_err(|why| Failed { why, on: Some(picks.to_vec()) })?;
-        let run = Rc::new(run);
-        self.fights.insert(bare, run.clone());
-        Ok(run)
+    }
+    // Every build the search for the best one may ask for.
+    pub fn expect_best(&mut self) {
+        self.trials().iter().for_each(|trials| self.expect_trials(trials));
     }
     // A build as it is.
     pub fn played(&mut self, picks: &[Pick]) -> Result<Run, String> {
@@ -131,10 +136,9 @@ impl Search<'_> {
         fitting.iter().copied().filter(|&m| m < kit.fallbacks || ers(m) <= allowed).collect()
     }
     // The mainstats a member may take, the best for the team first: ER that lands a Liberation can pay off on others.
-    pub fn ranked(&self, who: usize, pick: Pick, fought: &Run) -> Vec<usize> {
-        let mut ranked = self.offered(who, pick, fought.er[who].1);
-        let gain = |mainstat: usize| fought.rated[who][mainstat].gain();
-        ranked.sort_by(|&a, &b| gain(b).total_cmp(&gain(a)));
+    pub fn ranked(&self, who: usize, pick: Pick, fought: &Scored) -> Vec<usize> {
+        let mut ranked = self.offered(who, pick, fought.needs[who]);
+        ranked.sort_by(|&a, &b| fought.dealt(who, b).total_cmp(&fought.dealt(who, a)));
         ranked
     }
     // On the best mainstats that fill their Energy: nothing in a fight stops a Liberation on an empty bar.
@@ -145,7 +149,7 @@ impl Search<'_> {
                 return pick;
             }
             let ranked = self.ranked(i, pick, &fought);
-            let fills = |&&mainstat: &&usize| self.short(i, Pick { mainstat, ..pick }, fought.er[i].1).is_none();
+            let fills = |&&mainstat: &&usize| self.short(i, Pick { mainstat, ..pick }, fought.needs[i]).is_none();
             let mainstat = ranked.iter().find(fills).or(ranked.first()).copied().unwrap_or(pick.mainstat);
             Pick { mainstat, ..pick }
         };
@@ -157,7 +161,7 @@ impl Search<'_> {
     fn found(&mut self, trial: &[Pick]) -> Tried<Found> {
         let picks = self.settled(trial, &self.everybody())?;
         let fought = self.fought(&picks)?;
-        let fills = (0..picks.len()).all(|i| self.short(i, picks[i], fought.er[i].1).is_none());
+        let fills = (0..picks.len()).all(|i| self.short(i, picks[i], fought.needs[i]).is_none());
         let damage = fought.damage_on(&picks);
         Ok(Found { picks, damage, dps: damage / fought.seconds, fills })
     }
@@ -173,6 +177,7 @@ impl Search<'_> {
     // Each rotation on the best gear of its own, then the best of those by DPS, as damage a rotation only favours the
     // longer one. Gear ranks nearly alike on every rotation: the first tries it all, the others what came close on it.
     pub fn best_gear(&mut self, trials: Vec<Picks>) -> Tried<Picks> {
+        self.expect_trials(&trials);
         let mut best: Option<Found> = None;
         let mut ranked: Option<Vec<(Picks, f64)>> = None;
         let mut failed = None;
@@ -230,14 +235,13 @@ impl Search<'_> {
         let matrix = asked.matrix && of.resonator.matrix.is_some();
         fitted(of, Pick { weapon, refinement, set, sequence: first.max(paid), matrix, ..Pick::default() })
     }
-    // The best build at the cost, or none where a member can't be had at it.
-    pub fn best(&mut self) -> Tried<Option<Picks>> {
+    // Every build of the first rotations the cost lets a team pick from, for each member it could all go to.
+    fn trials(&self) -> Vec<Vec<Picks>> {
         let holders: Vec<Option<usize>> = match self.cost.main_only {
             true => (0..self.team.len()).filter(|&i| self.team[i].main_dps).map(Some).collect(),
             false => vec![None],
         };
-        let mut best: Option<Found> = None;
-        for holder in holders {
+        let on = |holder: Option<usize>| {
             let options = (0..self.team.len()).map(|i| {
                 let (of, asked) = (self.team[i].of, &self.compared[i]);
                 let holds = holder.is_none_or(|h| h == i);
@@ -249,10 +253,14 @@ impl Search<'_> {
                 let both = product(&[weapons, self.sets(i)]);
                 both.iter().map(|on| self.bought(i, on[0], on[1], holds)).collect()
             });
-            let trials = product(&options.collect::<Vec<Picks>>());
-            if trials.is_empty() {
-                continue;
-            }
+            product(&options.collect::<Vec<Picks>>())
+        };
+        holders.into_iter().map(on).filter(|trials| !trials.is_empty()).collect()
+    }
+    // The best build at the cost, or none where a member can't be had at it.
+    pub fn best(&mut self) -> Tried<Option<Picks>> {
+        let mut best: Option<Found> = None;
+        for trials in self.trials() {
             let picks = self.best_gear(trials)?;
             let found = self.found(&picks)?;
             if found.beats(best.as_ref(), |f| f.damage) {

@@ -578,7 +578,7 @@ pub fn respond_to_unison(f: &mut Fight) {
 }
 // Asked on a cast.
 pub fn consumed_concerto(f: &Fight) -> bool {
-    f.press.gives[Kind::Concerto] + f.gained[Kind::Concerto] < 0.0 && !f.casting(Cast::Outro)
+    !f.casting(Cast::Outro) && f.press.gives[Kind::Concerto] + f.gained_of(Kind::Concerto) < 0.0
 }
 
 // Whoever wears this takes part in Unison Boon.

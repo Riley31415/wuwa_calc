@@ -35,7 +35,7 @@ impl Fight {
         }
         false
     }
-    fn bar(&self, who: usize, bar: Kind) -> f64 {
+    pub(super) fn bar(&self, who: usize, bar: Kind) -> f64 {
         match bar {
             Kind::Offtune => self.offtune,
             Kind::Stamina => self.stamina.at(self.clock.game),
@@ -57,8 +57,8 @@ impl Fight {
         let met = a.holds.iter().all(|g| held(g) || coming(g))
             && !a.lacks.iter().any(|g| held(g))
             && p.needs.iter().all(|need| match *need {
-                Need::Least(bar, n) => self.bar(who, bar) >= n,
-                Need::Most(bar, n) => self.bar(who, bar) <= n,
+                Need::Least(bar, n) => self.bar_meets(who, bar, |has| has >= n),
+                Need::Most(bar, n) => self.bar_meets(who, bar, |has| has <= n),
             });
         if met { Verdict::Met } else { Verdict::Unmet }
     }
@@ -137,7 +137,7 @@ impl Fight {
     // A press's cooldown as this resonator has it.
     pub(super) fn recharge(&self, who: usize, p: P) -> Option<Recharge> {
         let of = p.cooldown?;
-        Some(match of.upgrade.filter(|(held, ..)| self.pools[who].has(held)) {
+        Some(match of.upgrade.filter(|(held, ..)| self.held(who, held).is_some()) {
             Some((_, frames, charges)) => Recharge { frames, charges, ..of },
             None => of,
         })
@@ -159,6 +159,9 @@ impl Fight {
         self.members[who].set_spent(spent);
     }
     fn change_cooldown(&mut self, action: &'static Action, change: impl FnOnce(&mut Spent, Recharge)) {
+        if self.is_beside() {
+            return;
+        }
         let (who, now) = (self.who, self.clock.game);
         let of = self.recharge(who, action.press()).expect("a press with a cooldown");
         let mut spent = self.members[who].spent(of, now);

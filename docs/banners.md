@@ -2,7 +2,7 @@
 How a resonator gets its art: the static banner, the animated set, and the tools that fetch and prepare both.
 
 # what the page shows
-- `assets/banners/`, a folder per source:
+- `assets/webp/banners/`, a folder per source, with `drip/` and `posters/` in `assets/raw/banners/` ([assets.md](assets.md)):
   - `drip/<id>.webp`: the official 16:9 drip art, 1920 wide. Anna's, Lucielle's and the
     Waybreaker's have their name printed on
   - `drip/<id>_alt.webp`: a fan piece, the preview's art only where there is no drip art (# alt art)
@@ -19,7 +19,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 - a preview is cut by `python tools/banners/preview.py [id ...]` from the drip art, else the alt art, else
   the static one, else the poster, a lettered one cropped past its name (`PAST_NAME`). Its `FACES` table, set by hand, holds where each face is, whether its eyes land
   1/3 or 2/3 down, and how much of the art's width shows
-- animated set: `assets/banners/animated/<id>/`, listed in `ANIMATED_ART` with its stage's place on its banner
+- animated set: `assets/webp/banners/animated/<id>/`, listed in `ANIMATED_ART` with its stage's place on its banner
   (`[x, y, w, a]`: left and top over the banner's width and height, side over its width, the banner's width
   over its height). The stage is the square the player draws a set in, framed around its setup pose. A set
   plays only over its plate: one with no banner (so no plate) isn't listed, and the page doesn't play it
@@ -99,7 +99,7 @@ Nine fan pieces for 4.0, from the official fan account 鸣潮先行公约
 # banner sources (Dec 11 2026)
 Static: where the full banner came from (`drip/`, or `static/` for the standard selector),
 checked against wuwalab's current pieces (1920×1080 unless
-noted). Animated: the client folder of `assets/banners/animated/<id>/` (`sets.json` `client`).
+noted). Animated: the client folder of `assets/webp/banners/animated/<id>/` (`sets.json` `client`).
 
 | id | resonator | static banner | animated set |
 |---|---|---|---|
@@ -261,5 +261,5 @@ The table in # banner sources is every resonator with a banner. One with no anim
 - unpublished on wuwalab, no credit on the card: 1403 Aalto (hero and splash)
 
 # peebs
-`assets/peebs` is by @yumetheyumyum, except: artist unknown 1206, 1207, 1409 (+_alt), 1410, 1506 (+_alt), 1508,
+`assets/raw/peebs` is by @yumetheyumyum, except: artist unknown 1206, 1207, 1409 (+_alt), 1410, 1506 (+_alt), 1508,
 1508_alt_alt; artist's account deleted 1209, 1210, 1412, iris.

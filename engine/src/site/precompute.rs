@@ -8,6 +8,7 @@ use super::pack;
 use crate::resonators::teams::{TEAMS, Team};
 use crate::solve::cost::{COSTS, Cost, DEFAULT_COST};
 use crate::solve::filters::{Compared, Filters};
+use crate::solve::fought::Fought;
 use crate::solve::rows::{self, Solved};
 use crate::solve::search::{Member, Search};
 
@@ -96,10 +97,17 @@ pub fn precompute(threads: usize, progress: &(dyn Fn(usize, usize) + Sync)) -> V
         loop {
             let at = next.fetch_add(1, Ordering::Relaxed);
             let Some(team) = TEAMS.get(at) else { return done };
-            for state in (0..states.len()).filter(|&s| states[s].owns(team)) {
-                let solved =
-                    rows::solve(&mut Search::new(&team.members, &filters[state]), None, team.shown, &mut |_| ());
-                done.push((state, at, solved));
+            let own: Vec<usize> = (0..states.len()).filter(|&s| states[s].owns(team)).collect();
+            let mut fights = Fought::default();
+            for &state in &own {
+                let mut search = Search::after(&team.members, &filters[state], fights);
+                search.expect_best();
+                fights = search.fights;
+            }
+            for state in own {
+                let mut search = Search::after(&team.members, &filters[state], fights);
+                done.push((state, at, rows::solve(&mut search, None, team.shown, &mut |_| ())));
+                fights = search.fights;
             }
             progress(at + 1, TEAMS.len());
         }

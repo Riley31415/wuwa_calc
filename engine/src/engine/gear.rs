@@ -1,6 +1,7 @@
 use super::action::{Action, NEVER};
 use super::fight::Fight;
 use super::frames::Kind;
+use super::layers::FIGHT;
 use super::resonator::Resonator;
 use super::stats::*;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
@@ -491,11 +492,12 @@ pub struct Held {
     pub phases: u32,
     // Which put-up of the pool's it was.
     pub nth: u32,
+    pub layer: usize,
 }
 
 impl Held {
     pub fn new(gear: G, stacks: i32) -> Held {
-        Held { gear, stacks, expires: NEVER, progress: 0.0, ticks: 0, phases: gear.phases(), nth: 0 }
+        Held { gear, stacks, expires: NEVER, progress: 0.0, ticks: 0, phases: gear.phases(), nth: 0, layer: FIGHT }
     }
 }
 
@@ -503,8 +505,10 @@ impl Held {
 #[derive(Clone, Default)]
 pub struct Pool {
     held: Vec<Held>,
-    // Position in `held` plus one, by gear index; 0 where not held.
+    // Position in `held` plus one, by gear index; 0 where the fight itself doesn't hold it.
     at: Vec<u16>,
+    // How many other layers do.
+    beside: Vec<u16>,
     // Every phase something held runs in.
     phases: u32,
     puts: u32,
@@ -519,17 +523,27 @@ impl Pool {
     pub fn held_mut(&mut self) -> &mut [Held] {
         &mut self.held
     }
-    fn find(&self, gear: G) -> Option<&Held> {
-        match self.at.get(gear.index()) {
-            Some(&at) if at > 0 => Some(&self.held[at as usize - 1]),
-            _ => None,
+    fn place(&self, gear: G, layer: usize) -> Option<usize> {
+        if layer == FIGHT {
+            return self.at.get(gear.index()).filter(|&&at| at > 0).map(|&at| at as usize - 1);
         }
+        let here = |h: &Held| h.layer == layer && std::ptr::eq(h.gear, gear);
+        if self.is_beside(gear) { self.held.iter().position(here) } else { None }
     }
-    pub fn stacks(&self, gear: G) -> i32 {
-        self.find(gear).map_or(0, |h| h.stacks)
+    // As a layer sees it: the fight's, or its own.
+    pub fn find(&self, gear: G, layer: usize) -> Option<&Held> {
+        let own = || if layer == FIGHT { None } else { self.place(gear, layer) };
+        self.place(gear, FIGHT).or_else(own).map(|at| &self.held[at])
     }
-    pub fn get(&self, gear: G) -> Option<Held> {
-        self.find(gear).copied()
+    pub fn has(&self, gear: G) -> bool {
+        self.place(gear, FIGHT).is_some()
+    }
+    pub fn is_beside(&self, gear: G) -> bool {
+        self.beside.get(gear.index()).is_some_and(|&n| n > 0)
+    }
+    // The layers past the fight's own that hold it.
+    pub fn beside(&self, gear: G) -> impl Iterator<Item = usize> {
+        self.held.iter().filter(move |h| h.layer != FIGHT && std::ptr::eq(h.gear, gear)).map(|h| h.layer)
     }
     // The first put up after the `nth` that runs in one of these phases.
     pub fn next_in(&self, nth: u32, phases: u32) -> Option<Held> {
@@ -539,39 +553,48 @@ impl Pool {
         let from = self.held.partition_point(|h| h.nth <= nth);
         self.held[from..].iter().find(|h| h.phases & phases != 0).copied()
     }
-    pub fn has(&self, gear: G) -> bool {
-        self.find(gear).is_some()
-    }
 
     // `expires`: none leaves its time as it was.
-    pub fn set(&mut self, gear: G, stacks: i32, expires: Option<i32>) {
+    pub fn set(&mut self, gear: G, stacks: i32, expires: Option<i32>, layer: usize) {
         gear.register();
-        let k = gear.index();
-        if k >= self.at.len() {
-            self.at.resize(k + 128, 0);
-        }
-        if self.at[k] == 0 {
+        let at = self.place(gear, layer).unwrap_or_else(|| {
+            let k = gear.index();
+            let list = if layer == FIGHT { &mut self.at } else { &mut self.beside };
+            if k >= list.len() {
+                list.resize(k + 128, 0);
+            }
+            list[k] = if layer == FIGHT { self.held.len() as u16 + 1 } else { list[k] + 1 };
             self.puts += 1;
-            self.held.push(Held { nth: self.puts, ..Held::new(gear, stacks) });
-            self.at[k] = self.held.len() as u16;
-            self.phases |= gear.phases();
-        }
-        let held = &mut self.held[self.at[k] as usize - 1];
+            let mut held = Held { nth: self.puts, layer, ..Held::new(gear, stacks) };
+            // The constants a member has worked out are the fight's alone.
+            if layer != FIGHT && held.phases & phase::CONSTANT != 0 {
+                held.phases = held.phases & !phase::CONSTANT | phase::APPLY;
+            }
+            self.phases |= held.phases;
+            self.held.push(held);
+            self.held.len() - 1
+        });
+        let held = &mut self.held[at];
         held.stacks = stacks;
         if let Some(expires) = expires {
             held.expires = expires;
         }
     }
-    pub fn extend(&mut self, gear: G, frames: i32) {
-        if let Some(h) = self.held.iter_mut().find(|h| std::ptr::eq(h.gear, gear) && h.expires < NEVER) {
-            h.expires += frames;
+    pub fn extend(&mut self, gear: G, frames: i32, layer: usize) {
+        if let Some(at) = self.place(gear, layer).filter(|&at| self.held[at].expires < NEVER) {
+            self.held[at].expires += frames;
         }
     }
-    pub fn remove(&mut self, gear: G) {
+    pub fn remove(&mut self, gear: G, layer: usize) {
+        let Some(at) = self.place(gear, layer) else { return };
         let k = gear.index();
-        let at = std::mem::take(&mut self.at[k]) as usize - 1;
+        if layer == FIGHT {
+            self.at[k] = 0;
+        } else {
+            self.beside[k] -= 1;
+        }
         self.held.remove(at);
-        for h in &self.held[at..] {
+        for h in self.held[at..].iter().filter(|h| h.layer == FIGHT) {
             self.at[h.gear.index()] -= 1;
         }
         self.phases = self.held.iter().fold(0, |all, h| all | h.phases);

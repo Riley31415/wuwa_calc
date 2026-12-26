@@ -1,3 +1,10 @@
+# before final push
+goatcounter
+update push setting in github
+
+# llm
+finish static pages
+instead of damage optimizer, literally compute them all
 
 #
 fix all kits.md gaps
@@ -6,12 +13,8 @@ remove iris moe and wuwalab references
 # summon input
 fix summon echoes
 
-# 
-llm interface
-generate all team pages??
-
 # themes
 light mode or other themes/custom
 
-#
-goatcounter stats
+# maybe api
+add a stat/buff/kit/frame api

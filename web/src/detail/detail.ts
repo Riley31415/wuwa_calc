@@ -1,6 +1,6 @@
 import { clearBlock, wireCellSelect } from "./detailcells.js";
 import type { Report, Column } from "../report.js";
-import { esc, clearPops, zoom } from "../ui/dom.js";
+import { esc, clearPops, dropPopBuilders, zoom } from "../ui/dom.js";
 import type { TeamRun } from "../game/run.js";
 import type { Member } from "../game/picks.js";
 import { ENERGY_UNIT } from "../game/stats.js";
@@ -135,9 +135,13 @@ export function previewBackdrop(members: Member[]): void {
   showBackdrop(backdrop);
 }
 const setBackdrop = (run: TeamRun): void => previewBackdrop(run.members);
+let wanted: Backdrop | null = null;
+export const redrawBackdrop = (): void => showBackdrop(wanted);
 function showBackdrop(b: Backdrop | null): void {
+  wanted = b;
   let el = document.querySelector<HTMLElement>("body > .backdrop");
   document.body.classList.toggle("backdropped", b !== null);
+  if (document.body.classList.contains("nobanners")) return;
   if (!b) {
     animateBackdrop(null, null);
     el?.remove();
@@ -212,6 +216,7 @@ export function renderDetail(key: string): void {
   shownKey = key;
   rememberTableScroll();
   clearPops();
+  dropPopBuilders();
   const run = results.get(key)!;
   setBackdrop(run);
   app.innerHTML = page(run);

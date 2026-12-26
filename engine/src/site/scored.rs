@@ -1,6 +1,6 @@
 use crate::echoes::substats::{ALL, Sub};
 use crate::engine::fight::Fight;
-use crate::engine::stats::{Cast, Landed, Row as Stats, StatLine};
+use crate::engine::stats::{self, Cast, Landed, Row as Stats, StatLine};
 use crate::solve::filters::Filters;
 use crate::solve::loadout::Pick;
 use crate::solve::rows::{Row, Solved};
@@ -10,6 +10,7 @@ use crate::solve::team::{Build, Run};
 // Each of these builds as it is, nothing about it searched for.
 pub fn scored(team: &Team, builds: Vec<Picks>) -> Solved {
     let mut search = Search::new(team, &Filters::default());
+    builds.iter().for_each(|picks| search.expect(picks));
     let row = |picks: Picks| {
         let run = search.played(&picks);
         row(&search, run, picks)
@@ -50,7 +51,12 @@ pub fn substat_values(f: &Fight, run: &Run, team: &[Build]) -> Vec<Vec<(Sub, f64
         let own = pick.echoes(of, pick.spread(of).tier(pick.er_rolls(of, run.er[who].1)));
         let hits: Vec<_> = f.hits.iter().filter(|hit| hit.who == who).filter(counts).collect();
         let dealt = |lines: &[StatLine]| -> f64 {
-            hits.iter().map(|hit| f.hit_with(hit, &Stats::paid(hit.stats.word, lines)).1.average()).sum()
+            let one = |hit: &&Landed| {
+                let paid = f.paid(hit);
+                let row = paid.on(&paid.turned(), &Stats::paid(paid.row.word, lines));
+                stats::dealt(hit.scaling, hit.mv, &row).average()
+            };
+            hits.iter().map(one).sum()
         };
         let all = dealt(&own);
         let less = |sub: Sub| {

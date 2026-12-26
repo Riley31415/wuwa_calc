@@ -8,35 +8,30 @@ import { dropPanel, drivePanel, holdPanels, panelOpenOn } from "../ui/panels.js"
 
 function blockPanel(sel: CellSel): string {
   let dmg = 0, dmgCells = 0;
-  let gained = 0, tuneCells = 0, tuneDigits = 2;
-  let energy = 0, energyCells = 0, energyDigits = 2;
+  let gained = 0, tuneCells = 0;
+  let energy = 0, energyCells = 0;
   const held = new Set(sel.rows.slice(sel.r0, sel.r1 + 1));
   const rows = blockCells(sel);
   for (let i = 0; i < rows.length; i++) {
     if (doubled(sel.rows[sel.r0 + i]!, held)) continue;
     for (const c of rows[i]!) {
-      if (c.dataset.avg !== undefined) {
-        dmg += Number(c.dataset.avg) || 0;
+      const { avg, gen, gained: buildup } = c.dataset;
+      if (avg !== undefined) {
+        dmg += Number(avg) || 0;
         dmgCells++;
-        continue;
-      }
-      if (c.dataset.val === undefined) continue;
-      const col = logColumns[[...c.parentElement!.children].indexOf(c)]!;
-      if (col.key === "energy") {
-        energy += Number(c.dataset.gen) || 0;
-        energyDigits = col.digits ?? 2;
+      } else if (gen !== undefined) {
+        energy += Number(gen) || 0;
         energyCells++;
-        continue;
+      } else if (buildup !== undefined) {
+        gained += Number(buildup) || 0;
+        tuneCells++;
       }
-      if (col.key !== "offtune") continue;
-      gained += (Number(c.dataset.val) || 0) - (Number(c.dataset.before) || 0);
-      tuneDigits = col.digits ?? 2;
-      tuneCells++;
     }
   }
+  const digits = (key: string): number => logColumns.find((col) => col.key === key)?.digits ?? 2;
   const lines: [string, string][] = dmgCells > 1 ? [["Total Dmg", fmt(dmg, 0)]] : [];
-  if (energyCells) lines.push(["Energy Generated", fmt(energy, energyDigits, true, false)]);
-  if (tuneCells) lines.push(["Offtune Buildup", fmt(gained, tuneDigits, true, false)]);
+  if (energyCells) lines.push(["Energy Generated", fmt(energy, digits("energy"), true, false)]);
+  if (tuneCells) lines.push(["Offtune Buildup", fmt(gained, digits("offtune"), true, false)]);
   if (!lines.length) return "";
   return `<table>${lines.map(([k, v]) => `<tr><td class="k">${esc(k)}</td><td class="v">${esc(v)}</td></tr>`)
     .join("")}</table>`;

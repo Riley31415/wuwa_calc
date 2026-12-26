@@ -42,15 +42,17 @@ from save to page, after a first build of about a minute. The solves it serves a
 
 ## Publishing
 
-The site is published from `web/solved/`, which is committed. `npm run precompute` makes all of it: the release WASM, every
-team's solves and the pages, with the Rust tests run beside them. It fails where a test does, or, naming the team, where one
-has no valid build. Before publishing, run it for a change to `engine/` or `import/`, or `npm run build` for one to
-`web/src/` alone, and commit `web/solved/`: nothing else rebuilds it.
+A push to `main` runs `.github/workflows/deploy.yml`, which makes the site and puts it, with `assets/` but its `raw/`, on GitHub Pages. For a
+change to `engine/` or `import/` it runs `npm run precompute`: the Rust tests, the release WASM, every team's solves and the
+pages. It starts from the `engine/target/` of the last such run, which makes compiling faster. Any other push takes the solves and
+WASM of the last run that succeeded, and runs `npm run build` for the pages alone.
+Where a test fails, or a team has no valid build (it is named in the log), the deploy stops and leaves the site as it was.
 
-Both write `web/solved/hashes.json`: for the engine's part and the pages' part, a hash of the sources and one of what was
-made from them. A push to `main` runs `.github/workflows/deploy.yml`, which builds nothing: it checks those hashes, and puts
-`web/solved/` with `assets/` on GitHub Pages. Where a hash no longer matches, it stops, and leaves the site as
-it was.
+The same commands make `web/solved/` here, which the dev server takes its solves from. They write `web/solved/hashes.json`: for
+the engine's part and the pages' part, a hash of the sources and one of what was made from them. `npm run solved` checks
+them, and the deploy runs it before publishing.
+
+The deploy's Rust version is `RUSTUP_TOOLCHAIN` in the workflow. The repo's Pages source has to be "GitHub Actions".
 
 ## Visits
 
@@ -76,7 +78,7 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | `web/solved/` | the whole published site but for `assets/`: the pages, the WASM and the solves. built and committed, never edited |
 | `web/page/` | what the dev server builds, none of it in git: its copy of the site in `site/`, its logs, and what the pages and scripts of `tools/` use |
 | `tools/` | the dev server, banner setup and internal tools |
-| `assets/` (`fonts/`, `gifs/` inside) | art, fonts, gifs and the vendored Spine runtime for animated banners |
+| `assets/` | `webp/` is the art, font and gifs the site serves, `raw/` their originals, beside the vendored Spine runtime for animated banners: [assets.md](docs/assets.md) |
 
 ## Docs
 
@@ -89,6 +91,7 @@ the game wins. How each is read: [resonators.md](docs/resonators.md) # sources.
 | [transitions.md](docs/transitions.md) | how a press hands over to the next: inputs, priority, blocks, dodges, the swap cooldown, cuts | setting a press's input or priority, writing timings |
 | [echoes.md](docs/echoes.md) | echo casts (summons, transforms, chains) and where echo and sonata data comes from | adding or changing an echo |
 | [rust.md](docs/rust.md) | the Rust: layout, commands, how gear is written, what a page asks of it, which rules are off | working in `engine/` |
+| [assets.md](docs/assets.md) | what is in `assets/`, what the site serves and what it is made from | adding or changing an icon, a gif or a font |
 | [banners.md](docs/banners.md) | static and animated banner art, and the tools that prepare it | adding or changing a resonator's art |
 
 ## License

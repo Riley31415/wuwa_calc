@@ -99,7 +99,7 @@ function itemsFor({ resonator, signature, standard }: Card): Item[] {
     label: `${name} S${own.sequence} → S${to}`, held: { ...own, sequence: to } }));
   if (!signature || [...account.values()].some(({ weapon }) => weapon === signature.id)) return items;
   return [...items, { name: signature.name, label: `${signature.name} R1`, detail: `for ${name}`, who: name, copies: 1,
-    art: `<img class="acctart" src="./assets/weapons/${signature.id}.webp" alt="" loading="lazy">`,
+    art: `<img class="acctart" src="./assets/webp/weapons/${signature.id}.webp" alt="" loading="lazy">`,
     held: { ...own, weapon: signature.id, rank: 0 } }];
 }
 const heldWith = ({ who, held }: Item): Account => new Map([...account, [who, held]]);

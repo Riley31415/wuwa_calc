@@ -76,19 +76,19 @@ export function popover(col: Column, rows: TraceEntry[] | undefined, total: numb
       ? fmt(total, digits, true) : fmtExact(total)}${esc(suffix)}</td></tr>`;
   const tail = after.map((r, i) => (r.section && r.section !== after[i - 1]?.section
     ? `<tr class="sec"><td colspan="${cols}">${esc(r.section)}</td></tr>` : "") + row(r)).join("");
-  return lazyPop(`<span class="pop stat${col.key === "avg" ? " damage" : ""}"><table>${titled}`
-    + `${before.map(row).join("")}${sum}${tail}</table></span>`);
+  return `<span class="pop stat${col.key === "avg" ? " damage" : ""}"><table>${titled}`
+    + `${before.map(row).join("")}${sum}${tail}</table></span>`;
 }
 export function hitsPopover(hits: RowHit[], slotHue: Map<string, string>, origin: number): string {
   if (!hits.length) return "";
   const figures = (v: number[]): string => v.map((x) => `<td class="v">${fmt(x, 0)}</td>`).join("");
   const total = hits.reduce((t, h) => [t[0]! + h.avg, t[1]! + h.crit, t[2]! + h.plain], [0, 0, 0]);
-  return lazyPop(`<span class="pop stat hits"><table>`
+  return `<span class="pop stat hits"><table>`
     + `<tr class="sec"><td>Hits</td><td></td><td>Avg</td><td>Crit</td><td>Base</td></tr>`
     + hits.map((h) => `<tr><td class="s" style="--own:${slotHue.get(h.owner) ?? TUNE_BREAK_ENEMY.color}">`
       + `${esc(h.source)}</td>${frameCell(h.at, origin)}${figures([h.avg, h.crit, h.plain])}</tr>`).join("")
     + `<tr class="sum"><td class="k" colspan="2">Total</td>${figures(total)}</tr>`
-    + `</table></span>`);
+    + `</table></span>`;
 }
 
 export function infoPopover(info: InfoEntry[] | undefined, slotHue: Map<string, string>): string {
@@ -100,7 +100,7 @@ export function infoPopover(info: InfoEntry[] | undefined, slotHue: Map<string, 
     }
     return `<tr><td class="k">${esc(e.label)}</td><td class="v">${esc(e.value)}</td></tr>`;
   }).join("");
-  return lazyPop(`<span class="pop info"><table>${rows}</table></span>`);
+  return `<span class="pop info"><table>${rows}</table></span>`;
 }
 export function framesPopover(snaps: Snap[]): string {
   const line = (k: string, v: string | number,
@@ -122,13 +122,13 @@ export function framesPopover(snaps: Snap[]): string {
     ];
   });
   const total = played.reduce((n, s) => n + s.frames - s.frozen, 0);
-  return lazyPop(`<span class="pop frames"><table><tr class="sec"><td colspan="2">Active Frames</td></tr>`
+  return `<span class="pop frames"><table><tr class="sec"><td colspan="2">Active Frames</td></tr>`
     + rows.join("") + line("Total", total, ' class="sum"') + (banked ? line("Timestop Banked", banked) : "")
-    + `</table></span>`);
+    + `</table></span>`;
 }
 export function buffsPopover({ own, team, enemy }: Snap["held"], slotHue: Map<string, string>): string {
   if (!own.length && !team.length && !enemy.length) {
-    return lazyPop(`<span class="pop buffs"><table><tr class="sec"><td>No buffs</td></tr></table></span>`);
+    return `<span class="pop buffs"><table><tr class="sec"><td>No buffs</td></tr></table></span>`;
   }
   const order = [...slotHue.keys()];
   const rank = (b: Held) => { const i = order.indexOf(b.owner); return i === -1 ? order.length : i; };
@@ -141,9 +141,9 @@ export function buffsPopover({ own, team, enemy }: Snap["held"], slotHue: Map<st
     + `${esc(said(b))}${left(b.left)}</td></tr>`;
   const section = (heading: string, buffs: Held[]) => (buffs.length
     ? `<table><tr class="sec"><td>${esc(heading)}</td></tr>${sorted(buffs).map(row).join("")}</table>` : "");
-  return lazyPop(`<span class="pop buffs"><div class="cols">`
+  return `<span class="pop buffs"><div class="cols">`
     + section("Local buffs", own) + section("Global buffs", team) + section("Enemy debuffs", enemy)
-    + `</div></span>`);
+    + `</div></span>`;
 }
 export function eachHit(lines: Line[], slot: string | null, fn: (snap: Snap) => void): void {
   for (const line of lines) {

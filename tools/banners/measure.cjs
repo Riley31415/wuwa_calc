@@ -11,8 +11,8 @@ const spine = ctx.spine;
 
 const ids = process.argv.slice(2);
 const out = {};
-for (const id of ids.length ? ids : fs.readdirSync(path.join(root, "assets/banners/animated"))) {
-  const dir = path.join(root, "assets/banners/animated", id);
+for (const id of ids.length ? ids : fs.readdirSync(path.join(root, "assets/webp/banners/animated"))) {
+  const dir = path.join(root, "assets/webp/banners/animated", id);
   const atlas = new spine.TextureAtlas(fs.readFileSync(path.join(dir, "atlas.atlas"), "utf8"));
   for (const p of atlas.pages) p.setTexture({ getImage: () => p, setFilters() {}, setWraps() {} });
   const data = new spine.SkeletonBinary(new spine.AtlasAttachmentLoader(atlas))

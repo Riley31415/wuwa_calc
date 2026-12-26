@@ -4,6 +4,10 @@ const coarse = matchMedia("(pointer: coarse)").matches;
 export const CLICK = coarse ? "Tap" : "Click";
 export const lazyPop = (html: string): string => (html
   ? ` data-pop='${html.replace(/&/g, "&amp;").replace(/'/g, "&#39;")}'` : "");
+let popBuilders: (() => string)[] = [];
+export const dropPopBuilders = (): void => { popBuilders = []; };
+export const popOnOpen = (build: () => string): string => ` data-pop-build="${popBuilders.push(build) - 1}"`;
+export const builtPop = (at: string): string => popBuilders[Number(at)]?.() ?? "";
 export const deferredPop = (kind: string, key: string): string => ` data-pop-kind="${kind}" data-pop-key="${esc(key)}"`;
 // Under a CSS `zoom`, rects are in viewport px but clientWidth, scrollTop and style px are not
 export const zoom = (): number => {

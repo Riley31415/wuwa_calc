@@ -1,7 +1,9 @@
 pub mod breakplan;
 pub mod cost;
 pub mod filters;
+pub mod fought;
 pub mod loadout;
+pub mod play;
 pub mod rows;
 pub mod search;
 pub mod team;

@@ -1,4 +1,4 @@
-"""Static banners: python tools/banners/static.py [id ...] (all without ids) writes assets/banners/static/<id>/,
+"""Static banners: python tools/banners/static.py [id ...] (all without ids) writes assets/webp/banners/static/<id>/,
 for the standard resonators, who have no animated set: art.webp, their see-through convene art, and backdrop.webp, one
 of the game's convene backdrops to lay it over, both the whole 16:9 screen."""
 import base64
@@ -84,7 +84,7 @@ def save_static(ids: list[int]) -> None:
     drawn = render(screens)
     for k, id_ in enumerate(ids):
         black, white, backdrop = drawn[3 * k:3 * k + 3]
-        folder = ROOT / "assets" / "banners" / "static" / str(id_)
+        folder = ROOT / "assets" / "webp" / "banners" / "static" / str(id_)
         folder.mkdir(parents=True, exist_ok=True)
         see_through(black, white).save(folder / "art.webp", quality=90, method=6)
         backdrop.save(folder / "backdrop.webp", quality=90, method=6)

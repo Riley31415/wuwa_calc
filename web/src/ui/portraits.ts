@@ -1,11 +1,11 @@
-export const UNKNOWN = "./assets/icon_unknown.webp";
+export const UNKNOWN = "./assets/webp/icon_unknown.webp";
 
 const peebs = (): boolean => document.body.classList.contains("peebs");
 export function resonatorSrc(id: number, portrait: boolean, alt: boolean): string {
-  if (peebs()) return `src="./assets/peebs/${id}${alt ? "_alt" : ""}.png"`;
-  if (!portrait) return `src="./assets/resonators/${id}.webp"`;
-  return `src="./assets/resonators/80/${id}.webp" `
-    + `srcset="./assets/resonators/80/${id}.webp 1x, ./assets/resonators/160/${id}.webp 2x"`;
+  if (peebs()) return `src="./assets/webp/peebs/${id}${alt ? "_alt" : ""}.webp"`;
+  if (!portrait) return `src="./assets/webp/resonators/${id}.webp"`;
+  return `src="./assets/webp/resonators/80/${id}.webp" `
+    + `srcset="./assets/webp/resonators/80/${id}.webp 1x, ./assets/webp/resonators/160/${id}.webp 2x"`;
 }
 export function wirePeebToggle(redraw: () => void): void {
   const toggle = document.getElementById("peebToggle");

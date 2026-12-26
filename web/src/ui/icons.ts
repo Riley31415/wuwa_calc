@@ -15,7 +15,7 @@ function imageOf(g: Gear | null | undefined, cls: string, alt = false): string {
       + `alt="" loading="lazy" `
       + `decoding="async" onerror="this.onerror=null;this.srcset='';this.src='${UNKNOWN}'">`;
   }
-  const src = g!.id ? `./assets/${dir}/${g!.id}.webp` : UNKNOWN;
+  const src = g!.id ? `./assets/webp/${dir}/${g!.id}.webp` : UNKNOWN;
   return `<img class="${cls}" src="${src}" alt="" loading="lazy" decoding="async" `
     + `onerror="this.onerror=null;this.src='${UNKNOWN}'">`;
 }

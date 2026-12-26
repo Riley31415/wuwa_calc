@@ -5,6 +5,7 @@ pub mod fight;
 pub mod frames;
 pub mod gauges;
 pub mod gear;
+pub mod layers;
 pub mod mechanics;
 pub mod resonator;
 pub mod rotation;

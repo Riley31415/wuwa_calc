@@ -1,5 +1,5 @@
 use super::fight::Fight;
-use super::gear::Gear;
+use super::gear::{Convert, Gear};
 use std::ops::Range;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -49,6 +49,11 @@ impl Stat {
     // Whether main stats and substats leave it as it is.
     pub const fn off_echoes(self) -> bool {
         matches!(self, Stat::TBB | Stat::OfftuneBuildup)
+    }
+    // Whether a fight goes by it, and not its damage alone.
+    pub const fn steers(self) -> bool {
+        use Stat::*;
+        matches!(self, OfftuneBuildup | OfftuneMult | HitEnergyMult | AddMv | MulMv)
     }
 }
 pub const STATS: usize = Stat::SubtypeDamageReduce as usize + 1;
@@ -338,7 +343,7 @@ pub enum Node {
     Intro,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 pub enum Scaling {
     #[default]
     None,
@@ -357,7 +362,33 @@ const TUNE: f64 = 10027.0;
 const OWN_DEF: f64 = 1520.0;
 const ENEMY_DEF: f64 = 1592.0;
 
+pub type Converts = Vec<(&'static Convert, f64)>;
+pub fn same_converts(a: &[(&Convert, f64)], b: &[(&Convert, f64)]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| std::ptr::eq(x.0, y.0) && x.1 == y.1)
+}
 // All a hit's damage comes to but for its member's main stats and substats, which change nothing in the fight.
+#[derive(Clone)]
+pub struct Paid {
+    pub row: Row,
+    // What turns one of its stats into another, in order.
+    pub converts: Converts,
+}
+impl Paid {
+    // With what none of its member's main stats and substats has a part in turned already.
+    pub fn turned(&self) -> Row {
+        let mut row = self.row.clone();
+        let own = self.converts.iter().filter(|(convert, _)| convert.from.off_echoes());
+        own.for_each(|(convert, stacks)| convert.pay(*stacks, &mut row));
+        row
+    }
+    // `turned`: that, and those come on top of it.
+    pub fn on(&self, turned: &Row, echoes: &Row) -> Row {
+        let mut row = turned.plus(echoes);
+        let own = self.converts.iter().filter(|(convert, _)| !convert.from.off_echoes());
+        own.for_each(|(convert, stacks)| convert.pay(*stacks, &mut row));
+        row
+    }
+}
 pub struct Landed {
     // On the game clock.
     pub at: i32,
@@ -365,16 +396,14 @@ pub struct Landed {
     pub who: usize,
     pub mv: f64,
     pub scaling: Scaling,
-    pub stats: Row,
-    // What those have a part in, in `Fight::converted`.
-    pub converts: Range<usize>,
+    // In its member's `paid`.
+    pub paid: usize,
+    // What the gear it was played beside pays it, in `Layers::hits`.
+    pub beside: Range<usize>,
 }
 impl Fight {
-    pub fn hit_with(&self, hit: &Landed, echoes: &Row) -> (Row, Dealt) {
-        let mut row = hit.stats.plus(echoes);
-        self.converted[hit.converts.clone()].iter().for_each(|(convert, stacks)| convert.pay(*stacks, &mut row));
-        let dealt = dealt(hit.scaling, hit.mv, &row);
-        (row, dealt)
+    pub fn paid(&self, hit: &Landed) -> &Paid {
+        &self.members[hit.who].paid[hit.paid]
     }
 }
 

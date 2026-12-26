@@ -91,7 +91,7 @@ fn warning(search: &Search, picks: &[Pick], run: &Run) -> Option<String> {
 // A best build that still leaves somebody short is an error, or no build where the team was never listed by name.
 fn refused(search: &mut Search, best: Picks, listed: bool) -> Tried<Option<Picks>> {
     let run = search.fought(&best)?;
-    let short = (0..best.len()).find_map(|i| search.short(i, best[i], run.er[i].1).map(|short| (i, short)));
+    let short = (0..best.len()).find_map(|i| search.short(i, best[i], run.needs[i]).map(|short| (i, short)));
     let Some((i, short)) = short else { return Ok(Some(best)) };
     let (of, pick) = (search.team[i].of, best[i]);
     let built = search.team.iter().zip(&best).map(|(m, p)| {
@@ -113,7 +113,7 @@ fn refused(search: &mut Search, best: Picks, listed: bool) -> Tried<Option<Picks
             format!(
                 "{name} ({built}) cannot fill their Energy bar{asked}: {} ER rolls wanted on {}, {} is all a spread \
                  carries",
-                pick.er_rolls(of, run.er[i].1),
+                pick.er_rolls(of, run.needs[i]),
                 of.mainstat_name(pick.mainstat),
                 pick.spread(of).most()
             )
@@ -134,6 +134,7 @@ fn all_rows<'a, 'b>(search: &'a mut Search<'b>, best: Picks, progress: &mut dyn 
             builds.push(picks);
         }
     }
+    rows.expect(&builds, compared);
     let mut twins = HashSet::new();
     for (i, build) in builds.iter().enumerate() {
         progress(i as f64 / builds.len() as f64);
@@ -208,6 +209,24 @@ impl Rows<'_, '_> {
             }
         }
         out
+    }
+
+    // What the builds to list ask for, and all they are measured against.
+    fn expect(&mut self, builds: &[Picks], compared: bool) {
+        for build in builds {
+            self.search.expect(build);
+            for who in if compared { self.closed(Axis::Echoes, build) } else { Vec::new() } {
+                for set in self.search.sets(who) {
+                    let pick = fitted(self.search.team[who].of, Pick { set, ..build[who] });
+                    self.search.expect(&replaced(build, who, pick));
+                }
+            }
+            for twin in self.twins(build) {
+                if let Ok(twin) = self.rerotated(&twin) {
+                    self.search.expect(&twin);
+                }
+            }
+        }
     }
 
     // On the best build's rotations, or at other sequences on those that suit it there.

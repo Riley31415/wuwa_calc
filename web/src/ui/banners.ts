@@ -9,12 +9,12 @@ const BANNER_ART = new Set<number>([1104, 1105, 1107, 1108, 1109, 1110, 1203, 12
 const STATIC_BANNER = new Set<number>([1104, 1203, 1405, 1503]);
 
 function bannerLayers(id: number): string[] {
-  return STATIC_BANNER.has(id) ? ["art", "backdrop"].map((layer) => `./assets/banners/static/${id}/${layer}.webp`)
-    : [`./assets/banners/drip/${id}.webp`];
+  return STATIC_BANNER.has(id) ? ["art", "backdrop"].map((layer) => `./assets/webp/banners/static/${id}/${layer}.webp`)
+    : [`./assets/webp/banners/drip/${id}.webp`];
 }
 
 export function previewUrls(r: { id: number | string }): [scale: number, url: string][] {
-  return [1, 1.5, 2].map((x) => [x, `./assets/banners/preview/${r.id}@${x}x.webp`]);
+  return [1, 1.5, 2].map((x) => [x, `./assets/webp/banners/preview/${r.id}@${x}x.webp`]);
 }
 
 export const ANIMATED_ART = new Map<number, readonly [number, number, number, number]>([
@@ -54,12 +54,17 @@ export function backdropArt(members: Member[]): Backdrop | null {
   const has = members.filter((m) => BANNER_ART.has(m.loadout.resonator.id));
   const best = (has.find((m) => m.mainDps) ?? has[0])?.loadout.resonator;
   if (!best) return null;
-  const at = ANIMATED_ART.get(best.id), dir = `./assets/banners/animated/${best.id}/`;
+  const at = ANIMATED_ART.get(best.id), dir = `./assets/webp/banners/animated/${best.id}/`;
   const focus = bannerFocus(best.id);
   return at ? { art: [`${dir}plate.webp`], focus, set: { dir, at } }
     : { art: bannerLayers(best.id), focus, set: null };
 }
 
+export const BANNERS_KEY = "wuwa.banners";
+const bannersOff = (): boolean => {
+  try { return localStorage.getItem(BANNERS_KEY) === "off"; }
+  catch { return false; }
+};
 const BACKDROP_KEY = "wuwa.bannerlayers";
 export function keepBackdrop(code: string, backdrop: Backdrop | null): void {
   try {
@@ -80,6 +85,7 @@ function stashBackdrop(href: string): void {
   if (!members) return;
   const backdrop = backdropArt(members);
   keepBackdrop(code, backdrop);
+  if (bannersOff()) return;
   for (const src of backdrop?.art ?? []) new Image().src = src;
   if (backdrop?.set) new Image().src = `${backdrop.set.dir}firstframe.webp`;
 }

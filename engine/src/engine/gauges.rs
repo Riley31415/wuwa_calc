@@ -1,5 +1,6 @@
 use super::fight::{Fight, Member};
 use super::frames::Kind;
+use super::layers::{Extra, FIGHT};
 use super::mechanics::MAX_OFFTUNE;
 use std::ops::{Add, AddAssign, Index, IndexMut, Sub};
 
@@ -79,6 +80,20 @@ pub struct Regen {
     windows: Vec<Window>,
 }
 impl Regen {
+    // How many spends it has seen.
+    pub fn closed(&self) -> usize {
+        self.windows.len()
+    }
+    // What gear the fight was played beside adds.
+    pub fn with<'a>(&self, extras: impl Iterator<Item = &'a Extra>) -> Regen {
+        let mut windows = self.windows.clone();
+        for extra in extras.filter(|extra| extra.window < self.windows.len()) {
+            let window = &mut windows[extra.window];
+            let of = if extra.spent { &mut window.spent } else { &mut window.got };
+            of.flat += extra.flat;
+        }
+        Regen { got: self.got, windows }
+    }
     // `scaled` is what the constant ER multiplies. Whether that spent the bar.
     pub fn bank(&mut self, scaled: f64, flat: f64) -> bool {
         let spends = flat < 0.0;
@@ -132,7 +147,9 @@ impl Member {
 impl Fight {
     // Inside a press it goes in with what the press gives; outside one, at once.
     pub fn gain(&mut self, gains: &[(Kind, f64)]) {
-        if self.gaining {
+        if self.layer != FIGHT {
+            self.gain_beside(gains);
+        } else if self.gaining {
             let gains = Bars::of(gains);
             self.gained += gains;
             self.trace_gain(gains);
@@ -143,12 +160,14 @@ impl Fight {
     pub fn bank_now(&mut self, gains: &[(Kind, f64)]) {
         let (was, gains) = (self.traced_bars(), Bars::of(gains));
         let m = &mut self.members[self.who];
+        let concerto = m.bars[Kind::Concerto];
         m.bank(&gains);
         if gains[Kind::Energy] != 0.0 {
             let spends = m.regen.bank(0.0, gains[Kind::Energy]);
             self.trace_energy(self.who, 0.0, gains[Kind::Energy], spends);
         }
         self.offtune = bank(self.offtune, gains[Kind::DirectOfftune], MAX_OFFTUNE);
+        self.bank_beside(concerto, gains[Kind::Concerto]);
         self.trace_loose(was);
     }
 }

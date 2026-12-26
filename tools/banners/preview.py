@@ -1,4 +1,4 @@
-"""The resonators page's previews: python tools/banners/preview.py [id ...] (all without ids) writes assets/banners/preview/<id>@<scale>x.webp."""
+"""The resonators page's previews: python tools/banners/preview.py [id ...] (all without ids) writes assets/webp/banners/preview/<id>@<scale>x.webp."""
 import sys
 from pathlib import Path
 
@@ -45,13 +45,13 @@ ROVERS = {1309, 1406, 1501, 1604}
 
 
 def art_of(id_: int | str) -> Image.Image:
-    banners = ROOT / "assets" / "banners"
-    drip, static = banners / "drip" / f"{1501 if id_ in ROVERS else id_}.webp", banners / "static" / str(id_)
-    for art in (drip, banners / "drip" / f"{id_}_alt.webp"):
+    source, static = ROOT / "assets" / "raw" / "banners", ROOT / "assets" / "webp" / "banners" / "static" / str(id_)
+    drip = source / "drip" / f"{1501 if id_ in ROVERS else id_}.webp"
+    for art in (drip, source / "drip" / f"{id_}_alt.webp"):
         if art.exists():
             return Image.open(art).convert("RGB")
     if not static.exists():
-        return Image.open(banners / "posters" / f"{id_}.webp").convert("RGB")
+        return Image.open(source / "posters" / f"{id_}.webp").convert("RGB")
     backdrop, art = (Image.open(static / f"{layer}.webp") for layer in ("backdrop", "art"))
     return Image.alpha_composite(backdrop.convert("RGBA"), art).convert("RGB")
 
@@ -66,10 +66,10 @@ def save_preview(id_: int | str) -> None:
         size = round(WIDTH * scale), round(HEIGHT * scale)
         preview = art.resize(size, Image.LANCZOS, (left, top, left + width, top + height))
         preview.filter(ImageFilter.UnsharpMask(.6, 50, 0)).save(
-            ROOT / "assets" / "banners" / "preview" / f"{id_}@{scale}x.webp", quality=95, method=6)
+            ROOT / "assets" / "webp" / "banners" / "preview" / f"{id_}@{scale}x.webp", quality=95, method=6)
     print(id_, f"eyes at {(y * art.height - top) / height:.2f}")
 
 
-(ROOT / "assets" / "banners" / "preview").mkdir(exist_ok=True)
+(ROOT / "assets" / "webp" / "banners" / "preview").mkdir(exist_ok=True)
 for resonator in [int(a) if a.isdigit() else a for a in sys.argv[1:]] or FACES:
     save_preview(resonator)

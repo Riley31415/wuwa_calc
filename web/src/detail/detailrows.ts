@@ -8,7 +8,7 @@ import { ENEMY_MAX_OFFTUNE } from "../game/damage.js";
 import { wornIn } from "../game/worn.js";
 import { Bar, TUNE_BREAK_ENEMY } from "../game/trace.js";
 import type { Snap } from "../game/trace.js";
-import { esc, lazyPop } from "../ui/dom.js";
+import { esc, lazyPop, popOnOpen } from "../ui/dom.js";
 import { FALLBACK_HUE } from "../model.js";
 import { fightIn, reportOf } from "./traced.js";
 import { infoPopover, framesPopover, buffsPopover, hitsPopover, popover } from "../ui/popovers.js";
@@ -20,10 +20,10 @@ export const colWidth = (c: Column): string => {
   const num = c.align === "left" ? 0 : 1;
   return `calc(var(--cw) * ${c.width ?? 0} + var(--cpad) + var(--npad) * ${num})`;
 };
-function cell(col: Column, { cls = [], html = "", pop = "", style = "", attr = "" }: { cls?: string[]; html?: string;
-    pop?: string; style?: string; attr?: string; } = {}): string {
+function cell(col: Column, { cls = [], html = "", pop = "", attr = "" }: { cls?: string[]; html?: string;
+    pop?: string; attr?: string; } = {}): string {
   const classes = ["c", col.align === "left" ? "" : "num", ...cls].filter(Boolean).join(" ");
-  return `<span class="${classes}"${style ? ` style="${style}"` : ""}${attr}${pop}>${html}</span>`;
+  return `<span class="${classes}"${attr}${pop}>${html}</span>`;
 }
 function stepRow(
   columns: Column[], row: ReportRow | ReportPart, slotHue: Map<string, string>,
@@ -40,16 +40,15 @@ function stepRow(
       const cap = col.key === "energy" ? bars.energyCap.get(snap.member) ?? 0 : col.key === "concerto" ? CONCERTO_CAP
         : OFFTUNE_CAP;
       return cell(col, { cls: ["barcell"], attr: p.attr, pop: p.pop,
-        html: barHtml([{ color: BAR_COLOR[col.key]!, fill: Number(row.raw[col.key]) / cap, text: p.html,
-        cls: p.cls }]) });
+        html: barHtml([{ kind: col.key, fill: Number(row.raw[col.key]) / cap, text: p.html, cls: p.cls }]) });
     }
-    const hue = slotHue.get(snap.member) ?? FALLBACK_HUE;
+    const hue = slotHue.get(snap.member) ?? FALLBACK_HUE, color = hue === rowHue(snap, slotHue) ? undefined : hue;
     const gauges = bars.forte.get(snap.member) ?? [];
     return cell(col, {
       cls: ["barcell"], html: barHtml(gauges.map(({ key, cap }) => {
         const name = key.slice("gauge:".length);
         const p = cellParts({ ...bars.gauge, key, label: name, full: name }, row, slotHue, part, caret);
-        return { color: hue, fill: Number(row.raw[key]) / cap, text: p.html, cls: p.cls, pop: p.pop };
+        return { color, fill: Number(row.raw[key]) / cap, text: p.html, cls: p.cls, pop: p.pop };
       }))
     });
   }).join("");
@@ -57,20 +56,20 @@ function stepRow(
 function cellParts(
   col: Column, row: ReportRow | ReportPart, slotHue: Map<string, string>,
     part: boolean, caret: boolean
-): { cls: string[]; html: string; pop: string; style: string; attr: string; } {
+): { cls: string[]; html: string; pop: string; attr: string; } {
   {
     const v = row.raw[col.key];
     const sources = row.sources[col.key];
     let attr = "";
     if (isRunning(col.key)) {
-      if ("line" in row && row.line.aggregate) return { cls: [], html: "", pop: "", style: "", attr: "" };
+      if ("line" in row && row.line.aggregate) return { cls: [], html: "", pop: "", attr: "" };
       const { cast, gives } = ("line" in row ? row.line.snap : row.snap).press;
       const spend = col.key === "offtune" ? cast === "TuneBreak" && gives[Bar.Offtune]! < 0
         : col.key === "energy" ? gives[Bar.Energy]! < 0
           : col.key === "concerto" && cast === "Outro";
       const before = Number(row.raw[`before:${col.key}`]) || 0;
-      if (!spend) attr = ` data-val="${Number(v) || 0}" data-before="${before}"`;
-      if (!spend && col.key === "energy") attr += ` data-gen="${Number(row.raw["gen:energy"]) || 0}"`;
+      if (!spend && col.key === "energy") attr = ` data-gen="${Number(row.raw["gen:energy"]) || 0}"`;
+      if (!spend && col.key === "offtune") attr = ` data-gained="${(Number(v) || 0) - before}"`;
       const fed = (sources ?? []).some((r) => !RATE_SECTIONS.has(r.section ?? ""));
       const moved = (raw: typeof row.raw): boolean => Math.abs((Number(raw[col.key]) ||
         0) - (Number(raw[`before:${col.key}`]) || 0)) >= 1e-9;
@@ -78,7 +77,7 @@ function cellParts(
         ? !row.parts.some((p) => moved(p.raw) || (p.sources[col.key] ?? []).some((r) => !RATE_SECTIONS.has(r.section ??
           "")))
         : !fed && !moved(row.raw);
-      if (blank) return { cls: [], html: "", pop: "", style: "", attr };
+      if (blank) return { cls: [], html: "", pop: "", attr };
     }
     const cls: string[] = [];
     if (col.key === "action") cls.push(part ? "name" : "action");
@@ -90,7 +89,9 @@ function cellParts(
 
     const text = (col.percent && typeof v === "number" ? `${fmtPctCell(v, col.key, PAD_DIGITS_COLUMNS.has(col.key))}%`
       : esc(fmt(v, digitsOf(row.raw, col), PAD_DIGITS_COLUMNS.has(col.key), GROUPED_COLUMNS.has(col.key))));
-    let html = sources && text ? `<span class="has">${text}</span>` : text;
+    const explained = sources && text, bar = isRunning(col.key);
+    if (explained && bar) cls.push("has");
+    let html = explained && !bar ? `<span class="has">${text}</span>` : text;
     if (col.key === "action" && caret && !part && "parts" in row && row.parts.length) {
       html = `${html}<span class="caret">▸</span>`;
     }
@@ -106,35 +107,28 @@ function cellParts(
     let pop = "";
     if (col.key === "action") {
       const group = "parts" in row && row.parts.length > 0;
-      pop = group ? "" : infoPopover(row.info, slotHue);
+      pop = group || !row.info?.length ? "" : popOnOpen(() => infoPopover(row.info, slotHue));
     } else if (col.key === "time") {
-      pop = framesPopover(snaps);
+      pop = popOnOpen(() => framesPopover(snaps));
     } else if (col.key === "member") {
       const snap = "line" in row ? row.line.snap : row.snap;
-      pop = buffsPopover(snap.held, slotHue);
+      pop = popOnOpen(() => buffsPopover(snap.held, slotHue));
     } else if (col.key === "avg") {
-      pop = text ? hitsPopover(row.hits, slotHue, start) : "";
-    } else if (text) {
-      pop = popover(col, sources, row.raw[`moved:${col.key}`] ?? v, slotHue, suffix,
-        String(row.raw[`empty:${col.key}`] ?? ""), start);
+      pop = text && row.hits.length ? popOnOpen(() => hitsPopover(row.hits, slotHue, start)) : "";
+    } else if (text && sources) {
+      pop = popOnOpen(() => popover(col, sources, row.raw[`moved:${col.key}`] ?? v, slotHue, suffix,
+        String(row.raw[`empty:${col.key}`] ?? ""), start));
     }
 
-    const mem = col.key === "member" ? rowHue("line" in row ? row.line.snap : row.snap, slotHue)
-      : slotHue.get(String(v)) ?? FALLBACK_HUE;
-    const style = col.key === "member" ? `--mem:${mem}`
-      : col.key === "avg" ? `--mem:${slotHue.get(String(row.raw["member"] ?? "")) ?? FALLBACK_HUE}` : "";
     if (col.key === "avg" && typeof v === "number") attr = ` data-avg="${v}"`;
     if (col.key === "time") {
       const frames = snaps.reduce((n, s) => n + (s.active ? s.frames - s.frozen : 0), 0);
       attr = ` data-frames="${frames}"`;
     }
-    return { cls, html, pop, style, attr };
+    return { cls, html, pop, attr };
   }
 }
 export const FORTE_KEY = "forte";
-const BAR_COLOR: Record<string, string> = {
-  concerto: "var(--concerto)", energy: "var(--energy)", offtune: "var(--offtune)",
-};
 const CONCERTO_CAP = 10000 / CONCERTO_UNIT, OFFTUNE_CAP = ENEMY_MAX_OFFTUNE / 10000;
 export interface Bars {
   energyCap: Map<string, number>;
@@ -164,11 +158,16 @@ export function forteUse(report: Report): Map<string, { key: string; cap: number
   }
   return out;
 }
-const barHtml = (bars: { color: string; fill: number; text: string; cls: string[]; pop?: string }[]): string =>
-  `<span class="rbars">${bars.map((b) => `<span class="rbar${b.text ? "" : " empty"}" style="--bar:${b.color};--fill:`
-    + `${Math.max(0, Math.min(1, b.fill || 0))}"${b.pop ?? ""}>`
-    + `<span class="rfill"></span><span `
-      + `class="rtext${b.cls.length ? ` ${b.cls.join(" ")}` : ""}">${b.text}</span></span>`).join("")}</span>`;
+interface BarParts {
+  kind?: string; color?: string | undefined; fill: number; text: string; cls: string[]; pop?: string;
+}
+const barHtml = (bars: BarParts[]): string => (bars.some((b) => b.text) ? `<span class="rbars">${bars.map((b) => {
+  if (!b.text) return `<span class="rbar empty"></span>`;
+  const fill = Math.round(Math.max(0, Math.min(1, b.fill || 0)) * 1e6) / 1e6;
+  return `<span class="${["rbar", b.kind].filter(Boolean).join(" ")}" style="--fill:${fill}`
+    + `${b.color ? `;--bar:${b.color}` : ""}"${b.pop ?? ""}><span class="rfill"></span>`
+    + `<span class="${["rtext", ...b.cls].join(" ")}">${b.text}</span></span>`;
+}).join("")}</span>` : "");
 
 const rowHue = (snap: Snap, slotHue: Map<string, string>): string => snap.slot === TUNE_BREAK_ENEMY.name
   ? TUNE_BREAK_ENEMY.color : slotHue.get(snap.member) ?? FALLBACK_HUE;

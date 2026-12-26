@@ -77,7 +77,7 @@ window.animtestSetup = params.get("pose") === "setup";
 
 const realFetch = window.fetch.bind(window);
 window.fetch = (url, init) => {
-  const m = full && /assets\/banners\/animated\/(\d+)\/texture\.webp$/.exec(String(url));
+  const m = full && /assets\/webp\/banners\/animated\/(\d+)\/texture\.webp$/.exec(String(url));
   return realFetch(m ? `./spine/${m[1]}.png` : url, init);
 };
 const json = (url) => realFetch(url).then((r) => r.json()).catch(() => ({}));
@@ -97,8 +97,8 @@ const $ = (id) => document.getElementById(id);
 const who = $("who"), backdrop = $("backdrop"), stage = $("stage"), plate = $("plate");
 const ids = Object.keys(sets);
 const bannerOf = (id) => statics.includes(id)
-  ? ["art", "backdrop"].map((layer) => `./assets/banners/static/${id}/${layer}.webp`)
-  : [`./assets/banners/drip/${id}.webp`];
+  ? ["art", "backdrop"].map((layer) => `./assets/webp/banners/static/${id}/${layer}.webp`)
+  : [`./assets/raw/banners/drip/${id}.webp`];
 const statics = /STATIC_BANNER = new Set<[^>]*>\(\[([^\]]*)\]/.exec(src)[1].match(/\d{4}/g);
 const art = /BANNER_ART = new Set<[^>]*>\(\[([^\]]*)\]/.exec(src)[1].match(/\d{4}/g);
 const label = (id) => names.has(id) ? `${id} ${names.get(id)}` : id;
@@ -149,7 +149,7 @@ const play = () => {
   const id = who.value, f = fits[id], drawn = behind === "plate" || behind === "banner";
   if (!setShown || only() || (drawn && !(plate.complete && plate.naturalWidth))) return;
   const at = drawn ? [...f.place.slice(0, 3), plate.naturalWidth / plate.naturalHeight] : [0, 0, 1, 1];
-  animateBackdrop(stage, `./assets/banners/animated/${id}/`, drawn ? { art: plate.src, at } : { art: null, at, ground: $("ground").value });
+  animateBackdrop(stage, `./assets/webp/banners/animated/${id}/`, drawn ? { art: plate.src, at } : { art: null, at, ground: $("ground").value });
 };
 plate.onload = () => {
   layout();
@@ -164,9 +164,9 @@ const show = () => {
   frame = can && !can.includes(pickFrame) ? can.at(-1) : pickFrame;
   const art = behind === "ground" ? null
     : behind === "banner" ? bannerOf(id)
-    : [`./assets/banners/animated/${id}/plate.webp`];
+    : [`./assets/webp/banners/animated/${id}/plate.webp`];
   // the first frame is baked over the plate, so it only fits plate mode
-  const first = setShown && behind === "plate" && f && !lone ? `./assets/banners/animated/${id}/firstframe.webp` : null;
+  const first = setShown && behind === "plate" && f && !lone ? `./assets/webp/banners/animated/${id}/firstframe.webp` : null;
   const load = (src) => src && Object.assign(new Image(), { src }).decode().catch(() => {});
   Promise.all([...(art ?? []), first].map(load)).then(() => {
     if (ticket === shown) apply(id, can, art, first);

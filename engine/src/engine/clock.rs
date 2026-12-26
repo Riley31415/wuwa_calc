@@ -1,6 +1,7 @@
 use super::action::NEVER;
 use super::fight::Fight;
 use super::gear::{Every, Fire, G, Held, NOTHING, Pool, Tick, phase};
+use super::layers::FIGHT;
 
 // The real clock and the game's, which a timestop holds: spans [start, end) on the real one, in order, merged; the
 // last may lie ahead of it.
@@ -81,6 +82,7 @@ pub(super) struct Ticked {
     on: usize,
     gear: G,
     nth: i32,
+    layer: usize,
 }
 impl Fight {
     pub(super) fn expire(&mut self, now: i32) {
@@ -96,13 +98,15 @@ impl Fight {
                     }
                 }
             }
-            for (on, Held { gear, stacks, expires, .. }) in gone {
+            for (on, Held { gear, stacks, expires, layer, .. }) in gone {
+                self.layer = layer;
                 if gear.expires_by > 0 && stacks > gear.expires_by {
                     self.hold_from(on, gear, stacks - gear.expires_by, expires);
                 } else {
                     self.revoke_on(on, gear);
                 }
             }
+            self.layer = FIGHT;
         }
     }
 
@@ -120,9 +124,10 @@ impl Fight {
             self.who = if on < self.team() { on } else { self.active };
             for i in 0..self.pools[on].held().len() {
                 let mut h = self.pools[on].held()[i];
-                if h.phases & phase::TICK == 0 {
+                if h.phases & phase::TICK == 0 || self.layers.is_out(h.layer) {
                     continue;
                 }
+                self.layer = h.layer;
                 let tick = h.gear.tick.as_ref().unwrap();
                 let owner = tick.owner.map(|r| self.member_of(r)).or((on < self.team()).then_some(on));
                 let held = tick.field && owner.is_some() && self.presser.is_some() && owner != self.presser;
@@ -138,7 +143,13 @@ impl Fight {
                     h.progress -= every;
                     at += every;
                     h.ticks += 1;
-                    due.push(Ticked { at: from.max((at + 0.5).floor() as i32), on, gear: h.gear, nth: h.ticks });
+                    due.push(Ticked {
+                        at: from.max((at + 0.5).floor() as i32),
+                        on,
+                        gear: h.gear,
+                        nth: h.ticks,
+                        layer: h.layer,
+                    });
                     every = self.tick_span(tick, h.ticks);
                     if every <= 0.0 {
                         break;
@@ -150,8 +161,9 @@ impl Fight {
         // In time order, and none whose buff ran out or was spent before its frame.
         due.sort_by_key(|t| t.at);
         let game = self.clock.game;
-        for Ticked { at, on, gear, nth } in due.drain(..) {
+        for Ticked { at, on, gear, nth, layer } in due.drain(..) {
             self.expire(at - 1);
+            self.layer = layer;
             let stacks = self.stacks_on(on, gear);
             if stacks == 0 {
                 continue;
@@ -180,7 +192,7 @@ impl Fight {
         self.clock.game = game;
         self.tick_at = None;
         self.who = self.active;
-        self.gear = &NOTHING;
+        (self.gear, self.layer) = (&NOTHING, FIGHT);
     }
     fn tick_span(&self, tick: &Tick, ticks: i32) -> f64 {
         match (tick.first.filter(|_| ticks == 0), tick.every) {
@@ -201,11 +213,15 @@ impl Fight {
                 continue;
             }
             self.who = if on < self.team() { on } else { self.active };
-            for h in self.pools[on].held().iter().filter(|h| h.phases & phase::TICK != 0) {
-                least = least.min(self.next_tick(h).unwrap_or(NEVER));
+            for i in 0..self.pools[on].held().len() {
+                let h = self.pools[on].held()[i];
+                if h.phases & phase::TICK != 0 && !self.layers.is_out(h.layer) {
+                    self.layer = h.layer;
+                    least = least.min(self.next_tick(&h).unwrap_or(NEVER));
+                }
             }
         }
-        self.who = who;
+        (self.who, self.layer) = (who, FIGHT);
         least
     }
 }

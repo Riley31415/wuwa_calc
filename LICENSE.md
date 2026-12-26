@@ -13,7 +13,7 @@ It does not cover, and grants no rights in, any of the following. None of it bel
   everything under `assets/` (character, banner, animated, weapon, echo, sonata and icon art), belongs
   to its respective owners: Kuro Games for game art, and the original artists for fan art and other
   media. It is used here without any claim of ownership and is not licensed to you by this file.
-- **Third-party fonts and code.** The fonts under `assets/fonts/` and the Spine runtime at
+- **Third-party fonts and code.** The fonts under `assets/webp/fonts/` and the Spine runtime at
   `assets/spine-webgl.min.js` are the work of their own authors and are covered only by their own licenses.
 
 If you are a rights holder and want something removed, please open an issue.

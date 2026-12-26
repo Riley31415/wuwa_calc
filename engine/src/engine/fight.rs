@@ -2,7 +2,8 @@ use super::action::{Action, FULL_CONCERTO, NEVER, P, Shot, Timing};
 use super::clock::{Clock, Ticked};
 use super::frames::Kind;
 use super::gauges::{Bars, Regen};
-use super::gear::{Change, Convert, Duration, G, Held, Holder, Hook, NOTHING, Pool, Stacks, phase};
+use super::gear::{Change, Duration, G, Held, Holder, Hook, NOTHING, Pool, Stacks, phase};
+use super::layers::{FIGHT, Layers};
 use super::mechanics::Placed;
 use super::resonator::{Moves, Resonator};
 use super::rotation::{Chain, Step, Steps, WAIT};
@@ -139,6 +140,8 @@ pub struct Member {
     pub stats: Vec<StatLine>,
     // Those and what constant gear pays, by the tags of the hit.
     pub constants: Vec<Row>,
+    // Everything its hits were ever paid, each once.
+    pub paid: Vec<Paid>,
     // The ER of those and its gear that buffs come on top of.
     pub worn_er: f64,
     // Where the fight is shown: its main stats and substats, and all the constant ER its bar fills at.
@@ -173,6 +176,7 @@ impl Member {
             regen: Regen::default(),
             stats,
             constants: Vec::new(),
+            paid: Vec::new(),
             worn_er: 0.0,
             echoes: Vec::new(),
             er: 0.0,
@@ -187,6 +191,7 @@ struct Count {
     gear: G,
     by: usize,
     n: i32,
+    layer: usize,
 }
 
 #[derive(Default)]
@@ -204,12 +209,13 @@ pub struct Fight {
     // Those pressed after the frame the fight ends on.
     pub past_end: std::ops::Range<usize>,
     pub hits: Vec<Landed>,
-    pub converted: Vec<(&'static Convert, f64)>,
+    // What turns one of the running hit's stats into another.
+    pub(super) converts: Converts,
     pub section: usize,
     pub offtune: f64,
     pub stamina: Stamina,
     // On their way to who comes in next.
-    handed: Vec<(Holder, G)>,
+    handed: Vec<(Holder, G, usize)>,
     // To play behind the next press, moved by the motion stop that one makes.
     pub(super) behind: Vec<Timed>,
     // Why it can't be played on.
@@ -238,6 +244,9 @@ pub struct Fight {
     pub who: usize,
     pub gear: G,
     pub stacks: i32,
+    // Whose hook it is: the fight's own, or that of gear it is played beside.
+    pub layer: usize,
+    pub layers: Layers,
     pub press: P,
     pub part: Part,
     pub bullet: Option<usize>,
@@ -263,18 +272,20 @@ pub struct Fight {
     counts: Vec<Count>,
     // How much each gear lets the enemy hold of another past its own cap.
     raises: Vec<(G, &'static str, i32)>,
-    source: Vec<u8>,
     // The echoes each record a holder has counts as cast.
-    echoes: Vec<(usize, G, &'static Action)>,
+    echoes: Vec<(usize, G, &'static Action, usize)>,
 }
 const NOBODY: u8 = u8::MAX;
 
 impl Fight {
-    pub fn new(members: Vec<Member>) -> Fight {
+    // `beside`: how many pieces of gear it is played beside.
+    pub fn new(members: Vec<Member>, beside: usize) -> Fight {
+        let layers = Layers::new(beside, members.len());
         let pools = vec![Pool::default(); members.len() + 2];
         Fight {
             members,
             pools,
+            layers,
             press: WAIT.press(),
             next_expiry: NEVER,
             on_field: Some(0),
@@ -293,11 +304,16 @@ impl Fight {
         self.who = if on < self.team() { on } else { 0 };
         self.trace_worn(on, gear);
         self.apply_on(on, gear, 1);
-        self.source[gear.index()] = on as u8;
+        self.layers.of[self.layer].source[gear.index()] = on as u8;
         self.gear = gear;
         gear.start(self);
         self.gear = &NOTHING;
         self.next_moment();
+    }
+    pub fn equip_beside(&mut self, layer: usize, on: usize, gear: G) {
+        self.layer = layer;
+        self.equip(on, gear);
+        self.layer = FIGHT;
     }
     pub fn fail(&mut self, why: impl FnOnce(&Fight) -> String) {
         if self.stop.is_none() {
@@ -367,38 +383,53 @@ impl Fight {
     }
     // What their next press takes this one for.
     pub fn chain_as(&mut self, press: P) {
-        self.members[self.who].chain_kept = Some(press);
+        if !self.is_beside() {
+            self.members[self.who].chain_kept = Some(press);
+        }
     }
     pub fn forte(&self, bar: usize) -> f64 {
         self.me().bars.0[Kind::Concerto as usize + bar]
     }
     pub fn add_stamina(&mut self, n: f64) {
-        if rules::STAMINA {
+        if rules::STAMINA && !self.is_beside() {
             self.stamina.add(self.clock.game, n);
         }
     }
     pub fn set_forte(&mut self, bar: usize, to: f64) {
+        if self.is_beside() {
+            return;
+        }
         let was = self.traced_bars();
         self.members[self.who].bars.0[Kind::Concerto as usize + bar] = to;
         self.trace_loose(was);
     }
 
+    fn seen(&self, on: usize, gear: G) -> Option<&Held> {
+        if self.pools[on].is_beside(gear) {
+            self.meet_holders(on, gear);
+        }
+        self.pools[on].find(gear, self.layer)
+    }
+    // Whether the running hook may change it: what the fight itself holds, no gear beside it can.
+    fn may_change(&self, on: usize, gear: G) -> bool {
+        self.layer == FIGHT || !self.pools[on].has(gear) || !self.is_beside()
+    }
     pub fn stacks_on(&self, on: usize, gear: G) -> i32 {
-        self.pools[on].stacks(gear)
+        self.seen(on, gear).map_or(0, |h| h.stacks)
     }
     pub fn stacks_of(&self, gear: G) -> i32 {
         self.stacks_on(self.who, gear)
     }
     pub fn is_held(&self, gear: G) -> bool {
-        self.pools[self.who].has(gear)
+        self.seen(self.who, gear).is_some()
     }
 
     // On them, the team or the enemy.
     pub fn holds(&self, who: usize, gear: G) -> bool {
-        [who, self.team(), self.enemy()].iter().any(|&on| self.pools[on].has(gear))
+        [who, self.team(), self.enemy()].iter().any(|&on| self.seen(on, gear).is_some())
     }
     pub fn held(&self, on: usize, gear: G) -> Option<Held> {
-        self.pools[on].get(gear)
+        self.seen(on, gear).copied()
     }
     // Game frames until it runs out.
     pub fn left(&self, on: usize, gear: G) -> i32 {
@@ -406,20 +437,28 @@ impl Fight {
     }
 
     pub fn source_of(&self, gear: G) -> Option<usize> {
-        self.source.get(gear.index()).filter(|&&who| who != NOBODY).map(|&who| who as usize)
+        let by = |layer: usize| self.layers.of[layer].source.get(gear.index()).filter(|&&who| who != NOBODY);
+        by(self.layer).or_else(|| by(FIGHT)).map(|&who| who as usize)
     }
     // What gear puts up is its source's, not its holder's.
     fn attribute(&mut self, gear: G) {
         let by = self.source_of(self.gear).unwrap_or(self.who);
         gear.register();
-        let k = gear.index();
-        if k >= self.source.len() {
-            self.source.resize(k + 128, NOBODY);
+        let (k, source) = (gear.index(), &mut self.layers.of[self.layer].source);
+        if k >= source.len() {
+            source.resize(k + 128, NOBODY);
         }
-        self.source[k] = by as u8;
+        source[k] = by as u8;
     }
     fn counted(&self, met: impl Fn(&Count) -> bool) -> i32 {
-        self.counts.iter().filter(|c| met(c)).map(|c| c.n).sum()
+        let seen = |c: &&Count| {
+            let own = c.layer == FIGHT || c.layer == self.layer;
+            if !own {
+                self.layers.meet(self.layer, c.layer);
+            }
+            own
+        };
+        self.counts.iter().filter(|c| met(c)).filter(seen).map(|c| c.n).sum()
     }
     pub fn applied(&self, gear: G) -> i32 {
         self.counted(|c| c.n > 0 && std::ptr::eq(c.gear, gear))
@@ -446,12 +485,18 @@ impl Fight {
     }
     // Each gear once, by its name.
     pub fn raise_max(&mut self, gear: G, n: i32) {
+        if self.is_beside() {
+            return;
+        }
         let by = self.raiser();
         if !self.raises.iter().any(|(of, who, _)| std::ptr::eq(*of, gear) && *who == by) {
             self.raises.push((gear, by, n));
         }
     }
     pub fn drop_max(&mut self, gear: G) {
+        if self.is_beside() {
+            return;
+        }
         let by = self.raiser();
         self.raises.retain(|(of, who, _)| !(std::ptr::eq(*of, gear) && *who == by));
         let over = self.enemy_stacks(gear) - self.enemy_max(gear);
@@ -471,17 +516,20 @@ impl Fight {
     // Spends the enemy's.
     pub fn consume(&mut self, gear: G, n: i32) {
         let n = n.min(self.enemy_stacks(gear));
-        if n > 0 {
-            self.counts.push(Count { gear, by: self.who, n: -n });
+        if n > 0 && self.may_change(self.enemy(), gear) {
+            self.counts.push(Count { gear, by: self.who, n: -n, layer: self.layer });
             self.remove_on(self.enemy(), gear, n);
         }
     }
 
     // Counted as applied ahead of any cap: putting up what is already full still inflicts it.
     fn put(&mut self, on: usize, gear: G, n: i32) {
+        if !self.may_change(on, gear) {
+            return;
+        }
         if n > 0 {
             let by = self.source_of(gear).unwrap_or(usize::MAX);
-            self.counts.push(Count { gear, by, n });
+            self.counts.push(Count { gear, by, n, layer: self.layer });
         }
         let held = self.stacks_on(on, gear);
         let max = if on == self.enemy() { self.enemy_max(gear) } else { gear.max_stacks };
@@ -495,12 +543,12 @@ impl Fight {
             Duration::By(frames) => frames(self, stacks),
         };
         let expires = (frames > 0).then_some(from + frames);
-        self.pools[on].set(gear, stacks, expires);
+        self.pools[on].set(gear, stacks, expires, self.layer);
         self.next_expiry = self.next_expiry.min(expires.unwrap_or(NEVER));
     }
     fn set_stacks(&mut self, on: usize, gear: G, stacks: i32, held: i32) {
         self.hold_from(on, gear, stacks, self.clock.game);
-        if held == 0 && gear.phases() & phase::CONSTANT != 0 {
+        if held == 0 && self.layer == FIGHT && gear.phases() & phase::CONSTANT != 0 {
             self.constants_changed();
         }
     }
@@ -529,20 +577,22 @@ impl Fight {
             self.revoke_on(on, gear);
         } else if n >= held {
             self.apply_on(on, gear, n - held);
-        } else {
+        } else if self.may_change(on, gear) {
             self.attribute(gear);
             self.set_stacks(on, gear, n, held);
         }
     }
     pub fn extend(&mut self, gear: G, frames: i32) {
-        self.pools[self.who].extend(gear, frames);
+        if self.is_held(gear) && self.may_change(self.who, gear) {
+            self.pools[self.who].extend(gear, frames, self.layer);
+        }
     }
     pub fn revoke_on(&mut self, on: usize, gear: G) {
-        if !self.pools[on].has(gear) {
+        if self.seen(on, gear).is_none() || !self.may_change(on, gear) {
             return;
         }
-        self.pools[on].remove(gear);
-        if gear.phases() & phase::CONSTANT != 0 {
+        self.pools[on].remove(gear, self.layer);
+        if self.layer == FIGHT && gear.phases() & phase::CONSTANT != 0 {
             self.constants_changed();
         }
         for lost in gear.lost_with_it {
@@ -555,7 +605,8 @@ impl Fight {
     // Whether the running echo is not in that record of theirs yet: it is from here on, while they hold the record.
     pub fn first_echo_on(&mut self, on: usize, record: G) -> bool {
         if self.stacks_on(on, record) == 0 {
-            self.echoes.retain(|e| e.0 != on || !std::ptr::eq(e.1, record));
+            let layer = self.layer;
+            self.echoes.retain(|e| e.0 != on || !std::ptr::eq(e.1, record) || e.3 != layer);
             self.apply_on(on, record, 1);
         }
         // Every press of a multi-press echo is that one echo, and a kit's own counts by its press.
@@ -564,9 +615,10 @@ impl Fight {
             (Some(of), Some(cast)) => std::ptr::eq(of, cast),
             _ => std::ptr::eq(of, cast),
         };
-        let first = !self.echoes.iter().any(|e| e.0 == on && std::ptr::eq(e.1, record) && same(e.2));
+        let known = |e: &&(usize, G, &'static Action, usize)| e.0 == on && std::ptr::eq(e.1, record) && same(e.2);
+        let first = !self.echoes.iter().filter(known).any(|e| e.3 == FIGHT || e.3 == self.layer);
         if first {
-            self.echoes.push((on, record, cast));
+            self.echoes.push((on, record, cast, self.layer));
         }
         first
     }
@@ -577,9 +629,9 @@ impl Fight {
         let left = self.stacks_on(on, gear) - n;
         if left <= 0 {
             self.revoke_on(on, gear);
-            return;
+        } else if self.may_change(on, gear) {
+            self.pools[on].set(gear, left, None, self.layer);
         }
-        self.pools[on].set(gear, left, None);
     }
     pub fn remove(&mut self, gear: G, n: i32) {
         self.remove_on(self.who, gear, n);
@@ -599,7 +651,7 @@ impl Fight {
                 match on {
                     Holder::Next | Holder::Qte | Holder::QteTeam => {
                         self.attribute(gear);
-                        self.handed.extend((0..n).map(|_| (on, gear)));
+                        self.handed.extend((0..n).map(|_| (on, gear, self.layer)));
                     }
                     _ => self.apply_on(self.holder(on), gear, n),
                 }
@@ -621,17 +673,27 @@ impl Fight {
         }
     }
     pub(super) fn hand_over(&mut self, qte: bool) {
-        let handed: Vec<_> = self.handed.extract_if(.., |(on, _)| (*on != Holder::Next) == qte).collect();
-        for (on, gear) in handed {
+        let handed: Vec<_> = self.handed.extract_if(.., |(on, ..)| (*on != Holder::Next) == qte).collect();
+        for (on, gear, layer) in handed {
+            self.layer = layer;
             self.put(if on == Holder::QteTeam { self.team() } else { self.who }, gear, 1);
         }
+        self.layer = FIGHT;
     }
     pub fn is_handed(&self, on: Holder, gear: G) -> bool {
-        self.handed.iter().any(|(to, g)| *to == on && std::ptr::eq(*g, gear))
+        let coming = self.handed.iter().filter(|(to, g, _)| *to == on && std::ptr::eq(*g, gear));
+        let seen = |&(.., layer): &(Holder, G, usize)| {
+            let own = layer == FIGHT || layer == self.layer;
+            if !own {
+                self.layers.meet(self.layer, layer);
+            }
+            own
+        };
+        coming.filter(|&handed| seen(handed)).count() > 0
     }
     pub fn to_next(&mut self, gear: G) {
         self.attribute(gear);
-        self.handed.push((Holder::Next, gear));
+        self.handed.push((Holder::Next, gear, self.layer));
     }
 
     // Plays beside the fight, on whoever holds the gear that asks.
@@ -639,6 +701,9 @@ impl Fight {
         self.queue_on(self.who, action);
     }
     pub fn queue_on(&mut self, who: usize, action: &'static Action) {
+        if self.is_beside() {
+            return;
+        }
         match self.tick_at {
             Some(at) => self.schedule(at, Due::Play(action.press(), Part::Whole), who),
             None => self.queued.push(self.timed(self.clock.real, Due::Play(action.press(), Part::Whole), who)),
@@ -646,20 +711,30 @@ impl Fight {
     }
     // So many frames after its cast, or after the tick that asks.
     pub fn queue_after(&mut self, action: &'static Action, frames: i32) {
+        if self.is_beside() {
+            return;
+        }
         self.schedule(self.tick_at.unwrap_or(self.cast_at) + frames, Due::Play(action.press(), Part::Whole), self.who);
     }
     // On whoever holds the field once the last press is done.
     pub fn queue_on_field(&mut self, action: &'static Action) {
+        if self.is_beside() {
+            return;
+        }
         self.steps.put_back(Step { gear: Some(self.gear), ..action.step() });
     }
     pub fn queue_behind_next(&mut self, who: usize, action: &'static Action) {
+        if self.is_beside() {
+            return;
+        }
         let at = self.tick_at.unwrap_or(self.cast_at);
         self.behind.push(self.timed(at, Due::Play(action.press(), Part::Whole), who));
     }
     // Runs as this resonator: at once, or as a moment of its own where a tick asks.
     pub fn do_as(&mut self, who: usize, hook: Hook) {
         match self.tick_at {
-            Some(at) => self.schedule(at, Due::Do(hook), who),
+            Some(at) if !self.is_beside() => self.schedule(at, Due::Do(hook), who),
+            Some(_) => {}
             None => self.as_member(who, hook),
         }
     }
@@ -679,6 +754,9 @@ impl Fight {
     }
     // Whatever of these presses is still to land never does.
     pub fn cancel(&mut self, presses: &[&'static Action]) {
+        if self.is_beside() {
+            return;
+        }
         let cut = |t: &mut Timed| matches!(t.does, Due::Play(p, _) if presses.iter().any(|a| p.is(a)));
         for t in self.timed.extract_if(.., cut) {
             if let (Due::Play(_, Part::Hit(_)), Some(row)) = (t.does, t.row) {
@@ -688,6 +766,9 @@ impl Fight {
     }
     // Everybody else leaves the field where they are.
     pub fn send_others_off(&mut self) {
+        if self.is_beside() {
+            return;
+        }
         let (now, who) = (self.clock.real, self.who);
         for other in (0..self.team()).filter(|&i| i != who) {
             let mut left = Vec::new();
@@ -725,19 +806,23 @@ impl Fight {
 
     // A moment of its own, outside any press: what is held answers it as if cast.
     pub fn moment(&mut self, action: &'static Action, gear: G) {
+        if self.is_beside() {
+            return;
+        }
         let was = std::mem::replace(&mut self.press, action.press());
         self.next_moment();
         self.apply(gear, 1);
         let by = self.gear;
         let from = self.collect(&[self.who], phase::CAST);
-        for g in self.hooks.split_off(from).into_iter().map(|h| h.gear) {
-            if self.is_held(g) {
-                self.gear = g;
-                g.grant(self, false);
-                g.grant(self, true);
+        for h in self.hooks.split_off(from) {
+            self.layer = h.layer;
+            if self.is_held(h.gear) {
+                self.gear = h.gear;
+                h.gear.grant(self, false);
+                h.gear.grant(self, true);
             }
         }
-        self.gear = by;
+        (self.gear, self.layer) = (by, FIGHT);
         self.press = was;
     }
 }

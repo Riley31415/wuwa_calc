@@ -3,8 +3,10 @@ use super::fight::{Due, Fight, Part, Wait};
 use super::frames::Kind;
 use super::gauges::{Bars, bank};
 use super::gear::{BUFF, Convert, Duration, Gear, Held, NOTHING, phase};
+use super::layers::FIGHT;
 use super::mechanics::MAX_OFFTUNE;
 use super::stats::*;
+use std::ops::Range;
 
 // What everybody's cast gives by itself, and how long before it does again.
 static INTRO_PAID: Gear = Gear { duration: Duration::Frames(90), ..BUFF };
@@ -25,22 +27,26 @@ impl Fight {
     // Puts what is held that runs in these phases on top of `hooks`: `run_from` there runs it.
     pub(super) fn collect(&mut self, on: &[usize], phases: u32) -> usize {
         let from = self.hooks.len();
+        let layers = &self.layers;
         for pool in on.iter().map(|&on| &self.pools[on]).filter(|pool| pool.phases() & phases != 0) {
-            self.hooks.extend(pool.held().iter().filter(|h| h.phases & phases != 0));
+            self.hooks.extend(pool.held().iter().filter(|h| h.phases & phases != 0 && !layers.is_out(h.layer)));
         }
         from
     }
     pub(super) fn reached(&self) -> [usize; 3] {
         [self.who, self.team(), self.enemy()]
     }
+    pub(super) fn take_up(&mut self, h: &Held) {
+        (self.gear, self.stacks, self.layer) = (h.gear, h.stacks, h.layer);
+    }
     fn run_from(&mut self, from: usize, at: u32) {
         for i in from..self.hooks.len() {
             let h = self.hooks[i];
-            (self.gear, self.stacks) = (h.gear, h.stacks);
+            self.take_up(&h);
             h.gear.run(self, at);
         }
         self.hooks.truncate(from);
-        self.gear = &NOTHING;
+        (self.gear, self.layer) = (&NOTHING, FIGHT);
     }
     // The press's own, then what was held before those ran.
     fn run_phase(&mut self, at: u32) {
@@ -58,11 +64,13 @@ impl Fight {
             let mut last = 0;
             while let Some(h) = self.pools[who].next_in(last, at) {
                 last = h.nth;
-                (self.gear, self.stacks) = (h.gear, h.stacks);
-                h.gear.run(self, at);
+                if !self.layers.is_out(h.layer) {
+                    self.take_up(&h);
+                    h.gear.run(self, at);
+                }
             }
         }
-        self.who = acting;
+        (self.who, self.layer) = (acting, FIGHT);
         let from = self.collect(&[self.team(), self.enemy()], at);
         self.run_from(from, at);
     }
@@ -120,31 +128,42 @@ impl Fight {
     fn retype(&mut self) {
         let from = self.collect(&self.reached(), phase::TYPE);
         for i in from..self.hooks.len() {
+            self.layer = self.hooks[i].layer;
             if let Some((when, tag)) = &self.hooks[i].gear.retypes
                 && when.met(self)
+                && !self.is_beside()
             {
                 self.word = tag.over(self.word);
             }
         }
         self.hooks.truncate(from);
+        self.layer = FIGHT;
     }
-    // What its gear pays the running hit. What its main stats and substats have a part in waits for them.
+    // What its gear pays the running hit, what turns one stat into another left for when it has them all.
     fn stats(&mut self) -> Row {
+        self.converts.clear();
         let mut row = self.constants();
         self.trace_worn_lines(&mut row);
         let from = self.hooks.len();
         self.hooks.push(Held::new(&self.press.action.gear, 1));
         self.collect(&self.reached(), phase::APPLY | phase::CONVERT);
+        self.start_paying();
         for i in from..self.hooks.len() {
-            (self.gear, self.stacks) = (self.hooks[i].gear, self.hooks[i].stacks);
-            self.gear.pay(self, &mut row);
-            self.trace_lines(&mut row, None);
+            let h = self.hooks[i];
+            self.take_up(&h);
+            if h.layer == FIGHT {
+                self.gear.pay(self, &mut row);
+                self.trace_lines(&mut row, None);
+            } else {
+                self.pay_beside();
+            }
         }
         let mut shown = self.trace.is_some().then(|| row.shown_with(&self.me().echoes));
         for late in [false, true] {
             for i in from..self.hooks.len() {
-                (self.gear, self.stacks) = (self.hooks[i].gear, self.hooks[i].stacks);
-                for convert in self.gear.converts.iter().filter(|c| c.late == late) {
+                let h = self.hooks[i];
+                self.take_up(&h);
+                for convert in h.gear.converts.iter().filter(|c| c.late == late) {
                     let stacks = self.convert_stacks(convert);
                     if stacks == 0.0 {
                         continue;
@@ -153,16 +172,16 @@ impl Fight {
                         convert.pay(stacks, shown);
                         self.trace_lines(shown, convert.by);
                     }
-                    if convert.from.off_echoes() {
-                        convert.pay(stacks, &mut row);
+                    if h.layer == FIGHT {
+                        self.converts.push((convert, stacks));
                     } else {
-                        self.converted.push((convert, stacks));
+                        self.convert_beside(convert, stacks);
                     }
                 }
             }
         }
         self.hooks.truncate(from);
-        self.gear = &NOTHING;
+        (self.gear, self.layer) = (&NOTHING, FIGHT);
         row
     }
     // How many times over it pays the running hit.
@@ -190,24 +209,31 @@ impl Fight {
         held.filter(|h| h.phases & phase::CONSTANT != 0)
     }
 
-    fn bank_part(&mut self, casts: bool, shot: Option<usize>, row: &Row) {
+    fn bank_part(&mut self, casts: bool, shot: Option<usize>, row: &Row, beside: Range<usize>) {
         let (press, who) = (self.press, self.who);
         let hit = shot.map_or(Bars::NONE, |n| press.shots[n].gives);
         let own = if casts { press.gives } else { Bars::NONE };
         let mut moved = own + hit + self.gained;
         let raw = hit[Kind::Energy];
         let energy = if raw > 0.0 { raw * (1.0 + row.pct(Stat::HitEnergyMult)) } else { raw };
+        if casts && press.empties.contains(&Kind::Concerto) {
+            self.empty_beside();
+        }
         let m = &mut self.members[who];
         if casts {
             press.empties.iter().for_each(|&bar| m.bars[bar] = 0.0);
         }
+        let concerto = m.bars[Kind::Concerto];
         let flat = own[Kind::Energy] + self.gained[Kind::Energy];
         let extra = row.get(Stat::ER) - m.worn_er;
         let (scaled, rest) = if energy > 0.0 { (energy, energy * extra / 100.0) } else { (0.0, energy) };
         moved[Kind::Energy] = scaled * m.er / 100.0 + rest + flat;
         m.bank(&moved);
+        let window = m.regen.closed();
         let spends = m.regen.bank(scaled, rest + flat);
         self.trace_energy(who, scaled, flat, spends);
+        self.bank_beside(concerto, moved[Kind::Concerto]);
+        self.fill_beside(window, rest + flat, energy, beside);
         if energy != 0.0 {
             for (_, m) in self.members.iter_mut().enumerate().filter(|(i, _)| *i != who) {
                 m.bank(&Bars::of(&[(Kind::Energy, energy / 2.0 * m.er / 100.0)]));
@@ -217,6 +243,9 @@ impl Fight {
         }
         let mut built = moved[Kind::Offtune];
         if built > 0.0 {
+            let steered = self.converts.iter().any(|(convert, _)| convert.to.0.steers());
+            let turned = steered.then(|| Paid { row: row.clone(), converts: self.converts.clone() }.turned());
+            let row = turned.as_ref().unwrap_or(row);
             built *= (1.0 + row.pct(Stat::OfftuneMult)) * row.pct(Stat::OfftuneBuildup);
         }
         self.offtune = bank(self.offtune, built + moved[Kind::DirectOfftune], MAX_OFFTUNE);
@@ -288,13 +317,13 @@ impl Fight {
         }
         let mut row = Row::new(self.word);
         let mv = shot.map_or(0.0, |n| press.shots[n].mv);
-        let converted = self.converted.len();
         if shot.is_some() {
             if mv > 0.0 {
                 self.retype();
             }
             row = self.stats();
         }
+        let beside = self.close_paying();
         self.trace_held();
         if shot.is_some() {
             // What its own hooks change comes too late for it.
@@ -302,7 +331,7 @@ impl Fight {
         }
         self.gaining = false;
         let was = self.trace.is_some().then(|| (0..self.team()).map(|who| self.bars(who)).collect::<Vec<_>>());
-        self.bank_part(casts, shot, &row);
+        self.bank_part(casts, shot, &row, beside.clone());
         self.trace_shared(was);
         let ends = self.collect(&self.reached(), if part == Part::Whole { phase::END } else { 0 });
         if mv > 0.0 {
@@ -313,14 +342,13 @@ impl Fight {
             self.run_from(ends, phase::END);
         }
         self.plays_to = self.plays_to.max(start + out.frames);
-        let converts = converted..self.converted.len();
         let scaling = self.scaling();
-        let hit = Landed { at: out.at, row: self.row, who: self.who, mv, scaling, stats: row, converts };
         if self.trace.is_some() || self.log.is_some() {
-            self.show(start, &hit, wait);
+            self.show(start, out.at, mv, &row, wait);
         }
-        if scaling != Scaling::None && motion_value(mv, &hit.stats) != 0.0 {
-            self.hits.push(hit);
+        if scaling != Scaling::None && motion_value(mv, &row) != 0.0 {
+            let paid = self.keep(row);
+            self.hits.push(Landed { at: out.at, row: self.row, who: self.who, mv, scaling, paid, beside });
         }
         if casts && self.casting(Cast::Outro) {
             self.active = self.next;
@@ -334,13 +362,23 @@ impl Fight {
         self.run_phase(phase::END);
     }
 
-    fn show(&mut self, start: i32, hit: &Landed, wait: Option<Wait>) {
-        let worn = if self.bullet.is_some() { &self.me().echoes[..] } else { &[] };
-        let echoes = Row::paid(hit.stats.word, worn);
-        let (row, dealt) = self.hit_with(hit, &echoes);
-        let mv = motion_value(hit.mv, &row);
+    fn keep(&mut self, row: Row) -> usize {
+        let (converts, all) = (&self.converts, &mut self.members[self.who].paid);
+        let same =
+            |paid: &Paid| paid.row.word == row.word && paid.row.of == row.of && same_converts(&paid.converts, converts);
+        all.iter().rposition(same).unwrap_or_else(|| {
+            all.push(Paid { row, converts: converts.clone() });
+            all.len() - 1
+        })
+    }
+    fn show(&mut self, start: i32, at: i32, mv: f64, row: &Row, wait: Option<Wait>) {
+        let hits = self.bullet.is_some();
+        let paid = Paid { row: row.clone(), converts: if hits { self.converts.clone() } else { Converts::new() } };
+        let echoes = Row::paid(row.word, if hits { &self.me().echoes } else { &[] });
+        let row = paid.on(&paid.turned(), &echoes);
+        let (dealt, mv) = (dealt(self.scaling(), mv, &row), motion_value(mv, &row));
         if self.log.is_some() {
-            self.note(start, hit.at, dealt.average(), mv, wait);
+            self.note(start, at, dealt.average(), mv, wait);
         }
         self.trace_close(mv, self.bullet.map(|_| dealt), row);
     }

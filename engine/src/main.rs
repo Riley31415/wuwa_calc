@@ -26,7 +26,7 @@ fn build(line: &str) -> Option<Vec<(&'static Loadout, Pick)>> {
 // Writes the folder the site reads its solves from; 1 where some team has no build.
 fn precomputed(folder: &Path, stamp: &str) -> i32 {
     let started = Instant::now();
-    let threads = thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1));
+    let threads = thread::available_parallelism().map_or(1, |n| n.get());
     let files = precompute::precompute(threads, &|done, all| {
         if done % 50 == 0 || done == all {
             eprintln!("{done}/{all} teams  {:.0}s", started.elapsed().as_secs_f64());

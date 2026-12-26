@@ -3,13 +3,14 @@ import type { TeamRow } from "./model.js";
 import { applyHash, syncHash, hashTeam, pageUrl, reopenDetail, tagTeam, gearShut, tagFilters } from "./state/hash.js";
 import { discardRestoredSolves, loadSolves, saveSolves } from "./state/solvestore.js";
 import { wireSourcePanels } from "./ui/panels.js";
-import { renderDetail, previewBackdrop } from "./detail/detail.js";
+import { renderDetail, previewBackdrop, redrawBackdrop } from "./detail/detail.js";
 import { tracedRun } from "./detail/traced.js";
 import { onSwitch, onSolve } from "./detail/pickmenu.js";
 import type { Attempt } from "./detail/pickmenu.js";
 import { cancelQueued, paint } from "./state/pool.js";
 import { overlayHide, ensureBestPicks, solveQuiet } from "./state/loading.js";
 import { showError } from "./ui/errors.js";
+import { BANNERS_KEY } from "./ui/banners.js";
 import { wirePeebToggle } from "./ui/portraits.js";
 import { wireThemeToggle } from "./ui/theme.js";
 
@@ -75,11 +76,10 @@ async function bootDetail(): Promise<boolean> {
 
 function showUnknown(): void {
   overlayHide();
-  app.innerHTML = `<main class="unknownteam"><img src="./assets/gifs/phrolova-syndrome.gif" alt="" width="249" `
+  app.innerHTML = `<main class="unknownteam"><img src="./assets/webp/gifs/phrolova-syndrome.gif" alt="" width="249" `
     + `height="312"><div><h1>Unknown or Invalid Team!</h1></div></main>`;
 }
 
-const BANNERS_KEY = "wuwa.banners";
 function wireBannerToggle(): void {
   const toggle = document.getElementById("bannerToggle")!;
   const set = (on: boolean): void => {
@@ -93,6 +93,7 @@ function wireBannerToggle(): void {
     try {
       localStorage.setItem(BANNERS_KEY, on ? "on" : "off");
     } catch {}
+    redrawBackdrop();
   });
 }
 

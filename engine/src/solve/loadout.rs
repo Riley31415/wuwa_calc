@@ -3,7 +3,7 @@ use crate::echoes::mainstats::Main;
 use crate::echoes::substats::Spread;
 use crate::engine::action::Made;
 use crate::engine::prelude::*;
-use crate::engine::trace::Worn;
+use crate::engine::trace;
 use crate::gear::{Loaded, Weapons, keep};
 
 // Its main echo, how many pieces of each sonata go with it, and who has to be on the team for it.
@@ -152,6 +152,33 @@ impl Loadout {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Slot {
+    Kit,
+    Weapon,
+    Sonatas,
+}
+// What a member wears that changes nothing they press: a weapon and its refinement, or a set's sonatas.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub enum Worn {
+    Weapon(usize, usize),
+    Sonatas(usize),
+}
+impl Worn {
+    pub fn slot(self) -> Slot {
+        match self {
+            Worn::Weapon(..) => Slot::Weapon,
+            Worn::Sonatas(_) => Slot::Sonatas,
+        }
+    }
+    pub fn gear(self, of: &'static Loadout) -> Vec<G> {
+        match self {
+            Worn::Weapon(weapon, refinement) => vec![&of.weapons[weapon][refinement].gear],
+            Worn::Sonatas(set) => of.sets[set].pieces().collect(),
+        }
+    }
+}
+
 // One build of a loadout: everything by its place in the loadout's lists.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Pick {
@@ -169,13 +196,20 @@ impl Pick {
         let kit = of.kit();
         if self.high_subs { &kit.high_substats } else { &kit.substats }
     }
-    pub fn gear(self, of: &'static Loadout) -> impl Iterator<Item = G> {
+    pub fn choices(self) -> [Worn; 2] {
+        [Worn::Weapon(self.weapon, self.refinement), Worn::Sonatas(self.set)]
+    }
+    // In the order it is put on, each by the slot it fills.
+    pub fn gear(self, of: &'static Loadout) -> impl Iterator<Item = (Slot, G)> {
         let (r, set) = (of.resonator, &of.sets[self.set]);
-        let weapon = &of.weapons[self.weapon][self.refinement].gear;
-        let own = [&r.gear, r.talents(), r.inherents[0], r.inherents[1], weapon, &set.mainslot.gear];
+        let own = [&r.gear, r.talents(), r.inherents[0], r.inherents[1]].map(|gear| (Slot::Kit, gear));
+        let echo = (Slot::Kit, &set.mainslot.gear);
         let matrix = r.matrix.filter(|_| self.matrix);
         let sequences = of.sequences.iter().take(self.sequence).copied();
-        own.into_iter().chain(set.pieces()).chain(sequences).chain(of.mode).chain(matrix)
+        let [weapon, sonatas] = self.choices();
+        let kit = sequences.chain(of.mode).chain(matrix).map(|gear| (Slot::Kit, gear));
+        let worn = |worn: Worn| worn.gear(of).into_iter().map(move |gear| (worn.slot(), gear));
+        own.into_iter().chain(worn(weapon)).chain([echo]).chain(worn(sonatas)).chain(kit)
     }
     // What it always has but for its main stats and substats, outside its gear.
     pub fn base(self, of: &'static Loadout) -> Vec<StatLine> {
@@ -186,7 +220,7 @@ impl Pick {
         mains.chain(self.spread(of).tiers[tier].lines.iter().copied()).collect()
     }
     // The same lines, by what they come from.
-    pub fn worn(self, of: &'static Loadout, tier: usize) -> Vec<Worn> {
+    pub fn worn(self, of: &'static Loadout, tier: usize) -> Vec<trace::Worn> {
         let (kit, set) = (of.kit(), &of.sets[self.set]);
         let subs = if self.high_subs { "High Invest" } else { "ChemX32" };
         let mains =
@@ -199,11 +233,12 @@ impl Pick {
     }
     // What it always has of a stat.
     pub fn constant(self, of: &'static Loadout, tier: usize, stat: Stat) -> f64 {
-        self.bare(of, stat) + total(&self.echoes(of, tier), stat)
+        self.bare(of, stat, |_| true) + total(&self.echoes(of, tier), stat)
     }
-    // The same without its main stats and substats.
-    pub fn bare(self, of: &'static Loadout, stat: Stat) -> f64 {
-        let gear = self.gear(of).filter(|g| g.constant()).map(|g| total(g.stats, stat));
+    // The same without its main stats and substats, and of these slots alone.
+    pub fn bare(self, of: &'static Loadout, stat: Stat, slots: impl Fn(Slot) -> bool) -> f64 {
+        let worn = self.gear(of).filter(|(slot, g)| g.constant() && slots(*slot));
+        let gear = worn.map(|(_, g)| total(g.stats, stat));
         total(&self.base(of), stat) + gear.sum::<f64>()
     }
     // How many ER substats it takes to have that much ER, and what the loadout asks for.

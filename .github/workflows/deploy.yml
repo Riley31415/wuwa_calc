@@ -12,16 +12,50 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  RUSTUP_TOOLCHAIN: 1.98.1
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: web
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: node web/build/solved.mjs check
-      - run: cp -r assets web/solved/
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: rm -rf solved/solves solved/wasm solved/hashes.json
+      # saved only by a run that succeeds, so a failed precompute is never reused
+      - uses: actions/cache@v6
+        id: solves
+        with:
+          path: |
+            web/solved/solves
+            web/solved/wasm
+            web/solved/hashes.json
+          key: solves-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'import/**', 'web/build/solved.mjs') }}
+      - if: steps.solves.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: engine/target
+          key: rust-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'import/**') }}
+          restore-keys: rust-${{ env.RUSTUP_TOOLCHAIN }}-
+      - if: steps.solves.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+          npm run precompute
+      - if: steps.solves.outputs.cache-hit == 'true'
+        run: npm run build
+      - run: npm run solved
+      - run: cp -r ../assets solved/ && rm -r solved/assets/raw
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web/solved

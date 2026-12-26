@@ -86,15 +86,30 @@ applyHash();
 syncHash(null);
 addEventListener("hashchange", () => location.reload());
 
-document.querySelector("#app > main")!.innerHTML = `<div class="regions">
+const main = document.querySelector("#app > main")!;
+const nearing = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    target.classList.add("near");
+    nearing.unobserve(target);
+  }
+}, { root: main, rootMargin: "300px" });
+function list(view: string): void {
+  const el = document.getElementById("listing")!;
+  nearing.disconnect();
+  el.innerHTML = listing(view);
+  for (const banner of el.querySelectorAll(".banner")) nearing.observe(banner);
+}
+main.innerHTML = `<div class="regions">
   <div class="region regionbar"><div class="rtabs" role="tablist">
     ${tabButtons("view", VIEWS.map((v) => [v, v] as const), first)}</div></div>
-  <div id="listing">${listing(first)}</div></div>`;
+  <div id="listing"></div></div>`;
+list(first);
 document.addEventListener("click", (e) => {
   const tab = (e.target as Element).closest<HTMLElement>("[data-view]");
   if (!tab || tab.classList.contains("on")) return;
   selectTab(tab);
   sessionStorage.setItem(VIEW_KEY, tab.dataset.view!);
-  document.getElementById("listing")!.innerHTML = listing(tab.dataset.view!);
+  list(tab.dataset.view!);
 });
 wireThemeToggle();

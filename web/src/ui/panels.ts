@@ -10,7 +10,7 @@ import type { Line } from "../game/trace.js";
 import { wornIn } from "../game/worn.js";
 import { fmt } from "./format.js";
 import { results, weaponHue } from "../model.js";
-import { esc, clearPops, rect, zoom } from "./dom.js";
+import { esc, builtPop, clearPops, rect, zoom } from "./dom.js";
 import { lift } from "./layer.js";
 import { resonatorPopover, piecePopover, statsPanel, menuStatRows, eachHit } from "./popovers.js";
 import type { PanelRow } from "./popovers.js";
@@ -219,7 +219,8 @@ export function wireSourcePanels(root: HTMLElement): void {
   const homeIn = (target: Element, cell: Element): Element => {
     for (let el: Element | null = target; el && el !== cell; el = el.parentElement) {
       const data = (el as HTMLElement).dataset;
-      if (built.has(el) || data?.pop !== undefined || data?.popKind !== undefined) return el;
+      if (built.has(el) || data?.pop !== undefined || data?.popBuild !== undefined
+        || data?.popKind !== undefined) return el;
     }
     return cell;
   };
@@ -232,7 +233,8 @@ export function wireSourcePanels(root: HTMLElement): void {
     const kept = built.get(home);
     if (kept) return { cell: home, pop: kept };
     const data = (home as HTMLElement).dataset;
-    const markup = data?.pop ?? (data?.popKind ? buildPop(data.popKind, data.popKey ?? "") : undefined);
+    const markup = data?.pop ?? (data?.popBuild ? builtPop(data.popBuild)
+      : data?.popKind ? buildPop(data.popKind, data.popKey ?? "") : undefined);
     if (!markup) return { cell: home, pop: null };
     const box = document.createElement("div");
     box.innerHTML = markup;
