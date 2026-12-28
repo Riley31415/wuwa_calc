@@ -229,6 +229,7 @@ impl Reach {
         let mut run: Vec<&File> = pages.iter().copied().filter(|f| SOLVES.contains(&f.module().0)).collect();
         let mut next = 0;
         while let Some(&file) = run.get(next) {
+            assert!(!file.refs.goes_by("site"), "{}: a solve goes through it, so it is not to name `site`", file.path);
             for above in file.refs.paths.iter().filter_map(|path| path.strip_prefix("super::")) {
                 let known = pages.iter().any(|f| f.module().0 == above);
                 assert!(known, "{}: what `super::{above}` goes through can't be told", file.path);
@@ -376,7 +377,7 @@ impl Reach {
         let mut known: HashMap<u32, u64> = HashMap::new();
         let mut of = |m: &Member| *known.entry(m.of.id).or_insert_with(|| hash(self.texts(m.of.id)));
         let mut key = |(team, shown): (&Team, bool)| {
-            let members: Vec<_> = team.iter().map(|m| (of(m), m.main_dps)).collect();
+            let members: Vec<_> = team.iter().map(|m| (m.of.id, of(m), m.main_dps)).collect();
             format!("{:016x}", hash((self.shared, members, shown)))
         };
         teams.map(&mut key).collect()

@@ -2,6 +2,7 @@ use super::action::{ACTION, Action, HOLD_BUFFER, INPUT_PRECISION, NEVER, P, Pace
 use super::fight::*;
 use super::frames::Kind;
 use super::gear::NOTHING;
+use super::mechanics::MAX_OFFTUNE;
 use super::resonator::STAMINA_TO_GLIDE;
 use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Step, is_swap};
 use super::rules;
@@ -14,8 +15,7 @@ const SWAP_COOLDOWN: i32 = 60;
 static ANY_INTRO: Action = Action { cast: Cast::Intro, input: Input::Intro, cast_priority: 11, ..ACTION };
 
 impl Fight {
-    pub fn play(&mut self, chain: &'static [Step]) {
-        self.steps.play(chain);
+    pub fn play_steps(&mut self) {
         while !self.steps.is_empty() && self.stop.is_none() {
             self.pass(None);
         }
@@ -36,7 +36,7 @@ impl Fight {
 
     fn pass(&mut self, until: Option<i32>) {
         self.walk();
-        self.land(Vec::new(), until);
+        self.land(until);
         if self.stop.is_some() || self.clock.real < self.plays_to {
             return;
         }
@@ -90,19 +90,18 @@ impl Fight {
         if step.who.is_some_and(|who| self.active == who) {
             self.active = before;
         }
-        let mut asked = Vec::new();
         if own && p.pace != Pace::Background {
-            asked.extend(self.behind.drain(..).map(|t| Timed { shift, ..t }));
+            self.asked.extend(self.behind.drain(..).map(|t| Timed { shift, ..t }));
         }
-        asked.append(&mut self.queued);
-        if !asked.is_empty() {
-            self.land(asked, until);
+        self.asked.append(&mut self.queued);
+        if !self.asked.is_empty() {
+            self.land(until);
         }
     }
-    // Lands these and what is due, each with all it asks for before the next.
-    fn land(&mut self, asked: Vec<Timed>, until: Option<i32>) {
+    // Lands what is `asked` and what is due, each with all it asks for before the next.
+    fn land(&mut self, until: Option<i32>) {
         let mut left = std::mem::take(&mut self.landing);
-        left.extend(asked.into_iter().rev());
+        left.extend(self.asked.drain(..).rev());
         while self.stop.is_none() {
             let (real, first) = (self.clock.real, self.timed.first().map_or(NEVER, |t| t.due));
             let walking = real < self.plays_to;
@@ -219,7 +218,8 @@ impl Fight {
         open.sort_by_key(|t| (t.is_end(), t.due));
         open.iter_mut().for_each(|t| t.due = now);
         if !open.is_empty() {
-            self.land(open, None);
+            self.asked.append(&mut open);
+            self.land(None);
         }
     }
     pub(super) fn drop_unspawned(&mut self, row: Option<usize>, now: i32) {
@@ -356,7 +356,9 @@ impl Fight {
         self.trace_press(wait, by, opens);
         let out = self.evaluate(if splits { Part::Cast } else { Part::Whole }, held, wait);
         self.trace_length(row, out.frames, mover.then_some(step.timing));
-        self.watch = watch.or(self.watch.take());
+        if watch.is_some() {
+            self.idle_watch = std::mem::replace(&mut self.watch, watch);
+        }
         if p.plain_swap {
             self.on_field = None;
         }
@@ -472,7 +474,7 @@ impl Fight {
             if from >= self.plays_to {
                 break;
             }
-            let ticks = ticks.clamp(1, NEVER - from);
+            let ticks = (ticks.max(1) + self.clock.frozen_from(from)).min(NEVER - from);
             let next = self.timed.first().map_or(NEVER, |t| t.due);
             let clock = &self.clock;
             let motion = if clock.motion_from > from { clock.motion_from } else { NEVER };
@@ -514,6 +516,12 @@ impl Open {
     fn new(press: P) -> Open {
         Open { since: NEVER, until: -NEVER, replay: press.end_skill, before_last_commit: false }
     }
+    fn before_last(press: P) -> i32 {
+        (press.cut_frame - 1).max(0)
+    }
+    fn replays(press: P) -> [i32; 2] {
+        [press.chain_frame, press.break_point]
+    }
     fn look(&mut self, f: i32, open: bool, press: P) {
         if !open {
             self.until = if self.since < f { f - 1 } else { self.until };
@@ -521,8 +529,8 @@ impl Open {
             return;
         }
         self.since = self.since.min(f);
-        self.before_last_commit |= f == (press.cut_frame - 1).max(0);
-        if f == press.chain_frame || f == press.break_point {
+        self.before_last_commit |= f == Open::before_last(press);
+        if Open::replays(press).contains(&f) {
             self.replay = self.replay.min(f);
         }
     }
@@ -532,9 +540,10 @@ impl Open {
 }
 
 // A press being played, looking for the frame the next one comes out of it.
+#[derive(Clone)]
 pub struct Watch {
     owner: usize,
-    press: P,
+    pub(super) press: P,
     next: P,
     step: Step,
     timing: Timing,
@@ -546,7 +555,7 @@ pub struct Watch {
     plays_to: i32,
     target: i32,
     first_hit: i32,
-    takes_break: bool,
+    pub(super) takes_break: bool,
 
     // What it was last asked, on `asked`: when the next press and a Tune Break stop being blocked.
     asked: i32,
@@ -579,6 +588,13 @@ impl Watch {
         std::ptr::eq(a.next, b.next)
             && misfires(a) == misfires(b)
             && (a.opens == b.opens || !misfires(a) && a.next.input != Input::Auto && (from..to).all(is_shut))
+    }
+    // The first frame from there on that `Open` tells apart from any other: one it notes by itself, or one an input on the
+    // target may still be held back by.
+    fn counts_from(&self, f: i32) -> i32 {
+        let noted = Open::replays(self.press).into_iter().chain([Open::before_last(self.press)]);
+        let near = if self.next.input == Input::Auto { 0 } else { self.target - INPUT_PRECISION };
+        noted.filter(|&at| at >= f).fold(near.max(f), i32::min)
     }
     // One past the horizon, so the walk still reaches the horizon itself.
     pub fn held(&self) -> i32 {
@@ -694,7 +710,7 @@ impl Fight {
         }
         let swaps = if next.cast == Cast::Outro { next.end_skill == 0 } else { next.pace == Pace::Background };
         let timing = if step.timing == Timing::Implied { Timing::Commit(0) } else { step.timing };
-        Some(Box::new(Watch {
+        let watch = Watch {
             owner,
             press,
             next,
@@ -719,7 +735,14 @@ impl Fight {
             misfired: -NEVER,
             ahead: None,
             strides_to: -1,
-        }))
+        };
+        Some(match self.idle_watch.take() {
+            Some(mut idle) => {
+                *idle = watch;
+                idle
+            }
+            None => Box::new(watch),
+        })
     }
     pub(super) fn settle_watch(&mut self, ticks: i32) {
         let Some(mut w) = self.watch.take() else { return };
@@ -729,7 +752,12 @@ impl Fight {
         if let Some(cut) = w.ahead.take().filter(|cut| cut.at == now) {
             return self.cut(w, cut);
         }
-        if w.asked < now {
+        let asks_every_frame = w.step.varies() || w.takes_break && self.offtune >= MAX_OFFTUNE;
+        let counts = if asks_every_frame { now } else { w.counts_from(now) };
+        if w.asked < now && now < counts {
+            w.strides_to = w.start + counts.min(w.horizon);
+        } else if w.asked < now {
+            self.keep_fork(&w);
             w.look(w.asked.max(0), now);
             let quiet = (now + self.quiet_for(w.owner, ticks)).min(w.horizon).max(now + 1);
             self.ask(&mut w, now, quiet);
@@ -831,8 +859,10 @@ impl Fight {
         if waited > 0 {
             self.wait_cut = Some(Wait::real(waited, Reason::Before(w.next)));
         }
-        if cut.breaks && self.last_own == Some(w.row) {
-            self.break_cut = true;
+        if cut.breaks {
+            self.placed.cuts();
+            self.break_cut |= self.last_own == Some(w.row);
         }
+        self.idle_watch = Some(w);
     }
 }

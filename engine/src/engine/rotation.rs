@@ -437,7 +437,7 @@ impl Step {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Steps {
     // The last one goes first.
     ahead: Vec<Step>,

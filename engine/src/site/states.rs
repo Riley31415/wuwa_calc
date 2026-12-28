@@ -1,5 +1,6 @@
 use std::ptr;
 
+use super::json::Say;
 use super::pack;
 use crate::solve::cost::{COSTS, Cost, DEFAULT_COST};
 use crate::solve::filters::{Compared, Filters};
@@ -55,9 +56,9 @@ impl State {
 }
 
 fn part(team: &Team, solved: &Solved) -> Part {
-    let packed = pack::packed(team, solved);
+    let (packed, best) = (pack::packed(team, solved), pack::packed_picks(&solved.best).json().text());
     let error = solved.rows.iter().find_map(|row| row.run.as_ref().err());
-    Part { rows: solved.rows.len(), best: packed[0].to_string(), solve: packed.to_string(), error: error.cloned() }
+    Part { rows: solved.rows.len(), best, solve: packed.text(), error: error.cloned() }
 }
 // A team in every state it differs in, by the state's place: one nobody has a Matrix in is solved without it alone.
 pub fn solved(team: &Team, shown: bool) -> Vec<(usize, Part)> {

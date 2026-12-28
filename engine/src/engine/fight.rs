@@ -1,14 +1,17 @@
 use super::action::{Action, FULL_CONCERTO, NEVER, P, Shot, Timing};
 use super::clock::{Clock, Ticked};
+use super::eval::{AsOf, Steady};
 use super::frames::Kind;
 use super::gauges::{Bars, Regen};
 use super::gear::{Change, Duration, G, Held, Holder, Hook, NOTHING, Pool, Stacks, phase};
 use super::layers::{FIGHT, Layers};
 use super::mechanics::Placed;
 use super::resonator::{Moves, Resonator};
+use super::room::{Room, emptied, keeps_room};
 use super::rotation::{Chain, Step, Steps, WAIT};
 use super::rules;
 use super::run::Watch;
+use super::schedule::Course;
 use super::stamina::Stamina;
 use super::stats::*;
 use super::trace::Trace;
@@ -97,6 +100,7 @@ impl Timed {
 
 const DESPAWN_TIME: i32 = 18;
 
+#[derive(Clone)]
 pub struct Played {
     pub press: P,
     pub who: usize,
@@ -113,6 +117,7 @@ pub struct Played {
     pub cut: bool,
 }
 
+#[derive(Clone)]
 pub struct Member {
     pub resonator: &'static Resonator,
     pub moves: &'static Moves,
@@ -139,7 +144,8 @@ pub struct Member {
     // Its innate and its main echo's stats, which nothing in a fight changes.
     pub stats: Vec<StatLine>,
     // Those and what constant gear pays, by the tags of the hit.
-    pub constants: Vec<Row>,
+    pub(super) constants: Vec<AsOf<Row>>,
+    pub(super) steady: Vec<AsOf<Steady>>,
     // Everything its hits were ever paid, each once.
     pub paid: Vec<Paid>,
     // The ER of those and its gear that buffs come on top of.
@@ -149,6 +155,12 @@ pub struct Member {
     pub er: f64,
 }
 impl Member {
+    fn take_room(&mut self, last: Member) {
+        self.cooldowns = emptied(last.cooldowns);
+        self.constants = emptied(last.constants);
+        self.steady = emptied(last.steady);
+        self.paid = emptied(last.paid);
+    }
     pub fn new(resonator: &'static Resonator, moves: &'static Moves, stats: Vec<StatLine>) -> Member {
         Member {
             resonator,
@@ -176,6 +188,7 @@ impl Member {
             regen: Regen::default(),
             stats,
             constants: Vec::new(),
+            steady: Vec::new(),
             paid: Vec::new(),
             worn_er: 0.0,
             echoes: Vec::new(),
@@ -187,6 +200,7 @@ impl Member {
     }
 }
 
+#[derive(Clone)]
 struct Count {
     gear: G,
     by: usize,
@@ -194,7 +208,7 @@ struct Count {
     layer: usize,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Fight {
     pub members: Vec<Member>,
     // Each member's, then the team's, then the enemy's.
@@ -202,6 +216,7 @@ pub struct Fight {
     pub clock: Clock,
     pub plays_to: i32,
     pub wait_until: i32,
+    pub(super) ticked_to: i32,
     pub next_expiry: i32,
     // Of what the fight itself holds.
     pub next_own_expiry: i32,
@@ -211,6 +226,7 @@ pub struct Fight {
     // Those pressed after the frame the fight ends on.
     pub past_end: std::ops::Range<usize>,
     pub hits: Vec<Landed>,
+    pub alike: Vec<Alike>,
     // What turns one of the running hit's stats into another.
     pub(super) converts: Converts,
     pub section: usize,
@@ -240,7 +256,8 @@ pub struct Fight {
     pub next: usize,
     // In the presses before the first visit.
     pub in_start: bool,
-    pub placed: Option<Placed>,
+    pub placed: Placed,
+    pub(super) course: Course,
 
     // What the running hook reads: its holder, its gear and stacks, the press and which part of it.
     pub who: usize,
@@ -271,6 +288,10 @@ pub struct Fight {
     // Emptied after every use, and kept to be filled again.
     pub(super) ticked: Vec<Ticked>,
     pub(super) landing: Vec<Timed>,
+    pub(super) asked: Vec<Timed>,
+    pub(super) expired: Vec<(usize, Held)>,
+    changing: Vec<usize>,
+    pub(super) idle_watch: Option<Box<Watch>>,
     // What the running moment put up, and what it spent of the enemy's, below 0.
     counts: Vec<Count>,
     // How much each gear lets the enemy hold of another past its own cap.
@@ -279,22 +300,26 @@ pub struct Fight {
     echoes: Vec<(usize, G, &'static Action, usize)>,
 }
 const NOBODY: u8 = u8::MAX;
+keeps_room!(
+    Fight: clock, timed, rows, hits, alike, converts, handed, behind, layers, queued, hooks, ticked, landing, asked, expired,
+    changing, counts, raises, echoes; each of pools
+);
 
 impl Fight {
     // `beside`: how many pieces of gear it is played beside.
-    pub fn new(members: Vec<Member>, beside: usize) -> Fight {
-        let layers = Layers::new(beside, members.len());
-        let pools = vec![Pool::default(); members.len() + 2];
+    pub fn new(mut members: Vec<Member>, beside: usize, mut last: Fight) -> Fight {
+        members.iter_mut().zip(std::mem::take(&mut last.members)).for_each(|(own, last)| own.take_room(last));
+        last.empty();
+        last.pools.resize_with(members.len() + 2, Pool::default);
+        last.layers.make(beside, members.len());
         Fight {
             members,
-            pools,
-            layers,
             press: WAIT.press(),
             next_expiry: NEVER,
             next_own_expiry: NEVER,
             on_field: Some(0),
             no_swap_until: -NEVER,
-            ..Fight::default()
+            ..last
         }
     }
     pub fn team(&self) -> usize {
@@ -410,8 +435,8 @@ impl Fight {
 
     fn seen(&self, on: usize, gear: G) -> Option<&Held> {
         if self.pools[on].is_beside(gear) {
-            if let Some(asked) = &self.layers.asked {
-                asked.borrow_mut().extend(self.pools[on].beside(gear));
+            if self.layers.asking {
+                self.layers.asked.borrow_mut().extend(self.pools[on].beside(gear));
                 return self.pools[on].find_with(gear, &self.layers.with);
             }
             self.meet_holders(on, gear);
@@ -542,7 +567,11 @@ impl Fight {
         let held = self.stacks_on(on, gear);
         let max = if on == self.enemy() { self.enemy_max(gear) } else { gear.max_stacks };
         let stacks = (held + n).min(max);
-        self.set_stacks(on, gear, stacks, held);
+        self.hold_from(on, gear, stacks, self.clock.game);
+    }
+    fn set_on(&mut self, on: usize, gear: G, stacks: i32, expires: Option<i32>) {
+        let clock_from = self.ticks_ran_to();
+        self.pools[on].set(gear, stacks, expires, clock_from, self.layer);
     }
     // Its time starting on game frame `from`.
     pub(super) fn hold_from(&mut self, on: usize, gear: G, stacks: i32, from: i32) {
@@ -551,19 +580,8 @@ impl Fight {
             Duration::By(frames) => frames(self, stacks),
         };
         let expires = (frames > 0).then_some(from + frames);
-        self.pools[on].set(gear, stacks, expires, self.layer);
+        self.set_on(on, gear, stacks, expires);
         self.note_expiry(expires.unwrap_or(NEVER), self.layer);
-    }
-    fn set_stacks(&mut self, on: usize, gear: G, stacks: i32, held: i32) {
-        self.hold_from(on, gear, stacks, self.clock.game);
-        if held == 0 && self.layer == FIGHT && gear.phases() & phase::CONSTANT != 0 {
-            self.constants_changed();
-        }
-    }
-    fn constants_changed(&mut self) {
-        for m in &mut self.members {
-            m.constants.clear();
-        }
     }
     pub fn apply_on(&mut self, on: usize, gear: G, n: i32) {
         if on == self.enemy() && gear.barred_by.is_some_and(|by| self.stacks_on(on, by) > 0) {
@@ -587,7 +605,7 @@ impl Fight {
             self.apply_on(on, gear, n - held);
         } else if self.may_change(on, gear) {
             self.attribute(gear);
-            self.set_stacks(on, gear, n, held);
+            self.hold_from(on, gear, n, self.clock.game);
         }
     }
     pub fn extend(&mut self, gear: G, frames: i32) {
@@ -600,9 +618,6 @@ impl Fight {
             return;
         }
         self.pools[on].remove(gear, self.layer);
-        if self.layer == FIGHT && gear.phases() & phase::CONSTANT != 0 {
-            self.constants_changed();
-        }
         for lost in gear.lost_with_it {
             self.revoke_on(on, lost);
         }
@@ -638,7 +653,7 @@ impl Fight {
         if left <= 0 {
             self.revoke_on(on, gear);
         } else if self.may_change(on, gear) {
-            self.pools[on].set(gear, left, None, self.layer);
+            self.set_on(on, gear, left, None);
         }
     }
     pub fn remove(&mut self, gear: G, n: i32) {
@@ -647,15 +662,16 @@ impl Fight {
 
     pub fn change(&mut self, changes: &[Change]) {
         for c in changes {
-            let (here, beside) = self.layers_where(&c.when);
-            if here {
+            let mut beside = std::mem::take(&mut self.changing);
+            if self.layers_where(&c.when, &mut beside) {
                 self.change_by(c);
             }
-            for layer in beside {
+            for layer in beside.drain(..) {
                 self.layer = layer;
                 self.change_by(c);
                 self.layer = FIGHT;
             }
+            self.changing = beside;
         }
     }
     fn change_by(&mut self, c: &Change) {
@@ -830,7 +846,8 @@ impl Fight {
         self.apply(gear, 1);
         let by = self.gear;
         let from = self.collect(&[self.who], phase::CAST);
-        for h in self.hooks.split_off(from) {
+        for i in from..self.hooks.len() {
+            let h = self.hooks[i];
             self.layer = h.layer;
             if self.is_held(h.gear) {
                 self.gear = h.gear;
@@ -838,6 +855,7 @@ impl Fight {
                 h.gear.grant(self, true);
             }
         }
+        self.hooks.truncate(from);
         (self.gear, self.layer) = (by, FIGHT);
         self.press = was;
     }

@@ -4,10 +4,40 @@ use super::frames::Kind;
 use super::gauges::Bars;
 use super::gear::{G, Held, Shows};
 use super::stats::*;
+use std::collections::HashMap;
+use std::fmt::{Display, Formatter, Result};
+use std::rc::Rc;
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub enum Name {
+    Stacked(G, i32),
+    Plain(&'static str),
+    Worded(Rc<str>),
+}
+impl Display for Name {
+    fn fmt(&self, to: &mut Formatter) -> Result {
+        let (gear, stacks) = match self {
+            Name::Stacked(gear, stacks) => (gear, *stacks),
+            Name::Plain(name) => return to.write_str(name),
+            Name::Worded(name) => return to.write_str(name),
+        };
+        match gear.shows {
+            Shows::Count if !gear.name.is_empty() && (gear.max_stacks > 1 || stacks > 1) => {
+                write!(to, "{} x{stacks}", gear.name)
+            }
+            Shows::Bits(most) => write!(to, "{} x{}", gear.name, stacks.count_ones().min(most)),
+            Shows::Slots(letters, n) => {
+                let slot = |k: i32| letters.as_bytes()[(stacks >> (2 * k) & 3) as usize] as char;
+                write!(to, "{} [{}]", gear.name, (0..n).map(slot).collect::<String>())
+            }
+            _ => to.write_str(gear.name),
+        }
+    }
+}
 
 #[derive(Clone)]
 pub struct Source {
-    pub name: String,
+    pub name: Name,
     pub owner: Option<usize>,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -25,6 +55,7 @@ pub struct Moved {
     pub at: i32,
     pub gain: Bars,
 }
+#[derive(Clone)]
 pub struct Paid {
     pub by: Source,
     pub line: StatLine,
@@ -40,6 +71,7 @@ pub struct Shown {
 pub type Rosters = [Vec<Shown>; 3];
 
 // A press's cast or one of its hits.
+#[derive(Clone)]
 pub struct Moment {
     pub row: usize,
     pub part: Part,
@@ -58,6 +90,7 @@ pub struct Moment {
     behind: Bars,
 }
 // What `Played` leaves out of a press.
+#[derive(Clone)]
 pub struct Pressed {
     // What asked for it, and the gear that is.
     pub by: Option<(Source, G)>,
@@ -91,10 +124,10 @@ pub struct Supplied {
 }
 
 // What wears it, and its lines.
-pub type Worn = (String, Vec<StatLine>);
+pub type Worn = (Rc<str>, Vec<StatLine>);
 
 // Everything a fight did, for whoever shows it: nothing in the fight reads it.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Trace {
     // Each member's stats that nothing in a fight changes, by where they come from.
     pub worn: Vec<Vec<Worn>>,
@@ -108,6 +141,7 @@ pub struct Trace {
     // The last written press, until the next one takes its place.
     ending: Option<usize>,
     pools: Vec<(i32, Rosters)>,
+    last_press_with: HashMap<G, &'static str>,
 }
 impl Trace {
     pub fn new(worn: Vec<Vec<Worn>>) -> Trace {
@@ -118,18 +152,10 @@ impl Trace {
 }
 
 impl Fight {
-    fn called(&self, gear: G, stacks: i32) -> String {
+    fn called(&self, gear: G, stacks: i32) -> Name {
         match gear.shows {
-            Shows::By(text) => text(self, stacks),
-            Shows::Count if !gear.name.is_empty() && (gear.max_stacks > 1 || stacks > 1) => {
-                format!("{} x{stacks}", gear.name)
-            }
-            Shows::Bits(most) => format!("{} x{}", gear.name, stacks.count_ones().min(most)),
-            Shows::Slots(letters, n) => {
-                let slot = |k: i32| letters.as_bytes()[(stacks >> (2 * k) & 3) as usize] as char;
-                format!("{} [{}]", gear.name, (0..n).map(slot).collect::<String>())
-            }
-            _ => gear.name.into(),
+            Shows::By(text) => Name::Worded(text(self, stacks).into()),
+            _ => Name::Stacked(gear, stacks),
         }
     }
     // None where it is the enemy's.
@@ -144,9 +170,9 @@ impl Fight {
     }
     // The gear running, or the press where it is one of its own hooks.
     fn source(&self) -> Source {
-        let own = self.rows.iter().rev().map(|row| row.press).chain([self.press]);
-        let own = own.into_iter().find(|p| std::ptr::eq(&p.action.gear, self.gear));
-        let name = own.map_or_else(|| self.called(self.gear, self.stacks), |p| p.name.clone());
+        let pressed = self.trace.as_ref().and_then(|t| t.last_press_with.get(self.gear).copied());
+        let runs = || std::ptr::eq(&self.press.action.gear, self.gear).then_some(&*self.press.name);
+        let name = pressed.or_else(runs).map_or_else(|| self.called(self.gear, self.stacks), Name::Plain);
         Source { name, owner: self.owner(self.gear) }
     }
     fn rosters(&self, who: usize) -> Rosters {
@@ -166,16 +192,15 @@ impl Fight {
         }
     }
     pub(super) fn trace_press(&mut self, wait: Option<Wait>, by: Option<G>, opens: bool) {
-        if self.trace.is_none() {
-            return;
-        }
-        let own = |gear: G| self.rows.iter().any(|row| std::ptr::eq(&row.press.action.gear, gear));
+        let Some(trace) = &mut self.trace else { return };
+        trace.last_press_with.insert(&self.press.action.gear, &self.press.name);
         let triggered = self.triggered || by.is_some();
-        let by = by.filter(|gear| !gear.name.is_empty() || own(gear)).map(|gear| {
+        let by = by.filter(|gear| !gear.name.is_empty() || trace.last_press_with.contains_key(gear));
+        let by = by.map(|gear| {
             let was = std::mem::replace(&mut self.gear, gear);
             let mut source = self.source();
             if !gear.name.is_empty() {
-                source.name = gear.name.into();
+                source.name = Name::Plain(gear.name);
             }
             self.gear = was;
             (source, gear)
@@ -242,7 +267,7 @@ impl Fight {
         let mut paid = Vec::new();
         for (name, lines) in &trace.worn[self.who] {
             worn.pay(lines, 1.0);
-            let by = Source { name: name.clone(), owner: Some(self.who) };
+            let by = Source { name: Name::Worded(name.clone()), owner: Some(self.who) };
             paid.extend(
                 worn.log.iter_mut().flat_map(|log| log.drain(..)).map(|(_, line)| Paid { by: by.clone(), line }),
             );
@@ -259,7 +284,7 @@ impl Fight {
         let Some(log) = &mut row.log else { return };
         let own = self.source();
         let paid = log.drain(..).filter(|(_, line)| line.1 != 0.0).map(|(credit, line)| {
-            let credited = credit.or(by).map(|gear| Source { name: gear.name.into(), owner: self.owner(gear) });
+            let credited = credit.or(by).map(|gear| Source { name: Name::Plain(gear.name), owner: self.owner(gear) });
             Paid { by: credited.unwrap_or_else(|| own.clone()), line }
         });
         let paid: Vec<Paid> = paid.collect();
@@ -314,7 +339,7 @@ impl Fight {
     }
     pub(super) fn trace_shared(&mut self, was: Option<Vec<Bars>>) {
         let Some(was) = was else { return };
-        let by = Source { name: self.press.name.clone(), owner: Some(self.who) };
+        let by = Source { name: Name::Plain(&self.press.name), owner: Some(self.who) };
         for (who, was) in was.iter().enumerate().filter(|(who, _)| *who != self.who) {
             let energy = self.members[who].bars[Kind::Energy] - was[Kind::Energy];
             if energy != 0.0 {

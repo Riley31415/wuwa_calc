@@ -1,0 +1,369 @@
+namespace blood_engine
+
+const ROUNDS: u64 = 7
+
+@derive(Copy)
+struct Rng { state: u64 }
+fn Rng.next(mut rng: Rng) -> u64 {
+    rng.state = rng.state.wrapping_add(0x9E37_79B9_7F4A_7C15)
+    let mixed = (rng.state ^ rng.state >> 30).wrapping_mul(0xBF58_476D_1CE4_E5B9)
+    let mixed = (mixed ^ mixed >> 27).wrapping_mul(0x94D0_49BB_1331_11EB)
+    mixed ^ mixed >> 31
+}
+fn Rng.below(mut rng: Rng, n: u64) -> u64 {
+    rng.next() % n
+}
+fn Rng.eighths(mut rng: Rng, most: u64) -> f64 {
+    rng.below(most).to_f64() / 8.0
+}
+fn Rng.pick<T: Copy>(mut rng: Rng, from: [T]) -> T {
+    from[rng.below(from.len())]
+}
+@derive(Copy)
+struct Digest { state: u64 }
+fn Digest.add(mut digest: Digest, value: f64) {
+    digest.state = (digest.state.rotate_left(5) ^ value.to_bits()).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+}
+
+const SCALINGS: [Scaling; 8] = [.None, .Fixed, .Atk, .Hp, .Def, .Dot, .Tune, .Concord]
+const TAGS: [Tag; 28] = [
+    ANY, AERO, ELECTRO, FUSION, GLACIO, SPECTRO, HAVOC, PHYSICAL, BASIC, HEAVY, SKILL, LIBERATION, INTRO, OUTRO,
+    ECHO, STATUS, BREAK, RUPTURE, CONCORD, HACK, UTILITY, COORDINATED, SPECTRO_FRAZZLE, AERO_EROSION, FUSION_BURST,
+    GLACIO_CHAFE, ELECTRO_FLARE, NONE,
+]
+const ELEMENTS: [Tag; 3] = [AERO, FUSION, SPECTRO]
+const KINDS: [Tag; 4] = [BASIC, HEAVY, SKILL, LIBERATION]
+const SUBTYPES: [Tag; 4] = [ANY, NONE, COORDINATED, SPECTRO_FRAZZLE]
+const PAID_TAGS: [Tag; 14] = [
+    ANY, ANY, ANY, ANY, AERO, FUSION, SPECTRO, BASIC, HEAVY, SKILL, LIBERATION, NONE, COORDINATED, SPECTRO_FRAZZLE,
+]
+const WORN_TAGS: [Tag; 6] = [ANY, ANY, ANY, AERO, FUSION, SPECTRO]
+const PAID: [(Stat, u64); 31] = [
+    (.BaseAtk, 4000),
+    (.BaseHp, 80000),
+    (.BaseDef, 8000),
+    (.FlatAtk, 1200),
+    (.FlatHp, 18000),
+    (.FlatDef, 600),
+    (.BonusAtk, 240),
+    (.BonusHp, 240),
+    (.BonusDef, 240),
+    (.CritRate, 80),
+    (.CritDmg, 160),
+    (.ER, 200),
+    (.TBB, 200),
+    (.OfftuneBuildup, 400),
+    (.HitEnergyMult, 80),
+    (.OfftuneMult, 80),
+    (.AddMv, 200),
+    (.MulMv, 160),
+    (.DmgBonus, 240),
+    (.Amp, 160),
+    (.UniqueAmp1, 120),
+    (.DamageReduce, 80),
+    (.UniqueAmp2, 120),
+    (.MatrixEqualizer, 120),
+    (.ResIgnore, 80),
+    (.DefIgnore, 80),
+    (.DefPen, 80),
+    (.HealingBonus, 80),
+    (.HealingReceived, 80),
+    (.ResReduce, 80),
+    (.DefReduce, 80),
+]
+const WORN: [(Stat, u64); 9] = [
+    (.BonusAtk, 264),
+    (.BonusHp, 264),
+    (.BonusDef, 330),
+    (.FlatAtk, 1200),
+    (.FlatHp, 18000),
+    (.CritRate, 176),
+    (.CritDmg, 352),
+    (.ER, 256),
+    (.DmgBonus, 240),
+]
+const WORN_MV: [(Stat, u64); 2] = [(.AddMv, 200), (.MulMv, 160)]
+const CONVERTS: [Convert; 14] = [
+    Convert { id: 0, over: 150.0, per: 12.0, most: 1560.0, to: (.FlatAtk, ANY), ..CONVERT },
+    Convert { id: 1, over: 125.0, step: 1.0, per: 2.0, most: 50.0, ..CONVERT },
+    Convert { id: 2, over: 100.0, per: 0.5, most: 80.0, to: (.CritRate, ANY), ..CONVERT },
+    Convert { id: 3, over: 100.0, per: 1.0, most: 160.0, to: (.CritDmg, ANY), ..CONVERT },
+    Convert { id: 4, from: .CritRate, over: 100.0, per: 2.0, to: (.CritDmg, ANY), late: true, ..CONVERT },
+    Convert { id: 5, from: .TBB, per: 0.3, most: 15.0, to: (.BonusAtk, ANY), late: true, ..CONVERT },
+    Convert { id: 6, from: .OfftuneBuildup, over: 100.0, step: 10.0, per: 8.0, most: 40.0, to: (.TBB, ANY), ..CONVERT },
+    Convert { id: 7, from: .BaseHp, step: 1000.0, per: 14.0, most: 700.0, to: (.FlatAtk, ANY), ..CONVERT },
+    Convert { id: 8, from: .BaseHp, over: 25000.0, step: 1000.0, per: 3.0, most: 75.0, to: (.AddMv, ANY), ..CONVERT },
+    Convert { id: 9, from: .BasicDmgBonus, per: 0.4, to: (.DmgBonus, BASIC), late: true, ..CONVERT },
+    Convert { id: 10, from: .BaseDef, per: -1.0, to: (.FlatDef, ANY), ..CONVERT },
+    Convert { id: 11, per: 0.25, to: (.Amp, ANY), ..CONVERT },
+    Convert { id: 12, from: .OfftuneBuildup, per: 0.2, most: 25.0, to: (.BonusAtk, ANY), ..CONVERT },
+    Convert { id: 13, over: 100.0, per: 0.1, most: 20.0, to: (.MulMv, ANY), ..CONVERT },
+]
+
+fn lines(mut rng: Rng, from: [(Stat, u64)], tags: [Tag], count: u64) -> Vec<(Stat, f64, Tag)> {
+    let lines: Vec<(Stat, f64, Tag)> = []
+    for _ in 0..count {
+        let (stat, most) = rng.pick(from)
+        let value = rng.eighths(most)
+        let value = if rng.below(8) == 0 { -value } else { value }
+        lines.push((stat, value, rng.pick(tags)))
+    }
+    lines
+}
+fn word(mut rng: Rng) -> u32 {
+    let element = rng.pick(ELEMENTS)
+    let kind = rng.pick(KINDS)
+    Tag.word(element, kind, rng.pick(SUBTYPES))
+}
+fn converts(mut rng: Rng, count: u64) -> Vec<(Convert, f64)> {
+    let converts: Vec<(Convert, f64)> = []
+    for _ in 0..count {
+        let convert = CONVERTS[rng.below(CONVERTS.len())]
+        converts.push((convert, (1 + rng.below(3)).to_f64()))
+    }
+    converts
+}
+
+const SETS: u64 = 64
+const HITS: u64 = 8192
+const DEALT_PASSES: u64 = 60
+@derive(Copy)
+struct Hit {
+    set: u64
+    word: u32
+    scaling: Scaling
+    mv: f64
+}
+struct Hits {
+    sets: Vec<Vec<(Stat, f64, Tag)>>
+    hits: Vec<Hit>
+}
+fn Hits.new(mut rng: Rng) -> Hits {
+    let sets: Vec<Vec<(Stat, f64, Tag)>> = []
+    for _ in 0..SETS {
+        let count = 24 + rng.below(17)
+        sets.push(lines(mut rng, PAID, PAID_TAGS, count))
+    }
+    let hits: Vec<Hit> = []
+    for _ in 0..HITS {
+        let set = rng.below(SETS)
+        let word = word(mut rng)
+        hits.push(Hit { set, word, scaling: rng.pick(SCALINGS), mv: rng.eighths(4000) })
+    }
+    Hits { sets, hits }
+}
+fn Hits.round(hits: Hits) -> f64 {
+    let sum = 0.0
+    for _ in 0..DEALT_PASSES {
+        for hit in hits.hits {
+            let row = Row.paid(hit.word, hits.sets[hit.set])
+            sum += dealt(hit.scaling, hit.mv.black_box(), row).average()
+        }
+    }
+    sum
+}
+fn Hits.digest(hits: Hits) -> u64 {
+    let digest = Digest { state: 0 }
+    for hit in hits.hits {
+        let row = Row.paid(hit.word, hits.sets[hit.set])
+        for value in row.plus(row).of {
+            digest.add(value)
+        }
+        let factors = Factors.new(hit.scaling, row)
+        let dealt = factors.dealt(hit.mv)
+        digest.add(factors.held())
+        digest.add(factors.total(Together { mv: hit.mv, hits: 3.0 }))
+        digest.add(motion_value(hit.mv, row))
+        digest.add(factors.average(factors.raised(hit.mv), 1833.0, 1.3, 1.6))
+        digest.add(dealt.average())
+        digest.add(dealt.plain())
+        digest.add(dealt.crit())
+    }
+    digest.state
+}
+
+const WIDES: [u64; 8] = [12, 24, 36, 50, 64, 98, 130, 240]
+const OUTFITS: u64 = 32
+const BLOWS: u64 = 512
+const EXTRAS: u64 = 6
+const TOTALS_PASSES: u64 = 40
+struct Outfit {
+    word: u32
+    echoes: Added
+}
+struct Lines {
+    adds: Vec<(u64, f64)>
+    converts: Vec<(Convert, f64)>
+}
+fn Lines.extra(lines: Lines) -> Extra {
+    Extra { adds: lines.adds, converts: lines.converts }
+}
+struct Blow {
+    outfit: u64
+    row: Row
+    converts: Vec<(Convert, f64)>
+    alone: Factors
+    added: Vec<Lines>
+    hits: Together
+    ways: [u64; 4]
+}
+struct Blows {
+    outfits: Vec<Outfit>
+    blows: Vec<Blow>
+}
+fn Blows.new(mut rng: Rng) -> Blows {
+    let outfits: Vec<Outfit> = []
+    for on in 0..OUTFITS {
+        let word = word(mut rng)
+        let mainstats: Vec<Vec<(u64, f64)>> = []
+        for _ in 0..WIDES[on % WIDES.len()] {
+            let worn = lines(mut rng, WORN, WORN_TAGS, 12)
+            if on % 4 == 3 {
+                worn.append_move(lines(mut rng, WORN_MV, WORN_TAGS, 1))
+            }
+            mainstats.push(Row.paid(word, worn).adds())
+        }
+        outfits.push(Outfit { word, echoes: Added.new(mainstats) })
+    }
+    let blows: Vec<Blow> = []
+    for _ in 0..BLOWS {
+        let outfit = rng.below(OUTFITS)
+        let word = outfits[outfit].word
+        let paid: Vec<(Stat, f64, Tag)> = [(.ER, 100.0, ANY), (.BaseHp, 9000.0, ANY), (.OfftuneBuildup, 100.0, ANY)]
+        let count = 20 + rng.below(11)
+        paid.append_move(lines(mut rng, PAID, PAID_TAGS, count))
+        let row = Row.paid(word, paid)
+        let alone = Factors.new(rng.pick(SCALINGS), row)
+        let count = rng.below(3)
+        let own = converts(mut rng, count)
+        let added: Vec<Lines> = []
+        for _ in 0..EXTRAS {
+            let count = 1 + rng.below(4)
+            let adds = adds(word, lines(mut rng, PAID, PAID_TAGS, count))
+            let count = rng.below(4) / 3
+            added.push(Lines { adds, converts: converts(mut rng, count) })
+        }
+        let hits = Together { mv: rng.eighths(16000), hits: (1 + rng.below(40)).to_f64() }
+        let ways: [u64; 4] = [0; 4]
+        for way in mut ways {
+            way = rng.below(1 << EXTRAS)
+        }
+        blows.push(Blow { outfit, row, converts: own, alone, added, hits, ways })
+    }
+    Blows { outfits, blows }
+}
+fn Blows.play(blows: Blows, mut totals: Totals, mut sums: Vec<f64>, seen: (Stand, Added, [f64]) -> ()) {
+    for blow in blows.blows {
+        let outfit = blows.outfits[blow.outfit]
+        let echoes = outfit.echoes
+        let cut = sums.slice_mut(0, echoes.column(0).len())
+        let reach: Vec<Convert> = [one.0 for one in blow.converts]
+        for lines in blow.added {
+            for one in lines.converts {
+                reach.push(one.0)
+            }
+        }
+        let counts = Counts.new(blow.alone.scaling(), outfit.word, reach, echoes.stats)
+        let heavy = [counts.is_heavy(lines.extra()) for lines in blow.added]
+        let own = [counts.light(lines.extra()) for lines in blow.added]
+        totals.dress()
+        totals.clear()
+        for way in blow.ways {
+            let worn = [blow.added[at].extra() for at in 0..EXTRAS if heavy[at] && way >> at & 1 != 0]
+            let hits = Together { mv: blow.hits.mv.black_box(), hits: blow.hits.hits }
+            let stand = totals.stand(blow.row, blow.converts, blow.alone, worn, echoes, hits)
+            cut.fill(0.0)
+            for lit in blow.ways {
+                let light = [0.0f64; 7]
+                for at in 0..EXTRAS {
+                    if !heavy[at] && lit >> at & 1 != 0 {
+                        for k in 0..7 {
+                            light[k] += own[at][k]
+                        }
+                    }
+                }
+                totals.add(stand, light, echoes, hits, mut cut)
+            }
+            seen(stand, echoes, cut)
+        }
+    }
+}
+fn Blows.round(blows: Blows, mut totals: Totals, mut sums: Vec<f64>) -> f64 {
+    let sum = 0.0
+    for _ in 0..TOTALS_PASSES {
+        blows.play(mut totals, mut sums) { _, _, sums =>
+            for one in sums {
+                sum += one
+            }
+        }
+    }
+    sum
+}
+fn Blows.digest(blows: Blows, mut totals: Totals, mut sums: Vec<f64>) -> (u64, [u64; 5]) {
+    let digest = Digest { state: 0 }
+    let stands: [u64; 5] = [0; 5]
+    blows.play(mut totals, mut sums) { stand, echoes, sums =>
+        for sum in sums {
+            digest.add(sum)
+        }
+        match stand {
+            .Same(_) => { stands[0] += 1 }
+            .Each(_) => { stands[1] += 1 }
+            .On { turned, .. } => {
+                let is_mv = turned[5].is_some() || turned[6].is_some() || echoes.stats & Factors.OWN_MV != 0
+                stands[if is_mv { 3 } else { 2 }] += 1
+                stands[4] += if turned.any({ one => one.is_some() }) { 1 } else { 0 }
+            }
+        }
+    }
+    (digest.state, stands)
+}
+
+fn declared() -> u64 {
+    let digest = Digest { state: 0 }
+    let words: [u32; 3] = [0, 65, 8259]
+    for tag in TAGS {
+        for word in words {
+            digest.add(tag.over(word).to_f64())
+            digest.add(tag.or(BASIC).over(word).to_f64())
+            digest.add(if Tag.is_whole(tag.over(word)) { 1.0 } else { 0.0 })
+        }
+    }
+    for (stat, _) in PAID {
+        digest.add(stat.bits().to_f64())
+        digest.add(if stat.steers() { 1.0 } else { 0.0 })
+    }
+    for scaling in SCALINGS {
+        digest.add(Factors.reads(scaling.or(.Hp)).to_f64())
+    }
+    digest.state
+}
+fn timed(name: str, digest: u64, now: () -> u64, round: () -> f64) -> str {
+    let sums: Vec<u64> = []
+    let ns: Vec<u64> = []
+    for _ in 0..ROUNDS {
+        let start = now()
+        sums.push(round().black_box().to_bits())
+        ns.push(now() - start)
+    }
+    assert sums.all { sum => sum == sums[0] }
+    let ns = std.text.join([std.text.show(one) for one in ns], ",")
+    "$name checksum=${hex(sums[0])} digest=${hex(digest)} ns=$ns\n"
+}
+fn hex(bits: u64) -> str {
+    let digits: Vec<u8> = []
+    digits.push_hex(bits, 16, .Lower)
+    digits.to_str() ?? ""
+}
+pub fn report(now: () -> u64) -> str {
+    let rng = Rng { state: 20_260_101u64.black_box() }
+    let hits = Hits.new(mut rng)
+    let blows = Blows.new(mut rng)
+    let dealt = timed("dealt", hits.digest(), now, { => hits.round() })
+    let totals = Totals.new()
+    let sums = Vec.filled(240, 0.0)
+    let (digest, stands) = blows.digest(mut totals, mut sums)
+    let totals = timed("totals", digest, now, { => blows.round(mut totals, mut sums) })
+    let kinds = "same=${stands[0]} each=${stands[1]} on=${stands[2]} on_mv=${stands[3]} turned=${stands[4]}"
+    "$dealt${totals}stands $kinds\ndeclared digest=${hex(declared())}\n"
+}

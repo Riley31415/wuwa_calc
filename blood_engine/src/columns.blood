@@ -1,0 +1,55 @@
+namespace blood_engine
+
+pub const LANES: u64 = 4
+
+pub struct Added {
+    pub wide: u64
+    priv room: u64
+    pub stats: u64
+    priv of: Vec<f64>
+}
+pub fn Added.new(mainstats: Vec<Vec<(u64, f64)>>) -> Added {
+    let wide = mainstats.len()
+    let room = (wide + LANES - 1) / LANES * LANES
+    let added = Added { wide, room, stats: 0, of: Vec.filled(STATS * room, 0.0) }
+    for on in 0..wide {
+        for (stat, value) in mainstats[on] {
+            added.stats |= 1 << stat
+            added.of[stat * room + on] += value
+        }
+    }
+    added
+}
+pub fn Added.column(added: Added, stat: u64) -> [f64] {
+    added.of[stat * added.room..][..added.room]
+}
+@derive(Copy)
+pub struct Extra {
+    pub adds: view Vec<(u64, f64)>
+    pub converts: view Vec<(Convert, f64)>
+}
+
+@derive(Copy)
+pub struct EachBit { priv bits: u64 }
+impl std.Iter<u64> for EachBit {
+    fn next(mut each: Self) -> Option<u64> {
+        let first = if each.bits != 0 { .Some(each.bits.trailing_zeros()) } else { .None }
+        each.bits &= each.bits.wrapping_sub(1)
+        first
+    }
+}
+pub fn each_bit(bits: u64) -> EachBit { EachBit { bits } }
+pub fn reaching(mut converts: Vec<(Convert, f64, Option<u64>)>, word: u32, move counts: u64) -> u64 {
+    if converts.is_empty() {
+        return counts
+    }
+    converts.sort_by_key { one => (!one.0.from.off_echoes(), one.0.late) }
+    converts.reverse()
+    converts.retain { one =>
+        let reaches = one.0.to.1.tags(word) && counts & gives(one.0) != 0
+        counts |= if reaches { one.0.from.bits() } else { 0 }
+        reaches
+    }
+    converts.reverse()
+    counts
+}

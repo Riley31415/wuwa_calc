@@ -5,10 +5,6 @@ Always include a description for Bash and Python commands.
 Read the doc in `docs/` for an area before working in it, and update it when what it describes changes.
 
 # scope
-- never change the engine (`engine/src/engine/`, the solver, the run harness) unless I specifically
-  tell you to. a kit request, a check or a search is kit-side or scratch-side work; where it seems to need an engine
-  change, say so and ask. significant engine changes must be optimized and benchmarked for speed.
-- avoid creating special cases unless I specifically tell you to. systems should be generalized and simple
 - do not read TODO.md
 - DO NOT stage changes, commit changes, or push changes to git
 - never `git checkout --`, `git restore`, `git stash` or `git reset --hard`, not even on one file: the tree carries
@@ -16,8 +12,13 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
 - run `npm run precompute` only when I ask; stale solves between edits are fine.
 - never start `tools/dev.py` or any other long-lived server (a Claude task dies with the session, a separate window pops
   up): if it is down, tell me to run its VS Code task. to restart a running one, end the python process on its port
+- use opus as the model for coding agents unless directed otherwise.
 
 # code
+- never change the engine (`engine/src/engine/`, the solver, the run harness) unless I specifically
+  tell you to. a kit request, a check or a search is kit-side or scratch-side work; where it seems to need an engine
+  change, say so and ask. significant engine changes must be optimized and benchmarked for speed.
+- avoid creating special cases unless I specifically tell you to. systems should be generalized and simple
 - code is self documenting: no comments, except on highly complex or confusing parts (1-2 lines). that includes file
   headers, section dividers and docstrings. better names come before a comment
 - never remove a `TODO` or commented-out code that is parked on purpose (a team row, a rotation, a loadout), unless I ask

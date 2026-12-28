@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use super::loadout::{Loadout, Pick};
-use super::team::echoes_past;
+use super::team::tier_past;
 use crate::engine::columns::Added;
 use crate::engine::stats::{Row, Stat, StatLine};
 
@@ -28,12 +28,12 @@ impl Outfits {
         mainstats: impl Iterator<Item = usize>,
     ) -> (usize, Vec<f64>) {
         let bare = pick.bare(of, Stat::ER, |_| true);
-        let on = |mainstat| (mainstat, echoes_past(&(of, Pick { mainstat, ..pick }), bare, need));
-        let worn: Vec<_> = mainstats.map(on).collect();
-        let er = worn.iter().map(|(_, on)| on.er).collect();
-        let key = (pick.high_subs, worn.iter().map(|(mainstat, on)| (*mainstat, on.tier)).collect());
-        let at = *self.at.entry(key).or_insert_with(|| {
-            let lines = worn.into_iter().map(|(_, on)| on.lines).collect();
+        let on = |mainstat| (mainstat, tier_past(&(of, Pick { mainstat, ..pick }), bare, need));
+        let (worn, er): (Vec<(usize, usize)>, Vec<f64>) =
+            mainstats.map(on).map(|(mainstat, (tier, er))| ((mainstat, tier), er)).unzip();
+        let at = *self.at.entry((pick.high_subs, worn)).or_insert_with_key(|(_, worn)| {
+            let on = |&(mainstat, tier): &(usize, usize)| Pick { mainstat, ..pick }.echoes(of, tier).collect();
+            let lines = worn.iter().map(on).collect();
             self.all.push(Outfit { lines, ..Outfit::default() });
             self.all.len() - 1
         });

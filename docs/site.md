@@ -1,0 +1,53 @@
+# site
+Building and serving the pages here, publishing them, and counting visits.
+
+# commands
+from `web/`, the only part with Node packages (`npm install` there once):
+```
+npm run build                  # check the types, then build the pages into web/dist/: about 10 seconds
+npm run wasm                   # build engine/ into web/dist/wasm/
+npm run precompute             # all of web/dist/, as published: test the Rust, solve the teams that changed, build the WASM and the pages
+npm run solved                 # whether web/dist/ still matches engine/, import/ and web/src/
+npm run check                  # the source rules: line length, file length, import cycles
+npm run wrap                   # break the lines `check` finds too long
+```
+the Rust's own: [rust.md](rust.md) # commands.
+
+# dev server
+`python tools/dev.py` (VS Code task "dev server") compiles, serves and hot-reloads at
+http://127.0.0.1:8731/index.html. it also takes a port (`dev.py 9000`), `--serve-only` (no compilers)
+and `--detach` (run in the background). it restarts itself in its own terminal when `dev.py` is saved or the process on its
+port ends.
+
+- logs: type errors in `web/dist/logs/tsc.log`, the bundler's in `web/dist/logs/esbuild.log`, the Rust's in
+  `engine/target/cargo.log`
+- it rebuilds the WASM whenever `engine/` or `import/` changes, with the `quick` profile: 5 to 10 seconds from save to
+  page, after a first build of about a minute. the solves it serves are those of the last precompute; without one the
+  pages solve their teams themselves
+- the pages have to be served, not opened off disk: browsers block module imports on `file://`
+- use `127.0.0.1` rather than `localhost`: the server binds IPv4 only, and on Windows `localhost` tries IPv6 first and
+  stalls on every connection
+
+# pages
+each page in `web/src/` is an `.html` (`__BUILD__` standing for the build's stamp) and the `.ts` it loads: the comparison
+table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment
+adds. the last two are off the site for now: `DISABLED` in `web/build/pages.mjs`.
+
+# publishing
+a push to `main` runs `.github/workflows/deploy.yml`, which makes the site and puts it, with `assets/` but its `raw/`, on
+GitHub Pages.
+
+- a change to `engine/` or `import/` runs `npm run precompute`: the Rust tests, the release WASM, every team's solves and
+  the pages. it starts from the `engine/target/` of the last such run, which makes compiling faster, and from its solves,
+  so that only the teams the change can reach are solved again ([rust.md](rust.md) # kept solves)
+- any other push takes the solves and WASM of the last run that succeeded, and runs `npm run build` for the pages alone
+- where a test fails, or a team has no valid build (it is named in the log), the deploy stops and leaves the site as it was
+- the same commands work here, on the `web/dist/` the dev server builds into and serves. they write
+  `web/dist/hashes.json`: for the engine's part and the pages' part, a hash of the sources and one of what was made from
+  them. `npm run solved` checks them, and the deploy runs it before publishing
+- the deploy's Rust version is `RUSTUP_TOOLCHAIN` in the workflow. the repo's Pages source has to be "GitHub Actions"
+
+# visits
+[GoatCounter](https://phrololab.goatcounter.com) counts visits, and nothing else: the `count.js` tag ends the `<head>` of
+each page in `web/src/`. its `path` setting gives a page one row, however it is reached (`/team`, `/team.html`, any query);
+a new page needs the tag with its own path. `count.js` skips local addresses, so the dev server is not counted.

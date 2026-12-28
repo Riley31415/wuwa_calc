@@ -18,7 +18,7 @@ in `engine/`:
 | `src/site/` | what a page asks and is answered: solves, a traced fight, the catalog; the precompute (# kept solves) and the `kits` command |
 | `src/wasm.rs` | the functions the WASM exports |
 | `src/main.rs` | the command line below |
-| `tests/` | every test, as one inside `src/` is not run: team and loadout lists that hold together, `import/gear/` read whole, builds scored from a shared fight against their own, the best build at a price against every build tried by hand, and what each loadout has against what it is said to come from |
+| `tests/` | every test, as one inside `src/` is not run: team and loadout lists that hold together, `import/gear/` read whole, builds scored from a shared fight against their own, gear that comes and goes paying the same whichever way it is summed, a timer standing still with what it goes by, a press coming out the same asked on every frame or only where it counts, a trial gone on with ending as one from the start, answers that don't turn on what was asked before, the best build at a price against every build tried by hand, what each loadout has against what it is said to come from, and that no two come from the same |
 
 # resonators
 - `import/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
@@ -100,7 +100,8 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 the same either way. GitHub promises no processor for its runners, so `web/build/solved.mjs` asks each one.
 
 # what a page asks
-one JSON request, one JSON answer, `{"error": why}` where it can't be met:
+one JSON request, one JSON answer, `{"error": why}` where it can't be met. picks have to be one a member, each a place in
+the lists of what their loadout has:
 
 | request | answer |
 | --- | --- |
@@ -109,6 +110,12 @@ one JSON request, one JSON answer, `{"error": why}` where it can't be met:
 | `{"team": [...], "builds": [picks, ...]}` | each of these builds as it is, nothing searched for, packed like a solve |
 | `{"team": [...], "picks": [...], "mainstatsOf": 1}` | that build on every main stat this member may take, the best first |
 | `{"trace": true, "team": [...], "picks": [...]}` | the fight press by press (`src/site/report.rs`): its rows with the stats, gauges and buffs behind them, the ER each member wears and needs, with who filled the bar for the Liberation that asks for most, their ER rolls and substats, and the score as a solve's row has it |
+
+a solve and a trace are written straight to bytes (`src/site/json.rs`): its `json!` is written as serde_json's, but builds
+no tree. the keys go out in the order they are written in, and one with `IfAny` is left out where it has nothing.
+
+the fights of the team last asked for are kept (`LATEST` in `src/site/mod.rs`), and the next request for it starts from
+them. past `MOST_KEPT` of them none are, as a page's memory never shrinks. an answer never turns on what was asked before.
 
 WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it and gives the answer's length,
 `answer()` its address. the page provides `progress(share)` and `panicked(address, length)` in a module named `page`.
@@ -120,11 +127,26 @@ WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it
   it is their pre-visit, and whether the rotation closes with it. `Fight::next` is who comes in after
 - a hit's stats are worked out before its own hooks run, so what it applies never raises it. a buff that turns hits into
   another type says so as data (`Gear::retypes`)
+- a trace keeps what something is called as a `Name` (`engine/trace.rs`): the gear and its stacks, put into words only
+  where the report shows it, as it shows one moment a row. only what goes by how the fight stands (`Shows::By`) is
+  worded at once
+- what gear pays every hit of a kind the same is summed once for it, and again only once gear like that changed: worn
+  gear's constant stats, and what goes by nothing but its own stacks (`Trigger::is_steady`: a new trigger has to say). a
+  `Pool` counts its own changes, so no code has to tell of one (`AsOf` in `eval.rs`). a trace sums each gear by itself
+- a press that waits for its next one asks what it can cut only on the frames an answer counts on
+  (`Watch::counts_from`): from 10 before where it aims, and on those `Open` notes by themselves (`Open::before_last`,
+  `Open::replays`). a step that varies (it falls back on what it last was), or a planned Tune Break on a full bar, asks on
+  every frame. whatever else is made to turn on a frame's answer goes into one of these
 - everything given to a bar is a list of `(Kind, amount)`: a cast's, a bullet's and a `Change`'s alike
 - an enum that can be left out has a value for it (`Position::Any`, `Trigger::Never`, `Kind::None`), and a priority of 0
   is none. on a bullet the tag `ANY` takes its action's, `NONE` has none
 
 # shared fights
+- a fight takes the room of the team's last one (`Fight::new`), so that its lists are seldom made anew. what is taken is
+  named in a `keeps_room!` (`engine/room.rs`), which empties it, and all else starts afresh: a new field needs nothing, and
+  can't bring anything along from the last fight
+- hits that are paid alike are told once, as an `Alike`, when they land. a `Play` keeps the hits in flat tables (`Blows`),
+  of which a `Blow` is one place
 - main stats, substats and ER tiers never change a fight: each is rated after it (`Play::scored`, `Regen::need`)
 - weapons, sonatas, sequence nodes and the Matrix often don't either. where the builds to come differ in one
   (`Fought::expect`), each is a layer: its gear runs beside the fight, reading it, and what it pays a hit, its Concerto
@@ -135,6 +157,9 @@ WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it
   cooldown or a Forte bar, make a hit, or both hold the same buff. a build that wears one gets a fight with that gear in
   it, and so on until nothing it wears is marked. of two that only have to do with each other, the one with fewer others
   for its slot goes into the fight (`Play::gives_way`): a node, say, so that every rank of a weapon stays beside it
+- a piece that changed one fight mostly changes the team's others too, on another rotation or hold. so a team's fights
+  remember every one that did (`Fought::steering`): a build that wears one starts from a fight with it in, and it is no
+  longer put beside any. taking one for steering where it is not costs a fight, never a wrong number
 - Concerto marks nothing. the fight goes by the Concerto of the build it was played for (`Layers::lead`), and wherever
   other layers would have answered a `Need` otherwise, it keeps a `Check`: how much a build may have to go the same way.
   a build shares the fight if it is within all of them, so the refinements of a weapon that gives Concerto mostly share
@@ -146,6 +171,10 @@ WASM: `room(bytes)` gives the address to write the request at, `solve()` runs it
   what a layer holds can't let a press out
 - so anything new on `Fight` that changes how it goes has to ask `is_beside()` first, and anything that reads what gear
   put up has to go through `seen`, `gained_of` or `bar_meets`
+- a trial of a planned Tune Break (`docs/transitions.md` # the Tune Break) goes as the one before it up to the press that
+  one's break came out of. so a trial keeps its fight as it stood ahead of that press (`PlacedBreak::fork`), and the next
+  goes on from a copy of it (`Fights::go_on`). whatever a fight goes by has to be on `Fight`, how far it is along the
+  rotations too (`Course`), or a copy goes on without it
 - main echoes, rotations and the holds of a planned Tune Break always have fights of their own. two sequences with the
   same rotation written out share its number (`Kit::written`), and so its fights
 - a member's score is kept by their own build and the layers that reach their hits or Energy, so it is worked out once
@@ -206,9 +235,10 @@ What a team comes from (`src/site/reach.rs`), read from the sources the program 
 - the team's own row: its members in order, who is the main DPS, and whether it is shown. its place in the list is not kept
 
 It stops with a panic at what it can't tell: a module renamed with `as`, a `pub use` with `as` or `*`, a macro that is given
-a module (`$name::`), a `mod` with an attribute, an `include!` in a kit, or `site` named in the engine. a file
-`src/gear.rs` reads has to be under `import/`. `tests/reach.rs` holds it to what each loadout really has. how a solve is
-built (`x86-64-v3`, the profile) is not part of it: the solves are the same.
+a module (`$name::`), a `mod` with an attribute, an `include!` in a kit, or `site` named in the engine or in
+a file of `src/site/` that a solve goes through. a file `src/gear.rs` reads has to be under `import/`.
+`tests/reach.rs` holds it to what each loadout really has. how a solve is built (`x86-64-v3`, the profile) is not part of
+it: the solves are the same.
 
 To solve every team again: `npm run precompute fresh` here, one more on `SOLVES` in the workflow for the site.
 

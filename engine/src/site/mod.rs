@@ -1,4 +1,5 @@
 pub mod catalog;
+pub mod json;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod kept;
 #[cfg(not(target_arch = "wasm32"))]
@@ -14,50 +15,77 @@ pub mod scored;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod states;
 
-use serde_json::{Value, json};
+use std::cell::RefCell;
 
+use serde_json::Value;
+
+use self::json::{Json, Say, json};
 use crate::solve::breakplan::break_plan;
 use crate::solve::filters::Filters;
 use crate::solve::fought::Fought;
 use crate::solve::rows;
-use crate::solve::search::{Picks, Search, Team};
+use crate::solve::search::{Member, Picks, Search};
 use crate::solve::team::Fights;
+
+const MOST_KEPT: usize = 100;
+
+struct Latest {
+    team: Vec<Member>,
+    fights: Fought,
+}
+thread_local! {
+    static LATEST: RefCell<Option<Latest>> = const { RefCell::new(None) };
+}
 
 // Every request is in docs/rust.md # what a page asks.
 pub fn solve(asked: &str, progress: &mut dyn FnMut(f64)) -> String {
-    let answered = || -> request::Asked<Value> {
+    let reply = || -> request::Asked<Json> {
         let asked: Value = serde_json::from_str(asked).map_err(|e| e.to_string())?;
         if asked["catalog"] == true {
-            return Ok(catalog::catalog());
+            return Ok(catalog::catalog().json());
         }
         let team = request::team(&asked["team"])?;
-        if asked["trace"] == true {
-            return traced(&team, request::picks(&asked["picks"])?);
+        let latest = LATEST.take().filter(|latest| latest.team == team);
+        let fights = latest.map(|latest| latest.fights).unwrap_or_default();
+        let mut search = Search::after(&team, &Filters::default(), fights);
+        let answer = answered(&asked, &mut search, progress);
+        let fights = search.fights;
+        if fights.played_fights() <= MOST_KEPT {
+            LATEST.set(Some(Latest { team, fights }));
         }
-        if let Some(builds) = asked["builds"].as_array() {
-            let builds = builds.iter().map(request::picks).collect::<request::Asked<Vec<_>>>()?;
-            return Ok(pack::packed(&team, &scored::scored(&team, builds)));
-        }
-        if let Some(who) = asked["mainstatsOf"].as_u64() {
-            let builds = scored::on_mainstats(&team, &request::picks(&asked["picks"])?, who as usize)?;
-            return Ok(pack::packed(&team, &scored::scored(&team, builds)));
-        }
-        let filters = request::filters(&asked["filters"])?;
-        let known = if asked["picks"].is_null() { None } else { Some(request::picks(&asked["picks"])?) };
-        let solved = rows::solve(&mut Search::new(&team, &filters), known, asked["listed"] != false, progress);
-        Ok(pack::packed(&team, &solved))
+        answer
     };
-    let answer = { answered }().unwrap_or_else(|why| json!({ "error": why }));
-    answer.to_string()
+    let answer = { reply }().unwrap_or_else(|why| json!({ "error": why }).json());
+    answer.text()
+}
+fn answered(asked: &Value, search: &mut Search, progress: &mut dyn FnMut(f64)) -> request::Asked<Json> {
+    let team = search.team;
+    let picks = |of: &Value| request::picks(of, team);
+    if asked["trace"] == true {
+        return traced(search, picks(&asked["picks"])?);
+    }
+    let solved = if let Some(builds) = asked["builds"].as_array() {
+        scored::scored(search, builds.iter().map(picks).collect::<request::Asked<_>>()?)
+    } else if let Some(who) = asked["mainstatsOf"].as_u64() {
+        let who = request::place("mainstatsOf", who as usize, team.len(), "the team")?;
+        let builds = scored::on_mainstats(search, &picks(&asked["picks"])?, who)?;
+        scored::scored(search, builds)
+    } else {
+        let filters = request::filters(&asked["filters"])?;
+        let known = if asked["picks"].is_null() { None } else { Some(picks(&asked["picks"])?) };
+        *search = Search::after(team, &filters, std::mem::take(&mut search.fights));
+        rows::solve(search, known, asked["listed"] != false, progress)
+    };
+    Ok(pack::packed(team, &solved))
 }
 
 // A fight press by press, with its score as a row has it.
-fn traced(team: &Team, picks: Picks) -> request::Asked<Value> {
-    let search = Search::new(team, &Filters::default());
+fn traced(search: &mut Search, picks: Picks) -> request::Asked<Json> {
     let builds = search.builds(&picks);
-    let holds = break_plan(&builds, &mut Fought::default());
-    let run = Fights { holds: holds.as_deref(), traced: true, ..Fights::default() }.run(&builds)?;
-    let mut answer = report::report(&run, &builds);
-    answer["score"] = pack::packed_row(team, &scored::row(&search, Ok(run), picks));
-    Ok(answer)
+    let scored = search.fought(&picks).map_err(|failed| failed.why)?;
+    let holds = break_plan(&builds, &mut search.fights);
+    let run = Fights { holds: &holds, traced: true, ..Fights::default() }.replayed(&builds, &scored)?;
+    let row = scored::row(search, Ok(run), picks);
+    let score = pack::packed_row(search.team, &row);
+    row.run.map(|run| report::report(&run, &builds, score))
 }

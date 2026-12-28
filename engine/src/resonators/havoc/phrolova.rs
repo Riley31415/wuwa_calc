@@ -475,7 +475,7 @@ fn hecate_hold(f: &Fight, next: P) -> Option<Wait> {
     // Then the queued ones back to back, each on the note in front by then: a note goes every tick, and the last one
     // ends Maestro and the attacks with it.
     let notes = f.stacks_on(her, &NOTES) & NOTE_BITS;
-    let first_tick = f.clock.real_of(f.clock.game + MAESTRO_TICK - maestro.progress as i32);
+    let first_tick = f.clock.real_of(f.clock.game + MAESTRO_TICK - f.progress(&maestro) as i32);
     let stored = (0..6).take_while(|k| notes >> (2 * k) > 0).count() as i32;
     let maestro_ends = if stored > 0 { first_tick + (stored - 1) * MAESTRO_TICK } else { f.clock.real };
     for _ in 0..queue & ENHANCED_BITS {

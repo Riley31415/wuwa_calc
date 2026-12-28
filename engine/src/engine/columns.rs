@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::gear::Convert;
-use super::stats::{Adds, Converts, Factors, Row, STATS, Scaling, Stat, floored, fold, on_average, raised, split};
+use super::stats::{Adds, Factors, Row, STATS, Scaling, Stat, floored, fold, on_average, raised, split};
 
 // What an outfit adds to a hit: a column holds a stat on each of its mainstats.
 // How many numbers vector instructions take at a time, at most.
@@ -34,8 +34,8 @@ impl Added {
 }
 // What somebody is paid beside the fight, but for their main stats and substats.
 pub struct Extra<'a> {
-    pub adds: &'a Adds,
-    pub converts: &'a Converts,
+    pub adds: &'a [(usize, f64)],
+    pub converts: &'a [(&'static Convert, f64)],
 }
 
 // One hit's stats on everything it is rated on at once: every way to dress in turn, on each of its mainstats.
@@ -71,7 +71,7 @@ impl Columns {
     // What each of those hits in turn deals on average on everything. `alone`: their factors on nothing but `row`.
     pub fn averages<'a, E: Iterator<Item = Extra<'a>>>(
         &mut self,
-        (row, converts, alone): (&Row, &Converts, &Factors),
+        (row, converts, alone): (&Row, &[(&'static Convert, f64)], &Factors),
         extras: impl Fn(usize) -> E,
         echoes: &[Rc<Added>],
         mvs: impl Iterator<Item = f64>,

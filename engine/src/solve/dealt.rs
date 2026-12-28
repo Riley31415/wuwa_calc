@@ -84,7 +84,7 @@ struct Fit {
 struct Summed<'a> {
     // Their Tune Breaks', or all but those.
     breaks: bool,
-    blows: Vec<(&'a Blow, Together)>,
+    blows: Vec<(Blow<'a>, Together)>,
     axes: Axes,
 }
 impl Summed<'_> {
@@ -103,7 +103,7 @@ impl Summed<'_> {
         cells.iter().enumerate().for_each(|(at, &place)| cell_of[place] = at);
         // The layers that pay these hits are all told apart, so each has a place in what every one of them is paid.
         let mut paying = Vec::new();
-        for (at, &(layer, _)) in self.blows[0].0.added.iter().enumerate() {
+        for (at, &(layer, _)) in self.blows[0].0.added().iter().enumerate() {
             paying.resize(paying.len().max(layer + 1), usize::MAX);
             paying[layer] = at;
         }
@@ -138,7 +138,7 @@ impl Summed<'_> {
     // What each of these blows deals in every cell, from its place in what is kept on.
     fn work_out(
         &self,
-        blows: &[(&Blow, Together, usize)],
+        blows: &[(Blow, Together, usize)],
         (cells, worn): (&[usize], &[Vec<Vec<usize>>]),
         outfits: &[usize],
         mainstats: usize,
@@ -204,14 +204,14 @@ pub struct Workings {
     kept: Vec<f64>,
     at: HashMap<Print, usize, ByPrint>,
 }
-fn summed<'a>(blows: &'a [Blow], axes: &Axes) -> Vec<Summed<'a>> {
+fn summed<'a>(blows: impl Iterator<Item = Blow<'a>>, axes: &Axes) -> Vec<Summed<'a>> {
     let mut out: Vec<(Vec<usize>, Summed)> = Vec::new();
-    for (blow, breaks) in blows.iter().flat_map(|blow| [(blow, false), (blow, true)]) {
+    for (blow, breaks) in blows.flat_map(|blow| [(blow, false), (blow, true)]) {
         let hits = blow.together(breaks);
         if hits.hits == 0.0 {
             continue;
         }
-        let paying: Vec<usize> = blow.added.iter().map(|&(l, _)| l).collect();
+        let paying: Vec<usize> = blow.added().iter().map(|&(l, _)| l).collect();
         match out.iter_mut().find(|(layers, summed)| *layers == paying && summed.breaks == breaks) {
             Some((_, summed)) => summed.blows.push((blow, hits)),
             None => {
@@ -279,7 +279,7 @@ impl Dealt {
             worn.push(fit);
         }
         let [mut all, mut broken] = [0, 1].map(|_| vec![0.0; axes.size * mainstats]);
-        for blows in summed(&play.blows[who], &axes) {
+        for blows in summed(play.blows.of(who), &axes) {
             blows.add(&asked, &dressed, &outfits, known, if blows.breaks { &mut broken } else { &mut all });
         }
         all.iter_mut().zip(&broken).for_each(|(sum, broken)| *sum += broken);

@@ -50,7 +50,7 @@ impl Bare {
         if rolls > spread.most() {
             return Some(Short::Energy);
         }
-        let crit = || self.crit_rate + total(&pick.echoes(of, spread.tier(rolls)), Stat::CritRate);
+        let crit = || self.crit_rate + total(pick.echoes(of, spread.tier(rolls)), Stat::CritRate);
         (of.min_crit_rate > 0.0 && crit() < of.min_crit_rate).then_some(Short::CritRate)
     }
     // Which mainstats a member may take, and whether each leaves them short of nothing: those that give up a 3-cost to ER
@@ -58,7 +58,7 @@ impl Bare {
     pub fn offered(&self, of: &'static Loadout, pick: Pick, need: f64) -> Vec<(usize, bool)> {
         let kit = of.kit();
         let ers = |m: usize| kit.mainstats[m].iter().filter(|&&main| main == Main::ER3).count();
-        let fitting: Vec<usize> = of.fitting(pick.set).collect();
+        let fitting = &kit.sets[pick.set].fitting_mainstats;
         let short = |mainstat: usize| self.short(of, Pick { mainstat, ..pick }, need);
         let falls_short = |&n: &usize| {
             let first = fitting.iter().find(|&&m| ers(m) == n);
@@ -110,7 +110,7 @@ pub fn with_rotations(picks: &[Pick], rotations: &[usize]) -> Picks {
 }
 // On the first mainstats its set can go with, where its own can't.
 pub fn fitted(of: &'static Loadout, pick: Pick) -> Pick {
-    let fits = of.sets[pick.set].takes(&of.kit().mainstats[pick.mainstat]);
+    let fits = of.fitting(pick.set).any(|on| on == pick.mainstat);
     if fits { pick } else { Pick { mainstat: of.fitting(pick.set).next().unwrap_or(0), ..pick } }
 }
 

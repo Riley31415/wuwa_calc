@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
@@ -9,6 +10,7 @@ use super::pack;
 use super::reach::Reach;
 use super::states::{Part, State, read, solved, states, written};
 use crate::resonators::teams::TEAMS;
+use crate::solve::search::{Member, Team};
 
 pub struct File {
     pub name: String,
@@ -57,17 +59,25 @@ fn file(state: &State, parts: &[(usize, Part)]) -> File {
     }
 }
 
-// Every listed team at every cost, a team to a thread at a time. With `kept`, only those an earlier run did not solve
-// from the same kits, gear and engine.
+fn much_to_search(team: &Team) -> usize {
+    let rotations = |m: &Member| m.of.kit().sets[0].rotations.iter().map(Vec::len).max().unwrap_or(0);
+    team.iter().map(|m| m.of.sets.len() * rotations(m)).product()
+}
+
+// Every listed team at every cost, a team to a thread at a time, the largest first. With `kept`, only those an earlier
+// run did not solve from the same kits, gear and engine.
 pub fn precompute(threads: usize, kept: Option<&Kept>, progress: &(dyn Fn(usize, usize) + Sync)) -> Precomputed {
     let teams = || TEAMS.iter().map(|team| (&team.members[..], team.shown));
     let keys = kept.map_or(Vec::new(), |_| Reach::new().keys(teams()));
     let (next, reused) = (AtomicUsize::new(0), AtomicUsize::new(0));
+    let mut order: Vec<usize> = (0..TEAMS.len()).collect();
+    order.sort_by_cached_key(|&at| Reverse(much_to_search(&TEAMS[at].members)));
     let work = || {
         let mut done: Vec<(usize, usize, Part)> = Vec::new();
         loop {
-            let at = next.fetch_add(1, Ordering::Relaxed);
-            let Some(team) = TEAMS.get(at) else { return done };
+            let turn = next.fetch_add(1, Ordering::Relaxed);
+            let Some(&at) = order.get(turn) else { return done };
+            let team = &TEAMS[at];
             let known = kept.and_then(|kept| read(&kept.of(&keys[at])?));
             reused.fetch_add(usize::from(known.is_some()), Ordering::Relaxed);
             let parts = known.unwrap_or_else(|| {
@@ -79,7 +89,7 @@ pub fn precompute(threads: usize, kept: Option<&Kept>, progress: &(dyn Fn(usize,
                 parts
             });
             done.extend(parts.into_iter().map(|(state, part)| (state, at, part)));
-            progress(at + 1, TEAMS.len());
+            progress(turn + 1, TEAMS.len());
         }
     };
     let mut done: Vec<_> = thread::scope(|s| {

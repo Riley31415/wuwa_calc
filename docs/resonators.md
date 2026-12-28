@@ -213,7 +213,8 @@ every gauge value is a whole number; one that needs decimals means the gauge nee
   (`f.add_stamina()` in the hook of what gives it)
 
 # sources
-which source wins is the README's # Where the numbers come from. what only a supporting source settles goes in
+the source of truth is the game's own code and data. the others are for cross-checks and for what the game's data can't
+settle yet: where one disagrees with the game, the game wins. what only a supporting source settles goes in
 `docs/kits.md` # gaps. the in-game text is support too: where it and the code differ, the kit does what the code does
 (`docs/kits.md` # where the game's code and its text differ)
 

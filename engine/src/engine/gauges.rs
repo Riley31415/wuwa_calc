@@ -74,7 +74,7 @@ struct Window {
     spent: Energy,
 }
 // What a member's bar took and gave, for the constant ER that fills it for every Liberation of the fight.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Regen {
     got: Energy,
     windows: Vec<Window>,

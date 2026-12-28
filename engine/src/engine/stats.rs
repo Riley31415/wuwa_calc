@@ -136,12 +136,11 @@ impl Tag {
 pub type StatLine = (Stat, f64, Tag);
 // What lines come to on hits of one word: a place in `Row::of` and what goes there, in order.
 pub type Adds = Vec<(usize, f64)>;
-pub fn adds(word: u32, lines: &[StatLine]) -> Adds {
-    let tagged = lines.iter().filter(|(.., tag)| tag.tags(word));
-    let both = |&(stat, value, tag): &StatLine| {
+pub fn adds(word: u32, lines: &[StatLine]) -> impl Iterator<Item = (usize, f64)> {
+    let tagged = lines.iter().filter(move |(.., tag)| tag.tags(word));
+    tagged.flat_map(|&(stat, value, tag)| {
         [Some(stat), split(stat, tag)].into_iter().flatten().map(move |stat| (stat as usize, value))
-    };
-    tagged.flat_map(both).collect()
+    })
 }
 // Where a line is counted a second time, for the hits that take only what names them.
 pub fn split(stat: Stat, tag: Tag) -> Option<Stat> {
@@ -165,6 +164,18 @@ pub struct Row {
     pub word: u32,
     // Each line as it is paid, where asked for, and by whom if not by the gear running.
     pub log: Option<Vec<(Option<&'static Gear>, StatLine)>>,
+}
+pub struct Payment<'a>(pub(super) &'a mut Row);
+impl Payment<'_> {
+    pub fn add(&mut self, stat: Stat, value: f64, tag: Tag) {
+        self.0.add(stat, value, tag);
+    }
+    pub fn pay(&mut self, lines: &[StatLine], stacks: f64) {
+        self.0.pay(lines, stacks);
+    }
+    pub fn credit(&mut self, gear: &'static Gear, lines: impl FnOnce(&mut Payment)) {
+        self.0.credit(gear, |row| lines(&mut Payment(row)));
+    }
 }
 // Percents summed in another order land a hair under the whole number they make.
 #[inline]
@@ -438,10 +449,7 @@ pub struct Paid {
 impl Paid {
     // With what none of its member's main stats and substats has a part in turned already.
     pub fn turned(&self) -> Row {
-        let mut row = self.row.clone();
-        let own = self.converts.iter().filter(|(convert, _)| convert.from.off_echoes());
-        own.for_each(|(convert, stacks)| convert.pay(*stacks, &mut row));
-        row
+        turned(&self.row, &self.converts)
     }
     // `turned`: that, and those come on top of it.
     pub fn on(&self, turned: &Row, echoes: &Row) -> Row {
@@ -451,21 +459,32 @@ impl Paid {
         row
     }
 }
+pub fn turned(row: &Row, converts: &[(&Convert, f64)]) -> Row {
+    let mut row = row.clone();
+    let own = converts.iter().filter(|(convert, _)| convert.from.off_echoes());
+    own.for_each(|(convert, stacks)| convert.pay(*stacks, &mut row));
+    row
+}
+#[derive(Clone)]
+pub struct Alike {
+    pub who: usize,
+    pub scaling: Scaling,
+    // In their member's `paid`.
+    pub paid: usize,
+    // What the gear they were played beside pays them, in `Layers::hits`.
+    pub beside: Range<usize>,
+}
+#[derive(Clone)]
 pub struct Landed {
     // On the game clock.
     pub at: i32,
     pub row: usize,
-    pub who: usize,
     pub mv: f64,
-    pub scaling: Scaling,
-    // In its member's `paid`.
-    pub paid: usize,
-    // What the gear it was played beside pays it, in `Layers::hits`.
-    pub beside: Range<usize>,
+    pub alike: usize,
 }
 impl Fight {
-    pub fn paid(&self, hit: &Landed) -> &Paid {
-        &self.members[hit.who].paid[hit.paid]
+    pub fn paid(&self, alike: &Alike) -> &Paid {
+        &self.members[alike.who].paid[alike.paid]
     }
 }
 
@@ -488,6 +507,7 @@ fn res_factor(res: f64) -> f64 {
 }
 
 // Before the game floors it.
+#[derive(Clone)]
 pub struct Dealt {
     plain: f64,
     rate: f64,

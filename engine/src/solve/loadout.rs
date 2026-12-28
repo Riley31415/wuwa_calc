@@ -95,6 +95,7 @@ pub struct SetKit {
     pub moves: Moves,
     // By sequence, 0 to 6.
     pub rotations: Vec<Vec<Rotation>>,
+    pub fitting_mainstats: Vec<usize>,
 }
 impl Loadout {
     pub fn kit(&'static self) -> &'static Kit {
@@ -105,17 +106,17 @@ impl Loadout {
                     .iter()
                     .rposition(|m| !m.contains(&Main::ER3))
                     .map_or(mainstats.len(), |last| last + 1),
-                mainstats,
                 substats: (self.substats)(),
                 high_substats: (self.high_substats)().worn_with(self.resonator.max_energy() > 0.0),
-                sets: self.sets.iter().map(|set| self.set_kit(set.mainslot)).collect(),
+                sets: self.sets.iter().map(|set| self.set_kit(set, &mainstats)).collect(),
+                mainstats,
                 written: self.written(),
             }
         })
     }
     // The mainstats that go with a set.
     pub fn fitting(&'static self, set: usize) -> impl Iterator<Item = usize> {
-        self.kit().mainstats.iter().enumerate().filter(move |(_, m)| self.sets[set].takes(m)).map(|(k, _)| k)
+        self.kit().sets[set].fitting_mainstats.iter().copied()
     }
     pub fn min_sequence(&'static self) -> usize {
         self.kit().sets[0].rotations.iter().position(|list| !list.is_empty()).unwrap_or(0)
@@ -156,11 +157,13 @@ impl Loadout {
         };
         (0..=6).map(|sequence| (self.rotations)(sequence).into_iter().map(&mut number).collect()).collect()
     }
-    fn set_kit(&self, mainslot: &'static Mainslot) -> SetKit {
+    fn set_kit(&self, set: &EchoSet, mainstats: &[Vec<Main>]) -> SetKit {
+        let mainslot = set.mainslot;
         let compiled = |words: Vec<Vec<Word>>| words.iter().map(|w| Rotation::new(w, &mainslot.gear)).collect();
         SetKit {
             moves: Moves::new(self.resonator, mainslot),
             rotations: (0..=6).map(|sequence| compiled((self.rotations)(sequence))).collect(),
+            fitting_mainstats: (0..mainstats.len()).filter(|&on| set.takes(&mainstats[on])).collect(),
         }
     }
 }
@@ -194,14 +197,15 @@ impl Worn {
             Worn::Matrix(_) => Slot::Matrix,
         }
     }
-    pub fn gear(self, of: &'static Loadout) -> Vec<G> {
-        match self {
-            Worn::Weapon(weapon, refinement) => vec![&of.weapons[weapon][refinement].gear],
-            Worn::Sonatas(set) => of.sets[set].pieces().collect(),
-            Worn::Node(n, true) => vec![of.sequences[n]],
-            Worn::Matrix(true) => of.resonator.matrix.into_iter().collect(),
-            Worn::Node(_, false) | Worn::Matrix(false) => Vec::new(),
-        }
+    pub fn gear(self, of: &'static Loadout) -> impl Iterator<Item = G> {
+        let (one, set): (Option<G>, Option<usize>) = match self {
+            Worn::Weapon(weapon, refinement) => (Some(&of.weapons[weapon][refinement].gear), None),
+            Worn::Sonatas(set) => (None, Some(set)),
+            Worn::Node(n, true) => (Some(of.sequences[n]), None),
+            Worn::Matrix(true) => (of.resonator.matrix, None),
+            Worn::Node(_, false) | Worn::Matrix(false) => (None, None),
+        };
+        one.into_iter().chain(set.into_iter().flat_map(|set| of.sets[set].pieces()))
     }
 }
 
@@ -223,40 +227,52 @@ impl Pick {
         if self.high_subs { &kit.high_substats } else { &kit.substats }
     }
     pub fn choices(self, of: &'static Loadout) -> impl Iterator<Item = Worn> {
-        let nodes = (0..of.sequences.len()).map(move |n| Worn::Node(n, n < self.sequence));
-        let matrix = of.resonator.matrix.map(|_| Worn::Matrix(self.matrix));
-        [Worn::Weapon(self.weapon, self.refinement), Worn::Sonatas(self.set)].into_iter().chain(nodes).chain(matrix)
+        let nodes = (0..of.sequences.len()).map(move |n| self.node(n));
+        [self.weapon(), Worn::Sonatas(self.set)].into_iter().chain(nodes).chain(self.of_matrix(of))
+    }
+    fn weapon(self) -> Worn {
+        Worn::Weapon(self.weapon, self.refinement)
+    }
+    fn node(self, n: usize) -> Worn {
+        Worn::Node(n, n < self.sequence)
+    }
+    fn of_matrix(self, of: &'static Loadout) -> Option<Worn> {
+        of.resonator.matrix.map(|_| Worn::Matrix(self.matrix))
     }
     // In the order it is put on, all of each slot together: a slot with nothing in it is there too.
-    pub fn slots(self, of: &'static Loadout) -> Vec<(Slot, Vec<G>)> {
+    pub fn slots(self, of: &'static Loadout) -> impl Iterator<Item = (Slot, impl Iterator<Item = G>)> {
         let (r, echo) = (of.resonator, &of.sets[self.set].mainslot.gear);
-        let kit = |gear: Vec<G>| (Slot::Kit, gear);
-        let mut worn = self.choices(of).map(|worn| (worn.slot(), worn.gear(of)));
-        let mut out = vec![kit(vec![&r.gear, r.talents(), r.inherents[0], r.inherents[1]])];
-        out.extend(worn.next());
-        out.push(kit(vec![echo]));
-        out.extend(worn);
-        let mode = out.iter().position(|(slot, _)| *slot == Slot::Matrix).unwrap_or(out.len());
-        out.insert(mode, kit(of.mode.into_iter().collect()));
-        out
+        let own = [&r.gear, r.talents(), r.inherents[0], r.inherents[1]].map(Some);
+        let worn = |worn: Worn| (worn.slot(), [None; 4], Some(worn));
+        let kit = |gear: [Option<G>; 4]| (Slot::Kit, gear, None);
+        let nodes = (0..of.sequences.len()).map(move |n| worn(self.node(n)));
+        [kit(own), worn(self.weapon()), kit([Some(echo), None, None, None]), worn(Worn::Sonatas(self.set))]
+            .into_iter()
+            .chain(nodes)
+            .chain([kit([of.mode, None, None, None])])
+            .chain(self.of_matrix(of).map(worn))
+            .map(move |(slot, kit, worn)| {
+                (slot, kit.into_iter().flatten().chain(worn.into_iter().flat_map(move |worn| worn.gear(of))))
+            })
     }
     pub fn gear(self, of: &'static Loadout) -> impl Iterator<Item = (Slot, G)> {
-        self.slots(of).into_iter().flat_map(|(slot, gear)| gear.into_iter().map(move |gear| (slot, gear)))
+        self.slots(of).flat_map(|(slot, gear)| gear.map(move |gear| (slot, gear)))
     }
     // What it always has but for its main stats and substats, outside its gear.
-    pub fn base(self, of: &'static Loadout) -> Vec<StatLine> {
-        [of.resonator.stats(), INNATE, of.sets[self.set].mainslot.stats].concat()
+    pub fn base(self, of: &'static Loadout) -> impl Iterator<Item = &'static StatLine> {
+        [of.resonator.stats(), INNATE, of.sets[self.set].mainslot.stats].into_iter().flatten()
     }
-    pub fn echoes(self, of: &'static Loadout, tier: usize) -> Vec<StatLine> {
+    pub fn echoes(self, of: &'static Loadout, tier: usize) -> impl Iterator<Item = StatLine> {
         let mains = of.kit().mainstats[self.mainstat].iter().flat_map(|m| m.lines());
-        mains.chain(self.spread(of).tiers[tier].lines.iter().copied()).collect()
+        mains.chain(self.spread(of).tiers[tier].lines.iter().copied())
     }
     // The same lines, by what they come from.
     pub fn worn(self, of: &'static Loadout, tier: usize) -> Vec<trace::Worn> {
         let (kit, set) = (of.kit(), &of.sets[self.set]);
         let subs = if self.high_subs { "High Invest" } else { "ChemX32" };
-        let mains =
-            kit.mainstats[self.mainstat].iter().map(|m| (format!("{}C {}", m.cost(), m.name()), m.lines().to_vec()));
+        let mains = kit.mainstats[self.mainstat]
+            .iter()
+            .map(|m| (format!("{}C {}", m.cost(), m.name()).into(), m.lines().to_vec()));
         std::iter::once((of.resonator.name.into(), [of.resonator.stats(), INNATE].concat()))
             .chain([(set.mainslot.gear.name.into(), set.mainslot.stats.to_vec())])
             .chain(mains)
@@ -265,13 +281,13 @@ impl Pick {
     }
     // What it always has of a stat.
     pub fn constant(self, of: &'static Loadout, tier: usize, stat: Stat) -> f64 {
-        self.bare(of, stat, |_| true) + total(&self.echoes(of, tier), stat)
+        self.bare(of, stat, |_| true) + total(self.echoes(of, tier), stat)
     }
     // The same without its main stats and substats, and of these slots alone.
     pub fn bare(self, of: &'static Loadout, stat: Stat, slots: impl Fn(Slot) -> bool) -> f64 {
         let worn = self.gear(of).filter(|(slot, g)| g.constant() && slots(*slot));
-        let gear = worn.map(|(_, g)| total(g.stats, stat));
-        total(&self.base(of), stat) + gear.sum::<f64>()
+        let gear = worn.map(|(_, g)| total(g.stats.iter().copied(), stat));
+        total(self.base(of).copied(), stat) + gear.sum::<f64>()
     }
     // How many ER substats it takes to have that much ER, and what the loadout asks for.
     pub fn er_rolls(self, of: &'static Loadout, need: f64) -> i32 {
@@ -284,9 +300,9 @@ impl Pick {
         if need == 0.0 {
             return base;
         }
-        base + (((need - (bare + total(&self.echoes(of, 0), ER))) / spread.er_roll).ceil() as i32).max(0)
+        base + (((need - (bare + total(self.echoes(of, 0), ER))) / spread.er_roll).ceil() as i32).max(0)
     }
 }
-pub fn total(lines: &[StatLine], stat: Stat) -> f64 {
-    lines.iter().filter(|(s, _, tag)| *s == stat && *tag == ANY).map(|(_, n, _)| n).sum()
+pub fn total(lines: impl Iterator<Item = StatLine>, stat: Stat) -> f64 {
+    lines.filter(|(s, _, tag)| *s == stat && *tag == ANY).map(|(_, n, _)| n).sum()
 }

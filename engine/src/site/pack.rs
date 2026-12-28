@@ -1,22 +1,20 @@
-use serde_json::{Value, json};
+use serde_json::Value;
 
+use super::json::{self, Each, Json, Number, Say, json};
 use crate::engine::mechanics::TUNE_BREAK_ENEMY;
 use crate::solve::loadout::Pick;
 use crate::solve::rows::{Row, Solved};
 use crate::solve::search::Team;
-use crate::solve::team::Run;
 
 pub const VERSION: i32 = 4;
+const NONE: [i32; 0] = [];
 
-pub fn number(n: f64) -> Value {
-    if n.fract() == 0.0 && n.abs() < 1e15 { json!(n as i64) } else { json!(n) }
-}
 // In tenths, cut and never rounded up, once float noise is out of the way.
 fn tenths(n: f64) -> i64 {
     ((n * 1e7).round() / 1e6).trunc() as i64
 }
 
-fn packed_picks(picks: &[Pick]) -> Vec<usize> {
+pub fn packed_picks(picks: &[Pick]) -> Vec<usize> {
     let one = |p: &Pick| {
         let flags = usize::from(p.matrix) | usize::from(p.high_subs) << 1 | p.rotation << 2;
         [p.weapon, p.set, p.mainstat, p.sequence, p.refinement, flags]
@@ -26,9 +24,9 @@ fn packed_picks(picks: &[Pick]) -> Vec<usize> {
 
 // Names, then damage: the fight's, by member, by section and both, seconds and DPS in tenths, section lengths in
 // frames; an error or a warning last.
-pub fn packed_row(team: &Team, row: &Row) -> Value {
+pub fn packed_row(team: &Team, row: &Row) -> Json {
     let run = match &row.run {
-        Err(why) => return json!([[], 0, 0, [], [], [], [], 0, why]),
+        Err(why) => return json!([NONE, 0, 0, NONE, NONE, NONE, NONE, 0, why]).json(),
         Ok(run) => run,
     };
     let mut names: Vec<&str> = Vec::new();
@@ -39,39 +37,34 @@ pub fn packed_row(team: &Team, row: &Row) -> Value {
                 names.push(name);
                 names.len() - 1
             });
-            [json!(at), number(damage)]
+            [Number(at as f64), Number(damage)]
         };
-        Value::Array(by.iter().flat_map(pair).collect())
+        by.iter().flat_map(pair).collect::<Vec<_>>()
     };
     let fight = by_name(&run.by_source());
-    let sections: Vec<Value> = run.sections.iter().map(|s| by_name(&s.by_source)).collect();
-    let totals: Vec<Value> = run.sections.iter().map(|s| number(s.damage)).collect();
-    let frames: Vec<i64> = run.sections.iter().map(|s| (s.seconds * 60.0).round() as i64).collect();
-    let mut out = json!([
-        names,
-        number(run.damage()),
-        tenths(run.seconds),
-        fight,
-        totals,
-        sections,
-        frames,
-        tenths(Run::dps(run))
-    ]);
-    if let Some(warning) = &row.warning {
-        out.as_array_mut().unwrap().extend([Value::Null, json!(warning)]);
+    let sections: Vec<_> = run.sections.iter().map(|s| by_name(&s.by_source)).collect();
+    let totals = Each(run.sections.iter().map(|s| Number(s.damage)));
+    let frames = Each(run.sections.iter().map(|s| (s.seconds * 60.0).round() as i64));
+    let (damage, seconds, dps) = (Number(run.damage()), tenths(run.seconds), tenths(run.dps()));
+    match &row.warning {
+        None => json!([names, damage, seconds, fight, totals, sections, frames, dps]).json(),
+        Some(warning) => {
+            json!([names, damage, seconds, fight, totals, sections, frames, dps, Value::Null, warning]).json()
+        }
     }
-    out
 }
 
-pub fn packed(team: &Team, solved: &Solved) -> Value {
+pub fn packed(team: &Team, solved: &Solved) -> Json {
     let best = packed_picks(&solved.best);
     let picks = |row: &Row| packed_picks(&row.picks);
-    let listed = |row: &Row| if picks(row) == best { json!(0) } else { json!(picks(row)) };
+    let listed = |row: &Row| if picks(row) == best { 0.json() } else { picks(row).json() };
+    let rows = Each(solved.rows.iter().map(listed)).json();
     json!([
         best,
-        solved.rows.iter().map(listed).collect::<Vec<_>>(),
-        solved.rows.iter().map(|row| packed_row(team, row)).collect::<Vec<_>>(),
-        solved.hidden.iter().map(picks).collect::<Vec<_>>(),
-        solved.hidden.iter().map(|row| packed_row(team, row)).collect::<Vec<_>>(),
+        rows,
+        Each(solved.rows.iter().map(|row| packed_row(team, row))),
+        Each(solved.hidden.iter().map(picks)),
+        Each(solved.hidden.iter().map(|row| packed_row(team, row))),
     ])
+    .json()
 }

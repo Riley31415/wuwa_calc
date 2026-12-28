@@ -1,6 +1,6 @@
-use serde_json::{Value, json};
+use std::collections::HashMap;
 
-use super::pack::number;
+use super::json::{self, Each, IfAny, Json, Number, Say, json};
 use super::scored::substat_values;
 use crate::engine::action::{NEVER, P, Shot, Timing};
 use crate::engine::fight::{Fight, Part, Played, Wait};
@@ -9,7 +9,7 @@ use crate::engine::gauges::Bars;
 use crate::engine::gear::{Duration, G};
 use crate::engine::mechanics::TUNE_BREAK;
 use crate::engine::stats::{Input, Position};
-use crate::engine::trace::{Moment, Moved, Pressed, Rosters, Shown, Source, Trace, When};
+use crate::engine::trace::{Moment, Moved, Name, Pressed, Rosters, Shown, Source, Trace, When};
 use crate::solve::loadout::Pick;
 use crate::solve::team::{Build, Run};
 
@@ -17,14 +17,21 @@ use crate::solve::team::{Build, Run};
 #[derive(Default)]
 struct Said {
     texts: Vec<String>,
+    known: HashMap<Name, usize>,
     presses: Vec<P>,
 }
 impl Said {
-    fn text(&mut self, of: &str) -> usize {
-        self.texts.iter().position(|text| text == of).unwrap_or_else(|| {
-            self.texts.push(of.into());
+    fn text(&mut self, of: &Name) -> usize {
+        if let Some(&place) = self.known.get(of) {
+            return place;
+        }
+        let name = of.to_string();
+        let place = self.texts.iter().position(|text| *text == name).unwrap_or_else(|| {
+            self.texts.push(name);
             self.texts.len() - 1
-        })
+        });
+        self.known.insert(of.clone(), place);
+        place
     }
     fn press(&mut self, of: P) -> usize {
         self.presses.iter().position(|p| std::ptr::eq(*p, of)).unwrap_or_else(|| {
@@ -32,12 +39,12 @@ impl Said {
             self.presses.len() - 1
         })
     }
-    fn source(&mut self, of: &Source) -> [Value; 2] {
-        [json!(self.text(&of.name)), json!(of.owner)]
+    fn source(&mut self, of: &Source) -> (usize, Option<usize>) {
+        (self.text(&of.name), of.owner)
     }
 }
-fn numbers(of: &[f64]) -> Value {
-    of.iter().map(|&n| number(n)).collect()
+fn numbers(of: &[f64]) -> impl Say + '_ {
+    Each(of.iter().map(|&n| Number(n)))
 }
 
 // One line of the log: a press, the stages of a move, or all that one field or one repeating summon dealt.
@@ -51,6 +58,17 @@ struct Line {
     spills: bool,
     field: Option<usize>,
     sums_field: bool,
+}
+
+fn gain<'a>(m: &'a Moved, said: &mut Said) -> impl Say + use<'a> {
+    let when = match m.when {
+        When::Cast => "cast",
+        When::Hit => "hit",
+        When::Between => "between",
+        When::Shared => "shared",
+    };
+    let (name, owner) = said.source(&m.by);
+    json!([name, owner, when, m.at, numbers(&m.gain.0[..=SHOWN])])
 }
 
 struct Report<'a> {
@@ -145,7 +163,8 @@ impl<'a> Report<'a> {
         let same_member = |row: usize| self.f.rows[row].who == self.f.rows[head].who;
         let own = |row: usize, stages: &[usize]| {
             let by = self.press(row).by.as_ref();
-            same_member(row) && by.is_some_and(|(by, _)| stages.iter().any(|&s| self.f.rows[s].press.name == by.name))
+            same_member(row)
+                && by.is_some_and(|(by, _)| stages.iter().any(|&s| self.f.rows[s].press.name == by.name.to_string()))
         };
         let Some((stem, mut last)) = self.stage(head) else { return vec![alone(head, false)] };
         let (mut stages, mut own_rows, mut spilled) = (vec![head], Vec::new(), Vec::new());
@@ -220,8 +239,8 @@ impl<'a> Report<'a> {
     // All of a field's hits in one line.
     fn sum(&self, field: usize, rows: &[usize]) -> Line {
         let name = self.name(rows[0]);
-        let by = self.press(rows[0]).by.as_ref().map_or("", |(by, _)| &by.name);
-        let of = if rows.iter().all(|&row| self.name(row) == name) { &name } else { by };
+        let by = self.press(rows[0]).by.as_ref().map_or(String::new(), |(by, _)| by.name.to_string());
+        let of = if rows.iter().all(|&row| self.name(row) == name) { &name } else { &by };
         Line {
             name: format!("{of} x{}", rows.len()),
             parts: rows.into(),
@@ -297,88 +316,73 @@ impl<'a> Report<'a> {
         self.with_fields(sections.into_iter().map(lines).collect())
     }
 
-    fn held(&self, of: &Rosters, said: &mut Said) -> Value {
+    fn held(&self, of: &Rosters, said: &mut Said) -> Json {
         let mut one = |h: &Shown| {
-            let [name, owner] = said.source(&h.by);
-            json!([name, owner, h.left, h.tick])
+            let (name, owner) = said.source(&h.by);
+            let (left, tick) = (h.left, h.tick);
+            json!([name, owner, left, tick])
         };
-        of.iter().map(|pool| pool.iter().map(&mut one).collect::<Value>()).collect()
+        Each(of.iter().map(|pool| Each(pool.iter().map(&mut one)).json())).json()
     }
-    fn row(&self, row: usize, bars: &(Bars, Bars, [bool; SHOWN]), said: &mut Said) -> Value {
+    fn row(&self, row: usize, bars: &(Bars, Bars, [bool; SHOWN]), said: &mut Said) -> Json {
         let (played, press) = (&self.f.rows[row], self.press(row));
-        let gain = |m: &Moved, said: &mut Said| {
-            let when = match m.when {
-                When::Cast => "cast",
-                When::Hit => "hit",
-                When::Between => "between",
-                When::Shared => "shared",
-            };
-            let [name, owner] = said.source(&m.by);
-            json!([name, owner, when, m.at, numbers(&m.gain.0[..=SHOWN])])
-        };
-        let moved: Vec<Value> = self.of(row).flat_map(|m| &m.moved).map(|m| gain(m, said)).collect();
+        let moved = Each(self.of(row).flat_map(|m| &m.moved).map(|m| gain(m, said))).json();
         // The stats of its last hit that dealt anything: a marker behind it changes none of them.
         let landed = |m: &&Moment| matches!(m.part, Part::Hit(_)) || m.dealt.is_some();
         let paid = self.of(row).filter(landed).filter(|m| m.mv > 0.0).last().or(self.of(row).last()).unwrap();
-        let hits: Vec<Value> = self
-            .of(row)
-            .filter_map(|m| {
-                let bullet = if let Part::Hit(n) = m.part { n } else { 0 };
-                let hit = m.dealt.as_ref()?;
-                let [average, plain, crit] = [hit.average(), hit.plain(), hit.crit()].map(number);
-                Some(json!([bullet, m.real, m.game, number(m.mv), average, plain, crit]))
-            })
-            .collect();
-        let lines: Vec<Value> = paid
-            .paid
-            .iter()
-            .map(|p| {
-                let ([name, owner], (stat, value, tag)) = (said.source(&p.by), p.line);
-                json!([name, owner, stat as usize, tag.0, number(value)])
-            })
-            .collect();
+        let hits = Each(self.of(row).filter_map(|m| {
+            let bullet = if let Part::Hit(n) = m.part { n } else { 0 };
+            let hit = m.dealt.as_ref()?;
+            let [average, plain, crit] = [hit.average(), hit.plain(), hit.crit()].map(Number);
+            Some(json!([bullet, m.real, m.game, Number(m.mv), average, plain, crit]))
+        }));
+        let lines = Each(paid.paid.iter().map(|p| {
+            let ((name, owner), (stat, value, tag)) = (said.source(&p.by), p.line);
+            json!([name, owner, stat as usize, tag.0, Number(value)])
+        }))
+        .json();
         let end = played.at + press.frames;
-        let mut out = json!({
-            "press": said.press(played.press),
-            "who": played.who,
-            "from": if played.press.is(&TUNE_BREAK) { self.f.team() } else { played.who },
-            "at": played.at,
-            "game": press.game,
-            "frames": press.frames,
-            "frozen": self.f.clock.frozen_within(played.at, end),
-            "active": press.active,
-            "opens": press.opens,
-            "triggered": press.triggered,
-            "before": numbers(&bars.0.0[..SHOWN]),
-            "after": numbers(&bars.1.0[..SHOWN]),
-            "short": bars.2,
-            "moved": moved,
-            "hits": hits,
-            "word": paid.stats.word,
-            "stats": numbers(&paid.stats.of),
-            "paid": lines,
-            "held": self.held(press.held.as_ref().unwrap_or(&paid.held), said),
-        });
-        if let Some(wait) = &press.wait {
-            out["wait"] = json!(wait_name(wait));
-        }
-        if let Some((by, _)) = &press.by {
-            out["by"] = said.source(by).into_iter().collect();
-        }
-        if let Some(cut) = press.cut {
+        let pressed = said.press(played.press);
+        let held = self.held(press.held.as_ref().unwrap_or(&paid.held), said);
+        let by = press.by.as_ref().map(|(by, _)| said.source(by)).map(|(name, owner)| json!([name, owner]));
+        let cut = press.cut.map(|cut| {
             let into = (cut.into != Input::None).then(|| format!("{:?}", cut.into));
             let timing = (cut.timing != Timing::Implied).then(|| format!("{:?}", cut.timing));
-            out["cut"] = json!([cut.at, cut.delay, into, timing]);
-        }
-        out
+            json!([cut.at, cut.delay, into, timing])
+        });
+        json!({
+            "active": press.active,
+            "after": numbers(&bars.1.0[..SHOWN]),
+            "at": played.at,
+            "before": numbers(&bars.0.0[..SHOWN]),
+            "by": IfAny(by),
+            "cut": IfAny(cut),
+            "frames": press.frames,
+            "from": if played.press.is(&TUNE_BREAK) { self.f.team() } else { played.who },
+            "frozen": self.f.clock.frozen_within(played.at, end),
+            "game": press.game,
+            "held": held,
+            "hits": hits,
+            "moved": moved,
+            "opens": press.opens,
+            "paid": lines,
+            "press": pressed,
+            "short": bars.2,
+            "stats": numbers(&paid.stats.of),
+            "triggered": press.triggered,
+            "wait": IfAny(press.wait.as_ref().map(wait_name)),
+            "who": played.who,
+            "word": paid.stats.word,
+        })
+        .json()
     }
 }
 
-fn bullet(s: &Shot) -> Value {
-    json!({ "at": s.at, "commit": s.commit, "mv": number(s.mv), "gives": numbers(&s.gives.0[..SHOWN]), "word": s.word })
+fn bullet(s: &Shot) -> impl Say {
+    json!({ "at": s.at, "commit": s.commit, "gives": numbers(&s.gives.0[..SHOWN]), "mv": Number(s.mv), "word": s.word })
 }
 // What the site says of a press wherever it is played.
-fn pressed(p: P) -> Value {
+fn pressed(p: P) -> impl Say {
     let a = p.action;
     let known = |frame: i32| (frame < NEVER).then_some(frame);
     let span = |(from, frames): (i32, i32)| (frames > 0).then_some([from, from + frames]);
@@ -386,76 +390,80 @@ fn pressed(p: P) -> Value {
     let empties = [Kind::Forte1, Kind::Forte2, Kind::Forte3].map(|bar| p.empties.contains(&bar));
     let mut gives = p.gives;
     gives[Kind::Offtune] += gives[Kind::DirectOfftune];
+    let blocks = json!({
+        "arrival": p.arrival, "dodge": p.dodge, "input": p.common, "morph": p.morph, "swap": p.swap,
+        "tuneBreak": p.tune_break,
+    });
     json!({
-        "name": p.name,
-        "inputs": inputs,
-        "node": format!("{:?}", a.node()),
-        "cast": format!("{:?}", p.cast),
-        "subcast": format!("{:?}", a.subcast),
-        "scaling": format!("{:?}", p.scaling()),
-        "pace": format!("{:?}", p.pace),
-        "field": a.field,
-        "gives": numbers(&gives.0[..SHOWN]),
-        "empties": empties,
-        "bullets": p.shots.iter().map(bullet).collect::<Vec<_>>(),
-        "ends": (p.end_position != Position::Any).then(|| format!("{:?}", p.end_position)),
-        "castPriority": Some(p.cast_priority).filter(|&n| n != 0),
-        "animPriority": p.anim_priority,
-        "chainFrame": known(p.chain_frame),
+        "animPriority": Each(p.anim_priority.iter().map(|&(from, priority)| [from, priority])),
+        "blocks": blocks,
         "breakPoint": known(p.break_point),
-        "endSkill": p.end_skill,
-        "opensAt": p.opens_at(),
+        "bullets": Each(p.shots.iter().map(bullet)),
+        "cast": format!("{:?}", p.cast),
+        "castPriority": Some(p.cast_priority).filter(|&n| n != 0),
+        "chainFrame": known(p.chain_frame),
         "cutFrame": p.cut_frame,
-        "blocks": {
-            "swap": p.swap, "morph": p.morph, "arrival": p.arrival, "input": p.common, "dodge": p.dodge,
-            "tuneBreak": p.tune_break,
-        },
-        "outroBuff": p.qte_frames,
-        "timeStop": span(p.timestop),
+        "empties": empties,
+        "endSkill": p.end_skill,
+        "ends": (p.end_position != Position::Any).then(|| format!("{:?}", p.end_position)),
+        "field": a.field,
+        "gives": Each(gives.0.into_iter().take(SHOWN).map(Number)),
+        "inputs": inputs,
         "motionStop": span(p.motion_stop),
+        "name": &p.name,
+        "node": format!("{:?}", a.node()),
+        "opensAt": p.opens_at(),
+        "outroBuff": p.qte_frames,
+        "pace": format!("{:?}", p.pace),
+        "scaling": format!("{:?}", p.scaling()),
+        "subcast": format!("{:?}", a.subcast),
+        "timeStop": span(p.timestop),
     })
 }
 
 // The constant ER a member wears and the least that fills every Liberation, with what filled the one that asks for it.
-fn energy(f: &Fight, trace: &Trace, who: usize, (worn, need): (f64, f64)) -> Value {
+fn energy(f: &Fight, trace: &Trace, who: usize, (worn, need): (f64, f64)) -> Json {
     let m = &f.members[who];
     let supplied = m.regen.tightest(m.resonator.max_energy()).map(|at| &trace.supplied[who][at]);
     let filled = supplied.map(|by| {
-        let [hits, flat, spent] = [by.hits, by.flat, by.spent].map(number);
-        json!({ "hits": hits, "flat": flat, "shared": numbers(&by.shared), "spent": spent })
+        let [hits, flat, spent] = [by.hits, by.flat, by.spent].map(Number);
+        json!({ "flat": flat, "hits": hits, "shared": numbers(&by.shared), "spent": spent })
     });
-    json!({ "worn": number(worn), "need": number(need), "filled": filled })
+    json!({ "filled": filled, "need": Number(need), "worn": Number(worn) }).json()
 }
 
 // A traced fight, press by press.
-pub fn report(run: &Run, team: &[Build]) -> Value {
+pub fn report(run: &Run, team: &[Build], score: Json) -> Json {
     let f = run.traced.as_ref().expect("a traced run");
     let trace = f.trace.as_ref().expect("a traced fight");
     let report = Report::new(f, trace);
     let mut said = Said::default();
     let bars = report.bars();
-    let rows: Vec<Value> = (0..f.rows.len()).map(|row| report.row(row, &bars[row], &mut said)).collect();
+    let rows = Each((0..f.rows.len()).map(|row| report.row(row, &bars[row], &mut said))).json();
     let line = |l: &Line| {
         json!({
-            "name": l.name, "parts": l.parts, "rows": l.rows, "shown": l.shown, "spills": l.spills, "field": l.field,
-            "sumsField": l.sums_field,
+            "field": l.field, "name": &l.name, "parts": &l.parts, "rows": &l.rows, "shown": l.shown,
+            "spills": l.spills, "sumsField": l.sums_field,
         })
+        .json()
     };
-    let sections: Vec<Vec<Value>> = report.lines().iter().map(|lines| lines.iter().map(line).collect()).collect();
+    let sections = Each(report.lines().iter().map(|lines| Each(lines.iter().map(line)).json())).json();
     // How many ER rolls each takes, on their substats and on high ones.
     let rolls = |(&(of, pick), &(_, need)): (&Build, &(f64, f64))| {
-        json!([false, true].map(|high_subs| Pick { high_subs, ..pick }.er_rolls(of, need)))
+        [false, true].map(|high_subs| Pick { high_subs, ..pick }.er_rolls(of, need))
     };
-    let value = |&(_, value, damage): &_| json!([number(value), number(damage)]);
+    let value = |&(_, value, damage): &_| [Number(value), Number(damage)];
     let substats = substat_values(f, run, team);
     json!({
-        "erRolls": team.iter().zip(&run.er).map(rolls).collect::<Value>(),
-        "substats": substats.iter().map(|own| own.iter().map(value).collect::<Value>()).collect::<Value>(),
-        "members": f.members.iter().map(|m| m.resonator.name).collect::<Vec<_>>(),
-        "energy": run.er.iter().enumerate().map(|(who, &er)| energy(f, trace, who, er)).collect::<Value>(),
-        "presses": said.presses.iter().map(|p| pressed(p)).collect::<Vec<_>>(),
-        "texts": said.texts,
+        "energy": Each(run.er.iter().enumerate().map(|(who, &er)| energy(f, trace, who, er))),
+        "erRolls": Each(team.iter().zip(&run.er).map(rolls)),
+        "members": Each(f.members.iter().map(|m| m.resonator.name)),
+        "presses": Each(said.presses.iter().map(|p| pressed(p))),
         "rows": rows,
+        "score": score,
         "sections": sections,
+        "substats": Each(substats.iter().map(|own| Each(own.iter().map(value)))),
+        "texts": &said.texts,
     })
+    .json()
 }

@@ -1,0 +1,404 @@
+namespace blood_engine
+
+@derive(Copy, Eq, Show, std.arena.Ordinal)
+pub enum Stat {
+    BaseAtk
+    BaseHp
+    BaseDef
+    FlatAtk
+    FlatHp
+    FlatDef
+    BonusAtk
+    BonusHp
+    BonusDef
+    CritRate
+    CritDmg
+    ER
+    TBB
+    OfftuneBuildup
+    HitEnergyMult
+    OfftuneMult
+    AddMv
+    MulMv
+    DmgBonus
+    Amp
+    UniqueAmp1
+    DamageReduce
+    UniqueAmp2
+    MatrixEqualizer
+    ResIgnore
+    DefIgnore
+    DefPen
+    HealingBonus
+    HealingReceived
+    ResReduce
+    DefReduce
+    SubtypeAmp
+    BasicDmgBonus
+    SubtypeCritRate
+    SubtypeCritDmg
+    SubtypeUniqueAmp1
+    SubtypeUniqueAmp2
+    SubtypeDamageReduce
+}
+pub fn Stat.off_echoes(stat: Stat) -> bool {
+    stat is .TBB | .OfftuneBuildup
+}
+pub fn Stat.folds(stat: Stat) -> Option<[Stat; 3]> {
+    match stat {
+        .BaseAtk => .Some([.BaseAtk, .BonusAtk, .FlatAtk]),
+        .BaseHp => .Some([.BaseHp, .BonusHp, .FlatHp]),
+        .BaseDef => .Some([.BaseDef, .BonusDef, .FlatDef]),
+        _ => .None,
+    }
+}
+pub fn Stat.bits(stat: Stat) -> u64 {
+    if stat.folds() is .Some(parts) { bits(parts) } else { 1 << stat.index() }
+}
+pub fn Stat.steers(stat: Stat) -> bool {
+    stat is .OfftuneBuildup | .OfftuneMult | .HitEnergyMult
+}
+fn bits(stats: [Stat]) -> u64 {
+    let bits: u64 = 0
+    for stat in stats {
+        bits |= 1 << stat.index()
+    }
+    bits
+}
+pub const STATS: u64 = Stat.SubtypeDamageReduce.index() + 1
+
+@derive(Copy, Eq, Show)
+pub struct Tag { pub word: u32 }
+
+const TYPE: u32 = 6
+const SUBTYPE: u32 = 12
+fn tag(n: u32, band: u32) -> Tag { Tag { word: n << band } }
+
+pub const ANY: Tag = tag(0, 0)
+pub const AERO: Tag = tag(1, 0)
+pub const ELECTRO: Tag = tag(2, 0)
+pub const FUSION: Tag = tag(3, 0)
+pub const GLACIO: Tag = tag(4, 0)
+pub const SPECTRO: Tag = tag(5, 0)
+pub const HAVOC: Tag = tag(6, 0)
+pub const PHYSICAL: Tag = tag(7, 0)
+pub const BASIC: Tag = tag(1, TYPE)
+pub const HEAVY: Tag = tag(2, TYPE)
+pub const SKILL: Tag = tag(3, TYPE)
+pub const LIBERATION: Tag = tag(4, TYPE)
+pub const INTRO: Tag = tag(5, TYPE)
+pub const OUTRO: Tag = tag(6, TYPE)
+pub const ECHO: Tag = tag(7, TYPE)
+pub const STATUS: Tag = tag(8, TYPE)
+pub const BREAK: Tag = tag(9, TYPE)
+pub const RUPTURE: Tag = tag(10, TYPE)
+pub const CONCORD: Tag = tag(11, TYPE)
+pub const HACK: Tag = tag(12, TYPE)
+pub const UTILITY: Tag = tag(13, TYPE)
+pub const COORDINATED: Tag = tag(1, SUBTYPE)
+pub const SPECTRO_FRAZZLE: Tag = tag(2, SUBTYPE)
+pub const AERO_EROSION: Tag = tag(3, SUBTYPE)
+pub const FUSION_BURST: Tag = tag(4, SUBTYPE)
+pub const GLACIO_CHAFE: Tag = tag(5, SUBTYPE)
+pub const ELECTRO_FLARE: Tag = tag(6, SUBTYPE)
+pub const NONE: Tag = tag(1, 18)
+
+pub fn Tag.or(tag: Tag, other: Tag) -> Tag {
+    if tag == ANY { other } else { tag }
+}
+pub fn Tag.word(element: Tag, kind: Tag, subtype: Tag) -> u32 {
+    (element.word | kind.word | subtype.word) & ~NONE.word
+}
+pub fn Tag.is_subtype(tag: Tag) -> bool {
+    tag.word >> SUBTYPE != 0
+}
+fn Tag.band(tag: Tag) -> u32 {
+    0x3f << if tag.word >> SUBTYPE != 0 { SUBTYPE } else if tag.word >> TYPE != 0 { TYPE } else { 0 }
+}
+pub fn Tag.is_whole(word: u32) -> bool {
+    word & 0x3f != 0 && word & 0x3f << TYPE != 0
+}
+pub fn Tag.over(tag: Tag, word: u32) -> u32 {
+    word & ~tag.band() | tag.word
+}
+pub fn Tag.tags(tag: Tag, word: u32) -> bool {
+    tag.word == 0 || word & tag.band() == tag.word
+}
+
+pub fn adds(word: u32, lines: [(Stat, f64, Tag)]) -> Vec<(u64, f64)> {
+    let adds: Vec<(u64, f64)> = []
+    for (stat, value, tag) in lines {
+        if tag.tags(word) {
+            adds.push((stat.index(), value))
+            if split(stat, tag) is .Some(split) { adds.push((split.index(), value)) }
+        }
+    }
+    adds
+}
+pub fn split(stat: Stat, tag: Tag) -> Option<Stat> {
+    if !tag.is_subtype() {
+        return if tag == BASIC && stat == .DmgBonus { .Some(.BasicDmgBonus) } else { .None }
+    }
+    match stat {
+        .Amp => .Some(.SubtypeAmp),
+        .CritRate => .Some(.SubtypeCritRate),
+        .CritDmg => .Some(.SubtypeCritDmg),
+        .UniqueAmp1 => .Some(.SubtypeUniqueAmp1),
+        .UniqueAmp2 => .Some(.SubtypeUniqueAmp2),
+        .DamageReduce => .Some(.SubtypeDamageReduce),
+        _ => .None,
+    }
+}
+
+pub struct Row {
+    pub of: [f64; 38]
+    pub word: u32
+}
+@inline
+pub fn floored(value: f64) -> f64 {
+    whole(value + 1e-7)
+}
+const UP: f64 = 6_755_399_441_055_744.0
+@inline
+pub fn whole(value: f64) -> f64 {
+    let nearest = (value + UP) - UP
+    nearest - if nearest > value { 1.0 } else { 0.0 }
+}
+@inline
+pub fn fold(base: f64, bonus: f64, flat: f64) -> f64 {
+    let floor = whole(base)
+    floor + floored(floor * bonus / 100.0) + flat
+}
+pub fn Row.new(word: u32) -> Row {
+    Row { of: [0.0; 38], word }
+}
+pub fn Row.paid(word: u32, lines: [(Stat, f64, Tag)]) -> Row {
+    let row = Row.new(word)
+    row.pay(lines, 1.0)
+    row
+}
+pub fn Row.get(row: Row, stat: Stat) -> f64 {
+    row.of[stat.index()]
+}
+pub fn Row.pct(row: Row, stat: Stat) -> f64 {
+    row.get(stat) / 100.0
+}
+pub fn Row.read(row: Row, stat: Stat) -> f64 {
+    match stat.folds() {
+        .Some(parts) => fold(row.get(parts[0]), row.get(parts[1]), row.get(parts[2])),
+        .None => row.get(stat),
+    }
+}
+pub fn Row.add(mut row: Row, stat: Stat, value: f64, tag: Tag) {
+    if !tag.tags(row.word) {
+        return
+    }
+    row.of[stat.index()] += value
+    if split(stat, tag) is .Some(split) {
+        row.of[split.index()] += value
+    }
+}
+pub fn Row.take(mut row: Row, adds: Vec<(u64, f64)>) {
+    for (stat, value) in adds {
+        row.of[stat] += value
+    }
+}
+pub fn Row.adds(row: Row) -> Vec<(u64, f64)> {
+    [(stat, row.of[stat]) for stat in 0..STATS if row.of[stat] != 0.0]
+}
+pub fn Row.plus(row: Row, other: Row) -> Row {
+    let sum = Row.new(row.word)
+    for k in 0..STATS {
+        sum.of[k] = row.of[k] + other.of[k]
+    }
+    sum
+}
+pub fn Row.pay(mut row: Row, lines: [(Stat, f64, Tag)], stacks: f64) {
+    for (stat, value, tag) in lines {
+        row.add(stat, value * stacks, tag)
+    }
+}
+
+pub fn Scaling.echoed(scaling: Scaling) -> Option<Stat> {
+    match scaling {
+        .Atk => .Some(.BaseAtk),
+        .Hp => .Some(.BaseHp),
+        .Def => .Some(.BaseDef),
+        _ => .None,
+    }
+}
+pub fn Scaling.or(scaling: Scaling, other: Scaling) -> Scaling {
+    if scaling == .None { other } else { scaling }
+}
+@derive(Copy, Eq, Show)
+pub enum Scaling {
+    None
+    Fixed
+    Atk
+    Hp
+    Def
+    Dot
+    Tune
+    Concord
+}
+
+const DOT: f64 = 3674.0
+const TUNE: f64 = 10027.0
+const OWN_DEF: f64 = 1520.0
+const ENEMY_DEF: f64 = 1592.0
+
+pub fn motion_value(mv: f64, row: Row) -> f64 {
+    raised(mv, row.get(.AddMv), row.pct(.MulMv))
+}
+@inline
+pub fn raised(mv: f64, add: f64, mul: f64) -> f64 {
+    (mv + add) * (1.0 + mul)
+}
+fn res_factor(res: f64) -> f64 {
+    if res < 0.0 {
+        1.0 - res / 2.0
+    } else if res < 0.8 {
+        1.0 - res
+    } else {
+        1.0 / (1.0 + 5.0 * res)
+    }
+}
+
+@derive(Copy)
+pub struct Dealt {
+    priv plain: f64
+    priv rate: f64
+    priv crit: f64
+}
+pub fn Dealt.average(dealt: Dealt) -> f64 {
+    average(dealt.plain, dealt.rate, dealt.crit)
+}
+pub fn Dealt.plain(dealt: Dealt) -> f64 {
+    whole(dealt.plain)
+}
+pub fn Dealt.crit(dealt: Dealt) -> f64 {
+    whole(dealt.plain * dealt.crit)
+}
+fn average(plain: f64, rate: f64, crit: f64) -> f64 {
+    whole(plain * on_average(rate, crit))
+}
+pub fn on_average(rate: f64, crit: f64) -> f64 {
+    if rate >= 1.0 { crit } else { (1.0 - rate) + crit * rate }
+}
+pub fn dealt(scaling: Scaling, mv: f64, row: Row) -> Dealt {
+    Factors.new(scaling, row).dealt(mv)
+}
+pub struct Factors {
+    priv scaling: Scaling
+    priv mv: (f64, f64)
+    priv by: [f64; 10]
+    priv rate: f64
+    priv crit: f64
+}
+fn times(first: f64, by: [f64]) -> f64 {
+    let product = first
+    for one in by {
+        product *= one
+    }
+    product
+}
+pub fn Factors.new(scaling: Scaling, row: Row) -> Factors {
+    let dot = scaling == .Dot
+    let tune = scaling is .Tune | .Concord
+    let pierce = if dot { 0.0 } else { 1.0 }
+
+    let amp = if tune { 1.0 } else { 1.0 + row.pct(if dot { .SubtypeAmp } else { .Amp }) }
+    let boost = if tune { 1.0 + row.pct(.TBB) } else { 1.0 }
+    let res = (0.0 - row.pct(.ResIgnore) * pierce - row.pct(.ResReduce)) * 100.0
+    let def = if scaling == .Concord {
+        1.0
+    } else {
+        let left = whole(ENEMY_DEF * (1.0 - row.pct(.DefReduce))) - ENEMY_DEF * pierce * row.get(.DefPen) / 100.0
+        let shred = 1.0 - ((1.0 - pierce * row.get(.DefIgnore) / 100.0) * left) / ENEMY_DEF
+        OWN_DEF / (OWN_DEF + (1.0 - shred) * ENEMY_DEF)
+    }
+    let unique1 = 1.0 + row.pct(if dot { .SubtypeUniqueAmp1 } else { .UniqueAmp1 })
+    let unique2 = 1.0 + row.pct(if dot { .SubtypeUniqueAmp2 } else { .UniqueAmp2 })
+    let reduce = (1.0 - row.pct(if dot { .SubtypeDamageReduce } else { .DamageReduce })).max(0.0)
+    let matrix = 1.0 / (1.0 + pierce * row.get(.MatrixEqualizer) / 100.0)
+    Factors {
+        scaling,
+        mv: (row.get(.AddMv), row.pct(.MulMv)),
+        by: [1.0, amp, 1.0, boost, res_factor(res / 100.0), def, unique1, unique2, reduce, matrix],
+        rate: 0.0,
+        crit: 1.0,
+    }.on(row)
+}
+fn Factors.on(move factors: Factors, row: Row) -> Factors {
+    let stat = match factors.scaling {
+        .None | .Fixed => return factors,
+        .Atk | .Hp | .Def => if factors.scaling.echoed() is .Some(stat) { row.read(stat) } else { 0.0 },
+        .Dot => DOT,
+        .Tune | .Concord => TUNE,
+    }
+    factors.by[0] = floored(stat)
+    if factors.scaling.echoed().is_none() {
+        let crit = row.pct(.SubtypeCritDmg)
+        factors.rate = row.pct(.SubtypeCritRate)
+        factors.crit = if crit == 0.0 { 1.0 } else { crit }
+    } else {
+        factors.by[2] = 1.0 + row.pct(.DmgBonus)
+        factors.rate = row.pct(.CritRate)
+        factors.crit = row.pct(.CritDmg)
+    }
+    factors
+}
+pub const Factors.HELD: u64 = bits([
+    .TBB,
+    .Amp,
+    .UniqueAmp1,
+    .UniqueAmp2,
+    .DamageReduce,
+    .MatrixEqualizer,
+    .ResIgnore,
+    .ResReduce,
+    .DefIgnore,
+    .DefReduce,
+    .DefPen,
+    .SubtypeAmp,
+    .SubtypeUniqueAmp1,
+    .SubtypeUniqueAmp2,
+    .SubtypeDamageReduce,
+])
+pub const Factors.OWN_MV: u64 = bits([.AddMv, .MulMv])
+pub const Factors.OFF_STAT: u64 = Factors.OWN_MV | bits([.SubtypeCritRate, .SubtypeCritDmg])
+const Factors.ON_STAT: u64 = Factors.OWN_MV | bits([.DmgBonus, .CritRate, .CritDmg])
+pub fn Factors.reads(scaling: Scaling) -> u64 {
+    Factors.HELD | if scaling.echoed() is .Some(stat) { Factors.ON_STAT | stat.bits() } else { Factors.OFF_STAT }
+}
+pub fn Factors.scaling(factors: Factors) -> Scaling {
+    factors.scaling
+}
+pub fn Factors.raised(factors: Factors, mv: f64) -> f64 {
+    raised(mv, factors.mv.0, factors.mv.1)
+}
+pub fn Factors.total(factors: Factors, together: Together) -> f64 {
+    let Together { mv, hits } = together
+    let plain = match factors.scaling {
+        .None => return 0.0,
+        .Fixed => mv / 100.0,
+        _ => (mv + factors.mv.0 * hits) * (1.0 + factors.mv.1) / 10000.0 * times(1.0, factors.by),
+    }
+    plain * on_average(factors.rate, factors.crit) - hits / 2.0
+}
+pub fn Factors.held(factors: Factors) -> f64 {
+    factors.by[1] * times(1.0, factors.by[3..])
+}
+@inline
+pub fn Factors.average(factors: Factors, raised: f64, stat: f64, bonus: f64, crit: f64) -> f64 {
+    let held = times(raised / 10000.0 * stat * factors.by[1] * bonus, factors.by[3..])
+    whole(held * crit)
+}
+pub fn Factors.dealt(factors: Factors, mv: f64) -> Dealt {
+    let plain = match factors.scaling {
+        .None => 0.0,
+        .Fixed => mv / 100.0,
+        _ => times(factors.raised(mv) / 10000.0, factors.by),
+    }
+    Dealt { plain, rate: factors.rate, crit: factors.crit }
+}

@@ -9,6 +9,7 @@ pub mod gear;
 pub mod layers;
 pub mod mechanics;
 pub mod resonator;
+mod room;
 pub mod rotation;
 pub mod run;
 pub mod schedule;

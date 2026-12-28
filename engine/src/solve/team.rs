@@ -7,6 +7,7 @@ use super::loadout::{Loadout, Pick, Slot, Worn, total};
 use super::play::{Between, Play};
 use crate::engine::fight::{Fight, Member};
 use crate::engine::mechanics::{BASE_RESISTANCE, Placed, TUNE_BREAK_ENEMY};
+use crate::engine::rotation::Rotation;
 use crate::engine::schedule::Sections;
 use crate::engine::stats::Stat::ER;
 use crate::engine::stats::StatLine;
@@ -33,7 +34,7 @@ pub struct Rated {
 pub struct Scored {
     pub seconds: f64,
     // Nobody's damage is in them yet, only who dealt any.
-    pub sections: Vec<Section>,
+    pub sections: Rc<[Section]>,
     // The least constant ER that fills every Liberation of each.
     pub needs: Vec<f64>,
     // Each member's, by mainstat.
@@ -50,7 +51,7 @@ impl Scored {
     }
     // Every hit deals a whole number, so the sums are exact.
     pub fn on(&self, picks: &[Pick]) -> Run {
-        let (mut sections, mut er) = (self.sections.clone(), Vec::new());
+        let (mut sections, mut er) = (self.sections.to_vec(), Vec::new());
         for (who, pick) in picks.iter().enumerate() {
             let on = &self.rated[who][pick.mainstat];
             er.push((on.er, self.needs[who]));
@@ -70,7 +71,6 @@ pub struct Run {
     // The constant ER each wore, and the least that fills every Liberation.
     pub er: Vec<(f64, f64)>,
     pub hits: usize,
-    pub placed: Option<Placed>,
     pub log: Vec<String>,
     // The fight it was, where it was traced.
     pub traced: Option<Fight>,
@@ -109,14 +109,15 @@ pub fn averages(team: &[Build]) -> Vec<Averages> {
 
 // Plays a team's rotations, on the fewest ER substats that keep every Liberation on time.
 pub fn run_team(team: &[Build], logged: bool) -> Result<Run, String> {
-    Fights { holds: break_plan(team, &mut Fought::default()).as_deref(), logged, ..Fights::default() }.run(team)
+    Fights { holds: &break_plan(team, &mut Fought::default()), logged, ..Fights::default() }.run(team)
 }
 #[derive(Default, Clone, Copy)]
 pub struct Fights<'a> {
     // How many presses that could have cut into a Tune Break to let pass before each.
-    pub holds: Option<&'a [usize]>,
+    pub holds: &'a [usize],
     pub logged: bool,
     pub traced: bool,
+    pub keeps_forks: bool,
     // Whether a weapon's refinements between two others are worked out from those: every number of theirs grows evenly.
     pub by_ends: bool,
 }
@@ -133,10 +134,13 @@ pub fn echoes(&(of, pick): &Build, need: f64) -> Echoes {
     echoes_past(&(of, pick), pick.bare(of, ER, |_| true), need)
 }
 // `bare`: their ER without these.
-pub fn echoes_past(&(of, pick): &Build, bare: f64, need: f64) -> Echoes {
+pub fn tier_past(&(of, pick): &Build, bare: f64, need: f64) -> (usize, f64) {
     let tier = pick.spread(of).tier(pick.er_rolls_past(of, bare, need));
-    let lines = pick.echoes(of, tier);
-    let er = bare + total(&lines, ER);
+    (tier, bare + total(pick.echoes(of, tier), ER))
+}
+fn echoes_past(&(of, pick): &Build, bare: f64, need: f64) -> Echoes {
+    let (tier, er) = tier_past(&(of, pick), bare, need);
+    let lines = pick.echoes(of, tier).collect();
     let spare = if need == 0.0 { 0.0 } else { (er - need.max(of.min_er) - 1e-6).max(0.0) };
     Echoes { tier, lines, er, spare }
 }
@@ -163,16 +167,19 @@ fn ends(worn: &[Choice], beside: &[Choice]) -> (Vec<Choice>, Vec<Between>) {
     let between = between.collect();
     (played, between)
 }
+fn rotations(team: &[Build]) -> Vec<&'static Rotation> {
+    team.iter().map(|(of, pick)| &of.kit().sets[pick.set].rotations[pick.sequence][pick.rotation]).collect()
+}
 impl Fights<'_> {
     pub fn run(self, team: &[Build]) -> Result<Run, String> {
-        let mut averages = averages(team);
-        let mut play = self.play(team, &[]);
-        let scored = play.scored(team, &[], &mut averages)?;
+        let scored = self.play(team, &[], &mut Fight::default()).scored(team, &[], &mut averages(team))?;
+        self.replayed(team, &scored)
+    }
+    pub fn replayed(self, team: &[Build], scored: &Scored) -> Result<Run, String> {
         let mut run = scored.on(&team.iter().map(|(_, pick)| *pick).collect::<Vec<_>>());
-        run.placed = play.placed;
         if self.logged || self.traced {
             let shown: Vec<Echoes> = team.iter().zip(&scored.needs).map(|(build, &need)| echoes(build, need)).collect();
-            let (mut f, played) = self.fight(team, &[], &shown);
+            let (mut f, played) = self.fight(team, &[], &shown, Fight::default());
             played?;
             run.log = f.log.take().unwrap_or_default();
             run.traced = self.traced.then_some(f);
@@ -180,25 +187,37 @@ impl Fights<'_> {
         Ok(run)
     }
     // How a fight goes, no main stat or substat changes, nor what is worn beside it, as far as `Play` can tell.
-    pub fn play(self, team: &[Build], beside: &[Choice]) -> Play {
+    pub fn play(self, team: &[Build], beside: &[Choice], last: &mut Fight) -> Play {
         let worn = choices(team);
         let (played, between) = if self.by_ends { ends(&worn, beside) } else { (beside.to_vec(), Vec::new()) };
-        let (f, sections) = self.fight(team, &played, &[]);
-        Play::new(f, sections, worn, played, &between)
+        let (f, sections) = self.fight(team, &played, &[], std::mem::take(last));
+        *last = f;
+        Play::new(last, sections, worn, played, &between)
     }
     // Where a slot has any of `beside`, those are all worn beside the fight, and nothing in it.
-    fn fight(self, team: &[Build], beside: &[Choice], shown: &[Echoes]) -> (Fight, Result<Sections, String>) {
-        let rotation = |(of, pick): &Build| &of.kit().sets[pick.set].rotations[pick.sequence][pick.rotation];
-        let rotations: Vec<_> = team.iter().map(rotation).collect();
-        let mut f = self.set_up(team, beside, shown);
-        let played = f.play_rotations(&rotations, SECTIONS);
-        let played = f.stop.take().map_or(Ok(played), Err);
+    fn fight(
+        self,
+        team: &[Build],
+        beside: &[Choice],
+        shown: &[Echoes],
+        last: Fight,
+    ) -> (Fight, Result<Sections, String>) {
+        let mut f = self.set_up(team, beside, shown, last);
+        let sections = f.play_rotations(&rotations(team), SECTIONS);
+        let played = f.stop.take().map_or(Ok(sections), Err);
         (f, played)
     }
-    fn set_up(self, team: &[Build], beside: &[Choice], shown: &[Echoes]) -> Fight {
+    pub fn go_on(self, team: &[Build], beside: &[Choice], fork: &Fight) -> Play {
+        let mut f = fork.clone();
+        f.placed.holds = self.holds.to_vec();
+        let sections = f.go_on(&rotations(team), SECTIONS);
+        let played = f.stop.take().map_or(Ok(sections), Err);
+        Play::new(&mut f, played, choices(team), beside.to_vec(), &[])
+    }
+    fn set_up(self, team: &[Build], beside: &[Choice], shown: &[Echoes], last: Fight) -> Fight {
         let is_beside = |who: usize, slot: Slot| beside.iter().any(|&(on, worn)| on == who && worn.slot() == slot);
         let member = |(who, &(of, pick)): (usize, &Build)| {
-            let mut m = Member::new(of.resonator, &of.kit().sets[pick.set].moves, pick.base(of));
+            let mut m = Member::new(of.resonator, &of.kit().sets[pick.set].moves, pick.base(of).copied().collect());
             m.worn_er = pick.bare(of, ER, |slot| !is_beside(who, slot));
             if let Some(worn) = shown.get(who) {
                 m.echoes.clone_from(&worn.lines);
@@ -206,9 +225,9 @@ impl Fights<'_> {
             }
             m
         };
-        let mut f = Fight::new(team.iter().enumerate().map(member).collect(), beside.len());
+        let mut f = Fight::new(team.iter().enumerate().map(member).collect(), beside.len(), last);
         f.log = (self.logged && !shown.is_empty()).then(Vec::new);
-        f.placed = self.holds.map(Placed::new);
+        f.placed = Placed::new(self.holds, self.keeps_forks);
         if self.traced && !shown.is_empty() {
             let worn = team.iter().zip(shown).map(|(&(of, pick), worn)| pick.worn(of, worn.tier));
             f.trace = Some(Box::new(Trace::new(worn.collect())));
@@ -216,12 +235,12 @@ impl Fights<'_> {
         for (who, &(of, pick)) in team.iter().enumerate() {
             for (slot, gear) in pick.slots(of) {
                 if !is_beside(who, slot) {
-                    gear.into_iter().for_each(|gear| f.equip(who, gear));
+                    gear.for_each(|gear| f.equip(who, gear));
                     continue;
                 }
                 let here = |(_, (on, worn)): &(usize, &Choice)| *on == who && worn.slot() == slot;
                 for (at, (_, worn)) in beside.iter().enumerate().filter(here) {
-                    worn.gear(of).into_iter().for_each(|gear| f.equip_beside(at + 1, who, gear));
+                    worn.gear(of).for_each(|gear| f.equip_beside(at + 1, who, gear));
                 }
             }
         }

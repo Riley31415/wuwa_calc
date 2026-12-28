@@ -1,0 +1,138 @@
+namespace blood_engine
+
+const FUSED: u32 = Tag.word(FUSION, BASIC, SPECTRO_FRAZZLE)
+priv fn paid() -> Vec<(Stat, f64, Tag)> {
+    [
+        (.BaseAtk, 1012.7, ANY),
+        (.BaseHp, 10825.0, ANY),
+        (.BaseDef, 1184.0, ANY),
+        (.BonusAtk, 46.6, ANY),
+        (.FlatAtk, 350.0, ANY),
+        (.CritRate, 62.3, ANY),
+        (.CritDmg, 251.4, ANY),
+        (.ER, 131.6, ANY),
+        (.OfftuneBuildup, 137.0, ANY),
+        (.DmgBonus, 30.0, FUSION),
+        (.DmgBonus, 22.5, BASIC),
+        (.DmgBonus, 99.0, HEAVY),
+        (.Amp, 15.0, ANY),
+        (.Amp, 38.0, SPECTRO_FRAZZLE),
+        (.CritRate, 5.5, SPECTRO_FRAZZLE),
+        (.UniqueAmp1, 12.0, ANY),
+        (.MatrixEqualizer, 7.0, ANY),
+        (.ResReduce, 11.0, ANY),
+        (.ResIgnore, 9.0, ANY),
+        (.DefReduce, 18.0, ANY),
+        (.DefIgnore, 13.0, ANY),
+        (.DefPen, 4.0, ANY),
+        (.TBB, 33.0, ANY),
+        (.AddMv, 21.0, ANY),
+        (.MulMv, 17.0, ANY),
+    ]
+}
+
+test "every stat has a place in a row" {
+    assert STATS == Row.new(0).of.len()
+}
+test "rounding" {
+    assert whole(-2.5) == -3.0
+    assert floored(2.99999999) == 3.0
+    assert fold(1012.7, 46.6, 350.0) == 1833.0
+}
+test "a row reads a base stat folded and any other as it is" {
+    let row = Row.paid(FUSED, paid())
+    assert FUSED == 8259
+    assert row.read(.BaseAtk) == 1833.0
+    assert row.read(.BaseHp) == 10825.0
+    assert row.read(.ER) == 131.6
+    assert motion_value(123.4, row) == 168.948
+}
+test "lines are told apart by tag, and what names a subtype or Basic counts twice" {
+    let want: Vec<(u64, f64)> = [
+        (18, 30.0), (18, 22.5), (32, 22.5), (19, 15.0), (19, 38.0), (31, 38.0), (9, 5.5), (33, 5.5),
+    ]
+    assert adds(FUSED, paid()[9..15]) == want
+}
+test "a row taken apart and put together again is the same" {
+    let row = Row.paid(FUSED, paid())
+    let again = Row.new(FUSED)
+    again.take(row.adds())
+    assert again.of == row.of
+    assert row.plus(again).get(.ER) == 263.2
+}
+test "a hit at every scaling" {
+    let want: Vec<(Scaling, f64, f64, f64, f64)> = [
+        (.None, 0.0, 0.0, 0.0, 0.0),
+        (.Fixed, 1.0, 1.0, 1.0, 5.277),
+        (.Atk, 98.0, 48.0, 122.0, 600.0226960015895),
+        (.Hp, 582.0, 287.0, 722.0, 3555.769604046485),
+        (.Def, 63.0, 31.0, 78.0, 386.6908740130289),
+        (.Dot, 48.0, 48.0, 48.0, 294.7314924300137),
+        (.Tune, 151.0, 151.0, 151.0, 924.6018197353285),
+        (.Concord, 259.0, 259.0, 259.0, 1583.3005874065498),
+    ]
+    let row = Row.paid(FUSED, paid())
+    for (scaling, average, plain, crit, total) in want {
+        let hit = dealt(scaling, 123.4, row)
+        assert (hit.average(), hit.plain(), hit.crit()) == (average, plain, crit)
+        assert Factors.new(scaling, row).total(Together { mv: 777.7, hits: 5.0 }) == total
+    }
+}
+test "RES under 0, under 80% and past it" {
+    let want: Vec<(f64, f64)> = [(20.0, 0.5372750642673523), (-50.0, 0.2442159383033419), (-90.0, 0.08880579574666979)]
+    for (reduce, held) in want {
+        assert Factors.new(.Atk, Row.paid(FUSED, [(.ResReduce, reduce, ANY)])).held() == held
+    }
+}
+test "the stats that count for a hit" {
+    assert Factors.HELD == 244409962496
+    assert Factors.OWN_MV == 196608
+    assert Factors.OFF_STAT == 25770000384
+    assert Factors.reads(.Hp) == 244410422930
+    assert Factors.reads(.Dot) == 270179962880
+}
+
+const NAMING: u64 = 27
+priv fn drawn_word(mut t: std.Tape) -> u32 {
+    let element = ELEMENTS[t.pick(ELEMENTS.len())]
+    let kind = KINDS[t.pick(KINDS.len())]
+    Tag.word(element, kind, SUBTYPES[t.pick(SUBTYPES.len())])
+}
+priv fn drawn_lines(mut t: std.Tape, from: [(Stat, u64)], tags: [Tag], most: u64) -> Vec<(Stat, f64, Tag)> {
+    let lines: Vec<(Stat, f64, Tag)> = []
+    for _ in 0..t.pick(most + 1) {
+        let (stat, eighths) = from[t.pick(from.len())]
+        lines.push((stat, t.pick(eighths).to_f64() / 8.0, tags[t.pick(tags.len())]))
+    }
+    lines
+}
+
+test "whole is floor for all it is said to be" {
+    verify.compare(
+        verify.TrialOptions { seed: 1, trials: 4000 },
+        { mut t =>
+            if t.bool() {
+                f64.from_bits(t.pick(2) << 63 | t.pick(1074) << 52 | t.pick(1 << 52))
+            } else {
+                t.pick(1 << 40).to_f64() / 8.0 - 1e9
+            }
+        },
+        { value => whole(value) },
+        { value => value.floor() },
+    )
+}
+test "a word tagged over has the tag, once and for all" {
+    verify.property(seed: 2, trials: 1000) { mut t =>
+        let tag = TAGS[t.pick(NAMING)]
+        let word = tag.over(t.pick(1 << 18).to_u32())
+        tag.tags(word) && tag.over(word) == word
+    }
+}
+test "any row taken apart and put together again is the same" {
+    verify.property(seed: 3, trials: 1000) { mut t =>
+        let row = Row.paid(drawn_word(mut t), drawn_lines(mut t, PAID, PAID_TAGS, 40))
+        let again = Row.new(row.word)
+        again.take(row.adds())
+        again.of == row.of
+    }
+}

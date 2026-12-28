@@ -445,7 +445,7 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 // The stacks are a bitmask: one bit per team slot that has triggered it.
-fn between_the_stars(f: &Fight, row: &mut Row, full: u32) {
+fn between_the_stars(f: &Fight, row: &mut Payment, full: u32) {
     let slots = f.stacks.count_ones().min(full);
     let amp = if f.runs(&FINALE) { 25.0 } else { 0.0 };
     if f.is_held(&S3) {

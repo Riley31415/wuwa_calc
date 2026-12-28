@@ -1,0 +1,72 @@
+namespace blood_engine
+
+const CRIT_PAST_100: Convert = Convert {
+    id: 3, from: .CritRate, over: 100.0, per: 2.0, to: (.CritDmg, ANY), late: true, ..CONVERT
+}
+const ER_CRIT_RATE: Convert = Convert { id: 4, over: 100.0, per: 0.5, most: 80.0, to: (.CritRate, ANY), ..CONVERT }
+const ER_AMP: Convert = Convert { id: 5, per: 0.25, to: (.Amp, ANY), ..CONVERT }
+
+priv fn mainstats() -> Vec<Vec<(u64, f64)>> {
+    [
+        [(Stat.CritRate.index(), 22.0), (Stat.BonusAtk.index(), 33.0), (Stat.ER.index(), 9.2)],
+        [(Stat.CritDmg.index(), 44.0), (Stat.BonusAtk.index(), 33.0), (Stat.FlatAtk.index(), 150.0)],
+        [(Stat.CritRate.index(), 43.1), (Stat.DmgBonus.index(), 30.0)],
+        [(Stat.ER.index(), 32.0), (Stat.BonusHp.index(), 22.8), (Stat.FlatAtk.index(), 100.0)],
+        [(Stat.CritRate.index(), 22.0), (Stat.CritRate.index(), 8.1), (Stat.DmgBonus.index(), 60.0)],
+    ]
+}
+
+test "a column holds a stat on each mainstat, with room for whole lanes" {
+    let added = Added.new(mainstats())
+    let crit: [f64; 8] = [22.0, 0.0, 43.1, 0.0, 30.1, 0.0, 0.0, 0.0]
+    assert (added.wide, added.stats) == (5, 265928)
+    assert added.column(Stat.CritRate.index()) == crit[..]
+}
+test "each bit from the lowest" {
+    let bits = [bit for bit in each_bit(265928)]
+    assert bits == [3, 6, 7, 9, 10, 11, 18]
+}
+test "converts that reach a hit, off echoes first and late last" {
+    let converts: Vec<(Convert, f64, Option<u64>)> = [
+        (CRIT_PAST_100, 1.0, .None), (ER_AMP, 2.0, .None), (BUILDUP, 3.0, .None), (ER_CRIT_RATE, 4.0, .None),
+    ]
+    assert reaching(mut converts, FUSED, Factors.reads(.Atk)) == 244410433097
+    assert [one.1 for one in converts] == [3.0, 2.0, 4.0, 1.0]
+}
+
+priv fn drawn_converts(mut t: std.Tape, most: u64) -> Vec<(Convert, f64)> {
+    let converts: Vec<(Convert, f64)> = []
+    for _ in 0..t.pick(most + 1) {
+        let convert = CONVERTS[t.pick(CONVERTS.len())]
+        converts.push((convert, (1 + t.pick(3)).to_f64()))
+    }
+    converts
+}
+
+test "converts left out change no hit, and those kept stay in order" {
+    verify.property(seed: 4, trials: 1000) { mut t =>
+        let word = drawn_word(mut t)
+        let scaling = SCALINGS[t.pick(SCALINGS.len())]
+        let row = Row.paid(word, drawn_lines(mut t, PAID, PAID_TAGS, 30))
+        let all: Vec<(Convert, f64, Option<u64>)> = []
+        for (convert, stacks) in drawn_converts(mut t, 8) {
+            all.push((convert, stacks, .Some(all.len())))
+        }
+        let kept = all.clone()
+        let counts = reaching(mut kept, word, Factors.reads(scaling))
+        all.sort_by_key { one => (!one.0.from.off_echoes(), one.0.late) }
+        let places = [one.2 for one in kept]
+        let with_all = row.clone()
+        for (convert, stacks, _) in all {
+            convert.pay(stacks, mut with_all)
+        }
+        let with_kept = row.clone()
+        for (convert, stacks, _) in kept {
+            convert.pay(stacks, mut with_kept)
+        }
+        let hits = Together { mv: 777.7, hits: 5.0 }
+        [one.2 for one in all if places.contains(one.2)] == places
+            && kept.all { one => one.0.to.1.tags(word) && gives(one.0) & counts != 0 }
+            && Factors.new(scaling, with_all).total(hits) == Factors.new(scaling, with_kept).total(hits)
+    }
+}

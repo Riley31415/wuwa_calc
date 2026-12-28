@@ -1,0 +1,262 @@
+namespace blood_engine
+
+@derive(Copy)
+pub struct Together {
+    pub mv: f64
+    pub hits: f64
+}
+struct Made {
+    convert: Convert
+    read: [f64; 3]
+    of: Vec<f64>
+}
+fn lights(scaling: Scaling) -> Option<(Stat, [Stat; 7])> {
+    let parts = scaling.echoed()?.folds()?
+    .Some((parts[0], [parts[1], parts[2], .DmgBonus, .CritRate, .CritDmg, .AddMv, .MulMv]))
+}
+@derive(Copy)
+pub struct Counts {
+    priv scaling: Scaling
+    priv light: u64
+    priv all: u64
+}
+pub fn Counts.new(scaling: Scaling, word: u32, converts: Vec<Convert>, echoed: u64) -> Counts {
+    let reach: Vec<(Convert, f64, Option<u64>)> = [(convert, 1.0, .None) for convert in converts]
+    let all = reaching(mut reach, word, Factors.reads(scaling))
+    let given: u64 = 0
+    let read: u64 = 0
+    for (convert, _, _) in reach {
+        given |= gives(convert)
+        read |= convert.from.bits()
+    }
+    let light = match lights(scaling) {
+        .Some((base, stats))
+            if read & given == 0 && (given | echoed) & all & (Factors.HELD | 1 << base.index()) == 0 =>
+        bits(stats) & ~read,
+        _ => 0,
+    }
+    Counts { scaling, light, all }
+}
+pub fn Counts.is_heavy(counts: Counts, extra: Extra) -> bool {
+    !extra.converts.is_empty() || extra.adds.any { one => counts.all & ~counts.light & 1 << one.0 != 0 }
+}
+pub fn Counts.light(counts: Counts, extra: Extra) -> [f64; 7] {
+    let light = [0.0; 7]
+    if lights(counts.scaling) is .Some((_, stats)) {
+        for k in 0..7 {
+            // Rust's `sum` starts from -0.0, which stays where nothing is added.
+            light[k] = -0.0
+            for (stat, value) in extra.adds {
+                if stat == stats[k].index() { light[k] += value }
+            }
+        }
+    }
+    light
+}
+pub enum Stand {
+    Same(f64)
+    Each(u64)
+    On { stats: [Stat; 7], base: f64, own: [f64; 7], held: f64, turned: [Option<u64>; 7] }
+}
+pub struct Totals {
+    priv row: Row
+    priv converts: Vec<(Convert, f64, Option<u64>)>
+    priv made: Vec<Made>
+    priv columns: Vec<f64>
+}
+pub fn Totals.new() -> Totals {
+    Totals { row: Row.new(0), converts: [], made: [], columns: [] }
+}
+pub fn Totals.dress(mut totals: Totals) {
+    totals.made.clear()
+}
+pub fn Totals.clear(mut totals: Totals) {
+    totals.columns.clear()
+}
+pub fn Totals.stand(
+    mut totals: Totals,
+    row: Row,
+    converts: Vec<(Convert, f64)>,
+    alone: Factors,
+    extras: [Extra],
+    echoes: Added,
+    hits: Together,
+) -> Stand {
+    let scaling = alone.scaling()
+    totals.row = row.clone()
+    totals.converts.clear()
+    for (convert, stacks) in converts {
+        totals.converts.push((convert, stacks, .None))
+    }
+    for extra in extras {
+        totals.row.take(extra.adds)
+        for (convert, stacks) in extra.converts {
+            totals.converts.push((convert, stacks, .None))
+        }
+    }
+    let counts = reaching(mut totals.converts, totals.row.word, Factors.reads(scaling))
+    let all = totals.converts.view_of()
+    let split = all.partition_point { one => one.0.from.off_echoes() }
+    let last = all[split..]
+    for (convert, stacks, _) in all[..split] {
+        convert.pay(stacks, mut totals.row)
+    }
+    let factors = Factors.new(scaling, totals.row)
+    let given: u64 = 0
+    for (convert, _, _) in last {
+        given |= gives(convert)
+    }
+    let changed = (given | echoes.stats) & counts
+    let is_read = last.any { one => one.0.from.bits() & given != 0 }
+    let from = totals.columns.len()
+    let (base, stats) = match lights(scaling) {
+        .None if changed & (Factors.HELD | Factors.OFF_STAT) == 0 => return .Same(factors.total(hits)),
+        .Some((base, stats)) if !is_read && changed & (Factors.HELD | 1 << base.index()) == 0 => (base, stats),
+        _ => {
+            let wide = echoes.column(0).len()
+            totals.columns.reserve(wide)
+            for _ in 0..wide {
+                totals.columns.push(0.0)
+            }
+            one_by_one(scaling, totals.row, last, echoes, hits, mut totals.columns.slice_mut(from, from + wide))
+            return .Each(from)
+        }
+    }
+    let turned: [Option<u64>; 7] = [.None; 7]
+    for (convert, stacks, _) in last {
+        let .Some(k) = stats.find_index({ stat => stat == convert.to.0 }) else { continue }
+        let from = turned[k] ?? {
+            let from = totals.columns.len()
+            let column = echoes.column(stats[k].index())
+            totals.columns.reserve(column.len())
+            totals.columns.items.copy_from_slice(from, column, 0, column.len())
+            turned[k] = .Some(from)
+            from
+        }
+        let made = made_of(mut totals.made, convert, totals.row, echoes)
+        let sums = totals.columns.slice_mut(from, from + made.len())
+        for on in 0..made.len() {
+            sums[on] += made[on] * stacks
+        }
+    }
+    let own = [0.0f64; 7]
+    for k in 0..7 {
+        own[k] = totals.row.get(stats[k])
+    }
+    .On { stats, base: whole(totals.row.get(base)), own, held: factors.held() / 10000.0, turned }
+}
+pub fn Totals.add(totals: Totals, stand: Stand, light: [f64; 7], echoes: Added, hits: Together, mut sums: [f64]) {
+    match stand {
+        .Same(total) => {
+            for sum in mut sums {
+                sum += total
+            }
+        }
+        .Each(from) => {
+            let each = totals.columns[from..][..sums.len()]
+            for on in 0..sums.len() {
+                sums[on] += each[on]
+            }
+        }
+        .On { stats, base, own, held, turned } => {
+            let on: [[f64]; 7] = [echoes.column(0); 7]
+            let raised = [0.0f64; 7]
+            for k in 0..7 {
+                on[k] = if turned[k] is .Some(from) { totals.columns[from..] } else { echoes.column(stats[k].index()) }
+                raised[k] = own[k] + light[k]
+            }
+            let is_mv_alike = turned[5].is_none() && turned[6].is_none() && echoes.stats & Factors.OWN_MV == 0
+            if is_mv_alike {
+                on_stat(false, base, raised, on, held, hits, mut sums)
+            } else {
+                on_stat(true, base, raised, on, held, hits, mut sums)
+            }
+        }
+    }
+}
+fn gives(convert: Convert) -> u64 {
+    let (stat, tag) = convert.to
+    1 << stat.index() | if split(stat, tag) is .Some(split) { 1 << split.index() } else { 0 }
+}
+fn made_of(mut made: Vec<Made>, convert: Convert, row: Row, echoes: Added) -> [f64] {
+    let folds = convert.from.folds()
+    let parts = folds ?? [convert.from; 3]
+    let read = [row.get(parts[0]), row.get(parts[1]), row.get(parts[2])]
+    let known = made.find_index { one => one.convert.id == convert.id && one.read == read }
+    let at = known ?? {
+        let on_base = echoes.column(parts[0].index())
+        let on_bonus = echoes.column(parts[1].index())
+        let on_flat = echoes.column(parts[2].index())
+        let of = [
+            convert.given(if folds.is_some() {
+                fold(read[0] + on_base[on], read[1] + on_bonus[on], read[2] + on_flat[on])
+            } else {
+                read[0] + on_base[on]
+            })
+            for on in 0..on_base.len()
+        ]
+        made.push(Made { convert, read, of })
+        made.len() - 1
+    }
+    made[at].of
+}
+fn one_by_one(
+    scaling: Scaling,
+    row: Row,
+    converts: [(Convert, f64, Option<u64>)],
+    echoes: Added,
+    hits: Together,
+    mut sums: [f64],
+) {
+    for on in 0..sums.len() {
+        let own = row.clone()
+        for stat in each_bit(echoes.stats) {
+            own.of[stat] += echoes.column(stat)[on]
+        }
+        for (convert, stacks, _) in converts {
+            convert.pay(stacks, mut own)
+        }
+        sums[on] += Factors.new(scaling, own).total(hits)
+    }
+}
+@inline(always)
+fn on_stat(
+    is_mv_apart: bool,
+    base: f64,
+    own: [f64; 7],
+    on: [[f64]; 7],
+    held: f64,
+    together: Together,
+    mut sums: [f64],
+) {
+    let Together { mv, hits } = together
+    let n = sums.len()
+    let on_bonus = on[0][..n]
+    let on_flat = on[1][..n]
+    let on_dmg = on[2][..n]
+    let on_rate = on[3][..n]
+    let on_crit = on[4][..n]
+    let on_add = on[5][..n]
+    let on_mul = on[6][..n]
+    let bonus = own[0]
+    let flat = own[1]
+    let dmg = own[2]
+    let rate = own[3]
+    let crit = own[4]
+    let add = own[5]
+    let mul = own[6]
+    let half = hits / 2.0
+    let alike = (mv + add * hits) * (1.0 + mul * 0.01) * held
+    for at in 0..n {
+        let stat = floored(base + floored(base * (bonus + on_bonus[at]) * 0.01) + flat + on_flat[at])
+        let rate = (rate + on_rate[at]) * 0.01
+        let rate = if rate < 1.0 { rate } else { 1.0 }
+        let crit = 1.0 - rate + (crit + on_crit[at]) * 0.01 * rate
+        let mv = if is_mv_apart {
+            (mv + (add + on_add[at]) * hits) * (1.0 + (mul + on_mul[at]) * 0.01) * held
+        } else {
+            alike
+        }
+        sums[at] += mv * stat * (1.0 + (dmg + on_dmg[at]) * 0.01) * crit - half
+    }
+}

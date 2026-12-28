@@ -3,8 +3,8 @@ use serde_json::Value;
 use crate::resonators::loadout;
 use crate::solve::cost::{COSTS, Cost};
 use crate::solve::filters::{Axis, Compared, Filters, Where};
-use crate::solve::loadout::Pick;
-use crate::solve::search::{Member, Picks};
+use crate::solve::loadout::{Loadout, Pick};
+use crate::solve::search::{Member, Picks, Team};
 
 pub type Asked<T> = Result<T, String>;
 
@@ -34,12 +34,27 @@ pub fn team(of: &Value) -> Asked<Vec<Member>> {
         let of = loadout(id as u32).ok_or_else(|| format!("no loadout {id}"))?;
         Ok(Member { of, main_dps: m[1].as_bool() == Some(true) })
     };
-    each(of).map(member).collect()
+    let team = each(of).map(member).collect::<Asked<Vec<_>>>()?;
+    if team.is_empty() { Err("team: nobody in it".into()) } else { Ok(team) }
 }
-pub fn picks(of: &Value) -> Asked<Picks> {
+pub fn place(key: &str, place: usize, all: usize, of: &str) -> Asked<usize> {
+    if place < all { Ok(place) } else { Err(format!("{key}: {place} is past the {all} of {of}")) }
+}
+fn in_places(of: &'static Loadout, pick: Pick) -> Asked<Pick> {
+    let among = |key, at, all| place(key, at, all, of.resonator.name);
+    among("weapon", pick.weapon, of.weapons.len())?;
+    among("refine", pick.refinement, of.weapons[pick.weapon].len())?;
+    among("echo", pick.set, of.sets.len())?;
+    among("mainstat", pick.mainstat, of.kit().mainstats.len())?;
+    let rotations = &of.kit().sets[pick.set].rotations;
+    among("sequence", pick.sequence, rotations.len())?;
+    among("rotation", pick.rotation, rotations[pick.sequence].len())?;
+    Ok(pick)
+}
+pub fn picks(of: &Value, team: &Team) -> Asked<Picks> {
     let on = |p: &Value, key: &str| p[key].as_bool() == Some(true);
-    let pick = |p: &Value| {
-        Ok(Pick {
+    let pick = |(p, m): (&Value, &Member)| {
+        let pick = Pick {
             weapon: number(p, "weapon")?,
             refinement: number(p, "refine")?,
             set: number(p, "echo")?,
@@ -48,9 +63,13 @@ pub fn picks(of: &Value) -> Asked<Picks> {
             rotation: number(p, "rotation")?,
             matrix: on(p, "matrix"),
             high_subs: on(p, "highSubs"),
-        })
+        };
+        in_places(m.of, pick)
     };
-    each(of).map(pick).collect()
+    match each(of).count() {
+        given if given == team.len() => each(of).zip(team).map(pick).collect(),
+        given => Err(format!("picks: {given} for a team of {}", team.len())),
+    }
 }
 
 fn compared<'a>(all: &'a mut Vec<(String, Compared)>, name: &str) -> &'a mut Compared {

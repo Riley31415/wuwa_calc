@@ -1,0 +1,6 @@
+Package {
+    name: "blood_engine"
+    version: "0.1.0"
+    entry: "blood_engine.main"
+    test_deps: [Dep { name: "verify", source: .Blood }]
+}

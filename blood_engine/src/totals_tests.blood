@@ -1,0 +1,186 @@
+namespace blood_engine
+
+struct Stood {
+    heavy: (bool, bool)
+    light: [f64; 7]
+    kind: str
+    sums: [f64; 8]
+}
+priv fn stood(scaling: Scaling, converts: Vec<(Convert, f64)>) -> Stood {
+    let hits = Together { mv: 777.7, hits: 5.0 }
+    let echoes = Added.new(mainstats())
+    let row = Row.paid(FUSED, paid())
+    let none: Vec<(Convert, f64)> = []
+    let buildup: Vec<(Convert, f64)> = [(BUILDUP, 1.0)]
+    let ignore: Vec<(u64, f64)> = [(Stat.DefIgnore.index(), 10.0)]
+    let bonus: Vec<(u64, f64)> = [
+        (Stat.BonusAtk.index(), 12.0), (Stat.AddMv.index(), 8.0), (Stat.BonusAtk.index(), 0.5),
+    ]
+    let heavy = Extra { adds: ignore, converts: buildup }
+    let light = Extra { adds: bonus, converts: none }
+    let counts = Counts.new(scaling, FUSED, [one.0 for one in converts], echoes.stats)
+    let lit = counts.light(light)
+    let totals = Totals.new()
+    let stand = totals.stand(row, converts, Factors.new(scaling, row), [heavy], echoes, hits)
+    let kind = match stand {
+        .Same(_) => "Same",
+        .Each(_) => "Each",
+        .On { .. } => "On",
+    }
+    let sums: [f64; 8] = [0.0; 8]
+    totals.add(stand, lit, echoes, hits, mut sums)
+    Stood { heavy: (counts.is_heavy(heavy), counts.is_heavy(light)), light: lit, kind, sums }
+}
+
+test "hits no main stat changes stand the same on all of them" {
+    let stood = stood(.Fixed, [])
+    let light: [f64; 7] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let sums: [f64; 8] = [
+        5.277, 5.277, 5.277, 5.277,
+        5.277, 5.277, 5.277, 5.277,
+    ]
+    assert stood.heavy == (true, true)
+    assert stood.kind == "Same"
+    assert [one.to_bits() for one in stood.light] == [one.to_bits() for one in light]
+    assert stood.sums == sums
+}
+test "a turned buildup still leaves Tune the same on every mainstat" {
+    let stood = stood(.Tune, [(BUILDUP, 1.0)])
+    let light: [f64; 7] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let sums: [f64; 8] = [
+        1322.4535735044722, 1322.4535735044722, 1322.4535735044722, 1322.4535735044722,
+        1322.4535735044722, 1322.4535735044722, 1322.4535735044722, 1322.4535735044722,
+    ]
+    assert stood.heavy == (true, true)
+    assert stood.kind == "Same"
+    assert [one.to_bits() for one in stood.light] == [one.to_bits() for one in light]
+    assert stood.sums == sums
+}
+test "hits on ATK stand on their stat, and what is light is added" {
+    let stood = stood(.Atk, [])
+    let light: [f64; 7] = [12.5, -0.0, -0.0, -0.0, -0.0, 8.0, -0.0]
+    let sums: [f64; 8] = [
+        961.2988128918404, 1009.1930808018075, 1047.4632762395522, 740.8132142075577,
+        1204.5985344821072, 704.7300484693267, 704.7300484693267, 704.7300484693267,
+    ]
+    assert stood.heavy == (true, false)
+    assert stood.kind == "On"
+    assert [one.to_bits() for one in stood.light] == [one.to_bits() for one in light]
+    assert stood.sums == sums
+}
+test "converts from what mainstats raise turn their columns" {
+    let stood = stood(.Atk, [(ER_CRIT_RATE, 1.0), (HP_FLAT_ATK, 2.0)])
+    let light: [f64; 7] = [12.5, -0.0, -0.0, -0.0, -0.0, 8.0, -0.0]
+    let sums: [f64; 8] = [
+        1149.7150814612594, 1274.8426740132015, 1197.4580299880595, 1079.9558451275673,
+        1394.7114047806172, 901.1722148349519, 901.1722148349519, 901.1722148349519,
+    ]
+    assert stood.heavy == (true, false)
+    assert stood.kind == "On"
+    assert [one.to_bits() for one in stood.light] == [one.to_bits() for one in light]
+    assert stood.sums == sums
+}
+test "a convert that reads what another gives is worked out one by one" {
+    let stood = stood(.Atk, [(ER_CRIT_RATE, 2.0), (CRIT_PAST_100, 1.0)])
+    let light: [f64; 7] = [12.5, -0.0, -0.0, -0.0, -0.0, 8.0, -0.0]
+    let sums: [f64; 8] = [
+        1151.3788964454702, 1158.7394691585896, 1254.466845728811, 1032.0473682119207,
+        1347.9720920018954, 779.6102493911092, 779.6102493911092, 779.6102493911092,
+    ]
+    assert stood.heavy == (true, true)
+    assert stood.kind == "Each"
+    assert [one.to_bits() for one in stood.light] == [one.to_bits() for one in light]
+    assert stood.sums == sums
+}
+test "a convert into what all is multiplied by is worked out one by one" {
+    let stood = stood(.Hp, [(ER_AMP, 1.0)])
+    let light: [f64; 7] = [-0.0, -0.0, -0.0, -0.0, -0.0, 8.0, -0.0]
+    let sums: [f64; 8] = [
+        5349.322151091377, 5206.040532392249, 6737.913006466057, 5812.726328625728,
+        7746.66880050287, 4537.680333105917, 4537.680333105917, 4537.680333105917,
+    ]
+    assert stood.heavy == (true, true)
+    assert stood.kind == "Each"
+    assert [one.to_bits() for one in stood.light] == [one.to_bits() for one in light]
+    assert stood.sums == sums
+}
+
+const ROUNDINGS: f64 = 97.0
+const LEAST: [(Stat, f64, Tag); 7] = [
+    (.BaseAtk, 1000.0, ANY), (.BaseHp, 9000.0, ANY), (.BaseDef, 1000.0, ANY), (.CritRate, 60.0, ANY),
+    (.CritDmg, 150.0, ANY), (.ER, 100.0, ANY), (.OfftuneBuildup, 100.0, ANY),
+]
+
+test "wherever hits stand, they come to what each mainstat does by itself" {
+    let stands: [u64; 3] = [0; 3]
+    verify.property(seed: 5, trials: 4000) { mut t =>
+        let word = drawn_word(mut t)
+        let scaling = SCALINGS[t.pick(SCALINGS.len())]
+        let row = Row.paid(word, LEAST)
+        row.pay(drawn_lines(mut t, PAID, PAID_TAGS, 20), 1.0)
+        let mainstats = [
+            Row.paid(word, drawn_lines(mut t, if t.pick(4) == 0 { WORN_MV[..] } else { WORN[..] }, WORN_TAGS, 5)).adds()
+            for _ in 0..1 + t.pick(9)
+        ]
+        let echoes = Added.new(mainstats)
+        let converts = drawn_converts(mut t, 2)
+        let none: Vec<(Convert, f64)> = []
+        let layers = [
+            Lines {
+                adds: adds(word, drawn_lines(mut t, PAID, PAID_TAGS, 3)),
+                converts: if t.pick(6) == 0 { drawn_converts(mut t, 1) } else { none.clone() },
+            }
+            for _ in 0..t.pick(4)
+        ]
+        let hits = Together { mv: t.pick(16000).to_f64() / 8.0, hits: (1 + t.pick(40)).to_f64() }
+
+        let reach = [one.0 for one in converts]
+        for layer in layers {
+            for one in layer.converts {
+                reach.push(one.0)
+            }
+        }
+        let counts = Counts.new(scaling, word, reach, echoes.stats)
+        let light = [0.0f64; 7]
+        for layer in layers {
+            if !counts.is_heavy(layer.extra()) {
+                let own = counts.light(layer.extra())
+                for k in 0..7 {
+                    light[k] += own[k]
+                }
+            }
+        }
+        let heavy = [layers[at].extra() for at in 0..layers.len() if counts.is_heavy(layers[at].extra())]
+        let totals = Totals.new()
+        let stand = totals.stand(row, converts, Factors.new(scaling, row), heavy, echoes, hits)
+        stands[match stand {
+            .Same(_) => 0,
+            .Each(_) => 1,
+            .On { .. } => 2,
+        }] += 1
+        let sums = Vec.filled(echoes.column(0).len(), 0.0)
+        totals.add(stand, light, echoes, hits, mut sums.slice_mut(0, sums.len()))
+
+        let is_alike = true
+        for on in 0..echoes.wide {
+            let own = row.clone()
+            let all: Vec<(Convert, f64, Option<u64>)> = [(convert, stacks, .None) for (convert, stacks) in converts]
+            own.take(mainstats[on])
+            for layer in layers {
+                own.take(layer.adds)
+                for (convert, stacks) in layer.converts {
+                    all.push((convert, stacks, .None))
+                }
+            }
+            reaching(mut all, word, Factors.reads(scaling))
+            for (convert, stacks, _) in all {
+                convert.pay(stacks, mut own)
+            }
+            let total = Factors.new(scaling, own).total(hits)
+            let bound = ROUNDINGS * std.f64.EPSILON / 2.0 * (total.abs() + hits.hits / 2.0)
+            is_alike = is_alike && (sums[on] - total).abs() <= bound
+        }
+        is_alike
+    }
+    assert stands.all { count => count > 0 }
+}

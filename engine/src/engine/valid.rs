@@ -102,6 +102,7 @@ impl Fight {
     }
 }
 
+#[derive(Clone)]
 pub struct Spent {
     key: usize,
     pub charges: i32,

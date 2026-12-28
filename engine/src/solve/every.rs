@@ -8,6 +8,7 @@ use super::loadout::Pick;
 use super::play::Play;
 use super::search::{Bare, Search, fitted, product, standard_weapon};
 use super::team::{Build, Choice, Fights};
+use crate::engine::fight::Fight;
 use crate::engine::layers::{Check, FIGHT};
 
 // How far below the best known at a price, of its logarithm, a team may be forecast and still be played.
@@ -62,7 +63,7 @@ struct Dressed {
 type Group = Vec<Vec<usize>>;
 // A group with no fight yet.
 struct Waiting {
-    holds: Option<Holds>,
+    holds: Holds,
     group: Group,
     // Those of it the forecast goes by.
     asked: Asked,
@@ -147,6 +148,7 @@ struct Solver<'a, 'b> {
     prices: Vec<Vec<Price>>,
     dressed: Vec<Vec<Dressed>>,
     workings: Vec<Workings>,
+    last_fight: Fight,
     best: Vec<Option<Found>>,
     // The logarithm of the DPS of each that leaves nobody short.
     tops: Vec<f64>,
@@ -172,7 +174,7 @@ pub fn every(search: &Search) -> Every {
     let ways = |all: &Vec<Dressed>| all.iter().map(|on| on.way + 1).max().unwrap_or(0);
     let counts: Vec<Worn> = dressed.iter().zip(&prices).map(|(all, prices)| [ways(all), prices.len()]).collect();
     let forecast = Forecast::new(&counts);
-    let mut solver = Solver { search, prices, dressed, workings, best, tops, forecast };
+    let mut solver = Solver { search, prices, dressed, workings, best, tops, forecast, last_fight: Fight::default() };
     solver.solve();
     let picks = |found: Found| {
         let pick = |(all, (at, mainstat, _)): (&Vec<Dressed>, (u32, u32, f64))| Pick {
@@ -255,7 +257,7 @@ impl Solver<'_, '_> {
             }
         }
     }
-    fn waiting(&self, holds: Option<Holds>, group: Group) -> Waiting {
+    fn waiting(&self, holds: Holds, group: Group) -> Waiting {
         let ends = group.iter().enumerate().map(|(who, own)| {
             let worn = |at: usize| [self.dressed[who][at].way, self.dressed[who][at].price];
             self.ends(who, own).into_iter().map(worn).collect()
@@ -283,12 +285,12 @@ impl Solver<'_, '_> {
         all.iter().enumerate().map(of_member).collect()
     }
     // Apart by when they Tune Break, which goes by everybody's sequence and Matrix.
-    fn by_plan(&self, group: Group, plans: &mut Fought) -> Vec<(Option<Holds>, Group)> {
+    fn by_plan(&self, group: Group, plans: &mut Fought) -> Vec<(Holds, Group)> {
         let planned = |(who, own): (usize, &Vec<usize>)| {
             own.iter().any(|&at| is_planned(&[(self.search.team[who].of, self.dressed[who][at].pick)]))
         };
         if !group.iter().enumerate().any(planned) {
-            return vec![(None, group)];
+            return vec![(Holds::new(), group)];
         }
         let level = |who: usize, at: &usize| (self.dressed[who][*at].pick.sequence, self.dressed[who][*at].pick.matrix);
         let levels: Vec<Group> =
@@ -302,9 +304,10 @@ impl Solver<'_, '_> {
     }
     // One fight for as many of them as go the same way: the rest, each to get one of its own.
     fn play(&mut self, one: &Waiting) -> Vec<Waiting> {
-        let (group, holds) = (&one.group, one.holds.as_deref());
-        let play =
-            Fights { holds, by_ends: true, ..Fights::default() }.play(&self.first(group), &self.differing(group));
+        let group = &one.group;
+        let (first, differing) = (self.first(group), self.differing(group));
+        let fights = Fights { holds: &one.holds, by_ends: true, ..Fights::default() };
+        let play = fights.play(&first, &differing, &mut self.last_fight);
         let layers = |who: usize, at: usize| play.layers_of(&self.dressed[who][at].choices).expect("its own slots");
         let layers: Layered =
             group.iter().enumerate().map(|(who, own)| own.iter().map(|&at| (at, layers(who, at))).collect()).collect();
@@ -413,14 +416,13 @@ impl Solver<'_, '_> {
     }
 }
 // Those that Tune Break alike and differ in one member alone as one, over and over.
-fn merged(mut all: Vec<(Option<Holds>, Group)>) -> Vec<(Option<Holds>, Group)> {
+fn merged(mut all: Vec<(Holds, Group)>) -> Vec<(Holds, Group)> {
     for who in 0..all.first().map_or(0, |(_, group)| group.len()) {
-        let mut out: Vec<(Option<Holds>, Group)> = Vec::new();
+        let mut out: Vec<(Holds, Group)> = Vec::new();
         for (holds, group) in all {
             let others = |k: usize, known: &Group| k == who || known[k] == group[k];
-            let alike = |(own, known): &&mut (Option<Holds>, Group)| {
-                *own == holds && (0..group.len()).all(|k| others(k, known))
-            };
+            let alike =
+                |(own, known): &&mut (Holds, Group)| *own == holds && (0..group.len()).all(|k| others(k, known));
             match out.iter_mut().find(alike) {
                 Some((_, known)) => known[who].extend(&group[who]),
                 None => out.push((holds, group)),

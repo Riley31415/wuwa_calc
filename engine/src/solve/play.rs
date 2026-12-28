@@ -1,28 +1,28 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use super::blow::{Averages, Blow, Hit, Lines};
+use super::blow::{Averages, Blows, Sorted};
 use super::loadout::Pick;
 use super::team::{Build, Choice, Rated, SECTIONS, Scored, Section, add};
 use crate::engine::fight::{Fight, Member};
 use crate::engine::gauges::Regen;
-use crate::engine::layers::{Check, FIGHT, Layers};
+use crate::engine::layers::{Check, Extra, FIGHT};
 use crate::engine::mechanics::{Placed, TUNE_BREAK};
 use crate::engine::schedule::Sections;
-use crate::engine::stats::{Cast, Scaling};
+use crate::engine::stats::Cast;
 
 // One fight, for every build that goes the same way: one wears `core`, and any of `beside` where that has no say in it.
 pub struct Play {
-    pub placed: Option<Placed>,
+    pub placed: Placed,
     pub core: Vec<Choice>,
-    beside: Vec<Choice>,
-    layers: Layers,
+    pub beside: Vec<Choice>,
+    energy: Vec<(usize, Extra)>,
+    met: Vec<bool>,
     pub checks: Vec<Check>,
     played: Result<Sections, String>,
-    sections: Vec<Section>,
+    sections: Rc<[Section]>,
     regens: Vec<(Regen, f64)>,
-    // Each member's.
-    pub blows: Vec<Vec<Blow>>,
+    pub blows: Blows,
     // The layers that pay any of their hits or fill their Energy: no other changes what they deal.
     pub reach: Vec<Vec<usize>>,
     rated: HashMap<(usize, Pick, Vec<usize>), (f64, Rc<[Rated]>)>,
@@ -37,7 +37,7 @@ pub struct Between {
 }
 impl Play {
     pub fn new(
-        mut f: Fight,
+        f: &mut Fight,
         played: Result<Sections, String>,
         worn: Vec<Choice>,
         mut beside: Vec<Choice>,
@@ -48,14 +48,15 @@ impl Play {
         between.iter().for_each(|one| f.layers.put_between(one.ends, one.share));
         let is_core = |own: &Choice| !beside.iter().any(|other| same_slot(own, other));
         let mut play = Play {
-            placed: f.placed.take(),
+            placed: std::mem::take(&mut f.placed),
             core: worn.into_iter().filter(is_core).collect(),
             beside,
-            layers: Layers::default(),
+            energy: Vec::new(),
+            met: Vec::new(),
             checks: f.layers.checks(),
-            sections: Vec::new(),
+            sections: Rc::default(),
             regens: Vec::new(),
-            blows: f.members.iter().map(|_| Vec::new()).collect(),
+            blows: Blows::default(),
             reach: Vec::new(),
             rated: HashMap::new(),
             landed: f.hits.len(),
@@ -64,18 +65,18 @@ impl Play {
         if let Ok(sections) = &play.played {
             let closes = sections.starts.iter().skip(1).chain([&sections.end]);
             let section = |(from, to)| Section { seconds: (to - from) as f64 / 60.0, ..Section::default() };
-            play.sections = sections.starts.iter().zip(closes).map(section).collect();
-            play.blows = sort_blows(&mut f, sections, &mut play.sections, first, between);
+            let mut own: Vec<Section> = sections.starts.iter().zip(closes).map(section).collect();
+            play.blows = sort_blows(f, sections, &mut own, first, between);
+            play.sections = own.into();
         }
         let regen = |m: &mut Member| (std::mem::take(&mut m.regen), m.resonator.max_energy());
         play.regens = f.members.iter_mut().map(regen).collect();
-        play.layers = f.layers;
-        play.layers.forget_hits();
+        (play.energy, play.met) = f.layers.energy_and_met();
         let reaches = |who: usize, l: usize| {
-            play.fills(who, l) || play.blows[who].iter().any(|blow| blow.added.iter().any(|&(of, _)| of == l))
+            play.fills(who, l) || play.blows.of(who).any(|blow| blow.added().iter().any(|&(of, _)| of == l))
         };
-        let reach = |who| (1..play.layers.of.len()).filter(|&l| reaches(who, l)).collect();
-        play.reach = (0..play.blows.len()).map(reach).collect();
+        let reach = |who| (1..=play.beside.len()).filter(|&l| reaches(who, l)).collect();
+        play.reach = (0..f.members.len()).map(reach).collect();
         play
     }
     // The layers a build wears beside it, or none where it was played without one of them.
@@ -103,6 +104,9 @@ impl Play {
             stuck.extend(layers.iter().filter(|&&l| layers.iter().any(|&other| self.gives_way(l, other))));
         }
         stuck.into_iter().map(|l| self.beside[l - 1]).collect()
+    }
+    pub fn steering(&self) -> impl Iterator<Item = Choice> {
+        self.beside.iter().enumerate().filter(|(at, _)| self.met(FIGHT, at + 1)).map(|(_, choice)| *choice)
     }
     // Whether these two have to do with each other, and this is the one a fight is to have in it so that the other can
     // stay beside: the one with the fewest to take its place.
@@ -137,14 +141,14 @@ impl Play {
     // The ER a member needs with those layers.
     pub fn need(&self, who: usize, layers: &[usize]) -> f64 {
         let (regen, max) = &self.regens[who];
-        let extras = layers.iter().flat_map(|&l| &self.layers.of[l].energy).filter(|extra| extra.who == who);
-        regen.with(extras).need(*max)
+        let given = |l: usize| self.energy.iter().filter(move |(of, extra)| *of == l && extra.who == who);
+        regen.with(layers.iter().flat_map(|&l| given(l)).map(|(_, extra)| extra)).need(*max)
     }
     pub fn fills(&self, who: usize, layer: usize) -> bool {
-        self.layers.of[layer].energy.iter().any(|extra| extra.who == who)
+        self.energy.iter().any(|(of, extra)| *of == layer && extra.who == who)
     }
     pub fn met(&self, a: usize, b: usize) -> bool {
-        self.layers.met(a, b)
+        self.met[a * (self.beside.len() + 1) + b]
     }
     pub fn seconds(&self) -> Option<f64> {
         self.played.as_ref().ok().map(|sections| sections.end as f64 / 60.0)
@@ -152,10 +156,10 @@ impl Play {
     fn rate(&self, who: usize, build: &Build, need: f64, layers: &[usize], averages: &mut Averages) -> Vec<Rated> {
         let (outfit, er) = averages.outfits.place(build.0, build.1, need, 0..build.0.kit().mainstats.len());
         let mut sums = vec![[0.0; SECTIONS * 2]; er.len()];
-        for blow in &self.blows[who] {
-            for (hit, each) in blow.hits.iter().zip(averages.of(blow, layers, outfit).chunks(er.len())) {
-                for (sum, each) in sums.iter_mut().zip(each) {
-                    hit.landed.iter().for_each(|&(at, times)| sum[at] += each * times);
+        for blow in self.blows.of(who) {
+            for (hit, each) in blow.hits().iter().zip(averages.of(blow, layers, outfit).chunks(er.len())) {
+                for (at, &times) in hit.landed.iter().enumerate().filter(|(_, times)| **times > 0) {
+                    sums.iter_mut().zip(each).for_each(|(sum, each)| sum[at] += each * f64::from(times));
                 }
             }
         }
@@ -167,15 +171,8 @@ fn same_slot(a: &Choice, b: &Choice) -> bool {
     a.0 == b.0 && a.1.slot() == b.1.slot()
 }
 // `first`: the layer of the first of those in `between`.
-fn sort_blows(
-    f: &mut Fight,
-    played: &Sections,
-    sections: &mut [Section],
-    first: usize,
-    between: &[Between],
-) -> Vec<Vec<Blow>> {
-    let mut hits: Vec<Vec<Hit>> = Vec::new();
-    let mut known: HashMap<(usize, usize, Scaling, &[(usize, usize)]), usize> = HashMap::new();
+fn sort_blows(f: &Fight, played: &Sections, sections: &mut [Section], first: usize, between: &[Between]) -> Blows {
+    let mut hits = Vec::with_capacity(f.hits.len());
     for landed in &f.hits {
         let row = &f.rows[landed.row];
         // An Outro's hits belong past its handoff; any other on the frame a section closes stays in it.
@@ -188,43 +185,20 @@ fn sort_blows(
             k -= 1;
         }
         let breaks = row.press.is(&TUNE_BREAK);
-        add(&mut sections[k].by_source, if breaks { f.members.len() } else { landed.who }, 0.0);
-        let key = (landed.who, landed.paid, landed.scaling, &f.layers.hits[landed.beside.clone()]);
-        let at = *known.entry(key).or_insert_with(|| {
-            hits.push(Vec::new());
-            hits.len() - 1
-        });
-        let hits = &mut hits[at];
-        let at = hits.iter().position(|hit| hit.mv == landed.mv).unwrap_or_else(|| {
-            hits.push(Hit { mv: landed.mv, landed: Vec::new() });
-            hits.len() - 1
-        });
-        let (landed, section) = (&mut hits[at].landed, if breaks { SECTIONS + k } else { k });
-        match landed.iter_mut().find(|(of, _)| *of == section) {
-            Some((_, times)) => *times += 1.0,
-            None => landed.push((section, 1.0)),
-        }
+        add(&mut sections[k].by_source, if breaks { f.members.len() } else { f.alike[landed.alike].who }, 0.0);
+        hits.push(Sorted { alike: landed.alike, mv: landed.mv, section: if breaks { SECTIONS + k } else { k } });
     }
-    let mut sorted: Vec<_> = known.into_iter().collect();
-    sorted.sort_unstable_by_key(|(_, at)| *at);
-    let mut blows: Vec<Vec<Blow>> = f.members.iter().map(|_| Vec::new()).collect();
-    for ((who, paid, scaling, added), at) in sorted {
-        let paid = f.members[who].paid[paid].clone();
-        let paid_word = paid.row.word;
-        let lines = |&(l, at): &(usize, usize)| (l, Lines::new(paid_word, &f.layers.of[l].paid[at]));
-        let paid_by = |l: usize| added.iter().find(|(own, _)| *own == l).map(|&(l, at)| &f.layers.of[l].paid[at]);
-        let mut added: Vec<(usize, Lines)> = added.iter().map(lines).collect();
-        for (layer, one) in (first..).zip(between) {
-            let ends = one.ends.map(paid_by);
-            match ends {
-                [None, None] => {}
-                [Some(low), Some(high)] if let Some(paid) = low.towards(high, one.share) => {
-                    added.push((layer, Lines::new(paid_word, &paid)));
-                }
-                _ => f.layers.meet(FIGHT, layer),
+    Blows::new(f, hits, |alike| {
+        let paid = &f.layers.hits[alike.beside.clone()];
+        let paid_by = |l: usize| paid.iter().find(|(own, _)| *own == l).map(|&(l, at)| &f.layers.of[l].paid[at]);
+        let added = |(layer, one): (usize, &Between)| match one.ends.map(paid_by) {
+            [None, None] => None,
+            [Some(low), Some(high)] if let Some(paid) = low.towards(high, one.share) => Some((layer, paid)),
+            _ => {
+                f.layers.meet(FIGHT, layer);
+                None
             }
-        }
-        blows[who].push(Blow::new(paid, scaling, added, std::mem::take(&mut hits[at])));
-    }
-    blows
+        };
+        (first..).zip(between).filter_map(added).collect()
+    })
 }

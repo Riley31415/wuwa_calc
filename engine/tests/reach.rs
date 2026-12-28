@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use phrololab::gear::{echo_id, sonata_id};
 use phrololab::resonators::LOADOUTS;
 use phrololab::site::reach::Reach;
@@ -28,4 +30,11 @@ fn a_loadout_reaches_all_it_has() {
         let lacking: Vec<String> = worn(of).into_iter().filter(lacks).collect();
         assert!(lacking.is_empty(), "{} {}: {lacking:?}", of.resonator.name, of.id);
     }
+}
+
+#[test]
+fn no_two_loadouts_come_from_the_same() {
+    let reach = Reach::new();
+    let texts: HashSet<_> = LOADOUTS.iter().map(|of| reach.texts(of.id)).collect();
+    assert_eq!(texts.len(), LOADOUTS.len());
 }

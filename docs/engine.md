@@ -81,7 +81,8 @@ frames)
 - a gain the press makes once on cast ("+30 Concerto on cast") is on its cast. one that a single hit makes, gated on gear (a
   sequence's "+30 Substance when it hits"), is that gear's `at_hit`, `when: Trigger::Bullet(&X, k)` (0 the first, -1 the
   last), so it pays once and is sourced to the gear
-- a hook that writes stats (`apply`) reads the fight and changes nothing in it
+- a hook that writes stats (`apply`) reads the fight and changes nothing in it. it adds to a `Payment`, which can't be read:
+  what paid the hit before it differs between a fight, a shared one and a trace
 - a stat that turns into another is a `Convert` on the gear, never a hook: `from`, `over` a threshold, `per` for every `step`,
   at `most`, `to`. one that reads what the others gave is `late`. a base stat (`BaseHp`) stands for its bonus and flat too
 - a gauge a cast converts ("consumes every crystal") is spent in `on_cast`, off what the cast found: a stat is read on every
@@ -129,6 +130,10 @@ client's, in its own units, and its rules are in wuwa_extract's `docs/skills.md`
   field has 1, and loses one stack as the rest start their whole time again: `expires_by: 1`
 - giving a buff again starts its time again, unless its row's `StackDurationRefreshPolicy` is 1: then its `Duration::By`
   returns what is `left` (Cartethyia S1)
+- a buff's tick clock is read with `f.progress(&held)`, the frames since it last ticked: what is held only says since when,
+  as nothing moves it on from frame to frame. a tick's own hooks find every clock where the stride it came in ends
+- how long an `Every::By` tick takes can turn on what else is held. so while one is held (`phase::UNEVEN`), the clock stops
+  on every frame something runs out
 - a `Tick` first fires a whole `every` after its buff lands, or `first` frames after where the game runs the period on
   application (Aero Erosion, `BExecutePeriodicEffectOnApplication`). a refresh never restarts it, as the statuses' rows have
   it (`StackPeriodResetPolicy` 1). the game's default, 0, does restart it: such a buff is taken and given again (Jué's

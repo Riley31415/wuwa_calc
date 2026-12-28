@@ -1,0 +1,5 @@
+namespace blood_engine
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(report({ => std.perf.now_ns() }))?
+}

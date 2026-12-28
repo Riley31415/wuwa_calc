@@ -4,8 +4,10 @@ use super::frames::Kind;
 use super::gear::*;
 use super::resonator::is_plain_dodge;
 use super::rotation::{Does, STEP, Step};
+use super::run::Watch;
 use super::stats::*;
 use super::valid::{Verdict, View};
+use std::rc::Rc;
 use std::sync::LazyLock;
 
 // How many heals, HP losses and shields its holder has given: a kit asks whether one was, by `Applied`.
@@ -278,26 +280,48 @@ pub static TUNE_SHIFTABLE: Gear = BUFF;
 #[derive(Clone, Default)]
 pub struct Placed {
     pub holds: Vec<usize>,
-    pub at: Vec<i32>,
+    pub breaks: Vec<PlacedBreak>,
     pub shifted: bool,
-    passed: usize,
-    passed_at: Option<usize>,
+    keeps_forks: bool,
+    fork: Option<Rc<Fight>>,
     presses: usize,
+    could_cut: usize,
+    last_it_could_cut: Option<usize>,
+    came_out_of: Option<usize>,
+}
+#[derive(Clone)]
+pub struct PlacedBreak {
+    pub at: i32,
+    pub out_of: usize,
+    pub fork: Option<Rc<Fight>>,
 }
 impl Placed {
-    pub fn new(holds: &[usize]) -> Placed {
-        Placed { holds: holds.to_vec(), ..Placed::default() }
+    pub fn new(holds: &[usize], keeps_forks: bool) -> Placed {
+        Placed { holds: holds.to_vec(), keeps_forks, ..Placed::default() }
+    }
+    pub fn forget_forks(&mut self) {
+        self.breaks.iter_mut().for_each(|placed| placed.fork = None);
+        self.fork = None;
+    }
+    pub(super) fn cuts(&mut self) {
+        self.came_out_of = self.came_out_of.or(Some(self.could_cut));
+    }
+    fn held(&self) -> usize {
+        self.holds.get(self.breaks.len()).copied().unwrap_or(0)
     }
     fn holds_off(&mut self) -> bool {
-        if self.passed_at == Some(self.presses) {
-            return true;
+        if self.last_it_could_cut.replace(self.presses) != Some(self.presses) {
+            self.could_cut += 1;
         }
-        if self.passed >= self.holds.get(self.at.len()).copied().unwrap_or(0) {
-            return false;
-        }
-        self.passed += 1;
-        self.passed_at = Some(self.presses);
-        true
+        self.could_cut <= self.held()
+    }
+    fn may_cut_next(&self) -> bool {
+        self.came_out_of.is_none() && self.last_it_could_cut != Some(self.presses) && self.could_cut >= self.held()
+    }
+    fn came_out(&mut self, at: i32) {
+        let out_of = self.came_out_of.take().unwrap_or(self.could_cut).max(self.held() + 1);
+        self.breaks.push(PlacedBreak { at, out_of, fork: self.fork.take() });
+        (self.could_cut, self.last_it_could_cut) = (0, None);
     }
 }
 static BREAK_BUTTON: Gear = Gear { duration: Duration::Frames(300), ..BUFF };
@@ -308,12 +332,9 @@ pub static TUNE_BREAK_ENEMY: Gear = Gear {
     on_cast: Some(|f| {
         let (enemy, press) = (f.enemy(), f.press);
         let (breaks, real) = (f.runs(&TUNE_BREAK), f.clock.real);
-        if let Some(placed) = &mut f.placed {
-            placed.presses += usize::from(!f.triggered);
-            if breaks {
-                placed.at.push(real);
-                (placed.passed, placed.passed_at) = (0, None);
-            }
+        f.placed.presses += usize::from(!f.triggered);
+        if breaks {
+            f.placed.came_out(real);
         }
         if press.clears_break.is_some() {
             f.revoke_on(enemy, &BREAK_BUTTON);
@@ -408,12 +429,25 @@ impl Fight {
         }
         self.apply_on(self.enemy(), &BREAK_BUTTON, 1);
     }
+    pub(super) fn keep_fork(&mut self, watch: &Watch) {
+        if !self.placed.keeps_forks || !self.placed.may_cut_next() || self.in_start {
+            return;
+        }
+        if watch.takes_break && self.ready_break(watch.press).is_some() {
+            self.placed.fork = None;
+            let mut fork = self.clone();
+            fork.watch = Some(Box::new(watch.clone()));
+            self.placed.fork = Some(Rc::new(fork));
+        }
+    }
+    fn ready_break(&self, behind: P) -> Option<P> {
+        let same = |a: &Option<P>, b: &Option<P>| a.map(std::ptr::from_ref) == b.map(std::ptr::from_ref);
+        self.hedged(self.active, |f| f.break_ready(behind), same)
+    }
     // The Tune Break the active member can cut into behind this press, every press after it still valid.
     pub(super) fn break_for(&mut self, behind: P) -> Option<P> {
-        let same = |a: &Option<P>, b: &Option<P>| a.map(std::ptr::from_ref) == b.map(std::ptr::from_ref);
-        let tb = self.hedged(self.active, |f| f.break_ready(behind), same)?;
-        let holds_off = self.placed.as_mut().is_some_and(Placed::holds_off);
-        (!holds_off).then_some(tb)
+        let tb = self.ready_break(behind)?;
+        (!self.placed.holds_off()).then_some(tb)
     }
     fn break_ready(&self, behind: P) -> Option<P> {
         let who = self.active;
@@ -506,9 +540,7 @@ pub fn lay_shifting(f: &mut Fight, shifting: G) {
     let enemy = f.enemy();
     SHIFTINGS.iter().filter(|g| !std::ptr::eq(**g, shifting)).for_each(|g| f.revoke_on(enemy, g));
     f.apply_on(enemy, shifting, 1);
-    if let Some(placed) = &mut f.placed {
-        placed.shifted |= std::ptr::eq(shifting, &RUPTURE_SHIFTING) || std::ptr::eq(shifting, &STRAIN_SHIFTING);
-    }
+    f.placed.shifted |= std::ptr::eq(shifting, &RUPTURE_SHIFTING) || std::ptr::eq(shifting, &STRAIN_SHIFTING);
 }
 
 // Asked on every hit: whether a break just laid this Interfered.

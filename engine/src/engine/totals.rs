@@ -1,6 +1,6 @@
 use super::columns::{Added, Extra, each_bit, reaching};
 use super::gear::Convert;
-use super::stats::{Converts, Factors, Row, Scaling, Stat, floored, fold, split, whole};
+use super::stats::{Factors, Row, Scaling, Stat, floored, fold, split, whole};
 
 // Hits on the same stats: their motion values together, and how many they are.
 #[derive(Clone, Copy)]
@@ -84,7 +84,7 @@ impl Totals {
     }
     pub fn stand<'a>(
         &mut self,
-        (row, converts, alone): (&Row, &Converts, &Factors),
+        (row, converts, alone): (&Row, &[(&'static Convert, f64)], &Factors),
         extras: impl Iterator<Item = Extra<'a>>,
         echoes: &Added,
         hits: Together,

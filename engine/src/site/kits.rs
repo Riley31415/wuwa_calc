@@ -1,12 +1,14 @@
 use serde_json::{Map, Value, json};
 
-use super::pack::number;
 use crate::engine::action::{NEVER, P};
 use crate::engine::resonator::{Mainslot, Moves};
 use crate::engine::stats::{Cast, Input, Position};
 use crate::gear::echo_id;
 use crate::resonators::LOADOUTS;
 
+fn number(n: f64) -> Value {
+    if n.fract() == 0.0 && n.abs() < 1e15 { json!(n as i64) } else { json!(n) }
+}
 fn known(frame: i32) -> Option<i32> {
     (frame < NEVER).then_some(frame)
 }

@@ -107,13 +107,14 @@ frames, its conditions met as the fight stands then).
   `DODGE` or `JUMP` always plays
 
 ## the watch
-- every written press that takes time is watched (`Watch` in `run.rs`), at its timing, but a summon and an Outro: it holds
-  the field for as long as any timing could cut it, and each frame, everything due there played, asks what the fight shows: the
-  next press available, castable, mashing its input safe. it cuts on the first frame the timing's rules (`decide()`) are met on
-  frames already seen, with no look-ahead: buffs its own hits grant, gauges its hooks fill, all read as they really land. none
-  by its horizon: the fight stops, and says so. it ends where it opens (its end hooks, the chain: # the window and the end), or
-  at its cut where that is sooner. a resolver written next is resolved again each time it is asked (its form may change as the
-  hits land). a cut drops the bullets not committed by its frame
+- every written press that takes time is watched (`Watch` in `run.rs`), at its timing, but a summon and an Outro: it
+  holds the field for as long as any timing could cut it, and each frame that counts (`docs/rust.md` # how it is built),
+  everything due there played, asks what the fight shows: the next press available, castable, mashing its input safe. it
+  cuts on the first frame the timing's rules (`decide()`) are met on frames already seen, with no look-ahead: buffs its
+  own hits grant, gauges its hooks fill, all read as they really land. none by its horizon: the fight stops, and says
+  so. it ends where it opens (its end hooks, the chain: # the window and the end), or at its cut where that is sooner. a
+  resolver written next is resolved again each time it is asked (its form may change as the hits land). a cut drops the
+  bullets not committed by its frame
 - the watch reads ahead (`quiet_for()`): the frames after the one it stands on that nothing can change (up to the
   next hit or end due, time stop boundary, buff running out, tick, or charge of the owner's coming back) are read
   off that frame, only the press's own priority and no-swap gate moving with the frame, and the clock strides to the
@@ -185,4 +186,7 @@ frames, its conditions met as the fight stands then).
   not move them (the arrival takes their position)
 - where a kit can lay a Shifting (`TUNE_SHIFTABLE`), no break goes ahead of one
 - a loadout below its `times_breaks_below` sequence has its breaks planned (`solve/breakplan.rs`): how many presses that could
-  have cut into one to let pass before each, where that gains the team DPS
+  have cut into one to let pass before each, where that gains the team DPS. the search takes a plain build a break at a time:
+  it holds the break off past the press it came out of (`PlacedBreak::out_of`, from 1, as any less changes nothing), then
+  past the one it comes out of then, up to `MOST_HELD` presses or until it comes `LONGEST_HOLD` later than it could, and
+  keeps the best

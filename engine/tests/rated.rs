@@ -1,7 +1,14 @@
+use std::cell::RefCell;
+use std::sync::LazyLock;
+
+use phrololab::engine::action::Made;
+use phrololab::engine::prelude::*;
+use phrololab::gear::{Weapons, weapon};
 use phrololab::resonators::LOADOUTS;
-use phrololab::solve::fought::Fought;
-use phrololab::solve::loadout::Pick;
-use phrololab::solve::team::{Build, Run, run_team};
+use phrololab::resonators::teams::TEAMS;
+use phrololab::solve::fought::{Fought, Trial};
+use phrololab::solve::loadout::{Loadout, Pick};
+use phrololab::solve::team::{Build, Fights, Run, averages, run_team};
 
 // A xorshift, so that a run repeats.
 struct Dice(u64);
@@ -20,26 +27,30 @@ fn any_team(dice: &mut Dice) -> Vec<Build> {
         if team.iter().any(|(other, _)| std::ptr::eq(other.resonator, of.resonator)) {
             continue;
         }
-        let set = dice.below(of.sets.len());
-        let mains: Vec<usize> = of.fitting(set).collect();
-        let weapon = dice.below(of.weapons.len());
-        let sequence = 6 - dice.below(7 - of.min_sequence());
-        let rotations = of.kit().sets[set].rotations[sequence].len();
-        team.push((
-            of,
-            Pick {
-                weapon,
-                refinement: dice.below(of.weapons[weapon].len()),
-                set,
-                mainstat: mains[dice.below(mains.len())],
-                sequence,
-                rotation: dice.below(rotations),
-                matrix: false,
-                high_subs: dice.below(5) == 0,
-            },
-        ));
+        team.push(any_build(dice, of));
     }
     team
+}
+fn any_listed(dice: &mut Dice) -> Vec<Build> {
+    TEAMS[dice.below(TEAMS.len())].members.iter().map(|member| any_build(dice, member.of)).collect()
+}
+fn any_build(dice: &mut Dice, of: &'static Loadout) -> Build {
+    let set = dice.below(of.sets.len());
+    let mains: Vec<usize> = of.fitting(set).collect();
+    let weapon = dice.below(of.weapons.len());
+    let sequence = 6 - dice.below(7 - of.min_sequence());
+    let rotations = of.kit().sets[set].rotations[sequence].len();
+    let pick = Pick {
+        weapon,
+        refinement: dice.below(of.weapons[weapon].len()),
+        set,
+        mainstat: mains[dice.below(mains.len())],
+        sequence,
+        rotation: dice.below(rotations),
+        matrix: false,
+        high_subs: dice.below(5) == 0,
+    };
+    (of, pick)
 }
 // On another mainstat, weapon, Matrix and sonatas, and at another sequence: each that goes with the same main echo and
 // rotation.
@@ -91,4 +102,249 @@ fn a_build_deals_in_a_shared_fight_what_it_does_in_its_own() {
         }
     }
     assert!(alike > 50, "{alike} builds");
+}
+
+const LAPSES: Gear = Gear { max_stacks: 3, duration: Duration::Frames(100), stats: &[(CritDmg, 60.0, ANY)], ..BUFF };
+static CONSTANT: Gear = Gear { worn: true, ..LAPSES };
+static STEADY: Gear = LAPSES;
+static ASKED: Gear = Gear { when: Trigger::If(|_| true), ..LAPSES };
+static STEADY_STACKS: Gear = Gear { per_stack: true, ..LAPSES };
+static ASKED_STACKS: Gear = Gear { per_stack: true, when: Trigger::If(|_| true), ..LAPSES };
+macro_rules! puts_up {
+    ($gear:expr) => {
+        LazyLock::new(|| {
+            const WORN: Gear = Gear { at_hit: &[Change { gives: &[own(&$gear)], ..CHANGE }], ..PIECE };
+            weapon(Rarity::Limited, 21010074, [WORN; 5])
+        })
+    };
+}
+static MADE_UP: [Weapons; 6] = [
+    LazyLock::new(|| weapon(Rarity::Limited, 21010074, [PIECE; 5])),
+    puts_up!(CONSTANT),
+    puts_up!(STEADY),
+    puts_up!(ASKED),
+    puts_up!(STEADY_STACKS),
+    puts_up!(ASKED_STACKS),
+];
+static WEAPONS: [&Weapons; 6] = [&MADE_UP[0], &MADE_UP[1], &MADE_UP[2], &MADE_UP[3], &MADE_UP[4], &MADE_UP[5]];
+fn armed(team: &[Build], weapons: &'static [&'static Weapons], weapon: usize, refinement: usize) -> Vec<Build> {
+    let (of, pick) = team[0];
+    let of: &Loadout = Box::leak(Box::new(Loadout { weapons, made: Made::new(), ..*of }));
+    let first = (of, Pick { weapon, refinement, ..pick });
+    [first].into_iter().chain(team[1..].iter().copied()).collect()
+}
+#[test]
+fn gear_that_comes_and_goes_pays_the_same_however_it_is_summed() {
+    let mut dice = Dice(0x2545f4914f6cdd1d);
+    let mut played = 0;
+    for _ in 0..400 {
+        let team = any_team(&mut dice);
+        let of = team[0].0;
+        let builds: Vec<Vec<Build>> = (0..WEAPONS.len()).map(|weapon| armed(&team, &WEAPONS, weapon, 0)).collect();
+        let Ok(runs) = builds.iter().map(|build| Fights::default().run(build)).collect::<Result<Vec<_>, _>>() else {
+            continue;
+        };
+        let [none, constant, steady, asked, steady_stacks, asked_stacks] = std::array::from_fn(|at| runs[at].damage());
+        let near = |a: f64, b: f64| assert!((a / b - 1.0).abs() < 1e-6, "{a} against {b}: {}", of.id);
+        near(constant, asked);
+        near(steady, asked);
+        near(steady_stacks, asked_stacks);
+        assert!(none < asked && asked <= asked_stacks);
+        played += 1;
+        let mut fought = Fought::default();
+        builds.iter().for_each(|build| fought.expect(build));
+        for (build, own) in builds.iter().zip(&runs) {
+            let picks: Vec<Pick> = build.iter().map(|&(_, pick)| pick).collect();
+            assert_alike(&fought.score(build).unwrap().on(&picks), own, build);
+        }
+    }
+    assert!(played > 20, "{played} teams");
+}
+
+static TICKED: Gear = Gear { max_stacks: 9999, stats: &[(CritDmg, 10.0, ANY)], per_stack: true, ..BUFF };
+const TICKS: Tick = Tick { every: Every::Frames(10), fire: Fire::Now(|f| f.apply(&TICKED, 1)), ..TICK };
+macro_rules! ticks_for {
+    ($($frames:literal),+) => {
+        [$({
+            static GATE: Gear = Gear { duration: Duration::Frames($frames), ..BUFF };
+            static GATED: Gear =
+                Gear { tick: Some(Tick { every: Every::By(|f| 10 * f.stacks_of(&GATE)), ..TICKS }), ..BUFF };
+            static LASTING: Gear = Gear { duration: Duration::Frames($frames), tick: Some(TICKS), ..BUFF };
+            const PUTS_UP: [Gear; 2] = [
+                Gear { at_start: &[Change { gives: &[own(&LASTING)], ..CHANGE }], ..PIECE },
+                Gear { at_start: &[Change { gives: &[own(&GATE), own(&GATED)], ..CHANGE }], ..PIECE },
+            ];
+            PUTS_UP
+        }),+]
+    };
+}
+fn ticking() -> [[Gear; 2]; 5] {
+    ticks_for!(397, 597, 797, 997, 1197)
+}
+static LASTING: Weapons = LazyLock::new(|| weapon(Rarity::Limited, 21010074, ticking().map(|[lasting, _]| lasting)));
+static GATED: Weapons = LazyLock::new(|| weapon(Rarity::Limited, 21010074, ticking().map(|[_, gated]| gated)));
+static TICKING: [&Weapons; 2] = [&LASTING, &GATED];
+#[test]
+fn a_timer_stands_still_from_the_frame_what_it_goes_by_runs_out() {
+    let mut dice = Dice(0x9e6c63d0876a9a47);
+    let mut played = 0;
+    for _ in 0..400 {
+        let team = any_team(&mut dice);
+        for refinement in 0..5 {
+            let [lasting, gated] = [0, 1].map(|weapon| armed(&team, &TICKING, weapon, refinement));
+            let Ok(own) = Fights::default().run(&lasting) else { continue };
+            assert_alike(&Fights::default().run(&gated).unwrap(), &own, &gated);
+            played += 1;
+        }
+    }
+    assert!(played > 100, "{played} fights");
+}
+
+type Rewrite = dyn Fn(usize, &mut Step);
+thread_local! {
+    static WRITTEN: RefCell<(fn(usize) -> Vec<Vec<Word>>, Box<Rewrite>)> =
+        RefCell::new((|_| Vec::new(), Box::new(|_, _| ())));
+}
+fn rewritten(of: &Loadout, rewrite: impl Fn(usize, &mut Step) + 'static) -> &'static Loadout {
+    WRITTEN.set((of.rotations, Box::new(rewrite)));
+    let rotations = |sequence| {
+        WRITTEN.with_borrow(|(written, rewrite)| {
+            let mut all = written(sequence);
+            all.iter_mut().for_each(|words| rewrite_words(words, rewrite));
+            all
+        })
+    };
+    let of: &Loadout = Box::leak(Box::new(Loadout { rotations, made: Made::new(), ..*of }));
+    of.kit();
+    of
+}
+fn rewrite_words(words: &mut [Word], rewrite: &Rewrite) {
+    let mut into_chain = 0;
+    for word in words {
+        let Word::Steps(steps) = word else {
+            into_chain = 0;
+            continue;
+        };
+        for step in steps {
+            if matches!(step.does, Does::Press(a) if a.press().cast == Cast::Intro) {
+                into_chain = 0;
+            }
+            rewrite(into_chain, step);
+            into_chain += 1;
+        }
+    }
+}
+// What it stands for may then change as it waits, though it never does. A fight from rest may leave out a chain's first
+// step, and what rides on it.
+fn vary(into_chain: usize, step: &mut Step) {
+    if into_chain > 1 {
+        step.rides = step.rides.or(Some(&WAIT));
+    }
+}
+macro_rules! flickering {
+    ($bar:expr) => {
+        LazyLock::new(|| weapon(Rarity::Limited, 21010074, flickering!($bar; 7, 11, 13, 17, 23)))
+    };
+    ($bar:expr; $($frames:literal),+) => {
+        [$({
+            static FLICKER: Gear = Gear {
+                tick: Some(Tick {
+                    every: Every::Frames($frames),
+                    fire: Fire::Now(|f| {
+                        let is_full = f.tick_nth % 2 == 0;
+                        let wearer = &mut f.members[f.who];
+                        wearer.bars[$bar] = if is_full { wearer.caps[$bar] } else { 0.0 };
+                    }),
+                    ..TICK
+                }),
+                ..BUFF
+            };
+            const PUTS_UP: Gear = Gear { at_start: &[Change { gives: &[own(&FLICKER)], ..CHANGE }], ..PIECE };
+            PUTS_UP
+        }),+]
+    };
+}
+static FLICKERING: [Weapons; 4] =
+    [flickering!(Concerto), flickering!(Forte1), flickering!(Forte2), flickering!(Forte3)];
+static FLICKERS: [&Weapons; 4] = [&FLICKERING[0], &FLICKERING[1], &FLICKERING[2], &FLICKERING[3]];
+#[test]
+fn a_press_comes_out_the_same_asked_on_every_frame_or_where_it_counts() {
+    let mut dice = Dice(0xd1342543de82ef95);
+    let mut played = 0;
+    for _ in 0..3000 {
+        let mut team = any_listed(&mut dice);
+        if dice.below(2) == 0 {
+            team = armed(&team, &FLICKERS, dice.below(FLICKERS.len()), dice.below(5));
+        }
+        let seed = dice.0;
+        let other_timings = move |into_chain: usize, step: &mut Step| {
+            let mut dice = Dice(seed ^ (into_chain as u64 + 1).wrapping_mul(0x9e3779b97f4a7c15));
+            let n = dice.below(4) as i32;
+            step.timing = match dice.below(6) {
+                0 => Timing::Commit(n),
+                1 => Timing::Hit(n),
+                _ => step.timing,
+            };
+        };
+        let varying = move |into_chain: usize, step: &mut Step| {
+            other_timings(into_chain, step);
+            vary(into_chain, step);
+        };
+        let own: Vec<Build> = team.iter().map(|&(of, pick)| (rewritten(of, other_timings), pick)).collect();
+        let always: Vec<Build> = team.iter().map(|&(of, pick)| (rewritten(of, varying), pick)).collect();
+        match (Fights::default().run(&own), Fights::default().run(&always)) {
+            (Ok(own), Ok(always)) => {
+                assert_alike(&own, &always, &team);
+                played += 1;
+            }
+            (own, always) => assert_eq!(own.err(), always.err()),
+        }
+    }
+    assert!(played > 100, "{played} teams");
+}
+
+#[test]
+fn a_trial_gone_on_with_ends_as_one_from_the_start() {
+    let mut dice = Dice(0xaf251af3b0f025b5);
+    let mut gone_on = 0;
+    for _ in 0..1000 {
+        let team = any_team(&mut dice);
+        let mut fought = Fought::default();
+        let Some(first) = fought.trial(&team, &[], None) else { continue };
+        for (k, placed) in first.placed.breaks.iter().enumerate() {
+            let Some(fork) = first.fork(k) else { continue };
+            let mut holds = vec![0; k];
+            holds.push(placed.out_of);
+            let told = |trial: Option<Trial>| {
+                trial.map(|t| (t.dps, t.placed.breaks.iter().map(|b| (b.at, b.out_of)).collect::<Vec<_>>()))
+            };
+            let from_start = told(Fought::default().trial(&team, &holds, None));
+            assert_eq!(told(fought.trial(&team, &holds, Some(&fork))), from_start, "{holds:?}");
+            gone_on += usize::from(from_start.is_some());
+        }
+    }
+    assert!(gone_on > 100, "{gone_on} trials");
+}
+
+#[test]
+fn a_fight_goes_the_same_in_the_room_of_one_like_it() {
+    let mut dice = Dice(0x94d049bb133111eb);
+    let mut played = 0;
+    for _ in 0..500 {
+        let team = any_listed(&mut dice);
+        let picks: Vec<Pick> = team.iter().map(|&(_, pick)| pick).collect();
+        let mut last = Fight::default();
+        let mut run = || {
+            let scored = Fights::default().play(&team, &[], &mut last).scored(&team, &[], &mut averages(&team));
+            scored.map(|scored| scored.on(&picks))
+        };
+        match (run(), run()) {
+            (Ok(first), Ok(second)) => {
+                assert_alike(&second, &first, &team);
+                played += 1;
+            }
+            (first, second) => assert_eq!(second.err(), first.err()),
+        }
+    }
+    assert!(played > 100, "{played} teams");
 }

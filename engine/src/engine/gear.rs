@@ -3,12 +3,13 @@ use super::fight::Fight;
 use super::frames::Kind;
 use super::layers::FIGHT;
 use super::resonator::Resonator;
+use super::room::keeps_room;
 use super::stats::*;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 pub type G = &'static Gear;
 pub type Hook = fn(&mut Fight);
-pub type StatHook = fn(&Fight, &mut Row);
+pub type StatHook = fn(&Fight, &mut Payment);
 
 #[derive(Clone, Copy)]
 pub enum Trigger {
@@ -51,6 +52,15 @@ impl Trigger {
                 false
             }
             _ => false,
+        }
+    }
+    const fn is_steady(&self) -> bool {
+        match self {
+            Trigger::Always | Trigger::Never | Trigger::Stacks(_) => true,
+            Trigger::Cast(_) | Trigger::Action(_) | Trigger::Bullet(..) | Trigger::Type(_) | Trigger::SwapOut => false,
+            Trigger::Inflicts(_) | Trigger::Applied(_) | Trigger::Inflicting(_) | Trigger::If(_) => false,
+            Trigger::Held(_) | Trigger::Team(_) | Trigger::Enemy(_) | Trigger::Active => false,
+            Trigger::Not(_) | Trigger::All(_) | Trigger::Any(_) => false,
         }
     }
     pub fn met(&self, f: &Fight) -> bool {
@@ -284,6 +294,12 @@ pub struct Gear {
     pub tick: Option<Tick>,
     pub id: Id,
 }
+impl Eq for Gear {}
+impl std::hash::Hash for Gear {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        std::ptr::hash(self, state);
+    }
+}
 impl PartialEq for Gear {
     fn eq(&self, other: &Gear) -> bool {
         std::ptr::eq(self, other)
@@ -369,6 +385,8 @@ pub mod phase {
     pub const END: u32 = 1 << 9;
     pub const TICK: u32 = 1 << 10;
     pub const TYPE: u32 = 1 << 11;
+    pub const STEADY: u32 = 1 << 12;
+    pub const UNEVEN: u32 = 1 << 13;
 }
 
 // A dense number given on first use, for O(1) lookups; 0 is gear nobody ever held. Phases sit in its high bits.
@@ -406,6 +424,10 @@ impl Gear {
     }
     pub(super) fn phases_used(&self) -> u32 {
         let own_stats = !self.stats.is_empty();
+        let pays = own_stats && !self.constant() || !self.pays.is_empty() || self.apply.is_some();
+        let is_steady = self.apply.is_none()
+            && (!own_stats || self.when.is_steady())
+            && self.pays.iter().all(|pay| pay.when.is_steady());
         let bits = [
             (phase::EVERY_CAST, self.every_cast.is_some()),
             (
@@ -420,7 +442,8 @@ impl Gear {
             (phase::EVERY_HIT, self.every_hit.is_some()),
             (phase::INFLICT, self.grants.iter().any(|g| g.when.inflicts())),
             (phase::CONSTANT, own_stats && self.constant()),
-            (phase::APPLY, own_stats && !self.constant() || !self.pays.is_empty() || self.apply.is_some()),
+            (phase::APPLY, pays && !is_steady),
+            (phase::STEADY, pays && is_steady),
             (phase::CONVERT, !self.converts.is_empty()),
             (phase::DEALT, self.on_dealt.is_some() || !self.after_hit.is_empty()),
             (
@@ -428,6 +451,7 @@ impl Gear {
                 self.on_end.is_some() || !matches!(self.lost_after, Trigger::Never) || !self.at_end.is_empty(),
             ),
             (phase::TICK, self.tick.is_some()),
+            (phase::UNEVEN, self.tick.is_some_and(|tick| !matches!(tick.every, Every::Frames(1..)))),
             (phase::TYPE, self.retypes.is_some()),
         ];
         bits.iter().filter(|(_, used)| *used).fold(0, |all, (bit, _)| all | bit)
@@ -450,7 +474,7 @@ impl Gear {
             }
         }
         if let Some(apply) = self.apply {
-            apply(f, row);
+            apply(f, &mut Payment(row));
         }
     }
     pub fn start(&'static self, f: &mut Fight) {
@@ -503,7 +527,7 @@ pub struct Held {
     pub gear: G,
     pub stacks: i32,
     pub expires: i32,
-    pub progress: f64,
+    pub(super) clock_from: f64,
     pub ticks: i32,
     pub phases: u32,
     // Which put-up of the pool's it was.
@@ -513,7 +537,7 @@ pub struct Held {
 
 impl Held {
     pub fn new(gear: G, stacks: i32) -> Held {
-        Held { gear, stacks, expires: NEVER, progress: 0.0, ticks: 0, phases: gear.phases(), nth: 0, layer: FIGHT }
+        Held { gear, stacks, expires: NEVER, clock_from: 0.0, ticks: 0, phases: gear.phases(), nth: 0, layer: FIGHT }
     }
 }
 
@@ -528,16 +552,42 @@ pub struct Pool {
     // Every phase something held runs in.
     phases: u32,
     puts: u32,
+    constant_changes: u32,
+    steady_changes: u32,
+    known_tick: Option<i32>,
 }
+keeps_room!(Pool: held, at, beside);
 impl Pool {
+    pub(super) fn constant_as_of(&self) -> u32 {
+        self.constant_changes
+    }
+    pub(super) fn steady_as_of(&self) -> u32 {
+        self.steady_changes
+    }
+    fn changes(&mut self, phases: u32) {
+        self.constant_changes += u32::from(phases & phase::CONSTANT != 0);
+        self.steady_changes += u32::from(phases & (phase::CONSTANT | phase::STEADY) != 0);
+        if phases & phase::TICK != 0 {
+            self.known_tick = None;
+        }
+    }
+    pub(super) fn known_tick(&self) -> Option<i32> {
+        self.known_tick
+    }
+    pub(super) fn note_tick(&mut self, at: i32) {
+        self.known_tick = Some(at).filter(|_| self.phases & phase::UNEVEN == 0);
+    }
+    pub(super) fn forget_tick(&mut self) {
+        self.known_tick = None;
+    }
     pub fn held(&self) -> &[Held] {
         &self.held
     }
     pub fn phases(&self) -> u32 {
         self.phases
     }
-    pub fn held_mut(&mut self) -> &mut [Held] {
-        &mut self.held
+    pub(super) fn set_clock(&mut self, at: usize, Held { clock_from, ticks, .. }: Held) {
+        (self.held[at].clock_from, self.held[at].ticks) = (clock_from, ticks);
     }
     fn place(&self, gear: G, layer: usize) -> Option<usize> {
         if layer == FIGHT {
@@ -576,9 +626,10 @@ impl Pool {
     }
 
     // `expires`: none leaves its time as it was.
-    pub fn set(&mut self, gear: G, stacks: i32, expires: Option<i32>, layer: usize) {
+    pub(super) fn set(&mut self, gear: G, stacks: i32, expires: Option<i32>, clock_from: i32, layer: usize) {
         gear.register();
-        let at = self.place(gear, layer).unwrap_or_else(|| {
+        let known = self.place(gear, layer);
+        let at = known.unwrap_or_else(|| {
             let k = gear.index();
             let list = if layer == FIGHT { &mut self.at } else { &mut self.beside };
             if k >= list.len() {
@@ -586,19 +637,23 @@ impl Pool {
             }
             list[k] = if layer == FIGHT { self.held.len() as u16 + 1 } else { list[k] + 1 };
             self.puts += 1;
-            let mut held = Held { nth: self.puts, layer, ..Held::new(gear, stacks) };
+            let mut held = Held { nth: self.puts, layer, clock_from: clock_from.into(), ..Held::new(gear, stacks) };
             // The constants a member has worked out are the fight's alone.
             if layer != FIGHT && held.phases & phase::CONSTANT != 0 {
-                held.phases = held.phases & !phase::CONSTANT | phase::APPLY;
+                let pays = if held.phases & phase::APPLY != 0 { phase::APPLY } else { phase::STEADY };
+                held.phases = held.phases & !phase::CONSTANT | pays;
             }
             self.phases |= held.phases;
             self.held.push(held);
             self.held.len() - 1
         });
         let held = &mut self.held[at];
-        held.stacks = stacks;
+        let (was, phases) = (std::mem::replace(&mut held.stacks, stacks), held.phases);
         if let Some(expires) = expires {
             held.expires = expires;
+        }
+        if known.is_none() || was != stacks {
+            self.changes(phases);
         }
     }
     pub fn extend(&mut self, gear: G, frames: i32, layer: usize) {
@@ -606,7 +661,7 @@ impl Pool {
             self.held[at].expires += frames;
         }
     }
-    pub fn remove(&mut self, gear: G, layer: usize) {
+    pub(super) fn remove(&mut self, gear: G, layer: usize) {
         let Some(at) = self.place(gear, layer) else { return };
         let k = gear.index();
         if layer == FIGHT {
@@ -614,7 +669,8 @@ impl Pool {
         } else {
             self.beside[k] -= 1;
         }
-        self.held.remove(at);
+        let gone = self.held.remove(at);
+        self.changes(gone.phases);
         for h in self.held[at..].iter().filter(|h| h.layer == FIGHT) {
             self.at[h.gear.index()] -= 1;
         }
