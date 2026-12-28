@@ -295,7 +295,7 @@ impl Fight {
         let mut built = moved[Kind::Offtune];
         if built > 0.0 {
             let steered = self.converts.iter().any(|(convert, _)| convert.to.0.steers());
-            let turned = steered.then(|| turned(row, &self.converts));
+            let turned = steered.then(|| Paid { row: row.clone(), converts: self.converts.clone() }.turned());
             let row = turned.as_ref().unwrap_or(row);
             built *= (1.0 + row.pct(Stat::OfftuneMult)) * row.pct(Stat::OfftuneBuildup);
         }

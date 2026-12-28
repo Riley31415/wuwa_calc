@@ -1,5 +1,4 @@
 use super::stats::Row;
-use std::cell::RefCell;
 
 pub(super) trait Room {
     fn empty(&mut self);
@@ -11,11 +10,6 @@ pub(super) fn emptied<T: Room>(mut of: T) -> T {
 impl<T> Room for Vec<T> {
     fn empty(&mut self) {
         self.clear();
-    }
-}
-impl<T: Room> Room for RefCell<T> {
-    fn empty(&mut self) {
-        self.get_mut().empty();
     }
 }
 impl<T: Room> Room for Option<Box<T>> {

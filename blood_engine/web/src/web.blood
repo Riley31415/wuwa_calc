@@ -1,9 +1,0 @@
-namespace web
-
-extern service Page {
-    fn now() -> u64 = "now"
-    fn say(text: [u8]) = "say"
-}
-@export("bench") pub fn bench() needs { Page } {
-    Page.say(blood_engine.report({ => Page.now() }))
-}

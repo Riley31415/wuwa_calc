@@ -80,6 +80,7 @@ impl Bare {
 
 // How far a rotation may trail on the first one's best builds and still be searched.
 const ROTATION_MARGIN: f64 = 0.05;
+const SKIP_GEAR_PREDICTED_BEHIND_BY: f64 = 1.0;
 
 // Everything one team was found to do.
 pub struct Search<'a> {
@@ -212,7 +213,7 @@ impl Search<'_> {
     pub fn best_gear(&mut self, trials: Vec<Picks>) -> Tried<Picks> {
         self.expect_trials(&trials);
         let mut best: Option<Found> = None;
-        let mut ranked: Option<Vec<Picks>> = None;
+        let mut ranked: Option<Vec<(Picks, f64)>> = None;
         let mut failed = None;
         for rotations in self.rotations(&trials[0]) {
             match self.best_on(&rotations, &trials, &mut ranked, best.as_ref()) {
@@ -229,7 +230,7 @@ impl Search<'_> {
         &mut self,
         rotations: &[usize],
         trials: &[Picks],
-        ranked: &mut Option<Vec<Picks>>,
+        ranked: &mut Option<Vec<(Picks, f64)>>,
         best: Option<&Found>,
     ) -> Tried<Found> {
         let Some(ranked) = ranked else {
@@ -238,17 +239,23 @@ impl Search<'_> {
                 tried.push((trial.clone(), self.found(&with_rotations(trial, rotations))?));
             }
             tried.sort_by(|(_, a), (_, b)| b.fills.cmp(&a.fills).then(b.dps.total_cmp(&a.dps)));
-            *ranked = Some(tried.iter().map(|(trial, _)| trial.clone()).collect());
+            *ranked = Some(tried.iter().map(|(trial, found)| (trial.clone(), found.dps)).collect());
             return Ok(tried.swap_remove(0).1);
         };
+        let trails = |dps: f64, margin: f64| best.is_some_and(|best| best.fills && dps < best.dps * (1.0 - margin));
         let mut own: Option<Found> = None;
-        for trial in ranked {
+        let mut to_first_rotation = None;
+        for (trial, on_first_rotation) in ranked {
+            let predicted = to_first_rotation.map_or(f64::INFINITY, |ratio| *on_first_rotation * ratio);
+            if trails(predicted, SKIP_GEAR_PREDICTED_BEHIND_BY) {
+                continue;
+            }
             let found = self.found(&with_rotations(trial, rotations))?;
+            to_first_rotation.get_or_insert(found.dps / *on_first_rotation);
             if found.beats(own.as_ref()) {
                 own = Some(found);
             }
-            let dps = own.as_ref().map_or(0.0, |own| own.dps);
-            if best.is_some_and(|best| best.fills && dps < best.dps * (1.0 - ROTATION_MARGIN)) {
+            if trails(own.as_ref().map_or(0.0, |own| own.dps), ROTATION_MARGIN) {
                 break;
             }
         }

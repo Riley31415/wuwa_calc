@@ -97,7 +97,7 @@ impl Fight {
     pub(super) fn expire(&mut self, now: i32) {
         while self.next_expiry <= now {
             (self.next_expiry, self.next_own_expiry) = (NEVER, NEVER);
-            let mut gone = std::mem::take(&mut self.expired);
+            let mut gone = Vec::new();
             for on in 0..self.pools.len() {
                 for i in 0..self.pools[on].held().len() {
                     let h = self.pools[on].held()[i];
@@ -108,7 +108,7 @@ impl Fight {
                     }
                 }
             }
-            for (on, Held { gear, stacks, expires, layer, .. }) in gone.drain(..) {
+            for (on, Held { gear, stacks, expires, layer, .. }) in gone {
                 self.layer = layer;
                 if gear.expires_by > 0 && stacks > gear.expires_by {
                     self.hold_from(on, gear, stacks - gear.expires_by, expires);
@@ -117,7 +117,6 @@ impl Fight {
                 }
             }
             self.layer = FIGHT;
-            self.expired = gone;
         }
     }
 

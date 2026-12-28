@@ -4,7 +4,7 @@ use super::frames::Kind;
 use super::gauges::Bars;
 use super::gear::{Convert, G, Trigger};
 use super::room::keeps_room;
-use super::stats::{ANY, Converts, Row, Stat, StatLine, same_converts};
+use super::stats::{Converts, Row, Stat, StatLine, same_converts};
 use std::cell::{Cell, RefCell};
 use std::cmp::Ordering;
 use std::ops::Range;
@@ -82,43 +82,6 @@ impl Check {
         self.added.iter().filter(|(l, _)| worn.contains(l)).map(|(_, n)| n).sum()
     }
 }
-// What the fight's own gear answered with some of them in it, one answer behind another.
-#[derive(Clone, Default)]
-struct Said {
-    lines: Vec<StatLine>,
-    answers: Vec<(usize, Range<usize>)>,
-    row: Option<Box<Row>>,
-    sum: Vec<StatLine>,
-}
-keeps_room!(Said: lines, answers, row, sum);
-fn number(n: f64) -> StatLine {
-    (Stat::AddMv, n, ANY)
-}
-impl Said {
-    fn clear(&mut self) {
-        self.lines.clear();
-        self.answers.clear();
-    }
-    fn close(&mut self, layer: usize) {
-        self.answers.push((layer, self.end()..self.lines.len()));
-    }
-    fn answered_otherwise(&self) -> impl Iterator<Item = (usize, &[StatLine])> {
-        let all = self.answers.iter().enumerate().skip(1).map(|(at, (layer, _))| (*layer, self.answer(at)));
-        all.filter(|(_, answer)| *answer != self.answer(0))
-    }
-    fn end(&self) -> usize {
-        self.answers.last().map_or(0, |(_, lines)| lines.end)
-    }
-    fn answer(&self, at: usize) -> &[StatLine] {
-        &self.lines[self.answers[at].1.clone()]
-    }
-    fn last(&self) -> &[StatLine] {
-        &self.lines[self.end()..]
-    }
-    fn forget_last(&mut self) {
-        self.lines.truncate(self.end());
-    }
-}
 #[derive(Clone, Default)]
 struct Paying {
     layer: usize,
@@ -150,14 +113,11 @@ pub struct Layers {
     line: Option<Box<Row>>,
     // While the fight's own gear is asked what it would do with some of them in it: those, and the ones it looked at.
     pub(super) with: Vec<usize>,
-    pub(super) asking: bool,
-    pub(super) asked: RefCell<Vec<usize>>,
-    to_ask: Vec<usize>,
-    said: Said,
+    pub(super) asked: Option<RefCell<Vec<usize>>>,
     // What each hit was paid, a layer and a place in its `paid` each.
     pub hits: Vec<(usize, usize)>,
 }
-keeps_room!(Layers: met, lead, paid, line, with, asked, to_ask, said, hits; each of of, paying);
+keeps_room!(Layers: met, lead, paid, line, with, hits; each of of, paying);
 impl Layers {
     pub(super) fn make(&mut self, beside: usize, team: usize) {
         self.of.resize_with(beside + 1, Layer::default);
@@ -432,131 +392,94 @@ impl Fight {
         });
         &mut paying[at]
     }
-    // What the fight's own gear answers with these layers in it. `asked` has the others it looked at.
-    fn asked_with<T>(&mut self, with: &[usize], ask: impl FnOnce(&Fight) -> T) -> T {
+    // What the fight's own gear answers with these layers in it, and the others it looked at.
+    fn asked_with<T>(&mut self, with: &[usize], ask: impl FnOnce(&Fight) -> T) -> (T, Vec<usize>) {
         self.layers.with.clear();
         self.layers.with.extend(with);
-        self.layers.asked.get_mut().clear();
-        self.layers.asking = true;
+        self.layers.asked = Some(RefCell::default());
         let answer = ask(self);
-        self.layers.asking = false;
-        let mut asked = self.layers.asked.take();
+        let mut asked = self.layers.asked.take().map(RefCell::into_inner).unwrap_or_default();
         asked.retain(|&l| !self.layers.is_out(l) && !with.contains(&l));
         asked.sort_unstable();
         asked.dedup();
-        self.layers.asked.replace(asked);
-        answer
+        (answer, asked)
     }
-    fn has_asked(&mut self) -> bool {
-        !self.layers.asked.get_mut().is_empty()
-    }
-    fn say(&mut self, with: &[usize], tell: impl Fn(&Fight, &mut Said)) {
-        let mut said = std::mem::take(&mut self.layers.said);
-        self.asked_with(with, |f| tell(f, &mut said));
-        self.layers.said = said;
-    }
-    // Any two layers it `asked` of have to come to what each does alone, as `adds_up` tells of plain, one, the other and
-    // both: three or more that are looked at together are taken not to.
-    fn apart(
+    // Any two layers it `asked` of have to come to what each does alone, as `sum` puts them on top of `plain`: three or
+    // more that are looked at together are taken not to.
+    fn apart<T: PartialEq>(
         &mut self,
-        tell: impl Fn(&Fight, &mut Said),
-        adds_up: impl Fn([&[StatLine]; 4], &mut Vec<StatLine>) -> bool,
-    ) {
-        let mut asked = std::mem::take(&mut self.layers.to_ask);
-        asked.clear();
-        asked.extend(self.layers.asked.get_mut().iter());
-        self.layers.said.clear();
-        self.say(&[], &tell);
-        self.layers.said.close(FIGHT);
+        plain: &T,
+        mut asked: Vec<usize>,
+        ask: impl Fn(&Fight) -> T,
+        sum: impl Fn(&T, &T) -> Option<T>,
+    ) -> Vec<(usize, T)> {
+        let mut answers: Vec<(usize, T)> = Vec::new();
         let mut at = 0;
         while let Some(&l) = asked.get(at) {
-            self.say(&[l], &tell);
-            self.layers.said.close(l);
-            for &more in self.layers.asked.get_mut().iter() {
-                if !asked.contains(&more) {
-                    asked.push(more);
-                }
-            }
+            let (answer, more) = self.asked_with(&[l], &ask);
+            asked.extend(more.into_iter().filter(|m| !asked.contains(m)).collect::<Vec<_>>());
+            answers.push((l, answer));
             at += 1;
         }
-        let mut sum = std::mem::take(&mut self.layers.said.sum);
-        for a in 0..asked.len() {
-            for b in a + 1..asked.len() {
-                self.say(&[asked[a], asked[b]], &tell);
-                let said = &self.layers.said;
-                let all @ [plain, on_a, on_b, both] =
-                    [said.answer(0), said.answer(a + 1), said.answer(b + 1), said.last()];
-                let is_idle = on_a == plain && on_b == plain && both == plain;
-                if asked.len() > 2 || !is_idle && !adds_up(all, &mut sum) {
-                    self.layers.meet(asked[a], asked[b]);
+        for (k, (a, on_a)) in answers.iter().enumerate() {
+            for (b, on_b) in &answers[k + 1..] {
+                let both = self.asked_with(&[*a, *b], &ask).0;
+                let apart = answers.len() == 2 && sum(on_a, on_b).is_some_and(|sum| sum == both);
+                let idle = on_a == plain && on_b == plain && both == *plain && answers.len() == 2;
+                if !apart && !idle {
+                    self.layers.meet(*a, *b);
                 }
-                self.layers.said.forget_last();
             }
         }
-        self.layers.said.sum = sum;
-        self.layers.to_ask = asked;
+        answers.retain(|(_, answer)| answer != plain);
+        answers
     }
     // Whether a change of the running gear happens in the layer it runs in, and which others it alone happens in.
-    pub(super) fn layers_where(&mut self, when: &Trigger, beside: &mut Vec<usize>) -> bool {
+    pub(super) fn layers_where(&mut self, when: &Trigger) -> (bool, Vec<usize>) {
         if self.layer != FIGHT {
-            return when.met(self);
+            return (when.met(self), Vec::new());
         }
-        let plain = self.asked_with(&[], |f| when.met(f));
-        if !self.has_asked() {
-            return plain;
+        let (plain, asked) = self.asked_with(&[], |f| when.met(f));
+        if asked.is_empty() {
+            return (plain, asked);
         }
-        self.apart(
-            |f, said| said.lines.extend(when.met(f).then(|| number(1.0))),
-            |[_, a, b, both], _| a.len() != b.len() && !both.is_empty(),
-        );
-        for (l, _) in self.layers.said.answered_otherwise() {
-            if plain {
-                self.layers.meet(FIGHT, l);
-            } else {
-                beside.push(l);
-            }
+        let one_of = |a: &bool, b: &bool| (*a != *b).then_some(true);
+        let apart = self.apart(&plain, asked, |f| when.met(f), one_of).into_iter().map(|(l, _)| l);
+        if plain {
+            apart.for_each(|l| self.layers.meet(FIGHT, l));
+            return (true, Vec::new());
         }
-        plain
+        (false, apart.collect())
     }
     // What the running gear of the fight pays the running hit, and what it would on top with each layer.
     pub(super) fn pay_fight(&mut self, row: &mut Row) {
         let (gear, word) = (self.gear, self.word);
-        self.asked_with(&[], |f| gear.pay(f, row));
-        if !self.has_asked() {
+        let ((), asked) = self.asked_with(&[], |f| gear.pay(f, row));
+        if asked.is_empty() {
             return;
         }
-        let tell = |f: &Fight, said: &mut Said| {
-            let mut line = said.row.take().unwrap_or_else(|| Box::new(Row::new(word)));
-            line.word = word;
-            line.log.get_or_insert_default().clear();
+        let lines = |f: &Fight| {
+            let mut line = Row { log: Some(Vec::new()), ..Row::new(word) };
             gear.pay(f, &mut line);
-            let from = said.lines.len();
-            said.lines.extend(line.log.iter().flatten().map(|(_, line)| *line));
-            said.lines[from..].sort_by(in_order);
-            said.row = Some(line);
+            let mut lines: Vec<StatLine> = line.log.unwrap_or_default().into_iter().map(|(_, line)| line).collect();
+            lines.sort_by(in_order);
+            lines
         };
-        let adds_up = |[plain, a, b, both]: [&[StatLine]; 4], sum: &mut Vec<StatLine>| {
-            sum.clear();
-            sum.extend(plain);
-            let is_past = past(plain, a, sum) && past(plain, b, sum);
-            sum.sort_by(in_order);
-            is_past && sum == both
+        let plain = self.asked_with(&[], lines).0;
+        let sum = |a: &Vec<StatLine>, b: &Vec<StatLine>| {
+            let (own, more) = (past(&plain, a)?, past(&plain, b)?);
+            let mut all = [plain.clone(), own, more].concat();
+            all.sort_by(in_order);
+            Some(all)
         };
-        self.apart(tell, adds_up);
-        let mut said = std::mem::take(&mut self.layers.said);
-        let mut more = std::mem::take(&mut said.sum);
-        for (l, paid) in said.answered_otherwise() {
-            more.clear();
-            if past(said.answer(0), paid, &mut more) {
-                self.pay_layer(l, &more);
-            } else {
-                self.layers.meet(FIGHT, l);
+        for (l, paid) in self.apart(&plain, asked, lines, sum) {
+            match past(&plain, &paid) {
+                Some(more) => self.pay_layer(l, more),
+                None => self.layers.meet(FIGHT, l),
             }
         }
-        said.sum = more;
-        self.layers.said = said;
     }
-    fn pay_layer(&mut self, layer: usize, lines: &[StatLine]) {
+    fn pay_layer(&mut self, layer: usize, lines: Vec<StatLine>) {
         if lines.iter().any(|(stat, ..)| stat.steers()) {
             self.layers.meet(FIGHT, layer);
         }
@@ -568,25 +491,20 @@ impl Fight {
     }
     // How many times over the fight's own turns a stat into another, and for each layer that alone has it do so.
     pub(super) fn converts_fight(&mut self, convert: &'static Convert) -> f64 {
-        let plain = self.asked_with(&[], |f| f.convert_stacks(convert));
-        if !self.has_asked() {
+        let (plain, asked) = self.asked_with(&[], |f| f.convert_stacks(convert));
+        if asked.is_empty() {
             return plain;
         }
-        self.apart(
-            |f, said| said.lines.push(number(f.convert_stacks(convert))),
-            |[_, a, b, both], _| (a[0].1 == 0.0 || b[0].1 == 0.0) && a[0].1 + b[0].1 == both[0].1,
-        );
-        let said = std::mem::take(&mut self.layers.said);
-        for (l, stacks) in said.answered_otherwise() {
+        let one_of = |a: &f64, b: &f64| (*a == 0.0 || *b == 0.0).then_some(a + b);
+        for (l, stacks) in self.apart(&plain, asked, |f| f.convert_stacks(convert), one_of) {
             if plain != 0.0 {
                 self.layers.meet(FIGHT, l);
                 continue;
             }
             self.layer = l;
-            self.convert_beside(convert, stacks[0].1);
+            self.convert_beside(convert, stacks);
             self.layer = FIGHT;
         }
-        self.layers.said = said;
         plain
     }
     // What the running gear pays the running hit, for its layer to keep.
@@ -630,11 +548,11 @@ impl Fight {
 fn in_order(a: &StatLine, b: &StatLine) -> Ordering {
     (a.0 as u8, a.2.0).cmp(&(b.0 as u8, b.2.0)).then(a.1.total_cmp(&b.1))
 }
-// Puts what a longer list has past a shorter one in `more`, both in order. Whether it has all of the shorter one.
-fn past(lines: &[StatLine], longer: &[StatLine], more: &mut Vec<StatLine>) -> bool {
+// What a longer list has past a shorter one, both in order.
+fn past(lines: &[StatLine], longer: &[StatLine]) -> Option<Vec<StatLine>> {
     let mut own = lines.iter().peekable();
-    more.extend(longer.iter().filter(|line| own.next_if_eq(line).is_none()));
-    own.peek().is_none()
+    let more = longer.iter().filter(|line| own.next_if_eq(line).is_none()).copied().collect();
+    own.peek().is_none().then_some(more)
 }
 impl Layer {
     fn fill(&mut self, extra: Extra) {

@@ -1,8 +1,0 @@
-Package {
-    name: "web"
-    deps: [Dep { name: "blood_engine" }]
-    ffi: Ffi {
-        symbols: ["bench", "now", "say"]
-        common: Link { ld_flags: ["--allow-undefined"] }
-    }
-}

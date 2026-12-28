@@ -449,7 +449,10 @@ pub struct Paid {
 impl Paid {
     // With what none of its member's main stats and substats has a part in turned already.
     pub fn turned(&self) -> Row {
-        turned(&self.row, &self.converts)
+        let mut row = self.row.clone();
+        let own = self.converts.iter().filter(|(convert, _)| convert.from.off_echoes());
+        own.for_each(|(convert, stacks)| convert.pay(*stacks, &mut row));
+        row
     }
     // `turned`: that, and those come on top of it.
     pub fn on(&self, turned: &Row, echoes: &Row) -> Row {
@@ -458,12 +461,6 @@ impl Paid {
         own.for_each(|(convert, stacks)| convert.pay(*stacks, &mut row));
         row
     }
-}
-pub fn turned(row: &Row, converts: &[(&Convert, f64)]) -> Row {
-    let mut row = row.clone();
-    let own = converts.iter().filter(|(convert, _)| convert.from.off_echoes());
-    own.for_each(|(convert, stacks)| convert.pay(*stacks, &mut row));
-    row
 }
 #[derive(Clone)]
 pub struct Alike {

@@ -11,7 +11,6 @@ The pages are plain TypeScript with no framework and no runtime dependencies.
 | path | what it holds |
 | --- | --- |
 | `engine/` | the engine, kits, gear and solver |
-| `blood_engine/` | a trial of the Blood language: the engine's damage math ported to it, beside a Rust twin to time it against |
 | `import/` | game data written by wuwa_extract, never by hand: `resonators.json`, and by resonator id their `actions/` and `buffs/`; echoes, sonatas and weapons in `gear/` |
 | `web/src/` | the pages and the UI they share |
 | `web/build/` | source checks, the line wrapper, and what makes and checks `web/dist/` |
@@ -31,7 +30,6 @@ The pages are plain TypeScript with no framework and no runtime dependencies.
 | [transitions.md](docs/transitions.md) | setting a press's input or priority, writing timings |
 | [echoes.md](docs/echoes.md) | adding or changing an echo |
 | [rust.md](docs/rust.md) | working in `engine/` |
-| [blood.md](docs/blood.md) | working in `blood_engine/`, or weighing Blood against Rust |
 | [site.md](docs/site.md) | building or publishing the site, adding a page |
 | [assets.md](docs/assets.md) | adding or changing an icon, a gif or a font |
 | [banners.md](docs/banners.md) | adding or changing a resonator's art |

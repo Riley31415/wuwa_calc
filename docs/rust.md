@@ -205,7 +205,11 @@ signature or one at any rank, with the Matrix or without. nothing uses it yet bu
 - a `Best` has what each member deals over the whole fight without the Tune Break's, and the Tune Break's on its own:
   together they are the team's damage
 - it looks at every set and rotation that is not dropped. `Search::best` drops a rotation that trails by
-  `ROTATION_MARGIN`, so it can find less
+  `ROTATION_MARGIN`, so it can find less. `SKIP_GEAR_PREDICTED_BEHIND_BY` beside it trades exactness for speed, and is off:
+  on a rotation after the first, the first gear tried tells how its DPS compares with the first rotation's. the DPS of
+  the rest is predicted by that ratio, and what is predicted to trail the best so far by more than this share is skipped.
+  nothing bounds how far off a prediction is, so any value below 1 can pick a worse build. at 1 nothing is skipped, as no
+  DPS is below 0
 - it is not exact: a hit is not floored by itself but taken to lose half a point, which moves the DPS by 0.004% at most.
   and a forecast can be wrong: against playing whatever came within 5% at the first and last sequences, 300 teams
   (26,644,320 prices) had 100 prices lower, by 0.28% at most, and 252 higher. with `DOUBT` at 0.03 or less some were 2% lower

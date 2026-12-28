@@ -36,7 +36,7 @@ impl Fight {
 
     fn pass(&mut self, until: Option<i32>) {
         self.walk();
-        self.land(until);
+        self.land(Vec::new(), until);
         if self.stop.is_some() || self.clock.real < self.plays_to {
             return;
         }
@@ -90,18 +90,19 @@ impl Fight {
         if step.who.is_some_and(|who| self.active == who) {
             self.active = before;
         }
+        let mut asked = Vec::new();
         if own && p.pace != Pace::Background {
-            self.asked.extend(self.behind.drain(..).map(|t| Timed { shift, ..t }));
+            asked.extend(self.behind.drain(..).map(|t| Timed { shift, ..t }));
         }
-        self.asked.append(&mut self.queued);
-        if !self.asked.is_empty() {
-            self.land(until);
+        asked.append(&mut self.queued);
+        if !asked.is_empty() {
+            self.land(asked, until);
         }
     }
-    // Lands what is `asked` and what is due, each with all it asks for before the next.
-    fn land(&mut self, until: Option<i32>) {
+    // Lands these and what is due, each with all it asks for before the next.
+    fn land(&mut self, asked: Vec<Timed>, until: Option<i32>) {
         let mut left = std::mem::take(&mut self.landing);
-        left.extend(self.asked.drain(..).rev());
+        left.extend(asked.into_iter().rev());
         while self.stop.is_none() {
             let (real, first) = (self.clock.real, self.timed.first().map_or(NEVER, |t| t.due));
             let walking = real < self.plays_to;
@@ -218,8 +219,7 @@ impl Fight {
         open.sort_by_key(|t| (t.is_end(), t.due));
         open.iter_mut().for_each(|t| t.due = now);
         if !open.is_empty() {
-            self.asked.append(&mut open);
-            self.land(None);
+            self.land(open, None);
         }
     }
     pub(super) fn drop_unspawned(&mut self, row: Option<usize>, now: i32) {
@@ -356,9 +356,7 @@ impl Fight {
         self.trace_press(wait, by, opens);
         let out = self.evaluate(if splits { Part::Cast } else { Part::Whole }, held, wait);
         self.trace_length(row, out.frames, mover.then_some(step.timing));
-        if watch.is_some() {
-            self.idle_watch = std::mem::replace(&mut self.watch, watch);
-        }
+        self.watch = watch.or(self.watch.take());
         if p.plain_swap {
             self.on_field = None;
         }
@@ -710,7 +708,7 @@ impl Fight {
         }
         let swaps = if next.cast == Cast::Outro { next.end_skill == 0 } else { next.pace == Pace::Background };
         let timing = if step.timing == Timing::Implied { Timing::Commit(0) } else { step.timing };
-        let watch = Watch {
+        Some(Box::new(Watch {
             owner,
             press,
             next,
@@ -735,14 +733,7 @@ impl Fight {
             misfired: -NEVER,
             ahead: None,
             strides_to: -1,
-        };
-        Some(match self.idle_watch.take() {
-            Some(mut idle) => {
-                *idle = watch;
-                idle
-            }
-            None => Box::new(watch),
-        })
+        }))
     }
     pub(super) fn settle_watch(&mut self, ticks: i32) {
         let Some(mut w) = self.watch.take() else { return };
@@ -863,6 +854,5 @@ impl Fight {
             self.placed.cuts();
             self.break_cut |= self.last_own == Some(w.row);
         }
-        self.idle_watch = Some(w);
     }
 }

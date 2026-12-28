@@ -288,10 +288,6 @@ pub struct Fight {
     // Emptied after every use, and kept to be filled again.
     pub(super) ticked: Vec<Ticked>,
     pub(super) landing: Vec<Timed>,
-    pub(super) asked: Vec<Timed>,
-    pub(super) expired: Vec<(usize, Held)>,
-    changing: Vec<usize>,
-    pub(super) idle_watch: Option<Box<Watch>>,
     // What the running moment put up, and what it spent of the enemy's, below 0.
     counts: Vec<Count>,
     // How much each gear lets the enemy hold of another past its own cap.
@@ -301,8 +297,8 @@ pub struct Fight {
 }
 const NOBODY: u8 = u8::MAX;
 keeps_room!(
-    Fight: clock, timed, rows, hits, alike, converts, handed, behind, layers, queued, hooks, ticked, landing, asked, expired,
-    changing, counts, raises, echoes; each of pools
+    Fight: clock, timed, rows, hits, alike, converts, handed, behind, layers, queued, hooks, ticked, landing, counts, raises,
+    echoes; each of pools
 );
 
 impl Fight {
@@ -435,8 +431,8 @@ impl Fight {
 
     fn seen(&self, on: usize, gear: G) -> Option<&Held> {
         if self.pools[on].is_beside(gear) {
-            if self.layers.asking {
-                self.layers.asked.borrow_mut().extend(self.pools[on].beside(gear));
+            if let Some(asked) = &self.layers.asked {
+                asked.borrow_mut().extend(self.pools[on].beside(gear));
                 return self.pools[on].find_with(gear, &self.layers.with);
             }
             self.meet_holders(on, gear);
@@ -662,16 +658,15 @@ impl Fight {
 
     pub fn change(&mut self, changes: &[Change]) {
         for c in changes {
-            let mut beside = std::mem::take(&mut self.changing);
-            if self.layers_where(&c.when, &mut beside) {
+            let (here, beside) = self.layers_where(&c.when);
+            if here {
                 self.change_by(c);
             }
-            for layer in beside.drain(..) {
+            for layer in beside {
                 self.layer = layer;
                 self.change_by(c);
                 self.layer = FIGHT;
             }
-            self.changing = beside;
         }
     }
     fn change_by(&mut self, c: &Change) {
@@ -846,8 +841,7 @@ impl Fight {
         self.apply(gear, 1);
         let by = self.gear;
         let from = self.collect(&[self.who], phase::CAST);
-        for i in from..self.hooks.len() {
-            let h = self.hooks[i];
+        for h in self.hooks.split_off(from) {
             self.layer = h.layer;
             if self.is_held(h.gear) {
                 self.gear = h.gear;
@@ -855,7 +849,6 @@ impl Fight {
                 h.gear.grant(self, true);
             }
         }
-        self.hooks.truncate(from);
         (self.gear, self.layer) = (by, FIGHT);
         self.press = was;
     }

@@ -13,6 +13,9 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
 - never start `tools/dev.py` or any other long-lived server (a Claude task dies with the session, a separate window pops
   up): if it is down, tell me to run its VS Code task. to restart a running one, end the python process on its port
 - use opus as the model for coding agents unless directed otherwise.
+- scratch builds are deleted, not left: a cargo `--target-dir`, a copy of the engine or generated answers made outside
+  the repo goes as soon as it is no longer needed, and all of them before the task ends. only patches, reports and
+  scripts stay. an agent deletes its own; whoever coordinates agents puts this rule in each brief and checks it was done
 
 # code
 - never change the engine (`engine/src/engine/`, the solver, the run harness) unless I specifically
