@@ -218,7 +218,7 @@ const MIDAIR_ATTACKS: &[&Action] =
 static AFLAME: Effect = Effect {
     name: "Brant: Aflame",
     rows: rows(&[buff(1206000300)]),
-    duration: Duration::Frames(60 * 12),
+    duration: B1206.lasts(1206000300),
     on_hit: Some(|f| {
         if let (Node::Normal | Node::Skill, Some(hit)) = (f.press.action.node(), f.hit()) {
             f.gain(&[(Forte1, hit.gives[Forte1])]);
@@ -274,12 +274,13 @@ static COURSE_BLAST: Action = Action {
     plays: &[play(M1206, "bullet 2002202815").apart()],
     ..ACTION
 };
-static COURSE_BLAST_GAP: Effect = Effect { rows: rows(&[buff(2002202814)]), duration: Duration::Frames(60), ..BUFF };
+static COURSE_BLAST_GAP: Effect =
+    Effect { rows: rows(&[buff(2002202814)]), duration: Duration::Frames(B1206.cooldown(2002202814)), ..BUFF };
 static COURSE_BLASTS: Effect = Effect {
     name: "Brant S2: The Course is Set!",
     rows: rows(&[buff(2002202814)]),
     max_stacks: 2,
-    duration: Duration::Frames(60 * 20),
+    duration: B1206.lasts(2002202814),
     on_after_hit: Some(|f| {
         if f.casting(Cast::Skill) && !f.is_held(&COURSE_BLAST_GAP) {
             let brant = f.member_of(&BRANT_RESONATOR);

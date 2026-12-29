@@ -260,7 +260,7 @@ def command(path):
 
 
 def tag_names(build):
-    path = os.path.join(provider.RESULTS, provider.newest_with(build, "tags/tags.tsv", provider.RESULTS), "tags", "tags.tsv")
+    path = os.path.join(provider.TAGS, provider.newest_with(build, "tags.tsv", provider.TAGS), "tags.tsv")
     with open(path, encoding="utf-8", newline="") as f:
         return {r["tag"]: r["original"] or r["partial"] for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)}
 

@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1304;
+use crate::cooldowns::K1304;
 use crate::echoes::jinzhou::{CELESTIAL_LIGHT, JUE, JUE_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{SUHSIN, SUHSIN_MAINSLOT, SWORN_VIGIL};
@@ -15,21 +16,21 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 static RADIANCE_WINDOW: Effect = Effect {
     name: "Jinhsi: Overflowing Radiance",
     rows: rows(&[buff(1304001001)]),
-    duration: Duration::Frames(60 * 5),
+    duration: B1304.lasts(1304001001),
     lost_at_cast: Trigger::Action(&[&OVERFLOWING_RADIANCE]),
     ..BUFF
 };
 static INCARNATION: Effect = Effect {
     name: "Jinhsi: Incarnation",
     rows: rows(&[buff(1304001002), buff(1304110001)]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1304.lasts(1304001002),
     lost_with_it: &[&INCARNATION_NEXT[0], &INCARNATION_NEXT[1], &INCARNATION_NEXT[2]],
     ..BUFF
 };
 static ORDINATION_GLOW: Effect = Effect {
     name: "Jinhsi: Ordination Glow",
     rows: rows(&[buff(1304001004)]),
-    duration: Duration::Frames(60 * 5),
+    duration: B1304.lasts(1304001004),
     lost_at_cast: EPIPHANY,
     ..BUFF
 };
@@ -82,7 +83,7 @@ static DC: Action = Action {
     ..ACTION
 };
 
-static SKILL_CD: Cooldown = Cooldown { frames: 60 * 3, ..COOLDOWN };
+static SKILL_CD: Cooldown = K1304.cooldown(1304200);
 static TRAILING_LIGHTS_OF_EONS: Action = Action {
     label: "Trailing Lights of Eons",
     plays: &[play(M1304, "1304200 AM_Skill01_1")],
@@ -173,7 +174,7 @@ static CRESCENT_DIVINITY: Action = Action {
     plays: &[play(M1304, "1304110 AM_Skill03")],
     input_priority: 1,
     holds: &[&INCARNATION],
-    cooldown: Some(60 * 10),
+    cooldown: Some(K1304.cooldown(1304110).frames),
     shared_cooldown: Some(&SKILL_CD),
     ..ACTION
 };
@@ -190,7 +191,7 @@ const ILLUMINOUS_EPIPHANY_DEF: Action = Action {
 static ILLUMINOUS_EPIPHANY: Action = ILLUMINOUS_EPIPHANY_DEF;
 static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
     input_priority: 2,
-    cooldown: Some(60 * 25),
+    cooldown: Some(B1304.cooldown(1304310001)),
     effect: Effect {
         on_cast: Some(release_incandescence),
         at_cast: &[Change { gives: &[own(&UNISON)], ..CHANGE }],
@@ -239,7 +240,7 @@ static TEMPORAL_BENDER_UNISON: Action = Action {
 static TEMPORAL_BENDER: Effect = Effect {
     name: "Jinhsi: Temporal Bender",
     rows: rows(&[buff(1304710003)]),
-    duration: Duration::Frames(60 * 20),
+    duration: B1304.lasts(1304710003),
     ..BUFF
 };
 
@@ -359,7 +360,7 @@ static INHERENT_2: Effect = Effect {
 static HERALD_OF_REVIVAL: Effect = Effect {
     name: "Jinhsi S1: Herald of Revival",
     rows: rows(&[buff(1304900101), buff(1304900102)]),
-    duration: Duration::Frames(60 * 6),
+    duration: B1304.lasts(1304900101),
     when: EPIPHANY,
     lost_at_end: EPIPHANY,
     ..B1304.buff(1304900102)

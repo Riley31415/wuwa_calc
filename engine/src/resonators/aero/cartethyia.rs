@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1409;
+use crate::cooldowns::K1409;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FLEURDELYS, FLEURDELYS_MAINSLOT, WINDWARD};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -35,14 +36,14 @@ const TAKES_DISCORD: &[Change] = &[Change { takes: &[own(&SWORD_OF_DISCORD)], ..
 static MANIFEST: Effect = Effect {
     name: "Cartethyia: Manifest",
     rows: rows(&[buff(1409001004)]),
-    duration: Duration::Frames(60 * 12),
+    duration: B1409.lasts(1409001004),
     lost_with_it: &[&MAY_TEMPEST_READY, &HEART_OF_VIRTUE, &MANDATE_OF_DIVINITY, &POWER_OF_DISCORD],
     ..BUFF
 };
 static MAY_TEMPEST_READY: Effect = Effect {
     name: "Fleurdelys: May Tempest Break the Tides Ready",
     rows: rows(&[skill(1409253)]),
-    duration: Duration::Frames(60 * 8),
+    duration: Duration::Frames(K1409.stays_open(1409253)),
     lost_at_cast: Trigger::Action(&[&MAY_TEMPEST]),
     lost_on_swap: true,
     ..BUFF
@@ -567,7 +568,7 @@ static S6: Effect = Effect {
 static STORMS_WAKE: Effect = Effect {
     name: "Cartethyia S6: Freedom Found in Storm's Wake",
     rows: rows(&[buff(1409406011), buff(1409406013)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1409.lasts(1409406011),
     every_hit: Some(|f| {
         if f.applied_by(&EROSION, f.active) > 0 && f.enemy_stacks(&EROSION) >= f.enemy_max(&EROSION) {
             queue_erosion(f);

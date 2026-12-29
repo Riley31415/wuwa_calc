@@ -306,7 +306,7 @@ static S3: Effect = Effect {
 static WONDERS_GATHER: Effect = Effect {
     name: "Roccia S4: When Wonders Gather in the Box",
     rows: rows(&[buff(1606010410), sequence(4)]),
-    duration: Duration::Frames(60 * 12),
+    duration: B1606.lasts(1606010410),
     stats: &[B1606.line(sequence(4))],
     when: Trigger::Any(&[ANY_REAL_FANTASY, Trigger::Action(&[&RECREATION_BOUNCE, &RECREATION_LANDING])]),
     ..BUFF

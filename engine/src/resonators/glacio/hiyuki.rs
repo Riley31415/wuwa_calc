@@ -1,4 +1,5 @@
 use crate::buffs::B1108;
+use crate::cooldowns::K1108;
 use crate::echoes::lahairoi::{QUIET_SNOWFALL, VOIDBORNE_CONSTRUCT, VOIDBORNE_CONSTRUCT_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -209,7 +210,7 @@ static FROSTBLIGHT: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&FROSTBLIGHT_ENHANCED)], ..CHANGE }], ..BUFF },
     ..PRESENT
 };
-static FORECLAIMED_SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 12, charges: 2, ..COOLDOWN };
+static FORECLAIMED_SKILL_COOLDOWN: Cooldown = K1108.cooldown(1108111);
 const FORECLAIMED_SKILL: Action =
     Action { holds: &[&FORECLAIMED_SELF], shared_cooldown: Some(&FORECLAIMED_SKILL_COOLDOWN), ..ACTION };
 static JADE_CLEAVE: Action = Action {
@@ -260,7 +261,7 @@ const BLADE_LIBERATION_DEF: Action = Action {
     },
     ..ACTION
 };
-static BLADE_LIBERATION_COOLDOWN: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
+static BLADE_LIBERATION_COOLDOWN: Cooldown = K1108.cooldown(1108131);
 static BLADE_LIBERATION: Action = Action { input: Input::Liberation, ..BLADE_LIBERATION_DEF };
 static BLADE_LIBERATION_HOLD: Action = Action { input: Input::LiberationHold, ..BLADE_LIBERATION_DEF };
 

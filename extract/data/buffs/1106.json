@@ -35,7 +35,7 @@
   "1106100154": {"stats": [], "seconds": 1},
   "1106100155": {"stats": [], "seconds": 1},
   "1106100200": {"stats": [], "lostOnSwap": true},
-  "1106100201": {"stats": []},
+  "1106100201": {"stats": [], "period": 0.1, "ticksAtOnce": true},
   "1106100300": {"stats": [], "seconds": 0.3},
   "1106100310": {"stats": [], "stacks": 4},
   "1106100311": {"stats": [], "stacks": 3},
@@ -55,13 +55,13 @@
   "1106999104": {"stats": [], "seconds": 15},
   "1106999112": {"stats": []},
   "1106999201": {"stats": [["DmgBonus", 75]]},
-  "1106999202": {"stats": []},
-  "1106999302": {"stats": []},
+  "1106999202": {"stats": [], "period": 8, "ticksAtOnce": true},
+  "1106999302": {"stats": [], "period": 0.1, "ticksAtOnce": true},
   "1106999303": {"stats": []},
   "1106999304": {"stats": [["BonusAtk", 40]], "seconds": 10},
-  "1106999401": {"stats": []},
-  "1106999402": {"stats": []},
+  "1106999401": {"stats": [], "cooldown": 0.5},
+  "1106999402": {"stats": [], "cooldown": 0.5},
   "1106999403": {"stats": []},
   "1106999502": {"stats": [["DefIgnore", 50]]},
-  "1106999503": {"stats": []}
+  "1106999503": {"stats": [], "cooldown": 0.5}
 }

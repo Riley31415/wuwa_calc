@@ -145,14 +145,14 @@ static BLIGHT_RAIN: Effect = Effect {
     name: "Suoming: Blight Rain, Miasmic Thunder",
     rows: rows(&[buff(1312006011)]),
     max_stacks: 6,
-    duration: Duration::Frames(60 * 8),
+    duration: B1312.lasts(1312006011),
     every_hit: Some(|f| answer_field(f, &RAIN_ANSWERS, &[&THUNDER_CREST])),
     lost_with_it: &[&RAIN_ANSWERS],
     ..BUFF
 };
 static RAIN_ANSWERS: Effect = Effect {
     rows: rows(&[buff(1312006013)]),
-    ..answering(&SUOMING_RESONATOR, &THUNDER_CREST, |f| f.remove_on(f.team(), &BLIGHT_RAIN, 1))
+    ..answering(B1312, 1312006013, &SUOMING_RESONATOR, &THUNDER_CREST, |f| f.remove_on(f.team(), &BLIGHT_RAIN, 1))
 };
 
 fn enter_deep_mind(f: &mut Fight) {
@@ -302,10 +302,10 @@ static SEAL_MASTER: Effect = Effect {
 static ALIGNED_SEALS: Effect = Effect {
     name: "Suoming: Aligned Seals",
     rows: rows(&[buff(1312010022)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1312.lasts(1312010022),
     ..BUFF
 };
-static SEAL_LOCK: Effect = Effect { rows: rows(&[buff(1312010027)]), duration: Duration::Frames(60 * 8), ..BUFF };
+static SEAL_LOCK: Effect = Effect { rows: rows(&[buff(1312010027)]), duration: B1312.lasts(1312010027), ..BUFF };
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Sunken Seal, Forged Lock",
     rows: rows(&[buff(1312010022), buff(1312010027)]),

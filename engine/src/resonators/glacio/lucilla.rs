@@ -1,4 +1,5 @@
 use crate::buffs::B1109;
+use crate::cooldowns::K1109;
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT,
     MOONLIT_CLOUDS, REJUVENATING_GLOW,
@@ -84,7 +85,7 @@ static MA: Action = Action {
 static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
 static DC: Action = Action { label: "Snapshot", plays: &[play(M1109, "1109501 AM_Attack02_LimitDodge")], ..ACTION };
 
-static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 16, ..COOLDOWN };
+static SKILL_COOLDOWN: Cooldown = K1109.cooldown(1109201);
 const RESONANCE_SKILL: Action = Action { lacks: &[&REMINISCENCE], shared_cooldown: Some(&SKILL_COOLDOWN), ..ACTION };
 static COMPENSATE: Action = Action {
     label: "Compensate",
@@ -211,7 +212,7 @@ static SLOW_MOTION_ECHO: Effect = Effect { name: "Inherent: Slow Motion (echo)",
 static SLOW_MOTION_CHAFE: Effect = Effect {
     name: "Inherent: Slow Motion (chafe)",
     rows: rows(&[buff(1109502009), buff(1109502010)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1109.lasts(1109502010),
     ..B1109.buff(1109502009)
 };
 const AT_SPOTLIGHT: Trigger = Trigger::Action(&[&SPOTLIGHT]);
@@ -228,7 +229,7 @@ static ZOOM: Effect = Effect {
     name: "Lucilla: Zoom",
     rows: rows(&[buff(1109501014), buff(1109501015)]),
     max_stacks: 4,
-    duration: Duration::Frames(60 * 30),
+    duration: B1109.lasts(1109501014),
     stats: &[B1109.line(1109501007)],
     per_stack: true,
     when: Trigger::Active,
@@ -238,7 +239,7 @@ static FILM_ROLL: Effect = Effect {
     name: "Lucilla: Film Roll",
     rows: rows(&[buff(1109502026), buff(1109502032), passive(1109502028)]),
     max_stacks: 10,
-    duration: Duration::Frames(60 * 30),
+    duration: B1109.lasts(1109502026),
     on_hit: Some(|f| {
         if f.is_active() && f.active != f.member_of(&LUCILLA_RESONATOR) && f.applied(&CHAFE) > 0 && f.stacks > 0 {
             f.remove_on(f.team(), &FILM_ROLL, 1);
@@ -259,7 +260,7 @@ static INHERENT_2: Effect = Effect {
 static CLEAR_AS_DAY_BUFF: Effect = Effect {
     name: "Lucilla: Clear As Day",
     rows: rows(&[buff(1109502007), buff(1109501008)]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1109.lasts(1109502007),
     pays: &[
         Pay { when: IN_CHAFE, stats: &[B1109.line(1109502007)], ..PAY },
         Pay { when: Trigger::Not(&IN_CHAFE), stats: &[B1109.line(1109501008)], ..PAY },
@@ -270,7 +271,7 @@ static MONTAGE_ECHO: Effect = Effect { name: "Lucilla: Outro (echo)", ..B1109.bu
 static MONTAGE_CHAFE: Effect = Effect {
     name: "Lucilla: Outro (chafe)",
     rows: rows(&[buff(2002204404), buff(2002204409)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1109.lasts(2002204409),
     stats: &[B1109.line(2002204404)],
     ..BUFF
 };
@@ -299,7 +300,7 @@ static S2: Effect = Effect {
 static SLUMBERING_CHAFE: Effect = Effect {
     name: "Lucilla S2: Slumbering Moonlight (chafe)",
     rows: rows(&[buff(1109600206), buff(1109600207), buff(1109600210)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1109.lasts(1109600207),
     stats: &[B1109.line(1109600206)],
     ..BUFF
 };

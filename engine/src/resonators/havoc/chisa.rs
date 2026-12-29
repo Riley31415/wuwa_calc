@@ -322,7 +322,7 @@ const BLITZ_CHAIN: Trigger = Trigger::Action(&[
 static WOVEN_MYRIAD_CONVERGENCE: Effect = Effect {
     name: "Chisa: Woven Myriad - Convergence",
     rows: rows(&[buff(1508970001)]),
-    duration: Duration::Frames(60 * 15),
+    duration: B1508.lasts(1508970001),
     stats: &[(MulMv, 120.0, ANY)],
     when: BLITZ_CHAIN,
     lost_at_end: Trigger::Action(&[&ERADICATION]),
@@ -351,7 +351,7 @@ static UNSEEN_SNARE: Effect = Effect {
         let finality = if f.enemy_stacks(&SNARE_FINALITY) > 0 { " - Finality" } else { "" };
         format!("Chisa: Unseen Snare{finality}")
     }),
-    duration: Duration::Frames(60 * 30),
+    duration: B1508.lasts(1508300100),
     // The Bane counts as Chisa's, not the hitter's: it takes this marker's source.
     on_hit: Some(|f| {
         if f.is_type(STATUS) || f.hit().is_some_and(|hit| hit.mv == 0.0) {
@@ -371,7 +371,7 @@ static UNSEEN_SNARE: Effect = Effect {
 static RESONANT_THREAD_OF_CLOSURE: Effect = Effect {
     name: "Chisa: Outro",
     rows: rows(&[buff(2002203612), buff(2002203613), buff(2002203614)]),
-    duration: Duration::Frames(60 * 20),
+    duration: B1508.lasts(2002203612),
     every_hit: Some(|f| {
         for member in 0..f.team() {
             if NEGATIVE_STATUSES.iter().any(|status| f.applied_by(status, member) > 0) {
@@ -387,7 +387,7 @@ static RESONANT_THREAD_OF_CLOSURE: Effect = Effect {
 static CLOSURE_CAPS: Effect = Effect {
     name: "Chisa: Outro (Negative Status caps)",
     rows: rows(&[buff(2002203611)]),
-    duration: Duration::Frames(60 * 15),
+    duration: B1508.lasts(2002203611),
     ..BUFF
 };
 const WEB_BONUS: &[StatLine] = &[
@@ -401,7 +401,7 @@ const WEB_BONUS: &[StatLine] = &[
 static THREAD_OF_BANE: Effect = Effect {
     name: "Chisa: Thread of Bane",
     rows: rows(&[buff(1508970004)]),
-    duration: Duration::Frames(60 * 15),
+    duration: B1508.lasts(1508970004),
     pays: &[
         Pay { when: Trigger::Enemy(&UNSEEN_SNARE), stats: &[B1508.line(1508970005)], ..PAY },
         Pay { when: Trigger::Team(&WEB_OF_BONDS), stats: WEB_BONUS, ..PAY },

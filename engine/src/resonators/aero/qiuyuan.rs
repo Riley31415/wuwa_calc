@@ -1,4 +1,5 @@
 use crate::buffs::B1411;
+use crate::cooldowns::K1411;
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT,
     MOONLIT_CLOUDS, REJUVENATING_GLOW, SIERRA_GALE,
@@ -15,7 +16,7 @@ use crate::weapons::sword::EMERALD_SENTENCE;
 static INKSPLASH_OF_MIND: Effect = Effect {
     name: "Qiuyuan: Inksplash of Mind",
     rows: rows(&[buff(1411800001)]),
-    duration: Duration::Frames(60 * 8),
+    duration: B1411.lasts(1411800001),
     lost_at_cast: Trigger::Action(&[&TO_SACRIFICE]),
     ..BUFF
 };
@@ -85,7 +86,7 @@ static EBA4: Action = Action {
     ..THUS_SPOKE
 };
 
-static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 14, ..COOLDOWN };
+static SKILL_COOLDOWN: Cooldown = K1411.cooldown(1411200);
 static THROUGH_THE_GROVES: Action = Action {
     label: "Through the Groves",
     plays: &[play(M1411, "1411200 AM_Skill04")],
@@ -101,7 +102,7 @@ static UNDAUNTED_WAYFARER: Action = Action {
 static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     label: "Straw Cape in Drizzly Rain (S3)",
     plays: &[play(M1411, "1411280 AM_EX_Skill01_Qianghua")],
-    cooldown: Some(60 * 20),
+    cooldown: Some(B1411.frames(1411932014)),
     input_priority: 1,
     needs: &[Need::Least(Concerto, 10000.0)],
     holds: &[&S3],
@@ -193,7 +194,7 @@ static BAMBOOS_SHADE: Effect = Effect {
 static QUIETUDE_WITHIN: Effect = Effect {
     name: "Inherent: Quietude Within",
     rows: rows(&[buff(1411800102), buff(1411800100), buff(1411800101)]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1411.lasts(1411800102),
     stats: &[B1411.line(1411800100)],
     when: Trigger::Action(BLADES),
     at_hit: &[Change { when: Trigger::Action(&[&TO_SACRIFICE]), gains: &[(Concerto, 3000.0)], ..CHANGE }],

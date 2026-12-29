@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1308;
+use crate::cooldowns::{K1308, P1308};
 use crate::echoes::echo::INSTA_SUMMON;
 use crate::echoes::jinzhou::*;
 use crate::echoes::lahairoi::{
@@ -109,7 +110,7 @@ static GMA: Action = Action {
     ..GUTS_BASIC
 };
 
-static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60, ..COOLDOWN };
+static SKILL_COOLDOWN: Cooldown = K1308.cooldown(1308121);
 static BIG_BOOMIN_TIME: Action = Action {
     label: "It's Big Boomin' Time!",
     plays: &[play(M1308, "1308121 AM_Skill02")],
@@ -126,7 +127,9 @@ static COME_N_GET_ME: Action = Action {
     ..IN_GUTS
 };
 
-const HACK_COOLDOWN: Effect = Effect { duration: Duration::Frames(60 * 3), ..BUFF };
+const fn hack_cooldown(rows: Rows) -> Effect {
+    Effect { rows, duration: Duration::Frames(P1308.cooldown_of(rows)), ..BUFF }
+}
 fn hack_every_3s(f: &mut Fight, cooldown: E) {
     if !f.is_held(cooldown) {
         f.apply(cooldown, 1);
@@ -137,7 +140,7 @@ const FULL_FORTE: Action =
     Action { node: Node::Forte, input_priority: 1, needs: &[Need::Least(Forte1, 12000.0)], ..REBECCA_ACTION };
 const FORTY_HOT_HAND: &[(Kind, f64)] = &[(Forte2, 40.0)];
 static RAT_TAT_TAT_COOLDOWN: Effect =
-    Effect { name: "Rebecca: Rat-tat-tat! (Hack cooldown)", rows: rows(&[passive(1308700017)]), ..HACK_COOLDOWN };
+    Effect { name: "Rebecca: Rat-tat-tat! (Hack cooldown)", ..hack_cooldown(rows(&[passive(1308700017)])) };
 static RAT_TAT_TAT: Action = Action {
     label: "Rat-tat-tat!: Huntress",
     plays: &[play(M1308, "1308112 AM_Attack_Hold_S_Ex")],
@@ -152,7 +155,7 @@ static RAT_TAT_TAT: Action = Action {
     ..FULL_FORTE
 };
 static BANG_BANG_BANG_COOLDOWN: Effect =
-    Effect { name: "Rebecca: Bang-bang-bang! (Hack cooldown)", rows: rows(&[passive(1308700018)]), ..HACK_COOLDOWN };
+    Effect { name: "Rebecca: Bang-bang-bang! (Hack cooldown)", ..hack_cooldown(rows(&[passive(1308700018)])) };
 static BANG_BANG_BANG: Action = Action {
     label: "Bang-bang-bang!: Guts",
     plays: &[play(M1308, "1308012 AM_Attack_Hold_M_Ex")],
@@ -229,7 +232,7 @@ static VOLLEY3: Action = Action {
     ..volley(109)
 };
 static BOOM_COOLDOWN: Effect =
-    Effect { name: "Rebecca: BOOM! Fireworks! (Hack cooldown)", rows: rows(&[passive(1308700019)]), ..HACK_COOLDOWN };
+    Effect { name: "Rebecca: BOOM! Fireworks! (Hack cooldown)", ..hack_cooldown(rows(&[passive(1308700019)])) };
 const BOOM_DEF: Action = Action {
     label: "BOOM! Fireworks!",
     plays: &[play(M1308, "1308302 AM_BurstAttack_Ex")],
@@ -244,8 +247,7 @@ static BOOM_EARLY: Action = Action { input: Input::LiberationHold, form_of: Some
 static INTRO_COOLDOWN: Cooldown = Cooldown { frames: 60 * 24, ..COOLDOWN };
 static YO_COOLDOWN: Effect = Effect {
     name: "Rebecca: Yo, It's Big Boomin' Time! (Hack cooldown)",
-    rows: rows(&[passive(1308700016)]),
-    ..HACK_COOLDOWN
+    ..hack_cooldown(rows(&[passive(1308700016)]))
 };
 static YO_BIG_BOOMIN_TIME: Action = Action {
     label: "Yo, It's Big Boomin' Time!",
@@ -257,8 +259,7 @@ static YO_BIG_BOOMIN_TIME: Action = Action {
 };
 static HEY_COOLDOWN: Effect = Effect {
     name: "Rebecca: Hey, Leadhead, Come 'n' Get Me! (Hack cooldown)",
-    rows: rows(&[passive(1308700015)]),
-    ..HACK_COOLDOWN
+    ..hack_cooldown(rows(&[passive(1308700015)]))
 };
 static HEY_LEADHEAD: Action = Action {
     label: "Hey, Leadhead, Come 'n' Get Me!",
@@ -279,7 +280,7 @@ static STREET_SMARTS: Effect = Effect {
     name: "Rebecca S1: Street Smarts",
     rows: rows(&[buff(1308403001)]),
     max_stacks: 3,
-    duration: Duration::Frames(60 * 12),
+    duration: B1308.lasts(1308403001),
     ..BUFF
 };
 const TACTICAL_DODGE: Action = Action {
@@ -393,7 +394,7 @@ static EDGERUNNER_BONDS: Effect = Effect {
         ..CHANGE
     }],
     tick: Some(Tick {
-        every: Every::By(|f| if f.stacks_of(&OVERLIMIT) >= 70 { 0 } else { 12 }),
+        every: Every::By(|f| if f.stacks_of(&OVERLIMIT) >= 70 { 0 } else { const { B1308.period(2002204609) } }),
         fire: Fire::Now(|f| f.apply(&OVERLIMIT, 1)),
         ..TICK
     }),
@@ -403,7 +404,7 @@ static EDGERUNNER_BONDS: Effect = Effect {
 static OVERLIMIT: Effect = Effect { name: "Rebecca: Outro - Overlimit", lost_on_swap: true, ..B1308.buff(2002204606) };
 
 static MELTDOWN_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1308700012)]), duration: Duration::Frames(60 * 8), ..BUFF };
+    Effect { rows: rows(&[buff(1308700012)]), duration: B1308.lasts(1308700012), ..BUFF };
 static MELTDOWN: Action = Action {
     label: "Meltdown",
     input: Input::None,

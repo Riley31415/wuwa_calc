@@ -1,4 +1,5 @@
 use crate::buffs::B1407;
+use crate::cooldowns::K1407;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FLEURDELYS, FLEURDELYS_MAINSLOT, GUSTS_OF_WELKIN, NM_KELPIE_MAINSLOT};
@@ -115,7 +116,7 @@ static DC: Action = Action {
     ..CIACCONA_ACTION
 };
 
-static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 10, charges: 1, upgrade: Some((&S3, 60 * 10, 2)) };
+static SKILL_COOLDOWN: Cooldown = Cooldown { upgrade: K1407.upgrade(&S3, 1407104), ..K1407.cooldown(1407101) };
 static HARMONIC_ALLEGRO: Action = Action {
     label: "Harmonic Allegro",
     plays: &[play(M1407, "1407101 AM_Skill01")],
@@ -232,7 +233,7 @@ static RECITAL: Effect = Effect {
 static WINDCALLING_TUNE: Effect = Effect {
     name: "Ciaccona: Outro",
     rows: rows(&[buff(1407000111), buff(1407000113)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1407.lasts(1407000111),
     stats: &[B1407.line(1407000113)],
     ..BUFF
 };

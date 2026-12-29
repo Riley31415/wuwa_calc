@@ -20,7 +20,7 @@ const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION }
 static MIRAGE: Effect = Effect {
     name: "Cantarella: Mirage",
     rows: rows(&[buff(1607301011)]),
-    duration: Duration::Frames(60 * 8),
+    duration: B1607.lasts(1607301011),
     after_hit: &[Change { when: Trigger::If(|f| f.forte(1) <= 0.0), takes: &[own(&MIRAGE)], ..CHANGE }],
     lost_with_it: &[&STING_NEXT[0], &STING_NEXT[1]],
     ..BUFF
@@ -173,17 +173,17 @@ static DIFFUSION: Effect = Effect {
     name: "Cantarella: Diffusion",
     rows: rows(&[buff(1607301302), buff(1607301308)]),
     max_stacks: 26,
-    duration: Duration::Frames(60 * 30),
+    duration: B1607.lasts(1607301302),
     every_hit: Some(|f| answer_field(f, &DIFFUSION_ANSWERS, &[&DIFFUSION_TICK])),
     lost_with_it: &[&DIFFUSION_ANSWERS],
     ..BUFF
 };
 static DIFFUSION_ANSWERS: Effect = Effect {
     rows: rows(&[buff(1607301304), passive(1607301301)]),
-    ..answering(&CANTARELLA_RESONATOR, &DIFFUSION_TICK, |f| f.remove_on(f.team(), &DIFFUSION, 1))
+    ..answering(B1607, 1607301304, &CANTARELLA_RESONATOR, &DIFFUSION_TICK, |f| f.remove_on(f.team(), &DIFFUSION, 1))
 };
 
-static REBIRTH_CD: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
+static REBIRTH_CD: Cooldown = Cooldown { frames: B1607.frames(1607510004), ..COOLDOWN };
 const RIPPLE_DEF: Action =
     Action { label: "Ripple", plays: &[play(M1607, "1607401 AM_SkillQTE")], lacks: &[&MIRAGE], ..KIT_ACTION };
 static RIPPLE: Action = RIPPLE_DEF;
@@ -267,7 +267,7 @@ static ABYSSAL_REBIRTH: Effect = Effect {
     name: "Cantarella: Abyssal Rebirth",
     rows: rows(&[buff(1607510004), passive(1607510004)]),
     max_stacks: 6,
-    duration: Duration::Frames(60 * 25),
+    duration: B1607.lasts(1607510004),
     every_cast: Some(|f| {
         if !f.casting(Cast::Echo) || f.stacks <= 0 || !f.first_echo(&REBIRTH_ECHOES) {
             return;

@@ -37,7 +37,7 @@
   "1105040001": {"stats": [], "seconds": 30},
   "1105040011": {"stats": [], "seconds": 30, "stacks": 21},
   "1105040012": {"stats": [], "seconds": 0.2},
-  "1105040013": {"stats": [], "seconds": 3},
+  "1105040013": {"stats": [], "seconds": 3, "period": 1, "ticksAtOnce": true},
   "1105040014": {"stats": [], "seconds": 30, "stacks": 27},
   "1105040015": {"stats": [], "seconds": 30},
   "1105040020": {"stats": [], "seconds": 30, "stacks": 30},

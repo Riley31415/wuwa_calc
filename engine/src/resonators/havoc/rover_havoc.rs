@@ -1,4 +1,5 @@
 use crate::buffs::B1604;
+use crate::cooldowns::K1604;
 use crate::echoes::jinzhou::{HAVOC_ECLIPSE, NM_CROWNLESS, NM_CROWNLESS_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -13,17 +14,15 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 static DARK_SURGE: Effect = Effect {
     name: "Havoc Rover: Dark Surge",
     rows: rows(&[buff(1604001004), buff(1604001013)]),
-    duration: Duration::Frames(60 * 50),
+    duration: B1604.lasts(1604001004),
     tick: Some(Tick {
-        every: Every::Frames(12),
-        first: Some(2.0),
         fire: Fire::Now(|f| {
             f.gain(&[(Forte1, -2.0)]);
             if f.forte(1) <= 0.0 {
                 f.revoke(&DARK_SURGE);
             }
         }),
-        ..TICK
+        ..B1604.ticks(1604001004)
     }),
     ..BUFF
 };
@@ -123,7 +122,7 @@ static THWACKBLADE: Action = Action {
     ..UMBRA
 };
 
-static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 12, ..COOLDOWN };
+static SKILL_COOLDOWN: Cooldown = K1604.cooldown(1604101);
 static WINGBLADE: Action = Action {
     label: "Wingblade",
     plays: &[play(M1604, "1604101 AM_Skill02")],
@@ -166,7 +165,7 @@ static SOUNDWEAVER: Action = Action {
 static INHERENT_1: Effect =
     Effect { name: "Inherent: Metamorph", when: Trigger::Held(&DARK_SURGE), ..B1604.buff(1604002001).worn() };
 static BLEAK_CRESCENDO_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1604003000)]), duration: Duration::Frames(60), ..BUFF };
+    Effect { rows: rows(&[buff(1604003000)]), duration: Duration::Frames(B1604.cooldown(1604003000)), ..BUFF };
 const BASIC_LANDS: Trigger =
     Trigger::All(&[Trigger::Cast(&[Cast::Basic]), Trigger::Not(&Trigger::Held(&BLEAK_CRESCENDO_COOLDOWN))]);
 static INHERENT_2: Effect = Effect {

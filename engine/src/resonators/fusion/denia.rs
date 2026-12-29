@@ -1,4 +1,5 @@
 use crate::buffs::B1211;
+use crate::cooldowns::{K1211, P1211};
 use crate::echoes::lahairoi::*;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{CLAWPRINT, LIONESS_OF_GLORY, LIONESS_OF_GLORY_MAINSLOT};
@@ -69,7 +70,7 @@ static DARK_CORE: Effect = Effect {
 const LAST_HIT: Trigger = Trigger::If(Fight::last_hit);
 
 const fn lay_gap(name: &'static str, rows: Rows) -> Effect {
-    Effect { name, rows, duration: Duration::Frames(60 * 2), ..BUFF }
+    Effect { name, rows, duration: Duration::Frames(P1211.cooldown_of(rows)), ..BUFF }
 }
 fn lay_every_2s(f: &mut Fight, gap: E, n: i32) {
     if f.is_held(gap) {
@@ -260,7 +261,7 @@ static PHANTOM_BUBBLE: Action = Action {
     input_priority: 2,
     ..IN_STAGECRAFT
 };
-static BECKON_CD: Cooldown = Cooldown { frames: 60 * 4, ..COOLDOWN };
+static BECKON_CD: Cooldown = K1211.cooldown(1211045);
 static BECKON: Action = Action {
     label: "Beckon",
     plays: &[play(M1211, "1211045 AM_Skill_02_Start")],
@@ -419,7 +420,7 @@ static OFFTUNE_SURGE: Effect = Effect {
 static ENTROPY_BREAKDOWN: Effect = Effect {
     name: "Entropy Shift: Breakdown Form",
     rows: rows(&[buff(1211100011)]),
-    duration: Duration::Frames(726),
+    duration: B1211.lasts(1211100011),
     stats: &[B1211.line(1211100011)],
     on_cast: Some(|f| {
         let ends = f.runs(&FINAL_ACT_BREAKDOWN);
@@ -435,17 +436,15 @@ static ENTROPY_BREAKDOWN: Effect = Effect {
 static ENTROPY_STAGECRAFT: Effect = Effect {
     name: "Entropy Shift: Stagecraft Form",
     rows: rows(&[buff(1211400001), buff(1211400004)]),
-    duration: Duration::Frames(1806),
+    duration: B1211.lasts(1211400001),
     tick: Some(Tick {
-        every: Every::Frames(60),
-        first: Some(1.2),
         fire: Fire::Now(|f| {
             f.gain(&[(Forte1, 1.0)]);
             if f.is_held(&S3) {
                 f.as_gear(&S3, |f| f.gain(&[(Forte1, 3.0)]));
             }
         }),
-        ..TICK
+        ..B1211.ticks(1211400001)
     }),
     ..BUFF
 };
@@ -457,9 +456,9 @@ static DARK_CORE_REGEN: Effect = Effect {
             if !f.is_held(&ENTROPY_BREAKDOWN) && !f.is_held(&ENTROPY_STAGECRAFT) {
                 0
             } else if f.is_held(&S3) {
-                60 * 6
+                const { B1211.period(1211300002) }
             } else {
-                60 * 12
+                const { B1211.period(1211300001) }
             }
         }),
         fire: Fire::Now(|f| {
@@ -513,14 +512,14 @@ static ETCHED_COLORS_STRAIN: Effect = Effect {
 static UNFINISHED_LIES_BURST: Effect = Effect {
     name: "Denia: Outro (burst)",
     rows: rows(&[buff(2002204203), buff(2002204212), bullet(1211991013)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1211.lasts(2002204212),
     stats: &[B1211.line(2002204203)],
     ..BUFF
 };
 static UNFINISHED_LIES_STRAIN: Effect = Effect {
     name: "Denia: Outro (strain)",
     rows: rows(&[buff(2002204204), buff(2002204205), buff(2002204206)]),
-    duration: Duration::Frames(60 * 16),
+    duration: B1211.lasts(2002204204),
     pays: &[
         Pay { when: Trigger::Not(&Trigger::Held(&UNFINISHED_LIES_SHIFTING)), stats: &[B1211.line(2002204204)], ..PAY },
         Pay { when: Trigger::Held(&UNFINISHED_LIES_SHIFTING), stats: &[B1211.line(2002204205)], ..PAY },
@@ -537,7 +536,7 @@ static UNFINISHED_LIES_STRAIN: Effect = Effect {
 static UNFINISHED_LIES_SHIFTING: Effect = Effect {
     name: "Denia: Outro (shifting)",
     rows: rows(&[buff(2002204207)]),
-    duration: Duration::Frames(60 * 16),
+    duration: B1211.lasts(2002204207),
     lost_on_swap: true,
     ..BUFF
 };
@@ -573,7 +572,7 @@ static DEGENERATE_VOIDMATTER: Effect = Effect {
     name: "Denia S2: Degenerate Voidmatter",
     rows: rows(&[buff(1211702207)]),
     max_stacks: 10,
-    duration: Duration::Frames(60 * 15),
+    duration: B1211.lasts(1211702207),
     stats: &[B1211.line(1211702207)],
     per_stack: true,
     ..BUFF
@@ -639,7 +638,7 @@ static S6: Effect = Effect {
     ..PIECE
 };
 static S6_STRAIN_GAP: Effect =
-    Effect { rows: rows(&[passive(1211702605)]), duration: Duration::Frames(60 * 3), ..BUFF };
+    Effect { rows: rows(&[passive(1211702605)]), duration: Duration::Frames(P1211.cooldown(1211702605)), ..BUFF };
 // At the hit, ahead of the break converting Shifting: the game checks the target as the hit found it
 static S6_STRAIN: Effect = Effect {
     rows: rows(&[passive(1211702605)]),

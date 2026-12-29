@@ -157,7 +157,7 @@ static ARBOREAL_FLOURISH: Action = Action {
 static PHOTOSYNTHESIS_MARK: Effect = Effect {
     name: "Verina: Photosynthesis Mark",
     rows: rows(&[buff(1503031001)]),
-    duration: Duration::Frames(60 * 12),
+    duration: B1503.lasts(1503031001),
     every_hit: Some(|f| {
         if deals(f) && !f.is_type(STATUS) && once_a_second(f) {
             f.queue_on_applier(f.effect, &PHOTOSYNTHESIS_TICK);

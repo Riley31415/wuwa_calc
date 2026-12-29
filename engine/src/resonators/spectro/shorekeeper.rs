@@ -15,8 +15,8 @@ use crate::weapons::standard::VARIATION;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static REALM_LIFE: Effect = Effect { rows: rows(&[buff(1505402004)]), duration: Duration::Frames(60 * 30), ..BUFF };
-static REALM_LIFE_S1: Effect = Effect { rows: rows(&[buff(1505402044)]), duration: Duration::Frames(60 * 40), ..BUFF };
+static REALM_LIFE: Effect = Effect { rows: rows(&[buff(1505402004)]), duration: B1505.lasts(1505402004), ..BUFF };
+static REALM_LIFE_S1: Effect = Effect { rows: rows(&[buff(1505402044)]), duration: B1505.lasts(1505402044), ..BUFF };
 static OUTER_REALM: Effect = Effect { name: "Shorekeeper: Outer Stellarealm", rows: rows(&[buff(1505401001)]), ..BUFF };
 static INNER_REALM: Effect = Effect {
     name: "Shorekeeper: Inner Stellarealm",
@@ -43,8 +43,6 @@ static REALM_HEALS: Effect = Effect {
     name: "Shorekeeper: Stellarealm (heals)",
     rows: rows(&[buff(1505009005)]),
     tick: Some(Tick {
-        every: Every::Frames(60 * 3),
-        first: Some(1.2),
         fire: Fire::Now(|f| {
             if realm_stage(f) == 0 {
                 f.revoke_on(f.team(), &REALM_HEALS);
@@ -53,7 +51,7 @@ static REALM_HEALS: Effect = Effect {
             }
         }),
         owner: Some(&SHOREKEEPER_RESONATOR),
-        ..TICK
+        ..B1505.ticks(1505009005)
     }),
     ..BUFF
 };

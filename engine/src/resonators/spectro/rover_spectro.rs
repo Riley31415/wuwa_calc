@@ -1,4 +1,5 @@
 use crate::buffs::B1502;
+use crate::cooldowns::K1502;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, REJUVENATING_GLOW};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -19,7 +20,7 @@ static RESONANCE_READY: Effect = Effect {
 static AFTERTUNE_READY: Effect = Effect {
     name: "Spectro Rover: Heavy Attack Aftertune Ready",
     rows: rows(&[buff(1502006003)]),
-    duration: Duration::Frames(60),
+    duration: B1502.lasts(1502006003),
     lost_at_cast: Trigger::Action(&[&AFTERTUNE]),
     ..BUFF
 };
@@ -97,7 +98,7 @@ static AFTERTUNE: Action = Action {
     ..BASIC_ATTACK
 };
 
-static SKILL_CD: Cooldown = Cooldown { frames: 60 * 6, ..COOLDOWN };
+static SKILL_CD: Cooldown = K1502.cooldown(1502100);
 static RESONATING_SLASHES: Action = Action {
     label: "Resonating Slashes",
     plays: &[play(M1502, "1502100 AM_Skill01")],

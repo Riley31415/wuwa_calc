@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1511;
+use crate::cooldowns::K1511;
 use crate::echoes::echo::INSTA_SUMMON;
 use crate::echoes::jinzhou::{CELESTIAL_LIGHT, LINGERING_TUNES, MOONLIT_CLOUDS};
 use crate::echoes::lahairoi::{ADAM_SMASHER_MAINSLOT, NEONLIGHT_LEAP, REEL, SHATTERED_DREAMS};
@@ -253,7 +254,7 @@ static PAYLOAD: Action = Action {
     ],
     ..LUCY_ACTION
 };
-static OVERRIDE_COOLDOWN: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
+static OVERRIDE_COOLDOWN: Cooldown = K1511.cooldown(1511400);
 // The Liberation's cooldown is waited out before Deadlock, not inside the Algorithm Compaction it starts.
 const DEADLOCK_TO_OLD_NET: i32 = 315;
 fn too_early_for_old_net(f: &Fight) -> i32 {
@@ -353,7 +354,7 @@ static CRIPPLE_MOVEMENT: Action = Action {
 static CYBERWARE_MALFUNCTION: Effect = Effect {
     name: "Spoofing Program: Cyberware Malfunction",
     rows: rows(&[buff(1511500102)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1511.lasts(1511500102),
     stats: &[B1511.line(1511500102)],
     ..BUFF
 };
@@ -381,13 +382,14 @@ static DIGITAL_HANDSHAKE: Effect = Effect {
     name: "Lucy: Digital Handshake",
     rows: rows(&[buff(1511102000)]),
     tick: Some(Tick {
-        every: Every::By(|f| if f.is_active() && !f.is_held(&ALGORITHM_COMPACTION) { 12 } else { 0 }),
-        first: Some(1.2),
+        every: Every::By(|f| {
+            if f.is_active() && !f.is_held(&ALGORITHM_COMPACTION) { const { B1511.period(1511102000) } } else { 0 }
+        }),
         fire: Fire::Now(|f| {
             f.set_forte(1, f.forte(1) + 60.0);
             shake_hands(f);
         }),
-        ..TICK
+        ..B1511.ticks(1511102000)
     }),
     lost_at_cast: Trigger::Cast(&[Cast::Liberation]),
     on_after_hit: Some(shake_hands),
@@ -414,7 +416,7 @@ static COUNTERMEASURE_HANDOFF: Effect = Effect { name: "Lucy: Outro", ..B1511.bu
 static COUNTERMEASURE_MARKER: Effect = Effect {
     name: "Lucy: Countermeasure Program (team)",
     rows: rows(&[buff(1511910100)]),
-    duration: Duration::Frames(60 * 25),
+    duration: B1511.lasts(1511910100),
     grants: &[Change {
         when: Trigger::All(&[
             Trigger::Applied(&[&HACK_SHIFTING]),
@@ -430,7 +432,7 @@ static COUNTERMEASURE_AMP: Effect = Effect { name: "Lucy: Countermeasure Program
 
 const CRASH: Play = play(M1511, "damage 151107111").apart();
 static DATA_CRASH_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1511600102)]), duration: Duration::Frames(60 * 8), ..BUFF };
+    Effect { rows: rows(&[buff(1511600102)]), duration: B1511.lasts(1511600102), ..BUFF };
 static DATA_CRASH: Action = Action {
     label: "Data Crash",
     input: Input::None,
@@ -514,7 +516,7 @@ static NETWORK_BACKDOOR: Effect = Effect {
     name: "Lucy: Network Backdoor",
     rows: rows(&[buff(1511710003), buff(1511710004), buff(1511710005), buff(1511710006)]),
     max_stacks: 2,
-    duration: Duration::Frames(60 * 120),
+    duration: B1511.lasts(1511710003),
     stats: &[B1511.line(1511710003), (MulMv, 10.0, HACK)],
     per_stack: true,
     pays: &[Pay { when: Trigger::Stacks(2), stats: &[B1511.line(1511710005), (MulMv, 5.0, HACK)], ..PAY }],

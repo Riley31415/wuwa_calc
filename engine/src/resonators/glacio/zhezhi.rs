@@ -175,14 +175,14 @@ static INKLIT_SPIRITS: Effect = Effect {
     name: "Zhezhi: Inklit Spirits",
     rows: rows(&[buff(1105040011), buff(1105040014)]),
     max_stacks: 27,
-    duration: Duration::Frames(60 * 30),
+    duration: B1105.lasts(1105040011),
     every_hit: Some(|f| answer_field(f, &SPIRIT_ANSWERS, &[&INKLIT_SPIRIT, &INKLIT_SPIRIT_S5])),
     lost_with_it: &[&SPIRIT_ANSWERS],
     ..BUFF
 };
 static SPIRIT_ANSWERS: Effect = Effect {
     rows: rows(&[buff(1105040013)]),
-    ..answering(&ZHEZHI_RESONATOR, &INKLIT_SPIRIT, |f| {
+    ..answering(B1105, 1105040013, &ZHEZHI_RESONATOR, &INKLIT_SPIRIT, |f| {
         f.remove_on(f.team(), &INKLIT_SPIRITS, 1);
         let zhezhi = f.member_of(&ZHEZHI_RESONATOR);
         if f.team_stacks(&INKLIT_SPIRITS) % 3 == 0 && f.stacks_on(zhezhi, &S5) > 0 {

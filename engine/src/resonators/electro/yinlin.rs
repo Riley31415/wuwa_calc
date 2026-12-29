@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1302;
+use crate::cooldowns::K1302;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, NM_TEMPEST_MEPHIS, NM_TEMPEST_MEPHIS_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::EMPYREAN_ANTHEM;
@@ -54,7 +55,7 @@ static DC: Action = Action { label: "Zapstring's Dance", plays: &[play(M1302, "1
 static LIGHTNING_EXECUTION_READY: Effect = Effect {
     name: "Yinlin: Lightning Execution Ready",
     rows: rows(&[skill(1302020)]),
-    duration: Duration::Frames(60 * 8),
+    duration: Duration::Frames(K1302.stays_open(1302020)),
     lost_at_cast: Trigger::Action(&[&LIGHTNING_EXECUTION]),
     lost_on_swap: true,
     ..BUFF
@@ -74,7 +75,6 @@ static LIGHTNING_EXECUTION: Action = Action {
     plays: &[play(M1302, "1302021 AM_Skill02")],
     input_priority: 1,
     holds: &[&LIGHTNING_EXECUTION_READY],
-    cooldown: Some(0),
     ..ACTION
 };
 static ELECTROMAGNETIC_BLAST: Action = Action {
@@ -141,12 +141,12 @@ static SINNERS_MARK: Effect = Effect {
 static PUNISHMENT_MARK: Effect = Effect {
     name: "Yinlin: Punishment Mark",
     rows: rows(&[buff(1302101060)]),
-    duration: Duration::Frames(60 * 18),
+    duration: B1302.lasts(1302101060),
     ..BUFF
 };
 static JUDGING: Effect = Effect {
     rows: rows(&[buff(1302101064)]),
-    duration: Duration::Frames(60 * 18),
+    duration: B1302.lasts(1302101064),
     every_hit: Some(|f| {
         if deals(f) && f.enemy_stacks(&PUNISHMENT_MARK) > 0 && once_a_second(f) {
             f.queue(&JUDGMENT_STRIKE);
@@ -158,7 +158,7 @@ static EXECUTION_MODE: Effect = Effect {
     name: "Yinlin: Execution Mode",
     rows: rows(&[buff(1302121031), buff(1302020001)]),
     max_stacks: 4,
-    duration: Duration::Frames(60 * 10),
+    duration: B1302.lasts(1302121031),
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Basic, Cast::DodgeCounter]), Trigger::Enemy(&SINNERS_MARK)]),
         takes: &[own(&EXECUTION_MODE).n(1)],
@@ -255,7 +255,7 @@ static PURSUIT_OF_JUSTICE: Effect = Effect {
     name: "Yinlin S6: Pursuit of Justice",
     rows: rows(&[buff(1302906010)]),
     max_stacks: 4,
-    duration: Duration::Frames(60 * 30),
+    duration: B1302.lasts(1302906010),
     expires_by: 1,
     at_hit: &[Change {
         when: Trigger::All(&[

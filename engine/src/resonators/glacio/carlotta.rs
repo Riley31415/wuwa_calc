@@ -14,7 +14,7 @@ const CARLOTTA_ACTION: Action = Action { renames: &[(Forte1, Forte2)], ..ACTION 
 static CHROMATIC_SPLENDOR_READY: Effect = Effect {
     name: "Carlotta: Chromatic Splendor Ready",
     rows: rows(&[buff(11070510001)]),
-    duration: Duration::Frames(60 * 7),
+    duration: B1107.lasts(11070510001),
     lost_at_cast: Trigger::Action(&[&CHROMATIC_SPLENDOR]),
     lost_on_swap: true,
     ..BUFF
@@ -28,7 +28,7 @@ static CUSTOMARY_GREETINGS_READY: Effect = Effect {
 static TWILIGHT_TANGO: Effect = Effect {
     name: "Carlotta: Twilight Tango",
     rows: rows(&[buff(11070910004), buff(11070910003)]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1107.lasts(11070910004),
     lost_with_it: &[&FINAL_BOW],
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Action(&[&DEATH_KNELL, &DEATH_KNELL_S6]), Trigger::If(|f| f.forte(3) >= 4.0)]),
@@ -40,13 +40,17 @@ static TWILIGHT_TANGO: Effect = Effect {
 static DECONSTRUCTION: Effect = Effect {
     name: "Carlotta: Deconstruction",
     rows: rows(&[buff(11071000000), buff(11071000001)]),
-    duration: Duration::Frames(60 * 4),
+    duration: B1107.lasts(11071000000),
     stats: &[B1107.line(11071000000)],
     when: Trigger::Held(&CARLOTTA_RESONATOR.effect),
     ..BUFF
 };
-static DISPERSION: Effect =
-    Effect { name: "Carlotta: Dispersion", rows: rows(&[buff(11070510003)]), duration: Duration::Frames(90), ..BUFF };
+static DISPERSION: Effect = Effect {
+    name: "Carlotta: Dispersion",
+    rows: rows(&[buff(11070510003)]),
+    duration: B1107.lasts(11070510003),
+    ..BUFF
+};
 const DECONSTRUCT: Bullet =
     Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&DECONSTRUCTION)], ..CHANGE }], ..BULLET };
 const DISPERSE: Bullet =
@@ -164,7 +168,7 @@ static IMMINENT_OBLIVION: Action = Action {
     plays: &[play(M1107, "1107061 AM_Attack10")],
     input_priority: 2,
     needs: &[Need::Least(Forte2, 120.0)],
-    cooldown: Some(60 * 22),
+    cooldown: Some(B1107.frames(11070690001)),
     bullets: &[Bullet { at: At::Hit(6), ..DECONSTRUCT }],
     effect: SHORTEN_ART_OF_VIOLENCE,
     ..CARLOTTA_ACTION
@@ -183,7 +187,6 @@ static CHROMATIC_SPLENDOR: Action = Action {
     input_priority: 1,
     holds: &[&CHROMATIC_SPLENDOR_READY],
     end_position: Midair,
-    cooldown: Some(0),
     bullets: &[
         Bullet { at: At::Hit(3), ..DECONSTRUCT },
         Bullet {
@@ -343,7 +346,7 @@ static S3: Effect = Effect {
 static FINEST_WINE: Effect = Effect {
     name: "Carlotta S4: Yesterday's Raindrops Make Finest Wine",
     rows: rows(&[buff(11072000301)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1107.lasts(11072000301),
     stats: &[B1107.line(11072000301)],
     ..BUFF
 };

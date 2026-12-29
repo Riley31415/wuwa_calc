@@ -11,6 +11,9 @@ mod seconds;
 fn option(v: &Value) -> String {
     v.as_i64().map_or("None".into(), |n| format!("Some({n})"))
 }
+fn time(v: &Value) -> Option<i32> {
+    v.as_f64().map(seconds::frames)
+}
 fn number(v: Option<&Value>) -> String {
     format!("{:?}", v.and_then(Value::as_f64).unwrap_or(0.0))
 }
@@ -47,7 +50,9 @@ fn tag(v: &Value) -> String {
     v.as_str().unwrap_or("Any").chars().map(split).collect::<String>().trim_start_matches('_').into()
 }
 
-fn play(m: &Value) -> String {
+fn play(name: &str, m: &Value) -> String {
+    // `7101.json` is from before the seconds, and has frames.
+    let cooldown = time(&m["cooldownSeconds"]).or(m["cooldown"].as_i64().map(|frames| frames as i32));
     let hits = list(m["hits"].as_array().into_iter().flatten().map(|h| {
         let at = &h["hitFrame"];
         let commit = h.get("commitFrame").unwrap_or(at);
@@ -86,14 +91,13 @@ fn play(m: &Value) -> String {
         format!("Rate {{ from: {}, to: {}, per_second: {:?}, midair: {midair} }}", r[0], r[1], r[2].as_f64().unwrap())
     }));
     format!(
-        "Play {{ cast: {}, button: {}, cast_priority: {}, cooldown: {}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
+        "({name:?}, Play {{ cast: {}, button: {}, cast_priority: {}, cooldown: {cooldown:?}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
          qte_frames: {}, anim_priority: {}, swap: {}, input: {}, dodge: {}, clears_break: {clears}, timestop: {}, \
          motion_stop: {}, hits: {hits}, on_cast: {on_cast}, effects: {effects}, stamina: {stamina}, \
-         stamina_rate: {rates}, slice: WHOLE }}",
+         stamina_rate: {rates}, slice: WHOLE }})",
         variant("Cast", &m["cast"], "Any"),
         variant("Input", &m["input"], "Any"),
         m["castPriority"].as_i64().unwrap_or(0),
-        option(&m["cooldown"]),
         option(&m["chainFrame"]),
         option(&m["breakPoint"]),
         m["endSkill"],
@@ -108,18 +112,41 @@ fn play(m: &Value) -> String {
     )
 }
 
-fn buff(v: &Value) -> String {
+// Its own, or the one it has for each it answers: a kit counts it once either way.
+fn cooldown(v: &Value) -> i32 {
+    ["cooldown", "cooldownPerTarget", "cooldownPerAttacker"].iter().find_map(|kind| time(&v[*kind])).unwrap_or(0)
+}
+fn buff(name: &str, v: &Value) -> String {
     let stats = list(v["stats"].as_array().unwrap().iter().map(|s| {
         let of = s[0].as_str().unwrap();
         format!("(Stat::{of}, {}, {})", number(s.get(1)), tag(s.get(2).unwrap_or(&Value::Null)))
     }));
     format!(
-        "Row {{ stats: {stats}, frames: {}, stacks: {}, expires_by: {}, lost_on_swap: {} }}",
-        seconds::frames(v["seconds"].as_f64().unwrap_or(0.0)),
+        "({}, Row {{ stats: {stats}, frames: {}, stacks: {}, expires_by: {}, lost_on_swap: {}, period: {}, \
+         ticks_at_once: {}, cooldown: {} }})",
+        row_id(name),
+        time(&v["seconds"]).unwrap_or(0),
         v["stacks"].as_i64().unwrap_or(1),
         v["expiresBy"].as_i64().unwrap_or(0),
         v["lostOnSwap"] == true,
+        time(&v["period"]).unwrap_or(0),
+        v["ticksAtOnce"] == true,
+        cooldown(v),
     )
+}
+fn passive(id: &str, v: &Value) -> String {
+    format!("(passive({id}), {})", cooldown(v))
+}
+// Each of its plays has its times. Nothing of a play that is no skill's.
+fn skill(play: &str, m: &Value) -> String {
+    let id = play.split(' ').next().unwrap();
+    let (cooldown, next) = (time(&m["cooldownSeconds"]), &m["nextStage"]);
+    if id.parse::<u64>().is_err() || cooldown.is_none() && next.is_null() {
+        return String::new();
+    }
+    let next = next.is_object().then(|| (time(&next["from"]).unwrap_or(0), time(&next["until"]).unwrap()));
+    let (cooldown, charges) = (cooldown.unwrap_or(0), m["charges"].as_i64().unwrap_or(1));
+    format!("({id}, Skill {{ cooldown: {cooldown}, charges: {charges}, next_stage: {next:?} }})")
 }
 
 // A buff's row as a kit writes it: its number, or the `sequence` it is the rates of.
@@ -135,7 +162,7 @@ fn row_id(name: &str) -> String {
 
 // A table for each resonator's file in `from`, named by its id.
 type Wrap = (&'static str, &'static str, &'static str);
-fn tables(from: &str, to: &str, prefix: &str, of: Wrap, key: fn(&str) -> String, write: fn(&Value) -> String) {
+fn tables(from: &str, to: &str, prefix: &str, of: Wrap, row: fn(&str, &Value) -> String) {
     let folder = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../extract/data").join(from);
     let mut out = String::new();
     let mut files: Vec<_> = fs::read_dir(&folder).unwrap().map(|f| f.unwrap().path()).collect();
@@ -144,9 +171,9 @@ fn tables(from: &str, to: &str, prefix: &str, of: Wrap, key: fn(&str) -> String,
         let id = file.file_stem().unwrap().to_str().unwrap();
         let data: Value = serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
         writeln!(out, "pub const {prefix}{id}: {} = {}[", of.0, of.1).unwrap();
-        for (name, v) in pairs(&data) {
-            writeln!(out, "({}, {}),", key(name), write(v)).unwrap();
-        }
+        let mut rows: Vec<_> = pairs(&data).map(|(name, v)| row(name, v)).filter(|row| !row.is_empty()).collect();
+        rows.dedup();
+        rows.iter().for_each(|row| writeln!(out, "{row},").unwrap());
         writeln!(out, "]{};", of.2).unwrap();
     }
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join(to), out).unwrap();
@@ -222,6 +249,8 @@ fn kits() {
 fn main() {
     sources();
     kits();
-    tables("actions", "frames.rs", "M", ("&[(&str, Play)]", "&", ""), |name| format!("{name:?}"), play);
-    tables("buffs", "buffs.rs", "B", ("Table", "Table(&", ")"), row_id, buff);
+    tables("actions", "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
+    tables("actions", "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
+    tables("buffs", "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
+    tables("passives", "passives.rs", "P", ("Passives", "Passives(&", ")"), passive);
 }

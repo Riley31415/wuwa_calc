@@ -15,7 +15,7 @@ static INTUITION: Effect = Effect {
     name: "Xiangli Yao: Intuition",
     rows: rows(&[buff(1305003001), buff(1305061100), buff(1305061200)]),
     max_stacks: 3,
-    duration: Duration::Frames(60 * 24),
+    duration: B1305.lasts(1305003001),
     at_cast: &[Change { when: Trigger::Action(&[&LAW_OF_REIGNS]), takes: &[own(&INTUITION).n(1)], ..CHANGE }],
     ..BUFF
 };
@@ -141,12 +141,13 @@ static CHAIN_RULE: Action = Action {
 const LASER: Action = Action { label: "Outro - Chain Rule (Laser)", field: true, ..ACTION };
 static CHAIN_RULE_LASER: Action = Action { plays: &[play(M1305, "bullet 1305090002").apart()], ..LASER };
 static CHAIN_RULE_LASER_S5: Action = Action { plays: &[play(M1305, "bullet 1305090012").apart()], ..LASER };
-static LASER_GAP: Effect = Effect { rows: rows(&[buff(2002202211)]), duration: Duration::Frames(60 * 2), ..BUFF };
+static LASER_GAP: Effect =
+    Effect { rows: rows(&[buff(2002202211)]), duration: Duration::Frames(B1305.cooldown(2002202211)), ..BUFF };
 static XLY_OUTRO: Effect = Effect {
     name: "Xiangli Yao: Outro",
     rows: rows(&[buff(2002202211)]),
     max_stacks: 3,
-    duration: Duration::Frames(60 * 8),
+    duration: B1305.lasts(2002202211),
     on_after_hit: Some(|f| {
         if f.is_type(BASIC) && !f.is_held(&LASER_GAP) {
             let xiangli_yao = f.member_of(&XIANGLI_YAO_RESONATOR);
@@ -196,7 +197,7 @@ static RUINS_OF_ANCIENT: Effect = Effect {
     name: "Xiangli Yao S3: Ruins of Ancient",
     rows: rows(&[buff(1305073003)]),
     max_stacks: 5,
-    duration: Duration::Frames(60 * 24),
+    duration: B1305.lasts(1305073003),
     at_cast: &[Change {
         when: RUINS_PAYS,
         takes: &[own(&RUINS_OF_ANCIENT).n(1)],

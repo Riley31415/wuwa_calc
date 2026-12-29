@@ -56,6 +56,10 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
 - `.line(id)` is a row's stat alone, for a `Pay`, or beside a stat the import lacks. a row of several stats fails the
   build there. `.line(id).1` is its number, where the kit gives it a tag of its own (one the import has no word for, so
   left off the row) or takes one row's from another's
+- `.lasts(id)` is how long a row lasts and nothing else, for an effect that writes the rest itself:
+  `duration: B1105.lasts(1105040011)`. a row that is there for good fails the build there. `tests/rows.rs` refuses an
+  effect that writes by hand the very frames a row it names lasts. one that is no duration (the gap between two answers)
+  or differs from its rows stays by hand
 - what an effect names is its `rows`, which no fight reads: `tests/rows.rs` checks them in the source, and a traced
   fight says them for the page (`docs/engine/pages.md` # the report of a fight). a stat the import has is read from it
   with one of these three, in the effect or in a const or function of its file the effect names: from the row, or from
@@ -69,6 +73,16 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   `"S5 bullet 120999004"`. the engine adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on
   a move no other `MulMv` is on
 - before using a row, read what it asks for: `python -I extract/engine/buffs.py <slug> --show`
+
+# seconds
+`frames` in `src/gear/seconds.rs` makes frames of every time the data has in seconds, for `build.rs` and `src/gear.rs`
+both:
+- a time ends on the first tick at or past it (`TimerSystemInstance.Tick`): 0.034 s is 3 frames, 0.1 s is 6. no time
+  stays 0
+- one under 20 ms ends on the next tick, 1 frame: a buff's timer is then `Next` in place of `Delay`
+  (`ActiveBuffInternal.ResetDurationTimer`, and `ResetPeriodTimer` for its period)
+- a skill's cooldown is a `Delay` of 20 ms at least (`GroupSkillCdInfo.StartSkillCdTimer`), so one under 20 ms would be
+  2 frames, not 1. none is: every echo's is 8, 12, 15, 20 or 25 s
 
 # gear
 `extract/data/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which

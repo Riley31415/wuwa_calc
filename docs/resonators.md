@@ -337,8 +337,8 @@ browser UA or it comes back empty.
   unmatched, don't guess
 - lv90 Base HP/ATK/DEF (the kits have them from `extract/data/`: `docs/engine/data.md` # resonators) are `stats["6"]["90"]`'s
   `life`/`atk`/`def`, unrounded; the flat Tune Break Boost is `stats_weakness.weakness_mastery`
-- a buff's duration is never in `skill.desc` — it is a `skill.level[*]` row named "<Thing> Duration", and a `{n}` the
-  text never substitutes is usually it
+- a buff's duration is read from its row (`docs/engine/data.md` # buffs). it is never in `skill.desc` — it is a
+  `skill.level[*]` row named "<Thing> Duration", and a `{n}` the text never substitutes is usually it
 
 # frames
 a pressed action's lengths, windows and hits come from the game's export (# generated frames). only a press it lacks is

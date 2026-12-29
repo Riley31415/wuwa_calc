@@ -30,7 +30,7 @@ static TWINING: Effect = Effect {
 static PERENNIAL_WINDOW: Effect = Effect {
     name: "Camellya S6: Perennial Window",
     rows: rows(&[buff(1603809004), buff(1603809006)]),
-    duration: Duration::Frames(60 * 15),
+    duration: B1603.lasts(1603809004),
     lost_at_cast: Trigger::Action(&[&PERENNIAL]),
     ..BUFF
 };
@@ -208,7 +208,7 @@ static SWEET_DREAM: Effect = Effect {
     rows: rows(&[buff(1603000004), buff(1603906020), buff(1603906026), passive(1603906061)]),
     shows: Shows::By(|_, stacks| format!("Camellya: Sweet Dream +{} Buds", stacks - 1)),
     max_stacks: 11,
-    duration: Duration::Frames(60 * 15),
+    duration: B1603.lasts(1603000004),
     apply: Some(|f, row| {
         if pistils_spent(f) <= 0.0 {
             return;
@@ -224,7 +224,7 @@ static CRIMSON_BUD: Effect = Effect {
     name: "Camellya: Crimson Bud",
     rows: rows(&[buff(1603906017)]),
     max_stacks: 10,
-    duration: Duration::Frames(60 * 15),
+    duration: B1603.lasts(1603906017),
     ..BUFF
 };
 static CONSUME_CRIMSON_PISTIL: Effect =
@@ -238,7 +238,7 @@ static MATRIX: Effect =
 const ON_INTRO: Trigger = Trigger::Action(&[&EVERBLOOMING]);
 static SOMEWHERE_NO_ONE_TRAVELLED: Effect =
     Effect { name: "Camellya S1: Somewhere No One Travelled", ..B1603.buff(1603803003) };
-static S1_COOLDOWN: Effect = Effect { rows: rows(&[buff(1603803005)]), duration: Duration::Frames(60 * 25), ..BUFF };
+static S1_COOLDOWN: Effect = Effect { rows: rows(&[buff(1603803005)]), duration: B1603.lasts(1603803005), ..BUFF };
 static S1: Effect = Effect {
     name: "Camellya S1: Somewhere No One Travelled",
     rows: rows(&[buff(1603803001), buff(1603700001)]),

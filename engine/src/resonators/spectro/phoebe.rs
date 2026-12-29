@@ -1,4 +1,5 @@
 use crate::buffs::B1506;
+use crate::cooldowns::K1506;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{CAPITANEUS, CAPITANEUS_MAINSLOT, ETERNAL_RADIANCE};
@@ -30,8 +31,9 @@ static RING_OF_MIRRORS: Effect = Effect {
     duration: Duration::Frames(72 + 60 * 30),
     ..BUFF
 };
-static RING_RISING: Effect = Effect { rows: rows(&[buff(1506100224)]), duration: Duration::Frames(72), ..BUFF };
-static REFRACTION_COOLDOWN: Effect = Effect { rows: rows(&[buff(1506100210)]), duration: Duration::Frames(30), ..BUFF };
+static RING_RISING: Effect = Effect { rows: rows(&[buff(1506100224)]), duration: B1506.lasts(1506100224), ..BUFF };
+static REFRACTION_COOLDOWN: Effect =
+    Effect { rows: rows(&[buff(1506100210)]), duration: B1506.lasts(1506100210), ..BUFF };
 static STARFLASH_READY: Effect = Effect {
     name: "Phoebe: Starflash Ready",
     rows: rows(&[buff(1506200113), buff(1506200115)]),
@@ -151,7 +153,7 @@ static TELEPORT: Action = Action {
     input_priority: 1,
     after: &[&TO_WHERE_LIGHT_SHINES],
     holds: &[&RING_OF_MIRRORS],
-    cooldown: Some(42),
+    cooldown: Some(K1506.opens(1506101)),
     ..PHOEBE_ACTION
 };
 
@@ -263,7 +265,7 @@ const DAWN_HIT: Bullet = Bullet {
 };
 const DAWN_ABSOLUTION_S1_HIT: Hit = play(M1506, "bullet 1506202005").hits[0];
 const DAWN_CONFESSION_S1_HIT: Hit = play(M1506, "bullet 1506202006").hits[0];
-static DAWN_COOLDOWN: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
+static DAWN_COOLDOWN: Cooldown = K1506.cooldown(1506200);
 const DAWN_DEF: Action = Action {
     label: "Dawn of Enlightenment",
     plays: &[play(M1506, "1506200 AM_Burst")],
@@ -362,7 +364,7 @@ static INHERENT_2: Effect = Effect { name: "Inherent: Revelation", when: IN_MODE
 static SILENT_PRAYER: Effect = Effect {
     name: "Phoebe: Silent Prayer",
     rows: rows(&[buff(1506000111), buff(1506000112), buff(1506000113)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1506.lasts(1506000111),
     stats: &[B1506.line(1506000113)],
     pays: &[Pay { stats: &[(ResReduce, 10.0, SPECTRO)], ..PAY }],
     ..BUFF

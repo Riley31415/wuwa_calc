@@ -1,4 +1,5 @@
 use crate::buffs::B1509;
+use crate::cooldowns::K1509;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT};
 use crate::echoes::lahairoi::{HYVATIA, HYVATIA_MAINSLOT, NEONLIGHT_LEAP, REEL, VOIDWING_MOTH, VOIDWING_MOTH_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
@@ -172,7 +173,7 @@ static VISUAL_IMPACT: Action = Action {
 const LEAPS: &[&Action] = &[&POLYCHROME_LEAP1, &POLYCHROME_LEAP2, &POLYCHROME_LEAP3];
 const TRUE_COLORS: Trigger = Trigger::Action(&[&IRIDESCENT_SPLASH, &VISUAL_IMPACT]);
 
-static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60 * 6, ..COOLDOWN };
+static SKILL_COOLDOWN: Cooldown = K1509.cooldown(1509008);
 const PALETTES_DEF: Action = Action {
     label: "Lynae-Style Palettes",
     plays: &[play(M1509, "1509008 AM_Skill01")],

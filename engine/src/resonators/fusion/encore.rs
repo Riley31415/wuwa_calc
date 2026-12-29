@@ -46,7 +46,7 @@ static CLOUDY_FRENZY: Action = Action {
 static COSMOS_RAVE: Effect = Effect {
     name: "Encore: Cosmos Rave",
     rows: rows(&[buff(1203001001)]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1203.lasts(1203001001),
     lost_at_end: Trigger::Action(&[&COSMOS_RUPTURE]),
     ..BUFF
 };
@@ -189,7 +189,8 @@ static S1: Effect = Effect {
     ..PIECE
 };
 static S1_STACKS: Effect = Effect { name: "Encore S1: Wooly's Fairy Tale", ..B1203.buff(1203901002) };
-static S2_COOLDOWN: Effect = Effect { rows: rows(&[buff(1203902001)]), duration: Duration::Frames(60 * 10), ..BUFF };
+static S2_COOLDOWN: Effect =
+    Effect { rows: rows(&[buff(1203902001)]), duration: Duration::Frames(B1203.cooldown(1203902001)), ..BUFF };
 static S2: Effect = Effect {
     name: "Encore S2",
     rows: rows(&[buff(1203902001), buff(1203902002)]),

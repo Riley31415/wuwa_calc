@@ -216,9 +216,8 @@ static FLOW_HEALS: Effect = Effect {
 static FLOW_AMP: Effect = Effect { name: "Baizhi: Rejuvenating Flow", ..B1103.buff(2002200414) };
 static FLOW_FIELD: Effect = Effect {
     rows: rows(&[buff(2002200413)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1103.lasts(2002200413),
     tick: Some(Tick {
-        every: Every::Frames(180),
         fire: Fire::Now(|f| {
             if let Some(on) = f.on_field
                 && f.tick_nth <= 9
@@ -226,7 +225,7 @@ static FLOW_FIELD: Effect = Effect {
                 f.apply_on(on, &FLOW_AMP, 1);
             }
         }),
-        ..TICK
+        ..B1103.ticks(2002200413)
     }),
     ..BUFF
 };
@@ -261,7 +260,7 @@ static S3: Effect = Effect { name: "Baizhi S3: Veritas Lux Mea", ..PIECE };
 static S3_VERITAS: Effect = Effect {
     name: "Baizhi S3: Veritas Lux Mea",
     rows: rows(&[buff(1103423000)]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1103.lasts(1103423000),
     stats: &[B1103.line(1103423000)],
     ..BUFF
 };

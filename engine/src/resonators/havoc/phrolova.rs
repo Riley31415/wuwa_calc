@@ -79,7 +79,7 @@ static MAESTRO: Effect = Effect {
     lost_with_it: &[&ECHOES_SENT],
     ..BUFF
 };
-const MAESTRO_TICK: i32 = 240;
+const MAESTRO_TICK: i32 = B1608.period(1608301004);
 static ECHOES_SENT: Effect = Effect { rows: rows(&[passive(1608999001)]), ..BUFF };
 
 const GAINS_STRINGS: Bullet =
@@ -169,7 +169,7 @@ static SCARLET_CODA: Action = Action {
     input_priority: 1,
     needs: &[Need::Least(Forte1, 6.0)],
     casts: &[(Forte1, -6.0)],
-    cooldown: Some(60 * 25),
+    cooldown: Some(B1608.frames(1608006004)),
     bullets: &[Bullet { at: At::Hit(11), at_hit: &[Change { gives: &[own(&RESOLVING_CHORD)], ..CHANGE }], ..BULLET }],
     ..KIT_ACTION
 };

@@ -11,7 +11,8 @@ compared with the kits (`extract/engine/`). The rules behind the frames are the 
 | echo assets beside the kits' echo presses | `python -I extract/engine/echocompare.py` |
 | what an agent needs to write a new kit | `python -I extract/engine/fullkit.py <build> <slug>` |
 
-Before `actions.py`: wuwa_extract's frame export and its `export/combat/kit/inputs.py`.
+Before `actions.py`: wuwa_extract's frame export and its `export/combat/kit/inputs.py`. The skill tables themselves, for the
+cooldowns in seconds, are read as `look.py` reads them, which exports the ones that are missing (`extract/look/game.py`).
 
 ## A play
 
@@ -29,6 +30,14 @@ One line a play of the export:
 - `onCast` has the gains of the cast's own frame, with the skill's stamina cost. Gains on one frame are summed, and a
   Liberation's Energy is the whole bar. A spend of a gauge's whole maximum or more is written `all`. A healer and their
   team heal by two buffs up to a frame apart, written as one
+- `cooldown` is in frames, rounded by the frame export. `cooldownSeconds` is the game's own number, with `charges`
+  (above one), `cooldownDelay`, the time until it starts, and `cooldownGroup`, which the skills that share one cooldown have in
+  common. The later stages of a skill of several have `cooldownSeconds` 0: the game gives them none, whatever their row
+  says (**C#** `CharacterSkillCdComponent.InitSkillCdBySkillInfo`)
+- `nextStage` is on a skill with a stage after it: that stage's `skill`, and the seconds from this one's cast `from` and
+  `until` which it can be pressed (**C#** `MultiSkillData.StartMultiSkill`). No `from` is at once
+- What a Resonance Chain does to a cooldown or its charges is not in the file: it is in another skill's row or in a
+  buff's effect (`ModifyCd`, `AddSkillLimitCount`)
 - The export's `gauge1` to `gauge5` are written `forte1` to `forte5`. A play that needs a tag or a test has it at the
   end of its key: a gauge named as the kits do, a tag by its last part. One whose row is the same as another's of that
   montage is left out

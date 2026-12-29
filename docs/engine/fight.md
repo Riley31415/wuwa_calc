@@ -300,6 +300,11 @@ client's, in its own units, and its rules are in wuwa_extract's `docs/game/skill
 - a buff held through its holder's visit and on until the next one's first press past their Intro is `..HANDOFF`
 
 # timers
+- the clock is whole frames, 60 a second, because the game only acts on its ticks: `Time.Tick` runs once a rendered
+  frame, and `TimerSystemInstance.Tick` fires what is due by then. the hits, windows and ends in `extract/data/actions/`
+  come from wuwa_extract's simulation at 60 ticks a second and have no other form. a plain time (a buff's duration, an
+  echo's cooldown) is exported as the game's seconds, and made frames in one place: `src/gear/seconds.rs`
+  (`docs/engine/data.md` # seconds)
 - two timers: the real timer (`f.clock.real`) runs every animation, bullet and queued hit, time stop
   or not; the game timer (`f.clock.game`) is it less every frozen frame, and is what buffs, cooldowns,
   tick clocks (Denia's Erosion Field pulls, Maestro's note timer) and the table run on. a press's time

@@ -292,7 +292,7 @@ fn gain_crown(f: &mut Fight, n: i32) {
 static RULERS_REALM: Effect = Effect {
     name: "Augusta: Ruler's Realm",
     rows: rows(&[buff(1306000113), buff(1306003034), passive(1306003034)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1306.lasts(1306000113),
     on_cast: Some(|f| {
         if f.press.input == Input::Intro {
             gain_shield(f);
@@ -355,7 +355,8 @@ static S4: Effect = Effect {
     ..PIECE
 };
 static S5: Effect = Effect { name: "Augusta S5: Unshaken in Wrathful Tides", ..PIECE };
-static S6_CROWN_COOLDOWN: Effect = Effect { rows: rows(&[buff(1306008061)]), duration: Duration::Frames(60), ..BUFF };
+static S6_CROWN_COOLDOWN: Effect =
+    Effect { rows: rows(&[buff(1306008061)]), duration: Duration::Frames(B1306.cooldown(1306008061)), ..BUFF };
 static S6: Effect = Effect {
     name: "Augusta S6: Engraved in Radiant Light",
     rows: rows(&[buff(1306008060), buff(1306008061)]),

@@ -1,4 +1,5 @@
 use crate::buffs::B1403;
+use crate::cooldowns::K1403;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -124,7 +125,7 @@ static DC: Action = Action {
     ..ACTION
 };
 
-static SHIFT_TRICK_COOLDOWN: Cooldown = Cooldown { frames: 60 * 10, charges: 1, upgrade: Some((&S1, 60 * 6, 1)) };
+static SHIFT_TRICK_COOLDOWN: Cooldown = Cooldown { upgrade: K1403.upgrade(&S1, 1403015), ..K1403.cooldown(1403010) };
 static SHIFT_TRICK: Action = Action {
     label: "Shift Trick",
     plays: &[play(M1403, "1403010 AM_Skill01_Self")],
@@ -136,7 +137,7 @@ static SHIFT_TRICK: Action = Action {
 static MIST_AVATAR: Effect = Effect {
     name: "Aalto: Mist Avatar",
     rows: rows(&[buff(1403020020), buff(1403020060)]),
-    duration: Duration::Frames(60 * 8),
+    duration: B1403.lasts(1403020060),
     ..BUFF
 };
 static FLOWER_IN_THE_MIST: Action = Action {
@@ -189,7 +190,7 @@ static AALTO_OUTRO: Effect = Effect { name: "Aalto: Outro", ..B1403.buff(2002200
 
 static PERFECT_PERFORMANCE_CD: Effect = Effect {
     name: "Inherent: Perfect Performance (cooldown)",
-    duration: Duration::Frames(60 * 30),
+    duration: Duration::Frames(B1403.cooldown(1403907001)),
     stats: &[],
     ..B1403.buff(1403907001)
 };

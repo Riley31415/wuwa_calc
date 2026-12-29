@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1110;
+use crate::cooldowns::K1110;
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
 use crate::echoes::mengzhou::{FEATHERED_TRACE, FORBIDDEN_BASTION, FORBIDDEN_BASTION_MAINSLOT};
@@ -18,7 +19,7 @@ static DRIZZLE_STANCE: Effect = Effect {
     name: "Suisui: Drizzle Stance",
     rows: rows(&[buff(1110001019)]),
     lost_at_cast: Trigger::Action(&[&RIPPLING_WATERS]),
-    duration: Duration::Frames(60 * 15),
+    duration: B1110.lasts(1110001019),
     ..BUFF
 };
 
@@ -53,7 +54,7 @@ static MA: Action = Action {
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: &[&DRIZZLE_STANCE], ..on_input(&MA, Input::SwapIn) };
 static DC: Action = Action { label: "Zephyr Stance 3", plays: &[play(M1110, "1110200 AM_SpDodge_2")], ..ACTION };
-static VERNAL_SCREEN_CD: Cooldown = Cooldown { frames: 60 * 6, ..COOLDOWN };
+static VERNAL_SCREEN_CD: Cooldown = K1110.cooldown(1110005);
 static VERNAL_SCREEN_ZEPHYR: Action = Action {
     label: "Vernal Screen: Zephyr Stance",
     plays: &[play(M1110, "1110005 AM_Skill01_Lower")],
@@ -62,7 +63,7 @@ static VERNAL_SCREEN_ZEPHYR: Action = Action {
     ..ACTION
 };
 
-static SKY_OVER_WATER_CD: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
+static SKY_OVER_WATER_CD: Cooldown = Cooldown { frames: B1110.frames(1110100105), ..COOLDOWN };
 const ENTERS_DRIZZLE: Action = Action {
     end_position: Midair,
     effect: Effect {
@@ -181,7 +182,7 @@ static ENRICHMENT: Effect = Effect {
     ..BUFF
 };
 static ENRICHMENT_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1110100105)]), duration: Duration::Frames(60 * 25), ..BUFF };
+    Effect { rows: rows(&[buff(1110100105)]), duration: B1110.lasts(1110100105), ..BUFF };
 static SPRINGS_BIRTH: Effect = Effect {
     rows: rows(&[buff(1110100104)]),
     ..coordinated("Suisui: Spring's Birth", 10, 120, &SUISUI_RESONATOR, Fire::Do(heal))
@@ -205,7 +206,7 @@ static RIPPLING_WATERS: Action = Action {
 };
 static SUISUI_OUTRO: Effect = Effect { name: "Suisui: Outro", ..B1110.buff(2002204902) };
 
-const LANDSCAPE_CAP: Effect = Effect { duration: Duration::Frames(60 * 15), ..BUFF };
+const LANDSCAPE_CAP: Effect = Effect { duration: B1110.lasts(1110100601), ..BUFF };
 static FRAZZLE_CAP: Effect = Effect {
     name: "Suisui: Ceaseless Landscape (Spectro Frazzle cap)",
     rows: rows(&[buff(1110100601)]),
@@ -283,9 +284,11 @@ static PLUME_STEP: Action = Action {
 static TRANSCENDENT_DANCE: Effect = Effect {
     name: "Suisui: Transcendent Dance",
     rows: rows(&[buff(1110001044), buff(1110100740)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1110.lasts(1110100740),
     tick: Some(Tick {
-        every: Every::By(|f| if f.on_field == Some(f.member_of(&SUISUI_RESONATOR)) { 0 } else { 60 * 6 }),
+        every: Every::By(|f| {
+            if f.on_field == Some(f.member_of(&SUISUI_RESONATOR)) { 0 } else { const { B1110.period(1110001044) } }
+        }),
         fire: Fire::Now(|f| {
             if f.tick_nth <= 3 {
                 f.queue_on(f.member_of(&SUISUI_RESONATOR), &PLUME_STEP);
@@ -314,7 +317,7 @@ fn mist_earned(f: &Fight) -> bool {
 static UNDULATING_MIST: Effect = Effect {
     name: "Suisui: Undulating Mist",
     rows: rows(&[buff(1110100744)]),
-    duration: Duration::Frames(60 * 14),
+    duration: B1110.lasts(1110100744),
     every_hit: Some(|f| {
         if f.active == f.who && mist_earned(f) {
             f.apply(&MIST_CONSUMED, 1);
@@ -327,7 +330,7 @@ static UNDULATING_MIST: Effect = Effect {
 static MIST_CONSUMED: Effect = Effect {
     name: "Suisui: Undulating Mist (consumed)",
     rows: rows(&[buff(1110100742), buff(1110100743)]),
-    duration: Duration::Frames(60 * 6),
+    duration: B1110.lasts(1110100743),
     stats: &[(BonusAtk, 50.0, ANY)],
     ..BUFF
 };
@@ -375,7 +378,7 @@ static KINGFISHER: Effect = Effect {
     ..BUFF
 };
 static KINGFISHER_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1110101003)]), duration: Duration::Frames(60 * 25), ..BUFF };
+    Effect { rows: rows(&[buff(1110101003)]), duration: B1110.lasts(1110101003), ..BUFF };
 static S3: Effect = Effect {
     name: "Suisui S3: Sparse Curtains Invite Evening Glow",
     rows: rows(&[buff(1110101000)]),

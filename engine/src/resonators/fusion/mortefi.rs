@@ -107,13 +107,13 @@ static RAGE_TRANSPOSITION: Action = Action {
 static PASSIONATE_TAIL: Effect = Effect {
     name: "Mortefi: Passionate Variation",
     rows: rows(&[buff(1204100003), buff(1204100004), buff(1204100005)]),
-    duration: Duration::Frames(60 * 5),
+    duration: B1204.lasts(1204100004),
     after_hit: &[Change { when: Trigger::Cast(&[Cast::Basic]), gains: &[(Forte1, 7.0)], ..CHANGE }],
     ..BUFF
 };
 static MARCATO_GAP: Effect = Effect {
     rows: rows(&[buff(1204070011), buff(1204070012), buff(1204070013), buff(1204070006)]),
-    duration: Duration::Frames(24),
+    duration: Duration::Frames(B1204.frames(1204070011) + B1204.frames(1204070006)),
     ..BUFF
 };
 static BURNING_RHAPSODY: Effect = Effect {
@@ -172,7 +172,7 @@ static S1: Effect = Effect {
 static S2_GAP: Effect = Effect {
     name: "Mortefi S2: Hypocritical Hymn (cooldown)",
     rows: rows(&[buff(1204020001)]),
-    duration: Duration::Frames(60 * 20),
+    duration: Duration::Frames(B1204.cooldown(1204020001)),
     ..BUFF
 };
 static S2: Effect = Effect {

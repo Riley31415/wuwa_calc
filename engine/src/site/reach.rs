@@ -263,8 +263,9 @@ impl Reach {
         let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
         let id = name.trim_end_matches(".json");
         match (folder, id) {
-            ("actions", _) => self.declare([format!("M{id}")].into(), data(text.into())),
+            ("actions", _) => self.declare([format!("M{id}"), format!("K{id}")].into(), data(text.into())),
             ("buffs", _) => self.declare([format!("B{id}")].into(), data(text.into())),
+            ("passives", _) => self.declare([format!("P{id}")].into(), data(text.into())),
             ("gear", "echoes" | "sonatas" | "weapons") | ("", "resonators") => {
                 let (entries, echoes) = (read(text), read(source("../extract/data/gear/echoes.json")));
                 for (entry, value) in entries.as_object().unwrap() {

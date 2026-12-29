@@ -23,16 +23,12 @@ static FORMSHIFT_UNLOCKED: Effect =
     Effect { name: "Hsin: Formshift Unlocked", rows: rows(&[buff(1311001406)]), ..BUFF };
 static PILLARS_UNLOCKED: Effect =
     Effect { name: "Hsin: Pillars Across Heaven Unlocked", rows: rows(&[buff(1311001405)]), ..BUFF };
-static HEART_MANIFEST: Effect = Effect {
-    name: "Hsin: Heart Manifest",
-    rows: rows(&[buff(1311001401)]),
-    duration: Duration::Frames(60 * 45),
-    ..BUFF
-};
+static HEART_MANIFEST: Effect =
+    Effect { name: "Hsin: Heart Manifest", rows: rows(&[buff(1311001401)]), duration: B1311.lasts(1311001401), ..BUFF };
 static MECHANISM_DOMINION: Effect = Effect {
     name: "Hsin: Mechanism Dominion",
     rows: rows(&[buff(1311001403)]),
-    duration: Duration::Frames(60 * 13),
+    duration: B1311.lasts(1311001403),
     on_hit: Some(|f| {
         let gated = f.runs_any(&[
             &IBA1,
@@ -151,7 +147,7 @@ static REALM_PROTECTOR: Action = Action {
     label: "Answering Form: Realm Protector",
     plays: &[play(M1311, "13111102 AM_Skill02 1655ef6e")],
     input_priority: 2,
-    cooldown: Some(60 * 24),
+    cooldown: Some(B1311.frames(1311400007)),
     bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_1, ..BULLET }],
     ..REALM
 };
@@ -218,7 +214,6 @@ static ILLUMINING_SKILL: Action = Action {
     label: "Illumining Form",
     plays: &[play(M1311, "13112101 AM_Skill01")],
     cast_position: Grounded,
-    cooldown: Some(60 * 20),
     bullets: &[
         COLLAPSES,
         Bullet { at: At::Hit(5), on_hit: Some(|f| detonate_heart(f, &ILLUMINING_THUNDER)), ..BULLET },
@@ -310,7 +305,6 @@ static PILLARS_ALIGNED: Action = Action {
     input_priority: 1,
     cast_position: Grounded,
     needs: &[Need::Least(Forte2, 30000.0)],
-    cooldown: Some(60 * 12),
     casts: &[(Concerto, 2000.0)],
     bullets: &[
         Bullet { on_hit: FLARE_5, ..pays_concerto(1, &[(Concerto, 263.0)]) },
@@ -382,7 +376,7 @@ static STILLING_ALL_HORIZONS: Action = Action {
     label: "Illumining Form: Stilling All Horizons",
     plays: &[play(M1311, "13112205 AM_Skill02 9cf65cdd")],
     input_priority: 2,
-    cooldown: Some(60 * 24),
+    cooldown: Some(B1311.frames(1311400008)),
     bullets: &[Bullet { at: At::Hit(5), on_hit: FLARE_5, ..BULLET }],
     ..HORIZONS
 };
@@ -477,14 +471,14 @@ static EDICT: Effect = Effect {
     name: "Hsin: Edict",
     rows: rows(&[buff(1311001102)]),
     max_stacks: 21,
-    duration: Duration::Frames(60 * 45),
+    duration: B1311.lasts(1311001102),
     every_hit: Some(|f| answer_field(f, &EDICT_ANSWERS, &[&SOARING_PILLAR])),
     lost_with_it: &[&EDICT_ANSWERS],
     ..BUFF
 };
 static EDICT_ANSWERS: Effect = Effect {
     rows: rows(&[buff(1311001104)]),
-    ..answering(&HSIN_RESONATOR, &SOARING_PILLAR, |f| f.remove_on(f.team(), &EDICT, 1))
+    ..answering(B1311, 1311001104, &HSIN_RESONATOR, &SOARING_PILLAR, |f| f.remove_on(f.team(), &EDICT, 1))
 };
 
 const UNISON_INTRO_CAST: Action = Action { holds: &[&MODE_UNISON], casts: &[(Forte2, 0.0)], ..ACTION };

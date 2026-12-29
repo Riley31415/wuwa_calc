@@ -1,5 +1,6 @@
-"""Writes the numbers of every resonator's buffs from the export, by the game's row: extract/data/buffs/<resonator id>.json
-(docs/extract/gear.md "Resonators"). What gives a buff and when it works is the kit's to write.
+"""Writes the numbers of every resonator's buffs from the export, by the game's row: extract/data/buffs/<resonator id>.json,
+and the cooldowns of their passives beside it: extract/data/passives/<resonator id>.json (docs/extract/gear.md
+"Resonators"). What gives a buff and when it works is the kit's to write.
 
 usage: python -I buffs.py [<slug or id> ...] [--build live|beta|<build>] [--calc <a copy of this repo>] [--to <folder>] [--show]   (from extract/engine/)
   no name: every resonator; --show: what each row asks for besides, and the rows not read, in place of writing
@@ -30,6 +31,11 @@ WITHOUT = {"3", "4", "7", "8", "103", "104", "107", "108"}
 # ExtraEffectDefine: the effects that change a hit or a stat in a way the calculator's stats don't say
 CHANGES = {"9", "12", "27", "44", "45", "46", "55", "63", "93", "96", "123", "137"}
 LASTS = {"DurationMagnitude2", "DurationCalculationPolicy"}
+RESET_AND_EXECUTE = 2
+# ExtraEffectLibrary: the effect that launches a bullet has at least this cooldown, whatever its row says
+ADD_BULLET, BULLET_COOLDOWN = "3", 0.5
+# CDType: whose cooldown a passive's is (CharacterPassiveSkillComponent.GetCdEntityId)
+COOLDOWN_OF = {"Owner": "cooldown", "Victim": "cooldownPerTarget", "Attacker": "cooldownPerAttacker"}
 
 
 class Kit(Piece):
@@ -58,7 +64,7 @@ class Kit(Piece):
                 entry["expiresBy"] = gone
         if lost_on_swap(row):
             entry["lostOnSwap"] = True
-        return entry, asks
+        return entry | ticks(row) | cooldown(row), asks
 
     def unpaid(self, row):
         """A state that pays nothing by itself. One that changes a stat no entry can say is left out."""
@@ -82,6 +88,22 @@ class Kit(Piece):
         if any(stat == "DmgReduction" for stat, *_ in lines):
             raise Unread("the calculator has no such stat")
         return lines, asks
+
+
+def ticks(row):
+    """Its period, and whether the first tick comes as it is applied, 0.02 s in (BaseBuffComponent.OnBuffAdded,
+    ActiveBuffInternal.SetActivate)."""
+    if (period := row.get("Period") or 0) <= 0:
+        return {}
+    at_once = row.get("BExecutePeriodicEffectOnApplication", True) or row.get("PeriodicInhibitionPolicy") == RESET_AND_EXECUTE
+    return {"period": number(period)} | ({"ticksAtOnce": True} if at_once else {})
+
+
+def cooldown(row):
+    own, per_target = ((row.get(field) or [0])[0] for field in ("ExtraEffectCD", "ExtraEffectCdForTarget"))
+    if str(row.get("ExtraEffectID") or "").split(":")[0] == ADD_BULLET:
+        own = max(own, BULLET_COOLDOWN)
+    return {name: number(seconds) for name, seconds in (("cooldown", own), ("cooldownPerTarget", per_target)) if seconds > 0}
 
 
 def pays(row):
@@ -177,8 +199,15 @@ def main():
         with open(os.path.join(combat, *path), encoding="utf-8") as f:
             return json.load(f)
 
+    def write(folder, id_, rows):
+        with open(os.path.join(folder, f"{id_}.json"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("{\n" + ",\n".join(f'  "{key}": {json.dumps(row)}' for key, row in rows.items()) + "\n}\n")
+
     outros, written, left = load("gear.json")["outros"], 0, 0
-    os.makedirs(to, exist_ok=True)
+    passives = os.path.join(os.path.dirname(os.path.abspath(to)), "passives")
+    if not args.show:
+        for folder in (to, passives):
+            os.makedirs(folder, exist_ok=True)
     for path in sorted(glob.glob(os.path.join(combat, "frames", "*.json"))):
         slug = os.path.basename(path)[:-len(".json")]
         if slug == "echoes" or slug.endswith(".raw"):
@@ -204,8 +233,9 @@ def main():
                 print(slug, number_, json.dumps(out[number_]), *[" ".join(map(str, a)) for a in asks], json.dumps(rest, ensure_ascii=False) if rest else "", row.get("GeDesc") or "")
         written += len(out)
         if not args.show:
-            with open(os.path.join(to, f"{id_}.json"), "w", encoding="utf-8", newline="\n") as f:
-                f.write("{\n" + ",\n".join(f'  "{key}": {json.dumps(row)}' for key, row in out.items()) + "\n}\n")
+            write(to, id_, out)
+            gaps = {row["Id"]: {COOLDOWN_OF[row["CDType"]]: number(row["CDTime"])} for row in kit["passives"] if row["CDTime"] > 0 and row.get("origin", {}).get("owner", id_) == id_}
+            write(passives, id_, dict(sorted(gaps.items())))
     print(f"{written} rows from {build}, {left} not read")
 
 

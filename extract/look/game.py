@@ -215,7 +215,7 @@ def names():
     def make():
         found = TagNames(BUILD)
         return {"shipped": found.shipped, "ids": found.ids}
-    made = kept("tags", [os.path.join(provider.RESULTS, BUILD, "tags", "tags.tsv")], make)
+    made = kept("tags", [os.path.join(provider.TAGS, BUILD, "tags.tsv")], make)
     out = TagNames.__new__(TagNames)
     out.shipped, out.ids = made["shipped"], {int(i): s for i, s in made["ids"].items()}
     return out

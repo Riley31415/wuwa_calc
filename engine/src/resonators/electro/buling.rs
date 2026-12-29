@@ -1,4 +1,5 @@
 use crate::buffs::B1307;
+use crate::cooldowns::{K1307, P1307};
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::mainstats::Main;
 use crate::echoes::mengzhou::{FORMRENDER, FORMRENDER_MAINSLOT, TINGED_YEARNING};
@@ -146,7 +147,7 @@ static IN_SHADOW_THUNDER_STIRS: Action = Action {
     ..ACTION
 };
 
-static LIBERATION_CD: Cooldown = Cooldown { frames: 60 * 24, ..COOLDOWN };
+static LIBERATION_CD: Cooldown = K1307.cooldown(1307051);
 static HARMONY: Action = Action {
     label: "Flashing Thunder Spell - Harmony",
     plays: &[play(M1307, "1307051 AM_Burst01 c01fa921").first_hits(1)],
@@ -354,7 +355,8 @@ static S1: Effect = Effect {
     when: Trigger::Action(&[&HARMONY, &ARRAY_PULLS]),
     ..PIECE
 };
-static S2_COOLDOWN: Effect = Effect { rows: rows(&[passive(1307073)]), duration: Duration::Frames(60 * 24), ..BUFF };
+static S2_COOLDOWN: Effect =
+    Effect { rows: rows(&[passive(1307073)]), duration: Duration::Frames(P1307.cooldown(1307073)), ..BUFF };
 static S2: Effect = Effect {
     name: "Buling S2",
     rows: rows(&[buff(13078000501)]),

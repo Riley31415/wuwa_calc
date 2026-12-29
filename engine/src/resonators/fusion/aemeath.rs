@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1210;
+use crate::cooldowns::P1210;
 use crate::echoes::lahairoi::{SIGILLUM, SIGILLUM_MAINSLOT, TRAILBLAZING_STAR};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -23,7 +24,7 @@ const MECH_BASIC: Action = Action { input_priority: 1, ..MECH };
 static SERAPHIC_DUO: Effect = Effect {
     name: "Aemeath: Seraphic Duo",
     rows: rows(&[buff(1210024001), passive(1210024003), buff(1210024009)]),
-    duration: Duration::Frames(60 * 5),
+    duration: B1210.lasts(1210024001),
     lost_at_cast: Trigger::Action(&[&DUET_OVERTURE, &DUET_ENCORE, &FINALE]),
     ..BUFF
 };
@@ -38,7 +39,7 @@ fn lays(f: &mut Fight) {
     }
 }
 const fn lay_cooldown(rows: Rows) -> Effect {
-    Effect { name: "Aemeath: lay cooldown", rows, duration: Duration::Frames(60 * 3), ..BUFF }
+    Effect { name: "Aemeath: lay cooldown", rows, duration: Duration::Frames(P1210.cooldown_of(rows)), ..BUFF }
 }
 static LAY_COOLDOWNS: [(&Action, Effect); 8] = [
     (&ABA3, lay_cooldown(rows(&[passive(1210073001), passive(1210073101)]))),
@@ -351,7 +352,7 @@ static FINALE: Action = Action {
 static UNBOUND: Effect = Effect {
     name: "Aemeath: Heavenfall Edict - Unbound",
     rows: rows(&[buff(1210022001)]),
-    duration: Duration::Frames(60 * 60),
+    duration: B1210.lasts(1210022001),
     lost_at_end: Trigger::Action(&[&FINALE]),
     lost_with_it: &[&INSTANT_RESPONSE],
     ..BUFF
@@ -360,7 +361,7 @@ static STARDUST_RESONANCE: Effect = Effect {
     name: "Aemeath: Stardust Resonance",
     rows: rows(&[buff(1210074001), buff(1210074003)]),
     max_stacks: 2,
-    duration: Duration::Frames(60 * 30),
+    duration: B1210.lasts(1210074001),
     pays: &[
         Pay { when: Trigger::Action(&[&DUET_BURST]), stats: &[(MulMv, 200.0, ANY)], ..PAY },
         Pay { when: DUET_BURST_IN_S2, stats: &[(MulMv, 200.0, ANY)], by: Some(&S2), ..PAY },
@@ -407,7 +408,7 @@ static DEBUT_OF_METEORIC_RADIANCE: Action = Action {
 static STARLUME: Effect = Effect {
     name: "Aemeath: Starlume Acceleration",
     rows: rows(&[buff(1210021015), buff(1210021016)]),
-    duration: Duration::Frames(60 * 15),
+    duration: B1210.lasts(1210021015),
     at_cast: &[Change { when: Trigger::Action(&[&OVERDRIVE]), gains: &[(Forte3, 1.0)], ..CHANGE }],
     lost_at_end: Trigger::Action(&[&OVERDRIVE]),
     ..BUFF
@@ -433,11 +434,11 @@ static SILENT_PROTECTION: Action = Action {
 static SILENT_PROTECTION_RAISED: Effect = Effect {
     name: "Aemeath: Outro (inflicted)",
     rows: rows(&[buff(2002204006)]),
-    duration: Duration::Frames(60 * 20),
+    duration: B1210.lasts(2002204006),
     ..BUFF
 };
 const SILENT_PROTECTION_BUFF: Effect = Effect {
-    duration: Duration::Frames(60 * 20),
+    duration: B1210.lasts(2002204002),
     pays: &[
         Pay { when: Trigger::Not(&Trigger::Held(&SILENT_PROTECTION_RAISED)), stats: &[B1210.line(2002204002)], ..PAY },
         Pay { when: Trigger::Held(&SILENT_PROTECTION_RAISED), stats: &[B1210.line(2002204003)], ..PAY },
@@ -543,7 +544,7 @@ static RUPTUROUS_TRAIL: Effect = Effect {
     name: "Aemeath: Rupturous Trail",
     rows: rows(&[buff(1210072001)]),
     max_stacks: 30,
-    duration: Duration::Frames(60 * 30),
+    duration: B1210.lasts(1210072001),
     ..BUFF
 };
 static RELEASED_TRAIL: Effect = Effect {
@@ -595,7 +596,7 @@ static FUSION_TRAIL: Effect = Effect {
     name: "Aemeath: Fusion Trail",
     rows: rows(&[buff(1210072002), buff(1210072022), buff(1210072023), buff(1210072024), buff(1210072025)]),
     max_stacks: 30,
-    duration: Duration::Frames(60 * 30),
+    duration: B1210.lasts(1210072002),
     pays: &[
         Pay { when: Trigger::Action(&[&DUET_BURST]), stats: &[(MulMv, 10.0, ANY)], per_stack: true, ..PAY },
         Pay { when: DUET_BURST_IN_S2, stats: &[(MulMv, 5.0, ANY)], per_stack: true, by: Some(&S2) },

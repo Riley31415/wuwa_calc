@@ -1,4 +1,5 @@
 use crate::buffs::B1301;
+use crate::cooldowns::K1301;
 use crate::echoes::jinzhou::{NM_MEPHIS, NM_MEPHIS_MAINSLOT, VOID_THUNDER};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -13,7 +14,7 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..CALCHARO_ACTION };
 static DEATHBLADE_GEAR: Effect = Effect {
     name: "Calcharo: Deathblade Gear",
     rows: rows(&[buff(1301400001)]),
-    duration: Duration::Frames(60 * 11),
+    duration: B1301.lasts(1301400001),
     ..BUFF
 };
 static NECESSARY_MEANS_READY: Effect = Effect {
@@ -24,14 +25,14 @@ static NECESSARY_MEANS_READY: Effect = Effect {
 };
 static STAGE2_OPEN: Effect = Effect {
     rows: rows(&[skill(1301610)]),
-    duration: Duration::Frames(60 * 5 - 33),
+    duration: Duration::Frames(K1301.stays_open(1301610)),
     lost_at_cast: Trigger::Action(&[&EXTERMINATION_ORDER2]),
     lost_on_swap: true,
     ..BUFF
 };
 static STAGE3_OPEN: Effect = Effect {
     rows: rows(&[skill(1301620)]),
-    duration: Duration::Frames(60 * 5 - 72),
+    duration: Duration::Frames(K1301.stays_open(1301620)),
     lost_at_cast: Trigger::Action(&[&EXTERMINATION_ORDER3]),
     lost_on_swap: true,
     ..BUFF
@@ -106,7 +107,7 @@ static EXTERMINATION_ORDER1: Action = Action {
     plays: &[play(M1301, "1301610 AM_Skill01_New"), play(M1301, "1301911 AM_Skill01_Shadow_New").apart()],
     bullets: &[
         Bullet {
-            at: At::Frame(33),
+            at: At::Frame(K1301.opens(1301610)),
             at_hit: &[Change { when: Trigger::Active, gives: &[own(&STAGE2_OPEN)], ..CHANGE }],
             ..OPENS_STAGE
         },
@@ -121,7 +122,7 @@ static EXTERMINATION_ORDER2: Action = Action {
     holds: &[&STAGE2_OPEN],
     bullets: &[
         Bullet {
-            at: At::Frame(72),
+            at: At::Frame(K1301.opens(1301620)),
             at_hit: &[Change { when: Trigger::Active, gives: &[own(&STAGE3_OPEN)], ..CHANGE }],
             ..OPENS_STAGE
         },
@@ -279,7 +280,7 @@ static INHERENT_1: Effect = Effect {
 static INHERENT_2: Effect = Effect { name: "Inherent: Revenant Rush", ..PIECE };
 
 static COVERT_NEGOTIATION_CD: Effect =
-    Effect { rows: rows(&[buff(1301600001)]), duration: Duration::Frames(60 * 20), ..BUFF };
+    Effect { rows: rows(&[buff(1301600001)]), duration: Duration::Frames(B1301.cooldown(1301600001)), ..BUFF };
 static S1: Effect = Effect {
     name: "Calcharo S1: Covert Negotiation",
     rows: rows(&[buff(1301600001)]),

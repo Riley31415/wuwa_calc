@@ -5,25 +5,47 @@ use std::path::{Path, PathBuf};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use quote::ToTokens;
 use serde_json::{Map, Value};
-use syn::{Expr, Item, Member, Type};
+use syn::{BinOp, Expr, Item, Lit, Member, Type};
+
+#[path = "../src/gear/seconds.rs"]
+mod seconds;
 
 fn files_in(path: &Path) -> Vec<PathBuf> {
     let entries = fs::read_dir(path).unwrap().map(|file| file.unwrap().path());
     entries.flat_map(|at| if at.is_dir() { files_in(&at) } else { vec![at] }).collect()
 }
-// The rows of whoever the code reads the data of (`M1105`, `B1105`), and the stats each pays.
+// The rows of whoever the code reads the data of (`M1105`, `B1105`, `K1105`, `P1105`), a skill's from any of its plays.
 fn imported(code: TokenStream) -> HashMap<String, Value> {
-    let buffs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../extract/data/buffs");
     let rows = |tree: TokenTree| match tree {
         TokenTree::Group(group) => imported(group.stream()),
-        other => fs::read_to_string(buffs.join(format!("{}.json", other.to_string().trim_start_matches(['M', 'B']))))
-            .map(|file| {
-                let rows = serde_json::from_str::<Map<String, Value>>(&file).unwrap();
-                rows.into_iter().map(|(id, row)| (id, row["stats"].clone())).collect()
-            })
-            .unwrap_or_default(),
+        other => {
+            let name = other.to_string();
+            let id = name.trim_start_matches(['M', 'B', 'K', 'P']);
+            let buffs = rows_in("buffs", id);
+            let passives = rows_in("passives", id).map(|(row, of)| (format!("passive {row}"), of));
+            let skill = |play: String| format!("skill {}", play.split(' ').next().unwrap());
+            let skills = rows_in("actions", id).map(|(play, of)| (skill(play), of));
+            buffs.chain(passives).chain(skills).collect()
+        }
     };
     code.into_iter().flat_map(rows).collect()
+}
+fn rows_in(folder: &str, id: &str) -> impl Iterator<Item = (String, Value)> + use<> {
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../extract/data");
+    let file = fs::read_to_string(data.join(folder).join(format!("{id}.json"))).unwrap_or("{}".into());
+    serde_json::from_str::<Map<String, Value>>(&file).unwrap().into_iter()
+}
+fn frames_of(row: &Value, time: &str) -> Option<i32> {
+    row[time].as_f64().map(seconds::frames)
+}
+// The times a row has that an effect can last, and the reader of each.
+fn lasting(row: &Value) -> Vec<(i32, &'static str)> {
+    let stage = &row["nextStage"];
+    let open = frames_of(stage, "until").map(|until| until - frames_of(stage, "from").unwrap_or(0));
+    let cooldowns =
+        ["cooldown", "cooldownPerTarget", "cooldownPerAttacker"].map(|kind| (frames_of(row, kind), "cooldown"));
+    let times = [(frames_of(row, "seconds"), "lasts"), (open, "stays_open")].into_iter().chain(cooldowns);
+    times.filter_map(|(frames, reader)| Some((frames?, reader))).collect()
 }
 
 fn is_gear(of: &Type) -> bool {
@@ -74,8 +96,42 @@ fn texts(code: TokenStream) -> Vec<String> {
 struct Says {
     rows: Option<Vec<String>>,
     read: Vec<String>,
+    lasts: Vec<i32>,
+    ticks: Vec<i32>,
     names_no_kind: bool,
     heard: HashSet<String>,
+}
+// What a sum of numbers and the file's own consts comes to.
+fn worth(sum: &Expr, consts: &HashMap<String, TokenStream>) -> Option<i32> {
+    match sum {
+        Expr::Lit(of) => match &of.lit {
+            Lit::Int(number) => number.base10_parse().ok(),
+            _ => None,
+        },
+        Expr::Paren(of) => worth(&of.expr, consts),
+        Expr::Path(of) => worth(&syn::parse2(consts.get(&of.path.get_ident()?.to_string())?.clone()).ok()?, consts),
+        Expr::Binary(of) => {
+            let (left, right) = (worth(&of.left, consts)?, worth(&of.right, consts)?);
+            match of.op {
+                BinOp::Add(_) => Some(left + right),
+                BinOp::Sub(_) => Some(left - right),
+                BinOp::Mul(_) => Some(left * right),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+// The numbers a closure's branches come to.
+fn worths(code: TokenStream, consts: &HashMap<String, TokenStream>) -> Vec<i32> {
+    if let Some(frames) = syn::parse2(code.clone()).ok().and_then(|sum| worth(&sum, consts)) {
+        return vec![frames];
+    }
+    let groups = code.into_iter().filter_map(|tree| match tree {
+        TokenTree::Group(group) => Some(group.stream()),
+        _ => None,
+    });
+    groups.flat_map(|group| worths(group, consts)).collect()
 }
 // A number written in a list with no kind around it.
 fn is_bare(code: TokenStream) -> bool {
@@ -95,6 +151,7 @@ impl Says {
                 Some(TokenTree::Group(asked)) if asked.delimiter() == Delimiter::Parenthesis => texts(asked.stream()),
                 _ => Vec::new(),
             };
+            let is_of = |kind: &str| at > 2 && matches!(&trees[at - 3], TokenTree::Ident(of) if of == kind);
             let of_a_table = at > 0 && matches!(&trees[at - 1], TokenTree::Punct(dot) if dot.as_char() == '.');
             match tree {
                 TokenTree::Group(group) => self.hear(group.stream(), consts),
@@ -110,6 +167,18 @@ impl Says {
                     "line" if of_a_table => self.read.extend(asked()),
                     "buffs" => {
                         self.rows.get_or_insert_default();
+                    }
+                    "Frames" | "By"
+                        if is_of("Every")
+                            && let Some(TokenTree::Group(ticks)) = trees.get(at + 1) =>
+                    {
+                        self.ticks.extend(worths(ticks.stream(), consts));
+                    }
+                    "Frames"
+                        if is_of("Duration")
+                            && let Some(TokenTree::Group(sum)) = trees.get(at + 1) =>
+                    {
+                        self.lasts.extend(syn::parse2(sum.stream()).ok().and_then(|sum| worth(&sum, consts)));
                     }
                     other => {
                         if let Some(code) = consts.get(other)
@@ -147,11 +216,74 @@ fn wrong_with(
     if says.names_no_kind {
         return Some("names a row without its kind: `buff(..)`, `passive(..)`, `tag(..)`".into());
     }
+    for (row, of) in rows.iter().filter_map(|row| Some((row, imported.get(row)?))) {
+        if let Some((_, reader)) = lasting(of).iter().find(|(frames, _)| says.lasts.contains(frames)) {
+            return Some(format!("writes by hand a time of {row}, which `extract/data/` has: read it with `{reader}`"));
+        }
+        if frames_of(of, "period").is_some_and(|period| says.ticks.contains(&period)) {
+            return Some(format!("writes by hand how often {row} ticks: read it with `ticks` or `period`"));
+        }
+    }
     // A stat the import has is read from it: from the row, or from another that pays the very same.
-    let paid = |row: &String| imported.get(row).filter(|stats| stats.as_array().is_some_and(|stats| !stats.is_empty()));
-    let is_read = |stats: &Value| says.read.iter().any(|read| imported.get(read) == Some(stats));
+    let stats = |row: &String| imported.get(row).map(|row| &row["stats"]);
+    let paid = |row: &String| stats(row).filter(|stats| stats.as_array().is_some_and(|stats| !stats.is_empty()));
+    let is_read = |paid: &Value| says.read.iter().any(|read| stats(read) == Some(paid));
     let row = rows.iter().find(|row| paid(row).is_some_and(|stats| !is_read(stats)))?;
     Some(format!("writes {row} by hand, whose stat `extract/data/` has: read it with `buff`, `buffs!` or `line`"))
+}
+
+// A field of a struct, or of the struct of its file it is built on.
+fn field<'a>(of: &'a Expr, name: &str, items: &HashMap<String, &'a Expr>) -> Option<&'a Expr> {
+    let Expr::Struct(of) = of else { return None };
+    let own = of.fields.iter().find(|field| matches!(&field.member, Member::Named(member) if member == name));
+    own.map(|field| &field.expr).or_else(|| {
+        let Expr::Path(base) = &**of.rest.as_ref()? else { return None };
+        field(items.get(&base.path.get_ident()?.to_string())?, name, items)
+    })
+}
+// A press's cooldown and charges, its own and the one it shares, against those of the skills it plays.
+fn wrong_with_press(
+    press: &Expr,
+    items: &HashMap<String, &Expr>,
+    consts: &HashMap<String, TokenStream>,
+    imported: &HashMap<String, Value>,
+) -> Option<String> {
+    let number = |of: &Expr| match of {
+        Expr::Call(some) => worth(some.args.first()?, consts),
+        other => worth(other, consts),
+    };
+    let shared = field(press, "shared_cooldown", items).and_then(|some| {
+        let Expr::Call(some) = some else { return None };
+        let Expr::Reference(shared) = some.args.first()? else { return None };
+        let Expr::Path(shared) = &*shared.expr else { return None };
+        items.get(&shared.path.get_ident()?.to_string())
+    });
+    let written = |name: &str| field(press, name, items).and_then(number);
+    let of_shared = |name: &str| field(shared?, name, items).and_then(number);
+    let cooldowns = [written("cooldown"), of_shared("frames")];
+    let charges = [written("charges"), of_shared("charges")];
+    let plays = texts(field(press, "plays", items)?.to_token_stream());
+    let skills = plays.iter().filter_map(|play| {
+        let id = play.trim_matches('"').split(' ').next()?;
+        Some((id, imported.get(&format!("skill {id}"))?))
+    });
+    skills.into_iter().find_map(|(id, skill)| {
+        let cooldown = frames_of(skill, "cooldownSeconds");
+        let count = skill["charges"].as_i64().map(|charges| charges as i32);
+        let by_hand =
+            cooldown.is_some() && cooldowns.contains(&cooldown) || count.is_some() && charges.contains(&count);
+        by_hand.then(|| {
+            format!("writes by hand the cooldown of skill {id}: its play has it, a shared one reads `cooldown`")
+        })
+    })
+}
+
+fn of_item(item: &Item) -> Option<(String, &Expr)> {
+    match item {
+        Item::Const(of) => Some((of.ident.to_string(), &of.expr)),
+        Item::Static(of) => Some((of.ident.to_string(), &of.expr)),
+        _ => None,
+    }
 }
 
 #[test]
@@ -166,10 +298,18 @@ fn every_gear_says_what_it_stands_for() {
             _ => None,
         };
         let consts = items.iter().filter_map(named).collect();
+        let exprs = items.iter().filter_map(of_item).collect();
         for item in &items {
             if let Item::Static(of) = item
                 && is_gear(&of.ty)
                 && let Some(why) = wrong_with(&of.expr, &consts, &imported)
+            {
+                wrong.push(format!("{} {} {why}", path.file_name().unwrap().display(), of.ident));
+            }
+            if let Item::Static(of) = item
+                && let Type::Path(kind) = &*of.ty
+                && kind.path.is_ident("Action")
+                && let Some(why) = wrong_with_press(&of.expr, &exprs, &consts, &imported)
             {
                 wrong.push(format!("{} {} {why}", path.file_name().unwrap().display(), of.ident));
             }

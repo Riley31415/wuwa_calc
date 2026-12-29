@@ -1,4 +1,5 @@
 use crate::buffs::B1512;
+use crate::cooldowns::K1512;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -19,7 +20,7 @@ static PHANTASM_MODE: Effect = Effect { name: "Lily: Woven Phantasm", rows: rows
 static ETERNAL_READY: Effect =
     Effect { name: "Lily: Eternal Bloom Ready", rows: rows(&[buff(1512100001)]), lost_at_cast: ETERNALS, ..BUFF };
 static SLUMBERLAND_STATE: Effect =
-    Effect { name: "Lily: Slumberland", rows: rows(&[buff(1512100002)]), duration: Duration::Frames(60 * 50), ..BUFF };
+    Effect { name: "Lily: Slumberland", rows: rows(&[buff(1512100002)]), duration: B1512.lasts(1512100002), ..BUFF };
 
 static BA1: Action = Action {
     label: "Mend and Cleanse 1",
@@ -63,7 +64,7 @@ static MA_SWAP_IN: Action =
 static DC: Action =
     Action { label: "Mend and Cleanse", plays: &[play(M1512, "151240032 AM_Attack03_Counter")], ..ACTION };
 
-static BLEND_CD: Cooldown = Cooldown { frames: 60 * 13, ..COOLDOWN };
+static BLEND_CD: Cooldown = K1512.cooldown(15126001);
 const BLEND: Action =
     Action { plays: &[play(M1512, "15126001 AM_Skill01_1")], shared_cooldown: Some(&BLEND_CD), ..ACTION };
 static NIGHTMARE_BLEND: Action = Action {
@@ -161,7 +162,7 @@ static WOVEN_PHANTASM: Action = Action {
     ..ACTION
 };
 
-static SILVERED_CD: Cooldown = Cooldown { frames: 60 * 20, ..COOLDOWN };
+static SILVERED_CD: Cooldown = Cooldown { frames: B1512.frames(1512310006), ..COOLDOWN };
 const FINALE: Action = Action {
     input: Input::BasicHold,
     node: Node::Forte,
@@ -260,7 +261,7 @@ static LILY_OUTRO: Effect = Effect { name: "Lily: Outro", ..B1512.buff(200220550
 static CRADLE_LULLABY: Effect = Effect {
     name: "Lily: Cradle Lullaby",
     rows: rows(&[buff(1512800101), buff(1512800102), buff(1512800105)]),
-    duration: Duration::Frames(60 * 25),
+    duration: B1512.lasts(1512800101),
     lost_with_it: &[&DREAM_AROMA],
     every_cast: Some(|f| {
         if f.press.input == Input::Intro && f.who != f.member_of(&LILY_RESONATOR) {
@@ -274,7 +275,7 @@ static DREAM_AROMA: Effect = Effect {
     name: "Lily: Dream Aroma",
     rows: rows(&[buff(1512800104), buff(1512360204), buff(1512360207)]),
     max_stacks: 4,
-    duration: Duration::Frames(60 * 25),
+    duration: B1512.lasts(1512360204),
     stats: &[(BonusAtk, 7.0, ANY)],
     per_stack: true,
     pays: &[Pay {
@@ -289,7 +290,7 @@ static DREAM_AROMA: Effect = Effect {
 static SILLAGE: Effect = Effect {
     name: "Lily: Sillage",
     rows: rows(&[buff(1512310002)]),
-    duration: Duration::Frames(60 * 6),
+    duration: B1512.lasts(1512310002),
     lost_at_cast: Trigger::Action(&[&BLOOMING_FRAGRANCE]),
     ..BUFF
 };
@@ -317,7 +318,7 @@ static SILVERED_DREAM: Effect = Effect {
 static DEEP_DREAM: Effect = Effect {
     name: "Lily: Deep Dream Fragrance",
     rows: rows(&[buff(15121000021), buff(15129990012)]),
-    duration: Duration::Frames(60 * 8),
+    duration: B1512.lasts(15121000021),
     at_cast: &[Change { when: WOVENS, takes: &[own(&DEEP_DREAM)], gains: &[(Forte2, 100.0)], ..CHANGE }],
     ..BUFF
 };
@@ -369,9 +370,9 @@ static S6: Effect = Effect {
 };
 
 static ETERNAL_SCENT_ICD: Effect =
-    Effect { rows: rows(&[buff(1512350007)]), duration: Duration::Frames(60 * 20), ..BUFF };
+    Effect { rows: rows(&[buff(1512350007)]), duration: Duration::Frames(B1512.cooldown(1512350007)), ..BUFF };
 static FINALE_SCENT_ICD: Effect =
-    Effect { rows: rows(&[buff(1512350008)]), duration: Duration::Frames(60 * 20), ..BUFF };
+    Effect { rows: rows(&[buff(1512350008)]), duration: Duration::Frames(B1512.cooldown(1512350008)), ..BUFF };
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Woven Scent",
     rows: rows(&[buff(1512350001), buff(1512350002), buff(1512350007), buff(1512350008)]),

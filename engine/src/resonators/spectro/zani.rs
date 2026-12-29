@@ -13,7 +13,7 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..ZANI_ACTION };
 static INFERNO_MODE: Effect = Effect {
     name: "Zani: Inferno Mode",
     rows: rows(&[buff(1507501005)]),
-    duration: Duration::Frames(60 * 20),
+    duration: B1507.lasts(1507501005),
     stats: &[(MulMv, 25.0, ANY)],
     when: Trigger::Action(&[&BA1, &BA2, &BA3, &BA3_FOLLOW_UP, &BREAKTHROUGH, &BA4]),
     lost_at_end: Trigger::Action(&[&THE_LAST_STAND]),
@@ -236,14 +236,14 @@ static BEACON_FOR_THE_FUTURE: Action = Action {
 static SUNBURST: Effect = Effect {
     name: "Zani: Sunburst",
     rows: rows(&[buff(150721030)]),
-    duration: Duration::Frames(60 * 14),
+    duration: B1507.lasts(150721030),
     stats: &[B1507.line(150721030)],
     ..BUFF
 };
 static QUICK_RESPONSE: Effect = Effect {
     name: "Inherent: Quick Response",
     rows: rows(&[buff(150722012)]),
-    duration: Duration::Frames(60 * 14),
+    duration: B1507.lasts(150722012),
     stats: &[B1507.line(150722012)],
     ..BUFF
 };
@@ -293,7 +293,7 @@ static S1: Effect = Effect {
 static S1_SPECTRO: Effect = Effect {
     name: "Zani S1: When the Alarm Clock Rings",
     rows: rows(&[buff(150723102)]),
-    duration: Duration::Frames(60 * 14),
+    duration: B1507.lasts(150723102),
     stats: &[B1507.line(150723102)],
     ..BUFF
 };
@@ -325,7 +325,7 @@ static S4: Effect = Effect {
 static S4_TEAM: Effect = Effect {
     name: "Zani S4: More Efficiency, Less Drama",
     rows: rows(&[buff(150723402)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1507.lasts(150723402),
     stats: &[B1507.line(150723402)],
     ..BUFF
 };

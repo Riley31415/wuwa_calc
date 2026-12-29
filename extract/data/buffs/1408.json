@@ -1,6 +1,6 @@
 {
   "10040002": {"stats": [], "seconds": 2},
-  "10041000": {"stats": [], "seconds": 14.8, "stacks": 3},
+  "10041000": {"stats": [], "seconds": 14.8, "stacks": 3, "period": 3, "ticksAtOnce": true},
   "2002203010": {"stats": [], "seconds": 10},
   "2002203011": {"stats": [], "seconds": 30},
   "2002203012": {"stats": []}

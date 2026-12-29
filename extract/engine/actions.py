@@ -16,6 +16,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
+from look import game  # noqa: E402
 from wuwa_extract import ROOT, provider  # noqa: E402
 from rows import IDS, RATIOS, STATS, number  # noqa: E402
 
@@ -31,6 +32,7 @@ TYPES = {"Auto": "Basic", "Cast": "Heavy", "Ultra": "Liberation", "QTE": "Intro"
          7: "Outro", 10: "Status", 12: "Rupture", 14: "Hack", 15: "Concord"}
 ELEMENTS = [None, "Glacio", "Fusion", "Electro", "Aero", "Spectro", "Havoc"]
 WEAPONS = [None, "Broadblade", "Sword", "Pistols", "Gauntlets", "Rectifier"]
+SKILL_TABLE = re.compile(r"/([^/]+)/Data/(DT_SkillInfo[^/]*)$|/Data/Fight/(DT_Common_Role_SkillInfo)$")
 NAMED = re.compile(r'"((?:bullet|damage) \d+)"')
 GAUGES = "forte1", "forte2", "forte3"
 NAMES = {"Physical": "Physical", "Ice": "Glacio", "Fire": "Fusion", "Thunder": "Electro", "Wind": "Aero", "Light": "Spectro", "Dark": "Havoc"}
@@ -148,7 +150,42 @@ def hit(row, h):
     return {k: v for k, v in out.items() if v or k in ("hitFrame", "mv") or k == "commitFrame" and v is not None}
 
 
-def move(play, skill, rates, gauges, inputs):
+def skill_tables(build):
+    """Every skill table's asset, by the name the frame export gives the table."""
+    game.use(build)
+    tables = {f"{found[1] or 'common'}/{found[2] or found[3]}": path for path in game.listing() if (found := SKILL_TABLE.search(path))}
+    game.ready(list(tables.values()), "the skill tables")
+    return tables
+
+
+def recharges(configs):
+    """The cooldown of each skill that has one, in the game's seconds (WorldSkillCdData.InitSkillCdCommon). A later stage of
+    several has none, whatever its row says (CharacterSkillCdComponent.InitSkillCdBySkillInfo)."""
+    first = {skill_id: config for skill_id, config in configs.items() if config["SectionCount"] - config["SectionRemaining"] <= 1}
+    groups = [config["ShareGroupId"] for config in first.values()]
+    out = {skill_id: {"cooldownSeconds": 0} for skill_id in configs}
+    for skill_id, config in first.items():
+        delay, charges, group = config["CdDelay"], config["MaxCount"], config["ShareGroupId"]
+        out[skill_id] = {"cooldownSeconds": number(config["CdTime"])} | ({"cooldownDelay": number(delay)} if delay else {}) | (
+            {"charges": charges} if charges > 1 else {}) | ({"cooldownGroup": group} if group and groups.count(group) > 1 else {})
+    return out
+
+
+def next_stage(config):
+    """When the skill's next stage can be pressed, in seconds from its cast (MultiSkillData.StartMultiSkill)."""
+    if config["SectionCount"] < 2 or not int(config["NextSkillId"]):
+        return {}
+    times = {"from": config["StartTime"], "until": config["StopTime"]}
+    return {"nextStage": {"skill": int(config["NextSkillId"])} | {name: number(seconds) for name, seconds in times.items() if seconds > 0}}
+
+
+def timed(skills, tables):
+    configs = {skill_id: game.table(tables[skill["table"]])[skill_id]["CooldownConfig"] for skill_id, skill in skills.items()}
+    cooldowns = recharges({skill_id: config for skill_id, config in configs.items() if "cooldown" in skills[skill_id]})
+    return {skill_id: cooldowns.get(skill_id, {}) | next_stage(config) for skill_id, config in configs.items()}
+
+
+def move(play, skill, rates, gauges, inputs, seconds):
     cast, effects = gains(play, gauges)
     stamina = effects.pop("stamina", [])
     if spent := round(skill.get("stamina", 0)) + cast.pop("stamina", 0):
@@ -177,7 +214,7 @@ def move(play, skill, rates, gauges, inputs):
             blocks[HOLDS[tag]] = max(blocks.get(HOLDS[tag], 0), min(total, total if end < 0 else end))
     stay = held(play["stay"]) if "stay" in play else total
     hits = landed(play, rates)
-    out = {**pressed(skill, inputs), "castPriority": skill["castPriority"] or None, "cooldown": skill.get("cooldown"), "chainFrame": window if window is not None and window < total else None,
+    out = {**pressed(skill, inputs), "castPriority": skill["castPriority"] or None, **seconds, "chainFrame": window if window is not None and window < total else None,
            "breakPoint": retry if retry is not None and retry < total else None, "endSkill": total, "fieldFrames": stay if stay != total else None, "qteFrames": buff, "blocks": blocks or None,
            "animPriority": levels, "timestop": play.get("timestop", [None])[0], "motionStop": play.get("motionStop", [None])[0],
            "clearsBreak": clears_break(play, skill, total),
@@ -212,21 +249,23 @@ def strays(role, rates, wanted):
     return out
 
 
-def moves(role, rates, inputs):
-    out = {}
+def moves(role, rates, inputs, tables):
+    out, times = {}, timed(role["skills"], tables)
     for skill_id, skill in role["skills"].items():
         # its own table also holds skills numbered under another role, and dodges and the like at six digits
         own = skill_id.startswith(str(role["role"])) or len(skill_id) > 6 and not skill["table"].startswith("common/")
         if not own and skill["genre"] != TUNE_BREAK:
             continue
+        seconds = times[skill_id]
         for play in skill["plays"]:
             if not play.get("montage"):
                 if not (frames := struck(play, rates)):
                     continue
+                frames |= seconds
             elif "animPriority" not in play:
                 continue
             else:
-                frames = move(play, skill, rates, dict(role["gauges"]), inputs.get(skill_id, []))
+                frames = move(play, skill, rates, dict(role["gauges"]), inputs.get(skill_id, []), seconds)
             key = " ".join(filter(None, (skill_id, play.get("montage"))))
             held = (play.get("held") or "").split(".")[-1].replace("gauge", "forte")
             names = "midair" if play.get("midair") else None, held
@@ -303,12 +342,13 @@ def main():
 
     with open(os.path.join(os.path.dirname(source), "inputs.json"), encoding="utf-8") as f:
         inputs = json.load(f)
+    tables = skill_tables(args.build)
     asked, every, out = named(kits), {}, {}
     for slug, role in roles.items():
         with open(os.path.join(os.path.dirname(source), "kits", slug, "configkit.json"), encoding="utf-8") as f:
             kit = json.load(f)
         rates = leveled(kit)
-        plays = moves(role, rates, inputs)
+        plays = moves(role, rates, inputs, tables)
         every[str(role["role"])] = identity(kit, plays)
         out[slug] = plays | strays(role, rates, asked)
     if lost := asked.keys() - {key for plays in out.values() for key in plays}:

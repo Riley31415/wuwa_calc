@@ -14,19 +14,15 @@ const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 static DECIPHER: Effect = Effect {
     name: "Sigrika: Decipher",
     rows: rows(&[buff(1412003999), buff(1412003998)]),
-    duration: Duration::Frames(60 * 5),
+    duration: B1412.lasts(1412003999),
     lost_on_swap: true,
     lost_at_cast: Trigger::Action(RUNE_PRESSES),
     ..BUFF
 };
-static CONVERGENT: Effect = Effect {
-    name: "Sigrika: Convergent",
-    rows: rows(&[buff(1412301005)]),
-    duration: Duration::Frames(60 * 20),
-    ..BUFF
-};
+static CONVERGENT: Effect =
+    Effect { name: "Sigrika: Convergent", rows: rows(&[buff(1412301005)]), duration: B1412.lasts(1412301005), ..BUFF };
 static DIVERGENT: Effect =
-    Effect { name: "Sigrika: Divergent", rows: rows(&[buff(1412401001)]), duration: Duration::Frames(60 * 20), ..BUFF };
+    Effect { name: "Sigrika: Divergent", rows: rows(&[buff(1412401001)]), duration: B1412.lasts(1412401001), ..BUFF };
 
 // A packed word: bits 0-7 are four 2-bit slots, left to right; bit 8 is always set, so an empty one is still held.
 static RUNES: Effect = Effect {

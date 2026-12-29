@@ -26,7 +26,7 @@ function named in Chinese. A tag prints under its decoded name (--shipped: as th
 options: --build <live|beta|build> (live)   --all: no limit on lines   --wide: long lines whole   --modes: other game modes' rows and assets too
          --grep <regex>, --plain (code)     --shipped
 
-reads, of wuwa_extract's export/out/<build>/: combat/ (kits, frames, inputs.json, sk/), decompile/cs/, lists/all.tsv, and results/<build>/tags/
+reads, of wuwa_extract's export/out/<build>/: combat/ (kits, frames, inputs.json, sk/), decompile/cs/, lists/all.tsv, and tags/<build>/
 writes only export/out/<build>/look/ there: the tables it reads, once, and each role's assets the first time it needs them (about 20 seconds)"""
 import argparse
 import os

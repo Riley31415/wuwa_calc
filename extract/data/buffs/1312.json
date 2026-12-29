@@ -20,7 +20,7 @@
   "1312006001": {"stats": [], "seconds": 8},
   "1312006011": {"stats": [], "seconds": 8, "stacks": 6},
   "1312006012": {"stats": [], "seconds": 0.2},
-  "1312006013": {"stats": [], "seconds": 3},
+  "1312006013": {"stats": [], "seconds": 3, "period": 1, "ticksAtOnce": true},
   "1312006020": {"stats": [], "seconds": 8, "stacks": 30},
   "1312006040": {"stats": [], "seconds": 1},
   "1312010011": {"stats": []},

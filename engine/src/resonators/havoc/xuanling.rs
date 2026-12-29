@@ -1,4 +1,5 @@
 use crate::buffs::B1610;
+use crate::cooldowns::P1610;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{FEATHERED_TRACE, THOUSAND_PUPPET_PAVILION, THOUSAND_PUPPET_PAVILION_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -16,7 +17,7 @@ static FEATHER_STANCE: Effect =
 static HARK_THE_WIND: Effect = Effect {
     name: "Xuanling: Hark the Wind",
     rows: rows(&[buff(1610004020)]),
-    duration: Duration::Frames(60 * 12),
+    duration: B1610.lasts(1610004020),
     lost_at_cast: Trigger::Action(&[&HAVOC_IN_BLOOM3]),
     ..BUFF
 };
@@ -340,10 +341,9 @@ static FEATHERED_OATH: Effect = Effect {
     when: Trigger::All(&[OATH_ACTIONS, Trigger::Active]),
     ..B1610.buff(1610006082)
 };
-static BATED_BREATH_CD: Effect =
-    Effect { rows: rows(&[buff(1610006025)]), duration: Duration::Frames(60 * 25), ..BUFF };
+static BATED_BREATH_CD: Effect = Effect { rows: rows(&[buff(1610006025)]), duration: B1610.lasts(1610006025), ..BUFF };
 static STREAMING_STORM_CD: Effect =
-    Effect { rows: rows(&[buff(1610006026)]), duration: Duration::Frames(60 * 25), ..BUFF };
+    Effect { rows: rows(&[buff(1610006026)]), duration: B1610.lasts(1610006026), ..BUFF };
 static BATED_BREATH: Effect = Effect {
     name: "Xuanling: Bated Breath",
     when: Trigger::All(&[Trigger::Action(&[&HEAVY_AZURE]), Trigger::Active]),
@@ -362,8 +362,10 @@ static STREAMING_STORM: Effect = Effect {
 
 static WINDBOUND: Effect =
     Effect { name: "Xuanling: Windbound", rows: rows(&[buff(1610006102)]), max_stacks: 6, ..BUFF };
-static WINDBOUND_ICD: Effect = Effect { rows: rows(&[passive(1610006101)]), duration: Duration::Frames(60), ..BUFF };
-static OATH_ICD: Effect = Effect { rows: rows(&[passive(1610006081)]), duration: Duration::Frames(60), ..BUFF };
+static WINDBOUND_ICD: Effect =
+    Effect { rows: rows(&[passive(1610006101)]), duration: Duration::Frames(P1610.cooldown(1610006101)), ..BUFF };
+static OATH_ICD: Effect =
+    Effect { rows: rows(&[passive(1610006081)]), duration: Duration::Frames(P1610.cooldown(1610006081)), ..BUFF };
 static ONE_WITH_THE_WIND: Effect =
     Effect { name: "Xuanling: One with the Wind", rows: rows(&[buff(1610006103)]), ..BUFF };
 static VOICE_UPON_VOICE: Effect = Effect {
@@ -376,7 +378,7 @@ static VOICE_UPON_VOICE: Effect = Effect {
 static TONAL_SWITCH: Effect = Effect {
     name: "Xuanling: Tonal Switch",
     rows: rows(&[buff(2002205003), passive(2002205003)]),
-    duration: Duration::Frames(60 * 20),
+    duration: B1610.lasts(2002205003),
     grants: &[Change {
         when: Trigger::All(&[
             Trigger::Inflicts(&[&HAVOC_BANE]),
@@ -494,7 +496,7 @@ static S5: Effect = Effect { name: "Xuanling S5: Take Wing. Take Wing.", ..PIECE
 static VOICE_FLUX: Effect = Effect {
     name: "Xuanling S6: Voice Flux",
     rows: rows(&[buff(1610007607)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1610.lasts(1610007607),
     stats: &[B1610.line(1610007607)],
     ..BUFF
 };
@@ -502,7 +504,7 @@ static WITHERED_WOOD: Effect = Effect {
     name: "Xuanling S6: Still as Withered Wood",
     rows: rows(&[buff(1610007602), passive(1610007602)]),
     max_stacks: 5,
-    duration: Duration::Frames(60 * 30),
+    duration: B1610.lasts(1610007602),
     // Never off its own Shadow: a marker that inflicts on any hit (Chisa's Snare) would chain them.
     every_hit: Some(|f| {
         if !f.is_active()
@@ -521,9 +523,9 @@ static WITHERED_WOOD: Effect = Effect {
     ..BUFF
 };
 static WITHERED_WOOD_CD: Effect =
-    Effect { rows: rows(&[buff(1610007601)]), duration: Duration::Frames(60 * 25), ..BUFF };
+    Effect { rows: rows(&[buff(1610007601)]), duration: Duration::Frames(B1610.cooldown(1610007601)), ..BUFF };
 static WITHERED_WOOD_ICD: Effect =
-    Effect { rows: rows(&[passive(1610007602)]), duration: Duration::Frames(60), ..BUFF };
+    Effect { rows: rows(&[passive(1610007602)]), duration: Duration::Frames(P1610.cooldown(1610007602)), ..BUFF };
 static S6: Effect = Effect {
     name: "Xuanling S6: Let the Azure Keep Its Light",
     rows: rows(&[buff(1610007601), buff(1610007606), buff(1610007608)]),

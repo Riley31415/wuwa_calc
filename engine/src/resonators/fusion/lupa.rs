@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1207;
+use crate::cooldowns::K1207;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{CLAWPRINT, LIONESS_OF_GLORY, LIONESS_OF_GLORY_MAINSLOT};
@@ -16,7 +17,7 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 static FERAL_FANG_READY: Effect = Effect {
     name: "Lupa: Feral Fang Ready",
     rows: rows(&[skill(1207601)]),
-    duration: Duration::Frames(60 * 8),
+    duration: Duration::Frames(K1207.stays_open(1207601)),
     lost_at_cast: Trigger::Action(&[&FERAL_FANG]),
     lost_on_swap: true,
     ..BUFF
@@ -36,7 +37,7 @@ static WILD_HUNT: Effect = Effect {
 static BURNING_MATCHPOINT: Effect = Effect {
     name: "Lupa: Burning Matchpoint",
     rows: rows(&[buff(12070100101)]),
-    duration: Duration::Frames(60 * 12),
+    duration: B1207.lasts(12070100101),
     on_hit: Some(|f| {
         if let Some(hit) = f.hit()
             && f.is_type(BASIC)
@@ -172,7 +173,7 @@ static FERAL_FANG: Action = Action {
 static LUPA_MARK: Effect = Effect {
     name: "Lupa: Mark",
     rows: rows(&[buff(12070600101)]),
-    duration: Duration::Frames(60 * 8),
+    duration: B1207.lasts(12070600101),
     stats: &[(MulMv, 50.0, ANY)],
     when: Trigger::Action(&[&FERAL_FANG]),
     ..BUFF
@@ -241,7 +242,7 @@ static SET_THE_ARENA_ABLAZE: Action = Action {
 static SET_THE_ARENA_ABLAZE_READY: Effect = Effect {
     name: "Lupa: Set the Arena Ablaze",
     rows: rows(&[buff(12076120001), passive(12076120001)]),
-    duration: Duration::Frames(60 * 8),
+    duration: B1207.lasts(12076120001),
     on_cast: Some(|f| {
         let lupa = f.member_of(&LUPA_RESONATOR);
         if f.casting(Cast::Liberation) && f.active != lupa {
@@ -293,7 +294,7 @@ static PACK_HUNT: Effect = Effect {
     name: "Lupa: Pack Hunt",
     rows: rows(&[buff(12079000111), buff(12079000121), buff(12079000131), passive(12079000101), passive(12079000102)]),
     max_stacks: 3,
-    duration: Duration::Frames(60 * 35),
+    duration: B1207.lasts(12079000111),
     pays: &[
         Pay { when: Trigger::If(|f| f.stacks == 1), stats: &[B1207.line(12079000111)], ..PAY },
         Pay { when: Trigger::If(|f| f.stacks == 2), stats: &[B1207.line(12079000121)], ..PAY },
@@ -306,7 +307,7 @@ static PACK_HUNT: Effect = Effect {
 static PACK_HUNT_FUSION: Effect = Effect {
     name: "Lupa: Pack Hunt (Fusion DMG)",
     rows: rows(&[buff(12079000140), buff(12079000142), buff(12079000143)]),
-    duration: Duration::Frames(60 * 35),
+    duration: B1207.lasts(12079000140),
     pays: &[
         Pay { stats: &[B1207.line(12079000140)], ..PAY },
         Pay { when: ALL_FUSION, stats: &[B1207.line(12079000142)], ..PAY },
@@ -325,7 +326,7 @@ static GLORY: Effect = Effect {
     rows: rows(&[buff(12079000021), buff(12079000022), buff(12079000023), buff(12079000024)]),
     shows: Shows::By(|_, fusion| format!("Lupa: Glory ({fusion} Fusion)")),
     max_stacks: 3,
-    duration: Duration::Frames(60 * 35),
+    duration: B1207.lasts(12079000021),
     apply: Some(|f, row| {
         const BY_FUSION: [StatLine; 3] = [B1207.line(12079000021), B1207.line(12079000022), B1207.line(12079000024)];
         if LUPA_HAS_S3.met(f) {
@@ -340,7 +341,7 @@ static LUPA_OUTRO: Effect = Effect { name: "Lupa: Outro", ..buffs!(B1207, 200220
 static WILDFIRE_BANNER: Effect = Effect {
     name: "Lupa: Wildfire Banner",
     rows: rows(&[buff(12071200102), buff(12071200103)]),
-    duration: Duration::Frames(60 * 8),
+    duration: B1207.lasts(12071200102),
     stats: &[B1207.line(12071200102)],
     ..BUFF
 };
@@ -361,7 +362,7 @@ static INHERENT_2: Effect = Effect {
 static NAMELESS_ONE: Effect = Effect {
     name: "Lupa S1: Behold the Nameless One",
     rows: rows(&[buff(12070001003)]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1207.lasts(12070001003),
     stats: &[B1207.line(12070001003)],
     ..BUFF
 };
@@ -380,7 +381,7 @@ static HER_HUNTING_FIELD: Effect = Effect {
     name: "Lupa S2: Every Ground, Her Hunting Field",
     rows: rows(&[buff(12070002003)]),
     max_stacks: 2,
-    duration: Duration::Frames(60 * 30),
+    duration: B1207.lasts(12070002003),
     stats: &[B1207.line(12070002003)],
     per_stack: true,
     ..BUFF
@@ -412,7 +413,7 @@ static S4: Effect = Effect {
 static THUNDEROUS_TRIUMPH: Effect = Effect {
     name: "Lupa S5: Embrace the Thunderous Triumph",
     rows: rows(&[buff(12070005002)]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1207.lasts(12070005002),
     stats: &[B1207.line(12070005002)],
     ..BUFF
 };
@@ -426,7 +427,7 @@ static S5: Effect = Effect {
     }],
     ..PIECE
 };
-static S6_COOLDOWN: Effect = Effect { rows: rows(&[buff(12070006003)]), duration: Duration::Frames(60 * 20), ..BUFF };
+static S6_COOLDOWN: Effect = Effect { rows: rows(&[buff(12070006003)]), duration: B1207.lasts(12070006003), ..BUFF };
 static S6: Effect = Effect {
     name: "Lupa S6: To the Brightest Flaming Star",
     rows: rows(&[buff(12070006002), buff(12070006004)]),

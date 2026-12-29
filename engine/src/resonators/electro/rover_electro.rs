@@ -1,4 +1,5 @@
 use crate::buffs::B1309;
+use crate::cooldowns::K1310;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{
@@ -117,7 +118,6 @@ static RAGE_DRAIN: Effect = Effect {
     name: "Electro Rover: Thunder Rage Drain",
     rows: rows(&[buff(1309600006)]),
     tick: Some(Tick {
-        every: Every::Frames(30),
         fire: Fire::Now(|f| {
             let left = (f.forte(2).min(10000.0) - 500.0).max(0.0);
             f.set_forte(2, left);
@@ -125,13 +125,13 @@ static RAGE_DRAIN: Effect = Effect {
                 leave_apex(f);
             }
         }),
-        ..TICK
+        ..B1309.ticks(1309600006)
     }),
     ..BUFF
 };
 static OVERSHOCK_ATK: Effect = Effect { name: "Electro Rover: Overshock ATK", ..B1309.buff(1309800005) };
 
-static OVERSHOCK_COOLDOWN: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
+static OVERSHOCK_COOLDOWN: Cooldown = K1310.cooldown(1310111);
 const OVERSHOCK_HIT: Bullet =
     Bullet { at: At::Hit(9), gives: &[(Forte1, -12000.0)], on_hit: Some(|f| inflict_flare(f, 10)), ..BULLET };
 const OVERSHOCK_SKILL: Action = Action { node: Node::Forte, shared_cooldown: Some(&OVERSHOCK_COOLDOWN), ..ACTION };
@@ -300,7 +300,7 @@ static TUNE_BREAK: Action = Action { timestop: Some((0, 91)), ..tune_break(90, 7
 static ELECTRO_CORE: Effect = Effect {
     name: "Electro Rover: Electro Core",
     rows: rows(&[buff(1309800010), buff(2002204802)]),
-    duration: Duration::Frames(60 * 20),
+    duration: B1309.lasts(1309800010),
     grants: &[Change {
         when: Trigger::Inflicts(&NEGATIVE_STATUSES),
         takes: &[own(&ELECTRO_CORE)],

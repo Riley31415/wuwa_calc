@@ -36,10 +36,10 @@ static WAVE_FORM: Effect = Effect {
 static EVERBRIGHT: Effect = Effect {
     name: "Lucielle: Everbright Heart",
     rows: rows(&[buff(1513105004)]),
-    duration: Duration::Frames(60 * 3),
+    duration: B1513.lasts(1513105004),
     ..BUFF
 };
-static FORGE_HOLD: Effect = Effect { rows: rows(&[buff(1513101004)]), duration: Duration::Frames(60 * 4), ..BUFF };
+static FORGE_HOLD: Effect = Effect { rows: rows(&[buff(1513101004)]), duration: B1513.lasts(1513101004), ..BUFF };
 // A stack is 0.001% of her Max HP.
 static WATCH: Effect = Effect {
     name: "Lucielle: Moby Jr.'s Watch",
@@ -369,13 +369,12 @@ static FORGE_CLOCK: Effect = Effect {
 static HEARTFORGE_CLOCK: Effect = Effect {
     rows: rows(&[buff(1513103004)]),
     tick: Some(Tick {
-        every: Every::Frames(60 * 3),
         fire: Fire::Now(|f| {
             if f.forte(2) > 0.0 {
                 add_heartforge(f, -1.0);
             }
         }),
-        ..TICK
+        ..B1513.ticks(1513103004)
     }),
     ..BUFF
 };
@@ -427,7 +426,7 @@ static MOBY_AID: Effect = Effect {
     name: "Lucielle: Moby Jr.'s Aid",
     rows: rows(&[buff(1513406001), buff(1513406002)]),
     max_stacks: 8,
-    duration: Duration::Frames(60 * 30),
+    duration: B1513.lasts(1513406001),
     every_hit: Some(|f| {
         if f.active != f.member_of(&LUCIELLE_RESONATOR) {
             answer_field(f, &MOBY_ANSWERS, &[]);
@@ -438,10 +437,8 @@ static MOBY_AID: Effect = Effect {
 };
 static MOBY_ANSWERS: Effect = Effect {
     rows: rows(&[buff(1513406004)]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1513.lasts(1513406004),
     tick: Some(Tick {
-        every: Every::Frames(60 * 4),
-        first: Some(1.2),
         fire: Fire::Now(|f| {
             let lucielle = f.member_of(&LUCIELLE_RESONATOR);
             if f.on_field != Some(lucielle) {
@@ -449,7 +446,7 @@ static MOBY_ANSWERS: Effect = Effect {
                 f.remove_on(f.team(), &MOBY_AID, 1);
             }
         }),
-        ..TICK
+        ..B1513.ticks(1513406004)
     }),
     ..BUFF
 };
@@ -484,7 +481,7 @@ static S1: Effect = Effect {
 static MIND_AND_HEART: Effect = Effect {
     name: "Lucielle S2: Concord - Interfered Cap",
     rows: rows(&[buff(1513819002)]),
-    duration: Duration::Frames(60 * 15),
+    duration: B1513.lasts(1513819002),
     ..BUFF
 };
 static MIND_AND_HEART_CAP: Effect = Effect {
@@ -513,7 +510,7 @@ static WATCH_DRAIN: Effect = Effect {
     rows: rows(&[buff(1513820013), buff(1513820021)]),
     max_stacks: 3,
     tick: Some(Tick {
-        every: Every::Frames(30),
+        every: Every::Frames(B1513.period(1513820021)),
         fire: Fire::Now(|f| {
             lose_hp(f);
             f.remove(&WATCH_DRAIN, 1);

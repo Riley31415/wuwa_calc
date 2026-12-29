@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1208;
+use crate::cooldowns::{K1208, P1208};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{CLAWPRINT, CORROSAURUS, CORROSAURUS_MAINSLOT, FLAMEWING_SHADOW};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -16,7 +17,7 @@ const VERDICT: Action = Action { input_priority: 1, ..IN_DEMON };
 static DEMON_HYPOSTASIS: Effect = Effect {
     name: "Galbrena: Demon Hypostasis",
     rows: rows(&[buff(1208001001), buff(1208001031)]),
-    duration: Duration::Frames(60 * 50),
+    duration: B1208.lasts(1208001001),
     on_after_hit: Some(|f| {
         let spends = f.hit().is_some_and(|hit| hit.gives[Forte2] < 0.0) || f.runs(&RAVAGE);
         if f.forte(2) <= 0.0 && spends {
@@ -140,7 +141,7 @@ static HELLSTRIDE: Action = Action {
     effect: Effect { at_cast: DRIVE.at_cast, ..GROUND.effect },
     ..GALBRENA_ACTION
 };
-static ENCROACH_COOLDOWN: Cooldown = Cooldown { frames: 60 * 5, ..COOLDOWN };
+static ENCROACH_COOLDOWN: Cooldown = K1208.cooldown(1208007);
 static ENCROACH: Action = Action {
     label: "Encroach",
     plays: &[play(M1208, "1208007 AM_Attack_Jump_start"), play(M1208, "1208007 AM_Attack_Jump_next")],
@@ -283,7 +284,7 @@ static BURNING_DRIVE: Effect = Effect {
     ..BUFF
 };
 const fn fated_end_gap(rows: Rows) -> Effect {
-    Effect { rows, duration: Duration::Frames(60 * 5), ..BUFF }
+    Effect { rows, duration: Duration::Frames(P1208.cooldown_of(rows)), ..BUFF }
 }
 static FATED_END_GAPS: [(&[&Action], Effect); 11] = [
     (&[&BA1, &BA2, &BA3, &BA4], fated_end_gap(rows(&[passive(1208003501)]))),
@@ -308,7 +309,7 @@ static FATED_END: Effect = Effect {
     name: "Galbrena: Fated End",
     rows: rows(&[buff(1208003501)]),
     max_stacks: 4,
-    duration: Duration::Frames(330),
+    duration: B1208.lasts(1208003501),
     stats: &[B1208.line(1208003501)],
     per_stack: true,
     when: Trigger::If(|f| fated_end_gap_of(f).is_some() || f.runs(&ASHEN_PURSUIT)),
@@ -380,7 +381,7 @@ static AFTERFLAME: Effect = Effect {
 static HELLFIRE_WINDOW: Effect = Effect {
     name: "Galbrena: Hellfire Absolution",
     rows: rows(&[buff(1208001091)]),
-    duration: Duration::Frames(60 * 14),
+    duration: B1208.lasts(1208001091),
     stats: &[(MulMv, 85.0, ANY), (OfftuneMult, 145.2, ANY)],
     when: Trigger::Action(DEMON_FORM),
     ..BUFF

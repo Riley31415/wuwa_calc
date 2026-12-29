@@ -116,8 +116,8 @@ static INHERENT_2: Effect = Effect {
 static YANGYANG_OUTRO: Effect = Effect {
     name: "Yangyang: Outro",
     rows: rows(&[buff(2002200211)]),
-    duration: Duration::Frames(60 * 5),
-    tick: Some(Tick { every: Every::Frames(60), fire: Fire::Now(|f| f.gain(&[(Energy, 400.0)])), ..TICK }),
+    duration: B1402.lasts(2002200211),
+    tick: Some(Tick { fire: Fire::Now(|f| f.gain(&[(Energy, 400.0)])), ..B1402.ticks(2002200211) }),
     ..BUFF
 };
 
@@ -142,7 +142,7 @@ static S2: Effect = Effect {
 static S2_COOLDOWN: Effect = Effect {
     name: "Yangyang S2: cooldown",
     rows: rows(&[buff(1402902001)]),
-    duration: Duration::Frames(60 * 20),
+    duration: Duration::Frames(B1402.cooldown(1402902001)),
     ..BUFF
 };
 static S3: Effect = Effect { name: "Yangyang S3: Nature Sings in Symphony", ..B1402.buff(1402903001).worn() };

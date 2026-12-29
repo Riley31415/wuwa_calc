@@ -166,7 +166,7 @@ static DANJIN_OUTRO: Effect = Effect { name: "Danjin: Outro", ..B1602.buff(20022
 static INCINERATING_WILL: Effect = Effect {
     name: "Danjin: Incinerating Will",
     rows: rows(&[buff(1602201010), buff(1602201011)]),
-    duration: Duration::Frames(60 * 12),
+    duration: B1602.lasts(1602201010),
     stats: &[B1602.line(1602201011)],
     when: Trigger::Held(&DANJIN_RESONATOR.effect),
     ..BUFF
@@ -187,7 +187,7 @@ const EROSIONS: Trigger = Trigger::Action(&[&CRIMSON_EROSION1, &CRIMSON_EROSION2
 static CRIMSON_LIGHT: Effect = Effect {
     name: "Inherent: Crimson Light",
     rows: rows(&[buff(1602300004), buff(1602300006), buff(1602300007)]),
-    duration: Duration::Frames(60 * 4),
+    duration: B1602.lasts(1602300004),
     at_cast: &[Change { when: Trigger::Action(&[&CRIMSON_EROSION1]), gains: &[(Forte1, 10.0)], ..CHANGE }],
     stats: &[B1602.line(1602300007)],
     when: EROSIONS,
@@ -211,7 +211,8 @@ static S1: Effect = Effect {
     }],
     ..PIECE
 };
-static S1_GAP: Effect = Effect { rows: rows(&[buff(1602310501)]), duration: Duration::Frames(12), ..BUFF };
+static S1_GAP: Effect =
+    Effect { rows: rows(&[buff(1602310501)]), duration: Duration::Frames(B1602.cooldown(1602310501)), ..BUFF };
 static S1_STACKS: Effect = Effect { name: "Danjin S1: Crimson Heart of Justice", ..B1602.buff(1602310502) };
 static S2: Effect = Effect {
     name: "Danjin S2: Dusted Mirror",

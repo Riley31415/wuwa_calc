@@ -13,7 +13,7 @@ Each script says at its top what has to run first.
 | what | made by |
 | --- | --- |
 | `extract/data/gear/{echoes,sonatas,weapons}.json` | `python -I extract/engine/gear.py` |
-| `extract/data/buffs/<resonator id>.json` | `python -I extract/engine/buffs.py` |
+| `extract/data/buffs/<resonator id>.json`, `extract/data/passives/<resonator id>.json` | `python -I extract/engine/buffs.py` |
 | the rows behind both, wuwa_extract's `export/out/<build>/combat/gear.json` | its `kitbuild.exe <build> gear` (`export/combat/kitbuild/Gear.cs`) |
 
 - `Gear.cs` gathers rows and judges nothing: each echo's `PhantomItem` and `PhantomSkill`, each set's pieces
@@ -55,6 +55,16 @@ something. With `stacks`, the stat is paid for each. A row that pays none but st
 trigger) is there with `"stats": []`.
 
 - No `seconds` is for good, no `stacks` is one, no `expiresBy` beside `seconds` and `stacks` is all of them at once
+- `period` is the time between its ticks, with `ticksAtOnce` where the first comes as it is applied instead of a period
+  later (0.02 s in, **C#** `BaseBuffComponent.OnBuffAdded`)
+- `cooldown` is a trigger's own, between two answers of it, and `cooldownPerTarget` the same for each target
+  (`ExtraEffectCD`, `ExtraEffectCdForTarget`). A trigger that launches a bullet has at least 0.5 s, whatever its row says
+  (**C#** `ExtraEffectLibrary`)
+- Every time is in the game's seconds, as its row has it
+- **A passive's cooldown is in `extract/data/passives/`**, by the passive's id: `cooldown`, `cooldownPerTarget` or
+  `cooldownPerAttacker`, by whose it is (`CDType`). Only passives that have one are there. They have a file of their own
+  because a passive and a buff can have the same id, and some passives are given by no buff
+- A cooldown the game keeps as a buff that lasts (a tag no press is allowed with) is that buff's `seconds`
 - `lostOnSwap`: its giver or its holder leaving the field is enough to end it, whatever else they hold (`rows.py`
   `lost_on_swap`). A row that is only put to sleep does not count. Some go later than the swap itself (wuwa_extract's
   `docs/game/buffs.md` # when it ends): `--show` has the tags

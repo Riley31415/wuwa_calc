@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1404;
+use crate::cooldowns::K1404;
 use crate::echoes::jinzhou::{NM_FEILIAN_BERINGAL, NM_FEILIAN_BERINGAL_MAINSLOT, SIERRA_GALE};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{NM_KELPIE_MAINSLOT, WINDWARD};
@@ -63,7 +64,7 @@ static MA2: Action = Action {
 static DC: Action =
     Action { label: "Lone Lance", plays: &[play(M1404, "1404407 AM_attack4_LimitDodge")], ..JIYAN_ACTION };
 
-static QINGLOONG_MODE: Effect = Effect { rows: rows(&[buff(1404300001)]), duration: Duration::Frames(60 * 10), ..BUFF };
+static QINGLOONG_MODE: Effect = Effect { rows: rows(&[buff(1404300001)]), duration: B1404.lasts(1404300001), ..BUFF };
 
 static BA2: Action =
     Action { label: "Lone Lance 2", plays: &[play(M1404, "1404002 AM_attack2")], after: &[&BA1], ..NEXT_BASIC };
@@ -88,7 +89,7 @@ static WINDQUELLER_BONUS: Effect = Effect {
     stats: &[B1404.line(1404900065)],
     ..B1404.buff(1404900062)
 };
-static WINDQUELLER_CD: Cooldown = Cooldown { frames: 60 * 7, charges: 1, upgrade: Some((&S1, 60 * 7, 2)) };
+static WINDQUELLER_CD: Cooldown = Cooldown { upgrade: K1404.upgrade(&S1, 1404201), ..K1404.cooldown(1404200) };
 static WINDQUELLER: Action = Action {
     label: "Windqueller",
     plays: &[play(M1404, "1404200 AM_Skill01")],
@@ -124,7 +125,7 @@ static BANNER_OF_TRIUMPH_SWAP_IN: Action = Action {
     ..JIYAN_ACTION
 };
 
-static EMERALD_STORM_CD: Cooldown = Cooldown { frames: 60 * 16, ..COOLDOWN };
+static EMERALD_STORM_CD: Cooldown = K1404.cooldown(1404300);
 const EMERALD_STORM: Action = Action {
     shared_cooldown: Some(&EMERALD_STORM_CD),
     effect: Effect { at_cast: &[Change { gives: &[own(&QINGLOONG_MODE)], ..CHANGE }], ..BUFF },
@@ -179,12 +180,13 @@ const COORDINATED_LANCE: Action =
     Action { label: "Outro - Discipline (Coordinated Lance)", field: true, ..JIYAN_ACTION };
 static DISCIPLINE_LANCE: Action = Action { plays: &[play(M1404, "bullet 1404009014").apart()], ..COORDINATED_LANCE };
 static DISCIPLINE_LANCE_S5: Action = Action { plays: &[play(M1404, "bullet 1404009015").apart()], ..COORDINATED_LANCE };
-static LANCE_GAP: Effect = Effect { rows: rows(&[buff(2002201211)]), duration: Duration::Frames(60), ..BUFF };
+static LANCE_GAP: Effect =
+    Effect { rows: rows(&[buff(2002201211)]), duration: Duration::Frames(B1404.cooldown(2002201211)), ..BUFF };
 static JIYAN_OUTRO: Effect = Effect {
     name: "Jiyan: Outro",
     rows: rows(&[buff(2002201211)]),
     max_stacks: 2,
-    duration: Duration::Frames(60 * 8),
+    duration: B1404.lasts(2002201211),
     on_after_hit: Some(|f| {
         if f.is_type(HEAVY) && !f.is_held(&LANCE_GAP) {
             let jiyan = f.member_of(&JIYAN_RESONATOR);

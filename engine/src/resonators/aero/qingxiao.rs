@@ -351,7 +351,7 @@ static GATHERED_MIND: Effect = Effect {
     name: "Qingxiao: Gathered Mind",
     rows: rows(&[buff(1413700502), passive(1413700504), passive(1413700514)]),
     max_stacks: 15,
-    duration: Duration::Frames(60 * 30),
+    duration: B1413.lasts(1413700502),
     on_hit: Some(|f| {
         if !f.runs(&TUNE_BREAK) || f.enemy_stacks(&STRAIN_SHIFTING) == 0 {
             return;
@@ -441,7 +441,7 @@ static SPENT_SEAL: Effect = Effect {
     name: "Qingxiao S1: Exorcising Seal (spent)",
     rows: rows(&[buff(1413701614)]),
     max_stacks: 25,
-    duration: Duration::Frames(60 * 2),
+    duration: B1413.lasts(1413701614),
     stats: &[B1413.line(1413701614)],
     per_stack: true,
     when: Trigger::Action(&[&JUQUE_PERDITION]),

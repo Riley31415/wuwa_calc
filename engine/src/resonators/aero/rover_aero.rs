@@ -158,7 +158,7 @@ static INHERENT_2: Effect = Effect { name: "Inherent: Boundless Winds", ..PIECE 
 static AEOLIAN_REALM: Effect = Effect {
     name: "Aero Rover: Aeolian Realm",
     rows: rows(&[buff(2002203011), buff(2002203010)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1406.lasts(2002203011),
     on_after_hit: Some(|f| f.raise_max(&EROSION, 3)),
     ..BUFF
 };

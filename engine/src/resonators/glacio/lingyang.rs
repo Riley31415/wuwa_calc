@@ -16,7 +16,7 @@ static LIONS_SPIRIT_DRAIN: Effect = Effect {
     name: "Lingyang: Lion's Spirit (drain)",
     rows: rows(&[buff(1104101040), buff(1104101041), buff(1104101042), buff(1104101043)]),
     tick: Some(Tick {
-        every: Every::Frames(6),
+        every: Every::Frames(B1104.period(1104101041)),
         fire: Fire::Now(|f| {
             let n = f.forte(1).min(if f.is_held(&LIONS_VIGOR) { 1.0 } else { 2.0 });
             if n > 0.0 {
@@ -41,14 +41,14 @@ static STRIDING_LION: Effect = Effect {
 static DILIGENT_WINDOW: Effect = Effect {
     name: "Inherent: Diligent Practice (window)",
     rows: rows(&[buff(1104011002)]),
-    duration: Duration::Frames(60 * 3),
+    duration: B1104.lasts(1104011002),
     lost_at_cast: Trigger::Action(&[&ROAMER, &ROAMER_DILIGENT]),
     ..BUFF
 };
 static FURIOUS_READY: Effect = Effect {
     name: "Lingyang: Furious Punches Ready",
     rows: rows(&[buff(1104044001)]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1104.lasts(1104044001),
     lost_at_cast: Trigger::Action(&[&FURIOUS_PUNCHES]),
     ..BUFF
 };
@@ -349,7 +349,7 @@ static S1: Effect = Effect { name: "Lingyang S1: Lion of Light, Blessings Abound
 static S2_COOLDOWN: Effect = Effect {
     name: "Lingyang S2: cooldown",
     rows: rows(&[buff(1104002001)]),
-    duration: Duration::Frames(60 * 20),
+    duration: Duration::Frames(B1104.cooldown(1104002001)),
     ..BUFF
 };
 static S2: Effect = Effect { name: "Lingyang S2: Dominant and Fierce, Power Unbound", ..PIECE };

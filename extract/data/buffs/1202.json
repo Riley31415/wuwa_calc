@@ -1,10 +1,10 @@
 {
-  "1202001001": {"stats": []},
-  "1202001002": {"stats": []},
+  "1202001001": {"stats": [], "period": 0.1, "ticksAtOnce": true},
+  "1202001002": {"stats": [], "period": 0.1, "ticksAtOnce": true},
   "1202804001": {"stats": []},
   "1202951004": {"stats": [], "stacks": 29},
   "1202951006": {"stats": [], "seconds": 1},
-  "1202951008": {"stats": []},
+  "1202951008": {"stats": [], "period": 0.034, "ticksAtOnce": true},
   "1202951011": {"stats": []},
   "1202951012": {"stats": [["BonusAtk", 1]], "seconds": 10, "stacks": 30},
   "1202951013": {"stats": [["CritRate", 100]]},

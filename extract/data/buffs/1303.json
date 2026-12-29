@@ -18,12 +18,12 @@
   "1303900902": {"stats": [], "seconds": 10},
   "1303900903": {"stats": [], "seconds": 10},
   "1303900906": {"stats": []},
-  "1303901001": {"stats": []},
-  "1303904001": {"stats": [], "seconds": 1.5, "lostOnSwap": true},
+  "1303901001": {"stats": [], "period": 1},
+  "1303904001": {"stats": [], "seconds": 1.5, "lostOnSwap": true, "cooldown": 0.5},
   "1303904003": {"stats": [], "seconds": 12},
   "1303904004": {"stats": []},
   "1303904005": {"stats": [], "seconds": 1.2},
-  "1303904007": {"stats": [], "seconds": 1.5},
+  "1303904007": {"stats": [], "seconds": 1.5, "cooldown": 0.5},
   "2002100731": {"stats": [], "seconds": 0.5},
   "2002201310": {"stats": []}
 }

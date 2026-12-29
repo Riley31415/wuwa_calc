@@ -1,4 +1,5 @@
 use crate::buffs::B1510;
+use crate::cooldowns::K1510;
 use crate::echoes::lahairoi::{GILDED_REVELATION, NEBULOUS_CANNON_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -52,7 +53,7 @@ static IMPALE_READY: Effect = Effect {
 static GAVEL_READY: Effect = Effect {
     name: "Luuk: Gavel of Earthshaker Ready",
     rows: rows(&[buff(1510001101)]),
-    duration: Duration::Frames(60 * 5),
+    duration: B1510.lasts(1510001101),
     lost_at_cast: Trigger::Action(&[&GAVEL_OF_EARTHSHAKER, &WINTERS_MARGINS]),
     ..UNTIL_SWAP
 };
@@ -157,11 +158,10 @@ static MA4: Action = Action {
 static MA4_HOLD: Action = Action { cast_position: Midair, ..on_input(&MA4, Input::BasicHold) };
 const MIDAIR_CYCLE: &[&Action] = &[&MA1, &MA2, &MA3, &MA2R, &MA3R];
 
-static GOLDEN_REFLUX_COOLDOWN: Cooldown = Cooldown { frames: 60 * 8, charges: 2, upgrade: Some((&S5, 60 * 6, 3)) };
+static GOLDEN_REFLUX_COOLDOWN: Cooldown = Cooldown { upgrade: Some((&S5, 60 * 6, 3)), ..K1510.cooldown(1510601) };
 static GOLDEN_REFLUX: Action = Action {
     label: "Golden Reflux",
     plays: &[play(M1510, "1510601 AM_Skill01_Normal")],
-    cooldown: Some(0),
     shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN),
     end_position: Midair,
     effect: STRAIN,
@@ -303,7 +303,7 @@ static GOLDEN_RULE: Effect = Effect {
 static GOLDEN_RULE_COOLDOWN: Effect = Effect {
     name: "Luuk: Golden Rule Cooldown",
     rows: rows(&[buff(1510020004)]),
-    duration: Duration::Frames(60 * 24),
+    duration: B1510.lasts(1510020004),
     ..BUFF
 };
 
@@ -414,7 +414,7 @@ static S6: Effect = Effect {
 static DAWN_UNFURLING: Effect = Effect {
     name: "Luuk S6: Dawn Unfurling over Frostlands",
     rows: rows(&[buff(1510010121)]),
-    duration: Duration::Frames(60 * 25),
+    duration: B1510.lasts(1510010121),
     stats: &[B1510.line(1510010121)],
     when: AUREATE,
     ..BUFF

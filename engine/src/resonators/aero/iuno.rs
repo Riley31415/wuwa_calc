@@ -1,4 +1,5 @@
 use crate::buffs::B1410;
+use crate::cooldowns::K1410;
 use crate::echoes::jinzhou::{
     FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, REJUVENATING_GLOW, SIERRA_GALE,
 };
@@ -20,7 +21,7 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 static LUNAR_CYCLE: Effect = Effect {
     name: "Iuno: Lunar Cycle",
     rows: rows(&[buff(1410100002)]),
-    duration: Duration::Frames(60 * 15),
+    duration: B1410.lasts(1410100002),
     lost_with_it: &[&NEW_MOON],
     ..BUFF
 };
@@ -33,7 +34,7 @@ static NEW_MOON: Effect = Effect {
 static CLOSING_REFRAIN_READY: Effect = Effect {
     name: "Iuno: Closing Refrain Ready",
     rows: rows(&[buff(1410100001)]),
-    duration: Duration::Frames(60 * 5),
+    duration: B1410.lasts(1410100001),
     ..BUFF
 };
 const OUT_OF_CYCLE: Trigger = Trigger::Not(&Trigger::Held(&LUNAR_CYCLE));
@@ -160,7 +161,7 @@ static CLOSING_REFRAIN: Action = Action {
     effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF },
     ..ACTION
 };
-static ARC_COOLDOWN: Cooldown = Cooldown { frames: 60 * 10, charges: 2, ..COOLDOWN };
+static ARC_COOLDOWN: Cooldown = K1410.cooldown(1410204);
 static ARC_BEYOND_THE_EDGE: Action = Action {
     label: "Arc Beyond the Edge",
     plays: &[play(M1410, "1410204 AM_Skill03")],
@@ -222,7 +223,7 @@ static ABSOLUTE_FULLNESS: Action = Action {
     input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M1410, "1410205 AM_Skill04")],
-    cooldown: Some(60 * 25),
+    cooldown: Some(B1410.frames(1410100014)),
     input_priority: 2,
     needs: &[Need::Least(Concerto, 10000.0)],
     effect: Effect {
@@ -250,9 +251,9 @@ static BLESSING_OF_THE_WAN_LIGHT: Effect = Effect {
 static FULL_MOON_DOMAIN: Effect = Effect {
     name: "Iuno: Full Moon Domain",
     rows: rows(&[buff(1410100019), buff(1410010100), buff(1410010103)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1410.lasts(1410100019),
     tick: Some(Tick {
-        every: Every::Frames(60 * 5),
+        every: Every::Frames(B1410.period(1410010103)),
         fire: Fire::Now(|f| {
             if f.is_active() {
                 f.add_stamina(2000.0);
@@ -285,7 +286,11 @@ static S1_REGEN: Effect = Effect {
     name: "Iuno S1: Wax or Wane, All Gild the Bough (Energy)",
     rows: rows(&[buff(1410010314)]),
     duration: Duration::By(|f, _| f.left(f.team(), &FULL_MOON_DOMAIN)),
-    tick: Some(Tick { every: Every::Frames(60), fire: Fire::Now(|f| f.gain(&[(Energy, 100.0)])), ..TICK }),
+    tick: Some(Tick {
+        every: Every::Frames(B1410.period(1410010314)),
+        fire: Fire::Now(|f| f.gain(&[(Energy, 100.0)])),
+        ..TICK
+    }),
     lost_on_swap: true,
     ..BUFF
 };

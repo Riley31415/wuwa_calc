@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1213;
+use crate::cooldowns::P1213;
 use crate::echoes::jinzhou::{
     HERON, HERON_MAINSLOT, MOLTEN_RIFT, MOONLIT_CLOUDS, NM_INFERNO_RIDER_MAINSLOT, STONEWALL_BRACER_1,
     STONEWALL_BRACER_MAINSLOT,
@@ -193,7 +194,7 @@ static ECLIPSE: Action = Action {
     label: "Voracity: Eclipse",
     plays: &[play(M1213, "1213112 AM_AttackAlter06pro")],
     input_priority: 2,
-    cooldown: Some(60 * 25),
+    cooldown: Some(B1213.frames(1213104001)),
     effect: Effect {
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST);
@@ -341,7 +342,7 @@ static BLOODBATHED_READY: Effect = Effect {
     name: "Anna: Bloodbathed Ready",
     rows: rows(&[buff(1213602010)]),
     max_stacks: 40,
-    duration: Duration::Frames(60 * 8),
+    duration: B1213.lasts(1213602010),
     ..BUFF
 };
 fn anna_stacks(f: &Fight, effect: E) -> i32 {
@@ -387,7 +388,7 @@ const SHIFTED: Trigger = Trigger::Held(&LINGERING_SHIFTED);
 static LINGERING_RUPTURE: Effect = Effect {
     name: "Anna: Outro",
     rows: rows(&[buff(2002205704), buff(2002205708), buff(2002205705)]),
-    duration: Duration::Frames(60 * 16),
+    duration: B1213.lasts(2002205704),
     lost_on_swap: true,
     lost_with_it: &[&LINGERING_SHIFTED],
     at_hit: &[Change { when: Trigger::Inflicts(&[&RUPTURE_SHIFTING]), gives: &[own(&LINGERING_SHIFTED)], ..CHANGE }],
@@ -404,7 +405,7 @@ static ABLOOM_BASIC: Effect = Effect { name: "Inherent: Abloom", ..B1213.buff(12
 static ABLOOM_WINDOW: Effect = Effect {
     name: "Inherent: Abloom (window)",
     rows: rows(&[buff(1213603000), buff(1213603008)]),
-    duration: Duration::Frames(60 * 8),
+    duration: B1213.lasts(1213603000),
     ..BUFF
 };
 const CASTS_LIBERATION: Trigger = Trigger::Action(&[&MOONLIT_KISS]);
@@ -431,7 +432,7 @@ static INHERENT_1: Effect = Effect {
     ..PIECE
 };
 static FIRST_EMBRACE_LOCK: Effect =
-    Effect { rows: rows(&[buff(1213603007)]), duration: Duration::Frames(60 * 25), ..BUFF };
+    Effect { rows: rows(&[buff(1213603007)]), duration: B1213.lasts(1213603007), ..BUFF };
 static INHERENT_2: Effect = Effect {
     name: "Inherent: First Embrace",
     rows: rows(&[buff(1213603003), buff(1213603004)]),
@@ -477,7 +478,7 @@ static EVERNIGHT_REVELRY: Effect = Effect {
     ..B1213.buff(1213604010)
 };
 static EVERNIGHT_REVELRY_LOCK: Effect =
-    Effect { rows: rows(&[passive(1213604013)]), duration: Duration::Frames(60 * 25), ..BUFF };
+    Effect { rows: rows(&[passive(1213604013)]), duration: Duration::Frames(P1213.cooldown(1213604013)), ..BUFF };
 static EVERNIGHT_REVELRY_AMP: Effect =
     Effect { name: "Anna S6: Evernight Revelry (Bloodbathed)", ..B1213.buff(1213604012) };
 

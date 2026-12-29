@@ -1,4 +1,5 @@
 use crate::buffs::B1405;
+use crate::cooldowns::K1405;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -41,7 +42,7 @@ static MA: Action = Action {
 };
 static DC: Action = Action { label: "Fengyiquan", plays: &[play(M1405, "1405017 AM_Limit_Attack")], ..ACTION };
 
-static CALMING_AIR_CD: Cooldown = Cooldown { frames: 60 * 12, charges: 1, upgrade: Some((&S2, 60 * 12, 2)) };
+static CALMING_AIR_CD: Cooldown = Cooldown { upgrade: K1405.upgrade(&S2, 1405022), ..K1405.cooldown(1405011) };
 const ON_CONCERTO: &[Bullet] = &[Bullet { at: At::Effect(Concerto), ..BULLET }];
 static CHI_PARRY: Action = Action {
     label: "Calming Air: Chi Parry",
@@ -76,7 +77,7 @@ static SPECIAL_CHI_COUNTER: Action = Action {
 static SPECIAL_CHI_COUNTER_READY: Effect = Effect {
     name: "Jianxin S6: Special Chi Counter Ready",
     rows: rows(&[buff(1405060002)]),
-    duration: Duration::Frames(60 * 5),
+    duration: B1405.lasts(1405060002),
     lost_at_cast: Trigger::Action(&[&SPECIAL_CHI_COUNTER]),
     ..BUFF
 };
@@ -200,7 +201,7 @@ static S1_BRANCHLET: Effect = Effect {
         buff(1405010006),
         buff(1405010014),
     ]),
-    duration: Duration::Frames(60 * 10),
+    duration: B1405.lasts(1405010002),
     on_hit: Some(|f| {
         if let Some(hit) = f.hit()
             && f.casting(Cast::Basic)

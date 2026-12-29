@@ -8,7 +8,13 @@ pub struct Row {
     stacks: i32,
     expires_by: i32,
     lost_on_swap: bool,
+    period: i32,
+    ticks_at_once: bool,
+    cooldown: i32,
 }
+
+// The game's 0.02 s, in frames: a tick's clock keeps the part of a frame it is past.
+const AT_ONCE: f64 = 1.2;
 
 // A resonator's buffs, by row: a buff's number, or a `sequence`.
 #[derive(Clone, Copy)]
@@ -43,6 +49,31 @@ impl Table {
         let stats = self.at(id).1.stats;
         assert!(stats.len() == 1, "a buff of several stats");
         stats[0]
+    }
+    pub const fn lasts(self, id: u64) -> Duration {
+        Duration::Frames(self.frames(id))
+    }
+    // How long it lasts, for what is no duration: a press the game bars with a buff, a sum of rows.
+    pub const fn frames(self, id: u64) -> i32 {
+        let frames = self.at(id).1.frames;
+        assert!(frames > 0, "a buff for good");
+        frames
+    }
+    // Between two ticks.
+    pub const fn period(self, id: u64) -> i32 {
+        let period = self.at(id).1.period;
+        assert!(period > 0, "a buff with no ticks");
+        period
+    }
+    pub const fn ticks(self, id: u64) -> Tick {
+        let first = if self.at(id).1.ticks_at_once { Some(AT_ONCE) } else { None };
+        Tick { every: Every::Frames(self.period(id)), first, ..TICK }
+    }
+    // Between two answers of a trigger.
+    pub const fn cooldown(self, id: u64) -> i32 {
+        let cooldown = self.at(id).1.cooldown;
+        assert!(cooldown > 0, "a buff with no cooldown");
+        cooldown
     }
     // The first of them, where all of them last alike.
     pub const fn alike(self, ids: &[u64]) -> Effect {

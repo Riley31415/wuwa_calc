@@ -15,7 +15,7 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 static WIDE_FIELD: Effect = Effect {
     name: "Mornye: Wide Field Observation Mode",
     rows: rows(&[buff(120900001)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1209.lasts(120900001),
     lost_on_swap: true,
     ..BUFF
 };
@@ -275,7 +275,7 @@ fn she_holds(f: &Fight, effect: E) -> bool {
 }
 const SYNTONY: Effect = Effect {
     rows: rows(&[buff(120900201), buff(1209005002), buff(1209200005), buff(1209200006)]),
-    duration: Duration::Frames(60 * 25),
+    duration: B1209.lasts(120900201),
     stats: &[(OfftuneBuildup, 50.0, ANY)],
     pays: &[Pay {
         when: Trigger::If(|f| she_holds(f, &S2)),
@@ -297,7 +297,7 @@ const PROTOCOL: Trigger = Trigger::Action(&[&CRITICAL_PROTOCOL]);
 static OBSERVATION_MARKER: Effect = Effect {
     name: "Mornye: Observation Marker",
     rows: rows(&[buff(1209300003), buff(1209300001)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1209.lasts(1209300003),
     every_hit: Some(|f| {
         if f.runs(&TUNE_BREAK) {
             f.revoke_on(f.enemy(), &INTERFERED_MARKER);
@@ -325,9 +325,9 @@ static INTERFERED_MARKER: Effect = Effect {
 };
 
 static ANALYSIS_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1209600001)]), duration: Duration::Frames(60 * 20), ..BUFF };
+    Effect { rows: rows(&[buff(1209600001)]), duration: Duration::Frames(B1209.cooldown(1209600001)), ..BUFF };
 static CONVERGENCE_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1209600002)]), duration: Duration::Frames(60 * 20), ..BUFF };
+    Effect { rows: rows(&[buff(1209600002)]), duration: Duration::Frames(B1209.cooldown(1209600002)), ..BUFF };
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Blueprint",
     rows: rows(&[buff(1209600010), buff(1209600001), buff(1209600002), buff(1209600003)]),
@@ -365,7 +365,7 @@ static S1: Effect = Effect {
     ..PIECE
 };
 static S2: Effect = Effect { name: "Mornye S2: Morning Star of Entropy", ..PIECE };
-static S3_COOLDOWN: Effect = Effect { rows: rows(&[buff(1209700033)]), duration: Duration::Frames(60 * 25), ..BUFF };
+static S3_COOLDOWN: Effect = Effect { rows: rows(&[buff(1209700033)]), duration: B1209.lasts(1209700033), ..BUFF };
 static S3: Effect = Effect {
     name: "Mornye S3: Blueprint of Recursion",
     rows: rows(&[buff(1209700034), passive(1209700034), buff(1209700031), buff(1209700032)]),

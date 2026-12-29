@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1205;
+use crate::cooldowns::K1205;
 use crate::echoes::jinzhou::{MOLTEN_RIFT, NM_INFERNO_RIDER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -11,12 +12,8 @@ use crate::weapons::sword::BLAZING_BRILLIANCE;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static TRUE_SIGHT: Effect = Effect {
-    name: "Changli: True Sight",
-    rows: rows(&[buff(1205000001)]),
-    duration: Duration::Frames(60 * 12),
-    ..BUFF
-};
+static TRUE_SIGHT: Effect =
+    Effect { name: "Changli: True Sight", rows: rows(&[buff(1205000001)]), duration: B1205.lasts(1205000001), ..BUFF };
 const GIVES_TRUE_SIGHT: Bullet =
     Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&TRUE_SIGHT)], ..CHANGE }], ..BULLET };
 
@@ -137,8 +134,7 @@ static MIDAIR_CHARGE_SWAP_IN: Action =
 static TRIPARTITE_FLAMES: Action = Action {
     label: "Tripartite Flames",
     plays: &[play(M1205, "1205201 AM_Skill01_Start"), play(M1205, "1205201 AM_Skill01_End")],
-    cooldown: Some(60 * 12),
-    charges: 2,
+    charges: K1205.cooldown(1205201).charges,
     bullets: &[Bullet { at: At::Frame(47), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }],
     ..ACTION
 };
