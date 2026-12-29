@@ -64,7 +64,17 @@ impl Table {
     pub const fn lasts(self, id: u64) -> Duration {
         Duration::Time(self.time(id))
     }
-    // How long it lasts, for what is no duration: a press the game bars with a buff, a sum of rows.
+    // All of them, one after another.
+    pub const fn lasts_in_turn(self, ids: &[u64]) -> Duration {
+        let mut all = Time::NONE;
+        let mut i = 0;
+        while i < ids.len() {
+            all = all.plus(self.time(ids[i]));
+            i += 1;
+        }
+        Duration::Time(all)
+    }
+    // How long it lasts, for what is no duration: a press the game bars with a buff.
     pub const fn time(self, id: u64) -> Time {
         let lasts = self.at(id).1.lasts;
         assert!(lasts.is_some(), "a buff for good");
@@ -81,7 +91,11 @@ impl Table {
         Tick { every: Every::Time(self.period(id)), first, ..TICK }
     }
     // Between two answers of a trigger.
-    pub const fn cooldown(self, id: u64) -> Time {
+    pub const fn cooldown(self, id: u64) -> Duration {
+        Duration::Time(self.cooldown_time(id))
+    }
+    // The same, for a press that has it as its own.
+    pub const fn cooldown_time(self, id: u64) -> Time {
         let cooldown = self.at(id).1.cooldown;
         assert!(cooldown.is_some(), "a buff with no cooldown");
         cooldown

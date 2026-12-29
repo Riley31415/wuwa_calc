@@ -141,7 +141,7 @@ static COME_N_GET_ME: Action = Action {
 };
 
 const fn hack_cooldown(rows: Rows) -> Effect {
-    Effect { rows, duration: Duration::Time(P1308.cooldown_of(rows)), ..BUFF }
+    Effect { rows, duration: P1308.cooldown_of(rows), ..BUFF }
 }
 fn hack_every_3s(f: &mut Fight, cooldown: E) {
     if !f.is_held(cooldown) {

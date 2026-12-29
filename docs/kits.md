@@ -96,7 +96,6 @@ taken as given about the fight or the player:
 ## open
 | kit | value |
 |---|---|
-| Aalto, Cartethyia, Iuno, Jianxin, Jinhsi, Jiyan, Lupa, Lynae, Sanhua, Shorekeeper, Verina, Yinlin, Yuanwu, Zhezhi and others | their cutscene camera refuses the swap keys longer than the tag the import has (`docs/engine/transitions.md` # blocks), so a swap straight out of it can come up to 40 frames early. held, 2694 of 15786 solves move, by -0.59% where they fall. left out until a cut ends the swap block in the engine: before that, Stonewall Bracer out of Lynae's Liberation (Mornye / Lynae / Jingran) fails |
 | Aalto, Mortefi | the charged shot's 50 and 47 frames: the charge completes about 44 and 42 frames after the aim starts (bullets 1403040022 and 1204008022 send the event), and the rest, release to shot, isn't traced |
 | Lucielle | Wave Chaser 3's hit on 98 rests on wuwa_extract's `overrides.json`, which has bullet 1513105004 fly 11 frames (from iris). the 4.0.8 hotfix changed its speed (6500 to 21666, now on a curve) and its life (1.25s to 0.35s), so the 11 is in doubt |
 | Calcharo, Encore, Iuno | their Outros' hits launch when the next Intro hands over (its `qteFrames` in the import): the engine counts them from the Outro's own cast |

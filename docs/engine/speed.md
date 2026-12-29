@@ -52,7 +52,8 @@ then compare byte for byte what the two write (the commands: `docs/engine/overvi
 - take turns: one engine, then the other, round by round, five rounds or more. look at the least and the median, and
   call it a difference only where the two ranges don't touch
 - nothing else may run. with other work on every core the same precompute took 25 to 33 s in place of 12. its CPU time
-  moved by some 5%, so on a busy machine that is the one to compare
+  moved by some 5%, so on a busy machine that is the one to compare, or better the process's cycles
+  (`QueryProcessCycleTime`), which moved by 3%
 - between two copies of one engine on a quiet machine, a total differs by up to 1.6%, a single request by 5%, and a
   short run on one thread by 2 to 4%. a gain of 1.5% in 3 rounds was gone in 6
 - one thread and 16 answer different questions: what saves allocations showed 2% on one thread and 12% on 16
@@ -95,6 +96,26 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
   | without either | 190.0 s (187.7 to 195.5) | 1216 us (1210 to 1224) |
   | the longer `kits` command alone | 192.0 s (188.6 to 193.7) | 1231 us (1220 to 1251) |
   | the command and the field | 193.4 s (190.1 to 194.9) | 1239 us (1219 to 1267) |
+
+  the field stays. raced against a table of the names beside the plays, found by what a play has, six rounds in turns:
+  190.3 s of CPU with the field (187.7 to 194.8), 193.3 s with the table (192.1 to 196.4). one fight said nothing, 1497
+  to 2006 us against 1499 to 2569, as other work took half the machine and more all along. the table can't always tell
+  plays apart either: 366 of the 2570 a kit reads have more than one name in it, so the check of the inputs would not run
+  the same
+- times of the game's timers kept exact (`docs/engine/fight.md` # timers) cost nothing to be seen. counted in processor
+  cycles too, as other work took half the machine: a wait for a core adds nothing to those. the whole precompute, medians:
+
+  | | runs in turns | its CPU before, after | its cycles before, after |
+  | --- | --- | --- | --- |
+  | before the change, and with it | 3 | 191.7, 195.1 s | |
+  | the same two | 6 | 190.7, 192.6 s | 653.0, 654.9 G |
+  | the same, built again | 6 | 190.5, 190.9 s | 647.3, 645.6 G |
+  | with the kits' cooldown readers giving a `Duration` | 8 | 191.3, 195.6 s | 647.7, 664.6 G |
+  | as it stands | 6 | 190.5, 193.2 s | 647.3, 655.3 G |
+
+  the readers run as the engine is compiled, so the fourth plays the very fights of the third with the same code: two
+  builds of one engine can be 2% apart by where the compiler puts things. what a stride asks stays in whole frames
+  (`Spent::next_at`, `Pool::known_tick`): a time is made a frame as its timer is set
 
 # where to read what was done
 | doc | its # speed has |

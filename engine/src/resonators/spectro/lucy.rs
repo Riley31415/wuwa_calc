@@ -271,7 +271,7 @@ static OVERRIDE_COOLDOWN: Cooldown = K1511.cooldown(1511400);
 const DEADLOCK_TO_OLD_NET: i32 = 315;
 fn too_early_for_old_net(f: &Fight) -> i32 {
     let spent = f.spent(f.who, OVERRIDE.press(), f.clock.game).filter(|cd| cd.charges == 0);
-    spent.map_or(0, |cd| cd.next.due() - f.clock.game - DEADLOCK_TO_OLD_NET)
+    spent.map_or(0, |cd| cd.next_at - f.clock.game - DEADLOCK_TO_OLD_NET)
 }
 static OLD_NET_WAIT: Action = Action {
     label: "Old Net Deep Dive Wait",

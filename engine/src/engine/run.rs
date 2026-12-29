@@ -293,7 +293,7 @@ impl Fight {
         let view = self.view(who);
         let mut others = self.members[who].moves.on(p.input).iter().filter(|o| !std::ptr::eq(**o, p));
         let other = others.any(|o| self.ready(o, who) && self.valid(o, who, view));
-        let frames = cd.next.due() - now + if other { INPUT_PRECISION } else { 0 };
+        let frames = cd.next_at - now + if other { INPUT_PRECISION } else { 0 };
         Some(Wait::game(frames, Reason::Cooldown(p)))
     }
     // Casts a press of the rotation's, or one played beside it: how much later it leaves everybody off field.
@@ -408,6 +408,8 @@ impl Fight {
         }
         if p.swap > 0 {
             self.no_swap_until = cast_at + p.swap;
+        } else if p.pace != Pace::Summon {
+            self.no_swap_until = self.no_swap_until.min(cast_at);
         }
     }
     // A summon goes straight into a swap out or a press that stops time as it starts.

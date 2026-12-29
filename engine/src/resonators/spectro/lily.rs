@@ -254,7 +254,7 @@ static BLOOMING_FRAGRANCE: Action = Action {
             // A negative reduction: the 20s start over from this frame.
             let now = f.clock.game;
             if let Some(cd) = f.spent(f.who, PHANTASMS_END.press(), now) {
-                f.reduce_cooldown(&PHANTASMS_END, cd.next - SILVERED_CD.time - Time::frames(now));
+                f.reduce_cooldown(&PHANTASMS_END, cd.next() - SILVERED_CD.time - Time::frames(now));
             }
             f.apply_on(f.team(), &SILVERED_DREAM, 1);
         }),
@@ -377,9 +377,9 @@ static S6: Effect = Effect {
 };
 
 static ETERNAL_SCENT_ICD: Effect =
-    Effect { rows: rows(&[buff(1512350007)]), duration: Duration::Time(B1512.cooldown(1512350007)), ..BUFF };
+    Effect { rows: rows(&[buff(1512350007)]), duration: B1512.cooldown(1512350007), ..BUFF };
 static FINALE_SCENT_ICD: Effect =
-    Effect { rows: rows(&[buff(1512350008)]), duration: Duration::Time(B1512.cooldown(1512350008)), ..BUFF };
+    Effect { rows: rows(&[buff(1512350008)]), duration: B1512.cooldown(1512350008), ..BUFF };
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Woven Scent",
     rows: rows(&[buff(1512350001), buff(1512350002), buff(1512350007), buff(1512350008)]),

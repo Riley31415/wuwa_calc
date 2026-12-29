@@ -276,7 +276,7 @@ static COURSE_BLAST: Action = Action {
     ..ACTION
 };
 static COURSE_BLAST_GAP: Effect =
-    Effect { rows: rows(&[buff(2002202814)]), duration: Duration::Time(B1206.cooldown(2002202814)), ..BUFF };
+    Effect { rows: rows(&[buff(2002202814)]), duration: B1206.cooldown(2002202814), ..BUFF };
 static COURSE_BLASTS: Effect = Effect {
     name: "Brant S2: The Course is Set!",
     rows: rows(&[buff(2002202814)]),

@@ -171,8 +171,7 @@ static CHAIN_RULE: Action = Action {
 const LASER: Action = Action { label: "Outro - Chain Rule (Laser)", field: true, ..ACTION };
 static CHAIN_RULE_LASER: Action = Action { plays: &[play(M1305, "bullet 1305090002").apart()], ..LASER };
 static CHAIN_RULE_LASER_S5: Action = Action { plays: &[play(M1305, "bullet 1305090012").apart()], ..LASER };
-static LASER_GAP: Effect =
-    Effect { rows: rows(&[buff(2002202211)]), duration: Duration::Time(B1305.cooldown(2002202211)), ..BUFF };
+static LASER_GAP: Effect = Effect { rows: rows(&[buff(2002202211)]), duration: B1305.cooldown(2002202211), ..BUFF };
 static XLY_OUTRO: Effect = Effect {
     name: "Xiangli Yao: Outro",
     rows: rows(&[buff(2002202211)]),

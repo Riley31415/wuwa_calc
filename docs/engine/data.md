@@ -60,7 +60,8 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   left off the row) or takes one row's from another's
 - `.lasts(id)` is how long a row lasts and nothing else, for an effect that writes the rest itself:
   `duration: B1105.lasts(1105040011)`. a row that is there for good fails the build there. `.time(id)` is the same as
-  a `Time`, for a sum of rows, or a press the game bars with a buff in place of a cooldown (# periods and cooldowns)
+  a `Time`, for a press the game bars with a buff in place of a cooldown (# periods and cooldowns), and
+  `.lasts_in_turn(&[ids])` the time of rows that follow one another
 - what an effect names is its `rows`, which no fight reads: `tests/rows.rs` checks them in the source, and a traced
   fight says them for the page (`docs/engine/pages.md` # the report of a fight). a stat the import has is read from it
   with one of these three, in the effect or in a const or function of its file the effect names: from the row, or from
@@ -93,15 +94,16 @@ sword left on the ground (`docs/extract/actions.md` # Bullets). each reader fail
 - `tests/rows.rs` refuses a life or an interval written by hand by an effect that names the `bullet(..)`
 
 # periods and cooldowns
-each reader gives a `Time` (`docs/engine/fight.md` # timers) but for the next stage's, which are frames, and fails the
-build where the row has no such time:
+each reader gives a `Time` (`docs/engine/fight.md` # timers), or the `Duration` an effect takes. only the next stage's are
+frames. each fails the build where the row has no such time:
 
 | what | reader | from |
 | --- | --- | --- |
 | a buff's ticks | `..B1505.ticks(1505009005)` in place of `..TICK`: its period, and whether the first comes at once | `period`, `ticksAtOnce` |
 | its period alone, for an `Every::By`, or a kit whose first tick is its own | `B1410.period(1410010103)` | `period` |
-| the gap between two answers of a trigger | `Duration::Time(B1403.cooldown(1403907001))` | `cooldown`, or `cooldownPerTarget` |
-| the same of a passive | `Duration::Time(P1307.cooldown(1307073))`; `P1211.cooldown_of(rows)` for rows that all have one | `passives/` |
+| the gap between two answers of a trigger | `duration: B1403.cooldown(1403907001)` | `cooldown`, or `cooldownPerTarget` |
+| the same of a passive | `duration: P1307.cooldown(1307073)`; `P1211.cooldown_of(rows)` for rows that all have one | `passives/` |
+| a gap that is a press's own cooldown | `cooldown: Some(B1304.cooldown_time(1304310001))` | `cooldown` |
 | the cooldown presses share, with its charges | `static BECKON_CD: Cooldown = K1211.cooldown(1211045)` | `cooldownSeconds`, `charges` |
 | what a Sequence makes of it, where the game has another skill then | `upgrade: K1403.upgrade(&S1, 1403015)` | the same, of that skill |
 | when a skill's next stage opens, and how long it stays open | `K1301.opens(1301610)`, `K1301.stays_open(1301610)` | `nextWindow` |

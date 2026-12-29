@@ -179,7 +179,7 @@ static SOUNDWEAVER: Action = Action {
 static INHERENT_1: Effect =
     Effect { name: "Inherent: Metamorph", when: Trigger::Held(&DARK_SURGE), ..B1604.buff(1604002001).worn() };
 static BLEAK_CRESCENDO_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1604003000)]), duration: Duration::Time(B1604.cooldown(1604003000)), ..BUFF };
+    Effect { rows: rows(&[buff(1604003000)]), duration: B1604.cooldown(1604003000), ..BUFF };
 const BASIC_LANDS: Trigger =
     Trigger::All(&[Trigger::Cast(&[Cast::Basic]), Trigger::Not(&Trigger::Held(&BLEAK_CRESCENDO_COOLDOWN))]);
 static INHERENT_2: Effect = Effect {

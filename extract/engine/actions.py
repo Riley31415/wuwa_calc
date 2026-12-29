@@ -20,7 +20,9 @@ from wuwa_extract import ROOT, provider  # noqa: E402
 from engine.rows import IDS, RATIOS, STATS, number  # noqa: E402
 
 HIDES_BREAK = {"战斗状态.技能限制.5713a400", "功能.逻辑状态标识.6067066e.af898fe9"}
-HOLDS = {"角色.Common.BUFF通用标识.不能切人": "swap", "角色.BaseRole.状态通用标识.输入硬直": "input", "战斗状态.输入限制.禁止闪避": "dodge"}
+HOLDS = {"角色.Common.BUFF通用标识.不能切人": "swap", "角色.BaseRole.状态通用标识.输入硬直": "input", "战斗状态.输入限制.禁止闪避": "dodge",
+         "战斗状态.输入限制.禁止跳跃": "jump"}
+BLOCKS = {*HOLDS.values(), "echo"}
 OUTRO_BUFF = "功能.功能制作.QTE.连携技能触发效果"
 STAYS_ON_SWAP = "角色.Common.切人不隐藏"
 TUNE_BREAK, PASSIVE = 13, 14
@@ -206,7 +208,7 @@ def move(play, skill, rates, gauges, inputs, seconds):
             levels[at or play.get("starts", 0)] = to
         level = to
     buff = next((t[1] for t in play.get("tags", []) if t[0] == OUTRO_BUFF), None)
-    blocks = {k: v for k, v in play.get("blocks", {}).items() if k in HOLDS.values()}
+    blocks = {k: v for k, v in play.get("blocks", {}).items() if k in BLOCKS}
     for tag, end in skill.get("holds", []):
         if tag in HOLDS:
             blocks[HOLDS[tag]] = max(blocks.get(HOLDS[tag], 0), min(total, total if end < 0 else end))

@@ -324,9 +324,9 @@ static INTERFERED_MARKER: Effect = Effect {
 };
 
 static ANALYSIS_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1209600001)]), duration: Duration::Time(B1209.cooldown(1209600001)), ..BUFF };
+    Effect { rows: rows(&[buff(1209600001)]), duration: B1209.cooldown(1209600001), ..BUFF };
 static CONVERGENCE_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1209600002)]), duration: Duration::Time(B1209.cooldown(1209600002)), ..BUFF };
+    Effect { rows: rows(&[buff(1209600002)]), duration: B1209.cooldown(1209600002), ..BUFF };
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Blueprint",
     rows: rows(&[buff(1209600010), buff(1209600001), buff(1209600002), buff(1209600003)]),

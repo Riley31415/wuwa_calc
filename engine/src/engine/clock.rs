@@ -90,7 +90,7 @@ pub(super) struct Ticked {
 }
 impl Fight {
     pub(super) fn note_expiry(&mut self, at: Time, layer: usize) {
-        let at = if at < Time::NEVER { at.due() } else { NEVER };
+        let at = at.due();
         self.next_expiry = self.next_expiry.min(at);
         if layer == FIGHT {
             self.next_own_expiry = self.next_own_expiry.min(at);
@@ -252,16 +252,17 @@ impl Fight {
                 continue;
             }
             self.who = if on < self.team() { on } else { self.active };
-            let mut soonest = NEVER;
+            let mut soonest = Time::NEVER;
             for i in 0..self.pools[on].held().len() {
                 let h = self.pools[on].held()[i];
                 if h.phases & phase::TICK != 0 && !self.layers.is_out(h.layer) {
                     self.layer = h.layer;
-                    soonest = soonest.min(self.next_tick(&h).map_or(NEVER, |time| self.clock.game + time.due()));
+                    soonest = soonest.min(self.next_tick(&h).unwrap_or(Time::NEVER));
                 }
             }
-            self.pools[on].note_tick(soonest);
-            least = least.min(soonest - self.clock.game);
+            let soonest = soonest.due();
+            self.pools[on].note_tick(self.clock.game + soonest);
+            least = least.min(soonest);
         }
         (self.who, self.layer) = (who, FIGHT);
         least

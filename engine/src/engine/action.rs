@@ -78,8 +78,11 @@ pub struct Blocks {
     pub arrival: Option<i32>,
     pub input: Option<i32>,
     pub dodge: Option<i32>,
+    pub jump: Option<i32>,
+    pub echo: Option<i32>,
 }
-pub const BLOCKS: Blocks = Blocks { swap: None, morph: None, arrival: None, input: None, dodge: None };
+pub const BLOCKS: Blocks =
+    Blocks { swap: None, morph: None, arrival: None, input: None, dodge: None, jump: None, echo: None };
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Need {
@@ -355,6 +358,8 @@ pub struct Press {
     pub arrival: i32,
     pub common: i32,
     pub dodge: i32,
+    pub jump: i32,
+    pub echo: i32,
     pub tune_break: i32,
     pub qte_frames: i32,
     pub clears_break: Option<i32>,
@@ -484,6 +489,8 @@ impl Press {
             arrival: a.blocks.arrival.unwrap_or(morph),
             common: blocked(a.blocks.input, |p| p.input),
             dodge: blocked(a.blocks.dodge, |p| p.dodge),
+            jump: blocked(a.blocks.jump, |p| p.jump),
+            echo: blocked(a.blocks.echo, |p| p.echo),
             tune_break: if hides_break { end_skill } else { 0 },
             qte_frames: first.and_then(|p| p.qte_frames).unwrap_or(0),
             clears_break: last.and_then(|p| p.clears_break).unwrap_or(default_clears),
@@ -665,6 +672,8 @@ impl Press {
             ),
         );
         block(self.dodge, next.input.dodges());
+        block(self.jump, next.input == Input::Jump);
+        block(self.echo, next.input == Input::Echo);
         block(self.tune_break, next.input == Input::TuneBreak);
         out
     }

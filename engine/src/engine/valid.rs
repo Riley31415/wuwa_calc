@@ -107,19 +107,28 @@ impl Fight {
 pub struct Spent {
     key: usize,
     pub charges: i32,
-    // When the next comes back, on the game's clock.
-    pub next: Time,
+    // When the next comes back, on the game's clock, and the frame that is.
+    next: Time,
+    pub next_at: i32,
+}
+impl Spent {
+    pub fn next(&self) -> Time {
+        self.next
+    }
+    fn set_next(&mut self, next: Time) {
+        (self.next, self.next_at) = (next, next.due());
+    }
 }
 
 impl Member {
     fn spent(&self, of: Recharge, now: i32) -> Spent {
         let Some(cd) = self.cooldowns.iter().find(|c| c.key == of.key) else {
-            return Spent { key: of.key, charges: of.charges, next: Time::NEVER };
+            return Spent { key: of.key, charges: of.charges, next: Time::NEVER, next_at: NEVER };
         };
         let mut spent = Spent { ..*cd };
-        while spent.charges < of.charges && spent.next <= Time::frames(now) {
+        while spent.charges < of.charges && spent.next_at <= now {
             spent.charges += 1;
-            spent.next = if spent.charges < of.charges { spent.next + of.time } else { Time::NEVER };
+            spent.set_next(if spent.charges < of.charges { spent.next + of.time } else { Time::NEVER });
         }
         spent
     }
@@ -128,8 +137,7 @@ impl Member {
         self.cooldowns.push(spent);
     }
     pub fn next_charge_after(&self, now: i32) -> i32 {
-        let next = self.cooldowns.iter().map(|c| c.next).filter(|&next| next > Time::frames(now)).min();
-        next.map_or(NEVER, Time::due)
+        self.cooldowns.iter().map(|c| c.next_at).filter(|&next| next > now).min().unwrap_or(NEVER)
     }
 }
 
@@ -152,8 +160,8 @@ impl Fight {
     pub(super) fn spend(&mut self, who: usize, p: P, now: i32) {
         let Some(of) = self.recharge(who, p) else { return };
         let mut spent = self.members[who].spent(of, now);
-        if spent.next == Time::NEVER {
-            spent.next = Time::frames(now) + of.time;
+        if spent.next_at == NEVER {
+            spent.set_next(Time::frames(now) + of.time);
         }
         spent.charges = (spent.charges - 1).max(0);
         self.members[who].set_spent(spent);
@@ -173,14 +181,14 @@ impl Fight {
         self.change_cooldown(action, |cd, of| {
             cd.charges = of.charges.min(cd.charges + charges);
             if cd.charges == of.charges {
-                cd.next = Time::NEVER;
+                cd.set_next(Time::NEVER);
             }
         });
     }
     pub fn reduce_cooldown(&mut self, action: &'static Action, by: Time) {
         self.change_cooldown(action, |cd, _| {
-            if cd.next < Time::NEVER {
-                cd.next -= by;
+            if cd.next_at < NEVER {
+                cd.set_next(cd.next - by);
             }
         });
     }

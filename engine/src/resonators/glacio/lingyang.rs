@@ -372,7 +372,7 @@ static S1: Effect = Effect { name: "Lingyang S1: Lion of Light, Blessings Abound
 static S2_COOLDOWN: Effect = Effect {
     name: "Lingyang S2: cooldown",
     rows: rows(&[buff(1104002001)]),
-    duration: Duration::Time(B1104.cooldown(1104002001)),
+    duration: B1104.cooldown(1104002001),
     ..BUFF
 };
 static S2: Effect = Effect { name: "Lingyang S2: Dominant and Fierce, Power Unbound", ..PIECE };

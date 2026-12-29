@@ -220,8 +220,7 @@ static S1: Effect = Effect {
     ..PIECE
 };
 static S1_STACKS: Effect = Effect { name: "Encore S1: Wooly's Fairy Tale", ..B1203.buff(1203901002) };
-static S2_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1203902001)]), duration: Duration::Time(B1203.cooldown(1203902001)), ..BUFF };
+static S2_COOLDOWN: Effect = Effect { rows: rows(&[buff(1203902001)]), duration: B1203.cooldown(1203902001), ..BUFF };
 static S2: Effect = Effect {
     name: "Encore S2",
     rows: rows(&[buff(1203902001), buff(1203902002)]),

@@ -71,7 +71,7 @@ static DARK_CORE: Effect = Effect {
 const LAST_HIT: Trigger = Trigger::If(Fight::last_hit);
 
 const fn lay_gap(name: &'static str, rows: Rows) -> Effect {
-    Effect { name, rows, duration: Duration::Time(P1211.cooldown_of(rows)), ..BUFF }
+    Effect { name, rows, duration: P1211.cooldown_of(rows), ..BUFF }
 }
 fn lay_every_2s(f: &mut Fight, gap: E, n: i32) {
     if f.is_held(gap) {
@@ -658,7 +658,7 @@ static S6: Effect = Effect {
     ..PIECE
 };
 static S6_STRAIN_GAP: Effect =
-    Effect { rows: rows(&[passive(1211702605)]), duration: Duration::Time(P1211.cooldown(1211702605)), ..BUFF };
+    Effect { rows: rows(&[passive(1211702605)]), duration: P1211.cooldown(1211702605), ..BUFF };
 // At the hit, ahead of the break converting Shifting: the game checks the target as the hit found it
 static S6_STRAIN: Effect = Effect {
     rows: rows(&[passive(1211702605)]),

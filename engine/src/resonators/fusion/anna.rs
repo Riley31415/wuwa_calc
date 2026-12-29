@@ -489,7 +489,7 @@ static EVERNIGHT_REVELRY: Effect = Effect {
     ..B1213.buff(1213604010)
 };
 static EVERNIGHT_REVELRY_LOCK: Effect =
-    Effect { rows: rows(&[passive(1213604013)]), duration: Duration::Time(P1213.cooldown(1213604013)), ..BUFF };
+    Effect { rows: rows(&[passive(1213604013)]), duration: P1213.cooldown(1213604013), ..BUFF };
 static EVERNIGHT_REVELRY_AMP: Effect =
     Effect { name: "Anna S6: Evernight Revelry (Bloodbathed)", ..B1213.buff(1213604012) };
 

@@ -117,7 +117,7 @@ static PASSIONATE_TAIL: Effect = Effect {
 };
 static MARCATO_GAP: Effect = Effect {
     rows: rows(&[buff(1204070011), buff(1204070012), buff(1204070013), buff(1204070006)]),
-    duration: Duration::Time(B1204.time(1204070011).plus(B1204.time(1204070006))),
+    duration: B1204.lasts_in_turn(&[1204070011, 1204070006]),
     ..BUFF
 };
 static BURNING_RHAPSODY: Effect = Effect {
@@ -178,7 +178,7 @@ static S1: Effect = Effect {
 static S2_GAP: Effect = Effect {
     name: "Mortefi S2: Hypocritical Hymn (cooldown)",
     rows: rows(&[buff(1204020001)]),
-    duration: Duration::Time(B1204.cooldown(1204020001)),
+    duration: B1204.cooldown(1204020001),
     ..BUFF
 };
 static S2: Effect = Effect {

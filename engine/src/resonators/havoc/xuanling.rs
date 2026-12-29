@@ -379,9 +379,8 @@ static STREAMING_STORM: Effect = Effect {
 static WINDBOUND: Effect =
     Effect { name: "Xuanling: Windbound", rows: rows(&[buff(1610006102)]), max_stacks: 6, ..BUFF };
 static WINDBOUND_ICD: Effect =
-    Effect { rows: rows(&[passive(1610006101)]), duration: Duration::Time(P1610.cooldown(1610006101)), ..BUFF };
-static OATH_ICD: Effect =
-    Effect { rows: rows(&[passive(1610006081)]), duration: Duration::Time(P1610.cooldown(1610006081)), ..BUFF };
+    Effect { rows: rows(&[passive(1610006101)]), duration: P1610.cooldown(1610006101), ..BUFF };
+static OATH_ICD: Effect = Effect { rows: rows(&[passive(1610006081)]), duration: P1610.cooldown(1610006081), ..BUFF };
 static ONE_WITH_THE_WIND: Effect =
     Effect { name: "Xuanling: One with the Wind", rows: rows(&[buff(1610006103)]), ..BUFF };
 static VOICE_UPON_VOICE: Effect = Effect {
@@ -539,9 +538,9 @@ static WITHERED_WOOD: Effect = Effect {
     ..BUFF
 };
 static WITHERED_WOOD_CD: Effect =
-    Effect { rows: rows(&[buff(1610007601)]), duration: Duration::Time(B1610.cooldown(1610007601)), ..BUFF };
+    Effect { rows: rows(&[buff(1610007601)]), duration: B1610.cooldown(1610007601), ..BUFF };
 static WITHERED_WOOD_ICD: Effect =
-    Effect { rows: rows(&[passive(1610007602)]), duration: Duration::Time(P1610.cooldown(1610007602)), ..BUFF };
+    Effect { rows: rows(&[passive(1610007602)]), duration: P1610.cooldown(1610007602), ..BUFF };
 static S6: Effect = Effect {
     name: "Xuanling S6: Let the Azure Keep Its Light",
     rows: rows(&[buff(1610007601), buff(1610007606), buff(1610007608)]),

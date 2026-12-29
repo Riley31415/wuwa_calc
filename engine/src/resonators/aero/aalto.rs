@@ -199,7 +199,7 @@ static AALTO_OUTRO: Effect = Effect { name: "Aalto: Outro", ..B1403.buff(2002200
 
 static PERFECT_PERFORMANCE_CD: Effect = Effect {
     name: "Inherent: Perfect Performance (cooldown)",
-    duration: Duration::Time(B1403.cooldown(1403907001)),
+    duration: B1403.cooldown(1403907001),
     stats: &[],
     ..B1403.buff(1403907001)
 };

@@ -154,7 +154,7 @@ static S2: Effect = Effect {
 static S2_COOLDOWN: Effect = Effect {
     name: "Yangyang S2: cooldown",
     rows: rows(&[buff(1402902001)]),
-    duration: Duration::Time(B1402.cooldown(1402902001)),
+    duration: B1402.cooldown(1402902001),
     ..BUFF
 };
 static S3: Effect = Effect { name: "Yangyang S3: Nature Sings in Symphony", ..B1402.buff(1402903001).worn() };

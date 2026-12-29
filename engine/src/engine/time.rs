@@ -1,4 +1,5 @@
-use std::ops::{Add, AddAssign, Sub, SubAssign};
+use super::action::NEVER;
+use std::ops::{Add, AddAssign, Sub};
 
 const TO_A_FRAME: i32 = 100;
 
@@ -8,7 +9,7 @@ pub struct Time(i32);
 
 impl Time {
     pub const NONE: Time = Time(0);
-    pub const NEVER: Time = Time(i32::MAX / 4);
+    pub const NEVER: Time = Time(NEVER);
     pub const fn units(units: i32) -> Time {
         Time(units)
     }
@@ -17,7 +18,7 @@ impl Time {
     }
     // The frame it acts on: the first at or past it.
     pub const fn due(self) -> i32 {
-        -(-self.0).div_euclid(TO_A_FRAME)
+        if self.0 < NEVER { (self.0 + TO_A_FRAME - 1).div_euclid(TO_A_FRAME) } else { NEVER }
     }
     pub const fn in_units(self) -> i32 {
         self.0
@@ -44,10 +45,5 @@ impl Sub for Time {
 impl AddAssign for Time {
     fn add_assign(&mut self, other: Time) {
         *self = *self + other;
-    }
-}
-impl SubAssign for Time {
-    fn sub_assign(&mut self, other: Time) {
-        *self = *self - other;
     }
 }

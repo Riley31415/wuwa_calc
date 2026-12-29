@@ -42,7 +42,7 @@ const exact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 export const fmtExact = (v: number | string | null | undefined): string =>
   (typeof v === "number" ? exact.format(v) : String(v ?? ""));
 
-const BLOCKS = ["swap", "morph", "arrival", "input", "dodge", "tuneBreak"];
+const BLOCKS = ["swap", "morph", "arrival", "input", "dodge", "jump", "echo", "tuneBreak"];
 export const FORTE_GAUGES = ["gauge:forte1", "gauge:forte2", "gauge:forte3"];
 
 export const clockAt = (frame: number): string => {

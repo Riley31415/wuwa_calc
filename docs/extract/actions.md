@@ -42,7 +42,8 @@ One line a play of the export:
 - The export's `gauge1` to `gauge5` are written `forte1` to `forte5`. A play that needs a tag or a test has it at the
   end of its key: a gauge named as the kits do, a tag by its last part. One whose row is the same as another's of that
   montage is left out
-- The `holds` of a skill and the `blocks` of its play are merged
+- The `holds` of a skill and the `blocks` of its play are merged. `swap`, `dodge`, `jump` and `echo` have a cutscene
+  camera's last frame too, as the export writes it: `docs/engine/transitions.md` # blocks
 - An Outro gets no `clearsBreak`: **C#** `RoleQteComponent.UseExitSkill` casts it by an event as its resonator leaves.
   It is told by its genre (passive) and the stays-on-swap tag from frame 0, which no pressed move has together
 

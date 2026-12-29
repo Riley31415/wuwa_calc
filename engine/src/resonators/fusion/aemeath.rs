@@ -39,7 +39,7 @@ fn lays(f: &mut Fight) {
     }
 }
 const fn lay_cooldown(rows: Rows) -> Effect {
-    Effect { name: "Aemeath: lay cooldown", rows, duration: Duration::Time(P1210.cooldown_of(rows)), ..BUFF }
+    Effect { name: "Aemeath: lay cooldown", rows, duration: P1210.cooldown_of(rows), ..BUFF }
 }
 static LAY_COOLDOWNS: [(&Action, Effect); 8] = [
     (&ABA3, lay_cooldown(rows(&[passive(1210073001), passive(1210073101)]))),

@@ -304,7 +304,7 @@ static BURNING_DRIVE: Effect = Effect {
     ..BUFF
 };
 const fn fated_end_gap(rows: Rows) -> Effect {
-    Effect { rows, duration: Duration::Time(P1208.cooldown_of(rows)), ..BUFF }
+    Effect { rows, duration: P1208.cooldown_of(rows), ..BUFF }
 }
 static FATED_END_GAPS: [(&[&Action], Effect); 11] = [
     (&[&BA1, &BA2, &BA3, &BA4], fated_end_gap(rows(&[passive(1208003501)]))),

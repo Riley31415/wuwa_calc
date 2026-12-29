@@ -15,18 +15,18 @@ impl Passives {
         }
         panic!("extract/data/ has no cooldown of such a passive")
     }
-    pub const fn cooldown(self, id: u64) -> Time {
-        self.at(passive(id))
+    pub const fn cooldown(self, id: u64) -> Duration {
+        Duration::Time(self.at(passive(id)))
     }
     // The one all of these have.
-    pub const fn cooldown_of(self, rows: Rows) -> Time {
+    pub const fn cooldown_of(self, rows: Rows) -> Duration {
         let one = self.at(rows[0]);
         let mut i = 1;
         while i < rows.len() {
             assert!(self.at(rows[i]).in_units() == one.in_units(), "their cooldowns differ");
             i += 1;
         }
-        one
+        Duration::Time(one)
     }
 }
 

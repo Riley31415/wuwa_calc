@@ -305,7 +305,7 @@ static INHERENT_1: Effect = Effect {
 static INHERENT_2: Effect = Effect { name: "Inherent: Revenant Rush", ..PIECE };
 
 static COVERT_NEGOTIATION_CD: Effect =
-    Effect { rows: rows(&[buff(1301600001)]), duration: Duration::Time(B1301.cooldown(1301600001)), ..BUFF };
+    Effect { rows: rows(&[buff(1301600001)]), duration: B1301.cooldown(1301600001), ..BUFF };
 static S1: Effect = Effect {
     name: "Calcharo S1: Covert Negotiation",
     rows: rows(&[buff(1301600001)]),

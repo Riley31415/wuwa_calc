@@ -117,7 +117,7 @@ def body(play, plays, casts):
 
 def blocks(play, action):
     game, kit = play.get("blocks", {}), action["blocks"]
-    return [f"{name} {game.get(name, 0)}, kit {kit.get(name) or 0}" for name in ("swap", "input", "dodge", "morph", "arrival")
+    return [f"{name} {game.get(name, 0)}, kit {kit.get(name) or 0}" for name in ("swap", "input", "dodge", "jump", "echo", "morph", "arrival")
             if abs(game.get(name, 0) - (kit.get(name) or 0)) > 1]
 
 

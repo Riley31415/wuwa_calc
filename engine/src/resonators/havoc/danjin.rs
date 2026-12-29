@@ -238,8 +238,7 @@ static S1: Effect = Effect {
     }],
     ..PIECE
 };
-static S1_GAP: Effect =
-    Effect { rows: rows(&[buff(1602310501)]), duration: Duration::Time(B1602.cooldown(1602310501)), ..BUFF };
+static S1_GAP: Effect = Effect { rows: rows(&[buff(1602310501)]), duration: B1602.cooldown(1602310501), ..BUFF };
 static S1_STACKS: Effect = Effect { name: "Danjin S1: Crimson Heart of Justice", ..B1602.buff(1602310502) };
 static S2: Effect = Effect {
     name: "Danjin S2: Dusted Mirror",

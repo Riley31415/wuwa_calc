@@ -29,7 +29,8 @@ fn action(p: P) -> Value {
         "castPriority": p.cast_priority,
         "animPriority": p.anim_priority,
         "blocks": {
-            "swap": swap, "input": p.common, "dodge": p.dodge, "morph": p.morph, "arrival": p.arrival,
+            "swap": swap, "input": p.common, "dodge": p.dodge, "jump": p.jump, "echo": p.echo,
+            "morph": p.morph, "arrival": p.arrival,
         },
         "timestop": span(p.timestop),
         "motionStop": span(p.motion_stop),

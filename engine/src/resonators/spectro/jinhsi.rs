@@ -198,7 +198,7 @@ const ILLUMINOUS_EPIPHANY_DEF: Action = Action {
 static ILLUMINOUS_EPIPHANY: Action = ILLUMINOUS_EPIPHANY_DEF;
 static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
     input_priority: 3,
-    cooldown: Some(B1304.cooldown(1304310001)),
+    cooldown: Some(B1304.cooldown_time(1304310001)),
     effect: Effect {
         on_cast: Some(release_incandescence),
         at_cast: &[Change { gives: &[own(&UNISON)], ..CHANGE }],

@@ -401,8 +401,8 @@ fn pressed(p: P) -> impl Say {
     let mut gives = p.gives;
     gives[Kind::Offtune] += gives[Kind::DirectOfftune];
     let blocks = json!({
-        "arrival": p.arrival, "dodge": p.dodge, "input": p.common, "morph": p.morph, "swap": p.swap,
-        "tuneBreak": p.tune_break,
+        "arrival": p.arrival, "dodge": p.dodge, "echo": p.echo, "input": p.common, "jump": p.jump, "morph": p.morph,
+        "swap": p.swap, "tuneBreak": p.tune_break,
     });
     json!({
         "animPriority": Each(p.anim_priority.iter().map(|&(from, priority)| [from, priority])),

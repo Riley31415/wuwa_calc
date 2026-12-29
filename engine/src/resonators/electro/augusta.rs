@@ -389,7 +389,7 @@ static S4: Effect = Effect {
 };
 static S5: Effect = Effect { name: "Augusta S5: Unshaken in Wrathful Tides", ..PIECE };
 static S6_CROWN_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1306008061)]), duration: Duration::Time(B1306.cooldown(1306008061)), ..BUFF };
+    Effect { rows: rows(&[buff(1306008061)]), duration: B1306.cooldown(1306008061), ..BUFF };
 static S6: Effect = Effect {
     name: "Augusta S6: Engraved in Radiant Light",
     rows: rows(&[buff(1306008060), buff(1306008061)]),

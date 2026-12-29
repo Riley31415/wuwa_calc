@@ -381,8 +381,7 @@ static S1: Effect = Effect {
     when: Trigger::Action(&[&HARMONY, &ARRAY_PULLS]),
     ..PIECE
 };
-static S2_COOLDOWN: Effect =
-    Effect { rows: rows(&[passive(1307073)]), duration: Duration::Time(P1307.cooldown(1307073)), ..BUFF };
+static S2_COOLDOWN: Effect = Effect { rows: rows(&[passive(1307073)]), duration: P1307.cooldown(1307073), ..BUFF };
 static S2: Effect = Effect {
     name: "Buling S2",
     rows: rows(&[buff(13078000501)]),

@@ -68,13 +68,9 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
       camera plays (`BlockInputDistribute`), not by the time stop. the engine holds one longer than the game on
       Xiangli Yao's Liberation (tag and camera to 180, stop to 260), Carlotta's first (204, 234) and Shorekeeper's
       (180, 208)
-    - a camera that outlasts the tag is not in the import, so not held (Jiyan 149 against 109, Verina 135, 106, Lynae
-      247, 240): `docs/kits.md` # gaps. it runs in the caster's game time, a skill that interrupts the press ends it, and
-      no player setting turns it off. a key pressed while it plays is dropped, not kept, and it refuses a dodge, a jump,
-      the echo and an Outro's swap alike, but no basic, skill or Liberation
-    - one exception to the cut: this block stands on through the press that cut it, where the game ends it. it shows
-      where a press follows at the end of a Liberation whose tag runs past it: Havoc and Spectro Rover, and Mortefi
-      into a transform, leave 3 to 6 frames late
+    - the next press ends it as it cuts the montage (`TsAnimNotifyStateBurst.K2_NotifyEnd`), unless that press is a
+      `Summon`, which plays beside the montage: Mortefi's Liberation holds 3 frames on past Hecate, none past a
+      transform
   - `morph`, a transform echo's morph tag (`docs/echoes.md` # transforms): everything but the swap, dodge and echo
     inputs and none
   - `arrival`, the same tag seen from the team: no swap-in or Intro into its owner before it (`transform_until`). it is
@@ -82,6 +78,13 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   - `input`, 输入硬直 (the common input check): Basic, Skill, Liberation, Echo and the Tune Break, held or not; a
     jump's take-off puts it on for 7 (6-6.24, its BreakPoint replaying the press at 7). Dodge, swap and jump pass
   - `dodge`, 不可闪避/禁止闪避: the dodge inputs; a perfect dodge's runs 22-39 frames, past its window on most bodies
+  - `jump`, 禁止跳跃: the jump input
+  - `echo`: the Echo input, from a cutscene camera alone
+  - a cutscene camera refuses the swap, dodge, jump and echo keys alike (`BlockInputDistribute` lets `CharacterSkillInput`
+    through alone: basic, skill and Liberation), so its last frame is in those four blocks where no tag stands longer:
+    Jiyan's Liberation to 149 (tag 109), Verina's 135 (106), Lynae's 247 (240). it runs in the caster's game time, a
+    skill that interrupts the press ends it, and no player setting turns it off. a key pressed while it plays is
+    dropped, not kept: an echo out of Lynae's Liberation, whose window opens at 240, is pressed at 247 and out at 257
   - the Tune Break alone, worked out by the engine: a Liberation's and an Intro's `end_skill`, as the game hides the
     button until the skill ends (`docs/engine/fight.md` # the Tune Break button), its window and priority drops aside
 - the dodge lockout (below) is a buff, not a block: it outlives the press
